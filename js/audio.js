@@ -153,4 +153,48 @@ export class Sound {
     this.tone(t, 'triangle', 700, 700, 0.06, 0.15);
     this.tone(t + 0.08, 'triangle', 1050, 1050, 0.08, 0.15);
   }
+
+  // Milestone 2's level sounds, by name (all synthesised, like the rest)
+  sfx(name, level = 1) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    switch (name) {
+      case 'honk': // a cab's horn
+        this.tone(t, 'square', 420, 410, 0.35, 0.08 * level);
+        this.tone(t, 'square', 520, 515, 0.35, 0.06 * level);
+        break;
+      case 'horn': // the train
+        for (const f of [220, 277, 330]) this.tone(t, 'sawtooth', f, f * 0.98, 1.4, 0.05 * level);
+        break;
+      case 'boom': // a sauerkraut bomber, the breaker's shockwave
+        this.noiseBurst(t, 0.6, 'lowpass', 500, 0.6 * level);
+        this.tone(t, 'sine', 90, 35, 0.6, 0.35 * level);
+        break;
+      case 'clang': // a shield takes the hit
+        this.tone(t, 'square', 900, 860, 0.18, 0.07 * level);
+        this.tone(t, 'triangle', 1350, 1300, 0.25, 0.06 * level);
+        break;
+      case 'clink': // a drink call
+        this.tone(t, 'sine', 1800, 1790, 0.2, 0.12);
+        this.tone(t + 0.07, 'sine', 2400, 2390, 0.25, 0.09);
+        break;
+      case 'cheers':
+        for (let i = 0; i < 3; i++) this.tone(t + i * 0.09, 'sine', 1600 + i * 300, 1590 + i * 300, 0.25, 0.1);
+        break;
+      case 'checkpoint':
+        this.tone(t, 'triangle', 523, 523, 0.12, 0.15);
+        this.tone(t + 0.12, 'triangle', 784, 784, 0.2, 0.15);
+        break;
+      case 'alarm': // a special's arrival, a laser locking on
+        this.tone(t, 'square', 880, 660, 0.2, 0.05 * level);
+        break;
+      case 'slam': // the boss's ladle
+        this.noiseBurst(t, 0.4, 'lowpass', 300, 0.5 * level);
+        this.tone(t, 'sine', 70, 30, 0.5, 0.4 * level);
+        break;
+      case 'power': // the breaker, thrown
+        this.tone(t, 'sawtooth', 60, 240, 1.2, 0.08);
+        break;
+    }
+  }
 }

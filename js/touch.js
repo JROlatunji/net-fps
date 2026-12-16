@@ -2,7 +2,8 @@
 // a move stick that appears wherever the left thumb lands (pushed all the way
 // = sprint), drag on the right half to look, and buttons under the right
 // thumb. Attack works like the mouse: tap = light, hold 0.6 s = heavy,
-// attack while blocking = push. Dragging from Attack or Block also turns the
+// attack while blocking = push; Cheers is Liquid Courage, Skill is I Do,
+// Use skips the intro. Dragging from Attack or Block also turns the
 // view, so you can aim while swinging or blocking.
 //
 // It only fills in state; game.sampleInput reads it alongside the keys, so
@@ -32,6 +33,8 @@ export class TouchControls {
     this.bindLook(this.el.querySelector('[data-touch="look"]'));
     for (const btn of this.el.querySelectorAll('[data-hold]')) this.bindHold(btn, btn.dataset.hold);
     this.tap(this.el.querySelector('[data-touch="swap"]'), () => game.swapCount++);
+    this.tap(this.el.querySelector('[data-touch="cheers"]'), () => game.courageCount++); // Liquid Courage
+    this.tap(this.el.querySelector('[data-touch="skill"]'), () => game.idoCount++); // I Do
     this.tap(this.el.querySelector('[data-touch="pause"]'), onPause);
     // no long-press menus, text selection or page zoom on the controls
     this.el.addEventListener('contextmenu', (e) => e.preventDefault());

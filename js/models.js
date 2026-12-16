@@ -44,45 +44,102 @@ const turn = (rx, ry, rz, x = 0, y = 0, z = 0) =>
 // two stubby legs and two arms reaching forward. Feet at y = 0.
 // Parts: body (with the face), legs (one leg, drawn twice: pivot at the hip),
 // arms (both arms: pivot at the shoulders).
+const F = { sausage: '#b4442b', arm: '#c25a40', bun: '#d39a52', bunDark: '#9c6a32', sauce: '#e8b51a' };
 const HOTDOG_STYLE = [
   // Frank: classic red frank, yellow mustard
-  { sausage: '#b4442b', arm: '#c25a40', bun: '#d39a52', bunDark: '#9c6a32', sauce: '#e8b51a', length: 1.35 },
+  { ...F, length: 1.35 },
   // Foot-long: longer, darker, sticks out top and bottom, ketchup and mustard
   { sausage: '#8f3420', arm: '#a4452c', bun: '#c98d48', bunDark: '#8c5c2a', sauce: '#c42415', length: 1.75 },
+  // Bruiser: a fat jumbo frank (drawn 1.3x)
+  { sausage: '#7d2a1c', arm: '#8f3420', bun: '#b8803e', bunDark: '#7a5228', sauce: '#e8b51a', length: 1.4, girth: 1.7, scale: 1.3 },
+  // Shieldbearer: a frank behind a dented trash-can lid
+  { ...F, sausage: '#a23d29', length: 1.4, extra: 'shield' },
+  // Link Lasso: a string of three links, a cowboy hat, a rope
+  { ...F, sausage: '#c0563a', sauce: '#d8d0b8', length: 1.35, extra: 'lasso' },
+  // Wiener Dog: short and low (drawn small)
+  { ...F, sausage: '#9a3a22', length: 0.9, girth: 1.2, scale: 0.65, extra: 'ears' },
+  // Sauerkraut Bomber: bloated, sauerkraut piled on and dripping
+  { ...F, sausage: '#b8662e', bun: '#d8a24e', sauce: '#e4dc9a', length: 1.25, girth: 1.9, extra: 'drips' },
+  // Mustard Sniper: green relish, a squeeze bottle for a rifle
+  { ...F, sausage: '#8a5a2a', sauce: '#5f9a2a', length: 1.35, extra: 'rifle' },
+  // Sizzle: charred black, glowing cracks (drawn 1.2x)
+  { sausage: '#2a1a14', arm: '#3a2218', bun: '#4a3020', bunDark: '#2a1a10', sauce: '#ff7a1a', length: 1.5, girth: 1.4, scale: 1.2, extra: 'cracks' },
+  // The Chili Dogfather: chili-smothered, a chef's hat and a ladle (drawn 2x)
+  { sausage: '#7a2a16', arm: '#8a3a20', bun: '#c98d48', bunDark: '#8c5c2a', sauce: '#6a2a10', length: 1.4, girth: 1.6, scale: 2, extra: 'boss' },
+  // Dummy: moving boxes taped into a hotdog for practice
+  { sausage: '#b08a5a', arm: '#9a7848', bun: '#c8a070', bunDark: '#8a6a40', sauce: '#d8d0b8', length: 1.35, extra: 'dummy' },
 ];
 export const HIP = 0.47;
 export const SHOULDER = 1.12;
+export const hotdogScale = (kind) => HOTDOG_STYLE[kind]?.scale ?? 1;
 
 export function hotdogParts(kind) {
-  const s = HOTDOG_STYLE[kind];
+  const s = HOTDOG_STYLE[kind] ?? HOTDOG_STYLE[0];
   const L = s.length;
+  const gr = s.girth ?? 1;
   const mid = HIP + 0.05 + L / 2; // the sausage's centre
   const top = mid + L / 2;
-  const sausage = new THREE.CylinderGeometry(0.15, 0.15, L, 6, 1, true);
-  const cap = new THREE.ConeGeometry(0.15, 0.12, 6, 1, true);
-  const bun = new THREE.CylinderGeometry(0.21, 0.23, 1.0, 5, 1);
-  const strip = new THREE.PlaneGeometry(0.07, 0.34);
+  const sausage = new THREE.CylinderGeometry(0.15 * gr, 0.15 * gr, L, 6, 1, true);
+  const cap = new THREE.ConeGeometry(0.15 * gr, 0.12, 6, 1, true);
+  const bun = new THREE.CylinderGeometry(0.21 * gr, 0.23 * gr, 1.0, 5, 1);
+  const strip = new THREE.PlaneGeometry(0.07 * gr, 0.34);
   const eye = new THREE.PlaneGeometry(0.06, 0.05);
-  const body = mergeParts([
+  const front = -0.152 * gr;
+  const bx = 0.19 * gr;
+  const parts = [
     [sausage, s.sausage, at(0, mid, 0)],
     [cap, s.sausage, at(0, top + 0.06, 0)],
     [cap, s.sausage, turn(Math.PI, 0, 0, 0, mid - L / 2 - 0.06, 0)],
     // the bun, either side of the sausage
-    [bun, s.bun, m4().makeScale(0.55, 1, 1).premultiply(at(0.19, HIP + 0.55, 0.02))],
-    [bun, s.bun, m4().makeScale(0.55, 1, 1).premultiply(at(-0.19, HIP + 0.55, 0.02))],
+    [bun, s.bun, m4().makeScale(0.55, 1, 1).premultiply(at(bx, HIP + 0.55, 0.02))],
+    [bun, s.bun, m4().makeScale(0.55, 1, 1).premultiply(at(-bx, HIP + 0.55, 0.02))],
     // sauce zigzag down the front (planes face -Z)
-    [strip, s.sauce, turn(0, Math.PI, 0.5, 0.02, mid + 0.25, -0.152)],
-    [strip, s.sauce, turn(0, Math.PI, -0.5, -0.02, mid - 0.05, -0.152)],
-    [strip, s.sauce, turn(0, Math.PI, 0.5, 0.02, mid - 0.35, -0.152)],
+    [strip, s.sauce, turn(0, Math.PI, 0.5, 0.02, mid + 0.25, front)],
+    [strip, s.sauce, turn(0, Math.PI, -0.5, -0.02, mid - 0.05, front)],
+    [strip, s.sauce, turn(0, Math.PI, 0.5, 0.02, mid - 0.35, front)],
     // dead white eyes near the top
-    [eye, '#efe8cf', turn(0, Math.PI, 0, 0.06, top - 0.2, -0.153)],
-    [eye, '#efe8cf', turn(0, Math.PI, 0, -0.06, top - 0.2, -0.153)],
-  ]);
-  const leg = mergeParts([[new THREE.BoxGeometry(0.12, HIP, 0.12), s.bunDark, at(0, -HIP / 2, 0)]]);
+    [eye, '#efe8cf', turn(0, Math.PI, 0, 0.06, top - 0.2, front - 0.001)],
+    [eye, '#efe8cf', turn(0, Math.PI, 0, -0.06, top - 0.2, front - 0.001)],
+  ];
+  const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+  const armParts = [];
+  if (s.extra === 'shield') {
+    // a trash-can lid, held out front (it drops when the shield's knocked aside)
+    parts.push([new THREE.CylinderGeometry(0.5, 0.5, 0.06, 8), '#7f8790', turn(Math.PI / 2, 0, 0, 0, mid, -0.42)]);
+    parts.push([B(0.12, 0.12, 0.08), '#4a5058', at(0, mid, -0.47)]);
+  } else if (s.extra === 'lasso') {
+    parts.push([new THREE.CylinderGeometry(0.34, 0.34, 0.04, 8), '#5a3a1c', at(0, top + 0.08, 0)]);
+    parts.push([new THREE.CylinderGeometry(0.15, 0.18, 0.22, 6), '#5a3a1c', at(0, top + 0.2, 0)]);
+    armParts.push([new THREE.TorusGeometry(0.16, 0.025, 3, 8), '#c8b07a', turn(0, Math.PI / 2, 0, 0.3, 0, -0.45)]);
+  } else if (s.extra === 'ears') {
+    parts.push([B(0.08, 0.22, 0.14), s.sausage, turn(0, 0, 0.4, 0.15, top - 0.1, 0)]);
+    parts.push([B(0.08, 0.22, 0.14), s.sausage, turn(0, 0, -0.4, -0.15, top - 0.1, 0)]);
+    parts.push([B(0.05, 0.05, 0.4), s.sausage, turn(0.6, 0, 0, 0, HIP + 0.4, 0.3)]); // a tail
+  } else if (s.extra === 'drips') {
+    for (const [x, y] of [[0.2, 0.9], [-0.18, 1.2], [0.05, 1.45], [-0.25, 0.75]]) parts.push([B(0.08, 0.25, 0.08), '#e4dc9a', at(x * gr, y, front + 0.02)]);
+  } else if (s.extra === 'rifle') {
+    armParts.push([new THREE.CylinderGeometry(0.06, 0.07, 0.5, 6), '#5f9a2a', turn(Math.PI / 2, 0, 0, 0.12, 0.02, -0.5)]);
+    armParts.push([new THREE.ConeGeometry(0.05, 0.16, 5), '#5f9a2a', turn(-Math.PI / 2, 0, 0, 0.12, 0.02, -0.83)]);
+  } else if (s.extra === 'cracks') {
+    for (const [x, y, r] of [[0.08, 0.9, 0.4], [-0.06, 1.3, -0.5], [0.03, 1.65, 0.2]]) parts.push([B(0.04, 0.3, 0.02), '#ff8a20', turn(0, 0, r, x, y, front - 0.002)]);
+  } else if (s.extra === 'boss') {
+    // chili ladled over the top, a chef's hat, a ladle in hand
+    parts.push([new THREE.CylinderGeometry(0.26 * gr, 0.2 * gr, 0.25, 6), '#6a2a10', at(0, top - 0.05, 0)]);
+    parts.push([new THREE.CylinderGeometry(0.22, 0.2, 0.3, 6), '#efe8dc', at(0, top + 0.3, 0)]);
+    parts.push([new THREE.SphereGeometry(0.3, 6, 3), '#efe8dc', at(0, top + 0.5, 0)]);
+    armParts.push([B(0.05, 0.05, 0.8), '#9aa0a8', at(0.3, 0, -0.6)]);
+    armParts.push([new THREE.SphereGeometry(0.14, 6, 3, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), '#9aa0a8', at(0.3, 0.05, -1.0)]);
+  } else if (s.extra === 'dummy') {
+    parts.push([B(0.5, 0.06, 0.5), '#c8b07a', at(0, mid, 0)]); // packing tape
+    parts.push([new THREE.CircleGeometry(0.16, 8), '#c42415', turn(0, Math.PI, 0, 0, mid + 0.3, front - 0.01)]);
+  }
+  const body = mergeParts(parts);
+  const leg = mergeParts([[new THREE.BoxGeometry(0.12 * Math.min(gr, 1.4), HIP, 0.12 * Math.min(gr, 1.4)), s.bunDark, at(0, -HIP / 2, 0)]]);
   const armGeo = new THREE.BoxGeometry(0.08, 0.08, 0.52);
   const arms = mergeParts([
-    [armGeo, s.arm, at(0.25, 0, -0.24)],
-    [armGeo, s.arm, at(-0.25, 0, -0.24)],
+    [armGeo, s.arm, at(0.25 * Math.max(1, gr * 0.8), 0, -0.24)],
+    [armGeo, s.arm, at(-0.25 * Math.max(1, gr * 0.8), 0, -0.24)],
+    ...armParts,
   ]);
   return { body, leg, arms };
 }
@@ -277,4 +334,73 @@ export function crateTexture() {
     g.fillRect(14, 9, 4, 14);
     g.fillRect(15, 5, 2, 4);
   });
+}
+
+// --- Level 1's surfaces (Milestone 2): one low-res tile each, for scenery.js ----------
+const SURFACES = {
+  brick: (g, s) => {
+    g.fillStyle = '#7a3e2e'; g.fillRect(0, 0, s, s);
+    g.fillStyle = '#4e281e';
+    for (let y = 0; y < s; y += 4) { g.fillRect(0, y, s, 1); for (let x = (y / 4) % 2 ? 0 : 4; x < s; x += 8) g.fillRect(x, y, 1, 4); }
+    noise(g, s, 0.25);
+  },
+  plaster: (g, s) => { g.fillStyle = '#b9ad94'; g.fillRect(0, 0, s, s); noise(g, s, 0.15); g.fillStyle = 'rgba(0,0,0,0.15)'; g.fillRect(0, s - 6, s, 6); },
+  wood: (g, s) => {
+    g.fillStyle = '#7a5532'; g.fillRect(0, 0, s, s);
+    g.fillStyle = '#5a3c20'; for (let y = 0; y < s; y += 8) g.fillRect(0, y, s, 1);
+    for (let y = 0; y < s; y += 8) g.fillRect(((y * 7) % s), y, 1, 8);
+    noise(g, s, 0.2);
+  },
+  concrete: (g, s) => { g.fillStyle = '#6a6a66'; g.fillRect(0, 0, s, s); noise(g, s, 0.3, s * s * 0.5); g.fillStyle = '#55554f'; g.fillRect(0, 0, s, 1); g.fillRect(0, 0, 1, s); },
+  tar: (g, s) => { g.fillStyle = '#2a2a2c'; g.fillRect(0, 0, s, s); noise(g, s, 0.3, s * s * 0.5); },
+  tile: (g, s) => {
+    g.fillStyle = '#d8d6cc'; g.fillRect(0, 0, s, s);
+    g.fillStyle = '#9a988e'; for (let y = 0; y < s; y += 8) g.fillRect(0, y, s, 1); for (let x = 0; x < s; x += 16) for (let y = 0; y < s; y += 8) g.fillRect(x + ((y / 8) % 2) * 8, y, 1, 8);
+    noise(g, s, 0.12);
+    g.fillStyle = '#2f6a4a'; g.fillRect(0, s - 6, s, 4); // the green trim band
+  },
+  lino: (g, s) => { for (let y = 0; y < s; y += 16) for (let x = 0; x < s; x += 16) { g.fillStyle = (x + y) % 32 ? '#cfc6ae' : '#7c3a2a'; g.fillRect(x, y, 16, 16); } noise(g, s, 0.15); },
+  stone: (g, s) => {
+    g.fillStyle = '#8a8478'; g.fillRect(0, 0, s, s);
+    g.fillStyle = '#5e5a52'; for (let y = 0; y < s; y += 16) { g.fillRect(0, y, s, 1); for (let x = (y / 16) % 2 ? 0 : 16; x < s; x += 32) g.fillRect(x, y, 1, 16); }
+    noise(g, s, 0.25);
+  },
+  deck: (g, s) => { g.fillStyle = '#8e6c44'; g.fillRect(0, 0, s, s); g.fillStyle = '#5e4428'; for (let x = 0; x < s; x += 6) g.fillRect(x, 0, 1, s); noise(g, s, 0.2); },
+  water: (g, s) => {
+    g.fillStyle = '#183040'; g.fillRect(0, 0, s, s);
+    g.fillStyle = 'rgba(120,170,200,0.35)';
+    for (let i = 0; i < 20; i++) g.fillRect(Math.floor(Math.random() * s), Math.floor(Math.random() * s), 4 + Math.floor(Math.random() * 6), 1);
+  },
+  track: (g, s) => {
+    g.fillStyle = '#2a2622'; g.fillRect(0, 0, s, s); noise(g, s, 0.4, s * s * 0.6);
+    g.fillStyle = '#4a3a2a'; for (let y = 0; y < s; y += 12) g.fillRect(0, y, s, 4); // sleepers
+    g.fillStyle = '#8a8a90'; g.fillRect(0, 18, s, 2); g.fillRect(0, 44, s, 2); // rails (along x)
+  },
+  steel: (g, s) => { g.fillStyle = '#9aa0a6'; g.fillRect(0, 0, s, s); g.fillStyle = '#7a8086'; for (let y = 0; y < s; y += 8) g.fillRect(0, y, s, 1); noise(g, s, 0.12); },
+  cardboard: (g, s) => { g.fillStyle = '#b08a5a'; g.fillRect(0, 0, s, s); noise(g, s, 0.15); g.fillStyle = '#c8b07a'; g.fillRect(0, s / 2 - 3, s, 6); },
+  orange: (g, s) => { g.fillStyle = '#d9692a'; g.fillRect(0, 0, s, s); noise(g, s, 0.15); g.fillStyle = '#efe6d2'; g.fillRect(0, 6, s, 3); },
+  copper: (g, s) => { g.fillStyle = '#5f9a86'; g.fillRect(0, 0, s, s); noise(g, s, 0.3); },
+};
+export function surfaceTexture(name) {
+  return pixelTexture(64, SURFACES[name] ?? SURFACES.concrete, true);
+}
+
+// A sign's face: white-on-colour text (the bodega, the couch shop)
+export function signTexture(text, bg = '#1e4d2b', fg = '#f2e6b8') {
+  const canvas = document.createElement('canvas');
+  canvas.width = 128;
+  canvas.height = 32;
+  const g = canvas.getContext('2d');
+  g.fillStyle = bg;
+  g.fillRect(0, 0, 128, 32);
+  g.fillStyle = fg;
+  g.font = 'bold 20px Rajdhani, system-ui, sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText(text, 64, 17);
+  const t = new THREE.CanvasTexture(canvas);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.magFilter = t.minFilter = THREE.NearestFilter;
+  t.generateMipmaps = false;
+  return t;
 }

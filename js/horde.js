@@ -1,35 +1,58 @@
 // The hotdog horde, as plain numbers in flat arrays (no three.js), so the
 // same rules run in solo and on a co-op host, and 250 hotdogs stay cheap.
-// sim.js owns a horde inside its world and calls stepHorde once per tick.
+// sim.js owns a horde inside its world and calls stepHorde once per tick;
+// the director (director.js) decides what spawns where.
 //
-// Each hotdog: shambles until it spots a player (15 m), then sprints at them,
-// winds up (0.45 s, the cue to block), hits if still in reach, recovers.
-// Hits from players stagger and knock it back. Milestone 1 has Franks and
-// Foot-longs; the rest of the roster arrives in Milestone 2.
+// Each hotdog shambles until it spots a player (15 m along a path), then
+// runs at them along the pathfinding grid (nav.js: stairs, ledges up to
+// 1.3 m, drops), winds up (the cue to block), hits if still in reach,
+// recovers. Hits from players stagger and knock it back. The elites, the
+// specials and the boss do more (specials.js).
 
-import { BOUNDS, SOLID, SPAWNS } from './level1.js';
+import { clearLine, eachBox, groundUnder } from './geo.js';
+import { nextStep } from './nav.js';
+import { stepSpecial } from './specials.js';
 
 export const MAX_HORDE = 250; // on screen at once, from Part 2 (hard cap)
 const CAP = 256;
 
-// Kinds, by index (the number that rides in snapshots)
+// Kinds, by index (the number that rides in snapshots). Numbers approved by
+// the Groom (PROGRESS.md); the boss's are Claude's pick.
 export const FRANK = 0;
 export const FOOTLONG = 1;
+export const BRUISER = 2;
+export const SHIELD = 3;
+export const LASSO = 4;
+export const WIENER = 5;
+export const BOMBER = 6;
+export const SNIPER = 7;
+export const SIZZLE = 8;
+export const BOSS = 9;
+export const DUMMY = 10;
 export const KINDS = [
-  // Part 2: 2 lights or 1 heavy; sprints at 6 m/s, faster than you jog
-  { name: 'Frank', hp: 100, run: 6, reach: 1.2, dmg: 8 },
-  // Part 2: faster, longer reach, packs of five (numbers approved for M1)
-  { name: 'Foot-long', hp: 150, run: 7, reach: 1.8, dmg: 10 },
+  { name: 'Frank', hp: 100, run: 6, reach: 1.2, dmg: 8, windup: 0.45, radius: 0.32, height: 1.8 },
+  { name: 'Foot-long', hp: 150, run: 7, reach: 1.8, dmg: 10, windup: 0.45, radius: 0.32, height: 1.8 },
+  // a slow wall of a hotdog: two heavies crack its bun; until then lights do a quarter
+  { name: 'Bratwurst Bruiser', hp: 400, run: 3, reach: 1.9, dmg: 75, windup: 1.0, radius: 0.55, height: 2.4, elite: true },
+  // blocks hits from the front 120°; a push knocks the shield aside for 1.5 s
+  { name: 'Corn Dog Shieldbearer', hp: 250, run: 5, reach: 1.4, dmg: 12, windup: 0.5, radius: 0.4, height: 1.9, elite: true },
+  { name: 'Link Lasso', hp: 120, run: 4.5, reach: 1.2, dmg: 8, windup: 0.5, radius: 0.32, height: 1.8, special: true },
+  { name: 'Wiener Dog', hp: 80, run: 8, reach: 1.0, dmg: 6, windup: 0.4, radius: 0.3, height: 0.8, special: true },
+  { name: 'Sauerkraut Bomber', hp: 100, run: 4, reach: 2.4, dmg: 0, windup: 1.0, radius: 0.45, height: 1.8, special: true },
+  { name: 'Mustard Sniper', hp: 80, run: 0, reach: 0, dmg: 40, windup: 2.0, radius: 0.32, height: 1.8, special: true },
+  { name: 'Sizzle', hp: 1200, run: 3.5, reach: 1.6, dmg: 15, windup: 0.6, radius: 0.5, height: 2.2, special: true },
+  { name: 'The Chili Dogfather', hp: 6000, run: 2.5, reach: 3, dmg: 20, windup: 0.6, radius: 0.9, height: 3.6, boss: true },
+  { name: 'Dummy', hp: 300, run: 0, reach: 0, dmg: 0, windup: 1, radius: 0.35, height: 1.8 },
 ];
 const SHAMBLE = 1.2; // m/s before it spots you
-const SPOT = 15; // m
-const WINDUP = 0.45; // s from raising its arms to the hit landing
+const SPOT = 15; // m along a path
 const ATTACK_EVERY = 1.2; // s per attack cycle
+const SLOTS = 3; // hotdogs winding up on one player at once
 const LUNGE = 0.5; // m of extra reach as the hit lands (it lunges)
-const RADIUS = 0.32; // body radius, for crowding and walls
 const PLAYER_RADIUS = 0.4;
-const CLIMB = 1.2; // s to climb out of a manhole
-export const HEIGHT = 1.8; // for the cork gun's ray (Foot-longs drawn taller, same box)
+const CLIMB = 1.2; // s to climb out of a manhole or in at a window
+const GRAVITY = 22;
+export const HEIGHT = 1.8;
 
 // States (also in snapshots, for the animation)
 export const CLIMBING = 0;
@@ -38,6 +61,9 @@ export const CHASING = 2;
 export const WINDING = 3;
 export const RECOVERING = 4;
 export const STAGGERED = 5;
+export const HOLDING = 6; // a special with a player held (lasso, pin)
+export const LEAPING = 7; // a wiener dog's pounce
+export const AIMING = 8; // a sniper's laser
 
 export function createHorde() {
   const f32 = () => new Float32Array(CAP);
@@ -50,12 +76,17 @@ export function createHorde() {
     kind: new Uint8Array(CAP),
     state: new Uint8Array(CAP),
     aggro: new Uint8Array(CAP), // already knows where you are (rushes, or once hit)
-    x: f32(), y: f32(), z: f32(), yaw: f32(),
+    tgt: new Uint8Array(CAP), // 0: players; 1: the cart
+    x: f32(), y: f32(), z: f32(), yaw: f32(), vy: f32(),
     kx: f32(), kz: f32(), // knockback velocity, decays
     hp: f32(),
     t: f32(), // time left in the current state
+    cd: f32(), // a special's cooldown
+    aux: f32(), // per kind (a climber's floor, a bruiser's cracks, the shield down, the boss's move)
+    hold: new Int32Array(CAP), // the player held (an index into ctx.players), or -1
     wob: f32(), // per-hotdog phase, for shambling and spreading out
-    // spatial grid for crowding (cells of 1.5 m over the level)
+    lastHit: f32(), // (dummies heal 2 s after a hit)
+    clock: 0,
     grid: null,
   };
 }
@@ -67,43 +98,107 @@ export function clearHorde(h) {
 }
 
 // Add one hotdog at a spawn point. Returns its slot, or -1 at the cap.
-export function spawnHotdog(h, kind, spawn, aggro, rand) {
-  if (h.alive >= MAX_HORDE) return -1;
+// spawn: { kind: 'hole' | 'walk' | 'perch', x, y, z, spread }
+export function spawnHotdog(h, kind, spawn, aggro, rand, tgt = 0) {
+  if (kind !== DUMMY && h.alive >= MAX_HORDE) return -1;
   let i = 0;
   while (i < CAP && h.on[i]) i++;
   if (i >= CAP) return -1;
   const a = rand() * Math.PI * 2;
-  const r = rand() * spawn.spread;
+  const r = rand() * (spawn.spread ?? 0);
+  const k = KINDS[kind];
+  const hole = spawn.kind === 'hole';
   h.on[i] = 1;
   h.id[i] = h.nextId++;
   h.kind[i] = kind;
   h.x[i] = spawn.x + Math.cos(a) * r;
   h.z[i] = spawn.z + Math.sin(a) * r;
-  h.y[i] = spawn.kind === 'manhole' ? -1.7 : 0;
-  h.yaw[i] = rand() * Math.PI * 2;
+  const floor = spawn.y ?? 0;
+  h.y[i] = hole ? floor - 1.7 : floor;
+  h.vy[i] = 0;
+  h.yaw[i] = spawn.yaw ?? rand() * Math.PI * 2;
   h.kx[i] = h.kz[i] = 0;
-  h.hp[i] = KINDS[kind].hp;
-  h.state[i] = spawn.kind === 'manhole' ? CLIMBING : aggro ? CHASING : SHAMBLING;
-  h.t[i] = spawn.kind === 'manhole' ? CLIMB : 0;
+  h.hp[i] = k.hp;
+  h.state[i] = hole ? CLIMBING : aggro ? CHASING : SHAMBLING;
+  h.t[i] = hole ? CLIMB : 0;
+  h.aux[i] = hole ? floor : 0; // (a climber's floor, while it climbs)
+  h.cd[i] = 1 + rand() * 2;
+  h.hold[i] = -1;
   h.aggro[i] = aggro ? 1 : 0;
+  h.tgt[i] = tgt;
   h.wob[i] = rand() * 100;
-  h.alive++;
+  h.lastHit[i] = -99;
+  if (kind !== DUMMY) h.alive++;
   if (i >= h.used) h.used = i + 1;
   return i;
 }
 
+// Take a hotdog out without a kill (it wandered out of the stage)
+export function removeHotdog(h, i) {
+  if (!h.on[i]) return;
+  h.on[i] = 0;
+  if (h.kind[i] !== DUMMY) h.alive--;
+}
+
 // Damage a hotdog. `from` is where the hit came from (for knockback);
-// `stagger` s, `knock` m. Pushes `kill` or `hit` onto events; true if killed.
-export function damageHotdog(h, i, dmg, fromX, fromZ, stagger, knock, events, by, cause) {
+// `stagger` s, `knock` m; `cause`: light, heavy, push, cork, ido, boom...
+// Pushes `kill`, `hit` or `clang` (a shield) onto events; true if killed.
+export function damageHotdog(h, i, dmg, fromX, fromZ, stagger, knock, events, by, cause, time = 0) {
   if (!h.on[i]) return false;
   let dx = h.x[i] - fromX;
   let dz = h.z[i] - fromZ;
   const d = Math.hypot(dx, dz) || 1;
   dx /= d;
   dz /= d;
+  const kind = h.kind[i];
+
+  // the Shieldbearer: the shield takes hits from the front; a push knocks it aside
+  if (kind === SHIELD && !(h.state[i] === STAGGERED && h.aux[i] > 0)) {
+    const front = -(dx * -Math.sin(h.yaw[i]) + dz * -Math.cos(h.yaw[i])); // >0: the hit came from in front of it
+    if (cause === 'push') {
+      h.aux[i] = 1; // shield down
+      h.state[i] = STAGGERED;
+      h.t[i] = 1.5;
+      h.kx[i] = dx * knock * 8;
+      h.kz[i] = dz * knock * 8;
+      h.aggro[i] = 1;
+      events.push({ k: 'shielddown', id: h.id[i], x: h.x[i], y: h.y[i], z: h.z[i] });
+      return false;
+    }
+    if (front > Math.cos(Math.PI / 3) && cause !== 'ido' && cause !== 'boom' && cause !== 'taxi' && cause !== 'train') {
+      events.push({ k: 'clang', by, id: h.id[i], x: h.x[i], y: h.y[i] + 1.2, z: h.z[i] });
+      h.aggro[i] = 1;
+      return false;
+    }
+  }
+  // the Bruiser: lights do a quarter until two heavies crack its bun; it
+  // only staggers from heavies and pushes
+  if (kind === BRUISER) {
+    if (cause === 'heavy') h.aux[i]++;
+    if (cause === 'light' && h.aux[i] < 2) dmg *= 0.25;
+    if (cause !== 'heavy' && cause !== 'push') stagger = 0;
+    knock *= 0.3;
+  }
+  if (kind === BOSS) {
+    stagger = 0;
+    knock = 0;
+  }
+  if (kind === SIZZLE) {
+    stagger = Math.min(stagger, 0.2);
+    knock *= 0.3;
+  }
   h.hp[i] -= dmg;
+  h.lastHit[i] = time;
+  if (kind === DUMMY) {
+    // dummies don't break (they heal: see stepHorde)
+    h.hp[i] = Math.max(1, h.hp[i]);
+    h.kx[i] = dx * knock * 4;
+    h.kz[i] = dz * knock * 4;
+    if (dmg > 0) events.push({ k: 'hit', by, cause, id: h.id[i], x: h.x[i], y: h.y[i], z: h.z[i], dx, dz });
+    return false;
+  }
   if (h.hp[i] <= 0) {
-    events.push({ k: 'kill', by, cause, kind: h.kind[i], x: h.x[i], y: h.y[i], z: h.z[i], dx, dz });
+    events.push({ k: 'kill', by, cause, kind, id: h.id[i], x: h.x[i], y: h.y[i], z: h.z[i], dx, dz });
     h.on[i] = 0;
     h.alive--;
     return true;
@@ -111,7 +206,7 @@ export function damageHotdog(h, i, dmg, fromX, fromZ, stagger, knock, events, by
   // Knockback: an exponentially decaying shove (rate 8/s) that travels `knock` metres
   h.kx[i] = dx * knock * 8;
   h.kz[i] = dz * knock * 8;
-  if (stagger > 0) {
+  if (stagger > 0 && h.state[i] !== CLIMBING) {
     h.state[i] = STAGGERED;
     h.t[i] = stagger;
   }
@@ -120,20 +215,23 @@ export function damageHotdog(h, i, dmg, fromX, fromZ, stagger, knock, events, by
   return false;
 }
 
-// Hotdogs in front of (x, z) facing `yaw`, within `range` and `half` an angle
-// either side, nearest first, at most `max`. For melee swings and pushes.
-export function inCone(h, x, z, yaw, range, half, max) {
+// Hotdogs in front of (x, y, z) facing `yaw`, within `range` and `half` an
+// angle either side, at about the same height, nearest first, at most `max`.
+// For melee swings and pushes.
+export function inCone(h, x, y, z, yaw, range, half, max) {
   const fx = -Math.sin(yaw);
   const fz = -Math.cos(yaw);
   const cosHalf = Math.cos(half);
   const found = [];
   for (let i = 0; i < h.used; i++) {
-    if (!h.on[i] || h.y[i] < -0.8) continue; // (still down the manhole)
+    if (!h.on[i] || h.state[i] === CLIMBING) continue;
+    const k = KINDS[h.kind[i]];
+    if (h.y[i] + k.height < y + 0.2 || h.y[i] > y + 1.9) continue; // (above or below)
     const dx = h.x[i] - x;
     const dz = h.z[i] - z;
     const d = Math.hypot(dx, dz);
-    if (d > range + RADIUS) continue;
-    if (d > 0.4 && (dx * fx + dz * fz) / d < cosHalf) continue; // (point blank always counts)
+    if (d > range + k.radius) continue;
+    if (d > 0.4 + k.radius && (dx * fx + dz * fz) / d < cosHalf) continue; // (point blank always counts)
     found.push([d, i]);
   }
   found.sort((a, b) => a[0] - b[0]);
@@ -141,22 +239,23 @@ export function inCone(h, x, z, yaw, range, half, max) {
 }
 
 // The first hotdog along a ray (the cork gun): slot and distance, or null.
-// Each hotdog is an upright cylinder, radius 0.35, HEIGHT tall.
+// Each hotdog is an upright cylinder, its kind's radius and height.
 export function rayHotdog(h, ox, oy, oz, dx, dy, dz, range) {
   let best = null;
   const flat = Math.hypot(dx, dz) || 1e-6;
   for (let i = 0; i < h.used; i++) {
     if (!h.on[i]) continue;
-    // closest approach in the ground plane
+    const k = KINDS[h.kind[i]];
     const px = h.x[i] - ox;
     const pz = h.z[i] - oz;
     const along = (px * dx + pz * dz) / (flat * flat); // ray parameter at closest approach
     if (along <= 0) continue;
     const cx = ox + dx * along - h.x[i];
     const cz = oz + dz * along - h.z[i];
-    if (cx * cx + cz * cz > 0.35 * 0.35) continue;
+    const r = k.radius + 0.05;
+    if (cx * cx + cz * cz > r * r) continue;
     const y = oy + dy * along;
-    if (y < h.y[i] || y > h.y[i] + HEIGHT) continue;
+    if (y < h.y[i] || y > h.y[i] + k.height) continue;
     const dist = along * Math.hypot(dx, dy, dz);
     if (dist > range) continue;
     if (!best || dist < best.dist) best = { i, dist };
@@ -165,150 +264,251 @@ export function rayHotdog(h, ox, oy, oz, dx, dy, dz, range) {
 }
 
 // --- One tick ------------------------------------------------------------------
-// players: [{ x, z, down, hurt(dmg, fromX, fromZ) }]. Hotdogs go for the
-// nearest standing player (Milestone 2 adds "the Groom first").
-export function stepHorde(h, players, dt, events) {
-  buildGrid(h);
+// ctx: {
+//   players: [{ id, x, y, z, down, held, blk, yaw, air, hurt(dmg, fx, fz, kind), grab(kind, slot) }],
+//   cart: { x, y, z, hurt(dmg) } or null,
+//   dt, time, events, hazards (an array to push onto), rand,
+//   bounds: [minX, maxX, minZ, maxZ] (hotdogs outside are dropped),
+//   spawn(kind, at, aggro) (for the boss's summons),
+// }
+export function stepHorde(h, ctx) {
+  const { players, dt, events } = ctx;
+  h.clock += dt;
+  buildGrid(h, ctx.bounds);
+  const [minX, maxX, minZ, maxZ] = ctx.bounds;
+  // attack slots: only so many hotdogs wind up on one player at once (the rest wait their turn)
+  const winding = h.winding ?? new Map();
+  const started = new Map();
+  h.winding = new Map();
   for (let i = 0; i < h.used; i++) {
     if (!h.on[i]) continue;
-    const k = KINDS[h.kind[i]];
+    const kind = h.kind[i];
+    const k = KINDS[kind];
+    if (h.x[i] < minX || h.x[i] > maxX || h.z[i] < minZ || h.z[i] > maxZ || h.y[i] < -12) {
+      removeHotdog(h, i);
+      continue;
+    }
+    if (kind === DUMMY) {
+      if (ctx.time - h.lastHit[i] > 2) h.hp[i] = k.hp;
+      knockOnly(h, i, dt);
+      continue;
+    }
 
-    // nearest standing player
+    // the target: the cart (for cart-chasers, while there is one), or the nearest standing player
     let target = null;
     let best = Infinity;
-    for (const p of players) {
-      if (p.down) continue;
-      const d = Math.hypot(p.x - h.x[i], p.z - h.z[i]);
-      if (d < best) {
-        best = d;
-        target = p;
+    let tid = '';
+    if (h.tgt[i] && ctx.cart) {
+      target = ctx.cart;
+      tid = 'cart';
+    } else {
+      for (const p of players) {
+        if (p.down) continue;
+        const d = Math.hypot(p.x - h.x[i], (p.y - h.y[i]) * 2, p.z - h.z[i]);
+        if (d < best) {
+          best = d;
+          target = p;
+          tid = p.id;
+        }
       }
+    }
+    if (target) best = Math.hypot(target.x - h.x[i], target.z - h.z[i]);
+    const sameLevel = Boolean(target) && Math.abs(target.y - h.y[i]) < 1.2;
+    const reachD = best - (tid === 'cart' ? 0.9 : PLAYER_RADIUS) - k.radius + 0.32;
+
+    // which way to go: straight at a close target on its level, else the next step of the path
+    let tx = 0;
+    let tz = 0;
+    let pathD = best;
+    let wantClimb = 0;
+    if (target && h.state[i] !== CLIMBING) {
+      let gx = target.x;
+      let gz = target.z;
+      if (!(sameLevel && best < 4)) {
+        const step = nextStep(tid, h.x[i], h.y[i], h.z[i], target.x, target.y, target.z, ctx.time);
+        if (step) {
+          gx = step.x;
+          gz = step.z;
+          pathD = step.dist;
+          wantClimb = step.climb;
+        } else if (!sameLevel) {
+          pathD = Infinity;
+        }
+      }
+      const d = Math.hypot(gx - h.x[i], gz - h.z[i]) || 1;
+      tx = (gx - h.x[i]) / d;
+      tz = (gz - h.z[i]) / d;
     }
 
     let speed = 0;
-    let tx = 0;
-    let tz = 0;
-    if (target) {
-      tx = (target.x - h.x[i]) / (best || 1);
-      tz = (target.z - h.z[i]) / (best || 1);
-    }
-
-    switch (h.state[i]) {
-      case CLIMBING:
-        h.t[i] -= dt;
-        h.y[i] = -1.7 * Math.max(0, h.t[i] / CLIMB);
-        if (h.t[i] <= 0) {
-          h.y[i] = 0;
-          h.state[i] = h.aggro[i] ? CHASING : SHAMBLING;
-        }
-        break;
-      case SHAMBLING:
-        if (target && (best < SPOT || h.aggro[i])) {
-          h.state[i] = CHASING;
-          h.aggro[i] = 1;
-        }
-        // stagger roughly towards the nearest player, weaving
-        speed = SHAMBLE;
-        if (target) {
-          const w = Math.sin(h.wob[i] + (h.clock ?? 0) * 0.7) * 0.9;
-          const c = Math.cos(w);
-          const s = Math.sin(w);
-          [tx, tz] = [tx * c - tz * s, tx * s + tz * c];
-        }
-        break;
-      case CHASING:
-        if (!target) {
-          h.state[i] = SHAMBLING;
+    const special = stepSpecial(h, i, ctx, target, best, sameLevel, tx, tz);
+    if (special >= 0) {
+      speed = special; // (the special decided its state and speed this tick)
+    } else {
+      switch (h.state[i]) {
+        case CLIMBING:
+          h.t[i] -= dt;
+          h.y[i] = h.aux[i] - 1.7 * Math.max(0, h.t[i] / CLIMB);
+          if (h.t[i] <= 0) {
+            h.y[i] = h.aux[i];
+            h.aux[i] = 0;
+            h.state[i] = h.aggro[i] ? CHASING : SHAMBLING;
+          }
           break;
-        }
-        speed = k.run;
-        if (best <= k.reach + PLAYER_RADIUS) {
-          h.state[i] = WINDING;
-          h.t[i] = WINDUP;
-          events.push({ k: 'windup', id: h.id[i] });
-        }
-        break;
-      case WINDING:
-        h.t[i] -= dt;
-        speed = 0;
-        if (h.t[i] <= 0) {
-          // the hit lands if they're still close enough (it lunges a little)
-          if (target && best <= k.reach + PLAYER_RADIUS + LUNGE) target.hurt(k.dmg, h.x[i], h.z[i]);
-          h.state[i] = RECOVERING;
-          h.t[i] = ATTACK_EVERY - WINDUP;
-        }
-        break;
-      case RECOVERING:
-        h.t[i] -= dt;
-        speed = k.run * 0.15;
-        if (h.t[i] <= 0) h.state[i] = target ? CHASING : SHAMBLING;
-        break;
-      case STAGGERED:
-        h.t[i] -= dt;
-        speed = 0;
-        if (h.t[i] <= 0) h.state[i] = CHASING;
-        break;
+        case SHAMBLING:
+          if (target && (pathD < SPOT || h.aggro[i])) {
+            h.state[i] = CHASING;
+            h.aggro[i] = 1;
+          }
+          speed = SHAMBLE;
+          if (target) {
+            // stagger roughly the right way, weaving
+            const w = Math.sin(h.wob[i] + h.clock * 0.7) * 0.9;
+            const c = Math.cos(w);
+            const s = Math.sin(w);
+            [tx, tz] = [tx * c - tz * s, tx * s + tz * c];
+          }
+          break;
+        case CHASING:
+          if (!target) {
+            h.state[i] = SHAMBLING;
+            break;
+          }
+          speed = k.run;
+          if (sameLevel && reachD <= k.reach && tid !== 'cart' && (winding.get(tid) ?? 0) + (started.get(tid) ?? 0) >= SLOTS) {
+            speed = reachD < k.reach * 0.6 ? -k.run * 0.3 : 0; // (wait, just out of reach)
+          } else if (sameLevel && reachD <= k.reach) {
+            started.set(tid, (started.get(tid) ?? 0) + 1);
+            h.state[i] = WINDING;
+            h.t[i] = k.windup;
+            events.push({ k: 'windup', id: h.id[i], kind });
+          }
+          break;
+        case WINDING:
+          h.t[i] -= dt;
+          speed = 0;
+          if (h.t[i] <= 0) {
+            // the hit lands if they're still close enough (it lunges a little)
+            if (target && sameLevel && reachD <= k.reach + LUNGE) target.hurt(k.dmg, h.x[i], h.z[i], kind);
+            h.state[i] = RECOVERING;
+            h.t[i] = Math.max(0.3, ATTACK_EVERY - k.windup);
+          }
+          break;
+        case RECOVERING:
+          h.t[i] -= dt;
+          speed = k.run * 0.15;
+          if (h.t[i] <= 0) h.state[i] = target ? CHASING : SHAMBLING;
+          break;
+        case STAGGERED:
+          h.t[i] -= dt;
+          speed = 0;
+          if (h.t[i] <= 0) {
+            h.state[i] = CHASING;
+            if (kind === SHIELD) h.aux[i] = 0; // (the shield comes back up)
+          }
+          break;
+        default:
+          h.state[i] = CHASING;
+      }
     }
 
-    // face where it's going (or its target while winding up)
-    if (target && h.state[i] !== STAGGERED && h.state[i] !== CLIMBING) {
-      const want = Math.atan2(-tx, -tz);
+    // face where it's going (its target while winding up or aiming)
+    if (target && h.state[i] !== STAGGERED && h.state[i] !== CLIMBING && h.state[i] !== LEAPING) {
+      const atIt = h.state[i] === WINDING || h.state[i] === AIMING || h.state[i] === HOLDING;
+      const fx = atIt ? target.x - h.x[i] : tx;
+      const fz = atIt ? target.z - h.z[i] : tz;
+      const want = Math.atan2(-fx, -fz);
       const diff = Math.atan2(Math.sin(want - h.yaw[i]), Math.cos(want - h.yaw[i]));
-      h.yaw[i] += diff * Math.min(1, dt * 10);
+      h.yaw[i] += diff * Math.min(1, dt * (kind === BOSS ? 4 : 10));
     }
 
     // move: own speed plus decaying knockback
+    if (h.state[i] === CLIMBING || !h.on[i]) continue;
+    if (h.state[i] === WINDING && tid && tid !== 'cart') h.winding.set(tid, (h.winding.get(tid) ?? 0) + 1);
     let mx = tx * speed + h.kx[i];
     let mz = tz * speed + h.kz[i];
-    const decay = Math.exp(-8 * dt);
-    h.kx[i] *= decay;
-    h.kz[i] *= decay;
-    if (h.state[i] === CLIMBING) mx = mz = 0;
+    if (h.state[i] === LEAPING) {
+      mx = h.kx[i];
+      mz = h.kz[i];
+    } else {
+      const decay = Math.exp(-8 * dt);
+      h.kx[i] *= decay;
+      h.kz[i] *= decay;
+    }
     h.x[i] += mx * dt;
     h.z[i] += mz * dt;
+    fall(h, i, dt);
+    collide(h, i, (wantClimb > 0.5 || h.state[i] === CHASING) && kind !== WIENER ? 1.3 : 0.5);
   }
-  h.clock = (h.clock ?? 0) + dt; // (drives the shambling weave)
 
   separate(h, players);
-  for (let i = 0; i < h.used; i++) if (h.on[i]) collide(h, i);
+}
+
+// Dummies: knockback, nothing else
+function knockOnly(h, i, dt) {
+  const decay = Math.exp(-8 * dt);
+  h.x[i] += h.kx[i] * dt;
+  h.z[i] += h.kz[i] * dt;
+  h.kx[i] *= decay;
+  h.kz[i] *= decay;
+}
+
+// Gravity, and stepping up onto anything up to half a metre
+function fall(h, i, dt) {
+  const r = KINDS[h.kind[i]].radius * 0.6;
+  const g = groundUnder(h.x[i], h.z[i], h.y[i] + 0.55, r);
+  if (g >= h.y[i] - 0.02) {
+    h.y[i] = g;
+    h.vy[i] = 0;
+  } else {
+    h.vy[i] -= GRAVITY * dt;
+    h.y[i] = Math.max(g, h.y[i] + h.vy[i] * dt);
+    if (h.y[i] === g) h.vy[i] = 0;
+  }
 }
 
 // --- Crowding -------------------------------------------------------------------
 const CELL = 1.5;
-const GX = Math.ceil((BOUNDS.maxX - BOUNDS.minX) / CELL) + 2;
-const GZ = Math.ceil((BOUNDS.maxZ - BOUNDS.minZ) / CELL) + 2;
-const cellOf = (x, z) => {
-  const cx = Math.min(GX - 1, Math.max(0, Math.floor((x - BOUNDS.minX) / CELL) + 1));
-  const cz = Math.min(GZ - 1, Math.max(0, Math.floor((z - BOUNDS.minZ) / CELL) + 1));
-  return cz * GX + cx;
-};
 
-function buildGrid(h) {
-  if (!h.grid) h.grid = { head: new Int16Array(GX * GZ), next: new Int16Array(CAP) };
+function buildGrid(h, bounds) {
+  const [minX, maxX, minZ, maxZ] = bounds;
+  const gx = Math.ceil((maxX - minX) / CELL) + 2;
+  const gz = Math.ceil((maxZ - minZ) / CELL) + 2;
+  if (!h.grid || h.grid.minX !== minX || h.grid.minZ !== minZ || h.grid.gx !== gx || h.grid.gz !== gz) {
+    h.grid = { minX, minZ, gx, gz, head: new Int16Array(gx * gz), next: new Int16Array(CAP) };
+  }
   const { head, next } = h.grid;
   head.fill(-1);
   for (let i = 0; i < h.used; i++) {
     if (!h.on[i]) continue;
-    const c = cellOf(h.x[i], h.z[i]);
+    const c = cellOf(h.grid, h.x[i], h.z[i]);
     next[i] = head[c];
     head[c] = i;
   }
 }
+function cellOf(g, x, z) {
+  const cx = Math.min(g.gx - 1, Math.max(0, Math.floor((x - g.minX) / CELL) + 1));
+  const cz = Math.min(g.gz - 1, Math.max(0, Math.floor((z - g.minZ) / CELL) + 1));
+  return cz * g.gx + cx;
+}
 
-// Push overlapping hotdogs apart, and out of players
+// Push overlapping hotdogs apart (on the same level), and out of players
 function separate(h, players) {
-  const { head, next } = h.grid;
-  const min = RADIUS * 2;
+  const g = h.grid;
+  const { head, next } = g;
+  const still = (i) => h.kind[i] === DUMMY || h.kind[i] === SNIPER || h.kind[i] === BOSS;
   for (let i = 0; i < h.used; i++) {
     if (!h.on[i] || h.state[i] === CLIMBING) continue;
-    const cx = Math.floor((h.x[i] - BOUNDS.minX) / CELL) + 1;
-    const cz = Math.floor((h.z[i] - BOUNDS.minZ) / CELL) + 1;
+    const ri = KINDS[h.kind[i]].radius;
+    const cx = Math.min(g.gx - 1, Math.max(0, Math.floor((h.x[i] - g.minX) / CELL) + 1));
+    const cz = Math.min(g.gz - 1, Math.max(0, Math.floor((h.z[i] - g.minZ) / CELL) + 1));
     for (let gz = cz - 1; gz <= cz + 1; gz++) {
-      if (gz < 0 || gz >= GZ) continue;
+      if (gz < 0 || gz >= g.gz) continue;
       for (let gx = cx - 1; gx <= cx + 1; gx++) {
-        if (gx < 0 || gx >= GX) continue;
-        for (let j = head[gz * GX + gx]; j !== -1; j = next[j]) {
-          if (j <= i || h.state[j] === CLIMBING) continue;
+        if (gx < 0 || gx >= g.gx) continue;
+        for (let j = head[gz * g.gx + gx]; j !== -1; j = next[j]) {
+          if (j <= i || h.state[j] === CLIMBING || Math.abs(h.y[j] - h.y[i]) > 1) continue;
+          const min = ri + KINDS[h.kind[j]].radius;
           const dx = h.x[j] - h.x[i];
           const dz = h.z[j] - h.z[i];
           const d2 = dx * dx + dz * dz;
@@ -317,19 +517,23 @@ function separate(h, players) {
           const push = (min - d) * 0.5;
           const ux = d2 ? dx / d : Math.cos(i);
           const uz = d2 ? dz / d : Math.sin(i);
-          h.x[i] -= ux * push;
-          h.z[i] -= uz * push;
-          h.x[j] += ux * push;
-          h.z[j] += uz * push;
+          // (the boss, snipers and dummies don't get shoved)
+          const wi = still(i) ? 0 : still(j) ? 2 : 1;
+          const wj = still(j) ? 0 : still(i) ? 2 : 1;
+          h.x[i] -= ux * push * wi;
+          h.z[i] -= uz * push * wi;
+          h.x[j] += ux * push * wj;
+          h.z[j] += uz * push * wj;
         }
       }
     }
+    if (still(i)) continue;
     for (const p of players) {
-      if (p.down) continue;
+      if (p.down || Math.abs(p.y - h.y[i]) > 1.2) continue;
       const dx = h.x[i] - p.x;
       const dz = h.z[i] - p.z;
       const d = Math.hypot(dx, dz);
-      const keep = RADIUS + PLAYER_RADIUS;
+      const keep = ri + PLAYER_RADIUS;
       if (d < keep && d > 1e-4) {
         h.x[i] = p.x + (dx / d) * keep;
         h.z[i] = p.z + (dz / d) * keep;
@@ -338,17 +542,33 @@ function separate(h, players) {
   }
 }
 
-// Keep a hotdog out of buildings, cars and walls (circle against boxes)
-function collide(h, i) {
-  const r = RADIUS;
-  for (const b of SOLID) {
+// Keep a hotdog out of walls (circle against boxes at its height). A ledge
+// up to `climb` m that it runs into, it climbs.
+const touching = [];
+function collide(h, i, climb) {
+  const k = KINDS[h.kind[i]];
+  const r = k.radius;
+  const y = h.y[i];
+  touching.length = 0;
+  eachBox(h.x[i] - r, h.z[i] - r, h.x[i] + r, h.z[i] + r, (b) => {
+    if (b.max.y <= y + 0.5 || b.min.y >= y + Math.min(k.height, 1.7)) return false;
+    touching.push(b);
+    return false;
+  });
+  for (const b of touching) {
     const x = h.x[i];
     const z = h.z[i];
     if (x + r <= b.min.x || x - r >= b.max.x || z + r <= b.min.z || z - r >= b.max.z) continue;
+    // a ledge it can get up: climb onto it (if there's room up there)
+    if (b.max.y - y <= climb && h.state[i] !== STAGGERED && roomAbove(b, x, z, r)) {
+      h.y[i] = b.max.y;
+      h.vy[i] = 0;
+      continue;
+    }
     const nx = Math.min(Math.max(x, b.min.x), b.max.x);
     const nz = Math.min(Math.max(z, b.min.z), b.max.z);
-    let dx = x - nx;
-    let dz = z - nz;
+    const dx = x - nx;
+    const dz = z - nz;
     const d = Math.hypot(dx, dz);
     if (d >= r) continue;
     if (d > 1e-5) {
@@ -356,14 +576,33 @@ function collide(h, i) {
       h.z[i] = nz + (dz / d) * r;
     } else {
       // centre inside the box: out the nearest side
-      const out = [[b.min.x - r - x, 0], [b.max.x + r - x, 0], [0, b.min.z - r - z], [0, b.max.z + r - z]]
-        .sort((a, c) => Math.abs(a[0] + a[1]) - Math.abs(c[0] + c[1]))[0];
-      h.x[i] += out[0];
-      h.z[i] += out[1];
+      const opts = [[b.min.x - r - x, 0], [b.max.x + r - x, 0], [0, b.min.z - r - z], [0, b.max.z + r - z]];
+      opts.sort((a, c) => Math.abs(a[0] + a[1]) - Math.abs(c[0] + c[1]));
+      h.x[i] += opts[0][0];
+      h.z[i] += opts[0][1];
     }
   }
-  h.x[i] = Math.min(BOUNDS.maxX - r, Math.max(BOUNDS.minX + r, h.x[i]));
-  h.z[i] = Math.min(BOUNDS.maxZ - r, Math.max(BOUNDS.minZ + r, h.z[i]));
+}
+
+// Is there headroom on top of box b where a hotdog would climb onto it?
+function roomAbove(b, x, z, r) {
+  const top = b.max.y;
+  let ok = true;
+  const cx = Math.min(Math.max(x, b.min.x), b.max.x);
+  const cz = Math.min(Math.max(z, b.min.z), b.max.z);
+  eachBox(cx - r * 0.5, cz - r * 0.5, cx + r * 0.5, cz + r * 0.5, (o) => {
+    if (o !== b && o.max.y > top + 0.5 && o.min.y < top + 1.6) {
+      ok = false;
+      return true;
+    }
+    return false;
+  });
+  return ok;
+}
+
+// Can hotdog i see the point? (for specials: the lasso, the sniper)
+export function sees(h, i, x, y, z) {
+  return clearLine(h.x[i], h.y[i] + 1.5, h.z[i], x, y, z);
 }
 
 // --- Snapshots -----------------------------------------------------------------
@@ -371,7 +610,7 @@ function collide(h, i) {
 // positions in cm and yaw in hundredths of a radian, as small integers.
 export const PACKED = 7;
 export function packHorde(h) {
-  const out = new Array(h.alive * PACKED);
+  const out = new Array(h.used * PACKED);
   let n = 0;
   for (let i = 0; i < h.used; i++) {
     if (!h.on[i]) continue;
@@ -385,63 +624,4 @@ export function packHorde(h) {
   }
   out.length = n;
   return out;
-}
-
-// --- Milestone 1 spawner ------------------------------------------------------
-// A stand-in for the director (director.js, Milestone 2), approved for testing
-// combat on the test street: about 30 alive at all times from manholes,
-// alleys and the street's ends, plus a rush of 30 from one alley every 24 s
-// (Part 2's rush timing), capped at 60 alive for one player. Every second
-// rush brings a Foot-long pack of five. `target` overrides the numbers (the
-// 250-hotdog frame-rate test).
-const STEADY = 30;
-const RUSH = 30;
-const RUSH_EVERY = 24;
-const SOLO_CAP = 60;
-const TRICKLE = 0.25; // s between steady spawns
-const RUSH_RATE = 10; // hotdogs a second while a rush pours out
-
-export function createSpawner(target = 0) {
-  return { trickle: 0, rushIn: RUSH_EVERY, rushLeft: 0, rushAt: null, rushes: 0, packLeft: 0, target };
-}
-
-export function stepSpawner(s, h, dt, rand, events) {
-  const steady = s.target || STEADY;
-  const cap = s.target || SOLO_CAP;
-  // steady trickle, from anywhere
-  s.trickle -= dt;
-  if (s.trickle <= 0 && h.alive < steady) {
-    s.trickle = s.target ? 0.02 : TRICKLE;
-    spawnHotdog(h, FRANK, SPAWNS[Math.floor(rand() * SPAWNS.length)], false, rand);
-  }
-  if (s.target) return; // (the frame-rate test: just keep it full)
-  // rushes, from one alley at a time
-  s.rushIn -= dt;
-  if (s.rushIn <= 0) {
-    s.rushIn = RUSH_EVERY;
-    s.rushes++;
-    const alleys = SPAWNS.filter((p) => p.kind === 'alley');
-    s.rushAt = alleys[s.rushes % alleys.length];
-    s.rushLeft = RUSH;
-    s.packLeft = s.rushes % 2 === 0 ? 5 : 0;
-    events.push({ k: 'rush', x: s.rushAt.x, z: s.rushAt.z, pack: s.packLeft > 0 });
-  }
-  if (s.rushLeft > 0 || s.packLeft > 0) {
-    s.rushAcc = (s.rushAcc ?? 0) + dt * RUSH_RATE;
-    while (s.rushAcc >= 1 && (s.rushLeft > 0 || s.packLeft > 0)) {
-      s.rushAcc -= 1;
-      if (h.alive >= cap) {
-        // (at the cap: the rest of the rush is dropped)
-        s.rushLeft = s.packLeft = 0;
-        break;
-      }
-      if (s.packLeft > 0) {
-        spawnHotdog(h, FOOTLONG, s.rushAt, true, rand);
-        s.packLeft--;
-      } else {
-        spawnHotdog(h, FRANK, s.rushAt, true, rand);
-        s.rushLeft--;
-      }
-    }
-  }
 }

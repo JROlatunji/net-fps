@@ -9,24 +9,31 @@ host runs, with one player.
 - [x] Checkpoint 0: reuse map and design questions (all answered).
 - [x] Milestone 1: solo combat on the test street. The Groom approved it on Dec 16, 2026.
 - [x] Phone controls (moved ahead of Milestone 2 by the Groom). Approved with Milestone 1.
-- [ ] **Milestone 2: the rest of Level 1, solo** (route, full roster, director, drink calls, Grace, checkpoints, intro). Started Dec 16: design questions sent to the Groom.
+- [ ] **Milestone 2: the rest of Level 1, solo** (route, full roster, director, drink calls, Grace, checkpoints, intro). Built Dec 16 on `claude/m2-level1` and on gh-pages; waiting for the Groom's playtest.
 - [ ] Milestone 3: host + 15 players, horde in snapshots, 16-browser test.
 - [ ] Then: confirm order (phone controls, selfies/classes, other levels).
 
-## Where things live (Milestone 1)
+## Where things live (Milestone 2)
 
 | File | What |
 |---|---|
-| js/level1.js | Test street layout: buildings, alleys, manholes, cork crate, spawn points, colliders |
-| js/horde.js | Hotdogs (Franks, Foot-longs): states, chasing, wind-up and hit, separation, spawner |
-| js/combat.js | Groom kit: bottle light/heavy/block/push, cork gun, stamina, crate refill |
-| js/sim.js | Shared world: players + horde + combat, wipe and restart at checkpoint, snapshots |
-| js/game.js | Rendering, PS1 look, viewmodel, effects, input, HUD updates |
-| js/ps1.js | PS1 pass: 240-tall render, vertex snap, affine textures, dithering |
-| js/models.js | Hotdog, bottle, cork gun meshes and pixel textures |
-| js/touch.js | Phone controls: move stick, drag to look, Attack/Block/Jump/Swap/Use/pause buttons |
+| js/level1.js | Level 1 as data: every box, ground, stage, checkpoint, spawn, lamp, the cart path, the train, the boss arena |
+| js/geo.js | Collision over level1.js's boxes, with gates (barriers, canal gate, subway gate, train) that open and close |
+| js/nav.js | Walk graph and flow fields so hotdogs path round buildings, up stairs and down manholes |
+| js/horde.js | Every hotdog kind: states, chasing, attack slots (3 on a player at once), the spawner |
+| js/specials.js | Lasso, Wiener Dog, Bomber, Sniper, Sizzle and the Chili Dogfather's moves |
+| js/director.js | Stages, objectives, peaks and lulls, the cart, taxis, train, ferry, boss, checkpoints, wipes |
+| js/drinks.js, js/grace.js | Solo drink calls and their reasons; Grace's lines (all DRAFT) |
+| js/combat.js | Groom kit, plus mash-E escapes, Liquid Courage (C) and I Do (Q) |
+| js/sim.js | Shared world: players, horde, combat, director, hazards, snapshots (solo = a co-op host with one player) |
+| js/game.js | Rendering, viewmodel, effects, input, HUD, events → sounds |
+| js/scenery.js, js/cutscene.js | Level 1 drawn from level1.js (textures, lamps, cars, cart, hazards); the intro camera |
+| js/models.js | Hotdog kinds, bottle, cork gun, pixel textures |
+| js/hud.js | HUD: objective and bar, subtitles, drink banner and tally, title cards, Cheers, letterbox, fade, skills |
+| js/touch.js | Phone controls, now with Cheers (Liquid Courage) and Skill (I Do) |
 | js/bot.js | Test bot (`?bot=1`), testing only |
-| scripts/test-m1.mjs | `npm test`: headless checks, screenshots in test-results/ |
+| scripts/test-sim.mjs | `npm run test:sim`: headless sim test (250-hotdog timing, the bot plays Level 1) |
+| scripts/test-m1.mjs | `npm test`: browser checks (needs Playwright Chromium; written for M1) |
 
 ## Approved numbers (Milestone 1)
 
@@ -43,6 +50,62 @@ host runs, with one player.
 - Solo down = wipe: back to the checkpoint.
 - PS1: 240 tall at screen width, dithering on (Settings toggle). Target 30 fps.
 
+## Approved for Milestone 2 (Dec 16, 2026)
+
+Questions 1–7 (Bruiser, Shieldbearer) answered one by one; the Groom then said
+"use Claude's pick for all remaining questions", so the rest are the picks below.
+
+- Pace: each section 3–5 min, so Level 1 is about 20–25 min (replaces 8–10).
+- Intro ends in the apartment; title card "Objective 1: get out of the building";
+  the brief's barrier-drop beats happen when you reach the block.
+- Fade to black only for the train → ferry and ferry → Liberty Island; the rest is one walk.
+- Checkpoints (~9): the start of each section, plus just before the breaker,
+  the platform hold, the ferry defence and the boss.
+- Cart: rolls at walking pace while you're within 6 m, stops otherwise; 1000 HP;
+  destroyed = objective fails, sip, back to the checkpoint.
+- Subway: hold the platform 90 s (countdown). Ferry: the cure cooks 2 min.
+- Starting area: walk-up on moving day, JANDALS / MARMITE / DO NOT OPEN (GRACE)
+  boxes as dummies, cooler, yellow circle. No Bryce in solo (his couch only).
+  Photo booth waits for selfies.
+- Bratwurst Bruiser: 400 HP, 3 m/s, slam 75 with a 1 s wind-up; two heavies crack
+  the bun, light hits do 25% until then.
+- Corn Dog Shieldbearer: 250 HP, 5 m/s, hits 12; shield blocks the front 120°;
+  a push drops it 1.5 s.
+- Link Lasso: 120 HP, throws from 12 m, drags 2 m/s; 6 presses of E (or killing it) frees you.
+- Wiener Dog: 80 HP, pounces from 8 m, pins, 5 dmg/s while pinned; 6 presses of E frees you.
+- Sauerkraut Bomber: 100 HP; bursts near you or when killed: cloud 4 m wide, 6 s, 10 dmg/s.
+- Mustard Sniper: 80 HP, rooftops, 2 s laser then 40 dmg and a 1.5 s knockdown (not a down).
+- Sizzle: 1200 HP, fire patches 3 m wide, 5 s, 15 dmg/s; only with the boss (2–3 join halfway).
+- Enemies by section: walk-up Franks only; block adds Foot-longs, Bombers, Wiener Dogs;
+  Canal St adds Snipers, Lassos, Shieldbearers; subway adds Bruisers; ferry has everything.
+- Solo director: peaks ~60 from 2–3 directions, 20–40 s lulls, 2–3 min cycles,
+  15 alive between peaks, 1 special at a time (2 at a peak), 1 elite a peak from the subway on.
+- Breaker (14 s hold of E): surge to 90 in solo; the every-24 s rush is 20 in solo.
+- Solo drink calls: you go down = shot (you're the Groom); objective fails, grabbed or
+  pinned, Grace says "hotdog" = sip; boss signature attack = shot; 10 s Cheers break
+  after each objective. Token shop, vote wheel, awards, friendly fire: co-op (M3).
+- Liquid Courage: 20 s of double damage and 25% faster, once per section; C key, phone Cheers button.
+- Deflect: decided in Milestone 3 (it needs token drinks).
+- Drink banner: placeholder face for now, whistle cue.
+- Grace: subtitles; ~25 Level 1 lines drafted by Claude, marked DRAFT, for the Groom and Grace to rewrite.
+- I Do: in M2, Q or a phone Skill button, once per level, clears everything within 12 m and throws the rest back.
+- Pickups: health packs +50, cork crates on side routes, no health regen.
+- Jaywalking: a "JAYWALKER" callout only. Taxis: moving taxis on the block that honk
+  and send you and hotdogs flying.
+- Modules: level1.js replaced by the route; new director.js, nav.js, drinks.js, grace.js, cutscene.js.
+- Chili Dogfather moves (Claude's pick): ladle swipe 20 (0.6 s wind-up, every 2.2 s, close), ground slam 35 in 7 m
+  with a knockdown (1.2 s wind-up, every 8 s), chili spray of 5 blobs 12 each (every 20 s), and the signature
+  hot-sauce torch: a 2 s warning ring, then 80 in 5 m and a shot (every 25 s). Summons 20 Franks every 30 s.
+  2 Sizzles at half health. 6000 HP.
+
+## Solo tuning (Claude's picks while building M2)
+
+- Party size scales the horde: 1 player 0.5×, 2 0.7×, 3 0.85×, 4 1×, 5 1.1×, 6+ 1.2× (peak sizes, boss HP, summons).
+- Hits from hotdogs: 0.6× solo, 0.8× for 2, 0.9× for 3, full from 4.
+- At most 3 hotdogs wind up on one player at once; the rest circle.
+- Cart: hotdogs do half damage to it, and 20% of spawns go for it.
+- Solo boss: 3000 HP, 10 Franks a summon, one Sizzle.
+
 ## Phone controls (approved)
 
 - Landscape only; upright shows "Turn your phone sideways". Fullscreen + landscape lock where the browser allows (Android).
@@ -55,9 +118,15 @@ host runs, with one player.
 
 ```sh
 npm install
-npm test            # needs Playwright + Chromium; PLAY_SECONDS / PERF_SECONDS adjust lengths
-npm start           # https://localhost:8081/ ; add ?bot=1 to watch the test bot, ?horde=250 for the stress horde
+npm run test:sim    # headless sim: 250-hotdog timing + the bot plays Level 1 (--god, --from N, --seed N, --minutes M)
+npm test            # browser checks; needs Playwright + Chromium (not updated for M2)
+npm start           # https://localhost:8081/ ; ?bot=1 test bot, ?horde=250 stress horde, ?cp=N start at checkpoint N (0–8)
 ```
+
+Milestone 2 checks (Dec 16, cloud container, no Chromium): sim tick with 250 hotdogs 0.54 ms average, 4.5 ms worst;
+game.js frame (rendering stubbed) with 250 hotdogs 0.44 ms average; the bot finished Level 1 on 8 of 8 seeds when it can't
+go down (9–11 min game time); the real game.js (DOM and WebGL stubbed in Node) ran the whole level with no errors; a mortal bot wipes in Canal St over and over. Not run: browser screenshots, console
+errors, real frame rate.
 
 ## Notes
 

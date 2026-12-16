@@ -3,40 +3,51 @@
 // (prediction, for movement). If the host and a client ever disagreed about
 // movement, every host snapshot would pull the client back.
 //
-// It holds: player movement (net-fps's own), the level layout (level1.js),
-// the hotdog horde (horde.js) and the combat kit (combat.js), stepped
-// together by createWorld / applyInput / tickWorld. Solo is a co-op host with
-// nobody else in it: localSession() below drives the same world the host in
-// net.js drives.
+// It holds: player movement (net-fps's own, now with floors, stairs and
+// pits: geo.js), the level (level1.js), the horde (horde.js, specials.js),
+// the combat kit (combat.js), the director (director.js: stages, spawns,
+// the cart, taxis, Grace's lines), hazards (sauerkraut clouds, fire, the boss's
+// chili and torch) and drink calls (drinks.js), stepped together by
+// createWorld / applyInput / tickWorld. Solo is a co-op host with nobody
+// else in it: localSession() below drives the same world the host in net.js
+// drives.
 
-import { CHECKPOINTS, CRATES as CORK_CRATES, PLAYER_START, SOLID } from './level1.js';
-import { MAX_HORDE, clearHorde, createHorde, createSpawner, packHorde, stepHorde, stepSpawner } from './horde.js';
-import { createCombat, hurtPlayer, packCombat, stepCombat } from './combat.js';
+import { CHECKPOINTS, CRATES, PICKUPS, PLAYER_START, SOLID, STAGES } from './level1.js';
+import { boxes, eachBox, groundBase, setGates } from './geo.js';
+import { syncGates } from './nav.js';
+import { BOMBER, MAX_HORDE, SNIPER, AIMING, clearHorde, createHorde, damageHotdog, packHorde, stepHorde } from './horde.js';
+import { burst } from './specials.js';
+import { KIT, blocks, createCombat, hurtPlayer, packCombat, stepCombat } from './combat.js';
+import { createDirector, onEvent, packDirector, party, restartDirector, stepDirector, summon } from './director.js';
+import { createDrinks, drink, packDrinks } from './drinks.js';
 
 export const PLAYER = { radius: 0.35, height: 1.75, eye: 1.6, walk: 5.5, sprint: 8.5, jump: 7.2, gravity: 22 };
 export const STEP_DT = 1 / 60; // co-op inputs are sampled at a fixed rate
 export const TICK = 1 / 30; // the world (horde) steps at the host's netcode rate
+const STEP_UP = 0.45; // m a player walks up without jumping (stairs are 0.4)
 
 // Axis-aligned boxes the player collides with (the same boxes the map draws)
 export const COLLIDERS = SOLID;
 
-export function spawnState(x = PLAYER_START.x, z = PLAYER_START.z) {
-  return { x, y: 0, z, vx: 0, vy: 0, vz: 0, g: 1, yaw: PLAYER_START.yaw, pitch: 0 };
+// k: speed multiplier (Liquid Courage); h: held still (grabbed, knocked down, a cutscene)
+export function spawnState(x = PLAYER_START.x, z = PLAYER_START.z, y = PLAYER_START.y, yaw = PLAYER_START.yaw) {
+  return { x, y, z, vx: 0, vy: 0, vz: 0, g: 1, yaw, pitch: 0, k: 1, h: 0 };
 }
 
 // Advance a player one step.
-//   state: { x, y, z, vx, vy, vz, g (on ground, 0/1), yaw, pitch }
+//   state: { x, y, z, vx, vy, vz, g (on ground, 0/1), yaw, pitch, k, h }
 //   input: { f, s (-1..1), yaw, pitch, sprint, aim, jump (booleans), dt }
 //   (aim: blocking or charging a heavy, which slows you to 55%, as net-fps's aiming did)
 export function stepPlayer(state, input) {
   const dt = input.dt;
-  const speed = input.aim ? PLAYER.walk * 0.55 : input.sprint ? PLAYER.sprint : PLAYER.walk;
+  const still = Boolean(state.h);
+  const speed = (input.aim ? PLAYER.walk * 0.55 : input.sprint ? PLAYER.sprint : PLAYER.walk) * (state.k || 1);
 
   // At yaw 0 the camera looks down -Z: forward = (-sin, 0, -cos), right = (cos, 0, -sin)
   const sin = Math.sin(input.yaw);
   const cos = Math.cos(input.yaw);
-  let wx = -sin * input.f + cos * input.s;
-  let wz = -cos * input.f - sin * input.s;
+  let wx = still ? 0 : -sin * input.f + cos * input.s;
+  let wz = still ? 0 : -cos * input.f - sin * input.s;
   const len = Math.hypot(wx, wz);
   if (len > 0) {
     wx = (wx / len) * speed;
@@ -48,7 +59,7 @@ export function stepPlayer(state, input) {
   s.vx += (wx - s.vx) * blend;
   s.vz += (wz - s.vz) * blend;
 
-  if (input.jump && s.g) {
+  if (input.jump && s.g && !still) {
     s.vy = PLAYER.jump;
     s.g = 0;
   }
@@ -60,7 +71,9 @@ export function stepPlayer(state, input) {
   return s;
 }
 
-// Resolve movement one axis at a time against the static boxes.
+// Resolve movement one axis at a time against the boxes and the ground
+// (pits). Walking into a step up to STEP_UP high (with room above) climbs it.
+const near = [];
 function moveAxis(s, axis, delta) {
   const r = PLAYER.radius;
   const h = PLAYER.height;
@@ -69,21 +82,47 @@ function moveAxis(s, axis, delta) {
 
   if (axis === 'y') {
     s.g = 0;
-    if (s.y <= 0) {
-      s.y = 0;
+    const base = groundBase(s.x, s.z);
+    if (s.y <= base) {
+      s.y = base;
       if (s.vy < 0) s.vy = 0;
       s.g = 1;
     }
+  } else {
+    // the edge of a pit, from inside it: a small step, or a wall
+    const base = Math.max(groundBase(s.x - r, s.z - r), groundBase(s.x + r, s.z - r), groundBase(s.x - r, s.z + r), groundBase(s.x + r, s.z + r));
+    if (base > s.y + 1e-3) {
+      if (base - s.y <= STEP_UP && s.g) s.y = base;
+      else {
+        s[axis] -= delta;
+        if (axis === 'x') s.vx = 0;
+        else s.vz = 0;
+        return;
+      }
+    }
   }
 
-  for (const b of COLLIDERS) {
+  near.length = 0;
+  eachBox(s.x - r, s.z - r, s.x + r, s.z + r, (b) => {
+    near.push(b);
+    return false;
+  });
+  for (const b of near) {
     if (s.x + r <= b.min.x || s.x - r >= b.max.x) continue;
     if (s.z + r <= b.min.z || s.z - r >= b.max.z) continue;
     if (s.y + h <= b.min.y || s.y >= b.max.y) continue;
 
-    if (axis === 'x') s.x = delta > 0 ? b.min.x - r - eps : b.max.x + r + eps;
-    else if (axis === 'z') s.z = delta > 0 ? b.min.z - r - eps : b.max.z + r + eps;
-    else if (delta <= 0) {
+    if (axis !== 'y') {
+      // a step: climb it if there's room on top
+      if (b.max.y - s.y <= STEP_UP && (s.g || s.vy <= 0) && roomOn(s, b)) {
+        s.y = b.max.y;
+        s.g = 1;
+        if (s.vy < 0) s.vy = 0;
+        continue;
+      }
+      if (axis === 'x') s.x = delta > 0 ? b.min.x - r - eps : b.max.x + r + eps;
+      else s.z = delta > 0 ? b.min.z - r - eps : b.max.z + r + eps;
+    } else if (delta <= 0) {
       s.y = b.max.y;
       s.vy = 0;
       s.g = 1;
@@ -92,6 +131,18 @@ function moveAxis(s, axis, delta) {
       s.vy = 0;
     }
   }
+}
+
+// Room for a player standing on top of box b (nothing else in the way)?
+function roomOn(s, b) {
+  const r = PLAYER.radius;
+  const top = b.max.y;
+  for (const o of near) {
+    if (o === b) continue;
+    if (s.x + r <= o.min.x || s.x - r >= o.max.x || s.z + r <= o.min.z || s.z - r >= o.max.z) continue;
+    if (o.min.y < top + PLAYER.height && o.max.y > top + 0.01) return false;
+  }
+  return true;
 }
 
 // Untrusted input from the network → a clean input. Bounds dt so nobody
@@ -115,17 +166,26 @@ export function parseInput(v) {
     blk: Boolean(v?.blk),
     sw: Math.round(num(v?.sw)) | 0,
     use: Boolean(v?.use),
+    // counters (a press is never lost or doubled): Liquid Courage, I Do, skip the cutscene
+    cg: Math.round(num(v?.cg)) | 0,
+    q: Math.round(num(v?.q)) | 0,
+    sk: Math.round(num(v?.sk)) | 0,
   };
 }
 
 // --- The world ----------------------------------------------------------------
-// Everything the host decides: players (movement + combat), the horde,
-// crates, the checkpoint, and an event log the renderer turns into sounds
-// and effects. Players' inputs go through applyInput as they arrive; the
-// rest steps in tickWorld at TICK.
+// Everything the host decides: players (movement + combat), the horde, the
+// director's stage, crates and pickups, hazards, the checkpoint, drinks, and
+// an event log the renderer turns into sounds, effects and subtitles.
+// Players' inputs go through applyInput as they arrive; the rest steps in
+// tickWorld at TICK.
 const WIPE_DELAY = 3; // s on the floor before everyone goes back to the checkpoint
-const EVENT_LOG = 96; // events kept on the host
+const EVENT_LOG = 160; // events kept on the host
 const EVENT_SENT = 1; // s of events each snapshot carries (a player misses none unless it drops a second of snapshots)
+const PICKUP = { r: 1, heal: 50 };
+const PIN_DPS = 5;
+const DRAG = 2; // m/s a lasso pulls you
+const CART_BITE = 0.5; // hotdogs do half their damage to the cart
 
 // A small seeded random, so a world can be replayed in tests
 function random(seed) {
@@ -139,29 +199,56 @@ function random(seed) {
   };
 }
 
-// opts.hordeTarget: keep this many alive (the 250-hotdog frame-rate test)
-export function createWorld({ seed = 1, hordeTarget = 0 } = {}) {
-  return {
+// opts.hordeTarget: keep this many alive on the block (the 250-hotdog
+// frame-rate test); opts.startCp: start at that checkpoint (for testing)
+export function createWorld({ seed = 1, hordeTarget = 0, startCp = -1 } = {}) {
+  const world = {
     time: 0,
     rand: random(seed),
-    players: new Map(), // id → { id, m: movement state, c: combat state }
+    players: new Map(), // id → { id, m: movement state, c: combat state, skSeen }
     horde: createHorde(),
-    spawner: createSpawner(Math.min(hordeTarget, MAX_HORDE)),
-    crates: CORK_CRATES.map((c) => ({ ...c, used: false })),
+    crates: CRATES.map((c) => ({ ...c, used: false })),
+    pickups: PICKUPS.map((c) => ({ ...c, used: false })),
     checkpoint: 0,
     wipeT: 0,
+    fail: 0, // s until a failed objective restarts the checkpoint
     kills: 0,
     events: [], // this tick's, before they're logged
     log: [], // recent events with sequence numbers, for snapshots
     seq: 0,
+    gates: { barriers: 1, canalGate: 1, subwayGate: 1, train: 0 },
+    hazards: [],
+    taxis: [],
+    cart: null,
+    drinks: createDrinks(),
+    dir: null,
+    hurt: null,
+  };
+  world.hurt = (p, dmg, fx, fz, unblockable) => hurt(world, p, dmg, fx, fz, unblockable);
+  setGates(world.gates);
+  createDirector(world, { startCp, test: Math.min(hordeTarget, MAX_HORDE) });
+  syncGates(world.gates, boxes());
+  flushEvents(world);
+  return world;
+}
+
+// A spot for the nth player at a checkpoint: side by side across its facing
+function spot(at, n) {
+  const side = [0, 1.2, -1.2, 2.4, -2.4, 0.6, -0.6, 1.8][n % 8];
+  const back = Math.floor(n / 8) * 1.2;
+  return {
+    x: at.x + Math.cos(at.yaw ?? 0) * side + Math.sin(at.yaw ?? 0) * back,
+    z: at.z - Math.sin(at.yaw ?? 0) * side + Math.cos(at.yaw ?? 0) * back,
   };
 }
 
 export function addPlayer(world, id, at = CHECKPOINTS[world.checkpoint]) {
   if (world.players.has(id)) return world.players.get(id);
   const n = world.players.size;
-  const p = { id, m: spawnState(at.x + ((n % 4) - 1.5) * 1.2, at.z + Math.floor(n / 4) * 1.2), c: createCombat() };
+  const { x, z } = spot(at, n);
+  const p = { id, m: spawnState(x, z, at.y ?? 0, at.yaw ?? 0), c: createCombat(), skSeen: 0 };
   world.players.set(id, p);
+  if (!world.drinks.has(id)) world.drinks.set(id, { sips: 0, shots: 0 });
   return p;
 }
 
@@ -169,61 +256,254 @@ export function removePlayer(world, id) {
   world.players.delete(id);
 }
 
-// One player's input: movement, then combat. Down players don't move.
+// Hotdogs hit a smaller party softer (by players in the game)
+const TOUGH = [0.6, 0.6, 0.8, 0.9, 1];
+
+// Through this, everything that hurts a player (drinks for going down)
+function hurt(world, p, dmg, fx, fz, unblockable = false) {
+  const wasUp = !p.c.down;
+  const landed = hurtPlayer(world, p, dmg, fx, fz, unblockable);
+  if (wasUp && p.c.down) {
+    release(p);
+    drink(world, p.id, 'shot', 'down');
+  }
+  return landed;
+}
+
+function release(p) {
+  p.c.held = null;
+}
+
+// One player's input: movement, then combat. Down, held or knocked-down
+// players (and everyone during the intro) don't move.
 export function applyInput(world, id, input) {
   const p = world.players.get(id) ?? addPlayer(world, id);
-  const move = p.c.down ? { ...input, f: 0, s: 0, jump: false, sprint: false } : input;
-  p.m = stepPlayer(p.m, move);
+  if (input.sk !== p.skSeen) {
+    p.skSeen = input.sk;
+    if (world.dir.stage === 'intro') world.dir.skip = true;
+  }
+  p.m.k = p.c.cg > 0 ? KIT.courageSpeed : 1;
+  p.m.h = p.c.down || p.c.held || p.c.kd > 0 || world.dir.stage === 'intro' ? 1 : 0;
+  p.m = stepPlayer(p.m, input);
   stepCombat(world, p, input);
   flushEvents(world);
 }
 
-// One world tick: the spawner, the horde, players on the floor, a wipe
+// One world tick: the director, the horde, hazards, players' world rules, a wipe
 export function tickWorld(world, dt) {
   world.time += dt;
-  if (world.wipeT > 0) {
-    world.wipeT -= dt;
-    if (world.wipeT <= 0) restartAtCheckpoint(world);
+  if (world.wipeT > 0 || world.fail > 0) {
+    if (world.wipeT > 0) world.wipeT -= dt;
+    if (world.fail > 0) world.fail -= dt;
+    if (world.wipeT <= 0 && world.fail <= 0) {
+      world.wipeT = 0;
+      world.fail = 0;
+      restartAtCheckpoint(world);
+    }
     flushEvents(world);
     return;
   }
-  stepSpawner(world.spawner, world.horde, dt, world.rand, world.events);
-  const targets = [];
-  for (const p of world.players.values()) {
-    targets.push({ x: p.m.x, z: p.m.z, down: Boolean(p.c.down), hurt: (dmg, fx, fz) => hurtPlayer(world, p, dmg, fx, fz) });
+  stepDirector(world, dt);
+  syncGates(world.gates, boxes());
+  if (world.dir.teleport >= 0) {
+    placeAll(world, CHECKPOINTS[world.dir.teleport]);
+    world.dir.teleport = -1;
   }
-  stepHorde(world.horde, targets, dt, world.events);
+
+  const targets = [];
+  for (const p of world.players.values()) targets.push(target(world, p));
+  const c = world.cart;
+  const cartTarget = c && c.live ? {
+    x: c.x, y: c.y, z: c.z, id: 'cart',
+    hurt: (dmg) => {
+      c.hp = Math.max(0, c.hp - dmg * CART_BITE);
+      world.events.push({ k: 'carthit', dmg });
+      return true;
+    },
+  } : null;
+  stepHorde(world.horde, {
+    party: party(world),
+    players: targets,
+    cart: cartTarget,
+    dt,
+    time: world.time,
+    events: world.events,
+    hazards: world.hazards,
+    rand: world.rand,
+    bounds: STAGES[world.dir.stage].bounds,
+    spawn: (kind, at, aggro) => summon(world, kind, at, aggro),
+  });
+  stepHazards(world, dt);
+  stepPlayers(world, dt);
+
+  // Everyone down: a wipe, back to the last checkpoint (solo: going down is a wipe)
   let standing = 0;
   for (const p of world.players.values()) {
     if (p.c.down) p.c.down += dt;
     else standing++;
   }
-  // Everyone down: a wipe, back to the last checkpoint (solo: going down is a wipe)
-  if (world.players.size && !standing) {
+  if (world.players.size && !standing && world.wipeT <= 0) {
     world.wipeT = WIPE_DELAY;
     world.events.push({ k: 'wipe' });
   }
+  if (world.fail > 0) world.events.push({ k: 'fail' });
   flushEvents(world);
+}
+
+// A player as the horde sees them (specials grab, knock and check blocks through this)
+function target(world, p) {
+  const { m, c } = p;
+  return {
+    id: p.id, x: m.x, y: m.y, z: m.z, yaw: m.yaw, down: Boolean(c.down), held: Boolean(c.held), air: !m.g,
+    hurt: (dmg, fx, fz, kind, unblockable = false) => hurt(world, p, Math.round(dmg * TOUGH[Math.min(4, world.players.size)]), fx, fz, unblockable),
+    grab: (kind, id) => {
+      if (c.down || c.held) return false;
+      c.held = { kind, id, mash: 0 };
+      c.act = 0;
+      c.blk = false;
+      drink(world, p.id, 'sip', kind === 'lasso' ? 'lasso' : 'pin');
+      return true;
+    },
+    heldBy: (id) => c.held?.id === id,
+    release: () => release(p),
+    blocks: (fx, fz) => blocks(world, p, fx, fz),
+    knock: (s) => {
+      c.kd = Math.max(c.kd, s);
+      world.events.push({ k: 'knocked', p: p.id });
+    },
+  };
+}
+
+function slotOf(h, id) {
+  for (let i = 0; i < h.used; i++) if (h.on[i] && h.id[i] === id) return i;
+  return -1;
+}
+
+// Hazards: sauerkraut clouds and fire burn while you stand in them; chili and the torch land
+function stepHazards(world, dt) {
+  const h = world.horde;
+  for (const z of world.hazards) {
+    z.t -= dt;
+    if (z.k === 'cloud' || z.k === 'fire') {
+      for (const p of world.players.values()) {
+        if (p.c.down) continue;
+        if (Math.hypot(p.m.x - z.x, p.m.z - z.z) <= z.r && Math.abs(p.m.y - z.y) < 2) p.c.dot += z.dps * dt;
+      }
+    } else if (z.k === 'chili' && z.t <= 0 && !z.done) {
+      z.done = true;
+      world.events.push({ k: 'splat', x: z.x, y: z.y, z: z.z });
+      for (const p of world.players.values()) {
+        if (!p.c.down && Math.hypot(p.m.x - z.x, p.m.z - z.z) <= z.r && Math.abs(p.m.y - z.y) < 2) hurt(world, p, z.dmg, z.fx, z.fz, true);
+      }
+    } else if (z.k === 'torch' && z.t <= 0 && !z.done) {
+      z.done = true;
+      world.events.push({ k: 'boom', x: z.x, y: z.y, z: z.z, r: z.r });
+      for (const p of world.players.values()) {
+        if (p.c.down || Math.hypot(p.m.x - z.x, p.m.z - z.z) > z.r || Math.abs(p.m.y - z.y) > 3) continue;
+        if (hurt(world, p, z.dmg, z.x, z.z, true) && !p.c.down) drink(world, p.id, 'shot', 'torch');
+      }
+      for (let i = 0; i < h.used; i++) {
+        if (!h.on[i] || h.kind[i] === 9 || Math.hypot(h.x[i] - z.x, h.z[i] - z.z) > z.r) continue;
+        damageHotdog(h, i, 1e6, z.x, z.z, 0, 0, world.events, null, 'boom', world.time);
+      }
+    } else if (z.k === 'laser') {
+      const i = slotOf(h, z.hid);
+      if (i < 0 || h.kind[i] !== SNIPER || h.state[i] !== AIMING) z.t = 0;
+    }
+  }
+  world.hazards = world.hazards.filter((z) => z.t > 0);
+}
+
+// Per player: knockdowns wear off, holds (the lasso drags), damage over
+// time, falling in the water, health packs
+function stepPlayers(world, dt) {
+  const h = world.horde;
+  for (const p of world.players.values()) {
+    const { c, m } = p;
+    if (c.kd > 0) c.kd = Math.max(0, c.kd - dt);
+    if (c.down) continue;
+    if (c.held) {
+      const i = slotOf(h, c.held.id);
+      if (i < 0 || h.state[i] !== 6 /* HOLDING */) {
+        release(p);
+      } else if (c.held.kind === 'lasso') {
+        const dx = h.x[i] - m.x;
+        const dz = h.z[i] - m.z;
+        const d = Math.hypot(dx, dz);
+        if (d > 1.3) {
+          const step = Math.min(DRAG * dt, d - 1.3);
+          moveAxis(m, 'x', (dx / d) * step);
+          moveAxis(m, 'z', (dz / d) * step);
+        }
+      } else {
+        c.dot += PIN_DPS * dt;
+      }
+    }
+    if (c.dot >= 5) {
+      const dmg = Math.floor(c.dot);
+      c.dot -= dmg;
+      hurt(world, p, dmg, m.x, m.z, true);
+      if (c.down) continue;
+    }
+    // into the water (or out of the world): back to the checkpoint, a little hurt
+    if (m.y < -2.5 && (m.x > 300 || m.y < -12)) {
+      const at = CHECKPOINTS[world.checkpoint];
+      Object.assign(m, spawnState(at.x, at.z, at.y ?? 0, at.yaw ?? 0));
+      world.events.push({ k: 'splash', p: p.id });
+      hurt(world, p, 20, m.x, m.z, true);
+      continue;
+    }
+    if (c.hp < KIT.hp) {
+      for (const k of world.pickups) {
+        if (k.used || Math.hypot(k.x - m.x, k.z - m.z) > PICKUP.r || Math.abs(k.y - m.y) > 1.5) continue;
+        k.used = true;
+        c.hp = Math.min(KIT.hp, c.hp + PICKUP.heal);
+        world.events.push({ k: 'heal', p: p.id });
+        break;
+      }
+    }
+  }
+}
+
+function placeAll(world, at) {
+  let n = 0;
+  for (const p of world.players.values()) {
+    const { x, z } = spot(at, n++);
+    p.m = spawnState(x, z, at.y ?? 0, at.yaw ?? 0);
+    p.c.held = null;
+    p.c.kd = 0;
+  }
+  world.events.push({ k: 'teleport' });
 }
 
 function restartAtCheckpoint(world) {
   clearHorde(world.horde);
-  world.spawner = createSpawner(world.spawner.target);
   for (const crate of world.crates) crate.used = false;
+  for (const k of world.pickups) k.used = false;
+  restartDirector(world, world.checkpoint);
+  syncGates(world.gates, boxes());
   const at = CHECKPOINTS[world.checkpoint];
   let n = 0;
   for (const p of world.players.values()) {
-    p.m = spawnState(at.x + ((n % 4) - 1.5) * 1.2, at.z + Math.floor(n / 4) * 1.2);
-    const kills = p.c.kills;
+    const { x, z } = spot(at, n++);
+    p.m = spawnState(x, z, at.y ?? 0, at.yaw ?? 0);
+    const old = p.c;
     p.c = createCombat();
-    p.c.kills = kills;
-    n++;
+    // (kills, and what's used per section or level, carry over; counters stay in step with inputs)
+    for (const k of ['kills', 'swSeen', 'cgSeen', 'qSeen', 'ido', 'cgSec', 'usePresses']) p.c[k] = old[k];
+    p.c.w = old.w;
   }
   world.events.push({ k: 'restart', checkpoint: world.checkpoint });
 }
 
-// Give this tick's events sequence numbers and keep the recent ones
+// Give this tick's events sequence numbers and keep the recent ones (and let
+// the director and the bomber rule see them first)
 function flushEvents(world) {
+  for (let n = 0; n < world.events.length; n++) {
+    const e = world.events[n];
+    if (e.k === 'kill' && e.kind === BOMBER) burst({ hazards: world.hazards, events: world.events }, e.x, e.y, e.z, e.id);
+    if (world.dir) onEvent(world, e);
+  }
   for (const e of world.events) {
     e.seq = ++world.seq;
     e.t = Math.round(world.time * 1000) / 1000;
@@ -233,8 +513,25 @@ function flushEvents(world) {
   if (world.log.length > EVENT_LOG) world.log.splice(0, world.log.length - EVENT_LOG);
 }
 
+// Hazards as numbers: [code, x, y, z (cm), r (cm), t, life (ms)] each; lasers as [sniper id, player id]
+const HZ = { cloud: 1, fire: 2, chili: 3, torch: 4, shock: 5 };
+export const HAZARD_CODES = HZ;
+function packHazards(world) {
+  const a = [];
+  const lasers = [];
+  for (const z of world.hazards) {
+    if (z.k === 'laser') {
+      lasers.push([z.hid, z.p]);
+      continue;
+    }
+    a.push(HZ[z.k] ?? 0, Math.round(z.x * 100), Math.round(z.y * 100), Math.round(z.z * 100), Math.round(z.r * 100), Math.round(z.t * 1000), Math.round(z.life * 1000));
+  }
+  return { a, lasers };
+}
+
 // The world as every player should see it: movement entities by player id,
-// combat as `c:<id>`, the horde as `h:0`, recent events as `ev:0`.
+// combat as `c:<id>`, the horde as `h:0`, recent events as `ev:0`, the
+// director (stage, objective, cart, hazards, taxis, gates, drinks) as `d:0`.
 // `ids`: only these players (the host leaves out ones whose inputs stopped).
 export function worldEntities(world, ids = null) {
   const out = {};
@@ -245,7 +542,18 @@ export function worldEntities(world, ids = null) {
   }
   out['h:0'] = { a: packHorde(world.horde) };
   const since = world.time - EVENT_SENT;
-  out['ev:0'] = { l: world.log.filter((e) => e.t >= since), wipe: world.wipeT > 0 ? 1 : 0, crates: world.crates.map((c) => (c.used ? 1 : 0)) };
+  out['ev:0'] = { l: world.log.filter((e) => e.t >= since), wipe: world.wipeT > 0 || world.fail > 0 ? 1 : 0, crates: world.crates.map((c) => (c.used ? 1 : 0)) };
+  const hz = packHazards(world);
+  out['d:0'] = {
+    ...packDirector(world),
+    g: [world.gates.barriers, world.gates.canalGate, world.gates.subwayGate, world.gates.train],
+    hz: hz.a,
+    lz: hz.lasers,
+    tx: world.taxis.flatMap((t) => [Math.round(t.x * 100), Math.round(t.z * 100), t.dir]),
+    pk: world.pickups.map((k) => (k.used ? 1 : 0)),
+    dr: packDrinks(world),
+    time: Math.round(world.time * 1000) / 1000,
+  };
   return out;
 }
 
@@ -254,10 +562,10 @@ export function worldEntities(world, ids = null) {
 // session shape net.js's hostGame returns (see Game.startCoop), driving the
 // same world through the same functions. The world ticks at the host's
 // netcode rate, timed by the inputs, so pausing (no inputs) pauses it.
-export function localSession({ name = 'Groom', hordeTarget = 0, seed = 1 } = {}) {
-  const world = createWorld({ seed, hordeTarget });
+export function localSession({ name = 'Groom', hordeTarget = 0, seed = 1, startCp = -1 } = {}) {
+  const world = createWorld({ seed, hordeTarget, startCp });
   const myId = 'solo';
-  addPlayer(world, myId);
+  addPlayer(world, myId, hordeTarget ? CHECKPOINTS[1] : startCp >= 0 ? CHECKPOINTS[startCp] : PLAYER_START);
   let acc = 0;
   return {
     myId,

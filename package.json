@@ -5,7 +5,8 @@
   "scripts": {
     "start": "node scripts/dev.mjs",
     "build": "node scripts/build.mjs",
-    "test": "node scripts/test-m1.mjs"
+    "test": "node scripts/test-m1.mjs",
+    "test:sim": "node scripts/test-sim.mjs"
   },
   "dependencies": {
     "@net-mesh/browser": "0.47.0",

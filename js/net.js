@@ -448,7 +448,7 @@ async function openGame({ node, game, settings, name, onStatus }) {
     authorize: (peer) => peer !== myId && isEnlisted(peer),
     step: ({ inputs, dtMs }) => {
       for (const [peer, list] of inputs) {
-        if (!world.players.has(peer)) addPlayer(world, peer).m = spawnFor(peer);
+        if (!world.players.has(peer)) addPlayer(world, peer); // at the current checkpoint, beside the others
         for (const { data } of list) {
           if (data?.net) note(peer, data.net);
           applyInput(world, peer, parseInput(data));

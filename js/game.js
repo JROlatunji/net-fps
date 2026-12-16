@@ -1,6 +1,8 @@
 // The game's renderer and controls (three.js): the scene, the camera, the
 // player's input, the Groom's first-person champagne bottle and cork gun,
-// the hotdog horde, other players, and every hit's feedback.
+// the hotdog horde, other players, and every hit's feedback. Level 1 itself
+// is drawn by scenery.js, the intro's camera comes from cutscene.js, and the
+// director's state (objective, Grace's lines, drink calls) goes to the HUD.
 //
 // One play path for solo and co-op: a session (sim.js localSession for solo,
 // net.js hostGame / joinGame for co-op) takes this player's inputs at 60 Hz
@@ -13,8 +15,15 @@
 
 import * as THREE from 'three';
 import { PLAYER, STEP_DT, localSession } from './sim.js';
-import { BLOCKS, ALLEYS, CRATES, MANHOLES, STREET, PLAYER_START } from './level1.js';
-import { CHASING, CLIMBING, FOOTLONG, PACKED, RECOVERING, SHAMBLING, STAGGERED, WINDING, createHorde, spawnHotdog } from './horde.js';
+import { BREAKER, CAB, COOLER, CRATES, FERRY_CART, MANHOLES, PLAYER_START, SECTION_NAMES, STAGES } from './level1.js';
+import {
+  AIMING, CHASING, CLIMBING, FOOTLONG, HOLDING, KINDS, LEAPING, PACKED, RECOVERING, SHAMBLING, STAGGERED, WINDING, createHorde, spawnHotdog,
+} from './horde.js';
+import { gateOn, setGates } from './geo.js';
+import { Scenery } from './scenery.js';
+import { introShot } from './cutscene.js';
+import { LINES } from './grace.js';
+import { WHY } from './drinks.js';
 import { ATTACKS, BOTTLE, CORK, CORK_GUN, HEAVY, KIT, LIGHT, PUSH } from './combat.js';
 import { Ps1, pixelTexture } from './ps1.js';
 import * as models from './models.js';
@@ -24,7 +33,8 @@ const MAX_PITCH = Math.PI / 2 - 0.01;
 const WEAPON_LAYER = 1; // drawn in a second pass so the bottle never clips into walls
 const FOG = 0x1b2030; // midnight in Manhattan: blue-grey haze
 const HITSTOP = 0.075; // s, on this player's screen only (the shared sim keeps going)
-const MAX_DOGS = 256;
+const MAX_DOGS = 256; // (of each kind)
+const DOG_KINDS = 11; // Frank … the Chili Dogfather, and the practice dummy
 const MAX_CHUNKS = 600;
 const ANIM_FPS = 15; // hotdogs and the bottle animate in stiff PS1 steps
 
@@ -88,6 +98,10 @@ export class Game {
     this.mouseDown = false; // attack held
     this.blocking = false; // right button held
     this.swapCount = 0; // R presses (sent as a counter: never lost or doubled)
+    this.courageCount = 0; // C: Liquid Courage
+    this.idoCount = 0; // Q: I Do
+    this.skipCount = 0; // E (or Use) during the intro
+    this.usePrev = false;
     this.sprinting = false;
     this.touch = null; // phone controls (js/touch.js), set by main.js on touch screens
 
@@ -140,7 +154,7 @@ export class Game {
   // net-fps's solo mode: a co-op host with nobody else in it (sim.js
   // localSession), on the same play path as co-op. opts: { name, bot, hordeTarget }
   startSolo(opts = {}) {
-    this.startCoop(localSession({ name: opts.name, hordeTarget: opts.hordeTarget }));
+    this.startCoop(localSession({ name: opts.name, hordeTarget: opts.hordeTarget, startCp: opts.startCp ?? -1, seed: opts.seed }));
     this.bot = opts.bot ? new Bot() : null;
     this.hud.setMode(this.bot ? 'Solo · test bot' : 'Solo');
   }
@@ -152,9 +166,11 @@ export class Game {
     this.mode = 'play';
     this.net = session;
     this.stepAcc = 0;
-    this.yaw = PLAYER_START.yaw;
+    this.yaw = PLAYER_START.yaw ?? 0;
     this.pitch = 0;
-    this.swapCount = 0;
+    this.swapCount = this.courageCount = this.idoCount = this.skipCount = 0;
+    this.stage = '';
+    this.hud.clearDrinks();
     this.hitstop = this.shake = this.hurtT = this.downT = 0;
     this.clearEffects();
     const view = session.entities();
@@ -222,136 +238,18 @@ export class Game {
   }
 
   buildMap() {
-    const add = (mesh) => {
-      mesh.updateMatrixWorld();
-      this.scene.add(mesh);
-      return mesh;
-    };
-    // Ground: road, sidewalks, alley floors. Subdivided so the warping
-    // textures swim rather than tear.
-    const asphalt = this.lambert({ map: models.asphaltTexture() });
-    const sidewalk = this.lambert({ map: models.sidewalkTexture() });
-    const length = STREET.south - STREET.north + 2;
-    const midZ = (STREET.north + STREET.south) / 2;
-    add(this.ground(STREET.road * 2, length, 4, 0, midZ, asphalt));
-    for (const side of [-1, 1]) add(this.ground(STREET.halfWidth - STREET.road, length, 2, side * (STREET.road + STREET.halfWidth) / 2, midZ, sidewalk));
-    for (const a of ALLEYS) add(this.ground(a.depth, a.z1 - a.z0, 4, a.side * (STREET.halfWidth + a.depth / 2), (a.z0 + a.z1) / 2, asphalt));
-
-    // Double yellow line down the middle
-    const yellow = new THREE.MeshBasicMaterial({ color: 0xb59a2a });
-    for (const x of [-0.12, 0.12]) {
-      const line = new THREE.Mesh(new THREE.PlaneGeometry(0.1, length, 1, 20), yellow);
-      line.rotation.x = -Math.PI / 2;
-      line.position.set(x, 0.01, midZ);
-      add(line);
-    }
-    // Manholes
-    const manhole = this.lambert({ map: models.manholeTexture(), transparent: false });
+    // Level 1: every box by its kind, the floors, lamps, the cart, hazards... (scenery.js)
+    this.scenery = new Scenery(this);
+    // Manholes on the block
+    const manhole = this.lambert({ map: models.manholeTexture() });
     for (const m of MANHOLES) {
       const disc = new THREE.Mesh(new THREE.CircleGeometry(0.55, 10), manhole);
       disc.rotation.x = -Math.PI / 2;
       disc.position.set(m.x, 0.012, m.z);
-      add(disc);
+      this.scene.add(disc);
     }
-
-    // Buildings and everything else solid, by kind
-    const facades = [0, 1, 2].map((style) => this.lambert({ map: models.facadeTexture(style) }));
-    const plywood = this.lambert({ map: models.plywoodTexture() });
-    const painted = this.lambert({ vertexColors: true });
-    for (const { kind, box, style } of BLOCKS) {
-      const [x, z, w, h, d] = box;
-      if (kind === 'building') add(this.texturedBox(x, z, w, h, d, facades[style], 8, 7));
-      else if (kind === 'wall' || kind === 'barricade') add(this.texturedBox(x, z, w, h, d, plywood, 4, 4));
-      else add(this.prop(kind, box, style, painted));
-    }
-    // The cork crate (hidden once used, until the checkpoint)
-    const crateMat = this.lambert({ map: models.crateTexture() });
-    this.crates = CRATES.map((c) => {
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.6, 0.8), crateMat);
-      mesh.position.set(c.x, 0.3, c.z);
-      return add(mesh);
-    });
-
-    // Street lamps: a pole, a head, and a warm light
-    const lampPole = new THREE.CylinderGeometry(0.07, 0.09, 5.5, 5);
-    const lampHead = new THREE.BoxGeometry(0.5, 0.18, 0.3);
-    const poleMat = this.lambert({ color: 0x2b3a2e });
-    const headMat = new THREE.MeshBasicMaterial({ color: 0xffd27a });
-    for (const [x, z] of [[-5.3, 28], [5.3, 14], [-5.3, 0], [5.3, -14], [-5.3, -28]]) {
-      const pole = new THREE.Mesh(lampPole, poleMat);
-      pole.position.set(x, 2.75, z);
-      add(pole);
-      const head = new THREE.Mesh(lampHead, headMat);
-      head.position.set(x - Math.sign(x) * 0.6, 5.4, z);
-      add(head);
-      const light = new THREE.PointLight(0xffc27a, 55, 22, 1.6);
-      light.position.set(x - Math.sign(x) * 0.8, 5.1, z);
-      light.layers.enable(WEAPON_LAYER);
-      this.scene.add(light);
-    }
-
     // The Empire State Building on the skyline, past the fog (it's always there)
     this.buildSkyline();
-  }
-
-  // A flat stretch of ground, w × d, its texture repeating every `tile` m
-  ground(w, d, tile, x, z, material) {
-    const geo = new THREE.PlaneGeometry(w, d, Math.ceil(w / 2), Math.ceil(d / 2));
-    const uv = geo.getAttribute('uv');
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * w) / tile, (uv.getY(i) * d) / tile);
-    const mesh = new THREE.Mesh(geo, material);
-    mesh.rotation.x = -Math.PI / 2;
-    mesh.position.set(x, 0, z);
-    return mesh;
-  }
-
-  // A box with its texture laid on in world units (tw × th metres a tile),
-  // subdivided about every 4 m
-  texturedBox(x, z, w, h, d, material, tw, th) {
-    const geo = new THREE.BoxGeometry(w, h, d, Math.ceil(w / 4), Math.ceil(h / 4), Math.ceil(d / 4));
-    const pos = geo.getAttribute('position');
-    const nor = geo.getAttribute('normal');
-    const uv = geo.getAttribute('uv');
-    for (let i = 0; i < pos.count; i++) {
-      const px = pos.getX(i) + x;
-      const py = pos.getY(i) + h / 2;
-      const pz = pos.getZ(i) + z;
-      if (Math.abs(nor.getX(i)) > 0.5) uv.setXY(i, pz / tw, py / th);
-      else if (Math.abs(nor.getZ(i)) > 0.5) uv.setXY(i, px / tw, py / th);
-      else uv.setXY(i, px / tw, pz / tw);
-    }
-    const mesh = new THREE.Mesh(geo, material);
-    mesh.position.set(x, h / 2, z);
-    return mesh;
-  }
-
-  // Street furniture, built from coloured parts to fill its box
-  prop(kind, [x, z, w, h, d], style, material) {
-    const B = (bw, bh, bd, bx, by, bz) => new THREE.BoxGeometry(bw, bh, bd).translate(bx, by, bz);
-    let parts;
-    if (kind === 'car') {
-      const body = style === 1 ? '#d9a91e' : '#27324a'; // a taxi, or a dark sedan
-      parts = [
-        [B(w, h * 0.45, d, 0, h * 0.35, 0), body],
-        [B(w * 0.9, h * 0.38, d * 0.5, 0, h * 0.76, 0.1), body],
-        [B(w * 0.92, h * 0.26, d * 0.46, 0, h * 0.78, 0.1), '#1a1f28'], // windows
-        ...[-1, 1].flatMap((sx) => [-1, 1].map((sz) => [B(0.22, 0.6, 0.6, sx * (w / 2 - 0.08), 0.3, sz * (d / 2 - 0.8)), '#111111'])),
-      ];
-      if (style === 1) parts.push([B(0.5, 0.15, 0.25, 0, h + 0.07, 0.1), '#f1e6b8']); // taxi light
-    } else if (kind === 'cart') {
-      parts = [
-        [B(w, h * 0.75, d, 0, h * 0.5, 0), '#a8acb0'],
-        [B(w * 1.02, 0.14, d * 1.02, 0, h * 0.85, 0), '#c8342a'],
-        [B(0.05, 1.3, 0.05, 0, h + 0.6, 0), '#777777'],
-        [new THREE.ConeGeometry(1.1, 0.45, 6).translate(0, h + 1.3, 0), '#d8c23a'],
-      ];
-    } else if (kind === 'newsbox') parts = [[B(w, h, d, 0, h / 2, 0), '#2d5aa6'], [B(w * 0.8, 0.25, 0.02, 0, h * 0.7, -d / 2), '#d9d9cf']];
-    else if (kind === 'hydrant') parts = [[new THREE.CylinderGeometry(w / 2, w / 2, h, 6).translate(0, h / 2, 0), '#b8261c'], [B(w * 1.4, 0.12, 0.12, 0, h * 0.65, 0), '#b8261c']];
-    else if (kind === 'dumpster') parts = [[B(w, h, d, 0, h / 2, 0), '#2c5a35'], [B(w * 1.02, 0.08, d * 1.02, 0, h, 0), '#1e3f25']];
-    else parts = [[new THREE.DodecahedronGeometry(Math.min(w, d) / 2, 0).scale(1, h / Math.min(w, d), d / Math.min(w, d)).translate(0, h / 2, 0), '#151515']];
-    const mesh = new THREE.Mesh(models.mergeParts(parts.map(([g, c]) => [g, c])), material);
-    mesh.position.set(x, 0, z);
-    return mesh;
   }
 
   buildSkyline() {
@@ -373,7 +271,7 @@ export class Game {
     const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 1.8, 40, 5), dark);
     spire.position.y = 242;
     esb.add(spire);
-    // the lights at the top (Milestone 2: mustard and tomato sauce when the power's back)
+    // the lights at the top: mustard and ketchup once the power's back (the breaker)
     this.esbTop = new THREE.Mesh(new THREE.BoxGeometry(11, 6, 11), new THREE.MeshBasicMaterial({ color: 0xe8e0c8, fog: false }));
     this.esbTop.position.y = 199;
     esb.add(this.esbTop);
@@ -389,7 +287,7 @@ export class Game {
 
   buildHorde() {
     const material = this.lambert({ vertexColors: true });
-    this.dogKinds = [0, 1].map((kind) => {
+    this.dogKinds = Array.from({ length: DOG_KINDS }, (_, kind) => {
       const parts = models.hotdogParts(kind);
       const make = (geo, count) => {
         const mesh = new THREE.InstancedMesh(geo, material, count);
@@ -400,7 +298,9 @@ export class Game {
         this.scene.add(mesh);
         return mesh;
       };
-      return { body: make(parts.body, MAX_DOGS), legs: make(parts.leg, MAX_DOGS * 2), arms: make(parts.arms, MAX_DOGS) };
+      // (the rarer kinds need fewer slots)
+      const n = kind <= 1 ? MAX_DOGS : kind === 10 ? 8 : 48;
+      return { body: make(parts.body, n), legs: make(parts.leg, n * 2), arms: make(parts.arms, n), scale: models.hotdogScale(kind), max: n };
     });
     const shadowGeo = new THREE.CircleGeometry(0.38, 7).rotateX(-Math.PI / 2);
     this.shadows = new THREE.InstancedMesh(
@@ -442,11 +342,12 @@ export class Game {
   }
 
   drawHorde(dt) {
-    const counts = [0, 0];
+    const counts = new Array(DOG_KINDS).fill(0);
     const t = Math.floor(this.time * ANIM_FPS) / ANIM_FPS; // stiff PS1 animation steps
     let shadows = 0;
     for (const [id, d] of this.dogs) {
       const kind = this.dogKinds[d.kind];
+      if (!kind || counts[d.kind] >= kind.max) continue;
       const i = counts[d.kind]++;
       const phase = id * 1.7;
       let lean = 0.08;
@@ -481,11 +382,24 @@ export class Game {
           arms = 1.4;
           legs = Math.sin(t * 8 + phase) * 0.5;
           break;
+        case HOLDING: // a lasso or a wiener dog with someone
+          arms = 1.3 + Math.sin(t * 10 + phase) * 0.2;
+          lean = 0.2;
+          break;
+        case LEAPING:
+          lean = 1.1;
+          arms = 1.6;
+          legs = 0.8;
+          break;
+        case AIMING: // a sniper, rifle up
+          arms = 1.5;
+          lean = 0;
+          break;
       }
       // the body: position, facing, lean and wobble
       _e.set(lean, d.yaw, roll, 'YXZ');
       _q.setFromEuler(_e);
-      _m.compose(_v.set(d.x, d.y, d.z), _q, _s);
+      _m.compose(_v.set(d.x, d.y, d.z), _q, _s.setScalar(kind.scale));
       kind.body.setMatrixAt(i, _m);
       // legs swing from the hips, arms from the shoulders
       for (const [side, swing] of [[1, legs], [-1, -legs]]) {
@@ -501,8 +415,9 @@ export class Game {
       kind.body.setColorAt(i, _c);
       kind.arms.setColorAt(i, _c);
       // blob shadow (none while still under the street)
-      if (d.y > -0.6) {
-        _m.makeTranslation(d.x, 0.02, d.z);
+      if (d.state !== CLIMBING) {
+        _m.makeTranslation(d.x, d.y + 0.02, d.z);
+        if (kind.scale !== 1) _m.scale(_v.set(kind.scale, 1, kind.scale));
         this.shadows.setMatrixAt(shadows++, _m);
       }
     }
@@ -512,6 +427,7 @@ export class Game {
       kind.body.instanceMatrix.needsUpdate = kind.legs.instanceMatrix.needsUpdate = kind.arms.instanceMatrix.needsUpdate = true;
       if (kind.body.instanceColor) kind.body.instanceColor.needsUpdate = kind.arms.instanceColor.needsUpdate = true;
     });
+    _s.setScalar(1);
     this.shadows.count = shadows;
     this.shadows.instanceMatrix.needsUpdate = true;
     this.stats.alive = this.dogs.size;
@@ -737,6 +653,8 @@ export class Game {
       if (!this.active) return;
       this.keys.add(e.code);
       if (e.code === 'KeyR' && !e.repeat) this.swapCount++;
+      if (e.code === 'KeyC' && !e.repeat) this.courageCount++;
+      if (e.code === 'KeyQ' && !e.repeat) this.idoCount++;
       if (e.code === 'Space') e.preventDefault();
     });
     document.addEventListener('keyup', (e) => this.keys.delete(e.code));
@@ -785,6 +703,10 @@ export class Game {
       sprint = sprint || m.sprint;
     }
     const atk = this.mouseDown || Boolean(held?.atk);
+    // E (or Use) pressed: skips the intro (the sim only listens during it)
+    const use = k.has('KeyE') || Boolean(held?.use);
+    if (use && !this.usePrev) this.skipCount++;
+    this.usePrev = use;
     const blk = this.blocking || Boolean(held?.blk);
     const melee = this.combat?.w !== CORK_GUN;
     // blocking or charging a heavy slows you (and stops sprinting)
@@ -793,7 +715,7 @@ export class Game {
     return {
       f: fwd, s: side, yaw: this.yaw, pitch: this.pitch,
       sprint: this.sprinting, aim: slowed, jump: k.has('Space') || Boolean(held?.jump), dt,
-      atk, blk, sw: this.swapCount, use: k.has('KeyE') || Boolean(held?.use),
+      atk, blk, sw: this.swapCount, use, cg: this.courageCount, q: this.idoCount, sk: this.skipCount,
     };
   }
 
@@ -810,6 +732,7 @@ export class Game {
       this.camera.lookAt(0, 2.2, -10);
       this.updateAttract(dt);
       this.updateChunks(dt);
+      this.scenery.update({ sec: 1, st: 'attract' }, dt, this.time, () => null, this.dogs, gateOn);
     } else if (this.net && (!this.net.solo || this.active)) {
       // Co-op keeps running while paused (the others are still playing); solo pauses
       this.updatePlay(dt);
@@ -876,19 +799,29 @@ export class Game {
       let input;
       if (this.bot) {
         const view = net.entities();
-        input = this.bot.input(view[net.myId], view[`c:${net.myId}`], view['h:0']?.a ?? [], view['ev:0']?.crates, STEP_DT);
+        if (!view[net.myId] || !view['d:0']) {
+          net.input({ f: 0, s: 0, yaw: this.yaw, pitch: this.pitch, dt: STEP_DT });
+          continue;
+        }
+        input = this.bot.input({ me: view[net.myId], c: view[`c:${net.myId}`], horde: view['h:0']?.a ?? [], d: view['d:0'], crates: view['ev:0']?.crates, id: net.myId }, STEP_DT);
         this.yaw = input.yaw;
         this.pitch = input.pitch;
       } else if (this.active) {
         input = this.sampleInput(STEP_DT);
       } else {
-        input = { f: 0, s: 0, yaw: this.yaw, pitch: this.pitch, sprint: false, aim: false, jump: false, dt: STEP_DT, atk: false, blk: false, sw: this.swapCount, use: false };
+        input = {
+          f: 0, s: 0, yaw: this.yaw, pitch: this.pitch, sprint: false, aim: false, jump: false, dt: STEP_DT,
+          atk: false, blk: false, sw: this.swapCount, use: false, cg: this.courageCount, q: this.idoCount, sk: this.skipCount,
+        };
       }
       net.input(input);
       if (!this.net) return; // (the input ended the game)
     }
 
     const view = net.entities();
+    const d = view['d:0'];
+    // a client keeps its gates in step with the host's, so prediction collides the same
+    if (!net.isHost && d?.g) setGates({ barriers: d.g[0], canalGate: d.g[1], subwayGate: d.g[2], train: d.g[3] });
     const me = view[net.myId];
     if (me) this.applyState(me); // predicted here, confirmed by the host
     const c = view[`c:${net.myId}`];
@@ -905,6 +838,9 @@ export class Game {
     this.handleEvents(view['ev:0']);
     this.updateRemotePlayers(view, net.roster(), dt);
     if (this.combat && !frozen) this.updateWeapon(this.combat, dt);
+    this.director = d;
+    this.scenery.update(d, dt, this.time, (id) => (id === net.myId ? this.pos : view[id]), this.dogs, gateOn);
+    this.esbLights(d?.esb, dt);
     this.updateHud(view);
     this.syncCamera(dt);
   }
@@ -982,26 +918,177 @@ export class Game {
         case 'refill':
           if (mine(e)) this.sound.refill();
           break;
+        // --- Milestone 2: the director's events ---
+        case 'say': {
+          const line = LINES[e.id];
+          if (line) this.hud.say(line[0], line[1]);
+          break;
+        }
+        case 'drink':
+          if (e.p === '*' || e.p === this.net.myId) {
+            this.hud.drink(e.kind, WHY[e.why] ?? e.why);
+            this.sound.sfx('clink');
+          }
+          break;
+        case 'title':
+          this.hud.title(e.text);
+          break;
+        case 'stage':
+          if (!e.restart && STAGES[e.stage] && STAGES[e.stage].section !== STAGES[this.stage]?.section && e.stage !== 'intro') {
+            this.hud.title(SECTION_NAMES[STAGES[e.stage].section]);
+          }
+          this.stage = e.stage;
+          break;
+        case 'checkpoint':
+          this.hud.alert('Checkpoint', 2);
+          this.sound.sfx('checkpoint');
+          break;
+        case 'cheers':
+          this.sound.sfx('cheers');
+          break;
+        case 'peak':
+          this.hud.alert('Horde incoming', 3);
+          this.sound.horde();
+          break;
+        case 'special':
+          this.hud.alert(KINDS[e.kind]?.name ?? 'Special', 2.5);
+          this.sound.sfx('alarm');
+          break;
+        case 'shockwave':
+          this.shake = Math.max(this.shake, 0.3);
+          this.sound.sfx('power');
+          this.sound.sfx('boom', 0.6);
+          break;
+        case 'burst':
+        case 'boom':
+          this.sound.sfx('boom', 0.7);
+          break;
+        case 'honk':
+          this.sound.sfx('honk', Math.max(0.15, 1 - Math.hypot(e.x - this.pos.x, e.z - this.pos.z) / 40));
+          break;
+        case 'taxihit':
+          if (mine(e)) this.shake = Math.max(this.shake, 0.25);
+          break;
+        case 'train':
+          this.sound.sfx('horn');
+          break;
+        case 'fail':
+          this.hud.alert('Objective failed', 3);
+          break;
+        case 'cartdown':
+          this.hud.alert('They ate the cart', 3);
+          break;
+        case 'cook':
+          this.hud.alert('The cure is cooking', 2.5);
+          break;
+        case 'clang':
+          this.sound.sfx('clang', mine(e) ? 1 : 0.4);
+          break;
+        case 'shielddown':
+          this.sound.guardBreak();
+          break;
+        case 'aim':
+          if (mine(e)) this.sound.sfx('alarm');
+          break;
+        case 'lasso':
+          if (mine(e)) this.hud.alert('Lassoed · mash E', 2);
+          break;
+        case 'pin':
+          if (mine(e)) this.hud.alert('Pinned · mash E', 2);
+          break;
+        case 'knocked':
+          if (mine(e)) this.shake = Math.max(this.shake, 0.3);
+          break;
+        case 'slam':
+          this.sound.sfx('slam');
+          if (Math.hypot(e.x - this.pos.x, e.z - this.pos.z) < 12) this.shake = Math.max(this.shake, 0.3);
+          break;
+        case 'torch':
+          if (e.id !== undefined) this.sound.sfx('alarm');
+          break;
+        case 'summon':
+          this.hud.alert('He called for backup', 2.5);
+          this.sound.horde();
+          break;
+        case 'sizzles':
+          this.hud.alert('Sizzles', 2.5);
+          break;
+        case 'heal':
+          if (mine(e)) this.sound.refill();
+          break;
+        case 'courage':
+          if (mine(e)) this.hud.alert('Liquid Courage', 1.5);
+          break;
+        case 'ido':
+          this.shake = Math.max(this.shake, 0.3);
+          this.sound.sfx('boom', 0.5);
+          if (mine(e)) this.hud.alert('I Do', 1.5);
+          break;
+        case 'nope':
+          if (mine(e)) this.hud.alert(e.what === 'ido' ? 'I Do: once a level' : 'Liquid Courage: once a section', 1.5);
+          break;
       }
     }
-    // the crate: shown until used
-    ev.crates?.forEach((used, i) => { if (this.crates[i]) this.crates[i].visible = !used; });
+    // the crates: shown until used
+    this.scenery.setCrates(ev.crates);
   }
 
   updateHud(view) {
     const c = this.combat;
     if (!c) return;
-    this.hud.setHealth(c.hp, KIT.hp);
+    const d = view['d:0'];
+    this.hud.setHealth(Math.ceil(c.hp), KIT.hp);
     this.hud.setStamina(c.st, KIT.stamina);
     this.hud.setWeapon(c.w, c.corks, KIT.corks);
     this.hud.setKills(this.net.teamKills());
     this.stats.kills = this.net.teamKills();
     this.stats.hp = c.hp;
     if (c.down && !this.hud.downShown) this.hud.setDown(true, this.net.solo ? 'Down' : 'Down · wait for a mate');
-    // E prompt at an unused crate
-    const crates = view['ev:0']?.crates ?? [];
-    const near = CRATES.some((k, i) => !crates[i] && Math.hypot(k.x - this.pos.x, k.z - this.pos.z) < k.reach);
-    this.hud.prompt(near && !c.down ? (c.corks < KIT.corks ? 'E · refill corks' : 'Cork crate · come back when you need corks') : null);
+    if (!d) return;
+    this.stats.stage = d.st;
+
+    // the objective: its text, a timer or a count, and the cart's or the boss's bar
+    const st = STAGES[d.st];
+    let meta = '';
+    if (d.tm >= 0) meta = `${Math.floor(d.tm / 60)}:${String(d.tm % 60).padStart(2, '0')}`;
+    else if (d.pr >= 0 && (d.st === 'breaker' || d.st === 'train')) meta = `${Math.round(d.pr * 100)}%`;
+    if (d.ph === 'peak') meta = meta ? `${meta} · Horde` : 'Horde';
+    this.hud.setObjective(st ? SECTION_NAMES[st.section] : '', st?.objective ?? '', meta);
+    if (d.boss) this.hud.setObjectiveBar(d.boss[0] / d.boss[1], 'The Chili Dogfather', true);
+    else if (d.cart && d.cart[5]) this.hud.setObjectiveBar(d.cart[4] / 1000, d.cart[6] ? 'The cart · rolling' : 'The cart · stay close');
+    else if (d.st === 'canal' || d.st === 'ferry') this.hud.setObjectiveBar(d.pr >= 0 ? d.pr : null, 'Progress');
+    else this.hud.setObjectiveBar(null);
+    const mine = d.dr?.[this.net.myId] ?? [0, 0];
+    this.hud.setDrinks(mine[0], mine[1]);
+    this.hud.setSkills(c.cg ?? 0, c.cgSec === d.sec, c.ido);
+    this.hud.setCheers(d.ch);
+    this.hud.setCinematic(d.st === 'intro');
+    // the fade at the two rides (2.5 s: in, hold, out)
+    this.hud.setFade(d.fd > 0 ? clamp01(Math.min((2.5 - d.fd) / 0.7, d.fd / 0.7)) : 0);
+
+    // E prompts: what's in reach
+    const p = this.pos;
+    const near = (o, r) => Math.hypot(o.x - p.x, o.z - p.z) < r && Math.abs((o.y ?? 0) - p.y) < 1.5;
+    let prompt = null;
+    if (c.held) prompt = `Mash E to break free · ${c.mash ?? 0}/${KIT.mash}`;
+    else if (c.kd > 0) prompt = 'Knocked down';
+    else if (d.st === 'breaker' && near(BREAKER, BREAKER.reach + 0.6)) prompt = 'Hold E · the breaker';
+    else if (d.st === 'train' && near(CAB, CAB.reach + 0.6)) prompt = 'Hold E · drive the train';
+    else if (d.st === 'ferry' && d.tm < 0 && near(FERRY_CART, 2.4)) prompt = 'E · start the cure cooking';
+    else if (d.st === 'start' && near(COOLER, COOLER.reach)) prompt = 'E · a practice sip';
+    else {
+      const crates = view['ev:0']?.crates ?? [];
+      const crate = CRATES.find((k, i) => !crates[i] && near(k, k.reach));
+      if (crate) prompt = c.corks < KIT.corks ? 'E · refill corks' : 'Cork crate · come back when you need corks';
+    }
+    this.hud.prompt(c.down ? null : prompt);
+  }
+
+  // The Empire State's top: white, then mustard and ketchup once the power's back
+  esbLights(on, dt) {
+    if (!this.esbTop) return;
+    if (!on) this.esbTop.material.color.set(0xe8e0c8);
+    else this.esbTop.material.color.set(Math.floor(this.time * 0.8) % 2 ? 0xe8b51a : 0xc42415);
   }
 
   playerState() {
@@ -1017,6 +1104,20 @@ export class Game {
   }
 
   syncCamera(dt = 0) {
+    const d = this.director;
+    if (d && d.st === 'intro') {
+      const shot = introShot(d.t);
+      this.camera.position.set(...shot.pos);
+      this.camera.lookAt(...shot.look);
+      this.inIntro = true;
+      this.weapon.visible = false;
+      return;
+    }
+    if (this.inIntro) {
+      this.inIntro = false;
+      this.weapon.visible = true;
+      this.camera.rotation.order = 'YXZ';
+    }
     const down = this.combat?.down;
     this.downT = down ? Math.min(1, this.downT + dt * 2) : 0;
     const eye = lerp(PLAYER.eye, 0.35, ease(this.downT));

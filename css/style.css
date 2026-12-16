@@ -478,6 +478,55 @@ kbd {
 #hud-down .down-title { font-size: 72px; letter-spacing: 0.25em; color: #ff5a4a; }
 #hud-down .down-text { font-size: 22px; letter-spacing: 0.1em; }
 
+/* ---------- Milestone 2: objective, subtitles, drink calls, cards ---------- */
+
+#hud-objective { position: absolute; top: 22px; left: 50%; transform: translateX(-50%); width: min(560px, 60vw); text-align: center; text-shadow: 0 1px 3px #000; }
+#hud-objective .obj-section { color: var(--accent); font-size: 12px; letter-spacing: 0.25em; text-transform: uppercase; }
+#hud-objective .obj-text { font-size: 18px; font-weight: 600; line-height: 1.2; }
+#hud-objective .obj-meta { font-size: 16px; color: #ffcf3a; min-height: 0; }
+.bar-objective { margin: 6px auto 0; width: 70%; }
+.bar-objective > div { background: #d9a91e; height: 100%; }
+.bar-objective.boss > div { background: #c8342a; }
+.hud-drinks-label { margin-top: 8px; }
+.hud-drinks { font-size: 18px; }
+.skills { display: flex; gap: 10px; justify-content: flex-end; margin: 4px 0; font-size: 13px; letter-spacing: 0.06em; }
+.skills span { padding: 2px 6px; border: 1px solid var(--line-strong); }
+.skills span.active { background: #d9a91e; color: #111; border-color: #d9a91e; }
+.skills span.used { opacity: 0.35; text-decoration: line-through; }
+
+#hud-sub {
+  position: absolute; bottom: 18%; left: 50%; transform: translateX(-50%); max-width: min(760px, 80vw);
+  padding: 6px 14px; background: rgba(0, 0, 0, 0.6); font-size: 20px; line-height: 1.3; text-align: center;
+}
+#hud-sub b { color: #f2a6c8; }
+#hud-sub b.other { color: #ffcf3a; }
+
+#hud-drink { position: absolute; top: 30%; left: 0; right: 0; text-align: center; text-shadow: 0 2px 6px #000; }
+#hud-drink .drink-kind { font-size: 64px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: #ffcf3a; }
+#hud-drink.shot .drink-kind { color: #ff5a4a; }
+#hud-drink .drink-why { font-size: 22px; letter-spacing: 0.08em; }
+#hud-drink.show { animation: drink-in 0.35s ease-out; }
+@keyframes drink-in { from { transform: scale(1.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+#hud-title {
+  position: absolute; top: 40%; left: 0; right: 0; text-align: center; font-size: 40px; font-weight: 700;
+  letter-spacing: 0.15em; text-transform: uppercase; text-shadow: 0 2px 8px #000;
+}
+#hud-title.show { animation: title-in 3.2s ease-out forwards; }
+@keyframes title-in { 0% { opacity: 0; } 12% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }
+
+#hud-cheers { position: absolute; top: 20%; left: 0; right: 0; text-align: center; text-shadow: 0 2px 8px #000; }
+#hud-cheers .cheers-title { font-size: 56px; font-weight: 700; letter-spacing: 0.2em; color: #ffcf3a; text-transform: uppercase; }
+#hud-cheers .cheers-text { font-size: 22px; }
+
+#hud-letterbox { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; pointer-events: none; }
+#hud-letterbox > div { height: 11vh; background: #000; display: flex; align-items: center; justify-content: flex-end; padding: 0 24px; }
+#hud-letterbox span { font-size: 14px; letter-spacing: 0.15em; text-transform: uppercase; color: rgba(255, 255, 255, 0.6); }
+#hud.cinematic .hud-corner, #hud.cinematic .crosshair, #hud.cinematic #hud-objective { visibility: hidden; }
+#hud.cinematic #hud-sub { bottom: 14vh; }
+
+#hud-fade { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; }
+
 /* ---------- Toast ---------- */
 
 #toast {
@@ -618,6 +667,8 @@ body.touch-playing { touch-action: none; overscroll-behavior: none; }
 .touch-block { width: 74px; height: 74px; right: calc(210px + env(safe-area-inset-right)); bottom: 92px; border-color: rgba(120, 190, 240, 0.8); }
 .touch-swap { width: 58px; height: 58px; right: calc(30px + env(safe-area-inset-right)); bottom: 124px; }
 .touch-use { width: 58px; height: 58px; right: calc(98px + env(safe-area-inset-right)); bottom: 140px; }
+.touch-cheers { width: 54px; height: 54px; right: calc(166px + env(safe-area-inset-right)); bottom: 178px; font-size: 11px; border-color: rgba(240, 200, 60, 0.8); }
+.touch-skill { width: 54px; height: 54px; right: calc(230px + env(safe-area-inset-right)); bottom: 178px; font-size: 11px; border-color: rgba(240, 140, 200, 0.8); }
 .touch-pause { width: 44px; height: 44px; left: 50%; top: 10px; margin-left: -22px; font-size: 15px; }
 
 /* the HUD moves up, out from under the thumbs */
@@ -630,6 +681,10 @@ body.touch-playing .hud-bottom-right .weapon-name { font-size: 18px; }
 body.touch-playing .hud-bottom-right .hud-label { display: none; }
 body.touch-playing #hud-alert { font-size: 22px; }
 body.touch-playing #hud-prompt { top: 30%; }
+body.touch-playing #hud-objective .obj-text { font-size: 14px; }
+body.touch-playing #hud-sub { font-size: 15px; bottom: 34%; }
+body.touch-playing #hud-drink .drink-kind { font-size: 40px; }
+body.touch-playing #hud-title { font-size: 26px; }
 body.touch-playing #hud-down .down-title { font-size: 48px; }
 
 #rotate { display: none; }

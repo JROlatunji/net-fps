@@ -11,9 +11,11 @@ import { IS_TOUCH, TouchControls } from './touch.js';
 // Test switches on the page URL (for the automated tests in scripts/):
 //   ?bot=1      start solo at once with the test bot playing (js/bot.js)
 //   ?horde=250  keep that many hotdogs alive (the frame-rate test)
+//   ?cp=3       start solo at checkpoint 3 (0 the apartment … 8 the boss; for playtesting)
 const params = new URLSearchParams(location.search);
 const BOT = params.has('bot');
 const HORDE = Number(params.get('horde')) || 0;
+const CP = params.has('cp') ? Math.max(0, Math.min(8, Number(params.get('cp')) || 0)) : -1;
 
 const SETTINGS_KEY = 'net-shooter-settings';
 const DEFAULT_SETTINGS = { sensitivity: 1, fov: 80, volume: 60, dither: true, playerName: `Player ${Math.floor(Math.random() * 900) + 100}` };
@@ -114,7 +116,7 @@ function lockFailed() {
 
 function startSolo() {
   sound.unlock();
-  game.startSolo({ name: playerName(), hordeTarget: HORDE });
+  game.startSolo({ name: playerName(), hordeTarget: HORDE, startCp: CP });
   document.getElementById('pause-mode').textContent = 'Solo';
   hud.show();
   ui.hide();
@@ -216,7 +218,7 @@ document.addEventListener('keydown', (e) => {
 
 // The test bot: straight into solo, no pointer lock needed
 if (BOT) {
-  game.startSolo({ name: 'Test bot', bot: true, hordeTarget: HORDE });
+  game.startSolo({ name: 'Test bot', bot: true, hordeTarget: HORDE, startCp: CP });
   hud.show();
   ui.hide();
   state = 'playing';
