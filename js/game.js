@@ -216,13 +216,14 @@ export class Game {
     if (!active) this.releaseInput();
   }
 
-  applySettings({ sensitivity, fov, volume, dither = true }) {
+  applySettings({ sensitivity, fov, volume, dither = true, wobble = true }) {
     this.sensitivity = 0.0022 * sensitivity;
     this.baseFov = fov;
     this.camera.fov = fov;
     this.camera.updateProjectionMatrix();
     this.sound.setVolume(volume / 100);
     this.ps1.dither = dither;
+    this.ps1.warp = wobble;
   }
 
   // ---------- Scene ----------

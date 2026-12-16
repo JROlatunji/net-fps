@@ -49,6 +49,7 @@ host runs, with one player.
 - Solo spawner: steady 30, rush of 30 from one alley every 24 s, Foot-long pack of 5 every second rush, cap 60. Hard cap 250.
 - Solo down = wipe: back to the checkpoint.
 - PS1: 240 tall at screen width, dithering on (Settings toggle). Target 30 fps.
+- Texture warping fades out within 6 m of the camera (none within 1.5 m), so close walls don't smear at the screen edges (Groom's playtest, Dec 16). Settings toggle "PS1 texture wobble".
 
 ## Approved for Milestone 2 (Dec 16, 2026)
 

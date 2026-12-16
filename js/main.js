@@ -18,7 +18,7 @@ const HORDE = Number(params.get('horde')) || 0;
 const CP = params.has('cp') ? Math.max(0, Math.min(8, Number(params.get('cp')) || 0)) : -1;
 
 const SETTINGS_KEY = 'net-shooter-settings';
-const DEFAULT_SETTINGS = { sensitivity: 1, fov: 80, volume: 60, dither: true, playerName: `Player ${Math.floor(Math.random() * 900) + 100}` };
+const DEFAULT_SETTINGS = { sensitivity: 1, fov: 80, volume: 60, dither: true, wobble: true, playerName: `Player ${Math.floor(Math.random() * 900) + 100}` };
 
 function loadSettings() {
   try {

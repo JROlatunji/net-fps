@@ -6,7 +6,10 @@
 // - Vertex snapping: every vertex lands on that pixel grid, so geometry
 //   wobbles as it moves.
 // - Warping textures: affine texture mapping (no perspective correction),
-//   the PS1's swimming textures.
+//   the PS1's swimming textures. Only from a few metres out: up close (a
+//   wall beside you in a stairwell or a train) full warping smears the
+//   texture across the screen's edges, so near surfaces fade to normal
+//   mapping. A Settings toggle turns the warping off.
 // - 15-bit colour with ordered dithering (a Settings toggle), as the PS1's
 //   5 bits per channel.
 //
@@ -60,6 +63,8 @@ export class Ps1 {
     this.renderer = renderer;
     // Shared by every patched material: the pixel grid vertices snap to
     this.res = { value: new THREE.Vector2(427, PS1_HEIGHT) };
+    // How much affine warping (0 off, 1 on): the Settings toggle
+    this.warpAmount = { value: 1 };
     // Half-float, so the dark night scene doesn't band before dithering
     this.target = new THREE.WebGLRenderTarget(427, PS1_HEIGHT, {
       type: THREE.HalfFloatType,
@@ -88,6 +93,10 @@ export class Ps1 {
     this.quad.material.uniforms.dither.value = on ? 1 : 0;
   }
 
+  set warp(on) {
+    this.warpAmount.value = on ? 1 : 0;
+  }
+
   // The screen's shape → the low-res size
   resize(width, height) {
     const w = Math.max(1, Math.round((PS1_HEIGHT * width) / Math.max(1, height)));
@@ -109,8 +118,10 @@ export class Ps1 {
   // Every patched material shares one program per material type.
   patch(material, { warp = true } = {}) {
     const res = this.res;
+    const warpAmount = this.warpAmount;
     material.onBeforeCompile = (shader) => {
       shader.uniforms.uPs1Res = res;
+      shader.uniforms.uPs1Warp = warpAmount;
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', '#include <common>\nuniform vec2 uPs1Res;\nvarying vec3 vPs1Uv;')
         .replace(
@@ -125,13 +136,16 @@ export class Ps1 {
             gl_Position.xy = floor(gl_Position.xy / gl_Position.w * ps1Grid + 0.5) / ps1Grid * gl_Position.w;
           }`,
         );
-      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vPs1Uv;');
+      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vPs1Uv;\nuniform float uPs1Warp;');
       if (warp) {
-        // affine texturing: undo the perspective correction (the PS1 had none)
+        // affine texturing: undo the perspective correction (the PS1 had
+        // none). vPs1Uv.z is this fragment's depth: no warping within 1.5 m,
+        // full warping from 6 m, so a wall right beside you doesn't smear.
         shader.fragmentShader = shader.fragmentShader.replace(
           '#include <map_fragment>',
           `#ifdef USE_MAP
-            diffuseColor *= texture2D(map, vPs1Uv.xy / vPs1Uv.z);
+            float ps1Warp = uPs1Warp * smoothstep(1.5, 6.0, vPs1Uv.z);
+            diffuseColor *= texture2D(map, mix(vMapUv, vPs1Uv.xy / vPs1Uv.z, ps1Warp));
           #endif`,
         );
       }
