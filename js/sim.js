@@ -100,8 +100,10 @@ const num = (v, fallback = 0) => (Number.isFinite(Number(v)) ? Number(v) : fallb
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 export function parseInput(v) {
   return {
-    f: clamp(Math.round(num(v?.f)), -1, 1),
-    s: clamp(Math.round(num(v?.s)), -1, 1),
+    // -1..1; a phone's stick gives in-between values (a direction only:
+    // stepPlayer moves at full speed whichever way, like the keyboard)
+    f: clamp(num(v?.f), -1, 1),
+    s: clamp(num(v?.s), -1, 1),
     yaw: num(v?.yaw),
     pitch: clamp(num(v?.pitch), -Math.PI / 2, Math.PI / 2),
     sprint: Boolean(v?.sprint),

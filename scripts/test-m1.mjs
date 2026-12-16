@@ -8,6 +8,10 @@
 //   3. A play-through: the test bot (?bot=1) fights the test street for a
 //      while; it must kill hotdogs, take hits, and the world must keep going.
 //   4. Frame rate with 250 hotdogs (?bot=1&horde=250).
+//   5. Phone controls (js/touch.js) on an emulated phone held sideways, with
+//      real multi-touch: stick, look drag, attack tap/hold, block + attack =
+//      push, swap, pause, and the "turn your phone sideways" notice.
+// ONLY=5 (or ONLY=1,5) runs just those sections.
 //
 // Screenshots and a report go to test-results/ (git-ignored).
 // Playwright: uses the one installed for the machine. If it isn't found, run
@@ -22,12 +26,14 @@ import { execFileSync } from 'node:child_process';
 import { root, out } from './build.mjs';
 
 const require = createRequire(import.meta.url);
-const { chromium } = require('playwright');
+const { chromium, devices } = require('playwright');
 
 const RESULTS = join(root, 'test-results');
 mkdirSync(RESULTS, { recursive: true });
 const PLAY_SECONDS = Number(process.env.PLAY_SECONDS ?? 75);
 const PERF_SECONDS = Number(process.env.PERF_SECONDS ?? 20);
+const ONLY = process.env.ONLY?.split(',').map(Number);
+const run = (n) => !ONLY || ONLY.includes(n);
 
 // --- Build and serve ------------------------------------------------------------
 execFileSync(process.execPath, [join(root, 'scripts', 'build.mjs')], { stdio: 'inherit' });
@@ -81,7 +87,7 @@ const WATCH = () => {
 
 try {
   // ---- 1. Menu ----
-  {
+  if (run(1)) {
     const { context, page, errors } = await open('', 2);
     await sleep(1500);
     await page.screenshot({ path: join(RESULTS, '1-menu.png') });
@@ -92,7 +98,7 @@ try {
   }
 
   // ---- 2. Real input through the game's own handlers ----
-  {
+  if (run(2)) {
     const { context, page, errors } = await open('');
     await page.evaluate(() => {
       window.__game.startSolo({ name: 'Input test' });
@@ -177,7 +183,7 @@ try {
   }
 
   // ---- 3. A play-through with the test bot ----
-  {
+  if (run(3)) {
     const { context, page, errors } = await open('?bot=1', 2);
     await page.evaluate(WATCH);
     const samples = [];
@@ -207,7 +213,7 @@ try {
   }
 
   // ---- 3b. Going down: back to the checkpoint ----
-  {
+  if (run(3)) {
     const { context, page, errors } = await open('?bot=1');
     await page.evaluate(WATCH);
     await page.evaluate(() => {
@@ -227,7 +233,7 @@ try {
   }
 
   // ---- 4. Frame rate with 250 hotdogs ----
-  {
+  if (run(4)) {
     const { context, page, errors } = await open('?bot=1&horde=250', 2);
     // (the bot can't go down here: this measures drawing and simulating, not dying)
     await page.evaluate(() => { window.__game.net.world.players.get('solo').c.hp = 1e9; });
@@ -249,6 +255,112 @@ try {
     check('250: no console errors', errors.length === 0, errors.slice(0, 3).join(' | '));
     report.errors.push(...errors.map((e) => `250: ${e}`));
     report.perf = { ...perf, samples };
+    await context.close();
+  }
+  // ---- 5. Phone controls ----
+  if (run(5)) {
+    const context = await browser.newContext({ ...devices['Pixel 7 landscape'] });
+    const page = await context.newPage();
+    const errors = [];
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+    page.on('pageerror', (e) => errors.push(String(e)));
+    await page.goto(base);
+    await page.waitForFunction(() => window.__game?.stats.frames > 5, null, { timeout: 30000 });
+    await page.screenshot({ path: join(RESULTS, '5-phone-menu.png') });
+    check('phone: seen as a touch screen', await page.evaluate(() => Boolean(window.__game.touch)));
+    await page.tap('[data-action="play"]');
+    await page.tap('[data-action="solo"]');
+    await sleep(500);
+    check('phone: Solo starts straight away (no mouse capture)', await page.evaluate(() =>
+      window.__game.active && document.body.classList.contains('touch-playing')));
+
+    // real touches, several fingers at once (Chrome DevTools protocol)
+    const cdp = await context.newCDPSession(page);
+    const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y, id]) => ({ x, y, id })) });
+    const { width: W, height: H } = page.viewportSize();
+    const centre = async (sel) => {
+      const b = await page.locator(sel).boundingBox();
+      return [b.x + b.width / 2, b.y + b.height / 2];
+    };
+    const c = () => page.evaluate(() => {
+      const g = window.__game;
+      const p = g.net.world.players.get('solo');
+      return { ...p.c, z: p.m.z, yaw: g.yaw, sprinting: g.sprinting };
+    });
+
+    const s0 = await c();
+    await touch('touchStart', [[120, H - 110, 1]]);
+    await touch('touchMove', [[120, H - 140, 1]]);
+    await touch('touchMove', [[120, H - 180, 1]]); // pushed all the way forward
+    await sleep(250);
+    const sprinting = (await c()).sprinting;
+    await sleep(450);
+    await touch('touchEnd', []);
+    const s1 = await c();
+    check('phone: stick forward walks north', s1.z < s0.z - 1.5, `z ${s0.z.toFixed(1)} → ${s1.z.toFixed(1)}`);
+    check('phone: stick all the way forward sprints', sprinting === true);
+
+    const lx = W * 0.62;
+    await touch('touchStart', [[lx, H * 0.4, 2]]);
+    for (let i = 1; i <= 5; i++) await touch('touchMove', [[lx + i * 20, H * 0.4, 2]]);
+    await touch('touchEnd', []);
+    const s2 = await c();
+    const turned = ((s1.yaw - s2.yaw) * 180) / Math.PI;
+    // 100 px on a screen W wide: 100 * 180 / W degrees (about 90° for half the width)
+    check('phone: drag on the right turns the view', Math.abs(turned - (100 * 180) / W) < 3, `${turned.toFixed(1)}° for 100 px`);
+
+    const atk = await centre('[data-hold="atk"]');
+    const blk = await centre('[data-hold="blk"]');
+    await touch('touchStart', [[...atk, 3]]);
+    await sleep(120);
+    await touch('touchEnd', []);
+    await sleep(500);
+    const s3 = await c();
+    check('phone: tap Attack = light swing', s3.swings === s2.swings + 1, `swings ${s2.swings} → ${s3.swings}`);
+    await touch('touchStart', [[...atk, 4]]);
+    await sleep(900);
+    const heavyAct = (await c()).act;
+    await touch('touchEnd', []);
+    await sleep(700);
+    const s4 = await c();
+    check('phone: hold Attack = heavy', heavyAct === 2 && s4.swings === s3.swings + 1, `act ${heavyAct}`);
+    await sleep(1200); // stamina back to full
+    const st0 = (await c()).st;
+    await touch('touchStart', [[...blk, 5]]);
+    await sleep(150);
+    const blocking = (await c()).blk;
+    await touch('touchStart', [[...blk, 5], [...atk, 6]]); // second finger on Attack
+    await sleep(150);
+    await touch('touchMove', [[...blk, 5]]); // (Attack lifted)
+    await sleep(100);
+    await touch('touchEnd', []);
+    await sleep(600);
+    const s5 = await c();
+    check('phone: Block holds a block', blocking === true);
+    check('phone: Block + Attack = push', s5.swings === s4.swings + 1 && s5.st < st0 - 15, `stamina ${st0.toFixed(0)} → ${s5.st.toFixed(0)}, swings ${s4.swings} → ${s5.swings}`);
+    await sleep(400);
+    await page.screenshot({ path: join(RESULTS, '5-phone-play.png') });
+    await page.tap('[data-touch="swap"]');
+    await sleep(700);
+    check('phone: Swap = cork gun', (await c()).w === 1);
+
+    await page.tap('[data-touch="pause"]');
+    await sleep(200);
+    check('phone: pause button pauses', await page.evaluate(() =>
+      !window.__game.active && !document.body.classList.contains('touch-playing')));
+    await page.tap('[data-action="resume"]');
+    await sleep(200);
+    check('phone: Resume goes back in', await page.evaluate(() => window.__game.active));
+    check('phone: goes fullscreen', await page.evaluate(() => Boolean(document.fullscreenElement)));
+    await page.evaluate(() => document.exitFullscreen());
+    await sleep(300);
+    await page.setViewportSize({ width: H, height: W });
+    await sleep(300);
+    check('phone: upright shows "turn your phone sideways"', await page.evaluate(() =>
+      getComputedStyle(document.getElementById('rotate')).display === 'flex'));
+    await page.screenshot({ path: join(RESULTS, '5-phone-upright.png') });
+    check('phone: no console errors', errors.length === 0, errors.slice(0, 3).join(' | '));
+    report.errors.push(...errors.map((e) => `phone: ${e}`));
     await context.close();
   }
 } finally {

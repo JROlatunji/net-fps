@@ -5,6 +5,7 @@ import { UI } from './ui.js';
 import { toast } from './toast.js';
 import { NetDebug } from './netdebug.js';
 import { startNetRain } from './netrain.js';
+import { IS_TOUCH, TouchControls } from './touch.js';
 
 // The page: menus, game states and pointer lock, around js/game.js.
 // Test switches on the page URL (for the automated tests in scripts/):
@@ -37,6 +38,10 @@ const canvas = document.getElementById('game');
 const hud = new Hud();
 const sound = new Sound();
 const game = new Game(canvas, hud, sound);
+// Phone controls on touch screens (js/touch.js): no mouse to capture, so a
+// game starts at once, and the on-screen pause button stands in for Esc
+const touch = IS_TOUCH ? new TouchControls(game, { onPause: () => state === 'playing' && pause() }) : null;
+game.touch = touch;
 const settings = loadSettings();
 game.applySettings(settings);
 
@@ -74,12 +79,31 @@ ui.show('main');
 startNetRain(); // (the NET card's packet rain, see js/netrain.js)
 
 function lockPointer() {
+  if (touch) {
+    startTouchPlay();
+    return;
+  }
   try {
     const request = canvas.requestPointerLock();
     request?.catch?.(() => lockFailed());
   } catch {
     lockFailed();
   }
+}
+
+// On a phone: fullscreen and landscape where the browser allows it (Android
+// does; iPhone Safari doesn't, and shows "Turn your phone sideways" in portrait)
+function startTouchPlay() {
+  const root = document.documentElement;
+  if (!document.fullscreenElement && root.requestFullscreen) {
+    root.requestFullscreen({ navigationUI: 'hide' })
+      .then(() => screen.orientation?.lock?.('landscape'))
+      .catch(() => {});
+  }
+  state = 'playing';
+  ui.hide();
+  touch.show();
+  game.setActive(true);
 }
 
 function lockFailed() {
@@ -126,6 +150,7 @@ async function startCoop(open) {
 
 function pause() {
   state = 'paused';
+  touch?.hide();
   game.setActive(false);
   if (session) document.getElementById('pause-mode').textContent = `Co-op · ${session.label}`;
   ui.show('pause');
@@ -140,6 +165,7 @@ function resume() {
 
 function quitToMenu() {
   state = 'menu';
+  touch?.hide();
   if (document.pointerLockElement) document.exitPointerLock();
   game.toMenu();
   if (session) {
@@ -161,6 +187,12 @@ document.addEventListener('pointerlockchange', () => {
   }
 });
 document.addEventListener('pointerlockerror', lockFailed);
+
+// A phone switching apps or locking its screen pauses the game (on a
+// computer, losing the pointer lock does that)
+document.addEventListener('visibilitychange', () => {
+  if (touch && document.hidden && state === 'playing') pause();
+});
 
 // Leaving the page: tell the others
 window.addEventListener('pagehide', () => session?.leave());

@@ -586,3 +586,76 @@ kbd {
   .screen[data-screen="main"] { flex-direction: column; justify-content: safe center; align-items: flex-start; gap: 24px; overflow-y: auto; }
   .screen .menu-side { margin-left: 0; width: min(520px, 100%); }
 }
+
+/* ---------- Phone controls (js/touch.js) ---------- */
+/* body.touch-playing: in a game on a touch screen */
+
+#touch { display: none; position: fixed; inset: 0; z-index: 5; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+body.touch-playing #touch { display: block; }
+body.touch-playing { touch-action: none; overscroll-behavior: none; }
+.touch-zone { position: absolute; top: 0; bottom: 0; }
+.touch-move { left: 0; width: 45%; }
+.touch-look { right: 0; width: 55%; }
+
+/* the move stick: appears where the left thumb lands */
+.stick-base {
+  position: absolute; left: -60px; top: -60px; width: 120px; height: 120px; border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.35); background: rgba(0, 0, 0, 0.25);
+  display: flex; align-items: center; justify-content: center; pointer-events: none; opacity: 0;
+}
+.stick-base.on { opacity: 1; }
+.stick-knob { width: 54px; height: 54px; border-radius: 50%; background: rgba(255, 255, 255, 0.45); }
+
+.touch-btn {
+  position: absolute; display: flex; align-items: center; justify-content: center;
+  border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.45); background: rgba(10, 12, 18, 0.45);
+  color: #fff; font: 700 13px/1 Rajdhani, sans-serif; letter-spacing: 0.08em; text-transform: uppercase;
+  touch-action: none; padding: 0;
+}
+.touch-btn.down { background: rgba(255, 255, 255, 0.35); }
+.touch-attack { width: 92px; height: 92px; right: calc(118px + env(safe-area-inset-right)); bottom: 24px; font-size: 16px; border-color: rgba(255, 120, 90, 0.8); }
+.touch-jump { width: 66px; height: 66px; right: calc(30px + env(safe-area-inset-right)); bottom: 30px; }
+.touch-block { width: 74px; height: 74px; right: calc(210px + env(safe-area-inset-right)); bottom: 92px; border-color: rgba(120, 190, 240, 0.8); }
+.touch-swap { width: 58px; height: 58px; right: calc(30px + env(safe-area-inset-right)); bottom: 124px; }
+.touch-use { width: 58px; height: 58px; right: calc(98px + env(safe-area-inset-right)); bottom: 140px; }
+.touch-pause { width: 44px; height: 44px; left: 50%; top: 10px; margin-left: -22px; font-size: 15px; }
+
+/* the HUD moves up, out from under the thumbs */
+body.touch-playing .hud-top-left { display: none; }
+body.touch-playing .hud-bottom-left { top: 12px; bottom: auto; left: calc(16px + env(safe-area-inset-left)); width: min(240px, 32vw); }
+body.touch-playing .hud-top-right { top: 10px; right: calc(16px + env(safe-area-inset-right)); }
+body.touch-playing .hud-top-right .hud-value { font-size: 24px; }
+body.touch-playing .hud-bottom-right { top: 64px; bottom: auto; right: calc(16px + env(safe-area-inset-right)); }
+body.touch-playing .hud-bottom-right .weapon-name { font-size: 18px; }
+body.touch-playing .hud-bottom-right .hud-label { display: none; }
+body.touch-playing #hud-alert { font-size: 22px; }
+body.touch-playing #hud-prompt { top: 30%; }
+body.touch-playing #hud-down .down-title { font-size: 48px; }
+
+#rotate { display: none; }
+@media (orientation: portrait) {
+  body.touch-playing #rotate {
+    display: flex; position: fixed; inset: 0; z-index: 20; align-items: center; justify-content: center;
+    background: #0b0e13; color: #fff; font-size: 24px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; text-align: center; padding: 24px;
+  }
+}
+
+.controls-head { color: var(--accent); }
+
+/* A phone held sideways (short screen): smaller menus so they fit */
+@media (max-height: 500px) {
+  .screen { padding: 14px max(24px, env(safe-area-inset-left)) 14px max(24px, env(safe-area-inset-right)); }
+  .screen[data-screen="main"] { gap: 16px; }
+  .menu-panel { gap: 12px; }
+  .logo { font-size: 40px; }
+  .eyebrow { margin-bottom: 4px; }
+  .menu-list button { font-size: 20px; padding-top: 6px; padding-bottom: 6px; }
+  .panel-head { padding: 12px 18px 10px; }
+  .panel-body { padding: 12px 18px; }
+  .panel-foot { padding: 10px 18px; }
+  .screen-title { font-size: 24px; }
+  .mode-cards { gap: 8px; }
+  .mode-card { padding: 10px 14px; }
+  .mode-card h3 { font-size: 22px; }
+  .mode-card p { font-size: 14px; }
+}

@@ -8,6 +8,7 @@ host runs, with one player.
 
 - [x] Checkpoint 0: reuse map and design questions (all answered).
 - [ ] **Milestone 1: solo combat on the test street.** Built, tested, waiting for the Groom's playtest.
+- [x] Phone controls (moved ahead of Milestone 2 by the Groom). Waiting for his playtest with Milestone 1.
 - [ ] Milestone 2: the rest of Level 1, solo (route, full roster, director, drink calls, Grace, checkpoints, intro).
 - [ ] Milestone 3: host + 15 players, horde in snapshots, 16-browser test.
 - [ ] Then: confirm order (phone controls, selfies/classes, other levels).
@@ -23,6 +24,7 @@ host runs, with one player.
 | js/game.js | Rendering, PS1 look, viewmodel, effects, input, HUD updates |
 | js/ps1.js | PS1 pass: 240-tall render, vertex snap, affine textures, dithering |
 | js/models.js | Hotdog, bottle, cork gun meshes and pixel textures |
+| js/touch.js | Phone controls: move stick, drag to look, Attack/Block/Jump/Swap/Use/pause buttons |
 | js/bot.js | Test bot (`?bot=1`), testing only |
 | scripts/test-m1.mjs | `npm test`: headless checks, screenshots in test-results/ |
 
@@ -40,6 +42,14 @@ host runs, with one player.
 - Solo spawner: steady 30, rush of 30 from one alley every 24 s, Foot-long pack of 5 every second rush, cap 60. Hard cap 250.
 - Solo down = wipe: back to the checkpoint.
 - PS1: 240 tall at screen width, dithering on (Settings toggle). Target 30 fps.
+
+## Phone controls (approved)
+
+- Landscape only; upright shows "Turn your phone sideways". Fullscreen + landscape lock where the browser allows (Android).
+- Twin-stick: move stick appears under the left thumb, pushed all the way forward = sprint; full speed past the dead zone (same as keyboard).
+- Drag on the right half to look: a swipe across the right half turns about 90° at 1.0× sensitivity (Settings slider scales it).
+- Attack like the mouse: tap = light, hold 0.6 s = heavy, Block + Attack = push. Dragging from Attack or Block also turns the view.
+- HUD moves to the top on phones; pause button at the top middle; switching apps pauses.
 
 ## Testing
 

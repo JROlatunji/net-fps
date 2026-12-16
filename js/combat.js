@@ -52,6 +52,7 @@ export function createCombat() {
     landed: false, // its hit resolved yet
     charge: 0, // s the attack button has been held (bottle)
     queued: false, // a light tapped during another swing
+    pushPress: false, // the attack held now started a push (its release is no tap)
     blk: false,
     atk: false, // attack held at the last input (for presses and releases)
     swSeen: 0, // the swap counter last acted on
@@ -114,6 +115,7 @@ export function stepCombat(world, p, input) {
         c.st -= KIT.pushCost;
         c.stWait = KIT.staminaWait;
         start(c, PUSH);
+        c.pushPress = true; // this press was a push: letting go isn't a tap
       }
     } else {
       if (input.atk && c.act === NONE) {
@@ -124,10 +126,11 @@ export function stepCombat(world, p, input) {
         }
       }
       // a tap: a light on release (queued if a swing is still going)
-      if (released && c.charge > 0 && c.charge < KIT.heavyCharge) {
+      const tap = released && !c.pushPress;
+      if (tap && c.charge > 0 && c.charge < KIT.heavyCharge) {
         if (ready) start(c, LIGHT);
         else c.queued = true;
-      } else if (released && c.act !== NONE && c.act !== HEAVY) {
+      } else if (tap && c.act !== NONE && c.act !== HEAVY) {
         c.queued = true;
       }
       if (!input.atk) c.charge = 0;
@@ -136,6 +139,7 @@ export function stepCombat(world, p, input) {
         start(c, LIGHT);
       }
     }
+    if (!input.atk) c.pushPress = false;
   } else {
     c.blk = false;
     c.charge = 0;

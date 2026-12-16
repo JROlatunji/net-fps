@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
   <title>Til Death Do Us Part-y</title>
   <meta name="description" content="A co-op horde drinking game in PS1-style 3D, for one bachelor party: the Groom and his mates against zombie hotdogs. Built on net-fps, peer-to-peer over NET.">
   <meta name="theme-color" content="#0b0e13">
@@ -50,6 +50,21 @@
       <div class="down-text" id="hud-down-text">Back to the checkpoint…</div>
     </div>
   </div>
+
+  <!-- Phone controls (js/touch.js): shown in a game on a touch screen -->
+  <div id="touch">
+    <div class="touch-zone touch-move" data-touch="move"></div>
+    <div class="touch-zone touch-look" data-touch="look"></div>
+    <div class="stick-base"><div class="stick-knob"></div></div>
+    <button class="touch-btn touch-pause" data-touch="pause" aria-label="Pause">II</button>
+    <button class="touch-btn touch-swap" data-touch="swap">Swap</button>
+    <button class="touch-btn touch-use" data-hold="use">Use</button>
+    <button class="touch-btn touch-block" data-hold="blk">Block</button>
+    <button class="touch-btn touch-attack" data-hold="atk">Attack</button>
+    <button class="touch-btn touch-jump" data-hold="jump">Jump</button>
+  </div>
+  <!-- (a phone held upright: the game is landscape only) -->
+  <div id="rotate"><div>Turn your phone sideways</div></div>
 
   <div id="menus">
     <!-- Main menu -->
@@ -252,6 +267,12 @@
           <div><span>Jump</span><span><kbd>Space</kbd></span></div>
           <div><span>Pause</span><span><kbd>Esc</kbd></span></div>
           <div><span>Network debug</span><span><kbd>F4</kbd></span></div>
+          <div class="controls-head"><span>On a phone</span><span></span></div>
+          <div><span>Move</span><span><kbd>Left thumb: stick</kbd></span></div>
+          <div><span>Sprint</span><span><kbd>Stick all the way forward</kbd></span></div>
+          <div><span>Look</span><span><kbd>Drag on the right</kbd></span></div>
+          <div><span>Light / heavy</span><span><kbd>Tap / hold Attack</kbd></span></div>
+          <div><span>Push</span><span><kbd>Block</kbd><kbd>+ Attack</kbd></span></div>
         </div>
         <footer class="panel-foot">
           <span class="spacer"></span>

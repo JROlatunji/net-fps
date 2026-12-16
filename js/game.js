@@ -89,6 +89,7 @@ export class Game {
     this.blocking = false; // right button held
     this.swapCount = 0; // R presses (sent as a counter: never lost or doubled)
     this.sprinting = false;
+    this.touch = null; // phone controls (js/touch.js), set by main.js on touch screens
 
     this.pos = new THREE.Vector3();
     this.vel = new THREE.Vector3();
@@ -763,22 +764,36 @@ export class Game {
     this.keys.clear();
     this.mouseDown = false;
     this.blocking = false;
+    this.touch?.release();
   }
 
   // This step's input, from the keys, mouse and current view (the test bot
   // makes the same shape: js/bot.js)
   sampleInput(dt) {
     const k = this.keys;
-    const fwd = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0);
-    const side = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0);
+    let fwd = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0);
+    let side = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0);
+    let sprint = k.has('ShiftLeft') || k.has('ShiftRight');
+    // phone controls (js/touch.js, set by main.js on touch screens): the stick
+    // gives a direction, the buttons are held like the mouse buttons
+    const t = this.touch;
+    const held = t?.held;
+    if (t && fwd === 0 && side === 0) {
+      const m = t.moveInput();
+      fwd = m.f;
+      side = m.s;
+      sprint = sprint || m.sprint;
+    }
+    const atk = this.mouseDown || Boolean(held?.atk);
+    const blk = this.blocking || Boolean(held?.blk);
     const melee = this.combat?.w !== CORK_GUN;
     // blocking or charging a heavy slows you (and stops sprinting)
-    const slowed = melee && (this.blocking || this.mouseDown);
-    this.sprinting = (k.has('ShiftLeft') || k.has('ShiftRight')) && fwd > 0 && !slowed;
+    const slowed = melee && (blk || atk);
+    this.sprinting = sprint && fwd > 0 && !slowed;
     return {
       f: fwd, s: side, yaw: this.yaw, pitch: this.pitch,
-      sprint: this.sprinting, aim: slowed, jump: k.has('Space'), dt,
-      atk: this.mouseDown, blk: this.blocking, sw: this.swapCount, use: k.has('KeyE'),
+      sprint: this.sprinting, aim: slowed, jump: k.has('Space') || Boolean(held?.jump), dt,
+      atk, blk, sw: this.swapCount, use: k.has('KeyE') || Boolean(held?.use),
     };
   }
 
