@@ -26,6 +26,19 @@
     <div id="hitmarker"></div>
     <div id="hud-alert"></div>
     <div id="hud-prompt" class="hidden"></div>
+    <!-- Milestone 2: the objective, bars, Grace's subtitles, drink calls, cards -->
+    <div id="hud-objective">
+      <div class="obj-section" id="hud-section"></div>
+      <div class="obj-text" id="hud-obj"></div>
+      <div class="obj-meta" id="hud-obj-meta"></div>
+      <div class="bar bar-objective hidden" id="hud-objbar"><div id="hud-objbar-fill"></div><span class="bar-text" id="hud-objbar-text"></span></div>
+    </div>
+    <div id="hud-sub" class="hidden"><b id="hud-sub-who"></b> <span id="hud-sub-text"></span></div>
+    <div id="hud-drink" class="hidden"><div class="drink-kind" id="hud-drink-kind">Sip</div><div class="drink-why" id="hud-drink-why"></div></div>
+    <div id="hud-title" class="hidden"></div>
+    <div id="hud-cheers" class="hidden"><div class="cheers-title">Cheers!</div><div class="cheers-text" id="hud-cheers-text">Everybody drinks</div></div>
+    <div id="hud-letterbox" class="hidden"><div></div><div><span id="hud-skip">E · skip</span></div></div>
+    <div id="hud-fade"></div>
     <div class="hud-corner hud-top-left">
       <div class="hud-label">Mode</div>
       <div class="hud-value" id="hud-mode">Solo</div>
@@ -33,6 +46,8 @@
     <div class="hud-corner hud-top-right">
       <div class="hud-label">Hotdogs down</div>
       <div class="hud-value" id="hud-kills">0</div>
+      <div class="hud-label hud-drinks-label">Drinks</div>
+      <div class="hud-drinks" id="hud-drinks">0 sips · 0 shots</div>
     </div>
     <div class="hud-corner hud-bottom-left">
       <div class="hud-label">Health</div>
@@ -43,6 +58,7 @@
     <div class="hud-corner hud-bottom-right">
       <div class="weapon-name" id="hud-weapon">Champagne bottle</div>
       <div class="corks" id="hud-corks"></div>
+      <div class="skills"><span id="hud-courage">C · Liquid Courage</span><span id="hud-ido">Q · I Do</span></div>
       <div class="hud-label">R to swap · right click to block</div>
     </div>
     <div id="hud-down" class="hidden">
@@ -59,6 +75,8 @@
     <button class="touch-btn touch-pause" data-touch="pause" aria-label="Pause">II</button>
     <button class="touch-btn touch-swap" data-touch="swap">Swap</button>
     <button class="touch-btn touch-use" data-hold="use">Use</button>
+    <button class="touch-btn touch-cheers" data-touch="cheers">Cheers</button>
+    <button class="touch-btn touch-skill" data-touch="skill">Skill</button>
     <button class="touch-btn touch-block" data-hold="blk">Block</button>
     <button class="touch-btn touch-attack" data-hold="atk">Attack</button>
     <button class="touch-btn touch-jump" data-hold="jump">Jump</button>
@@ -79,7 +97,7 @@
           <button data-action="settings">Settings</button>
           <button data-action="controls">Controls</button>
         </nav>
-        <p class="version">Milestone 1 · solo combat on the test street</p>
+        <p class="version">Milestone 2 · Level 1, solo</p>
       </div>
       <!-- The game's co-op runs on NET: the mesh, animated, and where to get it -->
       <div class="menu-side">
@@ -108,7 +126,7 @@
           <button class="mode-card" data-action="solo">
             <h3>Solo</h3>
             <span class="tag">1 player</span>
-            <p>Fight the horde on the test street as the Groom: champagne bottle and cork gun.</p>
+            <p>Level 1 as the Groom: out of the apartment, across Chinatown, to Liberty Island.</p>
           </button>
           <button class="mode-card" data-action="coop">
             <h3>Co-op</h3>
@@ -262,7 +280,10 @@
           <div><span>Block</span><span><kbd>Right click</kbd></span></div>
           <div><span>Push</span><span><kbd>Right</kbd><kbd>+ left click</kbd></span></div>
           <div><span>Swap to the cork gun</span><span><kbd>R</kbd></span></div>
-          <div><span>Interact</span><span><kbd>E</kbd></span></div>
+          <div><span>Interact · hold at objectives · mash to break free</span><span><kbd>E</kbd></span></div>
+          <div><span>Liquid Courage (once a section)</span><span><kbd>C</kbd></span></div>
+          <div><span>I Do (once a level)</span><span><kbd>Q</kbd></span></div>
+          <div><span>Skip the intro</span><span><kbd>E</kbd></span></div>
           <div><span>Sprint</span><span><kbd>Shift</kbd></span></div>
           <div><span>Jump</span><span><kbd>Space</kbd></span></div>
           <div><span>Pause</span><span><kbd>Esc</kbd></span></div>
@@ -273,6 +294,8 @@
           <div><span>Look</span><span><kbd>Drag on the right</kbd></span></div>
           <div><span>Light / heavy</span><span><kbd>Tap / hold Attack</kbd></span></div>
           <div><span>Push</span><span><kbd>Block</kbd><kbd>+ Attack</kbd></span></div>
+          <div><span>Liquid Courage / I Do</span><span><kbd>Cheers</kbd><kbd>Skill</kbd></span></div>
+          <div><span>Skip the intro</span><span><kbd>Use</kbd></span></div>
         </div>
         <footer class="panel-foot">
           <span class="spacer"></span>
