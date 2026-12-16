@@ -1,4 +1,5 @@
-// Tiny synthesized sound effects, so the game ships without audio assets.
+// Tiny synthesized sound effects, so the game ships without audio assets:
+// the bottle's swings and hits, kills, blocks, the cork gun, the horde.
 export class Sound {
   constructor() {
     this.ctx = null;
@@ -55,37 +56,101 @@ export class Sound {
     osc.stop(t + duration);
   }
 
-  // `level` scales the loudness, e.g. quieter for other players' shots
-  shot(level = 1) {
+  // `level` scales the loudness, e.g. quieter for someone else's hit
+
+  // A swing through the air: a filtered noise sweep (every swing, hit or miss)
+  swoosh(weight = 1) {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
-    this.noiseBurst(t, 0.18, 'lowpass', 3200, 0.7 * level);
-    this.tone(t, 'triangle', 180, 45, 0.12, 0.6 * level);
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noise;
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.Q.value = 1.4;
+    filter.frequency.setValueAtTime(900 / weight, t);
+    filter.frequency.exponentialRampToValueAtTime(2600 / weight, t + 0.12 * weight);
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(0.001, t);
+    gain.gain.exponentialRampToValueAtTime(0.32 * weight, t + 0.05);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.18 * weight);
+    src.connect(filter).connect(gain).connect(this.master);
+    src.start(t);
+    src.stop(t + 0.2 * weight);
   }
 
-  hit(head) {
-    if (!this.ctx) return;
-    const f = head ? 1500 : 1000;
-    this.tone(this.ctx.currentTime, 'square', f, f, 0.05, 0.07);
-  }
-
-  kill() {
-    if (!this.ctx) return;
-    const t = this.ctx.currentTime;
-    this.tone(t, 'square', 880, 880, 0.07, 0.07);
-    this.tone(t + 0.07, 'square', 1320, 1320, 0.1, 0.07);
-  }
-
-  dry() {
-    if (!this.ctx) return;
-    this.noiseBurst(this.ctx.currentTime, 0.03, 'highpass', 4000, 0.3);
-  }
-
-  reload() {
+  // The bottle landing on a bun: a dull thud with a wet edge
+  thwack(weight = 1, level = 1) {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
-    this.noiseBurst(t + 0.15, 0.05, 'bandpass', 1800, 0.35);
-    this.noiseBurst(t + 0.75, 0.06, 'bandpass', 1200, 0.45);
-    this.noiseBurst(t + 1.25, 0.05, 'bandpass', 2600, 0.4);
+    this.tone(t, 'sine', 170 / weight, 55, 0.12, 0.7 * level);
+    this.noiseBurst(t, 0.07, 'lowpass', 1400, 0.45 * level);
+  }
+
+  // A kill: the hotdog bursts
+  squelch(level = 1) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.noiseBurst(t, 0.22, 'bandpass', 700, 0.6 * level);
+    this.tone(t, 'sawtooth', 240, 60, 0.16, 0.12 * level);
+    this.tone(t + 0.03, 'square', 1250, 1250, 0.05, 0.05 * level);
+  }
+
+  push() {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.tone(t, 'sine', 110, 40, 0.25, 0.6);
+    this.noiseBurst(t, 0.2, 'lowpass', 500, 0.5);
+  }
+
+  // A blocked hit: glass on sausage
+  block() {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.tone(t, 'triangle', 1900, 1700, 0.09, 0.18);
+    this.noiseBurst(t, 0.05, 'highpass', 3000, 0.25);
+  }
+
+  guardBreak() {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.tone(t, 'square', 420, 120, 0.25, 0.15);
+  }
+
+  // The cork gun: a champagne pop
+  cork(level = 1) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.tone(t, 'sine', 900, 180, 0.06, 0.6 * level);
+    this.noiseBurst(t, 0.09, 'highpass', 1800, 0.4 * level);
+    this.noiseBurst(t + 0.04, 0.35, 'highpass', 5000, 0.08 * level); // fizz
+  }
+
+  hurt() {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.tone(t, 'sawtooth', 210, 120, 0.14, 0.14);
+    this.noiseBurst(t, 0.06, 'lowpass', 900, 0.3);
+  }
+
+  down() {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.tone(t, 'sawtooth', 330, 80, 0.9, 0.18);
+    this.tone(t + 0.1, 'sine', 160, 50, 0.9, 0.3);
+  }
+
+  // A rush is coming: a low groan of the horde
+  horde() {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    for (let i = 0; i < 4; i++) this.tone(t + i * 0.08, 'sawtooth', 95 + i * 13, 70 + i * 9, 1.2, 0.05);
+    this.noiseBurst(t, 1.1, 'lowpass', 400, 0.25);
+  }
+
+  refill() {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.tone(t, 'triangle', 700, 700, 0.06, 0.15);
+    this.tone(t + 0.08, 'triangle', 1050, 1050, 0.08, 0.15);
   }
 }

@@ -1,0 +1,157 @@
+// The PS1 look, added to net-fps's three.js renderer (game.js uses it):
+//
+// - Low resolution: the scene is drawn 240 pixels tall, as wide as the
+//   screen's shape needs (about 427×240 on 16:9), then scaled up with hard
+//   pixels.
+// - Vertex snapping: every vertex lands on that pixel grid, so geometry
+//   wobbles as it moves.
+// - Warping textures: affine texture mapping (no perspective correction),
+//   the PS1's swimming textures.
+// - 15-bit colour with ordered dithering (a Settings toggle), as the PS1's
+//   5 bits per channel.
+//
+// patch(material) adds the snapping and warping to any built-in material;
+// begin() / end() wrap the frame's render passes.
+
+import * as THREE from 'three';
+
+export const PS1_HEIGHT = 240;
+
+const QUAD_VERT = /* glsl */ `
+varying vec2 vUv;
+void main() {
+  vUv = uv;
+  gl_Position = vec4(position.xy, 0.0, 1.0);
+}`;
+
+// Linear colour in, sRGB out (written directly: no three.js conversion after),
+// quantised to 5 bits a channel with a 4×4 Bayer dither when it's on
+const QUAD_FRAG = /* glsl */ `
+uniform sampler2D tColor;
+uniform vec2 res;
+uniform float dither;
+varying vec2 vUv;
+
+float bayer4(vec2 p) {
+  int x = int(mod(p.x, 4.0));
+  int y = int(mod(p.y, 4.0));
+  int i = x + y * 4;
+  int m[16] = int[16](0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5);
+  return (float(m[i]) + 0.5) / 16.0 - 0.5;
+}
+
+vec3 toSrgb(vec3 c) {
+  c = clamp(c, 0.0, 1.0);
+  return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
+}
+
+void main() {
+  vec3 c = toSrgb(texture2D(tColor, vUv).rgb);
+  if (dither > 0.5) {
+    vec2 pixel = floor(vUv * res);
+    c += bayer4(pixel) / 31.0;
+    c = floor(c * 31.0 + 0.5) / 31.0;
+  }
+  gl_FragColor = vec4(c, 1.0);
+}`;
+
+export class Ps1 {
+  constructor(renderer) {
+    this.renderer = renderer;
+    // Shared by every patched material: the pixel grid vertices snap to
+    this.res = { value: new THREE.Vector2(427, PS1_HEIGHT) };
+    // Half-float, so the dark night scene doesn't band before dithering
+    this.target = new THREE.WebGLRenderTarget(427, PS1_HEIGHT, {
+      type: THREE.HalfFloatType,
+      minFilter: THREE.NearestFilter,
+      magFilter: THREE.NearestFilter,
+      depthBuffer: true,
+      generateMipmaps: false,
+    });
+    this.quad = new THREE.Mesh(
+      new THREE.PlaneGeometry(2, 2),
+      new THREE.ShaderMaterial({
+        uniforms: { tColor: { value: this.target.texture }, res: this.res, dither: { value: 1 } },
+        vertexShader: QUAD_VERT,
+        fragmentShader: QUAD_FRAG,
+        depthTest: false,
+        depthWrite: false,
+      }),
+    );
+    this.quad.frustumCulled = false;
+    this.quadScene = new THREE.Scene();
+    this.quadScene.add(this.quad);
+    this.quadCamera = new THREE.Camera();
+  }
+
+  set dither(on) {
+    this.quad.material.uniforms.dither.value = on ? 1 : 0;
+  }
+
+  // The screen's shape → the low-res size
+  resize(width, height) {
+    const w = Math.max(1, Math.round((PS1_HEIGHT * width) / Math.max(1, height)));
+    this.target.setSize(w, PS1_HEIGHT);
+    this.res.value.set(w, PS1_HEIGHT);
+  }
+
+  begin() {
+    this.renderer.setRenderTarget(this.target);
+  }
+
+  // Scale the low-res frame up to the screen with hard pixels
+  end() {
+    this.renderer.setRenderTarget(null);
+    this.renderer.render(this.quadScene, this.quadCamera);
+  }
+
+  // Snapping and warping for a built-in material (Lambert, Basic, ...).
+  // Every patched material shares one program per material type.
+  patch(material, { warp = true } = {}) {
+    const res = this.res;
+    material.onBeforeCompile = (shader) => {
+      shader.uniforms.uPs1Res = res;
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nuniform vec2 uPs1Res;\nvarying vec3 vPs1Uv;')
+        .replace(
+          '#include <project_vertex>',
+          `#include <project_vertex>
+          #ifdef USE_MAP
+            vPs1Uv = vec3(vMapUv * gl_Position.w, gl_Position.w);
+          #endif
+          if (gl_Position.w > 0.0) {
+            // snap to the low-res pixel grid: the PS1's wobbling vertices
+            vec2 ps1Grid = uPs1Res * 0.5;
+            gl_Position.xy = floor(gl_Position.xy / gl_Position.w * ps1Grid + 0.5) / ps1Grid * gl_Position.w;
+          }`,
+        );
+      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vPs1Uv;');
+      if (warp) {
+        // affine texturing: undo the perspective correction (the PS1 had none)
+        shader.fragmentShader = shader.fragmentShader.replace(
+          '#include <map_fragment>',
+          `#ifdef USE_MAP
+            diffuseColor *= texture2D(map, vPs1Uv.xy / vPs1Uv.z);
+          #endif`,
+        );
+      }
+    };
+    material.customProgramCacheKey = () => (warp ? 'ps1' : 'ps1-flat');
+    return material;
+  }
+}
+
+// A low-res texture drawn on a canvas, sampled with hard pixels (no mipmaps:
+// the PS1 had none either)
+export function pixelTexture(size, draw, repeat = false) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  draw(canvas.getContext('2d'), size);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.magFilter = THREE.NearestFilter;
+  texture.minFilter = THREE.NearestFilter;
+  texture.generateMipmaps = false;
+  if (repeat) texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  return texture;
+}

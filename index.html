@@ -3,19 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Net Shooter: a browser FPS with peer-to-peer co-op</title>
-  <meta name="description" content="A free first-person shooter in the browser with peer-to-peer multiplayer co-op over NET and WebRTC: no game server, end-to-end encrypted, open source.">
+  <title>Til Death Do Us Part-y</title>
+  <meta name="description" content="A co-op horde drinking game in PS1-style 3D, for one bachelor party: the Groom and his mates against zombie hotdogs. Built on net-fps, peer-to-peer over NET.">
   <meta name="theme-color" content="#0b0e13">
-  <link rel="canonical" href="https://net-fps.vercel.app/">
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="Net Shooter">
-  <meta property="og:title" content="Net Shooter: a browser FPS with peer-to-peer co-op">
-  <meta property="og:description" content="Play a three.js shooter with up to four players, linked peer-to-peer over NET. No game server, no install. Open source.">
-  <meta property="og:url" content="https://net-fps.vercel.app/">
-  <meta property="og:image" content="https://raw.githubusercontent.com/ai-2070/net-fps/master/docs/social-preview.png">
-  <meta property="og:image:width" content="1280">
-  <meta property="og:image:height" content="640">
-  <meta name="twitter:card" content="summary_large_image">
+  <meta property="og:site_name" content="Til Death Do Us Part-y">
+  <meta property="og:title" content="Til Death Do Us Part-y">
+  <meta property="og:description" content="A co-op horde drinking game in PS1-style 3D: the Groom and his mates against zombie hotdogs.">
   <link rel="icon" href="data:,">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -25,22 +19,35 @@
 <body>
   <canvas id="game"></canvas>
 
-  <!-- In-game HUD -->
+  <!-- In-game HUD (js/hud.js) -->
   <div id="hud" class="hidden">
+    <div id="hud-hurt"></div>
     <div class="crosshair" id="crosshair"><span></span><span></span><span></span><span></span></div>
     <div id="hitmarker"></div>
+    <div id="hud-alert"></div>
+    <div id="hud-prompt" class="hidden"></div>
     <div class="hud-corner hud-top-left">
       <div class="hud-label">Mode</div>
       <div class="hud-value" id="hud-mode">Solo</div>
     </div>
     <div class="hud-corner hud-top-right">
-      <div class="hud-label">Targets down</div>
+      <div class="hud-label">Hotdogs down</div>
       <div class="hud-value" id="hud-kills">0</div>
     </div>
+    <div class="hud-corner hud-bottom-left">
+      <div class="hud-label">Health</div>
+      <div class="bar bar-health"><div id="hud-health"></div><span class="bar-text" id="hud-health-text">150</span></div>
+      <div class="hud-label">Stamina</div>
+      <div class="bar bar-stamina"><div id="hud-stamina"></div></div>
+    </div>
     <div class="hud-corner hud-bottom-right">
-      <div id="hud-reload" class="hidden">Reloading</div>
-      <div class="ammo"><span id="hud-ammo">30</span><span class="ammo-max">/ <span id="hud-mag">30</span></span></div>
-      <div class="hud-label">R to reload</div>
+      <div class="weapon-name" id="hud-weapon">Champagne bottle</div>
+      <div class="corks" id="hud-corks"></div>
+      <div class="hud-label">R to swap · right click to block</div>
+    </div>
+    <div id="hud-down" class="hidden">
+      <div class="down-title">Down</div>
+      <div class="down-text" id="hud-down-text">Back to the checkpoint…</div>
     </div>
   </div>
 
@@ -49,15 +56,15 @@
     <section class="screen left" data-screen="main">
       <div class="menu-panel">
         <div>
-          <p class="eyebrow">Arena prototype</p>
-          <h1 class="logo">Net<span>Shooter</span></h1>
+          <p class="eyebrow">Hotdog Apocalypse · test build</p>
+          <h1 class="logo">Til Death<span>Do Us Part-y</span></h1>
         </div>
         <nav class="menu-list">
           <button data-action="play">Play</button>
           <button data-action="settings">Settings</button>
           <button data-action="controls">Controls</button>
         </nav>
-        <p class="version">v0.1 · prototype build</p>
+        <p class="version">Milestone 1 · solo combat on the test street</p>
       </div>
       <!-- The game's co-op runs on NET: the mesh, animated, and where to get it -->
       <div class="menu-side">
@@ -86,7 +93,7 @@
           <button class="mode-card" data-action="solo">
             <h3>Solo</h3>
             <span class="tag">1 player</span>
-            <p>Drop into the training arena and clear the targets on your own.</p>
+            <p>Fight the horde on the test street as the Groom: champagne bottle and cork gun.</p>
           </button>
           <button class="mode-card" data-action="coop">
             <h3>Co-op</h3>
@@ -213,6 +220,10 @@
             <input type="range" name="volume" min="0" max="100" step="1">
             <output></output>
           </label>
+          <label class="setting setting-check">
+            <span>PS1 dithering</span>
+            <input type="checkbox" name="dither">
+          </label>
         </div>
         <footer class="panel-foot">
           <span class="spacer"></span>
@@ -231,9 +242,12 @@
         <div class="panel-body controls-list">
           <div><span>Move</span><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span></div>
           <div><span>Look</span><span><kbd>Mouse</kbd></span></div>
-          <div><span>Fire</span><span><kbd>Left click</kbd></span></div>
-          <div><span>Aim down sights</span><span><kbd>Right click</kbd></span></div>
-          <div><span>Reload</span><span><kbd>R</kbd></span></div>
+          <div><span>Light attack</span><span><kbd>Left click</kbd></span></div>
+          <div><span>Heavy attack</span><span><kbd>Hold left click</kbd></span></div>
+          <div><span>Block</span><span><kbd>Right click</kbd></span></div>
+          <div><span>Push</span><span><kbd>Right</kbd><kbd>+ left click</kbd></span></div>
+          <div><span>Swap to the cork gun</span><span><kbd>R</kbd></span></div>
+          <div><span>Interact</span><span><kbd>E</kbd></span></div>
           <div><span>Sprint</span><span><kbd>Shift</kbd></span></div>
           <div><span>Jump</span><span><kbd>Space</kbd></span></div>
           <div><span>Pause</span><span><kbd>Esc</kbd></span></div>

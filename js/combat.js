@@ -1,0 +1,239 @@
+// The Groom's combat kit as plain rules (no three.js), run by the shared sim
+// (sim.js) in solo and on a co-op host: light, heavy, block, push with the
+// champagne bottle, and the cork gun. Every number here was approved by the
+// Groom for Milestone 1 (see PROGRESS.md). There is no dodge (cut by the Groom).
+//
+// A player's combat state rides in snapshots as its own entity (`c:<id>`),
+// apart from movement, so client prediction only reproduces movement.
+
+import { damageHotdog, inCone, rayHotdog } from './horde.js';
+
+export const KIT = {
+  hp: 150, // the Groom
+  stamina: 100,
+  staminaRegen: 20, // per s...
+  staminaWait: 1, // ...after 1 s without spending
+  blockCost: 15, // per hit blocked
+  blockHalf: Math.PI / 2, // blocks hits from the front 180°
+  pushCost: 25,
+  heavyCharge: 0.6, // s held: the heavy fires by itself
+  swap: 0.3, // s to swap weapons
+  corks: 6,
+};
+
+// Each attack: how long the swing lasts, when in it the hit lands, and what it does
+export const ATTACKS = {
+  light: { time: 0.35, at: 0.08, range: 2.2, half: (70 / 2) * (Math.PI / 180), max: 2, dmg: 50, stagger: 0.4, knock: 0.5 },
+  heavy: { time: 0.5, at: 0.12, range: 2.6, half: (120 / 2) * (Math.PI / 180), max: 5, dmg: 100, stagger: 0.8, knock: 2 },
+  push: { time: 0.45, at: 0.06, range: 2.5, half: (120 / 2) * (Math.PI / 180), max: 250, dmg: 0, stagger: 1, knock: 4 },
+  cork: { time: 1, at: 0, range: 40, dmg: 100, stagger: 0.4, knock: 0.5 }, // 1 shot a second
+};
+// (actions, as numbers for snapshots)
+export const NONE = 0;
+export const LIGHT = 1;
+export const HEAVY = 2;
+export const PUSH = 3;
+export const CORK = 4;
+const NAMES = [null, 'light', 'heavy', 'push', 'cork'];
+
+export const BOTTLE = 0;
+export const CORK_GUN = 1;
+
+export function createCombat() {
+  return {
+    hp: KIT.hp,
+    st: KIT.stamina,
+    stWait: 0,
+    w: BOTTLE,
+    corks: KIT.corks,
+    swapT: 0,
+    act: NONE, // the action under way
+    actT: 0, // s into it
+    landed: false, // its hit resolved yet
+    charge: 0, // s the attack button has been held (bottle)
+    queued: false, // a light tapped during another swing
+    blk: false,
+    atk: false, // attack held at the last input (for presses and releases)
+    swSeen: 0, // the swap counter last acted on
+    down: 0, // s since going down (0: standing)
+    kills: 0,
+    swings: 0, // swings started (for the view's swoosh, even when nothing's hit)
+  };
+}
+
+// Apply one input's combat part. `p` is { id, m (movement state), c (this) };
+// `world` gives the horde, events and crates.
+export function stepCombat(world, p, input) {
+  const c = p.c;
+  const dt = input.dt;
+  if (c.down) {
+    c.atk = input.atk;
+    return;
+  }
+
+  // stamina comes back after a second without spending
+  c.stWait -= dt;
+  if (c.stWait <= 0) c.st = Math.min(KIT.stamina, c.st + KIT.staminaRegen * dt);
+
+  // R: swap weapons (a counter, so a press is never lost or doubled: one
+  // pressed mid-swing waits for the swing to end)
+  if (input.sw !== c.swSeen && (c.act === NONE || c.act === CORK)) {
+    c.swSeen = input.sw;
+    {
+      c.w = c.w === BOTTLE ? CORK_GUN : BOTTLE;
+      c.swapT = KIT.swap;
+      c.act = NONE;
+      c.charge = 0;
+      c.queued = false;
+    }
+  }
+  if (c.swapT > 0) c.swapT = Math.max(0, c.swapT - dt);
+
+  // the action under way: its hit lands partway in, then it ends
+  if (c.act !== NONE) {
+    c.actT += dt;
+    const a = ATTACKS[NAMES[c.act]];
+    if (!c.landed && c.actT >= a.at) {
+      c.landed = true;
+      if (c.act !== CORK) swing(world, p, a, NAMES[c.act]);
+    }
+    if (c.actT >= a.time) c.act = NONE;
+  }
+
+  const pressed = input.atk && !c.atk;
+  const released = !input.atk && c.atk;
+  c.atk = input.atk;
+  const ready = c.act === NONE && c.swapT === 0;
+
+  if (c.w === BOTTLE) {
+    c.blk = input.blk && c.act !== LIGHT && c.act !== HEAVY;
+    if (input.blk) {
+      c.charge = 0;
+      // push: block + attack
+      if (pressed && ready && c.st >= KIT.pushCost) {
+        c.st -= KIT.pushCost;
+        c.stWait = KIT.staminaWait;
+        start(c, PUSH);
+      }
+    } else {
+      if (input.atk && c.act === NONE) {
+        c.charge += dt;
+        if (c.charge >= KIT.heavyCharge && ready) {
+          c.charge = 0;
+          start(c, HEAVY);
+        }
+      }
+      // a tap: a light on release (queued if a swing is still going)
+      if (released && c.charge > 0 && c.charge < KIT.heavyCharge) {
+        if (ready) start(c, LIGHT);
+        else c.queued = true;
+      } else if (released && c.act !== NONE && c.act !== HEAVY) {
+        c.queued = true;
+      }
+      if (!input.atk) c.charge = 0;
+      if (c.queued && ready) {
+        c.queued = false;
+        start(c, LIGHT);
+      }
+    }
+  } else {
+    c.blk = false;
+    c.charge = 0;
+    if (pressed && ready && c.corks > 0) {
+      c.corks--;
+      start(c, CORK);
+      c.landed = true;
+      fireCork(world, p, input);
+    }
+  }
+
+  // E at the cork crate: refill, once per checkpoint
+  if (input.use) {
+    for (const crate of world.crates) {
+      if (crate.used) continue;
+      if (Math.hypot(crate.x - p.m.x, crate.z - p.m.z) > crate.reach) continue;
+      crate.used = true;
+      c.corks = KIT.corks;
+      world.events.push({ k: 'refill', p: p.id });
+    }
+  }
+}
+
+function start(c, act) {
+  c.act = act;
+  c.actT = 0;
+  c.landed = false;
+  c.swings++;
+}
+
+// A bottle swing or push lands: everything in its cone, nearest first
+function swing(world, p, a, cause) {
+  const { m } = p;
+  const hits = inCone(world.horde, m.x, m.z, m.yaw, a.range, a.half, a.max);
+  for (const i of hits) {
+    if (damageHotdog(world.horde, i, a.dmg, m.x, m.z, a.stagger, a.knock, world.events, p.id, cause)) {
+      p.c.kills++;
+      world.kills++;
+    }
+  }
+  world.events.push({ k: 'swing', p: p.id, cause, n: hits.length });
+}
+
+// The cork gun: a ray from the eye along the view
+function fireCork(world, p, input) {
+  const { m } = p;
+  const eye = 1.6;
+  const cp = Math.cos(input.pitch);
+  const dx = -Math.sin(input.yaw) * cp;
+  const dy = Math.sin(input.pitch);
+  const dz = -Math.cos(input.yaw) * cp;
+  const a = ATTACKS.cork;
+  const hit = rayHotdog(world.horde, m.x, m.y + eye, m.z, dx, dy, dz, a.range);
+  const dist = hit ? hit.dist : a.range;
+  world.events.push({ k: 'cork', p: p.id, hit: Boolean(hit), x: m.x + dx * dist, y: m.y + eye + dy * dist, z: m.z + dz * dist });
+  if (hit && damageHotdog(world.horde, hit.i, a.dmg, m.x, m.z, a.stagger, a.knock, world.events, p.id, 'cork')) {
+    p.c.kills++;
+    world.kills++;
+  }
+}
+
+// A hotdog's hit reaches a player: blocked from the front if they have the
+// stamina, otherwise it hurts. Out of stamina, the guard breaks.
+export function hurtPlayer(world, p, dmg, fromX, fromZ) {
+  const { c, m } = p;
+  if (c.down) return;
+  if (c.blk) {
+    const dx = fromX - m.x;
+    const dz = fromZ - m.z;
+    const d = Math.hypot(dx, dz) || 1;
+    const facing = (dx * -Math.sin(m.yaw) + dz * -Math.cos(m.yaw)) / d;
+    if (facing >= Math.cos(KIT.blockHalf)) {
+      c.stWait = KIT.staminaWait;
+      if (c.st >= KIT.blockCost) {
+        c.st -= KIT.blockCost;
+        world.events.push({ k: 'block', p: p.id });
+        return;
+      }
+      c.st = 0;
+      world.events.push({ k: 'guardbreak', p: p.id });
+    }
+  }
+  c.hp = Math.max(0, c.hp - dmg);
+  world.events.push({ k: 'hurt', p: p.id, dmg, x: fromX, z: fromZ });
+  if (c.hp <= 0) {
+    c.down = 1e-3;
+    c.act = NONE;
+    c.blk = false;
+    world.events.push({ k: 'down', p: p.id });
+  }
+}
+
+// What the snapshot carries of a player's combat state (`c:<id>`)
+export function packCombat(c) {
+  return {
+    hp: Math.ceil(c.hp), st: Math.round(c.st), w: c.w, corks: c.corks,
+    act: c.act, actT: Math.round(c.actT * 1000), ch: Math.round(c.charge * 1000),
+    blk: c.blk ? 1 : 0, sw: Math.round(c.swapT * 1000), down: c.down ? 1 : 0,
+    kills: c.kills, swings: c.swings,
+  };
+}

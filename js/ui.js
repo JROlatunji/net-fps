@@ -60,6 +60,15 @@ export class UI {
       onSettingsChange(settings);
     });
 
+    // on/off settings (PS1 dithering)
+    for (const input of this.screens.get('settings').querySelectorAll('input[type="checkbox"]')) {
+      input.checked = Boolean(settings[input.name]);
+      input.addEventListener('change', () => {
+        settings[input.name] = input.checked;
+        onSettingsChange(settings);
+      });
+    }
+
     for (const input of this.screens.get('settings').querySelectorAll('input[type="range"]')) {
       const output = input.parentElement.querySelector('output');
       const key = input.name;

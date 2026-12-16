@@ -60,7 +60,8 @@ a { color: inherit; text-decoration: none; }
 .menu-panel { width: min(440px, 100%); display: flex; flex-direction: column; gap: 32px; }
 
 .logo {
-  font-size: 84px;
+  font-size: 68px;
+  white-space: nowrap;
   line-height: 0.86;
   font-weight: 700;
   text-transform: uppercase;
@@ -397,8 +398,9 @@ kbd {
 .crosshair span:nth-child(3) { width: 8px; height: 2px; left: -14px; top: -1px; }
 .crosshair span:nth-child(4) { width: 8px; height: 2px; left: 6px; top: -1px; }
 
+/* the crosshair flashes red on a hit (Part 2), bigger on a kill */
 #hitmarker {
-  --c: #fff;
+  --c: #ff4a3a;
   position: absolute;
   left: 50%;
   top: 50%;
@@ -419,7 +421,8 @@ kbd {
 #hitmarker::before { transform: rotate(45deg); }
 #hitmarker::after { transform: rotate(-45deg); }
 #hitmarker.show { animation: hitmarker 0.28s ease-out; }
-#hitmarker.kill { --c: var(--bad); }
+#hitmarker.kill { --c: #ff2a1a; width: 36px; height: 36px; margin: -18px 0 0 -18px; }
+#hitmarker.kill::before, #hitmarker.kill::after { left: 17px; height: 36px; width: 3px; }
 @keyframes hitmarker {
   from { opacity: 1; transform: scale(1.35); }
   to { opacity: 0; transform: scale(1); }
@@ -432,10 +435,48 @@ kbd {
 .hud-label { color: rgba(255, 255, 255, 0.7); font-size: 12px; letter-spacing: 0.22em; text-transform: uppercase; }
 .hud-value { font-size: 30px; line-height: 1.1; }
 
-.ammo { font-size: 60px; line-height: 1; font-variant-numeric: tabular-nums; }
-.ammo-max { font-size: 24px; color: rgba(255, 255, 255, 0.65); margin-left: 6px; }
-#hud-ammo.low { color: var(--bad); }
-#hud-reload { color: var(--accent); font-size: 15px; letter-spacing: 0.28em; text-transform: uppercase; margin-bottom: 4px; }
+.hud-bottom-left { bottom: 28px; left: 32px; width: min(320px, 40vw); }
+
+/* health and stamina bars */
+.bar { position: relative; height: 14px; margin: 4px 0 10px; background: rgba(0, 0, 0, 0.5); border: 1px solid rgba(255, 255, 255, 0.25); }
+.bar > div { height: 100%; transition: width 0.12s linear; }
+.bar-health > div { background: #c8d84a; }
+.bar-health > div.low { background: var(--bad); }
+.bar-stamina { height: 8px; }
+.bar-stamina > div { background: #6fb7e8; }
+.bar-stamina > div.low { background: #4a6378; }
+.bar-text { position: absolute; right: 6px; top: -3px; font-size: 14px; }
+
+.weapon-name { font-size: 26px; line-height: 1.1; }
+.corks { display: inline-flex; gap: 5px; margin: 6px 0 4px; }
+.corks i { width: 10px; height: 16px; border-radius: 3px 3px 1px 1px; background: rgba(255, 255, 255, 0.15); }
+.corks i.on { background: #d8b06a; }
+
+/* "Horde incoming" */
+#hud-alert {
+  position: absolute; top: 18%; left: 0; right: 0; text-align: center;
+  font-size: 34px; letter-spacing: 0.3em; text-transform: uppercase; color: #ffcf3a;
+  opacity: 0; transition: opacity 0.25s;
+}
+#hud-alert.show { opacity: 1; animation: alert-pulse 0.6s ease-in-out infinite alternate; }
+@keyframes alert-pulse { from { transform: scale(1); } to { transform: scale(1.06); } }
+
+#hud-prompt {
+  position: absolute; top: 62%; left: 50%; transform: translateX(-50%);
+  padding: 6px 14px; background: rgba(0, 0, 0, 0.55); font-size: 18px; letter-spacing: 0.08em;
+}
+
+/* a hit lands on you: the edges flash red */
+#hud-hurt { position: absolute; inset: 0; opacity: 0; box-shadow: inset 0 0 120px 30px rgba(200, 20, 10, 0.75); }
+#hud-hurt.show { animation: hurt 0.45s ease-out; }
+@keyframes hurt { from { opacity: 1; } to { opacity: 0; } }
+
+#hud-down {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: radial-gradient(transparent 30%, rgba(90, 0, 0, 0.65));
+}
+#hud-down .down-title { font-size: 72px; letter-spacing: 0.25em; color: #ff5a4a; }
+#hud-down .down-text { font-size: 22px; letter-spacing: 0.1em; }
 
 /* ---------- Toast ---------- */
 
@@ -480,6 +521,7 @@ kbd {
 .browser-password { width: 150px; }
 .browser-password.hidden { display: none; }
 .setting-text .input { grid-column: span 2; }
+.setting-check input { grid-column: 3; justify-self: end; width: 18px; height: 18px; }
 
 /* ---------- Network debug panel (F4, see js/netdebug.js) ---------- */
 .net-debug {

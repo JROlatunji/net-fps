@@ -1,10 +1,11 @@
 {
-  "name": "net-shooter",
+  "name": "til-death-do-us-part-y",
   "private": true,
   "type": "module",
   "scripts": {
     "start": "node scripts/dev.mjs",
-    "build": "node scripts/build.mjs"
+    "build": "node scripts/build.mjs",
+    "test": "node scripts/test-m1.mjs"
   },
   "dependencies": {
     "@net-mesh/browser": "0.47.0",

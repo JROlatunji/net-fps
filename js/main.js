@@ -6,8 +6,16 @@ import { toast } from './toast.js';
 import { NetDebug } from './netdebug.js';
 import { startNetRain } from './netrain.js';
 
+// The page: menus, game states and pointer lock, around js/game.js.
+// Test switches on the page URL (for the automated tests in scripts/):
+//   ?bot=1      start solo at once with the test bot playing (js/bot.js)
+//   ?horde=250  keep that many hotdogs alive (the frame-rate test)
+const params = new URLSearchParams(location.search);
+const BOT = params.has('bot');
+const HORDE = Number(params.get('horde')) || 0;
+
 const SETTINGS_KEY = 'net-shooter-settings';
-const DEFAULT_SETTINGS = { sensitivity: 1, fov: 80, volume: 60, playerName: `Player ${Math.floor(Math.random() * 900) + 100}` };
+const DEFAULT_SETTINGS = { sensitivity: 1, fov: 80, volume: 60, dither: true, playerName: `Player ${Math.floor(Math.random() * 900) + 100}` };
 
 function loadSettings() {
   try {
@@ -82,7 +90,7 @@ function lockFailed() {
 
 function startSolo() {
   sound.unlock();
-  game.startSolo();
+  game.startSolo({ name: playerName(), hordeTarget: HORDE });
   document.getElementById('pause-mode').textContent = 'Solo';
   hud.show();
   ui.hide();
@@ -173,6 +181,17 @@ document.addEventListener('keydown', (e) => {
   e.preventDefault();
   netPanel.toggle();
 });
+
+// The test bot: straight into solo, no pointer lock needed
+if (BOT) {
+  game.startSolo({ name: 'Test bot', bot: true, hordeTarget: HORDE });
+  hud.show();
+  ui.hide();
+  state = 'playing';
+  game.setActive(true);
+}
+// (for the tests: frame rate, hotdogs alive, kills)
+window.__game = game;
 
 // Fallback if the lock request was ignored without an error
 canvas.addEventListener('click', () => {

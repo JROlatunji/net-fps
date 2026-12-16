@@ -6,20 +6,20 @@
 // Everyone else finds the lobby with listLobbies and joins it.
 //
 // Movement uses netcode: each player predicts their own movement with the
-// shared rules in sim.js and the host confirms it. Shots are resolved on the
-// host with lag compensation (netcode's rewind), so a shot hits what the
-// shooter saw when they fired.
+// shared rules in sim.js and the host confirms it. The host runs the whole
+// world (sim.js createWorld: players, combat, the horde) with the same
+// functions solo uses (sim.js localSession), and sends it in snapshots.
+// (Milestone 3: compact horde snapshots for 16 players.)
 
 import { connect, createLobby, defineStore, joinLobby, listLobbies, peerIdHex, requestCredential } from '@net-mesh/browser';
 import { hostNetcode, joinNetcode } from '@net-mesh/browser/netcode';
-import { parseInput, spawnState, stepPlayer } from './sim.js';
+import { TICK, addPlayer, applyInput, createWorld, parseInput, removePlayer, spawnState, stepPlayer, tickWorld, worldEntities } from './sim.js';
 
 export const GAME = 'net-shooter';
 const STORE_PREFIX = 'net-shooter.lobby.';
 const MOVEMENT_PREFIX = 'net-shooter.movement.';
 const MAX_NAME = 24;
 const COLORS = [0x3d7bd9, 0x3dbf5a, 0xe0a526, 0x9b4dd9];
-const MAX_SHOTS_PER_INPUT = 4;
 
 const params = new URLSearchParams(location.search);
 // The anchor introduces browsers to each other. By default that is NET's
@@ -307,16 +307,8 @@ export async function browseGames(onStatus) {
 function spawnFor(id) {
   let h = 0;
   for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  return spawnState(((h % 7) - 3) * 1.2, 2 + ((h >> 3) % 3));
-}
-
-// Clean up a player's shots from the wire: origin and direction, at most a few per input
-function parseShots(v) {
-  if (!Array.isArray(v)) return [];
-  return v.slice(0, MAX_SHOTS_PER_INPUT).map((s) => ({
-    o: [num(s?.o?.[0]), num(s?.o?.[1]), num(s?.o?.[2])],
-    d: [num(s?.d?.[0]), num(s?.d?.[1]), num(s?.d?.[2])],
-  }));
+  const start = spawnState();
+  return spawnState(start.x + ((h % 7) - 3) * 1.2, start.z + ((h >> 3) % 3));
 }
 
 // Remote players and targets are drawn between two host snapshots: lerp the
@@ -390,8 +382,9 @@ async function openGame({ node, game, settings, name, onStatus }) {
   await lobby.self.ready();
   await lobby.self.act('enlist', { name, password });
 
-  // Authoritative state: every player's movement lives here; targets live in the game
-  const world = { [myId]: spawnFor(myId) };
+  // Authoritative state: the shared world (sim.js), the same one solo runs
+  const world = createWorld({ seed: Math.floor(Math.random() * 2 ** 31) });
+  addPlayer(world, myId);
   // For the F4 panel: each player's round trip to us as they measure it, and
   // whether their panel is open (see joinGame's reports); each link's attempt
   const reports = new Map(); // peer → { rtt, jitter, direct, watching (until when) }
@@ -402,34 +395,21 @@ async function openGame({ node, game, settings, name, onStatus }) {
     const n = (v) => (Number.isFinite(v) && v >= 0 ? Math.round(v) : null);
     reports.set(peer, { rtt: n(report[0]), jitter: n(report[1]), direct: report[2] === 1, watching: report[3] === 1 ? performance.now() + WATCH_HOLDS_MS : 0 });
   };
-  const shotsFired = {}; // id → { sh, hx, hy, hz }: last shot, for others' tracers
 
-  const credit = (peer) => {
+  // Kills go on the lobby's roster as the world counts them
+  const creditKills = () => {
     const state = store.getState();
-    const player = state.players[peer];
-    if (!player) return;
-    store.setState({
-      ...state,
-      kills: state.kills + 1,
-      players: { ...state.players, [peer]: { ...player, kills: player.kills + 1 } },
-    });
-  };
-
-  const fire = (peer, shots, rewound) => {
-    for (const shot of shots) {
-      const result = game.resolveShot(shot, world[peer], rewound);
-      const prev = shotsFired[peer] ?? { sh: 0 };
-      shotsFired[peer] = { sh: prev.sh + 1, hx: result.end.x, hy: result.end.y, hz: result.end.z };
-      if (result.kill) credit(peer);
+    let changed = state.kills !== world.kills;
+    const players = { ...state.players };
+    for (const [id, p] of world.players) {
+      if (players[id] && players[id].kills !== p.c.kills) {
+        players[id] = { ...players[id], kills: p.c.kills };
+        changed = true;
+      }
     }
+    if (changed) store.setState({ ...state, kills: world.kills, players });
   };
 
-  // A player's last shot rides as its own entity (`shot:<id>`), so the
-  // player's movement state holds only what prediction reproduces
-  const addPlayer = (out, id) => {
-    out[id] = world[id];
-    if (shotsFired[id]) out[`shot:${id}`] = shotsFired[id];
-  };
   const isEnlisted = (peer) => Boolean(store.getState().players[peer]);
 
   // Only players whose inputs are still arriving are drawn, so a closed tab's
@@ -438,8 +418,7 @@ async function openGame({ node, game, settings, name, onStatus }) {
   const snapshot = () => {
     const live = new Set(netHost?.players() ?? []);
     live.add(myId);
-    const out = game.targetStates();
-    for (const id of Object.keys(world)) if (live.has(id)) addPlayer(out, id);
+    const out = worldEntities(world, live);
     // (a player's F4 panel open: every link to us and its round trip, so
     // their map can draw the whole game, not only their own link)
     if (someoneWatching()) out['net:links'] = { l: linkTable(live) };
@@ -467,16 +446,16 @@ async function openGame({ node, game, settings, name, onStatus }) {
     tickRate: 30,
     playerTimeoutMs: 2000,
     authorize: (peer) => peer !== myId && isEnlisted(peer),
-    step: ({ inputs }) => {
+    step: ({ inputs, dtMs }) => {
       for (const [peer, list] of inputs) {
-        for (const { data, seen } of list) {
+        if (!world.players.has(peer)) addPlayer(world, peer).m = spawnFor(peer);
+        for (const { data } of list) {
           if (data?.net) note(peer, data.net);
-          world[peer] = stepPlayer(world[peer] ?? spawnFor(peer), parseInput(data));
-          const shots = parseShots(data?.shots);
-          // Lag compensation: resolve against the targets as this player saw them
-          if (shots.length) fire(peer, shots, netHost.rewind(seen).entities);
+          applyInput(world, peer, parseInput(data));
         }
       }
+      tickWorld(world, Math.min(dtMs / 1000, TICK * 3));
+      creditKills();
     },
     snapshot,
   });
@@ -509,12 +488,7 @@ async function openGame({ node, game, settings, name, onStatus }) {
 
   const stopPlayers = lobby.subscribePlayers((players) => {
     const present = new Set(players);
-    for (const id of Object.keys(world)) {
-      if (!present.has(id)) {
-        delete world[id];
-        delete shotsFired[id];
-      }
-    }
+    for (const id of [...world.players.keys()]) if (!present.has(id)) removePlayer(world, id);
     for (const id of direct) if (!present.has(id)) direct.delete(id);
     for (const id of reports.keys()) if (!present.has(id)) reports.delete(id);
     for (const id of attempts.keys()) if (!present.has(id)) attempts.delete(id);
@@ -533,18 +507,9 @@ async function openGame({ node, game, settings, name, onStatus }) {
     label: 'Hosting',
     roster: () => store.getState().players,
     teamKills: () => store.getState().kills,
-    entities: () => {
-      const out = {};
-      const live = new Set([...(netHost.players() ?? []), myId]);
-      for (const id of Object.keys(world)) if (live.has(id)) addPlayer(out, id);
-      return out;
-    },
+    entities: () => worldEntities(world, new Set([...(netHost.players() ?? []), myId])),
     // The host's own player is authoritative: apply its input directly
-    input: (i) => {
-      world[myId] = stepPlayer(world[myId], parseInput(i));
-      const shots = parseShots(i.shots);
-      if (shots.length) fire(myId, shots, null);
-    },
+    input: (i) => applyInput(world, myId, parseInput(i)),
     onEnd: () => {},
     // For the F4 panel (js/netdebug.js). `watch(true)`: the panel's open, so
     // each link's attempt is read every LINKS_EVERY ms
@@ -598,9 +563,8 @@ async function openGame({ node, game, settings, name, onStatus }) {
       lobby: lobby.players(),
       net: netHost.players(),
       direct: [...direct],
-      shots: Object.fromEntries(Object.entries(shotsFired).map(([id, s]) => [id, s.sh])),
       kills: store.getState().kills,
-      targetsHp: Object.values(game.targetStates()).map((t) => (t.a ? t.hp : 0)),
+      horde: world.horde.alive,
       dropped: netHost.dropped,
     }),
     leave: async () => {

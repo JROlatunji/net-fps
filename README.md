@@ -1,5 +1,7 @@
 # Net Shooter
 
+> **Til Death Do Us Part-y** is being built on top of this game: a co-op horde game (PS1 look, zombie hotdogs, melee). It reuses net-fps's page, menus, sim, netcode and server browser. Progress, the approved numbers and how to test are in [PROGRESS.md](PROGRESS.md). The rest of this README describes net-fps as it was.
+
 [![Play in the browser](https://img.shields.io/badge/play-net--fps.vercel.app-c4ff3d?style=flat-square)](https://net-fps.vercel.app)
 [![NET](https://img.shields.io/github/package-json/dependency-version/ai-2070/net-fps/%40net-mesh%2Fbrowser?style=flat-square&label=NET)](https://ai2070.net/docs)
 [![three.js](https://img.shields.io/github/package-json/dependency-version/ai-2070/net-fps/three?style=flat-square&label=three.js)](https://threejs.org/)

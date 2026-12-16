@@ -1,181 +1,195 @@
+// The game's renderer and controls (three.js): the scene, the camera, the
+// player's input, the Groom's first-person champagne bottle and cork gun,
+// the hotdog horde, other players, and every hit's feedback.
+//
+// One play path for solo and co-op: a session (sim.js localSession for solo,
+// net.js hostGame / joinGame for co-op) takes this player's inputs at 60 Hz
+// and hands back the world as entities. The rules all live in the shared sim
+// (sim.js, horde.js, combat.js); this file only draws what the session says
+// happened, plus instant local feedback (swooshes, hit-stop, shake).
+//
+// Drawn through the PS1 pass (ps1.js): 240 pixels tall, snapped vertices,
+// warping textures, dithered 15-bit colour.
+
 import * as THREE from 'three';
-import { ARENA, CONCRETE, CRATES, PLAYER, STEP_DT, WALLS, stepPlayer } from './sim.js';
+import { PLAYER, STEP_DT, localSession } from './sim.js';
+import { BLOCKS, ALLEYS, CRATES, MANHOLES, STREET, PLAYER_START } from './level1.js';
+import { CHASING, CLIMBING, FOOTLONG, PACKED, RECOVERING, SHAMBLING, STAGGERED, WINDING, createHorde, spawnHotdog } from './horde.js';
+import { ATTACKS, BOTTLE, CORK, CORK_GUN, HEAVY, KIT, LIGHT, PUSH } from './combat.js';
+import { Ps1, pixelTexture } from './ps1.js';
+import * as models from './models.js';
+import { Bot } from './bot.js';
 
-const WEAPON = { mag: 30, fireInterval: 0.1, reloadTime: 1.5, damage: 25, headshot: 2 };
-const TARGET = { hp: 100, respawn: 3 };
 const MAX_PITCH = Math.PI / 2 - 0.01;
-const MAX_DECALS = 80;
-const WEAPON_LAYER = 1; // drawn in a second pass so the gun never clips into walls
-const PLAYER_SPAWN = new THREE.Vector3(0, 0, 2);
-const HIP = new THREE.Vector3(0.2, -0.19, -0.44);
-const ADS = new THREE.Vector3(0, -0.066, -0.5);
-const WEAPON_SCALE = 0.75;
-
-// [x, z, patrol distance along x]
-const TARGET_SPOTS = [
-  [0, -18, 3], [-9, -19, 1.5], [10, -19, 2], [6, -14, 1], [20, -8, 1.5], [-21, 6, 1.2], [14, 18, 1], [-5, 19, 2],
-];
+const WEAPON_LAYER = 1; // drawn in a second pass so the bottle never clips into walls
+const FOG = 0x1b2030; // midnight in Manhattan: blue-grey haze
+const HITSTOP = 0.075; // s, on this player's screen only (the shared sim keeps going)
+const MAX_DOGS = 256;
+const MAX_CHUNKS = 600;
+const ANIM_FPS = 15; // hotdogs and the bottle animate in stiff PS1 steps
 
 const _v = new THREE.Vector3();
-const _end = new THREE.Vector3();
+const _m = new THREE.Matrix4();
+const _m2 = new THREE.Matrix4();
+const _q = new THREE.Quaternion();
+const _e = new THREE.Euler();
+const _s = new THREE.Vector3(1, 1, 1);
+const _c = new THREE.Color();
 const _muzzle = new THREE.Vector3();
+const _end = new THREE.Vector3();
 
-const easeOutBack = (x) => 1 + 2.70158 * (x - 1) ** 3 + 1.70158 * (x - 1) ** 2;
+const lerp = (a, b, t) => a + (b - a) * t;
+const ease = (t) => t * t * (3 - 2 * t);
+const clamp01 = (t) => Math.min(1, Math.max(0, t));
 
-function canvasTexture(size, draw) {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = size;
-  draw(canvas.getContext('2d'), size);
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 8;
-  return texture;
-}
+// First-person poses of the champagne bottle: hand position and rotation
+// (the bottle points up from the hand). Swings move between two poses.
+const POSE = {
+  rest: { p: [0.27, -0.3, -0.5], r: [-0.5, 0, 0.25] },
+  charge: { p: [0.36, -0.06, -0.4], r: [0.45, 0, -0.65] }, // wound back over the right shoulder
+  lightFrom: { p: [0.3, -0.04, -0.5], r: [0.15, 0, 0.35] },
+  lightTo: { p: [-0.15, -0.34, -0.52], r: [-1.2, 0, 1.25] },
+  heavyFrom: { p: [0.46, -0.14, -0.5], r: [-0.35, 0, -1.45] }, // bottle out to the right...
+  heavyTo: { p: [-0.42, -0.16, -0.55], r: [-0.35, 0, 1.45] }, // ...swept flat to the left
+  block: { p: [0.06, -0.2, -0.5], r: [0, 0, 1.45] }, // held across the view
+  push: { p: [0.06, -0.18, -0.72], r: [0, 0, 1.45] },
+  down: { p: [0.3, -0.8, -0.4], r: [-1, 0, 0.3] },
+};
+const SHOULDER = new THREE.Vector3(0.36, -0.62, 0.05); // the sleeve runs from here to the hand
+const GUN_POSE = { p: [0.2, -0.2, -0.4], r: [0, 0, 0] };
 
 export class Game {
   constructor(canvas, hud, sound) {
     this.hud = hud;
     this.sound = sound;
 
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
+    this.renderer.setPixelRatio(1);
+    this.ps1 = new Ps1(this.renderer);
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0xa9bccd);
-    this.scene.fog = new THREE.Fog(0xa9bccd, 35, 95);
+    this.scene.background = new THREE.Color(FOG);
+    this.scene.fog = new THREE.Fog(FOG, 8, 58);
 
-    this.camera = new THREE.PerspectiveCamera(80, 1, 0.03, 300);
+    this.camera = new THREE.PerspectiveCamera(80, 1, 0.03, 400);
     this.camera.rotation.order = 'YXZ';
     this.scene.add(this.camera);
 
     this.clock = new THREE.Clock();
-    this.raycaster = new THREE.Raycaster();
-    this.ndc = new THREE.Vector2();
-
-    this.world = []; // static meshes bullets can hit
-    this.targets = [];
-    this.targetMeshes = [];
     this.effects = [];
-    this.decals = [];
-    this.particleGeo = new THREE.BoxGeometry(0.05, 0.05, 0.05);
-    this.decalGeo = new THREE.CircleGeometry(0.05, 10);
-    this.decalMat = new THREE.MeshBasicMaterial({
-      color: 0x151515, transparent: true, opacity: 0.85, depthWrite: false,
-      polygonOffset: true, polygonOffsetFactor: -4,
-    });
 
-    this.mode = 'attract'; // 'attract' = menu backdrop, 'play' = in a match
-    this.active = false; // input + simulation running (false while paused)
+    this.mode = 'attract'; // 'attract' = menu backdrop, 'play' = in a game
+    this.active = false; // input running (false while paused)
     this.time = 0;
     this.sensitivity = 0.0022;
     this.baseFov = 80;
 
     this.keys = new Set();
-    this.mouseDown = false;
-    this.aiming = false;
+    this.mouseDown = false; // attack held
+    this.blocking = false; // right button held
+    this.swapCount = 0; // R presses (sent as a counter: never lost or doubled)
     this.sprinting = false;
-    this.showingAim = false;
 
     this.pos = new THREE.Vector3();
     this.vel = new THREE.Vector3();
-    this.wish = new THREE.Vector3();
     this.yaw = 0;
     this.pitch = 0;
     this.onGround = true;
 
-    this.ammo = WEAPON.mag;
-    this.fireCooldown = 0;
-    this.reloading = false;
-    this.reloadT = 0;
-    this.kick = 0;
-    this.aimT = 0;
-    this.sprintT = 0;
-    this.bobT = 0;
-    this.bobAmount = 0;
-    this.flashT = 0;
-    this.kills = 0;
-
-    // Co-op (see startCoop): the NET session, other players, queued shots
+    // The session (see startCoop): solo or co-op, the same shape
     this.net = null;
     this.remote = new Map();
     this.stepAcc = 0;
-    this.pendingShots = [];
-    this.myKills = 0;
+    this.lastSeq = 0;
+    this.combat = null; // this player's combat state, as last seen
+    this.bot = null;
+
+    // Local feedback
+    this.hitstop = 0;
+    this.shake = 0;
+    this.hurtT = 0;
+    this.swings = 0;
+    this.downT = 0;
+    this.stats = { fps: 0, frameMs: 0, updateMs: 0, renderMs: 0, alive: 0, kills: 0, frames: 0 };
+    this.statFrames = 0;
+    this.statAt = performance.now();
+    this.statUpdate = 0;
+    this.statRender = 0;
 
     this.buildLights();
     this.buildMap();
-    this.buildTargets();
+    this.buildHorde();
+    this.buildChunks();
     this.buildWeapon();
     this.bindInput();
+    this.buildAttract();
 
     this.resize();
     window.addEventListener('resize', () => this.resize());
     this.renderer.setAnimationLoop(() => this.frame());
   }
 
+  // A material with the PS1 snapping and warping
+  lambert(options) {
+    return this.ps1.patch(new THREE.MeshLambertMaterial(options));
+  }
+
   // ---------- Public API ----------
 
-  startSolo() {
-    this.mode = 'play';
-    this.pos.copy(PLAYER_SPAWN);
-    this.vel.set(0, 0, 0);
-    this.yaw = 0;
-    this.pitch = 0;
-    this.onGround = true;
-    this.ammo = WEAPON.mag;
-    this.reloading = false;
-    this.fireCooldown = 0;
-    this.kick = this.aimT = this.sprintT = this.bobAmount = 0;
-    this.kills = 0;
+  // net-fps's solo mode: a co-op host with nobody else in it (sim.js
+  // localSession), on the same play path as co-op. opts: { name, bot, hordeTarget }
+  startSolo(opts = {}) {
+    this.startCoop(localSession({ name: opts.name, hordeTarget: opts.hordeTarget }));
+    this.bot = opts.bot ? new Bot() : null;
+    this.hud.setMode(this.bot ? 'Solo · test bot' : 'Solo');
+  }
 
-    for (const t of this.targets) {
-      t.group.position.copy(t.home);
-      this.revive(t);
-    }
+  // A session (sim.js localSession, or net.js hostGame / joinGame) takes this
+  // player's inputs and hands back the world.
+  startCoop(session) {
+    this.leaveSession();
+    this.mode = 'play';
+    this.net = session;
+    this.stepAcc = 0;
+    this.yaw = PLAYER_START.yaw;
+    this.pitch = 0;
+    this.swapCount = 0;
+    this.hitstop = this.shake = this.hurtT = this.downT = 0;
     this.clearEffects();
+    const view = session.entities();
+    const me = view[session.myId];
+    if (me) {
+      this.applyState(me);
+      this.yaw = me.yaw;
+    }
+    this.lastSeq = Math.max(0, ...(view['ev:0']?.l ?? []).map((e) => e.seq));
+    this.combat = view[`c:${session.myId}`] ?? null;
+    this.swings = this.combat?.swings ?? 0;
+    this.dogs.clear();
     this.camera.fov = this.baseFov;
     this.camera.updateProjectionMatrix();
     this.syncCamera();
-
-    this.hud.setMode('Solo');
-    this.hud.setAmmo(this.ammo, WEAPON.mag);
-    this.hud.setReloading(false);
-    this.hud.setKills(0);
-    this.hud.setAiming(false);
-    this.showingAim = false;
+    this.hud.setMode(session.solo ? 'Solo' : 'Co-op');
+    this.hud.setKills(session.teamKills());
+    this.hud.setDown(false);
+    this.hud.prompt(null);
   }
 
-  // Co-op over NET. `session` comes from net.js (hostGame / joinGame): it
-  // takes this player's inputs and hands back every player's state.
-  startCoop(session) {
-    this.startSolo();
-    this.net = session;
-    this.stepAcc = 0;
-    this.pendingShots.length = 0;
-    this.myKills = session.roster()[session.myId]?.kills ?? 0;
-    const spawn = session.entities()[session.myId];
-    if (spawn) this.applyState(spawn);
-    this.syncCamera();
-    this.hud.setMode('Co-op');
-    this.hud.setKills(session.teamKills());
+  leaveSession() {
+    if (!this.net) return;
+    this.net = null;
+    this.bot = null;
+    for (const avatar of this.remote.values()) this.removeAvatar(avatar);
+    this.remote.clear();
   }
 
   toMenu() {
     this.setActive(false);
-    if (this.net) {
-      this.net = null;
-      for (const avatar of this.remote.values()) this.removeAvatar(avatar);
-      this.remote.clear();
-      for (const t of this.targets) {
-        t.group.position.copy(t.home);
-        this.revive(t);
-      }
-    }
+    this.leaveSession();
     this.mode = 'attract';
-    this.flash.visible = false;
-    this.flashLight.intensity = 0;
+    this.clearEffects();
+    this.dogs.clear();
+    this.hud.setDown(false);
     this.camera.fov = this.baseFov;
     this.camera.updateProjectionMatrix();
   }
@@ -185,183 +199,534 @@ export class Game {
     if (!active) this.releaseInput();
   }
 
-  applySettings({ sensitivity, fov, volume }) {
+  applySettings({ sensitivity, fov, volume, dither = true }) {
     this.sensitivity = 0.0022 * sensitivity;
     this.baseFov = fov;
     this.camera.fov = fov;
     this.camera.updateProjectionMatrix();
     this.sound.setVolume(volume / 100);
+    this.ps1.dither = dither;
   }
 
   // ---------- Scene ----------
 
   buildLights() {
-    const hemi = new THREE.HemisphereLight(0xe3edf7, 0x4d4639, 1.4);
-    const sun = new THREE.DirectionalLight(0xfff4e0, 2.4);
-    sun.position.set(20, 35, 12);
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
-    Object.assign(sun.shadow.camera, { left: -32, right: 32, top: 32, bottom: -32, near: 1, far: 90 });
-    sun.shadow.bias = -0.0005;
+    // Moonlight and city glow, plus the street lamps (see buildMap)
+    const hemi = new THREE.HemisphereLight(0x8592b8, 0x2b2622, 1.6);
+    const moon = new THREE.DirectionalLight(0x9fb0d8, 0.7);
+    moon.position.set(-10, 30, 12);
     hemi.layers.enable(WEAPON_LAYER);
-    sun.layers.enable(WEAPON_LAYER);
-    this.scene.add(hemi, sun);
+    moon.layers.enable(WEAPON_LAYER);
+    this.scene.add(hemi, moon);
   }
 
   buildMap() {
-    const floorTex = canvasTexture(256, (g, s) => {
-      g.fillStyle = '#6f757c';
-      g.fillRect(0, 0, s, s);
-      g.fillStyle = '#676d74';
-      g.fillRect(0, 0, s / 2, s / 2);
-      g.fillRect(s / 2, s / 2, s / 2, s / 2);
-      g.strokeStyle = 'rgba(0,0,0,0.22)';
-      g.lineWidth = 3;
-      g.strokeRect(0, 0, s, s);
+    const add = (mesh) => {
+      mesh.updateMatrixWorld();
+      this.scene.add(mesh);
+      return mesh;
+    };
+    // Ground: road, sidewalks, alley floors. Subdivided so the warping
+    // textures swim rather than tear.
+    const asphalt = this.lambert({ map: models.asphaltTexture() });
+    const sidewalk = this.lambert({ map: models.sidewalkTexture() });
+    const length = STREET.south - STREET.north + 2;
+    const midZ = (STREET.north + STREET.south) / 2;
+    add(this.ground(STREET.road * 2, length, 4, 0, midZ, asphalt));
+    for (const side of [-1, 1]) add(this.ground(STREET.halfWidth - STREET.road, length, 2, side * (STREET.road + STREET.halfWidth) / 2, midZ, sidewalk));
+    for (const a of ALLEYS) add(this.ground(a.depth, a.z1 - a.z0, 4, a.side * (STREET.halfWidth + a.depth / 2), (a.z0 + a.z1) / 2, asphalt));
+
+    // Double yellow line down the middle
+    const yellow = new THREE.MeshBasicMaterial({ color: 0xb59a2a });
+    for (const x of [-0.12, 0.12]) {
+      const line = new THREE.Mesh(new THREE.PlaneGeometry(0.1, length, 1, 20), yellow);
+      line.rotation.x = -Math.PI / 2;
+      line.position.set(x, 0.01, midZ);
+      add(line);
+    }
+    // Manholes
+    const manhole = this.lambert({ map: models.manholeTexture(), transparent: false });
+    for (const m of MANHOLES) {
+      const disc = new THREE.Mesh(new THREE.CircleGeometry(0.55, 10), manhole);
+      disc.rotation.x = -Math.PI / 2;
+      disc.position.set(m.x, 0.012, m.z);
+      add(disc);
+    }
+
+    // Buildings and everything else solid, by kind
+    const facades = [0, 1, 2].map((style) => this.lambert({ map: models.facadeTexture(style) }));
+    const plywood = this.lambert({ map: models.plywoodTexture() });
+    const painted = this.lambert({ vertexColors: true });
+    for (const { kind, box, style } of BLOCKS) {
+      const [x, z, w, h, d] = box;
+      if (kind === 'building') add(this.texturedBox(x, z, w, h, d, facades[style], 8, 7));
+      else if (kind === 'wall' || kind === 'barricade') add(this.texturedBox(x, z, w, h, d, plywood, 4, 4));
+      else add(this.prop(kind, box, style, painted));
+    }
+    // The cork crate (hidden once used, until the checkpoint)
+    const crateMat = this.lambert({ map: models.crateTexture() });
+    this.crates = CRATES.map((c) => {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.6, 0.8), crateMat);
+      mesh.position.set(c.x, 0.3, c.z);
+      return add(mesh);
     });
-    floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping;
-    floorTex.repeat.set(ARENA, ARENA);
 
-    const floor = new THREE.Mesh(
-      new THREE.PlaneGeometry(ARENA * 2, ARENA * 2),
-      new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.95 }),
-    );
-    floor.rotation.x = -Math.PI / 2;
-    floor.receiveShadow = true;
-    this.scene.add(floor);
-    this.world.push(floor);
+    // Street lamps: a pole, a head, and a warm light
+    const lampPole = new THREE.CylinderGeometry(0.07, 0.09, 5.5, 5);
+    const lampHead = new THREE.BoxGeometry(0.5, 0.18, 0.3);
+    const poleMat = this.lambert({ color: 0x2b3a2e });
+    const headMat = new THREE.MeshBasicMaterial({ color: 0xffd27a });
+    for (const [x, z] of [[-5.3, 28], [5.3, 14], [-5.3, 0], [5.3, -14], [-5.3, -28]]) {
+      const pole = new THREE.Mesh(lampPole, poleMat);
+      pole.position.set(x, 2.75, z);
+      add(pole);
+      const head = new THREE.Mesh(lampHead, headMat);
+      head.position.set(x - Math.sign(x) * 0.6, 5.4, z);
+      add(head);
+      const light = new THREE.PointLight(0xffc27a, 55, 22, 1.6);
+      light.position.set(x - Math.sign(x) * 0.8, 5.1, z);
+      light.layers.enable(WEAPON_LAYER);
+      this.scene.add(light);
+    }
 
-    const crateTex = canvasTexture(128, (g, s) => {
-      g.fillStyle = '#a57c45';
-      g.fillRect(0, 0, s, s);
-      g.strokeStyle = '#6e4f28';
-      g.lineWidth = 12;
-      g.strokeRect(6, 6, s - 12, s - 12);
-      g.lineWidth = 9;
-      g.beginPath();
-      g.moveTo(10, 10);
-      g.lineTo(s - 10, s - 10);
-      g.stroke();
-    });
-    const crateMat = new THREE.MeshStandardMaterial({ map: crateTex, roughness: 0.85 });
-    const concreteMat = new THREE.MeshStandardMaterial({ color: 0x8e959d, roughness: 0.9 });
-    const wallMat = new THREE.MeshStandardMaterial({ color: 0x5d6570, roughness: 0.95 });
-
-    for (const [x, z, w, h, d] of WALLS) this.addBox(x, z, w, h, d, wallMat);
-
-    for (const [x, z, w, h, d] of CRATES) this.addBox(x, z, w, h, d, crateMat);
-    for (const [x, z, w, h, d] of CONCRETE) this.addBox(x, z, w, h, d, concreteMat);
+    // The Empire State Building on the skyline, past the fog (it's always there)
+    this.buildSkyline();
   }
 
-  addBox(x, z, w, h, d, material) {
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+  // A flat stretch of ground, w × d, its texture repeating every `tile` m
+  ground(w, d, tile, x, z, material) {
+    const geo = new THREE.PlaneGeometry(w, d, Math.ceil(w / 2), Math.ceil(d / 2));
+    const uv = geo.getAttribute('uv');
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * w) / tile, (uv.getY(i) * d) / tile);
+    const mesh = new THREE.Mesh(geo, material);
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.set(x, 0, z);
+    return mesh;
+  }
+
+  // A box with its texture laid on in world units (tw × th metres a tile),
+  // subdivided about every 4 m
+  texturedBox(x, z, w, h, d, material, tw, th) {
+    const geo = new THREE.BoxGeometry(w, h, d, Math.ceil(w / 4), Math.ceil(h / 4), Math.ceil(d / 4));
+    const pos = geo.getAttribute('position');
+    const nor = geo.getAttribute('normal');
+    const uv = geo.getAttribute('uv');
+    for (let i = 0; i < pos.count; i++) {
+      const px = pos.getX(i) + x;
+      const py = pos.getY(i) + h / 2;
+      const pz = pos.getZ(i) + z;
+      if (Math.abs(nor.getX(i)) > 0.5) uv.setXY(i, pz / tw, py / th);
+      else if (Math.abs(nor.getZ(i)) > 0.5) uv.setXY(i, px / tw, py / th);
+      else uv.setXY(i, px / tw, pz / tw);
+    }
+    const mesh = new THREE.Mesh(geo, material);
     mesh.position.set(x, h / 2, z);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    mesh.updateMatrixWorld();
-    this.scene.add(mesh);
-    this.world.push(mesh);
+    return mesh;
   }
 
-  buildTargets() {
-    const bodyGeo = new THREE.CapsuleGeometry(0.34, 0.75, 4, 14);
-    const headGeo = new THREE.SphereGeometry(0.22, 16, 12);
-    const visorGeo = new THREE.BoxGeometry(0.3, 0.08, 0.06);
-    const baseGeo = new THREE.CylinderGeometry(0.45, 0.5, 0.08, 20);
-    const darkMat = new THREE.MeshStandardMaterial({ color: 0x1b1f26, roughness: 0.35, metalness: 0.5 });
+  // Street furniture, built from coloured parts to fill its box
+  prop(kind, [x, z, w, h, d], style, material) {
+    const B = (bw, bh, bd, bx, by, bz) => new THREE.BoxGeometry(bw, bh, bd).translate(bx, by, bz);
+    let parts;
+    if (kind === 'car') {
+      const body = style === 1 ? '#d9a91e' : '#27324a'; // a taxi, or a dark sedan
+      parts = [
+        [B(w, h * 0.45, d, 0, h * 0.35, 0), body],
+        [B(w * 0.9, h * 0.38, d * 0.5, 0, h * 0.76, 0.1), body],
+        [B(w * 0.92, h * 0.26, d * 0.46, 0, h * 0.78, 0.1), '#1a1f28'], // windows
+        ...[-1, 1].flatMap((sx) => [-1, 1].map((sz) => [B(0.22, 0.6, 0.6, sx * (w / 2 - 0.08), 0.3, sz * (d / 2 - 0.8)), '#111111'])),
+      ];
+      if (style === 1) parts.push([B(0.5, 0.15, 0.25, 0, h + 0.07, 0.1), '#f1e6b8']); // taxi light
+    } else if (kind === 'cart') {
+      parts = [
+        [B(w, h * 0.75, d, 0, h * 0.5, 0), '#a8acb0'],
+        [B(w * 1.02, 0.14, d * 1.02, 0, h * 0.85, 0), '#c8342a'],
+        [B(0.05, 1.3, 0.05, 0, h + 0.6, 0), '#777777'],
+        [new THREE.ConeGeometry(1.1, 0.45, 6).translate(0, h + 1.3, 0), '#d8c23a'],
+      ];
+    } else if (kind === 'newsbox') parts = [[B(w, h, d, 0, h / 2, 0), '#2d5aa6'], [B(w * 0.8, 0.25, 0.02, 0, h * 0.7, -d / 2), '#d9d9cf']];
+    else if (kind === 'hydrant') parts = [[new THREE.CylinderGeometry(w / 2, w / 2, h, 6).translate(0, h / 2, 0), '#b8261c'], [B(w * 1.4, 0.12, 0.12, 0, h * 0.65, 0), '#b8261c']];
+    else if (kind === 'dumpster') parts = [[B(w, h, d, 0, h / 2, 0), '#2c5a35'], [B(w * 1.02, 0.08, d * 1.02, 0, h, 0), '#1e3f25']];
+    else parts = [[new THREE.DodecahedronGeometry(Math.min(w, d) / 2, 0).scale(1, h / Math.min(w, d), d / Math.min(w, d)).translate(0, h / 2, 0), '#151515']];
+    const mesh = new THREE.Mesh(models.mergeParts(parts.map(([g, c]) => [g, c])), material);
+    mesh.position.set(x, 0, z);
+    return mesh;
+  }
 
-    for (const [x, z, amp] of TARGET_SPOTS) {
-      const material = new THREE.MeshStandardMaterial({
-        color: 0xd9483b, roughness: 0.6, emissive: 0xffffff, emissiveIntensity: 0,
-      });
-      const group = new THREE.Group();
-      const base = new THREE.Mesh(baseGeo, darkMat);
-      base.position.y = 0.04;
-      const body = new THREE.Mesh(bodyGeo, material);
-      body.position.y = 0.84;
-      const head = new THREE.Mesh(headGeo, material);
-      head.position.y = 1.76;
-      const visor = new THREE.Mesh(visorGeo, darkMat);
-      visor.position.set(0, 1.78, 0.19);
-      for (const m of [base, body, head, visor]) m.castShadow = true;
-      group.add(base, body, head, visor);
+  buildSkyline() {
+    const tex = models.towerTexture();
+    tex.repeat.set(2, 6);
+    const tower = new THREE.MeshBasicMaterial({ map: tex, fog: false });
+    const dark = new THREE.MeshBasicMaterial({ color: 0x141720, fog: false });
+    const esb = new THREE.Group();
+    const tier = (w, h, y, mat = tower) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), mat);
+      m.position.y = y + h / 2;
+      esb.add(m);
+    };
+    tier(34, 90, 0);
+    tier(26, 60, 90);
+    tier(18, 40, 150);
+    tier(10, 18, 190);
+    tier(5, 14, 208, dark);
+    const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 1.8, 40, 5), dark);
+    spire.position.y = 242;
+    esb.add(spire);
+    // the lights at the top (Milestone 2: mustard and tomato sauce when the power's back)
+    this.esbTop = new THREE.Mesh(new THREE.BoxGeometry(11, 6, 11), new THREE.MeshBasicMaterial({ color: 0xe8e0c8, fog: false }));
+    this.esbTop.position.y = 199;
+    esb.add(this.esbTop);
+    esb.position.set(60, -8, -330);
+    esb.scale.setScalar(0.9);
+    this.scene.add(esb);
+  }
 
-      const target = {
-        group, material,
-        home: new THREE.Vector3(x, 0, z),
-        amp,
-        speed: 0.6 + Math.random() * 0.6,
-        phase: Math.random() * Math.PI * 2,
-        hp: TARGET.hp, alive: true, respawnT: 0, pop: 1, flash: 0,
+  // ---------- The horde, drawn ----------
+  // Instanced meshes per kind and part (body, two legs, arms), up to
+  // MAX_DOGS each, plus blob shadows. Positions come from the snapshot and
+  // glide between the world's 30 Hz ticks.
+
+  buildHorde() {
+    const material = this.lambert({ vertexColors: true });
+    this.dogKinds = [0, 1].map((kind) => {
+      const parts = models.hotdogParts(kind);
+      const make = (geo, count) => {
+        const mesh = new THREE.InstancedMesh(geo, material, count);
+        mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        mesh.count = 0;
+        mesh.frustumCulled = false;
+        for (let i = 0; i < count; i++) mesh.setColorAt(i, _c.setRGB(1, 1, 1));
+        this.scene.add(mesh);
+        return mesh;
       };
-      body.userData.target = target;
-      head.userData.target = target;
-      head.userData.head = true;
+      return { body: make(parts.body, MAX_DOGS), legs: make(parts.leg, MAX_DOGS * 2), arms: make(parts.arms, MAX_DOGS) };
+    });
+    const shadowGeo = new THREE.CircleGeometry(0.38, 7).rotateX(-Math.PI / 2);
+    this.shadows = new THREE.InstancedMesh(
+      shadowGeo,
+      new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.4, depthWrite: false }),
+      MAX_DOGS,
+    );
+    this.shadows.count = 0;
+    this.shadows.frustumCulled = false;
+    this.scene.add(this.shadows);
+    this.dogs = new Map(); // id → what's drawn: { x, z, y, yaw, kind, state, flash, seen }
+  }
 
-      group.position.copy(target.home);
-      this.scene.add(group);
-      this.targets.push(target);
-      this.targetMeshes.push(body, head);
+  // The horde from a snapshot's packed array (see horde.js packHorde)
+  updateHorde(packed, dt) {
+    const k = 1 - Math.exp(-25 * dt);
+    const stamp = this.time;
+    for (let n = 0; n < packed.length; n += PACKED) {
+      const id = packed[n];
+      const x = packed[n + 2] / 100;
+      const z = packed[n + 3] / 100;
+      const y = packed[n + 4] / 100;
+      const yaw = packed[n + 5] / 100;
+      let d = this.dogs.get(id);
+      if (!d) {
+        d = { x, z, y, yaw, flash: 0 };
+        this.dogs.set(id, d);
+      }
+      d.kind = packed[n + 1];
+      d.state = packed[n + 6];
+      d.x = lerp(d.x, x, k);
+      d.z = lerp(d.z, z, k);
+      d.y = lerp(d.y, y, k);
+      d.yaw += Math.atan2(Math.sin(yaw - d.yaw), Math.cos(yaw - d.yaw)) * k;
+      d.seen = stamp;
+    }
+    for (const [id, d] of this.dogs) if (d.seen !== stamp) this.dogs.delete(id);
+    this.drawHorde(dt);
+  }
+
+  drawHorde(dt) {
+    const counts = [0, 0];
+    const t = Math.floor(this.time * ANIM_FPS) / ANIM_FPS; // stiff PS1 animation steps
+    let shadows = 0;
+    for (const [id, d] of this.dogs) {
+      const kind = this.dogKinds[d.kind];
+      const i = counts[d.kind]++;
+      const phase = id * 1.7;
+      let lean = 0.08;
+      let roll = 0;
+      let legs = 0;
+      let arms = -0.15;
+      switch (d.state) {
+        case SHAMBLING:
+          legs = Math.sin(t * 4 + phase) * 0.35;
+          roll = Math.sin(t * 2 + phase) * 0.12;
+          arms = -0.25 + Math.sin(t * 3 + phase) * 0.12;
+          break;
+        case CHASING:
+          legs = Math.sin(t * 13 + phase) * 0.9;
+          lean = 0.38;
+          arms = 0.15 + Math.sin(t * 13 + phase) * 0.2;
+          break;
+        case WINDING:
+          lean = -0.18;
+          arms = 1.9;
+          break;
+        case RECOVERING:
+          lean = 0.3;
+          arms = -0.6;
+          break;
+        case STAGGERED:
+          lean = -0.42;
+          roll = Math.sin(t * 9 + phase) * 0.2;
+          arms = 0.9 + Math.sin(t * 14 + phase) * 0.5;
+          break;
+        case CLIMBING:
+          arms = 1.4;
+          legs = Math.sin(t * 8 + phase) * 0.5;
+          break;
+      }
+      // the body: position, facing, lean and wobble
+      _e.set(lean, d.yaw, roll, 'YXZ');
+      _q.setFromEuler(_e);
+      _m.compose(_v.set(d.x, d.y, d.z), _q, _s);
+      kind.body.setMatrixAt(i, _m);
+      // legs swing from the hips, arms from the shoulders
+      for (const [side, swing] of [[1, legs], [-1, -legs]]) {
+        _m2.makeRotationX(swing).setPosition(side * 0.1, models.HIP, 0);
+        kind.legs.setMatrixAt(i * 2 + (side > 0 ? 0 : 1), _m2.premultiply(_m));
+      }
+      _m2.makeRotationX(arms).setPosition(0, models.SHOULDER, 0);
+      kind.arms.setMatrixAt(i, _m2.premultiply(_m));
+      // a hit flashes it bright for a moment
+      d.flash = Math.max(0, d.flash - dt * 6);
+      const f = 1 + d.flash * 3;
+      _c.setRGB(f, f, f);
+      kind.body.setColorAt(i, _c);
+      kind.arms.setColorAt(i, _c);
+      // blob shadow (none while still under the street)
+      if (d.y > -0.6) {
+        _m.makeTranslation(d.x, 0.02, d.z);
+        this.shadows.setMatrixAt(shadows++, _m);
+      }
+    }
+    this.dogKinds.forEach((kind, k) => {
+      kind.body.count = kind.arms.count = counts[k];
+      kind.legs.count = counts[k] * 2;
+      kind.body.instanceMatrix.needsUpdate = kind.legs.instanceMatrix.needsUpdate = kind.arms.instanceMatrix.needsUpdate = true;
+      if (kind.body.instanceColor) kind.body.instanceColor.needsUpdate = kind.arms.instanceColor.needsUpdate = true;
+    });
+    this.shadows.count = shadows;
+    this.shadows.instanceMatrix.needsUpdate = true;
+    this.stats.alive = this.dogs.size;
+  }
+
+  flashDog(id) {
+    const d = this.dogs.get(id);
+    if (d) d.flash = 1;
+  }
+
+  // The menu's backdrop: the street with a crowd standing in it
+  buildAttract() {
+    const h = createHorde();
+    let seed = 7;
+    const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (let n = 0; n < 45; n++) {
+      const spot = { kind: 'end', x: (rand() * 2 - 1) * 3.5, z: -30 + rand() * 50, spread: 0 };
+      spawnHotdog(h, rand() < 0.2 ? FOOTLONG : 0, spot, false, rand);
+    }
+    for (let i = 0; i < h.used; i++) h.state[i] = rand() < 0.5 ? SHAMBLING : CHASING;
+    this.attractHorde = h;
+  }
+
+  updateAttract(dt) {
+    const h = this.attractHorde;
+    // (they shuffle in place: the snapshot shape, made up locally)
+    const packed = [];
+    for (let i = 0; i < h.used; i++) {
+      if (!h.on[i]) continue;
+      packed.push(h.id[i], h.kind[i], Math.round(h.x[i] * 100), Math.round(h.z[i] * 100), 0, Math.round(h.yaw[i] * 100), SHAMBLING);
+    }
+    this.updateHorde(packed, dt);
+  }
+
+  // ---------- Kill chunks ----------
+  // Bun, sausage and condiment bits, from one pool of instanced cubes
+
+  buildChunks() {
+    const geo = new THREE.BoxGeometry(0.09, 0.09, 0.09);
+    this.chunkMesh = new THREE.InstancedMesh(geo, this.lambert({ color: 0xffffff }), MAX_CHUNKS);
+    this.chunkMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.chunkMesh.frustumCulled = false;
+    for (let i = 0; i < MAX_CHUNKS; i++) this.chunkMesh.setColorAt(i, _c.set('#ffffff'));
+    this.chunkMesh.count = 0;
+    this.scene.add(this.chunkMesh);
+    this.chunks = []; // { x, y, z, vx, vy, vz, life, spin, color }
+    this.chunkColors = models.CHUNK_COLORS.map((c) => new THREE.Color(c));
+  }
+
+  // A burst of chunks at a point, thrown away from (dx, dz)
+  burstChunks(x, y, z, dx, dz, count, speed) {
+    for (let n = 0; n < count; n++) {
+      if (this.chunks.length >= MAX_CHUNKS) this.chunks.shift();
+      this.chunks.push({
+        x, y: y + 0.4 + Math.random() * 1.1, z,
+        vx: dx * speed * (0.4 + Math.random()) + (Math.random() - 0.5) * 3,
+        vy: 2 + Math.random() * 4,
+        vz: dz * speed * (0.4 + Math.random()) + (Math.random() - 0.5) * 3,
+        life: 1.6 + Math.random() * 0.8,
+        spin: Math.random() * 6,
+        size: 0.7 + Math.random() * 1.4,
+        color: Math.floor(Math.random() * this.chunkColors.length),
+      });
     }
   }
 
+  updateChunks(dt) {
+    let n = 0;
+    for (let i = this.chunks.length - 1; i >= 0; i--) {
+      const c = this.chunks[i];
+      c.life -= dt;
+      if (c.life <= 0) {
+        this.chunks.splice(i, 1);
+        continue;
+      }
+      c.vy -= 14 * dt;
+      c.x += c.vx * dt;
+      c.y += c.vy * dt;
+      c.z += c.vz * dt;
+      if (c.y < 0.045) {
+        c.y = 0.045;
+        c.vy *= -0.25;
+        c.vx *= 0.6;
+        c.vz *= 0.6;
+      }
+      const sz = c.size * Math.min(1, c.life * 2);
+      _e.set(c.spin * c.life, c.spin * 0.7 * c.life, 0);
+      _q.setFromEuler(_e);
+      _m.compose(_v.set(c.x, c.y, c.z), _q, _s.set(sz, sz, sz));
+      this.chunkMesh.setMatrixAt(n, _m);
+      this.chunkMesh.setColorAt(n, this.chunkColors[c.color]);
+      n++;
+    }
+    _s.set(1, 1, 1);
+    this.chunkMesh.count = n;
+    this.chunkMesh.instanceMatrix.needsUpdate = true;
+    if (this.chunkMesh.instanceColor) this.chunkMesh.instanceColor.needsUpdate = true;
+  }
+
+  // ---------- The Groom's weapons, first person ----------
+
   buildWeapon() {
-    const dark = new THREE.MeshStandardMaterial({ color: 0x2a2e35, roughness: 0.45, metalness: 0.6 });
-    const olive = new THREE.MeshStandardMaterial({ color: 0x4c5530, roughness: 0.8 });
-    const part = (geo, mat, x, y, z, rx = 0) => {
-      const mesh = new THREE.Mesh(geo, mat);
-      mesh.position.set(x, y, z);
-      mesh.rotation.x = rx;
-      return mesh;
-    };
-
-    const weapon = new THREE.Group();
-    const barrel = part(new THREE.CylinderGeometry(0.017, 0.017, 0.32, 10), dark, 0, 0.02, -0.36, Math.PI / 2);
-    weapon.add(
-      part(new THREE.BoxGeometry(0.08, 0.11, 0.42), dark, 0, 0, 0),
-      part(new THREE.BoxGeometry(0.085, 0.085, 0.22), olive, 0, 0.008, -0.26),
-      barrel,
-      part(new THREE.BoxGeometry(0.055, 0.17, 0.08), dark, 0, -0.12, -0.05, 0.2),
-      part(new THREE.BoxGeometry(0.05, 0.12, 0.06), olive, 0, -0.1, 0.12, -0.3),
-      part(new THREE.BoxGeometry(0.06, 0.1, 0.2), olive, 0, -0.01, 0.3),
-      part(new THREE.BoxGeometry(0.016, 0.04, 0.016), dark, 0, 0.075, -0.34),
-      part(new THREE.BoxGeometry(0.04, 0.03, 0.03), dark, 0, 0.07, 0.12),
-    );
-
+    const mat = this.lambert({ vertexColors: true });
+    this.weapon = new THREE.Group(); // follows the camera
+    this.bottle = new THREE.Mesh(models.bottleArm(), mat);
+    const gun = models.corkGun();
+    this.gun = new THREE.Group();
+    this.gun.add(new THREE.Mesh(gun.gun, mat));
+    this.cork = new THREE.Mesh(gun.cork, mat);
+    this.gun.add(this.cork);
     this.muzzle = new THREE.Object3D();
-    this.muzzle.position.set(0, 0.02, -0.54);
-    weapon.add(this.muzzle);
+    this.muzzle.position.set(0, 0.03, -0.36);
+    this.gun.add(this.muzzle);
+    this.sleeve = new THREE.Mesh(models.suitSleeve(), mat);
+    this.weapon.add(this.bottle, this.gun, this.sleeve);
 
-    const flashTex = canvasTexture(64, (g, s) => {
-      const grad = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
-      grad.addColorStop(0, 'rgba(255,250,220,1)');
-      grad.addColorStop(0.25, 'rgba(255,200,90,0.9)');
-      grad.addColorStop(0.6, 'rgba(255,120,30,0.35)');
-      grad.addColorStop(1, 'rgba(255,80,0,0)');
-      g.fillStyle = grad;
-      g.fillRect(0, 0, s, s);
-    });
+    // Every swing shows, hit or miss: a swoosh arc in front of the camera
+    this.swoosh = new THREE.Mesh(
+      new THREE.RingGeometry(0.55, 0.6, 14, 1, 0, Math.PI * 0.6),
+      new THREE.MeshBasicMaterial({ color: 0xfff6d8, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }),
+    );
+    this.swoosh.visible = false;
+    this.weapon.add(this.swoosh);
+    this.swooshT = 0;
+
+    // Cork gun's pop
     this.flash = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.3, 0.3),
-      new THREE.MeshBasicMaterial({
-        map: flashTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false,
-      }),
+      new THREE.PlaneGeometry(0.16, 0.16),
+      new THREE.MeshBasicMaterial({ color: 0xfff2c0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }),
     );
     this.flash.position.copy(this.muzzle.position);
     this.flash.visible = false;
-    weapon.add(this.flash);
+    this.gun.add(this.flash);
+    this.flashT = 0;
 
-    weapon.position.copy(HIP);
-    weapon.scale.setScalar(WEAPON_SCALE);
-    weapon.traverse((o) => o.layers.set(WEAPON_LAYER));
+    this.weapon.traverse((o) => o.layers.set(WEAPON_LAYER));
+    this.handPos = new THREE.Vector3(...POSE.rest.p);
+    this.handRot = new THREE.Vector3(...POSE.rest.r);
+    this.camera.add(this.weapon);
+  }
 
-    this.flashLight = new THREE.PointLight(0xffb060, 0, 8, 2);
-    this.flashLight.position.copy(this.muzzle.position);
-    this.flashLight.layers.enableAll();
-    weapon.add(this.flashLight);
+  // The bottle's pose from this player's combat state (c:<id>)
+  updateWeapon(c, dt) {
+    const gunOut = c.w === CORK_GUN;
+    // swapping: the outgoing weapon drops away, the new one comes up
+    const swap = c.sw / (KIT.swap * 1000);
+    this.bottle.visible = !gunOut;
+    this.gun.visible = gunOut;
+    this.cork.visible = gunOut && c.corks > 0;
 
-    this.weapon = weapon;
-    this.camera.add(weapon);
+    let target = POSE.rest;
+    let p = null; // a pose computed in place (a swing between two)
+    const u = c.actT / 1000;
+    if (c.down) target = POSE.down;
+    else if (gunOut) target = GUN_POSE;
+    else if (c.act === LIGHT) p = this.between(POSE.lightFrom, POSE.lightTo, clamp01(u / (ATTACKS.light.time * 0.55)));
+    else if (c.act === HEAVY) p = this.between(POSE.heavyFrom, POSE.heavyTo, clamp01(u / (ATTACKS.heavy.time * 0.6)));
+    else if (c.act === PUSH) p = this.between(POSE.block, POSE.push, Math.sin(clamp01(u / ATTACKS.push.time) * Math.PI));
+    else if (c.blk) target = POSE.block;
+    else if (c.ch > 0) p = this.between(POSE.rest, POSE.charge, clamp01(c.ch / (KIT.heavyCharge * 1000)));
+
+    const want = p ?? { p: target.p, r: target.r };
+    const k = p ? 1 : 1 - Math.exp(-dt * 16);
+    this.handPos.lerp(_v.set(...want.p), k);
+    this.handRot.lerp(_end.set(...want.r), k);
+
+    const holder = gunOut ? this.gun : this.bottle;
+    holder.position.copy(this.handPos);
+    holder.position.y -= Math.sin(clamp01(swap) * Math.PI) * 0.35;
+    // walk bob
+    const speed = Math.hypot(this.vel.x, this.vel.z);
+    this.bobT = (this.bobT ?? 0) + dt * (4 + speed * 1.3);
+    const bob = this.onGround ? Math.min(speed / PLAYER.walk, 1.5) : 0;
+    holder.position.x += Math.sin(this.bobT) * 0.012 * bob;
+    holder.position.y -= Math.abs(Math.cos(this.bobT)) * 0.012 * bob;
+    holder.rotation.set(this.handRot.x, this.handRot.y, this.handRot.z);
+    // the sleeve: from the shoulder to the wrist, wherever the hand went
+    _v.copy(holder.position).add(_end.set(0, -0.02, 0.09).applyEuler(holder.rotation)).sub(SHOULDER);
+    const reach = _v.length();
+    this.sleeve.position.copy(SHOULDER);
+    this.sleeve.quaternion.setFromUnitVectors(_s.set(0, 0, 1), _v.normalize());
+    _s.set(1, 1, 1);
+    this.sleeve.scale.set(1, 1, reach);
+
+    // a new swing: swoosh (even if it hits nothing) and its sound
+    if (c.swings > this.swings) {
+      this.swings = c.swings;
+      if (c.act === LIGHT || c.act === HEAVY || c.act === PUSH) this.startSwoosh(c.act);
+    }
+    if (this.swooshT > 0) {
+      this.swooshT -= dt;
+      this.swoosh.material.opacity = Math.max(0, this.swooshT / 0.12) * 0.35;
+      this.swoosh.visible = this.swooshT > 0;
+    }
+    if (this.flashT > 0) {
+      this.flashT -= dt;
+      this.flash.visible = this.flashT > 0;
+    }
+  }
+
+  between(a, b, t) {
+    const e = ease(t);
+    return { p: a.p.map((v, i) => lerp(v, b.p[i], e)), r: a.r.map((v, i) => lerp(v, b.r[i], e)) };
+  }
+
+  startSwoosh(act) {
+    this.swooshT = 0.12;
+    this.swoosh.visible = true;
+    this.swoosh.position.set(0, 0.02, -0.8);
+    if (act === LIGHT) this.swoosh.rotation.set(0, 0, -2.2); // a diagonal slash
+    else if (act === HEAVY) {
+      this.swoosh.rotation.set(-1.25, 0, 1.2); // a wide flat arc
+      this.swoosh.scale.set(1.5, 1.5, 1);
+    } else this.swoosh.rotation.set(0, 0, -0.9);
+    if (act !== HEAVY) this.swoosh.scale.set(1, 1, 1);
+    this.sound.swoosh(act === HEAVY ? 1.3 : act === PUSH ? 0.8 : 1);
   }
 
   // ---------- Input ----------
@@ -370,26 +735,25 @@ export class Game {
     document.addEventListener('keydown', (e) => {
       if (!this.active) return;
       this.keys.add(e.code);
-      if (e.code === 'KeyR') this.reload();
+      if (e.code === 'KeyR' && !e.repeat) this.swapCount++;
       if (e.code === 'Space') e.preventDefault();
     });
     document.addEventListener('keyup', (e) => this.keys.delete(e.code));
     document.addEventListener('mousedown', (e) => {
       if (!this.active) return;
       if (e.button === 0) this.mouseDown = true;
-      if (e.button === 2) this.aiming = true;
+      if (e.button === 2) this.blocking = true;
     });
     document.addEventListener('mouseup', (e) => {
       if (e.button === 0) this.mouseDown = false;
-      if (e.button === 2) this.aiming = false;
+      if (e.button === 2) this.blocking = false;
     });
     document.addEventListener('mousemove', (e) => {
       if (!this.active) return;
       // Some browsers occasionally report huge spikes under pointer lock
       if (Math.abs(e.movementX) > 400 || Math.abs(e.movementY) > 400) return;
-      const sens = this.sensitivity * (this.aiming ? 0.7 : 1);
-      this.yaw -= e.movementX * sens;
-      this.pitch = THREE.MathUtils.clamp(this.pitch - e.movementY * sens, -MAX_PITCH, MAX_PITCH);
+      this.yaw -= e.movementX * this.sensitivity;
+      this.pitch = THREE.MathUtils.clamp(this.pitch - e.movementY * this.sensitivity, -MAX_PITCH, MAX_PITCH);
     });
     document.addEventListener('contextmenu', (e) => e.preventDefault());
     window.addEventListener('blur', () => this.releaseInput());
@@ -398,45 +762,70 @@ export class Game {
   releaseInput() {
     this.keys.clear();
     this.mouseDown = false;
-    this.aiming = false;
+    this.blocking = false;
+  }
+
+  // This step's input, from the keys, mouse and current view (the test bot
+  // makes the same shape: js/bot.js)
+  sampleInput(dt) {
+    const k = this.keys;
+    const fwd = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0);
+    const side = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0);
+    const melee = this.combat?.w !== CORK_GUN;
+    // blocking or charging a heavy slows you (and stops sprinting)
+    const slowed = melee && (this.blocking || this.mouseDown);
+    this.sprinting = (k.has('ShiftLeft') || k.has('ShiftRight')) && fwd > 0 && !slowed;
+    return {
+      f: fwd, s: side, yaw: this.yaw, pitch: this.pitch,
+      sprint: this.sprinting, aim: slowed, jump: k.has('Space'), dt,
+      atk: this.mouseDown, blk: this.blocking, sw: this.swapCount, use: k.has('KeyE'),
+    };
   }
 
   // ---------- Loop ----------
 
   frame() {
+    const now = performance.now();
     const dt = Math.min(this.clock.getDelta(), 0.05);
+    this.time += dt;
 
     if (this.mode === 'attract') {
-      this.time += dt;
-      const a = this.time * 0.05;
-      this.camera.position.set(Math.sin(a) * 21, 7.5, Math.cos(a) * 21);
-      this.camera.lookAt(0, 1, 0);
-      this.updateTargets(dt);
-      this.updateEffects(dt);
-    } else if (this.net) {
-      // Co-op keeps running while paused: the others are still playing
-      this.time += dt;
-      this.updateCoop(dt);
-      this.updateEffects(dt);
-    } else if (this.active) {
-      this.time += dt;
-      this.updatePlayer(dt);
-      this.updateWeapon(dt);
-      this.updateTargets(dt);
-      this.updateEffects(dt);
+      const a = this.time * 0.04;
+      this.camera.position.set(Math.sin(a) * 3, 3.2, 30 + Math.cos(a) * 4);
+      this.camera.lookAt(0, 2.2, -10);
+      this.updateAttract(dt);
+      this.updateChunks(dt);
+    } else if (this.net && (!this.net.solo || this.active)) {
+      // Co-op keeps running while paused (the others are still playing); solo pauses
+      this.updatePlay(dt);
     }
-
+    const mid = performance.now();
     this.render();
+    const end = performance.now();
+
+    // frame stats (for the F4 panel and the tests)
+    this.statFrames++;
+    this.statUpdate += mid - now;
+    this.statRender += end - mid;
+    if (end - this.statAt >= 1000) {
+      const s = (end - this.statAt) / 1000;
+      this.stats.fps = Math.round(this.statFrames / s);
+      this.stats.frameMs = +((end - this.statAt) / this.statFrames).toFixed(2);
+      this.stats.updateMs = +(this.statUpdate / this.statFrames).toFixed(2);
+      this.stats.renderMs = +(this.statRender / this.statFrames).toFixed(2);
+      this.statAt = end;
+      this.statFrames = this.statUpdate = this.statRender = 0;
+    }
+    this.stats.frames++;
   }
 
   render() {
     const r = this.renderer;
+    this.ps1.begin();
     this.camera.layers.set(0);
     r.render(this.scene, this.camera);
-
     if (this.mode === 'play') {
       r.autoClear = false;
-      r.shadowMap.autoUpdate = false;
       r.clearDepth();
       // A Color background forces a clear on every render, so drop it for the overlay pass
       const background = this.scene.background;
@@ -444,38 +833,160 @@ export class Game {
       this.camera.layers.set(WEAPON_LAYER);
       r.render(this.scene, this.camera);
       this.scene.background = background;
-      r.shadowMap.autoUpdate = true;
       r.autoClear = true;
     }
+    this.ps1.end();
   }
 
   resize() {
     const w = window.innerWidth;
     const h = window.innerHeight;
     this.renderer.setSize(w, h);
+    this.ps1.resize(w, h);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
   }
 
-  // ---------- Player ----------
+  // ---------- Playing (solo and co-op alike) ----------
 
-  // This frame's movement input, from the keys and the current view
-  sampleInput(dt) {
-    const k = this.keys;
-    const fwd = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0);
-    const side = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0);
-    this.sprinting = (k.has('ShiftLeft') || k.has('ShiftRight')) && fwd > 0 && !this.aiming && !this.mouseDown;
-    return {
-      f: fwd, s: side, yaw: this.yaw, pitch: this.pitch,
-      sprint: this.sprinting, aim: this.aiming, jump: k.has('Space'), dt,
-    };
+  updatePlay(dt) {
+    const net = this.net;
+
+    // Inputs go out at a fixed rate so the host and this page's prediction
+    // step the same way. In co-op, while paused, the player stands still but
+    // inputs keep flowing so the host doesn't drop them.
+    this.stepAcc = Math.min(this.stepAcc + dt, 0.25);
+    while (this.stepAcc >= STEP_DT) {
+      this.stepAcc -= STEP_DT;
+      let input;
+      if (this.bot) {
+        const view = net.entities();
+        input = this.bot.input(view[net.myId], view[`c:${net.myId}`], view['h:0']?.a ?? [], view['ev:0']?.crates, STEP_DT);
+        this.yaw = input.yaw;
+        this.pitch = input.pitch;
+      } else if (this.active) {
+        input = this.sampleInput(STEP_DT);
+      } else {
+        input = { f: 0, s: 0, yaw: this.yaw, pitch: this.pitch, sprint: false, aim: false, jump: false, dt: STEP_DT, atk: false, blk: false, sw: this.swapCount, use: false };
+      }
+      net.input(input);
+      if (!this.net) return; // (the input ended the game)
+    }
+
+    const view = net.entities();
+    const me = view[net.myId];
+    if (me) this.applyState(me); // predicted here, confirmed by the host
+    const c = view[`c:${net.myId}`];
+    if (c) this.combat = c;
+
+    // hit-stop: this screen holds still for a moment on every hit
+    const frozen = this.hitstop > 0;
+    if (frozen) this.hitstop -= dt;
+    if (!frozen) {
+      this.updateHorde(view['h:0']?.a ?? [], dt);
+      this.updateChunks(dt);
+      this.updateEffects(dt);
+    }
+    this.handleEvents(view['ev:0']);
+    this.updateRemotePlayers(view, net.roster(), dt);
+    if (this.combat && !frozen) this.updateWeapon(this.combat, dt);
+    this.updateHud(view);
+    this.syncCamera(dt);
   }
 
-  updatePlayer(dt) {
-    // The movement rules live in sim.js so co-op hosts and clients share them
-    this.applyState(stepPlayer(this.playerState(), this.sampleInput(dt)));
-    this.updateFov(dt);
-    this.syncCamera();
+  // What happened in the world since the last frame: sounds, chunks, feedback
+  handleEvents(ev) {
+    if (!ev) return;
+    const mine = (e) => e.p === this.net.myId || e.by === this.net.myId;
+    for (const e of ev.l) {
+      if (e.seq <= this.lastSeq) continue;
+      this.lastSeq = e.seq;
+      switch (e.k) {
+        case 'hit':
+          this.flashDog(e.id);
+          this.burstChunks(e.x, e.y, e.z, e.dx, e.dz, e.cause === 'heavy' ? 4 : 2, 2);
+          this.sound.thwack(e.cause === 'heavy' ? 1.3 : 1, mine(e) ? 1 : 0.4);
+          if (mine(e)) {
+            this.hud.hitmarker(false);
+            this.hitstop = HITSTOP;
+            if (e.cause === 'heavy') this.shake = Math.max(this.shake, 0.18);
+          }
+          break;
+        case 'kill':
+          this.burstChunks(e.x, e.y, e.z, e.dx, e.dz, 14, e.cause === 'heavy' ? 5 : 3);
+          this.sound.squelch(mine(e) ? 1 : 0.4);
+          if (mine(e)) {
+            this.hud.hitmarker(true);
+            this.hitstop = HITSTOP;
+            if (e.cause === 'heavy') this.shake = Math.max(this.shake, 0.22);
+          }
+          break;
+        case 'swing':
+          if (e.cause === 'push' && e.n) this.sound.push();
+          break;
+        case 'cork':
+          if (mine(e)) {
+            this.flashT = 0.05;
+            this.flash.visible = true;
+            this.muzzle.getWorldPosition(_muzzle);
+            this.tracer(_muzzle, _end.set(e.x, e.y, e.z));
+          }
+          this.sound.cork(mine(e) ? 1 : 0.4);
+          break;
+        case 'block':
+          if (mine(e)) {
+            this.sound.block();
+            this.shake = Math.max(this.shake, 0.05);
+          }
+          break;
+        case 'guardbreak':
+          if (mine(e)) this.sound.guardBreak();
+          break;
+        case 'hurt':
+          if (mine(e)) {
+            this.hud.hurt();
+            this.sound.hurt();
+            this.shake = Math.max(this.shake, 0.1);
+          }
+          break;
+        case 'down':
+          if (mine(e)) this.sound.down();
+          break;
+        case 'wipe':
+          this.hud.setDown(true, this.net.solo ? 'Back to the checkpoint…' : 'Everyone is down. Back to the checkpoint…');
+          break;
+        case 'restart':
+          this.hud.setDown(false);
+          this.dogs.clear();
+          this.chunks.length = 0;
+          break;
+        case 'rush':
+          this.hud.alert(e.pack ? 'Horde incoming · Foot-longs' : 'Horde incoming', 3);
+          this.sound.horde();
+          break;
+        case 'refill':
+          if (mine(e)) this.sound.refill();
+          break;
+      }
+    }
+    // the crate: shown until used
+    ev.crates?.forEach((used, i) => { if (this.crates[i]) this.crates[i].visible = !used; });
+  }
+
+  updateHud(view) {
+    const c = this.combat;
+    if (!c) return;
+    this.hud.setHealth(c.hp, KIT.hp);
+    this.hud.setStamina(c.st, KIT.stamina);
+    this.hud.setWeapon(c.w, c.corks, KIT.corks);
+    this.hud.setKills(this.net.teamKills());
+    this.stats.kills = this.net.teamKills();
+    this.stats.hp = c.hp;
+    if (c.down && !this.hud.downShown) this.hud.setDown(true, this.net.solo ? 'Down' : 'Down · wait for a mate');
+    // E prompt at an unused crate
+    const crates = view['ev:0']?.crates ?? [];
+    const near = CRATES.some((k, i) => !crates[i] && Math.hypot(k.x - this.pos.x, k.z - this.pos.z) < k.reach);
+    this.hud.prompt(near && !c.down ? (c.corks < KIT.corks ? 'E · refill corks' : 'Cork crate · come back when you need corks') : null);
   }
 
   playerState() {
@@ -490,325 +1001,24 @@ export class Game {
     this.onGround = Boolean(s.g);
   }
 
-  updateFov(dt) {
-    const aimFov = this.aiming ? this.baseFov * 0.72 : this.baseFov;
-    if (Math.abs(this.camera.fov - aimFov) > 0.01) {
-      this.camera.fov += (aimFov - this.camera.fov) * (1 - Math.exp(-dt * 14));
-      this.camera.updateProjectionMatrix();
+  syncCamera(dt = 0) {
+    const down = this.combat?.down;
+    this.downT = down ? Math.min(1, this.downT + dt * 2) : 0;
+    const eye = lerp(PLAYER.eye, 0.35, ease(this.downT));
+    this.camera.position.set(this.pos.x, this.pos.y + eye, this.pos.z);
+    this.camera.rotation.set(this.pitch, this.yaw, ease(this.downT) * 0.7);
+    if (this.shake > 0) {
+      this.shake = Math.max(0, this.shake - dt);
+      const s = this.shake * 0.25;
+      this.camera.position.x += (Math.random() - 0.5) * s;
+      this.camera.position.y += (Math.random() - 0.5) * s;
+      this.camera.rotation.z += (Math.random() - 0.5) * s * 0.5;
     }
   }
 
-  syncCamera() {
-    this.camera.position.set(this.pos.x, this.pos.y + PLAYER.eye, this.pos.z);
-    this.camera.rotation.set(this.pitch, this.yaw, 0);
-  }
+  // ---------- Other players (co-op) ----------
 
-  // ---------- Weapon ----------
-
-  updateWeapon(dt) {
-    this.fireCooldown -= dt;
-
-    if (this.reloading) {
-      this.reloadT += dt;
-      if (this.reloadT >= WEAPON.reloadTime) {
-        this.reloading = false;
-        this.ammo = WEAPON.mag;
-        this.hud.setAmmo(this.ammo, WEAPON.mag);
-        this.hud.setReloading(false);
-      }
-    }
-
-    if (this.mouseDown && this.fireCooldown <= 0 && !this.reloading) {
-      if (this.ammo > 0) {
-        this.shoot();
-      } else {
-        this.sound.dry();
-        this.fireCooldown = 0.3;
-        this.reload();
-      }
-    }
-
-    if (this.flashT > 0) {
-      this.flashT -= dt;
-      if (this.flashT <= 0) {
-        this.flash.visible = false;
-        this.flashLight.intensity = 0;
-      }
-    }
-
-    // Weapon pose: hip/ADS blend, walk bob, recoil kick, sprint and reload poses
-    const ease = (rate) => 1 - Math.exp(-dt * rate);
-    this.aimT += ((this.aiming && !this.reloading ? 1 : 0) - this.aimT) * ease(16);
-    this.sprintT += ((this.sprinting ? 1 : 0) - this.sprintT) * ease(10);
-    this.kick *= Math.exp(-dt * 16);
-
-    const speed = Math.hypot(this.vel.x, this.vel.z);
-    this.bobAmount += ((this.onGround ? Math.min(speed / PLAYER.walk, 1.5) : 0) - this.bobAmount) * ease(10);
-    this.bobT += dt * (4 + speed * 1.3);
-    const bob = this.bobAmount * (1 - this.aimT * 0.85);
-    const dip = this.reloading ? Math.sin(Math.min(this.reloadT / WEAPON.reloadTime, 1) * Math.PI) : 0;
-
-    const w = this.weapon;
-    w.position.lerpVectors(HIP, ADS, this.aimT);
-    w.position.x += Math.sin(this.bobT) * 0.014 * bob;
-    w.position.y += -Math.abs(Math.cos(this.bobT)) * 0.012 * bob - dip * 0.12 - this.sprintT * 0.05;
-    w.position.z += this.kick * (0.05 - this.aimT * 0.02);
-    w.rotation.set(this.kick * 0.08 - dip * 0.5 - this.sprintT * 0.3, this.sprintT * 0.55, dip * 0.45);
-
-    const showingAim = this.aimT > 0.6;
-    if (showingAim !== this.showingAim) {
-      this.showingAim = showingAim;
-      this.hud.setAiming(showingAim);
-    }
-  }
-
-  shoot() {
-    this.ammo--;
-    this.fireCooldown = WEAPON.fireInterval;
-    this.kick = 1;
-    this.hud.setAmmo(this.ammo, WEAPON.mag);
-    this.sound.shot();
-
-    this.flashT = 0.05;
-    this.flash.visible = true;
-    this.flash.rotation.z = Math.random() * Math.PI;
-    this.flash.scale.setScalar(0.8 + Math.random() * 0.5);
-    this.flashLight.intensity = 12;
-
-    const moving = Math.hypot(this.vel.x, this.vel.z) > 1;
-    const spread = (this.aiming ? 0.002 : 0.012) + (moving ? 0.015 : 0) + (this.onGround ? 0 : 0.03);
-    this.ndc.set((Math.random() * 2 - 1) * spread, (Math.random() * 2 - 1) * spread);
-    this.camera.updateMatrixWorld();
-    this.raycaster.setFromCamera(this.ndc, this.camera);
-
-    const candidates = this.world.concat(this.targetMeshes.filter((m) => m.userData.target.alive));
-    const hit = this.raycaster.intersectObjects(candidates, false)[0];
-    const end = hit ? hit.point : this.raycaster.ray.at(150, _end);
-    this.muzzle.getWorldPosition(_muzzle);
-    this.tracer(_muzzle, end);
-
-    // Recoil nudges the view after the shot is resolved
-    this.pitch = Math.min(this.pitch + (this.aiming ? 0.005 : 0.009), MAX_PITCH);
-    this.yaw += (Math.random() - 0.5) * 0.006;
-
-    // Co-op: the host decides what this shot hits (with lag compensation);
-    // what happens here is only this player's instant feedback
-    if (this.net) {
-      const { origin, direction } = this.raycaster.ray;
-      this.pendingShots.push({ o: origin.toArray(), d: direction.toArray() });
-    }
-
-    if (this.ammo === 0) this.reload();
-    if (!hit) return;
-
-    const target = hit.object.userData.target;
-    if (target && this.net) {
-      this.hud.hitmarker(false);
-      this.sound.hit(Boolean(hit.object.userData.head));
-      this.burst(hit.point, 0xffffff, 4, 2);
-    } else if (target) {
-      this.damage(target, Boolean(hit.object.userData.head), hit.point);
-    } else {
-      const normal = hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
-      this.addDecal(hit.point, normal);
-      this.burst(hit.point, 0xffcf7a, 6, 3, normal);
-    }
-  }
-
-  reload() {
-    if (this.reloading || this.ammo === WEAPON.mag) return;
-    this.reloading = true;
-    this.reloadT = 0;
-    this.hud.setReloading(true);
-    this.sound.reload();
-  }
-
-  // ---------- Targets ----------
-
-  updateTargets(dt) {
-    const cam = this.camera.position;
-    for (const t of this.targets) {
-      if (!t.alive) {
-        t.respawnT -= dt;
-        if (t.respawnT <= 0) this.revive(t);
-        continue;
-      }
-      const g = t.group;
-      g.position.x = t.home.x + Math.sin(this.time * t.speed + t.phase) * t.amp;
-      g.rotation.y = Math.atan2(cam.x - g.position.x, cam.z - g.position.z);
-      this.animateTarget(t, dt);
-    }
-  }
-
-  animateTarget(t, dt) {
-    if (t.pop < 1) {
-      t.pop = Math.min(1, t.pop + dt * 3);
-      t.group.scale.setScalar(Math.max(0.001, easeOutBack(t.pop)));
-    }
-    if (t.flash > 0) {
-      t.flash = Math.max(0, t.flash - dt * 8);
-      t.material.emissiveIntensity = t.flash;
-    }
-  }
-
-  // `feedback` is false on a co-op host resolving someone's shot: the shooter
-  // gets their own hitmarker and sound, and kills are counted by the session.
-  damage(target, head, point, feedback = true) {
-    target.hp -= WEAPON.damage * (head ? WEAPON.headshot : 1);
-    target.flash = 0.6;
-    target.material.emissiveIntensity = target.flash;
-
-    if (target.hp > 0) {
-      if (feedback) {
-        this.hud.hitmarker(false);
-        this.sound.hit(head);
-      }
-      this.burst(point, 0xffffff, 4, 2);
-      return 'hit';
-    }
-
-    target.alive = false;
-    target.respawnT = TARGET.respawn;
-    target.group.visible = false;
-    if (feedback) {
-      this.kills++;
-      this.hud.setKills(this.kills);
-      this.hud.hitmarker(true);
-      this.sound.kill();
-    }
-    this.burst(_v.copy(target.group.position).setY(1.1), 0xd9483b, 22, 5);
-    return 'kill';
-  }
-
-  revive(t) {
-    t.alive = true;
-    t.hp = TARGET.hp;
-    t.pop = 0;
-    t.flash = 0;
-    t.material.emissiveIntensity = 0;
-    t.group.visible = true;
-    t.group.scale.setScalar(0.001);
-  }
-
-  // ---------- Co-op ----------
-
-  updateCoop(dt) {
-    const net = this.net;
-
-    // Inputs go out at a fixed rate so the host and this page's prediction
-    // step the same way. While paused the player stands still, but inputs keep
-    // flowing so the host doesn't drop them.
-    this.stepAcc = Math.min(this.stepAcc + dt, 0.25);
-    while (this.stepAcc >= STEP_DT) {
-      this.stepAcc -= STEP_DT;
-      const input = this.active
-        ? this.sampleInput(STEP_DT)
-        : { f: 0, s: 0, yaw: this.yaw, pitch: this.pitch, sprint: false, aim: false, jump: false, dt: STEP_DT };
-      if (this.pendingShots.length) input.shots = this.pendingShots.splice(0, 4);
-      net.input(input);
-    }
-
-    const view = net.entities();
-    const me = view[net.myId];
-    if (me) this.applyState(me); // predicted here, confirmed by the host
-
-    if (net.isHost) this.updateTargets(dt);
-    else this.applyTargets(view, dt);
-    this.updateRemotePlayers(view, net.roster(), dt);
-    this.updateCoopKills(net);
-
-    this.updateWeapon(dt);
-    this.updateFov(dt);
-    this.syncCamera();
-  }
-
-  // Host: the targets as every player should see them
-  targetStates() {
-    const out = {};
-    this.targets.forEach((t, i) => {
-      out[`t${i}`] = { x: t.group.position.x, z: t.group.position.z, a: t.alive ? 1 : 0, hp: t.hp };
-    });
-    return out;
-  }
-
-  // Client: targets follow the host's snapshots
-  applyTargets(view, dt) {
-    const cam = this.camera.position;
-    this.targets.forEach((t, i) => {
-      const e = view[`t${i}`];
-      if (!e) return;
-      const g = t.group;
-      g.position.x = e.x;
-      g.position.z = e.z;
-      g.rotation.y = Math.atan2(cam.x - g.position.x, cam.z - g.position.z);
-      if (e.a && !t.alive) {
-        this.revive(t);
-      } else if (!e.a && t.alive) {
-        t.alive = false;
-        g.visible = false;
-        this.burst(_v.copy(g.position).setY(1.1), 0xd9483b, 22, 5);
-      } else if (e.a && e.hp < t.hp) {
-        t.flash = 0.6;
-      }
-      t.hp = e.hp;
-      if (t.alive) this.animateTarget(t, dt);
-    });
-  }
-
-  // Host: resolve one player's shot. `rewound` holds the entities as that
-  // player saw them when they fired (netcode lag compensation); null for the
-  // host's own shots, which see the present.
-  resolveShot(shot, shooter, rewound) {
-    const origin = new THREE.Vector3().fromArray(shot.o);
-    const dir = new THREE.Vector3().fromArray(shot.d);
-    if (dir.lengthSq() < 1e-6) return { end: origin, kill: false };
-    dir.normalize();
-    // A shot must start at the shooter's eye, not wherever the client claims
-    if (shooter) {
-      const eye = _v.set(shooter.x, shooter.y + PLAYER.eye, shooter.z);
-      if (origin.distanceTo(eye) > 1.5) origin.copy(eye);
-    }
-
-    const moved = [];
-    if (rewound) {
-      this.targets.forEach((t, i) => {
-        const r = rewound[`t${i}`];
-        if (!r) return;
-        moved.push([t, t.group.position.x, t.group.position.z]);
-        t.group.position.x = r.x;
-        t.group.position.z = r.z;
-        t.group.updateMatrixWorld(true);
-      });
-    }
-
-    this.raycaster.set(origin, dir);
-    const candidates = this.world.concat(this.targetMeshes.filter((m) => m.userData.target.alive));
-    const hit = this.raycaster.intersectObjects(candidates, false)[0];
-
-    for (const [t, x, z] of moved) {
-      t.group.position.x = x;
-      t.group.position.z = z;
-      t.group.updateMatrixWorld(true);
-    }
-
-    const end = hit ? hit.point.clone() : origin.clone().addScaledVector(dir, 150);
-    let kill = false;
-    const target = hit?.object.userData.target;
-    if (target) kill = this.damage(target, Boolean(hit.object.userData.head), hit.point, false) === 'kill';
-    return { end, kill };
-  }
-
-  updateCoopKills(net) {
-    const mine = net.roster()[net.myId]?.kills ?? this.myKills;
-    if (mine > this.myKills) {
-      this.hud.hitmarker(true);
-      this.sound.kill();
-    }
-    this.myKills = mine;
-    this.hud.setKills(net.teamKills());
-  }
-
-  // Other players: a body, a head, a gun that follows their aim, and a name
+  // Other players: a body, a head, a bottle that follows their aim, and a name
   updateRemotePlayers(view, roster, dt) {
     const net = this.net;
     for (const [id, avatar] of this.remote) {
@@ -818,13 +1028,12 @@ export class Game {
       }
     }
     for (const [id, e] of Object.entries(view)) {
-      if (id === net.myId || id.startsWith('t') || id.includes(':')) continue; // targets, shots
+      if (id === net.myId || id.includes(':')) continue; // (combat, horde, events)
       const info = roster[id];
       let avatar = this.remote.get(id);
       if (!avatar) {
         avatar = this.createAvatar(info?.color ?? 0x3d7bd9);
         avatar.group.position.set(e.x, e.y, e.z);
-        avatar.sh = view[`shot:${id}`]?.sh ?? 0;
         this.remote.set(id, avatar);
       }
       this.setAvatarName(avatar, info?.name ?? '…');
@@ -834,42 +1043,27 @@ export class Game {
       avatar.group.position.lerp(_v.set(e.x, e.y, e.z), k);
       avatar.group.rotation.y = e.yaw ?? 0;
       avatar.aim.rotation.x = e.pitch ?? 0;
-
-      const shot = view[`shot:${id}`];
-      if (shot && shot.sh > avatar.sh) {
-        avatar.sh = shot.sh;
-        avatar.group.updateMatrixWorld(true);
-        avatar.muzzle.getWorldPosition(_muzzle);
-        this.tracer(_muzzle, _end.set(shot.hx, shot.hy, shot.hz));
-        this.sound.shot(0.35);
-      }
     }
   }
 
   createAvatar(color) {
     const group = new THREE.Group();
-    const suit = new THREE.MeshStandardMaterial({ color, roughness: 0.7 });
-    const dark = new THREE.MeshStandardMaterial({ color: 0x1b1f26, roughness: 0.45, metalness: 0.5 });
-    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.3, 0.8, 4, 12), suit);
+    const suit = this.lambert({ color });
+    const dark = this.lambert({ color: 0x1b1f26 });
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.3, 0.8, 2, 6), suit);
     body.position.y = 0.85;
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 12), suit);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 7, 5), suit);
     head.position.y = 1.6;
-    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.07, 0.06), dark);
-    visor.position.set(0, 1.62, -0.18);
-
     // Pitches with the player's aim, around eye height
     const aim = new THREE.Group();
     aim.position.y = 1.4;
-    const gun = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.09, 0.55), dark);
-    gun.position.set(0.22, -0.05, -0.3);
-    const muzzle = new THREE.Object3D();
-    muzzle.position.set(0.22, -0.03, -0.6);
-    aim.add(gun, muzzle);
-
-    group.add(body, head, visor, aim);
-    group.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+    const bottle = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.4, 6), dark);
+    bottle.position.set(0.25, -0.05, -0.3);
+    bottle.rotation.x = -1.1;
+    aim.add(bottle);
+    group.add(body, head, aim);
     this.scene.add(group);
-    return { group, aim, muzzle, suit, dark, label: null, name: '', sh: 0 };
+    return { group, aim, suit, dark, label: null, name: '' };
   }
 
   setAvatarName(avatar, name) {
@@ -880,11 +1074,11 @@ export class Game {
       avatar.label.material.map.dispose();
       avatar.label.material.dispose();
     }
-    const texture = canvasTexture(256, (g, s) => {
-      g.font = 'bold 40px Rajdhani, system-ui, sans-serif';
+    const texture = pixelTexture(128, (g, s) => {
+      g.font = 'bold 20px Rajdhani, system-ui, sans-serif';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.lineWidth = 7;
+      g.lineWidth = 4;
       g.strokeStyle = 'rgba(0,0,0,0.65)';
       g.strokeText(name, s / 2, s / 2);
       g.fillStyle = '#fff';
@@ -930,67 +1124,18 @@ export class Game {
   clearEffects() {
     for (const e of this.effects) e.dispose();
     this.effects.length = 0;
-    for (const d of this.decals) this.scene.remove(d);
-    this.decals.length = 0;
+    this.chunks.length = 0;
   }
 
   tracer(from, to) {
     const geometry = new THREE.BufferGeometry().setFromPoints([from.clone(), to.clone()]);
-    const material = new THREE.LineBasicMaterial({ color: 0xfff1b8, transparent: true, opacity: 0.85 });
+    const material = new THREE.LineBasicMaterial({ color: 0xfff1b8, transparent: true, opacity: 0.9 });
     const line = new THREE.Line(geometry, material);
     this.scene.add(line);
     this.addEffect(
-      0.07,
-      (k) => { material.opacity = 0.85 * (1 - k); },
+      0.12,
+      (k) => { material.opacity = 0.9 * (1 - k); },
       () => { this.scene.remove(line); geometry.dispose(); material.dispose(); },
     );
-  }
-
-  burst(point, color, count, speed, normal = null) {
-    const material = new THREE.MeshBasicMaterial({ color, transparent: true });
-    const parts = [];
-    for (let i = 0; i < count; i++) {
-      const m = new THREE.Mesh(this.particleGeo, material);
-      m.position.copy(point);
-      m.rotation.set(Math.random() * 3, Math.random() * 3, 0);
-      const v = new THREE.Vector3(Math.random() * 2 - 1, Math.random() * 2 - 1, Math.random() * 2 - 1)
-        .normalize()
-        .multiplyScalar(speed * (0.3 + Math.random() * 0.7));
-      if (normal) v.addScaledVector(normal, speed * 0.6);
-      else v.y += speed * 0.4;
-      m.userData.v = v;
-      this.scene.add(m);
-      parts.push(m);
-    }
-    this.addEffect(
-      0.6,
-      (k, dt) => {
-        material.opacity = 1 - k;
-        for (const m of parts) {
-          const v = m.userData.v;
-          v.y -= 14 * dt;
-          m.position.addScaledVector(v, dt);
-          if (m.position.y < 0.02) {
-            m.position.y = 0.02;
-            v.set(v.x * 0.5, -v.y * 0.3, v.z * 0.5);
-          }
-        }
-      },
-      () => {
-        for (const m of parts) this.scene.remove(m);
-        material.dispose();
-      },
-    );
-  }
-
-  addDecal(point, normal) {
-    const d = new THREE.Mesh(this.decalGeo, this.decalMat);
-    d.position.copy(point).addScaledVector(normal, 0.005);
-    d.lookAt(_v.copy(d.position).add(normal));
-    d.rotateZ(Math.random() * Math.PI);
-    d.scale.setScalar(0.7 + Math.random() * 0.6);
-    this.scene.add(d);
-    this.decals.push(d);
-    if (this.decals.length > MAX_DECALS) this.scene.remove(this.decals.shift());
   }
 }
