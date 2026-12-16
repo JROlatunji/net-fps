@@ -28,19 +28,22 @@ substitute for it.
 
 ## State right now
 
-- Branch `claude/m1-solo-combat`, commits on top of `master`: Milestone 1
-  (solo combat on the test street), phone controls, then this handoff and the
-  `/handoff` skill. **Not pushed.** It's pushed only when the Groom says the
-  milestone is OK.
-- `gh-pages` on origin holds only the built site (`dist/` + `.nojekyll`) of
-  Milestone 1 + phone controls. Target URL https://jrolatunji.github.io/net-fps/
-  once the Groom enables Pages (Settings → Pages → branch `gh-pages`). Not
-  confirmed live: the cloud session's network didn't allow that host.
+Updated 2026-12-16 07:25 UTC.
+
+- **Milestone 1 is approved**: the Groom said "Milestone 1 is good" on
+  2026-12-16. Branch `claude/m1-solo-combat` holds Milestone 1, phone
+  controls, the handoff skill and `INSTRUCTIONS.md`. It was already on
+  origin before his OK (pushed 07:07); his OK now covers it.
+- `gh-pages` on origin holds the built site of Milestone 1 + phone controls.
+  Target URL https://jrolatunji.github.io/net-fps/ (not checked from the
+  cloud container; its network doesn't allow that host).
 - `master` is never touched.
-- `npm test`: 38/38 passed (sections 1–5; `ONLY=5` runs one section).
-  250 hotdogs headless on a software GPU: ~34 fps, game code ~0.7 ms a frame.
-- **Waiting on the Groom:** his playtest of Milestone 1 on his phone, and his
-  OK to push the source branch. Don't start Milestone 2 before that.
+- `npm test`: 38/38 passed in the earlier session (sections 1–5). The later
+  cloud containers have no Playwright Chromium (`/opt/pw-browsers` missing,
+  browser download blocked on purpose), so the tests can't run there. Don't
+  work around that block; say which checks didn't run.
+- **Now:** Milestone 2 started. Design questions sent to the Groom; parts
+  that hang on his answers wait for them.
 
 ## Rules from the brief (keep to them)
 
@@ -89,17 +92,15 @@ substitute for it.
 
 ## Next, in order
 
-1. Wait for the Groom's Milestone 1 playtest; fix what he reports; push the
-   branch only on his OK.
-2. Milestone 2: the rest of Level 1, solo (route, full roster, director,
+1. Milestone 2: the rest of Level 1, solo (route, full roster, director,
    drink calls, Grace's lines, checkpoints, intro). Ask about every number and
    move the brief doesn't give.
-3. Milestone 3: host + 15 players, horde in snapshots, test with 16 headless
+2. Milestone 3: host + 15 players, horde in snapshots, test with 16 headless
    browsers and 250 hotdogs. Snapshots measured 2.3 KB (60 hotdogs) and
    6.7 KB (250) as JSON against NET's 8 KB frame: 16 players will need NET's
    binary codec and interest management. Co-op player cap is still net-fps's
    2–4 and 4 colours.
-4. Then confirm the order with the Groom: selfies/classes, other levels
+3. Then confirm the order with the Groom: selfies/classes, other levels
    (phone controls are already done).
 
 ## Known problems and gotchas

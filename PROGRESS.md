@@ -7,9 +7,9 @@ host runs, with one player.
 ## Milestones
 
 - [x] Checkpoint 0: reuse map and design questions (all answered).
-- [ ] **Milestone 1: solo combat on the test street.** Built, tested, waiting for the Groom's playtest.
-- [x] Phone controls (moved ahead of Milestone 2 by the Groom). Waiting for his playtest with Milestone 1.
-- [ ] Milestone 2: the rest of Level 1, solo (route, full roster, director, drink calls, Grace, checkpoints, intro).
+- [x] Milestone 1: solo combat on the test street. The Groom approved it on Dec 16, 2026.
+- [x] Phone controls (moved ahead of Milestone 2 by the Groom). Approved with Milestone 1.
+- [ ] **Milestone 2: the rest of Level 1, solo** (route, full roster, director, drink calls, Grace, checkpoints, intro). Started Dec 16: design questions sent to the Groom.
 - [ ] Milestone 3: host + 15 players, horde in snapshots, 16-browser test.
 - [ ] Then: confirm order (phone controls, selfies/classes, other levels).
 
