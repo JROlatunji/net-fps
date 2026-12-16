@@ -3,10 +3,15 @@
 //
 // The route, in order (north is -Z, as in net-fps):
 //   1. The walk-up: the Groom's building (x -8..8, z 44..64), four floors and
-//      a roof. Start on floor 1 (his apartment, moving day), up the
-//      stairwell, across the roof, down the front fire escape to the street.
+//      a roof. Start on floor 1 (his apartment, moving day, a safe room),
+//      down the stairs and out the front door to the regular cart guy.
 //   2. The block: the street north from the walk-up (x -7..7), an alley loop
 //      behind each side, the bodega (west side) and the breaker in its basement.
+//
+// Safe rooms (ROOMS): every section starts in one and ends in the next, each
+// with a red door that hotdogs can't get through. The section starts when
+// you step out; it ends when everyone standing is inside and the door shuts.
+// The rides (the train, the ferry) end their sections instead.
 //   3. Canal Street: west along z -60..-44: stalls, dead-end alleys, a covered
 //      market with a roof (sniper perches), the cart's road to the subway.
 //   4. Canal St subway: stairs down to a platform at y -6 over the track at
@@ -106,7 +111,11 @@ export const ROOF_Y = 12.8;
 const PARAPET = 14.1;
 
 // outer walls
-wallX('brick', -7.7, 7.7, 44, 44.3, 0, PARAPET, [[5.2, 7, ROOF_Y, PARAPET]]); // front: the fire escape's way off the roof
+wallX('brick', -7.7, 7.7, 44, 44.3, 0, PARAPET, [
+  [-1.2, 1.2, 0, 2.4], // the lobby's front door (safe room 1's door)
+  [5.2, 7, ROOF_Y, PARAPET], // the fire escape's way off the roof
+]);
+box('door', -1.2, 1.2, 0, 2.4, 44.05, 44.25, { gate: 'door1' });
 wallX('brick', -7.7, 7.7, 63.7, 64, 0, PARAPET, [
   [-2, 0, 0, 2.4], // the lobby's back door to the yard
   [-6, -4, 9.6, 11.8], // floor 3's window onto the rear fire escape
@@ -127,6 +136,7 @@ for (const y of [3.2, 6.4, 9.6, ROOF_Y]) {
 for (let f = 0; f < 4; f++) {
   const Y = f * FLOOR_H;
   wallZ('plaster', 3.8, 4.1, 44.3, 63.7, Y, Y + 3.0, [[59, 61, Y, Y + 2.4]]);
+  if (f === 1) box('door', 3.85, 4.05, Y, Y + 2.4, 59, 61, { gate: 'door0' }); // the apartment's (safe room 0)
   // flight A: lane x 6..7.7, north from the landing (z 58) to the half landing
   for (let k = 1; k <= 3; k++) box('stair', 6, 7.7, Y + 0.4 * k - 0.4, Y + 0.4 * k, 58 - k, 59 - k);
   box('stair', 4.1, 7.7, Y + 1.2, Y + 1.6, 52, 55); // the half landing
@@ -183,9 +193,8 @@ box('shelf', -7.6, -7.2, 0, 1.6, 50, 56); // the lobby's mailboxes
 box('vent', -6, -4, ROOF_Y, ROOF_Y + 1.2, 47, 49); // the roof
 box('vent', -2, 0, ROOF_Y, ROOF_Y + 1.2, 54, 55.5);
 box('tank', -6.5, -3.5, ROOF_Y, ROOF_Y + 3, 58, 61);
-// the NZ flag in the front window, and the yellow ready circle (drawn only)
+// the NZ flag in the front window
 export const FLAG = { x: -2.5, y: Y1 + 1.6, z: 44.32 };
-export const READY = { x: -2, y: Y1, z: 56.5, r: 1.1 };
 
 // =============================================================================
 // 2. The block: the street x -7..7 from the walk-up (z 44) north to Canal St (z -44)
@@ -216,8 +225,17 @@ box('crates', 17.6, 18.8, 0, 1.2, -16, -14.8);
 row(-23, -7, 24, 44, 'z');
 row(-19, -7, 2, 20, 'z');
 box('building', -19, -7, 0, 12, -12, -8, { style: 2 });
-row(-23, -7, -44, -16, 'z');
+row(-23, -7, -36, -16, 'z');
 box('building', -35, -23, 0, 18, -16, 24, { style: 1 });
+// safe room 2, at the block's north end: a shut laundromat, its door on the street
+box('building', -23, -15, 0, 16, -44, -36, { style: 0 });
+box('shopfront', -15, -14.7, 0, 3.4, -44, -36);
+box('shopfront', -14.7, -7, 0, 3.4, -44, -43.7);
+box('shopfront', -14.7, -7, 0, 3.4, -36.3, -36);
+wallZ('shopfront', -7.3, -7, -43.7, -36.3, 0, 3.4, [[-39.5, -37.5, 0, 2.4]]);
+box('door', -7.25, -7.05, 0, 2.4, -39.5, -37.5, { gate: 'door2' });
+box('building', -15, -7, 3.4, 13, -44, -36, { style: 1, sign: 'laundromat' });
+ground('shopfloor', -14.7, -7.3, -43.7, -36.3, 0.001);
 ground('asphalt', -23, -7, 20, 24);
 ground('asphalt', -23, -19, -12, 20);
 ground('asphalt', -23, -7, -16, -12);
@@ -261,6 +279,10 @@ box('car', 1.8, 3.7, 0, 1.45, 4, 8.4, { style: 1 });
 box('car', -3.7, -1.8, 0, 1.45, -12, -7.6, { style: 0 });
 box('car', 1.8, 3.7, 0, 1.45, -30, -25.6, { style: 0 });
 box('couch', 4.8, 6.8, 0, 0.85, 41, 43, { style: 1, sign: 'couch' });
+// the regular cart guy's cart, out front (lengthwise along x; scenery.js
+// draws it, and him). Everyone gets to it and the intro plays out here.
+export const BLOCK_CART = { x: -3.2, y: 0, z: 41.8, near: 4.5 };
+box('blockcart', BLOCK_CART.x - 1.1, BLOCK_CART.x + 1.1, 0, 1.3, BLOCK_CART.z - 0.7, BLOCK_CART.z + 0.7);
 box('newsbox', -6.6, -6, 0, 1.1, 12, 12.6);
 box('hydrant', 5.6, 6, 0, 0.8, -8, -7.6);
 box('trash', -6.7, -5.8, 0, 0.7, -20, -18.4);
@@ -323,7 +345,17 @@ box('building', -110, -66, 0, 18, -30, -16, { style: 1 });
 row(-136, -110, -44, -28, 'x');
 ground('asphalt', -140, -136, -44, -28);
 box('wall', -140, -136, 0, 6, -28, -27.7);
-row(-200, -140, -44, -28, 'x');
+row(-200, -168, -44, -28, 'x');
+row(-160, -140, -44, -28, 'x');
+// safe room 3, across Canal St from the subway stairs: a dim sum place, shut
+box('building', -168, -160, 0, 12, -36, -28, { style: 2 });
+box('shopfront', -168, -167.7, 0, 3.4, -43.7, -36.3);
+box('shopfront', -160.3, -160, 0, 3.4, -43.7, -36.3);
+box('shopfront', -168, -160, 0, 3.4, -36.3, -36);
+wallX('shopfront', -168, -160, -44, -43.7, 0, 3.4, [[-165, -163, 0, 2.4]]);
+box('door', -165, -163, 0, 2.4, -43.95, -43.75, { gate: 'door3' });
+box('building', -168, -160, 3.4, 12, -44, -36.3, { style: 0 });
+ground('shopfloor', -167.7, -160.3, -43.7, -36.3, 0.001);
 box('building', -140, -136, 0, 12, -27.7, -16, { style: 0 });
 // stalls on the sidewalks: knock-off bags (north side), fake watches (south)
 for (const x of [-18, -52, -96, -140]) box('stall', x - 1.4, x + 1.4, 0, 1.2, -59.8, -58.4, { style: 0 });
@@ -410,6 +442,15 @@ wallZ('cabin', 415.7, 416, -6, 6, 0, 3.4, [[-1.2, 1.2, 0, 2.4]]);
 wallX('cabin', 384.3, 415.7, -6, -5.7, 0, 3.4, [[391, 393, 0, 2.4], [407, 409, 0, 2.4]]);
 wallX('cabin', 384.3, 415.7, 5.7, 6, 0, 3.4, [[391, 393, 0, 2.4], [407, 409, 0, 2.4]]);
 box('deck', 383.7, 416.3, 3.4, UP, -6.3, 6.3);
+// the cabin is safe room 4: all six doorways shut while it's safe
+for (const z of [-1.2]) {
+  box('door', 384.05, 384.25, 0, 2.4, z, z + 2.4, { gate: 'door4' });
+  box('door', 415.75, 415.95, 0, 2.4, z, z + 2.4, { gate: 'door4' });
+}
+for (const x of [391, 407]) {
+  box('door', x, x + 2, 0, 2.4, -5.95, -5.75, { gate: 'door4' });
+  box('door', x, x + 2, 0, 2.4, 5.75, 5.95, { gate: 'door4' });
+}
 for (const x of [388, 400, 412]) {
   box('bench', x - 1.5, x + 1.5, 0, 0.5, -5.6, -5.0);
   box('bench', x - 1.5, x + 1.5, 0, 0.5, 5.0, 5.6);
@@ -448,6 +489,13 @@ wallX('seawall', 350, 450, 362, 362.3, -1, 1.3, [[394, 406]]);
 box('rail', 393.9, 394, 0, 1.3, 362.3, 374);
 box('rail', 406, 406.1, 0, 1.3, 362.3, 374);
 box('rail', 394, 406, 0, 1.3, 374, 374.1);
+// safe room 5: the ticket booth on the dock, its door facing the island
+wallX('booth', 396, 404, 366, 366.3, 0, 3, [[399, 401, 0, 2.4]]);
+box('door', 399, 401, 0, 2.4, 366.05, 366.25, { gate: 'door5' });
+box('booth', 396, 404, 0, 3, 371.7, 372);
+box('booth', 396, 396.3, 0, 3, 366.3, 371.7);
+box('booth', 403.7, 404, 0, 3, 366.3, 371.7);
+box('roof', 395.8, 404.2, 3, 3.2, 365.8, 372.2);
 // the fort (its top at 4 is the balcony) with stairs north and south, the
 // pedestal above it, and the statue (out of reach, drawn only)
 const BAL = 4;
@@ -478,19 +526,39 @@ for (let i = 0; i < 7; i++) decor('building', 300 + i * 16, 312 + i * 16, -4, 25
 // =============================================================================
 
 // Checkpoints: where you start again after a wipe or a failed objective,
-// each with the stage it restarts (director.js)
+// each with the stage it restarts (director.js). They're the safe rooms,
+// and one before the boss.
 export const CHECKPOINTS = [
-  { x: 0, y: Y1, z: 54, yaw: 0, stage: 'walkup' }, // 0: the apartment
-  { x: -4.5, y: 0, z: 42.5, yaw: 0, stage: 'block' }, // 1: the foot of the fire escape
-  { x: -8.6, y: 0, z: -3, yaw: Math.PI / 2, stage: 'breaker' }, // 2: inside the bodega
-  { x: 3, y: 0, z: -48, yaw: Math.PI / 2, stage: 'canal' }, // 3: the cart's start on Canal St
-  { x: -163.5, y: 0, z: -56, yaw: 0, stage: 'subway' }, // 4: the top of the subway stairs
-  { x: -163.5, y: SUBWAY_Y, z: -72.5, yaw: Math.PI / 2, stage: 'hold' }, // 5: the platform
-  { x: 373, y: 0, z: 0, yaw: -Math.PI / 2, stage: 'ferry' }, // 6: the ferry
-  { x: 400, y: 0, z: 369, yaw: 0, stage: 'island' }, // 7: the dock
-  { x: 400, y: 0, z: 343, yaw: 0, stage: 'boss' }, // 8: before the boss
+  { x: -2, y: Y1, z: 54, yaw: 0, stage: 'start' }, // 0: the apartment
+  { x: -1.5, y: 0, z: 48, yaw: 0, stage: 'block' }, // 1: the walk-up's lobby
+  { x: -10.5, y: 0, z: -40, yaw: -Math.PI / 2, stage: 'canal' }, // 2: the laundromat
+  { x: -164, y: 0, z: -39.5, yaw: 0, stage: 'subway' }, // 3: the dim sum place
+  { x: 408, y: 0, z: 0, yaw: -Math.PI / 2, stage: 'ferry' }, // 4: the ferry's cabin
+  { x: 400, y: 0, z: 369.5, yaw: 0, stage: 'island' }, // 5: the ticket booth
+  { x: 400, y: 0, z: 343, yaw: 0, stage: 'boss' }, // 6: before the boss
 ];
 export const PLAYER_START = CHECKPOINTS[0];
+// (the 250-hotdog frame-rate test stands here, out on the block)
+export const TEST_SPOT = { x: -1.5, y: 0, z: 30, yaw: 0 };
+
+// The safe rooms. box: inside (y0..y1 too); doors: where each doorway is (you
+// open them by walking up to one from inside); in/out: just inside and just
+// outside the main door (the test bot's way out); cp: its checkpoint.
+const P = (x, y, z) => ({ x, y, z });
+export const ROOMS = [
+  { gate: 'door0', cp: 0, name: 'the apartment', box: { x0: -7.7, x1: 3.8, y0: Y1 - 0.5, y1: Y1 + 3, z0: 44.3, z1: 63.7 }, doors: [P(3.95, Y1, 60)], in: P(2.6, Y1, 60), out: P(5.6, Y1, 60) },
+  { gate: 'door1', cp: 1, name: 'the lobby', box: { x0: -7.7, x1: 7.7, y0: -0.5, y1: 16, z0: 44.3, z1: 63.7 }, doors: [P(0, 0, 44.15)], in: P(0, 0, 45.5), out: P(0, 0, 42.8) },
+  { gate: 'door2', cp: 2, name: 'the laundromat', box: { x0: -14.7, x1: -7.3, y0: -0.5, y1: 3.4, z0: -43.7, z1: -36.3 }, doors: [P(-7.15, 0, -38.5)], in: P(-8.5, 0, -38.5), out: P(-5.5, 0, -38.5) },
+  { gate: 'door3', cp: 3, name: 'the dim sum place', box: { x0: -167.7, x1: -160.3, y0: -0.5, y1: 3.4, z0: -43.7, z1: -36.3 }, doors: [P(-164, 0, -43.85)], in: P(-164, 0, -42.5), out: P(-164, 0, -45.5) },
+  {
+    gate: 'door4', cp: 4, name: 'the ferry\'s cabin', box: { x0: 384.3, x1: 415.7, y0: -0.5, y1: 3.4, z0: -5.7, z1: 5.7 },
+    doors: [P(415.85, 0, 0), P(384.15, 0, 0), P(392, 0, -5.85), P(408, 0, -5.85), P(392, 0, 5.85), P(408, 0, 5.85)],
+    in: P(414.5, 0, 0), out: P(417.5, 0, 0),
+  },
+  { gate: 'door5', cp: 5, name: 'the ticket booth', box: { x0: 396.3, x1: 403.7, y0: -0.5, y1: 3.2, z0: 366.3, z1: 371.7 }, doors: [P(400, 0, 366.15)], in: P(400, 0, 367.5), out: P(400, 0, 364.6) },
+];
+// Every gate, in the order the snapshot sends them (sim.js)
+export const GATE_NAMES = ['barriers', 'canalGate', 'subwayGate', 'train', ...ROOMS.map((r) => r.gate)];
 
 // Where hotdogs come from, by stage. A 'hole' spawn climbs up out of the
 // ground or over a ledge (manholes, windows, the hull, the sea wall);
@@ -498,15 +566,6 @@ export const PLAYER_START = CHECKPOINTS[0];
 const S = (kind, x, y, z, spread = 1) => ({ kind, x, y, z, spread });
 const MAN = MANHOLES.map((m) => S('hole', m.x, 0, m.z, 0.3));
 export const SPAWNS = {
-  walkup: [
-    S('walk', -3, 0, 54, 2), // the lobby
-    S('walk', -1, 0, 60, 1.5),
-    S('walk', -1, 0, 68, 2), // the yard
-    S('hole', -7.1, 6.4, 50, 0.3), // windows, floors 2 and 3
-    S('hole', -7.1, 6.4, 60, 0.3),
-    S('hole', -7.1, 9.6, 52, 0.3),
-    S('hole', 1, 9.6, 44.9, 0.3),
-  ],
   block: [
     ...MAN.slice(0, 3),
     S('walk', 17, 0, -20, 1.2), // the east alley, both ends
@@ -554,7 +613,9 @@ export const PERCHES = {
 // Health packs (+50, walk over one when hurt) and cork crates (E: refill),
 // on side routes and where you hold out
 export const PICKUPS = [
-  { x: -5, y: 6.4, z: 60 }, // the walk-up, floor 2
+  { x: -11, y: 0, z: -42.5 }, // the safe rooms
+  { x: -164, y: 0, z: -37.5 },
+  { x: 400, y: 0, z: 371 },
   { x: -21, y: 0, z: 6 }, // the west alley
   { x: -13, y: BASEMENT_Y, z: -2 }, // the basement
   { x: -96, y: 0, z: -36.8 }, // the market
@@ -577,7 +638,7 @@ export const CRATES = [
   { x: 412, y: BAL, z: 278, reach: 1.8 }, // the balcony
 ];
 
-// The training dummies (moving boxes) and the cooler, in the apartment
+// The training dummies (stacks of moving boxes) and the cooler, in the apartment
 export const DUMMIES = [
   { x: -5, y: Y1, z: 48.6, label: 'JANDALS' },
   { x: -2.8, y: Y1, z: 48.2, label: 'MARMITE' },
@@ -595,10 +656,10 @@ export const NAV_REGIONS = [
 // The stages, in order: the HUD's objective, the section, and where
 // hotdogs are kept (one outside these is dropped)
 export const STAGES = {
-  start: { objective: 'Stand in the yellow circle when you\'re ready', bounds: [-8, 8, 44, 72], section: 0 },
-  intro: { objective: '', bounds: [-8, 8, 44, 72], section: 0 },
-  walkup: { objective: 'Objective 1: get out of the building. Up to the roof, down the fire escape', bounds: [-24, 24, 38, 73], section: 0 },
-  block: { objective: 'Get the power back on: the breaker is in the bodega\'s basement', bounds: [-36, 32, -44, 46], section: 1 },
+  start: { objective: 'Go and get a hotdog: your regular cart guy is out front', bounds: [-8, 8, 44, 72], section: 0 },
+  walkup: { objective: 'Everyone to the hotdog cart out front', bounds: [-36, 32, -44, 73], section: 0 },
+  intro: { objective: 'The usual', bounds: [-36, 32, -44, 73], section: 0 },
+  block: { objective: 'Objective 1: restore power at the bodega. The breaker is in the basement', bounds: [-36, 32, -44, 46], section: 1 },
   breaker: { objective: 'Hold E at the breaker', bounds: [-36, 32, -44, 46], section: 1 },
   canal: { objective: 'Get the cart to the subway: stay close and it rolls', bounds: [-216, 24, -95, 0], section: 2 },
   subway: { objective: 'Get down to the platform', bounds: [-216, -120, -95, -40], section: 3 },
@@ -608,8 +669,10 @@ export const STAGES = {
   island: { objective: 'Find the Chili Dogfather', bounds: [346, 454, 246, 378], section: 5 },
   boss: { objective: 'Beat the Chili Dogfather', bounds: [346, 454, 246, 378], section: 5 },
   done: { objective: 'Level 1 cleared', bounds: [346, 454, 246, 378], section: 5 },
+  // after an objective: to the next safe room (its section and hotdogs are the last stage's)
+  regroup: { objective: 'Get to the safe room: the red door', bounds: [-216, 32, -95, 46], section: 1 },
 };
-export const STAGE_ORDER = ['start', 'intro', 'walkup', 'block', 'breaker', 'canal', 'subway', 'hold', 'train', 'ferry', 'island', 'boss', 'done'];
+export const STAGE_ORDER = ['start', 'walkup', 'intro', 'block', 'breaker', 'regroup', 'canal', 'subway', 'hold', 'train', 'ferry', 'island', 'boss', 'done'];
 export const SECTION_NAMES = ['The walk-up', 'The block', 'Canal Street', 'Canal St subway', 'Staten Island Ferry', 'Liberty Island'];
 
 // Everything solid

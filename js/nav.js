@@ -156,8 +156,8 @@ class Region {
           const up = hb - ha;
           if (up > CLIMB || up < -DROP) continue;
           if (!this.passable(ax, az, ha, bx, bz, hb)) continue;
-          // a drop: nothing to land on first (no floor in the column between the two heights)
-          if (up < -WALK && this.floorBetween(nc, hb, ha)) continue;
+          // a drop: nothing to land on first, and nothing overhead to walk into (no floor in the column from the lower height to head height above the upper one)
+          if (up < -WALK && this.floorBetween(nc, hb, ha + CLEAR)) continue;
           let cost = dx && dz ? 1.414 : 1;
           if (up > WALK) cost += 1.5; // a climb
           if (up < -WALK) cost += 0.5; // a drop
@@ -244,6 +244,27 @@ class Region {
       if (k >= 0) return k;
     }
     return -1;
+  }
+
+  // A surface about at height y in the columns around (x, z) that the field reaches
+  reachableNear(f, x, y, z) {
+    let best = -1;
+    let bestD = Infinity;
+    for (let dz = -1; dz <= 1; dz++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        const c = this.col(x + dx, z + dz);
+        if (c < 0) continue;
+        for (let k = this.colStart[c]; k < this.colStart[c + 1]; k++) {
+          if (!this.valid[k] || f.dist[k] === Infinity || Math.abs(this.h[k] - y) > CLIMB) continue;
+          const d = f.dist[k] + Math.hypot(dx, dz);
+          if (d < bestD) {
+            bestD = d;
+            best = k;
+          }
+        }
+      }
+    }
+    return best;
   }
 
   centre(k) {
@@ -352,8 +373,11 @@ export function nextStep(id, x, y, z, tx, ty, tz, time) {
   const r = regionAt(x, z);
   if (!r || r !== regionAt(tx, tz)) return null;
   const f = r.field(id, tx, ty, tz, time);
-  const k = r.nodeNear(x, y, z);
-  if (k < 0 || f.dist[k] === Infinity) return null;
+  let k = r.nodeNear(x, y, z);
+  // hugging a wall, the column under us can be one with no way on: use the
+  // nearest one around that has
+  if (k < 0 || f.dist[k] === Infinity) k = r.reachableNear(f, x, y, z);
+  if (k < 0) return null;
   let best = -1;
   let bestD = Infinity;
   const list = r.out[k];

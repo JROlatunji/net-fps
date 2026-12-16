@@ -66,7 +66,7 @@ const HOTDOG_STYLE = [
   { sausage: '#2a1a14', arm: '#3a2218', bun: '#4a3020', bunDark: '#2a1a10', sauce: '#ff7a1a', length: 1.5, girth: 1.4, scale: 1.2, extra: 'cracks' },
   // The Chili Dogfather: chili-smothered, a chef's hat and a ladle (drawn 2x)
   { sausage: '#7a2a16', arm: '#8a3a20', bun: '#c98d48', bunDark: '#8c5c2a', sauce: '#6a2a10', length: 1.4, girth: 1.6, scale: 2, extra: 'boss' },
-  // Dummy: moving boxes taped into a hotdog for practice
+  // Dummy: a stack of moving boxes to practise on (no hotdog about it: see hotdogParts)
   { sausage: '#b08a5a', arm: '#9a7848', bun: '#c8a070', bunDark: '#8a6a40', sauce: '#d8d0b8', length: 1.35, extra: 'dummy' },
 ];
 export const HIP = 0.47;
@@ -75,6 +75,7 @@ export const hotdogScale = (kind) => HOTDOG_STYLE[kind]?.scale ?? 1;
 
 export function hotdogParts(kind) {
   const s = HOTDOG_STYLE[kind] ?? HOTDOG_STYLE[0];
+  if (s.extra === 'dummy') return boxStack();
   const L = s.length;
   const gr = s.girth ?? 1;
   const mid = HIP + 0.05 + L / 2; // the sausage's centre
@@ -129,9 +130,6 @@ export function hotdogParts(kind) {
     parts.push([new THREE.SphereGeometry(0.3, 6, 3), '#efe8dc', at(0, top + 0.5, 0)]);
     armParts.push([B(0.05, 0.05, 0.8), '#9aa0a8', at(0.3, 0, -0.6)]);
     armParts.push([new THREE.SphereGeometry(0.14, 6, 3, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), '#9aa0a8', at(0.3, 0.05, -1.0)]);
-  } else if (s.extra === 'dummy') {
-    parts.push([B(0.5, 0.06, 0.5), '#c8b07a', at(0, mid, 0)]); // packing tape
-    parts.push([new THREE.CircleGeometry(0.16, 8), '#c42415', turn(0, Math.PI, 0, 0, mid + 0.3, front - 0.01)]);
   }
   const body = mergeParts(parts);
   const leg = mergeParts([[new THREE.BoxGeometry(0.12 * Math.min(gr, 1.4), HIP, 0.12 * Math.min(gr, 1.4)), s.bunDark, at(0, -HIP / 2, 0)]]);
@@ -142,6 +140,24 @@ export function hotdogParts(kind) {
     ...armParts,
   ]);
   return { body, leg, arms };
+}
+
+// The practice dummy: three moving boxes stacked up, taped, with a label
+// stripe on the front. No legs or arms (those parts are left empty).
+function boxStack() {
+  const B = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
+  const body = mergeParts([
+    [B(0.7, 0.55, 0.6, 0, 0.275, 0), '#b08a5a'],
+    [B(0.62, 0.5, 0.55, 0.03, 0.8, 0.02), '#a07a4a'],
+    [B(0.5, 0.42, 0.45, -0.02, 1.26, 0), '#b8925e'],
+    [B(0.72, 0.06, 0.12, 0, 0.55, 0), '#d8c890'], // packing tape
+    [B(0.64, 0.06, 0.12, 0.03, 1.05, 0.02), '#d8c890'],
+    [B(0.52, 0.06, 0.12, -0.02, 1.47, 0), '#d8c890'],
+    [B(0.4, 0.16, 0.01, 0, 0.3, -0.305), '#efe8cf'], // the label (marker pen on it)
+    [B(0.3, 0.03, 0.005, 0, 0.32, -0.312), '#2a2a2a'],
+  ]);
+  const none = () => mergeParts([[new THREE.BoxGeometry(0.001, 0.001, 0.001), '#b08a5a']]);
+  return { body, leg: none(), arms: none() };
 }
 
 // Kill chunks: bun, sausage and condiment bits (one cube, coloured per instance)

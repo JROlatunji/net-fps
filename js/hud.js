@@ -3,7 +3,7 @@
 // hit flash, the "Horde incoming" warning, the E prompt, the hurt flash and
 // the down overlay; and for Milestone 2 the objective (with its timer and the
 // cart's or boss's bar), Grace's subtitles, drink calls and the tally,
-// section title cards, the Cheers break, the intro's letterbox and the fade,
+// section title cards, the Cheers break, a letterbox (unused since the intro became played) and the fade,
 // and the Liquid Courage / I Do state. game.js calls it; it only changes the page.
 
 const $ = (id) => document.getElementById(id);

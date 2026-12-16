@@ -27,7 +27,7 @@ host runs, with one player.
 | js/combat.js | Groom kit, plus mash-E escapes, Liquid Courage (C) and I Do (Q) |
 | js/sim.js | Shared world: players, horde, combat, director, hazards, snapshots (solo = a co-op host with one player) |
 | js/game.js | Rendering, viewmodel, effects, input, HUD, events → sounds |
-| js/scenery.js, js/cutscene.js | Level 1 drawn from level1.js (textures, lamps, cars, cart, hazards); the intro camera |
+| js/scenery.js | Level 1 drawn from level1.js (textures, lamps, cars, carts and the cart guy, hazards, safe-room doors) |
 | js/models.js | Hotdog kinds, bottle, cork gun, pixel textures |
 | js/hud.js | HUD: objective and bar, subtitles, drink banner and tally, title cards, Cheers, letterbox, fade, skills |
 | js/touch.js | Phone controls, now with Cheers (Liquid Courage) and Skill (I Do) |
@@ -57,16 +57,14 @@ Questions 1–7 (Bruiser, Shieldbearer) answered one by one; the Groom then said
 "use Claude's pick for all remaining questions", so the rest are the picks below.
 
 - Pace: each section 3–5 min, so Level 1 is about 20–25 min (replaces 8–10).
-- Intro ends in the apartment; title card "Objective 1: get out of the building";
-  the brief's barrier-drop beats happen when you reach the block.
+- Intro: replaced by the Groom's change below (Dec 16 playtest).
 - Fade to black only for the train → ferry and ferry → Liberty Island; the rest is one walk.
-- Checkpoints (~9): the start of each section, plus just before the breaker,
-  the platform hold, the ferry defence and the boss.
+- Checkpoints: replaced by the safe rooms below (Dec 16 playtest).
 - Cart: rolls at walking pace while you're within 6 m, stops otherwise; 1000 HP;
   destroyed = objective fails, sip, back to the checkpoint.
 - Subway: hold the platform 90 s (countdown). Ferry: the cure cooks 2 min.
 - Starting area: walk-up on moving day, JANDALS / MARMITE / DO NOT OPEN (GRACE)
-  boxes as dummies, cooler, yellow circle. No Bryce in solo (his couch only).
+  moving boxes as dummies (just boxes, no hotdog statues), cooler. No Bryce in solo (his couch only).
   Photo booth waits for selfies.
 - Bratwurst Bruiser: 400 HP, 3 m/s, slam 75 with a 1 s wind-up; two heavies crack
   the bun, light hits do 25% until then.
@@ -93,11 +91,26 @@ Questions 1–7 (Bruiser, Shieldbearer) answered one by one; the Groom then said
 - Pickups: health packs +50, cork crates on side routes, no health regen.
 - Jaywalking: a "JAYWALKER" callout only. Taxis: moving taxis on the block that honk
   and send you and hotdogs flying.
-- Modules: level1.js replaced by the route; new director.js, nav.js, drinks.js, grace.js, cutscene.js.
+- Modules: level1.js replaced by the route; new director.js, nav.js, drinks.js, grace.js (cutscene.js was removed Dec 16: the intro is played).
 - Chili Dogfather moves (Claude's pick): ladle swipe 20 (0.6 s wind-up, every 2.2 s, close), ground slam 35 in 7 m
   with a knockdown (1.2 s wind-up, every 8 s), chili spray of 5 blobs 12 each (every 20 s), and the signature
   hot-sauce torch: a 2 s warning ring, then 80 in 5 m and a shot (every 25 s). Summons 20 Franks every 30 s.
   2 Sizzles at half health. 6000 HP.
+
+## The Groom's changes after his first M2 playtest (Dec 16, 2026)
+
+Beyond the brief (the brief has a safe starting area and holdouts only):
+
+- Safe house to safe house, like Left 4 Dead. Closed safe rooms with red doors;
+  a section starts when someone steps out, and the next safe room ends it
+  (doors shut, everyone inside is healed and revived). They are the checkpoints:
+  0 apartment, 1 walk-up lobby (the block), 2 laundromat (Canal St),
+  3 dim sum place (subway), 4 ferry cabin (ferry), 5 ticket booth (Liberty Island),
+  plus 6 just before the boss. A wipe restarts in the last safe room.
+- The intro is played, not watched: Grace sends you out for a hotdog, the squad
+  walks down to the regular cart guy out front, he says "The usual?", the cart
+  shakes, the hotdogs come out of it and up the manholes, the power goes.
+  No cutscene, no window view, no Liberty Island exposition.
 
 ## Solo tuning (Claude's picks while building M2)
 
@@ -121,12 +134,12 @@ Questions 1–7 (Bruiser, Shieldbearer) answered one by one; the Groom then said
 npm install
 npm run test:sim    # headless sim: 250-hotdog timing + the bot plays Level 1 (--god, --from N, --seed N, --minutes M)
 npm test            # browser checks; needs Playwright + Chromium (not updated for M2)
-npm start           # https://localhost:8081/ ; ?bot=1 test bot, ?horde=250 stress horde, ?cp=N start at checkpoint N (0–8)
+npm start           # https://localhost:8081/ ; ?bot=1 test bot, ?horde=250 stress horde, ?cp=N start at checkpoint N (0–6)
 ```
 
 Milestone 2 checks (Dec 16, cloud container, no Chromium): sim tick with 250 hotdogs 0.54 ms average, 4.5 ms worst;
 game.js frame (rendering stubbed) with 250 hotdogs 0.44 ms average; the bot finished Level 1 on 8 of 8 seeds when it can't
-go down (9–11 min game time); the real game.js (DOM and WebGL stubbed in Node) ran the whole level with no errors; a mortal bot wipes in Canal St over and over. Not run: browser screenshots, console
+go down (8–9 min game time after the safe-room change); the real game.js (DOM and WebGL stubbed in Node) ran the whole level with no errors; a mortal bot wipes in Canal St over and over. Not run: browser screenshots, console
 errors, real frame rate.
 
 ## Notes

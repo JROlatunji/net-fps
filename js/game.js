@@ -1,8 +1,9 @@
 // The game's renderer and controls (three.js): the scene, the camera, the
 // player's input, the Groom's first-person champagne bottle and cork gun,
 // the hotdog horde, other players, and every hit's feedback. Level 1 itself
-// is drawn by scenery.js, the intro's camera comes from cutscene.js, and the
-// director's state (objective, Grace's lines, drink calls) goes to the HUD.
+// is drawn by scenery.js (the intro is played, in first person, out at the
+// cart), and the director's state (objective, Grace's lines, drink calls)
+// goes to the HUD.
 //
 // One play path for solo and co-op: a session (sim.js localSession for solo,
 // net.js hostGame / joinGame for co-op) takes this player's inputs at 60 Hz
@@ -15,13 +16,12 @@
 
 import * as THREE from 'three';
 import { PLAYER, STEP_DT, localSession } from './sim.js';
-import { BREAKER, CAB, COOLER, CRATES, FERRY_CART, MANHOLES, PLAYER_START, SECTION_NAMES, STAGES } from './level1.js';
+import { BREAKER, CAB, COOLER, CRATES, FERRY_CART, GATE_NAMES, MANHOLES, PLAYER_START, ROOMS, SECTION_NAMES, STAGES } from './level1.js';
 import {
   AIMING, CHASING, CLIMBING, FOOTLONG, HOLDING, KINDS, LEAPING, PACKED, RECOVERING, SHAMBLING, STAGGERED, WINDING, createHorde, spawnHotdog,
 } from './horde.js';
 import { gateOn, setGates } from './geo.js';
 import { Scenery } from './scenery.js';
-import { introShot } from './cutscene.js';
 import { LINES } from './grace.js';
 import { WHY } from './drinks.js';
 import { ATTACKS, BOTTLE, CORK, CORK_GUN, HEAVY, KIT, LIGHT, PUSH } from './combat.js';
@@ -704,7 +704,7 @@ export class Game {
       sprint = sprint || m.sprint;
     }
     const atk = this.mouseDown || Boolean(held?.atk);
-    // E (or Use) pressed: skips the intro (the sim only listens during it)
+    // E (or Use) pressed (counted as sk too: the sim no longer uses it)
     const use = k.has('KeyE') || Boolean(held?.use);
     if (use && !this.usePrev) this.skipCount++;
     this.usePrev = use;
@@ -822,7 +822,7 @@ export class Game {
     const view = net.entities();
     const d = view['d:0'];
     // a client keeps its gates in step with the host's, so prediction collides the same
-    if (!net.isHost && d?.g) setGates({ barriers: d.g[0], canalGate: d.g[1], subwayGate: d.g[2], train: d.g[3] });
+    if (!net.isHost && d?.g) setGates(Object.fromEntries(GATE_NAMES.map((n, i) => [n, d.g[i]])));
     const me = view[net.myId];
     if (me) this.applyState(me); // predicted here, confirmed by the host
     const c = view[`c:${net.myId}`];
@@ -935,10 +935,9 @@ export class Game {
           this.hud.title(e.text);
           break;
         case 'stage':
-          if (!e.restart && STAGES[e.stage] && STAGES[e.stage].section !== STAGES[this.stage]?.section && e.stage !== 'intro') {
-            this.hud.title(SECTION_NAMES[STAGES[e.stage].section]);
-          }
+          if (!e.restart && !e.quiet && STAGES[e.stage] && e.sec !== this.sec) this.hud.title(SECTION_NAMES[e.sec]);
           this.stage = e.stage;
+          this.sec = e.sec;
           break;
         case 'checkpoint':
           this.hud.alert('Checkpoint', 2);
@@ -954,6 +953,22 @@ export class Game {
         case 'special':
           this.hud.alert(KINDS[e.kind]?.name ?? 'Special', 2.5);
           this.sound.sfx('alarm');
+          break;
+        case 'cartshake':
+          this.sound.sfx('clang', 0.5);
+          break;
+        case 'cartgreen':
+          this.shake = Math.max(this.shake, 0.15);
+          this.sound.sfx('alarm');
+          break;
+        case 'blackout':
+          this.blackT = 0.8;
+          this.shake = Math.max(this.shake, 0.2);
+          this.sound.sfx('power');
+          this.sound.horde();
+          break;
+        case 'safe':
+          this.sound.sfx('clang', 0.8);
           break;
         case 'shockwave':
           this.shake = Math.max(this.shake, 0.3);
@@ -1050,11 +1065,14 @@ export class Game {
 
     // the objective: its text, a timer or a count, and the cart's or the boss's bar
     const st = STAGES[d.st];
+    const section = SECTION_NAMES[d.sec] ?? '';
     let meta = '';
     if (d.tm >= 0) meta = `${Math.floor(d.tm / 60)}:${String(d.tm % 60).padStart(2, '0')}`;
     else if (d.pr >= 0 && (d.st === 'breaker' || d.st === 'train')) meta = `${Math.round(d.pr * 100)}%`;
     if (d.ph === 'peak') meta = meta ? `${meta} · Horde` : 'Horde';
-    this.hud.setObjective(st ? SECTION_NAMES[st.section] : '', st?.objective ?? '', meta);
+    // in a safe room: where you are, and what's next once you step out
+    if (d.sf) this.hud.setObjective(section, `Safe in ${ROOMS[d.rm]?.name ?? 'here'}. Step out when you're ready: ${st?.objective ?? ''}`, '');
+    else this.hud.setObjective(section, st?.objective ?? '', meta);
     if (d.boss) this.hud.setObjectiveBar(d.boss[0] / d.boss[1], 'The Chili Dogfather', true);
     else if (d.cart && d.cart[5]) this.hud.setObjectiveBar(d.cart[4] / 1000, d.cart[6] ? 'The cart · rolling' : 'The cart · stay close');
     else if (d.st === 'canal' || d.st === 'ferry') this.hud.setObjectiveBar(d.pr >= 0 ? d.pr : null, 'Progress');
@@ -1063,9 +1081,9 @@ export class Game {
     this.hud.setDrinks(mine[0], mine[1]);
     this.hud.setSkills(c.cg ?? 0, c.cgSec === d.sec, c.ido);
     this.hud.setCheers(d.ch);
-    this.hud.setCinematic(d.st === 'intro');
-    // the fade at the two rides (2.5 s: in, hold, out)
-    this.hud.setFade(d.fd > 0 ? clamp01(Math.min((2.5 - d.fd) / 0.7, d.fd / 0.7)) : 0);
+    // the fade at the two rides (2.5 s: in, hold, out), or the lights going out at the cart
+    if (this.blackT > 0) this.blackT -= 1 / 60;
+    this.hud.setFade(d.fd > 0 ? clamp01(Math.min((2.5 - d.fd) / 0.7, d.fd / 0.7)) : this.blackT > 0 ? 0.85 * clamp01(this.blackT / 0.4) : 0);
 
     // E prompts: what's in reach
     const p = this.pos;
@@ -1105,20 +1123,6 @@ export class Game {
   }
 
   syncCamera(dt = 0) {
-    const d = this.director;
-    if (d && d.st === 'intro') {
-      const shot = introShot(d.t);
-      this.camera.position.set(...shot.pos);
-      this.camera.lookAt(...shot.look);
-      this.inIntro = true;
-      this.weapon.visible = false;
-      return;
-    }
-    if (this.inIntro) {
-      this.inIntro = false;
-      this.weapon.visible = true;
-      this.camera.rotation.order = 'YXZ';
-    }
     const down = this.combat?.down;
     this.downT = down ? Math.min(1, this.downT + dt * 2) : 0;
     const eye = lerp(PLAYER.eye, 0.35, ease(this.downT));

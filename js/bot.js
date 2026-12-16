@@ -8,7 +8,7 @@
 // whatever is close (lights, heavies into a crowd, pushes when swarmed,
 // blocks wind-ups); mashes E when grabbed; steps out of hazards; shoots an
 // aiming sniper with the cork gun; refills at crates; uses Liquid Courage at
-// a peak and I Do when swamped or next to the boss; skips the intro.
+// a peak and I Do when swamped or next to the boss.
 
 import { BOTTLE, CORK_GUN } from './combat.js';
 import { CRATES } from './level1.js';
@@ -34,7 +34,6 @@ export class Bot {
     this.time = 0;
     this.stuckT = 0;
     this.last = null;
-    this.skipped = false;
     this.ferryPressed = 0;
   }
 
@@ -45,14 +44,6 @@ export class Bot {
     this.time += dt;
     const out = { f: 0, s: 0, yaw: this.yaw, pitch: this.pitch, sprint: false, aim: false, jump: false, dt, atk: false, blk: false, sw: this.sw, use: false, cg: this.cg, q: this.q, sk: this.sk };
     if (!me || !c || c.down || !d) return out;
-    if (d.st === 'intro') {
-      if (!this.skipped && d.t > 2) {
-        this.skipped = true;
-        this.sk++;
-      }
-      out.sk = this.sk;
-      return out;
-    }
     if (c.held) {
       // mash E to get free
       this.mash = (this.mash + 1) % 4;

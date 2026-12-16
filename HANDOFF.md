@@ -90,9 +90,11 @@ Updated 2026-12-16 (Milestone 2 built).
 - The Groom's melee is a champagne bottle (the Best Man class also gets one
   later). Dodge was cut entirely; the Groom's drink deflect is decided in M3 (it needs token drinks).
 - Level 1 was 8–10 minutes; for M2 the Groom made it 3–5 min a section
-  (about 20–25 min). The bot runs it in 9–11, so real pacing needs his playtest. Opening: apartment start → intro cutscene (in
-  M2) → fight down stairwell/roof/fire escape → the block, then the route:
-  bodega, Canal St, subway, ferry, Liberty Island.
+  (about 20–25 min). The bot runs it in 9–11, so real pacing needs his playtest. Opening (changed by the Groom, Dec 16): the apartment safe
+  room → walk down and out to the regular cart guy → the hotdogs come out of
+  his cart and the manholes → the block, then the route: bodega, Canal St,
+  subway, ferry, Liberty Island. He wants safe house to safe house (L4D style),
+  which the brief doesn't say: see `PROGRESS.md`.
 - Cocktail weenies dropped. Sizzles join the boss halfway (2 in co-op, 1
   solo). Chili Dogfather moves were Claude's pick (see `PROGRESS.md`).
 - Phone: no lunge on Attack yet (the brief has one; the handoff's phone
@@ -106,7 +108,7 @@ Updated 2026-12-16 (Milestone 2 built).
 
 ## Next, in order
 
-1. The Groom playtests Milestone 2 (`?cp=0`…`?cp=8` jumps to a checkpoint).
+1. The Groom playtests Milestone 2 (`?cp=0`…`?cp=6` starts in a safe room).
    Fix what he finds; then commit and wait for his OK. Grace's lines in
    `js/grace.js` are all DRAFT, for him and Grace to rewrite.
 2. Update `scripts/test-m1.mjs` for M2 (the menu text, the apartment start,

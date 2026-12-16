@@ -12,13 +12,13 @@
 // else in it: localSession() below drives the same world the host in net.js
 // drives.
 
-import { CHECKPOINTS, CRATES, PICKUPS, PLAYER_START, SOLID, STAGES } from './level1.js';
+import { CHECKPOINTS, CRATES, GATE_NAMES, PICKUPS, PLAYER_START, SOLID, TEST_SPOT } from './level1.js';
 import { boxes, eachBox, groundBase, setGates } from './geo.js';
 import { syncGates } from './nav.js';
 import { BOMBER, MAX_HORDE, SNIPER, AIMING, clearHorde, createHorde, damageHotdog, packHorde, stepHorde } from './horde.js';
 import { burst } from './specials.js';
 import { KIT, blocks, createCombat, hurtPlayer, packCombat, stepCombat } from './combat.js';
-import { createDirector, onEvent, packDirector, party, restartDirector, stepDirector, summon } from './director.js';
+import { createDirector, onEvent, packDirector, party, restartDirector, stageBounds, stepDirector, summon } from './director.js';
 import { createDrinks, drink, packDrinks } from './drinks.js';
 
 export const PLAYER = { radius: 0.35, height: 1.75, eye: 1.6, walk: 5.5, sprint: 8.5, jump: 7.2, gravity: 22 };
@@ -29,7 +29,7 @@ const STEP_UP = 0.45; // m a player walks up without jumping (stairs are 0.4)
 // Axis-aligned boxes the player collides with (the same boxes the map draws)
 export const COLLIDERS = SOLID;
 
-// k: speed multiplier (Liquid Courage); h: held still (grabbed, knocked down, a cutscene)
+// k: speed multiplier (Liquid Courage); h: held still (grabbed, knocked down)
 export function spawnState(x = PLAYER_START.x, z = PLAYER_START.z, y = PLAYER_START.y, yaw = PLAYER_START.yaw) {
   return { x, y, z, vx: 0, vy: 0, vz: 0, g: 1, yaw, pitch: 0, k: 1, h: 0 };
 }
@@ -166,7 +166,7 @@ export function parseInput(v) {
     blk: Boolean(v?.blk),
     sw: Math.round(num(v?.sw)) | 0,
     use: Boolean(v?.use),
-    // counters (a press is never lost or doubled): Liquid Courage, I Do, skip the cutscene
+    // counters (a press is never lost or doubled): Liquid Courage, I Do, and sk (the old intro skip, unused)
     cg: Math.round(num(v?.cg)) | 0,
     q: Math.round(num(v?.q)) | 0,
     sk: Math.round(num(v?.sk)) | 0,
@@ -278,12 +278,9 @@ function release(p) {
 // players (and everyone during the intro) don't move.
 export function applyInput(world, id, input) {
   const p = world.players.get(id) ?? addPlayer(world, id);
-  if (input.sk !== p.skSeen) {
-    p.skSeen = input.sk;
-    if (world.dir.stage === 'intro') world.dir.skip = true;
-  }
+  p.skSeen = input.sk; // (the old intro's skip: nothing to skip now)
   p.m.k = p.c.cg > 0 ? KIT.courageSpeed : 1;
-  p.m.h = p.c.down || p.c.held || p.c.kd > 0 || world.dir.stage === 'intro' ? 1 : 0;
+  p.m.h = p.c.down || p.c.held || p.c.kd > 0 ? 1 : 0;
   p.m = stepPlayer(p.m, input);
   stepCombat(world, p, input);
   flushEvents(world);
@@ -305,8 +302,9 @@ export function tickWorld(world, dt) {
   }
   stepDirector(world, dt);
   syncGates(world.gates, boxes());
-  if (world.dir.teleport >= 0) {
-    placeAll(world, CHECKPOINTS[world.dir.teleport]);
+  const tp = world.dir.teleport;
+  if (tp !== -1) {
+    placeAll(world, typeof tp === 'object' ? tp : CHECKPOINTS[tp]);
     world.dir.teleport = -1;
   }
 
@@ -330,7 +328,7 @@ export function tickWorld(world, dt) {
     events: world.events,
     hazards: world.hazards,
     rand: world.rand,
-    bounds: STAGES[world.dir.stage].bounds,
+    bounds: stageBounds(world),
     spawn: (kind, at, aggro) => summon(world, kind, at, aggro),
   });
   stepHazards(world, dt);
@@ -546,7 +544,7 @@ export function worldEntities(world, ids = null) {
   const hz = packHazards(world);
   out['d:0'] = {
     ...packDirector(world),
-    g: [world.gates.barriers, world.gates.canalGate, world.gates.subwayGate, world.gates.train],
+    g: GATE_NAMES.map((n) => (world.gates[n] ? 1 : 0)),
     hz: hz.a,
     lz: hz.lasers,
     tx: world.taxis.flatMap((t) => [Math.round(t.x * 100), Math.round(t.z * 100), t.dir]),
@@ -565,7 +563,7 @@ export function worldEntities(world, ids = null) {
 export function localSession({ name = 'Groom', hordeTarget = 0, seed = 1, startCp = -1 } = {}) {
   const world = createWorld({ seed, hordeTarget, startCp });
   const myId = 'solo';
-  addPlayer(world, myId, hordeTarget ? CHECKPOINTS[1] : startCp >= 0 ? CHECKPOINTS[startCp] : PLAYER_START);
+  addPlayer(world, myId, hordeTarget ? TEST_SPOT : startCp >= 0 ? CHECKPOINTS[startCp] : PLAYER_START);
   let acc = 0;
   return {
     myId,

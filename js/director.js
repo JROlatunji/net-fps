@@ -1,6 +1,7 @@
 // The director (no three.js): runs Level 1's stages in order, decides what
 // spawns where and when, moves the cart and the taxis, fires Grace's lines
-// and the Cheers breaks, and sets checkpoints. sim.js calls stepDirector once
+// and the Cheers breaks, opens and shuts the safe rooms' doors, and sets
+// checkpoints. sim.js calls stepDirector once
 // per world tick and onEvent for every event; the director writes only into
 // the world (gates, cart, taxis, horde, events, and a few flags sim.js acts
 // on: teleport, fail).
@@ -8,10 +9,17 @@
 // Pacing (approved, PROGRESS.md): 15 alive between peaks; a peak of about 60
 // from 2–3 directions; 20–40 s lulls; 2–3 minute cycles; one special at a
 // time (two at a peak); one elite a peak from the subway on.
+//
+// Safe rooms (level1.js ROOMS): a section starts in one with nothing alive
+// (d.wait); it starts for real when anyone standing steps out. After an
+// objective, 'regroup' sends everyone to the next one; when everyone
+// standing is inside, its door shuts, the horde outside is cleared and the
+// next section waits there. The intro is played: everyone walks out to the
+// regular cart guy's cart, and that's where the hotdogs come from.
 
 import {
-  ARENA_ENTER, BOSS_START, BREAKER, CAB, CART, CART_PATH, CART_PLATFORM, CHECKPOINTS, COOK, COOLER,
-  CROSSWALK, DUMMIES, FERRY_CART, PERCHES, PLATFORM, READY, SPAWNS, STAGES, TAXI, TAXI_LANES, TRAIN,
+  ARENA_ENTER, BLOCK_CART, BOSS_START, BREAKER, CAB, CART, CART_PATH, CART_PLATFORM, CHECKPOINTS, COOK, COOLER,
+  CROSSWALK, DUMMIES, FERRY_CART, MANHOLES, PERCHES, PLATFORM, ROOMS, SPAWNS, STAGES, TAXI, TEST_SPOT, TAXI_LANES, TRAIN,
 } from './level1.js';
 import {
   BOMBER, BOSS, BRUISER, DUMMY, FOOTLONG, FRANK, KINDS, LASSO, SHIELD, SIZZLE, SNIPER, WIENER,
@@ -19,10 +27,14 @@ import {
 } from './horde.js';
 import { resetSpecials } from './specials.js';
 import { drink } from './drinks.js';
-import { INTRO, INTRO_T, saysHotdog } from './grace.js';
+import { saysHotdog } from './grace.js';
 import { clearLine } from './geo.js';
 
-const CP_OF = { walkup: 0, block: 1, breaker: 2, canal: 3, subway: 4, hold: 5, ferry: 6, island: 7, boss: 8 };
+const CP_OF = { start: 0, block: 1, canal: 2, subway: 3, ferry: 4, island: 5, boss: 6 };
+// the safe room each section starts in (the block's only after a wipe: the first time, it starts at the cart)
+const ROOM_OF = { start: 0, block: 1, canal: 2, subway: 3, ferry: 4, island: 5 };
+// the walk-up's front door stays open while you're out on the block
+const FRONT_OPEN = new Set(['walkup', 'intro', 'block', 'breaker']);
 const GATES = {
   start: [1, 1, 1, 0], intro: [1, 1, 1, 0], walkup: [1, 1, 1, 0],
   block: [0, 1, 1, 0], breaker: [0, 1, 1, 0], canal: [0, 0, 1, 0],
@@ -30,7 +42,7 @@ const GATES = {
   ferry: [0, 0, 0, 1], island: [0, 0, 0, 1], boss: [0, 0, 0, 1], done: [0, 0, 0, 1],
 };
 const SPECIALS = {
-  walkup: [], block: [BOMBER, WIENER], breaker: [BOMBER, WIENER],
+  block: [BOMBER, WIENER], breaker: [BOMBER, WIENER],
   canal: [BOMBER, WIENER, SNIPER, LASSO], subway: [BOMBER, WIENER, LASSO], hold: [BOMBER, WIENER, LASSO],
   train: [WIENER, LASSO], ferry: [BOMBER, WIENER, SNIPER, LASSO], island: [BOMBER, WIENER, LASSO],
 };
@@ -39,7 +51,7 @@ const SHIELDS = new Set(['canal', 'subway', 'hold', 'train', 'ferry', 'island'])
 const ELITES = new Set(['subway', 'hold', 'train', 'ferry', 'island']);
 // generic horde sizes: between peaks, at a peak, in a lull
 const SIZE = {
-  walkup: [10, 22, 5], block: [15, 60, 6], breaker: [15, 60, 6], canal: [15, 60, 6],
+  block: [15, 60, 6], breaker: [15, 60, 6], canal: [15, 60, 6],
   subway: [12, 40, 5], hold: [25, 60, 10], train: [10, 25, 5], ferry: [15, 60, 6], island: [10, 30, 4],
 };
 // fewer hotdogs for a smaller party (by players in the game)
@@ -53,13 +65,15 @@ export function createDirector(world, { startCp = -1, test = 0 } = {}) {
     stage: 'start', t: 0, section: 0, timer: -1, progress: -1, cheers: 0, fade: 0, title: '', esb: 0,
     said: new Set(), lastSay: {}, phase: 'steady', phaseT: 0, cycleN: 0, queue: [], acc: 0,
     specialT: 12, rushT: 0, eliteDue: false, shieldDue: false, holdE: 0, cooking: false, done: false,
-    lastJay: -99, taxiT: 2, taxiLane: 0, bossId: 0, skip: false, ready: 0, next: null, nextT: 0,
+    lastJay: -99, taxiT: 2, taxiLane: 0, bossId: 0, next: null, nextT: 0,
     teleport: -1, coolerT: 0, used: new Map(), test,
+    wait: -1, left: -1, room: -1, from: null, after: null,
   };
   world.dir = d;
+  for (const r of ROOMS) world.gates[r.gate] = 1;
   if (test) {
     enter(world, 'block', { quiet: true });
-    d.teleport = 1;
+    d.teleport = TEST_SPOT;
   } else if (startCp >= 0) {
     enter(world, CHECKPOINTS[startCp].stage, { restart: true });
     d.teleport = startCp;
@@ -97,12 +111,20 @@ function setGates(world, stage) {
   Object.assign(world.gates, { barriers: b, canalGate: c, subwayGate: s, train: t });
 }
 
-function enter(world, stage, { restart = false, quiet = false } = {}) {
+// Which stage's hotdogs, spawns and gates apply (regroup borrows the last stage's)
+const pool = (d) => (d.stage === 'regroup' ? d.from : d.stage);
+export const stageBounds = (world) => STAGES[pool(world.dir)].bounds;
+
+function enter(world, stage, { restart = false, quiet = false, room = -1, from = null, after = null } = {}) {
   const d = world.dir;
-  const prev = d.stage;
   d.stage = stage;
   d.t = 0;
-  d.section = STAGES[stage].section;
+  d.room = room;
+  d.from = from;
+  d.after = after;
+  d.left = -1;
+  d.wait = ROOM_OF[stage] !== undefined && (stage !== 'block' || restart) ? ROOM_OF[stage] : -1;
+  d.section = STAGES[pool(d)].section;
   d.timer = -1;
   d.progress = -1;
   d.phase = 'steady';
@@ -111,7 +133,7 @@ function enter(world, stage, { restart = false, quiet = false } = {}) {
   d.specialT = 10;
   d.rushT = 24;
   d.said.clear();
-  setGates(world, stage);
+  setGates(world, pool(d));
   if (restart) {
     clearHorde(world.horde);
     resetSpecials();
@@ -121,27 +143,29 @@ function enter(world, stage, { restart = false, quiet = false } = {}) {
     d.fade = 0;
     d.next = null;
     d.done = false;
-    d.esb = CP_OF[stage] >= 3 ? 1 : 0;
+    d.esb = CP_OF[stage] >= CP_OF.canal ? 1 : 0;
   }
   const cp = CP_OF[stage];
   if (cp !== undefined && cp !== world.checkpoint) {
     world.checkpoint = cp;
     if (!restart) world.events.push({ k: 'checkpoint', cp });
   }
-  // the cart: rolling on Canal St, parked on the platform below, cooking on the ferry
+  // the cart: rolling on Canal St, parked on the platform below (already
+  // down there while you get to the dim sum place), cooking on the ferry
   world.cart = null;
-  if (stage === 'canal') world.cart = cart(CART_PATH[0].x, 0, CART_PATH[0].z, true);
-  if (stage === 'subway' || stage === 'hold' || stage === 'train') world.cart = cart(CART_PLATFORM.x, CART_PLATFORM.y, CART_PLATFORM.z, false);
-  if (stage === 'ferry') world.cart = cart(FERRY_CART.x, FERRY_CART.y, FERRY_CART.z, false);
+  const cs = stage === 'regroup' ? (after === 'subway' ? 'subway' : null) : stage;
+  if (cs === 'canal') world.cart = cart(CART_PATH[0].x, 0, CART_PATH[0].z, true);
+  if (cs === 'subway' || cs === 'hold' || cs === 'train') world.cart = cart(CART_PLATFORM.x, CART_PLATFORM.y, CART_PLATFORM.z, false);
+  if (cs === 'ferry') world.cart = cart(FERRY_CART.x, FERRY_CART.y, FERRY_CART.z, false);
   d.cooking = false;
   d.holdE = 0;
 
+  // the practice dummies: moving boxes in the apartment, until you're out at the cart
   if (stage === 'start') {
     for (const m of DUMMIES) spawnHotdog(world.horde, DUMMY, { kind: 'walk', x: m.x, y: m.y, z: m.z, spread: 0, yaw: 0 }, false, world.rand);
-  } else if (prev === 'start' || prev === 'intro') {
-    // (the dummies stay behind as moving boxes; out of the fight)
+  } else if (stage === 'intro') {
+    clearHorde(world.horde);
   }
-  if (stage === 'walkup' && !quiet) world.events.push({ k: 'title', text: 'Objective 1: get out of the building' });
   if (stage === 'block' && !restart && !quiet) {
     world.events.push({ k: 'barriers' });
     // the block opens: about 40 spread over the street, 15 rushing in from the north
@@ -167,14 +191,69 @@ function enter(world, stage, { restart = false, quiet = false } = {}) {
       spawnHotdog(world.horde, n % 6 === 0 ? FOOTLONG : FRANK, { kind: 'walk', x, y: -6, z: -79.7, spread: 0.3 }, false, world.rand);
     }
   }
-  world.events.push({ k: 'stage', stage, restart });
+  world.events.push({ k: 'stage', stage, restart, sec: d.section, quiet: stage === 'block' && !restart ? 1 : 0 });
+}
+
+// After an objective: everyone to safe room `room`; `after` starts there
+function goSafe(world, room, after) {
+  const from = world.dir.stage;
+  enter(world, 'regroup', { room, from, after });
+}
+
+const inBox = (p, b) => p.m.x > b.x0 && p.m.x < b.x1 && p.m.z > b.z0 && p.m.z < b.z1 && p.m.y > b.y0 && p.m.y < b.y1;
+const atDoor = (p, r, rad) => r.doors.some((o) => Math.hypot(p.m.x - o.x, p.m.z - o.z) < rad && Math.abs(p.m.y - o.y) < 1.5);
+const DOOR_R = 2.4; // walk this close to a door from inside and it opens (and clear of it to shut it)
+
+// Each tick: which doors are open
+function doors(world, d, standing) {
+  for (let i = 0; i < ROOMS.length; i++) {
+    const r = ROOMS[i];
+    let open = false;
+    if (d.wait === i) open = d.t > 1.5 && standing.some((p) => inBox(p, r.box) && atDoor(p, r, DOOR_R));
+    else if (d.stage === 'regroup' && d.room === i) open = true;
+    else if (d.left === i) open = true;
+    if (i === 1 && d.wait !== 1 && FRONT_OPEN.has(d.stage)) open = true;
+    world.gates[r.gate] = open ? 0 : 1;
+  }
+}
+
+// Everyone standing is inside the safe room, clear of the door: shut it.
+// Hotdogs that followed you in are killed, the rest are cleared away, and
+// anyone left down outside is brought in and helped up.
+function seal(world, d) {
+  const r = ROOMS[d.room];
+  const h = world.horde;
+  for (let i = 0; i < h.used; i++) {
+    if (!h.on[i] || h.kind[i] === BOSS) continue;
+    const p = { m: { x: h.x[i], y: h.y[i], z: h.z[i] } };
+    if (inBox(p, r.box)) damageHotdog(h, i, 1e6, h.x[i], h.z[i] + 1, 0, 0, world.events, null, 'door', world.time);
+  }
+  clearHorde(h);
+  d.queue.length = 0;
+  world.hazards.length = 0;
+  const at = CHECKPOINTS[r.cp];
+  let n = 0;
+  for (const p of world.players.values()) {
+    if (inBox(p, r.box) && !p.c.down) continue;
+    p.m.x = at.x + (n % 3) - 1;
+    p.m.z = at.z + Math.floor(n++ / 3) - 1;
+    p.m.y = at.y;
+    p.m.vx = p.m.vy = p.m.vz = 0;
+    p.c.down = 0;
+    p.c.hp = Math.max(p.c.hp, 50);
+    p.c.held = null;
+    p.c.kd = 0;
+  }
+  world.events.push({ k: 'safe', room: d.room });
+  world.events.push({ k: 'title', text: 'Safe room' });
+  enter(world, d.after);
 }
 
 function cart(x, y, z, live) {
   return { x, y, z, yaw: Math.PI / 2, hp: CART.hp, seg: 0, live, low: false };
 }
 
-const pickFrank = (world) => (FOOTLONGS.has(world.dir.stage) && world.rand() < 0.25 ? FOOTLONG : FRANK);
+const pickFrank = (world) => (FOOTLONGS.has(pool(world.dir)) && world.rand() < 0.25 ? FOOTLONG : FRANK);
 
 // A spawn point from the list, ideally 12–70 m from the nearest player and out of their sight
 function pickSpawn(world, list, standing) {
@@ -221,6 +300,21 @@ export function stepDirector(world, dt) {
     }
     return;
   }
+  doors(world, d, standing);
+  if (d.wait >= 0) {
+    // in a safe room: nothing happens until someone steps out
+    if (d.stage === 'start') STAGE_STEP.start(world, d, dt, standing);
+    const r = ROOMS[d.wait];
+    if (standing.some((p) => !inBox(p, r.box))) {
+      const left = d.wait;
+      if (d.stage === 'start') enter(world, 'walkup');
+      d.wait = -1;
+      d.t = 0;
+      d.left = left;
+      world.events.push({ k: 'leave', room: left });
+    }
+    return;
+  }
   STAGE_STEP[d.stage]?.(world, d, dt, standing);
   stepTaxis(world, d, dt);
   stepCart(world, d, dt, standing);
@@ -236,47 +330,57 @@ function presses(d, p) {
 const near = (p, at, r, dy = 1.5) => Math.hypot(p.m.x - at.x, p.m.z - at.z) <= r && Math.abs(p.m.y - at.y) <= dy;
 
 const STAGE_STEP = {
+  // the apartment (a safe room: see stepDirector)
   start(world, d, dt, standing) {
     if (d.t > 1) once(world, 'start1');
-    if (d.t > 9) once(world, 'start2');
-    if (d.t > 17) once(world, 'start3');
+    if (d.t > 10) once(world, 'start2');
+    if (d.t > 19) once(world, 'start3');
     for (const p of standing) {
       if (presses(d, p) > 0 && near(p, COOLER, COOLER.reach) && d.coolerT <= 0) {
         d.coolerT = 3;
         drink(world, p.id, 'sip', 'cooler');
       }
     }
-    const all = standing.length > 0 && standing.every((p) => near(p, READY, READY.r, 1));
-    d.ready = all ? d.ready + dt : 0;
-    if (d.ready >= 1) {
-      d.ready = 0;
-      enter(world, 'intro');
-    }
   },
-  intro(world, d) {
-    for (const [at, id] of INTRO) if (d.t >= at) once(world, id);
-    if (d.t >= INTRO_T || d.skip) {
-      d.skip = false;
-      // the dummies go (out of the fight)
-      clearHorde(world.horde);
-      enter(world, 'walkup');
-    }
-  },
+  // down the stairs and out to the cart: when everyone standing is there, the intro
   walkup(world, d, dt, standing) {
-    if (d.t > 1.5) once(world, 'walk1');
-    if (standing.some((p) => p.m.y > 12.5)) once(world, 'walk2');
-    generic(world, d, dt, standing);
-    if (standing.some((p) => p.m.y < 1 && p.m.z < 43.6 && Math.abs(p.m.x) < 7.2)) enter(world, 'block');
+    if (standing.some((p) => p.m.y < 1 && p.m.z < 44.2)) once(world, 'walk1');
+    const there = standing.length > 0 && standing.every((p) => near(p, BLOCK_CART, BLOCK_CART.near, 1));
+    if (there) enter(world, 'intro');
+  },
+  // the intro, played out at the cart: "The usual?", the cart shakes, one
+  // climbs out of it, the power goes, they come up out of the manholes and
+  // pile against the barriers, which go
+  intro(world, d) {
+    const beat = (t, id, fn) => {
+      if (d.t < t || d.said.has(id)) return;
+      d.said.add(id);
+      fn();
+    };
+    beat(0.4, 'cart1', () => say(world, 'cart1'));
+    beat(2.2, 'shake', () => world.events.push({ k: 'cartshake' }));
+    beat(4.6, 'green', () => {
+      world.events.push({ k: 'cartgreen' });
+      spawnHotdog(world.horde, FRANK, { kind: 'hole', x: BLOCK_CART.x, y: 0, z: BLOCK_CART.z - 1.1, spread: 0 }, true, world.rand);
+    });
+    beat(5.4, 'intro1', () => say(world, 'intro1'));
+    beat(7, 'dark', () => {
+      world.events.push({ k: 'blackout' });
+      for (const m of MANHOLES.slice(0, 3)) {
+        for (let n = 0; n < 4; n++) spawnHotdog(world.horde, FRANK, { kind: 'hole', x: m.x, y: 0, z: m.z, spread: 0.3 }, true, world.rand);
+      }
+    });
+    beat(8, 'intro2', () => say(world, 'intro2'));
+    beat(10, 'card', () => world.events.push({ k: 'title', text: 'Hotdog Apocalypse' }));
+    if (d.t >= 13) {
+      enter(world, 'block');
+      world.events.push({ k: 'title', text: 'Objective 1: restore power at the bodega' });
+    }
   },
   block(world, d, dt, standing) {
     if (d.t > 1) once(world, 'block1');
     if (d.t > 7) once(world, 'block2');
     generic(world, d, dt, standing);
-    // into the bodega: a checkpoint; down at the breaker: the hold
-    if (world.checkpoint < 2 && standing.some((p) => p.m.x < -7.4 && p.m.x > -18.7 && p.m.z > -7.7 && p.m.z < 1.7 && p.m.y > -0.5)) {
-      world.checkpoint = 2;
-      world.events.push({ k: 'checkpoint', cp: 2 });
-    }
     if (standing.some((p) => near(p, BREAKER, BREAKER.reach + 1))) enter(world, 'breaker');
   },
   breaker(world, d, dt, standing) {
@@ -302,8 +406,15 @@ const STAGE_STEP = {
       d.esb = 1;
       say(world, 'breaker2');
       cheers(world);
-      enter(world, 'canal');
+      goSafe(world, 2, 'canal');
     }
+  },
+  // to the next safe room, with the last stage's hotdogs still coming
+  regroup(world, d, dt, standing) {
+    if (d.t > 4) once(world, `safe${d.room}`);
+    generic(world, d, dt, standing);
+    const r = ROOMS[d.room];
+    if (standing.length && standing.every((p) => inBox(p, r.box) && !atDoor(p, r, DOOR_R))) seal(world, d);
   },
   canal(world, d, dt, standing) {
     if (d.t > 2) once(world, 'canal1');
@@ -313,7 +424,7 @@ const STAGE_STEP = {
       // at the lift: down to the subway
       say(world, 'canal4');
       cheers(world);
-      enter(world, 'subway');
+      goSafe(world, 3, 'subway');
     }
   },
   subway(world, d, dt, standing) {
@@ -355,7 +466,7 @@ const STAGE_STEP = {
     if (d.holdE >= CAB.hold) {
       d.fade = 2.5;
       world.events.push({ k: 'fade' });
-      d.next = { stage: 'ferry', cp: 6 };
+      d.next = { stage: 'ferry', cp: CP_OF.ferry };
       d.nextT = 1.2;
     }
   },
@@ -386,7 +497,7 @@ const STAGE_STEP = {
       cheers(world);
       d.fade = 2.5;
       world.events.push({ k: 'fade' });
-      d.next = { stage: 'island', cp: 7 };
+      d.next = { stage: 'island', cp: CP_OF.island };
       d.nextT = 1.2;
     }
   },
@@ -442,10 +553,11 @@ function killAll(world, cause) {
 // steady (15 alive, 50–70 s) → peak (about 60 from 2–3 directions, 25 s) →
 // lull (6 alive, 20–40 s) → steady ...; specials on their own timer.
 function generic(world, d, dt, standing, cartShare = 0) {
-  const size = (SIZE[d.stage] ?? [12, 40, 5]).map((v) => Math.round(v * party(world)));
+  const st = pool(d);
+  const size = (SIZE[st] ?? [12, 40, 5]).map((v) => Math.round(v * party(world)));
   if (d.cheers > 0) return; // (nobody new during a Cheers break)
   d.phaseT += dt;
-  const list = SPAWNS[d.stage];
+  const list = SPAWNS[st];
   if (d.phase === 'steady' && d.phaseT > 50 + (d.cycleN % 3) * 10) {
     d.phase = 'peak';
     d.phaseT = 0;
@@ -457,8 +569,8 @@ function generic(world, d, dt, standing, cartShare = 0) {
       const at = pickSpawn(world, list, standing);
       for (let k = 0; k < Math.ceil(n / groups); k++) d.queue.push({ kind: pickFrank(world), at, aggro: true, tgt: world.rand() < cartShare ? 1 : 0 });
     }
-    if (SHIELDS.has(d.stage)) d.queue.push({ kind: SHIELD, at: pickSpawn(world, list, standing), aggro: true });
-    if (ELITES.has(d.stage)) d.queue.push({ kind: BRUISER, at: pickSpawn(world, list, standing), aggro: true });
+    if (SHIELDS.has(st)) d.queue.push({ kind: SHIELD, at: pickSpawn(world, list, standing), aggro: true });
+    if (ELITES.has(st)) d.queue.push({ kind: BRUISER, at: pickSpawn(world, list, standing), aggro: true });
     world.events.push({ k: 'peak' });
   } else if (d.phase === 'peak' && d.phaseT > 25) {
     d.phase = 'lull';
@@ -475,7 +587,7 @@ function generic(world, d, dt, standing, cartShare = 0) {
 // Keep `want` alive: queue more (at `rate` a second) from the stage's spawn points
 function topUp(world, standing, want, rate, aggro, cartShare = 0) {
   const d = world.dir;
-  const list = SPAWNS[d.stage] ?? SPAWNS.block;
+  const list = SPAWNS[pool(d)] ?? SPAWNS.block;
   if (!standing.length || !list) return;
   d.topAcc = (d.topAcc ?? 0) + rate * TICK_GUESS;
   while (d.topAcc >= 1) {
@@ -494,7 +606,7 @@ function rush(world, standing, n, list) {
 
 // Specials: one at a time (two during a peak), from the kinds this stage allows
 function specials(world, d, dt, standing) {
-  const kinds = SPECIALS[d.stage];
+  const kinds = SPECIALS[pool(d)];
   if (!kinds?.length) return;
   d.specialT -= dt;
   if (d.specialT > 0) return;
@@ -509,11 +621,11 @@ function specials(world, d, dt, standing) {
     if (k === SNIPER) snipers++;
   }
   if (alive >= (d.phase === 'peak' ? 2 : 1)) return;
-  const perches = PERCHES[d.stage] ?? [];
-  const pool = kinds.filter((k) => k !== SNIPER || snipers < perches.length);
-  if (!pool.length) return;
-  const kind = pool[Math.floor(world.rand() * pool.length)];
-  const at = kind === SNIPER ? perches[snipers % perches.length] : pickSpawn(world, SPAWNS[d.stage], standing);
+  const perches = PERCHES[pool(d)] ?? [];
+  const choice = kinds.filter((k) => k !== SNIPER || snipers < perches.length);
+  if (!choice.length) return;
+  const kind = choice[Math.floor(world.rand() * choice.length)];
+  const at = kind === SNIPER ? perches[snipers % perches.length] : pickSpawn(world, SPAWNS[pool(d)], standing);
   if (!at) return;
   spawnHotdog(h, kind, at, kind !== SNIPER, world.rand);
   world.events.push({ k: 'special', kind });
@@ -588,7 +700,8 @@ function progressOf(c) {
 export const walkSignal = (time) => time % CROSSWALK.cycle < CROSSWALK.cycle / 2;
 
 function stepTaxis(world, d, dt) {
-  const active = (d.stage === 'block' || d.stage === 'breaker') && d.cheers <= 0;
+  const st = pool(d);
+  const active = (st === 'block' || st === 'breaker') && d.cheers <= 0;
   if (active) {
     d.taxiT -= dt;
     if (d.taxiT <= 0) {
@@ -668,7 +781,9 @@ export function packDirector(world) {
     boss,
     ph: d.phase,
     goal: goalOf(world),
-    hold: HOLD_STAGES.has(d.stage) || (d.stage === 'ferry' && !d.cooking) ? 1 : 0,
+    hold: d.wait < 0 && (HOLD_STAGES.has(d.stage) || (d.stage === 'ferry' && !d.cooking)) ? 1 : 0,
+    sf: d.wait >= 0 ? 1 : 0,
+    rm: d.stage === 'regroup' ? d.room : d.wait,
   };
 }
 const HOLD_STAGES = new Set(['breaker', 'train']);
@@ -676,9 +791,18 @@ const HOLD_STAGES = new Set(['breaker', 'train']);
 // Where the objective is (the HUD's marker; the test bot's destination): [x, y, z]
 function goalOf(world) {
   const d = world.dir;
+  if (d.wait >= 0) {
+    // out of the safe room: up to its door, which opens, then through it
+    const r = ROOMS[d.wait];
+    const g = world.gates[r.gate] ? r.in : r.out;
+    return [g.x, g.y, g.z];
+  }
   switch (d.stage) {
-    case 'start': return [READY.x, READY.y, READY.z];
-    case 'walkup': return [-4.5, 0, 42];
+    case 'walkup': return [BLOCK_CART.x, 0, BLOCK_CART.z + 1.5];
+    case 'regroup': {
+      const at = CHECKPOINTS[ROOMS[d.room].cp];
+      return [at.x, at.y, at.z];
+    }
     case 'block': return [BREAKER.x + 1.2, BREAKER.y, BREAKER.z];
     case 'breaker': return [BREAKER.x + 1.2, BREAKER.y, BREAKER.z];
     case 'canal': return world.cart ? [world.cart.x - 2, 0, world.cart.z] : null;
@@ -699,6 +823,6 @@ function goalOf(world) {
 // kind at a point, or at one of the stage's spawn points
 export function summon(world, kind, at, aggro) {
   const standing = [...world.players.values()].filter((p) => !p.c.down);
-  const where = at ?? pickSpawn(world, SPAWNS[world.dir.stage] ?? SPAWNS.island, standing);
+  const where = at ?? pickSpawn(world, SPAWNS[pool(world.dir)] ?? SPAWNS.island, standing);
   if (where) world.dir.queue.push({ kind, at: where, aggro });
 }

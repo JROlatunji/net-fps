@@ -1,37 +1,34 @@
 // Grace's lines for Level 1, shown as subtitles (no voice yet). All DRAFT:
 // written by Claude for the Groom and Grace to rewrite. The director
-// (director.js) fires them by id; the HUD shows the text. Any line with
+// (director.js) fires them by id; the HUD shows the text with the speaker. Any line with
 // "hotdog" in it is a sip (drinks.js), so the words matter.
 
 export const DRAFT = true;
 
 export const LINES = {
-  // the apartment, before the intro
-  start1: ['Grace', 'Moving day! Have a go on the boxes before they go in the van. Click to swing, hold it for a big one.'],
-  start2: ['Grace', 'Right click blocks. Block and click shoves. The cooler is for practice sips only.'],
-  start3: ['Grace', 'Stand in the yellow circle when you\'re ready.'],
-  // the intro
-  intro1: ['Grace', 'Babe. Look out the window.'],
-  intro2: ['Grace', 'The whole city is crawling with hotdogs. Actual hotdogs. With legs.'],
-  intro3: ['Grace', 'The news says it started on Liberty Island. Some guy with a chili pot. They\'re calling him the Chili Dogfather.'],
-  intro4: ['Grace', 'There\'s a cart guy on Canal Street who says he can cook a cure. Get him to the ferry.'],
-  intro5: ['Grace', 'The wedding is in a week. I am not getting married in a city full of franks.'],
-  intro6: ['Grace', 'And don\'t open the box with my name on it. Til death do us part, remember?'],
-  // the walk-up
-  walk1: ['Grace', 'They\'re in the lobby. Go up, not down. The fire escape is off the roof, out the front.'],
-  walk2: ['Grace', 'Good. Now down the ladder and onto the street.'],
+  // the apartment (a safe room): the brief's line first
+  start1: ['Grace', 'You\'ve had a hotdog every day since we landed. Go get one. And bring Bryce.'],
+  start2: ['Grace', 'Warm up on the boxes if you like. Click to swing, hold it for a big one. Right click blocks.'],
+  start3: ['Grace', 'The cooler is for practice sips only. Your cart guy is out the front door.'],
+  // out front, at the regular cart guy's cart (the intro, played)
+  walk1: ['Grace', 'There he is. Same spot as always.'],
+  cart1: ['Cart guy', 'The usual?'],
+  intro1: ['Grace', 'You went out for ONE hotdog.'],
+  intro2: ['Grace', 'And there goes the power. They\'re coming up out of the manholes.'],
   // the block
   block1: ['Grace', 'Those barriers were never going to hold. The power\'s out on the whole block.'],
   block2: ['Grace', 'The breaker is in the bodega basement. Get the lights back on.'],
   jay: ['Cabbie', 'JAYWALKER!'],
   breaker1: ['Grace', 'Keep holding it. Every hotdog in Chinatown heard that.'],
   breaker2: ['Grace', 'Lights on! The Empire State has gone mustard and ketchup. Romantic.'],
+  safe2: ['Grace', 'There\'s a laundromat at the top of the block. Red door. Get in and it shuts behind you.'],
   // Canal St
-  canal1: ['Grace', 'That\'s the cart guy. Stay close and he keeps rolling. Leave him and he stops.'],
+  canal1: ['Grace', 'Another cart guy. This one says he can cook a cure. Stay close and he keeps rolling.'],
   canal2: ['Grace', 'Mustard on the rooftops. When you see a laser, block it or get behind something.'],
   canal3: ['Grace', 'They\'re eating the cart!'],
   canalFail: ['Grace', 'You let them eat the cart. Again, from the top.'],
-  canal4: ['Grace', 'He made it to the lift. Down to the subway.'],
+  canal4: ['Grace', 'He made it to the lift. He\'ll meet you on the platform.'],
+  safe3: ['Grace', 'The dim sum place across the street. Red door. Catch your breath, then the subway.'],
   // the subway
   sub1: ['Grace', 'Down to the platform. The train is coming. Probably.'],
   sub2: ['Grace', 'Ninety seconds. Hold the platform.'],
@@ -54,17 +51,6 @@ export const LINES = {
   // when you go down, now and then
   down1: ['Grace', 'Get up. You promised me a first dance.'],
 };
-
-// The intro: [seconds in, line id]. It lasts INTRO_T s unless skipped.
-export const INTRO = [
-  [1.5, 'intro1'],
-  [5, 'intro2'],
-  [10, 'intro3'],
-  [16, 'intro4'],
-  [21, 'intro5'],
-  [25, 'intro6'],
-];
-export const INTRO_T = 30;
 
 // Does this line make everyone sip? (Grace says "hotdog")
 export const saysHotdog = (id) => /hotdog/i.test(LINES[id]?.[1] ?? '') && LINES[id]?.[0] === 'Grace';

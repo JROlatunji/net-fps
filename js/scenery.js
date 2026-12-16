@@ -3,11 +3,13 @@
 // skyline), the lamps for the section you're in, and what the director moves
 // around: the cart, the taxis, the train and the gates, hazards (mustard
 // clouds, fire, chili, the torch, the slam), sniper lasers, pickups, cork
-// crates, the yellow ready circle and the objective marker. Static boxes are
+// crates, the regular cart guy and his cart out front (the intro: it
+// shakes, then glows green), the safe rooms' red doors and the objective
+// marker. Static boxes are
 // merged per material, so the whole level is a few dozen draw calls.
 
 import * as THREE from 'three';
-import { BOXES, COOLER, CRATES, DECOR, GROUNDS, PICKUPS, READY, TORCH } from './level1.js';
+import { BLOCK_CART, BOXES, COOLER, CRATES, DECOR, GROUNDS, PICKUPS, TORCH } from './level1.js';
 import * as models from './models.js';
 
 // kind → how it's drawn: a texture (t, tiled every s metres) or a colour (c)
@@ -27,6 +29,7 @@ const LOOK = {
   wheelhouse: { t: 'orange', s: 3 }, seawall: { t: 'stone', s: 3 }, stone: { t: 'stone', s: 3 },
   parapet: { t: 'stone', s: 2 }, pedestal: { t: 'stone', s: 4 }, planter: { t: 'stone', s: 2 },
   statue: { t: 'copper', s: 3 }, torcharm: { t: 'copper', s: 2 },
+  door: { c: '#9a1c14' }, booth: { t: 'plaster', s: 3 },
 };
 const GROUND_LOOK = {
   asphalt: 'asphalt', sidewalk: 'sidewalk', concrete: 'concrete', floorboards: 'wood', shopfloor: 'lino',
@@ -144,6 +147,7 @@ export class Scenery {
       groups.get(k).geos.push(geo);
     };
     for (const b of BOXES) {
+      if (b.kind === 'blockcart') continue; // (drawn as the cart: buildCart)
       if (b.kind === 'car') {
         this.add(this.car(b, b.style === 1));
         continue;
@@ -234,10 +238,7 @@ export class Scenery {
       mesh.position.set(c.x, (c.y ?? 0) + 0.3, c.z);
       return this.add(mesh);
     });
-    // the ready circle (the apartment) and the objective marker
-    this.ready = new THREE.Mesh(new THREE.RingGeometry(READY.r - 0.12, READY.r, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xf2d22a, transparent: true, opacity: 0.85 }));
-    this.ready.position.set(READY.x, READY.y + 0.03, READY.z);
-    this.scene.add(this.ready);
+    // the objective marker
     this.marker = new THREE.Mesh(
       new THREE.OctahedronGeometry(0.22, 0),
       new THREE.MeshBasicMaterial({ color: 0xf2d22a, depthTest: false, transparent: true, opacity: 0.85, fog: false }),
@@ -323,6 +324,52 @@ export class Scenery {
     this.steam = new THREE.Mesh(new THREE.SphereGeometry(0.4, 5, 3), new THREE.MeshBasicMaterial({ color: 0xe8e0c8, transparent: true, opacity: 0.4 }));
     this.steam.visible = false;
     this.scene.add(this.steam);
+
+    // the regular cart guy's cart out front (lengthwise along x), and him behind it
+    this.blockCart = new THREE.Mesh(geo, this.game.lambert({ vertexColors: true }));
+    this.blockCart.rotation.y = Math.PI / 2;
+    this.blockCart.position.set(BLOCK_CART.x, BLOCK_CART.y, BLOCK_CART.z);
+    this.scene.add(this.blockCart);
+    this.cartGlow = new THREE.PointLight(0x7aff3a, 0, 7, 2);
+    this.cartGlow.position.set(BLOCK_CART.x, 1.6, BLOCK_CART.z);
+    this.scene.add(this.cartGlow);
+    const P = (w, h, dd, x, y, z) => new THREE.BoxGeometry(w, h, dd).translate(x, y, z);
+    this.cartGuy = new THREE.Mesh(models.mergeParts([
+      [P(0.16, 0.8, 0.18, 0.12, 0.4, 0), '#2a2a34'], // legs
+      [P(0.16, 0.8, 0.18, -0.12, 0.4, 0), '#2a2a34'],
+      [P(0.5, 0.7, 0.28, 0, 1.15, 0), '#b8261c'], // shirt
+      [P(0.42, 0.6, 0.02, 0, 1.05, 0.15), '#efe8dc'], // apron
+      [P(0.12, 0.6, 0.12, 0.32, 1.15, 0.05), '#b8261c'], // arms
+      [P(0.12, 0.6, 0.12, -0.32, 1.15, 0.05), '#b8261c'],
+      [P(0.26, 0.28, 0.26, 0, 1.66, 0), '#c8906a'], // head
+      [P(0.3, 0.1, 0.3, 0, 1.85, 0), '#efe8dc'], // paper hat
+    ]), this.game.lambert({ vertexColors: true }));
+    this.scene.add(this.cartGuy);
+  }
+
+  // The cart out front, and its guy: d.st and d.t tell where the intro is
+  updateBlockCart(d, time) {
+    const st = d.st;
+    const t = d.t ?? 0;
+    const before = st === 'start' || st === 'walkup';
+    const shaking = st === 'intro' && t >= 2.2 && t < 7;
+    const green = !before && !(st === 'intro' && t < 4.6);
+    this.blockCart.visible = d.sec <= 1;
+    this.blockCart.position.set(BLOCK_CART.x, BLOCK_CART.y, BLOCK_CART.z);
+    this.blockCart.rotation.z = 0;
+    if (shaking) {
+      const k = Math.min(1, (t - 2.2) / 2);
+      this.blockCart.position.x += Math.sin(time * 41) * 0.05 * k;
+      this.blockCart.position.y += Math.abs(Math.sin(time * 33)) * 0.06 * k;
+      this.blockCart.rotation.z = Math.sin(time * 27) * 0.04 * k;
+    }
+    this.blockCart.material.color.setRGB(green ? 0.55 : 1, 1, green ? 0.45 : 1);
+    this.cartGlow.intensity = green && d.sec <= 1 ? 4 + Math.sin(time * 5) * 1.5 : 0;
+    // he serves, steps back as it shakes, then runs off up the street
+    const run = st === 'intro' ? Math.max(0, t - 4.8) : 0;
+    this.cartGuy.visible = before || (st === 'intro' && t < 8);
+    this.cartGuy.position.set(BLOCK_CART.x + (st === 'intro' && t > 2.2 ? 0.8 : 0), 0, BLOCK_CART.z - 1.25 - run * 5);
+    this.cartGuy.rotation.y = run > 0 ? Math.PI : 0;
   }
 
   buildHazards() {
@@ -380,9 +427,13 @@ export class Scenery {
       const on = gateOn(gate);
       for (const m of meshes) m.visible = on;
     }
-    this.ready.visible = d.st === 'start';
-    this.ready.material.opacity = 0.6 + Math.sin(time * 4) * 0.25;
-    this.coolerGlow.visible = d.sec === 0;
+    this.updateBlockCart(d, time);
+    // the power cuts out front in the intro
+    if (d.sec === 0) {
+      const dark = d.st === 'intro' && d.t >= 7;
+      this.lights[4].intensity = this.lights[5].intensity = dark ? 0 : 45;
+    } else if (this.lights[4].intensity === 0) this.lights[4].intensity = this.lights[5].intensity = 45;
+    this.coolerGlow.visible = d.sec === 0 && (d.st === 'start' || d.st === 'walkup');
     this.flame.scale.y = 1 + Math.sin(time * 11) * 0.08;
     if (this.water) this.water.material.map.offset.set(time * 0.01, time * 0.006);
 
@@ -481,7 +532,7 @@ export class Scenery {
 
     // the objective marker, floating over the goal
     const g = d.goal;
-    this.marker.visible = Boolean(g) && d.st !== 'intro' && d.st !== 'start';
+    this.marker.visible = Boolean(g) && d.st !== 'intro';
     if (this.marker.visible) {
       this.marker.position.set(g[0], g[1] + 2.4 + Math.sin(time * 3) * 0.12, g[2]);
       this.marker.rotation.y = time * 2;

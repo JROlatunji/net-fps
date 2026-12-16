@@ -3,7 +3,7 @@
 // = sprint), drag on the right half to look, and buttons under the right
 // thumb. Attack works like the mouse: tap = light, hold 0.6 s = heavy,
 // attack while blocking = push; Cheers is Liquid Courage, Skill is I Do,
-// Use skips the intro. Dragging from Attack or Block also turns the
+// Use is E. Dragging from Attack or Block also turns the
 // view, so you can aim while swinging or blocking.
 //
 // It only fills in state; game.sampleInput reads it alongside the keys, so
