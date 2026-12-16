@@ -17,13 +17,14 @@ Read these first, don't expect them repeated here:
 
 - `PROGRESS.md`: milestone checklist, where each file lives, every approved
   Milestone 1 number, the phone-control decisions, how to test.
+- `INSTRUCTIONS.md`: the Groom's brief (the game design is its Part 2).
 - `README.md`: net-fps as it was (running, NET, the anchor, the F4 panel).
 - `git log claude/m1-solo-combat`: what each commit did.
 - `scripts/test-m1.mjs`: what `npm test` checks.
 
-The Groom's full brief, `INSTRUCTIONS.md`, was uploaded into the chat and is
-**not in the repo**. Ask him to upload it again; the rules below are the
-ones that matter most, not a substitute for it.
+The Groom's full brief is `INSTRUCTIONS.md` (in the repo root since
+2026-12-16). Read it in full; the rules below are a reminder, not a
+substitute for it.
 
 ## State right now
 
