@@ -108,7 +108,7 @@ Updated 2026-12-16 (Milestone 2 built).
 
 ## Next, in order
 
-1. The Groom playtests Milestone 2 (`?cp=0`…`?cp=6` starts in a safe room).
+1. The Groom playtests Milestone 2 (`?cp=0`…`?cp=8` jumps to a checkpoint).
    Fix what he finds; then commit and wait for his OK. Grace's lines in
    `js/grace.js` are all DRAFT, for him and Grace to rewrite.
 2. Update `scripts/test-m1.mjs` for M2 (the menu text, the apartment start,

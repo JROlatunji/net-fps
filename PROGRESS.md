@@ -59,7 +59,8 @@ Questions 1–7 (Bruiser, Shieldbearer) answered one by one; the Groom then said
 - Pace: each section 3–5 min, so Level 1 is about 20–25 min (replaces 8–10).
 - Intro: replaced by the Groom's change below (Dec 16 playtest).
 - Fade to black only for the train → ferry and ferry → Liberty Island; the rest is one walk.
-- Checkpoints: replaced by the safe rooms below (Dec 16 playtest).
+- Checkpoints (9): the start of each section, plus just before the breaker,
+  the platform hold, the ferry defence and the boss. Since Dec 16 the section starts are safe rooms (below).
 - Cart: rolls at walking pace while you're within 6 m, stops otherwise; 1000 HP;
   destroyed = objective fails, sip, back to the checkpoint.
 - Subway: hold the platform 90 s (countdown). Ferry: the cure cooks 2 min.
@@ -103,14 +104,16 @@ Beyond the brief (the brief has a safe starting area and holdouts only):
 
 - Safe house to safe house, like Left 4 Dead. Closed safe rooms with red doors;
   a section starts when someone steps out, and the next safe room ends it
-  (doors shut, everyone inside is healed and revived). They are the checkpoints:
-  0 apartment, 1 walk-up lobby (the block), 2 laundromat (Canal St),
-  3 dim sum place (subway), 4 ferry cabin (ferry), 5 ticket booth (Liberty Island),
-  plus 6 just before the boss. A wipe restarts in the last safe room.
+  (doors shut, everyone inside is healed and revived). Checkpoints: 0 apartment,
+  1 walk-up lobby (the block), 2 the bodega (before the breaker), 3 laundromat
+  (Canal St), 4 dim sum place (subway), 5 the platform (before the hold),
+  6 ferry cabin (ferry), 7 ticket booth (Liberty Island), 8 before the boss.
+  The safe rooms are 0, 1, 3, 4, 6 and 7. A wipe restarts at the last checkpoint.
 - The intro is played, not watched: Grace sends you out for a hotdog, the squad
   walks down to the regular cart guy out front, he says "The usual?", the cart
   shakes, the hotdogs come out of it and up the manholes, the power goes.
-  No cutscene, no window view, no Liberty Island exposition.
+  No cutscene, no window view, no Liberty Island exposition. The yellow ready
+  circle went too: stepping out of the apartment starts it.
 
 ## Solo tuning (Claude's picks while building M2)
 
@@ -134,7 +137,7 @@ Beyond the brief (the brief has a safe starting area and holdouts only):
 npm install
 npm run test:sim    # headless sim: 250-hotdog timing + the bot plays Level 1 (--god, --from N, --seed N, --minutes M)
 npm test            # browser checks; needs Playwright + Chromium (not updated for M2)
-npm start           # https://localhost:8081/ ; ?bot=1 test bot, ?horde=250 stress horde, ?cp=N start at checkpoint N (0–6)
+npm start           # https://localhost:8081/ ; ?bot=1 test bot, ?horde=250 stress horde, ?cp=N start at checkpoint N (0–8)
 ```
 
 Milestone 2 checks (Dec 16, cloud container, no Chromium): sim tick with 250 hotdogs 0.54 ms average, 4.5 ms worst;

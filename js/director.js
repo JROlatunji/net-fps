@@ -30,7 +30,7 @@ import { drink } from './drinks.js';
 import { saysHotdog } from './grace.js';
 import { clearLine } from './geo.js';
 
-const CP_OF = { start: 0, block: 1, canal: 2, subway: 3, ferry: 4, island: 5, boss: 6 };
+const CP_OF = { start: 0, block: 1, breaker: 2, canal: 3, subway: 4, hold: 5, ferry: 6, island: 7, boss: 8 };
 // the safe room each section starts in (the block's only after a wipe: the first time, it starts at the cart)
 const ROOM_OF = { start: 0, block: 1, canal: 2, subway: 3, ferry: 4, island: 5 };
 // the walk-up's front door stays open while you're out on the block

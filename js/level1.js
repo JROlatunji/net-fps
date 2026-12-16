@@ -529,13 +529,15 @@ for (let i = 0; i < 7; i++) decor('building', 300 + i * 16, 312 + i * 16, -4, 25
 // each with the stage it restarts (director.js). They're the safe rooms,
 // and one before the boss.
 export const CHECKPOINTS = [
-  { x: -2, y: Y1, z: 54, yaw: 0, stage: 'start' }, // 0: the apartment
-  { x: -1.5, y: 0, z: 48, yaw: 0, stage: 'block' }, // 1: the walk-up's lobby
-  { x: -10.5, y: 0, z: -40, yaw: -Math.PI / 2, stage: 'canal' }, // 2: the laundromat
-  { x: -164, y: 0, z: -39.5, yaw: 0, stage: 'subway' }, // 3: the dim sum place
-  { x: 408, y: 0, z: 0, yaw: -Math.PI / 2, stage: 'ferry' }, // 4: the ferry's cabin
-  { x: 400, y: 0, z: 369.5, yaw: 0, stage: 'island' }, // 5: the ticket booth
-  { x: 400, y: 0, z: 343, yaw: 0, stage: 'boss' }, // 6: before the boss
+  { x: -2, y: Y1, z: 54, yaw: 0, stage: 'start' }, // 0: the apartment (safe room)
+  { x: -1.5, y: 0, z: 48, yaw: 0, stage: 'block' }, // 1: the walk-up's lobby (safe room)
+  { x: -8.6, y: 0, z: -3, yaw: Math.PI / 2, stage: 'breaker' }, // 2: inside the bodega, before the breaker
+  { x: -10.5, y: 0, z: -40, yaw: -Math.PI / 2, stage: 'canal' }, // 3: the laundromat (safe room)
+  { x: -164, y: 0, z: -39.5, yaw: 0, stage: 'subway' }, // 4: the dim sum place (safe room)
+  { x: -163.5, y: SUBWAY_Y, z: -72.5, yaw: Math.PI / 2, stage: 'hold' }, // 5: the platform, before the hold
+  { x: 408, y: 0, z: 0, yaw: -Math.PI / 2, stage: 'ferry' }, // 6: the ferry's cabin (safe room)
+  { x: 400, y: 0, z: 369.5, yaw: 0, stage: 'island' }, // 7: the ticket booth (safe room)
+  { x: 400, y: 0, z: 343, yaw: 0, stage: 'boss' }, // 8: before the boss
 ];
 export const PLAYER_START = CHECKPOINTS[0];
 // (the 250-hotdog frame-rate test stands here, out on the block)
@@ -548,14 +550,14 @@ const P = (x, y, z) => ({ x, y, z });
 export const ROOMS = [
   { gate: 'door0', cp: 0, name: 'the apartment', box: { x0: -7.7, x1: 3.8, y0: Y1 - 0.5, y1: Y1 + 3, z0: 44.3, z1: 63.7 }, doors: [P(3.95, Y1, 60)], in: P(2.6, Y1, 60), out: P(5.6, Y1, 60) },
   { gate: 'door1', cp: 1, name: 'the lobby', box: { x0: -7.7, x1: 7.7, y0: -0.5, y1: 16, z0: 44.3, z1: 63.7 }, doors: [P(0, 0, 44.15)], in: P(0, 0, 45.5), out: P(0, 0, 42.8) },
-  { gate: 'door2', cp: 2, name: 'the laundromat', box: { x0: -14.7, x1: -7.3, y0: -0.5, y1: 3.4, z0: -43.7, z1: -36.3 }, doors: [P(-7.15, 0, -38.5)], in: P(-8.5, 0, -38.5), out: P(-5.5, 0, -38.5) },
-  { gate: 'door3', cp: 3, name: 'the dim sum place', box: { x0: -167.7, x1: -160.3, y0: -0.5, y1: 3.4, z0: -43.7, z1: -36.3 }, doors: [P(-164, 0, -43.85)], in: P(-164, 0, -42.5), out: P(-164, 0, -45.5) },
+  { gate: 'door2', cp: 3, name: 'the laundromat', box: { x0: -14.7, x1: -7.3, y0: -0.5, y1: 3.4, z0: -43.7, z1: -36.3 }, doors: [P(-7.15, 0, -38.5)], in: P(-8.5, 0, -38.5), out: P(-5.5, 0, -38.5) },
+  { gate: 'door3', cp: 4, name: 'the dim sum place', box: { x0: -167.7, x1: -160.3, y0: -0.5, y1: 3.4, z0: -43.7, z1: -36.3 }, doors: [P(-164, 0, -43.85)], in: P(-164, 0, -42.5), out: P(-164, 0, -45.5) },
   {
-    gate: 'door4', cp: 4, name: 'the ferry\'s cabin', box: { x0: 384.3, x1: 415.7, y0: -0.5, y1: 3.4, z0: -5.7, z1: 5.7 },
+    gate: 'door4', cp: 6, name: 'the ferry\'s cabin', box: { x0: 384.3, x1: 415.7, y0: -0.5, y1: 3.4, z0: -5.7, z1: 5.7 },
     doors: [P(415.85, 0, 0), P(384.15, 0, 0), P(392, 0, -5.85), P(408, 0, -5.85), P(392, 0, 5.85), P(408, 0, 5.85)],
     in: P(414.5, 0, 0), out: P(417.5, 0, 0),
   },
-  { gate: 'door5', cp: 5, name: 'the ticket booth', box: { x0: 396.3, x1: 403.7, y0: -0.5, y1: 3.2, z0: 366.3, z1: 371.7 }, doors: [P(400, 0, 366.15)], in: P(400, 0, 367.5), out: P(400, 0, 364.6) },
+  { gate: 'door5', cp: 7, name: 'the ticket booth', box: { x0: 396.3, x1: 403.7, y0: -0.5, y1: 3.2, z0: 366.3, z1: 371.7 }, doors: [P(400, 0, 366.15)], in: P(400, 0, 367.5), out: P(400, 0, 364.6) },
 ];
 // Every gate, in the order the snapshot sends them (sim.js)
 export const GATE_NAMES = ['barriers', 'canalGate', 'subwayGate', 'train', ...ROOMS.map((r) => r.gate)];
