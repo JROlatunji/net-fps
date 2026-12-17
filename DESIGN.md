@@ -86,6 +86,25 @@ Environment notes:
 
 **Deploy:** GitHub Pages, from the `gh-pages` branch (built site only), at https://jrolatunji.github.io/net-fps/. Build, copy `dist/` into a clone of `gh-pages`, add `.nojekyll`, push. (The first brief said Vercel; there is no Vercel account.) Each milestone ends with a deploy and a link for the Groom.
 
+## Working method (from GAME.md)
+
+`docs/GAME.md` is a game-dev working brief by PJ Accetturo that the Groom added on Dec 17, 2026. It's reference material: where it and this file differ, this file wins (for example, GAME.md says "no public deployment", but the gh-pages deploy at each checkpoint is the Groom's approved exception). The parts that apply to this game:
+
+- **Each pass starts from play.** Find the first thing that feels wrong when playing, show its cause, try the cheapest fix, then test it twice: the intended route, then a deliberately wrong one from the same start (`?cp=N`). Change one cause per pass.
+- **Diagnose by symptom** before adding or replacing assets: GAME.md's table maps what you notice to what to inspect. The rows that fit here so far: "the hero slides" (feet against ground speed), "everything feels weightless" (the frame before, during and after a hit), "the player misses an exit" (Level 1's route), "movement stutters" (profile the same route twice) and "fails on another machine" (open the gh-pages build, not the dev server).
+- **Spend $0 on generation.** fal (or any paid service) only after the Groom names a price ceiling, the service and the inputs; give him the endpoint, the worst-case price and the shot that would decide whether to keep the result. Never put a key in the repo or the build.
+- **Keep the last playable version.** `master` stays untouched, each deploy is a commit on `gh-pages`, and experiments go on a `claude/` branch.
+- **After two attempts that fail the same way, stop.** Keep the last good build launchable, isolate the smallest broken case and report it.
+- **Say what actually ran, and label it.** Node runs of the sim or of `game.js` with the browser stubbed are "scripted inputs, no browser". Only the Groom's own play is "live input". Frame rate claims need the target device (his phone): median and 95th-percentile frame times over the same route, plus the worst hitch.
+- **Every report** leads with the link and one line of controls, then what was verified, what wasn't, any money spent, and the next test.
+- **The door exercise** maps onto the safe-room doors (`ROOMS` in `js/level1.js`): one press opens or seals, the gate blocks when shut, and the seal sound plays once.
+- **Doesn't apply (yet):** the Unreal notes, the city generator (Level 1 is hand-authored data) and the first-hour plan for an empty project. The ferry wave-fitting test may help if the ferry section ever rocks on water.
+- **Open, for the Groom:** GAME.md's "five lines" (fantasy, decision, signal, recovery, proof) for Level 1 haven't been written. They're design calls, so they wait for him.
+
+### Passes so far
+
+- **Dec 17, 2026, hotdogs' feet slid.** Symptom: "the hero slides". The rigged hotdogs played their walk clip at a fixed pace per state (1.35x chasing, 0.75x shambling), whatever their real speed, so a Frank's feet moved at about a sixth of its 6 m/s chase, Foot-longs pumped their legs at a sprint while shambling at 1.2 m/s, and a hotdog held back from a full set of attack slots walked on the spot. Fix (`js/game.js`, `GAIT` and `walkGait`): each kind's walk clip is measured once (ground its planted foot covers per second); the clip then runs at the dog's actual drawn ground speed, capped at 3 leg cycles a second, past which the stride widens up to 2x (thighs at most 0.9 rad); under 0.3 m/s it plays idle. Measured with `/mnt/project-files/gait/gait-test.mjs` over three 5-minute bot runs: average foot slip went from 60 to 93% (every kind) down to 2 to 14% for Franks, Foot-longs, Bruisers, Lassos, Bombers on the move and the Dogfather, and walking on the spot (up to 80% of the boss fight's Bomber and Dogfather frames) went to 0 to 3%. Corn Dogs (about 33%) and Wiener Dogs (about 45%) still slide when running, because their short, quick clips hit the caps. Not yet seen in a browser.
+
 ## Order of work
 
 - [x] **Checkpoint 0:** the reuse map and design questions.

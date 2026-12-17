@@ -26,7 +26,8 @@ host runs, with one player.
 | js/drinks.js, js/grace.js | Solo drink calls and their reasons; Grace's lines (all DRAFT) |
 | js/combat.js | Groom kit, plus mash-E escapes, Liquid Courage (C) and I Do (Q) |
 | js/sim.js | Shared world: players, horde, combat, director, hazards, snapshots (solo = a co-op host with one player) |
-| js/game.js | Rendering, viewmodel, effects, input, HUD, events → sounds |
+| js/game.js | Rendering, viewmodel, effects, input, HUD, events → sounds. Hotdog walk clips run at each dog's drawn ground speed (GAIT, Dec 17: not a Groom-approved number) |
+| docs/GAME.md | PJ Accetturo's game-dev working brief (reference; how it applies is in DESIGN.md, Working method) |
 | js/scenery.js | Level 1 drawn from level1.js (textures, lamps, cars, carts and the cart guy, hazards, safe-room doors) |
 | js/models.js | Hotdog kinds, bottle, cork gun, pixel textures |
 | js/hud.js | HUD: objective and bar, subtitles, drink banner and tally, title cards, Cheers, letterbox, fade, skills |

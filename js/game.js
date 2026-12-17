@@ -56,6 +56,13 @@ const DOG_MODELS = {
 const MAX_CORPSES = 40; // fallen hotdogs playing their death clip
 const CORPSE_TIME = 2.2; // s: fall, lie there, sink away
 const ANIM_FPS = 15; // hotdogs and the bottle animate in stiff PS1 steps
+// A walking hotdog's walk clip runs as fast as its feet need for the ground it
+// really covers, so feet don't skate (docs/GAME.md, "The hero slides"): up to
+// MAX_HZ leg cycles a second, past which its stride grows instead (up to
+// MAX_STRIDE times, thighs swinging at most MAX_THIGH rad). Under STILL m/s it
+// stands in its idle clip rather than walking on the spot, and walks again
+// over MOVE m/s.
+const GAIT = { MAX_HZ: 3, MAX_STRIDE: 2, MAX_THIGH: 0.9, STILL: 0.3, MOVE: 0.5 };
 
 const _v = new THREE.Vector3();
 const _m = new THREE.Matrix4();
@@ -86,6 +93,31 @@ function dogClip(state, current) {
     default:
       return 'idle';
   }
+}
+
+// What a rigged figure's walk clip does to its feet, read off the clip itself:
+// speed is the ground (m/s) its planted foot covers at clip rate 1 (hip height
+// times the thighs' average swing speed), hz its leg cycles a second, thigh its
+// widest thigh swing (rad). (Each clip's thighs swing as a sine.)
+function walkGait(proto, size) {
+  const bones = HD.NAMES.map(() => new THREE.Object3D());
+  const dt = 1 / 240;
+  let prev = null;
+  let sum = 0;
+  let n = 0;
+  let thigh = 0;
+  for (let s = 0; s <= 4 / dt; s++) {
+    HD.pose(bones, 'walk', s * dt, proto);
+    const a = bones[6].rotation.x;
+    thigh = Math.max(thigh, Math.abs(a));
+    if (prev !== null) {
+      sum += Math.abs(a - prev) / dt;
+      n++;
+    }
+    prev = a;
+  }
+  const swing = sum / n; // rad/s
+  return { speed: proto.joints[6].y * size * swing, hz: swing / (4 * (thigh || 1)), thigh };
 }
 
 // A baked geometry, split into one geometry per bone (by its skinIndex)
@@ -392,8 +424,9 @@ export class Game {
         });
         const unbind = proto.joints.map((v) => new THREE.Matrix4().makeTranslation(-v.x, -v.y, -v.z));
         const shadow = KINDS[kind] ? KINDS[kind].radius / 0.32 : 1;
+        const size = style.height ? style.height / height : proto.scaleTo ? proto.scaleTo / height : 1;
         return {
-          rig: { proto, bones, unbind, meshes, size: style.height ? style.height / height : proto.scaleTo ? proto.scaleTo / height : 1 },
+          rig: { proto, bones, unbind, meshes, size, gait: walkGait(proto, size) },
           scale: Math.min(2.5, shadow),
           max: n,
         };
@@ -432,8 +465,13 @@ export class Game {
       }
       d.kind = packed[n + 1];
       d.state = packed[n + 6];
+      const ox = d.x;
+      const oz = d.z;
       d.x = lerp(d.x, x, k);
       d.z = lerp(d.z, z, k);
+      // its ground speed as drawn, smoothed (a jump of over 20 m/s is a respawn)
+      const v = Math.hypot(d.x - ox, d.z - oz) / Math.max(dt, 1e-3);
+      d.gs = v > 20 ? 0 : (d.gs ?? 0) + (v - (d.gs ?? 0)) * (1 - Math.exp(-10 * dt));
       d.y = lerp(d.y, y, k);
       d.yaw += Math.atan2(Math.sin(yaw - d.yaw), Math.cos(yaw - d.yaw)) * k;
       d.seen = stamp;
@@ -503,16 +541,31 @@ export class Game {
       d.flash = Math.max(0, d.flash - dt * 6);
       if (kind.rig) {
         // a rigged figure: its clip for what it's doing, then a matrix per bone
-        const clip = dogClip(d.state, d.clip);
+        let clip = dogClip(d.state, d.clip);
+        let rate = 1;
+        let stride = 1;
+        if (clip === 'walk' && d.state !== CLIMBING) {
+          // the clip's pace from the ground it covers (see GAIT); standing still, idle
+          const g = kind.rig.gait;
+          if ((d.gs ?? 0) < (d.clip === 'walk' ? GAIT.STILL : GAIT.MOVE)) clip = 'idle';
+          else {
+            rate = d.gs / g.speed;
+            const cap = GAIT.MAX_HZ / g.hz;
+            if (rate > cap) {
+              stride = Math.min(rate / cap, GAIT.MAX_STRIDE, Math.max(1, GAIT.MAX_THIGH / g.thigh));
+              rate = cap;
+            }
+          }
+        }
         if (clip !== d.clip) {
           d.clip = clip;
           d.ct = clip === 'walk' ? (id * 0.37) % 1 : 0; // (a crowd doesn't walk in step)
         }
-        d.ct = (d.ct ?? 0) + dt * (d.state === CHASING ? 1.35 : d.state === SHAMBLING ? 0.75 : 1);
+        d.ct = (d.ct ?? 0) + dt * rate;
         if (clip === 'attack' && d.state === RECOVERING && d.ct >= HD.LEN[kind.rig.proto.id]) d.clip = null; // swung: back to idle
         // only a stagger tips the whole figure: the clips do the rest
         const staggered = d.state === STAGGERED;
-        this.drawRigged(kind, i, clip, d.ct, d.x, d.y, d.z, d.yaw, staggered ? -0.35 : 0, staggered ? Math.sin(t * 9 + phase) * 0.2 : 0, d.flash);
+        this.drawRigged(kind, i, clip, d.ct, d.x, d.y, d.z, d.yaw, staggered ? -0.35 : 0, staggered ? Math.sin(t * 9 + phase) * 0.2 : 0, d.flash, stride);
         if (d.state !== CLIMBING) shadows = this.dogShadow(shadows, kind, d.x, d.y, d.z);
         continue;
       }
@@ -579,13 +632,21 @@ export class Game {
   }
 
   // One rigged hotdog into its kind's meshes at slot i: the clip's pose at
-  // time ct (in stiff PS1 steps), placed, faced (the figures face +Z, the
-  // game's -Z), tipped by lean and roll, and flashed bright when hit
-  drawRigged(kind, i, clip, ct, x, y, z, yaw, lean, roll, flash) {
+  // time ct (in stiff PS1 steps), its legs' swing times stride, placed, faced
+  // (the figures face +Z, the game's -Z), tipped by lean and roll, and
+  // flashed bright when hit
+  drawRigged(kind, i, clip, ct, x, y, z, yaw, lean, roll, flash, stride = 1) {
     const { proto, bones, unbind, meshes, size } = kind.rig;
     let lt = Math.floor(ct * ANIM_FPS) / ANIM_FPS;
     if (proto.id === 'bomber' && clip === 'attack') lt = Math.min(lt, HD.LEN.bomber * 0.7); // swells; the sim does the bang
     HD.pose(bones, clip, lt, proto);
+    if (stride !== 1) {
+      // a longer stride: thighs (bones 6, 8) and knees (7, 9) swing further
+      bones[6].rotation.x *= stride;
+      bones[8].rotation.x *= stride;
+      bones[7].rotation.x = Math.min(1.6, bones[7].rotation.x * stride);
+      bones[9].rotation.x = Math.min(1.6, bones[9].rotation.x * stride);
+    }
     bones[0].updateMatrixWorld(true);
     _e.set(lean, yaw + Math.PI, roll, 'YXZ');
     _m.compose(_v.set(x, y, z), _q.setFromEuler(_e), _s.setScalar(size));
