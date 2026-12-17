@@ -32,7 +32,7 @@ host runs, with one player.
 | js/models.js | Hotdog kinds, bottle, cork gun, pixel textures |
 | js/hud.js | HUD: objective and bar, subtitles, drink banner and tally, title cards, Cheers, letterbox, fade, skills |
 | js/touch.js | Phone controls, now with Cheers (Liquid Courage) and Skill (I Do) |
-| js/loadout.js | The weapon-pick test (Dec 17): confetti cannon or bouquet in place of the cork gun, taken with a sip at the cooler or the lobby's mailboxes. Its numbers (`TEST`) are Claude's, NOT approved |
+| js/loadout.js | The weapon-pick test (Dec 17): confetti cannon or bouquet in place of the cork gun, taken with a sip at the cooler. Its numbers (`TEST`) are Claude's, NOT approved |
 | js/bot.js | Test bot (`?bot=1`), testing only | (`?pick=`, `?route=` drive the weapon-pick test)
 | scripts/test-sim.mjs | `npm run test:sim`: headless sim test (250-hotdog timing, the bot plays Level 1) |
 | scripts/test-m1.mjs | `npm test`: browser checks (needs Playwright Chromium; written for M1) |
@@ -107,12 +107,13 @@ Beyond the brief (the brief has a safe starting area and holdouts only):
 - Safe house to safe house, like Left 4 Dead. Closed safe rooms with red doors;
   a section starts when someone steps out, and the next safe room ends it
   (doors shut, everyone inside is healed and revived). Checkpoints: 0 apartment,
-  1 walk-up lobby (the block), 2 the bodega (before the breaker), 3 laundromat
+  1 the apartment again (the block; it's on the ground floor since Dec 17), 2 the bodega (before the breaker), 3 laundromat
   (Canal St), 4 dim sum place (subway), 5 the platform (before the hold),
   6 ferry cabin (ferry), 7 ticket booth (Liberty Island), 8 before the boss.
   The safe rooms are 0, 1, 3, 4, 6 and 7. A wipe restarts at the last checkpoint.
 - The intro is played, not watched: Grace sends you out for a hotdog, the squad
-  walks down to the regular cart guy out front, he says "The usual?", the cart
+  walks out the front door to the regular cart guy (no stairs: the
+  apartment is on the ground floor, the Groom's call, Dec 17), he says "The usual?", the cart
   shakes, the hotdogs come out of it and up the manholes, the power goes.
   No cutscene, no window view, no Liberty Island exposition. The yellow ready
   circle went too: stepping out of the apartment starts it.
@@ -127,7 +128,7 @@ Beyond the brief (the brief has a safe starting area and holdouts only):
 
 ## The weapon-pick and two-route test (Dec 17, 2026: built, NOT approved)
 
-The Groom's "Build the test": in the apartment (cooler) and the walk-up's lobby (mailboxes) you take a confetti cannon or a bouquet, with a sip; from the lobby there are two ways to the bodega: the street, or up the walk-up's stairs and across the roofs (green neon marks it) and down a fire escape. Every number is in `js/loadout.js` (`TEST`) and `js/level1.js` (`ROOF`, `ROOF_WAVES`) and waits for his OK. Test: `/mnt/project-files/routes/route-test.mjs` (scripted inputs, no browser).
+The Groom's "Build the test": in the apartment, by the cooler (the start, and again after a wipe on the block), you take a confetti cannon or a bouquet, with a sip; from the apartment there are two ways to the bodega: the street, or through the stairwell door (open from the block on) and up the walk-up's stairs and across the roofs (green neon marks it) and down a fire escape. Every number is in `js/loadout.js` (`TEST`) and `js/level1.js` (`ROOF`, `ROOF_WAVES`) and waits for his OK. Test: `/mnt/project-files/routes/route-test.mjs` (scripted inputs, no browser).
 
 ## Phone controls (approved)
 

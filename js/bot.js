@@ -141,12 +141,12 @@ export class Bot {
     let goal = d.goal ? { x: d.goal[0], y: d.goal[1], z: d.goal[2] } : null;
     // the test's route: waypoints before the objective, on the block
     if (this.routeAll) {
-      if (d.sf && d.rm === 1) this.route = this.routeAll.slice(1); // (from the lobby: straight up the stairs)
+      if (d.sf && d.rm === 1) this.route = this.routeAll.slice(1); // (from the apartment after a wipe: straight up the stairs)
       else if (d.st !== 'block' && d.st !== 'walkup' && d.st !== 'intro' && d.st !== 'start') this.route = [];
       while (this.route.length && Math.hypot(this.route[0].x - me.x, this.route[0].z - me.z) < 1.6 && Math.abs(this.route[0].y - me.y) < 1.6) this.route.shift();
       if (this.route.length && (d.st === 'block' || (d.sf && d.rm === 1))) goal = this.route[0];
     }
-    // the test's pick: the prop by the cooler or the mailboxes, E to take it
+    // the test's pick: one of the props by the cooler, E to take it
     let pickAt = null;
     if (this.pick && alt !== this.pick) {
       pickAt = PICKS.find((k) => k.alt === this.pick && Math.hypot(k.x - me.x, k.z - me.z) < 15 && Math.abs(k.y - me.y) < 1.5) ?? null;

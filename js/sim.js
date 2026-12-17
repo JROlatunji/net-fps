@@ -217,7 +217,7 @@ export function createWorld({ seed = 1, hordeTarget = 0, startCp = -1 } = {}) {
     events: [], // this tick's, before they're logged
     log: [], // recent events with sequence numbers, for snapshots
     seq: 0,
-    gates: { barriers: 1, canalGate: 1, subwayGate: 1, train: 0 },
+    gates: { barriers: 1, canalGate: 1, subwayGate: 1, train: 0, stairwell: 1 },
     hazards: [],
     taxis: [],
     cart: null,

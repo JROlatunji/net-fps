@@ -39,6 +39,7 @@ const CP_OF = { start: 0, block: 1, breaker: 2, canal: 3, subway: 4, hold: 5, fe
 const ROOM_OF = { start: 0, block: 1, canal: 2, subway: 3, ferry: 4, island: 5 };
 // the walk-up's front door stays open while you're out on the block
 const FRONT_OPEN = new Set(['walkup', 'intro', 'block', 'breaker']);
+const STAIRS_SHUT = new Set(['start', 'walkup', 'intro']);
 const GATES = {
   start: [1, 1, 1, 0], intro: [1, 1, 1, 0], walkup: [1, 1, 1, 0],
   block: [0, 1, 1, 0], breaker: [0, 1, 1, 0], canal: [0, 0, 1, 0],
@@ -213,15 +214,19 @@ const DOOR_R = 2.4; // walk this close to a door from inside and it opens (and c
 
 // Each tick: which doors are open
 function doors(world, d, standing) {
+  const opened = new Set(); // (rooms 0 and 1 share a gate: open if either opens it)
   for (let i = 0; i < ROOMS.length; i++) {
     const r = ROOMS[i];
-    let open = false;
+    let open = opened.has(r.gate);
     if (d.wait === i) open = d.t > 1.5 && standing.some((p) => inBox(p, r.box) && atDoor(p, r, DOOR_R));
     else if (d.stage === 'regroup' && d.room === i) open = true;
     else if (d.left === i) open = true;
     if (i === 1 && d.wait !== 1 && FRONT_OPEN.has(d.stage)) open = true;
+    if (open) opened.add(r.gate);
     world.gates[r.gate] = open ? 0 : 1;
   }
+  // the apartment's stairwell door: no stairs before the block (the Groom)
+  world.gates.stairwell = STAIRS_SHUT.has(d.stage) ? 1 : 0;
 }
 
 // Everyone standing is inside the safe room, clear of the door: shut it.
@@ -357,9 +362,9 @@ const STAGE_STEP = {
       }
     }
   },
-  // down the stairs and out to the cart: when everyone standing is out on the
+  // out the front door to the cart: when everyone standing is out on the
   // sidewalk by it, the intro. (Out of the building: from just inside the
-  // lobby's front door the cart is within reach but behind the wall. And
+  // front door the cart is within reach but behind the wall. And
   // Grace's "There he is" gets 3 s on screen before the cart guy speaks.)
   walkup(world, d, dt, standing) {
     const out = (p) => p.m.y < 1 && p.m.z < OUT_FRONT;

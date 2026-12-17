@@ -833,8 +833,7 @@ export class Game {
   }
 
   // ---------- The test's props in the world (js/loadout.js) ----------
-  // The picks (spinning slowly where you take them: the cooler, the
-  // mailboxes) and any bouquet in flight, each player's own
+  // The picks (spinning slowly where you take them, by the cooler) and any bouquet in flight, each player's own
   updateProps(view, dt) {
     if (!this.pickMeshes) {
       const mat = this.lambert({ vertexColors: true });
@@ -1462,7 +1461,7 @@ export class Game {
     else if (d.st === 'train' && near(CAB, CAB.reach + 0.6)) prompt = 'Hold E · drive the train';
     else if (d.st === 'ferry' && d.tm < 0 && near(FERRY_CART, 2.4)) prompt = 'E · start the cure cooking';
     else if (PICKS.some((k) => near(k, LOADOUT.pickReach))) {
-      // the test's picks: the cooler (apartment) and the mailboxes (lobby)
+      // the test's picks: by the apartment's cooler
       const k = PICKS.find((q) => near(q, LOADOUT.pickReach));
       const name = ALT_NAMES[k.alt].toLowerCase();
       prompt = (c.alt ?? 0) === k.alt ? `You have the ${name}` : `E · take the ${name} (a sip)`;

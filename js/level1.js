@@ -3,8 +3,9 @@
 //
 // The route, in order (north is -Z, as in net-fps):
 //   1. The walk-up: the Groom's building (x -8..8, z 44..64), four floors and
-//      a roof. Start on floor 1 (his apartment, moving day, a safe room),
-//      down the stairs and out the front door to the regular cart guy.
+//      a roof. Start on the ground floor (his apartment, moving day, a safe
+//      room), straight out the front door to the regular cart guy: no stairs
+//      before the intro (the Groom, Dec 17). The stairs are for the roof route.
 //   2. The block: the street north from the walk-up (x -7..7), an alley loop
 //      behind each side, the bodega (west side) and the breaker in its basement.
 //
@@ -140,7 +141,9 @@ for (const y of [3.2, 6.4, 9.6, ROOF_Y]) {
 for (let f = 0; f < 4; f++) {
   const Y = f * FLOOR_H;
   wallZ('plaster', 3.8, 4.1, 44.3, 63.7, Y, Y + 3.0, [[59, 61, Y, Y + 2.4]]);
-  if (f === 1) box('door', 3.85, 4.05, Y, Y + 2.4, 59, 61, { gate: 'door0' }); // the apartment's (safe room 0)
+  // the apartment's door to the stairwell: shut until the intro is over, so
+  // the start has no stairs; open from the block on, for the roof route
+  if (f === 0) box('door', 3.85, 4.05, Y, Y + 2.4, 59, 61, { gate: 'stairwell' });
   // flight A: lane x 6..7.7, north from the landing (z 58) to the half landing
   for (let k = 1; k <= 3; k++) box('stair', 6, 7.7, Y + 0.4 * k - 0.4, Y + 0.4 * k, 58 - k, 59 - k);
   box('stair', 4.1, 7.7, Y + 1.2, Y + 1.6, 52, 55); // the half landing
@@ -181,8 +184,9 @@ box('roof', -24, -8, 11.8, 12, 44, 72);
 ground('concrete', -8, 8, 64, 71.7);
 ground('floorboards', -7.7, 7.7, 44.3, 63.7);
 
-// furniture: the Groom's flat (floor 1) on moving day; the others lived in
-const Y1 = FLOOR_H;
+// furniture: the Groom's flat (the ground floor, x -7.7..3.8) on moving day;
+// the floors above lived in
+const Y1 = 0;
 box('mbox', -7.5, -6.3, Y1, Y1 + 0.9, 45, 46.2, { style: 0 });
 box('mbox', -7.5, -6.5, Y1 + 0.9, Y1 + 1.6, 45.1, 46.1, { style: 1 });
 box('mbox', 1.8, 3.6, Y1, Y1 + 0.8, 62, 63.5, { style: 2 });
@@ -195,12 +199,12 @@ box('shelf', -1, 3.6, 6.4, 8.2, 63.2, 63.6);
 box('couch', -3, 0, 9.6, 10.4, 45, 46); // floor 3
 box('bed', -7.6, -5, 9.6, 10.2, 54, 57);
 box('shelf', -7.6, -7.2, 9.6, 11.4, 46, 50);
-box('shelf', -7.6, -7.2, 0, 1.6, 50, 56); // the lobby's mailboxes
+box('shelf', -7.6, -7.2, 0, 1.6, 50, 56); // the building's mailboxes, in the flat's hall
 box('vent', -6, -4, ROOF_Y, ROOF_Y + 1.2, 47, 49); // the roof
 box('vent', -2, 0, ROOF_Y, ROOF_Y + 1.2, 54, 55.5);
 box('tank', -6.5, -3.5, ROOF_Y, ROOF_Y + 3, 58, 61);
 // the NZ flag in the front window
-export const FLAG = { x: -2.5, y: Y1 + 1.6, z: 44.32 };
+export const FLAG = { x: -4.5, y: Y1 + 1.6, z: 44.32 };
 
 // =============================================================================
 // 2. The block: the street x -7..7 from the walk-up (z 44) north to Canal St (z -44)
@@ -619,8 +623,8 @@ for (let i = 0; i < 7; i++) decor('building', 300 + i * 16, 312 + i * 16, -4, 25
 // each with the stage it restarts (director.js). They're the safe rooms,
 // and one before the boss.
 export const CHECKPOINTS = [
-  { x: -2, y: Y1, z: 54, yaw: 0, stage: 'start' }, // 0: the apartment (safe room)
-  { x: -1.5, y: 0, z: 48, yaw: 0, stage: 'block' }, // 1: the walk-up's lobby (safe room)
+  { x: 1.2, y: Y1, z: 55, yaw: 0, stage: 'start' }, // 0: the apartment (safe room), facing the front door
+  { x: -1.5, y: 0, z: 48, yaw: 0, stage: 'block' }, // 1: the apartment again, after a wipe on the block
   { x: -8.6, y: 0, z: -3, yaw: Math.PI / 2, stage: 'breaker' }, // 2: inside the bodega, before the breaker
   { x: -10.5, y: 0, z: -40, yaw: -Math.PI / 2, stage: 'canal' }, // 3: the laundromat (safe room)
   { x: -164, y: 0, z: -39.5, yaw: 0, stage: 'subway' }, // 4: the dim sum place (safe room)
@@ -638,8 +642,11 @@ export const TEST_SPOT = { x: -1.5, y: 0, z: 30, yaw: 0 };
 // outside the main door (the test bot's way out); cp: its checkpoint.
 const P = (x, y, z) => ({ x, y, z });
 export const ROOMS = [
-  { gate: 'door0', cp: 0, name: 'the apartment', box: { x0: -7.7, x1: 3.8, y0: Y1 - 0.5, y1: Y1 + 3, z0: 44.3, z1: 63.7 }, doors: [P(3.95, Y1, 60)], in: P(2.6, Y1, 60), out: P(5.6, Y1, 60) },
-  { gate: 'door1', cp: 1, name: 'the lobby', box: { x0: -7.7, x1: 7.7, y0: -0.5, y1: 1.2, z0: 44.3, z1: 63.7 }, doors: [P(0, 0, 44.15)], in: P(0, 0, 45.5), out: P(0, 0, 42.8) },
+  // 0 and 1 are the same room, the apartment on the ground floor: 0 at the
+  // start, 1 after a wipe on the block. They share the front door's gate.
+  // (Its stairwell door, for the roofs, is the 'stairwell' gate: director.js.)
+  { gate: 'door1', cp: 0, name: 'the apartment', box: { x0: -7.7, x1: 3.8, y0: -0.5, y1: 3, z0: 44.3, z1: 63.7 }, doors: [P(0, 0, 44.15)], in: P(0, 0, 45.5), out: P(0, 0, 42.8) },
+  { gate: 'door1', cp: 1, name: 'the apartment', box: { x0: -7.7, x1: 3.8, y0: -0.5, y1: 3, z0: 44.3, z1: 63.7 }, doors: [P(0, 0, 44.15)], in: P(0, 0, 45.5), out: P(0, 0, 42.8) },
   { gate: 'door2', cp: 3, name: 'the laundromat', box: { x0: -14.7, x1: -7.3, y0: -0.5, y1: 3.4, z0: -43.7, z1: -36.3 }, doors: [P(-7.15, 0, -38.5)], in: P(-8.5, 0, -38.5), out: P(-5.5, 0, -38.5) },
   { gate: 'door3', cp: 4, name: 'the dim sum place', box: { x0: -167.7, x1: -160.3, y0: -0.5, y1: 3.4, z0: -43.7, z1: -36.3 }, doors: [P(-164, 0, -43.85)], in: P(-164, 0, -42.5), out: P(-164, 0, -45.5) },
   {
@@ -650,7 +657,7 @@ export const ROOMS = [
   { gate: 'door5', cp: 7, name: 'the ticket booth', box: { x0: 396.3, x1: 403.7, y0: -0.5, y1: 3.2, z0: 366.3, z1: 371.7 }, doors: [P(400, 0, 366.15)], in: P(400, 0, 367.5), out: P(400, 0, 364.6) },
 ];
 // Every gate, in the order the snapshot sends them (sim.js)
-export const GATE_NAMES = ['barriers', 'canalGate', 'subwayGate', 'train', ...ROOMS.map((r) => r.gate)];
+export const GATE_NAMES = [...new Set(['barriers', 'canalGate', 'subwayGate', 'train', 'stairwell', ...ROOMS.map((r) => r.gate)])];
 
 // Where hotdogs come from, by stage. A 'hole' spawn climbs up out of the
 // ground or over a ledge (manholes, windows, the hull, the sea wall);
@@ -741,17 +748,16 @@ export const CRATES = [
 export const DUMMIES = [
   { x: -5, y: Y1, z: 48.6, label: 'JANDALS' },
   { x: -2.8, y: Y1, z: 48.2, label: 'MARMITE' },
-  { x: -0.6, y: Y1, z: 48.6, label: 'DO NOT OPEN (GRACE)' },
+  { x: -1.4, y: Y1, z: 48.6, label: 'DO NOT OPEN (GRACE)' },
 ];
 export const COOLER = { x: 3, y: Y1, z: 47.2, reach: 1.4 };
 // The weapon picks (the weapon-and-route test): leaning on the apartment's
-// cooler, and again by the lobby's mailboxes so a wipe can pick again.
+// cooler (the apartment is also where a wipe on the block starts again, so
+// you can pick again there).
 // alt: 1 the confetti cannon, 2 the bouquet (loadout.js)
 export const PICKS = [
   { x: 1.7, y: Y1, z: 46.3, alt: 1 },
   { x: 3.3, y: Y1, z: 48.1, alt: 2 },
-  { x: -6.7, y: 0, z: 51.2, alt: 1 },
-  { x: -6.7, y: 0, z: 54.8, alt: 2 },
 ];
 
 // Pathfinding regions (nav.js): the city, the ferry, the island
