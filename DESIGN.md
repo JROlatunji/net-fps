@@ -108,6 +108,7 @@ Environment notes:
 - **Dec 17, 2026, hotdog swings landed late or early.** Cause: the attack clip ran at its own pace while the hit lands at the end of the wind-up, so a Frank's fist was 0.16 s short of its punch when you were hurt, a Bruiser's slam 0.44 s. Fix (`HIT_AT`): during the wind-up the clip is paced so its blow lands on the hit, for the Frank, Foot-long, Bruiser and Corn Dog. Measured with `swing-test.mjs`: all four now land on the hit.
 - **Dec 17, 2026, teammates' feet skated and they moonwalked.** Cause: a teammate's legs ran at a fixed step rate for any speed, and backing up walked forwards. Fix (`PC_HIP`, `STEP_MAX`, `updateRemotePlayers`): strides are paced to the ground they cover, and backing up walks backwards. Slip while blocking 37% to 1%, jogging 42% to 0%, sprinting 21% to 3% (`teammate-test.mjs`).
 - **Dec 17, 2026, the crowd round you shook and its legs flickered.** Cause: a chasing hotdog walked into the one ahead and was pushed back every tick, so about half its moves reversed and its walk clip flipped forward, back and idle 8 times a second. Fix (`js/horde.js`, `CROWD`; separation push 0.5 to 0.35; `GAIT.HOLD`): a hotdog eases off by how far the crowd shoved it last tick, and a drawn hotdog keeps its step for 0.35 s. With 120 hotdogs round a blocking player (`crowd-jitter-test.mjs`): reversals 48% to 34%, back-and-forth turns 8.6 to 3.8 a second, overlap 19 to 16 cm, clip changes 8.3 to 2.0 a second. The bot play-through is the same before and after. These are sim numbers, not Groom-approved.
+- **Dec 17, 2026, the bot lost at the canal over and over.** Not a snag: after a wipe the retry started with Liquid Courage and I Do still used, so every retry was harder than the first (the same run got the cart 75% of the way first, 53 to 69% after). The Groom's call, Dec 17: both refill after a wipe (`restartAtCheckpoint` in `js/sim.js`). The bot now gets through the canal on its fourth try and reaches the subway.
 
 ## Order of work
 
@@ -258,7 +259,7 @@ The game is the referee. It calls drinks out loud and shows them on every screen
 
 **In solo** (Milestone 2): you going down is a shot, since you're the Groom; a failed objective, getting grabbed or pinned, and Grace saying "hotdog" are sips; the boss's signature attack is a shot. The token shop, the vote wheel, awards and friendly fire wait for co-op.
 
-**Liquid Courage.** Each player has a Cheers button (C on a laptop). Press it, drink, and get 20 seconds of double damage and 25% faster movement, once per section. It works on the honour system, and the screen announces who used it.
+**Liquid Courage.** Each player has a Cheers button (C on a laptop). Press it, drink, and get 20 seconds of double damage and 25% faster movement, once per section. It comes back after a wipe (the Groom, Dec 17). It works on the honour system, and the screen announces who used it.
 
 **Cheers breaks.** After every objective there's a 10-second pause where the horde freezes and the whole room drinks together, so nobody dies mid-sip.
 
@@ -323,7 +324,7 @@ There are 16 friend classes, wedding and Kiwi themed, in four roles, plus the Gr
 | 5 | Signature ability lasts longer, or recharges faster | Signature ability lasts longer, or hits harder | Signature ability lasts longer, or hits harder | Team-wide heal on level start, or a revive aura |
 | 6 | Last stand: can't go down for 10 s, once | Final-act damage +50% | Freeze the whole screen for 2 s, once | Revive everyone at once, once |
 
-**The Groom** sits outside the four roles, in a suit and veil. He swings a champagne bottle at anything close and pops champagne corks at anything further away. His ability, **I Do**, is one screen-clearing blast per level: Q or the phone Skill button, it clears everything within 12 m and throws the rest back. The horde targets him first, so everyone has to guard him.
+**The Groom** sits outside the four roles, in a suit and veil. He swings a champagne bottle at anything close and pops champagne corks at anything further away. His ability, **I Do**, is one screen-clearing blast per level (it comes back after a wipe): Q or the phone Skill button, it clears everything within 12 m and throws the rest back. The horde targets him first, so everyone has to guard him.
 
 **Selfie faces.** Every character's head wears the player's real face, for everyone to see. At login the player lines the photo up on a guide for eyes, nose and mouth, with zoom and drag, so the features land on the head. Faces squash when hit and wobble when ragdolled. How the face is treated (resolution, colour, how it sits on the head) follows the visual style. Placeholder faces are only for test bots.
 

@@ -487,8 +487,9 @@ function restartAtCheckpoint(world) {
     p.m = spawnState(x, z, at.y ?? 0, at.yaw ?? 0);
     const old = p.c;
     p.c = createCombat();
-    // (kills, and what's used per section or level, carry over; counters stay in step with inputs)
-    for (const k of ['kills', 'swSeen', 'cgSeen', 'qSeen', 'ido', 'cgSec', 'usePresses']) p.c[k] = old[k];
+    // (kills carry over; counters stay in step with inputs. Liquid Courage and
+    // I Do come back, so a retry starts like the first try: the Groom, Dec 17)
+    for (const k of ['kills', 'swSeen', 'cgSeen', 'qSeen', 'usePresses']) p.c[k] = old[k];
     p.c.w = old.w;
   }
   world.events.push({ k: 'restart', checkpoint: world.checkpoint });
