@@ -185,8 +185,10 @@ function enter(world, stage, { restart = false, quiet = false, room = -1, from =
     if (i >= 0) world.horde.hp[i] = d.bossMax;
   }
   if (stage === 'train') {
-    // about 25 waiting in the cars
-    for (let n = 0; n < 25; n++) {
+    // about 25 waiting in the cars, fewer for a smaller party (13 solo, 21 for
+    // three; the Groom, Dec 17)
+    const waiting = Math.round(25 * party(world));
+    for (let n = 0; n < waiting; n++) {
       const x = TRAIN.x0 + 3 + world.rand() * (TRAIN.x1 - TRAIN.x0 - 14);
       spawnHotdog(world.horde, n % 6 === 0 ? FOOTLONG : FRANK, { kind: 'walk', x, y: -6, z: -79.7, spread: 0.3 }, false, world.rand);
     }
