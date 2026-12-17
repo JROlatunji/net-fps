@@ -31,6 +31,9 @@ import { drink } from './drinks.js';
 import { saysHotdog } from './grace.js';
 import { clearLine } from './geo.js';
 
+// the walk-up's front wall is at z 44.15: out of the building is north of this
+const OUT_FRONT = 44.0;
+const WALK1_READ = 2.6; // s "There he is" stays up before the intro starts
 const CP_OF = { start: 0, block: 1, breaker: 2, canal: 3, subway: 4, hold: 5, ferry: 6, island: 7, boss: 8 };
 // the safe room each section starts in (the block's only after a wipe: the first time, it starts at the cart)
 const ROOM_OF = { start: 0, block: 1, canal: 2, subway: 3, ferry: 4, island: 5 };
@@ -354,11 +357,18 @@ const STAGE_STEP = {
       }
     }
   },
-  // down the stairs and out to the cart: when everyone standing is there, the intro
+  // down the stairs and out to the cart: when everyone standing is out on the
+  // sidewalk by it, the intro. (Out of the building: from just inside the
+  // lobby's front door the cart is within reach but behind the wall. And
+  // Grace's "There he is" gets 3 s on screen before the cart guy speaks.)
   walkup(world, d, dt, standing) {
-    if (standing.some((p) => p.m.y < 1 && p.m.z < 44.2)) once(world, 'walk1');
-    const there = standing.length > 0 && standing.every((p) => near(p, BLOCK_CART, BLOCK_CART.near, 1));
-    if (there) enter(world, 'intro');
+    const out = (p) => p.m.y < 1 && p.m.z < OUT_FRONT;
+    if (standing.some(out) && !d.said.has('walk1')) {
+      once(world, 'walk1');
+      d.walkT = d.t;
+    }
+    const there = standing.length > 0 && standing.every((p) => out(p) && near(p, BLOCK_CART, BLOCK_CART.near, 1));
+    if (there && d.t - (d.walkT ?? d.t) >= WALK1_READ) enter(world, 'intro');
   },
   // the intro, played out at the cart: "The usual?", the cart shakes, one
   // climbs out of it, the power goes, they come up out of the manholes and
@@ -382,7 +392,7 @@ const STAGE_STEP = {
         for (let n = 0; n < 4; n++) spawnHotdog(world.horde, FRANK, { kind: 'hole', x: m.x, y: 0, z: m.z, spread: 0.3 }, true, world.rand);
       }
     });
-    beat(8, 'intro2', () => say(world, 'intro2'));
+    beat(8.4, 'intro2', () => say(world, 'intro2'));
     beat(10, 'card', () => world.events.push({ k: 'title', text: 'Hotdog Apocalypse' }));
     if (d.t >= 13) {
       enter(world, 'block');

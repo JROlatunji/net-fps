@@ -210,8 +210,11 @@ ground('asphalt', -4.5, 4.5, -44, 44);
 ground('sidewalk', -7, -4.5, -44, 44);
 ground('sidewalk', 4.5, 7, -44, 44);
 // police barriers across the street (gate 'barriers': they're knocked flat
-// when you reach the street), and the gate onto Canal St (open once the power's back)
-box('barricade', -7, 7, 0, 2.6, 39.5, 40, { gate: 'barriers' });
+// when the block starts), and the gate onto Canal St (open once the power's back).
+// The barriers are 1.4 m: under eye height (1.6), so from the cart you see the
+// hotdogs come up out of the manhole up the street and pile against them in
+// the intro, and over a hotdog's climb (1.3), so they can't get over.
+box('barricade', -7, 7, 0, 1.4, 39.5, 40, { gate: 'barriers' });
 box('barricade', -7, 7, 0, 4, -42, -41, { gate: 'canalGate' });
 
 // east: an alley loop (in at z 14..18, a lane x 15..19, out at z -22..-18)

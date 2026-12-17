@@ -368,7 +368,10 @@ export class Scenery {
     // he serves, steps back as it shakes, then runs off up the street
     const run = st === 'intro' ? Math.max(0, t - 4.8) : 0;
     this.cartGuy.visible = before || (st === 'intro' && t < 8);
-    this.cartGuy.position.set(BLOCK_CART.x + (st === 'intro' && t > 2.2 ? 0.8 : 0), 0, BLOCK_CART.z - 1.25 - run * 5);
+    const gz = BLOCK_CART.z - 1.25 - run * 5;
+    // (he vaults the police barriers, z 39.5..40 and 1.4 m tall, on his way)
+    const over = Math.max(0, 1 - ((gz - 39.75) / 0.9) ** 2);
+    this.cartGuy.position.set(BLOCK_CART.x + (st === 'intro' && t > 2.2 ? 0.8 : 0), over * 1.55, gz);
     this.cartGuy.rotation.y = run > 0 ? Math.PI : 0;
   }
 
