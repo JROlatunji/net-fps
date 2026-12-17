@@ -45,6 +45,7 @@ export const KINDS = [
   { name: 'Dummy', hp: 300, run: 0, reach: 0, dmg: 0, windup: 1, radius: 0.35, height: 1.8 },
 ];
 const SHAMBLE = 1.2; // m/s before it spots you
+const CROWD = 0.5; // how quickly a hotdog eases off when the crowd shoves it back (per tick)
 const SPOT = 15; // m along a path
 const ATTACK_EVERY = 1.2; // s per attack cycle
 const SLOTS = 3; // hotdogs winding up on one player at once
@@ -79,6 +80,8 @@ export function createHorde() {
     tgt: new Uint8Array(CAP), // 0: players; 1: the cart
     x: f32(), y: f32(), z: f32(), yaw: f32(), vy: f32(),
     kx: f32(), kz: f32(), // knockback velocity, decays
+    px: f32(), pz: f32(), // how far the crowd shoved it last tick (separate)
+    pr: f32(), // m/s it's being shoved back against its way, smoothed (see CROWD)
     hp: f32(),
     t: f32(), // time left in the current state
     cd: f32(), // a special's cooldown
@@ -118,6 +121,7 @@ export function spawnHotdog(h, kind, spawn, aggro, rand, tgt = 0) {
   h.vy[i] = 0;
   h.yaw[i] = spawn.yaw ?? rand() * Math.PI * 2;
   h.kx[i] = h.kz[i] = 0;
+  h.px[i] = h.pz[i] = h.pr[i] = 0;
   h.hp[i] = k.hp;
   h.state[i] = hole ? CLIMBING : aggro ? CHASING : SHAMBLING;
   h.t[i] = hole ? CLIMB : 0;
@@ -425,6 +429,14 @@ export function stepHorde(h, ctx) {
     // move: own speed plus decaying knockback
     if (h.state[i] === CLIMBING || !h.on[i]) continue;
     if (h.state[i] === WINDING && tid && tid !== 'cart') h.winding.set(tid, (h.winding.get(tid) ?? 0) + 1);
+    // in a crowd, ease off by as much as the crowd shoved it back last tick,
+    // rather than walk into the hotdog ahead and be pushed out again every
+    // tick (a crowd that shook back and forth 15 times a second)
+    if (speed > 0 && (h.state[i] === CHASING || h.state[i] === SHAMBLING)) {
+      const back = Math.max(0, -(h.px[i] * tx + h.pz[i] * tz)) / dt;
+      h.pr[i] += (back - h.pr[i]) * CROWD;
+      speed = Math.max(0, speed - h.pr[i]);
+    } else h.pr[i] = 0;
     let mx = tx * speed + h.kx[i];
     let mz = tz * speed + h.kz[i];
     if (h.state[i] === LEAPING) {
@@ -496,6 +508,9 @@ function cellOf(g, x, z) {
 function separate(h, players) {
   const g = h.grid;
   const { head, next } = g;
+  // (what each one is shoved this tick, for easing off next tick)
+  const sx = h.x.slice(0, h.used);
+  const sz = h.z.slice(0, h.used);
   const still = (i) => h.kind[i] === DUMMY || h.kind[i] === SNIPER || h.kind[i] === BOSS;
   for (let i = 0; i < h.used; i++) {
     if (!h.on[i] || h.state[i] === CLIMBING) continue;
@@ -514,7 +529,7 @@ function separate(h, players) {
           const d2 = dx * dx + dz * dz;
           if (d2 >= min * min) continue;
           const d = Math.sqrt(d2) || 0.01;
-          const push = (min - d) * 0.5;
+          const push = (min - d) * 0.35;
           const ux = d2 ? dx / d : Math.cos(i);
           const uz = d2 ? dz / d : Math.sin(i);
           // (the boss, snipers and dummies don't get shoved)
@@ -539,6 +554,10 @@ function separate(h, players) {
         h.z[i] = p.z + (dz / d) * keep;
       }
     }
+  }
+  for (let i = 0; i < h.used; i++) {
+    h.px[i] = h.x[i] - sx[i];
+    h.pz[i] = h.z[i] - sz[i];
   }
 }
 

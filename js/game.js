@@ -61,9 +61,11 @@ const ANIM_FPS = 15; // hotdogs and the bottle animate in stiff PS1 steps
 // MAX_HZ leg cycles a second, past which its stride grows instead (up to
 // MAX_STRIDE times, thighs swinging at most MAX_THIGH rad). Under STILL m/s it
 // stands in its idle clip rather than walking on the spot, and walks again
-// over MOVE m/s. A dog backing away walks its clip backwards. The Wiener Dog
+// over MOVE m/s. A dog backing away walks its clip backwards. A dog jostled
+// in a crowd keeps its step (forward, back or idle) for HOLD s, so its legs
+// don't flicker between clips. The Wiener Dog
 // (small, quick, on all fours) may scurry faster and reach further.
-const GAIT = { MAX_HZ: 3, MAX_STRIDE: 3, MAX_THIGH: 0.9, STILL: 0.3, MOVE: 0.5 };
+const GAIT = { MAX_HZ: 3, MAX_STRIDE: 3, MAX_THIGH: 0.9, STILL: 0.3, MOVE: 0.5, HOLD: 0.35 };
 const GAIT_KIND = { wiener: { MAX_HZ: 4, MAX_THIGH: 1.05 } };
 // Where in each attack clip the blow lands (a fraction of HD.LEN), read off
 // the clips' keys: the Frank's second punch, the Foot-long's lunge, the
@@ -567,7 +569,16 @@ export class Game {
           // the clip's pace from the ground it covers (see GAIT); standing still, idle
           const g = kind.rig.gait;
           const gs = Math.abs(d.gs ?? 0);
-          if (gs < (d.clip === 'walk' ? GAIT.STILL : GAIT.MOVE)) clip = 'idle';
+          // the step direction holds until the dog moves the other way by MOVE m/s
+          if (d.gs > GAIT.MOVE) d.dir = 1;
+          else if (d.gs < -GAIT.MOVE) d.dir = -1;
+          let mode = gs < (d.clip === 'walk' ? GAIT.STILL : GAIT.MOVE) ? 0 : (d.dir ?? 1);
+          // and a dog jostled in a crowd keeps its step (walk, back, idle) for HOLD s
+          d.held = (d.held ?? 0) + dt;
+          if (d.mode !== undefined && mode !== d.mode && d.held < GAIT.HOLD) mode = d.mode;
+          if (mode !== d.mode) d.held = 0;
+          d.mode = mode;
+          if (!mode) clip = 'idle';
           else {
             rate = gs / g.speed;
             const cap = g.maxHz / g.hz;
@@ -575,9 +586,9 @@ export class Game {
               stride = Math.min(rate / cap, GAIT.MAX_STRIDE, Math.max(1, g.maxThigh / g.thigh));
               rate = cap;
             }
-            if (d.gs < 0) rate = -rate; // backing off: the clip runs backwards
+            if (mode < 0) rate = -rate; // backing off: the clip runs backwards
           }
-        }
+        } else d.mode = undefined; // a fresh step when it walks again
         const pid = kind.rig.proto.id;
         if (clip === 'attack' && d.state === WINDING && HIT_AT[pid]) rate = (HIT_AT[pid] * HD.LEN[pid]) / KINDS[d.kind].windup;
         if (clip !== d.clip) {
