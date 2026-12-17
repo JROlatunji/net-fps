@@ -1,6 +1,6 @@
 // Headless test of Level 1 (no browser): the shared sim (js/sim.js) with the
 // test bot (js/bot.js) playing solo, as the page's ?bot=1 does, and the
-// 250-hotdog timing. Run: node scripts/test-sim.mjs [--from N] [--minutes M]
+// 250-hotdog timing. Run: node scripts/test-sim.mjs [--from N] [--minutes M] [--readable]
 //
 // Reports each stage reached (with the game time), checkpoints, wipes,
 // failed objectives, drinks, and how long a world tick takes with 250
@@ -22,7 +22,7 @@ const SEED = opt('seed', 7);
 const GOD = args.includes('--god'); // the bot can't go down (to check every stage runs, not the difficulty)
 
 function playthrough() {
-  const world = createWorld({ seed: SEED, startCp: FROM });
+  const world = createWorld({ seed: SEED, startCp: FROM, readable: args.includes('--readable') }); // (--readable: the readable-horde test)
   addPlayer(world, 'solo', FROM >= 0 ? CHECKPOINTS[FROM] : undefined);
   const bot = new Bot();
   let acc = 0;

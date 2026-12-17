@@ -271,10 +271,11 @@ export class Game {
   // net-fps's solo mode: a co-op host with nobody else in it (sim.js
   // localSession), on the same play path as co-op. opts: { name, bot, hordeTarget }
   startSolo(opts = {}) {
-    this.startCoop(localSession({ name: opts.name, hordeTarget: opts.hordeTarget, startCp: opts.startCp ?? -1, seed: opts.seed }));
+    this.startCoop(localSession({ name: opts.name, hordeTarget: opts.hordeTarget, startCp: opts.startCp ?? -1, seed: opts.seed, readable: opts.readable }));
+    this.readable = Boolean(opts.readable); // (the readable-horde test: wind-ups are heard)
     // (opts.bot may carry the weapon-pick test's pick and route: js/main.js)
     this.bot = opts.bot ? new Bot({ pick: opts.bot.pick, route: ROUTES[opts.bot.route] }) : null;
-    this.hud.setMode(this.bot ? 'Solo · test bot' : 'Solo');
+    this.hud.setMode((this.bot ? 'Solo · test bot' : 'Solo') + (this.readable ? ' · readable horde' : ''));
   }
 
   // A session (sim.js localSession, or net.js hostGame / joinGame) takes this
@@ -1201,6 +1202,20 @@ export class Game {
       if (e.seq <= this.lastSeq) continue;
       this.lastSeq = e.seq;
       switch (e.k) {
+        case 'windup': {
+          // the readable-horde test: a hotdog close by winding up is heard,
+          // from its side, louder when it's out of view
+          const d = this.readable && this.dogs.get(e.id);
+          if (!d) break;
+          const dx = d.x - this.pos.x;
+          const dz = d.z - this.pos.z;
+          const dist = Math.hypot(dx, dz) || 1;
+          if (dist > 4) break;
+          const ahead = (dx * -Math.sin(this.yaw) + dz * -Math.cos(this.yaw)) / dist;
+          const right = (dx * Math.cos(this.yaw) - dz * Math.sin(this.yaw)) / dist;
+          this.sound.windup(right, ahead < 0.64 ? 1 : 0.5);
+          break;
+        }
         case 'hit':
           this.flashDog(e.id);
           this.burstChunks(e.x, e.y, e.z, e.dx, e.dz, e.cause === 'heavy' ? 4 : 2, 2);

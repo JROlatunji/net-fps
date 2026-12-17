@@ -130,6 +130,10 @@ Beyond the brief (the brief has a safe starting area and holdouts only):
 
 The Groom's "Build the test": in the apartment, by the cooler (the start, and again after a wipe on the block), you take a confetti cannon or a bouquet, with a sip; from the apartment there are two ways to the bodega: the street, or through the stairwell door (open from the block on) and up the walk-up's stairs and across the roofs (green neon marks it) and down a fire escape. Every number is in `js/loadout.js` (`TEST`) and `js/level1.js` (`ROOF`, `ROOF_WAVES`) and waits for his OK. Test: `/mnt/project-files/routes/route-test.mjs` (scripted inputs, no browser).
 
+## The readable-horde test (Dec 17, 2026: built, NOT approved)
+
+`?readable=1`: hotdogs waiting for one of the 3 attack slots circle at a shamble; at most one of the 3 swings from out of view (`FLANK`, `VIEW` in `js/horde.js`); a wind-up within 4 m is heard, panned to its side (`windup` in `js/audio.js`). Off by default. Since Dec 17 (default, a fix): a hotdog holds its slot through the whole swing, so a crowd lands about 3 hits per 1.2 s, not 5 a second. Test: `/mnt/project-files/horde/fight.mjs`, `npm run test:sim -- --readable`.
+
 ## Phone controls (approved)
 
 - Landscape only; upright shows "Turn your phone sideways". Fullscreen + landscape lock where the browser allows (Android).

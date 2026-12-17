@@ -48,7 +48,17 @@ const SHAMBLE = 1.2; // m/s before it spots you
 const CROWD = 0.5; // how quickly a hotdog eases off when the crowd shoves it back (per tick)
 const SPOT = 15; // m along a path
 const ATTACK_EVERY = 1.2; // s per attack cycle
-const SLOTS = 3; // hotdogs winding up on one player at once
+// Hotdogs attacking one player at once. A hotdog keeps its slot through its
+// whole swing (wind-up and recovery, ATTACK_EVERY), so a crowd hits a player
+// about SLOTS times per ATTACK_EVERY. (Until Dec 17 the slot was freed the
+// moment the blow landed, and a waiting hotdog stepped straight in: a crowd
+// landed a hit every 0.13-0.23 s, about 5 a second, mostly from behind.)
+const SLOTS = 3;
+// The readable-horde test (?readable=1, Dec 17, NOT approved): hotdogs waiting
+// for a slot circle at a shamble, and at most FLANK of the slots may wind up
+// outside VIEW of where the player is looking.
+const FLANK = 1;
+const VIEW = Math.cos((50 * Math.PI) / 180);
 const LUNGE = 0.5; // m of extra reach as the hit lands (it lunges)
 const PLAYER_RADIUS = 0.4;
 const CLIMB = 1.2; // s to climb out of a manhole or in at a window
@@ -281,9 +291,14 @@ export function stepHorde(h, ctx) {
   buildGrid(h, ctx.bounds);
   const [minX, maxX, minZ, maxZ] = ctx.bounds;
   // attack slots: only so many hotdogs wind up on one player at once (the rest wait their turn)
+  // (slots held per player last tick, those out of the player's view, and this tick's new ones)
   const winding = h.winding ?? new Map();
+  const flanking = h.flanking ?? new Map();
   const started = new Map();
+  const startedFlank = new Map();
   h.winding = new Map();
+  h.flanking = new Map();
+  const readable = Boolean(ctx.readable);
   for (let i = 0; i < h.used; i++) {
     if (!h.on[i]) continue;
     const kind = h.kind[i];
@@ -379,10 +394,27 @@ export function stepHorde(h, ctx) {
             break;
           }
           speed = k.run;
-          if (sameLevel && reachD <= k.reach && tid !== 'cart' && (winding.get(tid) ?? 0) + (started.get(tid) ?? 0) >= SLOTS) {
-            speed = reachD < k.reach * 0.6 ? -k.run * 0.3 : 0; // (wait, just out of reach)
+          const unseen = readable && tid !== 'cart' && outOfView(target, h.x[i], h.z[i]);
+          if (
+            sameLevel && reachD <= k.reach && tid !== 'cart' &&
+            ((winding.get(tid) ?? 0) + (started.get(tid) ?? 0) >= SLOTS || (unseen && (flanking.get(tid) ?? 0) + (startedFlank.get(tid) ?? 0) >= FLANK))
+          ) {
+            if (readable) {
+              // circle round the player at a shamble (each one its own way round), backing off if too close
+              const side = h.wob[i] % 2 < 1 ? 1 : -1;
+              let vx = -tz * side * SHAMBLE;
+              let vz = tx * side * SHAMBLE;
+              if (reachD < k.reach * 0.6) {
+                vx -= tx * k.run * 0.3;
+                vz -= tz * k.run * 0.3;
+              }
+              speed = Math.hypot(vx, vz);
+              tx = vx / speed;
+              tz = vz / speed;
+            } else speed = reachD < k.reach * 0.6 ? -k.run * 0.3 : 0; // (wait, just out of reach)
           } else if (sameLevel && reachD <= k.reach) {
             started.set(tid, (started.get(tid) ?? 0) + 1);
+            if (unseen) startedFlank.set(tid, (startedFlank.get(tid) ?? 0) + 1);
             h.state[i] = WINDING;
             h.t[i] = k.windup;
             events.push({ k: 'windup', id: h.id[i], kind });
@@ -428,7 +460,12 @@ export function stepHorde(h, ctx) {
 
     // move: own speed plus decaying knockback
     if (h.state[i] === CLIMBING || !h.on[i]) continue;
-    if (h.state[i] === WINDING && tid && tid !== 'cart') h.winding.set(tid, (h.winding.get(tid) ?? 0) + 1);
+    // (a slot is held from the wind-up through the recovery)
+    const swinging = h.state[i] === WINDING || (h.state[i] === RECOVERING && !KINDS[kind].special && kind !== BOSS);
+    if (swinging && tid && tid !== 'cart') {
+      h.winding.set(tid, (h.winding.get(tid) ?? 0) + 1);
+      if (readable && h.state[i] === WINDING && outOfView(target, h.x[i], h.z[i])) h.flanking.set(tid, (h.flanking.get(tid) ?? 0) + 1);
+    }
     // in a crowd, ease off by as much as the crowd shoved it back last tick,
     // rather than walk into the hotdog ahead and be pushed out again every
     // tick (a crowd that shook back and forth 15 times a second)
@@ -454,6 +491,14 @@ export function stepHorde(h, ctx) {
   }
 
   separate(h, players);
+}
+
+// Is (x, z) outside where player p is looking? (the readable-horde test)
+function outOfView(p, x, z) {
+  const dx = x - p.x;
+  const dz = z - p.z;
+  const d = Math.hypot(dx, dz) || 1;
+  return (dx * -Math.sin(p.yaw) + dz * -Math.cos(p.yaw)) / d < VIEW;
 }
 
 // Dummies: knockback, nothing else

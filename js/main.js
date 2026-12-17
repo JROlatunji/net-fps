@@ -19,6 +19,8 @@ const BOT = params.has('bot');
 const BOT_PICK = Number(params.get('pick')) || 0;
 const BOT_ROUTE = params.get('route') ?? '';
 const HORDE = Number(params.get('horde')) || 0;
+// the readable-horde test (Dec 17, not approved): hotdogs circle, at most one swings from out of view, wind-ups are heard
+const READABLE = params.get('readable') === '1';
 const CP = params.has('cp') ? Math.max(0, Math.min(8, Number(params.get('cp')) || 0)) : -1;
 
 const SETTINGS_KEY = 'net-shooter-settings';
@@ -129,7 +131,7 @@ function lockFailed() {
 
 function startSolo() {
   sound.unlock();
-  game.startSolo({ name: playerName(), hordeTarget: HORDE, startCp: CP });
+  game.startSolo({ name: playerName(), hordeTarget: HORDE, startCp: CP, readable: READABLE });
   document.getElementById('pause-mode').textContent = 'Solo';
   hud.show();
   ui.hide();
@@ -232,7 +234,7 @@ document.addEventListener('keydown', (e) => {
 
 // The test bot: straight into solo, no pointer lock needed
 if (BOT) {
-  game.startSolo({ name: 'Test bot', bot: { pick: BOT_PICK, route: BOT_ROUTE }, hordeTarget: HORDE, startCp: CP });
+  game.startSolo({ name: 'Test bot', bot: { pick: BOT_PICK, route: BOT_ROUTE }, hordeTarget: HORDE, startCp: CP, readable: READABLE });
   hud.show();
   ui.hide();
   state = 'playing';

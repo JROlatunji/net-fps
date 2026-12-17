@@ -139,6 +139,35 @@ export class Sound {
     this.tone(t + 0.1, 'sine', 160, 50, 0.9, 0.3);
   }
 
+  // A hotdog close by winding up (the readable-horde test): a short rising
+  // grunt, panned to its side (pan -1 left .. 1 right)
+  windup(pan = 0, level = 1) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(150, t);
+    osc.frequency.exponentialRampToValueAtTime(300, t + 0.18);
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 1100;
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(0.001, t);
+    gain.gain.exponentialRampToValueAtTime(0.16 * level, t + 0.05);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+    let out = gain;
+    if (this.ctx.createStereoPanner) {
+      const panner = this.ctx.createStereoPanner();
+      panner.pan.value = Math.max(-1, Math.min(1, pan));
+      gain.connect(panner);
+      out = panner;
+    }
+    osc.connect(filter).connect(gain);
+    out.connect(this.master);
+    osc.start(t);
+    osc.stop(t + 0.24);
+  }
+
   // A rush is coming: a low groan of the horde
   horde() {
     if (!this.ctx) return;

@@ -202,7 +202,8 @@ function random(seed) {
 
 // opts.hordeTarget: keep this many alive on the block (the 250-hotdog
 // frame-rate test); opts.startCp: start at that checkpoint (for testing)
-export function createWorld({ seed = 1, hordeTarget = 0, startCp = -1 } = {}) {
+// opts.readable: the readable-horde test (?readable=1; horde.js, FLANK)
+export function createWorld({ seed = 1, hordeTarget = 0, startCp = -1, readable = false } = {}) {
   const world = {
     time: 0,
     rand: random(seed),
@@ -224,6 +225,7 @@ export function createWorld({ seed = 1, hordeTarget = 0, startCp = -1 } = {}) {
     drinks: createDrinks(),
     dir: null,
     hurt: null,
+    readable,
   };
   world.hurt = (p, dmg, fx, fz, unblockable) => hurt(world, p, dmg, fx, fz, unblockable);
   setGates(world.gates);
@@ -322,6 +324,7 @@ export function tickWorld(world, dt) {
   } : null;
   stepHorde(world.horde, {
     party: party(world),
+    readable: world.readable,
     players: targets,
     cart: cartTarget,
     dt,
@@ -564,8 +567,8 @@ export function worldEntities(world, ids = null) {
 // session shape net.js's hostGame returns (see Game.startCoop), driving the
 // same world through the same functions. The world ticks at the host's
 // netcode rate, timed by the inputs, so pausing (no inputs) pauses it.
-export function localSession({ name = 'Groom', hordeTarget = 0, seed = 1, startCp = -1 } = {}) {
-  const world = createWorld({ seed, hordeTarget, startCp });
+export function localSession({ name = 'Groom', hordeTarget = 0, seed = 1, startCp = -1, readable = false } = {}) {
+  const world = createWorld({ seed, hordeTarget, startCp, readable });
   const myId = 'solo';
   addPlayer(world, myId, hordeTarget ? TEST_SPOT : startCp >= 0 ? CHECKPOINTS[startCp] : PLAYER_START);
   let acc = 0;
