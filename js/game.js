@@ -65,6 +65,12 @@ const ANIM_FPS = 15; // hotdogs and the bottle animate in stiff PS1 steps
 // (small, quick, on all fours) may scurry faster and reach further.
 const GAIT = { MAX_HZ: 3, MAX_STRIDE: 3, MAX_THIGH: 0.9, STILL: 0.3, MOVE: 0.5 };
 const GAIT_KIND = { wiener: { MAX_HZ: 4, MAX_THIGH: 1.05 } };
+// Where in each attack clip the blow lands (a fraction of HD.LEN), read off
+// the clips' keys: the Frank's second punch, the Foot-long's lunge, the
+// Bruiser's slam, the Corn Dog's thrust. While winding up, the clip is paced
+// so that moment meets the sim's hit (KINDS windup), then plays on at its own
+// pace. (The specials time their own moves.)
+const HIT_AT = { frank: 0.55, footlong: 0.5, bruiser: 0.72, corndog: 0.5 };
 
 const _v = new THREE.Vector3();
 const _m = new THREE.Matrix4();
@@ -566,12 +572,14 @@ export class Game {
             if (d.gs < 0) rate = -rate; // backing off: the clip runs backwards
           }
         }
+        const pid = kind.rig.proto.id;
+        if (clip === 'attack' && d.state === WINDING && HIT_AT[pid]) rate = (HIT_AT[pid] * HD.LEN[pid]) / KINDS[d.kind].windup;
         if (clip !== d.clip) {
           d.clip = clip;
           d.ct = clip === 'walk' ? (id * 0.37) % 1 : 0; // (a crowd doesn't walk in step)
         }
         d.ct = (d.ct ?? 0) + dt * rate;
-        if (clip === 'attack' && d.state === RECOVERING && d.ct >= HD.LEN[kind.rig.proto.id]) d.clip = null; // swung: back to idle
+        if (clip === 'attack' && d.state === RECOVERING && d.ct >= HD.LEN[pid]) d.clip = null; // swung: back to idle
         // only a stagger tips the whole figure: the clips do the rest
         const staggered = d.state === STAGGERED;
         this.drawRigged(kind, i, clip, d.ct, d.x, d.y, d.z, d.yaw, staggered ? -0.35 : 0, staggered ? Math.sin(t * 9 + phase) * 0.2 : 0, d.flash, stride);
