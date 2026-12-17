@@ -122,6 +122,10 @@
           <p class="eyebrow">Play</p>
           <h2 class="screen-title">Select mode</h2>
         </div>
+        <div class="char-pick">
+          <span class="field-label">Your character (what the others see in co-op)</span>
+          <div class="char-list" data-char-pick></div>
+        </div>
         <div class="mode-cards">
           <button class="mode-card" data-action="solo">
             <h3>Solo</h3>
@@ -131,7 +135,7 @@
           <button class="mode-card" data-action="coop">
             <h3>Co-op</h3>
             <span class="tag">2–4 players</span>
-            <p>Browse games hosted over NET, or host your own.</p>
+            <p>Host a game and share its room code, or join a friend's with theirs.</p>
           </button>
         </div>
         <div><button class="btn" data-action="back">Back</button></div>
@@ -179,6 +183,29 @@
           <button class="btn btn-primary" data-browser="join" disabled>Join</button>
         </footer>
       </div>
+    </section>
+
+    <!-- Co-op by room code (js/p2p.js) -->
+    <section class="screen center" data-screen="room">
+      <form class="panel panel-narrow" data-room-form>
+        <header class="panel-head">
+          <p class="eyebrow">Co-op · up to 4 players</p>
+          <h2 class="screen-title">Play with friends</h2>
+        </header>
+        <div class="panel-body form">
+          <p class="field-hint">One of you hosts and gets a 4-letter room code. Everyone else types the code here and joins.</p>
+          <button type="button" class="btn btn-primary" data-action="roomHost">Host a game</button>
+          <label class="field">
+            <span class="field-label">Room code</span>
+            <input class="input room-code" type="text" name="code" maxlength="4" placeholder="ABCD" autocomplete="off" autocapitalize="characters" spellcheck="false">
+          </label>
+        </div>
+        <footer class="panel-foot">
+          <span class="spacer"></span>
+          <button type="button" class="btn" data-action="back">Back</button>
+          <button type="submit" class="btn btn-primary">Join</button>
+        </footer>
+      </form>
     </section>
 
     <!-- Host game -->

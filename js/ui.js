@@ -6,9 +6,20 @@ const FORMAT = {
   volume: (v) => `${v}%`,
 };
 
+// The seven wedding party characters (pcmodels.js ids), as the models page names them
+export const CHARACTERS = [
+  ['groom', 'Jamal the Groom'],
+  ['bestman', 'Best Man'],
+  ['manager', 'Venue Manager'],
+  ['crasher', 'Wedding Crasher'],
+  ['photo', 'Photographer'],
+  ['caterer', 'Caterer'],
+  ['dj', 'Wedding DJ'],
+];
+
 // Screen stack for the menus: push() opens a sub-screen, back() returns to the previous one.
 export class UI {
-  constructor({ settings, onSolo, onResume, onQuit, onSettingsChange, onHost, onJoin, browse }) {
+  constructor({ settings, onSolo, onResume, onQuit, onSettingsChange, onHost, onJoin, browse, onRoomHost, onRoomJoin }) {
     this.root = document.getElementById('menus');
     this.screens = new Map([...this.root.querySelectorAll('.screen')].map((el) => [el.dataset.screen, el]));
     this.stack = [];
@@ -18,10 +29,16 @@ export class UI {
       play: () => this.push('mode'),
       settings: () => this.push('settings'),
       controls: () => this.push('controls'),
+      // (co-op by room code while NET's anchor is down; the NET server browser stays at ?net=1)
       coop: () => {
-        this.push('servers');
-        this.browser.refresh();
+        if (new URLSearchParams(location.search).has('net')) {
+          this.push('servers');
+          this.browser.refresh();
+        } else {
+          this.push('room');
+        }
       },
+      roomHost: () => onRoomHost(),
       host: () => this.push('host'),
       back: () => this.back(),
       solo: onSolo,
@@ -35,6 +52,16 @@ export class UI {
     });
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && this.stack.length > 1) this.back();
+    });
+
+    const roomForm = this.root.querySelector('[data-room-form]');
+    const codeInput = roomForm.querySelector('input[name="code"]');
+    codeInput.addEventListener('input', () => {
+      codeInput.value = codeInput.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
+    });
+    roomForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      onRoomJoin(codeInput.value);
     });
 
     const hostRegion = this.root.querySelector('[data-region-options]');
@@ -52,6 +79,23 @@ export class UI {
         friendlyFire: form.get('friendlyFire') === 'on',
       });
     });
+
+    // The wedding party character, picked on the mode screen (saved with the settings)
+    const pick = this.root.querySelector('[data-char-pick]');
+    for (const [id, label] of CHARACTERS) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'char-btn';
+      button.textContent = label;
+      button.dataset.char = id;
+      button.addEventListener('click', () => {
+        settings.character = id;
+        for (const b of pick.children) b.classList.toggle('on', b.dataset.char === id);
+        onSettingsChange(settings);
+      });
+      button.classList.toggle('on', settings.character === id);
+      pick.append(button);
+    }
 
     const nameInput = this.screens.get('settings').querySelector('input[name="playerName"]');
     nameInput.value = settings.playerName;

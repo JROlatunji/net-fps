@@ -35,14 +35,17 @@ const cleanName = (v, fallback = 'Player') =>
 const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 
 // --- The lobby store: roster, names, colours, kills -------------------------
-const parsePlayer = (v) => ({ name: cleanName(v?.name), color: Number(v?.color) >>> 0, kills: Math.max(0, num(v?.kills)) });
+// The wedding party character each player picked (pcmodels.js ids)
+export const CHARACTER_IDS = ['groom', 'manager', 'crasher', 'photo', 'caterer', 'bestman', 'dj'];
+const cleanChar = (v) => (CHARACTER_IDS.includes(v) ? v : 'groom');
+const parsePlayer = (v) => ({ name: cleanName(v?.name), color: Number(v?.color) >>> 0, kills: Math.max(0, num(v?.kills)), char: cleanChar(v?.char) });
 
 // Every hosted game gets its own store id and movement label (a random
 // suffix). Between the same two nodes, a second game under the same names
 // would reuse streams the first game closed, and a player who stayed in their
 // tab could not join the host's next game ("no store … answered the join").
 // Joiners read the id from the listing, so both sides always agree.
-const STORE_VERSION = 1;
+const STORE_VERSION = 2; // (2: each player's character)
 const definitions = new Map();
 function lobbyStore(suffix) {
   if (!definitions.has(suffix)) definitions.set(suffix, defineLobbyStore(`${STORE_PREFIX}${suffix}`));
@@ -61,7 +64,7 @@ const defineLobbyStore = (id) => defineStore({
   visibility: 'open', // names, colours and scores are public
   actions: {
     enlist: {
-      input: (v) => ({ name: cleanName(v?.name), password: String(v?.password ?? '').slice(0, 64) }),
+      input: (v) => ({ name: cleanName(v?.name), password: String(v?.password ?? '').slice(0, 64), char: cleanChar(v?.char) }),
       output: (v) => ({ color: Number(v?.color) >>> 0 }),
     },
   },
@@ -326,18 +329,18 @@ function interpolate(a, b, t) {
 
 // --- Hosting --------------------------------------------------------------------
 // Returns a session for the game (see Game.startCoop).
-export async function hostGame({ game, settings, name, onStatus }) {
+export async function hostGame({ game, settings, name, char, onStatus }) {
   const node = await liveNode(onStatus);
   playing = true;
   try {
-    return await openGame({ node, game, settings, name, onStatus });
+    return await openGame({ node, game, settings, name, char, onStatus });
   } catch (error) {
     playing = false;
     throw error;
   }
 }
 
-async function openGame({ node, game, settings, name, onStatus }) {
+async function openGame({ node, game, settings, name, char, onStatus }) {
   const myId = node.nodeIdHex();
   const password = settings.password ?? '';
   const suffix = Math.random().toString(36).slice(2, 10);
@@ -365,8 +368,8 @@ async function openGame({ node, game, settings, name, onStatus }) {
         if (context.peer !== state.host && input.password !== password) throw new Error('wrong password');
         const used = new Set(Object.values(state.players).map((p) => p.color));
         const players = { ...state.players };
-        players[context.peer] ??= { name: input.name, color: COLORS.find((c) => !used.has(c)) ?? COLORS[0], kills: 0 };
-        players[context.peer] = { ...players[context.peer], name: input.name };
+        players[context.peer] ??= { name: input.name, color: COLORS.find((c) => !used.has(c)) ?? COLORS[0], kills: 0, char: input.char };
+        players[context.peer] = { ...players[context.peer], name: input.name, char: input.char };
         context.setState({ players });
         return { color: players[context.peer].color };
       },
@@ -380,7 +383,7 @@ async function openGame({ node, game, settings, name, onStatus }) {
   });
   const store = lobby.host;
   await lobby.self.ready();
-  await lobby.self.act('enlist', { name, password });
+  await lobby.self.act('enlist', { name, password, char });
 
   // Authoritative state: the shared world (sim.js), the same one solo runs
   const world = createWorld({ seed: Math.floor(Math.random() * 2 ** 31) });
@@ -579,7 +582,7 @@ async function openGame({ node, game, settings, name, onStatus }) {
 }
 
 // --- Joining --------------------------------------------------------------------
-export async function joinGame({ listing, name, password, onStatus }) {
+export async function joinGame({ listing, name, char, password, onStatus }) {
   const node = await liveNode(onStatus);
   const myId = node.nodeIdHex();
   playing = true;
@@ -597,7 +600,7 @@ export async function joinGame({ listing, name, password, onStatus }) {
     const enlist = async (via) => {
       replica = await joinLobby({ node: via, definition: lobbyStore(suffix), game: GAME, lobby: listing });
       await replica.ready();
-      await replica.act('enlist', { name, password });
+      await replica.act('enlist', { name, password, char });
     };
     try {
       // Joining doesn't wait for a direct link: the game starts on the

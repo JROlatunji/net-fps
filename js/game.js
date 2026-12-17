@@ -28,6 +28,8 @@ import { ATTACKS, BOTTLE, CORK, CORK_GUN, HEAVY, KIT, LIGHT, PUSH } from './comb
 import { Ps1, pixelTexture } from './ps1.js';
 import * as models from './models.js';
 import { Bot } from './bot.js';
+import { HD } from './hdmodels.js';
+import { PC } from './pcmodels.js';
 
 const MAX_PITCH = Math.PI / 2 - 0.01;
 const WEAPON_LAYER = 1; // drawn in a second pass so the bottle never clips into walls
@@ -36,6 +38,20 @@ const HITSTOP = 0.075; // s, on this player's screen only (the shared sim keeps 
 const MAX_DOGS = 256; // (of each kind)
 const DOG_KINDS = 11; // Frank … the Chili Dogfather, and the practice dummy
 const MAX_CHUNKS = 600;
+// The hotdog kinds drawn with the Hotdog horde models page's figures (by kind
+// number, see horde.js KINDS): the model, its hip height (legs below it swing)
+// and its drawn size. The Mustard Sniper, Sizzle and the dummy keep the old
+// figures (models.js hotdogParts): the page has none for them.
+const DOG_MODELS = {
+  0: { id: 'frank', hip: 0.5 },
+  1: { id: 'footlong', hip: 0.78 },
+  2: { id: 'bruiser', hip: 0.52 },
+  3: { id: 'corndog', hip: 0.5 },
+  4: { id: 'lasso', hip: 0.5 },
+  5: { id: 'wiener', hip: 0 },
+  6: { id: 'bomber', hip: 0.5 },
+  9: { id: 'dogfather', hip: 0.65, height: 3.8 },
+};
 const ANIM_FPS = 15; // hotdogs and the bottle animate in stiff PS1 steps
 
 const _v = new THREE.Vector3();
@@ -186,7 +202,7 @@ export class Game {
     this.camera.fov = this.baseFov;
     this.camera.updateProjectionMatrix();
     this.syncCamera();
-    this.hud.setMode(session.solo ? 'Solo' : 'Co-op');
+    this.hud.setMode(session.solo ? 'Solo' : session.code ? `Co-op · Room ${session.code}` : 'Co-op');
     this.hud.setKills(session.teamKills());
     this.hud.setDown(false);
     this.hud.prompt(null);
@@ -288,20 +304,37 @@ export class Game {
 
   buildHorde() {
     const material = this.lambert({ vertexColors: true });
+    const make = (geo, mat, count) => {
+      const mesh = new THREE.InstancedMesh(geo, mat, count);
+      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      mesh.count = 0;
+      mesh.frustumCulled = false;
+      for (let i = 0; i < count; i++) mesh.setColorAt(i, _c.setRGB(1, 1, 1));
+      this.scene.add(mesh);
+      return mesh;
+    };
+    const patch = (m) => this.ps1.patch(m);
     this.dogKinds = Array.from({ length: DOG_KINDS }, (_, kind) => {
-      const parts = models.hotdogParts(kind);
-      const make = (geo, count) => {
-        const mesh = new THREE.InstancedMesh(geo, material, count);
-        mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-        mesh.count = 0;
-        mesh.frustumCulled = false;
-        for (let i = 0; i < count; i++) mesh.setColorAt(i, _c.setRGB(1, 1, 1));
-        this.scene.add(mesh);
-        return mesh;
-      };
       // (the rarer kinds need fewer slots)
       const n = kind <= 1 ? MAX_DOGS : kind === 10 ? 8 : 48;
-      return { body: make(parts.body, n), legs: make(parts.leg, n * 2), arms: make(parts.arms, n), scale: models.hotdogScale(kind), max: n };
+      const style = DOG_MODELS[kind];
+      if (style) {
+        const group = HD.build(style.id);
+        let scale = 1;
+        if (style.height) {
+          group.updateMatrixWorld(true);
+          const b = new THREE.Box3().setFromObject(group);
+          scale = style.height / (b.max.y - b.min.y);
+        }
+        const parts = models.bakeModel(group, { scale, hip: style.hip, patch }).map((p) => ({
+          ...p,
+          mesh: make(p.geometry, p.material, n),
+        }));
+        const shadow = KINDS[kind] ? KINDS[kind].radius / 0.32 : 1;
+        return { baked: parts, scale: Math.min(2.5, shadow), max: n };
+      }
+      const parts = models.hotdogParts(kind);
+      return { body: make(parts.body, material, n), legs: make(parts.leg, material, n * 2), arms: make(parts.arms, material, n), scale: models.hotdogScale(kind), max: n };
     });
     const shadowGeo = new THREE.CircleGeometry(0.38, 7).rotateX(-Math.PI / 2);
     this.shadows = new THREE.InstancedMesh(
@@ -400,6 +433,29 @@ export class Game {
       // the body: position, facing, lean and wobble
       _e.set(lean, d.yaw, roll, 'YXZ');
       _q.setFromEuler(_e);
+      d.flash = Math.max(0, d.flash - dt * 6);
+      if (kind.baked) {
+        // a model page figure: the body leans and wobbles, the legs swing
+        _m.compose(_v.set(d.x, d.y + Math.abs(Math.sin(t * 6 + phase)) * 0.04 * (legs !== 0 ? 1 : 0), d.z), _q, _s.setScalar(1));
+        const f = 1 + d.flash * 3;
+        _c.setRGB(f, f, f);
+        for (const p of kind.baked) {
+          if (p.pivot) {
+            const swing = p.role === 'legL' ? legs : -legs;
+            _m2.makeRotationX(swing).setPosition(p.pivot).premultiply(_m);
+            p.mesh.setMatrixAt(i, _m2);
+          } else {
+            p.mesh.setMatrixAt(i, _m);
+          }
+          p.mesh.setColorAt(i, _c);
+        }
+        if (d.state !== CLIMBING) {
+          _m.makeTranslation(d.x, d.y + 0.02, d.z);
+          if (kind.scale !== 1) _m.scale(_v.set(kind.scale, 1, kind.scale));
+          this.shadows.setMatrixAt(shadows++, _m);
+        }
+        continue;
+      }
       _m.compose(_v.set(d.x, d.y, d.z), _q, _s.setScalar(kind.scale));
       kind.body.setMatrixAt(i, _m);
       // legs swing from the hips, arms from the shoulders
@@ -410,7 +466,6 @@ export class Game {
       _m2.makeRotationX(arms).setPosition(0, models.SHOULDER, 0);
       kind.arms.setMatrixAt(i, _m2.premultiply(_m));
       // a hit flashes it bright for a moment
-      d.flash = Math.max(0, d.flash - dt * 6);
       const f = 1 + d.flash * 3;
       _c.setRGB(f, f, f);
       kind.body.setColorAt(i, _c);
@@ -423,6 +478,15 @@ export class Game {
       }
     }
     this.dogKinds.forEach((kind, k) => {
+      if (kind.baked) {
+        for (const p of kind.baked) {
+          p.mesh.count = counts[k];
+          p.mesh.visible = counts[k] > 0;
+          p.mesh.instanceMatrix.needsUpdate = true;
+          if (p.mesh.instanceColor) p.mesh.instanceColor.needsUpdate = true;
+        }
+        return;
+      }
       kind.body.count = kind.arms.count = counts[k];
       kind.legs.count = counts[k] * 2;
       kind.body.instanceMatrix.needsUpdate = kind.legs.instanceMatrix.needsUpdate = kind.arms.instanceMatrix.needsUpdate = true;
@@ -1152,8 +1216,15 @@ export class Game {
       if (id === net.myId || id.includes(':')) continue; // (combat, horde, events)
       const info = roster[id];
       let avatar = this.remote.get(id);
+      const char = info?.char ?? 'groom';
+      if (avatar && avatar.char !== char) {
+        // (they picked someone else: rebuilt below)
+        this.removeAvatar(avatar);
+        this.remote.delete(id);
+        avatar = null;
+      }
       if (!avatar) {
-        avatar = this.createAvatar(info?.color ?? 0x3d7bd9);
+        avatar = this.createAvatar(char);
         avatar.group.position.set(e.x, e.y, e.z);
         this.remote.set(id, avatar);
       }
@@ -1161,30 +1232,45 @@ export class Game {
 
       // The host sees others at its 30 Hz tick; glide between updates
       const k = 1 - Math.exp(-20 * dt);
+      const px = avatar.group.position.x;
+      const pz = avatar.group.position.z;
       avatar.group.position.lerp(_v.set(e.x, e.y, e.z), k);
       avatar.group.rotation.y = e.yaw ?? 0;
       avatar.aim.rotation.x = e.pitch ?? 0;
+      // a bob in step while they move, and the figure's own effects (pcmodels.js tick)
+      const speed = Math.hypot(avatar.group.position.x - px, avatar.group.position.z - pz) / Math.max(dt, 1e-3);
+      avatar.walk = lerp(avatar.walk, Math.min(1, speed / 4), k);
+      avatar.walkT += dt * (6 + speed);
+      const t = Math.floor(this.time * ANIM_FPS) / ANIM_FPS;
+      avatar.body.position.y = Math.abs(Math.sin(avatar.walkT)) * 0.06 * avatar.walk;
+      avatar.body.rotation.z = Math.sin(avatar.walkT) * 0.05 * avatar.walk;
+      avatar.model.userData.tick?.(t);
     }
   }
 
-  createAvatar(color) {
+  // Another player's body: the wedding party character they picked (pcmodels.js),
+  // in its action pose, turned to face -Z as the game's figures do
+  createAvatar(char) {
     const group = new THREE.Group();
-    const suit = this.lambert({ color });
-    const dark = this.lambert({ color: 0x1b1f26 });
-    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.3, 0.8, 2, 6), suit);
-    body.position.y = 0.85;
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 7, 5), suit);
-    head.position.y = 1.6;
-    // Pitches with the player's aim, around eye height
+    const body = new THREE.Group();
+    const model = PC.build(PC.ids.includes(char) ? char : 'groom', 'act');
+    model.rotation.y = Math.PI;
+    model.traverse((o) => {
+      if (!o.isMesh) return;
+      for (const m of [o.material].flat()) {
+        if (!m.userData.ps1) {
+          m.userData.ps1 = true;
+          this.ps1.patch(m);
+        }
+      }
+    });
+    body.add(model);
+    // (pitches with their aim: kept for the snapshot's pitch, nothing hangs on it now)
     const aim = new THREE.Group();
     aim.position.y = 1.4;
-    const bottle = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.4, 6), dark);
-    bottle.position.set(0.25, -0.05, -0.3);
-    bottle.rotation.x = -1.1;
-    aim.add(bottle);
-    group.add(body, head, aim);
+    group.add(body, aim);
     this.scene.add(group);
-    return { group, aim, suit, dark, label: null, name: '' };
+    return { group, body, model, aim, char, label: null, name: '', walk: 0, walkT: 0 };
   }
 
   setAvatarName(avatar, name) {
@@ -1207,16 +1293,21 @@ export class Game {
     });
     const label = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, depthWrite: false }));
     label.scale.set(1.2, 1.2, 1);
-    label.position.y = 2.15;
+    label.position.y = 2.4;
     avatar.label = label;
     avatar.group.add(label);
   }
 
   removeAvatar(avatar) {
     this.scene.remove(avatar.group);
-    avatar.group.traverse((o) => { if (o.isMesh) o.geometry.dispose(); });
-    avatar.suit.dispose();
-    avatar.dark.dispose();
+    avatar.model.traverse((o) => {
+      if (!o.isMesh) return;
+      o.geometry.dispose();
+      for (const m of [o.material].flat()) {
+        m.map?.dispose();
+        m.dispose();
+      }
+    });
     if (avatar.label) {
       avatar.label.material.map.dispose();
       avatar.label.material.dispose();

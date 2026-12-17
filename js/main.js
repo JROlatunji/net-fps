@@ -18,7 +18,7 @@ const HORDE = Number(params.get('horde')) || 0;
 const CP = params.has('cp') ? Math.max(0, Math.min(8, Number(params.get('cp')) || 0)) : -1;
 
 const SETTINGS_KEY = 'net-shooter-settings';
-const DEFAULT_SETTINGS = { sensitivity: 1, fov: 80, volume: 60, dither: true, wobble: true, playerName: `Player ${Math.floor(Math.random() * 900) + 100}` };
+const DEFAULT_SETTINGS = { sensitivity: 1, fov: 80, volume: 60, dither: true, wobble: true, playerName: `Player ${Math.floor(Math.random() * 900) + 100}`, character: ['manager', 'crasher', 'photo', 'caterer', 'bestman', 'dj'][Math.floor(Math.random() * 6)] };
 
 function loadSettings() {
   try {
@@ -60,6 +60,13 @@ const loadNet = () => (netModule ??= import('./net.js').then((net) => (netApi = 
   throw new Error(`Couldn't load NET: ${error.message ?? error}`);
 }));
 
+// Co-op by room code (js/p2p.js, PeerJS): loaded when it's opened, as NET is
+let p2pModule = null;
+const loadP2p = () => (p2pModule ??= import('./p2p.js').catch((error) => {
+  p2pModule = null;
+  throw new Error(`Couldn't load co-op: ${error.message ?? error}`);
+}));
+
 const playerName = () => settings.playerName.trim() || 'Player';
 
 const ui = new UI({
@@ -72,10 +79,12 @@ const ui = new UI({
     saveSettings(next);
   },
   browse: async (onStatus) => (await loadNet()).browseGames(onStatus),
+  onRoomHost: () => startCoop(async () => (await loadP2p()).hostGame({ name: playerName(), char: settings.character, onStatus: toast })),
+  onRoomJoin: (code) => startCoop(async () => (await loadP2p()).joinGame({ code, name: playerName(), char: settings.character, onStatus: toast })),
   onHost: (hostSettings) =>
-    startCoop((net) => net.hostGame({ game, settings: hostSettings, name: playerName(), onStatus: toast })),
+    startCoop((net) => net.hostGame({ game, settings: hostSettings, name: playerName(), char: settings.character, onStatus: toast })),
   onJoin: (server, password) =>
-    startCoop((net) => net.joinGame({ listing: server.listing, name: playerName(), password, onStatus: toast })),
+    startCoop((net) => net.joinGame({ listing: server.listing, name: playerName(), char: settings.character, password, onStatus: toast })),
 });
 ui.show('main');
 startNetRain(); // (the NET card's packet rain, see js/netrain.js)
@@ -129,7 +138,7 @@ async function startCoop(open) {
   connecting = true;
   sound.unlock();
   try {
-    session = await open(await loadNet());
+    session = await open(open.length ? await loadNet() : undefined);
   } catch (error) {
     console.error(error);
     toast(error.message ?? String(error));
@@ -143,7 +152,8 @@ async function startCoop(open) {
   });
   game.startCoop(session);
   document.getElementById('pause-mode').textContent = 'Co-op';
-  toast(session.isHost ? 'Hosting. Others can find your game in the server browser.' : 'Joined the game.');
+  if (session.code) toast(session.isHost ? `Hosting. Your room code is ${session.code}: send it to your friends.` : `Joined room ${session.code}.`, 8);
+  else toast(session.isHost ? 'Hosting. Others can find your game in the server browser.' : 'Joined the game.');
   hud.show();
   ui.hide();
   state = 'starting';

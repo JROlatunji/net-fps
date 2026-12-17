@@ -420,3 +420,76 @@ export function signTexture(text, bg = '#1e4d2b', fg = '#f2e6b8') {
   t.generateMipmaps = false;
   return t;
 }
+
+// --- Baking the model pages' figures for instancing --------------------------------
+// The enemy and character models (hdmodels.js, pcmodels.js) are three.js
+// groups of many small meshes. bakeModel flattens one into a few geometries,
+// one per material, in the group's own space turned to face -Z (as the
+// game's figures do) and scaled by `scale`. With `hip` (a height, before
+// scaling), meshes wholly below it are split off as a left and a right leg,
+// each set about its hip pivot so it can swing. patch(material) is applied
+// once to each material (game.js passes the PS1 patch).
+// Returns [{ geometry, material, role: 'body' | 'legL' | 'legR', pivot }].
+export function bakeModel(group, { scale = 1, hip = 0, patch = null } = {}) {
+  group.updateMatrixWorld(true);
+  const turnScale = m4().makeRotationY(Math.PI).multiply(m4().makeScale(scale, scale, scale));
+  const gs = group.scale.y;
+  const box = new THREE.Box3();
+  const pieces = [];
+  group.traverse((o) => {
+    if (!o.isMesh || !o.visible) return;
+    const g = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone());
+    g.applyMatrix4(o.matrixWorld);
+    g.computeBoundingBox();
+    box.copy(g.boundingBox);
+    let role = 'body';
+    if (hip > 0) {
+      const cx = (box.min.x + box.max.x) / 2;
+      if (box.max.y <= (hip + 0.12) * gs && box.min.y < hip * 0.75 * gs && Math.abs(cx) > 0.03 * gs && Math.abs(cx) < 0.28 * gs) role = cx > 0 ? 'legR' : 'legL'; // (+x before the turn is the model's left, drawn on the right)
+    }
+    g.applyMatrix4(turnScale);
+    pieces.push({ g, material: o.material, role });
+  });
+  // the legs' pivots: the top middle of each leg's pieces
+  const pivots = {};
+  for (const role of ['legL', 'legR']) {
+    const legBox = new THREE.Box3();
+    for (const p of pieces) if (p.role === role) { p.g.computeBoundingBox(); legBox.union(p.g.boundingBox); }
+    if (!legBox.isEmpty()) pivots[role] = new THREE.Vector3((legBox.min.x + legBox.max.x) / 2, hip * gs * scale, (legBox.min.z + legBox.max.z) / 2);
+  }
+  const groups = new Map();
+  for (const p of pieces) {
+    const key = `${p.material.uuid}|${p.role}`;
+    if (!groups.has(key)) groups.set(key, { material: p.material, role: p.role, list: [] });
+    groups.get(key).list.push(p.g);
+  }
+  const out = [];
+  for (const { material, role, list } of groups.values()) {
+    const pivot = pivots[role] ?? null;
+    if (pivot) for (const g of list) g.translate(-pivot.x, -pivot.y, -pivot.z);
+    if (patch && !material.userData.ps1) {
+      material.userData.ps1 = true;
+      patch(material);
+    }
+    out.push({ geometry: mergeGeometries(list), material, role, pivot });
+  }
+  return out;
+}
+
+// Plain non-indexed geometries into one (position, normal, uv)
+function mergeGeometries(list) {
+  const names = ['position', 'normal', 'uv'];
+  const sizes = [3, 3, 2];
+  const data = names.map(() => []);
+  for (const g of list) {
+    const n = g.getAttribute('position').count;
+    names.forEach((name, k) => {
+      const a = g.getAttribute(name);
+      for (let i = 0; i < n; i++) for (let c = 0; c < sizes[k]; c++) data[k].push(a ? a.array[i * a.itemSize + c] : 0);
+    });
+  }
+  const out = new THREE.BufferGeometry();
+  names.forEach((name, k) => out.setAttribute(name, new THREE.Float32BufferAttribute(data[k], sizes[k])));
+  out.computeBoundingSphere();
+  return out;
+}
