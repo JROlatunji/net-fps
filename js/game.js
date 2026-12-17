@@ -71,6 +71,12 @@ const GAIT_KIND = { wiener: { MAX_HZ: 4, MAX_THIGH: 1.05 } };
 // so that moment meets the sim's hit (KINDS windup), then plays on at its own
 // pace. (The specials time their own moves.)
 const HIT_AT = { frank: 0.55, footlong: 0.5, bruiser: 0.72, corndog: 0.5 };
+// A teammate's legs: strides paced to the ground they cover (feet planted, not
+// skating), at most STEP_MAX rad/s of leg swing (about 2.2 strides a second),
+// past which the thighs swing further (up to 1 rad). PC_HIP is the hip height
+// of every wedding party figure (pcmodels.js). Backing up walks backwards.
+const PC_HIP = 0.93;
+const STEP_MAX = 14;
 
 const _v = new THREE.Vector3();
 const _m = new THREE.Matrix4();
@@ -1439,7 +1445,21 @@ export class Game {
       const speed = Math.hypot(avatar.group.position.x - px, avatar.group.position.z - pz) / Math.max(dt, 1e-3);
       avatar.speed = lerp(avatar.speed, speed, k);
       avatar.walk = lerp(avatar.walk, Math.min(1, speed / 4), k);
-      avatar.walkT += dt * (5 + avatar.speed * 0.9);
+      // the stride (thigh swing, rad) and its pace, so the planted foot keeps
+      // up with the ground: foot speed = hip height x 2/pi x stride x pace
+      const run = clamp01((avatar.speed - PLAYER.walk) / (PLAYER.sprint - PLAYER.walk));
+      let stride = (0.55 + run * 0.35) * avatar.walk;
+      let pace = stride > 0.02 ? (avatar.speed * Math.PI) / (2 * PC_HIP * stride) : 0;
+      if (pace > STEP_MAX) {
+        stride = Math.min(1, (avatar.speed * Math.PI) / (2 * PC_HIP * STEP_MAX));
+        pace = STEP_MAX;
+      }
+      avatar.stride = stride;
+      // moving against where they face (-sin yaw, -cos yaw): legs run backwards
+      const mx = avatar.group.position.x - px;
+      const mz = avatar.group.position.z - pz;
+      avatar.back = lerp(avatar.back ?? 0, mx * Math.sin(avatar.group.rotation.y) + mz * Math.cos(avatar.group.rotation.y) > 0.3 * Math.hypot(mx, mz) ? 1 : 0, k);
+      avatar.walkT += dt * pace * (avatar.back > 0.5 ? -1 : 1);
       this.poseAvatar(avatar, e, view[`c:${id}`], dt);
       avatar.model.userData.tick?.(Math.floor(this.time * ANIM_FPS) / ANIM_FPS);
     }
@@ -1488,7 +1508,7 @@ export class Game {
 
     // legs and a counter-swing of the arms; a lean into a run
     const sw = Math.sin(step);
-    const stride = (0.55 + run * 0.35) * walk;
+    const stride = av.stride ?? (0.55 + run * 0.35) * walk; // (set with the pace, see STEP_MAX)
     B.thighL.rotation.x = sw * stride;
     B.thighR.rotation.x = -sw * stride;
     B.shinL.rotation.x = Math.max(0, -Math.cos(step)) * (0.7 + run * 0.5) * walk;
