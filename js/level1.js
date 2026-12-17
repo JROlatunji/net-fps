@@ -117,12 +117,13 @@ const PARAPET = 14.1;
 
 // outer walls
 wallX('brick', -7.7, 7.7, 44, 44.3, 0, PARAPET, [
-  [-1.2, 1.2, 0, 2.4], // the lobby's front door (safe room 1's door)
+  [-1.2, 1.2, 0, 2.4], // the apartment's front door (safe rooms 0 and 1)
   [5.2, 7, ROOF_Y, PARAPET], // the fire escape's way off the roof
 ]);
 box('door', -1.2, 1.2, 0, 2.4, 44.05, 44.25, { gate: 'door1' });
+// (no back door: the flat's back wall is solid, so the start is one room with
+// one way out, the front door; the Groom, Dec 17)
 wallX('brick', -7.7, 7.7, 63.7, 64, 0, PARAPET, [
-  [-2, 0, 0, 2.4], // the lobby's back door to the yard
   [-6, -4, 9.6, 11.8], // floor 3's window onto the rear fire escape
   [1, 3, ROOF_Y, PARAPET], // the rear fire escape onto the roof
 ]);
@@ -175,7 +176,8 @@ box('rail', -7.7, -3, 9.6, 10.6, 65.6, 65.7);
 box('rail', 1, 3, ROOF_Y, ROOF_Y + 1, 65.6, 65.7);
 box('rail', 3, 3.1, ROOF_Y, ROOF_Y + 1, 64, 65.7);
 
-// the yard behind (fenced), and the buildings either side of the walk-up
+// the yard behind (fenced; seen only from the rear fire escape), and the
+// buildings either side of the walk-up
 box('wall', -8, 8, 0, 4, 71.7, 72);
 box('building', 8, 24, 0, 18, 44, 72, { style: 1 });
 // (the west neighbour is low enough to step down onto: the roof route)
@@ -321,7 +323,7 @@ export const TAXI = { z0: -40, z1: 38, speed: 11, every: 9, halfW: 0.95, halfL: 
 
 // =============================================================================
 // The roof route (the weapon-and-route test, Dec 17 2026): the block's second
-// way from the cart to the bodega. Back into the lobby, up the walk-up's four
+// way from the cart to the bodega. Back into the apartment, through its stairwell door, up the walk-up's four
 // floors, out the gap in its west parapet onto the neighbour's roof, north
 // over three low roofs (each a step down), a plank over the west alley, then
 // a fire escape down into the lane by the bodega's back door. Roofs are 'roof'
@@ -362,10 +364,10 @@ for (const s of steps('iron', NORTH, 17, FE.x0, FE.x1, ROOF.w3, -0.4, 0.5, 25)) 
   box('rail', FE.x0 - 0.1, FE.x0, s.max.y, s.max.y + 1.0, s.min.z, s.max.z);
 }
 box('rail', FE.x0 - 0.1, FE.x0, ROOF.w3, ROOF.w3 + 1, 17, 19);
-// green neon along the way (drawn only): the lobby's stairs, the roof door,
+// green neon along the way (drawn only): the walk-up's stairs, the roof door,
 // the gap, the plank, the fire escape's top and foot (GAME.md: "signal")
 for (const [x, y, z, w, d] of [
-  [7.62, 1.0, 58, 0.06, 2], // the lobby's stairs
+  [7.62, 1.0, 58, 0.06, 2], // the stairs, by the apartment's stairwell door
   [3.72, ROOF_Y + 2.2, 60, 0.06, 2], // over the roof door
   [-7.62, ROOF_Y + 0.6, 49.2, 0.06, 1.2], // by the gap in the parapet
   [-13.4, ROOF.w2 + 0.02, 25, 1.2, 1.6], // the plank's end (on the roof)
@@ -678,7 +680,7 @@ export const SPAWNS = {
     { ...S('hole', -7.6, ROOF.w3, 15, 0.5), roof: 1 },
     { ...S('hole', -7.6, ROOF.w3, 6, 0.5), roof: 1 },
     { ...S('hole', -23.4, 12, 60, 0.5), roof: 1 },
-    { ...S('walk', -1, 0, 67, 1), roof: 1 }, // the yard, in at the lobby's back door
+    { ...S('walk', 5.6, 0, 62, 1), roof: 1 }, // the foot of the walk-up's stairs, up after you
   ],
   canal: [
     ...MAN.slice(3),
