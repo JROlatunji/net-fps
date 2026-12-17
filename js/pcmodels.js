@@ -57,8 +57,8 @@ function Qd(dir,hint){const y=dir.clone().normalize();let z=(hint||V(0,0,1)).clo
   if(x.lengthSq()<1e-6){z=V(1,0,0);x.crossVectors(y,z)}x.normalize();z.crossVectors(x,y).normalize();return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z))}
 
 class Build{
-  constructor(seed){this.p=new Px(128,128,seed);this.parts={};this.sw=new Map();this.cur=this.part('body');this.fxs=[]}
-  part(n,o={}){return this.parts[n]||(this.parts[n]={pos:[],uv:[],o})}
+  constructor(seed){this.p=new Px(128,128,seed);this.parts={};this.sw=new Map();this.cur=this.part('body');this.fxs=[];this.bone=-1}
+  part(n,o={}){return this.parts[n]||(this.parts[n]={pos:[],uv:[],bn:[],o})}
   col(c){if(!this.sw.has(c)){const i=this.sw.size,r=[96+(i%8)*4,(i>>3)*4,4,4];this.p.rect(r[0],r[1],4,4,c,4);this.sw.set(c,r)}return this.sw.get(c)}
   R(g){return typeof g==='number'?this.col(g):g}
   add(geo,m,reg,part){
@@ -68,7 +68,7 @@ class Build{
     for(const G of gr){let R=reg;if(!Array.isArray(R)&&typeof R==='object')R=R[['px','nx','py','ny','pz','nz'][G.materialIndex]]??R.def;R=this.R(R);
       for(let i=G.start;i<G.start+G.count;i+=3){a.fromBufferAttribute(pos,i).applyMatrix4(m);b.fromBufferAttribute(pos,i+1).applyMatrix4(m);c.fromBufferAttribute(pos,i+2).applyMatrix4(m);
         if(ab.subVectors(b,a).cross(ac.subVectors(c,a)).lengthSq()<1e-12)continue;
-        P.pos.push(a.x,a.y,a.z,b.x,b.y,b.z,c.x,c.y,c.z);
+        P.pos.push(a.x,a.y,a.z,b.x,b.y,b.z,c.x,c.y,c.z);P.bn.push(this.bone,this.bone,this.bone);
         for(let k=0;k<3;k++){const u=uv?uv.getX(i+k):.5,v=uv?uv.getY(i+k):.5;P.uv.push((R[0]+.5+u*(R[2]-1))/128,1-(R[1]+.5+(1-v)*(R[3]-1))/128)}}}
   }
   // cylinder from a (texture top) to b
@@ -89,12 +89,12 @@ class Build{
   done(){const map=this.p.tex(),G=new T.Group();let tris=0;
     const solid=mat({map}),alpha=mat({map,transparent:1,opacity:.5});
     for(const k in this.parts){const P=this.parts[k];if(!P.pos.length)continue;const g=new T.BufferGeometry();
-      g.setAttribute('position',new T.Float32BufferAttribute(P.pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(P.uv,2));g.computeVertexNormals();
+      g.setAttribute('position',new T.Float32BufferAttribute(P.pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(P.uv,2));g.setAttribute('bone',new T.Float32BufferAttribute(P.bn,1));g.computeVertexNormals();
       const me=new T.Mesh(g,P.o.alpha?alpha:solid);me.renderOrder=P.o.alpha?2:0;tris+=P.pos.length/9;
       if(P.o.pivot){g.translate(-P.o.pivot.x,-P.o.pivot.y,-P.o.pivot.z);me.position.copy(P.o.pivot)}
       G.add(me);P.mesh=me}
     for(const f of this.fxs)G.add(f);
-    G.userData.tris=tris;G.userData.atlas=this.p;return G}
+    G.userData.tris=tris;G.userData.atlas=this.p;G.userData.P=this.P;return G}
 }
 
 // ---------- painters ----------
@@ -152,23 +152,23 @@ function paintShoe(B,c,o={}){const p=B.p.sub(RG.SHOE);p.fill(c,6);p.rect(0,13,16
 const AP={e:[.19,-.215,0],w:[.15,-.2,.045]};
 const TORSO=[[0,.855],[.13,.865],[.168,.95],[.16,1.04],[.182,1.22],[.2,1.39],[.08,1.478]];
 function human(B,o){
-  const P={},sk=o.skin;
+  const P={},sk=o.skin;B.P=P;
   paintHead(B,o.face);if(o.face.hair!==undefined&&o.hairCap!==false)paintHair(B,o.face);paintHand(B,sk);
   // head
-  const hc=V(0,1.648,.012);P.hc=hc;
+  B.bone=2;const hc=V(0,1.648,.012);P.hc=hc;
   B.lathe([[0,-.125],[.062,-.112],[.09,-.05],[.097,.035],[.084,.112],[0,.152]],o.headSegs||8,RG.HEAD,M4(hc,null,V(1.04,1,1.08)),{ridge:1});
   B.cone(hc.clone().add(V(0,-.008,.095)),V(0,-.45,1),.015,.03,3,B.col(sh(sk,.84)),{open:1,ridge:1});
   if(o.face.hair!==undefined&&o.hairCap!==false)B.lathe(o.hairPts||[[0,.163],[.07,.15],[.1,.098],[.103,.035]],o.hairSegs||8,RG.HAIR,M4(hc.clone().add(V(0,0,-.006)),Qe(o.hairTilt??-.34,0,0),V(1,1,1.14)),{ridge:1});
   B.seg(V(0,1.56,-.008),V(0,1.43,0),.05,.055,4,B.col(sh(sk,.9)),{ext:0});
   // torso
-  const tp=o.torsoPts||TORSO,ts=o.torsoSegs||6;P.ts=ts;
+  B.bone=1;const tp=o.torsoPts||TORSO,ts=o.torsoSegs||6;P.ts=ts;
   B.lathe(tp,ts,RG.TORSO,M4(V(0,0,0),null,V(o.torsoW||1,1,o.torsoZ||.62)));
   if(o.hem)B.lathe(o.hemPts||[[.19,.8],[.172,.99]],ts,RG.HEM,M4(V(0,0,-.005),null,V(o.torsoW||1,1,.68)),{arc:o.hemArc});
   // arms
   const pose=o.pose||{};
   for(const side of[1,-1]){const k=side>0?'L':'R',A=(pose.arms&&pose.arms[k])||AP;
     const S=V(side*.19*(o.torsoW||1),1.418,0),E=S.clone().add(V(side*A.e[0],A.e[1],A.e[2])),W=E.clone().add(V(side*A.w[0],A.w[1],A.w[2]));
-    B.seg(S,E,.058,.05,4,RG.ARMU,{ext:.025});B.seg(E,W,.05,.042,4,RG.ARMF,{ext:.02});
+    const ab=side>0?3:5;B.bone=ab;B.seg(S,E,.058,.05,4,RG.ARMU,{ext:.025});B.bone=ab+1;B.seg(E,W,.05,.042,4,RG.ARMF,{ext:.02});
     const hd=(A.hd?v3(A.hd).multiply(V(side,1,1)):W.clone().sub(E)).normalize(),H=A.hand||{};
     let hint=H.hint?V(side*H.hint[0],H.hint[1],H.hint[2]):V(0,0,1);
     const pc=W.clone().addScaledVector(hd,H.fist?.05:.075);
@@ -183,11 +183,11 @@ function human(B,o){
   // legs
   for(const side of[1,-1]){const k=side>0?'L':'R',L=(pose.legs&&pose.legs[k])||{};
     const H=V(side*.092,.93,0),K=H.clone().add(L.k?V(side*L.k[0],L.k[1],L.k[2]):V(side*.012,-.425,.02)),A=H.clone().add(L.a?V(side*L.a[0],L.a[1],L.a[2]):V(side*.02,-.84,-.012));
-    B.seg(H,K,o.thighR||.088,o.kneeR||.07,4,RG.LEGU,{ext:.02});B.seg(K,A,o.kneeR||.068,.052,4,RG.LEGF,{ext:.015});
+    const lb=side>0?7:9;B.bone=lb;B.seg(H,K,o.thighR||.088,o.kneeR||.07,4,RG.LEGU,{ext:.02});B.bone=lb+1;B.seg(K,A,o.kneeR||.068,.052,4,RG.LEGF,{ext:.015});
     const yaw=(L.yaw??.12)*side,fw=o.foot||{};
     B.box([.1,.085,.255],(side<0&&fw.R)||fw.all||{def:RG.SHOE,py:B.col(o.shoeTop??sh(o.shoe??0x202020,1.1))},M4(A.clone().add(V(Math.sin(yaw)*.06,-.04,Math.cos(yaw)*.06)),Qe(0,yaw,0)),{wedge:.035});
     P['h'+k]=H;P['k'+k]=K;P['a'+k]=A}
-  return P}
+  B.bone=-1;return P}
 
 // suit-style torso texture
 function suitTex(B,o){const g=RG.TORSO,p=B.p.sub(g),F=fx(g,o.segs||6),J=o.jacket,S=o.shirt??0xeeece6;
@@ -482,6 +482,47 @@ function wavesFx(at){const g=new T.Group(),rs=[];
   for(let i=0;i<3;i++){const m=new T.MeshBasicMaterial({color:0xc9a8ff,transparent:true,depthWrite:false,side:T.DoubleSide});const r=new T.Mesh(new T.RingGeometry(.9,1,10,1),m);r.rotation.y=-Math.PI/2;r.position.copy(at);rs.push(r);g.add(r)}
   g.userData.fx=1;g.userData.tick=(t,on)=>rs.forEach((r,i)=>{const u=(t*.7+i/3)%1;r.visible=on!==false;r.scale.setScalar(.08+u*.5);r.material.opacity=(1-u)*.8;r.position.x=at.x-u*.15});return g}
 
-function build(id,pose){const g=CH[id](pose||'act');g.name=id;return g}
+
+// ---------- the rig (for the game) ----------
+// rig(G) cuts a built figure into rigid pieces hung on 11 bones, each piece
+// pivoting at its joint, so the game can pose it: root, torso (at the hips),
+// head (at the neck), upper and lower arms, thighs and shins. The body's own
+// limbs were tagged with their bone as they were built; anything else (props,
+// hats, sleeves) goes to the nearest limb.
+const BONES=['root','torso','head','armUL','armFL','armUR','armFR','thighL','shinL','thighR','shinR'];
+const BONE_PARENT=[-1,0,1,1,3,1,5,0,7,0,9];
+function segDist(p,a,b){const ab=b.clone().sub(a),t=Math.max(0,Math.min(1,p.clone().sub(a).dot(ab)/Math.max(ab.lengthSq(),1e-9)));return p.distanceTo(a.clone().addScaledVector(ab,t))}
+function rig(G){
+  const P=G.userData.P;if(!P)return G;
+  const pivots=[V(0,0,0),V(0,.93,0),V(0,1.45,0),P.sL,P.eL,P.sR,P.eR,P.hL,P.kL,P.hR,P.kR];
+  const caps=[null,[V(0,.8,0),V(0,1.45,0),.2],[V(0,1.5,0),V(0,1.85,0),.12],[P.sL,P.eL,.06],[P.eL,P.pL,.06],[P.sR,P.eR,.06],[P.eR,P.pR,.06],[P.hL,P.kL,.09],[P.kL,P.aL,.07],[P.hR,P.kR,.09],[P.kR,P.aR,.07]];
+  const nearest=p=>{let best=1,bd=1e9;for(let i=1;i<caps.length;i++){const[a,b,r]=caps[i],d=segDist(p,a,b)-r;if(d<bd){bd=d;best=i}}return best};
+  const bones=BONES.map((n,i)=>{const b=new T.Group();b.name=n;return b});
+  bones.forEach((b,i)=>{const j=BONE_PARENT[i];b.position.copy(pivots[i]);if(j>=0){b.position.sub(pivots[j]);bones[j].add(b)}});
+  // a hanger under a bone that undoes its pivot: things keep their model-space placement
+  const hang=i=>{const h=new T.Group();h.position.copy(pivots[i]).multiplyScalar(-1);bones[i].add(h);return h};
+  G.userData.tick?.(0);G.updateMatrixWorld(true);
+  const kids=[...G.children],c=V(0,0,0),q=[V(0,0,0),V(0,0,0),V(0,0,0)];
+  for(const o of kids){
+    G.remove(o);
+    const plain=o.isMesh&&!o.userData.fx&&o.position.lengthSq()<1e-12&&o.geometry.attributes.bone;
+    if(!plain){ // a moving piece or an effect: whole, on the nearest bone
+      const box=new T.Box3().setFromObject(o);if(box.isEmpty())box.setFromCenterAndSize(o.position,V(0,0,0));
+      hang(nearest(box.getCenter(c))).add(o);continue}
+    const ge=o.geometry,pos=ge.attributes.position,bn=ge.attributes.bone,names=['position','normal','uv'],lists=new Map();
+    for(let v=0;v<pos.count;v+=3){let b=bn.getX(v);
+      if(b<0){q.forEach((x,k)=>x.fromBufferAttribute(pos,v+k));b=nearest(c.copy(q[0]).add(q[1]).add(q[2]).multiplyScalar(1/3))}
+      if(!lists.has(b))lists.set(b,[]);lists.get(b).push(v)}
+    for(const[b,starts]of lists){const g=new T.BufferGeometry();
+      for(const n of names){const a=ge.attributes[n];if(!a)continue;const arr=new Float32Array(starts.length*3*a.itemSize);let w=0;
+        for(const v of starts)for(let k=0;k<3;k++)for(let e=0;e<a.itemSize;e++)arr[w++]=a.getComponent(v+k,e);
+        g.setAttribute(n,new T.BufferAttribute(arr,a.itemSize))}
+      g.computeBoundingSphere();const me=new T.Mesh(g,o.material);me.renderOrder=o.renderOrder;hang(b).add(me)}
+    ge.dispose()}
+  G.add(bones[0]);
+  G.userData.bones=Object.fromEntries(BONES.map((n,i)=>[n,bones[i]]));
+  return G}
+
+function build(id,pose,o={}){const g=CH[id](pose||'act');g.name=id;return o.rig?rig(g):g}
 root.PC={build,SNAP,ids:Object.keys(CH)};
 export const PC=root.PC;
