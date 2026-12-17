@@ -143,7 +143,7 @@ npm start           # https://localhost:8081/ ; ?bot=1 test bot, ?horde=250 stre
 
 Milestone 2 checks (Dec 16, cloud container, no Chromium): sim tick with 250 hotdogs 0.54 ms average, 4.5 ms worst;
 game.js frame (rendering stubbed) with 250 hotdogs 0.44 ms average; the bot finished Level 1 on 8 of 8 seeds when it can't
-go down (8–9 min game time after the safe-room change); the real game.js (DOM and WebGL stubbed in Node) ran the whole level with no errors; a mortal bot wipes in Canal St over and over. Not run: browser screenshots, console
+go down (8–9 min game time after the safe-room change); the real game.js (DOM and WebGL stubbed in Node) ran the whole level with no errors; a mortal bot wiped in Canal St over and over (Dec 17: with Courage and I Do refilling after a wipe and the train scaled to the party, it finishes the level in 31 min with 19 wipes). Not run: browser screenshots, console
 errors, real frame rate.
 
 ## Notes
