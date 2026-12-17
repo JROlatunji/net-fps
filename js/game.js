@@ -61,8 +61,10 @@ const ANIM_FPS = 15; // hotdogs and the bottle animate in stiff PS1 steps
 // MAX_HZ leg cycles a second, past which its stride grows instead (up to
 // MAX_STRIDE times, thighs swinging at most MAX_THIGH rad). Under STILL m/s it
 // stands in its idle clip rather than walking on the spot, and walks again
-// over MOVE m/s.
-const GAIT = { MAX_HZ: 3, MAX_STRIDE: 2, MAX_THIGH: 0.9, STILL: 0.3, MOVE: 0.5 };
+// over MOVE m/s. A dog backing away walks its clip backwards. The Wiener Dog
+// (small, quick, on all fours) may scurry faster and reach further.
+const GAIT = { MAX_HZ: 3, MAX_STRIDE: 3, MAX_THIGH: 0.9, STILL: 0.3, MOVE: 0.5 };
+const GAIT_KIND = { wiener: { MAX_HZ: 4, MAX_THIGH: 1.05 } };
 
 const _v = new THREE.Vector3();
 const _m = new THREE.Matrix4();
@@ -117,7 +119,8 @@ function walkGait(proto, size) {
     prev = a;
   }
   const swing = sum / n; // rad/s
-  return { speed: proto.joints[6].y * size * swing, hz: swing / (4 * (thigh || 1)), thigh };
+  const caps = { ...GAIT, ...GAIT_KIND[proto.id] };
+  return { speed: proto.joints[6].y * size * swing, hz: swing / (4 * (thigh || 1)), thigh, maxHz: caps.MAX_HZ, maxThigh: caps.MAX_THIGH };
 }
 
 // A baked geometry, split into one geometry per bone (by its skinIndex)
@@ -469,9 +472,13 @@ export class Game {
       const oz = d.z;
       d.x = lerp(d.x, x, k);
       d.z = lerp(d.z, z, k);
-      // its ground speed as drawn, smoothed (a jump of over 20 m/s is a respawn)
-      const v = Math.hypot(d.x - ox, d.z - oz) / Math.max(dt, 1e-3);
-      d.gs = v > 20 ? 0 : (d.gs ?? 0) + (v - (d.gs ?? 0)) * (1 - Math.exp(-10 * dt));
+      // its ground speed as drawn, smoothed (a jump of over 20 m/s is a respawn),
+      // negative when it's moving backwards (it faces -sin yaw, -cos yaw)
+      const mx = d.x - ox;
+      const mz = d.z - oz;
+      const back = mx * Math.sin(d.yaw) + mz * Math.cos(d.yaw) > 0.3 * Math.hypot(mx, mz);
+      const v = (back ? -1 : 1) * Math.hypot(mx, mz) / Math.max(dt, 1e-3);
+      d.gs = Math.abs(v) > 20 ? 0 : (d.gs ?? 0) + (v - (d.gs ?? 0)) * (1 - Math.exp(-10 * dt));
       d.y = lerp(d.y, y, k);
       d.yaw += Math.atan2(Math.sin(yaw - d.yaw), Math.cos(yaw - d.yaw)) * k;
       d.seen = stamp;
@@ -547,14 +554,16 @@ export class Game {
         if (clip === 'walk' && d.state !== CLIMBING) {
           // the clip's pace from the ground it covers (see GAIT); standing still, idle
           const g = kind.rig.gait;
-          if ((d.gs ?? 0) < (d.clip === 'walk' ? GAIT.STILL : GAIT.MOVE)) clip = 'idle';
+          const gs = Math.abs(d.gs ?? 0);
+          if (gs < (d.clip === 'walk' ? GAIT.STILL : GAIT.MOVE)) clip = 'idle';
           else {
-            rate = d.gs / g.speed;
-            const cap = GAIT.MAX_HZ / g.hz;
+            rate = gs / g.speed;
+            const cap = g.maxHz / g.hz;
             if (rate > cap) {
-              stride = Math.min(rate / cap, GAIT.MAX_STRIDE, Math.max(1, GAIT.MAX_THIGH / g.thigh));
+              stride = Math.min(rate / cap, GAIT.MAX_STRIDE, Math.max(1, g.maxThigh / g.thigh));
               rate = cap;
             }
+            if (d.gs < 0) rate = -rate; // backing off: the clip runs backwards
           }
         }
         if (clip !== d.clip) {
@@ -646,6 +655,11 @@ export class Game {
       bones[8].rotation.x *= stride;
       bones[7].rotation.x = Math.min(1.6, bones[7].rotation.x * stride);
       bones[9].rotation.x = Math.min(1.6, bones[9].rotation.x * stride);
+      if (proto.quad) {
+        // on all fours its arms (bones 2, 4) are its front legs
+        bones[2].rotation.x *= stride;
+        bones[4].rotation.x *= stride;
+      }
     }
     bones[0].updateMatrixWorld(true);
     _e.set(lean, yaw + Math.PI, roll, 'YXZ');
