@@ -16,7 +16,7 @@
 
 import * as THREE from 'three';
 import { PLAYER, STEP_DT, localSession } from './sim.js';
-import { BREAKER, CAB, COOLER, CRATES, FERRY_CART, GATE_NAMES, MANHOLES, PICKS, PLAYER_START, ROOMS, ROUTES, SECTION_NAMES, STAGES } from './level1.js';
+import { BREAKER, CAB, COOLER, CRATES, FERRY_CART, GATE_NAMES, GROUNDS, MANHOLES, PICKS, PLAYER_START, ROOMS, ROUTES, SECTION_NAMES, STAGES } from './level1.js';
 import { ALT_NAMES, TEST as LOADOUT } from './loadout.js';
 import {
   AIMING, CHASING, CLIMBING, FOOTLONG, HOLDING, KINDS, LEAPING, PACKED, RECOVERING, SHAMBLING, STAGGERED, WINDING, createHorde, spawnHotdog,
@@ -35,6 +35,16 @@ import { PC } from './pcmodels.js';
 const MAX_PITCH = Math.PI / 2 - 0.01;
 const WEAPON_LAYER = 1; // drawn in a second pass so the bottle never clips into walls
 const FOG = 0x1b2030; // midnight in Manhattan: blue-grey haze
+// The air by section: [colour, near, far] (the subway close and stale, the
+// harbour wide), and the block with the power out: darker, the moon doing
+// more of the work so the horde still reads against the street
+const AIR = [
+  [FOG, 8, 58], [FOG, 8, 58], [FOG, 8, 58], [0x12161a, 5, 45], [0x1a2436, 10, 75], [0x1b2232, 9, 66],
+];
+const AIR_OUT = [0x111520, 6, 50];
+const MOON = { on: 0.7, out: 1.15 };
+const _airOut = new THREE.Color(AIR_OUT[0]);
+const SKY = { on: 1.6, out: 1.25 };
 const HITSTOP = 0.075; // s, on this player's screen only (the shared sim keeps going)
 const MAX_DOGS = 256; // (of each kind)
 const DOG_KINDS = 11; // Frank … the Chili Dogfather, and the practice dummy
@@ -58,6 +68,28 @@ const DOG_MODELS = {
 const MAX_CORPSES = 40; // fallen hotdogs playing their death clip
 const CORPSE_TIME = 2.2; // s: fall, lie there, sink away
 const ANIM_FPS = 15; // hotdogs and the bottle animate in stiff PS1 steps
+// How the first-person camera moves (docs/GAME.md: "the town looks like a
+// miniature" is partly how fast the ground passes; "everything feels
+// weightless" is the frames around contact). The head rises and falls once a
+// step (a stride of STEP + STEP_K * speed metres), sways once every two, and a
+// footfall sound plays at each step's low point. A landing dips the view on a
+// spring (LAND_IMPULSE m/s of dip per m/s of fall, at most LAND_MAX). Sprinting
+// widens the view by SPRINT_FOV degrees; strafing leans it up to ROLL rad.
+// Shake is smooth noise (not a new random spot every frame), and kicks are
+// short springs on the view's pitch, yaw and roll (a swing, a cork's recoil),
+// never on the aim itself. The Settings slider "Camera motion" scales all of it
+// (0 is calm: no bob, lean or sprint widening, and only CALM of the shake and
+// kicks, for players who've been drinking).
+const CAM = {
+  STEP: 1.15, STEP_K: 0.075, BOB_Y: 0.03, BOB_X: 0.02, BOB_PITCH: 0.005,
+  LAND_K: 90, LAND_IMPULSE: 0.22, LAND_MAX: 2.2, LAND_MIN: 3,
+  SPRINT_FOV: 7, ROLL: 0.025, KICK_K: 170, KICK_ZETA: 0.75,
+  SHAKE_PITCH: 0.022, SHAKE_YAW: 0.018, SHAKE_ROLL: 0.03, SHAKE_Y: 0.03, CALM: 0.35,
+};
+// a footfall's sound by the ground underfoot (level1.js GROUNDS; off them, on a
+// box: a roof, the stairs, a train's floor)
+const STEP_SOUND = { floorboards: 'wood', deck: 'wood', track: 'metal', roof: 'hard' };
+const INDOORS = new Set(['floorboards', 'shopfloor']); // (a ceiling overhead: more echo)
 // A walking hotdog's walk clip runs as fast as its feet need for the ground it
 // really covers, so feet don't skate (docs/GAME.md, "The hero slides"): up to
 // MAX_HZ leg cycles a second, past which its stride grows instead (up to
@@ -242,6 +274,8 @@ export class Game {
     this.hurtT = 0;
     this.swings = 0;
     this.downT = 0;
+    this.motion = 1; // Settings: Camera motion (0..1)
+    this.initFeel();
     this.stats = { fps: 0, frameMs: 0, updateMs: 0, renderMs: 0, alive: 0, kills: 0, frames: 0 };
     this.statFrames = 0;
     this.statAt = performance.now();
@@ -291,7 +325,13 @@ export class Game {
     this.stage = '';
     this.hud.clearDrinks();
     this.hitstop = this.shake = this.hurtT = this.downT = 0;
+    this.initFeel();
     this.clearEffects();
+    this.esbOnAt = -1;
+    this.flashFade = this.screenFlashK = this.flashLight.intensity = 0;
+    this.ring.visible = false;
+    this.ps1.setFlash?.(0, 0, 0);
+    this.scenery.wave = null;
     const view = session.entities();
     const me = view[session.myId];
     if (me) {
@@ -335,8 +375,9 @@ export class Game {
     if (!active) this.releaseInput();
   }
 
-  applySettings({ sensitivity, fov, volume, dither = true, wobble = true }) {
+  applySettings({ sensitivity, fov, volume, dither = true, wobble = true, motion = 100 }) {
     this.sensitivity = 0.0022 * sensitivity;
+    this.motion = clamp01(motion / 100);
     this.baseFov = fov;
     this.camera.fov = fov;
     this.camera.updateProjectionMatrix();
@@ -350,11 +391,37 @@ export class Game {
   buildLights() {
     // Moonlight and city glow, plus the street lamps (see buildMap)
     const hemi = new THREE.HemisphereLight(0x8592b8, 0x2b2622, 1.6);
-    const moon = new THREE.DirectionalLight(0x9fb0d8, 0.7);
+    const moon = new THREE.DirectionalLight(0x9fb0d8, MOON.on);
     moon.position.set(-10, 30, 12);
     hemi.layers.enable(WEAPON_LAYER);
     moon.layers.enable(WEAPON_LAYER);
-    this.scene.add(hemi, moon);
+    this.scene.add(hemi, moon, moon.target);
+    this.moon = moon;
+    this.sky = hemi;
+    this.air = { c: new THREE.Color(FOG), near: 8, far: 58, out: 0 };
+    this._airC = new THREE.Color();
+    // One light for flashes (a bomber bursting, the breaker's shockwave),
+    // always in the scene at 0 when unused: adding or hiding a light makes
+    // every material rebuild its shader, a stall mid-fight
+    this.flashLight = new THREE.PointLight(0xffe0a0, 0, 30, 1.6);
+    this.flashLight.layers.enable(WEAPON_LAYER);
+    this.scene.add(this.flashLight);
+    this.flashFade = 0;
+    this.flashLife = 1;
+    this.flashPeak = 0;
+    this.screenFlashRGB = [0, 0, 0];
+    this.screenFlashK = 0;
+    this.screenFlashLife = 1;
+    this.screenFlashPeak = 0;
+    this.esbOnAt = -1;
+    this.ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.85, 1, 40),
+      new THREE.MeshBasicMaterial({ color: 0xfff0c0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }),
+    );
+    this.ring.rotation.x = -Math.PI / 2;
+    this.ring.visible = false;
+    this.ring.userData.t = 0;
+    this.scene.add(this.ring);
   }
 
   buildMap() {
@@ -376,6 +443,7 @@ export class Game {
     const tex = models.towerTexture();
     tex.repeat.set(2, 6);
     const tower = new THREE.MeshBasicMaterial({ map: tex, fog: false });
+    this.esbTower = tower;
     const dark = new THREE.MeshBasicMaterial({ color: 0x141720, fog: false });
     const esb = new THREE.Group();
     const tier = (w, h, y, mat = tower) => {
@@ -945,12 +1013,22 @@ export class Game {
     const holder = gunOut ? (alt ? this.props[alt] : this.gun) : this.bottle;
     holder.position.copy(this.handPos);
     holder.position.y -= Math.sin(clamp01(swap) * Math.PI) * 0.35;
-    // walk bob
-    const speed = Math.hypot(this.vel.x, this.vel.z);
-    this.bobT = (this.bobT ?? 0) + dt * (4 + speed * 1.3);
-    const bob = this.onGround ? Math.min(speed / PLAYER.walk, 1.5) : 0;
-    holder.position.x += Math.sin(this.bobT) * 0.012 * bob;
-    holder.position.y -= Math.abs(Math.cos(this.bobT)) * 0.012 * bob;
+    // walk bob, in step with the head (syncCamera's stride), and the hand
+    // lagging a little behind a turn of the view or a landing
+    const cam = this.cam;
+    holder.position.x += Math.sin(cam.phase) * 0.012 * cam.bob;
+    holder.position.y -= (0.5 + 0.5 * Math.cos(2 * cam.phase)) * 0.012 * cam.bob;
+    if (dt > 0) {
+      const turnX = THREE.MathUtils.clamp(((this.yaw - cam.lastYaw) / dt) * 0.01, -0.05, 0.05) * this.motion;
+      const turnY = THREE.MathUtils.clamp(((this.pitch - cam.lastPitch) / dt) * -0.01, -0.04, 0.04) * this.motion;
+      const k = Math.min(1, dt * 10);
+      cam.swayX += (turnX - cam.swayX) * k;
+      cam.swayY += (turnY - cam.swayY) * k;
+    }
+    cam.lastYaw = this.yaw;
+    cam.lastPitch = this.pitch;
+    holder.position.x += cam.swayX;
+    holder.position.y += cam.swayY + cam.landV * 0.012;
     holder.rotation.set(this.handRot.x, this.handRot.y, this.handRot.z);
     // the sleeve: from the shoulder to the wrist, wherever the hand went
     _v.copy(holder.position).add(_end.set(0, -0.02, 0.09).applyEuler(holder.rotation)).sub(SHOULDER);
@@ -992,6 +1070,11 @@ export class Game {
     } else this.swoosh.rotation.set(0, 0, -0.9);
     if (act !== HEAVY) this.swoosh.scale.set(1, 1, 1);
     this.sound.swoosh(act === HEAVY ? 1.3 : act === PUSH ? 0.8 : 1);
+    // the view follows the swing a little: a slash down and across, the
+    // heavy's flat sweep to the left, the shove forward
+    if (act === LIGHT) this.kick(-0.008, 0.008, -0.012);
+    else if (act === HEAVY) this.kick(-0.01, 0.03, 0.02);
+    else this.kick(0.012, 0, 0);
   }
 
   // ---------- Input ----------
@@ -1189,7 +1272,9 @@ export class Game {
     this.updateProps(view, dt);
     this.director = d;
     this.scenery.update(d, dt, this.time, (id) => (id === net.myId ? this.pos : view[id]), this.dogs, gateOn);
-    this.esbLights(d?.esb, dt);
+    this.esbLights(d);
+    this.updateAir(d, dt);
+    this.updateEars(d);
     this.updateHud(view);
     this.syncCamera(dt);
   }
@@ -1201,6 +1286,8 @@ export class Game {
     for (const e of ev.l) {
       if (e.seq <= this.lastSeq) continue;
       this.lastSeq = e.seq;
+      // where this event's sounds come from: yours are in your head
+      if (this.sound.place) this.sound.place(mine(e) || e.x === undefined ? null : e.x, e.z);
       switch (e.k) {
         case 'windup': {
           // the readable-horde test: a hotdog close by winding up is heard,
@@ -1243,6 +1330,7 @@ export class Game {
           if (mine(e)) {
             this.flashT = 0.05;
             this.flash.visible = true;
+            this.kick(0.025, (Math.random() - 0.5) * 0.012, 0); // the cork's recoil
             this.muzzle.getWorldPosition(_muzzle);
             this.tracer(_muzzle, _end.set(e.x, e.y, e.z));
           }
@@ -1286,7 +1374,10 @@ export class Game {
         case 'confetti':
           this.burstConfetti(e.x, e.y, e.z, e.yaw);
           this.sound.cork(mine(e) ? 1.3 : 0.5);
-          if (mine(e)) this.shake = Math.max(this.shake, 0.08);
+          if (mine(e)) {
+            this.shake = Math.max(this.shake, 0.08);
+            this.kick(0.035, 0, 0);
+          }
           break;
         case 'toss':
           this.sound.swoosh(mine(e) ? 0.9 : 0.4);
@@ -1340,23 +1431,40 @@ export class Game {
         case 'blackout':
           this.blackT = 0.8;
           this.shake = Math.max(this.shake, 0.2);
-          this.sound.sfx('power');
+          this.sound.sfx('powerdown');
           this.sound.horde();
+          this.sound.duck?.(0.1, 1.2);
           break;
         case 'safe':
           this.sound.sfx('clang', 0.8);
           break;
-        case 'shockwave':
+        case 'shockwave': {
+          // the power's back: a flash, a ring out from the breaker, then the
+          // street lamps come on in a wave from there (scenery.js) and the
+          // Empire State after them
+          const near = Math.hypot(e.x - this.pos.x, e.z - this.pos.z);
           this.shake = Math.max(this.shake, 0.3);
           this.sound.sfx('power');
           this.sound.sfx('boom', 0.6);
+          this.cam.punch += near < 40 ? 6 : 2;
+          this.screenFlash(1, 0.95, 0.8, 0.55, 0.7);
+          this.flashAt(e.x, e.y + 1.5, e.z, 0xfff0c0, 220, 0.6);
+          this.shockRing(e.x, e.y + 0.1, e.z);
+          this.sound.duck?.(0.2, 0.8);
+          for (const [x, z, delay] of this.scenery.powerOn(e.x, e.z, this.time)) this.sound.clunk?.(x, z, delay);
+          this.esbOnAt = this.time + 1.6;
           break;
+        }
         case 'burst':
         case 'boom':
           this.sound.sfx('boom', 0.7);
+          if (e.x !== undefined) {
+            this.flashAt(e.x, (e.y ?? 0) + 1, e.z, 0xffa040, 70, 0.3);
+            if (Math.hypot(e.x - this.pos.x, e.z - this.pos.z) < 8) this.cam.punch += 2;
+          }
           break;
         case 'honk':
-          this.sound.sfx('honk', Math.max(0.15, 1 - Math.hypot(e.x - this.pos.x, e.z - this.pos.z) / 40));
+          this.sound.sfx('honk', this.sound.place ? 1 : Math.max(0.15, 1 - Math.hypot(e.x - this.pos.x, e.z - this.pos.z) / 40));
           break;
         case 'taxihit':
           if (mine(e)) this.shake = Math.max(this.shake, 0.25);
@@ -1393,7 +1501,10 @@ export class Game {
           break;
         case 'slam':
           this.sound.sfx('slam');
-          if (Math.hypot(e.x - this.pos.x, e.z - this.pos.z) < 12) this.shake = Math.max(this.shake, 0.3);
+          if (Math.hypot(e.x - this.pos.x, e.z - this.pos.z) < 12) {
+            this.shake = Math.max(this.shake, 0.3);
+            this.kick(-0.03, 0, (Math.random() - 0.5) * 0.03);
+          }
           break;
         case 'torch':
           if (e.id !== undefined) this.sound.sfx('alarm');
@@ -1414,6 +1525,11 @@ export class Game {
         case 'ido':
           this.shake = Math.max(this.shake, 0.3);
           this.sound.sfx('boom', 0.5);
+          if (mine(e)) {
+            this.cam.punch += 9;
+            this.screenFlash(1, 1, 1, 0.35, 0.45);
+            this.sound.duck?.(0.3, 0.5);
+          }
           if (mine(e)) this.hud.alert('I Do', 1.5);
           break;
         case 'nope':
@@ -1423,6 +1539,7 @@ export class Game {
           break;
       }
     }
+    this.sound.place?.(null);
     // the crates: shown until used
     this.scenery.setCrates(ev.crates);
   }
@@ -1489,11 +1606,89 @@ export class Game {
     this.hud.prompt(c.down ? null : prompt);
   }
 
-  // The Empire State's top: white, then mustard and ketchup once the power's back
-  esbLights(on, dt) {
-    if (!this.esbTop) return;
-    if (!on) this.esbTop.material.color.set(0xe8e0c8);
+  // The Empire State: its windows dim with the power out, brightening a
+  // moment after the breaker, then its top lights: white before the
+  // blackout, mustard and ketchup once the power's back
+  esbLights(d) {
+    if (!this.esbTop || !d) return;
+    const out = this.scenery.powerOut(d);
+    const since = this.esbOnAt < 0 ? 99 : this.time - this.esbOnAt;
+    const k = out || since < 0 ? 0.22 : since < 1 ? 0.22 + 0.78 * since : 1;
+    this.esbTower.color.setScalar(k);
+    if (out || since < 0.9) this.esbTop.material.color.set(0x2a2c34);
+    else if (!d.esb) this.esbTop.material.color.set(0xe8e0c8);
     else this.esbTop.material.color.set(Math.floor(this.time * 0.8) % 2 ? 0xe8b51a : 0xc42415);
+  }
+
+  // The air, the moon and the sky light, eased toward the section's and the
+  // power's; and the flashes fading
+  updateAir(d, dt) {
+    if (!d) return;
+    const out = this.scenery.powerOut(d) ? 1 : 0;
+    const a = this.air;
+    const ease = 1 - Math.exp(-dt * 1.5);
+    a.out += (out - a.out) * (out ? 1 - Math.exp(-dt * 4) : ease);
+    const [c, near, far] = AIR[d.sec] ?? AIR[0];
+    this._airC.set(c).lerp(_airOut, d.sec <= 1 ? a.out : 0);
+    a.c.lerp(this._airC, ease);
+    a.near += ((d.sec <= 1 ? near + (AIR_OUT[1] - near) * a.out : near) - a.near) * ease;
+    a.far += ((d.sec <= 1 ? far + (AIR_OUT[2] - far) * a.out : far) - a.far) * ease;
+    this.scene.fog.color.copy(a.c);
+    this.scene.background.copy(a.c);
+    this.scene.fog.near = a.near;
+    this.scene.fog.far = a.far;
+    this.moon.intensity = MOON.on + (MOON.out - MOON.on) * a.out;
+    this.sky.intensity = SKY.on + (SKY.out - SKY.on) * a.out;
+    // the flash light and the screen flash
+    if (this.flashFade > 0) {
+      this.flashFade = Math.max(0, this.flashFade - dt / this.flashLife);
+      this.flashLight.intensity = this.flashPeak * this.flashFade * this.flashFade;
+    }
+    if (this.screenFlashK > 0) {
+      this.screenFlashK = Math.max(0, this.screenFlashK - dt / this.screenFlashLife);
+      const k = this.screenFlashPeak * this.screenFlashK * this.screenFlashK;
+      const [r, g, b] = this.screenFlashRGB;
+      this.ps1.setFlash?.(r * k, g * k, b * k);
+      if (this.screenFlashK === 0) this.ps1.setFlash?.(0, 0, 0);
+    }
+    const ring = this.ring;
+    if (ring?.visible) {
+      ring.userData.t += dt;
+      const t = ring.userData.t / 0.8;
+      if (t >= 1) ring.visible = false;
+      else {
+        ring.scale.setScalar(0.5 + 34 * (1 - (1 - t) * (1 - t)));
+        ring.material.opacity = 0.7 * (1 - t);
+      }
+    }
+  }
+
+  // A flash of light in the world: one light, moved to where it's needed
+  flashAt(x, y, z, color, intensity, life) {
+    if (this.flashFade > 0 && this.flashPeak * this.flashFade > intensity) return;
+    this.flashLight.position.set(x, y, z);
+    this.flashLight.color.set(color);
+    this.flashPeak = intensity;
+    this.flashLife = life;
+    this.flashFade = 1;
+    this.flashLight.intensity = intensity;
+  }
+
+  // A flash over the whole screen, scaled by Camera motion's calm end (bright
+  // flashes are as hard on a tired eye as shake)
+  screenFlash(r, g, b, peak, life) {
+    this.screenFlashRGB = [r, g, b];
+    this.screenFlashPeak = peak * (CAM.CALM + (1 - CAM.CALM) * this.motion);
+    this.screenFlashLife = life;
+    this.screenFlashK = 1;
+  }
+
+  // The shockwave's ring along the ground, out from the breaker
+  shockRing(x, y, z) {
+    this.ring.position.set(x, y, z);
+    this.ring.userData.t = 0;
+    this.ring.scale.setScalar(0.5);
+    this.ring.visible = true;
   }
 
   playerState() {
@@ -1508,18 +1703,134 @@ export class Game {
     this.onGround = Boolean(s.g);
   }
 
+  // The camera's own motion (see CAM): fresh at every start and restart
+  initFeel() {
+    this.cam = {
+      phase: 0, bob: 0, wasGround: true, fallV: 0, land: 0, landV: 0, fov: 0, punch: 0, roll: 0,
+      kick: [0, 0, 0], kickV: [0, 0, 0], swayX: 0, swayY: 0, lastYaw: this.yaw ?? 0, lastPitch: this.pitch ?? 0, fovSet: 0,
+    };
+  }
+
+  // A kick to the view (rad of pitch, yaw, roll at its peak): a swing, a recoil
+  kick(pitch, yaw = 0, roll = 0) {
+    const k = lerp(CAM.CALM, 1, this.motion) * Math.sqrt(CAM.KICK_K) * Math.E;
+    const v = this.cam.kickV;
+    v[0] += pitch * k;
+    v[1] += yaw * k;
+    v[2] += roll * k;
+  }
+
+  // A footfall, by what's underfoot
+  // What's underfoot here (level1.js GROUNDS): 'roof' up high, else 'asphalt'
+  groundHere() {
+    const p = this.pos;
+    for (const gr of GROUNDS) {
+      if (p.x >= gr.x0 && p.x <= gr.x1 && p.z >= gr.z0 && p.z <= gr.z1 && Math.abs(p.y - gr.y) < 0.6) return gr.mat;
+    }
+    return p.y > 0.3 ? 'roof' : 'asphalt';
+  }
+
+  footstep(speed) {
+    this.sound.step?.(STEP_SOUND[this.groundHere()] ?? 'hard', Math.min(1, 0.45 + speed / PLAYER.sprint * 0.55));
+  }
+
+  // What the sound needs each frame: where you are and face, the room you're
+  // in (a cellar or a shop has a ceiling) and the horde's murmur: how many
+  // are close (each counts less the further off, none past 25 m) and where
+  updateEars(d) {
+    const s = this.sound;
+    if (!s.listen) return;
+    s.listen(this.pos.x, this.pos.z, this.yaw);
+    if (!d) return;
+    const under = d.sec !== 3 && (this.pos.y < -0.5 || INDOORS.has(this.groundHere()));
+    s.setScene(d.sec, under, this.scenery.powerOut(d));
+    let near = 0;
+    let x = 0;
+    let z = 0;
+    for (const dog of this.dogs.values()) {
+      const dx = dog.x - this.pos.x;
+      const dz = dog.z - this.pos.z;
+      const dist2 = dx * dx + dz * dz;
+      if (dist2 > 625) continue;
+      const w = 1 - Math.sqrt(dist2) / 25;
+      near += w;
+      x += dog.x * w;
+      z += dog.z * w;
+    }
+    s.hordeNear(near / 6, near > 0 ? x / near : this.pos.x, near > 0 ? z / near : this.pos.z);
+  }
+
+
   syncCamera(dt = 0) {
     const down = this.combat?.down;
     this.downT = down ? Math.min(1, this.downT + dt * 2) : 0;
     const eye = lerp(PLAYER.eye, 0.35, ease(this.downT));
-    this.camera.position.set(this.pos.x, this.pos.y + eye, this.pos.z);
-    this.camera.rotation.set(this.pitch, this.yaw, ease(this.downT) * 0.7);
+    const cam = this.cam;
+    const m = this.motion;
+    const speed = Math.hypot(this.vel.x, this.vel.z);
+
+    // the stride: the head bobs once a step, a footfall at each low point
+    const moving = this.onGround && speed > 0.4 && !down && !this.combat?.held;
+    cam.bob += ((moving ? Math.min(speed / PLAYER.walk, 1.6) : 0) - cam.bob) * Math.min(1, dt * 8);
+    if (moving) {
+      const before = Math.floor(cam.phase / Math.PI + 0.5);
+      cam.phase += (dt * speed / (CAM.STEP + CAM.STEP_K * speed)) * Math.PI;
+      if (Math.floor(cam.phase / Math.PI + 0.5) !== before) this.footstep(speed);
+    }
+    // a landing: the view dips on a spring, as hard as the fall
+    if (this.onGround && !cam.wasGround && cam.fallV < -CAM.LAND_MIN) {
+      const hit = Math.min(-cam.fallV * CAM.LAND_IMPULSE, CAM.LAND_MAX);
+      cam.landV -= hit * lerp(CAM.CALM, 1, m);
+      this.sound.land?.(Math.min(1, hit / CAM.LAND_MAX));
+      this.footstep(0);
+    }
+    if (!this.onGround) cam.fallV = this.vel.y;
+    cam.wasGround = this.onGround;
+    const w = Math.sqrt(CAM.LAND_K);
+    cam.landV += (-CAM.LAND_K * cam.land - 2 * w * cam.landV) * dt;
+    cam.land += cam.landV * dt;
+    // kicks: under-damped springs on pitch, yaw and roll
+    const kw = Math.sqrt(CAM.KICK_K);
+    for (let i = 0; i < 3; i++) {
+      cam.kickV[i] += (-CAM.KICK_K * cam.kick[i] - 2 * CAM.KICK_ZETA * kw * cam.kickV[i]) * dt;
+      cam.kick[i] += cam.kickV[i] * dt;
+    }
+    // sprinting widens the view; strafing leans it
+    const fast = this.onGround && speed > PLAYER.walk * 1.12 ? 1 : 0;
+    cam.fov += (fast * CAM.SPRINT_FOV * m - cam.fov) * Math.min(1, dt * 4);
+    cam.punch *= Math.exp(-dt * 5);
+    const side = this.vel.x * Math.cos(this.yaw) - this.vel.z * Math.sin(this.yaw);
+    cam.roll += (-(side / PLAYER.sprint) * CAM.ROLL * m - cam.roll) * Math.min(1, dt * 6);
+
+    const b = cam.bob * m;
+    const bobY = -Math.cos(2 * cam.phase) * CAM.BOB_Y * b;
+    const bobX = Math.sin(cam.phase) * CAM.BOB_X * b;
+    const bobPitch = -Math.cos(2 * cam.phase) * CAM.BOB_PITCH * b;
+    // shake: smooth noise, its size the square of how much is left (this.shake s)
+    let sp = 0, sy = 0, sr = 0, sh = 0;
     if (this.shake > 0) {
       this.shake = Math.max(0, this.shake - dt);
-      const s = this.shake * 0.25;
-      this.camera.position.x += (Math.random() - 0.5) * s;
-      this.camera.position.y += (Math.random() - 0.5) * s;
-      this.camera.rotation.z += (Math.random() - 0.5) * s * 0.5;
+      const q = Math.min(1, this.shake / 0.3);
+      const a = q * q * lerp(CAM.CALM, 1, m);
+      const t = this.time;
+      sp = a * CAM.SHAKE_PITCH * (Math.sin(t * 23) * 0.6 + Math.sin(t * 41 + 1.7) * 0.4);
+      sy = a * CAM.SHAKE_YAW * (Math.sin(t * 27 + 0.6) * 0.6 + Math.sin(t * 47 + 2.3) * 0.4);
+      sr = a * CAM.SHAKE_ROLL * (Math.sin(t * 19 + 2.9) * 0.6 + Math.sin(t * 35 + 0.4) * 0.4);
+      sh = a * CAM.SHAKE_Y * Math.sin(t * 31 + 1.1);
+    }
+    const cy = Math.cos(this.yaw);
+    const syaw = Math.sin(this.yaw);
+    this.camera.position.set(this.pos.x + cy * bobX, this.pos.y + eye + bobY + cam.land + sh, this.pos.z - syaw * bobX);
+    this.camera.rotation.set(
+      this.pitch + bobPitch + cam.land * 0.3 + cam.kick[0] + sp,
+      this.yaw + cam.kick[1] + sy,
+      ease(this.downT) * 0.7 + cam.roll + cam.kick[2] + sr,
+    );
+    const fov = this.baseFov + cam.fov + cam.punch * lerp(CAM.CALM, 1, m);
+    if (Math.abs(fov - cam.fovSet) > 0.02) {
+      cam.fovSet = fov;
+      this.camera.fov = fov;
+      this.camera.updateProjectionMatrix();
     }
   }
 

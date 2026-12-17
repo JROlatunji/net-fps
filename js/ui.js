@@ -4,6 +4,7 @@ const FORMAT = {
   sensitivity: (v) => `${v.toFixed(1)}×`,
   fov: (v) => `${v}°`,
   volume: (v) => `${v}%`,
+  motion: (v) => (v === 0 ? 'Calm' : `${v}%`), // head bob, shake, kicks and flashes
 };
 
 // The seven wedding party characters (pcmodels.js ids), as the models page names them

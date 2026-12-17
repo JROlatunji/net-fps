@@ -28,11 +28,13 @@ void main() {
 }`;
 
 // Linear colour in, sRGB out (written directly: no three.js conversion after),
-// quantised to 5 bits a channel with a 4×4 Bayer dither when it's on
+// quantised to 5 bits a channel with a 4×4 Bayer dither when it's on.
+// flash: light added over the whole frame for a moment (game.js screenFlash)
 const QUAD_FRAG = /* glsl */ `
 uniform sampler2D tColor;
 uniform vec2 res;
 uniform float dither;
+uniform vec3 flash;
 varying vec2 vUv;
 
 float bayer4(vec2 p) {
@@ -49,7 +51,7 @@ vec3 toSrgb(vec3 c) {
 }
 
 void main() {
-  vec3 c = toSrgb(texture2D(tColor, vUv).rgb);
+  vec3 c = toSrgb(texture2D(tColor, vUv).rgb + flash);
   if (dither > 0.5) {
     vec2 pixel = floor(vUv * res);
     c += bayer4(pixel) / 31.0;
@@ -76,7 +78,7 @@ export class Ps1 {
     this.quad = new THREE.Mesh(
       new THREE.PlaneGeometry(2, 2),
       new THREE.ShaderMaterial({
-        uniforms: { tColor: { value: this.target.texture }, res: this.res, dither: { value: 1 } },
+        uniforms: { tColor: { value: this.target.texture }, res: this.res, dither: { value: 1 }, flash: { value: new THREE.Vector3() } },
         vertexShader: QUAD_VERT,
         fragmentShader: QUAD_FRAG,
         depthTest: false,
@@ -91,6 +93,11 @@ export class Ps1 {
 
   set dither(on) {
     this.quad.material.uniforms.dither.value = on ? 1 : 0;
+  }
+
+  // A flash over the whole frame (linear light added; 0 for none)
+  setFlash(r, g, b) {
+    this.quad.material.uniforms.flash.value.set(r, g, b);
   }
 
   set warp(on) {

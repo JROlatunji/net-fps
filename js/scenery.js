@@ -46,6 +46,10 @@ const LAMPS = [
   [[370, 5, 330], [430, 5, 330], [366, 5, 290], [434, 5, 290], [400, 18, 300], [400, 5, 345]],
 ];
 const POLES = new Set(['1', '2']); // (sections whose lamps stand on poles)
+const LAMP = 45; // a lamp's light
+const LAMP_ON = 0xffd27a; // a lamp head lit, and out
+const LAMP_OFF = 0x23211d;
+const WAVE_SPEED = 25; // m/s: the lamps coming back on, out from the breaker
 const MAX_TAXIS = 6;
 const MAX_HAZARDS = 24;
 const MAX_LASERS = 6;
@@ -53,6 +57,11 @@ const MAX_LASERS = 6;
 const _q = new THREE.Quaternion();
 const _v = new THREE.Vector3();
 const _s = new THREE.Vector3();
+
+// A lamp catching: on and off a few times a second, 0 or 1
+function flicker(time, seed) {
+  return Math.sin(time * 37 + seed * 5.1) + Math.sin(time * 23 + seed * 2.3) > 0.3 ? 1 : 0;
+}
 
 // A box from (min, max), its texture laid on in world units (s metres a tile)
 function worldBox(min, max, s = 2) {
@@ -208,18 +217,22 @@ export class Scenery {
     const pole = new THREE.CylinderGeometry(0.07, 0.09, 5.5, 5);
     const head = new THREE.BoxGeometry(0.5, 0.18, 0.3);
     const poleMat = this.game.lambert({ color: 0x2b3a2e });
-    const headMat = new THREE.MeshBasicMaterial({ color: 0xffd27a });
+    // each head its own material, so heads go dark with the power and come
+    // back one at a time (same shader for all, so no extra cost to draw)
+    this.heads = {};
     for (const sec of POLES) {
-      for (const [x, y, z] of LAMPS[sec]) {
-        if (y < 4) continue;
+      this.heads[sec] = LAMPS[sec].map(([x, y, z]) => {
+        if (y < 4) return null;
         const p = new THREE.Mesh(pole, poleMat);
         p.position.set(x, 2.75, z);
         this.add(p);
-        const hd = new THREE.Mesh(head, headMat);
+        const hd = new THREE.Mesh(head, new THREE.MeshBasicMaterial({ color: LAMP_ON }));
         hd.position.set(x, 5.4, z);
         this.add(hd);
-      }
+        return hd;
+      });
     }
+    this.wave = null; // the power coming back: { x, z, t } (powerOn)
 
     // Moving and changing things
     this.buildCart();
@@ -417,6 +430,48 @@ export class Scenery {
     });
   }
 
+  // The power: the lamps out front flicker and die in the intro, the block is
+  // dark but for the cellar lamp by the breaker, then when the breaker's
+  // thrown they come back in a wave out from it (powerOn), each with a stutter
+  powerOut(d) {
+    return !d.esb && (d.sec >= 1 || (d.st === 'intro' && d.t >= 7));
+  }
+
+  // (returns [x, z, delay] for each lamp coming on, for its sound)
+  powerOn(x, z, time) {
+    this.wave = { x, z, t: time };
+    return LAMPS[1].slice(0, 5).map(([lx, , lz]) => [lx, lz, 0.15 + Math.hypot(lx - x, lz - z) / WAVE_SPEED]);
+  }
+
+  updateLamps(d, time) {
+    const out = this.powerOut(d);
+    const lamps = LAMPS[d.sec] ?? LAMPS[0];
+    const heads = this.heads[d.sec];
+    if (!out && !this.wave) this.wave = d.sec === 1 ? { x: 0, z: 0, t: -99 } : null;
+    for (let i = 0; i < this.lights.length; i++) {
+      let k = 1;
+      if (d.sec === 0) {
+        // in the intro, the two lamps out front stutter, then go
+        if (i >= 4 && d.st === 'intro') k = d.t >= 7 ? 0 : d.t >= 6.5 ? flicker(time, i) : 1;
+      } else if (d.sec === 1) {
+        if (i === 5) k = out ? 0.8 + 0.2 * flicker(time * 0.3, 9) : 1; // the cellar, by the breaker
+        else if (out) k = 0;
+        else if (this.wave) {
+          const [x, , z] = lamps[i];
+          const at = this.wave.t + 0.15 + Math.hypot(x - this.wave.x, z - this.wave.z) / WAVE_SPEED;
+          k = time < at ? 0 : time < at + 0.3 ? flicker(time, i) : 1;
+        }
+      }
+      this.lights[i].intensity = LAMP * k;
+      if (heads?.[i]) heads[i].material.color.set(k > 0.5 ? LAMP_ON : LAMP_OFF);
+    }
+    // the next street's lamps are out too while the power is
+    for (const sec of POLES) {
+      if (+sec === d.sec) continue;
+      for (const h of this.heads[sec]) h?.material.color.set(out ? LAMP_OFF : LAMP_ON);
+    }
+  }
+
   // Each frame. d: the director's entity (d:0); posOf(id): a player's position;
   // dogs: the horde as drawn (id → {x, y, z}); gates are already set (geo.js)
   update(d, dt, time, posOf, dogs, gateOn) {
@@ -431,12 +486,9 @@ export class Scenery {
       for (const m of meshes) m.visible = on;
     }
     this.updateBlockCart(d, time);
-    // the power cuts out front in the intro
-    if (d.sec === 0) {
-      const dark = d.st === 'intro' && d.t >= 7;
-      this.lights[4].intensity = this.lights[5].intensity = dark ? 0 : 45;
-    } else if (this.lights[4].intensity === 0) this.lights[4].intensity = this.lights[5].intensity = 45;
-    this.coolerGlow.visible = d.sec === 0 && (d.st === 'start' || d.st === 'walkup');
+    this.updateLamps(d, time);
+    // (intensity, not visible: showing or hiding a light rebuilds every shader)
+    this.coolerGlow.intensity = d.sec === 0 && (d.st === 'start' || d.st === 'walkup') ? 6 : 0;
     this.flame.scale.y = 1 + Math.sin(time * 11) * 0.08;
     if (this.water) this.water.material.map.offset.set(time * 0.01, time * 0.006);
 
