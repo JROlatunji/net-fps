@@ -16,6 +16,8 @@ export const WHY = {
   torch: 'Hit by the torch',
   cheers: 'Cheers!',
   cooler: 'Practice sip',
+  confetti: 'Took the confetti cannon',
+  bouquet: 'Took the bouquet',
 };
 
 export function createDrinks() {

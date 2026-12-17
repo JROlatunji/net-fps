@@ -11,7 +11,7 @@
 // a peak and I Do when swamped or next to the boss.
 
 import { BOTTLE, CORK_GUN } from './combat.js';
-import { CRATES } from './level1.js';
+import { CRATES, PICKS } from './level1.js';
 import { BOSS, CLIMBING, PACKED, SHIELD, SNIPER, STAGGERED, WINDING } from './horde.js';
 import { nextStep } from './nav.js';
 import { clearLine } from './geo.js';
@@ -21,7 +21,13 @@ const MAX_PITCH = Math.PI / 2 - 0.01;
 const HZ_R = { 1: true, 2: true, 4: true }; // hazards to step out of (clouds, fire, the torch's circle)
 
 export class Bot {
-  constructor() {
+  // opts (the weapon-and-route test): pick (1 the confetti cannon, 2 the
+  // bouquet: take it in a safe room), route (waypoints to follow on the
+  // block before the breaker: level1.js ROUTES)
+  constructor(opts = {}) {
+    this.pick = opts.pick ?? 0;
+    this.routeAll = opts.route?.length ? opts.route : null;
+    this.route = this.routeAll ? [...this.routeAll] : null;
     this.yaw = 0;
     this.pitch = 0;
     this.sw = 0; // swap counter, as the keyboard's
@@ -67,6 +73,12 @@ export class Bot {
     const cart = d.cart && d.cart[5] ? { x: d.cart[0] / 100, z: d.cart[2] / 100 } : null;
     let biter = null;
     let biterD = Infinity;
+    // for a picked prop: the crowd in blasting range (confetti), the nearest
+    // in a clear line further off (the bouquet)
+    let blastN = 0;
+    let blastX = 0;
+    let blastZ = 0;
+    let line = null;
     for (let n = 0; n < horde.length; n += PACKED) {
       const kind = horde[n + 1];
       const x = horde[n + 2] / 100;
@@ -85,6 +97,12 @@ export class Bot {
         biter = { x, y, z, d: dist, kind };
       }
       if (dist < 8) crowd++;
+      if (dist < 6.5) {
+        blastN++;
+        blastX += x;
+        blastZ += z;
+      }
+      if (dist > 1.8 && dist < 15 && (!line || dist < line.d) && clearLine(me.x, me.y + 1.2, me.z, x, y + 1, z)) line = { x, y, z, d: dist };
       if (dist < nearD && (dist < 3 || clearLine(me.x, me.y + 1.2, me.z, x, y + 1, z))) {
         nearD = dist;
         near = { x, y, z, d: dist, kind };
@@ -105,15 +123,40 @@ export class Bot {
       out.q = this.q;
     }
 
-    // a sniper aiming at me: the cork gun
-    const wantCork = sniper && c.corks > 0;
-    if (c.act === 0 && c.sw === 0 && ((wantCork && c.w === BOTTLE) || (!wantCork && c.w === CORK_GUN))) this.sw++;
+    // a sniper aiming at me: the cork gun; or a picked prop when it pays
+    const alt = c.alt ?? 0;
+    const wantCork = alt === 0 && sniper && c.corks > 0;
+    let prop = null;
+    if (alt === 1 && c.pops > 0 && blastN >= 4) prop = { x: blastX / blastN, y: me.y, z: blastZ / blastN };
+    if (alt === 2 && !c.bq && line && !(near && nearD < 1.4)) prop = line;
+    const wantSecond = wantCork || Boolean(prop);
+    // (one press per swap: the snapshot can lag a tick behind the press)
+    if (c.act === 0 && c.sw === 0 && this.time - (this.swT ?? -9) > 0.45 && ((wantSecond && c.w === BOTTLE) || (!wantSecond && c.w === CORK_GUN))) {
+      this.sw++;
+      this.swT = this.time;
+    }
     out.sw = this.sw;
 
     // the objective: where to go, and whether to hold E there
-    const goal = d.goal ? { x: d.goal[0], y: d.goal[1], z: d.goal[2] } : null;
+    let goal = d.goal ? { x: d.goal[0], y: d.goal[1], z: d.goal[2] } : null;
+    // the test's route: waypoints before the objective, on the block
+    if (this.routeAll) {
+      if (d.sf && d.rm === 1) this.route = this.routeAll.slice(1); // (from the lobby: straight up the stairs)
+      else if (d.st !== 'block' && d.st !== 'walkup' && d.st !== 'intro' && d.st !== 'start') this.route = [];
+      while (this.route.length && Math.hypot(this.route[0].x - me.x, this.route[0].z - me.z) < 1.6 && Math.abs(this.route[0].y - me.y) < 1.6) this.route.shift();
+      if (this.route.length && (d.st === 'block' || (d.sf && d.rm === 1))) goal = this.route[0];
+    }
+    // the test's pick: the prop by the cooler or the mailboxes, E to take it
+    let pickAt = null;
+    if (this.pick && alt !== this.pick) {
+      pickAt = PICKS.find((k) => k.alt === this.pick && Math.hypot(k.x - me.x, k.z - me.z) < 15 && Math.abs(k.y - me.y) < 1.5) ?? null;
+      if (pickAt) {
+        goal = { x: pickAt.x, y: pickAt.y, z: pickAt.z };
+        if (Math.hypot(pickAt.x - me.x, pickAt.z - me.z) < 0.9) out.use = (Math.floor(this.time * 10) & 1) === 0;
+      }
+    }
     const atGoal = goal && Math.hypot(goal.x - me.x, goal.z - me.z) < 0.9 && Math.abs(goal.y - me.y) < 1.2;
-    if (d.hold && atGoal) {
+    if (d.hold && atGoal && !pickAt) {
       if (d.st === 'ferry') {
         // one press starts the cook
         this.ferryPressed = (this.ferryPressed + 1) % 20;
@@ -150,6 +193,7 @@ export class Bot {
     if (this.fightT > 10) this.pressOn = 3;
     this.pressOn = Math.max(0, (this.pressOn ?? 0) - dt);
     if (wantCork && c.w === CORK_GUN) look = sniper;
+    else if (prop && c.w === CORK_GUN) look = prop;
     else if (near && nearD < 4) look = near;
     else if (boss && boss.d < 6) look = boss;
     else if (moveTo) look = moveTo;
@@ -189,7 +233,8 @@ export class Bot {
     this.last = { x: me.x, z: me.z };
 
     if (c.w === CORK_GUN) {
-      out.atk = wantCork && lookDiff < 0.1 && c.act === 0 && (Math.floor(this.time * 10) & 1) === 0;
+      const aimed = lookDiff < (alt === 1 ? 0.4 : 0.1);
+      out.atk = (wantCork || Boolean(prop)) && aimed && c.act === 0 && (Math.floor(this.time * 10) & 1) === 0;
       return out;
     }
     // melee

@@ -162,10 +162,12 @@ export class Hud {
     this.stamina.classList.toggle('low', st < 25); // (not enough for a push)
   }
 
-  // 0: the champagne bottle, 1: the cork gun (and its corks as pips)
-  setWeapon(w, corks, max) {
-    if (this.changed('w', w)) this.weapon.textContent = w === 1 ? 'Cork gun' : 'Champagne bottle';
-    if (this.changed('corks', corks)) {
+  // 0: the champagne bottle, 1: the cork gun (and its corks as pips); a
+  // picked prop (js/loadout.js) takes the cork gun's name and pips
+  setWeapon(w, corks, max, name = 'Cork gun') {
+    const label = w === 1 ? name : 'Champagne bottle';
+    if (this.changed('w', label)) this.weapon.textContent = label;
+    if (this.changed('corks', corks) | this.changed('corkMax', max)) {
       this.corks.replaceChildren(...Array.from({ length: max }, (_, i) => {
         const pip = document.createElement('i');
         if (i < corks) pip.className = 'on';

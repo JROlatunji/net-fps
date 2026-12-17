@@ -18,6 +18,7 @@ import { syncGates } from './nav.js';
 import { BOMBER, MAX_HORDE, SNIPER, AIMING, clearHorde, createHorde, damageHotdog, packHorde, stepHorde } from './horde.js';
 import { burst } from './specials.js';
 import { KIT, blocks, createCombat, hurtPlayer, packCombat, stepCombat } from './combat.js';
+import { TEST } from './loadout.js';
 import { createDirector, onEvent, packDirector, party, restartDirector, stageBounds, stepDirector, summon } from './director.js';
 import { createDrinks, drink, packDrinks } from './drinks.js';
 
@@ -491,6 +492,8 @@ function restartAtCheckpoint(world) {
     // I Do come back, so a retry starts like the first try: the Groom, Dec 17)
     for (const k of ['kills', 'swSeen', 'cgSeen', 'qSeen', 'usePresses']) p.c[k] = old[k];
     p.c.w = old.w;
+    p.c.alt = old.alt; // (the prop you picked stays yours; the lobby has both to pick again)
+    p.c.pops = TEST.confetti.charges;
   }
   world.events.push({ k: 'restart', checkpoint: world.checkpoint });
 }

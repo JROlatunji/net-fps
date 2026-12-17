@@ -68,7 +68,7 @@ function wallZ(kind, x0, x1, z0, z1, y0, y1, gaps = [], extra = {}) {
 // 8–11 m wide fronts of varying height (net-fps's arena style)
 const HEIGHTS = [14, 19, 11, 23, 16, 12, 20, 15, 26, 13];
 let rowSeed = 0;
-function row(x0, x1, z0, z1, along) {
+function row(x0, x1, z0, z1, along, dry = false) {
   const [a0, a1] = along === 'z' ? [z0, z1] : [x0, x1];
   let a = a0;
   while (a < a1 - 0.01) {
@@ -76,6 +76,10 @@ function row(x0, x1, z0, z1, along) {
     let end = Math.min(a + 8 + (i % 4), a1);
     if (a1 - end < 5) end = a1; // (no slivers)
     const h = HEIGHTS[i % HEIGHTS.length];
+    if (dry) {
+      a = end;
+      continue;
+    }
     if (along === 'z') box('building', x0, x1, 0, h, a, end, { style: i % 3 });
     else box('building', a, end, 0, h, z0, z1, { style: i % 3 });
     a = end;
@@ -121,7 +125,7 @@ wallX('brick', -7.7, 7.7, 63.7, 64, 0, PARAPET, [
   [-6, -4, 9.6, 11.8], // floor 3's window onto the rear fire escape
   [1, 3, ROOF_Y, PARAPET], // the rear fire escape onto the roof
 ]);
-box('brick', -8, -7.7, 0, PARAPET, 44, 64);
+wallZ('brick', -8, -7.7, 44, 64, 0, PARAPET, [[46, 48.5, ROOF_Y, PARAPET]]); // (the gap: the roof route, west)
 box('brick', 7.7, 8, 0, 15.6, 44, 64);
 
 // floor slabs and the roof, with the stair hole x 4.1..7.7, z 52..58
@@ -171,7 +175,9 @@ box('rail', 3, 3.1, ROOF_Y, ROOF_Y + 1, 64, 65.7);
 // the yard behind (fenced), and the buildings either side of the walk-up
 box('wall', -8, 8, 0, 4, 71.7, 72);
 box('building', 8, 24, 0, 18, 44, 72, { style: 1 });
-box('building', -24, -8, 0, 21, 44, 72, { style: 2 });
+// (the west neighbour is low enough to step down onto: the roof route)
+box('building', -24, -8, 0, 11.8, 44, 72, { style: 2 });
+box('roof', -24, -8, 11.8, 12, 44, 72);
 ground('concrete', -8, 8, 64, 71.7);
 ground('floorboards', -7.7, 7.7, 44.3, 63.7);
 
@@ -222,8 +228,10 @@ box('crates', 17.6, 18.8, 0, 1.2, -16, -14.8);
 
 // west: an alley loop (in at z 20..24, a lane x -23..-19, out at z -16..-12),
 // with the bodega (x -19..-7, z -8..2) and its back door on the lane
-row(-23, -7, 24, 44, 'z');
-row(-19, -7, 2, 20, 'z');
+// (the two rows that stood here are replaced by the roof route's buildings,
+// below; dry runs keep every other row's heights as they were)
+row(-23, -7, 24, 44, 'z', true);
+row(-19, -7, 2, 20, 'z', true);
 box('building', -19, -7, 0, 12, -12, -8, { style: 2 });
 row(-23, -7, -36, -16, 'z');
 box('building', -35, -23, 0, 18, -16, 24, { style: 1 });
@@ -261,6 +269,7 @@ box('shopfloor', -9.5, -7.6, -0.2, 0, -7.4, 1.4);
 box('shopfloor', -14, -9.5, -0.2, 0, -5.9, 1.4);
 steps('stair', WEST, -9.5, -7.4, -5.9, 0, -0.4, 0.55, 8, BASEMENT_Y); // down, west from x -9.5
 box('rail', -14, -9.5, 0, 1.0, -5.95, -5.85);
+box('rail', -14.1, -14, 0, 1.0, -7.4, -5.85); // (the hole's west end too: from the back door you go round to the top of the stairs)
 box('counter', -10.2, -9.2, 0, 1.05, -1.2, 1.4);
 box('shelf', -17, -12, 0, 1.8, -3.6, -3.2);
 box('shelf', -17, -12, 0, 1.8, -0.6, -0.2);
@@ -301,6 +310,84 @@ export const MANHOLES = [
 // between the parked cars; they honk and knock everything aside
 export const TAXI_LANES = [{ x: 0.9, dir: -1 }, { x: -0.9, dir: 1 }];
 export const TAXI = { z0: -40, z1: 38, speed: 11, every: 9, halfW: 0.95, halfL: 2.2 };
+
+
+// =============================================================================
+// The roof route (the weapon-and-route test, Dec 17 2026): the block's second
+// way from the cart to the bodega. Back into the lobby, up the walk-up's four
+// floors, out the gap in its west parapet onto the neighbour's roof, north
+// over three low roofs (each a step down), a plank over the west alley, then
+// a fire escape down into the lane by the bodega's back door. Roofs are 'roof'
+// boxes on top of the buildings, so hotdogs can walk them (nav.js skips
+// building tops). The street is the other way: out the front and up the block.
+// =============================================================================
+export const ROOF = { w1: 11.2, w2: 10.4, w3: 10.4 };
+const S0 = (kind, x, y, z) => ({ kind, x, y, z, spread: 0.4 });
+const roofTop = (x0, x1, z0, z1, y, style) => {
+  box('building', x0, x1, 0, y - 0.2, z0, z1, { style });
+  box('roof', x0, x1, y - 0.2, y, z0, z1);
+};
+roofTop(-23, -7, 33, 44, ROOF.w1, 0); // W1, next to the walk-up's neighbour
+roofTop(-23, -7, 24, 33, ROOF.w2, 1); // W2, at the west alley
+roofTop(-19, -7, 11, 20, ROOF.w3, 2); // W3, over the alley
+roofTop(-19, -7, 2, 11, ROOF.w3, 0); // W4, next to the bodega
+// rooftop clutter (water tanks, AC units, a skylight) that leaves one lane
+// about 4 m wide down each roof, so what comes at you up here comes in a line
+box('tank', -23, -16, ROOF.w1, ROOF.w1 + 2.6, 35, 42.5); // W1
+box('vent', -12, -7.3, ROOF.w1, ROOF.w1 + 1.7, 34.5, 43.5);
+box('tank', -23, -16, ROOF.w2, ROOF.w2 + 2.6, 25.5, 31.5); // W2
+box('vent', -12, -7.3, ROOF.w2, ROOF.w2 + 1.7, 24.8, 32.2);
+box('vent', -12, -7.3, ROOF.w3, ROOF.w3 + 1.7, 11.5, 19.5); // W3 and W4
+box('tank', -16, -12, ROOF.w3, ROOF.w3 + 2.6, 3, 9);
+box('vent', -19, -16.5, ROOF.w3, ROOF.w3 + 1.7, 3, 14.5);
+box('vent', -18, -15, 12, 13.7, 61, 70); // the neighbour's roof
+// the plank over the west alley (W2 to W3)
+box('floorboards', -14, -12.8, ROOF.w2 - 0.15, ROOF.w2, 19.8, 24.2);
+// low parapets on the street side, so the street-side edge reads as an edge
+box('rail', -7.3, -7, ROOF.w1, ROOF.w1 + 0.7, 33, 44);
+box('rail', -7.3, -7, ROOF.w2, ROOF.w2 + 0.7, 24, 33);
+box('rail', -7.3, -7, ROOF.w3, ROOF.w3 + 0.7, 2, 20);
+// the fire escape down W3 and W4's west side into the lane: a landing level
+// with the roof, then 25 steps north to the lane
+const FE = { x0: -20.6, x1: -19 };
+box('iron', FE.x0, FE.x1, ROOF.w3 - 0.2, ROOF.w3, 17, 19);
+for (const s of steps('iron', NORTH, 17, FE.x0, FE.x1, ROOF.w3, -0.4, 0.5, 25)) {
+  box('rail', FE.x0 - 0.1, FE.x0, s.max.y, s.max.y + 1.0, s.min.z, s.max.z);
+}
+box('rail', FE.x0 - 0.1, FE.x0, ROOF.w3, ROOF.w3 + 1, 17, 19);
+// green neon along the way (drawn only): the lobby's stairs, the roof door,
+// the gap, the plank, the fire escape's top and foot (GAME.md: "signal")
+for (const [x, y, z, w, d] of [
+  [7.62, 1.0, 58, 0.06, 2], // the lobby's stairs
+  [3.72, ROOF_Y + 2.2, 60, 0.06, 2], // over the roof door
+  [-7.62, ROOF_Y + 0.6, 49.2, 0.06, 1.2], // by the gap in the parapet
+  [-13.4, ROOF.w2 + 0.02, 25, 1.2, 1.6], // the plank's end (on the roof)
+  [-18.6, ROOF.w3 + 0.02, 18, 0.6, 1.6], // the fire escape's top (on the roof)
+  [-19.03, 2.4, 3.8, 0.06, 1.6], // and its foot, by the bodega's back door
+]) decor('neon', x - w / 2, x + w / 2, y, y + 0.12, z - d / 2, z + d / 2);
+// Up on the roofs, hotdogs come at you in two waves, each once per try at
+// the block: when you reach the neighbour's roof, a line climbs up from the
+// street ahead and comes over the plank at you; when you reach the plank,
+// another comes up the fire escape from the lane. (n is for 4 players and
+// scales with the party like the rest of the horde: 6 solo.)
+export const ROOF_WAVES = [
+  { when: { x0: -24, x1: -8, z0: 44, z1: 72, y: 11 }, from: [S0('hole', -7.6, ROOF.w3, 18), S0('hole', -7.6, ROOF.w3, 13)], n: 12 },
+  { when: { x0: -16, x1: -11, z0: 19, z1: 27, y: 10 }, from: [S0('walk', -21.5, 0, -1)], n: 12 },
+];
+// The two routes, as waypoints (the test bot's ?route=roofs; also the order the neon reads)
+export const ROUTES = {
+  street: [],
+  roofs: [
+    { x: 0, y: 0, z: 46.5 }, // in the front door
+    { x: -2, y: ROOF_Y, z: 50 }, // up the stairs to the roof
+    { x: -12, y: 12, z: 47 }, // the neighbour's roof
+    { x: -15, y: ROOF.w1, z: 38 },
+    { x: -13.4, y: ROOF.w2, z: 26 },
+    { x: -13.4, y: ROOF.w3, z: 18.5 }, // over the plank
+    { x: -19.8, y: ROOF.w3, z: 18 }, // the fire escape
+    { x: -19.8, y: 0, z: 3.4 }, // the lane
+  ],
+};
 
 // =============================================================================
 // 3. Canal Street: west from x 7, z -60..-44
@@ -549,7 +636,7 @@ export const TEST_SPOT = { x: -1.5, y: 0, z: 30, yaw: 0 };
 const P = (x, y, z) => ({ x, y, z });
 export const ROOMS = [
   { gate: 'door0', cp: 0, name: 'the apartment', box: { x0: -7.7, x1: 3.8, y0: Y1 - 0.5, y1: Y1 + 3, z0: 44.3, z1: 63.7 }, doors: [P(3.95, Y1, 60)], in: P(2.6, Y1, 60), out: P(5.6, Y1, 60) },
-  { gate: 'door1', cp: 1, name: 'the lobby', box: { x0: -7.7, x1: 7.7, y0: -0.5, y1: 16, z0: 44.3, z1: 63.7 }, doors: [P(0, 0, 44.15)], in: P(0, 0, 45.5), out: P(0, 0, 42.8) },
+  { gate: 'door1', cp: 1, name: 'the lobby', box: { x0: -7.7, x1: 7.7, y0: -0.5, y1: 1.2, z0: 44.3, z1: 63.7 }, doors: [P(0, 0, 44.15)], in: P(0, 0, 45.5), out: P(0, 0, 42.8) },
   { gate: 'door2', cp: 3, name: 'the laundromat', box: { x0: -14.7, x1: -7.3, y0: -0.5, y1: 3.4, z0: -43.7, z1: -36.3 }, doors: [P(-7.15, 0, -38.5)], in: P(-8.5, 0, -38.5), out: P(-5.5, 0, -38.5) },
   { gate: 'door3', cp: 4, name: 'the dim sum place', box: { x0: -167.7, x1: -160.3, y0: -0.5, y1: 3.4, z0: -43.7, z1: -36.3 }, doors: [P(-164, 0, -43.85)], in: P(-164, 0, -42.5), out: P(-164, 0, -45.5) },
   {
@@ -575,6 +662,13 @@ export const SPAWNS = {
     S('walk', -21, 0, 22, 1.2), // the west alley, both ends
     S('walk', -21, 0, -14, 1.2),
     S('walk', 0, 0, -38, 3), // the north end
+    // the roof route: over the roofs' edges, and up the walk-up's back stairs
+    { ...S('hole', -7.6, ROOF.w1, 40, 0.5), roof: 1 },
+    { ...S('hole', -22.4, ROOF.w2, 28, 0.5), roof: 1 },
+    { ...S('hole', -7.6, ROOF.w3, 15, 0.5), roof: 1 },
+    { ...S('hole', -7.6, ROOF.w3, 6, 0.5), roof: 1 },
+    { ...S('hole', -23.4, 12, 60, 0.5), roof: 1 },
+    { ...S('walk', -1, 0, 67, 1), roof: 1 }, // the yard, in at the lobby's back door
   ],
   canal: [
     ...MAN.slice(3),
@@ -647,6 +741,15 @@ export const DUMMIES = [
   { x: -0.6, y: Y1, z: 48.6, label: 'DO NOT OPEN (GRACE)' },
 ];
 export const COOLER = { x: 3, y: Y1, z: 47.2, reach: 1.4 };
+// The weapon picks (the weapon-and-route test): leaning on the apartment's
+// cooler, and again by the lobby's mailboxes so a wipe can pick again.
+// alt: 1 the confetti cannon, 2 the bouquet (loadout.js)
+export const PICKS = [
+  { x: 1.7, y: Y1, z: 46.3, alt: 1 },
+  { x: 3.3, y: Y1, z: 48.1, alt: 2 },
+  { x: -6.7, y: 0, z: 51.2, alt: 1 },
+  { x: -6.7, y: 0, z: 54.8, alt: 2 },
+];
 
 // Pathfinding regions (nav.js): the city, the ferry, the island
 export const NAV_REGIONS = [
@@ -661,8 +764,8 @@ export const STAGES = {
   start: { objective: 'Go and get a hotdog: your regular cart guy is out front', bounds: [-8, 8, 44, 72], section: 0 },
   walkup: { objective: 'Everyone to the hotdog cart out front', bounds: [-36, 32, -44, 73], section: 0 },
   intro: { objective: 'The usual', bounds: [-36, 32, -44, 73], section: 0 },
-  block: { objective: 'Objective 1: restore power at the bodega. The breaker is in the basement', bounds: [-36, 32, -44, 46], section: 1 },
-  breaker: { objective: 'Hold E at the breaker', bounds: [-36, 32, -44, 46], section: 1 },
+  block: { objective: 'Objective 1: restore power at the bodega. The breaker is in the basement', bounds: [-36, 32, -44, 73], section: 1 },
+  breaker: { objective: 'Hold E at the breaker', bounds: [-36, 32, -44, 73], section: 1 },
   canal: { objective: 'Get the cart to the subway: stay close and it rolls', bounds: [-216, 24, -95, 0], section: 2 },
   subway: { objective: 'Get down to the platform', bounds: [-216, -120, -95, -40], section: 3 },
   hold: { objective: 'Hold the platform until the train comes', bounds: [-216, -120, -95, -40], section: 3 },

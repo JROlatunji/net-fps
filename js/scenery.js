@@ -29,7 +29,7 @@ const LOOK = {
   wheelhouse: { t: 'orange', s: 3 }, seawall: { t: 'stone', s: 3 }, stone: { t: 'stone', s: 3 },
   parapet: { t: 'stone', s: 2 }, pedestal: { t: 'stone', s: 4 }, planter: { t: 'stone', s: 2 },
   statue: { t: 'copper', s: 3 }, torcharm: { t: 'copper', s: 2 },
-  door: { c: '#9a1c14' }, booth: { t: 'plaster', s: 3 },
+  door: { c: '#9a1c14' }, neon: { c: '#39ff7a', e: '#39ff7a' }, pick: { c: '#d9b547', e: '#3a2a08' }, booth: { t: 'plaster', s: 3 },
 };
 const GROUND_LOOK = {
   asphalt: 'asphalt', sidewalk: 'sidewalk', concrete: 'concrete', floorboards: 'wood', shopfloor: 'lino',

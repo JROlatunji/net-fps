@@ -32,7 +32,8 @@ host runs, with one player.
 | js/models.js | Hotdog kinds, bottle, cork gun, pixel textures |
 | js/hud.js | HUD: objective and bar, subtitles, drink banner and tally, title cards, Cheers, letterbox, fade, skills |
 | js/touch.js | Phone controls, now with Cheers (Liquid Courage) and Skill (I Do) |
-| js/bot.js | Test bot (`?bot=1`), testing only |
+| js/loadout.js | The weapon-pick test (Dec 17): confetti cannon or bouquet in place of the cork gun, taken with a sip at the cooler or the lobby's mailboxes. Its numbers (`TEST`) are Claude's, NOT approved |
+| js/bot.js | Test bot (`?bot=1`), testing only | (`?pick=`, `?route=` drive the weapon-pick test)
 | scripts/test-sim.mjs | `npm run test:sim`: headless sim test (250-hotdog timing, the bot plays Level 1) |
 | scripts/test-m1.mjs | `npm test`: browser checks (needs Playwright Chromium; written for M1) |
 
@@ -123,6 +124,10 @@ Beyond the brief (the brief has a safe starting area and holdouts only):
 - At most 3 hotdogs wind up on one player at once; the rest circle.
 - Cart: hotdogs do half damage to it, and 20% of spawns go for it.
 - Solo boss: 3000 HP, 10 Franks a summon, one Sizzle.
+
+## The weapon-pick and two-route test (Dec 17, 2026: built, NOT approved)
+
+The Groom's "Build the test": in the apartment (cooler) and the walk-up's lobby (mailboxes) you take a confetti cannon or a bouquet, with a sip; from the lobby there are two ways to the bodega: the street, or up the walk-up's stairs and across the roofs (green neon marks it) and down a fire escape. Every number is in `js/loadout.js` (`TEST`) and `js/level1.js` (`ROOF`, `ROOF_WAVES`) and waits for his OK. Test: `/mnt/project-files/routes/route-test.mjs` (scripted inputs, no browser).
 
 ## Phone controls (approved)
 

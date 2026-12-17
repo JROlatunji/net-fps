@@ -16,7 +16,8 @@
 
 import * as THREE from 'three';
 import { PLAYER, STEP_DT, localSession } from './sim.js';
-import { BREAKER, CAB, COOLER, CRATES, FERRY_CART, GATE_NAMES, MANHOLES, PLAYER_START, ROOMS, SECTION_NAMES, STAGES } from './level1.js';
+import { BREAKER, CAB, COOLER, CRATES, FERRY_CART, GATE_NAMES, MANHOLES, PICKS, PLAYER_START, ROOMS, ROUTES, SECTION_NAMES, STAGES } from './level1.js';
+import { ALT_NAMES, TEST as LOADOUT } from './loadout.js';
 import {
   AIMING, CHASING, CLIMBING, FOOTLONG, HOLDING, KINDS, LEAPING, PACKED, RECOVERING, SHAMBLING, STAGGERED, WINDING, createHorde, spawnHotdog,
 } from './horde.js';
@@ -38,6 +39,7 @@ const HITSTOP = 0.075; // s, on this player's screen only (the shared sim keeps 
 const MAX_DOGS = 256; // (of each kind)
 const DOG_KINDS = 11; // Frank … the Chili Dogfather, and the practice dummy
 const MAX_CHUNKS = 600;
+const CONFETTI_COLORS = ['#f4efe4', '#f2c6cf', '#d9b547', '#7ad1e8', '#d94a7a'];
 // The hotdog kinds drawn with the "Hotdog horde models 1" figures (by kind
 // number, see horde.js KINDS) and, for one, its drawn height. Each has a rig
 // of 13 bones and idle, walk, attack and death clips (hdmodels.js). The
@@ -270,7 +272,8 @@ export class Game {
   // localSession), on the same play path as co-op. opts: { name, bot, hordeTarget }
   startSolo(opts = {}) {
     this.startCoop(localSession({ name: opts.name, hordeTarget: opts.hordeTarget, startCp: opts.startCp ?? -1, seed: opts.seed }));
-    this.bot = opts.bot ? new Bot() : null;
+    // (opts.bot may carry the weapon-pick test's pick and route: js/main.js)
+    this.bot = opts.bot ? new Bot({ pick: opts.bot.pick, route: ROUTES[opts.bot.route] }) : null;
     this.hud.setMode(this.bot ? 'Solo · test bot' : 'Solo');
   }
 
@@ -754,6 +757,8 @@ export class Game {
     this.scene.add(this.chunkMesh);
     this.chunks = []; // { x, y, z, vx, vy, vz, life, spin, color }
     this.chunkColors = models.CHUNK_COLORS.map((c) => new THREE.Color(c));
+    this.confettiFrom = this.chunkColors.length; // (confetti's colours after the hotdogs')
+    this.chunkColors.push(...CONFETTI_COLORS.map((c) => new THREE.Color(c)));
   }
 
   // A burst of chunks at a point, thrown away from (dx, dz)
@@ -773,16 +778,37 @@ export class Game {
     }
   }
 
+  // Confetti: a cone of paper bits out along yaw from (x, y, z), drifting down
+  burstConfetti(x, y, z, yaw) {
+    const fx = -Math.sin(yaw);
+    const fz = -Math.cos(yaw);
+    for (let n = 0; n < 70; n++) {
+      if (this.chunks.length >= MAX_CHUNKS) this.chunks.shift();
+      const a = yaw + (Math.random() - 0.5) * 1.7;
+      const v = 4 + Math.random() * 8;
+      this.chunks.push({
+        x: x + fx * 0.5, y, z: z + fz * 0.5,
+        vx: -Math.sin(a) * v, vy: Math.random() * 3, vz: -Math.cos(a) * v,
+        life: 1.2 + Math.random() * 1.2, spin: 4 + Math.random() * 8, size: 0.5 + Math.random() * 0.6, g: 3,
+        color: this.confettiFrom + Math.floor(Math.random() * CONFETTI_COLORS.length),
+      });
+    }
+  }
+
   updateChunks(dt) {
     let n = 0;
     for (let i = this.chunks.length - 1; i >= 0; i--) {
       const c = this.chunks[i];
       c.life -= dt;
+      if (c.g) { // (confetti flutters: air slows it)
+        c.vx *= 1 - 2.5 * dt;
+        c.vz *= 1 - 2.5 * dt;
+      }
       if (c.life <= 0) {
         this.chunks.splice(i, 1);
         continue;
       }
-      c.vy -= 14 * dt;
+      c.vy -= (c.g ?? 14) * dt;
       c.x += c.vx * dt;
       c.y += c.vy * dt;
       c.z += c.vz * dt;
@@ -806,6 +832,43 @@ export class Game {
     if (this.chunkMesh.instanceColor) this.chunkMesh.instanceColor.needsUpdate = true;
   }
 
+  // ---------- The test's props in the world (js/loadout.js) ----------
+  // The picks (spinning slowly where you take them: the cooler, the
+  // mailboxes) and any bouquet in flight, each player's own
+  updateProps(view, dt) {
+    if (!this.pickMeshes) {
+      const mat = this.lambert({ vertexColors: true });
+      const geo = [null, models.confettiCannon(), models.bouquetHead()];
+      this.pickMeshes = PICKS.map((k) => {
+        const m = new THREE.Mesh(geo[k.alt], mat);
+        m.position.set(k.x, k.y + 1.0, k.z);
+        m.scale.setScalar(k.alt === 2 ? 2.2 : 1.8);
+        this.scene.add(m);
+        return m;
+      });
+      this.flying = new Map(); // player id -> the bouquet head mesh
+      this.flyGeo = geo[2];
+      this.flyMat = mat;
+    }
+    for (const m of this.pickMeshes) m.rotation.y += dt * 1.2;
+    const seen = new Set();
+    for (const [key, c] of Object.entries(view)) {
+      if (!key.startsWith('c:') || !c?.bq) continue;
+      seen.add(key);
+      let m = this.flying.get(key);
+      if (!m) {
+        m = new THREE.Mesh(this.flyGeo, this.flyMat);
+        m.scale.setScalar(2.2);
+        this.scene.add(m);
+        this.flying.set(key, m);
+      }
+      m.visible = true;
+      m.position.set(c.bq[0] / 100, c.bq[1] / 100, c.bq[2] / 100);
+      m.rotation.x += dt * 14;
+    }
+    for (const [key, m] of this.flying) if (!seen.has(key)) m.visible = false;
+  }
+
   // ---------- The Groom's weapons, first person ----------
 
   buildWeapon() {
@@ -821,7 +884,10 @@ export class Game {
     this.muzzle.position.set(0, 0.03, -0.36);
     this.gun.add(this.muzzle);
     this.sleeve = new THREE.Mesh(models.suitSleeve(), mat);
-    this.weapon.add(this.bottle, this.gun, this.sleeve);
+    // the test's props (js/loadout.js): in the cork gun's hand once picked
+    this.props = [null, new THREE.Mesh(models.confettiCannon(), mat), new THREE.Mesh(models.bouquet(), mat)];
+    this.props[1].visible = this.props[2].visible = false;
+    this.weapon.add(this.bottle, this.gun, this.sleeve, this.props[1], this.props[2]);
 
     // Every swing shows, hit or miss: a swoosh arc in front of the camera
     this.swoosh = new THREE.Mesh(
@@ -851,11 +917,14 @@ export class Game {
   // The bottle's pose from this player's combat state (c:<id>)
   updateWeapon(c, dt) {
     const gunOut = c.w === CORK_GUN;
+    const alt = c.alt ?? 0; // (a picked prop takes the cork gun's place)
     // swapping: the outgoing weapon drops away, the new one comes up
     const swap = c.sw / (KIT.swap * 1000);
     this.bottle.visible = !gunOut;
-    this.gun.visible = gunOut;
+    this.gun.visible = gunOut && alt === 0;
     this.cork.visible = gunOut && c.corks > 0;
+    this.props[1].visible = gunOut && alt === 1;
+    this.props[2].visible = gunOut && alt === 2 && !c.bq; // (thrown: it's out there)
 
     let target = POSE.rest;
     let p = null; // a pose computed in place (a swing between two)
@@ -873,7 +942,7 @@ export class Game {
     this.handPos.lerp(_v.set(...want.p), k);
     this.handRot.lerp(_end.set(...want.r), k);
 
-    const holder = gunOut ? this.gun : this.bottle;
+    const holder = gunOut ? (alt ? this.props[alt] : this.gun) : this.bottle;
     holder.position.copy(this.handPos);
     holder.position.y -= Math.sin(clamp01(swap) * Math.PI) * 0.35;
     // walk bob
@@ -1117,6 +1186,7 @@ export class Game {
     this.handleEvents(view['ev:0']);
     this.updateRemotePlayers(view, net.roster(), dt);
     if (this.combat && !frozen) this.updateWeapon(this.combat, dt);
+    this.updateProps(view, dt);
     this.director = d;
     this.scenery.update(d, dt, this.time, (id) => (id === net.myId ? this.pos : view[id]), this.dogs, gateOn);
     this.esbLights(d?.esb, dt);
@@ -1198,6 +1268,19 @@ export class Game {
         case 'refill':
           if (mine(e)) this.sound.refill();
           break;
+        // --- the test's props (js/loadout.js) ---
+        case 'confetti':
+          this.burstConfetti(e.x, e.y, e.z, e.yaw);
+          this.sound.cork(mine(e) ? 1.3 : 0.5);
+          if (mine(e)) this.shake = Math.max(this.shake, 0.08);
+          break;
+        case 'toss':
+          this.sound.swoosh(mine(e) ? 0.9 : 0.4);
+          break;
+        case 'catch':
+          if (mine(e)) this.sound.swoosh(0.6);
+          break;
+
         // --- Milestone 2: the director's events ---
         case 'say': {
           const line = LINES[e.id];
@@ -1320,7 +1403,9 @@ export class Game {
           if (mine(e)) this.hud.alert('I Do', 1.5);
           break;
         case 'nope':
-          if (mine(e)) this.hud.alert(e.what === 'ido' ? 'I Do: once a level' : 'Liquid Courage: once a section', 1.5);
+          if (!mine(e)) break;
+          if (e.what === 'confetti') this.hud.alert('Out of confetti · it reloads', 1.2);
+          else this.hud.alert(e.what === 'ido' ? 'I Do: once a level' : 'Liquid Courage: once a section', 1.5);
           break;
       }
     }
@@ -1334,7 +1419,10 @@ export class Game {
     const d = view['d:0'];
     this.hud.setHealth(Math.ceil(c.hp), KIT.hp);
     this.hud.setStamina(c.st, KIT.stamina);
-    this.hud.setWeapon(c.w, c.corks, KIT.corks);
+    const alt = c.alt ?? 0;
+    if (alt === 1) this.hud.setWeapon(c.w, c.pops ?? 0, LOADOUT.confetti.charges, ALT_NAMES[1]);
+    else if (alt === 2) this.hud.setWeapon(c.w, c.bq ? 0 : 1, 1, ALT_NAMES[2]);
+    else this.hud.setWeapon(c.w, c.corks, KIT.corks);
     this.hud.setKills(this.net.teamKills());
     this.stats.kills = this.net.teamKills();
     this.stats.hp = c.hp;
@@ -1373,7 +1461,12 @@ export class Game {
     else if (d.st === 'breaker' && near(BREAKER, BREAKER.reach + 0.6)) prompt = 'Hold E · the breaker';
     else if (d.st === 'train' && near(CAB, CAB.reach + 0.6)) prompt = 'Hold E · drive the train';
     else if (d.st === 'ferry' && d.tm < 0 && near(FERRY_CART, 2.4)) prompt = 'E · start the cure cooking';
-    else if (d.st === 'start' && near(COOLER, COOLER.reach)) prompt = 'E · a practice sip';
+    else if (PICKS.some((k) => near(k, LOADOUT.pickReach))) {
+      // the test's picks: the cooler (apartment) and the mailboxes (lobby)
+      const k = PICKS.find((q) => near(q, LOADOUT.pickReach));
+      const name = ALT_NAMES[k.alt].toLowerCase();
+      prompt = (c.alt ?? 0) === k.alt ? `You have the ${name}` : `E · take the ${name} (a sip)`;
+    } else if (d.st === 'start' && near(COOLER, COOLER.reach)) prompt = 'E · a practice sip';
     else {
       const crates = view['ev:0']?.crates ?? [];
       const crate = CRATES.find((k, i) => !crates[i] && near(k, k.reach));

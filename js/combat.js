@@ -14,6 +14,7 @@
 
 import { BOSS, HOLDING, STAGGERED, damageHotdog, inCone, rayHotdog } from './horde.js';
 import { rayWall } from './geo.js';
+import { ALT_CORK, TEST, fireAlt, packBouquet, stepAlt, tryPick } from './loadout.js';
 
 export const KIT = {
   hp: 150, // the Groom
@@ -41,6 +42,9 @@ export const ATTACKS = {
   heavy: { time: 0.5, at: 0.12, range: 2.6, half: (120 / 2) * (Math.PI / 180), max: 5, dmg: 100, stagger: 0.8, knock: 2 },
   push: { time: 0.45, at: 0.06, range: 2.5, half: (120 / 2) * (Math.PI / 180), max: 250, dmg: 0, stagger: 1, knock: 4 },
   cork: { time: 1, at: 0, range: 40, dmg: 100, stagger: 0.4, knock: 0.5 }, // 1 shot a second
+  // the weapon-and-route test's props (their numbers: loadout.js)
+  confetti: { time: TEST.confetti.gap, at: 0 },
+  toss: { time: TEST.bouquet.toss, at: 0 },
 };
 // (actions, as numbers for snapshots)
 export const NONE = 0;
@@ -48,7 +52,10 @@ export const LIGHT = 1;
 export const HEAVY = 2;
 export const PUSH = 3;
 export const CORK = 4;
-const NAMES = [null, 'light', 'heavy', 'push', 'cork'];
+export const CONFETTI = 5;
+export const TOSS = 6;
+const NAMES = [null, 'light', 'heavy', 'push', 'cork', 'confetti', 'toss'];
+const ACT_OF = { confetti: CONFETTI, toss: TOSS };
 
 export const BOTTLE = 0;
 export const CORK_GUN = 1;
@@ -83,6 +90,10 @@ export function createCombat() {
     useHeld: false, // E held now
     usePresses: 0, // E presses so far (the director counts them)
     dot: 0, // damage over time not yet dealt (clouds, fire, a pin)
+    alt: ALT_CORK, // the second weapon: the cork gun, or a prop picked in a safe room (loadout.js)
+    pops: 0, // confetti blasts held
+    popT: 0, // s towards the next one
+    bq: null, // the bouquet, while it's in the air
   };
 }
 
@@ -101,6 +112,7 @@ export function stepCombat(world, p, input) {
     return;
   }
   if (c.cg > 0) c.cg = Math.max(0, c.cg - dt);
+  stepAlt(world, p, dt);
 
   // C: Liquid Courage, once per section
   if (input.cg !== c.cgSeen) {
@@ -211,6 +223,16 @@ export function stepCombat(world, p, input) {
       }
     }
     if (!input.atk) c.pushPress = false;
+  } else if (c.alt !== ALT_CORK) {
+    c.blk = false;
+    c.charge = 0;
+    if (pressed && ready) {
+      const act = fireAlt(world, p, input);
+      if (act) {
+        start(c, ACT_OF[act]);
+        c.landed = true;
+      }
+    }
   } else {
     c.blk = false;
     c.charge = 0;
@@ -222,13 +244,15 @@ export function stepCombat(world, p, input) {
     }
   }
 
-  // E at a cork crate: refill, once per checkpoint
-  if (usePressed) {
+  // E at a weapon pick: take it (and drink for it); at a cork crate: refill
+  // (corks, or confetti), once per checkpoint
+  if (usePressed && !tryPick(world, p)) {
     for (const crate of world.crates) {
       if (crate.used) continue;
       if (Math.hypot(crate.x - p.m.x, crate.z - p.m.z) > crate.reach || Math.abs((crate.y ?? 0) - p.m.y) > 1.5) continue;
       crate.used = true;
       c.corks = KIT.corks;
+      c.pops = TEST.confetti.charges;
       world.events.push({ k: 'refill', p: p.id });
     }
   }
@@ -290,6 +314,7 @@ export function hurtPlayer(world, p, dmg, fromX, fromZ, unblockable = false) {
     c.act = NONE;
     c.blk = false;
     c.cg = 0;
+    c.bq = null;
     world.events.push({ k: 'down', p: p.id });
   }
   return true;
@@ -360,5 +385,6 @@ export function packCombat(c) {
     kills: c.kills, swings: c.swings,
     held: c.held ? (c.held.kind === 'lasso' ? 1 : 2) : 0, mash: c.held ? c.held.mash : 0, hid: c.held ? c.held.id : 0,
     kd: c.kd > 0 ? 1 : 0, cg: Math.ceil(c.cg), cgSec: c.cgSec, ido: c.ido ? 1 : 0,
+    alt: c.alt, pops: c.pops, bq: packBouquet(c),
   };
 }

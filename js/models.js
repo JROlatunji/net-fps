@@ -214,6 +214,53 @@ export function corkGun() {
   return { gun, cork };
 }
 
+// The test's wedding props (js/loadout.js), held like the cork gun, front -Z.
+// The confetti cannon: a party-popper tube with a gold band and a twist end.
+export function confettiCannon() {
+  const cuff = new THREE.BoxGeometry(0.115, 0.115, 0.05);
+  const hand = new THREE.BoxGeometry(0.09, 0.11, 0.1);
+  const tube = new THREE.CylinderGeometry(0.06, 0.045, 0.34, 8);
+  const band = new THREE.CylinderGeometry(0.063, 0.063, 0.04, 8);
+  const mouth = new THREE.CylinderGeometry(0.066, 0.066, 0.02, 8);
+  const lying = (z) => turn(-Math.PI / 2, 0, 0, 0, 0.03, z);
+  return mergeParts([
+    [cuff, '#e9e6dc', at(0.01, -0.03, 0.08)],
+    [hand, '#c79673', at(0, -0.02, 0.02)],
+    [tube, '#e8e2d4', lying(-0.12)],
+    [band, '#d9b547', lying(-0.04)],
+    [band, '#d94a7a', lying(-0.2)],
+    [mouth, '#d9b547', lying(-0.29)],
+  ]);
+}
+
+// The bouquet: white and blush flowers on green stems, a ribbon, in the hand.
+// The flowers alone (bouquetHead) are what flies, spinning, when thrown.
+function bouquetHeadParts(place = m4()) {
+  const bloom = new THREE.IcosahedronGeometry(0.05, 0);
+  const parts = [[new THREE.IcosahedronGeometry(0.09, 0), '#2f6a2a', at(0, 0, 0)]];
+  const cols = ['#f4efe4', '#f2c6cf', '#f4efe4', '#e89aa8', '#f4efe4', '#f2c6cf', '#fff6d8'];
+  cols.forEach((c, i) => {
+    const a = (i / cols.length) * Math.PI * 2;
+    parts.push([bloom, c, at(Math.cos(a) * 0.07, 0.04, Math.sin(a) * 0.07)]);
+  });
+  parts.push([bloom, '#fff6d8', at(0, 0.09, 0)]);
+  return parts.map(([g, c, m]) => [g, c, place.clone().multiply(m)]);
+}
+export const bouquetHead = () => mergeParts(bouquetHeadParts());
+export function bouquet() {
+  const cuff = new THREE.BoxGeometry(0.115, 0.115, 0.05);
+  const hand = new THREE.BoxGeometry(0.09, 0.11, 0.1);
+  const stems = new THREE.CylinderGeometry(0.035, 0.025, 0.2, 6);
+  const ribbon = new THREE.CylinderGeometry(0.04, 0.04, 0.04, 6);
+  return mergeParts([
+    ...bouquetHeadParts(turn(-0.9, 0, 0, 0, 0.1, -0.08)),
+    [cuff, '#e9e6dc', at(0.01, -0.03, 0.08)],
+    [hand, '#c79673', at(0, -0.02, 0.02)],
+    [stems, '#3f7a34', turn(-0.9, 0, 0, 0, 0.03, -0.01)],
+    [ribbon, '#f4efe4', turn(-0.9, 0, 0, 0, 0.0, 0.01)],
+  ]);
+}
+
 // --- Street textures (low-res, hard pixels) -------------------------------------------
 
 const noise = (g, s, alpha, n = s * s * 0.25) => {

@@ -19,8 +19,9 @@
 
 import {
   ARENA_ENTER, BLOCK_CART, BOSS_START, BREAKER, CAB, CART, CART_PATH, CART_PLATFORM, CHECKPOINTS, COOK, COOLER,
-  CROSSWALK, DUMMIES, FERRY_CART, MANHOLES, PERCHES, PLATFORM, ROOMS, SPAWNS, STAGES, TAXI, TEST_SPOT, TAXI_LANES, TRAIN,
+  CROSSWALK, DUMMIES, FERRY_CART, MANHOLES, PERCHES, PICKS, PLATFORM, ROOF_WAVES, ROOMS, SPAWNS, STAGES, TAXI, TEST_SPOT, TAXI_LANES, TRAIN,
 } from './level1.js';
+import { TEST as LOADOUT } from './loadout.js';
 import {
   BOMBER, BOSS, BRUISER, DUMMY, FOOTLONG, FRANK, KINDS, LASSO, SHIELD, SIZZLE, SNIPER, WIENER,
   clearHorde, damageHotdog, spawnHotdog,
@@ -133,6 +134,7 @@ function enter(world, stage, { restart = false, quiet = false, room = -1, from =
   d.specialT = 10;
   d.rushT = 24;
   d.said.clear();
+  d.roofWaves = 0; // (the roof route's waves fired this try: a bit each)
   setGates(world, pool(d));
   if (restart) {
     clearHorde(world.horde);
@@ -259,6 +261,12 @@ const pickFrank = (world) => (FOOTLONGS.has(pool(world.dir)) && world.rand() < 0
 
 // A spawn point from the list, ideally 12–70 m from the nearest player and out of their sight
 function pickSpawn(world, list, standing) {
+  // (the block's roof spawns are for when someone's up on the roofs, the rest for the street)
+  if (list.some((s) => s.roof)) {
+    const high = standing.some((p) => p.m.y > 6);
+    const some = list.filter((s) => Boolean(s.roof) === high);
+    if (some.length) list = some;
+  }
   let fallback = null;
   for (let tries = 0; tries < 6; tries++) {
     const s = list[Math.floor(world.rand() * list.length)];
@@ -338,7 +346,9 @@ const STAGE_STEP = {
     if (d.t > 10) once(world, 'start2');
     if (d.t > 19) once(world, 'start3');
     for (const p of standing) {
-      if (presses(d, p) > 0 && near(p, COOLER, COOLER.reach) && d.coolerT <= 0) {
+      // (a press at a weapon pick by the cooler is the pick's sip, not a practice one)
+      const atPick = PICKS.some((k) => near(p, k, LOADOUT.pickReach));
+      if (presses(d, p) > 0 && near(p, COOLER, COOLER.reach) && !atPick && d.coolerT <= 0) {
         d.coolerT = 3;
         drink(world, p.id, 'sip', 'cooler');
       }
@@ -383,6 +393,7 @@ const STAGE_STEP = {
     if (d.t > 1) once(world, 'block1');
     if (d.t > 7) once(world, 'block2');
     generic(world, d, dt, standing);
+    roofWaves(world, d, standing);
     if (standing.some((p) => near(p, BREAKER, BREAKER.reach + 1))) enter(world, 'breaker');
   },
   breaker(world, d, dt, standing) {
@@ -584,6 +595,20 @@ function generic(world, d, dt, standing, cartShare = 0) {
   const want = d.phase === 'peak' ? size[1] : d.phase === 'lull' ? size[2] : size[0];
   topUp(world, standing, want, d.phase === 'peak' ? 5 : 1.2, false, cartShare);
   specials(world, d, dt, standing);
+}
+
+// The roof route's waves (level1.js ROOF_WAVES): each once per try, when
+// anyone standing gets to where it starts
+function roofWaves(world, d, standing) {
+  ROOF_WAVES.forEach((w, k) => {
+    if (d.roofWaves & (1 << k)) return;
+    const b = w.when;
+    if (!standing.some((p) => p.m.x > b.x0 && p.m.x < b.x1 && p.m.z > b.z0 && p.m.z < b.z1 && p.m.y > b.y)) return;
+    d.roofWaves |= 1 << k;
+    const n = Math.round(w.n * party(world));
+    for (let i = 0; i < n; i++) d.queue.push({ kind: pickFrank(world), at: w.from[i % w.from.length], aggro: true });
+    world.events.push({ k: 'rush' });
+  });
 }
 
 // Keep `want` alive: queue more (at `rate` a second) from the stage's spawn points
