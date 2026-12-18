@@ -24,7 +24,7 @@ const READABLE = params.get('readable') === '1';
 const CP = params.has('cp') ? Math.max(0, Math.min(8, Number(params.get('cp')) || 0)) : -1;
 
 const SETTINGS_KEY = 'net-shooter-settings';
-const DEFAULT_SETTINGS = { sensitivity: 1, fov: 80, volume: 60, motion: 100, dither: true, wobble: true, playerName: `Player ${Math.floor(Math.random() * 900) + 100}`, character: ['manager', 'crasher', 'photo', 'caterer', 'bestman', 'dj'][Math.floor(Math.random() * 6)] };
+const DEFAULT_SETTINGS = { sensitivity: 1, fov: 80, volume: 60, motion: 100, retro: false, playerName: `Player ${Math.floor(Math.random() * 900) + 100}`, character: ['manager', 'crasher', 'photo', 'caterer', 'bestman', 'dj'][Math.floor(Math.random() * 6)] };
 
 function loadSettings() {
   try {

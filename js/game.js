@@ -11,8 +11,8 @@
 // (sim.js, horde.js, combat.js); this file only draws what the session says
 // happened, plus instant local feedback (swooshes, hit-stop, shake).
 //
-// Drawn through the PS1 pass (ps1.js): 240 pixels tall, snapped vertices,
-// warping textures, dithered 15-bit colour.
+// Drawn through ps1.js: midnight neon (480 pixels tall, 360 on phones, a
+// glow and a grade), or the old PS1 look behind the Retro pixels setting.
 
 import * as THREE from 'three';
 import { PLAYER, STEP_DT, localSession } from './sim.js';
@@ -31,20 +31,27 @@ import * as models from './models.js';
 import { Bot } from './bot.js';
 import { HD } from './hdmodels.js';
 import { PC } from './pcmodels.js';
+import { IS_TOUCH } from './touch.js';
 
 const MAX_PITCH = Math.PI / 2 - 0.01;
 const WEAPON_LAYER = 1; // drawn in a second pass so the bottle never clips into walls
-const FOG = 0x1b2030; // midnight in Manhattan: blue-grey haze
-// The air by section: [colour, near, far] (the subway close and stale, the
-// harbour wide), and the block with the power out: darker, the moon doing
-// more of the work so the horde still reads against the street
+const FOG = 0x120f26; // midnight neon: violet haze (the Groom's pick, Dec 18)
+// The air by section: [colour, near, far] (the subway close and green-grey,
+// the harbour wide and blue), and the block with the power out: darker, the
+// moon doing more of the work so the horde still reads against the street
 const AIR = [
-  [FOG, 8, 58], [FOG, 8, 58], [FOG, 8, 58], [0x12161a, 5, 45], [0x1a2436, 10, 75], [0x1b2232, 9, 66],
+  [FOG, 6, 85], [FOG, 6, 85], [FOG, 6, 85], [0x0d1416, 5, 48], [0x111a35, 14, 190], [0x14143a, 12, 150],
 ];
-const AIR_OUT = [0x111520, 6, 50];
-const MOON = { on: 0.7, out: 1.15 };
+const AIR_OUT = [0x0b0a1c, 5, 55];
+const MOON = { on: 0.8, out: 2.2 };
 const _airOut = new THREE.Color(AIR_OUT[0]);
-const SKY = { on: 1.6, out: 1.25 };
+const SKY = { on: 1.0, out: 1.7 };
+// how much moon and sky reach each section (the subway's underground)
+const OPEN_AIR = [1, 1, 1, 0.3, 1, 1];
+// The sky dome's glow at the horizon (the city's light under the haze) by
+// section, and with the power out
+const HORIZON = [0x3a2458, 0x3a2458, 0x3a2458, 0x10181a, 0x1e2c5a, 0x2c2462];
+const HORIZON_OUT = 0x141026;
 const HITSTOP = 0.075; // s, on this player's screen only (the shared sim keeps going)
 const MAX_DOGS = 256; // (of each kind)
 const DOG_KINDS = 11; // Frank … the Chili Dogfather, and the practice dummy
@@ -224,7 +231,7 @@ export class Game {
 
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
     this.renderer.setPixelRatio(1);
-    this.ps1 = new Ps1(this.renderer);
+    this.ps1 = new Ps1(this.renderer, { touch: IS_TOUCH });
 
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(FOG);
@@ -375,23 +382,22 @@ export class Game {
     if (!active) this.releaseInput();
   }
 
-  applySettings({ sensitivity, fov, volume, dither = true, wobble = true, motion = 100 }) {
+  applySettings({ sensitivity, fov, volume, retro = false, motion = 100 }) {
     this.sensitivity = 0.0022 * sensitivity;
     this.motion = clamp01(motion / 100);
     this.baseFov = fov;
     this.camera.fov = fov;
     this.camera.updateProjectionMatrix();
     this.sound.setVolume(volume / 100);
-    this.ps1.dither = dither;
-    this.ps1.warp = wobble;
+    this.ps1.retro = retro;
   }
 
   // ---------- Scene ----------
 
   buildLights() {
     // Moonlight and city glow, plus the street lamps (see buildMap)
-    const hemi = new THREE.HemisphereLight(0x8592b8, 0x2b2622, 1.6);
-    const moon = new THREE.DirectionalLight(0x9fb0d8, MOON.on);
+    const hemi = new THREE.HemisphereLight(0x55609a, 0x1c1418, SKY.on);
+    const moon = new THREE.DirectionalLight(0x6f8cff, MOON.on);
     moon.position.set(-10, 30, 12);
     hemi.layers.enable(WEAPON_LAYER);
     moon.layers.enable(WEAPON_LAYER);
@@ -422,6 +428,30 @@ export class Game {
     this.ring.visible = false;
     this.ring.userData.t = 0;
     this.scene.add(this.ring);
+    // The sky: a dome around the camera, the fog's colour below the horizon,
+    // the city's glow just above it, deep blue overhead (one draw, no light)
+    this.skyDome = new THREE.Mesh(
+      new THREE.SphereGeometry(300, 24, 12),
+      new THREE.ShaderMaterial({
+        uniforms: { fogC: { value: new THREE.Color(FOG) }, horizon: { value: new THREE.Color(HORIZON[0]) }, zenith: { value: new THREE.Color(0x05051a) } },
+        vertexShader: `varying float vUp;
+          void main() { vUp = normalize(position).y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+        fragmentShader: `uniform vec3 fogC; uniform vec3 horizon; uniform vec3 zenith; varying float vUp;
+          void main() {
+            vec3 c = mix(fogC, horizon, smoothstep(-0.02, 0.06, vUp));
+            gl_FragColor = vec4(mix(c, zenith, smoothstep(0.06, 0.55, vUp)), 1.0);
+          }`,
+        side: THREE.BackSide,
+        depthTest: false,
+        depthWrite: false,
+        fog: false,
+      }),
+    );
+    this.skyDome.renderOrder = -100;
+    this.skyDome.frustumCulled = false;
+    this.scene.add(this.skyDome);
+    this._horizonC = new THREE.Color();
+    this._horizonOut = new THREE.Color(HORIZON_OUT);
   }
 
   buildMap() {
@@ -1163,7 +1193,7 @@ export class Game {
       this.camera.lookAt(0, 2.2, -10);
       this.updateAttract(dt);
       this.updateChunks(dt);
-      this.scenery.update({ sec: 1, st: 'attract' }, dt, this.time, () => null, this.dogs, gateOn);
+      this.scenery.update({ sec: 1, st: 'attract', esb: 1 }, dt, this.time, () => null, this.dogs, gateOn);
     } else if (this.net && (!this.net.solo || this.active)) {
       // Co-op keeps running while paused (the others are still playing); solo pauses
       this.updatePlay(dt);
@@ -1184,6 +1214,15 @@ export class Game {
       this.stats.renderMs = +(this.statRender / this.statFrames).toFixed(2);
       this.statAt = end;
       this.statFrames = this.statUpdate = this.statRender = 0;
+      // a phone that can't keep up: draw fewer pixels (3 slow seconds in a
+      // row, playing, drops the resolution a step: 360, 300, 240 tall)
+      if (IS_TOUCH && this.mode === 'play' && this.stats.fps >= 5) {
+        this.slowSecs = this.stats.fps < 26 ? (this.slowSecs ?? 0) + 1 : 0;
+        if (this.slowSecs >= 3) {
+          this.ps1.lower();
+          this.slowSecs = 0;
+        }
+      }
     }
     this.stats.frames++;
   }
@@ -1191,6 +1230,7 @@ export class Game {
   render() {
     const r = this.renderer;
     this.ps1.begin();
+    this.skyDome.position.copy(this.camera.position);
     this.camera.layers.set(0);
     r.render(this.scene, this.camera);
     if (this.mode === 'play') {
@@ -1635,10 +1675,15 @@ export class Game {
     a.far += ((d.sec <= 1 ? far + (AIR_OUT[2] - far) * a.out : far) - a.far) * ease;
     this.scene.fog.color.copy(a.c);
     this.scene.background.copy(a.c);
+    const sky = this.skyDome.material.uniforms;
+    sky.fogC.value.copy(a.c);
+    this._horizonC.set(HORIZON[d.sec] ?? HORIZON[0]).lerp(this._horizonOut, d.sec <= 1 ? a.out : 0);
+    sky.horizon.value.lerp(this._horizonC, ease);
     this.scene.fog.near = a.near;
     this.scene.fog.far = a.far;
-    this.moon.intensity = MOON.on + (MOON.out - MOON.on) * a.out;
-    this.sky.intensity = SKY.on + (SKY.out - SKY.on) * a.out;
+    a.open = (a.open ?? 1) + ((OPEN_AIR[d.sec] ?? 1) - (a.open ?? 1)) * ease;
+    this.moon.intensity = (MOON.on + (MOON.out - MOON.on) * a.out) * a.open;
+    this.sky.intensity = (SKY.on + (SKY.out - SKY.on) * a.out) * a.open;
     // the flash light and the screen flash
     if (this.flashFade > 0) {
       this.flashFade = Math.max(0, this.flashFade - dt / this.flashLife);

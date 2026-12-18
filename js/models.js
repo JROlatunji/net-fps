@@ -271,15 +271,39 @@ const noise = (g, s, alpha, n = s * s * 0.25) => {
   }
 };
 
-// A building's bay: one window over 4 m × 3.5 m of brick (three styles)
+// A building's front: 4 × 4 window bays (each 4 m × 3.5 m of dark brick),
+// some windows lit warm, a few cool or pink, some with blinds (three
+// styles). facadeTexture is the brick and glass; facadeGlow the lit windows
+// alone, for the material's emissive map (scenery.js dims it with the power).
 const FACADES = [
-  { wall: '#6e3a2c', mortar: '#4e281e', trim: '#8a7c68' },
-  { wall: '#5b5048', mortar: '#3f3731', trim: '#9a8f7a' },
-  { wall: '#7d5a3f', mortar: '#5a3e2a', trim: '#b0a184' },
+  { wall: '#3a2320', mortar: '#26150f', trim: '#4e3a30' },
+  { wall: '#2e2a2c', mortar: '#1c191a', trim: '#44403e' },
+  { wall: '#40302a', mortar: '#2a1e19', trim: '#56463a' },
 ];
-export function facadeTexture(style, lit) {
+const BAY = 64; // px a bay
+const _windows = new Map(); // style → [[x, y, colour or null, blinds]]
+function facadeWindows(style) {
+  if (!_windows.has(style)) {
+    let seed = 7 + style * 101;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const out = [];
+    for (let by = 0; by < 4; by++) for (let bx = 0; bx < 4; bx++) {
+      const r = rnd();
+      const col = r < 0.17 ? '#ffb85a' : r < 0.23 ? '#9fd8ff' : r < 0.25 ? '#ff8ad8' : null;
+      out.push([bx * BAY, by * BAY, col, rnd() < 0.5]);
+    }
+    _windows.set(style, out);
+  }
+  return _windows.get(style);
+}
+function windowFrame(g, x, y) {
+  g.fillStyle = '#0a0a0a';
+  g.fillRect(x + 31, y + 15, 2, 29);
+  g.fillRect(x + 20, y + 28, 24, 2);
+}
+export function facadeTexture(style) {
   const f = FACADES[style];
-  return pixelTexture(64, (g, s) => {
+  return pixelTexture(BAY * 4, (g, s) => {
     g.fillStyle = f.wall;
     g.fillRect(0, 0, s, s);
     g.fillStyle = f.mortar;
@@ -287,48 +311,102 @@ export function facadeTexture(style, lit) {
       g.fillRect(0, y, s, 1);
       for (let x = (y / 4) % 2 ? 0 : 4; x < s; x += 8) g.fillRect(x, y, 1, 4);
     }
-    noise(g, s, 0.25);
-    // the window, its sill and lintel
-    g.fillStyle = f.trim;
-    g.fillRect(18, 12, 28, 3);
-    g.fillRect(17, 44, 30, 3);
-    g.fillStyle = lit ? '#e6c46a' : '#14161c';
-    g.fillRect(20, 15, 24, 29);
-    g.fillStyle = lit ? '#b8913d' : '#262a33';
-    g.fillRect(31, 15, 2, 29);
-    g.fillRect(20, 28, 24, 2);
-    // grime running down
-    g.fillStyle = 'rgba(0,0,0,0.25)';
-    g.fillRect(22, 47, 3, 10);
-    g.fillRect(38, 47, 2, 14);
+    noise(g, s, 0.12, s * s * 0.1);
+    // (the glass dark: a lit window's light is all in facadeGlow, so it
+    // goes out with the power)
+    for (const [x, y] of facadeWindows(style)) {
+      g.fillStyle = '#1a1716'; // the recess
+      g.fillRect(x + 17, y + 12, 30, 35);
+      g.fillStyle = f.trim; // the sill
+      g.fillRect(x + 16, y + 47, 32, 2);
+      g.fillStyle = '#0b0e16';
+      g.fillRect(x + 20, y + 15, 24, 29);
+      g.fillStyle = '#1d2a44'; // the sky in the glass
+      g.fillRect(x + 21, y + 16, 8, 3);
+      windowFrame(g, x, y);
+      g.fillStyle = 'rgba(0,0,0,0.35)'; // grime running down
+      g.fillRect(x + 22, y + 49, 3, 10);
+      g.fillRect(x + 38, y + 49, 2, 13);
+    }
+  }, true);
+}
+export function facadeGlow(style) {
+  return pixelTexture(BAY * 4, (g, s) => {
+    g.fillStyle = '#000';
+    g.fillRect(0, 0, s, s);
+    for (const [x, y, col, blinds] of facadeWindows(style)) {
+      if (!col) continue;
+      g.fillStyle = col;
+      g.fillRect(x + 20, y + 15, 24, 29);
+      g.fillStyle = '#000';
+      if (blinds) for (let k = 0; k < 29; k += 3) g.fillRect(x + 20, y + 15 + k, 24, 1);
+      windowFrame(g, x, y);
+    }
   }, true);
 }
 
+// The street: near-black and wet, with puddles. asphaltShine is how much each
+// spot shines (scenery.js draws the street shiny): puddles most.
+let _puddles = null;
+function puddles() {
+  if (!_puddles) {
+    let seed = 5;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    _puddles = Array.from({ length: 4 }, () => [rnd() * 128, rnd() * 128, 8 + rnd() * 14, 4 + rnd() * 6, rnd() * 3]);
+  }
+  return _puddles;
+}
+function drawPuddles(g, fill) {
+  g.fillStyle = fill;
+  for (const [x, y, rx, ry, a] of puddles()) {
+    for (const [ox, oy] of [[0, 0], [128, 0], [-128, 0], [0, 128], [0, -128]]) {
+      g.beginPath();
+      g.ellipse(x + ox, y + oy, rx, ry, a, 0, 7);
+      g.fill();
+    }
+  }
+}
 export function asphaltTexture() {
-  return pixelTexture(64, (g, s) => {
-    g.fillStyle = '#2d2e31';
+  return pixelTexture(128, (g, s) => {
+    g.fillStyle = '#14161c';
     g.fillRect(0, 0, s, s);
-    noise(g, s, 0.35, s * s * 0.6);
-    g.strokeStyle = 'rgba(10,10,12,0.8)';
+    for (let i = 0; i < 900; i++) {
+      const v = 18 + Math.random() * 22;
+      g.fillStyle = `rgb(${v},${v + 2},${v + 8})`;
+      g.fillRect(Math.random() * s, Math.random() * s, 2, 2);
+    }
+    g.strokeStyle = 'rgba(6,6,8,0.9)';
     g.beginPath();
-    g.moveTo(5, 40); g.lineTo(18, 33); g.lineTo(26, 37); g.lineTo(40, 29);
+    g.moveTo(10, 80); g.lineTo(36, 66); g.lineTo(52, 74); g.lineTo(80, 58);
     g.stroke();
-    g.fillStyle = 'rgba(0,0,0,0.3)';
-    g.fillRect(44, 8, 9, 6);
+    drawPuddles(g, 'rgba(8,9,14,0.75)');
+  }, true);
+}
+export function asphaltShine() {
+  return pixelTexture(128, (g, s) => {
+    g.fillStyle = '#808080';
+    g.fillRect(0, 0, s, s);
+    drawPuddles(g, '#ffffff');
   }, true);
 }
 
 export function sidewalkTexture() {
-  return pixelTexture(64, (g, s) => {
-    g.fillStyle = '#6d6b66';
+  return pixelTexture(128, (g, s) => {
+    g.fillStyle = '#34363b';
     g.fillRect(0, 0, s, s);
-    noise(g, s, 0.25);
-    g.fillStyle = '#4f4d49';
-    g.fillRect(0, 0, s, 2);
-    g.fillRect(0, 0, 2, s);
+    g.fillStyle = '#25272b';
+    for (let k = 0; k < s; k += 32) {
+      g.fillRect(k, 0, 2, s);
+      g.fillRect(0, k, s, 2);
+    }
+    for (let i = 0; i < 500; i++) {
+      const v = 40 + Math.random() * 20;
+      g.fillStyle = `rgb(${v},${v},${v + 4})`;
+      g.fillRect(Math.random() * s, Math.random() * s, 1, 1);
+    }
     g.fillStyle = 'rgba(0,0,0,0.35)';
-    g.fillRect(40, 20, 5, 4); // gum
-    g.fillRect(12, 46, 4, 4);
+    g.fillRect(80, 40, 5, 4); // gum
+    g.fillRect(24, 92, 4, 4);
   }, true);
 }
 
@@ -417,12 +495,12 @@ const SURFACES = {
   concrete: (g, s) => { g.fillStyle = '#6a6a66'; g.fillRect(0, 0, s, s); noise(g, s, 0.3, s * s * 0.5); g.fillStyle = '#55554f'; g.fillRect(0, 0, s, 1); g.fillRect(0, 0, 1, s); },
   tar: (g, s) => { g.fillStyle = '#2a2a2c'; g.fillRect(0, 0, s, s); noise(g, s, 0.3, s * s * 0.5); },
   tile: (g, s) => {
-    g.fillStyle = '#d8d6cc'; g.fillRect(0, 0, s, s);
-    g.fillStyle = '#9a988e'; for (let y = 0; y < s; y += 8) g.fillRect(0, y, s, 1); for (let x = 0; x < s; x += 16) for (let y = 0; y < s; y += 8) g.fillRect(x + ((y / 8) % 2) * 8, y, 1, 8);
+    g.fillStyle = '#a3a294'; g.fillRect(0, 0, s, s); // (grimy: midnight neon)
+    g.fillStyle = '#6e6d64'; for (let y = 0; y < s; y += 8) g.fillRect(0, y, s, 1); for (let x = 0; x < s; x += 16) for (let y = 0; y < s; y += 8) g.fillRect(x + ((y / 8) % 2) * 8, y, 1, 8);
     noise(g, s, 0.12);
     g.fillStyle = '#2f6a4a'; g.fillRect(0, s - 6, s, 4); // the green trim band
   },
-  lino: (g, s) => { for (let y = 0; y < s; y += 16) for (let x = 0; x < s; x += 16) { g.fillStyle = (x + y) % 32 ? '#cfc6ae' : '#7c3a2a'; g.fillRect(x, y, 16, 16); } noise(g, s, 0.15); },
+  lino: (g, s) => { for (let y = 0; y < s; y += 16) for (let x = 0; x < s; x += 16) { g.fillStyle = (x + y) % 32 ? '#a89f8a' : '#6a2e22'; g.fillRect(x, y, 16, 16); } noise(g, s, 0.15); },
   stone: (g, s) => {
     g.fillStyle = '#8a8478'; g.fillRect(0, 0, s, s);
     g.fillStyle = '#5e5a52'; for (let y = 0; y < s; y += 16) { g.fillRect(0, y, s, 1); for (let x = (y / 16) % 2 ? 0 : 16; x < s; x += 32) g.fillRect(x, y, 1, 16); }
