@@ -142,11 +142,21 @@ The Groom's "Build the test": in the apartment, by the cooler (the start, and ag
 - Attack like the mouse: tap = light, hold 0.6 s = heavy, Block + Attack = push. Dragging from Attack or Block also turns the view.
 - HUD moves to the top on phones; pause button at the top middle; switching apps pauses.
 
+## Party minigame test: "The usual?" (Dec 18, 2026: built, NOT approved; branch `claude/party-the-usual`)
+
+The Groom asked for objective-based party games, still FPS, mixed screens, "winner hands out" drinks plus Groom extras, and the PS1 golden-hour look (mock-up B). This is one minigame as a playable test; every number is Claude's pick (`TEST` in `js/usual.js`).
+- Menu: Play → The usual? → Practice solo (vs a CPU team), Host a party room, or join by code. `?party=1` starts practice directly.
+- Rules: two teams (Tomato Sauce, Mustard). The cart flings bun, sausage and toppings into the air; each team has an order of 3 and must shoot its next item. A wrong item knocks off the last one added; shooting the other team's next item steals it. 75 s rounds. Hotdogs walk in and slime you (1.5 s, no shooting); 2 squirts drop one for 4 s.
+- Drinks: the winning team's best shot (hits − half the wrong ones) picks who drinks 2 sips, with 10 s to pick; the Groom is listed first. A tie: everyone sips 1. The Groom's team loses: the Groom sips 1 more. Solo: "hand out 2 sips to anyone in the room".
+- Files: `js/usual.js` (rules, no three.js; `sim.js` hands a world with `mode: 'usual'` to it, so solo and host run the same code), `js/party.js` (the renderer and HUD for party modes), small hooks in `game.js`, `sim.js`, `p2p.js`, `main.js`, `ui.js`, `index.html`, `style.css`.
+- Checks (Dec 18, cloud container): `npm run test:usual` (4 scripted players, 4 rounds: orders, steals, wrong shots, slimes, ties, hand-outs all ran; tick 0.004 ms). Browser (headless Chromium): menu → practice → a scripted round → results with no console errors, desktop and Pixel 7. Level 1 unchanged (`npm run test:sim` same result, starts from the menu). Not run: a real two-browser room (PeerJS's server is blocked in the container), real frame rate, people playing it.
+
 ## Testing
 
 ```sh
 npm install
 npm run test:sim    # headless sim: 250-hotdog timing + the bot plays Level 1 (--god, --from N, --seed N, --minutes M)
+npm run test:usual  # headless "The usual?" with scripted players (--players N, --rounds R, --skill 0..1)
 npm test            # browser checks; needs Playwright + Chromium (not updated for M2)
 npm start           # https://localhost:8081/ ; ?bot=1 test bot, ?horde=250 stress horde, ?cp=N start at checkpoint N (0–8)
 ```

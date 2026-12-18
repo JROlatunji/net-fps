@@ -137,6 +137,11 @@
             <span class="tag">2–4 players</span>
             <p>Host a game and share its room code, or join a friend's with theirs.</p>
           </button>
+          <button class="mode-card mode-party" data-action="party">
+            <h3>The usual?</h3>
+            <span class="tag">Party test · 1–4 players</span>
+            <p>Shoot your team's hot dog order out of the air before the other team. The winner hands out sips.</p>
+          </button>
         </div>
         <div><button class="btn" data-action="back">Back</button></div>
       </div>
@@ -183,6 +188,31 @@
           <button class="btn btn-primary" data-browser="join" disabled>Join</button>
         </footer>
       </div>
+    </section>
+
+    <!-- Party minigame: "The usual?" (js/usual.js, js/party.js), solo practice or a room code -->
+    <section class="screen center" data-screen="party">
+      <form class="panel panel-narrow" data-party-form>
+        <header class="panel-head">
+          <p class="eyebrow">Party test · up to 4 players</p>
+          <h2 class="screen-title">The usual?</h2>
+        </header>
+        <div class="panel-body form">
+          <p class="field-hint">The cart guy calls an order for each team: a bun, a sausage and a topping, in the order on its card. Shoot your team's <b>next</b> item out of the air (it has a ring round it). Shoot the wrong one and the last thing you'd added falls off. You can steal the other team's next item too. Most orders when the clock runs out wins, and the winner's best shot hands out sips.</p>
+          <p class="field-hint">Mouse: aim and click to squirt, R to refill. Phone: drag to aim, Attack to squirt.</p>
+          <button type="button" class="btn" data-action="partySolo">Practice solo (against a CPU team)</button>
+          <button type="button" class="btn btn-primary" data-action="partyHost">Host a party room</button>
+          <label class="field">
+            <span class="field-label">Or join a friend's room</span>
+            <input class="input room-code" type="text" name="code" maxlength="4" placeholder="ABCD" autocomplete="off" autocapitalize="characters" spellcheck="false">
+          </label>
+        </div>
+        <footer class="panel-foot">
+          <span class="spacer"></span>
+          <button type="button" class="btn" data-action="back">Back</button>
+          <button type="submit" class="btn btn-primary">Join</button>
+        </footer>
+      </form>
     </section>
 
     <!-- Co-op by room code (js/p2p.js) -->

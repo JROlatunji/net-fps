@@ -12,8 +12,9 @@
 // else in it: localSession() below drives the same world the host in net.js
 // drives.
 
-import { CHECKPOINTS, CRATES, GATE_NAMES, PICKUPS, PLAYER_START, SOLID, TEST_SPOT } from './level1.js';
-import { boxes, eachBox, groundBase, setGates } from './geo.js';
+import { CHECKPOINTS, CRATES, GATE_NAMES, PICKUPS, PITS, PLAYER_START, SOLID, TEST_SPOT } from './level1.js';
+import { boxes, eachBox, groundBase, setGates, setGeometry } from './geo.js';
+import { addUsualPlayer, applyUsualInput, createUsualWorld, removeUsualPlayer, tickUsual, usualEntities } from './usual.js';
 import { syncGates } from './nav.js';
 import { BOMBER, MAX_HORDE, SNIPER, AIMING, clearHorde, createHorde, damageHotdog, packHorde, stepHorde } from './horde.js';
 import { burst } from './specials.js';
@@ -171,6 +172,10 @@ export function parseInput(v) {
     cg: Math.round(num(v?.cg)) | 0,
     q: Math.round(num(v?.q)) | 0,
     sk: Math.round(num(v?.sk)) | 0,
+    // party minigames (usual.js): picks counted, which name, and a phone's aim assist
+    pk: Math.round(num(v?.pk)) | 0,
+    ps: clamp(Math.round(num(v?.ps)), 0, 15),
+    ta: Boolean(v?.ta),
   };
 }
 
@@ -203,7 +208,16 @@ function random(seed) {
 // opts.hordeTarget: keep this many alive on the block (the 250-hotdog
 // frame-rate test); opts.startCp: start at that checkpoint (for testing)
 // opts.readable: the readable-horde test (?readable=1; horde.js, FLANK)
-export function createWorld({ seed = 1, hordeTarget = 0, startCp = -1, readable = false } = {}) {
+// Collision for Level 1 (a party minigame loads its own: usual.js)
+export function useLevelGeometry() {
+  setGeometry(SOLID, PITS);
+}
+
+// opts.mode: 'usual' makes a party minigame's world (usual.js) instead of
+// Level 1's; every function below hands that world to usual.js.
+export function createWorld({ seed = 1, hordeTarget = 0, startCp = -1, readable = false, mode = 'level1', solo = false } = {}) {
+  if (mode === 'usual') return createUsualWorld({ seed, solo });
+  useLevelGeometry();
   const world = {
     time: 0,
     rand: random(seed),
@@ -246,6 +260,7 @@ function spot(at, n) {
 }
 
 export function addPlayer(world, id, at = CHECKPOINTS[world.checkpoint]) {
+  if (world.mode === 'usual') return addUsualPlayer(world, id, { groom: Boolean(at?.groom) });
   if (world.players.has(id)) return world.players.get(id);
   const n = world.players.size;
   const { x, z } = spot(at, n);
@@ -256,6 +271,7 @@ export function addPlayer(world, id, at = CHECKPOINTS[world.checkpoint]) {
 }
 
 export function removePlayer(world, id) {
+  if (world.mode === 'usual') return removeUsualPlayer(world, id);
   world.players.delete(id);
 }
 
@@ -280,6 +296,7 @@ function release(p) {
 // One player's input: movement, then combat. Down, held or knocked-down
 // players (and everyone during the intro) don't move.
 export function applyInput(world, id, input) {
+  if (world.mode === 'usual') return applyUsualInput(world, id, input);
   const p = world.players.get(id) ?? addPlayer(world, id);
   p.skSeen = input.sk; // (the old intro's skip: nothing to skip now)
   p.m.k = p.c.cg > 0 ? KIT.courageSpeed : 1;
@@ -291,6 +308,7 @@ export function applyInput(world, id, input) {
 
 // One world tick: the director, the horde, hazards, players' world rules, a wipe
 export function tickWorld(world, dt) {
+  if (world.mode === 'usual') return tickUsual(world, dt);
   world.time += dt;
   if (world.wipeT > 0 || world.fail > 0) {
     if (world.wipeT > 0) world.wipeT -= dt;
@@ -539,6 +557,7 @@ function packHazards(world) {
 // director (stage, objective, cart, hazards, taxis, gates, drinks) as `d:0`.
 // `ids`: only these players (the host leaves out ones whose inputs stopped).
 export function worldEntities(world, ids = null) {
+  if (world.mode === 'usual') return usualEntities(world, ids);
   const out = {};
   for (const [id, p] of world.players) {
     if (ids && !ids.has(id)) continue;
@@ -567,10 +586,11 @@ export function worldEntities(world, ids = null) {
 // session shape net.js's hostGame returns (see Game.startCoop), driving the
 // same world through the same functions. The world ticks at the host's
 // netcode rate, timed by the inputs, so pausing (no inputs) pauses it.
-export function localSession({ name = 'Groom', hordeTarget = 0, seed = 1, startCp = -1, readable = false } = {}) {
-  const world = createWorld({ seed, hordeTarget, startCp, readable });
+export function localSession({ name = 'Groom', hordeTarget = 0, seed = 1, startCp = -1, readable = false, mode = 'level1' } = {}) {
+  const world = createWorld({ seed, hordeTarget, startCp, readable, mode, solo: true });
   const myId = 'solo';
-  addPlayer(world, myId, hordeTarget ? TEST_SPOT : startCp >= 0 ? CHECKPOINTS[startCp] : PLAYER_START);
+  if (mode === 'usual') addPlayer(world, myId, { groom: true }); // (solo is the Groom, as in Level 1)
+  else addPlayer(world, myId, hordeTarget ? TEST_SPOT : startCp >= 0 ? CHECKPOINTS[startCp] : PLAYER_START);
   let acc = 0;
   return {
     myId,
@@ -578,8 +598,9 @@ export function localSession({ name = 'Groom', hordeTarget = 0, seed = 1, startC
     solo: true,
     label: 'Solo',
     world,
-    roster: () => ({ [myId]: { name, color: 0x3d7bd9, kills: world.players.get(myId)?.c.kills ?? 0 } }),
-    teamKills: () => world.kills,
+    roster: () => ({ [myId]: { name, color: 0x3d7bd9, kills: world.players.get(myId)?.c?.kills ?? 0, char: 'groom' } }),
+    mode,
+    teamKills: () => world.kills ?? 0,
     entities: () => worldEntities(world),
     input: (i) => {
       const input = parseInput(i);

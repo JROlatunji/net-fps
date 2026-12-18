@@ -20,7 +20,7 @@ export const CHARACTERS = [
 
 // Screen stack for the menus: push() opens a sub-screen, back() returns to the previous one.
 export class UI {
-  constructor({ settings, onSolo, onResume, onQuit, onSettingsChange, onHost, onJoin, browse, onRoomHost, onRoomJoin }) {
+  constructor({ settings, onSolo, onResume, onQuit, onSettingsChange, onHost, onJoin, browse, onRoomHost, onRoomJoin, onPartySolo, onPartyHost }) {
     this.root = document.getElementById('menus');
     this.screens = new Map([...this.root.querySelectorAll('.screen')].map((el) => [el.dataset.screen, el]));
     this.stack = [];
@@ -40,6 +40,10 @@ export class UI {
         }
       },
       roomHost: () => onRoomHost(),
+      // the party minigame test ("The usual?"): practice solo, or a room code
+      party: () => this.push('party'),
+      partySolo: () => onPartySolo(),
+      partyHost: () => onPartyHost(),
       host: () => this.push('host'),
       back: () => this.back(),
       solo: onSolo,
@@ -63,6 +67,16 @@ export class UI {
     roomForm.addEventListener('submit', (e) => {
       e.preventDefault();
       onRoomJoin(codeInput.value);
+    });
+    // (joining a party room is the same as joining any room: the host's world decides the game)
+    const partyForm = this.root.querySelector('[data-party-form]');
+    const partyCode = partyForm.querySelector('input[name="code"]');
+    partyCode.addEventListener('input', () => {
+      partyCode.value = partyCode.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
+    });
+    partyForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      onRoomJoin(partyCode.value);
     });
 
     const hostRegion = this.root.querySelector('[data-region-options]');

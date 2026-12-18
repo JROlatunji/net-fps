@@ -15,7 +15,8 @@
 // glow and a grade), or the old PS1 look behind the Retro pixels setting.
 
 import * as THREE from 'three';
-import { PLAYER, STEP_DT, localSession } from './sim.js';
+import { PLAYER, STEP_DT, localSession, useLevelGeometry } from './sim.js';
+import { PartyView } from './party.js';
 import { BREAKER, CAB, COOLER, CRATES, FERRY_CART, GATE_NAMES, GROUNDS, MANHOLES, PICKS, PLAYER_START, ROOMS, ROUTES, SECTION_NAMES, STAGES } from './level1.js';
 import { ALT_NAMES, TEST as LOADOUT } from './loadout.js';
 import {
@@ -312,7 +313,11 @@ export class Game {
   // net-fps's solo mode: a co-op host with nobody else in it (sim.js
   // localSession), on the same play path as co-op. opts: { name, bot, hordeTarget }
   startSolo(opts = {}) {
-    this.startCoop(localSession({ name: opts.name, hordeTarget: opts.hordeTarget, startCp: opts.startCp ?? -1, seed: opts.seed, readable: opts.readable }));
+    this.startCoop(localSession({ name: opts.name, hordeTarget: opts.hordeTarget, startCp: opts.startCp ?? -1, seed: opts.seed, readable: opts.readable, mode: opts.mode }));
+    if (opts.mode === 'usual') {
+      this.hud.setMode('Solo · The usual? (practice)');
+      return;
+    }
     this.readable = Boolean(opts.readable); // (the readable-horde test: wind-ups are heard)
     // (opts.bot may carry the weapon-pick test's pick and route: js/main.js)
     this.bot = opts.bot ? new Bot({ pick: opts.bot.pick, route: ROUTES[opts.bot.route] }) : null;
@@ -356,6 +361,13 @@ export class Game {
     this.hud.setKills(session.teamKills());
     this.hud.setDown(false);
     this.hud.prompt(null);
+    // a party minigame (usual.js) has its own street and view (party.js); Level 1 needs its own collision back
+    if (session.mode === 'usual') {
+      this.pickCount = this.pickSlot = 0;
+      (this.party ??= new PartyView(this)).start(session);
+    } else {
+      useLevelGeometry();
+    }
   }
 
   leaveSession() {
@@ -364,6 +376,7 @@ export class Game {
     this.bot = null;
     for (const avatar of this.remote.values()) this.removeAvatar(avatar);
     this.remote.clear();
+    this.party?.stop();
   }
 
   toMenu() {
@@ -389,7 +402,9 @@ export class Game {
     this.camera.fov = fov;
     this.camera.updateProjectionMatrix();
     this.sound.setVolume(volume / 100);
-    this.ps1.retro = retro;
+    this.retroSetting = retro;
+    if (this.party?.on) this.party.retroWas = retro; // (a party minigame keeps its retro look until it ends)
+    else this.ps1.retro = retro;
   }
 
   // ---------- Scene ----------
@@ -1177,6 +1192,8 @@ export class Game {
       f: fwd, s: side, yaw: this.yaw, pitch: this.pitch,
       sprint: this.sprinting, aim: slowed, jump: k.has('Space') || Boolean(held?.jump), dt,
       atk, blk, sw: this.swapCount, use, cg: this.courageCount, q: this.idoCount, sk: this.skipCount,
+      // party minigames: the winner's pick of who drinks (party.js), and a phone's aim assist
+      pk: this.pickCount ?? 0, ps: this.pickSlot ?? 0, ta: Boolean(this.touch),
     };
   }
 
@@ -1196,7 +1213,8 @@ export class Game {
       this.scenery.update({ sec: 1, st: 'attract', esb: 1 }, dt, this.time, () => null, this.dogs, gateOn);
     } else if (this.net && (!this.net.solo || this.active)) {
       // Co-op keeps running while paused (the others are still playing); solo pauses
-      this.updatePlay(dt);
+      if (this.party?.on) this.party.update(dt);
+      else this.updatePlay(dt);
     }
     const mid = performance.now();
     this.render();
@@ -1228,6 +1246,10 @@ export class Game {
   }
 
   render() {
+    if (this.party?.on) {
+      this.party.render();
+      return;
+    }
     const r = this.renderer;
     this.ps1.begin();
     this.skyDome.position.copy(this.camera.position);
@@ -1254,6 +1276,7 @@ export class Game {
     this.ps1.resize(w, h);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
+    this.party?.resize(w, h);
   }
 
   // ---------- Playing (solo and co-op alike) ----------
@@ -1960,7 +1983,7 @@ export class Game {
     const aim = new THREE.Group();
     aim.position.y = 1.4;
     group.add(body, aim);
-    this.scene.add(group);
+    (this.avatarScene ?? this.scene).add(group); // (a party minigame draws them in its own scene)
     return { group, body, model, bones: model.userData.bones, aim, char, label: null, name: '', walk: 0, walkT: 0, speed: 0, hurt: 0, down: 0, hp: null };
   }
 
@@ -2086,7 +2109,7 @@ export class Game {
   }
 
   removeAvatar(avatar) {
-    this.scene.remove(avatar.group);
+    avatar.group.parent?.remove(avatar.group);
     avatar.model.traverse((o) => {
       if (!o.isMesh) return;
       o.geometry.dispose();

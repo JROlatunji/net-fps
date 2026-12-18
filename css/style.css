@@ -728,3 +728,50 @@ body.touch-playing #hud-down .down-title { font-size: 48px; }
   .mode-card h3 { font-size: 22px; }
   .mode-card p { font-size: 14px; }
 }
+
+/* ---------- Party minigame "The usual?" (js/party.js): its own HUD; Level 1's HUD and unused buttons hide ---------- */
+.mode-party { border-color: rgba(232, 184, 32, 0.55); }
+body.party #hud .hud-corner, body.party #hud-objective, body.party #hud-sub, body.party #hud-cheers { display: none; }
+body.party .touch-block, body.party .touch-use, body.party .touch-cheers, body.party .touch-skill { display: none; }
+#party-hud { position: absolute; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #000; font-family: Rajdhani, sans-serif; }
+#party-hud.hidden { display: none; }
+.ph-top { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); text-align: center; }
+.ph-round { font-size: 13px; letter-spacing: 0.2em; text-transform: uppercase; color: #ffe3b0; }
+.ph-clock { font-size: 40px; font-weight: 700; line-height: 1; color: #fff; }
+.ph-call { font-size: 14px; color: rgba(255, 255, 255, 0.8); }
+.ph-order { position: absolute; top: 16px; width: min(300px, 30vw); padding: 8px 10px; border-radius: 8px; background: rgba(20, 12, 6, 0.55); }
+.ph-mine { left: 16px; }
+.ph-theirs { right: 16px; text-align: right; opacity: 0.85; }
+.ph-team { font-size: 14px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; border-bottom: 3px solid var(--t); padding-bottom: 4px; margin-bottom: 6px; display: flex; justify-content: space-between; gap: 8px; }
+.ph-team b { font-size: 22px; line-height: 0.9; color: var(--t); }
+.ph-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.ph-theirs .ph-chips { justify-content: flex-end; }
+.ph-chip { font-size: 15px; font-weight: 600; padding: 2px 8px; border-radius: 12px; border: 2px solid var(--c); background: rgba(0, 0, 0, 0.35); color: rgba(255, 255, 255, 0.75); }
+.ph-chip.done { background: var(--c); color: #1a1008; text-shadow: none; opacity: 0.7; }
+.ph-chip.next { color: #fff; background: rgba(0, 0, 0, 0.6); box-shadow: 0 0 0 2px #fff, 0 0 12px var(--c); animation: ph-next 0.8s ease-in-out infinite alternate; }
+@keyframes ph-next { to { transform: scale(1.08); } }
+.ph-ammo { position: absolute; right: 24px; bottom: 22px; text-align: right; font-size: 40px; font-weight: 700; }
+.ph-ammo em { font-size: 20px; font-style: normal; color: rgba(255, 255, 255, 0.6); }
+.ph-ammo small { display: block; font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase; color: rgba(255, 255, 255, 0.7); }
+.ph-slimed { position: absolute; left: 0; right: 0; top: 62%; text-align: center; font-size: 34px; font-weight: 700; color: #b6e35a; letter-spacing: 0.15em; text-transform: uppercase; }
+.ph-slimed.hidden, .ph-results.hidden { display: none; }
+.ph-board { position: absolute; left: 16px; bottom: 22px; min-width: 150px; padding: 6px 10px; border-radius: 8px; background: rgba(20, 12, 6, 0.5); font-size: 15px; }
+.ph-board h4 { font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: #ffcf3a; margin: 0 0 2px; }
+.ph-board div { display: flex; justify-content: space-between; gap: 14px; }
+.ph-results { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(520px, 86vw); padding: 18px 22px; border-radius: 12px; background: rgba(28, 16, 8, 0.85); text-align: center; pointer-events: auto; font-size: 18px; }
+.ph-results h2 { font-size: 34px; color: #ffcf3a; margin: 0 0 4px; text-transform: uppercase; letter-spacing: 0.06em; }
+.ph-results p { margin: 6px 0; }
+.ph-score { font-size: 28px; font-weight: 700; }
+.ph-picks { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 8px; }
+.ph-picks button { font: 700 18px Rajdhani, sans-serif; padding: 8px 14px; border-radius: 8px; border: 2px solid #ffcf3a; background: rgba(0, 0, 0, 0.4); color: #fff; cursor: pointer; }
+.ph-picks button:hover { background: rgba(255, 207, 58, 0.25); }
+.ph-picks kbd { font: inherit; color: #ffcf3a; margin-right: 4px; }
+.ph-groom { color: #f2a6c8; }
+.ph-next { font-size: 14px; color: rgba(255, 255, 255, 0.6); }
+body.touch-playing .ph-order { top: 60px; width: min(240px, 34vw); }
+body.touch-playing .ph-chip { font-size: 13px; }
+body.touch-playing .ph-top { top: 60px; }
+body.touch-playing .ph-clock { font-size: 30px; }
+body.touch-playing .ph-board { left: calc(16px + env(safe-area-inset-left)); bottom: auto; top: 40%; font-size: 13px; }
+body.touch-playing .ph-ammo { right: calc(236px + env(safe-area-inset-right)); bottom: 14px; font-size: 30px; }
+body.touch-playing .ph-ammo small, body.touch-playing .ph-call { display: none; }

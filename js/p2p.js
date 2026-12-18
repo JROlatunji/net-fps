@@ -59,7 +59,7 @@ const why = (error) => ({
 
 // --- Hosting --------------------------------------------------------------------
 
-export async function hostGame({ name, char, onStatus = () => {} }) {
+export async function hostGame({ name, char, mode = 'level1', onStatus = () => {} }) {
   let peer = null;
   let code = '';
   for (let tries = 0; !peer; tries++) {
@@ -72,8 +72,10 @@ export async function hostGame({ name, char, onStatus = () => {} }) {
   }
 
   const myId = 'host';
-  const world = createWorld({ seed: Math.floor(Math.random() * 2 ** 31) });
-  addPlayer(world, myId);
+  const world = createWorld({ seed: Math.floor(Math.random() * 2 ** 31), mode });
+  // (a party minigame needs to know who the Groom is, for his extra drinks)
+  const party = mode !== 'level1';
+  addPlayer(world, myId, party ? { groom: cleanChar(char) === 'groom' } : undefined);
   const roster = { [myId]: { name: cleanName(name), color: COLORS[0], kills: 0, char: cleanChar(char) } };
   const players = new Map(); // id → { conn, queue: [inputs], ack, heard }
   let closed = false;
@@ -110,7 +112,7 @@ export async function hostGame({ name, char, onStatus = () => {} }) {
       p.heard = performance.now();
       if (m.t === 'hello') {
         roster[id] = { name: cleanName(m.name), color: roster[id]?.color ?? freeColor(), kills: roster[id]?.kills ?? 0, char: cleanChar(m.char) };
-        if (!world.players.has(id)) addPlayer(world, id); // at the current checkpoint, beside the others
+        if (!world.players.has(id)) addPlayer(world, id, party ? { groom: cleanChar(m.char) === 'groom' } : undefined); // (Level 1: at the current checkpoint, beside the others)
       } else if (m.t === 'i' && Array.isArray(m.l)) {
         for (const [s, i] of m.l) {
           if (Number.isFinite(s) && s > p.ack && p.queue.length < 64) p.queue.push([s, i]);
@@ -143,7 +145,7 @@ export async function hostGame({ name, char, onStatus = () => {} }) {
       }
     }
     tickWorld(world, dt);
-    for (const [id, p] of world.players) if (roster[id]) roster[id].kills = p.c.kills;
+    for (const [id, p] of world.players) if (roster[id] && p.c) roster[id].kills = p.c.kills;
     const entities = worldEntities(world);
     for (const p of players.values()) {
       if (!roster[p.id]) continue;
@@ -160,15 +162,16 @@ export async function hostGame({ name, char, onStatus = () => {} }) {
   return {
     myId,
     isHost: true,
+    mode,
     code,
     get label() { return `Room ${code} · ${players.size + 1} playing`; },
     roster: () => roster,
-    teamKills: () => world.kills,
+    teamKills: () => world.kills ?? 0,
     entities: () => worldEntities(world),
     // The host's own player is authoritative: apply its input directly
     input: (i) => applyInput(world, myId, parseInput(i)),
     onEnd: () => {}, // the host's game only ends when the host leaves
-    debug: () => ({ code, players: [...players.keys()], horde: world.horde.alive }),
+    debug: () => ({ code, mode, players: [...players.keys()], horde: world.horde?.alive }),
     leave: async () => {
       if (closed) return;
       closed = true;
@@ -273,6 +276,8 @@ export async function joinGame({ code, name, char, onStatus = () => {} }) {
   return {
     get myId() { return myId; },
     isHost: false,
+    // the host's world decides: a party minigame's snapshots carry `u:0`
+    get mode() { return snap?.e?.['u:0'] ? 'usual' : 'level1'; },
     code,
     get label() { return rtt === null ? `Room ${code}` : `Room ${code} · ${Math.round(rtt)} ms`; },
     roster: () => snap?.r ?? {},

@@ -21,6 +21,7 @@ const BOT_ROUTE = params.get('route') ?? '';
 const HORDE = Number(params.get('horde')) || 0;
 // the readable-horde test (Dec 17, not approved): hotdogs circle, at most one swings from out of view, wind-ups are heard
 const READABLE = params.get('readable') === '1';
+const PARTY = params.get('party') === '1'; // straight into "The usual?" practice (for tests)
 const CP = params.has('cp') ? Math.max(0, Math.min(8, Number(params.get('cp')) || 0)) : -1;
 
 const SETTINGS_KEY = 'net-shooter-settings';
@@ -86,6 +87,8 @@ const ui = new UI({
   },
   browse: async (onStatus) => (await loadNet()).browseGames(onStatus),
   onRoomHost: () => startCoop(async () => (await loadP2p()).hostGame({ name: playerName(), char: settings.character, onStatus: toast })),
+  onPartySolo: () => startSolo('usual'),
+  onPartyHost: () => startCoop(async () => (await loadP2p()).hostGame({ name: playerName(), char: settings.character, mode: 'usual', onStatus: toast })),
   onRoomJoin: (code) => startCoop(async () => (await loadP2p()).joinGame({ code, name: playerName(), char: settings.character, onStatus: toast })),
   onHost: (hostSettings) =>
     startCoop((net) => net.hostGame({ game, settings: hostSettings, name: playerName(), char: settings.character, onStatus: toast })),
@@ -129,10 +132,10 @@ function lockFailed() {
   toast('Click Resume to capture the mouse.');
 }
 
-function startSolo() {
+function startSolo(mode = 'level1') {
   sound.unlock();
-  game.startSolo({ name: playerName(), hordeTarget: HORDE, startCp: CP, readable: READABLE });
-  document.getElementById('pause-mode').textContent = 'Solo';
+  game.startSolo({ name: playerName(), hordeTarget: HORDE, startCp: CP, readable: READABLE, mode });
+  document.getElementById('pause-mode').textContent = mode === 'usual' ? 'Solo · The usual?' : 'Solo';
   hud.show();
   ui.hide();
   state = 'starting';
@@ -235,6 +238,14 @@ document.addEventListener('keydown', (e) => {
 // The test bot: straight into solo, no pointer lock needed
 if (BOT) {
   game.startSolo({ name: 'Test bot', bot: { pick: BOT_PICK, route: BOT_ROUTE }, hordeTarget: HORDE, startCp: CP, readable: READABLE });
+  hud.show();
+  ui.hide();
+  state = 'playing';
+  game.setActive(true);
+}
+// "The usual?" practice straight away, no pointer lock needed (for tests: ?party=1)
+if (PARTY && !BOT) {
+  game.startSolo({ name: playerName(), mode: 'usual' });
   hud.show();
   ui.hide();
   state = 'playing';
