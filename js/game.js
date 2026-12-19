@@ -1,3 +1,4 @@
+import { buildBlock } from './nyc.js';
 // The game's renderer and controls (three.js): the scene, the camera, the
 // player's input, the Groom's first-person champagne bottle and cork gun,
 // the hotdog horde, other players, and every hit's feedback. Level 1 itself
@@ -406,6 +407,8 @@ export class Game {
     }
     // The Empire State Building on the skyline, past the fog (it's always there)
     this.buildSkyline();
+    this.city = buildBlock(this.scene);
+    this.esb.visible = false;
   }
 
   buildSkyline() {
@@ -1228,15 +1231,14 @@ export class Game {
     this.time += dt;
 
     if (this.mode === 'attract') {
-      const a = this.time * 0.04;
-      this.camera.position.set(Math.sin(a) * 3, 3.2, 30 + Math.cos(a) * 4);
-      this.camera.lookAt(0, 2.2, -10);
-      if (this.city) {
-        this.camera.position.set(1, 1.7, 43.1);
-        this.camera.lookAt(-6, 4.65, 31);
-      } else this.updateAttract(dt);
+      this.city.visible = true;
+      this.esb.visible = false;
+      this.scene.fog.far = 101;
+      this.camera.position.set(1, 1.7, 43.1);
+      this.camera.lookAt(-6, 4.65, 31);
+      if (!this.showWalkup) this.updateAttract(dt);
       this.updateChunks(dt);
-      this.scenery.update(this.city ? { sec: 1, st: 'walkup', esb: 1 } : { sec: 1, st: 'attract' }, dt, this.time, () => null, this.dogs, gateOn);
+      this.scenery.update({ sec: 1, st: 'walkup', esb: 1 }, dt, this.time, () => null, this.dogs, gateOn);
     } else if (this.net && (!this.net.solo || this.active)) {
       // Co-op keeps running while paused (the others are still playing); solo pauses
       this.updatePlay(dt);
@@ -1745,8 +1747,9 @@ export class Game {
     this.scene.fog.color.copy(a.c);
     this.scene.background.copy(a.c);
     this.scene.fog.near = a.near;
-    if (this.city) { this.city.visible = d.sec <= 1; this.esb.visible = !this.city.visible; }
-    this.scene.fog.far = this.city?.visible ? a.far + 43 : a.far;
+    this.city.visible = d.sec <= 1;
+    this.esb.visible = !this.city.visible;
+    this.scene.fog.far = this.city.visible ? a.far + 43 : a.far;
     this.moon.intensity = MOON.on + (MOON.out - MOON.on) * a.out;
     this.sky.intensity = SKY.on + (SKY.out - SKY.on) * a.out;
     // the flash light and the screen flash

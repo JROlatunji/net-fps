@@ -99,9 +99,8 @@ const ui = new UI({
 });
 const nyc = params.has('nyc') && !BOT;
 if (nyc) {
+  game.showWalkup = true;
   ui.hide();
-  const { buildBlock } = await import('./nyc.js');
-  game.city = buildBlock(game.scene); game.esb.visible = false;
   const cover = document.createElement('section');
   cover.id = 'nyc';
   cover.innerHTML = `<div><small>MANHATTAN &nbsp; / &nbsp; TIMES SQUARE</small>
