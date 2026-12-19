@@ -48,8 +48,10 @@ const GATES = {
 };
 const SPECIALS = {
   block: [BOMBER, WIENER], breaker: [BOMBER, WIENER],
-  canal: [BOMBER, WIENER, SNIPER, LASSO], subway: [BOMBER, WIENER, LASSO], hold: [BOMBER, WIENER, LASSO],
-  train: [WIENER, LASSO], ferry: [BOMBER, WIENER, SNIPER, LASSO], island: [BOMBER, WIENER, LASSO],
+  // (the Mustard Sniper's turns went to the Link Lasso on Dec 19, the Groom's
+  // call: "Sniper swapped for lasso and the lasso does lasso")
+  canal: [BOMBER, WIENER, LASSO, LASSO], subway: [BOMBER, WIENER, LASSO], hold: [BOMBER, WIENER, LASSO],
+  train: [WIENER, LASSO], ferry: [BOMBER, WIENER, LASSO, LASSO], island: [BOMBER, WIENER, LASSO],
 };
 // Where a quarter of the generic horde are heavies. These were Foot-longs until
 // Dec 19, when the Groom replaced them with Bratwurst Bruisers ("Footlongs can be
@@ -199,7 +201,7 @@ function enter(world, stage, { restart = false, quiet = false, room = -1, from =
     const waiting = Math.round(25 * party(world));
     for (let n = 0; n < waiting; n++) {
       const x = TRAIN.x0 + 3 + world.rand() * (TRAIN.x1 - TRAIN.x0 - 14);
-      spawnHotdog(world.horde, n % 6 === 0 ? BRUISER : FRANK, { kind: 'walk', x, y: -6, z: -79.7, spread: 0.3 }, false, world.rand);
+      spawnHotdog(world.horde, n % 16 === 0 ? BRUISER : FRANK, { kind: 'walk', x, y: -6, z: -79.7, spread: 0.3 }, false, world.rand);
     }
   }
   world.events.push({ k: 'stage', stage, restart, sec: d.section, quiet: stage === 'block' && !restart ? 1 : 0 });
@@ -268,7 +270,7 @@ function cart(x, y, z, live) {
   return { x, y, z, yaw: Math.PI / 2, hp: CART.hp, seg: 0, live, low: false };
 }
 
-const HEAVY_SHARE = 0.25;
+const HEAVY_SHARE = 1 / 16; // (a quarter, as the Foot-longs were, until the Groom's call on Dec 19)
 const pickFrank = (world) => (HEAVIES.has(pool(world.dir)) && world.rand() < HEAVY_SHARE ? BRUISER : FRANK);
 
 // A spawn point from the list, ideally 12–70 m from the nearest player and out of their sight

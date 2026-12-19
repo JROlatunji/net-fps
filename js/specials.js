@@ -15,6 +15,8 @@
 //     35 and a knockdown: jump it), a chili spray (12 a blob, a sip), the
 //     torch throw (a 5 m circle, 2 s to get out, 80 and a shot), 20 Franks
 //     every 30 s, and two Sizzles at half health.
+//   (Since Dec 19 nothing spawns the Sniper or Sizzle, and the Dogfather
+//   brings no Sizzles: the Groom's call. Their rules stay here, unused.)
 //
 // stepSpecial returns the speed to move at this tick, or -1 to leave the
 // hotdog to the ordinary chase-and-hit rules.
@@ -279,19 +281,15 @@ function boss(h, i, ctx, target, dist, sameLevel) {
   for (const k of ['slam', 'spray', 'torch', 'summon', 'swipe']) s[k] -= dt;
   const at = { x: h.x[i], y: h.y[i], z: h.z[i] };
 
-  // summons and the half-health Sizzles happen whatever it's doing
+  // summons happen whatever it's doing
   if (s.summon <= 0) {
     s.summon = BOSS_MOVES.summon.every;
     events.push({ k: 'summon', id: h.id[i] });
     const n = Math.round(BOSS_MOVES.summon.n * (ctx.party ?? 1));
     for (let k = 0; k < n; k++) ctx.spawn(FRANK, null, true);
   }
-  if (!s.sizzles && h.hp[i] < s.max / 2) {
-    s.sizzles = true;
-    events.push({ k: 'sizzles', id: h.id[i] });
-    ctx.spawn(SIZZLE, { kind: 'walk', x: at.x - 4, y: at.y, z: at.z, spread: 1 }, true);
-    if ((ctx.party ?? 1) > 0.6) ctx.spawn(SIZZLE, { kind: 'walk', x: at.x + 4, y: at.y, z: at.z, spread: 1 }, true); // (one alone, solo)
-  }
+  // (the two Sizzles he brought at half health are gone: the Groom removed
+  // Sizzle on Dec 19)
 
   if (h.state[i] === WINDING) {
     h.t[i] -= dt;

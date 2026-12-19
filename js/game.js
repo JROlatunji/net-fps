@@ -54,7 +54,7 @@ const CONFETTI_COLORS = ['#f4efe4', '#f2c6cf', '#d9b547', '#7ad1e8', '#d94a7a'];
 // The hotdog kinds drawn with the "Hotdog horde models 1" figures (by kind
 // number, see horde.js KINDS) and, for one, its drawn height. Each has a rig
 // of 13 bones and idle, walk, attack and death clips (hdmodels.js). The
-// Mustard Sniper, Sizzle and the dummy keep the old figures (models.js
+// Mustard Sniper, Sizzle (neither spawned since Dec 19) and the dummy keep the old figures (models.js
 // hotdogParts): the page has none for them.
 const DOG_MODELS = {
   0: { id: 'frank' },
@@ -965,7 +965,7 @@ export class Game {
     const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
     for (let n = 0; n < 45; n++) {
       const spot = { kind: 'end', x: (rand() * 2 - 1) * 3.5, z: -30 + rand() * 50, spread: 0 };
-      spawnHotdog(h, rand() < 0.2 ? BRUISER : 0, spot, false, rand);
+      spawnHotdog(h, rand() < 1 / 16 ? BRUISER : 0, spot, false, rand);
     }
     for (let i = 0; i < h.used; i++) h.state[i] = rand() < 0.5 ? SHAMBLING : CHASING;
     this.attractHorde = h;
