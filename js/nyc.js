@@ -1,10 +1,11 @@
+import { landmarks } from './landmarks.js';
 // Visual layer for the walk-up. The shared simulation still owns every solid.
 import * as T from 'three';
 import { BOXES } from './level1.js';
 
 export function buildBlock(scene) {
   const block = new T.Group();
-  scene.add(block);
+  scene.add(block); block.add(landmarks());
   let seed = 381;
   const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   const parts = [];
@@ -15,7 +16,7 @@ export function buildBlock(scene) {
   const iron='#1b1923', stone='#856354', gold='#ffd183';
   // One shared pixel atlas for shop fascias, display windows and street signs.
   const atlas=document.createElement('canvas');
-  atlas.width=1024; atlas.height=1024;
+  atlas.width=1024; atlas.height=2048;
   const g=atlas.getContext('2d');
   const positions=[],uv=[];
   let tile=0;
@@ -26,7 +27,7 @@ export function buildBlock(scene) {
     if(text){
       g.strokeStyle=ink;g.lineWidth=2;g.strokeRect(4,4,248,56);
       g.fillStyle=ink;g.textAlign='center';g.font='900 39px sans-serif';
-      g.fillText(text,128,46,230);
+      if(text.length===1){g.translate(128,0);g.scale(4,1);g.fillText(text,0,46);}else g.fillText(text,128,46,230);
     }else{
       g.fillStyle='#d4a066';g.fillRect(0,2,256,4);
       for(let j=0;j<3;j++){
@@ -41,10 +42,10 @@ export function buildBlock(scene) {
     g.restore();
     for(const [a,b] of [[0,0],[1,0],[1,1],[1,1],[0,1],[0,0]]){
       positions.push(x+(side?0:(a-.5)*w),y+(.5-b)*h,z+side*(a-.5)*w);
-      uv.push((u+1+a*254)/1024,1-(v+1+b*62)/1024);
+      uv.push((u+1+a*254)/1024,1-(v+1+b*62)/atlas.height);
     }
   }
-  const shops=[['MOTT DELI','#144b43','#ffe192'],['LUCKY  8','#972638','#ffcf83'],
+  const shops=[['STAGE DELI','#144b43','#ffe192'],['LUCKY  8','#972638','#ffcf83'],
     ['VINYL  NYC','#3c284c','#ff98c5'],['CITY DRUGS','#1b494c','#79ffe2'],
     ['RAYS PIZZA','#882e23','#ffda94'],['EAST  MARKET','#114441','#b5eed7'],
     ['BAGELS','#343344','#ffbd70'],['BARBER','#5d2030','#fff1c9']];
@@ -93,12 +94,31 @@ export function buildBlock(scene) {
     }
   }
   // Road markings, overhead festoon lighting and street-name blades.
+  // Blade signs and illuminated theatre marquees on both sides of Broadway.
+  for(const [s,z,word,bg,ink] of [
+    [-1,34,'PALACE','#a61138','#ffe5a0'],[1,33,'BROADWAY','#202568','#5ef7ff'],
+    [-1,26,'NYC','#00799b','#effffe'],[1,23,'MUSICAL','#ae1758','#ffcd43'],
+    [-1,14,'HOTEL','#641651','#ff94b9'],[1,9,'SHOWS','#a61527','#ffcc72']
+  ]){
+    const n=word.length, h=n*1.02+.38;
+    box(s*6.5,4.3+h/2,z,1.5,.13,.14,iron);
+    box(s*5.16,4+h/2,z,1.62,h,.44,bg);
+    for(const a of [-1,1]){
+      box(s*5.16+a*.77,4+h/2,z+.235,.065,h,.06,ink);
+      if(a===1)for(let i=0;i<n;i++)panel(s*5.16,4+h-.72-i*1.02,z+.26,1.2,.99,0,word[i],bg,ink);
+    }
+    if(z>30){
+      box(s*5.47,3.62,z,3.25,.9,4.8,'#47182b');
+      panel(s*5.47,3.62,z+2.42,3.18,.72,0,s<0?'JUST MARRIED':'TONIGHT  8PM','#ffda89','#451125');
+      for(let i=0;i<16;i++)for(const y of [3.2,4.04])box(s*5.47-1.5+.2*i,y,z+2.44,.108,.12,.09,'#fff6c5');
+    }
+  }
   for(const s of [-1,1]){
     box(s*4.51,.038,0,.13,.08,87,'#837467');
     box(s*.1,.014,0,.073,.01,86,'#b37f36');
     for(let z=-39;z<40;z+=5)box(s*4.2,.018,z,.11,.01,2.6,'#b8ad93');
   }
-  for(const z of [35,23,10,-5,-19,-32]){
+  for(const z of [10,-5,-19,-32]){
     for(let i=-8;i<=8;i++){
       const x=i*.82,y=4.8+.026*x*x;
       box(x,y,z,.86,.033,.033,iron,0,x*.052);
@@ -107,13 +127,14 @@ export function buildBlock(scene) {
       if(i%2)box(x+.33,y-.29,z,.26,.45,.036,i%4===1?'#ce4643':'#e4ae5b');
     }
   }
-  for(const [z,name] of [[29,'MOTT ST'],[3,'GRAND ST'],[-33,'CANAL ST']]){
+  for(const [z,name] of [[29,'BROADWAY'],[3,'W 42 ST'],[-33,'TIMES SQ']]){
     box(5.95,1.75,z,.08,3.5,.08,iron);
     panel(5.68,3.26,z+.06,2.2,.52,0,name,'#135445','#f9f0d5');
     panel(5.68,2.72,z+.06,1.75,.42,0,'ONE WAY  >','#161820','#f2eddd');
   }
   // Manhattan silhouettes and timber roof tanks outside playable space.
   for(let i=0;i<48;i++){
+    if(i>=5&&i<=11)continue;
     const x=i<16?i*9-70:(i%2?1:-1)*(37+rand()*22),z=i<16?-87-rand()*14:48-rand()*117,h=16+rand()*43;
     box(x,h/2,z,8,h,9,'#141929');
     box(x,h+1,z,5,3,6,'#19192a');

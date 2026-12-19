@@ -564,7 +564,7 @@ export function localSession({ explore = false, name = 'Groom', hordeTarget = 0,
   const world = createWorld({ seed, hordeTarget: explore ? 0 : hordeTarget, startCp: explore ? 1 : startCp, readable });
   if (explore) Object.assign(world.dir, { explore: true, teleport: -1, wait: -1, esb: 1 });
   const myId = 'solo';
-  addPlayer(world, myId, explore ? { x: 1.4, z: 43.3, yaw: .64 } : hordeTarget ? TEST_SPOT : startCp >= 0 ? CHECKPOINTS[startCp] : PLAYER_START, char);
+  addPlayer(world, myId, explore ? { x: 1.4, z: 43.3, yaw: .055 } : hordeTarget ? TEST_SPOT : startCp >= 0 ? CHECKPOINTS[startCp] : PLAYER_START, char);
   let acc = 0;
   return {
     myId,

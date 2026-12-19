@@ -305,6 +305,7 @@ export class Game {
     if (me) {
       this.applyState(me);
       this.yaw = me.yaw;
+      if (this.explore) this.pitch = .205;
     }
     this.lastSeq = Math.max(0, ...(view['ev:0']?.l ?? []).map((e) => e.seq));
     this.combat = view[`c:${session.myId}`] ?? null;
@@ -433,7 +434,7 @@ export class Game {
     esb.add(this.esbTop);
     esb.position.set(60, -8, -330);
     esb.scale.setScalar(0.9);
-    this.scene.add(esb);
+    this.esb = esb; this.scene.add(esb);
   }
 
   // ---------- The horde, drawn ----------
@@ -1231,8 +1232,8 @@ export class Game {
       this.camera.position.set(Math.sin(a) * 3, 3.2, 30 + Math.cos(a) * 4);
       this.camera.lookAt(0, 2.2, -10);
       if (this.city) {
-        this.camera.position.set(2.8, 1.7, 43.1);
-        this.camera.lookAt(-4, 2.55, 31);
+        this.camera.position.set(1, 1.7, 43.1);
+        this.camera.lookAt(-6, 4.65, 31);
       } else this.updateAttract(dt);
       this.updateChunks(dt);
       this.scenery.update(this.city ? { sec: 1, st: 'walkup', esb: 1 } : { sec: 1, st: 'attract' }, dt, this.time, () => null, this.dogs, gateOn);
@@ -1744,7 +1745,7 @@ export class Game {
     this.scene.fog.color.copy(a.c);
     this.scene.background.copy(a.c);
     this.scene.fog.near = a.near;
-    if (this.city) this.city.visible = d.sec <= 1;
+    if (this.city) { this.city.visible = d.sec <= 1; this.esb.visible = !this.city.visible; }
     this.scene.fog.far = this.city?.visible ? a.far + 43 : a.far;
     this.moon.intensity = MOON.on + (MOON.out - MOON.on) * a.out;
     this.sky.intensity = SKY.on + (SKY.out - SKY.on) * a.out;
