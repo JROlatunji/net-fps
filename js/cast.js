@@ -486,6 +486,9 @@ export class CastViewmodel {
     action.paused = false;
     action.play();
     this.current = { name, action, loop, hold: null };
+    // stop() restores the bind pose. Sample the new clip before the next
+    // render, even if the 24 Hz animation clock hasn't ticked yet.
+    this.mixer.update(0);
   }
 
   // Hold a clip at time t (a wind-up), starting it there if it isn't playing
@@ -493,8 +496,10 @@ export class CastViewmodel {
     if (this.current?.name !== name || this.current.hold === null) this.play(name, t, 1);
     if (!this.current) return;
     this.current.hold = t;
+    const changed = this.current.action.time !== t;
     this.current.action.time = t;
     this.current.action.paused = true;
+    if (changed) this.mixer.update(0);
   }
 
   get name() {
