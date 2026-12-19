@@ -1,3 +1,28 @@
+2026-12-19 22:52 UTC · Level 1 asset review
+
+This snapshot may have changed. Recheck the source branch, deployment, open PRs and the Groom’s latest instructions before acting. The earlier milestone notes below are historical.
+
+## Resume with the asset review
+
+The next input is the Groom’s annotated `Net-FPS-Asset-Review-v2.xlsx`. The workbook was shared in chat. If it is missing from the next session, ask for the annotated copy or a specific item ID. No new asset was approved during this review.
+
+- Read the **Asset review** sheet by stable ID. Columns F–I contain the decision, priority, instructions and notes. Leave blank decisions pending. Work through approved items one at a time in the Groom’s chosen order.
+- V2 has 33 open proposals (04–34, U02 and U03). Keep 01–03 retired and U01 complete. See the **History** sheet and [cleanup commit](https://github.com/JROlatunji/net-fps/commit/f8ed4a54339a82ec103238701d701ebf70807dd8). The first remaining target, 04, is the apartment’s stack of moving boxes in `js/models.js`.
+- U02 keeps the oversized mobster model and the name **The Dog Father**. Check the remaining chilli references in objectives, dialogue, HUD and attacks. Confirm replacement attacks before changing gameplay.
+- U03 concerns the Groom’s third-person clips. See `BORROW` in `js/cast.js` and the action mapping in `js/game.js`. Preserve the fixed-length first-person arm, base-first bottle strike and cork launch from the neck.
+
+## Integration and delivery
+
+At review time, `claude/m2-level1` at `f8ed4a5` and `gh-pages` at `b69a9ab` shared 17 identical GLBs under `models/roster/`. Use the Level 1 source branch for game edits. Check `DESIGN.md`, `PROGRESS.md` and `INSTRUCTIONS.md` for current project constraints.
+
+Keep models lightweight for mobile, with PS1-style flat shading, embedded 128 × 128 pixel textures and nearest filtering. Retain editable Blender sources. For animated assets, verify the GLB rig and clips in game, including textures, timing and mobile performance. Deliver changes through GitHub. Skip ZIPs and standalone HTML viewers unless requested.
+
+### Suggested skills for the next session
+
+Use the Skill tool to invoke `handoff` at the next transfer (see [local instructions](.claude/skills/handoff/SKILL.md)). If available, use `run` for in-game checks and `code-review` before a milestone commit.
+
+---
+
 # Handoff: Til Death Do Us Part-y
 
 Written 2026-12-16 07:07 UTC, updated for Milestone 2 on 2026-12-16, at the end of a Claude Code cloud session.
