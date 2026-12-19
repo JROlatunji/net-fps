@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import { BLOCK_CART, BOXES, COOLER, CRATES, DECOR, GROUNDS, PICKUPS, TORCH } from './level1.js';
 import * as models from './models.js';
+import { CAST_FPS, CastActor, bakeClip, castModel, groundSpeed } from './cast.js';
 
 // kind → how it's drawn: a texture (t, tiled every s metres) or a colour (c)
 const LOOK = {
@@ -358,16 +359,100 @@ export class Scenery {
       [P(0.3, 0.1, 0.3, 0, 1.85, 0), '#efe8dc'], // paper hat
     ]), this.game.lambert({ vertexColors: true }));
     this.scene.add(this.cartGuy);
+
+    // The Walk-Up's models (cast.js, Dec 19), where they loaded: the cart guy
+    // beside his cart out front, both facing the street you walk up from, as
+    // the models' notes place them, and the same cart for the escort later
+    const guy = castModel('cartguy');
+    const cartModel = castModel('hotdogcart');
+    const make = (o) => this.game.lambert(o);
+    if (guy) {
+      this.castGuy = new CastActor(guy, make);
+      this.scene.add(this.castGuy.root);
+      this.cartGuy.visible = false;
+      this.castGuyStep = groundSpeed(bakeClip(guy, 'Walk'), ['Foot.L', 'Foot.R']) || 1;
+    }
+    if (cartModel) {
+      this.castCart = new CastActor(cartModel, make);
+      this.scene.add(this.castCart.root);
+      this.blockCart.visible = false;
+      this.castEscort = new CastActor(cartModel, make);
+      this.castEscort.root.visible = false;
+      this.scene.add(this.castEscort.root);
+    }
+    this.castT = 0;
+    this.castLast = null;
+  }
+
+  // The Walk-Up's cart guy and cart through the intro (cast.js), on the
+  // intro's own beats (director.js): "The usual?" from its start (he serves:
+  // TheUsual), the cart shakes at 2.2 s (he jumps back: Startle), its Outbreak
+  // from 4.2 s so its green band lights as the first one climbs out (4.6 s),
+  // held green after, and he runs off up the street at 4.8 s (Walk, paced to
+  // his 5 m/s, vaulting the barriers)
+  updateCastIntro(d, time) {
+    const dt = this.castLast === null ? 0 : Math.max(0, Math.min(0.1, time - this.castLast));
+    this.castLast = time;
+    const st = d.st;
+    const t = d.t ?? 0;
+    const before = st === 'start' || st === 'walkup';
+    const intro = st === 'intro';
+    const guy = this.castGuy;
+    const cart = this.castCart;
+    const want = (actor, name, from, rate = 1, loop = false) => {
+      if (actor.name !== name) actor.play(name, from, rate, loop);
+      else if (loop) actor.current.action.timeScale = rate;
+    };
+    if (guy) {
+      const run = intro ? Math.max(0, t - 4.8) : 0;
+      guy.root.visible = d.sec <= 1 && (before || (intro && t < 8));
+      if (before || !intro) want(guy, 'Idle', 0, 1, true);
+      else if (t < 2.2) want(guy, 'TheUsual', t);
+      else if (t < 4.8) {
+        if (guy.name !== 'Startle' && guy.name !== 'Idle') guy.play('Startle', t - 2.2);
+      } else want(guy, 'Walk', 0, Math.min(4, 5 / this.castGuyStep), true);
+      const gz = BLOCK_CART.z - run * 5;
+      // (he vaults the police barriers, z 39.5..40 and 1.4 m tall, on his way)
+      const over = Math.max(0, 1 - ((gz - 39.75) / 0.9) ** 2);
+      const back = intro && t > 2.2 ? 0.6 : 0;
+      guy.root.position.set(BLOCK_CART.x - 1.54 - back, over * 1.55, gz);
+      guy.root.rotation.y = run > 0 ? Math.PI : 0;
+    }
+    if (cart) {
+      cart.root.visible = d.sec <= 1;
+      cart.root.position.set(BLOCK_CART.x, BLOCK_CART.y, BLOCK_CART.z);
+      cart.root.rotation.set(0, 0, 0);
+      if (before || (intro && t < 4.2)) {
+        want(cart, 'Idle', 0, 1, true);
+        if (intro && t >= 2.2) {
+          // it shakes before the outbreak, harder as it goes
+          const k = Math.min(1, (t - 2.2) / 2);
+          cart.root.position.x += Math.sin(time * 41) * 0.05 * k;
+          cart.root.position.y += Math.abs(Math.sin(time * 33)) * 0.06 * k;
+          cart.root.rotation.z = Math.sin(time * 27) * 0.04 * k;
+        }
+      } else if (intro && t < 6.2) want(cart, 'Outbreak', t - 4.2);
+      else if (cart.name !== 'Outbreak' || cart.current.hold === null) cart.hold('Outbreak', cart.a.clips.get('Outbreak').duration);
+    }
+    // the clips in stiff 24 fps steps
+    this.castT += dt;
+    if (this.castT >= 1 / CAST_FPS) {
+      guy?.update(this.castT);
+      cart?.update(this.castT);
+      this.castEscort?.update(this.castT);
+      this.castT = 0;
+    }
   }
 
   // The cart out front, and its guy: d.st and d.t tell where the intro is
   updateBlockCart(d, time) {
+    if (this.castGuy || this.castCart) this.updateCastIntro(d, time);
     const st = d.st;
     const t = d.t ?? 0;
     const before = st === 'start' || st === 'walkup';
     const shaking = st === 'intro' && t >= 2.2 && t < 7;
     const green = !before && !(st === 'intro' && t < 4.6);
-    this.blockCart.visible = d.sec <= 1;
+    this.blockCart.visible = d.sec <= 1 && !this.castCart;
     this.blockCart.position.set(BLOCK_CART.x, BLOCK_CART.y, BLOCK_CART.z);
     this.blockCart.rotation.z = 0;
     if (shaking) {
@@ -380,7 +465,7 @@ export class Scenery {
     this.cartGlow.intensity = green && d.sec <= 1 ? 4 + Math.sin(time * 5) * 1.5 : 0;
     // he serves, steps back as it shakes, then runs off up the street
     const run = st === 'intro' ? Math.max(0, t - 4.8) : 0;
-    this.cartGuy.visible = before || (st === 'intro' && t < 8);
+    this.cartGuy.visible = (before || (st === 'intro' && t < 8)) && !this.castGuy;
     const gz = BLOCK_CART.z - 1.25 - run * 5;
     // (he vaults the police barriers, z 39.5..40 and 1.4 m tall, on his way)
     const over = Math.max(0, 1 - ((gz - 39.75) / 0.9) ** 2);
@@ -494,8 +579,32 @@ export class Scenery {
 
     // the cart (tinted red as it's chewed)
     const c = d.cart;
-    this.cart.visible = Boolean(c);
-    if (c) {
+    this.cart.visible = Boolean(c) && !this.castEscort;
+    if (c && this.castEscort) {
+      // the Walk-Up's cart: Escort's wheels turning as it rolls (pi m per
+      // 2 s cycle along its +X), Idle when it's still; tinted red as it's chewed
+      const e = this.castEscort;
+      const x = c[0] / 100;
+      const z = c[2] / 100;
+      const speed = this.escortAt && dt > 0 ? Math.hypot(x - this.escortAt.x, z - this.escortAt.z) / dt : 0;
+      this.escortAt = { x, z };
+      this.escortV = (this.escortV ?? 0) + (speed - (this.escortV ?? 0)) * Math.min(1, dt * 5);
+      e.root.visible = true;
+      e.root.position.set(x, c[1] / 100, z);
+      e.root.rotation.y = c[3] / 100 + Math.PI / 2; // (its +X along the way it rolls)
+      const rolling = c[6] && this.escortV > 0.1;
+      if (rolling) {
+        if (e.name !== 'Escort') e.play('Escort', 0, 1, true);
+        e.current.action.timeScale = Math.min(3, this.escortV / (Math.PI / 2));
+      } else if (e.name !== 'Idle') e.play('Idle', 0, 1, true);
+      const hurt = 1 - c[4] / 1000;
+      e.root.traverse((o) => o.isSkinnedMesh && [o.material].flat().forEach((m) => !m.transparent && m.color.setRGB(1, 1 - hurt * 0.6, 1 - hurt * 0.6)));
+      this.steam.visible = false;
+    } else if (this.castEscort) {
+      this.castEscort.root.visible = false;
+      this.escortAt = null;
+    }
+    if (c && !this.castEscort) {
       this.cart.position.set(c[0] / 100, c[1] / 100, c[2] / 100);
       this.cart.rotation.y = c[3] / 100 + Math.PI / 2;
       if (c[6]) this.cart.position.y += Math.abs(Math.sin(time * 9)) * 0.03;

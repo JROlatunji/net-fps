@@ -44,6 +44,9 @@ export const CAST_FILES = {
   dogfather: 'DogFather',
   // the Groom's own first-person arm, bottle and cork gun (Last-Call-First-Person.zip)
   firstperson: 'FirstPerson',
+  // the regular cart guy and his hotdog cart (The-Walk-Up.zip)
+  cartguy: 'CartGuy',
+  hotdogcart: 'HotdogCart',
 };
 
 // The Groom's sheet has only Idle, Walk, Run and Toast. His rig is the Best
@@ -130,6 +133,12 @@ export function castMaterial(src, make) {
   const opts = { map: src.map ?? null, color: src.color?.clone() ?? new THREE.Color(1, 1, 1), side: THREE.DoubleSide };
   if (src.transparent || src.opacity < 1) Object.assign(opts, { transparent: true, opacity: src.opacity, depthWrite: false });
   if (src.alphaTest) opts.alphaTest = src.alphaTest;
+  // (a glowing part, as the cart's green band: its emissive colour and texture)
+  if (src.emissive && (src.emissive.r || src.emissive.g || src.emissive.b)) {
+    opts.emissive = src.emissive.clone();
+    opts.emissiveIntensity = src.emissiveIntensity ?? 1;
+    if (src.emissiveMap) opts.emissiveMap = src.emissiveMap;
+  }
   return make(opts);
 }
 
@@ -437,7 +446,7 @@ export class CastFigure {
   }
 }
 
-// ---------- The Groom's first-person arm (CastViewmodel) ----------
+// ---------- One model playing its clips (CastViewmodel, CastActor) ----------
 
 // FirstPerson.glb: the Groom's right arm, champagne bottle and cork gun, in
 // camera space (metres, -Z forward), to hang on the camera as it is. Idle
@@ -503,3 +512,6 @@ export class CastViewmodel {
     this.mixer.update(dt);
   }
 }
+
+// The same player of clips, for scenery: the cart guy and his cart
+export const CastActor = CastViewmodel;
