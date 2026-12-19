@@ -245,11 +245,12 @@ function spot(at, n) {
   };
 }
 
-export function addPlayer(world, id, at = CHECKPOINTS[world.checkpoint]) {
+// char: their wedding party character (the Groom plays his own way, combat.js FIZZ)
+export function addPlayer(world, id, at = CHECKPOINTS[world.checkpoint], char = null) {
   if (world.players.has(id)) return world.players.get(id);
   const n = world.players.size;
   const { x, z } = spot(at, n);
-  const p = { id, m: spawnState(x, z, at.y ?? 0, at.yaw ?? 0), c: createCombat(), skSeen: 0 };
+  const p = { id, char, m: spawnState(x, z, at.y ?? 0, at.yaw ?? 0), c: createCombat(char), skSeen: 0 };
   world.players.set(id, p);
   if (!world.drinks.has(id)) world.drinks.set(id, { sips: 0, shots: 0 });
   return p;
@@ -490,7 +491,7 @@ function restartAtCheckpoint(world) {
     const { x, z } = spot(at, n++);
     p.m = spawnState(x, z, at.y ?? 0, at.yaw ?? 0);
     const old = p.c;
-    p.c = createCombat();
+    p.c = createCombat(p.char);
     // (kills carry over; counters stay in step with inputs. Liquid Courage and
     // I Do come back, so a retry starts like the first try: the Groom, Dec 17)
     for (const k of ['kills', 'swSeen', 'cgSeen', 'qSeen', 'usePresses']) p.c[k] = old[k];
@@ -567,10 +568,10 @@ export function worldEntities(world, ids = null) {
 // session shape net.js's hostGame returns (see Game.startCoop), driving the
 // same world through the same functions. The world ticks at the host's
 // netcode rate, timed by the inputs, so pausing (no inputs) pauses it.
-export function localSession({ name = 'Groom', hordeTarget = 0, seed = 1, startCp = -1, readable = false } = {}) {
+export function localSession({ name = 'Groom', hordeTarget = 0, seed = 1, startCp = -1, readable = false, char = null } = {}) {
   const world = createWorld({ seed, hordeTarget, startCp, readable });
   const myId = 'solo';
-  addPlayer(world, myId, hordeTarget ? TEST_SPOT : startCp >= 0 ? CHECKPOINTS[startCp] : PLAYER_START);
+  addPlayer(world, myId, hordeTarget ? TEST_SPOT : startCp >= 0 ? CHECKPOINTS[startCp] : PLAYER_START, char);
   let acc = 0;
   return {
     myId,

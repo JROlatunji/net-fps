@@ -36,6 +36,22 @@ export const KIT = {
   mash: 6, // presses of E to get free
 };
 
+// The Groom's own play (Jamal, Dec 19: "hit the bottle against enemies to
+// build up bubbles, then pop the cork for a shotgun like effect"). Each
+// hotdog a bottle swing hits shakes up bubbles (a light 1, a heavy 2, up to
+// max). R pops the cork once there are at least `min`: a spray of champagne
+// out to `range` m in a cone `half` either side of the view, up to `hits`
+// hotdogs, each taking dmg + perBubble × bubbles, less with distance (down
+// to `far` of it at the cone's end), staggered and thrown back. All the
+// bubbles go. With too few bubbles, R draws the cork gun from the bottle hand
+// for one shot (a cork, as the cork gun's), or swaps to a picked prop as
+// before. TEST numbers, not yet approved.
+export const FIZZ = {
+  max: 10, light: 1, heavy: 2, min: 3,
+  range: 8, half: (60 / 2) * (Math.PI / 180), hits: 8,
+  dmg: 30, perBubble: 15, far: 0.5, stagger: 0.8, knock: 3,
+};
+
 // Each attack: how long the swing lasts, when in it the hit lands, and what it does
 export const ATTACKS = {
   light: { time: 0.35, at: 0.08, range: 2.2, half: (70 / 2) * (Math.PI / 180), max: 2, dmg: 50, stagger: 0.4, knock: 0.5 },
@@ -45,6 +61,10 @@ export const ATTACKS = {
   // the weapon-and-route test's props (their numbers: loadout.js)
   confetti: { time: TEST.confetti.gap, at: 0 },
   toss: { time: TEST.bouquet.toss, at: 0 },
+  // the Groom's (FIZZ): the pop lands as the cork flies, the shot as his
+  // cork gun comes up (his first-person clips are paced to these)
+  pop: { time: 1.1, at: 0.3 },
+  shot: { time: 1, at: 0.4 },
 };
 // (actions, as numbers for snapshots)
 export const NONE = 0;
@@ -54,14 +74,19 @@ export const PUSH = 3;
 export const CORK = 4;
 export const CONFETTI = 5;
 export const TOSS = 6;
-const NAMES = [null, 'light', 'heavy', 'push', 'cork', 'confetti', 'toss'];
+export const POP = 7;
+export const SHOT = 8;
+const NAMES = [null, 'light', 'heavy', 'push', 'cork', 'confetti', 'toss', 'pop', 'shot'];
 const ACT_OF = { confetti: CONFETTI, toss: TOSS };
 
 export const BOTTLE = 0;
 export const CORK_GUN = 1;
 
-export function createCombat() {
+// char: the wedding party character playing (the Groom plays his own way: FIZZ)
+export function createCombat(char) {
   return {
+    groom: char === 'groom',
+    fizz: 0, // the Groom's bubbles
     hp: KIT.hp,
     st: KIT.stamina,
     stWait: 0,
@@ -161,7 +186,24 @@ export function stepCombat(world, p, input) {
 
   // R: swap weapons (a counter, so a press is never lost or doubled: one
   // pressed mid-swing waits for the swing to end)
-  if (input.sw !== c.swSeen && (c.act === NONE || c.act === CORK)) {
+  if (c.groom && input.sw !== c.swSeen && c.w === BOTTLE) {
+    // the Groom's R, from the bottle: pop the cork with enough bubbles, else
+    // a shot from his cork gun, or (with a picked prop) the swap as before.
+    // (A press mid-swing waits for it to end.)
+    if (c.act === NONE && c.swapT === 0) {
+      c.swSeen = input.sw;
+      if (c.fizz >= FIZZ.min) start(c, POP);
+      else if (c.alt !== ALT_CORK) {
+        c.w = CORK_GUN;
+        c.swapT = KIT.swap;
+        c.charge = 0;
+        c.queued = false;
+      } else if (c.corks > 0) {
+        c.corks--;
+        start(c, SHOT);
+      } else world.events.push({ k: 'nope', p: p.id, what: 'corks' });
+    }
+  } else if (input.sw !== c.swSeen && (c.act === NONE || c.act === CORK)) {
     c.swSeen = input.sw;
     {
       c.w = c.w === BOTTLE ? CORK_GUN : BOTTLE;
@@ -179,7 +221,9 @@ export function stepCombat(world, p, input) {
     const a = ATTACKS[NAMES[c.act]];
     if (!c.landed && c.actT >= a.at) {
       c.landed = true;
-      if (c.act !== CORK) swing(world, p, a, NAMES[c.act]);
+      if (c.act === POP) popCork(world, p, input);
+      else if (c.act === SHOT) fireCork(world, p, input);
+      else if (c.act !== CORK) swing(world, p, a, NAMES[c.act]);
     }
     if (c.actT >= a.time) c.act = NONE;
   }
@@ -190,7 +234,7 @@ export function stepCombat(world, p, input) {
   const ready = c.act === NONE && c.swapT === 0;
 
   if (c.w === BOTTLE) {
-    c.blk = input.blk && c.act !== LIGHT && c.act !== HEAVY;
+    c.blk = input.blk && c.act !== LIGHT && c.act !== HEAVY && c.act !== POP && c.act !== SHOT;
     if (input.blk) {
       c.charge = 0;
       // push: block + attack
@@ -277,6 +321,31 @@ function swing(world, p, a, cause) {
     }
   }
   world.events.push({ k: 'swing', p: p.id, cause, n: hits.length });
+  // the Groom's bottle shakes up bubbles with every hotdog it hits
+  if (p.c.groom && (cause === 'light' || cause === 'heavy') && hits.length) {
+    const was = p.c.fizz;
+    p.c.fizz = Math.min(FIZZ.max, p.c.fizz + FIZZ[cause] * hits.length);
+    if (was < FIZZ.min && p.c.fizz >= FIZZ.min) world.events.push({ k: 'fizzready', p: p.id });
+  }
+}
+
+// The Groom pops the cork: champagne sprays out in a cone (FIZZ), harder
+// with more bubbles, and all the bubbles go
+function popCork(world, p, input) {
+  const { m, c } = p;
+  const h = world.horde;
+  const hits = inCone(h, m.x, m.y, m.z, m.yaw, FIZZ.range, FIZZ.half, FIZZ.hits);
+  const full = (FIZZ.dmg + FIZZ.perBubble * c.fizz) * (c.cg > 0 ? KIT.courageDmg : 1);
+  for (const i of hits) {
+    const d = Math.min(FIZZ.range, Math.hypot(h.x[i] - m.x, h.z[i] - m.z));
+    const dmg = full * (1 - (1 - FIZZ.far) * (d / FIZZ.range));
+    if (damageHotdog(h, i, dmg, m.x, m.z, FIZZ.stagger, FIZZ.knock, world.events, p.id, 'pop', world.time)) {
+      c.kills++;
+      world.kills++;
+    }
+  }
+  world.events.push({ k: 'pop', p: p.id, n: hits.length, fizz: c.fizz, x: m.x, y: m.y, z: m.z, yaw: m.yaw, pitch: input.pitch });
+  c.fizz = 0;
 }
 
 // The cork gun: a ray from the eye along the view
@@ -385,6 +454,6 @@ export function packCombat(c) {
     kills: c.kills, swings: c.swings,
     held: c.held ? (c.held.kind === 'lasso' ? 1 : 2) : 0, mash: c.held ? c.held.mash : 0, hid: c.held ? c.held.id : 0,
     kd: c.kd > 0 ? 1 : 0, cg: Math.ceil(c.cg), cgSec: c.cgSec, ido: c.ido ? 1 : 0,
-    alt: c.alt, pops: c.pops, bq: packBouquet(c),
+    alt: c.alt, pops: c.pops, bq: packBouquet(c), groom: c.groom ? 1 : 0, fizz: c.fizz,
   };
 }

@@ -42,6 +42,8 @@ export const CAST_FILES = {
   lasso: 'LinkLasso',
   wiener: 'WienerDog',
   dogfather: 'DogFather',
+  // the Groom's own first-person arm, bottle and cork gun (Last-Call-First-Person.zip)
+  firstperson: 'FirstPerson',
 };
 
 // The Groom's sheet has only Idle, Walk, Run and Toast. His rig is the Best
@@ -432,5 +434,72 @@ export class CastFigure {
       if (!o.isSkinnedMesh) return;
       for (const m of [o.material].flat()) m.dispose();
     });
+  }
+}
+
+// ---------- The Groom's first-person arm (CastViewmodel) ----------
+
+// FirstPerson.glb: the Groom's right arm, champagne bottle and cork gun, in
+// camera space (metres, -Z forward), to hang on the camera as it is. Idle
+// loops; BottleAttack, CorkSpray and PopGun each start and end in Idle's grip
+// and switch props partway, so clips cut from one to the next and never
+// blend. A one-shot goes back to Idle when it ends.
+export class CastViewmodel {
+  constructor(a, make) {
+    this.a = a;
+    this.root = cloneSkinned(a.scene);
+    this.root.traverse((o) => {
+      if (!o.isSkinnedMesh) return;
+      o.material = castMaterial(o.material, make);
+      o.frustumCulled = false; // (the props move far from the bind pose)
+    });
+    this.mixer = new THREE.AnimationMixer(this.root);
+    this.current = null;
+    this.play('Idle', 0, 1, true);
+  }
+
+  // Play a clip from time `from` (s) at `rate`, cutting whatever was playing
+  play(name, from = 0, rate = 1, loop = false) {
+    const clip = this.a.clips.get(name);
+    if (!clip) return;
+    this.current?.action.stop();
+    const action = this.mixer.clipAction(clip);
+    action.reset();
+    action.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, loop ? Infinity : 1);
+    action.clampWhenFinished = true;
+    action.timeScale = rate;
+    action.time = from;
+    action.paused = false;
+    action.play();
+    this.current = { name, action, loop, hold: null };
+  }
+
+  // Hold a clip at time t (a wind-up), starting it there if it isn't playing
+  hold(name, t) {
+    if (this.current?.name !== name || this.current.hold === null) this.play(name, t, 1);
+    if (!this.current) return;
+    this.current.hold = t;
+    this.current.action.time = t;
+    this.current.action.paused = true;
+  }
+
+  get name() {
+    return this.current?.name;
+  }
+
+  get time() {
+    return this.current?.action.time ?? 0;
+  }
+
+  // A joint's world position (for effects: Muzzle, BottleCork, BottleBase)
+  joint(name, out) {
+    const j = this.root.getObjectByName(node(name));
+    return j ? j.getWorldPosition(out) : null;
+  }
+
+  update(dt) {
+    const c = this.current;
+    if (c && !c.loop && c.hold === null && c.action.time >= c.action.getClip().duration - 1e-3) this.play('Idle', 0, 1, true);
+    this.mixer.update(dt);
   }
 }

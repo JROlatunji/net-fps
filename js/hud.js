@@ -164,8 +164,9 @@ export class Hud {
 
   // 0: the champagne bottle, 1: the cork gun (and its corks as pips); a
   // picked prop (js/loadout.js) takes the cork gun's name and pips
-  setWeapon(w, corks, max, name = 'Cork gun') {
-    const label = w === 1 ? name : 'Champagne bottle';
+  // (the Groom's bubbles show as the pips, with their own label)
+  setWeapon(w, corks, max, name = 'Cork gun', text = null) {
+    const label = text ?? (w === 1 ? name ?? 'Cork gun' : 'Champagne bottle');
     if (this.changed('w', label)) this.weapon.textContent = label;
     if (this.changed('corks', corks) | this.changed('corkMax', max)) {
       this.corks.replaceChildren(...Array.from({ length: max }, (_, i) => {

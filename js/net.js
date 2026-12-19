@@ -387,7 +387,7 @@ async function openGame({ node, game, settings, name, char, onStatus }) {
 
   // Authoritative state: the shared world (sim.js), the same one solo runs
   const world = createWorld({ seed: Math.floor(Math.random() * 2 ** 31) });
-  addPlayer(world, myId);
+  addPlayer(world, myId, undefined, char);
   // For the F4 panel: each player's round trip to us as they measure it, and
   // whether their panel is open (see joinGame's reports); each link's attempt
   const reports = new Map(); // peer → { rtt, jitter, direct, watching (until when) }
@@ -451,7 +451,7 @@ async function openGame({ node, game, settings, name, char, onStatus }) {
     authorize: (peer) => peer !== myId && isEnlisted(peer),
     step: ({ inputs, dtMs }) => {
       for (const [peer, list] of inputs) {
-        if (!world.players.has(peer)) addPlayer(world, peer); // at the current checkpoint, beside the others
+        if (!world.players.has(peer)) addPlayer(world, peer, undefined, store.getState?.().players?.[peer]?.char); // at the current checkpoint, beside the others
         for (const { data } of list) {
           if (data?.net) note(peer, data.net);
           applyInput(world, peer, parseInput(data));

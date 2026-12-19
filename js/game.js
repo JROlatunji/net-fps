@@ -25,13 +25,13 @@ import { gateOn, setGates } from './geo.js';
 import { Scenery } from './scenery.js';
 import { LINES } from './grace.js';
 import { WHY } from './drinks.js';
-import { ATTACKS, BOTTLE, CORK, CORK_GUN, HEAVY, KIT, LIGHT, PUSH } from './combat.js';
+import { ATTACKS, BOTTLE, CORK, CORK_GUN, FIZZ, HEAVY, KIT, LIGHT, POP, PUSH, SHOT } from './combat.js';
 import { Ps1, pixelTexture } from './ps1.js';
 import * as models from './models.js';
 import { Bot } from './bot.js';
 import { HD } from './hdmodels.js';
 import { PC } from './pcmodels.js';
-import { CAST_FPS, CastCrowd, CastFigure, bakeClip, castModel, frameAt, groundSpeed, reachTime } from './cast.js';
+import { CAST_FPS, CastCrowd, CastFigure, CastViewmodel, bakeClip, castModel, frameAt, groundSpeed, reachTime } from './cast.js';
 
 const MAX_PITCH = Math.PI / 2 - 0.01;
 const WEAPON_LAYER = 1; // drawn in a second pass so the bottle never clips into walls
@@ -104,7 +104,25 @@ const CAST_MOVES = {
   caterer: { light: 'TrayBash', heavy: 'TrayBash', push: 'TrayBash', cork: 'SoupThrow' },
   dj: { light: 'CableWhip', heavy: 'CableWhip', push: 'SpeakerPulse', cork: 'BassDrop' },
 };
-const MOVE_NAMES = ['', 'light', 'heavy', 'push', 'cork', 'cork', 'cork']; // (confetti and the bouquet toss: its shot)
+const MOVE_NAMES = ['', 'light', 'heavy', 'push', 'cork', 'cork', 'cork', 'cork', 'cork']; // (confetti, the bouquet toss, the Groom's pop and shot: its shot)
+// The Groom's first-person arm (cast.js CastViewmodel, FirstPerson.glb): its
+// clip and where to start it for each of his moves, played at `rate` so its
+// moment lands on the sim's (combat.js ATTACKS at): the bottle's sweep
+// (0.458 to 0.625 s into BottleAttack) on a light's or a heavy's hit, the cork
+// leaving (0.583 s into CorkSpray) on the pop, the cork gun's shot (0.833 s
+// into PopGun) on his shot. A heavy's wind-up holds BottleAttack where the
+// heavy starts. Blocking raises the arm (no clip for it). It is drawn with its
+// own camera, as its import notes ask: near plane 5 mm, 62° tall on 4:3 or
+// wider, taller on a narrower screen.
+const FP_MOVES = {
+  [LIGHT]: { clip: 'BottleAttack', from: 0.3, rate: 2 },
+  [HEAVY]: { clip: 'BottleAttack', from: 0.22, rate: 2 },
+  [PUSH]: { clip: 'BottleAttack', from: 0.3, rate: 2 },
+  [POP]: { clip: 'CorkSpray', from: 0, rate: 0.583 / ATTACKS.pop.at },
+  [SHOT]: { clip: 'PopGun', from: 0, rate: 0.833 / ATTACKS.shot.at },
+};
+const FP_FOV = 62;
+const FOAM_COLORS = ['#fbf4d8', '#f3e3a1', '#ffffff', '#e9cf78'];
 const MAX_CORPSES = 40; // fallen hotdogs playing their death clip
 const CORPSE_TIME = 2.2; // s: fall, lie there, sink away
 const ANIM_FPS = 15; // hotdogs and the bottle animate in stiff PS1 steps
@@ -345,7 +363,7 @@ export class Game {
   // net-fps's solo mode: a co-op host with nobody else in it (sim.js
   // localSession), on the same play path as co-op. opts: { name, bot, hordeTarget }
   startSolo(opts = {}) {
-    this.startCoop(localSession({ name: opts.name, hordeTarget: opts.hordeTarget, startCp: opts.startCp ?? -1, seed: opts.seed, readable: opts.readable }));
+    this.startCoop(localSession({ name: opts.name, hordeTarget: opts.hordeTarget, startCp: opts.startCp ?? -1, seed: opts.seed, readable: opts.readable, char: opts.char }));
     this.readable = Boolean(opts.readable); // (the readable-horde test: wind-ups are heard)
     // (opts.bot may carry the weapon-pick test's pick and route: js/main.js)
     this.bot = opts.bot ? new Bot({ pick: opts.bot.pick, route: ROUTES[opts.bot.route] }) : null;
@@ -978,6 +996,8 @@ export class Game {
     this.chunkColors = models.CHUNK_COLORS.map((c) => new THREE.Color(c));
     this.confettiFrom = this.chunkColors.length; // (confetti's colours after the hotdogs')
     this.chunkColors.push(...CONFETTI_COLORS.map((c) => new THREE.Color(c)));
+    this.foamFrom = this.chunkColors.length; // (and the Groom's champagne spray's)
+    this.chunkColors.push(...FOAM_COLORS.map((c) => new THREE.Color(c)));
   }
 
   // A burst of chunks at a point, thrown away from (dx, dz)
@@ -1010,6 +1030,24 @@ export class Game {
         vx: -Math.sin(a) * v, vy: Math.random() * 3, vz: -Math.cos(a) * v,
         life: 1.2 + Math.random() * 1.2, spin: 4 + Math.random() * 8, size: 0.5 + Math.random() * 0.6, g: 3,
         color: this.confettiFrom + Math.floor(Math.random() * CONFETTI_COLORS.length),
+      });
+    }
+  }
+
+  // The Groom's cork pop: champagne sprays out along the view in a cone
+  // (combat.js FIZZ), more with more bubbles
+  burstFoam(x, y, z, yaw, pitch, fizz) {
+    const n = 20 + fizz * 6;
+    for (let k = 0; k < n; k++) {
+      if (this.chunks.length >= MAX_CHUNKS) this.chunks.shift();
+      const a = yaw + (Math.random() - 0.5) * FIZZ.half * 2;
+      const up = pitch + (Math.random() - 0.4) * 0.5;
+      const v = 6 + Math.random() * 10;
+      this.chunks.push({
+        x: x - Math.sin(yaw) * 0.4, y, z: z - Math.cos(yaw) * 0.4,
+        vx: -Math.sin(a) * Math.cos(up) * v, vy: Math.sin(up) * v + 1, vz: -Math.cos(a) * Math.cos(up) * v,
+        life: 0.5 + Math.random() * 0.5, spin: 6, size: 0.35 + Math.random() * 0.4, g: 3,
+        color: this.foamFrom + Math.floor(Math.random() * FOAM_COLORS.length),
       });
     }
   }
@@ -1126,6 +1164,22 @@ export class Game {
     this.gun.add(this.flash);
     this.flashT = 0;
 
+    // the Groom's own arm, bottle and cork gun, where it loaded (FP_MOVES)
+    const fpModel = castModel('firstperson');
+    this.fp = fpModel ? new CastViewmodel(fpModel, (o) => this.lambert(o)) : null;
+    if (this.fp) {
+      this.fpHolder = new THREE.Group();
+      this.fpHolder.add(this.fp.root);
+      this.fpHolder.visible = false;
+      this.weapon.add(this.fpHolder);
+      this.fpCam = new THREE.PerspectiveCamera(FP_FOV, 1, 0.005, 20);
+      this.camera.add(this.fpCam);
+      this.fpCam.layers.set(WEAPON_LAYER);
+      this.fpAct = 0;
+      this.fpSwings = 0;
+      this.fpT = 0;
+      this.fpLift = new THREE.Vector3();
+    }
     this.weapon.traverse((o) => o.layers.set(WEAPON_LAYER));
     this.handPos = new THREE.Vector3(...POSE.rest.p);
     this.handRot = new THREE.Vector3(...POSE.rest.r);
@@ -1134,6 +1188,16 @@ export class Game {
 
   // The bottle's pose from this player's combat state (c:<id>)
   updateWeapon(c, dt) {
+    const groomView = Boolean(this.fp && c.groom && c.w !== CORK_GUN);
+    if (this.fp) this.fpHolder.visible = groomView;
+    this.fpOn = groomView;
+    if (groomView) {
+      this.bottle.visible = this.gun.visible = this.sleeve.visible = false;
+      this.props[1].visible = this.props[2].visible = false;
+      this.updateGroomView(c, dt);
+      return;
+    }
+    this.sleeve.visible = true;
     const gunOut = c.w === CORK_GUN;
     const alt = c.alt ?? 0; // (a picked prop takes the cork gun's place)
     // swapping: the outgoing weapon drops away, the new one comes up
@@ -1201,6 +1265,54 @@ export class Game {
     if (this.flashT > 0) {
       this.flashT -= dt;
       this.flash.visible = this.flashT > 0;
+    }
+  }
+
+  // The Groom's first-person arm from his combat state: each move's clip
+  // (FP_MOVES) from the moment it starts, the heavy's wind-up held, a block
+  // raising the arm, down lowering it out of view; the walk bob and the lag
+  // behind a turn as the old bottle had. Clips step at 24 fps.
+  updateGroomView(c, dt) {
+    const fp = this.fp;
+    const move = FP_MOVES[c.act];
+    if (move && (c.act !== this.fpAct || c.swings > this.fpSwings)) {
+      fp.play(move.clip, move.from + (c.actT / 1000) * move.rate, move.rate);
+      if (c.act === LIGHT || c.act === HEAVY || c.act === PUSH) this.startSwoosh(c.act);
+    } else if (!c.act && c.ch > 0 && !c.blk) fp.hold('BottleAttack', FP_MOVES[HEAVY].from);
+    else if (!c.act && fp.current?.hold !== null && fp.name === 'BottleAttack') fp.play('Idle', 0, 1, true);
+    this.fpAct = c.act;
+    this.fpSwings = c.swings;
+    this.swings = c.swings;
+    this.fpT += dt;
+    if (this.fpT >= 1 / CAST_FPS) {
+      fp.update(this.fpT);
+      this.fpT = 0;
+    }
+    // block: the arm comes up across the body; down: out of view; a push shoves it forward
+    const push = c.act === PUSH ? Math.sin(clamp01(c.actT / 1000 / ATTACKS.push.time) * Math.PI) : 0;
+    _v.set(c.blk ? -0.05 : 0, c.down ? -0.5 : c.blk ? 0.06 : 0, c.blk ? 0.03 : 0 - push * 0.12);
+    this.fpLift.lerp(_v, 1 - Math.exp(-dt * 16));
+    const h = this.fpHolder;
+    h.position.copy(this.fpLift);
+    h.rotation.set(c.blk ? 0.25 : 0, 0, c.blk ? 0.5 : 0);
+    const cam = this.cam;
+    h.position.x += Math.sin(cam.phase) * 0.012 * cam.bob;
+    h.position.y -= (0.5 + 0.5 * Math.cos(2 * cam.phase)) * 0.012 * cam.bob;
+    if (dt > 0) {
+      const turnX = THREE.MathUtils.clamp(((this.yaw - cam.lastYaw) / dt) * 0.01, -0.05, 0.05) * this.motion;
+      const turnY = THREE.MathUtils.clamp(((this.pitch - cam.lastPitch) / dt) * -0.01, -0.04, 0.04) * this.motion;
+      const k = Math.min(1, dt * 10);
+      cam.swayX += (turnX - cam.swayX) * k;
+      cam.swayY += (turnY - cam.swayY) * k;
+    }
+    cam.lastYaw = this.yaw;
+    cam.lastPitch = this.pitch;
+    h.position.x += cam.swayX * 0.5;
+    h.position.y += (cam.swayY + cam.landV * 0.012) * 0.5;
+    if (this.swooshT > 0) {
+      this.swooshT -= dt;
+      this.swoosh.material.opacity = Math.max(0, this.swooshT / 0.12) * 0.35;
+      this.swoosh.visible = this.swooshT > 0;
     }
   }
 
@@ -1350,7 +1462,7 @@ export class Game {
       const background = this.scene.background;
       this.scene.background = null;
       this.camera.layers.set(WEAPON_LAYER);
-      r.render(this.scene, this.camera);
+      r.render(this.scene, this.fpOn ? this.fpCam : this.camera);
       this.scene.background = background;
       r.autoClear = true;
     }
@@ -1364,6 +1476,14 @@ export class Game {
     this.ps1.resize(w, h);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
+    if (this.fpCam) {
+      // (as wide as 62° tall is on 4:3, at least; taller on a narrower screen)
+      const aspect = w / h;
+      const half = Math.atan((Math.tan((FP_FOV * Math.PI) / 360) * 4) / 3);
+      this.fpCam.fov = aspect >= 4 / 3 ? FP_FOV : (2 * Math.atan(Math.tan(half) / aspect) * 180) / Math.PI;
+      this.fpCam.aspect = aspect;
+      this.fpCam.updateProjectionMatrix();
+    }
   }
 
   // ---------- Playing (solo and co-op alike) ----------
@@ -1481,7 +1601,8 @@ export class Game {
             this.flashT = 0.05;
             this.flash.visible = true;
             this.kick(0.025, (Math.random() - 0.5) * 0.012, 0); // the cork's recoil
-            this.muzzle.getWorldPosition(_muzzle);
+            if (this.fpOn) this.fp.joint('Muzzle', _muzzle) ?? this.muzzle.getWorldPosition(_muzzle);
+            else this.muzzle.getWorldPosition(_muzzle);
             this.tracer(_muzzle, _end.set(e.x, e.y, e.z));
           }
           this.sound.cork(mine(e) ? 1 : 0.4);
@@ -1684,9 +1805,25 @@ export class Game {
           }
           if (mine(e)) this.hud.alert('I Do', 1.5);
           break;
+        case 'pop': {
+          // the Groom's cork pop: a champagne spray, a kick and a bang
+          this.burstFoam(e.x, e.y + 1.45, e.z, e.yaw, e.pitch ?? 0, e.fizz);
+          this.sound.cork(mine(e) ? 1.4 : 0.5);
+          this.sound.sfx('boom', mine(e) ? 0.35 : 0.15);
+          if (mine(e)) {
+            this.kick(0.05, (Math.random() - 0.5) * 0.02, 0);
+            this.shake = Math.max(this.shake, 0.15 + e.fizz * 0.02);
+            if (e.n) this.hud.hitmarker(false);
+          }
+          break;
+        }
+        case 'fizzready':
+          if (mine(e)) this.hud.alert('Bubbles up · R pops the cork', 1.5);
+          break;
         case 'nope':
           if (!mine(e)) break;
-          if (e.what === 'confetti') this.hud.alert('Out of confetti · it reloads', 1.2);
+          if (e.what === 'corks') this.hud.alert('Out of corks · hit hotdogs for bubbles', 1.5);
+          else if (e.what === 'confetti') this.hud.alert('Out of confetti · it reloads', 1.2);
           else this.hud.alert(e.what === 'ido' ? 'I Do: once a level' : 'Liquid Courage: once a section', 1.5);
           break;
       }
@@ -1703,9 +1840,21 @@ export class Game {
     this.hud.setHealth(Math.ceil(c.hp), KIT.hp);
     this.hud.setStamina(c.st, KIT.stamina);
     const alt = c.alt ?? 0;
-    if (alt === 1) this.hud.setWeapon(c.w, c.pops ?? 0, LOADOUT.confetti.charges, ALT_NAMES[1]);
+    const fizz = c.fizz ?? 0;
+    const ready = fizz >= FIZZ.min;
+    if (c.groom && c.w !== CORK_GUN) {
+      // the Groom with his bottle: its bubbles as the pips (combat.js FIZZ)
+      const r = alt ? 'R swaps' : `${c.corks} cork${c.corks === 1 ? '' : 's'}`;
+      this.hud.setWeapon(0, fizz, FIZZ.max, null, ready ? 'Bubbles · R pops the cork' : `Champagne · ${r}`);
+    } else if (alt === 1) this.hud.setWeapon(c.w, c.pops ?? 0, LOADOUT.confetti.charges, ALT_NAMES[1]);
     else if (alt === 2) this.hud.setWeapon(c.w, c.bq ? 0 : 1, 1, ALT_NAMES[2]);
     else this.hud.setWeapon(c.w, c.corks, KIT.corks);
+    // (the phone's swap button says what the Groom's R does now)
+    if (this.touch) {
+      this.swapBtn ??= document.querySelector('[data-touch="swap"]');
+      const label = c.groom && c.w !== CORK_GUN && (ready || !alt) ? (ready ? 'Pop' : 'Cork') : 'Swap';
+      if (this.swapBtn && this.swapBtn.textContent !== label) this.swapBtn.textContent = label;
+    }
     this.hud.setKills(this.net.teamKills());
     this.stats.kills = this.net.teamKills();
     this.stats.hp = c.hp;

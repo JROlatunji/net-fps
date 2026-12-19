@@ -136,7 +136,7 @@ function lockFailed() {
 
 function startSolo() {
   sound.unlock();
-  game.startSolo({ name: playerName(), hordeTarget: HORDE, startCp: CP, readable: READABLE });
+  game.startSolo({ name: playerName(), hordeTarget: HORDE, startCp: CP, readable: READABLE, char: settings.character });
   document.getElementById('pause-mode').textContent = 'Solo';
   hud.show();
   ui.hide();

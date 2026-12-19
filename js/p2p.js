@@ -73,8 +73,8 @@ export async function hostGame({ name, char, onStatus = () => {} }) {
 
   const myId = 'host';
   const world = createWorld({ seed: Math.floor(Math.random() * 2 ** 31) });
-  addPlayer(world, myId);
   const roster = { [myId]: { name: cleanName(name), color: COLORS[0], kills: 0, char: cleanChar(char) } };
+  addPlayer(world, myId, undefined, roster[myId].char);
   const players = new Map(); // id → { conn, queue: [inputs], ack, heard }
   let closed = false;
 
@@ -110,7 +110,7 @@ export async function hostGame({ name, char, onStatus = () => {} }) {
       p.heard = performance.now();
       if (m.t === 'hello') {
         roster[id] = { name: cleanName(m.name), color: roster[id]?.color ?? freeColor(), kills: roster[id]?.kills ?? 0, char: cleanChar(m.char) };
-        if (!world.players.has(id)) addPlayer(world, id); // at the current checkpoint, beside the others
+        if (!world.players.has(id)) addPlayer(world, id, undefined, roster[id].char); // at the current checkpoint, beside the others
       } else if (m.t === 'i' && Array.isArray(m.l)) {
         for (const [s, i] of m.l) {
           if (Number.isFinite(s) && s > p.ack && p.queue.length < 64) p.queue.push([s, i]);
