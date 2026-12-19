@@ -353,7 +353,7 @@ export class Scenery {
     this.castLast = time;
     const st = d.st;
     const t = d.t ?? 0;
-    const before = st === 'start' || st === 'walkup';
+    const before = d.explore || st === 'start' || st === 'walkup';
     const intro = st === 'intro';
     const guy = this.castGuy;
     const cart = this.castCart;
@@ -369,12 +369,12 @@ export class Scenery {
       else if (t < 4.8) {
         if (guy.name !== 'Startle' && guy.name !== 'Idle') guy.play('Startle', t - 2.2);
       } else want(guy, 'Walk', 0, Math.min(4, 5 / this.castGuyStep), true);
-      const gz = BLOCK_CART.z - run * 5;
+      const gz = BLOCK_CART.z - run * 5 - (d.explore ? 1.65 : 0);
       // (he vaults the police barriers, z 39.5..40 and 1.4 m tall, on his way)
-      const over = Math.max(0, 1 - ((gz - 39.75) / 0.9) ** 2);
+      const over = d.explore ? 0 : Math.max(0, 1 - ((gz - 39.75) / 0.9) ** 2);
       const back = intro && t > 2.2 ? 0.6 : 0;
       guy.root.position.set(BLOCK_CART.x - 1.54 - back, over * 1.55, gz);
-      guy.root.rotation.y = run > 0 ? Math.PI : 0;
+      guy.root.rotation.y = d.explore ? 1.1 : run > 0 ? Math.PI : 0;
     }
     if (cart) {
       cart.root.visible = d.sec <= 1;
@@ -405,7 +405,7 @@ export class Scenery {
   // The cart out front, and its guy: d.st and d.t tell where the intro is
   updateBlockCart(d, time) {
     this.updateCastIntro(d, time);
-    const before = d.st === 'start' || d.st === 'walkup';
+    const before = d.explore || d.st === 'start' || d.st === 'walkup';
     const green = !before && !(d.st === 'intro' && (d.t ?? 0) < 4.6);
     this.cartGlow.intensity = green && d.sec <= 1 ? 4 + Math.sin(time * 5) * 1.5 : 0;
   }
@@ -585,7 +585,7 @@ export class Scenery {
 
     // the objective marker, floating over the goal
     const g = d.goal;
-    this.marker.visible = Boolean(g) && d.st !== 'intro';
+    this.marker.visible = !d.explore && Boolean(g) && d.st !== 'intro';
     if (this.marker.visible) {
       this.marker.position.set(g[0], g[1] + 2.4 + Math.sin(time * 3) * 0.12, g[2]);
       this.marker.rotation.y = time * 2;

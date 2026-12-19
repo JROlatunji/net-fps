@@ -1,0 +1,140 @@
+// Visual layer for the walk-up. The shared simulation still owns every solid.
+import * as T from 'three';
+import { BOXES } from './level1.js';
+
+export function buildBlock(scene) {
+  const block = new T.Group();
+  scene.add(block);
+  let seed = 381;
+  const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const parts = [];
+  function box(x,y,z,w,h,d,color,tilt=0,roll=0) {
+    parts.push([new T.Matrix4().compose(new T.Vector3(x,y,z),
+      new T.Quaternion().setFromEuler(new T.Euler(tilt,0,roll)),new T.Vector3(w,h,d)), color]);
+  }
+  const iron='#1b1923', stone='#856354', gold='#ffd183';
+  // One shared pixel atlas for shop fascias, display windows and street signs.
+  const atlas=document.createElement('canvas');
+  atlas.width=1024; atlas.height=1024;
+  const g=atlas.getContext('2d');
+  const positions=[],uv=[];
+  let tile=0;
+  function panel(x,y,z,w,h,side,text,bg,ink) {
+    const u=tile%4*256,v=Math.floor(tile++/4)*64;
+    g.save();g.translate(u,v);
+    g.fillStyle=bg;g.fillRect(0,0,256,64);
+    if(text){
+      g.strokeStyle=ink;g.lineWidth=2;g.strokeRect(4,4,248,56);
+      g.fillStyle=ink;g.textAlign='center';g.font='900 39px sans-serif';
+      g.fillText(text,128,46,230);
+    }else{
+      g.fillStyle='#d4a066';g.fillRect(0,2,256,4);
+      for(let j=0;j<3;j++){
+        for(let k=0;k<45;k++){
+          g.fillStyle=['#805045','#ac7b47','#784548','#576052','#d19454'][Math.floor(rand()*5)];
+          g.fillRect(k*6,13+j*17+rand()*6,4,12);
+        }
+        g.fillStyle=iron;g.fillRect(0,24+j*17,256,3);
+      }
+      for(let k=0;k<6;k++){g.fillStyle=iron;g.fillRect(k*50,0,5,64)}
+    }
+    g.restore();
+    for(const [a,b] of [[0,0],[1,0],[1,1],[1,1],[0,1],[0,0]]){
+      positions.push(x+(side?0:(a-.5)*w),y+(.5-b)*h,z+side*(a-.5)*w);
+      uv.push((u+1+a*254)/1024,1-(v+1+b*62)/1024);
+    }
+  }
+  const shops=[['MOTT DELI','#144b43','#ffe192'],['LUCKY  8','#972638','#ffcf83'],
+    ['VINYL  NYC','#3c284c','#ff98c5'],['CITY DRUGS','#1b494c','#79ffe2'],
+    ['RAYS PIZZA','#882e23','#ffda94'],['EAST  MARKET','#114441','#b5eed7'],
+    ['BAGELS','#343344','#ffbd70'],['BARBER','#5d2030','#fff1c9']];
+  let index=0;
+  for(const {kind,min,max} of BOXES){
+    if(kind!=='building'||min.z< -44||max.z>44||!(min.x===7||max.x===-7))continue;
+    const s=min.x===7?1:-1,z=(min.z+max.z)/2,len=max.z-min.z,top=max.y;
+    const trim=(a,y,b,w,h,d,c,t=0)=>box(s*(7-a),y,z+b,w,h,d,c,t);
+    trim(.12,top-.35,0,.32,.23,len,iron);
+    trim(.09,top-.65,0,.22,.14,len,stone);
+    if(min.y===0){
+      const [name,bg,ink]=shops[index++%shops.length];
+      trim(.06,1.63,0,.16,3.26,len-.1,iron);
+      panel(6.84*s,1.34,z,len-.75,2.25,s,'','#392938');
+      trim(.28,2.76,0,.68,.24,len-.35,bg);
+      panel(6.36*s,2.78,z,Math.min(len-.4,6),.83,s,name,bg,ink);
+      for(const edge of [-1,1])trim(.12,1.62,edge*(len/2-.19),.26,3.25,.33,stone);
+      trim(.16,1.16,-s*len*.29,.12,2.32,1.26,iron);
+      trim(.23,1.45,-s*len*.29,.05,1.52,.98,'#36404a');
+      trim(.27,1,-s*(len*.29-.39),.08,.34,.05,gold);
+      if(len>6){
+        const b=len*.33;
+        trim(.8,3.94,b,1.65,1.05,.13,iron);
+        panel(s*6.18,3.94,z+b+.08,1.56,.94,0,name.split(' ')[0],bg,ink);
+      }
+    }
+    // Align lit panes to the existing four-metre facade UV grid.
+    const bays=[];
+    for(let t=Math.floor(min.z/4)*4+2;t<max.z-.7;t+=4){
+      if(t<min.z+.7)continue;
+      bays.push(t-z);
+      for(let y=5.36;y<top-.94;y+=3.5){
+        trim(.07,y-.91,t-z,.22,.13,1.91,stone);
+        trim(.035,y,t-z,.08,1.65,1.49,rand()<.38?['#ffbd69','#e38955','#ffda96'][Math.floor(rand()*3)]:'#232332');
+        trim(.09,y,t-z,.05,.1,1.5,iron);trim(.09,y,t-z,.05,1.65,.09,iron);
+      }
+    }
+    if(bays.length&&len>6){
+      const b=bays[0]+.6;
+      for(let y=4.33;y<top-1;y+=3.5){
+        trim(.63,y,b,1.26,.12,3.5,iron);
+        for(let i=0;i<12;i++)trim(1.2,y+.47,b-1.65+i*.3,.046,1,.046,iron);
+        trim(1.2,y+.96,b,.07,.075,3.5,iron);
+        if(y+3.5<top-1) for(const a of [.3,.95])trim(a,y+1.75,b,.07,.12,4.5,iron,-.89);
+      }
+    }
+  }
+  // Road markings, overhead festoon lighting and street-name blades.
+  for(const s of [-1,1]){
+    box(s*4.51,.038,0,.13,.08,87,'#837467');
+    box(s*.1,.014,0,.073,.01,86,'#b37f36');
+    for(let z=-39;z<40;z+=5)box(s*4.2,.018,z,.11,.01,2.6,'#b8ad93');
+  }
+  for(const z of [35,23,10,-5,-19,-32]){
+    for(let i=-8;i<=8;i++){
+      const x=i*.82,y=4.8+.026*x*x;
+      box(x,y,z,.86,.033,.033,iron,0,x*.052);
+      box(x,y-.1,z,.036,.19,.036,iron);
+      box(x,y-.24,z,.112,.155,.112,i%3?'#ffcf76':'#fff3c8');
+      if(i%2)box(x+.33,y-.29,z,.26,.45,.036,i%4===1?'#ce4643':'#e4ae5b');
+    }
+  }
+  for(const [z,name] of [[29,'MOTT ST'],[3,'GRAND ST'],[-33,'CANAL ST']]){
+    box(5.95,1.75,z,.08,3.5,.08,iron);
+    panel(5.68,3.26,z+.06,2.2,.52,0,name,'#135445','#f9f0d5');
+    panel(5.68,2.72,z+.06,1.75,.42,0,'ONE WAY  >','#161820','#f2eddd');
+  }
+  // Manhattan silhouettes and timber roof tanks outside playable space.
+  for(let i=0;i<48;i++){
+    const x=i<16?i*9-70:(i%2?1:-1)*(37+rand()*22),z=i<16?-87-rand()*14:48-rand()*117,h=16+rand()*43;
+    box(x,h/2,z,8,h,9,'#141929');
+    box(x,h+1,z,5,3,6,'#19192a');
+    for(let j=0;j<14;j++)box(x+(j%3-1)*2,h-2-3*Math.floor(j/3),z+4.52,1,.72,.03,rand()<.45?gold:'#495373');
+  }
+  for(const z of [36,5,-30]){
+    const x=12,base=Math.max(...BOXES.filter(b=>b.kind==='building'&&b.min.x===7&&b.min.z<=z&&b.max.z>=z).map(b=>b.max.y));
+    if(!Number.isFinite(base))continue;
+    for(const a of [-1,1])for(const b of [-1,1])box(x+a,base+1,z+b,.13,2,.13,iron);
+    for(const [rt,rb,h,y,c] of [[1.8,1.8,3.5,3.7,'#80513c'],[0,2,1.18,6,'#372f36'],...[2.2,3.7,5.2].map(v=>[1.83,1.83,.13,v,iron])]){
+      const m=new T.Mesh(new T.CylinderGeometry(rt,rb,h,10),new T.MeshLambertMaterial({color:c,flatShading:true}));
+      m.position.set(x,base+y,z);block.add(m);
+    }
+  }
+  const mesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshBasicMaterial(),parts.length);
+  parts.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,new T.Color(c))});
+  block.add(mesh);
+  const geo=new T.BufferGeometry();
+  geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+  const map=new T.CanvasTexture(atlas);map.colorSpace=T.SRGBColorSpace;map.magFilter=T.NearestFilter;
+  block.add(new T.Mesh(geo,new T.MeshBasicMaterial({map,side:T.DoubleSide})));
+  return block;
+}

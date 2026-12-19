@@ -97,7 +97,26 @@ const ui = new UI({
   onJoin: (server, password) =>
     startCoop((net) => net.joinGame({ listing: server.listing, name: playerName(), char: settings.character, password, onStatus: toast })),
 });
-ui.show('main');
+const nyc = params.has('nyc') && !BOT;
+if (nyc) {
+  ui.hide();
+  const { buildBlock } = await import('./nyc.js');
+  game.city = buildBlock(game.scene);
+  const cover = document.createElement('section');
+  cover.id = 'nyc';
+  cover.innerHTML = `<div><small>NYC &nbsp; / &nbsp; LEVEL 01 &nbsp; + &nbsp; STREET TEST</small>
+    <h1>Mott Street</h1>
+    <p>Start at the cart. Explore the block or fight your way<br> from the apartment to the bodega.</p>
+    <button id="walk">Explore freely</button> <button id="combat">Play the level</button>
+    <footer>${touch ? 'Landscape · Left thumb moves · Drag right side to look' : 'WASD to move · Mouse to look · Esc to pause'}</footer></div>`;
+  document.body.append(cover);
+  for (const id of ['walk','combat']) document.getElementById(id).onclick = () => {
+    game.explore = id === 'walk';
+    document.body.classList.toggle('exploring', game.explore);
+    cover.remove();
+    startSolo();
+  };
+} else ui.show('main');
 startNetRain(); // (the NET card's packet rain, see js/netrain.js)
 
 function lockPointer() {
@@ -187,6 +206,7 @@ function resume() {
 }
 
 function quitToMenu() {
+  if (nyc) return location.reload();
   state = 'menu';
   touch?.hide();
   if (document.pointerLockElement) document.exitPointerLock();

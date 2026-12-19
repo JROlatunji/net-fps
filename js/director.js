@@ -302,6 +302,7 @@ function pickSpawn(world, list, standing) {
 export function stepDirector(world, dt) {
   const d = world.dir;
   d.t += dt;
+  if (d.explore) return;
   if (d.cheers > 0) d.cheers = Math.max(0, d.cheers - dt);
   if (d.fade > 0) d.fade = Math.max(0, d.fade - dt);
   if (d.coolerT > 0) d.coolerT -= dt;
@@ -807,6 +808,7 @@ export function packDirector(world) {
   }
   return {
     st: d.stage,
+    ...(d.explore ? { explore: true } : {}),
     t: Math.round(d.t * 10) / 10,
     cp: world.checkpoint,
     sec: d.section,

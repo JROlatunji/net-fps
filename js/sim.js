@@ -560,10 +560,11 @@ export function worldEntities(world, ids = null) {
 // session shape net.js's hostGame returns (see Game.startCoop), driving the
 // same world through the same functions. The world ticks at the host's
 // netcode rate, timed by the inputs, so pausing (no inputs) pauses it.
-export function localSession({ name = 'Groom', hordeTarget = 0, seed = 1, startCp = -1, readable = false, char = null } = {}) {
-  const world = createWorld({ seed, hordeTarget, startCp, readable });
+export function localSession({ explore = false, name = 'Groom', hordeTarget = 0, seed = 1, startCp = -1, readable = false, char = null } = {}) {
+  const world = createWorld({ seed, hordeTarget: explore ? 0 : hordeTarget, startCp: explore ? 1 : startCp, readable });
+  if (explore) Object.assign(world.dir, { explore: true, teleport: -1, wait: -1, esb: 1 });
   const myId = 'solo';
-  addPlayer(world, myId, hordeTarget ? TEST_SPOT : startCp >= 0 ? CHECKPOINTS[startCp] : PLAYER_START, char);
+  addPlayer(world, myId, explore ? { x: 1.4, z: 43.3, yaw: .64 } : hordeTarget ? TEST_SPOT : startCp >= 0 ? CHECKPOINTS[startCp] : PLAYER_START, char);
   let acc = 0;
   return {
     myId,

@@ -273,7 +273,7 @@ export class Game {
   // net-fps's solo mode: a co-op host with nobody else in it (sim.js
   // localSession), on the same play path as co-op. opts: { name, bot, hordeTarget }
   startSolo(opts = {}) {
-    this.startCoop(localSession({ name: opts.name, hordeTarget: opts.hordeTarget, startCp: opts.startCp ?? -1, seed: opts.seed, readable: opts.readable, char: opts.char }));
+    this.startCoop(localSession({ explore: this.explore, name: opts.name, hordeTarget: opts.hordeTarget, startCp: opts.startCp ?? -1, seed: opts.seed, readable: opts.readable, char: opts.char }));
     this.readable = Boolean(opts.readable); // (the readable-horde test: wind-ups are heard)
     // (opts.bot may carry the weapon-pick test's pick and route: js/main.js)
     this.bot = opts.bot ? new Bot({ pick: opts.bot.pick, route: ROUTES[opts.bot.route] }) : null;
@@ -1230,9 +1230,12 @@ export class Game {
       const a = this.time * 0.04;
       this.camera.position.set(Math.sin(a) * 3, 3.2, 30 + Math.cos(a) * 4);
       this.camera.lookAt(0, 2.2, -10);
-      this.updateAttract(dt);
+      if (this.city) {
+        this.camera.position.set(2.8, 1.7, 43.1);
+        this.camera.lookAt(-4, 2.55, 31);
+      } else this.updateAttract(dt);
       this.updateChunks(dt);
-      this.scenery.update({ sec: 1, st: 'attract' }, dt, this.time, () => null, this.dogs, gateOn);
+      this.scenery.update(this.city ? { sec: 1, st: 'walkup', esb: 1 } : { sec: 1, st: 'attract' }, dt, this.time, () => null, this.dogs, gateOn);
     } else if (this.net && (!this.net.solo || this.active)) {
       // Co-op keeps running while paused (the others are still playing); solo pauses
       this.updatePlay(dt);
@@ -1262,7 +1265,7 @@ export class Game {
     this.ps1.begin();
     this.camera.layers.set(0);
     r.render(this.scene, this.camera);
-    if (this.mode === 'play') {
+    if (this.mode === 'play' && !this.explore) {
       r.autoClear = false;
       r.clearDepth();
       // A Color background forces a clear on every render, so drop it for the overlay pass
@@ -1673,7 +1676,8 @@ export class Game {
     else if (d.pr >= 0 && (d.st === 'breaker' || d.st === 'train')) meta = `${Math.round(d.pr * 100)}%`;
     if (d.ph === 'peak') meta = meta ? `${meta} · Horde` : 'Horde';
     // in a safe room: where you are, and what's next once you step out
-    if (d.sf) this.hud.setObjective(section, `Safe in ${ROOMS[d.rm]?.name ?? 'here'}. Step out when you're ready: ${st?.objective ?? ''}`, '');
+    if (d.explore) this.hud.setObjective('', '', '');
+    else if (d.sf) this.hud.setObjective(section, `Safe in ${ROOMS[d.rm]?.name ?? 'here'}. Step out when you're ready: ${st?.objective ?? ''}`, '');
     else this.hud.setObjective(section, st?.objective ?? '', meta);
     if (d.boss) this.hud.setObjectiveBar(d.boss[0] / d.boss[1], 'The Chili Dogfather', true);
     else if (d.cart && d.cart[5]) this.hud.setObjectiveBar(d.cart[4] / 1000, d.cart[6] ? 'The cart · rolling' : 'The cart · stay close');
@@ -1740,7 +1744,8 @@ export class Game {
     this.scene.fog.color.copy(a.c);
     this.scene.background.copy(a.c);
     this.scene.fog.near = a.near;
-    this.scene.fog.far = a.far;
+    if (this.city) this.city.visible = d.sec <= 1;
+    this.scene.fog.far = this.city?.visible ? a.far + 43 : a.far;
     this.moon.intensity = MOON.on + (MOON.out - MOON.on) * a.out;
     this.sky.intensity = SKY.on + (SKY.out - SKY.on) * a.out;
     // the flash light and the screen flash
