@@ -1,4 +1,5 @@
 import { Game } from './game.js';
+import { loadCast } from './cast.js';
 import { Hud } from './hud.js';
 import { Sound } from './audio.js';
 import { UI } from './ui.js';
@@ -41,6 +42,10 @@ function saveSettings(settings) {
     // Storage unavailable (private mode etc.); settings just won't persist.
   }
 }
+
+// The Wedding Roster models (js/cast.js) load first; any that don't load are
+// drawn with the older figures
+await loadCast().catch((error) => console.warn('cast: models not loaded', error));
 
 const canvas = document.getElementById('game');
 const hud = new Hud();

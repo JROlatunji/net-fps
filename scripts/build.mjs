@@ -8,10 +8,11 @@
 //   the chunks: NET imports it at run time from beside its own code, which no
 //   bundler can follow.
 // - the page and the styles.
+// - the Wedding Roster models (models/roster/*.glb, loaded by js/cast.js).
 //
 // scripts/dev.mjs (npm start) imports this to rebuild on every change.
 import { context, build } from 'esbuild';
-import { copyFileSync, mkdirSync, rmSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -23,6 +24,10 @@ function copyStatic() {
   mkdirSync(join(out, 'js'), { recursive: true });
   copyFileSync(join(root, 'index.html'), join(out, 'index.html'));
   for (const file of ['net_leaf.js', 'net_leaf_bg.wasm']) copyFileSync(join(leaf, file), join(out, 'js', file));
+  mkdirSync(join(out, 'models', 'roster'), { recursive: true });
+  for (const file of readdirSync(join(root, 'models', 'roster'))) {
+    if (file.endsWith('.glb')) copyFileSync(join(root, 'models', 'roster', file), join(out, 'models', 'roster', file));
+  }
 }
 
 const options = (dev) => ({

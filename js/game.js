@@ -31,6 +31,7 @@ import * as models from './models.js';
 import { Bot } from './bot.js';
 import { HD } from './hdmodels.js';
 import { PC } from './pcmodels.js';
+import { CAST_FPS, CastCrowd, CastFigure, bakeClip, castModel, frameAt, groundSpeed, reachTime } from './cast.js';
 
 const MAX_PITCH = Math.PI / 2 - 0.01;
 const WEAPON_LAYER = 1; // drawn in a second pass so the bottle never clips into walls
@@ -65,6 +66,45 @@ const DOG_MODELS = {
   6: { id: 'bomber' },
   9: { id: 'dogfather', height: 3.8 },
 };
+// The Wedding Roster hotdogs (cast.js, Dec 19), drawn in place of the
+// figures above wherever their model loaded. For each: its clips (walk,
+// attack, and a wind-up, a hold or an event's clip where it has one), where
+// in its attack clip the blow lands (s, from its import notes; the Frank's is
+// read off its claw: the frame its hands reach furthest), the joints its walk's
+// ground speed is read from, and a drawn height where it isn't the model's own.
+// The Dog Father's model is 6 m tall; it's drawn at the boss's old 3.8 m so it
+// matches where the game hits it (KINDS height 3.6). Its wind-up varies by
+// move (0.6 to 1.2 s), so its cane lands at an average 0.8 s.
+const FEET = ['Foot.L', 'Foot.R'];
+const CAST_DOGS = {
+  frank: { walk: 'Walk', attack: 'Claw', hands: ['Hand.L', 'Hand.R'], feet: FEET },
+  bruiser: { walk: 'Walk', attack: 'OverheadSlam', hit: 1.0, feet: FEET },
+  corndog: { walk: 'Walk', attack: 'Thrust', hit: 0.5, clang: 'Block', feet: FEET },
+  // winds up with its Windup loop; once it has someone, the CastReel from the
+  // throw (0.708 s), out to the far end (1.667 s), then reeling in slowly
+  lasso: { walk: 'Walk', attack: 'CastReel', wind: 'Windup', throw: 0.708, out: 1.667, reel: 2.708, feet: FEET },
+  // the Leap's crouch fills its wind-up (takeoff at 0.292 s), the rest its pounce
+  // (landing at 1.125 s), then it holds its pin
+  wiener: { walk: 'Gallop', attack: 'Leap', hit: 0.292, land: 1.125, hold: 'Pin', feet: ['FrontPaw.L', 'FrontPaw.R', 'RearPaw.L', 'RearPaw.R'], quad: true },
+  dogfather: { walk: 'Walk', attack: 'CaneSlam', hit: 1.125, windup: 0.8, summon: 'ShotCall', feet: FEET, height: 3.8 },
+};
+const CAST_MAX_RATE = 3; // a walk plays at most this fast; past it the feet slide
+const LOOPED = new Set(['idle', 'walk', 'wind', 'hold']);
+const _world = new THREE.Matrix4();
+// What a teammate's Wedding Roster figure plays for each of the game's moves
+// (combat.js: everyone has the same kit, so each character's closest clip).
+// block: its clip and where to hold it while the block is up. A heavy's
+// wind-up holds its swing's first frames.
+const CAST_MOVES = {
+  groom: { light: 'BottleSwing', heavy: 'BottleSwing', push: 'BottleSwing', cork: 'CorkShot' },
+  bestman: { light: 'BottleSwing', heavy: 'BottleSwing', push: 'BottleSwing', cork: 'CorkShot' },
+  manager: { light: 'ShieldBash', heavy: 'ShieldBash', push: 'ShieldBash', cork: 'DisapprovingGlare', block: ['Block', 0.667] },
+  crasher: { light: 'BottleSwing', heavy: 'FlailStrike', push: 'FlailStrike', cork: 'SpinningFlail' },
+  photo: { light: 'Snapshot', heavy: 'Burst', push: 'Flash', cork: 'Snapshot' },
+  caterer: { light: 'TrayBash', heavy: 'TrayBash', push: 'TrayBash', cork: 'SoupThrow' },
+  dj: { light: 'CableWhip', heavy: 'CableWhip', push: 'SpeakerPulse', cork: 'BassDrop' },
+};
+const MOVE_NAMES = ['', 'light', 'heavy', 'push', 'cork', 'cork', 'cork']; // (confetti and the bouquet toss: its shot)
 const MAX_CORPSES = 40; // fallen hotdogs playing their death clip
 const CORPSE_TIME = 2.2; // s: fall, lie there, sink away
 const ANIM_FPS = 15; // hotdogs and the bottle animate in stiff PS1 steps
@@ -489,6 +529,8 @@ export class Game {
       // (the rarer kinds need fewer slots)
       const n = kind <= 1 ? MAX_DOGS : kind === 10 ? 8 : 48;
       const style = DOG_MODELS[kind];
+      const cast = style && CAST_DOGS[style.id] && castModel(style.id);
+      if (cast) return this.castKind(kind, CAST_DOGS[style.id], cast, n);
       if (style) {
         // one instanced mesh per material and bone: each bone moves rigidly,
         // so a dog's pose is a matrix per bone (see drawRigged)
@@ -535,6 +577,18 @@ export class Game {
     this.shadows.frustumCulled = false;
     this.scene.add(this.shadows);
     this.dogs = new Map(); // id → what's drawn: { x, z, y, yaw, kind, state, flash, seen }
+  }
+
+  // A Wedding Roster hotdog kind: its crowd (cast.js) and its clips, baked
+  castKind(kind, spec, a, n) {
+    const crowd = new CastCrowd(a, n, (o) => this.lambert(o), this.scene);
+    const clips = { idle: bakeClip(a, 'Idle') };
+    for (const k of ['walk', 'attack', 'wind', 'hold', 'clang', 'summon']) if (spec[k]) clips[k] = bakeClip(a, spec[k]);
+    const size = spec.height ? spec.height / a.height : 1;
+    const walkSpeed = groundSpeed(clips.walk, spec.feet) * size;
+    const hit = spec.hit ?? (spec.hands ? reachTime(clips.attack, spec.hands) : null);
+    const shadow = KINDS[kind] ? KINDS[kind].radius / 0.32 : 1;
+    return { cast: { crowd, spec, clips, size, walkSpeed, hit }, scale: Math.min(2.5, shadow), max: n };
   }
 
   // The horde from a snapshot's packed array (see horde.js packHorde)
@@ -632,6 +686,11 @@ export class Game {
       _e.set(lean, d.yaw, roll, 'YXZ');
       _q.setFromEuler(_e);
       d.flash = Math.max(0, d.flash - dt * 6);
+      if (kind.cast) {
+        this.drawCastDog(kind, i, id, d, dt, t, phase);
+        if (d.state !== CLIMBING) shadows = this.dogShadow(shadows, kind, d.x, d.y, d.z);
+        continue;
+      }
       if (kind.rig) {
         // a rigged figure: its clip for what it's doing, then a matrix per bone
         let clip = dogClip(d.state, d.clip);
@@ -702,16 +761,29 @@ export class Game {
       c.t += dt;
       c.flash = Math.max(0, c.flash - dt * 6);
       const kind = this.dogKinds[c.kind];
-      if (c.t >= CORPSE_TIME || !kind?.rig) {
+      if (c.t >= CORPSE_TIME || !(kind?.rig || kind?.cast)) {
         this.corpses.splice(n, 1);
         continue;
       }
       if (counts[c.kind] >= kind.max) continue;
       const sink = Math.max(0, c.t - 1.6) * 1.6;
+      if (kind.cast) {
+        // (the roster has no death clips: it topples from its idle pose, a
+        // wiener dog onto its side)
+        const fall = Math.min(1, c.t / 0.45) ** 2;
+        const quad = kind.cast.spec.quad;
+        this.placeCast(kind, counts[c.kind]++, kind.cast.clips.idle, 0, c.x, c.y - sink + 0.12 * fall * kind.cast.size, c.z, c.yaw, quad ? 0 : -1.45 * fall, quad ? 1.4 * fall : 0, c.flash);
+        if (sink === 0) shadows = this.dogShadow(shadows, kind, c.x, c.y, c.z);
+        continue;
+      }
       this.drawRigged(kind, counts[c.kind]++, 'death', c.t, c.x, c.y - sink, c.z, c.yaw, 0, 0, c.flash);
       if (sink === 0) shadows = this.dogShadow(shadows, kind, c.x, c.y, c.z);
     }
     this.dogKinds.forEach((kind, k) => {
+      if (kind.cast) {
+        kind.cast.crowd.finish(counts[k]);
+        return;
+      }
       if (kind.rig) {
         for (const { mesh } of kind.rig.meshes) {
           mesh.count = counts[k];
@@ -771,6 +843,84 @@ export class Game {
     }
   }
 
+  // A Wedding Roster hotdog: the clip for its state (paced to its feet when
+  // walking, to the sim's blow when winding up), an event's clip over its idle
+  // or walk (a shield's block, the boss calling for backup), then placed
+  drawCastDog(kind, i, id, d, dt, t, phase) {
+    const c = kind.cast;
+    const s = c.spec;
+    const st = d.state;
+    let clip = 'idle';
+    let rate = 1;
+    if (st === SHAMBLING || st === CHASING || st === CLIMBING) clip = 'walk';
+    else if (st === WINDING) clip = c.clips.wind ? 'wind' : 'attack';
+    else if (st === LEAPING) clip = 'attack';
+    else if (st === HOLDING) clip = c.clips.hold ? 'hold' : 'attack';
+    else if (st === RECOVERING) clip = d.clip === 'attack' || d.clip === 'wind' || d.clip === 'hold' ? 'attack' : 'idle';
+    if (clip === 'walk' && st !== CLIMBING) {
+      // paced to the ground it covers; standing still, idle; backing off, backwards
+      // (the same holds against flicker as the older figures, see GAIT)
+      const gs = Math.abs(d.gs ?? 0);
+      if (d.gs > GAIT.MOVE) d.dir = 1;
+      else if (d.gs < -GAIT.MOVE) d.dir = -1;
+      let mode = gs < (d.clip === 'walk' ? GAIT.STILL : GAIT.MOVE) ? 0 : (d.dir ?? 1);
+      d.held = (d.held ?? 0) + dt;
+      if (d.mode !== undefined && mode !== d.mode && d.held < GAIT.HOLD) mode = d.mode;
+      if (mode !== d.mode) d.held = 0;
+      d.mode = mode;
+      if (!mode) clip = 'idle';
+      else rate = Math.min(CAST_MAX_RATE, gs / c.walkSpeed) * mode;
+    } else d.mode = undefined;
+    // the blow lands when the sim's does: the wind-up is paced to it, and a
+    // wiener dog's pounce to its landing
+    if (clip === 'attack' && c.hit && st === WINDING) rate = c.hit / (s.windup ?? KINDS[d.kind].windup);
+    if (clip === 'attack' && st === LEAPING && s.land) rate = (s.land - c.hit) / 0.7;
+    // an event's clip (a block, the boss's call) plays over idle or walking
+    if (d.extra) {
+      d.extra.t += dt;
+      const b = c.clips[d.extra.what];
+      if (!b || d.extra.t >= b.len || (clip !== 'idle' && clip !== 'walk')) d.extra = null;
+      else {
+        this.placeCast(kind, i, b, frameAt(b, d.extra.t, false), d.x, d.y, d.z, d.yaw, 0, 0, d.flash);
+        d.clip = null;
+        return;
+      }
+    }
+    if (clip !== d.clip) {
+      // (a crowd doesn't walk in step; a lasso's cast picks up at its throw)
+      d.clip = clip;
+      if (clip === 'walk') d.ct = (id * 0.37) % 1;
+      else if (clip === 'attack' && s.throw && st !== WINDING) d.ct = s.throw; // (after its Windup loop)
+      else d.ct = 0;
+    }
+    // a lasso holding someone: out to its loop's far end, then reeling in slowly
+    if (clip === 'attack' && st === HOLDING && s.out) rate = d.ct < s.out ? 1 : 0.25;
+    d.ct = (d.ct ?? 0) + dt * rate;
+    if (clip === 'attack' && st === HOLDING && s.reel) d.ct = Math.min(d.ct, s.reel);
+    const b = c.clips[clip];
+    if (clip === 'attack' && st === RECOVERING && d.ct >= b.len) d.clip = null; // swung: back to idle
+    const staggered = st === STAGGERED;
+    this.placeCast(kind, i, b, frameAt(b, d.ct, LOOPED.has(clip)), d.x, d.y, d.z, d.yaw, staggered ? -0.35 : 0, staggered ? Math.sin(t * 9 + phase) * 0.2 : 0, d.flash);
+  }
+
+  // A Wedding Roster hotdog into its kind's crowd at slot i: frame f of baked
+  // clip b, placed, faced (the models face +Z, the game's figures -Z), tipped
+  // by lean and roll, and flashed bright when hit
+  placeCast(kind, i, b, f, x, y, z, yaw, lean, roll, flash) {
+    const c = kind.cast;
+    _e.set(lean, yaw + Math.PI, roll, 'YXZ');
+    _world.compose(_v.set(x, y, z), _q.setFromEuler(_e), _s.setScalar(c.size));
+    _s.setScalar(1);
+    c.crowd.set(i, _world, b, f, flash);
+  }
+
+  // An event's clip on one hotdog (see drawCastDog)
+  castExtra(id, what) {
+    const d = this.dogs.get(id);
+    const kind = d && this.dogKinds[d.kind];
+    if (kind?.cast?.clips[what]) d.extra = { what, t: 0 };
+  }
+
   dogShadow(n, kind, x, y, z) {
     if (n >= MAX_DOGS) return n;
     _m.makeTranslation(x, y + 0.02, z);
@@ -782,7 +932,7 @@ export class Game {
   // A killed hotdog falls over where it died (the bomber just bursts)
   dropDog(e) {
     const kind = this.dogKinds[e.kind];
-    if (!kind?.rig || kind.rig.proto.id === 'bomber') return;
+    if (!(kind?.rig || kind?.cast) || kind.rig?.proto.id === 'bomber') return;
     const d = this.dogs.get(e.id);
     if (this.corpses.length >= MAX_CORPSES) this.corpses.shift();
     this.corpses.push({ kind: e.kind, x: d?.x ?? e.x, y: d?.y ?? e.y ?? 0, z: d?.z ?? e.z, yaw: d?.yaw ?? Math.atan2(-e.dx || 0, -e.dz || 1), t: 0, flash: 1 });
@@ -1482,6 +1632,7 @@ export class Game {
           this.hud.alert('The cure is cooking', 2.5);
           break;
         case 'clang':
+          this.castExtra(e.id, 'clang');
           this.sound.sfx('clang', mine(e) ? 1 : 0.4);
           break;
         case 'shielddown':
@@ -1510,6 +1661,7 @@ export class Game {
           if (e.id !== undefined) this.sound.sfx('alarm');
           break;
         case 'summon':
+          this.castExtra(e.id, 'summon');
           this.hud.alert('He called for backup', 2.5);
           this.sound.horde();
           break;
@@ -1899,9 +2051,13 @@ export class Game {
   createAvatar(char) {
     const group = new THREE.Group();
     const body = new THREE.Group();
-    const model = PC.build(PC.ids.includes(char) ? char : 'groom', 'act', { rig: true });
+    const id = PC.ids.includes(char) ? char : 'groom';
+    // the Wedding Roster figure where it loaded (cast.js), else the older one
+    const a = castModel(id);
+    const figure = a ? new CastFigure(a, (o) => this.lambert(o)) : null;
+    const model = figure ? figure.root : PC.build(id, 'act', { rig: true });
     model.rotation.y = Math.PI;
-    model.traverse((o) => {
+    if (!figure) model.traverse((o) => {
       if (!o.isMesh) return;
       for (const m of [o.material].flat()) {
         if (!m.userData.ps1) {
@@ -1916,7 +2072,7 @@ export class Game {
     aim.position.y = 1.4;
     group.add(body, aim);
     this.scene.add(group);
-    return { group, body, model, bones: model.userData.bones, aim, char, label: null, name: '', walk: 0, walkT: 0, speed: 0, hurt: 0, down: 0, hp: null };
+    return { group, body, model, figure, bones: model.userData.bones, aim, char, label: null, name: '', walk: 0, walkT: 0, speed: 0, hurt: 0, down: 0, hp: null };
   }
 
   // A player's figure (rigged by pcmodels.js: it faces +Z inside the avatar)
@@ -1925,6 +2081,7 @@ export class Game {
   // wind-up, blocking, struggling in a lasso, flinching when hurt and lying
   // down when downed. Bone rotations are on top of the figure's action pose.
   poseAvatar(av, e, c, dt) {
+    if (av.figure) return this.poseCastAvatar(av, e, c, dt);
     const B = av.bones;
     if (!B) return;
     for (const b of Object.values(B)) b.rotation.set(0, 0, 0);
@@ -2015,6 +2172,50 @@ export class Game {
     }
   }
 
+  // A Wedding Roster teammate (cast.js CastFigure): idle, walk and run by
+  // their speed, each move's clip (CAST_MOVES) played once when it starts,
+  // fast enough to fit the move (at most 2.5×), the Venue Manager's block held
+  // up while they block, a heavy's wind-up held at its swing's start. The
+  // figure steps in stiff 24 fps frames. With no clips for them: struggling in
+  // a lasso shakes the body, a hit tips it back, and down lays it on its back.
+  poseCastAvatar(av, e, c, dt) {
+    const F = av.figure;
+    const moves = CAST_MOVES[av.char] ?? CAST_MOVES.groom;
+    F.locomote(av.speed, av.back > 0.5);
+    let shake = 0;
+    if (c) {
+      const name = MOVE_NAMES[c.act] ?? '';
+      const clip = name && moves[name];
+      const started = name && (c.act !== av.act || c.actT < (av.actT ?? 0));
+      if (clip && started && F.has(clip)) {
+        const len = F.a.clips.get(clip).duration;
+        const time = ATTACKS[name]?.time ?? 0.6;
+        F.play(clip, Math.min(2.5, Math.max(1, len / Math.max(time, 0.6 * len))));
+      } else if (!c.act && c.ch > 0 && moves.heavy && F.has(moves.heavy)) {
+        F.play(moves.heavy, 1, F.a.clips.get(moves.heavy).duration * 0.25);
+      } else if (!c.act && c.blk && moves.block && F.has(moves.block[0])) {
+        F.play(moves.block[0], 1, moves.block[1]);
+      }
+      if (!c.blk && moves.block) F.release(moves.block[0]);
+      if (!c.ch && moves.heavy && F.move?.name === moves.heavy && F.move.hold !== null && !c.act) F.release(moves.heavy);
+      av.act = c.act;
+      av.actT = c.actT;
+      if (c.held) shake = Math.sin(this.time * 9) * 0.15;
+      if (av.hp !== null && c.hp < av.hp) av.hurt = 1;
+      av.hp = c.hp;
+      av.down = lerp(av.down, c.down || c.kd ? 1 : 0, 1 - Math.exp(-8 * dt));
+    }
+    av.hurt = Math.max(0, av.hurt - dt * 4);
+    av.body.rotation.set(-0.25 * av.hurt - 1.45 * av.down, 0, shake);
+    av.body.position.y = 0.18 * av.down;
+    // the clips in stiff steps
+    av.castT = (av.castT ?? 0) + dt;
+    if (av.castT >= 1 / CAST_FPS) {
+      F.update(av.castT);
+      av.castT = 0;
+    }
+  }
+
   setAvatarName(avatar, name) {
     if (avatar.name === name) return;
     avatar.name = name;
@@ -2042,7 +2243,9 @@ export class Game {
 
   removeAvatar(avatar) {
     this.scene.remove(avatar.group);
-    avatar.model.traverse((o) => {
+    // (a roster figure shares its model's geometry and textures: only its materials go)
+    if (avatar.figure) avatar.figure.dispose();
+    else avatar.model.traverse((o) => {
       if (!o.isMesh) return;
       o.geometry.dispose();
       for (const m of [o.material].flat()) {

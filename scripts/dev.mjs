@@ -80,11 +80,14 @@ const types = {
   '.css': 'text/css; charset=utf-8',
   '.map': 'application/json; charset=utf-8',
   '.wasm': 'application/wasm',
+  '.glb': 'model/gltf-binary',
 };
-// Only the built game is served: the page, its code, NET's wasm and the styles
+// Only the built game is served: the page, its code, NET's wasm, the styles
+// and the Wedding Roster models
 const servable = (rel) =>
   rel === 'index.html' ||
-  /^(js|css)[\\/][\w.-]+\.(js|css|map|wasm)$/.test(rel);
+  /^(js|css)[\\/][\w.-]+\.(js|css|map|wasm)$/.test(rel) ||
+  /^models[\\/]roster[\\/]\w+\.glb$/.test(rel);
 
 const pages = createServer({ cert: readFileSync(certFile), key: readFileSync(keyFile) }, (req, res) => {
   const path = decodeURIComponent(new URL(req.url, 'https://x').pathname);
