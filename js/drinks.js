@@ -5,7 +5,6 @@
 //   an objective fails, you're grabbed or pinned, Grace says "hotdog": a sip
 //   the boss's signature attack (the torch throw) lands: a shot
 //   a Cheers break after each objective: everyone drinks
-// The cooler in the apartment gives practice sips (they count too).
 
 export const WHY = {
   down: 'You went down',
@@ -15,9 +14,6 @@ export const WHY = {
   hotdog: 'Grace said "hotdog"',
   torch: 'Hit by the torch',
   cheers: 'Cheers!',
-  cooler: 'Practice sip',
-  confetti: 'Took the confetti cannon',
-  bouquet: 'Took the bouquet',
 };
 
 export function createDrinks() {

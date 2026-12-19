@@ -1,7 +1,4 @@
-// The weapon-and-route test (the Groom's "Build the test", Dec 17 2026):
-// in a safe room you pick a wedding prop and drink for it, and it takes the
-// cork gun's place (R swaps to it, as to the cork gun). Plain rules, no
-// three.js, run by combat.js in the shared sim.
+// Alternate weapon behaviour retained for older session snapshots. Level 1 no longer spawns weapon pickups.
 //
 //   The confetti cannon: a wide, short blast that throws a crowd back. It
 //   suits the street, where they come at you from every side.
@@ -14,8 +11,7 @@
 
 import { damageHotdog, inCone } from './horde.js';
 import { rayWall } from './geo.js';
-import { PICKS } from './level1.js';
-import { drink } from './drinks.js';
+
 
 export const TEST = {
   confetti: {
@@ -39,38 +35,13 @@ export const TEST = {
     knock: 1,
     toss: 0.35, // s of the throw
   },
-  pickReach: 1.1, // m from a pick to take it
+
 };
 
 export const ALT_CORK = 0;
 export const ALT_CONFETTI = 1;
 export const ALT_BOUQUET = 2;
 export const ALT_NAMES = ['Cork gun', 'Confetti cannon', 'Bouquet'];
-const WHY = [null, 'confetti', 'bouquet'];
-
-// E near a pick: take it (a sip), unless it's what you hold. True if taken.
-export function tryPick(world, p) {
-  const c = p.c;
-  let best = null;
-  let bestD = TEST.pickReach;
-  for (const k of PICKS) {
-    const d = Math.hypot(k.x - p.m.x, k.z - p.m.z);
-    if (d <= bestD && Math.abs(k.y - p.m.y) < 1.5) {
-      best = k;
-      bestD = d;
-    }
-  }
-  if (!best) return false;
-  if (c.alt === best.alt) return true; // (already yours: nothing to drink)
-  c.alt = best.alt;
-  c.pops = TEST.confetti.charges;
-  c.popT = 0;
-  c.bq = null;
-  world.events.push({ k: 'pick', p: p.id, alt: best.alt });
-  drink(world, p.id, 'sip', WHY[best.alt]);
-  return true;
-}
-
 // Every tick: confetti comes back, a bouquet in the air flies on
 export function stepAlt(world, p, dt) {
   const c = p.c;

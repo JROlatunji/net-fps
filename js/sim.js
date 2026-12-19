@@ -12,7 +12,7 @@
 // else in it: localSession() below drives the same world the host in net.js
 // drives.
 
-import { CHECKPOINTS, CRATES, GATE_NAMES, PICKUPS, PLAYER_START, SOLID, TEST_SPOT } from './level1.js';
+import { CHECKPOINTS, GATE_NAMES, PICKUPS, PLAYER_START, SOLID, TEST_SPOT } from './level1.js';
 import { boxes, eachBox, groundBase, setGates } from './geo.js';
 import { syncGates } from './nav.js';
 import { BOMBER, MAX_HORDE, clearHorde, createHorde, damageHotdog, packHorde, stepHorde } from './horde.js';
@@ -176,7 +176,7 @@ export function parseInput(v) {
 
 // --- The world ----------------------------------------------------------------
 // Everything the host decides: players (movement + combat), the horde, the
-// director's stage, crates and pickups, hazards, the checkpoint, drinks, and
+// director's stage, health pickups, hazards, the checkpoint, drinks, and
 // an event log the renderer turns into sounds, effects and subtitles.
 // Players' inputs go through applyInput as they arrive; the rest steps in
 // tickWorld at TICK.
@@ -209,7 +209,6 @@ export function createWorld({ seed = 1, hordeTarget = 0, startCp = -1, readable 
     rand: random(seed),
     players: new Map(), // id → { id, m: movement state, c: combat state, skSeen }
     horde: createHorde(),
-    crates: CRATES.map((c) => ({ ...c, used: false })),
     pickups: PICKUPS.map((c) => ({ ...c, used: false })),
     checkpoint: 0,
     wipeT: 0,
@@ -478,7 +477,6 @@ function placeAll(world, at) {
 
 function restartAtCheckpoint(world) {
   clearHorde(world.horde);
-  for (const crate of world.crates) crate.used = false;
   for (const k of world.pickups) k.used = false;
   restartDirector(world, world.checkpoint);
   syncGates(world.gates, boxes());
@@ -541,7 +539,7 @@ export function worldEntities(world, ids = null) {
   }
   out['h:0'] = { a: packHorde(world.horde) };
   const since = world.time - EVENT_SENT;
-  out['ev:0'] = { l: world.log.filter((e) => e.t >= since), wipe: world.wipeT > 0 || world.fail > 0 ? 1 : 0, crates: world.crates.map((c) => (c.used ? 1 : 0)) };
+  out['ev:0'] = { l: world.log.filter((e) => e.t >= since), wipe: world.wipeT > 0 || world.fail > 0 ? 1 : 0 };
   const hz = packHazards(world);
   out['d:0'] = {
     ...packDirector(world),

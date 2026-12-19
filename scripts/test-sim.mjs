@@ -39,7 +39,7 @@ function playthrough() {
   for (let step = 0; step < (MINUTES * 60) / STEP_DT; step++) {
     if (GOD) world.players.get('solo').c.hp = 150;
     if (step % 2 === 0) ents = worldEntities(world);
-    const input = bot.input({ me: ents.solo, c: ents['c:solo'], horde: ents['h:0'].a, d: ents['d:0'], crates: ents['ev:0'].crates, id: 'solo' }, STEP_DT);
+    const input = bot.input({ me: ents.solo, c: ents['c:solo'], horde: ents['h:0'].a, d: ents['d:0'], id: 'solo' }, STEP_DT);
     applyInput(world, 'solo', parseInput(input));
     acc += STEP_DT;
     while (acc >= TICK) {

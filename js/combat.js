@@ -14,7 +14,7 @@
 
 import { BOSS, HOLDING, STAGGERED, damageHotdog, inCone, rayHotdog } from './horde.js';
 import { rayWall } from './geo.js';
-import { ALT_CORK, TEST, fireAlt, packBouquet, stepAlt, tryPick } from './loadout.js';
+import { ALT_CORK, TEST, fireAlt, packBouquet, stepAlt } from './loadout.js';
 
 export const KIT = {
   hp: 150, // the Groom
@@ -113,7 +113,7 @@ export function createCombat(char) {
     useHeld: false, // E held now
     usePresses: 0, // E presses so far (the director counts them)
     dot: 0, // damage over time not yet dealt (clouds, fire, a pin)
-    alt: ALT_CORK, // the second weapon: the cork gun, or a prop picked in a safe room (loadout.js)
+    alt: ALT_CORK, // the second weapon: the cork gun
     pops: 0, // confetti blasts held
     popT: 0, // s towards the next one
     bq: null, // the bouquet, while it's in the air
@@ -121,7 +121,7 @@ export function createCombat(char) {
 }
 
 // Apply one input's combat part. `p` is { id, m (movement state), c (this) };
-// `world` gives the horde, events and crates.
+// `world` gives the horde and events.
 export function stepCombat(world, p, input) {
   const c = p.c;
   const dt = input.dt;
@@ -287,18 +287,7 @@ export function stepCombat(world, p, input) {
     }
   }
 
-  // E at a weapon pick: take it (and drink for it); at a cork crate: refill
-  // (corks, or confetti), once per checkpoint
-  if (!c.groom && usePressed && !tryPick(world, p)) {
-    for (const crate of world.crates) {
-      if (crate.used) continue;
-      if (Math.hypot(crate.x - p.m.x, crate.z - p.m.z) > crate.reach || Math.abs((crate.y ?? 0) - p.m.y) > 1.5) continue;
-      crate.used = true;
-      c.corks = KIT.corks;
-      c.pops = TEST.confetti.charges;
-      world.events.push({ k: 'refill', p: p.id });
-    }
-  }
+
 }
 
 function start(c, act) {

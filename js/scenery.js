@@ -2,14 +2,13 @@
 // level1.js drawn by its kind, the floors, the decor (the statue, the far
 // skyline), the lamps for the section you're in, and what the director moves
 // around: the cart, the taxis, the train and the gates, hazards (mustard
-// clouds, chili, the torch, the slam), pickups, cork
-// crates, the regular cart guy and his cart out front (the intro: it
+// clouds, chili, the torch, the slam), health pickups, the regular cart guy and his cart out front (the intro: it
 // shakes, then glows green), the safe rooms' red doors and the objective
 // marker. Static boxes are
 // merged per material, so the whole level is a few dozen draw calls.
 
 import * as THREE from 'three';
-import { BLOCK_CART, BOXES, COOLER, CRATES, DECOR, GROUNDS, PICKUPS, TORCH } from './level1.js';
+import { BLOCK_CART, BOXES, DECOR, GROUNDS, PICKUPS, TORCH } from './level1.js';
 import * as models from './models.js';
 import { CAST_FPS, CastActor, bakeClip, castModel, groundSpeed } from './cast.js';
 
@@ -17,7 +16,7 @@ import { CAST_FPS, CastActor, bakeClip, castModel, groundSpeed } from './cast.js
 const LOOK = {
   brick: { t: 'brick', s: 2 }, plaster: { t: 'plaster', s: 3 }, floorboards: { t: 'wood', s: 2 },
   roof: { t: 'tar', s: 4 }, stair: { t: 'concrete', s: 1.5 }, iron: { c: '#3a3230' }, rail: { c: '#26262a' },
-  wall: { t: 'concrete', s: 3 }, mbox: { t: 'cardboard', s: 0.8 }, cooler: { c: '#2a5aa0' },
+  wall: { t: 'concrete', s: 3 }, mbox: { t: 'cardboard', s: 0.8 },
   table: { t: 'wood', s: 1.5 }, couch: { c: '#6a2a2a' }, shelf: { t: 'wood', s: 1.5 }, bed: { c: '#c8c0b0' },
   vent: { t: 'steel', s: 1 }, tank: { t: 'wood', s: 2 }, barricade: { t: 'plywood', s: 4 },
   dumpster: { c: '#2c5a35' }, trash: { c: '#18181a' }, crates: { t: 'crate', s: 0.8 },
@@ -242,12 +241,6 @@ export class Scenery {
     });
     this.buildHazards();
     this.buildPickups();
-    const crateMat = this.game.lambert({ map: models.crateTexture() });
-    this.crates = CRATES.map((c) => {
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.6, 0.8), crateMat);
-      mesh.position.set(c.x, (c.y ?? 0) + 0.3, c.z);
-      return this.add(mesh);
-    });
     // the objective marker
     this.marker = new THREE.Mesh(
       new THREE.OctahedronGeometry(0.22, 0),
@@ -256,10 +249,6 @@ export class Scenery {
     this.marker.renderOrder = 10;
     this.marker.visible = false;
     this.scene.add(this.marker);
-    // the cooler's practice-sip glow
-    this.coolerGlow = new THREE.PointLight(0x80b0ff, 6, 4, 2);
-    this.coolerGlow.position.set(COOLER.x, COOLER.y + 1.2, COOLER.z);
-    this.scene.add(this.coolerGlow);
   }
 
   // facade UVs: one window bay per 4 m wide by 3.5 m tall
@@ -502,7 +491,6 @@ export class Scenery {
     this.updateBlockCart(d, time);
     this.updateLamps(d, time);
     // (intensity, not visible: showing or hiding a light rebuilds every shader)
-    this.coolerGlow.intensity = d.sec === 0 && (d.st === 'start' || d.st === 'walkup') ? 6 : 0;
     this.flame.scale.y = 1 + Math.sin(time * 11) * 0.08;
     if (this.water) this.water.material.map.offset.set(time * 0.01, time * 0.006);
 
@@ -575,7 +563,7 @@ export class Scenery {
       }
     }
 
-    // pickups and crates
+    // health pickups
     const pk = d.pk ?? [];
     this.pickups.forEach((m, i) => {
       m.visible = !pk[i];
@@ -592,7 +580,5 @@ export class Scenery {
     }
   }
 
-  setCrates(used) {
-    used?.forEach((u, i) => { if (this.crates[i]) this.crates[i].visible = !u; });
-  }
+
 }

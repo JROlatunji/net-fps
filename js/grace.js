@@ -9,7 +9,7 @@ export const LINES = {
   // the apartment (a safe room): the brief's line first
   start1: ['Grace', 'You\'ve had a hotdog every day since we landed. Go get one. And bring Bryce.'],
   start2: ['Grace', 'Warm up on the boxes if you like. Click to swing, hold it for a big one. Right click blocks.'],
-  start3: ['Grace', 'The cooler is for practice sips only. Your cart guy is out the front door.'],
+  start3: ['Grace', 'Your cart guy is out the front door.'],
   // out front, at the regular cart guy's cart (the intro, played)
   walk1: ['Grace', 'There he is. Same spot as always.'],
   cart1: ['Cart guy', 'The usual?'],

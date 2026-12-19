@@ -18,10 +18,10 @@
 // regular cart guy's cart, and that's where the hotdogs come from.
 
 import {
-  ARENA_ENTER, BLOCK_CART, BOSS_START, BREAKER, CAB, CART, CART_PATH, CART_PLATFORM, CHECKPOINTS, COOK, COOLER,
-  CROSSWALK, DUMMIES, FERRY_CART, MANHOLES, PICKS, PLATFORM, ROOF_WAVES, ROOMS, SPAWNS, STAGES, TAXI, TEST_SPOT, TAXI_LANES, TRAIN,
+  ARENA_ENTER, BLOCK_CART, BOSS_START, BREAKER, CAB, CART, CART_PATH, CART_PLATFORM, CHECKPOINTS, COOK,
+  CROSSWALK, DUMMIES, FERRY_CART, MANHOLES, PLATFORM, ROOF_WAVES, ROOMS, SPAWNS, STAGES, TAXI, TEST_SPOT, TAXI_LANES, TRAIN,
 } from './level1.js';
-import { TEST as LOADOUT } from './loadout.js';
+import { KIT } from './combat.js';
 import {
   BOMBER, BOSS, BRUISER, DUMMY, FRANK, KINDS, LASSO, SHIELD, WIENER,
   clearHorde, damageHotdog, spawnHotdog,
@@ -76,7 +76,7 @@ export function createDirector(world, { startCp = -1, test = 0 } = {}) {
     said: new Set(), lastSay: {}, phase: 'steady', phaseT: 0, cycleN: 0, queue: [], acc: 0,
     specialT: 12, rushT: 0, eliteDue: false, shieldDue: false, holdE: 0, cooking: false, done: false,
     lastJay: -99, taxiT: 2, taxiLane: 0, bossId: 0, next: null, nextT: 0,
-    teleport: -1, coolerT: 0, used: new Map(), test,
+    teleport: -1, used: new Map(), test,
     wait: -1, left: -1, room: -1, from: null, after: null,
   };
   world.dir = d;
@@ -159,6 +159,8 @@ function enter(world, stage, { restart = false, quiet = false, room = -1, from =
   const cp = CP_OF[stage];
   if (cp !== undefined && cp !== world.checkpoint) {
     world.checkpoint = cp;
+    // Guests resupply at checkpoints without detouring for ammo crates.
+    for (const { c } of world.players.values()) if (!c.groom) c.corks = KIT.corks;
     if (!restart) world.events.push({ k: 'checkpoint', cp });
   }
   // the cart: rolling on Canal St, parked on the platform below (already
@@ -305,7 +307,6 @@ export function stepDirector(world, dt) {
   if (d.explore) return;
   if (d.cheers > 0) d.cheers = Math.max(0, d.cheers - dt);
   if (d.fade > 0) d.fade = Math.max(0, d.fade - dt);
-  if (d.coolerT > 0) d.coolerT -= dt;
   const standing = [...world.players.values()].filter((p) => !p.c.down);
   if (d.test) {
     topUp(world, standing, d.test, 40, true);
@@ -346,7 +347,7 @@ export function stepDirector(world, dt) {
   drain(world, dt);
 }
 
-// E presses since the last look, per player (for the cooler and the ferry cart)
+// E presses since the last look, per player (for the ferry cart)
 function presses(d, p) {
   const seen = d.used.get(p.id) ?? 0;
   d.used.set(p.id, p.c.usePresses);
@@ -356,18 +357,10 @@ const near = (p, at, r, dy = 1.5) => Math.hypot(p.m.x - at.x, p.m.z - at.z) <= r
 
 const STAGE_STEP = {
   // the apartment (a safe room: see stepDirector)
-  start(world, d, dt, standing) {
+  start(world, d) {
     if (d.t > 1) once(world, 'start1');
     if (d.t > 10) once(world, 'start2');
     if (d.t > 19) once(world, 'start3');
-    for (const p of standing) {
-      // (a press at a weapon pick by the cooler is the pick's sip, not a practice one)
-      const atPick = PICKS.some((k) => near(p, k, LOADOUT.pickReach));
-      if (presses(d, p) > 0 && near(p, COOLER, COOLER.reach) && !atPick && d.coolerT <= 0) {
-        d.coolerT = 3;
-        drink(world, p.id, 'sip', 'cooler');
-      }
-    }
   },
   // out the front door to the cart: when everyone standing is out on the
   // sidewalk by it, the intro. (Out of the building: from just inside the

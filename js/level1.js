@@ -167,7 +167,7 @@ box('iron', -7, -6.04, 3.0, 3.2, 42.4, 44);
 box('rail', 5, 7, ROOF_Y, ROOF_Y + 1.0, 42.3, 42.4);
 export const STREET_LANDING = { x: -6.5, y: 3.2, z: 43.2 }; // (drop from here)
 
-// the rear fire escape (a side route, with a cork crate): floor 3's window,
+// the rear fire escape (a side route): floor 3's window,
 // a platform, 8 steps east, the roof
 box('iron', -7.7, -3, 9.4, 9.6, 64, 65.6);
 for (const s of steps('iron', EAST, -3, 64, 65.6, 9.6, 0.4, 0.5, 8)) box('rail', s.min.x, s.max.x, s.max.y, s.max.y + 1.0, 65.6, 65.7);
@@ -193,7 +193,6 @@ box('mbox', -7.5, -6.3, Y1, Y1 + 0.9, 45, 46.2, { style: 0 });
 box('mbox', -7.5, -6.5, Y1 + 0.9, Y1 + 1.6, 45.1, 46.1, { style: 1 });
 box('mbox', 1.8, 3.6, Y1, Y1 + 0.8, 62, 63.5, { style: 2 });
 box('mbox', -7.4, -5.8, Y1, Y1 + 0.7, 61.8, 63.4, { style: 0 });
-box('cooler', 2.6, 3.4, Y1, Y1 + 0.55, 46, 46.6);
 box('table', -2.5, -0.5, Y1, Y1 + 0.75, 59.5, 61);
 box('couch', -7.6, -6.6, 6.4, 7.2, 50, 53); // floor 2
 box('table', -4, -2, 6.4, 7.15, 56, 57.5);
@@ -712,13 +711,13 @@ SPAWNS.hold = SPAWNS.subway;
 SPAWNS.train = SPAWNS.subway;
 SPAWNS.boss = SPAWNS.island;
 
-// Health packs (+50, walk over one when hurt) and cork crates (E: refill),
+// Health packs (+50, walk over one when hurt),
 // on side routes and where you hold out
 export const PICKUPS = [
   { x: -11, y: 0, z: -42.5 }, // the safe rooms
   { x: -164, y: 0, z: -37.5 },
   { x: 400, y: 0, z: 371 },
-  { x: -21, y: 0, z: 6 }, // the west alley
+  { x: -21.6, y: 0, z: 6 }, // clear of the west alley fire escape
   { x: -13, y: BASEMENT_Y, z: -2 }, // the basement
   { x: -96, y: 0, z: -36.8 }, // the market
   { x: -124, y: 0, z: -72 }, // a north alley
@@ -729,33 +728,12 @@ export const PICKUPS = [
   { x: 434, y: 0, z: 300 },
   { x: 387, y: BAL, z: 300 }, // the balcony
 ];
-export const CRATES = [
-  { x: -6, y: 9.6, z: 64.9, reach: 1.8 }, // the rear fire escape
-  { x: 17.5, y: 0, z: -3, reach: 1.8 }, // the east alley
-  { x: -74, y: 0, z: -32.6, reach: 1.8 }, // the market
-  { x: -38, y: 0, z: -74, reach: 1.8 }, // a north alley
-  { x: -196, y: SUBWAY_Y, z: -73, reach: 1.8 }, // the platform
-  { x: 410, y: UP, z: -4.5, reach: 1.8 }, // the ferry's upper deck
-  { x: 385, y: 0, z: -8.5, reach: 1.8 }, // the ferry's lower deck
-  { x: 412, y: BAL, z: 278, reach: 1.8 }, // the balcony
-];
-
-// The training dummies (stacks of moving boxes) and the cooler, in the apartment
+// The training dummies (stacks of moving boxes), in the apartment
 export const DUMMIES = [
   { x: -5, y: Y1, z: 48.6, label: 'JANDALS' },
   { x: -2.8, y: Y1, z: 48.2, label: 'MARMITE' },
   { x: -1.4, y: Y1, z: 48.6, label: 'DO NOT OPEN (GRACE)' },
 ];
-export const COOLER = { x: 3, y: Y1, z: 47.2, reach: 1.4 };
-// The weapon picks (the weapon-and-route test): leaning on the apartment's
-// cooler (the apartment is also where a wipe on the block starts again, so
-// you can pick again there).
-// alt: 1 the confetti cannon, 2 the bouquet (loadout.js)
-export const PICKS = [
-  { x: 1.7, y: Y1, z: 46.3, alt: 1 },
-  { x: 3.3, y: Y1, z: 48.1, alt: 2 },
-];
-
 // Pathfinding regions (nav.js): the city, the ferry, the island
 export const NAV_REGIONS = [
   { id: 'city', minX: -216, maxX: 32, minZ: -95, maxZ: 73 },

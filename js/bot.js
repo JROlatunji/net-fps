@@ -6,11 +6,10 @@
 // What it does: follows the pathfinding grid (nav.js) to the objective the
 // director shows (d:0 goal); holds E where the objective wants it; fights
 // whatever is close (lights, heavies into a crowd, pushes when swarmed,
-// blocks wind-ups); mashes E when grabbed; steps out of hazards; refills at crates; uses Liquid Courage at
+// blocks wind-ups); mashes E when grabbed; steps out of hazards; uses Liquid Courage at
 // a peak and I Do when swamped or next to the boss.
 
 import { BOTTLE, CORK_GUN } from './combat.js';
-import { CRATES, PICKS } from './level1.js';
 import { BOSS, CLIMBING, PACKED, SHIELD, STAGGERED, WINDING } from './horde.js';
 import { nextStep } from './nav.js';
 import { clearLine } from './geo.js';
@@ -20,11 +19,7 @@ const MAX_PITCH = Math.PI / 2 - 0.01;
 const HZ_R = { 1: true, 2: true, 4: true }; // hazards to step out of (clouds, fire, the torch's circle)
 
 export class Bot {
-  // opts (the weapon-and-route test): pick (1 the confetti cannon, 2 the
-  // bouquet: take it in a safe room), route (waypoints to follow on the
-  // block before the breaker: level1.js ROUTES)
   constructor(opts = {}) {
-    this.pick = opts.pick ?? 0;
     this.routeAll = opts.route?.length ? opts.route : null;
     this.route = this.routeAll ? [...this.routeAll] : null;
     this.yaw = 0;
@@ -42,7 +37,7 @@ export class Bot {
     this.ferryPressed = 0;
   }
 
-  // v: { me (movement), c (combat c:<id>), horde (packed h:0), d (director d:0), crates (used flags), id }
+  // v: { me (movement), c (combat c:<id>), horde (packed h:0), d (director d:0), id }
   input(v, dt) {
     const { me, c, d } = v;
     const horde = v.horde ?? [];
@@ -142,17 +137,8 @@ export class Bot {
       while (this.route.length && Math.hypot(this.route[0].x - me.x, this.route[0].z - me.z) < 1.6 && Math.abs(this.route[0].y - me.y) < 1.6) this.route.shift();
       if (this.route.length && (d.st === 'block' || (d.sf && d.rm === 1))) goal = this.route[0];
     }
-    // the test's pick: one of the props by the cooler, E to take it
-    let pickAt = null;
-    if (this.pick && alt !== this.pick) {
-      pickAt = PICKS.find((k) => k.alt === this.pick && Math.hypot(k.x - me.x, k.z - me.z) < 15 && Math.abs(k.y - me.y) < 1.5) ?? null;
-      if (pickAt) {
-        goal = { x: pickAt.x, y: pickAt.y, z: pickAt.z };
-        if (Math.hypot(pickAt.x - me.x, pickAt.z - me.z) < 0.9) out.use = (Math.floor(this.time * 10) & 1) === 0;
-      }
-    }
     const atGoal = goal && Math.hypot(goal.x - me.x, goal.z - me.z) < 0.9 && Math.abs(goal.y - me.y) < 1.2;
-    if (d.hold && atGoal && !pickAt) {
+    if (d.hold && atGoal) {
       if (d.st === 'ferry') {
         // one press starts the cook
         this.ferryPressed = (this.ferryPressed + 1) % 20;
@@ -161,10 +147,6 @@ export class Bot {
         out.use = true;
       }
     }
-    // a cork crate close by, when out of corks
-    const crateI = c.corks < 2 ? CRATES.findIndex((k, i) => !v.crates?.[i] && Math.hypot(k.x - me.x, k.z - me.z) < 1.6 && Math.abs(k.y - me.y) < 1.4) : -1;
-    if (crateI >= 0 && !out.use) out.use = (Math.floor(this.time * 10) & 1) === 0;
-
     // standing in a hazard: step out of it
     let flee = null;
     const hz = d.hz ?? [];

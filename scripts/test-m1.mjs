@@ -4,7 +4,7 @@
 //
 //   1. The main menu loads without console errors.
 //   2. Real input: keys and mouse go through the game's own input code and
-//      change the shared sim (light, heavy, block, push, swap, cork, crate).
+//      change the shared sim (light, heavy, block, push, swap, cork).
 //   3. A play-through: the test bot (?bot=1) fights the test street for a
 //      while; it must kill hotdogs, take hits, and the world must keep going.
 //   4. Frame rate with 250 hotdogs (?bot=1&horde=250).
@@ -164,18 +164,7 @@ try {
     await sleep(100);
     check('input: one cork a second', (await c()).corks === 5);
 
-    // walk to the cork crate and press E
-    await page.evaluate(() => {
-      const p = window.__game.net.world.players.get('solo');
-      p.m = { ...p.m, x: 16, z: 9.8 };
-    });
-    await page.keyboard.down('KeyE');
-    await sleep(100);
-    await page.keyboard.up('KeyE');
-    const refilled = await c();
-    check('input: E at the crate refills corks to 6', refilled.corks === 6);
-    const crateUsed = await page.evaluate(() => window.__game.net.world.crates[0].used);
-    check('crate: used once per checkpoint', crateUsed === true);
+    check('no ammo crates', await page.evaluate(() => !window.__game.net.world.crates));
     await page.screenshot({ path: join(RESULTS, '2-cork-gun.png') });
     check('input: no console errors', errors.length === 0, errors.slice(0, 3).join(' | '));
     report.errors.push(...errors.map((e) => `input: ${e}`));

@@ -13,11 +13,8 @@ import { IS_TOUCH, TouchControls } from './touch.js';
 //   ?bot=1      start solo at once with the test bot playing (js/bot.js)
 //   ?horde=250  keep that many hotdogs alive (the frame-rate test)
 //   ?cp=3       start solo at checkpoint 3 (0 the apartment … 8 before the boss; for playtesting)
-//   ?bot=1&pick=2&route=roofs  the weapon-pick test: the bot takes a prop (1 the
-//               confetti cannon, 2 the bouquet) and the roofs (or route=street)
 const params = new URLSearchParams(location.search);
 const BOT = params.has('bot');
-const BOT_PICK = Number(params.get('pick')) || 0;
 const BOT_ROUTE = params.get('route') ?? '';
 const HORDE = Number(params.get('horde')) || 0;
 // the readable-horde test (Dec 17, not approved): hotdogs circle, at most one swings from out of view, wind-ups are heard
@@ -258,7 +255,7 @@ document.addEventListener('keydown', (e) => {
 
 // The test bot: straight into solo, no pointer lock needed
 if (BOT) {
-  game.startSolo({ name: 'Test bot', bot: { pick: BOT_PICK, route: BOT_ROUTE }, hordeTarget: HORDE, startCp: CP, readable: READABLE });
+  game.startSolo({ name: 'Test bot', bot: { route: BOT_ROUTE }, hordeTarget: HORDE, startCp: CP, readable: READABLE });
   hud.show();
   ui.hide();
   state = 'playing';

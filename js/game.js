@@ -17,7 +17,7 @@ import { buildBlock } from './nyc.js';
 
 import * as THREE from 'three';
 import { PLAYER, STEP_DT, localSession } from './sim.js';
-import { BREAKER, CAB, COOLER, CRATES, FERRY_CART, GATE_NAMES, GROUNDS, MANHOLES, PICKS, PLAYER_START, ROOMS, ROUTES, SECTION_NAMES, STAGES } from './level1.js';
+import { BREAKER, CAB, FERRY_CART, GATE_NAMES, GROUNDS, MANHOLES, PLAYER_START, ROOMS, ROUTES, SECTION_NAMES, STAGES } from './level1.js';
 import { ALT_NAMES, TEST as LOADOUT } from './loadout.js';
 import {
   BRUISER, CHASING, CLIMBING, DUMMY, HOLDING, KINDS, LEAPING, PACKED, RECOVERING, SHAMBLING, STAGGERED, WINDING, createHorde, spawnHotdog,
@@ -276,8 +276,8 @@ export class Game {
   startSolo(opts = {}) {
     this.startCoop(localSession({ explore: this.explore, name: opts.name, hordeTarget: opts.hordeTarget, startCp: opts.startCp ?? -1, seed: opts.seed, readable: opts.readable, char: opts.char }));
     this.readable = Boolean(opts.readable); // (the readable-horde test: wind-ups are heard)
-    // (opts.bot may carry the weapon-pick test's pick and route: js/main.js)
-    this.bot = opts.bot ? new Bot({ pick: opts.bot.pick, route: ROUTES[opts.bot.route] }) : null;
+    // (opts.bot may carry the route: js/main.js)
+    this.bot = opts.bot ? new Bot({ route: ROUTES[opts.bot.route] }) : null;
     this.hud.setMode((this.bot ? 'Solo · test bot' : 'Solo') + (this.readable ? ' · readable horde' : ''));
   }
 
@@ -903,26 +903,16 @@ export class Game {
   }
 
   // ---------- The test's props in the world (js/loadout.js) ----------
-  // The picks (spinning slowly where you take them, by the cooler) and any bouquet in flight, each player's own
+  // Bouquet flight for legacy snapshots
   updateProps(view, dt) {
-    if (!this.pickMeshes) {
-      const mat = this.lambert({ vertexColors: true });
-      const geo = [null, models.confettiCannon(), models.bouquetHead()];
-      this.pickMeshes = PICKS.map((k) => {
-        const m = new THREE.Mesh(geo[k.alt], mat);
-        m.position.set(k.x, k.y + 1.0, k.z);
-        m.scale.setScalar(k.alt === 2 ? 2.2 : 1.8);
-        this.scene.add(m);
-        return m;
-      });
-      this.flying = new Map(); // player id -> the bouquet head mesh
-      this.flyGeo = geo[2];
-      this.flyMat = mat;
-    }
-    for (const m of this.pickMeshes) m.rotation.y += dt * 1.2;
     const seen = new Set();
     for (const [key, c] of Object.entries(view)) {
       if (!key.startsWith('c:') || !c?.bq) continue;
+      if (!this.flying) {
+        this.flying = new Map();
+        this.flyGeo = models.bouquetHead();
+        this.flyMat = this.lambert({ vertexColors: true });
+      }
       seen.add(key);
       let m = this.flying.get(key);
       if (!m) {
@@ -935,7 +925,7 @@ export class Game {
       m.position.set(c.bq[0] / 100, c.bq[1] / 100, c.bq[2] / 100);
       m.rotation.x += dt * 14;
     }
-    for (const [key, m] of this.flying) if (!seen.has(key)) m.visible = false;
+    for (const [key, m] of this.flying ?? []) if (!seen.has(key)) m.visible = false;
   }
 
   // ---------- The Groom's weapons, first person ----------
@@ -1323,7 +1313,7 @@ export class Game {
           net.input({ f: 0, s: 0, yaw: this.yaw, pitch: this.pitch, dt: STEP_DT });
           continue;
         }
-        input = this.bot.input({ me: view[net.myId], c: view[`c:${net.myId}`], horde: view['h:0']?.a ?? [], d: view['d:0'], crates: view['ev:0']?.crates, id: net.myId }, STEP_DT);
+        input = this.bot.input({ me: view[net.myId], c: view[`c:${net.myId}`], horde: view['h:0']?.a ?? [], d: view['d:0'], id: net.myId }, STEP_DT);
         this.yaw = input.yaw;
         this.pitch = input.pitch;
       } else if (this.active) {
@@ -1456,9 +1446,6 @@ export class Game {
         case 'rush':
           this.hud.alert(e.pack ? 'Horde incoming · Bruisers' : 'Horde incoming', 3);
           this.sound.horde();
-          break;
-        case 'refill':
-          if (mine(e)) this.sound.refill();
           break;
         // --- the test's props (js/loadout.js) ---
         case 'confetti':
@@ -1660,8 +1647,7 @@ export class Game {
       }
     }
     this.sound.place?.(null);
-    // the crates: shown until used
-    this.scenery.setCrates(ev.crates);
+
   }
 
   updateHud(view) {
@@ -1730,23 +1716,11 @@ export class Game {
     else if (d.st === 'breaker' && near(BREAKER, BREAKER.reach + 0.6)) prompt = 'Hold E · the breaker';
     else if (d.st === 'train' && near(CAB, CAB.reach + 0.6)) prompt = 'Hold E · drive the train';
     else if (d.st === 'ferry' && d.tm < 0 && near(FERRY_CART, 2.4)) prompt = 'E · start the cure cooking';
-    else if (!c.groom && PICKS.some((k) => near(k, LOADOUT.pickReach))) {
-      // the test's picks: by the apartment's cooler
-      const k = PICKS.find((q) => near(q, LOADOUT.pickReach));
-      const name = ALT_NAMES[k.alt].toLowerCase();
-      prompt = (c.alt ?? 0) === k.alt ? `You have the ${name}` : `E · take the ${name} (a sip)`;
-    } else if (d.st === 'start' && near(COOLER, COOLER.reach)) prompt = 'E · a practice sip';
-    else {
-      const crates = view['ev:0']?.crates ?? [];
-      const crate = CRATES.find((k, i) => !crates[i] && near(k, k.reach));
-      if (crate) prompt = c.corks < KIT.corks ? 'E · refill corks' : 'Cork crate · come back when you need corks';
-    }
     this.groomUse = !d.explore && !!c.groom && !c.down && !!(c.held ||
       (d.st === 'breaker' && near(BREAKER, BREAKER.reach)) ||
       (d.st === 'train' && near(CAB, CAB.reach)) ||
-      (d.st === 'ferry' && d.tm < 0 && near(FERRY_CART, 2)) ||
-      (d.st === 'start' && near(COOLER, COOLER.reach)));
-    if (c.groom && prompt) prompt = /cork/i.test(prompt) ? null : prompt.replace(/\bE\b/g, 'Attack');
+      (d.st === 'ferry' && d.tm < 0 && near(FERRY_CART, 2)));
+    if (c.groom && prompt) prompt = prompt.replace(/\bE\b/g, 'Attack');
     this.hud.prompt(c.down ? null : prompt);
   }
 
