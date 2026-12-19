@@ -43,11 +43,9 @@ export const KIT = {
 // out to `range` m in a cone `half` either side of the view, up to `hits`
 // hotdogs, each taking dmg + perBubble × bubbles, less with distance (down
 // to `far` of it at the cone's end), staggered and thrown back. All the
-// bubbles go. With too few bubbles, R draws the cork gun from the bottle hand
-// for one shot (a cork, as the cork gun's), or swaps to a picked prop as
-// before. TEST numbers, not yet approved.
+// bubbles go. A swing that exceeds capacity destroys the bottle.
 export const FIZZ = {
-  max: 10, light: 1, heavy: 2, min: 3,
+  max: 10, warning: 8, selfDamage: 25, replaceTime: 1, light: 1, heavy: 2, min: 3,
   range: 8, half: (60 / 2) * (Math.PI / 180), hits: 8,
   dmg: 30, perBubble: 15, far: 0.5, stagger: 0.8, knock: 3,
 };
@@ -180,6 +178,13 @@ export function stepCombat(world, p, input) {
     return;
   }
 
+  if (c.groom && c.swapT > 0) {
+    c.swapT = Math.max(0, c.swapT - dt);
+    c.atk = input.atk;
+    c.swSeen = input.sw;
+    return;
+  }
+
   // stamina comes back after a second without spending
   c.stWait -= dt;
   if (c.stWait <= 0) c.st = Math.min(KIT.stamina, c.st + KIT.staminaRegen * dt);
@@ -187,21 +192,14 @@ export function stepCombat(world, p, input) {
   // R: swap weapons (a counter, so a press is never lost or doubled: one
   // pressed mid-swing waits for the swing to end)
   if (c.groom && input.sw !== c.swSeen && c.w === BOTTLE) {
-    // the Groom's R, from the bottle: pop the cork with enough bubbles, else
-    // a shot from his cork gun, or (with a picked prop) the swap as before.
-    // (A press mid-swing waits for it to end.)
+    // Wait for a swing to finish. Low pressure never fires a different weapon.
     if (c.act === NONE && c.swapT === 0) {
       c.swSeen = input.sw;
-      if (c.fizz >= FIZZ.min) start(c, POP);
-      else if (c.alt !== ALT_CORK) {
-        c.w = CORK_GUN;
-        c.swapT = KIT.swap;
+      if (c.fizz >= FIZZ.min) {
         c.charge = 0;
         c.queued = false;
-      } else if (c.corks > 0) {
-        c.corks--;
-        start(c, SHOT);
-      } else world.events.push({ k: 'nope', p: p.id, what: 'corks' });
+        start(c, POP);
+      } else world.events.push({ k: 'nope', p: p.id, what: 'bubbles' });
     }
   } else if (input.sw !== c.swSeen && (c.act === NONE || c.act === CORK)) {
     c.swSeen = input.sw;
@@ -225,6 +223,7 @@ export function stepCombat(world, p, input) {
       else if (c.act === SHOT) fireCork(world, p, input);
       else if (c.act !== CORK) swing(world, p, a, NAMES[c.act]);
     }
+    if (c.down || (c.groom && c.swapT > 0)) { c.swSeen = input.sw; return; }
     if (c.actT >= a.time) c.act = NONE;
   }
 
@@ -290,7 +289,7 @@ export function stepCombat(world, p, input) {
 
   // E at a weapon pick: take it (and drink for it); at a cork crate: refill
   // (corks, or confetti), once per checkpoint
-  if (usePressed && !tryPick(world, p)) {
+  if (!c.groom && usePressed && !tryPick(world, p)) {
     for (const crate of world.crates) {
       if (crate.used) continue;
       if (Math.hypot(crate.x - p.m.x, crate.z - p.m.z) > crate.reach || Math.abs((crate.y ?? 0) - p.m.y) > 1.5) continue;
@@ -324,7 +323,14 @@ function swing(world, p, a, cause) {
   // the Groom's bottle shakes up bubbles with every hotdog it hits
   if (p.c.groom && (cause === 'light' || cause === 'heavy') && hits.length) {
     const was = p.c.fizz;
-    p.c.fizz = Math.min(FIZZ.max, p.c.fizz + FIZZ[cause] * hits.length);
+    const next = was + FIZZ[cause] * hits.length;
+    if (next > FIZZ.max) {
+      Object.assign(p.c, { fizz: 0, act: NONE, queued: false, charge: 0, blk: false, swapT: FIZZ.replaceTime });
+      world.hurt(p, FIZZ.selfDamage, m.x, m.z, true);
+      world.events.push({ k: 'bottleBurst', p: p.id, x: m.x, y: m.y, z: m.z, yaw: m.yaw });
+      return;
+    }
+    p.c.fizz = next;
     if (was < FIZZ.min && p.c.fizz >= FIZZ.min) world.events.push({ k: 'fizzready', p: p.id });
   }
 }

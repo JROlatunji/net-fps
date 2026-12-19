@@ -740,3 +740,37 @@ body.touch-playing #hud-down .down-title { font-size: 48px; }
 @media(max-width:550px){#nyc {align-items:end;padding-bottom:12vh;background:linear-gradient(transparent,#080b16fa 78%)}#nyc button{font-size:14px;padding:12px}}
 .exploring #hud-objective,.exploring #crosshair,.exploring #touch .touch-btn:not(.touch-jump):not(.touch-pause){display:none}
 .exploring #touch .touch-look{width:55%}
+
+/* The Groom spends bottle pressure. Keep his three actions clear of the HUD. */
+.groom:not(.exploring) #touch .touch-btn:not(.touch-attack):not(.touch-swap):not(.touch-jump),
+.groom .hud-bottom-right .skills, .groom .hud-bottom-right .hud-label,
+.groom .hud-top-left { display: none; }
+.groom .hud-bottom-right { --fizz: #ffe598; }
+.groom.pop-ready .hud-bottom-right { --fizz: #66f2da; }
+.groom.pop-danger .hud-bottom-right { --fizz: #ff745d; }
+.groom .weapon-name { color:var(--fizz); font-variant-numeric:tabular-nums; }
+.groom .corks { gap:4px; }
+.groom .corks i { box-sizing:border-box; width:12px; height:12px; border-radius:50%; border:1px solid #fff8; background:#101923a8; }
+.groom .corks i.on { border-color:var(--fizz); background:radial-gradient(circle at 32% 26%, white 0 13%,transparent 19%),var(--fizz); box-shadow:0 0 6px #fce39844; }
+.groom.touch-playing .hud-top-right { display:none; }
+.groom.touch-playing .hud-bottom-right { top:12px; padding:6px 10px; border-radius:10px; background:#090e19ad; }
+.groom.touch-playing .hud-bottom-right .weapon-name { font-size:16px; }
+.groom .touch-btn { background:#0d122299; font-weight:700; }
+.groom .touch-btn.down { background:#ffffff66; }
+.groom .touch-swap { width:68px; height:68px; bottom:110px; opacity:.65; }
+.groom.pop-ready .touch-swap { opacity:1; border-color:#66f2da; background:#14655ac9; }
+.groom.pop-danger .touch-swap { background:#9d301fe0; border-color:#ffae77; box-shadow:0 0 16px #ff5d3977; }
+@media(max-width:700px) {
+  .groom .corks i { width:9px; height:9px; }
+  .groom .corks { gap:3px; }
+  .groom.touch-playing .hud-bottom-right .weapon-name { font-size:14px; }
+}
+.groom.touch-playing .hud-bottom-left { width:min(23vw,200px); }
+.groom.touch-playing #hud-objective { top:12px; width:40vw; }
+.groom.touch-playing #hud-objective .obj-text { font-size:clamp(12px,1.6vw,15px); }
+.groom.touch-playing .hud-bottom-right { padding:5px 7px; }
+.groom.touch-playing .corks i { width:min(1.45vw,12px);height:min(1.45vw,12px); }
+@media(max-width:620px) {
+  .groom.touch-playing .hud-bottom-right .weapon-name { font-size:12px; }
+  .groom.touch-playing #hud-objective { width:36vw; }
+}

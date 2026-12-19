@@ -291,6 +291,7 @@ export class Game {
     this.yaw = PLAYER_START.yaw ?? 0;
     this.pitch = 0;
     this.swapCount = this.courageCount = this.idoCount = this.skipCount = 0;
+    this.groomUse = false;
     this.stage = '';
     this.hud.clearDrinks();
     this.hitstop = this.shake = this.hurtT = this.downT = 0;
@@ -332,6 +333,7 @@ export class Game {
   toMenu() {
     this.setActive(false);
     this.leaveSession();
+    document.body.classList.remove("groom", "pop-ready", "pop-danger");
     this.mode = 'attract';
     this.clearEffects();
     this.dogs.clear();
@@ -1003,6 +1005,7 @@ export class Game {
     if (this.fp) this.fpHolder.visible = groomView;
     this.fpOn = groomView;
     if (groomView) {
+      this.fpHolder.visible = !c.sw;
       this.bottle.visible = this.gun.visible = this.sleeve.visible = false;
       this.props[1].visible = this.props[2].visible = false;
       this.updateGroomView(c, dt);
@@ -1206,9 +1209,12 @@ export class Game {
       side = m.s;
       sprint = sprint || m.sprint;
     }
-    const atk = this.mouseDown || Boolean(held?.atk);
+    const attacking = this.mouseDown || Boolean(held?.atk);
+    const interact = this.combat?.groom && this.groomUse && attacking;
+    // Keep swinging while powering the breaker or driving the train.
+    const atk = attacking;
     // E (or Use) pressed (counted as sk too: the sim no longer uses it)
-    const use = k.has('KeyE') || Boolean(held?.use);
+    const use = interact || k.has('KeyE') || Boolean(held?.use);
     if (use && !this.usePrev) this.skipCount++;
     this.usePrev = use;
     const blk = this.blocking || Boolean(held?.blk);
@@ -1473,7 +1479,13 @@ export class Game {
         // --- Milestone 2: the director's events ---
         case 'say': {
           const line = LINES[e.id];
-          if (line) this.hud.say(line[0], line[1]);
+          if (line) {
+            let text = line[1];
+            if (this.combat?.groom) {
+              text = e.id === 'start2' ? 'Hit enemies to build bubbles. Pop at 3 to 10. Go over 10 and it blows!' : text.replace(/\bE\b/g, 'Attack');
+            }
+            this.hud.say(line[0], text);
+          }
           break;
         }
         case 'drink':
@@ -1626,12 +1638,22 @@ export class Game {
           }
           break;
         }
+        case 'bottleBurst':
+          for (let i=0; i<5; i++) this.burstFoam(e.x, e.y+1.45, e.z, e.yaw+i*2*Math.PI/5, .15, 2);
+          this.sound.sfx('boom', mine(e) ? .9 : .35);
+          if (mine(e)) {
+            this.shake = Math.max(this.shake, .6);
+            this.kick(.09, .04, .02);
+            this.hud.alert(`Bottle burst  −${FIZZ.selfDamage} HP`, 1.4);
+          }
+          break;
         case 'fizzready':
-          if (mine(e)) this.hud.alert('Bubbles up · R pops the cork', 1.5);
+          if (mine(e)) this.hud.alert(this.touch ? 'Pop ready' : 'Pop ready · R', 1.5);
           break;
         case 'nope':
           if (!mine(e)) break;
-          if (e.what === 'corks') this.hud.alert('Out of corks · hit hotdogs for bubbles', 1.5);
+          if (e.what === 'bubbles') this.hud.alert(`Hit enemies to build ${FIZZ.min} bubbles`, 1.2);
+          else if (e.what === 'corks') this.hud.alert('Out of corks · hit hotdogs for bubbles', 1.5);
           else if (e.what === 'confetti') this.hud.alert('Out of confetti · it reloads', 1.2);
           else this.hud.alert(e.what === 'ido' ? 'I Do: once a level' : 'Liquid Courage: once a section', 1.5);
           break;
@@ -1651,17 +1673,20 @@ export class Game {
     const alt = c.alt ?? 0;
     const fizz = c.fizz ?? 0;
     const ready = fizz >= FIZZ.min;
-    if (c.groom && c.w !== CORK_GUN) {
-      // the Groom with his bottle: its bubbles as the pips (combat.js FIZZ)
-      const r = alt ? 'R swaps' : `${c.corks} cork${c.corks === 1 ? '' : 's'}`;
-      this.hud.setWeapon(0, fizz, FIZZ.max, null, ready ? 'Bubbles · R pops the cork' : `Champagne · ${r}`);
+    const danger = fizz >= FIZZ.warning;
+    document.body.classList.toggle('groom', !!c.groom);
+    document.body.classList.toggle('pop-ready', !!c.groom && ready);
+    document.body.classList.toggle('pop-danger', !!c.groom && danger);
+    if (c.groom) {
+      const status = c.sw ? 'New bottle' : danger ? 'Pop now!' : ready ? (this.touch ? 'Bubbles' : 'R to pop') : 'Bubbles';
+      this.hud.setWeapon(0, fizz, FIZZ.max, null, `${status}  ${fizz}/${FIZZ.max}`);
     } else if (alt === 1) this.hud.setWeapon(c.w, c.pops ?? 0, LOADOUT.confetti.charges, ALT_NAMES[1]);
     else if (alt === 2) this.hud.setWeapon(c.w, c.bq ? 0 : 1, 1, ALT_NAMES[2]);
     else this.hud.setWeapon(c.w, c.corks, KIT.corks);
     // (the phone's swap button says what the Groom's R does now)
     if (this.touch) {
       this.swapBtn ??= document.querySelector('[data-touch="swap"]');
-      const label = c.groom && c.w !== CORK_GUN && (ready || !alt) ? (ready ? 'Pop' : 'Cork') : 'Swap';
+      const label = c.groom ? 'Pop' : 'Swap';
       if (this.swapBtn && this.swapBtn.textContent !== label) this.swapBtn.textContent = label;
     }
     this.hud.setKills(this.net.teamKills());
@@ -1673,6 +1698,7 @@ export class Game {
 
     // the objective: its text, a timer or a count, and the cart's or the boss's bar
     const st = STAGES[d.st];
+    const objective = c.groom ? st?.objective?.replace(/\bE\b/g, 'Attack') : st?.objective;
     const section = SECTION_NAMES[d.sec] ?? '';
     let meta = '';
     if (d.tm >= 0) meta = `${Math.floor(d.tm / 60)}:${String(d.tm % 60).padStart(2, '0')}`;
@@ -1680,8 +1706,9 @@ export class Game {
     if (d.ph === 'peak') meta = meta ? `${meta} · Horde` : 'Horde';
     // in a safe room: where you are, and what's next once you step out
     if (d.explore) this.hud.setObjective('', '', '');
-    else if (d.sf) this.hud.setObjective(section, `Safe in ${ROOMS[d.rm]?.name ?? 'here'}. Step out when you're ready: ${st?.objective ?? ''}`, '');
-    else this.hud.setObjective(section, st?.objective ?? '', meta);
+    else if (d.sf && c.groom && d.st === 'start') this.hud.setObjective(section, 'Meet the hotdog vendor outside', '');
+    else if (d.sf) this.hud.setObjective(section, `Safe in ${ROOMS[d.rm]?.name ?? 'here'}. Step out when you're ready: ${objective ?? ''}`, '');
+    else this.hud.setObjective(section, objective ?? '', meta);
     if (d.boss) this.hud.setObjectiveBar(d.boss[0] / d.boss[1], 'The Chili Dogfather', true);
     else if (d.cart && d.cart[5]) this.hud.setObjectiveBar(d.cart[4] / 1000, d.cart[6] ? 'The cart · rolling' : 'The cart · stay close');
     else if (d.st === 'canal' || d.st === 'ferry') this.hud.setObjectiveBar(d.pr >= 0 ? d.pr : null, 'Progress');
@@ -1703,7 +1730,7 @@ export class Game {
     else if (d.st === 'breaker' && near(BREAKER, BREAKER.reach + 0.6)) prompt = 'Hold E · the breaker';
     else if (d.st === 'train' && near(CAB, CAB.reach + 0.6)) prompt = 'Hold E · drive the train';
     else if (d.st === 'ferry' && d.tm < 0 && near(FERRY_CART, 2.4)) prompt = 'E · start the cure cooking';
-    else if (PICKS.some((k) => near(k, LOADOUT.pickReach))) {
+    else if (!c.groom && PICKS.some((k) => near(k, LOADOUT.pickReach))) {
       // the test's picks: by the apartment's cooler
       const k = PICKS.find((q) => near(q, LOADOUT.pickReach));
       const name = ALT_NAMES[k.alt].toLowerCase();
@@ -1714,6 +1741,12 @@ export class Game {
       const crate = CRATES.find((k, i) => !crates[i] && near(k, k.reach));
       if (crate) prompt = c.corks < KIT.corks ? 'E · refill corks' : 'Cork crate · come back when you need corks';
     }
+    this.groomUse = !d.explore && !!c.groom && !c.down && !!(c.held ||
+      (d.st === 'breaker' && near(BREAKER, BREAKER.reach)) ||
+      (d.st === 'train' && near(CAB, CAB.reach)) ||
+      (d.st === 'ferry' && d.tm < 0 && near(FERRY_CART, 2)) ||
+      (d.st === 'start' && near(COOLER, COOLER.reach)));
+    if (c.groom && prompt) prompt = /cork/i.test(prompt) ? null : prompt.replace(/\bE\b/g, 'Attack');
     this.hud.prompt(c.down ? null : prompt);
   }
 
