@@ -6,7 +6,7 @@
 // It holds: player movement (net-fps's own, now with floors, stairs and
 // pits: geo.js), the level (level1.js), the horde (horde.js, specials.js),
 // the combat kit (combat.js), the director (director.js: stages, spawns,
-// the cart, taxis, Grace's lines), hazards (sauerkraut clouds, fire, the boss's
+// the cart, taxis, Grace's lines), hazards (sauerkraut clouds, the boss's
 // chili and torch) and drink calls (drinks.js), stepped together by
 // createWorld / applyInput / tickWorld. Solo is a co-op host with nobody
 // else in it: localSession() below drives the same world the host in net.js
@@ -15,7 +15,7 @@
 import { CHECKPOINTS, CRATES, GATE_NAMES, PICKUPS, PLAYER_START, SOLID, TEST_SPOT } from './level1.js';
 import { boxes, eachBox, groundBase, setGates } from './geo.js';
 import { syncGates } from './nav.js';
-import { BOMBER, MAX_HORDE, SNIPER, AIMING, clearHorde, createHorde, damageHotdog, packHorde, stepHorde } from './horde.js';
+import { BOMBER, MAX_HORDE, clearHorde, createHorde, damageHotdog, packHorde, stepHorde } from './horde.js';
 import { burst } from './specials.js';
 import { KIT, blocks, createCombat, hurtPlayer, packCombat, stepCombat } from './combat.js';
 import { TEST } from './loadout.js';
@@ -382,12 +382,12 @@ function slotOf(h, id) {
   return -1;
 }
 
-// Hazards: sauerkraut clouds and fire burn while you stand in them; chili and the torch land
+// Hazards: sauerkraut clouds burn while you stand in them; chili and the torch land
 function stepHazards(world, dt) {
   const h = world.horde;
   for (const z of world.hazards) {
     z.t -= dt;
-    if (z.k === 'cloud' || z.k === 'fire') {
+    if (z.k === 'cloud') {
       for (const p of world.players.values()) {
         if (p.c.down) continue;
         if (Math.hypot(p.m.x - z.x, p.m.z - z.z) <= z.r && Math.abs(p.m.y - z.y) < 2) p.c.dot += z.dps * dt;
@@ -409,9 +409,6 @@ function stepHazards(world, dt) {
         if (!h.on[i] || h.kind[i] === 9 || Math.hypot(h.x[i] - z.x, h.z[i] - z.z) > z.r) continue;
         damageHotdog(h, i, 1e6, z.x, z.z, 0, 0, world.events, null, 'boom', world.time);
       }
-    } else if (z.k === 'laser') {
-      const i = slotOf(h, z.hid);
-      if (i < 0 || h.kind[i] !== SNIPER || h.state[i] !== AIMING) z.t = 0;
     }
   }
   world.hazards = world.hazards.filter((z) => z.t > 0);
@@ -519,20 +516,16 @@ function flushEvents(world) {
   if (world.log.length > EVENT_LOG) world.log.splice(0, world.log.length - EVENT_LOG);
 }
 
-// Hazards as numbers: [code, x, y, z (cm), r (cm), t, life (ms)] each; lasers as [sniper id, player id]
-const HZ = { cloud: 1, fire: 2, chili: 3, torch: 4, shock: 5 };
+// Hazards as numbers: [code, x, y, z (cm), r (cm), t, life (ms)] each. (Code 2
+// was Sizzle's fire, gone on Dec 19, as were the Sniper's lasers.)
+const HZ = { cloud: 1, chili: 3, torch: 4, shock: 5 };
 export const HAZARD_CODES = HZ;
 function packHazards(world) {
   const a = [];
-  const lasers = [];
   for (const z of world.hazards) {
-    if (z.k === 'laser') {
-      lasers.push([z.hid, z.p]);
-      continue;
-    }
     a.push(HZ[z.k] ?? 0, Math.round(z.x * 100), Math.round(z.y * 100), Math.round(z.z * 100), Math.round(z.r * 100), Math.round(z.t * 1000), Math.round(z.life * 1000));
   }
-  return { a, lasers };
+  return { a };
 }
 
 // The world as every player should see it: movement entities by player id,
@@ -554,7 +547,6 @@ export function worldEntities(world, ids = null) {
     ...packDirector(world),
     g: GATE_NAMES.map((n) => (world.gates[n] ? 1 : 0)),
     hz: hz.a,
-    lz: hz.lasers,
     tx: world.taxis.flatMap((t) => [Math.round(t.x * 100), Math.round(t.z * 100), t.dir]),
     pk: world.pickups.map((k) => (k.used ? 1 : 0)),
     dr: packDrinks(world),

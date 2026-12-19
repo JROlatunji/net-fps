@@ -8,22 +8,18 @@
 //     it as it lands knocks it away; six presses of E, or killing it, frees you.
 //   Sauerkraut Bomber: puffs up next to you (1 s) and bursts: a sauerkraut cloud,
 //     4 m across, 6 s, 10 damage a second. Killing it bursts it too.
-//   Mustard Sniper: sits on a perch; a 2 s laser, then 40 damage and you're
-//     knocked down for 1.5 s, unless you block facing it or break its sight.
-//   Sizzle: a big slow one that leaves fire behind it (3 m, 5 s, 15 a second).
 //   The Chili Dogfather: a ladle swipe (20), a ladle slam (a 7 m shockwave,
 //     35 and a knockdown: jump it), a chili spray (12 a blob, a sip), the
 //     torch throw (a 5 m circle, 2 s to get out, 80 and a shot), 20 Franks
-//     every 30 s, and two Sizzles at half health.
-//   (Since Dec 19 nothing spawns the Sniper or Sizzle, and the Dogfather
-//   brings no Sizzles: the Groom's call. Their rules stay here, unused.)
+//     every 30 s. (Until Dec 19 also two Sizzles at half health: the Groom
+//     removed Sizzle and the Mustard Sniper.)
 //
 // stepSpecial returns the speed to move at this tick, or -1 to leave the
 // hotdog to the ordinary chase-and-hit rules.
 
 import {
-  AIMING, BOMBER, BOSS, CHASING, CLIMBING, FRANK, HOLDING, KINDS, LASSO, LEAPING, RECOVERING,
-  SHAMBLING, SIZZLE, SNIPER, STAGGERED, WIENER, WINDING, removeHotdog, sees,
+  BOMBER, BOSS, CHASING, CLIMBING, FRANK, HOLDING, KINDS, LASSO, LEAPING, RECOVERING,
+  SHAMBLING, STAGGERED, WIENER, WINDING, removeHotdog, sees,
 } from './horde.js';
 
 export const LASSO_RANGE = 12;
@@ -31,8 +27,6 @@ export const DRAG = 2; // m/s
 export const PIN_DPS = 5;
 export const POUNCE = 8;
 export const CLOUD = { r: 2, t: 6, dps: 10 }; // (r: radius; 4 m across)
-export const FIRE = { r: 1.5, t: 5, dps: 15 };
-const SNIPE = { range: 45, aim: 2, dmg: 40, knock: 1.5, every: 4 };
 export const BOSS_MOVES = {
   swipe: { windup: 0.6, dmg: 20, reach: 3.4, every: 2.2 },
   slam: { windup: 1.2, dmg: 35, r: 7, knock: 1.5, every: 8 },
@@ -63,8 +57,6 @@ export function stepSpecial(h, i, ctx, target, dist, sameLevel, tx, tz) {
     case LASSO: return lasso(h, i, ctx, target, dist, sameLevel);
     case WIENER: return wiener(h, i, ctx, target, dist, sameLevel, tx, tz);
     case BOMBER: return bomber(h, i, ctx, target, dist, sameLevel);
-    case SNIPER: return sniper(h, i, ctx, target, dist);
-    case SIZZLE: return sizzle(h, i, ctx);
     case BOSS: return boss(h, i, ctx, target, dist, sameLevel);
     default: return -1;
   }
@@ -228,54 +220,11 @@ export function burst(ctx, x, y, z, id) {
   ctx.events.push({ k: 'burst', id, x, y, z });
 }
 
-function sniper(h, i, ctx, target, dist) {
-  const { dt } = ctx;
-  if (h.state[i] === AIMING) {
-    h.t[i] -= dt;
-    if (!isPlayer(target) || target.down || !sees(h, i, target.x, target.y + 1.2, target.z)) {
-      h.state[i] = SHAMBLING;
-      h.cd[i] = 1.5;
-      return 0;
-    }
-    if (h.t[i] <= 0) {
-      h.state[i] = SHAMBLING;
-      h.cd[i] = SNIPE.every;
-      ctx.events.push({ k: 'snipe', id: h.id[i], p: target.id, x: h.x[i], y: h.y[i] + 1.5, z: h.z[i] });
-      if (target.hurt(SNIPE.dmg, h.x[i], h.z[i], SNIPER)) target.knock(SNIPE.knock);
-    }
-    return 0;
-  }
-  h.cd[i] -= dt;
-  if (h.state[i] === STAGGERED) {
-    h.t[i] -= dt;
-    if (h.t[i] <= 0) h.state[i] = SHAMBLING;
-    return 0;
-  }
-  if (h.state[i] === WINDING || h.state[i] === RECOVERING || h.state[i] === CHASING) h.state[i] = SHAMBLING;
-  if (isPlayer(target) && !target.down && h.cd[i] <= 0 && dist <= SNIPE.range && sees(h, i, target.x, target.y + 1.2, target.z)) {
-    h.state[i] = AIMING;
-    h.t[i] = SNIPE.aim;
-    ctx.hazards.push({ k: 'laser', hid: h.id[i], p: target.id, t: SNIPE.aim, life: SNIPE.aim });
-    ctx.events.push({ k: 'aim', id: h.id[i], p: target.id });
-  }
-  return 0; // (it never walks)
-}
-
-function sizzle(h, i, ctx) {
-  // fire behind it as it walks
-  h.cd[i] -= ctx.dt;
-  if (h.cd[i] <= 0 && h.state[i] === CHASING) {
-    h.cd[i] = 0.9;
-    ctx.hazards.push({ k: 'fire', x: h.x[i], y: h.y[i], z: h.z[i], r: FIRE.r, t: FIRE.t, life: FIRE.t, dps: FIRE.dps });
-  }
-  return -1;
-}
-
 function boss(h, i, ctx, target, dist, sameLevel) {
   const { dt, events } = ctx;
   let s = bossState.get(h.id[i]);
   if (!s) {
-    s = { slam: 4, spray: 10, torch: 14, summon: 8, swipe: 0, sizzles: false, max: h.hp[i] };
+    s = { slam: 4, spray: 10, torch: 14, summon: 8, swipe: 0, max: h.hp[i] };
     bossState.set(h.id[i], s);
   }
   for (const k of ['slam', 'spray', 'torch', 'summon', 'swipe']) s[k] -= dt;
@@ -288,8 +237,6 @@ function boss(h, i, ctx, target, dist, sameLevel) {
     const n = Math.round(BOSS_MOVES.summon.n * (ctx.party ?? 1));
     for (let k = 0; k < n; k++) ctx.spawn(FRANK, null, true);
   }
-  // (the two Sizzles he brought at half health are gone: the Groom removed
-  // Sizzle on Dec 19)
 
   if (h.state[i] === WINDING) {
     h.t[i] -= dt;

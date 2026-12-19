@@ -6,13 +6,12 @@
 // What it does: follows the pathfinding grid (nav.js) to the objective the
 // director shows (d:0 goal); holds E where the objective wants it; fights
 // whatever is close (lights, heavies into a crowd, pushes when swarmed,
-// blocks wind-ups); mashes E when grabbed; steps out of hazards; shoots an
-// aiming sniper with the cork gun; refills at crates; uses Liquid Courage at
+// blocks wind-ups); mashes E when grabbed; steps out of hazards; refills at crates; uses Liquid Courage at
 // a peak and I Do when swamped or next to the boss.
 
 import { BOTTLE, CORK_GUN } from './combat.js';
 import { CRATES, PICKS } from './level1.js';
-import { BOSS, CLIMBING, PACKED, SHIELD, SNIPER, STAGGERED, WINDING } from './horde.js';
+import { BOSS, CLIMBING, PACKED, SHIELD, STAGGERED, WINDING } from './horde.js';
 import { nextStep } from './nav.js';
 import { clearLine } from './geo.js';
 
@@ -65,7 +64,6 @@ export class Bot {
     let crowd = 0;
     let winding = false;
     let boss = null;
-    let sniper = null;
     let shield = false; // a Shieldbearer with its shield up, close in front: push it
     const fx = -Math.sin(this.yaw);
     const fz = -Math.cos(this.yaw);
@@ -90,7 +88,6 @@ export class Bot {
       const dz = z - me.z;
       const dist = Math.hypot(dx, dz);
       if (kind === BOSS) boss = { x, y, z, d: dist, winding: state === WINDING };
-      if (kind === SNIPER && (v.d.lz ?? []).some(([hid, pid]) => hid === horde[n] && pid === v.id)) sniper = { x, y, z, d: dist };
       if (Math.abs(y - me.y) > 1.3) continue;
       if (cart && Math.hypot(x - cart.x, z - cart.z) < 2.4 && dist < biterD) {
         biterD = dist;
@@ -123,13 +120,12 @@ export class Bot {
       out.q = this.q;
     }
 
-    // a sniper aiming at me: the cork gun; or a picked prop when it pays
+    // a picked prop when it pays
     const alt = c.alt ?? 0;
-    const wantCork = alt === 0 && sniper && c.corks > 0;
     let prop = null;
     if (alt === 1 && c.pops > 0 && blastN >= 4) prop = { x: blastX / blastN, y: me.y, z: blastZ / blastN };
     if (alt === 2 && !c.bq && line && !(near && nearD < 1.4)) prop = line;
-    const wantSecond = wantCork || Boolean(prop);
+    const wantSecond = Boolean(prop);
     // (one press per swap: the snapshot can lag a tick behind the press)
     if (c.act === 0 && c.sw === 0 && this.time - (this.swT ?? -9) > 0.45 && ((wantSecond && c.w === BOTTLE) || (!wantSecond && c.w === CORK_GUN))) {
       this.sw++;
@@ -181,7 +177,7 @@ export class Bot {
       if (dist < r) flee = { x: me.x + ((me.x - x) / (dist || 1)) * 4, z: me.z + ((me.z - z) / (dist || 1)) * 4 };
     }
 
-    // what to look at: an aiming sniper, a close hotdog, the boss, else where it's going
+    // what to look at: a close hotdog, the boss, else where it's going
     let look = null;
     let moveTo = null;
     if (flee) moveTo = flee;
@@ -192,8 +188,7 @@ export class Bot {
     this.fightT = near && nearD < 2.4 && goal && !atGoal ? (this.fightT ?? 0) + dt : 0;
     if (this.fightT > 10) this.pressOn = 3;
     this.pressOn = Math.max(0, (this.pressOn ?? 0) - dt);
-    if (wantCork && c.w === CORK_GUN) look = sniper;
-    else if (prop && c.w === CORK_GUN) look = prop;
+    if (prop && c.w === CORK_GUN) look = prop;
     else if (near && nearD < 4) look = near;
     else if (boss && boss.d < 6) look = boss;
     else if (moveTo) look = moveTo;
@@ -234,7 +229,7 @@ export class Bot {
 
     if (c.w === CORK_GUN) {
       const aimed = lookDiff < (alt === 1 ? 0.4 : 0.1);
-      out.atk = (wantCork || Boolean(prop)) && aimed && c.act === 0 && (Math.floor(this.time * 10) & 1) === 0;
+      out.atk = Boolean(prop) && aimed && c.act === 0 && (Math.floor(this.time * 10) & 1) === 0;
       return out;
     }
     // melee

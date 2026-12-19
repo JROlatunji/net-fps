@@ -527,7 +527,7 @@ export class Sound {
         this.tone(t, 'triangle', 523, 523, 0.12, 0.15);
         this.tone(t + 0.12, 'triangle', 784, 784, 0.2, 0.15);
         break;
-      case 'alarm': // a special's arrival, a laser locking on
+      case 'alarm': // a special's arrival, a boss phase
         this.tone(t, 'square', 880, 660, 0.2, 0.05 * level);
         break;
       case 'slam': // the boss's ladle

@@ -19,11 +19,11 @@
 
 import {
   ARENA_ENTER, BLOCK_CART, BOSS_START, BREAKER, CAB, CART, CART_PATH, CART_PLATFORM, CHECKPOINTS, COOK, COOLER,
-  CROSSWALK, DUMMIES, FERRY_CART, MANHOLES, PERCHES, PICKS, PLATFORM, ROOF_WAVES, ROOMS, SPAWNS, STAGES, TAXI, TEST_SPOT, TAXI_LANES, TRAIN,
+  CROSSWALK, DUMMIES, FERRY_CART, MANHOLES, PICKS, PLATFORM, ROOF_WAVES, ROOMS, SPAWNS, STAGES, TAXI, TEST_SPOT, TAXI_LANES, TRAIN,
 } from './level1.js';
 import { TEST as LOADOUT } from './loadout.js';
 import {
-  BOMBER, BOSS, BRUISER, DUMMY, FRANK, KINDS, LASSO, SHIELD, SIZZLE, SNIPER, WIENER,
+  BOMBER, BOSS, BRUISER, DUMMY, FRANK, KINDS, LASSO, SHIELD, WIENER,
   clearHorde, damageHotdog, spawnHotdog,
 } from './horde.js';
 import { resetSpecials } from './specials.js';
@@ -560,10 +560,6 @@ export function onEvent(world, e) {
     enter(world, 'done');
   } else if (e.k === 'torch') {
     if (world.time - (d.lastSay.boss2 ?? -99) > 20) say(world, 'boss2');
-  } else if (e.k === 'sizzles') {
-    say(world, 'boss4');
-  } else if (e.k === 'aim' && d.stage === 'canal') {
-    once(world, 'canal2');
   } else if (e.k === 'down' && world.rand() < 0.5) {
     if (world.time - (d.lastSay.down1 ?? -99) > 60) say(world, 'down1');
   }
@@ -661,21 +657,16 @@ function specials(world, d, dt, standing) {
   d.specialT = 14 + world.rand() * 10;
   const h = world.horde;
   let alive = 0;
-  let snipers = 0;
   for (let i = 0; i < h.used; i++) {
     if (!h.on[i]) continue;
     const k = h.kind[i];
-    if (k === LASSO || k === WIENER || k === BOMBER || k === SNIPER) alive++;
-    if (k === SNIPER) snipers++;
+    if (k === LASSO || k === WIENER || k === BOMBER) alive++;
   }
   if (alive >= (d.phase === 'peak' ? 2 : 1)) return;
-  const perches = PERCHES[pool(d)] ?? [];
-  const choice = kinds.filter((k) => k !== SNIPER || snipers < perches.length);
-  if (!choice.length) return;
-  const kind = choice[Math.floor(world.rand() * choice.length)];
-  const at = kind === SNIPER ? perches[snipers % perches.length] : pickSpawn(world, SPAWNS[pool(d)], standing);
+  const kind = kinds[Math.floor(world.rand() * kinds.length)];
+  const at = pickSpawn(world, SPAWNS[pool(d)], standing);
   if (!at) return;
-  spawnHotdog(h, kind, at, kind !== SNIPER, world.rand);
+  spawnHotdog(h, kind, at, true, world.rand);
   world.events.push({ k: 'special', kind });
 }
 

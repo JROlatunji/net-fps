@@ -2,7 +2,7 @@
 // level1.js drawn by its kind, the floors, the decor (the statue, the far
 // skyline), the lamps for the section you're in, and what the director moves
 // around: the cart, the taxis, the train and the gates, hazards (mustard
-// clouds, fire, chili, the torch, the slam), sniper lasers, pickups, cork
+// clouds, chili, the torch, the slam), pickups, cork
 // crates, the regular cart guy and his cart out front (the intro: it
 // shakes, then glows green), the safe rooms' red doors and the objective
 // marker. Static boxes are
@@ -53,11 +53,7 @@ const LAMP_OFF = 0x23211d;
 const WAVE_SPEED = 25; // m/s: the lamps coming back on, out from the breaker
 const MAX_TAXIS = 6;
 const MAX_HAZARDS = 24;
-const MAX_LASERS = 6;
 
-const _q = new THREE.Quaternion();
-const _v = new THREE.Vector3();
-const _s = new THREE.Vector3();
 
 // A lamp catching: on and off a few times a second, 0 or 1
 function flicker(time, seed) {
@@ -319,63 +315,25 @@ export class Scenery {
     return mesh;
   }
 
-  // The cart guy's hotdog cart: a steel box, a red trim, an umbrella, a pot
+  // The Walk-Up's models (cast.js, Dec 19): the cart guy beside his cart out
+  // front, both facing the street you walk up from, as the models' notes
+  // place them, and the same cart for the escort later. (The old box cart and
+  // cart guy went on Dec 19.) The green light it gives off once it's turned.
   buildCart() {
-    const B = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
-    const geo = models.mergeParts([
-      [B(1.4, 0.9, 2.2, 0, 0.75, 0), '#a8acb0'],
-      [B(1.44, 0.14, 2.24, 0, 1.25, 0), '#c8342a'],
-      [new THREE.CylinderGeometry(0.35, 0.35, 0.8, 6).translate(0, 0.4, -0.8), '#222222'],
-      [new THREE.CylinderGeometry(0.35, 0.35, 0.8, 6).translate(0, 0.4, 0.8), '#222222'],
-      [B(0.05, 1.5, 0.05, 0, 2, 0), '#777777'],
-      [new THREE.ConeGeometry(1.3, 0.5, 6).translate(0, 2.8, 0), '#d8c23a'],
-      [new THREE.CylinderGeometry(0.3, 0.3, 0.4, 6).translate(0, 1.5, 0.5), '#4a4a50'], // the pot
-    ]);
-    // (wheels along its length: the cart rolls along its own z)
-    this.cart = new THREE.Mesh(geo, this.game.lambert({ vertexColors: true }));
-    this.cart.visible = false;
-    this.scene.add(this.cart);
-    this.steam = new THREE.Mesh(new THREE.SphereGeometry(0.4, 5, 3), new THREE.MeshBasicMaterial({ color: 0xe8e0c8, transparent: true, opacity: 0.4 }));
-    this.steam.visible = false;
-    this.scene.add(this.steam);
-
-    // the regular cart guy's cart out front (lengthwise along x), and him behind it
-    this.blockCart = new THREE.Mesh(geo, this.game.lambert({ vertexColors: true }));
-    this.blockCart.rotation.y = Math.PI / 2;
-    this.blockCart.position.set(BLOCK_CART.x, BLOCK_CART.y, BLOCK_CART.z);
-    this.scene.add(this.blockCart);
     this.cartGlow = new THREE.PointLight(0x7aff3a, 0, 7, 2);
     this.cartGlow.position.set(BLOCK_CART.x, 1.6, BLOCK_CART.z);
     this.scene.add(this.cartGlow);
-    const P = (w, h, dd, x, y, z) => new THREE.BoxGeometry(w, h, dd).translate(x, y, z);
-    this.cartGuy = new THREE.Mesh(models.mergeParts([
-      [P(0.16, 0.8, 0.18, 0.12, 0.4, 0), '#2a2a34'], // legs
-      [P(0.16, 0.8, 0.18, -0.12, 0.4, 0), '#2a2a34'],
-      [P(0.5, 0.7, 0.28, 0, 1.15, 0), '#b8261c'], // shirt
-      [P(0.42, 0.6, 0.02, 0, 1.05, 0.15), '#efe8dc'], // apron
-      [P(0.12, 0.6, 0.12, 0.32, 1.15, 0.05), '#b8261c'], // arms
-      [P(0.12, 0.6, 0.12, -0.32, 1.15, 0.05), '#b8261c'],
-      [P(0.26, 0.28, 0.26, 0, 1.66, 0), '#c8906a'], // head
-      [P(0.3, 0.1, 0.3, 0, 1.85, 0), '#efe8dc'], // paper hat
-    ]), this.game.lambert({ vertexColors: true }));
-    this.scene.add(this.cartGuy);
-
-    // The Walk-Up's models (cast.js, Dec 19), where they loaded: the cart guy
-    // beside his cart out front, both facing the street you walk up from, as
-    // the models' notes place them, and the same cart for the escort later
     const guy = castModel('cartguy');
     const cartModel = castModel('hotdogcart');
     const make = (o) => this.game.lambert(o);
     if (guy) {
       this.castGuy = new CastActor(guy, make);
       this.scene.add(this.castGuy.root);
-      this.cartGuy.visible = false;
       this.castGuyStep = groundSpeed(bakeClip(guy, 'Walk'), ['Foot.L', 'Foot.R']) || 1;
     }
     if (cartModel) {
       this.castCart = new CastActor(cartModel, make);
       this.scene.add(this.castCart.root);
-      this.blockCart.visible = false;
       this.castEscort = new CastActor(cartModel, make);
       this.castEscort.root.visible = false;
       this.scene.add(this.castEscort.root);
@@ -446,31 +404,10 @@ export class Scenery {
 
   // The cart out front, and its guy: d.st and d.t tell where the intro is
   updateBlockCart(d, time) {
-    if (this.castGuy || this.castCart) this.updateCastIntro(d, time);
-    const st = d.st;
-    const t = d.t ?? 0;
-    const before = st === 'start' || st === 'walkup';
-    const shaking = st === 'intro' && t >= 2.2 && t < 7;
-    const green = !before && !(st === 'intro' && t < 4.6);
-    this.blockCart.visible = d.sec <= 1 && !this.castCart;
-    this.blockCart.position.set(BLOCK_CART.x, BLOCK_CART.y, BLOCK_CART.z);
-    this.blockCart.rotation.z = 0;
-    if (shaking) {
-      const k = Math.min(1, (t - 2.2) / 2);
-      this.blockCart.position.x += Math.sin(time * 41) * 0.05 * k;
-      this.blockCart.position.y += Math.abs(Math.sin(time * 33)) * 0.06 * k;
-      this.blockCart.rotation.z = Math.sin(time * 27) * 0.04 * k;
-    }
-    this.blockCart.material.color.setRGB(green ? 0.55 : 1, 1, green ? 0.45 : 1);
+    this.updateCastIntro(d, time);
+    const before = d.st === 'start' || d.st === 'walkup';
+    const green = !before && !(d.st === 'intro' && (d.t ?? 0) < 4.6);
     this.cartGlow.intensity = green && d.sec <= 1 ? 4 + Math.sin(time * 5) * 1.5 : 0;
-    // he serves, steps back as it shakes, then runs off up the street
-    const run = st === 'intro' ? Math.max(0, t - 4.8) : 0;
-    this.cartGuy.visible = (before || (st === 'intro' && t < 8)) && !this.castGuy;
-    const gz = BLOCK_CART.z - 1.25 - run * 5;
-    // (he vaults the police barriers, z 39.5..40 and 1.4 m tall, on his way)
-    const over = Math.max(0, 1 - ((gz - 39.75) / 0.9) ** 2);
-    this.cartGuy.position.set(BLOCK_CART.x + (st === 'intro' && t > 2.2 ? 0.8 : 0), over * 1.55, gz);
-    this.cartGuy.rotation.y = run > 0 ? Math.PI : 0;
   }
 
   buildHazards() {
@@ -489,14 +426,6 @@ export class Scenery {
       ring: mk(unitRing, 0xff3020, 0.8),
       disc: mk(unitDisc, 0xff3020, 0.25),
     }));
-    const laserGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 0, 1)]);
-    this.lasers = Array.from({ length: MAX_LASERS }, () => {
-      const line = new THREE.Line(laserGeo, new THREE.LineBasicMaterial({ color: 0x9aff3a, transparent: true, opacity: 0.9 }));
-      line.visible = false;
-      line.frustumCulled = false;
-      this.scene.add(line);
-      return line;
-    });
   }
 
   // Pickups: a hangover-cure sports drink (+50 health)
@@ -579,7 +508,6 @@ export class Scenery {
 
     // the cart (tinted red as it's chewed)
     const c = d.cart;
-    this.cart.visible = Boolean(c) && !this.castEscort;
     if (c && this.castEscort) {
       // the Walk-Up's cart: Escort's wheels turning as it rolls (pi m per
       // 2 s cycle along its +X), Idle when it's still; tinted red as it's chewed
@@ -599,25 +527,10 @@ export class Scenery {
       } else if (e.name !== 'Idle') e.play('Idle', 0, 1, true);
       const hurt = 1 - c[4] / 1000;
       e.root.traverse((o) => o.isSkinnedMesh && [o.material].flat().forEach((m) => !m.transparent && m.color.setRGB(1, 1 - hurt * 0.6, 1 - hurt * 0.6)));
-      this.steam.visible = false;
     } else if (this.castEscort) {
       this.castEscort.root.visible = false;
       this.escortAt = null;
     }
-    if (c && !this.castEscort) {
-      this.cart.position.set(c[0] / 100, c[1] / 100, c[2] / 100);
-      this.cart.rotation.y = c[3] / 100 + Math.PI / 2;
-      if (c[6]) this.cart.position.y += Math.abs(Math.sin(time * 9)) * 0.03;
-      const hurt = 1 - c[4] / 1000;
-      this.cart.material.color.setRGB(1, 1 - hurt * 0.6, 1 - hurt * 0.6);
-      this.steam.visible = d.st === 'ferry' && d.tm >= 0;
-      if (this.steam.visible) {
-        const k = (time * 0.7) % 1;
-        this.steam.position.set(c[0] / 100, c[1] / 100 + 1.8 + k * 1.5, c[2] / 100);
-        this.steam.scale.setScalar(0.6 + k);
-        this.steam.material.opacity = 0.4 * (1 - k);
-      }
-    } else this.steam.visible = false;
 
     // taxis
     const tx = d.tx ?? [];
@@ -647,12 +560,6 @@ export class Scenery {
         slot.cyl.material.opacity = 0.18 + 0.12 * Math.min(1, left * 4);
         slot.cyl.position.set(X, Y - 0.03, Z);
         slot.cyl.scale.set(R * (1 + Math.sin(time * 3 + n) * 0.05), 2.2, R);
-      } else if (code === 2) { // fire on the ground
-        slot.cyl.visible = true;
-        slot.cyl.material.color.set(0xff6a1a);
-        slot.cyl.material.opacity = 0.35 + Math.sin(time * 20 + n * 3) * 0.12;
-        slot.cyl.position.set(X, Y - 0.03, Z);
-        slot.cyl.scale.set(R, 0.6 + Math.abs(Math.sin(time * 13 + n)) * 0.5, R);
       } else if (code === 3 || code === 4) { // chili landing, the torch: a warning circle closing in
         slot.ring.visible = slot.disc.visible = true;
         slot.ring.position.set(X, Y, Z);
@@ -667,24 +574,6 @@ export class Scenery {
         slot.ring.material.opacity = left;
       }
     }
-
-    // sniper lasers: from the sniper to who it's aiming at
-    const lz = d.lz ?? [];
-    this.lasers.forEach((line, i) => {
-      line.visible = false;
-      const pair = lz[i];
-      if (!pair) return;
-      const dog = dogs.get(pair[0]);
-      const to = posOf(pair[1]);
-      if (!dog || !to) return;
-      _v.set(dog.x, dog.y + 1.5, dog.z);
-      const dir = new THREE.Vector3(to.x - _v.x, to.y + 1.2 - _v.y, to.z - _v.z);
-      const len = dir.length();
-      _q.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir.normalize());
-      line.matrixAutoUpdate = false;
-      line.matrix.compose(_v, _q, _s.set(1, 1, len));
-      line.visible = true;
-    });
 
     // pickups and crates
     const pk = d.pk ?? [];

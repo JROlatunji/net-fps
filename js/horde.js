@@ -18,20 +18,20 @@ const CAP = 256;
 
 // Kinds, by index (the number that rides in snapshots). Numbers approved by
 // the Groom (PROGRESS.md); the boss's are Claude's pick.
+// (1 was the Foot-long, 7 the Mustard Sniper and 8 Sizzle: all three left the
+// game on Dec 19, the Groom's call. Their numbers stay empty, so every other
+// kind keeps its number in snapshots.)
 export const FRANK = 0;
-export const FOOTLONG = 1;
 export const BRUISER = 2;
 export const SHIELD = 3;
 export const LASSO = 4;
 export const WIENER = 5;
 export const BOMBER = 6;
-export const SNIPER = 7;
-export const SIZZLE = 8;
 export const BOSS = 9;
 export const DUMMY = 10;
 export const KINDS = [
   { name: 'Frank', hp: 100, run: 6, reach: 1.2, dmg: 8, windup: 0.45, radius: 0.32, height: 1.8 },
-  { name: 'Foot-long', hp: 150, run: 7, reach: 1.8, dmg: 10, windup: 0.45, radius: 0.32, height: 1.8 },
+  null, // (the Foot-long)
   // a slow wall of a hotdog: two heavies crack its bun; until then lights do a quarter
   { name: 'Bratwurst Bruiser', hp: 400, run: 3, reach: 1.9, dmg: 75, windup: 1.0, radius: 0.55, height: 2.4, elite: true },
   // blocks hits from the front 120°; a push knocks the shield aside for 1.5 s
@@ -39,8 +39,8 @@ export const KINDS = [
   { name: 'Link Lasso', hp: 120, run: 4.5, reach: 1.2, dmg: 8, windup: 0.5, radius: 0.32, height: 1.8, special: true },
   { name: 'Wiener Dog', hp: 80, run: 8, reach: 1.0, dmg: 6, windup: 0.4, radius: 0.3, height: 0.8, special: true },
   { name: 'Sauerkraut Bomber', hp: 100, run: 4, reach: 2.4, dmg: 0, windup: 1.0, radius: 0.45, height: 1.8, special: true },
-  { name: 'Mustard Sniper', hp: 80, run: 0, reach: 0, dmg: 40, windup: 2.0, radius: 0.32, height: 1.8, special: true },
-  { name: 'Sizzle', hp: 1200, run: 3.5, reach: 1.6, dmg: 15, windup: 0.6, radius: 0.5, height: 2.2, special: true },
+  null, // (the Mustard Sniper)
+  null, // (Sizzle)
   { name: 'The Chili Dogfather', hp: 6000, run: 2.5, reach: 3, dmg: 20, windup: 0.6, radius: 0.9, height: 3.6, boss: true },
   { name: 'Dummy', hp: 300, run: 0, reach: 0, dmg: 0, windup: 1, radius: 0.35, height: 1.8 },
 ];
@@ -74,7 +74,7 @@ export const RECOVERING = 4;
 export const STAGGERED = 5;
 export const HOLDING = 6; // a special with a player held (lasso, pin)
 export const LEAPING = 7; // a wiener dog's pounce
-export const AIMING = 8; // a sniper's laser
+// (8 was AIMING, a sniper's laser: gone with the Sniper on Dec 19)
 
 export function createHorde() {
   const f32 = () => new Float32Array(CAP);
@@ -196,10 +196,6 @@ export function damageHotdog(h, i, dmg, fromX, fromZ, stagger, knock, events, by
   if (kind === BOSS) {
     stagger = 0;
     knock = 0;
-  }
-  if (kind === SIZZLE) {
-    stagger = Math.min(stagger, 0.2);
-    knock *= 0.3;
   }
   h.hp[i] -= dmg;
   h.lastHit[i] = time;
@@ -450,7 +446,7 @@ export function stepHorde(h, ctx) {
 
     // face where it's going (its target while winding up or aiming)
     if (target && h.state[i] !== STAGGERED && h.state[i] !== CLIMBING && h.state[i] !== LEAPING) {
-      const atIt = h.state[i] === WINDING || h.state[i] === AIMING || h.state[i] === HOLDING;
+      const atIt = h.state[i] === WINDING || h.state[i] === HOLDING;
       const fx = atIt ? target.x - h.x[i] : tx;
       const fz = atIt ? target.z - h.z[i] : tz;
       const want = Math.atan2(-fx, -fz);
@@ -556,7 +552,7 @@ function separate(h, players) {
   // (what each one is shoved this tick, for easing off next tick)
   const sx = h.x.slice(0, h.used);
   const sz = h.z.slice(0, h.used);
-  const still = (i) => h.kind[i] === DUMMY || h.kind[i] === SNIPER || h.kind[i] === BOSS;
+  const still = (i) => h.kind[i] === DUMMY || h.kind[i] === BOSS;
   for (let i = 0; i < h.used; i++) {
     if (!h.on[i] || h.state[i] === CLIMBING) continue;
     const ri = KINDS[h.kind[i]].radius;
@@ -577,7 +573,7 @@ function separate(h, players) {
           const push = (min - d) * 0.35;
           const ux = d2 ? dx / d : Math.cos(i);
           const uz = d2 ? dz / d : Math.sin(i);
-          // (the boss, snipers and dummies don't get shoved)
+          // (the boss and dummies don't get shoved)
           const wi = still(i) ? 0 : still(j) ? 2 : 1;
           const wj = still(j) ? 0 : still(i) ? 2 : 1;
           h.x[i] -= ux * push * wi;
@@ -664,7 +660,7 @@ function roomAbove(b, x, z, r) {
   return ok;
 }
 
-// Can hotdog i see the point? (for specials: the lasso, the sniper)
+// Can hotdog i see the point? (for specials: the lasso, the wiener dog)
 export function sees(h, i, x, y, z) {
   return clearLine(h.x[i], h.y[i] + 1.5, h.z[i], x, y, z);
 }

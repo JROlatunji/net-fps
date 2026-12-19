@@ -7,7 +7,7 @@ const FORMAT = {
   motion: (v) => (v === 0 ? 'Calm' : `${v}%`), // head bob, shake, kicks and flashes
 };
 
-// The seven wedding party characters (pcmodels.js ids), as the models page names them
+// The seven wedding party characters (cast.js PLAYER_IDS), as the models page names them
 export const CHARACTERS = [
   ['groom', 'Jamal the Groom'],
   ['bestman', 'Best Man'],

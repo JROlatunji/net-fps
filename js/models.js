@@ -39,108 +39,14 @@ const at = (x, y, z) => m4().makeTranslation(x, y, z);
 const turn = (rx, ry, rz, x = 0, y = 0, z = 0) =>
   m4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz)).setPosition(x, y, z);
 
-// --- Zombie hotdogs -----------------------------------------------------------------
-// Upright, facing -Z: a sausage standing in a bun, mustard down the front,
-// two stubby legs and two arms reaching forward. Feet at y = 0.
-// Parts: body (with the face), legs (one leg, drawn twice: pivot at the hip),
-// arms (both arms: pivot at the shoulders).
-const F = { sausage: '#b4442b', arm: '#c25a40', bun: '#d39a52', bunDark: '#9c6a32', sauce: '#e8b51a' };
-const HOTDOG_STYLE = [
-  // Frank: classic red frank, yellow mustard
-  { ...F, length: 1.35 },
-  // Foot-long: longer, darker, sticks out top and bottom, ketchup and mustard
-  { sausage: '#8f3420', arm: '#a4452c', bun: '#c98d48', bunDark: '#8c5c2a', sauce: '#c42415', length: 1.75 },
-  // Bruiser: a fat jumbo frank (drawn 1.3x)
-  { sausage: '#7d2a1c', arm: '#8f3420', bun: '#b8803e', bunDark: '#7a5228', sauce: '#e8b51a', length: 1.4, girth: 1.7, scale: 1.3 },
-  // Shieldbearer: a frank behind a dented trash-can lid
-  { ...F, sausage: '#a23d29', length: 1.4, extra: 'shield' },
-  // Link Lasso: a string of three links, a cowboy hat, a rope
-  { ...F, sausage: '#c0563a', sauce: '#d8d0b8', length: 1.35, extra: 'lasso' },
-  // Wiener Dog: short and low (drawn small)
-  { ...F, sausage: '#9a3a22', length: 0.9, girth: 1.2, scale: 0.65, extra: 'ears' },
-  // Sauerkraut Bomber: bloated, sauerkraut piled on and dripping
-  { ...F, sausage: '#b8662e', bun: '#d8a24e', sauce: '#e4dc9a', length: 1.25, girth: 1.9, extra: 'drips' },
-  // Mustard Sniper: green relish, a squeeze bottle for a rifle
-  { ...F, sausage: '#8a5a2a', sauce: '#5f9a2a', length: 1.35, extra: 'rifle' },
-  // Sizzle: charred black, glowing cracks (drawn 1.2x)
-  { sausage: '#2a1a14', arm: '#3a2218', bun: '#4a3020', bunDark: '#2a1a10', sauce: '#ff7a1a', length: 1.5, girth: 1.4, scale: 1.2, extra: 'cracks' },
-  // The Chili Dogfather: chili-smothered, a chef's hat and a ladle (drawn 2x)
-  { sausage: '#7a2a16', arm: '#8a3a20', bun: '#c98d48', bunDark: '#8c5c2a', sauce: '#6a2a10', length: 1.4, girth: 1.6, scale: 2, extra: 'boss' },
-  // Dummy: a stack of moving boxes to practise on (no hotdog about it: see hotdogParts)
-  { sausage: '#b08a5a', arm: '#9a7848', bun: '#c8a070', bunDark: '#8a6a40', sauce: '#d8d0b8', length: 1.35, extra: 'dummy' },
-];
+// --- The practice dummy ---------------------------------------------------------
+// The only hotdog still drawn from boxes: every other kind is a Wedding Roster
+// model (js/cast.js). The old box hotdogs went on Dec 19. Parts: body, legs (one leg, drawn twice), arms; the dummy's legs
+// and arms are left empty. Feet at y = 0, facing -Z.
 export const HIP = 0.47;
 export const SHOULDER = 1.12;
-export const hotdogScale = (kind) => HOTDOG_STYLE[kind]?.scale ?? 1;
-
-export function hotdogParts(kind) {
-  const s = HOTDOG_STYLE[kind] ?? HOTDOG_STYLE[0];
-  if (s.extra === 'dummy') return boxStack();
-  const L = s.length;
-  const gr = s.girth ?? 1;
-  const mid = HIP + 0.05 + L / 2; // the sausage's centre
-  const top = mid + L / 2;
-  const sausage = new THREE.CylinderGeometry(0.15 * gr, 0.15 * gr, L, 6, 1, true);
-  const cap = new THREE.ConeGeometry(0.15 * gr, 0.12, 6, 1, true);
-  const bun = new THREE.CylinderGeometry(0.21 * gr, 0.23 * gr, 1.0, 5, 1);
-  const strip = new THREE.PlaneGeometry(0.07 * gr, 0.34);
-  const eye = new THREE.PlaneGeometry(0.06, 0.05);
-  const front = -0.152 * gr;
-  const bx = 0.19 * gr;
-  const parts = [
-    [sausage, s.sausage, at(0, mid, 0)],
-    [cap, s.sausage, at(0, top + 0.06, 0)],
-    [cap, s.sausage, turn(Math.PI, 0, 0, 0, mid - L / 2 - 0.06, 0)],
-    // the bun, either side of the sausage
-    [bun, s.bun, m4().makeScale(0.55, 1, 1).premultiply(at(bx, HIP + 0.55, 0.02))],
-    [bun, s.bun, m4().makeScale(0.55, 1, 1).premultiply(at(-bx, HIP + 0.55, 0.02))],
-    // sauce zigzag down the front (planes face -Z)
-    [strip, s.sauce, turn(0, Math.PI, 0.5, 0.02, mid + 0.25, front)],
-    [strip, s.sauce, turn(0, Math.PI, -0.5, -0.02, mid - 0.05, front)],
-    [strip, s.sauce, turn(0, Math.PI, 0.5, 0.02, mid - 0.35, front)],
-    // dead white eyes near the top
-    [eye, '#efe8cf', turn(0, Math.PI, 0, 0.06, top - 0.2, front - 0.001)],
-    [eye, '#efe8cf', turn(0, Math.PI, 0, -0.06, top - 0.2, front - 0.001)],
-  ];
-  const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
-  const armParts = [];
-  if (s.extra === 'shield') {
-    // a trash-can lid, held out front (it drops when the shield's knocked aside)
-    parts.push([new THREE.CylinderGeometry(0.5, 0.5, 0.06, 8), '#7f8790', turn(Math.PI / 2, 0, 0, 0, mid, -0.42)]);
-    parts.push([B(0.12, 0.12, 0.08), '#4a5058', at(0, mid, -0.47)]);
-  } else if (s.extra === 'lasso') {
-    parts.push([new THREE.CylinderGeometry(0.34, 0.34, 0.04, 8), '#5a3a1c', at(0, top + 0.08, 0)]);
-    parts.push([new THREE.CylinderGeometry(0.15, 0.18, 0.22, 6), '#5a3a1c', at(0, top + 0.2, 0)]);
-    armParts.push([new THREE.TorusGeometry(0.16, 0.025, 3, 8), '#c8b07a', turn(0, Math.PI / 2, 0, 0.3, 0, -0.45)]);
-  } else if (s.extra === 'ears') {
-    parts.push([B(0.08, 0.22, 0.14), s.sausage, turn(0, 0, 0.4, 0.15, top - 0.1, 0)]);
-    parts.push([B(0.08, 0.22, 0.14), s.sausage, turn(0, 0, -0.4, -0.15, top - 0.1, 0)]);
-    parts.push([B(0.05, 0.05, 0.4), s.sausage, turn(0.6, 0, 0, 0, HIP + 0.4, 0.3)]); // a tail
-  } else if (s.extra === 'drips') {
-    for (const [x, y] of [[0.2, 0.9], [-0.18, 1.2], [0.05, 1.45], [-0.25, 0.75]]) parts.push([B(0.08, 0.25, 0.08), '#e4dc9a', at(x * gr, y, front + 0.02)]);
-  } else if (s.extra === 'rifle') {
-    armParts.push([new THREE.CylinderGeometry(0.06, 0.07, 0.5, 6), '#5f9a2a', turn(Math.PI / 2, 0, 0, 0.12, 0.02, -0.5)]);
-    armParts.push([new THREE.ConeGeometry(0.05, 0.16, 5), '#5f9a2a', turn(-Math.PI / 2, 0, 0, 0.12, 0.02, -0.83)]);
-  } else if (s.extra === 'cracks') {
-    for (const [x, y, r] of [[0.08, 0.9, 0.4], [-0.06, 1.3, -0.5], [0.03, 1.65, 0.2]]) parts.push([B(0.04, 0.3, 0.02), '#ff8a20', turn(0, 0, r, x, y, front - 0.002)]);
-  } else if (s.extra === 'boss') {
-    // chili ladled over the top, a chef's hat, a ladle in hand
-    parts.push([new THREE.CylinderGeometry(0.26 * gr, 0.2 * gr, 0.25, 6), '#6a2a10', at(0, top - 0.05, 0)]);
-    parts.push([new THREE.CylinderGeometry(0.22, 0.2, 0.3, 6), '#efe8dc', at(0, top + 0.3, 0)]);
-    parts.push([new THREE.SphereGeometry(0.3, 6, 3), '#efe8dc', at(0, top + 0.5, 0)]);
-    armParts.push([B(0.05, 0.05, 0.8), '#9aa0a8', at(0.3, 0, -0.6)]);
-    armParts.push([new THREE.SphereGeometry(0.14, 6, 3, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), '#9aa0a8', at(0.3, 0.05, -1.0)]);
-  }
-  const body = mergeParts(parts);
-  const leg = mergeParts([[new THREE.BoxGeometry(0.12 * Math.min(gr, 1.4), HIP, 0.12 * Math.min(gr, 1.4)), s.bunDark, at(0, -HIP / 2, 0)]]);
-  const armGeo = new THREE.BoxGeometry(0.08, 0.08, 0.52);
-  const arms = mergeParts([
-    [armGeo, s.arm, at(0.25 * Math.max(1, gr * 0.8), 0, -0.24)],
-    [armGeo, s.arm, at(-0.25 * Math.max(1, gr * 0.8), 0, -0.24)],
-    ...armParts,
-  ]);
-  return { body, leg, arms };
-}
+export const hotdogScale = () => 1;
+export const hotdogParts = () => boxStack();
 
 // The practice dummy: three moving boxes stacked up, taped, with a label
 // stripe on the front. No legs or arms (those parts are left empty).
@@ -466,77 +372,4 @@ export function signTexture(text, bg = '#1e4d2b', fg = '#f2e6b8') {
   t.magFilter = t.minFilter = THREE.NearestFilter;
   t.generateMipmaps = false;
   return t;
-}
-
-// --- Baking the model pages' figures for instancing --------------------------------
-// The enemy and character models (hdmodels.js, pcmodels.js) are three.js
-// groups of many small meshes. bakeModel flattens one into a few geometries,
-// one per material, in the group's own space turned to face -Z (as the
-// game's figures do) and scaled by `scale`. With `hip` (a height, before
-// scaling), meshes wholly below it are split off as a left and a right leg,
-// each set about its hip pivot so it can swing. patch(material) is applied
-// once to each material (game.js passes the PS1 patch).
-// Returns [{ geometry, material, role: 'body' | 'legL' | 'legR', pivot }].
-export function bakeModel(group, { scale = 1, hip = 0, patch = null } = {}) {
-  group.updateMatrixWorld(true);
-  const turnScale = m4().makeRotationY(Math.PI).multiply(m4().makeScale(scale, scale, scale));
-  const gs = group.scale.y;
-  const box = new THREE.Box3();
-  const pieces = [];
-  group.traverse((o) => {
-    if (!o.isMesh || !o.visible) return;
-    const g = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone());
-    g.applyMatrix4(o.matrixWorld);
-    g.computeBoundingBox();
-    box.copy(g.boundingBox);
-    let role = 'body';
-    if (hip > 0) {
-      const cx = (box.min.x + box.max.x) / 2;
-      if (box.max.y <= (hip + 0.12) * gs && box.min.y < hip * 0.75 * gs && Math.abs(cx) > 0.03 * gs && Math.abs(cx) < 0.28 * gs) role = cx > 0 ? 'legR' : 'legL'; // (+x before the turn is the model's left, drawn on the right)
-    }
-    g.applyMatrix4(turnScale);
-    pieces.push({ g, material: o.material, role });
-  });
-  // the legs' pivots: the top middle of each leg's pieces
-  const pivots = {};
-  for (const role of ['legL', 'legR']) {
-    const legBox = new THREE.Box3();
-    for (const p of pieces) if (p.role === role) { p.g.computeBoundingBox(); legBox.union(p.g.boundingBox); }
-    if (!legBox.isEmpty()) pivots[role] = new THREE.Vector3((legBox.min.x + legBox.max.x) / 2, hip * gs * scale, (legBox.min.z + legBox.max.z) / 2);
-  }
-  const groups = new Map();
-  for (const p of pieces) {
-    const key = `${p.material.uuid}|${p.role}`;
-    if (!groups.has(key)) groups.set(key, { material: p.material, role: p.role, list: [] });
-    groups.get(key).list.push(p.g);
-  }
-  const out = [];
-  for (const { material, role, list } of groups.values()) {
-    const pivot = pivots[role] ?? null;
-    if (pivot) for (const g of list) g.translate(-pivot.x, -pivot.y, -pivot.z);
-    if (patch && !material.userData.ps1) {
-      material.userData.ps1 = true;
-      patch(material);
-    }
-    out.push({ geometry: mergeGeometries(list), material, role, pivot });
-  }
-  return out;
-}
-
-// Plain non-indexed geometries into one (position, normal, uv)
-function mergeGeometries(list) {
-  const names = ['position', 'normal', 'uv'];
-  const sizes = [3, 3, 2];
-  const data = names.map(() => []);
-  for (const g of list) {
-    const n = g.getAttribute('position').count;
-    names.forEach((name, k) => {
-      const a = g.getAttribute(name);
-      for (let i = 0; i < n; i++) for (let c = 0; c < sizes[k]; c++) data[k].push(a ? a.array[i * a.itemSize + c] : 0);
-    });
-  }
-  const out = new THREE.BufferGeometry();
-  names.forEach((name, k) => out.setAttribute(name, new THREE.Float32BufferAttribute(data[k], sizes[k])));
-  out.computeBoundingSphere();
-  return out;
 }

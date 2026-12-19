@@ -19,19 +19,17 @@ import { PLAYER, STEP_DT, localSession } from './sim.js';
 import { BREAKER, CAB, COOLER, CRATES, FERRY_CART, GATE_NAMES, GROUNDS, MANHOLES, PICKS, PLAYER_START, ROOMS, ROUTES, SECTION_NAMES, STAGES } from './level1.js';
 import { ALT_NAMES, TEST as LOADOUT } from './loadout.js';
 import {
-  AIMING, BRUISER, CHASING, CLIMBING, HOLDING, KINDS, LEAPING, PACKED, RECOVERING, SHAMBLING, STAGGERED, WINDING, createHorde, spawnHotdog,
+  BRUISER, CHASING, CLIMBING, DUMMY, HOLDING, KINDS, LEAPING, PACKED, RECOVERING, SHAMBLING, STAGGERED, WINDING, createHorde, spawnHotdog,
 } from './horde.js';
 import { gateOn, setGates } from './geo.js';
 import { Scenery } from './scenery.js';
 import { LINES } from './grace.js';
 import { WHY } from './drinks.js';
-import { ATTACKS, BOTTLE, CORK, CORK_GUN, FIZZ, HEAVY, KIT, LIGHT, POP, PUSH, SHOT } from './combat.js';
+import { ATTACKS, CORK_GUN, FIZZ, HEAVY, KIT, LIGHT, POP, PUSH, SHOT } from './combat.js';
 import { Ps1, pixelTexture } from './ps1.js';
 import * as models from './models.js';
 import { Bot } from './bot.js';
-import { HD } from './hdmodels.js';
-import { PC } from './pcmodels.js';
-import { CAST_FPS, CastCrowd, CastFigure, CastViewmodel, bakeClip, castModel, frameAt, groundSpeed, reachTime } from './cast.js';
+import { CAST_FPS, CastCrowd, CastFigure, CastViewmodel, PLAYER_IDS, bakeClip, castModel, frameAt, groundSpeed, reachTime } from './cast.js';
 
 const MAX_PITCH = Math.PI / 2 - 0.01;
 const WEAPON_LAYER = 1; // drawn in a second pass so the bottle never clips into walls
@@ -51,23 +49,20 @@ const MAX_DOGS = 256; // (of each kind)
 const DOG_KINDS = 11; // Frank … the Chili Dogfather, and the practice dummy
 const MAX_CHUNKS = 600;
 const CONFETTI_COLORS = ['#f4efe4', '#f2c6cf', '#d9b547', '#7ad1e8', '#d94a7a'];
-// The hotdog kinds drawn with the "Hotdog horde models 1" figures (by kind
-// number, see horde.js KINDS) and, for one, its drawn height. Each has a rig
-// of 13 bones and idle, walk, attack and death clips (hdmodels.js). The
-// Mustard Sniper, Sizzle (neither spawned since Dec 19) and the dummy keep the old figures (models.js
-// hotdogParts): the page has none for them.
+// The hotdog kinds drawn with the Wedding Roster models (cast.js), by kind
+// number (horde.js KINDS) → the model's id. The practice dummy is boxes
+// (models.js). (Until Dec 19 these were the "Hotdog horde models 1" figures,
+// and the Foot-long, the Mustard Sniper and Sizzle were kinds too.)
 const DOG_MODELS = {
   0: { id: 'frank' },
-  1: { id: 'footlong' },
   2: { id: 'bruiser' },
   3: { id: 'corndog' },
   4: { id: 'lasso' },
   5: { id: 'wiener' },
   6: { id: 'bomber' },
-  9: { id: 'dogfather', height: 3.8 },
+  9: { id: 'dogfather' },
 };
-// The Wedding Roster hotdogs (cast.js, Dec 19), drawn in place of the
-// figures above wherever their model loaded. For each: its clips (walk,
+// The Wedding Roster hotdogs (cast.js, Dec 19). For each: its clips (walk,
 // attack, and a wind-up, a hold or an event's clip where it has one), where
 // in its attack clip the blow lands (s, from its import notes; the Frank's is
 // read off its claw: the frame its hands reach furthest), the joints its walk's
@@ -87,6 +82,10 @@ const CAST_DOGS = {
   // (landing at 1.125 s), then it holds its pin
   wiener: { walk: 'Gallop', attack: 'Leap', hit: 0.292, land: 1.125, hold: 'Pin', feet: ['FrontPaw.L', 'FrontPaw.R', 'RearPaw.L', 'RearPaw.R'], quad: true },
   dogfather: { walk: 'Walk', attack: 'CaneSlam', hit: 1.125, windup: 0.8, summon: 'ShotCall', feet: FEET, height: 3.8 },
+  // the Sauerkraut Bomber (Dec 19): its Burst, which winds itself up, paced
+  // so it bursts (0.75 s in, when its cloud comes out) as the sim's does; the
+  // rest of the Burst plays where it was once it's gone (see popBomber)
+  bomber: { walk: 'Walk', attack: 'Burst', hit: 0.75, burst: 'Burst', feet: FEET },
 };
 const CAST_MAX_RATE = 3; // a walk plays at most this fast; past it the feet slide
 const LOOPED = new Set(['idle', 'walk', 'wind', 'hold']);
@@ -149,28 +148,12 @@ const CAM = {
 const STEP_SOUND = { floorboards: 'wood', deck: 'wood', track: 'metal', roof: 'hard' };
 const INDOORS = new Set(['floorboards', 'shopfloor']); // (a ceiling overhead: more echo)
 // A walking hotdog's walk clip runs as fast as its feet need for the ground it
-// really covers, so feet don't skate (docs/GAME.md, "The hero slides"): up to
-// MAX_HZ leg cycles a second, past which its stride grows instead (up to
-// MAX_STRIDE times, thighs swinging at most MAX_THIGH rad). Under STILL m/s it
-// stands in its idle clip rather than walking on the spot, and walks again
-// over MOVE m/s. A dog backing away walks its clip backwards. A dog jostled
-// in a crowd keeps its step (forward, back or idle) for HOLD s, so its legs
-// don't flicker between clips. The Wiener Dog
-// (small, quick, on all fours) may scurry faster and reach further.
-const GAIT = { MAX_HZ: 3, MAX_STRIDE: 3, MAX_THIGH: 0.9, STILL: 0.3, MOVE: 0.5, HOLD: 0.35 };
-const GAIT_KIND = { wiener: { MAX_HZ: 4, MAX_THIGH: 1.05 } };
-// Where in each attack clip the blow lands (a fraction of HD.LEN), read off
-// the clips' keys: the Frank's second punch, the Foot-long's lunge, the
-// Bruiser's slam, the Corn Dog's thrust. While winding up, the clip is paced
-// so that moment meets the sim's hit (KINDS windup), then plays on at its own
-// pace. (The specials time their own moves.)
-const HIT_AT = { frank: 0.55, footlong: 0.5, bruiser: 0.72, corndog: 0.5 };
-// A teammate's legs: strides paced to the ground they cover (feet planted, not
-// skating), at most STEP_MAX rad/s of leg swing (about 2.2 strides a second),
-// past which the thighs swing further (up to 1 rad). PC_HIP is the hip height
-// of every wedding party figure (pcmodels.js). Backing up walks backwards.
-const PC_HIP = 0.93;
-const STEP_MAX = 14;
+// really covers, so feet don't skate (docs/GAME.md, "The hero slides"; see
+// drawCastDog). Under STILL m/s it stands in its idle clip rather than walking
+// on the spot, and walks again over MOVE m/s. A dog backing away walks its
+// clip backwards. A dog jostled in a crowd keeps its step (forward, back or
+// idle) for HOLD s, so its legs don't flicker between clips.
+const GAIT = { STILL: 0.3, MOVE: 0.5, HOLD: 0.35 };
 
 const _v = new THREE.Vector3();
 const _m = new THREE.Matrix4();
@@ -181,79 +164,6 @@ const _s = new THREE.Vector3(1, 1, 1);
 const _c = new THREE.Color();
 const _muzzle = new THREE.Vector3();
 const _end = new THREE.Vector3();
-
-const _boneM = Array.from({ length: 13 }, () => new THREE.Matrix4());
-
-// A rigged figure's clip for a horde state (and the clip it's in: a swing
-// plays out through the recovery)
-function dogClip(state, current) {
-  switch (state) {
-    case SHAMBLING:
-    case CHASING:
-    case CLIMBING:
-      return 'walk';
-    case WINDING:
-    case LEAPING:
-    case HOLDING:
-      return 'attack';
-    case RECOVERING:
-      return current === 'attack' ? 'attack' : 'idle';
-    default:
-      return 'idle';
-  }
-}
-
-// What a rigged figure's walk clip does to its feet, read off the clip itself:
-// speed is the ground (m/s) its planted foot covers at clip rate 1 (hip height
-// times the thighs' average swing speed), hz its leg cycles a second, thigh its
-// widest thigh swing (rad). (Each clip's thighs swing as a sine.)
-function walkGait(proto, size) {
-  const bones = HD.NAMES.map(() => new THREE.Object3D());
-  const dt = 1 / 240;
-  let prev = null;
-  let sum = 0;
-  let n = 0;
-  let thigh = 0;
-  for (let s = 0; s <= 4 / dt; s++) {
-    HD.pose(bones, 'walk', s * dt, proto);
-    const a = bones[6].rotation.x;
-    thigh = Math.max(thigh, Math.abs(a));
-    if (prev !== null) {
-      sum += Math.abs(a - prev) / dt;
-      n++;
-    }
-    prev = a;
-  }
-  const swing = sum / n; // rad/s
-  const caps = { ...GAIT, ...GAIT_KIND[proto.id] };
-  return { speed: proto.joints[6].y * size * swing, hz: swing / (4 * (thigh || 1)), thigh, maxHz: caps.MAX_HZ, maxThigh: caps.MAX_THIGH };
-}
-
-// A baked geometry, split into one geometry per bone (by its skinIndex)
-function splitByBone(geo) {
-  const si = geo.attributes.skinIndex;
-  const out = new Map();
-  const names = ['position', 'normal', 'uv', 'color'].filter((n) => geo.attributes[n]);
-  const lists = new Map();
-  for (let v = 0; v < si.count; v += 3) {
-    const b = si.getX(v);
-    if (!lists.has(b)) lists.set(b, []);
-    lists.get(b).push(v);
-  }
-  for (const [b, starts] of lists) {
-    const g = new THREE.BufferGeometry();
-    for (const n of names) {
-      const a = geo.attributes[n];
-      const arr = new Float32Array(starts.length * 3 * a.itemSize);
-      let o = 0;
-      for (const v of starts) for (let k = 0; k < 3; k++) for (let c = 0; c < a.itemSize; c++) arr[o++] = a.getComponent(v + k, c);
-      g.setAttribute(n, new THREE.BufferAttribute(arr, a.itemSize));
-    }
-    g.computeBoundingSphere();
-    out.set(b, g);
-  }
-  return out;
-}
 
 const lerp = (a, b, t) => a + (b - a) * t;
 const ease = (t) => t * t * (3 - 2 * t);
@@ -542,7 +452,6 @@ export class Game {
       this.scene.add(mesh);
       return mesh;
     };
-    const patch = (m) => this.ps1.patch(m);
     this.dogKinds = Array.from({ length: DOG_KINDS }, (_, kind) => {
       // (the rarer kinds need fewer slots)
       // (Franks and Bruisers, a quarter of the horde since Dec 19, need the most)
@@ -550,41 +459,11 @@ export class Game {
       const style = DOG_MODELS[kind];
       const cast = style && CAST_DOGS[style.id] && castModel(style.id);
       if (cast) return this.castKind(kind, CAST_DOGS[style.id], cast, n);
-      if (style) {
-        // one instanced mesh per material and bone: each bone moves rigidly,
-        // so a dog's pose is a matrix per bone (see drawRigged)
-        const proto = HD.proto(style.id);
-        const height = proto.box.max.y - proto.box.min.y;
-        const meshes = [];
-        for (const { geo, m } of proto.parts) {
-          if (!m.userData.ps1) {
-            m.userData.ps1 = true;
-            patch(m);
-          }
-          splitByBone(geo).forEach((g, bone) => meshes.push({ bone, mesh: make(g, m, n) }));
-        }
-        const bones = HD.NAMES.map(() => new THREE.Object3D());
-        bones.forEach((b, i) => {
-          const j = HD.PARENT[i];
-          b.position.copy(proto.joints[i]);
-          if (j >= 0) {
-            b.position.sub(proto.joints[j]);
-            bones[j].add(b);
-          }
-        });
-        const unbind = proto.joints.map((v) => new THREE.Matrix4().makeTranslation(-v.x, -v.y, -v.z));
-        const shadow = KINDS[kind] ? KINDS[kind].radius / 0.32 : 1;
-        const size = style.height ? style.height / height : proto.scaleTo ? proto.scaleTo / height : 1;
-        return {
-          rig: { proto, bones, unbind, meshes, size, gait: walkGait(proto, size) },
-          scale: Math.min(2.5, shadow),
-          max: n,
-        };
-      }
+      // (a kind with no model, or a number no kind has any more: nothing drawn)
+      if (kind !== DUMMY) return null;
       const parts = models.hotdogParts(kind);
       return { body: make(parts.body, material, n), legs: make(parts.leg, material, n * 2), arms: make(parts.arms, material, n), scale: models.hotdogScale(kind), max: n };
     });
-    HD.setMode(true); // the figures' textures and shading in their PS1 look
     this.corpses = []; // { kind, x, y, z, yaw, t, flash }
     const shadowGeo = new THREE.CircleGeometry(0.38, 7).rotateX(-Math.PI / 2);
     this.shadows = new THREE.InstancedMesh(
@@ -602,7 +481,7 @@ export class Game {
   castKind(kind, spec, a, n) {
     const crowd = new CastCrowd(a, n, (o) => this.lambert(o), this.scene);
     const clips = { idle: bakeClip(a, 'Idle') };
-    for (const k of ['walk', 'attack', 'wind', 'hold', 'clang', 'summon']) if (spec[k]) clips[k] = bakeClip(a, spec[k]);
+    for (const k of ['walk', 'attack', 'wind', 'hold', 'clang', 'summon', 'burst']) if (spec[k]) clips[k] = bakeClip(a, spec[k]);
     const size = spec.height ? spec.height / a.height : 1;
     const walkSpeed = groundSpeed(clips.walk, spec.feet) * size;
     const hit = spec.hit ?? (spec.hands ? reachTime(clips.attack, spec.hands) : null);
@@ -696,10 +575,6 @@ export class Game {
           arms = 1.6;
           legs = 0.8;
           break;
-        case AIMING: // a sniper, rifle up
-          arms = 1.5;
-          lean = 0;
-          break;
       }
       // the body: position, facing, lean and wobble
       _e.set(lean, d.yaw, roll, 'YXZ');
@@ -707,49 +582,6 @@ export class Game {
       d.flash = Math.max(0, d.flash - dt * 6);
       if (kind.cast) {
         this.drawCastDog(kind, i, id, d, dt, t, phase);
-        if (d.state !== CLIMBING) shadows = this.dogShadow(shadows, kind, d.x, d.y, d.z);
-        continue;
-      }
-      if (kind.rig) {
-        // a rigged figure: its clip for what it's doing, then a matrix per bone
-        let clip = dogClip(d.state, d.clip);
-        let rate = 1;
-        let stride = 1;
-        if (clip === 'walk' && d.state !== CLIMBING) {
-          // the clip's pace from the ground it covers (see GAIT); standing still, idle
-          const g = kind.rig.gait;
-          const gs = Math.abs(d.gs ?? 0);
-          // the step direction holds until the dog moves the other way by MOVE m/s
-          if (d.gs > GAIT.MOVE) d.dir = 1;
-          else if (d.gs < -GAIT.MOVE) d.dir = -1;
-          let mode = gs < (d.clip === 'walk' ? GAIT.STILL : GAIT.MOVE) ? 0 : (d.dir ?? 1);
-          // and a dog jostled in a crowd keeps its step (walk, back, idle) for HOLD s
-          d.held = (d.held ?? 0) + dt;
-          if (d.mode !== undefined && mode !== d.mode && d.held < GAIT.HOLD) mode = d.mode;
-          if (mode !== d.mode) d.held = 0;
-          d.mode = mode;
-          if (!mode) clip = 'idle';
-          else {
-            rate = gs / g.speed;
-            const cap = g.maxHz / g.hz;
-            if (rate > cap) {
-              stride = Math.min(rate / cap, GAIT.MAX_STRIDE, Math.max(1, g.maxThigh / g.thigh));
-              rate = cap;
-            }
-            if (mode < 0) rate = -rate; // backing off: the clip runs backwards
-          }
-        } else d.mode = undefined; // a fresh step when it walks again
-        const pid = kind.rig.proto.id;
-        if (clip === 'attack' && d.state === WINDING && HIT_AT[pid]) rate = (HIT_AT[pid] * HD.LEN[pid]) / KINDS[d.kind].windup;
-        if (clip !== d.clip) {
-          d.clip = clip;
-          d.ct = clip === 'walk' ? (id * 0.37) % 1 : 0; // (a crowd doesn't walk in step)
-        }
-        d.ct = (d.ct ?? 0) + dt * rate;
-        if (clip === 'attack' && d.state === RECOVERING && d.ct >= HD.LEN[pid]) d.clip = null; // swung: back to idle
-        // only a stagger tips the whole figure: the clips do the rest
-        const staggered = d.state === STAGGERED;
-        this.drawRigged(kind, i, clip, d.ct, d.x, d.y, d.z, d.yaw, staggered ? -0.35 : 0, staggered ? Math.sin(t * 9 + phase) * 0.2 : 0, d.flash, stride);
         if (d.state !== CLIMBING) shadows = this.dogShadow(shadows, kind, d.x, d.y, d.z);
         continue;
       }
@@ -780,36 +612,31 @@ export class Game {
       c.t += dt;
       c.flash = Math.max(0, c.flash - dt * 6);
       const kind = this.dogKinds[c.kind];
-      if (c.t >= CORPSE_TIME || !(kind?.rig || kind?.cast)) {
+      const burst = c.clip && kind?.cast?.clips[c.clip];
+      if (c.t >= CORPSE_TIME || !kind?.cast || (burst && c.from + c.t >= burst.len)) {
         this.corpses.splice(n, 1);
         continue;
       }
       if (counts[c.kind] >= kind.max) continue;
       const sink = Math.max(0, c.t - 1.6) * 1.6;
-      if (kind.cast) {
+      if (burst) {
+        // a bomber, gone where it burst: the rest of its Burst (see popBomber)
+        this.placeCast(kind, counts[c.kind]++, burst, frameAt(burst, c.from + c.t, false), c.x, c.y, c.z, c.yaw, 0, 0, 0);
+        continue;
+      }
+      {
         // (the roster has no death clips: it topples from its idle pose, a
         // wiener dog onto its side)
         const fall = Math.min(1, c.t / 0.45) ** 2;
         const quad = kind.cast.spec.quad;
         this.placeCast(kind, counts[c.kind]++, kind.cast.clips.idle, 0, c.x, c.y - sink + 0.12 * fall * kind.cast.size, c.z, c.yaw, quad ? 0 : -1.45 * fall, quad ? 1.4 * fall : 0, c.flash);
         if (sink === 0) shadows = this.dogShadow(shadows, kind, c.x, c.y, c.z);
-        continue;
       }
-      this.drawRigged(kind, counts[c.kind]++, 'death', c.t, c.x, c.y - sink, c.z, c.yaw, 0, 0, c.flash);
-      if (sink === 0) shadows = this.dogShadow(shadows, kind, c.x, c.y, c.z);
     }
     this.dogKinds.forEach((kind, k) => {
+      if (!kind) return;
       if (kind.cast) {
         kind.cast.crowd.finish(counts[k]);
-        return;
-      }
-      if (kind.rig) {
-        for (const { mesh } of kind.rig.meshes) {
-          mesh.count = counts[k];
-          mesh.visible = counts[k] > 0;
-          mesh.instanceMatrix.needsUpdate = true;
-          if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-        }
         return;
       }
       kind.body.count = kind.arms.count = counts[k];
@@ -826,40 +653,6 @@ export class Game {
   flashDog(id) {
     const d = this.dogs.get(id);
     if (d) d.flash = 1;
-  }
-
-  // One rigged hotdog into its kind's meshes at slot i: the clip's pose at
-  // time ct (in stiff PS1 steps), its legs' swing times stride, placed, faced
-  // (the figures face +Z, the game's -Z), tipped by lean and roll, and
-  // flashed bright when hit
-  drawRigged(kind, i, clip, ct, x, y, z, yaw, lean, roll, flash, stride = 1) {
-    const { proto, bones, unbind, meshes, size } = kind.rig;
-    let lt = Math.floor(ct * ANIM_FPS) / ANIM_FPS;
-    if (proto.id === 'bomber' && clip === 'attack') lt = Math.min(lt, HD.LEN.bomber * 0.7); // swells; the sim does the bang
-    HD.pose(bones, clip, lt, proto);
-    if (stride !== 1) {
-      // a longer stride: thighs (bones 6, 8) and knees (7, 9) swing further
-      bones[6].rotation.x *= stride;
-      bones[8].rotation.x *= stride;
-      bones[7].rotation.x = Math.min(1.6, bones[7].rotation.x * stride);
-      bones[9].rotation.x = Math.min(1.6, bones[9].rotation.x * stride);
-      if (proto.quad) {
-        // on all fours its arms (bones 2, 4) are its front legs
-        bones[2].rotation.x *= stride;
-        bones[4].rotation.x *= stride;
-      }
-    }
-    bones[0].updateMatrixWorld(true);
-    _e.set(lean, yaw + Math.PI, roll, 'YXZ');
-    _m.compose(_v.set(x, y, z), _q.setFromEuler(_e), _s.setScalar(size));
-    _s.setScalar(1);
-    for (let b = 0; b < bones.length; b++) _boneM[b].multiplyMatrices(_m, bones[b].matrixWorld).multiply(unbind[b]);
-    const f = 1 + flash * 3;
-    _c.setRGB(f, f, f);
-    for (const { bone, mesh } of meshes) {
-      mesh.setMatrixAt(i, _boneM[bone]);
-      mesh.setColorAt(i, _c);
-    }
   }
 
   // A Wedding Roster hotdog: the clip for its state (paced to its feet when
@@ -948,13 +741,26 @@ export class Game {
     return n + 1;
   }
 
-  // A killed hotdog falls over where it died (the bomber just bursts)
+  // A killed hotdog falls over where it died (the bomber bursts: popBomber)
   dropDog(e) {
     const kind = this.dogKinds[e.kind];
-    if (!(kind?.rig || kind?.cast) || kind.rig?.proto.id === 'bomber') return;
+    if (!kind?.cast || kind.cast.spec.burst) return;
     const d = this.dogs.get(e.id);
     if (this.corpses.length >= MAX_CORPSES) this.corpses.shift();
     this.corpses.push({ kind: e.kind, x: d?.x ?? e.x, y: d?.y ?? e.y ?? 0, z: d?.z ?? e.z, yaw: d?.yaw ?? Math.atan2(-e.dx || 0, -e.dz || 1), t: 0, flash: 1 });
+    this.dogs.delete(e.id);
+  }
+
+  // A bomber bursts (on its own, or killed): its Burst plays on from the
+  // moment its cloud comes out, where it was, then it's gone
+  popBomber(e) {
+    const d = this.dogs.get(e.id);
+    const kind = d ? this.dogKinds[d.kind] : this.dogKinds.find((k) => k?.cast?.spec.burst);
+    const spec = kind?.cast?.spec;
+    if (!spec?.burst) return;
+    if (this.corpses.length >= MAX_CORPSES) this.corpses.shift();
+    const k = this.dogKinds.indexOf(kind);
+    this.corpses.push({ kind: k, x: d?.x ?? e.x, y: d?.y ?? e.y ?? 0, z: d?.z ?? e.z, yaw: d?.yaw ?? 0, t: 0, flash: 0, clip: 'burst', from: spec.hit });
     this.dogs.delete(e.id);
   }
 
@@ -1728,6 +1534,8 @@ export class Game {
           break;
         }
         case 'burst':
+          this.popBomber(e);
+        // falls through
         case 'boom':
           this.sound.sfx('boom', 0.7);
           if (e.x !== undefined) {
@@ -1760,9 +1568,6 @@ export class Game {
         case 'shielddown':
           this.sound.guardBreak();
           break;
-        case 'aim':
-          if (mine(e)) this.sound.sfx('alarm');
-          break;
         case 'lasso':
           if (mine(e)) this.hud.alert('Lassoed · mash E', 2);
           break;
@@ -1786,9 +1591,6 @@ export class Game {
           this.castExtra(e.id, 'summon');
           this.hud.alert('He called for backup', 2.5);
           this.sound.horde();
-          break;
-        case 'sizzles':
-          this.hud.alert('Sizzles', 2.5);
           break;
         case 'heal':
           if (mine(e)) this.sound.refill();
@@ -2172,154 +1974,39 @@ export class Game {
       avatar.group.position.lerp(_v.set(e.x, e.y, e.z), k);
       avatar.group.rotation.y = e.yaw ?? 0;
       avatar.aim.rotation.x = e.pitch ?? 0;
-      // their figure, posed for what they're doing, and its own effects (pcmodels.js tick)
+      // their figure, posed for what they're doing (its speed, and whether
+      // they're moving against where they face: -sin yaw, -cos yaw)
       const speed = Math.hypot(avatar.group.position.x - px, avatar.group.position.z - pz) / Math.max(dt, 1e-3);
       avatar.speed = lerp(avatar.speed, speed, k);
-      avatar.walk = lerp(avatar.walk, Math.min(1, speed / 4), k);
-      // the stride (thigh swing, rad) and its pace, so the planted foot keeps
-      // up with the ground: foot speed = hip height x 2/pi x stride x pace
-      const run = clamp01((avatar.speed - PLAYER.walk) / (PLAYER.sprint - PLAYER.walk));
-      let stride = (0.55 + run * 0.35) * avatar.walk;
-      let pace = stride > 0.02 ? (avatar.speed * Math.PI) / (2 * PC_HIP * stride) : 0;
-      if (pace > STEP_MAX) {
-        stride = Math.min(1, (avatar.speed * Math.PI) / (2 * PC_HIP * STEP_MAX));
-        pace = STEP_MAX;
-      }
-      avatar.stride = stride;
-      // moving against where they face (-sin yaw, -cos yaw): legs run backwards
       const mx = avatar.group.position.x - px;
       const mz = avatar.group.position.z - pz;
       avatar.back = lerp(avatar.back ?? 0, mx * Math.sin(avatar.group.rotation.y) + mz * Math.cos(avatar.group.rotation.y) > 0.3 * Math.hypot(mx, mz) ? 1 : 0, k);
-      avatar.walkT += dt * pace * (avatar.back > 0.5 ? -1 : 1);
       this.poseAvatar(avatar, e, view[`c:${id}`], dt);
-      avatar.model.userData.tick?.(Math.floor(this.time * ANIM_FPS) / ANIM_FPS);
     }
   }
 
-  // Another player's body: the wedding party character they picked (pcmodels.js),
-  // in its action pose, turned to face -Z as the game's figures do
+  // Another player's body: the wedding party character they picked (the
+  // Wedding Roster figure, cast.js), turned to face -Z as the game's figures
+  // do. (If its model didn't load, nobody is drawn there, only their name.)
   createAvatar(char) {
     const group = new THREE.Group();
     const body = new THREE.Group();
-    const id = PC.ids.includes(char) ? char : 'groom';
-    // the Wedding Roster figure where it loaded (cast.js), else the older one
+    const id = PLAYER_IDS.includes(char) ? char : 'groom';
     const a = castModel(id);
     const figure = a ? new CastFigure(a, (o) => this.lambert(o)) : null;
-    const model = figure ? figure.root : PC.build(id, 'act', { rig: true });
+    const model = figure ? figure.root : new THREE.Group();
     model.rotation.y = Math.PI;
-    if (!figure) model.traverse((o) => {
-      if (!o.isMesh) return;
-      for (const m of [o.material].flat()) {
-        if (!m.userData.ps1) {
-          m.userData.ps1 = true;
-          this.ps1.patch(m);
-        }
-      }
-    });
     body.add(model);
     // (pitches with their aim: kept for the snapshot's pitch, nothing hangs on it now)
     const aim = new THREE.Group();
     aim.position.y = 1.4;
     group.add(body, aim);
     this.scene.add(group);
-    return { group, body, model, figure, bones: model.userData.bones, aim, char, label: null, name: '', walk: 0, walkT: 0, speed: 0, hurt: 0, down: 0, hp: null };
+    return { group, body, model, figure, aim, char, label: null, name: '', speed: 0, hurt: 0, down: 0, hp: null };
   }
 
-  // A player's figure (rigged by pcmodels.js: it faces +Z inside the avatar)
-  // posed from their movement and their combat state: walking and running,
-  // breathing, looking along their aim, swings, pushes, cork shots, the heavy's
-  // wind-up, blocking, struggling in a lasso, flinching when hurt and lying
-  // down when downed. Bone rotations are on top of the figure's action pose.
   poseAvatar(av, e, c, dt) {
-    if (av.figure) return this.poseCastAvatar(av, e, c, dt);
-    const B = av.bones;
-    if (!B) return;
-    for (const b of Object.values(B)) b.rotation.set(0, 0, 0);
-    B.root.position.set(0, 0, 0);
-    const time = Math.floor(this.time * ANIM_FPS) / ANIM_FPS; // stiff PS1 steps, like the horde
-    const step = Math.floor(av.walkT * ANIM_FPS * 0.25) / (ANIM_FPS * 0.25);
-    const walk = av.walk;
-    const run = clamp01((av.speed - PLAYER.walk) / (PLAYER.sprint - PLAYER.walk));
-    const pitch = e.pitch ?? 0;
-
-    // legs and a counter-swing of the arms; a lean into a run
-    const sw = Math.sin(step);
-    const stride = av.stride ?? (0.55 + run * 0.35) * walk; // (set with the pace, see STEP_MAX)
-    B.thighL.rotation.x = sw * stride;
-    B.thighR.rotation.x = -sw * stride;
-    B.shinL.rotation.x = Math.max(0, -Math.cos(step)) * (0.7 + run * 0.5) * walk;
-    B.shinR.rotation.x = Math.max(0, Math.cos(step)) * (0.7 + run * 0.5) * walk;
-    B.armUL.rotation.x = -sw * 0.35 * walk;
-    B.armUR.rotation.x = sw * 0.35 * walk;
-    B.torso.rotation.set(0.05 + run * 0.2 * walk - pitch * 0.2, sw * 0.08 * walk, 0);
-    B.root.position.y = Math.abs(Math.cos(step)) * 0.05 * walk;
-    // breathing at rest, and the head follows their aim
-    B.torso.rotation.x += Math.sin(time * 2.1) * 0.02 * (1 - walk);
-    B.head.rotation.x = -pitch * 0.5;
-
-    if (c) {
-      const name = ['', 'light', 'heavy', 'push', 'cork'][c.act] ?? '';
-      const u = name ? clamp01(c.actT / 1000 / ATTACKS[name].time) : 0;
-      if (c.act === LIGHT || c.act === HEAVY) {
-        // an overhead swing that comes down and across
-        const big = c.act === HEAVY ? 1.3 : 1;
-        const a = u < 0.25 ? lerp(-1.6, -2.5, u / 0.25) : lerp(-2.5, 0.7, ease(clamp01((u - 0.25) / 0.5)));
-        B.armUR.rotation.x = a * big;
-        B.armFR.rotation.x = -0.3;
-        if (c.act === HEAVY) B.armUL.rotation.x = a * 0.8;
-        B.torso.rotation.y = lerp(0.45, -0.45, ease(u)) * big;
-        B.torso.rotation.x += Math.sin(u * Math.PI) * 0.25;
-      } else if (c.act === PUSH) {
-        const k = Math.sin(clamp01(u * 1.6) * Math.PI);
-        B.armUL.rotation.x = B.armUR.rotation.x = -1.5 * k;
-        B.armFL.rotation.x = B.armFR.rotation.x = -0.5 * (1 - k);
-        B.torso.rotation.x += 0.3 * k;
-      } else if (c.act === CORK) {
-        // the arm up along their aim, kicked back by the shot
-        const kick = u < 0.15 ? 1 - u / 0.15 : 0;
-        B.armUR.rotation.x = -1.5 - pitch + kick * 0.45;
-        B.armFR.rotation.x = 0;
-        B.torso.rotation.x -= kick * 0.1;
-      } else if (c.ch > 0) {
-        // the heavy, wound up over the shoulder
-        const k = clamp01(c.ch / 1000 / KIT.heavyCharge);
-        B.armUR.rotation.x = -1.6 - k * 1.1;
-        B.armUL.rotation.x = -1.2 - k * 0.6;
-        B.torso.rotation.y = 0.45 * k;
-      } else if (c.blk) {
-        B.armUL.rotation.x = B.armUR.rotation.x = -1.3;
-        B.armFL.rotation.x = B.armFR.rotation.x = -1.1;
-        B.torso.rotation.x += 0.1;
-      }
-      if (c.held) {
-        // caught: struggling to get free
-        const f = Math.sin(time * 14);
-        B.armUL.rotation.x = -1.4 + f * 0.6;
-        B.armUR.rotation.x = -1.4 - f * 0.6;
-        B.torso.rotation.z = Math.sin(time * 9) * 0.15;
-      }
-      if (av.hp !== null && c.hp < av.hp) av.hurt = 1;
-      av.hp = c.hp;
-      av.down = lerp(av.down, c.down || c.kd ? 1 : 0, 1 - Math.exp(-8 * dt));
-    }
-    // a flinch when hit
-    av.hurt = Math.max(0, av.hurt - dt * 4);
-    if (av.hurt > 0) {
-      B.torso.rotation.x -= 0.45 * av.hurt;
-      B.head.rotation.x -= 0.3 * av.hurt;
-      B.armUL.rotation.z += 0.4 * av.hurt;
-      B.armUR.rotation.z -= 0.4 * av.hurt;
-    }
-    // down: on their back, arms out
-    if (av.down > 0.01) {
-      const d = av.down;
-      B.root.rotation.x = -1.45 * d;
-      B.root.position.y = 0.18 * d;
-      B.armUL.rotation.z = lerp(B.armUL.rotation.z, 1.2, d);
-      B.armUR.rotation.z = lerp(B.armUR.rotation.z, -1.2, d);
-      B.thighL.rotation.x = lerp(B.thighL.rotation.x, -0.2, d);
-      B.thighR.rotation.x = lerp(B.thighR.rotation.x, 0.1, d);
-    }
+    if (av.figure) this.poseCastAvatar(av, e, c, dt);
   }
 
   // A Wedding Roster teammate (cast.js CastFigure): idle, walk and run by
@@ -2394,15 +2081,7 @@ export class Game {
   removeAvatar(avatar) {
     this.scene.remove(avatar.group);
     // (a roster figure shares its model's geometry and textures: only its materials go)
-    if (avatar.figure) avatar.figure.dispose();
-    else avatar.model.traverse((o) => {
-      if (!o.isMesh) return;
-      o.geometry.dispose();
-      for (const m of [o.material].flat()) {
-        m.map?.dispose();
-        m.dispose();
-      }
-    });
+    avatar.figure?.dispose();
     if (avatar.label) {
       avatar.label.material.map.dispose();
       avatar.label.material.dispose();

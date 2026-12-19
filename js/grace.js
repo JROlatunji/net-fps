@@ -24,7 +24,6 @@ export const LINES = {
   safe2: ['Grace', 'There\'s a laundromat at the top of the block. Red door. Get in and it shuts behind you.'],
   // Canal St
   canal1: ['Grace', 'Another cart guy. This one says he can cook a cure. Stay close and he keeps rolling.'],
-  canal2: ['Grace', 'Mustard on the rooftops. When you see a laser, block it or get behind something.'],
   canal3: ['Grace', 'They\'re eating the cart!'],
   canalFail: ['Grace', 'You let them eat the cart. Again, from the top.'],
   canal4: ['Grace', 'He made it to the lift. He\'ll meet you on the platform.'],
@@ -46,7 +45,6 @@ export const LINES = {
   boss1: ['Grace', 'The Chili Dogfather. He looked smaller on the news.'],
   boss2: ['Grace', 'He\'s throwing the torch! Get out of the circle!'],
   boss3: ['Grace', 'He\'s sweating. Keep going.'],
-  boss4: ['Grace', 'Oh no. He brought the Sizzles.'],
   done1: ['Grace', 'You did it. See you at the altar, hotdog hero.'],
   // when you go down, now and then
   down1: ['Grace', 'Get up. You promised me a first dance.'],

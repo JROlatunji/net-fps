@@ -712,12 +712,6 @@ SPAWNS.hold = SPAWNS.subway;
 SPAWNS.train = SPAWNS.subway;
 SPAWNS.boss = SPAWNS.island;
 
-// Mustard Sniper perches: the market roof, the ferry's upper deck
-export const PERCHES = {
-  canal: [S('perch', -102, MKT.roof, -41, 0), S('perch', -74, MKT.roof, -41, 0)],
-  ferry: [S('perch', 400, UP, -4.5, 0), S('perch', 389, UP, 4.5, 0)],
-};
-
 // Health packs (+50, walk over one when hurt) and cork crates (E: refill),
 // on side routes and where you hold out
 export const PICKUPS = [

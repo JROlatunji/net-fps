@@ -17,8 +17,8 @@
 //   dog, which the vertex shader reads by gl_InstanceID. A horde of hundreds
 //   stays one draw call per kind.
 //
-// If the models can't be loaded, nothing here is used: the game keeps its
-// older figures (hdmodels.js, pcmodels.js).
+// A model that can't be loaded is left out: nothing is drawn in its place.
+// (The older figures, hdmodels.js and pcmodels.js, went on Dec 19.)
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -26,7 +26,7 @@ import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js
 
 export const CAST_FPS = 24;
 
-// Game id (pcmodels.js ids for the players, hdmodels.js ids for the hotdogs)
+// Game id (the player characters and the hotdog kinds)
 // → the roster's file
 export const CAST_FILES = {
   groom: 'Jamal',
@@ -42,6 +42,8 @@ export const CAST_FILES = {
   lasso: 'LinkLasso',
   wiener: 'WienerDog',
   dogfather: 'DogFather',
+  // the Sauerkraut Bomber (Sauerkraut-Bomber.zip)
+  bomber: 'SauerkrautBomber',
   // the Groom's own first-person arm, bottle and cork gun (Last-Call-First-Person.zip)
   firstperson: 'FirstPerson',
   // the regular cart guy and his hotdog cart (The-Walk-Up.zip)
@@ -54,6 +56,9 @@ export const CAST_FILES = {
 // Man's bottle swing and cork shot. (The Best Man's own bottle joint rests a
 // little differently, so its keys are left out: the Groom's bottle just
 // follows his hand.)
+// The playable characters' ids (as ui.js, net.js and p2p.js know them)
+export const PLAYER_IDS = ['groom', 'manager', 'crasher', 'bestman', 'photo', 'caterer', 'dj'];
+
 const BORROW = { groom: { from: 'bestman', clips: ['BottleSwing', 'CorkShot'], skip: ['Bottle', 'Speech'] } };
 
 const node = (name) => THREE.PropertyBinding.sanitizeNodeName(name);
