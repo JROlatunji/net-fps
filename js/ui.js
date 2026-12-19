@@ -105,7 +105,7 @@ export class UI {
       onSettingsChange(settings);
     });
 
-    // on/off settings (Retro pixels)
+    // on/off settings (PS1 dithering)
     for (const input of this.screens.get('settings').querySelectorAll('input[type="checkbox"]')) {
       input.checked = Boolean(settings[input.name]);
       input.addEventListener('change', () => {

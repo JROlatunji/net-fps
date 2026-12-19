@@ -7,11 +7,6 @@
 // shakes, then glows green), the safe rooms' red doors and the objective
 // marker. Static boxes are
 // merged per material, so the whole level is a few dozen draw calls.
-//
-// Midnight neon (the Groom's pick, Dec 18): dark brick with lit windows that
-// go out with the power, wet streets that catch the lamps, sodium lamps, and
-// neon blade signs along the block and the canal, their glow on the wall
-// and the pavement faked with additive patches (no extra lights).
 
 import * as THREE from 'three';
 import { BLOCK_CART, BOXES, COOLER, CRATES, DECOR, GROUNDS, PICKUPS, TORCH } from './level1.js';
@@ -51,30 +46,9 @@ const LAMPS = [
   [[370, 5, 330], [430, 5, 330], [366, 5, 290], [434, 5, 290], [400, 18, 300], [400, 5, 345]],
 ];
 const POLES = new Set(['1', '2']); // (sections whose lamps stand on poles)
-const LAMP = 70; // a lamp's light (outside)
-// by section: indoors (the cellar's bulb, the subway's tubes) softer
-const LAMP_POWER = [LAMP, LAMP, LAMP, 18, LAMP, 60];
-const CELLAR = 24;
-const LAMP_REACH = 28; // m
-// a lamp's colour by section: sodium orange outside, the subway's tubes cold
-const LAMP_COLOR = [0xff8f3a, 0xff8f3a, 0xff8f3a, 0xd2ece2, 0xff8f3a, 0xffa04a];
-const CELLAR_COLOR = 0xffc27a; // (the bulb by the breaker)
-const LAMP_ON = 0xffb060; // a lamp head lit, and out
+const LAMP = 45; // a lamp's light
+const LAMP_ON = 0xffd27a; // a lamp head lit, and out
 const LAMP_OFF = 0x23211d;
-const WINDOWS = 1.4; // lit windows' glow (the facades' emissive)
-// floors drawn wet or polished: shininess and specular (Phong, cheaper on a
-// phone than physically based)
-const WET = {
-  asphalt: [40, 0xb8b8c8], sidewalk: [30, 0x2e2e34], water: [80, 0x8090b0],
-  tile: [30, 0x262626], stone: [25, 0x303038],
-};
-// neon blade signs: word and colour
-const NEON = [
-  ['BAR', '#ff3fa4'], ['HOTEL', '#3fe8ff'], ['PIZZA', '#ffc23f'], ['LIQUOR', '#9cff3f'],
-  ['OPEN', '#ff3f5a'], ['DELI', '#3fe8ff'], ['TATTOO', '#a07cff'], ['NAILS', '#ff3fa4'],
-  ['KARAOKE', '#3fe8ff'], ['DINER', '#ff3f5a'], ['PAWN', '#ffc23f'], ['BEER', '#9cff3f'],
-  ['CAFE', '#ff8a3f'], ['24 HR', '#ff3fa4'], ['MOTEL', '#a07cff'], ['DANCE', '#3fe8ff'],
-];
 const WAVE_SPEED = 25; // m/s: the lamps coming back on, out from the breaker
 const MAX_TAXIS = 6;
 const MAX_HAZARDS = 24;
@@ -110,14 +84,12 @@ function worldBox(min, max, s = 2) {
   return geo;
 }
 
-// Merge geometries (position, normal, uv, and colour if the first has one;
-// non-indexed) into one
+// Merge geometries (position, normal, uv; non-indexed) into one
 function merge(list) {
-  const out = { position: [], normal: [], uv: [], color: [] };
-  const names = list[0]?.getAttribute('color') ? ['position', 'normal', 'uv', 'color'] : ['position', 'normal', 'uv'];
+  const out = { position: [], normal: [], uv: [] };
   for (const src of list) {
     const g = src.index ? src.toNonIndexed() : src;
-    for (const name of names) {
+    for (const name of ['position', 'normal', 'uv']) {
       const a = g.getAttribute(name);
       if (a) out[name].push(...a.array);
       else if (name === 'uv') out.uv.push(...new Array(g.getAttribute('position').count * 2).fill(0));
@@ -127,7 +99,6 @@ function merge(list) {
   geo.setAttribute('position', new THREE.Float32BufferAttribute(out.position, 3));
   geo.setAttribute('normal', new THREE.Float32BufferAttribute(out.normal, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(out.uv, 2));
-  if (out.color.length) geo.setAttribute('color', new THREE.Float32BufferAttribute(out.color, 3));
   return geo;
 }
 
@@ -145,20 +116,14 @@ export class Scenery {
   texture(name) {
     if (!this.textures.has(name)) {
       let t;
-      if (name.startsWith('facadeglow')) t = models.facadeGlow(Number(name.slice(10)));
-      else if (name.startsWith('facade')) t = models.facadeTexture(Number(name.slice(6)));
+      if (name.startsWith('facade')) t = models.facadeTexture(Number(name.slice(6)));
       else if (name === 'asphalt') t = models.asphaltTexture();
-      else if (name === 'asphaltshine') t = models.asphaltShine();
       else if (name === 'sidewalk') t = models.sidewalkTexture();
       else if (name === 'plywood') t = models.plywoodTexture();
       else if (name === 'crate') {
         t = models.crateTexture();
         t.wrapS = t.wrapT = THREE.RepeatWrapping;
       } else t = models.surfaceTexture(name);
-      // hard texels up close, smoothed far off (no shimmer at full resolution)
-      t.minFilter = THREE.LinearMipmapLinearFilter;
-      t.generateMipmaps = true;
-      t.anisotropy = 4;
       this.textures.set(name, t);
     }
     return this.textures.get(name);
@@ -170,21 +135,7 @@ export class Scenery {
       const opts = look.t ? { map: this.texture(look.t) } : { color: look.c };
       if (look.e) opts.emissive = new THREE.Color(look.e);
       if (look.side) opts.side = look.side;
-      if (look.t?.startsWith('facade')) {
-        // the lit windows (dimmed with the power: updateLamps)
-        opts.emissive = new THREE.Color(0xffffff);
-        opts.emissiveMap = this.texture(`facadeglow${look.t.slice(6)}`);
-        opts.emissiveIntensity = WINDOWS;
-      }
-      const wet = key.startsWith('floor:') && WET[look.t];
-      const m = wet
-        ? this.game.ps1.patch(new THREE.MeshPhongMaterial({
-          ...opts, shininess: wet[0], specular: new THREE.Color(wet[1]),
-          specularMap: look.t === 'asphalt' ? this.texture('asphaltshine') : null,
-        }))
-        : this.game.lambert(opts);
-      if (look.t?.startsWith('facade')) (this.facades ??= []).push(m);
-      this.materials.set(key, m);
+      this.materials.set(key, this.game.lambert(opts));
     }
     return this.materials.get(key);
   }
@@ -258,7 +209,7 @@ export class Scenery {
 
     // Lamps: a pool of lights moved to the section you're in, and poles on the streets
     this.lights = Array.from({ length: 6 }, () => {
-      const light = new THREE.PointLight(LAMP_COLOR[0], LAMP, LAMP_REACH, 1.6);
+      const light = new THREE.PointLight(0xffc27a, 45, 22, 1.6);
       light.layers.enable(1);
       this.scene.add(light);
       return light;
@@ -282,7 +233,6 @@ export class Scenery {
       });
     }
     this.wave = null; // the power coming back: { x, z, t } (powerOn)
-    this.buildNeon();
 
     // Moving and changing things
     this.buildCart();
@@ -315,7 +265,7 @@ export class Scenery {
     this.scene.add(this.coolerGlow);
   }
 
-  // facade UVs: one window bay per 4 m wide by 3.5 m tall (4 × 4 bays a texture)
+  // facade UVs: one window bay per 4 m wide by 3.5 m tall
   facadeUV(geo) {
     const pos = geo.getAttribute('position');
     const nor = geo.getAttribute('normal');
@@ -324,8 +274,8 @@ export class Scenery {
       const px = pos.getX(i);
       const py = pos.getY(i);
       const pz = pos.getZ(i);
-      if (Math.abs(nor.getX(i)) > 0.5) uv.setXY(i, pz / 16, py / 14);
-      else if (Math.abs(nor.getZ(i)) > 0.5) uv.setXY(i, px / 16, py / 14);
+      if (Math.abs(nor.getX(i)) > 0.5) uv.setXY(i, pz / 4, py / 3.5);
+      else if (Math.abs(nor.getZ(i)) > 0.5) uv.setXY(i, px / 4, py / 3.5);
       else uv.setXY(i, 0.02, 0.02); // (roofs: a plain corner of the brick)
     }
   }
@@ -341,7 +291,6 @@ export class Scenery {
     mesh.position.set(east ? b.max.x + 0.03 : b.min.x - 0.03, b.min.y + 0.9, (b.min.z + b.max.z) / 2);
     mesh.rotation.y = east ? Math.PI / 2 : -Math.PI / 2;
     this.add(mesh);
-    (this.shopSigns ??= []).push(mat); // (out with the power: setNeon)
   }
 
   // A parked car or a taxi, filling its box (long along z)
@@ -513,175 +462,13 @@ export class Scenery {
           k = time < at ? 0 : time < at + 0.3 ? flicker(time, i) : 1;
         }
       }
-      this.lights[i].intensity = (d.sec === 1 && i === 5 ? CELLAR : LAMP_POWER[d.sec] ?? LAMP) * k;
+      this.lights[i].intensity = LAMP * k;
       if (heads?.[i]) heads[i].material.color.set(k > 0.5 ? LAMP_ON : LAMP_OFF);
     }
     // the next street's lamps are out too while the power is
     for (const sec of POLES) {
       if (+sec === d.sec) continue;
       for (const h of this.heads[sec]) h?.material.color.set(out ? LAMP_OFF : LAMP_ON);
-    }
-    // the windows and the neon: out with the power, back after the lamps
-    // (the windows easing up, the signs catching)
-    let win = 1;
-    let neon = 1;
-    if (out) win = neon = 0;
-    else if (this.wave && d.sec === 1) {
-      const since = time - this.wave.t;
-      win = Math.min(1, Math.max(0, (since - 0.8) / 1.4));
-      neon = since < 1.1 ? 0 : since < 1.6 ? flicker(time, 3) : 1;
-    }
-    for (const m of this.facades) m.emissiveIntensity = WINDOWS * win;
-    this.setNeon(neon, time);
-  }
-
-  // Neon blade signs on the street fronts of the block and the canal (one
-  // sign every so often, by a fixed roll), merged: the signs, their glow on
-  // the wall and the pavement, and the same again for the ones that stutter
-  buildNeon() {
-    // the signs' faces: each word stacked down a dark board in its colour
-    const CW = 64;
-    const CH = 144;
-    const atlas = document.createElement('canvas');
-    atlas.width = CW * NEON.length;
-    atlas.height = CH;
-    const g = atlas.getContext('2d');
-    g.fillStyle = '#0c0b10';
-    g.fillRect(0, 0, atlas.width, CH);
-    NEON.forEach(([word, col], i) => {
-      const x = i * CW;
-      g.strokeStyle = col;
-      g.lineWidth = 3;
-      g.shadowColor = col;
-      g.shadowBlur = 8;
-      g.strokeRect(x + 6, 6, CW - 12, CH - 12);
-      const letters = [...word.replace(' ', '')];
-      const step = (CH - 30) / letters.length;
-      g.font = `bold ${Math.floor(Math.min(30, step * 0.95))}px sans-serif`;
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      letters.forEach((ch, k) => {
-        const y = 15 + step * (k + 0.5);
-        g.fillStyle = col;
-        g.fillText(ch, x + CW / 2, y);
-        g.shadowBlur = 0;
-        g.fillStyle = 'rgba(255,255,255,0.55)'; // the tube's hot core
-        g.fillText(ch, x + CW / 2, y);
-        g.shadowBlur = 8;
-      });
-      g.shadowBlur = 0;
-    });
-    const face = new THREE.CanvasTexture(atlas);
-    face.colorSpace = THREE.SRGBColorSpace;
-    face.anisotropy = 4;
-    // a soft round patch, for the glow
-    const soft = document.createElement('canvas');
-    soft.width = soft.height = 64;
-    const sg = soft.getContext('2d');
-    const grad = sg.createRadialGradient(32, 32, 0, 32, 32, 32);
-    grad.addColorStop(0, 'rgba(255,255,255,1)');
-    grad.addColorStop(0.4, 'rgba(255,255,255,0.35)');
-    grad.addColorStop(1, 'rgba(255,255,255,0)');
-    sg.fillStyle = grad;
-    sg.fillRect(0, 0, 64, 64);
-    const softTex = new THREE.CanvasTexture(soft);
-
-    // where: street fronts (the block's faces at x = ±7 to 8, the canal's at
-    // z = -60 and -44), not the shops that have their own sign
-    let seed = 11;
-    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    const spots = [];
-    for (const b of [...BOXES, ...DECOR]) {
-      if (b.kind !== 'building' || b.min.y > 1 || b.sign || b.max.y < 9) continue;
-      const faces = [];
-      if (b.min.x >= 6.9 && b.min.x <= 8.5) faces.push([b.min.x, -1, 'x']);
-      if (b.max.x <= -6.9 && b.max.x >= -8.5) faces.push([b.max.x, 1, 'x']);
-      if (Math.abs(b.max.z + 60) < 0.1) faces.push([b.max.z, 1, 'z']);
-      if (Math.abs(b.min.z + 44) < 0.1) faces.push([b.min.z, -1, 'z']);
-      for (const [at, n, axis] of faces) {
-        if (rnd() > 0.6) continue;
-        const [lo, hi] = axis === 'x' ? [b.min.z, b.max.z] : [b.min.x, b.max.x];
-        if (hi - lo < 4) continue;
-        const along = rnd() < 0.5 ? lo + 1.6 : hi - 1.6;
-        spots.push({ axis, at, n, along, word: Math.floor(rnd() * NEON.length), y: b.min.y + 4.4 + rnd() * 0.8 });
-      }
-    }
-    // two sets: steady, and the few that stutter (every fifth)
-    const sets = [[], []];
-    spots.forEach((sp, i) => sets[i % 5 === 2 ? 1 : 0].push(sp));
-    this.neon = sets.map((list, k) => {
-      const signs = [];
-      const glows = [];
-      for (const sp of list) {
-        const out = 0.75; // the board's middle, out from the wall
-        const pos = (along, n, y) => (sp.axis === 'x' ? [sp.at + sp.n * n, y, along] : [along, y, sp.at + sp.n * n]);
-        const u0 = sp.word / NEON.length;
-        const u1 = (sp.word + 1) / NEON.length;
-        // the board: two faces back to back, each reading the right way round
-        for (const side of [-1, 1]) {
-          const p = new THREE.PlaneGeometry(1.1, 2.4);
-          const uv = p.getAttribute('uv');
-          for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) ? u1 : u0);
-          if (sp.axis === 'x') p.rotateY(side > 0 ? 0 : Math.PI);
-          else p.rotateY(side > 0 ? -Math.PI / 2 : Math.PI / 2);
-          const [x, y, z] = pos(sp.along + side * 0.04 * (sp.axis === 'x' ? 1 : -1), out, sp.y);
-          p.translate(x, y, z);
-          signs.push(p);
-        }
-        // the outer edge: a strip of the border's tube, so a sign seen
-        // edge-on from across the street still shows a line of light
-        const edge = new THREE.PlaneGeometry(0.1, 2.3);
-        const eu = (sp.word * 64 + 7.5) / (64 * NEON.length);
-        const euv = edge.getAttribute('uv');
-        for (let i = 0; i < euv.count; i++) euv.setXY(i, eu, 0.06 + euv.getY(i) * 0.88);
-        if (sp.axis === 'x') edge.rotateY(sp.n > 0 ? Math.PI / 2 : -Math.PI / 2);
-        else if (sp.n < 0) edge.rotateY(Math.PI);
-        edge.translate(...pos(sp.along, out + 0.56, sp.y));
-        signs.push(edge);
-        // the glow on the wall around it, and on the pavement under it
-        const col = new THREE.Color(NEON[sp.word][1]);
-        const wall = new THREE.PlaneGeometry(3.2, 3.8);
-        if (sp.axis === 'x') wall.rotateY(sp.n > 0 ? Math.PI / 2 : -Math.PI / 2);
-        else if (sp.n < 0) wall.rotateY(Math.PI);
-        wall.translate(...pos(sp.along, 0.04, sp.y));
-        const ground = new THREE.PlaneGeometry(3.4, 3.4).rotateX(-Math.PI / 2);
-        ground.translate(...pos(sp.along, 1.6, 0.02));
-        for (const [geo, k2] of [[wall, 0.22], [ground, 0.3]]) {
-          const c = new Float32Array(geo.getAttribute('position').count * 3);
-          for (let i = 0; i < c.length; i += 3) [c[i], c[i + 1], c[i + 2]] = [col.r * k2, col.g * k2, col.b * k2];
-          geo.setAttribute('color', new THREE.BufferAttribute(c, 3));
-          glows.push(geo);
-        }
-      }
-      if (!signs.length) return null;
-      const sign = this.add(new THREE.Mesh(merge(signs), new THREE.MeshBasicMaterial({ map: face })));
-      const glowGeo = merge(glows);
-      const glowMat = new THREE.MeshBasicMaterial({
-        map: softTex, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
-        polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
-      });
-      // fog fades the glow out (rather than toward the fog's colour, which
-      // would add light far off)
-      glowMat.onBeforeCompile = (sh) => {
-        sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', `#ifdef USE_FOG
-          gl_FragColor.rgb *= 1.0 - smoothstep(fogNear, fogFar, vFogDepth);
-        #endif`);
-      };
-      const glow = this.add(new THREE.Mesh(glowGeo, glowMat));
-      return { sign, glow, stutter: k === 1 };
-    }).filter(Boolean);
-    this.neonCount = spots.length;
-  }
-
-  // the signs lit (k 0 to 1), the stuttering ones catching now and then
-  setNeon(k, time) {
-    for (const m of this.shopSigns ?? []) m.color.setScalar(0.12 + 0.88 * k);
-    for (const n of this.neon) {
-      let v = k;
-      if (n.stutter && k > 0) v = Math.sin(time * 1.3) > 0.85 ? flicker(time * 2, 7) : 1;
-      n.sign.material.color.setScalar(0.03 + 0.97 * v);
-      n.glow.material.opacity = v;
-      n.glow.visible = v > 0;
     }
   }
 
@@ -692,10 +479,7 @@ export class Scenery {
     // lights for this section
     if (d.sec !== this.section) {
       this.section = d.sec;
-      (LAMPS[d.sec] ?? LAMPS[0]).forEach(([x, y, z], i) => {
-        this.lights[i].position.set(x, y, z);
-        this.lights[i].color.set(d.sec === 1 && i === 5 ? CELLAR_COLOR : LAMP_COLOR[d.sec] ?? LAMP_COLOR[0]);
-      });
+      (LAMPS[d.sec] ?? LAMPS[0]).forEach(([x, y, z], i) => this.lights[i].position.set(x, y, z));
     }
     for (const [gate, meshes] of this.gated) {
       const on = gateOn(gate);
