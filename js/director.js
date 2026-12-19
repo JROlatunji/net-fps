@@ -23,7 +23,7 @@ import {
 } from './level1.js';
 import { TEST as LOADOUT } from './loadout.js';
 import {
-  BOMBER, BOSS, BRUISER, DUMMY, FOOTLONG, FRANK, KINDS, LASSO, SHIELD, SIZZLE, SNIPER, WIENER,
+  BOMBER, BOSS, BRUISER, DUMMY, FRANK, KINDS, LASSO, SHIELD, SIZZLE, SNIPER, WIENER,
   clearHorde, damageHotdog, spawnHotdog,
 } from './horde.js';
 import { resetSpecials } from './specials.js';
@@ -51,7 +51,10 @@ const SPECIALS = {
   canal: [BOMBER, WIENER, SNIPER, LASSO], subway: [BOMBER, WIENER, LASSO], hold: [BOMBER, WIENER, LASSO],
   train: [WIENER, LASSO], ferry: [BOMBER, WIENER, SNIPER, LASSO], island: [BOMBER, WIENER, LASSO],
 };
-const FOOTLONGS = new Set(['block', 'breaker', 'canal', 'subway', 'hold', 'train', 'ferry', 'island', 'boss']);
+// Where a quarter of the generic horde are heavies. These were Foot-longs until
+// Dec 19, when the Groom replaced them with Bratwurst Bruisers ("Footlongs can be
+// replaced with bruisers": the Wedding Roster has no Foot-long model).
+const HEAVIES = new Set(['block', 'breaker', 'canal', 'subway', 'hold', 'train', 'ferry', 'island', 'boss']);
 const SHIELDS = new Set(['canal', 'subway', 'hold', 'train', 'ferry', 'island']);
 const ELITES = new Set(['subway', 'hold', 'train', 'ferry', 'island']);
 // generic horde sizes: between peaks, at a peak, in a lull
@@ -196,7 +199,7 @@ function enter(world, stage, { restart = false, quiet = false, room = -1, from =
     const waiting = Math.round(25 * party(world));
     for (let n = 0; n < waiting; n++) {
       const x = TRAIN.x0 + 3 + world.rand() * (TRAIN.x1 - TRAIN.x0 - 14);
-      spawnHotdog(world.horde, n % 6 === 0 ? FOOTLONG : FRANK, { kind: 'walk', x, y: -6, z: -79.7, spread: 0.3 }, false, world.rand);
+      spawnHotdog(world.horde, n % 6 === 0 ? BRUISER : FRANK, { kind: 'walk', x, y: -6, z: -79.7, spread: 0.3 }, false, world.rand);
     }
   }
   world.events.push({ k: 'stage', stage, restart, sec: d.section, quiet: stage === 'block' && !restart ? 1 : 0 });
@@ -265,7 +268,8 @@ function cart(x, y, z, live) {
   return { x, y, z, yaw: Math.PI / 2, hp: CART.hp, seg: 0, live, low: false };
 }
 
-const pickFrank = (world) => (FOOTLONGS.has(pool(world.dir)) && world.rand() < 0.25 ? FOOTLONG : FRANK);
+const HEAVY_SHARE = 0.25;
+const pickFrank = (world) => (HEAVIES.has(pool(world.dir)) && world.rand() < HEAVY_SHARE ? BRUISER : FRANK);
 
 // A spawn point from the list, ideally 12–70 m from the nearest player and out of their sight
 function pickSpawn(world, list, standing) {

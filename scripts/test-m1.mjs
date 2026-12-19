@@ -202,7 +202,7 @@ try {
     const last = samples.at(-1);
     console.log('play-through events:', JSON.stringify(events));
     check('bot: kills hotdogs', last.kills >= 20, `${last.kills} kills in ${PLAY_SECONDS} s`);
-    check('bot: Franks and Foot-longs both come (a Foot-long rush)', (events.rush ?? 0) >= 2, `${events.rush ?? 0} rushes`);
+    check('bot: Franks and Bruisers both come (a rush)', (events.rush ?? 0) >= 2, `${events.rush ?? 0} rushes`);
     check('bot: hotdogs hit back (hurt or blocked)', (events.hurt ?? 0) + (events.block ?? 0) > 0, `hurt ${events.hurt ?? 0}, blocked ${events.block ?? 0}`);
     check('bot: heavies and lights both land', (events.hit ?? 0) > 0 && (events.kill ?? 0) > 0);
     check('solo horde stays at or under 60', samples.every((x) => x.alive <= 60), `max ${Math.max(...samples.map((x) => x.alive))}`);

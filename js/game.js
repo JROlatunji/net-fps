@@ -19,7 +19,7 @@ import { PLAYER, STEP_DT, localSession } from './sim.js';
 import { BREAKER, CAB, COOLER, CRATES, FERRY_CART, GATE_NAMES, GROUNDS, MANHOLES, PICKS, PLAYER_START, ROOMS, ROUTES, SECTION_NAMES, STAGES } from './level1.js';
 import { ALT_NAMES, TEST as LOADOUT } from './loadout.js';
 import {
-  AIMING, CHASING, CLIMBING, FOOTLONG, HOLDING, KINDS, LEAPING, PACKED, RECOVERING, SHAMBLING, STAGGERED, WINDING, createHorde, spawnHotdog,
+  AIMING, BRUISER, CHASING, CLIMBING, HOLDING, KINDS, LEAPING, PACKED, RECOVERING, SHAMBLING, STAGGERED, WINDING, createHorde, spawnHotdog,
 } from './horde.js';
 import { gateOn, setGates } from './geo.js';
 import { Scenery } from './scenery.js';
@@ -545,7 +545,8 @@ export class Game {
     const patch = (m) => this.ps1.patch(m);
     this.dogKinds = Array.from({ length: DOG_KINDS }, (_, kind) => {
       // (the rarer kinds need fewer slots)
-      const n = kind <= 1 ? MAX_DOGS : kind === 10 ? 8 : 48;
+      // (Franks and Bruisers, a quarter of the horde since Dec 19, need the most)
+      const n = kind === 0 || kind === BRUISER ? MAX_DOGS : kind === 10 ? 8 : 48;
       const style = DOG_MODELS[kind];
       const cast = style && CAST_DOGS[style.id] && castModel(style.id);
       if (cast) return this.castKind(kind, CAST_DOGS[style.id], cast, n);
@@ -964,7 +965,7 @@ export class Game {
     const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
     for (let n = 0; n < 45; n++) {
       const spot = { kind: 'end', x: (rand() * 2 - 1) * 3.5, z: -30 + rand() * 50, spread: 0 };
-      spawnHotdog(h, rand() < 0.2 ? FOOTLONG : 0, spot, false, rand);
+      spawnHotdog(h, rand() < 0.2 ? BRUISER : 0, spot, false, rand);
     }
     for (let i = 0; i < h.used; i++) h.state[i] = rand() < 0.5 ? SHAMBLING : CHASING;
     this.attractHorde = h;
@@ -1635,7 +1636,7 @@ export class Game {
           this.chunks.length = 0;
           break;
         case 'rush':
-          this.hud.alert(e.pack ? 'Horde incoming · Foot-longs' : 'Horde incoming', 3);
+          this.hud.alert(e.pack ? 'Horde incoming · Bruisers' : 'Horde incoming', 3);
           this.sound.horde();
           break;
         case 'refill':
