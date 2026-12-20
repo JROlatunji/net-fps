@@ -24,7 +24,7 @@ export class TouchControls {
     // Two simultaneous fingers on the look area pause without a fourth button.
     this.el = document.getElementById('touch');
     this.el.querySelector('.touch-look').addEventListener('touchstart', e => {
-      if (game.combat?.groom && !game.explore && e.targetTouches.length === 2) onPause();
+      if (game.combat?.role && !game.explore && e.targetTouches.length === 2) onPause();
     });
 
     this.knob = this.el.querySelector('.stick-knob');

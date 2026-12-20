@@ -74,7 +74,7 @@ export const RECOVERING = 4;
 export const STAGGERED = 5;
 export const HOLDING = 6; // a special with a player held (lasso, pin)
 export const LEAPING = 7; // a wiener dog's pounce
-// (8 was AIMING, a sniper's laser: gone with the Sniper on Dec 19)
+export const FROZEN = 8; // snapshot-only, preserve the current pose
 
 export function createHorde() {
   const f32 = () => new Float32Array(CAP);
@@ -98,6 +98,7 @@ export function createHorde() {
     aux: f32(), // per kind (a climber's floor, a bruiser's cracks, the shield down, the boss's move)
     hold: new Int32Array(CAP), // the player held (an index into ctx.players), or -1
     wob: f32(), // per-hotdog phase, for shambling and spreading out
+    frozen: f32(),
     lastHit: f32(), // (dummies heal 2 s after a hit)
     clock: 0,
     grid: null,
@@ -132,6 +133,7 @@ export function spawnHotdog(h, kind, spawn, aggro, rand, tgt = 0) {
   h.yaw[i] = spawn.yaw ?? rand() * Math.PI * 2;
   h.kx[i] = h.kz[i] = 0;
   h.px[i] = h.pz[i] = h.pr[i] = 0;
+  h.frozen[i]=0;
   h.hp[i] = k.hp;
   h.state[i] = hole ? CLIMBING : aggro ? CHASING : SHAMBLING;
   h.t[i] = hole ? CLIMB : 0;
@@ -322,6 +324,13 @@ export function stepHorde(h, ctx) {
       continue;
     }
 
+    if(h.frozen[i]>0){
+      h.frozen[i]=Math.max(0,h.frozen[i]-dt);
+      h.state[i]=STAGGERED;
+      h.t[i]=.1;
+      h.kx[i]=h.kz[i]=0;
+      continue;
+    }
     if(h.id[i]===h.balcony) continue;
     if(h.id[i]===h.roof) {
       h.x[i]=Math.min(-67,Math.max(-109,h.x[i]));
@@ -582,7 +591,7 @@ function separate(h, players) {
   // (what each one is shoved this tick, for easing off next tick)
   const sx = h.x.slice(0, h.used);
   const sz = h.z.slice(0, h.used);
-  const still = (i) => h.kind[i] === DUMMY || h.kind[i] === BOSS;
+  const still = (i) => h.frozen[i] > 0 || h.kind[i] === DUMMY || h.kind[i] === BOSS;
   for (let i = 0; i < h.used; i++) {
     if (!h.on[i] || h.state[i] === CLIMBING) continue;
     const ri = KINDS[h.kind[i]].radius;
@@ -710,7 +719,7 @@ export function packHorde(h) {
     out[n++] = Math.round(h.z[i] * 100);
     out[n++] = Math.round(h.y[i] * 100);
     out[n++] = Math.round(h.yaw[i] * 100);
-    out[n++] = h.state[i];
+    out[n++] = h.frozen[i]>0 ? FROZEN : h.state[i];
   }
   out.length = n;
   return out;

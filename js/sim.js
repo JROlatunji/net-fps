@@ -18,7 +18,7 @@ import { boxes, eachBox, groundBase, setGates } from './geo.js';
 import { syncGates } from './nav.js';
 import { BOMBER, MAX_HORDE, clearHorde, createHorde, damageHotdog, packHorde, stepHorde } from './horde.js';
 import { burst } from './specials.js';
-import { KIT, blocks, createCombat, hurtPlayer, packCombat, stepCombat } from './combat.js';
+import { KIT, blocks, stepFields, createCombat, hurtPlayer, packCombat, stepCombat } from './combat.js';
 import { TEST } from './loadout.js';
 import { createDirector, onEvent, packDirector, party, restartDirector, stageBounds, stepDirector, summon } from './director.js';
 import { createDrinks, drink, packDrinks } from './drinks.js';
@@ -332,7 +332,9 @@ export function tickWorld(world, dt) {
   if (tp !== -1) {
     placeAll(world, typeof tp === 'object' ? tp : CHECKPOINTS[tp]);
     world.dir.teleport = -1;
+    for(const {c} of world.players.values()) c.field=null;
   }
+  stepFields(world,dt);
 
   const targets = [];
   for (const p of world.players.values()) targets.push(target(world, p));

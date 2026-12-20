@@ -1,3 +1,4 @@
+import { descriptions } from './party.js';
 import { ServerBrowser, REGIONS } from './servers.js';
 
 const FORMAT = {
@@ -83,6 +84,8 @@ export class UI {
 
     // The wedding party character, picked on the mode screen (saved with the settings)
     const pick = this.root.querySelector('[data-char-pick]');
+    const kit = this.root.querySelector("[data-kit-label]");
+    kit.textContent = descriptions[settings.character] ?? "Choose a character";
     for (const [id, label] of CHARACTERS) {
       const button = document.createElement('button');
       button.type = 'button';
@@ -91,6 +94,7 @@ export class UI {
       button.dataset.char = id;
       button.addEventListener('click', () => {
         settings.character = id;
+        kit.textContent = descriptions[id];
         for (const b of pick.children) b.classList.toggle('on', b.dataset.char === id);
         onSettingsChange(settings);
       });

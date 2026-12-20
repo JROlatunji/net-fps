@@ -1,3 +1,4 @@
+import { roles, champagne, throws, flight } from './party.js';
 // The Groom's combat kit as plain rules (no three.js), run by the shared sim
 // (sim.js) in solo and on a co-op host: light, heavy, block, push with the
 // champagne bottle, and the cork gun. Every number here was approved by the
@@ -13,7 +14,7 @@
 // knockdown, and the cork gun stopping at walls.
 
 import { BOSS, HOLDING, STAGGERED, damageHotdog, inCone, rayHotdog } from './horde.js';
-import { rayWall } from './geo.js';
+import { groundUnder, rayWall } from './geo.js';
 import { ALT_CORK, TEST, fireAlt, packBouquet, stepAlt } from './loadout.js';
 
 export const KIT = {
@@ -83,7 +84,7 @@ export const CORK_GUN = 1;
 // char: the wedding party character playing (the Groom plays his own way: FIZZ)
 export function createCombat(char) {
   return {
-    groom: char === 'groom',
+    groom: char === 'groom', role: Object.hasOwn(roles,char) ? char : null,
     fizz: 0, // the Groom's bubbles
     hp: KIT.hp,
     st: KIT.stamina,
@@ -178,7 +179,7 @@ export function stepCombat(world, p, input) {
     return;
   }
 
-  if (c.groom && c.swapT > 0) {
+  if (champagne(c.role) && c.swapT > 0) {
     c.swapT = Math.max(0, c.swapT - dt);
     c.atk = input.atk;
     c.swSeen = input.sw;
@@ -191,7 +192,7 @@ export function stepCombat(world, p, input) {
 
   // R: swap weapons (a counter, so a press is never lost or doubled: one
   // pressed mid-swing waits for the swing to end)
-  if (c.groom && input.sw !== c.swSeen && c.w === BOTTLE) {
+  if (c.role && input.sw !== c.swSeen && c.w === BOTTLE) {
     // Wait for a swing to finish. Low pressure never fires a different weapon.
     if (c.act === NONE && c.swapT === 0) {
       c.swSeen = input.sw;
@@ -219,11 +220,14 @@ export function stepCombat(world, p, input) {
     const a = ATTACKS[NAMES[c.act]];
     if (!c.landed && c.actT >= a.at) {
       c.landed = true;
-      if (c.act === POP) popCork(world, p, input);
+      if (c.act === POP) {
+        if (champagne(c.role)) popCork(world,p,input);
+        else releaseSpecial(world,p,input);
+      } else if (c.role === 'photo' && (c.act === LIGHT || c.act === HEAVY)) fireCork(world,p,input,true);
       else if (c.act === SHOT) fireCork(world, p, input);
       else if (c.act !== CORK) swing(world, p, a, NAMES[c.act]);
     }
-    if (c.down || (c.groom && c.swapT > 0)) { c.swSeen = input.sw; return; }
+    if (c.down || (champagne(c.role) && c.swapT > 0)) { c.swSeen = input.sw; return; }
     if (c.actT >= a.time) c.act = NONE;
   }
 
@@ -300,26 +304,30 @@ function start(c, act) {
 // A bottle swing or push lands: everything in its cone, nearest first
 function swing(world, p, a, cause) {
   const { m } = p;
-  const hits = inCone(world.horde, m.x, m.y, m.z, m.yaw, a.range, a.half, a.max);
+  if(p.c.role==='manager' && cause!=='push') a={...a,range:2.9,half:1.15,max:8,dmg:cause==='heavy'?36:18,knock:cause==='heavy'?6:4,stagger:.8};
+  const hits = visibleTargets(world.horde,m,m.yaw,a.range,a.half).slice(0,a.max);
   const dmg = a.dmg * (p.c.cg > 0 ? KIT.courageDmg : 1);
   for (const i of hits) {
-    if (damageHotdog(world.horde, i, dmg, m.x, m.z, a.stagger, a.knock, world.events, p.id, cause, world.time)) {
+    if (damageHotdog(world.horde, i, dmg, m.x, m.z, a.stagger, a.knock, world.events, p.id, p.c.role==='manager'?'push':cause, world.time)) {
       p.c.kills++;
       world.kills++;
     }
   }
   world.events.push({ k: 'swing', p: p.id, cause, n: hits.length });
-  // the Groom's bottle shakes up bubbles with every hotdog it hits
-  if (p.c.groom && (cause === 'light' || cause === 'heavy') && hits.length) {
+  chargeHits(world,p,cause,hits.length);
+}
+function chargeHits(world,p,cause,count){
+  const m=p.m;
+  if (p.c.role && (cause === 'light' || cause === 'heavy') && count) {
     const was = p.c.fizz;
-    const next = was + FIZZ[cause] * hits.length;
-    if (next > FIZZ.max) {
+    const next = was + FIZZ[cause] * count;
+    if (champagne(p.c.role) && next > FIZZ.max) {
       Object.assign(p.c, { fizz: 0, act: NONE, queued: false, charge: 0, blk: false, swapT: FIZZ.replaceTime });
       world.hurt(p, FIZZ.selfDamage, m.x, m.z, true);
       world.events.push({ k: 'bottleBurst', p: p.id, x: m.x, y: m.y, z: m.z, yaw: m.yaw });
       return;
     }
-    p.c.fizz = next;
+    p.c.fizz = Math.min(next,FIZZ.max);
     if (was < FIZZ.min && p.c.fizz >= FIZZ.min) world.events.push({ k: 'fizzready', p: p.id });
   }
 }
@@ -352,21 +360,25 @@ function popCork(world, p, input) {
 }
 
 // The cork gun: a ray from the eye along the view
-function fireCork(world, p, input) {
+function fireCork(world, p, input, camera=false) {
   const { m } = p;
   const eye = 1.6;
   const cp = Math.cos(input.pitch);
   const dx = -Math.sin(input.yaw) * cp;
   const dy = Math.sin(input.pitch);
   const dz = -Math.cos(input.yaw) * cp;
-  const a = ATTACKS.cork;
+  const heavy=p.c.act===HEAVY;
+  const a = camera ? {...ATTACKS.cork,range:24,dmg:heavy?85:45} : ATTACKS.cork;
   const wall = rayWall(m.x, m.y + eye, m.z, dx, dy, dz, a.range);
   let hit = rayHotdog(world.horde, m.x, m.y + eye, m.z, dx, dy, dz, wall);
   if (hit && hit.dist > wall) hit = null;
   const dist = hit ? hit.dist : wall;
-  world.events.push({ k: 'cork', p: p.id, hit: Boolean(hit), x: m.x + dx * dist, y: m.y + eye + dy * dist, z: m.z + dz * dist });
+  if(camera){
+    chargeHits(world,p,heavy?'heavy':'light',hit?1:0);
+    world.events.push({k:'ringShot',p:p.id,x:m.x,y:m.y+eye,z:m.z,dx,dy,dz,dist,heavy});
+  }else world.events.push({ k: 'cork', p: p.id, hit: Boolean(hit), x: m.x + dx * dist, y: m.y + eye + dy * dist, z: m.z + dz * dist });
   const dmg = a.dmg * (p.c.cg > 0 ? KIT.courageDmg : 1);
-  if (hit && damageHotdog(world.horde, hit.i, dmg, m.x, m.z, a.stagger, a.knock, world.events, p.id, 'cork', world.time)) {
+  if (hit && damageHotdog(world.horde, hit.i, dmg, m.x, m.z, a.stagger, a.knock, world.events, p.id, camera?'camera':'cork', world.time)) {
     p.c.kills++;
     world.kills++;
   }
@@ -457,6 +469,60 @@ export function packCombat(c) {
     kills: c.kills, swings: c.swings,
     held: c.held ? (c.held.kind === 'lasso' ? 1 : 2) : 0, mash: c.held ? c.held.mash : 0, hid: c.held ? c.held.id : 0,
     kd: c.kd > 0 ? 1 : 0, cg: Math.ceil(c.cg), cgSec: c.cgSec, ido: c.ido ? 1 : 0,
-    alt: c.alt, pops: c.pops, bq: packBouquet(c), groom: c.groom ? 1 : 0, fizz: c.fizz,
+    alt: c.alt, pops: c.pops, bq: packBouquet(c), groom: c.groom ? 1 : 0, role:c.role, fizz: c.fizz, field:c.field?{...c.field}:null,
   };
+}
+
+function visibleTargets(h,m,yaw,range,half){
+ return inCone(h,m.x,m.y,m.z,yaw,range,half,h.used).filter(i=>{
+ const dx=h.x[i]-m.x,dz=h.z[i]-m.z,d=Math.hypot(dx,dz);
+ return rayWall(m.x,m.y+1,m.z,dx,0,dz,d)>=d;
+ });
+}
+function releaseSpecial(w,p,input){
+ const {m,c}=p, role=c.role,power=c.fizz;
+ c.fizz=0;
+ const {x,y,z,yaw}=m;
+ if(throws(role)){
+ const dx=-Math.sin(yaw),dz=-Math.cos(yaw);
+ const reach=Math.max(1.5,Math.min(13,7+input.pitch*8));
+ const d=Math.max(0,rayWall(x,y+1.2,z,dx,0,dz,reach)-.28);
+ const tx=x+dx*d,tz=z+dz*d;
+ c.field={x:tx,y:groundUnder(tx,tz,y+1.2)+.04,z:tz,ox:x,oy:y+1.45,oz:z,age:0,power};
+ }else pulse(w,p,{x,y,z,yaw,power});
+}
+
+function pulse(w,p,m){
+ const role=p.c.role,h=w.horde,q=m.power;
+ const [radius,half,damage,knock]={
+  dj:[5+q*.32,Math.PI,50+q*10,6],manager:[9,1.12,0,0],
+  crasher:[3.6+q*.17,Math.PI,85+q*12,4],
+  caterer:[13,.46,65+q*15,2],photo:[2.7,Math.PI,18,0]
+ }[role];
+ const ids=visibleTargets(h,m,m.yaw??0,radius,half);
+ for(const i of ids){
+  if(damage && damageHotdog(h,i,damage*(p.c.cg>0?KIT.courageDmg:1),m.x,m.z,.7,knock,w.events,p.id,role,w.time)){
+    p.c.kills++;w.kills++;continue;
+  }
+  if(role==='photo'||role==='manager'){
+    const duration=role==='photo'?.6:1.4+q*.18;
+    h.frozen[i]=Math.max(h.frozen[i],h.kind[i]===BOSS?.35:duration);
+    h.state[i]=STAGGERED;h.t[i]=.1;
+  }
+ }
+ if(role!=='photo')w.events.push({k:'partyBlast',role,p:p.id,x:m.x,y:m.y,z:m.z,yaw:m.yaw??0,radius,half,n:ids.length});
+}
+
+// Host advances the deployed cartridge even when the thrower stops sending input.
+export function stepFields(w,dt){
+ for(const p of w.players.values()){
+ const f=p.c.field;
+ if(!f)continue;
+ const t=f.age;
+ f.age+=dt;
+ if(f.age<flight)continue;
+ if(p.c.role==='crasher'){pulse(w,p,f);p.c.field=null;continue}
+ if(f.age>flight+3+f.power*.35){p.c.field=null;continue}
+ if(Math.floor((t-flight)*2)!==Math.floor((f.age-flight)*2))pulse(w,p,f);
+ }
 }

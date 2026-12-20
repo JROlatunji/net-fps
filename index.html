@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
-  <link rel="stylesheet" href="css/style.css?v=nyprops1">
+  <link rel="stylesheet" href="css/style.css?v=party2">
 </head>
 <body>
   <canvas id="game"></canvas>
@@ -60,7 +60,7 @@
       <div class="weapon-name" id="hud-weapon">Champagne bottle</div>
       <div class="corks" id="hud-corks"></div>
       <div class="skills"><span id="hud-courage">C · Liquid Courage</span><span id="hud-ido">Q · I Do</span></div>
-      <div class="hud-label">R to swap · right click to block</div>
+      <div class="hud-label">R for special · right click to block</div>
     </div>
     <div id="hud-down" class="hidden">
       <div class="down-title">Down</div>
@@ -74,7 +74,7 @@
     <div class="touch-zone touch-look" data-touch="look"></div>
     <div class="stick-base"><div class="stick-knob"></div></div>
     <button class="touch-btn touch-pause" data-touch="pause" aria-label="Pause">II</button>
-    <button class="touch-btn touch-swap" data-touch="swap">Swap</button>
+    <button class="touch-btn touch-swap" data-touch="swap">Special</button>
     <button class="touch-btn touch-use" data-hold="use">Use</button>
     <button class="touch-btn touch-cheers" data-touch="cheers">Cheers</button>
     <button class="touch-btn touch-skill" data-touch="skill">Skill</button>
@@ -124,14 +124,14 @@
           <h2 class="screen-title">Select mode</h2>
         </div>
         <div class="char-pick">
-          <span class="field-label">Your character (what the others see in co-op)</span>
+          <span class="field-label" data-kit-label aria-live="polite">Your character</span>
           <div class="char-list" data-char-pick></div>
         </div>
         <div class="mode-cards">
           <button class="mode-card" data-action="solo">
             <h3>Solo</h3>
             <span class="tag">1 player</span>
-            <p>Level 1 as the Groom: out of the apartment, across Chinatown, to Liberty Island.</p>
+            <p>Escort the cake across New York to Liberty Island.</p>
           </button>
           <button class="mode-card" data-action="coop">
             <h3>Co-op</h3>
@@ -319,7 +319,7 @@
           <div><span>Heavy attack</span><span><kbd>Hold left click</kbd></span></div>
           <div><span>Block</span><span><kbd>Right click</kbd></span></div>
           <div><span>Push</span><span><kbd>Right</kbd><kbd>+ left click</kbd></span></div>
-          <div><span>Swap weapon · Groom pops at 3–10 bubbles</span><span><kbd>R</kbd></span></div>
+          <div><span>Special · charge with hits, use at 3–10</span><span><kbd>R</kbd></span></div>
           <div><span>Interact · hold at objectives · mash to break free</span><span><kbd>E</kbd></span></div>
           <div><span>Liquid Courage (once a section)</span><span><kbd>C</kbd></span></div>
           <div><span>I Do (once a level)</span><span><kbd>Q</kbd></span></div>
@@ -334,11 +334,10 @@
           <div><span>Sprint</span><span><kbd>Stick all the way forward</kbd></span></div>
           <div><span>Look</span><span><kbd>Drag on the right</kbd></span></div>
           <div><span>Light / heavy</span><span><kbd>Tap / hold Attack</kbd></span></div>
-          <div><span>Push</span><span><kbd>Block</kbd><kbd>+ Attack</kbd></span></div>
-          <div><span>Liquid Courage / I Do</span><span><kbd>Cheers</kbd><kbd>Skill</kbd></span></div>
-          <div><span>Groom · interact or escape</span><span>Hold or tap Attack</span></div>
-          <div><span>Groom · pause</span><span>Two fingers on look area</span></div>
-          <div><span>Groom · over 10 bubbles</span><span>Bottle bursts · −25 HP</span></div>
+          <div><span>Special · ready at 3 charge</span><span>Tap above Attack</span></div>
+          <div><span>All roles · interact or escape</span><span>Hold or tap Attack</span></div>
+          <div><span>All roles · pause</span><span>Two fingers on look area</span></div>
+          <div><span>Groom &amp; Best Man · over 10 bubbles</span><span>Bottle bursts · −25 HP</span></div>
         </div>
         <footer class="panel-foot">
           <span class="spacer"></span>
@@ -367,6 +366,6 @@
 
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/main.js?v=nyprops1"></script>
+  <script type="module" src="js/main.js?v=party2"></script>
 </body>
 </html>

@@ -40,6 +40,6 @@ for(const hp of [150,20]) {
  assert.equal(p.c.fizz,0);assert.equal(p.c.hp,125);
 }
 {
- const {p,tick}=setup('bestman');tick(1,{sw:1});assert.equal(p.c.w,1);
+ const {p,tick}=setup('bestman');tick(1,{sw:1});assert.equal(p.c.w,0);p.c.fizz=3;tick(1,{sw:2});assert.equal(p.c.act,POP);
 }
-console.log('Groom pressure, Pop, overflow, replacement, downing and guest swap passed');
+console.log('Groom pressure, Pop, overflow, replacement, downing and Best Man Pop passed');

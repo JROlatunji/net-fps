@@ -1,3 +1,5 @@
+import { roles, champagne } from './party.js';
+import { partyPose, outfit, animateGuest, partyEffect, updateFields } from './party-view.js';
 import { equipment } from './props.js';
 import { assignment, COLORS, TABLES, jobs, tierCount } from './squads.js';
 import { buildBlock } from './nyc.js';
@@ -22,7 +24,7 @@ import { PLAYER, STEP_DT, localSession } from './sim.js';
 import { GATE_NAMES, GROUNDS, PLAYER_START, ROOMS, ROUTES, SECTION_NAMES, STAGES } from './level1.js';
 import { ALT_NAMES, TEST as LOADOUT } from './loadout.js';
 import {
-  BRUISER, CHASING, CLIMBING, DUMMY, HOLDING, KINDS, LEAPING, PACKED, RECOVERING, SHAMBLING, STAGGERED, WINDING, createHorde, spawnHotdog,
+  BRUISER, CHASING, CLIMBING, DUMMY, FROZEN, HOLDING, KINDS, LEAPING, PACKED, RECOVERING, SHAMBLING, STAGGERED, WINDING, createHorde, spawnHotdog,
 } from './horde.js';
 import { gateOn, setGates, rayWall } from './geo.js';
 import { Scenery } from './scenery.js';
@@ -101,7 +103,7 @@ const CAST_MOVES = {
   groom: { light: 'BottleSwing', heavy: 'BottleSwing', push: 'BottleSwing', cork: 'CorkShot' },
   bestman: { light: 'BottleSwing', heavy: 'BottleSwing', push: 'BottleSwing', cork: 'CorkShot' },
   manager: { light: 'ShieldBash', heavy: 'ShieldBash', push: 'ShieldBash', cork: 'DisapprovingGlare', block: ['Block', 0.667] },
-  crasher: { light: 'BottleSwing', heavy: 'FlailStrike', push: 'FlailStrike', cork: 'SpinningFlail' },
+  crasher: { light: 'BottleSwing', heavy: 'BottleSwing', push: 'BottleSwing', cork: 'BottleSwing' },
   photo: { light: 'Snapshot', heavy: 'Burst', push: 'Flash', cork: 'Snapshot' },
   caterer: { light: 'TrayBash', heavy: 'TrayBash', push: 'TrayBash', cork: 'SoupThrow' },
   dj: { light: 'CableWhip', heavy: 'CableWhip', push: 'SpeakerPulse', cork: 'BassDrop' },
@@ -342,6 +344,7 @@ export class Game {
     if (!this.net) return;
     this.net = null;
     this.bot = null;
+    updateFields(this,{});
     for (const avatar of this.remote.values()) this.removeAvatar(avatar);
     this.remote.clear();
   }
@@ -715,6 +718,12 @@ export class Game {
     const c = kind.cast;
     const s = c.spec;
     const st = d.state;
+    if (st === FROZEN) {
+      const clip = d.clip ?? 'idle';
+      const b = c.clips[clip];
+      this.placeCast(kind,i,b,frameAt(b,d.ct ?? 0,LOOPED.has(clip)),d.x,d.y,d.z,d.yaw,-.12,0,.22+d.flash,id===this.giant?1.8:1);
+      return;
+    }
     let clip = 'idle';
     let rate = 1;
     if (st === SHAMBLING || st === CHASING || st === CLIMBING) clip = 'walk';
@@ -1122,7 +1131,8 @@ export class Game {
     // the test's props (js/loadout.js): in the cork gun's hand once picked
     this.props = [null, new THREE.Mesh(models.confettiCannon(), mat), new THREE.Mesh(models.bouquet(), mat)];
     this.props[1].visible = this.props[2].visible = false;
-    this.weapon.add(this.bottle, this.gun, this.sleeve, this.props[1], this.props[2]);
+    this.upperSleeve = this.sleeve.clone();
+    this.weapon.add(this.bottle, this.gun, this.sleeve, this.upperSleeve, this.props[1], this.props[2]);
 
     // Every swing shows, hit or miss: a swoosh arc in front of the camera
     this.swoosh = new THREE.Mesh(
@@ -1181,27 +1191,28 @@ export class Game {
 
   // The bottle's pose from this player's combat state (c:<id>)
   updateWeapon(c, dt) {
-    const groomView = Boolean(this.fp && c.groom && c.w !== CORK_GUN);
+    const groomView = Boolean(this.fp && champagne(c.role) && c.w !== CORK_GUN);
     if (this.fp) this.fpHolder.visible = groomView;
     this.fpOn = groomView;
     if (groomView) {
       this.fpHolder.visible = !c.sw;
-      this.bottle.visible = this.gun.visible = this.sleeve.visible = false;
+      this.bottle.visible = this.gun.visible = this.upperSleeve.visible = this.sleeve.visible = false;
       this.props[1].visible = this.props[2].visible = false;
       this.updateGroomView(c, dt);
       return;
     }
-    this.sleeve.visible = true;
-    const role = this.localRole ?? 'groom';
+    this.upperSleeve.visible = this.sleeve.visible = true;
+    const role = c.role ?? 'groom';
     if (this.activeKit !== role) {
       const kit = {
-        manager: ['manager', 'popgun'], crasher: ['crasher', 'bottle'], bestman: ['bestman', 'popgun'],
-        photo: ['photo', 'photo'], caterer: ['tray', 'caterer'], dj: ['dj', 'speaker'],
+        manager: ['manager', 'popgun'], crasher: ['bottle', 'bottle'], bestman: ['bestman', 'popgun'],
+        photo: ['photo', 'photo'], caterer: ['tomato', 'tomato'], dj: ['mic', 'mic'],
       }[role] ?? ['default', 'gun'];
       for (const key of kit) if (!this.kitGeometry.has(key)) this.kitGeometry.set(key, equipment(key));
       this.bottle.geometry = this.kitGeometry.get(kit[0]);
       this.gunBody.geometry = this.kitGeometry.get(kit[1]);
       this.activeKit = role;
+      this.activeItem=kit[0];
     }
     const gunOut = c.w === CORK_GUN;
     const alt = c.alt ?? 0; // (a picked prop takes the cork gun's place)
@@ -1224,6 +1235,15 @@ export class Game {
     else if (c.blk) target = POSE.block;
     else if (c.ch > 0) p = this.between(POSE.rest, POSE.charge, clamp01(c.ch / (KIT.heavyCharge * 1000)));
 
+    if (!gunOut && !c.down && roles[role] && !champagne(role)) {
+      const pose=partyPose(role,c);
+      if(pose)p=pose;
+      const thrown = c.act===POP && (role==='photo'||role==='crasher') && u>=.3 && u<.64;
+      const item=thrown?'empty':role==='photo' && c.act===POP && u<.64?'film':this.activeItem;
+      if(!this.kitGeometry.has(item))this.kitGeometry.set(item,equipment(item));
+      this.bottle.geometry=this.kitGeometry.get(item);
+
+    }
     const want = p ?? { p: target.p, r: target.r };
     const k = p ? 1 : 1 - Math.exp(-dt * 16);
     this.handPos.lerp(_v.set(...want.p), k);
@@ -1249,20 +1269,29 @@ export class Game {
     holder.position.x += cam.swayX;
     holder.position.y += cam.swayY + cam.landV * 0.012;
     holder.rotation.set(this.handRot.x, this.handRot.y, this.handRot.z);
-    // the sleeve: from the shoulder to the wrist, wherever the hand went
-    _v.copy(holder.position)
-      .add(_end.set(0, -0.02, 0.09).applyEuler(holder.rotation))
-      .sub(SHOULDER);
-    const reach = _v.length();
-    this.sleeve.position.copy(SHOULDER);
-    this.sleeve.quaternion.setFromUnitVectors(_s.set(0, 0, 1), _v.normalize());
-    _s.set(1, 1, 1);
-    this.sleeve.scale.set(1, 1, reach);
+    // Two fixed-length links meet below and outside the wrist.
+    const wrist=_end.set(0,-.034,.058).applyEuler(holder.rotation).add(holder.position);
+    const axis=_v.subVectors(wrist,SHOULDER);
+    const length=.445;
+    if(axis.length()>2*length){
+      axis.setLength(2*length);
+      holder.position.add(SHOULDER).add(axis).sub(wrist);
+      wrist.copy(SHOULDER).add(axis);
+    }
+    const bend=Math.sqrt(Math.max(0,length*length-axis.lengthSq()/4));
+    const elbow=this.sleeve.position.set(.66,-1,-.26);
+    elbow.addScaledVector(axis,-elbow.dot(axis)/axis.lengthSq()).setLength(bend).add(SHOULDER).addScaledVector(axis,.5);
+    this.upperSleeve.position.copy(SHOULDER);
+    this.upperSleeve.quaternion.setFromUnitVectors(_s.set(0,0,1),_v.subVectors(elbow,SHOULDER).normalize());
+    this.sleeve.quaternion.setFromUnitVectors(_s,_v.subVectors(wrist,elbow).normalize());
+    this.upperSleeve.scale.set(.91,.91,length+.018);
+    this.sleeve.scale.set(.79,.79,length);
+    _s.set(1,1,1);
 
     // a new swing: swoosh (even if it hits nothing) and its sound
     if (c.swings > this.swings) {
       this.swings = c.swings;
-      if (c.act === LIGHT || c.act === HEAVY || c.act === PUSH) this.startSwoosh(c.act);
+      if (role!=='photo' && (c.act === LIGHT || c.act === HEAVY || c.act === PUSH)) this.startSwoosh(c.act);
     }
     if (this.swooshT > 0) {
       this.swooshT -= dt;
@@ -1284,7 +1313,7 @@ export class Game {
     const move = FP_MOVES[c.act];
     if (move && (c.act !== this.fpAct || c.swings > this.fpSwings)) {
       fp.play(move.clip, move.from + (c.actT / 1000) * move.rate, move.rate);
-      if (c.act === LIGHT || c.act === HEAVY || c.act === PUSH) this.startSwoosh(c.act);
+      if ((c.act === LIGHT || c.act === HEAVY || c.act === PUSH)) this.startSwoosh(c.act);
     } else if (!c.act && c.ch > 0 && !c.blk) fp.hold('BottleAttack', FP_MOVES[HEAVY].from);
     else if (!c.act && fp.current?.hold !== null && fp.name === 'BottleAttack') fp.play('Idle', 0, 1, true);
     this.fpAct = c.act;
@@ -1413,7 +1442,7 @@ export class Game {
       sprint = sprint || m.sprint;
     }
     const attacking = this.mouseDown || Boolean(held?.atk);
-    const interact = this.combat?.groom && this.groomUse && attacking;
+    const interact = this.combat?.role && this.groomUse && attacking;
     // Keep swinging while powering the breaker or driving the train.
     const atk = attacking;
     // E (or Use) pressed (counted as sk too: the sim no longer uses it)
@@ -1599,6 +1628,7 @@ export class Game {
     this.updateRemotePlayers(view, net.roster(), dt);
     if (this.combat && !frozen) this.updateWeapon(this.combat, dt);
     this.updateProps(view, dt);
+    updateFields(this,view);
     this.director = d;
     const { goal, q } = assignment(d, net.myId);
     this.scenery.update(
@@ -1726,10 +1756,10 @@ export class Game {
           const line = LINES[e.id];
           if (line) {
             let text = line[1];
-            if (this.combat?.groom) {
+            if (this.combat?.role) {
               text =
                 e.id === 'start2'
-                  ? 'Hit enemies to build bubbles. Pop at 3 to 10. Go over 10 and it blows!'
+                  ? champagne(this.combat.role)?'Hit enemies to build bubbles. Pop at 3 to 10. Go over 10 and it blows!':`Hit enemies to charge ${roles[this.combat.role][0]}. Use ${roles[this.combat.role][1]} at 3 or more!`
                   : text.replace(/\bE\b/g, 'Attack');
             }
             this.hud.say(line[0], text);
@@ -1881,6 +1911,11 @@ export class Game {
           }
           if (mine(e)) this.hud.alert('I Do', 1.5);
           break;
+        case 'ringShot':
+        case 'partyBlast':
+          partyEffect(this,e);
+          if(mine(e)&&e.n)this.hud.hitmarker(false);
+          break;
         case 'pop': {
           // the Groom's cork pop: a champagne spray, a kick and a bang
           this.champagneFan(e);
@@ -1903,11 +1938,11 @@ export class Game {
           }
           break;
         case 'fizzready':
-          if (mine(e)) this.hud.alert(this.touch ? 'Pop ready' : 'Pop ready · R', 1.5);
+          if (mine(e)) this.hud.alert((roles[this.combat?.role]?.[1]??'Special')+' ready'+(this.touch?'':' · R'), 1.5);
           break;
         case 'nope':
           if (!mine(e)) break;
-          if (e.what === 'bubbles') this.hud.alert(`Hit enemies to build ${FIZZ.min} bubbles`, 1.2);
+          if (e.what === 'bubbles') this.hud.alert(`Hit enemies to build ${FIZZ.min} ${roles[this.combat?.role]?.[0]??'charge'}`, 1.2);
           else if (e.what === 'corks') this.hud.alert('Out of corks · hit hotdogs for bubbles', 1.5);
           else if (e.what === 'confetti') this.hud.alert('Out of confetti · it reloads', 1.2);
           else this.hud.alert(e.what === 'ido' ? 'I Do: once a level' : 'Liquid Courage: once a section', 1.5);
@@ -1996,12 +2031,13 @@ export class Game {
     const alt = c.alt ?? 0;
     const fizz = c.fizz ?? 0;
     const ready = fizz >= FIZZ.min;
-    const danger = fizz >= FIZZ.warning;
-    document.body.classList.toggle('groom', !!c.groom);
-    document.body.classList.toggle('pop-ready', !!c.groom && ready);
-    document.body.classList.toggle('pop-danger', !!c.groom && danger);
-    if (c.groom) {
-      const status = c.sw ? 'New bottle' : danger ? 'Pop now!' : ready ? (this.touch ? 'Bubbles' : 'R to pop') : 'Bubbles';
+    const [meter,label]=roles[c.role]??['','Swap'];
+    const danger = champagne(c.role) && fizz >= FIZZ.warning;
+    document.body.classList.toggle('groom', !!c.role);
+    document.body.classList.toggle('pop-ready', !!c.role && ready);
+    document.body.classList.toggle('pop-danger', !!c.role && danger);
+    if (c.role) {
+      const status = c.sw ? 'New bottle' : danger ? 'Pop now!' : ready && !this.touch ? 'R · '+label : meter;
       this.hud.setWeapon(0, fizz, FIZZ.max, null, `${status}  ${fizz}/${FIZZ.max}`);
     } else if (alt === 1) this.hud.setWeapon(c.w, c.pops ?? 0, LOADOUT.confetti.charges, ALT_NAMES[1]);
     else if (alt === 2) this.hud.setWeapon(c.w, c.bq ? 0 : 1, 1, ALT_NAMES[2]);
@@ -2009,7 +2045,7 @@ export class Game {
     // (the phone's swap button says what the Groom's R does now)
     if (this.touch) {
       this.swapBtn ??= document.querySelector('[data-touch="swap"]');
-      const label = c.groom ? 'Pop' : 'Swap';
+
       if (this.swapBtn && this.swapBtn.textContent !== label) this.swapBtn.textContent = label;
     }
     this.hud.setKills(this.net.teamKills());
@@ -2031,7 +2067,7 @@ export class Game {
     else if (d.sf) line = 'Leave ' + ROOMS[d.rm]?.name + ' • ' + line;
     else if (d.returning) line = '↩ Return to the cake';
     else if (task && task.p < 1) {
-      line = jobs[task.j][0] + (task.j === 1 ? '' : ' • hold ' + (c.groom ? 'Attack' : this.touch ? 'Use' : 'E'));
+      line = jobs[task.j][0] + (task.j === 1 ? '' : ' • hold ' + (c.role ? 'Attack' : this.touch ? 'Use' : 'E'));
       meta = Math.round(task.p * 100) + '% · ' + d.clock + 's';
     } else if (d.tasks?.length) {
       line = d.st === 'train' && !d.leg ? 'Push the cake aboard' : 'Defend the cake';
@@ -2068,9 +2104,9 @@ export class Game {
     else if (task && task.p < 1 && task.j !== 1 && goal && near({ x: goal[0], y: goal[1], z: goal[2] }, 2))
       prompt = 'Hold E • ' + jobs[task.j][0];
     else if (nearCart && d.clingers) prompt = 'Hold E • pull them off';
-    this.groomUse = !d.explore && !!c.groom && !c.down && !!prompt;
-    if (!c.groom && this.touch && prompt) prompt = prompt.replace(/\bE\b/g, 'Use');
-    if (c.groom && prompt) prompt = prompt.replace(/\bE\b/g, 'Attack');
+    this.groomUse = !d.explore && !!c.role && !c.down && !!prompt;
+    if (!c.role && this.touch && prompt) prompt = prompt.replace(/\bE\b/g, 'Use');
+    if (c.role && prompt) prompt = prompt.replace(/\bE\b/g, 'Attack');
     this.hud.prompt(c.down ? null : prompt);
   }
 
@@ -2324,7 +2360,6 @@ export class Game {
 
   // Other players: a body, a head, a bottle that follows their aim, and a name
   updateRemotePlayers(view, roster, dt) {
-    this.localRole = roster[this.net.myId]?.char;
     const net = this.net;
     for (const [id, avatar] of this.remote) {
       if (!view[id]) {
@@ -2412,6 +2447,7 @@ export class Game {
     const a = castModel(id);
     const figure = a ? new CastFigure(a, (o) => this.lambert(o)) : null;
     const model = figure ? figure.root : new THREE.Group();
+    if(figure)outfit(figure,id);
     model.rotation.y = Math.PI;
     body.add(model);
     // (pitches with their aim: kept for the snapshot's pitch, nothing hangs on it now)
@@ -2466,6 +2502,7 @@ export class Game {
     av.castT = (av.castT ?? 0) + dt;
     if (av.castT >= 1 / CAST_FPS) {
       F.update(av.castT);
+      animateGuest(F,av.char,c);
       av.castT = 0;
     }
   }

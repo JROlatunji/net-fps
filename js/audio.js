@@ -508,6 +508,20 @@ export class Sound {
       case 'horn': // the train
         for (const f of [220, 277, 330]) this.tone(t, 'sawtooth', f, f * 0.98, 1.4, 0.05 * level);
         break;
+      case 'drop':
+        this.tone(t, 'sine', 185, 42, .68, .62 * level);
+        this.tone(t, 'triangle', 122, 59, .48, .33 * level);
+        this.noiseBurst(t, .08, 'lowpass', 1050, .36 * level);
+        break;
+      case 'shutter':
+        this.noiseBurst(t, .048, 'highpass', 2000, .22 * level);
+        this.noiseBurst(t+.067, .06, 'highpass', 1500, .25 * level);
+        this.tone(t, 'sine', 1300, 740, .12, .08 * level);
+        break;
+      case 'squirt':
+        this.noiseBurst(t, .45, 'highpass', 2600, .28 * level);
+        this.tone(t, 'triangle', 530, 190, .29, .12 * level);
+        break;
       case 'boom': // a sauerkraut bomber, the breaker's shockwave
         this.noiseBurst(t, 0.6, 'lowpass', 500, 0.6 * level);
         this.tone(t, 'sine', 90, 35, 0.6, 0.35 * level);
