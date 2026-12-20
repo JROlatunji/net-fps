@@ -618,6 +618,15 @@ export class Sound {
         this.noiseBurst(t, .45, 'highpass', 2600, .28 * level);
         this.tone(t, 'triangle', 530, 190, .29, .12 * level);
         break;
+      case 'shriek':
+        for (const f of [530, 552, 1060]) {
+          this.tone(t, 'triangle', f * .63, f * 1.45, .21, .09 * level);
+          this.tone(t + .16, 'triangle', f * 1.45, f * .8, .46, .08 * level);
+        }
+        break;
+      case 'bloom':
+        [523,659,784,1046].forEach((f,i) => this.tone(t+i*.055,'sine',f,f,.25,.1*level));
+        break;
       case 'boom': // a sauerkraut bomber, the breaker's shockwave
         this.noiseBurst(t, 0.6, 'lowpass', 500, 0.6 * level);
         this.tone(t, 'sine', 90, 35, 0.6, 0.35 * level);

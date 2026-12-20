@@ -39,7 +39,7 @@ for (const role in roles) {
   b.c.fizz = 10;
   b.add(27.8);
   b.hit();
-  assert.equal(b.c.hp, champagne(role) ? 125 : 150);
+  assert.equal(b.c.hp, champagne(role) ? 125 : b.c.maxHp);
   assert.equal(b.c.fizz, champagne(role) ? 0 : 10);
 }
 {
@@ -89,7 +89,7 @@ for (const role of ['crasher', 'photo']) {
 }
 {
   const { w } = setup('photo');
-  for (let i = 1; i < 16; i++) addPlayer(w, 'g' + i, undefined, Object.keys(roles)[i % 7]);
+  for (let i = 1; i < 16; i++) addPlayer(w, 'g' + i, undefined, Object.keys(roles)[i % Object.keys(roles).length]);
   for (const p of w.players.values()) {
     p.c.fizz = 4;
     for (let i = 0; i < 22; i++) stepCombat(w, p, { sw: 1, cg: 0, q: 0, dt: 1 / 60, pitch: 0, yaw: 0 });
@@ -102,4 +102,4 @@ for (const role of ['crasher', 'photo']) {
     assert.equal(c.act, POP);
   }
 }
-console.log('Seven roles, charge limits, area attacks, delayed throws, freeze and 16-player snapshots passed');
+console.log('All roles, charge limits, area attacks, delayed throws, freeze and 16-player snapshots passed');

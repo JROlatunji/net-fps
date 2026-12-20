@@ -29,6 +29,7 @@ export const CAST_FPS = 24;
 // Game id (the player characters and the hotdog kinds)
 // → the roster's file
 export const CAST_FILES = {
+  maid: 'MaidOfHonour', flower: 'FlowerGirl', ring: 'RingBearer', bartender: 'Bartender', ex: 'ExGirlfriend',
   groom: 'Jamal',
   manager: 'VenueManager',
   crasher: 'WeddingCrasher',
@@ -53,7 +54,7 @@ export const CAST_FILES = {
 };
 
 // The playable characters' ids (as ui.js, net.js and p2p.js know them)
-export const PLAYER_IDS = ['groom', 'manager', 'crasher', 'bestman', 'photo', 'caterer', 'dj'];
+export const PLAYER_IDS = ['maid', 'flower', 'ring', 'bartender', 'ex', 'groom', 'manager', 'crasher', 'bestman', 'photo', 'caterer', 'dj'];
 
 
 const node = (name) => THREE.PropertyBinding.sanitizeNodeName(name);

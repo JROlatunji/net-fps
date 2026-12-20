@@ -1,5 +1,5 @@
 import { guestRole, roles, champagne } from './party.js';
-import { partyPose, outfit, animateGuest, partyEffect, updateFields } from './party-view.js';
+import { bladeGlow, partyPose, outfit, animateGuest, partyEffect, updateFields } from './party-view.js';
 import { equipment } from './props.js';
 import { assignment, TEAM_COLOR, jobs, tierCount } from './team.js';
 import { buildBlock } from './nyc.js';
@@ -30,7 +30,7 @@ import { gateOn, setGates, rayWall } from './geo.js';
 import { Scenery } from './scenery.js';
 import { LINES } from './grace.js';
 import { WHY } from './drinks.js';
-import { ATTACKS, CORK_GUN, FIZZ, HEAVY, KIT, LIGHT, POP, PUSH } from './combat.js';
+import { specialStats, ATTACKS, CORK_GUN, FIZZ, HEAVY, KIT, LIGHT, POP, PUSH } from './combat.js';
 import { Ps1, pixelTexture } from './ps1.js';
 import * as models from './models.js';
 import { Bot } from './bot.js';
@@ -100,6 +100,7 @@ const _world = new THREE.Matrix4();
 // block: its clip and where to hold it while the block is up. A heavy's
 // wind-up holds its swing's first frames.
 const CAST_MOVES = {
+  ...Object.fromEntries(['maid','flower','bartender','ring','ex'].map(id=>[id,{ light:'Strike',heavy:'Strike',push:'Strike',cork:'Special' }])),
   groom: { light: 'BottleSwing', heavy: 'BottleSwing', push: 'BottleSwing' },
   bestman: { light: 'BottleSwing', heavy: 'BottleSwing', push: 'BottleSwing' },
   manager: { light: 'ShieldBash', heavy: 'ShieldBash', push: 'ShieldBash', cork: 'DisapprovingGlare', block: ['Block', 0.667] },
@@ -952,9 +953,9 @@ export class Game {
   // A fan of champagne jets, breaking into slower falling beads. A single
   // instanced mesh per active blast keeps the effect cheap on phones.
   champagneFan(e) {
-    const pressure = e.fizz / FIZZ.max;
-    const lanes = 33,
-      rows = 5 + Math.round(pressure * 3);
+    const { radius, half, size: strength } = specialStats('groom', e.fizz);
+    const lanes = 1 + 2 * Math.round(16 * strength),
+      rows = 5 + Math.round((strength - 0.6) * 7.5);
     const mesh = new THREE.InstancedMesh(
       new THREE.OctahedronGeometry(1),
       new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.92, depthWrite: false }),
@@ -965,10 +966,10 @@ export class Game {
     this.scene.add(mesh);
     const drops = [];
     for (let i = 0; i < lanes; i++) {
-      const angle = e.yaw + ((i * 2) / (lanes - 1) - 1) * FIZZ.half;
+      const angle = e.yaw + ((i * 2) / (lanes - 1) - 1) * half;
       const x = -Math.sin(angle),
         z = -Math.cos(angle);
-      const limit = rayWall(e.x, e.y + 1.45, e.z, x, 0, z, FIZZ.range);
+      const limit = rayWall(e.x, e.y + 1.45, e.z, x, 0, z, radius);
       for (let j = 0; j < rows; j++) {
         drops.push({
           angle,
@@ -996,7 +997,7 @@ export class Game {
         const fade = Math.min(1, (d.limit - r) / 1.6);
         const y = e.y + 1.32 + d.rise * t - 7 * t * t + Math.sin(e.pitch ?? 0) * Math.min(2, r) * 0.45;
         if (y < e.y + 0.06) continue;
-        const size = d.size * fade * Math.min(1, r * 0.65);
+        const size = strength * d.size * fade * Math.min(1, r * 0.65);
         const length = d.jet ? Math.min(1.45, r * 0.24, d.limit - r) : size * (1 + 3 * Math.max(0, 1 - t * 4));
         _v.set(e.x + d.x * r, y, e.z + d.z * r);
         _q.setFromEuler(_e.set(Math.atan2(d.rise - 14 * t, d.speed), d.angle, 0, 'YXZ'));
@@ -1118,8 +1119,19 @@ export class Game {
     // the test's props (js/loadout.js): in hand once picked
     this.props = [null, new THREE.Mesh(models.confettiCannon(), mat), new THREE.Mesh(models.bouquet(), mat)];
     this.props[1].visible = this.props[2].visible = false;
+    this.armStyles = { suit:this.sleeve.geometry, skin:models.suitSleeve('#c98a67'), shirt:models.suitSleeve('#efe3cb') };
     this.upperSleeve = this.sleeve.clone();
-    this.weapon.add(this.bottle, this.sleeve, this.upperSleeve, this.props[1], this.props[2]);
+    this.glowBlade = bladeGlow();
+    this.glowBlade.visible = false;
+    this.bottle.add(this.glowBlade);
+    this.basket = new THREE.Mesh(equipment('basket'),mat);
+    const leftArm = new THREE.Mesh(this.armStyles.skin,mat);
+    leftArm.position.set(0,-.02,.076);
+    leftArm.rotation.set(.76,-.36,0);
+    leftArm.scale.set(.78,.78,.43);
+    this.basket.add(leftArm);
+    this.basket.visible=false;
+    this.weapon.add(this.basket,this.bottle, this.sleeve, this.upperSleeve, this.props[1], this.props[2]);
 
     // Every swing shows, hit or miss: a swoosh arc in front of the camera
     this.swoosh = new THREE.Mesh(
@@ -1161,6 +1173,9 @@ export class Game {
 
   // The bottle's pose from this player's combat state (c:<id>)
   updateWeapon(c, dt) {
+    this.glowBlade.visible = c.role === 'ring' && c.act !== POP;
+    this.basket.visible = c.role==='flower' && !c.down;
+    if(this.basket.visible) this.basket.position.set(-.34,-.194+Math.sin(this.time*4)*.009,-.55);
     const groomView = Boolean(this.fp && champagne(c.role) && c.w !== CORK_GUN);
     if (this.fp) this.fpHolder.visible = groomView;
     this.fpOn = groomView;
@@ -1175,11 +1190,14 @@ export class Game {
     const role = c.role ?? 'groom';
     if (this.activeKit !== role) {
       const item = {
+        maid:'maid',flower:'flower',ring:'ring',bartender:'bartender',ex:'ex',
         manager: 'manager', crasher: 'bottle', bestman: 'bestman',
         photo: 'photo', caterer: 'tomato', dj: 'mic',
       }[role] ?? 'default';
       if (!this.kitGeometry.has(item)) this.kitGeometry.set(item, equipment(item));
       this.bottle.geometry = this.kitGeometry.get(item);
+      const style = ['maid','flower','ex','bartender'].includes(role) ? 'skin' : role === 'ring' ? 'shirt' : 'suit';
+      this.sleeve.geometry = this.upperSleeve.geometry = this.armStyles[style];
       this.activeKit = role;
       this.activeItem = item;
     }
@@ -1205,8 +1223,10 @@ export class Game {
     if (!propOut && !c.down && roles[role] && !champagne(role)) {
       const pose=partyPose(role,c);
       if(pose)p=pose;
-      const thrown = c.act===POP && (role==='photo'||role==='crasher') && u>=.3 && u<.64;
-      const item=thrown?'empty':role==='photo' && c.act===POP && u<.64?'film':this.activeItem;
+      const thrown = (c.act===POP && ['maid','photo','crasher'].includes(role) && u>=.3 && u<.74)
+        || (role==='flower' && (c.act===LIGHT || c.act===HEAVY) && u>=ATTACKS[c.act===LIGHT?'light':'heavy'].at);
+      const charm=role==='ring' && c.act===POP;
+      const item=charm?'charm':thrown?'empty':role==='photo' && c.act===POP && u<.64?'film':this.activeItem;
       if(!this.kitGeometry.has(item))this.kitGeometry.set(item,equipment(item));
       this.bottle.geometry=this.kitGeometry.get(item);
 
@@ -1870,6 +1890,7 @@ export class Game {
         case 'ringShot':
         case 'partyBlast':
           partyEffect(this,e);
+          if (e.role === 'ex' && mine(e)) this.hud.say('Ex-Girlfriend', 'I WANT YOU BACK!');
           if(mine(e)&&e.n)this.hud.hitmarker(false);
           break;
         case 'pop': {
@@ -1944,7 +1965,7 @@ export class Game {
     const c = this.combat;
     if (!c) return;
     const d = view['d:0'];
-    this.hud.setHealth(Math.ceil(c.hp), KIT.hp, c.invincible);
+    this.hud.setHealth(Math.ceil(c.hp), c.maxHp ?? KIT.hp, c.invincible);
     this.hud.setStamina(c.st, KIT.stamina);
     const alt = c.alt ?? 0;
     const fizz = c.fizz ?? 0;
@@ -1955,7 +1976,7 @@ export class Game {
     document.body.classList.toggle('pop-ready', !!c.role && ready);
     document.body.classList.toggle('pop-danger', !!c.role && danger);
     if (c.role) {
-      const status = c.sw ? 'New bottle' : danger ? 'Pop now!' : ready && !this.touch ? 'R · '+label : meter;
+      const status = c.cloak > 0 ? 'Hidden '+c.cloak.toFixed(1)+'s' : c.sw ? 'New bottle' : danger ? 'Pop now!' : ready && !this.touch ? 'R · '+label : meter;
       this.hud.setWeapon(0, fizz, FIZZ.max, null, `${status}  ${fizz}/${FIZZ.max}`);
     } else if (alt === 1) this.hud.setWeapon(c.w, c.pops ?? 0, LOADOUT.confetti.charges, ALT_NAMES[1]);
     else if (alt === 2) this.hud.setWeapon(c.w, c.bq ? 0 : 1, 1, ALT_NAMES[2]);
@@ -2349,6 +2370,7 @@ export class Game {
         mx * Math.sin(avatar.group.rotation.y) + mz * Math.cos(avatar.group.rotation.y) > 0.3 * Math.hypot(mx, mz) ? 1 : 0,
         k,
       );
+      avatar.body.visible = !view['c:'+id]?.cloak;
       this.poseAvatar(avatar, e, view[`c:${id}`], dt);
     }
   }

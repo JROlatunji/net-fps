@@ -458,11 +458,70 @@ export function equipment(id, hand = true) {
   const skin = 0xc98a67;
   if (hand) {
     b(skin, 0.012, 0, 0.024, 0.101, 0.111, 0.088);
-    b(white, 0.01, -0.018, 0.086, 0.109, 0.115, 0.048);
+    b(['maid','flower','basket','empty','ex','bartender'].includes(id) ? skin : white, 0.01, -0.018, 0.086, 0.109, 0.115, 0.048);
     for (let j = 0; j < 4; j++) b(j % 2 ? 0xecaf86 : 0xda966f, -0.018, j * 0.024 - 0.036, 0.061, 0.07, 0.022, 0.027);
     b(skin, 0.034, 0.036, 0.057, 0.033, 0.082, 0.042, 0, 0, 0.72);
   }
   switch (id) {
+    case 'maid':
+    case 'basket':
+    case 'flower': {
+      const basket = id === 'basket', single = id === 'flower';
+      if (basket) {
+        cyl(wood,0,-.155,0,.106,.138,9,.155);
+        for (let i=0;i<5;i++) cyl(oak,0,-.207+i*.029,0,.116+i*.011,.012,9);
+        ring(oak,0,-.115,0,.127,.013);
+      } else {
+        cyl(0x436a35,0,.065,0,single?.006:.026,.33,6);
+        if(!single){
+          cyl(0xffceb9,0,.07,0,.029,.067,7);
+          for (const s of sides) b(0xed9ca9,s*.046,-.014,0,.027,.215,.01,0,0,s*.38);
+        }
+      }
+      for(let i=0;i<(single?1:8);i++){
+        const a=i*pi*2/7,r=i?.094:0,x=r*Math.sin(a),z=r*Math.cos(a),y=(basket?-.064:.242)+(i?0:.053);
+        const c=[0xffe9d4,0xf39989,0xd54364,0xffb6bc,0xfff2cf,0xec8198,0xc74c63,0xffd5b4][i];
+        if(i)orb(green,x*1.28,y-.041,z*1.28,.052,.063,.05);
+        if(single){
+          for(let j=0;j<8;j++)orb(j%2?white:0xffc2cd,.043*Math.sin(j*pi/4),y+.043*Math.cos(j*pi/4),0,.029,.028,.017);
+          orb(gold,0,y,0,.032);b(green,.024,.15,0,.032,.082,.01,0,0,-.68);
+        } else {
+          orb(c,x,y,z,.061,.054,.061);
+          orb(i%2?white:0xf37a79,x*1.23,y+.033,z*1.23,.033);
+        }
+      }
+      break;
+    }
+    case 'ring':
+      cyl(wood,0,-.01,0,.021,.22,6);
+      for(const y of [-.123,.105])orb(gold,0,y,0,.036);
+      b(steel,0,.112,0,.24,.031,.045);
+      for(const s of sides)b(gold,s*.113,.126,0,.031,.066,.048,0,0,-s*.55);
+      cyl(0x67caff,0,.361,0,.051,.461,4,.032);
+      cyl(0xd6ffff,0,.679,0,.032,.175,4,.001);
+      b(0xe7ffff,0,.354,.033,.018,.45,.017);
+      ring(gold,.037,.019,.058,.023,.008);
+      break;
+    case 'charm':
+      ring(gold,0,.134,0,.085,.019);
+      orb(0xffef90,.065,.192,.01,.022);
+      break;
+    case 'bartender':
+      cyl(0x233c25,0,.04,0,.024,.178);
+      cyl(0x36542b,0,.164,0,.024,.071,9,.064);
+      cyl(0x23371f,0,.318,0,.064,.24,9);
+      cyl(0x822338,0,.026,0,.025,.144);
+      cyl(0xeac594,0,.32,0,.065,.134,9);
+      disk(0x782439,0,.316,.064,.034,.008);
+      for(const y of [-.035,.086,.255,.386])cyl(gold,0,y,0,y>.2?.066:.026,.01,9);
+      break;
+    case 'ex':
+      for(let i=0;i<4;i++){
+        const x=i*.028-.043,y=.098+.033*Math.sin(i);
+        if(hand)b(0xe2a283,x,y*.5,0,.024,y,.035);
+        cyl(0x921d3b,x,hand?y:.033,0,.014,.054,4,.002);
+      }
+      break;
     case 'empty':
       break;
     case 'film':

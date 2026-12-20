@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { roles } from './team.js';
-import { guestRole, champagne, flight, throws } from './party.js';
+import { profiles, guestRole, champagne, flight, throws } from './party.js';
 import { LIGHT, POP, ATTACKS, FIZZ } from './combat.js';
 import { partyEffect, updateFields } from './party-view.js';
 
@@ -11,6 +11,11 @@ const toast = [
   'Blast a wide cone of enemies backwards.',
 ];
 const kits = {
+  maid: ['Bouquet swing','Strike with a bridal bouquet.','Bouquet Toss','Aim at the ground to heal allies near the landing point.'],
+  flower: ['Daisy throw','Throw a flower at a distant enemy.','Petal Burst','Heal yourself and allies in a circle around you.'],
+  ring: ['Gleaming sword','Slash nearby enemies.','Ring of Invisibility','Evade enemy targeting for 3–7 seconds.'],
+  bartender: ['Wine smash','Bash enemies. Elite kills can drop health.','Skull the Bottle','Drink to restore up to 45 HP.'],
+  ex: ['Broken nails','Claw faster as you lose health.','Sonic Scream','Stun enemies in a wide cone ahead.'],
   groom: toast,
   bestman: toast,
   manager: ['Shield shove', 'Push a crowd back with the bar tab.', 'Disapproving Glare', 'Briefly freeze enemies in front of you.'],
@@ -154,6 +159,9 @@ export class Lineup {
       FIZZ.max +
       '.' +
       (id === 'playtest' ? ' No health loss.' : champagne(this.id) ? ' Overcharge costs ' + FIZZ.selfDamage + ' HP.' : '');
+    const stats = profiles[this.id];
+    if (stats) this.panel.querySelector('.charge-tip').textContent =
+      stats[0] + ' HP · ' + stats[1] + ' m/s · Hits charge Special from 3 to 10.';
     this.angle = 0;
     this.rotate(22);
     this.play(null);
@@ -190,9 +198,9 @@ export class Lineup {
     } else updateFields(this, {});
     if (!this.fired && age >= (toss ? flight : 0)) {
       this.fired = true;
-      if (!special && role === 'photo') partyEffect(this, { k: 'ringShot', x: 0, y: 1.42, z: 0, dx, dy: 0, dz, dist: 1.4 });
+      if (!special && ['flower','photo'].includes(role)) partyEffect(this, { role,k: 'ringShot', x: 0, y: 1.42, z: 0, dx, dy: 0, dz, dist: 1.4 });
       if (special && role !== 'photo') {
-        const beer = role === 'crasher';
+        const beer = role === 'crasher' || role==='maid';
         partyEffect(this, {
           role,
           foam: champagne(role),

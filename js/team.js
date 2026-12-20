@@ -4,6 +4,7 @@ export const TEAM_COLOR = '#ff7165';
 export const CAPACITY = 16;
 export const tierCount = (hp) => Math.ceil((hp * 7) / 1000);
 export const roles = {
+  maid: 'Support', flower: 'Support', ring: 'Stealth', bartender: 'Brawler', ex: 'Control',
   manager: 'Tank',
   photo: 'Damage',
   crasher: 'Damage',

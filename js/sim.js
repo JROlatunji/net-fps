@@ -13,10 +13,11 @@ import { CAPACITY, tierCount } from './team.js';
 // else in it: localSession() below drives the same world the host in net.js
 // drives.
 
+import { profiles } from './party.js';
 import { CHECKPOINTS, GATE_NAMES, PICKUPS, PLAYER_START, SOLID, TEST_SPOT } from './level1.js';
 import { boxes, eachBox, groundBase, setGates } from './geo.js';
 import { syncGates } from './nav.js';
-import { BOMBER, MAX_HORDE, clearHorde, createHorde, damageHotdog, packHorde, stepHorde } from './horde.js';
+import { KINDS, BOMBER, MAX_HORDE, clearHorde, createHorde, damageHotdog, packHorde, stepHorde } from './horde.js';
 import { burst } from './specials.js';
 import { KIT, blocks, stepFields, createCombat, hurtPlayer, packCombat, stepCombat } from './combat.js';
 import { TEST } from './loadout.js';
@@ -308,7 +309,7 @@ export function applyInput(world, id, input) {
     drink(world, input.gift, 'sip', 'Fast detour reward');
   }
   p.skSeen = input.sk; // (the old intro's skip: nothing to skip now)
-  p.m.k = p.c.cg > 0 ? KIT.courageSpeed : 1;
+  p.m.k = ((profiles[p.c.role]?.[1] ?? PLAYER.walk) / PLAYER.walk) * (p.c.cg > 0 ? KIT.courageSpeed : 1);
   p.m.h = p.c.down || p.c.held || p.c.kd > 0 ? 1 : 0;
   p.m = stepPlayer(p.m, input);
   stepCombat(world, p, input);
@@ -419,7 +420,7 @@ export function tickWorld(world, dt) {
 function target(world, p) {
   const { m, c } = p;
   return {
-    id: p.id, x: m.x, y: m.y, z: m.z, yaw: m.yaw, down: Boolean(c.down), held: Boolean(c.held), air: !m.g,
+    id: p.id, x: m.x, y: m.y, z: m.z, yaw: m.yaw, down: Boolean(c.down || c.cloak > 0), held: Boolean(c.held), air: !m.g,
     hurt: (dmg, fx, fz, kind, unblockable = false) => hurt(world, p, Math.round(dmg * TOUGH[Math.min(4, world.players.size)]), fx, fz, unblockable),
     grab: (kind, id) => {
       if (c.down || c.held) return false;
@@ -482,6 +483,7 @@ function stepPlayers(world, dt) {
   const h = world.horde;
   for (const p of world.players.values()) {
     const { c, m } = p;
+    if (c.cloak > 0) c.cloak = c.down ? 0 : Math.max(0, c.cloak - dt);
     if (c.kd > 0) c.kd = Math.max(0, c.kd - dt);
     if (c.down) continue;
     if (c.held) {
@@ -515,11 +517,11 @@ function stepPlayers(world, dt) {
       hurt(world, p, 20, m.x, m.z, true);
       continue;
     }
-    if (c.hp < KIT.hp) {
+    if (c.hp < c.maxHp) {
       for (const k of world.pickups) {
         if (k.used || Math.hypot(k.x - m.x, k.z - m.z) > PICKUP.r || Math.abs(k.y - m.y) > 1.5) continue;
         k.used = true;
-        c.hp = Math.min(KIT.hp, c.hp + PICKUP.heal);
+        c.hp = Math.min(c.maxHp, c.hp + PICKUP.heal);
         world.events.push({ k: 'heal', p: p.id });
         break;
       }
@@ -540,6 +542,7 @@ function placeAll(world, at) {
 
 function restartAtCheckpoint(world) {
   clearHorde(world.horde);
+  world.pickups.length = PICKUPS.length;
   for (const k of world.pickups) k.used = false;
   restartDirector(world, world.checkpoint);
   syncGates(world.gates, boxes());
@@ -566,6 +569,13 @@ function restartAtCheckpoint(world) {
 function flushEvents(world) {
   for (let n = 0; n < world.events.length; n++) {
     const e = world.events[n];
+    // Tip Jar gives the party a chance of a bonus health bottle per elite.
+    if (e.k === 'kill' && KINDS[e.kind]?.elite && e.by && world.players.has(e.by) &&
+        [...world.players.values()].some(p => p.c.role === 'bartender') && world.rand() < 0.4) {
+      const slot = world.pickups.findIndex((k,i) => i >= PICKUPS.length && k.used);
+      if (slot >= 0 || world.pickups.length < PICKUPS.length + 12)
+        world.pickups[slot >= 0 ? slot : world.pickups.length] = { x:e.x, y:e.y, z:e.z, used:false };
+    }
     if (e.k === 'kill' && e.kind === BOMBER) burst({ hazards: world.hazards, events: world.events }, e.x, e.y, e.z, e.id);
     if (world.dir) onEvent(world, e);
   }
@@ -610,6 +620,7 @@ export function worldEntities(world, ids = null) {
     g: GATE_NAMES.map((n) => (world.gates[n] ? 1 : 0)),
     hz: hz.a,
     tx: world.taxis.flatMap((t) => [Math.round(t.x * 100), Math.round(t.z * 100), t.dir]),
+    tips: world.pickups.slice(PICKUPS.length).map(k => [k.x,k.y,k.z]),
     pk: world.pickups.map((k) => (k.used ? 1 : 0)),
     dr: packDrinks(world),
     time: Math.round(world.time * 1000) / 1000,

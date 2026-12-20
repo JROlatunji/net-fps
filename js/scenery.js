@@ -652,14 +652,23 @@ export class Scenery {
 
     // health pickups
     const pk = d.pk ?? [];
+    const tips = d.tips ?? [];
+    while (this.pickups.length < PICKUPS.length + tips.length) {
+      const bottle = this.pickups[0].clone();
+      this.scene.add(bottle);
+      this.pickups.push(bottle);
+    }
     this.pickups.forEach((m, i) => {
+      const tip = tips[i - PICKUPS.length];
+      if (i >= PICKUPS.length && !tip) { m.visible = false; return; }
+      if (tip) m.position.set(...tip);
       if (pk[i] && !m.userData.collected) m.userData.fade = 0.18;
       m.userData.collected = !!pk[i];
       m.userData.fade = Math.max(0, (m.userData.fade ?? 0) - dt);
       m.visible = !pk[i] || m.userData.fade > 0;
       m.scale.setScalar(pk[i] ? m.userData.fade / 0.18 : 1);
       m.rotation.y = time * 2;
-      m.position.y = PICKUPS[i].y + 0.4 + Math.sin(time * 3 + i) * 0.08;
+      m.position.y = (tip ? tip[1] : PICKUPS[i].y) + 0.4 + Math.sin(time * 3 + i) * 0.08;
     });
 
     // the objective marker, floating over the goal

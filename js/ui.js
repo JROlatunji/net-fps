@@ -19,6 +19,11 @@ export const CHARACTERS = [
   ['photo', 'Photographer'],
   ['caterer', 'Caterer'],
   ['dj', 'Wedding DJ'],
+  ['maid', 'Maid of Honour'],
+  ['flower', 'Flower Girl'],
+  ['ring', 'Ring Bearer'],
+  ['bartender', 'Bartender'],
+  ['ex', 'Ex-Girlfriend'],
   ...(PLAYTEST ? [['playtest', 'Playtest Groom']] : []),
 ];
 
@@ -87,7 +92,7 @@ export class UI {
 
     // The wedding party character, picked on the mode screen (saved with the settings)
     const pick = this.root.querySelector('[data-char-pick]');
-    pick.style.gridTemplateRows = `repeat(${CHARACTERS.length}, 1fr)`;
+    pick.style.gridTemplateRows = `repeat(${CHARACTERS.length}, minmax(34px, 1fr))`;
     this.lineup = game.lineup = new Lineup(game, this.screens.get('mode'), CHARACTERS);
     const select = (id) => {
       for (const b of pick.children) {
@@ -96,6 +101,7 @@ export class UI {
         b.setAttribute('aria-pressed', selected);
       }
       this.lineup.select(id);
+      pick.querySelector('.on')?.scrollIntoView({ block: 'nearest' });
     };
     for (const [id, label] of CHARACTERS) {
       const button = document.createElement('button');

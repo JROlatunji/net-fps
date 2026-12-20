@@ -861,3 +861,7 @@ body.touch-playing #hud-down .down-title { font-size: 48px; }
  .turn-tools{gap:0;font-size:10px;letter-spacing:0}
  .lineup .char-btn:before{display:none}
 }
+
+/* Keep every guest reachable on short phones without pushing Play off screen. */
+.lineup .char-list {min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-color:var(--gold) #151822;scrollbar-width:thin;padding:3px}
+.lineup .char-btn {touch-action:pan-y;min-height:34px}

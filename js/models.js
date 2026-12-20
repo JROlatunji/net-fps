@@ -85,8 +85,8 @@ export function bottleArm() {
 
 // The Groom's suit sleeve: 1 m long along +Z from its origin (the shoulder
 // end), stretched each frame to reach the hand
-export function suitSleeve() {
-  return mergeParts([[new THREE.BoxGeometry(0.12, 0.12, 1).translate(0, 0, 0.5), '#16171b']]);
+export function suitSleeve(color = '#16171b') {
+  return mergeParts([[new THREE.BoxGeometry(0.12, 0.12, 1).translate(0, 0, 0.5), color]]);
 }
 
 // The confetti cannon: a party-popper tube with a gold band and a twist end.

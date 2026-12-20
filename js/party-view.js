@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { equipment } from './props.js';
 import { flight, throws } from './party.js';
-import { LIGHT, HEAVY, PUSH, POP, ATTACKS } from './combat.js';
+import { specialStats, LIGHT, HEAVY, PUSH, POP, ATTACKS } from './combat.js';
 
 const pi = Math.PI;
 const lerp = T.MathUtils.lerp;
@@ -15,6 +15,11 @@ function phase(c) {
 }
 // Positions in camera space. Each key holds xyz and wrist angles.
 const poses = {
+  maid:[[.32,-.25,-.51,-.46,0,.24],[.43,-.13,-.48,.35,0,-.68],[.09,-.16,-.63,-1.07,.36,.48],[-.22,-.27,-.54,-1.1,0,1.22]],
+  flower:[[.26,-.24,-.47,-.37,0,.21],[.34,.05,-.43,.69,0,-.5],[.12,-.08,-.62,-1.1,0,.15],[.12,-.29,-.64,-1.41,0,.46]],
+  ring:[[.32,-.26,-.54,-.82,.05,.21],[.42,-.15,-.44,.15,0,-.73],[.16,-.17,-.59,-1.24,.45,.84],[-.18,-.35,-.51,-1.23,.4,1.47]],
+  bartender:[[.3,-.25,-.51,-.48,0,.35],[.39,-.12,-.46,.4,0,-.58],[.07,-.18,-.6,-1.11,.17,.67],[-.17,-.31,-.5,-1.27,0,1.23]],
+  ex:[[.28,-.24,-.46,-.33,0,.14],[.42,.074,-.39,.14,0,-.62],[.042,-.09,-.59,-.82,.16,.63],[-.19,-.29,-.51,-1.27,0,1.29]],
   manager: [
     [0.31, -0.29, -0.55, -0.12, -0.4, 0.07],
     [0.28, -0.26, -0.46, 0.16, -0.59, 0.22],
@@ -47,6 +52,10 @@ const poses = {
   ],
 };
 const specials = {
+  flower:[[-.23,-.26,-.53,-.4,0,.36],[.06,-.08,-.61,-1.3,0,.23],[.42,.08,-.44,-.3,0,-.73]],
+  ring:[[.19,-.28,-.44,-.13,0,.43],[.06,-.1,-.42,-.14,.35,.07],[.11,-.16,-.45,-.31,-.38,.36]],
+  bartender:[[.17,-.17,-.45,-.97,0,.3],[.035,-.055,-.22,-1.12,0,.03],[.04,-.048,-.23,-1.08,0,.01]],
+  ex:[[.16,-.15,-.36,0,0,.62],[.26,.07,-.46,-.3,0,-.17],[.4,-.08,-.41,-.22,0,-.81]],
   manager: [
     [0.43, -0.34, -0.49, -0.45, -0.93, -0.37],
     [0.32, -0.28, -0.63, -0.24, -0.88, -0.12],
@@ -80,6 +89,14 @@ export function partyPose(id, c) {
   return { p: v.slice(0, 3), r: v.slice(3) };
 }
 
+// Additive edges around the sword without postprocessing or a dynamic light.
+export function bladeGlow() {
+  const halo = new T.Mesh(new T.CylinderGeometry(.043,.079,.52,6),
+    new T.MeshBasicMaterial({ color: 0x51caff, transparent:true, opacity:.24,
+      blending:T.AdditiveBlending, depthWrite:false }));
+  halo.position.y=.389;
+  return halo;
+}
 const itemMeshes = new Map();
 function item(id) {
   if (!itemMeshes.has(id)) itemMeshes.set(id, new T.Mesh(equipment(id, false), new T.MeshLambertMaterial({ vertexColors: true })));
@@ -89,7 +106,7 @@ function item(id) {
 // Third-person rigs only. The first-person camera uses partyPose and CastViewmodel.
 export function outfit(f, id) {
   const bone = (n) => f.root.getObjectByName(T.PropertyBinding.sanitizeNodeName(n));
-  const key = { dj: 'mic', crasher: 'bottle', caterer: 'tomato', photo: 'film', bestman: 'bestman' }[id];
+  const key = { maid:'maid',flower:'flower',ring:'ring',ex:'ex',bartender:'bartender',dj: 'mic', crasher: 'bottle', caterer: 'tomato', photo: 'film', bestman: 'bestman' }[id];
   const hidden = (
     {
       dj: ['Cable', 'Coil', 'Lead'],
@@ -102,6 +119,12 @@ export function outfit(f, id) {
     .filter(Boolean);
   const prop = key ? item(key) : null;
   if (prop) f.root.add(prop);
+  if (id === 'ring') prop.add(bladeGlow());
+  if(id==='flower'){
+    const basket=item('basket');
+    f.root.add(basket);
+    f.basket=basket;
+  }
   const arms = ['R', 'L'].map((side) => {
     const upper = bone('UpperArm.' + side),
       fore = bone('Forearm.' + side),
@@ -183,7 +206,17 @@ export function animateGuest(f, id, c) {
     const bag = (id === 'photo' && i) || (id === 'dj' && !i);
     wrist.set(side * (bag ? 0.128 : 0.072), -0.49 + 0.115 * running + 0.36 * swing * swing, 0.075 + 0.115 * running + swing);
     palm.set(-side * 0.12, -0.92, 0.27 + running * 0.46 + swing);
-    if (id === 'photo' && (!toss || i)) {
+    if(special && id==='bartender' && !i){
+      wrist.lerp(axis.set(.14,.102,.245),hit);
+      palm.set(.43,.64,-.48);
+    } else if(special && id==='ex'){
+      wrist.lerp(axis.set(side*.075,.13,.23),hit);
+      palm.set(0,.94,.18);
+    } else if(special && id==='ring' && i){
+      wrist.lerp(axis.set(-.164,-.118,.22),hit);
+    } else if(id==='flower' && i){
+      wrist.set(.137,-.446,.156+.22*swing);
+    } else if (id === 'photo' && (!toss || i)) {
       // Bring both hands with the independently animated camera.
       position(camera, wrist).sub(shoulder);
       if (i) wrist.add(axis.set(0.115, -0.058, -0.07));
@@ -223,30 +256,49 @@ export function animateGuest(f, id, c) {
     const tilt = special ? 0.32 - 1.89 * hit : 0.32 + 1.08 * hit + 1.16 * wind;
     pointBone(bottle, bottleBind, axis.set(-0.09 + 0.26 * sweep, -Math.cos(tilt), Math.sin(tilt)));
   }
+  if(f.basket) position(arms[1].hand,f.basket.position).y-=.065;
   if (!prop) return;
   prop.visible = id === 'photo' ? toss && t < 0.3 : !(toss && t >= 0.3 && t < 0.74);
   position(arms[0].hand, prop.position);
   prop.position.addScaledVector(palm.set(0.02 + 0.31 * sweep, -0.36 + 0.42 * hit, 0.78).normalize(), 0.061);
+  if(id==='flower' && !special && u>=1)prop.visible=false;
+  if(id==='bartender' && special) {
+    prop.position.y+=hit*.034;
+    prop.rotation.set(hit*1.01,0,.33+.38*hit);
+    return;
+  }
   const angle = id === 'bestman' && special ? -1.56 * hit : id === 'dj' && special ? 2.2 * kick : 1.32 * hit - 0.7 * wind;
   prop.rotation.set(angle, 0, 0.26 - 0.58 * sweep);
 }
 
 const ring = new T.RingGeometry(0.938, 1, 36);
-const colors = { manager: 0x8deaff, dj: 0xcf89ff, crasher: 0xffaf39, caterer: 0xffd02d, photo: 0x78faff };
+const colors = { maid:0xffacc6,flower:0x87ffcb,ring:0xffd556,ex:0xff4667,bartender:0x62ff89,manager: 0x8deaff, dj: 0xcf89ff, crasher: 0xffaf39, caterer: 0xffd02d, photo: 0x78faff };
 export function partyEffect(game, e) {
+  if(e.k==='ringShot' && e.role==='flower'){
+    const flower=item('flower');
+    game.scene.add(flower);
+    game.addEffect(.28,k=>{
+      const d=.35+(e.dist-.35)*k;
+      flower.position.set(e.x+d*e.dx,e.y+d*e.dy+.31*Math.sin(k*pi)-.16,e.z+d*e.dz);
+      flower.rotation.z=2*pi*k;
+    },()=>flower.removeFromParent());
+    return;
+  }
   const shot = e.k === 'ringShot',
     role = shot ? 'photo' : e.role;
+  const strength = shot ? 1 : specialStats(role, e.power).size;
   const group = new T.Group(),
     mat = new T.MeshBasicMaterial({ color: e.foam ? 0xfff2ba : colors[role], transparent: true, side: T.DoubleSide, depthWrite: false });
   const spray = e.foam || role === 'caterer',
-    cone = spray || role === 'manager';
+    cone = spray || role === 'manager' || role==='ex';
   const geo = cone ? new T.RingGeometry(0.92, 1, 28, 1, pi / 2 - e.half, e.half * 2) : ring;
   for (let i = 0; i < (shot ? 3 : spray ? 6 : 4); i++) group.add(new T.Mesh(geo, mat));
   game.scene.add(group);
   group.position.set(e.x, e.y, e.z);
   if (shot) group.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), new T.Vector3(e.dx, e.dy, e.dz));
   else group.rotation.y = e.yaw;
-  const beads = spray || role === 'crasher' ? new T.InstancedMesh(new T.IcosahedronGeometry(1, 0), mat, 42) : null;
+  const petals = ['maid','flower','bartender','ring'].includes(role);
+  const beads = petals || spray || role === 'crasher' ? new T.InstancedMesh(new T.IcosahedronGeometry(1, 0), mat, Math.round(42 * strength)) : null;
   if (beads) game.scene.add(beads);
   const life = shot ? 0.24 : role === 'manager' ? 0.78 : 0.53;
   const draw = (k) => {
@@ -254,12 +306,12 @@ export function partyEffect(game, e) {
     if (beads) {
       const transform = new T.Matrix4();
       for (let i = 0; i < beads.count; i++) {
-        const a = spray ? e.yaw + Math.sin(i * 2.4) * 0.43 : i * 2.4;
+        const a = spray ? e.yaw + Math.sin(i * 2.4) * e.half : i * 2.4;
         const f = spray ? Math.max(0, k * 1.52 - (i % 7) * 0.1) : k;
         const r = Math.min(1, f) * e.radius * (0.62 + (i % 5) * 0.09);
-        const y = spray ? 1.25 + Math.sin(i * 43) * 0.19 - 0.32 * f : 4 * f * (1 - f) * (1 + (i % 3));
-        const s = 0.038 + (i % 4) * 0.022;
-        transform.makeScale(s, s, s).setPosition(e.x - Math.sin(a) * r, e.y + y, e.z - Math.cos(a) * r);
+        const y = petals ? .1 + f*(1+(i%5)*.4) : spray ? 1.25 + Math.sin(i * 43) * 0.19 - 0.32 * f : 4 * f * (1 - f) * (1 + (i % 3));
+        const s = strength * (0.038 + (i % 4) * 0.022);
+        transform.makeScale(s, s, petals?s*.31:s).setPosition(e.x - Math.sin(a) * r, e.y + y, e.z - Math.cos(a) * r);
         beads.setMatrixAt(i, transform);
       }
       beads.instanceMatrix.needsUpdate = true;
@@ -273,7 +325,7 @@ export function partyEffect(game, e) {
         m.scale.setScalar(Math.min(0.17 * d, (e.heavy ? 0.43 : 0.29) + 0.14 * p));
       } else {
         m.rotation.x = -pi / 2;
-        m.position.y = spray ? 1.36 - 0.32 * p + i * 0.037 : 0.11 + i * 0.24;
+        m.position.y = spray ? 1.36 - 0.32 * p + i * 0.037 : 0.11 + i * 0.24 * strength;
         m.scale.setScalar(e.radius * p);
       }
     });
@@ -289,7 +341,7 @@ export function partyEffect(game, e) {
     mat.dispose();
     if (cone) geo.dispose();
   });
-  game.sound.sfx({ photo: 'shutter', dj: 'drop', manager: 'clang', caterer: 'squirt' }[role] ?? 'boom', 0.65);
+  game.sound.sfx({ ex:'shriek', maid:'bloom', flower:'bloom', ring:'bloom', bartender:'bloom', photo: 'shutter', dj: 'drop', manager: 'clang', caterer: 'squirt' }[role] ?? 'boom', 0.65);
 }
 
 function reel() {
@@ -327,7 +379,7 @@ export function updateFields(game, view) {
     let obj = fields.get(key);
     if (!obj) {
       obj = new T.Group();
-      obj.add(item(c.role === 'photo' ? 'film' : 'bottle'), (master ??= reel()).clone());
+      obj.add(item(c.role==='maid'?'maid':c.role === 'photo' ? 'film' : 'bottle'), (master ??= reel()).clone());
       game.scene.add(obj);
       fields.set(key, obj);
     }
@@ -338,7 +390,10 @@ export function updateFields(game, view) {
     projectile.rotation.x = 2 * pi * p;
     projectile.position.y = 0.07;
     trap.visible = p === 1 && c.role === 'photo';
-    trap.scale.setScalar(Math.min(1, (f.age - flight) * 6 + 0.1));
+    if (trap.visible) {
+      const { size } = specialStats('photo', f.power);
+      trap.scale.setScalar(size * Math.min(1, (f.age - flight) * 6 + 0.1));
+    }
     trap.rotation.y = f.age * 0.37;
   }
   for (const [key, obj] of fields)
