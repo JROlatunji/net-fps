@@ -8,11 +8,19 @@
 // whatever is close (lights, heavies into a crowd, pushes when swarmed,
 // blocks wind-ups); mashes E when grabbed; steps out of hazards; uses Liquid Courage at
 // a peak and I Do when swamped or next to the boss.
+//
+// Bot teammates (BotTeam, below; the pause menu adds them) are the same bot
+// playing a guest in the host's world, for playtesting co-op without other
+// people: they also revive anyone down near them, keep up with the host, and
+// use their guest's special (R) once it's charged.
 
-import { BOTTLE, CORK_GUN } from './combat.js';
+import { BOTTLE, CORK_GUN, FIZZ } from './combat.js';
 import { BOSS, CLIMBING, PACKED, SHIELD, STAGGERED, WINDING } from './horde.js';
 import { nextStep } from './nav.js';
 import { clearLine } from './geo.js';
+import { addPlayer, applyInput, parseInput, removePlayer, spawnState, worldEntities } from './sim.js';
+import { CAPACITY } from './team.js';
+import { champagne } from './party.js';
 
 const TURN = 8; // rad/s it can turn
 const MAX_PITCH = Math.PI / 2 - 0.01;
@@ -21,6 +29,9 @@ const HZ_R = { 1: true, 2: true, 4: true }; // hazards to step out of (clouds, f
 export class Bot {
   constructor(opts = {}) {
     this.routeAll = opts.route?.length ? opts.route : null;
+    this.nav = opts.nav ?? 'bot'; // (each teammate paths on its own fields: nav.js caches one per key)
+    this.lead = opts.lead ?? null; // a teammate: the host's player id, to keep up with
+    this.spread = opts.spread ?? 0; // a teammate: which way it steps off a player on its spot (radians)
     this.route = this.routeAll ? [...this.routeAll] : null;
     this.yaw = 0;
     this.pitch = 0;
@@ -104,6 +115,24 @@ export class Bot {
       if (kind === SHIELD && dist < 2.4 && state !== STAGGERED) shield = true;
     }
 
+    // a teammate: the nearest player down close by (go and hold E on them),
+    // and how far the host is (keep up)
+    let downed = null;
+    let lead = null;
+    if (this.lead && v.team) {
+      let best = 25;
+      for (const t of v.team) {
+        if (t.id === v.id || Math.abs(t.y - me.y) > 3) continue;
+        const dist = Math.hypot(t.x - me.x, t.z - me.z);
+        if (t.down && dist < best) {
+          best = dist;
+          downed = { x: t.x, y: t.y, z: t.z, d: dist };
+        }
+      }
+      const l = v.team.find((t) => t.id === this.lead && !t.down);
+      if (l) lead = { x: l.x, y: l.y, z: l.z, d: Math.hypot(l.x - me.x, l.z - me.z) + Math.abs(l.y - me.y) * 3 };
+    }
+
     // Liquid Courage at a crowd; I Do when swamped, or with the boss close
     if (c.cgSec !== d.sec && c.cg === 0 && (crowd >= 10 || (boss && boss.d < 8))) {
       this.cg++;
@@ -117,11 +146,19 @@ export class Bot {
     // a picked prop when it pays
     const alt = c.alt ?? 0;
     let prop = null;
-    if (alt === 1 && c.pops > 0 && blastN >= 4) prop = { x: blastX / blastN, y: me.y, z: blastZ / blastN };
-    if (alt === 2 && !c.bq && line && !(near && nearD < 1.4)) prop = line;
+    if (c.role) {
+      // a guest's special (R): once it's charged, into a crowd or at the boss;
+      // the champagne pair before the bottle bursts
+      if (c.w === BOTTLE && c.act === 0 && !c.sw && c.fizz >= FIZZ.min && this.time - (this.swT ?? -9) > 0.6 &&
+          (blastN >= 3 || (boss && boss.d < 6) || (champagne(c.role) && c.fizz >= FIZZ.warning))) {
+        this.sw++;
+        this.swT = this.time;
+      }
+    } else if (alt === 1 && c.pops > 0 && blastN >= 4) prop = { x: blastX / blastN, y: me.y, z: blastZ / blastN };
+    if (!c.role && alt === 2 && !c.bq && line && !(near && nearD < 1.4)) prop = line;
     const wantSecond = Boolean(prop);
     // (one press per swap: the snapshot can lag a tick behind the press)
-    if (c.act === 0 && c.sw === 0 && this.time - (this.swT ?? -9) > 0.45 && ((wantSecond && c.w === BOTTLE) || (!wantSecond && c.w === CORK_GUN))) {
+    if (!c.role && c.act === 0 && c.sw === 0 && this.time - (this.swT ?? -9) > 0.45 && ((wantSecond && c.w === BOTTLE) || (!wantSecond && c.w === CORK_GUN))) {
       this.sw++;
       this.swT = this.time;
     }
@@ -142,6 +179,8 @@ export class Bot {
     if (d.hold && atGoal) {
       out.use = true;
     }
+    // a teammate down within reach: hold E on them (3 s gets them up)
+    if (downed && downed.d < 1.6) out.use = true;
     // standing in a hazard: step out of it
     let flee = null;
     const hz = d.hz ?? [];
@@ -159,15 +198,20 @@ export class Bot {
     let moveTo = null;
     if(!d.sf && d.st==='subway' && me.z>-46) moveTo=me.z>-43.6 && Math.abs(me.x+164)>.5?{x:-164,z:me.z}:goal;
     else if (flee) moveTo = flee;
+    else if (downed && !(near && nearD < 1.2)) moveTo = downed.d > 1.2 ? this.path('mate', me, downed) : null;
     else if (d.st === 'boss' && boss) moveTo = boss.d > 2.6 ? this.path('boss', me, boss) : null;
     else if (biter && biterD > 2.2 && !(near && nearD < 1.6)) moveTo = this.path('biter', me, biter);
+    else if (lead && lead.d > 12 && !(near && nearD < 2.4)) moveTo = this.path('lead', me, lead);
     else if (!(near && nearD < 2.4 && !(d.hold && atGoal)) || this.pressOn > 0) moveTo = goal && !atGoal ? this.path('goal', me, goal) : null;
     // fighting in one spot too long on the way somewhere: press on for a bit
     this.fightT = near && nearD < 2.4 && goal && !atGoal ? (this.fightT ?? 0) + dt : 0;
     if (this.fightT > 10) this.pressOn = 3;
     this.pressOn = Math.max(0, (this.pressOn ?? 0) - dt);
+    // (the Photographer's and Flower Girl's attacks are shots: aim at one in a clear line)
+    const ranged = c.role === 'photo' || c.role === 'flower';
     if (prop && c.w === CORK_GUN) look = prop;
     else if (near && nearD < 4) look = near;
+    else if (ranged && line) look = line;
     else if (boss && boss.d < 6) look = boss;
     else if (moveTo) look = moveTo;
 
@@ -177,7 +221,7 @@ export class Bot {
       this.yaw += Math.max(-TURN * dt, Math.min(TURN * dt, diff));
     }
     const lookDiff = look ? Math.abs(Math.atan2(Math.sin(Math.atan2(-(look.x - me.x), -(look.z - me.z)) - this.yaw), Math.cos(Math.atan2(-(look.x - me.x), -(look.z - me.z)) - this.yaw))) : 0;
-    const wantPitch = look && c.w === CORK_GUN ? Math.atan2((look.y ?? me.y) + 1.0 - (me.y + 1.6), Math.max(0.5, Math.hypot(look.x - me.x, look.z - me.z))) : -0.05;
+    const wantPitch = look && (c.w === CORK_GUN || ranged) ? Math.atan2((look.y ?? me.y) + 1.0 - (me.y + 1.6), Math.max(0.5, Math.hypot(look.x - me.x, look.z - me.z))) : -0.05;
     this.pitch = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, this.pitch + (wantPitch - this.pitch) * Math.min(1, dt * 8)));
     out.yaw = this.yaw;
     out.pitch = this.pitch;
@@ -196,6 +240,35 @@ export class Bot {
       if (moveTo.climb) out.jump = true;
     }
 
+    // a teammate: step off anyone standing on the same spot (players pass
+    // through each other, and bots on one path would bunch into one)
+    if (this.lead && v.team && !(d.hold && atGoal) && !out.use) {
+      let px = 0;
+      let pz = 0;
+      for (const t of v.team) {
+        if (t.id === v.id || Math.abs(t.y - me.y) > 1.5) continue;
+        let dx = me.x - t.x;
+        let dz = me.z - t.z;
+        let dist = Math.hypot(dx, dz);
+        if (dist >= 1.4) continue;
+        if (dist < 0.01) {
+          const a = this.spread; // (exactly on top: each bot steps its own way)
+          dx = Math.sin(a);
+          dz = Math.cos(a);
+          dist = 1;
+        }
+        const w = (1.4 - Math.min(1.4, dist)) / 1.4;
+        px += (dx / dist) * w;
+        pz += (dz / dist) * w;
+      }
+      if (px || pz) {
+        const sin = Math.sin(this.yaw);
+        const cos = Math.cos(this.yaw);
+        out.f = Math.max(-1, Math.min(1, out.f + (px * -sin + pz * -cos) * 1.5));
+        out.s = Math.max(-1, Math.min(1, out.s + (px * cos + pz * -sin) * 1.5));
+      }
+    }
+
     // stuck (pushing into something for a second): jump
     if (this.last && (out.f || out.s) && Math.hypot(me.x - this.last.x, me.z - this.last.z) < 0.02) this.stuckT += dt;
     else this.stuckT = 0;
@@ -211,8 +284,9 @@ export class Bot {
       return out;
     }
     // melee
-    const target = near && nearD < 2.6 ? near : boss && boss.d < 3.6 ? boss : null;
+    const target = near && nearD < 2.6 ? near : boss && boss.d < 3.6 ? boss : ranged && line ? line : null;
     if (!target) return out;
+    if (target === line && lookDiff > 0.12) return out; // (a shot: once it's lined up)
     if (boss && boss.winding && boss.d < 4.2 && (c.act === 0 || c.act === 2)) {
       out.blk = true; // (the ladle's coming)
     } else if ((close >= 4 || shield) && c.act === 0) {
@@ -234,8 +308,82 @@ export class Bot {
 
   // the next point along the pathfinding grid toward `to`
   path(key, me, to) {
-    const step = nextStep(`bot:${key}`, me.x, me.y, me.z, to.x, to.y, to.z, this.time);
+    const step = nextStep(`${this.nav}:${key}`, me.x, me.y, me.z, to.x, to.y, to.z, this.time);
     if (!step) return { x: to.x, y: to.y, z: to.z };
     return { x: step.x, y: step.y, z: step.z, climb: step.climb && step.y > me.y + 0.5 };
+  }
+}
+
+// --- Bot teammates ---------------------------------------------------------------
+// For playtesting co-op without other people: extra players in the host's
+// world (solo, or hosting a room), each a guest picked in the pause menu,
+// played by the Bot above. Testing only: bots never carry a fight at the party.
+// `session`: a host session with its world (sim.js localSession, p2p.js
+// hostGame); their roster entries go out to everyone like a guest's.
+export const MAX_BOTS = 7; // (8 players with you; the game takes up to CAPACITY)
+const BOT_COLOR = 0x9a9a9a;
+
+export class BotTeam {
+  constructor(session) {
+    this.session = session;
+    this.world = session.world;
+    this.bots = new Map(); // id → { id, char, brain }
+    this.n = 0;
+  }
+
+  get size() {
+    return this.bots.size;
+  }
+
+  get max() {
+    return MAX_BOTS;
+  }
+
+  get full() {
+    return this.bots.size >= MAX_BOTS || this.world.players.size >= CAPACITY;
+  }
+
+  list() {
+    return [...this.bots.values()].map(({ id, char, name }) => ({ id, char, name }));
+  }
+
+  // A bot playing `char`, beside the host; `label`: the guest's name
+  add(char, label = char) {
+    if (this.full) return null;
+    const world = this.world;
+    const id = `bot${++this.n}`;
+    const host = world.players.get(this.session.myId)?.m;
+    const p = addPlayer(world, id, undefined, char);
+    if (!p) return null;
+    if (host) p.m = spawnState(host.x, host.z, host.y, host.yaw);
+    const name = `Bot · ${label}`;
+    this.session.roster()[id] = { name, color: BOT_COLOR, kills: 0, char, bot: 1 };
+    this.bots.set(id, { id, char, name, brain: new Bot({ nav: id, lead: this.session.myId, spread: this.n * 2.4 }) });
+    return id;
+  }
+
+  remove(id) {
+    if (!this.bots.delete(id)) return;
+    removePlayer(this.world, id);
+    delete this.session.roster()[id];
+  }
+
+  clear() {
+    for (const id of [...this.bots.keys()]) this.remove(id);
+  }
+
+  // Each bot's input for this step (the host's own step: Game.updatePlay)
+  step(dt) {
+    if (!this.bots.size) return;
+    const world = this.world;
+    const view = worldEntities(world);
+    const d = view['d:0'];
+    const horde = view['h:0']?.a ?? [];
+    const team = [...world.players.values()].map((p) => ({ id: p.id, x: p.m.x, y: p.m.y, z: p.m.z, down: Boolean(p.c.down) }));
+    for (const b of this.bots.values()) {
+      if (!world.players.has(b.id)) continue;
+      const input = b.brain.input({ me: view[b.id], c: view[`c:${b.id}`], horde, d, id: b.id, team }, dt);
+      applyInput(world, b.id, parseInput(input));
+    }
   }
 }

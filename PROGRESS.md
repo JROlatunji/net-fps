@@ -34,7 +34,7 @@ host runs, with one player.
 | js/hud.js | HUD: objective and bar, subtitles, drink banner and tally, title cards, Cheers, letterbox, fade, skills |
 | js/touch.js | Phone controls, now with Cheers (Liquid Courage) and Skill (I Do) |
 | js/loadout.js | The weapon-pick test (Dec 17): confetti cannon or bouquet in place of the cork gun, taken with a sip at the cooler. Its numbers (`TEST`) are Claude's, NOT approved |
-| js/bot.js | Test bot (`?bot=1`), testing only | (`?pick=`, `?route=` drive the weapon-pick test)
+| js/bot.js | Test bot (`?bot=1`) and bot teammates (pause menu, `BotTeam`), testing only | (`?pick=`, `?route=` drive the weapon-pick test)
 | scripts/test-sim.mjs | `npm run test:sim`: headless sim test (250-hotdog timing, the bot plays Level 1) |
 | scripts/test-m1.mjs | `npm test`: browser checks (needs Playwright Chromium; written for M1) |
 

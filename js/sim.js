@@ -645,13 +645,18 @@ export function localSession({ explore = false, name = 'Groom', hordeTarget = 0,
   const myId = 'solo';
   addPlayer(world, myId, explore ? { x: 1.4, z: 43.3, yaw: .055 } : hordeTarget ? TEST_SPOT : startCp >= 0 ? CHECKPOINTS[startCp] : PLAYER_START, char);
   let acc = 0;
+  // (one roster for the session: bot teammates join it, js/bot.js BotTeam)
+  const roster = { [myId]: { name, char, color: 0x3d7bd9, kills: 0 } };
   return {
     myId,
     isHost: true,
     solo: true,
     label: 'Solo',
     world,
-    roster: () => ({ [myId]: { name, char, color: 0x3d7bd9, kills: world.players.get(myId)?.c.kills ?? 0 } }),
+    roster: () => {
+      for (const [id, p] of world.players) if (roster[id]) roster[id].kills = p.c.kills;
+      return roster;
+    },
     teamKills: () => world.kills,
     entities: () => worldEntities(world),
     input: (i) => {

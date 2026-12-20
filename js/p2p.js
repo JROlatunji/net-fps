@@ -98,7 +98,7 @@ export async function hostGame({ name, char, onStatus = () => {} }) {
     const id = `p${++joined}`; // the host names each guest: peer ids can look alike
     conn.on('open', () => {
       if (closed) return conn.close();
-      if (players.size + 1 >= MAX_PLAYERS && !players.has(id)) {
+      if (Math.max(players.size + 1, world.players.size) >= MAX_PLAYERS && !players.has(id)) { // (bot teammates count: js/bot.js)
         conn.send({ t: 'full' });
         setTimeout(() => conn.close(), 500);
         return;
@@ -196,6 +196,7 @@ export async function hostGame({ name, char, onStatus = () => {} }) {
       return `Room ${code} · ${players.size + 1} playing`;
     },
     roster: () => roster,
+    world, // (for bot teammates, js/bot.js BotTeam)
     teamKills: () => world.kills,
     entities: () => worldEntities(world),
     // The host's own player is authoritative: apply its input directly

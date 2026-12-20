@@ -3,7 +3,7 @@ import { Game } from './game.js';
 import { loadCast } from './cast.js';
 import { Hud } from './hud.js';
 import { Sound } from './audio.js';
-import { UI } from './ui.js';
+import { CHARACTERS, UI, showBots } from './ui.js';
 import { toast } from './toast.js';
 import { NetDebug } from './netdebug.js';
 import { IS_TOUCH, TouchControls } from './touch.js';
@@ -22,7 +22,7 @@ const READABLE = params.get('readable') === '1';
 const CP = params.has('cp') ? Math.max(0, Math.min(8, Number(params.get('cp')) || 0)) : -1;
 
 const SETTINGS_KEY = 'net-shooter-settings';
-const DEFAULT_SETTINGS = { sensitivity: 1, fov: 80, volume: 60, music: 50, motion: 100, dither: true, wobble: true, playerName: `Player ${Math.floor(Math.random() * 900) + 100}`, character: ['manager', 'crasher', 'photo', 'caterer', 'bestman', 'dj'][Math.floor(Math.random() * 6)] };
+const DEFAULT_SETTINGS = { sensitivity: 1, fov: 80, volume: 60, music: 50, motion: 100, dither: true, wobble: true, playerName: `Player ${Math.floor(Math.random() * 900) + 100}`, bots: [], character: ['manager', 'crasher', 'photo', 'caterer', 'bestman', 'dj'][Math.floor(Math.random() * 6)] };
 
 function loadSettings() {
   try {
@@ -78,6 +78,19 @@ const loadP2p = () => (p2pModule ??= import('./p2p.js').catch((error) => {
 }));
 
 const playerName = () => settings.playerName.trim() || 'Player';
+
+// Bot teammates (js/bot.js BotTeam, testing only): the guests picked in the
+// pause menu, kept with the settings, join each game this page hosts
+const botLabel = (id) => CHARACTERS.find(([c]) => c === id)?.[1] ?? id;
+function restoreBots() {
+  if (!game.bots || !Array.isArray(settings.bots)) return;
+  for (const char of settings.bots) if (CHARACTERS.some(([c]) => c === char)) game.bots.add(char, botLabel(char));
+}
+function saveBots() {
+  if (!game.bots) return;
+  settings.bots = game.bots.list().map((b) => b.char);
+  saveSettings(settings);
+}
 
 const ui = new UI({
   game,
@@ -155,6 +168,7 @@ function lockFailed() {
 function startSolo() {
   sound.unlock();
   game.startSolo({ name: playerName(), hordeTarget: HORDE, startCp: CP, readable: READABLE, char: settings.character });
+  restoreBots();
   document.getElementById('pause-mode').textContent = 'Solo';
   hud.show();
   ui.hide();
@@ -180,6 +194,7 @@ async function startCoop(open) {
     quitToMenu();
   });
   game.startCoop(session);
+  restoreBots();
   document.getElementById('pause-mode').textContent = 'Co-op';
   if (session.code) toast(session.isHost ? `Hosting. Your room code is ${session.code}: send it to your friends.` : `Joined room ${session.code}.`, 8);
   else toast(session.isHost ? 'Hosting. Others can find your game in the server browser.' : 'Joined the game.');
@@ -194,6 +209,7 @@ function pause() {
   touch?.hide();
   game.setActive(false);
   if (session) document.getElementById('pause-mode').textContent = `Co-op · ${session.label}`;
+  showBots(game.bots, saveBots);
   ui.show('pause');
 }
 

@@ -35,7 +35,7 @@ import { WHY } from './drinks.js';
 import { specialStats, ATTACKS, CORK_GUN, FIZZ, HEAVY, KIT, LIGHT, POP, PUSH } from './combat.js';
 import { Ps1, pixelTexture } from './ps1.js';
 import * as models from './models.js';
-import { Bot } from './bot.js';
+import { Bot, BotTeam } from './bot.js';
 import { CAST_FPS, CastCrowd, CastFigure, CastViewmodel, PLAYER_IDS, bakeClip, castModel, frameAt, groundSpeed, reachTime } from './cast.js';
 
 const MAX_PITCH = Math.PI / 2 - 0.01;
@@ -265,6 +265,7 @@ export class Game {
     this.lastSeq = 0;
     this.combat = null; // this player's combat state, as last seen
     this.bot = null;
+    this.bots = null; // bot teammates in a game this page hosts (js/bot.js BotTeam; the pause menu adds them)
 
     // Local feedback
     this.hitstop = 0;
@@ -326,6 +327,7 @@ export class Game {
     this.leaveSession();
     this.mode = 'play';
     this.net = session;
+    this.bots = session.isHost && session.world ? new BotTeam(session) : null;
     this.stepAcc = 0;
     this.yaw = PLAYER_START.yaw ?? 0;
     this.pitch = 0;
@@ -368,6 +370,7 @@ export class Game {
     if (!this.net) return;
     this.net = null;
     this.bot = null;
+    this.bots = null;
     updateFields(this,{});
     for (const avatar of this.remote.values()) this.removeAvatar(avatar);
     this.remote.clear();
@@ -1754,6 +1757,7 @@ export class Game {
       }
       net.input(input);
       if (!this.net) return; // (the input ended the game)
+      this.bots?.step(STEP_DT);
     }
 
     const view = net.entities();
@@ -2131,7 +2135,7 @@ export class Game {
     if (this.net.solo || !c.gifts) return;
     gift.append('Give a sip • ' + c.gifts + ' left');
     for (const id of Object.keys(roster))
-      if (id !== this.net.myId) {
+      if (id !== this.net.myId && !roster[id]?.bot) { // (not to bot teammates)
         const b = document.createElement('button');
         b.textContent = roster[id]?.name ?? id;
         b.onclick = () => {

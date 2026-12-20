@@ -27,6 +27,48 @@ export const CHARACTERS = [
   ...(PLAYTEST ? [['playtest', 'Playtest Groom']] : []),
 ];
 
+// Bot teammates (js/bot.js BotTeam), testing only: the pause menu of a game
+// this page hosts lists them (tap one to remove it) and adds one as the guest
+// picked from the list. `onChange` runs after each change (main.js saves them).
+export function showBots(team, onChange = () => {}) {
+  const box = document.getElementById('bots');
+  box.hidden = !team;
+  if (!team) return;
+  const label = (id) => CHARACTERS.find(([c]) => c === id)?.[1] ?? id;
+  const draw = () => {
+    const head = document.createElement('div');
+    head.className = 'bots-head';
+    head.textContent = `Bot teammates · ${team.size} of ${team.max}`;
+    const list = document.createElement('div');
+    list.className = 'bots-list';
+    for (const b of team.list()) {
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.textContent = `${label(b.char)} ✕`;
+      remove.setAttribute('aria-label', `Remove the ${label(b.char)} bot`);
+      remove.onclick = () => {
+        team.remove(b.id);
+        onChange();
+        draw();
+      };
+      list.append(remove);
+    }
+    const add = document.createElement('select');
+    add.className = 'input bots-add';
+    add.setAttribute('aria-label', 'Add a bot teammate');
+    add.disabled = team.full;
+    add.add(new Option(team.full ? 'No room for more bots' : '+ Add a bot as…', ''));
+    for (const [id, name] of CHARACTERS) if (id !== 'playtest') add.add(new Option(name, id));
+    add.onchange = () => {
+      if (add.value) team.add(add.value, label(add.value));
+      onChange();
+      draw();
+    };
+    box.replaceChildren(head, list, add);
+  };
+  draw();
+}
+
 // Screen stack for the menus: push() opens a sub-screen, back() returns to the previous one.
 export class UI {
   constructor({ game, settings, onSolo, onResume, onQuit, onSettingsChange, onHost, onJoin, browse, onRoomHost, onRoomJoin }) {

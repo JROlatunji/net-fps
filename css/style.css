@@ -675,6 +675,17 @@ body.touch-playing #hud-down .down-title { font-size: 48px; }
 
 .controls-head { color: var(--accent); }
 
+/* Bot teammates in the pause menu (js/ui.js showBots): testing only */
+.screen[data-screen="pause"] { overflow-y: auto; align-items: safe center; }
+#bots { display: flex; flex-direction: column; gap: 6px; padding: 6px 16px 10px; border-left: 3px solid var(--line-strong); margin-bottom: 6px; }
+#bots[hidden] { display: none; }
+.bots-head { color: var(--muted); font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.bots-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.bots-list:empty { display: none; }
+.menu-list .bots-list button { font-size: 15px; padding: 6px 10px; border: 1px solid var(--line-strong); border-radius: 3px; opacity: 1; background: rgba(0, 0, 0, 0.3); }
+.menu-list .bots-list button:hover, .menu-list .bots-list button:focus-visible { padding-left: 10px; border-color: var(--bad); }
+.bots-add.input { height: 38px; font-size: 16px; }
+
 /* A phone held sideways (short screen): smaller menus so they fit */
 @media (max-height: 500px) {
   .screen { padding: 14px max(24px, env(safe-area-inset-left)) 14px max(24px, env(safe-area-inset-right)); }
