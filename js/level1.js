@@ -287,7 +287,12 @@ box('boiler', -11, -8.6, BASEMENT_Y, BASEMENT_Y + 2.2, -1, 1.2);
 box('crates', -16, -14.6, BASEMENT_Y, BASEMENT_Y + 1.1, 0, 1.3);
 box('crates', -9.5, -8.2, BASEMENT_Y, BASEMENT_Y + 0.9, -5.6, -4.4);
 ground('shopfloor', -18.7, -7.3, -7.7, 1.7, BASEMENT_Y);
-ground('shopfloor', -18.7, -7.3, -7.7, 1.7, 0.001);
+// the shop floor's lino, drawn round the stair hole (x -14..-9.5, z -7.4..-5.9)
+// as the solid floor is, so you see down the stairs into the basement
+ground('shopfloor', -18.7, -14, -7.7, 1.7, 0.001);
+ground('shopfloor', -9.5, -7.3, -7.7, 1.7, 0.001);
+ground('shopfloor', -14, -9.5, -5.9, 1.7, 0.001);
+ground('shopfloor', -14, -9.5, -7.7, -7.4, 0.001);
 export const BREAKER = { x: -17.4, y: BASEMENT_Y, z: -3, reach: 1.8, hold: 14 };
 
 // street furniture, parked cars, Bryce's couch on the sidewalk
