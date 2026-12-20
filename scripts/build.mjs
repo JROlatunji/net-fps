@@ -9,6 +9,7 @@
 //   bundler can follow.
 // - the page and the styles.
 // - the Wedding Roster models (models/roster/*.glb, loaded by js/cast.js).
+// - the soundtrack (audio/*.mid, played by js/audio.js).
 //
 // scripts/dev.mjs (npm start) imports this to rebuild on every change.
 import { context, build } from 'esbuild';
@@ -27,6 +28,11 @@ function copyStatic() {
   mkdirSync(join(out, 'models', 'roster'), { recursive: true });
   for (const file of readdirSync(join(root, 'models', 'roster'))) {
     if (file.endsWith('.glb')) copyFileSync(join(root, 'models', 'roster', file), join(out, 'models', 'roster', file));
+  }
+  // the soundtrack's MIDI file (js/audio.js plays it)
+  mkdirSync(join(out, 'audio'), { recursive: true });
+  for (const file of readdirSync(join(root, 'audio'))) {
+    if (file.endsWith('.mid')) copyFileSync(join(root, 'audio', file), join(out, 'audio', file));
   }
 }
 

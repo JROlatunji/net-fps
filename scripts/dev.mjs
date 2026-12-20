@@ -81,13 +81,15 @@ const types = {
   '.map': 'application/json; charset=utf-8',
   '.wasm': 'application/wasm',
   '.glb': 'model/gltf-binary',
+  '.mid': 'audio/midi',
 };
-// Only the built game is served: the page, its code, NET's wasm, the styles
-// and the Wedding Roster models
+// Only the built game is served: the page, its code, NET's wasm, the styles,
+// the Wedding Roster models and the soundtrack
 const servable = (rel) =>
   rel === 'index.html' ||
   /^(js|css)[\\/][\w.-]+\.(js|css|map|wasm)$/.test(rel) ||
-  /^models[\\/]roster[\\/]\w+\.glb$/.test(rel);
+  /^models[\\/]roster[\\/]\w+\.glb$/.test(rel) ||
+  /^audio[\\/][\w.-]+\.mid$/.test(rel);
 
 const pages = createServer({ cert: readFileSync(certFile), key: readFileSync(keyFile) }, (req, res) => {
   const path = decodeURIComponent(new URL(req.url, 'https://x').pathname);

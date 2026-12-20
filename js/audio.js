@@ -8,11 +8,11 @@
 // cellar than on the open street (setScene). Under it all the night plays:
 // the city's rumble, the hum of the power (cut in the blackout), water on the
 // ferry, a distant siren now and then, and the horde's murmur from where it is.
-// Over the night, the music (renderMusic, at the end): a looping djent track.
+// Over the night, the music (at the end): a MIDI soundtrack on synthesised instruments.
 const VERB = [0.16, 0.16, 0.14, 0.5, 0.06, 0.1]; // echo by section
 const VERB_UNDER = 0.42; // a cellar, a stairwell: you hear the ceiling
 const MAX_PLACED = 14; // placed sounds a quarter-second (a big fight's cap)
-const MUSIC_GAIN = 0.45; // the music at 100%, under the sounds (it's drawn to peak at 0.9)
+const MUSIC_GAIN = 0.45; // the music at 100%, under the sounds
 
 export class Sound {
   constructor() {
@@ -24,7 +24,7 @@ export class Sound {
     this.placed = 0;
     this.placedT = 0;
     this.musicLevel = 0.5; // Settings > Music, 0 to 1
-    this.music = null; // the looping source, once drawn
+    this.music = null; // the MidiLoop playing the soundtrack, once loaded
   }
 
   // Browsers only allow audio after a user gesture, so call this from a click handler.
@@ -64,27 +64,28 @@ export class Sound {
     this.startMusic();
   }
 
-  // Draw the loop (once, the first time it's wanted) and play it for good,
-  // fading in. Off (0) it isn't drawn at all.
+  // Load the soundtrack (once, the first time it's wanted) and play it round
+  // and round on a Band, fading in. Off (0), it isn't loaded at all.
   startMusic() {
     if (this.music || this.musicLevel <= 0 || !this.musicOut) return;
-    this.music = 'drawing';
-    renderMusic().then((buffer) => {
-      if (!buffer) return;
-      const src = this.ctx.createBufferSource();
-      src.buffer = buffer;
-      src.loop = true;
-      src.connect(this.musicOut);
-      const t = this.ctx.currentTime;
-      src.start(t);
-      this.musicOut.gain.cancelScheduledValues(t);
-      this.musicOut.gain.setValueAtTime(0, t);
-      this.musicOut.gain.linearRampToValueAtTime(this.musicLevel * MUSIC_GAIN, t + 2);
-      this.music = src;
-    }).catch((error) => {
-      console.warn('music: not drawn', error);
-      this.music = null;
-    });
+    this.music = 'loading';
+    fetch(MUSIC_URL)
+      .then((r) => {
+        if (!r.ok) throw new Error(`${MUSIC_URL}: ${r.status}`);
+        return r.arrayBuffer();
+      })
+      .then((data) => {
+        const song = parseMidi(data);
+        const t = this.ctx.currentTime + 0.1;
+        this.musicOut.gain.cancelScheduledValues(t);
+        this.musicOut.gain.setValueAtTime(0, t);
+        this.musicOut.gain.linearRampToValueAtTime(this.musicLevel * MUSIC_GAIN, t + 2);
+        this.music = new MidiLoop(new Band(this.ctx, this.musicOut), song, t);
+      })
+      .catch((error) => {
+        console.warn('music: not loaded', error);
+        this.music = null;
+      });
   }
 
   noiseBurst(t, duration, type, frequency, peak) {
@@ -599,355 +600,382 @@ export class Sound {
   }
 }
 
-// --- The music: an endless groovy djent loop, synthesised like everything else ---
+// --- The music: a MIDI file, played on the synths below ---
 //
-// A MIDI-style metal track (Jamal's ask, Dec 20: "infinitely looped midi
-// djent groovy metal"): a seven-string's low B chugging in syncopated
-// groups, the kick locked to the guitar, half-time snare, china on the
-// quarters, a pad and a square-wave lead on top. Bm9, Gmaj7, D and A.
-// It's drawn once, when audio is first allowed, into an OfflineAudioContext
-// (about 40 s, 20 bars at 120 BPM), its echo tail folded back onto its start,
-// and played as a looping buffer: no gap at the seam, nothing per frame.
-//
-// The song is data. A riff is a string, one character a 16th:
-//   a-z  a palm-muted chug on the low B string at fret 0-25
-//   A-Z  an open power chord at fret 0-25 (root, fifth, octave)
-//   .    keep ringing        -  silence
-// Every guitar note brings the kick and the bass with it.
-const BPM = 120;
-const LOW_B = 61.735; // B1, a seven-string's low string
-const midiHz = (m) => 440 * Math.pow(2, (m - 69) / 12);
-const CHORDS = {
-  Bm9: [59, 62, 66, 73],
-  G: [55, 59, 62, 66], // Gmaj7
-  D: [62, 66, 69, 76], // Dadd9
-  A: [57, 61, 64, 66], // A6
-};
-// the main groove (4 bars), played twice
-const RIFF_A = 'a--aa-a-a--aa-a-' + 'a--aa-a-b-a-D...' + 'a--aa-a-a--aa-a-' + 'a-a-a-b-H...F...';
-const RIFF_B = [
-  'a-a--a-aa-a--a-a', 'a-a--a-aa-a-A...',
-  'i-i--i-ii-i--i-i', 'i-i--i-ii-i-I...',
-  'd-d--d-dd-d--d-d', 'd-d--d-dd-d-D...',
-  'k-k--k-kk-k--k-k', 'K...H...a-ab-bc-',
-].join('');
-// the breakdown: a seven-step chug against the four-four, then back to the top
-const RIFF_C = 'a--a-a-'.repeat(8) + 'b-a-A...';
-// [step from the section's start, MIDI note, length in 16ths]
-const HOOK = [[0, 78, 6], [6, 76, 2], [8, 74, 4], [12, 76, 4], [16, 71, 8], [24, 74, 4], [28, 73, 4],
-  [32, 78, 6], [38, 81, 2], [40, 78, 4], [44, 76, 4], [48, 74, 6], [54, 73, 2], [56, 71, 8]];
-const HOOK_B = [[0, 83, 4], [4, 81, 4], [8, 78, 8], [16, 81, 4], [20, 78, 4], [24, 76, 8],
-  [32, 79, 6], [38, 78, 2], [40, 74, 8], [48, 76, 4], [52, 78, 4], [56, 79, 8],
-  [64, 78, 4], [68, 76, 4], [72, 74, 8], [80, 76, 4], [84, 78, 4], [88, 81, 8],
-  [96, 81, 6], [102, 83, 2], [104, 85, 8], [112, 83, 4], [116, 81, 4], [120, 78, 8]];
-// snare: 'half' on 3, 'back' on 2 and 4; cymbal: 'china' quarters, 'ride' eighths;
-// pads: one chord a 2 bars; lead: [notes, from step]
-const SONG = [
-  { riff: RIFF_A + RIFF_A, snare: 'half', cym: 'china', pads: ['Bm9', 'G', 'Bm9', 'A'], lead: [HOOK, 64] },
-  { riff: RIFF_B, snare: 'back', cym: 'ride', pads: ['Bm9', 'G', 'D', 'A'], lead: [HOOK_B, 0], crash: 32 },
-  { riff: RIFF_C, snare: 'half', cym: 'china', pads: [] },
-];
+// The soundtrack is audio/strike-of-the-colossus.mid (Jamal's track,
+// transcribed Dec 20: riff guitar, bass, lead and drums). It's played like
+// a MIDI player would: notes scheduled a moment ahead on the audio clock, by
+// General MIDI program, on synthesised instruments (Band), round and round
+// for good. The loop is the song's length in whole bars, so it comes back
+// round on the beat. Settings > Music sets its level; at 0 it isn't loaded.
+export const MUSIC_URL = 'audio/strike-of-the-colossus.mid';
+const AHEAD = 0.6; // seconds of notes scheduled ahead
+const TICK = 0.15; // how often the scheduler looks
 
-// A tiny seeded random, so the loop is the same every time
-function seeded(seed) {
-  return () => {
-    seed = (seed + 0x6d2b79f5) | 0;
-    let r = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r;
-    return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+// A Standard MIDI File -> { notes: [{ t, dur, pitch, vel, prog, drum }], bar, length }
+// (times in seconds; tempo changes followed; bar from the first time signature)
+export function parseMidi(buffer) {
+  const v = new DataView(buffer);
+  let p = 0;
+  const str = (n) => String.fromCharCode(...new Uint8Array(buffer, p, n));
+  const vlq = () => {
+    let x = 0, b;
+    do { b = v.getUint8(p++); x = (x << 7) | (b & 0x7f); } while (b & 0x80);
+    return x;
   };
+  if (str(4) !== 'MThd') throw new Error('not a MIDI file');
+  const tracks = v.getUint16(10);
+  const division = v.getUint16(12);
+  if (division & 0x8000) throw new Error('SMPTE time not supported');
+  p = 8 + v.getUint32(4);
+  const events = []; // [tick, kind, ...]
+  for (let tr = 0; tr < tracks; tr++) {
+    if (str(4) !== 'MTrk') throw new Error('bad track');
+    const end = p + 8 + v.getUint32(p + 4);
+    p += 8;
+    let tick = 0, status = 0;
+    while (p < end) {
+      tick += vlq();
+      let s = v.getUint8(p);
+      if (s & 0x80) p++; else s = status; // running status
+      if (s === 0xff) {
+        const type = v.getUint8(p++);
+        const len = vlq();
+        if (type === 0x51) events.push([tick, 'tempo', (v.getUint8(p) << 16) | (v.getUint8(p + 1) << 8) | v.getUint8(p + 2)]);
+        if (type === 0x58) events.push([tick, 'sig', v.getUint8(p), 1 << v.getUint8(p + 1)]);
+        p += len;
+      } else if (s === 0xf0 || s === 0xf7) {
+        p += vlq();
+      } else {
+        status = s;
+        const kind = s & 0xf0, ch = s & 0x0f;
+        const a = v.getUint8(p++);
+        const b = kind === 0xc0 || kind === 0xd0 ? 0 : v.getUint8(p++);
+        if (kind === 0x90 && b > 0) events.push([tick, 'on', ch, a, b, tr]);
+        else if (kind === 0x80 || kind === 0x90) events.push([tick, 'off', ch, a, 0, tr]);
+        else if (kind === 0xc0) events.push([tick, 'prog', ch, a, 0, tr]);
+      }
+    }
+    p = end;
+  }
+  events.sort((x, y) => x[0] - y[0] || (x[1] === 'off' ? -1 : 0) - (y[1] === 'off' ? -1 : 0));
+  // ticks -> seconds through the tempo map
+  let usq = 500000, lastTick = 0, sec = 0, sig = null;
+  const prog = new Array(16).fill(0);
+  const open = new Map();
+  const notes = [];
+  for (const [tick, kind, ch, a, b, tr] of events) {
+    sec += ((tick - lastTick) / division) * (usq / 1e6);
+    lastTick = tick;
+    if (kind === 'tempo') usq = ch;
+    else if (kind === 'sig') sig ??= { num: ch, den: a, usq };
+    else if (kind === 'prog') prog[ch] = a;
+    else if (kind === 'on') open.set(`${tr}.${ch}.${a}`, { t: sec, pitch: a, vel: b / 127, prog: prog[ch], drum: ch === 9 });
+    else {
+      const n = open.get(`${tr}.${ch}.${a}`);
+      if (n) {
+        n.dur = Math.max(0.02, sec - n.t);
+        notes.push(n);
+        open.delete(`${tr}.${ch}.${a}`);
+      }
+    }
+  }
+  notes.sort((x, y) => x.t - y.t);
+  const beat = (sig?.usq ?? usq) / 1e6;
+  const bar = beat * (sig ? (sig.num * 4) / sig.den : 4);
+  const last = notes.reduce((m, n) => Math.max(m, n.t + (n.drum ? 0 : n.dur)), 0);
+  return { notes, bar, length: Math.ceil(last / bar - 0.02) * bar };
 }
 
-// Draw the loop. rate: sample rate (lower is lighter; nothing up there above
-// 12 kHz anyway). only: one part alone (guitar, bass, drums, pad, lead), for
-// tests; raw: not levelled (tests compare the parts). Resolves to a stereo AudioBuffer that loops without a seam.
-export async function renderMusic(rate = 32000, only = null, raw = false) {
-  const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-  if (!OAC) return null;
-  const S = 60 / BPM / 4; // one 16th
-  const steps = SONG.reduce((n, s) => n + s.riff.length, 0);
-  const loop = steps * S;
-  const TAIL = 2.5;
-  const ctx = new OAC(2, Math.ceil((loop + TAIL) * rate), rate);
-  const rnd = seeded(365);
-  const on = (part) => !only || only === part;
-
-  const mix = ctx.createGain();
-  mix.connect(ctx.destination);
-  // one room for the drums, the pad and the lead (a dark, short hall)
-  const ir = ctx.createBuffer(2, Math.floor(rate * 1.8), rate);
-  for (let ch = 0; ch < 2; ch++) {
-    const d = ir.getChannelData(ch);
-    for (let i = 0; i < d.length; i++) d[i] = (rnd() * 2 - 1) * Math.exp((-i / rate) * 3);
+// The instruments, on any audio context (the game's, or an offline one in
+// tests), into `out`: two distorted guitars hard left and right, a bass, a
+// square lead with an echo, a pad, and a drum kit, through one room and a
+// compressor. note() plays a MIDI note at time t by its General MIDI program.
+export class Band {
+  constructor(ctx, out) {
+    this.ctx = ctx;
+    const rate = ctx.sampleRate;
+    let seed = 365; // the same noise every time
+    const rnd = (this.rnd = () => {
+      seed = (seed + 0x6d2b79f5) | 0;
+      let r = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r;
+      return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+    });
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -18;
+    comp.ratio.value = 4;
+    comp.attack.value = 0.005;
+    comp.release.value = 0.15;
+    this.mix = ctx.createGain();
+    this.mix.gain.value = 0.55;
+    this.mix.connect(comp).connect(out);
+    // a dark, short hall for the drums, pad and lead
+    const ir = ctx.createBuffer(2, Math.floor(rate * 1.6), rate);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = ir.getChannelData(ch);
+      for (let i = 0; i < d.length; i++) d[i] = (rnd() * 2 - 1) * Math.exp((-i / rate) * 3.2);
+    }
+    const verb = ctx.createConvolver();
+    verb.buffer = ir;
+    this.verbIn = ctx.createGain();
+    this.verbIn.gain.value = 0.3;
+    this.verbIn.connect(this.filt('lowpass', 3500)).connect(verb).connect(this.mix);
+    this.noise = ctx.createBuffer(1, rate * 2, rate);
+    const nd = this.noise.getChannelData(0);
+    for (let i = 0; i < nd.length; i++) nd[i] = rnd() * 2 - 1;
+    // the guitars' amps: tightened lows, hard clipping, scooped mids, a dull cabinet
+    const curve = new Float32Array(2048);
+    for (let i = 0; i < curve.length; i++) {
+      const x = (i / (curve.length - 1)) * 2 - 1;
+      curve[i] = Math.tanh(x * 3.2) * 0.9 + 0.1 * Math.tanh(x * 12);
+    }
+    this.amps = [-0.85, 0.85].map((pan) => {
+      const input = ctx.createGain();
+      const drive = ctx.createGain();
+      drive.gain.value = 9;
+      const shaper = ctx.createWaveShaper();
+      shaper.curve = curve;
+      shaper.oversample = '2x';
+      const low = this.filt('lowshelf', 110);
+      low.gain.value = 7;
+      const scoop = this.filt('peaking', 650, 0.9);
+      scoop.gain.value = -7;
+      const bite = this.filt('peaking', 2000, 1.2);
+      bite.gain.value = 3;
+      const level = ctx.createGain();
+      level.gain.value = 0.22;
+      input.connect(this.filt('highpass', 130, 0.7)).connect(drive).connect(shaper).connect(low).connect(scoop).connect(bite)
+        .connect(this.filt('lowpass', 4600, 0.8)).connect(level).connect(this.panned(pan));
+      return input;
+    });
+    this.bassBus = ctx.createGain();
+    this.bassBus.gain.value = 0.2;
+    this.bassBus.connect(this.filt('lowpass', 320, 1)).connect(this.mix);
+    this.drums = ctx.createGain();
+    this.drums.gain.value = 0.55;
+    this.drums.connect(this.mix);
+    this.drums.connect(this.verbIn);
+    this.leadBus = ctx.createGain();
+    this.leadBus.gain.value = 0.07;
+    const leadLp = this.filt('lowpass', 3200, 0.6);
+    const echo = ctx.createDelay(1);
+    echo.delayTime.value = 0.32;
+    const fb = ctx.createGain();
+    fb.gain.value = 0.3;
+    this.leadBus.connect(leadLp);
+    leadLp.connect(this.panned(0.15));
+    leadLp.connect(this.verbIn);
+    leadLp.connect(echo);
+    echo.connect(fb).connect(echo);
+    echo.connect(this.panned(-0.35));
+    this.padBus = ctx.createGain();
+    this.padBus.gain.value = 0.025;
+    const padLp = this.filt('lowpass', 1400, 0.5);
+    this.padBus.connect(padLp);
+    padLp.connect(this.mix);
+    padLp.connect(this.verbIn);
   }
-  const verb = ctx.createConvolver();
-  verb.buffer = ir;
-  const verbIn = ctx.createGain();
-  verbIn.gain.value = 0.35;
-  const verbLp = ctx.createBiquadFilter();
-  verbLp.type = 'lowpass';
-  verbLp.frequency.value = 3500;
-  verbIn.connect(verbLp).connect(verb).connect(mix);
-  const noise = ctx.createBuffer(1, rate * 2, rate);
-  const nd = noise.getChannelData(0);
-  for (let i = 0; i < nd.length; i++) nd[i] = rnd() * 2 - 1;
 
-  const filt = (type, f, q) => {
-    const n = ctx.createBiquadFilter();
+  filt(type, f, q) {
+    const n = this.ctx.createBiquadFilter();
     n.type = type;
     n.frequency.value = f;
     if (q !== undefined) n.Q.value = q;
     return n;
-  };
-  const panned = (pan) => {
-    if (!ctx.createStereoPanner) return mix;
-    const p = ctx.createStereoPanner();
+  }
+
+  panned(pan) {
+    if (!this.ctx.createStereoPanner) return this.mix;
+    const p = this.ctx.createStereoPanner();
     p.pan.value = pan;
-    p.connect(mix);
+    p.connect(this.mix);
     return p;
-  };
-  // an envelope: up fast, hold, die away by `end`
-  const env = (t, peak, end, hold = 0) => {
-    const g = ctx.createGain();
+  }
+
+  // up fast, hold, die away by `end`
+  env(t, peak, end, hold = 0) {
+    const g = this.ctx.createGain();
     g.gain.setValueAtTime(0, t);
     g.gain.linearRampToValueAtTime(peak, t + 0.003);
-    if (hold > 0) g.gain.setValueAtTime(peak, t + hold);
-    g.gain.exponentialRampToValueAtTime(0.0008, end);
+    if (hold > 0.003) g.gain.setValueAtTime(peak, t + hold);
+    g.gain.exponentialRampToValueAtTime(0.0008, Math.max(end, t + 0.01));
     return g;
-  };
-  const osc = (type, f, t, end, out) => {
-    const o = ctx.createOscillator();
+  }
+
+  osc(type, f, t, end, out) {
+    const o = this.ctx.createOscillator();
     o.type = type;
     o.frequency.value = f;
     o.connect(out);
     o.start(t);
     o.stop(end + 0.02);
     return o;
-  };
-  const hiss = (t, end, out) => {
-    const s = ctx.createBufferSource();
-    s.buffer = noise;
-    s.connect(out);
-    s.start(t, rnd() * 0.5);
-    s.stop(end + 0.02);
-  };
-
-  // The guitars: two takes, hard left and right, each through its own amp
-  // (tightened lows, hard clipping, scooped mids, a dull cabinet)
-  const curve = new Float32Array(2048);
-  for (let i = 0; i < curve.length; i++) {
-    const x = (i / (curve.length - 1)) * 2 - 1;
-    curve[i] = Math.tanh(x * 3.2) * 0.9 + 0.1 * Math.tanh(x * 12);
   }
-  const amp = (pan) => {
-    const input = ctx.createGain();
-    const tight = filt('highpass', 130, 0.7);
-    const drive = ctx.createGain();
-    drive.gain.value = 9;
-    const shaper = ctx.createWaveShaper();
-    shaper.curve = curve;
-    shaper.oversample = '2x';
-    const low = filt('lowshelf', 110);
-    low.gain.value = 7;
-    const scoop = filt('peaking', 650, 0.9);
-    scoop.gain.value = -7;
-    const bite = filt('peaking', 2000, 1.2);
-    bite.gain.value = 3;
-    const cab = filt('lowpass', 4600, 0.8);
-    const out = ctx.createGain();
-    out.gain.value = 0.22;
-    input.connect(tight).connect(drive).connect(shaper).connect(low).connect(scoop).connect(bite).connect(cab).connect(out).connect(panned(pan));
-    return input;
-  };
-  const amps = [amp(-0.85), amp(0.85)];
 
-  // the bass: a sine and a dull saw on the guitar's root, centred
-  const bassBus = ctx.createGain();
-  bassBus.gain.value = 0.2;
-  const bassLp = filt('lowpass', 320, 1);
-  bassBus.connect(bassLp).connect(mix);
+  hiss(t, end, out) {
+    const s = this.ctx.createBufferSource();
+    s.buffer = this.noise;
+    s.connect(out);
+    s.start(t, this.rnd() * 0.3);
+    s.stop(end + 0.02);
+  }
 
-  const drums = ctx.createGain();
-  drums.gain.value = 0.55;
-  drums.connect(mix);
-  drums.connect(verbIn);
+  // One MIDI note: t, dur in seconds of the context's clock, vel 0 to 1
+  note({ pitch, vel, prog, drum }, t, dur) {
+    if (drum) return this.hit(pitch, t, vel);
+    const hz = 440 * Math.pow(2, (pitch - 69) / 12);
+    if (prog >= 24 && prog <= 31) return this.guitar(t, dur, hz, vel);
+    if (prog >= 32 && prog <= 39) return this.bass(t, dur, hz, vel);
+    if (prog >= 88 && prog <= 95) return this.pad(t, dur, hz, vel);
+    return this.lead(t, dur, hz, vel);
+  }
 
-  const kick = (t, v = 1) => {
-    const g = env(t, 1.1 * v, t + 0.32);
-    g.connect(drums);
-    const o = osc('sine', 165, t, t + 0.32, g);
+  // A guitar note: short ones are palm-muted chugs (a dull, fast-dying
+  // filter), long ones ring; on both takes a few ms apart
+  guitar(t, dur, hz, vel) {
+    const muted = dur < 0.2;
+    this.amps.forEach((input, side) => {
+      const ts = t + side * 0.004 + this.rnd() * 0.004;
+      const stop = muted ? ts + Math.min(dur + 0.04, 0.15) : ts + dur;
+      const g = this.env(ts, (muted ? 0.85 : 0.6) * (0.7 + 0.3 * vel), stop, muted ? 0 : Math.max(0, dur - 0.06));
+      const f = this.filt('lowpass', muted ? 950 : 5200, muted ? 1.4 : 0.7);
+      if (muted) f.frequency.exponentialRampToValueAtTime(320, stop);
+      g.connect(f).connect(input);
+      this.osc('sawtooth', hz, ts, stop, g).detune.value = (this.rnd() - 0.5) * 12;
+    });
+  }
+
+  bass(t, dur, hz, vel) {
+    const stop = t + dur;
+    const hold = Math.max(0, dur - 0.05);
+    const g = this.env(t, vel, stop, hold);
+    g.connect(this.bassBus);
+    this.osc('sine', hz, t, stop, g);
+    const s = this.env(t, 0.35 * vel, stop, hold);
+    s.connect(this.bassBus);
+    this.osc('sawtooth', hz, t, stop, s);
+  }
+
+  // the lead: a square wave with a little vibrato on held notes
+  lead(t, dur, hz, vel) {
+    const end = t + dur;
+    const g = this.env(t, vel, end, Math.max(0, dur - 0.05));
+    g.connect(this.leadBus);
+    const o = this.osc('square', hz, t, end, g);
+    if (dur > 0.25) {
+      const vib = this.ctx.createOscillator();
+      vib.frequency.value = 5.5;
+      const depth = this.ctx.createGain();
+      depth.gain.setValueAtTime(0, t);
+      depth.gain.linearRampToValueAtTime(9, t + Math.min(dur, 0.4));
+      vib.connect(depth).connect(o.detune);
+      vib.start(t);
+      vib.stop(end + 0.02);
+    }
+  }
+
+  pad(t, dur, hz, vel) {
+    const end = t + dur;
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vel, t + Math.min(0.5, dur / 2));
+    g.gain.setValueAtTime(vel, Math.max(t + Math.min(0.5, dur / 2), end - 0.3));
+    g.gain.linearRampToValueAtTime(0, end);
+    g.connect(this.padBus);
+    for (const d of [-7, 7]) this.osc('sawtooth', hz, t, end, g).detune.value = d;
+  }
+
+  // the kit, by General MIDI drum note
+  hit(note, t, vel) {
+    if (note === 35 || note === 36) return this.kick(t, vel);
+    if (note === 37 || note === 38 || note === 40) return this.snare(t, vel);
+    if (note === 42 || note === 44) return this.hat(t, 0.05, vel);
+    if (note === 46) return this.hat(t, 0.22, vel);
+    if (note === 52 || note === 55) return this.metal(t, 0.45, 0.24 * vel, 3000);
+    if (note === 49 || note === 57) return this.metal(t, 1.6, 0.4 * vel, 4200);
+    if (note === 51 || note === 53 || note === 59) return this.hat(t, 0.3, vel * 0.8, 5000);
+    if (note >= 41 && note <= 50) return this.tom(t, note, vel);
+  }
+
+  kick(t, vel) {
+    const g = this.env(t, 1.1 * vel, t + 0.3);
+    g.connect(this.drums);
+    const o = this.osc('sine', 165, t, t + 0.3, g);
     o.frequency.setValueAtTime(165, t);
     o.frequency.exponentialRampToValueAtTime(48, t + 0.07);
-    const c = env(t, 0.5 * v, t + 0.012);
-    c.connect(filt('highpass', 2500)).connect(drums);
-    hiss(t, t + 0.012, c);
-  };
-  const snare = (t, v = 1) => {
-    const g = env(t, 0.8 * v, t + 0.2);
-    g.connect(filt('bandpass', 1900, 0.7)).connect(drums);
-    hiss(t, t + 0.2, g);
-    const b = env(t, 0.5 * v, t + 0.11);
-    b.connect(drums);
-    const o = osc('triangle', 210, t, t + 0.11, b);
-    o.frequency.exponentialRampToValueAtTime(165, t + 0.1);
-  };
-  const metal = (t, len, v, f) => {
-    const g = env(t, v, t + len);
-    const hp = filt('highpass', f);
-    g.connect(hp).connect(drums);
-    hiss(t, t + len, g);
-    // a few clashing partials: the trashy ring of a china
-    const r = env(t, v * 0.18, t + len * 0.8);
+    const c = this.env(t, 0.5 * vel, t + 0.012);
+    c.connect(this.filt('highpass', 2500)).connect(this.drums);
+    this.hiss(t, t + 0.012, c);
+  }
+
+  snare(t, vel) {
+    const g = this.env(t, 0.8 * vel, t + 0.2);
+    g.connect(this.filt('bandpass', 1900, 0.7)).connect(this.drums);
+    this.hiss(t, t + 0.2, g);
+    const b = this.env(t, 0.5 * vel, t + 0.11);
+    b.connect(this.drums);
+    this.osc('triangle', 210, t, t + 0.11, b).frequency.exponentialRampToValueAtTime(165, t + 0.1);
+  }
+
+  hat(t, len, vel, f = 7500) {
+    const g = this.env(t, 0.22 * vel, t + len);
+    g.connect(this.filt('highpass', f)).connect(this.drums);
+    this.hiss(t, t + len, g);
+  }
+
+  tom(t, note, vel) {
+    const g = this.env(t, 0.8 * vel, t + 0.35);
+    g.connect(this.drums);
+    const f = 70 + (note - 41) * 14;
+    this.osc('sine', f * 1.6, t, t + 0.35, g).frequency.exponentialRampToValueAtTime(f, t + 0.1);
+  }
+
+  // a china or a crash: noise and a few clashing partials
+  metal(t, len, v, f) {
+    const g = this.env(t, v, t + len);
+    const hp = this.filt('highpass', f);
+    g.connect(hp).connect(this.drums);
+    this.hiss(t, t + len, g);
+    const r = this.env(t, v * 0.18, t + len * 0.8);
     r.connect(hp);
-    for (const p of [587, 845, 1173, 1659]) osc('square', p * (0.98 + rnd() * 0.04), t, t + len * 0.8, r);
-  };
-  const hat = (t, v = 1) => {
-    const g = env(t, 0.22 * v, t + 0.05);
-    g.connect(filt('highpass', 7500)).connect(drums);
-    hiss(t, t + 0.05, g);
-  };
+    for (const p of [587, 845, 1173, 1659]) this.osc('square', p * (0.98 + this.rnd() * 0.04), t, t + len * 0.8, r);
+  }
+}
 
-  // a guitar note: fret on the low B, muted (a short dull chug) or open (a
-  // chord ringing until `end`), on both takes a few ms apart
-  const guitar = (t, end, fret, open) => {
-    const root = LOW_B * Math.pow(2, fret / 12);
-    const freqs = open ? [root, root * Math.pow(2, 7 / 12), root * 2] : [root];
-    amps.forEach((input, side) => {
-      const ts = t + side * 0.004 + rnd() * 0.004;
-      const stop = open ? end : Math.min(end, ts + 0.15);
-      const g = env(ts, open ? 0.6 : 0.85 + rnd() * 0.15, stop, open ? Math.max(0, stop - ts - 0.06) : 0);
-      const f = filt('lowpass', open ? 5200 : 950, open ? 0.7 : 1.4);
-      if (!open) f.frequency.exponentialRampToValueAtTime(320, stop);
-      g.connect(f).connect(input);
-      for (const hz of freqs) {
-        const o = osc('sawtooth', hz, ts, stop, g);
-        o.detune.value = (rnd() - 0.5) * 12;
-      }
-    });
-  };
-  const bass = (t, end, fret, open) => {
-    const hz = LOW_B * Math.pow(2, fret / 12);
-    const stop = open ? end : Math.min(end, t + 0.18);
-    const g = env(t, 1, stop, open ? Math.max(0, stop - t - 0.05) : 0);
-    g.connect(bassBus);
-    osc('sine', hz, t, stop, g);
-    const s = env(t, 0.35, stop, open ? Math.max(0, stop - t - 0.05) : 0);
-    s.connect(bassBus);
-    osc('sawtooth', hz, t, stop, s);
-  };
-
-  // the pad: a slow, wide chord under everything, mostly room
-  const padBus = ctx.createGain();
-  padBus.gain.value = 0.025;
-  const padLp = filt('lowpass', 1400, 0.5);
-  padBus.connect(padLp);
-  padLp.connect(mix);
-  padLp.connect(verbIn);
-  const pad = (t, end, notes) => {
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(1, t + 0.5);
-    g.gain.setValueAtTime(1, end - 0.4);
-    g.gain.linearRampToValueAtTime(0, end);
-    g.connect(padBus);
-    for (const m of notes) for (const d of [-7, 7]) {
-      const o = osc('sawtooth', midiHz(m), t, end, g);
-      o.detune.value = d;
-    }
-  };
-
-  // the lead: a square wave, a little vibrato, a dotted-eighth echo
-  const leadBus = ctx.createGain();
-  leadBus.gain.value = 0.07;
-  const leadLp = filt('lowpass', 3200, 0.6);
-  const echo = ctx.createDelay(1);
-  echo.delayTime.value = S * 3;
-  const fb = ctx.createGain();
-  fb.gain.value = 0.32;
-  leadBus.connect(leadLp);
-  leadLp.connect(panned(0.15));
-  leadLp.connect(verbIn);
-  leadLp.connect(echo);
-  echo.connect(fb).connect(echo);
-  echo.connect(panned(-0.35));
-  const lead = (t, len, m) => {
-    const end = t + len;
-    const g = env(t, 1, end, Math.max(0, len - 0.08));
-    g.connect(leadBus);
-    const o = osc('square', midiHz(m), t, end, g);
-    const vib = ctx.createOscillator();
-    vib.frequency.value = 5.5;
-    const depth = ctx.createGain();
-    depth.gain.setValueAtTime(0, t);
-    depth.gain.linearRampToValueAtTime(9, t + Math.min(len, 0.4));
-    vib.connect(depth).connect(o.detune);
-    vib.start(t);
-    vib.stop(end + 0.02);
-  };
-
-  // Lay it all out, section by section
-  let at = 0; // the section's first step
-  for (const sec of SONG) {
-    const r = sec.riff;
-    const notes = []; // [step, fret, open, length]
-    for (let i = 0; i < r.length; i++) {
-      const c = r[i];
-      if (c === '.' || c === '-') continue;
-      let len = 1;
-      while (i + len < r.length && r[i + len] === '.') len++;
-      const open = c >= 'A' && c <= 'Z';
-      notes.push([i, c.toLowerCase().charCodeAt(0) - 97, open, len]);
-    }
-    for (const [i, fret, open, len] of notes) {
-      const t = (at + i) * S;
-      const end = t + len * S;
-      if (on('guitar')) guitar(t, end, fret, open);
-      if (on('bass')) bass(t, end, fret, open);
-      if (on('drums')) kick(t, open ? 1 : 0.85 + rnd() * 0.15);
-    }
-    if (on('drums')) {
-      for (let i = 0; i < r.length; i++) {
-        const t = (at + i) * S;
-        const beat = i % 16;
-        if (sec.snare === 'half' ? beat === 8 : beat === 4 || beat === 12) snare(t);
-        else if (beat % 2 === 1 && rnd() < 0.12) snare(t, 0.25); // ghost notes
-        if (sec.cym === 'china' && beat % 4 === 0) metal(t, 0.45, 0.24, 3000);
-        if (sec.cym === 'ride' && beat % 2 === 0) hat(t, beat % 4 === 0 ? 1 : 0.6);
-        if (sec.crash !== undefined && i % sec.crash === 0) metal(t, 1.6, 0.4, 4200);
-      }
-    }
-    if (on('pad')) {
-      sec.pads.forEach((name, k) => pad((at + k * 32) * S, (at + k * 32 + 32) * S, CHORDS[name]));
-    }
-    if (on('lead') && sec.lead) {
-      const [line, from] = sec.lead;
-      for (const [i, m, len] of line) lead((at + from + i) * S, len * S, m);
-    }
-    at += r.length;
+// Plays a parsed song round and round on a Band, from `start` (context time):
+// every TICK it schedules the notes due in the next AHEAD seconds. stop() ends it.
+export class MidiLoop {
+  constructor(band, song, start) {
+    this.band = band;
+    this.song = song;
+    this.start = start;
+    this.lap = 0;
+    this.i = 0;
+    this.timer = setInterval(() => this.pump(), TICK * 1000);
+    this.pump();
   }
 
-  const done = new Promise((resolve) => (ctx.oncomplete = (e) => resolve(e.renderedBuffer)));
-  const started = ctx.startRendering();
-  const full = await (started && started.then ? started : done);
-
-  // Fold the tail past the loop's end back onto its start, so the last
-  // bar's ring carries over the seam; then level it
-  const n = Math.round(loop * rate);
-  const out = ctx.createBuffer(2, n, rate);
-  let peak = 0;
-  const chans = [];
-  for (let ch = 0; ch < 2; ch++) {
-    const src = full.getChannelData(ch);
-    const d = new Float32Array(n);
-    d.set(src.subarray(0, n));
-    for (let i = n; i < src.length; i++) d[i - n] += src[i];
-    for (let i = 0; i < n; i++) peak = Math.max(peak, Math.abs(d[i]));
-    chans.push(d);
+  pump() {
+    const { ctx } = this.band;
+    const { notes, length } = this.song;
+    if (!notes.length || length <= 0) return;
+    const until = ctx.currentTime + AHEAD;
+    for (;;) {
+      if (this.i >= notes.length) {
+        this.i = 0;
+        this.lap++;
+      }
+      const n = notes[this.i];
+      const t = this.start + this.lap * length + n.t;
+      if (t > until) break;
+      // (a note the scheduler came to late, after the tab slept, is skipped)
+      if (t > ctx.currentTime - 0.05) this.band.note(n, Math.max(t, ctx.currentTime), Math.min(n.dur, length - n.t));
+      this.i++;
+    }
   }
-  const scale = peak > 0 && !raw ? 0.9 / peak : 1;
-  chans.forEach((d, ch) => {
-    for (let i = 0; i < n; i++) d[i] *= scale;
-    out.copyToChannel(d, ch);
-  });
-  return out;
+
+  stop() {
+    clearInterval(this.timer);
+  }
 }
