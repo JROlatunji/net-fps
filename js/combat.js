@@ -19,12 +19,7 @@ import { ALT_CORK, TEST, fireAlt, packBouquet, stepAlt } from './loadout.js';
 
 export const KIT = {
   hp: 150, // the Groom
-  stamina: 100,
-  staminaRegen: 20, // per s...
-  staminaWait: 1, // ...after 1 s without spending
-  blockCost: 15, // per hit blocked
   blockHalf: Math.PI / 2, // blocks hits from the front 180°
-  pushCost: 25,
   heavyCharge: 0.6, // s held: the heavy fires by itself
   swap: 0.3, // s to swap weapons
   corks: 6,
@@ -127,8 +122,6 @@ export function createCombat(char) {
     fizz: 0, // the Groom's bubbles
     hp: profiles[char]?.[0] ?? KIT.hp,
     maxHp: profiles[char]?.[0] ?? KIT.hp, cloak: 0,
-    st: KIT.stamina,
-    stWait: 0,
     w: BOTTLE,
     corks: KIT.corks,
     swapT: 0,
@@ -226,10 +219,6 @@ export function stepCombat(world, p, input) {
     return;
   }
 
-  // stamina comes back after a second without spending
-  c.stWait -= dt;
-  if (c.stWait <= 0) c.st = Math.min(KIT.stamina, c.st + KIT.staminaRegen * dt);
-
   // R: swap weapons (a counter, so a press is never lost or doubled: one
   // pressed mid-swing waits for the swing to end)
   if (c.role && input.sw !== c.swSeen && c.w === BOTTLE) {
@@ -282,9 +271,7 @@ export function stepCombat(world, p, input) {
     if (input.blk) {
       c.charge = 0;
       // push: block + attack
-      if (pressed && ready && c.st >= KIT.pushCost) {
-        c.st -= KIT.pushCost;
-        c.stWait = KIT.staminaWait;
+      if (pressed && ready) {
         start(c, PUSH);
         c.pushPress = true; // this press was a push: letting go isn't a tap
       }
@@ -426,9 +413,7 @@ function fireCork(world, p, input, camera=false) {
   }
 }
 
-// A hit reaches a player: blocked from the front if they have the stamina
-// (and it can be blocked), otherwise it hurts. Out of stamina, the guard
-// breaks. True if it hurt.
+// Returns true if the hit deals damage. Only frontal, blockable hits can be guarded.
 export function hurtPlayer(world, p, dmg, fromX, fromZ, unblockable = false) {
   const { c, m } = p;
   if (c.down || c.invincible) return false;
@@ -446,7 +431,7 @@ export function hurtPlayer(world, p, dmg, fromX, fromZ, unblockable = false) {
   return true;
 }
 
-// Does the player's block take a hit from (fromX, fromZ)? (It costs stamina.)
+// Does the player's block take a hit from (fromX, fromZ)?
 export function blocks(world, p, fromX, fromZ) {
   const { c, m } = p;
   if (!c.blk || c.held || c.kd > 0) return false;
@@ -455,15 +440,8 @@ export function blocks(world, p, fromX, fromZ) {
   const d = Math.hypot(dx, dz) || 1;
   const facing = (dx * -Math.sin(m.yaw) + dz * -Math.cos(m.yaw)) / d;
   if (facing < Math.cos(KIT.blockHalf)) return false;
-  c.stWait = KIT.staminaWait;
-  if (c.st >= KIT.blockCost) {
-    c.st -= KIT.blockCost;
-    world.events.push({ k: 'block', p: p.id });
-    return true;
-  }
-  c.st = 0;
-  world.events.push({ k: 'guardbreak', p: p.id });
-  return false;
+  world.events.push({ k: 'block', p: p.id });
+  return true;
 }
 
 // Six presses of E: the holder lets go, staggered
@@ -506,7 +484,7 @@ function iDo(world, p) {
 export function packCombat(c) {
   return {
     ...(c.role === 'bartender' ? {drinks:Math.round(c.drinks*100)/100} : {}),
-    hp: Math.ceil(c.hp), maxHp: c.maxHp, cloak: Math.ceil(c.cloak * 10) / 10, st: Math.round(c.st), w: c.w, corks: c.corks,
+    hp: Math.ceil(c.hp), maxHp: c.maxHp, cloak: Math.ceil(c.cloak * 10) / 10, w: c.w, corks: c.corks,
     act: c.act, actT: Math.round(c.actT * 1000), ch: Math.round(c.charge * 1000),
     blk: c.blk ? 1 : 0, sw: Math.round(c.swapT * 1000), down: c.down ? 1 : 0,
     kills: c.kills, swings: c.swings, ...(c.claw ? {claw:c.claw} : {}),

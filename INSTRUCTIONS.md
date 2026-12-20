@@ -154,7 +154,7 @@ Fights are first person and melee-first, and built to overwhelm: every two or th
 
 - **Light attack** (tap): fast, staggers one or two hotdogs.
 - **Heavy attack** (hold 0.6 s): a wide cleave through up to five hotdogs, breaks armour.
-- **Block** costs stamina per hit taken. **Push** (block + attack) shoves back every hotdog in front of you and buys space.
+- **Block** stops blockable hits from the front. **Push** (block + attack) shoves back every hotdog in front of you and buys space.
 - **Dodge** has three charges, each with a short invulnerable window.
 - **Weight:** every hit has 60–90 ms of hit-stop, knockback and a stagger animation. Heavies add screen shake. Kills burst into bun, sausage and condiment chunks.
 - **Phones:** tapping Attack lunges you to the nearest hotdog in a 60° cone within 3 m, so drunk thumbs still land hits. Guns get strong aim assist.

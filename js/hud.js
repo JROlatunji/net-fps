@@ -1,6 +1,6 @@
 import { chargeIcon } from './charge-icons.js';
-// The in-game HUD (markup in index.html, styles in css/style.css): health
-// and stamina, the weapon and its corks, the kill counter, the crosshair's
+// The in-game HUD (markup in index.html, styles in css/style.css): health,
+// the weapon and its corks, the kill counter, the crosshair's
 // hit flash, the "Horde incoming" warning, the E prompt, the hurt flash and
 // the down overlay; and for Milestone 2 the objective (with its timer and the
 // cart's or boss's bar), Grace's subtitles, drink calls and the tally,
@@ -16,7 +16,6 @@ export class Hud {
     this.kills = $('hud-kills');
     this.health = $('hud-health');
     this.healthText = $('hud-health-text');
-    this.stamina = $('hud-stamina');
     this.weapon = $('hud-weapon');
     this.corks = $('hud-corks');
     this.hit = $('hitmarker');
@@ -156,12 +155,6 @@ export class Hud {
     this.health.style.width = `${Math.min(100, (100 * hp) / max)}%`;
     this.health.classList.toggle('low', hp <= max * 0.3);
     this.healthText.textContent = label;
-  }
-
-  setStamina(st, max) {
-    if (!this.changed('st', st)) return;
-    this.stamina.style.width = `${(100 * st) / max}%`;
-    this.stamina.classList.toggle('low', st < 25); // (not enough for a push)
   }
 
   // Legacy weapon ammo keeps its plain pips. Rebuild only when switching

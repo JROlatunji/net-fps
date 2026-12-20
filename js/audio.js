@@ -16,7 +16,7 @@ const MUSIC_GAIN = 0.3; // the music at 100%, under the sounds (the track is mas
 // The music follows the fighting (Jamal, Dec 20): it starts the first time a
 // hotdog attacks, and fades away once nobody has attacked or been hit for a
 // while, then comes back, from where it left off, when the fighting does
-const ATTACKS = new Set(['windup', 'hurt', 'block', 'guardbreak', 'grab', 'lasso']); // a hotdog attacking
+const ATTACKS = new Set(['windup', 'hurt', 'block', 'grab', 'lasso']); // a hotdog attacking
 const FIGHTING = new Set([...ATTACKS, 'hit', 'kill', 'down']); // ...or being hit
 const CALM = 8; // s with no fighting before the music fades
 const FADE_IN = 1;

@@ -1800,9 +1800,6 @@ export class Game {
             this.shake = Math.max(this.shake, 0.05);
           }
           break;
-        case 'guardbreak':
-          if (mine(e)) this.sound.guardBreak();
-          break;
         case 'hurt':
           if (mine(e)) {
             this.hud.hurt();
@@ -2091,7 +2088,6 @@ export class Game {
     if (!c) return;
     const d = view['d:0'];
     this.hud.setHealth(Math.ceil(c.hp), c.maxHp ?? KIT.hp, c.invincible);
-    this.hud.setStamina(c.st, KIT.stamina);
     const alt = c.alt ?? 0;
     const fizz = c.fizz ?? 0;
     const ready = fizz >= FIZZ.min;

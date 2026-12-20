@@ -85,7 +85,6 @@ function hordeTiming() {
   for (let step = 0; step < 40 / STEP_DT; step++) {
     const c = world.players.get('solo').c;
     c.hp = 1e9; // (never goes down: this is only the timing)
-    c.st = 100;
     applyInput(world, 'solo', input);
     acc += STEP_DT;
     while (acc >= TICK) {

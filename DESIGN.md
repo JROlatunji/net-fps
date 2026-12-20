@@ -205,7 +205,6 @@ Fights are first person and melee-first, and built to overwhelm: every two or th
 
 **The Groom's kit (approved, Milestone 1).** A champagne bottle and a cork gun.
 - The Groom: 150 health, jog 5.5 m/s, sprint 8.5 m/s, jump on Space. No dodge.
-- Stamina 100: a block costs 15 per hit, a push 25, and it refills at 20 a second after 1 s.
 - Light: 0.35 s, up to 2 targets, 70°, 2.2 m, 50 damage, stagger 0.4 s and 0.5 m.
 - Heavy: fires by itself at a 0.6 s hold, 0.5 s swing, 120°, 2.6 m, 100 damage, stagger 0.8 s and 2 m.
 - Push: 120°, 2.5 m, 4 m back, stagger 1 s. Block: 55% speed, covers the front 180°.

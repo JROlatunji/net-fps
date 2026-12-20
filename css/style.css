@@ -451,14 +451,11 @@ kbd {
 
 .hud-bottom-left { bottom: 28px; left: 32px; width: min(320px, 40vw); }
 
-/* health and stamina bars */
+/* health bar */
 .bar { position: relative; height: 14px; margin: 4px 0 10px; background: rgba(0, 0, 0, 0.5); border: 1px solid rgba(255, 255, 255, 0.25); }
 .bar > div { height: 100%; transition: width 0.12s linear; }
 .bar-health > div { background: #c8d84a; }
 .bar-health > div.low { background: var(--bad); }
-.bar-stamina { height: 8px; }
-.bar-stamina > div { background: #6fb7e8; }
-.bar-stamina > div.low { background: #4a6378; }
 .bar-text { position: absolute; right: 6px; top: -3px; font-size: 14px; }
 
 .weapon-name { font-size: 26px; line-height: 1.1; }

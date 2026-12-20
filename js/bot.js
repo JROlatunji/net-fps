@@ -213,16 +213,16 @@ export class Bot {
     // melee
     const target = near && nearD < 2.6 ? near : boss && boss.d < 3.6 ? boss : null;
     if (!target) return out;
-    if (boss && boss.winding && boss.d < 4.2 && c.st >= 15 && (c.act === 0 || c.act === 2)) {
+    if (boss && boss.winding && boss.d < 4.2 && (c.act === 0 || c.act === 2)) {
       out.blk = true; // (the ladle's coming)
-    } else if ((close >= 4 || shield) && c.st >= 25 && c.act === 0) {
+    } else if ((close >= 4 || shield) && c.act === 0) {
       out.blk = true;
       this.tap = this.tap ? this.tap - 1 : 2;
       out.atk = this.tap > 0;
     } else if (front >= 3 || this.holdHeavy > 0 || target === boss) {
       this.holdHeavy = c.act === 2 ? 0 : this.holdHeavy > 0 ? this.holdHeavy - 1 : 50;
       out.atk = this.holdHeavy > 0;
-    } else if (winding && c.act === 0 && c.st > 40) {
+    } else if (winding && c.act === 0) {
       out.blk = true;
     } else {
       this.tap = (this.tap + 1) % 8;

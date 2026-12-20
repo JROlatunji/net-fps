@@ -138,14 +138,13 @@ try {
     await sleep(100);
     const blocking = await c();
     check('input: right button blocks', blocking.blk === true);
-    const st0 = blocking.st;
     await page.mouse.down();
     await sleep(80);
     await page.mouse.up();
     await sleep(100);
     const pushed = await c();
     await page.mouse.up({ button: 'right' });
-    check('input: block + click = push (costs 25 stamina)', pushed.swings > heavy.swings && pushed.st <= st0 - 24, `stamina ${st0.toFixed(0)} → ${pushed.st.toFixed(0)}`);
+    check('input: block + click = push', pushed.swings > heavy.swings);
 
     // (R during the push waits for it to end, then the 0.3 s swap)
     await page.keyboard.press('KeyR');
@@ -313,8 +312,6 @@ try {
     await sleep(700);
     const s4 = await c();
     check('phone: hold Attack = heavy', heavyAct === 2 && s4.swings === s3.swings + 1, `act ${heavyAct}`);
-    await sleep(1200); // stamina back to full
-    const st0 = (await c()).st;
     await touch('touchStart', [[...blk, 5]]);
     await sleep(150);
     const blocking = (await c()).blk;
@@ -326,7 +323,7 @@ try {
     await sleep(600);
     const s5 = await c();
     check('phone: Block holds a block', blocking === true);
-    check('phone: Block + Attack = push', s5.swings === s4.swings + 1 && s5.st < st0 - 15, `stamina ${st0.toFixed(0)} → ${s5.st.toFixed(0)}, swings ${s4.swings} → ${s5.swings}`);
+    check('phone: Block + Attack = push', s5.swings === s4.swings + 1, `swings ${s4.swings} → ${s5.swings}`);
     await sleep(400);
     await page.screenshot({ path: join(RESULTS, '5-phone-play.png') });
     await page.tap('[data-touch="swap"]');
