@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { roles } from './squads.js';
-import { champagne, flight, throws } from './party.js';
+import { guestRole, champagne, flight, throws } from './party.js';
 import { LIGHT, POP, ATTACKS, FIZZ } from './combat.js';
 import { partyEffect, updateFields } from './party-view.js';
 
@@ -138,10 +138,10 @@ export class Lineup {
     }
   }
   select(id) {
-    this.id = this.labels.has(id) ? id : 'groom';
+    this.id = this.labels.has(id) ? guestRole(id) : 'groom';
     const kit = kits[this.id];
-    this.panel.querySelector('.eyebrow').textContent = roles[this.id];
-    this.panel.querySelector('h3').textContent = this.labels.get(this.id);
+    this.panel.querySelector('.eyebrow').textContent = id === 'playtest' ? 'INVINCIBLE' : roles[this.id];
+    this.panel.querySelector('h3').textContent = this.labels.get(id) ?? this.labels.get(this.id);
     this.buttons.forEach((b, i) => {
       b.querySelector('strong').textContent = kit[i * 2];
       b.querySelector('span').textContent = kit[i * 2 + 1];
@@ -153,7 +153,7 @@ export class Lineup {
       '/' +
       FIZZ.max +
       '.' +
-      (champagne(this.id) ? ' Overcharge costs ' + FIZZ.selfDamage + ' HP.' : '');
+      (id === 'playtest' ? ' No health loss.' : champagne(this.id) ? ' Overcharge costs ' + FIZZ.selfDamage + ' HP.' : '');
     this.angle = 0;
     this.rotate(22);
     this.play(null);

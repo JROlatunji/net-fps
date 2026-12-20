@@ -1,3 +1,4 @@
+import { PLAYTEST, guestRole } from './party.js';
 import { Game } from './game.js';
 import { loadCast } from './cast.js';
 import { Hud } from './hud.js';
@@ -34,7 +35,7 @@ function loadSettings() {
 
 function saveSettings(settings) {
   try {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...settings, character: guestRole(settings.character) }));
   } catch {
     // Storage unavailable (private mode etc.); settings just won't persist.
   }
@@ -53,6 +54,7 @@ const game = new Game(canvas, hud, sound);
 const touch = IS_TOUCH ? new TouchControls(game, { onPause: () => state === 'playing' && pause() }) : null;
 game.touch = touch;
 const settings = loadSettings();
+if (!PLAYTEST) settings.character = guestRole(settings.character);
 game.applySettings(settings);
 
 // 'menu' -> 'starting' (waiting for pointer lock) -> 'playing' <-> 'paused'

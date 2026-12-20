@@ -1,3 +1,4 @@
+import { PLAYTEST } from './party.js';
 import { Lineup } from './lineup.js';
 import { ServerBrowser, REGIONS } from './servers.js';
 
@@ -17,6 +18,7 @@ export const CHARACTERS = [
   ['photo', 'Photographer'],
   ['caterer', 'Caterer'],
   ['dj', 'Wedding DJ'],
+  ...(PLAYTEST ? [['playtest', 'Playtest Groom']] : []),
 ];
 
 // Screen stack for the menus: push() opens a sub-screen, back() returns to the previous one.
@@ -84,6 +86,7 @@ export class UI {
 
     // The wedding party character, picked on the mode screen (saved with the settings)
     const pick = this.root.querySelector('[data-char-pick]');
+    pick.style.gridTemplateRows = `repeat(${CHARACTERS.length}, 1fr)`;
     this.lineup = game.lineup = new Lineup(game, this.screens.get('mode'), CHARACTERS);
     const select = (id) => {
       for (const b of pick.children) {

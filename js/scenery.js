@@ -1,3 +1,4 @@
+import { guestRole } from './party.js';
 import { dress } from './dressing.js';
 import { fitted } from './props.js';
 import { COLORS, RUGS, roles, tierCount } from './squads.js';
@@ -582,7 +583,7 @@ export class Scenery {
       if (!rug.visible) return;
       const filled = Object.keys(d.seats)
         .filter((id) => d.seats[id] === i)
-        .map((id) => roles[roster[id]?.char]);
+        .map((id) => roles[guestRole(roster[id]?.char)]);
       const key = i + JSON.stringify(filled) + d.reserved?.[i];
       if (rug.key === key) return;
       rug.key = key;

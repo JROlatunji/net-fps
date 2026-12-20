@@ -1,4 +1,4 @@
-import { roles, champagne, throws, flight } from './party.js';
+import { PLAYTEST, guestRole, roles, champagne, throws, flight } from './party.js';
 // The Groom's combat kit as plain rules (no three.js), run by the shared sim
 // (sim.js) in solo and on a co-op host: light, heavy, block, push with the
 // champagne bottle, and the cork gun. Every number here was approved by the
@@ -83,8 +83,10 @@ export const CORK_GUN = 1;
 
 // char: the wedding party character playing (the Groom plays his own way: FIZZ)
 export function createCombat(char) {
+  const invincible = PLAYTEST && char === 'playtest';
+  char = guestRole(char);
   return {
-    groom: char === 'groom', role: Object.hasOwn(roles,char) ? char : null,
+    invincible, groom: char === 'groom', role: Object.hasOwn(roles,char) ? char : null,
     fizz: 0, // the Groom's bubbles
     hp: KIT.hp,
     st: KIT.stamina,
@@ -389,7 +391,7 @@ function fireCork(world, p, input, camera=false) {
 // breaks. True if it hurt.
 export function hurtPlayer(world, p, dmg, fromX, fromZ, unblockable = false) {
   const { c, m } = p;
-  if (c.down) return false;
+  if (c.down || c.invincible) return false;
   if (!unblockable && blocks(world, p, fromX, fromZ)) return false;
   c.hp = Math.max(0, c.hp - dmg);
   world.events.push({ k: 'hurt', p: p.id, dmg, x: fromX, z: fromZ });
@@ -469,7 +471,7 @@ export function packCombat(c) {
     kills: c.kills, swings: c.swings,
     held: c.held ? (c.held.kind === 'lasso' ? 1 : 2) : 0, mash: c.held ? c.held.mash : 0, hid: c.held ? c.held.id : 0,
     kd: c.kd > 0 ? 1 : 0, cg: Math.ceil(c.cg), cgSec: c.cgSec, ido: c.ido ? 1 : 0,
-    alt: c.alt, pops: c.pops, bq: packBouquet(c), groom: c.groom ? 1 : 0, role:c.role, fizz: c.fizz, field:c.field?{...c.field}:null,
+    alt: c.alt, pops: c.pops, bq: packBouquet(c), ...(c.invincible ? { invincible: 1 } : {}), groom: c.groom ? 1 : 0, role:c.role, fizz: c.fizz, field:c.field?{...c.field}:null,
   };
 }
 

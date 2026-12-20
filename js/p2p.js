@@ -1,3 +1,4 @@
+import { PLAYTEST } from './party.js';
 import { CAPACITY } from './squads.js';
 // Co-op by room code, over PeerJS (WebRTC data channels; PeerJS's free cloud
 // server only introduces the browsers, and its TURN relays when a direct link
@@ -16,7 +17,7 @@ const PREFIX = 'tddup-party-v2-'; // (PeerJS ids are shared by every site that u
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // (no I or O: they read as 1 and 0)
 const MAX_PLAYERS = CAPACITY;
 const COLORS = [0x3d7bd9, 0x3dbf5a, 0xe0a526, 0x9b4dd9];
-const CHARACTER_IDS = ['groom', 'manager', 'crasher', 'photo', 'caterer', 'bestman', 'dj'];
+const CHARACTER_IDS = ['groom', 'manager', 'crasher', 'photo', 'caterer', 'bestman', 'dj', ...(PLAYTEST ? ['playtest'] : [])];
 const SEND_EVERY = 1000 / 30; // ms between snapshots
 const BACKLOG = 256 * 1024; // bytes queued on a link before snapshots to it are skipped
 const MAX_INPUTS = 8; // inputs a player may spend per tick (a stalled link doesn't fast-forward them)

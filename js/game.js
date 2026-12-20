@@ -1,4 +1,4 @@
-import { roles, champagne } from './party.js';
+import { guestRole, roles, champagne } from './party.js';
 import { partyPose, outfit, animateGuest, partyEffect, updateFields } from './party-view.js';
 import { equipment } from './props.js';
 import { assignment, COLORS, TABLES, jobs, tierCount } from './squads.js';
@@ -1919,7 +1919,7 @@ export class Game {
       const squad = ids.filter((id) => d.seats[id] === i);
       const up = squad.filter((id) => !view['c:' + id]?.down).length;
       const task = d.tasks.find((a) => a.q === i && a.p < 1) ?? d.tasks.find((a) => a.q === i);
-      const players = squad.map((id) => [roster[id]?.name ?? '…', roster[id]?.char]);
+      const players = squad.map((id) => [roster[id]?.name ?? '…', guestRole(roster[id]?.char)]);
       const job = !up
         ? 'Down'
         : task
@@ -1983,7 +1983,7 @@ export class Game {
     const c = this.combat;
     if (!c) return;
     const d = view['d:0'];
-    this.hud.setHealth(Math.ceil(c.hp), KIT.hp);
+    this.hud.setHealth(Math.ceil(c.hp), KIT.hp, c.invincible);
     this.hud.setStamina(c.st, KIT.stamina);
     const alt = c.alt ?? 0;
     const fizz = c.fizz ?? 0;
@@ -2328,7 +2328,7 @@ export class Game {
       if (id === net.myId || id.includes(':')) continue; // (combat, horde, events)
       const info = roster[id];
       let avatar = this.remote.get(id);
-      const char = info?.char ?? 'groom';
+      const char = guestRole(info?.char) ?? 'groom';
       if (avatar && avatar.char !== char) {
         // (they picked someone else: rebuilt below)
         this.removeAvatar(avatar);

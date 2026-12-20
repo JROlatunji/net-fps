@@ -149,11 +149,12 @@ export class Hud {
     if (this.changed('kills', n)) this.kills.textContent = n;
   }
 
-  setHealth(hp, max) {
-    if (!this.changed('hp', hp)) return;
+  setHealth(hp, max, invincible = false) {
+    const label = invincible ? 'INVINCIBLE' : hp;
+    if (!this.changed('hp', label)) return;
     this.health.style.width = `${Math.min(100, (100 * hp) / max)}%`;
     this.health.classList.toggle('low', hp <= max * 0.3);
-    this.healthText.textContent = hp;
+    this.healthText.textContent = label;
   }
 
   setStamina(st, max) {

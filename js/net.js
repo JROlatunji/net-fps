@@ -11,6 +11,7 @@
 // functions solo uses (sim.js localSession), and sends it in snapshots.
 // (Milestone 3: compact horde snapshots for 16 players.)
 
+import { PLAYTEST } from './party.js';
 import { connect, createLobby, defineStore, joinLobby, listLobbies, peerIdHex, requestCredential } from '@net-mesh/browser';
 import { hostNetcode, joinNetcode } from '@net-mesh/browser/netcode';
 import { TICK, addPlayer, applyInput, createWorld, parseInput, removePlayer, spawnState, stepPlayer, tickWorld, worldEntities } from './sim.js';
@@ -36,7 +37,7 @@ const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 
 // --- The lobby store: roster, names, colours, kills -------------------------
 // The wedding party character each player picked (cast.js PLAYER_IDS)
-export const CHARACTER_IDS = ['groom', 'manager', 'crasher', 'photo', 'caterer', 'bestman', 'dj'];
+export const CHARACTER_IDS = ['groom', 'manager', 'crasher', 'photo', 'caterer', 'bestman', 'dj', ...(PLAYTEST ? ['playtest'] : [])];
 const cleanChar = (v) => (CHARACTER_IDS.includes(v) ? v : 'groom');
 const parsePlayer = (v) => ({ name: cleanName(v?.name), color: Number(v?.color) >>> 0, kills: Math.max(0, num(v?.kills)), char: cleanChar(v?.char) });
 

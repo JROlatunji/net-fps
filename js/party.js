@@ -1,4 +1,7 @@
 // Shared by the host sim, remote avatars and HUD. The groom flag still identifies the actual groom for seating.
+// The host's own URL decides whether test characters are allowed in a room.
+export const PLAYTEST = new URLSearchParams(globalThis.location?.search).get('playtest') === '1';
+export const guestRole = (id) => id === 'playtest' ? 'groom' : id;
 export const roles = {
   groom: ['Bubbles', 'Pop'],
   bestman: ['Bubbles', 'Pop'],
