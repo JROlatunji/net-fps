@@ -26,10 +26,20 @@ function copyStatic() {
   mkdirSync(join(out, 'js'), { recursive: true });
   // Keep the shared page URL stable while invalidating changed entry bundles.
   let html = readFileSync(join(root, 'index.html'), 'utf8');
+  const build = createHash('sha256');
   for (const file of entries) {
     const version = createHash('sha256').update(readFileSync(join(out, file))).digest('hex').slice(0, 12);
     html = html.replace('"' + file + '"', '"' + file + '?v=' + version + '"');
+    build.update(version);
   }
+  // The page itself can sit in a phone's cache for minutes after a deploy
+  // (GitHub Pages serves it with max-age=600), still naming the old entry
+  // bundles. So it asks for version.json past every cache and, if a newer
+  // build is out, reloads once at a URL no cache has seen (?b=<build>).
+  const id = build.digest('hex').slice(0, 12);
+  writeFileSync(join(out, 'version.json'), JSON.stringify({ v: id }) + '\n');
+  const fresh = `<script>(()=>{const v='${id}';fetch('version.json?t='+Date.now(),{cache:'no-store'}).then((r)=>r.json()).then(({v:now})=>{const u=new URL(location.href);if(now&&now!==v&&u.searchParams.get('b')!==now){u.searchParams.set('b',now);location.replace(u)}}).catch(()=>{})})()</script>`;
+  html = html.replace('<script type="module"', fresh + '\n  <script type="module"');
   writeFileSync(join(out, 'index.html'), html);
   for (const file of ['net_leaf.js', 'net_leaf_bg.wasm']) copyFileSync(join(leaf, file), join(out, 'js', file));
   mkdirSync(join(out, 'models', 'roster'), { recursive: true });
