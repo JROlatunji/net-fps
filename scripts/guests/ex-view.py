@@ -4,9 +4,10 @@ Camera at the origin looking down Blender +Y, dimensions in cm.
 import bpy as b, os, sys
 flower="--flower" in sys.argv
 maid="--maid" in sys.argv or flower
-crasher="--crasher" in sys.argv
+bartender="--bartender" in sys.argv
+crasher="--crasher" in sys.argv or bartender
 ring="--ring" in sys.argv
-asset="FlowerHands" if flower else "RingHands" if ring else "CrasherHands" if crasher else "MaidHands" if maid else "ExHands"
+asset="BartenderHands" if bartender else "FlowerHands" if flower else "RingHands" if ring else "CrasherHands" if crasher else "MaidHands" if maid else "ExHands"
 from math import sin,cos,tau,radians
 from mathutils import Vector,Quaternion
 b.ops.wm.read_factory_settings(use_empty=True)
@@ -41,7 +42,7 @@ def rot(axis,deg):return Quaternion(axis,radians(deg))
 def rx(x):return rot((1,0,0),x)
 def ry(x):return rot((0,1,0),x)
 def rz(x):return rot((0,0,1),x)
-sides=[(-1,'_L'),(1,'_R')]
+sides=[(1,'_R')] if bartender else [(-1,'_L'),(1,'_R')]
 bone('Root',(0,0,0))
 for sign,l in sides:
  wrist='Wrist'+l; sleeve='Sleeve'+l
@@ -105,6 +106,12 @@ for sign,l in sides:
    coat=[cross(0,0,z,r,r*.87,sleeve) for z,r in [(-46,8),(-19,7.15),(-12,6.35),(-10,6.85),(-8,5.1)]]
    strip(coat,[(89,126),(90,103),(102,124)],[127,118,110,105,99])
    continue
+  if bartender:
+   elbow=cross(0,0,-17,5.2,4.55,sleeve)
+   strip([elbow,palm[0]],[(2,62)],[127,112])
+   folds=[cross(0,0,z,r,r*.9,sleeve) for z,r in [(-46,8.4),(-24,7.6),(-21,7),(-19,7.65),(-16,7.4),(-14,6.5),(-14,4.65)]]
+   strip(folds,[(89,126),(90,110)],[127,118,115,111,102,96,90])
+   continue
   cuff=[cross(0,0,z,r,r*.83,sleeve) for z,r in [(-8,5.3),(-4,4.64),(-2,4.5)]]
   strip(cuff,[(89,126)],[97,94,90])
   coat=[cross(0,0,z,r,r*.87,sleeve) for z,r in [(-46,8),(-19,6.55),(-9,6.04),(-6,5.77)]]
@@ -134,7 +141,7 @@ for sign,l in sides:
    for a,c in zip(link,link[1:]):face([*a,*reversed(c)],[(113,81),(126,81),(126,86),(113,86)])
 if maid or crasher or ring:
  import runpy
- custom=runpy.run_path(os.path.join(os.path.dirname(__file__),'flower.py' if flower else 'bridal.py' if maid else 'ring.py' if ring else 'crasher.py'),init_globals=globals())
+ custom=runpy.run_path(os.path.join(os.path.dirname(__file__),'bartender.py' if bartender else 'flower.py' if flower else 'bridal.py' if maid else 'ring.py' if ring else 'crasher.py'),init_globals=globals())
  custom['model']()
 b.ops.object.mode_set(mode='OBJECT')
 mesh=b.data.meshes.new(asset+' mesh')

@@ -48,6 +48,11 @@ if '--ring' in sys.argv:
  d.line((106,91,108,91),'#fff1bd')
  im.save('additions/RingHands.png')
  sys.exit()
+if '--bartender' in sys.argv:
+ import runpy
+ runpy.run_path(os.path.join(os.path.dirname(__file__),'wine-atlas.py'))['paint'](im,d,rng)
+ im.save('additions/BartenderHands.png')
+ sys.exit()
 if '--crasher' in sys.argv:
  import runpy
  runpy.run_path(os.path.join(os.path.dirname(__file__),'crasher-atlas.py'))['paint'](im,d,rng)

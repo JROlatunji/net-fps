@@ -14,7 +14,7 @@ const kits = {
   maid: ['Bouquet swing','Strike with a bridal bouquet.','Bouquet Toss','Aim at the ground to heal allies near the landing point.'],
   flower: ['Daisy throw','Throw a flower at a distant enemy.','Petal Burst','Heal yourself and allies in a circle around you.'],
   ring: ['Gleaming sword','Slash nearby enemies.','Ring of Invisibility','Evade enemy targeting for 3–7 seconds.'],
-  bartender: ['Wine smash','Bash enemies. Elite kills can drop health.','Skull the Bottle','Drink to restore up to 45 HP.'],
+  bartender: ['Wine smash','Bash enemies. Elite kills can drop health.','Skull the Bottle','Heal up to 45 HP. Repeated drinks distort vision until you sober up.'],
   ex: ['Broken nails','Claw faster as you lose health.','Sonic Scream','Stun enemies in a wide cone ahead.'],
   groom: toast,
   bestman: toast,

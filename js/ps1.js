@@ -35,6 +35,7 @@ uniform sampler2D tColor;
 uniform vec2 res;
 uniform float dither;
 uniform vec3 flash;
+uniform vec2 wine; // active drinks, time
 varying vec2 vUv;
 
 float bayer4(vec2 p) {
@@ -51,7 +52,25 @@ vec3 toSrgb(vec3 c) {
 }
 
 void main() {
-  vec3 c = toSrgb(texture2D(tColor, vUv).rgb + flash);
+  vec3 scene;
+  if (wine.x > 0.0) {
+    float t=wine.y;
+    float level=clamp(wine.x*.25,0.,1.);
+    float sway=level*level;
+    float roll=.18*sway*sin(1.76*t);
+    vec2 p=vUv-.5;
+    p.x*=res.x/res.y;
+    p=mat2(cos(roll),sin(roll),-sin(roll),cos(roll))*p;
+    p.x*=res.y/res.x;
+    // Compensate for roll at the frame edges. Leave the HUD unwarped.
+    vec2 uv=.5+p*(1.-sway*(.23+.045*sin(2.4*t)));
+    uv+=sway*vec2(.065*sin(10.*p.y+2.8*t)+.031*sin(1.33*t),
+                   .054*sin(13.*p.x-2.2*t)+.024*cos(17.*p.y+3.6*t));
+    vec2 split=sway*vec2(.048+.025*cos(2.1*t),.032*sin(2.7*t));
+    scene=texture2D(tColor,uv).rgb;
+    scene=mix(scene,texture2D(tColor,uv+split).rgb,.42*smoothstep(.25,1.,level));
+  } else scene=texture2D(tColor,vUv).rgb;
+  vec3 c = toSrgb(scene + flash);
   if (dither > 0.5) {
     vec2 pixel = floor(vUv * res);
     c += bayer4(pixel) / 31.0;
@@ -78,7 +97,7 @@ export class Ps1 {
     this.quad = new THREE.Mesh(
       new THREE.PlaneGeometry(2, 2),
       new THREE.ShaderMaterial({
-        uniforms: { tColor: { value: this.target.texture }, res: this.res, dither: { value: 1 }, flash: { value: new THREE.Vector3() } },
+        uniforms: { wine: { value: new THREE.Vector2() }, tColor: { value: this.target.texture }, res: this.res, dither: { value: 1 }, flash: { value: new THREE.Vector3() } },
         vertexShader: QUAD_VERT,
         fragmentShader: QUAD_FRAG,
         depthTest: false,
@@ -116,7 +135,8 @@ export class Ps1 {
   }
 
   // Scale the low-res frame up to the screen with hard pixels
-  end() {
+  end(drinks=0, time=0) {
+    this.quad.material.uniforms.wine.value.set(drinks,time);
     this.renderer.setRenderTarget(null);
     this.renderer.render(this.quadScene, this.quadCamera);
   }

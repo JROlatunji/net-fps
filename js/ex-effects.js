@@ -78,15 +78,15 @@ export function bouquetImpact(game,hit) {
   },root);
 }
 
-export function beerImpact(game,hit) {
-  const root=game.crasherView.root;
+export function beerImpact(game,hit,wine=false) {
+  const root=wine ? game.bartenderView.root : game.crasherView.root;
   effect(game,new T.RingGeometry(.435,.444,24,1,.44,.93),0xffcb79,2,.14,(o,i,t)=>{
     o.position.set(-.09,-.4,-.85);
     o.rotation.z=.25*t+i*.14;
     o.scale.setScalar(1+i*.045);
   },root);
   if (!hit) return;
-  effect(game,new T.IcosahedronGeometry(1),0xffedbf,26,.32,(o,i,t)=>{
+  effect(game,new T.IcosahedronGeometry(1),wine?0xbe163f:0xffedbf,26,.32,(o,i,t)=>{
     const a=i*2.4, r=.018+(.09+.034*(i%6))*(1-(1-t)**2);
     o.position.set(r*Math.cos(a),r*Math.sin(a)-.17*t*t,-.76+.13*t);
     o.scale.setScalar((.007+.003*(i%4))*(1-t));
@@ -196,4 +196,12 @@ export function swordImpact(game,hit) {
     o.rotation.z=a;
     o.scale.set((.028+.012*(i%4))*(1-t),.006,.003);
   },root);
+}
+
+export function wineHeal(game) {
+  effect(game,new T.BoxGeometry(1,1,1),0x5aff91,18,.86,(o,i,t)=>{
+    const j=Math.floor(i/2);
+    o.position.set(.31*Math.sin(j*2.4),-.24+.42*t+.11*Math.cos(j*2.4),-.85);
+    o.scale.set(i%2?.011:.046,i%2?.046:.011,.003);
+  },game.bartenderView.root);
 }

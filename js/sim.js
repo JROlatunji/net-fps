@@ -483,6 +483,12 @@ function stepPlayers(world, dt) {
   const h = world.horde;
   for (const p of world.players.values()) {
     const { c, m } = p;
+    // Use host time, independent of input frequency or client frame rate.
+    if (c.drinks > 0) {
+      const delay = Math.min(c.soberDelay,dt);
+      c.soberDelay -= delay;
+      c.drinks = Math.max(0,c.drinks-(dt-delay)/12);
+    }
     if (c.cloak > 0) c.cloak = c.down ? 0 : Math.max(0, c.cloak - dt);
     if (c.kd > 0) c.kd = Math.max(0, c.kd - dt);
     if (c.down) continue;

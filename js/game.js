@@ -1,4 +1,4 @@
-import { scratch, screamWaves, bouquetImpact, beerImpact, swordImpact, ringMagic } from './ex-effects.js';
+import { scratch, screamWaves, bouquetImpact, beerImpact, wineHeal, swordImpact, ringMagic } from './ex-effects.js';
 import { guestRole, roles, champagne } from './party.js';
 import { bladeGlow, clawPose, partyPose, outfit, animateGuest, partyEffect, updateFields } from './party-view.js';
 import { equipment } from './props.js';
@@ -1177,9 +1177,10 @@ export class Game {
     this.maidView = hands('maidHands',0xaba196);
     this.crasherView = hands('crasherHands',0x987e69);
     this.ringView = hands('ringHands',0x948474);
+    this.bartenderView = hands('bartenderHands',0x907655);
     this.flowerView = hands('flowerHands',0xa49081);
     if (this.ringView) this.ringMagic = ringMagic(this.ringView);
-    if (this.fp || this.exView || this.maidView || this.crasherView || this.ringView || this.flowerView) {
+    if (this.fp || this.exView || this.maidView || this.crasherView || this.ringView || this.flowerView || this.bartenderView) {
       this.fpHolder = new THREE.Group();
       if (this.fp) this.fpHolder.add(this.fp.root);
       this.fpHolder.visible = false;
@@ -1212,12 +1213,14 @@ export class Game {
     if (this.fp) this.fpHolder.visible = groomView;
     const handView = c.w === CORK_GUN ? null : c.role === 'ex' ? this.exView :
       c.role === 'maid' ? this.maidView : c.role === 'crasher' ? this.crasherView :
-      c.role === 'ring' ? this.ringView : c.role === 'flower' ? this.flowerView : null;
+      c.role === 'ring' ? this.ringView : c.role === 'flower' ? this.flowerView :
+      c.role === 'bartender' ? this.bartenderView : null;
     if (this.exView) this.exView.root.visible = handView === this.exView;
     if (this.maidView) this.maidView.root.visible = handView === this.maidView;
     if (this.crasherView) this.crasherView.root.visible = handView === this.crasherView;
     if (this.ringView) this.ringView.root.visible = handView === this.ringView;
     if (this.flowerView) this.flowerView.root.visible = handView === this.flowerView;
+    if (this.bartenderView) this.bartenderView.root.visible = handView === this.bartenderView;
     this.fpOn = groomView || Boolean(handView);
     if (handView) {
       this.leftClaw.visible = this.sleeve.visible = this.upperSleeve.visible = this.bottle.visible = false;
@@ -1329,7 +1332,7 @@ export class Game {
   }
 
   updateHandView(c, dt, rig) {
-    const special = rig === this.flowerView ? 'PetalHeal' : rig === this.ringView ? 'Hide' : rig === this.exView ? 'SonicScream' : 'Toss';
+    const special = rig === this.bartenderView ? 'Drink' : rig === this.flowerView ? 'PetalHeal' : rig === this.ringView ? 'Hide' : rig === this.exView ? 'SonicScream' : 'Toss';
     const strike = c.act === LIGHT || c.act === HEAVY || c.act === PUSH;
     const clip = left => rig !== this.exView ? 'Strike' : left ? 'SlashLeft' : 'SlashRight';
     const t = c.actT / 1000;
@@ -1614,7 +1617,9 @@ export class Game {
       this.scene.background = background;
       r.autoClear = true;
     }
-    this.ps1.end();
+    const drinks = this.mode === 'play' && !this.explore && this.combat?.role === 'bartender'
+      ? this.combat.drinks ?? 0 : 0;
+    this.ps1.end(drinks,this.time);
   }
 
   resize() {
@@ -1779,6 +1784,8 @@ export class Game {
         case 'swing':
           if (mine(e) && this.ringView?.root.visible && ['light','heavy'].includes(e.cause))
             swordImpact(this,e.n > 0);
+          if (mine(e) && this.bartenderView?.root.visible && ['light','heavy'].includes(e.cause))
+            beerImpact(this,e.n > 0,true);
           if (mine(e) && this.crasherView?.root.visible && ['light','heavy'].includes(e.cause))
             beerImpact(this,e.n > 0);
           if (mine(e) && this.maidView?.root.visible && ['light','heavy'].includes(e.cause))
@@ -1979,7 +1986,13 @@ export class Game {
           this.sound.horde();
           break;
         case 'heal':
-          if (mine(e)) this.sound.refill();
+          if (mine(e)) {
+            this.sound.refill();
+            if (e.wine) {
+              this.hud.alert('+'+e.wine+' HP',1);
+              if (this.bartenderView) wineHeal(this);
+            }
+          }
           break;
         case 'courage':
           if (mine(e)) this.hud.alert('Liquid Courage', 1.5);
@@ -2088,7 +2101,7 @@ export class Game {
     document.body.classList.toggle('pop-ready', !!c.role && ready);
     document.body.classList.toggle('pop-danger', !!c.role && danger);
     if (c.role) {
-      const status = c.cloak > 0 ? 'Hidden '+c.cloak.toFixed(1)+'s' : c.sw ? 'New bottle' : danger ? 'Pop now!' : ready && !this.touch ? 'R · '+label : meter;
+      const status = c.drinks > 0 ? ['','Tipsy','Buzzed','Drunk','Wasted'][Math.ceil(c.drinks)]+' · '+label : c.cloak > 0 ? 'Hidden '+c.cloak.toFixed(1)+'s' : c.sw ? 'New bottle' : danger ? 'Pop now!' : ready && !this.touch ? 'R · '+label : meter;
       this.hud.setWeapon(0, fizz, FIZZ.max, null, `${status}  ${fizz}/${FIZZ.max}`, c.role);
     } else if (alt === 1) this.hud.setWeapon(c.w, c.pops ?? 0, LOADOUT.confetti.charges, ALT_NAMES[1]);
     else if (alt === 2) this.hud.setWeapon(c.w, c.bq ? 0 : 1, 1, ALT_NAMES[2]);

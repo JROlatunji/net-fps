@@ -123,6 +123,7 @@ export function createCombat(char) {
   char = guestRole(char);
   return {
     invincible, groom: char === 'groom', role: Object.hasOwn(roles,char) ? char : null,
+    drinks: 0, soberDelay: 0,
     fizz: 0, // the Groom's bubbles
     hp: profiles[char]?.[0] ?? KIT.hp,
     maxHp: profiles[char]?.[0] ?? KIT.hp, cloak: 0,
@@ -504,6 +505,7 @@ function iDo(world, p) {
 // What the snapshot carries of a player's combat state (`c:<id>`)
 export function packCombat(c) {
   return {
+    ...(c.role === 'bartender' ? {drinks:Math.round(c.drinks*100)/100} : {}),
     hp: Math.ceil(c.hp), maxHp: c.maxHp, cloak: Math.ceil(c.cloak * 10) / 10, st: Math.round(c.st), w: c.w, corks: c.corks,
     act: c.act, actT: Math.round(c.actT * 1000), ch: Math.round(c.charge * 1000),
     blk: c.blk ? 1 : 0, sw: Math.round(c.swapT * 1000), down: c.down ? 1 : 0,
@@ -546,7 +548,14 @@ function pulse(w,p,m){
      if (Math.hypot(d,ally.m.y-m.y) > radius || (d > 0 && rayWall(m.x,m.y+1,m.z,dx,0,dz,d) < d)) continue;
      const before = ally.c.hp;
      ally.c.hp = Math.min(ally.c.maxHp,before+heal);
-     if (ally.c.hp > before) { n++; w.events.push({ k:'heal',p:ally.id }); }
+     if (ally.c.hp > before) {
+       n++;
+       if (role === 'bartender') {
+         ally.c.drinks=Math.min(4,ally.c.drinks+1);
+         ally.c.soberDelay=6;
+         w.events.push({k:'heal',p:ally.id,wine:Math.ceil(ally.c.hp)-Math.ceil(before)});
+       } else w.events.push({k:'heal',p:ally.id});
+     }
    }
    w.events.push({ k:'partyBlast',role,power:q,p:p.id,x:m.x,y:m.y,z:m.z,yaw:0,radius,half,n });
    return;
