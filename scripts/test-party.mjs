@@ -25,6 +25,22 @@ function setup(char) {
   };
   return { w, p, c, h, add, tick, hit, use };
 }
+// A miss still changes hands. A scream between attacks must not skip one.
+{
+  const { w, hit, tick, use } = setup('ex');
+  const claw = () => worldEntities(w)['c:solo'].claw;
+  hit();
+  assert.equal(claw(), 1);
+  use();
+  assert.equal(claw(), 1);
+  tick(55, { sw:1 });
+  tick(38, { atk:true, sw:1 });
+  assert.equal(claw(), 2);
+  tick(35, { sw:1 });
+  tick(2, { atk:true, sw:1 });
+  tick(1, { sw:1 });
+  assert.equal(claw(), 1);
+}
 for (const role in roles) {
   const { c, add, hit, tick } = setup(role);
   hit();

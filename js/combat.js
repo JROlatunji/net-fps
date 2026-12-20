@@ -338,6 +338,8 @@ function start(c, act) {
   c.act = act;
   c.actT = 0;
   c.landed = false;
+  // Specials also advance swings. Only claw strikes change the lead hand.
+  if (c.role === 'ex' && (act === LIGHT || act === HEAVY)) c.claw = c.claw === 1 ? 2 : 1;
   c.swings++;
 }
 
@@ -505,7 +507,7 @@ export function packCombat(c) {
     hp: Math.ceil(c.hp), maxHp: c.maxHp, cloak: Math.ceil(c.cloak * 10) / 10, st: Math.round(c.st), w: c.w, corks: c.corks,
     act: c.act, actT: Math.round(c.actT * 1000), ch: Math.round(c.charge * 1000),
     blk: c.blk ? 1 : 0, sw: Math.round(c.swapT * 1000), down: c.down ? 1 : 0,
-    kills: c.kills, swings: c.swings,
+    kills: c.kills, swings: c.swings, ...(c.claw ? {claw:c.claw} : {}),
     held: c.held ? (c.held.kind === 'lasso' ? 1 : 2) : 0, mash: c.held ? c.held.mash : 0, hid: c.held ? c.held.id : 0,
     kd: c.kd > 0 ? 1 : 0, cg: Math.ceil(c.cg), cgSec: c.cgSec, ido: c.ido ? 1 : 0,
     alt: c.alt, pops: c.pops, bq: packBouquet(c), ...(c.invincible ? { invincible: 1 } : {}), groom: c.groom ? 1 : 0, role:c.role, fizz: c.fizz, field:c.field?{...c.field}:null,

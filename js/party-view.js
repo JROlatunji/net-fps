@@ -77,6 +77,15 @@ const specials = {
     [0.16, -0.49, -0.53, -1.63, 0, 0.08],
   ],
 };
+// At rest the next attack can be wound up without lifting both hands.
+export function clawPose(c, left) {
+  const striking = c.act === LIGHT || c.act === HEAVY;
+  const activeLeft = striking ? c.claw === 2 : c.claw === 1;
+  if (c.act === POP || left === activeLeft) return partyPose('ex', c);
+  const guard = striking ? phase(c).hit : 0;
+  const [x,y,z,...r] = poses.ex[0];
+  return {p:[x + .045*guard, y - .07*guard, z + .025*guard], r};
+}
 export function partyPose(id, c) {
   if (!poses[id]) return null;
   const { special, u } = phase(c),
@@ -106,7 +115,7 @@ function item(id) {
 // Third-person rigs only. The first-person camera uses partyPose and CastViewmodel.
 export function outfit(f, id) {
   const bone = (n) => f.root.getObjectByName(T.PropertyBinding.sanitizeNodeName(n));
-  const key = { maid:'maid',flower:'flower',ring:'ring',ex:'ex',bartender:'bartender',dj: 'mic', crasher: 'bottle', caterer: 'tomato', photo: 'film', bestman: 'bestman' }[id];
+  const key = { maid:'maid',flower:'flower',ring:'ring',bartender:'bartender',dj: 'mic', crasher: 'bottle', caterer: 'tomato', photo: 'film', bestman: 'bestman' }[id];
   const hidden = (
     {
       dj: ['Cable', 'Coil', 'Lead'],
@@ -212,6 +221,19 @@ export function animateGuest(f, id, c) {
     } else if(special && id==='ex'){
       wrist.lerp(axis.set(side*.075,.13,.23),hit);
       palm.set(0,.94,.18);
+    } else if (id === 'ex') {
+      const attacking = c?.act === LIGHT || c?.act === HEAVY;
+      const active = attacking && i === (c.claw === 2 ? 1 : 0);
+      wrist.set(side*.09,-.38+.075*running,.24+swing*.42);
+      palm.set(side*.18,-.46,.8);
+      if (active) {
+        wrist.lerp(axis.set(side*.25,.08,.12),wind)
+             .lerp(axis.set(-side*.13,.02,.49),hit*hit)
+             .lerp(axis.set(-side*.38,-.22,.28),sweep*.87);
+        palm.set(-side*(.14+.62*sweep),-.46+.6*hit,.82);
+      } else if (attacking) {
+        wrist.lerp(axis.set(side*.09,-.42,.065),hit);
+      }
     } else if(special && id==='ring' && i){
       wrist.lerp(axis.set(-.164,-.118,.22),hit);
     } else if(id==='flower' && i){

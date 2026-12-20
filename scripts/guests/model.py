@@ -175,6 +175,21 @@ for a,l in [(1,'.L'),(-1,'.R')]:
   shape([section(*q) for q in sections],skin,[89,92,95,99,101,108,112,116])
   oval(52.5*a,-7.7,98,1.55,1.5,3.4,ha,skin,[110,104,99],4)
   if I==4:
+   # Four splayed, hooked nails on each hand, with a chipped bright edge.
+   for finger,length in enumerate([6,7.5,7,5.5]):
+    offset=finger-1.5
+    def claw_point(t,dx,dy):
+     spread=offset*(1.36+1.35*t)+dx
+     return vert((a*(56.4+spread*.87+2.6*t),-7.7+dy-3*t*t,
+                  94.6+spread*.49-length*t),ha)
+    base=[claw_point(0,x,y) for x,y in [(-.78,-.64),(.78,-.64),(0,.85)]]
+    bend=[claw_point(.58,x,y) for x,y in [(-.6,-.48),(.6,-.48),(0,.64)]]
+    tip=claw_point(1,0,0)
+    for j in range(3):
+     k=(j+1)%3
+     v=11 if j==0 else 3
+     face([base[j],base[k],bend[k],bend[j]],[(123,v),(126,v),(126,v+4),(123,v+4)])
+     face([bend[j],bend[k],tip],[(123,v),(126,v),(125,v+4)])
    shape([section(21,0,141,5.65,5.5,up),section(22.3,0,139,5.55,5.4,up)],cloth,[101,97],'')
  else:
   arms([(18,0,145,7.5,{up:.52,'Spine':.48}),elbow],cream,[51,77])

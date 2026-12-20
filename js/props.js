@@ -563,8 +563,6 @@ export function equipment(id, hand = true) {
       for(const y of [-.035,.086,.255,.386])cyl(gold,0,y,0,y>.2?.066:.026,.01,9);
       break;
     case 'ex':
-      if (!hand) for(let i=0;i<4;i++) cyl(0x921d3b,(i-1.5)*.013,.021,0,.006,.026,5,.003);
-      break;
     case 'freeHand':
     case 'empty':
       break;

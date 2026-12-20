@@ -229,7 +229,13 @@ export class Lineup {
     this.avatar.group.rotation.y = Math.PI + (this.angle * Math.PI) / 180;
     this.preview(dt);
     const act = this.action === 1 && this.t < ATTACKS.pop.time ? POP : this.action === 0 && this.t < ATTACKS.light.time ? LIGHT : 0;
-    this.game.poseAvatar(this.avatar, null, { act, actT: this.t * 1000, hp: 150, ch: 0 }, dt);
+    // Show a complete right-left pair on one preview tap.
+    const second = this.id === 'ex' && this.action === 0 && this.t >= ATTACKS.light.time;
+    const age = second ? this.t - ATTACKS.light.time : this.t;
+    this.game.poseAvatar(this.avatar, null, {
+      act: second && age < ATTACKS.light.time ? LIGHT : act,
+      actT: age * 1000, claw: second ? 2 : 1, hp: 150, ch: 0
+    }, dt);
     const r = this.game.renderer,
       box = this.spin.getBoundingClientRect(),
       aspect = box.width / box.height;

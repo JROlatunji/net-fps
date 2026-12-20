@@ -1,5 +1,5 @@
 import { guestRole, roles, champagne } from './party.js';
-import { bladeGlow, partyPose, outfit, animateGuest, partyEffect, updateFields } from './party-view.js';
+import { bladeGlow, clawPose, partyPose, outfit, animateGuest, partyEffect, updateFields } from './party-view.js';
 import { equipment } from './props.js';
 import { assignment, TEAM_COLOR, jobs, tierCount } from './team.js';
 import { buildBlock } from './nyc.js';
@@ -1134,6 +1134,15 @@ export class Game {
     leftArm.scale.set(.78,.78,.43);
     this.basket.add(leftArm);
     this.basket.visible=false;
+    // Solve each arm in the same local coordinates and mirror the left rig.
+    this.leftClaw = new THREE.Group();
+    this.leftClaw.scale.x = -1;
+    this.leftClaw.visible = false;
+    this.leftPalm = new THREE.Mesh(equipment('ex'),mat);
+    this.leftFore = new THREE.Mesh(this.armStyles.fore,this.bareMaterial);
+    this.leftUpper = new THREE.Mesh(this.armStyles.upper,this.bareMaterial);
+    this.leftClaw.add(this.leftPalm,this.leftFore,this.leftUpper);
+    this.weapon.add(this.leftClaw);
     this.weapon.add(this.basket,this.bottle, this.sleeve, this.upperSleeve, this.props[1], this.props[2]);
 
     // Every swing shows, hit or miss: a swoosh arc in front of the camera
@@ -1176,6 +1185,7 @@ export class Game {
 
   // The bottle's pose from this player's combat state (c:<id>)
   updateWeapon(c, dt) {
+    this.leftClaw.visible = c.role === 'ex' && !c.down && c.w !== CORK_GUN;
     this.glowBlade.visible = c.role === 'ring' && c.act !== POP;
     this.basket.visible = c.role==='flower' && !c.down;
     if(this.basket.visible) this.basket.position.set(-.34,-.194+Math.sin(this.time*4)*.009,-.55);
@@ -1227,7 +1237,7 @@ export class Game {
     else if (c.ch > 0) p = this.between(POSE.rest, POSE.charge, clamp01(c.ch / (KIT.heavyCharge * 1000)));
 
     if (!propOut && !c.down && roles[role] && !champagne(role)) {
-      const pose=partyPose(role,c);
+      const pose=role==='ex' ? clawPose(c,false) : partyPose(role,c);
       if(pose)p=pose;
       const thrown = (c.act===POP && ['maid','photo','crasher'].includes(role) && u>=.3 && u<.74)
         || (role==='flower' && (c.act===LIGHT || c.act===HEAVY) && u>=ATTACKS[c.act===LIGHT?'light':'heavy'].at);
@@ -1262,29 +1272,20 @@ export class Game {
     holder.position.x += cam.swayX;
     holder.position.y += cam.swayY + cam.landV * 0.012;
     holder.rotation.set(this.handRot.x, this.handRot.y, this.handRot.z);
-    // Two fixed-length links meet below and outside the wrist.
-    const wrist=_end.set(0,-.034,.058).applyEuler(holder.rotation).add(holder.position);
-    const axis=_v.subVectors(wrist,SHOULDER);
-    const length=.445;
-    if(axis.length()>2*length){
-      axis.setLength(2*length);
-      holder.position.add(SHOULDER).add(axis).sub(wrist);
-      wrist.copy(SHOULDER).add(axis);
+    if (this.leftClaw.visible) {
+      const left = clawPose(c,true);
+      this.leftPalm.position.set(...left.p);
+      this.leftPalm.position.x -= holder.position.x - this.handPos.x;
+      this.leftPalm.position.y += holder.position.y - this.handPos.y;
+      this.leftPalm.rotation.set(...left.r);
+      this.placeArm(this.leftPalm,this.leftFore,this.leftUpper);
     }
-    const bend=Math.sqrt(Math.max(0,length*length-axis.lengthSq()/4));
-    const elbow=this.sleeve.position.set(.66,-1,-.26);
-    elbow.addScaledVector(axis,-elbow.dot(axis)/axis.lengthSq()).setLength(bend).add(SHOULDER).addScaledVector(axis,.5);
-    this.upperSleeve.position.copy(SHOULDER);
-    this.upperSleeve.quaternion.setFromUnitVectors(_s.set(0,0,1),_v.subVectors(elbow,SHOULDER).normalize());
-    this.sleeve.quaternion.setFromUnitVectors(_s,_v.subVectors(wrist,elbow).normalize());
-    this.upperSleeve.scale.set(.91,.91,length+.018);
-    this.sleeve.scale.set(.79,.79,length);
-    _s.set(1,1,1);
+    this.placeArm(holder,this.sleeve,this.upperSleeve);
 
     // a new swing: swoosh (even if it hits nothing) and its sound
     if (c.swings > this.swings) {
       this.swings = c.swings;
-      if (role!=='photo' && (c.act === LIGHT || c.act === HEAVY || c.act === PUSH)) this.startSwoosh(c.act);
+      if (role!=='photo' && (c.act === LIGHT || c.act === HEAVY || c.act === PUSH)) this.startSwoosh(c.act, role==='ex' && c.claw===2);
     }
     if (this.swooshT > 0) {
       this.swooshT -= dt;
@@ -1353,7 +1354,29 @@ export class Game {
     return { p: a.p.map((v, i) => lerp(v, b.p[i], e)), r: a.r.map((v, i) => lerp(v, b.r[i], e)) };
   }
 
-  startSwoosh(act) {
+  placeArm(holder,fore,upper) {
+    // Two fixed-length links meet below and outside the wrist.
+    const wrist=_end.set(0,-.034,.058).applyEuler(holder.rotation).add(holder.position);
+    const axis=_v.subVectors(wrist,SHOULDER);
+    const length=.445;
+    if(axis.length()>2*length){
+      axis.setLength(2*length);
+      holder.position.add(SHOULDER).add(axis).sub(wrist);
+      wrist.copy(SHOULDER).add(axis);
+    }
+    const bend=Math.sqrt(Math.max(0,length*length-axis.lengthSq()/4));
+    const elbow=fore.position.set(.66,-1,-.26);
+    elbow.addScaledVector(axis,-elbow.dot(axis)/axis.lengthSq()).setLength(bend).add(SHOULDER).addScaledVector(axis,.5);
+    upper.position.copy(SHOULDER);
+    upper.quaternion.setFromUnitVectors(_s.set(0,0,1),_v.subVectors(elbow,SHOULDER).normalize());
+    fore.quaternion.setFromUnitVectors(_s,_v.subVectors(wrist,elbow).normalize());
+    upper.scale.set(.91,.91,length+.018);
+    fore.scale.set(.79,.79,length);
+    _s.set(1,1,1);
+
+  }
+
+  startSwoosh(act, left = false) {
     this.swooshT = 0.12;
     this.swoosh.visible = true;
     this.swoosh.position.set(0, 0.02, -0.8);
@@ -1364,6 +1387,10 @@ export class Game {
       this.swoosh.scale.set(1.5, 1.5, 1);
     } else this.swoosh.rotation.set(0, 0, -0.9);
     if (act !== HEAVY) this.swoosh.scale.set(1, 1, 1);
+    if (left) {
+      this.swoosh.scale.x *= -1;
+      this.swoosh.rotation.z *= -1;
+    }
     this.sound.swoosh(act === HEAVY ? 1.3 : act === PUSH ? 0.8 : 1);
     // the view follows the swing a little: a slash down and across, the
     // heavy's flat sweep to the left, the shove forward

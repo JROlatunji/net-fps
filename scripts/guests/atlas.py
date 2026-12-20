@@ -29,16 +29,29 @@ for i,name in enumerate(['MaidOfHonour','FlowerGirl','RingBearer','Bartender','E
  for a in [-1,1]:
   x=24+9*a
   line([(x-5*a,16),(x+2*a,13 if i!=4 else 17),(x+6*a,15 if i!=4 else 19)],hair if i!=0 else '754128',2)
+  if i==4:
+   d.ellipse((x-7,15,x+7,26),fill='#743f49')
+   d.ellipse((x-6,16,x+6,25),fill='#35212e')
+   d.ellipse((x-5,17,x+5,23),fill='#100e18')
   d.ellipse((x-4,18,x+4,21),fill='#fff1d8')
   d.ellipse((x-2,17,x+2,22),fill='#38221f')
   line([(x-4*a,18),(x+3*a,17),(x+6*a,16)],'361f23',2)
   im.putpixel((x-1,19),(255,244,230))
-  if i==4:line([(x+1,22),(x,30),(x+1,32)],'694139',2)
-  if fem:line([(x-2,26),(x+3,25)],'dc8872',2)
+  if i==4:
+   line([(x-4*a,22),(x,23),(x+5*a,21),(x+7*a,17)],'100c18',2)
+   for offset,end in [(-2,29),(1,34 if a<0 else 32),(4,30 if a<0 else 33)]:
+    u=x+offset*a
+    line([(u,23),(u-a,27),(u,end)],'613945',3)
+    line([(u,22),(u-a,26),(u,end-1)],'19121e',2 if offset==1 else 1)
+  elif fem:line([(x-2,26),(x+3,25)],'dc8872',2)
  line([(23,22),(22,29),(26,29)],'ae6252');line([(24,23),(24,28)],'ffdabb',2)
  line([(17,34),(22,36),(27,36),(31,34)],'993641' if fem else '733d37',3)
  if i in [0,1]:line([(19,34),(28,34)],'fff4da',2)
- if i==4:line([(17,37),(22,34),(26,34),(30,37)],'702436',3)
+ if i==4:
+  d.polygon([(16,37),(21,33),(24,34),(26,33),(32,37),(25,39),(21,38)],'#100c16')
+  line([(21,37),(26,37)],'50334a')
+  rect((122,2,127,9),'720c28')
+  rect((122,10,127,17),'f34059')
  if i==3:
   for a in (-1,1):d.polygon([(24,30),(24+7*a,31),(24+13*a,36),(24+9*a,36),(24,34)],'#291a19')
  if i==1:
