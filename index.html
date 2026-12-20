@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
-  <link rel="stylesheet" href="css/style.css?v=ff77bfcda9b6">
+  <link rel="stylesheet" href="css/style.css?v=27b62565b700">
 </head>
 <body>
   <canvas id="game"></canvas>
@@ -337,6 +337,7 @@
         </div>
         <nav class="menu-list">
           <div id="gift"></div>
+          <div id="bots" hidden></div>
           <button data-action="resume">Resume</button>
           <button data-action="settings">Settings</button>
           <button data-action="controls">Controls</button>
@@ -348,7 +349,7 @@
 
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <script>(()=>{const v='17af95830e44';fetch('version.json?t='+Date.now(),{cache:'no-store'}).then((r)=>r.json()).then(({v:now})=>{const u=new URL(location.href);if(now&&now!==v&&u.searchParams.get('b')!==now){u.searchParams.set('b',now);location.replace(u)}}).catch(()=>{})})()</script>
-  <script type="module" src="js/main.js?v=5746168c83e1"></script>
+  <script>(()=>{const v='e0a425ef561a';fetch('version.json?t='+Date.now(),{cache:'no-store'}).then((r)=>r.json()).then(({v:now})=>{const u=new URL(location.href);if(now&&now!==v&&u.searchParams.get('b')!==now){u.searchParams.set('b',now);location.replace(u)}}).catch(()=>{})})()</script>
+  <script type="module" src="js/main.js?v=31d8e1f1c145"></script>
 </body>
 </html>
