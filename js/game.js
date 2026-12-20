@@ -190,6 +190,31 @@ const POSE = {
 const SHOULDER = new THREE.Vector3(0.36, -0.62, 0.05); // the sleeve runs from here to the hand
 const PROP_POSE = { p: [0.2, -0.2, -0.4], r: [0, 0, 0] };
 
+// The Flower Girl's first-person Petal Burst (FlowerHands' PetalHeal clip)
+// lifts her left wrist and opens its fingers but leaves the Basket joint
+// where it was, so the basket floated free of her hand. Her grip is read at
+// the clip's first frame (the basket in the wrist's frame, the curled
+// fingers) and put back on every pose of the special: the basket rises and
+// tips with her hand instead.
+const GRIP_FINGERS = ['Index', 'Middle', 'Ring', 'Little', 'Thumb'].flatMap((f) => [f + '_L', f + 'Tip_L']);
+function basketGrip(rig) {
+  const bone = (name) => rig.root.getObjectByName(name);
+  const wrist = bone('Wrist_L');
+  const basket = bone('Basket');
+  if (!wrist || !basket || !rig.a.clips.has('PetalHeal')) return null;
+  rig.hold('PetalHeal', 0);
+  wrist.updateMatrix();
+  basket.updateMatrix();
+  const inHand = wrist.matrix.clone().invert().multiply(basket.matrix);
+  const fingers = GRIP_FINGERS.map(bone).filter(Boolean).map((b) => [b, b.quaternion.clone()]);
+  rig.play('Idle', 0, 1, true);
+  return () => {
+    wrist.updateMatrix();
+    _m.multiplyMatrices(wrist.matrix, inHand).decompose(basket.position, basket.quaternion, basket.scale);
+    for (const [b, q] of fingers) b.quaternion.copy(q);
+  };
+}
+
 export class Game {
   constructor(canvas, hud, sound) {
     this.hud = hud;
@@ -1200,6 +1225,7 @@ export class Game {
     this.ringView = hands('ringHands',0x948474);
     this.bartenderView = hands('bartenderHands',0x907655);
     this.flowerView = hands('flowerHands',0xa49081);
+    this.basketGrip = this.flowerView ? basketGrip(this.flowerView) : null;
     if (this.ringView) this.ringMagic = ringMagic(this.ringView);
     if (this.fp || this.exView || this.maidView || this.crasherView || this.ringView || this.flowerView || this.bartenderView) {
       this.fpHolder = new THREE.Group();
@@ -1370,6 +1396,7 @@ export class Game {
       }
     } else if (c.act === POP) {
       rig.hold(special,t);
+      if (rig === this.flowerView) this.basketGrip?.();
     } else if (c.ch > 0) {
       rig.hold(clip(c.claw === 1),4/30*clamp01(c.ch/320));
     } else {
