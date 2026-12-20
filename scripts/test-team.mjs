@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { applyInput, parseInput, addPlayer, createWorld, tickWorld, worldEntities, TICK } from '../js/sim.js';
 import { stepDirector, onEvent } from '../js/director.js';
+import { DRINKING } from '../js/drinks.js';
 import { CHECKPOINTS, ROOMS } from '../js/level1.js';
 import { jobs, tierCount, assignment } from '../js/team.js';
 import { clearHorde, damageHotdog, spawnHotdog, FRANK } from '../js/horde.js';
@@ -42,8 +43,8 @@ for (let n = 1; n <= 16; n++) {
   // everyone down mid-detour: everyone sips
   for (const q of w.players.values()) q.c.down = 1;
   tickWorld(w, TICK);
-  assert.equal(w.drinks.get('p3').sips, 1);
-  assert.equal(w.drinks.get('p15').sips, 1);
+  assert.equal(w.drinks.get('p3').sips, DRINKING ? 1 : 0);
+  assert.equal(w.drinks.get('p15').sips, DRINKING ? 1 : 0);
 }
 {
   // two players: one does the breaker, the other guards; a fast finish earns the doer a sip to give
@@ -55,7 +56,7 @@ for (let n = 1; n <= 16; n++) {
   b.c.kd = 0;
   for (let i = 0; i < 425; i++) stepDirector(w, TICK);
   assert.equal(w.dir.tasks[0].p, 1);
-  assert.equal(b.gifts, 1);
+  assert.equal(b.gifts ?? 0, DRINKING ? 1 : 0);
   assert.ok(!a.gifts);
   assert.ok(w.dir.returning);
   move(b, 0, 0, -38);
@@ -94,7 +95,7 @@ for (let n = 1; n <= 16; n++) {
   for (let i = 0; i < 92; i++) tickWorld(w, TICK);
   assert.equal(w.cart.hp, 632);
   assert.equal(tierCount(w.cart.hp), 5);
-  assert.equal(w.drinks.get('p1').sips, 1);
+  assert.equal(w.drinks.get('p1').sips, DRINKING ? 1 : 0);
 }
 // Drive the actual director with scripted player positions and cleared enemies.
 for (const n of [1, 2, 5, 9, 16]) {
@@ -133,7 +134,7 @@ for (const n of [1, 2, 5, 9, 16]) {
   assert.equal(d.stage, 'done', n + ' players stalled at ' + d.stage);
   assert.ok(hold >= 2700 && hold < 2703);
   assert.equal(seen.size, 7);
-  if (n === 16) {
+  if (n === 16 && DRINKING) {
     assert.equal(w.drinks.get('p0').shots, 1);
     assert.equal(w.drinks.get('p0').sips - w.drinks.get('p1').sips, 2);
   }

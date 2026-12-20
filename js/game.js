@@ -31,7 +31,7 @@ import {
 import { gateOn, setGates, rayWall } from './geo.js';
 import { Scenery } from './scenery.js';
 import { LINES } from './grace.js';
-import { WHY } from './drinks.js';
+import { DRINKING, WHY } from './drinks.js';
 import { specialStats, ATTACKS, CORK_GUN, FIZZ, HEAVY, KIT, LIGHT, POP, PUSH } from './combat.js';
 import { Ps1, pixelTexture } from './ps1.js';
 import * as models from './models.js';
@@ -2208,7 +2208,7 @@ export class Game {
     const mine = d.dr?.[this.net.myId] ?? [0, 0];
     this.hud.setDrinks(mine[0], mine[1]);
     this.hud.setSkills(c.cg ?? 0, c.cgSec === d.sec, c.ido);
-    this.hud.setCheers(d.ch);
+    this.hud.setCheers(DRINKING ? d.ch : 0);
     // the fade at the two rides (2.5 s: in, hold, out), or the lights going out at the cart
     if (this.blackT > 0) this.blackT -= 1 / 60;
     this.hud.setFade(

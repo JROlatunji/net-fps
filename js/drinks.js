@@ -6,6 +6,13 @@
 //   the boss's signature attack (the torch throw) lands: a shot
 //   a Cheers break after each objective: everyone drinks
 
+// Off for now (the Groom, Dec 20): sips, shots, the Cheers break's drink, the
+// HUD tally and the sips a fast detour earns are all switched off until the
+// main loop is settled. Set DRINKING back to true to restore every one of them.
+// (The Bartender's Skull the Bottle and its wine sway, and Liquid Courage, are
+// combat and stay on either way.)
+export const DRINKING = false;
+
 export const WHY = {
   down: 'You went down',
   fail: 'The objective failed',
@@ -22,6 +29,7 @@ export function createDrinks() {
 
 // who: a player id, or null for everyone in the world
 export function drink(world, who, kind, why) {
+  if (!DRINKING) return;
   const ids = who == null ? [...world.players.keys()] : [who];
   for (const id of ids) {
     let d = world.drinks.get(id);

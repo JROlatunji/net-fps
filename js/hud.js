@@ -1,4 +1,5 @@
 import { chargeIcon } from './charge-icons.js';
+import { DRINKING } from './drinks.js';
 // The in-game HUD (markup in index.html, styles in css/style.css): health,
 // the weapon and its corks, the kill counter, the crosshair's
 // hit flash, the "Horde incoming" warning, the E prompt, the hurt flash and
@@ -34,6 +35,11 @@ export class Hud {
     this.subTimer = null;
     this.drinkTimer = null;
     this.drinkQueue = [];
+    // (the Drinks tally in the corner is hidden while drinking is switched off)
+    if (!DRINKING) {
+      this.$drinks.classList.add('hidden');
+      document.querySelector('.hud-drinks-label')?.classList.add('hidden');
+    }
   }
 
   // The objective at the top: the section, what to do, a timer or a count, a bar

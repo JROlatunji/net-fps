@@ -42,7 +42,7 @@ import {
   clearHorde, damageHotdog, spawnHotdog,
 } from './horde.js';
 import { resetSpecials } from './specials.js';
-import { drink } from './drinks.js';
+import { DRINKING, drink } from './drinks.js';
 import { saysHotdog } from './grace.js';
 import { clearLine } from './geo.js';
 
@@ -154,8 +154,8 @@ const once = (world, id) => {
 };
 
 function cheers(world) {
-  world.dir.cheers = CHEERS;
-  world.events.push({ k: 'cheers' });
+  world.dir.cheers = CHEERS; // (the lull itself stays with DRINKING off)
+  if (DRINKING) world.events.push({ k: 'cheers' });
   drink(world, null, 'sip', 'cheers');
 }
 
@@ -818,7 +818,7 @@ function detour(w, dt, up, j) {
       // (a fast detour earns whoever finished it a sip to hand out)
       if (d.clock < 60) {
         const doer = w.players.get(a.by) ?? up[0];
-        if (doer && w.players.size > 1) doer.gifts = (doer.gifts || 0) + 1;
+        if (DRINKING && doer && w.players.size > 1) doer.gifts = (doer.gifts || 0) + 1;
       }
     }
   }

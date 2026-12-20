@@ -10,6 +10,7 @@ host runs, with one player.
 - [x] Milestone 1: solo combat on the test street. The Groom approved it on Dec 16, 2026.
 - [x] Phone controls (moved ahead of Milestone 2 by the Groom). Approved with Milestone 1.
 - [ ] **Milestone 2: the rest of Level 1, solo** (route, full roster, director, drink calls, Grace, checkpoints, intro). Built Dec 16 on `claude/m2-level1` and on gh-pages; waiting for the Groom's playtest.
+- Dec 20: drinking is switched off until the main loop is settled (the Groom). `DRINKING` in js/drinks.js: sip and shot calls, the Drinks tally, the Cheers break's drink and banner, and sips to hand out after a fast detour. The 10 s lull after an objective stays. Set it to `true` to bring them all back.
 - [ ] Milestone 3: host + 15 players, horde in snapshots, 16-browser test.
 - [ ] Then: confirm order (phone controls, selfies/classes, other levels).
 
