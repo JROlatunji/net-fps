@@ -44,7 +44,7 @@ export const CAST_FILES = {
   dogfather: 'DogFather',
   // the Sauerkraut Bomber (Sauerkraut-Bomber.zip)
   bomber: 'SauerkrautBomber',
-  // the Groom's own first-person arm, bottle and cork gun (Last-Call-First-Person.zip)
+  // the Groom's own first-person arm, bottle (Last-Call-First-Person.zip)
   firstperson: 'FirstPerson',
   // the regular cart guy and his hotdog cart (The-Walk-Up.zip)
   cartguy: 'CartGuy',
@@ -63,7 +63,7 @@ const assets = new Map();
 export async function loadCast(base = 'models/roster/') {
   const loader = new GLTFLoader();
   const ids = Object.keys(CAST_FILES);
-  const results = await Promise.allSettled(ids.map((id) => loader.loadAsync(`${base}${CAST_FILES[id]}.glb${id === 'groom' ? '?v=nyprops1' : ''}`)));
+  const results = await Promise.allSettled(ids.map((id) => loader.loadAsync(`${base}${CAST_FILES[id]}.glb${['groom', 'bestman', 'firstperson'].includes(id) ? '?v=bottles1' : ''}`)));
   results.forEach((r, n) => {
     if (r.status === 'fulfilled') assets.set(ids[n], prepare(ids[n], r.value));
     else console.warn(`cast: ${ids[n]} not loaded`, r.reason);
@@ -434,9 +434,9 @@ export class CastFigure {
 
 // ---------- One model playing its clips (CastViewmodel, CastActor) ----------
 
-// FirstPerson.glb: the Groom's right arm, champagne bottle and cork gun, in
+// FirstPerson.glb: the Groom's right arm, champagne bottle, in
 // camera space (metres, -Z forward), to hang on the camera as it is. Idle
-// loops; BottleAttack, CorkSpray and PopGun each start and end in Idle's grip
+// loops; BottleAttack and CorkSpray each start and end in Idle's grip
 // and switch props partway, so clips cut from one to the next and never
 // blend. A one-shot goes back to Idle when it ends.
 export class CastViewmodel {

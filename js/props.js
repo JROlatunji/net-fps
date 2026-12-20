@@ -549,13 +549,6 @@ export function equipment(id, hand = true) {
       cyl(gold, 0, 0.147, -0.035, 0.033, 0.04);
       ring(silver, 0.033, 0.168, -0.035, 0.027, 0.005);
       break;
-    case 'popgun':
-      b(wood, 0, 0.044, -0.044, 0.057, 0.184, 0.072, -0.34);
-      disk(steel, 0, 0.114, -0.163, 0.032, 0.306);
-      disk(gold, 0, 0.111, -0.089, 0.062, 0.104);
-      disk(oak, 0, 0.114, -0.335, 0.034, 0.067);
-      b(ink, 0, 0.151, -0.271, 0.013, 0.028, 0.028);
-      break;
     case 'bestman':
     case 'bottle':
       cyl(gold, 0, 0.035, 0, 0.021, 0.143);

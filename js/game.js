@@ -4,7 +4,7 @@ import { equipment } from './props.js';
 import { assignment, COLORS, TABLES, jobs, tierCount } from './squads.js';
 import { buildBlock } from './nyc.js';
 // The game's renderer and controls (three.js): the scene, the camera, the
-// player's input, the Groom's first-person champagne bottle and cork gun,
+// player's input, the Groom's first-person champagne bottle,
 // the hotdog horde, other players, and every hit's feedback. Level 1 itself
 // is drawn by scenery.js (the intro is played, in first person, out at the
 // cart), and the director's state (objective, Grace's lines, drink calls)
@@ -30,7 +30,7 @@ import { gateOn, setGates, rayWall } from './geo.js';
 import { Scenery } from './scenery.js';
 import { LINES } from './grace.js';
 import { WHY } from './drinks.js';
-import { ATTACKS, CORK_GUN, FIZZ, HEAVY, KIT, LIGHT, POP, PUSH, SHOT } from './combat.js';
+import { ATTACKS, CORK_GUN, FIZZ, HEAVY, KIT, LIGHT, POP, PUSH } from './combat.js';
 import { Ps1, pixelTexture } from './ps1.js';
 import * as models from './models.js';
 import { Bot } from './bot.js';
@@ -100,8 +100,8 @@ const _world = new THREE.Matrix4();
 // block: its clip and where to hold it while the block is up. A heavy's
 // wind-up holds its swing's first frames.
 const CAST_MOVES = {
-  groom: { light: 'BottleSwing', heavy: 'BottleSwing', push: 'BottleSwing', cork: 'CorkShot' },
-  bestman: { light: 'BottleSwing', heavy: 'BottleSwing', push: 'BottleSwing', cork: 'CorkShot' },
+  groom: { light: 'BottleSwing', heavy: 'BottleSwing', push: 'BottleSwing' },
+  bestman: { light: 'BottleSwing', heavy: 'BottleSwing', push: 'BottleSwing' },
   manager: { light: 'ShieldBash', heavy: 'ShieldBash', push: 'ShieldBash', cork: 'DisapprovingGlare', block: ['Block', 0.667] },
   crasher: { light: 'BottleSwing', heavy: 'BottleSwing', push: 'BottleSwing', cork: 'BottleSwing' },
   photo: { light: 'Snapshot', heavy: 'Burst', push: 'Flash', cork: 'Snapshot' },
@@ -113,8 +113,7 @@ const MOVE_NAMES = ['', 'light', 'heavy', 'push', 'cork', 'cork', 'cork', 'cork'
 // clip and where to start it for each of his moves, played at `rate` so its
 // moment lands on the sim's (combat.js ATTACKS at): the bottle's sweep
 // (0.458 to 0.625 s into BottleAttack) on a light's or a heavy's hit, the cork
-// leaving (0.583 s into CorkSpray) on the pop, the cork gun's shot (0.833 s
-// into PopGun) on his shot. A heavy's wind-up holds BottleAttack where the
+// leaving (0.583 s into CorkSpray) on the pop. A heavy's wind-up holds BottleAttack where the
 // heavy starts. Blocking raises the arm (no clip for it). It is drawn with its
 // own camera, as its import notes ask: near plane 5 mm, 62° tall on 4:3 or
 // wider, taller on a narrower screen.
@@ -123,7 +122,6 @@ const FP_MOVES = {
   [HEAVY]: { clip: 'BottleAttack', from: 0.22, rate: 2 },
   [PUSH]: { clip: 'BottleAttack', from: 0.3, rate: 2 },
   [POP]: { clip: 'CorkSpray', from: 0, rate: 0.583 / ATTACKS.pop.at },
-  [SHOT]: { clip: 'PopGun', from: 0, rate: 0.833 / ATTACKS.shot.at },
 };
 const FP_FOV = 62;
 const FOAM_COLORS = ['#fbf4d8', '#f3e3a1', '#ffffff', '#e9cf78'];
@@ -167,7 +165,6 @@ const _q = new THREE.Quaternion();
 const _e = new THREE.Euler();
 const _s = new THREE.Vector3(1, 1, 1);
 const _c = new THREE.Color();
-const _muzzle = new THREE.Vector3();
 const _end = new THREE.Vector3();
 
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -188,7 +185,7 @@ const POSE = {
   down: { p: [0.3, -0.8, -0.4], r: [-1, 0, 0.3] },
 };
 const SHOULDER = new THREE.Vector3(0.36, -0.62, 0.05); // the sleeve runs from here to the hand
-const GUN_POSE = { p: [0.2, -0.2, -0.4], r: [0, 0, 0] };
+const PROP_POSE = { p: [0.2, -0.2, -0.4], r: [0, 0, 0] };
 
 export class Game {
   constructor(canvas, hud, sound) {
@@ -1117,22 +1114,13 @@ export class Game {
     const mat = this.lambert({ vertexColors: true });
     this.weapon = new THREE.Group(); // follows the camera
     this.bottle = new THREE.Mesh(models.bottleArm(), mat);
-    const gun = models.corkGun();
-    this.gun = new THREE.Group();
-    this.gunBody = new THREE.Mesh(gun.gun, mat);
-    this.gun.add(this.gunBody);
-    this.kitGeometry = new Map([['default', this.bottle.geometry], ['gun', gun.gun]]);
-    this.cork = new THREE.Mesh(gun.cork, mat);
-    this.gun.add(this.cork);
-    this.muzzle = new THREE.Object3D();
-    this.muzzle.position.set(0, 0.03, -0.36);
-    this.gun.add(this.muzzle);
+    this.kitGeometry = new Map([['default', this.bottle.geometry]]);
     this.sleeve = new THREE.Mesh(models.suitSleeve(), mat);
-    // the test's props (js/loadout.js): in the cork gun's hand once picked
+    // the test's props (js/loadout.js): in hand once picked
     this.props = [null, new THREE.Mesh(models.confettiCannon(), mat), new THREE.Mesh(models.bouquet(), mat)];
     this.props[1].visible = this.props[2].visible = false;
     this.upperSleeve = this.sleeve.clone();
-    this.weapon.add(this.bottle, this.gun, this.sleeve, this.upperSleeve, this.props[1], this.props[2]);
+    this.weapon.add(this.bottle, this.sleeve, this.upperSleeve, this.props[1], this.props[2]);
 
     // Every swing shows, hit or miss: a swoosh arc in front of the camera
     this.swoosh = new THREE.Mesh(
@@ -1151,23 +1139,6 @@ export class Game {
     this.weapon.add(this.swoosh);
     this.swooshT = 0;
 
-    // Cork gun's pop
-    this.flash = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.16, 0.16),
-      new THREE.MeshBasicMaterial({
-        color: 0xfff2c0,
-        transparent: true,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        fog: false,
-      }),
-    );
-    this.flash.position.copy(this.muzzle.position);
-    this.flash.visible = false;
-    this.gun.add(this.flash);
-    this.flashT = 0;
-
-    // the Groom's own arm, bottle and cork gun, where it loaded (FP_MOVES)
     const fpModel = castModel('firstperson');
     this.fp = fpModel ? new CastViewmodel(fpModel, (o) => this.lambert(o)) : null;
     if (this.fp) {
@@ -1196,7 +1167,7 @@ export class Game {
     this.fpOn = groomView;
     if (groomView) {
       this.fpHolder.visible = !c.sw;
-      this.bottle.visible = this.gun.visible = this.upperSleeve.visible = this.sleeve.visible = false;
+      this.bottle.visible = this.upperSleeve.visible = this.sleeve.visible = false;
       this.props[1].visible = this.props[2].visible = false;
       this.updateGroomView(c, dt);
       return;
@@ -1204,38 +1175,35 @@ export class Game {
     this.upperSleeve.visible = this.sleeve.visible = true;
     const role = c.role ?? 'groom';
     if (this.activeKit !== role) {
-      const kit = {
-        manager: ['manager', 'popgun'], crasher: ['bottle', 'bottle'], bestman: ['bestman', 'popgun'],
-        photo: ['photo', 'photo'], caterer: ['tomato', 'tomato'], dj: ['mic', 'mic'],
-      }[role] ?? ['default', 'gun'];
-      for (const key of kit) if (!this.kitGeometry.has(key)) this.kitGeometry.set(key, equipment(key));
-      this.bottle.geometry = this.kitGeometry.get(kit[0]);
-      this.gunBody.geometry = this.kitGeometry.get(kit[1]);
+      const item = {
+        manager: 'manager', crasher: 'bottle', bestman: 'bestman',
+        photo: 'photo', caterer: 'tomato', dj: 'mic',
+      }[role] ?? 'default';
+      if (!this.kitGeometry.has(item)) this.kitGeometry.set(item, equipment(item));
+      this.bottle.geometry = this.kitGeometry.get(item);
       this.activeKit = role;
-      this.activeItem=kit[0];
+      this.activeItem = item;
     }
-    const gunOut = c.w === CORK_GUN;
-    const alt = c.alt ?? 0; // (a picked prop takes the cork gun's place)
+    const alt = c.alt ?? 0;
+    const propOut = c.w === CORK_GUN && alt !== 0;
     // swapping: the outgoing weapon drops away, the new one comes up
     const swap = c.sw / (KIT.swap * 1000);
-    this.bottle.visible = !gunOut;
-    this.gun.visible = gunOut && alt === 0;
-    this.cork.visible = this.gunBody.geometry === this.kitGeometry.get('gun') && gunOut && c.corks > 0;
-    this.props[1].visible = gunOut && alt === 1;
-    this.props[2].visible = gunOut && alt === 2 && !c.bq; // (thrown: it's out there)
+    this.bottle.visible = !propOut;
+    this.props[1].visible = propOut && alt === 1;
+    this.props[2].visible = propOut && alt === 2 && !c.bq; // (thrown: it's out there)
 
     let target = POSE.rest;
     let p = null; // a pose computed in place (a swing between two)
     const u = c.actT / 1000;
     if (c.down) target = POSE.down;
-    else if (gunOut) target = GUN_POSE;
+    else if (propOut) target = PROP_POSE;
     else if (c.act === LIGHT) p = this.between(POSE.lightFrom, POSE.lightTo, clamp01(u / (ATTACKS.light.time * 0.55)));
     else if (c.act === HEAVY) p = this.between(POSE.heavyFrom, POSE.heavyTo, clamp01(u / (ATTACKS.heavy.time * 0.6)));
     else if (c.act === PUSH) p = this.between(POSE.block, POSE.push, Math.sin(clamp01(u / ATTACKS.push.time) * Math.PI));
     else if (c.blk) target = POSE.block;
     else if (c.ch > 0) p = this.between(POSE.rest, POSE.charge, clamp01(c.ch / (KIT.heavyCharge * 1000)));
 
-    if (!gunOut && !c.down && roles[role] && !champagne(role)) {
+    if (!propOut && !c.down && roles[role] && !champagne(role)) {
       const pose=partyPose(role,c);
       if(pose)p=pose;
       const thrown = c.act===POP && (role==='photo'||role==='crasher') && u>=.3 && u<.64;
@@ -1249,7 +1217,7 @@ export class Game {
     this.handPos.lerp(_v.set(...want.p), k);
     this.handRot.lerp(_end.set(...want.r), k);
 
-    const holder = gunOut ? (alt ? this.props[alt] : this.gun) : this.bottle;
+    const holder = propOut ? this.props[alt] : this.bottle;
     holder.position.copy(this.handPos);
     holder.position.y -= Math.sin(clamp01(swap) * Math.PI) * 0.35;
     // walk bob, in step with the head (syncCamera's stride), and the hand
@@ -1297,10 +1265,6 @@ export class Game {
       this.swooshT -= dt;
       this.swoosh.material.opacity = Math.max(0, this.swooshT / 0.12) * 0.35;
       this.swoosh.visible = this.swooshT > 0;
-    }
-    if (this.flashT > 0) {
-      this.flashT -= dt;
-      this.flash.visible = this.flashT > 0;
     }
   }
 
@@ -1692,17 +1656,6 @@ export class Game {
           break;
         case 'swing':
           if (e.cause === 'push' && e.n) this.sound.push();
-          break;
-        case 'cork':
-          if (mine(e)) {
-            this.flashT = 0.05;
-            this.flash.visible = true;
-            this.kick(0.025, (Math.random() - 0.5) * 0.012, 0); // the cork's recoil
-            if (this.fpOn) this.fp.joint('Muzzle', _muzzle) ?? this.muzzle.getWorldPosition(_muzzle);
-            else this.muzzle.getWorldPosition(_muzzle);
-            this.tracer(_muzzle, _end.set(e.x, e.y, e.z));
-          }
-          this.sound.cork(mine(e) ? 1 : 0.4);
           break;
         case 'block':
           if (mine(e)) {

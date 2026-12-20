@@ -1,7 +1,7 @@
 import { carton } from './props.js';
 // Low-poly models and textures, made in code (no asset files), for game.js:
 // zombie hotdogs (about 120 triangles each, in parts so legs and arms can
-// swing), the Groom's champagne bottle and cork gun, kill chunks, and the
+// swing), the Groom's champagne bottle, kill chunks, and the
 // street's low-res textures. Colours are baked into the vertices, PS1 style.
 
 import * as THREE from 'three';
@@ -60,7 +60,7 @@ function boxStack() {
 // Kill chunks: bun, sausage and condiment bits (one cube, coloured per instance)
 export const CHUNK_COLORS = ['#d39a52', '#b4442b', '#e8b51a', '#c42415', '#9c6a32'];
 
-// --- The Groom's champagne bottle (melee) and cork gun ------------------------------
+// --- The Groom's champagne bottle (melee) ------------------------------
 // In first person: a hand with a white cuff, and the bottle. Built around the
 // hand at the origin; the bottle points up (+Y) from it, held by the neck
 // like a club. The suit sleeve is separate (suitSleeve), so it can always
@@ -89,29 +89,6 @@ export function suitSleeve() {
   return mergeParts([[new THREE.BoxGeometry(0.12, 0.12, 1).translate(0, 0, 0.5), '#16171b']]);
 }
 
-// The cork gun: a small champagne bottle held like a pistol, neck forward
-// (-Z). The cork itself is separate so it can be shown only while loaded.
-export function corkGun() {
-  const cuff = new THREE.BoxGeometry(0.115, 0.115, 0.05);
-  const hand = new THREE.BoxGeometry(0.09, 0.11, 0.1);
-  const body = new THREE.CylinderGeometry(0.05, 0.05, 0.2, 8);
-  const shoulder = new THREE.CylinderGeometry(0.02, 0.05, 0.06, 8);
-  const neck = new THREE.CylinderGeometry(0.02, 0.022, 0.09, 8);
-  const foil = new THREE.CylinderGeometry(0.023, 0.023, 0.05, 8);
-  const lying = (z) => turn(-Math.PI / 2, 0, 0, 0, 0.03, z);
-  const gun = mergeParts([
-    [cuff, '#e9e6dc', at(0.01, -0.03, 0.08)],
-    [hand, '#c79673', at(0, -0.02, 0.02)],
-    [body, '#0f3a20', lying(-0.06)],
-    [shoulder, '#123d23', lying(-0.19)],
-    [neck, '#0f3a20', lying(-0.25)],
-    [foil, '#d9b547', lying(-0.28)],
-  ]);
-  const cork = mergeParts([[new THREE.CylinderGeometry(0.02, 0.026, 0.05, 6), '#c9a46a', lying(-0.325)]]);
-  return { gun, cork };
-}
-
-// The test's wedding props (js/loadout.js), held like the cork gun, front -Z.
 // The confetti cannon: a party-popper tube with a gold band and a twist end.
 export function confettiCannon(pickup = false) {
   const cuff = new THREE.BoxGeometry(0.115, 0.115, 0.05);

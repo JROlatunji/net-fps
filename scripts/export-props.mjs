@@ -33,7 +33,7 @@ for (const k of 'mbox dummy crates bin dumpster hydrant newsbox trash stall tabl
   ' ',
 ))
   add(k, prop(k));
-for (const k of 'manager crasher dj photo tray speaker caterer popgun bestman bottle'.split(' ')) add('Kit_' + k, equipment(k));
+for (const k of 'manager crasher dj photo tray speaker caterer bestman bottle'.split(' ')) add('Kit_' + k, equipment(k));
 for (const name of ['case', 'cooler']) {
   const parent = scene.getObjectByName(name);
   const lid = new T.Mesh(prop('lid'), material);

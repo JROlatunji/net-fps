@@ -32,10 +32,13 @@ function glb(file) {
 const pack = glb('models/nyc/Level1.glb');
 for (const k of ['taxi', 'van', 'mbox', 'Subway', 'Ferry', 'Liberty', 'case_lid', 'cooler_lid', 'Kit_photo'])
   assert.ok(pack.nodes.some((n) => n.name === k));
-const jamal = glb('models/roster/Jamal.glb');
-for (const name of ['BottleSwing', 'CorkSpray', 'CorkShot']) {
-  const clip = jamal.animations.find((a) => a.name === name);
-  assert.ok(clip?.channels.length);
-  for (const { target } of clip.channels) if (target.path !== 'rotation') assert.equal(jamal.nodes[target.node].name, 'CorkGun');
+for (const id of ['Jamal', 'BestMan', 'FirstPerson']) {
+  const model = glb('models/roster/' + id + '.glb');
+  for (const { name } of [...model.nodes, ...model.animations, ...pack.nodes])
+    assert.doesNotMatch(name, /popgun|corkgun|corkshot|^muzzle$|^trigger$/i);
+  const expected = id === 'FirstPerson' ? ['BottleAttack', 'CorkSpray'] :
+    id === 'Jamal' ? ['BottleSwing', 'CorkSpray'] : ['BottleSwing'];
+  for (const name of expected) assert.ok(model.animations.find(a => a.name === name)?.channels.length);
+  assert.ok(model.nodes.some(n => n.name === 'Bottle'));
 }
 console.log(replaced.size, 'collision boxes dressed,', pack.meshes.length, 'library meshes, door cycle and Groom tracks passed');
