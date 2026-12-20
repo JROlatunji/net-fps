@@ -13,7 +13,8 @@
 //
 // scripts/dev.mjs (npm start) imports this to rebuild on every change.
 import { context, build } from 'esbuild';
-import { copyFileSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { readFileSync, writeFileSync, copyFileSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -23,7 +24,13 @@ const leaf = join(root, 'node_modules', '@net-mesh', 'browser', 'dist');
 
 function copyStatic() {
   mkdirSync(join(out, 'js'), { recursive: true });
-  copyFileSync(join(root, 'index.html'), join(out, 'index.html'));
+  // Keep the shared page URL stable while invalidating changed entry bundles.
+  let html = readFileSync(join(root, 'index.html'), 'utf8');
+  for (const file of entries) {
+    const version = createHash('sha256').update(readFileSync(join(out, file))).digest('hex').slice(0, 12);
+    html = html.replace('"' + file + '"', '"' + file + '?v=' + version + '"');
+  }
+  writeFileSync(join(out, 'index.html'), html);
   for (const file of ['net_leaf.js', 'net_leaf_bg.wasm']) copyFileSync(join(leaf, file), join(out, 'js', file));
   mkdirSync(join(out, 'models', 'roster'), { recursive: true });
   for (const file of readdirSync(join(root, 'models', 'roster'))) {
@@ -36,9 +43,10 @@ function copyStatic() {
   }
 }
 
+const entries = ['js/main.js', 'css/style.css'];
 const options = (dev) => ({
   absWorkingDir: root,
-  entryPoints: ['js/main.js', 'css/style.css'],
+  entryPoints: entries,
   outbase: '.',
   outdir: out,
   entryNames: '[dir]/[name]',
@@ -52,7 +60,7 @@ const options = (dev) => ({
   // (the fonts come from Google Fonts, as the page links them)
   external: ['https://*'],
   logLevel: 'info',
-  plugins: [{ name: 'static', setup: (b) => b.onEnd(copyStatic) }],
+  plugins: [{ name: 'static', setup: (b) => b.onEnd(result => { if (!result.errors.length) copyStatic(); }) }],
 });
 
 // Rebuilds on every change to the code or the styles (the page itself is
