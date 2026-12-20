@@ -203,6 +203,33 @@ if I==1:
   a=j*tau/9;oval(11*sin(a),-11*cos(a),178+sin(a)*2,2.4,2.5,2.4,'Head',cream if j%2 else cloth,[66,60,54] if j%2 else [101,90,80],3)
 if I==2:
  patch([(19,-1,97),(24,-1,100),(35,-2,61),(31,-2,58)],'Hips',66,87,79,122)
+ # Open gold band, suspension loop and chain share the torso skin and atlas.
+ def gold_quad(points,tone):
+  v=3+tone*7
+  face(points,[(123,v),(126,v),(126,v+4),(123,v+4)])
+ def band(count,radius,thickness,place):
+  rows=[]
+  for i in range(count):
+   a=tau*i/count
+   rows.append([vert(place((radius+dr)*sin(a),depth,(radius+dr)*cos(a)),'Spine')
+                for dr,depth in [(0,-thickness),(thickness,0),(0,thickness),(-thickness,0)]])
+  for i,A in enumerate(rows):
+   B=rows[(i+1)%count]
+   shine=cos(tau*(i+.5)/count+.68)
+   for j in range(4):
+    k=(j+1)%4
+    tone=[4 if shine>.85 else 3 if shine>0 else 2,1,0,3 if shine<-.45 else 2][j]
+    gold_quad([A[j],B[j],B[k],A[k]],tone)
+ band(16,5.15,1.27,lambda x,y,z:(x,-15.25+y,126+z))
+ band(8,1.85,.68,lambda x,y,z:(y,-15.15+x,132.65+z))
+ for side in (-1,1):
+  chain=[]
+  for x,y,z in [(0,-15.35,134.2),(7.4,-13.25,140),(9,-11.7,146),(7,-6,151),(6,0,151)]:
+   chain.append([vert((side*(x+dx),y+dy,z),'Spine') for dx,dy in [(-.78,0),(0,-.64),(.78,0),(0,.64)]])
+  for A,B in zip(chain,chain[1:]):
+   for j,tone in enumerate([4,2,0,1]):
+    k=(j+1)%4
+    gold_quad([A[j],A[k],B[k],B[j]],tone)
 # Facial relief
 face([vert(p,'Head') for p in [(-1.8,-10.5,165),(0,-13,165),(1.8,-10.5,165),(0,-10.6,171)]],[(21,29),(23,27),(27,29),(24,20)])
 # shoulders slope into the neckline; broaden the front plane of the face.

@@ -57,9 +57,9 @@ for i,name in enumerate(['MaidOfHonour','FlowerGirl','RingBearer','Bartender','E
   if i==2:
    for a in (-1,1):
     d.polygon([(32,54),(32+8*a,51),(32+8*a,57)],'#221919')
-    line([(32+15*a,48),(32+10*a,63),(32,69)],'e6ab36',2)
-   d.ellipse((27,66,37,76),outline='#ffde4b',width=2)
-   line([(28,68),(30,66)],'fffeac',2)
+   # Metal colours for the pendant in an unused corner of the atlas.
+   for k,c in enumerate(['854012','bd6b15','f8a526','ffdc56','fff6b1']):
+    rect((122,2+7*k,127,8+7*k),c)
   else:
    rect((0,86,63,127),'efdbbd')
    for y in [120,122]:line([(0,y),(63,y)],'8d8176')
