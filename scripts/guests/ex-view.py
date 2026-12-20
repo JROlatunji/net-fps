@@ -3,7 +3,8 @@ Camera at the origin looking down Blender +Y, dimensions in cm.
 """
 import bpy as b, os, sys
 maid="--maid" in sys.argv
-asset="MaidHands" if maid else "ExHands"
+crasher="--crasher" in sys.argv
+asset="CrasherHands" if crasher else "MaidHands" if maid else "ExHands"
 from math import sin,cos,tau,radians
 from mathutils import Vector,Quaternion
 b.ops.wm.read_factory_settings(use_empty=True)
@@ -52,7 +53,7 @@ for sign,l in sides:
         cross(0,0,2,2.83,1.66,wrist),cross(.05,0,6.8,3.77,1.14,wrist),cross(.12,0,8.15,3.53,.96,wrist)]
  else:
   palm=[cross(0,0,-9,3.75,2.95,sleeve),cross(0,0,-1,3.24,2.35,sleeve),
-        cross(0,0,2,3.56,2,wrist),cross(.05,0,6.8,4.64,1.72,wrist),cross(.12,0,8.25,4.12,.88,wrist)]
+        cross(0,0,2,3.56,2,wrist),cross(.05,0,6.8,4.64,1.39 if crasher else 1.72,wrist),cross(.12,0,8.25,4.12,1.04 if crasher else .88,wrist)]
  strip(palm,[(1,63),(5,12),(12,22),(23,45),(45,54),(54,61)],[126,93,71,32,12],True)
  # Two bending segments per digit. The nails sit on the back of the distal joint.
  for i,(x,y,z,length,spread) in enumerate([(-3,0,8.3,7.7,-.22),(-.88,0,8.6,8.45,-.07),(1.23,0,8.3,7.8,.09),(3.17,.2,7.9,6.35,.27),(-2.7,.6,2.65,7.6,-.72)]):
@@ -72,6 +73,10 @@ for sign,l in sides:
    rows.append([vert(digit(t,u*r*width,v*r),w) for u,v in [(-.88,-.85),(.88,-.85),(.91,.79),(-.91,.79)]])
   # The proximal ring stays embedded in the palm as the fingers curl.
   strip(rows,[(65,87)],[85,47,24,7],True)
+  if crasher:
+   nail=[(.81,-.56,-.89),(.81,.56,-.89),(.98,.42,-.62),(.98,-.42,-.62)]
+   face([vert(digit(t,u*width,d),tip) for t,u,d in nail],[(29,74)]*4)
+   continue
   if maid:
    # Almond tips, with a narrow pearl edge on the rose manicure.
    nail=[(.78,-.38,-.76),(.78,.38,-.76),(.92,.49,-.61),(1.07,.3,-.45),
@@ -87,6 +92,15 @@ for sign,l in sides:
   rows=[cross(0,0,z,r,r*.9,sleeve) for z,r in [(-42,7),(-21,6),(-17,6.5),(-15,5.5),(-14,5.6)]]
   strip(rows,[(90,126)],[126,109,93,106,89])
   strip([cross(0,0,-15,3.83,3.3,sleeve),palm[0]],[(5,56)],[126,109])
+  continue
+ if crasher:
+  cuff=[cross(0,0,z,r,r*.83,sleeve) for z,r in [(-8,5.3),(-4,4.64),(-2,4.5)]]
+  strip(cuff,[(89,126)],[97,94,90])
+  coat=[cross(0,0,z,r,r*.87,sleeve) for z,r in [(-46,8),(-19,6.55),(-9,6.04),(-6,5.77)]]
+  for i,v in enumerate(coat[-1]):
+   x,y,z=V[v];V[v]=(x,y,z+.01*[1,-1,0,1,0,-1][i])
+  strip(coat,[(89,126),(90,98),(100,124)],[127,119,105,99])
+  strip([coat[-1],cuff[1]],[(89,95)],[105,101])
   continue
  # Scalloped, torn wine-red sleeve hem and pleats.
  rows=[]
@@ -107,10 +121,10 @@ for sign,l in sides:
     a=j*tau/6
     link.append([vert(point(-1.26-.35*k+.46*r*sin(a),-2.98-.15*k,-2.13-.81*k+.69*r*cos(a)),sleeve) for r in [.5,1]])
    for a,c in zip(link,link[1:]):face([*a,*reversed(c)],[(113,81),(126,81),(126,86),(113,86)])
-if maid:
+if maid or crasher:
  import runpy
- bridal=runpy.run_path(os.path.join(os.path.dirname(__file__),'bridal.py'),init_globals=globals())
- bridal['model']()
+ custom=runpy.run_path(os.path.join(os.path.dirname(__file__),'bridal.py' if maid else 'crasher.py'),init_globals=globals())
+ custom['model']()
 b.ops.object.mode_set(mode='OBJECT')
 mesh=b.data.meshes.new(asset+' mesh')
 mesh.from_pydata(V,[],F);mesh.update()
@@ -145,8 +159,8 @@ wind=(27,39,-11,-4,36,16,.73)
 contact=(13,50,-10,12,60,5,.31)
 follow=(-1,48,-16,21,70,-4,.48)
 cup=(12.1,37,-17,14,13,25,.15)
-if maid:bridal["animate"](key,globals())
-for action,frames in [] if maid else [('Idle',60),('SlashRight',30),('SlashLeft',30),('SonicScream',33)]:
+if maid or crasher:custom["animate"](key,globals())
+for action,frames in [] if maid or crasher else [('Idle',60),('SlashRight',30),('SlashLeft',30),('SonicScream',33)]:
  clip=b.data.actions.new(action);clip.use_fake_user=True;rig.animation_data.action=clip
  for side,l in sides:
   active=action==('SlashLeft' if side<0 else 'SlashRight')

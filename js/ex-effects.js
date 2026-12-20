@@ -77,3 +77,24 @@ export function bouquetImpact(game,hit) {
     o.scale.set(.048*(1-t),.006,.004);
   },root);
 }
+
+export function beerImpact(game,hit) {
+  const root=game.crasherView.root;
+  effect(game,new T.RingGeometry(.435,.444,24,1,.44,.93),0xffcb79,2,.14,(o,i,t)=>{
+    o.position.set(-.09,-.4,-.85);
+    o.rotation.z=.25*t+i*.14;
+    o.scale.setScalar(1+i*.045);
+  },root);
+  if (!hit) return;
+  effect(game,new T.IcosahedronGeometry(1),0xffedbf,26,.32,(o,i,t)=>{
+    const a=i*2.4, r=.018+(.09+.034*(i%6))*(1-(1-t)**2);
+    o.position.set(r*Math.cos(a),r*Math.sin(a)-.17*t*t,-.76+.13*t);
+    o.scale.setScalar((.007+.003*(i%4))*(1-t));
+  },root);
+  effect(game,new T.OctahedronGeometry(1),0xffbc46,13,.2,(o,i,t)=>{
+    const a=i*2.4,r=.035+t*(.19+.05*(i%3));
+    o.position.set(r*Math.cos(a),r*Math.sin(a),-.78);
+    o.rotation.z=a;
+    o.scale.set(.068*(1-t),.009,.005);
+  },root);
+}

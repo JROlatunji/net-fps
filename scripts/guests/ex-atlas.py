@@ -30,6 +30,11 @@ for x in [9,24,39,54]:
  d.ellipse((x-4,12,x+4,17),'#ffceb1')
  d.line([(x,22),(32+(x-32)*.52,59)],'#e39c80',2)
  d.line([(x+2,22),(32+(x-32)*.52+2,60)],'#ffc59f',2)
+if '--crasher' in sys.argv:
+ import runpy
+ runpy.run_path(os.path.join(os.path.dirname(__file__),'crasher-atlas.py'))['paint'](im,d,rng)
+ im.save('additions/CrasherHands.png')
+ sys.exit()
 if '--maid' in sys.argv:
  # Keep the fingers and knuckles softly shaded at small screen sizes.
  for y in range(128):

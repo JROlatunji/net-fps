@@ -1,4 +1,4 @@
-import { scratch, screamWaves, bouquetImpact } from './ex-effects.js';
+import { scratch, screamWaves, bouquetImpact, beerImpact } from './ex-effects.js';
 import { guestRole, roles, champagne } from './party.js';
 import { bladeGlow, clawPose, partyPose, outfit, animateGuest, partyEffect, updateFields } from './party-view.js';
 import { equipment } from './props.js';
@@ -1165,19 +1165,18 @@ export class Game {
 
     const fpModel = castModel('firstperson');
     this.fp = fpModel ? new CastViewmodel(fpModel, (o) => this.lambert(o)) : null;
-    const hands = castModel('exHands');
-    this.exView = hands ? new CastViewmodel(hands, o => this.lambert({...o, emissive:0x694336, emissiveMap:o.map})) : null;
-    if (this.exView) {
-      this.exView.root.visible = false;
-      this.weapon.add(this.exView.root);
-    }
-    const bridal = castModel('maidHands');
-    this.maidView = bridal ? new CastViewmodel(bridal, o => this.lambert({...o, emissive:0xaba196, emissiveMap:o.map})) : null;
-    if (this.maidView) {
-      this.maidView.root.visible = false;
-      this.weapon.add(this.maidView.root);
-    }
-    if (this.fp || this.exView || this.maidView) {
+    const hands = (id,emissive) => {
+      const asset = castModel(id);
+      if (!asset) return null;
+      const rig = new CastViewmodel(asset, o => this.lambert({...o, emissive, emissiveMap:o.map}));
+      rig.root.visible = false;
+      this.weapon.add(rig.root);
+      return rig;
+    };
+    this.exView = hands('exHands',0x694336);
+    this.maidView = hands('maidHands',0xaba196);
+    this.crasherView = hands('crasherHands',0x987e69);
+    if (this.fp || this.exView || this.maidView || this.crasherView) {
       this.fpHolder = new THREE.Group();
       if (this.fp) this.fpHolder.add(this.fp.root);
       this.fpHolder.visible = false;
@@ -1208,15 +1207,16 @@ export class Game {
     }
     const groomView = Boolean(this.fp && champagne(c.role) && c.w !== CORK_GUN);
     if (this.fp) this.fpHolder.visible = groomView;
-    const exView = Boolean(this.exView && c.role === 'ex' && c.w !== CORK_GUN);
-    if (this.exView) this.exView.root.visible = exView;
-    const maidView = Boolean(this.maidView && c.role === 'maid' && c.w !== CORK_GUN);
-    if (this.maidView) this.maidView.root.visible = maidView;
-    this.fpOn = groomView || exView || maidView;
-    if (exView || maidView) {
+    const handView = c.w === CORK_GUN ? null : c.role === 'ex' ? this.exView :
+      c.role === 'maid' ? this.maidView : c.role === 'crasher' ? this.crasherView : null;
+    if (this.exView) this.exView.root.visible = handView === this.exView;
+    if (this.maidView) this.maidView.root.visible = handView === this.maidView;
+    if (this.crasherView) this.crasherView.root.visible = handView === this.crasherView;
+    this.fpOn = groomView || Boolean(handView);
+    if (handView) {
       this.leftClaw.visible = this.sleeve.visible = this.upperSleeve.visible = this.bottle.visible = false;
       this.props[1].visible = this.props[2].visible = false;
-      this.updateHandView(c, dt, maidView ? this.maidView : this.exView);
+      this.updateHandView(c, dt, handView);
       return;
     }
     if (groomView) {
@@ -1322,9 +1322,9 @@ export class Game {
   }
 
   updateHandView(c, dt, rig) {
-    const bridal = rig === this.maidView;
+    const throwable = rig === this.maidView || rig === this.crasherView;
     const strike = c.act === LIGHT || c.act === HEAVY || c.act === PUSH;
-    const clip = left => bridal ? 'Strike' : left ? 'SlashLeft' : 'SlashRight';
+    const clip = left => throwable ? 'Strike' : left ? 'SlashLeft' : 'SlashRight';
     const t = c.actT / 1000;
     // Sample on the combat clock, including Heartbroken's faster strikes.
     // Frame 7 is contact in both attack clips. Frame 4 is the held wind-up.
@@ -1338,7 +1338,7 @@ export class Game {
         this.kick(-.009, c.claw === 2 ? -.012 : .012, c.claw === 2 ? .012 : -.012);
       }
     } else if (c.act === POP) {
-      rig.hold(bridal ? 'Toss' : 'SonicScream',t);
+      rig.hold(throwable ? 'Toss' : 'SonicScream',t);
     } else if (c.ch > 0) {
       rig.hold(clip(c.claw === 1),4/30*clamp01(c.ch/320));
     } else {
@@ -1770,6 +1770,8 @@ export class Game {
           }
           break;
         case 'swing':
+          if (mine(e) && this.crasherView?.root.visible && ['light','heavy'].includes(e.cause))
+            beerImpact(this,e.n > 0);
           if (mine(e) && this.maidView?.root.visible && ['light','heavy'].includes(e.cause))
             bouquetImpact(this,e.n > 0);
           if (mine(e) && this.combat?.role === 'ex' && this.exView && ['light','heavy'].includes(e.cause))

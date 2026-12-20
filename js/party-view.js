@@ -387,6 +387,7 @@ export function partyEffect(game, e) {
     role = shot ? 'photo' : e.role;
   const strength = shot ? 1 : specialStats(role, e.power).size;
   if (role === 'flower' || role === 'maid') return petalBurst(game,e,strength);
+  if (role === 'crasher') return beerBlast(game,e,strength);
   const group = new T.Group(),
     mat = new T.MeshBasicMaterial({ color: e.foam ? 0xfff2ba : colors[role], transparent: true, side: T.DoubleSide, depthWrite: false });
   const spray = e.foam || role === 'caterer',
@@ -398,7 +399,7 @@ export function partyEffect(game, e) {
   if (shot) group.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), new T.Vector3(e.dx, e.dy, e.dz));
   else group.rotation.y = e.yaw;
   const petals = ['bartender','ring'].includes(role);
-  const beads = petals || spray || role === 'crasher' ? new T.InstancedMesh(new T.IcosahedronGeometry(1, 0), mat, Math.round(42 * strength)) : null;
+  const beads = petals || spray ? new T.InstancedMesh(new T.IcosahedronGeometry(1, 0), mat, Math.round(42 * strength)) : null;
   if (beads) game.scene.add(beads);
   const life = shot ? 0.24 : role === 'manager' ? 0.78 : 0.53;
   const draw = (k) => {
@@ -471,13 +472,15 @@ function reel() {
   g.add(line);
   return g;
 }
-// Reuse the held roses and satin in flight, without drawing the hands.
-function flyingBouquet() {
-  const asset = castModel('maidHands');
-  if (!asset) return item('maid');
-  if (!itemMeshes.has('bridal')) {
+// Extract the rigid prop from the first-person bind pose, excluding the hands.
+function flyingProp(role) {
+  const beer = role === 'crasher';
+  const asset = castModel(beer ? 'crasherHands' : 'maidHands');
+  if (!asset) return item(beer ? 'bottle' : 'maid');
+  const key = beer ? 'Beer' : 'Bouquet';
+  if (!itemMeshes.has(key)) {
     const {geometry,material,skeleton} = asset.meshes[0];
-    const stem = skeleton.bones.find(b => b.name === 'Bouquet');
+    const stem = skeleton.bones.find(b => b.name === key);
     const keep = new Set([stem,...stem.children].map(b => skeleton.bones.indexOf(b)));
     const g = new T.BufferGeometry();
     const {position,normal,uv,skinIndex} = geometry.attributes;
@@ -485,19 +488,22 @@ function flyingBouquet() {
     g.setAttribute('normal',normal);
     g.setAttribute('uv',uv);
     g.setIndex(Array.from(geometry.index.array).filter(i => keep.has(skinIndex.getX(i))));
-    const flowers = new T.Mesh(g,new T.MeshLambertMaterial({map:material.map,side:T.DoubleSide}));
-    flowers.position.copy(stem.getWorldPosition(new T.Vector3())).negate();
+    const prop = new T.Mesh(g,new T.MeshLambertMaterial({map:material.map,side:T.DoubleSide}));
+    prop.position.copy(stem.getWorldPosition(new T.Vector3())).negate();
     const pivot = new T.Group();
-    pivot.add(flowers);
+    pivot.add(prop);
     pivot.rotation.set(0, Math.PI/2, -Math.PI/2, 'YXZ');
     const projectile = new T.Group();
-    const halo = new T.Mesh(new T.RingGeometry(.121,.128,32),
-      new T.MeshBasicMaterial({color:0xffaac8,side:T.DoubleSide,transparent:true,opacity:.62,depthWrite:false}));
-    halo.position.y = .15;
-    projectile.add(pivot,halo);
-    itemMeshes.set('bridal',projectile);
+    projectile.add(pivot);
+    if (!beer) {
+      const halo = new T.Mesh(new T.RingGeometry(.121,.128,32),
+        new T.MeshBasicMaterial({color:0xffaac8,side:T.DoubleSide,transparent:true,opacity:.62,depthWrite:false}));
+      halo.position.y = .15;
+      projectile.add(halo);
+    }
+    itemMeshes.set(key,projectile);
   }
-  return itemMeshes.get('bridal').clone();
+  return itemMeshes.get(key).clone();
 }
 
 let master;
@@ -508,7 +514,7 @@ export function updateFields(game, view) {
     let obj = fields.get(key);
     if (!obj) {
       obj = new T.Group();
-      obj.add(c.role === 'maid' ? flyingBouquet() : item(c.role === 'photo' ? 'film' : 'bottle'), (master ??= reel()).clone());
+      obj.add(c.role === 'photo' ? item('film') : flyingProp(c.role), (master ??= reel()).clone());
       game.scene.add(obj);
       fields.set(key, obj);
     }
@@ -518,7 +524,7 @@ export function updateFields(game, view) {
     const [projectile, trap] = obj.children;
     projectile.rotation.x = 2 * pi * p;
     projectile.position.y = 0.07;
-    if (c.role === 'maid') {
+    if (c.role === 'maid' || c.role === 'crasher') {
       // Begin in front of the thrower's near plane, at the outstretched hand.
       const yaw = Math.atan2(f.ox-f.x, f.oz-f.z);
       const lead = .56 * (1-p)**5;
@@ -543,4 +549,48 @@ export function updateFields(game, view) {
       });
       fields.delete(key);
     }
+}
+
+// Beer Grenade: a low pressure ring, amber streaks and tumbling froth.
+function beerBlast(game,e,strength) {
+  const wave = new T.Mesh(ring,new T.MeshBasicMaterial({
+    color:0xffd274,side:T.DoubleSide,transparent:true,depthWrite:false,
+  }));
+  wave.rotation.x=-pi/2;
+  wave.position.set(e.x,e.y+.09,e.z);
+  const spray = new T.InstancedMesh(new T.IcosahedronGeometry(1),
+    new T.MeshBasicMaterial({transparent:true,depthWrite:false}),Math.round(100*strength));
+  spray.frustumCulled=false;
+  spray.position.set(e.x,e.y,e.z);
+  const pose=new T.Object3D();
+  const palette=[0xffb028,0xfff2c8,0xf27c18,0xffdf8d].map(c=>new T.Color(c));
+  for(let i=0;i<spray.count;i++) spray.setColorAt(i,palette[i%4]);
+  game.scene.add(wave,spray);
+  const draw=t=>{
+    wave.scale.setScalar(e.radius*(1-(1-t)**5));
+    wave.material.opacity=.9*(1-t)**2;
+    spray.material.opacity=1-T.MathUtils.smoothstep(t,.54,1);
+    for(let i=0;i<spray.count;i++){
+      const a=i*2.4, jet=i%4===0;
+      const f=Math.min(1,t*(jet?2.2:1.1));
+      const r=e.radius*(.05+.92*((i*37%97)/96)**1.9)*(1-(1-f)**3);
+      const h=strength*(.55+(i*13%23)/9);
+      pose.position.set(Math.sin(a)*r,.08+4*h*f*(1-f),Math.cos(a)*r);
+      pose.rotation.set(-.7+f*1.5,a,i*3,'YXZ');
+      const size=strength*(1-f)*(.12+.08*(i%3));
+      pose.scale.set(size,size,jet?size*6:size);
+      pose.updateMatrix();
+      spray.setMatrixAt(i,pose.matrix);
+    }
+    spray.instanceMatrix.needsUpdate=true;
+  };
+  draw(0);
+  game.addEffect(.87,draw,()=>{
+    game.scene.remove(wave,spray);
+    wave.material.dispose();
+    spray.geometry.dispose();
+    spray.material.dispose();
+    spray.dispose();
+  });
+  game.sound.sfx('boom',.65);
 }
