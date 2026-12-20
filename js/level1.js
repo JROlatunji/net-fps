@@ -746,6 +746,13 @@ export const DUMMIES = [
   { x: -5, y: Y1, z: 48.6, label: 'JANDALS' },
   { x: -2.8, y: Y1, z: 48.2, label: 'MARMITE' },
   { x: -1.4, y: Y1, z: 48.6, label: 'DO NOT OPEN (GRACE)' },
+  // (Dec 20: five more. They break at ten Franks' worth and come back: horde.js.
+  // The way from the start spot (1.2, 55) to the front door (0, 44.15) stays clear.)
+  { x: -5.2, y: Y1, z: 51.6, label: 'WEDDING SHOES' },
+  { x: -3.4, y: Y1, z: 51.8, label: 'KITCHEN' },
+  { x: -1.6, y: Y1, z: 51.6, label: 'BOOKS (HEAVY)' },
+  { x: 2.7, y: Y1, z: 48.4, label: 'GUMBOOTS' },
+  { x: 2.7, y: Y1, z: 50.8, label: 'VINYL' },
 ];
 // Pathfinding regions (nav.js): the city, the ferry, the island
 export const NAV_REGIONS = [

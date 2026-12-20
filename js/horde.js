@@ -43,8 +43,10 @@ export const KINDS = [
   null, // (the Mustard Sniper)
   null, // (Sizzle)
   { name: 'The Dog Father', hp: 6000, run: 2.5, reach: 3, dmg: 20, windup: 0.6, radius: 0.9, height: 3.6, boss: true },
-  { name: 'Dummy', hp: 300, run: 0, reach: 0, dmg: 0, windup: 1, radius: 0.35, height: 1.8 },
+  // (ten Franks' worth: it breaks, then comes back where it stood after DUMMY_RESPAWN)
+  { name: 'Dummy', hp: 1000, run: 0, reach: 0, dmg: 0, windup: 1, radius: 0.35, height: 1.8 },
 ];
+export const DUMMY_RESPAWN = 4; // s from a practice dummy breaking to it standing there again
 const SHAMBLE = 1.2; // m/s before it spots you
 const CROWD = 0.5; // how quickly a hotdog eases off when the crowd shoves it back (per tick)
 const SPOT = 15; // m along a path
@@ -101,6 +103,8 @@ export function createHorde() {
     wob: f32(), // per-hotdog phase, for shambling and spreading out
     frozen: f32(),
     lastHit: f32(), // (dummies heal 2 s after a hit)
+    homes: new Map(), // a practice dummy's id → where it stands (it comes back there)
+    respawn: [], // broken dummies: { left (s), x, y, z, yaw }
     clock: 0,
     grid: null,
   };
@@ -110,6 +114,8 @@ export function clearHorde(h) {
   h.on.fill(0);
   h.used = 0;
   h.alive = 0;
+  h.homes.clear();
+  h.respawn.length = 0;
 }
 
 // Protect every safehouse even when its doors are open or the checkpoint
@@ -168,6 +174,7 @@ export function spawnHotdog(h, kind, spawn, aggro, rand, tgt = 0) {
   h.wob[i] = rand() * 100;
   h.lastHit[i] = -99;
   if (kind !== DUMMY) h.alive++;
+  else h.homes.set(h.id[i], { x: spawn.x, y: floor, z: spawn.z, yaw: h.yaw[i] });
   if (i >= h.used) h.used = i + 1;
   return i;
 }
@@ -177,6 +184,7 @@ export function removeHotdog(h, i) {
   if (!h.on[i]) return;
   h.on[i] = 0;
   if (h.kind[i] !== DUMMY) h.alive--;
+  else h.homes.delete(h.id[i]);
 }
 
 // Damage a hotdog. `from` is where the hit came from (for knockback);
@@ -226,8 +234,16 @@ export function damageHotdog(h, i, dmg, fromX, fromZ, stagger, knock, events, by
   h.hp[i] -= dmg;
   h.lastHit[i] = time;
   if (kind === DUMMY) {
-    // dummies don't break (they heal: see stepHorde)
-    h.hp[i] = Math.max(1, h.hp[i]);
+    // A dummy breaks at 0 (not a kill: it isn't counted) and comes back
+    // where it stood DUMMY_RESPAWN s later; left alone 2 s it heals (stepHorde)
+    if (h.hp[i] <= 0) {
+      events.push({ k: 'kill', by, cause, kind, id: h.id[i], x: h.x[i], y: h.y[i], z: h.z[i], dx, dz });
+      const home = h.homes.get(h.id[i]);
+      h.homes.delete(h.id[i]);
+      if (home) h.respawn.push({ left: DUMMY_RESPAWN, ...home });
+      h.on[i] = 0;
+      return false;
+    }
     h.kx[i] = dx * knock * 4;
     h.kz[i] = dz * knock * 4;
     if (dmg > 0) events.push({ k: 'hit', by, cause, id: h.id[i], x: h.x[i], y: h.y[i], z: h.z[i], dx, dz });
@@ -333,6 +349,14 @@ export function stepHorde(h, ctx) {
   h.winding = new Map();
   h.flanking = new Map();
   const readable = Boolean(ctx.readable);
+  // broken practice dummies come back where they stood
+  for (let n = h.respawn.length - 1; n >= 0; n--) {
+    const r = h.respawn[n];
+    r.left -= dt;
+    if (r.left > 0) continue;
+    h.respawn.splice(n, 1);
+    spawnHotdog(h, DUMMY, { kind: 'walk', x: r.x, y: r.y, z: r.z, spread: 0, yaw: r.yaw }, false, () => 0.5);
+  }
   for (let i = 0; i < h.used; i++) {
     if (!h.on[i]) continue;
     const kind = h.kind[i];
@@ -559,13 +583,25 @@ function outOfView(p, x, z) {
   return (dx * -Math.sin(p.yaw) + dz * -Math.cos(p.yaw)) / d < VIEW;
 }
 
-// Dummies: knockback, nothing else
+// Dummies: knockback, nothing else. A dummy rocks at most DUMMY_SLIDE from
+// where it stands, so a run of hits can't shove it into a wall (out of reach)
+// or out of the apartment before it breaks.
+const DUMMY_SLIDE = 0.4;
 function knockOnly(h, i, dt) {
   const decay = Math.exp(-8 * dt);
   h.x[i] += h.kx[i] * dt;
   h.z[i] += h.kz[i] * dt;
   h.kx[i] *= decay;
   h.kz[i] *= decay;
+  const home = h.homes.get(h.id[i]);
+  if (!home) return;
+  const dx = h.x[i] - home.x;
+  const dz = h.z[i] - home.z;
+  const d = Math.hypot(dx, dz);
+  if (d > DUMMY_SLIDE) {
+    h.x[i] = home.x + (dx / d) * DUMMY_SLIDE;
+    h.z[i] = home.z + (dz / d) * DUMMY_SLIDE;
+  }
 }
 
 // Gravity, and stepping up onto anything up to half a metre

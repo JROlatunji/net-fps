@@ -478,7 +478,7 @@ export class Game {
     this.dogKinds = Array.from({ length: DOG_KINDS }, (_, kind) => {
       // (the rarer kinds need fewer slots)
       // (Franks and Bruisers, a quarter of the horde since Dec 19, need the most)
-      const n = kind === 0 || kind === BRUISER ? MAX_DOGS : kind === 10 ? 8 : 48;
+      const n = kind === 0 || kind === BRUISER ? MAX_DOGS : kind === 10 ? 12 : 48;
       const style = DOG_MODELS[kind];
       const cast = style && CAST_DOGS[style.id] && castModel(style.id);
       if (cast) return this.castKind(kind, CAST_DOGS[style.id], cast, n);
