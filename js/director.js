@@ -43,7 +43,7 @@ import {
 } from './horde.js';
 import { resetSpecials } from './specials.js';
 import { DRINKING, drink } from './drinks.js';
-import { saysHotdog } from './grace.js';
+import { saysHotdog, JOB_LINES } from './grace.js';
 import { clearLine } from './geo.js';
 
 // the walk-up's front wall is at z 44.15: out of the building is north of this
@@ -144,6 +144,7 @@ export function restartDirector(world, cp) {
 const say = (world, id) => {
   world.events.push({ k: 'say', id });
   world.dir.lastSay[id] = world.time;
+  world.dir.lastLine = world.time;
   if (saysHotdog(id)) drink(world, null, 'sip', 'hotdog');
 };
 // a line once per attempt at a stage (restarts say it again)
@@ -379,6 +380,7 @@ export function stepDirector(world, dt) {
     world.cart.live = false;
     world.events.push({ k: 'cartdown' });
     drink(world, null, 'sip', 'Cake lost');
+    say(world, 'cakeFail');
     world.fail = 3;
     return;
   }
@@ -507,8 +509,10 @@ const STAGE_STEP = {
     if (d.t > 2 && !d.leg) once(w, 'canal1');
     if (d.leg === 1 || d.leg === 3) {
       if (detour(w, dt, up, d.leg === 1 ? 1 : 2)) {
-        if (d.leg === 1) d.leg = 2;
-        else {
+        if (d.leg === 1) {
+          d.leg = 2;
+          say(w, 'roof2');
+        } else {
           say(w, 'canal4');
           cheers(w);
           goSafe(w, 3, 'subway');
@@ -556,7 +560,10 @@ const STAGE_STEP = {
   train(w, d, dt, up) {
     if (d.t > 1 && !d.leg) once(w, 'sub5');
     if (!d.leg && roll(w, dt, up, -156.3, -79.7)) d.leg = 1;
-    if (detour(w, dt, up, 3) && d.leg) ride(w, 'ferry');
+    if (detour(w, dt, up, 3) && d.leg) {
+      say(w, 'train2');
+      ride(w, 'ferry');
+    }
   },
   ferry(w, d, dt, up) {
     if (d.t > 1.5 && !d.leg) once(w, 'ferry1');
@@ -637,9 +644,31 @@ export function onEvent(world, e) {
     enter(world, 'done');
   } else if (e.k === 'torch') {
     if (world.time - (d.lastSay.boss2 ?? -99) > 20) say(world, 'boss2');
-  } else if (e.k === 'down' && world.rand() < 0.5) {
-    if (world.time - (d.lastSay.down1 ?? -99) > 60) say(world, 'down1');
+  } else if (e.k === 'down') {
+    // the last one standing gets a warning; otherwise now and then a nudge
+    // (with nobody up it's a wipe, and she says so then)
+    let up = 0;
+    for (const p of world.players.values()) if (!p.c.down) up++;
+    if (up === 1 && world.players.size > 1) {
+      if (world.time - (d.lastSay.last1 ?? -99) > 40) say(world, 'last1');
+    } else if (up > 1 && world.rand() < 0.5 && world.time - (d.lastSay.down1 ?? -99) > 60) say(world, 'down1');
+  } else if (e.k === 'wipe') {
+    // (solo: you going down is the wipe)
+    const lines = world.players.size > 1 ? ['wipe1', 'wipe2'] : ['wipe3', 'down1'];
+    d.wipeN = (d.wipeN ?? -1) + 1;
+    say(world, lines[d.wipeN % 2]);
   }
+}
+
+// "Horde incoming": Grace warns the team, at most every 90 s, a different
+// line each time (in the run to a safe room: to the red door)
+const HORDE = ['horde1', 'horde2', 'horde3'];
+function hordeCall(world, d) {
+  const last = Math.max(...[...HORDE, 'hordeRun'].map((id) => d.lastSay[id] ?? -99));
+  // (and not over a line she's still saying)
+  if (world.time - last < 90 || world.time - (d.lastLine ?? -99) < 5) return;
+  d.hordeN = (d.hordeN ?? -1) + 1;
+  say(world, d.stage === 'regroup' ? 'hordeRun' : HORDE[d.hordeN % HORDE.length]);
 }
 
 function slotOf(h, id) {
@@ -679,6 +708,7 @@ function generic(world, d, dt, standing, cartShare = 0) {
     if (SHIELDS.has(st)) d.queue.push({ kind: SHIELD, at: pickSpawn(world, list, standing), aggro: true });
     if (ELITES.has(st)) d.queue.push({ kind: BRUISER, at: pickSpawn(world, list, standing), aggro: true });
     world.events.push({ k: 'peak' });
+    hordeCall(world, d);
   } else if (d.phase === 'peak' && d.phaseT > 25) {
     d.phase = 'lull';
     d.phaseT = 0;
@@ -774,8 +804,11 @@ function roll(w, dt, up, x, z) {
   return k === 1;
 }
 
+// A detour starts: Grace says what it is and where (the train's and the
+// ferry's engines are in her stage lines, said once the fade has lifted)
 function call(w, a) {
-  w.events.push({ k: 'radio', text: jobs[a.j][0].slice(2) + '!' });
+  const id = JOB_LINES[a.j];
+  if (id && id !== 'sub5' && id !== 'ferry1') say(w, id);
 }
 
 // A detour stops the cake for the whole team: anyone can do it, then everyone

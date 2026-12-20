@@ -10,6 +10,7 @@
 // - the page and the styles.
 // - the Wedding Roster models (models/roster/*.glb, loaded by js/cast.js).
 // - the soundtrack (audio/*.mp3, played by js/audio.js).
+// - Grace's call portraits (images/grace/*.jpg, shown by js/hud.js).
 //
 // scripts/dev.mjs (npm start) imports this to rebuild on every change.
 import { context, build } from 'esbuild';
@@ -45,6 +46,11 @@ function copyStatic() {
   mkdirSync(join(out, 'models', 'roster'), { recursive: true });
   for (const file of readdirSync(join(root, 'models', 'roster'))) {
     if (file.endsWith('.glb')) copyFileSync(join(root, 'models', 'roster', file), join(out, 'models', 'roster', file));
+  }
+  // Grace's call portraits (js/hud.js shows them), cut from her emotion sheet
+  mkdirSync(join(out, 'images', 'grace'), { recursive: true });
+  for (const file of readdirSync(join(root, 'images', 'grace'))) {
+    if (file.endsWith('.jpg')) copyFileSync(join(root, 'images', 'grace', file), join(out, 'images', 'grace', file));
   }
   // the soundtrack (js/audio.js plays it)
   mkdirSync(join(out, 'audio'), { recursive: true });

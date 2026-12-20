@@ -24,7 +24,7 @@ host runs, with one player.
 | js/horde.js | Every hotdog kind: states, chasing, attack slots (3 on a player at once), the spawner |
 | js/specials.js | Lasso, Wiener Dog, Bomber, Sniper, Sizzle and the Chili Dogfather's moves |
 | js/director.js | Stages, objectives, peaks and lulls, the cart, taxis, train, ferry, boss, checkpoints, wipes |
-| js/drinks.js, js/grace.js | Solo drink calls and their reasons; Grace's lines (all DRAFT) |
+| js/drinks.js, js/grace.js | Solo drink calls and their reasons; Grace's lines (all DRAFT), each with a mood for her call portrait (images/grace/, Dec 20) |
 | js/combat.js | Groom kit, plus mash-E escapes, Liquid Courage (C) and I Do (Q) |
 | js/sim.js | Shared world: players, horde, combat, director, hazards, snapshots (solo = a co-op host with one player) |
 | js/game.js | Rendering, viewmodel, effects, input, HUD, events → sounds. Hotdog walk clips run at each dog's drawn ground speed (GAIT, Dec 17: not a Groom-approved number) |

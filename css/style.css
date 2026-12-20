@@ -512,6 +512,72 @@ kbd {
 #hud-sub b { color: #f2a6c8; }
 #hud-sub b.other { color: #ffcf3a; }
 
+/* Grace's phone call (js/hud.js grace()): small, and up only while she talks.
+   Top right, under the hotdog count; on a phone or a small window the compact
+   strip under the objective, with her line in it. */
+#hud-call {
+  position: absolute; top: 96px; right: 32px; width: 168px; padding: 5px;
+  display: grid; grid-template-areas: "head" "status" "face"; gap: 4px;
+  background: rgba(10, 14, 22, 0.82); border: 2px solid #56637a; border-radius: 4px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+  font: 600 11px/1.2 'JetBrains Mono', ui-monospace, monospace; color: #e9edf2; text-transform: uppercase;
+  pointer-events: none; opacity: 0; visibility: hidden; transform: translateY(-6px);
+  transition: opacity 0.3s, transform 0.3s, visibility 0s 0.3s;
+}
+#hud-call.on { opacity: 1; visibility: visible; transform: none; transition: opacity 0.18s, transform 0.18s; }
+.call-head { grid-area: head; display: flex; align-items: center; gap: 5px; padding-bottom: 4px; border-bottom: 1px solid rgba(255, 255, 255, 0.14); white-space: nowrap; }
+.call-icon { width: 13px; height: 13px; flex: none; fill: #5fd16a; }
+.call-status { grid-area: status; display: flex; align-items: center; gap: 5px; font-size: 9px; white-space: nowrap; }
+.call-signal { display: inline-flex; align-items: flex-end; gap: 1px; height: 9px; }
+.call-signal i { width: 2px; background: #5fd16a; }
+.call-signal i:nth-child(1) { height: 3px; } .call-signal i:nth-child(2) { height: 5px; } .call-signal i:nth-child(3) { height: 7px; } .call-signal i:nth-child(4) { height: 9px; }
+.call-tag.ok { color: #7ddc6a; } .call-tag.bad { color: #ff5a4a; } .call-tag.warn { color: #ffcf3a; } .call-tag.love { color: #f2a6c8; }
+.call-time { margin-left: auto; color: #cfd6df; }
+.call-face { grid-area: face; position: relative; aspect-ratio: 372 / 326; overflow: hidden; background: #1b2430; }
+.call-face img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* the viewfinder corners */
+.call-face::after {
+  content: ''; position: absolute; inset: 5px; pointer-events: none; --c: rgba(220, 235, 255, 0.55);
+  background:
+    linear-gradient(var(--c), var(--c)) left top / 10px 1px no-repeat, linear-gradient(var(--c), var(--c)) left top / 1px 10px no-repeat,
+    linear-gradient(var(--c), var(--c)) right top / 10px 1px no-repeat, linear-gradient(var(--c), var(--c)) right top / 1px 10px no-repeat,
+    linear-gradient(var(--c), var(--c)) left bottom / 10px 1px no-repeat, linear-gradient(var(--c), var(--c)) left bottom / 1px 10px no-repeat,
+    linear-gradient(var(--c), var(--c)) right bottom / 10px 1px no-repeat, linear-gradient(var(--c), var(--c)) right bottom / 1px 10px no-repeat;
+}
+/* her voice: a waveform across the bottom while she talks */
+.call-wave { position: absolute; left: 20%; right: 20%; bottom: 7%; height: 20%; display: flex; align-items: center; justify-content: center; gap: 2px; }
+.call-wave i { flex: 1; max-width: 3px; height: 100%; border-radius: 2px; background: #7fe7ff; box-shadow: 0 0 4px rgba(127, 231, 255, 0.7); transform: scaleY(0.15); }
+#hud-call.on .call-wave i { animation: call-wave 0.42s ease-in-out infinite alternate; }
+.call-wave i:nth-child(3n) { animation-duration: 0.31s !important; }
+.call-wave i:nth-child(3n + 1) { animation-duration: 0.53s !important; animation-delay: -0.2s !important; }
+.call-wave i:nth-child(4n) { animation-delay: -0.12s !important; }
+.call-wave i:nth-child(5n + 2) { animation-duration: 0.37s !important; animation-delay: -0.3s !important; }
+@keyframes call-wave { from { transform: scaleY(0.15); } to { transform: scaleY(1); } }
+.call-line { display: none; grid-area: line; }
+
+/* compact: a strip under the objective, her line beside her face */
+#hud-call.compact {
+  right: auto; left: 50%; width: min(400px, 50vw); padding: 4px 10px 4px 4px; gap: 1px 8px;
+  grid-template-columns: 50px 1fr; grid-template-areas: "face head" "face line"; align-items: start;
+  transform: translate(-50%, -6px);
+}
+#hud-call.compact.on { transform: translate(-50%, 0); }
+#hud-call.compact .call-status { display: none; }
+#hud-call.compact .call-head { padding: 0; border: none; font-size: 9px; color: #ffcf3a; }
+#hud-call.compact .call-icon { width: 10px; height: 10px; }
+#hud-call.compact .call-face { width: 50px; height: 50px; aspect-ratio: auto; }
+#hud-call.compact .call-face img { transform: scale(1.7); transform-origin: 56% 28%; }
+#hud-call.compact .call-face::after { inset: 3px; }
+#hud-call.compact .call-wave { left: 10%; right: 10%; bottom: 4%; height: 22%; gap: 1px; }
+#hud-call.compact .call-wave i { max-width: 2px; }
+#hud-call.compact .call-wave i:nth-child(n + 11) { display: none; }
+#hud-call.compact .call-line { display: block; font: 600 14px/1.15 var(--font); text-transform: none; color: #fff; }
+@media (max-width: 480px) {
+  #hud-call.compact { width: 88vw; grid-template-columns: 42px 1fr; }
+  #hud-call.compact .call-face { width: 42px; height: 42px; }
+  #hud-call.compact .call-line { font-size: 13px; }
+}
+.exploring #hud-call { display: none !important; }
+
 #hud-drink { position: absolute; top: 30%; left: 0; right: 0; text-align: center; text-shadow: 0 2px 6px #000; }
 #hud-drink .drink-kind { font-size: 64px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: #ffcf3a; }
 #hud-drink.shot .drink-kind { color: #ff5a4a; }

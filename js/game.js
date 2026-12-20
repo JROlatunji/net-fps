@@ -1913,12 +1913,12 @@ export class Game {
                   ? champagne(this.combat.role)?'Hit enemies to build bubbles. Pop at 3 to 10. Go over 10 and it blows!':`Hit enemies to charge ${roles[this.combat.role][0]}. Use ${roles[this.combat.role][1]} at 3 or more!`
                   : text.replace(/\bE\b/g, 'Attack');
             }
-            this.hud.say(line[0], text);
+            this.hud.say(line[0], text, line[2]);
           }
           break;
         }
-        case 'radio':
-          this.hud.say('Grace', e.text);
+        case 'radio': // (an older host's detour call)
+          this.hud.say('Grace', e.text, 'determined');
           break;
         case 'horn':
           this.sound.sfx('horn');

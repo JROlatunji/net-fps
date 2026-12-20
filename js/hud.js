@@ -1,14 +1,32 @@
 import { chargeIcon } from './charge-icons.js';
 import { DRINKING } from './drinks.js';
+import { MOODS } from './grace.js';
 // The in-game HUD (markup in index.html, styles in css/style.css): health,
 // the weapon and its corks, the kill counter, the crosshair's
 // hit flash, the "Horde incoming" warning, the E prompt, the hurt flash and
 // the down overlay; and for Milestone 2 the objective (with its timer and the
 // cart's or boss's bar), Grace's subtitles, drink calls and the tally,
-// section title cards, the Cheers break, a letterbox (unused since the intro became played) and the fade,
+// section title cards, Grace's phone call (her portrait, by mood, in a small
+// panel while she talks), the Cheers break, a letterbox (unused since the intro became played) and the fade,
 // and the Liquid Courage / I Do state. game.js calls it; it only changes the page.
 
 const $ = (id) => document.getElementById(id);
+
+// Grace's call: her portraits (images/grace/, cut from her emotion sheet) and
+// the sheet's comms tag for each mood
+const face = (mood) => `images/grace/${mood}.jpg`;
+const TAGS = {
+  calm: ['Normal', 'ok'],
+  panicked: ['Urgent', 'bad'],
+  determined: ['Intel', 'ok'],
+  angry: ['Exasperated', 'warn'],
+  shocked: ['Alert', 'bad'],
+  relieved: ['Relieved', 'love'],
+};
+// how long a line stays up: long enough to read, never long
+const readTime = (text) => Math.min(5200, Math.max(2600, 1800 + text.length * 55));
+// a phone, or a small or upright window: the compact call
+const COMPACT = '(max-width: 760px), (max-height: 560px), (orientation: portrait)';
 
 export class Hud {
   constructor() {
@@ -33,6 +51,18 @@ export class Hud {
       this[`$${id.replace(/-(.)/g, (_, c) => c.toUpperCase())}`] = $(`hud-${id}`);
     }
     this.subTimer = null;
+    this.subGrace = false;
+    for (const id of ['call', 'call-img', 'call-tag', 'call-time', 'call-line']) {
+      this[`$${id.replace(/-(.)/g, (_, c) => c.toUpperCase())}`] = $(`hud-${id}`);
+    }
+    this.callTimer = null;
+    this.callNext = null;
+    this.callNextTimer = null;
+    this.callBusy = 0;
+    this.callT0 = 0;
+    this.clockTimer = null;
+    // (her six portraits, loaded up front so a call never opens on a blank frame)
+    this.faces = MOODS.map((m) => Object.assign(new Image(), { src: face(m) }));
     this.drinkTimer = null;
     this.drinkQueue = [];
     // (the Drinks tally in the corner is hidden while drinking is switched off)
@@ -60,14 +90,96 @@ export class Hud {
     if (this.changed('objbarBoss', boss)) this.$objbar.classList.toggle('boss', boss);
   }
 
-  // Grace's (or anyone's) line, for a few seconds
-  say(who, text) {
-    this.$subWho.textContent = `${who}:`;
-    this.$subWho.classList.toggle('other', who !== 'Grace');
+  // Someone's line, for a few seconds. Grace's come by phone: see grace().
+  say(who, text, mood) {
+    if (who === 'Grace') return this.grace(text, mood);
+    this.hangUp(); // (her call closes while someone else talks; a line of hers that's waiting still comes)
+    this.subtitle(`${who}:`, text, true, Math.max(3000, text.length * 65));
+  }
+
+  subtitle(who, text, other, ms) {
+    this.$subWho.textContent = who;
+    this.$subWho.classList.toggle('other', other);
     this.$subText.textContent = text;
     this.$sub.classList.remove('hidden');
+    this.subGrace = !other;
     clearTimeout(this.subTimer);
-    this.subTimer = setTimeout(() => this.$sub.classList.add('hidden'), Math.max(3000, text.length * 65));
+    this.subTimer = setTimeout(() => this.$sub.classList.add('hidden'), ms);
+  }
+
+  // Grace on the phone: her portrait for the mood in a small panel (top
+  // right; on a phone or a small window, a strip under the objective with
+  // the line in it), the line as a subtitle, gone again once it's read. One
+  // call at a time: a line that comes while she's still mid-sentence waits
+  // (only the newest), unless it's urgent (panicked or shocked), which cuts in
+  // over anything but another urgent line.
+  grace(text, mood = 'calm') {
+    if (!MOODS.includes(mood)) mood = 'calm';
+    const now = performance.now();
+    const urgent = mood === 'panicked' || mood === 'shocked';
+    if (now < this.callBusy && (!urgent || this.callUrgent)) {
+      this.callNext = [text, mood];
+      this.waitForCall(now);
+      return;
+    }
+    const ms = readTime(text);
+    this.callBusy = now + Math.min(ms, 1400 + text.length * 35);
+    this.callUrgent = urgent;
+    if (this.callNext) this.waitForCall(now);
+    const [tag, tone] = TAGS[mood];
+    const c = this.$call;
+    c.dataset.mood = mood;
+    this.$callImg.src = face(mood);
+    this.$callTag.textContent = `[Comms: ${tag}]`;
+    this.$callTag.className = `call-tag ${tone}`;
+    this.$callLine.textContent = text;
+    // (where it sits: on a phone or in a small window the compact strip, under the objective)
+    const compact = document.body.classList.contains('touch-playing') || matchMedia(COMPACT).matches;
+    c.classList.toggle('compact', compact);
+    if (compact) {
+      const below = this.$section.parentElement.getBoundingClientRect().bottom;
+      c.style.top = `${Math.round(below + 6)}px`;
+      this.$sub.classList.add('hidden');
+      clearTimeout(this.subTimer);
+    } else {
+      c.style.top = '';
+      this.subtitle('Grace (via cell):', `“${text}”`, false, ms);
+    }
+    this.callT0 ||= now;
+    this.tick();
+    clearInterval(this.clockTimer);
+    this.clockTimer = setInterval(() => this.tick(), 1000);
+    c.classList.remove('hidden');
+    void c.offsetWidth;
+    c.classList.add('on');
+    clearTimeout(this.callTimer);
+    this.callTimer = setTimeout(() => this.hangUp(), ms);
+  }
+
+  waitForCall(now) {
+    clearTimeout(this.callNextTimer);
+    this.callNextTimer = setTimeout(() => {
+      const next = this.callNext;
+      this.callNext = null;
+      if (next) this.grace(...next);
+    }, Math.max(0, this.callBusy - now));
+  }
+
+  tick() {
+    const s = Math.floor((performance.now() - this.callT0) / 1000);
+    this.$callTime.textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+  }
+
+  // The call panel fades out (and her subtitle with it)
+  hangUp() {
+    clearTimeout(this.callTimer);
+    clearInterval(this.clockTimer);
+    this.callBusy = 0;
+    this.$call.classList.remove('on');
+    if (this.subGrace) {
+      clearTimeout(this.subTimer);
+      this.$sub.classList.add('hidden');
+    }
   }
 
   // A drink call: SIP or SHOT with why, one after another if they pile up
@@ -140,7 +252,14 @@ export class Hud {
   }
 
   show() { this.root.classList.remove('hidden'); }
-  hide() { this.root.classList.add('hidden'); }
+  hide() {
+    this.root.classList.add('hidden');
+    // (out of the game: no call left open or waiting, and the next game's call clock starts at 00:00)
+    clearTimeout(this.callNextTimer);
+    this.callNext = null;
+    this.hangUp();
+    this.callT0 = 0;
+  }
 
   // (only touches the page when a value changes)
   changed(key, value) {
