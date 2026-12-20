@@ -513,10 +513,11 @@ kbd {
 #hud-sub b.other { color: #ffcf3a; }
 
 /* Grace's phone call (js/hud.js grace()): small, and up only while she talks.
-   Top left (her line is the subtitle); on a phone or a small window a smaller
-   panel, under the pause button and clear of the objective (hud.js sets top). */
+   Top right, under the hotdog count (her line is the subtitle); on a phone or
+   a small window a smaller panel, under what's top right and clear of the
+   objective (hud.js sets top). She faces in, toward the middle of the screen. */
 #hud-call {
-  position: absolute; top: 28px; left: calc(32px + env(safe-area-inset-left)); width: 168px; padding: 5px;
+  position: absolute; top: 96px; right: calc(32px + env(safe-area-inset-right)); width: 168px; padding: 5px;
   display: grid; grid-template-areas: "head" "status" "face"; gap: 4px;
   background: rgba(10, 14, 22, 0.82); border: 2px solid #56637a; border-radius: 4px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
   font: 600 11px/1.2 'JetBrains Mono', ui-monospace, monospace; color: #e9edf2; text-transform: uppercase;
@@ -533,7 +534,7 @@ kbd {
 .call-tag.ok { color: #7ddc6a; } .call-tag.bad { color: #ff5a4a; } .call-tag.warn { color: #ffcf3a; } .call-tag.love { color: #f2a6c8; }
 .call-time { margin-left: auto; color: #cfd6df; }
 .call-face { grid-area: face; position: relative; aspect-ratio: 372 / 326; overflow: hidden; background: #1b2430; }
-.call-face img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.call-face img { display: block; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
 /* the viewfinder corners */
 .call-face::after {
   content: ''; position: absolute; inset: 5px; pointer-events: none; --c: rgba(220, 235, 255, 0.55);
@@ -554,14 +555,14 @@ kbd {
 @keyframes call-wave { from { transform: scaleY(0.15); } to { transform: scaleY(1); } }
 
 /* compact: the same panel, smaller */
-#hud-call.compact { left: calc(16px + env(safe-area-inset-left)); width: 124px; padding: 4px; gap: 3px; border-width: 1px; }
-#hud-call.compact .call-head { font-size: 8.5px; gap: 3px; padding-bottom: 3px; }
+#hud-call.compact { right: calc(16px + env(safe-area-inset-right)); width: 112px; padding: 4px; gap: 3px; border-width: 1px; }
+#hud-call.compact .call-head { font-size: 7.5px; gap: 3px; padding-bottom: 3px; }
 #hud-call.compact .call-icon { width: 10px; height: 10px; }
-#hud-call.compact .call-status { font-size: 7.5px; gap: 3px; }
+#hud-call.compact .call-status { font-size: 6.5px; gap: 3px; }
 #hud-call.compact .call-face::after { inset: 3px; }
 #hud-call.compact .call-wave i:nth-child(n + 12) { display: none; }
 .exploring #hud-call { display: none !important; }
-/* (on a phone her subtitle stays narrower than the screen, clear of the call panel on the left) */
+/* (on a phone her subtitle stays narrower than the screen, clear of the call panel) */
 body.touch-playing #hud-sub { max-width: min(520px, 60vw); }
 
 #hud-drink { position: absolute; top: 30%; left: 0; right: 0; text-align: center; text-shadow: 0 2px 6px #000; }

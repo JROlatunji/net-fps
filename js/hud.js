@@ -111,7 +111,7 @@ export class Hud {
   }
 
   // Grace on the phone: her portrait for the mood in a small panel (top
-  // left; smaller on a phone or a small window), the line as a subtitle, gone again once it's read. One
+  // right; smaller on a phone or a small window), the line as a subtitle, gone again once it's read. One
   // call at a time: a line that comes while she's still mid-sentence waits
   // (only the newest), unless it's urgent (panicked or shocked), which cuts in
   // over anything but another urgent line.
@@ -134,12 +134,19 @@ export class Hud {
     this.$callImg.src = face(mood);
     this.$callTag.textContent = `[Comms: ${tag}]`;
     this.$callTag.className = `call-tag ${tone}`;
-    // (where it sits: top left; on a phone or in a small window smaller, under
-    // the pause button and below the objective, so it covers neither)
+    // (where it sits: top right; on a phone or in a small window smaller, below
+    // whatever is up there (the objective, the hotdog count, a phone's meter),
+    // so it covers none of them)
     const compact = document.body.classList.contains('touch-playing') || matchMedia(COMPACT).matches;
     c.classList.toggle('compact', compact);
-    const below = this.$section.parentElement.getBoundingClientRect().bottom;
-    c.style.top = compact ? `${Math.round(Math.max(116, below + 8))}px` : '';
+    if (compact) {
+      let below = 0;
+      for (const e of [this.$section.parentElement, ...document.querySelectorAll('.hud-top-right, .hud-bottom-right')]) {
+        const r = e?.getBoundingClientRect?.();
+        if (r && r.height > 0 && r.top < innerHeight / 3) below = Math.max(below, r.bottom);
+      }
+      c.style.top = `${Math.round(below + 8)}px`;
+    } else c.style.top = '';
     this.subtitle('Grace (via cell):', `“${text}”`, false, ms);
     this.callT0 ||= now;
     this.tick();
