@@ -1,4 +1,4 @@
-import { descriptions } from './party.js';
+import { Lineup } from './lineup.js';
 import { ServerBrowser, REGIONS } from './servers.js';
 
 const FORMAT = {
@@ -21,7 +21,7 @@ export const CHARACTERS = [
 
 // Screen stack for the menus: push() opens a sub-screen, back() returns to the previous one.
 export class UI {
-  constructor({ settings, onSolo, onResume, onQuit, onSettingsChange, onHost, onJoin, browse, onRoomHost, onRoomJoin }) {
+  constructor({ game, settings, onSolo, onResume, onQuit, onSettingsChange, onHost, onJoin, browse, onRoomHost, onRoomJoin }) {
     this.root = document.getElementById('menus');
     this.screens = new Map([...this.root.querySelectorAll('.screen')].map((el) => [el.dataset.screen, el]));
     this.stack = [];
@@ -84,8 +84,15 @@ export class UI {
 
     // The wedding party character, picked on the mode screen (saved with the settings)
     const pick = this.root.querySelector('[data-char-pick]');
-    const kit = this.root.querySelector("[data-kit-label]");
-    kit.textContent = descriptions[settings.character] ?? "Choose a character";
+    this.lineup = game.lineup = new Lineup(game, this.screens.get('mode'), CHARACTERS);
+    const select = (id) => {
+      for (const b of pick.children) {
+        const selected = b.dataset.char === id;
+        b.classList.toggle('on', selected);
+        b.setAttribute('aria-pressed', selected);
+      }
+      this.lineup.select(id);
+    };
     for (const [id, label] of CHARACTERS) {
       const button = document.createElement('button');
       button.type = 'button';
@@ -94,14 +101,14 @@ export class UI {
       button.dataset.char = id;
       button.addEventListener('click', () => {
         settings.character = id;
-        kit.textContent = descriptions[id];
-        for (const b of pick.children) b.classList.toggle('on', b.dataset.char === id);
+        select(id);
         onSettingsChange(settings);
       });
-      button.classList.toggle('on', settings.character === id);
+
       pick.append(button);
     }
 
+    select(settings.character);
     const nameInput = this.screens.get('settings').querySelector('input[name="playerName"]');
     nameInput.value = settings.playerName;
     nameInput.addEventListener('input', () => {
@@ -158,8 +165,9 @@ export class UI {
 
   render() {
     const current = this.current;
+    this.lineup.visible = current === 'mode';
     for (const [name, el] of this.screens) el.classList.toggle('active', name === current);
     this.root.classList.toggle('visible', current !== null);
-    if (current) this.screens.get(current).querySelector('.menu-list button, .mode-card, .btn')?.focus({ preventScroll: true });
+    if (current) this.screens.get(current).querySelector(current === 'mode' ? '.char-btn.on' : '.menu-list button, .mode-card, .btn')?.focus({ preventScroll: true });
   }
 }

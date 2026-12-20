@@ -791,3 +791,86 @@ body.touch-playing #hud-down .down-title { font-size: 48px; }
 #tables.tv span {max-width:19vw;margin:5px auto;text-align:left}
 body.touch-playing #tables {width:49vw;margin-left:50%;transform:translateX(-50%);font-size:10px}
 body.touch-playing #tables:not(.chart) div {white-space:nowrap;min-width:0;overflow:hidden}
+
+/* Wedding party selection. The central window sits over the live game canvas. */
+.screen.lineup {
+  --gold:#ffbc53; --paper:#fff4df;
+  padding: max(12px, env(safe-area-inset-top)) max(3vw,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(3vw,env(safe-area-inset-left));
+  align-items:safe center; justify-content:center; overflow:auto;
+  background:linear-gradient(90deg,#10131d 0%,transparent 34% 66%,#10131d 100%);
+}
+.lineup-grid { width:min(1150px,100%);display:grid;grid-template-columns:24fr 43fr 33fr;grid-template-rows:auto min(65vh,590px) auto;gap:clamp(10px,2.5vh,28px) 2vw;align-items:stretch;color:var(--paper) }
+.lineup header,.lineup footer {grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.lineup header {border-bottom:1px solid #ffffff26;padding-bottom:1.5vh}
+.lineup h2,.lineup h3 {text-transform:uppercase;line-height:1.02;font-weight:800;letter-spacing:-.035em}
+.lineup h2 { font-size:clamp(25px,4.5vh,47px) }
+.lineup h3 { font-size:clamp(26px,min(3.3vw,5vh),50px) }
+.lineup .char-list {display:grid;grid-template-rows:repeat(7,1fr);gap:clamp(4px,1vh,10px);counter-reset:guest}
+.lineup .char-btn {counter-increment:guest;text-align:left;display:flex;gap:1vw;align-items:center;padding:0 1vw;font-size:clamp(14px,1.45vw,20px);line-height:1.1;color:#ced3df;border-left:3px solid #343e52;background:#1a202df2}
+.lineup .char-btn:before{content:counter(guest,decimal-leading-zero);font: bold 12px monospace;opacity:.7}
+.lineup .char-btn.on{background:var(--gold);border-color:var(--gold);color:#171522}
+.lineup button:is(:hover,:focus-visible){outline:2px solid var(--gold);outline-offset:1px}
+.turntable {position:relative;min-width:0;display:grid;grid-template-rows:1fr auto;border:1px solid #ffffff1f;border-radius:6px;overflow:hidden}
+.spin {touch-action:none;cursor:grab;outline-offset:-4px}
+.spin:active {cursor:grabbing}
+.model-error {position:absolute;top:40%;width:100%;text-align:center}
+.turn-tools {display:flex;align-items:center;justify-content:center;gap:12px;background:#10121b;font:600 12px var(--font);text-transform:uppercase;letter-spacing:.14em;color:#ced3df}
+.turn-tools button{background:none;border:none;color:var(--gold);font:26px/1 sans-serif;width:44px;height:40px}
+.lineup .loadout {display:flex;flex-direction:column;justify-content:center;gap:clamp(8px,2.3vh,22px)}
+.lineup .eyebrow {display:block;color:var(--gold);font:bold 12px monospace;margin-bottom:7px}
+.lineup .move {text-align:left;border:1px solid #ffffff26;border-radius:5px;background:#1b2130ed;position:relative;display:grid;gap:5px;padding:clamp(10px,1.8vh,20px)}
+.lineup .move small {font:bold 11px monospace;text-transform:uppercase;letter-spacing:.16em;color:#8be9da}
+.lineup .move[data-move=special] small {color:var(--gold)}
+.lineup .move strong {font-size:clamp(18px,2.65vh,26px);line-height:1.1;padding-right:24px}
+.lineup .move:after {content:"▶";position:absolute;right:12px;top:12px;color:var(--gold);font-size:14px}
+.lineup .move.playing {border-color:var(--gold);background:#382b20}
+.lineup .move span,.charge-tip {font-size:clamp(14px,1.9vh,18px);line-height:1.28;color:#bbc5d6;font-weight:500}
+.lineup .charge-tip {color:#ffd79b}
+.lineup footer .mode-card {flex:1;display:flex;align-items:center;justify-content:space-between;background:#202736;color:white;font-weight:bold;text-transform:uppercase;font-size:clamp(17px,2.7vh,25px);padding:1.55vh 2vw}
+.lineup footer .mode-card:last-child {background:var(--gold);color:#151522}
+.lineup footer span {font-size:clamp(12px,1.9vh,16px);font-weight:600;text-transform:none}
+@media(max-height:620px) and (min-width:651px), (max-height:620px) and (orientation:landscape){
+ .screen.lineup {padding-top:max(5px,env(safe-area-inset-top));padding-bottom:max(5px,env(safe-area-inset-bottom))}
+ .lineup-grid {grid-template-rows:auto max(202px,min(67vh,100vh - 112px)) auto;gap:8px 1.6vw}
+ .lineup .btn{padding:5px 12px;font-size:14px}
+ .lineup .loadout{gap:6px}
+ .lineup .eyebrow{margin-bottom:3px;font-size:10px}
+ .lineup h3{font-size:clamp(17px,2.6vw,24px)}
+ .lineup .move{padding:7px 10px;gap:2px}
+ .lineup .move small{font-size:9px}
+ .lineup .move strong{font-size:16px}
+ .lineup .move span,.lineup .charge-tip{font-size:12px;line-height:1.18}
+ .turn-tools button{height:30px}
+ .lineup .char-btn{font-size:clamp(12px,1.7vw,15px)}
+ .lineup .char-btn:before{font-size:10px}
+}
+@media(max-width:650px) and (orientation:portrait), (max-width:650px) and (min-height:621px){
+ .screen.lineup{background:transparent}
+ .lineup-grid {grid-template-columns:42fr 58fr;grid-template-rows:auto max(280px,39vh) auto auto;gap:10px}
+ .lineup .btn{padding:7px 12px}
+ .lineup .char-list {gap:4px}
+ .lineup .char-btn {padding:0 6px;font-size:13px;gap:6px}
+ .lineup .char-btn:before {font-size:10px}
+ .turn-tools{gap:1px;font-size:10px;letter-spacing:.04em}
+ .lineup .loadout{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ .guest-title,.charge-tip{grid-column:1/-1}
+ .lineup .guest-title {display:flex;flex-direction:row-reverse;justify-content:space-between;align-items:center}
+ .lineup .eyebrow{font-size:10px;margin:0}
+ .lineup h3{font-size:22px}
+ .lineup .move{padding:10px;align-content:start}
+ .lineup .move strong{font-size:16px;padding:0}
+ .lineup .move span,.lineup .charge-tip{font-size:13px}
+ .lineup footer{gap:8px}
+ .lineup footer .mode-card{gap:4px;font-size:16px}
+}
+@media (max-height:360px) and (orientation:landscape), (max-width:640px) and (orientation:landscape){
+ .lineup .guest-title{display:flex;flex-direction:row-reverse;align-items:center;justify-content:space-between}
+ .lineup .eyebrow{font-size:8px;letter-spacing:0;margin:0}
+ .lineup h3{font-size:14px}
+ .lineup .move{padding:5px;gap:1px}
+ .lineup .move strong{font-size:14px;padding-right:0}
+ .lineup .move:after{font-size:10px;top:3px;right:4px}
+ .lineup .move span,.lineup .charge-tip{font-size:11px}
+ .turn-tools{gap:0;font-size:10px;letter-spacing:0}
+ .lineup .char-btn:before{display:none}
+}

@@ -78,6 +78,7 @@ const loadP2p = () => (p2pModule ??= import('./p2p.js').catch((error) => {
 const playerName = () => settings.playerName.trim() || 'Player';
 
 const ui = new UI({
+  game,
   settings,
   onSolo: startSolo,
   onResume: resume,

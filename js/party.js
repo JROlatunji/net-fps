@@ -11,13 +11,3 @@ export const roles = {
 export const champagne = (id) => id === 'bestman' || id === 'groom';
 export const throws = (id) => id === 'photo' || id === 'crasher';
 export const flight = 0.55;
-
-export const descriptions = {
-  groom: 'Bottle smash → Champagne Pop',
-  bestman: 'Bottle smash → Champagne Pop',
-  manager: 'Shield shove → Disapproving Glare freezes enemies',
-  crasher: 'Bottle swing → Beer grenade',
-  photo: 'Light rings → Film reel trap',
-  dj: 'Microphone swing → Bass Drop in all directions',
-  caterer: 'Tomato bottle strike → Mustard squirt',
-};

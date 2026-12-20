@@ -140,8 +140,8 @@ export function partyEffect(game, e) {
   const shot = e.k === 'ringShot',
     role = shot ? 'photo' : e.role;
   const group = new T.Group(),
-    mat = new T.MeshBasicMaterial({ color: colors[role], transparent: true, side: T.DoubleSide, depthWrite: false });
-  const spray = role === 'caterer',
+    mat = new T.MeshBasicMaterial({ color: e.foam ? 0xfff2ba : colors[role], transparent: true, side: T.DoubleSide, depthWrite: false });
+  const spray = e.foam || role === 'caterer',
     cone = spray || role === 'manager';
   const geo = cone ? new T.RingGeometry(0.92, 1, 28, 1, pi / 2 - e.half, e.half * 2) : ring;
   for (let i = 0; i < (shot ? 3 : spray ? 6 : 4); i++) group.add(new T.Mesh(geo, mat));

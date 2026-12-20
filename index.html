@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
-  <link rel="stylesheet" href="css/style.css?v=bottles1">
+  <link rel="stylesheet" href="css/style.css?v=lineup1">
 </head>
 <body>
   <canvas id="game"></canvas>
@@ -116,30 +116,25 @@
       </div>
     </section>
 
-    <!-- Mode select -->
-    <section class="screen left" data-screen="mode">
-      <div class="menu-panel">
-        <div>
-          <p class="eyebrow">Play</p>
-          <h2 class="screen-title">Select mode</h2>
+    <section class="screen lineup" data-screen="mode" aria-label="Character select">
+      <div class="lineup-grid">
+        <header><h2>Choose your guest</h2><button class="btn" data-action="back">← Back</button></header>
+        <div class="char-list" data-char-pick aria-label="Wedding party"></div>
+        <div class="turntable">
+          <div class="spin" tabindex="0" role="slider" aria-label="Rotate character" aria-valuemin="0" aria-valuemax="359" aria-valuenow="0"></div>
+          <span class="model-error" hidden>Model unavailable</span>
+          <div class="turn-tools"><button aria-label="Rotate left">‹</button><span>Drag to rotate</span><button aria-label="Rotate right">›</button></div>
         </div>
-        <div class="char-pick">
-          <span class="field-label" data-kit-label aria-live="polite">Your character</span>
-          <div class="char-list" data-char-pick></div>
+        <div class="loadout" aria-live="polite">
+          <div class="guest-title"><span class="eyebrow"></span><h3></h3></div>
+          <button class="move" data-move="attack"><small>Attack</small><strong></strong><span></span></button>
+          <button class="move" data-move="special"><small>Special</small><strong></strong><span></span></button>
+          <p class="charge-tip"></p>
         </div>
-        <div class="mode-cards">
-          <button class="mode-card" data-action="solo">
-            <h3>Solo</h3>
-            <span class="tag">1 player</span>
-            <p>Escort the cake across New York to Liberty Island.</p>
-          </button>
-          <button class="mode-card" data-action="coop">
-            <h3>Co-op</h3>
-            <span class="tag">2–16 players</span>
-            <p>Host a game and share its room code, or join a friend's with theirs.</p>
-          </button>
-        </div>
-        <div><button class="btn" data-action="back">Back</button></div>
+        <footer>
+          <button class="mode-card" data-action="solo">Solo <span>1 player</span></button>
+          <button class="mode-card" data-action="coop">Co-op <span>2–16 players</span></button>
+        </footer>
       </div>
     </section>
 
@@ -366,6 +361,6 @@
 
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/main.js?v=bottles1"></script>
+  <script type="module" src="js/main.js?v=lineup1"></script>
 </body>
 </html>

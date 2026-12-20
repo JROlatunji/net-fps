@@ -1443,6 +1443,10 @@ export class Game {
     const now = performance.now();
     const dt = Math.min(this.clock.getDelta(), 0.05);
     this.time += dt;
+    if (this.lineup?.visible) {
+      this.lineup.draw(dt);
+      return;
+    }
 
     if (this.mode === 'attract') {
       this.city.visible = true;
@@ -2393,12 +2397,12 @@ export class Game {
   // Another player's body: the wedding party character they picked (the
   // Wedding Roster figure, cast.js), turned to face -Z as the game's figures
   // do. (If its model didn't load, nobody is drawn there, only their name.)
-  createAvatar(char) {
+  createAvatar(char, scene = this.scene, make = (o) => this.lambert(o)) {
     const group = new THREE.Group();
     const body = new THREE.Group();
     const id = PLAYER_IDS.includes(char) ? char : 'groom';
     const a = castModel(id);
-    const figure = a ? new CastFigure(a, (o) => this.lambert(o)) : null;
+    const figure = a ? new CastFigure(a, make) : null;
     const model = figure ? figure.root : new THREE.Group();
     if(figure)outfit(figure,id);
     model.rotation.y = Math.PI;
@@ -2407,7 +2411,7 @@ export class Game {
     const aim = new THREE.Group();
     aim.position.y = 1.4;
     group.add(body, aim);
-    this.scene.add(group);
+    scene.add(group);
     return { group, body, model, figure, aim, char, label: null, name: '', speed: 0, hurt: 0, down: 0, hp: null };
   }
 
