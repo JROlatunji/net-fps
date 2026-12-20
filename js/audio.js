@@ -13,6 +13,14 @@ const VERB = [0.16, 0.16, 0.14, 0.5, 0.06, 0.1]; // echo by section
 const VERB_UNDER = 0.42; // a cellar, a stairwell: you hear the ceiling
 const MAX_PLACED = 14; // placed sounds a quarter-second (a big fight's cap)
 const MUSIC_GAIN = 0.3; // the music at 100%, under the sounds (the track is mastered loud)
+// The music follows the fighting (Jamal, Dec 20): it starts the first time a
+// hotdog attacks, and fades away once nobody has attacked or been hit for a
+// while, then comes back, from where it left off, when the fighting does
+const ATTACKS = new Set(['windup', 'hurt', 'block', 'guardbreak', 'grab', 'lasso']); // a hotdog attacking
+const FIGHTING = new Set([...ATTACKS, 'hit', 'kill', 'down']); // ...or being hit
+const CALM = 8; // s with no fighting before the music fades
+const FADE_IN = 1;
+const FADE_OUT = 4;
 
 export class Sound {
   constructor() {
@@ -24,7 +32,13 @@ export class Sound {
     this.placed = 0;
     this.placedT = 0;
     this.musicLevel = 0.5; // Settings > Music, 0 to 1
-    this.music = null; // the looping source playing the soundtrack, once loaded
+    this.track = null; // the soundtrack, decoded ('loading' meanwhile)
+    this.music = null; // its source while it plays
+    this.musicFrom = 0; // where in the track it plays from next (s)
+    this.musicT0 = 0; // when the track's start would have played (context time)
+    this.started = false; // a hotdog has attacked
+    this.lastFight = -Infinity;
+    this.fadeEnd = 0; // when a fade-out finishes (0: not fading out)
   }
 
   // Browsers only allow audio after a user gesture, so call this from a click handler.
@@ -46,7 +60,8 @@ export class Sound {
       this.musicOut = this.ctx.createGain();
       this.musicOut.gain.value = 0;
       this.musicOut.connect(this.master);
-      this.startMusic();
+      this.loadMusic();
+      setInterval(() => this.followFight(), 250);
     }
     if (this.ctx.state === 'suspended') this.ctx.resume();
   }
@@ -60,15 +75,15 @@ export class Sound {
   setMusicVolume(level) {
     this.musicLevel = level;
     if (!this.musicOut) return;
-    this.musicOut.gain.setTargetAtTime(level * MUSIC_GAIN, this.ctx.currentTime, 0.1);
-    this.startMusic();
+    if (this.music && !this.fadeEnd) this.musicOut.gain.setTargetAtTime(level * MUSIC_GAIN, this.ctx.currentTime, 0.1);
+    this.loadMusic();
   }
 
-  // Load the soundtrack (once, the first time it's wanted), decode it and
-  // play it for good, fading in. Off (0), it isn't loaded at all.
-  startMusic() {
-    if (this.music || this.musicLevel <= 0 || !this.musicOut) return;
-    this.music = 'loading';
+  // Fetch and decode the soundtrack (once, when audio is first allowed, so
+  // it's ready for the first attack). Off (0), it isn't loaded at all.
+  loadMusic() {
+    if (this.track || this.musicLevel <= 0 || !this.musicOut) return;
+    this.track = 'loading';
     fetch(MUSIC_URL)
       .then((r) => {
         if (!r.ok) throw new Error(`${MUSIC_URL}: ${r.status}`);
@@ -77,21 +92,56 @@ export class Sound {
       // (the callback form too, for older Safari)
       .then((data) => new Promise((resolve, reject) => this.ctx.decodeAudioData(data, resolve, reject)?.catch?.(reject)))
       .then((buffer) => {
-        const src = this.ctx.createBufferSource();
-        src.buffer = buffer;
-        src.loop = true; // the whole file, round and round
-        src.connect(this.musicOut);
-        const t = this.ctx.currentTime + 0.05;
-        src.start(t);
-        this.musicOut.gain.cancelScheduledValues(t);
-        this.musicOut.gain.setValueAtTime(0, t);
-        this.musicOut.gain.linearRampToValueAtTime(this.musicLevel * MUSIC_GAIN, t + 1.5);
-        this.music = src;
+        this.track = buffer;
       })
       .catch((error) => {
         console.warn('music: not loaded', error);
-        this.music = null;
+        this.track = null;
       });
+  }
+
+  // Each event in the world (game.js): an attack starts the music, and any
+  // fighting keeps it going
+  fight(kind) {
+    if (!this.ctx || !FIGHTING.has(kind)) return;
+    if (ATTACKS.has(kind)) this.started = true;
+    if (this.started) this.lastFight = this.ctx.currentTime;
+  }
+
+  // Four times a second (from unlock on, menus and pauses too): fade the
+  // music in while there's fighting, out once it's been calm for CALM s, and
+  // stop it when it's out, keeping its place in the track for next time
+  followFight() {
+    if (!this.musicOut || typeof this.track?.getChannelData !== 'function') return;
+    const t = this.ctx.currentTime;
+    const g = this.musicOut.gain;
+    const fighting = this.started && t - this.lastFight < CALM;
+    if (fighting && (!this.music || this.fadeEnd)) {
+      if (!this.music) {
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.track;
+        src.loop = true; // the whole file, round and round
+        src.connect(this.musicOut);
+        src.start(t, this.musicFrom);
+        this.musicT0 = t - this.musicFrom;
+        this.music = src;
+      }
+      this.fadeEnd = 0;
+      g.cancelScheduledValues(t);
+      g.setValueAtTime(g.value, t);
+      g.linearRampToValueAtTime(this.musicLevel * MUSIC_GAIN, t + FADE_IN);
+    } else if (!fighting && this.music && !this.fadeEnd) {
+      this.fadeEnd = t + FADE_OUT;
+      g.cancelScheduledValues(t);
+      g.setValueAtTime(g.value, t);
+      g.linearRampToValueAtTime(0, this.fadeEnd);
+    } else if (this.fadeEnd && t >= this.fadeEnd) {
+      this.music.stop();
+      this.music.disconnect();
+      this.music = null;
+      this.fadeEnd = 0;
+      this.musicFrom = (t - this.musicT0) % this.track.duration;
+    }
   }
 
   noiseBurst(t, duration, type, frequency, peak) {
@@ -610,5 +660,5 @@ export class Sound {
 //
 // audio/titan-maw.mp3 (Dec 20, Jamal's ask: the MP3 as it is) is decoded
 // once, when audio is first allowed, and played start to finish, then from
-// the top again, for good.
+// the top again; it comes and goes with the fighting (fight, followFight).
 export const MUSIC_URL = 'audio/titan-maw.mp3';

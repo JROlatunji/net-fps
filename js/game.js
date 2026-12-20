@@ -1621,6 +1621,7 @@ export class Game {
       this.lastSeq = e.seq;
       // where this event's sounds come from: yours are in your head
       if (this.sound.place) this.sound.place(mine(e) || e.x === undefined ? null : e.x, e.z);
+      this.sound.fight?.(e.k); // the music follows the fighting (js/audio.js)
       switch (e.k) {
         case 'windup': {
           // the readable-horde test: a hotdog close by winding up is heard,
