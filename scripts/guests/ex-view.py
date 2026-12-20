@@ -47,11 +47,19 @@ for sign,l in sides:
  bone(sleeve,point(0,0,0),wrist)
  def cross(x,y,z,r,d,w):
   return [vert(point(x+r*u,y+d*v,z),w) for u,v in [(-.86,-.92),(.86,-.92),(1,0),(.83,.92),(-.83,.92),(-1,0)]]
- palm=[cross(0,0,-9,3.75,2.95,sleeve),cross(0,0,-1,3.24,2.35,sleeve),
-       cross(0,0,2,3.56,2,wrist),cross(.05,0,6.8,4.64,1.72,wrist),cross(.12,0,8.25,4.12,1.16 if maid else .88,wrist)]
+ if maid:
+  palm=[cross(0,0,-9,3.05,2.43,sleeve),cross(0,0,-1,2.51,1.87,sleeve),
+        cross(0,0,2,2.83,1.66,wrist),cross(.05,0,6.8,3.77,1.14,wrist),cross(.12,0,8.15,3.53,.96,wrist)]
+ else:
+  palm=[cross(0,0,-9,3.75,2.95,sleeve),cross(0,0,-1,3.24,2.35,sleeve),
+        cross(0,0,2,3.56,2,wrist),cross(.05,0,6.8,4.64,1.72,wrist),cross(.12,0,8.25,4.12,.88,wrist)]
  strip(palm,[(1,63),(5,12),(12,22),(23,45),(45,54),(54,61)],[126,93,71,32,12],True)
  # Two bending segments per digit. The nails sit on the back of the distal joint.
  for i,(x,y,z,length,spread) in enumerate([(-3,0,8.3,7.7,-.22),(-.88,0,8.6,8.45,-.07),(1.23,0,8.3,7.8,.09),(3.17,.2,7.9,6.35,.27),(-2.7,.6,2.65,7.6,-.72)]):
+  if maid:
+   x*=.84
+   spread*=.86
+   length*=1.04
   name=['Index','Middle','Ring','Little','Thumb'][i]
   base=name+l;tip=name+'Tip'+l
   def digit(t,dx=0,dy=0):
@@ -60,20 +68,25 @@ for sign,l in sides:
   rows=[]
   width=[1,.99,.95,.83,1.2][i]
   for t,r,w in [(-.10,1.24,wrist),(.51,1,base),(.86,.9,tip),(1,.68,tip)]:
+   if maid:r*=[.81,.8,.76,.71][len(rows)]
    rows.append([vert(digit(t,u*r*width,v*r),w) for u,v in [(-.88,-.85),(.88,-.85),(.91,.79),(-.91,.79)]])
   # The proximal ring stays embedded in the palm as the fingers curl.
   strip(rows,[(65,87)],[85,47,24,7],True)
-  n=1.03 if maid else 1+[.28,.34,.18,.24,.23][i]
-  ids=[vert(digit(t,u*width,d),tip) for t,u,d in [(.79,-.64,-.98),(.79,.64,-.98),(n,.43,-.53),(n-.065,-.09,-.61),(n-.012,-.49,-.55)]]
   if maid:
-   face(ids,[(114,84)]*5)
+   # Almond tips, with a narrow pearl edge on the rose manicure.
+   nail=[(.78,-.38,-.76),(.78,.38,-.76),(.92,.49,-.61),(1.07,.3,-.45),
+         (1.12,0,-.42),(1.07,-.3,-.45),(.92,-.49,-.61)]
+   face([vert(digit(t,u*width,d),tip) for t,u,d in nail],
+        [(66,124),(85,124),(86,111),(82,96),(76,92),(70,96),(65,111)])
    continue
+  n=1+[.28,.34,.18,.24,.23][i]
+  ids=[vert(digit(t,u*width,d),tip) for t,u,d in [(.79,-.64,-.98),(.79,.64,-.98),(n,.43,-.53),(n-.065,-.09,-.61),(n-.012,-.49,-.55)]]
   face(ids,[(113,50),(126,50),(126,4),(120,12),(113,5)])
   face([ids[0],ids[1],rows[-1][1],rows[-1][0]],[(113,50),(126,50),(126,54),(113,54)])
  if maid:
   rows=[cross(0,0,z,r,r*.9,sleeve) for z,r in [(-42,7),(-21,6),(-17,6.5),(-15,5.5),(-14,5.6)]]
   strip(rows,[(90,126)],[126,109,93,106,89])
-  strip([cross(0,0,-15,4.6,4,sleeve),palm[0]],[(5,56)],[126,109])
+  strip([cross(0,0,-15,3.83,3.3,sleeve),palm[0]],[(5,56)],[126,109])
   continue
  # Scalloped, torn wine-red sleeve hem and pleats.
  rows=[]

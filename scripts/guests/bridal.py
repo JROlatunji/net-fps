@@ -22,8 +22,8 @@ def model():
    for side in [-1,1]:
     solid([base,leaf(.76,.185*side,.09),tip],(i%2)+(side>0))
  # Wrist ribbon, bow and miniature pink roses
- strip([[vert((-21+3.83*sin(i*tau/10),43-3.12*cos(i*tau/10),-19+z),'Sleeve_L') for i in range(10)] for z in [-4,-2]],[(90,121)],[92,114])
- def corsage(x,y,d):return vert((-21+x,39.9-d,-22+y),'Sleeve_L')
+ strip([[vert((-21+3.04*sin(i*tau/10),43-2.44*cos(i*tau/10),-19+z),'Sleeve_L') for i in range(10)] for z in [-4,-2]],[(90,121)],[92,114])
+ def corsage(x,y,d):return vert((-21+x,40.55-d,-22+y),'Sleeve_L')
  leaves(corsage,8,4.1)
  for x,y,r in [(-1,.2,2.15),(1.4,-.4,1.58)]:
   roses(lambda u,v,w:corsage(x+u,y+v,w+.7),r)
@@ -75,12 +75,12 @@ def animate(key,ctx):
      q=ry(a+t)@rx(-roll)
     else:
      X,Y,Z=-21-3*recoil+7*lift,43+6*lift,-17+.53*t+4*lift
-     q=ry(26-8*lift)@rx(-28)@rz(-10)
+     q=ry(28-8*lift)@rx(-18)@rz(-15)
     key('Wrist'+l,q,(X-side*21,Y-43,Z+19))
     direction=Vector((side*43-X,14-Y,-44-Z))
     key('Sleeve'+l,q.inverted()@Vector((0,0,-1)).rotation_difference(direction.normalized()))
     for j,n in enumerate(['Index','Middle','Ring','Little','Thumb']):
-     curl=grip if side>0 else .31+.12*recoil-.14*lift+.025*t
+     curl=grip if side>0 else [.15,.21,.28,.37,.24][j]+.1*recoil-.09*lift+.024*t
      if j==4:
       key(n+l,ry(side*(32*curl-5))@rx(-curl*28))
       key(n+'Tip'+l,ry(side*24*curl)@rx(-38*curl))

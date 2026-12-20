@@ -31,6 +31,17 @@ for x in [9,24,39,54]:
  d.line([(x,22),(32+(x-32)*.52,59)],'#e39c80',2)
  d.line([(x+2,22),(32+(x-32)*.52+2,60)],'#ffc59f',2)
 if '--maid' in sys.argv:
+ # Keep the fingers and knuckles softly shaded at small screen sizes.
+ for y in range(128):
+  for x in range(88):
+   if x>=64 and y>=90:continue
+   v=int(5-abs(x-(32 if x<64 else 76))*(.46 if x<64 else 1.35)+rng.randrange(-3,4))
+   im.putpixel((x,y),(244+v,184+v,153+v))
+ d.rectangle((64,90,87,127),'#b53b5c')
+ d.ellipse((65,91,86,123),'#ed7387')
+ d.ellipse((69,96,81,119),'#ffacb3')
+ d.line([(67,98),(76,101),(84,98)],'#ffede2',3)
+ d.line([(71,105),(71,113)],'#fff1dc',2)
  # Satin pleats and the two rose tiles, with curling, offset petal margins.
  for x in range(88,128):
   for y in range(128):
