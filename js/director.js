@@ -403,9 +403,10 @@ export function stepDirector(world, dt) {
     }
     return;
   }
-  doors(world, d, standing);
   if (d.wait >= 0) {
-    // in a safe room: nothing happens until someone steps out
+    // in a safe room: nothing happens until someone steps out. (Looked at
+    // before the doors: the tick you step out of the room's box you're still
+    // in the doorway, and the door mustn't shut on you and shove you aside.)
     if (d.stage === 'start') STAGE_STEP.start(world, d, dt, standing);
     const r = ROOMS[d.wait];
     if (standing.some((p) => !inBox(p, r.box))) {
@@ -417,8 +418,10 @@ export function stepDirector(world, dt) {
       if (world.cart) world.cart.live = d.stage !== 'subway';
       world.events.push({ k: 'leave', room: left });
     }
+    doors(world, d, standing);
     return;
   }
+  doors(world, d, standing);
   STAGE_STEP[d.stage]?.(world, d, dt, standing);
   stepTaxis(world, d, dt);
 
