@@ -123,11 +123,14 @@ export class Ps1 {
     this.warpAmount.value = on ? 1 : 0;
   }
 
-  // The screen's shape → the low-res size
-  resize(width, height) {
-    const w = Math.max(1, Math.round((PS1_HEIGHT * width) / Math.max(1, height)));
-    this.target.setSize(w, PS1_HEIGHT);
-    this.res.value.set(w, PS1_HEIGHT);
+  // The screen's shape → the low-res size: PS1_HEIGHT tall, or with short,
+  // PS1_HEIGHT along the screen's short side (the title screen on a phone
+  // held upright, which would otherwise be about 108 pixels across)
+  resize(width, height, short = false) {
+    const wide = (a, b) => Math.max(1, Math.round((PS1_HEIGHT * a) / Math.max(1, b)));
+    const [w, h] = short && width < height ? [PS1_HEIGHT, wide(height, width)] : [wide(width, height), PS1_HEIGHT];
+    this.target.setSize(w, h);
+    this.res.value.set(w, h);
   }
 
   begin() {

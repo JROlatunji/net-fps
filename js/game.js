@@ -1589,6 +1589,7 @@ export class Game {
       return;
     }
 
+    if (this.ps1Title !== (this.mode === 'attract')) this.resize();
     this.flyby?.show(this.mode === 'attract' && !this.showWalkup);
     if (this.mode === 'attract') {
       this.city.visible = true;
@@ -1651,7 +1652,9 @@ export class Game {
     const w = window.innerWidth;
     const h = window.innerHeight;
     this.renderer.setSize(w, h);
-    this.ps1.resize(w, h);
+    // (the title screen counts its pixels along the short side, see Ps1.resize)
+    this.ps1Title = this.mode === 'attract';
+    this.ps1.resize(w, h, this.ps1Title);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     if (this.fpCam) {
