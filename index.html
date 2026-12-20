@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
-  <link rel="stylesheet" href="css/style.css?v=powerups1">
+  <link rel="stylesheet" href="css/style.css?v=cake16">
 </head>
 <body>
   <canvas id="game"></canvas>
@@ -30,6 +30,7 @@
     <div id="hud-objective">
       <div class="obj-section" id="hud-section"></div>
       <div class="obj-text" id="hud-obj"></div>
+      <div id="tables"></div>
       <div class="obj-meta" id="hud-obj-meta"></div>
       <div class="bar bar-objective hidden" id="hud-objbar"><div id="hud-objbar-fill"></div><span class="bar-text" id="hud-objbar-text"></span></div>
     </div>
@@ -134,7 +135,7 @@
           </button>
           <button class="mode-card" data-action="coop">
             <h3>Co-op</h3>
-            <span class="tag">2–4 players</span>
+            <span class="tag">2–16 players</span>
             <p>Host a game and share its room code, or join a friend's with theirs.</p>
           </button>
         </div>
@@ -189,11 +190,11 @@
     <section class="screen center" data-screen="room">
       <form class="panel panel-narrow" data-room-form>
         <header class="panel-head">
-          <p class="eyebrow">Co-op · up to 4 players</p>
+          <p class="eyebrow">Co-op · up to 16 players</p>
           <h2 class="screen-title">Play with friends</h2>
         </header>
         <div class="panel-body form">
-          <p class="field-hint">One of you hosts and gets a 4-letter room code. Everyone else types the code here and joins.</p>
+          <p class="field-hint">One of you hosts and gets a 4-letter room code. Guests enter it here. Pick a table on a coloured rug before leaving the apartment. Press T for the TV chart.</p>
           <button type="button" class="btn btn-primary" data-action="roomHost">Host a game</button>
           <label class="field">
             <span class="field-label">Room code</span>
@@ -225,13 +226,16 @@
             <div class="segmented">
               <label><input type="radio" name="maxPlayers" value="2"><span>2</span></label>
               <label><input type="radio" name="maxPlayers" value="3"><span>3</span></label>
-              <label><input type="radio" name="maxPlayers" value="4" checked><span>4</span></label>
+              <label><input type="radio" name="maxPlayers" value="4"><span>4</span></label>
+              <label><input type="radio" name="maxPlayers" value="8" ><span>8</span></label>
+              <label><input type="radio" name="maxPlayers" value="12" ><span>12</span></label>
+              <label><input type="radio" name="maxPlayers" value="16" checked><span>16</span></label>
             </div>
           </div>
           <div class="field-row">
             <label class="field">
               <span class="field-label">Map</span>
-              <select class="input" name="map"><option>Warehouse</option></select>
+              <select class="input" name="map"><option>New York • Cake Run</option></select>
             </label>
             <label class="field">
               <span class="field-label">Region tag</span>
@@ -322,6 +326,7 @@
           <div><span>Skip the intro</span><span><kbd>E</kbd></span></div>
           <div><span>Sprint</span><span><kbd>Shift</kbd></span></div>
           <div><span>Jump</span><span><kbd>Space</kbd></span></div>
+          <div><span>Squad chart · TV view</span><span><kbd>Tab</kbd> · <kbd>T</kbd></span></div>
           <div><span>Pause</span><span><kbd>Esc</kbd></span></div>
           <div><span>Network debug</span><span><kbd>F4</kbd></span></div>
           <div class="controls-head"><span>On a phone</span><span></span></div>
@@ -350,6 +355,7 @@
           <h2 class="screen-title">Paused</h2>
         </div>
         <nav class="menu-list">
+          <div id="gift"></div>
           <button data-action="resume">Resume</button>
           <button data-action="settings">Settings</button>
           <button data-action="controls">Controls</button>
@@ -361,6 +367,6 @@
 
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/main.js?v=pose1"></script>
+  <script type="module" src="js/main.js?v=cake16"></script>
 </body>
 </html>
