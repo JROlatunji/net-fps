@@ -1,3 +1,4 @@
+import { scratch, screamWaves } from './ex-effects.js';
 import { guestRole, roles, champagne } from './party.js';
 import { bladeGlow, clawPose, partyPose, outfit, animateGuest, partyEffect, updateFields } from './party-view.js';
 import { equipment } from './props.js';
@@ -1164,9 +1165,15 @@ export class Game {
 
     const fpModel = castModel('firstperson');
     this.fp = fpModel ? new CastViewmodel(fpModel, (o) => this.lambert(o)) : null;
-    if (this.fp) {
+    const hands = castModel('exHands');
+    this.exView = hands ? new CastViewmodel(hands, o => this.lambert({...o, emissive:0x694336, emissiveMap:o.map})) : null;
+    if (this.exView) {
+      this.exView.root.visible = false;
+      this.weapon.add(this.exView.root);
+    }
+    if (this.fp || this.exView) {
       this.fpHolder = new THREE.Group();
-      this.fpHolder.add(this.fp.root);
+      if (this.fp) this.fpHolder.add(this.fp.root);
       this.fpHolder.visible = false;
       this.weapon.add(this.fpHolder);
       this.fpCam = new THREE.PerspectiveCamera(FP_FOV, 1, 0.005, 20);
@@ -1195,7 +1202,15 @@ export class Game {
     }
     const groomView = Boolean(this.fp && champagne(c.role) && c.w !== CORK_GUN);
     if (this.fp) this.fpHolder.visible = groomView;
-    this.fpOn = groomView;
+    const exView = Boolean(this.exView && c.role === 'ex' && c.w !== CORK_GUN);
+    if (this.exView) this.exView.root.visible = exView;
+    this.fpOn = groomView || exView;
+    if (exView) {
+      this.leftClaw.visible = this.sleeve.visible = this.upperSleeve.visible = this.bottle.visible = false;
+      this.props[1].visible = this.props[2].visible = false;
+      this.updateExView(c, dt);
+      return;
+    }
     if (groomView) {
       this.fpHolder.visible = !c.sw;
       this.bottle.visible = this.upperSleeve.visible = this.sleeve.visible = false;
@@ -1296,6 +1311,38 @@ export class Game {
       this.swoosh.material.opacity = Math.max(0, this.swooshT / 0.12) * 0.35;
       this.swoosh.visible = this.swooshT > 0;
     }
+  }
+
+  updateExView(c, dt) {
+    const rig = this.exView;
+    const strike = c.act === LIGHT || c.act === HEAVY || c.act === PUSH;
+    const clip = left => left ? 'SlashLeft' : 'SlashRight';
+    const t = c.actT / 1000;
+    // Sample on the combat clock, including Heartbroken's faster strikes.
+    // Frame 7 is contact in both attack clips. Frame 4 is the held wind-up.
+    if (strike) {
+      const a = c.act === HEAVY ? ATTACKS.heavy : c.act === PUSH ? ATTACKS.push : ATTACKS.light;
+      const start = c.act === HEAVY ? 4 : 0;
+      const frame = t < a.at ? start + (7-start)*t/a.at : 7 + 23*clamp01((t-a.at)/(a.time-a.at));
+      rig.hold(clip(c.claw === 2), frame/30);
+      if (c.swings > this.swings) {
+        this.sound.swoosh(c.act === HEAVY ? 1.3 : 1);
+        this.kick(-.009, c.claw === 2 ? -.012 : .012, c.claw === 2 ? .012 : -.012);
+      }
+    } else if (c.act === POP) {
+      rig.hold('SonicScream',t);
+    } else if (c.ch > 0) {
+      rig.hold(clip(c.claw === 1),4/30*clamp01(c.ch/320));
+    } else {
+      if (rig.name !== 'Idle') rig.play('Idle',0,1,true);
+      rig.update(dt);
+    }
+    this.swings = c.swings;
+    this.swooshT = 0;
+    this.swoosh.visible = false;
+    const cam = this.cam;
+    rig.root.position.set(Math.sin(cam.phase)*.008*cam.bob,
+      c.down ? -.65 : -.008*Math.cos(2*cam.phase)*cam.bob, c.blk ? .04 : 0);
   }
 
   // The Groom's first-person arm from his combat state: each move's clip
@@ -1715,6 +1762,8 @@ export class Game {
           }
           break;
         case 'swing':
+          if (mine(e) && this.combat?.role === 'ex' && this.exView && ['light','heavy'].includes(e.cause))
+            scratch(this,this.combat.claw === 2,e.n > 0);
           if (e.cause === 'push' && e.n) this.sound.push();
           break;
         case 'block':
@@ -1927,7 +1976,12 @@ export class Game {
         case 'ringShot':
         case 'partyBlast':
           partyEffect(this,e);
-          if (e.role === 'ex' && mine(e)) this.hud.say('Ex-Girlfriend', 'I WANT YOU BACK!');
+          if (e.role === 'ex' && mine(e)) {
+            if (this.exView) screamWaves(this,specialStats('ex',e.power).size);
+            const cries = ['I WANT YOU BACK!', 'WHY DID YOU LEAVE?!', 'JAMAL, PLEASE!', 'HOW COULD YOU?!'];
+            this.cryIndex = ((this.cryIndex ?? -1) + 1) % cries.length;
+            this.hud.say('Ex-Girlfriend', cries[this.cryIndex]);
+          }
           if(mine(e)&&e.n)this.hud.hitmarker(false);
           break;
         case 'pop': {
