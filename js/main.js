@@ -35,7 +35,7 @@ function loadSettings() {
 
 function saveSettings(settings) {
   try {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...settings, character: guestRole(settings.character) }));
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
   } catch {
     // Storage unavailable (private mode etc.); settings just won't persist.
   }
