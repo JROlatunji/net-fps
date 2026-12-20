@@ -1,3 +1,4 @@
+import { CAPACITY } from './squads.js';
 // Co-op by room code, over PeerJS (WebRTC data channels; PeerJS's free cloud
 // server only introduces the browsers, and its TURN relays when a direct link
 // can't be made). Used while NET's public anchor is down (see net.js).
@@ -11,9 +12,9 @@
 import { Peer } from 'peerjs';
 import { TICK, addPlayer, applyInput, createWorld, parseInput, removePlayer, spawnState, stepPlayer, tickWorld, worldEntities } from './sim.js';
 
-const PREFIX = 'tddup-party-v1-'; // (PeerJS ids are shared by every site that uses its server)
+const PREFIX = 'tddup-party-v2-'; // (PeerJS ids are shared by every site that uses its server)
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // (no I or O: they read as 1 and 0)
-const MAX_PLAYERS = 4;
+const MAX_PLAYERS = CAPACITY;
 const COLORS = [0x3d7bd9, 0x3dbf5a, 0xe0a526, 0x9b4dd9];
 const CHARACTER_IDS = ['groom', 'manager', 'crasher', 'photo', 'caterer', 'bestman', 'dj'];
 const SEND_EVERY = 1000 / 30; // ms between snapshots
@@ -109,7 +110,13 @@ export async function hostGame({ name, char, onStatus = () => {} }) {
       if (!p || p.conn !== conn || !m || typeof m !== 'object') return;
       p.heard = performance.now();
       if (m.t === 'hello') {
-        roster[id] = { name: cleanName(m.name), color: roster[id]?.color ?? freeColor(), kills: roster[id]?.kills ?? 0, char: cleanChar(m.char) };
+        p.zip = !!m.zip;
+        roster[id] = {
+          name: cleanName(m.name),
+          color: roster[id]?.color ?? freeColor(),
+          kills: roster[id]?.kills ?? 0,
+          char: cleanChar(m.char),
+        };
         if (!world.players.has(id)) addPlayer(world, id, undefined, roster[id].char); // at the current checkpoint, beside the others
       } else if (m.t === 'i' && Array.isArray(m.l)) {
         for (const [s, i] of m.l) {
@@ -119,13 +126,46 @@ export async function hostGame({ name, char, onStatus = () => {} }) {
         drop(id);
       }
     });
-    conn.on('close', () => { if (players.get(id)?.conn === conn) drop(id); });
+    conn.on('close', () => {
+      if (players.get(id)?.conn === conn) drop(id);
+    });
     conn.on('error', () => {});
   });
   // (losing PeerJS's server only stops new joins: the game's links stay up)
-  peer.on('disconnected', () => { if (!closed) peer.reconnect(); });
+  peer.on('disconnected', () => {
+    if (!closed) peer.reconnect();
+  });
   peer.on('error', (error) => console.warn('host peer:', error?.type, error));
 
+  // Tick at 30 Hz. Large rooms share one compressed world frame at 15 Hz.
+  let frame = 0,
+    encoding = false;
+  async function broadcast() {
+    if (encoding || !players.size) return;
+    const peers = [...players.values()].filter((p) => roster[p.id] && (p.conn.dataChannel?.bufferedAmount ?? 0) < BACKLOG);
+    if (!peers.length) return;
+    const packet = { k: world.kills, r: roster, e: worldEntities(world) };
+    const acks = peers.map((p) => p.ack);
+    let zip;
+    if (players.size >= 4 && typeof CompressionStream !== 'undefined' && peers.some((p) => p.zip)) {
+      encoding = true;
+      try {
+        const data = new Blob([JSON.stringify(packet)]).stream().pipeThrough(new CompressionStream('gzip'));
+        zip = await new Response(data).arrayBuffer();
+      } catch {
+      } finally {
+        encoding = false;
+      }
+    }
+    peers.forEach((p, i) => {
+      if (!p.conn.open) return;
+      try {
+        p.conn.send({ t: 's', ack: acks[i], ...(zip && p.zip ? { zip } : packet) });
+      } catch (error) {
+        console.warn('send:', error);
+      }
+    });
+  }
   let last = performance.now();
   const timer = setInterval(() => {
     const now = performance.now();
@@ -144,24 +184,16 @@ export async function hostGame({ name, char, onStatus = () => {} }) {
     }
     tickWorld(world, dt);
     for (const [id, p] of world.players) if (roster[id]) roster[id].kills = p.c.kills;
-    const entities = worldEntities(world);
-    for (const p of players.values()) {
-      if (!roster[p.id]) continue;
-      const dc = p.conn.dataChannel;
-      if (dc && dc.bufferedAmount > BACKLOG) continue;
-      try {
-        p.conn.send({ t: 's', ack: p.ack, k: world.kills, r: roster, e: entities });
-      } catch (error) {
-        console.warn('send:', error);
-      }
-    }
+    if (players.size < 4 || ++frame % 2 === 0) broadcast();
   }, SEND_EVERY);
 
   return {
     myId,
     isHost: true,
     code,
-    get label() { return `Room ${code} · ${players.size + 1} playing`; },
+    get label() {
+      return `Room ${code} · ${players.size + 1} playing`;
+    },
     roster: () => roster,
     teamKills: () => world.kills,
     entities: () => worldEntities(world),
@@ -174,7 +206,9 @@ export async function hostGame({ name, char, onStatus = () => {} }) {
       closed = true;
       clearInterval(timer);
       for (const p of players.values()) {
-        try { p.conn.send({ t: 'end' }); } catch {}
+        try {
+          p.conn.send({ t: 'end' });
+        } catch {}
       }
       setTimeout(() => peer.destroy(), 300);
     },
@@ -191,6 +225,7 @@ export async function joinGame({ code, name, char, onStatus = () => {} }) {
 
   let myId = null;
   let snap = null; // the last snapshot: { e, r, k }
+  let latest = -1;
   let predicted = null; // our own movement, predicted
   const pending = []; // [seq, input] the host hasn't confirmed
   let seq = 0;
@@ -201,7 +236,7 @@ export async function joinGame({ code, name, char, onStatus = () => {} }) {
   let rtt = null;
   let sentAt = new Map();
 
-  const conn = peer.connect(PREFIX + code, { reliable: true, serialization: 'json' });
+  const conn = peer.connect(PREFIX + code, { reliable: true, serialization: 'binary' });
   const end = (reason) => {
     if (ended) return;
     ended = true;
@@ -223,23 +258,28 @@ export async function joinGame({ code, name, char, onStatus = () => {} }) {
       if (m?.t === 'full') return fail({ type: 'full', message: 'That game is full.' });
       if (m?.t === 'welcome') {
         myId = String(m.id);
-        conn.send({ t: 'hello', name: cleanName(name), char: cleanChar(char) });
+        conn.send({ t: 'hello', zip: typeof DecompressionStream !== 'undefined', name: cleanName(name), char: cleanChar(char) });
         onStatus('Loading the level…');
       }
       if (m?.t === 's' && myId) {
         clearTimeout(timeout);
         peer.off('error', fail);
         conn.off('data', first);
-        receive(m);
-        resolve();
+        receive(m).then(resolve, reject);
       }
     });
   }).catch((error) => {
-    if (/full/.test(error.message)) throw new Error('That game is full (4 players).');
+    if (/full/.test(error.message)) throw new Error('That game is full (16 players).');
     throw error;
   });
 
-  function receive(m) {
+  async function receive(m) {
+    if (m.zip) {
+      const stream = new Blob([m.zip]).stream().pipeThrough(new DecompressionStream('gzip'));
+      Object.assign(m, await new Response(stream).json());
+    }
+    if (m.e && m.e['d:0'].time < latest) return;
+    if (m.e) latest = m.e['d:0'].time;
     heard = performance.now();
     if (m.t === 'end') return end('The host closed the game.');
     if (m.t !== 's' || !m.e) return;

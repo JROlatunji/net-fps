@@ -41,7 +41,7 @@ export const KINDS = [
   { name: 'Sauerkraut Bomber', hp: 100, run: 4, reach: 2.4, dmg: 0, windup: 1.0, radius: 0.45, height: 1.8, special: true },
   null, // (the Mustard Sniper)
   null, // (Sizzle)
-  { name: 'The Chili Dogfather', hp: 6000, run: 2.5, reach: 3, dmg: 20, windup: 0.6, radius: 0.9, height: 3.6, boss: true },
+  { name: 'The Dog Father', hp: 6000, run: 2.5, reach: 3, dmg: 20, windup: 0.6, radius: 0.9, height: 3.6, boss: true },
   { name: 'Dummy', hp: 300, run: 0, reach: 0, dmg: 0, windup: 1, radius: 0.35, height: 1.8 },
 ];
 const SHAMBLE = 1.2; // m/s before it spots you
@@ -159,6 +159,7 @@ export function removeHotdog(h, i) {
 // Pushes `kill`, `hit` or `clang` (a shield) onto events; true if killed.
 export function damageHotdog(h, i, dmg, fromX, fromZ, stagger, knock, events, by, cause, time = 0) {
   if (!h.on[i]) return false;
+  if (h.id[i] === h.balcony) return false;
   let dx = h.x[i] - fromX;
   let dz = h.z[i] - fromZ;
   const d = Math.hypot(dx, dz) || 1;
@@ -169,7 +170,7 @@ export function damageHotdog(h, i, dmg, fromX, fromZ, stagger, knock, events, by
   // the Shieldbearer: the shield takes hits from the front; a push knocks it aside
   if (kind === SHIELD && !(h.state[i] === STAGGERED && h.aux[i] > 0)) {
     const front = -(dx * -Math.sin(h.yaw[i]) + dz * -Math.cos(h.yaw[i])); // >0: the hit came from in front of it
-    if (cause === 'push') {
+    if (cause === 'push' || (cause === 'pop' && front > Math.cos(Math.PI / 3))) {
       h.aux[i] = 1; // shield down
       h.state[i] = STAGGERED;
       h.t[i] = 1.5;
@@ -186,11 +187,11 @@ export function damageHotdog(h, i, dmg, fromX, fromZ, stagger, knock, events, by
     }
   }
   // the Bruiser: lights do a quarter until two heavies crack its bun; it
-  // only staggers from heavies and pushes
+  // only staggers from heavies, pushes and champagne blasts
   if (kind === BRUISER) {
     if (cause === 'heavy') h.aux[i]++;
     if (cause === 'light' && h.aux[i] < 2) dmg *= 0.25;
-    if (cause !== 'heavy' && cause !== 'push') stagger = 0;
+    if (cause !== 'heavy' && cause !== 'push' && cause !== 'pop') stagger = 0;
     knock *= 0.3;
   }
   if (kind === BOSS) {
@@ -208,7 +209,19 @@ export function damageHotdog(h, i, dmg, fromX, fromZ, stagger, knock, events, by
     return false;
   }
   if (h.hp[i] <= 0) {
-    events.push({ k: 'kill', by, cause, kind, id: h.id[i], x: h.x[i], y: h.y[i], z: h.z[i], dx, dz });
+    events.push({
+      k: 'kill',
+      by,
+      cause,
+      kind,
+      ...(cause === 'pop' ? { knock } : {}),
+      id: h.id[i],
+      x: h.x[i],
+      y: h.y[i],
+      z: h.z[i],
+      dx,
+      dz,
+    });
     h.on[i] = 0;
     h.alive--;
     return true;
@@ -309,6 +322,11 @@ export function stepHorde(h, ctx) {
       continue;
     }
 
+    if(h.id[i]===h.balcony) continue;
+    if(h.id[i]===h.roof) {
+      h.x[i]=Math.min(-67,Math.max(-109,h.x[i]));
+      h.z[i]=Math.min(-33,Math.max(-43,h.z[i]));
+    }
     // the target: the cart (for cart-chasers, while there is one), or the nearest standing player
     let target = null;
     let best = Infinity;
@@ -316,6 +334,18 @@ export function stepHorde(h, ctx) {
     if (h.tgt[i] && ctx.cart) {
       target = ctx.cart;
       tid = 'cart';
+      // Cling to a passing cart until pulled off, killed or staggered.
+      if(kind===FRANK && h.state[i]!==STAGGERED && Math.abs(h.y[i]-target.y)<1.3 &&
+          Math.hypot(h.x[i]-target.x,h.z[i]-target.z)<2.25) {
+        h.tgt[i]=2;
+        h.x[i]=target.x+Math.cos(i*2.4)*.86;
+        h.z[i]=target.z+Math.sin(i*2.4)*.86;
+        h.y[i]=target.y+.65;
+        h.t[i]-=dt;
+        if(h.t[i]<=0){ target.hurt(k.dmg); h.t[i]=1.6; }
+        continue;
+      }
+      h.tgt[i]=h.state[i]===STAGGERED?0:1;
     } else {
       for (const p of players) {
         if (p.down) continue;

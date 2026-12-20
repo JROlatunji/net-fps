@@ -73,7 +73,7 @@ export class UI {
       const form = new FormData(e.target);
       onHost({
         name: form.get('name').trim() || 'My co-op game',
-        maxPlayers: Number(form.get('maxPlayers')) || 4,
+        maxPlayers: Number(form.get('maxPlayers')) || 16,
         map: form.get('map'),
         region: form.get('region'),
         password: form.get('password'),

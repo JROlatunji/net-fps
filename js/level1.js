@@ -299,7 +299,7 @@ box('couch', 4.8, 6.8, 0, 0.85, 41, 43, { style: 1, sign: 'couch' });
 // the regular cart guy's cart, out front (lengthwise along x; scenery.js
 // draws it, and him). Everyone gets to it and the intro plays out here.
 export const BLOCK_CART = { x: -3.2, y: 0, z: 41.8, near: 4.5 };
-box('blockcart', BLOCK_CART.x - 1.1, BLOCK_CART.x + 1.1, 0, 1.3, BLOCK_CART.z - 0.7, BLOCK_CART.z + 0.7);
+box('blockcart', BLOCK_CART.x - 1.1, BLOCK_CART.x + 1.1, 0, 1.3, BLOCK_CART.z - 0.7, BLOCK_CART.z + 0.7, { gate: 'barriers' });
 box('newsbox', -6.6, -6, 0, 1.1, 12, 12.6);
 box('hydrant', 5.6, 6, 0, 0.8, -8, -7.6);
 box('trash', -6.7, -5.8, 0, 0.7, -20, -18.4);
@@ -522,9 +522,18 @@ export const CAB = { x: -192.7, y: SUBWAY_Y, z: -79.7, reach: 1.6, hold: 3 };
 // =============================================================================
 pit(330, 470, -60, 60, -4); // the water
 pit(368, 432, -10, 10, 0); // the deck
-box('hull', 368, 432, -3, 0, -10, 10);
-ground('deck', 368, 432, -10, 10, 0.001);
-ground('water', 330, 470, -60, 60, -0.8);
+// An open stairwell west of the cabin leads down into the engine room.
+pit(370,384,-4,4,-3.2);
+for(const [x,X,z,Z] of [[368,370,-10,10],[384,432,-10,10],[370,384,-10,-4],[370,384,4,10]]) {
+  box('hull',x,X,-4,0,z,Z);
+  ground('deck',x,X,z,Z,.001);
+}
+for(const [x,X,z,Z] of [[370,376,-4,4],[376,384,-4,-1.5],[376,384,1.5,4]]) box('deck',x,X,-.2,0,z,Z);
+steps('iron',WEST,384,-1.5,1.5,0,-.4,1,8,-3.3);
+ground('deck',370,384,-4,4,-3.2);
+box('iron',370.3,372,-3.2,-1.6,-2,2);
+for(const z of [-3.3,2.3]) box('crates',373,375,-3.2,-2,z,z+1);
+for(const [x,X,z,Z] of [[330,368,-60,60],[432,470,-60,60],[368,432,-60,-10],[368,432,10,60]]) ground('water',x,X,z,Z,-.8);
 const RAIL = 1.3;
 box('rail', 368, 432, 0, RAIL, -10, -9.9);
 box('rail', 368, 432, 0, RAIL, 9.9, 10);
@@ -559,7 +568,11 @@ wallX('rail', 383.7, 416.3, 6.2, 6.3, UP, UP + 1.1, [[395, 398]]);
 wallX('rail', 383.7, 416.3, -6.3, -6.2, UP, UP + 1.1, [[402, 405]]);
 box('rail', 383.7, 383.8, UP, UP + 1.1, -6.2, 6.2);
 box('rail', 416.2, 416.3, UP, UP + 1.1, -6.2, 6.2);
-box('wheelhouse', 397, 403, UP, UP + 2.6, -2.5, 2.5);
+wallZ('wheelhouse', 397, 397.2, -2.5, 2.5, UP, UP + 2.6, [[-1, 1, UP, UP + 2.3]]);
+wallZ('wheelhouse', 402.8, 403, -2.5, 2.5, UP, UP + 2.6, [[-1, 1, UP, UP + 2.3]]);
+for (const z of [-2.5, 2.3]) box('wheelhouse', 397, 403, UP, UP + 2.6, z, z + 0.2);
+box('deck', 397, 403, UP + 2.6, UP + 2.8, -2.5, 2.5);
+box('console', 399, 401, UP, UP + 1, -1.9, -0.9);
 box('rail', 395, 398, UP, UP + 1, 9.6, 9.7);
 box('rail', 402, 405, UP, UP + 1, -9.7, -9.6);
 box('crates', 420, 421.4, 0, 1.2, 6.5, 8);
@@ -744,19 +757,19 @@ export const NAV_REGIONS = [
 // The stages, in order: the HUD's objective, the section, and where
 // hotdogs are kept (one outside these is dropped)
 export const STAGES = {
-  start: { objective: 'Go and get a hotdog: your regular cart guy is out front', bounds: [-8, 8, 44, 72], section: 0 },
+  start: { objective: 'Meet the vendor for your wedding cake', bounds: [-8, 8, 44, 72], section: 0 },
   walkup: { objective: 'Everyone to the hotdog cart out front', bounds: [-36, 32, -44, 73], section: 0 },
   intro: { objective: 'The usual', bounds: [-36, 32, -44, 73], section: 0 },
-  block: { objective: 'Objective 1: restore power at the bodega. The breaker is in the basement', bounds: [-36, 32, -44, 73], section: 1 },
+  block: { objective: 'Push the cake to the Canal Street gate', bounds: [-36, 32, -44, 73], section: 1 },
   breaker: { objective: 'Hold E at the breaker', bounds: [-36, 32, -44, 73], section: 1 },
-  canal: { objective: 'Get the cart to the subway: stay close and it rolls', bounds: [-216, 24, -95, 0], section: 2 },
+  canal: { objective: 'Escort the cake along Canal Street', bounds: [-216, 24, -95, 0], section: 2 },
   subway: { objective: 'Get down to the platform', bounds: [-216, -120, -95, -40], section: 3 },
   hold: { objective: 'Hold the platform until the train comes', bounds: [-216, -120, -95, -40], section: 3 },
   train: { objective: 'Fight through the train to the cab. Hold E in the cab', bounds: [-216, -120, -95, -40], section: 3 },
-  ferry: { objective: 'Defend the cart while the cure cooks', bounds: [360, 440, -14, 14], section: 4 },
-  island: { objective: 'Find the Chili Dogfather', bounds: [346, 454, 246, 378], section: 5 },
-  boss: { objective: 'Beat the Chili Dogfather', bounds: [346, 454, 246, 378], section: 5 },
-  done: { objective: 'Level 1 cleared', bounds: [346, 454, 246, 378], section: 5 },
+  ferry: { objective: 'Defend the cake on deck', bounds: [360, 440, -14, 14], section: 4 },
+  island: { objective: 'Push the cake to the fort', bounds: [346, 454, 246, 378], section: 5 },
+  boss: { objective: 'Beat the Dog Father', bounds: [346, 454, 246, 378], section: 5 },
+  done: { objective: 'Cake delivered to Grace', bounds: [346, 454, 246, 378], section: 5 },
   // after an objective: to the next safe room (its section and hotdogs are the last stage's)
   regroup: { objective: 'Get to the safe room: the red door', bounds: [-216, 32, -95, 46], section: 1 },
 };

@@ -34,7 +34,6 @@ export class Bot {
     this.time = 0;
     this.stuckT = 0;
     this.last = null;
-    this.ferryPressed = 0;
   }
 
   // v: { me (movement), c (combat c:<id>), horde (packed h:0), d (director d:0), id }
@@ -137,15 +136,11 @@ export class Bot {
       while (this.route.length && Math.hypot(this.route[0].x - me.x, this.route[0].z - me.z) < 1.6 && Math.abs(this.route[0].y - me.y) < 1.6) this.route.shift();
       if (this.route.length && (d.st === 'block' || (d.sf && d.rm === 1))) goal = this.route[0];
     }
+    // Lead the bot clear of the safe-room jamb before it paths downstairs.
+    if(!d.sf && d.st==='subway' && me.z>-46) goal={x:-164,y:0,z:-47};
     const atGoal = goal && Math.hypot(goal.x - me.x, goal.z - me.z) < 0.9 && Math.abs(goal.y - me.y) < 1.2;
     if (d.hold && atGoal) {
-      if (d.st === 'ferry') {
-        // one press starts the cook
-        this.ferryPressed = (this.ferryPressed + 1) % 20;
-        out.use = this.ferryPressed < 3;
-      } else {
-        out.use = true;
-      }
+      out.use = true;
     }
     // standing in a hazard: step out of it
     let flee = null;
@@ -162,7 +157,8 @@ export class Bot {
     // what to look at: a close hotdog, the boss, else where it's going
     let look = null;
     let moveTo = null;
-    if (flee) moveTo = flee;
+    if(!d.sf && d.st==='subway' && me.z>-46) moveTo=me.z>-43.6 && Math.abs(me.x+164)>.5?{x:-164,z:me.z}:goal;
+    else if (flee) moveTo = flee;
     else if (d.st === 'boss' && boss) moveTo = boss.d > 2.6 ? this.path('boss', me, boss) : null;
     else if (biter && biterD > 2.2 && !(near && nearD < 1.6)) moveTo = this.path('biter', me, biter);
     else if (!(near && nearD < 2.4 && !(d.hold && atGoal)) || this.pressOn > 0) moveTo = goal && !atGoal ? this.path('goal', me, goal) : null;

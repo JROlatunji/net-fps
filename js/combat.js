@@ -46,8 +46,8 @@ export const KIT = {
 // bubbles go. A swing that exceeds capacity destroys the bottle.
 export const FIZZ = {
   max: 10, warning: 8, selfDamage: 25, replaceTime: 1, light: 1, heavy: 2, min: 3,
-  range: 8, half: (60 / 2) * (Math.PI / 180), hits: 8,
-  dmg: 30, perBubble: 15, far: 0.5, stagger: 0.8, knock: 3,
+  range: 11, half: (110 / 2) * (Math.PI / 180), hits: 24,
+  dmg: 30, perBubble: 15, far: 0.5, stagger: 1, knock: 4, extraKnock: 2,
 };
 
 // Each attack: how long the swing lasts, when in it the hit lands, and what it does
@@ -329,17 +329,25 @@ function swing(world, p, a, cause) {
 function popCork(world, p, input) {
   const { m, c } = p;
   const h = world.horde;
-  const hits = inCone(h, m.x, m.y, m.z, m.yaw, FIZZ.range, FIZZ.half, FIZZ.hits);
+  const pressure = (c.fizz - FIZZ.min) / (FIZZ.max - FIZZ.min);
+  const knock = FIZZ.knock + FIZZ.extraKnock * pressure;
+  const targets = inCone(h, m.x, m.y, m.z, m.yaw, FIZZ.range, FIZZ.half, h.used);
+  let count = 0;
   const full = (FIZZ.dmg + FIZZ.perBubble * c.fizz) * (c.cg > 0 ? KIT.courageDmg : 1);
-  for (const i of hits) {
-    const d = Math.min(FIZZ.range, Math.hypot(h.x[i] - m.x, h.z[i] - m.z));
+  for (const i of targets) {
+    const dx = h.x[i] - m.x, dz = h.z[i] - m.z;
+    const d = Math.hypot(dx, dz);
+    // Cover stops the widening blast. Blocked targets do not use up the hit cap.
+    if (d > FIZZ.range || rayWall(m.x, m.y + 1.45, m.z, dx, 0, dz, d) < d) continue;
+    if (count === FIZZ.hits) break;
+    count++;
     const dmg = full * (1 - (1 - FIZZ.far) * (d / FIZZ.range));
-    if (damageHotdog(h, i, dmg, m.x, m.z, FIZZ.stagger, FIZZ.knock, world.events, p.id, 'pop', world.time)) {
+    if (damageHotdog(h, i, dmg, m.x, m.z, FIZZ.stagger, knock, world.events, p.id, 'pop', world.time)) {
       c.kills++;
       world.kills++;
     }
   }
-  world.events.push({ k: 'pop', p: p.id, n: hits.length, fizz: c.fizz, x: m.x, y: m.y, z: m.z, yaw: m.yaw, pitch: input.pitch });
+  world.events.push({ k: 'pop', p: p.id, n: count, fizz: c.fizz, x: m.x, y: m.y, z: m.z, yaw: m.yaw, pitch: input.pitch });
   c.fizz = 0;
 }
 

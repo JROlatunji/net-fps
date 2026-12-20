@@ -1,3 +1,4 @@
+import { seat, TABLES, jobs, tierCount } from './squads.js';
 // The director (no three.js): runs Level 1's stages in order, decides what
 // spawns where and when, moves the cart and the taxis, fires Grace's lines
 // and the Cheers breaks, opens and shuts the safe rooms' doors, and sets
@@ -18,8 +19,22 @@
 // regular cart guy's cart, and that's where the hotdogs come from.
 
 import {
-  ARENA_ENTER, BLOCK_CART, BOSS_START, BREAKER, CAB, CART, CART_PATH, CART_PLATFORM, CHECKPOINTS, COOK,
-  CROSSWALK, DUMMIES, FERRY_CART, MANHOLES, PLATFORM, ROOF_WAVES, ROOMS, SPAWNS, STAGES, TAXI, TEST_SPOT, TAXI_LANES, TRAIN,
+  BLOCK_CART,
+  BOSS_START,
+  BREAKER,
+  CART,
+  CHECKPOINTS,
+  CROSSWALK,
+  DUMMIES,
+  MANHOLES,
+  ROOF_WAVES,
+  ROOMS,
+  SPAWNS,
+  STAGES,
+  TAXI,
+  TEST_SPOT,
+  TAXI_LANES,
+  TRAIN,
 } from './level1.js';
 import { KIT } from './combat.js';
 import {
@@ -66,18 +81,46 @@ const SIZE = {
 };
 // fewer hotdogs for a smaller party (by players in the game)
 const PARTY = [0.5, 0.5, 0.7, 0.85, 1, 1.1, 1.2];
-export const party = (world) => PARTY[Math.min(6, world.players.size)];
+export const party = (world) => PARTY[world.players.size] ?? world.players.size / 5;
 const CHEERS = 10; // s
 const CART_SHARE = 0.2; // of spawns that go for the cart
 
 export function createDirector(world, { startCp = -1, test = 0 } = {}) {
   const d = {
-    stage: 'start', t: 0, section: 0, timer: -1, progress: -1, cheers: 0, fade: 0, title: '', esb: 0,
-    said: new Set(), lastSay: {}, phase: 'steady', phaseT: 0, cycleN: 0, queue: [], acc: 0,
-    specialT: 12, rushT: 0, eliteDue: false, shieldDue: false, holdE: 0, cooking: false, done: false,
-    lastJay: -99, taxiT: 2, taxiLane: 0, bossId: 0, next: null, nextT: 0,
-    teleport: -1, used: new Map(), test,
-    wait: -1, left: -1, room: -1, from: null, after: null,
+    stage: 'start',
+    t: 0,
+    section: 0,
+    timer: -1,
+    progress: -1,
+    cheers: 0,
+    fade: 0,
+    title: '',
+    esb: 0,
+    said: new Set(),
+    lastSay: {},
+    phase: 'steady',
+    phaseT: 0,
+    cycleN: 0,
+    queue: [],
+    acc: 0,
+    specialT: 12,
+    rushT: 0,
+    eliteDue: false,
+    shieldDue: false,
+    done: false,
+    lastJay: -99,
+    taxiT: 2,
+    taxiLane: 0,
+    bossId: 0,
+    next: null,
+    nextT: 0,
+    teleport: -1,
+    test,
+    wait: -1,
+    left: -1,
+    room: -1,
+    from: null,
+    after: null,
   };
   world.dir = d;
   for (const r of ROOMS) world.gates[r.gate] = 1;
@@ -127,6 +170,13 @@ export const stageBounds = (world) => STAGES[pool(world.dir)].bounds;
 
 function enter(world, stage, { restart = false, quiet = false, room = -1, from = null, after = null } = {}) {
   const d = world.dir;
+  d.tasks = [];
+  d.leg = 0;
+  d.returning = false;
+  d.giant = 0;
+  d.clock = 0;
+  world.horde.balcony = world.horde.roof = 0;
+  const hp = restart ? (world.savedCake ?? CART.hp) : (world.cart?.hp ?? CART.hp);
   d.stage = stage;
   d.t = 0;
   d.room = room;
@@ -145,6 +195,10 @@ function enter(world, stage, { restart = false, quiet = false, room = -1, from =
   d.said.clear();
   d.roofWaves = 0; // (the roof route's waves fired this try: a bit each)
   setGates(world, pool(d));
+  // Keep the route open for the returning runners, even when defenders
+  // have already started regrouping at the safe room.
+  if (stage === 'regroup' && after === 'subway') world.gates.subwayGate = 0;
+  if (stage === 'regroup' && after === 'canal') world.gates.canalGate = 0;
   if (restart) {
     clearHorde(world.horde);
     resetSpecials();
@@ -159,23 +213,33 @@ function enter(world, stage, { restart = false, quiet = false, room = -1, from =
   const cp = CP_OF[stage];
   if (cp !== undefined && cp !== world.checkpoint) {
     world.checkpoint = cp;
+    world.savedCake = hp;
     // Guests resupply at checkpoints without detouring for ammo crates.
     for (const { c } of world.players.values()) if (!c.groom) c.corks = KIT.corks;
     if (!restart) world.events.push({ k: 'checkpoint', cp });
   }
-  // the cart: rolling on Canal St, parked on the platform below (already
-  // down there while you get to the dim sum place), cooking on the ferry
-  world.cart = null;
-  const cs = stage === 'regroup' ? (after === 'subway' ? 'subway' : null) : stage;
-  if (cs === 'canal') world.cart = cart(CART_PATH[0].x, 0, CART_PATH[0].z, true);
-  if (cs === 'subway' || cs === 'hold' || cs === 'train') world.cart = cart(CART_PLATFORM.x, CART_PLATFORM.y, CART_PLATFORM.z, false);
-  if (cs === 'ferry') world.cart = cart(FERRY_CART.x, FERRY_CART.y, FERRY_CART.z, false);
-  d.cooking = false;
-  d.holdE = 0;
+  // Preserve exact damage across section transfers and safe rooms.
+  const park = {
+    block: [BLOCK_CART.x, 0, BLOCK_CART.z],
+    breaker: [0, 0, -38],
+    canal: [2, 0, -52],
+    subway: [-156.5, -6, -72.4],
+    hold: [-156.5, -6, -72.4],
+    ferry: [425, 0, 0],
+    island: [400, 0, 364],
+    boss: [400, 0, 320],
+  }[stage];
+  if (stage === 'start') world.cart = null;
+  if (park) world.cart = { ...cart(...park, d.wait < 0 && stage !== 'breaker'), hp };
+  else if (world.cart) {
+    world.cart.live = stage === 'train';
+    world.cart.moving = false;
+  }
 
   // the practice dummies: moving boxes in the apartment, until you're out at the cart
   if (stage === 'start') {
-    for (const m of DUMMIES) spawnHotdog(world.horde, DUMMY, { kind: 'walk', x: m.x, y: m.y, z: m.z, spread: 0, yaw: 0 }, false, world.rand);
+    for (const m of DUMMIES)
+      spawnHotdog(world.horde, DUMMY, { kind: 'walk', x: m.x, y: m.y, z: m.z, spread: 0, yaw: 0 }, false, world.rand);
   } else if (stage === 'intro') {
     clearHorde(world.horde);
   }
@@ -192,7 +256,13 @@ function enter(world, stage, { restart = false, quiet = false, room = -1, from =
   }
   if (stage === 'hold') d.timer = 90;
   if (stage === 'boss') {
-    const i = spawnHotdog(world.horde, BOSS, { kind: 'walk', x: BOSS_START.x, y: BOSS_START.y, z: BOSS_START.z, spread: 0, yaw: 0 }, true, world.rand);
+    const i = spawnHotdog(
+      world.horde,
+      BOSS,
+      { kind: 'walk', x: BOSS_START.x, y: BOSS_START.y, z: BOSS_START.z, spread: 0, yaw: 0 },
+      true,
+      world.rand,
+    );
     d.bossId = i >= 0 ? world.horde.id[i] : 0;
     d.bossMax = Math.round(KINDS[BOSS].hp * party(world));
     if (i >= 0) world.horde.hp[i] = d.bossMax;
@@ -305,6 +375,14 @@ export function stepDirector(world, dt) {
   const d = world.dir;
   d.t += dt;
   if (d.explore) return;
+  if (d.stage === 'start') seat(world);
+  if (world.cart && world.cart.hp <= 0) {
+    world.cart.live = false;
+    world.events.push({ k: 'cartdown' });
+    drink(world, null, 'sip', 'Cake lost');
+    world.fail = 3;
+    return;
+  }
   if (d.cheers > 0) d.cheers = Math.max(0, d.cheers - dt);
   if (d.fade > 0) d.fade = Math.max(0, d.fade - dt);
   const standing = [...world.players.values()].filter((p) => !p.c.down);
@@ -337,22 +415,17 @@ export function stepDirector(world, dt) {
       d.wait = -1;
       d.t = 0;
       d.left = left;
+      if (world.cart) world.cart.live = d.stage !== 'subway';
       world.events.push({ k: 'leave', room: left });
     }
     return;
   }
   STAGE_STEP[d.stage]?.(world, d, dt, standing);
   stepTaxis(world, d, dt);
-  stepCart(world, d, dt, standing);
+
   drain(world, dt);
 }
 
-// E presses since the last look, per player (for the ferry cart)
-function presses(d, p) {
-  const seen = d.used.get(p.id) ?? 0;
-  d.used.set(p.id, p.c.usePresses);
-  return p.c.usePresses - seen;
-}
 const near = (p, at, r, dy = 1.5) => Math.hypot(p.m.x - at.x, p.m.z - at.z) <= r && Math.abs(p.m.y - at.y) <= dy;
 
 const STAGE_STEP = {
@@ -385,7 +458,9 @@ const STAGE_STEP = {
       fn();
     };
     beat(0.4, 'cart1', () => say(world, 'cart1'));
+    beat(1.4, 'reply', () => say(world, 'reply'));
     beat(2.2, 'shake', () => world.events.push({ k: 'cartshake' }));
+    beat(2.8, 'gift', () => say(world, 'gift'));
     beat(4.6, 'green', () => {
       world.events.push({ k: 'cartgreen' });
       spawnHotdog(world.horde, FRANK, { kind: 'hole', x: BLOCK_CART.x, y: 0, z: BLOCK_CART.z - 1.1, spread: 0 }, true, world.rand);
@@ -394,78 +469,69 @@ const STAGE_STEP = {
     beat(7, 'dark', () => {
       world.events.push({ k: 'blackout' });
       for (const m of MANHOLES.slice(0, 3)) {
-        for (let n = 0; n < 4; n++) spawnHotdog(world.horde, FRANK, { kind: 'hole', x: m.x, y: 0, z: m.z, spread: 0.3 }, true, world.rand);
+        for (let n = 0; n < 4; n++)
+          spawnHotdog(world.horde, FRANK, { kind: 'hole', x: m.x, y: 0, z: m.z, spread: 0.3 }, true, world.rand);
       }
     });
     beat(8.4, 'intro2', () => say(world, 'intro2'));
     beat(10, 'card', () => world.events.push({ k: 'title', text: 'Hotdog Apocalypse' }));
     if (d.t >= 13) {
       enter(world, 'block');
-      world.events.push({ k: 'title', text: 'Objective 1: restore power at the bodega' });
+      world.events.push({ k: 'title', text: 'Escort the wedding cake' });
     }
   },
-  block(world, d, dt, standing) {
-    if (d.t > 1) once(world, 'block1');
-    if (d.t > 7) once(world, 'block2');
-    generic(world, d, dt, standing);
-    roofWaves(world, d, standing);
-    if (standing.some((p) => near(p, BREAKER, BREAKER.reach + 1))) enter(world, 'breaker');
+  block(w, d, dt, up) {
+    if (d.t > 1) once(w, 'block1');
+    generic(w, d, dt, up, CART_SHARE);
+    roofWaves(w, d, up);
+    if (roll(w, dt, up, 0, -38)) enter(w, 'breaker');
   },
-  breaker(world, d, dt, standing) {
-    const holding = standing.some((p) => p.c.useHeld && near(p, BREAKER, BREAKER.reach));
-    if (holding) d.holdE += dt;
-    d.progress = d.holdE / BREAKER.hold;
-    if (d.holdE > 0) {
-      once(world, 'breaker1');
-      // the surge: up to 90, and a rush of 20 every 24 s
-      d.rushT -= dt;
-      if (d.rushT <= 0) {
-        d.rushT = 24;
-        rush(world, standing, 20, SPAWNS.block);
-      }
-      topUp(world, standing, 90, 4, true);
-    } else {
-      generic(world, d, dt, standing);
-    }
-    if (d.holdE >= BREAKER.hold) {
-      // the lights come back: a shockwave clears the block, the Empire State lights up
-      world.events.push({ k: 'shockwave', x: BREAKER.x, y: BREAKER.y, z: BREAKER.z });
-      killAll(world, 'boom');
-      d.esb = 1;
-      say(world, 'breaker2');
-      cheers(world);
-      goSafe(world, 2, 'canal');
-    }
+  breaker(w, d, dt, up) {
+    if (!detour(w, dt, up, 0)) return;
+    w.events.push({ k: 'shockwave', ...BREAKER });
+    killAll(w, 'boom');
+    d.esb = 1;
+    say(w, 'breaker2');
+    cheers(w);
+    goSafe(w, 2, 'canal');
   },
-  // to the next safe room, with the last stage's hotdogs still coming
-  regroup(world, d, dt, standing) {
-    if (d.t > 4) once(world, `safe${d.room}`);
-    generic(world, d, dt, standing);
+  regroup(w, d, dt, up) {
+    if (d.t > 4) once(w, 'safe' + d.room);
+    generic(w, d, dt, up);
     const r = ROOMS[d.room];
-    if (standing.length && standing.every((p) => inBox(p, r.box) && !atDoor(p, r, DOOR_R))) seal(world, d);
+    if (up.length && up.every((p) => inBox(p, r.box) && !atDoor(p, r, DOOR_R))) seal(w, d);
   },
-  canal(world, d, dt, standing) {
-    if (d.t > 2) once(world, 'canal1');
-    generic(world, d, dt, standing, CART_SHARE);
-    if (world.cart && world.cart.hp < CART.hp / 2) once(world, 'canal3');
-    if (world.cart && world.cart.seg >= CART_PATH.length - 1) {
-      // at the lift: down to the subway
-      say(world, 'canal4');
-      cheers(world);
-      goSafe(world, 3, 'subway');
+  canal(w, d, dt, up) {
+    if (d.t > 2 && !d.leg) once(w, 'canal1');
+    if (d.leg === 1 || d.leg === 3) {
+      if (detour(w, dt, up, d.leg === 1 ? 1 : 2)) {
+        if (d.leg === 1) d.leg = 2;
+        else {
+          say(w, 'canal4');
+          cheers(w);
+          goSafe(w, 3, 'subway');
+        }
+      }
+      return;
+    }
+    generic(w, d, dt, up, CART_SHARE);
+    const to = d.leg === 0 ? [-88, -52] : [-156.5, -58.6];
+    if (roll(w, dt, up, ...to)) {
+      d.leg++;
+      if (d.leg === 3) w.gates.subwayGate = 0;
     }
   },
-  subway(world, d, dt, standing) {
-    if (d.t > 1) once(world, 'sub1');
-    generic(world, d, dt, standing);
-    if (standing.some((p) => p.m.y < -5.5 && p.m.x > PLATFORM.x0 && p.m.x < PLATFORM.x1 && p.m.z > PLATFORM.z0 && p.m.z < PLATFORM.z1)) enter(world, 'hold');
+  subway(w, d, dt, up) {
+    if (d.t > 1) once(w, 'sub1');
+    generic(w, d, dt, up);
+    if (up.some((p) => near(p, w.cart, 8))) enter(w, 'hold');
   },
   hold(world, d, dt, standing) {
     once(world, 'sub2');
     d.timer = Math.max(0, 90 - d.t);
     if (d.timer <= 30) once(world, 'sub3');
     if (d.timer <= 6) once(world, 'sub4');
-    generic(world, d, dt, standing);
+    generic(world, d, dt, standing, CART_SHARE);
     if (d.timer <= 0) {
       // the train: anything on the track is hit; it's solid from now on
       world.events.push({ k: 'train' });
@@ -485,72 +551,87 @@ const STAGE_STEP = {
       enter(world, 'train');
     }
   },
-  train(world, d, dt, standing) {
-    if (d.t > 1) once(world, 'sub5');
-    if (d.t > 4) generic(world, d, dt, standing);
-    const holding = standing.some((p) => p.c.useHeld && near(p, CAB, CAB.reach, 1));
-    d.holdE = holding ? d.holdE + dt : Math.max(0, d.holdE - dt);
-    d.progress = d.holdE / CAB.hold;
-    if (d.holdE >= CAB.hold) {
-      d.fade = 2.5;
-      world.events.push({ k: 'fade' });
-      d.next = { stage: 'ferry', cp: CP_OF.ferry };
-      d.nextT = 1.2;
-    }
+  train(w, d, dt, up) {
+    if (d.t > 1 && !d.leg) once(w, 'sub5');
+    if (!d.leg && roll(w, dt, up, -156.3, -79.7)) d.leg = 1;
+    if (detour(w, dt, up, 3) && d.leg) ride(w, 'ferry');
   },
-  ferry(world, d, dt, standing) {
-    if (!d.cooking) {
-      if (d.t > 1.5) once(world, 'ferry1');
-      for (const p of standing) {
-        if (presses(d, p) > 0 && near(p, FERRY_CART, 2)) {
-          d.cooking = true;
-          d.cookT = 0;
-          world.cart.live = true;
-          world.events.push({ k: 'cook' });
-          say(world, 'ferry2');
-        }
+  ferry(w, d, dt, up) {
+    if (d.t > 1.5 && !d.leg) once(w, 'ferry1');
+    if (d.leg === 1) {
+      generic(w, d, dt, up, CART_SHARE);
+      d.timer = Math.ceil(20 - (d.t - d.restartAt));
+      if (d.timer <= 0) {
+        d.timer = -1;
+        d.leg = 2;
       }
-      if (d.t > 6) topUp(world, standing, 6, 1, false);
-      return;
-    }
-    d.cookT += dt;
-    d.timer = Math.max(0, COOK - d.cookT);
-    d.progress = d.cookT / COOK;
-    if (d.timer <= COOK / 2) once(world, 'ferry3');
-    generic(world, d, dt, standing, CART_SHARE);
-    if (d.timer <= 0) {
-      say(world, 'ferry4');
-      killAll(world, 'boom');
-      world.cart.live = false;
-      cheers(world);
-      d.fade = 2.5;
-      world.events.push({ k: 'fade' });
-      d.next = { stage: 'island', cp: CP_OF.island };
-      d.nextT = 1.2;
+    } else if (detour(w, dt, up, d.leg ? 5 : 4)) {
+      if (!d.leg) {
+        d.leg = 1;
+        d.restartAt = d.t;
+        say(w, 'ferry2');
+      } else {
+        w.events.push({ k: 'horn' });
+        killAll(w, 'boom');
+        say(w, 'ferry4');
+        cheers(w);
+        ride(w, 'island');
+      }
     }
   },
-  island(world, d, dt, standing) {
-    if (d.t > 2) once(world, 'island1');
-    generic(world, d, dt, standing);
-    if (standing.some((p) => p.m.z < ARENA_ENTER)) enter(world, 'boss');
+  island(w, d, dt, up) {
+    if (d.t > 2) once(w, 'island1');
+    if (!d.leg) {
+      generic(w, d, dt, up, CART_SHARE);
+      if (roll(w, dt, up, 400, 320)) {
+        d.leg = 1;
+        const i = spawnHotdog(w.horde, BOSS, { kind: 'walk', x: 400, y: 4, z: 304, spread: 0 }, true, w.rand);
+        if (i >= 0) w.horde.balcony = w.horde.id[i];
+      }
+    } else if (d.leg === 1) {
+      if (detour(w, dt, up, 6)) {
+        d.leg = 2;
+        d.fall = d.t;
+      }
+    } else {
+      const k = Math.min(1, (d.t - d.fall) / 1.2);
+      const i = slotOf(w.horde, w.horde.balcony);
+      if (i >= 0) {
+        w.horde.y[i] = 4 * (1 - k) + 4 * Math.sin(k * Math.PI);
+        w.horde.z[i] = 304 + 14 * k;
+      }
+      if (k >= 1) {
+        killAll(w, 'boom');
+        clearHorde(w.horde);
+        w.events.push({ k: 'clear', x: 400, y: 0, z: 318 });
+        enter(w, 'boss');
+      }
+    }
   },
   boss(world, d, dt, standing) {
     if (d.t > 1) once(world, 'boss1');
+    topUp(world, standing, Math.round(10 * party(world)), 1.5, true, CART_SHARE);
     const i = slotOf(world.horde, d.bossId);
     d.progress = i >= 0 ? world.horde.hp[i] / (d.bossMax ?? KINDS[BOSS].hp) : 0;
   },
   done(world, d) {
-    if (d.t > 1.5) once(world, 'done1');
+    if (d.t > 1.5) once(world, tierCount(world.cart.hp) === 7 ? 'perfect' : 'done1');
   },
 };
 
 // Things that happen because of an event (kills, the boss's moves)
 export function onEvent(world, e) {
   const d = world.dir;
-  if (e.k === 'kill' && e.kind === BOSS && d.stage === 'boss') {
+  if (e.k === 'kill' && e.kind === BOSS && d.stage === 'boss' && world.cart.hp > 0) {
     killAll(world, 'boom');
     world.events.push({ k: 'title', text: 'Level 1 cleared' });
     cheers(world);
+    const groom = world.players.get(world.groom);
+    const lost = 7 - tierCount(world.cart.hp);
+    if (groom && lost) {
+      for (let n = 0; n < lost; n++) drink(world, groom.id, 'sip', 'Lost cake tier');
+      drink(world, groom.id, 'shot', 'Topper lost');
+    }
     enter(world, 'done');
   } else if (e.k === 'torch') {
     if (world.time - (d.lastSay.boss2 ?? -99) > 20) say(world, 'boss2');
@@ -636,12 +717,6 @@ function topUp(world, standing, want, rate, aggro, cartShare = 0) {
 }
 const TICK_GUESS = 1 / 30;
 
-function rush(world, standing, n, list) {
-  const at = pickSpawn(world, list, standing);
-  for (let k = 0; k < n; k++) world.dir.queue.push({ kind: pickFrank(world), at, aggro: true });
-  world.events.push({ k: 'rush' });
-}
-
 // Specials: one at a time (two during a peak), from the kinds this stage allows
 function specials(world, d, dt, standing) {
   const kinds = SPECIALS[pool(d)];
@@ -677,54 +752,130 @@ function drain(world, dt) {
   if (!d.queue.length) d.acc = Math.min(d.acc, 1);
 }
 
-// --- The cart ------------------------------------------------------------------
-function stepCart(world, d, dt, standing) {
-  const c = world.cart;
-  if (!c) return;
-  if (c.hp <= 0 && c.live) {
-    c.live = false;
-    world.events.push({ k: 'cartdown' });
-    say(world, d.stage === 'ferry' ? 'ferryFail' : 'canalFail');
-    drink(world, null, 'sip', 'fail');
-    world.fail = 3;
-    return;
-  }
-  if (d.stage !== 'canal' || !c.live) return;
-  // it rolls while anyone standing is within 6 m
-  const close = standing.some((p) => Math.hypot(p.m.x - c.x, p.m.z - c.z) <= CART.near && Math.abs(p.m.y - c.y) < 2);
-  c.moving = close;
-  if (!close || c.seg >= CART_PATH.length - 1) return;
-  let step = CART.speed * dt;
-  while (step > 0 && c.seg < CART_PATH.length - 1) {
-    const to = CART_PATH[c.seg + 1];
-    const dx = to.x - c.x;
-    const dz = to.z - c.z;
-    const dist = Math.hypot(dx, dz);
-    if (dist <= step) {
-      c.x = to.x;
-      c.z = to.z;
-      c.seg++;
-      step -= dist;
-    } else {
-      c.x += (dx / dist) * step;
-      c.z += (dz / dist) * step;
-      c.yaw = Math.atan2(-dx, -dz);
-      step = 0;
-    }
-  }
-  d.progress = progressOf(c);
+function ride(w, stage) {
+  Object.assign(w.dir, { fade: 2.5, next: { stage, cp: CP_OF[stage] }, nextT: 1.2 });
+  w.cart.live = false;
+  w.events.push({ k: 'fade' });
 }
 
-function progressOf(c) {
-  let total = 0;
-  let done = 0;
-  for (let k = 0; k < CART_PATH.length - 1; k++) {
-    const len = Math.hypot(CART_PATH[k + 1].x - CART_PATH[k].x, CART_PATH[k + 1].z - CART_PATH[k].z);
-    total += len;
-    if (k < c.seg) done += len;
-    else if (k === c.seg) done += Math.hypot(c.x - CART_PATH[k].x, c.z - CART_PATH[k].z);
+function roll(w, dt, up, x, z) {
+  const c = w.cart,
+    dx = x - c.x,
+    dz = z - c.z,
+    len = Math.hypot(dx, dz);
+  c.moving = up.some((p) => near(p, c, CART.near, 2)) && len > 0.01;
+  if (!c.moving) return len <= 0.01;
+  const k = Math.min(1, (dt * CART.speed) / len);
+  c.x += dx * k;
+  c.z += dz * k;
+  c.yaw = Math.atan2(-dx, -dz);
+  return k === 1;
+}
+
+function call(w, a) {
+  w.events.push({ k: 'radio', text: TABLES[a.q] + ', ' + jobs[a.j][0].slice(2) + '!' });
+}
+
+// All assignments, including retries and changes of host roster, live in the sim.
+function detour(w, dt, up, j) {
+  const d = w.dir,
+    h = w.horde,
+    c = w.cart,
+    n = w.tables.length;
+  if (!d.tasks.length) {
+    const add = (k) => {
+      const a = { j: k, q: k % n, p: 0, at: jobs[k][1] };
+      d.tasks.push(a);
+      call(w, a);
+    };
+    add(j);
+    if (j === 6 && n > 1) add(7);
+    d.clock = 0;
+    if (j === 1) {
+      const i = spawnHotdog(h, BRUISER, { kind: 'walk', x: -93, y: 5, z: -39, spread: 0 }, true, w.rand);
+      if (i >= 0) {
+        d.giant = h.id[i];
+        h.hp[i] = d.giantMax = Math.round(1500 * party(w));
+        h.roof = d.giant;
+      }
+      for (const x of [-100, -82]) spawnHotdog(h, LASSO, { kind: 'walk', x, y: 5, z: -42, spread: 0 }, true, w.rand);
+    }
   }
-  return total ? done / total : 0;
+  if (j !== 3 || d.leg) c.moving = false;
+  d.clock += dt;
+  for (const a of d.tasks) {
+    if (a.p >= 1) continue;
+    const busy = (q) => d.tasks.some((b) => b !== a && b.p < 1 && b.q === q);
+    const alive = (q) => up.some((p) => p.squad === q);
+    if (!alive(a.q) && up.length) {
+      if (w.tables[a.q]) {
+        for (const p of w.players.values()) if (p.squad === a.q) drink(w, p.id, 'sip', 'Detour squad down');
+        w.events.push({ k: 'title', text: TABLES[a.q] + ' down' });
+      }
+      const order = Array.from({ length: n }, (_, i) => (a.q + i + 1) % n).filter(alive);
+      a.q = order.find((q) => !busy(q)) ?? order[0];
+      call(w, a);
+    }
+    const [x, y, z] = a.at;
+    if (a.j === 1) {
+      const i = slotOf(h, d.giant);
+      a.p = i < 0 ? 1 : 1 - h.hp[i] / d.giantMax;
+      if (i >= 0) a.at = [h.x[i], h.y[i], h.z[i]];
+    } else if (up.some((p) => p.squad === a.q && p.c.useHeld && !p.c.held && !p.c.kd && near(p, { x, y, z }, 1.85, 1))) {
+      a.p = Math.min(1, a.p + dt / jobs[a.j][2]);
+    }
+    if (a.p >= 1) {
+      w.events.push({ k: 'title', text: TABLES[a.q] + ' • clear!' });
+      if (d.clock < 60) {
+        const captain = up.find((p) => p.squad === a.q);
+        if (captain && w.players.size > 1) captain.gifts = (captain.gifts || 0) + 1;
+      }
+    }
+  }
+  d.progress = d.tasks.reduce((s, a) => s + a.p, 0) / d.tasks.length;
+  const allAway = up.every((p) => d.tasks.some((a) => a.q === p.squad));
+  c.live = !allAway;
+  // Solo and two-table balcony teams have to get back before protection ends.
+  if (d.progress >= 1 && (j !== 3 || d.leg)) {
+    d.returning = allAway && !up.some((p) => near(p, c, 6, 2));
+    if (!d.returning) {
+      d.tasks = [];
+      d.progress = -1;
+      d.giant = 0;
+      h.roof = 0;
+      c.live = true;
+      w.events.push({ k: 'clear', x: c.x, y: c.y, z: c.z });
+      return true;
+    }
+  }
+  if (!d.returning) {
+    topUp(w, up, Math.round(45 * party(w)), 4, true, 0.45);
+    d.rushT -= dt;
+    if (d.clock === dt || d.rushT <= 0) {
+      d.rushT = 14;
+      for (const a of d.tasks) {
+        if (a.p >= 1) continue;
+        const [x, y, z] = [
+          [-13, -3.2, -4],
+          [-99, 5, -37],
+          [-167, -6, -75],
+          [-186, -6, -79.7],
+          [375, -3.2, 1.1],
+          [409, 3.6, 1],
+          [394, 4, 278],
+          [405, 4, 302],
+        ][a.j];
+        for (let k = 0; k < Math.ceil(3 * party(w)); k++)
+          d.queue.push({ kind: FRANK, at: { kind: 'walk', x, y, z, spread: 0.5 }, aggro: true });
+      }
+      if (c.live) {
+        const at = j === 0 ? { kind: 'walk', x: 1, y: 0, z: -26, spread: 2 } : pickSpawn(w, SPAWNS[d.stage], up);
+        for (let k = 0; k < 6 * n; k++) d.queue.push({ kind: FRANK, at, aggro: true, tgt: 1 });
+      }
+      w.events.push({ k: 'rush' });
+    }
+  }
+  return false;
 }
 
 // --- Taxis (the block only) ------------------------------------------------------
@@ -801,6 +952,15 @@ export function packDirector(world) {
   }
   return {
     st: d.stage,
+    clingers: c?.live ? world.horde.tgt.some((v, i) => v === 2 && world.horde.on[i]) : false,
+    seats: Object.fromEntries([...world.players].map(([id, p]) => [id, p.squad ?? 0])),
+    tasks: d.tasks.map((a) => ({ ...a, p: Math.floor(a.p * 100) / 100 })),
+    returning: d.returning,
+    giant: d.giant,
+    leg: d.leg,
+    reserved: world.reserved,
+    tables: world.tables ?? [1],
+    clock: Math.floor(d.clock),
     ...(d.explore ? { explore: true } : {}),
     t: Math.round(d.t * 10) / 10,
     cp: world.checkpoint,
@@ -811,16 +971,26 @@ export function packDirector(world) {
     fd: Math.round(d.fade * 10) / 10,
     esb: d.esb,
     sig: walkSignal(world.time) ? 1 : 0,
-    cart: c ? [Math.round(c.x * 100), Math.round(c.y * 100), Math.round(c.z * 100), Math.round(c.yaw * 100), Math.ceil(c.hp), c.live ? 1 : 0, c.moving ? 1 : 0] : 0,
+    cart: c
+      ? [
+          Math.round(c.x * 100),
+          Math.round(c.y * 100),
+          Math.round(c.z * 100),
+          Math.round(c.yaw * 100),
+          Math.ceil(c.hp),
+          c.live ? 1 : 0,
+          c.moving ? 1 : 0,
+        ]
+      : 0,
     boss,
     ph: d.phase,
     goal: goalOf(world),
-    hold: d.wait < 0 && (HOLD_STAGES.has(d.stage) || (d.stage === 'ferry' && !d.cooking)) ? 1 : 0,
+    hold: d.tasks.some((a) => a.p < 1 && a.j !== 1) ? 1 : 0,
     sf: d.wait >= 0 ? 1 : 0,
     rm: d.stage === 'regroup' ? d.room : d.wait,
   };
 }
-const HOLD_STAGES = new Set(['breaker', 'train']);
+
 
 // Where the objective is (the HUD's marker; the test bot's destination): [x, y, z]
 function goalOf(world) {
@@ -832,24 +1002,24 @@ function goalOf(world) {
     return [g.x, g.y, g.z];
   }
   switch (d.stage) {
-    case 'walkup': return [BLOCK_CART.x, 0, BLOCK_CART.z + 1.5];
+    case 'walkup':
+      return [BLOCK_CART.x, 0, BLOCK_CART.z + 1.5];
     case 'regroup': {
       const at = CHECKPOINTS[ROOMS[d.room].cp];
       return [at.x, at.y, at.z];
     }
-    case 'block': return [BREAKER.x + 1.2, BREAKER.y, BREAKER.z];
-    case 'breaker': return [BREAKER.x + 1.2, BREAKER.y, BREAKER.z];
-    case 'canal': return world.cart ? [world.cart.x - 2, 0, world.cart.z] : null;
-    case 'subway': return [-170, -6, -74];
-    case 'hold': return [-172, -6, -74];
-    case 'train': return [CAB.x + 0.3, CAB.y, CAB.z];
-    case 'ferry': return [FERRY_CART.x - 1.2, 0, FERRY_CART.z];
-    case 'island': return [400, 0, 340];
+    case 'subway':
+      return [-163.5, -6, -73];
+    default: {
+      const a = d.tasks.find((a) => a.p < 1);
+      const c = world.cart;
+      if (a) return a.at;
+      return c && d.stage !== 'done' ? [c.x, c.y, c.z] : null;
+    }
     case 'boss': {
       const i = slotOf(world.horde, d.bossId);
       return i >= 0 ? [world.horde.x[i], world.horde.y[i], world.horde.z[i]] : null;
     }
-    default: return null;
   }
 }
 

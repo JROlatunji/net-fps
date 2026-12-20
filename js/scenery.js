@@ -1,3 +1,4 @@
+import { COLORS, RUGS, roles, tierCount } from './squads.js';
 // Level 1 as the player sees it (three.js), for game.js: every solid box in
 // level1.js drawn by its kind, the floors, the decor (the statue, the far
 // skyline), the lamps for the section you're in, and what the director moves
@@ -96,6 +97,43 @@ function merge(list) {
   geo.setAttribute('normal', new THREE.Float32BufferAttribute(out.normal, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(out.uv, 2));
   return geo;
+}
+
+// Seven removable bun rings, frank filling, piped icing and the couple.
+// Bake vertex colours into one batch and reveal only the surviving rings.
+function weddingCake() {
+  const parts=[],colors=[],ends=[0];
+  function layer(geo,color,x,y,z){
+    const g=geo.toNonIndexed().translate(x,y,z);
+    const c=new THREE.Color(color);
+    for(let i=0;i<g.attributes.position.count;i++) colors.push(c.r,c.g,c.b);
+    parts.push(g);
+  }
+  for(let i=0;i<7;i++){
+    const r=.43-i*.048, y=.082+i*.162;
+    layer(new THREE.CylinderGeometry(r,r,.15,16),0xf4b454,0,y,0);
+    for(let n=0;n<12;n++){
+      const a=n*Math.PI/6;
+      layer(new THREE.SphereGeometry(.07,6,4).scale(r*3,1,1).rotateY(-a),0xb63820,r*Math.sin(a),y,r*Math.cos(a));
+    }
+    layer(new THREE.CylinderGeometry(r+.035,r+.035,.034,16),i%2?0xf23423:0xffcf24,0,y+.041,0);
+    layer(new THREE.CylinderGeometry(r+.02,r+.03,.027,16),0xffedba,0,y+.075,0);
+    ends.push(colors.length/3);
+  }
+  for(const side of [-1,1]){
+    const x=.079*side;
+    layer(new THREE.CylinderGeometry(.061,.076,.2,8),side<0?0x222131:0xfff0dc,x,1.24,0);
+    layer(new THREE.SphereGeometry(.061,8,5).scale(1,1.5,1),0xe66e40,x,1.36,0);
+    for(const a of [-1,1]) layer(new THREE.BoxGeometry(.018,.02,.018),0x191221,x+.024*a,1.38,.052);
+    if(side>0) layer(new THREE.CylinderGeometry(.05,.11,.22,6),0xfffafa,x,1.34,-.055);
+    else layer(new THREE.BoxGeometry(.071,.034,.03),0xed2639,x,1.3,.055);
+  }
+  ends[7]=colors.length/3;
+  const geo=merge(parts);
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  const cake=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({vertexColors:true}));
+  cake.ends=ends;
+  return cake;
 }
 
 export class Scenery {
@@ -249,6 +287,38 @@ export class Scenery {
     this.marker.renderOrder = 10;
     this.marker.visible = false;
     this.scene.add(this.marker);
+    this.beam = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.09, 0.22, 4, 8),
+      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.24, fog: false, depthTest: false, depthWrite: false }),
+    );
+    this.beam.visible = false;
+    this.scene.add(this.beam);
+    this.cake = weddingCake();
+    this.cake.visible = false;
+    this.scene.add(this.cake);
+    // The family's delivery crate stays behind after the outbreak.
+    this.crate = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.66, 0.72), this.game.lambert({ color: 0xa46739 }));
+    this.crate.position.set(BLOCK_CART.x, 0.33, BLOCK_CART.z - 1.14);
+    this.crate.visible = false;
+    this.scene.add(this.crate);
+    for (const y of [-0.24, 0.24]) {
+      const band = new THREE.Mesh(new THREE.BoxGeometry(0.87, 0.08, 0.74), this.game.lambert({ color: 0x3c241b }));
+      band.position.y = y;
+      this.crate.add(band);
+    }
+    this.rugs = RUGS.map((x) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 256;
+      const rug = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.1, 2.1),
+        new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(canvas) }),
+      );
+      rug.rotation.x = -Math.PI / 2;
+      rug.position.set(x, 0.018, 51.6);
+      rug.visible = false;
+      this.scene.add(rug);
+      return rug;
+    });
   }
 
   // facade UVs: one window bay per 4 m wide by 3.5 m tall
@@ -366,7 +436,7 @@ export class Scenery {
       guy.root.rotation.y = d.explore ? 1.1 : run > 0 ? Math.PI : 0;
     }
     if (cart) {
-      cart.root.visible = d.sec <= 1;
+      cart.root.visible = !d.cart && d.sec <= 1;
       cart.root.position.set(BLOCK_CART.x, BLOCK_CART.y, BLOCK_CART.z);
       cart.root.rotation.set(0, 0, 0);
       if (before || (intro && t < 4.2)) {
@@ -494,6 +564,33 @@ export class Scenery {
     this.flame.scale.y = 1 + Math.sin(time * 11) * 0.08;
     if (this.water) this.water.material.map.offset.set(time * 0.01, time * 0.006);
 
+    const roster = this.game.net?.roster?.() ?? {};
+    this.rugs.forEach((rug, i) => {
+      rug.visible = d.st === 'start' && i < d.tables.length;
+      if (!rug.visible) return;
+      const filled = Object.keys(d.seats)
+        .filter((id) => d.seats[id] === i)
+        .map((id) => roles[roster[id]?.char]);
+      const key = i + JSON.stringify(filled) + d.reserved?.[i];
+      if (rug.key === key) return;
+      rug.key = key;
+      const map = rug.material.map,
+        g = map.image.getContext('2d');
+      g.fillStyle = d.reserved?.[i] >= 4 ? '#8b8681' : COLORS[i];
+      g.fillRect(0, 0, 256, 256);
+      g.fillStyle = '#181922';
+      g.fillRect(7, 7, 242, 242);
+      g.textAlign = 'center';
+      g.font = 'bold 58px sans-serif';
+      g.fillStyle = d.reserved?.[i] >= 4 ? '#999' : COLORS[i];
+      g.fillText('T' + (i + 1), 128, 87);
+      g.font = 'bold 30px sans-serif';
+      ['Tank', 'Damage', 'Support', 'Control'].forEach((r, k) => {
+        g.fillStyle = filled.includes(r) ? '#fff' : '#747586';
+        g.fillText(r, 128, 125 + k * 34);
+      });
+      map.needsUpdate = true;
+    });
     // the cart (tinted red as it's chewed)
     const c = d.cart;
     if (c && this.castEscort) {
@@ -520,6 +617,15 @@ export class Scenery {
       this.escortAt = null;
     }
 
+    this.crate.visible = d.sec <= 1 && !d.explore && d.st !== 'start';
+    this.crate.rotation.z = d.st === 'intro' && d.t > 2.2 && d.t < 5 ? Math.sin(time * 38) * 0.08 : 0;
+    this.cake.visible = !!c || (d.st === 'intro' && d.t > 2.7);
+    if (this.cake.visible) {
+      const root = (c ? this.castEscort : this.castCart)?.root;
+      root?.getObjectByName('Canopy')?.scale.setScalar(0.001);
+      this.cake.position.set(c ? c[0] / 100 : BLOCK_CART.x, (c ? c[1] / 100 : 0) + 1.01, c ? c[2] / 100 : BLOCK_CART.z);
+      this.cake.geometry.setDrawRange(0, this.cake.ends[c ? tierCount(c[4]) : 7]);
+    } else this.castCart?.root.getObjectByName('Canopy')?.scale.setScalar(1);
     // taxis
     const tx = d.tx ?? [];
     this.taxis.forEach((t, i) => {
@@ -574,7 +680,12 @@ export class Scenery {
     // the objective marker, floating over the goal
     const g = d.goal;
     this.marker.visible = !d.explore && Boolean(g) && d.st !== 'intro';
+    this.beam.visible = this.marker.visible && d.st !== 'start' && Math.hypot(g[0] - this.game.pos.x, g[2] - this.game.pos.z) > 5;
+    if (this.marker.visible && c && g[0] === c[0] / 100 && !this.beam.visible) this.marker.visible = false;
     if (this.marker.visible) {
+      this.beam.position.set(g[0], g[1] + 2, g[2]);
+      this.marker.material.color.set(d.tint ?? COLORS[0]);
+      this.beam.material.color.copy(this.marker.material.color);
       this.marker.position.set(g[0], g[1] + 2.4 + Math.sin(time * 3) * 0.12, g[2]);
       this.marker.rotation.y = time * 2;
     }

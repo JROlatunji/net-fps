@@ -1,3 +1,4 @@
+import { assignment, COLORS, TABLES, jobs, tierCount } from './squads.js';
 import { buildBlock } from './nyc.js';
 // The game's renderer and controls (three.js): the scene, the camera, the
 // player's input, the Groom's first-person champagne bottle and cork gun,
@@ -17,12 +18,12 @@ import { buildBlock } from './nyc.js';
 
 import * as THREE from 'three';
 import { PLAYER, STEP_DT, localSession } from './sim.js';
-import { BREAKER, CAB, FERRY_CART, GATE_NAMES, GROUNDS, MANHOLES, PLAYER_START, ROOMS, ROUTES, SECTION_NAMES, STAGES } from './level1.js';
+import { GATE_NAMES, GROUNDS, MANHOLES, PLAYER_START, ROOMS, ROUTES, SECTION_NAMES, STAGES } from './level1.js';
 import { ALT_NAMES, TEST as LOADOUT } from './loadout.js';
 import {
   BRUISER, CHASING, CLIMBING, DUMMY, HOLDING, KINDS, LEAPING, PACKED, RECOVERING, SHAMBLING, STAGGERED, WINDING, createHorde, spawnHotdog,
 } from './horde.js';
-import { gateOn, setGates } from './geo.js';
+import { gateOn, setGates, rayWall } from './geo.js';
 import { Scenery } from './scenery.js';
 import { LINES } from './grace.js';
 import { WHY } from './drinks.js';
@@ -274,7 +275,17 @@ export class Game {
   // net-fps's solo mode: a co-op host with nobody else in it (sim.js
   // localSession), on the same play path as co-op. opts: { name, bot, hordeTarget }
   startSolo(opts = {}) {
-    this.startCoop(localSession({ explore: this.explore, name: opts.name, hordeTarget: opts.hordeTarget, startCp: opts.startCp ?? -1, seed: opts.seed, readable: opts.readable, char: opts.char }));
+    this.startCoop(
+      localSession({
+        explore: this.explore,
+        name: opts.name,
+        hordeTarget: opts.hordeTarget,
+        startCp: opts.startCp ?? -1,
+        seed: opts.seed,
+        readable: opts.readable,
+        char: opts.char,
+      }),
+    );
     this.readable = Boolean(opts.readable); // (the readable-horde test: wind-ups are heard)
     // (opts.bot may carry the route: js/main.js)
     this.bot = opts.bot ? new Bot({ route: ROUTES[opts.bot.route] }) : null;
@@ -292,6 +303,10 @@ export class Game {
     this.pitch = 0;
     this.swapCount = this.courageCount = this.idoCount = this.skipCount = 0;
     this.groomUse = false;
+    this.gift = null;
+    this.tablesKey = null;
+    this.tv = false;
+    this.replay = false;
     this.stage = '';
     this.hud.clearDrinks();
     this.hitstop = this.shake = this.hurtT = this.downT = 0;
@@ -307,7 +322,7 @@ export class Game {
     if (me) {
       this.applyState(me);
       this.yaw = me.yaw;
-      if (this.explore) this.pitch = .205;
+      if (this.explore) this.pitch = 0.205;
     }
     this.lastSeq = Math.max(0, ...(view['ev:0']?.l ?? []).map((e) => e.seq));
     this.combat = view[`c:${session.myId}`] ?? null;
@@ -333,7 +348,7 @@ export class Game {
   toMenu() {
     this.setActive(false);
     this.leaveSession();
-    document.body.classList.remove("groom", "pop-ready", "pop-danger");
+    document.body.classList.remove('groom', 'pop-ready', 'pop-danger');
     this.mode = 'attract';
     this.clearEffects();
     this.dogs.clear();
@@ -388,7 +403,14 @@ export class Game {
     this.esbOnAt = -1;
     this.ring = new THREE.Mesh(
       new THREE.RingGeometry(0.85, 1, 40),
-      new THREE.MeshBasicMaterial({ color: 0xfff0c0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }),
+      new THREE.MeshBasicMaterial({
+        color: 0xfff0c0,
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        fog: false,
+      }),
     );
     this.ring.rotation.x = -Math.PI / 2;
     this.ring.visible = false;
@@ -439,7 +461,8 @@ export class Game {
     esb.add(this.esbTop);
     esb.position.set(60, -8, -330);
     esb.scale.setScalar(0.9);
-    this.esb = esb; this.scene.add(esb);
+    this.esb = esb;
+    this.scene.add(esb);
   }
 
   // ---------- The horde, drawn ----------
@@ -468,7 +491,13 @@ export class Game {
       // (a kind with no model, or a number no kind has any more: nothing drawn)
       if (kind !== DUMMY) return null;
       const parts = models.hotdogParts(kind);
-      return { body: make(parts.body, material, n), legs: make(parts.leg, material, n * 2), arms: make(parts.arms, material, n), scale: models.hotdogScale(kind), max: n };
+      return {
+        body: make(parts.body, material, n),
+        legs: make(parts.leg, material, n * 2),
+        arms: make(parts.arms, material, n),
+        scale: models.hotdogScale(kind),
+        max: n,
+      };
     });
     this.corpses = []; // { kind, x, y, z, yaw, t, flash }
     const shadowGeo = new THREE.CircleGeometry(0.38, 7).rotateX(-Math.PI / 2);
@@ -521,7 +550,7 @@ export class Game {
       const mx = d.x - ox;
       const mz = d.z - oz;
       const back = mx * Math.sin(d.yaw) + mz * Math.cos(d.yaw) > 0.3 * Math.hypot(mx, mz);
-      const v = (back ? -1 : 1) * Math.hypot(mx, mz) / Math.max(dt, 1e-3);
+      const v = ((back ? -1 : 1) * Math.hypot(mx, mz)) / Math.max(dt, 1e-3);
       d.gs = Math.abs(v) > 20 ? 0 : (d.gs ?? 0) + (v - (d.gs ?? 0)) * (1 - Math.exp(-10 * dt));
       d.y = lerp(d.y, y, k);
       d.yaw += Math.atan2(Math.sin(yaw - d.yaw), Math.cos(yaw - d.yaw)) * k;
@@ -594,7 +623,10 @@ export class Game {
       _m.compose(_v.set(d.x, d.y, d.z), _q, _s.setScalar(kind.scale));
       kind.body.setMatrixAt(i, _m);
       // legs swing from the hips, arms from the shoulders
-      for (const [side, swing] of [[1, legs], [-1, -legs]]) {
+      for (const [side, swing] of [
+        [1, legs],
+        [-1, -legs],
+      ]) {
         _m2.makeRotationX(swing).setPosition(side * 0.1, models.HIP, 0);
         kind.legs.setMatrixAt(i * 2 + (side > 0 ? 0 : 1), _m2.premultiply(_m));
       }
@@ -633,9 +665,30 @@ export class Game {
       {
         // (the roster has no death clips: it topples from its idle pose, a
         // wiener dog onto its side)
+        let lift = 0;
+        if (c.travel) {
+          const t = Math.min(1, c.t / 0.55);
+          const step = c.travel * ((1 - (c.progress ?? 0)) ** 3 - (1 - t) ** 3);
+          c.x += step * c.dx;
+          c.z += step * c.dz;
+          c.progress = t;
+          lift = Math.min(0.9, c.travel * 0.18) * 4 * t * (1 - t);
+        }
         const fall = Math.min(1, c.t / 0.45) ** 2;
         const quad = kind.cast.spec.quad;
-        this.placeCast(kind, counts[c.kind]++, kind.cast.clips.idle, 0, c.x, c.y - sink + 0.12 * fall * kind.cast.size, c.z, c.yaw, quad ? 0 : -1.45 * fall, quad ? 1.4 * fall : 0, c.flash);
+        this.placeCast(
+          kind,
+          counts[c.kind]++,
+          kind.cast.clips.idle,
+          0,
+          c.x,
+          c.y + lift - sink + 0.12 * fall * kind.cast.size,
+          c.z,
+          c.yaw,
+          quad ? 0 : -1.45 * fall,
+          quad ? 1.4 * fall : 0,
+          c.flash,
+        );
         if (sink === 0) shadows = this.dogShadow(shadows, kind, c.x, c.y, c.z);
       }
     }
@@ -708,7 +761,8 @@ export class Game {
       // (a crowd doesn't walk in step; a lasso's cast picks up at its throw)
       d.clip = clip;
       if (clip === 'walk') d.ct = (id * 0.37) % 1;
-      else if (clip === 'attack' && s.throw && st !== WINDING) d.ct = s.throw; // (after its Windup loop)
+      else if (clip === 'attack' && s.throw && st !== WINDING)
+        d.ct = s.throw; // (after its Windup loop)
       else d.ct = 0;
     }
     // a lasso holding someone: out to its loop's far end, then reeling in slowly
@@ -718,16 +772,29 @@ export class Game {
     const b = c.clips[clip];
     if (clip === 'attack' && st === RECOVERING && d.ct >= b.len) d.clip = null; // swung: back to idle
     const staggered = st === STAGGERED;
-    this.placeCast(kind, i, b, frameAt(b, d.ct, LOOPED.has(clip)), d.x, d.y, d.z, d.yaw, staggered ? -0.35 : 0, staggered ? Math.sin(t * 9 + phase) * 0.2 : 0, d.flash);
+    this.placeCast(
+      kind,
+      i,
+      b,
+      frameAt(b, d.ct, LOOPED.has(clip)),
+      d.x,
+      d.y,
+      d.z,
+      d.yaw,
+      staggered ? -0.35 : 0,
+      staggered ? Math.sin(t * 9 + phase) * 0.2 : 0,
+      d.flash,
+      id === this.giant ? 1.8 : 1,
+    );
   }
 
   // A Wedding Roster hotdog into its kind's crowd at slot i: frame f of baked
   // clip b, placed, faced (the models face +Z, the game's figures -Z), tipped
   // by lean and roll, and flashed bright when hit
-  placeCast(kind, i, b, f, x, y, z, yaw, lean, roll, flash) {
+  placeCast(kind, i, b, f, x, y, z, yaw, lean, roll, flash, size = 1) {
     const c = kind.cast;
     _e.set(lean, yaw + Math.PI, roll, 'YXZ');
-    _world.compose(_v.set(x, y, z), _q.setFromEuler(_e), _s.setScalar(c.size));
+    _world.compose(_v.set(x, y, z), _q.setFromEuler(_e), _s.setScalar(c.size * size));
     _s.setScalar(1);
     c.crowd.set(i, _world, b, f, flash);
   }
@@ -753,7 +820,22 @@ export class Game {
     if (!kind?.cast || kind.cast.spec.burst) return;
     const d = this.dogs.get(e.id);
     if (this.corpses.length >= MAX_CORPSES) this.corpses.shift();
-    this.corpses.push({ kind: e.kind, x: d?.x ?? e.x, y: d?.y ?? e.y ?? 0, z: d?.z ?? e.z, yaw: d?.yaw ?? Math.atan2(-e.dx || 0, -e.dz || 1), t: 0, flash: 1 });
+    const x = d?.x ?? e.x,
+      y = d?.y ?? e.y ?? 0,
+      z = d?.z ?? e.z;
+    const travel = e.knock ? Math.max(0, rayWall(x, y + 0.55, z, e.dx, 0, e.dz, e.knock) - KINDS[e.kind].radius) : 0;
+    this.corpses.push({
+      kind: e.kind,
+      x,
+      y,
+      z,
+      yaw: d?.yaw ?? Math.atan2(-e.dx || 0, -e.dz || 1),
+      t: 0,
+      flash: 1,
+      travel,
+      dx: e.dx,
+      dz: e.dz,
+    });
     this.dogs.delete(e.id);
   }
 
@@ -766,7 +848,17 @@ export class Game {
     if (!spec?.burst) return;
     if (this.corpses.length >= MAX_CORPSES) this.corpses.shift();
     const k = this.dogKinds.indexOf(kind);
-    this.corpses.push({ kind: k, x: d?.x ?? e.x, y: d?.y ?? e.y ?? 0, z: d?.z ?? e.z, yaw: d?.yaw ?? 0, t: 0, flash: 0, clip: 'burst', from: spec.hit });
+    this.corpses.push({
+      kind: k,
+      x: d?.x ?? e.x,
+      y: d?.y ?? e.y ?? 0,
+      z: d?.z ?? e.z,
+      yaw: d?.yaw ?? 0,
+      t: 0,
+      flash: 0,
+      clip: 'burst',
+      from: spec.hit,
+    });
     this.dogs.delete(e.id);
   }
 
@@ -774,7 +866,7 @@ export class Game {
   buildAttract() {
     const h = createHorde();
     let seed = 7;
-    const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     for (let n = 0; n < 45; n++) {
       const spot = { kind: 'end', x: (rand() * 2 - 1) * 3.5, z: -30 + rand() * 50, spread: 0 };
       spawnHotdog(h, rand() < 1 / 16 ? BRUISER : 0, spot, false, rand);
@@ -818,7 +910,9 @@ export class Game {
     for (let n = 0; n < count; n++) {
       if (this.chunks.length >= MAX_CHUNKS) this.chunks.shift();
       this.chunks.push({
-        x, y: y + 0.4 + Math.random() * 1.1, z,
+        x,
+        y: y + 0.4 + Math.random() * 1.1,
+        z,
         vx: dx * speed * (0.4 + Math.random()) + (Math.random() - 0.5) * 3,
         vy: 2 + Math.random() * 4,
         vz: dz * speed * (0.4 + Math.random()) + (Math.random() - 0.5) * 3,
@@ -839,9 +933,16 @@ export class Game {
       const a = yaw + (Math.random() - 0.5) * 1.7;
       const v = 4 + Math.random() * 8;
       this.chunks.push({
-        x: x + fx * 0.5, y, z: z + fz * 0.5,
-        vx: -Math.sin(a) * v, vy: Math.random() * 3, vz: -Math.cos(a) * v,
-        life: 1.2 + Math.random() * 1.2, spin: 4 + Math.random() * 8, size: 0.5 + Math.random() * 0.6, g: 3,
+        x: x + fx * 0.5,
+        y,
+        z: z + fz * 0.5,
+        vx: -Math.sin(a) * v,
+        vy: Math.random() * 3,
+        vz: -Math.cos(a) * v,
+        life: 1.2 + Math.random() * 1.2,
+        spin: 4 + Math.random() * 8,
+        size: 0.5 + Math.random() * 0.6,
+        g: 3,
         color: this.confettiFrom + Math.floor(Math.random() * CONFETTI_COLORS.length),
       });
     }
@@ -849,6 +950,77 @@ export class Game {
 
   // The Groom's cork pop: champagne sprays out along the view in a cone
   // (combat.js FIZZ), more with more bubbles
+  // A fan of champagne jets, breaking into slower falling beads. A single
+  // instanced mesh per active blast keeps the effect cheap on phones.
+  champagneFan(e) {
+    const pressure = e.fizz / FIZZ.max;
+    const lanes = 33,
+      rows = 5 + Math.round(pressure * 3);
+    const mesh = new THREE.InstancedMesh(
+      new THREE.OctahedronGeometry(1),
+      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.92, depthWrite: false }),
+      lanes * rows,
+    );
+    mesh.frustumCulled = false;
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.scene.add(mesh);
+    const drops = [];
+    for (let i = 0; i < lanes; i++) {
+      const angle = e.yaw + ((i * 2) / (lanes - 1) - 1) * FIZZ.half;
+      const x = -Math.sin(angle),
+        z = -Math.cos(angle);
+      const limit = rayWall(e.x, e.y + 1.45, e.z, x, 0, z, FIZZ.range);
+      for (let j = 0; j < rows; j++) {
+        drops.push({
+          angle,
+          x,
+          z,
+          limit,
+          jet: j === 0,
+          delay: j * 0.022 + Math.random() * 0.023,
+          speed: j === 0 ? 26 + Math.random() * 6 : 11 + Math.random() * 20,
+          rise: j === 0 ? Math.random() * 4 : Math.random() * 7 - 2,
+          size: j === 0 ? 0.036 : 0.028 + Math.random() * 0.065,
+          color: j === 0 ? 0xffcd56 : j % 3 ? 0xfff5d0 : 0xffdf7d,
+        });
+      }
+    }
+    const update = (k) => {
+      const time = k * 0.86;
+      mesh.material.opacity = Math.min(0.9, (1 - k) * 2.4);
+      let n = 0;
+      for (const d of drops) {
+        const t = time - d.delay;
+        if (t < 0) continue;
+        const r = 0.7 + d.speed * t;
+        if (r >= d.limit) continue;
+        const fade = Math.min(1, (d.limit - r) / 1.6);
+        const y = e.y + 1.32 + d.rise * t - 7 * t * t + Math.sin(e.pitch ?? 0) * Math.min(2, r) * 0.45;
+        if (y < e.y + 0.06) continue;
+        const size = d.size * fade * Math.min(1, r * 0.65);
+        const length = d.jet ? Math.min(1.45, r * 0.24, d.limit - r) : size * (1 + 3 * Math.max(0, 1 - t * 4));
+        _v.set(e.x + d.x * r, y, e.z + d.z * r);
+        _q.setFromEuler(_e.set(Math.atan2(d.rise - 14 * t, d.speed), d.angle, 0, 'YXZ'));
+        _m.compose(_v, _q, _s.set(size, size, length));
+        mesh.setMatrixAt(n, _m);
+        mesh.setColorAt(n++, _c.setHex(d.color));
+      }
+      _e.order = 'XYZ';
+      _s.setScalar(1);
+      mesh.count = n;
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    };
+    mesh.setColorAt(0, _c.setHex(0xffcd56));
+    update(0);
+    this.addEffect(0.86, update, () => {
+      this.scene.remove(mesh);
+      mesh.dispose();
+      mesh.geometry.dispose();
+      mesh.material.dispose();
+    });
+  }
+
   burstFoam(x, y, z, yaw, pitch, fizz) {
     const n = 20 + fizz * 6;
     for (let k = 0; k < n; k++) {
@@ -857,9 +1029,16 @@ export class Game {
       const up = pitch + (Math.random() - 0.4) * 0.5;
       const v = 6 + Math.random() * 10;
       this.chunks.push({
-        x: x - Math.sin(yaw) * 0.4, y, z: z - Math.cos(yaw) * 0.4,
-        vx: -Math.sin(a) * Math.cos(up) * v, vy: Math.sin(up) * v + 1, vz: -Math.cos(a) * Math.cos(up) * v,
-        life: 0.5 + Math.random() * 0.5, spin: 6, size: 0.35 + Math.random() * 0.4, g: 3,
+        x: x - Math.sin(yaw) * 0.4,
+        y,
+        z: z - Math.cos(yaw) * 0.4,
+        vx: -Math.sin(a) * Math.cos(up) * v,
+        vy: Math.sin(up) * v + 1,
+        vz: -Math.cos(a) * Math.cos(up) * v,
+        life: 0.5 + Math.random() * 0.5,
+        spin: 6,
+        size: 0.35 + Math.random() * 0.4,
+        g: 3,
         color: this.foamFrom + Math.floor(Math.random() * FOAM_COLORS.length),
       });
     }
@@ -870,7 +1049,8 @@ export class Game {
     for (let i = this.chunks.length - 1; i >= 0; i--) {
       const c = this.chunks[i];
       c.life -= dt;
-      if (c.g) { // (confetti flutters: air slows it)
+      if (c.g) {
+        // (confetti flutters: air slows it)
         c.vx *= 1 - 2.5 * dt;
         c.vz *= 1 - 2.5 * dt;
       }
@@ -951,7 +1131,15 @@ export class Game {
     // Every swing shows, hit or miss: a swoosh arc in front of the camera
     this.swoosh = new THREE.Mesh(
       new THREE.RingGeometry(0.55, 0.6, 14, 1, 0, Math.PI * 0.6),
-      new THREE.MeshBasicMaterial({ color: 0xfff6d8, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }),
+      new THREE.MeshBasicMaterial({
+        color: 0xfff6d8,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        fog: false,
+      }),
     );
     this.swoosh.visible = false;
     this.weapon.add(this.swoosh);
@@ -960,7 +1148,13 @@ export class Game {
     // Cork gun's pop
     this.flash = new THREE.Mesh(
       new THREE.PlaneGeometry(0.16, 0.16),
-      new THREE.MeshBasicMaterial({ color: 0xfff2c0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }),
+      new THREE.MeshBasicMaterial({
+        color: 0xfff2c0,
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        fog: false,
+      }),
     );
     this.flash.position.copy(this.muzzle.position);
     this.flash.visible = false;
@@ -1049,7 +1243,9 @@ export class Game {
     holder.position.y += cam.swayY + cam.landV * 0.012;
     holder.rotation.set(this.handRot.x, this.handRot.y, this.handRot.z);
     // the sleeve: from the shoulder to the wrist, wherever the hand went
-    _v.copy(holder.position).add(_end.set(0, -0.02, 0.09).applyEuler(holder.rotation)).sub(SHOULDER);
+    _v.copy(holder.position)
+      .add(_end.set(0, -0.02, 0.09).applyEuler(holder.rotation))
+      .sub(SHOULDER);
     const reach = _v.length();
     this.sleeve.position.copy(SHOULDER);
     this.sleeve.quaternion.setFromUnitVectors(_s.set(0, 0, 1), _v.normalize());
@@ -1098,6 +1294,13 @@ export class Game {
     this.fpLift.lerp(_v, 1 - Math.exp(-dt * 16));
     const h = this.fpHolder;
     h.position.copy(this.fpLift);
+    // Kick the entire rig at release and spring back without stretching the arm.
+    if (c.act === POP) {
+      const t = Math.max(0, c.actT / 1000 - ATTACKS.pop.at);
+      const kick = Math.sin(t * 18) * Math.exp(-t * 9);
+      h.position.z += 0.065 * kick;
+      h.position.y += 0.04 * kick;
+    }
     h.rotation.set(c.blk ? 0.25 : 0, 0, c.blk ? 0.5 : 0);
     const cam = this.cam;
     h.position.x += Math.sin(cam.phase) * 0.012 * cam.bob;
@@ -1129,7 +1332,8 @@ export class Game {
     this.swooshT = 0.12;
     this.swoosh.visible = true;
     this.swoosh.position.set(0, 0.02, -0.8);
-    if (act === LIGHT) this.swoosh.rotation.set(0, 0, -2.2); // a diagonal slash
+    if (act === LIGHT)
+      this.swoosh.rotation.set(0, 0, -2.2); // a diagonal slash
     else if (act === HEAVY) {
       this.swoosh.rotation.set(-1.25, 0, 1.2); // a wide flat arc
       this.swoosh.scale.set(1.5, 1.5, 1);
@@ -1149,6 +1353,8 @@ export class Game {
     document.addEventListener('keydown', (e) => {
       if (!this.active) return;
       this.keys.add(e.code);
+      if (e.code === 'Tab') e.preventDefault();
+      if (e.code === 'KeyT' && !e.repeat) this.tv = !this.tv;
       if (e.code === 'KeyR' && !e.repeat) this.swapCount++;
       if (e.code === 'KeyC' && !e.repeat) this.courageCount++;
       if (e.code === 'KeyQ' && !e.repeat) this.idoCount++;
@@ -1213,9 +1419,21 @@ export class Game {
     const slowed = melee && (blk || atk);
     this.sprinting = sprint && fwd > 0 && !slowed;
     return {
-      f: fwd, s: side, yaw: this.yaw, pitch: this.pitch,
-      sprint: this.sprinting, aim: slowed, jump: k.has('Space') || Boolean(held?.jump), dt,
-      atk, blk, sw: this.swapCount, use, cg: this.courageCount, q: this.idoCount, sk: this.skipCount,
+      f: fwd,
+      s: side,
+      yaw: this.yaw,
+      pitch: this.pitch,
+      sprint: this.sprinting,
+      aim: slowed,
+      jump: k.has('Space') || Boolean(held?.jump),
+      dt,
+      atk,
+      blk,
+      sw: this.swapCount,
+      use,
+      cg: this.courageCount,
+      q: this.idoCount,
+      sk: this.skipCount,
     };
   }
 
@@ -1313,16 +1531,40 @@ export class Game {
           net.input({ f: 0, s: 0, yaw: this.yaw, pitch: this.pitch, dt: STEP_DT });
           continue;
         }
-        input = this.bot.input({ me: view[net.myId], c: view[`c:${net.myId}`], horde: view['h:0']?.a ?? [], d: view['d:0'], id: net.myId }, STEP_DT);
+        input = this.bot.input(
+          { me: view[net.myId], c: view[`c:${net.myId}`], horde: view['h:0']?.a ?? [], d: view['d:0'], id: net.myId },
+          STEP_DT,
+        );
         this.yaw = input.yaw;
         this.pitch = input.pitch;
       } else if (this.active) {
         input = this.sampleInput(STEP_DT);
       } else {
         input = {
-          f: 0, s: 0, yaw: this.yaw, pitch: this.pitch, sprint: false, aim: false, jump: false, dt: STEP_DT,
-          atk: false, blk: false, sw: this.swapCount, use: false, cg: this.courageCount, q: this.idoCount, sk: this.skipCount,
+          f: 0,
+          s: 0,
+          yaw: this.yaw,
+          pitch: this.pitch,
+          sprint: false,
+          aim: false,
+          jump: false,
+          dt: STEP_DT,
+          atk: false,
+          blk: false,
+          sw: this.swapCount,
+          use: false,
+          cg: this.courageCount,
+          q: this.idoCount,
+          sk: this.skipCount,
         };
+      }
+      if (this.replay) {
+        input.replay = true;
+        this.replay = false;
+      }
+      if (this.gift) {
+        input.gift = this.gift;
+        this.gift = null;
       }
       net.input(input);
       if (!this.net) return; // (the input ended the game)
@@ -1330,6 +1572,7 @@ export class Game {
 
     const view = net.entities();
     const d = view['d:0'];
+    this.giant = d?.giant;
     // a client keeps its gates in step with the host's, so prediction collides the same
     if (!net.isHost && d?.g) setGates(Object.fromEntries(GATE_NAMES.map((n, i) => [n, d.g[i]])));
     const me = view[net.myId];
@@ -1350,7 +1593,15 @@ export class Game {
     if (this.combat && !frozen) this.updateWeapon(this.combat, dt);
     this.updateProps(view, dt);
     this.director = d;
-    this.scenery.update(d, dt, this.time, (id) => (id === net.myId ? this.pos : view[id]), this.dogs, gateOn);
+    const { goal, q } = assignment(d, net.myId);
+    this.scenery.update(
+      { ...d, goal, tint: COLORS[q] },
+      dt,
+      this.time,
+      (id) => (id === net.myId ? this.pos : view[id]),
+      this.dogs,
+      gateOn,
+    );
     this.esbLights(d);
     this.updateAir(d, dt);
     this.updateEars(d);
@@ -1469,12 +1720,25 @@ export class Game {
           if (line) {
             let text = line[1];
             if (this.combat?.groom) {
-              text = e.id === 'start2' ? 'Hit enemies to build bubbles. Pop at 3 to 10. Go over 10 and it blows!' : text.replace(/\bE\b/g, 'Attack');
+              text =
+                e.id === 'start2'
+                  ? 'Hit enemies to build bubbles. Pop at 3 to 10. Go over 10 and it blows!'
+                  : text.replace(/\bE\b/g, 'Attack');
             }
             this.hud.say(line[0], text);
           }
           break;
         }
+        case 'radio':
+          this.hud.say('Grace', e.text);
+          break;
+        case 'horn':
+          this.sound.sfx('horn');
+          break;
+        case 'clear':
+          this.shockRing(e.x, e.y + 0.1, e.z);
+          this.sound.sfx('clang');
+          break;
         case 'drink':
           if (e.p === '*' || e.p === this.net.myId) {
             this.hud.drink(e.kind, WHY[e.why] ?? e.why);
@@ -1561,10 +1825,7 @@ export class Game {
           this.hud.alert('Objective failed', 3);
           break;
         case 'cartdown':
-          this.hud.alert('They ate the cart', 3);
-          break;
-        case 'cook':
-          this.hud.alert('The cure is cooking', 2.5);
+          this.hud.alert('Cake lost • retrying', 3);
           break;
         case 'clang':
           this.castExtra(e.id, 'clang');
@@ -1615,22 +1876,22 @@ export class Game {
           break;
         case 'pop': {
           // the Groom's cork pop: a champagne spray, a kick and a bang
-          this.burstFoam(e.x, e.y + 1.45, e.z, e.yaw, e.pitch ?? 0, e.fizz);
+          this.champagneFan(e);
           this.sound.cork(mine(e) ? 1.4 : 0.5);
           this.sound.sfx('boom', mine(e) ? 0.35 : 0.15);
           if (mine(e)) {
-            this.kick(0.05, (Math.random() - 0.5) * 0.02, 0);
+            this.kick(0.055 + e.fizz * 0.003, (Math.random() - 0.5) * 0.02, 0);
             this.shake = Math.max(this.shake, 0.15 + e.fizz * 0.02);
             if (e.n) this.hud.hitmarker(false);
           }
           break;
         }
         case 'bottleBurst':
-          for (let i=0; i<5; i++) this.burstFoam(e.x, e.y+1.45, e.z, e.yaw+i*2*Math.PI/5, .15, 2);
-          this.sound.sfx('boom', mine(e) ? .9 : .35);
+          for (let i = 0; i < 5; i++) this.burstFoam(e.x, e.y + 1.45, e.z, e.yaw + (i * 2 * Math.PI) / 5, 0.15, 2);
+          this.sound.sfx('boom', mine(e) ? 0.9 : 0.35);
           if (mine(e)) {
-            this.shake = Math.max(this.shake, .6);
-            this.kick(.09, .04, .02);
+            this.shake = Math.max(this.shake, 0.6);
+            this.kick(0.09, 0.04, 0.02);
             this.hud.alert(`Bottle burst  −${FIZZ.selfDamage} HP`, 1.4);
           }
           break;
@@ -1647,7 +1908,76 @@ export class Game {
       }
     }
     this.sound.place?.(null);
+  }
 
+  tableHud(view, d, c, q) {
+    const panel = document.getElementById('tables');
+    const gift = document.getElementById('gift');
+    const roster = this.net.roster();
+    const chart = this.tv || d.st === 'start' || d.st === 'done' || this.keys?.has('Tab');
+    const ids = Object.keys(d.seats);
+    const rows = d.tables.map((n, i) => {
+      const squad = ids.filter((id) => d.seats[id] === i);
+      const up = squad.filter((id) => !view['c:' + id]?.down).length;
+      const task = d.tasks.find((a) => a.q === i && a.p < 1) ?? d.tasks.find((a) => a.q === i);
+      const players = squad.map((id) => [roster[id]?.name ?? '…', roster[id]?.char]);
+      const job = !up
+        ? 'Down'
+        : task
+          ? (this.tv ? jobs[task.j][0] : jobs[task.j][0].split(' ')[0]) + ' ' + Math.floor(task.p * 100) + '%'
+          : d.tasks.length
+            ? 'Guard'
+            : d.st === 'start'
+              ? n + '/4'
+              : '♥ ' + up;
+      return { players, job, warning: up < n, progress: task ? task.p : up / n };
+    });
+    const key = JSON.stringify([rows, q, this.tv, chart, c.gifts, this.net.solo, ids, d.st]);
+    if (this.tablesKey === key) return;
+    this.tablesKey = key;
+    panel.replaceChildren();
+    gift.replaceChildren();
+    if (d.st === 'done' && this.net.isHost) {
+      const replay = document.createElement('button');
+      replay.textContent = 'Replay • choose new tables';
+      replay.onclick = () => {
+        this.replay = true;
+        document.querySelector('[data-action=resume]').click();
+      };
+      gift.append(replay);
+    }
+    if (this.net.solo) return;
+    panel.classList.toggle('tv', this.tv);
+    panel.classList.toggle('chart', chart);
+    rows.forEach(({ players, job, warning, progress }, i) => {
+      const tile = document.createElement('div');
+      tile.style.setProperty('--squad', COLORS[i]);
+      tile.style.setProperty('--progress', progress * 100 + '%');
+      tile.className = (warning ? 'warning ' : '') + (q === i ? 'mine' : '');
+      tile.textContent = (chart ? 'T' + (i + 1) + ' · ' : '') + TABLES[i] + ' ' + job;
+      if (chart)
+        for (const [name, char] of players) {
+          const span = document.createElement('span');
+          const face = { groom: '🤵🏽', manager: '🧑🏼‍💼', dj: '🎧', photo: '📸', caterer: '👨🏻‍🍳', crasher: '🥳', bestman: '🤵🏻' };
+          span.textContent = (face[char] ?? '') + ' ' + name;
+          tile.append(span);
+        }
+      panel.append(tile);
+    });
+    if (c.gifts) {
+      gift.append('Give a sip • ' + c.gifts + ' left');
+      for (const id of ids)
+        if (id !== this.net.myId) {
+          const b = document.createElement('button');
+          b.textContent = roster[id]?.name ?? id;
+          b.onclick = () => {
+            this.gift = id;
+            gift.replaceChildren();
+            this.tablesKey = null;
+          };
+          gift.append(b);
+        }
+    }
   }
 
   updateHud(view) {
@@ -1678,26 +2008,37 @@ export class Game {
     this.hud.setKills(this.net.teamKills());
     this.stats.kills = this.net.teamKills();
     this.stats.hp = c.hp;
-    if (c.down && !this.hud.downShown) this.hud.setDown(true, this.net.solo ? 'Down' : 'Down · wait for a mate');
+    if (!view['ev:0']?.wipe) this.hud.setDown(!!c.down, c.down ? 'Revive or regroup in ' + c.back + 's' : '');
     if (!d) return;
     this.stats.stage = d.st;
 
     // the objective: its text, a timer or a count, and the cart's or the boss's bar
-    const st = STAGES[d.st];
-    const objective = c.groom ? st?.objective?.replace(/\bE\b/g, 'Attack') : st?.objective;
-    const section = SECTION_NAMES[d.sec] ?? '';
-    let meta = '';
-    if (d.tm >= 0) meta = `${Math.floor(d.tm / 60)}:${String(d.tm % 60).padStart(2, '0')}`;
-    else if (d.pr >= 0 && (d.st === 'breaker' || d.st === 'train')) meta = `${Math.round(d.pr * 100)}%`;
-    if (d.ph === 'peak') meta = meta ? `${meta} · Horde` : 'Horde';
-    // in a safe room: where you are, and what's next once you step out
-    if (d.explore) this.hud.setObjective('', '', '');
-    else if (d.sf && c.groom && d.st === 'start') this.hud.setObjective(section, 'Meet the hotdog vendor outside', '');
-    else if (d.sf) this.hud.setObjective(section, `Safe in ${ROOMS[d.rm]?.name ?? 'here'}. Step out when you're ready: ${objective ?? ''}`, '');
-    else this.hud.setObjective(section, objective ?? '', meta);
-    if (d.boss) this.hud.setObjectiveBar(d.boss[0] / d.boss[1], 'The Chili Dogfather', true);
-    else if (d.cart && d.cart[5]) this.hud.setObjectiveBar(d.cart[4] / 1000, d.cart[6] ? 'The cart · rolling' : 'The cart · stay close');
-    else if (d.st === 'canal' || d.st === 'ferry') this.hud.setObjectiveBar(d.pr >= 0 ? d.pr : null, 'Progress');
+    const { q, task, goal } = assignment(d, this.net.myId);
+    const table = TABLES[q];
+    const tier = d.cart ? tierCount(d.cart[4]) : 0;
+    let line = STAGES[d.st]?.objective ?? '';
+    let meta = d.tm >= 0 ? Math.floor(d.tm / 60) + ':' + String(d.tm % 60).padStart(2, '0') : '';
+    const nearCart = d.cart && Math.hypot(this.pos.x - d.cart[0] / 100, this.pos.z - d.cart[2] / 100, this.pos.y - d.cart[1] / 100) < 3;
+    if (d.st === 'start')
+      line = d.t < 30 && !this.net.solo ? 'Choose a rug • ' + Math.ceil(30 - d.t) + 's or leave to lock' : 'Meet the vendor outside';
+    else if (d.sf) line = 'Leave ' + ROOMS[d.rm]?.name + ' • ' + line;
+    else if (d.returning) line = '↩ Return to the cake';
+    else if (task && task.p < 1) {
+      line = jobs[task.j][0] + (task.j === 1 ? '' : ' • hold ' + (c.groom ? 'Attack' : this.touch ? 'Use' : 'E'));
+      meta = Math.round(task.p * 100) + '% · ' + d.clock + 's';
+    } else if (d.tasks?.length) {
+      line = d.st === 'train' && !d.leg ? 'Push the cake aboard' : 'Defend the cake';
+      meta = d.tasks.map((a) => TABLES[a.q] + ' ' + Math.round(a.p * 100) + '%').join(' · ');
+    } else if (d.st === 'ferry' && d.tm >= 0) line = 'Keep them off the cake';
+    if (d.cart && !d.cart[6] && ['block', 'island', 'canal'].includes(d.st) && !d.tasks.length && !d.sf) meta = 'Stay within 6 m';
+    if (d.st === 'done') meta = tier + ' of 7 tiers survived' + (this.net.isHost ? ' • Pause to replay' : '');
+    if (c.gifts && !this.net.solo) meta += (meta ? ' · ' : '') + 'Pause to give a sip';
+    this.hud.$section.style.color = COLORS[q];
+    this.hud.setObjective(d.explore ? '' : table + ' · ' + (SECTION_NAMES[d.sec] ?? ''), d.explore ? '' : line, meta);
+    this.tableHud(view, d, c, q);
+    if (d.boss) this.hud.setObjectiveBar(d.boss[0] / d.boss[1], 'The Dog Father · Cake ' + tier + '/7', true);
+    else if (d.cart)
+      this.hud.setObjectiveBar(d.cart[4] / 1000, 'Cake ' + tier + '/7' + (!d.cart[5] ? ' · Safe' : d.cart[6] ? ' · Rolling' : ''));
     else this.hud.setObjectiveBar(null);
     const mine = d.dr?.[this.net.myId] ?? [0, 0];
     this.hud.setDrinks(mine[0], mine[1]);
@@ -1705,7 +2046,9 @@ export class Game {
     this.hud.setCheers(d.ch);
     // the fade at the two rides (2.5 s: in, hold, out), or the lights going out at the cart
     if (this.blackT > 0) this.blackT -= 1 / 60;
-    this.hud.setFade(d.fd > 0 ? clamp01(Math.min((2.5 - d.fd) / 0.7, d.fd / 0.7)) : this.blackT > 0 ? 0.85 * clamp01(this.blackT / 0.4) : 0);
+    this.hud.setFade(
+      d.fd > 0 ? clamp01(Math.min((2.5 - d.fd) / 0.7, d.fd / 0.7)) : this.blackT > 0 ? 0.85 * clamp01(this.blackT / 0.4) : 0,
+    );
 
     // E prompts: what's in reach
     const p = this.pos;
@@ -1713,13 +2056,13 @@ export class Game {
     let prompt = null;
     if (c.held) prompt = `Mash E to break free · ${c.mash ?? 0}/${KIT.mash}`;
     else if (c.kd > 0) prompt = 'Knocked down';
-    else if (d.st === 'breaker' && near(BREAKER, BREAKER.reach + 0.6)) prompt = 'Hold E · the breaker';
-    else if (d.st === 'train' && near(CAB, CAB.reach + 0.6)) prompt = 'Hold E · drive the train';
-    else if (d.st === 'ferry' && d.tm < 0 && near(FERRY_CART, 2.4)) prompt = 'E · start the cure cooking';
-    this.groomUse = !d.explore && !!c.groom && !c.down && !!(c.held ||
-      (d.st === 'breaker' && near(BREAKER, BREAKER.reach)) ||
-      (d.st === 'train' && near(CAB, CAB.reach)) ||
-      (d.st === 'ferry' && d.tm < 0 && near(FERRY_CART, 2)));
+    else if (Object.keys(d.seats).some((id) => id !== this.net.myId && view['c:' + id]?.down && view[id] && near(view[id], 2.2)))
+      prompt = 'Hold E • revive';
+    else if (task && task.p < 1 && task.j !== 1 && goal && near({ x: goal[0], y: goal[1], z: goal[2] }, 2))
+      prompt = 'Hold E • ' + jobs[task.j][0];
+    else if (nearCart && d.clingers) prompt = 'Hold E • pull them off';
+    this.groomUse = !d.explore && !!c.groom && !c.down && !!prompt;
+    if (!c.groom && this.touch && prompt) prompt = prompt.replace(/\bE\b/g, 'Use');
     if (c.groom && prompt) prompt = prompt.replace(/\bE\b/g, 'Attack');
     this.hud.prompt(c.down ? null : prompt);
   }
@@ -1826,8 +2169,22 @@ export class Game {
   // The camera's own motion (see CAM): fresh at every start and restart
   initFeel() {
     this.cam = {
-      phase: 0, bob: 0, wasGround: true, fallV: 0, land: 0, landV: 0, fov: 0, punch: 0, roll: 0,
-      kick: [0, 0, 0], kickV: [0, 0, 0], swayX: 0, swayY: 0, lastYaw: this.yaw ?? 0, lastPitch: this.pitch ?? 0, fovSet: 0,
+      phase: 0,
+      bob: 0,
+      wasGround: true,
+      fallV: 0,
+      land: 0,
+      landV: 0,
+      fov: 0,
+      punch: 0,
+      roll: 0,
+      kick: [0, 0, 0],
+      kickV: [0, 0, 0],
+      swayX: 0,
+      swayY: 0,
+      lastYaw: this.yaw ?? 0,
+      lastPitch: this.pitch ?? 0,
+      fovSet: 0,
     };
   }
 
@@ -1851,7 +2208,7 @@ export class Game {
   }
 
   footstep(speed) {
-    this.sound.step?.(STEP_SOUND[this.groundHere()] ?? 'hard', Math.min(1, 0.45 + speed / PLAYER.sprint * 0.55));
+    this.sound.step?.(STEP_SOUND[this.groundHere()] ?? 'hard', Math.min(1, 0.45 + (speed / PLAYER.sprint) * 0.55));
   }
 
   // What the sound needs each frame: where you are and face, the room you're
@@ -1880,7 +2237,6 @@ export class Game {
     s.hordeNear(near / 6, near > 0 ? x / near : this.pos.x, near > 0 ? z / near : this.pos.z);
   }
 
-
   syncCamera(dt = 0) {
     const down = this.combat?.down;
     this.downT = down ? Math.min(1, this.downT + dt * 2) : 0;
@@ -1894,7 +2250,7 @@ export class Game {
     cam.bob += ((moving ? Math.min(speed / PLAYER.walk, 1.6) : 0) - cam.bob) * Math.min(1, dt * 8);
     if (moving) {
       const before = Math.floor(cam.phase / Math.PI + 0.5);
-      cam.phase += (dt * speed / (CAM.STEP + CAM.STEP_K * speed)) * Math.PI;
+      cam.phase += ((dt * speed) / (CAM.STEP + CAM.STEP_K * speed)) * Math.PI;
       if (Math.floor(cam.phase / Math.PI + 0.5) !== before) this.footstep(speed);
     }
     // a landing: the view dips on a spring, as hard as the fall
@@ -1927,7 +2283,10 @@ export class Game {
     const bobX = Math.sin(cam.phase) * CAM.BOB_X * b;
     const bobPitch = -Math.cos(2 * cam.phase) * CAM.BOB_PITCH * b;
     // shake: smooth noise, its size the square of how much is left (this.shake s)
-    let sp = 0, sy = 0, sr = 0, sh = 0;
+    let sp = 0,
+      sy = 0,
+      sr = 0,
+      sh = 0;
     if (this.shake > 0) {
       this.shake = Math.max(0, this.shake - dt);
       const q = Math.min(1, this.shake / 0.3);
@@ -1982,6 +2341,36 @@ export class Game {
         this.remote.set(id, avatar);
       }
       this.setAvatarName(avatar, info?.name ?? '…');
+      const seats = view['d:0'].seats;
+      const ally = seats[id] === seats[net.myId];
+      avatar.label.material.color.set(COLORS[seats[id]] ?? '#ffffff');
+      if (ally && !avatar.echo && avatar.figure) {
+        // Reuse the live skeleton. A tinted back face shows the silhouette behind walls.
+        const skin = avatar.model.getObjectByProperty('isSkinnedMesh', true);
+        if (skin) {
+          const mat = new THREE.MeshBasicMaterial({
+            side: THREE.BackSide,
+            depthFunc: THREE.GreaterDepth,
+            depthWrite: false,
+            transparent: true,
+            opacity: 0.19,
+            fog: false,
+          });
+          const echo = skin.clone(false);
+          echo.material = mat;
+          echo.skeleton = skin.skeleton;
+          echo.renderOrder = 6;
+          skin.parent.add(echo);
+          avatar.echo = echo;
+        }
+      }
+      if (avatar.echo) {
+        avatar.echo.visible = ally;
+        avatar.echo.material.color.copy(avatar.label.material.color);
+      }
+      avatar.label.material.depthTest = !ally;
+      avatar.label.renderOrder = ally ? 12 : 0;
+      avatar.label.visible = ally || Math.hypot(e.x - this.pos.x, e.z - this.pos.z) < 14;
 
       // The host sees others at its 30 Hz tick; glide between updates
       const k = 1 - Math.exp(-20 * dt);
@@ -1996,7 +2385,11 @@ export class Game {
       avatar.speed = lerp(avatar.speed, speed, k);
       const mx = avatar.group.position.x - px;
       const mz = avatar.group.position.z - pz;
-      avatar.back = lerp(avatar.back ?? 0, mx * Math.sin(avatar.group.rotation.y) + mz * Math.cos(avatar.group.rotation.y) > 0.3 * Math.hypot(mx, mz) ? 1 : 0, k);
+      avatar.back = lerp(
+        avatar.back ?? 0,
+        mx * Math.sin(avatar.group.rotation.y) + mz * Math.cos(avatar.group.rotation.y) > 0.3 * Math.hypot(mx, mz) ? 1 : 0,
+        k,
+      );
       this.poseAvatar(avatar, e, view[`c:${id}`], dt);
     }
   }
@@ -2136,8 +2529,14 @@ export class Game {
     this.scene.add(line);
     this.addEffect(
       0.12,
-      (k) => { material.opacity = 0.9 * (1 - k); },
-      () => { this.scene.remove(line); geometry.dispose(); material.dispose(); },
+      (k) => {
+        material.opacity = 0.9 * (1 - k);
+      },
+      () => {
+        this.scene.remove(line);
+        geometry.dispose();
+        material.dispose();
+      },
     );
   }
 }

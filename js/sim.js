@@ -1,3 +1,4 @@
+import { CAPACITY, seat, tierCount } from './squads.js';
 // The shared sim, with no three.js in it, so the same rules run everywhere:
 // in solo, on a co-op host (authoritative), and on each co-op client
 // (prediction, for movement). If the host and a client ever disagreed about
@@ -166,6 +167,8 @@ export function parseInput(v) {
     atk: Boolean(v?.atk),
     blk: Boolean(v?.blk),
     sw: Math.round(num(v?.sw)) | 0,
+    replay: Boolean(v?.replay),
+    gift: typeof v?.gift === 'string' ? v.gift : null,
     use: Boolean(v?.use),
     // counters (a press is never lost or doubled): Liquid Courage, I Do, and sk (the old intro skip, unused)
     cg: Math.round(num(v?.cg)) | 0,
@@ -236,8 +239,8 @@ export function createWorld({ seed = 1, hordeTarget = 0, startCp = -1, readable 
 
 // A spot for the nth player at a checkpoint: side by side across its facing
 function spot(at, n) {
-  const side = [0, 1.2, -1.2, 2.4, -2.4, 0.6, -0.6, 1.8][n % 8];
-  const back = Math.floor(n / 8) * 1.2;
+  const side = [0, 1.2, -1.2, 2.1, -2.1, 0.6, -0.6, -1.65][n % 8];
+  const back = Math.floor(n / 8) * (at === CHECKPOINTS[2] ? 0.5 : 1.2);
   return {
     x: at.x + Math.cos(at.yaw ?? 0) * side + Math.sin(at.yaw ?? 0) * back,
     z: at.z - Math.sin(at.yaw ?? 0) * side + Math.cos(at.yaw ?? 0) * back,
@@ -248,15 +251,18 @@ function spot(at, n) {
 export function addPlayer(world, id, at = CHECKPOINTS[world.checkpoint], char = null) {
   if (world.players.has(id)) return world.players.get(id);
   const n = world.players.size;
+  if (n >= CAPACITY) return null;
   const { x, z } = spot(at, n);
   const p = { id, char, m: spawnState(x, z, at.y ?? 0, at.yaw ?? 0), c: createCombat(char), skSeen: 0 };
   world.players.set(id, p);
+  seat(world);
   if (!world.drinks.has(id)) world.drinks.set(id, { sips: 0, shots: 0 });
   return p;
 }
 
 export function removePlayer(world, id) {
   world.players.delete(id);
+  seat(world);
 }
 
 // Hotdogs hit a smaller party softer (by players in the game)
@@ -281,6 +287,23 @@ function release(p) {
 // players (and everyone during the intro) don't move.
 export function applyInput(world, id, input) {
   const p = world.players.get(id) ?? addPlayer(world, id);
+  if (!p) return;
+  if (input.replay && world.dir.stage === 'done' && world.players.keys().next().value === id) {
+    world.savedCake = 1000;
+    world.checkpoint = 0;
+    for (const player of world.players.values()) {
+      delete player.choice;
+      player.gifts = 0;
+      player.c.kills = 0;
+    }
+    world.kills = 0;
+    restartAtCheckpoint(world);
+    seat(world);
+  }
+  if (input.gift && p.gifts > 0 && world.players.has(input.gift) && input.gift !== id) {
+    p.gifts--;
+    drink(world, input.gift, 'sip', 'Fast detour reward');
+  }
   p.skSeen = input.sk; // (the old intro's skip: nothing to skip now)
   p.m.k = p.c.cg > 0 ? KIT.courageSpeed : 1;
   p.m.h = p.c.down || p.c.held || p.c.kd > 0 ? 1 : 0;
@@ -317,7 +340,9 @@ export function tickWorld(world, dt) {
   const cartTarget = c && c.live ? {
     x: c.x, y: c.y, z: c.z, id: 'cart',
     hurt: (dmg) => {
+      const before = tierCount(c.hp);
       c.hp = Math.max(0, c.hp - dmg * CART_BITE);
+      if (tierCount(c.hp) < before) world.events.push({ k: 'title', text: tierCount(c.hp) + ' tiers left!' });
       world.events.push({ k: 'carthit', dmg });
       return true;
     },
@@ -338,13 +363,47 @@ export function tickWorld(world, dt) {
   stepHazards(world, dt);
   stepPlayers(world, dt);
 
+  const up = [...world.players.values()].filter((p) => !p.c.down);
+  if (!up.length && !world.fail) {
+    const lost = new Set(world.dir.tasks.filter((a) => a.p < 1).map((a) => a.q));
+    for (const p of world.players.values()) if (lost.has(p.squad)) drink(world, p.id, 'sip', 'Detour squad down');
+  }
+  for (const p of world.players.values()) {
+    if (!p.c.down || !up.length) continue;
+    const help = up.some((q) => q.c.useHeld && !q.c.held && Math.hypot(q.m.x - p.m.x, q.m.y - p.m.y, q.m.z - p.m.z) < 2.2);
+    p.revive = help ? (p.revive || 0) + dt : 0;
+    if (p.revive >= 3 || p.c.down >= 15) {
+      if (p.revive < 3) {
+        const at = up.find((q) => q.squad === p.squad)?.m ?? world.cart ?? up[0].m;
+        p.m = spawnState(at.x, at.z, at.y, at.yaw);
+      }
+      p.revive = 0;
+      p.c.down = 0;
+      p.c.hp = 75;
+      p.c.held = null;
+      p.c.kd = 0;
+      world.events.push({ k: 'heal', p: p.id });
+    }
+  }
+  if (c?.live) {
+    const h = world.horde;
+    for (const p of up) {
+      if (!p.c.useHeld || p.c.held || Math.hypot(p.m.x - c.x, p.m.y - c.y, p.m.z - c.z) > 3) continue;
+      for (let i = 0; i < h.used; i++)
+        if (h.on[i] && h.tgt[i] === 2) {
+          h.tgt[i] = 0;
+          damageHotdog(h, i, 20, c.x, c.z, 1, 4, world.events, p.id, 'push', world.time);
+          break;
+        }
+    }
+  }
   // Everyone down: a wipe, back to the last checkpoint (solo: going down is a wipe)
   let standing = 0;
   for (const p of world.players.values()) {
     if (p.c.down) p.c.down += dt;
     else standing++;
   }
-  if (world.players.size && !standing && world.wipeT <= 0) {
+  if (world.players.size && !standing && world.wipeT <= 0 && !world.fail) {
     world.wipeT = WIPE_DELAY;
     world.events.push({ k: 'wipe' });
   }
@@ -445,7 +504,7 @@ function stepPlayers(world, dt) {
       if (c.down) continue;
     }
     // into the water (or out of the world): back to the checkpoint, a little hurt
-    if (m.y < -2.5 && (m.x > 300 || m.y < -12)) {
+    if (m.y < -2.5 && ((m.x > 300 && groundBase(m.x,m.z) < -3.5) || m.y < -12)) {
       const at = CHECKPOINTS[world.checkpoint];
       Object.assign(m, spawnState(at.x, at.z, at.y ?? 0, at.yaw ?? 0));
       world.events.push({ k: 'splash', p: p.id });
@@ -486,6 +545,7 @@ function restartAtCheckpoint(world) {
     const { x, z } = spot(at, n++);
     p.m = spawnState(x, z, at.y ?? 0, at.yaw ?? 0);
     const old = p.c;
+    p.revive = 0;
     p.c = createCombat(p.char);
     // (kills carry over; counters stay in step with inputs. Liquid Courage and
     // I Do come back, so a retry starts like the first try: the Groom, Dec 17)
@@ -535,7 +595,7 @@ export function worldEntities(world, ids = null) {
   for (const [id, p] of world.players) {
     if (ids && !ids.has(id)) continue;
     out[id] = p.m;
-    out[`c:${id}`] = packCombat(p.c);
+    out[`c:${id}`] = { ...packCombat(p.c), gifts: p.gifts || 0, back: p.c.down ? Math.ceil(15 - p.c.down) : 0 };
   }
   out['h:0'] = { a: packHorde(world.horde) };
   const since = world.time - EVENT_SENT;
@@ -570,7 +630,7 @@ export function localSession({ explore = false, name = 'Groom', hordeTarget = 0,
     solo: true,
     label: 'Solo',
     world,
-    roster: () => ({ [myId]: { name, color: 0x3d7bd9, kills: world.players.get(myId)?.c.kills ?? 0 } }),
+    roster: () => ({ [myId]: { name, char, color: 0x3d7bd9, kills: world.players.get(myId)?.c.kills ?? 0 } }),
     teamKills: () => world.kills,
     entities: () => worldEntities(world),
     input: (i) => {
