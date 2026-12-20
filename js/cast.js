@@ -49,6 +49,7 @@ export const CAST_FILES = {
   // the regular cart guy and his hotdog cart (The-Walk-Up.zip)
   cartguy: 'CartGuy',
   hotdogcart: 'HotdogCart',
+  cake: 'WeddingCake',
 };
 
 // The playable characters' ids (as ui.js, net.js and p2p.js know them)
@@ -76,6 +77,7 @@ export const castModel = (id) => assets.get(id);
 // A loaded glTF → what the game needs: the skinned meshes (one per material),
 // the joints in skin order, and the clips by name, shifted to start at 0
 function prepare(id, gltf) {
+  if (id === 'cake') return gltf.scene; // Static prop with ordered tier geometry.
   const scene = gltf.scene;
   scene.updateMatrixWorld(true);
   const meshes = [];

@@ -101,9 +101,46 @@ function merge(list) {
   return geo;
 }
 
+// GLB vertices are ordered from the bottom up so damage costs no extra draws.
+function weddingCake() {
+  const asset = castModel('cake');
+  if (!asset) return fallbackCake();
+  const root = asset.clone();
+  const tiers = root.getObjectByName('Cake');
+  const linen = root.getObjectByName('Linen');
+  const material = new THREE.MeshBasicMaterial({ map: tiers.material.map, vertexColors: true, side: THREE.DoubleSide });
+  tiers.material = linen.material = material;
+  tiers.geometry = tiers.geometry.clone();
+  const sparks = new THREE.BufferGeometry();
+  const pos = new THREE.BufferAttribute(new Float32Array(4 * 24 * 3), 3);
+  sparks.setAttribute('position', pos);
+  const points = new THREE.Points(sparks, new THREE.PointsMaterial({
+    color: 0xffda87, size: 0.043, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false
+  }));
+  points.frustumCulled = false;
+  root.add(points);
+  root.showTiers = (count, finale, time) => {
+    tiers.geometry.setDrawRange(0, tiers.userData.ends[count]);
+    linen.visible = finale;
+    root.scale.setScalar(finale ? 1 : 0.48);
+    points.visible = finale && count > 0;
+    if (!points.visible) return;
+    // Local particles at the four sparkler tips. No network objects or timers.
+    for (let i = 0; i < pos.count; i++) {
+      const a = ([2, 10, 14, 22][i % 4] - 0.5) * Math.PI / 12;
+      const t = (time * 3.6 + i * 0.618) % 1;
+      const r = t * t * (0.12 + (i % 3) * 0.046);
+      pos.setXYZ(i, 1.31 * Math.sin(a) + r * Math.sin(i * 17),
+        1.29 + r * Math.cos(i * 11) + t * (0.16 - 0.19 * t), 1.31 * Math.cos(a) + r * Math.cos(i * 17));
+    }
+    pos.needsUpdate = true;
+  };
+  return root;
+}
+
 // Seven removable bun rings, frank filling, piped icing and the couple.
 // Bake vertex colours into one batch and reveal only the surviving rings.
-function weddingCake() {
+function fallbackCake() {
   const parts=[],colors=[],ends=[0];
   function layer(geo,color,x,y,z){
     const g=geo.toNonIndexed().translate(x,y,z);
@@ -598,8 +635,13 @@ export class Scenery {
     if (this.cake.visible) {
       const root = (c ? this.castEscort : this.castCart)?.root;
       root?.getObjectByName('Canopy')?.scale.setScalar(0.001);
-      this.cake.position.set(c ? c[0] / 100 : BLOCK_CART.x, (c ? c[1] / 100 : 0) + 1.01, c ? c[2] / 100 : BLOCK_CART.z);
-      this.cake.geometry.setDrawRange(0, this.cake.ends[c ? tierCount(c[4]) : 7]);
+      const finale = !!this.cake.showTiers && (d.st === 'boss' || d.st === 'done');
+      if (finale && root) root.visible = false;
+      const count = Math.max(0, Math.min(7, c ? tierCount(c[4]) : 7));
+      const lift = finale ? 0 : 1.01 - (this.cake.showTiers ? 0.7 * 0.48 : 0);
+      this.cake.position.set(c ? c[0] / 100 : BLOCK_CART.x, (c ? c[1] / 100 : 0) + lift, c ? c[2] / 100 : BLOCK_CART.z);
+      if (this.cake.showTiers) this.cake.showTiers(count, finale, time);
+      else this.cake.geometry.setDrawRange(0, this.cake.ends[count]);
     } else this.castCart?.root.getObjectByName('Canopy')?.scale.setScalar(1);
     // taxis
     const tx = d.tx ?? [];
