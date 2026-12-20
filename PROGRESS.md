@@ -27,7 +27,7 @@ host runs, with one player.
 | js/combat.js | Groom kit, plus mash-E escapes, Liquid Courage (C) and I Do (Q) |
 | js/sim.js | Shared world: players, horde, combat, director, hazards, snapshots (solo = a co-op host with one player) |
 | js/game.js | Rendering, viewmodel, effects, input, HUD, events → sounds. Hotdog walk clips run at each dog's drawn ground speed (GAIT, Dec 17: not a Groom-approved number) |
-| js/audio.js | Synthesised sounds, the night, and the soundtrack (Dec 20, Jamal's ask): audio/strike-of-the-colossus.mid, his track transcribed to MIDI (riff, bass, lead, drums; rough), played round and round on synthesised instruments (Band, MidiLoop). Settings > Music |
+| js/audio.js | Synthesised sounds, the night, and the soundtrack (Dec 20, Jamal's ask): audio/titan-maw.mp3, his track, decoded once and looped from its first downbeat over its 88 bars (loopTrack). Settings > Music |
 | docs/GAME.md | PJ Accetturo's game-dev working brief (reference; how it applies is in DESIGN.md, Working method) |
 | js/scenery.js | Level 1 drawn from level1.js (textures, lamps, cars, carts and the cart guy, hazards, safe-room doors) |
 | js/models.js | Hotdog kinds, bottle, cork gun, pixel textures |
