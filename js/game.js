@@ -104,7 +104,7 @@ const CAST_MOVES = {
   bestman: { light: 'BottleSwing', heavy: 'BottleSwing', push: 'BottleSwing' },
   manager: { light: 'ShieldBash', heavy: 'ShieldBash', push: 'ShieldBash', cork: 'DisapprovingGlare', block: ['Block', 0.667] },
   crasher: { light: 'BottleSwing', heavy: 'BottleSwing', push: 'BottleSwing', cork: 'BottleSwing' },
-  photo: { light: 'Snapshot', heavy: 'Burst', push: 'Flash', cork: 'Snapshot' },
+  photo: { light: 'Snapshot', heavy: 'Burst', push: 'Flash' },
   caterer: { light: 'TrayBash', heavy: 'TrayBash', push: 'TrayBash', cork: 'SoupThrow' },
   dj: { light: 'CableWhip', heavy: 'CableWhip', push: 'SpeakerPulse', cork: 'BassDrop' },
 };
@@ -2434,6 +2434,11 @@ export class Game {
       const name = MOVE_NAMES[c.act] ?? '';
       const clip = av.char === 'groom' && c.act === POP ? 'CorkSpray' : name && moves[name];
       const started = name && (c.act !== av.act || c.actT < (av.actT ?? 0));
+      // A reel throw uses the waist-level camera, even just after a snapshot.
+      if (started && av.char === 'photo' && c.act === POP && F.move) {
+        F.move.action.stop();
+        F.move = null;
+      }
       if (clip && started && F.has(clip)) {
         const len = F.a.clips.get(clip).duration;
         const time = c.act === POP ? ATTACKS.pop.time : ATTACKS[name]?.time ?? 0.6;
@@ -2457,9 +2462,10 @@ export class Game {
     av.body.position.y = 0.18 * av.down;
     // the clips in stiff steps
     av.castT = (av.castT ?? 0) + dt;
-    if (av.castT >= 1 / CAST_FPS) {
+    if (!av.posed || av.castT >= 1 / CAST_FPS) {
       F.update(av.castT);
-      animateGuest(F,av.char,c);
+      animateGuest(F, av.char, c);
+      av.posed = true;
       av.castT = 0;
     }
   }

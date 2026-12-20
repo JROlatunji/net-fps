@@ -86,50 +86,147 @@ function item(id) {
   return itemMeshes.get(id).clone();
 }
 
-// Guest poses layer over the authored locomotion. Keep the rig's original bone lengths.
+// Third-person rigs only. The first-person camera uses partyPose and CastViewmodel.
 export function outfit(f, id) {
-  const key = { dj: 'mic', crasher: 'bottle', caterer: 'tomato', photo: 'film', bestman: 'bestman' }[id];
-  if (!key) return;
   const bone = (n) => f.root.getObjectByName(T.PropertyBinding.sanitizeNodeName(n));
-  const hidden = {
-    dj: ['Cable', 'Coil', 'Lead'],
-    crasher: ['Flail', 'Tip', 'Bottle'],
-    caterer: ['Grenade', 'Tray'],
-    photo: [],
-    bestman: ['Bottle'],
-  }[id]
+  const key = { dj: 'mic', crasher: 'bottle', caterer: 'tomato', photo: 'film', bestman: 'bestman' }[id];
+  const hidden = (
+    {
+      dj: ['Cable', 'Coil', 'Lead'],
+      crasher: ['Flail', 'Tip', 'Bottle'],
+      caterer: ['Grenade', 'Tray'],
+      bestman: ['Bottle'],
+    }[id] ?? []
+  )
     .map(bone)
     .filter(Boolean);
-  const prop = item(key);
-  f.root.add(prop);
-  const upper = bone('UpperArm.R'),
-    fore = bone('Forearm.R'),
-    hand = bone('Hand.R');
-  f.guest = { upper, fore, hand, prop, hidden, bind: [upper, fore].map((b) => b.quaternion.clone()) };
+  const prop = key ? item(key) : null;
+  if (prop) f.root.add(prop);
+  const arms = ['R', 'L'].map((side) => {
+    const upper = bone('UpperArm.' + side),
+      fore = bone('Forearm.' + side),
+      hand = bone('Hand.' + side);
+    return {
+      upper,
+      fore,
+      hand,
+      foot: bone('Foot.' + side),
+      a: fore.position.length(),
+      b: hand.position.length(),
+      bind: [upper, fore, hand].map((b) => b.quaternion.clone()),
+    };
+  });
+  const bottle = id === 'groom' ? bone('Bottle') : null;
+  f.guest = { arms, prop, hidden, camera: bone('Camera'), bottle, bottleBind: bottle?.quaternion.clone() };
 }
-function aim(root, bone, bind, x, y, z, blend) {
-  const dir = new T.Vector3(x, y, z)
-    .normalize()
-    .applyQuaternion(root.getWorldQuaternion(new T.Quaternion()))
-    .applyQuaternion(bone.parent.getWorldQuaternion(new T.Quaternion()).invert());
-  const q = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0).applyQuaternion(bind), dir).multiply(bind);
-  bone.quaternion.slerp(q, blend);
+
+// Work in model space so an avatar turning, falling or riding the ferry
+// carries the entire pose with it. Only bone rotations change.
+const axis = new T.Vector3(),
+  dir = new T.Vector3(),
+  rotation = new T.Quaternion(),
+  parent = new T.Quaternion();
+const shoulder = new T.Vector3(),
+  wrist = new T.Vector3(),
+  elbow = new T.Vector3(),
+  palm = new T.Vector3();
+const inverseRoot = new T.Matrix4(),
+  local = new T.Matrix4(),
+  stride = new T.Vector3();
+function position(bone, out) {
+  bone.updateWorldMatrix(true, false);
+  return out.setFromMatrixPosition(bone.matrixWorld).applyMatrix4(inverseRoot);
 }
+function pointBone(bone, bind, direction) {
+  local.multiplyMatrices(inverseRoot, bone.parent.matrixWorld);
+  parent.setFromRotationMatrix(local);
+  dir.copy(direction).normalize().applyQuaternion(parent.invert());
+  axis.set(0, 1, 0).applyQuaternion(bind);
+  bone.quaternion.copy(rotation.setFromUnitVectors(axis, dir)).multiply(bind);
+  bone.updateWorldMatrix(false, false);
+}
+
+// Reach for the grip with a soft elbow, bending slightly out and behind.
+function reach(arm, side) {
+  const { upper, fore, hand, a, b, bind } = arm;
+  const distance = T.MathUtils.clamp(wrist.length(), Math.abs(a - b) + 0.015, a + b - 0.009);
+  wrist.normalize();
+  const along = (a * a - b * b + distance * distance) / (2 * distance);
+  elbow.set(side * 0.48, -0.84, -1);
+  elbow
+    .addScaledVector(wrist, -elbow.dot(wrist))
+    .setLength(Math.sqrt(Math.max(0, a * a - along * along)))
+    .addScaledVector(wrist, along);
+  wrist.multiplyScalar(distance).sub(elbow);
+  pointBone(upper, bind[0], elbow);
+  pointBone(fore, bind[1], wrist);
+  pointBone(hand, bind[2], palm);
+}
+
 export function animateGuest(f, id, c) {
-  if (!f.guest) return;
-  const { upper, fore, hand, hidden, prop, bind } = f.guest;
+  const { arms, prop, hidden, camera, bottle, bottleBind } = f.guest;
   for (const b of hidden) b.scale.setScalar(0.0001);
   const { special, t, u, hit, kick } = phase(c ?? { act: 0, actT: 0 });
   const toss = special && throws(id);
-  prop.visible = id === 'photo' ? toss && t < 0.3 : !(toss && t >= 0.3 && t < 0.74);
-  if (id === 'photo' && !special) return;
   const wind = u < 1 ? Math.sin(u * pi) : 0;
-  const lift = toss ? wind * 1.65 : special && id === 'dj' ? wind * 1.25 - hit * 0.5 : wind * 0.4;
-  const sweep = special ? 0 : Math.max(0, Math.sin((u - 1) * pi)) * 0.85;
-  aim(f.root, upper, bind[0], -0.38 + sweep, -0.94 + hit * 0.95 + lift, 0.28 + hit - wind * 0.83, 1);
-  aim(f.root, fore, bind[1], 0.08 + sweep, -0.49 + hit * 0.65 + lift, 0.65 + hit - wind * 0.85, 1);
-  prop.position.copy(f.root.worldToLocal(hand.getWorldPosition(new T.Vector3())));
-  prop.position.z += 0.045;
+  const sweep = special ? 0 : Math.max(0, Math.sin((u - 1) * pi));
+  const running = f.blend.Run;
+  const gait = running + 0.65 * f.blend.Walk;
+  f.root.updateWorldMatrix(true, false);
+  inverseRoot.copy(f.root.matrixWorld).invert();
+  for (const [i, arm] of arms.entries()) {
+    const side = i ? 1 : -1;
+    // Keep the shield's keyed grip and the manager's stop gesture.
+    if (id === 'manager' && (!i || f.move?.name === 'DisapprovingGlare')) continue;
+    position(arm.upper, shoulder);
+    const swing = gait * T.MathUtils.clamp(-position(arm.foot, stride).z * 1.65, -0.26, 0.26);
+    const bag = (id === 'photo' && i) || (id === 'dj' && !i);
+    wrist.set(side * (bag ? 0.128 : 0.072), -0.49 + 0.115 * running + 0.36 * swing * swing, 0.075 + 0.115 * running + swing);
+    palm.set(-side * 0.12, -0.92, 0.27 + running * 0.46 + swing);
+    if (id === 'photo' && (!toss || i)) {
+      // Bring both hands with the independently animated camera.
+      position(camera, wrist).sub(shoulder);
+      if (i) wrist.add(axis.set(0.115, -0.058, -0.07));
+      else wrist.add(axis.set(-0.154, 0, -0.045));
+      palm.set(-side * 0.08, -0.02, 0.068);
+    } else if (!i) {
+      const loose = id === 'groom' || id === 'crasher';
+      wrist.set(bag ? -0.1 : -0.054, (loose ? -0.459 : -0.39) + running * 0.08, 0.16 + (loose ? 0 : 0.094) + swing * 0.45);
+      palm.set(0.02, -0.36, 0.78);
+      if (toss) {
+        if (camera)
+          position(camera, wrist)
+            .sub(shoulder)
+            .add(axis.set(-0.154, 0, -0.045));
+        const release = u < 1 ? T.MathUtils.smoothstep(u, 0.58, 1) : hit * hit;
+        wrist.lerp(axis.set(-0.15, 0.16, 0.04), wind).lerp(axis.set(0.11, 0.012, 0.49), release);
+      } else if (special && (bottle || id === 'bestman')) {
+        // Bend the elbow below the bottle as its neck turns forward.
+        wrist.lerp(axis.set(-0.12, -0.24, 0.23), wind).lerp(axis.set(0.1, -0.06, 0.395), hit * hit);
+      } else if (special && id === 'dj') {
+        wrist.lerp(axis.set(-0.13, 0.26, 0.18), wind).lerp(axis.set(0.11, -0.34, 0.34), hit * hit);
+      } else {
+        wrist.lerp(axis.set(-0.19, -0.085, -0.08), wind);
+        wrist.lerp(axis.set(0.095, -0.05, 0.495), hit * hit);
+        wrist.lerp(axis.set(0.33, -0.245, 0.29), sweep * 0.85);
+      }
+      palm.y += 0.42 * hit;
+      palm.x += 0.31 * sweep;
+    } else {
+      // The free hand counterbalances a strike instead of copying a prop clip.
+      wrist.lerp(axis.set(0.062, -0.44, 0.13), hit * 0.85);
+    }
+    reach(arm, side);
+  }
+  if (bottle) {
+    // The bottle's local +Y runs from the neck to the heavy end.
+    const tilt = special ? 0.32 - 1.89 * hit : 0.32 + 1.08 * hit + 1.16 * wind;
+    pointBone(bottle, bottleBind, axis.set(-0.09 + 0.26 * sweep, -Math.cos(tilt), Math.sin(tilt)));
+  }
+  if (!prop) return;
+  prop.visible = id === 'photo' ? toss && t < 0.3 : !(toss && t >= 0.3 && t < 0.74);
+  position(arms[0].hand, prop.position);
+  prop.position.addScaledVector(palm.set(0.02 + 0.31 * sweep, -0.36 + 0.42 * hit, 0.78).normalize(), 0.061);
   const angle = id === 'bestman' && special ? -1.56 * hit : id === 'dj' && special ? 2.2 * kick : 1.32 * hit - 0.7 * wind;
   prop.rotation.set(angle, 0, 0.26 - 0.58 * sweep);
 }
