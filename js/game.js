@@ -1651,10 +1651,15 @@ export class Game {
   resize() {
     const w = window.innerWidth;
     const h = window.innerHeight;
-    this.renderer.setSize(w, h);
-    // (the title screen counts its pixels along the short side, see Ps1.resize)
+    // The title screen is drawn finer than play: at the screen's own pixels
+    // (devicePixelRatio, up to 3), with the scene at half that, at most 720
+    // along the short side, scaled up with hard pixels. Play keeps the PS1's
+    // 240 lines at one pixel per CSS pixel.
     this.ps1Title = this.mode === 'attract';
-    this.ps1.resize(w, h, this.ps1Title);
+    const dpr = this.ps1Title ? Math.min(3, window.devicePixelRatio || 1) : 1;
+    this.renderer.setPixelRatio(dpr);
+    this.renderer.setSize(w, h);
+    this.ps1.resize(w, h, this.ps1Title ? Math.min(720, Math.round((Math.min(w, h) * dpr) / 2)) : 0);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     if (this.fpCam) {

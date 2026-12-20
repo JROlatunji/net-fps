@@ -124,11 +124,14 @@ export class Ps1 {
   }
 
   // The screen's shape → the low-res size: PS1_HEIGHT tall, or with short,
-  // PS1_HEIGHT along the screen's short side (the title screen on a phone
-  // held upright, which would otherwise be about 108 pixels across)
-  resize(width, height, short = false) {
-    const wide = (a, b) => Math.max(1, Math.round((PS1_HEIGHT * a) / Math.max(1, b)));
-    const [w, h] = short && width < height ? [PS1_HEIGHT, wide(height, width)] : [wide(width, height), PS1_HEIGHT];
+  // that many pixels along the screen's short side (the title screen, drawn
+  // finer: see Game.resize)
+  resize(width, height, short = 0) {
+    const along = (n, a, b) => Math.max(1, Math.round((n * a) / Math.max(1, b)));
+    let w, h;
+    if (!short) [w, h] = [along(PS1_HEIGHT, width, height), PS1_HEIGHT];
+    else if (width < height) [w, h] = [short, along(short, height, width)];
+    else [w, h] = [along(short, width, height), short];
     this.target.setSize(w, h);
     this.res.value.set(w, h);
   }
