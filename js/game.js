@@ -1,4 +1,4 @@
-import { scratch, screamWaves, bouquetImpact, beerImpact } from './ex-effects.js';
+import { scratch, screamWaves, bouquetImpact, beerImpact, swordImpact, ringMagic } from './ex-effects.js';
 import { guestRole, roles, champagne } from './party.js';
 import { bladeGlow, clawPose, partyPose, outfit, animateGuest, partyEffect, updateFields } from './party-view.js';
 import { equipment } from './props.js';
@@ -1176,7 +1176,9 @@ export class Game {
     this.exView = hands('exHands',0x694336);
     this.maidView = hands('maidHands',0xaba196);
     this.crasherView = hands('crasherHands',0x987e69);
-    if (this.fp || this.exView || this.maidView || this.crasherView) {
+    this.ringView = hands('ringHands',0x948474);
+    if (this.ringView) this.ringMagic = ringMagic(this.ringView);
+    if (this.fp || this.exView || this.maidView || this.crasherView || this.ringView) {
       this.fpHolder = new THREE.Group();
       if (this.fp) this.fpHolder.add(this.fp.root);
       this.fpHolder.visible = false;
@@ -1208,15 +1210,18 @@ export class Game {
     const groomView = Boolean(this.fp && champagne(c.role) && c.w !== CORK_GUN);
     if (this.fp) this.fpHolder.visible = groomView;
     const handView = c.w === CORK_GUN ? null : c.role === 'ex' ? this.exView :
-      c.role === 'maid' ? this.maidView : c.role === 'crasher' ? this.crasherView : null;
+      c.role === 'maid' ? this.maidView : c.role === 'crasher' ? this.crasherView :
+      c.role === 'ring' ? this.ringView : null;
     if (this.exView) this.exView.root.visible = handView === this.exView;
     if (this.maidView) this.maidView.root.visible = handView === this.maidView;
     if (this.crasherView) this.crasherView.root.visible = handView === this.crasherView;
+    if (this.ringView) this.ringView.root.visible = handView === this.ringView;
     this.fpOn = groomView || Boolean(handView);
     if (handView) {
       this.leftClaw.visible = this.sleeve.visible = this.upperSleeve.visible = this.bottle.visible = false;
       this.props[1].visible = this.props[2].visible = false;
       this.updateHandView(c, dt, handView);
+      if (handView === this.ringView) this.ringMagic(c.cloak, c.act === POP ? c.actT / 1000 : 0, this.time);
       return;
     }
     if (groomView) {
@@ -1322,9 +1327,9 @@ export class Game {
   }
 
   updateHandView(c, dt, rig) {
-    const throwable = rig === this.maidView || rig === this.crasherView;
+    const special = rig === this.ringView ? 'Hide' : rig === this.exView ? 'SonicScream' : 'Toss';
     const strike = c.act === LIGHT || c.act === HEAVY || c.act === PUSH;
-    const clip = left => throwable ? 'Strike' : left ? 'SlashLeft' : 'SlashRight';
+    const clip = left => rig !== this.exView ? 'Strike' : left ? 'SlashLeft' : 'SlashRight';
     const t = c.actT / 1000;
     // Sample on the combat clock, including Heartbroken's faster strikes.
     // Frame 7 is contact in both attack clips. Frame 4 is the held wind-up.
@@ -1338,7 +1343,7 @@ export class Game {
         this.kick(-.009, c.claw === 2 ? -.012 : .012, c.claw === 2 ? .012 : -.012);
       }
     } else if (c.act === POP) {
-      rig.hold(throwable ? 'Toss' : 'SonicScream',t);
+      rig.hold(special,t);
     } else if (c.ch > 0) {
       rig.hold(clip(c.claw === 1),4/30*clamp01(c.ch/320));
     } else {
@@ -1770,6 +1775,8 @@ export class Game {
           }
           break;
         case 'swing':
+          if (mine(e) && this.ringView?.root.visible && ['light','heavy'].includes(e.cause))
+            swordImpact(this,e.n > 0);
           if (mine(e) && this.crasherView?.root.visible && ['light','heavy'].includes(e.cause))
             beerImpact(this,e.n > 0);
           if (mine(e) && this.maidView?.root.visible && ['light','heavy'].includes(e.cause))

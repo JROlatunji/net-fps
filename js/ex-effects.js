@@ -98,3 +98,102 @@ export function beerImpact(game,hit) {
     o.scale.set(.068*(1-t),.009,.005);
   },root);
 }
+
+// The two glows are parented to the animated joints. No full-screen overlay.
+export function ringMagic(rig) {
+  const gradient=document.createElement('canvas');
+  gradient.width=gradient.height=64;
+  const ctx=gradient.getContext('2d');
+  const fade=ctx.createRadialGradient(32,32,0,32,32,32);
+  fade.addColorStop(0,'#fff');
+  fade.addColorStop(.42,'#ffffff45');
+  fade.addColorStop(.78,'#ffffff08');
+  fade.addColorStop(1,'#ffffff00');
+  ctx.fillStyle=fade;
+  ctx.fillRect(0,0,64,64);
+  const map=new T.CanvasTexture(gradient);
+  const blade=new T.Mesh(new T.PlaneGeometry(.44,.18),
+    new T.MeshBasicMaterial({map,color:0x39baff,side:T.DoubleSide,transparent:true,
+      fog:false,depthWrite:false,blending:T.AdditiveBlending}));
+  blade.position.x=-.218;
+  blade.rotation.x=-.92;
+  rig.root.getObjectByName('Sword').add(blade);
+  const flash=new T.Sprite(new T.SpriteMaterial({map,color:0x60cfff,transparent:true,
+    depthWrite:false,depthTest:false,blending:T.AdditiveBlending,fog:false}));
+  flash.renderOrder=4;
+  const rayMat=new T.MeshBasicMaterial({color:0x8ddfff,depthWrite:false,transparent:true,blending:T.AdditiveBlending});
+  const star=new T.BufferGeometry();
+  const points=[];
+  for(let i=0;i<12;i++) {
+    const a=i*Math.PI/6, r=i%3===0?.145:.084;
+    for(const [angle,length] of [[a-.067,.026],[a,r],[a+.067,.026]])
+      points.push(Math.cos(angle)*length,Math.sin(angle)*length,0);
+  }
+  star.setAttribute('position',new T.Float32BufferAttribute(points,3));
+  const rays=new T.Mesh(star,rayMat);
+  rayMat.side=T.DoubleSide;
+  rays.rotation.x=-Math.PI/2;
+  rays.renderOrder=3;
+  rig.root.getObjectByName('GoldRing').add(rays);
+  rig.root.getObjectByName('GoldRing').add(flash);
+  const mesh=rig.root.getObjectByProperty('isSkinnedMesh',true);
+  const material=mesh.material;
+  const hidden={value:0};
+  const patch=material.onBeforeCompile;
+  material.transparent=true;
+  material.forceSinglePass=true;
+  material.customProgramCacheKey=()=> 'ring-linen-v1';
+  material.onBeforeCompile=shader=>{
+    patch(shader);
+    shader.uniforms.hiddenAmount=hidden;
+    shader.fragmentShader='uniform float hiddenAmount;\n'+shader.fragmentShader.replace(
+      '#include <opaque_fragment>',`
+      // The first strip of the atlas is reserved for luminous blade facets.
+      float steel=step(.688,vMapUv.x)*(1.0-step(.171,vMapUv.y));
+      outgoingLight+=steel*vec3(.12,.58,1.);
+      float gold=step(.688,vMapUv.x)*step(.344,vMapUv.y)*(1.0-step(.516,vMapUv.y));
+      float veil=hiddenAmount*(1.0-gold);
+      float rim=pow(1.0-abs(dot(normalize(vViewPosition),normal)),2.0);
+      outgoingLight=mix(outgoingLight,vec3(.09,.35,.64)+vec3(.35,.8,1.)*rim,veil);
+      outgoingLight+=steel*veil*vec3(.22,.62,.98);
+      outgoingLight=mix(outgoingLight,vec3(1.,.48,.035)*(.5+diffuseColor.g),gold*.86);
+      diffuseColor.a*=1.0-veil*(.78-.48*rim-.26*steel);
+      #include <opaque_fragment>`);
+  };
+  return (remaining,t,clock)=>{
+    hidden.value=remaining>0 ? Math.min(1,remaining*4) : 0;
+    blade.material.opacity=(.72+.13*Math.sin(clock*5))*(1-.54*hidden.value);
+    const pulse=Math.max(0,1-Math.abs(t-.33)*4.6);
+    flash.visible=pulse>0;
+    flash.scale.setScalar(.09+.21*pulse);
+    flash.material.opacity=pulse*.48;
+    rays.visible=flash.visible;
+    rays.scale.setScalar(.58+.42*pulse);
+    rayMat.opacity=pulse*.76;
+  };
+}
+
+export function swordImpact(game,hit) {
+  const root=game.ringView.root;
+  const arc=new T.BufferGeometry(), points=[], indices=[];
+  for(let i=0;i<=24;i++){
+    const a=.9+i*.051, width=.011*Math.sin(i*Math.PI/24);
+    for(const r of [.67-width,.67+width]) points.push(r*Math.cos(a),r*Math.sin(a),0);
+    const k=i*2;
+    if(i) indices.push(k-2,k-1,k,k,k-1,k+1);
+  }
+  arc.setAttribute('position',new T.Float32BufferAttribute(points,3));
+  arc.setIndex(indices);
+  effect(game,arc,0x85e5ff,2,.2,(o,i,t)=>{
+    o.position.set(.28,-.60,-.82);
+    o.rotation.z=.36*t+.17+i*.09;
+    o.scale.setScalar(1-i*.024);
+  },root);
+  if(!hit)return;
+  effect(game,new T.OctahedronGeometry(1),0x9cefff,24,.31,(o,i,t)=>{
+    const a=i*2.4,r=.025+t*(.13+.05*(i%5));
+    o.position.set(r*Math.cos(a),r*Math.sin(a)-.09*t*t,-.77);
+    o.rotation.z=a;
+    o.scale.set((.028+.012*(i%4))*(1-t),.006,.003);
+  },root);
+}

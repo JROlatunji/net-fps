@@ -30,6 +30,24 @@ for x in [9,24,39,54]:
  d.ellipse((x-4,12,x+4,17),'#ffceb1')
  d.line([(x,22),(32+(x-32)*.52,59)],'#e39c80',2)
  d.line([(x+2,22),(32+(x-32)*.52+2,60)],'#ffc59f',2)
+if '--ring' in sys.argv:
+ # Blade bevels, gilt band, blued steel, leather, linen and cuff.
+ for i,c in enumerate(['#ecffff','#6be4ff','#3283c1','#bdfaff','#416b99','#b1dbfc','#536e8f','#2c3d56',
+                       '#ffe780','#be7120','#fff8cc','#ffad2c','#4e291e','#884631','#c7804c','#263954']):
+  x=88+(i%4)*10
+  y=i//4*22
+  d.rectangle((x,y,x+9,y+21),c)
+ for y in range(89,128):
+  for x in range(88,128):
+   v=int(10*math.cos(x*.49+y*.14)+rng.randrange(-4,5))
+   if y>98:v+=int(13*math.sin(y*.74+x*.19))
+   im.putpixel((x,y),(222+v,203+v,169+v))
+ for y in (89,97,99):
+  d.line((88,y,127,y),'#8f7252')
+ d.ellipse((105,90,109,96),'#ac825e','#66462e')
+ d.line((106,91,108,91),'#fff1bd')
+ im.save('additions/RingHands.png')
+ sys.exit()
 if '--crasher' in sys.argv:
  import runpy
  runpy.run_path(os.path.join(os.path.dirname(__file__),'crasher-atlas.py'))['paint'](im,d,rng)
