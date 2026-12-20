@@ -30,7 +30,7 @@ import {
 } from './horde.js';
 import { gateOn, setGates, rayWall } from './geo.js';
 import { Scenery } from './scenery.js';
-import { LINES } from './grace.js';
+import { LINES, START2 } from './grace.js';
 import { DRINKING, WHY } from './drinks.js';
 import { specialStats, ATTACKS, CORK_GUN, FIZZ, HEAVY, KIT, LIGHT, POP, PUSH } from './combat.js';
 import { Ps1, pixelTexture } from './ps1.js';
@@ -219,6 +219,9 @@ export class Game {
   constructor(canvas, hud, sound) {
     this.hud = hud;
     this.sound = sound;
+    // Grace's recordings play with her lines (js/audio.js voice(): nothing where there's none)
+    hud.voice = (key) => sound.voice?.(key);
+    hud.stopVoice = () => sound.stopVoice?.();
 
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
     this.renderer.setPixelRatio(1);
@@ -332,6 +335,8 @@ export class Game {
     this.yaw = PLAYER_START.yaw ?? 0;
     this.pitch = 0;
     this.swapCount = this.courageCount = this.idoCount = this.skipCount = 0;
+    this.tips = new Set(); // (Grace's tips said this game: each once)
+    this.stayT = this.jobT = 0;
     this.groomUse = false;
     this.gift = null;
     this.giftKey = null;
@@ -1800,6 +1805,16 @@ export class Game {
     this.syncCamera(dt);
   }
 
+  // Grace explains something the first time it comes up: once a game, to
+  // this player only (js/grace.js TIPS)
+  tip(id) {
+    if (!id || this.tips?.has(id) || this.explore || this.bot) return;
+    const line = LINES[id];
+    if (!line) return;
+    this.tips?.add(id);
+    this.hud.say(line[0], line[1], line[2], id);
+  }
+
   // What happened in the world since the last frame: sounds, chunks, feedback
   handleEvents(ev) {
     if (!ev) return;
@@ -1866,6 +1881,7 @@ export class Game {
           break;
         case 'hurt':
           if (mine(e)) {
+            if (this.stage && !['start', 'walkup', 'intro'].includes(this.stage)) this.tip('tipBlock');
             this.hud.hurt();
             this.sound.hurt();
             this.shake = Math.max(this.shake, 0.1);
@@ -1873,6 +1889,8 @@ export class Game {
           break;
         case 'down':
           if (mine(e)) this.sound.down();
+          // (with teammates, bots too: you down, or a teammate down while you're up)
+          if (Object.keys(this.net.roster()).length > 1) this.tip(mine(e) ? 'tipDown' : this.combat?.down ? null : 'tipRevive');
           break;
         case 'wipe':
           this.hud.setDown(true, this.net.solo ? 'Back to the checkpoint…' : 'Everyone is down. Back to the checkpoint…');
@@ -1907,13 +1925,19 @@ export class Game {
           const line = LINES[e.id];
           if (line) {
             let text = line[1];
-            if (this.combat?.role) {
-              text =
-                e.id === 'start2'
-                  ? champagne(this.combat.role)?'Hit enemies to build bubbles. Pop at 3 to 10. Go over 10 and it blows!':`Hit enemies to charge ${roles[this.combat.role][0]}. Use ${roles[this.combat.role][1]} at 3 or more!`
-                  : text.replace(/\bE\b/g, 'Attack');
+            let key = e.id;
+            const role = this.combat?.role;
+            if (role) {
+              // (start2: how your own guest's special works, each player their own)
+              if (e.id === 'start2' && START2[role]) {
+                text = START2[role];
+                key = 'start2_' + role;
+              } else if (e.id === 'start2')
+                text = champagne(role)?'Hit enemies to build bubbles. Pop at 3 to 10. Go over 10 and it blows!':`Hit enemies to charge ${roles[role][0]}. Use ${roles[role][1]} at 3 or more!`;
+              else text = text.replace(/\bE\b/g, 'Attack');
             }
-            this.hud.say(line[0], text, line[2]);
+            this.hud.say(line[0], text, line[2], key);
+            if (e.id === 'start3' && this.net.solo) this.tip('tipBots');
           }
           break;
         }
@@ -1943,6 +1967,7 @@ export class Game {
           break;
         case 'checkpoint':
           this.hud.alert('Checkpoint', 2);
+          this.tip('tipCheckpoint');
           this.sound.sfx('checkpoint');
           break;
         case 'cheers':
@@ -1972,6 +1997,7 @@ export class Game {
           break;
         case 'safe':
           this.sound.sfx('clang', 0.8);
+          this.tip('tipSafe');
           break;
         case 'shockwave': {
           // the power's back: a flash, a ring out from the breaker, then the
@@ -2023,10 +2049,16 @@ export class Game {
           this.sound.guardBreak();
           break;
         case 'lasso':
-          if (mine(e)) this.hud.alert('Lassoed · mash E', 2);
+          if (mine(e)) {
+            this.hud.alert('Lassoed · mash E', 2);
+            this.tip('tipHeld');
+          }
           break;
         case 'pin':
-          if (mine(e)) this.hud.alert('Pinned · mash E', 2);
+          if (mine(e)) {
+            this.hud.alert('Pinned · mash E', 2);
+            this.tip('tipHeld');
+          }
           break;
         case 'knocked':
           if (mine(e)) this.shake = Math.max(this.shake, 0.3);
@@ -2101,7 +2133,10 @@ export class Game {
           }
           break;
         case 'fizzready':
-          if (mine(e)) this.hud.alert((roles[this.combat?.role]?.[1]??'Special')+' ready'+(this.touch?'':' · R'), 1.5);
+          if (mine(e)) {
+            this.hud.alert((roles[this.combat?.role]?.[1]??'Special')+' ready'+(this.touch?'':' · R'), 1.5);
+            this.tip(champagne(this.combat?.role) ? 'tipPop' : 'tipSpecial');
+          }
           break;
         case 'nope':
           if (!mine(e)) break;
@@ -2197,6 +2232,14 @@ export class Game {
       meta = d.tasks.map((a) => jobs[a.j][0].slice(2) + ' ' + Math.round(a.p * 100) + '%').join(' · ');
     } else if (d.st === 'ferry' && d.tm >= 0) line = 'Keep them off the cake';
     if (d.cart && !d.cart[6] && ['block', 'island', 'canal'].includes(d.st) && !d.tasks.length && !d.sf) meta = 'Stay within 6 m';
+    // Grace's tips: the cake waiting for someone next to it (a few seconds),
+    // hotdogs on it, a detour under way (after her call for it)
+    const frame = 1 / 60;
+    this.stayT = meta === 'Stay within 6 m' && d.cart[5] && !c.down ? this.stayT + frame : 0;
+    if (this.stayT > 6) this.tip('tipStay');
+    if (d.clingers && !c.down) this.tip('tipCake');
+    this.jobT = task && task.p < 1 ? this.jobT + frame : 0;
+    if (this.jobT > 7) this.tip('tipDetour');
     if (d.st === 'done') meta = tier + ' of 7 tiers survived' + (this.net.isHost ? ' • Pause to replay' : '');
     if (c.gifts && !this.net.solo) meta += (meta ? ' · ' : '') + 'Pause to give a sip';
     this.hud.setObjective(d.explore ? '' : SECTION_NAMES[d.sec] ?? '', d.explore ? '' : line, meta);

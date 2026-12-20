@@ -10,12 +10,13 @@
 // - the page and the styles.
 // - the Wedding Roster models (models/roster/*.glb, loaded by js/cast.js).
 // - the soundtrack (audio/*.mp3, played by js/audio.js).
-// - Grace's call portraits (images/grace/*.jpg, shown by js/hud.js).
+// - Grace's call portraits (images/grace/*.jpg, shown by js/hud.js), and her
+//   recorded lines if any (audio/grace/, listed in voices.json for js/audio.js).
 //
 // scripts/dev.mjs (npm start) imports this to rebuild on every change.
 import { context, build } from 'esbuild';
 import { createHash } from 'node:crypto';
-import { readFileSync, writeFileSync, copyFileSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
+import { readFileSync, writeFileSync, copyFileSync, mkdirSync, readdirSync, rmSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -52,6 +53,21 @@ function copyStatic() {
   for (const file of readdirSync(join(root, 'images', 'grace'))) {
     if (file.endsWith('.jpg')) copyFileSync(join(root, 'images', 'grace', file), join(out, 'images', 'grace', file));
   }
+  // Grace's recordings, if any (audio/grace/<line id>.mp3, .m4a or .wav: see
+  // js/grace.js), and voices.json listing them, which js/audio.js reads
+  // (a line with no recording plays silent)
+  const voices = {};
+  const voiceDir = join(root, 'audio', 'grace');
+  mkdirSync(join(out, 'audio', 'grace'), { recursive: true });
+  if (existsSync(voiceDir)) {
+    for (const file of readdirSync(voiceDir).sort()) {
+      const m = file.match(/^(.+)\.(mp3|m4a|wav)$/i);
+      if (!m || (voices[m[1]] && !/\.mp3$/i.test(file))) continue; // (an mp3 wins over another format)
+      voices[m[1]] = file;
+      copyFileSync(join(voiceDir, file), join(out, 'audio', 'grace', file));
+    }
+  }
+  writeFileSync(join(out, 'audio', 'grace', 'voices.json'), JSON.stringify(voices) + '\n');
   // the soundtrack (js/audio.js plays it)
   mkdirSync(join(out, 'audio'), { recursive: true });
   for (const file of readdirSync(join(root, 'audio'))) {

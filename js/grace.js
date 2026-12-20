@@ -5,6 +5,11 @@
 // for everyone in the game; hud.js shows them. Any line with "hotdog" in it is
 // a sip (drinks.js), so the words matter.
 //
+// Her voice: a recording at audio/grace/<id>.mp3 (or .m4a, .wav) plays with
+// the line, and nothing plays where there's none (the build lists what's
+// there: scripts/build.mjs). The spoken words name no keys, since the same
+// recording plays on a keyboard and on a phone; the HUD's prompts say which.
+//
 // [who, text, mood]. Grace's moods are the six on her sheet:
 // calm (idle / loving), panicked (urgent), determined (strategic),
 // angry (exasperated), shocked (surprised), relieved (triumphant).
@@ -28,7 +33,7 @@ export const LINES = {
   perfect: ['Grace', 'You had one job, and you did it.', 'relieved'],
   // the block
   block1: ['Grace', 'Get that cake to the Canal Street gate!', 'determined'],
-  block2: ['Grace', 'The gate needs power. The breaker is in the bodega basement. Hold E on it!', 'determined'],
+  block2: ['Grace', 'The gate needs power. Get to the breaker in the bodega basement and hold it down!', 'determined'],
   jay: ['Cabbie', 'JAYWALKER!'],
   breaker1: ['Grace', 'Keep holding it. Every hotdog in Chinatown heard that.', 'panicked'],
   breaker2: ['Grace', 'Lights on! The Empire State has gone mustard and ketchup. Romantic.', 'relieved'],
@@ -37,7 +42,7 @@ export const LINES = {
   canal1: ['Grace', 'Push the cake along Canal Street. Watch the market roof.', 'determined'],
   roof1: ['Grace', 'What was that noise?! A giant on the market roof. Take him down!', 'shocked'],
   roof2: ['Grace', 'He’s down! Back to the cake and keep pushing.', 'relieved'],
-  lift1: ['Grace', 'Subway lift, end of the street. Hold E to call it!', 'determined'],
+  lift1: ['Grace', 'Subway lift, end of the street. Call it, and hold the button down!', 'determined'],
   canal3: ['Grace', "They're eating the cart!", 'panicked'],
   canalFail: ['Grace', 'You let them eat the cart. Again, from the top.', 'angry'],
   canal4: ['Grace', 'Lift’s here! Meet the cake on the platform.', 'relieved'],
@@ -47,12 +52,12 @@ export const LINES = {
   sub2: ['Grace', 'Ninety seconds. Hold the platform.', 'determined'],
   sub3: ['Grace', 'Thirty seconds!', 'panicked'],
   sub4: ['Grace', 'Train! Get off the tracks!', 'panicked'],
-  sub5: ['Grace', 'Push the cake aboard, then fight to the cab. Hold E to drive!', 'determined'],
+  sub5: ['Grace', 'Push the cake aboard, then fight through to the cab and drive!', 'determined'],
   train2: ['Grace', 'You’re driving a subway train. Of course you are. Ferry next!', 'relieved'],
   // the ferry
   ferry1: ['Grace', 'Dead in the water. Get below deck, west of the cabin, and restart the engines!', 'determined'],
   ferry2: ['Grace', 'We’re moving! Keep them off the cake.', 'relieved'],
-  ferry3: ['Grace', 'Hit that horn! Top deck, hold E!', 'determined'],
+  ferry3: ['Grace', 'Hit that horn! Top deck, and lean on it!', 'determined'],
   ferryFail: ['Grace', 'The cake is gone!', 'panicked'],
   ferry4: ['Grace', 'Next stop, Liberty Island!', 'relieved'],
   // Liberty Island
@@ -74,6 +79,41 @@ export const LINES = {
   horde3: ['Grace', 'Here they come! Stay together around the cake!', 'panicked'],
   hordeRun: ['Grace', 'There’s a horde heading your way! Get to the red door!', 'panicked'],
 };
+
+// How each guest's special works, said to each player for their own guest in
+// place of start2 (game.js picks it; the recording is start2_<guest>)
+export const START2 = {
+  groom: 'Honey, swing that bottle to shake up bubbles. Pop the cork at three or more, before ten or it bursts!',
+  bestman: 'Bryce, swing the bottle to shake up bubbles. Pop it at three or more, before ten or it bursts!',
+  maid: 'Hit them to grow your blooms. At three or more, toss the bouquet and it heals whoever it lands near.',
+  flower: 'Hit them to fill your petals. At three or more, a petal burst heals everyone around you.',
+  ring: 'Hit them to build your magic. At three or more, the ring hides you from them for a few seconds.',
+  bartender: 'Hit them to fill your wine. At three or more, skull the bottle to heal yourself.',
+  ex: 'Hit them to build your tears. At three or more, scream and stun everything in front of you.',
+  manager: 'Hit them to build your glare. At three or more, glare and freeze everything in front of you.',
+  crasher: 'Hit them to fill your beer. At three or more, throw the bottle and blow them apart.',
+  photo: 'Hit them to build your film. At three or more, throw a reel that traps them where they stand.',
+  caterer: 'Hit them to fill your mustard. At three or more, squirt a long line of it at them.',
+  dj: 'Hit them to build your bass. At three or more, drop the bass and knock everything back.',
+};
+
+// Tips: how the game works, each said once a game, to the one player it's
+// about, the first time it comes up (game.js tip())
+export const TIPS = {
+  tipBots: ['Grace', 'On your own? Add bot teammates from the pause menu.', 'calm'],
+  tipSpecial: ['Grace', 'Your special is ready! Use it now, or keep hitting them to make it bigger.', 'determined'],
+  tipPop: ['Grace', 'Bubbles are up! Pop it now, or shake it more. Past ten it blows up in your hand!', 'determined'],
+  tipBlock: ['Grace', 'Block when they swing at you. It stops anything coming from the front.', 'determined'],
+  tipHeld: ['Grace', 'Mash the button to break free! Hurry!', 'panicked'],
+  tipDown: ['Grace', 'You’re down! Hang on, one of them can pick you up.', 'panicked'],
+  tipRevive: ['Grace', 'Someone’s down! Stand over them and hold the button to get them up.', 'panicked'],
+  tipCake: ['Grace', 'They’re climbing the cake! Get right next to it and pull them off!', 'panicked'],
+  tipStay: ['Grace', 'The cake only moves with one of you right next to it. Get back to it!', 'determined'],
+  tipDetour: ['Grace', 'While you’re on a job the cake waits, safe. Everyone back to it after.', 'calm'],
+  tipCheckpoint: ['Grace', 'Checkpoint. If you all go down, you start again from here.', 'calm'],
+  tipSafe: ['Grace', 'Safe room. Nothing gets in here. Catch your breath, then out the door together.', 'calm'],
+};
+Object.assign(LINES, TIPS);
 
 // The line Grace gives when a detour stops the cake (team.js jobs, by index)
 export const JOB_LINES = ['block2', 'roof1', 'lift1', 'sub5', 'ferry1', 'ferry3', 'stair1'];

@@ -91,10 +91,13 @@ export class Hud {
   }
 
   // Someone's line, for a few seconds. Grace's come by phone: see grace().
-  say(who, text, mood) {
-    if (who === 'Grace') return this.grace(text, mood);
+  // key: the line's recording, if it has one (game.js sets this.voice to
+  // play it: js/audio.js voice())
+  say(who, text, mood, key) {
+    if (who === 'Grace') return this.grace(text, mood, key);
     this.hangUp(); // (her call closes while someone else talks; a line of hers that's waiting still comes)
     this.subtitle(`${who}:`, text, true, Math.max(3000, text.length * 65));
+    if (key) this.voice?.(key);
   }
 
   subtitle(who, text, other, ms) {
@@ -113,12 +116,12 @@ export class Hud {
   // call at a time: a line that comes while she's still mid-sentence waits
   // (only the newest), unless it's urgent (panicked or shocked), which cuts in
   // over anything but another urgent line.
-  grace(text, mood = 'calm') {
+  grace(text, mood = 'calm', key) {
     if (!MOODS.includes(mood)) mood = 'calm';
     const now = performance.now();
     const urgent = mood === 'panicked' || mood === 'shocked';
     if (now < this.callBusy && (!urgent || this.callUrgent)) {
-      this.callNext = [text, mood];
+      this.callNext = [text, mood, key];
       this.waitForCall(now);
       return;
     }
@@ -154,6 +157,21 @@ export class Hud {
     c.classList.add('on');
     clearTimeout(this.callTimer);
     this.callTimer = setTimeout(() => this.hangUp(), ms);
+    // her recording, if there is one: the call stays up until she's finished
+    const call = (this.callN = (this.callN ?? 0) + 1);
+    if (!key) this.stopVoice?.();
+    else this.voice?.(key)?.then((secs) => {
+      if (!secs || call !== this.callN) return;
+      const left = Math.max(ms, secs * 1000 + 500) - (performance.now() - now);
+      this.callBusy = Math.max(this.callBusy, now + secs * 1000);
+      if (this.callNext) this.waitForCall(performance.now());
+      clearTimeout(this.callTimer);
+      this.callTimer = setTimeout(() => this.hangUp(), left);
+      if (!c.classList.contains('compact')) {
+        clearTimeout(this.subTimer);
+        this.subTimer = setTimeout(() => this.$sub.classList.add('hidden'), left);
+      }
+    });
   }
 
   waitForCall(now) {
@@ -172,6 +190,8 @@ export class Hud {
 
   // The call panel fades out (and her subtitle with it)
   hangUp() {
+    this.callN = (this.callN ?? 0) + 1;
+    this.stopVoice?.();
     clearTimeout(this.callTimer);
     clearInterval(this.clockTimer);
     this.callBusy = 0;

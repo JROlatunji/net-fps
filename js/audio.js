@@ -8,7 +8,8 @@
 // cellar than on the open street (setScene). Under it all the night plays:
 // the city's rumble, the hum of the power (cut in the blackout), water on the
 // ferry, a distant siren now and then, and the horde's murmur from where it is.
-// Over the night, the music (at the end): Jamal's track, looping.
+// Over the night, the music (at the end): Jamal's track, looping. And Grace's
+// recorded lines, where there are any (voice()).
 const VERB = [0.16, 0.16, 0.14, 0.5, 0.06, 0.1]; // echo by section
 const VERB_UNDER = 0.42; // a cellar, a stairwell: you hear the ceiling
 const MAX_PLACED = 14; // placed sounds a quarter-second (a big fight's cap)
@@ -21,6 +22,10 @@ const FIGHTING = new Set([...ATTACKS, 'hit', 'kill', 'down']); // ...or being hi
 const CALM = 8; // s with no fighting before the music fades
 const FADE_IN = 1;
 const FADE_OUT = 4;
+// Grace's recordings: audio/grace/<line id>.mp3 (or .m4a, .wav), listed by
+// the build in voices.json (scripts/build.mjs). No file, no sound.
+const VOICES = 'audio/grace/';
+const VOICE_GAIN = 1.1;
 
 export class Sound {
   constructor() {
@@ -61,6 +66,7 @@ export class Sound {
       this.musicOut.gain.value = 0;
       this.musicOut.connect(this.master);
       this.loadMusic();
+      this.loadVoices();
       setInterval(() => this.followFight(), 250);
     }
     if (this.ctx.state === 'suspended') this.ctx.resume();
@@ -77,6 +83,57 @@ export class Sound {
     if (!this.musicOut) return;
     if (this.music && !this.fadeEnd) this.musicOut.gain.setTargetAtTime(level * MUSIC_GAIN, this.ctx.currentTime, 0.1);
     this.loadMusic();
+  }
+
+  // Grace's recordings: the list once, then each one decoded in the
+  // background (they're short), so a line's voice starts with its call
+  loadVoices() {
+    if (this.voices) return;
+    this.voices = new Map(); // line id → AudioBuffer, or a promise of one
+    fetch(VOICES + 'voices.json', { cache: 'no-cache' })
+      .then((r) => (r.ok ? r.json() : {}))
+      .then((list) => {
+        for (const [id, file] of Object.entries(list)) this.voices.set(id, this.decode(VOICES + file).catch(() => null));
+      })
+      .catch(() => {}); // (no list: no recordings yet)
+  }
+
+  decode(url) {
+    return fetch(url)
+      .then((r) => {
+        if (!r.ok) throw new Error(`${url}: ${r.status}`);
+        return r.arrayBuffer();
+      })
+      .then((data) => new Promise((resolve, reject) => this.ctx.decodeAudioData(data, resolve, reject)?.catch?.(reject)));
+  }
+
+  // Play Grace's recording of a line, if there is one: resolves to its length
+  // in seconds (null: no recording). Only one at a time; stopVoice() cuts it.
+  async voice(id) {
+    this.stopVoice();
+    const n = this.voiceN;
+    const buffer = await this.voices?.get(id);
+    if (!buffer || !this.ctx || n !== this.voiceN) return null; // (no recording, or cut off while it loaded)
+    const src = this.ctx.createBufferSource();
+    src.buffer = buffer;
+    const gain = this.ctx.createGain();
+    gain.gain.value = VOICE_GAIN;
+    src.connect(gain).connect(this.master);
+    src.start();
+    this.speaking = src;
+    src.onended = () => {
+      if (this.speaking === src) this.speaking = null;
+    };
+    this.duck?.(0.35, buffer.duration);
+    return buffer.duration;
+  }
+
+  stopVoice() {
+    this.voiceN = (this.voiceN ?? 0) + 1;
+    try {
+      this.speaking?.stop();
+    } catch {}
+    this.speaking = null;
   }
 
   // Fetch and decode the soundtrack (once, when audio is first allowed, so
