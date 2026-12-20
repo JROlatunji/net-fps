@@ -1119,15 +1119,18 @@ export class Game {
     // the test's props (js/loadout.js): in hand once picked
     this.props = [null, new THREE.Mesh(models.confettiCannon(), mat), new THREE.Mesh(models.bouquet(), mat)];
     this.props[1].visible = this.props[2].visible = false;
-    this.armStyles = { suit:this.sleeve.geometry, skin:models.suitSleeve('#c98a67'), shirt:models.suitSleeve('#efe3cb') };
+    this.bareMaterial = this.lambert({vertexColors:true, emissive:0x8c563d});
+    this.armStyles = { fore:models.bareArm(), upper:models.bareArm(true), suit:this.sleeve.geometry, skin:models.suitSleeve('#c98a67'), shirt:models.suitSleeve('#efe3cb') };
     this.upperSleeve = this.sleeve.clone();
     this.glowBlade = bladeGlow();
     this.glowBlade.visible = false;
     this.bottle.add(this.glowBlade);
     this.basket = new THREE.Mesh(equipment('basket'),mat);
-    const leftArm = new THREE.Mesh(this.armStyles.skin,mat);
+    const leftArm = new THREE.Mesh(this.armStyles.fore,this.bareMaterial);
     leftArm.position.set(0,-.02,.076);
     leftArm.rotation.set(.76,-.36,0);
+    leftArm.rotateX(Math.PI);
+    leftArm.translateZ(-.43);
     leftArm.scale.set(.78,.78,.43);
     this.basket.add(leftArm);
     this.basket.visible=false;
@@ -1196,8 +1199,11 @@ export class Game {
       }[role] ?? 'default';
       if (!this.kitGeometry.has(item)) this.kitGeometry.set(item, equipment(item));
       this.bottle.geometry = this.kitGeometry.get(item);
-      const style = ['maid','flower','ex','bartender'].includes(role) ? 'skin' : role === 'ring' ? 'shirt' : 'suit';
-      this.sleeve.geometry = this.upperSleeve.geometry = this.armStyles[style];
+      const style = role==='bartender' ? 'skin' : role === 'ring' ? 'shirt' : 'suit';
+      const bare = ['maid','flower','ex'].includes(role);
+      this.sleeve.material = this.upperSleeve.material = bare ? this.bareMaterial : this.bottle.material;
+      this.sleeve.geometry = this.armStyles[bare ? 'fore' : style];
+      this.upperSleeve.geometry = this.armStyles[bare ? 'upper' : style];
       this.activeKit = role;
       this.activeItem = item;
     }
@@ -1226,7 +1232,7 @@ export class Game {
       const thrown = (c.act===POP && ['maid','photo','crasher'].includes(role) && u>=.3 && u<.74)
         || (role==='flower' && (c.act===LIGHT || c.act===HEAVY) && u>=ATTACKS[c.act===LIGHT?'light':'heavy'].at);
       const charm=role==='ring' && c.act===POP;
-      const item=charm?'charm':thrown?'empty':role==='photo' && c.act===POP && u<.64?'film':this.activeItem;
+      const item=charm?'charm':thrown?(['maid','flower'].includes(role)?'freeHand':'empty'):role==='photo' && c.act===POP && u<.64?'film':this.activeItem;
       if(!this.kitGeometry.has(item))this.kitGeometry.set(item,equipment(item));
       this.bottle.geometry=this.kitGeometry.get(item);
 

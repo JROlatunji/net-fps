@@ -83,8 +83,14 @@ export function bottleArm() {
   ]);
 }
 
-// The Groom's suit sleeve: 1 m long along +Z from its origin (the shoulder
-// end), stretched each frame to reach the hand
+// Both arm styles run a metre along +Z before elbow and wrist placement.
+export function bareArm(upper = false) {
+  const points = (upper ? [[.067,0],[.054,.65],[.049,1]] :
+    [[.057,0],[.061,.23],[.037,.91],[.034,.994],[0,1.035]]).map(([r,t])=>new THREE.Vector2(r,t));
+  const limb = new THREE.LatheGeometry(points, 9).scale(1,1,.88).rotateX(Math.PI/2);
+  return mergeParts([[limb,0xe5a581]]);
+}
+
 export function suitSleeve(color = '#16171b') {
   return mergeParts([[new THREE.BoxGeometry(0.12, 0.12, 1).translate(0, 0, 0.5), color]]);
 }

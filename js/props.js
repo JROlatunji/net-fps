@@ -35,7 +35,7 @@ function workshop() {
   const disk = (c, x, y, z, r, d, n = 10) => cyl(c, x, y, z, r, d, n, r, pi / 2);
   const orb = (c, x, y, z, w, h = w, d = w) => add(new T.IcosahedronGeometry(1, 0).scale(w, h, d), c, x, y, z);
   const ring = (c, x, y, z, r, t, rx = 0) => add(new T.TorusGeometry(r, t, 4, 12), c, x, y, z, rx);
-  return { b, cyl, disk, orb, ring, done: () => mergeGeometries(parts) };
+  return { add, b, cyl, disk, orb, ring, done: () => mergeGeometries(parts) };
 }
 
 export function vehicle(type = 'taxi') {
@@ -453,12 +453,59 @@ export function prop(kind) {
   return done();
 }
 
+// In camera space the wrist meets the arm at (0, -.034, .058).
+// Sweep an oval through the knuckles so the back of the hand faces the camera.
+function guestHand(add, open, tint) {
+  function sweep(color, rows, n = 6) {
+    const points = [], faces = [];
+    rows.forEach(([x,y,z,w,d],j) => {
+      for(let i=0;i<n;i++){
+        const a=i*2*pi/n;
+        points.push(x+w*Math.cos(a), y, z+d*Math.sin(a));
+        const k=j*n+i, next=j*n+(i+1)%n;
+        if(j) faces.push(k-n,k,next, k-n,next,next-n);
+      }
+    });
+    const end=(rows.length-1)*n;
+    for(let i=1;i<n-1;i++) faces.push(0,i,i+1,end,end+i+1,end+i);
+    const g=new T.BufferGeometry();
+    g.setAttribute('position',new T.Float32BufferAttribute(points,3));
+    g.setIndex(faces);
+    add(g,color,0,0,0);
+  }
+  if(!open){
+    sweep(tint,[[0,-.054,.053,.029,.025],[.009,-.016,.043,.043,.027],[.01,.04,.031,.034,.022]]);
+    for(let i=0;i<4;i++){
+      const y=.03-i*.019;
+      sweep(tint,[[-.022,y-.011,.037,.023,.014],[-.023,y,.038,.029,.016],[-.022,y+.01,.036,.022,.012]]);
+    }
+    sweep(tint,[[.034,-.023,.05,.014,.014],[.029,.024,.061,.016,.013],[-.007,.044,.052,.011,.012]]);
+    return;
+  }
+  sweep(tint,[[0,-.056,.071,.03,.024],[0,-.028,.052,.032,.022],
+    [0,.009,.026,.043,.019],[0,.042,.002,.042,.014],[0,.051,-.006,.036,.009]],8);
+  sweep(tint,[[-.018,-.016,.032,.014,.013],[-.043,.012,.009,.017,.014],
+    [-.067,.034,-.012,.011,.011],[-.074,.054,-.031,.009,.008]]);
+  sweep(0x9a2342,[[-.068,.037,-.004,.008,.003],[-.074,.054,-.022,.007,.003],[-.076,.061,-.03,.004,.002]]);
+  for(let i=0;i<4;i++){
+    const x=(i-1.5)*.021, h=[.124,.139,.129,.105][i], bend=[.012,.023,.018,.003][i];
+    const tip=1.92*x, z=-.063-bend;
+    sweep(tint,[[x,.036,.006,.012,.013],[1.16*x,.058,-.008,.011,.011],
+      [1.65*x,h-.035,-.027,.01,.011],[tip,h-.012,z+.022,.009,.009],[tip,h,z,.007,.007]]);
+    sweep(0x951d39,[[tip,h-.013,z+.031,.0075,.003],[tip,h,z+.007,.007,.003],
+      [tip+.002,h+.006+i%2*.003,z-.004,.004,.001]],5);
+  }
+}
+
 export function equipment(id, hand = true) {
-  const { b, cyl, disk, orb, ring, done } = workshop();
+  const { add, b, cyl, disk, orb, ring, done } = workshop();
   const skin = 0xc98a67;
-  if (hand) {
+  if (hand && ['ex','maid','flower','basket','freeHand'].includes(id)) {
+    add(new T.SphereGeometry(.029,8,5),0xe5a581,0,-.034,.058);
+    guestHand(add,id==='ex',0xe5a581);
+  } else if (hand) {
     b(skin, 0.012, 0, 0.024, 0.101, 0.111, 0.088);
-    b(['maid','flower','basket','empty','ex','bartender'].includes(id) ? skin : white, 0.01, -0.018, 0.086, 0.109, 0.115, 0.048);
+    b(['bartender','empty'].includes(id) ? skin : white, 0.01, -0.018, 0.086, 0.109, 0.115, 0.048);
     for (let j = 0; j < 4; j++) b(j % 2 ? 0xecaf86 : 0xda966f, -0.018, j * 0.024 - 0.036, 0.061, 0.07, 0.022, 0.027);
     b(skin, 0.034, 0.036, 0.057, 0.033, 0.082, 0.042, 0, 0, 0.72);
   }
@@ -516,12 +563,9 @@ export function equipment(id, hand = true) {
       for(const y of [-.035,.086,.255,.386])cyl(gold,0,y,0,y>.2?.066:.026,.01,9);
       break;
     case 'ex':
-      for(let i=0;i<4;i++){
-        const x=i*.028-.043,y=.098+.033*Math.sin(i);
-        if(hand)b(0xe2a283,x,y*.5,0,.024,y,.035);
-        cyl(0x921d3b,x,hand?y:.033,0,.014,.054,4,.002);
-      }
+      if (!hand) for(let i=0;i<4;i++) cyl(0x921d3b,(i-1.5)*.013,.021,0,.006,.026,5,.003);
       break;
+    case 'freeHand':
     case 'empty':
       break;
     case 'film':

@@ -157,21 +157,32 @@ for a,l in [(1,'.L'),(-1,'.R')]:
  if dress and not (I==4 and a<0):limb([(14,0,9,4.6,5.5,ft),(14,0,11,4.6,5.5,ft)],trim,[70,65])
  def arms(data,u,v):
   shape([[vert((a*(x+dx*r),y+dy*r,z+dx*r*.5),w) for dx,dy in [(-1,-1),(1,-1),(1,1),(-1,1)]] for x,y,z,r,w in data],u,v,'b')
- elbow=(36,-1,122,5.4 if dress else 6.6,{up:.5,fo:.5})
+ elbow=(36,-1,122,6.6,{up:.5,fo:.5})
  if dress:
-  # Round the shoulder seam while preserving the keyed elbow pivot.
-  shoulder=sq(17,0,147.5,3.7,4.3,{up:.18,'Spine':.82},a)
-  rings=[shoulder]
-  for x,y,z,r,w in [(20,0,141,5.8,{up:.76,'Spine':.24}),elbow]:
-   rings.append([vert((a*(x+dx*r),y+dy*r,z+dx*r*.5),w) for dx,dy in [(-1,-1),(1,-1),(1,1),(-1,1)]])
-  shape(rings,skin,[88,94,120],'b')
+  # Elliptical sections along the arm, sharing elbow and wrist vertices.
+  sections=[
+   (17,0,147.5,3.4,3.8,{up:.18,'Spine':.82}),
+   (21,0,141,5.3,5.2,{up:.8,'Spine':.2}),
+   (27,-.4,134,4.5,4.6,up),
+   (36,-1,122,3.45,3.6,{up:.5,fo:.5}),
+   (40,-2,117,3.85,3.8,fo),
+   (52,-5,103,2.65,2.3,{fo:.55,ha:.45}),
+   (55,-6,98,3.2,2,ha),
+   (57,-8,93,2.25,1.3,ha)]
+  def section(x,y,z,r,d,w):
+   return [vert((a*(x+r*cos(t)*.86),y+d*sin(t),z+r*cos(t)*.51),w)
+           for t in [k*pi/3 for k in range(6)]]
+  shape([section(*q) for q in sections],skin,[89,92,95,99,101,108,112,116])
+  oval(52.5*a,-7.7,98,1.55,1.5,3.4,ha,skin,[110,104,99],4)
+  if I==4:
+   shape([section(21,0,141,5.65,5.5,up),section(22.3,0,139,5.55,5.4,up)],cloth,[101,97],'')
  else:
   arms([(18,0,145,7.5,{up:.52,'Spine':.48}),elbow],cream,[51,77])
- arms([elbow,(52,-5,103,3.7 if dress else 4.8,fo)],cream if I==2 else skin,[74,50] if I==2 else [90,119])
- limb([(52,-5,104,3.6,4,ha),(56,-7,97,4.3,4.1,ha),(57,-8,93,3,3.3,ha)],skin,[89,99,115],'t')
+  arms([elbow,(52,-5,103,4.8,fo)],cream if I==2 else skin,[74,50] if I==2 else [90,119])
+  limb([(52,-5,104,3.6,4,ha),(56,-7,97,4.3,4.1,ha),(57,-8,93,3,3.3,ha)],skin,[89,99,115],'t')
  if I==3:arms([(34,-1,125,8,up),(37,-1,121,8,up)],cream,[51,78])
  if I==0 and a==1:oval(52,-9,103,4,3,3,ha,cloth,[100,85,98],4)
- if I==4:arms([(22,0,141,6,up),(24,0,139,6,up)],cloth,[101,97])
+
 # sculpted face and hair
 rows=[ring(z,r,h,y,8,'Head',-3*pi/8) for z,r,h,y in [(157,6.2 if dress else 7.3,5,-4.4),(162,9.25,9.5,-1.5),(170,10.6,11,0),(177,9.8,10,0)]]
 loft(rows,[(1,17),(17,31),(31,47)]+[(102,119)]*5,[46,36,18,3],'b')

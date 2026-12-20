@@ -19,7 +19,9 @@ for i,name in enumerate(['MaidOfHonour','FlowerGirl','RingBearer','Bartender','E
     if x<64 and i==2 and (x%10==1 or y%10==0):v+=32
     if x>=64 and y<81:c='fff1d1'
     if x>=96 and y<81:c=trim
-    if x>=96 and y>=81:c=skin
+    if x>=96 and y>=81:
+     c=skin
+     if fem:v=3-(y-90)*.14
    elif x>=48 and x<96:
     c=hair;v=16*math.sin(x*1.15+y*.2)+12*math.sin(x*.55-y*.11)+14*math.sin(y*.1)
    elif x<48:v=13-abs(x-24)*1.55-abs(y-20)*.68
