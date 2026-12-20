@@ -6,6 +6,7 @@ const FORMAT = {
   sensitivity: (v) => `${v.toFixed(1)}×`,
   fov: (v) => `${v}°`,
   volume: (v) => `${v}%`,
+  music: (v) => (v === 0 ? 'Off' : `${v}%`), // the djent loop, under Volume
   motion: (v) => (v === 0 ? 'Calm' : `${v}%`), // head bob, shake, kicks and flashes
 };
 

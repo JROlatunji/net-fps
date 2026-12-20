@@ -23,7 +23,7 @@ const READABLE = params.get('readable') === '1';
 const CP = params.has('cp') ? Math.max(0, Math.min(8, Number(params.get('cp')) || 0)) : -1;
 
 const SETTINGS_KEY = 'net-shooter-settings';
-const DEFAULT_SETTINGS = { sensitivity: 1, fov: 80, volume: 60, motion: 100, dither: true, wobble: true, playerName: `Player ${Math.floor(Math.random() * 900) + 100}`, character: ['manager', 'crasher', 'photo', 'caterer', 'bestman', 'dj'][Math.floor(Math.random() * 6)] };
+const DEFAULT_SETTINGS = { sensitivity: 1, fov: 80, volume: 60, music: 50, motion: 100, dither: true, wobble: true, playerName: `Player ${Math.floor(Math.random() * 900) + 100}`, character: ['manager', 'crasher', 'photo', 'caterer', 'bestman', 'dj'][Math.floor(Math.random() * 6)] };
 
 function loadSettings() {
   try {
@@ -56,6 +56,7 @@ game.touch = touch;
 const settings = loadSettings();
 if (!PLAYTEST) settings.character = guestRole(settings.character);
 game.applySettings(settings);
+sound.setMusicVolume(settings.music / 100); // the music's own level (js/audio.js); game.js sets the rest
 
 // 'menu' -> 'starting' (waiting for pointer lock) -> 'playing' <-> 'paused'
 let state = 'menu';
@@ -87,6 +88,7 @@ const ui = new UI({
   onQuit: quitToMenu,
   onSettingsChange(next) {
     game.applySettings(next);
+    sound.setMusicVolume(next.music / 100);
     saveSettings(next);
   },
   browse: async (onStatus) => (await loadNet()).browseGames(onStatus),
