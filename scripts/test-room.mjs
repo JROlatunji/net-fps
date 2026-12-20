@@ -62,7 +62,9 @@ try {
   for (const p of guests) p.input({ dt: 0.04, f: 1 });
   await new Promise((r) => setTimeout(r, 350));
   for (const p of guests) {
-    assert.deepEqual(p.entities()['d:0'].tables, [4, 4, 4, 4]);
+    // (one team: no squad seats or tables in the snapshot)
+    assert.ok(p.entities()['d:0']);
+    assert.equal(p.entities()['d:0'].seats, undefined);
     assert.equal(p.debug().pending, 0);
     assert.equal(Object.keys(p.roster()).length, 16);
   }

@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { roles } from './squads.js';
+import { roles } from './team.js';
 import { guestRole, champagne, flight, throws } from './party.js';
 import { LIGHT, POP, ATTACKS, FIZZ } from './combat.js';
 import { partyEffect, updateFields } from './party-view.js';

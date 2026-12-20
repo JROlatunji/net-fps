@@ -1,7 +1,7 @@
 import { guestRole, roles, champagne } from './party.js';
 import { partyPose, outfit, animateGuest, partyEffect, updateFields } from './party-view.js';
 import { equipment } from './props.js';
-import { assignment, COLORS, TABLES, jobs, tierCount } from './squads.js';
+import { assignment, TEAM_COLOR, jobs, tierCount } from './team.js';
 import { buildBlock } from './nyc.js';
 // The game's renderer and controls (three.js): the scene, the camera, the
 // player's input, the Groom's first-person champagne bottle,
@@ -304,8 +304,7 @@ export class Game {
     this.swapCount = this.courageCount = this.idoCount = this.skipCount = 0;
     this.groomUse = false;
     this.gift = null;
-    this.tablesKey = null;
-    this.tv = false;
+    this.giftKey = null;
     this.replay = false;
     this.stage = '';
     this.hud.clearDrinks();
@@ -1354,7 +1353,6 @@ export class Game {
       if (!this.active) return;
       this.keys.add(e.code);
       if (e.code === 'Tab') e.preventDefault();
-      if (e.code === 'KeyT' && !e.repeat) this.tv = !this.tv;
       if (e.code === 'KeyR' && !e.repeat) this.swapCount++;
       if (e.code === 'KeyC' && !e.repeat) this.courageCount++;
       if (e.code === 'KeyQ' && !e.repeat) this.idoCount++;
@@ -1598,9 +1596,9 @@ export class Game {
     this.updateProps(view, dt);
     updateFields(this,view);
     this.director = d;
-    const { goal, q } = assignment(d, net.myId);
+    const { goal } = assignment(d);
     this.scenery.update(
-      { ...d, goal, tint: COLORS[q] },
+      { ...d, goal, tint: TEAM_COLOR },
       dt,
       this.time,
       (id) => (id === net.myId ? this.pos : view[id]),
@@ -1909,74 +1907,36 @@ export class Game {
     this.sound.place?.(null);
   }
 
-  tableHud(view, d, c, q) {
-    const panel = document.getElementById('tables');
+  // The host's Replay button at the end, and the sips a fast detour earns to hand out
+  giftHud(c, d) {
     const gift = document.getElementById('gift');
     const roster = this.net.roster();
-    const chart = this.tv || d.st === 'start' || d.st === 'done' || this.keys?.has('Tab');
-    const ids = Object.keys(d.seats);
-    const rows = d.tables.map((n, i) => {
-      const squad = ids.filter((id) => d.seats[id] === i);
-      const up = squad.filter((id) => !view['c:' + id]?.down).length;
-      const task = d.tasks.find((a) => a.q === i && a.p < 1) ?? d.tasks.find((a) => a.q === i);
-      const players = squad.map((id) => [roster[id]?.name ?? '…', guestRole(roster[id]?.char)]);
-      const job = !up
-        ? 'Down'
-        : task
-          ? (this.tv ? jobs[task.j][0] : jobs[task.j][0].split(' ')[0]) + ' ' + Math.floor(task.p * 100) + '%'
-          : d.tasks.length
-            ? 'Guard'
-            : d.st === 'start'
-              ? n + '/4'
-              : '♥ ' + up;
-      return { players, job, warning: up < n, progress: task ? task.p : up / n };
-    });
-    const key = JSON.stringify([rows, q, this.tv, chart, c.gifts, this.net.solo, ids, d.st]);
-    if (this.tablesKey === key) return;
-    this.tablesKey = key;
-    panel.replaceChildren();
+    const key = JSON.stringify([c.gifts, Object.keys(roster), d.st]);
+    if (this.giftKey === key) return;
+    this.giftKey = key;
     gift.replaceChildren();
     if (d.st === 'done' && this.net.isHost) {
       const replay = document.createElement('button');
-      replay.textContent = 'Replay • choose new tables';
+      replay.textContent = 'Replay';
       replay.onclick = () => {
         this.replay = true;
         document.querySelector('[data-action=resume]').click();
       };
       gift.append(replay);
     }
-    if (this.net.solo) return;
-    panel.classList.toggle('tv', this.tv);
-    panel.classList.toggle('chart', chart);
-    rows.forEach(({ players, job, warning, progress }, i) => {
-      const tile = document.createElement('div');
-      tile.style.setProperty('--squad', COLORS[i]);
-      tile.style.setProperty('--progress', progress * 100 + '%');
-      tile.className = (warning ? 'warning ' : '') + (q === i ? 'mine' : '');
-      tile.textContent = (chart ? 'T' + (i + 1) + ' · ' : '') + TABLES[i] + ' ' + job;
-      if (chart)
-        for (const [name, char] of players) {
-          const span = document.createElement('span');
-          const face = { groom: '🤵🏽', manager: '🧑🏼‍💼', dj: '🎧', photo: '📸', caterer: '👨🏻‍🍳', crasher: '🥳', bestman: '🤵🏻' };
-          span.textContent = (face[char] ?? '') + ' ' + name;
-          tile.append(span);
-        }
-      panel.append(tile);
-    });
-    if (c.gifts) {
-      gift.append('Give a sip • ' + c.gifts + ' left');
-      for (const id of ids)
-        if (id !== this.net.myId) {
-          const b = document.createElement('button');
-          b.textContent = roster[id]?.name ?? id;
-          b.onclick = () => {
-            this.gift = id;
-            gift.replaceChildren();
-            this.tablesKey = null;
-          };
-          gift.append(b);
-        }
-    }
+    if (this.net.solo || !c.gifts) return;
+    gift.append('Give a sip • ' + c.gifts + ' left');
+    for (const id of Object.keys(roster))
+      if (id !== this.net.myId) {
+        const b = document.createElement('button');
+        b.textContent = roster[id]?.name ?? id;
+        b.onclick = () => {
+          this.gift = id;
+          gift.replaceChildren();
+          this.giftKey = null;
+        };
+        gift.append(b);
+      }
   }
 
   updateHud(view) {
@@ -2013,14 +1973,13 @@ export class Game {
     this.stats.stage = d.st;
 
     // the objective: its text, a timer or a count, and the cart's or the boss's bar
-    const { q, task, goal } = assignment(d, this.net.myId);
-    const table = TABLES[q];
+    const { task, goal } = assignment(d);
     const tier = d.cart ? tierCount(d.cart[4]) : 0;
     let line = STAGES[d.st]?.objective ?? '';
     let meta = d.tm >= 0 ? Math.floor(d.tm / 60) + ':' + String(d.tm % 60).padStart(2, '0') : '';
     const nearCart = d.cart && Math.hypot(this.pos.x - d.cart[0] / 100, this.pos.z - d.cart[2] / 100, this.pos.y - d.cart[1] / 100) < 3;
     if (d.st === 'start')
-      line = d.t < 30 && !this.net.solo ? 'Choose a rug • ' + Math.ceil(30 - d.t) + 's or leave to lock' : 'Meet the vendor outside';
+      line = 'Meet the vendor outside';
     else if (d.sf) line = 'Leave ' + ROOMS[d.rm]?.name + ' • ' + line;
     else if (d.returning) line = '↩ Return to the cake';
     else if (task && task.p < 1) {
@@ -2028,14 +1987,13 @@ export class Game {
       meta = Math.round(task.p * 100) + '% · ' + d.clock + 's';
     } else if (d.tasks?.length) {
       line = d.st === 'train' && !d.leg ? 'Push the cake aboard' : 'Defend the cake';
-      meta = d.tasks.map((a) => TABLES[a.q] + ' ' + Math.round(a.p * 100) + '%').join(' · ');
+      meta = d.tasks.map((a) => jobs[a.j][0].slice(2) + ' ' + Math.round(a.p * 100) + '%').join(' · ');
     } else if (d.st === 'ferry' && d.tm >= 0) line = 'Keep them off the cake';
     if (d.cart && !d.cart[6] && ['block', 'island', 'canal'].includes(d.st) && !d.tasks.length && !d.sf) meta = 'Stay within 6 m';
     if (d.st === 'done') meta = tier + ' of 7 tiers survived' + (this.net.isHost ? ' • Pause to replay' : '');
     if (c.gifts && !this.net.solo) meta += (meta ? ' · ' : '') + 'Pause to give a sip';
-    this.hud.$section.style.color = COLORS[q];
-    this.hud.setObjective(d.explore ? '' : table + ' · ' + (SECTION_NAMES[d.sec] ?? ''), d.explore ? '' : line, meta);
-    this.tableHud(view, d, c, q);
+    this.hud.setObjective(d.explore ? '' : SECTION_NAMES[d.sec] ?? '', d.explore ? '' : line, meta);
+    this.giftHud(c, d);
     if (d.boss) this.hud.setObjectiveBar(d.boss[0] / d.boss[1], 'The Dog Father · Cake ' + tier + '/7', true);
     else if (d.cart)
       this.hud.setObjectiveBar(d.cart[4] / 1000, 'Cake ' + tier + '/7' + (!d.cart[5] ? ' · Safe' : d.cart[6] ? ' · Rolling' : ''));
@@ -2056,7 +2014,7 @@ export class Game {
     let prompt = null;
     if (c.held) prompt = `Mash E to break free · ${c.mash ?? 0}/${KIT.mash}`;
     else if (c.kd > 0) prompt = 'Knocked down';
-    else if (Object.keys(d.seats).some((id) => id !== this.net.myId && view['c:' + id]?.down && view[id] && near(view[id], 2.2)))
+    else if (Object.keys(this.net.roster()).some((id) => id !== this.net.myId && view['c:' + id]?.down && view[id] && near(view[id], 2.2)))
       prompt = 'Hold E • revive';
     else if (task && task.p < 1 && task.j !== 1 && goal && near({ x: goal[0], y: goal[1], z: goal[2] }, 2))
       prompt = 'Hold E • ' + jobs[task.j][0];
@@ -2341,9 +2299,9 @@ export class Game {
         this.remote.set(id, avatar);
       }
       this.setAvatarName(avatar, info?.name ?? '…');
-      const seats = view['d:0'].seats;
-      const ally = seats[id] === seats[net.myId];
-      avatar.label.material.color.set(COLORS[seats[id]] ?? '#ffffff');
+      // (everyone's on one team: names and silhouettes show through walls)
+      const ally = true;
+      avatar.label.material.color.set(TEAM_COLOR);
       if (ally && !avatar.echo && avatar.figure) {
         // Reuse the live skeleton. A tinted back face shows the silhouette behind walls.
         const skin = avatar.model.getObjectByProperty('isSkinnedMesh', true);

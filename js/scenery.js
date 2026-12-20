@@ -1,7 +1,6 @@
-import { guestRole } from './party.js';
 import { dress } from './dressing.js';
 import { fitted } from './props.js';
-import { COLORS, RUGS, roles, tierCount } from './squads.js';
+import { TEAM_COLOR, tierCount } from './team.js';
 // Level 1 as the player sees it (three.js), for game.js: every solid box in
 // level1.js drawn by its kind, the floors, the decor (the statue, the far
 // skyline), the lamps for the section you're in, and what the director moves
@@ -341,19 +340,6 @@ export class Scenery {
     this.crate.position.set(BLOCK_CART.x, 0, BLOCK_CART.z - 1.14);
     this.crate.visible = false;
     this.scene.add(this.crate);
-    this.rugs = RUGS.map((x) => {
-      const canvas = document.createElement('canvas');
-      canvas.width = canvas.height = 256;
-      const rug = new THREE.Mesh(
-        new THREE.PlaneGeometry(2.1, 2.1),
-        new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(canvas) }),
-      );
-      rug.rotation.x = -Math.PI / 2;
-      rug.position.set(x, 0.018, 51.6);
-      rug.visible = false;
-      this.scene.add(rug);
-      return rug;
-    });
   }
 
   // facade UVs: one window bay per 4 m wide by 3.5 m tall
@@ -577,33 +563,6 @@ export class Scenery {
     this.flame.scale.y = 1 + Math.sin(time * 11) * 0.08;
     if (this.water) this.water.material.map.offset.set(time * 0.01, time * 0.006);
 
-    const roster = this.game.net?.roster?.() ?? {};
-    this.rugs.forEach((rug, i) => {
-      rug.visible = d.st === 'start' && i < d.tables.length;
-      if (!rug.visible) return;
-      const filled = Object.keys(d.seats)
-        .filter((id) => d.seats[id] === i)
-        .map((id) => roles[guestRole(roster[id]?.char)]);
-      const key = i + JSON.stringify(filled) + d.reserved?.[i];
-      if (rug.key === key) return;
-      rug.key = key;
-      const map = rug.material.map,
-        g = map.image.getContext('2d');
-      g.fillStyle = d.reserved?.[i] >= 4 ? '#8b8681' : COLORS[i];
-      g.fillRect(0, 0, 256, 256);
-      g.fillStyle = '#181922';
-      g.fillRect(7, 7, 242, 242);
-      g.textAlign = 'center';
-      g.font = 'bold 58px sans-serif';
-      g.fillStyle = d.reserved?.[i] >= 4 ? '#999' : COLORS[i];
-      g.fillText('T' + (i + 1), 128, 87);
-      g.font = 'bold 30px sans-serif';
-      ['Tank', 'Damage', 'Support', 'Control'].forEach((r, k) => {
-        g.fillStyle = filled.includes(r) ? '#fff' : '#747586';
-        g.fillText(r, 128, 125 + k * 34);
-      });
-      map.needsUpdate = true;
-    });
     // the cart (tinted red as it's chewed)
     const c = d.cart;
     if (c && this.castEscort) {
@@ -710,7 +669,7 @@ export class Scenery {
     if (this.marker.visible && c && g[0] === c[0] / 100 && !this.beam.visible) this.marker.visible = false;
     if (this.marker.visible) {
       this.beam.position.set(g[0], g[1] + 2, g[2]);
-      this.marker.material.color.set(d.tint ?? COLORS[0]);
+      this.marker.material.color.set(d.tint ?? TEAM_COLOR);
       this.beam.material.color.copy(this.marker.material.color);
       this.marker.position.set(g[0], g[1] + 2.4 + Math.sin(time * 3) * 0.12, g[2]);
       this.marker.rotation.y = time * 2;

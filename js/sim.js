@@ -1,4 +1,4 @@
-import { CAPACITY, seat, tierCount } from './squads.js';
+import { CAPACITY, tierCount } from './team.js';
 // The shared sim, with no three.js in it, so the same rules run everywhere:
 // in solo, on a co-op host (authoritative), and on each co-op client
 // (prediction, for movement). If the host and a client ever disagreed about
@@ -255,14 +255,19 @@ export function addPlayer(world, id, at = CHECKPOINTS[world.checkpoint], char = 
   const { x, z } = spot(at, n);
   const p = { id, char, m: spawnState(x, z, at.y ?? 0, at.yaw ?? 0), c: createCombat(char), skSeen: 0 };
   world.players.set(id, p);
-  seat(world);
+  findGroom(world);
   if (!world.drinks.has(id)) world.drinks.set(id, { sips: 0, shots: 0 });
   return p;
 }
 
 export function removePlayer(world, id) {
   world.players.delete(id);
-  seat(world);
+  findGroom(world);
+}
+
+// (the Groom drinks for the cake tiers lost, director.js)
+function findGroom(world) {
+  world.groom = [...world.players.values()].find((p) => p.c.groom)?.id;
 }
 
 // Hotdogs hit a smaller party softer (by players in the game)
@@ -292,13 +297,11 @@ export function applyInput(world, id, input) {
     world.savedCake = 1000;
     world.checkpoint = 0;
     for (const player of world.players.values()) {
-      delete player.choice;
       player.gifts = 0;
       player.c.kills = 0;
     }
     world.kills = 0;
     restartAtCheckpoint(world);
-    seat(world);
   }
   if (input.gift && p.gifts > 0 && world.players.has(input.gift) && input.gift !== id) {
     p.gifts--;
@@ -367,8 +370,7 @@ export function tickWorld(world, dt) {
 
   const up = [...world.players.values()].filter((p) => !p.c.down);
   if (!up.length && !world.fail) {
-    const lost = new Set(world.dir.tasks.filter((a) => a.p < 1).map((a) => a.q));
-    for (const p of world.players.values()) if (lost.has(p.squad)) drink(world, p.id, 'sip', 'Detour squad down');
+    if (world.dir.tasks.some((a) => a.p < 1)) for (const p of world.players.values()) drink(world, p.id, 'sip', 'Detour team down');
   }
   for (const p of world.players.values()) {
     if (!p.c.down || !up.length) continue;
@@ -376,7 +378,7 @@ export function tickWorld(world, dt) {
     p.revive = help ? (p.revive || 0) + dt : 0;
     if (p.revive >= 3 || p.c.down >= 15) {
       if (p.revive < 3) {
-        const at = up.find((q) => q.squad === p.squad)?.m ?? world.cart ?? up[0].m;
+        const at = up[0].m;
         p.m = spawnState(at.x, at.z, at.y, at.yaw);
       }
       p.revive = 0;

@@ -1,5 +1,5 @@
 import { PLAYTEST } from './party.js';
-import { CAPACITY } from './squads.js';
+import { CAPACITY } from './team.js';
 // Co-op by room code, over PeerJS (WebRTC data channels; PeerJS's free cloud
 // server only introduces the browsers, and its TURN relays when a direct link
 // can't be made). Used while NET's public anchor is down (see net.js).

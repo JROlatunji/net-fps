@@ -775,22 +775,9 @@ body.touch-playing #hud-down .down-title { font-size: 48px; }
   .groom.touch-playing #hud-objective { width:36vw; }
 }
 
-#tables {display:flex;justify-content:center;gap:3px;margin:4px auto;font:bold clamp(9px,1.3vw,13px)/1.25 system-ui}
-#tables:empty, #gift:empty{display:none}
-#tables div {flex:1;color:var(--squad);border-top:2px solid;background:#10111ac9;padding:3px;border-radius:3px}
-#tables .mine {box-shadow:inset 0 0 0 1px var(--squad)}
-#tables span {display:block;max-width:14vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:white}
-#tables .warning {animation:seat-alert .8s infinite alternate}
-@keyframes seat-alert {to {background:#9c1226}}
+#gift:empty{display:none}
 #gift {max-height:22vh;overflow:auto;font-weight:bold;color:#ffcf3a}
 #gift button {background:#252632;color:white;padding:7px;margin:3px;cursor:pointer}
-#tables div {position:relative;padding-bottom:5px}
-#tables div::after {content:'';position:absolute;bottom:0;left:0;background:var(--squad);width:var(--progress);height:2px}
-#tables.tv {font-size:clamp(12px,1.25vw,21px);width:82vw;margin-left:50%;transform:translateX(-50%);gap:10px}
-#tables.tv div {padding:10px;background:#10111aed}
-#tables.tv span {max-width:19vw;margin:5px auto;text-align:left}
-body.touch-playing #tables {width:49vw;margin-left:50%;transform:translateX(-50%);font-size:10px}
-body.touch-playing #tables:not(.chart) div {white-space:nowrap;min-width:0;overflow:hidden}
 
 /* Wedding party selection. The central window sits over the live game canvas. */
 .screen.lineup {

@@ -176,6 +176,11 @@ All players run one co-op mission at a time. They push from safe house to safe h
 
 **Players:** up to 16 in one mission, all on one big team with no squads. Enemy count, objective health and boss health scale with player count.
 
+**Squads, later** (the Groom, Dec 20). Squads (condiment-named tables of up to 4, picked on rugs in the apartment, each sent on its own detour) were built and then taken out for now: the first four players all landed in one squad, so a 2-player game showed "Tomato Sauce" for no reason. Co-op is one team again: any player can do a detour (breaker, market-roof Bruiser, lift, train cab, engines, horn, the north stair), the cake waits safe while the team is out, and everyone regroups at the cake. When squads come back:
+- Players are split evenly across squads, not the first four into one: 4 players = 4 squads of 1, 8 = 4 squads of 2, 12 = 4 squads of 3, and so on.
+- Players choose their own squad.
+The old code is in git history (js/squads.js, before this change).
+
 **Solo** (for building and testing): net-fps's solo mode, played as the Groom, on the same sim as co-op.
 - Going down in solo is a wipe: back to the last checkpoint.
 - Specials that grab or pin you: mash E to escape (6 presses), or kill the special.

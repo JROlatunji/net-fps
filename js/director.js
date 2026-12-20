@@ -1,4 +1,4 @@
-import { seat, TABLES, jobs, tierCount } from './squads.js';
+import { jobs, tierCount } from './team.js';
 // The director (no three.js): runs Level 1's stages in order, decides what
 // spawns where and when, moves the cart and the taxis, fires Grace's lines
 // and the Cheers breaks, opens and shuts the safe rooms' doors, and sets
@@ -375,7 +375,6 @@ export function stepDirector(world, dt) {
   const d = world.dir;
   d.t += dt;
   if (d.explore) return;
-  if (d.stage === 'start') seat(world);
   if (world.cart && world.cart.hp <= 0) {
     world.cart.live = false;
     world.events.push({ k: 'cartdown' });
@@ -773,23 +772,19 @@ function roll(w, dt, up, x, z) {
 }
 
 function call(w, a) {
-  w.events.push({ k: 'radio', text: TABLES[a.q] + ', ' + jobs[a.j][0].slice(2) + '!' });
+  w.events.push({ k: 'radio', text: jobs[a.j][0].slice(2) + '!' });
 }
 
-// All assignments, including retries and changes of host roster, live in the sim.
+// A detour stops the cake for the whole team: anyone can do it, then everyone
+// regroups at the cake.
 function detour(w, dt, up, j) {
   const d = w.dir,
     h = w.horde,
-    c = w.cart,
-    n = w.tables.length;
+    c = w.cart;
   if (!d.tasks.length) {
-    const add = (k) => {
-      const a = { j: k, q: k % n, p: 0, at: jobs[k][1] };
-      d.tasks.push(a);
-      call(w, a);
-    };
-    add(j);
-    if (j === 6 && n > 1) add(7);
+    const a = { j, p: 0, at: jobs[j][1] };
+    d.tasks.push(a);
+    call(w, a);
     d.clock = 0;
     if (j === 1) {
       const i = spawnHotdog(h, BRUISER, { kind: 'walk', x: -93, y: 5, z: -39, spread: 0 }, true, w.rand);
@@ -805,39 +800,30 @@ function detour(w, dt, up, j) {
   d.clock += dt;
   for (const a of d.tasks) {
     if (a.p >= 1) continue;
-    const busy = (q) => d.tasks.some((b) => b !== a && b.p < 1 && b.q === q);
-    const alive = (q) => up.some((p) => p.squad === q);
-    if (!alive(a.q) && up.length) {
-      if (w.tables[a.q]) {
-        for (const p of w.players.values()) if (p.squad === a.q) drink(w, p.id, 'sip', 'Detour squad down');
-        w.events.push({ k: 'title', text: TABLES[a.q] + ' down' });
-      }
-      const order = Array.from({ length: n }, (_, i) => (a.q + i + 1) % n).filter(alive);
-      a.q = order.find((q) => !busy(q)) ?? order[0];
-      call(w, a);
-    }
     const [x, y, z] = a.at;
+    let by = null;
     if (a.j === 1) {
       const i = slotOf(h, d.giant);
       a.p = i < 0 ? 1 : 1 - h.hp[i] / d.giantMax;
       if (i >= 0) a.at = [h.x[i], h.y[i], h.z[i]];
-    } else if (up.some((p) => p.squad === a.q && p.c.useHeld && !p.c.held && !p.c.kd && near(p, { x, y, z }, 1.85, 1))) {
+    } else if ((by = up.find((p) => p.c.useHeld && !p.c.held && !p.c.kd && near(p, { x, y, z }, 1.85, 1)))) {
       a.p = Math.min(1, a.p + dt / jobs[a.j][2]);
+      a.by = by.id;
     }
     if (a.p >= 1) {
-      w.events.push({ k: 'title', text: TABLES[a.q] + ' • clear!' });
+      w.events.push({ k: 'title', text: jobs[a.j][0].slice(2) + ' • clear!' });
+      // (a fast detour earns whoever finished it a sip to hand out)
       if (d.clock < 60) {
-        const captain = up.find((p) => p.squad === a.q);
-        if (captain && w.players.size > 1) captain.gifts = (captain.gifts || 0) + 1;
+        const doer = w.players.get(a.by) ?? up[0];
+        if (doer && w.players.size > 1) doer.gifts = (doer.gifts || 0) + 1;
       }
     }
   }
   d.progress = d.tasks.reduce((s, a) => s + a.p, 0) / d.tasks.length;
-  const allAway = up.every((p) => d.tasks.some((a) => a.q === p.squad));
-  c.live = !allAway;
-  // Solo and two-table balcony teams have to get back before protection ends.
+  // The cake is safe while the team is out on a detour; it waits for them to come back.
+  c.live = false;
   if (d.progress >= 1 && (j !== 3 || d.leg)) {
-    d.returning = allAway && !up.some((p) => near(p, c, 6, 2));
+    d.returning = !up.some((p) => near(p, c, 6, 2));
     if (!d.returning) {
       d.tasks = [];
       d.progress = -1;
@@ -863,14 +849,9 @@ function detour(w, dt, up, j) {
           [375, -3.2, 1.1],
           [409, 3.6, 1],
           [394, 4, 278],
-          [405, 4, 302],
         ][a.j];
         for (let k = 0; k < Math.ceil(3 * party(w)); k++)
           d.queue.push({ kind: FRANK, at: { kind: 'walk', x, y, z, spread: 0.5 }, aggro: true });
-      }
-      if (c.live) {
-        const at = j === 0 ? { kind: 'walk', x: 1, y: 0, z: -26, spread: 2 } : pickSpawn(w, SPAWNS[d.stage], up);
-        for (let k = 0; k < 6 * n; k++) d.queue.push({ kind: FRANK, at, aggro: true, tgt: 1 });
       }
       w.events.push({ k: 'rush' });
     }
@@ -953,13 +934,10 @@ export function packDirector(world) {
   return {
     st: d.stage,
     clingers: c?.live ? world.horde.tgt.some((v, i) => v === 2 && world.horde.on[i]) : false,
-    seats: Object.fromEntries([...world.players].map(([id, p]) => [id, p.squad ?? 0])),
     tasks: d.tasks.map((a) => ({ ...a, p: Math.floor(a.p * 100) / 100 })),
     returning: d.returning,
     giant: d.giant,
     leg: d.leg,
-    reserved: world.reserved,
-    tables: world.tables ?? [1],
     clock: Math.floor(d.clock),
     ...(d.explore ? { explore: true } : {}),
     t: Math.round(d.t * 10) / 10,
