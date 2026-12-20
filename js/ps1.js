@@ -92,6 +92,7 @@ export class Ps1 {
       minFilter: THREE.NearestFilter,
       magFilter: THREE.NearestFilter,
       depthBuffer: true,
+      stencilBuffer: true, // (teammates' through-walls echo: Game.addEcho)
       generateMipmaps: false,
     });
     this.quad = new THREE.Mesh(

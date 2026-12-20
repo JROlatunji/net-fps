@@ -2505,29 +2505,10 @@ export class Game {
       // (everyone's on one team: names and silhouettes show through walls)
       const ally = true;
       avatar.label.material.color.set(TEAM_COLOR);
-      if (ally && !avatar.echo && avatar.figure) {
-        // Reuse the live skeleton. A tinted back face shows the silhouette behind walls.
-        const skin = avatar.model.getObjectByProperty('isSkinnedMesh', true);
-        if (skin) {
-          const mat = new THREE.MeshBasicMaterial({
-            side: THREE.BackSide,
-            depthFunc: THREE.GreaterDepth,
-            depthWrite: false,
-            transparent: true,
-            opacity: 0.19,
-            fog: false,
-          });
-          const echo = skin.clone(false);
-          echo.material = mat;
-          echo.skeleton = skin.skeleton;
-          echo.renderOrder = 6;
-          skin.parent.add(echo);
-          avatar.echo = echo;
-        }
-      }
-      if (avatar.echo) {
-        avatar.echo.visible = ally;
-        avatar.echo.material.color.copy(avatar.label.material.color);
+      if (ally && !avatar.echo && avatar.figure) avatar.echo = this.addEcho(avatar);
+      for (const echo of avatar.echo ?? []) {
+        echo.visible = ally;
+        echo.material.color.copy(avatar.label.material.color);
       }
       avatar.label.material.depthTest = !ally;
       avatar.label.renderOrder = ally ? 12 : 0;
@@ -2554,6 +2535,59 @@ export class Game {
       avatar.body.visible = !view['c:'+id]?.cloak;
       this.poseAvatar(avatar, e, view[`c:${id}`], dt);
     }
+  }
+
+  // A teammate's silhouette through walls: each of their skinned meshes again,
+  // tinted, its back faces drawn only where something nearer hides them
+  // (GreaterDepth). Their own body is nearer than their own back faces too, so
+  // on its own that showed their far side through them. So everything of
+  // theirs marks the stencil with their number as it's drawn, and the echo
+  // skips those pixels: it shows behind walls and scenery (and other
+  // teammates), never through themselves. (The echo is transparent, so it's
+  // drawn after all of the opaque body.)
+  addEcho(avatar) {
+    const ref = (this.echoRef = ((this.echoRef ?? 0) % 255) + 1);
+    const skins = [];
+    avatar.model.traverse((o) => {
+      if (!o.material) return;
+      if (o.isSkinnedMesh) skins.push(o);
+      else {
+        // (a prop's material is shared by everyone's copy: give theirs its own)
+        const mats = [o.material].flat().map((m) => {
+          const c = m.clone();
+          c.onBeforeCompile = m.onBeforeCompile;
+          c.customProgramCacheKey = m.customProgramCacheKey;
+          (avatar.echoMats ??= []).push(c);
+          return c;
+        });
+        o.material = Array.isArray(o.material) ? mats : mats[0];
+      }
+      for (const m of [o.material].flat()) {
+        Object.assign(m, { stencilWrite: true, stencilRef: ref, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp });
+      }
+    });
+    if (!skins.length) return [];
+    const mat = new THREE.MeshBasicMaterial({
+      side: THREE.BackSide,
+      depthFunc: THREE.GreaterDepth,
+      depthWrite: false,
+      transparent: true,
+      opacity: 0.19,
+      fog: false,
+      stencilWrite: true, // (turns the stencil test on; writes nothing)
+      stencilWriteMask: 0,
+      stencilRef: ref,
+      stencilFunc: THREE.NotEqualStencilFunc,
+    });
+    return skins.map((skin) => {
+      // reusing the live skeleton
+      const echo = skin.clone(false);
+      echo.material = mat;
+      echo.skeleton = skin.skeleton;
+      echo.renderOrder = 6;
+      skin.parent.add(echo);
+      return echo;
+    });
   }
 
   // Another player's body: the wedding party character they picked (the
@@ -2661,6 +2695,7 @@ export class Game {
     this.scene.remove(avatar.group);
     // (a roster figure shares its model's geometry and textures: only its materials go)
     avatar.figure?.dispose();
+    for (const m of avatar.echoMats ?? []) m.dispose();
     if (avatar.label) {
       avatar.label.material.map.dispose();
       avatar.label.material.dispose();
