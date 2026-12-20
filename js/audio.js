@@ -77,12 +77,9 @@ export class Sound {
       // (the callback form too, for older Safari)
       .then((data) => new Promise((resolve, reject) => this.ctx.decodeAudioData(data, resolve, reject)?.catch?.(reject)))
       .then((buffer) => {
-        const [start, end] = loopTrack(buffer);
         const src = this.ctx.createBufferSource();
         src.buffer = buffer;
-        src.loop = true;
-        src.loopStart = start;
-        src.loopEnd = end;
+        src.loop = true; // the whole file, round and round
         src.connect(this.musicOut);
         const t = this.ctx.currentTime + 0.05;
         src.start(t);
@@ -611,36 +608,7 @@ export class Sound {
 
 // --- The music: Jamal's track Titan Maw, the MP3 itself ---
 //
-// audio/titan-maw.mp3 (Dec 20, Jamal's ask: the MP3, not a MIDI) is decoded
-// once, when audio is first allowed, and played as a looping buffer. It plays
-// from the top once, then loops its 88 bars (120.02 BPM) from the first
-// downbeat to where the track stops, bar line to bar line. The loop points
-// are measured from the first sound, so a browser's MP3 decoder padding
-// doesn't move them, and the last 30 ms before the loop's end are faded into
-// the 30 ms before its start, so the jump back has no click.
+// audio/titan-maw.mp3 (Dec 20, Jamal's ask: the MP3 as it is) is decoded
+// once, when audio is first allowed, and played start to finish, then from
+// the top again, for good.
 export const MUSIC_URL = 'audio/titan-maw.mp3';
-export const LOOP = {
-  lead: 0.0186, // the first downbeat, after the first sound (s)
-  length: (88 * 4 * 60) / 120.02, // 88 bars
-  seam: 0.03, // the crossfade at the loop's end (s)
-};
-
-// Where the loop runs in a decoded track: [start, end] in seconds. It also
-// fades the end of the loop into what comes just before its start, in place.
-export function loopTrack(buffer, loop = LOOP) {
-  const rate = buffer.sampleRate;
-  const first = buffer.getChannelData(0).findIndex((x) => Math.abs(x) > 0.01);
-  const start = Math.max(0, first) / rate + loop.lead;
-  const end = Math.min(buffer.duration, start + loop.length);
-  const s = Math.round(start * rate);
-  const e = Math.round(end * rate);
-  const w = Math.min(Math.round(loop.seam * rate), s, e - s);
-  for (let ch = 0; ch < buffer.numberOfChannels; ch++) {
-    const d = buffer.getChannelData(ch);
-    for (let i = 0; i < w; i++) {
-      const a = (i / w) * (Math.PI / 2);
-      d[e - w + i] = d[e - w + i] * Math.cos(a) + d[s - w + i] * Math.sin(a);
-    }
-  }
-  return [s / rate, e / rate];
-}
