@@ -647,7 +647,8 @@ body.touch-playing { touch-action: none; overscroll-behavior: none; }
 .touch-use { width: 58px; height: 58px; right: calc(98px + env(safe-area-inset-right)); bottom: 140px; }
 .touch-cheers { width: 54px; height: 54px; right: calc(166px + env(safe-area-inset-right)); bottom: 178px; font-size: 11px; border-color: rgba(240, 200, 60, 0.8); }
 .touch-skill { width: 54px; height: 54px; right: calc(230px + env(safe-area-inset-right)); bottom: 178px; font-size: 11px; border-color: rgba(240, 140, 200, 0.8); }
-.touch-pause { width: 44px; height: 44px; left: 50%; top: 10px; margin-left: -22px; font-size: 15px; }
+/* (top left, clear of the objective at the top centre; the corner's own HUD is hidden while playing) */
+.touch-pause { width: 44px; height: 44px; left: max(10px, env(safe-area-inset-left)); top: max(10px, env(safe-area-inset-top)); font-size: 15px; }
 
 /* the HUD moves up, out from under the thumbs */
 body.touch-playing .hud-top-left { display: none; }
@@ -717,7 +718,7 @@ body.touch-playing #hud-down .down-title { font-size: 48px; }
 .exploring #touch .touch-look{width:55%}
 
 /* The Groom spends bottle pressure. Keep his three actions clear of the HUD. */
-.groom:not(.exploring) #touch .touch-btn:not(.touch-attack):not(.touch-swap):not(.touch-jump),
+.groom:not(.exploring) #touch .touch-btn:not(.touch-attack):not(.touch-swap):not(.touch-jump):not(.touch-pause),
 .groom .hud-bottom-right .skills, .groom .hud-bottom-right .hud-label,
 .groom .hud-top-left { display: none; }
 .groom .hud-bottom-right { --fizz: #ffe598; }
