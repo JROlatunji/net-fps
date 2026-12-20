@@ -52,7 +52,7 @@ export class Hud {
     }
     this.subTimer = null;
     this.subGrace = false;
-    for (const id of ['call', 'call-img', 'call-tag', 'call-time', 'call-line']) {
+    for (const id of ['call', 'call-img', 'call-tag', 'call-time']) {
       this[`$${id.replace(/-(.)/g, (_, c) => c.toUpperCase())}`] = $(`hud-${id}`);
     }
     this.callTimer = null;
@@ -111,8 +111,7 @@ export class Hud {
   }
 
   // Grace on the phone: her portrait for the mood in a small panel (top
-  // right; on a phone or a small window, a strip under the objective with
-  // the line in it), the line as a subtitle, gone again once it's read. One
+  // left; smaller on a phone or a small window), the line as a subtitle, gone again once it's read. One
   // call at a time: a line that comes while she's still mid-sentence waits
   // (only the newest), unless it's urgent (panicked or shocked), which cuts in
   // over anything but another urgent line.
@@ -135,19 +134,13 @@ export class Hud {
     this.$callImg.src = face(mood);
     this.$callTag.textContent = `[Comms: ${tag}]`;
     this.$callTag.className = `call-tag ${tone}`;
-    this.$callLine.textContent = text;
-    // (where it sits: on a phone or in a small window the compact strip, under the objective)
+    // (where it sits: top left; on a phone or in a small window smaller, under
+    // the pause button and below the objective, so it covers neither)
     const compact = document.body.classList.contains('touch-playing') || matchMedia(COMPACT).matches;
     c.classList.toggle('compact', compact);
-    if (compact) {
-      const below = this.$section.parentElement.getBoundingClientRect().bottom;
-      c.style.top = `${Math.round(below + 6)}px`;
-      this.$sub.classList.add('hidden');
-      clearTimeout(this.subTimer);
-    } else {
-      c.style.top = '';
-      this.subtitle('Grace (via cell):', `“${text}”`, false, ms);
-    }
+    const below = this.$section.parentElement.getBoundingClientRect().bottom;
+    c.style.top = compact ? `${Math.round(Math.max(116, below + 8))}px` : '';
+    this.subtitle('Grace (via cell):', `“${text}”`, false, ms);
     this.callT0 ||= now;
     this.tick();
     clearInterval(this.clockTimer);
@@ -167,10 +160,8 @@ export class Hud {
       if (this.callNext) this.waitForCall(performance.now());
       clearTimeout(this.callTimer);
       this.callTimer = setTimeout(() => this.hangUp(), left);
-      if (!c.classList.contains('compact')) {
-        clearTimeout(this.subTimer);
-        this.subTimer = setTimeout(() => this.$sub.classList.add('hidden'), left);
-      }
+      clearTimeout(this.subTimer);
+      this.subTimer = setTimeout(() => this.$sub.classList.add('hidden'), left);
     });
   }
 
