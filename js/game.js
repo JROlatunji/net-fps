@@ -1125,7 +1125,7 @@ export class Game {
     this.glowBlade = bladeGlow();
     this.glowBlade.visible = false;
     this.bottle.add(this.glowBlade);
-    this.basket = new THREE.Mesh(equipment('basket'),mat);
+    this.basket = new THREE.Mesh(equipment('basket'),this.lambert({vertexColors:true,side:THREE.DoubleSide,emissive:0x63361c}));
     const leftArm = new THREE.Mesh(this.armStyles.fore,this.bareMaterial);
     leftArm.position.set(0,-.02,.076);
     leftArm.rotation.set(.76,-.36,0);
@@ -1188,7 +1188,11 @@ export class Game {
     this.leftClaw.visible = c.role === 'ex' && !c.down && c.w !== CORK_GUN;
     this.glowBlade.visible = c.role === 'ring' && c.act !== POP;
     this.basket.visible = c.role==='flower' && !c.down;
-    if(this.basket.visible) this.basket.position.set(-.34,-.194+Math.sin(this.time*4)*.009,-.55);
+    if (this.basket.visible) {
+      const toss = c.act===POP ? Math.sin(Math.PI*clamp01(c.actT/(1000*ATTACKS.pop.time))) : 0;
+      this.basket.position.set(-.458,-.175+Math.sin(this.time*4)*.007+.046*toss,-.593);
+      this.basket.rotation.set(.09-.18*toss,-.10,Math.sin(this.time*3)*.028);
+    }
     const groomView = Boolean(this.fp && champagne(c.role) && c.w !== CORK_GUN);
     if (this.fp) this.fpHolder.visible = groomView;
     this.fpOn = groomView;

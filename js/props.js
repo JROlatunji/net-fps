@@ -497,6 +497,67 @@ function guestHand(add, open, tint) {
   }
 }
 
+// Close-up basket. The raised weave and the blossoms merge into the hand
+// geometry, leaving the lower-detail third-person prop unchanged.
+function wickerBasket(add,orb) {
+  const cx=.078, cz=-.047, top=-.112;
+  const cane=0xe1a360, willow=0x93502a;
+  const sides=24;
+  const point=(i,j,offset=0)=>{
+    const a=i*pi*2/sides, t=j/6;
+    const radius=.11+.045*Math.sin(t*1.48)+offset;
+    return [cx+radius*Math.sin(a),top-.112+.112*t,cz+.81*radius*Math.cos(a)];
+  };
+  const panel=(color,points,indices=[0,1,2,0,2,3])=>{
+    const g=new T.BufferGeometry();
+    g.setAttribute('position',new T.Float32BufferAttribute(points.flat(),3));
+    g.setIndex(indices);
+    add(g,color,0,0,0);
+  };
+  // A dark liner keeps the scene from showing through the weave.
+  const lining = new T.LatheGeometry(Array.from({length:7},(_,j)=>
+    new T.Vector2(.103+.045*Math.sin(j*1.48/6),.112*j/6)),sides);
+  add(lining.scale(1,1,.81),0x592d19,cx,top-.112,cz);
+  for(let i=0;i<sides;i++){
+    for(let j=0;j<6;j++){
+      const over=(i+j)%2;
+      const a=point(i,j), b=point(i+1,j);
+      const c=point(i+1,j+.91), d=point(i,j+.91);
+      const e=point(i+.5,j,over ? .004:-.002), f=point(i+.5,j+.91,over ? .004:-.002);
+      panel(over?cane:0xb9743b,[a,e,b,c,f,d],[0,1,4,0,4,5,1,2,3,1,3,4]);
+      panel(willow,[d,c,point(i+1,j+1),point(i,j+1)]);
+    }
+    panel(willow,[point(i,0),[cx,top-.112,cz],point(i+1,0)],[0,1,2]);
+    panel(0x365639,[point(i,6),[cx,top+.026,cz],point(i+1,6)],[0,1,2]);
+  }
+  for(const [r,h,color] of [[.11,0,willow],[.155,.112,cane],[.154,.101,willow]]){
+    add(new T.TorusGeometry(r,.008,5,sides).scale(1,.81,1),color,cx,top-.112+h,cz,pi/2);
+  }
+  // The arch passes through the closed left hand.
+  const arch=new T.CatmullRomCurve3([
+    new T.Vector3(cx-.153,top,cz),new T.Vector3(0,0,0),
+    new T.Vector3(cx,.024,cz),new T.Vector3(cx+.153,top,cz)
+  ]);
+  add(new T.TubeGeometry(arch,20,.009,6,false),cane,0,0,0);
+  const colors=[0xfff1cf,0xff8d9d,0xffcb61,0xeca2ed,0xff566c,0xffefde,0xffba92,0xffa1c7,0xfff1af];
+  colors.forEach((color,i)=>{
+    const a=i*pi/4, r=i ? .105:0;
+    const x=cx+r*Math.sin(a), y=top+(i ? .029:.062)+(i%3)*.009, z=cz+.8*r*Math.cos(a);
+    const tilt=-.68+.3*Math.cos(a);
+    const center=new T.Vector3(x,y,z);
+    const local=(u,v,h)=>new T.Vector3(u,v,h).applyEuler(new T.Euler(tilt,.3*Math.sin(a),0)).add(center).toArray();
+    if(i)orb(i%2?0x528546:0x86aa46,cx+1.24*(x-cx),top+.014,cz+1.24*(z-cz),.038,.024,.035);
+    for(let n=0;n<6;n++){
+      const b=n*pi/3+i;
+      const tip=(t,d,h)=>local(Math.sin(b+t)*d,Math.cos(b+t)*d,h);
+      panel(color,[tip(0,.004,0),tip(.48,.031,.006),tip(.25,.046,.015),
+        tip(-.25,.046,.015),tip(-.48,.031,.006),tip(0,.025,.002)],
+        [0,1,5,1,2,5,2,3,5,3,4,5,4,0,5]);
+    }
+    orb(0xffb635,...local(0,0,.009),.014,.014,.014);
+  });
+}
+
 export function equipment(id, hand = true) {
   const { add, b, cyl, disk, orb, ring, done } = workshop();
   const skin = 0xc98a67;
@@ -514,6 +575,10 @@ export function equipment(id, hand = true) {
     case 'basket':
     case 'flower': {
       const basket = id === 'basket', single = id === 'flower';
+      if (basket && hand) {
+        wickerBasket(add,orb);
+        break;
+      }
       if (basket) {
         cyl(wood,0,-.155,0,.106,.138,9,.155);
         for (let i=0;i<5;i++) cyl(oak,0,-.207+i*.029,0,.116+i*.011,.012,9);

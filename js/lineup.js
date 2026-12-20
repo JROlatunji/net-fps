@@ -203,6 +203,7 @@ export class Lineup {
         const beer = role === 'crasher' || role==='maid';
         partyEffect(this, {
           role,
+          preview: true,
           foam: champagne(role),
           x: beer ? dx * 0.64 : 0,
           y: 0,
