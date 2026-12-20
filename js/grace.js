@@ -46,7 +46,7 @@ export const LINES = {
   // Liberty Island
   island1: ['Grace', "He's up by the statue. Lady Liberty deserves better than this."],
   boss1: ['Grace', 'The Dog Father wants that cake for the family.'],
-  boss2: ['Grace', "He's throwing the torch! Get out of the circle!"],
+  boss2: ['Grace', "The Don called a hit! Get out of the circle!"],
   boss3: ['Grace', "He's sweating. Keep going."],
   done1: ['Grace', 'I asked for one thing.'],
   // when you go down, now and then

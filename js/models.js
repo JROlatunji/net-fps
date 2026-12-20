@@ -1,3 +1,4 @@
+import { carton } from './props.js';
 // Low-poly models and textures, made in code (no asset files), for game.js:
 // zombie hotdogs (about 120 triangles each, in parts so legs and arms can
 // swing), the Groom's champagne bottle and cork gun, kill chunks, and the
@@ -51,17 +52,7 @@ export const hotdogParts = () => boxStack();
 // The practice dummy: three moving boxes stacked up, taped, with a label
 // stripe on the front. No legs or arms (those parts are left empty).
 function boxStack() {
-  const B = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
-  const body = mergeParts([
-    [B(0.7, 0.55, 0.6, 0, 0.275, 0), '#b08a5a'],
-    [B(0.62, 0.5, 0.55, 0.03, 0.8, 0.02), '#a07a4a'],
-    [B(0.5, 0.42, 0.45, -0.02, 1.26, 0), '#b8925e'],
-    [B(0.72, 0.06, 0.12, 0, 0.55, 0), '#d8c890'], // packing tape
-    [B(0.64, 0.06, 0.12, 0.03, 1.05, 0.02), '#d8c890'],
-    [B(0.52, 0.06, 0.12, -0.02, 1.47, 0), '#d8c890'],
-    [B(0.4, 0.16, 0.01, 0, 0.3, -0.305), '#efe8cf'], // the label (marker pen on it)
-    [B(0.3, 0.03, 0.005, 0, 0.32, -0.312), '#2a2a2a'],
-  ]);
+  const body = carton(true);
   const none = () => mergeParts([[new THREE.BoxGeometry(0.001, 0.001, 0.001), '#b08a5a']]);
   return { body, leg: none(), arms: none() };
 }
@@ -122,7 +113,7 @@ export function corkGun() {
 
 // The test's wedding props (js/loadout.js), held like the cork gun, front -Z.
 // The confetti cannon: a party-popper tube with a gold band and a twist end.
-export function confettiCannon() {
+export function confettiCannon(pickup = false) {
   const cuff = new THREE.BoxGeometry(0.115, 0.115, 0.05);
   const hand = new THREE.BoxGeometry(0.09, 0.11, 0.1);
   const tube = new THREE.CylinderGeometry(0.06, 0.045, 0.34, 8);
@@ -130,12 +121,17 @@ export function confettiCannon() {
   const mouth = new THREE.CylinderGeometry(0.066, 0.066, 0.02, 8);
   const lying = (z) => turn(-Math.PI / 2, 0, 0, 0, 0.03, z);
   return mergeParts([
+    ...(pickup ? [] : [
     [cuff, '#e9e6dc', at(0.01, -0.03, 0.08)],
     [hand, '#c79673', at(0, -0.02, 0.02)],
+    ]),
     [tube, '#e8e2d4', lying(-0.12)],
     [band, '#d9b547', lying(-0.04)],
     [band, '#d94a7a', lying(-0.2)],
     [mouth, '#d9b547', lying(-0.29)],
+    [new THREE.CylinderGeometry(.052,.052,.012,8), '#312337', lying(-.306)],
+    ...Array.from({length:8},(_,i)=>[new THREE.BoxGeometry(.027,.026,.008),
+      i%2?'#d94a7a':'#167779',turn(0,0,i*Math.PI/4,.053*Math.cos(i*Math.PI/4),.03+.053*Math.sin(i*Math.PI/4),-.135)]),
   ]);
 }
 
@@ -148,20 +144,24 @@ function bouquetHeadParts(place = m4()) {
   cols.forEach((c, i) => {
     const a = (i / cols.length) * Math.PI * 2;
     parts.push([bloom, c, at(Math.cos(a) * 0.07, 0.04, Math.sin(a) * 0.07)]);
+    parts.push([new THREE.IcosahedronGeometry(.017,0),'#f8b345',at(Math.cos(a)*.07,.081,Math.sin(a)*.07)]);
+    parts.push([new THREE.OctahedronGeometry(.04).scale(1,1.8,.4),'#52864c',turn(.7,a,0,Math.sin(a)*.092,0,Math.cos(a)*.092)]);
   });
   parts.push([bloom, '#fff6d8', at(0, 0.09, 0)]);
   return parts.map(([g, c, m]) => [g, c, place.clone().multiply(m)]);
 }
 export const bouquetHead = () => mergeParts(bouquetHeadParts());
-export function bouquet() {
+export function bouquet(pickup = false) {
   const cuff = new THREE.BoxGeometry(0.115, 0.115, 0.05);
   const hand = new THREE.BoxGeometry(0.09, 0.11, 0.1);
   const stems = new THREE.CylinderGeometry(0.035, 0.025, 0.2, 6);
   const ribbon = new THREE.CylinderGeometry(0.04, 0.04, 0.04, 6);
   return mergeParts([
     ...bouquetHeadParts(turn(-0.9, 0, 0, 0, 0.1, -0.08)),
+    ...(pickup ? [] : [
     [cuff, '#e9e6dc', at(0.01, -0.03, 0.08)],
     [hand, '#c79673', at(0, -0.02, 0.02)],
+    ]),
     [stems, '#3f7a34', turn(-0.9, 0, 0, 0, 0.03, -0.01)],
     [ribbon, '#f4efe4', turn(-0.9, 0, 0, 0, 0.0, 0.01)],
   ]);

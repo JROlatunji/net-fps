@@ -1,9 +1,11 @@
+import { dress } from './dressing.js';
+import { fitted } from './props.js';
 import { COLORS, RUGS, roles, tierCount } from './squads.js';
 // Level 1 as the player sees it (three.js), for game.js: every solid box in
 // level1.js drawn by its kind, the floors, the decor (the statue, the far
 // skyline), the lamps for the section you're in, and what the director moves
 // around: the cart, the taxis, the train and the gates, hazards (mustard
-// clouds, chili, the torch, the slam), health pickups, the regular cart guy and his cart out front (the intro: it
+// clouds, the Don’s hits, the slam), health pickups, the regular cart guy and his cart out front (the intro: it
 // shakes, then glows green), the safe rooms' red doors and the objective
 // marker. Static boxes are
 // merged per material, so the whole level is a few dozen draw calls.
@@ -189,12 +191,11 @@ export class Scenery {
       if (!groups.has(k)) groups.set(k, { key, look, geos: [], gate });
       groups.get(k).geos.push(geo);
     };
+    this.painted = this.game.lambert({ vertexColors: true });
+    const replaced = dress(this);
     for (const b of BOXES) {
+      if (replaced.has(b)) continue;
       if (b.kind === 'blockcart') continue; // (drawn as the cart: buildCart)
-      if (b.kind === 'car') {
-        this.add(this.car(b, b.style === 1));
-        continue;
-      }
       if (b.kind === 'building') {
         put(`facade${b.style ?? 0}`, { t: `facade${b.style ?? 0}` }, worldBox(b.min, b.max, 0), b.gate);
         if (b.sign) this.sign(b);
@@ -204,6 +205,7 @@ export class Scenery {
       put(b.kind, look, worldBox(b.min, b.max, look.s ?? 2), b.gate);
     }
     for (const b of DECOR) {
+      if (b.kind === 'statue' || b.kind === 'torcharm') continue;
       if (b.kind === 'building') put(`facade${b.style ?? 0}`, { t: `facade${b.style ?? 0}` }, worldBox(b.min, b.max, 0), null);
       else put(b.kind, LOOK[b.kind] ?? { c: '#5f9a86' }, worldBox(b.min, b.max, LOOK[b.kind]?.s ?? 2), null);
     }
@@ -271,7 +273,7 @@ export class Scenery {
     // Moving and changing things
     this.buildCart();
     this.taxis = Array.from({ length: MAX_TAXIS }, () => {
-      const t = this.car({ min: { x: -0.95, y: 0, z: -2.2 }, max: { x: 0.95, y: 1.5, z: 2.2 } }, true);
+      const t = new THREE.Mesh(fitted('taxi', 1.9, 1.5, 4.4, Math.PI), this.painted);
       t.matrixAutoUpdate = true;
       t.visible = false;
       this.scene.add(t);
@@ -297,15 +299,10 @@ export class Scenery {
     this.cake.visible = false;
     this.scene.add(this.cake);
     // The family's delivery crate stays behind after the outbreak.
-    this.crate = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.66, 0.72), this.game.lambert({ color: 0xa46739 }));
-    this.crate.position.set(BLOCK_CART.x, 0.33, BLOCK_CART.z - 1.14);
+    this.crate = new THREE.Mesh(fitted('crates', 0.85, 0.66, 0.72), this.painted);
+    this.crate.position.set(BLOCK_CART.x, 0, BLOCK_CART.z - 1.14);
     this.crate.visible = false;
     this.scene.add(this.crate);
-    for (const y of [-0.24, 0.24]) {
-      const band = new THREE.Mesh(new THREE.BoxGeometry(0.87, 0.08, 0.74), this.game.lambert({ color: 0x3c241b }));
-      band.position.y = y;
-      this.crate.add(band);
-    }
     this.rugs = RUGS.map((x) => {
       const canvas = document.createElement('canvas');
       canvas.width = canvas.height = 256;
@@ -347,31 +344,6 @@ export class Scenery {
     mesh.position.set(east ? b.max.x + 0.03 : b.min.x - 0.03, b.min.y + 0.9, (b.min.z + b.max.z) / 2);
     mesh.rotation.y = east ? Math.PI / 2 : -Math.PI / 2;
     this.add(mesh);
-  }
-
-  // A parked car or a taxi, filling its box (long along z)
-  car(b, taxi) {
-    const w = b.max.x - b.min.x;
-    const h = b.max.y - b.min.y;
-    const d = b.max.z - b.min.z;
-    const B = (bw, bh, bd, bx, by, bz) => new THREE.BoxGeometry(bw, bh, bd).translate(bx, by, bz);
-    const long = d >= w; // (most face along the street)
-    const L = long ? d : w;
-    const W = long ? w : d;
-    const body = taxi ? '#d9a91e' : ['#27324a', '#4a2a2a', '#3a3f3a'][Math.floor(Math.abs(b.min.x + b.min.z)) % 3];
-    const parts = [
-      [B(W, h * 0.45, L, 0, h * 0.35, 0), body],
-      [B(W * 0.9, h * 0.38, L * 0.5, 0, h * 0.76, 0.1), body],
-      [B(W * 0.92, h * 0.26, L * 0.46, 0, h * 0.78, 0.1), '#1a1f28'],
-      ...[-1, 1].flatMap((sx) => [-1, 1].map((sz) => [B(0.22, 0.6, 0.6, sx * (W / 2 - 0.08), 0.3, sz * (L / 2 - 0.8)), '#111111'])),
-    ];
-    if (taxi) parts.push([B(0.5, 0.15, 0.25, 0, h + 0.07, 0.1), '#f1e6b8']);
-    const geo = models.mergeParts(parts);
-    if (!long) geo.rotateY(Math.PI / 2);
-    this.painted ??= this.game.lambert({ vertexColors: true });
-    const mesh = new THREE.Mesh(geo, this.painted);
-    mesh.position.set((b.min.x + b.max.x) / 2, b.min.y, (b.min.z + b.max.z) / 2);
-    return mesh;
   }
 
   // The Walk-Up's models (cast.js, Dec 19): the cart guy beside his cart out
@@ -480,20 +452,22 @@ export class Scenery {
     const unitCyl = new THREE.CylinderGeometry(1, 1, 1, 12, 1, true).translate(0, 0.5, 0);
     const unitRing = new THREE.RingGeometry(0.85, 1, 20).rotateX(-Math.PI / 2);
     const unitDisc = new THREE.CircleGeometry(1, 16).rotateX(-Math.PI / 2);
+    const safe = fitted('safe', 1.46, 1.55, 1.32);
     this.hz = Array.from({ length: MAX_HAZARDS }, () => ({
+      safe: new THREE.Mesh(safe, this.painted),
       cyl: mk(unitCyl, 0xe8c51a, 0.35),
       ring: mk(unitRing, 0xff3020, 0.8),
       disc: mk(unitDisc, 0xff3020, 0.25),
     }));
+    for (const slot of this.hz) {
+      slot.safe.visible = false;
+      this.scene.add(slot.safe);
+    }
   }
 
-  // Pickups: a hangover-cure sports drink (+50 health)
+  // Champagne health pickups
   buildPickups() {
-    const geo = models.mergeParts([
-      [new THREE.CylinderGeometry(0.12, 0.12, 0.38, 6).translate(0, 0.19, 0), '#3ad86a'],
-      [new THREE.CylinderGeometry(0.06, 0.06, 0.1, 6).translate(0, 0.43, 0), '#f2f2f2'],
-      [new THREE.BoxGeometry(0.25, 0.12, 0.02).translate(0, 0.2, -0.12), '#f2f2f2'],
-    ]);
+    const geo = fitted('champagne', 0.22, 0.59, 0.22);
     const mat = new THREE.MeshBasicMaterial({ vertexColors: true });
     this.pickups = PICKUPS.map((k) => {
       const m = new THREE.Mesh(geo, mat);
@@ -558,6 +532,7 @@ export class Scenery {
       const on = gateOn(gate);
       for (const m of meshes) m.visible = on;
     }
+    this.updateDetails(d, gateOn, dt, dogs);
     this.updateBlockCart(d, time);
     this.updateLamps(d, time);
     // (intensity, not visible: showing or hiding a light rebuilds every shader)
@@ -640,7 +615,7 @@ export class Scenery {
     for (let n = 0; n < MAX_HAZARDS; n++) {
       const slot = this.hz[n];
       const o = n * 7;
-      slot.cyl.visible = slot.ring.visible = slot.disc.visible = false;
+      slot.safe.visible = slot.cyl.visible = slot.ring.visible = slot.disc.visible = false;
       if (o >= hz.length) continue;
       const [code, x, y, z, r, t, life] = hz.slice(o, o + 7);
       const X = x / 100;
@@ -654,7 +629,11 @@ export class Scenery {
         slot.cyl.material.opacity = 0.18 + 0.12 * Math.min(1, left * 4);
         slot.cyl.position.set(X, Y - 0.03, Z);
         slot.cyl.scale.set(R * (1 + Math.sin(time * 3 + n) * 0.05), 2.2, R);
-      } else if (code === 3 || code === 4) { // chili landing, the torch: a warning circle closing in
+      } else if (code === 3 || code === 4) { // The Don calls a hit.
+        slot.safe.visible = true;
+        slot.safe.scale.setScalar(code === 3 ? 0.35 : 1);
+        slot.safe.position.set(X, Y + 13 * left * (2 - left), Z);
+        slot.safe.rotation.y = 3 * left;
         slot.ring.visible = slot.disc.visible = true;
         slot.ring.position.set(X, Y, Z);
         slot.disc.position.set(X, Y - 0.01, Z);
@@ -672,7 +651,11 @@ export class Scenery {
     // health pickups
     const pk = d.pk ?? [];
     this.pickups.forEach((m, i) => {
-      m.visible = !pk[i];
+      if (pk[i] && !m.userData.collected) m.userData.fade = 0.18;
+      m.userData.collected = !!pk[i];
+      m.userData.fade = Math.max(0, (m.userData.fade ?? 0) - dt);
+      m.visible = !pk[i] || m.userData.fade > 0;
+      m.scale.setScalar(pk[i] ? m.userData.fade / 0.18 : 1);
       m.rotation.y = time * 2;
       m.position.y = PICKUPS[i].y + 0.4 + Math.sin(time * 3 + i) * 0.08;
     });

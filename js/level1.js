@@ -618,7 +618,7 @@ box('pedestal', 391, 409, BAL, 16, 281, 299);
 decor('statue', 395, 405, 16, 31, 286, 294);
 decor('statue', 397.5, 402.5, 31, 35, 287.5, 292.5);
 decor('torcharm', 404, 406, 28, 40, 289, 291);
-export const TORCH = { x: 405, y: 41, z: 290 };
+export const TORCH = { x: 394.48, y: 41, z: 290 };
 for (const [x, z] of [[370, 330], [430, 330], [366, 290], [434, 290], [372, 262], [428, 262]]) box('planter', x - 1.5, x + 1.5, 0, 1.0, z - 1.5, z + 1.5);
 for (const [x, z] of [[385, 340], [415, 340]]) box('bench', x - 1.5, x + 1.5, 0, 0.5, z - 0.3, z + 0.3);
 export const ISLAND = { x0: 350, x1: 450, z0: 250, z1: 362 };

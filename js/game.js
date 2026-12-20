@@ -1,3 +1,4 @@
+import { equipment } from './props.js';
 import { assignment, COLORS, TABLES, jobs, tierCount } from './squads.js';
 import { buildBlock } from './nyc.js';
 // The game's renderer and controls (three.js): the scene, the camera, the
@@ -18,7 +19,7 @@ import { buildBlock } from './nyc.js';
 
 import * as THREE from 'three';
 import { PLAYER, STEP_DT, localSession } from './sim.js';
-import { GATE_NAMES, GROUNDS, MANHOLES, PLAYER_START, ROOMS, ROUTES, SECTION_NAMES, STAGES } from './level1.js';
+import { GATE_NAMES, GROUNDS, PLAYER_START, ROOMS, ROUTES, SECTION_NAMES, STAGES } from './level1.js';
 import { ALT_NAMES, TEST as LOADOUT } from './loadout.js';
 import {
   BRUISER, CHASING, CLIMBING, DUMMY, HOLDING, KINDS, LEAPING, PACKED, RECOVERING, SHAMBLING, STAGGERED, WINDING, createHorde, spawnHotdog,
@@ -421,14 +422,6 @@ export class Game {
   buildMap() {
     // Level 1: every box by its kind, the floors, lamps, the cart, hazards... (scenery.js)
     this.scenery = new Scenery(this);
-    // Manholes on the block
-    const manhole = this.lambert({ map: models.manholeTexture() });
-    for (const m of MANHOLES) {
-      const disc = new THREE.Mesh(new THREE.CircleGeometry(0.55, 10), manhole);
-      disc.rotation.x = -Math.PI / 2;
-      disc.position.set(m.x, 0.012, m.z);
-      this.scene.add(disc);
-    }
     // The Empire State Building on the skyline, past the fog (it's always there)
     this.buildSkyline();
     this.city = buildBlock(this.scene);
@@ -612,6 +605,7 @@ export class Game {
           break;
       }
       // the body: position, facing, lean and wobble
+      if (d.kind === DUMMY) roll += d.flash * Math.sin(t * 31) * 0.24;
       _e.set(lean, d.yaw, roll, 'YXZ');
       _q.setFromEuler(_e);
       d.flash = Math.max(0, d.flash - dt * 6);
@@ -1116,7 +1110,9 @@ export class Game {
     this.bottle = new THREE.Mesh(models.bottleArm(), mat);
     const gun = models.corkGun();
     this.gun = new THREE.Group();
-    this.gun.add(new THREE.Mesh(gun.gun, mat));
+    this.gunBody = new THREE.Mesh(gun.gun, mat);
+    this.gun.add(this.gunBody);
+    this.kitGeometry = new Map([['default', this.bottle.geometry], ['gun', gun.gun]]);
     this.cork = new THREE.Mesh(gun.cork, mat);
     this.gun.add(this.cork);
     this.muzzle = new THREE.Object3D();
@@ -1196,13 +1192,24 @@ export class Game {
       return;
     }
     this.sleeve.visible = true;
+    const role = this.localRole ?? 'groom';
+    if (this.activeKit !== role) {
+      const kit = {
+        manager: ['manager', 'popgun'], crasher: ['crasher', 'bottle'], bestman: ['bestman', 'popgun'],
+        photo: ['photo', 'photo'], caterer: ['tray', 'caterer'], dj: ['dj', 'speaker'],
+      }[role] ?? ['default', 'gun'];
+      for (const key of kit) if (!this.kitGeometry.has(key)) this.kitGeometry.set(key, equipment(key));
+      this.bottle.geometry = this.kitGeometry.get(kit[0]);
+      this.gunBody.geometry = this.kitGeometry.get(kit[1]);
+      this.activeKit = role;
+    }
     const gunOut = c.w === CORK_GUN;
     const alt = c.alt ?? 0; // (a picked prop takes the cork gun's place)
     // swapping: the outgoing weapon drops away, the new one comes up
     const swap = c.sw / (KIT.swap * 1000);
     this.bottle.visible = !gunOut;
     this.gun.visible = gunOut && alt === 0;
-    this.cork.visible = gunOut && c.corks > 0;
+    this.cork.visible = this.gunBody.geometry === this.kitGeometry.get('gun') && gunOut && c.corks > 0;
     this.props[1].visible = gunOut && alt === 1;
     this.props[2].visible = gunOut && alt === 2 && !c.bq; // (thrown: it's out there)
 
@@ -2317,6 +2324,7 @@ export class Game {
 
   // Other players: a body, a head, a bottle that follows their aim, and a name
   updateRemotePlayers(view, roster, dt) {
+    this.localRole = roster[this.net.myId]?.char;
     const net = this.net;
     for (const [id, avatar] of this.remote) {
       if (!view[id]) {
@@ -2431,11 +2439,11 @@ export class Game {
     let shake = 0;
     if (c) {
       const name = MOVE_NAMES[c.act] ?? '';
-      const clip = name && moves[name];
+      const clip = av.char === 'groom' && c.act === POP ? 'CorkSpray' : name && moves[name];
       const started = name && (c.act !== av.act || c.actT < (av.actT ?? 0));
       if (clip && started && F.has(clip)) {
         const len = F.a.clips.get(clip).duration;
-        const time = ATTACKS[name]?.time ?? 0.6;
+        const time = c.act === POP ? ATTACKS.pop.time : ATTACKS[name]?.time ?? 0.6;
         F.play(clip, Math.min(2.5, Math.max(1, len / Math.max(time, 0.6 * len))));
       } else if (!c.act && c.ch > 0 && moves.heavy && F.has(moves.heavy)) {
         F.play(moves.heavy, 1, F.a.clips.get(moves.heavy).duration * 0.25);

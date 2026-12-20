@@ -51,15 +51,9 @@ export const CAST_FILES = {
   hotdogcart: 'HotdogCart',
 };
 
-// The Groom's sheet has only Idle, Walk, Run and Toast. His rig is the Best
-// Man's (same joints, same rest pose to within 1 cm), so he borrows the Best
-// Man's bottle swing and cork shot. (The Best Man's own bottle joint rests a
-// little differently, so its keys are left out: the Groom's bottle just
-// follows his hand.)
 // The playable characters' ids (as ui.js, net.js and p2p.js know them)
 export const PLAYER_IDS = ['groom', 'manager', 'crasher', 'bestman', 'photo', 'caterer', 'dj'];
 
-const BORROW = { groom: { from: 'bestman', clips: ['BottleSwing', 'CorkShot'], skip: ['Bottle', 'Speech'] } };
 
 const node = (name) => THREE.PropertyBinding.sanitizeNodeName(name);
 const assets = new Map();
@@ -69,24 +63,11 @@ const assets = new Map();
 export async function loadCast(base = 'models/roster/') {
   const loader = new GLTFLoader();
   const ids = Object.keys(CAST_FILES);
-  const results = await Promise.allSettled(ids.map((id) => loader.loadAsync(`${base}${CAST_FILES[id]}.glb`)));
+  const results = await Promise.allSettled(ids.map((id) => loader.loadAsync(`${base}${CAST_FILES[id]}.glb${id === 'groom' ? '?v=nyprops1' : ''}`)));
   results.forEach((r, n) => {
     if (r.status === 'fulfilled') assets.set(ids[n], prepare(ids[n], r.value));
     else console.warn(`cast: ${ids[n]} not loaded`, r.reason);
   });
-  for (const [id, b] of Object.entries(BORROW)) {
-    const to = assets.get(id);
-    const from = assets.get(b.from);
-    if (!to || !from) continue;
-    const skip = new Set(b.skip.map(node));
-    for (const name of b.clips) {
-      if (to.clips.has(name) || !from.clips.has(name)) continue;
-      const src = from.clips.get(name);
-      const tracks = src.tracks.filter((t) => !skip.has(t.name.split('.')[0])).map((t) => t.clone());
-      to.clips.set(name, new THREE.AnimationClip(name, src.duration, tracks));
-      to.borrowed.push(name);
-    }
-  }
   return assets.size;
 }
 
@@ -128,7 +109,7 @@ function prepare(id, gltf) {
     }
   }
   const box = new THREE.Box3().setFromObject(scene);
-  return { id, scene, meshes, skeleton, clips, borrowed: [], height: box.max.y - box.min.y, baked: new Map() };
+  return { id, scene, meshes, skeleton, clips, height: box.max.y - box.min.y, baked: new Map() };
 }
 
 // The game's own material for a glTF one: Lambert with its texture (and the

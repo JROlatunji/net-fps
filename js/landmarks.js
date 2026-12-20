@@ -2,7 +2,7 @@ import * as T from 'three';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 // A deliberately compressed skyline. Both silhouettes share one draw call.
-export function landmarks(){
+export function landmarks(island=false){
   const pieces=[];
   const green=0x69bea5, pale=0xa1e0bd, deep=0x327875, shadow=0x184454;
   function part(shape,x,y,z,c,roll=0,turn=0){
@@ -58,6 +58,7 @@ export function landmarks(){
   box(0,32.9,3.7,.76,2,1,green);
   box(0,31.2,3.1,1.55,.34,.6,deep);
   const statue=mergeGeometries(pieces.splice(0));
+  if(island)return new T.Mesh(statue.scale(.48,.48,.48).translate(400,16,290),new T.MeshBasicMaterial({vertexColors:true}));
   statue.scale(1.12,1.12,1.12);statue.translate(-10,41,-147);
   // The Empire State Building's setbacks and illuminated Art Deco crown.
   const x=15;

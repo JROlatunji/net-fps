@@ -12,7 +12,7 @@ export const WHY = {
   lasso: 'Lassoed',
   pin: 'Pinned by a Wiener Dog',
   hotdog: 'Grace said "hotdog"',
-  torch: 'Hit by the torch',
+  torch: 'Hit by the Don',
   cheers: 'Cheers!',
 };
 
