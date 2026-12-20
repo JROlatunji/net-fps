@@ -1,6 +1,6 @@
 """Run with Python and Pillow from repo root before ex-view.py."""
 from PIL import Image,ImageDraw
-import random,math,os
+import sys,random,math,os
 os.makedirs('additions',exist_ok=True)
 rng=random.Random(14)
 im=Image.new('RGB',(128,128))
@@ -30,6 +30,27 @@ for x in [9,24,39,54]:
  d.ellipse((x-4,12,x+4,17),'#ffceb1')
  d.line([(x,22),(32+(x-32)*.52,59)],'#e39c80',2)
  d.line([(x+2,22),(32+(x-32)*.52+2,60)],'#ffc59f',2)
+if '--maid' in sys.argv:
+ # Satin pleats and the two rose tiles, with curling, offset petal margins.
+ for x in range(88,128):
+  for y in range(128):
+   v=int(17*math.sin(x*.77+y*.08)+6*math.cos(y*.65)+rng.randrange(-4,5))
+   im.putpixel((x,y),(226+v,151+v,157+v))
+ for cy,palette in [(20,['#87233c','#bd4158','#fa737f','#ffb1a8','#ffddd4']),
+                    (60,['#a15546','#da9175','#ffe1bb','#ffebcb','#fff9ea'])]:
+  for radius,n in [(19,5),(12,4),(6,3)]:
+   for j in range(n):
+    a=math.tau*j/n+radius
+    def petal(r,theta):
+     return (108+r*math.cos(a+theta),cy+r*math.sin(a+theta))
+    for i in range(5):
+     r=radius-i*.64
+     d.polygon([petal(r*.24,-.2),petal(r*.84,-.77),petal(r,-.3),petal(r,.35),petal(.75*r,.79),petal(.5*r,.68)],palette[[0,4,3,2,2][i]])
+  d.ellipse((106,cy-2,109,cy+1),palette[0])
+ for i,c in enumerate(['#335b44','#6c995e','#85a465','#fcf3db','#ba6670','#ffb9be','#90633e','#ffdae1']):
+  d.rectangle((88+5*i,81,92+5*i,87),c)
+ im.save('additions/MaidHands.png')
+ sys.exit()
 for x,y,l in [(18,38,18),(15,41,10),(39,29,11),(29,68,13),(7,22,8)]:
  d.line([(x,y+1),(x+l*.48,y+l+1)],'#ffccad',2)
  d.line([(x,y),(x+l*.48,y+l)],'#9c4847',2)

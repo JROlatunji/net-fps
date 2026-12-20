@@ -1,14 +1,14 @@
 import * as T from 'three';
 
 // Camera-space effects behind the hands. They never cover the whole viewport.
-function effect(game,geometry,color,count,duration,draw) {
+function effect(game,geometry,color,count,duration,draw,root=game.exView.root) {
   const material = new T.MeshBasicMaterial({
     color, transparent:true, depthWrite:false, side:T.DoubleSide, fog:false,
   });
   const mesh = new T.InstancedMesh(geometry,material,count);
   mesh.frustumCulled=false;
   mesh.layers.mask=game.fpCam.layers.mask;
-  game.exView.root.add(mesh);
+  root.add(mesh);
   const pose = new T.Object3D();
   const update = t => {
     for(let i=0;i<count;i++){
@@ -53,4 +53,27 @@ export function screamWaves(game,strength) {
     o.position.set(0,-.065+.06*p,-.95);
     o.scale.setScalar(p*strength*.69);
   });
+}
+
+export function bouquetImpact(game,hit) {
+  const root=game.maidView.root;
+  effect(game,new T.RingGeometry(.374,.383,20,1,.3,.94),0xffe6db,2,.16,(o,i,t)=>{
+    o.position.set(.015,-.31,-.83);
+    o.rotation.z=.21*t+i*.11;
+    o.scale.setScalar(1+i*.09);
+  },root);
+  if(!hit)return;
+  const petal=new T.CircleGeometry(1,6);
+  effect(game,petal,0xff859c,19,.36,(o,i,t)=>{
+    const a=i*2.4,r=.03+(1-(1-t)**2)*(.14+.05*(i%4));
+    o.position.set(r*Math.cos(a),r*Math.sin(a)-.16*t*t,-.8+.21*t);
+    o.rotation.set(t*8+i,t*4,a+6*t);
+    o.scale.set(.014,.023,.01);
+  },root);
+  effect(game,new T.OctahedronGeometry(1),0xffde83,11,.21,(o,i,t)=>{
+    const a=i*2.4,r=.02+t*.25;
+    o.position.set(r*Math.cos(a),r*Math.sin(a),-.8);
+    o.rotation.z=a;
+    o.scale.set(.048*(1-t),.006,.004);
+  },root);
 }

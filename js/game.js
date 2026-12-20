@@ -1,4 +1,4 @@
-import { scratch, screamWaves } from './ex-effects.js';
+import { scratch, screamWaves, bouquetImpact } from './ex-effects.js';
 import { guestRole, roles, champagne } from './party.js';
 import { bladeGlow, clawPose, partyPose, outfit, animateGuest, partyEffect, updateFields } from './party-view.js';
 import { equipment } from './props.js';
@@ -1171,7 +1171,13 @@ export class Game {
       this.exView.root.visible = false;
       this.weapon.add(this.exView.root);
     }
-    if (this.fp || this.exView) {
+    const bridal = castModel('maidHands');
+    this.maidView = bridal ? new CastViewmodel(bridal, o => this.lambert({...o, emissive:0xaba196, emissiveMap:o.map})) : null;
+    if (this.maidView) {
+      this.maidView.root.visible = false;
+      this.weapon.add(this.maidView.root);
+    }
+    if (this.fp || this.exView || this.maidView) {
       this.fpHolder = new THREE.Group();
       if (this.fp) this.fpHolder.add(this.fp.root);
       this.fpHolder.visible = false;
@@ -1204,11 +1210,13 @@ export class Game {
     if (this.fp) this.fpHolder.visible = groomView;
     const exView = Boolean(this.exView && c.role === 'ex' && c.w !== CORK_GUN);
     if (this.exView) this.exView.root.visible = exView;
-    this.fpOn = groomView || exView;
-    if (exView) {
+    const maidView = Boolean(this.maidView && c.role === 'maid' && c.w !== CORK_GUN);
+    if (this.maidView) this.maidView.root.visible = maidView;
+    this.fpOn = groomView || exView || maidView;
+    if (exView || maidView) {
       this.leftClaw.visible = this.sleeve.visible = this.upperSleeve.visible = this.bottle.visible = false;
       this.props[1].visible = this.props[2].visible = false;
-      this.updateExView(c, dt);
+      this.updateHandView(c, dt, maidView ? this.maidView : this.exView);
       return;
     }
     if (groomView) {
@@ -1313,10 +1321,10 @@ export class Game {
     }
   }
 
-  updateExView(c, dt) {
-    const rig = this.exView;
+  updateHandView(c, dt, rig) {
+    const bridal = rig === this.maidView;
     const strike = c.act === LIGHT || c.act === HEAVY || c.act === PUSH;
-    const clip = left => left ? 'SlashLeft' : 'SlashRight';
+    const clip = left => bridal ? 'Strike' : left ? 'SlashLeft' : 'SlashRight';
     const t = c.actT / 1000;
     // Sample on the combat clock, including Heartbroken's faster strikes.
     // Frame 7 is contact in both attack clips. Frame 4 is the held wind-up.
@@ -1330,7 +1338,7 @@ export class Game {
         this.kick(-.009, c.claw === 2 ? -.012 : .012, c.claw === 2 ? .012 : -.012);
       }
     } else if (c.act === POP) {
-      rig.hold('SonicScream',t);
+      rig.hold(bridal ? 'Toss' : 'SonicScream',t);
     } else if (c.ch > 0) {
       rig.hold(clip(c.claw === 1),4/30*clamp01(c.ch/320));
     } else {
@@ -1762,6 +1770,8 @@ export class Game {
           }
           break;
         case 'swing':
+          if (mine(e) && this.maidView?.root.visible && ['light','heavy'].includes(e.cause))
+            bouquetImpact(this,e.n > 0);
           if (mine(e) && this.combat?.role === 'ex' && this.exView && ['light','heavy'].includes(e.cause))
             scratch(this,this.combat.claw === 2,e.n > 0);
           if (e.cause === 'push' && e.n) this.sound.push();

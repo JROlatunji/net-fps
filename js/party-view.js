@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { castModel } from './cast.js';
 import { equipment } from './props.js';
 import { flight, throws } from './party.js';
 import { specialStats, LIGHT, HEAVY, PUSH, POP, ATTACKS } from './combat.js';
@@ -323,6 +324,10 @@ function petalBurst(game,e,strength) {
   petals.position.set(e.x,e.y,e.z);
   petals.frustumCulled = false;
   petals.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  const inner = e.role === 'maid' ? new T.Mesh(ring,new T.MeshBasicMaterial({
+    color:0xff90b6,side:T.DoubleSide,transparent:true,depthWrite:false,
+  })) : null;
+  if (inner) rim.add(inner);
   game.scene.add(petals,rim);
   const pose = new T.Object3D();
   const seeds = Array.from({length:petals.count},(_,i)=>{
@@ -336,6 +341,10 @@ function petalBurst(game,e,strength) {
   });
   const draw = k => {
     rim.scale.setScalar(e.radius*(1-(1-Math.min(1,k*1.9))**3));
+    if (inner) {
+      inner.scale.setScalar(.63+.22*k);
+      inner.material.opacity=.85*(1-k);
+    }
     rim.material.opacity=.58*(1-k)**2;
     mat.opacity=1-T.MathUtils.smoothstep(k,.68,1);
     for (let i=0;i<seeds.length;i++) {
@@ -357,6 +366,7 @@ function petalBurst(game,e,strength) {
     game.scene.remove(petals,rim);
     petals.dispose();
     mat.dispose();
+    inner?.material.dispose();
     rim.material.dispose();
   });
   game.sound.sfx('bloom',.65);
@@ -376,7 +386,7 @@ export function partyEffect(game, e) {
   const shot = e.k === 'ringShot',
     role = shot ? 'photo' : e.role;
   const strength = shot ? 1 : specialStats(role, e.power).size;
-  if (role === 'flower') return petalBurst(game,e,strength);
+  if (role === 'flower' || role === 'maid') return petalBurst(game,e,strength);
   const group = new T.Group(),
     mat = new T.MeshBasicMaterial({ color: e.foam ? 0xfff2ba : colors[role], transparent: true, side: T.DoubleSide, depthWrite: false });
   const spray = e.foam || role === 'caterer',
@@ -387,7 +397,7 @@ export function partyEffect(game, e) {
   group.position.set(e.x, e.y, e.z);
   if (shot) group.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), new T.Vector3(e.dx, e.dy, e.dz));
   else group.rotation.y = e.yaw;
-  const petals = ['maid','bartender','ring'].includes(role);
+  const petals = ['bartender','ring'].includes(role);
   const beads = petals || spray || role === 'crasher' ? new T.InstancedMesh(new T.IcosahedronGeometry(1, 0), mat, Math.round(42 * strength)) : null;
   if (beads) game.scene.add(beads);
   const life = shot ? 0.24 : role === 'manager' ? 0.78 : 0.53;
@@ -461,6 +471,35 @@ function reel() {
   g.add(line);
   return g;
 }
+// Reuse the held roses and satin in flight, without drawing the hands.
+function flyingBouquet() {
+  const asset = castModel('maidHands');
+  if (!asset) return item('maid');
+  if (!itemMeshes.has('bridal')) {
+    const {geometry,material,skeleton} = asset.meshes[0];
+    const stem = skeleton.bones.find(b => b.name === 'Bouquet');
+    const keep = new Set([stem,...stem.children].map(b => skeleton.bones.indexOf(b)));
+    const g = new T.BufferGeometry();
+    const {position,normal,uv,skinIndex} = geometry.attributes;
+    g.setAttribute('position',position);
+    g.setAttribute('normal',normal);
+    g.setAttribute('uv',uv);
+    g.setIndex(Array.from(geometry.index.array).filter(i => keep.has(skinIndex.getX(i))));
+    const flowers = new T.Mesh(g,new T.MeshLambertMaterial({map:material.map,side:T.DoubleSide}));
+    flowers.position.copy(stem.getWorldPosition(new T.Vector3())).negate();
+    const pivot = new T.Group();
+    pivot.add(flowers);
+    pivot.rotation.set(0, Math.PI/2, -Math.PI/2, 'YXZ');
+    const projectile = new T.Group();
+    const halo = new T.Mesh(new T.RingGeometry(.121,.128,32),
+      new T.MeshBasicMaterial({color:0xffaac8,side:T.DoubleSide,transparent:true,opacity:.62,depthWrite:false}));
+    halo.position.y = .15;
+    projectile.add(pivot,halo);
+    itemMeshes.set('bridal',projectile);
+  }
+  return itemMeshes.get('bridal').clone();
+}
+
 let master;
 export function updateFields(game, view) {
   const fields = (game.partyFields ??= new Map());
@@ -469,7 +508,7 @@ export function updateFields(game, view) {
     let obj = fields.get(key);
     if (!obj) {
       obj = new T.Group();
-      obj.add(item(c.role==='maid'?'maid':c.role === 'photo' ? 'film' : 'bottle'), (master ??= reel()).clone());
+      obj.add(c.role === 'maid' ? flyingBouquet() : item(c.role === 'photo' ? 'film' : 'bottle'), (master ??= reel()).clone());
       game.scene.add(obj);
       fields.set(key, obj);
     }
@@ -479,6 +518,16 @@ export function updateFields(game, view) {
     const [projectile, trap] = obj.children;
     projectile.rotation.x = 2 * pi * p;
     projectile.position.y = 0.07;
+    if (c.role === 'maid') {
+      // Begin in front of the thrower's near plane, at the outstretched hand.
+      const yaw = Math.atan2(f.ox-f.x, f.oz-f.z);
+      const lead = .56 * (1-p)**5;
+      obj.position.x -= Math.sin(yaw)*lead;
+      obj.position.z -= Math.cos(yaw)*lead;
+      obj.position.x += Math.cos(yaw)*lead*.23;
+      obj.position.z -= Math.sin(yaw)*lead*.23;
+      projectile.rotation.set(.24*Math.sin(p*2*pi),yaw,.62+2*pi*p,'YXZ');
+    }
     trap.visible = p === 1 && c.role === 'photo';
     if (trap.visible) {
       const { size } = specialStats('photo', f.power);

@@ -1,14 +1,16 @@
 """blender -b --python-exit-code 1 -P scripts/guests/ex-view.py
 Camera at the origin looking down Blender +Y, dimensions in cm.
 """
-import bpy as b, os
+import bpy as b, os, sys
+maid="--maid" in sys.argv
+asset="MaidHands" if maid else "ExHands"
 from math import sin,cos,tau,radians
 from mathutils import Vector,Quaternion
 b.ops.wm.read_factory_settings(use_empty=True)
 s=b.context.scene
-path=os.path.abspath('additions/ExHands')
-arm=b.data.armatures.new('Claws')
-rig=b.data.objects.new('Claws',arm)
+path=os.path.abspath('additions/'+asset)
+arm=b.data.armatures.new(asset)
+rig=b.data.objects.new(asset,arm)
 s.collection.objects.link(rig)
 b.context.view_layer.objects.active=rig
 b.ops.object.mode_set(mode='EDIT')
@@ -46,7 +48,7 @@ for sign,l in sides:
  def cross(x,y,z,r,d,w):
   return [vert(point(x+r*u,y+d*v,z),w) for u,v in [(-.86,-.92),(.86,-.92),(1,0),(.83,.92),(-.83,.92),(-1,0)]]
  palm=[cross(0,0,-9,3.75,2.95,sleeve),cross(0,0,-1,3.24,2.35,sleeve),
-       cross(0,0,2,3.56,2,wrist),cross(.05,0,6.8,4.64,1.72,wrist),cross(.12,0,8.25,4.12,.88,wrist)]
+       cross(0,0,2,3.56,2,wrist),cross(.05,0,6.8,4.64,1.72,wrist),cross(.12,0,8.25,4.12,1.16 if maid else .88,wrist)]
  strip(palm,[(1,63),(5,12),(12,22),(23,45),(45,54),(54,61)],[126,93,71,32,12],True)
  # Two bending segments per digit. The nails sit on the back of the distal joint.
  for i,(x,y,z,length,spread) in enumerate([(-3,0,8.3,7.7,-.22),(-.88,0,8.6,8.45,-.07),(1.23,0,8.3,7.8,.09),(3.17,.2,7.9,6.35,.27),(-2.7,.6,2.65,7.6,-.72)]):
@@ -61,10 +63,18 @@ for sign,l in sides:
    rows.append([vert(digit(t,u*r*width,v*r),w) for u,v in [(-.88,-.85),(.88,-.85),(.91,.79),(-.91,.79)]])
   # The proximal ring stays embedded in the palm as the fingers curl.
   strip(rows,[(65,87)],[85,47,24,7],True)
-  n=1+[.28,.34,.18,.24,.23][i]
+  n=1.03 if maid else 1+[.28,.34,.18,.24,.23][i]
   ids=[vert(digit(t,u*width,d),tip) for t,u,d in [(.79,-.64,-.98),(.79,.64,-.98),(n,.43,-.53),(n-.065,-.09,-.61),(n-.012,-.49,-.55)]]
+  if maid:
+   face(ids,[(114,84)]*5)
+   continue
   face(ids,[(113,50),(126,50),(126,4),(120,12),(113,5)])
   face([ids[0],ids[1],rows[-1][1],rows[-1][0]],[(113,50),(126,50),(126,54),(113,54)])
+ if maid:
+  rows=[cross(0,0,z,r,r*.9,sleeve) for z,r in [(-42,7),(-21,6),(-17,6.5),(-15,5.5),(-14,5.6)]]
+  strip(rows,[(90,126)],[126,109,93,106,89])
+  strip([cross(0,0,-15,4.6,4,sleeve),palm[0]],[(5,56)],[126,109])
+  continue
  # Scalloped, torn wine-red sleeve hem and pleats.
  rows=[]
  for z,r in [(-40,6.4),(-18,5.35),(-10,4.32),(-6,4.24)]:
@@ -84,10 +94,14 @@ for sign,l in sides:
     a=j*tau/6
     link.append([vert(point(-1.26-.35*k+.46*r*sin(a),-2.98-.15*k,-2.13-.81*k+.69*r*cos(a)),sleeve) for r in [.5,1]])
    for a,c in zip(link,link[1:]):face([*a,*reversed(c)],[(113,81),(126,81),(126,86),(113,86)])
+if maid:
+ import runpy
+ bridal=runpy.run_path(os.path.join(os.path.dirname(__file__),'bridal.py'),init_globals=globals())
+ bridal['model']()
 b.ops.object.mode_set(mode='OBJECT')
-mesh=b.data.meshes.new('Torn satin and broken nails')
+mesh=b.data.meshes.new(asset+' mesh')
 mesh.from_pydata(V,[],F);mesh.update()
-obj=b.data.objects.new('ExHands',mesh);s.collection.objects.link(obj)
+obj=b.data.objects.new(asset,mesh);s.collection.objects.link(obj)
 uv=mesh.uv_layers.new()
 for p,coords in zip(mesh.polygons,UV):
  for i,(u,v) in zip(p.loop_indices,coords):uv.data[i].uv=(u/128,1-v/128)
@@ -95,7 +109,7 @@ for name in set(W):
  group=obj.vertex_groups.new(name=name)
  group.add([i for i,w in enumerate(W) if w==name],1,'REPLACE')
 obj.parent=rig;obj.modifiers.new('Skin','ARMATURE').object=rig
-mat=b.data.materials.new('Wine and silver');mat.use_nodes=True
+mat=b.data.materials.new(asset+' atlas');mat.use_nodes=True
 nodes=mat.node_tree.nodes
 tex=nodes.new('ShaderNodeTexImage');tex.image=b.data.images.load(path+'.png');tex.image.pack()
 tex.interpolation='Closest';tex.location=(-500,300)
@@ -118,7 +132,8 @@ wind=(27,39,-11,-4,36,16,.73)
 contact=(13,50,-10,12,60,5,.31)
 follow=(-1,48,-16,21,70,-4,.48)
 cup=(12.1,37,-17,14,13,25,.15)
-for action,frames in [('Idle',60),('SlashRight',30),('SlashLeft',30),('SonicScream',33)]:
+if maid:bridal["animate"](key,globals())
+for action,frames in [] if maid else [('Idle',60),('SlashRight',30),('SlashLeft',30),('SonicScream',33)]:
  clip=b.data.actions.new(action);clip.use_fake_user=True;rig.animation_data.action=clip
  for side,l in sides:
   active=action==('SlashLeft' if side<0 else 'SlashRight')
