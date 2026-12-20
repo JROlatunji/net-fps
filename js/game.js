@@ -4,6 +4,7 @@ import { bladeGlow, clawPose, partyPose, outfit, animateGuest, partyEffect, upda
 import { equipment } from './props.js';
 import { assignment, TEAM_COLOR, jobs, tierCount } from './team.js';
 import { buildBlock } from './nyc.js';
+import { Flyby } from './attract.js';
 // The game's renderer and controls (three.js): the scene, the camera, the
 // player's input, the Groom's first-person champagne bottle,
 // the hotdog horde, other players, and every hit's feedback. Level 1 itself
@@ -863,8 +864,15 @@ export class Game {
     this.dogs.delete(e.id);
   }
 
-  // The menu's backdrop: the street with a crowd standing in it
+  // The menu's backdrop: a flyby up the block as the hotdogs wreck it
+  // (attract.js); if that can't be built, the street with a crowd standing in it
   buildAttract() {
+    try {
+      this.flyby = new Flyby(this);
+    } catch (error) {
+      console.warn('title flyby unavailable', error);
+      this.flyby = null;
+    }
     const h = createHorde();
     let seed = 7;
     const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -874,6 +882,19 @@ export class Game {
     }
     for (let i = 0; i < h.used; i++) h.state[i] = rand() < 0.5 ? SHAMBLING : CHASING;
     this.attractHorde = h;
+  }
+
+  attractFlyby(dt) {
+    try {
+      this.flyby.update(dt);
+    } catch (error) {
+      // (back to the still view, for good)
+      console.warn('title flyby stopped', error);
+      this.flyby.show(false);
+      this.flyby = null;
+      this.camera.fov = this.baseFov;
+      this.camera.updateProjectionMatrix();
+    }
   }
 
   updateAttract(dt) {
@@ -1568,14 +1589,18 @@ export class Game {
       return;
     }
 
+    this.flyby?.show(this.mode === 'attract' && !this.showWalkup);
     if (this.mode === 'attract') {
       this.city.visible = true;
       this.esb.visible = false;
       this.scene.fog.far = 101;
-      this.camera.position.set(1, 1.7, 43.1);
-      this.camera.lookAt(-6, 4.65, 31);
-      if (!this.showWalkup) this.updateAttract(dt);
-      this.updateChunks(dt);
+      if (this.flyby && !this.showWalkup) this.attractFlyby(dt);
+      else {
+        this.camera.position.set(1, 1.7, 43.1);
+        this.camera.lookAt(-6, 4.65, 31);
+        if (!this.showWalkup) this.updateAttract(dt);
+        this.updateChunks(dt);
+      }
       this.scenery.update({ sec: 1, st: 'walkup', esb: 1 }, dt, this.time, () => null, this.dogs, gateOn);
     } else if (this.net && (!this.net.solo || this.active)) {
       // Co-op keeps running while paused (the others are still playing); solo pauses

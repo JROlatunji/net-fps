@@ -30,7 +30,7 @@ net-fps is a three.js browser FPS with peer-to-peer co-op over NET (WebRTC, one 
 | `js/sim.js` | the shared world: players, horde, combat, director, snapshots | extended; the arena was swapped for Level 1 |
 | `js/net.js` | lobbies, host/join, netcode | keep; extend for horde snapshots (M3) |
 | `js/ui.js`, `js/servers.js`, `index.html`, `css/style.css` | menus, server browser, HUD markup | keep and extend |
-| `js/hud.js`, `js/audio.js`, `js/toast.js`, `js/netdebug.js`, `js/netrain.js` | HUD, sounds, toasts, the F4 debug panel, the NET card | keep and extend |
+| `js/hud.js`, `js/audio.js`, `js/toast.js`, `js/netdebug.js` | HUD, sounds, toasts, the F4 debug panel | keep and extend |
 | `scripts/build.mjs`, `scripts/dev.mjs` | build and dev server | keep (a small change for an `audio/` folder is approved) |
 
 **Modules added so far (approved):**
@@ -480,7 +480,7 @@ These are starting points to react to, not a pick. Each could also be mixed.
 
 The game is built on **net-fps** (https://github.com/jrolatunji/net-fps, a fork of ai-2070/net-fps): a three.js browser FPS with peer-to-peer co-op over NET (WebRTC). There is no custom engine and no game server.
 
-- **One codebase:** every feature extends net-fps's modules. Single player is net-fps's solo mode, running on the same shared sim a co-op host runs. The name is "Til Death Do Us Part-y"; the NET card and the F4 panel stay; the internal NET game id stays `net-shooter`.
+- **One codebase:** every feature extends net-fps's modules. Single player is net-fps's solo mode, running on the same shared sim a co-op host runs. The name is "Til Death Do Us Part-y"; the F4 panel stays (the NET card left the title screen on Dec 20 for the flyby, js/attract.js); the internal NET game id stays `net-shooter`.
 - **Hosting the game:** the host laptop's browser runs the horde, objectives and damage, and sends snapshots to players over WebRTC. Players predict their own movement with the shared `sim.js` rules. Co-op is net-fps's 2–4 players today; Milestone 3 takes it to 16.
 - **Hosting the page:** a static site on GitHub Pages. No server to run or pay for, beyond NET's anchor for finding and connecting peers. (NET's public anchor answered "deployment not found" on Dec 16, 2026; check it before co-op work.)
 - **Rendering:** three.js. The look is open (see above); horde enemies are instanced meshes, up to 250 on screen; the target is 30 fps everywhere.

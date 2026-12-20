@@ -172,7 +172,7 @@ js/hud.js           HUD: ammo, kills, hit marker
 js/audio.js         synthesized sound effects (Web Audio)
 js/toast.js         notification toast
 js/netdebug.js      the network debug panel (F4)
-js/netrain.js       the NET card's packet rain, beside the main menu
+js/attract.js       the title screen's flyby up the block, hotdogs wrecking it
 
 scripts/build.mjs   npm run build: the game into dist/
 scripts/dev.mjs     npm start: build and watch, HTTPS page server, optional local NET anchor

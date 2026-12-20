@@ -6,7 +6,6 @@ import { Sound } from './audio.js';
 import { UI } from './ui.js';
 import { toast } from './toast.js';
 import { NetDebug } from './netdebug.js';
-import { startNetRain } from './netrain.js';
 import { IS_TOUCH, TouchControls } from './touch.js';
 
 // The page: menus, game states and pointer lock, around js/game.js.
@@ -118,7 +117,6 @@ if (nyc) {
     startSolo();
   };
 } else ui.show('main');
-startNetRain(); // (the NET card's packet rain, see js/netrain.js)
 
 function lockPointer() {
   if (touch) {
