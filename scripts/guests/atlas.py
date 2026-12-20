@@ -48,7 +48,6 @@ for i,name in enumerate(['MaidOfHonour','FlowerGirl','RingBearer','Bartender','E
   for j in range(5):
    line([(8,59+j*3),(33,79+j*2),(46,84+j)],trim)
   d.polygon([(0,48),(63,48),(53,59),(42,56),(32,62),(21,56),(11,59)],'#'+skin)
-  for x in [11,52]:line([(x,48),(x,59)],cloth,4)
   rect((0,80,63,84),trim);rect((0,81,63,83),cloth)
  else:
   d.polygon([(14,48),(50,48),(32,72)],'#ffedce')

@@ -53,18 +53,92 @@ def oval(x,y,z,r,h,H,w,u=hair,v=(40,20,4),n=5):
  shape([[vert((x+r*k*sin(i*tau/n),y+h*k*cos(i*tau/n),z+j*H),w) for i in range(n)] for j,k in [(-1,.45),(0,1),(1,.55)]],u,v)
 def patch(points,w,x,y,X,Y):
  face([vert(p,w) for p in points],[(x,y),(X,y),(X,Y),(x,Y)])
-# wrapped bodice or waistcoat
-layers=[(95,17,11,'Hips'),(113,13 if dress else 19,10,'Hips'),(132,18 if dress else 23,14,'Spine'),(146,20 if dress else 25,12,'Spine'),(152,11,8,'Spine')]
-loft([ring(z,r,h,0,8,w,-3*pi/8) for z,r,h,w in layers],[(1,20),(20,44),(44,62)]+[(1,8)]*5,[94,82,65,52,49])
-shape([sq(0,0,z,5,5,w) for z,w in [(147,'Neck'),(163,'Head')]],skin,[113,90],'')
-if dress or I==3:
- n=12 if dress else 8
+# One continuous fitted dress. Each row gives the height, half-width,
+# centre front depth, back depth, spine influence and atlas row.
+def fitted_dress():
+ waist={0:12.2,1:12.6,4:11.9}[I]
+ hem={0:39,1:40,4:55}[I]
+ # Keep the cloth clear of the thighs. The back falls from the seat
+ # into the skirt, whereas the front hangs from the lower abdomen.
  rows=[]
- for j,(z,r,h) in enumerate([([39,40,0,59,55][I],30 if dress else 22,24 if dress else 18),(88,21,14),(113 if dress else 101,14 if dress else 21,11 if dress else 14)]):
+ for z,width,front,back,spine,v in [
+  (hem,30,24,24,0,126),(82,22,15,16,0,98),
+  (91,20,12,16.6,0,93),(100,17.9,11.1,13.2,0,89),
+  (110,waist+.6,9.6,9.5,.12,84),(115,waist,9.6,9.4,.45,80),
+  (124,14.7,11.4,10.4,.88,72),(128,16.4,14.3,11,1,68),
+  (134,17.7,15.7,11.4,1,63),(140,17.9,12.8,11.7,1,58),
+  (146,20,9.7,10.1,1,52),(152,9,7,7,1,49)]:
+  row=[]
+  for k in range(12):
+   a=(k-3)*pi/6
+   x,c=sin(a),cos(a)
+   j=abs(k-3)
+   y=-(front if c>0 else back)*c
+   # Shape the fabric over the rib cage and blend it into the armhole.
+   if j==1:
+    y-={124:.65,128:1.95,134:2.3,140:1.5,146:.45}.get(z,0)
+   if j==2:
+    y+={128:.65,134:1.1,140:.45}.get(z,0)
+   if j in (5,7) and z in (82,91,100):
+    y+={82:.6,91:1.55,100:.95}[z]
+   w={'Hips':1-spine,'Spine':spine}
+   h=z
+   if z==hem or z==82:
+    side='Thigh.L' if x>0 else 'Thigh.R'
+    weight=(.96 if z==hem else .38)*min(1,abs(x)*2.1)
+    w={side:weight,'Hips':1-weight}
+    if j in (2,4) and z==hem:
+     y-=5
+    if z==hem:
+     p=1+.05*(-1)**k
+     x*=p;y*=p
+     h+=(3 if k%2 else 0)+(8 if I==4 and k==5 else 0)
+   if z==146:h-=abs(x)
+   if z==152:h-=2.5*abs(x)
+   row.append(vert((width*x,y,h),w))
+  rows.append((row,v))
+ # Map the back separately so the front wrap and neckline never repeat.
+ for (a,v),(b,t) in zip(rows,rows[1:]):
+  for k in range(12):
+   q=(k+1)%12
+   u=1.5+10*(k%6)
+   v0,t0=v,t
+   if k>=6 and v<=80:
+    # Unadorned woven panel behind the shoulders.
+    if v<=63:
+     u=99+4*(k%6)
+     face([a[k],a[q],b[q],b[k]],[(u,114),(u+4,114),(u+4,91),(u,91)])
+     continue
+    v0,t0=({80:120,72:109,68:101}[v],{72:109,68:101,63:94}[t])
+   face([a[k],a[q],b[q],b[k]],[(u,v0),(u+10,v0),(u+10,t0),(u,t0)])
+ face(rows[-1][0],[(110+6*cos(i*pi/6),106+6*sin(i*pi/6)) for i in range(12)])
+ # Fabric straps over the shoulder line, attached to the spine.
+ for side in [-1,1]:
+  span=2.45 if I==1 else 1.12
+  strap=[]
+  for x,y,z in [(11.8,-12.3,136),(12.8,-10.5,141),(13,-7.9,146),(13,0,149.4),(13,7.8,146),(12,10,134)]:
+   strap.append([vert((side*(x+d*span),y,z),'Spine') for d in (-1,1)])
+  for a,b in zip(strap,strap[1:]):
+   face([*a,*reversed(b)],[(8,86),(13,86),(13,92),(8,92)])
+ # Sash knot and tails follow the waist and rest against the skirt.
+ for a in (-1,1):
+  patch([(5,-9.6,112),(9,-9.6,112),(8+4*a,-12.9+2*a,87),(5+4*a,-13.4+1.6*a,86)],'Hips',5,79,22,91)
+  patch([(6,-10,113),(6+6*a,-10.7,116),(6+7*a,-10.8,108),(6,-10,110)],'Hips',6,81,19,90)
+
+if dress:
+ fitted_dress()
+else:
+ layers=[(95,17,11,'Hips'),(113,19,10,'Hips'),(132,23,14,'Spine'),(146,25,12,'Spine'),(152,11,8,'Spine')]
+ loft([ring(z,r,h,0,8,w,-3*pi/8) for z,r,h,w in layers],[(1,20),(20,44),(44,62)]+[(1,8)]*5,[94,82,65,52,49])
+shape([sq(0,0,z,5,5,w) for z,w in [(147,'Neck'),(163,'Head')]],skin,[113,90],'')
+if I==3:
+ n=8
+ rows=[]
+ for j,(z,r,h) in enumerate([(59,22,18),(88,21,14),(101,21,14)]):
   row=[]
   for k in range(n):
    a=(k-.5)*tau/n;x=sin(a);p=1+.05*(-1)**k if not j else 1
-   boneName='Thigh.L' if x>0 else 'Thigh.R';blend=(.86 if dress else .69)*min(1,abs(x)*2) if j==0 else 0
+   boneName='Thigh.L' if x>0 else 'Thigh.R';blend=.69*min(1,abs(x)*2) if j==0 else 0
    row.append(vert((x*r*p,-h*cos(a)*p,z+((3 if k%2 else 0)+(8 if I==4 and k==2 else 0) if not j else 0)),{boneName:blend,'Hips':1-blend}))
   rows.append(row)
  loft(rows,[(2+15*(i%4),17+15*(i%4)) for i in range(n)],[126,96,85],'')
@@ -77,14 +151,22 @@ for a,l in [(1,'.L'),(-1,'.R')]:
   shape([sq(x,y,z,r,h,w,a) for x,y,z,r,h,w in data],u,v,caps)
  limb([(15,-6,0,5,12,ft),(15,-6,5,5,12,ft),(14,0,9,4,5,ft)],skin if I==2 or (I==4 and a<0) else pants if I==3 else cream,[118,107,97] if I in [2,3,4] else [75,66,57],'bt')
  leg=[(14,0,7,4,5,sh),(14,0,33,5.3,6,sh),(12,-3,51,5.5,6,{sh:.5,th:.5}),(9,0,96,8,9,th)]
- if dress or I==2:leg=leg[:3]+([(11,-1,69,6,7,th)] if I==4 else [])
+ if dress or I==2:leg=leg[:3]+([(11,0,68,5.5,4,th)] if I==4 else [])
  limb(leg,skin if I==2 else pants,[124,110,102,88])
  if I==2:limb([(12,-2,39,7,8,sh),(12,-3,52,7,8,{th:.5,sh:.5}),(9,0,98,9,10,th)],pants,[125,101,85],'b')
  if dress and not (I==4 and a<0):limb([(14,0,9,4.6,5.5,ft),(14,0,11,4.6,5.5,ft)],trim,[70,65])
  def arms(data,u,v):
   shape([[vert((a*(x+dx*r),y+dy*r,z+dx*r*.5),w) for dx,dy in [(-1,-1),(1,-1),(1,1),(-1,1)]] for x,y,z,r,w in data],u,v,'b')
  elbow=(36,-1,122,5.4 if dress else 6.6,{up:.5,fo:.5})
- arms([(18,0,145,5.7 if dress else 7.5,{up:.52,'Spine':.48}),elbow],skin if dress else cream,[88,120] if dress else [51,77])
+ if dress:
+  # Round the shoulder seam while preserving the keyed elbow pivot.
+  shoulder=sq(17,0,147.5,3.7,4.3,{up:.18,'Spine':.82},a)
+  rings=[shoulder]
+  for x,y,z,r,w in [(20,0,141,5.8,{up:.76,'Spine':.24}),elbow]:
+   rings.append([vert((a*(x+dx*r),y+dy*r,z+dx*r*.5),w) for dx,dy in [(-1,-1),(1,-1),(1,1),(-1,1)]])
+  shape(rings,skin,[88,94,120],'b')
+ else:
+  arms([(18,0,145,7.5,{up:.52,'Spine':.48}),elbow],cream,[51,77])
  arms([elbow,(52,-5,103,3.7 if dress else 4.8,fo)],cream if I==2 else skin,[74,50] if I==2 else [90,119])
  limb([(52,-5,104,3.6,4,ha),(56,-7,97,4.3,4.1,ha),(57,-8,93,3,3.3,ha)],skin,[89,99,115],'t')
  if I==3:arms([(34,-1,125,8,up),(37,-1,121,8,up)],cream,[51,78])
