@@ -62,11 +62,11 @@ def fitted_dress():
  # into the skirt, whereas the front hangs from the lower abdomen.
  rows=[]
  for z,width,front,back,spine,v in [
-  (hem,30,24,24,0,126),(82,22,15,16,0,98),
-  (91,20,12,16.6,0,93),(100,17.9,11.1,13.2,0,89),
+  (hem,30,24,24,0,126),(82,22.6,15,18.6,0,98),(87,22.1,13.4,19.6,0,95),
+  (91,21.5,12,19.8,0,93),(96,20,11.5,18.3,0,91),(100,18.7,11.1,15.1,0,89),
   (110,waist+.6,9.6,9.5,.12,84),(115,waist,9.6,9.4,.45,80),
-  (124,14.7,11.4,10.4,.88,72),(128,16.4,14.3,11,1,68),
-  (134,17.7,15.7,11.4,1,63),(140,17.9,12.8,11.7,1,58),
+  (124,14.7,11.9,10.4,.88,72),(128,16.9,16.1,11,1,68),
+  (134,18.6,18,11.4,1,63),(137,18.6,16.95,11.6,1,60),(140,18.4,14.1,11.7,1,58),
   (146,20,9.7,10.1,1,52),(152,9,7,7,1,49)]:
   row=[]
   for k in range(12):
@@ -76,11 +76,11 @@ def fitted_dress():
    y=-(front if c>0 else back)*c
    # Shape the fabric over the rib cage and blend it into the armhole.
    if j==1:
-    y-={124:.65,128:1.95,134:2.3,140:1.5,146:.45}.get(z,0)
+    y-={124:.65,128:2.85,134:3.55,137:3.1,140:2.05,146:.45}.get(z,0)
    if j==2:
-    y+={128:.65,134:1.1,140:.45}.get(z,0)
-   if j in (5,7) and z in (82,91,100):
-    y+={82:.6,91:1.55,100:.95}[z]
+    y+={128:.65,134:1.1,137:.8,140:.45}.get(z,0)
+   if j in (5,7) and z in (82,87,91,96,100):
+    y+={82:.95,87:1.65,91:2.1,96:1.8,100:1.2}[z]
    w={'Hips':1-spine,'Spine':spine}
    h=z
    if z==hem or z==82:
@@ -116,7 +116,7 @@ def fitted_dress():
  for side in [-1,1]:
   span=2.45 if I==1 else 1.12
   strap=[]
-  for x,y,z in [(11.8,-12.3,136),(12.8,-10.5,141),(13,-7.9,146),(13,0,149.4),(13,7.8,146),(12,10,134)]:
+  for x,y,z in [(11.8,-14.5,136),(12.8,-11.3,141),(13,-7.9,146),(13,0,149.4),(13,7.8,146),(12,10,134)]:
    strap.append([vert((side*(x+d*span),y,z),'Spine') for d in (-1,1)])
   for a,b in zip(strap,strap[1:]):
    face([*a,*reversed(b)],[(8,86),(13,86),(13,92),(8,92)])
@@ -149,12 +149,34 @@ for a,l in [(1,'.L'),(-1,'.R')]:
  th,sh,ft,up,fo,ha=[n+l for n in ['Thigh','Shin','Foot','UpperArm','Forearm','Hand']]
  def limb(data,u,v,caps=''):
   shape([sq(x,y,z,r,h,w,a) for x,y,z,r,h,w in data],u,v,caps)
- limb([(15,-6,0,5,12,ft),(15,-6,5,5,12,ft),(14,0,9,4,5,ft)],skin if I==2 or (I==4 and a<0) else pants if I==3 else cream,[118,107,97] if I in [2,3,4] else [75,66,57],'bt')
- leg=[(14,0,7,4,5,sh),(14,0,33,5.3,6,sh),(12,-3,51,5.5,6,{sh:.5,th:.5}),(9,0,96,8,9,th)]
- if dress or I==2:leg=leg[:3]+([(11,0,68,5.5,4,th)] if I==4 else [])
- limb(leg,skin if I==2 else pants,[124,110,102,88])
- if I==2:limb([(12,-2,39,7,8,sh),(12,-3,52,7,8,{th:.5,sh:.5}),(9,0,98,9,10,th)],pants,[125,101,85],'b')
- if dress and not (I==4 and a<0):limb([(14,0,9,4.6,5.5,ft),(14,0,11,4.6,5.5,ft)],trim,[70,65])
+ if dress:
+  # Follow the shin axis through a narrow ankle, calf belly and knee.
+  # Use the plain skin swatch, keeping all pleating on the dress.
+  def contour(x,y,z,r,d,w):
+   return [vert((a*(x+r*sin(k*pi/4)),y-d*cos(k*pi/4),z),w) for k in range(8)]
+  ankle={ft:.45,sh:.55}
+  leg=[(14,0,8,2.95,3.65,ankle),(13.8,0,14,2.65,3.1,sh),
+       (13.4,.1,24,3.4,4.2,sh),(13,-.15,34,4.65,5.35,sh),
+       (12.5,-1.45,41,4.5,4.95,sh),(12.1,-2.65,48,3.85,4.25,{sh:.8,th:.2}),
+       (12,-3,51,4.15,4.5,{sh:.5,th:.5}),(11.6,-2,57,4.65,5,th),
+       (10.8,-1,69,6.25,6.8,th)]
+  shape([contour(*q) for q in leg],skin,[115,113,110,105,102,99,97,94,90],'')
+  barefoot=I==4 and a<0
+  # Round the toe box and join the shoe to the same blended ankle.
+  shoe=[]
+  for z,r,d,y in [(0,4.6,11.25,-6.1),(3.3,4.5,11.15,-6.1),(5,3.85,7,-2.65)]:
+   shoe.append([vert((a*(14+(r+.55*cos(t))*sin(t)+.8*cos(t)),y-d*cos(t),z),ft)
+                for t in [k*pi/4 for k in range(8)]])
+  shoe.append(contour(*leg[0]))
+  shape(shoe,skin if barefoot else (103,106) if I==4 else cream,
+        [115,114,112,110] if barefoot else [73,71,68,65],'b')
+  if not barefoot:
+   shape([contour(14,0,z,3.15,3.85,ankle) for z in (9,10.3)],trim,[70,65],'')
+ else:
+  limb([(15,-6,0,5,12,ft),(15,-6,5,5,12,ft),(14,0,9,4,5,ft)],skin if I==2 else pants,[118,107,97],'bt')
+  leg=[(14,0,7,4,5,sh),(14,0,33,5.3,6,sh),(12,-3,51,5.5,6,{sh:.5,th:.5}),(9,0,96,8,9,th)]
+  limb(leg[:3] if I==2 else leg,skin if I==2 else pants,[124,110,102,88])
+  if I==2:limb([(12,-2,39,7,8,sh),(12,-3,52,7,8,{th:.5,sh:.5}),(9,0,98,9,10,th)],pants,[125,101,85],'b')
  def arms(data,u,v):
   shape([[vert((a*(x+dx*r),y+dy*r,z+dx*r*.5),w) for dx,dy in [(-1,-1),(1,-1),(1,1),(-1,1)]] for x,y,z,r,w in data],u,v,'b')
  elbow=(36,-1,122,6.6,{up:.5,fo:.5})
