@@ -2010,7 +2010,7 @@ export class Game {
     document.body.classList.toggle('pop-danger', !!c.role && danger);
     if (c.role) {
       const status = c.cloak > 0 ? 'Hidden '+c.cloak.toFixed(1)+'s' : c.sw ? 'New bottle' : danger ? 'Pop now!' : ready && !this.touch ? 'R · '+label : meter;
-      this.hud.setWeapon(0, fizz, FIZZ.max, null, `${status}  ${fizz}/${FIZZ.max}`);
+      this.hud.setWeapon(0, fizz, FIZZ.max, null, `${status}  ${fizz}/${FIZZ.max}`, c.role);
     } else if (alt === 1) this.hud.setWeapon(c.w, c.pops ?? 0, LOADOUT.confetti.charges, ALT_NAMES[1]);
     else if (alt === 2) this.hud.setWeapon(c.w, c.bq ? 0 : 1, 1, ALT_NAMES[2]);
     else this.hud.setWeapon(c.w, c.corks, KIT.corks);

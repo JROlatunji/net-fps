@@ -1,3 +1,4 @@
+import { chargeIcon } from './charge-icons.js';
 // The in-game HUD (markup in index.html, styles in css/style.css): health
 // and stamina, the weapon and its corks, the kill counter, the crosshair's
 // hit flash, the "Horde incoming" warning, the E prompt, the hurt flash and
@@ -163,18 +164,20 @@ export class Hud {
     this.stamina.classList.toggle('low', st < 25); // (not enough for a push)
   }
 
-  // 0: the champagne bottle, 1: the cork gun (and its corks as pips); a
-  // picked prop (js/loadout.js) takes the cork gun's name and pips
-  // (the Groom's bubbles show as the pips, with their own label)
-  setWeapon(w, corks, max, name = 'Cork gun', text = null) {
+  // Legacy weapon ammo keeps its plain pips. Rebuild only when switching
+  // kits or capacity, even if the new character has the same charge.
+  setWeapon(w, corks, max, name = 'Cork gun', text = null, role = null) {
     const label = text ?? (w === 1 ? name ?? 'Cork gun' : 'Champagne bottle');
     if (this.changed('w', label)) this.weapon.textContent = label;
-    if (this.changed('corks', corks) | this.changed('corkMax', max)) {
-      this.corks.replaceChildren(...Array.from({ length: max }, (_, i) => {
-        const pip = document.createElement('i');
-        if (i < corks) pip.className = 'on';
-        return pip;
-      }));
+    const kitChanged = this.changed('meterRole', role);
+    const capacityChanged = this.changed('corkMax', max);
+    if (kitChanged || capacityChanged) {
+      const pip = document.createElement('i');
+      if (role) pip.append(chargeIcon(role));
+      this.corks.replaceChildren(...Array.from({length:max}, () => pip.cloneNode(true)));
+    }
+    if (this.changed('corks', corks) || kitChanged || capacityChanged) {
+      for (let i = 0; i < max; i++) this.corks.children[i].classList.toggle('on', i < corks);
     }
   }
 

@@ -749,9 +749,12 @@ body.touch-playing #hud-down .down-title { font-size: 48px; }
 .groom.pop-ready .hud-bottom-right { --fizz: #66f2da; }
 .groom.pop-danger .hud-bottom-right { --fizz: #ff745d; }
 .groom .weapon-name { color:var(--fizz); font-variant-numeric:tabular-nums; }
-.groom .corks { gap:4px; }
-.groom .corks i { box-sizing:border-box; width:12px; height:12px; border-radius:50%; border:1px solid #fff8; background:#101923a8; }
-.groom .corks i.on { border-color:var(--fizz); background:radial-gradient(circle at 32% 26%, white 0 13%,transparent 19%),var(--fizz); box-shadow:0 0 6px #fce39844; }
+.groom .corks { gap:2px; filter:drop-shadow(0 1px 2px #070815); }
+.groom .corks i { width:19px; height:19px; background:none; }
+.groom .corks svg { display:block; width:100%; height:100%; }
+.groom .corks i:not(.on) path { fill:#667080; }
+.groom .corks i:not(.on) path + path { fill:#374054; }
+.groom.pop-danger .corks .on path:first-child { fill:var(--fizz); }
 .groom.touch-playing .hud-top-right { display:none; }
 .groom.touch-playing .hud-bottom-right { top:12px; padding:6px 10px; border-radius:10px; background:#090e19ad; }
 .groom.touch-playing .hud-bottom-right .weapon-name { font-size:16px; }
@@ -761,15 +764,14 @@ body.touch-playing #hud-down .down-title { font-size: 48px; }
 .groom.pop-ready .touch-swap { opacity:1; border-color:#66f2da; background:#14655ac9; }
 .groom.pop-danger .touch-swap { background:#9d301fe0; border-color:#ffae77; box-shadow:0 0 16px #ff5d3977; }
 @media(max-width:700px) {
-  .groom .corks i { width:9px; height:9px; }
-  .groom .corks { gap:3px; }
+  .groom .corks i { width:14px; height:14px; }
   .groom.touch-playing .hud-bottom-right .weapon-name { font-size:14px; }
 }
 .groom.touch-playing .hud-bottom-left { width:min(23vw,200px); }
 .groom.touch-playing #hud-objective { top:12px; width:40vw; }
 .groom.touch-playing #hud-objective .obj-text { font-size:clamp(12px,1.6vw,15px); }
 .groom.touch-playing .hud-bottom-right { padding:5px 7px; }
-.groom.touch-playing .corks i { width:min(1.45vw,12px);height:min(1.45vw,12px); }
+.groom.touch-playing .corks i { width:clamp(10px,1.9vw,17px);height:clamp(10px,1.9vw,17px); }
 @media(max-width:620px) {
   .groom.touch-playing .hud-bottom-right .weapon-name { font-size:12px; }
   .groom.touch-playing #hud-objective { width:36vw; }
