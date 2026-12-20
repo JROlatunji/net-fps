@@ -735,7 +735,7 @@ function specials(world, d, dt, standing) {
   const kind = kinds[Math.floor(world.rand() * kinds.length)];
   const at = pickSpawn(world, SPAWNS[pool(d)], standing);
   if (!at) return;
-  spawnHotdog(h, kind, at, true, world.rand);
+  if (spawnHotdog(h, kind, at, true, world.rand) < 0) return;
   world.events.push({ k: 'special', kind });
 }
 

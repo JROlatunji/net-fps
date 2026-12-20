@@ -10,6 +10,7 @@
 // specials and the boss do more (specials.js).
 
 import { clearLine, eachBox, groundUnder } from './geo.js';
+import { ROOMS } from './level1.js';
 import { nextStep } from './nav.js';
 import { stepSpecial } from './specials.js';
 
@@ -111,7 +112,21 @@ export function clearHorde(h) {
   h.alive = 0;
 }
 
-// Add one hotdog at a spawn point. Returns its slot, or -1 at the cap.
+// Protect every safehouse even when its doors are open or the checkpoint
+// is inactive. Include the whole climb and allow for cm-rounded snapshots.
+const CLIMB_DEPTH = 1.7;
+function overlapsSafehouse(x, z, floor, hole, enemy) {
+  const bottom = hole ? floor - CLIMB_DEPTH : floor;
+  const radius = enemy.radius + 0.01;
+  return ROOMS.some(({ box }) => {
+    if (bottom > box.y1 + 0.01 || floor + enemy.height < box.y0 - 0.01) return false;
+    const dx = Math.max(box.x0 - x, 0, x - box.x1);
+    const dz = Math.max(box.z0 - z, 0, z - box.z1);
+    return dx * dx + dz * dz <= radius * radius;
+  });
+}
+
+// Add one hotdog. Return -1 at capacity or if no safe position is available.
 // spawn: { kind: 'hole' | 'walk' | 'perch', x, y, z, spread }
 export function spawnHotdog(h, kind, spawn, aggro, rand, tgt = 0) {
   if (kind !== DUMMY && h.alive >= MAX_HORDE) return -1;
@@ -122,13 +137,21 @@ export function spawnHotdog(h, kind, spawn, aggro, rand, tgt = 0) {
   const r = rand() * (spawn.spread ?? 0);
   const k = KINDS[kind];
   const hole = spawn.kind === 'hole';
+  const floor = spawn.y ?? 0;
+  let x = spawn.x + Math.cos(a) * r;
+  let z = spawn.z + Math.sin(a) * r;
+  // Practice dummies are moving boxes in the apartment, not enemies.
+  if (kind !== DUMMY && overlapsSafehouse(x, z, floor, hole, k)) {
+    if (!r || overlapsSafehouse(spawn.x, spawn.z, floor, hole, k)) return -1;
+    x = spawn.x;
+    z = spawn.z;
+  }
   h.on[i] = 1;
   h.id[i] = h.nextId++;
   h.kind[i] = kind;
-  h.x[i] = spawn.x + Math.cos(a) * r;
-  h.z[i] = spawn.z + Math.sin(a) * r;
-  const floor = spawn.y ?? 0;
-  h.y[i] = hole ? floor - 1.7 : floor;
+  h.x[i] = x;
+  h.z[i] = z;
+  h.y[i] = hole ? floor - CLIMB_DEPTH : floor;
   h.vy[i] = 0;
   h.yaw[i] = spawn.yaw ?? rand() * Math.PI * 2;
   h.kx[i] = h.kz[i] = 0;
@@ -402,7 +425,7 @@ export function stepHorde(h, ctx) {
       switch (h.state[i]) {
         case CLIMBING:
           h.t[i] -= dt;
-          h.y[i] = h.aux[i] - 1.7 * Math.max(0, h.t[i] / CLIMB);
+          h.y[i] = h.aux[i] - CLIMB_DEPTH * Math.max(0, h.t[i] / CLIMB);
           if (h.t[i] <= 0) {
             h.y[i] = h.aux[i];
             h.aux[i] = 0;
