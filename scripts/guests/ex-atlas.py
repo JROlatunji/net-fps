@@ -53,7 +53,7 @@ if '--crasher' in sys.argv:
  runpy.run_path(os.path.join(os.path.dirname(__file__),'crasher-atlas.py'))['paint'](im,d,rng)
  im.save('additions/CrasherHands.png')
  sys.exit()
-if '--maid' in sys.argv:
+if '--maid' in sys.argv or '--flower' in sys.argv:
  # Keep the fingers and knuckles softly shaded at small screen sizes.
  for y in range(128):
   for x in range(88):
@@ -83,7 +83,24 @@ if '--maid' in sys.argv:
   d.ellipse((106,cy-2,109,cy+1),palette[0])
  for i,c in enumerate(['#335b44','#6c995e','#85a465','#fcf3db','#ba6670','#ffb9be','#90633e','#ffdae1']):
   d.rectangle((88+5*i,81,92+5*i,87),c)
- im.save('additions/MaidHands.png')
+ if '--flower' in sys.argv:
+  # Basket weave, braided trim and a bed of pink and cream petals.
+  for y in range(89,128):
+   for x in range(88,128):
+    u=(x+5*(y//5%2))%10
+    v=[-50,21,9,0,-19][y%5]+[ -25,-8,0,8,15,18,14,10,6,0][u]
+    im.putpixel((x,y),(165+v,105+v,56+v))
+  d.rectangle((88,40,127,79),'#693827')
+  for i in range(86):
+   x=rng.randrange(88,128); y=rng.randrange(40,80)
+   dark,light=rng.choice([('#b4254c','#ff6681'),('#db7990','#ffb3b7'),('#cd9968','#fff1cd')])
+   d.ellipse((max(88,x-4),max(40,y-4),min(127,x+4),min(79,y+4)),dark)
+   d.ellipse((max(88,x-3),max(40,y-3),min(127,x+2),min(79,y+1)),light)
+  for x,y,c in [(106,61,'#ff98a4'),(111,57,'#fff3cf'),(113,64,'#ff496a')]:
+   d.ellipse((x-4,y-3,x+4,y+3),'#b23d4b')
+   d.ellipse((x-3,y-3,x+3,y+1),c)
+  im.save('additions/FlowerHands.png')
+ else:im.save('additions/MaidHands.png')
  sys.exit()
 for x,y,l in [(18,38,18),(15,41,10),(39,29,11),(29,68,13),(7,22,8)]:
  d.line([(x,y+1),(x+l*.48,y+l+1)],'#ffccad',2)

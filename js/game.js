@@ -1177,8 +1177,9 @@ export class Game {
     this.maidView = hands('maidHands',0xaba196);
     this.crasherView = hands('crasherHands',0x987e69);
     this.ringView = hands('ringHands',0x948474);
+    this.flowerView = hands('flowerHands',0xa49081);
     if (this.ringView) this.ringMagic = ringMagic(this.ringView);
-    if (this.fp || this.exView || this.maidView || this.crasherView || this.ringView) {
+    if (this.fp || this.exView || this.maidView || this.crasherView || this.ringView || this.flowerView) {
       this.fpHolder = new THREE.Group();
       if (this.fp) this.fpHolder.add(this.fp.root);
       this.fpHolder.visible = false;
@@ -1201,7 +1202,7 @@ export class Game {
   updateWeapon(c, dt) {
     this.leftClaw.visible = c.role === 'ex' && !c.down && c.w !== CORK_GUN;
     this.glowBlade.visible = c.role === 'ring' && c.act !== POP;
-    this.basket.visible = c.role==='flower' && !c.down;
+    this.basket.visible = !this.flowerView && c.role==='flower' && !c.down;
     if (this.basket.visible) {
       const toss = c.act===POP ? Math.sin(Math.PI*clamp01(c.actT/(1000*ATTACKS.pop.time))) : 0;
       this.basket.position.set(-.458,-.175+Math.sin(this.time*4)*.007+.046*toss,-.593);
@@ -1211,11 +1212,12 @@ export class Game {
     if (this.fp) this.fpHolder.visible = groomView;
     const handView = c.w === CORK_GUN ? null : c.role === 'ex' ? this.exView :
       c.role === 'maid' ? this.maidView : c.role === 'crasher' ? this.crasherView :
-      c.role === 'ring' ? this.ringView : null;
+      c.role === 'ring' ? this.ringView : c.role === 'flower' ? this.flowerView : null;
     if (this.exView) this.exView.root.visible = handView === this.exView;
     if (this.maidView) this.maidView.root.visible = handView === this.maidView;
     if (this.crasherView) this.crasherView.root.visible = handView === this.crasherView;
     if (this.ringView) this.ringView.root.visible = handView === this.ringView;
+    if (this.flowerView) this.flowerView.root.visible = handView === this.flowerView;
     this.fpOn = groomView || Boolean(handView);
     if (handView) {
       this.leftClaw.visible = this.sleeve.visible = this.upperSleeve.visible = this.bottle.visible = false;
@@ -1327,7 +1329,7 @@ export class Game {
   }
 
   updateHandView(c, dt, rig) {
-    const special = rig === this.ringView ? 'Hide' : rig === this.exView ? 'SonicScream' : 'Toss';
+    const special = rig === this.flowerView ? 'PetalHeal' : rig === this.ringView ? 'Hide' : rig === this.exView ? 'SonicScream' : 'Toss';
     const strike = c.act === LIGHT || c.act === HEAVY || c.act === PUSH;
     const clip = left => rig !== this.exView ? 'Strike' : left ? 'SlashLeft' : 'SlashRight';
     const t = c.actT / 1000;

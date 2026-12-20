@@ -2,10 +2,11 @@
 Camera at the origin looking down Blender +Y, dimensions in cm.
 """
 import bpy as b, os, sys
-maid="--maid" in sys.argv
+flower="--flower" in sys.argv
+maid="--maid" in sys.argv or flower
 crasher="--crasher" in sys.argv
 ring="--ring" in sys.argv
-asset="RingHands" if ring else "CrasherHands" if crasher else "MaidHands" if maid else "ExHands"
+asset="FlowerHands" if flower else "RingHands" if ring else "CrasherHands" if crasher else "MaidHands" if maid else "ExHands"
 from math import sin,cos,tau,radians
 from mathutils import Vector,Quaternion
 b.ops.wm.read_factory_settings(use_empty=True)
@@ -90,6 +91,9 @@ for sign,l in sides:
   face(ids,[(113,50),(126,50),(126,4),(120,12),(113,5)])
   face([ids[0],ids[1],rows[-1][1],rows[-1][0]],[(113,50),(126,50),(126,54),(113,54)])
  if maid:
+  if flower:
+   strip([cross(0,0,-45,5.4,4.5,sleeve),cross(0,0,-21,4.16,3.46,sleeve),palm[0]],[(6,57)],[125,112,100])
+   continue
   rows=[cross(0,0,z,r,r*.9,sleeve) for z,r in [(-42,7),(-21,6),(-17,6.5),(-15,5.5),(-14,5.6)]]
   strip(rows,[(90,126)],[126,109,93,106,89])
   strip([cross(0,0,-15,3.83,3.3,sleeve),palm[0]],[(5,56)],[126,109])
@@ -130,7 +134,7 @@ for sign,l in sides:
    for a,c in zip(link,link[1:]):face([*a,*reversed(c)],[(113,81),(126,81),(126,86),(113,86)])
 if maid or crasher or ring:
  import runpy
- custom=runpy.run_path(os.path.join(os.path.dirname(__file__),'bridal.py' if maid else 'ring.py' if ring else 'crasher.py'),init_globals=globals())
+ custom=runpy.run_path(os.path.join(os.path.dirname(__file__),'flower.py' if flower else 'bridal.py' if maid else 'ring.py' if ring else 'crasher.py'),init_globals=globals())
  custom['model']()
 b.ops.object.mode_set(mode='OBJECT')
 mesh=b.data.meshes.new(asset+' mesh')

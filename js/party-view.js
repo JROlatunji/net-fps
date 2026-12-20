@@ -315,6 +315,7 @@ const blossomColors = [0xff659c,0xffedc9,0xffafbc,0xffce83,0xfffafa,0xe4baff];
 
 function petalBurst(game,e,strength) {
   const preview = e.preview === true;
+  const local = e.role === "flower" && game.flowerView?.root.visible && e.p === game.net.myId;
   const mat = new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,transparent:true,depthWrite:false});
   const petals = new T.InstancedMesh(petal,mat,Math.round((preview ? 58 : 132)*strength));
   // A single expanding ground line marks the actual heal boundary.
@@ -324,7 +325,7 @@ function petalBurst(game,e,strength) {
   petals.position.set(e.x,e.y,e.z);
   petals.frustumCulled = false;
   petals.instanceMatrix.setUsage(T.DynamicDrawUsage);
-  const inner = e.role === 'maid' ? new T.Mesh(ring,new T.MeshBasicMaterial({
+  const inner = e.role === 'maid' || e.role === 'flower' ? new T.Mesh(ring,new T.MeshBasicMaterial({
     color:0xff90b6,side:T.DoubleSide,transparent:true,depthWrite:false,
   })) : null;
   if (inner) rim.add(inner);
@@ -336,7 +337,7 @@ function petalBurst(game,e,strength) {
       angle:i*2.39996, delay:(i%7)*.028,
       reach:.28+.72*((i*37)%89)/88,
       height:(preview ? .65:1.1)+((i*13)%31)/30*(preview?1.02:1.85),
-      size:(preview ? .088:.22)*(.75+.64*((i*7)%17)/16)*strength,
+      size:(preview ? .088 : local ? .135 : .22)*(.75+.64*((i*7)%17)/16)*strength,
     };
   });
   const draw = k => {
@@ -374,18 +375,27 @@ function petalBurst(game,e,strength) {
 
 export function partyEffect(game, e) {
   if(e.k==='ringShot' && e.role==='flower'){
-    const flower=item('flower');
+    const flower=flyingProp('flower');
+    const yaw=Math.atan2(-e.dx,-e.dz);
+    const time=Math.min(.24,.06+e.dist*.014);
     game.scene.add(flower);
-    game.addEffect(.28,k=>{
-      const d=.35+(e.dist-.35)*k;
-      flower.position.set(e.x+d*e.dx,e.y+d*e.dy+.31*Math.sin(k*pi)-.16,e.z+d*e.dz);
-      flower.rotation.z=2*pi*k;
-    },()=>flower.removeFromParent());
+    const draw=k=>{
+      const d=lerp(Math.min(.56,e.dist),e.dist,k);
+      const side=.14*(1-k)**3;
+      flower.position.set(e.x+d*e.dx+side*Math.cos(yaw),
+        e.y+d*e.dy+.21*Math.sin(k*pi)-.13*(1-k),e.z+d*e.dz-side*Math.sin(yaw));
+      flower.rotation.set(.45*Math.sin(pi*k),yaw,-.48-1.08*k,'YXZ');
+    };
+    draw(0);
+    game.addEffect(time,draw,()=>flower.removeFromParent());
+    if(e.hit) roseHit(game,e,time);
     return;
   }
   const shot = e.k === 'ringShot',
     role = shot ? 'photo' : e.role;
   const strength = shot ? 1 : specialStats(role, e.power).size;
+  if (role === 'flower' && game.flowerView?.root.visible && e.p === game.net.myId)
+    scatterHeal(game,strength);
   if (role === 'flower' || role === 'maid') return petalBurst(game,e,strength);
   if (role === 'crasher') return beerBlast(game,e,strength);
   const group = new T.Group(),
@@ -475,9 +485,10 @@ function reel() {
 // Extract the rigid prop from the first-person bind pose, excluding the hands.
 function flyingProp(role) {
   const beer = role === 'crasher';
-  const asset = castModel(beer ? 'crasherHands' : 'maidHands');
-  if (!asset) return item(beer ? 'bottle' : 'maid');
-  const key = beer ? 'Beer' : 'Bouquet';
+  const rose = role === 'flower';
+  const asset = castModel(rose ? 'flowerHands' : beer ? 'crasherHands' : 'maidHands');
+  if (!asset) return item(rose ? 'flower' : beer ? 'bottle' : 'maid');
+  const key = rose ? 'Rose' : beer ? 'Beer' : 'Bouquet';
   if (!itemMeshes.has(key)) {
     const {geometry,material,skeleton} = asset.meshes[0];
     const stem = skeleton.bones.find(b => b.name === key);
@@ -495,7 +506,7 @@ function flyingProp(role) {
     pivot.rotation.set(0, Math.PI/2, -Math.PI/2, 'YXZ');
     const projectile = new T.Group();
     projectile.add(pivot);
-    if (!beer) {
+    if (!beer && !rose) {
       const halo = new T.Mesh(new T.RingGeometry(.121,.128,32),
         new T.MeshBasicMaterial({color:0xffaac8,side:T.DoubleSide,transparent:true,opacity:.62,depthWrite:false}));
       halo.position.y = .15;
@@ -593,4 +604,85 @@ function beerBlast(game,e,strength) {
     spray.dispose();
   });
   game.sound.sfx('boom',.65);
+}
+
+// Small petal fragments and warm sparks start when the rose reaches a target.
+function roseHit(game,e,delay) {
+  const lifetime=.31;
+  const mat=new T.MeshBasicMaterial({side:T.DoubleSide,transparent:true,depthWrite:false});
+  const burst=new T.InstancedMesh(petal,mat,e.heavy?24:16);
+  const d=Math.max(.24,e.dist-.12);
+  burst.position.set(e.x+e.dx*d,e.y+e.dy*d,e.z+e.dz*d);
+  burst.rotation.y=Math.atan2(-e.dx,-e.dz);
+  burst.visible=false;
+  const pose=new T.Object3D();
+  for(let i=0;i<burst.count;i++) burst.setColorAt(i,new T.Color(i%2?0xff647b:0xffe59e));
+  game.scene.add(burst);
+  game.addEffect(delay+lifetime,k=>{
+    const t=(k*(delay+lifetime)-delay)/lifetime;
+    if(t<0)return;
+    burst.visible=true;
+    mat.opacity=1-t*t;
+    for(let i=0;i<burst.count;i++){
+      const a=i*2.4,r=(1-(1-t)**3)*(.21+.08*(i%6));
+      pose.position.set(Math.cos(a)*r,Math.sin(a)*r-.28*t*t,.1*Math.sin(i));
+      pose.rotation.set(0,i%2?t*8:0,a-pi/2);
+      pose.scale.set(i%2?.13:.033,i%2?.16:.38,.1);
+      pose.updateMatrix();
+      burst.setMatrixAt(i,pose.matrix);
+    }
+    burst.instanceMatrix.needsUpdate=true;
+  },()=>{
+    burst.removeFromParent();
+    burst.dispose();
+    mat.dispose();
+  });
+}
+
+// Close petals fly up from the basket. The world-space heal boundary remains
+// visible to the rest of the party even when the caster is looking down.
+function scatterHeal(game,strength) {
+  const mat=new T.MeshBasicMaterial({transparent:true,depthWrite:false,side:T.DoubleSide});
+  const petals=new T.InstancedMesh(petal,mat,Math.round(36*strength));
+  const cross=new T.BoxGeometry(1,1,1);
+  const signs=new T.InstancedMesh(cross,mat,14);
+  const root=game.flowerView.root;
+  for(const mesh of [petals,signs]){
+    mesh.layers.mask=game.fpCam.layers.mask;
+    mesh.frustumCulled=false;
+    root.add(mesh);
+  }
+  for(let i=0;i<petals.count;i++) petals.setColorAt(i,new T.Color(blossomColors[i%3]));
+  for(let i=0;i<14;i++) signs.setColorAt(i,new T.Color(0x75ffa0));
+  const pose=new T.Object3D();
+  const draw=t=>{
+    mat.opacity=Math.min(1,t*8,(1-t)*4);
+    for(let i=0;i<petals.count;i++){
+      const a=i*2.4,u=Math.max(0,(t-.017*(i%9))/(1-.017*(i%9)));
+      const r=(.21+.052*(i%6))*(1-(1-u)**3);
+      pose.position.set(-.13*(1-u)+r*Math.cos(a),-.19+.48*u+.55*r*Math.sin(a),-.54-.36*u);
+      pose.rotation.set(6*u+i,4*u,a+8*u);
+      pose.scale.setScalar(.024+.008*(i%4));
+      pose.updateMatrix();
+      petals.setMatrixAt(i,pose.matrix);
+    }
+    for(let i=0;i<7;i++){
+      pose.position.set(.32*Math.cos(2.4*i),-.23+t*.45+.12*Math.sin(i*4),-1);
+      pose.rotation.set(0,0,0);
+      for(let j=0;j<2;j++){
+        pose.scale.set(j?.013:.049,j?.049:.013,.005);
+        pose.updateMatrix();
+        signs.setMatrixAt(i*2+j,pose.matrix);
+      }
+    }
+    petals.instanceMatrix.needsUpdate=signs.instanceMatrix.needsUpdate=true;
+  };
+  draw(0);
+  game.addEffect(.93,draw,()=>{
+    root.remove(petals,signs);
+    petals.dispose();
+    signs.dispose();
+    cross.dispose();
+    mat.dispose();
+  });
 }

@@ -416,7 +416,7 @@ function fireCork(world, p, input, camera=false) {
   const dist = hit ? hit.dist : wall;
   if(camera){
     chargeHits(world,p,heavy?'heavy':'light',hit?1:0);
-    world.events.push({k:'ringShot',role:p.c.role,p:p.id,x:m.x,y:m.y+eye,z:m.z,dx,dy,dz,dist,heavy});
+    world.events.push({k:'ringShot',hit:Boolean(hit),role:p.c.role,p:p.id,x:m.x,y:m.y+eye,z:m.z,dx,dy,dz,dist,heavy});
   }else world.events.push({ k: 'cork', p: p.id, hit: Boolean(hit), x: m.x + dx * dist, y: m.y + eye + dy * dist, z: m.z + dz * dist });
   const dmg = a.dmg * (p.c.cg > 0 ? KIT.courageDmg : 1);
   if (hit && damageHotdog(world.horde, hit.i, dmg, m.x, m.z, a.stagger, a.knock, world.events, p.id, camera?'camera':'cork', world.time)) {
