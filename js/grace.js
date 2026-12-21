@@ -20,21 +20,32 @@ export const MOODS = ['calm', 'panicked', 'determined', 'angry', 'shocked', 'rel
 
 export const LINES = {
   // the apartment (a safe room): the brief's line first
-  start1: ['Grace', 'Pick up the cake. Take Bryce. Don’t stop for a hotdog.', 'calm'],
+  start1: ['Grace', 'Hi everyone, it’s Grace! Thank you so much for coming to our wedding. Sorry about the boxes, we only just moved to New York and haven’t finished unpacking.', 'calm'],
   start2: ['Grace', 'Warm up on the boxes if you like. Click to swing, hold it for a big one.', 'calm'],
-  start3: ['Grace', 'Your cart guy is out the front door. Go meet him.', 'calm'],
+  start3: ['Grace', 'Here’s the plan. Jamal’s hotdog guy made our wedding cake, and it has to get to the venue on Liberty Island tonight. Jamal can’t be trusted with it alone, so you’re all going with him.', 'calm'],
   // out front, at the regular cart guy's cart (the intro, played)
-  walk1: ['Grace', 'There he is. Same spot as always.', 'calm'],
+  walk1: ['Grace', 'That’s his cart, same corner as always. Be nice, he made the cake himself.', 'calm'],
   cart1: ['Cart guy', 'The usual?'],
-  intro1: ['Grace', 'The Dog Father sent a crate? From the family?', 'shocked'],
+  intro1: ['Grace', 'Did that hotdog just move? Jamal, step away from the cart!', 'shocked'],
   intro2: ['Grace', 'They’re crawling out of the manholes! Get the cake out of here!', 'panicked'],
   reply: ['Jamal', 'Not tonight.'],
   gift: ['Cart guy', 'Seven tiers of hotdogs. My wedding gift!'],
   perfect: ['Grace', 'You had one job, and you did it.', 'relieved'],
   // the block
-  block1: ['Grace', 'Get that cake to the Canal Street gate!', 'determined'],
+  block1: ['Grace', 'Get the cart moving up the street. Whoever’s pushing can’t fight, so the rest of you keep the hotdogs off them.', 'determined'],
   jay: ['Cabbie', 'JAYWALKER!'],
-  safe2: ['Grace', "There's a laundromat at the top of the block. Red door. Get in and it shuts behind you.", 'determined'],
+  safe2: ['Grace', 'The laundromat’s right by the gate. Red door. Get in, catch your breath, and wash that sauce off.', 'calm'],
+  // the cart run and the Franken-Mass (Dec 21): fired by the director at the
+  // points named here; each teaches a rule just before it matters
+  sauce1: ['Grace', 'See that sauce stand ahead? Push the cart into it, and whoever’s pushing gets covered in sauce.', 'determined'], // nearing the first sauce checkpoint
+  sauced: ['Grace', 'Somebody’s Sauced! Sauced players can’t push any more, so someone clean, take the cart.', 'determined'], // the first player Sauced in a run
+  turn1: ['Grace', 'See them turn? Hotdogs chase the sauce on you. Whoever’s Sauced, lead them away from the cart!', 'shocked'], // a hotdog first goes for a Sauced player
+  mustard1: ['Grace', 'This stand’s mustard. Ketchup hotdogs chase tomato sauce, and mustard hotdogs chase mustard.', 'determined'], // from 6 players, nearing the first mustard checkpoint
+  mass1: ['Grace', 'What is that?! A pile of hotdogs stitched together, and it’s blocking Canal Street!', 'shocked'], // the Franken-Mass fight starts
+  mass2: ['Grace', 'It heals every time it eats a hotdog, and more keep coming up behind you. Sauced, run back down the street and drag them away. Everyone clean, hit the big one!', 'determined'], // a few seconds after mass1
+  mass3: ['Grace', 'It’s eating! Sauced, get back down the street and pull them off it!', 'panicked'], // it eats a hotdog (now and then)
+  massDown: ['Grace', 'All our Sauced are down! Get them up, or it eats everything.', 'panicked'], // a whole sauce group is down during the fight
+  mass4: ['Grace', 'It’s down! Canal Street’s open. Push the cart on to the laundromat.', 'relieved'], // it dies
   // Canal St
   canal1: ['Grace', 'Push the cake along Canal Street. Watch the market roof.', 'determined'],
   roof1: ['Grace', 'What was that noise?! A giant on the market roof. Take him down!', 'shocked'],
@@ -59,8 +70,8 @@ export const LINES = {
   ferry4: ['Grace', 'Next stop, Liberty Island!', 'relieved'],
   // Liberty Island
   island1: ['Grace', "Push the cake up to the fort. Lady Liberty deserves better than this.", 'determined'],
-  stair1: ['Grace', 'He’s on the fort balcony! North stairs, shove him off!', 'determined'],
-  boss1: ['Grace', 'The Dog Father wants that cake for the family. Take him down!', 'determined'],
+  stair1: ['Grace', 'See him on the fort balcony? That’s the Dog Father, boss of every hotdog cart in New York. North stairs, shove him off!', 'determined'],
+  boss1: ['Grace', 'He wants our cake for his family. Not tonight. Take him down!', 'determined'],
   boss2: ['Grace', "The Don called a hit! Get out of the circle!", 'shocked'],
   boss3: ['Grace', "He's sweating. Keep going.", 'determined'],
   done1: ['Grace', 'I asked for one thing.', 'angry'],
@@ -104,7 +115,10 @@ export const TIPS = {
   tipDown: ['Grace', 'You’re down! Hang on, one of them can pick you up.', 'panicked'],
   tipRevive: ['Grace', 'Someone’s down! Stand over them and hold the button to get them up.', 'panicked'],
   tipCake: ['Grace', 'They’re climbing the cake! Get right next to it and pull them off!', 'panicked'],
-  tipStay: ['Grace', 'The cake only moves with one of you right next to it. Get back to it!', 'determined'],
+  tipPush: ['Grace', 'You’re pushing, so you can’t fight. Stay on it, your team has your back.', 'calm'], // first time this player pushes the cart
+  tipSauced: ['Grace', 'You’re covered in sauce, so you can’t push any more. Hotdogs can smell you, though. That comes in handy.', 'calm'], // first time this player is Sauced
+  tipAcid: ['Grace', 'That’s acid, not mustard! It burns and slows you down. Get out of it!', 'shocked'], // first time the Franken-Mass's acid hits this player
+  tipStay: ['Grace', 'The cart only moves while someone’s pushing it. Somebody grab it!', 'determined'],
   tipDetour: ['Grace', 'While you’re on a job the cake waits, safe. Everyone back to it after.', 'calm'],
   tipCheckpoint: ['Grace', 'Checkpoint. If you all go down, you start again from here.', 'calm'],
   tipSafe: ['Grace', 'Safe room. Nothing gets in here. Catch your breath, then out the door together.', 'calm'],
