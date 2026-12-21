@@ -8,7 +8,9 @@
 // whatever is close (lights, backing off as it swings when two or more
 // close in, heavies into a crowd while it holds E, circling a Shieldbearer,
 // stepping back from the boss's ladle); mashes E when grabbed;
-// steps out of hazards. (There's no block, push, Liquid Courage or I Do.)
+// steps out of hazards. (There's no block, Liquid Courage or I Do.) On the cart run it
+// pushes the cart when it's clean, and once Sauced leads Franks off the
+// Franken-Mass.
 //
 // Bot teammates (BotTeam, below; the pause menu adds them) are the same bot
 // playing a guest in the host's world, for playtesting co-op without other
@@ -16,7 +18,7 @@
 // use their guest's special (R) once it's charged.
 
 import { BOTTLE, CORK_GUN, FIZZ } from './combat.js';
-import { BOSS, CLIMBING, PACKED, SHIELD, STAGGERED, WINDING } from './horde.js';
+import { BOSS, CLIMBING, FRANKEN, PACKED, SHIELD, STAGGERED, WINDING } from './horde.js';
 import { nextStep } from './nav.js';
 import { clearLine } from './geo.js';
 import { addPlayer, applyInput, parseInput, removePlayer, spawnState, worldEntities } from './sim.js';
@@ -25,7 +27,7 @@ import { champagne } from './party.js';
 
 const TURN = 8; // rad/s it can turn
 const MAX_PITCH = Math.PI / 2 - 0.01;
-const HZ_R = { 1: true, 2: true, 4: true }; // hazards to step out of (clouds, fire, the torch's circle)
+const HZ_R = { 1: true, 2: true, 4: true, 6: true }; // hazards to step out of (clouds, fire, the torch's circle, acid)
 
 export class Bot {
   constructor(opts = {}) {
@@ -90,7 +92,7 @@ export class Bot {
       const dx = x - me.x;
       const dz = z - me.z;
       const dist = Math.hypot(dx, dz);
-      if (kind === BOSS) boss = { x, y, z, d: dist, winding: state === WINDING };
+      if (kind === BOSS || kind === FRANKEN) boss = { x, y, z, d: dist, winding: state === WINDING };
       if (Math.abs(y - me.y) > 1.3) continue;
       if (cart && Math.hypot(x - cart.x, z - cart.z) < 2.4 && dist < biterD) {
         biterD = dist;
@@ -163,6 +165,9 @@ export class Bot {
     // Lead the bot clear of the safe-room jamb before it paths downstairs.
     if(!d.sf && d.st==='subway' && me.z>-46) goal={x:-164,y:0,z:-47};
     const atGoal = goal && Math.hypot(goal.x - me.x, goal.z - me.z) < 0.9 && Math.abs(goal.y - me.y) < 1.2;
+    // the cart run: clean and at the cart with nobody pushing, take the handle and push
+    const cartAt = d.cart ? { x: d.cart[0] / 100, z: d.cart[2] / 100 } : null;
+    if (d.st === 'block' && !d.sf && cartAt && !c.sauce && (c.push || (!d.op && Math.hypot(cartAt.x - me.x, cartAt.z - me.z) < 2.4))) out.use = true;
     if (d.hold && atGoal) {
       out.use = true;
     }
@@ -186,7 +191,9 @@ export class Bot {
     if(!d.sf && d.st==='subway' && me.z>-46) moveTo=me.z>-43.6 && Math.abs(me.x+164)>.5?{x:-164,z:me.z}:goal;
     else if (flee) moveTo = flee;
     else if (downed && !(near && nearD < 1.2)) moveTo = downed.d > 1.2 ? this.path('mate', me, downed) : null;
-    else if (d.st === 'boss' && boss) moveTo = boss.d > 2.6 ? this.path('boss', me, boss) : null;
+    else if ((d.st === 'boss' || (d.st === 'franken' && !c.sauce)) && boss) moveTo = boss.d > 2.6 ? this.path('boss', me, boss) : null;
+    // Sauced at the Franken-Mass: down the street, drawing their Franks off it
+    else if (d.st === 'franken' && c.sauce && !(near && nearD < 2.4)) moveTo = this.path('lure', me, { x: c.sauce === 2 ? 3 : -3, y: 0, z: 8 });
     else if (biter && biterD > 2.2 && !(near && nearD < 1.6)) moveTo = this.path('biter', me, biter);
     else if (lead && lead.d > 12 && !(near && nearD < 2.4)) moveTo = this.path('lead', me, lead);
     else if (!(near && nearD < 2.4 && !(d.hold && atGoal)) || this.pressOn > 0) moveTo = goal && !atGoal ? this.path('goal', me, goal) : null;

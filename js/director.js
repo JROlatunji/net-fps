@@ -17,11 +17,25 @@ import { jobs, tierCount } from './team.js';
 // standing is inside, its door shuts, the horde outside is cleared and the
 // next section waits there. The intro is played: everyone walks out to the
 // regular cart guy's cart, and that's where the hotdogs come from.
+//
+// The cart run (Jamal's design, Dec 21): someone holds E at the cart's
+// handle to push it and can't swing while they do. Sauce stands along the
+// block (level1.js STANDS) are its safe houses and checkpoints: rolling the
+// cart under one douses its pusher in that stand's sauce, and they can't push
+// again. Up to 5 players it's tomato only and half the party, rounded up, ends
+// up Sauced; from 6, tomato and mustard, a third of the party each, rounded
+// down, alternating. Sauce draws Franks of its kind (horde.js). At the gate
+// the Franken-Mass waits, fed by hotdogs running up the block behind the team;
+// the Sauced lead them off and the clean kill it. Then the laundromat, where
+// the sauce washes off.
 
 import {
   BLOCK_CART,
   BOSS_START,
   CART,
+  CART_RUN,
+  FRANKEN_START,
+  STANDS,
   CHECKPOINTS,
   CROSSWALK,
   DUMMIES,
@@ -37,7 +51,7 @@ import {
 } from './level1.js';
 import { KIT } from './combat.js';
 import {
-  BOMBER, BOSS, BRUISER, DUMMY, FRANK, KINDS, LASSO, SHIELD, WIENER,
+  BOMBER, BOSS, BRUISER, DUMMY, FRANK, FRANKEN, KETCHUP, KINDS, LASSO, MUSTARD, SHIELD, WIENER,
   clearHorde, damageHotdog, spawnHotdog,
 } from './horde.js';
 import { resetSpecials } from './specials.js';
@@ -48,15 +62,15 @@ import { clearLine } from './geo.js';
 // the walk-up's front wall is at z 44.15: out of the building is north of this
 const OUT_FRONT = 44.0;
 const WALK1_READ = 2.6; // s "There he is" stays up before the intro starts
-const CP_OF = { start: 0, block: 1, breaker: 2, canal: 3, subway: 4, hold: 5, ferry: 6, island: 7, boss: 8 };
+const CP_OF = { start: 0, block: 1, breaker: 2, canal: 3, subway: 4, hold: 5, ferry: 6, island: 7, boss: 8, franken: 9 };
 // the safe room each section starts in (the block's only after a wipe: the first time, it starts at the cart)
 const ROOM_OF = { start: 0, block: 1, canal: 2, subway: 3, ferry: 4, island: 5 };
 // the walk-up's front door stays open while you're out on the block
-const FRONT_OPEN = new Set(['walkup', 'intro', 'block', 'breaker']);
+const FRONT_OPEN = new Set(['walkup', 'intro', 'block', 'franken', 'breaker']);
 const STAIRS_SHUT = new Set(['start', 'walkup', 'intro']);
 const GATES = {
   start: [1, 1, 1, 0], intro: [1, 1, 1, 0], walkup: [1, 1, 1, 0],
-  block: [0, 1, 1, 0], breaker: [0, 1, 1, 0], canal: [0, 0, 1, 0],
+  block: [0, 1, 1, 0], franken: [0, 0, 1, 0], breaker: [0, 1, 1, 0], canal: [0, 0, 1, 0],
   subway: [0, 0, 0, 0], hold: [0, 0, 0, 0], train: [0, 0, 0, 1],
   ferry: [0, 0, 0, 1], island: [0, 0, 0, 1], boss: [0, 0, 0, 1], done: [0, 0, 0, 1],
 };
@@ -83,6 +97,42 @@ const PARTY = [0.5, 0.5, 0.7, 0.85, 1, 1.1, 1.2];
 export const party = (world) => PARTY[world.players.size] ?? world.players.size / 5;
 const CHEERS = 10; // s
 const CART_SHARE = 0.2; // of spawns that go for the cart
+const HANDLE = 1.5; // m behind the cart's middle: where its pusher stands
+const REACH = 2.6; // m from the cart's middle you can take the handle from
+const STAND_BREAK = 4; // s with nobody new after the cart reaches a stand
+const FEED = { rate: 1.5, alive: 24 };
+const FRANKEN_HP = 5000; // a clean player (STAGE_STEP.franken) // the hotdogs that run to feed the Franken-Mass (a second; at once), times party()
+
+// The sauce checkpoints for a party of n: [{ slot (STANDS), s (m along the run), sauce (1 tomato, 2 mustard) }]
+// (Solo is parked, Jamal, Dec 21: it isn't meant for one player. Alone, there
+// are no stands, and nothing comes to feed the Franken-Mass, so it can still
+// be played through. Bot teammates are for trying the real thing.)
+export function saucePlan(n) {
+  const S = n < 2 ? 0 : n < 6 ? Math.ceil(n / 2) : 2 * Math.floor(n / 3);
+  const plan = [];
+  for (let j = 1; j <= S; j++) {
+    const slot = Math.max(0, Math.min(9, Math.round((10 * j) / S) - 1));
+    plan.push({ slot, s: STANDS[slot].s, sauce: n < 6 || j % 2 ? 1 : 2 });
+  }
+  return plan;
+}
+const newRun = (world) => ({ n: world.players.size, plan: saucePlan(world.players.size), at: 0, next: 0, stand: -1 });
+// the stands this party uses are up, with their sauce's tank
+function standGates(world) {
+  const run = world.run;
+  for (const { k } of STANDS) {
+    const c = run?.plan.find((q) => q.slot === k);
+    world.gates['stand' + k] = c ? 1 : 0;
+    world.gates['ketchup' + k] = c?.sauce === 1 ? 1 : 0;
+    world.gates['mustard' + k] = c?.sauce === 2 ? 1 : 0;
+  }
+}
+const along = (at) => {
+  const f = at / CART_RUN.len;
+  return { x: CART_RUN.x0 + (CART_RUN.x1 - CART_RUN.x0) * f, z: CART_RUN.z0 + (CART_RUN.z1 - CART_RUN.z0) * f };
+};
+// behind the cart, where a restart puts everyone (and its pusher stands)
+const behind = (c, by) => ({ x: c.x - ((CART_RUN.x1 - CART_RUN.x0) / CART_RUN.len) * by, y: 0, z: c.z - ((CART_RUN.z1 - CART_RUN.z0) / CART_RUN.len) * by, yaw: 0 });
 
 export function createDirector(world, { startCp = -1, test = 0 } = {}) {
   const d = {
@@ -193,6 +243,12 @@ function enter(world, stage, { restart = false, quiet = false, room = -1, from =
   d.specialT = 10;
   d.rushT = 24;
   d.said.clear();
+  if (stage === 'start') world.run = null;
+  if (stage === 'block' && !restart) {
+    // the push starts: the stands this party uses are set, and nobody's Sauced yet
+    world.run = newRun(world);
+    for (const p of world.players.values()) p.sauce = 0;
+  }
   d.roofWaves = 0; // (the roof route's waves fired this try: a bit each)
   setGates(world, pool(d));
   // Keep the route open for the returning runners, even when defenders
@@ -221,6 +277,7 @@ function enter(world, stage, { restart = false, quiet = false, room = -1, from =
   // Preserve exact damage across section transfers and safe rooms.
   const park = {
     block: [BLOCK_CART.x, 0, BLOCK_CART.z],
+    franken: [CART_RUN.x1, 0, CART_RUN.z1],
     breaker: [0, 0, -38],
     canal: [2, 0, -52],
     subway: [-156.5, -6, -72.4],
@@ -231,6 +288,13 @@ function enter(world, stage, { restart = false, quiet = false, room = -1, from =
   }[stage];
   if (stage === 'start') world.cart = null;
   if (park) world.cart = { ...cart(...park, d.wait < 0 && stage !== 'breaker'), hp };
+  // a wipe after the cart reached a sauce stand: back to that stand, not the apartment
+  if (stage === 'block' && restart && world.run?.stand >= 0) {
+    d.wait = -1;
+    world.run.at = world.run.standAt;
+    Object.assign(world.cart, along(world.run.at), { live: true });
+    d.teleport = behind(world.cart, 3);
+  }
   else if (world.cart) {
     world.cart.live = stage === 'train';
     world.cart.moving = false;
@@ -253,6 +317,15 @@ function enter(world, stage, { restart = false, quiet = false, room = -1, from =
     for (let n = 0; n < 15; n++) d.queue.push({ kind: pickFrank(world), at: SPAWNS.block[SPAWNS.block.length - 1], aggro: true });
     d.phase = 'lull';
     d.phaseT = 0;
+  }
+  if (stage === 'franken') {
+    const i = spawnHotdog(world.horde, FRANKEN, { kind: 'walk', ...FRANKEN_START, spread: 0, yaw: Math.PI }, true, world.rand);
+    d.bossId = i >= 0 ? world.horde.id[i] : 0;
+    d.bossMax = KINDS[FRANKEN].hp;
+    d.sized = false; // (its health is set on the fight's first tick, once the party's in: STAGE_STEP.franken)
+    if (i >= 0) world.horde.hp[i] = d.bossMax;
+    d.feedAcc = 0;
+    if (!restart) world.events.push({ k: 'title', text: 'The Franken-Mass' });
   }
   if (stage === 'hold') d.timer = 90;
   if (stage === 'boss') {
@@ -333,6 +406,12 @@ function seal(world, d) {
     p.c.held = null;
     p.c.kd = 0;
   }
+  // the sauce washes off (the laundromat's the first safe room after the stands)
+  for (const p of world.players.values()) {
+    if (!p.sauce) continue;
+    p.sauce = 0;
+    world.events.push({ k: 'washed', p: p.id });
+  }
   world.events.push({ k: 'safe', room: d.room });
   world.events.push({ k: 'title', text: 'Safe room' });
   enter(world, d.after);
@@ -343,7 +422,12 @@ function cart(x, y, z, live) {
 }
 
 const HEAVY_SHARE = 1 / 16; // (a quarter, as the Foot-longs were, until the Groom's call on Dec 19)
-const pickFrank = (world) => (HEAVIES.has(pool(world.dir)) && world.rand() < HEAVY_SHARE ? BRUISER : FRANK);
+// (from 6 players, on the cart run, every Frank wears ketchup or mustard)
+const topped = (world) => world.run?.n >= 6 && (pool(world.dir) === 'block' || pool(world.dir) === 'franken');
+const pickFrank = (world) => {
+  if (HEAVIES.has(pool(world.dir)) && world.rand() < HEAVY_SHARE) return BRUISER;
+  return topped(world) ? (world.rand() < 0.5 ? KETCHUP : MUSTARD) : FRANK;
+};
 
 // A spawn point from the list, ideally 12–70 m from the nearest player and out of their sight
 function pickSpawn(world, list, standing) {
@@ -375,6 +459,9 @@ export function stepDirector(world, dt) {
   const d = world.dir;
   d.t += dt;
   if (d.explore) return;
+  // before the push, the stands follow the party's size
+  if (STAIRS_SHUT.has(d.stage)) world.run = newRun(world);
+  standGates(world);
   if (world.cart && world.cart.hp <= 0) {
     world.cart.live = false;
     world.events.push({ k: 'cartdown' });
@@ -483,10 +570,46 @@ const STAGE_STEP = {
     }
   },
   block(w, d, dt, up) {
+    if (!w.run?.n) w.run = newRun(w); // (started here: ?cp=1)
     if (d.t > 1) once(w, 'block1');
+    cartRunLines(w, d, up);
     generic(w, d, dt, up, CART_SHARE);
     roofWaves(w, d, up);
-    if (roll(w, dt, up, 0, -38)) enter(w, 'breaker');
+    if (push(w, d, dt, up)) {
+      for (const p of w.players.values()) p.c.pushing = false;
+      enter(w, 'franken');
+    }
+  },
+  // The Franken-Mass in the way onto Canal Street, fed by hotdogs running up
+  // the block behind the team (onEvent: its death opens the way)
+  franken(w, d, dt, up) {
+    if (!w.run?.n) {
+      // (started here, ?cp=9: the party arrives Sauced as the plan says)
+      w.run = newRun(w);
+      w.run.at = CART_RUN.len;
+      const ps = [...w.players.values()];
+      w.run.plan.forEach((q, j) => ps[j] && (ps[j].sauce = q.sauce));
+      w.run.next = w.run.plan.length;
+    }
+    if (!d.sized && w.players.size) {
+      // 5,000 for each clean player: about a minute of the clean ones hitting
+      // it, with the Sauced keeping its food away. (Jamal's sheet says 850:
+      // the party, at about 75 damage a second each, had that down in 4 s
+      // with two players, before a single hotdog reached it.)
+      d.sized = true;
+      const clean = [...w.players.values()].filter((p) => !p.sauce).length;
+      d.bossMax = FRANKEN_HP * Math.max(1, clean);
+      const i = slotOf(w.horde, d.bossId);
+      if (i >= 0) w.horde.hp[i] = d.bossMax;
+    }
+    if (d.t > 1.5) once(w, 'mass1');
+    if (d.t > 8) once(w, 'mass2');
+    // a whole sauce group down: its kind feeds the Franken-Mass freely
+    for (const sauce of [1, 2]) {
+      const group = up.length ? [...w.players.values()].filter((p) => p.sauce === sauce) : [];
+      if (group.length && group.every((p) => p.c.down) && w.time - (d.lastSay.massDown ?? -99) > 30) say(w, 'massDown');
+    }
+    feed(w, d, dt, up);
   },
   // The cake is at the gate: everyone to the laundromat, and Canal Street
   // after it. (There's no power to restore any more: no blackout, no breaker,
@@ -640,6 +763,18 @@ export function onEvent(world, e) {
       drink(world, groom.id, 'shot', 'Topper lost');
     }
     enter(world, 'done');
+  } else if (e.k === 'kill' && e.kind === FRANKEN && d.stage === 'franken' && world.cart.hp > 0) {
+    killAll(world, 'boom');
+    world.events.push({ k: 'title', text: 'Canal Street is open' });
+    say(world, 'mass4');
+    cheers(world);
+    // (a wipe on the way to the laundromat now starts by the gate, not at the Franken-Mass again)
+    world.checkpoint = CP_OF.breaker;
+    world.savedCake = world.cart.hp;
+    goSafe(world, 2, 'canal');
+  } else if (e.k === 'devour' && d.stage === 'franken') {
+    // (now and then, not every bite)
+    if (world.time - (d.lastSay.mass3 ?? -99) > 25 && d.said.has('mass2')) say(world, 'mass3');
   } else if (e.k === 'torch') {
     if (world.time - (d.lastSay.boss2 ?? -99) > 20) say(world, 'boss2');
   } else if (e.k === 'down') {
@@ -802,6 +937,104 @@ function roll(w, dt, up, x, z) {
   return k === 1;
 }
 
+// The cart run: whoever holds E at the handle pushes (clean players only);
+// the cart stops at each sauce stand in the plan and douses its pusher. With
+// nobody clean left standing, anyone next to it moves it at half speed.
+// True once it's at the end of the street.
+function push(w, d, dt, up) {
+  const c = w.cart;
+  const run = w.run;
+  const can = (p) =>
+    !p.c.down && !p.c.held && !(p.c.kd > 0) && !p.sauce && p.c.useHeld &&
+    Math.hypot(p.m.x - c.x, p.m.z - c.z) <= REACH && Math.abs(p.m.y - c.y) < 1.5;
+  let op = c.op ? w.players.get(c.op) : null;
+  if (op && !can(op)) op = null;
+  if (!op) {
+    let best = Infinity;
+    for (const p of up) {
+      const dist = Math.hypot(p.m.x - c.x, p.m.z - c.z);
+      if (can(p) && dist < best) {
+        best = dist;
+        op = p;
+      }
+    }
+  }
+  c.op = op ? op.id : null;
+  for (const p of w.players.values()) p.c.pushing = p === op;
+  const clean = up.some((p) => !p.sauce);
+  const speed = op ? CART.speed : !clean && up.some((p) => near(p, c, CART.near, 2)) ? CART.speed / 2 : 0;
+  const last = run.next >= run.plan.length;
+  const stop = last ? CART_RUN.len : Math.min(CART_RUN.len, run.plan[run.next].s);
+  c.moving = speed > 0 && run.at < stop;
+  if (c.moving) {
+    run.at = Math.min(stop, run.at + speed * dt);
+    Object.assign(c, along(run.at));
+    c.yaw = Math.atan2(-(CART_RUN.x1 - CART_RUN.x0), -(CART_RUN.z1 - CART_RUN.z0));
+    if (op) {
+      const h = behind(c, HANDLE);
+      op.m.x = h.x;
+      op.m.z = h.z;
+      op.m.vx = op.m.vz = 0;
+    }
+  }
+  if (!last && run.at >= stop) stand(w, d, run, op);
+  return run.at >= CART_RUN.len && run.next >= run.plan.length;
+}
+
+// Grace on the cart run: the first stand coming up, the first mustard one
+// (from 6 players), and the first time hotdogs turn for someone Sauced
+function cartRunLines(w, d, up) {
+  const run = w.run;
+  const q = run.plan[run.next];
+  if (q && Math.min(CART_RUN.len, q.s) - run.at < 10) {
+    if (run.next === 0 && !run.saidStand) {
+      run.saidStand = true;
+      say(w, 'sauce1');
+    }
+    if (q.sauce === 2 && !run.saidMustard && !run.plan.slice(0, run.next).some((p) => p.sauce === 2)) {
+      run.saidMustard = true;
+      say(w, 'mustard1');
+    }
+  }
+  if (w.horde.lured && !run.saidTurn && up.some((p) => p.sauce)) {
+    run.saidTurn = true;
+    say(w, 'turn1');
+  }
+}
+
+// The cart rolls in under a sauce stand: its pusher is Sauced, and it's the checkpoint
+function stand(w, d, run, op) {
+  const q = run.plan[run.next++];
+  run.stand = q.slot;
+  run.standAt = run.at;
+  w.savedCake = w.cart.hp;
+  d.cheers = Math.max(d.cheers, STAND_BREAK);
+  w.events.push({ k: 'stand', slot: q.slot, sauce: q.sauce, x: w.cart.x, y: 0, z: w.cart.z });
+  if (op) {
+    op.sauce = q.sauce;
+    op.c.pushing = false;
+    w.cart.op = null;
+    w.events.push({ k: 'sauced', p: op.id, sauce: q.sauce, x: op.m.x, y: op.m.y, z: op.m.z });
+    if (!run.saidSauced) {
+      run.saidSauced = true;
+      say(w, 'sauced');
+    }
+  }
+}
+
+// The fight's hotdogs: from behind the team, running for the Franken-Mass
+function feed(w, d, dt, up) {
+  if (!up.length || d.cheers > 0 || w.players.size < 2) return;
+  const want = Math.round(FEED.alive * party(w));
+  d.feedAcc = (d.feedAcc ?? 0) + FEED.rate * party(w) * dt;
+  while (d.feedAcc >= 1) {
+    d.feedAcc -= 1;
+    if (w.horde.alive + d.queue.length >= want) break;
+    const kind = w.run?.n >= 6 ? ((d.feedN = (d.feedN ?? 0) + 1) % 2 ? KETCHUP : MUSTARD) : FRANK;
+    d.queue.push({ kind, at: pickSpawn(w, SPAWNS.franken, up), aggro: true, tgt: 3 });
+  }
+}
+
 // A detour starts: Grace says what it is and where (the train's and the
 // ferry's engines are in her stage lines, said once the fade has lifted)
 function call(w, a) {
@@ -960,11 +1193,13 @@ export function packDirector(world) {
   const d = world.dir;
   const c = world.cart;
   let boss = 0;
-  if (d.stage === 'boss') {
+  if (d.stage === 'boss' || d.stage === 'franken') {
     const i = slotOf(world.horde, d.bossId);
-    const max = d.bossMax ?? KINDS[BOSS].hp;
-    boss = i >= 0 ? [Math.ceil(world.horde.hp[i]), max] : [0, max];
+    const max = d.bossMax ?? KINDS[d.stage === 'boss' ? BOSS : FRANKEN].hp;
+    boss = i >= 0 ? [Math.ceil(world.horde.hp[i]), max, d.stage === 'franken' ? 1 : 0] : [0, max, d.stage === 'franken' ? 1 : 0];
   }
+  const run = world.run;
+  const nextQ = run && run.next < run.plan.length ? run.plan[run.next] : null;
   return {
     st: d.stage,
     clingers: c?.live ? world.horde.tgt.some((v, i) => v === 2 && world.horde.on[i]) : false,
@@ -995,6 +1230,9 @@ export function packDirector(world) {
         ]
       : 0,
     boss,
+    // the cart run: [m pushed, stands reached, stands in all, m to the next, its sauce]
+    run: run && d.stage === 'block' ? [Math.round(run.at * 10) / 10, run.next, run.plan.length, nextQ ? Math.max(0, Math.round(Math.min(CART_RUN.len, nextQ.s) - run.at)) : 0, nextQ?.sauce ?? 0] : 0,
+    op: c?.op ?? 0,
     ph: d.phase,
     goal: goalOf(world),
     hold: d.tasks.some((a) => a.p < 1 && a.j !== 1) ? 1 : 0,
@@ -1028,6 +1266,7 @@ function goalOf(world) {
       if (a) return a.at;
       return c && d.stage !== 'done' ? [c.x, c.y, c.z] : null;
     }
+    case 'franken':
     case 'boss': {
       const i = slotOf(world.horde, d.bossId);
       return i >= 0 ? [world.horde.x[i], world.horde.y[i], world.horde.z[i]] : null;

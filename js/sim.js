@@ -306,8 +306,9 @@ export function applyInput(world, id, input) {
     drink(world, input.gift, 'sip', 'Fast detour reward');
   }
   p.skSeen = input.sk; // (the old intro's skip: nothing to skip now)
-  p.m.k = ((profiles[p.c.role]?.[1] ?? PLAYER.walk) / PLAYER.walk);
-  p.m.h = p.c.down || p.c.held || p.c.kd > 0 ? 1 : 0;
+  p.m.k = ((profiles[p.c.role]?.[1] ?? PLAYER.walk) / PLAYER.walk) * (p.c.slow > 0 ? 0.5 : 1);
+  // (pushing the cart: the cart moves you, director.js)
+  p.m.h = p.c.down || p.c.held || p.c.kd > 0 || p.c.pushing ? 1 : 0;
   p.m = stepPlayer(p.m, input);
   stepCombat(world, p, input);
   flushEvents(world);
@@ -350,8 +351,14 @@ export function tickWorld(world, dt) {
       return true;
     },
   } : null;
+  // the Franken-Mass, for the hotdogs running to feed it (and what eating heals it up to)
+  const fi = world.dir.stage === 'franken' ? slotOf(world.horde, world.dir.bossId) : -1;
+  const feed = fi >= 0 ? { x: world.horde.x[fi], y: world.horde.y[fi], z: world.horde.z[fi], id: 'feed', hurt: () => false } : null;
   stepHorde(world.horde, {
     party: party(world),
+    feed,
+    frankenMax: world.dir.bossMax,
+    plainLure: world.run && world.run.n < 6 ? 1 : 0, // (up to 5 players: tomato draws every Frank)
     readable: world.readable,
     players: targets,
     cart: cartTarget,
@@ -390,7 +397,7 @@ export function tickWorld(world, dt) {
   if (c?.live) {
     const h = world.horde;
     for (const p of up) {
-      if (!p.c.useHeld || p.c.held || Math.hypot(p.m.x - c.x, p.m.y - c.y, p.m.z - c.z) > 3) continue;
+      if (!p.c.useHeld || p.c.held || p.c.pushing || Math.hypot(p.m.x - c.x, p.m.y - c.y, p.m.z - c.z) > 3) continue;
       for (let i = 0; i < h.used; i++)
         if (h.on[i] && h.tgt[i] === 2) {
           h.tgt[i] = 0;
@@ -417,7 +424,7 @@ export function tickWorld(world, dt) {
 function target(world, p) {
   const { m, c } = p;
   return {
-    id: p.id, x: m.x, y: m.y, z: m.z, yaw: m.yaw, down: Boolean(c.down || c.cloak > 0), held: Boolean(c.held), air: !m.g,
+    id: p.id, x: m.x, y: m.y, z: m.z, yaw: m.yaw, down: Boolean(c.down || c.cloak > 0), held: Boolean(c.held), air: !m.g, sauce: p.sauce || 0,
     hurt: (dmg, fx, fz, kind, unblockable = false) => hurt(world, p, Math.round(dmg * TOUGH[Math.min(4, world.players.size)]), fx, fz, unblockable),
     grab: (kind, id) => {
       if (c.down || c.held) return false;
@@ -449,6 +456,13 @@ function stepHazards(world, dt) {
       for (const p of world.players.values()) {
         if (p.c.down) continue;
         if (Math.hypot(p.m.x - z.x, p.m.z - z.z) <= z.r && Math.abs(p.m.y - z.y) < 2) p.c.dot += z.dps * dt;
+      }
+    } else if (z.k === 'acid') {
+      // the Franken-Mass's spit: burns and slows while you stand in it
+      for (const p of world.players.values()) {
+        if (p.c.down || Math.hypot(p.m.x - z.x, p.m.z - z.z) > z.r || Math.abs(p.m.y - z.y) >= 2) continue;
+        p.c.dot += z.dps * dt;
+        p.c.slow = Math.max(p.c.slow || 0, z.slow);
       }
     } else if (z.k === 'chili' && z.t <= 0 && !z.done) {
       z.done = true;
@@ -486,7 +500,11 @@ function stepPlayers(world, dt) {
     }
     if (c.cloak > 0) c.cloak = c.down ? 0 : Math.max(0, c.cloak - dt);
     if (c.kd > 0) c.kd = Math.max(0, c.kd - dt);
-    if (c.down) continue;
+    if (c.slow > 0) c.slow = Math.max(0, c.slow - dt);
+    if (c.down) {
+      c.pushing = false;
+      continue;
+    }
     if (c.held) {
       const i = slotOf(h, c.held.id);
       if (i < 0 || h.state[i] !== 6 /* HOLDING */) {
@@ -590,7 +608,7 @@ function flushEvents(world) {
 
 // Hazards as numbers: [code, x, y, z (cm), r (cm), t, life (ms)] each. (Code 2
 // was Sizzle's fire, gone on Dec 19, as were the Sniper's lasers.)
-const HZ = { cloud: 1, chili: 3, torch: 4, shock: 5 };
+const HZ = { cloud: 1, chili: 3, torch: 4, shock: 5, acid: 6 };
 export const HAZARD_CODES = HZ;
 function packHazards(world) {
   const a = [];
@@ -609,7 +627,7 @@ export function worldEntities(world, ids = null) {
   for (const [id, p] of world.players) {
     if (ids && !ids.has(id)) continue;
     out[id] = p.m;
-    out[`c:${id}`] = { ...packCombat(p.c), gifts: p.gifts || 0, back: p.c.down ? Math.ceil(15 - p.c.down) : 0 };
+    out[`c:${id}`] = { ...packCombat(p.c), gifts: p.gifts || 0, back: p.c.down ? Math.ceil(15 - p.c.down) : 0, sauce: p.sauce || 0, push: p.c.pushing ? 1 : 0, slow: p.c.slow > 0 ? 1 : 0 };
   }
   out['h:0'] = { a: packHorde(world.horde) };
   const since = world.time - EVENT_SENT;

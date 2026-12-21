@@ -30,6 +30,13 @@ export const WIENER = 5;
 export const BOMBER = 6;
 export const BOSS = 9;
 export const DUMMY = 10;
+// The cart run (Level 1's first beat, Jamal, Dec 21): Franks topped with
+// ketchup or mustard, drawn to players Sauced with theirs, and the Franken-Mass
+export const KETCHUP = 11;
+export const MUSTARD = 12;
+export const FRANKEN = 13;
+export const isFrank = (kind) => kind === FRANK || kind === KETCHUP || kind === MUSTARD;
+export const SAUCE_PULL = 12; // m: a Sauced player draws Franks of their sauce from this close
 export const KINDS = [
   { name: 'Frank', hp: 100, run: 6, reach: 1.2, dmg: 8, windup: 0.45, radius: 0.32, height: 1.8 },
   null, // (the Foot-long)
@@ -45,6 +52,10 @@ export const KINDS = [
   { name: 'The Dog Father', hp: 6000, run: 2.5, reach: 3, dmg: 20, windup: 0.6, radius: 0.9, height: 3.6, boss: true },
   // (ten Franks' worth: it breaks, then comes back where it stood after DUMMY_RESPAWN)
   { name: 'Dummy', hp: 1000, run: 0, reach: 0, dmg: 0, windup: 1, radius: 0.35, height: 1.8 },
+  { name: 'Ketchup Frank', hp: 100, run: 6, reach: 1.2, dmg: 8, windup: 0.45, radius: 0.32, height: 1.8 },
+  { name: 'Mustard Frank', hp: 100, run: 6, reach: 1.2, dmg: 8, windup: 0.45, radius: 0.32, height: 1.8 },
+  // the mini-boss at the Canal Street gate: eats hotdogs (never players), +150 each
+  { name: 'The Franken-Mass', hp: 850, run: 2.2, reach: 4.5, dmg: 25, windup: 0.7, radius: 1.1, height: 3.2, boss: true },
 ];
 export const DUMMY_RESPAWN = 4; // s from a practice dummy breaking to it standing there again
 const SHAMBLE = 1.2; // m/s before it spots you
@@ -90,7 +101,7 @@ export function createHorde() {
     kind: new Uint8Array(CAP),
     state: new Uint8Array(CAP),
     aggro: new Uint8Array(CAP), // already knows where you are (rushes, or once hit)
-    tgt: new Uint8Array(CAP), // 0: players; 1: the cart
+    tgt: new Uint8Array(CAP), // 0: players; 1: the cart; 2: clinging to it; 3: off to feed the Franken-Mass
     x: f32(), y: f32(), z: f32(), yaw: f32(), vy: f32(),
     kx: f32(), kz: f32(), // knockback velocity, decays
     px: f32(), pz: f32(), // how far the crowd shoved it last tick (separate)
@@ -227,7 +238,7 @@ export function damageHotdog(h, i, dmg, fromX, fromZ, stagger, knock, events, by
     if (cause !== 'heavy' && cause !== 'push' && cause !== 'pop') stagger = 0;
     knock *= 0.3;
   }
-  if (kind === BOSS) {
+  if (KINDS[kind].boss) {
     stagger = 0;
     knock = 0;
   }
@@ -338,6 +349,7 @@ export function rayHotdog(h, ox, oy, oz, dx, dy, dz, range) {
 export function stepHorde(h, ctx) {
   const { players, dt, events } = ctx;
   h.clock += dt;
+  h.lured = false; // (any hotdog drawn by sauce this tick: Grace's line, director.js)
   buildGrid(h, ctx.bounds);
   const [minX, maxX, minZ, maxZ] = ctx.bounds;
   // attack slots: only so many hotdogs wind up on one player at once (the rest wait their turn)
@@ -387,11 +399,31 @@ export function stepHorde(h, ctx) {
     let target = null;
     let best = Infinity;
     let tid = '';
-    if (h.tgt[i] && ctx.cart) {
+    // sauce first: a Frank goes for a Sauced player of its sauce within
+    // SAUCE_PULL, over the cart, the Franken-Mass and everyone else
+    const lure = isFrank(kind) && h.tgt[i] !== 2 ? (kind === KETCHUP ? 1 : kind === MUSTARD ? 2 : (ctx.plainLure ?? 0)) : 0;
+    if (lure) {
+      for (const p of players) {
+        if (p.down || p.sauce !== lure) continue;
+        const d = Math.hypot(p.x - h.x[i], (p.y - h.y[i]) * 2, p.z - h.z[i]);
+        if (d < SAUCE_PULL && d < best) {
+          best = d;
+          target = p;
+          tid = p.id;
+        }
+      }
+    }
+    if (target) {
+      h.lured = true; // (drawn off by sauce)
+    } else if (h.tgt[i] === 3 && ctx.feed) {
+      // a feeder: off to the Franken-Mass, to be eaten
+      target = ctx.feed;
+      tid = 'feed';
+    } else if ((h.tgt[i] === 1 || h.tgt[i] === 2) && ctx.cart) {
       target = ctx.cart;
       tid = 'cart';
       // Cling to a passing cart until pulled off, killed or staggered.
-      if(kind===FRANK && h.state[i]!==STAGGERED && Math.abs(h.y[i]-target.y)<1.3 &&
+      if(isFrank(kind) && h.state[i]!==STAGGERED && Math.abs(h.y[i]-target.y)<1.3 &&
           Math.hypot(h.x[i]-target.x,h.z[i]-target.z)<2.25) {
         h.tgt[i]=2;
         h.x[i]=target.x+Math.cos(i*2.4)*.86;

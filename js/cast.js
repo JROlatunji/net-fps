@@ -43,6 +43,8 @@ export const CAST_FILES = {
   lasso: 'LinkLasso',
   wiener: 'WienerDog',
   dogfather: 'DogFather',
+  // the Franken-Mass, Level 1's mini-boss at the Canal Street gate (FrankenMass-Complete.zip, Dec 21)
+  franken: 'FrankenMass',
   // the Sauerkraut Bomber (Sauerkraut-Bomber.zip)
   bomber: 'SauerkrautBomber',
   // the Groom's own first-person arm, bottle (Last-Call-First-Person.zip)
@@ -312,7 +314,8 @@ export class CastCrowd {
       }
     }
     const g = 1 + glow * 3;
-    _glow.setRGB(g, g, g);
+    const t = this.tint;
+    _glow.setRGB(g * (t?.[0] ?? 1), g * (t?.[1] ?? 1), g * (t?.[2] ?? 1));
     for (const mesh of this.meshes) mesh.setColorAt(i, _glow);
   }
 

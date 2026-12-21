@@ -14,11 +14,18 @@
 //     every 30 s. (Until Dec 19 also two Sizzles at half health: the Groom
 //     removed Sizzle and the Mustard Sniper.)
 //
+//   The Franken-Mass (Level 1's mini-boss at the Canal Street gate, from
+//     Jamal's concept sheet, Dec 21): a tentacle lash all round it (25), acid
+//     spit (a puddle that burns and slows: plain acid, never sauce), and it
+//     eats every hotdog that gets to it, +150 health each once it has them
+//     down (1.5 s). It never eats players.
+//     It keeps near the gate it guards.
+//
 // stepSpecial returns the speed to move at this tick, or -1 to leave the
 // hotdog to the ordinary chase-and-hit rules.
 
 import {
-  BOMBER, BOSS, CHASING, CLIMBING, FRANK, HOLDING, KINDS, LASSO, LEAPING, RECOVERING,
+  BOMBER, BOSS, CHASING, CLIMBING, DUMMY, FRANK, FRANKEN, HOLDING, KINDS, LASSO, LEAPING, RECOVERING,
   SHAMBLING, STAGGERED, WIENER, WINDING, removeHotdog, sees,
 } from './horde.js';
 
@@ -34,6 +41,17 @@ export const BOSS_MOVES = {
   torch: { windup: 0.8, dmg: 80, r: 5, warn: 2, every: 25 },
   summon: { n: 20, every: 30 },
 };
+export const FRANKEN_MOVES = {
+  // (wind-ups from its Import.md: the lash lands at 0.667 s, the acid comes
+  // out from 0.625 s, the devour heals at 1.542 s)
+  lash: { windup: 0.667, dmg: 25, r: 4.5, every: 2.6 },
+  spit: { windup: 0.8, r: 2, life: 5, dps: 8, slow: 2, every: 6, min: 5, max: 18 },
+  devour: { r: 5, heal: 150, windup: 1.542 }, // (r: its tentacles' reach)
+  guard: 10, // m from its spot it will go after anyone
+};
+const LASH = 5;
+const SPIT = 6;
+const DEVOUR = 7;
 const SWIPE = 1;
 const SLAM = 2;
 const SPRAY = 3;
@@ -58,6 +76,7 @@ export function stepSpecial(h, i, ctx, target, dist, sameLevel, tx, tz) {
     case WIENER: return wiener(h, i, ctx, target, dist, sameLevel, tx, tz);
     case BOMBER: return bomber(h, i, ctx, target, dist, sameLevel);
     case BOSS: return boss(h, i, ctx, target, dist, sameLevel);
+    case FRANKEN: return franken(h, i, ctx, target, dist, sameLevel);
     default: return -1;
   }
 }
@@ -300,6 +319,83 @@ function boss(h, i, ctx, target, dist, sameLevel) {
   }
   if (sameLevel && dist <= 2.5) return 0; // (close enough: stand and loom)
   return KINDS[BOSS].run;
+}
+
+function franken(h, i, ctx, target, dist, sameLevel) {
+  const { dt, events } = ctx;
+  const M = FRANKEN_MOVES;
+  let s = bossState.get(h.id[i]);
+  if (!s) {
+    s = { lash: 1.5, spit: 3, meal: 0, hx: h.x[i], hz: h.z[i] };
+    bossState.set(h.id[i], s);
+  }
+  s.lash -= dt;
+  s.spit -= dt;
+  const at = { x: h.x[i], y: h.y[i], z: h.z[i] };
+  const max = ctx.frankenMax ?? KINDS[FRANKEN].hp;
+
+  if (h.state[i] === WINDING) {
+    h.t[i] -= dt;
+    if (h.t[i] > 0) return 0;
+    const move = h.aux[i];
+    h.aux[i] = 0;
+    h.state[i] = RECOVERING;
+    h.t[i] = 0.6;
+    if (move === DEVOUR) {
+      h.hp[i] = Math.min(max, h.hp[i] + s.meal * M.devour.heal);
+      events.push({ k: 'healed', id: h.id[i], n: s.meal, x: at.x, y: at.y, z: at.z });
+      s.meal = 0;
+    } else if (move === LASH) {
+      events.push({ k: 'lash', id: h.id[i], x: at.x, y: at.y, z: at.z });
+      for (const p of ctx.players) {
+        if (p.down || Math.abs(p.y - at.y) > 1.5 || Math.hypot(p.x - at.x, p.z - at.z) > M.lash.r) continue;
+        p.hurt(M.lash.dmg, at.x, at.z, FRANKEN);
+      }
+    } else if (move === SPIT) {
+      events.push({ k: 'spit', id: h.id[i], x: s.sx, y: s.sy, z: s.sz });
+      ctx.hazards.push({ k: 'acid', x: s.sx, y: s.sy, z: s.sz, fx: at.x, fy: at.y + 2.5, fz: at.z, r: M.spit.r, t: M.spit.life, life: M.spit.life, dps: M.spit.dps, slow: M.spit.slow });
+    }
+    return 0;
+  }
+  if (h.state[i] === RECOVERING) {
+    h.t[i] -= dt;
+    if (h.t[i] <= 0) h.state[i] = CHASING;
+    return 0;
+  }
+  if (h.state[i] !== CHASING && h.state[i] !== SHAMBLING) return -1;
+  h.state[i] = CHASING;
+  const wind = (move, t) => {
+    h.state[i] = WINDING;
+    h.aux[i] = move;
+    h.t[i] = t;
+    events.push({ k: 'bosswind', id: h.id[i], move });
+    return 0;
+  };
+  // devour first: it grabs every hotdog that's got to it and eats them, +150 each once they're down
+  for (let j = 0; j < h.used; j++) {
+    if (j === i || !h.on[j] || h.state[j] === CLIMBING) continue;
+    const kind = h.kind[j];
+    if (kind === DUMMY || KINDS[kind].boss) continue;
+    if (Math.hypot(h.x[j] - at.x, h.z[j] - at.z) > M.devour.r + KINDS[kind].radius || Math.abs(h.y[j] - at.y) > 2) continue;
+    events.push({ k: 'devour', id: h.id[i], eaten: h.id[j], kind, x: h.x[j], y: h.y[j], z: h.z[j] });
+    removeHotdog(h, j);
+    s.meal++;
+  }
+  if (s.meal) return wind(DEVOUR, M.devour.windup);
+  if (!isPlayer(target)) return 0;
+  if (s.lash <= 0 && sameLevel && dist <= M.lash.r - 0.5) {
+    s.lash = M.lash.every;
+    return wind(LASH, M.lash.windup);
+  }
+  if (s.spit <= 0 && dist >= M.spit.min && dist <= M.spit.max) {
+    s.spit = M.spit.every;
+    Object.assign(s, { sx: target.x, sy: target.y, sz: target.z });
+    return wind(SPIT, M.spit.windup);
+  }
+  // it guards its spot: it won't follow anyone far from it
+  if (Math.hypot(target.x - s.hx, target.z - s.hz) > M.guard) return 0;
+  if (sameLevel && dist <= 2.6) return 0;
+  return KINDS[FRANKEN].run;
 }
 
 // (a new level: forget the boss's cooldowns)

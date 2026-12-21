@@ -22,6 +22,8 @@ const LOOK = {
   wall: { t: 'concrete', s: 3 }, mbox: { t: 'cardboard', s: 0.8 },
   table: { t: 'wood', s: 1.5 }, couch: { c: '#6a2a2a' }, shelf: { t: 'wood', s: 1.5 }, bed: { c: '#c8c0b0' },
   vent: { t: 'steel', s: 1 }, tank: { t: 'wood', s: 2 }, barricade: { t: 'plywood', s: 4 },
+  // the sauce stands (the cart run's safe houses): a green shed over the road, a tank of its sauce on top
+  standpost: { c: '#2f6b3a' }, standroof: { c: '#3c7f47' }, ketchuptank: { c: '#c4281c' }, mustardtank: { c: '#e8bd1c' },
   dumpster: { c: '#2c5a35' }, trash: { c: '#18181a' }, crates: { t: 'crate', s: 0.8 },
   shopfront: { c: '#1c2a38' }, cellar: { t: 'brick', s: 2 }, shopfloor: { t: 'lino', s: 2 },
   counter: { c: '#c8c0b0' }, fridge: { c: '#e8ece8', e: '#304030' }, breaker: { c: '#6a6e70' }, boiler: { c: '#7a4a2a' },
@@ -623,6 +625,11 @@ export class Scenery {
       const Z = z / 100;
       const R = r / 100;
       const left = life > 0 ? t / life : 0; // 1 → 0
+      if (code !== 6) {
+        slot.ring.material.color.set(0xff3020);
+        slot.disc.material.color.set(0xff3020);
+        slot.disc.material.opacity = 0.25;
+      }
       if (code === 1) { // a sauerkraut cloud (a sour yellow-green)
         slot.cyl.visible = true;
         slot.cyl.material.color.set(0xc8cf6a);
@@ -640,6 +647,16 @@ export class Scenery {
         slot.ring.scale.setScalar(R);
         slot.disc.scale.setScalar(R * (1 - left));
         slot.ring.material.opacity = 0.5 + Math.sin(time * 18) * 0.3;
+      } else if (code === 6) { // the Franken-Mass's acid: a burning green puddle
+        slot.disc.visible = slot.ring.visible = true;
+        slot.disc.material.color.set(0x7cff2e);
+        slot.ring.material.color.set(0x7cff2e);
+        slot.disc.position.set(X, Y, Z);
+        slot.ring.position.set(X, Y + 0.01, Z);
+        slot.disc.scale.setScalar(R);
+        slot.ring.scale.setScalar(R);
+        slot.disc.material.opacity = 0.35 * Math.min(1, left * 4) + Math.sin(time * 9 + n) * 0.05;
+        slot.ring.material.opacity = 0.6 * Math.min(1, left * 4);
       } else if (code === 5) { // the slam's shockwave
         slot.ring.visible = true;
         slot.ring.position.set(X, Y, Z);

@@ -130,6 +130,8 @@ export function createCombat(char) {
     swings: 0, // swings started (for the view's swoosh, even when nothing's hit)
     held: null, // { kind: 'lasso' | 'pin', id (the hotdog's), mash }
     kd: 0, // s left knocked down (the sniper, a taxi)
+    pushing: false, // at the cart's handle, pushing it (director.js): no attacks
+    slow: 0, // s left slowed (the Franken-Mass's acid)
     useHeld: false, // E held now
     usePresses: 0, // E presses so far (the director counts them)
     dot: 0, // damage over time not yet dealt (clouds, fire, a pin)
@@ -160,6 +162,13 @@ export function stepCombat(world, p, input) {
     c.charge = 0;
     c.atk = input.atk;
     if (usePressed && ++c.held.mash >= KIT.mash) breakFree(world, p);
+    return;
+  }
+  // pushing the cart: no attacks (Jamal, Dec 21)
+  if (c.pushing) {
+    c.act = NONE;
+    c.charge = 0;
+    c.atk = input.atk;
     return;
   }
   // knocked down: nothing until you're up

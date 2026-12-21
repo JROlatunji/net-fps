@@ -53,7 +53,7 @@ const _airOut = new THREE.Color(AIR_OUT[0]);
 const SKY = { on: 1.6, out: 1.25 };
 const HITSTOP = 0.075; // s, on this player's screen only (the shared sim keeps going)
 const MAX_DOGS = 256; // (of each kind)
-const DOG_KINDS = 11; // Frank … the Chili Dogfather, and the practice dummy
+const DOG_KINDS = 14; // Frank … the Chili Dogfather, the practice dummy, the topped Franks and the Franken-Mass
 const MAX_CHUNKS = 600;
 const CONFETTI_COLORS = ['#f4efe4', '#f2c6cf', '#d9b547', '#7ad1e8', '#d94a7a'];
 // The hotdog kinds drawn with the Wedding Roster models (cast.js), by kind
@@ -68,6 +68,10 @@ const DOG_MODELS = {
   5: { id: 'wiener' },
   6: { id: 'bomber' },
   9: { id: 'dogfather' },
+  // the cart run's Franks, topped with ketchup or mustard: the Frank, tinted
+  11: { id: 'frank', tint: [1.35, 0.42, 0.36] },
+  12: { id: 'frank', tint: [1.4, 1.15, 0.3] },
+  13: { id: 'franken' },
 };
 // The Wedding Roster hotdogs (cast.js, Dec 19). For each: its clips (walk,
 // attack, and a wind-up, a hold or an event's clip where it has one), where
@@ -93,6 +97,13 @@ const CAST_DOGS = {
   // so it bursts (0.75 s in, when its cloud comes out) as the sim's does; the
   // rest of the Burst plays where it was once it's gone (see popBomber)
   bomber: { walk: 'Walk', attack: 'Burst', hit: 0.75, burst: 'Burst', feet: FEET },
+  // the Franken-Mass (its Import.md): the lash lands 0.667 s in; the spit's
+  // acid comes out from 0.625 s; the devour heals at 1.542 s. The sim's
+  // wind-ups are set to these (specials.js FRANKEN_MOVES), so they play at 1x.
+  franken: {
+    walk: 'Walk', attack: 'TentacleLash', hit: 0.667, windup: 0.667, spit: 'AcidSpit', devour: 'Devour',
+    feet: ['Stride0.L.03', 'Stride0.R.03', 'Stride2.L.03', 'Stride2.R.03'],
+  },
 };
 const CAST_MAX_RATE = 3; // a walk plays at most this fast; past it the feet slide
 const LOOPED = new Set(['idle', 'walk', 'wind', 'hold']);
@@ -509,10 +520,10 @@ export class Game {
     this.dogKinds = Array.from({ length: DOG_KINDS }, (_, kind) => {
       // (the rarer kinds need fewer slots)
       // (Franks and Bruisers, a quarter of the horde since Dec 19, need the most)
-      const n = kind === 0 || kind === BRUISER ? MAX_DOGS : kind === 10 ? 12 : 48;
+      const n = kind === 0 || kind === BRUISER || kind === 11 || kind === 12 ? MAX_DOGS : kind === 10 ? 12 : kind === 13 ? 2 : 48;
       const style = DOG_MODELS[kind];
       const cast = style && CAST_DOGS[style.id] && castModel(style.id);
-      if (cast) return this.castKind(kind, CAST_DOGS[style.id], cast, n);
+      if (cast) return this.castKind(kind, CAST_DOGS[style.id], cast, n, style.tint);
       // (a kind with no model, or a number no kind has any more: nothing drawn)
       if (kind !== DUMMY) return null;
       const parts = models.hotdogParts(kind);
@@ -538,10 +549,11 @@ export class Game {
   }
 
   // A Wedding Roster hotdog kind: its crowd (cast.js) and its clips, baked
-  castKind(kind, spec, a, n) {
+  castKind(kind, spec, a, n, tint = null) {
     const crowd = new CastCrowd(a, n, (o) => this.lambert(o), this.scene);
+    crowd.tint = tint;
     const clips = { idle: bakeClip(a, 'Idle') };
-    for (const k of ['walk', 'attack', 'wind', 'hold', 'clang', 'summon', 'burst']) if (spec[k]) clips[k] = bakeClip(a, spec[k]);
+    for (const k of ['walk', 'attack', 'wind', 'hold', 'clang', 'summon', 'burst', 'spit', 'devour']) if (spec[k]) clips[k] = bakeClip(a, spec[k]);
     const size = spec.height ? spec.height / a.height : 1;
     const walkSpeed = groundSpeed(clips.walk, spec.feet) * size;
     const hit = spec.hit ?? (spec.hands ? reachTime(clips.attack, spec.hands) : null);
@@ -756,10 +768,11 @@ export class Game {
     let clip = 'idle';
     let rate = 1;
     if (st === SHAMBLING || st === CHASING || st === CLIMBING) clip = 'walk';
-    else if (st === WINDING) clip = c.clips.wind ? 'wind' : 'attack';
+    else if (st === WINDING) clip = d.move && c.clips[d.move] ? d.move : c.clips.wind ? 'wind' : 'attack';
     else if (st === LEAPING) clip = 'attack';
     else if (st === HOLDING) clip = c.clips.hold ? 'hold' : 'attack';
-    else if (st === RECOVERING) clip = d.clip === 'attack' || d.clip === 'wind' || d.clip === 'hold' ? 'attack' : 'idle';
+    else if (st === RECOVERING) clip = d.clip === 'spit' || d.clip === 'devour' ? d.clip : d.clip === 'attack' || d.clip === 'wind' || d.clip === 'hold' ? 'attack' : 'idle';
+    if (st !== WINDING && st !== RECOVERING) d.move = null;
     if (clip === 'walk' && st !== CLIMBING) {
       // paced to the ground it covers; standing still, idle; backing off, backwards
       // (the same holds against flicker as the older figures, see GAIT)
@@ -2051,6 +2064,41 @@ export class Game {
         case 'torch':
           if (e.id !== undefined) this.sound.sfx('alarm');
           break;
+        case 'bosswind': {
+          // (the Franken-Mass's moves, each its own clip: specials.js)
+          const dog = this.dogs.get(e.id);
+          if (dog) dog.move = { 6: 'spit', 7: 'devour' }[e.move] ?? null;
+          break;
+        }
+        case 'lash':
+          this.sound.sfx('slam');
+          if (Math.hypot(e.x - this.pos.x, e.z - this.pos.z) < 6) this.shake = Math.max(this.shake, 0.15);
+          break;
+        case 'spit':
+          this.sound.sfx('squirt');
+          break;
+        case 'devour':
+          this.dogs.delete(e.eaten);
+          this.sound.squelch(0.5);
+          break;
+        case 'healed':
+          if (e.n) this.hud.alert('The Franken-Mass ate ' + e.n + ' · +' + e.n * 150, 1.5);
+          break;
+        case 'stand':
+          this.sound.sfx('checkpoint');
+          this.hud.alert('Sauce stand · checkpoint', 2);
+          break;
+        case 'sauced':
+          if (mine(e)) {
+            this.tip('tipSauced');
+            this.hud.title(e.sauce === 2 ? 'Mustard! You’re Sauced' : 'Tomato! You’re Sauced');
+            this.hud.alert((e.sauce === 2 ? 'Mustard' : 'Ketchup') + ' Franks come for you now', 4);
+          }
+          this.sound.sfx('squirt');
+          break;
+        case 'washed':
+          if (mine(e)) this.hud.alert('Sauce washed off', 2.5);
+          break;
         case 'summon':
           this.castExtra(e.id, 'summon');
           this.hud.alert('He called for backup', 2.5);
@@ -2204,11 +2252,18 @@ export class Game {
     if (d.clingers && !c.down) this.tip('tipCake');
     this.jobT = task && task.p < 1 ? this.jobT + frame : 0;
     if (this.jobT > 7) this.tip('tipDetour');
+    // the cart run: who's pushing, the next sauce stand, and your sauce
+    if (d.st === 'block' && d.run && !d.sf) {
+      const [, got, all, toNext, sv] = d.run;
+      meta = got < all ? 'Next sauce stand: ' + (sv === 2 ? 'mustard' : 'tomato') + ', ' + toNext + ' m' : 'Last stand passed';
+      if (!d.op && !c.sauce) meta += ' · Nobody pushing';
+    }
+    if (c.sauce) meta = (meta ? meta + ' · ' : '') + 'You’re Sauced: ' + (c.sauce === 2 ? 'mustard' : 'tomato');
     if (d.st === 'done') meta = tier + ' of 7 tiers survived' + (this.net.isHost ? ' • Pause to replay' : '');
     if (c.gifts && !this.net.solo) meta += (meta ? ' · ' : '') + 'Pause to give a sip';
     this.hud.setObjective(d.explore ? '' : SECTION_NAMES[d.sec] ?? '', d.explore ? '' : line, meta);
     this.giftHud(c, d);
-    if (d.boss) this.hud.setObjectiveBar(d.boss[0] / d.boss[1], 'The Dog Father · Cake ' + tier + '/7', true);
+    if (d.boss) this.hud.setObjectiveBar(d.boss[0] / d.boss[1], (d.boss[2] ? 'The Franken-Mass' : 'The Dog Father') + ' · Cake ' + tier + '/7', true);
     else if (d.cart)
       this.hud.setObjectiveBar(d.cart[4] / 1000, 'Cake ' + tier + '/7' + (!d.cart[5] ? ' · Safe' : d.cart[6] ? ' · Rolling' : ''));
     else this.hud.setObjectiveBar(null);
@@ -2225,12 +2280,17 @@ export class Game {
     const p = this.pos;
     const near = (o, r) => Math.hypot(o.x - p.x, o.z - p.z) < r && Math.abs((o.y ?? 0) - p.y) < 1.5;
     let prompt = null;
+    // Grace's tips for you, once each: your first push, the acid's first burn
+    if (c.push) this.tip('tipPush');
+    if (c.slow) this.tip('tipAcid');
     if (c.held) prompt = `Mash E to break free · ${c.mash ?? 0}/${KIT.mash}`;
     else if (c.kd > 0) prompt = 'Knocked down';
     else if (Object.keys(this.net.roster()).some((id) => id !== this.net.myId && view['c:' + id]?.down && view[id] && near(view[id], 2.2)))
       prompt = 'Hold E • revive';
     else if (task && task.p < 1 && task.j !== 1 && goal && near({ x: goal[0], y: goal[1], z: goal[2] }, 2))
       prompt = 'Hold E • ' + jobs[task.j][0];
+    else if (c.push) prompt = 'Pushing the cake · let go of E to fight';
+    else if (nearCart && d.st === 'block' && !c.sauce && !d.op) prompt = 'Hold E • push the cake';
     else if (nearCart && d.clingers) prompt = 'Hold E • pull them off';
     this.groomUse = !d.explore && !!c.role && !c.down && !!prompt;
     if (!c.role && this.touch && prompt) prompt = prompt.replace(/\bE\b/g, 'Use');

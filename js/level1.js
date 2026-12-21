@@ -222,6 +222,30 @@ ground('sidewalk', 4.5, 7, -44, 44);
 box('barricade', -7, 7, 0, 1.4, 39.5, 40, { gate: 'barriers' });
 box('barricade', -7, 7, 0, 4, -42, -41, { gate: 'canalGate' });
 
+// The sauce stands: the cart run's safe houses (Jamal, Dec 21: "add safehouse
+// to move between and be sauced. They're the checkpoints"). Ten slots, one
+// every 8 m along the cart's 80 m up the block; a party uses as many as it has
+// sauce checkpoints (director.js), the rest stay down. Each is a canopy over
+// the road with a tank of ketchup or mustard on top: the cart rolls in under
+// it, the tank douses whoever's pushing, and a wipe restarts there.
+export const CART_RUN = { x0: -3.2, z0: 41.8, x1: 0, z1: -38 };
+CART_RUN.len = Math.hypot(CART_RUN.x1 - CART_RUN.x0, CART_RUN.z1 - CART_RUN.z0);
+export const STANDS = Array.from({ length: 10 }, (_, k) => {
+  const s = 8 * (k + 1);
+  const f = s / CART_RUN.len;
+  return { k, s, x: CART_RUN.x0 + (CART_RUN.x1 - CART_RUN.x0) * f, z: CART_RUN.z0 + (CART_RUN.z1 - CART_RUN.z0) * f };
+});
+for (const { k, z } of STANDS) {
+  const gate = 'stand' + k;
+  for (const x of [-6.6, 6.3]) for (const dz of [-1.6, 1.3]) box('standpost', x, x + 0.3, 0, 3, z + dz, z + dz + 0.3, { gate });
+  box('standroof', -6.9, 6.9, 3, 3.25, z - 1.8, z + 1.8, { gate });
+  box('ketchuptank', -0.9, 0.9, 3.25, 4.6, z - 0.7, z + 0.7, { gate: 'ketchup' + k });
+  box('mustardtank', -0.9, 0.9, 3.25, 4.6, z - 0.7, z + 0.7, { gate: 'mustard' + k });
+}
+export const STAND_GATES = STANDS.flatMap(({ k }) => ['stand' + k, 'ketchup' + k, 'mustard' + k]);
+// where the Franken-Mass stands guard: in the way onto Canal Street
+export const FRANKEN_START = { x: 0, y: 0, z: -50 };
+
 // east: an alley loop (in at z 14..18, a lane x 15..19, out at z -22..-18)
 row(7, 23, 18, 44, 'z');
 row(7, 15, -18, 14, 'z');
@@ -651,6 +675,7 @@ export const CHECKPOINTS = [
   { x: 408, y: 0, z: 0, yaw: -Math.PI / 2, stage: 'ferry' }, // 6: the ferry's cabin (safe room)
   { x: 400, y: 0, z: 369.5, yaw: 0, stage: 'island' }, // 7: the ticket booth (safe room)
   { x: 400, y: 0, z: 343, yaw: 0, stage: 'boss' }, // 8: before the boss
+  { x: -1.5, y: 0, z: -30, yaw: 0, stage: 'franken' }, // 9: the cake at the Canal Street gate, before the Franken-Mass
 ];
 export const PLAYER_START = CHECKPOINTS[0];
 // (the 250-hotdog frame-rate test stands here, out on the block)
@@ -676,7 +701,7 @@ export const ROOMS = [
   { gate: 'door5', cp: 7, name: 'the ticket booth', box: { x0: 396.3, x1: 403.7, y0: -0.5, y1: 3.2, z0: 366.3, z1: 371.7 }, doors: [P(400, 0, 366.15)], in: P(400, 0, 367.5), out: P(400, 0, 364.6) },
 ];
 // Every gate, in the order the snapshot sends them (sim.js)
-export const GATE_NAMES = [...new Set(['barriers', 'canalGate', 'subwayGate', 'train', 'stairwell', ...ROOMS.map((r) => r.gate)])];
+export const GATE_NAMES = [...new Set(['barriers', 'canalGate', 'subwayGate', 'train', 'stairwell', ...ROOMS.map((r) => r.gate), ...STAND_GATES])];
 
 // Where hotdogs come from, by stage. A 'hole' spawn climbs up out of the
 // ground or over a ledge (manholes, windows, the hull, the sea wall);
@@ -698,6 +723,14 @@ export const SPAWNS = {
     { ...S('hole', -7.6, ROOF.w3, 6, 0.5), roof: 1 },
     { ...S('hole', -23.4, 12, 60, 0.5), roof: 1 },
     { ...S('walk', 5.6, 0, 62, 1), roof: 1 }, // the foot of the walk-up's stairs, up after you
+  ],
+  // the Franken-Mass fight: behind the team, down the block the way they came
+  // (all from the south, so they come up Broadway, past the Sauced: the
+  // alleys would bring them out by the gate)
+  franken: [
+    S('walk', 0, 0, 36, 3), // the south end, by the cart guy's corner
+    S('hole', 2, 0, 30, 0.3), // the manholes down the block
+    S('hole', 1, 0, 12, 0.3),
   ],
   canal: [
     ...MAN.slice(3),
@@ -772,7 +805,8 @@ export const STAGES = {
   start: { objective: 'Meet the vendor for your wedding cake', bounds: [-8, 8, 44, 72], section: 0 },
   walkup: { objective: 'Everyone to the hotdog cart out front', bounds: [-36, 32, -44, 73], section: 0 },
   intro: { objective: 'The usual', bounds: [-36, 32, -44, 73], section: 0 },
-  block: { objective: 'Push the cake to the Canal Street gate', bounds: [-36, 32, -44, 73], section: 1 },
+  block: { objective: 'Push the cake up the block: hold E at the cart', bounds: [-36, 32, -44, 73], section: 1 },
+  franken: { objective: 'Beat the Franken-Mass. Sauced: lead the hotdogs away', bounds: [-36, 32, -64, 73], section: 1 },
   breaker: { objective: 'Get to the laundromat: the red door', bounds: [-36, 32, -44, 73], section: 1 },
   canal: { objective: 'Escort the cake along Canal Street', bounds: [-216, 24, -95, 0], section: 2 },
   subway: { objective: 'Get down to the platform', bounds: [-216, -120, -95, -40], section: 3 },
@@ -785,7 +819,7 @@ export const STAGES = {
   // after an objective: to the next safe room (its section and hotdogs are the last stage's)
   regroup: { objective: 'Get to the safe room: the red door', bounds: [-216, 32, -95, 46], section: 1 },
 };
-export const STAGE_ORDER = ['start', 'walkup', 'intro', 'block', 'breaker', 'regroup', 'canal', 'subway', 'hold', 'train', 'ferry', 'island', 'boss', 'done'];
+export const STAGE_ORDER = ['start', 'walkup', 'intro', 'block', 'franken', 'breaker', 'regroup', 'canal', 'subway', 'hold', 'train', 'ferry', 'island', 'boss', 'done'];
 export const SECTION_NAMES = ['The walk-up', 'The block', 'Canal Street', 'Canal St subway', 'Staten Island Ferry', 'Liberty Island'];
 
 // Everything solid

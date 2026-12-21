@@ -4,7 +4,7 @@ import { stepDirector, onEvent } from '../js/director.js';
 import { DRINKING } from '../js/drinks.js';
 import { CHECKPOINTS, ROOMS } from '../js/level1.js';
 import { jobs, tierCount, assignment } from '../js/team.js';
-import { clearHorde, damageHotdog, spawnHotdog, FRANK } from '../js/horde.js';
+import { clearHorde, damageHotdog, spawnHotdog, FRANK, FRANKEN } from '../js/horde.js';
 
 function party(size, cp = -1) {
   const w = createWorld({ startCp: cp });
@@ -89,15 +89,30 @@ for (let n = 1; n <= 16; n++) {
   assert.equal(w.dir.leg, 1);
 }
 {
-  // No power cut (Jamal, Dec 21): the intro brings no blackout, and the cake
-  // at the Canal Street gate goes straight on to the laundromat
+  // No power cut (Jamal, Dec 21): the intro brings no blackout. The cake is
+  // pushed (E held at it) up to the gate, where the Franken-Mass waits; once
+  // it's beaten, on to the laundromat
   const w = party(1, 1),
     d = w.dir,
     p = w.players.get('p0');
   const seen = [];
   w.hurt = () => false;
+  // nobody pushing: the cart stays put
+  if (d.wait >= 0) leave(w);
+  const at = w.cart.z;
+  for (let i = 0; i < 200; i++) {
+    move(p, w.cart.x, w.cart.y, w.cart.z + 1);
+    stepDirector(w, TICK);
+  }
+  assert.equal(w.cart.z, at);
+  p.c.useHeld = true;
   for (let i = 0; i < 6000 && d.stage !== 'regroup'; i++) {
+    const boss = d.stage === 'franken' ? w.horde.id.indexOf(d.bossId) : -1;
     clearHorde(w.horde);
+    if (boss >= 0 && d.t > 1) {
+      onEvent(w, { k: 'kill', kind: FRANKEN, id: d.bossId });
+    } else if (boss >= 0) w.horde.on[boss] = 1;
+    p.c.kd = 0; // (knockdowns wear off in the sim, which this doesn't run: a taxi's would last for ever)
     if (w.cart) move(p, w.cart.x, w.cart.y, w.cart.z);
     w.time += TICK;
     stepDirector(w, TICK);
@@ -106,6 +121,7 @@ for (let n = 1; n <= 16; n++) {
   }
   assert.equal(d.stage, 'regroup');
   assert.equal(d.room, 2);
+  assert.equal(p.sauce, 1); // (a party of 1: Sauced at the end of the street)
   assert.equal(d.esb, 0);
   assert.ok(!seen.some((k) => k.startsWith('blackout') || k.startsWith('shockwave') || k === 'say:block2' || k === 'say:breaker2'));
   assert.equal(w.checkpoint, 2);
@@ -130,7 +146,7 @@ for (const n of [1, 2, 5, 9, 16]) {
     if (d.stage === 'hold') hold++;
     if (d.stage === 'regroup' && d.room === 3) assert.equal(w.gates.subwayGate, 0);
     for (const task of d.tasks) seen.set(task.j, task.p);
-    if (d.giant || d.stage === 'boss') {
+    if (d.giant || d.stage === 'boss' || d.stage === 'franken') {
       const h = w.horde;
       const k = h.id.indexOf(d.giant || d.bossId);
       if (k >= 0 && h.on[k]) {
