@@ -1,17 +1,17 @@
 import { profiles, PLAYTEST, guestRole, roles, champagne, throws, flight } from './party.js';
 // The Groom's combat kit as plain rules (no three.js), run by the shared sim
-// (sim.js) in solo and on a co-op host: light, heavy, block, push with the
+// (sim.js) in solo and on a co-op host: light and heavy with the
 // champagne bottle, and the cork gun. Every number here was approved by the
 // Groom for Milestone 1 (see PROGRESS.md). There is no dodge (cut by the Groom).
 //
 // A player's combat state rides in snapshots as its own entity (`c:<id>`),
 // apart from movement, so client prediction only reproduces movement.
 //
-// Milestone 2 adds (approved, PROGRESS.md): Liquid Courage (C: 20 s of double
-// damage and 25% faster, once per section), I Do (Q: once per level, clears
-// everything within 12 m and throws the rest back), being held (a lasso or a
+// Milestone 2 adds (approved, PROGRESS.md): being held (a lasso or a
 // Wiener Dog: no attacks; six presses of E frees you), the sniper's
-// knockdown, and the cork gun stopping at walls.
+// knockdown, and the cork gun stopping at walls. Block, push, Liquid Courage
+// and I Do were player actions until Dec 21, 2026, when the Groom had them
+// taken out: players attack, use their special, interact, sprint and jump.
 
 import { BOSS, HOLDING, STAGGERED, damageHotdog, inCone, rayHotdog } from './horde.js';
 import { groundUnder, rayWall } from './geo.js';
@@ -19,16 +19,9 @@ import { ALT_CORK, TEST, fireAlt, packBouquet, stepAlt } from './loadout.js';
 
 export const KIT = {
   hp: 150, // the Groom
-  blockHalf: Math.PI / 2, // blocks hits from the front 180°
   heavyCharge: 0.6, // s held: the heavy fires by itself
   swap: 0.3, // s to swap weapons
   corks: 6,
-  courage: 20, // s of Liquid Courage
-  courageDmg: 2,
-  courageSpeed: 1.25,
-  ido: 12, // m: I Do clears everything this close...
-  idoPush: 25, // ...and throws back everything this close
-  idoBoss: 500, // (what it does to the boss)
   mash: 6, // presses of E to get free
 };
 
@@ -130,8 +123,6 @@ export function createCombat(char) {
     landed: false, // its hit resolved yet
     charge: 0, // s the attack button has been held (bottle)
     queued: false, // a light tapped during another swing
-    pushPress: false, // the attack held now started a push (its release is no tap)
-    blk: false,
     atk: false, // attack held at the last input (for presses and releases)
     swSeen: 0, // the swap counter last acted on
     down: 0, // s since going down (0: standing)
@@ -139,11 +130,6 @@ export function createCombat(char) {
     swings: 0, // swings started (for the view's swoosh, even when nothing's hit)
     held: null, // { kind: 'lasso' | 'pin', id (the hotdog's), mash }
     kd: 0, // s left knocked down (the sniper, a taxi)
-    cg: 0, // s of Liquid Courage left
-    cgSec: -1, // the section it was last used in
-    cgSeen: 0, // the C counter last acted on
-    ido: false, // I Do used this level
-    qSeen: 0, // the Q counter last acted on
     useHeld: false, // E held now
     usePresses: 0, // E presses so far (the director counts them)
     dot: 0, // damage over time not yet dealt (clouds, fire, a pin)
@@ -164,39 +150,12 @@ export function stepCombat(world, p, input) {
   if (usePressed) c.usePresses++;
   if (c.down) {
     c.atk = input.atk;
-    c.cgSeen = input.cg;
-    c.qSeen = input.q;
     return;
   }
-  if (c.cg > 0) c.cg = Math.max(0, c.cg - dt);
   stepAlt(world, p, dt);
 
-  // C: Liquid Courage, once per section
-  if (input.cg !== c.cgSeen) {
-    c.cgSeen = input.cg;
-    const section = world.dir?.section ?? 0;
-    if (c.cgSec !== section && !c.held) {
-      c.cgSec = section;
-      c.cg = KIT.courage;
-      world.events.push({ k: 'courage', p: p.id });
-    } else {
-      world.events.push({ k: 'nope', p: p.id, what: 'courage' });
-    }
-  }
-  // Q: I Do, once per level
-  if (input.q !== c.qSeen) {
-    c.qSeen = input.q;
-    if (!c.ido) {
-      c.ido = true;
-      iDo(world, p);
-    } else {
-      world.events.push({ k: 'nope', p: p.id, what: 'ido' });
-    }
-  }
-
-  // held (a lasso, a pin): no attacks or blocks; E presses work you free
+  // held (a lasso, a pin): no attacks; E presses work you free
   if (c.held) {
-    c.blk = false;
     c.act = NONE;
     c.charge = 0;
     c.atk = input.atk;
@@ -205,7 +164,6 @@ export function stepCombat(world, p, input) {
   }
   // knocked down: nothing until you're up
   if (c.kd > 0) {
-    c.blk = false;
     c.act = NONE;
     c.charge = 0;
     c.atk = input.atk;
@@ -267,39 +225,26 @@ export function stepCombat(world, p, input) {
   const ready = c.act === NONE && c.swapT === 0;
 
   if (c.w === BOTTLE) {
-    c.blk = input.blk && c.act !== LIGHT && c.act !== HEAVY && c.act !== POP && c.act !== SHOT;
-    if (input.blk) {
-      c.charge = 0;
-      // push: block + attack
-      if (pressed && ready) {
-        start(c, PUSH);
-        c.pushPress = true; // this press was a push: letting go isn't a tap
-      }
-    } else {
-      if (input.atk && c.act === NONE) {
-        c.charge += dt;
-        if (c.charge >= KIT.heavyCharge && ready) {
-          c.charge = 0;
-          start(c, HEAVY);
-        }
-      }
-      // a tap: a light on release (queued if a swing is still going)
-      const tap = released && !c.pushPress;
-      if (tap && c.charge > 0 && c.charge < KIT.heavyCharge) {
-        if (ready) start(c, LIGHT);
-        else c.queued = true;
-      } else if (tap && c.act !== NONE && c.act !== HEAVY) {
-        c.queued = true;
-      }
-      if (!input.atk) c.charge = 0;
-      if (c.queued && ready) {
-        c.queued = false;
-        start(c, LIGHT);
+    if (input.atk && c.act === NONE) {
+      c.charge += dt;
+      if (c.charge >= KIT.heavyCharge && ready) {
+        c.charge = 0;
+        start(c, HEAVY);
       }
     }
-    if (!input.atk) c.pushPress = false;
+    // a tap: a light on release (queued if a swing is still going)
+    if (released && c.charge > 0 && c.charge < KIT.heavyCharge) {
+      if (ready) start(c, LIGHT);
+      else c.queued = true;
+    } else if (released && c.act !== NONE && c.act !== HEAVY) {
+      c.queued = true;
+    }
+    if (!input.atk) c.charge = 0;
+    if (c.queued && ready) {
+      c.queued = false;
+      start(c, LIGHT);
+    }
   } else if (c.alt !== ALT_CORK) {
-    c.blk = false;
     c.charge = 0;
     if (pressed && ready) {
       const act = fireAlt(world, p, input);
@@ -309,7 +254,6 @@ export function stepCombat(world, p, input) {
       }
     }
   } else {
-    c.blk = false;
     c.charge = 0;
     if (pressed && ready && c.corks > 0) {
       c.corks--;
@@ -336,7 +280,7 @@ function swing(world, p, a, cause) {
   const { m } = p;
   if(p.c.role==='manager' && cause!=='push') a={...a,range:2.9,half:1.15,max:8,dmg:cause==='heavy'?36:18,knock:cause==='heavy'?6:4,stagger:.8};
   const hits = visibleTargets(world.horde,m,m.yaw,a.range,a.half).slice(0,a.max);
-  const dmg = a.dmg * (p.c.cg > 0 ? KIT.courageDmg : 1);
+  const dmg = a.dmg;
   for (const i of hits) {
     if (damageHotdog(world.horde, i, dmg, m.x, m.z, a.stagger, a.knock, world.events, p.id, p.c.role==='manager'?'push':cause, world.time)) {
       p.c.kills++;
@@ -352,7 +296,7 @@ function chargeHits(world,p,cause,count){
     const was = p.c.fizz;
     const next = was + FIZZ[cause] * count;
     if (champagne(p.c.role) && next > FIZZ.max) {
-      Object.assign(p.c, { fizz: 0, act: NONE, queued: false, charge: 0, blk: false, swapT: FIZZ.replaceTime });
+      Object.assign(p.c, { fizz: 0, act: NONE, queued: false, charge: 0, swapT: FIZZ.replaceTime });
       world.hurt(p, FIZZ.selfDamage, m.x, m.z, true);
       world.events.push({ k: 'bottleBurst', p: p.id, x: m.x, y: m.y, z: m.z, yaw: m.yaw });
       return;
@@ -370,7 +314,7 @@ function popCork(world, p, input) {
   const { radius, half, damage, knock, stagger } = specialStats(c.role, c.fizz);
   const targets = inCone(h, m.x, m.y, m.z, m.yaw, radius, half, h.used);
   let count = 0;
-  const full = damage * (c.cg > 0 ? KIT.courageDmg : 1);
+  const full = damage;
   for (const i of targets) {
     const dx = h.x[i] - m.x, dz = h.z[i] - m.z;
     const d = Math.hypot(dx, dz);
@@ -406,41 +350,26 @@ function fireCork(world, p, input, camera=false) {
     chargeHits(world,p,heavy?'heavy':'light',hit?1:0);
     world.events.push({k:'ringShot',hit:Boolean(hit),role:p.c.role,p:p.id,x:m.x,y:m.y+eye,z:m.z,dx,dy,dz,dist,heavy});
   }else world.events.push({ k: 'cork', p: p.id, hit: Boolean(hit), x: m.x + dx * dist, y: m.y + eye + dy * dist, z: m.z + dz * dist });
-  const dmg = a.dmg * (p.c.cg > 0 ? KIT.courageDmg : 1);
+  const dmg = a.dmg;
   if (hit && damageHotdog(world.horde, hit.i, dmg, m.x, m.z, a.stagger, a.knock, world.events, p.id, camera?'camera':'cork', world.time)) {
     p.c.kills++;
     world.kills++;
   }
 }
 
-// Returns true if the hit deals damage. Only frontal, blockable hits can be guarded.
-export function hurtPlayer(world, p, dmg, fromX, fromZ, unblockable = false) {
-  const { c, m } = p;
+// Returns true if the hit deals damage. (Players can't block, so every hit
+// lands; callers still say which hits were "unblockable".)
+export function hurtPlayer(world, p, dmg, fromX, fromZ) {
+  const { c } = p;
   if (c.down || c.invincible) return false;
-  if (!unblockable && blocks(world, p, fromX, fromZ)) return false;
   c.hp = Math.max(0, c.hp - dmg);
   world.events.push({ k: 'hurt', p: p.id, dmg, x: fromX, z: fromZ });
   if (c.hp <= 0) {
     c.down = 1e-3;
     c.act = NONE;
-    c.blk = false;
-    c.cg = 0;
     c.bq = null;
     world.events.push({ k: 'down', p: p.id });
   }
-  return true;
-}
-
-// Does the player's block take a hit from (fromX, fromZ)?
-export function blocks(world, p, fromX, fromZ) {
-  const { c, m } = p;
-  if (!c.blk || c.held || c.kd > 0) return false;
-  const dx = fromX - m.x;
-  const dz = fromZ - m.z;
-  const d = Math.hypot(dx, dz) || 1;
-  const facing = (dx * -Math.sin(m.yaw) + dz * -Math.cos(m.yaw)) / d;
-  if (facing < Math.cos(KIT.blockHalf)) return false;
-  world.events.push({ k: 'block', p: p.id });
   return true;
 }
 
@@ -461,35 +390,16 @@ function breakFree(world, p) {
   p.c.held = null;
 }
 
-// I Do: everything within 12 m is cleared (the boss takes 500), everything
-// within 25 m is thrown back
-function iDo(world, p) {
-  const { m } = p;
-  const h = world.horde;
-  world.events.push({ k: 'ido', p: p.id, x: m.x, y: m.y, z: m.z });
-  for (let i = 0; i < h.used; i++) {
-    if (!h.on[i] || h.kind[i] === 10) continue;
-    const d = Math.hypot(h.x[i] - m.x, h.z[i] - m.z);
-    if (Math.abs(h.y[i] - m.y) > 4 || d > KIT.idoPush) continue;
-    const boss = h.kind[i] === BOSS;
-    const dmg = d <= KIT.ido ? (boss ? KIT.idoBoss : 1e6) : 0;
-    if (damageHotdog(h, i, dmg, m.x, m.z, 1.2, 6, world.events, p.id, 'ido', world.time)) {
-      p.c.kills++;
-      world.kills++;
-    }
-  }
-}
-
 // What the snapshot carries of a player's combat state (`c:<id>`)
 export function packCombat(c) {
   return {
     ...(c.role === 'bartender' ? {drinks:Math.round(c.drinks*100)/100} : {}),
     hp: Math.ceil(c.hp), maxHp: c.maxHp, cloak: Math.ceil(c.cloak * 10) / 10, w: c.w, corks: c.corks,
     act: c.act, actT: Math.round(c.actT * 1000), ch: Math.round(c.charge * 1000),
-    blk: c.blk ? 1 : 0, sw: Math.round(c.swapT * 1000), down: c.down ? 1 : 0,
+    sw: Math.round(c.swapT * 1000), down: c.down ? 1 : 0,
     kills: c.kills, swings: c.swings, ...(c.claw ? {claw:c.claw} : {}),
     held: c.held ? (c.held.kind === 'lasso' ? 1 : 2) : 0, mash: c.held ? c.held.mash : 0, hid: c.held ? c.held.id : 0,
-    kd: c.kd > 0 ? 1 : 0, cg: Math.ceil(c.cg), cgSec: c.cgSec, ido: c.ido ? 1 : 0,
+    kd: c.kd > 0 ? 1 : 0,
     alt: c.alt, pops: c.pops, bq: packBouquet(c), ...(c.invincible ? { invincible: 1 } : {}), groom: c.groom ? 1 : 0, role:c.role, fizz: c.fizz, field:c.field?{...c.field}:null,
   };
 }
@@ -540,7 +450,7 @@ function pulse(w,p,m){
  }
  const ids=visibleTargets(h,m,m.yaw??0,radius,half);
  for(const i of ids){
-  if(damage && damageHotdog(h,i,damage*(p.c.cg>0?KIT.courageDmg:1),m.x,m.z,stagger,knock,w.events,p.id,role,w.time)){
+  if(damage && damageHotdog(h,i,damage,m.x,m.z,stagger,knock,w.events,p.id,role,w.time)){
     p.c.kills++;w.kills++;continue;
   }
   if(freeze){

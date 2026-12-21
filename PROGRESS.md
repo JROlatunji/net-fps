@@ -25,7 +25,7 @@ host runs, with one player.
 | js/specials.js | Lasso, Wiener Dog, Bomber, Sniper, Sizzle and the Chili Dogfather's moves |
 | js/director.js | Stages, objectives, peaks and lulls, the cart, taxis, train, ferry, boss, checkpoints, wipes |
 | js/drinks.js, js/grace.js | Solo drink calls and their reasons; Grace's lines (all DRAFT), each with a mood for her call portrait (images/grace/, Dec 20) |
-| js/combat.js | Groom kit, plus mash-E escapes, Liquid Courage (C) and I Do (Q) |
+| js/combat.js | Groom kit, plus mash-E escapes (block, push, Liquid Courage and I Do cut Dec 21) |
 | js/sim.js | Shared world: players, horde, combat, director, hazards, snapshots (solo = a co-op host with one player) |
 | js/game.js | Rendering, viewmodel, effects, input, HUD, events → sounds. Hotdog walk clips run at each dog's drawn ground speed (GAIT, Dec 17: not a Groom-approved number) |
 | js/audio.js | Synthesised sounds, the night, and the soundtrack (Dec 20, Jamal's ask): audio/titan-maw.mp3, his track as it is, round and round; it starts at the first hotdog attack, fades out after 8 s with no fighting and comes back from where it left off (fight, followFight; game.js passes each event). Settings > Music |
@@ -33,7 +33,7 @@ host runs, with one player.
 | js/scenery.js | Level 1 drawn from level1.js (textures, lamps, cars, carts and the cart guy, hazards, safe-room doors) |
 | js/models.js | Hotdog kinds, bottle, cork gun, pixel textures |
 | js/hud.js | HUD: objective and bar, subtitles, drink banner and tally, title cards, Cheers, letterbox, fade, skills |
-| js/touch.js | Phone controls, now with Cheers (Liquid Courage) and Skill (I Do) |
+| js/touch.js | Phone controls: stick, look, Attack, Special, Jump, pause |
 | js/loadout.js | The weapon-pick test (Dec 17): confetti cannon or bouquet in place of the cork gun, taken with a sip at the cooler. Its numbers (`TEST`) are Claude's, NOT approved |
 | js/bot.js | Test bot (`?bot=1`) and bot teammates (pause menu, `BotTeam`), testing only | (`?pick=`, `?route=` drive the weapon-pick test)
 | scripts/test-sim.mjs | `npm run test:sim`: headless sim test (250-hotdog timing, the bot plays Level 1) |
@@ -45,7 +45,7 @@ host runs, with one player.
 - Stamina 100; block 15 per hit; push 25; regen 20/s after 1 s.
 - Light: 0.35 s, up to 2 targets, 70°, 2.2 m, 50 dmg, stagger 0.4 s / 0.5 m.
 - Heavy: fires by itself at 0.6 s hold, 0.5 s swing, 120°, 2.6 m, 100 dmg, stagger 0.8 s / 2 m.
-- Push: 120°, 2.5 m, 4 m back, stagger 1 s. Block: 55% speed, front 180°.
+- Push and block: cut Dec 21, 2026.
 - Hit-stop 75 ms on your own screen only.
 - Cork gun: 6 corks, 100 dmg, 1 a second, R swaps, no reload; crate refills once per checkpoint.
 - Frank: 100 HP, hits 8. Foot-long: 150 HP, 7 m/s, 1.8 m reach, hits 10. About 1 hit / 1.2 s, wind-up 0.45 s.
@@ -88,11 +88,11 @@ Questions 1–7 (Bruiser, Shieldbearer) answered one by one; the Groom then said
 - Solo drink calls: you go down = shot (you're the Groom); objective fails, grabbed or
   pinned, Grace says "hotdog" = sip; boss signature attack = shot; 10 s Cheers break
   after each objective. Token shop, vote wheel, awards, friendly fire: co-op (M3).
-- Liquid Courage: 20 s of double damage and 25% faster, once per section; C key, phone Cheers button.
+- Liquid Courage: cut Dec 21, 2026.
 - Deflect: decided in Milestone 3 (it needs token drinks).
 - Drink banner: placeholder face for now, whistle cue.
 - Grace: subtitles; ~25 Level 1 lines drafted by Claude, marked DRAFT, for the Groom and Grace to rewrite.
-- I Do: in M2, Q or a phone Skill button, once per level, clears everything within 12 m and throws the rest back.
+- I Do: cut Dec 21, 2026.
 - Pickups: health packs +50, cork crates on side routes, no health regen.
 - Jaywalking: a "JAYWALKER" callout only. Taxis: moving taxis on the block that honk
   and send you and hotdogs flying.
@@ -141,7 +141,7 @@ The Groom's "Build the test": in the apartment, by the cooler (the start, and ag
 - Landscape only; upright shows "Turn your phone sideways". Fullscreen + landscape lock where the browser allows (Android).
 - Twin-stick: move stick appears under the left thumb, pushed all the way forward = sprint; full speed past the dead zone (same as keyboard).
 - Drag on the right half to look: a swipe across the right half turns about 90° at 1.0× sensitivity (Settings slider scales it).
-- Attack like the mouse: tap = light, hold 0.6 s = heavy, Block + Attack = push. Dragging from Attack or Block also turns the view.
+- Attack like the mouse: tap = light, hold 0.6 s = heavy. Dragging from Attack also turns the view.
 - HUD moves to the top on phones; pause button at the top middle; switching apps pauses.
 
 ## Testing

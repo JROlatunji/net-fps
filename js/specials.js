@@ -4,8 +4,8 @@
 //
 //   Link Lasso: throws a lasso up to 12 m (0.8 s wind-up) and drags you to
 //     it at 2 m/s. Six presses of E, or killing it, frees you.
-//   Wiener Dog: pounces from 8 m and pins you (5 damage a second). Blocking
-//     it as it lands knocks it away; six presses of E, or killing it, frees you.
+//   Wiener Dog: pounces from 8 m and pins you (5 damage a second). Six
+//     presses of E, or killing it, frees you.
 //   Sauerkraut Bomber: puffs up next to you (1 s) and bursts: a sauerkraut cloud,
 //     4 m across, 6 s, 10 damage a second. Killing it bursts it too.
 //   The Chili Dogfather: a ladle swipe (20), a ladle slam (a 7 m shockwave,
@@ -143,15 +143,7 @@ function wiener(h, i, ctx, target, dist, sameLevel, tx, tz) {
   if (h.state[i] === LEAPING) {
     h.t[i] -= dt;
     if (isPlayer(target) && Math.hypot(target.x - h.x[i], target.z - h.z[i]) < 1.1 && Math.abs(target.y - h.y[i]) < 1.2) {
-      if (target.blocks(h.x[i], h.z[i])) {
-        // blocked: knocked away
-        h.state[i] = STAGGERED;
-        h.t[i] = 1;
-        h.kx[i] = -h.kx[i] * 0.4;
-        h.kz[i] = -h.kz[i] * 0.4;
-        h.cd[i] = 4;
-        ctx.events.push({ k: 'block', p: target.id });
-      } else if (target.grab('pin', h.id[i])) {
+      if (target.grab('pin', h.id[i])) {
         h.state[i] = HOLDING;
         h.hold[i] = ctx.players.indexOf(target);
         h.kx[i] = h.kz[i] = 0;

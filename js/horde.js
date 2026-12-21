@@ -5,7 +5,7 @@
 //
 // Each hotdog shambles until it spots a player (15 m along a path), then
 // runs at them along the pathfinding grid (nav.js: stairs, ledges up to
-// 1.3 m, drops), winds up (the cue to block), hits if still in reach,
+// 1.3 m, drops), winds up (the cue to get clear), hits if still in reach,
 // recovers. Hits from players stagger and knock it back. The elites, the
 // specials and the boss do more (specials.js).
 
@@ -35,7 +35,7 @@ export const KINDS = [
   null, // (the Foot-long)
   // a slow wall of a hotdog: two heavies crack its bun; until then lights do a quarter
   { name: 'Bratwurst Bruiser', hp: 400, run: 3, reach: 1.9, dmg: 75, windup: 1.0, radius: 0.55, height: 2.4, elite: true },
-  // blocks hits from the front 120°; a push knocks the shield aside for 1.5 s
+  // blocks hits from the front 120°; a cork pop knocks the shield aside for 1.5 s
   { name: 'Corn Dog Shieldbearer', hp: 250, run: 5, reach: 1.4, dmg: 12, windup: 0.5, radius: 0.4, height: 1.9, elite: true },
   { name: 'Link Lasso', hp: 120, run: 4.5, reach: 1.2, dmg: 8, windup: 0.5, radius: 0.32, height: 1.8, special: true },
   { name: 'Wiener Dog', hp: 80, run: 8, reach: 1.0, dmg: 6, windup: 0.4, radius: 0.3, height: 0.8, special: true },
@@ -329,7 +329,7 @@ export function rayHotdog(h, ox, oy, oz, dx, dy, dz, range) {
 
 // --- One tick ------------------------------------------------------------------
 // ctx: {
-//   players: [{ id, x, y, z, down, held, blk, yaw, air, hurt(dmg, fx, fz, kind), grab(kind, slot) }],
+//   players: [{ id, x, y, z, down, held, yaw, air, hurt(dmg, fx, fz, kind), grab(kind, slot) }],
 //   cart: { x, y, z, hurt(dmg) } or null,
 //   dt, time, events, hazards (an array to push onto), rand,
 //   bounds: [minX, maxX, minZ, maxZ] (hotdogs outside are dropped),

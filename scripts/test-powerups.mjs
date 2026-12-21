@@ -34,8 +34,9 @@ for (const char of ['groom','bestman']) {
   assert.equal(p.c.hp,120);
   tick();
   assert.equal(p.c.hp,120);
+  // (Liquid Courage is gone, Dec 21: C does nothing)
   tick({cg:1});
-  assert.ok(p.c.cg>0 && KIT.courageDmg>1);
+  assert.ok(!p.c.cg && KIT.courageDmg===undefined);
 }
 const game=localSession({char:'bestman'}),p=game.world.players.get('solo');
 p.c.corks=1;

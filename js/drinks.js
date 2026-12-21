@@ -9,8 +9,8 @@
 // Off for now (the Groom, Dec 20): sips, shots, the Cheers break's drink, the
 // HUD tally and the sips a fast detour earns are all switched off until the
 // main loop is settled. Set DRINKING back to true to restore every one of them.
-// (The Bartender's Skull the Bottle and its wine sway, and Liquid Courage, are
-// combat and stay on either way.)
+// (The Bartender's Skull the Bottle and its wine sway are combat and stay on
+// either way.)
 export const DRINKING = false;
 
 export const WHY = {

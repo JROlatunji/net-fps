@@ -500,10 +500,6 @@ kbd {
 .bar-objective.boss > div { background: #c8342a; }
 .hud-drinks-label { margin-top: 8px; }
 .hud-drinks { font-size: 18px; }
-.skills { display: flex; gap: 10px; justify-content: flex-end; margin: 4px 0; font-size: 13px; letter-spacing: 0.06em; }
-.skills span { padding: 2px 6px; border: 1px solid var(--line-strong); }
-.skills span.active { background: #d9a91e; color: #111; border-color: #d9a91e; }
-.skills span.used { opacity: 0.35; text-decoration: line-through; }
 
 #hud-sub {
   position: absolute; bottom: 18%; left: 50%; transform: translateX(-50%); max-width: min(760px, 80vw);
@@ -695,11 +691,8 @@ body.touch-playing { touch-action: none; overscroll-behavior: none; }
 .touch-btn.down { background: rgba(255, 255, 255, 0.35); }
 .touch-attack { width: 92px; height: 92px; right: calc(118px + env(safe-area-inset-right)); bottom: 24px; font-size: 16px; border-color: rgba(255, 120, 90, 0.8); }
 .touch-jump { width: 66px; height: 66px; right: calc(30px + env(safe-area-inset-right)); bottom: 30px; }
-.touch-block { width: 74px; height: 74px; right: calc(210px + env(safe-area-inset-right)); bottom: 92px; border-color: rgba(120, 190, 240, 0.8); }
 .touch-swap { width: 58px; height: 58px; right: calc(30px + env(safe-area-inset-right)); bottom: 124px; }
 .touch-use { width: 58px; height: 58px; right: calc(98px + env(safe-area-inset-right)); bottom: 140px; }
-.touch-cheers { width: 54px; height: 54px; right: calc(166px + env(safe-area-inset-right)); bottom: 178px; font-size: 11px; border-color: rgba(240, 200, 60, 0.8); }
-.touch-skill { width: 54px; height: 54px; right: calc(230px + env(safe-area-inset-right)); bottom: 178px; font-size: 11px; border-color: rgba(240, 140, 200, 0.8); }
 /* (top left, under the health bar that phones show there and clear of the objective at the top centre) */
 .touch-pause { width: 40px; height: 40px; left: calc(16px + env(safe-area-inset-left)); top: calc(68px + env(safe-area-inset-top)); font-size: 14px; }
 
@@ -772,7 +765,7 @@ body.touch-playing #hud-down .down-title { font-size: 48px; }
 
 /* The Groom spends bottle pressure. Keep his three actions clear of the HUD. */
 .groom:not(.exploring) #touch .touch-btn:not(.touch-attack):not(.touch-swap):not(.touch-jump):not(.touch-pause),
-.groom .hud-bottom-right .skills, .groom .hud-bottom-right .hud-label,
+.groom .hud-bottom-right .hud-label,
 .groom .hud-top-left { display: none; }
 .groom .hud-bottom-right { --fizz: #ffe598; }
 .groom.pop-ready .hud-bottom-right { --fizz: #66f2da; }
@@ -896,3 +889,10 @@ body.touch-playing #hud-down .down-title { font-size: 48px; }
 /* Keep every guest reachable on short phones without pushing Play off screen. */
 .lineup .char-list {min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-color:var(--gold) #151822;scrollbar-width:thin;padding:3px}
 .lineup .char-btn {touch-action:pan-y;min-height:34px}
+
+/* The pause menu's room code (main.js showRoomCode): big enough to read off a phone */
+.pause-code[hidden] { display: none; }
+.pause-code { margin-top: 14px; display: inline-flex; flex-direction: column; gap: 4px; padding: 10px 16px; border: 1px solid var(--accent); background: rgba(245, 165, 36, 0.12); }
+.pause-code-label { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.pause-code-value { font-size: 44px; line-height: 1; font-weight: 800; letter-spacing: 0.28em; font-variant-numeric: tabular-nums; user-select: all; -webkit-user-select: all; }
+@media (max-height: 480px) { .pause-code { margin-top: 8px; padding: 6px 12px; } .pause-code-value { font-size: 34px; } }

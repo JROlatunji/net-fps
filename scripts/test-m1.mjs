@@ -134,17 +134,16 @@ try {
     check('input: hold 0.6 s = heavy, by itself', heavy.swings >= 2 && (heavy.act === 2 || heavy.swings > afterLight.swings), `act ${heavy.act}, swings ${heavy.swings}`);
     await sleep(600);
 
+    // (no block, push, Liquid Courage or I Do: right click, C and Q do nothing)
     await page.mouse.down({ button: 'right' });
     await sleep(100);
-    const blocking = await c();
-    check('input: right button blocks', blocking.blk === true);
-    await page.mouse.down();
-    await sleep(80);
-    await page.mouse.up();
-    await sleep(100);
-    const pushed = await c();
+    const right = await c();
     await page.mouse.up({ button: 'right' });
-    check('input: block + click = push', pushed.swings > heavy.swings);
+    check('input: right button does nothing', !right.blk && right.swings === heavy.swings);
+    await page.keyboard.press('KeyC');
+    await page.keyboard.press('KeyQ');
+    await sleep(100);
+    check('input: C and Q do nothing', (await c()).swings === heavy.swings);
 
     // (R during the push waits for it to end, then the 0.3 s swap)
     await page.keyboard.press('KeyR');
@@ -298,7 +297,6 @@ try {
     check('phone: drag on the right turns the view', Math.abs(turned - (100 * 180) / W) < 3, `${turned.toFixed(1)}° for 100 px`);
 
     const atk = await centre('[data-hold="atk"]');
-    const blk = await centre('[data-hold="blk"]');
     await touch('touchStart', [[...atk, 3]]);
     await sleep(120);
     await touch('touchEnd', []);
@@ -312,18 +310,8 @@ try {
     await sleep(700);
     const s4 = await c();
     check('phone: hold Attack = heavy', heavyAct === 2 && s4.swings === s3.swings + 1, `act ${heavyAct}`);
-    await touch('touchStart', [[...blk, 5]]);
-    await sleep(150);
-    const blocking = (await c()).blk;
-    await touch('touchStart', [[...blk, 5], [...atk, 6]]); // second finger on Attack
-    await sleep(150);
-    await touch('touchMove', [[...blk, 5]]); // (Attack lifted)
-    await sleep(100);
-    await touch('touchEnd', []);
-    await sleep(600);
-    const s5 = await c();
-    check('phone: Block holds a block', blocking === true);
-    check('phone: Block + Attack = push', s5.swings === s4.swings + 1, `swings ${s4.swings} → ${s5.swings}`);
+    check('phone: no Block, Cheers or Skill buttons', await page.evaluate(() =>
+      !document.querySelector('[data-hold="blk"], [data-touch="cheers"], [data-touch="skill"]')));
     await sleep(400);
     await page.screenshot({ path: join(RESULTS, '5-phone-play.png') });
     await page.tap('[data-touch="swap"]');

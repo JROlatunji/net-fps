@@ -19,7 +19,7 @@ import { boxes, eachBox, groundBase, setGates } from './geo.js';
 import { syncGates } from './nav.js';
 import { KINDS, BOMBER, MAX_HORDE, clearHorde, createHorde, damageHotdog, packHorde, stepHorde } from './horde.js';
 import { burst } from './specials.js';
-import { KIT, blocks, stepFields, createCombat, hurtPlayer, packCombat, stepCombat } from './combat.js';
+import { stepFields, createCombat, hurtPlayer, packCombat, stepCombat } from './combat.js';
 import { TEST } from './loadout.js';
 import { createDirector, onEvent, packDirector, party, restartDirector, stageBounds, stepDirector, summon } from './director.js';
 import { createDrinks, drink, packDrinks } from './drinks.js';
@@ -32,7 +32,7 @@ const STEP_UP = 0.45; // m a player walks up without jumping (stairs are 0.4)
 // Axis-aligned boxes the player collides with (the same boxes the map draws)
 export const COLLIDERS = SOLID;
 
-// k: speed multiplier (Liquid Courage); h: held still (grabbed, knocked down)
+// k: speed multiplier (the guest's own pace); h: held still (grabbed, knocked down)
 export function spawnState(x = PLAYER_START.x, z = PLAYER_START.z, y = PLAYER_START.y, yaw = PLAYER_START.yaw) {
   return { x, y, z, vx: 0, vy: 0, vz: 0, g: 1, yaw, pitch: 0, k: 1, h: 0 };
 }
@@ -164,16 +164,13 @@ export function parseInput(v) {
     aim: Boolean(v?.aim),
     jump: Boolean(v?.jump),
     dt: clamp(num(v?.dt, STEP_DT), 0, 0.05),
-    // combat (combat.js): attack and block held, the swap counter, E held
+    // combat (combat.js): attack held, the swap counter, E held
     atk: Boolean(v?.atk),
-    blk: Boolean(v?.blk),
     sw: Math.round(num(v?.sw)) | 0,
     replay: Boolean(v?.replay),
     gift: typeof v?.gift === 'string' ? v.gift : null,
     use: Boolean(v?.use),
-    // counters (a press is never lost or doubled): Liquid Courage, I Do, and sk (the old intro skip, unused)
-    cg: Math.round(num(v?.cg)) | 0,
-    q: Math.round(num(v?.q)) | 0,
+    // a counter (a press is never lost or doubled): sk (the old intro skip, unused)
     sk: Math.round(num(v?.sk)) | 0,
   };
 }
@@ -309,7 +306,7 @@ export function applyInput(world, id, input) {
     drink(world, input.gift, 'sip', 'Fast detour reward');
   }
   p.skSeen = input.sk; // (the old intro's skip: nothing to skip now)
-  p.m.k = ((profiles[p.c.role]?.[1] ?? PLAYER.walk) / PLAYER.walk) * (p.c.cg > 0 ? KIT.courageSpeed : 1);
+  p.m.k = ((profiles[p.c.role]?.[1] ?? PLAYER.walk) / PLAYER.walk);
   p.m.h = p.c.down || p.c.held || p.c.kd > 0 ? 1 : 0;
   p.m = stepPlayer(p.m, input);
   stepCombat(world, p, input);
@@ -416,7 +413,7 @@ export function tickWorld(world, dt) {
   flushEvents(world);
 }
 
-// A player as the horde sees them (specials grab, knock and check blocks through this)
+// A player as the horde sees them (specials grab and knock through this)
 function target(world, p) {
   const { m, c } = p;
   return {
@@ -426,13 +423,11 @@ function target(world, p) {
       if (c.down || c.held) return false;
       c.held = { kind, id, mash: 0 };
       c.act = 0;
-      c.blk = false;
       drink(world, p.id, 'sip', kind === 'lasso' ? 'lasso' : 'pin');
       return true;
     },
     heldBy: (id) => c.held?.id === id,
     release: () => release(p),
-    blocks: (fx, fz) => blocks(world, p, fx, fz),
     knock: (s) => {
       c.kd = Math.max(c.kd, s);
       world.events.push({ k: 'knocked', p: p.id });
@@ -560,9 +555,8 @@ function restartAtCheckpoint(world) {
     const old = p.c;
     p.revive = 0;
     p.c = createCombat(p.char);
-    // (kills carry over; counters stay in step with inputs. Liquid Courage and
-    // I Do come back, so a retry starts like the first try: the Groom, Dec 17)
-    for (const k of ['kills', 'swSeen', 'cgSeen', 'qSeen', 'usePresses']) p.c[k] = old[k];
+    // (kills carry over; counters stay in step with inputs)
+    for (const k of ['kills', 'swSeen', 'usePresses']) p.c[k] = old[k];
     p.c.w = old.w;
     p.c.alt = old.alt; // (the prop you picked stays yours; the lobby has both to pick again)
     p.c.pops = TEST.confetti.charges;

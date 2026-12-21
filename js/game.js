@@ -246,10 +246,7 @@ export class Game {
 
     this.keys = new Set();
     this.mouseDown = false; // attack held
-    this.blocking = false; // right button held
     this.swapCount = 0; // R presses (sent as a counter: never lost or doubled)
-    this.courageCount = 0; // C: Liquid Courage
-    this.idoCount = 0; // Q: I Do
     this.skipCount = 0; // E (or Use) during the intro
     this.usePrev = false;
     this.sprinting = false;
@@ -334,7 +331,7 @@ export class Game {
     this.stepAcc = 0;
     this.yaw = PLAYER_START.yaw ?? 0;
     this.pitch = 0;
-    this.swapCount = this.courageCount = this.idoCount = this.skipCount = 0;
+    this.swapCount = this.skipCount = 0;
     this.tips = new Set(); // (Grace's tips said this game: each once)
     this.stayT = this.jobT = 0;
     this.groomUse = false;
@@ -1532,19 +1529,15 @@ export class Game {
       this.keys.add(e.code);
       if (e.code === 'Tab') e.preventDefault();
       if (e.code === 'KeyR' && !e.repeat) this.swapCount++;
-      if (e.code === 'KeyC' && !e.repeat) this.courageCount++;
-      if (e.code === 'KeyQ' && !e.repeat) this.idoCount++;
       if (e.code === 'Space') e.preventDefault();
     });
     document.addEventListener('keyup', (e) => this.keys.delete(e.code));
     document.addEventListener('mousedown', (e) => {
       if (!this.active) return;
       if (e.button === 0) this.mouseDown = true;
-      if (e.button === 2) this.blocking = true;
     });
     document.addEventListener('mouseup', (e) => {
       if (e.button === 0) this.mouseDown = false;
-      if (e.button === 2) this.blocking = false;
     });
     document.addEventListener('mousemove', (e) => {
       if (!this.active) return;
@@ -1560,7 +1553,6 @@ export class Game {
   releaseInput() {
     this.keys.clear();
     this.mouseDown = false;
-    this.blocking = false;
     this.touch?.release();
   }
 
@@ -1589,10 +1581,9 @@ export class Game {
     const use = interact || k.has('KeyE') || Boolean(held?.use);
     if (use && !this.usePrev) this.skipCount++;
     this.usePrev = use;
-    const blk = this.blocking || Boolean(held?.blk);
     const melee = this.combat?.w !== CORK_GUN;
-    // blocking or charging a heavy slows you (and stops sprinting)
-    const slowed = melee && (blk || atk);
+    // charging a heavy slows you (and stops sprinting)
+    const slowed = melee && atk;
     this.sprinting = sprint && fwd > 0 && !slowed;
     return {
       f: fwd,
@@ -1604,11 +1595,8 @@ export class Game {
       jump: k.has('Space') || Boolean(held?.jump),
       dt,
       atk,
-      blk,
       sw: this.swapCount,
       use,
-      cg: this.courageCount,
-      q: this.idoCount,
       sk: this.skipCount,
     };
   }
@@ -1744,11 +1732,8 @@ export class Game {
           jump: false,
           dt: STEP_DT,
           atk: false,
-          blk: false,
           sw: this.swapCount,
           use: false,
-          cg: this.courageCount,
-          q: this.idoCount,
           sk: this.skipCount,
         };
       }
@@ -1873,15 +1858,8 @@ export class Game {
             scratch(this,this.combat.claw === 2,e.n > 0);
           if (e.cause === 'push' && e.n) this.sound.push();
           break;
-        case 'block':
-          if (mine(e)) {
-            this.sound.block();
-            this.shake = Math.max(this.shake, 0.05);
-          }
-          break;
         case 'hurt':
           if (mine(e)) {
-            if (this.stage && !['start', 'walkup', 'intro'].includes(this.stage)) this.tip('tipBlock');
             this.hud.hurt();
             this.sound.hurt();
             this.shake = Math.max(this.shake, 0.1);
@@ -2087,19 +2065,6 @@ export class Game {
             }
           }
           break;
-        case 'courage':
-          if (mine(e)) this.hud.alert('Liquid Courage', 1.5);
-          break;
-        case 'ido':
-          this.shake = Math.max(this.shake, 0.3);
-          this.sound.sfx('boom', 0.5);
-          if (mine(e)) {
-            this.cam.punch += 9;
-            this.screenFlash(1, 1, 1, 0.35, 0.45);
-            this.sound.duck?.(0.3, 0.5);
-          }
-          if (mine(e)) this.hud.alert('I Do', 1.5);
-          break;
         case 'ringShot':
         case 'partyBlast':
           partyEffect(this,e);
@@ -2143,7 +2108,6 @@ export class Game {
           if (e.what === 'bubbles') this.hud.alert(`Hit enemies to build ${FIZZ.min} ${roles[this.combat?.role]?.[0]??'charge'}`, 1.2);
           else if (e.what === 'corks') this.hud.alert('Out of corks · hit hotdogs for bubbles', 1.5);
           else if (e.what === 'confetti') this.hud.alert('Out of confetti · it reloads', 1.2);
-          else this.hud.alert(e.what === 'ido' ? 'I Do: once a level' : 'Liquid Courage: once a section', 1.5);
           break;
       }
     }
@@ -2250,7 +2214,6 @@ export class Game {
     else this.hud.setObjectiveBar(null);
     const mine = d.dr?.[this.net.myId] ?? [0, 0];
     this.hud.setDrinks(mine[0], mine[1]);
-    this.hud.setSkills(c.cg ?? 0, c.cgSec === d.sec, c.ido);
     this.hud.setCheers(DRINKING ? d.ch : 0);
     // the fade at the two rides (2.5 s: in, hold, out), or the lights going out at the cart
     if (this.blackT > 0) this.blackT -= 1 / 60;

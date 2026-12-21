@@ -204,11 +204,24 @@ async function startCoop(open) {
   lockPointer();
 }
 
+// The pause menu shows the room code big, for reading out or copying onto
+// another phone: the host's own, or the one a guest joined with. (A game
+// from the server browser has no code, so the box stays hidden.)
+function showRoomCode() {
+  const box = document.getElementById('pause-code');
+  const code = session?.code ?? '';
+  box.hidden = !code;
+  if (!code) return;
+  document.getElementById('pause-code-label').textContent = session.isHost ? 'Room code · friends type this to join' : 'Room code';
+  document.getElementById('pause-code-value').textContent = code;
+}
+
 function pause() {
   state = 'paused';
   touch?.hide();
   game.setActive(false);
   if (session) document.getElementById('pause-mode').textContent = `Co-op · ${session.label}`;
+  showRoomCode();
   showBots(game.bots, saveBots);
   ui.show('pause');
 }

@@ -21,7 +21,7 @@ export const MOODS = ['calm', 'panicked', 'determined', 'angry', 'shocked', 'rel
 export const LINES = {
   // the apartment (a safe room): the brief's line first
   start1: ['Grace', 'Pick up the cake. Take Bryce. Don’t stop for a hotdog.', 'calm'],
-  start2: ['Grace', 'Warm up on the boxes if you like. Click to swing, hold it for a big one. Right click blocks.', 'calm'],
+  start2: ['Grace', 'Warm up on the boxes if you like. Click to swing, hold it for a big one.', 'calm'],
   start3: ['Grace', 'Your cart guy is out the front door. Go meet him.', 'calm'],
   // out front, at the regular cart guy's cart (the intro, played)
   walk1: ['Grace', 'There he is. Same spot as always.', 'calm'],
@@ -103,7 +103,6 @@ export const TIPS = {
   tipBots: ['Grace', 'On your own? Add bot teammates from the pause menu.', 'calm'],
   tipSpecial: ['Grace', 'Your special is ready! Use it now, or keep hitting them to make it bigger.', 'determined'],
   tipPop: ['Grace', 'Bubbles are up! Pop it now, or shake it more. Past ten it blows up in your hand!', 'determined'],
-  tipBlock: ['Grace', 'Block when they swing at you. It stops anything coming from the front.', 'determined'],
   tipHeld: ['Grace', 'Mash the button to break free! Hurry!', 'panicked'],
   tipDown: ['Grace', 'You’re down! Hang on, one of them can pick you up.', 'panicked'],
   tipRevive: ['Grace', 'Someone’s down! Stand over them and hold the button to get them up.', 'panicked'],

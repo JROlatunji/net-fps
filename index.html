@@ -72,8 +72,7 @@
     <div class="hud-corner hud-bottom-right">
       <div class="weapon-name" id="hud-weapon">Champagne bottle</div>
       <div class="corks" id="hud-corks"></div>
-      <div class="skills"><span id="hud-courage">C · Liquid Courage</span><span id="hud-ido">Q · I Do</span></div>
-      <div class="hud-label">R for special · right click to block</div>
+      <div class="hud-label">R for special</div>
     </div>
     <div id="hud-down" class="hidden">
       <div class="down-title">Down</div>
@@ -89,9 +88,6 @@
     <button class="touch-btn touch-pause" data-touch="pause" aria-label="Pause">II</button>
     <button class="touch-btn touch-swap" data-touch="swap">Special</button>
     <button class="touch-btn touch-use" data-hold="use">Use</button>
-    <button class="touch-btn touch-cheers" data-touch="cheers">Cheers</button>
-    <button class="touch-btn touch-skill" data-touch="skill">Skill</button>
-    <button class="touch-btn touch-block" data-hold="blk">Block</button>
     <button class="touch-btn touch-attack" data-hold="atk">Attack</button>
     <button class="touch-btn touch-jump" data-hold="jump">Jump</button>
   </div>
@@ -316,12 +312,8 @@
           <div><span>Look</span><span><kbd>Mouse</kbd></span></div>
           <div><span>Light attack</span><span><kbd>Left click</kbd></span></div>
           <div><span>Heavy attack</span><span><kbd>Hold left click</kbd></span></div>
-          <div><span>Block</span><span><kbd>Right click</kbd></span></div>
-          <div><span>Push</span><span><kbd>Right</kbd><kbd>+ left click</kbd></span></div>
           <div><span>Special · charge with hits, use at 3–10</span><span><kbd>R</kbd></span></div>
           <div><span>Interact · hold at objectives · mash to break free</span><span><kbd>E</kbd></span></div>
-          <div><span>Liquid Courage (once a section)</span><span><kbd>C</kbd></span></div>
-          <div><span>I Do (once a level)</span><span><kbd>Q</kbd></span></div>
           <div><span>Skip the intro</span><span><kbd>E</kbd></span></div>
           <div><span>Sprint</span><span><kbd>Shift</kbd></span></div>
           <div><span>Jump</span><span><kbd>Space</kbd></span></div>
@@ -350,6 +342,11 @@
         <div>
           <p class="eyebrow" id="pause-mode">Solo</p>
           <h2 class="screen-title">Paused</h2>
+          <!-- the room code guests type to join (main.js pause(); co-op by code only) -->
+          <div id="pause-code" class="pause-code" hidden>
+            <span class="pause-code-label" id="pause-code-label">Room code</span>
+            <span class="pause-code-value" id="pause-code-value"></span>
+          </div>
         </div>
         <nav class="menu-list">
           <div id="gift"></div>

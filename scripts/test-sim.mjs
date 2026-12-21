@@ -78,8 +78,8 @@ function playthrough() {
 function hordeTiming() {
   const world = createWorld({ seed: 3, hordeTarget: 250 });
   addPlayer(world, 'solo', CHECKPOINTS[1]);
-  // a player who stands and blocks (so the horde crowds round, the worst case)
-  const input = parseInput({ dt: STEP_DT, blk: true, aim: true });
+  // a player who stands still (so the horde crowds round, the worst case)
+  const input = parseInput({ dt: STEP_DT, aim: true });
   let acc = 0;
   const times = [];
   for (let step = 0; step < 40 / STEP_DT; step++) {

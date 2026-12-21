@@ -7,8 +7,8 @@ import { MOODS } from './grace.js';
 // the down overlay; and for Milestone 2 the objective (with its timer and the
 // cart's or boss's bar), Grace's subtitles, drink calls and the tally,
 // section title cards, Grace's phone call (her portrait, by mood, in a small
-// panel while she talks), the Cheers break, a letterbox (unused since the intro became played) and the fade,
-// and the Liquid Courage / I Do state. game.js calls it; it only changes the page.
+// panel while she talks), the Cheers break, a letterbox (unused since the intro became played) and the fade.
+// game.js calls it; it only changes the page.
 
 const $ = (id) => document.getElementById(id);
 
@@ -47,7 +47,7 @@ export class Hud {
     this.alertTimer = null;
     this.downShown = false;
     for (const id of ['section', 'obj', 'obj-meta', 'objbar', 'objbar-fill', 'objbar-text', 'sub', 'sub-who', 'sub-text',
-      'drink', 'drink-kind', 'drink-why', 'title', 'cheers', 'cheers-text', 'letterbox', 'fade', 'drinks', 'courage', 'ido']) {
+      'drink', 'drink-kind', 'drink-why', 'title', 'cheers', 'cheers-text', 'letterbox', 'fade', 'drinks']) {
       this[`$${id.replace(/-(.)/g, (_, c) => c.toUpperCase())}`] = $(`hud-${id}`);
     }
     this.subTimer = null;
@@ -256,17 +256,6 @@ export class Hud {
   setFade(alpha) {
     const a = Math.round(alpha * 100) / 100;
     if (this.changed('fade', a)) this.$fade.style.opacity = a;
-  }
-
-  // Liquid Courage: ready / active (s left) / used this section; I Do: ready / used
-  setSkills(courageLeft, courageUsed, idoUsed) {
-    const c = courageLeft > 0 ? `C · Courage ${Math.ceil(courageLeft)}s` : 'C · Liquid Courage';
-    if (this.changed('cg', c + courageUsed)) {
-      this.$courage.textContent = c;
-      this.$courage.classList.toggle('active', courageLeft > 0);
-      this.$courage.classList.toggle('used', courageUsed && courageLeft <= 0);
-    }
-    if (this.changed('ido', idoUsed)) this.$ido.classList.toggle('used', Boolean(idoUsed));
   }
 
   show() { this.root.classList.remove('hidden'); }

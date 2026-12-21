@@ -5,9 +5,10 @@
 //
 // What it does: follows the pathfinding grid (nav.js) to the objective the
 // director shows (d:0 goal); holds E where the objective wants it; fights
-// whatever is close (lights, heavies into a crowd, pushes when swarmed,
-// blocks wind-ups); mashes E when grabbed; steps out of hazards; uses Liquid Courage at
-// a peak and I Do when swamped or next to the boss.
+// whatever is close (lights, backing off as it swings when two or more
+// close in, heavies into a crowd while it holds E, circling a Shieldbearer,
+// stepping back from the boss's ladle); mashes E when grabbed;
+// steps out of hazards. (There's no block, push, Liquid Courage or I Do.)
 //
 // Bot teammates (BotTeam, below; the pause menu adds them) are the same bot
 // playing a guest in the host's world, for playtesting co-op without other
@@ -36,8 +37,6 @@ export class Bot {
     this.yaw = 0;
     this.pitch = 0;
     this.sw = 0; // swap counter, as the keyboard's
-    this.cg = 0; // Liquid Courage counter
-    this.q = 0; // I Do counter
     this.sk = 0; // skip counter
     this.tap = 0;
     this.holdHeavy = 0;
@@ -52,7 +51,7 @@ export class Bot {
     const { me, c, d } = v;
     const horde = v.horde ?? [];
     this.time += dt;
-    const out = { f: 0, s: 0, yaw: this.yaw, pitch: this.pitch, sprint: false, aim: false, jump: false, dt, atk: false, blk: false, sw: this.sw, use: false, cg: this.cg, q: this.q, sk: this.sk };
+    const out = { f: 0, s: 0, yaw: this.yaw, pitch: this.pitch, sprint: false, aim: false, jump: false, dt, atk: false, sw: this.sw, use: false, sk: this.sk };
     if (!me || !c || c.down || !d) return out;
     if (c.held) {
       // mash E to get free
@@ -67,9 +66,8 @@ export class Bot {
     let close = 0;
     let front = 0;
     let crowd = 0;
-    let winding = false;
     let boss = null;
-    let shield = false; // a Shieldbearer with its shield up, close in front: push it
+    let shield = false; // a Shieldbearer with its shield up, close in front: go round it
     const fx = -Math.sin(this.yaw);
     const fz = -Math.cos(this.yaw);
     // the cart (when hotdogs can hurt it): defend it
@@ -111,7 +109,6 @@ export class Bot {
       }
       if (dist < 2.6) close++;
       if (dist < 2.6 && (dx * fx + dz * fz) / (dist || 1) > 0.5) front++;
-      if (dist < 2.6 && state === WINDING) winding = true;
       if (kind === SHIELD && dist < 2.4 && state !== STAGGERED) shield = true;
     }
 
@@ -131,16 +128,6 @@ export class Bot {
       }
       const l = v.team.find((t) => t.id === this.lead && !t.down);
       if (l) lead = { x: l.x, y: l.y, z: l.z, d: Math.hypot(l.x - me.x, l.z - me.z) + Math.abs(l.y - me.y) * 3 };
-    }
-
-    // Liquid Courage at a crowd; I Do when swamped, or with the boss close
-    if (c.cgSec !== d.sec && c.cg === 0 && (crowd >= 10 || (boss && boss.d < 8))) {
-      this.cg++;
-      out.cg = this.cg;
-    }
-    if (!c.ido && (crowd >= 18 || (c.hp < 50 && close >= 4) || (boss && boss.d < 9 && d.boss && d.boss[0] < 4000))) {
-      this.q++;
-      out.q = this.q;
     }
 
     // a picked prop when it pays
@@ -287,22 +274,27 @@ export class Bot {
     const target = near && nearD < 2.6 ? near : boss && boss.d < 3.6 ? boss : ranged && line ? line : null;
     if (!target) return out;
     if (target === line && lookDiff > 0.12) return out; // (a shot: once it's lined up)
-    if (boss && boss.winding && boss.d < 4.2 && (c.act === 0 || c.act === 2)) {
-      out.blk = true; // (the ladle's coming)
-    } else if ((close >= 4 || shield) && c.act === 0) {
-      out.blk = true;
-      this.tap = this.tap ? this.tap - 1 : 2;
-      out.atk = this.tap > 0;
-    } else if (front >= 3 || this.holdHeavy > 0 || target === boss) {
+    if (boss && boss.winding && boss.d < 4.2 && c.act === 0 && !(d.hold && atGoal)) {
+      out.f = -1; // (the ladle's coming: step back out of it)
+    } else if (shield && c.act === 0) {
+      // the shield faces you: circle round it, swinging
+      out.s = Math.sin(this.time * 0.7) > 0 ? 1 : -1;
+      this.tap = (this.tap + 1) % 8;
+      out.atk = this.tap < 3;
+    } else if (close >= 2 && !(d.hold && atGoal) && target !== boss) {
+      // two or more on it (with no block): back off while swinging, so they
+      // come at it one at a time (it can't back off while holding E)
+      out.f = -1;
+      this.tap = (this.tap + 1) % 8;
+      out.atk = this.tap < 3;
+    } else if (close >= 4 || front >= 3 || this.holdHeavy > 0 || target === boss) {
       this.holdHeavy = c.act === 2 ? 0 : this.holdHeavy > 0 ? this.holdHeavy - 1 : 50;
       out.atk = this.holdHeavy > 0;
-    } else if (winding && c.act === 0) {
-      out.blk = true;
     } else {
       this.tap = (this.tap + 1) % 8;
       out.atk = this.tap < 3;
     }
-    out.aim = out.blk || out.atk;
+    out.aim = out.atk;
     return out;
   }
 

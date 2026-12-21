@@ -1,10 +1,9 @@
 // Phone controls (imported by main.js, read by game.sampleInput). Twin-stick, landscape:
 // a move stick that appears wherever the left thumb lands (pushed all the way
 // = sprint), drag on the right half to look, and buttons under the right
-// thumb. Attack works like the mouse: tap = light, hold 0.6 s = heavy,
-// attack while blocking = push; Cheers is Liquid Courage, Skill is I Do,
-// Use is E. Dragging from Attack or Block also turns the
-// view, so you can aim while swinging or blocking.
+// thumb. Attack works like the mouse: tap = light, hold 0.6 s = heavy;
+// Special is R, Use is E. Dragging from Attack also turns the view, so you
+// can aim while swinging.
 //
 // It only fills in state; game.sampleInput reads it alongside the keys, so
 // solo and co-op take phone input the same way they take keyboard input.
@@ -30,16 +29,14 @@ export class TouchControls {
     this.knob = this.el.querySelector('.stick-knob');
     this.base = this.el.querySelector('.stick-base');
     this.move = { x: 0, y: 0 }; // stick tilt, y forward
-    this.held = { atk: false, blk: false, jump: false, use: false };
+    this.held = { atk: false, jump: false, use: false };
     this.stickId = null;
-    this.lookIds = new Map(); // pointerId → last {x, y}: the look zone and the Attack/Block buttons
+    this.lookIds = new Map(); // pointerId → last {x, y}: the look zone and the Attack button
 
     this.bindStick(this.el.querySelector('[data-touch="move"]'));
     this.bindLook(this.el.querySelector('[data-touch="look"]'));
     for (const btn of this.el.querySelectorAll('[data-hold]')) this.bindHold(btn, btn.dataset.hold);
     this.tap(this.el.querySelector('[data-touch="swap"]'), () => game.swapCount++);
-    this.tap(this.el.querySelector('[data-touch="cheers"]'), () => game.courageCount++); // Liquid Courage
-    this.tap(this.el.querySelector('[data-touch="skill"]'), () => game.idoCount++); // I Do
     this.tap(this.el.querySelector('[data-touch="pause"]'), onPause);
     // no long-press menus, text selection or page zoom on the controls
     this.el.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -109,7 +106,7 @@ export class TouchControls {
     zone.addEventListener('pointercancel', end);
   }
 
-  // Dragging on an element turns the view (the look zone, Attack and Block)
+  // Dragging on an element turns the view (the look zone and Attack)
   dragLook(el) {
     el.addEventListener('pointerdown', (e) => this.lookIds.set(e.pointerId, { x: e.clientX, y: e.clientY }));
     el.addEventListener('pointermove', (e) => {
@@ -146,7 +143,7 @@ export class TouchControls {
     };
     btn.addEventListener('pointerup', end);
     btn.addEventListener('pointercancel', end);
-    if (key === 'atk' || key === 'blk') this.dragLook(btn);
+    if (key === 'atk') this.dragLook(btn);
   }
 
   tap(btn, fn) {
