@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
-  <link rel="stylesheet" href="css/style.css?v=46e9d31c145c">
+  <link rel="stylesheet" href="css/style.css?v=0544abcd47fc">
 </head>
 <body>
   <canvas id="game"></canvas>
@@ -26,6 +26,7 @@
     <div id="hitmarker"></div>
     <div id="hud-alert"></div>
     <div id="hud-prompt" class="hidden"></div>
+    <div id="hud-cart" class="hidden"><b>E</b><span>Use cart</span></div>
     <!-- Milestone 2: the objective, bars, Grace's subtitles, drink calls, cards -->
     <div id="hud-objective">
       <div class="obj-section" id="hud-section"></div>
@@ -88,6 +89,7 @@
     <button class="touch-btn touch-pause" data-touch="pause" aria-label="Pause">II</button>
     <button class="touch-btn touch-swap" data-touch="swap">Special</button>
     <button class="touch-btn touch-use" data-hold="use">Use</button>
+    <button class="touch-btn touch-cart" data-hold="use">Use cart</button>
     <button class="touch-btn touch-attack" data-hold="atk">Attack</button>
     <button class="touch-btn touch-jump" data-hold="jump">Jump</button>
   </div>
@@ -362,7 +364,7 @@
 
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <script>(()=>{const v='b7dd7ee08aa8';fetch('version.json?t='+Date.now(),{cache:'no-store'}).then((r)=>r.json()).then(({v:now})=>{const u=new URL(location.href);if(now&&now!==v&&u.searchParams.get('b')!==now){u.searchParams.set('b',now);location.replace(u)}}).catch(()=>{})})()</script>
-  <script type="module" src="js/main.js?v=261d2d727fa4"></script>
+  <script>(()=>{const v='bdb52604c5c3';fetch('version.json?t='+Date.now(),{cache:'no-store'}).then((r)=>r.json()).then(({v:now})=>{const u=new URL(location.href);if(now&&now!==v&&u.searchParams.get('b')!==now){u.searchParams.set('b',now);location.replace(u)}}).catch(()=>{})})()</script>
+  <script type="module" src="js/main.js?v=2cefa9b90eb4"></script>
 </body>
 </html>
