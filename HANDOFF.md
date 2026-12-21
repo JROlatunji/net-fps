@@ -31,9 +31,9 @@ Read these, in this order; this file doesn't repeat them:
 
 | Branch | What it is |
 |---|---|
-| `claude/m2-level1` | **The game.** All current work. Head `773c743` (chest skin fix). Commit here. |
+| `claude/m2-level1` | **The game.** All current work, and the branch deploys build from. Commit here, then fast-forward `master` to it. |
 | `gh-pages` | The built site only, served at https://jrolatunji.github.io/net-fps/ . Head `ff51401` = build of `773c743`, `version.json` `5cbb796ebf6a`. Also holds `party/`, the party minigame test build: keep it on every deploy. |
-| `master` | GitHub's default branch, but it is still upstream net-fps (renovate merges, Nov 18). **Don't change or merge into it.** Whether the game should move to `master` is an open question the Groom hasn't answered. |
+| `master` | GitHub's default branch. Since Dec 21 (the Groom's call) it holds the game: fast-forwarded to `claude/m2-level1` at `d2dbaf5`, replacing upstream net-fps. Keep it level with `claude/m2-level1` (fast-forward only); deploys still build from `claude/m2-level1`. |
 | `main` | One doc commit (`2d5304b`, the objectives note), already on `claude/m2-level1` with the same content. Nothing to bring over. |
 | `claude/m1-solo-combat` | Milestone 1 as approved (Dec 16). History only. |
 | `claude/party-the-usual` | Party minigame "The usual?" (Dec 18), test only, NOT approved. Its build is the `party/` folder on gh-pages. |
@@ -108,8 +108,8 @@ Nothing below should be built further until he answers. Check whether he has.
 8. **GAME.md combat upgrade pick** (Dec 17): the options offered were perfect block, shove into
    things, cork headshots, team cheers. Block, push and Liquid Courage have since been cut,
    so two of those no longer fit; offer a fresh list if he comes back to it.
-9. **Whether the game should move to `master`**, and the Dec 19 asset review workbook
-   (`Net-FPS-Asset-Review-v2.xlsx`, shared in chat, not in the repo): see the old handoff.
+9. **The Dec 19 asset review workbook** (`Net-FPS-Asset-Review-v2.xlsx`, shared in chat,
+   not in the repo): see the old handoff.
 
 ## Known gaps
 
