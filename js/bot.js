@@ -26,6 +26,7 @@ import { CAPACITY } from './team.js';
 import { champagne } from './party.js';
 
 const TURN = 8; // rad/s it can turn
+const LEAVE_CART = new Set(['maid', 'flower']); // bot teammates who leave the cart to you (BotTeam.step)
 const MAX_PITCH = Math.PI / 2 - 0.01;
 const HZ_R = { 1: true, 2: true, 4: true, 6: true }; // hazards to step out of (clouds, fire, the torch's circle, acid)
 
@@ -167,8 +168,9 @@ export class Bot {
     const atGoal = goal && Math.hypot(goal.x - me.x, goal.z - me.z) < 0.9 && Math.abs(goal.y - me.y) < 1.2;
     // the cart run: clean and at the cart with nobody pushing, take the handle and push
     const cartAt = d.cart ? { x: d.cart[0] / 100, z: d.cart[2] / 100 } : null;
-    if (d.st === 'block' && !d.sf && cartAt && !c.sauce && (c.push || (!d.op && Math.hypot(cartAt.x - me.x, cartAt.z - me.z) < 2.4))) out.use = true;
-    if (c.push && cartAt) {
+    // (v.noPush: a bot that leaves the cart to you: BotTeam.step)
+    if (d.st === 'block' && !d.sf && cartAt && !c.sauce && !v.noPush && (c.push || (!d.op && Math.hypot(cartAt.x - me.x, cartAt.z - me.z) < 2.4))) out.use = true;
+    if (c.push && cartAt && !v.noPush) {
       // pushing: up the block on the west side of the road, out of the cabs' lanes (x -1.9 to 1.9)
       this.yaw = 0;
       out.yaw = 0;
@@ -387,9 +389,15 @@ export class BotTeam {
     const d = view['d:0'];
     const horde = view['h:0']?.a ?? [];
     const team = [...world.players.values()].map((p) => ({ id: p.id, x: p.m.x, y: p.m.y, z: p.m.z, down: Boolean(p.c.down) }));
+    // The Maid of Honour and the Flower Girl leave the cart to the rest of
+    // you (Jamal, Dec 21: "so I can try pushing the cart"). They take it only
+    // once nobody else standing could: everyone else is Sauced, down or one of them.
+    const keeps = (p) => !this.bots.has(p.id) || !LEAVE_CART.has(this.bots.get(p.id).char);
+    const someoneElse = [...world.players.values()].some((p) => keeps(p) && !p.c.down && !p.sauce);
     for (const b of this.bots.values()) {
       if (!world.players.has(b.id)) continue;
-      const input = b.brain.input({ me: view[b.id], c: view[`c:${b.id}`], horde, d, id: b.id, team }, dt);
+      const noPush = LEAVE_CART.has(b.char) && someoneElse;
+      const input = b.brain.input({ me: view[b.id], c: view[`c:${b.id}`], horde, d, id: b.id, team, noPush }, dt);
       applyInput(world, b.id, parseInput(input));
     }
   }
