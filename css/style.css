@@ -494,6 +494,21 @@ body.pushing .touch-cart { background: rgba(255, 210, 120, 0.85); color: #3a1606
 body.pushing .touch-cart { font-size: 12px; }
 body.pushing .touch-cart::after { content: ' · tap to let go'; }
 
+/* the Revive button: beside a downed teammate only (E on a keyboard, a held button on a phone), filling as they come round */
+#hud-revive {
+  position: absolute; top: 74%; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; overflow: hidden;
+  padding: 8px 16px 8px 8px; border-radius: 10px; background: rgba(20, 90, 60, 0.8); border: 2px solid #8ff0b8;
+  font-size: 20px; letter-spacing: 0.08em; text-transform: uppercase;
+}
+#hud-revive b { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 6px; background: #fff; color: #0d4a2c; position: relative; z-index: 1; }
+#hud-revive span { position: relative; z-index: 1; }
+#hud-revive i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: rgba(143, 240, 184, 0.45); }
+body.touch-playing #hud-revive b { display: none; }
+body.touch-playing #hud-revive { padding-left: 16px; }
+.touch-revive { display: none !important; width: 96px; height: 96px; right: calc(118px + env(safe-area-inset-right)); bottom: 132px; font-size: 15px; background: linear-gradient(to top, rgba(143, 240, 184, 0.7) var(--revive, 0%), rgba(20, 90, 60, 0.7) var(--revive, 0%)); border-color: #8ff0b8; }
+body.near-downed .touch-revive { display: flex !important; }
+body.near-downed .touch-use, body.near-downed .touch-cart { display: none !important; }
+
 #hud-objbar.heal { animation: bar-heal 0.9s ease-out; }
 @keyframes bar-heal { 0% { box-shadow: 0 0 0 3px #5dff6a, 0 0 18px #5dff6a; } 100% { box-shadow: 0 0 0 0 transparent; } }
 

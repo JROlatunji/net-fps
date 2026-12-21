@@ -73,6 +73,8 @@ function run(n) {
   let acc = 0;
   let devours = 0;
   let crashes = 0;
+  let revives = 0;
+  const downs = new Set();
   let bossLow = Infinity;
   let lastStage = '';
   for (let step = 0; step < (MINUTES * 60) / STEP_DT; step++) {
@@ -100,6 +102,11 @@ function run(n) {
       seen = e.seq;
       if (e.k === 'devour') devours++;
       if (e.k === 'cartcrash') crashes++;
+      if (e.k === 'heal' && downs.has(e.p)) {
+        revives++;
+        downs.delete(e.p);
+      }
+      if (e.k === 'down') downs.add(e.p);
       if (e.k === 'stage' && e.stage !== lastStage) {
         lastStage = e.stage;
         log.push(`${fmt(world.time)} ${e.stage}${e.restart ? ' (restart)' : ''}`);
@@ -113,7 +120,7 @@ function run(n) {
   const tomato = sauced.filter((s) => s === 1).length;
   const mustard = sauced.filter((s) => s === 2).length;
   const won = world.dir.stage === 'canal' || (world.dir.stage === 'regroup' && world.dir.from === 'franken');
-  console.log(`Party of ${n}: ${won ? 'past the Franken-Mass' : 'stuck at ' + world.dir.stage} at ${fmt(world.time)}; Sauced at the end ${tomato} tomato, ${mustard} mustard; Franken-Mass lowest ${bossLow === Infinity ? '-' : bossLow}; devoured ${devours}; cabs into the cart ${crashes}`);
+  console.log(`Party of ${n}: ${won ? 'past the Franken-Mass' : 'stuck at ' + world.dir.stage} at ${fmt(world.time)}; Sauced at the end ${tomato} tomato, ${mustard} mustard; Franken-Mass lowest ${bossLow === Infinity ? '-' : bossLow}; devoured ${devours}; cabs into the cart ${crashes}${GOD ? '' : `; got back up ${revives}`}`);
   for (const s of log) console.log('  ' + s);
   return won;
 }

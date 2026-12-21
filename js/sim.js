@@ -629,7 +629,7 @@ export function worldEntities(world, ids = null) {
   for (const [id, p] of world.players) {
     if (ids && !ids.has(id)) continue;
     out[id] = p.m;
-    out[`c:${id}`] = { ...packCombat(p.c), gifts: p.gifts || 0, back: p.c.down ? Math.ceil(15 - p.c.down) : 0, sauce: p.sauce || 0, push: p.c.pushing ? 1 : 0, slow: p.c.slow > 0 ? 1 : 0 };
+    out[`c:${id}`] = { ...packCombat(p.c), gifts: p.gifts || 0, back: p.c.down ? Math.ceil(15 - p.c.down) : 0, sauce: p.sauce || 0, push: p.c.pushing ? 1 : 0, slow: p.c.slow > 0 ? 1 : 0, rv: p.c.down ? Math.round((p.revive || 0) * 10) / 10 : 0 };
   }
   out['h:0'] = { a: packHorde(world.horde) };
   const since = world.time - EVENT_SENT;

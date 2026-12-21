@@ -41,6 +41,7 @@ export class Hud {
     this.alertEl = $('hud-alert');
     this.promptEl = $('hud-prompt');
     this.cartEl = $('hud-cart');
+    this.reviveEl = $('hud-revive');
     this.hurtEl = $('hud-hurt');
     this.downEl = $('hud-down');
     this.downText = $('hud-down-text');
@@ -327,6 +328,17 @@ export class Hud {
     this.$objbar.classList.remove('heal');
     void this.$objbar.offsetWidth;
     this.$objbar.classList.add('heal');
+  }
+
+  // The Revive button: shown beside a downed teammate, filling as you hold it
+  reviveButton(show, progress) {
+    const pct = Math.round(progress * 100);
+    if (!this.changed('revive', show + ':' + pct)) return;
+    this.reviveEl.classList.toggle('hidden', !show);
+    this.reviveEl.lastChild.style.width = pct + '%';
+    this.reviveEl.children[1].textContent = pct > 0 ? 'Reviving · keep holding' : 'Hold to revive';
+    document.body.classList.toggle('near-downed', show);
+    document.body.style.setProperty('--revive', pct + '%');
   }
 
   // The cart run's Use cart button: shown at the cart while you can push it, lit while you push

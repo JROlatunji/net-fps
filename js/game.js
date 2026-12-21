@@ -2344,11 +2344,13 @@ export class Game {
     if (c.slow) this.tip('tipAcid');
     if (c.held) prompt = `Mash E to break free · ${c.mash ?? 0}/${KIT.mash}`;
     else if (c.kd > 0) prompt = 'Knocked down';
-    else if (Object.keys(this.net.roster()).some((id) => id !== this.net.myId && view['c:' + id]?.down && view[id] && near(view[id], 2.2)))
-      prompt = 'Hold E • revive';
     else if (task && task.p < 1 && task.j !== 1 && goal && near({ x: goal[0], y: goal[1], z: goal[2] }, 2))
       prompt = 'Hold E • ' + jobs[task.j][0];
     else if (nearCart && d.clingers && !c.push) prompt = 'Hold E • pull them off';
+    // the Revive button: only beside a teammate who's down (Jamal, Dec 21: in
+    // place of holding Attack); it fills as they come round (3 s held)
+    const downed = c.down || c.held || c.kd > 0 ? null : Object.keys(this.net.roster()).find((id) => id !== this.net.myId && view['c:' + id]?.down && view[id] && near(view[id], 2.2));
+    this.hud.reviveButton(!d.explore && Boolean(downed), downed ? Math.min(1, (view['c:' + downed].rv ?? 0) / 3) : 0);
     // the Use cart button: at the cart, clean, and nobody else pushing it
     const canPush = !c.down && !c.held && (c.push || (nearCart && d.st === 'block' && !d.sf && !c.sauce && !d.op));
     this.hud.cartButton(!d.explore && canPush, Boolean(c.push));
