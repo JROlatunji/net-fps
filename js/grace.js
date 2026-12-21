@@ -27,16 +27,13 @@ export const LINES = {
   walk1: ['Grace', 'There he is. Same spot as always.', 'calm'],
   cart1: ['Cart guy', 'The usual?'],
   intro1: ['Grace', 'The Dog Father sent a crate? From the family?', 'shocked'],
-  intro2: ['Grace', 'Power’s out! They’re after the cake!', 'panicked'],
+  intro2: ['Grace', 'They’re crawling out of the manholes! Get the cake out of here!', 'panicked'],
   reply: ['Jamal', 'Not tonight.'],
   gift: ['Cart guy', 'Seven tiers of hotdogs. My wedding gift!'],
   perfect: ['Grace', 'You had one job, and you did it.', 'relieved'],
   // the block
   block1: ['Grace', 'Get that cake to the Canal Street gate!', 'determined'],
-  block2: ['Grace', 'The gate needs power. Get to the breaker in the bodega basement and hold it down!', 'determined'],
   jay: ['Cabbie', 'JAYWALKER!'],
-  breaker1: ['Grace', 'Keep holding it. Every hotdog in Chinatown heard that.', 'panicked'],
-  breaker2: ['Grace', 'Lights on! The Empire State has gone mustard and ketchup. Romantic.', 'relieved'],
   safe2: ['Grace', "There's a laundromat at the top of the block. Red door. Get in and it shuts behind you.", 'determined'],
   // Canal St
   canal1: ['Grace', 'Push the cake along Canal Street. Watch the market roof.', 'determined'],
@@ -114,8 +111,9 @@ export const TIPS = {
 };
 Object.assign(LINES, TIPS);
 
-// The line Grace gives when a detour stops the cake (team.js jobs, by index)
-export const JOB_LINES = ['block2', 'roof1', 'lift1', 'sub5', 'ferry1', 'ferry3', 'stair1'];
+// The line Grace gives when a detour stops the cake (team.js jobs, by index;
+// the first, the basement breaker, is gone with the power cut)
+export const JOB_LINES = [null, 'roof1', 'lift1', 'sub5', 'ferry1', 'ferry3', 'stair1'];
 
 // Does this line make everyone sip? (Grace says "hotdog")
 export const saysHotdog = (id) => /hotdog/i.test(LINES[id]?.[1] ?? '') && LINES[id]?.[0] === 'Grace';

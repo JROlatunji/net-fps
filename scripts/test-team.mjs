@@ -15,6 +15,13 @@ function party(size, cp = -1) {
 function move(p, x, y, z) {
   Object.assign(p.m, { x, y, z });
 }
+// Everyone out of the safe room the checkpoint starts in, so the stage begins
+function leave(w) {
+  for (let i = 0; i < 2000 && w.dir.wait >= 0; i++) {
+    for (const p of w.players.values()) Object.assign(p.m, ROOMS[w.dir.wait].out);
+    stepDirector(w, TICK);
+  }
+}
 // Co-op is one team (no squads): up to 16, and anyone can do a detour.
 for (let n = 1; n <= 16; n++) {
   const w = party(n);
@@ -26,20 +33,21 @@ for (let n = 1; n <= 16; n++) {
   if (n === 16) assert.equal(addPlayer(w, 'overflow'), null);
 }
 {
-  const w = party(16, 2);
+  const w = party(16, 6);
+  leave(w);
   stepDirector(w, TICK);
   assert.equal(w.dir.tasks.length, 1);
   assert.equal(w.dir.tasks[0].q, undefined);
-  // the last player to join is as good at the breaker as anyone
+  // the last player to join is as good at the ferry's engines as anyone
   const p = w.players.get('p15');
-  move(p, ...jobs[0][1]);
+  move(p, ...jobs[4][1]);
   p.c.useHeld = true;
   p.c.kd = 0;
   stepDirector(w, TICK);
   assert.ok(w.dir.progress > 0);
   assert.equal(w.dir.tasks[0].by, 'p15');
   const d = worldEntities(w)['d:0'];
-  assert.deepEqual(assignment(d).goal, jobs[0][1]);
+  assert.deepEqual(assignment(d).goal, jobs[4][1]);
   // everyone down mid-detour: everyone sips
   for (const q of w.players.values()) q.c.down = 1;
   tickWorld(w, TICK);
@@ -47,11 +55,12 @@ for (let n = 1; n <= 16; n++) {
   assert.equal(w.drinks.get('p15').sips, DRINKING ? 1 : 0);
 }
 {
-  // two players: one does the breaker, the other guards; a fast finish earns the doer a sip to give
-  const w = party(2, 2);
+  // two players: one restarts the engines, the other guards; a fast finish earns the doer a sip to give
+  const w = party(2, 6);
+  leave(w);
   stepDirector(w, TICK);
   const [a, b] = w.players.values();
-  move(b, ...jobs[0][1]);
+  move(b, ...jobs[4][1]);
   b.c.useHeld = true;
   b.c.kd = 0;
   for (let i = 0; i < 425; i++) stepDirector(w, TICK);
@@ -59,43 +68,47 @@ for (let n = 1; n <= 16; n++) {
   assert.equal(b.gifts ?? 0, DRINKING ? 1 : 0);
   assert.ok(!a.gifts);
   assert.ok(w.dir.returning);
-  move(b, 0, 0, -38);
+  move(b, w.cart.x, w.cart.y, w.cart.z);
   stepDirector(w, TICK);
-  assert.equal(w.dir.stage, 'regroup');
+  assert.equal(w.dir.leg, 1);
 }
 {
-  const w = party(1, 2);
+  const w = party(1, 6);
+  leave(w);
   stepDirector(w, TICK);
   assert.equal(w.cart.live, false);
   const p = w.players.get('p0');
-  move(p, ...jobs[0][1]);
+  move(p, ...jobs[4][1]);
   p.c.useHeld = true;
   p.c.kd = 0;
   for (let i = 0; i < 425; i++) stepDirector(w, TICK);
   assert.ok(w.dir.returning);
   assert.equal(w.cart.live, false);
-  move(p, 0, 0, -38);
+  move(p, w.cart.x, w.cart.y, w.cart.z);
   stepDirector(w, TICK);
-  assert.equal(w.dir.stage, 'regroup');
+  assert.equal(w.dir.leg, 1);
 }
 {
-  const w = party(5, 5),
+  // No power cut (Jamal, Dec 21): the intro brings no blackout, and the cake
+  // at the Canal Street gate goes straight on to the laundromat
+  const w = party(1, 1),
+    d = w.dir,
     p = w.players.get('p0');
-  move(p, -156, -6, -72);
-  const i = spawnHotdog(w.horde, FRANK, { kind: 'walk', x: -156, y: -6, z: -73 }, true, w.rand, 1);
-  tickWorld(w, TICK);
-  assert.equal(w.horde.tgt[i], 2);
-  p.c.useHeld = true;
-  tickWorld(w, TICK);
-  assert.equal(w.horde.tgt[i], 0);
-  w.savedCake = 632;
-  w.cart.hp = 0;
-  tickWorld(w, TICK);
-  assert.ok(w.fail);
-  for (let i = 0; i < 92; i++) tickWorld(w, TICK);
-  assert.equal(w.cart.hp, 632);
-  assert.equal(tierCount(w.cart.hp), 5);
-  assert.equal(w.drinks.get('p1').sips, DRINKING ? 1 : 0);
+  const seen = [];
+  w.hurt = () => false;
+  for (let i = 0; i < 6000 && d.stage !== 'regroup'; i++) {
+    clearHorde(w.horde);
+    if (w.cart) move(p, w.cart.x, w.cart.y, w.cart.z);
+    w.time += TICK;
+    stepDirector(w, TICK);
+    seen.push(...w.events.map((e) => e.k + ':' + (e.id ?? '')));
+    w.events.length = 0;
+  }
+  assert.equal(d.stage, 'regroup');
+  assert.equal(d.room, 2);
+  assert.equal(d.esb, 0);
+  assert.ok(!seen.some((k) => k.startsWith('blackout') || k.startsWith('shockwave') || k === 'say:block2' || k === 'say:breaker2'));
+  assert.equal(w.checkpoint, 2);
 }
 // Drive the actual director with scripted player positions and cleared enemies.
 for (const n of [1, 2, 5, 9, 16]) {
@@ -133,7 +146,7 @@ for (const n of [1, 2, 5, 9, 16]) {
   }
   assert.equal(d.stage, 'done', n + ' players stalled at ' + d.stage);
   assert.ok(hold >= 2700 && hold < 2703);
-  assert.equal(seen.size, 7);
+  assert.equal(seen.size, 6); // (the breaker is gone: no power cut)
   if (n === 16 && DRINKING) {
     assert.equal(w.drinks.get('p0').shots, 1);
     assert.equal(w.drinks.get('p0').sips - w.drinks.get('p1').sips, 2);

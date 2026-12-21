@@ -501,11 +501,10 @@ export class Scenery {
     });
   }
 
-  // The power: the lamps out front flicker and die in the intro, the block is
-  // dark but for the cellar lamp by the breaker, then when the breaker's
-  // thrown they come back in a wave out from it (powerOn), each with a stutter
-  powerOut(d) {
-    return !d.esb && (d.sec >= 1 || (d.st === 'intro' && d.t >= 7));
+  // The power never goes out now (Jamal, Dec 21: no blackout, and the
+  // lighting stays at its normal level). powerOn is kept for the lamps' wave.
+  powerOut() {
+    return false;
   }
 
   // (returns [x, z, delay] for each lamp coming on, for its sound)
@@ -522,8 +521,7 @@ export class Scenery {
     for (let i = 0; i < this.lights.length; i++) {
       let k = 1;
       if (d.sec === 0) {
-        // in the intro, the two lamps out front stutter, then go
-        if (i >= 4 && d.st === 'intro') k = d.t >= 7 ? 0 : d.t >= 6.5 ? flicker(time, i) : 1;
+        k = 1; // (the lamps out front stay on through the intro: no blackout)
       } else if (d.sec === 1) {
         if (i === 5) k = out ? 0.8 + 0.2 * flicker(time * 0.3, 9) : 1; // the cellar, by the breaker
         else if (out) k = 0;

@@ -21,7 +21,6 @@ import { jobs, tierCount } from './team.js';
 import {
   BLOCK_CART,
   BOSS_START,
-  BREAKER,
   CART,
   CHECKPOINTS,
   CROSSWALK,
@@ -209,7 +208,7 @@ function enter(world, stage, { restart = false, quiet = false, room = -1, from =
     d.fade = 0;
     d.next = null;
     d.done = false;
-    d.esb = CP_OF[stage] >= CP_OF.canal ? 1 : 0;
+    d.esb = 0; // (the Empire State's top stays white: no power cut to come back from)
   }
   const cp = CP_OF[stage];
   if (cp !== undefined && cp !== world.checkpoint) {
@@ -453,8 +452,8 @@ const STAGE_STEP = {
     if (there && d.t - (d.walkT ?? d.t) >= WALK1_READ) enter(world, 'intro');
   },
   // the intro, played out at the cart: "The usual?", the cart shakes, one
-  // climbs out of it, the power goes, they come up out of the manholes and
-  // pile against the barriers, which go
+  // climbs out of it, they come up out of the manholes and pile against the
+  // barriers, which go. (No blackout: the lights stay on, Jamal, Dec 21.)
   intro(world, d) {
     const beat = (t, id, fn) => {
       if (d.t < t || d.said.has(id)) return;
@@ -470,8 +469,7 @@ const STAGE_STEP = {
       spawnHotdog(world.horde, FRANK, { kind: 'hole', x: BLOCK_CART.x, y: 0, z: BLOCK_CART.z - 1.1, spread: 0 }, true, world.rand);
     });
     beat(5.4, 'intro1', () => say(world, 'intro1'));
-    beat(7, 'dark', () => {
-      world.events.push({ k: 'blackout' });
+    beat(7, 'manholes', () => {
       for (const m of MANHOLES.slice(0, 3)) {
         for (let n = 0; n < 4; n++)
           spawnHotdog(world.horde, FRANK, { kind: 'hole', x: m.x, y: 0, z: m.z, spread: 0.3 }, true, world.rand);
@@ -490,17 +488,17 @@ const STAGE_STEP = {
     roofWaves(w, d, up);
     if (roll(w, dt, up, 0, -38)) enter(w, 'breaker');
   },
-  breaker(w, d, dt, up) {
-    if (!detour(w, dt, up, 0)) return;
-    w.events.push({ k: 'shockwave', ...BREAKER });
-    killAll(w, 'boom');
-    d.esb = 1;
-    say(w, 'breaker2');
+  // The cake is at the gate: everyone to the laundromat, and Canal Street
+  // after it. (There's no power to restore any more: no blackout, no breaker,
+  // Jamal, Dec 21. The stage stays as checkpoint 2, the restart after a wipe
+  // on the way to the laundromat.)
+  breaker(w) {
     cheers(w);
     goSafe(w, 2, 'canal');
   },
   regroup(w, d, dt, up) {
-    if (d.t > 4) once(w, 'safe' + d.room);
+    // (after a win, once Grace's line about it is done; the laundromat's straight away, since the gate's right by it)
+    if (d.t > (d.room === 2 ? 0.3 : 4)) once(w, 'safe' + d.room);
     generic(w, d, dt, up);
     const r = ROOMS[d.room];
     if (up.length && up.every((p) => inBox(p, r.box) && !atDoor(p, r, DOOR_R))) seal(w, d);

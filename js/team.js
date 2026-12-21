@@ -15,7 +15,7 @@ export const roles = {
 };
 // The detours that stop the cake: [call-out, where, seconds of holding Use]
 export const jobs = [
-  ['⚡ Basement breaker', [-17.4, -3.2, -3], 14],
+  ['⚡ Basement breaker', [-17.4, -3.2, -3], 14], // (not used: no power cut any more, Dec 21)
   ['⚔ Market roof • defeat the Bruiser', [-93, 5, -39], 0],
   ['▼ Call the lift', [-156.5, -6, -71.4], 5],
   ['▶ Drive the train', [-192.7, -6, -79.7], 3],

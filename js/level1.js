@@ -644,7 +644,7 @@ for (let i = 0; i < 7; i++) decor('building', 300 + i * 16, 312 + i * 16, -4, 25
 export const CHECKPOINTS = [
   { x: 1.2, y: Y1, z: 55, yaw: 0, stage: 'start' }, // 0: the apartment (safe room), facing the front door
   { x: -1.5, y: 0, z: 48, yaw: 0, stage: 'block' }, // 1: the apartment again, after a wipe on the block
-  { x: -8.6, y: 0, z: -3, yaw: Math.PI / 2, stage: 'breaker' }, // 2: inside the bodega, before the breaker
+  { x: -2.5, y: 0, z: -34, yaw: 0, stage: 'breaker' }, // 2: by the Canal Street gate, on the way to the laundromat
   { x: -10.5, y: 0, z: -40, yaw: -Math.PI / 2, stage: 'canal' }, // 3: the laundromat (safe room)
   { x: -164, y: 0, z: -39.5, yaw: 0, stage: 'subway' }, // 4: the dim sum place (safe room)
   { x: -163.5, y: SUBWAY_Y, z: -72.5, yaw: Math.PI / 2, stage: 'hold' }, // 5: the platform, before the hold
@@ -773,7 +773,7 @@ export const STAGES = {
   walkup: { objective: 'Everyone to the hotdog cart out front', bounds: [-36, 32, -44, 73], section: 0 },
   intro: { objective: 'The usual', bounds: [-36, 32, -44, 73], section: 0 },
   block: { objective: 'Push the cake to the Canal Street gate', bounds: [-36, 32, -44, 73], section: 1 },
-  breaker: { objective: 'Hold E at the breaker', bounds: [-36, 32, -44, 73], section: 1 },
+  breaker: { objective: 'Get to the laundromat: the red door', bounds: [-36, 32, -44, 73], section: 1 },
   canal: { objective: 'Escort the cake along Canal Street', bounds: [-216, 24, -95, 0], section: 2 },
   subway: { objective: 'Get down to the platform', bounds: [-216, -120, -95, -40], section: 3 },
   hold: { objective: 'Hold the platform until the train comes', bounds: [-216, -120, -95, -40], section: 3 },
