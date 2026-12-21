@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
-  <link rel="stylesheet" href="css/style.css?v=91723f489ae3">
+  <link rel="stylesheet" href="css/style.css?v=e40dfcde212f">
 </head>
 <body>
   <canvas id="game"></canvas>
@@ -27,6 +27,7 @@
     <div id="hud-alert"></div>
     <div id="hud-prompt" class="hidden"></div>
     <div id="hud-cart" class="hidden"><b>E</b><span>Use cart</span></div>
+    <div id="hud-revive" class="hidden"><b>E</b><span>Hold to revive</span><i></i></div>
     <!-- Milestone 2: the objective, bars, Grace's subtitles, drink calls, cards -->
     <div id="hud-objective">
       <div class="obj-section" id="hud-section"></div>
@@ -90,6 +91,7 @@
     <button class="touch-btn touch-swap" data-touch="swap">Special</button>
     <button class="touch-btn touch-use" data-hold="use">Use</button>
     <button class="touch-btn touch-cart" data-touch="cart">Use cart</button>
+    <button class="touch-btn touch-revive" data-hold="use">Revive</button>
     <button class="touch-btn touch-attack" data-hold="atk">Attack</button>
     <button class="touch-btn touch-jump" data-hold="jump">Jump</button>
   </div>
@@ -364,7 +366,7 @@
 
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <script>(()=>{const v='2a2067ec4470';fetch('version.json?t='+Date.now(),{cache:'no-store'}).then((r)=>r.json()).then(({v:now})=>{const u=new URL(location.href);if(now&&now!==v&&u.searchParams.get('b')!==now){u.searchParams.set('b',now);location.replace(u)}}).catch(()=>{})})()</script>
-  <script type="module" src="js/main.js?v=18eee1011a26"></script>
+  <script>(()=>{const v='be455a01c04b';fetch('version.json?t='+Date.now(),{cache:'no-store'}).then((r)=>r.json()).then(({v:now})=>{const u=new URL(location.href);if(now&&now!==v&&u.searchParams.get('b')!==now){u.searchParams.set('b',now);location.replace(u)}}).catch(()=>{})})()</script>
+  <script type="module" src="js/main.js?v=b1f5c4642111"></script>
 </body>
 </html>
