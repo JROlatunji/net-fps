@@ -1,6 +1,6 @@
 // Grace's lines for Level 1. She's on a phone call to the team: her portrait
 // (images/grace/<mood>.jpg, cut from her emotion sheet) shows in the call panel
-// and the line as a subtitle (no voice yet). All DRAFT: written by Claude for
+// and the line as a subtitle, with her recorded voice. All DRAFT: written by Claude for
 // the Groom and Grace to rewrite. The director (director.js) fires them by id
 // for everyone in the game; hud.js shows them. Any line with "hotdog" in it is
 // a sip (drinks.js), so the words matter.
