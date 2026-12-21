@@ -121,7 +121,7 @@ for (let n = 1; n <= 16; n++) {
   }
   assert.equal(d.stage, 'regroup');
   assert.equal(d.room, 2);
-  assert.equal(p.sauce, 1); // (a party of 1: Sauced at the end of the street)
+  assert.ok(!p.sauce); // (alone: no sauce stands, director.js saucePlan)
   assert.equal(d.esb, 0);
   assert.ok(!seen.some((k) => k.startsWith('blackout') || k.startsWith('shockwave') || k === 'say:block2' || k === 'say:breaker2'));
   assert.equal(w.checkpoint, 2);
