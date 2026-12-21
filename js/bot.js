@@ -168,6 +168,14 @@ export class Bot {
     // the cart run: clean and at the cart with nobody pushing, take the handle and push
     const cartAt = d.cart ? { x: d.cart[0] / 100, z: d.cart[2] / 100 } : null;
     if (d.st === 'block' && !d.sf && cartAt && !c.sauce && (c.push || (!d.op && Math.hypot(cartAt.x - me.x, cartAt.z - me.z) < 2.4))) out.use = true;
+    if (c.push && cartAt) {
+      // pushing: up the block on the west side of the road, out of the cabs' lanes (x -1.9 to 1.9)
+      this.yaw = 0;
+      out.yaw = 0;
+      out.f = 1;
+      out.s = Math.max(-1, Math.min(1, (-3.2 - cartAt.x) * 0.8));
+      return out;
+    }
     if (d.hold && atGoal) {
       out.use = true;
     }

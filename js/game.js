@@ -1632,7 +1632,7 @@ export class Game {
     // Keep swinging while powering the breaker or driving the train.
     const atk = attacking;
     // E (or Use) pressed (counted as sk too: the sim no longer uses it)
-    const use = interact || k.has('KeyE') || Boolean(held?.use);
+    const use = interact || k.has('KeyE') || Boolean(held?.use) || Boolean(held?.cart);
     if (use && !this.usePrev) this.skipCount++;
     this.usePrev = use;
     const melee = this.combat?.w !== CORK_GUN;
@@ -2142,6 +2142,11 @@ export class Game {
           this.sound.sfx('checkpoint');
           this.hud.alert('Sauce stand · checkpoint', 2);
           break;
+        case 'cartcrash':
+          this.sound.sfx('boom');
+          this.burstChunks(e.x, e.y + 0.6, e.z, 0, 0, 24, 4);
+          if (Math.hypot(e.x - this.pos.x, e.z - this.pos.z) < 14) this.shake = Math.max(this.shake, 0.35);
+          break;
         case 'sauced':
           if (mine(e)) {
             this.tip('tipSauced');
@@ -2347,6 +2352,8 @@ export class Game {
     // the Use cart button: at the cart, clean, and nobody else pushing it
     const canPush = !c.down && !c.held && (c.push || (nearCart && d.st === 'block' && !d.sf && !c.sauce && !d.op));
     this.hud.cartButton(!d.explore && canPush, Boolean(c.push));
+    // (a phone's Use cart lets go by itself once there's no cart to push)
+    if (this.touch && !canPush) this.touch.held.cart = false;
     this.groomUse = !d.explore && !!c.role && !c.down && !!prompt;
     if (!c.role && this.touch && prompt) prompt = prompt.replace(/\bE\b/g, 'Use');
     if (c.role && prompt) prompt = prompt.replace(/\bE\b/g, 'Attack');

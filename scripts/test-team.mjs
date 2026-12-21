@@ -42,6 +42,7 @@ for (let n = 1; n <= 16; n++) {
   const p = w.players.get('p15');
   move(p, ...jobs[4][1]);
   p.c.useHeld = true;
+  p.c.pushIn = { f: 1, s: 0, yaw: 0 }; // (pushing it straight up the block)
   p.c.kd = 0;
   stepDirector(w, TICK);
   assert.ok(w.dir.progress > 0);
@@ -80,6 +81,7 @@ for (let n = 1; n <= 16; n++) {
   const p = w.players.get('p0');
   move(p, ...jobs[4][1]);
   p.c.useHeld = true;
+  p.c.pushIn = { f: 1, s: 0, yaw: 0 }; // (pushing it straight up the block)
   p.c.kd = 0;
   for (let i = 0; i < 425; i++) stepDirector(w, TICK);
   assert.ok(w.dir.returning);
@@ -106,6 +108,7 @@ for (let n = 1; n <= 16; n++) {
   }
   assert.equal(w.cart.z, at);
   p.c.useHeld = true;
+  p.c.pushIn = { f: 1, s: 0, yaw: 0 }; // (pushing it straight up the block)
   for (let i = 0; i < 6000 && d.stage !== 'regroup'; i++) {
     const boss = d.stage === 'franken' ? w.horde.id.indexOf(d.bossId) : -1;
     clearHorde(w.horde);
@@ -136,6 +139,7 @@ for (const n of [1, 2, 5, 9, 16]) {
   for (let i = 0; i < 20000 && d.stage !== 'done'; i++) {
     for (const p of w.players.values()) {
       p.c.useHeld = true;
+      p.c.pushIn = { f: 1, s: 0, yaw: 0 }; // (pushing it straight up the block)
       p.c.kd = 0;
       const a = d.tasks.find((t) => t.p < 1);
       if (d.wait >= 0) Object.assign(p.m, ROOMS[d.wait].out);

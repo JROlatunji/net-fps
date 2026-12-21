@@ -98,6 +98,8 @@ export const party = (world) => PARTY[world.players.size] ?? world.players.size 
 const CHEERS = 10; // s
 const CART_SHARE = 0.2; // of spawns that go for the cart
 const HANDLE = 1.5; // m behind the cart's middle: where its pusher stands
+const ROAD = 4.2; // m either side of the middle of Broadway the cart can be pushed (the road, between the sidewalks)
+const CAB_HIT = 430; // the cake's health a cab takes when it hits the cart: three tiers
 const REACH = 2.6; // m from the cart's middle you can take the handle from
 const STAND_BREAK = 4; // s with nobody new after the cart reaches a stand
 const FEED = { rate: 1.4, alive: 14 }; // the hotdogs that run to feed the Franken-Mass (a second; at once), for each clean player
@@ -961,24 +963,42 @@ function push(w, d, dt, up) {
   }
   c.op = op ? op.id : null;
   for (const p of w.players.values()) p.c.pushing = p === op;
-  const clean = up.some((p) => !p.sauce);
-  const speed = op ? CART.speed : !clean && up.some((p) => near(p, c, CART.near, 2)) ? CART.speed / 2 : 0;
-  const last = run.next >= run.plan.length;
-  const stop = last ? CART_RUN.len : Math.min(CART_RUN.len, run.plan[run.next].s);
-  c.moving = speed > 0 && run.at < stop;
-  if (c.moving) {
-    run.at = Math.min(stop, run.at + speed * dt);
-    Object.assign(c, along(run.at));
-    c.yaw = Math.atan2(-(CART_RUN.x1 - CART_RUN.x0), -(CART_RUN.z1 - CART_RUN.z0));
-    if (op) {
-      const h = behind(c, HANDLE);
-      op.m.x = h.x;
-      op.m.z = h.z;
-      op.m.vx = op.m.vz = 0;
+  // where it's pushed: the pusher steers with their movement keys or stick,
+  // the way they face (Jamal, Dec 21: left and right too, to dodge the cabs).
+  // With nobody clean left standing, anyone next to it nudges it on, half speed.
+  let wx = 0;
+  let wz = 0;
+  if (op) {
+    const i = op.c.pushIn ?? { f: 0, s: 0, yaw: 0 };
+    const sin = Math.sin(i.yaw);
+    const cos = Math.cos(i.yaw);
+    wx = -sin * i.f + cos * i.s;
+    wz = -cos * i.f - sin * i.s;
+    const len = Math.hypot(wx, wz);
+    if (len > 1) {
+      wx /= len;
+      wz /= len;
     }
+    wx *= CART.speed;
+    wz *= CART.speed;
+  } else if (!up.some((p) => !p.sauce) && up.some((p) => near(p, c, CART.near, 2))) wz = -CART.speed / 2;
+  c.moving = Math.hypot(wx, wz) > 0.05;
+  if (c.moving) {
+    c.x = Math.max(-ROAD, Math.min(ROAD, c.x + wx * dt));
+    c.z = Math.max(CART_RUN.z1, Math.min(CART_RUN.z0 + 1, c.z + wz * dt));
+    const want = Math.atan2(-wx, -wz);
+    c.yaw += Math.atan2(Math.sin(want - c.yaw), Math.cos(want - c.yaw)) * Math.min(1, dt * 6);
   }
-  if (!last && run.at >= stop) stand(w, d, run, op);
-  return run.at >= CART_RUN.len && run.next >= run.plan.length;
+  if (op) {
+    // (its pusher at the handle, behind it whichever way it faces)
+    op.m.x = c.x + Math.sin(c.yaw) * HANDLE;
+    op.m.z = c.z + Math.cos(c.yaw) * HANDLE;
+    op.m.vx = op.m.vz = 0;
+  }
+  // how far up the block it is (only north counts)
+  run.at = Math.max(0, ((CART_RUN.z0 - c.z) / (CART_RUN.z0 - CART_RUN.z1)) * CART_RUN.len);
+  if (run.next < run.plan.length && run.at >= Math.min(CART_RUN.len, run.plan[run.next].s) - 0.05) stand(w, d, run, op);
+  return run.at >= CART_RUN.len - 0.05 && run.next >= run.plan.length;
 }
 
 // Grace on the cart run: the first stand coming up, the first mustard one
@@ -1178,6 +1198,29 @@ function stepTaxis(world, d, dt) {
           d.lastJay = world.time;
           say(world, 'jay');
         }
+      }
+    }
+    // the cart: a cab that hits it wrecks the cake (three tiers), and knocks
+    // the cart out of its lane rather than driving through it
+    const c = world.cart;
+    if (c?.live && !atLine) {
+      const dx = c.x - t.x;
+      if (Math.abs(dx) < TAXI.halfW + CART.radius && Math.abs(c.z - t.z) < TAXI.halfL + CART.radius) {
+        if (!t.hitCart) {
+          t.hitCart = true;
+          const before = tierCount(c.hp);
+          c.hp = Math.max(0, c.hp - CAB_HIT);
+          world.events.push({ k: 'cartcrash', x: c.x, y: c.y, z: c.z });
+          world.events.push({ k: 'title', text: 'A cab hit the cake! ' + (before - tierCount(c.hp)) + ' tiers lost' });
+        }
+        const side = dx > 0 ? (t.x + TAXI.halfW + CART.radius + 0.1 <= ROAD ? 1 : -1) : t.x - TAXI.halfW - CART.radius - 0.1 >= -ROAD ? -1 : 1;
+        c.x = t.x + side * (TAXI.halfW + CART.radius + 0.1);
+      }
+      // (and honks at it, in its lane ahead)
+      const ahead = (c.z - t.z) * t.dir;
+      if (Math.abs(dx) < TAXI.halfW + CART.radius && ahead > 0 && ahead < 18 && t.honkT <= 0) {
+        t.honkT = 2.5;
+        world.events.push({ k: 'honk', x: t.x, z: t.z });
       }
     }
     if (atLine) continue;

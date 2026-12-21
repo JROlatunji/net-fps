@@ -36,6 +36,10 @@ export class TouchControls {
     this.bindStick(this.el.querySelector('[data-touch="move"]'));
     this.bindLook(this.el.querySelector('[data-touch="look"]'));
     for (const btn of this.el.querySelectorAll('[data-hold]')) this.bindHold(btn, btn.dataset.hold);
+    // Use cart: a tap takes the cart and a second tap lets go, so the right
+    // thumb is free to look while the stick steers it
+    this.held.cart = false;
+    this.tap(this.el.querySelector('[data-touch="cart"]'), () => (this.held.cart = !this.held.cart));
     this.tap(this.el.querySelector('[data-touch="swap"]'), () => game.swapCount++);
     this.tap(this.el.querySelector('[data-touch="pause"]'), onPause);
     // no long-press menus, text selection or page zoom on the controls

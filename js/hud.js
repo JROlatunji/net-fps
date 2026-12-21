@@ -334,7 +334,7 @@ export class Hud {
     if (!this.changed('cart', show + ':' + pushing)) return;
     this.cartEl.classList.toggle('hidden', !show);
     this.cartEl.classList.toggle('on', pushing);
-    this.cartEl.lastChild.textContent = pushing ? 'Pushing · let go to fight' : 'Use cart';
+    this.cartEl.lastChild.textContent = pushing ? 'Pushing · steer with WASD · let go to fight' : 'Use cart';
     document.body.classList.toggle('near-cart', show);
     document.body.classList.toggle('pushing', pushing);
   }

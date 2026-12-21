@@ -32,6 +32,32 @@ for (let n = 2; n <= 16; n++) {
 }
 console.log('Sauce plans match the table for 2 to 16 players');
 
+// A cab and the cart: the cab that hits it takes three tiers off the cake,
+// once, and the cart ends up beside the cab, never inside it
+{
+  const w = createWorld({ seed: 3, startCp: 1 });
+  addPlayer(w, 'a', undefined, 'groom');
+  addPlayer(w, 'b', undefined, 'dj');
+  for (let i = 0; i < 400 && w.dir.wait >= 0; i++) {
+    for (const p of w.players.values()) Object.assign(p.m, { x: 0, y: 0, z: 42.8 });
+    tickWorld(w, TICK);
+  }
+  const c = w.cart;
+  Object.assign(c, { x: -0.9, z: 20 }); // in the southbound lane
+  w.taxis.length = 0;
+  w.taxis.push({ x: -0.9, z: 0, dir: 1, honkT: 0 });
+  const before = c.hp;
+  let inside = 0;
+  for (let i = 0; i < 120; i++) {
+    for (const p of w.players.values()) Object.assign(p.m, { x: 4, y: 0, z: 30 }); // (nobody near: it stays put)
+    tickWorld(w, TICK);
+    for (const t of w.taxis) if (Math.abs(c.x - t.x) < 0.95 + 0.9 - 0.01 && Math.abs(c.z - t.z) < 2.2 + 0.9 - 0.01) inside++;
+  }
+  assert.equal(before - c.hp, 430, 'a cab takes three tiers');
+  assert.equal(inside, 0, 'the cart is never inside a cab');
+  console.log('A cab hits the cart: three tiers lost, the cart knocked out of its lane');
+}
+
 function run(n) {
   const world = createWorld({ seed: 11 + n });
   const ids = [];
@@ -46,6 +72,7 @@ function run(n) {
   let seen = 0;
   let acc = 0;
   let devours = 0;
+  let crashes = 0;
   let bossLow = Infinity;
   let lastStage = '';
   for (let step = 0; step < (MINUTES * 60) / STEP_DT; step++) {
@@ -72,6 +99,7 @@ function run(n) {
       if (e.seq <= seen) continue;
       seen = e.seq;
       if (e.k === 'devour') devours++;
+      if (e.k === 'cartcrash') crashes++;
       if (e.k === 'stage' && e.stage !== lastStage) {
         lastStage = e.stage;
         log.push(`${fmt(world.time)} ${e.stage}${e.restart ? ' (restart)' : ''}`);
@@ -85,7 +113,7 @@ function run(n) {
   const tomato = sauced.filter((s) => s === 1).length;
   const mustard = sauced.filter((s) => s === 2).length;
   const won = world.dir.stage === 'canal' || (world.dir.stage === 'regroup' && world.dir.from === 'franken');
-  console.log(`Party of ${n}: ${won ? 'past the Franken-Mass' : 'stuck at ' + world.dir.stage} at ${fmt(world.time)}; Sauced at the end ${tomato} tomato, ${mustard} mustard; Franken-Mass lowest ${bossLow === Infinity ? '-' : bossLow}; devoured ${devours}`);
+  console.log(`Party of ${n}: ${won ? 'past the Franken-Mass' : 'stuck at ' + world.dir.stage} at ${fmt(world.time)}; Sauced at the end ${tomato} tomato, ${mustard} mustard; Franken-Mass lowest ${bossLow === Infinity ? '-' : bossLow}; devoured ${devours}; cabs into the cart ${crashes}`);
   for (const s of log) console.log('  ' + s);
   return won;
 }

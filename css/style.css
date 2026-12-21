@@ -491,6 +491,8 @@ body.touch-playing #hud-cart { display: none; }
 body.near-cart .touch-cart { display: flex !important; }
 body.near-cart .touch-use { display: none; }
 body.pushing .touch-cart { background: rgba(255, 210, 120, 0.85); color: #3a1606; }
+body.pushing .touch-cart { font-size: 12px; }
+body.pushing .touch-cart::after { content: ' · tap to let go'; }
 
 #hud-objbar.heal { animation: bar-heal 0.9s ease-out; }
 @keyframes bar-heal { 0% { box-shadow: 0 0 0 3px #5dff6a, 0 0 18px #5dff6a; } 100% { box-shadow: 0 0 0 0 transparent; } }
