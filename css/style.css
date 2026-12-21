@@ -509,6 +509,15 @@ body.touch-playing #hud-revive { padding-left: 16px; }
 body.near-downed .touch-revive { display: flex !important; }
 body.near-downed .touch-use, body.near-downed .touch-cart { display: none !important; }
 
+#hud-revive-meter {
+  position: absolute; top: 56%; left: 50%; transform: translateX(-50%); width: min(360px, 70vw); display: flex; align-items: center; gap: 10px;
+  padding: 8px 12px; border-radius: 10px; background: rgba(8, 30, 20, 0.75); border: 2px solid #8ff0b8; font-size: 18px; letter-spacing: 0.08em; text-transform: uppercase;
+}
+#hud-revive-meter div { flex: 1; height: 16px; border-radius: 8px; background: rgba(255, 255, 255, 0.18); overflow: hidden; }
+#hud-revive-meter i { display: block; height: 100%; width: 0; background: #5dff8f; transition: width 0.12s linear; }
+#hud-revive-meter em { font-style: normal; min-width: 3.2em; text-align: right; font-variant-numeric: tabular-nums; }
+body.touch-playing #hud-revive-meter { top: 22%; }
+
 #hud-objbar.heal { animation: bar-heal 0.9s ease-out; }
 @keyframes bar-heal { 0% { box-shadow: 0 0 0 3px #5dff6a, 0 0 18px #5dff6a; } 100% { box-shadow: 0 0 0 0 transparent; } }
 

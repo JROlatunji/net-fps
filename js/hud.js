@@ -42,6 +42,7 @@ export class Hud {
     this.promptEl = $('hud-prompt');
     this.cartEl = $('hud-cart');
     this.reviveEl = $('hud-revive');
+    this.reviveMeter = $('hud-revive-meter');
     this.hurtEl = $('hud-hurt');
     this.downEl = $('hud-down');
     this.downText = $('hud-down-text');
@@ -339,6 +340,15 @@ export class Hud {
     this.reviveEl.children[1].textContent = pct > 0 ? 'Reviving · keep holding' : 'Hold to revive';
     document.body.classList.toggle('near-downed', show);
     document.body.style.setProperty('--revive', pct + '%');
+    // the meter in the middle of the screen while you hold it: fills to full as
+    // they get up, with the seconds left; letting go empties it
+    const done = !show && (this.revivePct ?? 0) >= 80; // (they're up: show it full for a moment)
+    this.revivePct = pct;
+    clearTimeout(this.reviveTimer);
+    this.reviveMeter.classList.toggle('hidden', !done && (!show || pct <= 0));
+    this.reviveMeter.querySelector('i').style.width = (done ? 100 : pct) + '%';
+    this.reviveMeter.querySelector('em').textContent = done ? 'Up!' : (Math.max(0, 1 - progress) * 3).toFixed(1) + ' s';
+    if (done) this.reviveTimer = setTimeout(() => this.reviveMeter.classList.add('hidden'), 800);
   }
 
   // The cart run's Use cart button: shown at the cart while you can push it, lit while you push
