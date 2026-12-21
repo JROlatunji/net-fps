@@ -2339,6 +2339,8 @@ export class Game {
     const p = this.pos;
     const near = (o, r) => Math.hypot(o.x - p.x, o.z - p.z) < r && Math.abs((o.y ?? 0) - p.y) < 1.5;
     let prompt = null;
+    // the Use cart button: at the cart, clean, and nobody else pushing it
+    const canPush = !c.down && !c.held && (c.push || (nearCart && d.st === 'block' && !d.sf && !c.sauce && !d.op));
     // Grace's tips for you, once each: your first push, the acid's first burn
     if (c.push) this.tip('tipPush');
     if (c.slow) this.tip('tipAcid');
@@ -2346,13 +2348,14 @@ export class Game {
     else if (c.kd > 0) prompt = 'Knocked down';
     else if (task && task.p < 1 && task.j !== 1 && goal && near({ x: goal[0], y: goal[1], z: goal[2] }, 2))
       prompt = 'Hold E • ' + jobs[task.j][0];
-    else if (nearCart && d.clingers && !c.push) prompt = 'Hold E • pull them off';
+    // (pulling hotdogs off the cart: only for someone who can't take it, so
+    // holding E, or a guest's Attack, never grabs the cart by mistake: the
+    // Use cart button below is the one way to take it)
+    else if (nearCart && d.clingers && !c.push && !canPush) prompt = 'Hold E • pull them off';
     // the Revive button: only beside a teammate who's down (Jamal, Dec 21: in
     // place of holding Attack); it fills as they come round (3 s held)
     const downed = c.down || c.held || c.kd > 0 ? null : Object.keys(this.net.roster()).find((id) => id !== this.net.myId && view['c:' + id]?.down && view[id] && near(view[id], 2.2));
     this.hud.reviveButton(!d.explore && Boolean(downed), downed ? Math.min(1, (view['c:' + downed].rv ?? 0) / 3) : 0);
-    // the Use cart button: at the cart, clean, and nobody else pushing it
-    const canPush = !c.down && !c.held && (c.push || (nearCart && d.st === 'block' && !d.sf && !c.sauce && !d.op));
     this.hud.cartButton(!d.explore && canPush, Boolean(c.push));
     // (a phone's Use cart lets go by itself once there's no cart to push)
     if (this.touch && !canPush) this.touch.held.cart = false;
