@@ -70,7 +70,7 @@ const FRONT_OPEN = new Set(['walkup', 'intro', 'block', 'franken', 'breaker']);
 const STAIRS_SHUT = new Set(['start', 'walkup', 'intro']);
 const GATES = {
   start: [1, 1, 1, 0], intro: [1, 1, 1, 0], walkup: [1, 1, 1, 0],
-  block: [0, 1, 1, 0], franken: [0, 0, 1, 0], breaker: [0, 1, 1, 0], canal: [0, 0, 1, 0],
+  block: [0, 1, 1, 0], franken: [0, 1, 1, 0], breaker: [0, 1, 1, 0], canal: [0, 0, 1, 0],
   subway: [0, 0, 0, 0], hold: [0, 0, 0, 0], train: [0, 0, 0, 1],
   ferry: [0, 0, 0, 1], island: [0, 0, 0, 1], boss: [0, 0, 0, 1], done: [0, 0, 0, 1],
 };
@@ -100,8 +100,8 @@ const CART_SHARE = 0.2; // of spawns that go for the cart
 const HANDLE = 1.5; // m behind the cart's middle: where its pusher stands
 const REACH = 2.6; // m from the cart's middle you can take the handle from
 const STAND_BREAK = 4; // s with nobody new after the cart reaches a stand
-const FEED = { rate: 1.5, alive: 24 };
-const FRANKEN_HP = 5000; // a clean player (STAGE_STEP.franken) // the hotdogs that run to feed the Franken-Mass (a second; at once), times party()
+const FEED = { rate: 1.4, alive: 14 }; // the hotdogs that run to feed the Franken-Mass (a second; at once), for each clean player
+const FRANKEN_HP = 5000; // for each clean player (STAGE_STEP.franken)
 
 // The sauce checkpoints for a party of n: [{ slot (STANDS), s (m along the run), sauce (1 tomato, 2 mustard) }]
 // (Solo is parked, Jamal, Dec 21: it isn't meant for one player. Alone, there
@@ -1025,8 +1025,11 @@ function stand(w, d, run, op) {
 // The fight's hotdogs: from behind the team, running for the Franken-Mass
 function feed(w, d, dt, up) {
   if (!up.length || d.cheers > 0 || w.players.size < 2) return;
-  const want = Math.round(FEED.alive * party(w));
-  d.feedAcc = (d.feedAcc ?? 0) + FEED.rate * party(w) * dt;
+  // (more than the clean can out-hit unless the Sauced lead them off: each
+  // clean player brings 1.4 a second, about 210 health a second if it eats them)
+  const clean = Math.max(1, [...w.players.values()].filter((p) => !p.sauce).length);
+  const want = FEED.alive * clean;
+  d.feedAcc = (d.feedAcc ?? 0) + FEED.rate * clean * dt;
   while (d.feedAcc >= 1) {
     d.feedAcc -= 1;
     if (w.horde.alive + d.queue.length >= want) break;
@@ -1179,7 +1182,7 @@ function stepTaxis(world, d, dt) {
     }
     if (atLine) continue;
     for (let i = 0; i < h.used; i++) {
-      if (!h.on[i] || h.y[i] > 1 || h.kind[i] === BOSS) continue;
+      if (!h.on[i] || h.y[i] > 1 || KINDS[h.kind[i]].boss) continue; // (a taxi doesn't flatten a boss)
       if (Math.abs(h.x[i] - t.x) < TAXI.halfW + 0.3 && Math.abs(h.z[i] - t.z) < TAXI.halfL + 0.3) {
         damageHotdog(h, i, 1e6, t.x, t.z - t.dir * 3, 0, 0, world.events, null, 'taxi', world.time);
       }

@@ -224,14 +224,17 @@ box('barricade', -7, 7, 0, 4, -42, -41, { gate: 'canalGate' });
 
 // The sauce stands: the cart run's safe houses (Jamal, Dec 21: "add safehouse
 // to move between and be sauced. They're the checkpoints"). Ten slots, one
-// every 8 m along the cart's 80 m up the block; a party uses as many as it has
+// every 7 m along the cart's 70 m up the block; a party uses as many as it has
 // sauce checkpoints (director.js), the rest stay down. Each is a canopy over
 // the road with a tank of ketchup or mustard on top: the cart rolls in under
 // it, the tank douses whoever's pushing, and a wipe restarts there.
-export const CART_RUN = { x0: -3.2, z0: 41.8, x1: 0, z1: -38 };
+// The run ends 10 m short of the Canal Street gate: the Franken-Mass stands
+// between the cart and the gate, which stays shut until it's dead (Jamal,
+// Dec 21: "The frankenmass has to be an imposition to progress").
+export const CART_RUN = { x0: -3.2, z0: 41.8, x1: -0.4, z1: -28 };
 CART_RUN.len = Math.hypot(CART_RUN.x1 - CART_RUN.x0, CART_RUN.z1 - CART_RUN.z0);
 export const STANDS = Array.from({ length: 10 }, (_, k) => {
-  const s = 8 * (k + 1);
+  const s = (CART_RUN.len * (k + 1)) / 10;
   const f = s / CART_RUN.len;
   return { k, s, x: CART_RUN.x0 + (CART_RUN.x1 - CART_RUN.x0) * f, z: CART_RUN.z0 + (CART_RUN.z1 - CART_RUN.z0) * f };
 });
@@ -244,7 +247,7 @@ for (const { k, z } of STANDS) {
 }
 export const STAND_GATES = STANDS.flatMap(({ k }) => ['stand' + k, 'ketchup' + k, 'mustard' + k]);
 // where the Franken-Mass stands guard: in the way onto Canal Street
-export const FRANKEN_START = { x: 0, y: 0, z: -50 };
+export const FRANKEN_START = { x: 0, y: 0, z: -36 };
 
 // east: an alley loop (in at z 14..18, a lane x 15..19, out at z -22..-18)
 row(7, 23, 18, 44, 'z');
@@ -675,7 +678,7 @@ export const CHECKPOINTS = [
   { x: 408, y: 0, z: 0, yaw: -Math.PI / 2, stage: 'ferry' }, // 6: the ferry's cabin (safe room)
   { x: 400, y: 0, z: 369.5, yaw: 0, stage: 'island' }, // 7: the ticket booth (safe room)
   { x: 400, y: 0, z: 343, yaw: 0, stage: 'boss' }, // 8: before the boss
-  { x: -1.5, y: 0, z: -30, yaw: 0, stage: 'franken' }, // 9: the cake at the Canal Street gate, before the Franken-Mass
+  { x: -1.5, y: 0, z: -21, yaw: 0, stage: 'franken' }, // 9: behind the cake, the Franken-Mass ahead at the Canal Street gate
 ];
 export const PLAYER_START = CHECKPOINTS[0];
 // (the 250-hotdog frame-rate test stands here, out on the block)

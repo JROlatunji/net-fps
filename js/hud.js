@@ -322,6 +322,13 @@ export class Hud {
     this.alertTimer = setTimeout(() => this.alertEl.classList.remove('show'), seconds * 1000);
   }
 
+  // The boss bar flashes green as the Franken-Mass heals
+  flashBar() {
+    this.$objbar.classList.remove('heal');
+    void this.$objbar.offsetWidth;
+    this.$objbar.classList.add('heal');
+  }
+
   // The cart run's Use cart button: shown at the cart while you can push it, lit while you push
   cartButton(show, pushing) {
     if (!this.changed('cart', show + ':' + pushing)) return;

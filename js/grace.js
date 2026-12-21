@@ -117,7 +117,7 @@ export const TIPS = {
   tipCake: ['Grace', 'They’re climbing the cake! Get right next to it and pull them off!', 'panicked'],
   tipPush: ['Grace', 'You’re pushing, so you can’t fight. Stay on it, your team has your back.', 'calm'], // first time this player pushes the cart
   tipSauced: ['Grace', 'You’re covered in sauce, so you can’t push any more. Hotdogs can smell you, though. That comes in handy.', 'calm'], // first time this player is Sauced
-  tipAcid: ['Grace', 'That’s acid, not mustard! It burns and slows you down. Get out of it!', 'shocked'], // first time the Franken-Mass's acid hits this player
+  tipAcid: ['Grace', 'That’s acid! It burns and slows you down. Get out of it!', 'shocked'], // first time the Franken-Mass's acid hits this player
   tipStay: ['Grace', 'The cart only moves while someone’s pushing it. Somebody grab it!', 'determined'],
   tipDetour: ['Grace', 'While you’re on a job the cake waits, safe. Everyone back to it after.', 'calm'],
   tipCheckpoint: ['Grace', 'Checkpoint. If you all go down, you start again from here.', 'calm'],

@@ -182,6 +182,9 @@ const _c = new THREE.Color();
 const _end = new THREE.Vector3();
 
 const lerp = (a, b, t) => a + (b - a) * t;
+// the Franken-Mass's Devour (its Import.md): a Frank grabbed at 0.5 s, swallowed at 1.375 s
+const GRAB = 0.5;
+const GULP = 1.375;
 const ease = (t) => t * t * (3 - 2 * t);
 const clamp01 = (t) => Math.min(1, Math.max(0, t));
 
@@ -460,6 +463,13 @@ export class Game {
     this.ring.visible = false;
     this.ring.userData.t = 0;
     this.scene.add(this.ring);
+    // the Franken-Mass healing on what it ate: a green ring rising round it
+    this.healRing = new THREE.Mesh(this.ring.geometry, this.ring.material.clone());
+    this.healRing.material.color.set(0x5dff6a);
+    this.healRing.rotation.x = -Math.PI / 2;
+    this.healRing.visible = false;
+    this.healRing.userData.t = 0;
+    this.scene.add(this.healRing);
   }
 
   buildMap() {
@@ -536,6 +546,7 @@ export class Game {
       };
     });
     this.corpses = []; // { kind, x, y, z, yaw, t, flash }
+    this.eaten = []; // hotdogs the Franken-Mass has grabbed: { kind, x, y, z, yaw, t, boss, mx, my, mz }
     const shadowGeo = new THREE.CircleGeometry(0.38, 7).rotateX(-Math.PI / 2);
     this.shadows = new THREE.InstancedMesh(
       shadowGeo,
@@ -681,6 +692,36 @@ export class Game {
         if (kind.scale !== 1) _m.scale(_v.set(kind.scale, 1, kind.scale));
         this.shadows.setMatrixAt(shadows++, _m);
       }
+    }
+    // grabbed by the Franken-Mass: held where it was, struggling, while the
+    // tentacle takes hold (0.5 s, its Devour clip's grab), then hauled up
+    // into its mouth and gulped (1.375 s, the clip's swallow)
+    for (let n = this.eaten.length - 1; n >= 0; n--) {
+      const e = this.eaten[n];
+      e.t += dt;
+      const kind = this.dogKinds[e.kind];
+      const boss = this.dogs.get(e.boss);
+      if (boss) {
+        e.mx = boss.x - Math.sin(boss.yaw) * 0.9;
+        e.my = boss.y + 2.5;
+        e.mz = boss.z - Math.cos(boss.yaw) * 0.9;
+      }
+      if (e.t >= GULP || !kind?.cast) {
+        this.burstChunks(e.mx, e.my - 0.8, e.mz, 0, 0, 12, 2);
+        this.sound.squelch(0.7);
+        this.eaten.splice(n, 1);
+        continue;
+      }
+      if (counts[e.kind] >= kind.max) continue;
+      const k = e.t < GRAB ? 0 : Math.min(1, (e.t - GRAB) / (GULP - GRAB));
+      const ease = k * k * (3 - 2 * k);
+      const b = kind.cast.clips.idle;
+      const lift = e.t < GRAB ? 0.3 * (e.t / GRAB) : 0.3 * (1 - ease);
+      this.placeCast(
+        kind, counts[e.kind]++, b, frameAt(b, e.t, true),
+        lerp(e.x, e.mx, ease), lerp(e.y, e.my, ease) + Math.sin(ease * Math.PI) * 0.9 + lift, lerp(e.z, e.mz, ease),
+        e.yaw + ease * 4, 0.4 + 1.1 * ease, Math.sin(e.t * 28) * 0.35, 0.5, 1 - 0.65 * ease,
+      );
     }
     // the fallen: their death clip, then they sink away
     for (let n = this.corpses.length - 1; n >= 0; n--) {
@@ -2077,13 +2118,26 @@ export class Game {
         case 'spit':
           this.sound.sfx('squirt');
           break;
-        case 'devour':
+        case 'devour': {
+          // (drawn being hauled into its mouth: drawHorde)
+          const dog = this.dogs.get(e.eaten);
+          this.eaten.push({ kind: e.kind, x: dog?.x ?? e.x, y: dog?.y ?? e.y, z: dog?.z ?? e.z, yaw: dog?.yaw ?? 0, t: 0, boss: e.id, mx: e.x, my: e.y + 2.5, mz: e.z });
           this.dogs.delete(e.eaten);
-          this.sound.squelch(0.5);
+          this.sound.sfx('shriek', 0.5);
           break;
-        case 'healed':
-          if (e.n) this.hud.alert('The Franken-Mass ate ' + e.n + ' · +' + e.n * 150, 1.5);
+        }
+        case 'healed': {
+          const boss = this.dogs.get(e.id);
+          if (boss) boss.flash = 1;
+          this.healRing.position.set(e.x, e.y + 0.3, e.z);
+          this.healRing.userData.y = e.y + 0.3;
+          this.healRing.userData.t = 0;
+          this.healRing.visible = true;
+          this.sound.refill();
+          if (e.n) this.hud.alert('It ate ' + (e.n === 1 ? 'a hotdog' : e.n + ' hotdogs') + ' · +' + e.n * 150 + ' health', 2);
+          this.hud.flashBar();
           break;
+        }
         case 'stand':
           this.sound.sfx('checkpoint');
           this.hud.alert('Sauce stand · checkpoint', 2);
@@ -2345,6 +2399,17 @@ export class Game {
       const [r, g, b] = this.screenFlashRGB;
       this.ps1.setFlash?.(r * k, g * k, b * k);
       if (this.screenFlashK === 0) this.ps1.setFlash?.(0, 0, 0);
+    }
+    const heal = this.healRing;
+    if (heal?.visible) {
+      heal.userData.t += dt;
+      const t = heal.userData.t / 0.9;
+      if (t >= 1) heal.visible = false;
+      else {
+        heal.position.y = heal.userData.y + 3 * t;
+        heal.scale.setScalar(2.4 - 1.2 * t);
+        heal.material.opacity = 0.9 * (1 - t);
+      }
     }
     const ring = this.ring;
     if (ring?.visible) {

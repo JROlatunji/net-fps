@@ -383,6 +383,7 @@ export function stepHorde(h, ctx) {
       continue;
     }
 
+    if (kind === FRANKEN) h.frozen[i] = 0; // (nothing freezes the Franken-Mass: it never stops eating)
     if(h.frozen[i]>0){
       h.frozen[i]=Math.max(0,h.frozen[i]-dt);
       h.state[i]=STAGGERED;
@@ -682,7 +683,7 @@ function separate(h, players) {
   // (what each one is shoved this tick, for easing off next tick)
   const sx = h.x.slice(0, h.used);
   const sz = h.z.slice(0, h.used);
-  const still = (i) => h.frozen[i] > 0 || h.kind[i] === DUMMY || h.kind[i] === BOSS;
+  const still = (i) => h.frozen[i] > 0 || h.kind[i] === DUMMY || KINDS[h.kind[i]].boss; // (the crowd doesn't shove a boss about)
   for (let i = 0; i < h.used; i++) {
     if (!h.on[i] || h.state[i] === CLIMBING) continue;
     const ri = KINDS[h.kind[i]].radius;

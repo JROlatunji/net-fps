@@ -46,7 +46,7 @@ export const FRANKEN_MOVES = {
   // out from 0.625 s, the devour heals at 1.542 s)
   lash: { windup: 0.667, dmg: 25, r: 4.5, every: 2.6 },
   spit: { windup: 0.8, r: 2, life: 5, dps: 8, slow: 2, every: 6, min: 5, max: 18 },
-  devour: { r: 5, heal: 150, windup: 1.542 }, // (r: its tentacles' reach)
+  devour: { r: 7, heal: 150, windup: 1.542 }, // (r: its tentacles' reach)
   guard: 10, // m from its spot it will go after anyone
 };
 const LASH = 5;

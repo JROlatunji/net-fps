@@ -58,7 +58,7 @@ An eldritch elite and mini-boss, from Jamal’s concept sheet.
 - **850 health**, moves at **2.2 m/s**.
 - **Tentacle lash:** sweeps several sausage tentacles in wide arcs, 25 damage.
 - **Cannibalic devour:** grabs smaller hotdogs and eats them, +150 health each. It eats hotdogs only, never players.
-- **Acid spit:** spews burning acid that slows and damages. It’s plain acid, not mustard, so nobody mistakes it for mustard sauce, and it never sauces anyone. (The sheet still says mustard.)
+- **Acid spit:** spews burning acid that slows and damages. It’s plain acid, coloured so it can’t be taken for mustard sauce, and it never sauces anyone. (The sheet still says mustard.)
 - Model: 1,420 tris, a 128 × 128 texture, PSX look.
 
 ### Beating it
