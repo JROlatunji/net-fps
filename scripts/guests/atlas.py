@@ -1,5 +1,52 @@
 from PIL import Image,ImageDraw
 import random,math,sys
+# Neckline of the women's bodice in the atlas (front columns u 1.5..61.5,
+# centre front at u 31.5; rows v 49/52/58/60/63 are z 152/146/140/137/134).
+NECK=[(0,48),(63,48),(53,59),(42,56),(32,62),(21,56),(11,59)]
+def skin_pass(im,skin,cloth):
+ # Repaint bare skin cleanly: the shared noise pass speckled each colour
+ # channel on its own, which reads as grime on the flat, stretched chest
+ # patch. Skin gets soft light and shadow in its own warm hue and only a
+ # faint brightness grain, so the chest matches the face, neck and arms.
+ rng=random.Random(11)
+ base=tuple(bytes.fromhex(skin))
+ def tone(v):
+  # v>0 lightens towards a creamy highlight; v<0 deepens towards a warm
+  # rosy shadow (blue drops fastest, red least), never towards grey.
+  if v>=0:return tuple(min(255,int(c+(255-c)*v*.012)) for c in base)
+  return tuple(max(0,int(c*(1+v*k))) for c,k in zip(base,(.006,.010,.013)))
+ m=Image.new('L',(128,128));ImageDraw.Draw(m).polygon(NECK,255)
+ # Neckline depth in rows below the edge, per column, for edge shading.
+ edge=[max([y for y in range(48,64) if m.getpixel((x,y))]+[48]) for x in range(64)]
+ for y in range(48,64):
+  for x in range(64):
+   if not m.getpixel((x,y)):continue
+   d=edge[x]-y
+   v=3-(y-48)*.35
+   # Collarbones: a faint light ridge with a soft shadow under it.
+   if 6<=x<=27 or 36<=x<=57:
+    if y==50:v+=3
+    if y==51:v-=2
+   # Upper bust catching the light either side of the sternum.
+   for c in (21.5,41.5):
+    v+=6*math.exp(-((x-c)/7)**2-((y-55)/3.5)**2)
+   # Soft, short valley where the sweetheart neckline dips at the centre.
+   v-=8*math.exp(-((x-31.5)/2.2)**2)*max(0,(y-55)/7)
+   # The skin turns under the fabric along the neckline.
+   if d<=1:v-=4-2*d
+   v+=rng.uniform(-1.5,1.5)
+   im.putpixel((x,y),tone(v))
+ # A clean fabric edge along the neckline, in the dress's own darker shade.
+ c=tuple(bytes.fromhex(cloth))
+ dark=tuple(max(0,int(k*.82)) for k in c)
+ for x in range(64):
+  y=edge[x]+1
+  if y<64 and not m.getpixel((x,y)):im.putpixel((x,y),dark)
+ # Arm, neck and upper-back skin swatch: same hue clean-up, gradient kept.
+ for y in range(81,128):
+  for x in range(96,128):
+   v=3-(y-90)*.14+rng.uniform(-1.5,1.5)
+   im.putpixel((x,y),tone(v))
 random.seed(42)
 for i,name in enumerate(['MaidOfHonour','FlowerGirl','RingBearer','Bartender','ExGirlfriend']):
  cloth,trim,hair,legs=[('e49699','874958','d49b5c','f5c2ae'),('fff1d0','ab9067','a94921','f3bfab'),('485133','27261b','5b3121','493c30'),('35323a','161721','3d2b24','323039'),('96253c','481728','40201b','dd9e83')][i]
@@ -79,4 +126,5 @@ for i,name in enumerate(['MaidOfHonour','FlowerGirl','RingBearer','Bartender','E
  for y in range(128):
   for x in range(128):
    v=random.randrange(-7,8);im.putpixel((x,y),tuple(min(255,max(0,k+v)) for k in im.getpixel((x,y))))
+ if fem:skin_pass(im,skin,cloth)
  im.save('additions/'+name+'.png')
