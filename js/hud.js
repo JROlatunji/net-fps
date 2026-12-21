@@ -40,6 +40,7 @@ export class Hud {
     this.hit = $('hitmarker');
     this.alertEl = $('hud-alert');
     this.promptEl = $('hud-prompt');
+    this.cartEl = $('hud-cart');
     this.hurtEl = $('hud-hurt');
     this.downEl = $('hud-down');
     this.downText = $('hud-down-text');
@@ -319,6 +320,16 @@ export class Hud {
     this.alertEl.classList.add('show');
     clearTimeout(this.alertTimer);
     this.alertTimer = setTimeout(() => this.alertEl.classList.remove('show'), seconds * 1000);
+  }
+
+  // The cart run's Use cart button: shown at the cart while you can push it, lit while you push
+  cartButton(show, pushing) {
+    if (!this.changed('cart', show + ':' + pushing)) return;
+    this.cartEl.classList.toggle('hidden', !show);
+    this.cartEl.classList.toggle('on', pushing);
+    this.cartEl.lastChild.textContent = pushing ? 'Pushing · let go to fight' : 'Use cart';
+    document.body.classList.toggle('near-cart', show);
+    document.body.classList.toggle('pushing', pushing);
   }
 
   prompt(text) {

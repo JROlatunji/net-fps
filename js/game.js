@@ -2289,9 +2289,10 @@ export class Game {
       prompt = 'Hold E • revive';
     else if (task && task.p < 1 && task.j !== 1 && goal && near({ x: goal[0], y: goal[1], z: goal[2] }, 2))
       prompt = 'Hold E • ' + jobs[task.j][0];
-    else if (c.push) prompt = 'Pushing the cake · let go of E to fight';
-    else if (nearCart && d.st === 'block' && !c.sauce && !d.op) prompt = 'Hold E • push the cake';
-    else if (nearCart && d.clingers) prompt = 'Hold E • pull them off';
+    else if (nearCart && d.clingers && !c.push) prompt = 'Hold E • pull them off';
+    // the Use cart button: at the cart, clean, and nobody else pushing it
+    const canPush = !c.down && !c.held && (c.push || (nearCart && d.st === 'block' && !d.sf && !c.sauce && !d.op));
+    this.hud.cartButton(!d.explore && canPush, Boolean(c.push));
     this.groomUse = !d.explore && !!c.role && !c.down && !!prompt;
     if (!c.role && this.touch && prompt) prompt = prompt.replace(/\bE\b/g, 'Use');
     if (c.role && prompt) prompt = prompt.replace(/\bE\b/g, 'Attack');
@@ -2683,6 +2684,11 @@ export class Game {
 
   poseAvatar(av, e, c, dt) {
     if (av.figure) this.poseCastAvatar(av, e, c, dt);
+    // Sauced: their figure goes tomato red or mustard yellow, so everyone can see it
+    if (av.figure && (c?.sauce ?? 0) !== (av.sauce ?? 0)) {
+      av.sauce = c?.sauce ?? 0;
+      sauceFigure(av.figure.root, av.sauce);
+    }
   }
 
   // A Wedding Roster teammate (cast.js CastFigure): idle, walk and run by
@@ -2814,4 +2820,19 @@ export class Game {
       },
     );
   }
+}
+
+// A Sauced player's figure: every material's colour pulled toward the sauce's
+// (tomato red, mustard yellow), from its own colour, kept the first time
+const SAUCE_TINT = [null, new THREE.Color(1, 0.22, 0.16), new THREE.Color(1, 0.82, 0.18)];
+function sauceFigure(root, sauce) {
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    for (const m of [o.material].flat()) {
+      if (!m?.color) continue;
+      m.userData.base ??= m.color.clone();
+      m.color.copy(m.userData.base);
+      if (SAUCE_TINT[sauce]) m.color.multiply(SAUCE_TINT[sauce]).lerp(SAUCE_TINT[sauce], 0.35);
+    }
+  });
 }

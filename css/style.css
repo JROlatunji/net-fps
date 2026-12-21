@@ -477,6 +477,21 @@ kbd {
   padding: 6px 14px; background: rgba(0, 0, 0, 0.55); font-size: 18px; letter-spacing: 0.08em;
 }
 
+/* the cart run: a Use cart button while you're at the cart and can push it (E on a
+   keyboard, a held button on a phone); it lights up while you push */
+#hud-cart {
+  position: absolute; top: 68%; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px;
+  padding: 8px 16px 8px 8px; border-radius: 10px; background: rgba(150, 30, 20, 0.78); border: 2px solid #ffb39a;
+  font-size: 20px; letter-spacing: 0.08em; text-transform: uppercase;
+}
+#hud-cart b { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 6px; background: #fff; color: #7a1a10; }
+#hud-cart.on { background: rgba(255, 210, 120, 0.9); color: #3a1606; border-color: #fff; }
+body.touch-playing #hud-cart { display: none; }
+.touch-cart { display: none !important; width: 96px; height: 96px; right: calc(118px + env(safe-area-inset-right)); bottom: 132px; font-size: 15px; line-height: 1.1; text-align: center; background: rgba(150, 30, 20, 0.7); border-color: #ffb39a; }
+body.near-cart .touch-cart { display: flex !important; }
+body.near-cart .touch-use { display: none; }
+body.pushing .touch-cart { background: rgba(255, 210, 120, 0.85); color: #3a1606; }
+
 /* a hit lands on you: the edges flash red */
 #hud-hurt { position: absolute; inset: 0; opacity: 0; box-shadow: inset 0 0 120px 30px rgba(200, 20, 10, 0.75); }
 #hud-hurt.show { animation: hurt 0.45s ease-out; }
