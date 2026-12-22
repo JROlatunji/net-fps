@@ -830,6 +830,13 @@ export const PICKUPS = [
   { x: 366, y: 0, z: 300 }, // the plaza
   { x: 434, y: 0, z: 300 },
   { x: 387, y: BAL, z: 300 }, // the balcony
+  // Shub-Dogoth's arena (fight: only out during it, and out again each time it's sick)
+  { x: -5, y: 0, z: -11, fight: 1 },
+  { x: 5.5, y: 0, z: -19, fight: 1 },
+  { x: 22, y: 0, z: -36, fight: 1 },
+  { x: 25, y: 0, z: -17, fight: 1 },
+  { x: 30, y: 0, z: -5, fight: 1 },
+  { x: 37, y: 0, z: -30, fight: 1 },
 ];
 // The training dummies (stacks of moving boxes), in the apartment
 export const DUMMIES = [

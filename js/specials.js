@@ -44,15 +44,15 @@ export const BOSS_MOVES = {
 // (Every number here is Claude's, for the Groom's playtest: NOT approved.)
 export const FRANKEN_MOVES = {
   // (wind-ups from its Import.md: the lash lands at 0.667 s, the devour heals at 1.542 s)
-  lash: { windup: 0.667, dmg: 25, r: 4.5, half: 1.25, every: 2.6 }, // (half: radians either side of where it faces)
+  lash: { windup: 0.667, dmg: 20, r: 4.5, half: 1.25, every: 2.6 }, // (half: radians either side of where it faces)
   devour: { r: 3.2, heal: 150, windup: 1.542, super: 350, hurt: 100 }, // super: a green one (acid's good for it); hurt: a yellow one (mustard isn't), instead
   // its health bar's orange: this much of any damage lingers there, and it can
   // only heal back up to it; it drains away at this much of its whole bar a second
-  rally: { keep: 0.6, drain: 0.01 },
+  rally: { keep: 0.7, drain: 0.005 },
   gut: 650, // damage to its gut before it pukes, for each clean player
   rear: [2.6, 3, 3.6], // s it rears up, by round
   flip: 1.7, // s before the flood that its eyes change their minds (round 3)
-  flood: { r: 8.5, street: 5, dps: 8, slow: 0.4 },
+  flood: { r: 8.5, street: 5, dps: 6, slow: 0.4 },
   soak: 14, // s a hotdog stays green or yellow
   bottles: { every: 9, v: 15, g: 16, reach: 1.5 }, // s till another's put out; the throw, m/s; m past a pool's edge that still counts
   // a mustard pool, turned back to acid: from this near its edge, with this
@@ -63,7 +63,7 @@ export const FRANKEN_MOVES = {
   chase: 4.2, // m/s after the clean ones (its walk's 2.2 the rest of the time)
   leash: 8, // m from its spot it goes while it brawls
   hungry: 45, // s it waits to be fed before it eats a tier of the cake
-  sick: { t: 6, more: 0.5, max: 14 }, // s doubled over, and for each yellow one past enough
+  sick: { t: 6, more: 0.5, max: 10 }, // s doubled over, and for each yellow one past enough
   rise: { dmg: 35, r: 5.5, warn: 1.5 }, // it comes up swinging
 };
 // how many yellow hotdogs make it sick
@@ -412,7 +412,7 @@ function franken(h, i, ctx, target, dist, sameLevel) {
       settle();
       events.push({ k: 'choke', id, n: bad, x: at.x, y: at.y, z: at.z });
     }
-    s.was = h.hp[i] = Math.min(s.top, h.hp[i] + plain * M.devour.heal + green * M.devour.super);
+    s.was = h.hp[i] = Math.min(s.top, h.hp[i] + plain * Math.min(M.devour.heal, max * 0.03) + green * Math.min(M.devour.super, max * 0.07)); // (a small team's is a smaller bar)
     if (plain || green) events.push({ k: 'healed', id, n: plain + green, green, x: at.x, y: at.y, z: at.z });
   };
 

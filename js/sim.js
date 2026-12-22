@@ -210,7 +210,7 @@ export function createWorld({ seed = 1, hordeTarget = 0, startCp = -1, readable 
     rand: random(seed),
     players: new Map(), // id → { id, m: movement state, c: combat state, skSeen }
     horde: createHorde(),
-    pickups: PICKUPS.map((c) => ({ ...c, used: false })),
+    pickups: PICKUPS.map((c) => ({ ...c, used: Boolean(c.fight) })),
     checkpoint: 0,
     wipeT: 0,
     fail: 0, // s until a failed objective restarts the checkpoint
@@ -616,7 +616,7 @@ function placeAll(world, at) {
 function restartAtCheckpoint(world) {
   clearHorde(world.horde);
   world.pickups.length = PICKUPS.length;
-  for (const k of world.pickups) k.used = false;
+  for (const k of world.pickups) k.used = Boolean(k.fight);
   restartDirector(world, world.checkpoint);
   syncGates(world.gates, boxes());
   const at = CHECKPOINTS[world.checkpoint];

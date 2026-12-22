@@ -20,7 +20,7 @@
 
 import { BOTTLE, CORK_GUN, FIZZ } from './combat.js';
 import { BOSS, CLIMBING, FRANKEN, MASS, PACKED, POISONED, SHIELD, STAGGERED, WINDING } from './horde.js';
-import { BOTTLES, CORNERS } from './level1.js';
+import { BOTTLES, CORNERS, PICKUPS } from './level1.js';
 import { nextStep } from './nav.js';
 import { clearLine } from './geo.js';
 import { addPlayer, applyInput, parseInput, removePlayer, spawnState, worldEntities } from './sim.js';
@@ -204,7 +204,8 @@ export class Bot {
 
     // Shub-Dogoth has its own way of moving; a Sauced bot keeps its pack
     // alive (only hits the boss)
-    const mass = d.st === 'franken' && boss && d.boss?.length > 3 ? this.massMove(d.boss, me, c, boss, d, v.team ?? [], pack) : null;
+    const rescue = d.st === 'franken' && downed && downed.d < 10 && !this.feeding && !c.mus && boss && d.boss?.[3] !== MASS.SICK && Math.hypot(boss.x - downed.x, boss.z - downed.z) > 5 && !v.team.some((t) => t.id !== v.id && !t.down && Math.hypot(t.x - downed.x, t.z - downed.z) < Math.min(downed.d, 4));
+    const mass = rescue ? { to: downed.d > 1.2 ? downed : null, run: downed.d > 1.6, keep: Boolean(c.sauce) } : d.st === 'franken' && boss && d.boss?.length > 3 ? this.massMove(d.boss, me, c, boss, d, v.team ?? [], pack) : null;
     if (mass?.keep) {
       near = null;
       nearD = Infinity;
@@ -339,7 +340,12 @@ export class Bot {
   massMove([, , , ph, corner, , safe, from], me, c, boss, d, team, pack) {
     const flat = (q) => ({ x: q.x, y: 0, z: q.z });
     const at = (q) => Math.hypot(q.x - me.x, q.z - me.z);
-    if (ph === MASS.SICK) return { to: boss.d > 2.4 ? flat(boss) : null };
+    // hurt: the nearest champagne
+    if (c.hp < c.maxHp * 0.4 && !this.feeding) {
+      const b = PICKUPS.filter((q, n) => q.fight && !d.pk?.[n]).sort((p, q) => at(p) - at(q))[0];
+      if (b && at(b) < 25) return { to: flat(b), run: true, keep: Boolean(c.sauce) };
+    }
+    if (ph === MASS.SICK) return { to: boss.d > 1.9 ? flat(boss) : null };
     // the flood's pools: acid (6) and any turned to mustard (7)
     const pools = [];
     for (let n = 0; n < (d.hz?.length ?? 0); n += 7) if (d.hz[n] === 6 || d.hz[n] === 7) pools.push({ code: d.hz[n], x: d.hz[n + 1] / 100, z: d.hz[n + 3] / 100, r: d.hz[n + 4] / 100 });
@@ -368,7 +374,7 @@ export class Bot {
         if (boss.d > 7) return { to: flat(boss), run: true };
         if (Math.hypot(boss.x - to.x, boss.z - to.z) > 5 && at(to) > 1.5) return { to: flat(to), run: true };
       }
-      return { to: boss.d > 2.4 ? flat(boss) : null };
+      return { to: boss.d > 1.9 ? flat(boss) : null };
     }
     if (!yellow || ph === MASS.BRAWL || ph === MASS.REAR) {
       // Sauced: round and round a corner back, with the pack behind it, till there's mustard

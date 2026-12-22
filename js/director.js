@@ -106,8 +106,8 @@ const CAB_HIT = 430; // the cake's health a cab takes when it hits the cart: thr
 const REACH = 2.6; // m from the cart's middle you can take the handle from
 const SAUCE_STOP = 0.8; // s the cart blowing up on its pusher stops them in their tracks (so they see it)
 const STAND_BREAK = 4; // s with nobody new after the cart reaches a stand
-const FEED = { rate: 0.9, alive: 9 }; // the hotdogs that run to feed Shub-Dogoth (a second; at once), for each clean player
-const FRANKEN_HP = 1500; // for each player: about three goes at it while it's sick (Claude's number, NOT approved)
+const FEED = { rate: 0.9, alive: 7 }; // the hotdogs that run to feed Shub-Dogoth (a second; at once), for each clean player
+const FRANKEN_HP = 1250; // for each player: about three goes at it while it's sick (Claude's number, NOT approved)
 
 // The sauce checkpoints for a party of n: [{ slot (STANDS), s (m along the run), sauce (1 tomato, 2 mustard) }]
 // (Solo is parked, Jamal, Dec 21: it isn't meant for one player. Alone, there
@@ -761,7 +761,9 @@ const STAGE_STEP = {
     }
     if (!d.sized && w.players.size) {
       d.sized = true;
-      d.bossMax = FRANKEN_HP * w.players.size;
+      restock(w);
+      const n = w.players.size;
+      d.bossMax = Math.round(FRANKEN_HP * n * (n < 2 ? 1 : Math.min(1, 0.55 + 0.075 * n))); // (less each for a team of 2 to 5: they've fewer hands for every job)
       const i = slotOf(w.horde, d.bossId);
       if (i >= 0) w.horde.hp[i] = d.bossMax;
     }
@@ -904,6 +906,11 @@ const STAGE_STEP = {
   },
 };
 
+// The champagne in Shub-Dogoth's arena, back out
+function restock(w) {
+  for (const k of w.pickups) if (k.fight) k.used = false;
+}
+
 // Things that happen because of an event (kills, the boss's moves)
 export function onEvent(world, e) {
   const d = world.dir;
@@ -936,6 +943,7 @@ export function onEvent(world, e) {
     if (quiet && world.time - (d.lastSay.mass3 ?? -99) > 45 && [MASS.BRAWL, MASS.HUNGRY].includes(world.horde.mass?.ph)) say(world, 'mass3');
   } else if (e.k === 'mass' && d.stage === 'franken') {
     if (e.ph === MASS.REAR && e.round === 1) once(world, 'massPuke');
+    if (e.ph === MASS.SICK) restock(world);
     if (e.ph === MASS.SICK) say(world, e.round === 1 ? 'massSick' : 'massSick2');
   } else if (e.k === 'mustard' && e.hit) {
     once(world, 'massMustard');
