@@ -287,21 +287,25 @@ function release(p) {
   p.c.held = null;
 }
 
+// The whole level again, once it's over
+export function replay(world) {
+  if (!['done', 'demo'].includes(world.dir.stage)) return;
+  world.savedCake = 1000;
+  world.checkpoint = 0;
+  for (const player of world.players.values()) {
+    player.gifts = 0;
+    player.c.kills = 0;
+  }
+  world.kills = 0;
+  restartAtCheckpoint(world);
+}
+
 // One player's input: movement, then combat. Down, held or knocked-down
 // players (and everyone during the intro) don't move.
 export function applyInput(world, id, input) {
   const p = world.players.get(id) ?? addPlayer(world, id);
   if (!p) return;
-  if (input.replay && ['done', 'demo'].includes(world.dir.stage) && world.players.keys().next().value === id) {
-    world.savedCake = 1000;
-    world.checkpoint = 0;
-    for (const player of world.players.values()) {
-      player.gifts = 0;
-      player.c.kills = 0;
-    }
-    world.kills = 0;
-    restartAtCheckpoint(world);
-  }
+  if (input.replay && world.players.keys().next().value === id) replay(world);
   if (input.gift && p.gifts > 0 && world.players.has(input.gift) && input.gift !== id) {
     p.gifts--;
     drink(world, input.gift, 'sip', 'Fast detour reward');

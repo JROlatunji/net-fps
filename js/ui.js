@@ -72,7 +72,7 @@ export function showBots(where, team, onChange = () => {}) {
 
 // Screen stack for the menus: push() opens a sub-screen, back() returns to the previous one.
 export class UI {
-  constructor({ game, settings, onShow, onSolo, onResume, onQuit, onSettingsChange, onHost, onJoin, browse, onRoomHost, onRoomJoin }) {
+  constructor({ game, settings, onShow, onSolo, onResume, onQuit, onSettingsChange, onHost, onJoin, browse, onRoomHost, onRoomWatch, onRoomJoin }) {
     this.onShow = onShow;
     this.root = document.getElementById('menus');
     this.screens = new Map([...this.root.querySelectorAll('.screen')].map((el) => [el.dataset.screen, el]));
@@ -93,6 +93,7 @@ export class UI {
         }
       },
       roomHost: () => onRoomHost(),
+      roomWatch: () => onRoomWatch(),
       host: () => this.push('host'),
       back: () => this.back(),
       solo: onSolo,

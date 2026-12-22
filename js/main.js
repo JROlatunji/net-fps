@@ -119,6 +119,7 @@ const ui = new UI({
   },
   browse: async (onStatus) => (await loadNet()).browseGames(onStatus),
   onRoomHost: () => startCoop(async () => (await loadP2p()).hostGame({ name: playerName(), char: settings.character, onStatus: toast })),
+  onRoomWatch: () => startCoop(async () => (await loadP2p()).hostGame({ observer: true, onStatus: toast })),
   onRoomJoin: (code) => startCoop(async () => (await loadP2p()).joinGame({ code, name: playerName(), char: settings.character, onStatus: toast })),
   onHost: (hostSettings) =>
     startCoop((net) => net.hostGame({ game, settings: hostSettings, name: playerName(), char: settings.character, onStatus: toast })),
@@ -173,6 +174,26 @@ function startTouchPlay() {
   game.setActive(true);
 }
 
+// The TV: nothing to steer, so no pointer lock. Fullscreen, and kept awake
+function watch() {
+  hud.show();
+  ui.hide();
+  state = 'playing';
+  game.setActive(true);
+  if (!document.fullscreenElement) document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {});
+  stayAwake();
+}
+let awake = null;
+async function stayAwake() {
+  if (!session?.observer || document.hidden || (awake && !awake.released)) return;
+  awake = await navigator.wakeLock?.request('screen').catch(() => null);
+}
+document.addEventListener('visibilitychange', stayAwake); // (the browser drops it when the tab's hidden)
+// (Esc or a click opens the menu; in fullscreen the browser keeps Esc to itself and leaves fullscreen)
+const stopWatching = () => session?.observer && state === 'playing' && pause();
+document.addEventListener('keydown', (e) => e.key === 'Escape' && stopWatching());
+document.addEventListener('fullscreenchange', () => !document.fullscreenElement && stopWatching());
+
 function lockFailed() {
   if (state !== 'starting') return;
   pause();
@@ -211,6 +232,7 @@ async function startCoop(open) {
   game.startCoop(session);
   restoreBots();
   document.getElementById('pause-mode').textContent = 'Co-op';
+  if (session.observer) return watch();
   if (session.code) toast(session.isHost ? `Hosting. Your room code is ${session.code}: send it to your friends.` : `Joined room ${session.code}.`, 8);
   else toast(session.isHost ? 'Hosting. Others can find your game in the server browser.' : 'Joined the game.');
   hud.show();
@@ -243,6 +265,7 @@ function pause() {
 
 function resume() {
   sound.unlock();
+  if (session?.observer) return watch();
   state = 'starting';
   ui.hide();
   lockPointer();
@@ -258,6 +281,8 @@ function quitToMenu() {
     session.leave().catch((e) => console.warn('leave:', e));
     session = null;
   }
+  awake?.release();
+  awake = null;
   hud.hide();
   ui.show('main');
 }
@@ -314,4 +339,5 @@ window.__game = game;
 // Fallback if the lock request was ignored without an error
 canvas.addEventListener('click', () => {
   if (state === 'starting') lockPointer();
+  else stopWatching();
 });

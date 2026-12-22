@@ -287,7 +287,20 @@ export class Hud {
     return true;
   }
 
-  setMode(text) { this.mode.textContent = text; }
+  setMode(text, label = 'Mode') {
+    this.mode.textContent = text;
+    this.mode.previousElementSibling.textContent = label;
+  }
+
+  // On the TV, before anyone's in: where to go and what to type
+  setLobby(code) {
+    if (!this.changed('lobby', code)) return;
+    const el = document.getElementById('hud-lobby');
+    el.classList.toggle('hidden', !code);
+    if (!code) return;
+    el.children[0].textContent = (location.host + location.pathname).replace(/\/$/, '');
+    el.children[1].textContent = code;
+  }
 
   setKills(n) {
     if (this.changed('kills', n)) this.kills.textContent = n;

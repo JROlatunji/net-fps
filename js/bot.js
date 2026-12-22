@@ -479,8 +479,11 @@ export class BotTeam {
     // once nobody else standing could: everyone else is Sauced, down or one of them.
     const keeps = (p) => !this.bots.has(p.id) || !LEAVE_CART.has(this.bots.get(p.id).char);
     const someoneElse = [...world.players.values()].some((p) => keeps(p) && !p.c.down && !p.sauce);
+    // (hosted by the TV, they keep up with a guest; with none yet, they play on alone)
+    const lead = this.session.observer ? ([...world.players.keys()].find((id) => !this.bots.has(id)) ?? null) : this.session.myId;
     for (const b of this.bots.values()) {
       if (!world.players.has(b.id)) continue;
+      b.brain.lead = lead;
       const noPush = LEAVE_CART.has(b.char) && someoneElse;
       const input = b.brain.input({ me: view[b.id], c: view[`c:${b.id}`], horde, d, id: b.id, team, noPush }, dt);
       applyInput(world, b.id, parseInput(input));

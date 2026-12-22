@@ -451,6 +451,14 @@ kbd {
 
 .hud-bottom-left { bottom: 28px; left: 32px; width: min(320px, 40vw); }
 
+/* The observer, the TV at the party (js/game.js observe): the room's code in place of a player's own HUD */
+.observer .crosshair, .observer .hud-bottom-left, .observer .hud-bottom-right { display: none; }
+.observer .hud-top-left .hud-value { font-size: 44px; letter-spacing: 0.12em; }
+#hud-lobby { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-shadow: 0 3px 12px #000; }
+#hud-lobby.hidden { display: none; }
+#hud-lobby span { font-size: clamp(20px, 3.4vw, 60px); }
+#hud-lobby b { font-size: clamp(90px, 21vw, 400px); line-height: 1; letter-spacing: 0.1em; margin-right: -0.1em; }
+
 /* health bar */
 .bar { position: relative; height: 14px; margin: 4px 0 10px; background: rgba(0, 0, 0, 0.5); border: 1px solid rgba(255, 255, 255, 0.25); }
 .bar > div { height: 100%; transition: width 0.12s linear; }
@@ -786,14 +794,18 @@ body.touch-playing #hud-down .down-title { font-size: 48px; }
 .bots .bots-list button:hover, .bots .bots-list button:focus-visible { padding-left: 10px; border-color: var(--bad); }
 .bots-add.input { height: 38px; font-size: 16px; }
 
-/* A phone held sideways (short screen): smaller menus so they fit */
-@media (max-height: 500px) {
-  /* (hosting on the left, joining on the right: both in reach without scrolling) */
+/* The room screen on a short window: hosting on the left, joining on the right,
+   both in reach without scrolling */
+@media (max-height: 640px) and (min-width: 560px) {
   .panel-narrow:has(.room-body) { width: min(760px, 100%); max-width: none; }
   .room-body { display: grid; grid-template-columns: 1fr 1fr; align-content: start; gap: 10px 20px; }
   .room-body > .field-hint { grid-column: 1 / -1; }
   .room-body > button, .room-body > .bots { grid-column: 1; }
-  .room-body > .field { grid-column: 2; grid-row: 2 / span 2; }
+  .room-body > .field { grid-column: 2; grid-row: 2 / span 3; }
+}
+
+/* A phone held sideways (short screen): smaller menus so they fit */
+@media (max-height: 500px) {
   .screen { padding: 14px max(24px, env(safe-area-inset-left)) 14px max(24px, env(safe-area-inset-right)); }
   .screen[data-screen="main"] { gap: 16px; }
   .menu-panel { gap: 12px; }

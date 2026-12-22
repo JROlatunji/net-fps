@@ -148,6 +148,10 @@ const MUSTARD_COLORS = ['#ffe02e', '#ffcc00', '#ffb400', '#f0a000'];
 const FOAM_COLORS = ['#fbf4d8', '#f3e3a1', '#ffffff', '#e9cf78'];
 const MAX_CORPSES = 40; // fallen hotdogs playing their death clip
 const CORPSE_TIME = 2.2; // s: fall, lie there, sink away
+// The TV's camera (observe): how long on someone at least (s), its view, and
+// what counts as being in the thick of it
+const OBSERVER = { hold: 7, fov: 58 };
+const HEAT = { hit: 0.4, kill: 0.8, hurt: 0.5, down: 2 };
 const ANIM_FPS = 15; // hotdogs and the bottle animate in stiff PS1 steps
 // How the first-person camera moves (docs/GAME.md: "the town looks like a
 // miniature" is partly how fast the ground passes; "everything feels
@@ -395,14 +399,17 @@ export class Game {
       this.yaw = me.yaw;
       if (this.explore) this.pitch = 0.205;
     }
+    this.obs = session.observer ? { id: null, a: 0, goal: 0, slope: 0.4, slopeGoal: 0.4, dist: 5, shot: 0, think: 0, at: new THREE.Vector3(), ahead: new THREE.Vector3(), heat: new Map(), seen: new Map() } : null;
+    document.body.classList.toggle('observer', Boolean(this.obs));
     this.lastSeq = Math.max(0, ...(view['ev:0']?.l ?? []).map((e) => e.seq));
     this.combat = view[`c:${session.myId}`] ?? null;
     this.swings = this.combat?.swings ?? 0;
     this.dogs.clear();
     this.camera.fov = this.baseFov;
     this.camera.updateProjectionMatrix();
-    this.syncCamera();
-    this.hud.setMode(session.solo ? 'Solo' : session.code ? `Co-op · Room ${session.code}` : 'Co-op');
+    if (!this.obs) this.syncCamera();
+    if (this.obs) this.hud.setMode(session.code, 'Room');
+    else this.hud.setMode(session.solo ? 'Solo' : session.code ? `Co-op · Room ${session.code}` : 'Co-op');
     this.hud.setKills(session.teamKills());
     this.hud.setDown(false);
     this.hud.prompt(null);
@@ -413,6 +420,9 @@ export class Game {
     this.net = null;
     this.bot = null;
     this.bots = null;
+    this.obs = null;
+    this.hud.setLobby(null);
+    document.body.classList.remove('observer');
     updateFields(this,{});
     for (const avatar of this.remote.values()) this.removeAvatar(avatar);
     this.remote.clear();
@@ -1370,6 +1380,141 @@ export class Game {
     this.cutQuat = this.camera.quaternion.clone();
   }
 
+  // The TV's camera: third person, on whoever's in the thick of it. It stays on
+  // someone for a while, prefers whoever hasn't been on lately, and films from
+  // behind them with what they're fighting ahead, wherever the walls leave room.
+  observe(view, dt) {
+    const o = this.obs;
+    const cam = this.camera;
+    const fov = this.cutT === undefined ? OBSERVER.fov : this.baseFov;
+    if (cam.fov !== fov) {
+      cam.fov = fov;
+      cam.updateProjectionMatrix();
+    }
+    const list = [...this.remote].map(([id, av]) => ({ id, p: av.group.position, yaw: av.group.rotation.y, c: view['c:' + id] ?? {} }));
+    if (!list.length) {
+      // nobody in yet: Broadway, from above
+      const t = this.time * 0.12;
+      cam.position.set(1.5 * Math.sin(t), 7 + 0.6 * Math.sin(t * 0.7), 34);
+      cam.lookAt(0.8 * Math.sin(t + 1), 2.5, 6);
+      this.pos.copy(cam.position);
+      this.yaw = 0;
+      o.id = null;
+      return;
+    }
+    o.shot += dt;
+    o.think -= dt;
+    let cut = false;
+    let now = list.find((l) => l.id === o.id);
+    const dogs = [...this.dogs.values()];
+    if (o.think <= 0 || !now) {
+      o.think = 0.3;
+      for (const [id, h] of o.heat) o.heat.set(id, h * 0.92);
+      const score = (l) => {
+        let near = 0;
+        for (const g of dogs) {
+          const r = Math.hypot(g.x - l.p.x, g.z - l.p.z);
+          if (g.kind === FRANKEN ? r < 12 : r < 7) near += g.kind === FRANKEN ? 4 : 1;
+        }
+        return Math.min(near, 7) + Math.min(5, o.heat.get(l.id) ?? 0) + (l.c.push ? 4 : 0) - (l.c.down ? 6 : 0) +
+          (l.id === o.id ? 1.5 : Math.min(6, (this.time - (o.seen.get(l.id) ?? -60)) / 10));
+      };
+      const due = !now || o.shot > (now.c.down ? 2 : OBSERVER.hold);
+      if (due) {
+        const best = list.map((l) => [score(l), l]).sort((a, b) => b[0] - a[0])[0][1];
+        if (best !== now) {
+          // (somebody close by: the camera moves over to them; else it cuts)
+          cut = !now || best.p.distanceTo(now.p) > 7;
+          now = best;
+          o.id = now.id;
+          o.shot = 0;
+        }
+      }
+      o.seen.set(o.id, this.time);
+    }
+    // the middle of them and whoever's with them, and which way the trouble is
+    const at = _v.copy(now.p).multiplyScalar(3);
+    let n = 3;
+    let spread = 0;
+    for (const l of list) {
+      const r = l === now ? 0 : l.p.distanceTo(now.p);
+      if (!r || r > 6 || Math.abs(l.p.y - now.p.y) > 1.5) continue;
+      at.add(l.p);
+      n++;
+      spread = Math.max(spread, r);
+    }
+    at.divideScalar(n);
+    let [tx, tz, tw, boss] = [0, 0, 0, false];
+    for (const g of dogs) {
+      const big = g.kind === FRANKEN;
+      const r = Math.hypot(g.x - at.x, g.z - at.z);
+      if (r > (big ? 22 : 10) || Math.abs(g.y - at.y) > 2.5) continue;
+      const w = big ? 8 : 1 / (1 + r);
+      boss ||= big;
+      tx += (g.x - at.x) * w;
+      tz += (g.z - at.z) * w;
+      tw += w;
+    }
+    const [ax, az] = tw && Math.hypot(tx, tz) / tw > 0.5 ? [tx / tw, tz / tw] : [-Math.sin(now.yaw) * 2, -Math.cos(now.yaw) * 2];
+    const far = Math.hypot(ax, az);
+    const want = Math.min(8.5, 4.4 + spread * 0.5 + (boss ? 2.5 : 0));
+    cut ||= at.distanceTo(o.at) > 8;
+    const eye = at.y + 1.3;
+    const room = (a, slope, reach) => Math.max(0.6, rayWall(at.x, eye, at.z, Math.sin(a), slope, Math.cos(a), reach + 0.4) - 0.4);
+    const turn = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
+    if (cut || o.think === 0.3) {
+      const ideal = Math.atan2(-ax, -az);
+      let most = -Infinity;
+      for (let i = 0; i < 16; i++) {
+        const a = ideal + (i / 16) * TAU;
+        for (const slope of [0.4, 0.1]) {
+          // (and nothing close to the lens on either side, so half the picture isn't a wall)
+          const back = room(a, slope, want);
+          const run = back / Math.hypot(1, slope);
+          const side = (b) => rayWall(at.x + Math.sin(a) * run, eye + slope * run, at.z + Math.cos(a) * run, -Math.sin(a + b), -slope * 0.6, -Math.cos(a + b), want);
+          const s = (3 * back + 1.2 * Math.min(side(-0.45), side(0.45)) + 0.6 * Math.min(side(-0.75), side(0.75))) / want - Math.abs(turn(a, ideal)) * 0.6 - (cut ? 0 : Math.abs(turn(a, o.goal)) * 0.5) - (slope < 0.2 ? 0.3 : 0);
+          if (s > most) [most, o.goal, o.slopeGoal] = [s, a, slope];
+        }
+      }
+    }
+    const k = (rate) => (cut ? 1 : 1 - Math.exp(-rate * dt));
+    o.a += turn(o.goal, o.a) * k(1.4);
+    o.slope += (o.slopeGoal - o.slope) * k(1.4);
+    o.at.lerp(at, k(4));
+    o.ahead.lerp(_v.set((ax / far) * Math.min(2, far * 0.4), 0, (az / far) * Math.min(2, far * 0.4)), k(2));
+    // (in at once when a wall's in the way, back out slowly)
+    const reach = room(o.a, o.slope, want);
+    o.dist = reach < o.dist ? reach : o.dist + (reach - o.dist) * k(1.5);
+    const run = o.dist / Math.hypot(1, o.slope);
+    const q = Math.min(1, (this.shake = Math.max(0, this.shake - dt)) / 0.3) ** 2 * 0.06 * this.motion;
+    cam.position.set(o.at.x + Math.sin(o.a) * run + q * Math.sin(this.time * 37), o.at.y + 1.3 + o.slope * run + q * Math.sin(this.time * 43), o.at.z + Math.cos(o.a) * run);
+    cam.lookAt(o.at.x + o.ahead.x, o.at.y + (boss ? 1.6 : 1.1), o.at.z + o.ahead.z);
+    // (what's heard, and how near a blast is, goes by where it's filming)
+    this.pos.copy(o.at);
+    this.yaw = o.a;
+  }
+
+  // The TV's HUD: the team's, none of a player's own
+  observerHud(view) {
+    const d = view['d:0'];
+    const empty = !this.remote.size;
+    this.hud.setLobby(empty ? this.net.code : null);
+    this.hud.setKills(this.net.teamKills());
+    if (!d) return;
+    const tier = d.cart ? tierCount(d.cart[4]) : 0;
+    const line = d.st === 'start' ? 'Meet the vendor outside' : (d.sf ? 'Leave ' + ROOMS[d.rm]?.name + ' • ' : '') + (STAGES[d.st]?.objective ?? '').split(':')[0]; // (not which button)
+    this.hud.setObjective(
+      empty || d.st === 'demo' ? '' : SECTION_NAMES[d.sec] ?? '',
+      empty ? '' : line,
+      d.st === 'demo' ? 'Pause to replay' : d.st === 'block' && d.run && !d.sf && !d.op ? 'Nobody pushing' : '',
+    );
+    if (d.boss) this.hud.setObjectiveBar(d.boss[0] / d.boss[1], 'Shub-Dogoth', true, (d.boss[11] ?? 0) / d.boss[1]);
+    else if (d.cart && !empty) this.hud.setObjectiveBar(d.cart[4] / 1000, 'Cake ' + tier + '/7');
+    else this.hud.setObjectiveBar(null);
+    this.hud.setFade(d.fd > 0 ? clamp01(Math.min((2.5 - d.fd) / 0.7, d.fd / 0.7)) : 0);
+    this.giftHud({}, d);
+  }
+
   // Which way round (x, z) to film it dying from: room to stand back, nobody in
   // the way, and as near as can be to where you're already looking from
   cutSide(x, z) {
@@ -2117,7 +2262,7 @@ export class Game {
     this.ps1.begin();
     this.camera.layers.set(0);
     r.render(this.scene, this.camera);
-    if (this.mode === 'play' && !this.explore) {
+    if (this.mode === 'play' && !this.explore && !this.obs) {
       r.autoClear = false;
       r.clearDepth();
       // A Color background forces a clear on every render, so drop it for the overlay pass
@@ -2168,6 +2313,12 @@ export class Game {
     this.stepAcc = Math.min(this.stepAcc + dt, 0.25);
     while (this.stepAcc >= STEP_DT) {
       this.stepAcc -= STEP_DT;
+      if (this.obs) {
+        if (this.replay) net.replay();
+        this.replay = false;
+        this.bots?.step(STEP_DT);
+        continue;
+      }
       let input;
       if (this.bot) {
         const view = net.entities();
@@ -2250,14 +2401,15 @@ export class Game {
     this.updateAir(d, dt);
     this.updateEars(d);
     this.updateHud(view);
-    this.syncCamera(dt);
+    if (this.obs) this.observe(view, dt);
+    else this.syncCamera(dt);
     this.cutCamera(d, dt);
   }
 
   // Grace explains something the first time it comes up: once a game, to
   // this player only (js/grace.js TIPS)
   tip(id) {
-    if (!id || this.tips?.has(id) || this.explore || this.bot) return;
+    if (!id || this.tips?.has(id) || this.explore || this.bot || this.obs) return;
     const line = LINES[id];
     if (!line) return;
     this.tips?.add(id);
@@ -2307,6 +2459,7 @@ export class Game {
       this.lastSeq = e.seq;
       // where this event's sounds come from: yours are in your head
       if (this.sound.place) this.sound.place(mine(e) || e.x === undefined ? null : e.x, e.z);
+      if (this.obs && HEAT[e.k]) for (const id of [e.p, e.by]) if (this.remote.has(id)) this.obs.heat.set(id, (this.obs.heat.get(id) ?? 0) + HEAT[e.k]);
       this.sound.fight?.(e.k); // the music follows the fighting (js/audio.js)
       switch (e.k) {
         case 'windup': {
@@ -2419,7 +2572,7 @@ export class Game {
               } else if (e.id === 'start2')
                 text = champagne(role)?'Hit enemies to build bubbles. Pop at 3 to 10. Go over 10 and it blows!':`Hit enemies to charge ${roles[role][0]}. Use ${roles[role][1]} at 3 or more!`;
               else text = text.replace(/\bE\b/g, 'Attack');
-            }
+            } else if (this.obs) text = text.replace(/\bE\b/g, 'Attack'); // (the TV: as every guest hears it)
             this.hud.say(line[0], text, line[2], key);
             if (e.id === 'start3' && this.net.solo) this.tip('tipBots');
           }
@@ -2839,6 +2992,7 @@ export class Game {
   }
 
   updateHud(view) {
+    if (this.obs) return this.observerHud(view);
     const c = this.combat;
     if (!c) return;
     const d = view['d:0'];
@@ -3237,7 +3391,7 @@ export class Game {
       avatar.label.material.color.set(TEAM_COLOR);
       if (ally && !avatar.echo && avatar.figure) avatar.echo = this.addEcho(avatar);
       for (const echo of avatar.echo ?? []) {
-        echo.visible = ally && !filming;
+        echo.visible = ally && !filming && !this.obs; // (the TV's camera has them in plain sight)
         echo.material.color.copy(avatar.label.material.color);
       }
       avatar.label.material.depthTest = !ally;

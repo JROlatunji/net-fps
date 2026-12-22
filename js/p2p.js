@@ -11,7 +11,7 @@ import { CAPACITY } from './team.js';
 // Sessions have the same shape as net.js hostGame / joinGame (see Game.startCoop).
 
 import { Peer } from 'peerjs';
-import { TICK, addPlayer, applyInput, createWorld, parseInput, removePlayer, spawnState, stepPlayer, tickWorld, worldEntities } from './sim.js';
+import { TICK, addPlayer, applyInput, createWorld, parseInput, removePlayer, replay, spawnState, stepPlayer, tickWorld, worldEntities } from './sim.js';
 
 const PREFIX = 'tddup-party-v2-'; // (PeerJS ids are shared by every site that uses its server)
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // (no I or O: they read as 1 and 0)
@@ -61,7 +61,9 @@ const why = (error) => ({
 
 // --- Hosting --------------------------------------------------------------------
 
-export async function hostGame({ name, char, onStatus = () => {} }) {
+// `observer`: the TV at the party. It runs the game and shows it (game.js
+// observe), with no player of its own, and time stands still until there's one.
+export async function hostGame({ name, char, observer = false, onStatus = () => {} }) {
   let peer = null;
   let code = '';
   for (let tries = 0; !peer; tries++) {
@@ -73,10 +75,13 @@ export async function hostGame({ name, char, onStatus = () => {} }) {
     }
   }
 
-  const myId = 'host';
+  const myId = observer ? 'tv' : 'host';
   const world = createWorld({ seed: Math.floor(Math.random() * 2 ** 31) });
-  const roster = { [myId]: { name: cleanName(name), color: COLORS[0], kills: 0, char: cleanChar(char) } };
-  addPlayer(world, myId, undefined, roster[myId].char);
+  const roster = {};
+  if (!observer) {
+    roster[myId] = { name: cleanName(name), color: COLORS[0], kills: 0, char: cleanChar(char) };
+    addPlayer(world, myId, undefined, roster[myId].char);
+  }
   const players = new Map(); // id → { conn, queue: [inputs], ack, heard }
   let closed = false;
 
@@ -98,7 +103,7 @@ export async function hostGame({ name, char, onStatus = () => {} }) {
     const id = `p${++joined}`; // the host names each guest: peer ids can look alike
     conn.on('open', () => {
       if (closed) return conn.close();
-      if (Math.max(players.size + 1, world.players.size) >= MAX_PLAYERS && !players.has(id)) { // (bot teammates count: js/bot.js)
+      if (Math.max(players.size + (observer ? 0 : 1), world.players.size) >= MAX_PLAYERS && !players.has(id)) { // (bot teammates count: js/bot.js)
         conn.send({ t: 'full' });
         setTimeout(() => conn.close(), 500);
         return;
@@ -183,7 +188,7 @@ export async function hostGame({ name, char, onStatus = () => {} }) {
         p.ack = s;
       }
     }
-    tickWorld(world, dt);
+    if (world.players.size) tickWorld(world, dt);
     for (const [id, p] of world.players) if (roster[id]) roster[id].kills = p.c.kills;
     if (players.size < 4 || ++frame % 2 === 0) broadcast();
   }, SEND_EVERY);
@@ -191,16 +196,18 @@ export async function hostGame({ name, char, onStatus = () => {} }) {
   return {
     myId,
     isHost: true,
+    observer,
+    replay: () => replay(world), // (the TV's: a player's goes in their input)
     code,
     get label() {
-      return `Room ${code} · ${players.size + 1} playing`;
+      return `Room ${code} · ${players.size + (observer ? 0 : 1)} playing`;
     },
     roster: () => roster,
     world, // (for bot teammates, js/bot.js BotTeam)
     teamKills: () => world.kills,
     entities: () => worldEntities(world),
     // The host's own player is authoritative: apply its input directly
-    input: (i) => applyInput(world, myId, parseInput(i)),
+    input: (i) => !observer && applyInput(world, myId, parseInput(i)),
     onEnd: () => {}, // the host's game only ends when the host leaves
     debug: () => ({ code, players: [...players.keys()], horde: world.horde.alive }),
     leave: async () => {

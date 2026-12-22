@@ -76,3 +76,33 @@ try {
   for (const p of guests) await p.leave();
   await host.leave();
 }
+
+// Hosted by an observer (the TV): no player of its own, so 16 guests fit; time
+// waits for the first; the level can be replayed from it
+const tv = await hostGame({ observer: true });
+const crowd = [];
+try {
+  await new Promise((r) => setTimeout(r, 150));
+  assert.equal(tv.world.time, 0);
+  assert.deepEqual([tv.world.players.size, Object.keys(tv.roster()).length], [0, 0]);
+  const enter = (i) => joinGame({ code: tv.code, name: 'Guest ' + i, char: 'dj' });
+  crowd.push(await enter(1));
+  crowd.push(...(await Promise.all(Array.from({ length: 15 }, (_, i) => enter(i + 2)))));
+  await assert.rejects(enter(17), /full/);
+  await new Promise((r) => setTimeout(r, 300));
+  assert.ok(tv.world.time > 0);
+  assert.equal(tv.world.players.size, 16);
+  assert.ok(!tv.world.players.has(tv.myId));
+  assert.equal(Object.keys(crowd[0].roster()).length, 16);
+  tv.world.kills = 5;
+  tv.replay();
+  assert.equal(tv.world.kills, 5); // (not before it's over)
+  tv.world.dir.stage = 'demo';
+  tv.replay();
+  assert.equal(tv.world.kills, 0);
+  assert.notEqual(tv.world.dir.stage, 'demo');
+  console.log('Observer passed • no player of its own, 16 guests, waits for the first, replay');
+} finally {
+  for (const p of crowd) await p.leave();
+  await tv.leave();
+}
