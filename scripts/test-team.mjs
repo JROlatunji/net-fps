@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { applyInput, parseInput, addPlayer, createWorld, tickWorld, worldEntities, TICK } from '../js/sim.js';
 import { stepDirector, onEvent, cutscene, restartDirector } from '../js/director.js';
 import { DRINKING } from '../js/drinks.js';
-import { CHECKPOINTS, ROOMS } from '../js/level1.js';
+import { BOTTLES, CHECKPOINTS, ROOMS } from '../js/level1.js';
 import { jobs, tierCount, assignment } from '../js/team.js';
-import { clearHorde, damageHotdog, spawnHotdog, FRANK, FRANKEN } from '../js/horde.js';
+import { clearHorde, damageHotdog, spawnHotdog, FRANK, FRANKEN, MASS } from '../js/horde.js';
 
 function party(size, cp = -1) {
   const w = createWorld({ startCp: cp });
@@ -21,6 +21,120 @@ function leave(w) {
     for (const p of w.players.values()) Object.assign(p.m, ROOMS[w.dir.wait].out);
     stepDirector(w, TICK);
   }
+}
+// Shub-Dogoth's pools: acid's good for it, mustard isn't, and it turns
+// mustard back to acid unless someone clean keeps it away
+{
+  const w = party(2, 9);
+  const [clean, sauced] = [...w.players.values()];
+  let where = { clean: [0, -10], sauced: [2, -8], boss: null };
+  let i = -1;
+  const run = (s, until = () => false) => {
+    for (let n = 0; n < s / TICK && !until(); n++) {
+      sauced.sauce = 1;
+      clean.sauce = 0;
+      for (const [p, at] of [[clean, where.clean], [sauced, where.sauced]]) {
+        p.c.hp = 150;
+        if (at) Object.assign(p.m, { x: at[0], y: 0, z: at[1] });
+      }
+      i = w.horde.id.indexOf(w.dir.bossId);
+      if (where.boss && i >= 0) [w.horde.x[i], w.horde.z[i]] = where.boss;
+      tickWorld(w, TICK);
+    }
+  };
+  run(30, () => w.dir.stage === 'franken' && w.horde.mass && ![MASS.EMERGE, undefined].includes(w.horde.mass.ph));
+  const h = w.horde;
+  const m = h.mass;
+  const events = (k) => w.log.filter((e) => e.k === k);
+  const alone = () => {
+    w.dir.queue.length = 0;
+    for (let j = 0; j < h.used; j++) if (h.on[j] && j !== i) h.on[j] = 0;
+    h.alive = 1;
+  };
+  const pool = { k: 'acid', flood: true, x: 0, y: 0, z: -34, r: 5, t: 600, life: 600, dps: 0, slow: 0 };
+  const hungry = () => Object.assign(m, { ph: MASS.HUNGRY, t: 40, fed: 0, from: 0, flood: { x: 0, z: -34 }, spit: 0, lash: 99 });
+  assert.ok(!worldEntities(w)['d:0'].bt, 'no mustard out before there is acid');
+  w.hazards.push(pool);
+  hungry();
+  // take a bottle, and throw it in the pool
+  where = { clean: [BOTTLES[0].x, BOTTLES[0].z], sauced: [30, -10], boss: [34, -8] };
+  run(0.2);
+  assert.equal(clean.c.mus, 1, 'walked over a bottle: got it');
+  assert.equal(worldEntities(w)['d:0'].bt[0], 0, 'and it is gone from the street');
+  where.clean = [0, -24];
+  run(0.1);
+  applyInput(w, 'p0', parseInput({ yaw: 0, pitch: 0, atk: true, dt: TICK }));
+  run(2);
+  assert.equal(pool.k, 'mustard', 'thrown in the acid: mustard');
+  // a hotdog through it goes yellow, and acid doesn't turn it back
+  alone();
+  const dog = (x, z) => spawnHotdog(h, FRANK, { x, y: 0, z, how: 'walk', spread: 0 }, true, w.rand);
+  let j = dog(0, -34);
+  run(0.1);
+  assert.equal(h.soak[j], 2);
+  pool.k = 'acid';
+  run(0.1);
+  assert.equal(h.soak[j], 2, 'mustard sticks');
+  // what it eats: green heals it more than plain, yellow makes it sick
+  const eat = (soak) => {
+    alone();
+    hungry();
+    const max = w.dir.bossMax;
+    h.hp[i] = max / 3;
+    Object.assign(m, { top: max, was: h.hp[i] });
+    h.state[i] = 1;
+    const n = dog(33, -8);
+    h.pois[n] = soak ? 14 : 0;
+    h.soak[n] = soak;
+    run(4, () => !h.on[n]);
+    run(2.2);
+    alone();
+    return { gain: h.hp[i] - max / 3, fed: m.fed, sick: m.ph === MASS.SICK };
+  };
+  const plain = eat(0);
+  const green = eat(1);
+  const yellow = eat(2);
+  assert.ok(plain.gain > 0 && green.gain > plain.gain * 2, `green ${green.gain} against plain ${plain.gain}`);
+  assert.ok(yellow.gain <= 0 && (yellow.fed > 0 || yellow.sick), 'yellow hurts it');
+  // the orange on its bar: part of what a hit took, draining away, and as far as it can heal
+  {
+    const max = w.dir.bossMax;
+    alone();
+    hungry();
+    h.hp[i] = max;
+    Object.assign(m, { top: max, was: max });
+    h.hp[i] -= 1000;
+    run(TICK);
+    const top = m.top;
+    assert.ok(top < max - 390 && top > max - 450, 'part of the damage lingers: ' + (max - top));
+    assert.equal(worldEntities(w)['d:0'].boss[11], Math.ceil(top));
+    run(5);
+    alone();
+    assert.ok(m.top < top - 100 && m.top > h.hp[i], 'and drains away');
+    for (let n = 0; n < 5; n++) {
+      hungry();
+      const g = dog(33, -8);
+      h.pois[g] = 14;
+      h.soak[g] = 1;
+      run(2.5);
+      assert.ok(h.hp[i] <= m.top && m.top <= top, 'it never heals past it');
+    }
+    assert.ok(h.hp[i] > max - 1000, 'but it does heal');
+  }
+  // left to itself it goes back to a mustard pool and sours it; kept busy, it doesn't
+  for (const busy of [true, false]) {
+    alone();
+    hungry();
+    pool.k = 'mustard';
+    h.state[i] = 1;
+    where = { clean: busy ? [18, -19] : [34, -4], sauced: [34, -6], boss: [15, -22] };
+    run(0.1);
+    where.boss = null;
+    run(busy ? 5 : 15, () => { alone(); return pool.k === 'acid'; });
+    assert.equal(pool.k, busy ? 'mustard' : 'acid', busy ? 'someone clean by it: it stays off the mustard' : 'nobody clean by it: it turns the pool back');
+  }
+  assert.ok(events('sour').length);
+  console.log('Shub-Dogoth: acid heals it, mustard sickens it, and it turns mustard back');
 }
 // Co-op is one team (no squads): up to 16, and anyone can do a detour.
 for (let n = 1; n <= 16; n++) {

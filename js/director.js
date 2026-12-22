@@ -929,10 +929,20 @@ export function onEvent(world, e) {
   } else if (e.k === 'healed' && d.stage === 'franken') {
     // (now and then, not every bite, and never over anything else)
     const quiet = world.time - (d.lastLine ?? -99) > 5;
+    if (e.green) {
+      if (world.time - (d.lastSay.massGreen ?? -99) > 25) say(world, 'massGreen');
+      return;
+    }
     if (quiet && world.time - (d.lastSay.mass3 ?? -99) > 45 && [MASS.BRAWL, MASS.HUNGRY].includes(world.horde.mass?.ph)) say(world, 'mass3');
   } else if (e.k === 'mass' && d.stage === 'franken') {
     if (e.ph === MASS.REAR && e.round === 1) once(world, 'massPuke');
     if (e.ph === MASS.SICK) say(world, e.round === 1 ? 'massSick' : 'massSick2');
+  } else if (e.k === 'mustard' && e.hit) {
+    once(world, 'massMustard');
+  } else if (e.k === 'sour') {
+    if (world.time - (d.lastSay.massSour ?? -99) > 12) say(world, 'massSour');
+  } else if (e.k === 'massback') {
+    if (world.time - (d.lastSay.massBack ?? -99) > 12) say(world, 'massBack');
   } else if (e.k === 'massrise' && d.stage === 'franken') {
     tell(world, 'massUp');
   } else if (e.k === 'flood' && d.stage === 'franken' && e.safe >= 0) {
@@ -1238,10 +1248,10 @@ function massLines(w, d, up) {
   if (m.ph === MASS.BRAWL && m.round === 3) once(w, 'massTrick');
   if (m.ph === MASS.CHASE || m.ph === MASS.HUNGRY) {
     const h = w.horde;
-    let green = 0;
-    for (let i = 0; i < h.used; i++) if (h.on[i] && h.pois[i] > 0) green++;
+    let yellow = 0;
+    for (let i = 0; i < h.used; i++) if (h.on[i] && h.pois[i] > 0 && h.soak[i] === 2) yellow++;
     if (!d.said.has('massAcid')) once(w, 'massAcid');
-    else if (green >= 2 && !d.said.has('massGreen')) once(w, 'massGreen');
+    else if (yellow >= 2 && !d.said.has('massYellow')) once(w, 'massYellow');
     else if (m.ph === MASS.HUNGRY && m.t < 11 && ago('massHungry') > 20) say(w, 'massHungry');
   }
 }
@@ -1257,7 +1267,7 @@ function feed(w, d, dt, up) {
   const clean = Math.max(1, [...w.players.values()].filter((p) => !p.sauce).length);
   const want = FEED.alive * clean;
   const loose = m.ph === MASS.CHASE || m.ph === MASS.HUNGRY;
-  d.feedAcc = (d.feedAcc ?? 0) + FEED.rate * clean * dt * (loose ? 0.35 : 1);
+  d.feedAcc = (d.feedAcc ?? 0) + FEED.rate * clean * dt * (loose ? 0.25 : 1);
   while (d.feedAcc >= 1) {
     d.feedAcc -= 1;
     if (w.horde.alive + d.queue.length >= want) break;
@@ -1462,12 +1472,12 @@ export function packDirector(world) {
     boss = i >= 0 ? [Math.ceil(world.horde.hp[i]), max, d.stage === 'franken' ? 1 : 0] : [0, max, d.stage === 'franken' ? 1 : 0];
     // Shub-Dogoth: its phase, the corner it's on, the one it's looking at
     // (rearing) and the safe one, the one it flooded last, s left, how full its
-    // gut is (0 to 1), how far off sick (0 to 1)
+    // gut is (0 to 1), how far off sick (0 to 1), how far up it can heal (health)
     const m = world.horde.mass;
     if (d.stage === 'franken' && m) {
       const clean = [...world.players.values()].filter((p) => !p.sauce).length;
       const full = FRANKEN_MOVES.gut * Math.max(1, clean);
-      boss.push(m.ph, m.corner, m.aim, m.safe, m.from, Math.round(m.t * 10) / 10, Math.round(Math.min(1, m.gut / full) * 100) / 100, Math.round(Math.min(1, m.fed / enough(clean)) * 100) / 100);
+      boss.push(m.ph, m.corner, m.aim, m.safe, m.from, Math.round(m.t * 10) / 10, Math.round(Math.min(1, m.gut / full) * 100) / 100, Math.round(Math.min(1, m.fed / enough(clean)) * 100) / 100, boss[0] > 0 ? Math.ceil(Math.min(max, m.top)) : 0);
     }
   }
   const run = world.run;

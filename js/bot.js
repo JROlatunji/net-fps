@@ -20,7 +20,7 @@
 
 import { BOTTLE, CORK_GUN, FIZZ } from './combat.js';
 import { BOSS, CLIMBING, FRANKEN, MASS, PACKED, POISONED, SHIELD, STAGGERED, WINDING } from './horde.js';
-import { CORNERS } from './level1.js';
+import { BOTTLES, CORNERS } from './level1.js';
 import { nextStep } from './nav.js';
 import { clearLine } from './geo.js';
 import { addPlayer, applyInput, parseInput, removePlayer, spawnState, worldEntities } from './sim.js';
@@ -85,6 +85,7 @@ export class Bot {
     let blastX = 0;
     let blastZ = 0;
     let line = null;
+    const pack = { yellow: 0, plain: 0 }; // the hotdogs about, for Shub-Dogoth's fight
     for (let n = 0; n < horde.length; n += PACKED) {
       const kind = horde[n + 1];
       const x = horde[n + 2] / 100;
@@ -96,7 +97,11 @@ export class Bot {
       const dz = z - me.z;
       const dist = Math.hypot(dx, dz);
       if (kind === BOSS || kind === FRANKEN) boss = { x, y, z, d: dist, winding: state === WINDING };
+      else if (Math.abs(y - me.y) < 1.3) {
+        if (dist < 13) pack[horde[n + 6] >= 2 * POISONED ? 'yellow' : 'plain']++;
+      }
       if (Math.abs(y - me.y) > 1.3) continue;
+      if (horde[n + 6] >= 2 * POISONED) continue; // (yellow: let it through to Shub-Dogoth)
       if (cart && Math.hypot(x - cart.x, z - cart.z) < 2.4 && dist < biterD) {
         biterD = dist;
         biter = { x, y, z, d: dist, kind };
@@ -199,7 +204,7 @@ export class Bot {
 
     // Shub-Dogoth has its own way of moving; a Sauced bot keeps its pack
     // alive (only hits the boss)
-    const mass = d.st === 'franken' && boss && d.boss?.length > 3 ? this.massMove(d.boss, me, c, boss) : null;
+    const mass = d.st === 'franken' && boss && d.boss?.length > 3 ? this.massMove(d.boss, me, c, boss, d, v.team ?? [], pack) : null;
     if (mass?.keep) {
       near = null;
       nearD = Infinity;
@@ -229,6 +234,7 @@ export class Bot {
     else if (boss && boss.d < 6) look = boss;
     else if (moveTo) look = moveTo;
 
+    if (mass?.aim) look = mass.aim;
     if (look) {
       const wantYaw = Math.atan2(-(look.x - me.x), -(look.z - me.z));
       const diff = Math.atan2(Math.sin(wantYaw - this.yaw), Math.cos(wantYaw - this.yaw));
@@ -297,6 +303,10 @@ export class Bot {
       out.atk = Boolean(prop) && aimed && c.act === 0 && (Math.floor(this.time * 10) & 1) === 0;
       return out;
     }
+    if (mass?.aim) {
+      out.atk = lookDiff < 0.15 && Math.floor(this.time * 6) % 2 === 0;
+      return out;
+    }
     // melee
     const target = near && nearD < 2.6 ? near : boss && boss.d < 3.6 ? boss : ranged && line ? line : null;
     if (!target || mass?.run) return out;
@@ -326,30 +336,60 @@ export class Bot {
   }
 
   // Where to be in Shub-Dogoth fight: { to, run (don't stop to fight), keep (leave the hotdogs alive) }
-  massMove([, , , ph, corner, , safe, from], me, c, boss) {
+  massMove([, , , ph, corner, , safe, from], me, c, boss, d, team, pack) {
     const flat = (q) => ({ x: q.x, y: 0, z: q.z });
     const at = (q) => Math.hypot(q.x - me.x, q.z - me.z);
     if (ph === MASS.SICK) return { to: boss.d > 2.4 ? flat(boss) : null };
+    // the flood's pools: acid (6) and any turned to mustard (7)
+    const pools = [];
+    for (let n = 0; n < (d.hz?.length ?? 0); n += 7) if (d.hz[n] === 6 || d.hz[n] === 7) pools.push({ code: d.hz[n], x: d.hz[n + 1] / 100, z: d.hz[n + 3] / 100, r: d.hz[n + 4] / 100 });
+    const yellow = pools.filter((q) => q.code === 7).sort((a, b) => at(a) - at(b))[0];
     if (!c.sauce || c.sauce < 0) {
       // clean: on it, then off to the corner it isn't flooding
-      if (ph === MASS.REAR || (ph === MASS.CHASE && at(CORNERS[safe]) > 5)) return { to: flat(CORNERS[safe]), run: true };
+      if (ph === MASS.REAR) return { to: flat(CORNERS[safe]), run: true };
+      if (pools.length) {
+        const out = (q) => Math.hypot(boss.x - q.x, boss.z - q.z) - q.r;
+        const acid = pools.filter((q) => q.code === 6).sort((a, b) => out(b) - out(a))[0];
+        // the bottle, into whichever pool it's furthest from, once it's out of the way
+        if (c.mus && acid && !yellow && out(acid) > 4) {
+          const toss = at(acid) < acid.r + 5;
+          return { to: toss ? null : flat(acid), run: true, aim: toss ? acid : null };
+        }
+        // somebody nearer has its attention (or it's out already): fetch one
+        const busy = team.some((t) => t.id !== this.nav && !t.down && Math.hypot(t.x - boss.x, t.z - boss.z) < boss.d);
+        if (!yellow && !c.mus && acid && (busy || out(acid) > 5)) {
+          const b = BOTTLES.filter((q, n) => d.bt?.[n]).sort((p, q) => at(p) - at(q))[0];
+          if (b) return { to: flat(b), run: true };
+        }
+        // lead it off: to the corner furthest from the pools, never far ahead of it
+        const keep = yellow ? [yellow] : pools;
+        const clear = (q) => Math.min(...keep.map((k) => Math.hypot(q.x - k.x, q.z - k.z)));
+        const to = [...CORNERS].sort((a, b) => clear(b) - clear(a))[0];
+        if (boss.d > 7) return { to: flat(boss), run: true };
+        if (Math.hypot(boss.x - to.x, boss.z - to.z) > 5 && at(to) > 1.5) return { to: flat(to), run: true };
+      }
       return { to: boss.d > 2.4 ? flat(boss) : null };
     }
-    if (ph === MASS.BRAWL || ph === MASS.REAR) {
-      // Sauced: round and round a corner back, with the pack behind it
-      this.through = false;
-      if (this.massAt !== corner) {
-        this.massAt = corner;
-        this.hold = CORNERS.map((q, n) => n).filter((n) => n !== corner).sort((a, b) => at(CORNERS[a]) - at(CORNERS[b]))[0];
+    if (!yellow || ph === MASS.BRAWL || ph === MASS.REAR) {
+      // Sauced: round and round a corner back, with the pack behind it, till there's mustard
+      const off = pools.length ? from : corner;
+      if (this.massAt !== off) {
+        this.massAt = off;
+        this.hold = CORNERS.map((q, n) => n).filter((n) => n !== off).sort((a, b) => at(CORNERS[a]) - at(CORNERS[b]))[0];
       }
       const q = CORNERS[this.hold];
       const a = Math.atan2(me.z - q.z, me.x - q.x) + 0.8;
       return { to: { x: q.x + Math.cos(a) * 4, y: 0, z: q.z + Math.sin(a) * 4 }, run: true, keep: true };
     }
-    // through the flood, then into its mouth and out past it
-    const flood = CORNERS[from];
-    if (at(flood) < 4) this.through = true;
-    if (!this.through) return { to: flat(flood), run: true, keep: true };
+    // through the mustard, then into its mouth and out past it, and back for more
+    // (a bottle it's picked up on the way goes in the nearest acid)
+    const acid = pools.filter((q) => q.code === 6).sort((a, b) => at(a) - at(b))[0];
+    if (c.mus && acid && at(acid) < acid.r + 5) return { to: null, run: true, keep: true, aim: acid };
+    this.feeding = pack.yellow >= 3 || (pack.yellow > 0 && (this.feeding || !pack.plain));
+    if (!this.feeding) {
+      const a = Math.atan2(me.z - yellow.z, me.x - yellow.x) + 0.9;
+      return { to: { x: yellow.x + Math.cos(a) * 4, y: 0, z: yellow.z + Math.sin(a) * 4 }, run: true, keep: true };
+    }
     const a = this.time * 1.5;
     return { to: { x: boss.x + Math.cos(a) * 3, y: 0, z: boss.z + Math.sin(a) * 3 }, run: true, keep: true };
   }

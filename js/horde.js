@@ -12,7 +12,7 @@
 import { clearLine, eachBox, groundUnder } from './geo.js';
 import { ROOMS } from './level1.js';
 import { nextStep } from './nav.js';
-import { stepSpecial } from './specials.js';
+import { massPool, stepSpecial } from './specials.js';
 
 export const MAX_HORDE = 250; // on screen at once, from Part 2 (hard cap)
 const CAP = 256;
@@ -117,7 +117,8 @@ export function createHorde() {
     hold: new Int32Array(CAP), // the player held (an index into ctx.players), or -1
     wob: f32(), // per-hotdog phase, for shambling and spreading out
     frozen: f32(),
-    pois: f32(), // s left poisoned by Shub-Dogoth's acid (Franks): green, and it hurts to eat
+    pois: f32(), // s left soaked from a pool in Shub-Dogoth's fight (Franks)
+    soak: new Uint8Array(CAP), // and what in: 1 acid (green: it heals it), 2 mustard (yellow: it makes it sick)
     mass: null, // Shub-Dogoth's fight (specials.js newMass)
     lastHit: f32(), // (dummies heal 2 s after a hit)
     homes: new Map(), // a practice dummy's id → where it stands (it comes back there)
@@ -459,10 +460,16 @@ export function stepHorde(h, ctx) {
       }
       h.tgt[i]=h.state[i]===STAGGERED?0:1;
     } else {
-      // (Shub-Dogoth goes for the clean ones, while there's one up)
+      // (Shub-Dogoth goes for the clean ones, while there's one up; or back to
+      // a mustard pool, if none of them's keeping it busy)
+      const pool = kind === FRANKEN ? massPool(h, i, ctx) : null;
+      if (pool) {
+        target = { x: pool.x, y: pool.y, z: pool.z, pool: true };
+        tid = 'pool' + Math.round(pool.x) + ',' + Math.round(pool.z);
+      }
       const clean = kind === FRANKEN && players.some((p) => !p.down && !p.sauce);
       for (const p of players) {
-        if (p.down || (clean && p.sauce)) continue;
+        if (pool || p.down || (clean && p.sauce)) continue;
         const d = Math.hypot(p.x - h.x[i], (p.y - h.y[i]) * 2, p.z - h.z[i]);
         if (d < best) {
           best = d;
@@ -828,7 +835,7 @@ export function sees(h, i, x, y, z) {
 // The horde as one entity: per hotdog [id, kind, x, z, y, yaw, state], with
 // positions in cm and yaw in hundredths of a radian, as small integers.
 export const PACKED = 7;
-export const POISONED = 16; // (added to the state)
+export const POISONED = 16; // (added to the state: once for green, twice for yellow)
 export function packHorde(h) {
   const out = new Array(h.used * PACKED);
   let n = 0;
@@ -840,7 +847,7 @@ export function packHorde(h) {
     out[n++] = Math.round(h.z[i] * 100);
     out[n++] = Math.round(h.y[i] * 100);
     out[n++] = Math.round(h.yaw[i] * 100);
-    out[n++] = (h.frozen[i]>0 ? FROZEN : h.state[i]) + (h.pois[i] > 0 ? POISONED : 0);
+    out[n++] = (h.frozen[i]>0 ? FROZEN : h.state[i]) + (h.pois[i] > 0 ? POISONED * h.soak[i] : 0);
   }
   out.length = n;
   return out;

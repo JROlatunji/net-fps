@@ -47,16 +47,20 @@ export const LINES = {
   mass1: ['Grace', 'It’s made of hotdogs! And it’s blocking Canal Street!', 'shocked'], // it bursts out and roars
   mass2: ['Grace', 'It heals by eating them! Sauced, lead them away, but keep them alive. Everyone clean, hit it in the gut!', 'determined'], // the fight starts
   massPuke: ['Grace', 'Oh no. It’s going to be sick! Get off that corner!', 'panicked'], // the first time it rears up
-  massAcid: ['Grace', 'Sauced, hop across the cars and drag your hotdogs through that acid! Everyone clean, keep it busy.', 'determined'], // the first flood
-  massGreen: ['Grace', 'They’ve turned green! Run them into its mouth!', 'relieved'], // the first hotdogs poisoned
+  massAcid: ['Grace', 'Acid’s good for it! Keep the hotdogs out. Grab a mustard bottle and throw it in that pool!', 'determined'], // the first flood
+  massMustard: ['Grace', 'Mustard makes it sick! Sauced, drag your hotdogs through the yellow. Everyone clean, lure it away from that pool!', 'determined'], // the first pool turned to mustard
+  massBack: ['Grace', 'It’s going back to the mustard! Somebody clean, get its attention!', 'panicked'], // nobody clean near it: it's off to turn a pool back
+  massSour: ['Grace', 'It turned the pool back to acid! Throw more mustard, and keep it away this time.', 'angry'], // it got to one
+  massYellow: ['Grace', 'They’re yellow! Run them into its mouth!', 'relieved'], // the first hotdogs through the mustard
+  massGreen: ['Grace', 'It ate a green one! That heals it even more!', 'angry'], // it eats one that's been through the acid (now and then)
   massSick: ['Grace', 'It’s sick! Everyone, hit it now!', 'shocked'], // it doubles over, the first time
   massSick2: ['Grace', 'It’s sick again! Hit it!', 'shocked'], // and after that
   massUp: ['Grace', 'It’s getting up. Back off!', 'panicked'], // the first time it’s about to come up swinging
   massEyes: ['Grace', 'It floods the way it’s looking. If you can see its face, shout the other corner!', 'determined'], // round 2, before it rears up
   massTrick: ['Grace', 'It’s learning. Don’t trust the first look!', 'determined'], // round 3: its eyes change their minds
-  massHungry: ['Grace', 'It’s starving, and it’s looking at my cake. Feed it something green!', 'panicked'], // about 10 s before it eats a tier
-  massCake: ['Grace', 'That was a whole tier! Feed it something green next time!', 'angry'], // it wasn't fed in time
-  mass3: ['Grace', 'That one wasn’t green! It’s healing. Sauced, keep them back!', 'angry'], // it eats a clean hotdog (now and then)
+  massHungry: ['Grace', 'It’s starving, and it’s looking at my cake. Feed it something yellow!', 'panicked'], // about 10 s before it eats a tier
+  massCake: ['Grace', 'That was a whole tier! Feed it something yellow next time!', 'angry'], // it wasn't fed in time
+  mass3: ['Grace', 'That one wasn’t yellow! It’s healing. Sauced, keep them back!', 'angry'], // it eats a plain hotdog (now and then)
   massDown: ['Grace', 'All our Sauced are down! Get them up, or nobody can feed it.', 'panicked'], // a whole sauce group is down during the fight
   // the safe corner, only when everyone clean is a bot (playtesting alone); by level1.js CORNERS
   massTo0: ['Grace', 'Laundromat! Go to the laundromat!', 'panicked'],

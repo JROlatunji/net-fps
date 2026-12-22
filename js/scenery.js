@@ -1,5 +1,5 @@
 import { dress } from './dressing.js';
-import { fitted } from './props.js';
+import { equipment, fitted } from './props.js';
 import { TEAM_COLOR, tierCount } from './team.js';
 // Level 1 as the player sees it (three.js), for game.js: every solid box in
 // level1.js drawn by its kind, the floors, the decor (the statue, the far
@@ -11,7 +11,7 @@ import { TEAM_COLOR, tierCount } from './team.js';
 // merged per material, so the whole level is a few dozen draw calls.
 
 import * as THREE from 'three';
-import { BLOCK_CART, BOXES, DECOR, GROUNDS, PICKUPS, TORCH } from './level1.js';
+import { BLOCK_CART, BOTTLES, BOXES, DECOR, GROUNDS, PICKUPS, TORCH } from './level1.js';
 import * as models from './models.js';
 import { CAST_FPS, CastActor, bakeClip, castModel, groundSpeed } from './cast.js';
 
@@ -494,16 +494,31 @@ export class Scenery {
   // Acid, the Sauerkraut Bomber's and Shub-Dogoth's (the Groom, Dec 22: "a bubbling acid pool on
   // the ground, NOT a glowing ring"): solid, flat and murky, with an uneven
   // edge, and bubbles that swell up through it and pop. No light of its own.
+  // Mustard in it (code 7), and it's the same pool in yellow.
   buildPools() {
+    this.pools = [];
+    const acid = this.poolKit(['#77831c', '#5f6c19', '#8b9524', '#4f5b17'], ['#5a6718', '#333c10', '#23290c'], ['#eef0a8', '#c9d154', '#a0ad30', '#66731e', '#2f370f']);
+    const mustard = this.poolKit(['#e0a008', '#c98a04', '#f2b81a', '#b87a02'], ['#d39408', '#8a5502', '#5f3a02'], ['#fff2a0', '#ffd83a', '#f0ae10', '#b87a04', '#6b4302']);
+    this.poolKits = [acid, mustard];
+    this.pools = Array.from({ length: MAX_HAZARDS }, () => {
+      const m = new THREE.Mesh(acid.geo, acid.mat);
+      m.visible = false;
+      m.frustumCulled = false;
+      this.scene.add(m);
+      return m;
+    });
+  }
+
+  // One colour of pool: its surface, and the bubbles for every one of them
+  poolKit(murk, [thick, scum, rim], shades) {
     const EDGE = 26;
     const pos = [0, 0, 0];
     const col = [];
     const idx = [];
     const shade = (c) => col.push(...new THREE.Color(c).toArray());
-    shade('#77831c');
+    shade(murk[0]);
     // rings out from the middle, mottled where it's thick, then a dark scummy rim
-    const murk = ['#77831c', '#5f6c19', '#8b9524', '#4f5b17'];
-    [[0.28], [0.52], [0.72], [0.88, '#5a6718'], [0.9, '#333c10'], [1, '#23290c']].forEach(([r, c], ring) => {
+    [[0.28], [0.52], [0.72], [0.88, thick], [0.9, scum], [1, rim]].forEach(([r, c], ring) => {
       for (let k = 0; k < EDGE; k++) {
         const a = (k / EDGE) * Math.PI * 2;
         const wob = 1 + 0.05 * Math.sin(a * 3 + 1) + 0.04 * Math.sin(a * 5 + 2.2) + 0.025 * Math.sin(a * 9);
@@ -520,32 +535,28 @@ export class Scenery {
     geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     geo.setIndex(idx);
     const mat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
-    this.pools = Array.from({ length: MAX_HAZARDS }, () => {
-      const m = new THREE.Mesh(geo, mat);
-      m.visible = false;
-      m.frustumCulled = false;
-      this.scene.add(m);
-      return m;
-    });
-    // the bubbles, for every pool at once: a dome, lit on its crown
+    // the bubbles, for every such pool at once: a dome, lit on its crown
     const dome = new THREE.SphereGeometry(1, 7, 4, 0, Math.PI * 2, 0, Math.PI / 2);
-    const tones = ['#eef0a8', '#c9d154', '#a0ad30', '#66731e', '#2f370f'].map((c) => new THREE.Color(c));
+    const tones = shades.map((c) => new THREE.Color(c));
     const dc = [];
     for (let i = 0; i < dome.attributes.position.count; i++) dc.push(...tones[Math.round((1 - dome.attributes.position.getY(i)) * 4)].toArray());
     dome.setAttribute('color', new THREE.Float32BufferAttribute(dc, 3));
-    this.bubbles = new THREE.InstancedMesh(dome, new THREE.MeshBasicMaterial({ vertexColors: true }), (MAX_HAZARDS + 12) * POOL_BUBBLES * 4);
-    this.bubbles.frustumCulled = false;
-    this.bubbles.count = 0;
-    this.scene.add(this.bubbles);
+    const bubbles = new THREE.InstancedMesh(dome, new THREE.MeshBasicMaterial({ vertexColors: true }), (MAX_HAZARDS + 12) * POOL_BUBBLES * 4);
+    bubbles.frustumCulled = false;
+    bubbles.count = 0;
+    this.scene.add(bubbles);
+    return { geo, mat, bubbles };
   }
 
   // One pool for this frame (from its place and age alone, so it looks the
   // same for everyone): it spreads out of the burst, bubbles, and drains away
-  drawPool(slot, x, y, z, r, age, left) {
+  drawPool(slot, x, y, z, r, age, left, yellow = false) {
+    const kit = this.poolKits[yellow ? 1 : 0];
     const k = Math.min(1, age / 0.35);
     const size = r * (1 - (1 - k) * (1 - k)) * Math.min(1, left / 0.6);
     const seed = Math.abs(Math.sin(x * 12.99 + z * 78.23)) * 1000;
     const m = this.pools[slot];
+    m.geometry = kit.geo;
     m.visible = size > 0.01;
     m.position.set(x, y + slot * 0.0015, z);
     m.rotation.y = seed;
@@ -554,7 +565,7 @@ export class Scenery {
       _bubble.position.set(bx, by, bz);
       _bubble.scale.set(w, h, w);
       _bubble.updateMatrix();
-      this.bubbles.setMatrixAt(this.bubbles.count++, _bubble.matrix);
+      kit.bubbles.setMatrixAt(kit.bubbles.count++, _bubble.matrix);
     };
     const rand = (n) => {
       const v = Math.sin(n * 127.1 + seed) * 43758.5453;
@@ -611,6 +622,14 @@ export class Scenery {
   buildPickups() {
     const geo = fitted('champagne', 0.22, 0.59, 0.22);
     const mat = new THREE.MeshBasicMaterial({ vertexColors: true });
+    const squeezy = equipment('mustard').scale(2.6, 2.6, 2.6);
+    this.mustard = BOTTLES.map((k) => {
+      const m = new THREE.Mesh(squeezy, mat);
+      m.position.set(k.x, 0.35, k.z);
+      m.visible = false;
+      this.scene.add(m);
+      return m;
+    });
     this.pickups = PICKUPS.map((k) => {
       const m = new THREE.Mesh(geo, mat);
       m.position.set(k.x, k.y + 0.4, k.z);
@@ -742,7 +761,7 @@ export class Scenery {
 
     // hazards: code, x, y, z (cm), r (cm), t, life (ms)
     const hz = d.hz ?? [];
-    this.bubbles.count = 0;
+    for (const k of this.poolKits) k.bubbles.count = 0;
     for (let n = 0; n < MAX_HAZARDS; n++) {
       const slot = this.hz[n];
       const o = n * 7;
@@ -754,7 +773,7 @@ export class Scenery {
       const Z = z / 100;
       const R = r / 100;
       const left = life > 0 ? t / life : 0; // 1 → 0
-      if (code === 1 || code === 6) this.drawPool(n, X, Y, Z, R, (life - t) / 1000, t / 1000); // acid: the bomber's, Shub-Dogoth's
+      if (code === 1 || code === 6 || code === 7) this.drawPool(n, X, Y, Z, R, (life - t) / 1000, t / 1000, code === 7); // acid: the bomber's, Shub-Dogoth's (or mustard)
       else if (code === 3 || code === 4) { // The Don calls a hit.
         slot.safe.visible = true;
         slot.safe.scale.setScalar(code === 3 ? 0.35 : 1);
@@ -774,7 +793,14 @@ export class Scenery {
       }
     }
 
-    this.bubbles.instanceMatrix.needsUpdate = true;
+    for (const k of this.poolKits) k.bubbles.instanceMatrix.needsUpdate = true;
+
+    // the mustard, while there's acid to throw it in
+    this.mustard.forEach((m, i) => {
+      m.visible = Boolean(d.bt?.[i]);
+      m.rotation.set(0.2, time * 2, 0);
+      m.position.y = 0.35 + Math.sin(time * 3 + i) * 0.08;
+    });
 
     // health pickups
     const pk = d.pk ?? [];

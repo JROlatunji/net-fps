@@ -269,6 +269,17 @@ export const CORNERS = [
   { name: 'karaoke', x: 34, z: -8 },
   { name: 'pizza', x: 34, z: -38 },
 ];
+// where the mustard bottles stand, once there's acid to throw them in
+// (between the corners, so a flooded one never covers them all)
+export const BOTTLES = [
+  { x: -5, z: -22 },
+  { x: 5.6, z: -27 },
+  { x: 13, z: -19 },
+  { x: 23, z: -28 },
+  { x: 37, z: -23 },
+  { x: 18, z: -42 },
+  { x: 21.5, z: -4.5 },
+];
 ground('asphalt', 7, 39, -44, -3);
 box('building', 23, 45, 0, 15, -52, -44, { style: 1 }); // north
 for (const [z0, z1, sign] of [[-44, -24, 'pizza'], [-24, -3, 'karaoke']]) {

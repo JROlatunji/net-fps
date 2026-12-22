@@ -45,24 +45,34 @@ export const BOSS_MOVES = {
 export const FRANKEN_MOVES = {
   // (wind-ups from its Import.md: the lash lands at 0.667 s, the devour heals at 1.542 s)
   lash: { windup: 0.667, dmg: 25, r: 4.5, half: 1.25, every: 2.6 }, // (half: radians either side of where it faces)
-  devour: { r: 3.2, heal: 150, windup: 1.542, hurt: 100, back: 0.5 }, // hurt: a poisoned one, instead; back: the most of a round's damage it can eat back
+  devour: { r: 3.2, heal: 150, windup: 1.542, super: 350, hurt: 100 }, // super: a green one (acid's good for it); hurt: a yellow one (mustard isn't), instead
+  // its health bar's orange: this much of any damage lingers there, and it can
+  // only heal back up to it; it drains away at this much of its whole bar a second
+  rally: { keep: 0.6, drain: 0.01 },
   gut: 650, // damage to its gut before it pukes, for each clean player
   rear: [2.6, 3, 3.6], // s it rears up, by round
   flip: 1.7, // s before the flood that its eyes change their minds (round 3)
   flood: { r: 8.5, street: 5, dps: 8, slow: 0.4 },
-  poison: 14, // s a hotdog stays poisoned
+  soak: 14, // s a hotdog stays green or yellow
+  bottles: { every: 9, v: 15, g: 16, reach: 1.5 }, // s till another's put out; the throw, m/s; m past a pool's edge that still counts
+  // a mustard pool, turned back to acid: from this near its edge, with this
+  // long a wind-up. It goes back for one unless someone clean's within `lure`
+  // m of it (or `call` m, once it's on its way)
+  sour: { near: 2, windup: 1.2, every: 4, lure: 8, call: 6, run: 3.4 },
+  follow: 3, // m/s after someone clean while it's hungry
   chase: 4.2, // m/s after the clean ones (its walk's 2.2 the rest of the time)
-  leash: 8, // m from its spot it goes while it brawls or waits
-  hungry: 26, // s it waits to be fed before it eats a tier of the cake
-  sick: { t: 6, more: 0.5, max: 14 }, // s doubled over, and for each poisoned one past enough
+  leash: 8, // m from its spot it goes while it brawls
+  hungry: 45, // s it waits to be fed before it eats a tier of the cake
+  sick: { t: 6, more: 0.5, max: 14 }, // s doubled over, and for each yellow one past enough
   rise: { dmg: 35, r: 5.5, warn: 1.5 }, // it comes up swinging
 };
-// how many poisoned hotdogs make it sick
-export const enough = (clean) => Math.max(3, Math.min(8, Math.round(clean * 1.5)));
-export const newMass = () => ({ ph: 0, corner: 0, from: 1, round: 1, gut: 0, t: 0, face: 0, aim: -1, safe: -1, fed: 0, lash: 1.5, meal: 0, home: null, alone: false, cap: Infinity, was: 0 });
+// how many yellow hotdogs make it sick
+export const enough = (clean) => Math.max(2, Math.min(6, clean));
+export const newMass = () => ({ ph: 0, corner: 0, from: 1, round: 1, gut: 0, t: 0, face: 0, aim: -1, safe: -1, fed: 0, lash: 1.5, meal: 0, home: null, alone: false, top: Infinity, was: 0, spit: 0, back: false });
 const LASH = 5;
 const FLOOD = 6;
 const DEVOUR = 7;
+const SOUR = 8;
 const SWIPE = 1;
 const SLAM = 2;
 const SPRAY = 3;
@@ -332,10 +342,23 @@ function boss(h, i, ctx, target, dist, sameLevel) {
   return KINDS[BOSS].run;
 }
 
-// Shub-Dogoth (Dec 22, the Groom's chase and poison, rough): the clean
-// ones hit it until it pukes and floods its corner; hotdogs led through the
-// flood turn green, and green ones make it sick; it's only really hurt while
-// it's sick. A clean hotdog heals it, whenever it eats one.
+// The mustard pool Shub-Dogoth's on its way back to, to turn it to acid again:
+// the nearest, unless someone clean is near enough to have its attention
+export function massPool(h, i, ctx) {
+  const s = h.mass;
+  if (!s || s.alone || (s.ph !== MASS.CHASE && s.ph !== MASS.HUNGRY)) return null;
+  const far = (o) => Math.hypot(o.x - h.x[i], o.z - h.z[i]);
+  const M = FRANKEN_MOVES.sour;
+  if (ctx.players.some((p) => !p.down && !p.sauce && far(p) < (s.back ? M.call : M.lure))) return null;
+  return ctx.hazards.filter((z) => z.k === 'mustard' && z.t > 1).sort((a, b) => far(a) - far(b))[0] ?? null;
+}
+
+// Shub-Dogoth (Dec 22, the Groom's design, rough): the clean ones hit it until
+// it pukes and floods its corner. Acid's good for it: hotdogs led through it
+// go green, and heal it three times over. A bottle of mustard turns the pool
+// yellow, and hotdogs led through that make it sick, which is the only time
+// it's really hurt. It turns any mustard pool it gets to back to acid, so the
+// clean have to keep it away. A plain hotdog heals it, whenever it eats one.
 function franken(h, i, ctx, target, dist, sameLevel) {
   const { dt, events } = ctx;
   const M = FRANKEN_MOVES;
@@ -348,7 +371,16 @@ function franken(h, i, ctx, target, dist, sameLevel) {
   s.alone = !clean.length || clean.length === ctx.players.length;
   s.home ??= { x: at.x, z: at.z };
   s.lash -= dt;
+  s.spit -= dt;
   s.t -= dt;
+  // the orange: how far up it can still heal
+  const settle = () => {
+    const lost = Math.max(0, s.was - h.hp[i]);
+    s.top = Math.max(h.hp[i], Math.min(max, s.top) - lost * (1 - M.rally.keep));
+    s.was = h.hp[i];
+  };
+  settle();
+  s.top = Math.max(h.hp[i], s.top - max * M.rally.drain * dt);
   const calm = () => {
     // the flood drains away once it's done its job
     for (const z of ctx.hazards) if (z.flood) z.t = Math.min(z.t, 0.6);
@@ -358,38 +390,37 @@ function franken(h, i, ctx, target, dist, sameLevel) {
     s.t = t;
     events.push({ k: 'mass', id, ph, round: s.round, x: at.x, y: at.y, z: at.z });
   };
-  // eat what's in reach (r): [clean ones, green ones]
+  // eat what's in reach (r): [plain ones, green ones, yellow ones]
   const eat = () => {
-    const n = [0, 0];
+    const n = [0, 0, 0];
     for (let j = 0; j < h.used; j++) {
       if (j === i || !h.on[j] || h.state[j] === CLIMBING) continue;
       const kind = h.kind[j];
       if (kind === DUMMY || KINDS[kind].boss) continue;
       if (Math.hypot(h.x[j] - at.x, h.z[j] - at.z) > M.devour.r + KINDS[kind].radius || Math.abs(h.y[j] - at.y) > 2) continue;
-      const green = h.pois[j] > 0 ? 1 : 0;
-      events.push({ k: 'devour', id, eaten: h.id[j], kind, green, x: h.x[j], y: h.y[j], z: h.z[j] });
+      const soak = h.pois[j] > 0 ? h.soak[j] : 0;
+      events.push({ k: 'devour', id, eaten: h.id[j], kind, soak, x: h.x[j], y: h.y[j], z: h.z[j] });
       removeHotdog(h, j);
-      n[green]++;
+      n[soak]++;
     }
     return n;
   };
-  const swallow = ([good, bad]) => {
+  const swallow = ([plain, green, bad]) => {
     if (bad) {
       s.fed += bad;
       h.hp[i] = Math.max(1, h.hp[i] - bad * M.devour.hurt);
+      settle();
       events.push({ k: 'choke', id, n: bad, x: at.x, y: at.y, z: at.z });
     }
-    if (good) {
-      h.hp[i] = Math.max(h.hp[i], Math.min(max, s.cap, h.hp[i] + good * M.devour.heal));
-      events.push({ k: 'healed', id, n: good, x: at.x, y: at.y, z: at.z });
-    }
+    s.was = h.hp[i] = Math.min(s.top, h.hp[i] + plain * M.devour.heal + green * M.devour.super);
+    if (plain || green) events.push({ k: 'healed', id, n: plain + green, green, x: at.x, y: at.y, z: at.z });
   };
 
   if (s.ph === MASS.SICK) {
     h.state[i] = STAGGERED;
-    const [good, bad] = eat();
-    swallow([good, bad]);
-    if (!s.warned) s.t = Math.min(s.left, s.t + bad * M.sick.more); // (once it's getting up, it's getting up)
+    const n = eat();
+    swallow(n);
+    if (!s.warned) s.t = Math.min(s.left, s.t + n[2] * M.sick.more); // (once it's getting up, it's getting up)
     s.left -= dt;
     if (!s.warned && s.t <= M.rise.warn) {
       s.warned = true;
@@ -401,8 +432,6 @@ function franken(h, i, ctx, target, dist, sameLevel) {
     h.state[i] = CHASING;
     s.round++;
     s.gut = 0;
-    // it can only eat back part of what that took off it (so every round counts)
-    s.cap = Math.min(s.cap, h.hp[i] + Math.max(0, s.was - h.hp[i]) * M.devour.back);
     s.home = { x: at.x, z: at.z };
     phase(MASS.BRAWL, 0);
     return 0;
@@ -444,8 +473,16 @@ function franken(h, i, ctx, target, dist, sameLevel) {
     h.state[i] = RECOVERING;
     h.t[i] = 0.6;
     if (move === DEVOUR) {
-      swallow(s.meal || [0, 0]);
+      swallow(s.meal || [0, 0, 0]);
       s.meal = 0;
+    } else if (move === SOUR) {
+      const z = ctx.hazards.find((o) => o === s.pool && o.k === 'mustard');
+      s.pool = null;
+      s.spit = M.sour.every;
+      if (z) {
+        z.k = 'acid';
+        events.push({ k: 'sour', id, x: z.x, y: z.y, z: z.z, r: z.r });
+      }
     } else if (move === LASH) {
       events.push({ k: 'lash', id, x: at.x, y: at.y, z: at.z });
       const fx = -Math.sin(h.yaw[i]);
@@ -474,10 +511,9 @@ function franken(h, i, ctx, target, dist, sameLevel) {
     return 0;
   };
 
-  // enough poison down: sick
+  // enough mustard down: sick
   if (s.ph === MASS.HUNGRY && s.fed >= enough(clean.length)) {
     s.left = M.sick.max;
-    s.was = h.hp[i];
     s.warned = false;
     calm();
     phase(MASS.SICK, M.sick.t);
@@ -511,13 +547,10 @@ function franken(h, i, ctx, target, dist, sameLevel) {
     return 0;
   }
   if (s.ph === MASS.CHASE) {
-    // out of its flood and up to another corner (or long enough out in the open): it stops there
-    const n = nearestCorner(at.x, at.z);
+    // out of its flood: hungry (or after 10 s wherever it is: somebody who
+    // stays put in the flood can't keep it there)
     const out = Math.hypot(at.x - s.flood.x, at.z - s.flood.z) > M.flood.r + 2;
-    // (or after 14 s wherever it is: somebody who stays put in the flood can't keep it there)
-    if ((out && n !== s.from && Math.hypot(CORNERS[n].x - at.x, CORNERS[n].z - at.z) < 6) || s.t < -14) {
-      s.corner = n;
-      s.home = { x: at.x, z: at.z };
+    if (out || s.t < -10) {
       phase(MASS.HUNGRY, M.hungry);
     }
   } else if (s.ph === MASS.HUNGRY && s.t <= 0) {
@@ -525,6 +558,7 @@ function franken(h, i, ctx, target, dist, sameLevel) {
     if (!s.alone) events.push({ k: 'cakebite', id, x: at.x, y: at.y, z: at.z });
     calm();
     s.gut = 0;
+    s.home = { x: at.x, z: at.z };
     phase(MASS.BRAWL, 0);
     if (!s.alone) {
       // (it stands there and eats it: its Cake clip)
@@ -534,11 +568,25 @@ function franken(h, i, ctx, target, dist, sameLevel) {
     }
   }
 
-  // (chasing, it's too angry to eat: the food has to follow it to the next corner)
-  const n = s.ph === MASS.CHASE ? [0, 0] : eat();
-  if (n[0] || n[1]) {
+  // a mustard pool in reach: back to acid with it, whoever's about
+  const loose = !s.alone && (s.ph === MASS.CHASE || s.ph === MASS.HUNGRY);
+  const pool = loose && s.spit <= 0 && ctx.hazards.find((z) => z.k === 'mustard' && z.t > 1 && Math.hypot(z.x - at.x, z.z - at.z) < z.r + M.sour.near);
+  if (pool) {
+    s.pool = pool;
+    h.yaw[i] = Math.atan2(at.x - pool.x, at.z - pool.z);
+    return wind(SOUR, M.sour.windup);
+  }
+  // (chasing, it's too angry to eat: the food has to follow it out of its flood)
+  const n = s.ph === MASS.CHASE ? [0, 0, 0] : eat();
+  if (n[0] || n[1] || n[2]) {
     s.meal = n;
     return wind(DEVOUR, M.devour.windup);
+  }
+  const was = s.back;
+  s.back = Boolean(target?.pool);
+  if (s.back) {
+    if (!was) events.push({ k: 'massback', id });
+    return M.sour.run;
   }
   if (!isPlayer(target)) return 0;
   if (s.lash <= 0 && sameLevel && dist <= M.lash.r - 0.5) {
@@ -547,6 +595,7 @@ function franken(h, i, ctx, target, dist, sameLevel) {
   }
   if (sameLevel && dist <= 2.4) return 0;
   if (s.ph === MASS.CHASE) return M.chase;
+  if (loose) return M.follow;
   // it keeps to its corner: it won't follow anyone far from it
   if (Math.hypot(target.x - s.home.x, target.z - s.home.z) > M.leash + 3) return 0;
   return KINDS[FRANKEN].run;

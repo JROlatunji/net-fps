@@ -545,6 +545,10 @@ body.touch-playing #hud-revive-meter { top: 22%; }
 .bar-objective { margin: 6px auto 0; width: 70%; }
 .bar-objective > div { background: #d9a91e; height: 100%; }
 .bar-objective.boss > div { background: #c8342a; }
+/* (what Shub-Dogoth can still heal back, draining away behind its health) */
+#hud-objbar-rally { position: absolute; left: 0; top: 0; background: #ff9d2e; }
+#hud-objbar-fill { position: relative; }
+.bar-objective.boss .bar-text { right: auto; left: 6px; }
 .hud-drinks-label { margin-top: 8px; }
 .hud-drinks { font-size: 18px; }
 

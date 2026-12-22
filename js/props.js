@@ -724,6 +724,13 @@ export function equipment(id, hand = true) {
       for (const y of [0.254, 0.348]) cyl(gold, 0, y, 0, 0.062, 0.009, 9);
       disk(red, 0, 0.304, 0.06, 0.023, 0.008);
       break;
+    case 'mustard': // a squeeze bottle, for Shub-Dogoth's acid
+      cyl(0xc98a00, 0, 0.02, 0, 0.075, 0.04, 9);
+      cyl(0xffc411, 0, 0.17, 0, 0.075, 0.27, 9);
+      cyl(red, 0, 0.17, 0, 0.078, 0.1, 9);
+      cyl(0xffc411, 0, 0.33, 0, 0.075, 0.05, 9, 0.045);
+      cyl(red, 0, 0.43, 0, 0.04, 0.15, 7, 0.01);
+      break;
     default:
       throw new Error(id);
   }

@@ -2,6 +2,7 @@ import { scratch, screamWaves, bouquetImpact, beerImpact, wineHeal, swordImpact,
 import { guestRole, roles, champagne } from './party.js';
 import { bladeGlow, clawPose, partyPose, outfit, animateGuest, partyEffect, updateFields } from './party-view.js';
 import { equipment } from './props.js';
+import { FRANKEN_MOVES } from './specials.js';
 import { assignment, TEAM_COLOR, jobs, tierCount } from './team.js';
 import { buildBlock } from './nyc.js';
 import { Flyby } from './attract.js';
@@ -142,6 +143,7 @@ const FP_MOVES = {
 };
 const FP_FOV = 62;
 const ACID_COLORS = ['#eef0a8', '#c9d154', '#a0ad30', '#66731e'];
+const MUSTARD_COLORS = ['#ffe02e', '#ffcc00', '#ffb400', '#f0a000'];
 const FOAM_COLORS = ['#fbf4d8', '#f3e3a1', '#ffffff', '#e9cf78'];
 const MAX_CORPSES = 40; // fallen hotdogs playing their death clip
 const CORPSE_TIME = 2.2; // s: fall, lie there, sink away
@@ -189,7 +191,9 @@ const lerp = (a, b, t) => a + (b - a) * t;
 // Shub-Dogoth's Devour (its Import.md): a Frank grabbed at 0.5 s, swallowed at 1.375 s
 const GRAB = 0.5;
 const GULP = 1.375;
-const GREEN = [0.45, 1.75, 0.3]; // a poisoned hotdog's colour
+const GREEN = [0.45, 1.75, 0.3]; // a hotdog that's been through the acid
+const YELLOW = [2.9, 5.2, 0.1]; // or the mustard
+const SOAKED = [null, GREEN, YELLOW]; // (by what in: horde.js soak)
 const QUEASY = [0.75, 1.25, 0.6]; // and Shub-Dogoth's, while it's sick
 // Shub-Dogoth coming up (T: s into its cutscene): dripping acid till it
 // roars, and stretched as it bursts out, squashed as it lands
@@ -611,7 +615,7 @@ export class Game {
       }
       d.kind = packed[n + 1];
       d.state = packed[n + 6] % POISONED;
-      d.green = packed[n + 6] >= POISONED;
+      d.soak = Math.floor(packed[n + 6] / POISONED);
       const ox = d.x;
       const oz = d.z;
       d.x = lerp(d.x, x, k);
@@ -743,7 +747,7 @@ export class Game {
       this.placeCast(
         kind, counts[e.kind]++, b, frameAt(b, e.t, true),
         lerp(e.x, e.mx, ease), lerp(e.y, e.my, ease) + Math.sin(ease * Math.PI) * 0.9 + lift, lerp(e.z, e.mz, ease),
-        e.yaw + ease * 4, 0.4 + 1.1 * ease, Math.sin(e.t * 28) * 0.35, 0.5, 1 - 0.65 * ease, e.green ? GREEN : null,
+        e.yaw + ease * 4, 0.4 + 1.1 * ease, Math.sin(e.t * 28) * 0.35, 0.5, 1 - 0.65 * ease, SOAKED[e.soak],
       );
     }
     // brought back up: end over end, then flat on the street till it's over
@@ -768,7 +772,7 @@ export class Game {
       }
       if (counts[0] >= kind.max) continue;
       const b = kind.cast.clips.idle;
-      this.placeCast(kind, counts[0]++, b, frameAt(b, e.down ? 0 : e.t * 3, true), e.x, e.y, e.z, e.yaw, e.down ? -Math.PI / 2 : e.t * 7, 0, 0, 0.9, GREEN);
+      this.placeCast(kind, counts[0]++, b, frameAt(b, e.down ? 0 : e.t * 3, true), e.x, e.y, e.z, e.yaw, e.down ? -Math.PI / 2 : e.t * 7, 0, 0, 0.9, YELLOW);
     }
     // the fallen: their death clip, then they sink away
     for (let n = this.corpses.length - 1; n >= 0; n--) {
@@ -919,7 +923,7 @@ export class Game {
       staggered ? Math.sin(t * 9 + phase) * 0.2 : 0,
       d.flash,
       id === this.giant ? 1.8 : 1,
-      d.green ? GREEN : null,
+      SOAKED[d.soak],
     );
   }
 
@@ -960,8 +964,8 @@ export class Game {
       clip = 'rear';
       at = c.clips.rear.len - Math.max(0, d.left);
     } else if (sick) clip = 'sick';
-    else if (st === WINDING) clip = d.move === 'devour' ? 'devour' : 'attack';
-    else if (st === RECOVERING && (d.clip === 'attack' || d.clip === 'devour') && d.ct < c.clips[d.clip].len) clip = d.clip;
+    else if (st === WINDING) clip = d.move ?? 'attack';
+    else if (st === RECOVERING && (d.clip === 'attack' || d.clip === 'devour' || d.clip === 'vomit') && d.ct < c.clips[d.clip].len) clip = d.clip;
     else {
       const gs = Math.abs(d.gs ?? 0);
       if (gs > (d.clip === 'walk' || d.clip === 'run' ? GAIT.STILL : GAIT.MOVE)) {
@@ -1051,6 +1055,27 @@ export class Game {
         color: this.acidFrom + Math.floor(Math.random() * ACID_COLORS.length),
       });
     }
+  }
+
+  // A bottle of mustard, yours in front of you, or in a teammate's hand
+  squeezy() {
+    this.squeezyGeo ??= equipment('mustard');
+    this.squeezyMat ??= new THREE.MeshBasicMaterial({ vertexColors: true });
+    return new THREE.Mesh(this.squeezyGeo, this.squeezyMat);
+  }
+
+  // The bottles in the air (combat.js throwMustard works out where they land)
+  updateFlying(dt) {
+    this.tossed = (this.tossed ?? []).filter((b) => {
+      b.age += dt;
+      if (b.age >= b.t) {
+        this.scene.remove(b.mesh);
+        return false;
+      }
+      b.mesh.position.set(b.x + b.vx * b.age, b.y + b.vy * b.age - (FRANKEN_MOVES.bottles.g * b.age * b.age) / 2, b.z + b.vz * b.age);
+      b.mesh.rotation.set(b.age * 11, Math.atan2(b.vx, b.vz), 0);
+      return true;
+    });
   }
 
   // Start one of Shub-Dogoth's one-off moves
@@ -1223,6 +1248,8 @@ export class Game {
     this.chunkColors.push(...CONFETTI_COLORS.map((c) => new THREE.Color(c)));
     this.acidFrom = this.chunkColors.length; // (acid's splashes)
     this.chunkColors.push(...ACID_COLORS.map((c) => new THREE.Color(c)));
+    this.mustardFrom = this.chunkColors.length;
+    this.chunkColors.push(...MUSTARD_COLORS.map((c) => new THREE.Color(c)));
     this.foamFrom = this.chunkColors.length; // (and the Groom's champagne spray's)
     this.chunkColors.push(...FOAM_COLORS.map((c) => new THREE.Color(c)));
   }
@@ -1247,7 +1274,7 @@ export class Game {
   }
 
   // Acid thrown up all round out of a pool: from a ring r m wide, up at v m/s
-  splash(x, z, r, count, v) {
+  splash(x, z, r, count, v, from = this.acidFrom) {
     for (let n = 0; n < count; n++) {
       if (this.chunks.length >= MAX_CHUNKS) this.chunks.shift();
       const a = Math.random() * Math.PI * 2;
@@ -1262,7 +1289,7 @@ export class Game {
         life: 1 + Math.random() * 0.7,
         spin: Math.random() * 6,
         size: 1 + Math.random() * 2.2,
-        color: this.acidFrom + Math.floor(Math.random() * ACID_COLORS.length),
+        color: from + Math.floor(Math.random() * ACID_COLORS.length),
       });
     }
   }
@@ -1632,6 +1659,28 @@ export class Game {
 
   // The bottle's pose from this player's combat state (c:<id>)
   updateWeapon(c, dt) {
+    // (a bottle of mustard, in place of whatever's in hand)
+    if (!this.mustard) {
+      this.mustard = this.squeezy();
+      this.mustard.position.set(0.3, -0.42, -0.72);
+      this.mustard.rotation.set(-0.25, 0.3, 0.12);
+      this.mustard.layers.set(WEAPON_LAYER);
+      this.mustard.visible = false;
+      this.weapon.add(this.mustard);
+    }
+    if (c.mus && !this.stowed) {
+      this.stowed = this.weapon.children.filter((o) => o.visible);
+      for (const o of this.stowed) o.visible = false;
+    } else if (!c.mus && this.stowed) {
+      for (const o of this.stowed) o.visible = true;
+      this.stowed = null;
+    }
+    this.mustard.visible = Boolean(c.mus) && !c.down;
+    if (c.mus) {
+      this.fpOn = false;
+      this.mustard.position.y = -0.42 + Math.sin(this.time * 3) * 0.008;
+      return;
+    }
     this.leftClaw.visible = c.role === 'ex' && !c.down && c.w !== CORK_GUN;
     this.glowBlade.visible = c.role === 'ring' && c.act !== POP;
     this.basket.visible = !this.flowerView && c.role==='flower' && !c.down;
@@ -2003,6 +2052,7 @@ export class Game {
         this.camera.lookAt(-6, 4.65, 31);
         if (!this.showWalkup) this.updateAttract(dt);
         this.updateChunks(dt);
+        this.updateFlying(dt);
       }
       this.scenery.update({ sec: 1, st: 'walkup', esb: 1 }, dt, this.time, () => null, this.dogs, gateOn);
     } else if (this.net && (!this.net.solo || this.active)) {
@@ -2145,6 +2195,7 @@ export class Game {
     if (!frozen) {
       this.updateHorde(view['h:0']?.a ?? [], dt);
       this.updateChunks(dt);
+      this.updateFlying(dt);
       this.updateStolen(dt);
       this.updateEffects(dt);
     }
@@ -2473,9 +2524,31 @@ export class Game {
         case 'bosswind': {
           // (Shub-Dogoth's moves, each its own clip: specials.js)
           const dog = this.dogs.get(e.id);
-          if (dog) dog.move = { 7: 'devour' }[e.move] ?? null;
+          if (dog) dog.move = { 7: 'devour', 8: 'vomit' }[e.move] ?? null;
           break;
         }
+        case 'grab':
+          if (mine(e)) this.sound.refill();
+          break;
+        case 'throw': {
+          const mesh = this.squeezy();
+          mesh.scale.setScalar(1.6);
+          this.scene.add(mesh);
+          (this.tossed ??= []).push({ ...e, mesh, age: 0 });
+          break;
+        }
+        case 'mustard':
+          this.sound.sfx('squirt');
+          if (e.hit) {
+            this.splash(e.px, e.pz, e.r * 0.9, 70, 6, this.mustardFrom);
+            this.sound.squelch(1);
+          } else this.splash(e.x, e.z, 0.4, 14, 3, this.mustardFrom);
+          break;
+        case 'sour':
+          this.splash(e.x, e.z, e.r * 0.9, 70, 6);
+          this.sound.sfx('squirt');
+          this.sound.sfx('boom', 0.6);
+          break;
         case 'lash':
           this.sound.sfx('slam');
           if (Math.hypot(e.x - this.pos.x, e.z - this.pos.z) < 6) this.shake = Math.max(this.shake, 0.15);
@@ -2576,7 +2649,7 @@ export class Game {
         case 'devour': {
           // (drawn being hauled into its mouth: drawHorde)
           const dog = this.dogs.get(e.eaten);
-          this.eaten.push({ kind: e.kind, x: dog?.x ?? e.x, y: dog?.y ?? e.y, z: dog?.z ?? e.z, yaw: dog?.yaw ?? 0, green: e.green, t: 0, boss: e.id, mx: e.x, my: e.y + 2.5, mz: e.z });
+          this.eaten.push({ kind: e.kind, x: dog?.x ?? e.x, y: dog?.y ?? e.y, z: dog?.z ?? e.z, yaw: dog?.yaw ?? 0, soak: e.soak, t: 0, boss: e.id, mx: e.x, my: e.y + 2.5, mz: e.z });
           this.dogs.delete(e.eaten);
           this.sound.sfx('shriek', 0.5);
           break;
@@ -2590,6 +2663,12 @@ export class Game {
           this.healRing.visible = true;
           this.sound.refill();
           this.hud.flashBar();
+          if (e.green) {
+            // (acid: far more of it)
+            this.splash(e.x, e.z, 2, 40, 7);
+            this.sound.sfx('drop', 0.7);
+            this.shake = Math.max(this.shake, 0.25);
+          }
           break;
         }
         case 'stand':
@@ -2766,7 +2845,7 @@ export class Game {
     if (c.gifts && !this.net.solo) meta += (meta ? ' · ' : '') + 'Pause to give a sip';
     this.hud.setObjective(d.explore ? '' : SECTION_NAMES[d.sec] ?? '', d.explore ? '' : line, meta);
     this.giftHud(c, d);
-    if (d.boss) this.hud.setObjectiveBar(d.boss[0] / d.boss[1], (d.boss[2] ? 'Shub-Dogoth' : 'The Dog Father') + ' · Cake ' + tier + '/7', true);
+    if (d.boss) this.hud.setObjectiveBar(d.boss[0] / d.boss[1], (d.boss[2] ? 'Shub-Dogoth' : 'The Dog Father') + ' · Cake ' + tier + '/7', true, (d.boss[11] ?? 0) / d.boss[1]);
     else if (d.cart)
       this.hud.setObjectiveBar(d.cart[4] / 1000, 'Cake ' + tier + '/7' + (!d.cart[5] ? ' · Safe' : d.cart[6] ? ' · Rolling' : ''));
     else this.hud.setObjectiveBar(null);
@@ -3207,6 +3286,13 @@ export class Game {
 
   poseAvatar(av, e, c, dt) {
     if (av.figure) this.poseCastAvatar(av, e, c, dt);
+    if (c?.mus && !av.mustard) {
+      av.mustard = this.squeezy();
+      av.mustard.scale.setScalar(1.5);
+      av.mustard.position.set(0.38, 1.15, -0.4);
+      av.group.add(av.mustard);
+    }
+    if (av.mustard) av.mustard.visible = Boolean(c?.mus);
     // Sauced: their figure goes tomato red or mustard yellow, so everyone can see it
     // (once the cart's burst has hit them: cartBlows)
     const sauce = av.cleanTill > this.time ? 0 : (c?.sauce ?? 0);

@@ -49,7 +49,7 @@ export class Hud {
     this.last = {};
     this.alertTimer = null;
     this.downShown = false;
-    for (const id of ['section', 'obj', 'obj-meta', 'objbar', 'objbar-fill', 'objbar-text', 'sub', 'sub-who', 'sub-text',
+    for (const id of ['section', 'obj', 'obj-meta', 'objbar', 'objbar-fill', 'objbar-rally', 'objbar-text', 'sub', 'sub-who', 'sub-text',
       'drink', 'drink-kind', 'drink-why', 'title', 'cheers', 'cheers-text', 'letterbox', 'fade', 'drinks']) {
       this[`$${id.replace(/-(.)/g, (_, c) => c.toUpperCase())}`] = $(`hud-${id}`);
     }
@@ -83,12 +83,15 @@ export class Hud {
   }
 
   // a bar under the objective (the cart, the boss): null hides it
-  setObjectiveBar(frac, label = '', boss = false) {
+  // (rally: a lighter part past the end of it, that can still be healed back)
+  setObjectiveBar(frac, label = '', boss = false, rally = 0) {
     const on = frac != null;
     if (this.changed('objbarOn', on)) this.$objbar.classList.toggle('hidden', !on);
     if (!on) return;
     const pct = Math.round(Math.max(0, Math.min(1, frac)) * 1000) / 10;
     if (this.changed('objbar', pct)) this.$objbarFill.style.width = `${pct}%`;
+    const orange = Math.round(Math.max(0, Math.min(1, rally)) * 1000) / 10;
+    if (this.changed('objbarRally', orange)) this.$objbarRally.style.width = `${orange}%`;
     if (this.changed('objbarLabel', label)) this.$objbarText.textContent = label;
     if (this.changed('objbarBoss', boss)) this.$objbar.classList.toggle('boss', boss);
   }

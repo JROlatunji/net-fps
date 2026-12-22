@@ -14,10 +14,10 @@ import { CAPACITY, tierCount } from './team.js';
 // drives.
 
 import { profiles } from './party.js';
-import { CHECKPOINTS, GATE_NAMES, PICKUPS, PLAYER_START, SOLID, TEST_SPOT } from './level1.js';
+import { BOTTLES, CHECKPOINTS, GATE_NAMES, PICKUPS, PLAYER_START, SOLID, TEST_SPOT } from './level1.js';
 import { boxes, eachBox, groundBase, setGates } from './geo.js';
 import { syncGates } from './nav.js';
-import { KINDS, BOMBER, MAX_HORDE, clearHorde, createHorde, damageHotdog, isFrank, packHorde, stepHorde } from './horde.js';
+import { KINDS, BOMBER, MASS, MAX_HORDE, clearHorde, createHorde, damageHotdog, isFrank, packHorde, stepHorde } from './horde.js';
 import { FRANKEN_MOVES, burst } from './specials.js';
 import { stepFields, createCombat, hurtPlayer, packCombat, stepCombat } from './combat.js';
 import { TEST } from './loadout.js';
@@ -220,6 +220,7 @@ export function createWorld({ seed = 1, hordeTarget = 0, startCp = -1, readable 
     seq: 0,
     gates: { barriers: 1, canalGate: 1, subwayGate: 1, train: 0, stairwell: 1, plaza: 1 },
     hazards: [],
+    bottles: BOTTLES.map(() => 0), // s till each bottle of mustard's there to take
     taxis: [],
     cart: null,
     drinks: createDrinks(),
@@ -375,6 +376,7 @@ export function tickWorld(world, dt) {
     spawn: (kind, at, aggro) => summon(world, kind, at, aggro),
   });
   stepHazards(world, dt);
+  stepBottles(world, dt);
   stepPlayers(world, dt);
 
   const up = [...world.players.values()].filter((p) => !p.c.down);
@@ -471,10 +473,15 @@ function stepHazards(world, dt) {
         p.c.dot += z.dps * dt;
         p.c.slow = Math.max(p.c.slow || 0, z.slow);
       }
-      // Franks that run through it turn green
-      for (let i = 0; i < h.used; i++) {
-        if (h.on[i] && isFrank(h.kind[i]) && Math.abs(h.y[i] - z.y) < 0.6 && Math.hypot(h.x[i] - z.x, h.z[i] - z.z) < z.r - 0.3) h.pois[i] = FRANKEN_MOVES.poison;
-      }
+      soak(h, z, 1);
+    } else if (z.k === 'mustard') {
+      soak(h, z, 2); // (and it's safe to stand in)
+    } else if (z.k === 'bottle' && z.t <= 0) {
+      // thrown mustard: the acid it breaks in, or at the edge of, is mustard now
+      const far = (o) => Math.hypot(o.x - z.x, o.z - z.z) - o.r;
+      const hit = world.hazards.filter((o) => o.k === 'acid' && o.flood && o.t > 1 && far(o) < FRANKEN_MOVES.bottles.reach).sort((a, b) => far(a) - far(b))[0];
+      if (hit) hit.k = 'mustard';
+      world.events.push({ k: 'mustard', x: z.x, y: z.y, z: z.z, hit: hit ? 1 : 0, ...(hit ? { px: hit.x, pz: hit.z, r: hit.r } : {}) });
     } else if (z.k === 'chili' && z.t <= 0 && !z.done) {
       z.done = true;
       world.events.push({ k: 'splat', x: z.x, y: z.y, z: z.z });
@@ -495,6 +502,42 @@ function stepHazards(world, dt) {
     }
   }
   world.hazards = world.hazards.filter((z) => z.t > 0);
+}
+
+// Franks that run through a pool come out of it green (1) or yellow (2);
+// mustard sticks: acid doesn't turn a yellow one back
+function soak(h, z, what) {
+  for (let i = 0; i < h.used; i++) {
+    if (!h.on[i] || !isFrank(h.kind[i]) || Math.abs(h.y[i] - z.y) >= 0.6 || Math.hypot(h.x[i] - z.x, h.z[i] - z.z) >= z.r - 0.3) continue;
+    if (what === 1 && h.pois[i] > 0 && h.soak[i] === 2) continue;
+    h.pois[i] = FRANKEN_MOVES.soak;
+    h.soak[i] = what;
+  }
+}
+
+// Mustard, there to take while there's acid from Shub-Dogoth's flood to throw it in
+// (and a team to use it): walk over a bottle and you've got it
+function stepBottles(world, dt) {
+  const m = world.dir.stage === 'franken' ? world.horde.mass : null;
+  world.bottled = Boolean(m) && !m.alone && (m.ph === MASS.CHASE || m.ph === MASS.HUNGRY);
+  if (!world.bottled) {
+    world.bottles.fill(0);
+    for (const { c } of world.players.values()) if (c.mus === 1) c.mus = 0;
+    return;
+  }
+  for (const { c } of world.players.values()) if (c.down) c.mus = 0;
+  world.bottled = world.hazards.some((z) => z.k === 'acid' && z.flood); // (none left out once it's all yellow; one in hand keeps)
+  world.bottles.forEach((t, n) => {
+    if (t > 0) world.bottles[n] = Math.max(0, t - dt);
+    if (world.bottles[n] > 0 || !world.bottled) return;
+    for (const { c, m: at, id } of world.players.values()) {
+      if (c.down || c.held || c.mus || Math.hypot(at.x - BOTTLES[n].x, at.z - BOTTLES[n].z) > 1.3 || Math.abs(at.y) > 1.5) continue;
+      c.mus = 1;
+      world.bottles[n] = FRANKEN_MOVES.bottles.every;
+      world.events.push({ k: 'grab', p: id });
+      return;
+    }
+  });
 }
 
 // Per player: knockdowns wear off, holds (the lasso drags), damage over
@@ -619,11 +662,12 @@ function flushEvents(world) {
 
 // Hazards as numbers: [code, x, y, z (cm), r (cm), t, life (ms)] each. (Code 2
 // was Sizzle's fire, gone on Dec 19, as were the Sniper's lasers.)
-const HZ = { cloud: 1, chili: 3, torch: 4, shock: 5, acid: 6 };
+const HZ = { cloud: 1, chili: 3, torch: 4, shock: 5, acid: 6, mustard: 7 };
 export const HAZARD_CODES = HZ;
 function packHazards(world) {
   const a = [];
   for (const z of world.hazards) {
+    if (!HZ[z.k]) continue; // (a bottle in the air: its throw event draws it)
     a.push(HZ[z.k] ?? 0, Math.round(z.x * 100), Math.round(z.y * 100), Math.round(z.z * 100), Math.round(z.r * 100), Math.round(z.t * 1000), Math.round(z.life * 1000));
   }
   return { a };
@@ -651,6 +695,7 @@ export function worldEntities(world, ids = null) {
     tx: world.taxis.flatMap((t) => [Math.round(t.x * 100), Math.round(t.z * 100), t.dir]),
     tips: world.pickups.slice(PICKUPS.length).map(k => [k.x,k.y,k.z]),
     pk: world.pickups.map((k) => (k.used ? 1 : 0)),
+    ...(world.bottled ? { bt: world.bottles.map((t) => (t > 0 ? 0 : 1)) } : {}),
     dr: packDrinks(world),
     time: Math.round(world.time * 1000) / 1000,
   };

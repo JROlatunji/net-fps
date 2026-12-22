@@ -14,7 +14,8 @@ import { profiles, PLAYTEST, guestRole, roles, champagne, throws, flight } from 
 // taken out: players attack, use their special, interact, sprint and jump.
 
 import { BOSS, FRANKEN, HOLDING, STAGGERED, damageHotdog, inCone, rayHotdog } from './horde.js';
-import { groundUnder, rayWall } from './geo.js';
+import { groundUnder, rayWall, solidAt } from './geo.js';
+import { FRANKEN_MOVES } from './specials.js';
 import { ALT_CORK, TEST, fireAlt, packBouquet, stepAlt } from './loadout.js';
 
 export const KIT = {
@@ -132,6 +133,7 @@ export function createCombat(char) {
     kd: 0, // s left knocked down (the sniper, a taxi)
     pushing: false, // at the cart's handle, pushing it (director.js): no attacks
     slow: 0, // s left slowed (Shub-Dogoth's acid)
+    mus: 0, // 1: a bottle of mustard in hand (sim.js stepBottles); 2: just thrown, till the button's let go
     useHeld: false, // E held now
     usePresses: 0, // E presses so far (the director counts them)
     dot: 0, // damage over time not yet dealt (clouds, fire, a pin)
@@ -176,6 +178,21 @@ export function stepCombat(world, p, input) {
     c.act = NONE;
     c.charge = 0;
     c.atk = input.atk;
+    return;
+  }
+
+  // a bottle of mustard in hand: attack (or E, unless it's to get someone up) throws it
+  if (c.mus) {
+    const down = [...world.players.values()].some((q) => q !== p && q.c.down && Math.hypot(q.m.x - p.m.x, q.m.z - p.m.z) < 2.2);
+    if (c.mus === 1 && ((input.atk && !c.atk) || (usePressed && !down))) {
+      c.mus = 2;
+      throwMustard(world, p, input);
+    } else if (c.mus === 2 && !input.atk) c.mus = 0;
+    c.act = NONE;
+    c.charge = 0;
+    c.queued = false;
+    c.atk = input.atk;
+    c.swSeen = input.sw;
     return;
   }
 
@@ -382,6 +399,29 @@ export function hurtPlayer(world, p, dmg, fromX, fromZ) {
   return true;
 }
 
+// The mustard, thrown the way they're looking: it breaks on the first thing it
+// meets, that long from now (sim.js stepHazards)
+function throwMustard(world, p, input) {
+  const { v, g } = FRANKEN_MOVES.bottles;
+  const a = Math.min(1.2, input.pitch + 0.3);
+  const at = { x: p.m.x, y: p.m.y + 1.4, z: p.m.z };
+  const vx = -Math.sin(input.yaw) * Math.cos(a) * v;
+  const vz = -Math.cos(input.yaw) * Math.cos(a) * v;
+  const vy = Math.sin(a) * v;
+  const from = { ...at };
+  const D = 0.03;
+  let t = 0;
+  while (t < 3) {
+    t += D;
+    const next = { x: from.x + vx * t, y: from.y + vy * t - (g * t * t) / 2, z: from.z + vz * t };
+    if (solidAt(next.x, next.y, next.z)) break;
+    Object.assign(at, next);
+  }
+  const y = groundUnder(at.x, at.z, at.y + 0.1);
+  world.hazards.push({ k: 'bottle', x: at.x, y, z: at.z, r: 0, t, life: t });
+  world.events.push({ k: 'throw', p: p.id, x: from.x, y: from.y, z: from.z, vx, vy, vz, t });
+}
+
 // Six presses of E: the holder lets go, staggered
 function breakFree(world, p) {
   const h = world.horde;
@@ -408,7 +448,7 @@ export function packCombat(c) {
     sw: Math.round(c.swapT * 1000), down: c.down ? 1 : 0,
     kills: c.kills, swings: c.swings, ...(c.claw ? {claw:c.claw} : {}),
     held: c.held ? (c.held.kind === 'lasso' ? 1 : 2) : 0, mash: c.held ? c.held.mash : 0, hid: c.held ? c.held.id : 0,
-    kd: c.kd > 0 ? 1 : 0,
+    kd: c.kd > 0 ? 1 : 0, ...(c.mus === 1 ? { mus: 1 } : {}),
     alt: c.alt, pops: c.pops, bq: packBouquet(c), ...(c.invincible ? { invincible: 1 } : {}), groom: c.groom ? 1 : 0, role:c.role, fizz: c.fizz, field:c.field?{...c.field}:null,
   };
 }
