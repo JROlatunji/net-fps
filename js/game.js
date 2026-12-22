@@ -1,5 +1,5 @@
 import { scratch, screamWaves, bouquetImpact, beerImpact, wineHeal, swordImpact, ringMagic, RATTLE, sauceBurst, BURST, brokenBottle, bottleBurst, saucedSkin, statusIcon } from './ex-effects.js';
-import { guestRole, roles, champagne } from './party.js';
+import { guestRole, roles, champagne, charge } from './party.js';
 import { bladeGlow, clawPose, partyPose, outfit, animateGuest, partyEffect, updateFields } from './party-view.js';
 import { equipment } from './props.js';
 import { FRANKEN_MOVES } from './specials.js';
@@ -29,7 +29,7 @@ import { ALT_NAMES, TEST as LOADOUT } from './loadout.js';
 import {
   BRUISER, CHASING, CLIMBING, DUMMY, FRANKEN, FROZEN, HOLDING, KINDS, LEAPING, MASS, PACKED, POISONED, RECOVERING, SHAMBLING, STAGGERED, WINDING, createHorde, spawnHotdog,
 } from './horde.js';
-import { gateOn, setGates, rayWall, rollTo } from './geo.js';
+import { clearLine, gateOn, setGates, rayWall, rollTo, snug } from './geo.js';
 import { Scenery } from './scenery.js';
 import { DEATH, EMERGE } from './director.js';
 import { LINES, START2 } from './grace.js';
@@ -1435,7 +1435,7 @@ export class Game {
           if (g.kind === FRANKEN ? r < 12 : r < 7) near += g.kind === FRANKEN ? 4 : 1;
         }
         return Math.min(near, 7) + Math.min(5, o.heat.get(l.id) ?? 0) + (l.c.push ? 4 : 0) - (l.c.down ? 6 : 0) +
-          (this.time - (o.seen.get(l.id) ?? this.time - 60)) / 6; // (however quiet it is round someone, their turn comes)
+          (this.time - (o.seen.get(l.id) ?? -60)) / 4; // (however quiet it is round someone, their turn comes)
       };
       const due = !now || o.shot > (now.c.down ? 2 : OBSERVER.hold);
       if (due) {
@@ -1485,6 +1485,17 @@ export class Game {
     // it's never inside anything, and there's never a wall between it and them.
     const trim = this.trimNear(now.p, want + 8);
     const head = _w.set(now.p.x, now.p.y + 1.4, now.p.z);
+    // (pressed up against a shop window there's no room at their head: from beside it)
+    if (snug(head.x, head.y, head.z, OBSERVER.clear, trim)) {
+      beside: for (const r of [0.2, 0.4, 0.6]) {
+        for (let i = 0; i < 8; i++) {
+          const [x, z] = [head.x + r * Math.sin((i / 8) * TAU), head.z + r * Math.cos((i / 8) * TAU)];
+          if (snug(x, head.y, z, OBSERVER.clear, trim) || !clearLine(now.p.x, head.y, now.p.z, x, head.y, z)) continue;
+          head.set(x, head.y, z);
+          break beside;
+        }
+      }
+    }
     const [hx, hy, hz] = [head.x, head.y, head.z];
     // where it would go, from the middle of the group at `mid`
     const spot = (mid, a, slope) => {
@@ -1660,7 +1671,7 @@ export class Game {
   // A fan of champagne jets, breaking into slower falling beads. A single
   // instanced mesh per active blast keeps the effect cheap on phones.
   champagneFan(e) {
-    const { radius, half, size: strength } = specialStats('groom', e.fizz);
+    const { radius, half, size: strength } = specialStats(e.role ?? 'groom', e.fizz);
     const lanes = 1 + 2 * Math.round(16 * strength),
       rows = 5 + Math.round((strength - 0.6) * 7.5);
     const mesh = new THREE.InstancedMesh(
@@ -2692,9 +2703,7 @@ export class Game {
               if (e.id === 'start2' && START2[role]) {
                 text = START2[role];
                 key = 'start2_' + role;
-              } else if (e.id === 'start2')
-                text = champagne(role)?'Hit enemies to build bubbles. Pop at 3 to 10. Go over 10 and it blows!':`Hit enemies to charge ${roles[role][0]}. Use ${roles[role][1]} at 3 or more!`;
-              else text = text.replace(/\bE\b/g, 'Attack');
+              } else text = text.replace(/\bE\b/g, 'Attack');
             } else if (this.obs) text = text.replace(/\bE\b/g, 'Attack'); // (the TV: as every guest hears it)
             this.hud.say(line[0], text, line[2], key);
             if (e.id === 'start3' && this.net.solo) this.tip('tipBots');
@@ -3047,6 +3056,10 @@ export class Game {
           }
           break;
         case 'ringShot':
+        case 'thump': // the DJ's fourth hit
+          partyEffect(this, { ...e, role: 'dj', radius: 3.2, half: Math.PI, yaw: 0 });
+          this.sound.sfx('slam');
+          break;
         case 'partyBlast':
           partyEffect(this,e);
           if (e.role === 'ex' && mine(e)) {
@@ -3092,7 +3105,7 @@ export class Game {
           break;
         case 'nope':
           if (!mine(e)) break;
-          if (e.what === 'bubbles') this.hud.alert(`Hit enemies to build ${FIZZ.min} ${roles[this.combat?.role]?.[0]??'charge'}`, 1.2);
+          if (e.what === 'bubbles') this.hud.alert(`Hit enemies to build ${charge(this.combat?.role).min} ${roles[this.combat?.role]?.[0]??'charge'}`, 1.2);
           else if (e.what === 'corks') this.hud.alert('Out of corks · hit hotdogs for bubbles', 1.5);
           else if (e.what === 'confetti') this.hud.alert('Out of confetti · it reloads', 1.2);
           break;
@@ -3141,15 +3154,16 @@ export class Game {
     this.hud.setHealth(Math.ceil(c.hp), c.maxHp ?? KIT.hp, c.invincible);
     const alt = c.alt ?? 0;
     const fizz = c.fizz ?? 0;
-    const ready = fizz >= FIZZ.min;
+    const { min, max } = charge(c.role);
+    const ready = fizz >= min;
     const [meter,label]=roles[c.role]??['','Swap'];
-    const danger = champagne(c.role) && fizz >= FIZZ.warning;
+    const danger = champagne(c.role) && fizz >= max - FIZZ.warning;
     document.body.classList.toggle('groom', !!c.role);
     document.body.classList.toggle('pop-ready', !!c.role && ready);
     document.body.classList.toggle('pop-danger', !!c.role && danger);
     if (c.role) {
       const status = c.drinks > 0 ? ['','Tipsy','Buzzed','Drunk','Wasted'][Math.ceil(c.drinks)]+' · '+label : c.cloak > 0 ? 'Hidden '+c.cloak.toFixed(1)+'s' : c.sw ? 'New bottle' : danger ? 'Pop now!' : ready && !this.touch ? 'R · '+label : meter;
-      this.hud.setWeapon(0, fizz, FIZZ.max, null, `${status}  ${fizz}/${FIZZ.max}`, c.role);
+      this.hud.setWeapon(0, fizz, max, null, `${status}  ${fizz}/${max}`, c.role);
     } else if (alt === 1) this.hud.setWeapon(c.w, c.pops ?? 0, LOADOUT.confetti.charges, ALT_NAMES[1]);
     else if (alt === 2) this.hud.setWeapon(c.w, c.bq ? 0 : 1, 1, ALT_NAMES[2]);
     else this.hud.setWeapon(c.w, c.corks, KIT.corks);

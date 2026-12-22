@@ -23,7 +23,7 @@ function setup(char='groom') {
 {
  const {p,hit,tick}=setup();
  p.c.fizz=9;hit();assert.equal(p.c.fizz,10);assert.equal(p.c.hp,KIT.hp);
- tick(50,{sw:1});assert.equal(p.c.fizz,0);
+ tick(50,{sw:1});assert.equal(p.c.fizz,1); // (Chaser: one kill, one bubble)
 }
 for(const hp of [150,20]) {
  const {p,hit,tick,session}=setup();

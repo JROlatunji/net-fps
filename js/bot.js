@@ -18,14 +18,14 @@
 // people: they also revive anyone down near them, keep up with the host, and
 // use their guest's special (R) once it's charged.
 
-import { BOTTLE, CORK_GUN, FIZZ } from './combat.js';
+import { BOTTLE, CORK_GUN, POP, specialStats } from './combat.js';
 import { BOSS, CLIMBING, FRANKEN, MASS, PACKED, POISONED, SHIELD, STAGGERED, WINDING } from './horde.js';
 import { BOTTLES, CORNERS, PICKUPS, cartSteer } from './level1.js';
 import { nextStep } from './nav.js';
 import { clearLine } from './geo.js';
 import { addPlayer, applyInput, parseInput, removePlayer, spawnState, worldEntities } from './sim.js';
 import { CAPACITY } from './team.js';
-import { champagne, freeGuest, guestName, guestRole } from './party.js';
+import { champagne, charge, freeGuest, guestName, guestRole } from './party.js';
 
 const TURN = 8; // rad/s it can turn
 const LEAVE_CART = new Set(['maid', 'flower']); // bot teammates who leave the cart to you (BotTeam.step)
@@ -144,12 +144,26 @@ export class Bot {
     const alt = c.alt ?? 0;
     let prop = null;
     if (c.role) {
-      // a guest's special (R): once it's charged, into a crowd or at the boss;
-      // the champagne pair before the bottle bursts
-      if (c.w === BOTTLE && c.act === 0 && !c.sw && c.fizz >= FIZZ.min && this.time - (this.swT ?? -9) > 0.6 &&
-          (blastN >= 3 || (boss && boss.d < 6) || (champagne(c.role) && c.fizz >= FIZZ.warning))) {
-        this.sw++;
-        this.swT = this.time;
+      // a guest's special (R): most of the way charged, into a crowd or at the
+      // boss (any charge will do in a tight spot); a heal when someone near needs
+      // it; the champagne pair before the bottle bursts
+      const { min, max } = charge(c.role);
+      this.full = false;
+      if (c.w === BOTTLE && c.act !== POP && !c.sw && c.fizz >= min && this.time - (this.swT ?? -9) > 0.6) {
+        const { heal, radius } = specialStats(c.role, c.fizz);
+        const hurt = c.hp < c.maxHp * 0.35;
+        let go;
+        if (heal) {
+          const low = c.role === 'bartender' ? [] : (v.team ?? []).filter((t) => t.id !== v.id && !t.down && t.hp <= t.maxHp - heal * 0.8 && Math.hypot(t.x - me.x, t.z - me.z) < radius);
+          go = c.hp <= c.maxHp - heal * 0.8 || low.length > 0;
+        } else go = (blastN >= 4 && c.fizz >= min + (max - min) * 0.6) || (blastN >= 3 && (hurt || c.fizz >= max)) || (boss && boss.d < 6) || (champagne(c.role) && c.fizz >= max - 4 && (blastN >= 2 || c.fizz >= max - 1));
+        // (pressed mid-swing it waits for the swing; and no more swings on a full bottle)
+        if (champagne(c.role) && c.fizz >= max - 4) this.full = true;
+        if (go) {
+          this.tossT = 0.6;
+          this.sw++;
+          this.swT = this.time;
+        }
       }
     } else if (alt === 1 && c.pops > 0 && blastN >= 4) prop = { x: blastX / blastN, y: me.y, z: blastZ / blastN };
     if (!c.role && alt === 2 && !c.bq && line && !(near && nearD < 1.4)) prop = line;
@@ -226,6 +240,7 @@ export class Bot {
     else if (downed && !(near && nearD < 1.2)) moveTo = downed.d > 1.2 ? this.path('mate', me, downed) : null;
     else if (d.st === 'boss' && boss) moveTo = boss.d > 2.6 ? this.path('boss', me, boss) : null;
     else if (biter && biterD > 2.2 && !(near && nearD < 1.6)) moveTo = this.path('biter', me, biter);
+    else if (c.role === 'ring' && c.cloak > 0 && near && nearD > 1.8) moveTo = this.path('hunt', me, near); // (hidden: after them)
     else if (lead && lead.d > 12 && !(near && nearD < 2.4)) moveTo = this.path('lead', me, lead);
     else if (!(near && nearD < 2.4 && !(d.hold && atGoal)) || this.pressOn > 0) moveTo = goal && !atGoal ? this.path('goal', me, goal) : null;
     // fighting in one spot too long on the way somewhere: press on for a bit
@@ -250,7 +265,9 @@ export class Bot {
     const wantPitch = look && (c.w === CORK_GUN || ranged) ? Math.atan2((look.y ?? me.y) + 1.0 - (me.y + 1.6), Math.max(0.5, Math.hypot(look.x - me.x, look.z - me.z))) : -0.05;
     this.pitch = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, this.pitch + (wantPitch - this.pitch) * Math.min(1, dt * 8)));
     out.yaw = this.yaw;
-    out.pitch = this.pitch;
+    // (the Maid's bouquet, at whoever it's for: they fight side by side)
+    this.tossT = Math.max(0, (this.tossT ?? 0) - dt);
+    out.pitch = c.role === 'maid' && this.tossT > 0 ? -0.6 : this.pitch;
 
     // move toward moveTo (in the frame of where it's looking: strafe as needed)
     if (moveTo) {
@@ -315,7 +332,7 @@ export class Bot {
     }
     // melee
     const target = near && nearD < 2.6 ? near : boss && boss.d < 3.6 ? boss : ranged && line ? line : null;
-    if (!target || mass?.run) return out;
+    if (!target || mass?.run || (this.full && blastN > 1)) return out;
     if (target === line && lookDiff > 0.12) return out; // (a shot: once it's lined up)
     if (boss && boss.winding && boss.d < 4.2 && c.act === 0 && !(d.hold && atGoal)) {
       out.f = -1; // (the ladle's coming: step back out of it)
@@ -518,7 +535,7 @@ export class BotTeam {
     const view = worldEntities(world);
     const d = view['d:0'];
     const horde = view['h:0']?.a ?? [];
-    const team = [...world.players.values()].map((p) => ({ id: p.id, x: p.m.x, y: p.m.y, z: p.m.z, down: Boolean(p.c.down), sauce: p.sauce || 0 }));
+    const team = [...world.players.values()].map((p) => ({ id: p.id, x: p.m.x, y: p.m.y, z: p.m.z, down: Boolean(p.c.down), sauce: p.sauce || 0, hp: p.c.hp, maxHp: p.c.maxHp }));
     // The Maid of Honour and the Flower Girl leave the cart to the rest of
     // you (Jamal, Dec 21: "so I can try pushing the cart"). They take it only
     // once nobody else standing could: everyone else is Sauced, down or one of them.

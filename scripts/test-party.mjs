@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { localSession, addPlayer, worldEntities } from '../js/sim.js';
 import { stepCombat, stepFields, POP } from '../js/combat.js';
 import { spawnHotdog, FRANK, FROZEN, packHorde } from '../js/horde.js';
-import { roles, champagne } from '../js/party.js';
+import { roles, champagne, charge } from '../js/party.js';
 function setup(char) {
   const { world: w } = localSession({ char, startCp: 1 });
   const p = w.players.get('solo'),
@@ -52,11 +52,11 @@ for (const role in roles) {
   assert.equal(c.w, 0);
   assert.equal(c.act, 0);
   const b = setup(role);
-  b.c.fizz = 10;
+  b.c.fizz = charge(role).max;
   b.add(27.8);
   b.hit();
   assert.equal(b.c.hp, champagne(role) ? 125 : b.c.maxHp);
-  assert.equal(b.c.fizz, champagne(role) ? 0 : 10);
+  assert.equal(b.c.fizz, champagne(role) ? 0 : charge(role).max);
 }
 {
   const { add, h, use } = setup('dj');
@@ -80,9 +80,9 @@ for (const role in roles) {
   const a = add(27),
     b = add(32);
   hit();
-  assert.ok(h.kz[a] < -25);
+  assert.ok(h.kz[a] < -20);
   use();
-  assert.ok(h.frozen[a] > 1);
+  assert.ok(h.frozen[a] >= 1);
   assert.equal(h.frozen[b], 0);
   assert.equal(packHorde(h)[6], FROZEN);
 }
@@ -96,9 +96,9 @@ for (const role of ['crasher', 'photo']) {
   stepFields(w, 0.3);
   if (role === 'photo') {
     assert.ok(h.frozen[a] > 0);
-    assert.equal(h.hp[a], 82);
+    assert.equal(h.hp[a], 84);
     stepFields(w, 0.5);
-    assert.equal(h.hp[a], 64);
+    assert.equal(h.hp[a], 68);
     stepFields(w, 8);
   } else assert.equal(h.on[a], 0);
   assert.equal(c.field, null);
@@ -107,7 +107,7 @@ for (const role of ['crasher', 'photo']) {
   const { w } = setup('photo');
   for (let i = 1; i < 16; i++) addPlayer(w, 'g' + i, undefined, Object.keys(roles)[i % Object.keys(roles).length]);
   for (const p of w.players.values()) {
-    p.c.fizz = 4;
+    p.c.fizz = charge(p.char).max;
     for (let i = 0; i < 22; i++) stepCombat(w, p, { sw: 1, cg: 0, q: 0, dt: 1 / 60, pitch: 0, yaw: 0 });
   }
   const view = JSON.parse(JSON.stringify(worldEntities(w)));

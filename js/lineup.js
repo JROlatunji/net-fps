@@ -1,38 +1,37 @@
 import * as T from 'three';
-import { roles } from './team.js';
-import { profiles, guestRole, champagne, flight, throws } from './party.js';
-import { LIGHT, POP, ATTACKS, FIZZ } from './combat.js';
+import { PLAYER } from './sim.js';
+import { roles as types } from './team.js';
+import { profiles, guestRole, champagne, charge, flight, roles, throws } from './party.js';
+import { KIT, LIGHT, POP, ATTACKS } from './combat.js';
 import { partyEffect, updateFields } from './party-view.js';
 
-const toast = [
-  'Bottle smash',
-  'Swing the heavy end through nearby enemies.',
-  'Champagne Pop',
-  'Blast a wide cone of enemies backwards.',
-];
+// The panel: their attack, their special, and what they've always got going for them
+const POP_TEXT = 'Spray a wide cone that throws enemies back. Overfill the bottle and it blows up in your hand.';
 const kits = {
-  maid: ['Bouquet swing','Strike with a bridal bouquet.','Bouquet Toss','Aim at the ground to heal allies near the landing point.'],
-  flower: ['Daisy throw','Throw a flower at a distant enemy.','Petal Burst','Heal yourself and allies in a circle around you.'],
-  ring: ['Gleaming sword','Slash nearby enemies.','Ring of Invisibility','Evade enemy targeting for 3–7 seconds.'],
-  bartender: ['Wine smash','Bash enemies. Elite kills can drop health.','Skull the Bottle','Heal up to 45 HP. Repeated drinks distort vision until you sober up.'],
-  ex: ['Broken nails','Claw faster as you lose health.','Sonic Scream','Stun enemies in a wide cone ahead.'],
-  groom: toast,
-  bestman: toast,
-  manager: ['Shield shove', 'Push a crowd back with the bar tab.', 'Disapproving Glare', 'Briefly freeze enemies in front of you.'],
-  photo: [
-    'Light rings',
-    'Shoot a ring of light at a distant target.',
-    'Film trap',
-    'Throw a reel that traps and damages enemies on the ground.',
-  ],
-  crasher: [
-    'Bottle swing',
-    'Swing a beer bottle at close range.',
-    'Beer grenade',
-    'Throw the bottle to blast enemies around the impact.',
-  ],
-  caterer: ['Tomato strike', 'Club enemies with a sauce bottle.', 'Mustard squirt', 'Spray a long, narrow cone of mustard.'],
-  dj: ['Mic strike', 'Smack nearby enemies with the microphone.', 'Bass Drop', 'Knock enemies away in every direction.'],
+  groom: ['Bottle smash', 'Swing the heavy end through nearby enemies.', 'Champagne Pop', POP_TEXT,
+    'Chaser', 'Each kill with the cork puts a bubble in your next bottle, up to two.'],
+  bestman: ['Bottle smash', 'Swing the heavy end through nearby enemies.', 'Champagne Pop', POP_TEXT,
+    'Wingman', 'Swing 25% faster with a mate near you.'],
+  manager: ['Clipboard shove', 'A quick shove moves them along. A heavy one stuns the lot.', 'Disapproving Glare', 'Freeze everything in front of you.',
+    'Not on the list', 'Take 40% less damage from the front.'],
+  crasher: ['Bottle swing', 'Swing a beer bottle at close range.', 'Beer grenade', 'Blast everything around where it lands.',
+    'Gatecrasher', 'Sprint straight through ordinary hotdogs and knock them over.'],
+  photo: ['Light rings', 'Shoot a ring of light at a distant target.', 'Film trap', 'Throw a reel that traps and damages enemies on the ground.',
+    'Hold that pose', 'Everyone does 50% more damage to frozen hotdogs.'],
+  caterer: ['Tomato strike', 'Club enemies with a sauce bottle.', 'Mustard squirt', 'Spray a long cone of mustard.',
+    'Rubber gloves', 'Acid can’t hurt you.'],
+  dj: ['Mic strike', 'Smack nearby enemies with the microphone.', 'Bass Drop', 'Knock enemies away in every direction.',
+    'On the beat', 'Every fourth hit thumps everything around you.'],
+  maid: ['Bouquet swing', 'Strike with a bridal bouquet.', 'Bouquet Toss', 'Heals everyone where it lands. Hotdogs stop to scramble for it.',
+    'Smelling salts', 'Get people back up twice as fast.'],
+  flower: ['Daisy throw', 'Throw a flower at a distant enemy.', 'Petal Burst', 'Heals everyone around you and blows hotdogs back.',
+    'Too cute', 'Hotdogs go for someone else first.'],
+  ring: ['Gleaming sword', 'Slash nearby enemies.', 'Ring of Invisibility', 'Hides you and anyone beside you for a few seconds.',
+    'Sneak attack', 'Double damage to hotdogs that aren’t after you.'],
+  bartender: ['Wine smash', 'Bash nearby enemies.', 'Skull the Bottle', 'Heals you. The drunker you get, the faster you swing and the worse you see.',
+    'Tip Jar', 'Every 10 kills by the party drop a health bottle.'],
+  ex: ['Broken nails', 'Claw nearby enemies.', 'Sonic Scream', 'Stun and hurt everything in a wide cone ahead.',
+    'Heartbroken', 'Claw faster the more you’re hurt.'],
 };
 
 // Decorative lights behind the live rig, drawn once for all seven guests.
@@ -145,23 +144,18 @@ export class Lineup {
   select(id) {
     this.id = this.labels.has(id) ? guestRole(id) : 'groom';
     const kit = kits[this.id];
-    this.panel.querySelector('.eyebrow').textContent = id === 'playtest' ? 'INVINCIBLE' : roles[this.id];
+    const [hp, speed] = profiles[this.id] ?? [KIT.hp, PLAYER.walk];
+    this.panel.querySelector('.eyebrow').textContent = id === 'playtest' ? 'INVINCIBLE' : `${types[this.id]} · ${hp} HP · ${speed} m/s`;
     this.panel.querySelector('h3').textContent = this.labels.get(id) ?? this.labels.get(this.id);
     this.buttons.forEach((b, i) => {
       b.querySelector('strong').textContent = kit[i * 2];
       b.querySelector('span').textContent = kit[i * 2 + 1];
       b.setAttribute('aria-label', 'Preview ' + kit[i * 2] + '. ' + kit[i * 2 + 1]);
     });
-    this.panel.querySelector('.charge-tip').textContent =
-      'Hits build charge. Special unlocks at ' +
-      FIZZ.min +
-      '/' +
-      FIZZ.max +
-      '.' +
-      (id === 'playtest' ? ' No health loss.' : champagne(this.id) ? ' Overcharge costs ' + FIZZ.selfDamage + ' HP.' : '');
-    const stats = profiles[this.id];
-    if (stats) this.panel.querySelector('.charge-tip').textContent =
-      stats[0] + ' HP · ' + stats[1] + ' m/s · Hits charge Special from 3 to 10.';
+    const { min, max } = charge(this.id);
+    this.buttons[1].querySelector('small').textContent = `Special · ${min} to ${max} ${roles[this.id][0]}`;
+    const tip = this.panel.querySelector('.charge-tip');
+    tip.replaceChildren(Object.assign(document.createElement('strong'), { textContent: kit[4] }), ' ' + kit[5]);
     this.angle = 0;
     this.rotate(22);
     this.play(null);

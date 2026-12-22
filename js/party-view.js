@@ -476,7 +476,7 @@ function reel() {
   const strip = new T.MeshBasicMaterial({ color: 0x2a172e, side: T.DoubleSide });
   const edge = new T.MeshBasicMaterial({ color: 0xffcf56, side: T.DoubleSide });
   for (let i = 0; i < 4; i++) {
-    const r = 2.7 - i * 0.56;
+    const r = 2.3 - i * 0.56;
     const band = new T.Mesh(new T.RingGeometry(r - 0.19, r, 24), strip);
     band.rotation.x = -pi / 2;
     g.add(band);

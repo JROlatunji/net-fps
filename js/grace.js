@@ -118,17 +118,17 @@ export const LINES = {
 // place of start2 (game.js picks it; the recording is start2_<guest>)
 export const START2 = {
   groom: 'Honey, swing that bottle to shake up bubbles. Pop the cork at three or more, before ten or it bursts!',
-  bestman: 'Bryce, swing the bottle to shake up bubbles. Pop it at three or more, before ten or it bursts!',
+  bestman: 'Bryce, swing the bottle to shake up bubbles. Pop it at three or more, before eight or it bursts!',
   maid: 'Hit them to grow your blooms. At three or more, toss the bouquet and it heals whoever it lands near.',
   flower: 'Hit them to fill your petals. At three or more, a petal burst heals everyone around you.',
-  ring: 'Hit them to build your magic. At three or more, the ring hides you from them for a few seconds.',
+  ring: 'Hit them to build your magic. At four or more, the ring hides you and whoever’s beside you.',
   bartender: 'Hit them to fill your wine. At three or more, skull the bottle to heal yourself.',
-  ex: 'Hit them to build your tears. At three or more, scream and stun everything in front of you.',
-  manager: 'Hit them to build your glare. At three or more, glare and freeze everything in front of you.',
-  crasher: 'Hit them to fill your beer. At three or more, throw the bottle and blow them apart.',
+  ex: 'Hit them to build your tears. At four or more, scream and stun everything in front of you.',
+  manager: 'Hit them to build your glare. At five or more, glare and freeze everything in front of you.',
+  crasher: 'Hit them to fill your beer. At five or more, throw the bottle and blow them apart.',
   photo: 'Hit them to build your film. At three or more, throw a reel that traps them where they stand.',
   caterer: 'Hit them to fill your mustard. At three or more, squirt a long line of it at them.',
-  dj: 'Hit them to build your bass. At three or more, drop the bass and knock everything back.',
+  dj: 'Hit them to build your bass. At five or more, drop the bass and knock everything back.',
 };
 
 // Tips: how the game works, each said once a game, to the one player it's
@@ -136,7 +136,7 @@ export const START2 = {
 export const TIPS = {
   tipBots: ['Grace', 'On your own? Add bot teammates from the pause menu.', 'calm'],
   tipSpecial: ['Grace', 'Your special is ready! Use it now, or keep hitting them to make it bigger.', 'determined'],
-  tipPop: ['Grace', 'Bubbles are up! Pop it now, or shake it more. Past ten it blows up in your hand!', 'determined'],
+  tipPop: ['Grace', 'Bubbles are up! Pop it now, or shake it more. Overfill it and it blows up in your hand!', 'determined'],
   tipRevive: ['Grace', 'Someone’s down! Stand over them and hold the button to get them up.', 'panicked'],
   tipCake: ['Grace', 'They’re climbing the cake! Get right next to it and pull them off!', 'panicked'],
   tipAcid: ['Grace', 'You’re standing in acid! Get up on a car!', 'shocked'], // first time Shub-Dogoth's flood burns this player

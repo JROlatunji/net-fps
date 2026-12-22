@@ -9,8 +9,8 @@ export const roles = {
   photo: 'Damage',
   crasher: 'Damage',
   groom: 'Damage',
-  bestman: 'Support',
-  caterer: 'Support',
+  bestman: 'Damage',
+  caterer: 'Damage',
   dj: 'Control',
 };
 // The detours that stop the cake: [call-out, where, seconds of holding Use]

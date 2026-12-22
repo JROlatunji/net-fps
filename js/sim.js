@@ -13,13 +13,13 @@ import { CAPACITY, tierCount } from './team.js';
 // else in it: localSession() below drives the same world the host in net.js
 // drives.
 
-import { profiles } from './party.js';
+import { PASSIVE, profiles } from './party.js';
 import { BOTTLES, CHECKPOINTS, GATE_NAMES, PICKUPS, PLAYER_START, SOLID, TEST_SPOT } from './level1.js';
 import { boxes, eachBox, groundBase, setGates } from './geo.js';
 import { syncGates } from './nav.js';
 import { KINDS, BOMBER, MASS, MAX_HORDE, clearHorde, createHorde, damageHotdog, FRANK, packHorde, stepHorde } from './horde.js';
 import { FRANKEN_MOVES, burst } from './specials.js';
-import { stepFields, createCombat, hurtPlayer, packCombat, stepCombat } from './combat.js';
+import { stepFields, gatecrash, createCombat, hurtPlayer, packCombat, stepCombat } from './combat.js';
 import { TEST } from './loadout.js';
 import { createDirector, cutscene, onEvent, packDirector, party, restartDirector, stageBounds, stepDirector, summon } from './director.js';
 import { createDrinks, drink, packDrinks } from './drinks.js';
@@ -293,6 +293,8 @@ const TOUGH = [0.6, 0.6, 0.8, 0.9, 1];
 // Through this, everything that hurts a player (drinks for going down)
 function hurt(world, p, dmg, fx, fz, unblockable = false) {
   const wasUp = !p.c.down;
+  // The Venue Manager's clipboard: less from in front
+  if (p.c.role === 'manager' && !unblockable && (fx - p.m.x) * -Math.sin(p.m.yaw) + (fz - p.m.z) * -Math.cos(p.m.yaw) > 0) dmg = Math.round(dmg * PASSIVE.shield);
   const landed = hurtPlayer(world, p, dmg, fx, fz, unblockable);
   if (wasUp && p.c.down) {
     release(p);
@@ -372,7 +374,7 @@ export function tickWorld(world, dt) {
     hurt: (dmg) => {
       const before = tierCount(c.hp);
       c.hp = Math.max(0, c.hp - dmg * CART_BITE);
-      if (tierCount(c.hp) < before) world.events.push({ k: 'title', text: tierCount(c.hp) + ' tiers left!' });
+      if (tierCount(c.hp) < before) world.events.push({ k: 'title', text: tierCount(c.hp) + ' of 7 pieces of cake left!' });
       world.events.push({ k: 'carthit', dmg });
       return true;
     },
@@ -407,8 +409,8 @@ export function tickWorld(world, dt) {
   }
   for (const p of world.players.values()) {
     if (!p.c.down || !up.length) continue;
-    const help = up.some((q) => q.c.useHeld && !q.c.held && Math.hypot(q.m.x - p.m.x, q.m.y - p.m.y, q.m.z - p.m.z) < 2.2);
-    p.revive = help ? (p.revive || 0) + dt : 0;
+    const help = up.filter((q) => q.c.useHeld && !q.c.held && Math.hypot(q.m.x - p.m.x, q.m.y - p.m.y, q.m.z - p.m.z) < 2.2);
+    p.revive = help.length ? (p.revive || 0) + dt * (help.some((q) => q.c.role === 'maid') ? PASSIVE.medic : 1) : 0;
     if (p.revive >= 3 || p.c.down >= 15) {
       if (p.revive < 3) {
         // on the block: the room with the moving boxes (the Groom, Dec 22); after it, by a teammate
@@ -456,7 +458,7 @@ export function tickWorld(world, dt) {
 function target(world, p) {
   const { m, c } = p;
   return {
-    id: p.id, x: m.x, y: m.y, z: m.z, yaw: m.yaw, down: Boolean(c.down || c.cloak > 0), held: Boolean(c.held), air: !m.g, sauce: p.sauce || 0,
+    id: p.id, x: m.x, y: m.y, z: m.z, yaw: m.yaw, down: Boolean(c.down || c.cloak > 0), held: Boolean(c.held), air: !m.g, sauce: p.sauce || 0, shy: c.role === 'flower' ? PASSIVE.shy : 0,
     hurt: (dmg, fx, fz, kind, unblockable = false) => hurt(world, p, Math.round(dmg * TOUGH[Math.min(4, world.players.size)]), fx, fz, unblockable),
     grab: (kind, id) => {
       if (c.down || c.held) return false;
@@ -486,13 +488,13 @@ function stepHazards(world, dt) {
     z.t -= dt;
     if (z.k === 'cloud') {
       for (const p of world.players.values()) {
-        if (p.c.down) continue;
+        if (p.c.down || p.c.role === 'caterer') continue; // (the Caterer's gloves: no acid gets through)
         if (Math.hypot(p.m.x - z.x, p.m.z - z.z) <= z.r && Math.abs(p.m.y - z.y) < 2) p.c.dot += z.dps * dt;
       }
     } else if (z.k === 'acid') {
       // Shub-Dogoth's flood: burns and slows while you stand in it
       for (const p of world.players.values()) {
-        if (p.c.down || Math.hypot(p.m.x - z.x, p.m.z - z.z) > z.r || Math.abs(p.m.y - z.y) >= 0.6) continue; // (up on a car, you're dry)
+        if (p.c.down || p.c.role === 'caterer' || Math.hypot(p.m.x - z.x, p.m.z - z.z) > z.r || Math.abs(p.m.y - z.y) >= 0.6) continue; // (up on a car, you're dry)
         // (one burn at a time where two pools meet)
         if (p.acid === world.time) continue;
         p.acid = world.time;
@@ -579,6 +581,7 @@ function stepPlayers(world, dt) {
       c.soberDelay -= delay;
       c.drinks = Math.max(0,c.drinks-(dt-delay)/12);
     }
+    gatecrash(world, p);
     if (c.cloak > 0) c.cloak = c.down ? 0 : Math.max(0, c.cloak - dt);
     if (c.kd > 0) c.kd = Math.max(0, c.kd - dt);
     if (c.slow > 0) c.slow = Math.max(0, c.slow - dt);
@@ -668,9 +671,9 @@ function restartAtCheckpoint(world) {
 function flushEvents(world) {
   for (let n = 0; n < world.events.length; n++) {
     const e = world.events[n];
-    // Tip Jar gives the party a chance of a bonus health bottle per elite.
-    if (e.k === 'kill' && KINDS[e.kind]?.elite && e.by && world.players.has(e.by) &&
-        [...world.players.values()].some(p => p.c.role === 'bartender') && world.rand() < 0.4) {
+    // Tip Jar: so many kills by the party, and the last one drops a bottle
+    if (e.k === 'kill' && e.by && world.players.has(e.by) && [...world.players.values()].some((p) => p.c.role === 'bartender') &&
+        (world.jar = ((world.jar ?? 0) + 1) % PASSIVE.jar) === 0) {
       const slot = world.pickups.findIndex((k,i) => i >= PICKUPS.length && k.used);
       if (slot >= 0 || world.pickups.length < PICKUPS.length + 12)
         world.pickups[slot >= 0 ? slot : world.pickups.length] = { x:e.x, y:e.y, z:e.z, used:false };

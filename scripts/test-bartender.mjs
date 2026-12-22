@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { localSession, parseInput, tickWorld, worldEntities, addPlayer } from '../js/sim.js';
-import { stepCombat } from '../js/combat.js';
+import { specialStats, stepCombat } from '../js/combat.js';
 
 const {world} = localSession({char:'bartender'});
 const p=world.players.get('solo');
@@ -24,7 +24,7 @@ assert.equal(level(),0);
 for(let i=1;i<=5;i++) {
   p.c.hp=40;
   use(p,i===1?3:10);
-  assert.equal(p.c.hp,i===1?57:85);
+  assert.equal(p.c.hp,Math.min(p.c.maxHp,40+specialStats('bartender',i===1?3:10).heal));
   assert.equal(level(),Math.min(i,4));
   assert.equal(worldEntities(world)['c:other'].drinks,0);
   advance(2);
