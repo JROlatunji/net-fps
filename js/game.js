@@ -105,12 +105,12 @@ const CAST_DOGS = {
   franken: {
     walk: 'Walk', attack: 'TentacleLash', hit: 0.667, windup: 0.667, spit: 'AcidSpit', devour: 'Devour', flinch: 'Hit',
     // (made in cast.js: the model has none for these)
-    rear: 'Rear', vomit: 'Vomit', run: 'Run', beg: 'Beg', gag: 'Gag', sick: 'Sick', rise: 'Rise', cake: 'Cake', dying: 'Dying',
+    rear: 'Rear', vomit: 'Vomit', run: 'Run', beg: 'Beg', gag: 'Gag', sick: 'Sick', rise: 'Rise', cake: 'Cake', dying: 'Dying', sour: 'Sour', stalk: 'Stalk', gloat: 'Gloat',
     feet: ['Stride0.L.03', 'Stride0.R.03', 'Stride2.L.03', 'Stride2.R.03'],
   },
 };
 const CAST_MAX_RATE = 3; // a walk plays at most this fast; past it the feet slide
-const LOOPED = new Set(['idle', 'walk', 'wind', 'hold', 'run', 'beg', 'sick']);
+const LOOPED = new Set(['idle', 'walk', 'wind', 'hold', 'run', 'beg', 'sick', 'stalk']);
 const _world = new THREE.Matrix4();
 // What a teammate's Wedding Roster figure plays for each of the game's moves
 // (combat.js: everyone has the same kit, so each character's closest clip).
@@ -142,6 +142,7 @@ const FP_MOVES = {
   [POP]: { clip: 'CorkSpray', from: 0, rate: 0.583 / ATTACKS.pop.at },
 };
 const FP_FOV = 62;
+const TOSS_T = 0.35; // s your arm takes to follow a thrown bottle through
 const ACID_COLORS = ['#eef0a8', '#c9d154', '#a0ad30', '#66731e'];
 const MUSTARD_COLORS = ['#ffe02e', '#ffcc00', '#ffb400', '#f0a000'];
 const FOAM_COLORS = ['#fbf4d8', '#f3e3a1', '#ffffff', '#e9cf78'];
@@ -590,7 +591,7 @@ export class Game {
     const crowd = new CastCrowd(a, n, (o) => this.lambert(o), this.scene);
     crowd.tint = tint;
     const clips = { idle: bakeClip(a, 'Idle') };
-    for (const k of ['walk', 'attack', 'wind', 'hold', 'clang', 'summon', 'burst', 'spit', 'devour', 'flinch', 'rear', 'vomit', 'run', 'beg', 'gag', 'sick', 'rise', 'cake', 'dying']) if (spec[k]) clips[k] = bakeClip(a, spec[k]);
+    for (const k of ['walk', 'attack', 'wind', 'hold', 'clang', 'summon', 'burst', 'spit', 'devour', 'flinch', 'rear', 'vomit', 'run', 'beg', 'gag', 'sick', 'rise', 'cake', 'dying', 'sour', 'stalk', 'gloat']) if (spec[k]) clips[k] = bakeClip(a, spec[k]);
     const size = spec.height ? spec.height / a.height : 1;
     const walkSpeed = groundSpeed(clips.walk, spec.feet) * size;
     const hit = spec.hit ?? (spec.hands ? reachTime(clips.attack, spec.hands) : null);
@@ -910,6 +911,9 @@ export class Game {
     const b = c.clips[clip];
     if (clip === 'attack' && st === RECOVERING && d.ct >= b.len) d.clip = null; // swung: back to idle
     const staggered = st === STAGGERED;
+    // out of a pool: woozy if it was mustard, and dripping
+    const woozy = d.soak === 2 && !staggered ? 1 : 0;
+    if (d.soak && Math.random() < dt * 5) this.drip(d);
     this.placeCast(
       kind,
       i,
@@ -919,8 +923,8 @@ export class Game {
       d.y,
       d.z,
       d.yaw,
-      staggered ? -0.35 : 0,
-      staggered ? Math.sin(t * 9 + phase) * 0.2 : 0,
+      staggered ? -0.35 : woozy * 0.14 * Math.sin(t * 2.3 + phase),
+      staggered ? Math.sin(t * 9 + phase) * 0.2 : woozy * 0.34 * Math.sin(t * 3.7 + phase),
       d.flash,
       id === this.giant ? 1.8 : 1,
       SOAKED[d.soak],
@@ -965,11 +969,11 @@ export class Game {
       at = c.clips.rear.len - Math.max(0, d.left);
     } else if (sick) clip = 'sick';
     else if (st === WINDING) clip = d.move ?? 'attack';
-    else if (st === RECOVERING && (d.clip === 'attack' || d.clip === 'devour' || d.clip === 'vomit') && d.ct < c.clips[d.clip].len) clip = d.clip;
+    else if (st === RECOVERING && (d.clip === 'attack' || d.clip === 'devour' || d.clip === 'sour') && d.ct < c.clips[d.clip].len) clip = d.clip;
     else {
       const gs = Math.abs(d.gs ?? 0);
       if (gs > (d.clip === 'walk' || d.clip === 'run' ? GAIT.STILL : GAIT.MOVE)) {
-        clip = ph === MASS.CHASE ? 'run' : 'walk';
+        clip = mass[12] ? 'stalk' : ph === MASS.CHASE ? 'run' : 'walk';
         rate = Math.min(CAST_MAX_RATE, gs / c.walkSpeed);
       } else if (ph === MASS.HUNGRY) {
         clip = 'beg';
@@ -1004,9 +1008,11 @@ export class Game {
     const face = this.cutFrom === undefined ? 0 : this.cutFrom - 0.3 - Math.PI - d.yaw;
     const yaw = d.yaw + (D >= 0 ? Math.atan2(Math.sin(face), Math.cos(face)) * ease(d.turn) : 0);
     const melt = clamp01((D - DEATH.open) / 2);
-    const tint = D >= 0 ? QUEASY.map((q, k) => lerp(1 + (q - 1) * queasy, GREEN[k], melt) * 1.5) : T >= 0 ? wet(T) : queasy > 0.02 ? QUEASY.map((q) => 1 + (q - 1) * queasy) : null;
+    // (swelling up on a green one)
+    const puff = clip === 'gloat' ? ease(clamp01(d.ct / 0.35)) * (1 - ease(clamp01((d.ct - 1.1) / 0.4))) : 0;
+    const tint = puff > 0 ? GREEN.map((g) => 1 + (g * 1.3 - 1) * puff * (0.75 + 0.25 * Math.sin(d.ct * 22))) : D >= 0 ? QUEASY.map((q, k) => lerp(1 + (q - 1) * queasy, GREEN[k], melt) * 1.5) : T >= 0 ? wet(T) : queasy > 0.02 ? QUEASY.map((q) => 1 + (q - 1) * queasy) : null;
     this.placeCast(
-      kind, i, b, d.f, d.x, d.y, d.z, yaw + d.look * 0.6, 0, -d.look * 0.2, d.flash, 1, tint,
+      kind, i, b, d.f, d.x, d.y, d.z, yaw + d.look * 0.6, 0, -d.look * 0.2, d.flash, 1 + 0.3 * puff, tint,
       T >= 0 ? stretch(T) : D >= DEATH.blow && D < DEATH.limp ? 1.12 + 0.04 * Math.sin(D * 40) : 1 - 0.06 * d.flash, d.from,
     );
     // its belly, filling up
@@ -1039,6 +1045,7 @@ export class Game {
         this.sound.squelch(0.7);
       }
     } else if (clip === 'vomit' && d.ct < 1) this.spew(d.mouth, a + Math.sin(d.ct * 7) * 0.45, 7, 5, dt * 380);
+    else if (clip === 'sour' && d.ct > 0.85 && d.ct < 1.55) this.spew(d.mouth, a, 2.2, 0.4, dt * 300);
     else if (sick && clip === 'sick' && Math.sin((TAU * d.ct) / 1.2) > 0.6) this.spew(d.mouth, a, 1.6, 0.5, dt * 40);
   }
 
@@ -1064,6 +1071,25 @@ export class Game {
     return new THREE.Mesh(this.squeezyGeo, this.squeezyMat);
   }
 
+  // The forearm and fist round it
+  bottleArm() {
+    const arm = new THREE.Group();
+    const skin = new THREE.MeshBasicMaterial({ color: 0xc98a67 });
+    const sleeve = new THREE.MeshBasicMaterial({ color: 0x1b2136 });
+    const part = (w, h, d, mat, x, y, z) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      m.position.set(x, y, z);
+      arm.add(m);
+    };
+    part(0.17, 0.13, 0.12, skin, 0.31, -0.3, -0.69); // the fist
+    for (const n of [0, 1, 2, 3]) part(0.035, 0.028, 0.05, skin, 0.225, -0.345 + n * 0.031, -0.64); // its fingers
+    const fore = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.6), sleeve);
+    fore.position.set(0.37, -0.42, -0.4);
+    fore.rotation.set(0.38, 0.18, 0);
+    arm.add(fore);
+    return arm;
+  }
+
   // The bottles in the air (combat.js throwMustard works out where they land)
   updateFlying(dt) {
     this.tossed = (this.tossed ?? []).filter((b) => {
@@ -1075,6 +1101,17 @@ export class Game {
       b.mesh.position.set(b.x + b.vx * b.age, b.y + b.vy * b.age - (FRANKEN_MOVES.bottles.g * b.age * b.age) / 2, b.z + b.vz * b.age);
       b.mesh.rotation.set(b.age * 11, Math.atan2(b.vx, b.vz), 0);
       return true;
+    });
+  }
+
+  // A drop of whatever a hotdog's been through, off it
+  drip({ x, y, z, soak }) {
+    if (this.chunks.length >= MAX_CHUNKS) return;
+    const w = Math.random() * TAU;
+    this.chunks.push({
+      x: x + Math.cos(w) * 0.3, y: y + 0.5 + Math.random() * 0.9, z: z + Math.sin(w) * 0.3, vx: 0, vy: 0, vz: 0,
+      life: 0.7, spin: Math.random() * 6, size: 0.5 + Math.random() * 0.5,
+      color: (soak === 2 ? this.mustardFrom : this.acidFrom) + Math.floor(Math.random() * 4),
     });
   }
 
@@ -1664,21 +1701,39 @@ export class Game {
       this.mustard = this.squeezy();
       this.mustard.position.set(0.3, -0.42, -0.72);
       this.mustard.rotation.set(-0.25, 0.3, 0.12);
-      this.mustard.layers.set(WEAPON_LAYER);
       this.mustard.visible = false;
-      this.weapon.add(this.mustard);
+      // (it and the arm holding it, moved as one)
+      this.sling = new THREE.Group();
+      this.sling.add(this.mustard, this.bottleArm());
+      this.sling.traverse((o) => o.layers.set(WEAPON_LAYER));
+      this.weapon.add(this.sling);
     }
-    if (c.mus && !this.stowed) {
+    // (up into your hand as you take it; round and away as you throw)
+    const had = this.musT !== undefined;
+    if (c.mus && !had) this.musT = 0;
+    else if (!c.mus && had && !(this.tossT < TOSS_T)) {
+      this.musT = this.tossT = undefined;
+    }
+    const tossing = this.tossT !== undefined && this.tossT < TOSS_T;
+    if ((c.mus || tossing) && !this.stowed) {
       this.stowed = this.weapon.children.filter((o) => o.visible);
       for (const o of this.stowed) o.visible = false;
-    } else if (!c.mus && this.stowed) {
+    } else if (!c.mus && !tossing && this.stowed) {
       for (const o of this.stowed) o.visible = true;
       this.stowed = null;
     }
-    this.mustard.visible = Boolean(c.mus) && !c.down;
-    if (c.mus) {
+    this.mustard.visible = Boolean(c.mus) && !tossing && !c.down;
+    this.sling.visible = (Boolean(c.mus) || tossing) && !c.down;
+    if (c.mus || tossing) {
       this.fpOn = false;
-      this.mustard.position.y = -0.42 + Math.sin(this.time * 3) * 0.008;
+      if (tossing) this.tossT += dt;
+      else this.musT += dt;
+      const up = 1 - ease(clamp01((this.musT ?? 1) / 0.25));
+      const u = tossing ? clamp01(this.tossT / TOSS_T) : 0;
+      const over = Math.sin(Math.PI * Math.min(1, u * 1.25)); // over the shoulder's gone already: the arm follows through
+      this.sling.position.set(-0.3 * ease(u), -0.35 * up + 0.12 * over - 0.7 * u * u, -0.18 * over);
+      this.sling.rotation.set(-1.1 * ease(u) + 0.5 * up, 0, 0.5 * ease(u));
+      this.sling.position.y += Math.sin(this.time * 3) * 0.008;
       return;
     }
     this.leftClaw.visible = c.role === 'ex' && !c.down && c.w !== CORK_GUN;
@@ -2524,7 +2579,7 @@ export class Game {
         case 'bosswind': {
           // (Shub-Dogoth's moves, each its own clip: specials.js)
           const dog = this.dogs.get(e.id);
-          if (dog) dog.move = { 7: 'devour', 8: 'vomit' }[e.move] ?? null;
+          if (dog) dog.move = { 7: 'devour', 8: 'sour' }[e.move] ?? null;
           break;
         }
         case 'grab':
@@ -2533,6 +2588,11 @@ export class Game {
         case 'throw': {
           const mesh = this.squeezy();
           mesh.scale.setScalar(1.6);
+          if (mine(e)) this.tossT = 0;
+          else {
+            const av = this.remote.get(e.p);
+            if (av) av.toss = true;
+          }
           this.scene.add(mesh);
           (this.tossed ??= []).push({ ...e, mesh, age: 0 });
           break;
@@ -2664,6 +2724,7 @@ export class Game {
           this.sound.refill();
           this.hud.flashBar();
           if (e.green) {
+            this.massAct(e.id, 'gloat');
             // (acid: far more of it)
             this.splash(e.x, e.z, 2, 40, 7);
             this.sound.sfx('drop', 0.7);
@@ -3288,9 +3349,17 @@ export class Game {
     if (av.figure) this.poseCastAvatar(av, e, c, dt);
     if (c?.mus && !av.mustard) {
       av.mustard = this.squeezy();
-      av.mustard.scale.setScalar(1.5);
-      av.mustard.position.set(0.38, 1.15, -0.4);
-      av.group.add(av.mustard);
+      // (in their fist: a figure's bones are in its model's units)
+      const hand = av.figure?.root.getObjectByName('HandR') ?? av.figure?.root.getObjectByName('Hand.R');
+      if (hand) {
+        hand.updateWorldMatrix(true, false);
+        av.mustard.scale.setScalar(1.6 / hand.getWorldScale(new THREE.Vector3()).x);
+        hand.add(av.mustard);
+      } else {
+        av.mustard.scale.setScalar(1.6);
+        av.mustard.position.set(0.38, 1.15, -0.4);
+        av.group.add(av.mustard);
+      }
     }
     if (av.mustard) av.mustard.visible = Boolean(c?.mus);
     // Sauced: their figure goes tomato red or mustard yellow, so everyone can see it
@@ -3313,6 +3382,10 @@ export class Game {
     const moves = CAST_MOVES[av.char] ?? CAST_MOVES.groom;
     F.locomote(av.speed, av.back > 0.5);
     let shake = 0;
+    if (av.toss) {
+      av.toss = false;
+      if (moves.light && F.has(moves.light)) F.play(moves.light, 1.6);
+    }
     if (c) {
       const name = MOVE_NAMES[c.act] ?? '';
       const clip = av.char === 'groom' && c.act === POP ? 'CorkSpray' : name && moves[name];

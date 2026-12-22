@@ -246,6 +246,63 @@ const MADE = {
         for (const side of ['L', 'R']) p.curl(`Whip.${side}`, -0.24 + 0.08 * Math.sin(a * 2));
       },
     },
+    // over a mustard pool (its last 0.8 s after the sim's wind-up of 1.2): rears
+    // back swallowing, then its whole face goes down into it and it heaves
+    Sour: {
+      from: 'Idle',
+      len: 2,
+      pose(p, t) {
+        const up = ramp(t, 0, 0.45) * (1 - ramp(t, 0.6, 0.85));
+        const down = ramp(t, 0.6, 0.9) * (1 - ramp(t, 1.55, 2));
+        const heave = Math.sin(t * 24) * down;
+        p.lift('Core', 0.14 * up - 0.3 * down + 0.05 * heave);
+        p.turn('Core', -0.12 * up + 0.4 * down);
+        p.turn('Crown', -0.55 * up + 0.95 * down + 0.08 * heave, Math.sin(t * 9) * 0.25 * down);
+        p.turn('Jaw', -0.1 * up + 0.85 * down);
+        for (const n of [0, 1, 2]) p.arms(`Stride${n}`, 0.22 * down, 0, -0.2 * down);
+        for (const a of ARMS) p.arms(a, 0.5 * up - 0.45 * down, 0.45 * up - 0.5 * down, 0, (s) => 0.05 * s * heave);
+        for (const side of ['L', 'R']) p.curl(`Whip.${side}`, -0.22 * up + 0.3 * down);
+      },
+    },
+    // on its way back to one: flat out low, head swinging, arms hauling it along
+    Stalk: {
+      from: 'Walk',
+      len: 32 / 24,
+      pose(p, t) {
+        const a = (TAU * t) / (32 / 24);
+        p.lift('Core', -0.3 + 0.06 * Math.sin(a * 2));
+        p.turn('Core', 0.42, 0, 0.12 * Math.sin(a));
+        for (const n of [0, 1, 2]) p.arms(`Stride${n}`, 0.2, 0, -0.18);
+        p.turn('Crown', 0.12, 0.5 * Math.sin(a), 0.12 * Math.cos(a));
+        p.turn('Jaw', 0.15 + 0.12 * Math.sin(a * 2));
+        for (const [side, s] of [['L', 1], ['R', -1]]) {
+          const g = Math.sin(a + (s > 0 ? 0 : Math.PI));
+          for (const arm of ['Snare', 'Lash']) {
+            p.turn(`${arm}.${side}.00`, 0, -s * (0.75 + 0.35 * g), -s * 0.45);
+            p.curl(`${arm}.${side}`, 0, -s * 0.12 * g, -s * 0.06);
+          }
+          p.curl(`Whip.${side}`, 0.2 + 0.1 * g);
+        }
+      },
+    },
+    // a green one down: it swells up, arms out, and shows it off
+    Gloat: {
+      from: 'Idle',
+      len: 1.5,
+      pose(p, t) {
+        const dip = ramp(t, 0, 0.15) * (1 - ramp(t, 0.2, 0.4));
+        const k = ramp(t, 0.22, 0.42) * (1 - ramp(t, 1.15, 1.5));
+        const j = Math.sin(t * 40) * k;
+        p.lift('Core', -0.15 * dip + 0.2 * k);
+        p.turn('Crown', 0.3 * dip - 0.5 * k + 0.03 * j, 0, 0.04 * j);
+        p.turn('Jaw', 0.8 * k);
+        for (const [n, a] of ARMS.entries()) {
+          p.arms(a, 0.75 * k - 0.3 * dip, -0.55 * k + 0.4 * dip, 0, (s) => s * 0.04 * j);
+          for (const [side, s] of [['L', 1], ['R', -1]]) p.curl(`${a}.${side}`, -0.1 * k, s * 0.16 * k, s * (0.12 + 0.03 * n) * k);
+        }
+        for (const side of ['L', 'R']) p.curl(`Whip.${side}`, -0.26 * k + 0.04 * j);
+      },
+    },
     // hungry: swaying, chomping at nothing, arms pawing at its own mouth
     Beg: {
       from: 'Idle',

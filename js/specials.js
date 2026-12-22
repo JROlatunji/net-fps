@@ -63,7 +63,8 @@ export const FRANKEN_MOVES = {
   chase: 4.2, // m/s after the clean ones (its walk's 2.2 the rest of the time)
   leash: 8, // m from its spot it goes while it brawls
   hungry: 45, // s it waits to be fed before it eats a tier of the cake
-  sick: { t: 6, more: 0.5, max: 10 }, // s doubled over, and for each yellow one past enough
+  sick: { t: 6, more: 0.5, max: 10, lose: 0.4 }, // (lose: this much of its bar gone in one go, and it gets up early)
+  // (t, max: s doubled over; more: for each yellow one past enough)
   rise: { dmg: 35, r: 5.5, warn: 1.5 }, // it comes up swinging
 };
 // how many yellow hotdogs make it sick
@@ -422,6 +423,7 @@ function franken(h, i, ctx, target, dist, sameLevel) {
     swallow(n);
     if (!s.warned) s.t = Math.min(s.left, s.t + n[2] * M.sick.more); // (once it's getting up, it's getting up)
     s.left -= dt;
+    if (!s.warned && s.sickAt - h.hp[i] > max * M.sick.lose) s.t = Math.min(s.t, M.rise.warn);
     if (!s.warned && s.t <= M.rise.warn) {
       s.warned = true;
       events.push({ k: 'massrise', id, x: at.x, y: at.y, z: at.z });
@@ -514,6 +516,7 @@ function franken(h, i, ctx, target, dist, sameLevel) {
   // enough mustard down: sick
   if (s.ph === MASS.HUNGRY && s.fed >= enough(clean.length)) {
     s.left = M.sick.max;
+    s.sickAt = h.hp[i];
     s.warned = false;
     calm();
     phase(MASS.SICK, M.sick.t);

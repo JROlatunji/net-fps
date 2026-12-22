@@ -500,13 +500,15 @@ export class Scenery {
     const acid = this.poolKit(['#77831c', '#5f6c19', '#8b9524', '#4f5b17'], ['#5a6718', '#333c10', '#23290c'], ['#eef0a8', '#c9d154', '#a0ad30', '#66731e', '#2f370f']);
     const mustard = this.poolKit(['#e0a008', '#c98a04', '#f2b81a', '#b87a02'], ['#d39408', '#8a5502', '#5f3a02'], ['#fff2a0', '#ffd83a', '#f0ae10', '#b87a04', '#6b4302']);
     this.poolKits = [acid, mustard];
-    this.pools = Array.from({ length: MAX_HAZARDS }, () => {
+    const pool = () => {
       const m = new THREE.Mesh(acid.geo, acid.mat);
       m.visible = false;
       m.frustumCulled = false;
       this.scene.add(m);
       return m;
-    });
+    };
+    this.pools = Array.from({ length: MAX_HAZARDS }, pool);
+    this.covers = Array.from({ length: MAX_HAZARDS }, pool); // (a new colour, spreading over the old: drawPool)
   }
 
   // One colour of pool: its surface, and the bubbles for every one of them
@@ -550,17 +552,30 @@ export class Scenery {
 
   // One pool for this frame (from its place and age alone, so it looks the
   // same for everyone): it spreads out of the burst, bubbles, and drains away
-  drawPool(slot, x, y, z, r, age, left, yellow = false) {
+  drawPool(slot, x, y, z, r, age, left, yellow = false, dt = 0) {
     const kit = this.poolKits[yellow ? 1 : 0];
     const k = Math.min(1, age / 0.35);
     const size = r * (1 - (1 - k) * (1 - k)) * Math.min(1, left / 0.6);
     const seed = Math.abs(Math.sin(x * 12.99 + z * 78.23)) * 1000;
     const m = this.pools[slot];
-    m.geometry = kit.geo;
+    // turned from one to the other: the new colour spreads out over the old
+    if (m.userData.at !== seed) Object.assign(m.userData, { at: seed, kit, was: null, t: 0 });
+    else if (m.userData.kit !== kit) Object.assign(m.userData, { was: m.userData.kit, kit, t: 0 });
+    m.userData.t += dt;
+    const over = this.covers[slot];
+    const spread = m.userData.was ? Math.min(1, m.userData.t / 0.7) : 1;
+    m.geometry = spread < 1 ? m.userData.was.geo : kit.geo;
     m.visible = size > 0.01;
+    over.visible = m.visible && spread < 1;
     m.position.set(x, y + slot * 0.0015, z);
     m.rotation.y = seed;
     m.scale.set(size * (1 + Math.sin(age * 2.6) * 0.02), 1, size * (1 + Math.cos(age * 2.1) * 0.02));
+    if (over.visible) {
+      over.geometry = kit.geo;
+      over.position.copy(m.position).y += 0.012;
+      over.rotation.copy(m.rotation);
+      over.scale.copy(m.scale).multiplyScalar(1 - (1 - spread) ** 2);
+    }
     const put = (bx, by, bz, w, h) => {
       _bubble.position.set(bx, by, bz);
       _bubble.scale.set(w, h, w);
@@ -765,7 +780,7 @@ export class Scenery {
     for (let n = 0; n < MAX_HAZARDS; n++) {
       const slot = this.hz[n];
       const o = n * 7;
-      this.pools[n].visible = slot.safe.visible = slot.ring.visible = slot.disc.visible = false;
+      this.pools[n].visible = this.covers[n].visible = slot.safe.visible = slot.ring.visible = slot.disc.visible = false;
       if (o >= hz.length) continue;
       const [code, x, y, z, r, t, life] = hz.slice(o, o + 7);
       const X = x / 100;
@@ -773,7 +788,7 @@ export class Scenery {
       const Z = z / 100;
       const R = r / 100;
       const left = life > 0 ? t / life : 0; // 1 → 0
-      if (code === 1 || code === 6 || code === 7) this.drawPool(n, X, Y, Z, R, (life - t) / 1000, t / 1000, code === 7); // acid: the bomber's, Shub-Dogoth's (or mustard)
+      if (code === 1 || code === 6 || code === 7) this.drawPool(n, X, Y, Z, R, (life - t) / 1000, t / 1000, code === 7, dt); // acid: the bomber's, Shub-Dogoth's (or mustard)
       else if (code === 3 || code === 4) { // The Don calls a hit.
         slot.safe.visible = true;
         slot.safe.scale.setScalar(code === 3 ? 0.35 : 1);

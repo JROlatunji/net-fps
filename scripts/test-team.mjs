@@ -106,11 +106,11 @@ function leave(w) {
     h.hp[i] -= 1000;
     run(TICK);
     const top = m.top;
-    assert.ok(top < max - 390 && top > max - 450, 'part of the damage lingers: ' + (max - top));
+    assert.ok(top < max - 290 && top > max - 330, 'part of the damage lingers: ' + (max - top));
     assert.equal(worldEntities(w)['d:0'].boss[11], Math.ceil(top));
     run(5);
     alone();
-    assert.ok(m.top < top - 100 && m.top > h.hp[i], 'and drains away');
+    assert.ok(m.top < top - 40 && m.top > h.hp[i], 'and drains away');
     for (let n = 0; n < 5; n++) {
       hungry();
       const g = dog(33, -8);

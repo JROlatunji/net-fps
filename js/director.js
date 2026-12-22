@@ -1480,12 +1480,13 @@ export function packDirector(world) {
     boss = i >= 0 ? [Math.ceil(world.horde.hp[i]), max, d.stage === 'franken' ? 1 : 0] : [0, max, d.stage === 'franken' ? 1 : 0];
     // Shub-Dogoth: its phase, the corner it's on, the one it's looking at
     // (rearing) and the safe one, the one it flooded last, s left, how full its
-    // gut is (0 to 1), how far off sick (0 to 1), how far up it can heal (health)
+    // gut is (0 to 1), how far off sick (0 to 1), how far up it can heal (health),
+    // and whether it's on its way back to a mustard pool
     const m = world.horde.mass;
     if (d.stage === 'franken' && m) {
       const clean = [...world.players.values()].filter((p) => !p.sauce).length;
       const full = FRANKEN_MOVES.gut * Math.max(1, clean);
-      boss.push(m.ph, m.corner, m.aim, m.safe, m.from, Math.round(m.t * 10) / 10, Math.round(Math.min(1, m.gut / full) * 100) / 100, Math.round(Math.min(1, m.fed / enough(clean)) * 100) / 100, boss[0] > 0 ? Math.ceil(Math.min(max, m.top)) : 0);
+      boss.push(m.ph, m.corner, m.aim, m.safe, m.from, Math.round(m.t * 10) / 10, Math.round(Math.min(1, m.gut / full) * 100) / 100, Math.round(Math.min(1, m.fed / enough(clean)) * 100) / 100, boss[0] > 0 ? Math.ceil(Math.min(max, m.top)) : 0, m.back ? 1 : 0);
     }
   }
   const run = world.run;
