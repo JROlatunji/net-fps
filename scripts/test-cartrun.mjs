@@ -7,6 +7,8 @@ import assert from 'node:assert/strict';
 import { STEP_DT, TICK, addPlayer, applyInput, createWorld, parseInput, tickWorld, worldEntities } from '../js/sim.js';
 import { saucePlan } from '../js/director.js';
 import { Bot } from '../js/bot.js';
+import { clearHorde } from '../js/horde.js';
+import { BOXES, TAXI, cabLane, cartLane } from '../js/level1.js';
 // (cast.js's ids, without three.js)
 const PLAYER_IDS = ['maid', 'flower', 'ring', 'bartender', 'ex', 'groom', 'manager', 'crasher', 'bestman', 'photo', 'caterer', 'dj'];
 
@@ -43,15 +45,19 @@ console.log('Sauce plans match the table for 2 to 16 players');
     tickWorld(w, TICK);
   }
   const c = w.cart;
-  Object.assign(c, { x: -0.9, z: 20 }); // in the southbound lane
+  Object.assign(c, { x: cabLane(20).x, z: 20 }); // in the cabs' way
   w.taxis.length = 0;
-  w.taxis.push({ x: -0.9, z: 0, dir: 1, honkT: 0 });
+  w.taxis.push({ x: cabLane(0).x, z: 0, dir: 1, honkT: 0 });
   const before = c.hp;
   let inside = 0;
   for (let i = 0; i < 120; i++) {
     for (const p of w.players.values()) Object.assign(p.m, { x: 4, y: 0, z: 30 }); // (nobody near: it stays put)
     tickWorld(w, TICK);
-    for (const t of w.taxis) if (Math.abs(c.x - t.x) < 0.95 + 0.9 - 0.01 && Math.abs(c.z - t.z) < 2.2 + 0.9 - 0.01) inside++;
+    for (const t of w.taxis) {
+      const s = cabLane(t.z).slope;
+      const n = Math.hypot(1, s);
+      if (Math.abs((c.x - t.x - (c.z - t.z) * s) / n) < 0.95 + 0.9 - 0.01 && Math.abs(((c.x - t.x) * s + c.z - t.z) / n) < 2.2 + 0.9 - 0.01) inside++;
+    }
   }
   assert.equal(before - c.hp, 430, 'a cab takes three tiers');
   assert.equal(inside, 0, 'the cart is never inside a cab');
@@ -72,8 +78,10 @@ console.log('Sauce plans match the table for 2 to 16 players');
         tickWorld(w, TICK);
       }
       const c = w.cart;
-      Object.assign(c, { x: 0, z: 20, yaw: 0 });
-      Object.assign(p.m, { x: 0, y: 0, z: 21.5 });
+      tickWorld(w, TICK);
+      w.run.next = w.run.plan.length; // (no checkpoints)
+      Object.assign(c, { x: 0, z: -19, yaw: 0 }); // (in the open)
+      Object.assign(p.m, { x: 0, y: 0, z: -17.5 });
       Object.assign(b.m, { x: 4, y: 0, z: 30 });
       const go = (f, s) => {
         w.taxis.length = 0;
@@ -97,6 +105,76 @@ console.log('Sauce plans match the table for 2 to 16 players');
     }
   }
   console.log('Steering: cart and pusher go the way they steer');
+}
+
+// The roadblocks: the cart can't go through anything solid, or straight up the
+// street from any starting x; round them it can. And cabs don't clip them.
+const inCart = (x, z) => {
+  let deep = 0;
+  for (const b of BOXES) {
+    if (b.gate || b.min.y > 1.3 || b.max.y < 0.2) continue;
+    const dx = x - Math.max(b.min.x, Math.min(b.max.x, x));
+    const dz = z - Math.max(b.min.z, Math.min(b.max.z, z));
+    deep = Math.max(deep, 0.9 - Math.hypot(dx, dz));
+  }
+  return deep;
+};
+{
+  const push = (x, steer) => {
+    const w = createWorld({ seed: 3, startCp: 1 });
+    const p = addPlayer(w, 'a', undefined, 'groom');
+    const b = addPlayer(w, 'b', undefined, 'dj');
+    for (let i = 0; i < 400 && w.dir.wait >= 0; i++) {
+      for (const q of w.players.values()) Object.assign(q.m, { x: 0, y: 0, z: 42.8 });
+      tickWorld(w, TICK);
+    }
+    const c = w.cart;
+    tickWorld(w, TICK);
+    w.run.next = w.run.plan.length;
+    Object.assign(c, { x, z: 36, yaw: 0 });
+    Object.assign(p.m, { x, y: 0, z: 37.5 });
+    let deep = 0;
+    let crossed = 0;
+    let side = Math.sign(x) || 1;
+    let i = 0;
+    for (; i < 100 / TICK && w.dir.stage === 'block'; i++) {
+      w.taxis.length = 0;
+      clearHorde(w.horde);
+      c.hp = 1000;
+      p.c.hp = b.c.hp = 150;
+      Object.assign(b.m, { x: 0, y: 0, z: 42 });
+      applyInput(w, 'a', parseInput({ f: 1, s: steer ? Math.max(-1, Math.min(1, cartLane(c.z) - c.x)) : 0, yaw: 0, pitch: 0, use: true, dt: TICK }));
+      tickWorld(w, TICK);
+      deep = Math.max(deep, inCart(c.x, c.z));
+      if (Math.abs(c.x) > 1 && Math.sign(c.x) !== side) {
+        crossed++;
+        side = Math.sign(c.x);
+      }
+    }
+    return { stage: w.dir.stage, z: c.z, deep, crossed, t: i * TICK };
+  };
+  for (let x = -5; x <= 5; x += 1) {
+    const r = push(x, false);
+    assert.equal(r.stage, 'block', `straight up the street at x ${x} is blocked`);
+    assert.ok(r.deep < 0.01, `never inside anything (x ${x}: ${r.deep})`);
+  }
+  const r = push(-3.2, true);
+  assert.equal(r.stage, 'franken', 'round the roadblocks it gets through');
+  assert.ok(r.deep < 0.01, 'never inside anything: ' + r.deep);
+  assert.ok(r.crossed >= 5, 'it crosses the street: ' + r.crossed);
+  let clip = 0;
+  for (let z = TAXI.z0; z <= TAXI.z1; z += 0.05) {
+    const { x, slope } = cabLane(z);
+    const n = Math.hypot(1, slope);
+    for (let u = -TAXI.halfL; u <= TAXI.halfL; u += 0.1)
+      for (const v of [-TAXI.halfW, TAXI.halfW]) {
+        const px = x + (u * slope + v) / n;
+        const pz = z + (u - v * slope) / n;
+        for (const b of BOXES) if (!b.gate && b.min.y < 1.4 && b.max.y > 0.2 && px > b.min.x && px < b.max.x && pz > b.min.z && pz < b.max.z) clip = Math.max(clip, Math.min(px - b.min.x, b.max.x - px, pz - b.min.z, b.max.z - pz)), globalThis.CLIP = [z, b.kind, b.min.x, b.min.z];
+      }
+  }
+  assert.ok(clip < 0.05, 'cabs clear the wrecks: ' + clip + ' ' + globalThis.CLIP);
+  console.log(`Roadblocks: no way straight up; ${r.crossed} crossings, ${r.t.toFixed(0)} s of pushing from the first`);
 }
 
 function run(n) {
@@ -131,6 +209,7 @@ function run(n) {
       acc -= TICK;
       tickWorld(world, TICK);
     }
+    if (world.dir.stage === 'block' && world.cart) assert.ok(inCart(world.cart.x, world.cart.z) < 0.01, `the cart's inside something at ${world.cart.x}, ${world.cart.z}`);
     if (world.dir.stage === 'franken' && view['d:0'].boss) bossLow = Math.min(bossLow, view['d:0'].boss[0]);
     for (const e of world.log) {
       if (e.seq <= seen) continue;

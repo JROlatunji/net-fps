@@ -3,13 +3,14 @@ import { localSession, addPlayer, worldEntities } from '../js/sim.js';
 import { stepCombat, stepFields, POP } from '../js/combat.js';
 import { spawnHotdog, FRANK, FROZEN, packHorde } from '../js/horde.js';
 import { roles, champagne } from '../js/party.js';
+const OPEN = -46; // m up the street, clear of the roadblocks
 function setup(char) {
   const { world: w } = localSession({ char, startCp: 1 });
   const p = w.players.get('solo'),
     c = p.c,
     h = w.horde;
-  Object.assign(p.m, { x: 0, y: 0, z: 29, yaw: 0 });
-  const add = (z, x = 0) => spawnHotdog(h, FRANK, { kind: 'walk', x, y: 0, z, spread: 0, yaw: 0 }, false, w.rand);
+  Object.assign(p.m, { x: 0, y: 0, z: 29 + OPEN, yaw: 0 });
+  const add = (z, x = 0) => spawnHotdog(h, FRANK, { kind: 'walk', x, y: 0, z: z + OPEN, spread: 0, yaw: 0 }, false, w.rand);
   const tick = (n, input = {}) => {
     for (let i = 0; i < n; i++) stepCombat(w, p, { atk: false, sw: 0, q: 0, cg: 0, yaw: 0, pitch: 0, dt: 1 / 60, ...input });
   };

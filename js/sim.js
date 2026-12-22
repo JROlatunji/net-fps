@@ -240,10 +240,23 @@ export function createWorld({ seed = 1, hordeTarget = 0, startCp = -1, readable 
 function spot(at, n) {
   const side = [0, 1.2, -1.2, 2.1, -2.1, 0.6, -0.6, -1.65][n % 8];
   const back = Math.floor(n / 8) * (at === CHECKPOINTS[2] ? 0.5 : 1.2);
-  return {
-    x: at.x + Math.cos(at.yaw ?? 0) * side + Math.sin(at.yaw ?? 0) * back,
-    z: at.z - Math.sin(at.yaw ?? 0) * side + Math.cos(at.yaw ?? 0) * back,
+  const x = at.x + Math.cos(at.yaw ?? 0) * side + Math.sin(at.yaw ?? 0) * back;
+  const z = at.z - Math.sin(at.yaw ?? 0) * side + Math.cos(at.yaw ?? 0) * back;
+  // (not inside a wreck: the nearest clear spot to it)
+  const y = at.y ?? 0;
+  const clear = (x, z) => {
+    let ok = true;
+    eachBox(x - 0.4, z - 0.4, x + 0.4, z + 0.4, (b) => (b.max.y > y + 0.2 && b.min.y < y + 1.7 ? !(ok = false) : false));
+    return ok;
   };
+  if (clear(x, z)) return { x, z };
+  for (let r = 0.5; r <= 4; r += 0.5) {
+    for (let k = 0; k < 8; k++) {
+      const a = (k * Math.PI) / 4;
+      if (clear(x + Math.sin(a) * r, z + Math.cos(a) * r)) return { x: x + Math.sin(a) * r, z: z + Math.cos(a) * r };
+    }
+  }
+  return { x, z };
 }
 
 // char: their wedding party character (the Groom plays his own way, combat.js FIZZ)

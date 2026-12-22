@@ -18,6 +18,7 @@
 // with NODE_PATH pointing at the global node_modules (e.g.
 // NODE_PATH=/opt/node22/lib/node_modules npm test).
 
+import { roles } from '../js/party.js';
 import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
 import { mkdirSync, readFileSync, existsSync, writeFileSync } from 'node:fs';
@@ -318,8 +319,8 @@ try {
     const asked = await page.evaluate(() => window.__game.swapCount);
     await page.tap('[data-touch="swap"]');
     await sleep(300);
-    const special = await page.evaluate(() => ({ n: window.__game.swapCount, label: document.querySelector('[data-touch="swap"]').textContent }));
-    check('phone: Special', special.n === asked + 1 && special.label === 'Pop', `${asked} → ${special.n}, "${special.label}"`);
+    const special = await page.evaluate(() => ({ n: window.__game.swapCount, role: window.__game.combat.role, label: document.querySelector('[data-touch="swap"]').textContent }));
+    check('phone: Special', special.n === asked + 1 && roles[special.role]?.[1] === special.label, `${asked} → ${special.n}, "${special.label}"`);
 
     await page.tap('[data-touch="pause"]');
     await sleep(200);

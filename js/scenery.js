@@ -11,7 +11,7 @@ import { TEAM_COLOR, tierCount } from './team.js';
 // merged per material, so the whole level is a few dozen draw calls.
 
 import * as THREE from 'three';
-import { BLOCK_CART, BOTTLES, BOXES, DECOR, GROUNDS, PICKUPS, TORCH } from './level1.js';
+import { BLOCK_CART, BOTTLES, BOXES, DECOR, GROUNDS, PICKUPS, TORCH, cabLane } from './level1.js';
 import * as models from './models.js';
 import { DEATH, EMERGE } from './director.js';
 import { MASS } from './horde.js';
@@ -868,7 +868,7 @@ export class Scenery {
       t.visible = i * 3 < tx.length;
       if (!t.visible) return;
       t.position.set(tx[i * 3] / 100, 0, tx[i * 3 + 1] / 100);
-      t.rotation.y = tx[i * 3 + 2] > 0 ? Math.PI : 0;
+      t.rotation.y = (tx[i * 3 + 2] > 0 ? Math.PI : 0) + Math.atan(cabLane(tx[i * 3 + 1] / 100).slope);
     });
 
     // hazards: code, x, y, z (cm), r (cm), t, life (ms)

@@ -3,7 +3,7 @@ import { localSession } from '../js/sim.js';
 
 const walk = localSession({ explore: true });
 const player = walk.world.players.get('solo');
-for (const [x,z] of [[0,37],[0,-2.8],[-8.6,-2.8]]) {
+for (const [x,z] of [[0,37],[3,34],[3,29],[-3,26.5],[-3,22],[3,19.5],[3,15],[-3,12.5],[-3,8],[3,5.5],[3,1],[0,-2.8],[-8.6,-2.8]]) {
   for (let frame=0;frame<900;frame++) {
     const m=player.m;
     if (Math.hypot(x-m.x,z-m.z)<.14) break;

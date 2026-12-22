@@ -20,7 +20,7 @@
 
 import { BOTTLE, CORK_GUN, FIZZ } from './combat.js';
 import { BOSS, CLIMBING, FRANKEN, MASS, PACKED, POISONED, SHIELD, STAGGERED, WINDING } from './horde.js';
-import { BOTTLES, CORNERS, PICKUPS } from './level1.js';
+import { BOTTLES, CORNERS, PICKUPS, cabLane, cartLane } from './level1.js';
 import { nextStep } from './nav.js';
 import { clearLine } from './geo.js';
 import { addPlayer, applyInput, parseInput, removePlayer, spawnState, worldEntities } from './sim.js';
@@ -177,14 +177,24 @@ export class Bot {
     const cartAt = d.cart ? { x: d.cart[0] / 100, z: d.cart[2] / 100 } : null;
     // (v.noPush: a bot that leaves the cart to you: BotTeam.step)
     // (nobody to cover it: it lets go and fights whatever's come close)
-    const cover = !(v.team?.length > 1) && nearD < (c.push ? 4 : 6);
+    const cover = !(v.team?.length > 1) && nearD < (c.push ? 4 : 6) && clearLine(me.x, me.y + 1, me.z, near.x, near.y + 1, near.z); // (not one through a wall)
     if (d.st === 'block' && !d.sf && cartAt && !c.sauce && !v.noPush && !cover && (c.push || (!d.op && Math.hypot(cartAt.x - me.x, cartAt.z - me.z) < 2.4))) out.use = true;
     if (c.push && cartAt && !v.noPush && !cover) {
-      // pushing: up the block on the west side of the road, out of the cabs' lanes (x -1.9 to 1.9)
+      // pushing: up the block, round each roadblock by its open side
       this.yaw = 0;
       out.yaw = 0;
       out.f = 1;
-      out.s = Math.max(-1, Math.min(1, (-3.2 - cartAt.x) * 0.8));
+      out.s = Math.max(-1, Math.min(1, (cartLane(cartAt.z) - cartAt.x) * 0.8));
+      // a cab coming: off to the nearer side of its way through, till it's gone by
+      const lane = cabLane(cartAt.z).x;
+      for (let n = 0; n < (d.tx?.length ?? 0); n += 3) {
+        const ahead = (cartAt.z - d.tx[n + 1] / 100) * d.tx[n + 2];
+        if (ahead < -4 || ahead > 32) continue;
+        const off = cartAt.x - lane;
+        const side = Math.abs(lane) > 1 ? Math.sign(lane) : Math.sign(off) || 1;
+        out.f = 0;
+        out.s = Math.abs(off) > 2.3 ? 0 : Math.sign(off) && Math.abs(off) > 0.9 ? Math.sign(off) : side;
+      }
       return out;
     }
     if (d.hold && atGoal) {

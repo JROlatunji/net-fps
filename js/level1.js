@@ -371,9 +371,41 @@ ground('shopfloor', -14, -9.5, -7.7, -7.4, 0.001);
 export const BREAKER = { x: -17.4, y: BASEMENT_Y, z: -3, reach: 1.8, hold: 14 };
 
 // street furniture, parked cars, Bryce's couch on the sidewalk
-box('car', -3.7, -1.8, 0, 1.45, 24, 28.4, { style: 0 });
-box('car', 1.8, 3.7, 0, 1.45, 4, 8.4, { style: 1 });
-box('car', -3.7, -1.8, 0, 1.45, -12, -7.6, { style: 0 });
+// The roadblocks: wrecks and rubbish from one side's buildings to past the
+// middle of the road, left and right in turn, so the cart has to cross the
+// street at each (the Groom, Dec 22). Each sits between two sauce stands, clear
+// of the alley mouths; none stands in Shub-Dogoth's arena. NOT approved.
+// (gap: the side that's open, +1 east, -1 west)
+export const ROADBLOCKS = [
+  { z: 31.3, gap: 1 },
+  { z: 24.4, gap: -1 },
+  { z: 17.4, gap: 1 },
+  { z: 10.4, gap: -1 },
+  { z: 3.55, gap: 1 },
+];
+box('car', -3.4, 1, 0, 1.45, 30.35, 32.25, { look: 'sedan' });
+box('dumpster', -5.6, -3.5, 0, 1.3, 30.6, 31.9);
+box('trash', -7, -5.7, 0, 0.9, 30.6, 31.9);
+box('car', -1, 3.4, 0, 1.45, 23.45, 25.35, { look: 'car' });
+box('crates', 3.5, 4.7, 0, 1.2, 23.8, 25);
+box('crates', 4.8, 5.8, 0, 0.9, 23.9, 24.9);
+box('trash', 5.8, 7, 0, 0.8, 23.8, 25);
+box('couch', -1, 1, 0, 0.85, 16.9, 17.9, { style: 1 }); // somebody's moving day
+box('mbox', -2, -1.1, 0, 0.9, 17, 17.9);
+box('fridge', -3, -2.1, 0, 1.8, 17, 17.9);
+box('bed', -5.2, -3.1, 0, 0.7, 16.7, 18.1);
+box('mbox', -6, -5.3, 0, 0.8, 17, 17.8);
+box('trash', -7, -6, 0, 0.8, 16.9, 17.9);
+box('car', -1, 3.4, 0, 1.45, 9.45, 11.35, { look: 'van' });
+box('dumpster', 3.5, 5.6, 0, 1.3, 9.7, 11);
+box('trash', 5.7, 7, 0, 0.9, 9.8, 11);
+box('dumpster', -1.1, 1, 0, 1.3, 2.95, 4.15);
+box('crates', -2.3, -1.2, 0, 1.1, 3, 4.1);
+box('crates', -3.5, -2.4, 0, 0.9, 3, 4.1);
+box('trash', -4.9, -3.6, 0, 0.9, 2.9, 4.2);
+box('crates', -6, -5, 0, 1, 3.05, 4.05);
+box('trash', -7, -6.1, 0, 0.8, 3, 4.1);
+box('car', -3.7, -1.8, 0, 1.45, -12, -7.6, { look: 'van' });
 box('car', 1.8, 3.7, 0, 1.45, -30, -25.6, { style: 0 });
 box('couch', 4.8, 6.8, 0, 0.85, 41, 43, { style: 1, sign: 'couch' });
 // the regular cart guy's cart, out front (lengthwise along x; scenery.js
@@ -399,7 +431,27 @@ export const MANHOLES = [
 ];
 // taxis drive the block (north in the east lane, south in the west), gaps
 // between the parked cars; they honk and knock everything aside
-export const TAXI_LANES = [{ x: 0.9, dir: -1 }, { x: -0.9, dir: 1 }];
+// Cabs run both ways, one at a time, and swerve through the roadblocks' gaps:
+// where the road takes one at z, and how sharply it's turning there (dx/dz)
+const SWERVE = 2.25; // m off the middle of the road at a gap
+export function cabLane(z) {
+  const at = [...ROADBLOCKS.map((b) => [b.z, b.gap * SWERVE]), [-7.4, 0]]; // (then straight on, between the parked cars)
+  if (z >= at[0][0]) return { x: at[0][1], slope: 0 };
+  for (let i = 1; i < at.length; i++) {
+    const [z0, x0] = at[i - 1];
+    const [z1, x1] = at[i];
+    if (z < z1) continue;
+    const a = ((z0 - z) / (z0 - z1)) * Math.PI;
+    return { x: x0 + ((x1 - x0) * (1 - Math.cos(a))) / 2, slope: (-(x1 - x0) * Math.sin(a) * Math.PI) / (2 * (z0 - z1)) };
+  }
+  return { x: 0, slope: 0 };
+}
+// Which way to steer a cart at (x, z) to get it round the next roadblock: how
+// far across to be (well over, so a cab has room to pass)
+export function cartLane(z) {
+  const next = ROADBLOCKS.find((b) => z + 1.95 > b.z - 0.95);
+  return next ? next.gap * 4.3 : 0;
+}
 export const TAXI = { z0: -40, z1: 38, speed: 11, every: 9, halfW: 0.95, halfL: 2.2 };
 
 

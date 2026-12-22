@@ -2,9 +2,12 @@ import assert from 'node:assert/strict';
 import { applyInput, parseInput, addPlayer, createWorld, tickWorld, worldEntities, TICK } from '../js/sim.js';
 import { stepDirector, onEvent, cutscene, restartDirector } from '../js/director.js';
 import { DRINKING } from '../js/drinks.js';
-import { BOTTLES, CHECKPOINTS, ROOMS } from '../js/level1.js';
+import { BOTTLES, CHECKPOINTS, ROOMS, cartLane } from '../js/level1.js';
 import { jobs, tierCount, assignment } from '../js/team.js';
 import { clearHorde, damageHotdog, spawnHotdog, FRANK, FRANKEN, MASS } from '../js/horde.js';
+
+// up the block, round the roadblocks
+const steer = (w) => ({ f: 1, s: w.cart ? Math.max(-1, Math.min(1, cartLane(w.cart.z) - w.cart.x)) : 0, yaw: 0 });
 
 function party(size, cp = -1) {
   const w = createWorld({ startCp: cp });
@@ -156,7 +159,7 @@ for (let n = 1; n <= 16; n++) {
   const p = w.players.get('p15');
   move(p, ...jobs[4][1]);
   p.c.useHeld = true;
-  p.c.pushIn = { f: 1, s: 0, yaw: 0 }; // (pushing it straight up the block)
+  p.c.pushIn = steer(w);
   p.c.kd = 0;
   stepDirector(w, TICK);
   assert.ok(w.dir.progress > 0);
@@ -195,7 +198,7 @@ for (let n = 1; n <= 16; n++) {
   const p = w.players.get('p0');
   move(p, ...jobs[4][1]);
   p.c.useHeld = true;
-  p.c.pushIn = { f: 1, s: 0, yaw: 0 }; // (pushing it straight up the block)
+  p.c.pushIn = steer(w);
   p.c.kd = 0;
   for (let i = 0; i < 425; i++) stepDirector(w, TICK);
   assert.ok(w.dir.returning);
@@ -222,7 +225,7 @@ for (let n = 1; n <= 16; n++) {
   }
   assert.equal(w.cart.z, at);
   p.c.useHeld = true;
-  p.c.pushIn = { f: 1, s: 0, yaw: 0 }; // (pushing it straight up the block)
+  p.c.pushIn = steer(w);
   for (let i = 0; i < 6000 && d.stage !== 'regroup'; i++) {
     const boss = d.stage === 'franken' ? w.horde.id.indexOf(d.bossId) : -1;
     clearHorde(w.horde);
@@ -233,6 +236,8 @@ for (let n = 1; n <= 16; n++) {
     }
     p.c.kd = 0; // (knockdowns wear off in the sim, which this doesn't run: a taxi's would last for ever)
     if (w.cart) move(p, w.cart.x, w.cart.y, w.cart.z);
+    if (w.cart) p.c.pushIn = steer(w);
+    w.taxis.length = 0; // (it doesn't dodge)
     w.time += TICK;
     stepDirector(w, TICK);
     seen.push(...w.events.map((e) => e.k + ':' + (e.id ?? '')));
@@ -302,9 +307,10 @@ for (const n of [1, 2, 5, 9, 16]) {
   const seen = new Map();
   let hold = 0;
   for (let i = 0; i < 20000 && d.stage !== 'done'; i++) {
+    if (d.stage === 'block') w.taxis.length = 0; // (they don't dodge)
     for (const p of w.players.values()) {
       p.c.useHeld = true;
-      p.c.pushIn = { f: 1, s: 0, yaw: 0 }; // (pushing it straight up the block)
+      p.c.pushIn = steer(w);
       p.c.kd = 0;
       const a = d.tasks.find((t) => t.p < 1);
       if (d.wait >= 0) Object.assign(p.m, ROOMS[d.wait].out);

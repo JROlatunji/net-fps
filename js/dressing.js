@@ -42,7 +42,7 @@ export function dress(owner) {
       z = a.z + d / 2;
     let r = w < d ? pi / 2 : 0;
     if (kind === 'car') {
-      kind = box.style === 1 ? 'taxi' : a.z === -12 || a.x === -115 ? 'van' : a.x > 0 || a.x === -70 ? 'sedan' : 'car';
+      kind = box.look ? box.look : box.style === 1 ? 'taxi' : a.x === -115 ? 'van' : a.x > 0 || a.x === -70 ? 'sedan' : 'car';
       r = w > d ? pi / 2 : x > 0 ? pi : 0;
     }
     if (kind === 'breaker' || kind === 'fridge') r = pi / 2;
