@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
-  <link rel="stylesheet" href="css/style.css?v=96ed73243879">
+  <link rel="stylesheet" href="css/style.css?v=a7ebc91cd6c1">
 </head>
 <body>
   <canvas id="game"></canvas>
@@ -131,7 +131,6 @@
           <div class="guest-title"><span class="eyebrow"></span><h3></h3></div>
           <button class="move" data-move="attack"><small>Attack</small><strong></strong><span></span></button>
           <button class="move" data-move="special"><small>Special</small><strong></strong><span></span></button>
-          <p class="charge-tip"></p>
         </div>
         <footer>
           <button class="mode-card" data-action="solo">Solo <span>1 player</span></button>
@@ -321,7 +320,7 @@
           <div><span>Look</span><span><kbd>Mouse</kbd></span></div>
           <div><span>Light attack</span><span><kbd>Left click</kbd></span></div>
           <div><span>Heavy attack</span><span><kbd>Hold left click</kbd></span></div>
-          <div><span>Special · charge with hits, use at 3–10</span><span><kbd>R</kbd></span></div>
+          <div><span>Special · charge with hits</span><span><kbd>R</kbd></span></div>
           <div><span>Interact · hold at objectives · mash to break free</span><span><kbd>E</kbd></span></div>
           <div><span>Sprint</span><span><kbd>Shift</kbd></span></div>
           <div><span>Jump</span><span><kbd>Space</kbd></span></div>
@@ -332,10 +331,10 @@
           <div><span>Sprint</span><span><kbd>Stick all the way forward</kbd></span></div>
           <div><span>Look</span><span><kbd>Drag on the right</kbd></span></div>
           <div><span>Light / heavy</span><span><kbd>Tap / hold Attack</kbd></span></div>
-          <div><span>Special · ready at 3 charge</span><span>Tap above Attack</span></div>
+          <div><span>Special</span><span>Tap above Attack</span></div>
           <div><span>All roles · interact or escape</span><span>Hold or tap Attack</span></div>
           <div><span>All roles · pause</span><span>Two fingers on look area</span></div>
-          <div><span>Groom &amp; Best Man · over 10 bubbles</span><span>Bottle bursts · −25 HP</span></div>
+          <div><span>Groom &amp; Best Man · overfilled bottle</span><span>Bottle bursts · −25 HP</span></div>
         </div>
         <footer class="panel-foot">
           <span class="spacer"></span>
@@ -370,7 +369,7 @@
 
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <script>(()=>{const v='56486089857e';fetch('version.json?t='+Date.now(),{cache:'no-store'}).then((r)=>r.json()).then(({v:now})=>{const u=new URL(location.href);if(now&&now!==v&&u.searchParams.get('b')!==now){u.searchParams.set('b',now);location.replace(u)}}).catch(()=>{})})()</script>
-  <script type="module" src="js/main.js?v=262e10ec7d4d"></script>
+  <script>(()=>{const v='d84ba9248966';fetch('version.json?t='+Date.now(),{cache:'no-store'}).then((r)=>r.json()).then(({v:now})=>{const u=new URL(location.href);if(now&&now!==v&&u.searchParams.get('b')!==now){u.searchParams.set('b',now);location.replace(u)}}).catch(()=>{})})()</script>
+  <script type="module" src="js/main.js?v=f40295bb5989"></script>
 </body>
 </html>
