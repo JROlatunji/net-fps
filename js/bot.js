@@ -20,7 +20,7 @@
 
 import { BOTTLE, CORK_GUN, FIZZ } from './combat.js';
 import { BOSS, CLIMBING, FRANKEN, MASS, PACKED, POISONED, SHIELD, STAGGERED, WINDING } from './horde.js';
-import { BOTTLES, CORNERS, PICKUPS, cabLane, cartLane } from './level1.js';
+import { BOTTLES, CORNERS, PICKUPS, cartSteer } from './level1.js';
 import { nextStep } from './nav.js';
 import { clearLine } from './geo.js';
 import { addPlayer, applyInput, parseInput, removePlayer, spawnState, worldEntities } from './sim.js';
@@ -180,21 +180,14 @@ export class Bot {
     const cover = !(v.team?.length > 1) && nearD < (c.push ? 4 : 6) && clearLine(me.x, me.y + 1, me.z, near.x, near.y + 1, near.z); // (not one through a wall)
     if (d.st === 'block' && !d.sf && cartAt && !c.sauce && !v.noPush && !cover && (c.push || (!d.op && Math.hypot(cartAt.x - me.x, cartAt.z - me.z) < 2.4))) out.use = true;
     if (c.push && cartAt && !v.noPush && !cover) {
-      // pushing: up the block, round each roadblock by its open side
+      // pushing: up the clear sidewalk, and across when there's a gap in the cabs
       this.yaw = 0;
       out.yaw = 0;
-      out.f = 1;
-      out.s = Math.max(-1, Math.min(1, (cartLane(cartAt.z) - cartAt.x) * 0.8));
-      // a cab coming: off to the nearer side of its way through, till it's gone by
-      const lane = cabLane(cartAt.z).x;
-      for (let n = 0; n < (d.tx?.length ?? 0); n += 3) {
-        const ahead = (cartAt.z - d.tx[n + 1] / 100) * d.tx[n + 2];
-        if (ahead < -4 || ahead > 32) continue;
-        const off = cartAt.x - lane;
-        const side = Math.abs(lane) > 1 ? Math.sign(lane) : Math.sign(off) || 1;
-        out.f = 0;
-        out.s = Math.abs(off) > 2.3 ? 0 : Math.sign(off) && Math.abs(off) > 0.9 ? Math.sign(off) : side;
-      }
+      const cabs = [];
+      for (let n = 0; n < (d.tx?.length ?? 0); n += 3) cabs.push({ x: d.tx[n] / 100, z: d.tx[n + 1] / 100 });
+      const go = cartSteer(cartAt.x, cartAt.z, cabs, d.sig);
+      out.f = -go.z;
+      out.s = go.x;
       return out;
     }
     if (d.hold && atGoal) {

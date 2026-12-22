@@ -2,13 +2,12 @@ import assert from 'node:assert/strict';
 import { localSession, parseInput } from '../js/sim.js';
 import { spawnHotdog, FRANK, SHIELD, BRUISER, BOSS } from '../js/horde.js';
 import { stepCombat } from '../js/combat.js';
-const OPEN = -52; // m up the street, clear of the roadblocks
 function blast(loc, fizz = 10, wall = false) {
   const w = localSession({ char: 'groom', startCp: 1 }).world,
     p = w.players.get('solo'),
     h = w.horde;
-  Object.assign(p.m, wall ? { x: 6, y: 0, z: 54, yaw: -Math.PI / 2 } : { x: 0, y: 0, z: 36 + OPEN, yaw: 0 });
-  for (const [x, z, k = FRANK] of loc) spawnHotdog(h, k, { x, y: 0, z: wall ? z : z + OPEN, kind: 'walk', yaw: Math.PI }, false, w.rand);
+  Object.assign(p.m, wall ? { x: 6, y: 0, z: 54, yaw: -Math.PI / 2 } : { x: 0, y: 0, z: 36, yaw: 0 });
+  for (const [x, z, k = FRANK] of loc) spawnHotdog(h, k, { x, y: 0, z, kind: 'walk', yaw: Math.PI }, false, w.rand);
   p.c.fizz = fizz;
   for (let i = 0; i < 20; i++) stepCombat(w, p, parseInput({ dt: 1 / 60, sw: 1 }));
   return { h, n: w.events.find((e) => e.k === 'pop').n, kill: w.events.find((e) => e.k === 'kill') };

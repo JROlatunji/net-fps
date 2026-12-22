@@ -302,8 +302,8 @@ for (const [z0, z1] of [[-13, -8], [-8, -3]]) box('barricade', 20.5, 20.9, 0, 4,
 // parked cars, the dry way over a flooded corner: a jump gets a player onto
 // one (1.45 m), and hotdogs can't climb it (1.3 m)
 for (const [x0, x1, z0, z1, style] of [
-  [1.8, 3.7, -40.4, -36, 0], [9.5, 13.9, -39, -37.1, 0], // the laundromat
-  [1.8, 3.7, -14, -9.6, 0], [9.5, 13.9, -8.8, -6.9, 0], // the bodega
+  [3, 4.9, -40.4, -36, 0], [9.5, 13.9, -39, -37.1, 0], // the laundromat
+  [3, 4.9, -14, -9.6, 0], [9.5, 13.9, -8.8, -6.9, 0], // the bodega
   [30.4, 32.3, -12.4, -8, 0], [35.6, 37.5, -9.4, -5, 0], [23, 27.4, -8.6, -6.7, 0], // karaoke
   [30.4, 32.3, -39.4, -35, 0], [35.6, 37.5, -42, -37.6, 0], [23.6, 28, -39.6, -37.7, 0], // pizza
   [16, 20.4, -24, -22.1, 0], // the yard
@@ -371,50 +371,41 @@ ground('shopfloor', -14, -9.5, -7.7, -7.4, 0.001);
 export const BREAKER = { x: -17.4, y: BASEMENT_Y, z: -3, reach: 1.8, hold: 14 };
 
 // street furniture, parked cars, Bryce's couch on the sidewalk
-// The roadblocks: wrecks and rubbish from one side's buildings to past the
-// middle of the road, left and right in turn, so the cart has to cross the
-// street at each (the Groom, Dec 22). Each sits between two sauce stands, clear
-// of the alley mouths; none stands in Shub-Dogoth's arena. NOT approved.
-// (gap: the side that's open, +1 east, -1 west)
-export const ROADBLOCKS = [
-  { z: 31.3, gap: 1 },
-  { z: 24.4, gap: -1 },
-  { z: 17.4, gap: 1 },
-  { z: 10.4, gap: -1 },
-  { z: 3.55, gap: 1 },
+// Rubbish and wrecks along one sidewalk and then the other, never both and
+// never in the road, so the cart has to be pushed across the street, through
+// the cabs, to the clear side each time (the Groom, Dec 22: "block the
+// sidewalks not the road"). Each is long enough that going round it in the
+// road gets you hit. None stands in Shub-Dogoth's arena. NOT approved.
+// (side: -1 west, 1 east; z0 its north end, z1 its south)
+export const DEBRIS = [
+  { side: -1, z0: 30.5, z1: 38.5 },
+  { side: 1, z0: 19, z1: 27 },
+  { side: -1, z0: 7.5, z1: 15.5 },
+  { side: 1, z0: -4, z1: 4 },
 ];
-box('car', -3.4, 1, 0, 1.45, 30.35, 32.25, { look: 'sedan' });
-box('dumpster', -5.6, -3.5, 0, 1.3, 30.6, 31.9);
-box('trash', -7, -5.7, 0, 0.9, 30.6, 31.9);
-box('car', -1, 3.4, 0, 1.45, 23.45, 25.35, { look: 'car' });
-box('crates', 3.5, 4.7, 0, 1.2, 23.8, 25);
-box('crates', 4.8, 5.8, 0, 0.9, 23.9, 24.9);
-box('trash', 5.8, 7, 0, 0.8, 23.8, 25);
-box('couch', -1, 1, 0, 0.85, 16.9, 17.9, { style: 1 }); // somebody's moving day
-box('mbox', -2, -1.1, 0, 0.9, 17, 17.9);
-box('fridge', -3, -2.1, 0, 1.8, 17, 17.9);
-box('bed', -5.2, -3.1, 0, 0.7, 16.7, 18.1);
-box('mbox', -6, -5.3, 0, 0.8, 17, 17.8);
-box('trash', -7, -6, 0, 0.8, 16.9, 17.9);
-box('car', -1, 3.4, 0, 1.45, 9.45, 11.35, { look: 'van' });
-box('dumpster', 3.5, 5.6, 0, 1.3, 9.7, 11);
-box('trash', 5.7, 7, 0, 0.9, 9.8, 11);
-box('dumpster', -1.1, 1, 0, 1.3, 2.95, 4.15);
-box('crates', -2.3, -1.2, 0, 1.1, 3, 4.1);
-box('crates', -3.5, -2.4, 0, 0.9, 3, 4.1);
-box('trash', -4.9, -3.6, 0, 0.9, 2.9, 4.2);
-box('crates', -6, -5, 0, 1, 3.05, 4.05);
-box('trash', -7, -6.1, 0, 0.8, 3, 4.1);
-box('car', -3.7, -1.8, 0, 1.45, -12, -7.6, { look: 'van' });
-box('car', 1.8, 3.7, 0, 1.45, -30, -25.6, { style: 0 });
+const heap = (side, kind, z0, z1, h, extra) => box(kind, side < 0 ? -6.15 : 4.25, side < 0 ? -4.25 : 6.15, 0, h, z0, z1, extra);
+heap(-1, 'car', 34.1, 38.5, 1.45, { look: 'car' }); // a car up on the sidewalk
+heap(-1, 'trash', 32.6, 34, 0.8);
+heap(-1, 'dumpster', 30.5, 32.5, 1.3);
+heap(1, 'couch', 26, 27, 0.85, { style: 1 }); // somebody's moving day
+heap(1, 'mbox', 24.9, 25.9, 1);
+heap(1, 'bed', 22.6, 24.8, 0.7);
+heap(1, 'crates', 21.1, 22.5, 1.2);
+heap(1, 'trash', 19, 21, 0.9);
+heap(-1, 'crates', 14.1, 15.5, 1.1);
+heap(-1, 'car', 9.6, 14, 1.45, { look: 'van' });
+heap(-1, 'trash', 7.5, 9.5, 0.9);
+heap(1, 'dumpster', 2, 4, 1.3);
+heap(1, 'trash', 0.5, 1.9, 0.8);
+heap(1, 'car', -4, 0.4, 1.45, { look: 'sedan' });
+box('car', 3, 4.9, 0, 1.45, -30, -25.6, { style: 0 });
 box('couch', 4.8, 6.8, 0, 0.85, 41, 43, { style: 1, sign: 'couch' });
 // the regular cart guy's cart, out front (lengthwise along x; scenery.js
 // draws it, and him). Everyone gets to it and the intro plays out here.
 export const BLOCK_CART = { x: -3.2, y: 0, z: 41.8, near: 4.5 };
 box('blockcart', BLOCK_CART.x - 1.1, BLOCK_CART.x + 1.1, 0, 1.3, BLOCK_CART.z - 0.7, BLOCK_CART.z + 0.7, { gate: 'barriers' });
-box('newsbox', -6.6, -6, 0, 1.1, 12, 12.6);
 box('hydrant', 5.6, 6, 0, 0.8, -8, -7.6);
-box('trash', -6.7, -5.8, 0, 0.7, -20, -18.4);
+box('trash', -7, -6.25, 0, 0.7, -20, -18.4);
 box('newsbox', 6, 6.6, 0, 1.1, 30, 30.6);
 // the crosswalk and its signal: crossing the road anywhere else is jaywalking
 export const CROSSWALK = { z0: -1, z1: 2.5, cycle: 10 };
@@ -431,28 +422,11 @@ export const MANHOLES = [
 ];
 // taxis drive the block (north in the east lane, south in the west), gaps
 // between the parked cars; they honk and knock everything aside
-// Cabs run both ways, one at a time, and swerve through the roadblocks' gaps:
-// where the road takes one at z, and how sharply it's turning there (dx/dz)
-const SWERVE = 2.25; // m off the middle of the road at a gap
-export function cabLane(z) {
-  const at = [...ROADBLOCKS.map((b) => [b.z, b.gap * SWERVE]), [-7.4, 0]]; // (then straight on, between the parked cars)
-  if (z >= at[0][0]) return { x: at[0][1], slope: 0 };
-  for (let i = 1; i < at.length; i++) {
-    const [z0, x0] = at[i - 1];
-    const [z1, x1] = at[i];
-    if (z < z1) continue;
-    const a = ((z0 - z) / (z0 - z1)) * Math.PI;
-    return { x: x0 + ((x1 - x0) * (1 - Math.cos(a))) / 2, slope: (-(x1 - x0) * Math.sin(a) * Math.PI) / (2 * (z0 - z1)) };
-  }
-  return { x: 0, slope: 0 };
-}
-// Which way to steer a cart at (x, z) to get it round the next roadblock: how
-// far across to be (well over, so a cab has room to pass)
-export function cartLane(z) {
-  const next = ROADBLOCKS.find((b) => z + 1.95 > b.z - 0.95);
-  return next ? next.gap * 4.3 : 0;
-}
-export const TAXI = { z0: -40, z1: 38, speed: 11, every: 9, halfW: 0.95, halfL: 2.2 };
+// Two lanes of cabs down Broadway, both southbound (it's one way), so they
+// always come at you from in front. Between them they cover the road: only the
+// sidewalks are clear of them.
+export const TAXI_LANES = [1.8, -1.8];
+export const TAXI = { z0: -40, z1: 37, speed: 11, every: 3.5, halfW: 0.95, halfL: 2.2 }; // (every: s between cabs, the lanes in turn, NOT approved)
 
 
 // =============================================================================
@@ -608,6 +582,27 @@ export const CART_PATH = [
   { x: -156.5, z: -58.6 },
 ];
 export const CART = { hp: 1000, speed: 1.4, near: 6, radius: 0.9 };
+// How to steer a cart at (x, z) up the block when nobody's hands are on it, or
+// a bot's are: along the clear sidewalk, and over the road to the other one
+// when there's a gap in the cabs ([{ x, z }]; stopped: they're held at the
+// crosswalk). { x, z }: which way to go, -1 to 1
+export function cartSteer(x, z, cabs = [], stopped = false) {
+  const next = DEBRIS.find((b) => z + 1.95 > b.z0) ?? DEBRIS[DEBRIS.length - 1];
+  const to = -next.side;
+  const line = Math.max(-1, Math.min(1, to * 5 - x));
+  if (x * to > 3.7) return { x: line, z: -1 };
+  if (x * to > -3.6) return { x: to, z: 0 }; // (in the road: straight over)
+  // over there yet? (its rubbish passed, the pusher's end included)
+  if (DEBRIS.some((b) => b.side === to && z + 1.95 > b.z0 && z - 0.95 < b.z1)) return { x: Math.max(-1, Math.min(1, -to * 5 - x)), z: -1 };
+  for (const c of cabs) {
+    const hit = TAXI.halfW + CART.radius + 0.15;
+    const [a, b] = [-1, 1].map((k) => ((c.x - x) * to + k * hit) / CART.speed);
+    const long = TAXI.halfL + CART.radius + 0.4;
+    const late = stopped && c.z < CROSSWALK.z0 && z > CROSSWALK.z0 ? CROSSWALK.cycle / 2 : 0;
+    if (b > 0 && (z - long - c.z) / TAXI.speed < b && (z + long - c.z) / TAXI.speed + late > a) return { x: 0, z: 0 };
+  }
+  return { x: to, z: 0 };
+}
 
 // =============================================================================
 // 4. Canal St subway: the track bed at -7, the platform (a box) at -6

@@ -10,9 +10,9 @@ for (const role of [...Object.keys(roles), 'playtest']) {
   for (let q = FIZZ.min; q <= FIZZ.max; q++) {
     const { world: w } = localSession({ char: role, startCp: 1 });
     const h = w.horde, p = w.players.get('solo');
-    Object.assign(p.m, { x: 0, y: 0, z: -17, yaw: 0 });
+    Object.assign(p.m, { x: 0, y: 0, z: 29, yaw: 0 });
     const stats = specialStats(p.c.role, q);
-    const center = throws(role) ? -17 - (7 - 0.28) : -17;
+    const center = throws(role) ? 29 - (7 - 0.28) : 29;
     const target = (dist) => {
       const i = spawnHotdog(h, FRANK, { x: 0, z: center - dist, kind: 'walk' }, true, w.rand);
       h.hp[i] = 500; // survive even at full charge, so we can measure knockback

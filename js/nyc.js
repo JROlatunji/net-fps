@@ -128,7 +128,7 @@ export function buildBlock(scene) {
     }
   }
   for(const [z,name] of [[29,'BROADWAY'],[3,'W 42 ST'],[-33,'TIMES SQ']]){
-    box(5.95,1.75,z,.08,3.5,.08,iron);
+    box(6.35,1.75,z,.08,3.5,.08,iron);
     panel(5.68,3.26,z+.06,2.2,.52,0,name,'#135445','#f9f0d5');
     panel(5.68,2.72,z+.06,1.75,.42,0,'ONE WAY  >','#161820','#f2eddd');
   }

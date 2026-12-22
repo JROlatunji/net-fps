@@ -2,12 +2,15 @@ import assert from 'node:assert/strict';
 import { applyInput, parseInput, addPlayer, createWorld, tickWorld, worldEntities, TICK } from '../js/sim.js';
 import { stepDirector, onEvent, cutscene, restartDirector } from '../js/director.js';
 import { DRINKING } from '../js/drinks.js';
-import { BOTTLES, CHECKPOINTS, ROOMS, cartLane } from '../js/level1.js';
+import { BOTTLES, CHECKPOINTS, ROOMS, cartSteer } from '../js/level1.js';
 import { jobs, tierCount, assignment } from '../js/team.js';
 import { clearHorde, damageHotdog, spawnHotdog, FRANK, FRANKEN, MASS } from '../js/horde.js';
 
-// up the block, round the roadblocks
-const steer = (w) => ({ f: 1, s: w.cart ? Math.max(-1, Math.min(1, cartLane(w.cart.z) - w.cart.x)) : 0, yaw: 0 });
+// up the block, crossing over to the clear sidewalk
+const steer = (w) => {
+  const go = w.cart ? cartSteer(w.cart.x, w.cart.z) : { x: 0, z: -1 };
+  return { f: -go.z, s: go.x, yaw: 0 };
+};
 
 function party(size, cp = -1) {
   const w = createWorld({ startCp: cp });

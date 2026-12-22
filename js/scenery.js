@@ -11,7 +11,7 @@ import { TEAM_COLOR, tierCount } from './team.js';
 // merged per material, so the whole level is a few dozen draw calls.
 
 import * as THREE from 'three';
-import { BLOCK_CART, BOTTLES, BOXES, DECOR, GROUNDS, PICKUPS, TORCH, cabLane } from './level1.js';
+import { BLOCK_CART, BOTTLES, BOXES, DECOR, GROUNDS, PICKUPS, TORCH } from './level1.js';
 import * as models from './models.js';
 import { DEATH, EMERGE } from './director.js';
 import { MASS } from './horde.js';
@@ -46,7 +46,7 @@ const GROUND_LOOK = {
 // along streets also get a pole). Six lights at a time, moved as you go.
 const LAMPS = [
   [[0, 2.9, 52], [0, 6.1, 52], [0, 9.3, 52], [0, 12.5, 60], [-4, 3, 42], [5, 5, 30]],
-  [[-5.3, 5.1, 28], [5.3, 5.1, 14], [-5.3, 5.1, 0], [5.3, 5.1, -14], [-5.3, 5.1, -28], [-13, -0.6, -2]],
+  [[-6.35, 5.1, 28], [6.35, 5.1, 14], [-6.35, 5.1, 0], [6.35, 5.1, -14], [-6.35, 5.1, -28], [-13, -0.6, -2]],
   [[-10, 5.1, -45], [-40, 5.1, -59], [-70, 5.1, -45], [-100, 5.1, -59], [-130, 5.1, -45], [-155, 5.1, -59]],
   [[-160, -3.6, -74], [-172, -3.6, -74], [-184, -3.6, -74], [-196, -3.6, -74], [-163, -1, -66], [-176, -3.8, -80]],
   [[375, 4, 0], [390, 4, -6], [405, 4, 6], [420, 4, 0], [395, 8, 4], [425, 3, -6]],
@@ -868,7 +868,7 @@ export class Scenery {
       t.visible = i * 3 < tx.length;
       if (!t.visible) return;
       t.position.set(tx[i * 3] / 100, 0, tx[i * 3 + 1] / 100);
-      t.rotation.y = (tx[i * 3 + 2] > 0 ? Math.PI : 0) + Math.atan(cabLane(tx[i * 3 + 1] / 100).slope);
+      t.rotation.y = (tx[i * 3 + 2] > 0 ? Math.PI : 0);
     });
 
     // hazards: code, x, y, z (cm), r (cm), t, life (ms)
