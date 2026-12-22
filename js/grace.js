@@ -31,12 +31,12 @@ export const LINES = {
   intro1: ['Grace', 'Did that hotdog just move? Jamal, step away from the cart!', 'shocked'],
   intro2: ['Grace', 'They’re crawling out of the manholes! Get the cake out of here!', 'panicked'],
   reply: ['Jamal', 'Not tonight.'],
-  gift: ['Cart guy', 'Seven tiers of hotdogs. My wedding gift!'],
+  gift: ['Cart guy', 'Three tiers of hotdogs. My wedding gift!'],
   perfect: ['Grace', 'You had one job, and you did it.', 'relieved'],
   // the block
   block1: ['Grace', 'Push the cake up the street. Whoever’s pushing can’t fight, so cover them!', 'determined'],
   cab1: ['Grace', 'That cab just drove into my cake! Get it out of the road!', 'angry'], // a cab hits the cart (now and then)
-  tier1: ['Grace', 'They ate a whole tier! Stay close and keep them off it!', 'angry'], // the first tier hotdogs eat
+  tier1: ['Grace', 'They ate the little bride and groom! Keep them off my cake!', 'angry'], // the first piece gone: the couple on top
   jay: ['Cabbie', 'JAYWALKER!'],
   safe2: ['Grace', 'The laundromat, red door. Go and wash that sauce off.', 'calm'],
   // the cart run and Shub-Dogoth (Dec 21): fired by the director at the
@@ -54,7 +54,7 @@ export const LINES = {
   massMiss: ['Grace', 'Missed! Get another bottle, and get closer to the pool!', 'angry'], // a bottle breaks on the road (now and then)
   massBack: ['Grace', 'It’s going back to the mustard! Somebody clean, get its attention!', 'panicked'], // nobody clean near it: it's off to turn a pool back
   massSour: ['Grace', 'It turned the pool back to acid! Throw more mustard, and keep it away this time.', 'angry'], // it got to one
-  massYellow: ['Grace', 'They’re yellow! Run them into its mouth!', 'relieved'], // the first hotdogs through the mustard
+  massYellow: ['Grace', 'They’re yellow! Run them into its mouth! Green pools turn them back, so mustard those too!', 'relieved'], // the first hotdogs through the mustard
   massGag: ['Grace', 'It’s gagging! Keep the yellow ones coming!', 'relieved'], // it eats its first yellow one
   massGreen: ['Grace', 'It ate a green one! That heals it even more!', 'angry'], // it eats one that's been through the acid (now and then)
   massSick: ['Grace', 'It’s sick! Everyone, hit it now!', 'shocked'], // it doubles over, the first time

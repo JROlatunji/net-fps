@@ -105,7 +105,7 @@ const HANDLE = 1.5; // m behind the cart's middle (down the street): where its p
 const LEAN = 0.25; // rad: how far the cart turns into the way it's steered
 const ROAD = 5.3; // m either side of the middle of Broadway the cart can be pushed (the road and the sidewalks, inside the stands' posts)
 const CART_HONK = 30; // m off a cab honks at a cart in its way: about 3 s, time to get it clear (NOT approved)
-const CAB_HIT = 430; // the cake's health a cab takes when it hits the cart: three tiers
+const CAB_HIT = 430; // the cake's health a cab takes when it hits the cart: three pieces, a tier and the couple
 const REACH = 2.6; // m from the cart's middle you can take the handle from
 const SAUCE_STOP = 0.8; // s the cart blowing up on its pusher stops them in their tracks (so they see it)
 const STAND_BREAK = 4; // s with nobody new after the cart reaches a stand
@@ -938,7 +938,7 @@ export function onEvent(world, e) {
     const groom = world.players.get(world.groom);
     const lost = 7 - tierCount(world.cart.hp);
     if (groom && lost) {
-      for (let n = 0; n < lost; n++) drink(world, groom.id, 'sip', 'Lost cake tier');
+      for (let n = 0; n < lost; n++) drink(world, groom.id, 'sip', 'Lost cake');
       drink(world, groom.id, 'shot', 'Topper lost');
     }
     enter(world, 'done');
@@ -1503,7 +1503,7 @@ function stepTaxis(world, d, dt) {
         }
       }
     }
-    // the cart: a cab that hits it wrecks the cake (three tiers), and knocks
+    // the cart: a cab that hits it wrecks the cake (CAB_HIT), and knocks
     // the cart out of its lane rather than driving through it
     const c = world.cart;
     if (c?.live && !atLine) {
@@ -1511,10 +1511,9 @@ function stepTaxis(world, d, dt) {
       if (Math.abs(dx) < TAXI.halfW + CART.radius && Math.abs(c.z - t.z) < TAXI.halfL + CART.radius) {
         if (!t.hitCart) {
           t.hitCart = true;
-          const before = tierCount(c.hp);
           c.hp = Math.max(0, c.hp - CAB_HIT);
           world.events.push({ k: 'cartcrash', x: c.x, y: c.y, z: c.z });
-          world.events.push({ k: 'title', text: 'A cab hit the cake! ' + (before - tierCount(c.hp)) + ' tiers lost' });
+          world.events.push({ k: 'title', text: 'A cab hit the cake!' });
         }
         // (to whichever side of it is clear, the nearer first; hemmed in on
         // both, it's shoved along in front)

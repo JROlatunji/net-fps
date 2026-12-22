@@ -626,7 +626,9 @@ export class Game {
       }
       d.kind = packed[n + 1];
       d.state = packed[n + 6] % POISONED;
-      d.soak = Math.floor(packed[n + 6] / POISONED);
+      const soak = Math.floor(packed[n + 6] / POISONED);
+      if (d.soak === 2 && soak === 1) this.splash(d.x, d.z, 0.35, 12, 3, this.acidFrom); // (yellow, and it's green again)
+      d.soak = soak;
       const ox = d.x;
       const oz = d.z;
       d.x = lerp(d.x, x, k);

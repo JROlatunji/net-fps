@@ -361,20 +361,22 @@ export class Bot {
       if (pools.length) {
         const out = (q) => Math.hypot(boss.x - q.x, boss.z - q.z) - q.r;
         const acid = pools.filter((q) => q.code === 6).sort((a, b) => out(b) - out(a))[0];
-        // the bottle, into whichever pool it's furthest from, once it's out of the way
-        if (c.mus && acid && !yellow && out(acid) > 4) {
+        // the bottle, into whichever pool it's furthest from, once it's out of the way (then the
+        // rest of them: any acid left turns yellow hotdogs green again)
+        if (c.mus && acid && (yellow || out(acid) > 4)) {
           const toss = at(acid) < acid.r + 5;
           return { to: toss ? null : flat(acid), run: true, aim: toss ? acid : null };
         }
         // somebody nearer has its attention (or it's out already): fetch one
         const busy = team.some((t) => t.id !== this.nav && !t.down && Math.hypot(t.x - boss.x, t.z - boss.z) < boss.d);
-        if (!yellow && !c.mus && acid && (busy || out(acid) > 5)) {
+        if (!c.mus && acid && (busy || (!yellow && out(acid) > 5))) {
           const b = BOTTLES.filter((q, n) => d.bt?.[n]).sort((p, q) => at(p) - at(q))[0];
           if (b) return { to: flat(b), run: true };
         }
         // lead it off: to the corner furthest from the pools, never far ahead of it
-        const keep = yellow ? [yellow] : pools;
-        const clear = (q) => Math.min(...keep.map((k) => Math.hypot(q.x - k.x, q.z - k.z)));
+        // (off the mustard first, then out of the acid: yellow ones turn green on their way to it there)
+        const off = (q, list) => Math.min(99, ...list.map((k) => Math.hypot(q.x - k.x, q.z - k.z) - k.r));
+        const clear = (q) => (yellow ? Math.min(off(q, [yellow]), 9) + Math.min(off(q, pools), 4) : off(q, pools));
         const to = [...CORNERS].sort((a, b) => clear(b) - clear(a))[0];
         if (boss.d > 7) return { to: flat(boss), run: true };
         if (Math.hypot(boss.x - to.x, boss.z - to.z) > 5 && at(to) > 1.5) return { to: flat(to), run: true };
@@ -398,13 +400,28 @@ export class Bot {
     // (a bottle it's picked up on the way goes in the nearest acid)
     const acid = pools.filter((q) => q.code === 6).sort((a, b) => at(a) - at(b))[0];
     if (c.mus && acid && at(acid) < acid.r + 5) return { to: null, run: true, keep: true, aim: acid };
-    this.feeding = pack.yellow >= 3 || (pack.yellow > 0 && (this.feeding || !pack.plain));
+    const wet = pools.some((q) => q.code === 6 && Math.hypot(boss.x - q.x, boss.z - q.z) < q.r - 1.5);
+    this.feeding = !wet && (pack.yellow >= 3 || (pack.yellow > 0 && (this.feeding || !pack.plain)));
     if (!this.feeding) {
       const a = Math.atan2(me.z - yellow.z, me.x - yellow.x) + 0.9;
       return { to: { x: yellow.x + Math.cos(a) * 4, y: 0, z: yellow.z + Math.sin(a) * 4 }, run: true, keep: true };
     }
+    // (round any acid in the way: they'd turn green in it)
     const a = this.time * 1.5;
-    return { to: { x: boss.x + Math.cos(a) * 3, y: 0, z: boss.z + Math.sin(a) * 3 }, run: true, keep: true };
+    const to = { x: boss.x + Math.cos(a) * 3, y: 0, z: boss.z + Math.sin(a) * 3 };
+    const far = Math.hypot(to.x - me.x, to.z - me.z) || 1;
+    const [ux, uz] = [(to.x - me.x) / far, (to.z - me.z) / far];
+    for (const q of pools) {
+      if (q.code !== 6) continue;
+      const along = (q.x - me.x) * ux + (q.z - me.z) * uz;
+      const side = (q.x - me.x) * uz - (q.z - me.z) * ux; // (which side of the way there it's on)
+      if (along < 0 || along > far + 1 || Math.abs(side) > q.r + 1) continue;
+      const s = side > 0 ? -1 : 1;
+      to.x = q.x + uz * s * (q.r + 2);
+      to.z = q.z - ux * s * (q.r + 2);
+      break;
+    }
+    return { to, run: true, keep: true };
   }
 
   // the next point along the pathfinding grid toward `to`

@@ -499,7 +499,7 @@ function stepHazards(world, dt) {
         p.c.dot += z.dps * dt;
         p.c.slow = Math.max(p.c.slow || 0, z.slow);
       }
-      soak(h, z, 1);
+      soak(h, z, 1, world.hazards.filter((o) => o.k === 'mustard'));
     } else if (z.k === 'mustard') {
       soak(h, z, 2); // (and it's safe to stand in)
     } else if (z.k === 'bottle' && z.t <= 0) {
@@ -530,12 +530,13 @@ function stepHazards(world, dt) {
   world.hazards = world.hazards.filter((z) => z.t > 0);
 }
 
-// Franks that run through a pool come out of it green (1) or yellow (2);
-// mustard sticks: acid doesn't turn a yellow one back
-function soak(h, z, what) {
+// Franks that run through a pool come out of it green (1) or yellow (2),
+// whichever they were in last: acid turns a yellow one green again (the Groom,
+// Dec 22). Where the two overlap it's mustard (`over`).
+function soak(h, z, what, over = []) {
   for (let i = 0; i < h.used; i++) {
     if (!h.on[i] || h.kind[i] !== FRANK || Math.abs(h.y[i] - z.y) >= 0.6 || Math.hypot(h.x[i] - z.x, h.z[i] - z.z) >= z.r - 0.3) continue;
-    if (what === 1 && h.pois[i] > 0 && h.soak[i] === 2) continue;
+    if (over.some((o) => Math.hypot(h.x[i] - o.x, h.z[i] - o.z) < o.r - 0.3)) continue;
     h.pois[i] = FRANKEN_MOVES.soak;
     h.soak[i] = what;
   }

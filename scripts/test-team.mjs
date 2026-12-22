@@ -72,7 +72,7 @@ function leave(w) {
   applyInput(w, 'p0', parseInput({ yaw: 0, pitch: 0, atk: true, dt: TICK }));
   run(2);
   assert.equal(pool.k, 'mustard', 'thrown in the acid: mustard');
-  // a hotdog through it goes yellow, and acid doesn't turn it back
+  // a hotdog through it goes yellow, and acid turns it green again
   alone();
   const dog = (x, z) => spawnHotdog(h, FRANK, { x, y: 0, z, how: 'walk', spread: 0 }, true, w.rand);
   let j = dog(0, -34);
@@ -80,7 +80,16 @@ function leave(w) {
   assert.equal(h.soak[j], 2);
   pool.k = 'acid';
   run(0.1);
-  assert.equal(h.soak[j], 2, 'mustard sticks');
+  assert.equal(h.soak[j], 1, 'a yellow one in acid is green again');
+  // where the two overlap, it's mustard, whichever was poured first
+  for (const first of [true, false]) {
+    const other = { ...pool, k: 'mustard' };
+    if (first) w.hazards.unshift(other);
+    else w.hazards.push(other);
+    run(0.1);
+    assert.equal(h.soak[j], 2, 'mustard wins where they overlap');
+    w.hazards.splice(w.hazards.indexOf(other), 1);
+  }
   // what it eats: green heals it more than plain, yellow makes it sick
   const eat = (soak) => {
     alone();

@@ -8,48 +8,23 @@ d = ImageDraw.Draw(img)
 def box(x,y,w,h,c):
     d.rectangle((x,y,x+w-1,y+h-1),'#'+c)
 
-def bun(x,y,w,h,vertical=False,mustard=False):
-    def paint(i,j,c):
-        img.putpixel((x+j if vertical else x+i,y+i if vertical else y+j),tuple(bytes.fromhex(c)))
-    for i in range(w):
-        margin=min(i,w-i-1)
-        for j in range(h):
-            edge=min(j,h-j-1)
-            if margin+edge<h*.21: continue
-            k=j/h
-            shade=['682821','bb652f','ffb954','ffdc82','cd7435','74231c','f88554','cd432c','8c2b20','64221b','e79049','ffbf58','b75528','70241d']
-            c=shade[int(k*14)]
-            if margin==0 or edge==0:c='642321'
-            if mustard and margin>1 and abs(j-h*(.5+.098*sin(i*.78)))<.85:c='ffe54e'
-            paint(i,j,c)
-
-def pipe(y,amp,width,n,palette):
-    for x in range(96):
-        h=round(y+amp*sin(2*pi*n*(x+.5)/96))
-        for j in range(width):box(x,h+j,1,1,palette[j*len(palette)//width])
-red='6d211c f5815d d74d38 a73422 651818'.split()
-gold='b66b2b fff19b ffc636 a96026'.split()
-box(0,0,96,32,'792820')
-for i in range(6):bun(16*i,0,32,16,True,i%2==0)
-pipe(10,7,6,1,red)
-for i in range(3):
-    x=i*32
-    d.ellipse((x+11,33,x+21,41),'#a4221f')
-    bun(x,34,32,16)
-bun(0,50,48,19,False,True)
-for x in range(48,96):
-    box(x,50,1,19,'fff3cc' if x%12<6 else 'ffdf99')
-pipe(75,4.4,3,3,gold)
-pipe(71,4.4,3,3,gold)
-for x in (24,56,88):
-    d.ellipse((x-4,68,x+4,76),'#9c161b')
-    d.ellipse((x-3,69,x+2,74),'#da3327')
-    box(x-2,70,2,2,'ff8660')
-pipe(89,2.5,6,4,red)
-pipe(89,-2.5,6,4,red)
-for i in range(8):bun(i*12,99,16,12,True,i%2==1)
-pipe(119,3,4,4,gold)
-box(0,115,96,2,'a31e19')
+# A frank down the middle of its bun, mustard squiggled along it
+for y in range(64):
+    for x,c in enumerate('6e1c14 8c281b a83522 c2442b d9583a ec7450 f58a62 ec7450 d9583a c2442b a83522 8c281b 6e1c14'.split()):
+        box(x*32//13,y,3,1,c)
+    x=16+round(7*sin(y*2*pi/16))
+    box(x-3,y,6,1,'c98a12')
+    box(x-2,y,4,1,'ffd92e')
+    box(x-2,y,1,1,'fff08a')
+# bun: toasted crust, paler toward the middle
+for y in range(64):
+    for x in range(32):
+        k=abs(x-15.5)/16+max(0,abs(y-31.5)-22)/22
+        box(32+x,y,1,1,['f6b85a','eda544','dd8c34','c37028','9c501f'][min(4,int(k*3.6))])
+box(64,0,32,32,'fffaf0') # icing
+box(64,32,32,16,'e8b542') # board
+box(64,48,32,16,'d42a24') # cherries
+box(64,64,32,32,'f7dfa8') # crumb, where the icing's been eaten off
 # Linen, gold hem, piped rosettes and miniature wedding clothes.
 box(96,0,32,128,'fff2d8')
 box(96,27,32,2,'aa3920')
@@ -124,31 +99,78 @@ for i in (2,10,14,22):
     quad(polar(i-.045,1.14,.7,24),polar(i+.045,1.14,.7,24),
          polar(i+.045,1.31,1.29,24),polar(i-.045,1.31,1.29,24),(121,35,126,40))
 mesh('Linen',{})
+# Three tiers, each a ring of a few big hotdogs stood on end under a slab of
+# dripping icing. Bottom up: hotdogs, icing, hotdogs, icing, hotdogs, icing and
+# the couple: the seven pieces the cake loses from the top.
 ends=[0]
 base=.7
-for k,(r,h,v,V,repeat) in enumerate([(1.05,.44,0,32,6),(.9,.27,32,50,4),(.86,.27,51,67,3),
-                                      (.58,.32,69,86,3),(.47,.21,86,99,3),(.397,.29,99,115,3),(.30,.25,115,128,3)]):
-    for i in range(12):
-        a,b=[polar(j,r,base+h) for j in (i,i+1)]
-        stride=96*repeat//12
-        x=i*stride%96
-        rect=(x+.2,v+.2,x+stride-.2,V-.2) if k!=2 else (49,51,94,68)
-        quad(polar(i,r,base),polar(i+1,r,base),b,a,rect,.65+.22*cos(i*pi/6+.75))
-        tri([a,b,(0,base+h,0)],[(50,51),(92,51),(72,67)],.86)
-        if k==2:
-            # Split buns fanning out from the icing.
-            def pt(offset,radius,y):return polar(i+.5+offset,radius,base+y)
-            left,right=pt(-.33,.954,.14),pt(.33,.954,.14)
-            l2,r2=pt(-.33,.58,.36),pt(.33,.58,.36)
-            quad(right,r2,l2,left,(1,51,47,68))
-            quad(pt(-.33,.954,0),pt(.33,.954,0),right,left,(3,51,17,66),.79)
-            tri([left,l2,pt(-.33,.954,0)],[(1,52),(46,52),(1,57)],.65)
-            tri([right,pt(.33,.954,0),r2],[(1,52),(1,57),(46,52)],.7)
+FRANK,BUN,ICING=(1,1,31,63),(33,1,63,63),(66,2,94,30)
+BOARD,CHERRY,CRUMB=(66,34,94,46),(66,50,94,62),(66,66,94,94)
+def shade(nx,ny,nz):return min(1,.74+.2*ny+.12*nz+.1*nx)
+def tube(cx,cz,out,r,y,h,rect,sides,cap,k=1):
+    # an upright capsule; only the sides you can see from outside, `out` its front
+    prof=[(.55,0),(1,.13*h),(1,.87*h),(.55,h)]
+    span=pi*1.3
+    X,Y,X2,Y2=rect
+    for i in range(sides):
+        A,B=[out-span/2+span*(i+j)/sides for j in (0,1)]
+        m=(A+B)/2
+        for (r0,h0),(r1,h1) in zip(prof,prof[1:]):
+            def pt(a,q,t):return (cx+r*q*sin(a),y+t,cz+r*q*cos(a))
+            u0,u1=X+(X2-X)*i/sides,X+(X2-X)*(i+1)/sides
+            quad(pt(A,r0,h0),pt(B,r0,h0),pt(B,r1,h1),pt(A,r1,h1),
+                 (u0,Y2-(Y2-Y)*h1/h,u1,Y2-(Y2-Y)*h0/h),k*shade(sin(m),(r0-r1)*.8,cos(m)))
+        tri([(cx+r*.55*sin(A),y+h,cz+r*.55*cos(A)),(cx+r*.55*sin(B),y+h,cz+r*.55*cos(B)),(cx,y+h+.02,cz)],[(cap[0],cap[1]),(cap[2],cap[1]),(cap[0],cap[3])],k*.95)
+def dome(cx,cz,y,r,h,rect,n=6):
+    X,Y,X2,Y2=rect
+    for i in range(n):
+        A,B=[2*pi*(i+j)/n for j in (0,1)]
+        def pt(a,q,t):return (cx+r*q*sin(a),y+h*t,cz+r*q*cos(a))
+        l=shade(sin((A+B)/2),.3,cos((A+B)/2))
+        quad(pt(A,1,0),pt(B,1,0),pt(B,.72,.6),pt(A,.72,.6),rect,l)
+        tri([pt(A,.72,.6),pt(B,.72,.6),pt(0,0,1)],[(X,Y),(X2,Y),(X,Y2)],min(1,l+.15))
+def disc(r,y,rect,l,n=24):
+    for i in range(n):tri([polar(i,r,y,n),polar(i+1,r,y,n),(0,y,0)],[(rect[0],rect[1]),(rect[2],rect[1]),(rect[0],rect[3])],l)
+def wall(r,y,h,rect,l,n=24):
+    for i in range(n):quad(polar(i,r,y,n),polar(i+1,r,y,n),polar(i+1,r,y+h,n),polar(i,r,y+h,n),rect,l*shade(sin(2*pi*i/n),0,cos(2*pi*i/n)))
+DRIP=[.05,.2,.09,.26,.07,.15]
+for n,R,w,h,ice,dollops in [(6,.72,.36,.68,.12,6),(5,.43,.27,.56,.11,5),(4,.23,.2,.44,.1,0)]:
+    if base==.7:
+        wall(1.2,base,.04,BOARD,1)
+        disc(1.2,base+.04,BOARD,.9)
+        base+=.04
+    front=R+w*.55
+    for i in range(n):
+        a=2*pi*i/n # (one always faces whoever's pushing)
+        sx,sz=sin(a),cos(a)
+        for side in (-1,1):
+            tube(R*sx+side*w*.52*cos(a),R*sz-side*w*.52*sin(a),a+side*.45,w*.55,base,h,BUN,4,CRUMB)
+        tube(front*sx,front*sz,a,w*.5,base+.03,h-.03,FRANK,5,CHERRY)
+    disc(R+w*.35,base+h-.01,CRUMB,.86,12)
     base+=h
     ends.append(len(p))
+    # icing: over the edge in fat drips, dolloped and cherried round the rim
+    rim=front+w*.5
+    N=24
+    lip=lambda i:DRIP[i%N%6]*h*1.05
+    for i in range(N):
+        A=2*pi*i/N
+        l=shade(sin(A),.1,cos(A))+.06
+        quad(polar(i,rim,base-lip(i),N),polar(i+1,rim,base-lip(i+1),N),polar(i+1,rim+.015,base+ice*.55,N),polar(i,rim+.015,base+ice*.55,N),ICING,min(1,l))
+        quad(polar(i,rim+.015,base+ice*.55,N),polar(i+1,rim+.015,base+ice*.55,N),polar(i+1,rim-.07,base+ice,N),polar(i,rim-.07,base+ice,N),ICING,min(1,l+.08))
+    disc(rim-.07,base+ice,ICING,.93)
+    base+=ice
+    for i in range(dollops):
+        a=2*pi*i/dollops
+        q=rim-.13
+        dome(q*sin(a),q*cos(a),base,.1,.09,ICING)
+        dome(q*sin(a),q*cos(a),base+.07,.055,.09,CHERRY,5)
+    ends.append(len(p))
+ends.append(0)
 # Figurines, front facing the guests coming up the island.
+def big(x,y,z):return (x*1.45,base+(y-base)*1.45,z*1.45)
 def block(x,y,w,t,h,rect,depth):
-    def ring(j,a,b):return (x+[-1,1,1,-1][j%4]*a,b,[1,1,-1,-1][j%4]*depth)
+    def ring(j,a,b):return big(x+[-1,1,1,-1][j%4]*a,b,[1,1,-1,-1][j%4]*depth)
     for j in range(4):
         face=rect if j==0 else (rect[0]+1,rect[1],rect[0]+2,rect[3])
         quad(ring(j,w,y),ring(j+1,w,y),ring(j+1,t,y+h),ring(j,t,y+h),face,[1,.57,.66,.83][j])
@@ -162,7 +184,7 @@ for side in (-1,1):
     block(x,base+.33,.059,.058,.12,(tx,44,tx+16,60),.055)
     for sign in (-1,1):
         xx=x+.082*sign
-        quad((xx-.016,base+.17,.035),(xx+.016,base+.17,.035),(xx+.016,base+.32,.035),(xx-.016,base+.32,.035),(tx+1,63,tx+3,80),.88)
+        quad(big(xx-.016,base+.17,.035),big(xx+.016,base+.17,.035),big(xx+.016,base+.32,.035),big(xx-.016,base+.32,.035),(tx+1,63,tx+3,80),.88)
 ends[-1]=len(p)
 mesh('Cake',dict(ends=ends))
 png=io.BytesIO()
