@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
-  <link rel="stylesheet" href="css/style.css?v=42c2132be814">
+  <link rel="stylesheet" href="css/style.css?v=cc10c95517e9">
 </head>
 <body>
   <canvas id="game"></canvas>
@@ -35,7 +35,7 @@
       <div class="obj-section" id="hud-section"></div>
       <div class="obj-text" id="hud-obj"></div>
       <div class="obj-meta" id="hud-obj-meta"></div>
-      <div class="bar bar-objective hidden" id="hud-objbar"><div id="hud-objbar-fill"></div><span class="bar-text" id="hud-objbar-text"></span></div>
+      <div class="bar bar-objective hidden" id="hud-objbar"><div id="hud-objbar-rally"></div><div id="hud-objbar-fill"></div><span class="bar-text" id="hud-objbar-text"></span></div>
     </div>
     <div id="hud-sub" class="hidden"><b id="hud-sub-who"></b> <span id="hud-sub-text"></span></div>
     <!-- Grace's phone call (js/hud.js grace()): her portrait for the mood, while she talks -->
@@ -57,7 +57,7 @@
     <div id="hud-drink" class="hidden"><div class="drink-kind" id="hud-drink-kind">Sip</div><div class="drink-why" id="hud-drink-why"></div></div>
     <div id="hud-title" class="hidden"></div>
     <div id="hud-cheers" class="hidden"><div class="cheers-title">Cheers!</div><div class="cheers-text" id="hud-cheers-text">Everybody drinks</div></div>
-    <div id="hud-letterbox" class="hidden"><div></div><div><span id="hud-skip">E · skip</span></div></div>
+    <div id="hud-letterbox" class="hidden"><div></div><div></div></div>
     <div id="hud-fade"></div>
     <div class="hud-corner hud-top-left">
       <div class="hud-label">Mode</div>
@@ -320,7 +320,6 @@
           <div><span>Heavy attack</span><span><kbd>Hold left click</kbd></span></div>
           <div><span>Special · charge with hits, use at 3–10</span><span><kbd>R</kbd></span></div>
           <div><span>Interact · hold at objectives · mash to break free</span><span><kbd>E</kbd></span></div>
-          <div><span>Skip the intro</span><span><kbd>E</kbd></span></div>
           <div><span>Sprint</span><span><kbd>Shift</kbd></span></div>
           <div><span>Jump</span><span><kbd>Space</kbd></span></div>
           <div><span>Pause</span><span><kbd>Esc</kbd></span></div>
@@ -368,7 +367,7 @@
 
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <script>(()=>{const v='586c168039f6';fetch('version.json?t='+Date.now(),{cache:'no-store'}).then((r)=>r.json()).then(({v:now})=>{const u=new URL(location.href);if(now&&now!==v&&u.searchParams.get('b')!==now){u.searchParams.set('b',now);location.replace(u)}}).catch(()=>{})})()</script>
-  <script type="module" src="js/main.js?v=2110e7deb6e5"></script>
+  <script>(()=>{const v='a17a8ffa3343';fetch('version.json?t='+Date.now(),{cache:'no-store'}).then((r)=>r.json()).then(({v:now})=>{const u=new URL(location.href);if(now&&now!==v&&u.searchParams.get('b')!==now){u.searchParams.set('b',now);location.replace(u)}}).catch(()=>{})})()</script>
+  <script type="module" src="js/main.js?v=f9fb133a7899"></script>
 </body>
 </html>
