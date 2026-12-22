@@ -226,7 +226,7 @@ Fights are first person and melee-first, and built to overwhelm: every two or th
 | Corn Dog Shieldbearer | Elite | Blocks every hit from the front | 250 health, 5 m/s, hits 12; shield covers the front 120°; a push drops it for 1.5 s |
 | Link Lasso | Special | Throws a chain of links, ties you up and drags you away | 120 health, throws from 12 m, drags at 2 m/s; a mate hits the chain, or 6 presses of E in solo |
 | Wiener Dog | Special | Pounces and pins you | 80 health, pounces from 8 m, 5 damage a second while pinned; a mate pushes it off, or 6 presses of E in solo |
-| Sauerkraut Bomber | Special | Waddles in and bursts in a cloud | 100 health; bursts near you or when killed: cloud 4 m wide, 6 s, 10 damage a second |
+| Sauerkraut Bomber | Special | Waddles in and bursts into a bubbling acid pool | 100 health; bursts near you or when killed: pool 4 m wide, 6 s, 10 damage a second |
 | Mustard Sniper | Special | Sits on rooftops, shows a yellow laser line, then knocks you down | 80 health, 2 s laser, then 40 damage and a 1.5 s knockdown (not a down) |
 | Sizzle | Mini-boss | Flaming hotdog that sets the floor alight | 1200 health, fire patches 3 m wide, 5 s, 15 damage a second; only with the boss |
 | The Chili Dogfather | Boss | Level 1 boss on Liberty Island | See Level 1 |

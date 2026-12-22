@@ -450,7 +450,7 @@ function slotOf(h, id) {
   return -1;
 }
 
-// Hazards: sauerkraut clouds burn while you stand in them; chili and the torch land
+// Hazards: the bomber's acid pools ('cloud') burn while you stand in them; chili and the torch land
 function stepHazards(world, dt) {
   const h = world.horde;
   for (const z of world.hazards) {

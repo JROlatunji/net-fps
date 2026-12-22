@@ -4,8 +4,8 @@ import { TEAM_COLOR, tierCount } from './team.js';
 // Level 1 as the player sees it (three.js), for game.js: every solid box in
 // level1.js drawn by its kind, the floors, the decor (the statue, the far
 // skyline), the lamps for the section you're in, and what the director moves
-// around: the cart, the taxis, the train and the gates, hazards (mustard
-// clouds, the Don’s hits, the slam), health pickups, the regular cart guy and his cart out front (the intro: it
+// around: the cart, the taxis, the train and the gates, hazards (the
+// bomber's acid, the Don’s hits, the slam), health pickups, the regular cart guy and his cart out front (the intro: it
 // shakes, then glows green), the safe rooms' red doors and the objective
 // marker. Static boxes are
 // merged per material, so the whole level is a few dozen draw calls.
@@ -57,6 +57,8 @@ const LAMP_OFF = 0x23211d;
 const WAVE_SPEED = 25; // m/s: the lamps coming back on, out from the breaker
 const MAX_TAXIS = 6;
 const MAX_HAZARDS = 24;
+const POOL_BUBBLES = 14; // rising at once in a bomber's acid pool
+const _bubble = new THREE.Object3D();
 
 
 // A lamp catching: on and off a few times a second, 0 or 1
@@ -467,7 +469,100 @@ export class Scenery {
     this.cartGlow.intensity = green && d.sec <= 1 ? 4 + Math.sin(time * 5) * 1.5 : 0;
   }
 
+  // The Sauerkraut Bomber's acid (the Groom, Dec 22: "a bubbling acid pool on
+  // the ground, NOT a glowing ring"): solid, flat and murky, with an uneven
+  // edge, and bubbles that swell up through it and pop. No light of its own.
+  buildPools() {
+    const EDGE = 26;
+    const pos = [0, 0, 0];
+    const col = [];
+    const idx = [];
+    const shade = (c) => col.push(...new THREE.Color(c).toArray());
+    shade('#77831c');
+    // rings out from the middle, mottled where it's thick, then a dark scummy rim
+    const murk = ['#77831c', '#5f6c19', '#8b9524', '#4f5b17'];
+    [[0.28], [0.52], [0.72], [0.88, '#5a6718'], [0.9, '#333c10'], [1, '#23290c']].forEach(([r, c], ring) => {
+      for (let k = 0; k < EDGE; k++) {
+        const a = (k / EDGE) * Math.PI * 2;
+        const wob = 1 + 0.05 * Math.sin(a * 3 + 1) + 0.04 * Math.sin(a * 5 + 2.2) + 0.025 * Math.sin(a * 9);
+        pos.push(Math.cos(a) * r * wob, 0, Math.sin(a) * r * wob);
+        shade(c ?? murk[(k * 7 + ring * 5 + ((k * k) % 3)) % 4]);
+        const at = 1 + ring * EDGE + k;
+        const next = 1 + ring * EDGE + ((k + 1) % EDGE);
+        if (ring) idx.push(at, at - EDGE, next, next, at - EDGE, next - EDGE);
+        else idx.push(0, next, at);
+      }
+    });
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    geo.setIndex(idx);
+    const mat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+    this.pools = Array.from({ length: MAX_HAZARDS }, () => {
+      const m = new THREE.Mesh(geo, mat);
+      m.visible = false;
+      m.frustumCulled = false;
+      this.scene.add(m);
+      return m;
+    });
+    // the bubbles, for every pool at once: a dome, lit on its crown
+    const dome = new THREE.SphereGeometry(1, 7, 4, 0, Math.PI * 2, 0, Math.PI / 2);
+    const tones = ['#eef0a8', '#c9d154', '#a0ad30', '#66731e', '#2f370f'].map((c) => new THREE.Color(c));
+    const dc = [];
+    for (let i = 0; i < dome.attributes.position.count; i++) dc.push(...tones[Math.round((1 - dome.attributes.position.getY(i)) * 4)].toArray());
+    dome.setAttribute('color', new THREE.Float32BufferAttribute(dc, 3));
+    this.bubbles = new THREE.InstancedMesh(dome, new THREE.MeshBasicMaterial({ vertexColors: true }), MAX_HAZARDS * POOL_BUBBLES * 4);
+    this.bubbles.frustumCulled = false;
+    this.bubbles.count = 0;
+    this.scene.add(this.bubbles);
+  }
+
+  // One pool for this frame (from its place and age alone, so it looks the
+  // same for everyone): it spreads out of the burst, bubbles, and drains away
+  drawPool(slot, x, y, z, r, age, left) {
+    const k = Math.min(1, age / 0.35);
+    const size = r * (1 - (1 - k) * (1 - k)) * Math.min(1, left / 0.6);
+    const seed = Math.abs(Math.sin(x * 12.99 + z * 78.23)) * 1000;
+    const m = this.pools[slot];
+    m.visible = size > 0.01;
+    m.position.set(x, y + slot * 0.0015, z);
+    m.rotation.y = seed;
+    m.scale.set(size * (1 + Math.sin(age * 2.6) * 0.02), 1, size * (1 + Math.cos(age * 2.1) * 0.02));
+    const put = (bx, by, bz, w, h) => {
+      _bubble.position.set(bx, by, bz);
+      _bubble.scale.set(w, h, w);
+      _bubble.updateMatrix();
+      this.bubbles.setMatrixAt(this.bubbles.count++, _bubble.matrix);
+    };
+    const rand = (n) => {
+      const v = Math.sin(n * 127.1 + seed) * 43758.5453;
+      return v - Math.floor(v);
+    };
+    for (let b = 0; b < POOL_BUBBLES; b++) {
+      const every = 0.55 + rand(b) * 0.9; // s from one bubble here to the next
+      const at = age / every + rand(b + 50);
+      const turn = Math.floor(at);
+      const u = at - turn;
+      const n = b * 31 + turn * 7;
+      const a = rand(n + 1) * Math.PI * 2;
+      const d = Math.sqrt(rand(n + 2)) * 0.78 * size;
+      const bx = x + Math.cos(a) * d;
+      const bz = z + Math.sin(a) * d;
+      const w = (0.13 + 0.27 * rand(n + 3) ** 2) * (size / r);
+      if (u < 0.75) put(bx, y, bz, w * (0.25 + u), w * (0.25 + u) * (0.7 + u * 0.6)); // swelling
+      else {
+        // popped: three drops hop off it
+        const v = (u - 0.75) / 0.25;
+        for (let q = 0; q < 3; q++) {
+          const c = a + q * 2.1;
+          put(bx + Math.cos(c) * w * 1.8 * v, y + w * 6 * v * (1 - v), bz + Math.sin(c) * w * 1.8 * v, w * 0.22, w * 0.3);
+        }
+      }
+    }
+  }
+
   buildHazards() {
+    this.buildPools();
     const mk = (geo, color, opacity) => {
       const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide }));
       m.visible = false;
@@ -475,13 +570,11 @@ export class Scenery {
       this.scene.add(m);
       return m;
     };
-    const unitCyl = new THREE.CylinderGeometry(1, 1, 1, 12, 1, true).translate(0, 0.5, 0);
     const unitRing = new THREE.RingGeometry(0.85, 1, 20).rotateX(-Math.PI / 2);
     const unitDisc = new THREE.CircleGeometry(1, 16).rotateX(-Math.PI / 2);
     const safe = fitted('safe', 1.46, 1.55, 1.32);
     this.hz = Array.from({ length: MAX_HAZARDS }, () => ({
       safe: new THREE.Mesh(safe, this.painted),
-      cyl: mk(unitCyl, 0xe8c51a, 0.35),
       ring: mk(unitRing, 0xff3020, 0.8),
       disc: mk(unitDisc, 0xff3020, 0.25),
     }));
@@ -619,10 +712,11 @@ export class Scenery {
 
     // hazards: code, x, y, z (cm), r (cm), t, life (ms)
     const hz = d.hz ?? [];
+    this.bubbles.count = 0;
     for (let n = 0; n < MAX_HAZARDS; n++) {
       const slot = this.hz[n];
       const o = n * 7;
-      slot.safe.visible = slot.cyl.visible = slot.ring.visible = slot.disc.visible = false;
+      this.pools[n].visible = slot.safe.visible = slot.ring.visible = slot.disc.visible = false;
       if (o >= hz.length) continue;
       const [code, x, y, z, r, t, life] = hz.slice(o, o + 7);
       const X = x / 100;
@@ -635,13 +729,8 @@ export class Scenery {
         slot.disc.material.color.set(0xff3020);
         slot.disc.material.opacity = 0.25;
       }
-      if (code === 1) { // a sauerkraut cloud (a sour yellow-green)
-        slot.cyl.visible = true;
-        slot.cyl.material.color.set(0xc8cf6a);
-        slot.cyl.material.opacity = 0.18 + 0.12 * Math.min(1, left * 4);
-        slot.cyl.position.set(X, Y - 0.03, Z);
-        slot.cyl.scale.set(R * (1 + Math.sin(time * 3 + n) * 0.05), 2.2, R);
-      } else if (code === 3 || code === 4) { // The Don calls a hit.
+      if (code === 1) this.drawPool(n, X, Y, Z, R, (life - t) / 1000, t / 1000); // the bomber's acid
+      else if (code === 3 || code === 4) { // The Don calls a hit.
         slot.safe.visible = true;
         slot.safe.scale.setScalar(code === 3 ? 0.35 : 1);
         slot.safe.position.set(X, Y + 13 * left * (2 - left), Z);
@@ -669,6 +758,8 @@ export class Scenery {
         slot.ring.material.opacity = left;
       }
     }
+
+    this.bubbles.instanceMatrix.needsUpdate = true;
 
     // health pickups
     const pk = d.pk ?? [];

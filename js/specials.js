@@ -6,7 +6,7 @@
 //     it at 2 m/s. Six presses of E, or killing it, frees you.
 //   Wiener Dog: pounces from 8 m and pins you (5 damage a second). Six
 //     presses of E, or killing it, frees you.
-//   Sauerkraut Bomber: puffs up next to you (1 s) and bursts: a sauerkraut cloud,
+//   Sauerkraut Bomber: puffs up next to you (1 s) and bursts: a pool of acid,
 //     4 m across, 6 s, 10 damage a second. Killing it bursts it too.
 //   The Chili Dogfather: a ladle swipe (20), a ladle slam (a 7 m shockwave,
 //     35 and a knockdown: jump it), a chili spray (12 a blob, a sip), the
@@ -33,7 +33,7 @@ export const LASSO_RANGE = 12;
 export const DRAG = 2; // m/s
 export const PIN_DPS = 5;
 export const POUNCE = 8;
-export const CLOUD = { r: 2, t: 6, dps: 10 }; // (r: radius; 4 m across)
+export const CLOUD = { r: 2, t: 6, dps: 10 }; // the bomber's acid pool (r: radius; 4 m across)
 export const BOSS_MOVES = {
   swipe: { windup: 0.6, dmg: 20, reach: 3.4, every: 2.2 },
   slam: { windup: 1.2, dmg: 35, r: 7, knock: 1.5, every: 8 },
@@ -225,7 +225,7 @@ function bomber(h, i, ctx, target, dist, sameLevel) {
   return -1;
 }
 
-// A sauerkraut cloud where a bomber burst (on its own, or killed)
+// The acid pool where a bomber burst (on its own, or killed)
 export function burst(ctx, x, y, z, id) {
   ctx.hazards.push({ k: 'cloud', x, y, z, r: CLOUD.r, t: CLOUD.t, life: CLOUD.t, dps: CLOUD.dps });
   ctx.events.push({ k: 'burst', id, x, y, z });
