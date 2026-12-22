@@ -1168,7 +1168,13 @@ function roll(w, dt, up, x, z) {
 // it included (m; 0: clear)
 function cartIn(x, z) {
   let deep = 0;
-  for (const [cz, r] of [[z, CART.radius], [z + HANDLE, 0.35]]) {
+  // (its pusher as the square they collide as: sim.js moveAxis)
+  const [pz, pr] = [z + HANDLE, 0.4];
+  eachBox(x - pr, pz - pr, x + pr, pz + pr, (b) => {
+    if (b.min.y > 1.4 || b.max.y < 0.2) return;
+    deep = Math.max(deep, Math.min(x + pr - b.min.x, b.max.x - x + pr, pz + pr - b.min.z, b.max.z - pz + pr));
+  });
+  for (const [cz, r] of [[z, CART.radius]]) {
     eachBox(x - r, cz - r, x + r, cz + r, (b) => {
       if (b.min.y > 1.4 || b.max.y < 0.2) return;
       const dx = x - Math.max(b.min.x, Math.min(b.max.x, x));

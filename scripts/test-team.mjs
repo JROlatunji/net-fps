@@ -378,3 +378,23 @@ for (const n of [1, 2, 5, 9, 16]) {
   assert.equal(go(8, 3, 40), Infinity);
   console.log('Walk-up: one straggler holds the party up 15 s, not for good');
 }
+{
+  // down for 15 s on the block: back in the room with the moving boxes, even
+  // with the only teammate standing up on the roof
+  const w = createWorld({ seed: 5, startCp: 1 });
+  const a = addPlayer(w, 'a', undefined, 'groom');
+  const b = addPlayer(w, 'b', undefined, 'dj');
+  Object.assign(a.m, { x: 0, y: 0, z: 42 });
+  tickWorld(w, TICK);
+  Object.assign(a.m, { x: -2, y: 12.8, z: 50 });
+  Object.assign(b.m, { x: 0, y: 0, z: 20 });
+  b.c.hp = 0;
+  b.c.down = 14.9;
+  for (let i = 0; i < 10 && b.c.down; i++) {
+    a.c.hp = 150;
+    tickWorld(w, TICK);
+  }
+  assert.equal(b.c.down, 0);
+  assert.ok(b.m.y < 0.1 && b.m.z > 44.3 && b.m.z < 63.7, `respawned at ${b.m.x}, ${b.m.y}, ${b.m.z}`);
+  console.log('Respawn on the block: the room with the moving boxes');
+}

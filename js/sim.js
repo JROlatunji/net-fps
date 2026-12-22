@@ -123,9 +123,14 @@ function moveAxis(s, axis, delta) {
         if (s.vy < 0) s.vy = 0;
         continue;
       }
-      if (axis === 'x') s.x = delta > 0 ? b.min.x - r - eps : b.max.x + r + eps;
-      else s.z = delta > 0 ? b.min.z - r - eps : b.max.z + r + eps;
+      const lo = b.min[axis] - r - eps;
+      const hi = b.max[axis] + r + eps;
+      const to = delta > 0 ? lo : hi;
+      // (already inside it, however that happened: out the nearer side, not through it)
+      const inside = Math.abs(to - s[axis]) > Math.abs(delta) + 0.05;
+      s[axis] = !inside ? to : s[axis] - lo < hi - s[axis] ? lo : hi;
     } else if (delta <= 0) {
+      if (b.max.y - (s.y - delta) > STEP_UP) continue; // (inside it, not landing on it)
       s.y = b.max.y;
       s.vy = 0;
       s.g = 1;
@@ -406,8 +411,12 @@ export function tickWorld(world, dt) {
     p.revive = help ? (p.revive || 0) + dt : 0;
     if (p.revive >= 3 || p.c.down >= 15) {
       if (p.revive < 3) {
-        const at = up[0].m;
-        p.m = spawnState(at.x, at.z, at.y, at.yaw);
+        // on the block: the room with the moving boxes (the Groom, Dec 22); after it, by a teammate
+        if (world.dir.stage === 'block') {
+          const at = CHECKPOINTS[1];
+          const { x, z } = spot(at, [...world.players.keys()].indexOf(p.id));
+          p.m = spawnState(x, z, at.y, at.yaw);
+        } else p.m = spawnState(up[0].m.x, up[0].m.z, up[0].m.y, up[0].m.yaw);
       }
       p.revive = 0;
       p.c.down = 0;

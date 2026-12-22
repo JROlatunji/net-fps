@@ -192,6 +192,7 @@ function run(n) {
   const downs = new Set();
   let bossLow = Infinity;
   let lastStage = '';
+  const heights = new Map();
   for (let step = 0; step < (MINUTES * 60) / STEP_DT; step++) {
     const view = worldEntities(world);
     const team = [...world.players.values()].map((p) => ({ id: p.id, x: p.m.x, y: p.m.y, z: p.m.z, down: Boolean(p.c.down) }));
@@ -204,6 +205,11 @@ function run(n) {
     while (acc >= TICK) {
       acc -= TICK;
       tickWorld(world, TICK);
+    }
+    // (nobody's thrown up onto a roof by walking into something)
+    for (const p of world.players.values()) {
+      if (world.dir.stage === 'block') assert.ok(p.m.y - (heights.get(p.id) ?? 0) < 1, `${p.id} thrown up to ${p.m.x.toFixed(1)}, ${p.m.y.toFixed(1)}, ${p.m.z.toFixed(1)}`);
+      heights.set(p.id, p.m.y);
     }
     if (world.dir.stage === 'block' && world.cart) assert.ok(inCart(world.cart.x, world.cart.z) < 0.01, `the cart's inside something at ${world.cart.x}, ${world.cart.z}`);
     if (world.dir.stage === 'franken' && view['d:0'].boss) bossLow = Math.min(bossLow, view['d:0'].boss[0]);
