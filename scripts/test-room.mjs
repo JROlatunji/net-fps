@@ -85,7 +85,7 @@ try {
   await new Promise((r) => setTimeout(r, 150));
   assert.equal(tv.world.time, 0);
   assert.deepEqual([tv.world.players.size, Object.keys(tv.roster()).length], [0, 0]);
-  const enter = (i) => joinGame({ code: tv.code, name: 'Guest ' + i, char: 'dj' });
+  const enter = (i) => joinGame({ code: tv.code, name: i % 2 ? 'Best Man' : 'best man', char: 'bestman' });
   crowd.push(await enter(1));
   crowd.push(...(await Promise.all(Array.from({ length: 15 }, (_, i) => enter(i + 2)))));
   await assert.rejects(enter(17), /full/);
@@ -94,6 +94,15 @@ try {
   assert.equal(tv.world.players.size, 16);
   assert.ok(!tv.world.players.has(tv.myId));
   assert.equal(Object.keys(crowd[0].roster()).length, 16);
+  // (nobody shares a name, however many ask for the same one)
+  const names = Object.values(tv.roster()).map((r) => r.name.toLowerCase());
+  assert.equal(new Set(names).size, 16, names.join(', '));
+  assert.ok(names.includes('best man') && names.includes('best man 16'), names.join(', '));
+  // (nor a character, while there are any left: all twelve are out, one groom)
+  const chars = Object.values(tv.roster()).map((r) => r.char);
+  assert.equal(new Set(chars).size, 12, chars.join(', '));
+  assert.equal(chars.filter((c) => c === 'groom').length, 1);
+  assert.equal(tv.world.players.get(crowd[1].myId).char, tv.roster()[crowd[1].myId].char);
   tv.world.kills = 5;
   tv.replay();
   assert.equal(tv.world.kills, 5); // (not before it's over)

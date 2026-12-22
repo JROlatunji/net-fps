@@ -210,9 +210,9 @@ function run(n) {
       assert.equal(world.dir.stage, 'franken', 'a hotdog went for someone Sauced before the boss fight');
       lured = true;
     }
-    // (nobody's thrown up onto a roof by walking into something)
+    // (nobody's thrown up onto a roof by walking into something; back in the box room is a respawn)
     for (const p of world.players.values()) {
-      if (world.dir.stage === 'block') assert.ok(p.m.y - (heights.get(p.id) ?? 0) < 1, `${p.id} thrown up to ${p.m.x.toFixed(1)}, ${p.m.y.toFixed(1)}, ${p.m.z.toFixed(1)}`);
+      if (world.dir.stage === 'block' && !(p.m.z > 44.3 && p.m.y < 0.1)) assert.ok(p.m.y - (heights.get(p.id) ?? 0) < 1, `${p.id} thrown up to ${p.m.x.toFixed(1)}, ${p.m.y.toFixed(1)}, ${p.m.z.toFixed(1)}`);
       heights.set(p.id, p.m.y);
     }
     if (world.dir.stage === 'block' && world.cart) assert.ok(inCart(world.cart.x, world.cart.z) < 0.01, `the cart's inside something at ${world.cart.x}, ${world.cart.z}`);

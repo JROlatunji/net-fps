@@ -398,3 +398,24 @@ for (const n of [1, 2, 5, 9, 16]) {
   assert.ok(b.m.y < 0.1 && b.m.z > 44.3 && b.m.z < 63.7, `respawned at ${b.m.x}, ${b.m.y}, ${b.m.z}`);
   console.log('Respawn on the block: the room with the moving boxes');
 }
+{
+  // one of each character: a bot makes way for somebody who joins as theirs
+  const { BotTeam } = await import('../js/bot.js');
+  const { localSession } = await import('../js/sim.js');
+  const s = localSession({ char: 'groom' });
+  const bots = new BotTeam(s);
+  for (const c of ['groom', 'dj', 'dj', 'flower']) bots.add(c);
+  const chars = () => Object.values(s.roster()).map((r) => r.char);
+  assert.equal(new Set(chars()).size, 5, chars().join(', '));
+  assert.equal(chars().filter((c) => c === 'groom').length, 1);
+  addPlayer(s.world, 'guest', undefined, 'flower');
+  s.roster().guest = { name: 'Flower Girl', char: 'flower' };
+  bots.step(1 / 60);
+  assert.equal(chars().filter((c) => c === 'flower').length, 1);
+  assert.equal(s.roster().guest.char, 'flower');
+  assert.equal(bots.size, 4);
+  // and nothing comes up inside the building the party starts in
+  const { SPAWNS } = await import('../js/level1.js');
+  for (const [stage, list] of Object.entries(SPAWNS)) for (const at of list) assert.ok(!(at.x > -7.7 && at.x < 7.7 && at.z > 44 && at.z < 64), `${stage} spawns in the walk-up at ${at.x}, ${at.z}`);
+  console.log('One of each character; nothing spawns in the walk-up');
+}

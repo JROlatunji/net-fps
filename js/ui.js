@@ -1,4 +1,4 @@
-import { PLAYTEST } from './party.js';
+import { CHARACTERS, guestName, guestRole } from './party.js';
 import { Lineup } from './lineup.js';
 import { ServerBrowser, REGIONS } from './servers.js';
 
@@ -10,23 +10,6 @@ const FORMAT = {
   motion: (v) => (v === 0 ? 'Calm' : `${v}%`), // head bob, shake, kicks and flashes
 };
 
-// The seven wedding party characters (cast.js PLAYER_IDS), as the models page names them
-export const CHARACTERS = [
-  ['groom', 'Jamal the Groom'],
-  ['bestman', 'Best Man'],
-  ['manager', 'Venue Manager'],
-  ['crasher', 'Wedding Crasher'],
-  ['photo', 'Photographer'],
-  ['caterer', 'Caterer'],
-  ['dj', 'Wedding DJ'],
-  ['maid', 'Maid of Honour'],
-  ['flower', 'Flower Girl'],
-  ['ring', 'Ring Bearer'],
-  ['bartender', 'Bartender'],
-  ['ex', 'Ex-Girlfriend'],
-  ...(PLAYTEST ? [['playtest', 'Playtest Groom']] : []),
-];
-
 // Bot teammates (js/bot.js BotTeam): the screen you host a room from, and the
 // pause menu of a game this page hosts, list them (tap one to remove it) and add one
 // as the guest picked from the list. `where` is the box's data-bots; `onChange`
@@ -35,7 +18,7 @@ export function showBots(where, team, onChange = () => {}) {
   const box = document.querySelector(`[data-bots="${where}"]`);
   box.hidden = !team;
   if (!team) return;
-  const label = (id) => CHARACTERS.find(([c]) => c === id)?.[1] ?? id;
+  const label = guestName;
   const draw = () => {
     const head = document.createElement('div');
     head.className = 'bots-head';
@@ -59,9 +42,10 @@ export function showBots(where, team, onChange = () => {}) {
     add.setAttribute('aria-label', 'Add a bot teammate');
     add.disabled = team.full;
     add.add(new Option(team.full ? 'No room for more bots' : '+ Add a bot as…', ''));
-    for (const [id, name] of CHARACTERS) if (id !== 'playtest') add.add(new Option(name, id));
+    const taken = new Set(team.taken.map(guestRole)); // (one of each)
+    for (const [id, name] of CHARACTERS) if (id !== 'playtest' && !taken.has(id)) add.add(new Option(name, id));
     add.onchange = () => {
-      if (add.value) team.add(add.value, label(add.value));
+      if (add.value) team.add(add.value);
       onChange();
       draw();
     };
@@ -139,7 +123,9 @@ export class UI {
     const pick = this.root.querySelector('[data-char-pick]');
     pick.style.gridTemplateRows = `repeat(${CHARACTERS.length}, minmax(34px, 1fr))`;
     this.lineup = game.lineup = new Lineup(game, this.screens.get('mode'), CHARACTERS);
+    const nameInput = this.screens.get('settings').querySelector('input[name="playerName"]');
     const select = (id) => {
+      nameInput.placeholder = guestName(id); // (your name till you type one)
       for (const b of pick.children) {
         const selected = b.dataset.char === id;
         b.classList.toggle('on', selected);
@@ -164,7 +150,6 @@ export class UI {
     }
 
     select(settings.character);
-    const nameInput = this.screens.get('settings').querySelector('input[name="playerName"]');
     nameInput.value = settings.playerName;
     nameInput.addEventListener('input', () => {
       settings.playerName = nameInput.value;

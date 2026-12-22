@@ -1,5 +1,5 @@
-import { PLAYTEST } from './party.js';
-import { CAPACITY } from './team.js';
+import { PLAYTEST, freeGuest, guestName } from './party.js';
+import { CAPACITY, uniqueName } from './team.js';
 // Co-op by room code, over PeerJS (WebRTC data channels; PeerJS's free cloud
 // server only introduces the browsers, and its TURN relays when a direct link
 // can't be made). Used while NET's public anchor is down (see net.js).
@@ -79,7 +79,7 @@ export async function hostGame({ name, char, observer = false, onStatus = () => 
   const world = createWorld({ seed: Math.floor(Math.random() * 2 ** 31) });
   const roster = {};
   if (!observer) {
-    roster[myId] = { name: cleanName(name), color: COLORS[0], kills: 0, char: cleanChar(char) };
+    roster[myId] = { name: cleanName(name, guestName(char)), color: COLORS[0], kills: 0, char: cleanChar(char) };
     addPlayer(world, myId, undefined, roster[myId].char);
   }
   const players = new Map(); // id → { conn, queue: [inputs], ack, heard }
@@ -117,11 +117,14 @@ export async function hostGame({ name, char, observer = false, onStatus = () => 
       p.heard = performance.now();
       if (m.t === 'hello') {
         p.zip = !!m.zip;
+        // (a bot playing them makes way: js/bot.js)
+        const others = Object.entries(roster).filter(([other, r]) => other !== id && !r.bot).map(([, r]) => r);
+        const char = roster[id]?.char ?? freeGuest(cleanChar(m.char), others.map((r) => r.char));
         roster[id] = {
-          name: cleanName(m.name),
+          name: uniqueName(cleanName(m.name, guestName(char)), others.map((r) => r.name)),
           color: roster[id]?.color ?? freeColor(),
           kills: roster[id]?.kills ?? 0,
-          char: cleanChar(m.char),
+          char,
         };
         if (!world.players.has(id)) addPlayer(world, id, undefined, roster[id].char); // at the current checkpoint, beside the others
       } else if (m.t === 'i' && Array.isArray(m.l)) {
@@ -267,7 +270,7 @@ export async function joinGame({ code, name, char, onStatus = () => {} }) {
       if (m?.t === 'full') return fail({ type: 'full', message: 'That game is full.' });
       if (m?.t === 'welcome') {
         myId = String(m.id);
-        conn.send({ t: 'hello', zip: typeof DecompressionStream !== 'undefined', name: cleanName(name), char: cleanChar(char) });
+        conn.send({ t: 'hello', zip: typeof DecompressionStream !== 'undefined', name: cleanName(name, ''), char: cleanChar(char) }); // (no name typed: the host calls you by your character)
         onStatus('Loading the level…');
       }
       if (m?.t === 's' && myId) {

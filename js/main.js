@@ -1,9 +1,9 @@
-import { PLAYTEST, guestRole } from './party.js';
+import { CHARACTERS, PLAYTEST, guestName, guestRole } from './party.js';
 import { Game } from './game.js';
 import { loadCast } from './cast.js';
 import { Hud } from './hud.js';
 import { Sound } from './audio.js';
-import { CHARACTERS, UI, showBots } from './ui.js';
+import { UI, showBots } from './ui.js';
 import { MAX_BOTS } from './bot.js';
 import { toast } from './toast.js';
 import { NetDebug } from './netdebug.js';
@@ -24,7 +24,7 @@ const READABLE = params.get('readable') === '1';
 const CP = params.has('cp') ? Math.max(0, Math.min(9, Number(params.get('cp')) || 0)) : -1;
 
 const SETTINGS_KEY = 'net-shooter-settings';
-const DEFAULT_SETTINGS = { sensitivity: 1, fov: 80, volume: 60, music: 50, motion: 100, dither: true, wobble: true, playerName: `Player ${Math.floor(Math.random() * 900) + 100}`, bots: [], character: ['manager', 'crasher', 'photo', 'caterer', 'bestman', 'dj'][Math.floor(Math.random() * 6)] };
+const DEFAULT_SETTINGS = { sensitivity: 1, fov: 80, volume: 60, music: 50, motion: 100, dither: true, wobble: true, playerName: '', bots: [], character: ['manager', 'crasher', 'photo', 'caterer', 'bestman', 'dj'][Math.floor(Math.random() * 6)] };
 
 function loadSettings() {
   try {
@@ -56,6 +56,7 @@ const touch = IS_TOUCH ? new TouchControls(game, { onPause: () => state === 'pla
 game.touch = touch;
 const settings = loadSettings();
 if (!PLAYTEST) settings.character = guestRole(settings.character);
+if (/^Player \d{3}$/.test(settings.playerName)) settings.playerName = ''; // (the made-up name everyone used to start with)
 game.applySettings(settings);
 sound.setMusicVolume(settings.music / 100); // the music's own level (js/audio.js); game.js sets the rest
 
@@ -79,14 +80,14 @@ const loadP2p = () => (p2pModule ??= import('./p2p.js').catch((error) => {
   throw new Error(`Couldn't load co-op: ${error.message ?? error}`);
 }));
 
-const playerName = () => settings.playerName.trim() || 'Player';
+// (none typed: whoever they play, which is the host's say: party.js freeGuest)
+const playerName = () => settings.playerName.trim();
 
 // Bot teammates (js/bot.js BotTeam): the guests picked where you host a room or in
 // the pause menu, kept with the settings, join each game this page hosts
-const botLabel = (id) => CHARACTERS.find(([c]) => c === id)?.[1] ?? id;
 function restoreBots() {
-  if (!game.bots || !Array.isArray(settings.bots)) return;
-  for (const char of settings.bots) if (CHARACTERS.some(([c]) => c === char)) game.bots.add(char, botLabel(char));
+  if (!game.bots) return;
+  for (const char of botPicks.chars) game.bots.add(char);
 }
 function saveBots() {
   if (!game.bots) return;
@@ -97,7 +98,9 @@ function saveBots() {
 // The saved list, before there's a game: the same shape as BotTeam, for showBots
 const botPicks = {
   max: MAX_BOTS,
-  get chars() { return Array.isArray(settings.bots) ? settings.bots.filter((c) => CHARACTERS.some(([id]) => id === c)).slice(0, MAX_BOTS) : []; },
+  // (one of each, and none of them you)
+  get chars() { return Array.isArray(settings.bots) ? [...new Set(settings.bots)].filter((c) => c !== guestRole(settings.character) && CHARACTERS.some(([id]) => id === c)).slice(0, MAX_BOTS) : []; },
+  get taken() { return [settings.character, ...this.chars]; },
   get size() { return this.chars.length; },
   get full() { return this.size >= MAX_BOTS; },
   list() { return this.chars.map((char, id) => ({ id, char })); },
@@ -201,7 +204,7 @@ function lockFailed() {
 
 function startSolo() {
   sound.unlock();
-  game.startSolo({ name: playerName(), hordeTarget: HORDE, startCp: CP, readable: READABLE, char: settings.character });
+  game.startSolo({ name: playerName() || guestName(settings.character), hordeTarget: HORDE, startCp: CP, readable: READABLE, char: settings.character });
   if (game.net?.world) game.net.world.saucedFirst = params.has('sauced');
   restoreBots();
   document.getElementById('pause-mode').textContent = 'Solo';
@@ -234,6 +237,8 @@ async function startCoop(open) {
   if (session.observer) return watch();
   if (session.code) toast(session.isHost ? `Hosting. Your room code is ${session.code}: send it to your friends.` : `Joined room ${session.code}.`, 8);
   else toast(session.isHost ? 'Hosting. Others can find your game in the server browser.' : 'Joined the game.');
+  const char = session.roster()[session.myId]?.char;
+  if (char && guestRole(char) !== guestRole(settings.character)) toast(`${guestName(settings.character)} is taken. You’re the ${guestName(char)}.`, 8);
   hud.show();
   ui.hide();
   state = 'starting';
@@ -316,7 +321,7 @@ window.netDebug = () => session?.debug();
 const netPanel = new NetDebug({
   net: () => netApi,
   session: () => session,
-  player: playerName,
+  player: () => playerName() || guestName(settings.character),
 });
 document.addEventListener('keydown', (e) => {
   if (e.code !== 'F4' || e.repeat || e.altKey) return;

@@ -1,4 +1,4 @@
-import { scratch, screamWaves, bouquetImpact, beerImpact, wineHeal, swordImpact, ringMagic, RATTLE, sauceBurst } from './ex-effects.js';
+import { scratch, screamWaves, bouquetImpact, beerImpact, wineHeal, swordImpact, ringMagic, RATTLE, sauceBurst, saucedSkin, statusIcon } from './ex-effects.js';
 import { guestRole, roles, champagne } from './party.js';
 import { bladeGlow, clawPose, partyPose, outfit, animateGuest, partyEffect, updateFields } from './party-view.js';
 import { equipment } from './props.js';
@@ -144,6 +144,7 @@ const ACID_COLORS = ['#eef0a8', '#c9d154', '#a0ad30', '#66731e'];
 const MUSTARD_COLORS = ['#ffe02e', '#ffcc00', '#ffb400', '#f0a000'];
 const FOAM_COLORS = ['#fbf4d8', '#f3e3a1', '#ffffff', '#e9cf78'];
 const MAX_CORPSES = 40; // fallen hotdogs playing their death clip
+const ICON = 0.26; // the tomato or sparkle over a name, of the name tag's size
 const CORPSE_TIME = 2.2; // s: fall, lie there, sink away
 // The TV's camera (observe): how long on each person (s; NOT approved), its
 // view, and how clear of walls it keeps (m); then what counts as being in the
@@ -1554,7 +1555,7 @@ export class Game {
       const p = _v.copy(av.group.position).setY(av.group.position.y + 2.4).project(cam);
       if (p.z > 1) continue;
       const unit = 1 / (far * tan); // (a metre there, in half screens)
-      const [w, h] = [(size * 0.42 * unit) / cam.aspect, size * 0.095 * unit];
+      const [w, h] = [(size * (av.icon ? 0.55 : 0.42) * unit) / cam.aspect, size * (av.icon ? ICON * 0.45 : 0.095) * unit];
       let y = p.y;
       for (const q of placed) if (Math.abs(q.x - p.x) < q.w + w && Math.abs(q.y - y) < q.h + h) y = q.y + q.h + h;
       placed.push({ x: p.x, y, w, h });
@@ -3431,6 +3432,7 @@ export class Game {
   updateRemotePlayers(view, roster, dt) {
     const net = this.net;
     // (a cutscene: no names, no silhouettes, and nobody standing in the shot)
+    this.bossFight = view['d:0']?.st === 'franken';
     const filming = this.cutT !== undefined && this.cutOut === undefined;
     for (const [id, avatar] of this.remote) {
       if (!view[id]) {
@@ -3582,13 +3584,14 @@ export class Game {
       }
     }
     if (av.mustard) av.mustard.visible = Boolean(c?.mus);
-    // Sauced: their figure goes tomato red, so everyone can see it
+    // Sauced: tomato sauce splashed all over them, so everyone can see it
     // (once the cart's burst has hit them: cartBlows)
     const sauce = av.cleanTill > this.time ? 0 : (c?.sauce ?? 0);
     if (av.figure && sauce !== (av.sauce ?? 0)) {
       av.sauce = sauce;
-      sauceFigure(av.figure.root, av.sauce);
+      sauceFigure(av.figure.root, av.sauce, av.char);
     }
+    this.showStatus(av, sauce ? 'tomato' : this.bossFight ? 'clean' : null);
   }
 
   // A Wedding Roster teammate (cast.js CastFigure): idle, walk and run by
@@ -3646,6 +3649,23 @@ export class Game {
     }
   }
 
+  // The icon over their name: part of the name tag, so it's seen when that is
+  showStatus(av, name) {
+    if (av.status === name || !av.label) return;
+    av.status = name;
+    av.icon?.material.dispose();
+    av.icon?.removeFromParent();
+    av.icon = null;
+    if (!name) return;
+    av.icon = new THREE.Sprite(new THREE.SpriteMaterial({ map: statusIcon(name), depthWrite: false, depthTest: false }));
+    av.icon.scale.set(ICON, ICON, 1); // (of the tag's own size)
+    // standing on the name; on the TV, where the tags pile up, beside it
+    if (this.obs) av.icon.center.set(0.5 + (av.label.userData.half + ICON * 0.5) / ICON, 0.5);
+    else av.icon.center.set(0.5, -0.09 / ICON);
+    av.icon.renderOrder = 13;
+    av.label.add(av.icon);
+  }
+
   setAvatarName(avatar, name) {
     if (avatar.name === name) return;
     avatar.name = name;
@@ -3654,20 +3674,24 @@ export class Game {
       avatar.label.material.map.dispose();
       avatar.label.material.dispose();
     }
+    let half = 0; // (how far the name reaches either side, of the tag's size)
     const texture = pixelTexture(128, (g, s) => {
       g.font = 'bold 20px Rajdhani, system-ui, sans-serif';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
       g.lineWidth = 4;
       g.strokeStyle = 'rgba(0,0,0,0.65)';
-      g.strokeText(name, s / 2, s / 2);
+      half = Math.min(s / 2, g.measureText(name).width / 2 + 2) / s;
+      g.strokeText(name, s / 2, s / 2, s - 4);
       g.fillStyle = '#fff';
-      g.fillText(name, s / 2, s / 2);
+      g.fillText(name, s / 2, s / 2, s - 4);
     });
     const label = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, depthWrite: false }));
+    label.userData.half = half;
     label.scale.set(1.2, 1.2, 1);
     label.position.y = 2.4;
     avatar.label = label;
+    avatar.status = null; // (the icon goes on the new tag)
     avatar.group.add(label);
   }
 
@@ -3676,6 +3700,7 @@ export class Game {
     // (a roster figure shares its model's geometry and textures: only its materials go)
     avatar.figure?.dispose();
     for (const m of avatar.echoMats ?? []) m.dispose();
+    avatar.icon?.material.dispose();
     if (avatar.label) {
       avatar.label.material.map.dispose();
       avatar.label.material.dispose();
@@ -3726,17 +3751,14 @@ export class Game {
   }
 }
 
-// A Sauced player's figure: every material's colour pulled toward the sauce's
-// (tomato red), from its own colour, kept the first time
-const SAUCE_TINT = new THREE.Color(1, 0.22, 0.16);
-function sauceFigure(root, sauce) {
+// A Sauced player's figure: its own textures, or those with sauce all over them
+function sauceFigure(root, sauce, char) {
   root.traverse((o) => {
-    if (!o.isMesh) return;
+    if (!o.isSkinnedMesh) return;
     for (const m of [o.material].flat()) {
-      if (!m?.color) continue;
-      m.userData.base ??= m.color.clone();
-      m.color.copy(m.userData.base);
-      if (sauce) m.color.multiply(SAUCE_TINT).lerp(SAUCE_TINT, 0.35);
+      if (!m.map) continue;
+      m.userData.clean ??= m.map;
+      m.map = sauce ? saucedSkin(m.userData.clean, char) : m.userData.clean;
     }
   });
 }

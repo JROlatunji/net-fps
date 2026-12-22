@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { pixelTexture } from './ps1.js';
 
 // Camera-space effects behind the hands. They never cover the whole viewport.
 function effect(game,geometry,color,count,duration,draw,root=game.exView.root) {
@@ -396,4 +397,153 @@ function screenSauce(colors) {
     },
     clear: () => g.clearRect(0, 0, W, H),
   };
+}
+
+// ---------------------------------------------------------------------------
+// Sauced (the Groom, Dec 22): a guest's own texture with tomato sauce drawn all
+// over it, in the same hard pixels. Every roster texture is 128 across with the
+// face in the top left corner; the torso's under it, or beside it on Jamal's.
+// Kept off the eyes and mouth, so you can still tell who it is.
+
+const SKIN = 128;
+// (bright, thick, with seeds, basil and lumps in it: thin dark red reads as blood)
+const [EDGE, SAUCE, WET, SHINE, SEED, BASIL, LUMP] = [[178, 34, 12], [240, 58, 22], [255, 106, 46], [255, 226, 180], [255, 214, 110], [70, 150, 40], [255, 136, 70]];
+// [x, y, size, drip length] from the region's corner
+const ON_FACE = [[9, 3, 9, 8], [41, 13, 8, 9], [6, 39, 8, 4]];
+const ON_TORSO = [[33, 20, 17, 15], [7, 44, 11, 11], [54, 50, 12, 11], [28, 68, 8, 5]];
+// the back of the torso, where it isn't the front's drawing mirrored (on the sheet)
+const BACK = [96, 113, 7, 5];
+const ON_BACK = { manager: BACK, crasher: BACK, bestman: BACK, caterer: BACK, dj: BACK, photo: [118, 90, 7, 7], groom: [16, 97, 9, 12], ring: [3, 62, 5, 10], bartender: [3, 62, 5, 10] };
+const skins = new Map(); // a texture → it, sauced
+
+export function saucedSkin(map, id) {
+  if (skins.has(map)) return skins.get(map);
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = SKIN;
+  const g = canvas.getContext('2d');
+  g.imageSmoothingEnabled = false;
+  g.drawImage(map.image, 0, 0, SKIN, SKIN);
+  let seed = 7;
+  const r = (a, b) => a + ((seed = (seed * 16807) % 2147483647) / 2147483647) * (b - a);
+  const wet = new Uint8Array(SKIN * SKIN);
+  const torso = id === 'groom' ? { x: 48, y: 0, w: 64, h: 80 } : { x: 0, y: 48, w: 64, h: 80 };
+  const face = { x: 0, y: 0, w: 48, h: 48 };
+  const dot = (x, y, s, in_) => {
+    for (let v = Math.floor(y - s); v <= y + s; v++) {
+      for (let u = Math.floor(x - s); u <= x + s; u++) {
+        if (u < in_.x || v < in_.y || u >= in_.x + in_.w || v >= in_.y + in_.h || (u + 0.5 - x) ** 2 + (v + 0.5 - y) ** 2 > s * s) continue;
+        if (in_ === face && u > 9 && u < 38 && v > 11 && v < 36) continue; // (eyes, nose and mouth)
+        wet[v * SKIN + u] = 1;
+      }
+    }
+  };
+  // a splat: a lumpy middle, fingers flung out with a drop at the end of each,
+  // and runs down from it
+  const splat = (x, y, s, run, in_) => {
+    dot(x, y, s * 0.74, in_);
+    const n = 5 + Math.round(s / 5);
+    for (let i = 0; i < n; i++) {
+      const a = ((i + r(-0.3, 0.3)) / n) * Math.PI * 2;
+      const far = s * r(0.75, 1.2);
+      for (let d = 0; d < far; d += 0.7) dot(x + Math.cos(a) * d, y + Math.sin(a) * d, Math.max(1, s * 0.4 * (1 - d / far)), in_);
+      dot(x + Math.cos(a) * far, y + Math.sin(a) * far, Math.max(1.3, s * r(0.16, 0.28)), in_);
+    }
+    for (let i = 0; i < Math.max(1, Math.round(s / 6)); i++) {
+      const u = x + r(-0.6, 0.6) * s;
+      const long = run * r(0.55, 1);
+      for (let d = 0; d < long; d++) dot(u, y + d, 1.5, in_);
+      dot(u, y + long, 2.4, in_);
+    }
+  };
+  const place = (list, at) => list.forEach(([x, y, s, run]) => splat(at.x + x, at.y + y, s, run, at));
+  place(ON_FACE, face);
+  place(ON_TORSO, torso);
+  // everything else on the sheet (hair, arms, hands, legs, what they carry)
+  const rest = { x: 0, y: 0, w: SKIN, h: SKIN };
+  const back = ON_BACK[id];
+  if (back) splat(...back, rest);
+  for (let v = 6; v < SKIN; v += 23) {
+    for (let u = 6; u < SKIN; u += 23) {
+      const [x, y] = [u + r(-5, 5), v + r(-5, 5)];
+      if (back && Math.hypot(x - back[0], y - back[1]) < back[2] * 2) continue;
+      if ([face, torso].some((b) => x > b.x - 6 && x < b.x + b.w + 6 && y > b.y - 6 && y < b.y + b.h + 6)) continue;
+      splat(x, y, r(4, 6.5), r(3, 7), rest);
+    }
+  }
+  // lit from the top left, dark round the lower right, with seeds in the thick of it
+  const px = g.getImageData(0, 0, SKIN, SKIN);
+  const at = (u, v) => u >= 0 && v >= 0 && u < SKIN && v < SKIN && wet[v * SKIN + u];
+  for (let v = 0; v < SKIN; v++) {
+    for (let u = 0; u < SKIN; u++) {
+      if (!at(u, v)) continue;
+      const c = !at(u + 1, v) || !at(u, v + 1) ? EDGE : !at(u - 1, v) || !at(u, v - 1) ? WET : !at(u - 2, v - 2) && at(u + 2, v + 2) && r(0, 1) < 0.4 ? SHINE : SAUCE;
+      px.data.set([...c, 255], (v * SKIN + u) * 4);
+    }
+  }
+  for (let n = 0; n < 420; n++) {
+    const [u, v] = [Math.floor(r(2, SKIN - 3)), Math.floor(r(2, SKIN - 3))];
+    if (!at(u - 2, v) || !at(u + 3, v) || !at(u, v - 2) || !at(u, v + 3)) continue;
+    const [c, wide, high] = [[SEED, 1, 2], [SEED, 2, 1], [LUMP, 2, 2], [BASIL, 2, 1]][n % 4];
+    for (let j = 0; j < high; j++) for (let i = 0; i < wide; i++) px.data.set([...c, 255], ((v + j) * SKIN + u + i) * 4);
+  }
+  g.putImageData(px, 0, 0);
+  const texture = map.clone();
+  texture.source = new T.Source(canvas);
+  texture.needsUpdate = true;
+  skins.set(map, texture);
+  return texture;
+}
+
+// ---------- The icons over people's heads ----------
+// In 16 pixels a side, a letter a colour. A tomato if you're Sauced; a sparkle
+// if you're clean, once the boss fight's on (the Groom, Dec 22).
+const INK = { k: '#1c1420', r: '#e0321c', d: '#a81a10', o: '#ff7a55', w: '#ffffff', g: '#3f9b35', l: '#7ed058', b: '#5fd0ff', c: '#c9f2ff' };
+const ICONS = {
+  tomato: [
+    '.......kk.......',
+    '...kkkkggkkkk...',
+    '..kgllkggkllgk..',
+    '..kkgllllllgkk..',
+    '.krrkgglggkrrdk.',
+    'krooorkggkrrrrdk',
+    'krowworkkrrrrrdk',
+    'krowwrrrrrrrrrdk',
+    'krorrrrrrrrrrddk',
+    'krrrrrrrrrrrrddk',
+    'krrrrrrrrrrrrddk',
+    '.krrrrrrrrrrddk.',
+    '.kdrrrrrrrrdddk.',
+    '..kddrrrrddddk..',
+    '...kkddddddkk...',
+    '.....kkkkkk.....',
+  ],
+  clean: [
+    '......kk........',
+    '......kbk...k...',
+    '.....kbck..kbk..',
+    '.....kcck.kbwbk.',
+    '....kbcwbk.kbk..',
+    '...kbcwwcbk.k...',
+    '.kkbcwwwwcbkk...',
+    'kbccwwwwwwccbk..',
+    '.kkbcwwwwcbkk...',
+    '...kbcwwcbk.....',
+    '....kbwcbk..k...',
+    '.....kcck..kbk..',
+    '.....kcbk.kbwbk.',
+    '......kbk..kbk..',
+    '......kk....k...',
+    '................',
+  ],
+};
+const iconMaps = {};
+export function statusIcon(name) {
+  iconMaps[name] ??= pixelTexture(16, (g) => {
+    ICONS[name].forEach((row, y) => [...row].forEach((c, x) => {
+      if (!INK[c]) return;
+      g.fillStyle = INK[c];
+      g.fillRect(x, y, 1, 1);
+    }));
+  });
+  return iconMaps[name];
 }

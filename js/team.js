@@ -30,3 +30,12 @@ export function assignment(d) {
     task && task.p < 1 ? task.at : d.cart && (d.tasks?.length || d.returning) ? d.cart.slice(0, 3).map((x) => x / 100) : d.goal;
   return { task, goal };
 }
+
+// No two people under one name (the Groom, Dec 22): the second Best Man is
+// "Best Man 2". `taken`: the names the others have
+export function uniqueName(name, taken) {
+  const used = new Set([...taken].map((n) => String(n).toLowerCase()));
+  let free = name;
+  for (let n = 2; used.has(free.toLowerCase()); n++) free = `${name.slice(0, 21)} ${n}`;
+  return free;
+}

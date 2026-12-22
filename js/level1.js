@@ -808,6 +808,7 @@ export const GATE_NAMES = [...new Set(['barriers', 'canalGate', 'subwayGate', 't
 // 'walk' ones come out of the dark.
 const S = (kind, x, y, z, spread = 1) => ({ kind, x, y, z, spread });
 const MAN = MANHOLES.map((m) => S('hole', m.x, 0, m.z, 0.3));
+export const NORTH_END = S('walk', 0, 0, -38, 3); // the block's far end
 export const SPAWNS = {
   block: [
     ...MAN.slice(0, 3),
@@ -815,14 +816,14 @@ export const SPAWNS = {
     S('walk', 17, 0, 16, 1.2),
     S('walk', -21, 0, 22, 1.2), // the west alley, both ends
     S('walk', -21, 0, -14, 1.2),
-    S('walk', 0, 0, -38, 3), // the north end
-    // the roof route: over the roofs' edges, and up the walk-up's back stairs
+    NORTH_END,
+    // the roof route: over the roofs' edges (nothing comes up inside
+    // the walk-up, where you start: the Groom, Dec 22)
     { ...S('hole', -7.6, ROOF.w1, 40, 0.5), roof: 1 },
     { ...S('hole', -22.4, ROOF.w2, 28, 0.5), roof: 1 },
     { ...S('hole', -7.6, ROOF.w3, 15, 0.5), roof: 1 },
     { ...S('hole', -7.6, ROOF.w3, 6, 0.5), roof: 1 },
     { ...S('hole', -23.4, 12, 60, 0.5), roof: 1 },
-    { ...S('walk', 5.6, 0, 62, 1), roof: 1 }, // the foot of the walk-up's stairs, up after you
   ],
   // Shub-Dogoth fight (director.js feed picks the ones that suit where
   // the boss and the Sauced are)

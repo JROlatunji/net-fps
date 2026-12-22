@@ -25,7 +25,7 @@ import { nextStep } from './nav.js';
 import { clearLine } from './geo.js';
 import { addPlayer, applyInput, parseInput, removePlayer, spawnState, worldEntities } from './sim.js';
 import { CAPACITY } from './team.js';
-import { champagne } from './party.js';
+import { champagne, freeGuest, guestName, guestRole } from './party.js';
 
 const TURN = 8; // rad/s it can turn
 const LEAVE_CART = new Set(['maid', 'flower']); // bot teammates who leave the cart to you (BotTeam.step)
@@ -448,17 +448,24 @@ export class BotTeam {
     return [...this.bots.values()].map(({ id, char, name }) => ({ id, char, name }));
   }
 
-  // A bot playing `char`, beside the host; `label`: the guest's name
-  add(char, label = char) {
-    if (this.full) return null;
+  // Who's taken, by people and bots
+  get taken() {
+    return Object.values(this.session.roster()).map((r) => r.char);
+  }
+
+  // A bot playing `char` (or whoever's free, if they're taken), beside the host
+  add(char) {
+    char = freeGuest(char, this.taken);
+    if (this.full || this.taken.map(guestRole).includes(guestRole(char))) return null;
     const world = this.world;
     const id = `bot${++this.n}`;
     const host = world.players.get(this.session.myId)?.m;
     const p = addPlayer(world, id, undefined, char);
     if (!p) return null;
     if (host) p.m = spawnState(host.x, host.z, host.y, host.yaw);
-    const name = `Bot · ${label}`;
-    this.session.roster()[id] = { name, color: BOT_COLOR, kills: 0, char, bot: 1 };
+    const roster = this.session.roster();
+    const name = `Bot · ${guestName(char)}`;
+    roster[id] = { name, color: BOT_COLOR, kills: 0, char, bot: 1 };
     this.bots.set(id, { id, char, name, brain: new Bot({ nav: id, lead: this.session.myId, spread: this.n * 2.4 }) });
     return id;
   }
@@ -473,9 +480,23 @@ export class BotTeam {
     for (const id of [...this.bots.keys()]) this.remove(id);
   }
 
+  // Somebody's joined as a character a bot was playing: the bot turns into
+  // somebody else on the spot, or leaves if there's nobody left to be
+  makeWay() {
+    const people = new Set(Object.values(this.session.roster()).filter((r) => !r.bot).map((r) => guestRole(r.char)));
+    for (const { id, char } of this.list()) {
+      if (!people.has(guestRole(char))) continue;
+      const { m, sauce } = this.world.players.get(id) ?? {};
+      this.remove(id);
+      const now = this.world.players.get(this.add(char));
+      if (now && m) Object.assign(now, { m, sauce });
+    }
+  }
+
   // Each bot's input for this step (the host's own step: Game.updatePlay)
   step(dt) {
     if (!this.bots.size) return;
+    this.makeWay();
     const world = this.world;
     const view = worldEntities(world);
     const d = view['d:0'];

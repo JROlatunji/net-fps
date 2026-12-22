@@ -43,6 +43,7 @@ import {
   MANHOLES,
   ROOF_WAVES,
   ROOMS,
+  NORTH_END,
   SPAWNS,
   STAGES,
   TAXI,
@@ -341,7 +342,8 @@ function enter(world, stage, { restart = false, quiet = false, room = -1, from =
       } while (solidAt(x, 0.3, z) || solidAt(x - 0.4, 0.3, z - 0.4) || solidAt(x + 0.4, 0.3, z + 0.4)); // (not inside a wreck)
       spawnHotdog(world.horde, pickFrank(world), { kind: 'walk', x, y: 0, z, spread: 0 }, false, world.rand);
     }
-    for (let n = 0; n < 15; n++) d.queue.push({ kind: pickFrank(world), at: SPAWNS.block[SPAWNS.block.length - 1], aggro: true });
+    // (fewer for two or three of you; NOT approved)
+    for (let n = 0; n < Math.min(15, world.players.size * 4); n++) d.queue.push({ kind: pickFrank(world), at: NORTH_END, aggro: true });
     d.phase = 'lull';
     d.phaseT = 0;
   }

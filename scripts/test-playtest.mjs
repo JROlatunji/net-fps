@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { localSession, addPlayer } from '../js/sim.js';
 import { KIT } from '../js/combat.js';
 import { spawnHotdog, FRANK } from '../js/horde.js';
-import { CHARACTERS } from '../js/ui.js';
+import { CHARACTERS } from '../js/party.js';
 
 assert.ok(CHARACTERS.some(([id]) => id === 'playtest'));
 const session = localSession({ char: 'playtest', startCp: 1 });

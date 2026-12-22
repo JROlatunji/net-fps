@@ -11,7 +11,8 @@
 // functions solo uses (sim.js localSession), and sends it in snapshots.
 // (Milestone 3: compact horde snapshots for 16 players.)
 
-import { PLAYTEST } from './party.js';
+import { PLAYTEST, freeGuest, guestName } from './party.js';
+import { uniqueName } from './team.js';
 import { connect, createLobby, defineStore, joinLobby, listLobbies, peerIdHex, requestCredential } from '@net-mesh/browser';
 import { hostNetcode, joinNetcode } from '@net-mesh/browser/netcode';
 import { TICK, addPlayer, applyInput, createWorld, parseInput, removePlayer, spawnState, stepPlayer, tickWorld, worldEntities } from './sim.js';
@@ -65,7 +66,7 @@ const defineLobbyStore = (id) => defineStore({
   visibility: 'open', // names, colours and scores are public
   actions: {
     enlist: {
-      input: (v) => ({ name: cleanName(v?.name), password: String(v?.password ?? '').slice(0, 64), char: cleanChar(v?.char) }),
+      input: (v) => ({ name: cleanName(v?.name, ''), password: String(v?.password ?? '').slice(0, 64), char: cleanChar(v?.char) }),
       output: (v) => ({ color: Number(v?.color) >>> 0 }),
     },
   },
@@ -369,8 +370,11 @@ async function openGame({ node, game, settings, name, char, onStatus }) {
         if (context.peer !== state.host && input.password !== password) throw new Error('wrong password');
         const used = new Set(Object.values(state.players).map((p) => p.color));
         const players = { ...state.players };
-        players[context.peer] ??= { name: input.name, color: COLORS.find((c) => !used.has(c)) ?? COLORS[0], kills: 0, char: input.char };
-        players[context.peer] = { ...players[context.peer], name: input.name, char: input.char };
+        const others = Object.entries(players).filter(([peer]) => peer !== context.peer).map(([, p]) => p);
+        const char = players[context.peer]?.char ?? freeGuest(input.char, others.map((p) => p.char));
+        const name = uniqueName(input.name || guestName(char), others.map((p) => p.name));
+        players[context.peer] ??= { name, color: COLORS.find((c) => !used.has(c)) ?? COLORS[0], kills: 0, char };
+        players[context.peer] = { ...players[context.peer], name, char };
         context.setState({ players });
         return { color: players[context.peer].color };
       },
