@@ -32,7 +32,9 @@ globalThis.TestPeer = class extends EventEmitter {
     });
     return a;
   }
-  destroy() {}
+  destroy() {
+    this.destroyed = true;
+  }
 };
 const result = await build({
   entryPoints: ['js/p2p.js'],
@@ -103,6 +105,13 @@ try {
   assert.equal(new Set(chars).size, 12, chars.join(', '));
   assert.equal(chars.filter((c) => c === 'groom').length, 1);
   assert.equal(tv.world.players.get(crowd[1].myId).char, tv.roster()[crowd[1].myId].char);
+  // (trouble with the matchmaking server must not close the room, nor must a
+  // guest whose page is hidden, sending no inputs, be taken for gone)
+  const [, line] = [...peers].find(([id]) => id?.endsWith(tv.code));
+  line.emit('error', { type: 'network' });
+  assert.ok(!line.destroyed, 'the room outlives an error');
+  await new Promise((r) => setTimeout(r, 9000));
+  assert.equal(tv.world.players.size, 16, 'silent guests stay in');
   tv.world.kills = 5;
   tv.replay();
   assert.equal(tv.world.kills, 5); // (not before it's over)
@@ -110,7 +119,7 @@ try {
   tv.replay();
   assert.equal(tv.world.kills, 0);
   assert.notEqual(tv.world.dir.stage, 'demo');
-  console.log('Observer passed • no player of its own, 16 guests, waits for the first, replay');
+  console.log('Observer passed • no player of its own, 16 guests, waits for the first, outlives an error, keeps silent guests, replay');
 } finally {
   for (const p of crowd) await p.leave();
   await tv.leave();

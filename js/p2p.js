@@ -33,7 +33,10 @@ function openPeer(id, onStatus) {
   onStatus('Connecting…');
   return new Promise((resolve, reject) => {
     const peer = new Peer(id, { debug: 1 });
+    // (only until it's open: later on, an error is a hiccup, and destroying the
+    // peer over it would throw everybody out and kill the room's code)
     const fail = (error) => {
+      clearTimeout(timer);
       peer.destroy();
       reject(error);
     };
@@ -43,10 +46,7 @@ function openPeer(id, onStatus) {
       peer.off('error', fail);
       resolve(peer);
     });
-    peer.once('error', (error) => {
-      clearTimeout(timer);
-      fail(error);
-    });
+    peer.once('error', fail);
   });
 }
 
@@ -58,6 +58,20 @@ const why = (error) => ({
   'browser-incompatible': "This browser can't do co-op (no WebRTC). Try Chrome or Safari.",
   timeout: 'Timed out connecting. Try again.',
 }[error?.type] ?? `Couldn't connect (${error?.type ?? error?.message ?? error}).`);
+
+// setInterval, from a worker where there is one: a page that's covered or in a
+// background tab has its own timers slowed to one a second, and the game with them.
+function every(ms, fn) {
+  try {
+    const url = URL.createObjectURL(new Blob([`setInterval(() => postMessage(0), ${ms})`], { type: 'text/javascript' }));
+    const worker = new Worker(url);
+    worker.onmessage = fn;
+    return () => { worker.terminate(); URL.revokeObjectURL(url); };
+  } catch {
+    const timer = setInterval(fn, ms);
+    return () => clearInterval(timer);
+  }
+}
 
 // --- Hosting --------------------------------------------------------------------
 
@@ -141,9 +155,10 @@ export async function hostGame({ name, char, observer = false, onStatus = () => 
     conn.on('error', () => {});
   });
   // (losing PeerJS's server only stops new joins: the game's links stay up)
-  peer.on('disconnected', () => {
-    if (!closed) peer.reconnect();
-  });
+  // (a moment later, not at once: with the internet down it fails straight away, over and over)
+  peer.on('disconnected', () => setTimeout(() => {
+    if (!closed && peer.disconnected && !peer.destroyed) peer.reconnect();
+  }, 1000));
   peer.on('error', (error) => console.warn('host peer:', error?.type, error));
 
   // Tick at 30 Hz. Large rooms share one compressed world frame at 15 Hz.
@@ -176,7 +191,7 @@ export async function hostGame({ name, char, observer = false, onStatus = () => 
     });
   }
   let last = performance.now();
-  const timer = setInterval(() => {
+  const stopTimer = every(SEND_EVERY, () => {
     const now = performance.now();
     const dt = Math.min((now - last) / 1000, TICK * 3);
     last = now;
@@ -194,7 +209,7 @@ export async function hostGame({ name, char, observer = false, onStatus = () => 
     if (world.players.size) tickWorld(world, dt);
     for (const [id, p] of world.players) if (roster[id]) roster[id].kills = p.c.kills;
     if (players.size < 4 || ++frame % 2 === 0) broadcast();
-  }, SEND_EVERY);
+  });
 
   return {
     myId,
@@ -216,7 +231,7 @@ export async function hostGame({ name, char, observer = false, onStatus = () => 
     leave: async () => {
       if (closed) return;
       closed = true;
-      clearInterval(timer);
+      stopTimer();
       for (const p of players.values()) {
         try {
           p.conn.send({ t: 'end' });
@@ -243,6 +258,7 @@ export async function joinGame({ code, name, char, onStatus = () => {} }) {
   let seq = 0;
   let outbox = [];
   let heard = performance.now();
+  let spoke = 0;
   let endListener = (reason) => console.warn(reason);
   let ended = false;
   let rtt = null;
@@ -276,6 +292,9 @@ export async function joinGame({ code, name, char, onStatus = () => {} }) {
       if (m?.t === 's' && myId) {
         clearTimeout(timeout);
         peer.off('error', fail);
+        conn.off('error', fail); // (from here on, only the link closing ends the game)
+        peer.on('error', (error) => console.warn('guest peer:', error?.type));
+        conn.on('error', (error) => console.warn('link:', error?.type));
         conn.off('data', first);
         receive(m).then(resolve, reject);
       }
@@ -315,7 +334,10 @@ export async function joinGame({ code, name, char, onStatus = () => {} }) {
   // inputs go out in small batches (about every 33 ms), each a step the host replays in order
   const timer = setInterval(() => {
     if (performance.now() - heard > TIMEOUT) return end('Lost the connection to the host.');
-    if (!outbox.length || !conn.open) return;
+    if (!conn.open) return;
+    // (a hidden page draws nothing and has no inputs: an empty batch says it's still here)
+    if (!outbox.length && performance.now() - spoke < 1000) return;
+    spoke = performance.now();
     try {
       conn.send({ t: 'i', l: outbox });
     } catch {}

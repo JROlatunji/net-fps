@@ -188,3 +188,4 @@ errors, real frame rate.
 - Dec 16, 2026: NET's public anchor (anchor.ai2070.net) answered "deployment not found", so co-op can't connect through it at the moment.
   Co-op is Milestone 3; the host's snapshot was measured at 2.3 KB with 60 hotdogs and 6.7 KB with 250 (NET frame limit 8 KB).
   16 players will need NET's binary codec.
+- Dec 22: rooms by code (`js/p2p.js`): one hiccup with the matchmaking server no longer closes the whole room, a guest whose page is hidden isn't dropped after 8 s, and the host's page keeps full speed when it's covered.
