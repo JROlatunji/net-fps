@@ -136,13 +136,197 @@ export function castMaterial(src, make) {
 
 // ---------- Clips, baked for the crowd ----------
 
+// ---------- Clips made here, for moves a model has none for ----------
+// Each is one of the model's own clips (`from`, looped) with some joints turned
+// over it, frame by frame. Angles are in rad about the model's axes, about the
+// joint: x tips it forward (the models face +Z), y turns it, z raises its left.
+
+const _pq = new THREE.Quaternion();
+const _dq = new THREE.Quaternion();
+const _de = new THREE.Euler();
+function poser(bones) {
+  const by = new Map(bones.map((b) => [b.name, b]));
+  const turn = (name, x, y = 0, z = 0) => {
+    const b = by.get(node(name));
+    if (!b) return;
+    b.parent.getWorldQuaternion(_pq);
+    _dq.setFromEuler(_de.set(x, y, z, 'YXZ'));
+    // (the turn, said in its parent's axes)
+    b.quaternion.premultiply(_pq).premultiply(_dq).premultiply(_pq.invert());
+  };
+  return {
+    turn,
+    // a tentacle, each joint turned on from the last: it curls
+    curl(name, x, y = 0, z = 0) {
+      for (let n = 1; n < 5; n++) turn(`${name}.0${n}`, x, y, z);
+    },
+    // both sides' tentacles of a kind at the root: up, forward (mirrored)
+    arms(name, up, fwd, x = 0, phase = null) {
+      for (const [side, s] of [['L', 1], ['R', -1]]) turn(`${name}.${side}.00`, x, -s * (fwd + (phase ? phase(s) : 0)), s * up);
+    },
+    lift(name, y) {
+      const b = by.get(node(name));
+      if (b) b.position.y += y;
+    },
+  };
+}
+
+const TAU = Math.PI * 2;
+const ramp = (t, a, b) => {
+  const k = Math.min(1, Math.max(0, (t - a) / (b - a)));
+  return k * k * (3 - 2 * k);
+};
+const ARMS = ['Snare', 'Lash', 'Spur'];
+
+// doubled over: w, how far (1: right down)
+function doubled(p, t, w) {
+  const h = Math.max(0, Math.sin((TAU * t) / 1.2)) ** 2 * w; // each heave
+  p.lift('Core', (-0.2 - 0.07 * h) * w);
+  p.turn('Core', 0.25 * w);
+  for (const n of [0, 1, 2]) p.arms(`Stride${n}`, 0.24 * w, 0, -0.25 * w);
+  p.turn('Crown', (0.7 + 0.35 * h) * w, 0, Math.sin((TAU * t) / 2.4) * 0.12 * w);
+  p.turn('Jaw', (0.25 + 0.5 * h) * w);
+  for (const a of ARMS) p.arms(a, (-0.55 - 0.2 * h) * w, 0.25 * w, 0, (s) => Math.sin((TAU * t) / 2.4 + s) * 0.12 * w);
+  for (const side of ['L', 'R']) p.curl(`Whip.${side}`, (0.32 + 0.12 * h) * w);
+}
+
+const MADE = {
+  franken: {
+    // its belly heaving up into its throat, further and further back; its last
+    // instant is the flood (play it so it ends there, however long the warning)
+    Rear: {
+      from: 'Idle',
+      len: 3.6,
+      pose(p, t) {
+        const u = ramp(t, 0, 2.6);
+        const gulp = Math.sin(t * 8) * u;
+        const last = ramp(t, 3.15, 3.5);
+        p.lift('Core', gulp * 0.08 + 0.12 * last);
+        p.turn('Core', Math.sin(t * 37) * 0.02 * u);
+        p.turn('Crown', -0.5 * u - 0.13 * gulp - 0.25 * last, 0, Math.sin(t * 31) * 0.03 * u);
+        p.turn('Jaw', -0.12 * u + 0.6 * last);
+        for (const [n, a] of ARMS.entries()) {
+          p.arms(a, 0.8 * u + 0.2 * last, -0.3 * u, 0, (s) => Math.sin(t * 29 + n * 2 + s) * 0.05 * u);
+          for (const side of ['L', 'R']) p.curl(`${a}.${side}`, -0.12 * u, 0, Math.sin(t * 23 + n) * 0.06 * u);
+        }
+        for (const side of ['L', 'R']) p.curl(`Whip.${side}`, -0.14 * u + Math.sin(t * 27) * 0.05 * u);
+      },
+    },
+    // the flood: its whole top thrown forward, hosing side to side
+    Vomit: {
+      from: 'Idle',
+      len: 1.3,
+      pose(p, t) {
+        const k = ramp(t, 0, 0.12) * (1 - ramp(t, 0.95, 1.3));
+        p.lift('Core', -0.12 * k);
+        p.turn('Core', 0.12 * k + Math.sin(t * 44) * 0.03 * k);
+        p.turn('Crown', 0.62 * k + Math.sin(t * 50) * 0.04 * k, Math.sin(t * 7) * 0.45 * k);
+        p.turn('Jaw', 0.75 * k);
+        for (const a of ARMS) p.arms(a, 0.25 * k, -0.7 * k, 0, (s) => Math.sin(t * 40 + s) * 0.06 * k);
+        for (const side of ['L', 'R']) p.curl(`Whip.${side}`, -0.25 * k);
+      },
+    },
+    // after someone: low, arms grabbing ahead one after the other
+    Run: {
+      from: 'Walk',
+      len: 16 / 24,
+      pose(p, t) {
+        const a = (TAU * t) / (16 / 24);
+        p.lift('Core', 0.07 * Math.abs(Math.sin(a)));
+        p.turn('Crown', 0.36 + 0.07 * Math.sin(a * 2), 0.14 * Math.sin(a), 0.06 * Math.cos(a));
+        p.turn('Jaw', 0.35 + 0.2 * Math.sin(a * 2));
+        p.arms('Snare', 0.25, 0.75, 0, (s) => s * 0.5 * Math.sin(a));
+        p.arms('Lash', 0.1, 0.7, 0, (s) => -s * 0.5 * Math.sin(a));
+        p.arms('Spur', 0.3, -0.5);
+        for (const side of ['L', 'R']) p.curl(`Whip.${side}`, -0.24 + 0.08 * Math.sin(a * 2));
+      },
+    },
+    // hungry: swaying, chomping at nothing, arms pawing at its own mouth
+    Beg: {
+      from: 'Idle',
+      len: 2.4,
+      pose(p, t) {
+        const a = (TAU * t) / 2.4;
+        p.lift('Core', 0.05 * Math.sin(a * 2));
+        p.turn('Crown', 0.14 + 0.1 * Math.sin(a * 2), 0.3 * Math.sin(a), 0.1 * Math.sin(a));
+        p.turn('Jaw', 0.15 + 0.5 * Math.max(0, Math.sin(a * 4)));
+        for (const [n, arm] of ['Snare', 'Lash'].entries()) {
+          for (const [side, s] of [['L', 1], ['R', -1]]) {
+            const g = 0.5 + 0.5 * Math.sin(a * 2 + (s > 0 ? 0 : Math.PI) + n);
+            p.turn(`${arm}.${side}.00`, 0, -s * (0.55 + 0.35 * g), s * 0.25);
+            p.curl(`${arm}.${side}`, 0, -s * 0.3 * g, s * 0.12 * g);
+          }
+        }
+        for (const side of ['L', 'R']) p.curl(`Whip.${side}`, 0.08 * Math.sin(a * 2), 0, 0.06 * Math.sin(a));
+      },
+    },
+    // a green one going down the wrong way
+    Gag: {
+      from: 'Idle',
+      len: 1.3,
+      pose(p, t) {
+        const k = ramp(t, 0, 0.1) * (1 - ramp(t, 0.95, 1.3));
+        const j = Math.max(0, Math.sin(t * TAU * 2.6)) * k;
+        p.lift('Core', 0.09 * j);
+        p.turn('Crown', 0.2 * k + 0.5 * j, 0, Math.sin(t * 25) * 0.12 * k);
+        p.turn('Jaw', 0.2 * k + 0.6 * j);
+        for (const [n, a] of ARMS.entries()) p.arms(a, (0.35 + 0.3 * Math.sin(t * 21 + n)) * k, 0.2 * k);
+        for (const side of ['L', 'R']) p.curl(`Whip.${side}`, 0.25 * j);
+      },
+    },
+    // retching, over and over
+    Sick: { from: 'Idle', len: 2.4, pose: (p, t) => doubled(p, t, 1) },
+    // shaking it off, winding its arms in (1.5 s: the warning), then round it
+    // goes, twice, with all of them out
+    Rise: {
+      from: 'Idle',
+      len: 2.5,
+      pose(p, t) {
+        doubled(p, t, 1 - ramp(t, 0, 0.9));
+        const w = ramp(t, 0.3, 1.3) * (1 - ramp(t, 1.4, 1.52)); // wound up
+        const out = ramp(t, 1.4, 1.52) * (1 - ramp(t, 2.1, 2.5)); // flung out
+        const spin = 1 - (1 - Math.min(1, Math.max(0, (t - 1.4) / 0.85))) ** 2;
+        p.turn('Core', 0, -0.9 * ramp(t, 0.3, 1.3) * (1 - spin) + TAU * 2 * spin);
+        p.lift('Core', -0.12 * w + 0.08 * out);
+        p.turn('Crown', 0.2 * w - 0.15 * out, 0, Math.sin(t * 43) * 0.04 * w);
+        p.turn('Jaw', 0.1 * w + 0.6 * out);
+        for (const a of ARMS) {
+          p.arms(a, -0.1 * w + 0.45 * out, 0.9 * w - 0.35 * out, 0, (s) => Math.sin(t * 38 + s) * 0.05 * w);
+          for (const [side, s] of [['L', 1], ['R', -1]]) p.curl(`${a}.${side}`, 0, -s * 0.3 * w, s * 0.06 * out);
+        }
+        for (const side of ['L', 'R']) p.curl(`Whip.${side}`, 0.15 * w - 0.3 * out);
+      },
+    },
+    // a tier of the cake: arms out for it, catches it (0.9 s), chews, gloats
+    Cake: {
+      from: 'Idle',
+      len: 2.4,
+      pose(p, t) {
+        const reach = ramp(t, 0, 0.35) * (1 - ramp(t, 0.85, 1));
+        const chew = ramp(t, 0.9, 1) * (1 - ramp(t, 1.6, 1.75));
+        const smug = ramp(t, 1.7, 1.95) * (1 - ramp(t, 2.2, 2.4));
+        p.turn('Crown', -0.35 * reach + 0.15 * chew - 0.25 * smug, 0, 0.16 * Math.sin(t * 9) * smug);
+        p.turn('Jaw', 0.8 * reach + 0.35 * Math.max(0, Math.sin((t - 0.9) * 22)) * chew);
+        p.lift('Core', 0.12 * reach - 0.06 * chew * Math.max(0, Math.sin((t - 0.9) * 22)));
+        for (const a of ['Snare', 'Lash']) {
+          p.arms(a, 0.5 * reach, 0.9 * reach + 0.8 * chew + 0.7 * smug);
+          for (const [side, s] of [['L', 1], ['R', -1]]) p.curl(`${a}.${side}`, 0, -s * 0.28 * (chew + smug), -s * 0.1 * smug);
+        }
+        for (const side of ['L', 'R']) p.curl(`Whip.${side}`, 0.12 * reach + 0.15 * Math.sin(t * 9) * smug);
+      },
+    },
+  },
+};
+
 // A clip's pose at every frame: per frame, per joint, the matrix that takes a
 // vertex from its bind pose to where it is (joint world × inverse bind).
 // Also a few joints' places, for reading the clip (feet, hands).
 export function bakeClip(a, name) {
   if (a.baked.has(name)) return a.baked.get(name);
-  const clip = a.clips.get(name);
+  const made = MADE[a.id]?.[name];
+  const clip = a.clips.get(made?.from ?? name);
   if (!clip) return null;
+  const len = made?.len ?? clip.duration;
   const scene = cloneSkinned(a.scene);
   let mesh = null;
   scene.traverse((o) => {
@@ -152,15 +336,20 @@ export function bakeClip(a, name) {
   const inv = mesh.skeleton.boneInverses;
   const mixer = new THREE.AnimationMixer(scene);
   mixer.clipAction(clip).play();
-  const n = Math.max(1, Math.round(clip.duration * CAST_FPS)) + 1; // (both ends)
+  const n = Math.max(1, Math.round(len * CAST_FPS)) + 1; // (both ends)
   const J = bones.length;
   const frames = new Float32Array(n * J * 16);
   const joints = new Map(bones.map((b, j) => [b.name, j]));
   const places = new Float32Array(n * J * 3);
   const m = new THREE.Matrix4();
   for (let f = 0; f < n; f++) {
-    mixer.setTime(Math.min(f / CAST_FPS, clip.duration - 1e-4));
+    const t = Math.min(f / CAST_FPS, len - 1e-4);
+    mixer.setTime(made ? t % clip.duration : t);
     scene.updateMatrixWorld(true);
+    if (made) {
+      made.pose(poser(bones), t);
+      scene.updateMatrixWorld(true);
+    }
     for (let j = 0; j < J; j++) {
       m.multiplyMatrices(bones[j].matrixWorld, inv[j]);
       m.premultiply(mesh.bindMatrixInverse).multiply(mesh.bindMatrix);
@@ -171,7 +360,7 @@ export function bakeClip(a, name) {
     }
   }
   mixer.stopAllAction();
-  const baked = { name, frames, places, joints, n, J, len: clip.duration };
+  const baked = { name, frames, places, joints, n, J, len };
   a.baked.set(name, baked);
   return baked;
 }
@@ -294,13 +483,22 @@ export class CastCrowd {
 
   // Dog i: frame f of baked clip b, placed by `world`, flashed bright by `glow`
   // (`tint`: its own colour, over its kind's)
-  set(i, world, b, f, glow, tint = null) {
+  // (`from`: { b, f, k }, blended in from that frame of another clip, k of the way)
+  set(i, world, b, f, glow, tint = null, from = null) {
     if (i >= this.rows) this.grow(Math.ceil((i + 1) / CHUNK) * CHUNK);
     const w = world.elements;
-    const src = b.frames;
+    let src = b.frames;
     const out = this.data;
     let o = i * this.J * 16;
     let s = f * this.J * 16;
+    if (from && from.k < 1) {
+      const size = this.J * 16;
+      const was = (from.f ?? 0) * size;
+      const mix = (this.mix ??= new Float32Array(size));
+      for (let n = 0; n < size; n++) mix[n] = from.b.frames[was + n] + (src[s + n] - from.b.frames[was + n]) * from.k;
+      src = mix;
+      s = 0;
+    }
     for (let j = 0; j < this.J; j++, o += 16, s += 16) {
       // out = world × src (column-major 4×4)
       for (let c = 0; c < 4; c++) {

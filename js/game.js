@@ -102,12 +102,15 @@ const CAST_DOGS = {
   // acid comes out from 0.625 s; the devour heals at 1.542 s. The sim's
   // wind-ups are set to these (specials.js FRANKEN_MOVES), so they play at 1x.
   franken: {
-    walk: 'Walk', attack: 'TentacleLash', hit: 0.667, windup: 0.667, spit: 'AcidSpit', devour: 'Devour',
+    walk: 'Walk', attack: 'TentacleLash', hit: 0.667, windup: 0.667, spit: 'AcidSpit', devour: 'Devour', flinch: 'Hit', die: 'Death',
+    // (made in cast.js: the model has none for these)
+    rear: 'Rear', vomit: 'Vomit', run: 'Run', beg: 'Beg', gag: 'Gag', sick: 'Sick', rise: 'Rise', cake: 'Cake',
     feet: ['Stride0.L.03', 'Stride0.R.03', 'Stride2.L.03', 'Stride2.R.03'],
   },
 };
 const CAST_MAX_RATE = 3; // a walk plays at most this fast; past it the feet slide
-const LOOPED = new Set(['idle', 'walk', 'wind', 'hold']);
+const LOOPED = new Set(['idle', 'walk', 'wind', 'hold', 'run', 'beg', 'sick']);
+const MELT = 3.4; // s the Franken-Mass takes to go down (its Death, 2.25 s) and melt away
 const _world = new THREE.Matrix4();
 // What a teammate's Wedding Roster figure plays for each of the game's moves
 // (combat.js: everyone has the same kit, so each character's closest clip).
@@ -202,6 +205,7 @@ const stretch = (T) => {
   if (u < 0.75) return 1 + 0.35 * Math.sin((u / 0.75) * Math.PI);
   return 1 - 0.28 * Math.exp(-(u - 0.75) * 7) * Math.cos((u - 0.75) * 16);
 };
+const TAU = Math.PI * 2;
 const LOOK_MAX = 1.15; // rad its eyes swing to the way out it's about to flood
 const ease = (t) => t * t * (3 - 2 * t);
 const clamp01 = (t) => Math.min(1, Math.max(0, t));
@@ -582,7 +586,7 @@ export class Game {
     const crowd = new CastCrowd(a, n, (o) => this.lambert(o), this.scene);
     crowd.tint = tint;
     const clips = { idle: bakeClip(a, 'Idle') };
-    for (const k of ['walk', 'attack', 'wind', 'hold', 'clang', 'summon', 'burst', 'spit', 'devour']) if (spec[k]) clips[k] = bakeClip(a, spec[k]);
+    for (const k of ['walk', 'attack', 'wind', 'hold', 'clang', 'summon', 'burst', 'spit', 'devour', 'flinch', 'die', 'rear', 'vomit', 'run', 'beg', 'gag', 'sick', 'rise', 'cake']) if (spec[k]) clips[k] = bakeClip(a, spec[k]);
     const size = spec.height ? spec.height / a.height : 1;
     const walkSpeed = groundSpeed(clips.walk, spec.feet) * size;
     const hit = spec.hit ?? (spec.hands ? reachTime(clips.attack, spec.hands) : null);
@@ -721,9 +725,9 @@ export class Game {
       const kind = this.dogKinds[e.kind];
       const boss = this.dogs.get(e.boss);
       if (boss) {
-        e.mx = boss.x - Math.sin(boss.yaw) * 0.9;
-        e.my = boss.y + 2.5;
-        e.mz = boss.z - Math.cos(boss.yaw) * 0.9;
+        e.mx = boss.mouth?.x ?? boss.x - Math.sin(boss.yaw) * 0.9;
+        e.my = (boss.mouth?.y ?? boss.y + 2.5) - 0.3;
+        e.mz = boss.mouth?.z ?? boss.z - Math.cos(boss.yaw) * 0.9;
       }
       if (e.t >= GULP || !kind?.cast) {
         this.burstChunks(e.mx, e.my - 0.8, e.mz, 0, 0, 12, 2);
@@ -749,6 +753,18 @@ export class Game {
       c.flash = Math.max(0, c.flash - dt * 6);
       const kind = this.dogKinds[c.kind];
       const burst = c.clip && kind?.cast?.clips[c.clip];
+      if (c.kind === FRANKEN && kind?.cast?.clips.die) {
+        // the Franken-Mass: its own Death, then it melts into the street, going green
+        const b = kind.cast.clips.die;
+        const k = clamp01((c.t - b.len + 0.35) / (MELT - b.len + 0.35));
+        if (c.t >= MELT) this.corpses.splice(n, 1);
+        else {
+          this.placeCast(kind, counts[c.kind]++, b, frameAt(b, c.t, false), c.x, c.y - k * 0.25, c.z, c.yaw, 0, 0, c.flash, 1 + 0.25 * k, GREEN.map((g) => 1 + (g - 1) * k), 1 - 0.93 * k * k, c.from);
+          if (c.from && (c.from.k += dt / 0.2) >= 1) c.from = null;
+          if (k > 0 && k < 0.8) this.splash(c.x, c.z, 1.2, Math.random() < dt * 40 ? 2 : 0, 2.5);
+        }
+        continue;
+      }
       if (c.t >= CORPSE_TIME || !kind?.cast || (burst && c.from + c.t >= burst.len)) {
         this.corpses.splice(n, 1);
         continue;
@@ -816,6 +832,7 @@ export class Game {
   // walking, to the sim's blow when winding up), an event's clip over its idle
   // or walk (a shield's block, the boss calling for backup), then placed
   drawCastDog(kind, i, id, d, dt, t, phase) {
+    if (d.kind === FRANKEN && kind.cast.clips.rear) return this.drawMass(kind, i, d, dt, t);
     const c = kind.cast;
     const s = c.spec;
     const st = d.state;
@@ -850,19 +867,6 @@ export class Game {
     // the blow lands when the sim's does: the wind-up is paced to it, and a
     // wiener dog's pounce to its landing
     if (clip === 'attack' && c.hit && st === WINDING) rate = c.hit / (s.windup ?? KINDS[d.kind].windup);
-    // the Franken-Mass rearing up to flood its corner: its spit's wind-up, drawn
-    // out over the whole warning
-    const mass = d.kind === FRANKEN ? this.director?.boss : null;
-    const rear = mass?.[3] === MASS.REAR;
-    const sick = mass?.[3] === MASS.SICK;
-    if (rear && clip === 'spit') rate = 0.2;
-    // coming up out of the ground: arms thrashing as it bursts out, then a roar
-    const T = mass?.[3] === MASS.EMERGE ? (this.cutT ?? mass[8]) : -1;
-    if (T >= 0) {
-      clip = T < EMERGE.burst - 0.15 ? 'idle' : T < EMERGE.roar ? 'attack' : 'spit';
-      rate = T < EMERGE.burst ? 1.6 : T < EMERGE.roar ? 1.2 : 0.75;
-      if (clip === 'spit') d.ct = Math.min(d.ct ?? 0, 1.2);
-    }
     if (clip === 'attack' && st === LEAPING && s.land) rate = (s.land - c.hit) / 0.7;
     // an event's clip (a block, the boss's call) plays over idle or walking
     if (d.extra) {
@@ -898,44 +902,168 @@ export class Game {
       d.x,
       d.y,
       d.z,
-      d.yaw + (d.look ?? 0) * 0.6, // (rearing, it twists toward where it'll flood)
-      sick ? 0.5 + Math.sin(t * 7) * 0.08 : staggered ? -0.35 : 0,
-      staggered ? Math.sin(t * 9 + phase) * (sick ? 0.06 : 0.2) : -(d.look ?? 0) * 0.2,
+      d.yaw,
+      staggered ? -0.35 : 0,
+      staggered ? Math.sin(t * 9 + phase) * 0.2 : 0,
       d.flash,
       id === this.giant ? 1.8 : 1,
-      d.green ? GREEN : sick ? QUEASY : T >= 0 ? wet(T) : null,
-      T >= 0 ? stretch(T) : 1,
+      d.green ? GREEN : null,
     );
-    // its eyes, bulging, and a twist of its body give away which way out it's
-    // about to flood (round 1: it only sways)
-    if (T >= EMERGE.peek && T < EMERGE.burst) {
-      // peeking: its eyes go round everyone
-      this.massEyes ??= c.crowd.a.skeleton.bones.flatMap((b, j) => (/^Eye/.test(b.name) ? [j] : []));
-      c.crowd.aim(i, this.massEyes, Math.sin((T - EMERGE.peek) * 4) * 0.7, 2.2);
+  }
+
+  // The Franken-Mass: a clip for everything it does (specials.js franken), each
+  // blended into the next. What its phase is comes with the director's state;
+  // one-off moves (d.act) are started by events and play over the rest.
+  drawMass(kind, i, d, dt, t) {
+    this.lastMass = d;
+    const c = kind.cast;
+    const mass = this.director?.boss ?? [];
+    const ph = mass[3];
+    const st = d.state;
+    // s left in its phase, run on between snapshots
+    d.left = d.ph !== ph || Math.abs((d.left ?? 0) - mass[8]) > 0.25 ? (mass[8] ?? 0) : d.left - dt;
+    d.ph = ph;
+    const rear = ph === MASS.REAR;
+    const sick = ph === MASS.SICK;
+    const T = ph === MASS.EMERGE ? (this.cutT ?? mass[8]) : -1;
+    if (d.act && (d.act.t += dt) >= c.clips[d.act.what].len) d.act = null;
+    // (a flinch or a gag never hides a swing or a warning)
+    if (d.act && (st === WINDING || rear) && d.act.what !== 'rise') d.act = null;
+    let clip;
+    let at = -1;
+    let rate = 1;
+    if (T >= 0) {
+      // coming up out of the ground: arms thrashing as it bursts out, then a roar
+      clip = T < EMERGE.burst - 0.15 ? 'idle' : T < EMERGE.roar ? 'attack' : 'spit';
+      rate = T < EMERGE.burst ? 1.6 : T < EMERGE.roar ? 1.2 : 0.75;
+      if (clip === 'spit') d.ct = Math.min(d.ct ?? 0, 1.2);
+    } else if (d.act) {
+      clip = d.act.what;
+      at = d.act.t;
     } else if (rear) {
+      clip = 'rear';
+      at = c.clips.rear.len - Math.max(0, d.left);
+    } else if (sick) clip = 'sick';
+    else if (st === WINDING) clip = d.move === 'devour' ? 'devour' : 'attack';
+    else if (st === RECOVERING && (d.clip === 'attack' || d.clip === 'devour') && d.ct < c.clips[d.clip].len) clip = d.clip;
+    else {
+      const gs = Math.abs(d.gs ?? 0);
+      if (gs > (d.clip === 'walk' || d.clip === 'run' ? GAIT.STILL : GAIT.MOVE)) {
+        clip = ph === MASS.CHASE ? 'run' : 'walk';
+        rate = Math.min(CAST_MAX_RATE, gs / c.walkSpeed);
+      } else if (ph === MASS.HUNGRY) {
+        clip = 'beg';
+        rate = d.left < 10 ? 1.7 : 1; // (running out of patience)
+      } else clip = 'idle';
+    }
+    // over from the last clip in a fifth of a second, quicker into a blow
+    if (clip !== d.clip) {
+      d.from = d.clip ? { b: c.clips[d.clip], f: d.f, k: 0 } : null;
+      d.clip = clip;
+      d.ct = 0;
+    }
+    d.ct = at >= 0 ? at : (d.ct ?? 0) + dt * rate;
+    const b = c.clips[clip];
+    d.f = frameAt(b, d.ct, LOOPED.has(clip));
+    if (d.from && (d.from.k += dt / (clip === 'vomit' ? 0.08 : clip === 'sick' ? 0.45 : 0.2)) >= 1) d.from = null;
+    // which way it's about to flood: it twists that way (round 1: it only sways)
+    const flat = (p) => Math.max(-LOOK_MAX, Math.min(LOOK_MAX, Math.atan2(Math.sin(p), Math.cos(p))));
+    const toward = (x, z) => Math.atan2(-(x - d.x), -(z - d.z)) - d.yaw;
+    let want = 0;
+    if (rear) {
       const to = CORNERS[mass[5]];
-      const at = d.look ?? 0;
-      let want = Math.sin(t * 9) * 0.5;
-      if (this.massRound > 1 && to) {
-        const a = Math.atan2(-(to.x - d.x), -(to.z - d.z)) - d.yaw;
-        want = Math.max(-LOOK_MAX, Math.min(LOOK_MAX, Math.atan2(Math.sin(a), Math.cos(a)) * 3));
-      }
-      d.look = at + (want - at) * Math.min(1, dt * 12);
-      this.massEyes ??= c.crowd.a.skeleton.bones.flatMap((b, j) => (/^Eye/.test(b.name) ? [j] : []));
-      c.crowd.aim(i, this.massEyes, d.look * 0.6, 2.4);
-    } else d.look = 0;
+      want = this.massRound > 1 && to ? flat(flat(toward(to.x, to.z)) * 3) : Math.sin(t * 9) * 0.5;
+    }
+    d.look = (d.look ?? 0) + (want - (d.look ?? 0)) * Math.min(1, dt * 12);
+    const full = ph === MASS.BRAWL ? (mass[9] ?? 0) : rear ? 1 : 0; // how near it is to puking
+    d.gut = (d.gut ?? 0) + (full - (d.gut ?? 0)) * Math.min(1, dt * 5);
+    const queasy = sick ? 1 : d.gut ** 3 * 0.7;
+    const tint = T >= 0 ? wet(T) : queasy > 0.02 ? QUEASY.map((q) => 1 + (q - 1) * queasy) : null;
+    this.placeCast(
+      kind, i, b, d.f, d.x, d.y, d.z, d.yaw + d.look * 0.6, 0, -d.look * 0.2, d.flash, 1, tint,
+      T >= 0 ? stretch(T) : 1 - 0.06 * d.flash, d.from,
+    );
+    // its belly, filling up
+    this.massBones ??= {
+      eyes: c.crowd.a.skeleton.bones.flatMap((o, j) => (/^Eye/.test(o.name) ? [j] : [])),
+      gut: c.crowd.a.skeleton.bones.flatMap((o, j) => (o.name === 'Core' ? [j] : [])),
+      mouth: c.clips.idle.joints.get('Mouth'),
+    };
+    if (d.gut > 0.02) c.crowd.aim(i, this.massBones.gut, 0, 1 + d.gut * (0.2 + 0.03 * Math.sin(t * 8)));
+    // its eyes: round everyone as it peeks out; bulging the way it'll flood; and,
+    // when it's done waiting, on the cake
+    if (T >= EMERGE.peek && T < EMERGE.burst) c.crowd.aim(i, this.massBones.eyes, Math.sin((T - EMERGE.peek) * 4) * 0.7, 2.2);
+    else if (rear) c.crowd.aim(i, this.massBones.eyes, d.look * 0.6, 2.4);
+    else if (ph === MASS.HUNGRY && d.left < 10 && this.director?.cart)
+      c.crowd.aim(i, this.massBones.eyes, flat(toward(this.director.cart[0] / 100, this.director.cart[2] / 100)), 1.8);
+    // out of its mouth: the flood, and drool while it's sick
+    const [j, f] = [this.massBones.mouth, d.f];
+    const m = [0, 1, 2].map((k) => b.places[(f * b.J + j) * 3 + k] * c.size);
+    const a = d.yaw + d.look * 0.6 + Math.PI;
+    d.mouth = { x: d.x + m[0] * Math.cos(a) + m[2] * Math.sin(a), y: d.y + m[1], z: d.z - m[0] * Math.sin(a) + m[2] * Math.cos(a) };
+    if (clip === 'vomit' && d.ct < 1) this.spew(d.mouth, a + Math.sin(d.ct * 7) * 0.45, 7, 5, dt * 380);
+    else if (sick && clip === 'sick' && Math.sin((TAU * d.ct) / 1.2) > 0.6) this.spew(d.mouth, a, 1.6, 0.5, dt * 40);
+  }
+
+  // Acid out of a mouth at (x, y, z) along yaw a (a model's: +Z), at v m/s, up at up m/s
+  spew({ x, y, z }, a, v, up, count) {
+    count = Math.floor(count) + (Math.random() < count % 1 ? 1 : 0);
+    for (let n = 0; n < count; n++) {
+      if (this.chunks.length >= MAX_CHUNKS) this.chunks.shift();
+      const b = a + (Math.random() - 0.5) * 0.5;
+      const w = v * (0.4 + Math.random() * 0.7);
+      this.chunks.push({
+        x, y, z, vx: Math.sin(b) * w, vy: up * (Math.random() - 0.35), vz: Math.cos(b) * w,
+        life: 0.6 + Math.random() * 0.4, spin: Math.random() * 6, size: 0.5 + Math.random() * 1.1,
+        color: this.acidFrom + Math.floor(Math.random() * ACID_COLORS.length),
+      });
+    }
+  }
+
+  // Start one of the Franken-Mass's one-off moves
+  massAct(id, what) {
+    const d = this.dogs.get(id);
+    if (d) d.act = { what, t: 0 };
+  }
+
+  // The tier it's stolen, off the top of the cake and into its mouth (0.9 s:
+  // where its Cake clip's jaws shut)
+  stealTier(id) {
+    const cart = this.director?.cart;
+    const cake = this.scenery.tier?.();
+    if (!cart || !cake) return;
+    this.scene.add(cake);
+    this.stolen = { id, cake, t: 0, x: cart[0] / 100, y: cart[1] / 100 + 1.9, z: cart[2] / 100 };
+  }
+
+  updateStolen(dt) {
+    const e = this.stolen;
+    if (!e) return;
+    e.t += dt;
+    const k = Math.min(1, e.t / 0.9);
+    const to = this.dogs.get(e.id)?.mouth;
+    if (k >= 1 || !to) {
+      if (to) this.burstChunks(to.x, to.y - 0.8, to.z, 0, 0, 16, 3);
+      this.scene.remove(e.cake);
+      e.cake.traverse((o) => o.geometry?.dispose());
+      this.stolen = null;
+      return;
+    }
+    e.cake.position.set(lerp(e.x, to.x, k), lerp(e.y, to.y, k) + Math.sin(k * Math.PI) * 4, lerp(e.z, to.z, k));
+    e.cake.rotation.set(k * 5, k * 7, 0);
+    e.cake.scale.setScalar(1 + 2 * Math.sin(Math.min(1, k * 2.5) * Math.PI * 0.5)); // (bigger than life, or nobody sees it go)
   }
 
   // A Wedding Roster hotdog into its kind's crowd at slot i: frame f of baked
   // clip b, placed, faced (the models face +Z, the game's figures -Z), tipped
   // by lean and roll, and flashed bright when hit
-  // (tall: stretched up and thinner, or squashed)
-  placeCast(kind, i, b, f, x, y, z, yaw, lean, roll, flash, size = 1, tint = null, tall = 1) {
+  // (tall: stretched up and thinner, or squashed; from: the clip it's coming out of, CastCrowd.set)
+  placeCast(kind, i, b, f, x, y, z, yaw, lean, roll, flash, size = 1, tint = null, tall = 1, from = null) {
     const c = kind.cast;
     _e.set(lean, yaw + Math.PI, roll, 'YXZ');
-    _world.compose(_v.set(x, y, z), _q.setFromEuler(_e), _s.set(1 / Math.sqrt(tall), tall, 1 / Math.sqrt(tall)).multiplyScalar(c.size * size));
+    _world.compose(_v.set(x, y, z), _q.setFromEuler(_e), _s.set(Math.min(1.5, 1 / Math.sqrt(tall)), tall, Math.min(1.5, 1 / Math.sqrt(tall))).multiplyScalar(c.size * size));
     _s.setScalar(1);
-    c.crowd.set(i, _world, b, f, flash, tint);
+    c.crowd.set(i, _world, b, f, flash, tint, from);
   }
 
   // An event's clip on one hotdog (see drawCastDog)
@@ -957,8 +1085,9 @@ export class Game {
   dropDog(e) {
     const kind = this.dogKinds[e.kind];
     if (!kind?.cast || kind.cast.spec.burst) return;
-    const d = this.dogs.get(e.id);
-    if (this.corpses.length >= MAX_CORPSES) this.corpses.shift();
+    // (the Franken-Mass goes down from the pose it was in)
+    const d = this.dogs.get(e.id) ?? (e.kind === FRANKEN ? this.lastMass : undefined);
+    if (this.corpses.length >= MAX_CORPSES) this.corpses.splice(this.corpses[0].kind === FRANKEN ? 1 : 0, 1); // (never the Franken-Mass)
     const x = d?.x ?? e.x,
       y = d?.y ?? e.y ?? 0,
       z = d?.z ?? e.z;
@@ -969,6 +1098,7 @@ export class Game {
       y,
       z,
       yaw: d?.yaw ?? Math.atan2(-e.dx || 0, -e.dz || 1),
+      from: e.kind === FRANKEN && d?.clip ? { b: kind.cast.clips[d.clip], f: d.f ?? 0, k: 0 } : undefined,
       t: 0,
       flash: 1,
       travel,
@@ -985,7 +1115,7 @@ export class Game {
     const kind = d ? this.dogKinds[d.kind] : this.dogKinds.find((k) => k?.cast?.spec.burst);
     const spec = kind?.cast?.spec;
     if (!spec?.burst) return;
-    if (this.corpses.length >= MAX_CORPSES) this.corpses.shift();
+    if (this.corpses.length >= MAX_CORPSES) this.corpses.splice(this.corpses[0].kind === FRANKEN ? 1 : 0, 1); // (never the Franken-Mass)
     const k = this.dogKinds.indexOf(kind);
     this.corpses.push({
       kind: k,
@@ -1939,6 +2069,7 @@ export class Game {
     if (!frozen) {
       this.updateHorde(view['h:0']?.a ?? [], dt);
       this.updateChunks(dt);
+      this.updateStolen(dt);
       this.updateEffects(dt);
     }
     this.handleEvents(view['ev:0']);
@@ -2035,6 +2166,14 @@ export class Game {
         }
         case 'hit':
           this.flashDog(e.id);
+          {
+            // the Franken-Mass flinches, but not at every hit
+            const dog = this.dogs.get(e.id);
+            if (dog?.kind === FRANKEN && !dog.act && (dog.ph === MASS.BRAWL || dog.ph === MASS.HUNGRY) && this.time > (dog.flinchAt ?? 0)) {
+              dog.flinchAt = this.time + (e.cause === 'heavy' ? 1 : 2);
+              this.massAct(e.id, 'flinch');
+            }
+          }
           this.burstChunks(e.x, e.y, e.z, e.dx, e.dz, e.cause === 'heavy' ? 4 : 2, 2);
           this.sound.thwack(e.cause === 'heavy' ? 1.3 : 1, mine(e) ? 1 : 0.4);
           if (mine(e)) {
@@ -2258,7 +2397,7 @@ export class Game {
         case 'bosswind': {
           // (the Franken-Mass's moves, each its own clip: specials.js)
           const dog = this.dogs.get(e.id);
-          if (dog) dog.move = { 6: 'spit', 7: 'devour' }[e.move] ?? null;
+          if (dog) dog.move = { 7: 'devour' }[e.move] ?? null;
           break;
         }
         case 'lash':
@@ -2307,19 +2446,24 @@ export class Game {
         case 'flood':
           this.sound.sfx('squirt');
           this.sound.sfx('boom', 0.6);
-          this.burstChunks(e.x, e.y + 2, e.z, 0, 0, 24, 6);
+          this.massAct(e.id, 'vomit');
           if (Math.hypot(e.x - this.pos.x, e.z - this.pos.z) < 16) this.shake = Math.max(this.shake, 0.35);
           break;
         case 'choke': {
           const boss = this.dogs.get(e.id);
           if (boss) boss.flash = 1;
+          this.massAct(e.id, 'gag');
+          if (boss?.mouth) this.spew(boss.mouth, boss.yaw + Math.PI, 4, 3, 26);
           this.sound.squelch(1);
           break;
         }
         case 'massrise':
+          this.massAct(e.id, 'rise');
           this.sound.sfx('alarm');
           break;
         case 'cakebite':
+          this.massAct(e.id, 'cake');
+          this.stealTier(e.id);
           this.sound.squelch(1);
           this.sound.sfx('boom', 0.6);
           break;

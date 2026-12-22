@@ -13,7 +13,7 @@ import { profiles, PLAYTEST, guestRole, roles, champagne, throws, flight } from 
 // and I Do were player actions until Dec 21, 2026, when the Groom had them
 // taken out: players attack, use their special, interact, sprint and jump.
 
-import { BOSS, HOLDING, STAGGERED, damageHotdog, inCone, rayHotdog } from './horde.js';
+import { BOSS, FRANKEN, HOLDING, STAGGERED, damageHotdog, inCone, rayHotdog } from './horde.js';
 import { groundUnder, rayWall } from './geo.js';
 import { ALT_CORK, TEST, fireAlt, packBouquet, stepAlt } from './loadout.js';
 
@@ -463,6 +463,7 @@ function pulse(w,p,m){
     p.c.kills++;w.kills++;continue;
   }
   if(freeze){
+    if (h.kind[i] === FRANKEN) continue; // (nothing stops the Franken-Mass: it would lose what it's swallowing)
     h.frozen[i]=Math.max(h.frozen[i],h.kind[i] === BOSS ? .35 * size : freeze);
     h.state[i]=STAGGERED;h.t[i]=.1;
   }

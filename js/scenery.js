@@ -126,6 +126,25 @@ function weddingCake() {
   }));
   points.frustumCulled = false;
   root.add(points);
+  // one tier on its own, about its middle (the one just lost, as the
+  // Franken-Mass makes off with it)
+  root.oneTier = (n) => {
+    const geo = tiers.geometry.clone();
+    const from = tiers.userData.ends[n];
+    const len = tiers.userData.ends[n + 1] - from;
+    if (!(len > 0)) return null;
+    geo.setDrawRange(from, len);
+    const mesh = new THREE.Mesh(geo, material);
+    const mid = new THREE.Vector3();
+    const v = new THREE.Vector3();
+    const at = (k) => (geo.index ? geo.index.getX(k) : k);
+    for (let k = from; k < from + len; k++) mid.add(v.fromBufferAttribute(geo.attributes.position, at(k)));
+    mesh.position.copy(mid.multiplyScalar(-0.48 / len));
+    mesh.scale.setScalar(0.48);
+    const holder = new THREE.Group();
+    holder.add(mesh);
+    return holder;
+  };
   root.showTiers = (count, finale, time) => {
     tiers.geometry.setDrawRange(0, tiers.userData.ends[count]);
     linen.visible = finale;
@@ -640,6 +659,11 @@ export class Scenery {
     }
   }
 
+  // The top tier still on the cake as drawn, to throw (game.js stealTier)
+  tier() {
+    return this.tiersLeft > 0 ? this.cake.oneTier?.(this.tiersLeft - 1) : null;
+  }
+
   // Each frame. d: the director's entity (d:0); posOf(id): a player's position;
   // dogs: the horde as drawn (id → {x, y, z}); gates are already set (geo.js)
   update(d, dt, time, posOf, dogs, gateOn) {
@@ -703,6 +727,7 @@ export class Scenery {
       const count = Math.max(0, Math.min(7, c ? tierCount(c[4]) : 7));
       const lift = finale ? 0 : 1.01 - (this.cake.showTiers ? 0.7 * 0.48 : 0);
       this.cake.position.set(c ? c[0] / 100 : BLOCK_CART.x, (c ? c[1] / 100 : 0) + lift, c ? c[2] / 100 : BLOCK_CART.z);
+      this.tiersLeft = count;
       if (this.cake.showTiers) this.cake.showTiers(count, finale, time);
       else this.cake.geometry.setDrawRange(0, this.cake.ends[count]);
     } else this.castCart?.root.getObjectByName('Canopy')?.scale.setScalar(1);
@@ -776,13 +801,13 @@ export class Scenery {
     const g = d.goal;
     // (not over the Franken-Mass's eyes while they're giving it away: phase 1, rearing; nor in its cutscene, 5)
     this.marker.visible = !d.explore && Boolean(g) && d.st !== 'intro' && !(d.st === 'franken' && (d.boss?.[3] === 1 || d.boss?.[3] === 5));
-    this.beam.visible = this.marker.visible && d.st !== 'start' && Math.hypot(g[0] - this.game.pos.x, g[2] - this.game.pos.z) > 5;
+    this.beam.visible = this.marker.visible && d.st !== 'start' && Math.hypot(g[0] - this.game.pos.x, g[2] - this.game.pos.z) > (d.st === 'franken' ? 16 : 5); // (not through the middle of a boss you're fighting)
     if (this.marker.visible && c && g[0] === c[0] / 100 && !this.beam.visible) this.marker.visible = false;
     if (this.marker.visible) {
       this.beam.position.set(g[0], g[1] + 2, g[2]);
       this.marker.material.color.set(d.tint ?? TEAM_COLOR);
       this.beam.material.color.copy(this.marker.material.color);
-      this.marker.position.set(g[0], g[1] + 2.4 + Math.sin(time * 3) * 0.12, g[2]);
+      this.marker.position.set(g[0], g[1] + (d.st === 'franken' ? 3.7 : 2.4) + Math.sin(time * 3) * 0.12, g[2]);
       this.marker.rotation.y = time * 2;
     }
   }

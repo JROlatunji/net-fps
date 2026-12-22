@@ -389,7 +389,7 @@ function franken(h, i, ctx, target, dist, sameLevel) {
     h.state[i] = STAGGERED;
     const [good, bad] = eat();
     swallow([good, bad]);
-    s.t = Math.min(s.left, s.t + bad * M.sick.more);
+    if (!s.warned) s.t = Math.min(s.left, s.t + bad * M.sick.more); // (once it's getting up, it's getting up)
     s.left -= dt;
     if (!s.warned && s.t <= M.rise.warn) {
       s.warned = true;
@@ -429,6 +429,7 @@ function franken(h, i, ctx, target, dist, sameLevel) {
     events.push({ k: 'flood', id, x: at.x, y: at.y, z: at.z, safe: s.round > 1 ? s.safe : -1 });
     s.fed = 0;
     s.from = s.corner;
+    s.lash = 1.6; // (not till it's done puking)
     h.state[i] = RECOVERING;
     h.t[i] = 0.9;
     phase(MASS.CHASE, 0);
@@ -513,7 +514,8 @@ function franken(h, i, ctx, target, dist, sameLevel) {
     // out of its flood and up to another corner (or long enough out in the open): it stops there
     const n = nearestCorner(at.x, at.z);
     const out = Math.hypot(at.x - s.flood.x, at.z - s.flood.z) > M.flood.r + 2;
-    if (out && ((n !== s.from && Math.hypot(CORNERS[n].x - at.x, CORNERS[n].z - at.z) < 6) || s.t < -14)) {
+    // (or after 14 s wherever it is: somebody who stays put in the flood can't keep it there)
+    if ((out && n !== s.from && Math.hypot(CORNERS[n].x - at.x, CORNERS[n].z - at.z) < 6) || s.t < -14) {
       s.corner = n;
       s.home = { x: at.x, z: at.z };
       phase(MASS.HUNGRY, M.hungry);
@@ -524,6 +526,12 @@ function franken(h, i, ctx, target, dist, sameLevel) {
     calm();
     s.gut = 0;
     phase(MASS.BRAWL, 0);
+    if (!s.alone) {
+      // (it stands there and eats it: its Cake clip)
+      h.state[i] = RECOVERING;
+      h.t[i] = 2.4;
+      return 0;
+    }
   }
 
   // (chasing, it's too angry to eat: the food has to follow it to the next corner)
