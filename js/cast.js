@@ -44,7 +44,7 @@ export const CAST_FILES = {
   lasso: 'LinkLasso',
   wiener: 'WienerDog',
   dogfather: 'DogFather',
-  // Nyarlathotdog, Level 1's mini-boss at the Canal Street gate (FrankenMass-Complete.zip, Dec 21)
+  // Shub-Dogoth, Level 1's mini-boss at the Canal Street gate (FrankenMass-Complete.zip, Dec 21)
   franken: 'FrankenMass',
   // the Sauerkraut Bomber (Sauerkraut-Bomber.zip)
   bomber: 'SauerkrautBomber',

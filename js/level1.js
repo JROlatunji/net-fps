@@ -7,7 +7,7 @@
 //      room), straight out the front door to the regular cart guy: no stairs
 //      before the intro (the Groom, Dec 17). The stairs are for the roof route.
 //   2. The block: the street north from the walk-up (x -7..7), an alley loop
-//      behind each side, Nyarlathotdog's arena (x 7..39, z -44..-3), the bodega (west side) and the breaker in its basement.
+//      behind each side, Shub-Dogoth's arena (x 7..39, z -44..-3), the bodega (west side) and the breaker in its basement.
 //
 // Safe rooms (ROOMS): every section starts in one and ends in the next, each
 // with a red door that hotdogs can't get through. The section starts when
@@ -228,7 +228,7 @@ box('barricade', -7, 7, 0, 4, -42, -41, { gate: 'canalGate' });
 // sauce checkpoints (director.js), the rest stay down. Each is a canopy over
 // the road: the cart rolls in under it and malfunctions, its sauce blowing
 // over whoever's pushing (Jamal, Dec 22), and a wipe restarts there.
-// The run ends 10 m short of the Canal Street gate: Nyarlathotdog stands
+// The run ends 10 m short of the Canal Street gate: Shub-Dogoth stands
 // between the cart and the gate, which stays shut until it's dead (Jamal,
 // Dec 21: "The frankenmass has to be an imposition to progress").
 export const CART_RUN = { x0: -3.2, z0: 41.8, x1: -0.4, z1: -28 };
@@ -244,7 +244,7 @@ for (const { k, z } of STANDS) {
   box('standroof', -6.9, 6.9, 3, 3.25, z - 1.8, z + 1.8, { gate });
 }
 export const STAND_GATES = STANDS.map(({ k }) => 'stand' + k);
-// where Nyarlathotdog stands guard: in the way onto Canal Street
+// where Shub-Dogoth stands guard: in the way onto Canal Street
 export const FRANKEN_START = { x: 0, y: 0, z: -36 };
 
 // east: an alley loop (in at z 14..18, a lane x 15..19, out at z -22..-18)
@@ -258,7 +258,7 @@ ground('asphalt', 7, 19, 14, 18);
 ground('asphalt', 15, 19, -3, 14);
 box('dumpster', 17, 18.8, 0, 1.5, 6, 7.6);
 
-// Nyarlathotdog's arena (Dec 22): four corners round one block, east of
+// Shub-Dogoth's arena (Dec 22): four corners round one block, east of
 // Broadway, with a yard in the middle that cuts across. From any corner there
 // are three ways out, so with the Sauced holding one there are always two to
 // choose between. Corner names are what the team shouts. Boarded off (gate
@@ -714,7 +714,7 @@ export const CHECKPOINTS = [
   { x: 408, y: 0, z: 0, yaw: -Math.PI / 2, stage: 'ferry' }, // 6: the ferry's cabin (safe room)
   { x: 400, y: 0, z: 369.5, yaw: 0, stage: 'island' }, // 7: the ticket booth (safe room)
   { x: 400, y: 0, z: 343, yaw: 0, stage: 'boss' }, // 8: before the boss
-  { x: -1.5, y: 0, z: -21, yaw: 0, stage: 'franken' }, // 9: behind the cake, Nyarlathotdog ahead at the Canal Street gate
+  { x: -1.5, y: 0, z: -21, yaw: 0, stage: 'franken' }, // 9: behind the cake, Shub-Dogoth ahead at the Canal Street gate
 ];
 export const PLAYER_START = CHECKPOINTS[0];
 // (the 250-hotdog frame-rate test stands here, out on the block)
@@ -763,7 +763,7 @@ export const SPAWNS = {
     { ...S('hole', -23.4, 12, 60, 0.5), roof: 1 },
     { ...S('walk', 5.6, 0, 62, 1), roof: 1 }, // the foot of the walk-up's stairs, up after you
   ],
-  // Nyarlathotdog fight (director.js feed picks the ones that suit where
+  // Shub-Dogoth fight (director.js feed picks the ones that suit where
   // the boss and the Sauced are)
   franken: [
     S('walk', 0, 0, 36, 3), // the south end, by the cart guy's corner
@@ -847,7 +847,7 @@ export const STAGES = {
   walkup: { objective: 'Everyone to the hotdog cart out front', bounds: [-36, 32, -44, 73], section: 0 },
   intro: { objective: 'The usual', bounds: [-36, 32, -44, 73], section: 0 },
   block: { objective: 'Push the cake up the block: hold E at the cart', bounds: [-36, 32, -44, 73], section: 1 },
-  franken: { objective: 'Beat Nyarlathotdog', bounds: [-36, 46, -64, 73], section: 1 },
+  franken: { objective: 'Beat Shub-Dogoth', bounds: [-36, 46, -64, 73], section: 1 },
   breaker: { objective: 'Get to the laundromat: the red door', bounds: [-36, 46, -44, 73], section: 1 },
   canal: { objective: 'Escort the cake along Canal Street', bounds: [-216, 24, -95, 0], section: 2 },
   subway: { objective: 'Get down to the platform', bounds: [-216, -120, -95, -40], section: 3 },

@@ -31,10 +31,10 @@ export const BOMBER = 6;
 export const BOSS = 9;
 export const DUMMY = 10;
 // The cart run (Level 1's first beat, Jamal, Dec 21): Franks topped with
-// ketchup or mustard, drawn to players Sauced with theirs, and Nyarlathotdog
+// ketchup or mustard, drawn to players Sauced with theirs, and Shub-Dogoth
 export const KETCHUP = 11;
 export const MUSTARD = 12;
-export const FRANKEN = 13; // Nyarlathotdog (it was the Franken-Mass until Dec 22; the code still says franken and mass)
+export const FRANKEN = 13; // Shub-Dogoth (it was the Franken-Mass until Dec 22; the code still says franken and mass)
 export const isFrank = (kind) => kind === FRANK || kind === KETCHUP || kind === MUSTARD;
 export const SAUCE_PULL = 12; // m: a Sauced player draws Franks of their sauce from this close
 export const KINDS = [
@@ -55,9 +55,9 @@ export const KINDS = [
   { name: 'Ketchup Frank', hp: 100, run: 6, reach: 1.2, dmg: 8, windup: 0.45, radius: 0.32, height: 1.8 },
   { name: 'Mustard Frank', hp: 100, run: 6, reach: 1.2, dmg: 8, windup: 0.45, radius: 0.32, height: 1.8 },
   // the mini-boss at the Canal Street gate: eats hotdogs (never players), +150 each
-  { name: 'Nyarlathotdog', hp: 850, run: 2.2, reach: 4.5, dmg: 25, windup: 0.7, radius: 1.1, height: 3.2, boss: true },
+  { name: 'Shub-Dogoth', hp: 850, run: 2.2, reach: 4.5, dmg: 25, windup: 0.7, radius: 1.1, height: 3.2, boss: true },
 ];
-// Nyarlathotdog's phases: brawling on a corner; rearing up to flood it;
+// Shub-Dogoth's phases: brawling on a corner; rearing up to flood it;
 // after the clean ones; waiting to be fed; doubled over; coming up out of the
 // ground (its cutscene, director.js emerge)
 export const MASS = { BRAWL: 0, REAR: 1, CHASE: 2, HUNGRY: 3, SICK: 4, EMERGE: 5, DYING: 6 };
@@ -105,7 +105,7 @@ export function createHorde() {
     kind: new Uint8Array(CAP),
     state: new Uint8Array(CAP),
     aggro: new Uint8Array(CAP), // already knows where you are (rushes, or once hit)
-    tgt: new Uint8Array(CAP), // 0: players; 1: the cart; 2: clinging to it; 3: off to feed Nyarlathotdog
+    tgt: new Uint8Array(CAP), // 0: players; 1: the cart; 2: clinging to it; 3: off to feed Shub-Dogoth
     x: f32(), y: f32(), z: f32(), yaw: f32(), vy: f32(),
     kx: f32(), kz: f32(), // knockback velocity, decays
     px: f32(), pz: f32(), // how far the crowd shoved it last tick (separate)
@@ -117,8 +117,8 @@ export function createHorde() {
     hold: new Int32Array(CAP), // the player held (an index into ctx.players), or -1
     wob: f32(), // per-hotdog phase, for shambling and spreading out
     frozen: f32(),
-    pois: f32(), // s left poisoned by Nyarlathotdog's acid (Franks): green, and it hurts to eat
-    mass: null, // Nyarlathotdog's fight (specials.js newMass)
+    pois: f32(), // s left poisoned by Shub-Dogoth's acid (Franks): green, and it hurts to eat
+    mass: null, // Shub-Dogoth's fight (specials.js newMass)
     lastHit: f32(), // (dummies heal 2 s after a hit)
     homes: new Map(), // a practice dummy's id → where it stands (it comes back there)
     respawn: [], // broken dummies: { left (s), x, y, z, yaw }
@@ -251,7 +251,7 @@ export function damageHotdog(h, i, dmg, fromX, fromZ, stagger, knock, events, by
   }
   // (nothing's hurt while it comes up, and it isn't twice while it goes down)
   if (h.mass?.ph === MASS.EMERGE || (kind === FRANKEN && h.mass?.ph === MASS.DYING)) return false;
-  // Nyarlathotdog: hitting it fills its gut until it pukes; it's only
+  // Shub-Dogoth: hitting it fills its gut until it pukes; it's only
   // really hurt while it's sick
   if (kind === FRANKEN && h.mass) {
     if (h.mass.ph === MASS.BRAWL) h.mass.gut += dmg;
@@ -406,7 +406,7 @@ export function stepHorde(h, ctx) {
     }
 
     if (h.pois[i] > 0) h.pois[i] = Math.max(0, h.pois[i] - dt);
-    if (kind === FRANKEN) h.frozen[i] = 0; // (nothing freezes Nyarlathotdog: it never stops eating)
+    if (kind === FRANKEN) h.frozen[i] = 0; // (nothing freezes Shub-Dogoth: it never stops eating)
     if(h.frozen[i]>0){
       h.frozen[i]=Math.max(0,h.frozen[i]-dt);
       h.state[i]=STAGGERED;
@@ -424,7 +424,7 @@ export function stepHorde(h, ctx) {
     let best = Infinity;
     let tid = '';
     // sauce first: a Frank goes for a Sauced player of its sauce within
-    // SAUCE_PULL, over the cart, Nyarlathotdog and everyone else
+    // SAUCE_PULL, over the cart, Shub-Dogoth and everyone else
     const lure = isFrank(kind) && h.tgt[i] !== 2 ? (kind === KETCHUP ? 1 : kind === MUSTARD ? 2 : (ctx.plainLure ?? 0)) : 0;
     if (lure) {
       for (const p of players) {
@@ -440,7 +440,7 @@ export function stepHorde(h, ctx) {
     if (target) {
       h.lured = true; // (drawn off by sauce)
     } else if (h.tgt[i] === 3 && ctx.feed) {
-      // a feeder: off to Nyarlathotdog, to be eaten
+      // a feeder: off to Shub-Dogoth, to be eaten
       target = ctx.feed;
       tid = 'feed';
     } else if ((h.tgt[i] === 1 || h.tgt[i] === 2) && ctx.cart) {
@@ -459,7 +459,7 @@ export function stepHorde(h, ctx) {
       }
       h.tgt[i]=h.state[i]===STAGGERED?0:1;
     } else {
-      // (Nyarlathotdog goes for the clean ones, while there's one up)
+      // (Shub-Dogoth goes for the clean ones, while there's one up)
       const clean = kind === FRANKEN && players.some((p) => !p.down && !p.sauce);
       for (const p of players) {
         if (p.down || (clean && p.sauce)) continue;

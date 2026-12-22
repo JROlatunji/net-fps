@@ -54,7 +54,7 @@ const _airOut = new THREE.Color(AIR_OUT[0]);
 const SKY = { on: 1.6, out: 1.25 };
 const HITSTOP = 0.075; // s, on this player's screen only (the shared sim keeps going)
 const MAX_DOGS = 256; // (of each kind)
-const DOG_KINDS = 14; // Frank … the Chili Dogfather, the practice dummy, the topped Franks and Nyarlathotdog
+const DOG_KINDS = 14; // Frank … the Chili Dogfather, the practice dummy, the topped Franks and Shub-Dogoth
 const MAX_CHUNKS = 600;
 const CONFETTI_COLORS = ['#f4efe4', '#f2c6cf', '#d9b547', '#7ad1e8', '#d94a7a'];
 // The hotdog kinds drawn with the Wedding Roster models (cast.js), by kind
@@ -98,7 +98,7 @@ const CAST_DOGS = {
   // so it bursts (0.75 s in, when its cloud comes out) as the sim's does; the
   // rest of the Burst plays where it was once it's gone (see popBomber)
   bomber: { walk: 'Walk', attack: 'Burst', hit: 0.75, burst: 'Burst', feet: FEET },
-  // Nyarlathotdog (its Import.md): the lash lands 0.667 s in; the spit's
+  // Shub-Dogoth (its Import.md): the lash lands 0.667 s in; the spit's
   // acid comes out from 0.625 s; the devour heals at 1.542 s. The sim's
   // wind-ups are set to these (specials.js FRANKEN_MOVES), so they play at 1x.
   franken: {
@@ -186,12 +186,12 @@ const _c = new THREE.Color();
 const _end = new THREE.Vector3();
 
 const lerp = (a, b, t) => a + (b - a) * t;
-// Nyarlathotdog's Devour (its Import.md): a Frank grabbed at 0.5 s, swallowed at 1.375 s
+// Shub-Dogoth's Devour (its Import.md): a Frank grabbed at 0.5 s, swallowed at 1.375 s
 const GRAB = 0.5;
 const GULP = 1.375;
 const GREEN = [0.45, 1.75, 0.3]; // a poisoned hotdog's colour
-const QUEASY = [0.75, 1.25, 0.6]; // and Nyarlathotdog's, while it's sick
-// Nyarlathotdog coming up (T: s into its cutscene): dripping acid till it
+const QUEASY = [0.75, 1.25, 0.6]; // and Shub-Dogoth's, while it's sick
+// Shub-Dogoth coming up (T: s into its cutscene): dripping acid till it
 // roars, and stretched as it bursts out, squashed as it lands
 const wet = (T) => {
   const k = clamp01((T - EMERGE.burst) / 2.4);
@@ -484,7 +484,7 @@ export class Game {
     this.ring.visible = false;
     this.ring.userData.t = 0;
     this.scene.add(this.ring);
-    // Nyarlathotdog healing on what it ate: a green ring rising round it
+    // Shub-Dogoth healing on what it ate: a green ring rising round it
     this.healRing = new THREE.Mesh(this.ring.geometry, this.ring.material.clone());
     this.healRing.material.color.set(0x5dff6a);
     this.healRing.rotation.x = -Math.PI / 2;
@@ -568,7 +568,7 @@ export class Game {
     });
     this.corpses = []; // { kind, x, y, z, yaw, t, flash }
     this.thrown = []; // and those it brings back up as it dies: { x, y, z, vx, vy, vz, floor, yaw, t }
-    this.eaten = []; // hotdogs Nyarlathotdog has grabbed: { kind, x, y, z, yaw, t, boss, mx, my, mz }
+    this.eaten = []; // hotdogs Shub-Dogoth has grabbed: { kind, x, y, z, yaw, t, boss, mx, my, mz }
     const shadowGeo = new THREE.CircleGeometry(0.38, 7).rotateX(-Math.PI / 2);
     this.shadows = new THREE.InstancedMesh(
       shadowGeo,
@@ -716,7 +716,7 @@ export class Game {
         this.shadows.setMatrixAt(shadows++, _m);
       }
     }
-    // grabbed by Nyarlathotdog: held where it was, struggling, while the
+    // grabbed by Shub-Dogoth: held where it was, struggling, while the
     // tentacle takes hold (0.5 s, its Devour clip's grab), then hauled up
     // into its mouth and gulped (1.375 s, the clip's swallow)
     for (let n = this.eaten.length - 1; n >= 0; n--) {
@@ -923,7 +923,7 @@ export class Game {
     );
   }
 
-  // Nyarlathotdog: a clip for everything it does (specials.js franken), each
+  // Shub-Dogoth: a clip for everything it does (specials.js franken), each
   // blended into the next. What its phase is comes with the director's state;
   // one-off moves (d.act) are started by events and play over the rest.
   drawMass(kind, i, d, dt, t) {
@@ -1053,7 +1053,7 @@ export class Game {
     }
   }
 
-  // Start one of Nyarlathotdog's one-off moves
+  // Start one of Shub-Dogoth's one-off moves
   massAct(id, what) {
     const d = this.dogs.get(id);
     if (d) d.act = { what, t: 0 };
@@ -1267,7 +1267,7 @@ export class Game {
     }
   }
 
-  // Nyarlathotdog's two cutscenes (director.js EMERGE and DEATH): the
+  // Shub-Dogoth's two cutscenes (director.js EMERGE and DEATH): the
   // camera's place and where it looks, from how far in it is. Coming up: low
   // behind the cake for the pool, in close as it peeks, thrown back as it
   // bursts out. Dying, wherever it is: in on its face, back for the geyser,
@@ -2243,7 +2243,7 @@ export class Game {
         case 'hit':
           this.flashDog(e.id);
           {
-            // Nyarlathotdog flinches, but not at every hit
+            // Shub-Dogoth flinches, but not at every hit
             const dog = this.dogs.get(e.id);
             if (dog?.kind === FRANKEN && !dog.act && (dog.ph === MASS.BRAWL || dog.ph === MASS.HUNGRY) && this.time > (dog.flinchAt ?? 0)) {
               dog.flinchAt = this.time + (e.cause === 'heavy' ? 1 : 2);
@@ -2471,7 +2471,7 @@ export class Game {
           if (e.id !== undefined) this.sound.sfx('alarm');
           break;
         case 'bosswind': {
-          // (Nyarlathotdog's moves, each its own clip: specials.js)
+          // (Shub-Dogoth's moves, each its own clip: specials.js)
           const dog = this.dogs.get(e.id);
           if (dog) dog.move = { 7: 'devour' }[e.move] ?? null;
           break;
@@ -2481,7 +2481,7 @@ export class Game {
           if (Math.hypot(e.x - this.pos.x, e.z - this.pos.z) < 6) this.shake = Math.max(this.shake, 0.15);
           break;
         case 'mass':
-          // (Nyarlathotdog's phases: specials.js)
+          // (Shub-Dogoth's phases: specials.js)
           this.massRound = e.round;
           if (e.ph === MASS.REAR) this.sound.sfx('slam');
           else if (e.ph === MASS.SICK) {
@@ -2766,7 +2766,7 @@ export class Game {
     if (c.gifts && !this.net.solo) meta += (meta ? ' · ' : '') + 'Pause to give a sip';
     this.hud.setObjective(d.explore ? '' : SECTION_NAMES[d.sec] ?? '', d.explore ? '' : line, meta);
     this.giftHud(c, d);
-    if (d.boss) this.hud.setObjectiveBar(d.boss[0] / d.boss[1], (d.boss[2] ? 'Nyarlathotdog' : 'The Dog Father') + ' · Cake ' + tier + '/7', true);
+    if (d.boss) this.hud.setObjectiveBar(d.boss[0] / d.boss[1], (d.boss[2] ? 'Shub-Dogoth' : 'The Dog Father') + ' · Cake ' + tier + '/7', true);
     else if (d.cart)
       this.hud.setObjectiveBar(d.cart[4] / 1000, 'Cake ' + tier + '/7' + (!d.cart[5] ? ' · Safe' : d.cart[6] ? ' · Rolling' : ''));
     else this.hud.setObjectiveBar(null);

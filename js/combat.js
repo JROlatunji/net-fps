@@ -131,7 +131,7 @@ export function createCombat(char) {
     held: null, // { kind: 'lasso' | 'pin', id (the hotdog's), mash }
     kd: 0, // s left knocked down (the sniper, a taxi)
     pushing: false, // at the cart's handle, pushing it (director.js): no attacks
-    slow: 0, // s left slowed (Nyarlathotdog's acid)
+    slow: 0, // s left slowed (Shub-Dogoth's acid)
     useHeld: false, // E held now
     usePresses: 0, // E presses so far (the director counts them)
     dot: 0, // damage over time not yet dealt (clouds, fire, a pin)
@@ -463,7 +463,7 @@ function pulse(w,p,m){
     p.c.kills++;w.kills++;continue;
   }
   if(freeze){
-    if (h.kind[i] === FRANKEN) continue; // (nothing stops Nyarlathotdog: it would lose what it's swallowing)
+    if (h.kind[i] === FRANKEN) continue; // (nothing stops Shub-Dogoth: it would lose what it's swallowing)
     h.frozen[i]=Math.max(h.frozen[i],h.kind[i] === BOSS ? .35 * size : freeze);
     h.state[i]=STAGGERED;h.t[i]=.1;
   }

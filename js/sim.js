@@ -354,10 +354,10 @@ export function tickWorld(world, dt) {
       return true;
     },
   } : null;
-  // Nyarlathotdog, for the hotdogs running to feed it (and what eating heals it up to)
+  // Shub-Dogoth, for the hotdogs running to feed it (and what eating heals it up to)
   const fi = world.dir.stage === 'franken' ? slotOf(world.horde, world.dir.bossId) : -1;
   const feed = fi >= 0 ? { x: world.horde.x[fi], y: world.horde.y[fi], z: world.horde.z[fi], id: 'feed', hurt: () => false } : null;
-  // (Nyarlathotdog's cutscene moves the hotdogs itself: director.js emerge)
+  // (Shub-Dogoth's cutscene moves the hotdogs itself: director.js emerge)
   if (!cutscene(world)) stepHorde(world.horde, {
     party: party(world),
     feed,
@@ -462,7 +462,7 @@ function stepHazards(world, dt) {
         if (Math.hypot(p.m.x - z.x, p.m.z - z.z) <= z.r && Math.abs(p.m.y - z.y) < 2) p.c.dot += z.dps * dt;
       }
     } else if (z.k === 'acid') {
-      // Nyarlathotdog's flood: burns and slows while you stand in it
+      // Shub-Dogoth's flood: burns and slows while you stand in it
       for (const p of world.players.values()) {
         if (p.c.down || Math.hypot(p.m.x - z.x, p.m.z - z.z) > z.r || Math.abs(p.m.y - z.y) >= 0.6) continue; // (up on a car, you're dry)
         // (one burn at a time where two pools meet)

@@ -92,7 +92,7 @@ for (let n = 1; n <= 16; n++) {
 }
 {
   // No power cut (Jamal, Dec 21): the intro brings no blackout. The cake is
-  // pushed (E held at it) up to the gate, where Nyarlathotdog waits; once
+  // pushed (E held at it) up to the gate, where Shub-Dogoth waits; once
   // it's beaten, on to the laundromat
   const w = party(1, 1),
     d = w.dir,
@@ -132,7 +132,7 @@ for (let n = 1; n <= 16; n++) {
   assert.equal(w.checkpoint, 2);
 }
 {
-  // Nyarlathotdog's cutscene: once a game, everyone held still, nothing
+  // Shub-Dogoth's cutscene: once a game, everyone held still, nothing
   // hurt, the hotdogs all gone under and the boss on the street at the end
   const w = createWorld({ seed: 5, startCp: 9 });
   const p = addPlayer(w, 'p0', undefined, 'groom');
@@ -194,7 +194,7 @@ for (const n of [1, 2, 5, 9, 16]) {
     if (d.stage === 'hold') hold++;
     if (d.stage === 'regroup' && d.room === 3) assert.equal(w.gates.subwayGate, 0);
     for (const task of d.tasks) seen.set(task.j, task.p);
-    // (Nyarlathotdog can't be hurt until its cutscene's done)
+    // (Shub-Dogoth can't be hurt until its cutscene's done)
     if (d.giant || d.stage === 'boss' || (d.stage === 'franken' && !cutscene(w))) {
       const h = w.horde;
       const k = h.id.indexOf(d.giant || d.bossId);

@@ -25,7 +25,7 @@ import { jobs, tierCount } from './team.js';
 // again. Up to 5 players it's tomato only and half the party, rounded up, ends
 // up Sauced; from 6, tomato and mustard, a third of the party each, rounded
 // down, alternating. Sauce draws Franks of its kind (horde.js). At the gate
-// Nyarlathotdog waits. The clean hit it until it pukes and floods its corner,
+// Shub-Dogoth waits. The clean hit it until it pukes and floods its corner,
 // the Sauced drag hotdogs through the flood and feed it the green ones, and
 // everyone hits it while it's sick (specials.js franken). Then the laundromat,
 // where the sauce washes off.
@@ -106,12 +106,12 @@ const CAB_HIT = 430; // the cake's health a cab takes when it hits the cart: thr
 const REACH = 2.6; // m from the cart's middle you can take the handle from
 const SAUCE_STOP = 0.8; // s the cart blowing up on its pusher stops them in their tracks (so they see it)
 const STAND_BREAK = 4; // s with nobody new after the cart reaches a stand
-const FEED = { rate: 0.9, alive: 9 }; // the hotdogs that run to feed Nyarlathotdog (a second; at once), for each clean player
+const FEED = { rate: 0.9, alive: 9 }; // the hotdogs that run to feed Shub-Dogoth (a second; at once), for each clean player
 const FRANKEN_HP = 1500; // for each player: about three goes at it while it's sick (Claude's number, NOT approved)
 
 // The sauce checkpoints for a party of n: [{ slot (STANDS), s (m along the run), sauce (1 tomato, 2 mustard) }]
 // (Solo is parked, Jamal, Dec 21: it isn't meant for one player. Alone, there
-// are no stands, and nothing comes to feed Nyarlathotdog, so it can still
+// are no stands, and nothing comes to feed Shub-Dogoth, so it can still
 // be played through. Bot teammates are for trying the real thing.)
 export function saucePlan(n) {
   const S = n < 2 ? 0 : n < 6 ? Math.ceil(n / 2) : 2 * Math.floor(n / 3);
@@ -221,7 +221,7 @@ function cheers(world) {
 
 function setGates(world, stage) {
   const [b, c, s, t] = GATES[stage];
-  // (the boards round Nyarlathotdog's arena stay up until it's there)
+  // (the boards round Shub-Dogoth's arena stay up until it's there)
   const plaza = ['start', 'walkup', 'intro', 'block'].includes(stage) ? 1 : 0;
   Object.assign(world.gates, { barriers: b, canalGate: c, subwayGate: s, train: t, plaza });
 }
@@ -484,7 +484,7 @@ function pickSpawn(world, list, standing) {
 }
 
 // --- Each tick -----------------------------------------------------------------
-// Nyarlathotdog's cutscene (the Groom, Dec 22: "bubble up out of the
+// Shub-Dogoth's cutscene (the Groom, Dec 22: "bubble up out of the
 // ground from an acid pool"). The street bubbles open, hotdogs wade in and
 // sink, its tentacles and eyes come up for a look round, and it bursts out.
 // Everyone's held still and nothing's hurt. Times in s from the start; the
@@ -582,7 +582,7 @@ function emerge(w, d, dt) {
   if (i >= 0) h.y[i] = 0;
   Object.assign(m, newMass());
   d.t = 0;
-  w.events.push({ k: 'title', text: 'Nyarlathotdog' });
+  w.events.push({ k: 'title', text: 'Shub-Dogoth' });
 }
 
 function die(w, d, dt) {
@@ -745,7 +745,7 @@ const STAGE_STEP = {
       enter(w, 'franken');
     }
   },
-  // Nyarlathotdog in the way onto Canal Street, fed by hotdogs running up
+  // Shub-Dogoth in the way onto Canal Street, fed by hotdogs running up
   // the block behind the team (onEvent: its death opens the way)
   franken(w, d, dt, up) {
     if (!w.run?.n || (w.run.jump && w.run.n !== w.players.size)) {
@@ -923,7 +923,7 @@ export function onEvent(world, e) {
     killAll(world, 'boom');
     world.taxis.length = 0;
     d.queue.length = 0;
-    // (a wipe on the way to the laundromat now starts by the gate, not at Nyarlathotdog again)
+    // (a wipe on the way to the laundromat now starts by the gate, not at Shub-Dogoth again)
     world.checkpoint = CP_OF.breaker;
     world.savedCake = world.cart.hp;
   } else if (e.k === 'healed' && d.stage === 'franken') {
@@ -1218,7 +1218,7 @@ function stand(w, d, run, op) {
   }
 }
 
-// Grace through Nyarlathotdog fight: each step called just before it's
+// Grace through Shub-Dogoth fight: each step called just before it's
 // needed, in full the first time and short after that (the moments that come
 // from its own events are in onEvent)
 function massLines(w, d, up) {
@@ -1246,7 +1246,7 @@ function massLines(w, d, up) {
   }
 }
 
-// The fight's hotdogs, running for Nyarlathotdog. While it brawls they come
+// The fight's hotdogs, running for Shub-Dogoth. While it brawls they come
 // up past the Sauced, who gather them; once it's flooded a corner, fewer, and
 // from the far side of the flood (or they'd poison themselves on the way).
 function feed(w, d, dt, up) {
@@ -1460,7 +1460,7 @@ export function packDirector(world) {
     const i = slotOf(world.horde, d.bossId);
     const max = d.bossMax ?? KINDS[d.stage === 'boss' ? BOSS : FRANKEN].hp;
     boss = i >= 0 ? [Math.ceil(world.horde.hp[i]), max, d.stage === 'franken' ? 1 : 0] : [0, max, d.stage === 'franken' ? 1 : 0];
-    // Nyarlathotdog: its phase, the corner it's on, the one it's looking at
+    // Shub-Dogoth: its phase, the corner it's on, the one it's looking at
     // (rearing) and the safe one, the one it flooded last, s left, how full its
     // gut is (0 to 1), how far off sick (0 to 1)
     const m = world.horde.mass;

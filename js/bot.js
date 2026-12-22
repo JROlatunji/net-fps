@@ -9,7 +9,7 @@
 // close in, heavies into a crowd while it holds E, circling a Shieldbearer,
 // stepping back from the boss's ladle); mashes E when grabbed;
 // steps out of hazards. (There's no block, Liquid Courage or I Do.) On the cart run it
-// pushes the cart when it's clean. At Nyarlathotdog, clean ones hit it and
+// pushes the cart when it's clean. At Shub-Dogoth, clean ones hit it and
 // run for the safe corner when it floods; Sauced ones gather a pack a corner
 // back and lead it through the flood into its mouth (massMove).
 //
@@ -197,7 +197,7 @@ export class Bot {
       if (dist < r) flee = { x: me.x + ((me.x - x) / (dist || 1)) * 4, z: me.z + ((me.z - z) / (dist || 1)) * 4 };
     }
 
-    // Nyarlathotdog has its own way of moving; a Sauced bot keeps its pack
+    // Shub-Dogoth has its own way of moving; a Sauced bot keeps its pack
     // alive (only hits the boss)
     const mass = d.st === 'franken' && boss && d.boss?.length > 3 ? this.massMove(d.boss, me, c, boss) : null;
     if (mass?.keep) {
@@ -325,7 +325,7 @@ export class Bot {
     return out;
   }
 
-  // Where to be in Nyarlathotdog fight: { to, run (don't stop to fight), keep (leave the hotdogs alive) }
+  // Where to be in Shub-Dogoth fight: { to, run (don't stop to fight), keep (leave the hotdogs alive) }
   massMove([, , , ph, corner, , safe, from], me, c, boss) {
     const flat = (q) => ({ x: q.x, y: 0, z: q.z });
     const at = (q) => Math.hypot(q.x - me.x, q.z - me.z);

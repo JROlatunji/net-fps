@@ -1,7 +1,7 @@
-// Headless test of Level 1's cart run and Nyarlathotdog (Jamal's design,
+// Headless test of Level 1's cart run and Shub-Dogoth (Jamal's design,
 // Dec 21), with a party of test bots: the sauce stands each party size gets,
 // who ends up Sauced with what, and whether the party gets past the
-// Nyarlathotdog to the laundromat. Run: node scripts/test-cartrun.mjs [--sizes 2,4,6,9,16] [--minutes M] [--mortal]
+// Shub-Dogoth to the laundromat. Run: node scripts/test-cartrun.mjs [--sizes 2,4,6,9,16] [--minutes M] [--mortal]
 
 import assert from 'node:assert/strict';
 import { STEP_DT, TICK, addPlayer, applyInput, createWorld, parseInput, tickWorld, worldEntities } from '../js/sim.js';
@@ -161,7 +161,7 @@ function run(n) {
   const tomato = sauced.filter((s) => s === 1).length;
   const mustard = sauced.filter((s) => s === 2).length;
   const won = world.dir.stage === 'canal' || (world.dir.stage === 'regroup' && world.dir.from === 'franken');
-  console.log(`Party of ${n}: ${won ? 'past Nyarlathotdog' : 'stuck at ' + world.dir.stage} at ${fmt(world.time)}; Sauced at the end ${tomato} tomato, ${mustard} mustard; Nyarlathotdog lowest ${bossLow === Infinity ? '-' : bossLow}; devoured ${devours}; cabs into the cart ${crashes}${GOD ? '' : `; got back up ${revives}`}`);
+  console.log(`Party of ${n}: ${won ? 'past Shub-Dogoth' : 'stuck at ' + world.dir.stage} at ${fmt(world.time)}; Sauced at the end ${tomato} tomato, ${mustard} mustard; Shub-Dogoth lowest ${bossLow === Infinity ? '-' : bossLow}; devoured ${devours}; cabs into the cart ${crashes}${GOD ? '' : `; got back up ${revives}`}`);
   for (const s of log) console.log('  ' + s);
   return won;
 }
