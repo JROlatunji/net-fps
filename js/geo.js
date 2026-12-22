@@ -1,6 +1,6 @@
 // The level's solid geometry as plain numbers (no three.js), for the shared
 // sim: axis-aligned boxes in a spatial hash, "pits" (places where the
-// ground is lower than y = 0: the bodega basement, the subway, the water),
+// ground is lower than y = 0: the subway, the water),
 // and "gates" (sets of boxes that come and go: the police barriers, the
 // train). Players (sim.js), hotdogs (horde.js) and pathfinding (nav.js) all
 // ask this module what's solid and where the ground is.

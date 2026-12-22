@@ -99,7 +99,7 @@ export class Flyby {
       const s = b.min.x === 7 ? 1 : -1;
       this.shops.push({ x: s * 7, z: (b.min.z + b.max.z) / 2, len: b.max.z - b.min.z, s });
     }
-    this.shops.push({ x: -7, z: -3, len: 9, s: -1 }); // the bodega
+    this.shops.push({ x: -7, z: -3, len: 9, s: -1 }); // the tattoo place
     this.shops.push({ x: -7, z: -40, len: 7, s: -1 }); // the laundromat
     for (const shop of this.shops) {
       const n = 2 + Math.floor(rand() * 3);
@@ -112,7 +112,7 @@ export class Flyby {
     // the taxi's riders and the pack chasing it (placed each frame)
     this.riders = [0, 1].map((k) => ({ kind: FRANK, dx: k ? 0.35 : -0.3, dz: k ? 0.6 : -0.7, period: 1.3 + k * 0.4, phase: k * 0.7 }));
     this.pack = Array.from({ length: 7 }, (_, k) => ({ kind: k === 3 ? WIENER : k === 5 ? BRUISER : FRANK, dx: (k % 2 ? 1 : -1) * (1.2 + rand() * 0.8), dz: 2.6 + k * 0.4 + rand() * 0.6 })); // (close behind it: the camera follows)
-    // a crowd coming down the street toward the camera, and a few out of the bodega
+    // a crowd coming down the street toward the camera, and a few out of the shops
     this.crowd = Array.from({ length: 18 }, (_, k) => ({
       kind: rand() < 0.15 ? WIENER : rand() < 0.1 ? BRUISER : FRANK,
       x: (k % 2 ? 1 : -1) * (4.3 + rand()), // (down the sidewalks, clear of the cars)

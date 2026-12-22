@@ -7,7 +7,7 @@
 //      room), straight out the front door to the regular cart guy: no stairs
 //      before the intro (the Groom, Dec 17). The stairs are for the roof route.
 //   2. The block: the street north from the walk-up (x -7..7), an alley loop
-//      behind each side, Shub-Dogoth's arena (x 7..39, z -44..-3), the bodega (west side) and the breaker in its basement.
+//      behind each side, Shub-Dogoth's arena (x 7..39, z -44..-3), shut shops down both sides.
 //
 // Safe rooms (ROOMS): every section starts in one and ends in the next, each
 // with a red door that hotdogs can't get through. The section starts when
@@ -269,7 +269,7 @@ box('dumpster', 17, 18.8, 0, 1.5, 6, 7.6);
 // 'plaza') until the fight. (Rough version for the Groom's playtest, NOT approved.)
 export const CORNERS = [
   { name: 'laundromat', x: 0, z: -37 },
-  { name: 'bodega', x: 0, z: -8 },
+  { name: 'tattoo', x: 0, z: -8 },
   { name: 'karaoke', x: 34, z: -8 },
   { name: 'pizza', x: 34, z: -38 },
 ];
@@ -303,14 +303,14 @@ for (const [z0, z1] of [[-13, -8], [-8, -3]]) box('barricade', 20.5, 20.9, 0, 4,
 // one (1.45 m), and hotdogs can't climb it (1.3 m)
 for (const [x0, x1, z0, z1, style] of [
   [3, 4.9, -40.4, -36, 0], [9.5, 13.9, -39, -37.1, 0], // the laundromat
-  [3, 4.9, -14, -9.6, 0], [9.5, 13.9, -8.8, -6.9, 0], // the bodega
+  [3, 4.9, -14, -9.6, 0], [9.5, 13.9, -8.8, -6.9, 0], // tattoo
   [30.4, 32.3, -12.4, -8, 0], [35.6, 37.5, -9.4, -5, 0], [23, 27.4, -8.6, -6.7, 0], // karaoke
   [30.4, 32.3, -39.4, -35, 0], [35.6, 37.5, -42, -37.6, 0], [23.6, 28, -39.6, -37.7, 0], // pizza
   [16, 20.4, -24, -22.1, 0], // the yard
 ]) box('car', x0, x1, 0, 1.45, z0, z1, { style });
 
 // west: an alley loop (in at z 20..24, a lane x -23..-19, out at z -16..-12),
-// with the bodega (x -19..-7, z -8..2) and its back door on the lane
+// with the tattoo place (x -19..-7, z -8..2) between it and the street
 // (the two rows that stood here are replaced by the roof route's buildings,
 // below; dry runs keep every other row's heights as they were)
 row(-23, -7, 24, 44, 'z', true);
@@ -333,42 +333,10 @@ ground('asphalt', -23, -7, -16, -12);
 box('dumpster', -22.8, -21, 0, 1.5, 12, 13.6);
 box('trash', -22.4, -21.2, 0, 0.8, -9, -7.8);
 
-// the bodega: walls 0..3.6, the building above, a front door on the street,
-// a back door on the lane, and the basement (a pit at -3.2) under the shop floor
-wallZ('shopfront', -7.3, -7, -8, 2, 0, 3.6, [[-4, -1.5, 0, 2.6]]);
-wallZ('plaster', -19, -18.7, -8, 2, 0, 3.6, [[-5, -3, 0, 2.4]]);
-box('plaster', -18.7, -7.3, 0, 3.6, -8, -7.7);
-box('plaster', -18.7, -7.3, 0, 3.6, 1.7, 2);
-box('building', -19, -7, 3.6, 13, -8, 2, { style: 0, sign: 'bodega' });
-export const BASEMENT_Y = -3.2;
-pit(-18.7, -7.3, -7.7, 1.7, BASEMENT_Y);
-box('cellar', -18.7, -7.3, BASEMENT_Y, 0, -7.7, -7.4); // its walls
-box('cellar', -18.7, -7.3, BASEMENT_Y, 0, 1.4, 1.7);
-box('cellar', -18.7, -18.4, BASEMENT_Y, 0, -7.4, 1.4);
-box('cellar', -7.6, -7.3, BASEMENT_Y, 0, -7.4, 1.4);
-// the shop floor over it, with the stair hole x -14..-9.5, z -7.4..-5.9
-box('shopfloor', -18.4, -14, -0.2, 0, -7.4, 1.4);
-box('shopfloor', -9.5, -7.6, -0.2, 0, -7.4, 1.4);
-box('shopfloor', -14, -9.5, -0.2, 0, -5.9, 1.4);
-steps('stair', WEST, -9.5, -7.4, -5.9, 0, -0.4, 0.55, 8, BASEMENT_Y); // down, west from x -9.5
-box('rail', -14, -9.5, 0, 1.0, -5.95, -5.85);
-box('rail', -14.1, -14, 0, 1.0, -7.4, -5.85); // (the hole's west end too: from the back door you go round to the top of the stairs)
-box('counter', -10.2, -9.2, 0, 1.05, -1.2, 1.4);
-box('shelf', -17, -12, 0, 1.8, -3.6, -3.2);
-box('shelf', -17, -12, 0, 1.8, -0.6, -0.2);
-box('fridge', -18.7, -17.9, 0, 2.2, -2.4, 1.4);
-box('breaker', -18.4, -18, BASEMENT_Y + 0.8, BASEMENT_Y + 2.0, -3.6, -2.4);
-box('boiler', -11, -8.6, BASEMENT_Y, BASEMENT_Y + 2.2, -1, 1.2);
-box('crates', -16, -14.6, BASEMENT_Y, BASEMENT_Y + 1.1, 0, 1.3);
-box('crates', -9.5, -8.2, BASEMENT_Y, BASEMENT_Y + 0.9, -5.6, -4.4);
-ground('shopfloor', -18.7, -7.3, -7.7, 1.7, BASEMENT_Y);
-// the shop floor's lino, drawn round the stair hole (x -14..-9.5, z -7.4..-5.9)
-// as the solid floor is, so you see down the stairs into the basement
-ground('shopfloor', -18.7, -14, -7.7, 1.7, 0.001);
-ground('shopfloor', -9.5, -7.3, -7.7, 1.7, 0.001);
-ground('shopfloor', -14, -9.5, -5.9, 1.7, 0.001);
-ground('shopfloor', -14, -9.5, -7.7, -7.4, 0.001);
-export const BREAKER = { x: -17.4, y: BASEMENT_Y, z: -3, reach: 1.8, hold: 14 };
+// the tattoo place: shut, one of Shub-Dogoth's corners goes by its sign
+// (a bodega with a basement stood here until the Groom took it out, Dec 22)
+box('shopfront', -19, -7, 0, 3.6, -8, 2);
+box('building', -19, -7, 3.6, 13, -8, 2, { style: 0, sign: 'tattoo' });
 
 // street furniture, parked cars, Bryce's couch on the sidewalk
 // Rubbish and wrecks along one sidewalk and then the other, never both and
@@ -430,10 +398,10 @@ export const TAXI = { z0: -40, z1: 37, speed: 11, every: 3.5, halfW: 0.95, halfL
 
 // =============================================================================
 // The roof route (the weapon-and-route test, Dec 17 2026): the block's second
-// way from the cart to the bodega. Back into the apartment, through its stairwell door, up the walk-up's four
+// way up the block. Back into the apartment, through its stairwell door, up the walk-up's four
 // floors, out the gap in its west parapet onto the neighbour's roof, north
 // over three low roofs (each a step down), a plank over the west alley, then
-// a fire escape down into the lane by the bodega's back door. Roofs are 'roof'
+// a fire escape down into the lane. Roofs are 'roof'
 // boxes on top of the buildings, so hotdogs can walk them (nav.js skips
 // building tops). The street is the other way: out the front and up the block.
 // =============================================================================
@@ -446,7 +414,7 @@ const roofTop = (x0, x1, z0, z1, y, style) => {
 roofTop(-23, -7, 33, 44, ROOF.w1, 0); // W1, next to the walk-up's neighbour
 roofTop(-23, -7, 24, 33, ROOF.w2, 1); // W2, at the west alley
 roofTop(-19, -7, 11, 20, ROOF.w3, 2); // W3, over the alley
-roofTop(-19, -7, 2, 11, ROOF.w3, 0); // W4, next to the bodega
+roofTop(-19, -7, 2, 11, ROOF.w3, 0); // W4, next to the tattoo place
 // rooftop clutter (water tanks, AC units, a skylight) that leaves one lane
 // about 4 m wide down each roof, so what comes at you up here comes in a line
 box('tank', -23, -16, ROOF.w1, ROOF.w1 + 2.6, 35, 42.5); // W1
@@ -479,7 +447,7 @@ for (const [x, y, z, w, d] of [
   [-7.62, ROOF_Y + 0.6, 49.2, 0.06, 1.2], // by the gap in the parapet
   [-13.4, ROOF.w2 + 0.02, 25, 1.2, 1.6], // the plank's end (on the roof)
   [-18.6, ROOF.w3 + 0.02, 18, 0.6, 1.6], // the fire escape's top (on the roof)
-  [-19.03, 2.4, 3.8, 0.06, 1.6], // and its foot, by the bodega's back door
+  [-19.03, 2.4, 3.8, 0.06, 1.6], // and its foot
 ]) decor('neon', x - w / 2, x + w / 2, y, y + 0.12, z - d / 2, z + d / 2);
 // Up on the roofs, hotdogs come at you in two waves, each once per try at
 // the block: when you reach the neighbour's roof, a line climbs up from the
@@ -872,7 +840,6 @@ export const PICKUPS = [
   { x: -164, y: 0, z: -37.5 },
   { x: 400, y: 0, z: 371 },
   { x: -21.6, y: 0, z: 6 }, // clear of the west alley fire escape
-  { x: -13, y: BASEMENT_Y, z: -2 }, // the basement
   { x: -96, y: 0, z: -36.8 }, // the market
   { x: -124, y: 0, z: -72 }, // a north alley
   { x: -192, y: SUBWAY_Y, z: -72 }, // the platform's far end

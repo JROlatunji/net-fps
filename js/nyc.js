@@ -50,7 +50,7 @@ export function buildBlock(scene) {
     ['RAYS PIZZA','#882e23','#ffda94'],['EAST  MARKET','#114441','#b5eed7'],
     ['BAGELS','#343344','#ffbd70'],['BARBER','#5d2030','#fff1c9']];
   let index=0;
-  for(const {kind,min,max} of BOXES){
+  for(const {kind,min,max,sign} of BOXES){
     if(kind!=='building'||min.z< -44||max.z>44||!(min.x===7||max.x===-7))continue;
     const s=min.x===7?1:-1,z=(min.z+max.z)/2,len=max.z-min.z,top=max.y;
     const trim=(a,y,b,w,h,d,c,t=0)=>box(s*(7-a),y,z+b,w,h,d,c,t);
@@ -72,12 +72,22 @@ export function buildBlock(scene) {
         panel(s*6.18,3.94,z+b+.08,1.56,.94,0,name.split(' ')[0],bg,ink);
       }
     }
+    // the tattoo place's shut front (its sign is scenery.js's, over it)
+    if(sign==='tattoo'){
+      const was=seed; // (the rest of the street stays as it was)
+      trim(.06,1.7,0,.16,3.4,len-.1,iron);
+      panel(6.84*s,1.5,z,len-.75,2.5,s,'','#392938');
+      for(const edge of [-1,1])trim(.12,1.7,edge*(len/2-.19),.26,3.4,.33,stone);
+      trim(.16,1.2,-s*len*.29,.12,2.4,1.26,iron);
+      seed=was;
+    }
     // Align lit panes to the existing four-metre facade UV grid.
     const bays=[];
     for(let t=Math.floor(min.z/4)*4+2;t<max.z-.7;t+=4){
       if(t<min.z+.7)continue;
       bays.push(t-z);
       for(let y=5.36;y<top-.94;y+=3.5){
+        if(sign&&y<6){rand()<.38&&rand();continue;} // (a shop's sign is there)
         trim(.07,y-.91,t-z,.22,.13,1.91,stone);
         trim(.035,y,t-z,.08,1.65,1.49,rand()<.38?['#ffbd69','#e38955','#ffda96'][Math.floor(rand()*3)]:'#232332');
         trim(.09,y,t-z,.05,.1,1.5,iron);trim(.09,y,t-z,.05,1.65,.09,iron);
@@ -85,7 +95,7 @@ export function buildBlock(scene) {
     }
     if(bays.length&&len>6){
       const b=bays[0]+.6;
-      for(let y=4.33;y<top-1;y+=3.5){
+      for(let y=sign?7.83:4.33;y<top-1;y+=3.5){
         trim(.63,y,b,1.26,.12,3.5,iron);
         for(let i=0;i<12;i++)trim(1.2,y+.47,b-1.65+i*.3,.046,1,.046,iron);
         trim(1.2,y+.96,b,.07,.075,3.5,iron);

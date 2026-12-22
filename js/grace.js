@@ -71,7 +71,7 @@ export const LINES = {
   massDown: ['Grace', 'All our Sauced are down! Get them up, or nobody can feed it.', 'panicked'], // all the Sauced are down during the fight
   // the safe corner, only when everyone clean is a bot (playtesting alone); by level1.js CORNERS
   massTo0: ['Grace', 'Laundromat! Go to the laundromat!', 'panicked'],
-  massTo1: ['Grace', 'Bodega! Go to the bodega!', 'panicked'],
+  massTo1: ['Grace', 'Tattoo! Go to the tattoo place!', 'panicked'],
   massTo2: ['Grace', 'Karaoke! Go to the karaoke place!', 'panicked'],
   massTo3: ['Grace', 'Pizza! Go to the pizza place!', 'panicked'],
   mass4: ['Grace', 'It’s dead! That was for my cake!', 'relieved'], // it dies

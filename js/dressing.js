@@ -106,7 +106,6 @@ export function dress(owner) {
               }
             : null,
       );
-    if (kind === 'breaker') place(prop('lever'), b.x + 0.05, y + h * 0.52, z, (m, state) => (m.rotation.z = state.esb ? -2.7 : -0.24));
   }
   for (const hole of MANHOLES) place(prop('rim'), hole.x, 0.012, hole.z);
   for (const hole of MANHOLES)

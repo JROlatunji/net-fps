@@ -337,7 +337,7 @@ export function surfaceTexture(name) {
   return pixelTexture(64, SURFACES[name] ?? SURFACES.concrete, true);
 }
 
-// A sign's face: white-on-colour text (the bodega, the couch shop)
+// A sign's face: white-on-colour text (the pizza place, the couch shop)
 export function signTexture(text, bg = '#1e4d2b', fg = '#f2e6b8') {
   const canvas = document.createElement('canvas');
   canvas.width = 128;

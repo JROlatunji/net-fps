@@ -46,7 +46,7 @@ const GROUND_LOOK = {
 // along streets also get a pole). Six lights at a time, moved as you go.
 const LAMPS = [
   [[0, 2.9, 52], [0, 6.1, 52], [0, 9.3, 52], [0, 12.5, 60], [-4, 3, 42], [5, 5, 30]],
-  [[-6.35, 5.1, 28], [6.35, 5.1, 14], [-6.35, 5.1, 0], [6.35, 5.1, -14], [-6.35, 5.1, -28], [-13, -0.6, -2]],
+  [[-6.35, 5.1, 28], [6.35, 5.1, 14], [-6.35, 5.1, 0], [6.35, 5.1, -14], [-6.35, 5.1, -28], [-21, 3.6, -2]],
   [[-10, 5.1, -45], [-40, 5.1, -59], [-70, 5.1, -45], [-100, 5.1, -59], [-130, 5.1, -45], [-155, 5.1, -59]],
   [[-160, -3.6, -74], [-172, -3.6, -74], [-184, -3.6, -74], [-196, -3.6, -74], [-163, -1, -66], [-176, -3.8, -80]],
   [[375, 4, 0], [390, 4, -6], [405, 4, 6], [420, 4, 0], [395, 8, 4], [425, 3, -6]],
@@ -377,7 +377,7 @@ export class Scenery {
 
   // A shop sign over a building's street side
   sign(b) {
-    const text = b.sign === 'bodega' ? 'BODEGA · DELI · ATM' : b.sign === 'couch' ? 'COUCH WORLD' : b.sign.toUpperCase();
+    const text = b.sign === 'couch' ? 'COUCH WORLD' : b.sign.toUpperCase();
     const mat = new THREE.MeshBasicMaterial({ map: models.signTexture(text), side: THREE.DoubleSide });
     const w = Math.min(8, b.max.z - b.min.z - 1);
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, w / 4), mat);
@@ -667,7 +667,7 @@ export class Scenery {
       if (d.sec === 0) {
         k = 1; // (the lamps out front stay on through the intro: no blackout)
       } else if (d.sec === 1) {
-        if (i === 5) k = out ? 0.8 + 0.2 * flicker(time * 0.3, 9) : 1; // the cellar, by the breaker
+        if (i === 5) k = 1; // the lane behind the shops
         else if (out) k = 0;
         else if (this.wave) {
           const [x, , z] = lamps[i];

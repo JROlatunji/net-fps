@@ -137,7 +137,7 @@ if (nyc) {
   cover.id = 'nyc';
   cover.innerHTML = `<div><small>MANHATTAN &nbsp; / &nbsp; TIMES SQUARE</small>
     <h1>Broadway</h1>
-    <p>Start at the cart. Explore the block or fight your way<br> from the apartment to the bodega.</p>
+    <p>Start at the cart.</p>
     <button id="walk">Explore freely</button> <button id="combat">Play the level</button>
     <footer>${touch ? 'Landscape · Left thumb moves · Drag right side to look' : 'WASD to move · Mouse to look · Esc to pause'}</footer></div>`;
   document.body.append(cover);
