@@ -84,12 +84,12 @@ const types = {
   '.mp3': 'audio/mpeg',
 };
 // Only the built game is served: the page, its code, NET's wasm, the styles,
-// the Wedding Roster models and the soundtrack
+// the Wedding Roster models and the sounds
 const servable = (rel) =>
   rel === 'index.html' ||
   /^(js|css)[\\/][\w.-]+\.(js|css|map|wasm)$/.test(rel) ||
   /^models[\\/]roster[\\/]\w+\.glb$/.test(rel) ||
-  /^audio[\\/][\w.-]+\.mp3$/.test(rel);
+  /^audio[\\/][\w.-]+\.(mp3|bin|txt)$/.test(rel);
 
 const pages = createServer({ cert: readFileSync(certFile), key: readFileSync(keyFile) }, (req, res) => {
   const path = decodeURIComponent(new URL(req.url, 'https://x').pathname);

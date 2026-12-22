@@ -49,6 +49,7 @@ await loadCast().catch((error) => console.warn('cast: models not loaded', error)
 const canvas = document.getElementById('game');
 const hud = new Hud();
 const sound = new Sound();
+for (const e of ['click', 'touchend', 'keydown']) addEventListener(e, () => sound.unlock(), true); // (the first of them lets the page make a sound)
 const game = new Game(canvas, hud, sound);
 // Phone controls on touch screens (js/touch.js): no mouse to capture, so a
 // game starts at once, and the on-screen pause button stands in for Esc

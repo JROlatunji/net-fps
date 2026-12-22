@@ -423,7 +423,7 @@ export function tickWorld(world, dt) {
       p.c.hp = 75;
       p.c.held = null;
       p.c.kd = 0;
-      world.events.push({ k: 'heal', p: p.id });
+      world.events.push({ k: 'heal', p: p.id, up: 1 });
     }
   }
   if (c?.live) {

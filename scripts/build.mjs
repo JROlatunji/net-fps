@@ -9,7 +9,8 @@
 //   bundler can follow.
 // - the page and the styles.
 // - the Wedding Roster models (models/roster/*.glb, loaded by js/cast.js).
-// - the soundtrack (audio/*.mp3, played by js/audio.js).
+// - the soundtrack (audio/*.mp3) and every other sound (audio/sounds.bin, made
+//   by scripts/sounds.py), played by js/audio.js.
 // - Grace's call portraits (images/grace/*.jpg, shown by js/hud.js), and her
 //   recorded lines if any (audio/grace/, listed in voices.json for js/audio.js).
 //
@@ -71,10 +72,10 @@ async function copyStatic() {
     }
   }
   writeFileSync(join(out, 'audio', 'grace', 'voices.json'), JSON.stringify(voices) + '\n');
-  // the soundtrack (js/audio.js plays it)
+  // the soundtrack, the sounds and whose they are (js/audio.js plays them)
   mkdirSync(join(out, 'audio'), { recursive: true });
   for (const file of readdirSync(join(root, 'audio'))) {
-    if (file.endsWith('.mp3')) copyFileSync(join(root, 'audio', file), join(out, 'audio', file));
+    if (/\.(mp3|bin)$/.test(file) || file === 'CREDITS.txt') copyFileSync(join(root, 'audio', file), join(out, 'audio', file));
   }
 }
 

@@ -169,7 +169,7 @@ js/net.js           NET: lobbies, host/join, netcode, connection handling (loade
 js/servers.js       the server browser
 js/ui.js            menu screen stack, settings, host form
 js/hud.js           HUD: ammo, kills, hit marker
-js/audio.js         synthesized sound effects (Web Audio)
+js/audio.js         plays the sounds (audio/sounds.bin, made by scripts/sounds.py) and the music
 js/toast.js         notification toast
 js/netdebug.js      the network debug panel (F4)
 js/attract.js       the title screen's flyby up the block, hotdogs wrecking it

@@ -1,0 +1,59 @@
+The sound effects (sounds.bin, made by scripts/sounds.py) are layered from synthesis and these recordings,
+cut, repitched and filtered. The music (titan-maw.mp3) is Jamal's and Grace's lines are Grace's: neither is covered here.
+
+FREEDOOM (https://freedoom.github.io), the hotdogs' and Shub-Dogoth's voices, punches and blasts:
+version 0.13.0. Contributors: https://github.com/freedoom/freedoom/blob/master/CREDITS
+
+Copyright (c) 2001-2024 Contributors to the Freedoom project
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+  * Redistributions of source code must retain the above copyright
+    notice, this list of conditions and the following disclaimer.
+  * Redistributions in binary form must reproduce the above copyright
+    notice, this list of conditions and the following disclaimer in the
+    documentation and/or other materials provided with the distribution.
+  * Neither the name of the Freedoom project nor the names of its
+    contributors may be used to endorse or promote products derived from
+    this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS “AS
+IS” AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED
+TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
+PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER
+OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
+LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
+NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+SFX KIT by Wyzowl (npm @fastmotion/sfx 0.7.0), CC0 1.0: whooshes, impacts, foley, interface sounds.
+
+FREESOUND, all CC0 1.0 (collected in npm com.mavrodiev.asset-library 1.4.0):
+  Fission9: https://freesound.org/people/Fission9/sounds/567220/
+  Sheyvan: https://freesound.org/people/Sheyvan/sounds/570015/
+  Nox_Sound: https://freesound.org/people/Nox_Sound/sounds/548373/
+  keweldog: https://freesound.org/people/keweldog/sounds/181801/
+  dersinnsspace: https://freesound.org/people/dersinnsspace/sounds/421829/
+  Nox_Sound: https://freesound.org/people/Nox_Sound/sounds/553075/
+  JarredGibb: https://freesound.org/people/JarredGibb/sounds/219499/
+  Lunardrive: https://freesound.org/people/Lunardrive/sounds/48980/
+  beskhu: https://freesound.org/people/beskhu/sounds/273870/
+  dasebr: https://freesound.org/people/dasebr/sounds/212698/
+  TemperMode: https://freesound.org/people/TemperMode/sounds/484157/
+  Anthousai: https://freesound.org/people/Anthousai/sounds/406562/
+  soundrecorder7: https://freesound.org/people/soundrecorder7/sounds/167034/
+  ProductionNow: https://freesound.org/people/ProductionNow/sounds/455045/
+  moai15: https://freesound.org/people/moai15/sounds/336387/
+  xkeril: https://freesound.org/people/xkeril/sounds/703247/
+  elliott.klein: https://freesound.org/people/elliott.klein/sounds/189630/
+  kyles: https://freesound.org/people/kyles/sounds/451933/
+  sribubba: https://freesound.org/people/sribubba/sounds/130153/
+  kangaroovindaloo: https://freesound.org/people/kangaroovindaloo/sounds/278176/
+  felix.blume: https://freesound.org/people/felix.blume/sounds/237782/
+  joseph.larralde: https://freesound.org/people/joseph.larralde/sounds/352421/
+  utsuru: https://freesound.org/people/utsuru/sounds/183450/

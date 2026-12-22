@@ -97,7 +97,8 @@ export class Lineup {
       }
     };
     this.effects = [];
-    this.sound = { sfx() {} };
+    this.sound = game.sound; // (you hear what you're picking)
+    this.soundAt = (name) => this.sound.sfx(name);
   }
   rotate(degrees) {
     this.angle = (this.angle + degrees + 360) % 360;

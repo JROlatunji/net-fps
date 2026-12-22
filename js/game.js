@@ -264,8 +264,8 @@ export class Game {
     this.hud = hud;
     this.sound = sound;
     // Grace's recordings play with her lines (js/audio.js voice(): nothing where there's none)
-    hud.voice = (key) => sound.voice?.(key);
-    hud.stopVoice = () => sound.stopVoice?.();
+    hud.voice = (key) => sound.voice(key);
+    hud.stopVoice = () => sound.stopVoice();
 
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
     this.renderer.setPixelRatio(1);
@@ -748,7 +748,7 @@ export class Game {
       }
       if (e.t >= GULP || !kind?.cast) {
         this.burstChunks(e.mx, e.my - 0.8, e.mz, 0, 0, 12, 2);
-        this.sound.squelch(0.7);
+        this.soundAt('gulp', e.mx, e.mz);
         this.eaten.splice(n, 1);
         continue;
       }
@@ -780,7 +780,7 @@ export class Game {
           e.down = true;
           e.y = e.floor + 0.25;
           this.splash(e.x, e.z, 0.4, 8, 3);
-          this.sound.squelch(0.5);
+          this.soundAt('splat', e.x, e.z);
         }
       }
       if (counts[0] >= kind.max) continue;
@@ -1070,7 +1070,7 @@ export class Game {
         d.threw = n;
         const w = (this.cutFrom ?? 0) + 0.8 + ((n * 0.382) % 1) * (TAU - 1.6); // (all round, but not at the camera)
         this.thrown.push({ x: d.mouth.x, y: d.mouth.y, z: d.mouth.z, vx: Math.sin(w) * 2.6, vy: 8 + (n % 3), vz: Math.cos(w) * 2.6, floor: d.y, yaw: w, t: 0 });
-        this.sound.squelch(0.7);
+        this.sound.sfx('gulp', 1.2);
       }
     } else if (clip === 'vomit' && d.ct < 1) this.spew(d.mouth, a + Math.sin(d.ct * 7) * 0.45, 7, 5, dt * 380);
     else if (clip === 'sour' && d.ct > 0.85 && d.ct < 1.55) this.spew(d.mouth, a, 2.2, 0.4, dt * 300);
@@ -2101,7 +2101,7 @@ export class Game {
       const frame = t < a.at ? start + (7-start)*t/a.at : 7 + 23*clamp01((t-a.at)/(a.time-a.at));
       rig.hold(clip(c.claw === 2), frame/30);
       if (c.swings > this.swings) {
-        this.sound.swoosh(c.act === HEAVY ? 1.3 : 1);
+        this.sound.swing(c.role, c.act === HEAVY, c.act === PUSH);
         this.kick(-.009, c.claw === 2 ? -.012 : .012, c.claw === 2 ? .012 : -.012);
       }
     } else if (c.act === POP) {
@@ -2254,7 +2254,7 @@ export class Game {
       this.swoosh.scale.x *= -1;
       this.swoosh.rotation.z *= -1;
     }
-    this.sound.swoosh(act === HEAVY ? 1.3 : act === PUSH ? 0.8 : 1);
+    this.sound.swing(this.combat?.role, act === HEAVY, act === PUSH);
     // the view follows the swing a little: a slash down and across, the
     // heavy's flat sweep to the left, the shove forward
     if (act === LIGHT) this.kick(-0.008, 0.008, -0.012);
@@ -2556,22 +2556,23 @@ export class Game {
     const av = you ? null : this.remote.get(e.p);
     if (av) av.cleanTill = this.time + RATTLE + 0.24; // (the sauce lands first, then they're its colour)
     // (it plays on after the event, so its sounds are placed again each time)
-    const sfx = (...names) => {
-      this.sound.place?.(you ? null : e.x, e.z);
-      for (const n of names) this.sound.sfx(n);
-      this.sound.place?.(null);
+    const sfx = (name) => {
+      this.sound.place(you ? null : e.x, e.z);
+      this.sound.sfx(name, you ? 1 : 0.8);
+      this.sound.place(null);
     };
     const near = Math.hypot(e.x - this.pos.x, e.z - this.pos.z) < 10;
-    sfx('clang');
+    sfx('sauceRattle');
     sauceBurst(this, {
       at: { x: e.cx ?? e.x, z: e.cz ?? e.z - 1.5 },
       who: () => (you ? this.pos : this.remote.get(e.p)?.group.position),
       mine: you,
       onBlow: () => {
-        sfx('boom', 'squirt');
+        sfx('sauceBlow');
         if (near) this.shake = Math.max(this.shake, you ? 0.4 : 0.2);
       },
       onHit: () => {
+        sfx('sauceHit');
         const av = this.remote.get(e.p);
         if (!you) {
           if (av) av.hurt = 1; // (rocked back by it)
@@ -2584,6 +2585,17 @@ export class Game {
     });
   }
 
+  // What an event sounds like (audio.js EVENTS): whose it was, and where
+  hearEvent(e, mine) {
+    this.sound.fight(e.k); // the music follows the fighting (js/audio.js)
+    if (e.k === 'sauced') return; // (it plays out over a second: cartBlows)
+    const who = e.by ?? e.p;
+    const dog = this.dogs.get(e.id);
+    const at = e.k === 'carthit' ? this.scenery.escortAt : e.p !== undefined && e.k !== 'taxihit' ? this.remote.get(e.p)?.group.position : null;
+    const role = mine ? this.combat?.role : this.remote.get(who)?.char;
+    this.sound.event(e, { mine, kind: e.kind ?? dog?.kind, role, wet: mine && this.inPool }, at ?? (e.x !== undefined ? e : dog ?? null));
+  }
+
   // What happened in the world since the last frame: sounds, chunks, feedback
   handleEvents(ev) {
     if (!ev) return;
@@ -2591,25 +2603,9 @@ export class Game {
     for (const e of ev.l) {
       if (e.seq <= this.lastSeq) continue;
       this.lastSeq = e.seq;
-      // where this event's sounds come from: yours are in your head
-      if (this.sound.place) this.sound.place(mine(e) || e.x === undefined ? null : e.x, e.z);
+      this.hearEvent(e, mine(e));
       if (this.obs && HEAT[e.k]) for (const id of [e.p, e.by]) if (this.remote.has(id)) this.obs.heat.set(id, (this.obs.heat.get(id) ?? 0) + HEAT[e.k]);
-      this.sound.fight?.(e.k); // the music follows the fighting (js/audio.js)
       switch (e.k) {
-        case 'windup': {
-          // the readable-horde test: a hotdog close by winding up is heard,
-          // from its side, louder when it's out of view
-          const d = this.readable && this.dogs.get(e.id);
-          if (!d) break;
-          const dx = d.x - this.pos.x;
-          const dz = d.z - this.pos.z;
-          const dist = Math.hypot(dx, dz) || 1;
-          if (dist > 4) break;
-          const ahead = (dx * -Math.sin(this.yaw) + dz * -Math.cos(this.yaw)) / dist;
-          const right = (dx * Math.cos(this.yaw) - dz * Math.sin(this.yaw)) / dist;
-          this.sound.windup(right, ahead < 0.64 ? 1 : 0.5);
-          break;
-        }
         case 'hit':
           this.flashDog(e.id);
           {
@@ -2621,7 +2617,6 @@ export class Game {
             }
           }
           this.burstChunks(e.x, e.y, e.z, e.dx, e.dz, e.cause === 'heavy' ? 4 : 2, 2);
-          this.sound.thwack(e.cause === 'heavy' ? 1.3 : 1, mine(e) ? 1 : 0.4);
           if (mine(e)) {
             this.hud.hitmarker(false);
             this.hitstop = HITSTOP;
@@ -2631,7 +2626,6 @@ export class Game {
         case 'kill':
           if (e.kind !== FRANKEN) this.dropDog(e); // (it has a scene of its own to die in: drawMass)
           this.burstChunks(e.x, e.y, e.z, e.dx, e.dz, 14, e.cause === 'heavy' ? 5 : 3);
-          this.sound.squelch(mine(e) ? 1 : 0.4);
           if (mine(e)) {
             this.hud.hitmarker(true);
             this.hitstop = HITSTOP;
@@ -2649,17 +2643,14 @@ export class Game {
             bouquetImpact(this,e.n > 0);
           if (mine(e) && this.combat?.role === 'ex' && this.exView && ['light','heavy'].includes(e.cause))
             scratch(this,this.combat.claw === 2,e.n > 0);
-          if (e.cause === 'push' && e.n) this.sound.push();
           break;
         case 'hurt':
           if (mine(e)) {
             this.hud.hurt();
-            this.sound.hurt();
             this.shake = Math.max(this.shake, 0.1);
           }
           break;
         case 'down':
-          if (mine(e)) this.sound.down();
           // (with teammates, bots too: you down, or a teammate down while you're up)
           if (Object.keys(this.net.roster()).length > 1) this.tip(mine(e) || this.combat?.down ? null : 'tipRevive');
           break;
@@ -2673,22 +2664,14 @@ export class Game {
           break;
         case 'rush':
           this.hud.alert(e.pack ? 'Horde incoming · Bruisers' : 'Horde incoming', 3);
-          this.sound.horde();
           break;
         // --- the test's props (js/loadout.js) ---
         case 'confetti':
           this.burstConfetti(e.x, e.y, e.z, e.yaw);
-          this.sound.cork(mine(e) ? 1.3 : 0.5);
           if (mine(e)) {
             this.shake = Math.max(this.shake, 0.08);
             this.kick(0.035, 0, 0);
           }
-          break;
-        case 'toss':
-          this.sound.swoosh(mine(e) ? 0.9 : 0.4);
-          break;
-        case 'catch':
-          if (mine(e)) this.sound.swoosh(0.6);
           break;
 
         // --- Milestone 2: the director's events ---
@@ -2713,17 +2696,12 @@ export class Game {
         case 'radio': // (an older host's detour call)
           this.hud.say('Grace', e.text, 'determined');
           break;
-        case 'horn':
-          this.sound.sfx('horn');
-          break;
         case 'clear':
           this.shockRing(e.x, e.y + 0.1, e.z);
-          this.sound.sfx('clang');
           break;
         case 'drink':
           if (e.p === '*' || e.p === this.net.myId) {
             this.hud.drink(e.kind, WHY[e.why] ?? e.why);
-            this.sound.sfx('clink');
           }
           break;
         case 'title':
@@ -2738,35 +2716,19 @@ export class Game {
           break;
         case 'checkpoint':
           this.hud.alert('Checkpoint', 2);
-          this.sound.sfx('checkpoint');
-          break;
-        case 'cheers':
-          this.sound.sfx('cheers');
           break;
         case 'peak':
           this.hud.alert('Horde incoming', 3);
-          this.sound.horde();
           break;
         case 'special':
           this.hud.alert(KINDS[e.kind]?.name ?? 'Special', 2.5);
-          this.sound.sfx('alarm');
-          break;
-        case 'cartshake':
-          this.sound.sfx('clang', 0.5);
           break;
         case 'cartgreen':
           this.shake = Math.max(this.shake, 0.15);
-          this.sound.sfx('alarm');
           break;
         case 'blackout':
           this.blackT = 0.8;
           this.shake = Math.max(this.shake, 0.2);
-          this.sound.sfx('powerdown');
-          this.sound.horde();
-          this.sound.duck?.(0.1, 1.2);
-          break;
-        case 'safe':
-          this.sound.sfx('clang', 0.8);
           break;
         case 'shockwave': {
           // the power's back: a flash, a ring out from the breaker, then the
@@ -2774,14 +2736,11 @@ export class Game {
           // Empire State after them
           const near = Math.hypot(e.x - this.pos.x, e.z - this.pos.z);
           this.shake = Math.max(this.shake, 0.3);
-          this.sound.sfx('power');
-          this.sound.sfx('boom', 0.6);
           this.cam.punch += near < 40 ? 6 : 2;
           this.screenFlash(1, 0.95, 0.8, 0.55, 0.7);
           this.flashAt(e.x, e.y + 1.5, e.z, 0xfff0c0, 220, 0.6);
           this.shockRing(e.x, e.y + 0.1, e.z);
-          this.sound.duck?.(0.2, 0.8);
-          for (const [x, z, delay] of this.scenery.powerOn(e.x, e.z, this.time)) this.sound.clunk?.(x, z, delay);
+          for (const [x, z, delay] of this.scenery.powerOn(e.x, e.z, this.time)) this.sound.clunk(x, z, delay);
           this.esbOnAt = this.time + 1.6;
           break;
         }
@@ -2789,20 +2748,13 @@ export class Game {
           this.popBomber(e);
         // falls through
         case 'boom':
-          this.sound.sfx('boom', 0.7);
           if (e.x !== undefined) {
             this.flashAt(e.x, (e.y ?? 0) + 1, e.z, 0xffa040, 70, 0.3);
             if (Math.hypot(e.x - this.pos.x, e.z - this.pos.z) < 8) this.cam.punch += 2;
           }
           break;
-        case 'honk':
-          this.sound.sfx('honk', this.sound.place ? 1 : Math.max(0.15, 1 - Math.hypot(e.x - this.pos.x, e.z - this.pos.z) / 40));
-          break;
         case 'taxihit':
           if (mine(e)) this.shake = Math.max(this.shake, 0.25);
-          break;
-        case 'train':
-          this.sound.sfx('horn');
           break;
         case 'fail':
           this.hud.alert('Objective failed', 3);
@@ -2812,10 +2764,6 @@ export class Game {
           break;
         case 'clang':
           this.castExtra(e.id, 'clang');
-          this.sound.sfx('clang', mine(e) ? 1 : 0.4);
-          break;
-        case 'shielddown':
-          this.sound.guardBreak();
           break;
         case 'lasso':
           if (mine(e)) {
@@ -2831,14 +2779,10 @@ export class Game {
           if (mine(e)) this.shake = Math.max(this.shake, 0.3);
           break;
         case 'slam':
-          this.sound.sfx('slam');
           if (Math.hypot(e.x - this.pos.x, e.z - this.pos.z) < 12) {
             this.shake = Math.max(this.shake, 0.3);
             this.kick(-0.03, 0, (Math.random() - 0.5) * 0.03);
           }
-          break;
-        case 'torch':
-          if (e.id !== undefined) this.sound.sfx('alarm');
           break;
         case 'bosswind': {
           // (Shub-Dogoth's moves, each its own clip: specials.js)
@@ -2846,9 +2790,6 @@ export class Game {
           if (dog) dog.move = { 7: 'devour', 8: 'sour' }[e.move] ?? null;
           break;
         }
-        case 'grab':
-          if (mine(e)) this.sound.refill();
-          break;
         case 'throw': {
           const mesh = this.squeezy();
           mesh.scale.setScalar(1.6);
@@ -2862,123 +2803,82 @@ export class Game {
           break;
         }
         case 'mustard':
-          this.sound.sfx('squirt');
           if (e.hit) {
             this.splash(e.px, e.pz, e.r * 0.9, 70, 6, this.mustardFrom);
-            this.sound.squelch(1);
           } else this.splash(e.x, e.z, 0.4, 14, 3, this.mustardFrom);
           break;
         case 'sour':
           this.splash(e.x, e.z, e.r * 0.9, 70, 6);
-          this.sound.sfx('squirt');
-          this.sound.sfx('boom', 0.6);
           break;
         case 'massjump': {
           const dog = this.dogs.get(e.id);
           if (dog) dog.leap = { t: 0 };
-          this.sound.squelch(1);
           break;
         }
         case 'massland': {
-          this.sound.sfx('slam');
           this.splash(e.x, e.z, 1.6, 40, 5);
           const near = Math.hypot(e.x - this.pos.x, e.z - this.pos.z);
           if (near < 14) this.shake = Math.max(this.shake, 0.35 * (1 - near / 14));
           break;
         }
         case 'lash':
-          this.sound.sfx('slam');
           if (Math.hypot(e.x - this.pos.x, e.z - this.pos.z) < 6) this.shake = Math.max(this.shake, 0.15);
           break;
         case 'mass':
           // (Shub-Dogoth's phases: specials.js)
           this.massRound = e.round;
-          if (e.ph === MASS.REAR) this.sound.sfx('slam');
-          else if (e.ph === MASS.SICK) {
+          if (e.ph === MASS.SICK) {
             this.burstChunks(e.x, e.y + 1.6, e.z, 0, 0, 24, 4);
-            this.sound.squelch(1);
-            this.sound.sfx('boom', 0.5);
           }
           break;
         case 'emerge':
           // (its cutscene: director.js EMERGE)
           if (e.what === 'rumble') {
-            this.sound.sfx('slam');
             this.shake = Math.max(this.shake, 0.5);
           } else if (e.what === 'gulp') {
             this.splash(e.x, e.z, 0.4, 10, 4);
-            this.sound.squelch(0.7);
           } else if (e.what === 'peek') {
             // (up through the sauce stand: its roof goes flying)
             for (let n = 0; n < 4; n++) this.burstChunks(e.x - 4.5 + n * 3, 3, e.z, 0, 0, 14, 4);
-            this.sound.sfx('clang');
             this.splash(e.x, e.z, 1.4, 26, 4.5);
-            this.sound.sfx('squirt');
           } else if (e.what === 'burst') {
             this.splash(e.x, e.z, 2.2, 90, 9);
-            this.sound.sfx('boom');
-            this.sound.sfx('squirt');
             this.shake = Math.max(this.shake, 0.6);
           } else if (e.what === 'crash') {
-            this.sound.sfx('clang', 0.8);
-            this.sound.sfx('slam', 0.5);
             this.shake = Math.max(this.shake, 0.25);
           } else if (e.what === 'eat') {
             const m = [...this.dogs.values()].find((o) => o.kind === FRANKEN)?.mouth;
             if (m) for (let n = 0; n < 3; n++) this.burstChunks(m.x, m.y - 0.8, m.z, 0, 0, 16, 3);
-            this.sound.squelch(1);
-            this.sound.sfx('drop', 0.8);
             this.shake = Math.max(this.shake, 0.3);
           } else if (e.what === 'block') {
-            this.sound.sfx('boom', 0.7);
-            this.sound.sfx('squirt');
             this.shake = Math.max(this.shake, 0.55);
           } else if (e.what === 'land') {
             this.splash(e.x, e.z, 3.4, 50, 5);
-            this.sound.sfx('slam');
             this.shake = Math.max(this.shake, 0.5);
           } else if (e.what === 'roar') {
-            this.sound.sfx('drop');
-            this.sound.sfx('shriek', 0.7);
             this.shake = Math.max(this.shake, 0.45);
           }
           break;
         case 'massdie':
           // (and its other one: director.js DEATH)
           if (e.what === 'choke') {
-            this.sound.sfx('shriek', 0.8);
-            this.sound.sfx('slam');
           } else if (e.what === 'blow') {
-            this.sound.sfx('boom');
-            this.sound.sfx('squirt');
             this.shake = Math.max(this.shake, 0.6);
           } else if (e.what === 'limp') {
-            this.sound.sfx('drop', 0.7);
           } else if (e.what === 'open') {
             this.splash(e.x, e.z, 1.5, 30, 4);
-            this.sound.sfx('squirt', 0.7);
           } else if (e.what === 'sink') {
             this.splash(e.x, e.z, 2.4, 40, 5);
-            this.sound.sfx('shriek', 0.6);
             this.shake = Math.max(this.shake, 0.35);
           } else if (e.what === 'grope') {
             this.splash(e.x, e.z, 0.5, 26, 5);
-            this.sound.sfx('squirt');
           } else if (e.what === 'under') {
             this.splash(e.x, e.z, 0.6, 34, 6);
-            this.sound.squelch(1);
           } else {
             this.splash(e.x, e.z, 0.5, 26, 3.5);
-            this.sound.squelch(1);
-            this.sound.sfx('drop', 0.5);
           }
           break;
-        case 'massflip':
-          this.sound.sfx('squirt', 0.6);
-          break;
         case 'flood':
-          this.sound.sfx('squirt');
-          this.sound.sfx('boom', 0.6);
           this.massAct(e.id, 'vomit');
           if (Math.hypot(e.x - this.pos.x, e.z - this.pos.z) < 16) this.shake = Math.max(this.shake, 0.35);
           break;
@@ -2987,25 +2887,20 @@ export class Game {
           if (boss) boss.flash = 1;
           this.massAct(e.id, 'gag');
           if (boss?.mouth) this.spew(boss.mouth, boss.yaw + Math.PI, 4, 3, 26);
-          this.sound.squelch(1);
           break;
         }
         case 'massrise':
           this.massAct(e.id, 'rise');
-          this.sound.sfx('alarm');
           break;
         case 'massself':
           // (nobody fed it: a mouthful of itself)
           this.massAct(e.id, 'gloat');
-          this.sound.squelch(1);
-          this.sound.sfx('boom', 0.6);
           break;
         case 'devour': {
           // (drawn being hauled into its mouth: drawHorde)
           const dog = this.dogs.get(e.eaten);
           this.eaten.push({ kind: e.kind, x: dog?.x ?? e.x, y: dog?.y ?? e.y, z: dog?.z ?? e.z, yaw: dog?.yaw ?? 0, soak: e.soak, t: 0, boss: e.id, mx: e.x, my: e.y + 2.5, mz: e.z });
           this.dogs.delete(e.eaten);
-          this.sound.sfx('shriek', 0.5);
           break;
         }
         case 'healed': {
@@ -3015,23 +2910,19 @@ export class Game {
           this.healRing.userData.y = e.y + 0.3;
           this.healRing.userData.t = 0;
           this.healRing.visible = true;
-          this.sound.refill();
           this.hud.flashBar();
           if (e.green) {
             this.massAct(e.id, 'gloat');
             // (acid: far more of it)
             this.splash(e.x, e.z, 2, 40, 7);
-            this.sound.sfx('drop', 0.7);
             this.shake = Math.max(this.shake, 0.25);
           }
           break;
         }
         case 'stand':
-          this.sound.sfx('checkpoint');
           this.hud.alert('Checkpoint', 2);
           break;
         case 'cartcrash':
-          this.sound.sfx('boom');
           this.burstChunks(e.x, e.y + 0.6, e.z, 0, 0, 24, 4);
           if (Math.hypot(e.x - this.pos.x, e.z - this.pos.z) < 14) this.shake = Math.max(this.shake, 0.35);
           break;
@@ -3044,11 +2935,9 @@ export class Game {
         case 'summon':
           this.castExtra(e.id, 'summon');
           this.hud.alert('He called for backup', 2.5);
-          this.sound.horde();
           break;
         case 'heal':
           if (mine(e)) {
-            this.sound.refill();
             if (e.wine) {
               this.hud.alert('+'+e.wine+' HP',1);
               if (this.bartenderView) wineHeal(this);
@@ -3069,8 +2958,6 @@ export class Game {
         case 'pop': {
           // the Groom's cork pop: a champagne spray, a kick and a bang
           this.champagneFan(e);
-          this.sound.cork(mine(e) ? 1.4 : 0.5);
-          this.sound.sfx('boom', mine(e) ? 0.35 : 0.15);
           if (mine(e)) {
             this.kick(0.055 + e.fizz * 0.003, (Math.random() - 0.5) * 0.02, 0);
             this.shake = Math.max(this.shake, 0.15 + e.fizz * 0.02);
@@ -3085,8 +2972,6 @@ export class Game {
           else _v.applyAxisAngle(_s.set(0, 1, 0), e.yaw).add(_end.set(e.x, e.y, e.z));
           _s.setScalar(1);
           bottleBurst(this, _v.x, _v.y, _v.z, e.y, mine(e));
-          this.sound.sfx('boom', mine(e) ? 0.9 : 0.35);
-          this.sound.sfx('glass', mine(e) ? 1 : 0.4);
           if (mine(e)) {
             this.shake = Math.max(this.shake, 0.6);
             this.kick(0.09, 0.04, 0.02);
@@ -3107,7 +2992,7 @@ export class Game {
           break;
       }
     }
-    this.sound.place?.(null);
+    this.sound.place(null);
   }
 
   // The host's Replay button at the end, and the sips a fast detour earns to hand out
@@ -3392,7 +3277,6 @@ export class Game {
     v[2] += roll * k;
   }
 
-  // A footfall, by what's underfoot
   // What's underfoot here (level1.js GROUNDS): 'roof' up high, else 'asphalt'
   groundHere() {
     const p = this.pos;
@@ -3402,16 +3286,24 @@ export class Game {
     return p.y > 0.3 ? 'roof' : 'asphalt';
   }
 
+  // A footfall, by what's underfoot
   footstep(speed) {
-    this.sound.step?.(STEP_SOUND[this.groundHere()] ?? 'hard', Math.min(1, 0.45 + (speed / PLAYER.sprint) * 0.55));
+    this.sound.step(this.inPool ? 'wet' : STEP_SOUND[this.groundHere()] ?? 'hard', Math.min(1, 0.45 + (speed / PLAYER.sprint) * 0.55));
+  }
+
+  // A sound from somewhere in the world
+  soundAt(name, x, z, level = 1) {
+    this.sound.place(x, z);
+    this.sound.sfx(name, level);
+    this.sound.place(null);
   }
 
   // What the sound needs each frame: where you are and face, the room you're
   // in (a cellar or a shop has a ceiling) and the horde's murmur: how many
-  // are close (each counts less the further off, none past 25 m) and where
+  // are close (each counts less the further off, none past 25 m) and where,
+  // and one of the nearest, to groan. Then everything that keeps going.
   updateEars(d) {
     const s = this.sound;
-    if (!s.listen) return;
     s.listen(this.pos.x, this.pos.z, this.yaw);
     if (!d) return;
     const under = d.sec !== 3 && (this.pos.y < -0.5 || INDOORS.has(this.groundHere()));
@@ -3429,7 +3321,68 @@ export class Game {
       x += dog.x * w;
       z += dog.z * w;
     }
-    s.hordeNear(near / 6, near > 0 ? x / near : this.pos.x, near > 0 ? z / near : this.pos.z);
+    s.hordeNear(near / 6, near > 0 ? x / near : this.pos.x, near > 0 ? z / near : this.pos.z, this.groaner());
+    this.hearAround(d);
+  }
+
+  // A hotdog within 14 m, any of them (not one already swinging: that has its own sound)
+  groaner() {
+    const close = [];
+    for (const o of this.dogs.values()) if (o.kind !== DUMMY && o.kind !== FRANKEN && (o.state === SHAMBLING || o.state === CHASING) && Math.hypot(o.x - this.pos.x, o.z - this.pos.z) < 14) close.push(o);
+    return close[Math.floor(Math.random() * close.length)];
+  }
+
+  // What keeps going for as long as it's there: the cart's wheels, the nearest
+  // acid and cab, Shub-Dogoth breathing, your heart when you're nearly down,
+  // a bottle about to burst in your hand
+  hearAround(d) {
+    const s = this.sound;
+    const c = this.combat;
+    const cut = this.cutT !== undefined;
+    const from = (x, z) => Math.hypot(x - this.pos.x, z - this.pos.z);
+    const v = d.cart && !cut ? Math.min(1, (this.scenery.escortV ?? 0) / 1.4) : 0;
+    s.loop('cartRoll', v > 0.08 ? 0.35 + 0.65 * v : 0, d.cart?.[0] / 100 || 0, d.cart?.[2] / 100 || 0, 0.8 + 0.3 * v);
+    let pool = null;
+    const hz = d.hz ?? [];
+    for (let o = 0; o < hz.length; o += 7) {
+      if (![1, 6, 7].includes(hz[o])) continue;
+      const [x, z, r] = [hz[o + 1] / 100, hz[o + 3] / 100, hz[o + 4] / 100];
+      const far = from(x, z) - r;
+      if (!pool || far < pool.far) pool = { x, z, r, far };
+    }
+    this.inPool = Boolean(pool && pool.far < 0 && this.onGround);
+    // (from its edge, not its middle: a big one is all round you)
+    const k = pool ? Math.max(0, pool.far) / Math.max(0.01, pool.far + pool.r) : 0;
+    s.loop('acid', pool ? Math.min(1, 0.5 + pool.r / 6) : 0, pool ? lerp(this.pos.x, pool.x, k) : 0, pool ? lerp(this.pos.z, pool.z, k) : 0);
+    let cab = null;
+    const tx = d.tx ?? [];
+    for (let o = 0; o < tx.length; o += 3) {
+      const at = { x: tx[o] / 100, z: tx[o + 1] / 100 };
+      if (!cab || from(at.x, at.z) < from(cab.x, cab.z)) cab = at;
+    }
+    s.loop('taxi', cab ? 1.3 : 0, cab?.x ?? 0, cab?.z ?? 0);
+    let boss = null;
+    for (const o of this.dogs.values()) if (o.kind === FRANKEN) boss = o;
+    const up = boss && !cut;
+    s.loop('sdBreath', up ? (boss.ph === MASS.SICK ? 1.4 : 1) : 0, boss?.x ?? 0, boss?.z ?? 0, up && boss.ph === MASS.SICK ? 1.25 : 1);
+    s.loop('sdDrone', d.st === 'franken' ? 1 : 0);
+    // (its feet, by how far it's dragged itself)
+    if (up && !boss.leap) {
+      boss.trod = (boss.trod ?? 0) + Math.min(0.5, Math.hypot(boss.x - (boss.wasX ?? boss.x), boss.z - (boss.wasZ ?? boss.z)));
+      if (boss.trod > 1.3) {
+        boss.trod = 0;
+        this.soundAt('sdStep', boss.x, boss.z, 1.4);
+      }
+    }
+    if (boss) [boss.wasX, boss.wasZ] = [boss.x, boss.z];
+    const hp = c && !c.down && !this.obs ? c.hp / (c.maxHp ?? KIT.hp) : 1;
+    s.loop('heart', hp < 0.35 ? 0.5 + (0.35 - hp) * 1.6 : 0, undefined, undefined, 1.15 - hp * 0.6);
+    const { max } = charge(c?.role);
+    s.loop('fizzing', c && !c.down && !this.obs && champagne(c.role) && c.fizz >= max - FIZZ.warning ? 1 : 0);
+    if (c?.fizz >= max && this.wasFizz < max && !champagne(c.role)) s.sfx('full');
+    this.wasFizz = c?.fizz ?? 0;
+    if (this.wasCloak > 0 && !(c?.cloak > 0)) s.sfx('appear');
+    this.wasCloak = c?.cloak ?? 0;
   }
 
   syncCamera(dt = 0) {
@@ -3452,9 +3405,10 @@ export class Game {
     if (this.onGround && !cam.wasGround && cam.fallV < -CAM.LAND_MIN) {
       const hit = Math.min(-cam.fallV * CAM.LAND_IMPULSE, CAM.LAND_MAX);
       cam.landV -= hit * lerp(CAM.CALM, 1, m);
-      this.sound.land?.(Math.min(1, hit / CAM.LAND_MAX));
+      this.sound.land(Math.min(1, hit / CAM.LAND_MAX));
       this.footstep(0);
     }
+    if (!this.onGround && cam.wasGround && this.vel.y > 2) this.sound.jump();
     if (!this.onGround) cam.fallV = this.vel.y;
     cam.wasGround = this.onGround;
     const w = Math.sqrt(CAM.LAND_K);

@@ -2,6 +2,7 @@ import * as T from 'three';
 import { castModel } from './cast.js';
 import { equipment } from './props.js';
 import { flight, throws } from './party.js';
+import { SPECIALS } from './audio.js';
 import { BURST } from './ex-effects.js';
 import { FIZZ, specialStats, LIGHT, HEAVY, PUSH, POP, ATTACKS } from './combat.js';
 
@@ -386,7 +387,7 @@ function petalBurst(game,e,strength) {
     inner?.material.dispose();
     rim.material.dispose();
   });
-  game.sound.sfx('bloom',.65);
+  game.sound.sfx(SPECIALS[e.role]);
 }
 
 export function partyEffect(game, e) {
@@ -404,6 +405,7 @@ export function partyEffect(game, e) {
     };
     draw(0);
     game.addEffect(time,draw,()=>flower.removeFromParent());
+    game.sound.sfx('daisy');
     if(e.hit) roseHit(game,e,time);
     return;
   }
@@ -468,7 +470,7 @@ export function partyEffect(game, e) {
     mat.dispose();
     if (cone) geo.dispose();
   });
-  game.sound.sfx({ ex:'shriek', maid:'bloom', ring:'bloom', bartender:'bloom', photo: 'shutter', dj: 'drop', manager: 'clang', caterer: 'squirt' }[role] ?? 'boom', 0.65);
+  game.sound.sfx(shot ? 'flash' : e.foam ? 'pop' : SPECIALS[role]);
 }
 
 function reel() {
@@ -548,6 +550,16 @@ export function updateFields(game, view) {
     const f = c.field,
       p = Math.min(1, f.age / flight);
     obj.position.set(lerp(f.ox, f.x, p), lerp(f.oy, f.y, p) + 5.2 * p * (1 - p), lerp(f.oz, f.z, p));
+    // thrown; then a reel of film snaps open where it lands
+    const did = obj.userData;
+    if (!did.thrown) {
+      did.thrown = true;
+      game.soundAt?.('throw', obj.position.x, obj.position.z);
+    }
+    if (p === 1 && c.role === 'photo' && !did.sprung) {
+      did.sprung = true;
+      game.soundAt?.('trap', f.x, f.z);
+    }
     const [projectile, trap] = obj.children;
     projectile.rotation.x = 2 * pi * p;
     projectile.position.y = 0.07;
@@ -619,7 +631,7 @@ function beerBlast(game,e,strength) {
     spray.material.dispose();
     spray.dispose();
   });
-  game.sound.sfx('boom',.65);
+  game.sound.sfx('grenade');
 }
 
 // Small petal fragments and warm sparks start when the rose reaches a target.

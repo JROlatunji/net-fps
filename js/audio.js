@@ -1,18 +1,160 @@
-// Tiny synthesized sound effects, so the game ships without audio assets:
-// the bottle's swings and hits, kills, blocks, the cork gun, the horde.
+// Every sound in the game, played. What each one is made of, and how loud it
+// is, is scripts/sounds.py: it packs them all into audio/sounds.bin (short
+// recordings and synthesis, kept the PlayStation's way: mono, 22 kHz, 4 bits a
+// sample). Which one each thing in the game makes is EVENTS below.
 //
-// Where a sound is: game.js calls place(x, z) before an event's sounds, and
-// listen() each frame with where you stand and face. A placed sound is
-// quieter, duller and more echoey the further off it is, and comes from its
-// side. Everything goes through one room echo, wetter in the subway or the
-// cellar than on the open street (setScene). Under it all the night plays:
-// the city's rumble, the hum of the power (cut in the blackout), water on the
-// ferry, a distant siren now and then, and the horde's murmur from where it is.
-// Over the night, the music (at the end): Jamal's track, looping. And Grace's
-// recorded lines, where there are any (voice()).
-const VERB = [0.16, 0.16, 0.14, 0.5, 0.06, 0.1]; // echo by section
-const VERB_UNDER = 0.42; // a cellar, a stairwell: you hear the ceiling
-const MAX_PLACED = 14; // placed sounds a quarter-second (a big fight's cap)
+// The mix, loudest first: Grace, over everything; specials and Shub-Dogoth;
+// kills; your own blows; everybody else's; the hotdogs' voices; the music; the
+// street. Everything but Grace goes through one limiter, and dips while she talks.
+//
+// Where a sound is: one with a place is quieter, duller and more echoey the
+// further off it is, and comes from its side. Your own are in your head.
+import { MASS, FRANK, BRUISER, SHIELD, LASSO, WIENER, BOMBER, BOSS, DUMMY, FRANKEN } from './horde.js';
+
+const PACK = 'audio/sounds.bin';
+const OTHERS = 0.55; // somebody else's blows, next to yours
+const MAX_VOICES = 34; // sounding at once: past it the quiet ones are dropped
+const GAP = { frankGo: 0.22, frankDie: 0.09, wienerGo: 0.3, cornGo: 0.4, hurt: 0.12, hurtHigh: 0.12, sdFlinch: 0.5, special: 0.6, horde: 3 }; // s at least between two of one
+const CROWD = 3; // of one sound at one moment (a heavy into a crowd is three hits, not eight)
+const STEADY = new Set(['ready', 'full', 'checkpoint', 'title', 'clear', 'fail', 'demo', 'bell', 'uiMove', 'uiClick', 'uiBack', 'uiStart', 'revive', 'heal', 'trainHorn', 'boatHorn', 'nope', 'special', 'horde', 'wipe', 'honk']); // (always at their own pitch)
+
+// The echo, by where you are: [how much, how long (s), how dull (Hz), slaps back off the walls (s)]
+const ROOMS = {
+  street: [0.2, 0.9, 2600, [0.09, 0.17, 0.27]],
+  room: [0.24, 0.32, 3600, [0.012, 0.021]],
+  tunnel: [0.5, 2.1, 2200, [0.05, 0.11, 0.19, 0.31]],
+  open: [0.07, 0.8, 1800, [0.4]],
+};
+const FAR = ['farSiren', 'farHonk', 'farHonk', 'farDog', 'farGroan', 'farBreak']; // the city, now and then
+
+// What each guest swings, and what it does to a hotdog
+const ARMS = {
+  groom: ['swing', 'hitBottle'], bestman: ['swing', 'hitBottle'], crasher: ['swing', 'hitBeer'], bartender: ['swing', 'hitBeer'],
+  manager: ['swingHeavy', 'hitShield'], caterer: ['swing', 'hitSauce'], dj: ['swing', 'hitMic'], maid: ['swingFlowers', 'hitBouquet'],
+  flower: ['throw', 'hitDaisy'], ring: ['swingSword', 'hitSword'], ex: ['swingClaw', 'hitClaw'], photo: ['', 'hitLight'],
+};
+const HIGH = new Set(['maid', 'flower', 'ex', 'photo']); // (whose voice is the higher one)
+export const SPECIALS = { manager: 'glare', crasher: 'grenade', photo: 'trap', dj: 'bassDrop', caterer: 'squirt', maid: 'bouquet', flower: 'petals', ring: 'vanish', bartender: 'skull', ex: 'scream' };
+
+// The hotdogs' voices: [an attack coming, dying, wandering about]
+const THROATS = {
+  [FRANK]: ['frankGo', 'frankDie', 'frankIdle'], [BRUISER]: ['bruiserGo', 'bruiserDie', 'bruiserIdle'], [SHIELD]: ['cornGo', 'cornDie', 'cornIdle'],
+  [LASSO]: ['lassoGo', 'lassoDie', 'lassoIdle'], [WIENER]: ['wienerGo', 'wienerDie', 'wienerIdle'], [BOMBER]: ['', '', 'bomberIdle'], [BOSS]: ['fatherGo', 'fatherDie', ''],
+};
+
+// What everything that happens sounds like. s: the sounds, s.sfx(name, level, delay);
+// e: the event; w: who it was: { mine, kind (the hotdog's), role (the guest's), wet (you, in a pool) }
+const EMERGE = { rumble: 'sdRumble', gulp: 'gulp', peek: 'sdPeek', burst: 'sdErupt', land: 'sdLand', crash: 'sdCrash', eat: 'sdEat', roar: 'sdRoar', block: 'sdBlock' };
+const DYING = { choke: 'sdChoke', blow: 'sdBlow', limp: 'sdLimp', open: 'sdOpen', sink: 'sdSink', grope: 'sdGrope', under: 'sdUnder', burp: 'sdBurp' };
+const EVENTS = {
+  // --- fighting ---
+  hit(s, e, w) {
+    const heavy = e.cause === 'heavy';
+    if (w.kind === DUMMY) return s.sfx('box');
+    if (w.kind === FRANKEN && heavy) s.sfx('sdFlinch', 0.8, 0.04);
+    if (e.cause === 'push') return s.sfx('heavy', 0.45);
+    if (heavy || e.cause === 'light' || e.cause === 'camera') s.sfx(ARMS[w.role]?.[1] ?? 'hitBottle', heavy ? 1.25 : 1);
+    else if (e.cause !== 'boom') s.sfx('hitBouquet', 0.6); // (a special's own sound is the big one)
+    if (heavy) s.sfx('heavy');
+  },
+  swing: (s, e, w) => !w.mine && !e.n && e.cause !== 'push' && s.sfx(ARMS[w.role]?.[0], 0.7), // (somebody else's, and it missed)
+  kill(s, e, w) {
+    if (e.kind === FRANKEN) return; // (it has a scene of its own to die in)
+    if (e.kind === DUMMY) return s.sfx('boxBreak');
+    if (e.cause === 'light' || e.cause === 'heavy' || e.cause === 'camera') s.sfx(ARMS[w.role]?.[1] ?? 'hitBottle', 0.8);
+    s.sfx(e.kind === BRUISER || e.kind === BOSS ? 'killBig' : 'kill');
+    if (e.kind === SHIELD) s.sfx('shieldBreak', 0.5);
+    if (THROATS[e.kind]?.[1]) s.sfx(THROATS[e.kind][1], w.mine ? 0.9 : 1, 0.03);
+  },
+  windup: (s, e) => s.sfx(THROATS[e.kind]?.[0]),
+  hurt(s, e, w) {
+    if (w.wet && e.dmg <= 6) s.sfx('burn'); // (stood in acid)
+    else if (w.mine) s.sfx(HIGH.has(w.role) ? 'hurtHigh' : 'hurt');
+    else if (e.dmg > 6) s.sfx(HIGH.has(w.role) ? 'hurtHigh' : 'hurt', 0.45);
+  },
+  down: (s, e, w) => (w.mine ? s.sfx('down') : s.sfx('mateDown', 1.6)),
+  clang: (s) => s.sfx('clang'),
+  shielddown: (s) => s.sfx('shieldBreak'),
+  lassowind: (s) => s.sfx('lassoGo', 1.2),
+  lasso: (s, e, w) => s.sfx('lassoed', w.mine ? 1 : 0.8),
+  pounce: (s) => s.sfx('wienerGo', 1.3),
+  pin: (s, e, w) => s.sfx('pinned', w.mine ? 1 : 0.8),
+  free: (s) => s.sfx('free'),
+  knocked: (s) => s.sfx('knocked'),
+  puff: (s) => s.sfx('bomberFuse'),
+  burst: (s) => s.sfx('bomberBurst'),
+  boom: (s) => s.sfx('grenade'),
+  splash: (s) => s.sfx('burn'),
+  splat: (s) => s.sfx('splat'),
+  // --- the Dog Father ---
+  bosswind: (s, e, w) => (w.kind === BOSS ? s.sfx('fatherGo') : e.move === 7 ? s.sfx('sdSlurp', 1.2) : e.move === 8 ? s.sfx('sdGag', 0.8) : null),
+  summon: (s) => s.sfx('fatherCall'),
+  swipe: (s) => s.sfx('swingHeavy', 1.8),
+  slam: (s) => s.sfx('sdLand'),
+  spray: (s) => s.sfx('squirt'),
+  torch: (s) => s.sfx('special'),
+  // --- specials ---
+  pop: (s, e) => s.sfx(e.fizz >= 7 ? 'popBig' : 'pop'),
+  bottleBurst: (s) => s.sfx('bottleBurst'),
+  fizzready: (s, e, w) => w.mine && s.sfx('ready'),
+  nope: (s, e, w) => w.mine && s.sfx('nope'),
+  confetti: (s) => s.sfx('confetti'),
+  toss: (s) => s.sfx('throw'),
+  catch: (s, e, w) => w.mine && s.sfx('grab'),
+  throw: (s) => s.sfx('throw', 1.2),
+  grab: (s, e, w) => w.mine && s.sfx('grab'),
+  heal: (s, e, w) => (e.up ? s.sfx('revive') : w.mine && s.sfx('heal')), // (up: back on their feet)
+  drink: (s, e, w) => (w.mine || e.p === '*') && s.sfx('drink'),
+  // --- the cart ---
+  cartshake: (s) => s.sfx('cartShake'),
+  cartgreen: (s) => s.sfx('cartGreen'),
+  carthit: (s) => s.sfx('cakeHit'),
+  cartcrash: (s) => s.sfx('crash'),
+  cartdown: (s) => s.sfx('cakeLost', 1.3),
+  washed: (s, e, w) => w.mine && s.sfx('washed'),
+  stand: (s) => s.sfx('bell'),
+  // --- Shub-Dogoth ---
+  mustard: (s, e) => (s.sfx('mustard'), e.hit && s.sfx('turned', 1, 0.08)),
+  sour: (s) => (s.sfx('flood', 0.8), s.sfx('mustard', 0.8)),
+  massjump: (s) => s.sfx('sdJump'),
+  massland: (s) => s.sfx('sdLand'),
+  lash: (s) => s.sfx('sdLash'),
+  mass: (s, e) => (e.ph === MASS.REAR ? s.sfx('sdRear') : e.ph === MASS.SICK ? s.sfx('sdSick') : null),
+  emerge: (s, e) => s.sfx(EMERGE[e.what], e.what === 'gulp' ? 1.5 : 1),
+  massdie: (s, e) => s.sfx(DYING[e.what] ?? 'sdBurp'),
+  massflip: (s) => s.sfx('greened', 1.4),
+  flood: (s) => (s.sfx('sdVomit'), s.sfx('flood', 0.9, 0.25)),
+  choke: (s) => s.sfx('sdGag'),
+  massrise: (s) => s.sfx('sdRise'),
+  massself: (s) => s.sfx('sdGloat'),
+  devour: (s) => s.sfx('sdSlurp'),
+  healed: (s, e) => s.sfx(e.green ? 'sdHealBig' : 'sdHeal'),
+  // --- the game's own ---
+  rush: (s) => s.sfx('horde'),
+  peak: (s) => s.sfx('horde'),
+  special: (s) => s.sfx('special'),
+  clear: (s) => s.sfx('clear'),
+  title: (s, e) => (/ of 7 pieces/.test(e.text) ? s.sfx('cakeLost') : s.sfx('title', 0.8)),
+  stage: (s, e) => !e.restart && e.stage === 'demo' && s.sfx('demo'),
+  checkpoint: (s) => s.sfx('checkpoint'),
+  cheers: (s) => s.sfx('cheers'),
+  fail: (s) => s.sfx('fail'),
+  wipe: (s) => s.sfx('wipe'),
+  safe: (s) => s.sfx('door'),
+  leave: (s) => s.sfx('door', 0.7),
+  barriers: (s) => s.sfx('gate'),
+  // --- the city ---
+  honk: (s) => s.sfx('honk'),
+  taxihit: (s, e, w) => (s.sfx('taxiHit', w.mine ? 1 : 0.8), s.sfx('screech', 0.6)),
+  train: (s) => (s.sfx('trainHorn'), s.sfx('train', 1, 1)),
+  horn: (s) => s.sfx('boatHorn'),
+  blackout: (s) => (s.sfx('special'), s.sfx('horde', 1, 0.5)),
+  shockwave: (s) => (s.sfx('uiStart', 1.4), s.sfx('grenade', 0.6)),
+};
+// (what's yours to hear in full wherever it was: the scene you're watching, not a place in the street)
+const SCENES = new Set(['emerge', 'cartshake', 'massdie', 'title', 'stage', 'rush', 'peak', 'special', 'checkpoint', 'stand', 'cheers', 'fail', 'wipe', 'clear', 'cartgreen', 'cartdown', 'train', 'horn', 'drink', 'blackout', 'shockwave']);
+const NOWHERE = new Set(['safe', 'leave', 'barriers']);
+const TAKES_TURNS = { title: ['demo', 'clear', 'fail', 'sdRoar', 'sdBurp', 'crash'] }; // (a title keeps quiet right after one of these)
 const MUSIC_GAIN = 0.3; // the music at 100%, under the sounds (the track is mastered loud)
 // The music follows the fighting (Jamal, Dec 20): it starts the first time a
 // hotdog attacks, and fades away once nobody has attacked or been hit for a
@@ -26,6 +168,7 @@ const FADE_OUT = 4;
 // the build in voices.json (scripts/build.mjs). No file, no sound.
 const VOICES = 'audio/grace/';
 const VOICE_GAIN = 1.1;
+const LIMIT_BACK = 0.65; // (undoes the gain a browser's compressor adds by itself)
 
 export class Sound {
   constructor() {
@@ -33,9 +176,6 @@ export class Sound {
     this.volume = 0.6;
     this.ear = { x: 0, z: 0, yaw: 0 };
     this.at = null; // where the next sounds are (place)
-    this.chain = undefined;
-    this.placed = 0;
-    this.placedT = 0;
     this.musicLevel = 0.5; // Settings > Music, 0 to 1
     this.track = null; // the soundtrack, decoded ('loading' meanwhile)
     this.music = null; // its source while it plays
@@ -44,6 +184,13 @@ export class Sound {
     this.started = false; // a hotdog has attacked
     this.lastFight = -Infinity;
     this.fadeEnd = 0; // when a fade-out finishes (0: not fading out)
+    this.takes = new Map(); // name → [AudioBuffer, gain] of each take
+    this.last = new Map(); // name → { take, t, n }: the last one played
+    this.loops = new Map(); // name → what's going round and round
+    this.live = 0;
+    // (fetched with the page, so it's ready by the first click)
+    this.pack = fetch(PACK).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${PACK}: ${r.status}`))));
+    this.pack.catch((error) => console.warn('sounds: not loaded', error));
   }
 
   // Browsers only allow audio after a user gesture, so call this from a click handler.
@@ -51,25 +198,75 @@ export class Sound {
     if (!this.ctx) {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) return;
-      this.ctx = new AudioCtx();
-      this.master = this.ctx.createGain();
-      this.master.gain.value = this.volume;
-      this.master.connect(this.ctx.destination);
-
-      const length = this.ctx.sampleRate * 0.5;
-      this.noise = this.ctx.createBuffer(1, length, this.ctx.sampleRate);
-      const data = this.noise.getChannelData(0);
-      for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1;
-      this.buildRoom();
-      this.buildNight();
-      this.musicOut = this.ctx.createGain();
-      this.musicOut.gain.value = 0;
-      this.musicOut.connect(this.master);
+      this.build(new AudioCtx());
       this.loadMusic();
       this.loadVoices();
-      setInterval(() => this.followFight(), 250);
+      setInterval(() => {
+        this.followFight();
+        this.tidy();
+      }, 250);
     }
-    if (this.ctx.state === 'suspended') this.ctx.resume();
+    if (this.ctx.state !== 'running') this.ctx.resume();
+  }
+
+  // The desk: every sound → fx, loops → bed, music → its own; all dip under
+  // Grace (under) and go through the limiter; she goes straight out
+  build(ctx) {
+    this.ctx = ctx;
+    const gain = (v, to) => {
+      const g = ctx.createGain();
+      g.gain.value = v;
+      if (to) g.connect(to);
+      return g;
+    };
+    this.master = gain(this.volume, ctx.destination);
+    const limit = ctx.createDynamicsCompressor();
+    for (const [k, v] of Object.entries({ threshold: -9, knee: 6, ratio: 12, attack: 0.002, release: 0.16 })) limit[k].value = v;
+    limit.connect(gain(LIMIT_BACK, this.master));
+    this.dip = gain(1, limit);
+    this.fx = gain(1, this.dip);
+    this.bed = gain(1, this.dip);
+    this.musicDip = gain(1, limit);
+    this.musicOut = gain(0, this.musicDip);
+    this.verb = ctx.createConvolver();
+    this.verbIn = gain(0, this.verb);
+    this.verb.connect(this.dip);
+    this.fxWet = gain(0.5, this.verbIn); // (your own, in the room with you)
+    this.fx.connect(this.fxWet);
+    this.setRoom('street');
+    this.nextFar = ctx.currentTime + 6;
+    this.nextIdle = 0;
+    this.open();
+  }
+
+  // Unpack the sounds: a few at a time, so nothing stutters
+  async open() {
+    let data;
+    try {
+      data = await this.pack;
+    } catch {
+      return;
+    }
+    const size = new DataView(data).getUint32(0, true);
+    const index = JSON.parse(new TextDecoder().decode(new Uint8Array(data, 4, size)));
+    const bytes = new Uint8Array(data, 4 + size);
+    let t = performance.now();
+    // (the menu's first: they're wanted at once)
+    for (const name of Object.keys(index).sort((a, b) => b.startsWith('ui') - a.startsWith('ui'))) {
+      const { r, t: takes } = index[name];
+      const made = [];
+      for (const [at, n, g] of takes) {
+        const buffer = this.ctx.createBuffer(1, n, r);
+        unpack(bytes, at, buffer.getChannelData(0));
+        made.push([buffer, g]);
+        if (performance.now() - t > 6) {
+          await new Promise((ok) => setTimeout(ok, 4));
+          t = performance.now();
+        }
+      }
+      this.takes.set(name, made);
+    }
+    this.ready = true;
   }
 
   setVolume(volume) {
@@ -77,7 +274,6 @@ export class Sound {
     if (this.master) this.master.gain.value = volume;
   }
 
-  // The music's level, 0 to 1 (Settings > Music; under Volume, which sets everything)
   setMusicVolume(level) {
     this.musicLevel = level;
     if (!this.musicOut) return;
@@ -124,7 +320,7 @@ export class Sound {
     src.onended = () => {
       if (this.speaking === src) this.speaking = null;
     };
-    this.duck?.(0.35, buffer.duration);
+    this.under(buffer.duration);
     return buffer.duration;
   }
 
@@ -133,6 +329,7 @@ export class Sound {
     try {
       this.speaking?.stop();
     } catch {}
+    if (this.speaking) this.under(0);
     this.speaking = null;
   }
 
@@ -201,61 +398,44 @@ export class Sound {
     }
   }
 
-  noiseBurst(t, duration, type, frequency, peak) {
-    const out = this.dest();
-    if (!out) return;
-    const src = this.ctx.createBufferSource();
-    src.buffer = this.noise;
-    const filter = this.ctx.createBiquadFilter();
-    filter.type = type;
-    filter.frequency.value = frequency;
-    const gain = this.ctx.createGain();
-    gain.gain.setValueAtTime(peak, t);
-    gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
-    src.connect(filter).connect(gain).connect(out);
-    src.start(t);
-    src.stop(t + duration);
-  }
-
-  tone(t, type, from, to, duration, peak) {
-    const out = this.dest();
-    if (!out) return;
-    const osc = this.ctx.createOscillator();
-    osc.type = type;
-    osc.frequency.setValueAtTime(from, t);
-    osc.frequency.exponentialRampToValueAtTime(to, t + duration);
-    const gain = this.ctx.createGain();
-    gain.gain.setValueAtTime(peak, t);
-    gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
-    osc.connect(gain).connect(out);
-    osc.start(t);
-    osc.stop(t + duration);
+  // Everything else dips while Grace talks (s; 0: she's cut off)
+  under(time) {
+    if (!this.dip) return;
+    const t = this.ctx.currentTime;
+    for (const [g, low] of [[this.dip.gain, 0.6], [this.musicDip.gain, 0.45]]) {
+      g.cancelScheduledValues(t);
+      if (time) g.setTargetAtTime(low, t, 0.06);
+      g.setTargetAtTime(1, t + time, 0.25);
+    }
   }
 
   // --- Where sounds are, and the room they're in ---
 
-  // The echo: a generated room tail (noise dying away, a little different
-  // in each ear), fed by everything at a level set by where you are
-  buildRoom() {
+  // The echo: noise dying away, a little different in each ear, and the walls' slaps
+  setRoom(name) {
+    if (this.room === name) return;
+    this.room = name;
     const ctx = this.ctx;
+    const [wet, time, dull, slaps] = ROOMS[name];
     const rate = ctx.sampleRate;
-    const length = Math.floor(rate * 1.7);
+    const length = Math.floor(rate * (time + 0.05));
     const ir = ctx.createBuffer(2, length, rate);
+    const k = 1 - Math.exp((-2 * Math.PI * dull) / rate);
     for (let ch = 0; ch < 2; ch++) {
       const d = ir.getChannelData(ch);
+      let low = 0;
       for (let i = 0; i < length; i++) {
         const t = i / rate;
-        d[i] = (Math.random() * 2 - 1) * Math.exp(-t * 3.2) * (t < 0.012 ? t / 0.012 : 1);
+        let v = (Math.random() * 2 - 1) * Math.exp((-t * 6) / time) * Math.min(1, t / 0.01);
+        for (const [n, s] of slaps.entries()) {
+          const u = t - s * (1 + (ch ? 0.07 : 0));
+          if (u > 0 && u < 0.02) v += ((Math.random() * 2 - 1) * 3 * Math.exp(-u * 200)) / (n + 1.5);
+        }
+        d[i] = low += (v - low) * k;
       }
     }
-    this.verb = ctx.createConvolver();
     this.verb.buffer = ir;
-    this.verbIn = ctx.createGain();
-    this.verbIn.gain.value = VERB[0];
-    this.verbIn.connect(this.verb).connect(this.master);
-    this.bus = ctx.createGain(); // everything not placed
-    this.bus.connect(this.master);
-    this.bus.connect(this.verbIn);
+    this.verbIn.gain.setTargetAtTime(wet, ctx.currentTime, 0.2);
   }
 
   // Where you are and which way you face (each frame)
@@ -269,7 +449,6 @@ export class Sound {
   // and the game's (in your head)
   place(x, z) {
     this.at = x === undefined || x === null ? null : { x, z };
-    this.chain = undefined;
   }
 
   // How a sound at (x, z) reaches you: [gain, pan, brightness Hz, distance]
@@ -283,449 +462,205 @@ export class Sound {
     return [gain, pan, Math.max(700, 20000 * Math.exp(-d / 18)), d];
   }
 
-  // Where the sound being made goes: the bus, or a chain for its place.
-  // null: too far off to hear, or too many placed sounds at once
-  dest() {
-    if (!this.at) return this.bus ?? this.master;
-    if (this.chain !== undefined) return this.chain;
-    const ctx = this.ctx;
-    const now = ctx.currentTime;
-    if (now - this.placedT > 0.25) {
-      this.placedT = now;
-      this.placed = 0;
-    }
-    const [gain, pan, bright, d] = this.hear(this.at.x, this.at.z);
-    if (gain < 0.02 || ++this.placed > MAX_PLACED) return (this.chain = null);
-    const g = ctx.createGain();
-    g.gain.value = gain;
-    const f = ctx.createBiquadFilter();
-    f.type = 'lowpass';
-    f.frequency.value = bright;
-    g.connect(f);
-    let tail = f;
-    if (ctx.createStereoPanner) {
-      const p = ctx.createStereoPanner();
-      p.pan.value = pan;
-      tail = tail.connect(p);
-    }
-    tail.connect(this.master);
-    // further off is more echo than sound
-    const wet = ctx.createGain();
-    wet.gain.value = Math.min(1.2, 0.6 + d / 30);
-    tail.connect(wet).connect(this.verbIn);
-    return (this.chain = g);
-  }
+  // --- Playing them ---
 
-  // The night under everything: built once, mixed by setScene and horde()
-  buildNight() {
-    const ctx = this.ctx;
-    const rate = ctx.sampleRate;
-    const length = rate * 4;
-    const buf = ctx.createBuffer(1, length, rate);
-    const data = buf.getChannelData(0);
-    for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1;
-    this.night = ctx.createGain(); // ducked under big moments
-    this.night.connect(this.master);
-    const loop = (type, freq, q) => {
-      const src = ctx.createBufferSource();
-      src.buffer = buf;
-      src.loop = true;
-      src.loopStart = Math.random() * 2;
-      const f = ctx.createBiquadFilter();
-      f.type = type;
-      f.frequency.value = freq;
-      if (q) f.Q.value = q;
-      const g = ctx.createGain();
-      g.gain.value = 0;
-      src.connect(f).connect(g).connect(this.night);
-      src.start(0, Math.random() * 3);
-      return { f, g };
-    };
-    this.rumble = loop('lowpass', 160); // the city
-    this.hiss = loop('bandpass', 1100, 0.7); // wind, far traffic
-    this.water = loop('lowpass', 520); // the harbour
-    // a slow swell on the hiss and the water
-    const lfo = ctx.createOscillator();
-    lfo.frequency.value = 0.13;
-    const depth = ctx.createGain();
-    depth.gain.value = 0.012;
-    lfo.connect(depth).connect(this.hiss.g.gain);
-    lfo.start();
-    // the power's hum: mains and its harmonic, through a dull filter
-    this.hum = ctx.createGain();
-    this.hum.gain.value = 0;
-    const humF = ctx.createBiquadFilter();
-    humF.type = 'lowpass';
-    humF.frequency.value = 260;
-    for (const [f, v] of [[60, 1], [120, 0.5]]) {
-      const o = ctx.createOscillator();
-      o.type = 'sawtooth';
-      o.frequency.value = f;
-      const g = ctx.createGain();
-      g.gain.value = v;
-      o.connect(g).connect(humF);
-      o.start();
-    }
-    humF.connect(this.hum).connect(this.night);
-    // the horde's murmur: three low voices, a little apart, from its side
-    this.mutter = ctx.createGain();
-    this.mutter.gain.value = 0;
-    const mf = ctx.createBiquadFilter();
-    mf.type = 'lowpass';
-    mf.frequency.value = 340;
-    mf.Q.value = 2;
-    this.mutterF = mf;
-    for (const f of [82, 97, 113]) {
-      const o = ctx.createOscillator();
-      o.type = 'sawtooth';
-      o.frequency.value = f;
-      const wob = ctx.createOscillator();
-      wob.frequency.value = 0.7 + Math.random();
-      const wg = ctx.createGain();
-      wg.gain.value = 4;
-      wob.connect(wg).connect(o.frequency);
-      o.connect(mf);
-      o.start();
-      wob.start();
-    }
-    let tail = mf.connect(this.mutter);
-    if (ctx.createStereoPanner) {
-      this.mutterPan = ctx.createStereoPanner();
-      tail = tail.connect(this.mutterPan);
-    }
-    tail.connect(this.night);
-    tail.connect(this.verbIn);
-    this.scene = { sec: -1, under: false, out: false };
-    this.nextSiren = ctx.currentTime + 20 + Math.random() * 25;
-  }
-
-  // Where you are (each frame): sec, under (a cellar or a stairwell: the
-  // ceiling close), out (the power's off)
-  setScene(sec, under, out) {
-    if (!this.night) return;
-    const s = this.scene;
-    const t = this.ctx.currentTime;
-    if (sec !== s.sec || under !== s.under || out !== s.out) {
-      const ease = (p, v, k = 0.8) => p.setTargetAtTime(v, t, k);
-      const street = sec <= 2;
-      const ferry = sec === 4 || sec === 5;
-      ease(this.verbIn.gain, under ? VERB_UNDER : VERB[sec] ?? VERB[0]);
-      ease(this.rumble.g.gain, sec === 3 ? 0.09 : under ? 0.05 : 0.07);
-      ease(this.rumble.f.frequency, under || sec === 3 ? 110 : 160);
-      ease(this.hiss.g.gain, under ? 0.004 : street ? 0.02 : ferry ? 0.03 : 0.008);
-      ease(this.water.g.gain, sec === 4 ? 0.07 : sec === 5 ? 0.035 : 0);
-      // the hum cuts with the power at once; comes back with it
-      ease(this.hum.gain, out ? 0 : street ? 0.006 : sec === 3 ? 0.012 : 0.002, out ? 0.05 : 0.3);
-      s.sec = sec;
-      s.under = under;
-      s.out = out;
-    }
-    // a siren somewhere, now and then, on the streets
-    if (sec <= 2 && !under && t > this.nextSiren) {
-      this.nextSiren = t + 35 + Math.random() * 45;
-      this.siren();
-    }
-  }
-
-  // The horde's murmur (each frame): near, 0 to about 3 (how many are close,
-  // weighted by closeness); x, z: where they are (their middle)
-  hordeNear(near, x, z) {
-    if (!this.mutter) return;
-    const t = this.ctx.currentTime;
-    const [, pan] = this.hear(x, z);
-    this.mutter.gain.setTargetAtTime(Math.min(0.05, near * 0.016), t, 0.4);
-    this.mutterF.frequency.setTargetAtTime(260 + Math.min(1, near / 3) * 260, t, 0.4);
-    this.mutterPan?.pan.setTargetAtTime(pan * Math.min(1, near), t, 0.3);
-  }
-
-  // Everything but what's happening goes quiet for a moment
-  duck(amount = 0.25, hold = 0.6) {
-    if (!this.night) return;
-    const g = this.night.gain;
-    const t = this.ctx.currentTime;
-    g.cancelScheduledValues(t);
-    g.setValueAtTime(g.value, t);
-    g.linearRampToValueAtTime(amount, t + 0.04);
-    g.setValueAtTime(amount, t + hold);
-    g.linearRampToValueAtTime(1, t + hold + 1.2);
-  }
-
-  // A siren a few blocks off: rising and falling, dull, off to one side
-  siren() {
+  // One of a sound's takes: never the same one twice running, a hair off its
+  // pitch and level each time. delay: s from now; rate: its pitch (1: its own)
+  sfx(name, level = 1, delay = 0, rate = 1) {
+    const takes = this.takes.get(name);
+    if (!takes || this.ctx.state !== 'running') return;
     const ctx = this.ctx;
     const t = ctx.currentTime;
-    const o = ctx.createOscillator();
-    o.type = 'triangle';
-    o.frequency.setValueAtTime(620, t);
-    for (let i = 0; i < 6; i++) {
-      o.frequency.linearRampToValueAtTime(880, t + i * 1.1 + 0.55);
-      o.frequency.linearRampToValueAtTime(620, t + i * 1.1 + 1.1);
+    const at = this.at;
+    let pan = 0, bright = 0, d = 0;
+    if (at) {
+      const h = this.hear(at.x, at.z);
+      level *= h[0];
+      [, pan, bright, d] = h;
+      if (level < 0.03) return;
     }
-    const f = ctx.createBiquadFilter();
-    f.type = 'lowpass';
-    f.frequency.value = 900;
+    if (this.live >= MAX_VOICES && level < 0.8) return;
+    // the same sound again in the same moment: a crowd of them, up to CROWD, each a little later
+    const was = this.last.get(name) ?? { take: -1, t: -1, n: 0 };
+    if (t - was.t < (GAP[name] ?? 0)) return;
+    was.n = t - was.t < 0.07 ? was.n + 1 : 0;
+    if (was.n >= CROWD) return;
+    if (!was.n) was.t = t;
+    level *= 0.75 ** was.n;
+    delay += was.n * 0.024;
+    was.take = (was.take + 1 + Math.floor(Math.random() * Math.max(1, takes.length - 1))) % takes.length;
+    this.last.set(name, was);
+    const [buffer, gain] = takes[was.take];
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    const steady = STEADY.has(name);
+    src.playbackRate.value = rate * (steady ? 1 : 0.96 + Math.random() * 0.08);
     const g = ctx.createGain();
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(0.012, t + 2);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 6.6);
-    let tail = o.connect(f).connect(g);
-    if (ctx.createStereoPanner) {
-      const p = ctx.createStereoPanner();
-      p.pan.value = Math.random() < 0.5 ? -0.6 : 0.6;
-      tail = tail.connect(p);
+    g.gain.value = gain * level * (steady ? 1 : 0.9 + Math.random() * 0.2);
+    let tail = src.connect(g);
+    const nodes = [src, g];
+    if (at) {
+      if (bright < 9000) {
+        const f = ctx.createBiquadFilter();
+        f.type = 'lowpass';
+        f.frequency.value = bright;
+        nodes.push((tail = tail.connect(f)));
+      }
+      if (ctx.createStereoPanner) {
+        const p = ctx.createStereoPanner();
+        p.pan.value = pan;
+        nodes.push((tail = tail.connect(p)));
+      }
+      const wet = ctx.createGain(); // (further off is more echo than sound)
+      wet.gain.value = Math.min(1, d / 22);
+      nodes.push(wet);
+      tail.connect(wet).connect(this.verbIn);
     }
-    tail.connect(this.night);
-    tail.connect(this.verbIn);
-    o.start(t);
-    o.stop(t + 6.7);
+    tail.connect(this.fx);
+    src.start(t + delay);
+    this.live++;
+    src.onended = () => {
+      this.live--;
+      for (const n of nodes) n.disconnect();
+    };
   }
 
-  // A footstep: kind is what's underfoot (hard, wood, metal), level 0 to 1
+  // One that goes round and round, for as long as it's asked for: call each
+  // frame with how loud (0: stop) and, if it's somewhere, where
+  loop(name, level, x, z, rate = 1) {
+    let l = this.loops.get(name);
+    if (!l && level <= 0.01) return;
+    const takes = this.takes.get(name);
+    if (!takes || this.ctx.state !== 'running') return;
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+    if (!l) {
+      l = { src: ctx.createBufferSource(), g: ctx.createGain(), next: 0 };
+      l.src.buffer = takes[0][0];
+      l.src.loop = true;
+      l.g.gain.value = 0;
+      let tail = l.src.connect(l.g);
+      if (x !== undefined && ctx.createStereoPanner) tail = tail.connect((l.pan = ctx.createStereoPanner()));
+      tail.connect(this.bed);
+      l.src.start(t, Math.random() * takes[0][0].duration);
+      this.loops.set(name, l);
+    }
+    if (level > 0.01) l.asked = t;
+    if (t < l.next) return;
+    l.next = t + 0.08;
+    if (x !== undefined && level > 0) {
+      const h = this.hear(x, z);
+      level *= h[0];
+      l.pan?.pan.setTargetAtTime(h[1], t, 0.08);
+    }
+    l.g.gain.setTargetAtTime(level * takes[0][1], t, 0.12);
+    l.src.playbackRate.setTargetAtTime(rate, t, 0.12);
+  }
+
+  // One nobody's asked for in half a second stops (it's gone, or the game's
+  // paused, or back at the menu)
+  tidy() {
+    const t = this.ctx.currentTime;
+    for (const [name, l] of this.loops) {
+      if (t - l.asked < 0.5) continue;
+      l.g.gain.cancelScheduledValues(t);
+      l.g.gain.setTargetAtTime(0, t, 0.1);
+      l.src.stop(t + 0.6);
+      l.src.onended = () => (l.pan ?? l.g).disconnect();
+      this.loops.delete(name);
+    }
+  }
+
+  // --- What the game asks for ---
+
+  // Something happened (game.js handleEvents): who's w (see EVENTS), at: where, or null
+  event(e, w, at) {
+    // (it stays the place for whatever else game.js makes of this event)
+    this.place(...(w.mine || SCENES.has(e.k) || !at ? [null] : [at.x, at.z]));
+    const make = EVENTS[e.k];
+    if (!make || !this.ctx || (!at && !w.mine && !SCENES.has(e.k) && !NOWHERE.has(e.k))) return;
+    if (TAKES_TURNS[e.k]?.some((n) => this.ctx.currentTime - (this.last.get(n)?.t ?? -9) < 1.5)) return;
+    make(e.p !== undefined || e.by !== undefined ? (w.mine ? this : (this.theirs ??= { sfx: (name, level = 1, delay) => this.sfx(name, level * OTHERS, delay) })) : this, e, w);
+  }
+
+  // Your own swing: heavy, or a shove
+  swing(role, heavy, push) {
+    this.place(null);
+    const name = push ? 'throw' : heavy && role !== 'ex' && role !== 'flower' ? 'swingHeavy' : ARMS[role]?.[0] ?? 'swing';
+    if (name) this.sfx(name, heavy ? 1.15 : 1);
+  }
+
+  // A footfall; kind: hard, wood, metal, roof, wet
   step(kind = 'hard', level = 1) {
-    if (!this.ctx) return;
     this.place(null);
-    const t = this.ctx.currentTime;
-    const v = 0.9 + Math.random() * 0.2;
-    const l = 0.11 * level;
-    if (kind === 'wood') {
-      this.tone(t, 'sine', 140 * v, 70, 0.07, l * 0.9);
-      this.noiseBurst(t, 0.05, 'bandpass', 600 * v, l * 0.7);
-    } else if (kind === 'metal') {
-      this.noiseBurst(t, 0.04, 'bandpass', 2400 * v, l * 0.6);
-      this.tone(t, 'triangle', 760 * v, 700, 0.09, l * 0.12);
-    } else {
-      this.noiseBurst(t, 0.035, 'bandpass', 1500 * v, l * 0.6);
-      this.tone(t, 'sine', 110 * v, 60, 0.05, l * 0.5);
-    }
+    this.sfx({ wood: 'stepWood', metal: 'stepMetal', wet: 'stepWet' }[kind] ?? 'stepHard', level, 0, kind === 'roof' ? 0.88 : 1);
   }
 
-  // Landing from a jump or a fall: weight 0 to about 2
+  jump() {
+    this.place(null);
+    this.sfx('jump');
+  }
+
   land(weight = 1) {
-    if (!this.ctx) return;
     this.place(null);
-    const t = this.ctx.currentTime;
-    const l = Math.min(1, 0.35 + weight * 0.35);
-    this.tone(t, 'sine', 95, 38, 0.16, 0.35 * l);
-    this.noiseBurst(t, 0.09, 'lowpass', 700, 0.25 * l);
+    this.sfx('land', 0.4 + 0.6 * weight);
   }
 
-  // A street lamp catching, delay seconds from now, at (x, z)
+  // A street lamp coming back on, as the power's wave gets to it
   clunk(x, z, delay = 0) {
-    if (!this.ctx) return;
     this.place(x, z);
-    const t = this.ctx.currentTime + delay;
-    this.noiseBurst(t, 0.06, 'bandpass', 900, 0.35);
-    this.tone(t, 'square', 140, 90, 0.08, 0.05);
-    this.tone(t + 0.02, 'sine', 4200, 4100, 0.25, 0.012); // the bulb's whine
+    this.sfx('box', 0.6, delay);
     this.place(null);
   }
 
-  // `level` scales the loudness, e.g. quieter for someone else's hit
-
-  // A swing through the air: a filtered noise sweep (every swing, hit or miss)
-  swoosh(weight = 1) {
+  // Where you are (each frame): sec, under (a cellar, a shop, a stairwell), out (the power's off)
+  setScene(sec, under, out) {
     if (!this.ctx) return;
-    const out = this.dest();
-    if (!out) return;
+    const street = sec <= 2 && !under;
+    this.setRoom(under ? 'room' : sec === 3 ? 'tunnel' : sec >= 4 ? 'open' : 'street');
+    this.loop('city', street ? (out ? 0.5 : 1) : sec <= 2 ? 0.3 : 0);
+    this.loop('indoors', under && !out ? 1 : 0);
+    this.loop('subway', sec === 3 ? 1 : 0);
+    this.loop('harbour', sec >= 4 ? 1 : 0);
+    // somewhere in the city, now and then
     const t = this.ctx.currentTime;
-    const src = this.ctx.createBufferSource();
-    src.buffer = this.noise;
-    const filter = this.ctx.createBiquadFilter();
-    filter.type = 'bandpass';
-    filter.Q.value = 1.4;
-    filter.frequency.setValueAtTime(900 / weight, t);
-    filter.frequency.exponentialRampToValueAtTime(2600 / weight, t + 0.12 * weight);
-    const gain = this.ctx.createGain();
-    gain.gain.setValueAtTime(0.001, t);
-    gain.gain.exponentialRampToValueAtTime(0.32 * weight, t + 0.05);
-    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.18 * weight);
-    src.connect(filter).connect(gain).connect(out);
-    src.start(t);
-    src.stop(t + 0.2 * weight);
-  }
-
-  // The bottle landing on a bun: a dull thud with a wet edge
-  thwack(weight = 1, level = 1) {
-    if (!this.ctx) return;
-    const t = this.ctx.currentTime;
-    this.tone(t, 'sine', 170 / weight, 55, 0.12, 0.7 * level);
-    this.noiseBurst(t, 0.07, 'lowpass', 1400, 0.45 * level);
-  }
-
-  // A kill: the hotdog bursts
-  squelch(level = 1) {
-    if (!this.ctx) return;
-    const t = this.ctx.currentTime;
-    this.noiseBurst(t, 0.22, 'bandpass', 700, 0.6 * level);
-    this.tone(t, 'sawtooth', 240, 60, 0.16, 0.12 * level);
-    this.tone(t + 0.03, 'square', 1250, 1250, 0.05, 0.05 * level);
-  }
-
-  push() {
-    if (!this.ctx) return;
-    const t = this.ctx.currentTime;
-    this.tone(t, 'sine', 110, 40, 0.25, 0.6);
-    this.noiseBurst(t, 0.2, 'lowpass', 500, 0.5);
-  }
-
-  // A blocked hit: glass on sausage
-  block() {
-    if (!this.ctx) return;
-    const t = this.ctx.currentTime;
-    this.tone(t, 'triangle', 1900, 1700, 0.09, 0.18);
-    this.noiseBurst(t, 0.05, 'highpass', 3000, 0.25);
-  }
-
-  guardBreak() {
-    if (!this.ctx) return;
-    const t = this.ctx.currentTime;
-    this.tone(t, 'square', 420, 120, 0.25, 0.15);
-  }
-
-  // The cork gun: a champagne pop
-  cork(level = 1) {
-    if (!this.ctx) return;
-    const t = this.ctx.currentTime;
-    this.tone(t, 'sine', 900, 180, 0.06, 0.6 * level);
-    this.noiseBurst(t, 0.09, 'highpass', 1800, 0.4 * level);
-    this.noiseBurst(t + 0.04, 0.35, 'highpass', 5000, 0.08 * level); // fizz
-  }
-
-  hurt() {
-    if (!this.ctx) return;
-    const t = this.ctx.currentTime;
-    this.tone(t, 'sawtooth', 210, 120, 0.14, 0.14);
-    this.noiseBurst(t, 0.06, 'lowpass', 900, 0.3);
-  }
-
-  down() {
-    if (!this.ctx) return;
-    const t = this.ctx.currentTime;
-    this.tone(t, 'sawtooth', 330, 80, 0.9, 0.18);
-    this.tone(t + 0.1, 'sine', 160, 50, 0.9, 0.3);
-  }
-
-  // A hotdog close by winding up (the readable-horde test): a short rising
-  // grunt, panned to its side (pan -1 left .. 1 right)
-  windup(pan = 0, level = 1) {
-    if (!this.ctx) return;
-    const t = this.ctx.currentTime;
-    const osc = this.ctx.createOscillator();
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(150, t);
-    osc.frequency.exponentialRampToValueAtTime(300, t + 0.18);
-    const filter = this.ctx.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.value = 1100;
-    const gain = this.ctx.createGain();
-    gain.gain.setValueAtTime(0.001, t);
-    gain.gain.exponentialRampToValueAtTime(0.16 * level, t + 0.05);
-    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
-    let out = gain;
-    if (this.ctx.createStereoPanner) {
-      const panner = this.ctx.createStereoPanner();
-      panner.pan.value = Math.max(-1, Math.min(1, pan));
-      gain.connect(panner);
-      out = panner;
+    if (sec <= 2 && t > this.nextFar) {
+      this.nextFar = t + 9 + Math.random() * 16;
+      const a = Math.random() * Math.PI * 2;
+      this.place(this.ear.x + Math.cos(a) * 3, this.ear.z + Math.sin(a) * 3);
+      this.sfx(FAR[Math.floor(Math.random() * FAR.length)], under ? 0.4 : 1);
+      this.place(null);
     }
-    osc.connect(filter).connect(gain);
-    out.connect(this.master);
-    osc.start(t);
-    osc.stop(t + 0.24);
   }
 
-  // A rush is coming: a low groan of the horde
-  horde() {
+  // The hotdogs about you (each frame): near, 0 to about 3 (how many are
+  // close), their middle (x, z), and one of them, whose turn it is to groan
+  hordeNear(near, x, z, one) {
     if (!this.ctx) return;
+    this.loop('crowd', near > 0.35 ? Math.min(1, near * 0.45) : 0, x, z);
     const t = this.ctx.currentTime;
-    for (let i = 0; i < 4; i++) this.tone(t + i * 0.08, 'sawtooth', 95 + i * 13, 70 + i * 9, 1.2, 0.05);
-    this.noiseBurst(t, 1.1, 'lowpass', 400, 0.25);
+    if (!one || t < this.nextIdle) return;
+    this.nextIdle = t + (0.7 + Math.random() * 1.6) / Math.min(1.6, 0.5 + near);
+    this.place(one.x, one.z);
+    this.sfx(THROATS[one.kind]?.[2]);
+    this.place(null);
   }
+}
 
-  refill() {
-    if (!this.ctx) return;
-    const t = this.ctx.currentTime;
-    this.tone(t, 'triangle', 700, 700, 0.06, 0.15);
-    this.tone(t + 0.08, 'triangle', 1050, 1050, 0.08, 0.15);
-  }
-
-  // Milestone 2's level sounds, by name (all synthesised, like the rest)
-  sfx(name, level = 1) {
-    if (!this.ctx) return;
-    const t = this.ctx.currentTime;
-    switch (name) {
-      case 'honk': // a cab's horn
-        this.tone(t, 'square', 420, 410, 0.35, 0.08 * level);
-        this.tone(t, 'square', 520, 515, 0.35, 0.06 * level);
-        break;
-      case 'horn': // the train
-        for (const f of [220, 277, 330]) this.tone(t, 'sawtooth', f, f * 0.98, 1.4, 0.05 * level);
-        break;
-      case 'drop':
-        this.tone(t, 'sine', 185, 42, .68, .62 * level);
-        this.tone(t, 'triangle', 122, 59, .48, .33 * level);
-        this.noiseBurst(t, .08, 'lowpass', 1050, .36 * level);
-        break;
-      case 'shutter':
-        this.noiseBurst(t, .048, 'highpass', 2000, .22 * level);
-        this.noiseBurst(t+.067, .06, 'highpass', 1500, .25 * level);
-        this.tone(t, 'sine', 1300, 740, .12, .08 * level);
-        break;
-      case 'squirt':
-        this.noiseBurst(t, .45, 'highpass', 2600, .28 * level);
-        this.tone(t, 'triangle', 530, 190, .29, .12 * level);
-        break;
-      case 'shriek':
-        for (const f of [530, 552, 1060]) {
-          this.tone(t, 'triangle', f * .63, f * 1.45, .21, .09 * level);
-          this.tone(t + .16, 'triangle', f * 1.45, f * .8, .46, .08 * level);
-        }
-        break;
-      case 'bloom':
-        [523,659,784,1046].forEach((f,i) => this.tone(t+i*.055,'sine',f,f,.25,.1*level));
-        break;
-      case 'boom': // a sauerkraut bomber, the breaker's shockwave
-        this.noiseBurst(t, 0.6, 'lowpass', 500, 0.6 * level);
-        this.tone(t, 'sine', 90, 35, 0.6, 0.35 * level);
-        break;
-      case 'glass': // a champagne bottle bursts, and its bits come down
-        this.noiseBurst(t, 0.12, 'highpass', 4200, 0.5 * level);
-        for (let i = 0; i < 9; i++) {
-          const f = 2300 + ((i * 1370) % 3100);
-          this.tone(t + 0.03 + i * 0.055, 'sine', f, f * 0.97, 0.11, 0.07 * level * (1 - i * 0.08));
-        }
-        break;
-      case 'clang': // a shield takes the hit
-        this.tone(t, 'square', 900, 860, 0.18, 0.07 * level);
-        this.tone(t, 'triangle', 1350, 1300, 0.25, 0.06 * level);
-        break;
-      case 'clink': // a drink call
-        this.tone(t, 'sine', 1800, 1790, 0.2, 0.12);
-        this.tone(t + 0.07, 'sine', 2400, 2390, 0.25, 0.09);
-        break;
-      case 'cheers':
-        for (let i = 0; i < 3; i++) this.tone(t + i * 0.09, 'sine', 1600 + i * 300, 1590 + i * 300, 0.25, 0.1);
-        break;
-      case 'checkpoint':
-        this.tone(t, 'triangle', 523, 523, 0.12, 0.15);
-        this.tone(t + 0.12, 'triangle', 784, 784, 0.2, 0.15);
-        break;
-      case 'alarm': // a special's arrival, a boss phase
-        this.tone(t, 'square', 880, 660, 0.2, 0.05 * level);
-        break;
-      case 'slam': // the boss's ladle
-        this.noiseBurst(t, 0.4, 'lowpass', 300, 0.5 * level);
-        this.tone(t, 'sine', 70, 30, 0.5, 0.4 * level);
-        break;
-      case 'power': // the breaker, thrown: the power coming up
-        this.tone(t, 'sawtooth', 60, 240, 1.2, 0.08);
-        break;
-      case 'powerdown': // the blackout: a clunk, then everything winding down
-        this.noiseBurst(t, 0.12, 'lowpass', 900, 0.4);
-        this.tone(t, 'sawtooth', 240, 35, 1.4, 0.09);
-        this.tone(t, 'sine', 120, 30, 1.6, 0.12);
-        break;
-    }
+// The PlayStation's trick, near enough (IMA ADPCM): each sample is 4 bits, how
+// far to step from the last, in steps that grow and shrink as they're used
+const INDEX = [-1, -1, -1, -1, 2, 4, 6, 8];
+const STEPS = [7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60, 66, 73, 80, 88, 97, 107, 118, 130, 143, 157, 173, 190, 209, 230, 253, 279, 307, 337, 371, 408, 449, 494, 544, 598, 658, 724, 796, 876, 963, 1060, 1166, 1282, 1411, 1552, 1707, 1878, 2066, 2272, 2499, 2749, 3024, 3327, 3660, 4026, 4428, 4871, 5358, 5894, 6484, 7132, 7845, 8630, 9493, 10442, 11487, 12635, 13899, 15289, 16818, 18500, 20350, 22385, 24623, 27086, 29794, 32767];
+function unpack(bytes, at, out) {
+  let v = 0;
+  let k = 0;
+  for (let i = 0; i < out.length; i++) {
+    const c = i & 1 ? bytes[at + (i >> 1)] >> 4 : bytes[at + (i >> 1)] & 15;
+    const s = STEPS[k];
+    const d = (s >> 3) + (c & 4 ? s : 0) + (c & 2 ? s >> 1 : 0) + (c & 1 ? s >> 2 : 0);
+    v = Math.max(-32768, Math.min(32767, c & 8 ? v - d : v + d));
+    k = Math.max(0, Math.min(88, k + INDEX[c & 7]));
+    out[i] = v / 32768;
   }
 }
 

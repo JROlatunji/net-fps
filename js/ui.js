@@ -89,6 +89,19 @@ export class UI {
       const el = e.target.closest('[data-action]');
       if (el && !el.disabled) actions[el.dataset.action]?.();
     });
+    // what the menus sound like
+    const pressable = (e) => e.target.closest?.('button, select, input, summary, a');
+    this.root.addEventListener('click', (e) => {
+      const el = pressable(e);
+      if (!el || el.disabled) return;
+      const does = el.dataset.action;
+      game.sound.sfx(does === 'back' || does === 'quit' ? 'uiBack' : does === 'solo' || does === 'resume' ? 'uiStart' : 'uiClick');
+    });
+    this.root.addEventListener('pointerover', (e) => {
+      const el = pressable(e);
+      if (e.pointerType === 'mouse' && el && !el.disabled && !el.contains(e.relatedTarget)) game.sound.sfx('uiMove');
+    });
+    this.root.addEventListener('input', (e) => e.target.type === 'range' && game.sound.sfx('uiMove'));
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && this.stack.length > 1) this.back();
     });
