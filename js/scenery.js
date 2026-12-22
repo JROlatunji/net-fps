@@ -22,8 +22,8 @@ const LOOK = {
   wall: { t: 'concrete', s: 3 }, mbox: { t: 'cardboard', s: 0.8 },
   table: { t: 'wood', s: 1.5 }, couch: { c: '#6a2a2a' }, shelf: { t: 'wood', s: 1.5 }, bed: { c: '#c8c0b0' },
   vent: { t: 'steel', s: 1 }, tank: { t: 'wood', s: 2 }, barricade: { t: 'plywood', s: 4 },
-  // the sauce stands (the cart run's safe houses): a green shed over the road, a tank of its sauce on top
-  standpost: { c: '#2f6b3a' }, standroof: { c: '#3c7f47' }, ketchuptank: { c: '#c4281c' }, mustardtank: { c: '#e8bd1c' },
+  // the sauce stands (the cart run's safe houses): a green shed over the road
+  standpost: { c: '#2f6b3a' }, standroof: { c: '#3c7f47' },
   dumpster: { c: '#2c5a35' }, trash: { c: '#18181a' }, crates: { t: 'crate', s: 0.8 },
   shopfront: { c: '#1c2a38' }, cellar: { t: 'brick', s: 2 }, shopfloor: { t: 'lino', s: 2 },
   counter: { c: '#c8c0b0' }, fridge: { c: '#e8ece8', e: '#304030' }, breaker: { c: '#6a6e70' }, boiler: { c: '#7a4a2a' },
@@ -577,7 +577,7 @@ export class Scenery {
       e.root.visible = true;
       e.root.position.set(x, c[1] / 100, z);
       e.root.rotation.y = c[3] / 100 + Math.PI / 2; // (its +X along the way it rolls)
-      // malfunctioning (sauce-burst.js): it judders on its wheels, then bucks as it blows
+      // malfunctioning (ex-effects.js): it judders on its wheels, then bucks as it blows
       const jolt = this.cartRattle ?? 0;
       e.root.position.x += Math.sin(time * 71) * 0.035 * jolt;
       e.root.position.y += Math.abs(Math.sin(time * 47)) * 0.07 * jolt;

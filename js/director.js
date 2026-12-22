@@ -121,14 +121,11 @@ export function saucePlan(n) {
   return plan;
 }
 const newRun = (world) => ({ n: world.players.size, plan: saucePlan(world.players.size), at: 0, next: 0, stand: -1 });
-// the stands this party uses are up, with their sauce's tank
+// the stands this party uses are up
 function standGates(world) {
   const run = world.run;
   for (const { k } of STANDS) {
-    const c = run?.plan.find((q) => q.slot === k);
-    world.gates['stand' + k] = c ? 1 : 0;
-    world.gates['ketchup' + k] = c?.sauce === 1 ? 1 : 0;
-    world.gates['mustard' + k] = c?.sauce === 2 ? 1 : 0;
+    world.gates['stand' + k] = run?.plan.some((q) => q.slot === k) ? 1 : 0;
   }
 }
 const along = (at) => {
@@ -1027,7 +1024,7 @@ function cartRunLines(w, d, up) {
 }
 
 // The cart reaches a stand, the checkpoint, and malfunctions: its sauce blows
-// all over its pusher (drawn by sauce-burst.js)
+// all over its pusher (drawn by ex-effects.js)
 function stand(w, d, run, op) {
   const q = run.plan[run.next++];
   run.stand = q.slot;

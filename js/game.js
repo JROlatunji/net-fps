@@ -1,8 +1,7 @@
-import { scratch, screamWaves, bouquetImpact, beerImpact, wineHeal, swordImpact, ringMagic } from './ex-effects.js';
+import { scratch, screamWaves, bouquetImpact, beerImpact, wineHeal, swordImpact, ringMagic, RATTLE, sauceBurst } from './ex-effects.js';
 import { guestRole, roles, champagne } from './party.js';
 import { bladeGlow, clawPose, partyPose, outfit, animateGuest, partyEffect, updateFields } from './party-view.js';
 import { equipment } from './props.js';
-import { RATTLE, sauceBurst } from './sauce-burst.js';
 import { assignment, TEAM_COLOR, jobs, tierCount } from './team.js';
 import { buildBlock } from './nyc.js';
 import { Flyby } from './attract.js';
@@ -1855,7 +1854,7 @@ export class Game {
     this.hud.say(line[0], line[1], line[2], id);
   }
 
-  // The cart malfunctions over whoever was pushing it (sauce-burst.js)
+  // The cart malfunctions over whoever was pushing it (ex-effects.js)
   cartBlows(e, you) {
     const av = you ? null : this.remote.get(e.p);
     if (av) av.cleanTill = this.time + RATTLE + 0.24; // (the sauce lands first, then they're its colour)
@@ -1883,9 +1882,9 @@ export class Game {
           return;
         }
         this.kick(0.09, 0, 0.04);
+        // (no title or alert: the sauce on your screen, Grace and the "You're
+        // Sauced" line already say it)
         this.tip('tipSauced');
-        this.hud.title(e.sauce === 2 ? 'Mustard! You’re Sauced' : 'Tomato! You’re Sauced');
-        this.hud.alert((e.sauce === 2 ? 'Mustard' : 'Ketchup') + ' Franks come for you now', 4);
       },
     });
   }

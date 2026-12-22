@@ -70,6 +70,7 @@ net-fps is a three.js browser FPS with peer-to-peer co-op over NET (WebRTC, one 
 7. **Stop at every checkpoint and wait for the Groom.** He playtests each milestone.
 8. **Wording:** never call anything fun; the Groom decides that. Bots are only for testing.
 9. **Code:** keep it modular, with a short comment at the top of each file and on anything non-obvious, so a smaller local model can help later. Keep `PROGRESS.md` short and current.
+10. **Every piece of on-screen text must fight for its existence** (the Groom, Dec 22). Cut anything the player can already see or hear, never say one thing twice, and keep Grace's lines short: they're subtitles too.
 
 ## Testing
 

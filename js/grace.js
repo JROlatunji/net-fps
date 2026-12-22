@@ -37,10 +37,10 @@ export const LINES = {
   safe2: ['Grace', 'The laundromat’s right by the gate. Red door. Get in, catch your breath, and wash that sauce off.', 'calm'],
   // the cart run and the Franken-Mass (Dec 21): fired by the director at the
   // points named here; each teaches a rule just before it matters
-  sauce1: ['Grace', 'Why is the cart rattling like that? Keep pushing, the next checkpoint’s just ahead.', 'shocked'], // nearing the first sauce checkpoint. (Being Sauced is the cart malfunctioning: the Groom, Dec 22)
-  sauced: ['Grace', 'The cart’s malfunctioning! It just blew sauce all over them. Anyone Sauced can’t push any more, so someone clean, take over.', 'panicked'], // the first player Sauced in a run
+  sauce1: ['Grace', 'Why is the cart rattling? Keep pushing, the checkpoint’s just ahead.', 'shocked'], // nearing the first sauce checkpoint. (Being Sauced is the cart malfunctioning: the Groom, Dec 22)
+  sauced: ['Grace', 'The cart’s malfunctioning! If you’re Sauced you can’t push, so someone clean, take over.', 'panicked'], // the first player Sauced in a run
   turn1: ['Grace', 'See them turn? Hotdogs chase the sauce on you. Whoever’s Sauced, lead them away from the cart!', 'shocked'], // a hotdog first goes for a Sauced player
-  mustard1: ['Grace', 'Now it’s spraying mustard! Ketchup hotdogs chase tomato sauce, and mustard hotdogs chase mustard.', 'shocked'], // from 6 players, the first time the cart blows mustard
+  mustard1: ['Grace', 'Now it’s mustard! Ketchup hotdogs chase tomato, mustard hotdogs chase mustard.', 'shocked'], // from 6 players, the first time the cart blows mustard
   mass1: ['Grace', 'What is that?! A pile of hotdogs stitched together, and it’s blocking Canal Street!', 'shocked'], // the Franken-Mass fight starts
   mass2: ['Grace', 'It heals every time it eats a hotdog, and more keep coming up behind you. Sauced, run back down the street and drag them away. Everyone clean, hit the big one!', 'determined'], // a few seconds after mass1
   mass3: ['Grace', 'It’s eating! Sauced, get back down the street and pull them off it!', 'panicked'], // it eats a hotdog (now and then)
@@ -116,7 +116,7 @@ export const TIPS = {
   tipRevive: ['Grace', 'Someone’s down! Stand over them and hold the button to get them up.', 'panicked'],
   tipCake: ['Grace', 'They’re climbing the cake! Get right next to it and pull them off!', 'panicked'],
   tipPush: ['Grace', 'You’re pushing, so you can’t fight. Stay on it, your team has your back.', 'calm'], // first time this player pushes the cart
-  tipSauced: ['Grace', 'The cart blew up all over you, so you can’t push any more. Hotdogs can smell that sauce, though. That comes in handy.', 'calm'], // first time this player is Sauced
+  tipSauced: ['Grace', 'The cart blew up on you! You can’t push now, but hotdogs will chase that sauce. Use it.', 'calm'], // first time this player is Sauced
   tipAcid: ['Grace', 'That’s acid! It burns and slows you down. Get out of it!', 'shocked'], // first time the Franken-Mass's acid hits this player
   tipStay: ['Grace', 'The cart only moves while someone’s pushing it. Somebody grab it!', 'determined'],
   tipDetour: ['Grace', 'While you’re on a job the cake waits, safe. Everyone back to it after.', 'calm'],

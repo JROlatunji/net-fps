@@ -226,8 +226,8 @@ box('barricade', -7, 7, 0, 4, -42, -41, { gate: 'canalGate' });
 // to move between and be sauced. They're the checkpoints"). Ten slots, one
 // every 7 m along the cart's 70 m up the block; a party uses as many as it has
 // sauce checkpoints (director.js), the rest stay down. Each is a canopy over
-// the road with a tank of ketchup or mustard on top: the cart rolls in under
-// it, the tank douses whoever's pushing, and a wipe restarts there.
+// the road: the cart rolls in under it and malfunctions, its sauce blowing
+// over whoever's pushing (Jamal, Dec 22), and a wipe restarts there.
 // The run ends 10 m short of the Canal Street gate: the Franken-Mass stands
 // between the cart and the gate, which stays shut until it's dead (Jamal,
 // Dec 21: "The frankenmass has to be an imposition to progress").
@@ -242,10 +242,8 @@ for (const { k, z } of STANDS) {
   const gate = 'stand' + k;
   for (const x of [-6.6, 6.3]) for (const dz of [-1.6, 1.3]) box('standpost', x, x + 0.3, 0, 3, z + dz, z + dz + 0.3, { gate });
   box('standroof', -6.9, 6.9, 3, 3.25, z - 1.8, z + 1.8, { gate });
-  box('ketchuptank', -0.9, 0.9, 3.25, 4.6, z - 0.7, z + 0.7, { gate: 'ketchup' + k });
-  box('mustardtank', -0.9, 0.9, 3.25, 4.6, z - 0.7, z + 0.7, { gate: 'mustard' + k });
 }
-export const STAND_GATES = STANDS.flatMap(({ k }) => ['stand' + k, 'ketchup' + k, 'mustard' + k]);
+export const STAND_GATES = STANDS.map(({ k }) => 'stand' + k);
 // where the Franken-Mass stands guard: in the way onto Canal Street
 export const FRANKEN_START = { x: 0, y: 0, z: -36 };
 
