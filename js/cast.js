@@ -22,6 +22,7 @@
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { DEATH } from './director.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 
 export const CAST_FPS = 24;
@@ -43,7 +44,7 @@ export const CAST_FILES = {
   lasso: 'LinkLasso',
   wiener: 'WienerDog',
   dogfather: 'DogFather',
-  // the Franken-Mass, Level 1's mini-boss at the Canal Street gate (FrankenMass-Complete.zip, Dec 21)
+  // Nyarlathotdog, Level 1's mini-boss at the Canal Street gate (FrankenMass-Complete.zip, Dec 21)
   franken: 'FrankenMass',
   // the Sauerkraut Bomber (Sauerkraut-Bomber.zip)
   bomber: 'SauerkrautBomber',
@@ -168,6 +169,9 @@ function poser(bones) {
       const b = by.get(node(name));
       if (b) b.position.y += y;
     },
+    size(name, k) {
+      by.get(node(name))?.scale.setScalar(k);
+    },
   };
 }
 
@@ -176,6 +180,7 @@ const ramp = (t, a, b) => {
   const k = Math.min(1, Math.max(0, (t - a) / (b - a)));
   return k * k * (3 - 2 * k);
 };
+const CLEAR = 2.85; // (model units: from its Core, sunk, up to the top of the pool)
 const ARMS = ['Snare', 'Lash', 'Spur'];
 
 // doubled over: w, how far (1: right down)
@@ -295,6 +300,44 @@ const MADE = {
           for (const [side, s] of [['L', 1], ['R', -1]]) p.curl(`${a}.${side}`, 0, -s * 0.3 * w, s * 0.06 * out);
         }
         for (const side of ['L', 'R']) p.curl(`Whip.${side}`, 0.15 * w - 0.3 * out);
+      },
+    },
+    // its end, all of it (director.js DEATH): hands to its throat, everything up
+    // like a geyser, limp, then clawing at the street as it's taken under
+    Dying: {
+      from: 'Idle',
+      len: DEATH.end,
+      pose(p, t) {
+        const { blow, limp, sink, tip, grope } = DEATH;
+        const g = ramp(t, 0, blow);
+        const choke = ramp(t, 0, 0.35) * (1 - ramp(t, blow - 0.15, blow + 0.08));
+        const up = ramp(t, blow - 0.12, blow + 0.1) * (1 - ramp(t, limp - 0.25, limp + 0.1));
+        const flop = ramp(t, limp - 0.2, limp + 0.25) * (1 - ramp(t, sink, sink + 0.5));
+        const claw = ramp(t, sink, sink + 0.5) * (1 - ramp(t, tip - 0.3, tip + 0.2));
+        const jerk = Math.max(0, Math.sin(t * TAU * 1.9)) ** 2 * choke;
+        p.lift('Core', 0.12 * jerk + 0.15 * up - 0.3 * flop);
+        p.turn('Core', 0.15 * flop, Math.sin(t * 41) * 0.05 * (g * choke + up), Math.sin(t * 6) * 0.1 * claw);
+        p.turn('Crown', 0.35 * jerk - 0.15 * choke - 0.95 * up + 0.75 * flop - 0.5 * claw, 0, Math.sin(t * 33) * 0.1 * g * choke + Math.sin(t * 7) * 0.16 * claw);
+        p.turn('Jaw', (0.25 + 0.5 * jerk) * choke + 0.9 * up + 0.35 * flop + (0.5 + 0.3 * Math.sin(t * 13)) * claw);
+        for (const [n, a] of ARMS.entries()) {
+          for (const [side, s] of [['L', 1], ['R', -1]]) {
+            const grab = Math.sin(t * 8 + n * 2 + (s > 0 ? 0 : Math.PI)); // hand over hand
+            const throat = a === 'Spur' ? 0.3 : 1;
+            p.turn(`${a}.${side}.00`, 0, -s * (0.95 * throat * choke + 0.35 * grab * claw), s * (0.45 * throat * choke + 0.95 * up - 0.6 * flop + (0.75 + 0.45 * grab) * claw));
+            p.curl(`${a}.${side}`, 0, -s * 0.36 * throat * choke, s * (0.14 * throat * choke + Math.sin(t * 27 + n) * 0.1 * up - (0.1 + 0.2 * grab) * claw));
+          }
+        }
+        for (const side of ['L', 'R']) p.curl(`Whip.${side}`, 0.12 * jerk - 0.25 * up + 0.3 * flop - 0.1 * claw, 0, Math.sin(t * 9) * 0.1 * claw);
+        if (t < tip) return;
+        // all under. Then one of its whips on its own, big, up out of the pool:
+        // the rest shrunk away to nothing inside it
+        const out = ramp(t, grope, grope + 0.3);
+        const w = t - grope;
+        p.lift('Core', CLEAR);
+        p.size('Core', 0.01);
+        p.size('Whip.R.00', 100 * (0.01 + 2.6 * out));
+        p.turn('Whip.R.00', Math.sin(w * 2.3) * 0.2, 0, 0.3 + Math.sin(w * 3.1) * 0.35);
+        p.curl('Whip.R', 0.05 + Math.sin(w * 5.2) * 0.16, 0, Math.sin(w * 3.1 - 0.9) * 0.24);
       },
     },
     // a tier of the cake: arms out for it, catches it (0.9 s), chews, gloats

@@ -49,7 +49,7 @@ const LAMPS = [
   [[-160, -3.6, -74], [-172, -3.6, -74], [-184, -3.6, -74], [-196, -3.6, -74], [-163, -1, -66], [-176, -3.8, -80]],
   [[375, 4, 0], [390, 4, -6], [405, 4, 6], [420, 4, 0], [395, 8, 4], [425, 3, -6]],
   [[370, 5, 330], [430, 5, 330], [366, 5, 290], [434, 5, 290], [400, 18, 300], [400, 5, 345]],
-  // the Franken-Mass's arena (its fight's part of section 1)
+  // Nyarlathotdog's arena (its fight's part of section 1)
   [[8, 5.1, -42.6], [8, 5.1, -4], [37.8, 5.1, -30], [37.8, 5.1, -14], [23, 5.1, -19], [23, 5.1, -43]],
 ];
 const ARENA = 6; // (its place in LAMPS)
@@ -127,7 +127,7 @@ function weddingCake() {
   points.frustumCulled = false;
   root.add(points);
   // one tier on its own, about its middle (the one just lost, as the
-  // Franken-Mass makes off with it)
+  // Nyarlathotdog makes off with it)
   root.oneTier = (n) => {
     const geo = tiers.geometry.clone();
     const from = tiers.userData.ends[n];
@@ -491,7 +491,7 @@ export class Scenery {
     this.cartGlow.intensity = green && d.sec <= 1 ? 4 + Math.sin(time * 5) * 1.5 : 0;
   }
 
-  // Acid, the Sauerkraut Bomber's and the Franken-Mass's (the Groom, Dec 22: "a bubbling acid pool on
+  // Acid, the Sauerkraut Bomber's and Nyarlathotdog's (the Groom, Dec 22: "a bubbling acid pool on
   // the ground, NOT a glowing ring"): solid, flat and murky, with an uneven
   // edge, and bubbles that swell up through it and pop. No light of its own.
   buildPools() {
@@ -754,7 +754,7 @@ export class Scenery {
       const Z = z / 100;
       const R = r / 100;
       const left = life > 0 ? t / life : 0; // 1 → 0
-      if (code === 1 || code === 6) this.drawPool(n, X, Y, Z, R, (life - t) / 1000, t / 1000); // acid: the bomber's, the Franken-Mass's
+      if (code === 1 || code === 6) this.drawPool(n, X, Y, Z, R, (life - t) / 1000, t / 1000); // acid: the bomber's, Nyarlathotdog's
       else if (code === 3 || code === 4) { // The Don calls a hit.
         slot.safe.visible = true;
         slot.safe.scale.setScalar(code === 3 ? 0.35 : 1);
@@ -799,8 +799,8 @@ export class Scenery {
 
     // the objective marker, floating over the goal
     const g = d.goal;
-    // (not over the Franken-Mass's eyes while they're giving it away: phase 1, rearing; nor in its cutscene, 5)
-    this.marker.visible = !d.explore && Boolean(g) && d.st !== 'intro' && !(d.st === 'franken' && (d.boss?.[3] === 1 || d.boss?.[3] === 5));
+    // (not over Nyarlathotdog's eyes while they're giving it away: phase 1, rearing; nor in its cutscenes, 5 and 6)
+    this.marker.visible = !d.explore && Boolean(g) && d.st !== 'intro' && !(d.st === 'franken' && [1, 5, 6].includes(d.boss?.[3]));
     this.beam.visible = this.marker.visible && d.st !== 'start' && Math.hypot(g[0] - this.game.pos.x, g[2] - this.game.pos.z) > (d.st === 'franken' ? 16 : 5); // (not through the middle of a boss you're fighting)
     if (this.marker.visible && c && g[0] === c[0] / 100 && !this.beam.visible) this.marker.visible = false;
     if (this.marker.visible) {

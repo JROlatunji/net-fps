@@ -14,7 +14,7 @@
 //     every 30 s. (Until Dec 19 also two Sizzles at half health: the Groom
 //     removed Sizzle and the Mustard Sniper.)
 //
-//   The Franken-Mass (Level 1's mini-boss at the Canal Street gate, from
+//   Nyarlathotdog (Level 1's mini-boss at the Canal Street gate, from
 //     Jamal's concept sheet, Dec 21; the fight, Dec 22): it goes for the clean
 //     players. Hit it until it pukes and floods its corner; hotdogs led
 //     through the flood turn green; green ones make it sick, and that's when
@@ -332,7 +332,7 @@ function boss(h, i, ctx, target, dist, sameLevel) {
   return KINDS[BOSS].run;
 }
 
-// The Franken-Mass (Dec 22, the Groom's chase and poison, rough): the clean
+// Nyarlathotdog (Dec 22, the Groom's chase and poison, rough): the clean
 // ones hit it until it pukes and floods its corner; hotdogs led through the
 // flood turn green, and green ones make it sick; it's only really hurt while
 // it's sick. A clean hotdog heals it, whenever it eats one.

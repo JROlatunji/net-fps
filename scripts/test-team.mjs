@@ -92,7 +92,7 @@ for (let n = 1; n <= 16; n++) {
 }
 {
   // No power cut (Jamal, Dec 21): the intro brings no blackout. The cake is
-  // pushed (E held at it) up to the gate, where the Franken-Mass waits; once
+  // pushed (E held at it) up to the gate, where Nyarlathotdog waits; once
   // it's beaten, on to the laundromat
   const w = party(1, 1),
     d = w.dir,
@@ -112,9 +112,11 @@ for (let n = 1; n <= 16; n++) {
   for (let i = 0; i < 6000 && d.stage !== 'regroup'; i++) {
     const boss = d.stage === 'franken' ? w.horde.id.indexOf(d.bossId) : -1;
     clearHorde(w.horde);
-    if (boss >= 0 && d.t > 1) {
-      onEvent(w, { k: 'kill', kind: FRANKEN, id: d.bossId });
-    } else if (boss >= 0) w.horde.on[boss] = 1;
+    if (boss >= 0) w.horde.on[boss] = 1;
+    if (boss >= 0 && d.t > 1 && !cutscene(w)) {
+      damageHotdog(w.horde, boss, 1e9, 0, 0, 0, 0, w.events, 'p0', 'heavy', w.time);
+      onEvent(w, w.events.at(-1));
+    }
     p.c.kd = 0; // (knockdowns wear off in the sim, which this doesn't run: a taxi's would last for ever)
     if (w.cart) move(p, w.cart.x, w.cart.y, w.cart.z);
     w.time += TICK;
@@ -130,7 +132,7 @@ for (let n = 1; n <= 16; n++) {
   assert.equal(w.checkpoint, 2);
 }
 {
-  // The Franken-Mass's cutscene: once a game, everyone held still, nothing
+  // Nyarlathotdog's cutscene: once a game, everyone held still, nothing
   // hurt, the hotdogs all gone under and the boss on the street at the end
   const w = createWorld({ seed: 5, startCp: 9 });
   const p = addPlayer(w, 'p0', undefined, 'groom');
@@ -156,6 +158,20 @@ for (let n = 1; n <= 16; n++) {
   restartDirector(w, 9);
   assert.ok(!cutscene(w));
   assert.equal(w.horde.y[boss()], 0);
+  // and its death: nobody's hurt, it can't be killed twice, and only when it's
+  // under does the street open
+  p.c.hp = 1;
+  for (let j = 0; j < 40; j++) tickWorld(w, TICK), (p.c.hp = 1), (p.c.down = 0);
+  assert.ok(damageHotdog(w.horde, boss(), 1e9, 0, 0, 0, 0, w.events, 'p0', 'heavy', w.time));
+  assert.ok(cutscene(w));
+  assert.ok(!damageHotdog(w.horde, boss(), 1e9, 0, 0, 0, 0, w.events, 'p0', 'heavy', w.time));
+  tickWorld(w, TICK);
+  assert.equal(w.horde.alive, 1);
+  for (t = 0; cutscene(w) && t < 20; t += TICK) tickWorld(w, TICK);
+  assert.ok(t > 9.5 && t < 11, 'its death ran ' + t);
+  assert.equal(p.c.hp, 1);
+  assert.ok(!w.horde.on[boss()]);
+  assert.equal(w.checkpoint, 2);
 }
 // Drive the actual director with scripted player positions and cleared enemies.
 for (const n of [1, 2, 5, 9, 16]) {
@@ -178,7 +194,7 @@ for (const n of [1, 2, 5, 9, 16]) {
     if (d.stage === 'hold') hold++;
     if (d.stage === 'regroup' && d.room === 3) assert.equal(w.gates.subwayGate, 0);
     for (const task of d.tasks) seen.set(task.j, task.p);
-    // (the Franken-Mass can't be hurt until its cutscene's done)
+    // (Nyarlathotdog can't be hurt until its cutscene's done)
     if (d.giant || d.stage === 'boss' || (d.stage === 'franken' && !cutscene(w))) {
       const h = w.horde;
       const k = h.id.indexOf(d.giant || d.bossId);

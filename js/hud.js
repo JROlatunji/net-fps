@@ -324,7 +324,7 @@ export class Hud {
     this.alertTimer = setTimeout(() => this.alertEl.classList.remove('show'), seconds * 1000);
   }
 
-  // The boss bar flashes green as the Franken-Mass heals
+  // The boss bar flashes green as Nyarlathotdog heals
   flashBar() {
     this.$objbar.classList.remove('heal');
     void this.$objbar.offsetWidth;

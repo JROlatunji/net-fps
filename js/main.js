@@ -12,8 +12,8 @@ import { IS_TOUCH, TouchControls } from './touch.js';
 // Test switches on the page URL (for the automated tests in scripts/):
 //   ?bot=1      start solo at once with the test bot playing (js/bot.js)
 //   ?horde=250  keep that many hotdogs alive (the frame-rate test)
-//   ?cp=3       start solo at checkpoint 3 (0 the apartment … 8 before the boss, 9 the Franken-Mass; for playtesting)
-//   ?cp=9&sauced  the Franken-Mass, with you Sauced (else your bot teammates are first)
+//   ?cp=3       start solo at checkpoint 3 (0 the apartment … 8 before the boss, 9 Nyarlathotdog; for playtesting)
+//   ?cp=9&sauced  Nyarlathotdog, with you Sauced (else your bot teammates are first)
 const params = new URLSearchParams(location.search);
 const BOT = params.has('bot');
 const BOT_ROUTE = params.get('route') ?? '';

@@ -25,7 +25,7 @@ import { jobs, tierCount } from './team.js';
 // again. Up to 5 players it's tomato only and half the party, rounded up, ends
 // up Sauced; from 6, tomato and mustard, a third of the party each, rounded
 // down, alternating. Sauce draws Franks of its kind (horde.js). At the gate
-// the Franken-Mass waits. The clean hit it until it pukes and floods its corner,
+// Nyarlathotdog waits. The clean hit it until it pukes and floods its corner,
 // the Sauced drag hotdogs through the flood and feed it the green ones, and
 // everyone hits it while it's sick (specials.js franken). Then the laundromat,
 // where the sauce washes off.
@@ -106,12 +106,12 @@ const CAB_HIT = 430; // the cake's health a cab takes when it hits the cart: thr
 const REACH = 2.6; // m from the cart's middle you can take the handle from
 const SAUCE_STOP = 0.8; // s the cart blowing up on its pusher stops them in their tracks (so they see it)
 const STAND_BREAK = 4; // s with nobody new after the cart reaches a stand
-const FEED = { rate: 0.9, alive: 9 }; // the hotdogs that run to feed the Franken-Mass (a second; at once), for each clean player
+const FEED = { rate: 0.9, alive: 9 }; // the hotdogs that run to feed Nyarlathotdog (a second; at once), for each clean player
 const FRANKEN_HP = 1500; // for each player: about three goes at it while it's sick (Claude's number, NOT approved)
 
 // The sauce checkpoints for a party of n: [{ slot (STANDS), s (m along the run), sauce (1 tomato, 2 mustard) }]
 // (Solo is parked, Jamal, Dec 21: it isn't meant for one player. Alone, there
-// are no stands, and nothing comes to feed the Franken-Mass, so it can still
+// are no stands, and nothing comes to feed Nyarlathotdog, so it can still
 // be played through. Bot teammates are for trying the real thing.)
 export function saucePlan(n) {
   const S = n < 2 ? 0 : n < 6 ? Math.ceil(n / 2) : 2 * Math.floor(n / 3);
@@ -221,7 +221,7 @@ function cheers(world) {
 
 function setGates(world, stage) {
   const [b, c, s, t] = GATES[stage];
-  // (the boards round the Franken-Mass's arena stay up until it's there)
+  // (the boards round Nyarlathotdog's arena stay up until it's there)
   const plaza = ['start', 'walkup', 'intro', 'block'].includes(stage) ? 1 : 0;
   Object.assign(world.gates, { barriers: b, canalGate: c, subwayGate: s, train: t, plaza });
 }
@@ -484,7 +484,7 @@ function pickSpawn(world, list, standing) {
 }
 
 // --- Each tick -----------------------------------------------------------------
-// The Franken-Mass's cutscene (the Groom, Dec 22: "bubble up out of the
+// Nyarlathotdog's cutscene (the Groom, Dec 22: "bubble up out of the
 // ground from an acid pool"). The street bubbles open, hotdogs wade in and
 // sink, its tentacles and eyes come up for a look round, and it bursts out.
 // Everyone's held still and nothing's hurt. Times in s from the start; the
@@ -500,7 +500,24 @@ export const EMERGE = {
   low: -2, // m, peeking
   dogs: [[-5.5, 3], [5.8, 2], [-7, -1], [7.4, -1.5], [-3.6, 6.5], [4.4, 6.2], [-8.5, 3.5], [8.8, 3.5]],
 };
-export const cutscene = (world) => world.dir?.stage === 'franken' && world.horde.mass?.ph === MASS.EMERGE;
+// And its end (the Groom, Dec 22: "Create a death cut scene"), the other way
+// round: it chokes and swells, everything it ate comes back up, and the pool
+// opens under it and takes it down, clawing. Then one tentacle comes back up,
+// feels about for something to hold, and goes too.
+export const DEATH = {
+  pool: 2.9, // m
+  blow: 2.2, // it all comes up
+  limp: 3.5, // and it's empty
+  open: 3.7, // the pool opens
+  sink: 4.5,
+  tip: 6.2, // gone
+  grope: 6.7, // no: one tentacle
+  under: 8.7, // yanked down
+  burp: 9.3,
+  end: 10.2,
+  low: -3.4, // m, all of it under
+};
+export const cutscene = (world) => world.dir?.stage === 'franken' && [MASS.EMERGE, MASS.DYING].includes(world.horde.mass?.ph);
 const smooth = (a) => a * a * (3 - 2 * a);
 
 function emerge(w, d, dt) {
@@ -565,7 +582,40 @@ function emerge(w, d, dt) {
   if (i >= 0) h.y[i] = 0;
   Object.assign(m, newMass());
   d.t = 0;
-  w.events.push({ k: 'title', text: 'The Franken-Mass' });
+  w.events.push({ k: 'title', text: 'Nyarlathotdog' });
+}
+
+function die(w, d, dt) {
+  const h = w.horde;
+  const m = h.mass;
+  const D = DEATH;
+  const i = slotOf(h, d.bossId);
+  const before = m.t;
+  m.t += dt;
+  const T = m.t;
+  const hit = (t) => before < t && T >= t;
+  if (i >= 0) {
+    if (before === 0) m.at = { x: h.x[i], y: h.y[i], z: h.z[i] };
+    h.state[i] = CHASING;
+    // dragged down in heaves, held a moment by its last tentacle, and gone
+    const k = Math.min(1, Math.max(0, (T - D.sink) / (D.tip - D.sink)));
+    const down = k + Math.sin(k * Math.PI * 6) * 0.045;
+    h.y[i] = m.at.y + D.low * down - 5 * smooth(Math.min(1, Math.max(0, (T - D.under) / 0.35)));
+  }
+  const at = m.at ?? FRANKEN_START;
+  const beat = (what) => w.events.push({ k: 'massdie', what, x: at.x, y: at.y ?? 0, z: at.z });
+  if (hit(D.open)) w.hazards.push({ k: 'acid', flood: true, x: at.x, y: at.y ?? 0, z: at.z, r: 0.2, t: 600, life: 600, dps: 0, slow: 0 });
+  const pool = w.hazards.find((z) => z.flood);
+  if (pool) pool.r = D.pool * smooth(Math.min(1, 0.05 + (T - D.open) / 1.1)) * (1 - 0.95 * smooth(Math.min(1, Math.max(0, (T - D.burp) / 0.7))));
+  if (before === 0) beat('choke');
+  for (const what of ['blow', 'limp', 'open', 'sink', 'grope', 'under', 'burp']) if (hit(D[what])) beat(what);
+  if (T < D.end) return;
+  if (i >= 0) removeHotdog(h, i);
+  w.hazards.length = 0;
+  w.events.push({ k: 'title', text: 'Canal Street is open' });
+  say(w, 'mass4');
+  cheers(w);
+  goSafe(w, 2, 'canal');
 }
 
 export function stepDirector(world, dt) {
@@ -695,7 +745,7 @@ const STAGE_STEP = {
       enter(w, 'franken');
     }
   },
-  // The Franken-Mass in the way onto Canal Street, fed by hotdogs running up
+  // Nyarlathotdog in the way onto Canal Street, fed by hotdogs running up
   // the block behind the team (onEvent: its death opens the way)
   franken(w, d, dt, up) {
     if (!w.run?.n || (w.run.jump && w.run.n !== w.players.size)) {
@@ -715,7 +765,7 @@ const STAGE_STEP = {
       const i = slotOf(w.horde, d.bossId);
       if (i >= 0) w.horde.hp[i] = d.bossMax;
     }
-    if (cutscene(w)) return emerge(w, d, dt);
+    if (cutscene(w)) return (w.horde.mass.ph === MASS.DYING ? die : emerge)(w, d, dt);
     massLines(w, d, up);
     feed(w, d, dt, up);
   },
@@ -869,14 +919,13 @@ export function onEvent(world, e) {
     }
     enter(world, 'done');
   } else if (e.k === 'kill' && e.kind === FRANKEN && d.stage === 'franken' && world.cart.hp > 0) {
+    // (the rest of it, once it's done dying: die)
     killAll(world, 'boom');
-    world.events.push({ k: 'title', text: 'Canal Street is open' });
-    say(world, 'mass4');
-    cheers(world);
-    // (a wipe on the way to the laundromat now starts by the gate, not at the Franken-Mass again)
+    world.taxis.length = 0;
+    d.queue.length = 0;
+    // (a wipe on the way to the laundromat now starts by the gate, not at Nyarlathotdog again)
     world.checkpoint = CP_OF.breaker;
     world.savedCake = world.cart.hp;
-    goSafe(world, 2, 'canal');
   } else if (e.k === 'healed' && d.stage === 'franken') {
     // (now and then, not every bite, and never over anything else)
     const quiet = world.time - (d.lastLine ?? -99) > 5;
@@ -1169,7 +1218,7 @@ function stand(w, d, run, op) {
   }
 }
 
-// Grace through the Franken-Mass fight: each step called just before it's
+// Grace through Nyarlathotdog fight: each step called just before it's
 // needed, in full the first time and short after that (the moments that come
 // from its own events are in onEvent)
 function massLines(w, d, up) {
@@ -1197,7 +1246,7 @@ function massLines(w, d, up) {
   }
 }
 
-// The fight's hotdogs, running for the Franken-Mass. While it brawls they come
+// The fight's hotdogs, running for Nyarlathotdog. While it brawls they come
 // up past the Sauced, who gather them; once it's flooded a corner, fewer, and
 // from the far side of the flood (or they'd poison themselves on the way).
 function feed(w, d, dt, up) {
@@ -1411,7 +1460,7 @@ export function packDirector(world) {
     const i = slotOf(world.horde, d.bossId);
     const max = d.bossMax ?? KINDS[d.stage === 'boss' ? BOSS : FRANKEN].hp;
     boss = i >= 0 ? [Math.ceil(world.horde.hp[i]), max, d.stage === 'franken' ? 1 : 0] : [0, max, d.stage === 'franken' ? 1 : 0];
-    // the Franken-Mass: its phase, the corner it's on, the one it's looking at
+    // Nyarlathotdog: its phase, the corner it's on, the one it's looking at
     // (rearing) and the safe one, the one it flooded last, s left, how full its
     // gut is (0 to 1), how far off sick (0 to 1)
     const m = world.horde.mass;

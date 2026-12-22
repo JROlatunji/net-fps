@@ -37,13 +37,13 @@ export const LINES = {
   block1: ['Grace', 'Push the cake up the street. Whoever’s pushing can’t fight, so cover them!', 'determined'],
   jay: ['Cabbie', 'JAYWALKER!'],
   safe2: ['Grace', 'The laundromat’s by the gate. Red door. Go and wash that sauce off.', 'calm'],
-  // the cart run and the Franken-Mass (Dec 21): fired by the director at the
+  // the cart run and Nyarlathotdog (Dec 21): fired by the director at the
   // points named here; each teaches a rule just before it matters
   sauce1: ['Grace', 'Why is the cart rattling? Keep pushing, the checkpoint’s just ahead.', 'shocked'], // nearing the first sauce checkpoint. (Being Sauced is the cart malfunctioning: the Groom, Dec 22)
   sauced: ['Grace', 'The cart’s malfunctioning! Whoever it just hit can’t push any more. Someone clean, take over!', 'panicked'], // the first player Sauced in a run
   turn1: ['Grace', 'See them turn? They’re chasing the sauce. If you’re wearing it, lead them away from the cart!', 'shocked'], // a hotdog first goes for a Sauced player
   mustard1: ['Grace', 'Now it’s mustard! Ketchup hotdogs chase tomato, mustard hotdogs chase mustard.', 'shocked'], // from 6 players, the first time the cart blows mustard
-  mass0: ['Grace', 'Why is the street bubbling?', 'shocked'], // the Franken-Mass's cutscene: the acid opens up, before anything's come out of it
+  mass0: ['Grace', 'Why is the street bubbling?', 'shocked'], // Nyarlathotdog's cutscene: the acid opens up, before anything's come out of it
   mass1: ['Grace', 'It’s made of hotdogs! And it’s blocking Canal Street!', 'shocked'], // it bursts out and roars
   mass2: ['Grace', 'It heals by eating them! Sauced, lead them away, but keep them alive. Everyone clean, hit it in the gut!', 'determined'], // the fight starts
   massPuke: ['Grace', 'Oh no. It’s going to be sick! Get off that corner!', 'panicked'], // the first time it rears up
@@ -128,7 +128,7 @@ export const TIPS = {
   tipPop: ['Grace', 'Bubbles are up! Pop it now, or shake it more. Past ten it blows up in your hand!', 'determined'],
   tipRevive: ['Grace', 'Someone’s down! Stand over them and hold the button to get them up.', 'panicked'],
   tipCake: ['Grace', 'They’re climbing the cake! Get right next to it and pull them off!', 'panicked'],
-  tipAcid: ['Grace', 'You’re standing in acid! Get up on a car!', 'shocked'], // first time the Franken-Mass's flood burns this player
+  tipAcid: ['Grace', 'You’re standing in acid! Get up on a car!', 'shocked'], // first time Nyarlathotdog's flood burns this player
   tipStay: ['Grace', 'The cart won’t push itself. Somebody grab the handle!', 'determined'], // nobody pushing for a while, on the block
 };
 Object.assign(LINES, TIPS);
