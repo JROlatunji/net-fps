@@ -2,6 +2,7 @@ import { scratch, screamWaves, bouquetImpact, beerImpact, wineHeal, swordImpact,
 import { guestRole, roles, champagne } from './party.js';
 import { bladeGlow, clawPose, partyPose, outfit, animateGuest, partyEffect, updateFields } from './party-view.js';
 import { equipment } from './props.js';
+import { RATTLE, sauceBurst } from './sauce-burst.js';
 import { assignment, TEAM_COLOR, jobs, tierCount } from './team.js';
 import { buildBlock } from './nyc.js';
 import { Flyby } from './attract.js';
@@ -1854,6 +1855,41 @@ export class Game {
     this.hud.say(line[0], line[1], line[2], id);
   }
 
+  // The cart malfunctions over whoever was pushing it (sauce-burst.js)
+  cartBlows(e, you) {
+    const av = you ? null : this.remote.get(e.p);
+    if (av) av.cleanTill = this.time + RATTLE + 0.24; // (the sauce lands first, then they're its colour)
+    // (it plays on after the event, so its sounds are placed again each time)
+    const sfx = (...names) => {
+      this.sound.place?.(you ? null : e.x, e.z);
+      for (const n of names) this.sound.sfx(n);
+      this.sound.place?.(null);
+    };
+    const near = Math.hypot(e.x - this.pos.x, e.z - this.pos.z) < 10;
+    sfx('clang');
+    sauceBurst(this, {
+      sauce: e.sauce,
+      at: { x: e.cx ?? e.x, z: e.cz ?? e.z - 1.5 },
+      who: () => (you ? this.pos : this.remote.get(e.p)?.group.position),
+      mine: you,
+      onBlow: () => {
+        sfx('boom', 'squirt');
+        if (near) this.shake = Math.max(this.shake, you ? 0.4 : 0.2);
+      },
+      onHit: () => {
+        const av = this.remote.get(e.p);
+        if (!you) {
+          if (av) av.hurt = 1; // (rocked back by it)
+          return;
+        }
+        this.kick(0.09, 0, 0.04);
+        this.tip('tipSauced');
+        this.hud.title(e.sauce === 2 ? 'Mustard! You’re Sauced' : 'Tomato! You’re Sauced');
+        this.hud.alert((e.sauce === 2 ? 'Mustard' : 'Ketchup') + ' Franks come for you now', 4);
+      },
+    });
+  }
+
   // What happened in the world since the last frame: sounds, chunks, feedback
   handleEvents(ev) {
     if (!ev) return;
@@ -2140,7 +2176,7 @@ export class Game {
         }
         case 'stand':
           this.sound.sfx('checkpoint');
-          this.hud.alert('Sauce stand · checkpoint', 2);
+          this.hud.alert('Checkpoint', 2);
           break;
         case 'cartcrash':
           this.sound.sfx('boom');
@@ -2148,12 +2184,7 @@ export class Game {
           if (Math.hypot(e.x - this.pos.x, e.z - this.pos.z) < 14) this.shake = Math.max(this.shake, 0.35);
           break;
         case 'sauced':
-          if (mine(e)) {
-            this.tip('tipSauced');
-            this.hud.title(e.sauce === 2 ? 'Mustard! You’re Sauced' : 'Tomato! You’re Sauced');
-            this.hud.alert((e.sauce === 2 ? 'Mustard' : 'Ketchup') + ' Franks come for you now', 4);
-          }
-          this.sound.sfx('squirt');
+          this.cartBlows(e, mine(e));
           break;
         case 'washed':
           if (mine(e)) this.hud.alert('Sauce washed off', 2.5);
@@ -2759,8 +2790,10 @@ export class Game {
   poseAvatar(av, e, c, dt) {
     if (av.figure) this.poseCastAvatar(av, e, c, dt);
     // Sauced: their figure goes tomato red or mustard yellow, so everyone can see it
-    if (av.figure && (c?.sauce ?? 0) !== (av.sauce ?? 0)) {
-      av.sauce = c?.sauce ?? 0;
+    // (once the cart's burst has hit them: cartBlows)
+    const sauce = av.cleanTill > this.time ? 0 : (c?.sauce ?? 0);
+    if (av.figure && sauce !== (av.sauce ?? 0)) {
+      av.sauce = sauce;
       sauceFigure(av.figure.root, av.sauce);
     }
   }

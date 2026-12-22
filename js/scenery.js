@@ -577,6 +577,11 @@ export class Scenery {
       e.root.visible = true;
       e.root.position.set(x, c[1] / 100, z);
       e.root.rotation.y = c[3] / 100 + Math.PI / 2; // (its +X along the way it rolls)
+      // malfunctioning (sauce-burst.js): it judders on its wheels, then bucks as it blows
+      const jolt = this.cartRattle ?? 0;
+      e.root.position.x += Math.sin(time * 71) * 0.035 * jolt;
+      e.root.position.y += Math.abs(Math.sin(time * 47)) * 0.07 * jolt;
+      e.root.rotation.z = Math.sin(time * 59) * 0.07 * jolt;
       const rolling = c[6] && this.escortV > 0.1;
       if (rolling) {
         if (e.name !== 'Escort') e.play('Escort', 0, 1, true);

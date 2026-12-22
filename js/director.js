@@ -102,6 +102,7 @@ const LEAN = 0.25; // rad: how far the cart turns into the way it's steered
 const ROAD = 4.2; // m either side of the middle of Broadway the cart can be pushed (the road, between the sidewalks)
 const CAB_HIT = 430; // the cake's health a cab takes when it hits the cart: three tiers
 const REACH = 2.6; // m from the cart's middle you can take the handle from
+const SAUCE_STOP = 0.8; // s the cart blowing up on its pusher stops them in their tracks (so they see it)
 const STAND_BREAK = 4; // s with nobody new after the cart reaches a stand
 const FEED = { rate: 1.4, alive: 14 }; // the hotdogs that run to feed the Franken-Mass (a second; at once), for each clean player
 const FRANKEN_HP = 5000; // for each clean player (STAGE_STEP.franken)
@@ -459,6 +460,7 @@ function pickSpawn(world, list, standing) {
 
 // --- Each tick -----------------------------------------------------------------
 export function stepDirector(world, dt) {
+  for (const p of world.players.values()) if (p.blown > 0) p.blown -= dt;
   const d = world.dir;
   d.t += dt;
   if (d.explore) return;
@@ -947,8 +949,10 @@ function roll(w, dt, up, x, z) {
 function push(w, d, dt, up) {
   const c = w.cart;
   const run = w.run;
+  // (nobody takes it while it's still blowing up on the last one)
+  const jammed = [...w.players.values()].some((p) => p.blown > 0);
   const can = (p) =>
-    !p.c.down && !p.c.held && !(p.c.kd > 0) && !p.sauce && p.c.useHeld &&
+    !jammed && !p.c.down && !p.c.held && !(p.c.kd > 0) && !p.sauce && p.c.useHeld &&
     Math.hypot(p.m.x - c.x, p.m.z - c.z) <= REACH && Math.abs(p.m.y - c.y) < 1.5;
   let op = c.op ? w.players.get(c.op) : null;
   if (op && !can(op)) op = null;
@@ -1005,8 +1009,8 @@ function push(w, d, dt, up) {
   return run.at >= CART_RUN.len - 0.05 && run.next >= run.plan.length;
 }
 
-// Grace on the cart run: the first stand coming up, the first mustard one
-// (from 6 players), and the first time hotdogs turn for someone Sauced
+// Grace on the cart run: the cart rattling as the first checkpoint comes up,
+// and the first time hotdogs turn for someone Sauced
 function cartRunLines(w, d, up) {
   const run = w.run;
   const q = run.plan[run.next];
@@ -1015,10 +1019,6 @@ function cartRunLines(w, d, up) {
       run.saidStand = true;
       say(w, 'sauce1');
     }
-    if (q.sauce === 2 && !run.saidMustard && !run.plan.slice(0, run.next).some((p) => p.sauce === 2)) {
-      run.saidMustard = true;
-      say(w, 'mustard1');
-    }
   }
   if (w.horde.lured && !run.saidTurn && up.some((p) => p.sauce)) {
     run.saidTurn = true;
@@ -1026,7 +1026,8 @@ function cartRunLines(w, d, up) {
   }
 }
 
-// The cart rolls in under a sauce stand: its pusher is Sauced, and it's the checkpoint
+// The cart reaches a stand, the checkpoint, and malfunctions: its sauce blows
+// all over its pusher (drawn by sauce-burst.js)
 function stand(w, d, run, op) {
   const q = run.plan[run.next++];
   run.stand = q.slot;
@@ -1036,12 +1037,16 @@ function stand(w, d, run, op) {
   w.events.push({ k: 'stand', slot: q.slot, sauce: q.sauce, x: w.cart.x, y: 0, z: w.cart.z });
   if (op) {
     op.sauce = q.sauce;
+    op.blown = SAUCE_STOP;
     op.c.pushing = false;
     w.cart.op = null;
-    w.events.push({ k: 'sauced', p: op.id, sauce: q.sauce, x: op.m.x, y: op.m.y, z: op.m.z });
+    w.events.push({ k: 'sauced', p: op.id, sauce: q.sauce, x: op.m.x, y: op.m.y, z: op.m.z, cx: w.cart.x, cz: w.cart.z });
     if (!run.saidSauced) {
       run.saidSauced = true;
       say(w, 'sauced');
+    } else if (q.sauce === 2 && !run.saidMustard) {
+      run.saidMustard = true;
+      say(w, 'mustard1');
     }
   }
 }

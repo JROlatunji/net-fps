@@ -526,6 +526,9 @@ body.touch-playing #hud-revive-meter { top: 22%; }
 #hud-hurt.show { animation: hurt 0.45s ease-out; }
 @keyframes hurt { from { opacity: 1; } to { opacity: 0; } }
 
+/* the cart's sauce hits your eyes (js/sauce-burst.js) */
+#hud-sauce { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+
 #hud-down {
   position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
   background: radial-gradient(transparent 30%, rgba(90, 0, 0, 0.65));

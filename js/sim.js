@@ -308,7 +308,8 @@ export function applyInput(world, id, input) {
   p.skSeen = input.sk; // (the old intro's skip: nothing to skip now)
   p.m.k = ((profiles[p.c.role]?.[1] ?? PLAYER.walk) / PLAYER.walk) * (p.c.slow > 0 ? 0.5 : 1);
   // (pushing the cart: the cart moves you, director.js)
-  p.m.h = p.c.down || p.c.held || p.c.kd > 0 || p.c.pushing ? 1 : 0;
+  // (nor for a moment as it blows up on you: director.js stand)
+  p.m.h = p.c.down || p.c.held || p.c.kd > 0 || p.c.pushing || p.blown > 0 ? 1 : 0;
   // (pushing: where they steer the cart, director.js push)
   if (p.c.pushing) p.c.pushIn = { f: input.f, s: input.s, yaw: input.yaw };
   p.m = stepPlayer(p.m, input);
