@@ -79,7 +79,7 @@ Questions 1–7 (Bruiser, Shieldbearer) answered one by one; the Groom then said
   a push drops it 1.5 s.
 - Link Lasso: 120 HP, throws from 12 m, drags 2 m/s; 6 presses of E (or killing it) frees you.
 - Wiener Dog: 80 HP, pounces from 8 m, pins, 5 dmg/s while pinned; 6 presses of E frees you.
-- Sauerkraut Bomber: 100 HP; bursts near you or when killed: a bubbling acid pool (Dec 22; it was a cloud) 4 m wide, 6 s, 10 dmg/s.
+- Sauerkraut Bomber: 100 HP; bursts near you or when killed: a bubbling acid pool (Dec 22; it was a cloud; the Franken-Mass's spit is drawn the same) 4 m wide, 6 s, 10 dmg/s.
 - Mustard Sniper: 80 HP, rooftops, 2 s laser then 40 dmg and a 1.5 s knockdown (not a down).
 - Sizzle: 1200 HP, fire patches 3 m wide, 5 s, 15 dmg/s; only with the boss (2–3 join halfway).
 - Enemies by section: walk-up Franks only; block adds Foot-longs, Bombers, Wiener Dogs;

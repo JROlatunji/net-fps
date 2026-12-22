@@ -5,7 +5,7 @@ import { TEAM_COLOR, tierCount } from './team.js';
 // level1.js drawn by its kind, the floors, the decor (the statue, the far
 // skyline), the lamps for the section you're in, and what the director moves
 // around: the cart, the taxis, the train and the gates, hazards (the
-// bomber's acid, the Don’s hits, the slam), health pickups, the regular cart guy and his cart out front (the intro: it
+// acid pools, the Don’s hits, the slam), health pickups, the regular cart guy and his cart out front (the intro: it
 // shakes, then glows green), the safe rooms' red doors and the objective
 // marker. Static boxes are
 // merged per material, so the whole level is a few dozen draw calls.
@@ -57,7 +57,7 @@ const LAMP_OFF = 0x23211d;
 const WAVE_SPEED = 25; // m/s: the lamps coming back on, out from the breaker
 const MAX_TAXIS = 6;
 const MAX_HAZARDS = 24;
-const POOL_BUBBLES = 14; // rising at once in a bomber's acid pool
+const POOL_BUBBLES = 14; // rising at once in an acid pool
 const _bubble = new THREE.Object3D();
 
 
@@ -469,7 +469,7 @@ export class Scenery {
     this.cartGlow.intensity = green && d.sec <= 1 ? 4 + Math.sin(time * 5) * 1.5 : 0;
   }
 
-  // The Sauerkraut Bomber's acid (the Groom, Dec 22: "a bubbling acid pool on
+  // Acid, the Sauerkraut Bomber's and the Franken-Mass's (the Groom, Dec 22: "a bubbling acid pool on
   // the ground, NOT a glowing ring"): solid, flat and murky, with an uneven
   // edge, and bubbles that swell up through it and pop. No light of its own.
   buildPools() {
@@ -724,12 +724,7 @@ export class Scenery {
       const Z = z / 100;
       const R = r / 100;
       const left = life > 0 ? t / life : 0; // 1 → 0
-      if (code !== 6) {
-        slot.ring.material.color.set(0xff3020);
-        slot.disc.material.color.set(0xff3020);
-        slot.disc.material.opacity = 0.25;
-      }
-      if (code === 1) this.drawPool(n, X, Y, Z, R, (life - t) / 1000, t / 1000); // the bomber's acid
+      if (code === 1 || code === 6) this.drawPool(n, X, Y, Z, R, (life - t) / 1000, t / 1000); // acid: the bomber's, the Franken-Mass's
       else if (code === 3 || code === 4) { // The Don calls a hit.
         slot.safe.visible = true;
         slot.safe.scale.setScalar(code === 3 ? 0.35 : 1);
@@ -741,16 +736,6 @@ export class Scenery {
         slot.ring.scale.setScalar(R);
         slot.disc.scale.setScalar(R * (1 - left));
         slot.ring.material.opacity = 0.5 + Math.sin(time * 18) * 0.3;
-      } else if (code === 6) { // the Franken-Mass's acid: a burning green puddle
-        slot.disc.visible = slot.ring.visible = true;
-        slot.disc.material.color.set(0x7cff2e);
-        slot.ring.material.color.set(0x7cff2e);
-        slot.disc.position.set(X, Y, Z);
-        slot.ring.position.set(X, Y + 0.01, Z);
-        slot.disc.scale.setScalar(R);
-        slot.ring.scale.setScalar(R);
-        slot.disc.material.opacity = 0.35 * Math.min(1, left * 4) + Math.sin(time * 9 + n) * 0.05;
-        slot.ring.material.opacity = 0.6 * Math.min(1, left * 4);
       } else if (code === 5) { // the slam's shockwave
         slot.ring.visible = true;
         slot.ring.position.set(X, Y, Z);
