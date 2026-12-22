@@ -189,9 +189,10 @@
           <p class="eyebrow">Co-op · up to 16 players</p>
           <h2 class="screen-title">Play with friends</h2>
         </header>
-        <div class="panel-body form">
+        <div class="panel-body form room-body">
           <p class="field-hint">One of you hosts and gets a 4-letter room code. Guests enter it here.</p>
           <button type="button" class="btn btn-primary" data-action="roomHost">Host a game</button>
+          <div class="bots" data-bots="room"></div>
           <label class="field">
             <span class="field-label">Room code</span>
             <input class="input room-code" type="text" name="code" maxlength="4" placeholder="ABCD" autocomplete="off" autocapitalize="characters" spellcheck="false">
@@ -355,7 +356,7 @@
         </div>
         <nav class="menu-list">
           <div id="gift"></div>
-          <div id="bots" hidden></div>
+          <div class="bots" data-bots="pause" hidden></div>
           <button data-action="resume">Resume</button>
           <button data-action="settings">Settings</button>
           <button data-action="controls">Controls</button>

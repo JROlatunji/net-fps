@@ -27,11 +27,12 @@ export const CHARACTERS = [
   ...(PLAYTEST ? [['playtest', 'Playtest Groom']] : []),
 ];
 
-// Bot teammates (js/bot.js BotTeam), testing only: the pause menu of a game
-// this page hosts lists them (tap one to remove it) and adds one as the guest
-// picked from the list. `onChange` runs after each change (main.js saves them).
-export function showBots(team, onChange = () => {}) {
-  const box = document.getElementById('bots');
+// Bot teammates (js/bot.js BotTeam): the screen you host a room from, and the
+// pause menu of a game this page hosts, list them (tap one to remove it) and add one
+// as the guest picked from the list. `where` is the box's data-bots; `onChange`
+// runs after each change (main.js saves them).
+export function showBots(where, team, onChange = () => {}) {
+  const box = document.querySelector(`[data-bots="${where}"]`);
   box.hidden = !team;
   if (!team) return;
   const label = (id) => CHARACTERS.find(([c]) => c === id)?.[1] ?? id;
@@ -71,7 +72,8 @@ export function showBots(team, onChange = () => {}) {
 
 // Screen stack for the menus: push() opens a sub-screen, back() returns to the previous one.
 export class UI {
-  constructor({ game, settings, onSolo, onResume, onQuit, onSettingsChange, onHost, onJoin, browse, onRoomHost, onRoomJoin }) {
+  constructor({ game, settings, onShow, onSolo, onResume, onQuit, onSettingsChange, onHost, onJoin, browse, onRoomHost, onRoomJoin }) {
+    this.onShow = onShow;
     this.root = document.getElementById('menus');
     this.screens = new Map([...this.root.querySelectorAll('.screen')].map((el) => [el.dataset.screen, el]));
     this.stack = [];
@@ -200,6 +202,7 @@ export class UI {
   }
 
   push(name) {
+    this.onShow?.(name);
     this.stack.push(name);
     this.render();
   }

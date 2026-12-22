@@ -4,6 +4,7 @@ import { loadCast } from './cast.js';
 import { Hud } from './hud.js';
 import { Sound } from './audio.js';
 import { CHARACTERS, UI, showBots } from './ui.js';
+import { MAX_BOTS } from './bot.js';
 import { toast } from './toast.js';
 import { NetDebug } from './netdebug.js';
 import { IS_TOUCH, TouchControls } from './touch.js';
@@ -80,8 +81,8 @@ const loadP2p = () => (p2pModule ??= import('./p2p.js').catch((error) => {
 
 const playerName = () => settings.playerName.trim() || 'Player';
 
-// Bot teammates (js/bot.js BotTeam, testing only): the guests picked in the
-// pause menu, kept with the settings, join each game this page hosts
+// Bot teammates (js/bot.js BotTeam): the guests picked where you host a room or in
+// the pause menu, kept with the settings, join each game this page hosts
 const botLabel = (id) => CHARACTERS.find(([c]) => c === id)?.[1] ?? id;
 function restoreBots() {
   if (!game.bots || !Array.isArray(settings.bots)) return;
@@ -93,9 +94,21 @@ function saveBots() {
   saveSettings(settings);
 }
 
+// The saved list, before there's a game: the same shape as BotTeam, for showBots
+const botPicks = {
+  max: MAX_BOTS,
+  get chars() { return Array.isArray(settings.bots) ? settings.bots.filter((c) => CHARACTERS.some(([id]) => id === c)).slice(0, MAX_BOTS) : []; },
+  get size() { return this.chars.length; },
+  get full() { return this.size >= MAX_BOTS; },
+  list() { return this.chars.map((char, id) => ({ id, char })); },
+  add(char) { settings.bots = [...this.chars, char]; },
+  remove(id) { settings.bots = this.chars.filter((_, i) => i !== id); },
+};
+
 const ui = new UI({
   game,
   settings,
+  onShow: (name) => name === 'room' && showBots('room', botPicks, () => saveSettings(settings)),
   onSolo: startSolo,
   onResume: resume,
   onQuit: quitToMenu,
@@ -224,7 +237,7 @@ function pause() {
   game.setActive(false);
   if (session) document.getElementById('pause-mode').textContent = `Co-op · ${session.label}`;
   showRoomCode();
-  showBots(game.bots, saveBots);
+  showBots('pause', game.bots, saveBots);
   ui.show('pause');
 }
 

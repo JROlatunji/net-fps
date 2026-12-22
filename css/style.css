@@ -775,19 +775,25 @@ body.touch-playing #hud-down .down-title { font-size: 48px; }
 
 .controls-head { color: var(--accent); }
 
-/* Bot teammates in the pause menu (js/ui.js showBots): testing only */
+/* Bot teammates, on the room screen and in the pause menu (js/ui.js showBots) */
 .screen[data-screen="pause"] { overflow-y: auto; align-items: safe center; }
-#bots { display: flex; flex-direction: column; gap: 6px; padding: 6px 16px 10px; border-left: 3px solid var(--line-strong); margin-bottom: 6px; }
-#bots[hidden] { display: none; }
+.bots { display: flex; flex-direction: column; gap: 6px; padding: 6px 16px 10px; border-left: 3px solid var(--line-strong); margin-bottom: 6px; }
+.bots[hidden] { display: none; }
 .bots-head { color: var(--muted); font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
 .bots-list { display: flex; flex-wrap: wrap; gap: 6px; }
 .bots-list:empty { display: none; }
-.menu-list .bots-list button { font-size: 15px; padding: 6px 10px; border: 1px solid var(--line-strong); border-radius: 3px; opacity: 1; background: rgba(0, 0, 0, 0.3); }
-.menu-list .bots-list button:hover, .menu-list .bots-list button:focus-visible { padding-left: 10px; border-color: var(--bad); }
+.bots .bots-list button { font-size: 15px; padding: 6px 10px; border: 1px solid var(--line-strong); border-radius: 3px; color: inherit; opacity: 1; background: rgba(0, 0, 0, 0.3); }
+.bots .bots-list button:hover, .bots .bots-list button:focus-visible { padding-left: 10px; border-color: var(--bad); }
 .bots-add.input { height: 38px; font-size: 16px; }
 
 /* A phone held sideways (short screen): smaller menus so they fit */
 @media (max-height: 500px) {
+  /* (hosting on the left, joining on the right: both in reach without scrolling) */
+  .panel-narrow:has(.room-body) { width: min(760px, 100%); max-width: none; }
+  .room-body { display: grid; grid-template-columns: 1fr 1fr; align-content: start; gap: 10px 20px; }
+  .room-body > .field-hint { grid-column: 1 / -1; }
+  .room-body > button, .room-body > .bots { grid-column: 1; }
+  .room-body > .field { grid-column: 2; grid-row: 2 / span 2; }
   .screen { padding: 14px max(24px, env(safe-area-inset-left)) 14px max(24px, env(safe-area-inset-right)); }
   .screen[data-screen="main"] { gap: 16px; }
   .menu-panel { gap: 12px; }
