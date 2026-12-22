@@ -150,6 +150,14 @@ export function buildBlock(scene) {
       m.position.set(x,base+y,z);block.add(m);
     }
   }
+  // What sticks out of the buildings that the sim knows nothing about (awnings,
+  // marquees, hanging signs, fire escapes), as boxes, for the TV's camera to
+  // keep out of (game.js observe). Not the bulbs, rails and wires.
+  const unit=new T.Box3(new T.Vector3(-.5,-.5,-.5),new T.Vector3(.5,.5,.5));
+  block.userData.trim=parts.map(([m])=>unit.clone().applyMatrix4(m)).filter((b)=>{
+    const d=[b.max.x-b.min.x,b.max.y-b.min.y,b.max.z-b.min.z].sort((a,c)=>a-c);
+    return d[1]>.25&&Math.abs(b.min.x)<12;
+  });
   const mesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshBasicMaterial(),parts.length);
   parts.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,new T.Color(c))});
   block.add(mesh);

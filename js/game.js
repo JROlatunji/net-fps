@@ -29,7 +29,7 @@ import { ALT_NAMES, TEST as LOADOUT } from './loadout.js';
 import {
   BRUISER, CHASING, CLIMBING, DUMMY, FRANKEN, FROZEN, HOLDING, KINDS, LEAPING, MASS, PACKED, POISONED, RECOVERING, SHAMBLING, STAGGERED, WINDING, createHorde, spawnHotdog,
 } from './horde.js';
-import { gateOn, setGates, rayWall } from './geo.js';
+import { gateOn, setGates, rayWall, rollTo } from './geo.js';
 import { Scenery } from './scenery.js';
 import { DEATH, EMERGE } from './director.js';
 import { LINES, START2 } from './grace.js';
@@ -148,9 +148,10 @@ const MUSTARD_COLORS = ['#ffe02e', '#ffcc00', '#ffb400', '#f0a000'];
 const FOAM_COLORS = ['#fbf4d8', '#f3e3a1', '#ffffff', '#e9cf78'];
 const MAX_CORPSES = 40; // fallen hotdogs playing their death clip
 const CORPSE_TIME = 2.2; // s: fall, lie there, sink away
-// The TV's camera (observe): how long on someone at least (s), its view, and
-// what counts as being in the thick of it
-const OBSERVER = { hold: 7, fov: 58 };
+// The TV's camera (observe): how long on each person (s; NOT approved), its
+// view, and how clear of walls it keeps (m); then what counts as being in the
+// thick of it
+const OBSERVER = { hold: 10, fov: 58, clear: 0.3, swing: 0.7 }; // (swing: rad/s round someone at most)
 const HEAT = { hit: 0.4, kill: 0.8, hurt: 0.5, down: 2 };
 const ANIM_FPS = 15; // hotdogs and the bottle animate in stiff PS1 steps
 // How the first-person camera moves (docs/GAME.md: "the town looks like a
@@ -184,6 +185,7 @@ const INDOORS = new Set(['floorboards', 'shopfloor']); // (a ceiling overhead: m
 const GAIT = { STILL: 0.3, MOVE: 0.5, HOLD: 0.35 };
 
 const _v = new THREE.Vector3();
+const _w = new THREE.Vector3();
 const _m = new THREE.Matrix4();
 const _m2 = new THREE.Matrix4();
 const _q = new THREE.Quaternion();
@@ -399,7 +401,7 @@ export class Game {
       this.yaw = me.yaw;
       if (this.explore) this.pitch = 0.205;
     }
-    this.obs = session.observer ? { id: null, a: 0, goal: 0, slope: 0.4, slopeGoal: 0.4, dist: 5, shot: 0, think: 0, at: new THREE.Vector3(), ahead: new THREE.Vector3(), heat: new Map(), seen: new Map() } : null;
+    this.obs = session.observer ? { id: null, a: 0, goal: 0, slope: 0.4, slopeGoal: 0.4, dist: 5, shot: 0, think: 0, at: new THREE.Vector3(), head: new THREE.Vector3(), cutAt: 0, ahead: new THREE.Vector3(), heat: new Map(), seen: new Map() } : null;
     document.body.classList.toggle('observer', Boolean(this.obs));
     this.lastSeq = Math.max(0, ...(view['ev:0']?.l ?? []).map((e) => e.seq));
     this.combat = view[`c:${session.myId}`] ?? null;
@@ -1417,14 +1419,17 @@ export class Game {
           if (g.kind === FRANKEN ? r < 12 : r < 7) near += g.kind === FRANKEN ? 4 : 1;
         }
         return Math.min(near, 7) + Math.min(5, o.heat.get(l.id) ?? 0) + (l.c.push ? 4 : 0) - (l.c.down ? 6 : 0) +
-          (l.id === o.id ? 1.5 : Math.min(6, (this.time - (o.seen.get(l.id) ?? -60)) / 10));
+          (this.time - (o.seen.get(l.id) ?? this.time - 60)) / 6; // (however quiet it is round someone, their turn comes)
       };
       const due = !now || o.shot > (now.c.down ? 2 : OBSERVER.hold);
       if (due) {
-        const best = list.map((l) => [score(l), l]).sort((a, b) => b[0] - a[0])[0][1];
+        // (always on to someone else, if there's anyone else)
+        const others = list.filter((l) => l !== now);
+        const best = (others.length ? others : list).map((l) => [score(l), l]).sort((a, b) => b[0] - a[0])[0][1];
         if (best !== now) {
-          // (somebody close by: the camera moves over to them; else it cuts)
-          cut = !now || best.p.distanceTo(now.p) > 7;
+          // (somebody close by, with nothing in the way: the camera moves over to them; else it cuts)
+          const far = now ? best.p.distanceTo(now.p) : Infinity;
+          cut = far > 7 || rollTo(now.p.x, now.p.y + 1.4, now.p.z, best.p.x, best.p.y + 1.4, best.p.z, OBSERVER.clear) < far - 0.2;
           now = best;
           o.id = now.id;
           o.shot = 0;
@@ -1459,44 +1464,83 @@ export class Game {
     const far = Math.hypot(ax, az);
     const want = Math.min(8.5, 4.4 + spread * 0.5 + (boss ? 2.5 : 0));
     cut ||= at.distanceTo(o.at) > 8;
-    const eye = at.y + 1.3;
-    const room = (a, slope, reach) => Math.max(0.6, rayWall(at.x, eye, at.z, Math.sin(a), slope, Math.cos(a), reach + 0.4) - 0.4);
+    // The camera hangs on a line from their head, and stops short of anything on
+    // it: walls, and the awnings, marquees and signs the sim doesn't have. So
+    // it's never inside anything, and there's never a wall between it and them.
+    const trim = this.trimNear(now.p, want + 8);
+    const head = _w.set(now.p.x, now.p.y + 1.4, now.p.z);
+    const [hx, hy, hz] = [head.x, head.y, head.z];
+    // where it would go, from the middle of the group at `mid`
+    const spot = (mid, a, slope) => {
+      const run = want / Math.hypot(1, slope);
+      return [mid.x + Math.sin(a) * run, mid.y + 1.3 + slope * run, mid.z + Math.cos(a) * run];
+    };
     const turn = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
-    if (cut || o.think === 0.3) {
+    const pick = () => {
       const ideal = Math.atan2(-ax, -az);
       let most = -Infinity;
-      for (let i = 0; i < 16; i++) {
-        const a = ideal + (i / 16) * TAU;
-        for (const slope of [0.4, 0.1]) {
+      let back = 0;
+      const [was, wasSlope] = [o.goal, o.slopeGoal];
+      // (the angle it's got first: it only leaves that for one that's plainly better)
+      for (let i = cut ? 0 : -1; i < 16; i++) {
+        const a = i < 0 ? was : ideal + (i / 16) * TAU;
+        for (const slope of i < 0 ? [wasSlope] : [0.4, 0.1]) {
+          const [x, y, z] = spot(at, a, slope);
+          const len = Math.hypot(x - hx, y - hy, z - hz);
+          const got = Math.min(want, rollTo(hx, hy, hz, x, y, z, OBSERVER.clear, trim));
+          const g = Math.min(1, got / len);
           // (and nothing close to the lens on either side, so half the picture isn't a wall)
-          const back = room(a, slope, want);
-          const run = back / Math.hypot(1, slope);
-          const side = (b) => rayWall(at.x + Math.sin(a) * run, eye + slope * run, at.z + Math.cos(a) * run, -Math.sin(a + b), -slope * 0.6, -Math.cos(a + b), want);
-          // (and with whoever it's on in sight, not behind a corner)
-          const [lx, ly, lz] = [at.x + Math.sin(a) * run - now.p.x, eye + slope * run - now.p.y - 1.2, at.z + Math.cos(a) * run - now.p.z];
-          const off = Math.hypot(lx, ly, lz);
-          const hidden = rayWall(now.p.x, now.p.y + 1.2, now.p.z, lx, ly, lz, off) < off - 0.1 ? 3 : 0;
-          const s = (3 * back + 1.2 * Math.min(side(-0.45), side(0.45)) + 0.6 * Math.min(side(-0.75), side(0.75))) / want - Math.abs(turn(a, ideal)) * 0.6 - (cut ? 0 : Math.abs(turn(a, o.goal)) * 0.5) - (slope < 0.2 ? 0.3 : 0) - hidden;
-          if (s > most) [most, o.goal, o.slopeGoal] = [s, a, slope];
+          const side = (b) => rayWall(hx + (x - hx) * g, hy + (y - hy) * g, hz + (z - hz) * g, -Math.sin(a + b), -slope * 0.6, -Math.cos(a + b), want);
+          const s = (3 * got + 1.2 * Math.min(side(-0.45), side(0.45)) + 0.6 * Math.min(side(-0.75), side(0.75))) / want - Math.abs(turn(a, ideal)) * 0.6 - (cut || i < 0 ? 0 : 0.5 + Math.abs(turn(a, was)) * 0.6) - (slope < 0.2 ? 0.3 : 0);
+          if (s > most) [most, back, o.goal, o.slopeGoal] = [s, got, a, slope];
         }
       }
-    }
+      return back;
+    };
+    // (squeezed up against them with room elsewhere: cut there)
+    if (cut || o.think === 0.3) if (pick() > 3 && o.dist < 1.8 && this.time - o.cutAt > 1.5) cut = true;
     const k = (rate) => (cut ? 1 : 1 - Math.exp(-rate * dt));
-    o.a += turn(o.goal, o.a) * k(1.4);
+    // (round them no faster than a person could walk it)
+    const swing = turn(o.goal, o.a) * k(1.4);
+    o.a += cut ? swing : Math.max(-OBSERVER.swing * dt, Math.min(OBSERVER.swing * dt, swing));
     o.slope += (o.slopeGoal - o.slope) * k(1.4);
     o.at.lerp(at, k(4));
     o.ahead.lerp(_v.set((ax / far) * Math.min(2, far * 0.4), 0, (az / far) * Math.min(2, far * 0.4)), k(2));
-    // (in at once when a wall's in the way, back out slowly)
-    const reach = room(o.a, o.slope, want);
+    // (the line's end follows their head, unless a corner's come between the two)
+    o.head.lerp(head, k(8));
+    const lag = o.head.distanceTo(head);
+    if (lag > 0.05 && rollTo(hx, hy, hz, o.head.x, o.head.y, o.head.z, OBSERVER.clear, trim) < lag - 0.01) o.head.copy(head);
+    const line = () => {
+      const [x, y, z] = spot(o.at, o.a, o.slope);
+      return [x, y, z, Math.hypot(x - o.head.x, y - o.head.y, z - o.head.z) || 1, rollTo(o.head.x, o.head.y, o.head.z, x, y, z, OBSERVER.clear, trim)];
+    };
+    let [x, y, z, len, reach] = line();
+    // (something's come between: cut to a clear side of them, if there is one, rather than lurch in)
+    if (!cut && reach < o.dist - 1.2 && this.time - o.cutAt > 1.5) {
+      cut = true;
+      if (pick() > reach + 1) {
+        [o.a, o.slope] = [o.goal, o.slopeGoal];
+        [x, y, z, len, reach] = line();
+        o.dist = reach;
+      } else cut = false;
+    }
+    if (cut) o.cutAt = this.time;
+    // (in at once when something's in the way, back out slowly)
     o.dist = reach < o.dist ? reach : o.dist + (reach - o.dist) * k(1.5);
-    const run = o.dist / Math.hypot(1, o.slope);
     const q = Math.min(1, (this.shake = Math.max(0, this.shake - dt)) / 0.3) ** 2 * 0.06 * this.motion;
-    cam.position.set(o.at.x + Math.sin(o.a) * run + q * Math.sin(this.time * 37), o.at.y + 1.3 + o.slope * run + q * Math.sin(this.time * 43), o.at.z + Math.cos(o.a) * run);
+    cam.position.set(x - o.head.x, y - o.head.y, z - o.head.z).multiplyScalar(o.dist / len).add(o.head);
+    cam.position.x += q * Math.sin(this.time * 37);
+    cam.position.y += q * Math.sin(this.time * 43);
     cam.lookAt(o.at.x + o.ahead.x, o.at.y + (boss ? 1.6 : 1.1), o.at.z + o.ahead.z);
     this.stackNames(dt);
     // (what's heard, and how near a blast is, goes by where it's filming)
     this.pos.copy(o.at);
     this.yaw = o.a;
+  }
+
+  // What sticks out of the buildings within r of someone (nyc.js trim)
+  trimNear(p, r) {
+    return (this.city.userData.trim ?? []).filter((b) => b.min.x < p.x + r && b.max.x > p.x - r && b.min.z < p.z + r && b.max.z > p.z - r && b.min.y < p.y + r);
   }
 
   // The TV's name tags: bigger further off, so they can be read across a room,

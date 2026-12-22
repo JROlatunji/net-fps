@@ -151,3 +151,27 @@ export function rayWall(ox, oy, oz, dx, dy, dz, range) {
 
 export const boxes = () => BOXES;
 export const pits = () => PITS;
+
+// Is anything solid within r of the point (the ground too)? `more`: boxes the
+// sim doesn't know about, to count as solid as well
+export function snug(x, y, z, r, more = []) {
+  if (y < groundBase(x, z) + r) return true;
+  let hit = false;
+  const meets = (b) => y > b.min.y - r && y < b.max.y + r && x > b.min.x - r && x < b.max.x + r && z > b.min.z - r && z < b.max.z + r;
+  eachBox(x - r, z - r, x + r, z + r, (b) => meets(b) && (hit = true));
+  return hit || more.some(meets);
+}
+
+// How far a ball of radius r gets from one point toward another before it
+// touches something (m; the whole way if nothing's there)
+export function rollTo(ax, ay, az, bx, by, bz, r, more) {
+  const len = Math.hypot(bx - ax, by - ay, bz - az);
+  const step = 0.12;
+  let got = 0;
+  for (let d = step; ; d += step) {
+    const k = Math.min(1, d / (len || 1));
+    if (snug(ax + (bx - ax) * k, ay + (by - ay) * k, az + (bz - az) * k, r, more)) return got;
+    got = Math.min(d, len);
+    if (k >= 1) return len;
+  }
+}
