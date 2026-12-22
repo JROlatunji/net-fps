@@ -30,13 +30,8 @@ export const WIENER = 5;
 export const BOMBER = 6;
 export const BOSS = 9;
 export const DUMMY = 10;
-// The cart run (Level 1's first beat, Jamal, Dec 21): Franks topped with
-// ketchup or mustard, drawn to players Sauced with theirs, and Shub-Dogoth
-export const KETCHUP = 11;
-export const MUSTARD = 12;
 export const FRANKEN = 13; // Shub-Dogoth (it was the Franken-Mass until Dec 22; the code still says franken and mass)
-export const isFrank = (kind) => kind === FRANK || kind === KETCHUP || kind === MUSTARD;
-export const SAUCE_PULL = 12; // m: a Sauced player draws Franks of their sauce from this close
+export const SAUCE_PULL = 12; // m: in Shub-Dogoth's fight, a Sauced player draws Franks from this close
 export const KINDS = [
   { name: 'Frank', hp: 100, run: 6, reach: 1.2, dmg: 8, windup: 0.45, radius: 0.32, height: 1.8 },
   null, // (the Foot-long)
@@ -52,8 +47,8 @@ export const KINDS = [
   { name: 'The Dog Father', hp: 6000, run: 2.5, reach: 3, dmg: 20, windup: 0.6, radius: 0.9, height: 3.6, boss: true },
   // (ten Franks' worth: it breaks, then comes back where it stood after DUMMY_RESPAWN)
   { name: 'Dummy', hp: 1000, run: 0, reach: 0, dmg: 0, windup: 1, radius: 0.35, height: 1.8 },
-  { name: 'Ketchup Frank', hp: 100, run: 6, reach: 1.2, dmg: 8, windup: 0.45, radius: 0.32, height: 1.8 },
-  { name: 'Mustard Frank', hp: 100, run: 6, reach: 1.2, dmg: 8, windup: 0.45, radius: 0.32, height: 1.8 },
+  null, // (the Ketchup Frank)
+  null, // (the Mustard Frank)
   // the mini-boss at the Canal Street gate: eats hotdogs (never players), +150 each
   { name: 'Shub-Dogoth', hp: 850, run: 2.2, reach: 4.5, dmg: 25, windup: 0.7, radius: 1.1, height: 3.2, boss: true },
 ];
@@ -372,7 +367,7 @@ export function rayHotdog(h, ox, oy, oz, dx, dy, dz, range) {
 export function stepHorde(h, ctx) {
   const { players, dt, events } = ctx;
   h.clock += dt;
-  h.lured = false; // (any hotdog drawn by sauce this tick: Grace's line, director.js)
+  h.lured = false; // (any hotdog drawn by sauce this tick: scripts/test-cartrun.mjs)
   buildGrid(h, ctx.bounds);
   const [minX, maxX, minZ, maxZ] = ctx.bounds;
   // attack slots: only so many hotdogs wind up on one player at once (the rest wait their turn)
@@ -424,12 +419,11 @@ export function stepHorde(h, ctx) {
     let target = null;
     let best = Infinity;
     let tid = '';
-    // sauce first: a Frank goes for a Sauced player of its sauce within
+    // sauce first, in Shub-Dogoth's fight: a Frank goes for a Sauced player within
     // SAUCE_PULL, over the cart, Shub-Dogoth and everyone else
-    const lure = isFrank(kind) && h.tgt[i] !== 2 ? (kind === KETCHUP ? 1 : kind === MUSTARD ? 2 : (ctx.plainLure ?? 0)) : 0;
-    if (lure) {
+    if (ctx.sauced && kind === FRANK && h.tgt[i] !== 2) {
       for (const p of players) {
-        if (p.down || p.sauce !== lure) continue;
+        if (p.down || !p.sauce) continue;
         const d = Math.hypot(p.x - h.x[i], (p.y - h.y[i]) * 2, p.z - h.z[i]);
         if (d < SAUCE_PULL && d < best) {
           best = d;
@@ -448,7 +442,7 @@ export function stepHorde(h, ctx) {
       target = ctx.cart;
       tid = 'cart';
       // Cling to a passing cart until pulled off, killed or staggered.
-      if(isFrank(kind) && h.state[i]!==STAGGERED && Math.abs(h.y[i]-target.y)<1.3 &&
+      if(kind === FRANK && h.state[i]!==STAGGERED && Math.abs(h.y[i]-target.y)<1.3 &&
           Math.hypot(h.x[i]-target.x,h.z[i]-target.z)<2.25) {
         h.tgt[i]=2;
         h.x[i]=target.x+Math.cos(i*2.4)*.86;

@@ -220,7 +220,7 @@ const LIFE = 4.2; // s, the last of the drips and splats gone
 const GLOBS = 54; // thrown at the player: they splash off
 const STRAY = 26; // thrown wide: they land as splats on the road
 const DRIPS = 30; // run off the player afterwards
-const COLORS = [null, ['#d3200f', '#a5140a', '#ee4a26'], ['#f0c018', '#c9930c', '#ffdc4e']];
+const COLORS = ['#d3200f', '#a5140a', '#ee4a26'];
 
 const _o = new T.Object3D();
 const _c = new T.Color();
@@ -228,13 +228,12 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 
 // at: { x, z } the cart; who(): where the player is now ({ x, y, z }) or null;
 // mine: it's you; onBlow, onHit: called once each
-export function sauceBurst(game, { sauce, at, who, mine, onBlow, onHit }) {
-  const colors = COLORS[sauce] ?? COLORS[1];
+export function sauceBurst(game, { at, who, mine, onBlow, onHit }) {
   const geometry = new T.IcosahedronGeometry(1, 0);
   const material = game.lambert({ color: 0xffffff });
   const mesh = new T.InstancedMesh(geometry, material, GLOBS + STRAY + DRIPS);
   mesh.frustumCulled = false;
-  for (let i = 0; i < mesh.count; i++) mesh.setColorAt(i, _c.set(colors[i % 3]));
+  for (let i = 0; i < mesh.count; i++) mesh.setColorAt(i, _c.set(COLORS[i % 3]));
   game.scene.add(mesh);
 
   const globs = Array.from({ length: GLOBS }, () => ({
@@ -289,7 +288,7 @@ export function sauceBurst(game, { sauce, at, who, mine, onBlow, onHit }) {
     }
     if (!hit && t >= HIT) {
       hit = true;
-      if (mine) screen = screenSauce(colors);
+      if (mine) screen = screenSauce(COLORS);
       onHit?.();
     }
     screen?.draw(t - HIT);

@@ -43,12 +43,10 @@ export const LINES = {
   // points named here; each teaches a rule just before it matters
   sauce1: ['Grace', 'Why is the cart rattling? Keep pushing, the checkpoint’s just ahead.', 'shocked'], // nearing the first sauce checkpoint. (Being Sauced is the cart malfunctioning: the Groom, Dec 22)
   sauced: ['Grace', 'The cart’s malfunctioning! Whoever it just hit can’t push any more. Someone clean, take over!', 'panicked'], // the first player Sauced in a run
-  turn1: ['Grace', 'See them turn? They’re chasing the sauce. If you’re wearing it, lead them away from the cart!', 'shocked'], // a hotdog first goes for a Sauced player
-  mustard1: ['Grace', 'Now it’s mustard! Ketchup hotdogs chase tomato, mustard hotdogs chase mustard.', 'shocked'], // from 6 players, the first time the cart blows mustard
   mass0: ['Grace', 'Why is the street bubbling? Get my cake off there!', 'panicked'], // Shub-Dogoth's cutscene: the acid opens up, before anything's come out of it
   mass1: ['Grace', 'No. No, no, no! It ate my cake! It ate my whole wedding cake!', 'shocked'], // it's thrown the cart away and swallowed the cake
   mass1b: ['Grace', 'No. No, no, no! That was the last of my wedding cake!', 'shocked'], // the same, when there wasn't much left of it
-  mass2: ['Grace', 'It heals by eating them! Sauced, lead them away, but keep them alive. Everyone clean, hit it in the gut!', 'determined'], // the fight starts
+  mass2: ['Grace', 'Now they’re chasing the sauce! Sauced, lead them away, it heals by eating them! Everyone clean, hit it in the gut!', 'determined'], // the fight starts, and sauce draws hotdogs from here on (the Groom, Dec 22)
   massPuke: ['Grace', 'Oh no. It’s going to be sick! Get off that corner!', 'panicked'], // the first time it rears up
   massAcid: ['Grace', 'Acid’s good for it! Keep the hotdogs out. Grab a mustard bottle and throw it in that pool!', 'determined'], // the first flood
   massMustard: ['Grace', 'Mustard makes it sick! Sauced, drag your hotdogs through the yellow. Everyone clean, lure it away from that pool!', 'determined'], // the first pool turned to mustard
@@ -70,7 +68,7 @@ export const LINES = {
   massHungry: ['Grace', 'It’s starving! Feed it something yellow, or it’ll find its own dinner!', 'panicked'], // about 10 s before it eats a bit of itself
   massSelf: ['Grace', 'It’s eating itself?! And it’s healing! Feed it yellow next time!', 'angry'], // it wasn't fed in time
   mass3: ['Grace', 'That one wasn’t yellow! It’s healing. Sauced, keep them back!', 'angry'], // it eats a plain hotdog (now and then)
-  massDown: ['Grace', 'All our Sauced are down! Get them up, or nobody can feed it.', 'panicked'], // a whole sauce group is down during the fight
+  massDown: ['Grace', 'All our Sauced are down! Get them up, or nobody can feed it.', 'panicked'], // all the Sauced are down during the fight
   // the safe corner, only when everyone clean is a bot (playtesting alone); by level1.js CORNERS
   massTo0: ['Grace', 'Laundromat! Go to the laundromat!', 'panicked'],
   massTo1: ['Grace', 'Bodega! Go to the bodega!', 'panicked'],

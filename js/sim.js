@@ -17,7 +17,7 @@ import { profiles } from './party.js';
 import { BOTTLES, CHECKPOINTS, GATE_NAMES, PICKUPS, PLAYER_START, SOLID, TEST_SPOT } from './level1.js';
 import { boxes, eachBox, groundBase, setGates } from './geo.js';
 import { syncGates } from './nav.js';
-import { KINDS, BOMBER, MASS, MAX_HORDE, clearHorde, createHorde, damageHotdog, isFrank, packHorde, stepHorde } from './horde.js';
+import { KINDS, BOMBER, MASS, MAX_HORDE, clearHorde, createHorde, damageHotdog, FRANK, packHorde, stepHorde } from './horde.js';
 import { FRANKEN_MOVES, burst } from './specials.js';
 import { stepFields, createCombat, hurtPlayer, packCombat, stepCombat } from './combat.js';
 import { TEST } from './loadout.js';
@@ -385,7 +385,7 @@ export function tickWorld(world, dt) {
     party: party(world),
     feed,
     frankenMax: world.dir.bossMax,
-    plainLure: world.run && world.run.n < 6 ? 1 : 0, // (up to 5 players: tomato draws every Frank)
+    sauced: world.dir.stage === 'franken', // (sauce draws nothing till the boss fight: the Groom, Dec 22)
     readable: world.readable,
     players: targets,
     cart: cartTarget,
@@ -534,7 +534,7 @@ function stepHazards(world, dt) {
 // mustard sticks: acid doesn't turn a yellow one back
 function soak(h, z, what) {
   for (let i = 0; i < h.used; i++) {
-    if (!h.on[i] || !isFrank(h.kind[i]) || Math.abs(h.y[i] - z.y) >= 0.6 || Math.hypot(h.x[i] - z.x, h.z[i] - z.z) >= z.r - 0.3) continue;
+    if (!h.on[i] || h.kind[i] !== FRANK || Math.abs(h.y[i] - z.y) >= 0.6 || Math.hypot(h.x[i] - z.x, h.z[i] - z.z) >= z.r - 0.3) continue;
     if (what === 1 && h.pois[i] > 0 && h.soak[i] === 2) continue;
     h.pois[i] = FRANKEN_MOVES.soak;
     h.soak[i] = what;

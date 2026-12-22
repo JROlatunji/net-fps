@@ -22,10 +22,9 @@ import { jobs, tierCount } from './team.js';
 // handle to push it and can't swing while they do. Sauce stands along the
 // block (level1.js STANDS) are its safe houses and checkpoints: rolling the
 // cart under one douses its pusher in that stand's sauce, and they can't push
-// again. Up to 5 players it's tomato only and half the party, rounded up, ends
-// up Sauced; from 6, tomato and mustard, a third of the party each, rounded
-// down, alternating. Sauce draws Franks of its kind (horde.js). At the gate
-// Shub-Dogoth waits. The clean hit it until it pukes and floods its corner,
+// again. Up to 5 players, half the party, rounded up, ends up Sauced; from 6,
+// two thirds. (The cart's mustard was cut: the Groom, Dec 22.) At the gate Shub-Dogoth waits, and from there on sauce
+// draws Franks (horde.js). The clean hit it until it pukes and floods its corner,
 // the Sauced drag hotdogs through the flood and feed it the green ones, and
 // everyone hits it while it's sick (specials.js franken). Then the laundromat,
 // where the sauce washes off.
@@ -54,7 +53,7 @@ import {
 } from './level1.js';
 import { KIT } from './combat.js';
 import {
-  BOMBER, BOSS, BRUISER, CHASING, DUMMY, FRANK, FRANKEN, KETCHUP, KINDS, LASSO, MASS, MUSTARD, SHIELD, WIENER,
+  BOMBER, BOSS, BRUISER, CHASING, DUMMY, FRANK, FRANKEN, KINDS, LASSO, MASS, SHIELD, WIENER,
   clearHorde, damageHotdog, removeHotdog, spawnHotdog,
 } from './horde.js';
 import { FRANKEN_MOVES, enough, newMass, resetSpecials } from './specials.js';
@@ -112,7 +111,7 @@ const STAND_BREAK = 4; // s with nobody new after the cart reaches a stand
 const FEED = { rate: 0.9, alive: 7 }; // the hotdogs that run to feed Shub-Dogoth (a second; at once), for each clean player
 const FRANKEN_HP = 1250; // for each player: about three goes at it while it's sick (Claude's number, NOT approved)
 
-// The sauce checkpoints for a party of n: [{ slot (STANDS), s (m along the run), sauce (1 tomato, 2 mustard) }]
+// The sauce checkpoints for a party of n: [{ slot (STANDS), s (m along the run) }]
 // (Solo is parked, Jamal, Dec 21: it isn't meant for one player. Alone, there
 // are no stands, and nothing comes to feed Shub-Dogoth, so it can still
 // be played through. Bot teammates are for trying the real thing.)
@@ -121,7 +120,7 @@ export function saucePlan(n) {
   const plan = [];
   for (let j = 1; j <= S; j++) {
     const slot = Math.max(0, Math.min(9, Math.round((10 * j) / S) - 1));
-    plan.push({ slot, s: STANDS[slot].s, sauce: n < 6 || j % 2 ? 1 : 2 });
+    plan.push({ slot, s: STANDS[slot].s });
   }
   return plan;
 }
@@ -464,12 +463,7 @@ function cart(x, y, z, live) {
 }
 
 const HEAVY_SHARE = 1 / 16; // (a quarter, as the Foot-longs were, until the Groom's call on Dec 19)
-// (from 6 players, on the cart run, every Frank wears ketchup or mustard)
-const topped = (world) => world.run?.n >= 6 && (pool(world.dir) === 'block' || pool(world.dir) === 'franken');
-const pickFrank = (world) => {
-  if (HEAVIES.has(pool(world.dir)) && world.rand() < HEAVY_SHARE) return BRUISER;
-  return topped(world) ? (world.rand() < 0.5 ? KETCHUP : MUSTARD) : FRANK;
-};
+const pickFrank = (world) => (HEAVIES.has(pool(world.dir)) && world.rand() < HEAVY_SHARE ? BRUISER : FRANK);
 
 // A spawn point from the list, ideally 12–70 m from the nearest player and out of their sight
 function pickSpawn(world, list, standing) {
@@ -758,7 +752,7 @@ const STAGE_STEP = {
   block(w, d, dt, up) {
     if (!w.run?.n) w.run = newRun(w); // (started here: ?cp=1)
     if (d.t > 1) tell(w, 'block1');
-    cartRunLines(w, d, up);
+    cartRunLines(w);
     generic(w, d, dt, up, CART_SHARE);
     roofWaves(w, d, up);
     if (push(w, d, dt, up)) {
@@ -776,7 +770,7 @@ const STAGE_STEP = {
       w.run.at = CART_RUN.len;
       const bot = (p) => (p.id.startsWith('bot') ? 0 : 1);
       const ps = [...w.players.values()].sort((a, b) => (w.saucedFirst ? bot(b) - bot(a) : bot(a) - bot(b)));
-      ps.forEach((p, j) => (p.sauce = w.run.plan[j]?.sauce ?? 0));
+      ps.forEach((p, j) => (p.sauce = w.run.plan[j] ? 1 : 0));
       w.run.next = w.run.plan.length;
       d.sized = false;
     }
@@ -1266,9 +1260,8 @@ function push(w, d, dt, up) {
   return run.at >= CART_RUN.len - 0.05 && run.next >= run.plan.length;
 }
 
-// Grace on the cart run: the cart rattling as the first checkpoint comes up,
-// and the first time hotdogs turn for someone Sauced
-function cartRunLines(w, d, up) {
+// Grace on the cart run: the cart rattling as the first checkpoint comes up
+function cartRunLines(w) {
   const run = w.run;
   const q = run.plan[run.next];
   if (q && Math.min(CART_RUN.len, q.s) - run.at < 10) {
@@ -1276,10 +1269,6 @@ function cartRunLines(w, d, up) {
       run.saidStand = true;
       say(w, 'sauce1');
     }
-  }
-  if (w.horde.lured && !run.saidTurn && w.time - (d.lastLine ?? -99) > 4.5 && up.some((p) => p.sauce)) {
-    run.saidTurn = true;
-    say(w, 'turn1');
   }
 }
 
@@ -1293,19 +1282,16 @@ function stand(w, d, run, op) {
   if (cartIn(run.standX, w.cart.z)) run.standX *= -1; // (back on the sidewalk, out of the cabs' way)
   w.savedCake = w.cart.hp;
   d.cheers = Math.max(d.cheers, STAND_BREAK);
-  w.events.push({ k: 'stand', slot: q.slot, sauce: q.sauce, x: w.cart.x, y: 0, z: w.cart.z });
+  w.events.push({ k: 'stand', slot: q.slot, x: w.cart.x, y: 0, z: w.cart.z });
   if (op) {
-    op.sauce = q.sauce;
+    op.sauce = 1;
     op.blown = SAUCE_STOP;
     op.c.pushing = false;
     w.cart.op = null;
-    w.events.push({ k: 'sauced', p: op.id, sauce: q.sauce, x: op.m.x, y: op.m.y, z: op.m.z, cx: w.cart.x, cz: w.cart.z });
+    w.events.push({ k: 'sauced', p: op.id, x: op.m.x, y: op.m.y, z: op.m.z, cx: w.cart.x, cz: w.cart.z });
     if (!run.saidSauced) {
       run.saidSauced = true;
       say(w, 'sauced');
-    } else if (q.sauce === 2 && !run.saidMustard) {
-      run.saidMustard = true;
-      say(w, 'mustard1');
     }
   }
 }
@@ -1328,11 +1314,8 @@ function massLines(w, d, up) {
     return;
   }
   if (d.t > 0.8) once(w, 'mass2');
-  // a whole sauce group down: nobody to bring it anything
-  for (const sauce of [1, 2]) {
-    const group = up.length ? [...w.players.values()].filter((p) => p.sauce === sauce) : [];
-    if (quiet && group.length && group.every((p) => p.c.down) && ago('massDown') > 30) say(w, 'massDown');
-  }
+  // all the Sauced down: nobody to bring it anything
+  if (quiet && up.length && !up.some((p) => p.sauce) && ago('massDown') > 30) say(w, 'massDown');
   if (!quiet) return;
   if (m.ph === MASS.BRAWL && m.round === 2) return once(w, d.said.has('massRally') || !d.said.has('massSick') || hp < d.bossMax * 0.3 ? 'massEyes' : 'massRally');
   if (m.ph === MASS.BRAWL && m.round === 3) once(w, 'massTrick');
@@ -1364,7 +1347,6 @@ function feed(w, d, dt, up) {
   while (d.feedAcc >= 1) {
     d.feedAcc -= 1;
     if (w.horde.alive + d.queue.length >= want) break;
-    const kind = w.run?.n >= 6 ? ((d.feedN = (d.feedN ?? 0) + 1) % 2 ? KETCHUP : MUSTARD) : FRANK;
     const boss = { x: w.horde.x[i], z: w.horde.z[i] };
     const far = (s, p) => Math.hypot(s.x - p.x, s.z - p.z);
     const sauced = up.filter((p) => p.sauce);
@@ -1374,7 +1356,7 @@ function feed(w, d, dt, up) {
       .map((s) => ({ s, k: loose ? -far(s, m.flood) : far(s, by) }))
       .sort((a, b) => a.k - b.k);
     if (!list.length) break;
-    d.queue.push({ kind, at: list[Math.floor(w.rand() * Math.min(2, list.length))].s, aggro: true, tgt: 3 });
+    d.queue.push({ kind: FRANK, at: list[Math.floor(w.rand() * Math.min(2, list.length))].s, aggro: true, tgt: 3 });
   }
 }
 

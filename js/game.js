@@ -55,7 +55,7 @@ const _airOut = new THREE.Color(AIR_OUT[0]);
 const SKY = { on: 1.6, out: 1.25 };
 const HITSTOP = 0.075; // s, on this player's screen only (the shared sim keeps going)
 const MAX_DOGS = 256; // (of each kind)
-const DOG_KINDS = 14; // Frank … the Chili Dogfather, the practice dummy, the topped Franks and Shub-Dogoth
+const DOG_KINDS = 14; // Frank … the Chili Dogfather, the practice dummy and Shub-Dogoth
 const MAX_CHUNKS = 600;
 const CONFETTI_COLORS = ['#f4efe4', '#f2c6cf', '#d9b547', '#7ad1e8', '#d94a7a'];
 // The hotdog kinds drawn with the Wedding Roster models (cast.js), by kind
@@ -70,9 +70,6 @@ const DOG_MODELS = {
   5: { id: 'wiener' },
   6: { id: 'bomber' },
   9: { id: 'dogfather' },
-  // the cart run's Franks, topped with ketchup or mustard: the Frank, tinted
-  11: { id: 'frank', tint: [1.35, 0.42, 0.36] },
-  12: { id: 'frank', tint: [1.4, 1.15, 0.3] },
   13: { id: 'franken' },
 };
 // The Wedding Roster hotdogs (cast.js, Dec 19). For each: its clips (walk,
@@ -568,7 +565,7 @@ export class Game {
     this.dogKinds = Array.from({ length: DOG_KINDS }, (_, kind) => {
       // (the rarer kinds need fewer slots)
       // (Franks and Bruisers, a quarter of the horde since Dec 19, need the most)
-      const n = kind === 0 || kind === BRUISER || kind === 11 || kind === 12 ? MAX_DOGS : kind === 10 ? 12 : kind === 13 ? 2 : 48;
+      const n = kind === 0 || kind === BRUISER ? MAX_DOGS : kind === 10 ? 12 : kind === 13 ? 2 : 48;
       const style = DOG_MODELS[kind];
       const cast = style && CAST_DOGS[style.id] && castModel(style.id);
       if (cast) return this.castKind(kind, CAST_DOGS[style.id], cast, n, style.tint);
@@ -2502,7 +2499,6 @@ export class Game {
     const near = Math.hypot(e.x - this.pos.x, e.z - this.pos.z) < 10;
     sfx('clang');
     sauceBurst(this, {
-      sauce: e.sauce,
       at: { x: e.cx ?? e.x, z: e.cz ?? e.z - 1.5 },
       who: () => (you ? this.pos : this.remote.get(e.p)?.group.position),
       mine: you,
@@ -3124,7 +3120,7 @@ export class Game {
     // the cart run: whether anyone's pushing, and your sauce (Grace calls the
     // stands; the HUD doesn't give away what's coming: Jamal, Dec 22)
     if (d.st === 'block' && d.run && !d.sf) meta = !d.op && !c.sauce ? 'Nobody pushing' : '';
-    if (c.sauce) meta = (meta ? meta + ' · ' : '') + 'You’re Sauced: ' + (c.sauce === 2 ? 'mustard' : 'tomato');
+    if (c.sauce) meta = (meta ? meta + ' · ' : '') + 'You’re Sauced';
     if (d.st === 'done') meta = tier + ' of 7 tiers survived' + (this.net.isHost ? ' • Pause to replay' : '');
     if (d.st === 'demo') meta = this.net.isHost ? 'Pause to replay' : '';
     if (c.gifts && !this.net.solo) meta += (meta ? ' · ' : '') + 'Pause to give a sip';
@@ -3586,7 +3582,7 @@ export class Game {
       }
     }
     if (av.mustard) av.mustard.visible = Boolean(c?.mus);
-    // Sauced: their figure goes tomato red or mustard yellow, so everyone can see it
+    // Sauced: their figure goes tomato red, so everyone can see it
     // (once the cart's burst has hit them: cartBlows)
     const sauce = av.cleanTill > this.time ? 0 : (c?.sauce ?? 0);
     if (av.figure && sauce !== (av.sauce ?? 0)) {
@@ -3731,8 +3727,8 @@ export class Game {
 }
 
 // A Sauced player's figure: every material's colour pulled toward the sauce's
-// (tomato red, mustard yellow), from its own colour, kept the first time
-const SAUCE_TINT = [null, new THREE.Color(1, 0.22, 0.16), new THREE.Color(1, 0.82, 0.18)];
+// (tomato red), from its own colour, kept the first time
+const SAUCE_TINT = new THREE.Color(1, 0.22, 0.16);
 function sauceFigure(root, sauce) {
   root.traverse((o) => {
     if (!o.isMesh) return;
@@ -3740,7 +3736,7 @@ function sauceFigure(root, sauce) {
       if (!m?.color) continue;
       m.userData.base ??= m.color.clone();
       m.color.copy(m.userData.base);
-      if (SAUCE_TINT[sauce]) m.color.multiply(SAUCE_TINT[sauce]).lerp(SAUCE_TINT[sauce], 0.35);
+      if (sauce) m.color.multiply(SAUCE_TINT).lerp(SAUCE_TINT, 0.35);
     }
   });
 }

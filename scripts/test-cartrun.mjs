@@ -22,13 +22,11 @@ const MINUTES = Number(opt('minutes', 12));
 const GOD = !args.includes('--mortal');
 const fmt = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 
-// the plan: the doc's table (tomato, mustard, stands)
-const want = { 2: [1, 0], 3: [2, 0], 4: [2, 0], 5: [3, 0], 6: [2, 2], 7: [2, 2], 8: [2, 2], 9: [3, 3], 10: [3, 3], 11: [3, 3], 12: [4, 4], 13: [4, 4], 14: [4, 4], 15: [5, 5], 16: [5, 5] };
+// the plan: how many of each party end up Sauced
+const want = { 2: 1, 3: 2, 4: 2, 5: 3, 6: 4, 7: 4, 8: 4, 9: 6, 10: 6, 11: 6, 12: 8, 13: 8, 14: 8, 15: 10, 16: 10 };
 for (let n = 2; n <= 16; n++) {
   const plan = saucePlan(n);
-  const t = plan.filter((q) => q.sauce === 1).length;
-  const m = plan.filter((q) => q.sauce === 2).length;
-  assert.deepEqual([t, m], want[n], `party of ${n}`);
+  assert.equal(plan.length, want[n], `party of ${n}`);
   assert.equal(new Set(plan.map((q) => q.slot)).size, plan.length, `party of ${n}: one stand each`);
   assert.equal(plan[plan.length - 1].slot, 9, `party of ${n}: the last stand is at the end of the street`);
 }
@@ -193,6 +191,7 @@ function run(n) {
   let bossLow = Infinity;
   let lastStage = '';
   const heights = new Map();
+  let lured = false;
   for (let step = 0; step < (MINUTES * 60) / STEP_DT; step++) {
     const view = worldEntities(world);
     const team = [...world.players.values()].map((p) => ({ id: p.id, x: p.m.x, y: p.m.y, z: p.m.z, down: Boolean(p.c.down) }));
@@ -205,6 +204,11 @@ function run(n) {
     while (acc >= TICK) {
       acc -= TICK;
       tickWorld(world, TICK);
+    }
+    // (sauce draws hotdogs in the boss fight only)
+    if (world.horde.lured) {
+      assert.equal(world.dir.stage, 'franken', 'a hotdog went for someone Sauced before the boss fight');
+      lured = true;
     }
     // (nobody's thrown up onto a roof by walking into something)
     for (const p of world.players.values()) {
@@ -227,16 +231,16 @@ function run(n) {
         lastStage = e.stage;
         log.push(`${fmt(world.time)} ${e.stage}${e.restart ? ' (restart)' : ''}`);
       }
-      if (e.k === 'stand') log.push(`${fmt(world.time)}   stand ${e.slot} (${e.sauce === 2 ? 'mustard' : 'tomato'})`);
+      if (e.k === 'stand') log.push(`${fmt(world.time)}   stand ${e.slot}`);
       if (['wipe', 'cartdown'].includes(e.k)) log.push(`${fmt(world.time)}   ${e.k} [${world.dir.stage}]`);
     }
     if (world.dir.stage === 'demo' && world.dir.t > 2) break;
   }
   const sauced = [...world.players.values()].map((p) => p.sauce || 0);
-  const tomato = sauced.filter((s) => s === 1).length;
-  const mustard = sauced.filter((s) => s === 2).length;
+  const wet = sauced.filter(Boolean).length;
   const won = world.dir.stage === 'demo';
-  console.log(`Party of ${n}: ${won ? 'past Shub-Dogoth' : 'stuck at ' + world.dir.stage} at ${fmt(world.time)}; Sauced at the end ${tomato} tomato, ${mustard} mustard; Shub-Dogoth lowest ${bossLow === Infinity ? '-' : bossLow}; devoured ${devours}; cabs into the cart ${crashes}${GOD ? '' : `; got back up ${revives}`}`);
+  if (won) assert.ok(lured, 'nothing went for the Sauced in the boss fight');
+  console.log(`Party of ${n}: ${won ? 'past Shub-Dogoth' : 'stuck at ' + world.dir.stage} at ${fmt(world.time)}; Sauced at the end ${wet}; Shub-Dogoth lowest ${bossLow === Infinity ? '-' : bossLow}; devoured ${devours}; cabs into the cart ${crashes}${GOD ? '' : `; got back up ${revives}`}`);
   for (const s of log) console.log('  ' + s);
   return won;
 }

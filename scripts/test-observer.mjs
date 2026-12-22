@@ -82,4 +82,4 @@ function film(size, cp, secs, seed) {
 film(1, 1, 40, 3);
 film(4, 0, 60, 5);
 film(8, 1, 100, 3);
-film(8, 9, 90, 3);
+film(8, 9, 120, 3); // (eight turns of 10 s, and room for a second go at the busiest)
