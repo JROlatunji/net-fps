@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
-  <link rel="stylesheet" href="css/style.css?v=707d1fd5cbd6">
+  <link rel="stylesheet" href="css/style.css?v=42c2132be814">
 </head>
 <body>
   <canvas id="game"></canvas>
@@ -22,6 +22,7 @@
   <!-- In-game HUD (js/hud.js) -->
   <div id="hud" class="hidden">
     <div id="hud-hurt"></div>
+    <canvas id="hud-sauce" width="256" height="144"></canvas>
     <div class="crosshair" id="crosshair"><span></span><span></span><span></span><span></span></div>
     <div id="hitmarker"></div>
     <div id="hud-alert"></div>
@@ -367,7 +368,7 @@
 
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <script>(()=>{const v='5cbb796ebf6a';fetch('version.json?t='+Date.now(),{cache:'no-store'}).then((r)=>r.json()).then(({v:now})=>{const u=new URL(location.href);if(now&&now!==v&&u.searchParams.get('b')!==now){u.searchParams.set('b',now);location.replace(u)}}).catch(()=>{})})()</script>
-  <script type="module" src="js/main.js?v=6cc2b76537cd"></script>
+  <script>(()=>{const v='648e737fac1c';fetch('version.json?t='+Date.now(),{cache:'no-store'}).then((r)=>r.json()).then(({v:now})=>{const u=new URL(location.href);if(now&&now!==v&&u.searchParams.get('b')!==now){u.searchParams.set('b',now);location.replace(u)}}).catch(()=>{})})()</script>
+  <script type="module" src="js/main.js?v=44aba3886ce5"></script>
 </body>
 </html>
