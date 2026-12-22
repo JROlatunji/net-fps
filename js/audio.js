@@ -688,6 +688,13 @@ export class Sound {
         this.noiseBurst(t, 0.6, 'lowpass', 500, 0.6 * level);
         this.tone(t, 'sine', 90, 35, 0.6, 0.35 * level);
         break;
+      case 'glass': // a champagne bottle bursts, and its bits come down
+        this.noiseBurst(t, 0.12, 'highpass', 4200, 0.5 * level);
+        for (let i = 0; i < 9; i++) {
+          const f = 2300 + ((i * 1370) % 3100);
+          this.tone(t + 0.03 + i * 0.055, 'sine', f, f * 0.97, 0.11, 0.07 * level * (1 - i * 0.08));
+        }
+        break;
       case 'clang': // a shield takes the hit
         this.tone(t, 'square', 900, 860, 0.18, 0.07 * level);
         this.tone(t, 'triangle', 1350, 1300, 0.25, 0.06 * level);

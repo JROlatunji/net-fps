@@ -35,7 +35,7 @@ export const KIT = {
 // to `far` of it at the cone's end), staggered and thrown back. All the
 // bubbles go. A swing that exceeds capacity destroys the bottle.
 export const FIZZ = {
-  max: 10, warning: 8, selfDamage: 25, replaceTime: 1, light: 1, heavy: 2, min: 3,
+  max: 10, warning: 8, selfDamage: 25, replaceTime: 5, light: 1, heavy: 2, min: 3,
   range: 11, half: (110 / 2) * (Math.PI / 180), hits: 24,
   dmg: 30, perBubble: 15, far: 0.5, stagger: 1, knock: 4, extraKnock: 2,
 };

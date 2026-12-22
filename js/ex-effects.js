@@ -547,3 +547,115 @@ export function statusIcon(name) {
   });
   return iconMaps[name];
 }
+
+// ---------------------------------------------------------------------------
+// A bottle shaken past its last bubble goes off in the hand holding it (the
+// Groom, Dec 22): FIZZ.replaceTime in all. `t` is seconds since it blew.
+export const BURST = { look: 1.7, drop: 3, fresh: 4.3, end: 5 };
+
+// What's left in the fist: the neck, in its foil, ending in jagged glass.
+// Along z as FirstPerson.glb's bottle is, the cork's end at +0.23.
+export function brokenBottle() {
+  const N = 9;
+  const teeth = [0.03, -0.022, 0.044, 0.004, -0.034, 0.036, -0.008, 0.046, 0.012];
+  const p = [];
+  const c = [];
+  const [foil, dark, glass, edge] = [0xc99a35, 0x173f26, 0x2f7a45, 0x4f9c68].map((h) => new T.Color(h));
+  const at = (i, z, r) => [Math.cos((i / N) * Math.PI * 2) * r, Math.sin((i / N) * Math.PI * 2) * r, z];
+  const band = (z1, r1, z2, r2, k1, k2) => {
+    for (let i = 0; i < N; i++) {
+      const j = (i + 1) % N;
+      const [a, b] = [at(i, z1, r1), at(j, z1, r1)];
+      const [d, e] = [at(i, z2 ?? teeth[i], r2), at(j, z2 ?? teeth[j], r2)];
+      p.push(...a, ...b, ...e, ...a, ...e, ...d);
+      const lit = [1, 0.7, 1.35][i % 3]; // (flat facets catching the light)
+      for (const k of [k1, k1, k2, k1, k2, k2]) c.push(k.r * lit, k.g * lit, k.b * lit);
+    }
+  };
+  band(0.232, 0.013, 0.12, 0.018, foil, foil);
+  band(0.12, 0.018, 0.085, 0.03, dark, dark);
+  band(0.085, 0.03, 0.06, 0.045, dark, glass);
+  band(0.06, 0.045, null, 0.048, glass, edge);
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(p, 3));
+  g.setAttribute('color', new T.Float32BufferAttribute(c, 3));
+  return new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide, fog: false }));
+}
+
+// Glass, foil, label and cork flying out of (x, y, z) in a ball of foam. The
+// glass tumbles, bounces once or twice off `floor` and lies there glinting.
+export function bottleBurst(game, x, y, z, floor, mine) {
+  const LIFE = 1.5;
+  const GLASS = 34;
+  const FOAM = 30;
+  const paint = [0x2f7a45, 0x58b06c, 0x1f5a33, 0xc8ffd4, 0xe8b93e, 0xfff1cf];
+  const make = (geometry, count, opacity) => {
+    const m = new T.InstancedMesh(geometry, new T.MeshBasicMaterial({ transparent: true, opacity, side: T.DoubleSide }), count);
+    m.frustumCulled = false;
+    game.scene.add(m);
+    return m;
+  };
+  const glass = make(new T.TetrahedronGeometry(1), GLASS + 1, 1);
+  const foam = make(new T.IcosahedronGeometry(1, 0), FOAM, 0.95);
+  const o = new T.Object3D();
+  const color = new T.Color();
+  const bits = Array.from({ length: GLASS + 1 }, (_, i) => {
+    const cork = i === GLASS;
+    const a = rnd(0, Math.PI * 2);
+    const v = rnd(1.6, 5.2);
+    glass.setColorAt(i, color.setHex(cork ? 0xd9a066 : paint[i % paint.length]));
+    const size = cork ? 0.035 : rnd(0.02, 0.055);
+    return { x, y, z, vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: cork ? 9 : rnd(0.6, 4.8), spin: rnd(9, 26), size, thin: cork ? 1 : rnd(0.2, 0.5) };
+  });
+  const puffs = Array.from({ length: FOAM }, (_, i) => {
+    const a = rnd(0, Math.PI * 2);
+    const up = rnd(-0.35, 1);
+    const flat = Math.sqrt(1 - up * up);
+    foam.setColorAt(i, color.setHex([0xffffff, 0xfff5d0, 0xffdf7d][i % 3]));
+    return { x: Math.cos(a) * flat, y: up, z: Math.sin(a) * flat, far: rnd(0.35, 1.15), size: rnd(0.05, 0.13) };
+  });
+  const splash = mine ? screenSauce(['#fff3c4', '#ffe28a', '#fffdf2']) : null;
+  const update = (k, dt = 0) => {
+    const t = k * LIFE;
+    bits.forEach((b, i) => {
+      b.vy -= 13 * dt;
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      b.z += b.vz * dt;
+      if (b.y < floor + 0.03) {
+        b.y = floor + 0.03;
+        b.vy = b.vy < -1 ? b.vy * -0.35 : 0;
+        b.vx *= 0.5;
+        b.vz *= 0.5;
+        b.spin *= 0.4;
+      }
+      o.position.set(b.x, b.y, b.z);
+      o.rotation.set(b.spin * t, b.spin * 0.7 * t + i, 0);
+      const s = b.size * Math.min(1, (1 - k) * 5);
+      o.scale.set(s, s * b.thin, s * 1.4);
+      o.updateMatrix();
+      glass.setMatrixAt(i, o.matrix);
+    });
+    const out = 1 - Math.exp(-t * 9);
+    const left = Math.max(0, 1 - t / 0.75);
+    puffs.forEach((f, i) => {
+      o.position.set(x + f.x * f.far * out, Math.max(floor + 0.04, y + f.y * f.far * out - 1.6 * t * t), z + f.z * f.far * out);
+      o.rotation.set(i, t * 3, 0);
+      o.scale.setScalar(f.size * Math.min(1, 0.35 + t * 12) * left);
+      o.updateMatrix();
+      foam.setMatrixAt(i, o.matrix);
+    });
+    glass.instanceMatrix.needsUpdate = foam.instanceMatrix.needsUpdate = true;
+    splash?.draw(t * 2);
+  };
+  update(0);
+  game.addEffect(LIFE, update, () => {
+    for (const m of [glass, foam]) {
+      m.removeFromParent();
+      m.dispose();
+      m.geometry.dispose();
+      m.material.dispose();
+    }
+    splash?.clear();
+  });
+}

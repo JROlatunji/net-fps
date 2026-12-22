@@ -32,7 +32,7 @@ for(const hp of [150,20]) {
  assert.equal(p.c.fizz,0);assert.ok(p.c.swapT>0);
  assert.equal(!!p.c.down,hp<=25);
  assert.equal(session.entities()['c:solo'].fizz,0);
- if(hp===150){tick(65);assert.equal(p.c.swapT,0)}
+ if(hp===150){tick(FIZZ.replaceTime*60-20);assert.ok(p.c.swapT>0);tick(25);assert.equal(p.c.swapT,0)}
 }
 {
  const {p,tick,enemy}=setup();

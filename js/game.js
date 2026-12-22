@@ -1,4 +1,4 @@
-import { scratch, screamWaves, bouquetImpact, beerImpact, wineHeal, swordImpact, ringMagic, RATTLE, sauceBurst, saucedSkin, statusIcon } from './ex-effects.js';
+import { scratch, screamWaves, bouquetImpact, beerImpact, wineHeal, swordImpact, ringMagic, RATTLE, sauceBurst, BURST, brokenBottle, bottleBurst, saucedSkin, statusIcon } from './ex-effects.js';
 import { guestRole, roles, champagne } from './party.js';
 import { bladeGlow, clawPose, partyPose, outfit, animateGuest, partyEffect, updateFields } from './party-view.js';
 import { equipment } from './props.js';
@@ -1959,7 +1959,6 @@ export class Game {
       return;
     }
     if (groomView) {
-      this.fpHolder.visible = !c.sw;
       this.bottle.visible = this.upperSleeve.visible = this.sleeve.visible = false;
       this.props[1].visible = this.props[2].visible = false;
       this.updateGroomView(c, dt);
@@ -2119,6 +2118,7 @@ export class Game {
     this.fpLift.lerp(_v, 1 - Math.exp(-dt * 16));
     const h = this.fpHolder;
     h.position.copy(this.fpLift);
+    const tilt = this.poseBurst(c, dt, h.position);
     // Kick the entire rig at release and spring back without stretching the arm.
     if (c.act === POP) {
       const t = Math.max(0, c.actT / 1000 - ATTACKS.pop.at);
@@ -2126,7 +2126,7 @@ export class Game {
       h.position.z += 0.065 * kick;
       h.position.y += 0.04 * kick;
     }
-    h.rotation.set(c.blk ? 0.25 : 0, 0, c.blk ? 0.5 : 0);
+    h.rotation.set((c.blk ? 0.25 : 0) + tilt, 0, c.blk ? 0.5 : 0);
     const cam = this.cam;
     h.position.x += Math.sin(cam.phase) * 0.012 * cam.bob;
     h.position.y -= (0.5 + 0.5 * Math.cos(2 * cam.phase)) * 0.012 * cam.bob;
@@ -2146,6 +2146,41 @@ export class Game {
       this.swoosh.material.opacity = Math.max(0, this.swooshT / 0.12) * 0.35;
       this.swoosh.visible = this.swooshT > 0;
     }
+  }
+
+  // Your bottle blew up in your hand (combat.js FIZZ): the arm's thrown back
+  // with a jagged stump in the fist, shakes off the sting, drops it out of
+  // view and comes up with a fresh one. Moves `at`; returns the arm's tilt.
+  poseBurst(c, dt, at) {
+    const joint = (this.fpBottle ??= this.fp.root.getObjectByName('Bottle'));
+    if (!this.stump) {
+      this.stump = brokenBottle();
+      this.stump.layers.mask = this.fpCam.layers.mask;
+      joint.parent.add(this.stump);
+    }
+    if (c.sw > 0) {
+      const now = FIZZ.replaceTime - c.sw / 1000;
+      this.burstT = this.burstT === undefined || Math.abs(now - this.burstT) > 0.12 ? now : this.burstT + dt;
+    } else this.burstT = undefined;
+    const t = this.burstT;
+    const broken = t !== undefined && t < BURST.fresh;
+    // (the clips never touch its scale again once it's changed, so put it back)
+    joint.scale.setScalar(broken ? 0.0001 : 1);
+    this.stump.visible = broken;
+    if (t === undefined) return 0;
+    this.stump.position.copy(joint.position);
+    this.stump.quaternion.copy(joint.quaternion);
+    if (this.fp.name !== 'Idle') this.fp.play('Idle', 0, 1, true);
+    const blast = Math.min(1, t / 0.04) * Math.exp(-t * 7);
+    // (the sting: a quick shake, then a slower one to get the champagne off)
+    const sting = Math.sin(t * 40) * clamp01(t / 0.12) * clamp01((0.7 - t) / 0.3) + 1.8 * Math.sin(t * 19) * clamp01((t - 0.75) / 0.15) * clamp01((BURST.look - t) / 0.25);
+    // (then a look at what's left of it)
+    const look = ease(clamp01((t - BURST.look) / 0.4)) * (1 - ease(clamp01((t - BURST.drop) / 0.4)));
+    const away = t < BURST.fresh ? ease(clamp01((t - BURST.drop) / 0.45)) : 1 - ease(clamp01((t - BURST.fresh) / (BURST.end - BURST.fresh)));
+    at.x += 0.05 * blast + 0.012 * sting - 0.06 * look;
+    at.y += 0.05 * blast + 0.006 * sting + 0.03 * look - 0.42 * away;
+    at.z += 0.1 * blast + 0.03 * look;
+    return 0.55 * blast + 0.22 * look - 0.35 * away;
   }
 
   between(a, b, t) {
@@ -3004,8 +3039,14 @@ export class Game {
           break;
         }
         case 'bottleBurst':
-          for (let i = 0; i < 5; i++) this.burstFoam(e.x, e.y + 1.45, e.z, e.yaw + (i * 2 * Math.PI) / 5, 0.15, 2);
+          // (out of the right hand: in front of your eyes, or theirs)
+          _v.set(0.3, 1.2, -0.5);
+          if (mine(e)) _v.set(0.2, -0.12, -0.75).applyQuaternion(this.camera.quaternion).add(this.camera.position);
+          else _v.applyAxisAngle(_s.set(0, 1, 0), e.yaw).add(_end.set(e.x, e.y, e.z));
+          _s.setScalar(1);
+          bottleBurst(this, _v.x, _v.y, _v.z, e.y, mine(e));
           this.sound.sfx('boom', mine(e) ? 0.9 : 0.35);
+          this.sound.sfx('glass', mine(e) ? 1 : 0.4);
           if (mine(e)) {
             this.shake = Math.max(this.shake, 0.6);
             this.kick(0.09, 0.04, 0.02);

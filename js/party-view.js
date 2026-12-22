@@ -2,7 +2,8 @@ import * as T from 'three';
 import { castModel } from './cast.js';
 import { equipment } from './props.js';
 import { flight, throws } from './party.js';
-import { specialStats, LIGHT, HEAVY, PUSH, POP, ATTACKS } from './combat.js';
+import { BURST } from './ex-effects.js';
+import { FIZZ, specialStats, LIGHT, HEAVY, PUSH, POP, ATTACKS } from './combat.js';
 
 const pi = Math.PI;
 const lerp = T.MathUtils.lerp;
@@ -204,6 +205,10 @@ export function animateGuest(f, id, c) {
   const wind = u < 1 ? Math.sin(u * pi) : 0;
   const sweep = special ? 0 : Math.max(0, Math.sin((u - 1) * pi));
   const running = f.blend.Run;
+  // the bottle blew up in their hand: thrown up and back, shaken, a new one
+  const blown = c?.sw > 0 && (id === 'groom' || id === 'bestman') ? FIZZ.replaceTime - c.sw / 1000 : null;
+  const flung = blown === null ? 0 : T.MathUtils.smoothstep(blown, -0.03, 0.05) * (1 - T.MathUtils.smoothstep(blown, 1.1, BURST.look));
+  const empty = blown !== null && blown < BURST.fresh;
   const gait = running + 0.65 * f.blend.Walk;
   f.root.updateWorldMatrix(true, false);
   inverseRoot.copy(f.root.matrixWorld).invert();
@@ -272,15 +277,26 @@ export function animateGuest(f, id, c) {
       // The free hand counterbalances a strike instead of copying a prop clip.
       wrist.lerp(axis.set(0.062, -0.44, 0.13), hit * 0.85);
     }
+    if (flung) {
+      // the hand that held it flies up, wrung; the other shields the face
+      const wring = 0.06 * Math.sin(blown * 24);
+      wrist.lerp(i ? axis.set(-0.08, 0.1, 0.3) : axis.set(-0.3 + wring, 0.2, 0.06), flung);
+      palm.lerp(i ? axis.set(-0.4, 0.8, 0.2) : axis.set(-0.35 - 3 * wring, 0.9, -0.2), flung);
+    }
     reach(arm, side);
   }
   if (bottle) {
+    bottle.scale.setScalar(empty ? 0.0001 : 1);
     // The bottle's local +Y runs from the neck to the heavy end.
     const tilt = special ? 0.32 - 1.89 * hit : 0.32 + 1.08 * hit + 1.16 * wind;
     pointBone(bottle, bottleBind, axis.set(-0.09 + 0.26 * sweep, -Math.cos(tilt), Math.sin(tilt)));
   }
   if(f.basket) position(arms[1].hand,f.basket.position).y-=.065;
   if (!prop) return;
+  if (empty) {
+    prop.visible = false;
+    return;
+  }
   prop.visible = id === 'photo' ? toss && t < 0.3 : !(toss && t >= 0.3 && t < 0.74);
   position(arms[0].hand, prop.position);
   prop.position.addScaledVector(palm.set(0.02 + 0.31 * sweep, -0.36 + 0.42 * hit, 0.78).normalize(), 0.061);
