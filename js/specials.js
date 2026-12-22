@@ -556,6 +556,8 @@ function franken(h, i, ctx, target, dist, sameLevel) {
     const out = Math.hypot(at.x - s.flood.x, at.z - s.flood.z) > M.flood.r + 2;
     if (out || s.t < -10) {
       phase(MASS.HUNGRY, M.hungry);
+      // (nobody to feed it: it carries on after them from here, not from the corner it left)
+      if (s.alone) s.home = { x: at.x, z: at.z };
     }
   } else if (s.ph === MASS.HUNGRY && s.t <= 0) {
     // nobody fed it: it eats a bit of itself, which does it good, and it's back to hitting it

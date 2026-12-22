@@ -398,7 +398,6 @@ heap(-1, 'trash', 7.5, 9.5, 0.9);
 heap(1, 'dumpster', 2, 4, 1.3);
 heap(1, 'trash', 0.5, 1.9, 0.8);
 heap(1, 'car', -4, 0.4, 1.45, { look: 'sedan' });
-box('car', 3, 4.9, 0, 1.45, -30, -25.6, { style: 0 });
 box('couch', 4.8, 6.8, 0, 0.85, 41, 43, { style: 1, sign: 'couch' });
 // the regular cart guy's cart, out front (lengthwise along x; scenery.js
 // draws it, and him). Everyone gets to it and the intro plays out here.
