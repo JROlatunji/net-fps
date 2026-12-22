@@ -238,8 +238,7 @@ for (let n = 1; n <= 16; n++) {
     seen.push(...w.events.map((e) => e.k + ':' + (e.id ?? '')));
     w.events.length = 0;
   }
-  assert.equal(d.stage, 'regroup');
-  assert.equal(d.room, 2);
+  assert.equal(d.stage, 'demo');
   assert.ok(!p.sauce); // (alone: no sauce stands, director.js saucePlan)
   assert.equal(d.esb, 0);
   assert.ok(!seen.some((k) => k.startsWith('blackout') || k.startsWith('shockwave') || k === 'say:block2' || k === 'say:breaker2'));
@@ -265,7 +264,8 @@ for (let n = 1; n <= 16; n++) {
     if (t > 1) assert.ok(Math.hypot(p.m.vx, p.m.vz) < 0.01);
     tickWorld(w, TICK);
   }
-  assert.ok(t > 7 && t < 9, 'cutscene ran ' + t);
+  assert.ok(t > 10 && t < 11.5, 'cutscene ran ' + t);
+  assert.equal(w.cart, null); // (thrown away, and the cake eaten)
   assert.equal(w.horde.alive, 1);
   assert.equal(w.horde.y[boss()], 0);
   assert.equal(p.c.hp, full);
@@ -286,6 +286,13 @@ for (let n = 1; n <= 16; n++) {
   assert.equal(p.c.hp, 1);
   assert.ok(!w.horde.on[boss()]);
   assert.equal(w.checkpoint, 2);
+  // the demo ends there: nothing comes after it, and the host can play again
+  assert.equal(w.dir.stage, 'demo');
+  for (let j = 0; j < 300; j++) tickWorld(w, TICK);
+  assert.equal(w.dir.stage, 'demo');
+  assert.equal(w.horde.alive, 0);
+  applyInput(w, 'p0', parseInput({ replay: true }));
+  assert.equal(w.dir.stage, 'start');
 }
 // Drive the actual director with scripted player positions and cleared enemies.
 for (const n of [1, 2, 5, 9, 16]) {
@@ -305,6 +312,7 @@ for (const n of [1, 2, 5, 9, 16]) {
       else if (a && !(d.stage === 'train' && !d.leg)) move(p, ...a.at);
       else if (w.cart) move(p, w.cart.x, w.cart.y, w.cart.z);
     }
+    if (d.stage === 'demo') restartDirector(w, 3); // (the sections after it, which nothing leads on to for now)
     if (d.stage === 'hold') hold++;
     if (d.stage === 'regroup' && d.room === 3) assert.equal(w.gates.subwayGate, 0);
     for (const task of d.tasks) seen.set(task.j, task.p);

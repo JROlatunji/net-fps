@@ -624,6 +624,8 @@ body.touch-playing #hud-sub { max-width: min(520px, 60vw); }
   letter-spacing: 0.15em; text-transform: uppercase; text-shadow: 0 2px 8px #000;
 }
 #hud-title.show { animation: title-in 3.2s ease-out forwards; }
+#hud-title.show.stay { animation: title-stay 0.6s ease-out forwards; }
+@keyframes title-stay { from { opacity: 0; transform: scale(1.3); } to { opacity: 1; transform: scale(1); } }
 @keyframes title-in { 0% { opacity: 0; } 12% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }
 
 #hud-cheers { position: absolute; top: 20%; left: 0; right: 0; text-align: center; text-shadow: 0 2px 8px #000; }

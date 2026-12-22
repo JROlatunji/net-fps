@@ -106,6 +106,10 @@ export class Hud {
     if (key) this.voice?.(key);
   }
 
+  endTitle() {
+    if (this.$title.classList.contains('stay')) this.$title.classList.remove('stay', 'show');
+  }
+
   subtitle(who, text, other, ms) {
     this.$subWho.textContent = who;
     this.$subWho.classList.toggle('other', other);
@@ -240,7 +244,9 @@ export class Hud {
   }
 
   // A big card in the middle (a section, an objective, a checkpoint)
-  title(text) {
+  // (stay: it's up till the next one, or until endTitle)
+  title(text, stay = false) {
+    this.$title.classList.toggle('stay', stay);
     this.$title.textContent = text;
     this.$title.classList.remove('hidden', 'show');
     void this.$title.offsetWidth;

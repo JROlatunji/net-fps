@@ -155,12 +155,12 @@ function run(n) {
       if (e.k === 'stand') log.push(`${fmt(world.time)}   stand ${e.slot} (${e.sauce === 2 ? 'mustard' : 'tomato'})`);
       if (['wipe', 'cartdown'].includes(e.k)) log.push(`${fmt(world.time)}   ${e.k} [${world.dir.stage}]`);
     }
-    if (world.dir.stage === 'canal' || (world.dir.stage === 'regroup' && world.dir.from === 'franken' && world.dir.t > 2)) break;
+    if (world.dir.stage === 'demo' && world.dir.t > 2) break;
   }
   const sauced = [...world.players.values()].map((p) => p.sauce || 0);
   const tomato = sauced.filter((s) => s === 1).length;
   const mustard = sauced.filter((s) => s === 2).length;
-  const won = world.dir.stage === 'canal' || (world.dir.stage === 'regroup' && world.dir.from === 'franken');
+  const won = world.dir.stage === 'demo';
   console.log(`Party of ${n}: ${won ? 'past Shub-Dogoth' : 'stuck at ' + world.dir.stage} at ${fmt(world.time)}; Sauced at the end ${tomato} tomato, ${mustard} mustard; Shub-Dogoth lowest ${bossLow === Infinity ? '-' : bossLow}; devoured ${devours}; cabs into the cart ${crashes}${GOD ? '' : `; got back up ${revives}`}`);
   for (const s of log) console.log('  ' + s);
   return won;

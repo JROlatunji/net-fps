@@ -72,7 +72,7 @@ const FRONT_OPEN = new Set(['walkup', 'intro', 'block', 'franken', 'breaker']);
 const STAIRS_SHUT = new Set(['start', 'walkup', 'intro']);
 const GATES = {
   start: [1, 1, 1, 0], intro: [1, 1, 1, 0], walkup: [1, 1, 1, 0],
-  block: [0, 1, 1, 0], franken: [0, 1, 1, 0], breaker: [0, 1, 1, 0], canal: [0, 0, 1, 0],
+  block: [0, 0, 1, 0], franken: [0, 1, 1, 0], demo: [0, 0, 1, 0], breaker: [0, 0, 1, 0], canal: [0, 0, 1, 0],
   subway: [0, 0, 0, 0], hold: [0, 0, 0, 0], train: [0, 0, 0, 1],
   ferry: [0, 0, 0, 1], island: [0, 0, 0, 1], boss: [0, 0, 0, 1], done: [0, 0, 0, 1],
 };
@@ -123,11 +123,17 @@ export function saucePlan(n) {
   return plan;
 }
 const newRun = (world) => ({ n: world.players.size, plan: saucePlan(world.players.size), at: 0, next: 0, stand: -1 });
-// the stands this party uses are up
+// the stands this party uses are up; but Shub-Dogoth takes the roof off the
+// last one as it comes up through it, and its corner's kept clear of the two before
+const SMASHED = 7;
+const fought = (world) => {
+  const m = world.horde.mass;
+  return world.dir.stage === 'demo' || (world.dir.stage === 'franken' && !(m?.ph === MASS.EMERGE && m.t < EMERGE.peek + 0.3));
+};
 function standGates(world) {
   const run = world.run;
   for (const { k } of STANDS) {
-    world.gates['stand' + k] = run?.plan.some((q) => q.slot === k) ? 1 : 0;
+    world.gates['stand' + k] = run?.plan.some((q) => q.slot === k) && !(k >= SMASHED && fought(world)) ? 1 : 0;
   }
 }
 const along = (at) => {
@@ -293,7 +299,6 @@ function enter(world, stage, { restart = false, quiet = false, room = -1, from =
   const park = {
     block: [BLOCK_CART.x, 0, BLOCK_CART.z],
     franken: [CART_RUN.x1, 0, CART_RUN.z1],
-    breaker: [0, 0, -38],
     canal: [2, 0, -52],
     subway: [-156.5, -6, -72.4],
     hold: [-156.5, -6, -72.4],
@@ -301,8 +306,8 @@ function enter(world, stage, { restart = false, quiet = false, room = -1, from =
     island: [400, 0, 364],
     boss: [400, 0, 320],
   }[stage];
-  if (stage === 'start') world.cart = null;
-  if (park) world.cart = { ...cart(...park, d.wait < 0 && stage !== 'breaker'), hp };
+  if (stage === 'start' || stage === 'breaker') world.cart = null;
+  if (park) world.cart = { ...cart(...park, d.wait < 0), hp };
   // a wipe after the cart reached a sauce stand: back to that stand, not the apartment
   if (stage === 'block' && restart && world.run?.stand >= 0) {
     d.wait = -1;
@@ -340,8 +345,8 @@ function enter(world, stage, { restart = false, quiet = false, room = -1, from =
       clearHorde(world.horde);
       world.hazards.length = 0;
       world.taxis.length = 0;
-      if (!restart) d.teleport = behind(world.cart, 3);
-    }
+      if (!restart) d.teleport = behind(world.cart, 9);
+    } else world.cart = null; // (it's eaten the cake already)
     const i = spawnHotdog(world.horde, FRANKEN, { kind: 'walk', ...FRANKEN_START, spread: 0, yaw: Math.PI }, true, world.rand);
     d.bossId = i >= 0 ? world.horde.id[i] : 0;
     d.bossMax = KINDS[FRANKEN].hp;
@@ -491,11 +496,14 @@ function pickSpawn(world, list, standing) {
 // camera and the splashes are in game.js.
 export const EMERGE = {
   pool: 4.6, // m
-  open: 2.2, // the pool's this wide by
-  peek: 3.2, // its top comes up
-  burst: 5, // the rest of it
-  roar: 5.9,
-  end: 8.2,
+  open: 1.9, // the pool's this wide by, under the cart
+  peek: 2.7, // its top comes up
+  burst: 4.2, // the rest of it, and the cart and the cake go flying
+  crash: 6.2, // the cart comes down, somewhere up Canal Street
+  eat: 6.5, // the cake comes down in its mouth
+  roar: 7.9,
+  block: 8.4, // its tentacles come up across Canal Street
+  end: 10.8,
   under: -6, // m, out of sight
   low: -2, // m, peeking
   dogs: [[-5.5, 3], [5.8, 2], [-7, -1], [7.4, -1.5], [-3.6, 6.5], [4.4, 6.2], [-8.5, 3.5], [8.8, 3.5]],
@@ -573,13 +581,15 @@ function emerge(w, d, dt) {
   if (hit(E.peek)) beat('peek');
   if (hit(E.burst)) beat('burst');
   if (hit(E.burst + 0.75)) beat('land');
-  if (hit(E.roar)) {
-    beat('roar');
-    tell(w, 'mass1');
-  }
+  if (hit(E.crash)) beat('crash');
+  if (hit(E.eat)) beat('eat');
+  if (hit(E.eat + 0.5)) say(w, tierCount(w.cart?.hp ?? CART.hp) > 3 ? 'mass1' : 'mass1b');
+  if (hit(E.roar)) beat('roar');
+  if (hit(E.block)) beat('block');
   if (T < E.end) return;
   if (pool) pool.t = 0.6;
   if (i >= 0) h.y[i] = 0;
+  w.cart = null; // (gone. A cart with a whole cake still waits on Canal Street, till that section's about building a new one: the Groom's next job for it)
   Object.assign(m, newMass());
   d.t = 0;
   w.events.push({ k: 'title', text: 'Shub-Dogoth' });
@@ -612,10 +622,8 @@ function die(w, d, dt) {
   if (T < D.end) return;
   if (i >= 0) removeHotdog(h, i);
   w.hazards.length = 0;
-  w.events.push({ k: 'title', text: 'Canal Street is open' });
   say(w, 'mass4');
-  cheers(w);
-  goSafe(w, 2, 'canal');
+  enter(w, 'demo');
 }
 
 export function stepDirector(world, dt) {
@@ -763,7 +771,7 @@ const STAGE_STEP = {
       d.sized = true;
       restock(w);
       const n = w.players.size;
-      d.bossMax = Math.round(FRANKEN_HP * n * (n < 2 ? 1 : Math.min(1, 0.55 + 0.075 * n))); // (less each for a team of 2 to 5: they've fewer hands for every job)
+      d.bossMax = Math.round(FRANKEN_HP * n * (n < 2 ? 1 : n < 3 ? 1.05 : Math.min(1, 0.55 + 0.075 * n))); // (less each for a team of 3 to 5: they've fewer hands for every job. Two get to it so easily they need the lot)
       const i = slotOf(w.horde, d.bossId);
       if (i >= 0) w.horde.hp[i] = d.bossMax;
     }
@@ -925,14 +933,13 @@ export function onEvent(world, e) {
       drink(world, groom.id, 'shot', 'Topper lost');
     }
     enter(world, 'done');
-  } else if (e.k === 'kill' && e.kind === FRANKEN && d.stage === 'franken' && world.cart.hp > 0) {
+  } else if (e.k === 'kill' && e.kind === FRANKEN && d.stage === 'franken') {
     // (the rest of it, once it's done dying: die)
     killAll(world, 'boom');
     world.taxis.length = 0;
     d.queue.length = 0;
-    // (a wipe on the way to the laundromat now starts by the gate, not at Shub-Dogoth again)
+    // (a wipe on the way to the laundromat now starts there, not at Shub-Dogoth again)
     world.checkpoint = CP_OF.breaker;
-    world.savedCake = world.cart.hp;
   } else if (e.k === 'healed' && d.stage === 'franken') {
     // (now and then, not every bite, and never over anything else)
     const quiet = world.time - (d.lastLine ?? -99) > 5;
@@ -944,9 +951,22 @@ export function onEvent(world, e) {
   } else if (e.k === 'mass' && d.stage === 'franken') {
     if (e.ph === MASS.REAR && e.round === 1) once(world, 'massPuke');
     if (e.ph === MASS.SICK) restock(world);
-    if (e.ph === MASS.SICK) say(world, e.round === 1 ? 'massSick' : 'massSick2');
-  } else if (e.k === 'mustard' && e.hit) {
-    once(world, 'massMustard');
+    if (e.ph === MASS.SICK) {
+      say(world, e.round === 1 ? 'massSick' : 'massSick2');
+      d.said.add('massSick');
+    }
+    if (e.ph === MASS.CHASE) d.greenT = world.time;
+  } else if (e.k === 'mustard') {
+    if (e.hit) once(world, 'massMustard');
+    else if (world.time - (d.lastSay.massMiss ?? -99) > 25) say(world, 'massMiss');
+  } else if (e.k === 'devour' && e.soak === 2 && d.stage === 'franken') {
+    // (not when the next one or two will do it: she's about to say so)
+    const clean = [...world.players.values()].filter((p) => !p.sauce).length;
+    if (world.horde.mass?.ph !== MASS.SICK && world.horde.mass.fed + 2 < enough(clean)) once(world, 'massGag');
+  } else if (e.k === 'cartcrash') {
+    if (world.time - (d.lastSay.cab1 ?? -99) > 30 && world.cart?.hp > 0) say(world, 'cab1');
+  } else if (e.k === 'carthit') {
+    if (d.stage === 'block' && world.cart && tierCount(world.cart.hp) < 7) tell(world, 'tier1');
   } else if (e.k === 'sour') {
     if (world.time - (d.lastSay.massSour ?? -99) > 12) say(world, 'massSour');
   } else if (e.k === 'massback') {
@@ -958,10 +978,8 @@ export function onEvent(world, e) {
     // (they're all bots, for playtesting alone): it's the team's job
     const caller = [...world.players.values()].some((p) => !p.sauce && !p.c.down && !p.id.startsWith('bot'));
     if (!caller) say(world, 'massTo' + e.safe);
-  } else if (e.k === 'cakebite' && d.stage === 'franken' && world.cart) {
-    // it wasn't fed: a tier of the cake
-    world.cart.hp = Math.max(0, ((tierCount(world.cart.hp) - 1) * 1000) / 7);
-    if (world.cart.hp > 0) say(world, 'massCake');
+  } else if (e.k === 'massself') {
+    say(world, 'massSelf');
   } else if (e.k === 'special') {
     // the first of each: what it does and what to do about it
     const id = { [BOMBER]: 'bomber1', [LASSO]: 'lasso1', [WIENER]: 'wiener1' }[e.kind];
@@ -1244,7 +1262,12 @@ function massLines(w, d, up) {
   if (!m) return;
   const ago = (id) => w.time - (d.lastSay[id] ?? -99);
   const quiet = w.time - (d.lastLine ?? -99) > 4.5;
-  if (m.alone) return;
+  const hp = w.horde.hp[slotOf(w.horde, d.bossId)] ?? 0;
+  if (quiet && hp > 0 && hp < d.bossMax * 0.2) once(w, 'massLow');
+  if (m.alone) {
+    if (d.t > 0.8 && !d.said.has('mass2')) once(w, 'massAlone');
+    return;
+  }
   if (d.t > 0.8) once(w, 'mass2');
   // a whole sauce group down: nobody to bring it anything
   for (const sauce of [1, 2]) {
@@ -1252,13 +1275,16 @@ function massLines(w, d, up) {
     if (group.length && group.every((p) => p.c.down) && ago('massDown') > 30) say(w, 'massDown');
   }
   if (!quiet) return;
-  if (m.ph === MASS.BRAWL && m.round === 2) once(w, 'massEyes');
+  if (m.ph === MASS.BRAWL && m.round === 2) return once(w, d.said.has('massRally') || !d.said.has('massSick') || hp < d.bossMax * 0.3 ? 'massEyes' : 'massRally');
   if (m.ph === MASS.BRAWL && m.round === 3) once(w, 'massTrick');
   if (m.ph === MASS.CHASE || m.ph === MASS.HUNGRY) {
     const h = w.horde;
     let yellow = 0;
     for (let i = 0; i < h.used; i++) if (h.on[i] && h.pois[i] > 0 && h.soak[i] === 2) yellow++;
+    const green = w.hazards.some((z) => z.flood && z.k === 'acid') && !w.hazards.some((z) => z.k === 'mustard');
+    if (!green) d.greenT = w.time;
     if (!d.said.has('massAcid')) once(w, 'massAcid');
+    else if (green && w.time - (d.greenT ?? w.time) > 20 && ago('massThrow') > 30 && ago('massMiss') > 10) say(w, 'massThrow');
     else if (yellow >= 2 && !d.said.has('massYellow')) once(w, 'massYellow');
     else if (m.ph === MASS.HUNGRY && m.t < 11 && ago('massHungry') > 20) say(w, 'massHungry');
   }

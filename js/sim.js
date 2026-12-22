@@ -292,7 +292,7 @@ function release(p) {
 export function applyInput(world, id, input) {
   const p = world.players.get(id) ?? addPlayer(world, id);
   if (!p) return;
-  if (input.replay && world.dir.stage === 'done' && world.players.keys().next().value === id) {
+  if (input.replay && ['done', 'demo'].includes(world.dir.stage) && world.players.keys().next().value === id) {
     world.savedCake = 1000;
     world.checkpoint = 0;
     for (const player of world.players.values()) {

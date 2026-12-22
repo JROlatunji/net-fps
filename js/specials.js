@@ -62,7 +62,8 @@ export const FRANKEN_MOVES = {
   follow: 3, // m/s after someone clean while it's hungry
   chase: 4.2, // m/s after the clean ones (its walk's 2.2 the rest of the time)
   leash: 8, // m from its spot it goes while it brawls
-  hungry: 45, // s it waits to be fed before it eats a tier of the cake
+  hungry: 45, // s it waits to be fed before it eats a bit of itself
+  self: 0.15, // and how much of its bar that puts back
   sick: { t: 6, more: 0.5, max: 10, lose: 0.4 }, // (lose: this much of its bar gone in one go, and it gets up early)
   // (t, max: s doubled over; more: for each yellow one past enough)
   rise: { dmg: 35, r: 5.5, warn: 1.5 }, // it comes up swinging
@@ -557,14 +558,19 @@ function franken(h, i, ctx, target, dist, sameLevel) {
       phase(MASS.HUNGRY, M.hungry);
     }
   } else if (s.ph === MASS.HUNGRY && s.t <= 0) {
-    // nobody fed it: it helps itself to the cake, and it's back to hitting it
-    if (!s.alone) events.push({ k: 'cakebite', id, x: at.x, y: at.y, z: at.z });
+    // nobody fed it: it eats a bit of itself, which does it good, and it's back to hitting it
+    if (!s.alone) {
+      const was = h.hp[i];
+      h.hp[i] = Math.min(max, was + max * M.self);
+      s.top = Math.max(s.top, h.hp[i]);
+      events.push({ k: 'massself', id, x: at.x, y: at.y, z: at.z, hp: Math.round(h.hp[i] - was) });
+    }
     calm();
     s.gut = 0;
     s.home = { x: at.x, z: at.z };
     phase(MASS.BRAWL, 0);
     if (!s.alone) {
-      // (it stands there and eats it: its Cake clip)
+      // (it stands there and swells up: its Gloat clip)
       h.state[i] = RECOVERING;
       h.t[i] = 2.4;
       return 0;

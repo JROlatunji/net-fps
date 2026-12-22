@@ -955,7 +955,10 @@ export class Game {
     let rate = 1;
     if (T >= 0) {
       // coming up out of the ground: arms thrashing as it bursts out, then a roar
-      clip = T < EMERGE.burst - 0.15 ? 'idle' : T < EMERGE.roar ? 'attack' : 'spit';
+      // (and in between, arms out for the cake: its Cake clip's jaws shut 0.9 s in)
+      const catching = EMERGE.eat - 0.9;
+      clip = T < EMERGE.burst - 0.15 ? 'idle' : T < catching ? 'attack' : T < EMERGE.roar ? 'cake' : 'spit';
+      if (clip === 'cake') at = T - catching;
       rate = T < EMERGE.burst ? 1.6 : T < EMERGE.roar ? 1.2 : 0.75;
       if (clip === 'spit') d.ct = Math.min(d.ct ?? 0, 1.2);
     } else if (D >= 0) {
@@ -1022,13 +1025,10 @@ export class Game {
       mouth: c.clips.idle.joints.get('Mouth'),
     };
     if (d.gut > 0.02) c.crowd.aim(i, this.massBones.gut, 0, 1 + d.gut * (0.2 + 0.03 * Math.sin(t * 8)));
-    // its eyes: round everyone as it peeks out; bulging the way it'll flood; and,
-    // when it's done waiting, on the cake
+    // its eyes: round everyone as it peeks out; and bulging the way it'll flood
     if (T >= EMERGE.peek && T < EMERGE.burst) c.crowd.aim(i, this.massBones.eyes, Math.sin((T - EMERGE.peek) * 4) * 0.7, 2.2);
     else if (rear) c.crowd.aim(i, this.massBones.eyes, d.look * 0.6, 2.4);
     else if (D >= 0) c.crowd.aim(i, this.massBones.eyes, Math.sin(t * 21) * 0.25, D < DEATH.limp ? 1.4 + 1.3 * Math.min(1, D / DEATH.blow) : 1.5);
-    else if (ph === MASS.HUNGRY && d.left < 10 && this.director?.cart)
-      c.crowd.aim(i, this.massBones.eyes, flat(toward(this.director.cart[0] / 100, this.director.cart[2] / 100)), 1.8);
     // out of its mouth: the flood, and drool while it's sick
     const [j, f] = [this.massBones.mouth, d.f];
     const m = [0, 1, 2].map((k) => b.places[(f * b.J + j) * 3 + k] * c.size);
@@ -1119,34 +1119,6 @@ export class Game {
   massAct(id, what) {
     const d = this.dogs.get(id);
     if (d) d.act = { what, t: 0 };
-  }
-
-  // The tier it's stolen, off the top of the cake and into its mouth (0.9 s:
-  // where its Cake clip's jaws shut)
-  stealTier(id) {
-    const cart = this.director?.cart;
-    const cake = this.scenery.tier?.();
-    if (!cart || !cake) return;
-    this.scene.add(cake);
-    this.stolen = { id, cake, t: 0, x: cart[0] / 100, y: cart[1] / 100 + 1.9, z: cart[2] / 100 };
-  }
-
-  updateStolen(dt) {
-    const e = this.stolen;
-    if (!e) return;
-    e.t += dt;
-    const k = Math.min(1, e.t / 0.9);
-    const to = this.dogs.get(e.id)?.mouth;
-    if (k >= 1 || !to) {
-      if (to) this.burstChunks(to.x, to.y - 0.8, to.z, 0, 0, 16, 3);
-      this.scene.remove(e.cake);
-      e.cake.traverse((o) => o.geometry?.dispose());
-      this.stolen = null;
-      return;
-    }
-    e.cake.position.set(lerp(e.x, to.x, k), lerp(e.y, to.y, k) + Math.sin(k * Math.PI) * 4, lerp(e.z, to.z, k));
-    e.cake.rotation.set(k * 5, k * 7, 0);
-    e.cake.scale.setScalar(1 + 2 * Math.sin(Math.min(1, k * 2.5) * Math.PI * 0.5)); // (bigger than life, or nobody sees it go)
   }
 
   // A Wedding Roster hotdog into its kind's crowd at slot i: frame f of baked
@@ -1370,12 +1342,18 @@ export class Game {
       [DEATH.end, [-0.4, 1.4, 3.8], [0, 0.1, 0]],
     ] : [
       // [s, camera, looking at] from the pool
-      [0, [-3.4, 1.7, 11.4], [0.4, 0.3, 0]],
-      [EMERGE.peek - 0.1, [-2.6, 1.2, 8], [0, 0.4, 0]],
-      [EMERGE.peek + 0.6, [-1.7, 0.7, 5.6], [0, 0.8, 0]],
-      [EMERGE.burst, [-1.5, 0.6, 5.2], [0, 0.9, 0]],
-      [EMERGE.burst + 0.5, [-1.8, 0.6, 5.2], [0, 2, 0]],
-      [EMERGE.end, [-0.9, 0.7, 3.8], [0, 1.8, 0]],
+      [0, [-3.4, 1.7, 9.4], [0.2, 0.9, 0]],
+      [EMERGE.peek - 0.1, [-2.6, 1.1, 6.8], [0, 0.9, 0]],
+      [EMERGE.burst - 0.1, [-2, 0.7, 6], [0, 1.5, 0]],
+      // up after the cart and the cake, and down again with the cake
+      [EMERGE.burst + 0.55, [-2.4, 0.6, 8.6], [0, 5.2, -2]],
+      [EMERGE.eat - 0.5, [-1.8, 0.8, 7], [0, 4.2, 0]],
+      [EMERGE.eat, [-1.2, 1, 4.6], [0, 2.3, 0]],
+      [EMERGE.roar, [-0.9, 0.9, 4], [0, 2, 0]],
+      [EMERGE.block, [-1.4, 1, 4.2], [0, 2, 0]],
+      // and round, for what's come up behind it
+      [EMERGE.block + 0.6, [-4.6, 2.4, 3], [0.6, 2.4, -10]],
+      [EMERGE.end, [-4.8, 2.6, 2.4], [0.8, 2.5, -10]],
     ];
     let n = 1;
     while (n < shots.length - 1 && this.cutT > shots[n][0]) n++;
@@ -2251,7 +2229,6 @@ export class Game {
       this.updateHorde(view['h:0']?.a ?? [], dt);
       this.updateChunks(dt);
       this.updateFlying(dt);
-      this.updateStolen(dt);
       this.updateEffects(dt);
     }
     this.handleEvents(view['ev:0']);
@@ -2262,7 +2239,7 @@ export class Game {
     this.director = d;
     const { goal } = assignment(d);
     this.scenery.update(
-      { ...d, goal, tint: TEAM_COLOR },
+      { ...d, goal, tint: TEAM_COLOR, cut: this.cutT },
       dt,
       this.time,
       (id) => (id === net.myId ? this.pos : view[id]),
@@ -2469,6 +2446,8 @@ export class Game {
           break;
         case 'stage':
           if (!e.restart && !e.quiet && STAGES[e.stage] && e.sec !== this.sec) this.hud.title(SECTION_NAMES[e.sec]);
+          if (e.stage === 'demo') this.hud.title('Demo over!', true);
+          else this.hud.endTitle();
           this.stage = e.stage;
           this.sec = e.sec;
           break;
@@ -2632,6 +2611,9 @@ export class Game {
             this.splash(e.x, e.z, 0.4, 10, 4);
             this.sound.squelch(0.7);
           } else if (e.what === 'peek') {
+            // (up through the sauce stand: its roof goes flying)
+            for (let n = 0; n < 4; n++) this.burstChunks(e.x - 4.5 + n * 3, 3, e.z, 0, 0, 14, 4);
+            this.sound.sfx('clang');
             this.splash(e.x, e.z, 1.4, 26, 4.5);
             this.sound.sfx('squirt');
           } else if (e.what === 'burst') {
@@ -2639,6 +2621,20 @@ export class Game {
             this.sound.sfx('boom');
             this.sound.sfx('squirt');
             this.shake = Math.max(this.shake, 0.6);
+          } else if (e.what === 'crash') {
+            this.sound.sfx('clang', 0.8);
+            this.sound.sfx('slam', 0.5);
+            this.shake = Math.max(this.shake, 0.25);
+          } else if (e.what === 'eat') {
+            const m = [...this.dogs.values()].find((o) => o.kind === FRANKEN)?.mouth;
+            if (m) for (let n = 0; n < 3; n++) this.burstChunks(m.x, m.y - 0.8, m.z, 0, 0, 16, 3);
+            this.sound.squelch(1);
+            this.sound.sfx('drop', 0.8);
+            this.shake = Math.max(this.shake, 0.3);
+          } else if (e.what === 'block') {
+            this.sound.sfx('boom', 0.7);
+            this.sound.sfx('squirt');
+            this.shake = Math.max(this.shake, 0.55);
           } else if (e.what === 'land') {
             this.splash(e.x, e.z, 3.4, 50, 5);
             this.sound.sfx('slam');
@@ -2700,9 +2696,9 @@ export class Game {
           this.massAct(e.id, 'rise');
           this.sound.sfx('alarm');
           break;
-        case 'cakebite':
-          this.massAct(e.id, 'cake');
-          this.stealTier(e.id);
+        case 'massself':
+          // (nobody fed it: a mouthful of itself)
+          this.massAct(e.id, 'gloat');
           this.sound.squelch(1);
           this.sound.sfx('boom', 0.6);
           break;
@@ -2818,7 +2814,7 @@ export class Game {
     if (this.giftKey === key) return;
     this.giftKey = key;
     gift.replaceChildren();
-    if (d.st === 'done' && this.net.isHost) {
+    if ((d.st === 'done' || d.st === 'demo') && this.net.isHost) {
       const replay = document.createElement('button');
       replay.textContent = 'Replay';
       replay.onclick = () => {
@@ -2903,10 +2899,11 @@ export class Game {
     if (d.st === 'block' && d.run && !d.sf) meta = !d.op && !c.sauce ? 'Nobody pushing' : '';
     if (c.sauce) meta = (meta ? meta + ' · ' : '') + 'You’re Sauced: ' + (c.sauce === 2 ? 'mustard' : 'tomato');
     if (d.st === 'done') meta = tier + ' of 7 tiers survived' + (this.net.isHost ? ' • Pause to replay' : '');
+    if (d.st === 'demo') meta = this.net.isHost ? 'Pause to replay' : '';
     if (c.gifts && !this.net.solo) meta += (meta ? ' · ' : '') + 'Pause to give a sip';
-    this.hud.setObjective(d.explore ? '' : SECTION_NAMES[d.sec] ?? '', d.explore ? '' : line, meta);
+    this.hud.setObjective(d.explore || d.st === 'demo' ? '' : SECTION_NAMES[d.sec] ?? '', d.explore ? '' : line, meta);
     this.giftHud(c, d);
-    if (d.boss) this.hud.setObjectiveBar(d.boss[0] / d.boss[1], (d.boss[2] ? 'Shub-Dogoth' : 'The Dog Father') + ' · Cake ' + tier + '/7', true, (d.boss[11] ?? 0) / d.boss[1]);
+    if (d.boss) this.hud.setObjectiveBar(d.boss[0] / d.boss[1], d.boss[2] ? 'Shub-Dogoth' : 'The Dog Father · Cake ' + tier + '/7', true, (d.boss[11] ?? 0) / d.boss[1]);
     else if (d.cart)
       this.hud.setObjectiveBar(d.cart[4] / 1000, 'Cake ' + tier + '/7' + (!d.cart[5] ? ' · Safe' : d.cart[6] ? ' · Rolling' : ''));
     else this.hud.setObjectiveBar(null);

@@ -13,6 +13,8 @@ import { TEAM_COLOR, tierCount } from './team.js';
 import * as THREE from 'three';
 import { BLOCK_CART, BOTTLES, BOXES, DECOR, GROUNDS, PICKUPS, TORCH } from './level1.js';
 import * as models from './models.js';
+import { DEATH, EMERGE } from './director.js';
+import { MASS } from './horde.js';
 import { CAST_FPS, CastActor, bakeClip, castModel, groundSpeed } from './cast.js';
 
 // kind → how it's drawn: a texture (t, tiled every s metres) or a colour (c)
@@ -52,6 +54,14 @@ const LAMPS = [
   // Shub-Dogoth's arena (its fight's part of section 1)
   [[8, 5.1, -42.6], [8, 5.1, -4], [37.8, 5.1, -30], [37.8, 5.1, -14], [23, 5.1, -19], [23, 5.1, -43]],
 ];
+const AFTER = new Set(['franken', 'demo', 'breaker', 'regroup']); // (the cart's gone: Shub-Dogoth threw it away)
+const TENTACLES = 11; // across the way onto Canal Street
+const LINKS = 11;
+const UP = new THREE.Vector3(0, 1, 0);
+const [_tv, _tw, _ts, _tq, _tm] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Quaternion(), new THREE.Matrix4()];
+const clamp01 = (t) => Math.min(1, Math.max(0, t));
+const smooth = (t) => t * t * (3 - 2 * t);
+const lerp = (a, b, k) => a + (b - a) * k;
 const ARENA = 6; // (its place in LAMPS)
 const POLES = new Set(['1', '2', '6']); // (sections whose lamps stand on poles)
 const LAMP = 45; // a lamp's light
@@ -126,25 +136,6 @@ function weddingCake() {
   }));
   points.frustumCulled = false;
   root.add(points);
-  // one tier on its own, about its middle (the one just lost, as the
-  // Shub-Dogoth makes off with it)
-  root.oneTier = (n) => {
-    const geo = tiers.geometry.clone();
-    const from = tiers.userData.ends[n];
-    const len = tiers.userData.ends[n + 1] - from;
-    if (!(len > 0)) return null;
-    geo.setDrawRange(from, len);
-    const mesh = new THREE.Mesh(geo, material);
-    const mid = new THREE.Vector3();
-    const v = new THREE.Vector3();
-    const at = (k) => (geo.index ? geo.index.getX(k) : k);
-    for (let k = from; k < from + len; k++) mid.add(v.fromBufferAttribute(geo.attributes.position, at(k)));
-    mesh.position.copy(mid.multiplyScalar(-0.48 / len));
-    mesh.scale.setScalar(0.48);
-    const holder = new THREE.Group();
-    holder.add(mesh);
-    return holder;
-  };
   root.showTiers = (count, finale, time) => {
     tiers.geometry.setDrawRange(0, tiers.userData.ends[count]);
     linen.visible = finale;
@@ -259,6 +250,7 @@ export class Scenery {
     for (const b of BOXES) {
       if (replaced.has(b)) continue;
       if (b.kind === 'blockcart') continue; // (drawn as the cart: buildCart)
+      if (b.kind === 'tentacles') continue; // (buildTentacles)
       if (b.kind === 'building') {
         put(`facade${b.style ?? 0}`, { t: `facade${b.style ?? 0}` }, worldBox(b.min, b.max, 0), b.gate);
         if (b.sign) this.sign(b);
@@ -458,7 +450,7 @@ export class Scenery {
       guy.root.rotation.y = d.explore ? 1.1 : run > 0 ? Math.PI : 0;
     }
     if (cart) {
-      cart.root.visible = !d.cart && d.sec <= 1;
+      cart.root.visible = !d.cart && d.sec <= 1 && !AFTER.has(d.st);
       cart.root.position.set(BLOCK_CART.x, BLOCK_CART.y, BLOCK_CART.z);
       cart.root.rotation.set(0, 0, 0);
       if (before || (intro && t < 4.2)) {
@@ -693,9 +685,111 @@ export class Scenery {
     }
   }
 
-  // The top tier still on the cake as drawn, to throw (game.js stealTier)
-  tier() {
-    return this.tiersLeft > 0 ? this.cake.oneTier?.(this.tiersLeft - 1) : null;
+  // Shub-Dogoth's cutscene (director.js EMERGE; d.cut: s into it): the cart
+  // shakes, rides up on its head as it peeks out, and goes end over end up
+  // Canal Street as it bursts; the cake goes straight up, and down its throat
+  flingCart(d) {
+    if (d.st !== 'franken' || d.boss?.[3] !== MASS.EMERGE || !d.cart || !this.castEscort) return;
+    const E = EMERGE;
+    const T = d.cut ?? d.boss[8];
+    const cart = this.castEscort.root;
+    const [x, z] = [d.cart[0] / 100, d.cart[2] / 100];
+    const on = 1.01 - (this.cake.showTiers ? 0.7 * 0.48 : 0);
+    const up = smooth(clamp01((T - E.peek) / 0.6));
+    if (T < E.burst) {
+      const shake = 0.35 * clamp01(T / E.peek) + 0.65 * up;
+      cart.rotation.x = Math.sin(T * 23) * 0.05 * shake + 0.16 * up * Math.sin(T * 5);
+      cart.rotation.z = Math.sin(T * 31) * 0.05 * shake - 0.2 * up;
+      cart.position.set(x, 1.25 * up + Math.abs(Math.sin(T * 27)) * 0.06 * shake, z);
+      this.cake.position.set(0, on, 0).applyEuler(cart.rotation).add(cart.position);
+      this.cake.rotation.set(cart.rotation.x, 0, cart.rotation.z);
+      return;
+    }
+    const u = (T - E.burst) / (E.crash - E.burst);
+    cart.visible = u < 1;
+    // (lit up, or it's black on a black sky)
+    cart.traverse((o) => o.isSkinnedMesh && [o.material].flat().forEach((m) => !m.transparent && m.color.setScalar(3)));
+    // (up past its shoulder, where the camera can see it, and away over Canal Street)
+    cart.position.set(x + 5.5 * Math.sin(Math.min(1, u * 1.6) * Math.PI * 0.5), 1.25 * (1 - u) + 38 * u * (1 - u), z - 27 * u ** 1.8);
+    cart.rotation.set(-7.5 * u, Math.PI / 2 + 2 * u, 3 * u);
+    const v = clamp01((T - E.burst) / (E.eat - E.burst));
+    this.cake.visible = T < E.eat;
+    this.cake.position.set(x, lerp(1.25 + on, 2.3, v) + 22 * v * (1 - v), z + 0.7 * v);
+    this.cake.rotation.set(0.35 * Math.sin(v * 9), 7 * v, 0.25 * Math.sin(v * 7) + Math.PI * smooth(clamp01((v - 0.7) / 0.3)));
+    // (bigger than life, or nobody sees it go; and in, whole)
+    this.cake.scale.setScalar((this.cake.showTiers ? 0.48 : 1) * (1 + 0.6 * Math.sin(Math.PI * Math.min(1, v * 1.1))) * (1 - 0.5 * clamp01((v - 0.93) / 0.07)));
+  }
+
+  // Its tentacles across the way onto Canal Street, links of hotdogs: up out of
+  // the road once it's eaten the cake, and back under with it as it dies
+  buildTentacles() {
+    const parts = [];
+    const put = (geo, color) => {
+      const g = geo.toNonIndexed();
+      const c = new THREE.Color(color);
+      g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: g.attributes.position.count }, () => [c.r, c.g, c.b]).flat(), 3));
+      parts.push(g);
+    };
+    put(new THREE.CapsuleGeometry(0.5, 1, 3, 9), 0x9c3a24);
+    // (lit from above by the street's lamps, more or less: its own shading, so it reads in the dark)
+    const body = parts[0];
+    for (let i = 0; i < body.attributes.normal.count; i++) {
+      const shade = 0.55 + 0.35 * body.attributes.normal.getZ(i) + 0.3 * body.attributes.normal.getX(i);
+      for (const a of ['setX', 'setY', 'setZ']) body.attributes.color[a](i, body.attributes.color[a.replace('set', 'get')](i) * shade);
+    }
+    for (let k = 0; k < 6; k++) put(new THREE.BoxGeometry(0.42, 0.1, 0.1).rotateZ(k % 2 ? 0.6 : -0.6).translate(0, -0.62 + k * 0.25, 0.49), 0xf0b91e);
+    const geo = merge(parts);
+    const colors = parts.flatMap((g) => [...g.attributes.color.array]);
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    this.tentacles = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true }), TENTACLES * LINKS);
+    this.tentacles.frustumCulled = false;
+    this.tentacles.visible = false;
+    this.scene.add(this.tentacles);
+    // the holes they come up out of
+    this.holes = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 9).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x0d0a08 }), TENTACLES);
+    this.holes.frustumCulled = false;
+    this.holes.visible = false;
+    this.scene.add(this.holes);
+  }
+
+  updateTentacles(d, dt, time) {
+    if (!this.tentacles) this.buildTentacles();
+    const T = d.cut ?? d.boss?.[8] ?? 0;
+    const ph = d.st === 'franken' ? d.boss?.[3] : -1;
+    const up = d.st === 'franken' && (ph === MASS.EMERGE ? T >= EMERGE.block : ph !== MASS.DYING || T < DEATH.sink);
+    // (0 under, 1 up; there already for anyone who starts at the fight)
+    if (this.tentUp === undefined) this.tentUp = up && ph !== MASS.EMERGE ? 1.4 : 0;
+    this.tentUp = Math.max(0, Math.min(1.4, this.tentUp + (up ? dt / 0.7 : -dt / 2.2)));
+    this.tentacles.visible = this.holes.visible = this.tentUp > 0;
+    if (!this.tentUp) return;
+    const at = _tv.set(0, 0, 0);
+    const dir = new THREE.Vector3();
+    for (let n = 0; n < TENTACLES; n++) {
+      const late = ((n * 3) % TENTACLES) * 0.06; // (one after another)
+      const k = clamp01((this.tentUp - late) / 0.9);
+      const rise = smooth(k) + (up ? Math.sin(k * Math.PI) * 0.12 : 0);
+      const x = -6.2 + (12.4 * n) / (TENTACLES - 1);
+      const z = -41.5 + (n % 2 ? 0.45 : -0.45);
+      const fat = 0.92 + 0.16 * ((n * 7) % 5) / 4;
+      _tm.makeScale(0.75 * Math.min(1, k * 3), 1, 0.75 * Math.min(1, k * 3)).setPosition(x, 0.02 + n * 0.001, z);
+      this.holes.setMatrixAt(n, _tm);
+      const lean = n % 2 ? 1 : -1;
+      at.set(x, -6.4 * (1 - rise) - 0.3, z);
+      for (let j = 0; j < LINKS; j++) {
+        const f = j / (LINKS - 1);
+        // leaning across each other, curling over at the tips, never still
+        const roll = lean * (0.34 + 0.14 * Math.sin(n)) * (1 - f) - lean * 2.1 * f * f + Math.sin(time * 1.7 + n * 1.9 - j * 0.5) * 0.24 * (0.3 + f);
+        const pitch = 0.55 * f * f + Math.sin(time * 1.3 + n * 2.7 - j * 0.45) * 0.16 * (0.3 + f);
+        const r = 1.05 * fat * (1 - 0.6 * f);
+        const len = 0.74 * (1 - 0.35 * f);
+        dir.set(Math.sin(roll), Math.cos(roll) * Math.cos(pitch), Math.sin(pitch)).normalize();
+        _tq.setFromUnitVectors(UP, dir);
+        _tm.compose(_tw.copy(at).addScaledVector(dir, len / 2), _tq, _ts.set(r, len * 0.72, r));
+        this.tentacles.setMatrixAt(n * LINKS + j, _tm);
+        at.addScaledVector(dir, len);
+      }
+    }
+    this.tentacles.instanceMatrix.needsUpdate = this.holes.instanceMatrix.needsUpdate = true;
   }
 
   // Each frame. d: the director's entity (d:0); posOf(id): a player's position;
@@ -732,6 +826,7 @@ export class Scenery {
       this.escortV = (this.escortV ?? 0) + (speed - (this.escortV ?? 0)) * Math.min(1, dt * 5);
       e.root.visible = true;
       e.root.position.set(x, c[1] / 100, z);
+      e.root.rotation.x = 0;
       e.root.rotation.y = c[3] / 100 + Math.PI / 2; // (its +X along the way it rolls)
       // malfunctioning (ex-effects.js): it judders on its wheels, then bucks as it blows
       const jolt = this.cartRattle ?? 0;
@@ -760,11 +855,13 @@ export class Scenery {
       if (finale && root) root.visible = false;
       const count = Math.max(0, Math.min(7, c ? tierCount(c[4]) : 7));
       const lift = finale ? 0 : 1.01 - (this.cake.showTiers ? 0.7 * 0.48 : 0);
+      this.cake.rotation.set(0, 0, 0);
       this.cake.position.set(c ? c[0] / 100 : BLOCK_CART.x, (c ? c[1] / 100 : 0) + lift, c ? c[2] / 100 : BLOCK_CART.z);
-      this.tiersLeft = count;
       if (this.cake.showTiers) this.cake.showTiers(count, finale, time);
       else this.cake.geometry.setDrawRange(0, this.cake.ends[count]);
     } else this.castCart?.root.getObjectByName('Canopy')?.scale.setScalar(1);
+    this.flingCart(d);
+    this.updateTentacles(d, dt, time);
     // taxis
     const tx = d.tx ?? [];
     this.taxis.forEach((t, i) => {

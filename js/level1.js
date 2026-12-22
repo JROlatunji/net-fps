@@ -215,12 +215,15 @@ ground('asphalt', -4.5, 4.5, -44, 44);
 ground('sidewalk', -7, -4.5, -44, 44);
 ground('sidewalk', 4.5, 7, -44, 44);
 // police barriers across the street (gate 'barriers': they're knocked flat
-// when the block starts), and the gate onto Canal St (open once the power's back).
+// when the block starts), and the gate onto Canal St: Shub-Dogoth's tentacles,
+// up out of the ground from when it comes till it's dead (the Groom, Dec 22:
+// "Instead of a gate … hotdog tentacles rise from the ground blocking the way";
+// drawn by scenery.js). Till then the street's open.
 // The barriers are 1.4 m: under eye height (1.6), so from the cart you see the
 // hotdogs come up out of the manhole up the street and pile against them in
 // the intro, and over a hotdog's climb (1.3), so they can't get over.
 box('barricade', -7, 7, 0, 1.4, 39.5, 40, { gate: 'barriers' });
-box('barricade', -7, 7, 0, 4, -42, -41, { gate: 'canalGate' });
+box('tentacles', -7, 7, 0, 5, -42, -41, { gate: 'canalGate' });
 
 // The sauce stands: the cart run's safe houses (Jamal, Dec 21: "add safehouse
 // to move between and be sauced. They're the checkpoints"). Ten slots, one
@@ -228,8 +231,9 @@ box('barricade', -7, 7, 0, 4, -42, -41, { gate: 'canalGate' });
 // sauce checkpoints (director.js), the rest stay down. Each is a canopy over
 // the road: the cart rolls in under it and malfunctions, its sauce blowing
 // over whoever's pushing (Jamal, Dec 22), and a wipe restarts there.
-// The run ends 10 m short of the Canal Street gate: Shub-Dogoth stands
-// between the cart and the gate, which stays shut until it's dead (Jamal,
+// The run ends 13 m short of Canal Street, and Shub-Dogoth comes up right
+// under it (the Groom, Dec 22: "make him appear over the cake cart, throw the
+// cart into the air and eat the cake"). Nobody gets past till it's dead (Jamal,
 // Dec 21: "The frankenmass has to be an imposition to progress").
 export const CART_RUN = { x0: -3.2, z0: 41.8, x1: -0.4, z1: -28 };
 CART_RUN.len = Math.hypot(CART_RUN.x1 - CART_RUN.x0, CART_RUN.z1 - CART_RUN.z0);
@@ -244,8 +248,8 @@ for (const { k, z } of STANDS) {
   box('standroof', -6.9, 6.9, 3, 3.25, z - 1.8, z + 1.8, { gate });
 }
 export const STAND_GATES = STANDS.map(({ k }) => 'stand' + k);
-// where Shub-Dogoth stands guard: in the way onto Canal Street
-export const FRANKEN_START = { x: 0, y: 0, z: -36 };
+// where Shub-Dogoth comes up: under the cart
+export const FRANKEN_START = { x: CART_RUN.x1, y: 0, z: CART_RUN.z1 };
 
 // east: an alley loop (in at z 14..18, a lane x 15..19, out at z -22..-18)
 row(7, 23, 18, 44, 'z');
@@ -718,14 +722,14 @@ for (let i = 0; i < 7; i++) decor('building', 300 + i * 16, 312 + i * 16, -4, 25
 export const CHECKPOINTS = [
   { x: 1.2, y: Y1, z: 55, yaw: 0, stage: 'start' }, // 0: the apartment (safe room), facing the front door
   { x: -1.5, y: 0, z: 48, yaw: 0, stage: 'block' }, // 1: the apartment again, after a wipe on the block
-  { x: -2.5, y: 0, z: -34, yaw: 0, stage: 'breaker' }, // 2: by the Canal Street gate, on the way to the laundromat
+  { x: -2.5, y: 0, z: -34, yaw: 0, stage: 'breaker' }, // 2: by Canal Street, on the way to the laundromat
   { x: -10.5, y: 0, z: -40, yaw: -Math.PI / 2, stage: 'canal' }, // 3: the laundromat (safe room)
   { x: -164, y: 0, z: -39.5, yaw: 0, stage: 'subway' }, // 4: the dim sum place (safe room)
   { x: -163.5, y: SUBWAY_Y, z: -72.5, yaw: Math.PI / 2, stage: 'hold' }, // 5: the platform, before the hold
   { x: 408, y: 0, z: 0, yaw: -Math.PI / 2, stage: 'ferry' }, // 6: the ferry's cabin (safe room)
   { x: 400, y: 0, z: 369.5, yaw: 0, stage: 'island' }, // 7: the ticket booth (safe room)
   { x: 400, y: 0, z: 343, yaw: 0, stage: 'boss' }, // 8: before the boss
-  { x: -1.5, y: 0, z: -21, yaw: 0, stage: 'franken' }, // 9: behind the cake, Shub-Dogoth ahead at the Canal Street gate
+  { x: -0.7, y: 0, z: -19, yaw: 0, stage: 'franken' }, // 9: Shub-Dogoth ahead, where the cart was
 ];
 export const PLAYER_START = CHECKPOINTS[0];
 // (the 250-hotdog frame-rate test stands here, out on the block)
@@ -866,6 +870,9 @@ export const STAGES = {
   intro: { objective: 'The usual', bounds: [-36, 32, -44, 73], section: 0 },
   block: { objective: 'Push the cake up the block: hold E at the cart', bounds: [-36, 32, -44, 73], section: 1 },
   franken: { objective: 'Beat Shub-Dogoth', bounds: [-36, 46, -64, 73], section: 1 },
+  // (the Groom, Dec 22: "For now, end the game after" the fight. The stages after this one are
+  // still here, and ?cp=3 and up still start them; nothing leads on to them)
+  demo: { objective: '', bounds: [-36, 46, -64, 73], section: 1 },
   breaker: { objective: 'Get to the laundromat: the red door', bounds: [-36, 46, -44, 73], section: 1 },
   canal: { objective: 'Escort the cake along Canal Street', bounds: [-216, 24, -95, 0], section: 2 },
   subway: { objective: 'Get down to the platform', bounds: [-216, -120, -95, -40], section: 3 },
@@ -878,7 +885,7 @@ export const STAGES = {
   // after an objective: to the next safe room (its section and hotdogs are the last stage's)
   regroup: { objective: 'Get to the safe room: the red door', bounds: [-216, 32, -95, 46], section: 1 },
 };
-export const STAGE_ORDER = ['start', 'walkup', 'intro', 'block', 'franken', 'breaker', 'regroup', 'canal', 'subway', 'hold', 'train', 'ferry', 'island', 'boss', 'done'];
+export const STAGE_ORDER = ['start', 'walkup', 'intro', 'block', 'franken', 'demo', 'breaker', 'regroup', 'canal', 'subway', 'hold', 'train', 'ferry', 'island', 'boss', 'done'];
 export const SECTION_NAMES = ['The walk-up', 'The block', 'Canal Street', 'Canal St subway', 'Staten Island Ferry', 'Liberty Island'];
 
 // Everything solid
