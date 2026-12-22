@@ -58,8 +58,9 @@ export const KINDS = [
   { name: 'The Franken-Mass', hp: 850, run: 2.2, reach: 4.5, dmg: 25, windup: 0.7, radius: 1.1, height: 3.2, boss: true },
 ];
 // the Franken-Mass's phases: brawling on a corner; rearing up to flood it;
-// after the clean ones; waiting to be fed; doubled over
-export const MASS = { BRAWL: 0, REAR: 1, CHASE: 2, HUNGRY: 3, SICK: 4 };
+// after the clean ones; waiting to be fed; doubled over; coming up out of the
+// ground (its cutscene, director.js emerge)
+export const MASS = { BRAWL: 0, REAR: 1, CHASE: 2, HUNGRY: 3, SICK: 4, EMERGE: 5 };
 export const DUMMY_RESPAWN = 4; // s from a practice dummy breaking to it standing there again
 const SHAMBLE = 1.2; // m/s before it spots you
 const CROWD = 0.5; // how quickly a hotdog eases off when the crowd shoves it back (per tick)
@@ -254,6 +255,7 @@ export function damageHotdog(h, i, dmg, fromX, fromZ, stagger, knock, events, by
     if (h.mass.ph === MASS.BRAWL) h.mass.gut += dmg;
     if (h.mass.ph !== MASS.SICK && !h.mass.alone) dmg *= 0.1;
   }
+  if (h.mass?.ph === MASS.EMERGE) return false; // (nothing's hurt in the cutscene)
   h.hp[i] -= dmg;
   h.lastHit[i] = time;
   if (kind === DUMMY) {

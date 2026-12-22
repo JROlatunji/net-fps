@@ -53,8 +53,8 @@ import {
 } from './level1.js';
 import { KIT } from './combat.js';
 import {
-  BOMBER, BOSS, BRUISER, DUMMY, FRANK, FRANKEN, KETCHUP, KINDS, LASSO, MASS, MUSTARD, SHIELD, WIENER,
-  clearHorde, damageHotdog, spawnHotdog,
+  BOMBER, BOSS, BRUISER, CHASING, DUMMY, FRANK, FRANKEN, KETCHUP, KINDS, LASSO, MASS, MUSTARD, SHIELD, WIENER,
+  clearHorde, damageHotdog, removeHotdog, spawnHotdog,
 } from './horde.js';
 import { FRANKEN_MOVES, enough, newMass, resetSpecials } from './specials.js';
 import { DRINKING, drink } from './drinks.js';
@@ -149,6 +149,7 @@ export function createDirector(world, { startCp = -1, test = 0 } = {}) {
     title: '',
     esb: 0,
     said: new Set(),
+    told: new Set(),
     lastSay: {},
     phase: 'steady',
     phaseT: 0,
@@ -199,6 +200,12 @@ const say = (world, id) => {
   world.dir.lastLine = world.time;
   if (saysHotdog(id)) drink(world, null, 'sip', 'hotdog');
 };
+// a line once a game: story, and anything a retry doesn't need again
+const tell = (world, id) => {
+  if (world.dir.told.has(id)) return;
+  world.dir.told.add(id);
+  say(world, id);
+};
 // a line once per attempt at a stage (restarts say it again)
 const once = (world, id) => {
   if (world.dir.said.has(id)) return;
@@ -248,7 +255,10 @@ function enter(world, stage, { restart = false, quiet = false, room = -1, from =
   d.specialT = 10;
   d.rushT = 24;
   d.said.clear();
-  if (stage === 'start') world.run = null;
+  if (stage === 'start') {
+    world.run = null;
+    d.told.clear();
+  }
   if (stage === 'block' && !restart) {
     // the push starts: the stands this party uses are set, and nobody's Sauced yet
     world.run = newRun(world);
@@ -324,6 +334,14 @@ function enter(world, stage, { restart = false, quiet = false, room = -1, from =
     d.phaseT = 0;
   }
   if (stage === 'franken') {
+    // it comes up out of the ground the first time (not again after a wipe)
+    const show = !d.told.has('mass0');
+    if (show) {
+      clearHorde(world.horde);
+      world.hazards.length = 0;
+      world.taxis.length = 0;
+      if (!restart) d.teleport = behind(world.cart, 3);
+    }
     const i = spawnHotdog(world.horde, FRANKEN, { kind: 'walk', ...FRANKEN_START, spread: 0, yaw: Math.PI }, true, world.rand);
     d.bossId = i >= 0 ? world.horde.id[i] : 0;
     d.bossMax = KINDS[FRANKEN].hp;
@@ -331,8 +349,12 @@ function enter(world, stage, { restart = false, quiet = false, room = -1, from =
     if (i >= 0) world.horde.hp[i] = d.bossMax;
     d.feedAcc = 0;
     world.horde.mass = newMass();
-    d.fails = 0;
-    if (!restart) world.events.push({ k: 'title', text: 'The Franken-Mass' });
+    if (show && i >= 0) {
+      world.horde.mass.ph = MASS.EMERGE;
+      world.horde.y[i] = EMERGE.under;
+      // the hotdogs it's made of, wading in
+      for (const [x, z] of EMERGE.dogs) spawnHotdog(world.horde, FRANK, { kind: 'walk', x: FRANKEN_START.x + x, y: 0, z: FRANKEN_START.z + z, spread: 0 }, true, world.rand);
+    }
   }
   if (stage === 'hold') d.timer = 90;
   if (stage === 'boss') {
@@ -462,6 +484,90 @@ function pickSpawn(world, list, standing) {
 }
 
 // --- Each tick -----------------------------------------------------------------
+// The Franken-Mass's cutscene (the Groom, Dec 22: "bubble up out of the
+// ground from an acid pool"). The street bubbles open, hotdogs wade in and
+// sink, its tentacles and eyes come up for a look round, and it bursts out.
+// Everyone's held still and nothing's hurt. Times in s from the start; the
+// camera and the splashes are in game.js.
+export const EMERGE = {
+  pool: 4.6, // m
+  open: 2.2, // the pool's this wide by
+  peek: 3.2, // its top comes up
+  burst: 5, // the rest of it
+  roar: 5.9,
+  end: 8.2,
+  under: -6, // m, out of sight
+  low: -2, // m, peeking
+  dogs: [[-5.5, 3], [5.8, 2], [-7, -1], [7.4, -1.5], [-3.6, 6.5], [4.4, 6.2], [-8.5, 3.5], [8.8, 3.5]],
+};
+export const cutscene = (world) => world.dir?.stage === 'franken' && world.horde.mass?.ph === MASS.EMERGE;
+const smooth = (a) => a * a * (3 - 2 * a);
+
+function emerge(w, d, dt) {
+  const h = w.horde;
+  const m = h.mass;
+  const E = EMERGE;
+  const at = FRANKEN_START;
+  const before = m.t;
+  m.t += dt;
+  const T = m.t;
+  const hit = (t) => before < t && T >= t;
+  const beat = (what, x = at.x, z = at.z) => w.events.push({ k: 'emerge', what, x, y: 0, z });
+  if (before === 0) {
+    w.hazards.push({ k: 'acid', flood: true, x: at.x, y: 0, z: at.z, r: 0.2, t: 600, life: 600, dps: 0, slow: 0 });
+    beat('rumble');
+  }
+  const pool = w.hazards.find((z) => z.flood);
+  if (pool) pool.r = E.pool * smooth(Math.min(1, 0.05 + T / E.open));
+  if (T > 0.7) tell(w, 'mass0');
+  const i = slotOf(h, d.bossId);
+  for (let j = 0; j < h.used; j++) {
+    if (!h.on[j] || j === i) continue;
+    const dx = at.x - h.x[j];
+    const dz = at.z - h.z[j];
+    const far = Math.hypot(dx, dz) || 1;
+    h.yaw[j] = Math.atan2(-dx, -dz);
+    h.state[j] = CHASING;
+    if (T < 0.8) continue;
+    const step = Math.min(far, 2.7 * dt);
+    h.x[j] += (dx / far) * step;
+    h.z[j] += (dz / far) * step;
+    // in it, they go green, and under
+    if (far < E.pool - 0.6) h.pois[j] = 5;
+    if (far < E.pool - 1.2) h.y[j] -= 1.5 * dt;
+    if (h.y[j] < -1.9 || T > E.burst) {
+      beat('gulp', h.x[j], h.z[j]);
+      removeHotdog(h, j);
+    }
+  }
+  if (i >= 0) {
+    h.x[i] = at.x;
+    h.z[i] = at.z;
+    h.yaw[i] = Math.PI;
+    h.state[i] = CHASING;
+    if (T < E.peek) h.y[i] = E.under;
+    else if (T < E.burst) h.y[i] = E.low + (E.under - E.low) * (1 - smooth(Math.min(1, (T - E.peek) / 0.7))) + Math.sin(T * 5) * 0.08;
+    else {
+      // up and over, then down with a thump
+      const u = Math.min(1, (T - E.burst) / 0.75);
+      h.y[i] = E.low * (1 - u) + 1.5 * Math.sin(u * Math.PI);
+    }
+  }
+  if (hit(E.peek)) beat('peek');
+  if (hit(E.burst)) beat('burst');
+  if (hit(E.burst + 0.75)) beat('land');
+  if (hit(E.roar)) {
+    beat('roar');
+    tell(w, 'mass1');
+  }
+  if (T < E.end) return;
+  if (pool) pool.t = 0.6;
+  if (i >= 0) h.y[i] = 0;
+  Object.assign(m, newMass());
+  d.t = 0;
+  w.events.push({ k: 'title', text: 'The Franken-Mass' });
+}
+
 export function stepDirector(world, dt) {
   for (const p of world.players.values()) if (p.blown > 0) p.blown -= dt;
   const d = world.dir;
@@ -478,6 +584,7 @@ export function stepDirector(world, dt) {
     world.fail = 3;
     return;
   }
+  if (world.cart && tierCount(world.cart.hp) <= 3 && d.stage !== 'done') tell(world, 'cakeLow');
   if (d.cheers > 0) d.cheers = Math.max(0, d.cheers - dt);
   if (d.fade > 0) d.fade = Math.max(0, d.fade - dt);
   const standing = [...world.players.values()].filter((p) => !p.c.down);
@@ -579,7 +686,7 @@ const STAGE_STEP = {
   },
   block(w, d, dt, up) {
     if (!w.run?.n) w.run = newRun(w); // (started here: ?cp=1)
-    if (d.t > 1) once(w, 'block1');
+    if (d.t > 1) tell(w, 'block1');
     cartRunLines(w, d, up);
     generic(w, d, dt, up, CART_SHARE);
     roofWaves(w, d, up);
@@ -608,6 +715,7 @@ const STAGE_STEP = {
       const i = slotOf(w.horde, d.bossId);
       if (i >= 0) w.horde.hp[i] = d.bossMax;
     }
+    if (cutscene(w)) return emerge(w, d, dt);
     massLines(w, d, up);
     feed(w, d, dt, up);
   },
@@ -620,14 +728,14 @@ const STAGE_STEP = {
     goSafe(w, 2, 'canal');
   },
   regroup(w, d, dt, up) {
-    // (after a win, once Grace's line about it is done; the laundromat's straight away, since the gate's right by it)
-    if (d.t > (d.room === 2 ? 0.3 : 4)) once(w, 'safe' + d.room);
+    // (after a win, once Grace's line about it is done; the laundromat's sooner, since the gate's right by it)
+    if (d.t > (d.room === 2 ? 3 : 4)) once(w, 'safe' + d.room);
     generic(w, d, dt, up);
     const r = ROOMS[d.room];
     if (up.length && up.every((p) => inBox(p, r.box) && !atDoor(p, r, DOOR_R))) seal(w, d);
   },
   canal(w, d, dt, up) {
-    if (d.t > 2 && !d.leg) once(w, 'canal1');
+    if (d.t > 2 && !d.leg) tell(w, 'canal1');
     if (d.leg === 1 || d.leg === 3) {
       if (detour(w, dt, up, d.leg === 1 ? 1 : 2)) {
         if (d.leg === 1) {
@@ -649,14 +757,12 @@ const STAGE_STEP = {
     }
   },
   subway(w, d, dt, up) {
-    if (d.t > 1) once(w, 'sub1');
+    if (d.t > 1) tell(w, 'sub1');
     generic(w, d, dt, up);
     if (up.some((p) => near(p, w.cart, 8))) enter(w, 'hold');
   },
   hold(world, d, dt, standing) {
-    once(world, 'sub2');
     d.timer = Math.max(0, 90 - d.t);
-    if (d.timer <= 30) once(world, 'sub3');
     if (d.timer <= 6) once(world, 'sub4');
     generic(world, d, dt, standing, CART_SHARE);
     if (d.timer <= 0) {
@@ -703,14 +809,13 @@ const STAGE_STEP = {
       } else {
         w.events.push({ k: 'horn' });
         killAll(w, 'boom');
-        say(w, 'ferry4');
         cheers(w);
         ride(w, 'island');
       }
     }
   },
   island(w, d, dt, up) {
-    if (d.t > 2) once(w, 'island1');
+    if (d.t > 2) tell(w, 'island1');
     if (!d.leg) {
       generic(w, d, dt, up, CART_SHARE);
       if (roll(w, dt, up, 400, 320)) {
@@ -739,7 +844,7 @@ const STAGE_STEP = {
     }
   },
   boss(world, d, dt, standing) {
-    if (d.t > 1) once(world, 'boss1');
+    if (d.t > 1) tell(world, 'boss1');
     topUp(world, standing, Math.round(10 * party(world)), 1.5, true, CART_SHARE);
     const i = slotOf(world.horde, d.bossId);
     d.progress = i >= 0 ? world.horde.hp[i] / (d.bossMax ?? KINDS[BOSS].hp) : 0;
@@ -773,13 +878,14 @@ export function onEvent(world, e) {
     world.savedCake = world.cart.hp;
     goSafe(world, 2, 'canal');
   } else if (e.k === 'healed' && d.stage === 'franken') {
-    // (now and then, not every bite)
-    if (world.time - (d.lastSay.mass3 ?? -99) > 25 && d.said.has('mass2') && world.horde.mass?.ph !== MASS.SICK) say(world, 'mass3');
+    // (now and then, not every bite, and never over anything else)
+    const quiet = world.time - (d.lastLine ?? -99) > 5;
+    if (quiet && world.time - (d.lastSay.mass3 ?? -99) > 45 && [MASS.BRAWL, MASS.HUNGRY].includes(world.horde.mass?.ph)) say(world, 'mass3');
   } else if (e.k === 'mass' && d.stage === 'franken') {
     if (e.ph === MASS.REAR && e.round === 1) once(world, 'massPuke');
     if (e.ph === MASS.SICK) say(world, e.round === 1 ? 'massSick' : 'massSick2');
   } else if (e.k === 'massrise' && d.stage === 'franken') {
-    say(world, 'massUp');
+    tell(world, 'massUp');
   } else if (e.k === 'flood' && d.stage === 'franken' && e.safe >= 0) {
     // she calls the corner only when there's no person clean to do it
     // (they're all bots, for playtesting alone): it's the team's job
@@ -789,6 +895,12 @@ export function onEvent(world, e) {
     // it wasn't fed: a tier of the cake
     world.cart.hp = Math.max(0, ((tierCount(world.cart.hp) - 1) * 1000) / 7);
     if (world.cart.hp > 0) say(world, 'massCake');
+  } else if (e.k === 'special') {
+    // the first of each: what it does and what to do about it
+    const id = { [BOMBER]: 'bomber1', [LASSO]: 'lasso1', [WIENER]: 'wiener1' }[e.kind];
+    if (id) tell(world, id);
+  } else if (e.k === 'clang') {
+    tell(world, 'shield1');
   } else if (e.k === 'torch') {
     if (world.time - (d.lastSay.boss2 ?? -99) > 20) say(world, 'boss2');
   } else if (e.k === 'down') {
@@ -807,15 +919,12 @@ export function onEvent(world, e) {
   }
 }
 
-// "Horde incoming": Grace warns the team, at most every 90 s, a different
-// line each time (in the run to a safe room: to the red door)
-const HORDE = ['horde1', 'horde2', 'horde3'];
+// "Horde incoming": the alert says so every time; Grace the first time, and
+// in the run to a safe room, where it means don't stop to fight
 function hordeCall(world, d) {
-  const last = Math.max(...[...HORDE, 'hordeRun'].map((id) => d.lastSay[id] ?? -99));
-  // (and not over a line she's still saying)
-  if (world.time - last < 90 || world.time - (d.lastLine ?? -99) < 5) return;
-  d.hordeN = (d.hordeN ?? -1) + 1;
-  say(world, d.stage === 'regroup' ? 'hordeRun' : HORDE[d.hordeN % HORDE.length]);
+  if (world.time - (d.lastLine ?? -99) < 5) return; // (not over a line she's still saying)
+  if (d.stage === 'regroup') once(world, 'hordeRun');
+  else tell(world, 'horde1');
 }
 
 function slotOf(h, id) {
@@ -1029,7 +1138,7 @@ function cartRunLines(w, d, up) {
       say(w, 'sauce1');
     }
   }
-  if (w.horde.lured && !run.saidTurn && up.some((p) => p.sauce)) {
+  if (w.horde.lured && !run.saidTurn && w.time - (d.lastLine ?? -99) > 4.5 && up.some((p) => p.sauce)) {
     run.saidTurn = true;
     say(w, 'turn1');
   }
@@ -1068,9 +1177,8 @@ function massLines(w, d, up) {
   if (!m) return;
   const ago = (id) => w.time - (d.lastSay[id] ?? -99);
   const quiet = w.time - (d.lastLine ?? -99) > 4.5;
-  if (d.t > 1.5) once(w, 'mass1');
   if (m.alone) return;
-  if (d.t > 7) once(w, 'mass2');
+  if (d.t > 0.8) once(w, 'mass2');
   // a whole sauce group down: nobody to bring it anything
   for (const sauce of [1, 2]) {
     const group = up.length ? [...w.players.values()].filter((p) => p.sauce === sauce) : [];

@@ -2,7 +2,9 @@
 // (images/grace/<mood>.jpg, cut from her emotion sheet) shows in the call panel
 // and the line as a subtitle, with her recorded voice. All DRAFT: written by Claude for
 // the Groom and Grace to rewrite. The director (director.js) fires them by id
-// for everyone in the game; hud.js shows them. Any line with "hotdog" in it is
+// for everyone in the game; hud.js shows them. A line earns its place by
+// saying what the screen doesn't: a rule, a warning, a way to go, or a joke
+// (the Groom's rule, Dec 22). Any line with "hotdog" in it is
 // a sip (drinks.js), so the words matter.
 //
 // Her voice: a recording at audio/grace/<id>.mp3 (or .m4a, .wav) plays with
@@ -20,9 +22,9 @@ export const MOODS = ['calm', 'panicked', 'determined', 'angry', 'shocked', 'rel
 
 export const LINES = {
   // the apartment (a safe room): the brief's line first
-  start1: ['Grace', 'Hi everyone, it’s Grace! Thank you so much for coming to our wedding. Sorry about the boxes, we only just moved to New York and haven’t finished unpacking.', 'calm'],
-  start2: ['Grace', 'Warm up on the boxes if you like. Click to swing, hold it for a big one.', 'calm'],
-  start3: ['Grace', 'Here’s the plan. Jamal’s hotdog guy made our wedding cake, and it has to get to the venue on Liberty Island tonight. Jamal can’t be trusted with it alone, so you’re all going with him.', 'calm'],
+  start1: ['Grace', 'Hi everyone, it’s Grace! Thank you for coming to our wedding. Sorry about the boxes, we only just moved to New York.', 'calm'],
+  start2: ['Grace', 'Warm up on the boxes. A quick swing, or hold it for a big one.', 'calm'], // (each guest hears their own: START2)
+  start3: ['Grace', 'Jamal’s hotdog guy made our cake, and it has to be on Liberty Island tonight. Jamal can’t be trusted with it alone, so you’re all going.', 'calm'],
   // out front, at the regular cart guy's cart (the intro, played)
   walk1: ['Grace', 'That’s his cart, same corner as always. Be nice, he made the cake himself.', 'calm'],
   cart1: ['Cart guy', 'The usual?'],
@@ -32,48 +34,45 @@ export const LINES = {
   gift: ['Cart guy', 'Seven tiers of hotdogs. My wedding gift!'],
   perfect: ['Grace', 'You had one job, and you did it.', 'relieved'],
   // the block
-  block1: ['Grace', 'Get the cart moving up the street. Whoever’s pushing can’t fight, so the rest of you keep the hotdogs off them.', 'determined'],
+  block1: ['Grace', 'Push the cake up the street. Whoever’s pushing can’t fight, so cover them!', 'determined'],
   jay: ['Cabbie', 'JAYWALKER!'],
-  safe2: ['Grace', 'The laundromat’s right by the gate. Red door. Get in, catch your breath, and wash that sauce off.', 'calm'],
+  safe2: ['Grace', 'The laundromat’s by the gate. Red door. Go and wash that sauce off.', 'calm'],
   // the cart run and the Franken-Mass (Dec 21): fired by the director at the
   // points named here; each teaches a rule just before it matters
   sauce1: ['Grace', 'Why is the cart rattling? Keep pushing, the checkpoint’s just ahead.', 'shocked'], // nearing the first sauce checkpoint. (Being Sauced is the cart malfunctioning: the Groom, Dec 22)
-  sauced: ['Grace', 'The cart’s malfunctioning! If you’re Sauced you can’t push, so someone clean, take over.', 'panicked'], // the first player Sauced in a run
-  turn1: ['Grace', 'See them turn? Hotdogs chase the sauce on you. Whoever’s Sauced, lead them away from the cart!', 'shocked'], // a hotdog first goes for a Sauced player
+  sauced: ['Grace', 'The cart’s malfunctioning! Whoever it just hit can’t push any more. Someone clean, take over!', 'panicked'], // the first player Sauced in a run
+  turn1: ['Grace', 'See them turn? They’re chasing the sauce. If you’re wearing it, lead them away from the cart!', 'shocked'], // a hotdog first goes for a Sauced player
   mustard1: ['Grace', 'Now it’s mustard! Ketchup hotdogs chase tomato, mustard hotdogs chase mustard.', 'shocked'], // from 6 players, the first time the cart blows mustard
-  mass1: ['Grace', 'What is that?! A pile of hotdogs stitched together, and it’s blocking Canal Street!', 'shocked'], // the Franken-Mass fight starts
-  mass2: ['Grace', 'It heals on hotdogs! Sauced, lead them away and keep them alive. Everyone clean, hit it in the gut!', 'determined'], // a few seconds after mass1
+  mass0: ['Grace', 'Why is the street bubbling?', 'shocked'], // the Franken-Mass's cutscene: the acid opens up, before anything's come out of it
+  mass1: ['Grace', 'It’s made of hotdogs! And it’s blocking Canal Street!', 'shocked'], // it bursts out and roars
+  mass2: ['Grace', 'It heals by eating them! Sauced, lead them away, but keep them alive. Everyone clean, hit it in the gut!', 'determined'], // the fight starts
   massPuke: ['Grace', 'Oh no. It’s going to be sick! Get off that corner!', 'panicked'], // the first time it rears up
-  massAcid: ['Grace', 'Acid everywhere! Sauced, hop across the cars and drag your hotdogs through it. Everyone clean, keep that thing busy.', 'determined'], // the first flood
-  massGreen: ['Grace', 'They’ve turned green! Run them into its mouth!', 'shocked'], // the first hotdogs poisoned
-  massSick: ['Grace', 'It’s sick! Everyone, hit it now!', 'relieved'], // it doubles over, the first time
-  massSick2: ['Grace', 'It’s down again! Hit it!', 'relieved'], // and after that
-  massUp: ['Grace', 'It’s getting up. Back off!', 'panicked'], // about to come up swinging
-  massEyes: ['Grace', 'It floods the way it’s looking. If you can see its eyes, shout the other corner!', 'determined'], // round 2, before it rears up
+  massAcid: ['Grace', 'Sauced, hop across the cars and drag your hotdogs through that acid! Everyone clean, keep it busy.', 'determined'], // the first flood
+  massGreen: ['Grace', 'They’ve turned green! Run them into its mouth!', 'relieved'], // the first hotdogs poisoned
+  massSick: ['Grace', 'It’s sick! Everyone, hit it now!', 'shocked'], // it doubles over, the first time
+  massSick2: ['Grace', 'It’s sick again! Hit it!', 'shocked'], // and after that
+  massUp: ['Grace', 'It’s getting up. Back off!', 'panicked'], // the first time it’s about to come up swinging
+  massEyes: ['Grace', 'It floods the way it’s looking. If you can see its face, shout the other corner!', 'determined'], // round 2, before it rears up
   massTrick: ['Grace', 'It’s learning. Don’t trust the first look!', 'determined'], // round 3: its eyes change their minds
   massHungry: ['Grace', 'It’s starving, and it’s looking at my cake. Feed it something green!', 'panicked'], // about 10 s before it eats a tier
-  massCake: ['Grace', 'That was a whole tier! Make it sick again, and this time feed it!', 'angry'], // it wasn't fed in time
-  mass3: ['Grace', 'That one was clean! It’s healing. Sauced, keep them back!', 'panicked'], // it eats a clean hotdog (now and then)
+  massCake: ['Grace', 'That was a whole tier! Feed it something green next time!', 'angry'], // it wasn't fed in time
+  mass3: ['Grace', 'That one wasn’t green! It’s healing. Sauced, keep them back!', 'angry'], // it eats a clean hotdog (now and then)
   massDown: ['Grace', 'All our Sauced are down! Get them up, or nobody can feed it.', 'panicked'], // a whole sauce group is down during the fight
   // the safe corner, only when everyone clean is a bot (playtesting alone); by level1.js CORNERS
   massTo0: ['Grace', 'Laundromat! Go to the laundromat!', 'panicked'],
   massTo1: ['Grace', 'Bodega! Go to the bodega!', 'panicked'],
   massTo2: ['Grace', 'Karaoke! Go to the karaoke place!', 'panicked'],
   massTo3: ['Grace', 'Pizza! Go to the pizza place!', 'panicked'],
-  mass4: ['Grace', 'It’s down! Canal Street’s open. Push the cart on to the laundromat.', 'relieved'], // it dies
+  mass4: ['Grace', 'You did it! And I’m never eating a hotdog again.', 'relieved'], // it dies
   // Canal St
   canal1: ['Grace', 'Push the cake along Canal Street. Watch the market roof.', 'determined'],
   roof1: ['Grace', 'What was that noise?! A giant on the market roof. Take him down!', 'shocked'],
   roof2: ['Grace', 'He’s down! Back to the cake and keep pushing.', 'relieved'],
   lift1: ['Grace', 'Subway lift, end of the street. Call it, and hold the button down!', 'determined'],
-  canal3: ['Grace', "They're eating the cart!", 'panicked'],
-  canalFail: ['Grace', 'You let them eat the cart. Again, from the top.', 'angry'],
   canal4: ['Grace', 'Lift’s here! Meet the cake on the platform.', 'relieved'],
   safe3: ['Grace', 'The dim sum place across the street. Red door. Catch your breath, then the subway.', 'calm'],
   // the subway
   sub1: ['Grace', 'Down to the platform. The train is coming. Probably.', 'determined'],
-  sub2: ['Grace', 'Ninety seconds. Hold the platform.', 'determined'],
-  sub3: ['Grace', 'Thirty seconds!', 'panicked'],
   sub4: ['Grace', 'Train! Get off the tracks!', 'panicked'],
   sub5: ['Grace', 'Push the cake aboard, then fight through to the cab and drive!', 'determined'],
   train2: ['Grace', 'You’re driving a subway train. Of course you are. Ferry next!', 'relieved'],
@@ -81,25 +80,26 @@ export const LINES = {
   ferry1: ['Grace', 'Dead in the water. Get below deck, west of the cabin, and restart the engines!', 'determined'],
   ferry2: ['Grace', 'We’re moving! Keep them off the cake.', 'relieved'],
   ferry3: ['Grace', 'Hit that horn! Top deck, and lean on it!', 'determined'],
-  ferryFail: ['Grace', 'The cake is gone!', 'panicked'],
-  ferry4: ['Grace', 'Next stop, Liberty Island!', 'relieved'],
   // Liberty Island
   island1: ['Grace', "Push the cake up to the fort. Lady Liberty deserves better than this.", 'determined'],
   stair1: ['Grace', 'See him on the fort balcony? That’s the Dog Father, boss of every hotdog cart in New York. North stairs, shove him off!', 'determined'],
   boss1: ['Grace', 'He wants our cake for his family. Not tonight. Take him down!', 'determined'],
   boss2: ['Grace', "The Don called a hit! Get out of the circle!", 'shocked'],
-  boss3: ['Grace', "He's sweating. Keep going.", 'determined'],
   done1: ['Grace', 'I asked for one thing.', 'angry'],
-  // any time: going down (and in solo, a wipe), the last one up, a wipe, the cake lost, a horde
+  // the first of each kind that has a trick to it
+  bomber1: ['Grace', 'See the swollen one? It bursts into acid, even when you kill it. Hit it and get clear!', 'shocked'],
+  lasso1: ['Grace', 'That one’s got a lasso! If it drags someone off, kill it and they’re free.', 'shocked'],
+  wiener1: ['Grace', 'Wiener dog! If it pins someone, get it off them!', 'shocked'],
+  shield1: ['Grace', 'You can’t hit through that shield. Get round behind it!', 'determined'], // the first hit one blocks
+  // any time: going down (and in solo, a wipe), the last one up, a wipe, the cake, a horde
   down1: ['Grace', 'Get up. You promised me a first dance.', 'calm'],
   last1: ['Grace', 'You’re the last one up! Get them back on their feet!', 'panicked'],
   wipe1: ['Grace', 'All of you? Really? Back to the checkpoint. Stay together this time.', 'angry'],
   wipe2: ['Grace', 'Everyone down?! Back to the checkpoint, and look after each other.', 'angry'],
   wipe3: ['Grace', 'Honey! Back to the checkpoint. Careful this time.', 'angry'],
+  cakeLow: ['Grace', 'That’s more than half my cake gone! Protect what’s left!', 'angry'], // down to three tiers, once a game
   cakeFail: ['Grace', 'What do you mean they ate the cake?! Back to the checkpoint.', 'angry'],
   horde1: ['Grace', 'There’s a horde heading your way! Keep them off the cake!', 'panicked'],
-  horde2: ['Grace', 'Watch your backs, they’re coming from everywhere!', 'shocked'],
-  horde3: ['Grace', 'Here they come! Stay together around the cake!', 'panicked'],
   hordeRun: ['Grace', 'There’s a horde heading your way! Get to the red door!', 'panicked'],
 };
 
@@ -126,17 +126,10 @@ export const TIPS = {
   tipBots: ['Grace', 'On your own? Add bot teammates from the pause menu.', 'calm'],
   tipSpecial: ['Grace', 'Your special is ready! Use it now, or keep hitting them to make it bigger.', 'determined'],
   tipPop: ['Grace', 'Bubbles are up! Pop it now, or shake it more. Past ten it blows up in your hand!', 'determined'],
-  tipHeld: ['Grace', 'Mash the button to break free! Hurry!', 'panicked'],
-  tipDown: ['Grace', 'You’re down! Hang on, one of them can pick you up.', 'panicked'],
   tipRevive: ['Grace', 'Someone’s down! Stand over them and hold the button to get them up.', 'panicked'],
   tipCake: ['Grace', 'They’re climbing the cake! Get right next to it and pull them off!', 'panicked'],
-  tipPush: ['Grace', 'You’re pushing, so you can’t fight. Stay on it, your team has your back.', 'calm'], // first time this player pushes the cart
-  tipSauced: ['Grace', 'The cart blew up on you! You can’t push now, but hotdogs will chase that sauce. Use it.', 'calm'], // first time this player is Sauced
   tipAcid: ['Grace', 'You’re standing in acid! Get up on a car!', 'shocked'], // first time the Franken-Mass's flood burns this player
-  tipStay: ['Grace', 'The cart only moves while someone’s pushing it. Somebody grab it!', 'determined'],
-  tipDetour: ['Grace', 'While you’re on a job the cake waits, safe. Everyone back to it after.', 'calm'],
-  tipCheckpoint: ['Grace', 'Checkpoint. If you all go down, you start again from here.', 'calm'],
-  tipSafe: ['Grace', 'Safe room. Nothing gets in here. Catch your breath, then out the door together.', 'calm'],
+  tipStay: ['Grace', 'The cart won’t push itself. Somebody grab the handle!', 'determined'], // nobody pushing for a while, on the block
 };
 Object.assign(LINES, TIPS);
 

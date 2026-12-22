@@ -21,7 +21,7 @@ import { KINDS, BOMBER, MAX_HORDE, clearHorde, createHorde, damageHotdog, isFran
 import { FRANKEN_MOVES, burst } from './specials.js';
 import { stepFields, createCombat, hurtPlayer, packCombat, stepCombat } from './combat.js';
 import { TEST } from './loadout.js';
-import { createDirector, onEvent, packDirector, party, restartDirector, stageBounds, stepDirector, summon } from './director.js';
+import { createDirector, cutscene, onEvent, packDirector, party, restartDirector, stageBounds, stepDirector, summon } from './director.js';
 import { createDrinks, drink, packDrinks } from './drinks.js';
 
 export const PLAYER = { radius: 0.35, height: 1.75, eye: 1.6, walk: 5.5, sprint: 8.5, jump: 7.2, gravity: 22 };
@@ -309,11 +309,11 @@ export function applyInput(world, id, input) {
   p.m.k = ((profiles[p.c.role]?.[1] ?? PLAYER.walk) / PLAYER.walk) * (p.c.slow > 0 ? 0.5 : 1);
   // (pushing the cart: the cart moves you, director.js)
   // (nor for a moment as it blows up on you: director.js stand)
-  p.m.h = p.c.down || p.c.held || p.c.kd > 0 || p.c.pushing || p.blown > 0 ? 1 : 0;
+  p.m.h = p.c.down || p.c.held || p.c.kd > 0 || p.c.pushing || p.blown > 0 || cutscene(world) ? 1 : 0;
   // (pushing: where they steer the cart, director.js push)
   if (p.c.pushing) p.c.pushIn = { f: input.f, s: input.s, yaw: input.yaw };
   p.m = stepPlayer(p.m, input);
-  stepCombat(world, p, input);
+  if (!cutscene(world)) stepCombat(world, p, input);
   flushEvents(world);
 }
 
@@ -357,7 +357,8 @@ export function tickWorld(world, dt) {
   // the Franken-Mass, for the hotdogs running to feed it (and what eating heals it up to)
   const fi = world.dir.stage === 'franken' ? slotOf(world.horde, world.dir.bossId) : -1;
   const feed = fi >= 0 ? { x: world.horde.x[fi], y: world.horde.y[fi], z: world.horde.z[fi], id: 'feed', hurt: () => false } : null;
-  stepHorde(world.horde, {
+  // (the Franken-Mass's cutscene moves the hotdogs itself: director.js emerge)
+  if (!cutscene(world)) stepHorde(world.horde, {
     party: party(world),
     feed,
     frankenMax: world.dir.bossMax,

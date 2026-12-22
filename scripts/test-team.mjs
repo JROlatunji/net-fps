@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { applyInput, parseInput, addPlayer, createWorld, tickWorld, worldEntities, TICK } from '../js/sim.js';
-import { stepDirector, onEvent } from '../js/director.js';
+import { stepDirector, onEvent, cutscene, restartDirector } from '../js/director.js';
 import { DRINKING } from '../js/drinks.js';
 import { CHECKPOINTS, ROOMS } from '../js/level1.js';
 import { jobs, tierCount, assignment } from '../js/team.js';
@@ -129,6 +129,34 @@ for (let n = 1; n <= 16; n++) {
   assert.ok(!seen.some((k) => k.startsWith('blackout') || k.startsWith('shockwave') || k === 'say:block2' || k === 'say:breaker2'));
   assert.equal(w.checkpoint, 2);
 }
+{
+  // The Franken-Mass's cutscene: once a game, everyone held still, nothing
+  // hurt, the hotdogs all gone under and the boss on the street at the end
+  const w = createWorld({ seed: 5, startCp: 9 });
+  const p = addPlayer(w, 'p0', undefined, 'groom');
+  addPlayer(w, 'p1', undefined, 'maid');
+  const boss = () => w.horde.id.indexOf(w.dir.bossId);
+  assert.ok(cutscene(w));
+  assert.ok(w.horde.y[boss()] < -4);
+  const full = p.c.hp;
+  let t = 0;
+  for (; cutscene(w) && t < 20; t += TICK) {
+    applyInput(w, 'p0', parseInput({ f: 1, s: 0, yaw: 0, pitch: 0, dt: TICK, atk: true }));
+    const i = boss();
+    const hp = w.horde.hp[i];
+    damageHotdog(w.horde, i, 500, 0, 0, 0, 0, w.events, 'p0', 'heavy', w.time);
+    assert.equal(w.horde.hp[i], hp);
+    if (t > 1) assert.ok(Math.hypot(p.m.vx, p.m.vz) < 0.01);
+    tickWorld(w, TICK);
+  }
+  assert.ok(t > 7 && t < 9, 'cutscene ran ' + t);
+  assert.equal(w.horde.alive, 1);
+  assert.equal(w.horde.y[boss()], 0);
+  assert.equal(p.c.hp, full);
+  restartDirector(w, 9);
+  assert.ok(!cutscene(w));
+  assert.equal(w.horde.y[boss()], 0);
+}
 // Drive the actual director with scripted player positions and cleared enemies.
 for (const n of [1, 2, 5, 9, 16]) {
   const w = party(n, 1),
@@ -150,7 +178,8 @@ for (const n of [1, 2, 5, 9, 16]) {
     if (d.stage === 'hold') hold++;
     if (d.stage === 'regroup' && d.room === 3) assert.equal(w.gates.subwayGate, 0);
     for (const task of d.tasks) seen.set(task.j, task.p);
-    if (d.giant || d.stage === 'boss' || d.stage === 'franken') {
+    // (the Franken-Mass can't be hurt until its cutscene's done)
+    if (d.giant || d.stage === 'boss' || (d.stage === 'franken' && !cutscene(w))) {
       const h = w.horde;
       const k = h.id.indexOf(d.giant || d.bossId);
       if (k >= 0 && h.on[k]) {
@@ -159,7 +188,7 @@ for (const n of [1, 2, 5, 9, 16]) {
         onEvent(w, w.events.at(-1));
       }
     }
-    if (d.stage !== 'island' && !d.giant && d.stage !== 'boss') clearHorde(w.horde);
+    if (d.stage !== 'island' && !d.giant && d.stage !== 'boss' && !cutscene(w)) clearHorde(w.horde);
     w.time += TICK;
     stepDirector(w, TICK);
     w.events.length = 0;

@@ -23,13 +23,14 @@ import { Flyby } from './attract.js';
 
 import * as THREE from 'three';
 import { PLAYER, STEP_DT, localSession } from './sim.js';
-import { CORNERS, GATE_NAMES, GROUNDS, PLAYER_START, ROOMS, ROUTES, SECTION_NAMES, STAGES } from './level1.js';
+import { CORNERS, FRANKEN_START, GATE_NAMES, GROUNDS, PLAYER_START, ROOMS, ROUTES, SECTION_NAMES, STAGES } from './level1.js';
 import { ALT_NAMES, TEST as LOADOUT } from './loadout.js';
 import {
   BRUISER, CHASING, CLIMBING, DUMMY, FRANKEN, FROZEN, HOLDING, KINDS, LEAPING, MASS, PACKED, POISONED, RECOVERING, SHAMBLING, STAGGERED, WINDING, createHorde, spawnHotdog,
 } from './horde.js';
 import { gateOn, setGates, rayWall } from './geo.js';
 import { Scenery } from './scenery.js';
+import { EMERGE } from './director.js';
 import { LINES, START2 } from './grace.js';
 import { DRINKING, WHY } from './drinks.js';
 import { specialStats, ATTACKS, CORK_GUN, FIZZ, HEAVY, KIT, LIGHT, POP, PUSH } from './combat.js';
@@ -138,6 +139,7 @@ const FP_MOVES = {
   [POP]: { clip: 'CorkSpray', from: 0, rate: 0.583 / ATTACKS.pop.at },
 };
 const FP_FOV = 62;
+const ACID_COLORS = ['#eef0a8', '#c9d154', '#a0ad30', '#66731e'];
 const FOAM_COLORS = ['#fbf4d8', '#f3e3a1', '#ffffff', '#e9cf78'];
 const MAX_CORPSES = 40; // fallen hotdogs playing their death clip
 const CORPSE_TIME = 2.2; // s: fall, lie there, sink away
@@ -187,6 +189,19 @@ const GRAB = 0.5;
 const GULP = 1.375;
 const GREEN = [0.45, 1.75, 0.3]; // a poisoned hotdog's colour
 const QUEASY = [0.75, 1.25, 0.6]; // and the Franken-Mass's, while it's sick
+// the Franken-Mass coming up (T: s into its cutscene): dripping acid till it
+// roars, and stretched as it bursts out, squashed as it lands
+const wet = (T) => {
+  const k = clamp01((T - EMERGE.burst) / 2.4);
+  const lit = 1 + 0.9 * clamp01((EMERGE.end - T) / 0.6); // (brighter than the street, for its close-up)
+  return GREEN.map((g) => (g + (1 - g) * k) * lit);
+};
+const stretch = (T) => {
+  const u = T - EMERGE.burst;
+  if (u < 0) return 1;
+  if (u < 0.75) return 1 + 0.35 * Math.sin((u / 0.75) * Math.PI);
+  return 1 - 0.28 * Math.exp(-(u - 0.75) * 7) * Math.cos((u - 0.75) * 16);
+};
 const LOOK_MAX = 1.15; // rad its eyes swing to the way out it's about to flood
 const ease = (t) => t * t * (3 - 2 * t);
 const clamp01 = (t) => Math.min(1, Math.max(0, t));
@@ -350,7 +365,7 @@ export class Game {
     this.pitch = 0;
     this.swapCount = this.skipCount = 0;
     this.tips = new Set(); // (Grace's tips said this game: each once)
-    this.stayT = this.jobT = 0;
+    this.stayT = 0;
     this.groomUse = false;
     this.gift = null;
     this.giftKey = null;
@@ -841,6 +856,13 @@ export class Game {
     const rear = mass?.[3] === MASS.REAR;
     const sick = mass?.[3] === MASS.SICK;
     if (rear && clip === 'spit') rate = 0.2;
+    // coming up out of the ground: arms thrashing as it bursts out, then a roar
+    const T = mass?.[3] === MASS.EMERGE ? (this.cutT ?? mass[8]) : -1;
+    if (T >= 0) {
+      clip = T < EMERGE.burst - 0.15 ? 'idle' : T < EMERGE.roar ? 'attack' : 'spit';
+      rate = T < EMERGE.burst ? 1.6 : T < EMERGE.roar ? 1.2 : 0.75;
+      if (clip === 'spit') d.ct = Math.min(d.ct ?? 0, 1.2);
+    }
     if (clip === 'attack' && st === LEAPING && s.land) rate = (s.land - c.hit) / 0.7;
     // an event's clip (a block, the boss's call) plays over idle or walking
     if (d.extra) {
@@ -881,11 +903,16 @@ export class Game {
       staggered ? Math.sin(t * 9 + phase) * (sick ? 0.06 : 0.2) : -(d.look ?? 0) * 0.2,
       d.flash,
       id === this.giant ? 1.8 : 1,
-      d.green ? GREEN : sick ? QUEASY : null,
+      d.green ? GREEN : sick ? QUEASY : T >= 0 ? wet(T) : null,
+      T >= 0 ? stretch(T) : 1,
     );
     // its eyes, bulging, and a twist of its body give away which way out it's
     // about to flood (round 1: it only sways)
-    if (rear) {
+    if (T >= EMERGE.peek && T < EMERGE.burst) {
+      // peeking: its eyes go round everyone
+      this.massEyes ??= c.crowd.a.skeleton.bones.flatMap((b, j) => (/^Eye/.test(b.name) ? [j] : []));
+      c.crowd.aim(i, this.massEyes, Math.sin((T - EMERGE.peek) * 4) * 0.7, 2.2);
+    } else if (rear) {
       const to = CORNERS[mass[5]];
       const at = d.look ?? 0;
       let want = Math.sin(t * 9) * 0.5;
@@ -902,10 +929,11 @@ export class Game {
   // A Wedding Roster hotdog into its kind's crowd at slot i: frame f of baked
   // clip b, placed, faced (the models face +Z, the game's figures -Z), tipped
   // by lean and roll, and flashed bright when hit
-  placeCast(kind, i, b, f, x, y, z, yaw, lean, roll, flash, size = 1, tint = null) {
+  // (tall: stretched up and thinner, or squashed)
+  placeCast(kind, i, b, f, x, y, z, yaw, lean, roll, flash, size = 1, tint = null, tall = 1) {
     const c = kind.cast;
     _e.set(lean, yaw + Math.PI, roll, 'YXZ');
-    _world.compose(_v.set(x, y, z), _q.setFromEuler(_e), _s.setScalar(c.size * size));
+    _world.compose(_v.set(x, y, z), _q.setFromEuler(_e), _s.set(1 / Math.sqrt(tall), tall, 1 / Math.sqrt(tall)).multiplyScalar(c.size * size));
     _s.setScalar(1);
     c.crowd.set(i, _world, b, f, flash, tint);
   }
@@ -1032,6 +1060,8 @@ export class Game {
     this.chunkColors = models.CHUNK_COLORS.map((c) => new THREE.Color(c));
     this.confettiFrom = this.chunkColors.length; // (confetti's colours after the hotdogs')
     this.chunkColors.push(...CONFETTI_COLORS.map((c) => new THREE.Color(c)));
+    this.acidFrom = this.chunkColors.length; // (acid's splashes)
+    this.chunkColors.push(...ACID_COLORS.map((c) => new THREE.Color(c)));
     this.foamFrom = this.chunkColors.length; // (and the Groom's champagne spray's)
     this.chunkColors.push(...FOAM_COLORS.map((c) => new THREE.Color(c)));
   }
@@ -1053,6 +1083,70 @@ export class Game {
         color: Math.floor(Math.random() * this.chunkColors.length),
       });
     }
+  }
+
+  // Acid thrown up all round out of a pool: from a ring r m wide, up at v m/s
+  splash(x, z, r, count, v) {
+    for (let n = 0; n < count; n++) {
+      if (this.chunks.length >= MAX_CHUNKS) this.chunks.shift();
+      const a = Math.random() * Math.PI * 2;
+      const d = r * Math.sqrt(Math.random());
+      this.chunks.push({
+        x: x + Math.cos(a) * d,
+        y: 0.1,
+        z: z + Math.sin(a) * d,
+        vx: Math.cos(a) * v * 0.35 * Math.random(),
+        vy: v * (0.5 + Math.random() * 0.6),
+        vz: Math.sin(a) * v * 0.35 * Math.random(),
+        life: 1 + Math.random() * 0.7,
+        spin: Math.random() * 6,
+        size: 1 + Math.random() * 2.2,
+        color: this.acidFrom + Math.floor(Math.random() * ACID_COLORS.length),
+      });
+    }
+  }
+
+  // The Franken-Mass's cutscene (director.js EMERGE): the camera's place and
+  // where it looks, from how far in it is. Low behind the cake for the pool,
+  // in close as it peeks, thrown back as it bursts out.
+  cutCamera(d, dt) {
+    const T = d?.boss?.[3] === MASS.EMERGE ? d.boss[8] : -1;
+    this.hud.setCinematic(T >= 0);
+    this.weapon.visible = T < 0; // (your own arm's out of shot)
+    if (T < 0) {
+      if (this.cutT === undefined) return;
+      // back to your own eyes
+      this.cutOut = Math.max(0, (this.cutOut ?? 0.7) - dt);
+      const k = ease(1 - this.cutOut / 0.7);
+      this.camera.position.lerpVectors(this.cutPos, _v.copy(this.camera.position), k);
+      this.camera.quaternion.slerpQuaternions(this.cutQuat, _q.copy(this.camera.quaternion), k);
+      if (this.cutOut <= 0) this.cutT = this.cutOut = undefined;
+      return;
+    }
+    // (its own clock, kept near the host's: snapshots come in steps)
+    this.cutT = this.cutT === undefined || Math.abs(this.cutT - T) > 0.3 ? T : this.cutT + dt;
+    this.cutOut = undefined;
+    const { x, z } = FRANKEN_START;
+    const shots = [
+      // [s, camera, looking at] from the pool
+      [0, [-3.4, 1.7, 11.4], [0.4, 0.3, 0]],
+      [EMERGE.peek - 0.1, [-2.6, 1.2, 8], [0, 0.4, 0]],
+      [EMERGE.peek + 0.6, [-1.7, 0.7, 5.6], [0, 0.8, 0]],
+      [EMERGE.burst, [-1.5, 0.6, 5.2], [0, 0.9, 0]],
+      [EMERGE.burst + 0.5, [-1.8, 0.6, 5.2], [0, 2, 0]],
+      [EMERGE.end, [-0.9, 0.7, 3.8], [0, 1.8, 0]],
+    ];
+    let n = 1;
+    while (n < shots.length - 1 && this.cutT > shots[n][0]) n++;
+    const [a, b] = [shots[n - 1], shots[n]];
+    const k = ease(clamp01((this.cutT - a[0]) / (b[0] - a[0])));
+    const mix = (i, j) => lerp(a[i][j], b[i][j], k);
+    const q = Math.min(1, this.shake / 0.3) ** 2 * 0.12;
+    const j = (f) => q * Math.sin(this.time * f);
+    this.camera.position.set(x + mix(1, 0) + j(37), mix(1, 1) + j(43), z + mix(1, 2));
+    this.camera.lookAt(x + mix(2, 0), mix(2, 1), z + mix(2, 2));
+    this.cutPos = this.camera.position.clone();
+    this.cutQuat = this.camera.quaternion.clone();
   }
 
   // Confetti: a cone of paper bits out along yaw from (x, y, z), drifting down
@@ -1867,6 +1961,7 @@ export class Game {
     this.updateEars(d);
     this.updateHud(view);
     this.syncCamera(dt);
+    this.cutCamera(d, dt);
   }
 
   // Grace explains something the first time it comes up: once a game, to
@@ -1909,7 +2004,6 @@ export class Game {
         this.kick(0.09, 0, 0.04);
         // (no title or alert: the sauce on your screen, Grace and the "You're
         // Sauced" line already say it)
-        this.tip('tipSauced');
       },
     });
   }
@@ -1982,7 +2076,7 @@ export class Game {
         case 'down':
           if (mine(e)) this.sound.down();
           // (with teammates, bots too: you down, or a teammate down while you're up)
-          if (Object.keys(this.net.roster()).length > 1) this.tip(mine(e) ? 'tipDown' : this.combat?.down ? null : 'tipRevive');
+          if (Object.keys(this.net.roster()).length > 1) this.tip(mine(e) || this.combat?.down ? null : 'tipRevive');
           break;
         case 'wipe':
           this.hud.setDown(true, this.net.solo ? 'Back to the checkpoint…' : 'Everyone is down. Back to the checkpoint…');
@@ -2059,7 +2153,6 @@ export class Game {
           break;
         case 'checkpoint':
           this.hud.alert('Checkpoint', 2);
-          this.tip('tipCheckpoint');
           this.sound.sfx('checkpoint');
           break;
         case 'cheers':
@@ -2089,7 +2182,6 @@ export class Game {
           break;
         case 'safe':
           this.sound.sfx('clang', 0.8);
-          this.tip('tipSafe');
           break;
         case 'shockwave': {
           // the power's back: a flash, a ring out from the breaker, then the
@@ -2143,13 +2235,11 @@ export class Game {
         case 'lasso':
           if (mine(e)) {
             this.hud.alert('Lassoed · mash E', 2);
-            this.tip('tipHeld');
           }
           break;
         case 'pin':
           if (mine(e)) {
             this.hud.alert('Pinned · mash E', 2);
-            this.tip('tipHeld');
           }
           break;
         case 'knocked':
@@ -2183,6 +2273,32 @@ export class Game {
             this.burstChunks(e.x, e.y + 1.6, e.z, 0, 0, 24, 4);
             this.sound.squelch(1);
             this.sound.sfx('boom', 0.5);
+          }
+          break;
+        case 'emerge':
+          // (its cutscene: director.js EMERGE)
+          if (e.what === 'rumble') {
+            this.sound.sfx('slam');
+            this.shake = Math.max(this.shake, 0.5);
+          } else if (e.what === 'gulp') {
+            this.splash(e.x, e.z, 0.4, 10, 4);
+            this.sound.squelch(0.7);
+          } else if (e.what === 'peek') {
+            this.splash(e.x, e.z, 1.4, 26, 4.5);
+            this.sound.sfx('squirt');
+          } else if (e.what === 'burst') {
+            this.splash(e.x, e.z, 2.2, 90, 9);
+            this.sound.sfx('boom');
+            this.sound.sfx('squirt');
+            this.shake = Math.max(this.shake, 0.6);
+          } else if (e.what === 'land') {
+            this.splash(e.x, e.z, 3.4, 50, 5);
+            this.sound.sfx('slam');
+            this.shake = Math.max(this.shake, 0.5);
+          } else if (e.what === 'roar') {
+            this.sound.sfx('drop');
+            this.sound.sfx('shriek', 0.7);
+            this.shake = Math.max(this.shake, 0.45);
           }
           break;
         case 'massflip':
@@ -2387,13 +2503,11 @@ export class Game {
     } else if (d.st === 'ferry' && d.tm >= 0) line = 'Keep them off the cake';
     if (d.cart && !d.cart[6] && ['block', 'island', 'canal'].includes(d.st) && !d.tasks.length && !d.sf) meta = 'Stay within 6 m';
     // Grace's tips: the cake waiting for someone next to it (a few seconds),
-    // hotdogs on it, a detour under way (after her call for it)
+    // hotdogs on it
     const frame = 1 / 60;
     this.stayT = meta === 'Stay within 6 m' && d.cart[5] && !c.down ? this.stayT + frame : 0;
-    if (this.stayT > 6) this.tip('tipStay');
+    if (this.stayT > 6 && d.st === 'block') this.tip('tipStay'); // (elsewhere it only needs someone close, and the HUD says so)
     if (d.clingers && !c.down) this.tip('tipCake');
-    this.jobT = task && task.p < 1 ? this.jobT + frame : 0;
-    if (this.jobT > 7) this.tip('tipDetour');
     // the cart run: whether anyone's pushing, and your sauce (Grace calls the
     // stands; the HUD doesn't give away what's coming: Jamal, Dec 22)
     if (d.st === 'block' && d.run && !d.sf) meta = !d.op && !c.sauce ? 'Nobody pushing' : '';
@@ -2421,8 +2535,7 @@ export class Game {
     let prompt = null;
     // the Use cart button: at the cart, clean, and nobody else pushing it
     const canPush = !c.down && !c.held && (c.push || (nearCart && d.st === 'block' && !d.sf && !c.sauce && !d.op));
-    // Grace's tips for you, once each: your first push, the acid's first burn
-    if (c.push) this.tip('tipPush');
+    // Grace's tips for you, once each: the acid's first burn
     if (c.slow) this.tip('tipAcid');
     if (c.held) prompt = `Mash E to break free · ${c.mash ?? 0}/${KIT.mash}`;
     else if (c.kd > 0) prompt = 'Knocked down';

@@ -45,7 +45,7 @@ export const BOSS_MOVES = {
 export const FRANKEN_MOVES = {
   // (wind-ups from its Import.md: the lash lands at 0.667 s, the devour heals at 1.542 s)
   lash: { windup: 0.667, dmg: 25, r: 4.5, half: 1.25, every: 2.6 }, // (half: radians either side of where it faces)
-  devour: { r: 3.2, heal: 150, windup: 1.542, hurt: 100 }, // hurt: a poisoned one, instead
+  devour: { r: 3.2, heal: 150, windup: 1.542, hurt: 100, back: 0.5 }, // hurt: a poisoned one, instead; back: the most of a round's damage it can eat back
   gut: 650, // damage to its gut before it pukes, for each clean player
   rear: [2.6, 3, 3.6], // s it rears up, by round
   flip: 1.7, // s before the flood that its eyes change their minds (round 3)
@@ -58,8 +58,8 @@ export const FRANKEN_MOVES = {
   rise: { dmg: 35, r: 5.5, warn: 1.5 }, // it comes up swinging
 };
 // how many poisoned hotdogs make it sick
-export const enough = (clean) => Math.max(3, clean * 2);
-export const newMass = () => ({ ph: 0, corner: 0, from: 1, round: 1, gut: 0, t: 0, face: 0, aim: -1, safe: -1, fed: 0, lash: 1.5, meal: 0, home: null, alone: false });
+export const enough = (clean) => Math.max(3, Math.min(8, Math.round(clean * 1.5)));
+export const newMass = () => ({ ph: 0, corner: 0, from: 1, round: 1, gut: 0, t: 0, face: 0, aim: -1, safe: -1, fed: 0, lash: 1.5, meal: 0, home: null, alone: false, cap: Infinity, was: 0 });
 const LASH = 5;
 const FLOOD = 6;
 const DEVOUR = 7;
@@ -380,7 +380,7 @@ function franken(h, i, ctx, target, dist, sameLevel) {
       events.push({ k: 'choke', id, n: bad, x: at.x, y: at.y, z: at.z });
     }
     if (good) {
-      h.hp[i] = Math.min(max, h.hp[i] + good * M.devour.heal);
+      h.hp[i] = Math.max(h.hp[i], Math.min(max, s.cap, h.hp[i] + good * M.devour.heal));
       events.push({ k: 'healed', id, n: good, x: at.x, y: at.y, z: at.z });
     }
   };
@@ -401,6 +401,8 @@ function franken(h, i, ctx, target, dist, sameLevel) {
     h.state[i] = CHASING;
     s.round++;
     s.gut = 0;
+    // it can only eat back part of what that took off it (so every round counts)
+    s.cap = Math.min(s.cap, h.hp[i] + Math.max(0, s.was - h.hp[i]) * M.devour.back);
     s.home = { x: at.x, z: at.z };
     phase(MASS.BRAWL, 0);
     return 0;
@@ -474,6 +476,7 @@ function franken(h, i, ctx, target, dist, sameLevel) {
   // enough poison down: sick
   if (s.ph === MASS.HUNGRY && s.fed >= enough(clean.length)) {
     s.left = M.sick.max;
+    s.was = h.hp[i];
     s.warned = false;
     calm();
     phase(MASS.SICK, M.sick.t);

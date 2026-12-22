@@ -24,7 +24,7 @@ export const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const out = join(root, 'dist');
 const leaf = join(root, 'node_modules', '@net-mesh', 'browser', 'dist');
 
-function copyStatic() {
+async function copyStatic() {
   mkdirSync(join(out, 'js'), { recursive: true });
   // Keep the shared page URL stable while invalidating changed entry bundles.
   let html = readFileSync(join(root, 'index.html'), 'utf8');
@@ -56,13 +56,16 @@ function copyStatic() {
   // Grace's recordings, if any (audio/grace/<line id>.mp3, .m4a or .wav: see
   // js/grace.js), and voices.json listing them, which js/audio.js reads
   // (a line with no recording plays silent)
+  // (a recording of a line she no longer says stays in the repo, unshipped)
+  const { LINES, START2 } = await import('../js/grace.js?' + Date.now());
+  const said = (id) => id in LINES || (id.startsWith('start2_') && id.slice(7) in START2);
   const voices = {};
   const voiceDir = join(root, 'audio', 'grace');
   mkdirSync(join(out, 'audio', 'grace'), { recursive: true });
   if (existsSync(voiceDir)) {
     for (const file of readdirSync(voiceDir).sort()) {
       const m = file.match(/^(.+)\.(mp3|m4a|wav)$/i);
-      if (!m || (voices[m[1]] && !/\.mp3$/i.test(file))) continue; // (an mp3 wins over another format)
+      if (!m || !said(m[1]) || (voices[m[1]] && !/\.mp3$/i.test(file))) continue; // (an mp3 wins over another format)
       voices[m[1]] = file;
       copyFileSync(join(voiceDir, file), join(out, 'audio', 'grace', file));
     }
@@ -92,7 +95,7 @@ const options = (dev) => ({
   // (the fonts come from Google Fonts, as the page links them)
   external: ['https://*'],
   logLevel: 'info',
-  plugins: [{ name: 'static', setup: (b) => b.onEnd(result => { if (!result.errors.length) copyStatic(); }) }],
+  plugins: [{ name: 'static', setup: (b) => b.onEnd(result => { if (!result.errors.length) return copyStatic(); }) }],
 });
 
 // Rebuilds on every change to the code or the styles (the page itself is

@@ -774,8 +774,8 @@ export class Scenery {
 
     // the objective marker, floating over the goal
     const g = d.goal;
-    // (not over the Franken-Mass's eyes while they're giving it away: phase 1, rearing)
-    this.marker.visible = !d.explore && Boolean(g) && d.st !== 'intro' && !(d.st === 'franken' && d.boss?.[3] === 1);
+    // (not over the Franken-Mass's eyes while they're giving it away: phase 1, rearing; nor in its cutscene, 5)
+    this.marker.visible = !d.explore && Boolean(g) && d.st !== 'intro' && !(d.st === 'franken' && (d.boss?.[3] === 1 || d.boss?.[3] === 5));
     this.beam.visible = this.marker.visible && d.st !== 'start' && Math.hypot(g[0] - this.game.pos.x, g[2] - this.game.pos.z) > 5;
     if (this.marker.visible && c && g[0] === c[0] / 100 && !this.beam.visible) this.marker.visible = false;
     if (this.marker.visible) {
