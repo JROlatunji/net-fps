@@ -136,6 +136,7 @@ export function buildBlock(scene) {
   for(let i=0;i<48;i++){
     if(i>=5&&i<=11)continue;
     const x=i<16?i*9-70:(i%2?1:-1)*(37+rand()*22),z=i<16?-87-rand()*14:48-rand()*117,h=16+rand()*43;
+    if(x>3&&x<49&&z>-57&&z<8){for(let j=0;j<14;j++)rand();continue;} // (the Franken-Mass's arena; the rest stay as they were)
     box(x,h/2,z,8,h,9,'#141929');
     box(x,h+1,z,5,3,6,'#19192a');
     for(let j=0;j<14;j++)box(x+(j%3-1)*2,h-2-3*Math.floor(j/3),z+4.52,1,.72,.03,rand()<.45?gold:'#495373');

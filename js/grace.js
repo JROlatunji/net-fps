@@ -42,9 +42,24 @@ export const LINES = {
   turn1: ['Grace', 'See them turn? Hotdogs chase the sauce on you. Whoever’s Sauced, lead them away from the cart!', 'shocked'], // a hotdog first goes for a Sauced player
   mustard1: ['Grace', 'Now it’s mustard! Ketchup hotdogs chase tomato, mustard hotdogs chase mustard.', 'shocked'], // from 6 players, the first time the cart blows mustard
   mass1: ['Grace', 'What is that?! A pile of hotdogs stitched together, and it’s blocking Canal Street!', 'shocked'], // the Franken-Mass fight starts
-  mass2: ['Grace', 'It heals every time it eats a hotdog, and more keep coming up behind you. Sauced, run back down the street and drag them away. Everyone clean, hit the big one!', 'determined'], // a few seconds after mass1
-  mass3: ['Grace', 'It’s eating! Sauced, get back down the street and pull them off it!', 'panicked'], // it eats a hotdog (now and then)
-  massDown: ['Grace', 'All our Sauced are down! Get them up, or it eats everything.', 'panicked'], // a whole sauce group is down during the fight
+  mass2: ['Grace', 'It heals on hotdogs! Sauced, lead them away and keep them alive. Everyone clean, hit it in the gut!', 'determined'], // a few seconds after mass1
+  massPuke: ['Grace', 'Oh no. It’s going to be sick! Get off that corner!', 'panicked'], // the first time it rears up
+  massAcid: ['Grace', 'Acid everywhere! Sauced, hop across the cars and drag your hotdogs through it. Everyone clean, keep that thing busy.', 'determined'], // the first flood
+  massGreen: ['Grace', 'They’ve turned green! Run them into its mouth!', 'shocked'], // the first hotdogs poisoned
+  massSick: ['Grace', 'It’s sick! Everyone, hit it now!', 'relieved'], // it doubles over, the first time
+  massSick2: ['Grace', 'It’s down again! Hit it!', 'relieved'], // and after that
+  massUp: ['Grace', 'It’s getting up. Back off!', 'panicked'], // about to come up swinging
+  massEyes: ['Grace', 'It floods the way it’s looking. If you can see its eyes, shout the other corner!', 'determined'], // round 2, before it rears up
+  massTrick: ['Grace', 'It’s learning. Don’t trust the first look!', 'determined'], // round 3: its eyes change their minds
+  massHungry: ['Grace', 'It’s starving, and it’s looking at my cake. Feed it something green!', 'panicked'], // about 10 s before it eats a tier
+  massCake: ['Grace', 'That was a whole tier! Make it sick again, and this time feed it!', 'angry'], // it wasn't fed in time
+  mass3: ['Grace', 'That one was clean! It’s healing. Sauced, keep them back!', 'panicked'], // it eats a clean hotdog (now and then)
+  massDown: ['Grace', 'All our Sauced are down! Get them up, or nobody can feed it.', 'panicked'], // a whole sauce group is down during the fight
+  // the safe corner, only when everyone clean is a bot (playtesting alone); by level1.js CORNERS
+  massTo0: ['Grace', 'Laundromat! Go to the laundromat!', 'panicked'],
+  massTo1: ['Grace', 'Bodega! Go to the bodega!', 'panicked'],
+  massTo2: ['Grace', 'Karaoke! Go to the karaoke place!', 'panicked'],
+  massTo3: ['Grace', 'Pizza! Go to the pizza place!', 'panicked'],
   mass4: ['Grace', 'It’s down! Canal Street’s open. Push the cart on to the laundromat.', 'relieved'], // it dies
   // Canal St
   canal1: ['Grace', 'Push the cake along Canal Street. Watch the market roof.', 'determined'],
@@ -117,7 +132,7 @@ export const TIPS = {
   tipCake: ['Grace', 'They’re climbing the cake! Get right next to it and pull them off!', 'panicked'],
   tipPush: ['Grace', 'You’re pushing, so you can’t fight. Stay on it, your team has your back.', 'calm'], // first time this player pushes the cart
   tipSauced: ['Grace', 'The cart blew up on you! You can’t push now, but hotdogs will chase that sauce. Use it.', 'calm'], // first time this player is Sauced
-  tipAcid: ['Grace', 'That’s acid! It burns and slows you down. Get out of it!', 'shocked'], // first time the Franken-Mass's acid hits this player
+  tipAcid: ['Grace', 'You’re standing in acid! Get up on a car!', 'shocked'], // first time the Franken-Mass's flood burns this player
   tipStay: ['Grace', 'The cart only moves while someone’s pushing it. Somebody grab it!', 'determined'],
   tipDetour: ['Grace', 'While you’re on a job the cake waits, safe. Everyone back to it after.', 'calm'],
   tipCheckpoint: ['Grace', 'Checkpoint. If you all go down, you start again from here.', 'calm'],

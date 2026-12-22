@@ -49,8 +49,11 @@ const LAMPS = [
   [[-160, -3.6, -74], [-172, -3.6, -74], [-184, -3.6, -74], [-196, -3.6, -74], [-163, -1, -66], [-176, -3.8, -80]],
   [[375, 4, 0], [390, 4, -6], [405, 4, 6], [420, 4, 0], [395, 8, 4], [425, 3, -6]],
   [[370, 5, 330], [430, 5, 330], [366, 5, 290], [434, 5, 290], [400, 18, 300], [400, 5, 345]],
+  // the Franken-Mass's arena (its fight's part of section 1)
+  [[8, 5.1, -42.6], [8, 5.1, -4], [37.8, 5.1, -30], [37.8, 5.1, -14], [23, 5.1, -19], [23, 5.1, -43]],
 ];
-const POLES = new Set(['1', '2']); // (sections whose lamps stand on poles)
+const ARENA = 6; // (its place in LAMPS)
+const POLES = new Set(['1', '2', '6']); // (sections whose lamps stand on poles)
 const LAMP = 45; // a lamp's light
 const LAMP_ON = 0xffd27a; // a lamp head lit, and out
 const LAMP_OFF = 0x23211d;
@@ -511,7 +514,7 @@ export class Scenery {
     const dc = [];
     for (let i = 0; i < dome.attributes.position.count; i++) dc.push(...tones[Math.round((1 - dome.attributes.position.getY(i)) * 4)].toArray());
     dome.setAttribute('color', new THREE.Float32BufferAttribute(dc, 3));
-    this.bubbles = new THREE.InstancedMesh(dome, new THREE.MeshBasicMaterial({ vertexColors: true }), MAX_HAZARDS * POOL_BUBBLES * 4);
+    this.bubbles = new THREE.InstancedMesh(dome, new THREE.MeshBasicMaterial({ vertexColors: true }), (MAX_HAZARDS + 12) * POOL_BUBBLES * 4);
     this.bubbles.frustumCulled = false;
     this.bubbles.count = 0;
     this.scene.add(this.bubbles);
@@ -538,7 +541,8 @@ export class Scenery {
       const v = Math.sin(n * 127.1 + seed) * 43758.5453;
       return v - Math.floor(v);
     };
-    for (let b = 0; b < POOL_BUBBLES; b++) {
+    const many = r > 7 ? 4 : r > 4 ? 2 : 1; // (a flooded corner: more of them, and bigger)
+    for (let b = 0; b < POOL_BUBBLES * many; b++) {
       const every = 0.55 + rand(b) * 0.9; // s from one bubble here to the next
       const at = age / every + rand(b + 50);
       const turn = Math.floor(at);
@@ -548,7 +552,7 @@ export class Scenery {
       const d = Math.sqrt(rand(n + 2)) * 0.78 * size;
       const bx = x + Math.cos(a) * d;
       const bz = z + Math.sin(a) * d;
-      const w = (0.13 + 0.27 * rand(n + 3) ** 2) * (size / r);
+      const w = (0.13 + 0.27 * rand(n + 3) ** 2) * (size / r) * (many > 1 ? 1.5 : 1);
       if (u < 0.75) put(bx, y, bz, w * (0.25 + u), w * (0.25 + u) * (0.7 + u * 0.6)); // swelling
       else {
         // popped: three drops hop off it
@@ -641,9 +645,10 @@ export class Scenery {
   update(d, dt, time, posOf, dogs, gateOn) {
     if (!d) return;
     // lights for this section
-    if (d.sec !== this.section) {
-      this.section = d.sec;
-      (LAMPS[d.sec] ?? LAMPS[0]).forEach(([x, y, z], i) => this.lights[i].position.set(x, y, z));
+    const sec = d.st === 'franken' ? ARENA : d.sec;
+    if (sec !== this.section) {
+      this.section = sec;
+      (LAMPS[sec] ?? LAMPS[0]).forEach(([x, y, z], i) => this.lights[i].position.set(x, y, z));
     }
     for (const [gate, meshes] of this.gated) {
       const on = gateOn(gate);
@@ -769,7 +774,8 @@ export class Scenery {
 
     // the objective marker, floating over the goal
     const g = d.goal;
-    this.marker.visible = !d.explore && Boolean(g) && d.st !== 'intro';
+    // (not over the Franken-Mass's eyes while they're giving it away: phase 1, rearing)
+    this.marker.visible = !d.explore && Boolean(g) && d.st !== 'intro' && !(d.st === 'franken' && d.boss?.[3] === 1);
     this.beam.visible = this.marker.visible && d.st !== 'start' && Math.hypot(g[0] - this.game.pos.x, g[2] - this.game.pos.z) > 5;
     if (this.marker.visible && c && g[0] === c[0] / 100 && !this.beam.visible) this.marker.visible = false;
     if (this.marker.visible) {

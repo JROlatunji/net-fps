@@ -9,8 +9,9 @@
 // close in, heavies into a crowd while it holds E, circling a Shieldbearer,
 // stepping back from the boss's ladle); mashes E when grabbed;
 // steps out of hazards. (There's no block, Liquid Courage or I Do.) On the cart run it
-// pushes the cart when it's clean, and once Sauced leads Franks off the
-// Franken-Mass.
+// pushes the cart when it's clean. At the Franken-Mass, clean ones hit it and
+// run for the safe corner when it floods; Sauced ones gather a pack a corner
+// back and lead it through the flood into its mouth (massMove).
 //
 // Bot teammates (BotTeam, below; the pause menu adds them) are the same bot
 // playing a guest in the host's world, for playtesting co-op without other
@@ -18,7 +19,8 @@
 // use their guest's special (R) once it's charged.
 
 import { BOTTLE, CORK_GUN, FIZZ } from './combat.js';
-import { BOSS, CLIMBING, FRANKEN, PACKED, SHIELD, STAGGERED, WINDING } from './horde.js';
+import { BOSS, CLIMBING, FRANKEN, MASS, PACKED, POISONED, SHIELD, STAGGERED, WINDING } from './horde.js';
+import { CORNERS } from './level1.js';
 import { nextStep } from './nav.js';
 import { clearLine } from './geo.js';
 import { addPlayer, applyInput, parseInput, removePlayer, spawnState, worldEntities } from './sim.js';
@@ -88,7 +90,7 @@ export class Bot {
       const x = horde[n + 2] / 100;
       const z = horde[n + 3] / 100;
       const y = horde[n + 4] / 100;
-      const state = horde[n + 6];
+      const state = horde[n + 6] % POISONED;
       if (kind === 10 || state === CLIMBING) continue; // (dummies; still climbing out)
       const dx = x - me.x;
       const dz = z - me.z;
@@ -195,15 +197,23 @@ export class Bot {
       if (dist < r) flee = { x: me.x + ((me.x - x) / (dist || 1)) * 4, z: me.z + ((me.z - z) / (dist || 1)) * 4 };
     }
 
+    // the Franken-Mass has its own way of moving; a Sauced bot keeps its pack
+    // alive (only hits the boss)
+    const mass = d.st === 'franken' && boss && d.boss?.length > 3 ? this.massMove(d.boss, me, c, boss) : null;
+    if (mass?.keep) {
+      near = null;
+      nearD = Infinity;
+      line = null;
+    }
+
     // what to look at: a close hotdog, the boss, else where it's going
     let look = null;
     let moveTo = null;
     if(!d.sf && d.st==='subway' && me.z>-46) moveTo=me.z>-43.6 && Math.abs(me.x+164)>.5?{x:-164,z:me.z}:goal;
+    else if (mass) moveTo = mass.to && Math.hypot(mass.to.x - me.x, mass.to.z - me.z) > 0.9 ? this.path('mass', me, mass.to) : null;
     else if (flee) moveTo = flee;
     else if (downed && !(near && nearD < 1.2)) moveTo = downed.d > 1.2 ? this.path('mate', me, downed) : null;
-    else if ((d.st === 'boss' || (d.st === 'franken' && !c.sauce)) && boss) moveTo = boss.d > 2.6 ? this.path('boss', me, boss) : null;
-    // Sauced at the Franken-Mass: down the street, drawing their Franks off it
-    else if (d.st === 'franken' && c.sauce && !(near && nearD < 2.4)) moveTo = this.path('lure', me, { x: c.sauce === 2 ? 3 : -3, y: 0, z: 8 });
+    else if (d.st === 'boss' && boss) moveTo = boss.d > 2.6 ? this.path('boss', me, boss) : null;
     else if (biter && biterD > 2.2 && !(near && nearD < 1.6)) moveTo = this.path('biter', me, biter);
     else if (lead && lead.d > 12 && !(near && nearD < 2.4)) moveTo = this.path('lead', me, lead);
     else if (!(near && nearD < 2.4 && !(d.hold && atGoal)) || this.pressOn > 0) moveTo = goal && !atGoal ? this.path('goal', me, goal) : null;
@@ -289,7 +299,7 @@ export class Bot {
     }
     // melee
     const target = near && nearD < 2.6 ? near : boss && boss.d < 3.6 ? boss : ranged && line ? line : null;
-    if (!target) return out;
+    if (!target || mass?.run) return out;
     if (target === line && lookDiff > 0.12) return out; // (a shot: once it's lined up)
     if (boss && boss.winding && boss.d < 4.2 && c.act === 0 && !(d.hold && atGoal)) {
       out.f = -1; // (the ladle's coming: step back out of it)
@@ -313,6 +323,35 @@ export class Bot {
     }
     out.aim = out.atk;
     return out;
+  }
+
+  // Where to be in the Franken-Mass fight: { to, run (don't stop to fight), keep (leave the hotdogs alive) }
+  massMove([, , , ph, corner, , safe, from], me, c, boss) {
+    const flat = (q) => ({ x: q.x, y: 0, z: q.z });
+    const at = (q) => Math.hypot(q.x - me.x, q.z - me.z);
+    if (ph === MASS.SICK) return { to: boss.d > 2.4 ? flat(boss) : null };
+    if (!c.sauce || c.sauce < 0) {
+      // clean: on it, then off to the corner it isn't flooding
+      if (ph === MASS.REAR || (ph === MASS.CHASE && at(CORNERS[safe]) > 5)) return { to: flat(CORNERS[safe]), run: true };
+      return { to: boss.d > 2.4 ? flat(boss) : null };
+    }
+    if (ph === MASS.BRAWL || ph === MASS.REAR) {
+      // Sauced: round and round a corner back, with the pack behind it
+      this.through = false;
+      if (this.massAt !== corner) {
+        this.massAt = corner;
+        this.hold = CORNERS.map((q, n) => n).filter((n) => n !== corner).sort((a, b) => at(CORNERS[a]) - at(CORNERS[b]))[0];
+      }
+      const q = CORNERS[this.hold];
+      const a = Math.atan2(me.z - q.z, me.x - q.x) + 0.8;
+      return { to: { x: q.x + Math.cos(a) * 4, y: 0, z: q.z + Math.sin(a) * 4 }, run: true, keep: true };
+    }
+    // through the flood, then into its mouth and out past it
+    const flood = CORNERS[from];
+    if (at(flood) < 4) this.through = true;
+    if (!this.through) return { to: flat(flood), run: true, keep: true };
+    const a = this.time * 1.5;
+    return { to: { x: boss.x + Math.cos(a) * 3, y: 0, z: boss.z + Math.sin(a) * 3 }, run: true, keep: true };
   }
 
   // the next point along the pathfinding grid toward `to`

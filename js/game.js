@@ -23,10 +23,10 @@ import { Flyby } from './attract.js';
 
 import * as THREE from 'three';
 import { PLAYER, STEP_DT, localSession } from './sim.js';
-import { GATE_NAMES, GROUNDS, PLAYER_START, ROOMS, ROUTES, SECTION_NAMES, STAGES } from './level1.js';
+import { CORNERS, GATE_NAMES, GROUNDS, PLAYER_START, ROOMS, ROUTES, SECTION_NAMES, STAGES } from './level1.js';
 import { ALT_NAMES, TEST as LOADOUT } from './loadout.js';
 import {
-  BRUISER, CHASING, CLIMBING, DUMMY, FROZEN, HOLDING, KINDS, LEAPING, PACKED, RECOVERING, SHAMBLING, STAGGERED, WINDING, createHorde, spawnHotdog,
+  BRUISER, CHASING, CLIMBING, DUMMY, FRANKEN, FROZEN, HOLDING, KINDS, LEAPING, MASS, PACKED, POISONED, RECOVERING, SHAMBLING, STAGGERED, WINDING, createHorde, spawnHotdog,
 } from './horde.js';
 import { gateOn, setGates, rayWall } from './geo.js';
 import { Scenery } from './scenery.js';
@@ -185,6 +185,9 @@ const lerp = (a, b, t) => a + (b - a) * t;
 // the Franken-Mass's Devour (its Import.md): a Frank grabbed at 0.5 s, swallowed at 1.375 s
 const GRAB = 0.5;
 const GULP = 1.375;
+const GREEN = [0.45, 1.75, 0.3]; // a poisoned hotdog's colour
+const QUEASY = [0.75, 1.25, 0.6]; // and the Franken-Mass's, while it's sick
+const LOOK_MAX = 1.15; // rad its eyes swing to the way out it's about to flood
 const ease = (t) => t * t * (3 - 2 * t);
 const clamp01 = (t) => Math.min(1, Math.max(0, t));
 
@@ -588,7 +591,8 @@ export class Game {
         this.dogs.set(id, d);
       }
       d.kind = packed[n + 1];
-      d.state = packed[n + 6];
+      d.state = packed[n + 6] % POISONED;
+      d.green = packed[n + 6] >= POISONED;
       const ox = d.x;
       const oz = d.z;
       d.x = lerp(d.x, x, k);
@@ -720,7 +724,7 @@ export class Game {
       this.placeCast(
         kind, counts[e.kind]++, b, frameAt(b, e.t, true),
         lerp(e.x, e.mx, ease), lerp(e.y, e.my, ease) + Math.sin(ease * Math.PI) * 0.9 + lift, lerp(e.z, e.mz, ease),
-        e.yaw + ease * 4, 0.4 + 1.1 * ease, Math.sin(e.t * 28) * 0.35, 0.5, 1 - 0.65 * ease,
+        e.yaw + ease * 4, 0.4 + 1.1 * ease, Math.sin(e.t * 28) * 0.35, 0.5, 1 - 0.65 * ease, e.green ? GREEN : null,
       );
     }
     // the fallen: their death clip, then they sink away
@@ -831,6 +835,12 @@ export class Game {
     // the blow lands when the sim's does: the wind-up is paced to it, and a
     // wiener dog's pounce to its landing
     if (clip === 'attack' && c.hit && st === WINDING) rate = c.hit / (s.windup ?? KINDS[d.kind].windup);
+    // the Franken-Mass rearing up to flood its corner: its spit's wind-up, drawn
+    // out over the whole warning
+    const mass = d.kind === FRANKEN ? this.director?.boss : null;
+    const rear = mass?.[3] === MASS.REAR;
+    const sick = mass?.[3] === MASS.SICK;
+    if (rear && clip === 'spit') rate = 0.2;
     if (clip === 'attack' && st === LEAPING && s.land) rate = (s.land - c.hit) / 0.7;
     // an event's clip (a block, the boss's call) plays over idle or walking
     if (d.extra) {
@@ -866,23 +876,38 @@ export class Game {
       d.x,
       d.y,
       d.z,
-      d.yaw,
-      staggered ? -0.35 : 0,
-      staggered ? Math.sin(t * 9 + phase) * 0.2 : 0,
+      d.yaw + (d.look ?? 0) * 0.6, // (rearing, it twists toward where it'll flood)
+      sick ? 0.5 + Math.sin(t * 7) * 0.08 : staggered ? -0.35 : 0,
+      staggered ? Math.sin(t * 9 + phase) * (sick ? 0.06 : 0.2) : -(d.look ?? 0) * 0.2,
       d.flash,
       id === this.giant ? 1.8 : 1,
+      d.green ? GREEN : sick ? QUEASY : null,
     );
+    // its eyes, bulging, and a twist of its body give away which way out it's
+    // about to flood (round 1: it only sways)
+    if (rear) {
+      const to = CORNERS[mass[5]];
+      const at = d.look ?? 0;
+      let want = Math.sin(t * 9) * 0.5;
+      if (this.massRound > 1 && to) {
+        const a = Math.atan2(-(to.x - d.x), -(to.z - d.z)) - d.yaw;
+        want = Math.max(-LOOK_MAX, Math.min(LOOK_MAX, Math.atan2(Math.sin(a), Math.cos(a)) * 3));
+      }
+      d.look = at + (want - at) * Math.min(1, dt * 12);
+      this.massEyes ??= c.crowd.a.skeleton.bones.flatMap((b, j) => (/^Eye/.test(b.name) ? [j] : []));
+      c.crowd.aim(i, this.massEyes, d.look * 0.6, 2.4);
+    } else d.look = 0;
   }
 
   // A Wedding Roster hotdog into its kind's crowd at slot i: frame f of baked
   // clip b, placed, faced (the models face +Z, the game's figures -Z), tipped
   // by lean and roll, and flashed bright when hit
-  placeCast(kind, i, b, f, x, y, z, yaw, lean, roll, flash, size = 1) {
+  placeCast(kind, i, b, f, x, y, z, yaw, lean, roll, flash, size = 1, tint = null) {
     const c = kind.cast;
     _e.set(lean, yaw + Math.PI, roll, 'YXZ');
     _world.compose(_v.set(x, y, z), _q.setFromEuler(_e), _s.setScalar(c.size * size));
     _s.setScalar(1);
-    c.crowd.set(i, _world, b, f, flash);
+    c.crowd.set(i, _world, b, f, flash, tint);
   }
 
   // An event's clip on one hotdog (see drawCastDog)
@@ -2150,13 +2175,42 @@ export class Game {
           this.sound.sfx('slam');
           if (Math.hypot(e.x - this.pos.x, e.z - this.pos.z) < 6) this.shake = Math.max(this.shake, 0.15);
           break;
-        case 'spit':
+        case 'mass':
+          // (the Franken-Mass's phases: specials.js)
+          this.massRound = e.round;
+          if (e.ph === MASS.REAR) this.sound.sfx('slam');
+          else if (e.ph === MASS.SICK) {
+            this.burstChunks(e.x, e.y + 1.6, e.z, 0, 0, 24, 4);
+            this.sound.squelch(1);
+            this.sound.sfx('boom', 0.5);
+          }
+          break;
+        case 'massflip':
+          this.sound.sfx('squirt', 0.6);
+          break;
+        case 'flood':
           this.sound.sfx('squirt');
+          this.sound.sfx('boom', 0.6);
+          this.burstChunks(e.x, e.y + 2, e.z, 0, 0, 24, 6);
+          if (Math.hypot(e.x - this.pos.x, e.z - this.pos.z) < 16) this.shake = Math.max(this.shake, 0.35);
+          break;
+        case 'choke': {
+          const boss = this.dogs.get(e.id);
+          if (boss) boss.flash = 1;
+          this.sound.squelch(1);
+          break;
+        }
+        case 'massrise':
+          this.sound.sfx('alarm');
+          break;
+        case 'cakebite':
+          this.sound.squelch(1);
+          this.sound.sfx('boom', 0.6);
           break;
         case 'devour': {
           // (drawn being hauled into its mouth: drawHorde)
           const dog = this.dogs.get(e.eaten);
-          this.eaten.push({ kind: e.kind, x: dog?.x ?? e.x, y: dog?.y ?? e.y, z: dog?.z ?? e.z, yaw: dog?.yaw ?? 0, t: 0, boss: e.id, mx: e.x, my: e.y + 2.5, mz: e.z });
+          this.eaten.push({ kind: e.kind, x: dog?.x ?? e.x, y: dog?.y ?? e.y, z: dog?.z ?? e.z, yaw: dog?.yaw ?? 0, green: e.green, t: 0, boss: e.id, mx: e.x, my: e.y + 2.5, mz: e.z });
           this.dogs.delete(e.eaten);
           this.sound.sfx('shriek', 0.5);
           break;
@@ -2169,7 +2223,6 @@ export class Game {
           this.healRing.userData.t = 0;
           this.healRing.visible = true;
           this.sound.refill();
-          if (e.n) this.hud.alert('It ate ' + (e.n === 1 ? 'a hotdog' : e.n + ' hotdogs') + ' · +' + e.n * 150 + ' health', 2);
           this.hud.flashBar();
           break;
         }

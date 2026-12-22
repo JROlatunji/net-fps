@@ -57,6 +57,9 @@ export const KINDS = [
   // the mini-boss at the Canal Street gate: eats hotdogs (never players), +150 each
   { name: 'The Franken-Mass', hp: 850, run: 2.2, reach: 4.5, dmg: 25, windup: 0.7, radius: 1.1, height: 3.2, boss: true },
 ];
+// the Franken-Mass's phases: brawling on a corner; rearing up to flood it;
+// after the clean ones; waiting to be fed; doubled over
+export const MASS = { BRAWL: 0, REAR: 1, CHASE: 2, HUNGRY: 3, SICK: 4 };
 export const DUMMY_RESPAWN = 4; // s from a practice dummy breaking to it standing there again
 const SHAMBLE = 1.2; // m/s before it spots you
 const CROWD = 0.5; // how quickly a hotdog eases off when the crowd shoves it back (per tick)
@@ -113,6 +116,8 @@ export function createHorde() {
     hold: new Int32Array(CAP), // the player held (an index into ctx.players), or -1
     wob: f32(), // per-hotdog phase, for shambling and spreading out
     frozen: f32(),
+    pois: f32(), // s left poisoned by the Franken-Mass's acid (Franks): green, and it hurts to eat
+    mass: null, // the Franken-Mass's fight (specials.js newMass)
     lastHit: f32(), // (dummies heal 2 s after a hit)
     homes: new Map(), // a practice dummy's id → where it stands (it comes back there)
     respawn: [], // broken dummies: { left (s), x, y, z, yaw }
@@ -174,6 +179,7 @@ export function spawnHotdog(h, kind, spawn, aggro, rand, tgt = 0) {
   h.kx[i] = h.kz[i] = 0;
   h.px[i] = h.pz[i] = h.pr[i] = 0;
   h.frozen[i]=0;
+  h.pois[i] = 0;
   h.hp[i] = k.hp;
   h.state[i] = hole ? CLIMBING : aggro ? CHASING : SHAMBLING;
   h.t[i] = hole ? CLIMB : 0;
@@ -241,6 +247,12 @@ export function damageHotdog(h, i, dmg, fromX, fromZ, stagger, knock, events, by
   if (KINDS[kind].boss) {
     stagger = 0;
     knock = 0;
+  }
+  // the Franken-Mass: hitting it fills its gut until it pukes; it's only
+  // really hurt while it's sick
+  if (kind === FRANKEN && h.mass) {
+    if (h.mass.ph === MASS.BRAWL) h.mass.gut += dmg;
+    if (h.mass.ph !== MASS.SICK && !h.mass.alone) dmg *= 0.1;
   }
   h.hp[i] -= dmg;
   h.lastHit[i] = time;
@@ -383,6 +395,7 @@ export function stepHorde(h, ctx) {
       continue;
     }
 
+    if (h.pois[i] > 0) h.pois[i] = Math.max(0, h.pois[i] - dt);
     if (kind === FRANKEN) h.frozen[i] = 0; // (nothing freezes the Franken-Mass: it never stops eating)
     if(h.frozen[i]>0){
       h.frozen[i]=Math.max(0,h.frozen[i]-dt);
@@ -436,8 +449,10 @@ export function stepHorde(h, ctx) {
       }
       h.tgt[i]=h.state[i]===STAGGERED?0:1;
     } else {
+      // (the Franken-Mass goes for the clean ones, while there's one up)
+      const clean = kind === FRANKEN && players.some((p) => !p.down && !p.sauce);
       for (const p of players) {
-        if (p.down) continue;
+        if (p.down || (clean && p.sauce)) continue;
         const d = Math.hypot(p.x - h.x[i], (p.y - h.y[i]) * 2, p.z - h.z[i]);
         if (d < best) {
           best = d;
@@ -564,7 +579,10 @@ export function stepHorde(h, ctx) {
     }
 
     // face where it's going (its target while winding up or aiming)
-    if (target && h.state[i] !== STAGGERED && h.state[i] !== CLIMBING && h.state[i] !== LEAPING) {
+    if (kind === FRANKEN && h.mass && (h.mass.ph === MASS.REAR || h.state[i] === WINDING || h.mass.ph === MASS.SICK)) {
+      // (a lash goes where it was wound up; rearing, it turns between its two ways out)
+      if (h.mass.ph === MASS.REAR) h.yaw[i] += Math.atan2(Math.sin(h.mass.face - h.yaw[i]), Math.cos(h.mass.face - h.yaw[i])) * Math.min(1, dt * 6);
+    } else if (target && h.state[i] !== STAGGERED && h.state[i] !== CLIMBING && h.state[i] !== LEAPING) {
       const atIt = h.state[i] === WINDING || h.state[i] === HOLDING;
       const fx = atIt ? target.x - h.x[i] : tx;
       const fz = atIt ? target.z - h.z[i] : tz;
@@ -800,6 +818,7 @@ export function sees(h, i, x, y, z) {
 // The horde as one entity: per hotdog [id, kind, x, z, y, yaw, state], with
 // positions in cm and yaw in hundredths of a radian, as small integers.
 export const PACKED = 7;
+export const POISONED = 16; // (added to the state)
 export function packHorde(h) {
   const out = new Array(h.used * PACKED);
   let n = 0;
@@ -811,7 +830,7 @@ export function packHorde(h) {
     out[n++] = Math.round(h.z[i] * 100);
     out[n++] = Math.round(h.y[i] * 100);
     out[n++] = Math.round(h.yaw[i] * 100);
-    out[n++] = h.frozen[i]>0 ? FROZEN : h.state[i];
+    out[n++] = (h.frozen[i]>0 ? FROZEN : h.state[i]) + (h.pois[i] > 0 ? POISONED : 0);
   }
   out.length = n;
   return out;

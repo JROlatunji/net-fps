@@ -25,9 +25,10 @@ import { jobs, tierCount } from './team.js';
 // again. Up to 5 players it's tomato only and half the party, rounded up, ends
 // up Sauced; from 6, tomato and mustard, a third of the party each, rounded
 // down, alternating. Sauce draws Franks of its kind (horde.js). At the gate
-// the Franken-Mass waits, fed by hotdogs running up the block behind the team;
-// the Sauced lead them off and the clean kill it. Then the laundromat, where
-// the sauce washes off.
+// the Franken-Mass waits. The clean hit it until it pukes and floods its corner,
+// the Sauced drag hotdogs through the flood and feed it the green ones, and
+// everyone hits it while it's sick (specials.js franken). Then the laundromat,
+// where the sauce washes off.
 
 import {
   BLOCK_CART,
@@ -37,6 +38,7 @@ import {
   FRANKEN_START,
   STANDS,
   CHECKPOINTS,
+  CORNERS,
   CROSSWALK,
   DUMMIES,
   MANHOLES,
@@ -51,10 +53,10 @@ import {
 } from './level1.js';
 import { KIT } from './combat.js';
 import {
-  BOMBER, BOSS, BRUISER, DUMMY, FRANK, FRANKEN, KETCHUP, KINDS, LASSO, MUSTARD, SHIELD, WIENER,
+  BOMBER, BOSS, BRUISER, DUMMY, FRANK, FRANKEN, KETCHUP, KINDS, LASSO, MASS, MUSTARD, SHIELD, WIENER,
   clearHorde, damageHotdog, spawnHotdog,
 } from './horde.js';
-import { resetSpecials } from './specials.js';
+import { FRANKEN_MOVES, enough, newMass, resetSpecials } from './specials.js';
 import { DRINKING, drink } from './drinks.js';
 import { saysHotdog, JOB_LINES } from './grace.js';
 import { clearLine } from './geo.js';
@@ -104,8 +106,8 @@ const CAB_HIT = 430; // the cake's health a cab takes when it hits the cart: thr
 const REACH = 2.6; // m from the cart's middle you can take the handle from
 const SAUCE_STOP = 0.8; // s the cart blowing up on its pusher stops them in their tracks (so they see it)
 const STAND_BREAK = 4; // s with nobody new after the cart reaches a stand
-const FEED = { rate: 1.4, alive: 14 }; // the hotdogs that run to feed the Franken-Mass (a second; at once), for each clean player
-const FRANKEN_HP = 5000; // for each clean player (STAGE_STEP.franken)
+const FEED = { rate: 0.9, alive: 9 }; // the hotdogs that run to feed the Franken-Mass (a second; at once), for each clean player
+const FRANKEN_HP = 1500; // for each player: about three goes at it while it's sick (Claude's number, NOT approved)
 
 // The sauce checkpoints for a party of n: [{ slot (STANDS), s (m along the run), sauce (1 tomato, 2 mustard) }]
 // (Solo is parked, Jamal, Dec 21: it isn't meant for one player. Alone, there
@@ -212,7 +214,9 @@ function cheers(world) {
 
 function setGates(world, stage) {
   const [b, c, s, t] = GATES[stage];
-  Object.assign(world.gates, { barriers: b, canalGate: c, subwayGate: s, train: t });
+  // (the boards round the Franken-Mass's arena stay up until it's there)
+  const plaza = ['start', 'walkup', 'intro', 'block'].includes(stage) ? 1 : 0;
+  Object.assign(world.gates, { barriers: b, canalGate: c, subwayGate: s, train: t, plaza });
 }
 
 // Which stage's hotdogs, spawns and gates apply (regroup borrows the last stage's)
@@ -326,6 +330,8 @@ function enter(world, stage, { restart = false, quiet = false, room = -1, from =
     d.sized = false; // (its health is set on the fight's first tick, once the party's in: STAGE_STEP.franken)
     if (i >= 0) world.horde.hp[i] = d.bossMax;
     d.feedAcc = 0;
+    world.horde.mass = newMass();
+    d.fails = 0;
     if (!restart) world.events.push({ k: 'title', text: 'The Franken-Mass' });
   }
   if (stage === 'hold') d.timer = 90;
@@ -585,32 +591,24 @@ const STAGE_STEP = {
   // The Franken-Mass in the way onto Canal Street, fed by hotdogs running up
   // the block behind the team (onEvent: its death opens the way)
   franken(w, d, dt, up) {
-    if (!w.run?.n) {
-      // (started here, ?cp=9: the party arrives Sauced as the plan says)
-      w.run = newRun(w);
+    if (!w.run?.n || (w.run.jump && w.run.n !== w.players.size)) {
+      // (started here, ?cp=9: the party arrives Sauced as the plan says, the
+      // bots first unless ?sauced; again as bots are added)
+      w.run = { ...newRun(w), jump: true };
       w.run.at = CART_RUN.len;
-      const ps = [...w.players.values()];
-      w.run.plan.forEach((q, j) => ps[j] && (ps[j].sauce = q.sauce));
+      const bot = (p) => (p.id.startsWith('bot') ? 0 : 1);
+      const ps = [...w.players.values()].sort((a, b) => (w.saucedFirst ? bot(b) - bot(a) : bot(a) - bot(b)));
+      ps.forEach((p, j) => (p.sauce = w.run.plan[j]?.sauce ?? 0));
       w.run.next = w.run.plan.length;
+      d.sized = false;
     }
     if (!d.sized && w.players.size) {
-      // 5,000 for each clean player: about a minute of the clean ones hitting
-      // it, with the Sauced keeping its food away. (Jamal's sheet says 850:
-      // the party, at about 75 damage a second each, had that down in 4 s
-      // with two players, before a single hotdog reached it.)
       d.sized = true;
-      const clean = [...w.players.values()].filter((p) => !p.sauce).length;
-      d.bossMax = FRANKEN_HP * Math.max(1, clean);
+      d.bossMax = FRANKEN_HP * w.players.size;
       const i = slotOf(w.horde, d.bossId);
       if (i >= 0) w.horde.hp[i] = d.bossMax;
     }
-    if (d.t > 1.5) once(w, 'mass1');
-    if (d.t > 8) once(w, 'mass2');
-    // a whole sauce group down: its kind feeds the Franken-Mass freely
-    for (const sauce of [1, 2]) {
-      const group = up.length ? [...w.players.values()].filter((p) => p.sauce === sauce) : [];
-      if (group.length && group.every((p) => p.c.down) && w.time - (d.lastSay.massDown ?? -99) > 30) say(w, 'massDown');
-    }
+    massLines(w, d, up);
     feed(w, d, dt, up);
   },
   // The cake is at the gate: everyone to the laundromat, and Canal Street
@@ -774,9 +772,23 @@ export function onEvent(world, e) {
     world.checkpoint = CP_OF.breaker;
     world.savedCake = world.cart.hp;
     goSafe(world, 2, 'canal');
-  } else if (e.k === 'devour' && d.stage === 'franken') {
+  } else if (e.k === 'healed' && d.stage === 'franken') {
     // (now and then, not every bite)
-    if (world.time - (d.lastSay.mass3 ?? -99) > 25 && d.said.has('mass2')) say(world, 'mass3');
+    if (world.time - (d.lastSay.mass3 ?? -99) > 25 && d.said.has('mass2') && world.horde.mass?.ph !== MASS.SICK) say(world, 'mass3');
+  } else if (e.k === 'mass' && d.stage === 'franken') {
+    if (e.ph === MASS.REAR && e.round === 1) once(world, 'massPuke');
+    if (e.ph === MASS.SICK) say(world, e.round === 1 ? 'massSick' : 'massSick2');
+  } else if (e.k === 'massrise' && d.stage === 'franken') {
+    say(world, 'massUp');
+  } else if (e.k === 'flood' && d.stage === 'franken' && e.safe >= 0) {
+    // she calls the corner only when there's no person clean to do it
+    // (they're all bots, for playtesting alone): it's the team's job
+    const caller = [...world.players.values()].some((p) => !p.sauce && !p.c.down && !p.id.startsWith('bot'));
+    if (!caller) say(world, 'massTo' + e.safe);
+  } else if (e.k === 'cakebite' && d.stage === 'franken' && world.cart) {
+    // it wasn't fed: a tier of the cake
+    world.cart.hp = Math.max(0, ((tierCount(world.cart.hp) - 1) * 1000) / 7);
+    if (world.cart.hp > 0) say(world, 'massCake');
   } else if (e.k === 'torch') {
     if (world.time - (d.lastSay.boss2 ?? -99) > 20) say(world, 'boss2');
   } else if (e.k === 'down') {
@@ -1048,19 +1060,61 @@ function stand(w, d, run, op) {
   }
 }
 
-// The fight's hotdogs: from behind the team, running for the Franken-Mass
+// Grace through the Franken-Mass fight: each step called just before it's
+// needed, in full the first time and short after that (the moments that come
+// from its own events are in onEvent)
+function massLines(w, d, up) {
+  const m = w.horde.mass;
+  if (!m) return;
+  const ago = (id) => w.time - (d.lastSay[id] ?? -99);
+  const quiet = w.time - (d.lastLine ?? -99) > 4.5;
+  if (d.t > 1.5) once(w, 'mass1');
+  if (m.alone) return;
+  if (d.t > 7) once(w, 'mass2');
+  // a whole sauce group down: nobody to bring it anything
+  for (const sauce of [1, 2]) {
+    const group = up.length ? [...w.players.values()].filter((p) => p.sauce === sauce) : [];
+    if (group.length && group.every((p) => p.c.down) && ago('massDown') > 30) say(w, 'massDown');
+  }
+  if (!quiet) return;
+  if (m.ph === MASS.BRAWL && m.round === 2) once(w, 'massEyes');
+  if (m.ph === MASS.BRAWL && m.round === 3) once(w, 'massTrick');
+  if (m.ph === MASS.CHASE || m.ph === MASS.HUNGRY) {
+    const h = w.horde;
+    let green = 0;
+    for (let i = 0; i < h.used; i++) if (h.on[i] && h.pois[i] > 0) green++;
+    if (!d.said.has('massAcid')) once(w, 'massAcid');
+    else if (green >= 2 && !d.said.has('massGreen')) once(w, 'massGreen');
+    else if (m.ph === MASS.HUNGRY && m.t < 11 && ago('massHungry') > 20) say(w, 'massHungry');
+  }
+}
+
+// The fight's hotdogs, running for the Franken-Mass. While it brawls they come
+// up past the Sauced, who gather them; once it's flooded a corner, fewer, and
+// from the far side of the flood (or they'd poison themselves on the way).
 function feed(w, d, dt, up) {
   if (!up.length || d.cheers > 0 || w.players.size < 2) return;
-  // (more than the clean can out-hit unless the Sauced lead them off: each
-  // clean player brings 1.4 a second, about 210 health a second if it eats them)
+  const m = w.horde.mass;
+  const i = slotOf(w.horde, d.bossId);
+  if (!m || i < 0 || m.ph === MASS.SICK || m.ph === MASS.REAR) return;
   const clean = Math.max(1, [...w.players.values()].filter((p) => !p.sauce).length);
   const want = FEED.alive * clean;
-  d.feedAcc = (d.feedAcc ?? 0) + FEED.rate * clean * dt;
+  const loose = m.ph === MASS.CHASE || m.ph === MASS.HUNGRY;
+  d.feedAcc = (d.feedAcc ?? 0) + FEED.rate * clean * dt * (loose ? 0.35 : 1);
   while (d.feedAcc >= 1) {
     d.feedAcc -= 1;
     if (w.horde.alive + d.queue.length >= want) break;
     const kind = w.run?.n >= 6 ? ((d.feedN = (d.feedN ?? 0) + 1) % 2 ? KETCHUP : MUSTARD) : FRANK;
-    d.queue.push({ kind, at: pickSpawn(w, SPAWNS.franken, up), aggro: true, tgt: 3 });
+    const boss = { x: w.horde.x[i], z: w.horde.z[i] };
+    const far = (s, p) => Math.hypot(s.x - p.x, s.z - p.z);
+    const sauced = up.filter((p) => p.sauce);
+    const by = sauced.length ? sauced[Math.floor(w.rand() * sauced.length)].m : CORNERS[m.from];
+    const list = SPAWNS.franken
+      .filter((s) => far(s, boss) > 14 && up.every((p) => far(s, p.m) > 6))
+      .map((s) => ({ s, k: loose ? -far(s, m.flood) : far(s, by) }))
+      .sort((a, b) => a.k - b.k);
+    if (!list.length) break;
+    d.queue.push({ kind, at: list[Math.floor(w.rand() * Math.min(2, list.length))].s, aggro: true, tgt: 3 });
   }
 }
 
@@ -1249,6 +1303,15 @@ export function packDirector(world) {
     const i = slotOf(world.horde, d.bossId);
     const max = d.bossMax ?? KINDS[d.stage === 'boss' ? BOSS : FRANKEN].hp;
     boss = i >= 0 ? [Math.ceil(world.horde.hp[i]), max, d.stage === 'franken' ? 1 : 0] : [0, max, d.stage === 'franken' ? 1 : 0];
+    // the Franken-Mass: its phase, the corner it's on, the one it's looking at
+    // (rearing) and the safe one, the one it flooded last, s left, how full its
+    // gut is (0 to 1), how far off sick (0 to 1)
+    const m = world.horde.mass;
+    if (d.stage === 'franken' && m) {
+      const clean = [...world.players.values()].filter((p) => !p.sauce).length;
+      const full = FRANKEN_MOVES.gut * Math.max(1, clean);
+      boss.push(m.ph, m.corner, m.aim, m.safe, m.from, Math.round(m.t * 10) / 10, Math.round(Math.min(1, m.gut / full) * 100) / 100, Math.round(Math.min(1, m.fed / enough(clean)) * 100) / 100);
+    }
   }
   const run = world.run;
   return {

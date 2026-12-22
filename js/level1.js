@@ -7,7 +7,7 @@
 //      room), straight out the front door to the regular cart guy: no stairs
 //      before the intro (the Groom, Dec 17). The stairs are for the roof route.
 //   2. The block: the street north from the walk-up (x -7..7), an alley loop
-//      behind each side, the bodega (west side) and the breaker in its basement.
+//      behind each side, the Franken-Mass's arena (x 7..39, z -44..-3), the bodega (west side) and the breaker in its basement.
 //
 // Safe rooms (ROOMS): every section starts in one and ends in the next, each
 // with a red door that hotdogs can't get through. The section starts when
@@ -249,15 +249,50 @@ export const FRANKEN_START = { x: 0, y: 0, z: -36 };
 
 // east: an alley loop (in at z 14..18, a lane x 15..19, out at z -22..-18)
 row(7, 23, 18, 44, 'z');
-row(7, 15, -18, 14, 'z');
-box('building', 19, 31, 0, 17, -22, 18, { style: 0 });
-row(7, 23, -44, -22, 'z');
+row(7, 15, -18, 14, 'z', true); // (dry: the arena stands here now; the other rows keep their heights)
+box('building', 7, 15, 0, 14, 5, 14, { style: 1 });
+box('building', 7, 15, 0, 11, -3, 5, { style: 2 });
+box('building', 19, 45, 0, 17, -3, 18, { style: 0 });
+row(7, 23, -44, -22, 'z', true);
 ground('asphalt', 7, 19, 14, 18);
-ground('asphalt', 15, 19, -18, 14);
-ground('asphalt', 7, 19, -22, -18);
+ground('asphalt', 15, 19, -3, 14);
 box('dumpster', 17, 18.8, 0, 1.5, 6, 7.6);
-box('trash', 15.2, 16.4, 0, 0.8, -12, -10.6);
-box('crates', 17.6, 18.8, 0, 1.2, -16, -14.8);
+
+// The Franken-Mass's arena (Dec 22): four corners round one block, east of
+// Broadway, with a yard in the middle that cuts across. From any corner there
+// are three ways out, so with the Sauced holding one there are always two to
+// choose between. Corner names are what the team shouts. Boarded off (gate
+// 'plaza') until the fight. (Rough version for the Groom's playtest, NOT approved.)
+export const CORNERS = [
+  { name: 'laundromat', x: 0, z: -37 },
+  { name: 'bodega', x: 0, z: -8 },
+  { name: 'karaoke', x: 34, z: -8 },
+  { name: 'pizza', x: 34, z: -38 },
+];
+ground('asphalt', 7, 39, -44, -3);
+box('building', 23, 45, 0, 15, -52, -44, { style: 1 }); // north
+for (const [z0, z1, sign] of [[-44, -24, 'pizza'], [-24, -3, 'karaoke']]) {
+  box('shopfront', 39, 45, 0, 3.4, z0, z1);
+  box('building', 39, 45, 3.4, 15, z0, z1, { style: 2, sign });
+}
+// the block in the middle: four small buildings, the yard between them
+box('building', 7, 11, 0, 9, -25, -21, { style: 0 });
+box('building', 25, 29, 0, 10, -25, -21, { style: 2 });
+box('building', 15.5, 20.5, 0, 11, -33, -28.5, { style: 1 });
+box('building', 15.5, 20.5, 0, 9, -17.5, -13, { style: 0 });
+// the boards round it
+for (const [z0, z1] of [[-44, -38.5], [-38.5, -33], [-33, -29], [-29, -25], [-21, -17], [-17, -13]]) box('barricade', 7, 7.4, 0, 4, z0, z1, { gate: 'plaza' });
+for (const [x0, x1] of [[7.4, 11.5], [11.5, 15.5]]) box('barricade', x0, x1, 0, 4, -13.4, -13, { gate: 'plaza' });
+for (const [z0, z1] of [[-13, -8], [-8, -3]]) box('barricade', 20.5, 20.9, 0, 4, z0, z1, { gate: 'plaza' });
+// parked cars, the dry way over a flooded corner: a jump gets a player onto
+// one (1.45 m), and hotdogs can't climb it (1.3 m)
+for (const [x0, x1, z0, z1, style] of [
+  [1.8, 3.7, -40.4, -36, 0], [9.5, 13.9, -39, -37.1, 0], // the laundromat
+  [1.8, 3.7, -14, -9.6, 0], [9.5, 13.9, -8.8, -6.9, 0], // the bodega
+  [30.4, 32.3, -12.4, -8, 0], [35.6, 37.5, -9.4, -5, 0], [23, 27.4, -8.6, -6.7, 0], // karaoke
+  [30.4, 32.3, -39.4, -35, 0], [35.6, 37.5, -42, -37.6, 0], [23.6, 28, -39.6, -37.7, 0], // pizza
+  [16, 20.4, -24, -22.1, 0], // the yard
+]) box('car', x0, x1, 0, 1.45, z0, z1, { style });
 
 // west: an alley loop (in at z 20..24, a lane x -23..-19, out at z -16..-12),
 // with the bodega (x -19..-7, z -8..2) and its back door on the lane
@@ -343,6 +378,9 @@ export const MANHOLES = [
   { x: -24, z: -52 },
   { x: -80, z: -50 },
   { x: -131, z: -54 },
+  { x: 18, z: -19.6 }, // the arena: the yard, and its two far corners
+  { x: 34, z: -4.6 },
+  { x: 33.4, z: -42 },
 ];
 // taxis drive the block (north in the east lane, south in the west), gaps
 // between the parked cars; they honk and knock everything aside
@@ -702,7 +740,7 @@ export const ROOMS = [
   { gate: 'door5', cp: 7, name: 'the ticket booth', box: { x0: 396.3, x1: 403.7, y0: -0.5, y1: 3.2, z0: 366.3, z1: 371.7 }, doors: [P(400, 0, 366.15)], in: P(400, 0, 367.5), out: P(400, 0, 364.6) },
 ];
 // Every gate, in the order the snapshot sends them (sim.js)
-export const GATE_NAMES = [...new Set(['barriers', 'canalGate', 'subwayGate', 'train', 'stairwell', ...ROOMS.map((r) => r.gate), ...STAND_GATES])];
+export const GATE_NAMES = [...new Set(['barriers', 'canalGate', 'subwayGate', 'train', 'stairwell', ...ROOMS.map((r) => r.gate), ...STAND_GATES, 'plaza'])];
 
 // Where hotdogs come from, by stage. A 'hole' spawn climbs up out of the
 // ground or over a ledge (manholes, windows, the hull, the sea wall);
@@ -712,7 +750,7 @@ const MAN = MANHOLES.map((m) => S('hole', m.x, 0, m.z, 0.3));
 export const SPAWNS = {
   block: [
     ...MAN.slice(0, 3),
-    S('walk', 17, 0, -20, 1.2), // the east alley, both ends
+    S('walk', 17, 0, -6, 1.2), // the east alley, both ends
     S('walk', 17, 0, 16, 1.2),
     S('walk', -21, 0, 22, 1.2), // the west alley, both ends
     S('walk', -21, 0, -14, 1.2),
@@ -725,16 +763,18 @@ export const SPAWNS = {
     { ...S('hole', -23.4, 12, 60, 0.5), roof: 1 },
     { ...S('walk', 5.6, 0, 62, 1), roof: 1 }, // the foot of the walk-up's stairs, up after you
   ],
-  // the Franken-Mass fight: behind the team, down the block the way they came
-  // (all from the south, so they come up Broadway, past the Sauced: the
-  // alleys would bring them out by the gate)
+  // the Franken-Mass fight (director.js feed picks the ones that suit where
+  // the boss and the Sauced are)
   franken: [
     S('walk', 0, 0, 36, 3), // the south end, by the cart guy's corner
     S('hole', 2, 0, 30, 0.3), // the manholes down the block
     S('hole', 1, 0, 12, 0.3),
+    S('walk', 17, 0, 6, 1), // the alley
+    S('hole', -1.5, 0, -20, 0.3), // and the arena's own manholes
+    ...MAN.slice(6),
   ],
   canal: [
-    ...MAN.slice(3),
+    ...MAN.slice(3, 6),
     S('walk', -38, 0, -74, 1), // the north alleys
     S('walk', -124, 0, -74, 1),
     S('walk', -138, 0, -30, 1), // the south alley
@@ -795,7 +835,7 @@ export const DUMMIES = [
 ];
 // Pathfinding regions (nav.js): the city, the ferry, the island
 export const NAV_REGIONS = [
-  { id: 'city', minX: -216, maxX: 32, minZ: -95, maxZ: 73 },
+  { id: 'city', minX: -216, maxX: 46, minZ: -95, maxZ: 73 },
   { id: 'ferry', minX: 366, maxX: 434, minZ: -12, maxZ: 12 },
   { id: 'island', minX: 348, maxX: 452, minZ: 248, maxZ: 376 },
 ];
@@ -807,8 +847,8 @@ export const STAGES = {
   walkup: { objective: 'Everyone to the hotdog cart out front', bounds: [-36, 32, -44, 73], section: 0 },
   intro: { objective: 'The usual', bounds: [-36, 32, -44, 73], section: 0 },
   block: { objective: 'Push the cake up the block: hold E at the cart', bounds: [-36, 32, -44, 73], section: 1 },
-  franken: { objective: 'Beat the Franken-Mass. Sauced: lead the hotdogs away', bounds: [-36, 32, -64, 73], section: 1 },
-  breaker: { objective: 'Get to the laundromat: the red door', bounds: [-36, 32, -44, 73], section: 1 },
+  franken: { objective: 'Beat the Franken-Mass', bounds: [-36, 46, -64, 73], section: 1 },
+  breaker: { objective: 'Get to the laundromat: the red door', bounds: [-36, 46, -44, 73], section: 1 },
   canal: { objective: 'Escort the cake along Canal Street', bounds: [-216, 24, -95, 0], section: 2 },
   subway: { objective: 'Get down to the platform', bounds: [-216, -120, -95, -40], section: 3 },
   hold: { objective: 'Hold the platform until the train comes', bounds: [-216, -120, -95, -40], section: 3 },

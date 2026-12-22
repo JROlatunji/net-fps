@@ -293,7 +293,8 @@ export class CastCrowd {
   }
 
   // Dog i: frame f of baked clip b, placed by `world`, flashed bright by `glow`
-  set(i, world, b, f, glow) {
+  // (`tint`: its own colour, over its kind's)
+  set(i, world, b, f, glow, tint = null) {
     if (i >= this.rows) this.grow(Math.ceil((i + 1) / CHUNK) * CHUNK);
     const w = world.elements;
     const src = b.frames;
@@ -314,9 +315,24 @@ export class CastCrowd {
       }
     }
     const g = 1 + glow * 3;
-    const t = this.tint;
+    const t = tint ?? this.tint;
     _glow.setRGB(g * (t?.[0] ?? 1), g * (t?.[1] ?? 1), g * (t?.[2] ?? 1));
     for (const mesh of this.meshes) mesh.setColorAt(i, _glow);
+  }
+
+  // Dog i, once it's set: some joints (its eyes) turned by `yaw` about where
+  // they sit in the model, and swollen by `size`
+  aim(i, joints, yaw, size) {
+    const out = this.data;
+    const c = Math.cos(yaw) * size;
+    const s = Math.sin(yaw) * size;
+    for (const j of joints) {
+      const at = _at.setFromMatrixPosition(_inv.copy(this.a.skeleton.boneInverses[j]).invert());
+      // about its own middle: move there, turn and swell, move back
+      _turn.set(c, 0, s, at.x - c * at.x - s * at.z, 0, size, 0, at.y - size * at.y, -s, 0, c, at.z + s * at.x - c * at.z, 0, 0, 0, 1);
+      const o = (i * this.J + j) * 16;
+      _inv.fromArray(out, o).multiply(_turn).toArray(out, o);
+    }
   }
 
   // This frame's count: the meshes draw that many, and the joints go up
@@ -330,6 +346,9 @@ export class CastCrowd {
   }
 }
 const _glow = new THREE.Color();
+const _inv = new THREE.Matrix4();
+const _turn = new THREE.Matrix4();
+const _at = new THREE.Vector3();
 
 // ---------- A figure: one character, with its own mixer ----------
 

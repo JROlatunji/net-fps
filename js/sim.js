@@ -17,8 +17,8 @@ import { profiles } from './party.js';
 import { CHECKPOINTS, GATE_NAMES, PICKUPS, PLAYER_START, SOLID, TEST_SPOT } from './level1.js';
 import { boxes, eachBox, groundBase, setGates } from './geo.js';
 import { syncGates } from './nav.js';
-import { KINDS, BOMBER, MAX_HORDE, clearHorde, createHorde, damageHotdog, packHorde, stepHorde } from './horde.js';
-import { burst } from './specials.js';
+import { KINDS, BOMBER, MAX_HORDE, clearHorde, createHorde, damageHotdog, isFrank, packHorde, stepHorde } from './horde.js';
+import { FRANKEN_MOVES, burst } from './specials.js';
 import { stepFields, createCombat, hurtPlayer, packCombat, stepCombat } from './combat.js';
 import { TEST } from './loadout.js';
 import { createDirector, onEvent, packDirector, party, restartDirector, stageBounds, stepDirector, summon } from './director.js';
@@ -218,7 +218,7 @@ export function createWorld({ seed = 1, hordeTarget = 0, startCp = -1, readable 
     events: [], // this tick's, before they're logged
     log: [], // recent events with sequence numbers, for snapshots
     seq: 0,
-    gates: { barriers: 1, canalGate: 1, subwayGate: 1, train: 0, stairwell: 1 },
+    gates: { barriers: 1, canalGate: 1, subwayGate: 1, train: 0, stairwell: 1, plaza: 1 },
     hazards: [],
     taxis: [],
     cart: null,
@@ -461,11 +461,18 @@ function stepHazards(world, dt) {
         if (Math.hypot(p.m.x - z.x, p.m.z - z.z) <= z.r && Math.abs(p.m.y - z.y) < 2) p.c.dot += z.dps * dt;
       }
     } else if (z.k === 'acid') {
-      // the Franken-Mass's spit: burns and slows while you stand in it
+      // the Franken-Mass's flood: burns and slows while you stand in it
       for (const p of world.players.values()) {
-        if (p.c.down || Math.hypot(p.m.x - z.x, p.m.z - z.z) > z.r || Math.abs(p.m.y - z.y) >= 2) continue;
+        if (p.c.down || Math.hypot(p.m.x - z.x, p.m.z - z.z) > z.r || Math.abs(p.m.y - z.y) >= 0.6) continue; // (up on a car, you're dry)
+        // (one burn at a time where two pools meet)
+        if (p.acid === world.time) continue;
+        p.acid = world.time;
         p.c.dot += z.dps * dt;
         p.c.slow = Math.max(p.c.slow || 0, z.slow);
+      }
+      // Franks that run through it turn green
+      for (let i = 0; i < h.used; i++) {
+        if (h.on[i] && isFrank(h.kind[i]) && Math.abs(h.y[i] - z.y) < 0.6 && Math.hypot(h.x[i] - z.x, h.z[i] - z.z) < z.r - 0.3) h.pois[i] = FRANKEN_MOVES.poison;
       }
     } else if (z.k === 'chili' && z.t <= 0 && !z.done) {
       z.done = true;
