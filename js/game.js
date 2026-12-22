@@ -2311,12 +2311,9 @@ export class Game {
     if (d.clingers && !c.down) this.tip('tipCake');
     this.jobT = task && task.p < 1 ? this.jobT + frame : 0;
     if (this.jobT > 7) this.tip('tipDetour');
-    // the cart run: who's pushing, the next sauce stand, and your sauce
-    if (d.st === 'block' && d.run && !d.sf) {
-      const [, got, all, toNext, sv] = d.run;
-      meta = got < all ? 'Next sauce stand: ' + (sv === 2 ? 'mustard' : 'tomato') + ', ' + toNext + ' m' : 'Last stand passed';
-      if (!d.op && !c.sauce) meta += ' · Nobody pushing';
-    }
+    // the cart run: whether anyone's pushing, and your sauce (Grace calls the
+    // stands; the HUD doesn't give away what's coming: Jamal, Dec 22)
+    if (d.st === 'block' && d.run && !d.sf) meta = !d.op && !c.sauce ? 'Nobody pushing' : '';
     if (c.sauce) meta = (meta ? meta + ' · ' : '') + 'You’re Sauced: ' + (c.sauce === 2 ? 'mustard' : 'tomato');
     if (d.st === 'done') meta = tier + ' of 7 tiers survived' + (this.net.isHost ? ' • Pause to replay' : '');
     if (c.gifts && !this.net.solo) meta += (meta ? ' · ' : '') + 'Pause to give a sip';

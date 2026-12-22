@@ -97,7 +97,8 @@ const PARTY = [0.5, 0.5, 0.7, 0.85, 1, 1.1, 1.2];
 export const party = (world) => PARTY[world.players.size] ?? world.players.size / 5;
 const CHEERS = 10; // s
 const CART_SHARE = 0.2; // of spawns that go for the cart
-const HANDLE = 1.5; // m behind the cart's middle: where its pusher stands
+const HANDLE = 1.5; // m behind the cart's middle (down the street): where its pusher stands
+const LEAN = 0.25; // rad: how far the cart turns into the way it's steered
 const ROAD = 4.2; // m either side of the middle of Broadway the cart can be pushed (the road, between the sidewalks)
 const CAB_HIT = 430; // the cake's health a cab takes when it hits the cart: three tiers
 const REACH = 2.6; // m from the cart's middle you can take the handle from
@@ -986,13 +987,16 @@ function push(w, d, dt, up) {
   if (c.moving) {
     c.x = Math.max(-ROAD, Math.min(ROAD, c.x + wx * dt));
     c.z = Math.max(CART_RUN.z1, Math.min(CART_RUN.z0 + 1, c.z + wz * dt));
-    const want = Math.atan2(-wx, -wz);
-    c.yaw += Math.atan2(Math.sin(want - c.yaw), Math.cos(want - c.yaw)) * Math.min(1, dt * 6);
   }
+  // It always points up the street and only leans into a steer. (Turned to face
+  // the way it went, it swung its pusher round the far side: steering right
+  // threw you, and your view, left. Jamal, Dec 22: "it's reversed".)
+  const lean = (-wx / CART.speed) * LEAN;
+  c.yaw += Math.atan2(Math.sin(lean - c.yaw), Math.cos(lean - c.yaw)) * Math.min(1, dt * 6);
   if (op) {
-    // (its pusher at the handle, behind it whichever way it faces)
-    op.m.x = c.x + Math.sin(c.yaw) * HANDLE;
-    op.m.z = c.z + Math.cos(c.yaw) * HANDLE;
+    // (its pusher squarely behind it, so they go exactly the way they steer)
+    op.m.x = c.x;
+    op.m.z = c.z + HANDLE;
     op.m.vx = op.m.vz = 0;
   }
   // how far up the block it is (only north counts)
@@ -1245,7 +1249,6 @@ export function packDirector(world) {
     boss = i >= 0 ? [Math.ceil(world.horde.hp[i]), max, d.stage === 'franken' ? 1 : 0] : [0, max, d.stage === 'franken' ? 1 : 0];
   }
   const run = world.run;
-  const nextQ = run && run.next < run.plan.length ? run.plan[run.next] : null;
   return {
     st: d.stage,
     clingers: c?.live ? world.horde.tgt.some((v, i) => v === 2 && world.horde.on[i]) : false,
@@ -1276,8 +1279,8 @@ export function packDirector(world) {
         ]
       : 0,
     boss,
-    // the cart run: [m pushed, stands reached, stands in all, m to the next, its sauce]
-    run: run && d.stage === 'block' ? [Math.round(run.at * 10) / 10, run.next, run.plan.length, nextQ ? Math.max(0, Math.round(Math.min(CART_RUN.len, nextQ.s) - run.at)) : 0, nextQ?.sauce ?? 0] : 0,
+    // the cart run: [m pushed, stands reached, stands in all]
+    run: run && d.stage === 'block' ? [Math.round(run.at * 10) / 10, run.next, run.plan.length] : 0,
     op: c?.op ?? 0,
     ph: d.phase,
     goal: goalOf(world),

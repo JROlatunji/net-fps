@@ -58,6 +58,47 @@ console.log('Sauce plans match the table for 2 to 16 players');
   console.log('A cab hits the cart: three tiers lost, the cart knocked out of its lane');
 }
 
+// Steering: the cart and its pusher both go the way they steer from the first
+// tick, whichever way they face, and never the other way first
+{
+  const DIRS = [[0, 1], [0, -1], [1, 1], [1, -1], [1, 0], [-1, 0]];
+  for (const yaw of [0, Math.PI / 2, Math.PI]) {
+    for (const [f, s] of DIRS) {
+      const w = createWorld({ seed: 3, startCp: 1 });
+      const p = addPlayer(w, 'a', undefined, 'groom');
+      const b = addPlayer(w, 'b', undefined, 'dj');
+      for (let i = 0; i < 400 && w.dir.wait >= 0; i++) {
+        for (const q of w.players.values()) Object.assign(q.m, { x: 0, y: 0, z: 42.8 });
+        tickWorld(w, TICK);
+      }
+      const c = w.cart;
+      Object.assign(c, { x: 0, z: 20, yaw: 0 });
+      Object.assign(p.m, { x: 0, y: 0, z: 21.5 });
+      Object.assign(b.m, { x: 4, y: 0, z: 30 });
+      const go = (f, s) => {
+        w.taxis.length = 0;
+        p.c.hp = 150;
+        applyInput(w, 'a', parseInput({ f, s, yaw, pitch: 0, use: true, dt: TICK }));
+        tickWorld(w, TICK);
+      };
+      go(0, 0);
+      go(0, 0);
+      assert.ok(p.c.pushing, 'pushing');
+      // the way they steer, in the world (as sim.js stepPlayer has it)
+      const wx = -Math.sin(yaw) * f + Math.cos(yaw) * s;
+      const wz = -Math.cos(yaw) * f - Math.sin(yaw) * s;
+      for (let i = 0; i < 30; i++) {
+        const was = [p.m.x, p.m.z, c.x, c.z];
+        go(f, s);
+        const at = `f ${f}, s ${s}, yaw ${yaw.toFixed(2)}, tick ${i}`;
+        assert.ok((p.m.x - was[0]) * wx + (p.m.z - was[1]) * wz > 0.01, 'the pusher goes the way they steer: ' + at);
+        assert.ok((c.x - was[2]) * wx + (c.z - was[3]) * wz > 0.01, 'the cart goes the way it is steered: ' + at);
+      }
+    }
+  }
+  console.log('Steering: cart and pusher go the way they steer');
+}
+
 function run(n) {
   const world = createWorld({ seed: 11 + n });
   const ids = [];
