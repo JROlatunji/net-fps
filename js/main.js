@@ -174,13 +174,13 @@ function startTouchPlay() {
   game.setActive(true);
 }
 
-// The TV: nothing to steer, so no pointer lock. Fullscreen, and kept awake
+// The TV: nothing to steer, so no pointer lock. Kept awake; fullscreen is left
+// to whoever's at it (F11), not forced (the Groom, Dec 22)
 function watch() {
   hud.show();
   ui.hide();
   state = 'playing';
   game.setActive(true);
-  if (!document.fullscreenElement) document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {});
   stayAwake();
 }
 let awake = null;
@@ -189,10 +189,9 @@ async function stayAwake() {
   awake = await navigator.wakeLock?.request('screen').catch(() => null);
 }
 document.addEventListener('visibilitychange', stayAwake); // (the browser drops it when the tab's hidden)
-// (Esc or a click opens the menu; in fullscreen the browser keeps Esc to itself and leaves fullscreen)
+// (Esc or a click opens the menu)
 const stopWatching = () => session?.observer && state === 'playing' && pause();
 document.addEventListener('keydown', (e) => e.key === 'Escape' && stopWatching());
-document.addEventListener('fullscreenchange', () => !document.fullscreenElement && stopWatching());
 
 function lockFailed() {
   if (state !== 'starting') return;
