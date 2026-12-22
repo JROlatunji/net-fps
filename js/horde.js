@@ -100,7 +100,6 @@ export function createHorde() {
     kind: new Uint8Array(CAP),
     state: new Uint8Array(CAP),
     aggro: new Uint8Array(CAP), // already knows where you are (rushes, or once hit)
-    after: [], // the id of the player it's after, if it is after one
     tgt: new Uint8Array(CAP), // 0: players; 1: the cart; 2: clinging to it; 3: off to feed Shub-Dogoth
     x: f32(), y: f32(), z: f32(), yaw: f32(), vy: f32(),
     kx: f32(), kz: f32(), // knockback velocity, decays
@@ -186,7 +185,6 @@ export function spawnHotdog(h, kind, spawn, aggro, rand, tgt = 0) {
   h.hold[i] = -1;
   h.aggro[i] = aggro ? 1 : 0;
   h.tgt[i] = tgt;
-  h.after[i] = null;
   h.wob[i] = rand() * 100;
   h.lastHit[i] = -99;
   if (kind !== DUMMY) h.alive++;
@@ -470,7 +468,7 @@ export function stepHorde(h, ctx) {
       const clean = kind === FRANKEN && players.some((p) => !p.down && !p.sauce);
       for (const p of players) {
         if (pool || p.down || (clean && p.sauce)) continue;
-        const d = Math.hypot(p.x - h.x[i], (p.y - h.y[i]) * 2, p.z - h.z[i]) + (p.shy ?? 0); // (Too cute: party.js)
+        const d = Math.hypot(p.x - h.x[i], (p.y - h.y[i]) * 2, p.z - h.z[i]);
         if (d < best) {
           best = d;
           target = p;
@@ -479,7 +477,6 @@ export function stepHorde(h, ctx) {
       }
     }
     if (target) best = Math.hypot(target.x - h.x[i], target.z - h.z[i]);
-    h.after[i] = tid;
     const sameLevel = Boolean(target) && Math.abs(target.y - h.y[i]) < 1.2;
     const reachD = best - (tid === 'cart' ? 0.9 : PLAYER_RADIUS) - k.radius + 0.32;
 

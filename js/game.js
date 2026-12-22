@@ -3056,10 +3056,6 @@ export class Game {
           }
           break;
         case 'ringShot':
-        case 'thump': // the DJ's fourth hit
-          partyEffect(this, { ...e, role: 'dj', radius: 3.2, half: Math.PI, yaw: 0 });
-          this.sound.sfx('slam');
-          break;
         case 'partyBlast':
           partyEffect(this,e);
           if (e.role === 'ex' && mine(e)) {

@@ -906,8 +906,7 @@ body.touch-playing #hud-down .down-title { font-size: 48px; }
 .lineup .move strong {font-size:clamp(18px,2.65vh,26px);line-height:1.1;padding-right:24px}
 .lineup .move:after {content:"▶";position:absolute;right:12px;top:12px;color:var(--gold);font-size:14px}
 .lineup .move.playing {border-color:var(--gold);background:#382b20}
-.lineup .move span,.charge-tip {font-size:clamp(14px,1.9vh,18px);line-height:1.28;color:#bbc5d6;font-weight:500}
-.lineup .charge-tip {color:#ffd79b}
+.lineup .move span {font-size:clamp(14px,1.9vh,18px);line-height:1.28;color:#bbc5d6;font-weight:500}
 .lineup footer .mode-card {flex:1;display:flex;align-items:center;justify-content:space-between;background:#202736;color:white;font-weight:bold;text-transform:uppercase;font-size:clamp(17px,2.7vh,25px);padding:1.55vh 2vw}
 .lineup footer .mode-card:last-child {background:var(--gold);color:#151522}
 .lineup footer span {font-size:clamp(12px,1.9vh,16px);font-weight:600;text-transform:none}
@@ -921,7 +920,7 @@ body.touch-playing #hud-down .down-title { font-size: 48px; }
  .lineup .move{padding:7px 10px;gap:2px}
  .lineup .move small{font-size:9px}
  .lineup .move strong{font-size:16px}
- .lineup .move span,.lineup .charge-tip{font-size:12px;line-height:1.18}
+ .lineup .move span{font-size:12px;line-height:1.18}
  .turn-tools button{height:30px}
  .lineup .char-btn{font-size:clamp(12px,1.7vw,15px)}
  .lineup .char-btn:before{font-size:10px}
@@ -935,13 +934,13 @@ body.touch-playing #hud-down .down-title { font-size: 48px; }
  .lineup .char-btn:before {font-size:10px}
  .turn-tools{gap:1px;font-size:10px;letter-spacing:.04em}
  .lineup .loadout{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px}
- .guest-title,.charge-tip{grid-column:1/-1}
+ .guest-title{grid-column:1/-1}
  .lineup .guest-title {display:flex;flex-direction:row-reverse;justify-content:space-between;align-items:center}
  .lineup .eyebrow{font-size:10px;margin:0}
  .lineup h3{font-size:22px}
  .lineup .move{padding:10px;align-content:start}
  .lineup .move strong{font-size:16px;padding:0}
- .lineup .move span,.lineup .charge-tip{font-size:13px}
+ .lineup .move span{font-size:13px}
  .lineup footer{gap:8px}
  .lineup footer .mode-card{gap:4px;font-size:16px}
 }
@@ -952,7 +951,7 @@ body.touch-playing #hud-down .down-title { font-size: 48px; }
  .lineup .move{padding:5px;gap:1px}
  .lineup .move strong{font-size:14px;padding-right:0}
  .lineup .move:after{font-size:10px;top:3px;right:4px}
- .lineup .move span,.lineup .charge-tip{font-size:11px}
+ .lineup .move span{font-size:11px}
  .turn-tools{gap:0;font-size:10px;letter-spacing:0}
  .lineup .char-btn:before{display:none}
 }

@@ -1,4 +1,4 @@
-import { profiles, PLAYTEST, PASSIVE, guestRole, roles, champagne, charge, throws, flight } from './party.js';
+import { DRUNK, profiles, PLAYTEST, guestRole, roles, champagne, charge, throws, flight } from './party.js';
 // The Groom's combat kit as plain rules (no three.js), run by the shared sim
 // (sim.js) in solo and on a co-op host: light and heavy with the
 // champagne bottle, and the cork gun. Every number here was approved by the
@@ -13,7 +13,7 @@ import { profiles, PLAYTEST, PASSIVE, guestRole, roles, champagne, charge, throw
 // and I Do were player actions until Dec 21, 2026, when the Groom had them
 // taken out: players attack, use their special, interact, sprint and jump.
 
-import { BOSS, FRANK, FRANKEN, HOLDING, STAGGERED, damageHotdog, inCone, rayHotdog } from './horde.js';
+import { BOSS, FRANKEN, HOLDING, STAGGERED, damageHotdog, inCone, rayHotdog } from './horde.js';
 import { groundUnder, rayWall, solidAt } from './geo.js';
 import { FRANKEN_MOVES } from './specials.js';
 import { ALT_CORK, TEST, fireAlt, packBouquet, stepAlt } from './loadout.js';
@@ -58,7 +58,7 @@ export function specialStats(role, power = charge(role).max) {
     case 'bartender':
       return { ...stats, radius: 1.4 * size, heal: Math.round(to(35, 70)) };
     case 'ring':
-      return { ...stats, radius: to(2.5, 4), duration: to(3, 6) };
+      return { ...stats, radius: to(2.5, 4), duration: to(4, 8) };
     case 'ex':
       return { ...stats, radius: 10 * size, half: 1.32 * size, freeze: to(1.2, 2.8), knock: 3 * size, damage: to(30, 75) };
     case 'manager':
@@ -233,7 +233,7 @@ export function stepCombat(world, p, input) {
 
   // the action under way: its hit lands partway in, then it ends
   if (c.act !== NONE) {
-    c.actT += dt * (c.act === LIGHT || c.act === HEAVY ? pace(world, p) : 1);
+    c.actT += dt * (c.act === LIGHT || c.act === HEAVY ? pace(p.c) : 1);
     const a = ATTACKS[NAMES[c.act]];
     if (!c.landed && c.actT >= a.at) {
       c.landed = true;
@@ -311,41 +311,26 @@ function start(c, act) {
   c.swings++;
 }
 
-// The Venue Manager's clipboard: it shoves more than it hurts. A quick one only
+// The Venue Manager's shield: it shoves more than it hurts. A quick one only
 // moves them along; it takes a heavy to stop them hitting.
 const SHOVE = {
   light: { range: 2.4, half: 0.8, max: 3, dmg: 25, stagger: 0, knock: 3 },
   heavy: { range: 2.6, half: 1.1, max: 6, dmg: 50, stagger: 0.8, knock: 4 },
 };
 
-// How fast they swing: the Bartender (faster the drunker), Heartbroken (the Ex, faster the more hurt) and Wingman
-// (the Best Man, with someone near)
-function pace(world, { id, c, m }) {
+// How fast they swing: the Bartender (faster the drunker) and the Ex (faster the more hurt)
+function pace(c) {
   if (c.role === 'ex') return 1 + 0.6 * (1 - c.hp / c.maxHp);
-  if (c.role === 'bartender') return 1 + PASSIVE.drunk * c.drinks;
-  if (c.role !== 'bestman') return 1;
-  for (const q of world.players.values()) if (q.id !== id && !q.c.down && Math.hypot(q.m.x - m.x, q.m.z - m.z) < PASSIVE.wing.r) return PASSIVE.wing.speed;
-  return 1;
+  return c.role === 'bartender' ? 1 + DRUNK * c.drinks : 1;
 }
 
-// A player's hit on hotdog i, with what the party's passives add; true if it's killed
+// A player's hit on hotdog i; true if it's killed
 function deal(world, p, i, dmg, stagger, knock, cause, from = p.m) {
   const h = world.horde;
-  if (p.c.role === 'ring' && h.after[i] !== p.id) dmg *= PASSIVE.sneak;
-  if (h.frozen[i] > 0 && cause !== 'photo' && [...world.players.values()].some((q) => q.c.role === 'photo')) dmg *= PASSIVE.pose;
   if (!damageHotdog(h, i, dmg, from.x, from.z, stagger, knock, world.events, p.id, cause, world.time)) return false;
   p.c.kills++;
   world.kills++;
   return true;
-}
-
-// The Wedding Crasher at a sprint goes straight through ordinary Franks
-export function gatecrash(world, p) {
-  const { c, m } = p;
-  if (c.role !== 'crasher' || c.down || c.pushing || Math.hypot(m.vx, m.vz) < 7) return;
-  const h = world.horde;
-  for (const i of inCone(h, m.x, m.y, m.z, Math.atan2(-m.vx, -m.vz), PASSIVE.bowl.r, 1.2, h.used))
-    if (h.kind[i] === FRANK && h.state[i] !== STAGGERED) deal(world, p, i, PASSIVE.bowl.dmg, 1.2, 2, 'bowl');
 }
 
 // A bottle swing or push lands: everything in its cone, nearest first
@@ -356,11 +341,6 @@ function swing(world, p, a, cause) {
   const dmg = a.dmg;
   for (const i of hits) deal(world, p, i, dmg, a.stagger, a.knock, p.c.role === 'manager' ? 'push' : cause);
   world.events.push({ k: 'swing', p: p.id, cause, n: hits.length });
-  // On the beat: every so many swings that land, the DJ's go off all round
-  if (p.c.role === 'dj' && hits.length && (p.c.beat = ((p.c.beat ?? 0) + 1) % PASSIVE.thump) === 0) {
-    for (const i of visibleTargets(world.horde, m, m.yaw, 3.2, Math.PI)) deal(world, p, i, 25, 0.8, 3, 'thump');
-    world.events.push({ k: 'thump', p: p.id, x: m.x, y: m.y, z: m.z });
-  }
   // (the Venue Manager's shove hits a crowd: it charges once, however many)
   chargeHits(world, p, cause, p.c.role === 'manager' ? Math.min(1, hits.length) : hits.length);
 }
@@ -391,7 +371,6 @@ function popCork(world, p, input) {
   const targets = inCone(h, m.x, m.y, m.z, m.yaw, radius, half, h.used);
   let count = 0;
   const full = damage;
-  let kills = 0;
   for (const i of targets) {
     const dx = h.x[i] - m.x, dz = h.z[i] - m.z;
     const d = Math.hypot(dx, dz);
@@ -400,11 +379,10 @@ function popCork(world, p, input) {
     if (count === FIZZ.hits) break;
     count++;
     const dmg = full * (1 - (1 - FIZZ.far) * (d / radius));
-    if (deal(world, p, i, dmg, stagger, knock, 'pop')) kills++;
+    deal(world, p, i, dmg, stagger, knock, 'pop');
   }
   world.events.push({ k: 'pop', p: p.id, role: c.role, n: count, fizz: c.fizz, x: m.x, y: m.y, z: m.z, yaw: m.yaw, pitch: input.pitch });
-  // Keep it coming: the Groom's next bottle starts with what the last one took out
-  c.fizz = c.role === 'groom' ? Math.min(PASSIVE.chaser, kills) : 0;
+  c.fizz = 0;
 }
 
 // The cork gun: a ray from the eye along the view

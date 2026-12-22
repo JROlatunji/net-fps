@@ -60,20 +60,7 @@ export const charge = (id) => {
   const [min, max] = CHARGE[guestRole(id)] ?? CHARGE.groom;
   return { min, max };
 };
-// What each has going for them all the time (js/combat.js and js/sim.js play them)
-export const PASSIVE = {
-  thump: 4, // the DJ: every this many swings that land
-  shy: 4, // m: how much further off the Flower Girl looks to a hotdog
-  shield: 0.6, // of a hit from in front that the Venue Manager takes
-  wing: { r: 6, speed: 1.25 }, // the Best Man, with someone on their feet that close
-  sneak: 2, // times the Ring Bearer's damage, to a hotdog that isn't after them
-  pose: 1.5, // times anyone's damage to a frozen hotdog, with a Photographer in the party
-  drunk: 0.25, // faster the Bartender swings, a drink (up to four)
-  jar: 10, // kills by the party to a bottle from the Bartender
-  medic: 2, // times as fast that the Maid of Honour gets someone up
-  bowl: { r: 1.1, dmg: 20 }, // the Wedding Crasher, sprinting through Franks
-  chaser: 2, // bubbles at most in the Groom's next bottle, one a kill
-};
+export const DRUNK = 0.25; // faster the Bartender swings, a drink (up to four)
 export const champagne = (id) => id === 'bestman' || id === 'groom';
 export const throws = (id) => id === 'maid' || id === 'photo' || id === 'crasher';
 export const flight = 0.55;

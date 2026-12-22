@@ -1,10 +1,10 @@
 // Exercise each release through host combat, including the delayed throw snapshots.
 import assert from 'node:assert/strict';
 import { tickWorld, addPlayer, localSession, parseInput, worldEntities } from '../js/sim.js';
-import { POP, gatecrash, specialStats, stepCombat, stepFields } from '../js/combat.js';
+import { POP, specialStats, stepCombat, stepFields } from '../js/combat.js';
 import { START2 } from '../js/grace.js';
-import { PASSIVE, champagne, charge, flight, roles, throws } from '../js/party.js';
-import { spawnHotdog, FRANK, BRUISER, SHAMBLING, STAGGERED } from '../js/horde.js';
+import { champagne, charge, flight, roles, throws } from '../js/party.js';
+import { spawnHotdog, FRANK, BRUISER, SHAMBLING } from '../js/horde.js';
 
 for (const role of [...Object.keys(roles), 'playtest']) {
   let last;
@@ -75,7 +75,7 @@ for (const role of Object.keys(roles)) {
   if (champagne(role)) assert.ok(START2[role].includes('before ' + WORDS[charge(role).max]), role);
 }
 
-// The passives (party.js PASSIVE), and R in the middle of a flurry
+// The ring's reach, and R in the middle of a flurry
 const stage = (char, ...others) => {
   const { world: w } = localSession({ char, startCp: 1 });
   const p = w.players.get('solo');
@@ -92,71 +92,6 @@ const stage = (char, ...others) => {
   };
   return { w, p, h: w.horde, mates, dog, swing, special };
 };
-for (const after of ['solo', null]) {
-  // the Ring Bearer: one hit's enough, on a hotdog that isn't after them
-  const { h, dog, swing } = stage('ring');
-  const i = dog(27.5);
-  h.after[i] = after;
-  swing();
-  assert.equal(h.on[i] ? h.hp[i] : 0, after ? 50 : 0);
-}
-{
-  const { h, dog, swing } = stage('dj', 'photo');
-  const i = dog(27.5);
-  h.frozen[i] = 2;
-  swing();
-  assert.equal(h.hp[i], 100 - 50 * PASSIVE.pose);
-}
-{
-  // the DJ's fourth hit reaches behind him
-  const { h, dog, swing } = stage('dj');
-  const behind = dog(30.8);
-  const front = dog(27.5);
-  for (let n = 1; n <= PASSIVE.thump; n++) {
-    h.hp[front] = 500;
-    swing();
-    assert.equal(h.hp[behind] < 100, n === PASSIVE.thump);
-  }
-}
-{
-  // the Wedding Crasher: only at a sprint, and only ordinary Franks
-  const { w, p, h, dog } = stage('crasher');
-  const i = dog(28.2);
-  const big = dog(28.2, 0.3, BRUISER);
-  const whole = h.hp[big];
-  gatecrash(w, p);
-  assert.equal(h.hp[i], 100);
-  p.m.vz = -8.5;
-  gatecrash(w, p);
-  assert.equal(h.hp[i], 100 - PASSIVE.bowl.dmg);
-  assert.equal(h.state[i], STAGGERED);
-  assert.equal(h.hp[big], whole);
-}
-{
-  // the Venue Manager: less from in front, not from behind
-  const { w, p } = stage('manager');
-  const hp = p.c.hp;
-  w.hurt(p, 20, 0, 20);
-  assert.equal(p.c.hp, hp - 20 * PASSIVE.shield);
-  w.hurt(p, 20, 0, 35);
-  assert.equal(p.c.hp, hp - 20 * PASSIVE.shield - 20);
-}
-for (const [char, left] of [['groom', PASSIVE.chaser], ['bestman', 0]]) {
-  const { p, dog, special } = stage(char);
-  for (let n = 0; n < 4; n++) dog(27.5, n * 0.2 - 0.4);
-  p.c.fizz = charge(char).max;
-  special();
-  assert.equal(p.c.fizz, left, char);
-}
-for (const [char, time] of [['dj', 0], ['maid', 1]]) {
-  // the Maid gets someone up in half the time
-  const { w, p, mates } = stage(char, 'ex');
-  w.dir.teleport = -1;
-  mates[0].c.down = 1;
-  p.c.useHeld = true;
-  for (let i = 0; i < 1.7 * 30; i++) tickWorld(w, 1 / 30);
-  assert.equal(mates[0].c.down === 0, Boolean(time), char);
-}
 {
   const { p, mates, special } = stage('ring', 'dj', 'ex');
   mates[1].m.z = 10;
@@ -175,16 +110,14 @@ for (const [char, time] of [['dj', 0], ['maid', 1]]) {
   }
   assert.ok(at > 0 && at < 40, 'special at tick ' + at);
 }
-console.log('Passives, and a special pressed mid-flurry, passed');
+console.log('The ring round its bearer, and a special pressed mid-flurry, passed');
 
 
 for (const char of ['bartender','maid']) {
   const {world:w} = localSession({char,startCp:1});
   const before = w.pickups.length;
-  for (let n = 1; n <= PASSIVE.jar; n++) {
-    assert.equal(w.pickups.length, before);
-    w.events.push({k:'kill',kind:FRANK,by:'solo',x:0,y:0,z:29});
-    tickWorld(w,1/30);
-  }
+  w.rand = () => .2;
+  w.events.push({k:'kill',kind:BRUISER,by:'solo',x:0,y:0,z:29});
+  tickWorld(w,1/30);
   assert.equal(w.pickups.length,before + Number(char === 'bartender'));
 }
