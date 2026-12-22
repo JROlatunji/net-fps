@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
-  <link rel="stylesheet" href="css/style.css?v=cc10c95517e9">
+  <link rel="stylesheet" href="css/style.css?v=96ed73243879">
 </head>
 <body>
   <canvas id="game"></canvas>
@@ -57,6 +57,7 @@
     <div id="hud-drink" class="hidden"><div class="drink-kind" id="hud-drink-kind">Sip</div><div class="drink-why" id="hud-drink-why"></div></div>
     <div id="hud-title" class="hidden"></div>
     <div id="hud-cheers" class="hidden"><div class="cheers-title">Cheers!</div><div class="cheers-text" id="hud-cheers-text">Everybody drinks</div></div>
+    <div id="hud-lobby" class="hidden"><span></span><b></b></div>
     <div id="hud-letterbox" class="hidden"><div></div><div></div></div>
     <div id="hud-fade"></div>
     <div class="hud-corner hud-top-left">
@@ -189,9 +190,11 @@
           <p class="eyebrow">Co-op · up to 16 players</p>
           <h2 class="screen-title">Play with friends</h2>
         </header>
-        <div class="panel-body form">
+        <div class="panel-body form room-body">
           <p class="field-hint">One of you hosts and gets a 4-letter room code. Guests enter it here.</p>
           <button type="button" class="btn btn-primary" data-action="roomHost">Host a game</button>
+          <button type="button" class="btn" data-action="roomWatch">Host as observer (TV)</button>
+          <div class="bots" data-bots="room"></div>
           <label class="field">
             <span class="field-label">Room code</span>
             <input class="input room-code" type="text" name="code" maxlength="4" placeholder="ABCD" autocomplete="off" autocapitalize="characters" spellcheck="false">
@@ -355,7 +358,7 @@
         </div>
         <nav class="menu-list">
           <div id="gift"></div>
-          <div id="bots" hidden></div>
+          <div class="bots" data-bots="pause" hidden></div>
           <button data-action="resume">Resume</button>
           <button data-action="settings">Settings</button>
           <button data-action="controls">Controls</button>
@@ -367,7 +370,7 @@
 
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <script>(()=>{const v='a17a8ffa3343';fetch('version.json?t='+Date.now(),{cache:'no-store'}).then((r)=>r.json()).then(({v:now})=>{const u=new URL(location.href);if(now&&now!==v&&u.searchParams.get('b')!==now){u.searchParams.set('b',now);location.replace(u)}}).catch(()=>{})})()</script>
-  <script type="module" src="js/main.js?v=f9fb133a7899"></script>
+  <script>(()=>{const v='43cdad4f125c';fetch('version.json?t='+Date.now(),{cache:'no-store'}).then((r)=>r.json()).then(({v:now})=>{const u=new URL(location.href);if(now&&now!==v&&u.searchParams.get('b')!==now){u.searchParams.set('b',now);location.replace(u)}}).catch(()=>{})})()</script>
+  <script type="module" src="js/main.js?v=87feeb1b00f0"></script>
 </body>
 </html>
