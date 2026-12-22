@@ -28,6 +28,8 @@ import {
   SHAMBLING, STAGGERED, WIENER, WINDING, removeHotdog, sees,
 } from './horde.js';
 import { CORNERS } from './level1.js';
+import { eachBox, groundUnder } from './geo.js';
+import { pathDist } from './nav.js';
 
 export const LASSO_RANGE = 12;
 export const DRAG = 2; // m/s
@@ -61,6 +63,8 @@ export const FRANKEN_MOVES = {
   sour: { near: 2, windup: 1.2, every: 4, lure: 8, call: 6, run: 3.4 },
   follow: 3, // m/s after someone clean while it's hungry
   chase: 4.2, // m/s after the clean ones (its walk's 2.2 the rest of the time)
+  // stuck for `after` s, it jumps over what's in the way: this high, to this far off
+  jump: { after: 1, windup: 0.4, time: 0.85, high: 3, far: [3, 4.5, 6, 7.5, 9], rest: 2 },
   leash: 8, // m from its spot it goes while it brawls
   hungry: 45, // s it waits to be fed before it eats a bit of itself
   self: 0.15, // and how much of its bar that puts back
@@ -70,7 +74,7 @@ export const FRANKEN_MOVES = {
 };
 // how many yellow hotdogs make it sick
 export const enough = (clean) => Math.max(2, Math.min(6, clean));
-export const newMass = () => ({ ph: 0, corner: 0, from: 1, round: 1, gut: 0, t: 0, face: 0, aim: -1, safe: -1, fed: 0, lash: 1.5, meal: 0, home: null, alone: false, top: Infinity, was: 0, spit: 0, back: false });
+export const newMass = () => ({ ph: 0, corner: 0, from: 1, round: 1, gut: 0, t: 0, face: 0, aim: -1, safe: -1, fed: 0, lash: 1.5, meal: 0, home: null, alone: false, top: Infinity, was: 0, spit: 0, back: false, jump: null, mark: null, rest: 0 });
 const LASH = 5;
 const FLOOD = 6;
 const DEVOUR = 7;
@@ -362,6 +366,87 @@ export function massPool(h, i, ctx) {
 // it's really hurt. It turns any mustard pool it gets to back to acid, so the
 // clean have to keep it away. A plain hotdog heals it, whenever it eats one.
 function franken(h, i, ctx, target, dist, sameLevel) {
+  const s = (h.mass ??= newMass());
+  if (h.state[i] === LEAPING && s.jump) return leap(h, i, ctx, s);
+  const speed = massMoves(h, i, ctx, target, dist, sameLevel);
+  s.rest -= ctx.dt;
+  // getting nowhere (a parked car, a fence, a corner): it jumps clear
+  if (speed <= 0 || h.state[i] !== CHASING || dist < 3) s.mark = null;
+  else if (!s.mark) s.mark = { x: h.x[i], z: h.z[i], t: 0 };
+  else if ((s.mark.t += ctx.dt) >= FRANKEN_MOVES.jump.after) {
+    const stuck = Math.hypot(h.x[i] - s.mark.x, h.z[i] - s.mark.z) < speed * FRANKEN_MOVES.jump.after * 0.3;
+    s.mark = null;
+    const to = stuck && s.rest <= 0 && landing(h, i, ctx, target);
+    if (to) {
+      s.jump = { x: h.x[i], y: h.y[i], z: h.z[i], to, t: -FRANKEN_MOVES.jump.windup };
+      h.state[i] = LEAPING;
+      h.yaw[i] = Math.atan2(h.x[i] - to.x, h.z[i] - to.z);
+      ctx.events.push({ k: 'massjump', id: h.id[i], x: h.x[i], y: h.y[i], z: h.z[i] });
+      return 0;
+    }
+  }
+  return speed;
+}
+
+// How high its jump is, u (0..1) of the way over
+const arc = (u) => FRANKEN_MOVES.jump.high * 4 * u * (1 - u);
+
+// Where to jump to: the clear spot in range that leaves it the shortest walk to
+// its target, with nothing taller than the jump in the way
+function landing(h, i, ctx, target) {
+  const [x, y, z] = [h.x[i], h.y[i], h.z[i]];
+  const r = KINDS[FRANKEN].radius + 0.1;
+  const [minX, maxX, minZ, maxZ] = ctx.bounds;
+  const blocked = (px, py, pz, pad) => {
+    let hit = false;
+    eachBox(px - pad, pz - pad, px + pad, pz + pad, (b) => (hit = b.max.y > py + 0.3 && b.min.y < py + 2.8));
+    return hit;
+  };
+  const walk = (px, pz) => {
+    const d = pathDist(target.id ?? 'pool', px, y, pz, target.x, target.y, target.z, ctx.time);
+    return Number.isFinite(d) ? d : 60 + Math.hypot(px - target.x, pz - target.z);
+  };
+  let best = null;
+  let least = Infinity;
+  for (const d of FRANKEN_MOVES.jump.far) {
+    for (let n = 0; n < 16; n++) {
+      const a = (n / 16) * Math.PI * 2;
+      const px = x + Math.cos(a) * d;
+      const pz = z + Math.sin(a) * d;
+      if (px < minX + 2 || px > maxX - 2 || pz < minZ + 2 || pz > maxZ - 2) continue;
+      const ground = groundUnder(px, pz, y + 0.5, r);
+      if (Math.abs(ground - y) > 0.5 || blocked(px, ground, pz, r)) continue;
+      let clear = true;
+      for (let k = 0.4; k < d && clear; k += 0.4) clear = !blocked(x + Math.cos(a) * k, y + Math.max(0.2, arc(k / d)), z + Math.sin(a) * k, 0.6);
+      const left = clear ? walk(px, pz) + Math.hypot(px - target.x, pz - target.z) * 0.5 + d * 0.1 : Infinity;
+      if (left < least) {
+        least = left;
+        best = { x: px, y: ground, z: pz };
+      }
+    }
+  }
+  return best;
+}
+
+function leap(h, i, ctx, s) {
+  const j = s.jump;
+  j.t += ctx.dt;
+  const u = Math.min(1, Math.max(0, j.t / FRANKEN_MOVES.jump.time));
+  h.x[i] = j.x + (j.to.x - j.x) * u;
+  h.z[i] = j.z + (j.to.z - j.z) * u;
+  h.y[i] = j.y + (j.to.y - j.y) * u + arc(u);
+  h.vy[i] = h.kx[i] = h.kz[i] = 0;
+  if (u < 1) return 0;
+  s.jump = null;
+  s.rest = FRANKEN_MOVES.jump.rest;
+  h.state[i] = RECOVERING;
+  h.t[i] = 0.35;
+  h.aux[i] = 0;
+  ctx.events.push({ k: 'massland', id: h.id[i], x: h.x[i], y: h.y[i], z: h.z[i] });
+  return 0;
+}
+
+function massMoves(h, i, ctx, target, dist, sameLevel) {
   const { dt, events } = ctx;
   const M = FRANKEN_MOVES;
   const s = (h.mass ??= newMass());

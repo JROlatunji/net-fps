@@ -962,10 +962,26 @@ export class Game {
     if (D >= 0) d.act = null;
     // (a flinch or a gag never hides a swing or a warning)
     if (d.act && (st === WINDING || rear) && d.act.what !== 'rise') d.act = null;
+    // jumping clear of whatever it's stuck behind: down into a crouch, stretched
+    // out through the air with its arms up, and squashed flat as it lands
+    let leap = 1;
+    if (d.leap) {
+      const { windup, time } = FRANKEN_MOVES.jump;
+      const u = (d.leap.t += dt) - windup;
+      if (u < 0) leap = 1 - 0.32 * ease(1 + u / windup);
+      else if (u < time) leap = 1 + 0.22 * Math.cos((u / time) * Math.PI * 0.5);
+      else if (u < time + 0.35) leap = 1 - 0.3 * Math.sin(((u - time) / 0.35) * Math.PI);
+      else d.leap = null;
+      if (rear || sick || D >= 0) d.leap = null;
+    }
     let clip;
     let at = -1;
     let rate = 1;
-    if (T >= 0) {
+    if (d.leap && T < 0) {
+      d.act = null;
+      clip = 'attack';
+      at = Math.min(d.leap.t, c.hit ?? 0.667);
+    } else if (T >= 0) {
       // coming up out of the ground: arms thrashing as it bursts out, then a roar
       // (and in between, arms out for the cake: its Cake clip's jaws shut 0.9 s in)
       const catching = EMERGE.eat - 0.9;
@@ -1028,7 +1044,7 @@ export class Game {
     const tint = puff > 0 ? GREEN.map((g) => 1 + (g * 1.3 - 1) * puff * (0.75 + 0.25 * Math.sin(d.ct * 22))) : D >= 0 ? QUEASY.map((q, k) => lerp(1 + (q - 1) * queasy, GREEN[k], melt) * 1.5) : T >= 0 ? wet(T) : queasy > 0.02 ? QUEASY.map((q) => 1 + (q - 1) * queasy) : null;
     this.placeCast(
       kind, i, b, d.f, d.x, d.y, d.z, yaw + d.look * 0.6, 0, -d.look * 0.2, d.flash, 1 + 0.3 * puff, tint,
-      T >= 0 ? stretch(T) : D >= DEATH.blow && D < DEATH.limp ? 1.12 + 0.04 * Math.sin(D * 40) : 1 - 0.06 * d.flash, d.from,
+      T >= 0 ? stretch(T) : D >= DEATH.blow && D < DEATH.limp ? 1.12 + 0.04 * Math.sin(D * 40) : leap - 0.06 * d.flash, d.from,
     );
     // its belly, filling up
     this.massBones ??= {
@@ -2848,6 +2864,19 @@ export class Game {
           this.sound.sfx('squirt');
           this.sound.sfx('boom', 0.6);
           break;
+        case 'massjump': {
+          const dog = this.dogs.get(e.id);
+          if (dog) dog.leap = { t: 0 };
+          this.sound.squelch(1);
+          break;
+        }
+        case 'massland': {
+          this.sound.sfx('slam');
+          this.splash(e.x, e.z, 1.6, 40, 5);
+          const near = Math.hypot(e.x - this.pos.x, e.z - this.pos.z);
+          if (near < 14) this.shake = Math.max(this.shake, 0.35 * (1 - near / 14));
+          break;
+        }
         case 'lash':
           this.sound.sfx('slam');
           if (Math.hypot(e.x - this.pos.x, e.z - this.pos.z) < 6) this.shake = Math.max(this.shake, 0.15);

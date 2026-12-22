@@ -289,6 +289,10 @@ export function damageHotdog(h, i, dmg, fromX, fromZ, stagger, knock, events, by
       // (killed, but not gone: director.js die plays it out)
       h.hp[i] = 0;
       h.mass.ph = MASS.DYING;
+      if (h.mass.jump) { // (in the air: down where it was going to land)
+        const { to } = h.mass.jump;
+        [h.x[i], h.y[i], h.z[i], h.mass.jump] = [to.x, to.y, to.z, null];
+      }
       h.mass.t = 0;
       return true;
     }
@@ -604,6 +608,7 @@ export function stepHorde(h, ctx) {
 
     // move: own speed plus decaying knockback
     if (h.state[i] === CLIMBING || !h.on[i]) continue;
+    if (kind === FRANKEN && h.state[i] === LEAPING) continue; // (specials.js leap moves it, over anything)
     // (a slot is held from the wind-up through the recovery)
     const swinging = h.state[i] === WINDING || (h.state[i] === RECOVERING && !KINDS[kind].special && kind !== BOSS);
     if (swinging && tid && tid !== 'cart') {
