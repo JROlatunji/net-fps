@@ -348,3 +348,24 @@ for (const n of [1, 2, 5, 9, 16]) {
   assert.equal(w.players.size, n);
   console.log(n + ' players • cleared all five sections');
 }
+
+// The walk-up: everyone at the cart starts the intro at once; with half there
+// it waits 15 s for the rest, and with fewer it waits for more
+{
+  const go = (n, there, secs) => {
+    const w = createWorld({ seed: 3 });
+    for (let i = 0; i < n; i++) addPlayer(w, 'p' + i, undefined, 'dj');
+    let at = 0;
+    for (let i = 0; i < secs / TICK && w.dir.stage !== 'intro'; i++) {
+      [...w.players.values()].forEach((p, k) => k < there && Object.assign(p.m, { x: -3 + (k % 4) * 0.6, y: 0, z: 43 }));
+      tickWorld(w, TICK);
+      at = w.time;
+    }
+    return w.dir.stage === 'intro' ? at : Infinity;
+  };
+  assert.ok(go(8, 8, 30) < 6);
+  const late = go(8, 7, 30);
+  assert.ok(late > 14 && late < 20, 'one straggler: ' + late);
+  assert.equal(go(8, 3, 40), Infinity);
+  console.log('Walk-up: one straggler holds the party up 15 s, not for good');
+}

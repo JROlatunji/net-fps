@@ -19,7 +19,10 @@ const opt = (name, fallback) => {
 const FROM = opt('from', -1);
 const MINUTES = opt('minutes', 45);
 const SEED = opt('seed', 7);
-const GOD = args.includes('--god'); // the bot can't go down (to check every stage runs, not the difficulty)
+// The bot can't go down, to check every stage runs and not the difficulty (solo
+// is parked: director.js saucePlan). --mortal: it can
+const GOD = !args.includes('--mortal');
+const OVER = ['demo', 'done']; // (the game ends after Shub-Dogoth; --from 3 on plays the later sections)
 
 function playthrough() {
   const world = createWorld({ seed: SEED, startCp: FROM, readable: args.includes('--readable') }); // (--readable: the readable-horde test)
@@ -62,7 +65,7 @@ function playthrough() {
       }
       if (['wipe', 'fail', 'checkpoint', 'cartdown'].includes(e.k)) stages.push(`${fmt(world.time)}   ${e.k}${e.cp !== undefined ? ` ${e.cp}` : ''} [${world.dir.stage}]`);
     }
-    if (world.dir.stage === 'done' && world.dir.t > 3) break;
+    if (OVER.includes(world.dir.stage) && world.dir.t > 3) break;
   }
   const me = world.players.get('solo');
   console.log(`Play-through (test bot, solo${GOD ? ', can\'t go down' : ''}${FROM >= 0 ? `, from checkpoint ${FROM}` : ''})`);
@@ -72,7 +75,7 @@ function playthrough() {
   console.log(`  drinks ${JSON.stringify(Object.fromEntries(world.drinks))}`);
   console.log(`  tick: ${(tickMs / ticks).toFixed(2)} ms average, ${maxTick.toFixed(1)} ms worst`);
   console.log(`  events ${JSON.stringify(counts)}`);
-  return world.dir.stage === 'done';
+  return OVER.includes(world.dir.stage);
 }
 
 function hordeTiming() {

@@ -176,8 +176,10 @@ export class Bot {
     // the cart run: clean and at the cart with nobody pushing, take the handle and push
     const cartAt = d.cart ? { x: d.cart[0] / 100, z: d.cart[2] / 100 } : null;
     // (v.noPush: a bot that leaves the cart to you: BotTeam.step)
-    if (d.st === 'block' && !d.sf && cartAt && !c.sauce && !v.noPush && (c.push || (!d.op && Math.hypot(cartAt.x - me.x, cartAt.z - me.z) < 2.4))) out.use = true;
-    if (c.push && cartAt && !v.noPush) {
+    // (nobody to cover it: it lets go and fights whatever's come close)
+    const cover = !(v.team?.length > 1) && nearD < (c.push ? 4 : 6);
+    if (d.st === 'block' && !d.sf && cartAt && !c.sauce && !v.noPush && !cover && (c.push || (!d.op && Math.hypot(cartAt.x - me.x, cartAt.z - me.z) < 2.4))) out.use = true;
+    if (c.push && cartAt && !v.noPush && !cover) {
       // pushing: up the block on the west side of the road, out of the cabs' lanes (x -1.9 to 1.9)
       this.yaw = 0;
       out.yaw = 0;
@@ -376,6 +378,8 @@ export class Bot {
       }
       return { to: boss.d > 1.9 ? flat(boss) : null };
     }
+    // (everyone's Sauced: nobody to feed it for, so just hit it)
+    if (team.length && team.every((t) => t.sauce)) return { to: boss.d > 1.9 ? flat(boss) : null };
     if (!yellow || ph === MASS.BRAWL || ph === MASS.REAR) {
       // Sauced: round and round a corner back, with the pack behind it, till there's mustard
       const off = pools.length ? from : corner;
@@ -473,7 +477,7 @@ export class BotTeam {
     const view = worldEntities(world);
     const d = view['d:0'];
     const horde = view['h:0']?.a ?? [];
-    const team = [...world.players.values()].map((p) => ({ id: p.id, x: p.m.x, y: p.m.y, z: p.m.z, down: Boolean(p.c.down) }));
+    const team = [...world.players.values()].map((p) => ({ id: p.id, x: p.m.x, y: p.m.y, z: p.m.z, down: Boolean(p.c.down), sauce: p.sauce || 0 }));
     // The Maid of Honour and the Flower Girl leave the cart to the rest of
     // you (Jamal, Dec 21: "so I can try pushing the cart"). They take it only
     // once nobody else standing could: everyone else is Sauced, down or one of them.

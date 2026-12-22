@@ -63,6 +63,7 @@ import { clearLine } from './geo.js';
 
 // the walk-up's front wall is at z 44.15: out of the building is north of this
 const OUT_FRONT = 44.0;
+const STRAGGLERS = 15; // s the intro waits for the rest once half the party's at the cart (Claude's number, NOT approved)
 const WALK1_READ = 2.6; // s "There he is" stays up before the intro starts
 const CP_OF = { start: 0, block: 1, breaker: 2, canal: 3, subway: 4, hold: 5, ferry: 6, island: 7, boss: 8, franken: 9 };
 // the safe room each section starts in (the block's only after a wipe: the first time, it starts at the cart)
@@ -703,12 +704,17 @@ const STAGE_STEP = {
   // front door the cart is within reach but behind the wall. And
   // Grace's "There he is" gets 3 s on screen before the cart guy speaks.)
   walkup(world, d, dt, standing) {
-    const out = (p) => p.m.y < 1 && p.m.z < OUT_FRONT;
+    const out = (p) => p.m.y < 2.5 && p.m.z < OUT_FRONT; // (jumping counts)
     if (standing.some(out) && !d.said.has('walk1')) {
       once(world, 'walk1');
       d.walkT = d.t;
     }
-    const there = standing.length > 0 && standing.every((p) => out(p) && near(p, BLOCK_CART, BLOCK_CART.near, 1));
+    const n = standing.filter((p) => out(p) && near(p, BLOCK_CART, BLOCK_CART.near, 2.5)).length;
+    // (one guest off taking a selfie doesn't hold up fifteen: with half of
+    // you there it goes on without the rest, and they can walk out and catch up)
+    if (n * 2 < standing.length || !n) d.halfT = null;
+    else d.halfT ??= d.t;
+    const there = n > 0 && (n === standing.length || (d.halfT !== null && d.t - d.halfT > STRAGGLERS));
     if (there && d.t - (d.walkT ?? d.t) >= WALK1_READ) enter(world, 'intro');
   },
   // the intro, played out at the cart: "The usual?", the cart shakes, one
@@ -944,7 +950,7 @@ export function onEvent(world, e) {
     // (now and then, not every bite, and never over anything else)
     const quiet = world.time - (d.lastLine ?? -99) > 5;
     if (e.green) {
-      if (world.time - (d.lastSay.massGreen ?? -99) > 25) say(world, 'massGreen');
+      if (quiet && world.time - (d.lastSay.massGreen ?? -99) > 25) say(world, 'massGreen');
       return;
     }
     if (quiet && world.time - (d.lastSay.mass3 ?? -99) > 45 && [MASS.BRAWL, MASS.HUNGRY].includes(world.horde.mass?.ph)) say(world, 'mass3');
@@ -958,11 +964,12 @@ export function onEvent(world, e) {
     if (e.ph === MASS.CHASE) d.greenT = world.time;
   } else if (e.k === 'mustard') {
     if (e.hit) once(world, 'massMustard');
-    else if (world.time - (d.lastSay.massMiss ?? -99) > 25) say(world, 'massMiss');
+    else if (world.time - (d.lastLine ?? -99) > 5 && world.time - (d.lastSay.massMiss ?? -99) > 25) say(world, 'massMiss');
   } else if (e.k === 'devour' && e.soak === 2 && d.stage === 'franken') {
     // (not when the next one or two will do it: she's about to say so)
     const clean = [...world.players.values()].filter((p) => !p.sauce).length;
-    if (world.horde.mass?.ph !== MASS.SICK && world.horde.mass.fed + 2 < enough(clean)) once(world, 'massGag');
+    // (and not over anything else: the next one it eats will do)
+    if (world.time - (d.lastLine ?? -99) > 4.5 && world.horde.mass?.ph !== MASS.SICK && world.horde.mass.fed + 2 < enough(clean)) once(world, 'massGag');
   } else if (e.k === 'cartcrash') {
     if (world.time - (d.lastSay.cab1 ?? -99) > 30 && world.cart?.hp > 0) say(world, 'cab1');
   } else if (e.k === 'carthit') {
@@ -995,7 +1002,8 @@ export function onEvent(world, e) {
     for (const p of world.players.values()) if (!p.c.down) up++;
     if (up === 1 && world.players.size > 1) {
       if (world.time - (d.lastSay.last1 ?? -99) > 40) say(world, 'last1');
-    } else if (up > 1 && world.rand() < 0.5 && world.time - (d.lastSay.down1 ?? -99) > 60) say(world, 'down1');
+    // (not at Shub-Dogoth, where who's down matters more: massDown)
+    } else if (up > 1 && d.stage !== 'franken' && world.rand() < 0.5 && world.time - (d.lastSay.down1 ?? -99) > 60) say(world, 'down1');
   } else if (e.k === 'wipe') {
     // (solo: you going down is the wipe)
     const lines = world.players.size > 1 ? ['wipe1', 'wipe2'] : ['wipe3', 'down1'];
@@ -1265,14 +1273,17 @@ function massLines(w, d, up) {
   const hp = w.horde.hp[slotOf(w.horde, d.bossId)] ?? 0;
   if (quiet && hp > 0 && hp < d.bossMax * 0.2) once(w, 'massLow');
   if (m.alone) {
-    if (d.t > 0.8 && !d.said.has('mass2')) once(w, 'massAlone');
+    // (from the start, or once everyone clean or everyone Sauced has left the
+    // game: not while they're only down)
+    const sauced = [...w.players.values()].filter((p) => p.sauce).length;
+    if (d.t > 0.8 && (!sauced || sauced === w.players.size)) once(w, 'massAlone');
     return;
   }
   if (d.t > 0.8) once(w, 'mass2');
   // a whole sauce group down: nobody to bring it anything
   for (const sauce of [1, 2]) {
     const group = up.length ? [...w.players.values()].filter((p) => p.sauce === sauce) : [];
-    if (group.length && group.every((p) => p.c.down) && ago('massDown') > 30) say(w, 'massDown');
+    if (quiet && group.length && group.every((p) => p.c.down) && ago('massDown') > 30) say(w, 'massDown');
   }
   if (!quiet) return;
   if (m.ph === MASS.BRAWL && m.round === 2) return once(w, d.said.has('massRally') || !d.said.has('massSick') || hp < d.bossMax * 0.3 ? 'massEyes' : 'massRally');

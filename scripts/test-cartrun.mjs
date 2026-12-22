@@ -126,12 +126,6 @@ function run(n) {
       const input = bots.get(id).input({ me: view[id], c: view['c:' + id], horde: view['h:0'].a, d: view['d:0'], id, team }, STEP_DT);
       applyInput(world, id, parseInput(input));
     }
-    // (bots in a big party jam the walk-up's front door: after 15 s there,
-    // the test walks the stragglers out to the cart; that's the bots, not the level)
-    if (world.dir.stage === 'walkup' && world.dir.t > 15) {
-      let k = 0;
-      for (const p of world.players.values()) Object.assign(p.m, { x: -6 + (k % 6) * 1.2, y: 0, z: 41 - Math.floor(k++ / 6) * 1.2, vx: 0, vy: 0, vz: 0 });
-    }
     acc += STEP_DT;
     while (acc >= TICK) {
       acc -= TICK;

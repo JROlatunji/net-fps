@@ -4,7 +4,7 @@ import { KIT } from '../js/combat.js';
 import { BOXES, PICKUPS } from '../js/level1.js';
 
 assert.equal(BOXES.some(b => b.kind === 'cooler'),false);
-for (const point of PICKUPS) {
+for (const point of PICKUPS.filter((q) => !q.fight)) { // (Shub-Dogoth's arena has its own, out only for the fight)
   const game=localSession({char:"groom"});
   const player=game.world.players.get("solo");
   Object.assign(player.m,point);
@@ -25,7 +25,7 @@ for (const char of ['groom','bestman']) {
     assert.equal(p.c.corks,2);
     assert.equal(w.drinks.get('solo').sips,0);
   }
-  assert.equal(w.pickups.length,13);
+  assert.equal(w.pickups.length,PICKUPS.length);
   Object.assign(p.m,PICKUPS[0]);
   tick();
   assert.equal(w.pickups[0].used,false);

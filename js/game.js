@@ -1472,7 +1472,11 @@ export class Game {
           const back = room(a, slope, want);
           const run = back / Math.hypot(1, slope);
           const side = (b) => rayWall(at.x + Math.sin(a) * run, eye + slope * run, at.z + Math.cos(a) * run, -Math.sin(a + b), -slope * 0.6, -Math.cos(a + b), want);
-          const s = (3 * back + 1.2 * Math.min(side(-0.45), side(0.45)) + 0.6 * Math.min(side(-0.75), side(0.75))) / want - Math.abs(turn(a, ideal)) * 0.6 - (cut ? 0 : Math.abs(turn(a, o.goal)) * 0.5) - (slope < 0.2 ? 0.3 : 0);
+          // (and with whoever it's on in sight, not behind a corner)
+          const [lx, ly, lz] = [at.x + Math.sin(a) * run - now.p.x, eye + slope * run - now.p.y - 1.2, at.z + Math.cos(a) * run - now.p.z];
+          const off = Math.hypot(lx, ly, lz);
+          const hidden = rayWall(now.p.x, now.p.y + 1.2, now.p.z, lx, ly, lz, off) < off - 0.1 ? 3 : 0;
+          const s = (3 * back + 1.2 * Math.min(side(-0.45), side(0.45)) + 0.6 * Math.min(side(-0.75), side(0.75))) / want - Math.abs(turn(a, ideal)) * 0.6 - (cut ? 0 : Math.abs(turn(a, o.goal)) * 0.5) - (slope < 0.2 ? 0.3 : 0) - hidden;
           if (s > most) [most, o.goal, o.slopeGoal] = [s, a, slope];
         }
       }
@@ -1489,9 +1493,34 @@ export class Game {
     const q = Math.min(1, (this.shake = Math.max(0, this.shake - dt)) / 0.3) ** 2 * 0.06 * this.motion;
     cam.position.set(o.at.x + Math.sin(o.a) * run + q * Math.sin(this.time * 37), o.at.y + 1.3 + o.slope * run + q * Math.sin(this.time * 43), o.at.z + Math.cos(o.a) * run);
     cam.lookAt(o.at.x + o.ahead.x, o.at.y + (boss ? 1.6 : 1.1), o.at.z + o.ahead.z);
+    this.stackNames(dt);
     // (what's heard, and how near a blast is, goes by where it's filming)
     this.pos.copy(o.at);
     this.yaw = o.a;
+  }
+
+  // The TV's name tags: bigger further off, so they can be read across a room,
+  // and one above another where people bunch up (the nearest lowest)
+  stackNames(dt) {
+    const cam = this.camera;
+    cam.updateMatrixWorld();
+    const tan = Math.tan((cam.fov * Math.PI) / 360);
+    const placed = [];
+    const list = [...this.remote.values()].map((av) => ({ av, far: av.group.position.distanceTo(cam.position) })).sort((a, b) => a.far - b.far);
+    for (const { av, far } of list) {
+      const size = 1.2 * Math.max(1, Math.min(2.6, far / 5));
+      av.label.scale.set(size, size, 1);
+      const p = _v.copy(av.group.position).setY(av.group.position.y + 2.4).project(cam);
+      if (p.z > 1) continue;
+      const unit = 1 / (far * tan); // (a metre there, in half screens)
+      const [w, h] = [(size * 0.42 * unit) / cam.aspect, size * 0.095 * unit];
+      let y = p.y;
+      for (const q of placed) if (Math.abs(q.x - p.x) < q.w + w && Math.abs(q.y - y) < q.h + h) y = q.y + q.h + h;
+      placed.push({ x: p.x, y, w, h });
+      placed.sort((a, b) => a.y - b.y);
+      const up = 2.4 + (y - p.y) / unit;
+      av.label.position.y += (up - av.label.position.y) * (1 - Math.exp(-10 * dt));
+    }
   }
 
   // The TV's HUD: the team's, none of a player's own
