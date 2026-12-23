@@ -59,6 +59,8 @@ npm start        # rebuilds as you edit; needs mkcert, for https on localhost
 
 Created by **[Jamal Olatunji](https://github.com/JROlatunji)**: the idea, the story, the design and the music, and the groom. Developed with Claude Opus in [Claude Code](https://claude.com/claude-code).
 
+[OpenAI Codex](https://openai.com/codex/) contributed 3D modelling, rigging and animation for [Level 2](models/level-2/), including the Intern, the Test Subjects and the Breakthrough.
+
 It started from [net-fps](https://github.com/ai-2070/net-fps), an open-source browser shooter, and uses [three.js](https://threejs.org/). Its README covers the original netcode.
 
 The code is [MIT](LICENSE). The music and Grace's voice aren't covered by that. Sound credits are in [audio/CREDITS.txt](audio/CREDITS.txt).
