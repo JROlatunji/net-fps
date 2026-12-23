@@ -457,6 +457,7 @@ export class Bot {
 // hostGame); their roster entries go out to everyone like a guest's.
 export const MAX_BOTS = 7; // (8 players with you; the game takes up to CAPACITY)
 const BOT_COLOR = 0x9a9a9a;
+const SETTLE = 20; // s they stay put in the apartment as a game starts, for you to find your feet and hit some boxes (the Groom, Dec 23)
 
 export class BotTeam {
   constructor(session) {
@@ -532,6 +533,11 @@ export class BotTeam {
     if (!this.bots.size) return;
     this.makeWay();
     const world = this.world;
+    // (from when there's somebody to wait for; and not once you've gone out without them)
+    const people = [...world.players.keys()].some((id) => !this.bots.has(id));
+    if (world.dir.stage !== 'start' || people !== this.people) this.waited = 0;
+    this.people = people;
+    if (world.dir.stage === 'start' && (this.waited += dt) < SETTLE) return;
     const view = worldEntities(world);
     const d = view['d:0'];
     const horde = view['h:0']?.a ?? [];

@@ -428,3 +428,37 @@ for (const n of [1, 2, 5, 9, 16]) {
   for (const [stage, list] of Object.entries(SPAWNS)) for (const at of list) assert.ok(!(at.x > -7.7 && at.x < 7.7 && at.z > 44 && at.z < 64), `${stage} spawns in the walk-up at ${at.x}, ${at.z}`);
   console.log('One of each character; nothing spawns in the walk-up');
 }
+
+// Bot teammates give you 20 s in the apartment before they head out, from when
+// you're in; and come straight away if you go first
+{
+  const { BotTeam } = await import('../js/bot.js');
+  const play = (me, secs, join = 0) => {
+    const w = createWorld({ seed: 5 });
+    const roster = {};
+    const team = new BotTeam({ world: w, myId: 'me', roster: () => roster, observer: join > 0 });
+    if (!join) addPlayer(w, 'me', undefined, 'groom');
+    for (const c of ['dj', 'photo', 'bestman']) team.add(c);
+    const from = new Map([...w.players].map(([id, p]) => [id, { ...p.m }]));
+    let moved = null;
+    let out = null;
+    for (let t = 0; t < secs; t += TICK) {
+      if (join && t >= join && !w.players.has('me')) addPlayer(w, 'me', undefined, 'groom');
+      const p = w.players.get('me');
+      if (p) me(p, t);
+      team.step(TICK);
+      tickWorld(w, TICK);
+      for (const [id, q] of w.players) if (id !== 'me' && moved === null && Math.hypot(q.m.x - from.get(id).x, q.m.z - from.get(id).z) > 0.5) moved = t;
+      if (out === null && w.dir.stage !== 'start') out = t;
+    }
+    return { moved, out };
+  };
+  const stay = play(() => {}, 40);
+  assert.ok(stay.moved >= 19.5 && stay.moved < 23, `they wait 20 s (${stay.moved})`);
+  assert.ok(stay.out > 20, `and nothing starts without you before that (${stay.out})`);
+  const late = play(() => {}, 45, 12);
+  assert.ok(late.moved >= 31.5 && late.moved < 35, `20 s from when you join the TV's room (${late.moved})`);
+  const first = play((p, t) => Object.assign(p.m, { x: 0, y: 0, z: t < 4 ? 45.4 : 42 }), 15);
+  assert.ok(first.moved >= 4 && first.moved < 7, `or as soon as you go out (${first.moved})`);
+  console.log('Bots wait 20 s in the apartment, or till you go out');
+}
