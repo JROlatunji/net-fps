@@ -6,15 +6,24 @@
 // It stands in for Scenery (scenery.js) while the map's the lab, so it has the
 // same few things game.js asks one for. Everything still is merged per
 // material; what moves (the rain, sea, fire, steam and clouds) is a few meshes.
+// Through its doors is Quarantine: two wards with glass between them, the
+// screens, and what his guests are wearing (Codex's models, models/level-2).
 // Dr Quench, up in his window, is a white blob for now (the Groom's word).
 
 import * as THREE from 'three';
 import { pixelTexture } from './ps1.js';
 import { merge, worldBox } from './scenery.js';
-import { CAR, DECKS, DOOR, DOORS, FRONT, HOLE, LABS, PHONE, RAILS, ROCKET, RUBBLE, SEA, STAIRS, TERRACE, UP, WINDOW } from './level2.js';
+import { castModel } from './cast.js';
+import {
+  BEDS, CAGE, CAGES, CAR, DECKS, DOOR, DOORS, EXIT, FRONT, GLASS, HOLE, LABS, MEET, PASSAGE, PHONE, RAILS, ROCKET, RUBBLE, SCREENS, SEA, STAIRS,
+  TERRACE, UP, WARD, WINDOW,
+} from './level2.js';
 
 export const LAB_AIR = [0x28323f, 14, 210]; // the storm: [colour, near, far]
 export const LAB_SKY = { moon: 0.75, sky: 1.35 };
+const WARD_AIR = [0x12191a, 4, 46]; // and inside
+const WARD_SKY = { moon: 0.12, sky: 0.95 };
+const MAX_GUESTS = 24;
 const DROPS = 900;
 const FALL = 15; // m/s
 const WIND = 0.24; // m the rain leans, for each it falls
@@ -139,6 +148,22 @@ const TEX = {
     speck(g, s, 800, ['#403f3e', '#565552', '#37383a', '#605d57'], 3, 2);
     for (let k = 0; k < 7; k++) crack(g, rnd() * s, rnd() * s, 24, '#26282a');
   }],
+  wardfloor: [128, (g, s) => {
+    for (let y = 0; y < s; y += 32) for (let x = 0; x < s; x += 32) {
+      g.fillStyle = (x + y) % 64 ? '#5e6d68' : '#83918a';
+      g.fillRect(x, y, 32, 32);
+      g.fillStyle = '#37433f';
+      g.fillRect(x, y, 32, 1);
+      g.fillRect(x, y, 1, 32);
+    }
+    speck(g, s, 700, ['#55635e', '#4a5752', '#7b8983', '#6c7a74'], 3, 2);
+    for (let k = 0; k < 8; k++) crack(g, rnd() * s, rnd() * s, 28, '#2a3431');
+    // (green, dried)
+    for (let k = 0; k < 90; k++) {
+      g.fillStyle = pick(['#5c7434aa', '#4b6130aa', '#6f8a3caa']);
+      g.fillRect(74 + Math.cos(k) * rnd() * 26, 60 + Math.sin(k) * rnd() * 20, 4, 3);
+    }
+  }],
   tiles: [64, (g, s) => {
     fill(g, s, '#b9c2be');
     speck(g, s, 260, ['#a7b2ae', '#c9d1cd', '#98a19c'], 2, 2);
@@ -159,6 +184,87 @@ function picture(w, h, draw) {
   t.magFilter = t.minFilter = THREE.NearestFilter;
   t.generateMipmaps = false;
   return t;
+}
+
+// How much bigger than Codex made them each thing is drawn
+const BIG = { 1: 1.35, 2: 1.15, 4: 2.1, 8: 1.35, 16: 2.3, 32: 1.1 };
+const _bone = new THREE.Matrix4();
+const _bind = new THREE.Matrix4();
+const _big = new THREE.Vector3();
+
+// One of his guests, drawn on a screen: x its middle, in what it's wearing (bold,
+// and by outline: they have to be told apart from right across a ward)
+function face(g, x, fit, got) {
+  const R = (c, ...r) => {
+    g.fillStyle = c;
+    g.fillRect(...r.map(Math.round));
+  };
+  const poly = (c, ...p) => {
+    g.fillStyle = c;
+    g.beginPath();
+    for (let k = 0; k < p.length; k += 2) g.lineTo(p[k], p[k + 1]);
+    g.fill();
+  };
+  R(got ? '#0d2a1c' : '#12332c', x - 39, 5, 78, 90);
+  if (fit & 2) poly('#f4f6f2', x, 22, x + 15, 28, x + 31, 92, x - 31, 92, x - 15, 28); // the veil, down its back
+  // its coat, its six arms, and its head split open round one eye
+  for (const [a, b] of [[60, 74], [68, 86], [76, 95]]) for (const s of [-1, 1]) poly('#8f8076', x + s * 9, a, x + s * 30, b, x + s * 30, b + 5, x + s * 9, a + 6);
+  poly('#c4c8c0', x - 13, 57, x + 13, 57, x + 17, 95, x - 17, 95);
+  poly('#a39086', x - 4, 58, x - 15, 30, x - 6, 25, x, 40);
+  poly('#a39086', x + 4, 58, x + 15, 30, x + 6, 25, x, 40);
+  poly('#3a1518', x, 55, x - 7, 33, x + 7, 33);
+  R('#e8d862', x - 4, 38, 8, 8);
+  R('#0a0a0a', x - 4, 41, 8, 2);
+  if (fit & 2) poly('#f4f6f2', x - 16, 31, x, 19, x + 16, 31, x + 12, 34, x, 26, x - 12, 34);
+  if (fit & 1) {
+    R('#0a0a0c', x - 22, 23, 44, 6);
+    R('#0a0a0c', x - 13, 6, 26, 18);
+    R('#c03a34', x - 13, 19, 26, 4);
+    R('#6c7278', x - 13, 6, 26, 1);
+  }
+  if (fit & 4) for (const [a, b] of [[-18, 30], [-10, 23], [0, 20], [10, 23], [18, 30]]) {
+    R('#ff9ec0', x + a - 6, b - 5, 12, 10);
+    R('#ffffff', x + a - 4, b - 7, 8, 14);
+    R('#ffd23a', x + a - 2, b - 2, 4, 4);
+  }
+  if (fit & 8) {
+    poly('#ffcf30', x, 3, x + 14, 30, x - 14, 30);
+    poly('#e8443a', x - 5, 13, x + 5, 13, x + 8, 19, x - 8, 19);
+    R('#3aa6e8', x - 12, 25, 24, 4);
+    R('#ffffff', x - 3, 2, 6, 5);
+  }
+  if (fit & 16) {
+    poly('#ff2f2f', x, 64, x - 25, 52, x - 25, 77);
+    poly('#ff2f2f', x, 64, x + 25, 52, x + 25, 77);
+    R('#8c1212', x - 4, 59, 8, 10);
+  }
+  if (fit & 32) {
+    g.strokeStyle = '#d6dcdc';
+    for (const [a, b] of [[23, 24], [33, 14], [30, 34]]) {
+      g.beginPath();
+      g.moveTo(x + 27, 78);
+      g.lineTo(x + a, b);
+      g.stroke();
+    }
+    for (const [a, b, c] of [[22, 25, '#a9d8f4'], [32, 36, '#c9d2da'], [31, 14, '#dfe9f2']]) {
+      g.fillStyle = c;
+      g.beginPath();
+      g.ellipse(x + a - 1, b, 9, 11, 0, 0, 7);
+      g.fill();
+      R('#ffffff', x + a - 5, b - 6, 3, 4);
+    }
+  }
+  if (got) {
+    g.strokeStyle = '#46ff7e';
+    g.lineWidth = 9;
+    g.beginPath();
+    g.moveTo(x - 31, 14);
+    g.lineTo(x + 31, 86);
+    g.moveTo(x + 31, 14);
+    g.lineTo(x - 31, 86);
+    g.stroke();
+    g.lineWidth = 1;
+  }
 }
 
 export class Lab {
@@ -182,7 +288,11 @@ export class Lab {
     this.buildLab();
     this.buildRocks();
     this.buildRocket();
+    this.buildWards();
     this.finish();
+    this.buildDoors();
+    this.buildScreens();
+    this.buildFits();
     this.buildSea();
     this.buildSky();
     this.buildFire();
@@ -195,7 +305,7 @@ export class Lab {
     this.root.removeFromParent();
     this.root.traverse((o) => {
       if (o.geometry) o.geometry.dispose();
-      for (const m of [o.material].flat()) if (m) (m.map?.dispose(), m.dispose());
+      for (const m of [o.material].flat()) if (m) (o.userData.shared || m.map?.dispose(), m.dispose());
     });
   }
 
@@ -450,7 +560,7 @@ export class Lab {
     // (HOLE.x1 to the first door goes up past the roof with the rest: cut back to the tower's edge by its own broken corner)
     this.box('concrete', x0, x0 + W, UP - 6, roof, z0, F - W, 5.2);
     this.box('concrete', x1 - W, x1, UP - 6, tower.top, z0, F - W, 5.2);
-    this.box('concrete', x0, x1, UP - 6, roof, z0, z0 + W, 5.2);
+    this.box('concrete', x0, x1, UP - 6, roof, z0 - W, z0, 5.2);
     this.box('slab', x0, x1, roof - 0.4, roof, z0, F - W, 4);
     this.box('concrete', HOLE.x1, HOLE.x1 + W, roof, tower.top, tower.z0, F - W, 5.2);
     this.box('slab', HOLE.x1, x1, tower.top - 0.4, tower.top, tower.z0, F, 4);
@@ -515,12 +625,6 @@ export class Lab {
       this.box('tiles', b - 0.06, b, y, y + DOOR.h, back, F - 0.02, 1.6);
       this.box('tiles', a, b, y + DOOR.h - 0.06, y + DOOR.h, back, F - 0.02, 1.6);
       this.box('slab', a, b, y - 0.05, y + 0.012, back, F, 1.2);
-      this.box('steel', a + 0.06, b - 0.06, y, y + DOOR.h - 0.06, back, back + 0.08, 1.3);
-      for (const s of [-1, 1]) {
-        this.block(c + s * 0.44 - 0.2, c + s * 0.44 + 0.2, y + 1.25, y + 1.95, back + 0.08, back + 0.1, '#d9f2e4', false);
-        this.block(c + s * 0.1 - 0.03, c + s * 0.1 + 0.03, y + 0.9, y + 1.25, back + 0.08, back + 0.13, '#2a2d2f');
-      }
-      this.block(c - 0.012, c + 0.012, y, y + DOOR.h - 0.06, back + 0.08, back + 0.09, '#24282a');
       // its frame, and the light over it
       for (const e of [a - 0.1, b]) this.box('rust', e, e + 0.1, y, y + DOOR.h + 0.1, F - 0.1, F + 0.07, 1);
       this.box('rust', a - 0.1, b + 0.1, y + DOOR.h, y + DOOR.h + 0.1, F - 0.1, F + 0.07, 1);
@@ -623,7 +727,7 @@ export class Lab {
       this.foam.push([x, z, w * 1.02, d * 1.02]);
     };
     // under the lab, down to the water
-    for (const [x, z, w, h, d] of [[-4, -36, 6, 8, 6], [2, -33.5, 5, 6.2, 4], [9, -33, 6, 6.4, 4.5], [16, -33, 6, 6.6, 4.5], [23, -34, 6, 7.5, 6], [29, -44, 8, 8.4, 9], [-6, -46, 7, 8.6, 9], [-4, -58, 9, 9, 8], [12, -50, 18, 8, 13], [27, -60, 10, 9, 9]]) at(x, z, w, h, d);
+    for (const [x, z, w, h, d] of [[-4, -36, 6, 8, 6], [2, -33.5, 5, 6.2, 4], [9, -33, 6, 6.4, 4.5], [16, -33, 6, 6.6, 4.5], [23, -34, 6, 7.5, 6], [29, -44, 8, 8.4, 9], [-6, -46, 7, 8.6, 9], [-4, -58, 9, 9, 8], [12, -50, 18, 8, 13], [27, -60, 10, 9, 9], [-5, -72, 9, 9, 9], [6, -86, 11, 8.4, 7], [20, -87, 11, 8.6, 7], [31, -76, 8, 9, 10]]) at(x, z, w, h, d);
     // and a few on their own
     for (const [x, z, w, h, d] of [[-13, -21, 2.6, 2.6, 2.2], [-9, -28, 2, 1.8, 2.4], [15, -17, 2.4, 2.2, 2.6], [18, -13, 1.4, 1.2, 1.5], [-20, -40, 3, 2.4, 3.5]]) at(x, z, w, h, d);
     // the launch pad's island
@@ -828,19 +932,315 @@ export class Lab {
       this.root.add(l);
       return l;
     };
-    light(0xffe3b0, 17, 13, -4.2, 2.6, 2);
-    this.dying = light(0xffe3b0, 17, 13, 1.2, 2.6, 2);
-    this.fireLight = light(0xff7a26, 50, 32, 3.8, UP + 2.2, FRONT + 1.6);
-    light(0xfff0d0, 26, 15, DOORS[0], UP + 2.5, FRONT + 1.3);
-    light(0xfff0d0, 26, 15, DOORS[1], UP + 2.5, FRONT + 1.3);
-    light(0x9fc0e0, 60, 42, -9, 9, -20); // (the floodlights, from over the water)
-    light(0xd4e6cf, 20, 12, (WINDOW.x0 + WINDOW.x1) / 2, WINDOW.y0 + 1, FRONT + 2.4);
+    this.lights = [light(0xffe3b0, 17, 13, -4.2, 2.6, 2)];
+    this.lights.push(this.dying = light(0xffe3b0, 17, 13, 1.2, 2.6, 2));
+    this.lights.push(this.fireLight = light(0xff7a26, 50, 32, 3.8, UP + 2.2, FRONT + 1.6));
+    this.lights.push(light(0xfff0d0, 26, 15, DOORS[0], UP + 2.5, FRONT + 1.3));
+    this.lights.push(light(0xfff0d0, 26, 15, DOORS[1], UP + 2.5, FRONT + 1.3));
+    this.lights.push(light(0x9fc0e0, 60, 42, -9, 9, -20)); // (the floodlights, from over the water)
+    this.lights.push(light(0xd4e6cf, 20, 12, (WINDOW.x0 + WINDOW.x1) / 2, WINDOW.y0 + 1, FRONT + 2.4));
+  }
+
+  // The same seven lights do the inside, once you're in it
+  relight(indoors) {
+    this.indoors = indoors;
+    const set = (l, [color, power, far, x, y, z]) => {
+      l.color.set(color);
+      l.intensity = power;
+      l.distance = far;
+      l.position.set(x, y, z);
+    };
+    this.outside ??= this.lights.map((l) => [l.color.getHex(), l.intensity, l.distance, ...l.position.toArray()]);
+    const mid = WARD.x.map(([a, b]) => (a + b) / 2);
+    const y = UP + 4.6;
+    const inside = [
+      ...[0, 1].flatMap((n) => [-52, -63.5, -74.5].map((z, k) => [k === 1 ? 0xffd9a8 : 0xcfe6dc, k === 1 ? 30 : 38, 19, mid[n] + (n ? -1 : 1) * (k - 1) * 1.5, y, z])),
+      [0xff2a18, 40, 26, GLASS, y, -60],
+    ];
+    this.lights.forEach((l, n) => set(l, (indoors ? inside : this.outside)[n]));
+  }
+  air() {
+    return this.indoors ? WARD_AIR : LAB_AIR;
+  }
+  skyLight() {
+    return this.indoors ? [WARD_SKY.moon, WARD_SKY.sky] : [LAB_SKY.moon + 2.2 * this.bolt, LAB_SKY.sky + 2.2 * this.bolt];
+  }
+
+  // --- Quarantine ------------------------------------------------------------------
+  buildWards() {
+    const W = WARD;
+    const back = FRONT - DOOR.deep;
+    const [y0, y1] = [UP, W.top];
+    // a wall: white tiles to head height, plaster above, a dark line between
+    const wall = (x0, x1, z0, z1) => {
+      this.box('tiles', x0, x1, y0, y0 + 2.2, z0, z1, 1.6);
+      this.box('slab', x0, x1, y0 + 2.2, y1, z0, z1, 3);
+      this.block(x0 - 0.02, x1 + 0.02, y0 + 2.16, y0 + 2.28, z0 - 0.02, z1 + 0.02, '#26413c');
+      this.block(x0 - 0.02, x1 + 0.02, y0, y0 + 0.14, z0 - 0.02, z1 + 0.02, '#1f2a29');
+    };
+    const [A, B] = W.x;
+    this.box('wardfloor', A[0], B[1], y0 - 0.02, y0, W.z0 - 0.3, W.z1, 2.4);
+    this.box('wardfloor', MEET.x0, MEET.x1, y0 - 0.02, y0, MEET.z0, W.z0 - 0.3, 2.4);
+    this.box('slab', A[0], B[1], y1, y1 + 0.1, W.z0 - 0.3, W.z1, 3);
+    this.box('slab', MEET.x0, MEET.x1, y1, y1 + 0.1, MEET.z0, W.z0 - 0.3, 3);
+    // the passages in
+    const half = PASSAGE.w / 2;
+    for (const c of DOORS) {
+      this.box('wardfloor', c - half, c + half, y0 - 0.02, y0, W.z1, back, 2.4);
+      this.box('slab', c - half, c + half, y0 + 3.1, y0 + 3.2, W.z1, back, 3);
+      for (const [a, b] of [[c - half - 0.1, c - half], [c + half, c + half + 0.1]]) wall(a, b, W.z1, back);
+      this.box('slab', c - half, c + half, y0 + 3.1, y1, W.z1, W.z1 + 0.2, 3);
+      this.block(c - 0.5, c + 0.5, y0 + 3.04, y0 + 3.09, -42.6, -41.6, '#d7efe2', false);
+      for (const e of [-1, 1]) wall(...(e < 0 ? [c - half, c - DOOR.w / 2] : [c + DOOR.w / 2, c + half]), back - 0.14, back - 0.02);
+    }
+    // the front wall between and beside them, the outside walls, the far wall and its ways out
+    wall(A[0], DOORS[0] - half, W.z1, W.z1 + 0.1);
+    wall(DOORS[0] + half, DOORS[1] - half, W.z1, W.z1 + 0.1);
+    wall(DOORS[1] + half, B[1], W.z1, W.z1 + 0.1);
+    wall(A[0] - 0.1, A[0], W.z0 - 0.3, W.z1);
+    wall(B[1], B[1] + 0.1, W.z0 - 0.3, W.z1);
+    let x = A[0];
+    for (const c of DOORS) {
+      wall(x, c - EXIT / 2, W.z0 - 0.3, W.z0);
+      this.box('slab', c - EXIT / 2, c + EXIT / 2, y0 + DOOR.h, y1, W.z0 - 0.3, W.z0, 3);
+      for (const e of [c - EXIT / 2 - 0.12, c + EXIT / 2]) this.box('rust', e, e + 0.12, y0, y0 + DOOR.h + 0.12, W.z0 - 0.34, W.z0 + 0.05, 1);
+      this.box('rust', c - EXIT / 2 - 0.12, c + EXIT / 2 + 0.12, y0 + DOOR.h, y0 + DOOR.h + 0.12, W.z0 - 0.34, W.z0 + 0.05, 1);
+      x = c + EXIT / 2;
+    }
+    wall(x, B[1], W.z0 - 0.3, W.z0);
+    // where you meet: a small lobby, and a sealed door (the chemistry lab's, one day) with green light round it
+    wall(MEET.x0 - 0.1, MEET.x0, MEET.z0, W.z0 - 0.3);
+    wall(MEET.x1, MEET.x1 + 0.1, MEET.z0, W.z0 - 0.3);
+    wall(MEET.x0, MEET.x1, MEET.z0 - 0.1, MEET.z0);
+    this.block(GLASS - 1.75, GLASS + 1.75, y0, y0 + 3.25, MEET.z0, MEET.z0 + 0.05, '#8fe05a', false);
+    this.box('steel', GLASS - 1.6, GLASS + 1.6, y0, y0 + 3.1, MEET.z0, MEET.z0 + 0.14, 1.3);
+    for (let k = 0; k < 4; k++) this.box('rust', GLASS - 1.6, GLASS + 1.6, y0 + 0.35 + k * 0.78, y0 + 0.5 + k * 0.78, MEET.z0 + 0.12, MEET.z0 + 0.2, 1);
+    this.paint(new THREE.TorusGeometry(0.42, 0.07, 5, 12).translate(GLASS, y0 + 1.45, MEET.z0 + 0.28), '#7a2f22');
+
+    // the glass: its steel frame here, the panes after (they're see-through)
+    for (let z = W.z0; z <= W.z1 + 0.01; z += (W.z1 - W.z0) / 6) this.box('steel', GLASS - 0.17, GLASS + 0.17, y0, y1, z - 0.09, z + 0.09, 1.2);
+    for (const y of [y0 + 0.09, y1 - 0.09]) this.box('steel', GLASS - 0.17, GLASS + 0.17, y - 0.09, y + 0.09, W.z0, W.z1, 1.2);
+    const pane = picture(128, 64, (g) => {
+      g.fillStyle = 'rgba(150,205,190,0.13)';
+      g.fillRect(0, 0, 128, 64);
+      g.fillStyle = 'rgba(215,245,235,0.2)';
+      for (const [px, w] of [[14, 7], [25, 2], [84, 10], [98, 3]]) for (let y = 0; y < 64; y++) g.fillRect(px + (63 - y) * 0.5, y, w, 1);
+      for (const [cx, cy, n] of [[52, 30, 9], [112, 14, 6]]) for (let k = 0; k < n; k++) {
+        // (cracks out from where something hit it)
+        let [qx, qy, a] = [cx, cy, (k / n) * 6.28 + rnd() * 0.4];
+        g.fillStyle = 'rgba(210,235,226,0.45)';
+        for (let i = 0; i < 9 + rnd() * 11; i++) {
+          a += (rnd() - 0.5) * 0.5;
+          g.fillRect(Math.round((qx += Math.cos(a))), Math.round((qy += Math.sin(a))), 1, 1);
+        }
+      }
+      // (six-fingered handprints)
+      g.fillStyle = 'rgba(205,215,195,0.3)';
+      for (const [hx, hy] of [[30, 46], [74, 41], [104, 50]]) {
+        g.fillRect(hx, hy, 5, 5);
+        for (let k = 0; k < 6; k++) g.fillRect(hx - 1 + k * 1.3, hy - 6 + Math.abs(k - 2.5), 1, 6);
+      }
+    });
+    pane.wrapS = THREE.RepeatWrapping;
+    const long = W.z1 - W.z0;
+    const g = new THREE.PlaneGeometry(long, y1 - y0, 12, 3).rotateY(Math.PI / 2);
+    for (let i = 0; i < g.attributes.uv.count; i++) g.attributes.uv.setX(i, g.attributes.uv.getX(i) * 3);
+    const glass = this.add(g, new THREE.MeshBasicMaterial({ map: pane, transparent: true, depthWrite: false, side: THREE.DoubleSide }), GLASS, (y0 + y1) / 2, (W.z0 + W.z1) / 2);
+    glass.renderOrder = 4;
+
+    for (const s of [0, 1]) {
+      const out = W.x[s][s];
+      const d = s ? -1 : 1; // (which way's in from the outside wall)
+      const X = (a, b) => [Math.min(out + d * a, out + d * b), Math.max(out + d * a, out + d * b)];
+      // the cages: walls either side, their fronts burst open, bars bent out into the room
+      for (const z of CAGES) {
+        for (const e of [-1, 1]) this.box('concrete', ...X(0, CAGE.deep), y0, y0 + 3.2, z + e * CAGE.half - 0.06, z + e * CAGE.half + 0.06, 3);
+        this.box('rust', ...X(0, CAGE.deep + 0.05), y0 + 3.2, y0 + 3.34, z - CAGE.half - 0.06, z + CAGE.half + 0.06, 1.5);
+        this.block(...X(0.01, 0.03), y0, y0 + 3.2, z - CAGE.half, z + CAGE.half, '#0b0f0f');
+        for (let k = 0; k < 11; k++) {
+          const bz = z - CAGE.half + 0.16 + k * 0.31;
+          const mid = Math.abs(k - 5) < 3.5;
+          const top = V(out + d * CAGE.deep, y0 + 3.2, bz);
+          if (!mid) this.bar(top, V(out + d * CAGE.deep, y0, bz), 0.035, '#5b5f5f');
+          else {
+            const bend = V(out + d * (CAGE.deep + 0.35 + rnd() * 0.5), y0 + 2.1 + rnd() * 0.5, bz + (k - 5) * 0.12);
+            this.bar(top, bend, 0.035, '#5b5f5f');
+            if (k % 2) this.bar(bend, bend.clone().add(V(d * (0.4 + rnd() * 0.5), -0.3 + rnd() * 0.5, (k - 5) * 0.09)), 0.035, '#5b5f5f');
+            this.bar(V(out + d * CAGE.deep, y0, bz), V(out + d * (CAGE.deep + 0.2 + rnd() * 0.3), y0 + 0.3 + rnd() * 0.4, bz), 0.035, '#5b5f5f');
+          }
+        }
+      }
+      // tanks between them, burst, and what was in them all over the floor
+      for (const z of [-57.2, -67.8]) {
+        const tx = out + d * 0.95;
+        this.paint(new THREE.CylinderGeometry(0.85, 0.95, 0.5, 10).translate(tx, y0 + 0.25, z), '#4a5250');
+        this.paint(new THREE.CylinderGeometry(0.85, 0.85, 0.35, 10).translate(tx, y0 + 3.35, z), '#4a5250');
+        this.paint(new THREE.CylinderGeometry(0.78, 0.78, 0.1, 10).translate(tx, y0 + 0.52, z), '#6f8f2c', false);
+        for (let k = 0; k < 7; k++) {
+          const a = k * 0.9;
+          const h = 0.4 + rnd() * 1.4;
+          this.paint(new THREE.ConeGeometry(0.2, h, 3).rotateY(a).translate(tx + Math.cos(a) * 0.76, y0 + 0.5 + h / 2, z + Math.sin(a) * 0.76), '#86aca0');
+        }
+        this.bar(V(tx, y0 + 3.5, z), V(tx, y1, z), 0.14, '#5a4c40');
+      }
+      // beds on their sides, with straps hanging off them
+      for (const [bx, bz, w, l] of BEDS) {
+        const c = s ? B[1] - bx : A[0] + bx;
+        this.block(c - w / 2, c + w / 2, y0 + 0.28, y0 + 0.95, bz - l / 2 + 0.1, bz + l / 2 - 0.1, '#8d9a90');
+        this.block(c - w / 2 - 0.02, c + w / 2 + 0.02, y0 + 0.62, y0 + 0.72, bz - l / 2 + 0.06, bz + l / 2 - 0.06, '#4d3626');
+        for (const ex of [-1, 1]) for (const ez of [-1, 1]) this.bar(V(c + ex * (w / 2 - 0.1), y0, bz + ez * (l / 2 - 0.12)), V(c + ex * (w / 2 - 0.1), y0 + 0.95, bz + ez * (l / 2 - 0.12)), 0.03, '#a9b0ad');
+      }
+      // strip lights, some hanging by a wire; pipes; and loose cable
+      const cx = (W.x[s][0] + W.x[s][1]) / 2;
+      [-50, -56.5, -63.5, -70, -76].forEach((z, k) => {
+        const hang = (k + s) % 3 === 1 ? 0.9 : 0;
+        const g2 = new THREE.BoxGeometry(2.2, 0.09, 0.3).rotateZ(hang ? 0.5 * d : 0).translate(cx + d * (k % 2 ? 1.6 : -1), y1 - 0.2 - hang, z);
+        this.paint(g2, hang ? '#55605a' : '#e2f6ea', Boolean(hang));
+        if (hang) this.bar(V(cx + d * (k % 2 ? 1.6 : -1) - 0.9, y1, z), V(cx + d * (k % 2 ? 1.6 : -1) - 0.8, y1 - 0.75, z), 0.02, '#222');
+      });
+      for (const [o, h, c] of [[0.35, 0.3, '#5a4c40'], [0.75, 0.24, '#3f5a52'], [1.05, 0.2, '#5a4c40']]) this.bar(V(out + d * o, y1 - h, W.z0), V(out + d * o, y1 - h, W.z1), 0.11, c);
+      // and the wedding: paper bells and streamers, hung up by somebody on their own
+      for (let k = 0; k < 5; k++) {
+        const [z0, z1] = [W.z1 - 3 - k * 6.2, W.z1 - 8 - k * 6.2];
+        const pts = Array.from({ length: 9 }, (_, n) => {
+          const t = n / 8;
+          return V(out + d * (3.4 + 7.4 * (k % 2 ? 1 - t : t)), y1 - 0.25 - 1.0 * Math.sin(t * Math.PI) - (k === 3 ? 0.9 * t : 0), z0 + (z1 - z0) * t);
+        });
+        for (let n = 0; n < 8; n++) this.bar(pts[n], pts[n + 1], 0.03, k % 2 ? '#c9b6bc' : '#d5d6d0');
+        const m = pts[4];
+        for (const e of [-0.17, 0.17]) this.paint(new THREE.CylinderGeometry(0.06, 0.24, 0.36, 7).rotateZ(e * 1.6).translate(m.x + e * 1.3, m.y - 0.25, m.z), '#dcdcd4');
+      }
+      // his speakerphone, by the way in
+      const px = DOORS[s] + d * (half + 0.5);
+      this.block(px - 0.24, px + 0.24, y0 + 1.25, y0 + 1.95, W.z1 - 0.13, W.z1, '#8a8f90');
+      this.block(px - 0.2, px - 0.06, y0 + 1.33, y0 + 1.87, W.z1 - 0.21, W.z1 - 0.13, '#26292b');
+      this.block(px + 0.05, px + 0.15, y0 + 1.75, y0 + 1.85, W.z1 - 0.17, W.z1 - 0.12, '#ff2a1c', false);
+      for (const e of [-1, 1]) this.paint(new THREE.BoxGeometry(0.2, 0.09, 0.03).rotateZ(e * 0.4).translate(px + e * 0.11, y0 + 1.16, W.z1 - 0.12), '#e4e4de');
+    }
+    // claw marks, on the walls and the glass's frame
+    const claws = picture(64, 64, (g3) => {
+      for (const [cx, l] of [[8, 38], [20, 54], [33, 58], [46, 44]]) for (let k = 0; k < l; k++) {
+        g3.fillStyle = '#17201f';
+        g3.fillRect(cx + k * 0.28, 3 + k, 1 + 3 * Math.sin((k / l) * 3.1), 1);
+      }
+    });
+    for (const [s, z, y, w] of [[0, -48.6, 2.9, 2], [0, -60, 3.3, 2.4], [0, -77, 2.6, 2], [1, -49, 3.2, 2.4], [1, -65, 2.8, 2], [1, -76.6, 3.4, 2.2]]) this.sheet(w, w, claws, W.x[s][s] + (s ? -0.03 : 0.03), y0 + y, z, s ? -Math.PI / 2 : Math.PI / 2);
+  }
+
+  // The doors that move: the two at the front, and the ways out at the far end (gates: level2.js)
+  buildDoors() {
+    this.slides = [];
+    const steel = this.mat('steel');
+    const leaf = (gate, x, z, w, h, facing) => {
+      const g = new THREE.Group();
+      const m = new THREE.Mesh(worldBox({ x: -w / 2, y: 0, z: -0.05 }, { x: w / 2, y: h, z: 0.05 }, 1.3), steel);
+      const pane = new THREE.Mesh(new THREE.BoxGeometry(w * 0.45, 0.7, 0.12).translate(0, 1.6, 0), new THREE.MeshBasicMaterial({ color: 0xcfeadb }));
+      g.add(m, pane);
+      g.position.set(x, UP, z);
+      this.root.add(g);
+      this.slides.push({ g, gate, from: x, to: x + facing * w * 0.96, k: 0, pane });
+    };
+    DOORS.forEach((c, s) => {
+      for (const e of [-1, 1]) leaf(['labA', 'labB'][s], c + (e * DOOR.w) / 4, FRONT - DOOR.deep - 0.08, DOOR.w / 2, DOOR.h, e);
+      for (const e of [-1, 1]) leaf('labOut', c + (e * EXIT) / 4, WARD.z0 - 0.15, EXIT / 2, DOOR.h, e);
+    });
+  }
+
+  // The screens on the glass: each team's shows who the OTHER ward has to kill
+  // (so it's that team's to shout), with the ones they've got crossed off
+  buildScreens() {
+    this.screens = [0, 1].map((s) => {
+      const c = Object.assign(document.createElement('canvas'), { width: 256, height: 100 });
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.magFilter = t.minFilter = THREE.NearestFilter;
+      t.generateMipmaps = false;
+      const mat = new THREE.MeshBasicMaterial({ map: t, fog: false });
+      const out = s ? 1 : -1;
+      for (const z of SCREENS.z) {
+        const m = this.add(new THREE.PlaneGeometry(SCREENS.w, SCREENS.h, 4, 2), mat, GLASS + out * 0.42, SCREENS.y + SCREENS.h / 2, z);
+        m.rotation.y = (out * Math.PI) / 2;
+        const back = this.add(new THREE.BoxGeometry(0.2, SCREENS.h + 0.3, SCREENS.w + 0.3), this.game.lambert({ color: 0x22282a }), GLASS + out * 0.3, SCREENS.y + SCREENS.h / 2, z);
+        back.matrixAutoUpdate = true;
+      }
+      return { c, t, was: null };
+    });
+  }
+  drawScreen(o, fits, got, blank, time) {
+    const key = blank ? 'off' + Math.floor(time * 8) : fits.join() + got;
+    if (o.was === key) return;
+    o.was = key;
+    const g = o.c.getContext('2d');
+    g.fillStyle = '#04120f';
+    g.fillRect(0, 0, 256, 100);
+    if (blank) {
+      // (nothing on: snow. The TV's always are, or it'd give the game away)
+      for (let k = 0; k < 420; k++) {
+        const v = 30 + Math.random() * 90;
+        g.fillStyle = `rgb(${v * 0.8},${v},${v * 0.92})`;
+        g.fillRect(Math.random() * 256, Math.random() * 100, 5, 2);
+      }
+    }
+    fits.forEach((fit, n) => blank || face(g, 43 + n * 85, fit, Boolean(got & (1 << n))));
+    g.fillStyle = 'rgba(0,0,0,0.28)';
+    for (let y = 0; y < 100; y += 4) g.fillRect(0, y, 256, 1);
+    o.t.needsUpdate = true;
+  }
+
+  // What the dressed-up ones have on: Codex's models, on the Intern's own sockets
+  buildFits() {
+    this.fits = [[1, 'HeadSocket'], [2, 'HeadSocket'], [4, 'HeadSocket'], [8, 'HeadSocket'], [16, 'NeckSocket'], [32, 'HandSocket']].map(([bit, socket]) => {
+      const src = castModel('fit' + bit);
+      let mesh = null;
+      src?.traverse((o) => o.isMesh && (mesh = o));
+      if (!mesh) return null;
+      const map = mesh.material.map;
+      if (map) map.magFilter = map.minFilter = THREE.NearestFilter;
+      const m = new THREE.InstancedMesh(mesh.geometry.clone(), this.game.lambert({ map, side: THREE.DoubleSide, alphaTest: bit & 36 ? 0.5 : 0, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.32 }), MAX_GUESTS);
+      m.userData = { bit, socket, shared: true };
+      m.frustumCulled = false;
+      m.count = 0;
+      this.root.add(m);
+      return m;
+    });
+    this.fitOf = new Map();
+  }
+  updateFits(q) {
+    this.fitOf.clear();
+    for (let n = 0; n < (q?.f.length ?? 0); n += 2) this.fitOf.set(q.f[n], q.f[n + 1]);
+    for (const m of this.fits) if (m) m.count = 0;
+    for (const [crowd, i, id] of this.game.guests ?? []) {
+      const fit = this.fitOf.get(id);
+      if (!fit) continue;
+      const { bones, boneInverses } = crowd.a.skeleton;
+      for (const m of this.fits) {
+        if (!m || !(fit & m.userData.bit) || m.count >= MAX_GUESTS) continue;
+        const j = (m.userData.j ??= bones.findIndex((b) => b.name === m.userData.socket));
+        if (j < 0) continue;
+        // (the joint as it's posed, from the crowd's own numbers)
+        _bone.fromArray(crowd.data, (i * crowd.J + j) * 16).multiply(_bind.copy(boneInverses[j]).invert());
+        // (bigger than life, so you can tell them apart from across the ward)
+        const k = BIG[m.userData.bit];
+        m.setMatrixAt(m.count++, _bone.scale(_big.set(k, k, k)));
+      }
+    }
+    for (const m of this.fits) if (m) m.instanceMatrix.needsUpdate = true;
   }
 
   // --- Each frame ------------------------------------------------------------------------
-  update(d, dt, time) {
+  update(d, dt, time, posOf, dogs, gateOn) {
     const cam = this.game.camera;
     const eye = cam.position;
+    // in or out: the same lights, the other air
+    const indoors = eye.z < FRONT - DOOR.deep - 0.3 && eye.y > 0;
+    if (indoors !== Boolean(this.indoors)) this.relight(indoors);
+    for (const o of this.slides) {
+      o.k = Math.max(0, Math.min(1, o.k + (gateOn(o.gate) ? -dt : dt) * 1.8));
+      o.g.position.x = o.from + (o.to - o.from) * o.k * o.k * (3 - 2 * o.k);
+    }
+    const q = d.q;
+    [0, 1].forEach((s) => this.drawScreen(this.screens[s], q?.w[1 - s] ?? [], q?.m[1 - s] ?? 0, !q || q.o || this.game.obs || !q.w[1 - s].length, time));
+    this.updateFits(q);
     // the sea, heaving; the surf breathing in and out
     const p = this.sea.geometry.attributes.position;
     if ((this.seaT = (this.seaT ?? 0) - dt) <= 0) {
@@ -884,8 +1284,13 @@ export class Lab {
       f.scale.set(h * 0.62, h * k, 1);
       f.rotation.y = Math.atan2(eye.x - f.position.x, eye.z - f.position.z);
     }
-    this.fireLight.intensity = 46 + 12 * Math.sin(time * 9.3) * Math.sin(time * 4.1) + 7 * Math.sin(time * 21);
-    this.dying.intensity = Math.sin(time * 0.7) > 0.55 && Math.sin(time * 31) + Math.sin(time * 17) > 0.2 ? 4 : 17;
+    if (indoors) {
+      // the emergency light, going round
+      const a = time * 3.1;
+      this.lights[6].position.set(GLASS + Math.sin(a) * 5, UP + 4.4, -62 + Math.cos(a) * 9);
+      this.lights[1].intensity = Math.sin(time * 0.9) > 0.5 && Math.sin(time * 33) + Math.sin(time * 19) > 0.3 ? 8 : 38;
+    } else this.fireLight.intensity = 46 + 12 * Math.sin(time * 9.3) * Math.sin(time * 4.1) + 7 * Math.sin(time * 21);
+    if (!indoors) this.dying.intensity = Math.sin(time * 0.7) > 0.55 && Math.sin(time * 31) + Math.sin(time * 17) > 0.2 ? 4 : 17;
     this.smoke.forEach((s, n) => {
       const t = (time * 0.085 + n / this.smoke.length) % 1;
       const wide = 2.5 + 8 * t;
@@ -921,7 +1326,7 @@ export class Lab {
       const x = eye.x - 15 + ((((q[0] + (15 - q[1]) * WIND - eye.x) % 30) + 30) % 30);
       const z = eye.z - 15 + ((((q[2] - eye.z) % 30) + 30) % 30);
       const y = eye.y - 5 + q[1];
-      const dry = y < CAR.h + 0.6 && y > -0.6 && x > CAR.x0 && x < CAR.x1 && z > CAR.z0 - 0.15 && z < CAR.z1 + 0.1;
+      const dry = y < CAR.h + 0.6 && y > -0.6 && x > CAR.x0 && x < CAR.x1 && z > CAR.z0 - 0.15 && z < CAR.z1 + 0.1 || (z < FRONT - 0.1 && z > LABS.z0 && x > LABS.x0 && x < LABS.x1 && y < LABS.roof);
       const o = n * 6;
       r[o] = x;
       r[o + 1] = dry ? -99 : y;

@@ -57,6 +57,7 @@ export const CAST_FILES = {
   cake: 'WeddingCake',
   // level 2's (models/level-2)
   intern: '../level-2/Intern',
+  fit1: '../level-2/TopHat', fit2: '../level-2/Veil', fit4: '../level-2/FlowerCrown', fit8: '../level-2/PartyHat', fit16: '../level-2/BowTie', fit32: '../level-2/Balloons', // (level2.js FITS)
 };
 
 // The playable characters' ids (as ui.js, net.js and p2p.js know them)
@@ -84,7 +85,7 @@ export const castModel = (id) => assets.get(id);
 // A loaded glTF → what the game needs: the skinned meshes (one per material),
 // the joints in skin order, and the clips by name, shifted to start at 0
 function prepare(id, gltf) {
-  if (id === 'cake') return gltf.scene; // Static prop with ordered tier geometry.
+  if (id === 'cake' || id.startsWith('fit')) return gltf.scene; // Static prop with ordered tier geometry.
   const scene = gltf.scene;
   scene.updateMatrixWorld(true);
   const meshes = [];

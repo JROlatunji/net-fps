@@ -27,12 +27,12 @@ import { PLAYER, STEP_DT, localSession } from './sim.js';
 import { CITY, CORNERS, FRANKEN_START, GATE_NAMES, GROUNDS, MAP, METRO, PLAYER_START, ROOMS, ROUTES, SECTION_NAMES, STAGES, metroSpot, setMap } from './level1.js';
 import { ALT_NAMES, TEST as LOADOUT } from './loadout.js';
 import {
-  BRUISER, BURNT, CHASING, CLIMBING, DUMMY, FRANK, FRANKEN, FROZEN, HOLDING, KINDS, LEAPING, MASS, PACKED, POISONED, RECOVERING, SHAMBLING, STAGGERED, STILL, WINDING, createHorde, kindsNow, spawnHotdog,
+  BRUISER, BURNT, CHASING, CLIMBING, DRESSED, DUMMY, FRANK, FRANKEN, FROZEN, HOLDING, KINDS, LEAPING, MASS, PACKED, POISONED, RECOVERING, SHAMBLING, STAGGERED, STILL, WINDING, createHorde, kindsNow, spawnHotdog,
 } from './horde.js';
 import { clearLine, gateOn, setGates, rayWall, rollTo, snug } from './geo.js';
 import { Scenery } from './scenery.js';
-import { LAB, CAR as LAB_CAR } from './level2.js';
-import { LAB_AIR, LAB_SKY, Lab } from './lab.js';
+import { LAB, CAR as LAB_CAR, sideOf } from './level2.js';
+import { Lab } from './lab.js';
 import { DEATH, EMERGE } from './director.js';
 import { LINES, START2 } from './grace.js';
 import { DRINKING, WHY } from './drinks.js';
@@ -59,7 +59,7 @@ const _airOut = new THREE.Color(AIR_OUT[0]);
 const SKY = { on: 1.6, out: 1.25 };
 const HITSTOP = 0.075; // s, on this player's screen only (the shared sim keeps going)
 const MAX_DOGS = 256; // (of each kind)
-const DOG_KINDS = 15; // Frank … the Chili Dogfather, the practice dummy and Shub-Dogoth, level 2's Intern
+const DOG_KINDS = 16; // Frank … the Chili Dogfather, the practice dummy and Shub-Dogoth, level 2's Intern
 const MAX_CHUNKS = 600;
 const CONFETTI_COLORS = ['#f4efe4', '#f2c6cf', '#d9b547', '#7ad1e8', '#d94a7a'];
 // The hotdog kinds drawn with the Wedding Roster models (cast.js), by kind
@@ -77,6 +77,7 @@ const DOG_MODELS = {
   11: { id: 'frank', burnt: true }, // (a Frank left on the grill: BURNT)
   13: { id: 'franken' },
   14: { id: 'intern' },
+  15: { id: 'intern' }, // (and what it's wearing: lab.js)
 };
 // The Wedding Roster hotdogs (cast.js, Dec 19). For each: its clips (walk,
 // attack, and a wind-up, a hold or an event's clip where it has one), where
@@ -717,6 +718,7 @@ export class Game {
   drawHorde(dt) {
     const counts = new Array(DOG_KINDS).fill(0);
     this.eyesOf = []; // (whose eyes glow: drawEyes)
+    this.guests = []; // (Dr Quench's dressed-up ones: lab.js)
     const t = Math.floor(this.time * ANIM_FPS) / ANIM_FPS; // stiff PS1 animation steps
     let shadows = 0;
     for (const [id, d] of this.dogs) {
@@ -970,6 +972,7 @@ export class Game {
     if (d.kind === FRANKEN && kind.cast.clips.rear) return this.drawMass(kind, i, d, dt, t);
     const fierce = MAP.seed && (d.kind === FRANK || d.kind === BURNT);
     if (fierce) this.eyesOf.push([kind, i, d]);
+    if (d.kind === DRESSED) this.guests.push([kind.cast.crowd, i, id]);
     const c = kind.cast;
     const s = c.spec;
     const st = d.state;
@@ -2851,6 +2854,7 @@ export class Game {
         // --- Milestone 2: the director's events ---
         case 'say': {
           const line = LINES[e.id];
+          if (e.side !== undefined && !this.obs && e.side !== sideOf(this.pos.x)) break; // (Grace, to the other team)
           if (line) {
             let text = line[1];
             let key = e.id;
@@ -2886,6 +2890,10 @@ export class Game {
           this.hud.endTitle(); // (over: the scorecard says so)
           this.stage = e.stage;
           this.sec = e.sec;
+          break;
+        case 'wrongone':
+          this.hud.alert('Wrong one', 2);
+          this.shake = Math.max(this.shake, 0.12);
           break;
         case 'checkpoint':
           this.hud.alert('Checkpoint', 2);
@@ -3265,7 +3273,7 @@ export class Game {
     // the objective: its text, a timer or a count, and the cart's or the boss's bar
     const { task, goal } = assignment(d);
     const tier = d.cart ? tierCount(d.cart[4]) : 0;
-    let line = STAGES[d.st]?.objective ?? '';
+    let line = STAGES[d.q?.o ? 'lab' : d.st]?.objective ?? ''; // (Quarantine done: back to why you came)
     let meta = d.tm >= 0 ? Math.floor(d.tm / 60) + ':' + String(d.tm % 60).padStart(2, '0') : '';
     const nearCart = d.cart && Math.hypot(this.pos.x - d.cart[0] / 100, this.pos.z - d.cart[2] / 100, this.pos.y - d.cart[1] / 100) < 3;
     if (d.st === 'start')
@@ -3361,7 +3369,7 @@ export class Game {
     a.out += (out - a.out) * (out ? 1 - Math.exp(-dt * 4) : ease);
     const city = MAP.seed && d.sec === 1;
     const lab = MAP.seed === LAB;
-    const [c, near, far] = lab ? LAB_AIR : city ? CITY_AIR : AIR[d.sec] ?? AIR[0];
+    const [c, near, far] = lab ? this.scenery.air() : city ? CITY_AIR : AIR[d.sec] ?? AIR[0];
     this._airC.set(c).lerp(_airOut, d.sec <= 1 ? a.out : 0);
     a.c.lerp(this._airC, ease);
     a.near += ((d.sec <= 1 ? near + (AIR_OUT[1] - near) * a.out : near) - a.near) * ease;
@@ -3376,8 +3384,7 @@ export class Game {
     this.moon.intensity = lerp(MOON.on + (MOON.out - MOON.on) * a.out, CITY_SKY.moon, a.city);
     this.sky.intensity = lerp(SKY.on + (SKY.out - SKY.on) * a.out, CITY_SKY.sky, a.city);
     if (lab) {
-      this.moon.intensity = LAB_SKY.moon + 2.2 * this.scenery.bolt;
-      this.sky.intensity = LAB_SKY.sky + 2.2 * this.scenery.bolt;
+      [this.moon.intensity, this.sky.intensity] = this.scenery.skyLight();
     }
     // the flash light and the screen flash
     if (this.flashFade > 0) {
@@ -3515,7 +3522,7 @@ export class Game {
     s.listen(this.pos.x, this.pos.z, this.yaw);
     if (!d) return;
     if (d.sec === 6) s.weather();
-    const under = d.sec === 6 ? this.pos.z > LAB_CAR.z0 : d.sec !== 3 && (this.pos.y < -0.5 || INDOORS.has(this.groundHere()));
+    const under = d.sec === 6 ? this.pos.z > LAB_CAR.z0 || this.scenery.indoors : d.sec !== 3 && (this.pos.y < -0.5 || INDOORS.has(this.groundHere()));
     s.setScene(d.sec, under, this.scenery.powerOut(d));
     let near = 0;
     let x = 0;

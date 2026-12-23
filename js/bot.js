@@ -19,7 +19,9 @@
 // use their guest's special (R) once it's charged.
 
 import { BOTTLE, CORK_GUN, POP, specialStats } from './combat.js';
-import { BOSS, CLIMBING, FRANKEN, MASS, PACKED, POISONED, SHIELD, STAGGERED, WINDING } from './horde.js';
+import { sideOf } from './level2.js';
+import { wardGoal, wardPrey } from './ward.js';
+import { BOSS, CLIMBING, DRESSED, FRANKEN, MASS, PACKED, POISONED, SHIELD, STAGGERED, WINDING } from './horde.js';
 import { BOTTLES, CORNERS, PICKUPS, cartSteer } from './level1.js';
 import { nextStep } from './nav.js';
 import { clearLine } from './geo.js';
@@ -245,7 +247,7 @@ export class Bot {
     else if (!(near && nearD < 2.4 && !(d.hold && atGoal)) || this.pressOn > 0) moveTo = goal && !atGoal ? this.path('goal', me, goal) : null;
     // fighting in one spot too long on the way somewhere: press on for a bit
     this.fightT = near && nearD < 2.4 && goal && !atGoal ? (this.fightT ?? 0) + dt : 0;
-    if (this.fightT > 10) this.pressOn = 3;
+    if (this.fightT > (v.hunt ? 2.5 : 10)) this.pressOn = v.hunt ? 4 : 3;
     this.pressOn = Math.max(0, (this.pressOn ?? 0) - dt);
     // (the Photographer's and Flower Girl's attacks are shots: aim at one in a clear line)
     const ranged = c.role === 'photo' || c.role === 'flower';
@@ -535,9 +537,10 @@ export class BotTeam {
     this.makeWay();
     const world = this.world;
     // (from when there's somebody to wait for; and not once you've gone out without them)
-    const people = [...world.players.keys()].some((id) => !this.bots.has(id));
-    if (world.dir.stage !== 'start' || people !== this.people) this.waited = 0;
-    this.people = people;
+    const people = [...world.players.values()].filter((o) => !this.bots.has(o.id));
+    const anyone = people.length > 0;
+    if (world.dir.stage !== 'start' || anyone !== this.people) this.waited = 0;
+    this.people = anyone;
     if (world.dir.stage === 'start' && (this.waited += dt) < SETTLE) return;
     const view = worldEntities(world);
     const d = view['d:0'];
@@ -554,7 +557,23 @@ export class BotTeam {
       if (!world.players.has(b.id)) continue;
       b.brain.lead = lead;
       const noPush = LEAVE_CART.has(b.char) && someoneElse;
-      const input = b.brain.input({ me: view[b.id], c: view[`c:${b.id}`], horde, d, id: b.id, team, noPush }, dt);
+      // level 2 (ward.js): each has their own way in and their own ones to find, and nobody follows
+      // anybody through the glass. They only see what's on their side, and leave the wrong guests alone.
+      const p = world.players.get(b.id);
+      let [dd, dogs] = [d, horde];
+      if (d.st === 'ward' || (d.st === 'lab' && people.some((o) => o.side !== undefined))) {
+        dd = { ...d, goal: wardGoal(world, p, people) ?? d.goal };
+        b.brain.lead = null;
+        const prey = wardPrey(world, p);
+        if (d.st === 'ward') {
+          dogs = [];
+          for (let n = 0; n < horde.length; n += PACKED) {
+            if (sideOf(horde[n + 2] / 100) !== p.side || (horde[n + 1] === DRESSED && horde[n] !== prey)) continue;
+            for (let k = 0; k < PACKED; k++) dogs.push(horde[n + k]);
+          }
+        }
+      }
+      const input = b.brain.input({ me: view[b.id], c: view[`c:${b.id}`], horde: dogs, d: dd, id: b.id, team, noPush, hunt: d.st === 'ward' && Boolean(wardPrey(world, p)) }, dt);
       applyInput(world, b.id, parseInput(input));
     }
   }

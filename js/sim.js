@@ -15,7 +15,8 @@ import { CAPACITY, tierCount } from './team.js';
 
 import { profiles } from './party.js';
 import { BOTTLES, CHECKPOINTS, GATE_NAMES, MAP, PICKUPS, PLAYER_START, SOLID, TEST_SPOT, setMap } from './level1.js';
-import { LAB, LAB_CP, SEA } from './level2.js';
+import { LAB, LAB_CP, SEA, wardSpot } from './level2.js';
+import { ROAM } from './ward.js';
 import { boxes, eachBox, groundBase, setGates } from './geo.js';
 import { syncGates } from './nav.js';
 import { KINDS, BOMBER, MASS, MAX_HORDE, clearHorde, createHorde, damageHotdog, FRANK, packHorde, stepHorde } from './horde.js';
@@ -213,7 +214,7 @@ function random(seed) {
 // opts.map: which map (level1.js setMap): 0 the one laid out by hand, else a random city's number
 export function createWorld({ seed = 1, hordeTarget = 0, startCp = -1, readable = false, map = 0 } = {}) {
   setMap(map);
-  if (map === LAB) startCp = LAB_CP;
+  if (map === LAB) startCp = Math.max(startCp, LAB_CP);
   const world = {
     time: 0,
     rand: random(seed),
@@ -227,7 +228,7 @@ export function createWorld({ seed = 1, hordeTarget = 0, startCp = -1, readable 
     events: [], // this tick's, before they're logged
     log: [], // recent events with sequence numbers, for snapshots
     seq: 0,
-    gates: { barriers: 1, canalGate: 1, subwayGate: 1, train: 0, stairwell: 1, plaza: 1, metro: 1, metroDoors: 1 },
+    gates: { barriers: 1, canalGate: 1, subwayGate: 1, train: 0, stairwell: 1, plaza: 1, metro: 1, metroDoors: 1, labA: 1, labB: 1, labOut: 1 },
     hazards: [],
     bottles: BOTTLES.map(() => 0), // s till each bottle of mustard's there to take
     taxis: [],
@@ -408,7 +409,8 @@ export function tickWorld(world, dt) {
     hazards: world.hazards,
     rand: world.rand,
     bounds: stageBounds(world),
-    calm: world.dir.stage === 'lab' && !world.dir.loose,
+    calm: world.dir.stage === 'lab' ? !world.dir.loose : world.dir.stage === 'ward' && Boolean(world.dir.q?.calm),
+    roam: world.dir.stage === 'ward' ? ROAM : null,
     spawn: (kind, at, aggro) => summon(world, kind, at, aggro),
   });
   stepHazards(world, dt);
@@ -421,7 +423,7 @@ export function tickWorld(world, dt) {
   }
   for (const p of world.players.values()) {
     if (!p.c.down || !up.length) continue;
-    const helpers = up.filter((q) => q.c.useHeld && !q.c.held && Math.hypot(q.m.x - p.m.x, q.m.y - p.m.y, q.m.z - p.m.z) < 2.2);
+    const helpers = up.filter((q) => q.c.useHeld && !q.c.held && (world.dir.stage !== 'ward' || q.side === p.side) && Math.hypot(q.m.x - p.m.x, q.m.y - p.m.y, q.m.z - p.m.z) < 2.2);
     const help = helpers.length > 0;
     p.revive = help ? (p.revive || 0) + dt : 0;
     if (p.revive >= 3 || p.c.down >= 15) {
@@ -434,6 +436,10 @@ export function tickWorld(world, dt) {
           const at = by ? { x: by.x, y: 0, z: by.z, yaw: by.head } : CHECKPOINTS[1];
           const { x, z } = spot(at, [...world.players.keys()].indexOf(p.id));
           p.m = spawnState(x, z, at.y, at.yaw);
+        } else if (world.dir.stage === 'ward') {
+          // (back in by their own front door)
+          const at = wardSpot(p.side ?? 0, 0);
+          p.m = spawnState(at.x, at.z, at.y, at.yaw);
         } else p.m = spawnState(up[0].m.x, up[0].m.z, up[0].m.y, up[0].m.yaw);
       }
       p.revive = 0;
@@ -761,7 +767,7 @@ export function worldEntities(world, ids = null) {
 // same world through the same functions. The world ticks at the host's
 // netcode rate, timed by the inputs, so pausing (no inputs) pauses it.
 export function localSession({ explore = false, name = 'Groom', hordeTarget = 0, seed = 1, startCp = -1, readable = false, char = null, map = 0 } = {}) {
-  if (map === LAB) startCp = LAB_CP;
+  if (map === LAB) startCp = Math.max(startCp, LAB_CP);
   const world = createWorld({ seed, hordeTarget: explore ? 0 : hordeTarget, startCp: explore ? 1 : startCp, readable, map });
   if (explore) Object.assign(world.dir, { explore: true, teleport: -1, wait: -1, esb: 1 });
   const myId = 'solo';

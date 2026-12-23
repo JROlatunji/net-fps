@@ -86,6 +86,13 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   // level 2 (docs/level-2.md; drafts, not recorded): off the train at the lab
   lab1: ['Grace', 'We need a space magnet to rescue our cake in orbit. Pick one up from your old workplace, then get to the rocket!', 'determined'],
   lab2: ['Dr Quench', 'Jamal? Is that you? You’re wearing a suit. You’re all dressed up. It’s today, isn’t it? The wedding.'],
+  // Quarantine: once each door's shut
+  ward1: ['Dr Quench', 'I kept checking the post. I thought my invitation had got lost, so I rang them up and asked. But there wasn’t one, was there?'],
+  ward2: ['Grace', 'Who’s that?', 'shocked'],
+  ward3: ['Jamal', 'I used to work with him.'],
+  ward4: ['Grace', 'Did we invite him?', 'calm'],
+  ward5: ['Jamal', 'No.'],
+  ward6: ['Grace', 'You can see who they need to kill. Tell them what it’s wearing!', 'determined'], // the trick
   // Canal St
   canal1: ['Grace', 'Push the cake along Canal Street. Watch the market roof.', 'determined'],
   roof1: ['Grace', 'What was that noise?! A giant on the market roof. Take him down!', 'shocked'],
@@ -128,12 +135,21 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   hordeRun: ['Grace', 'There’s a horde heading your way! Get to the red door!', 'panicked'],
 };
 
+// Quarantine, when nobody's shouted one in a while (or there's nobody to): who your side's after, by
+// what it's wearing (level2.js FITS). Only that side hears it.
+const WORN = { 1: 'top hat', 2: 'veil', 4: 'flowers', 8: 'party hat', 16: 'bow tie', 32: 'balloons' };
+for (const a of [1, 2, 4, 8]) {
+  LINES['fit' + a] = ['Grace', `The one with the ${WORN[a]}! Get it!`, 'determined'];
+  for (const b of [16, 32]) LINES['fit' + (a + b)] = ['Grace', `The ${WORN[a]} and the ${WORN[b]}! Get that one!`, 'determined'];
+}
+for (const b of [16, 32]) LINES['fit' + b] = ['Grace', `The one with the ${WORN[b]}! Get it!`, 'determined'];
+
 // About how long she takes over a line (s): her high-stress voice is slower
 export const lineTime = (id) => {
   const [, text, mood] = LINES[id] ?? [];
   if (!text) return 0;
   if (id === 'start2') return 7.5; // (each guest's own: START2)
-  return 0.4 + text.length * (['panicked', 'shocked', 'angry'].includes(mood) ? 0.077 : 0.062);
+  return (/^ward[2-5]$/.test(id) ? 0.9 : 0) + 0.4 + text.length * (['panicked', 'shocked', 'angry'].includes(mood) ? 0.077 : 0.062);
 };
 
 // The ones that can't wait: she drops whatever she's saying. Everything else

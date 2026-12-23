@@ -69,12 +69,13 @@ import { DRINKING, drink } from './drinks.js';
 import { JOB_LINES, RIGHT_NOW, lineTime, saysHotdog } from './grace.js';
 import { clearLine, eachBox, solidAt } from './geo.js';
 import { DOORS as LAB_DOORS, FRONT as LAB_FRONT, UP as LAB_UP, WANDER, wanderers } from './level2.js';
+import { enterWard, loosen, packWard, sortTeams, stepWard, wardKill } from './ward.js';
 
 // the walk-up's front wall is at z 44.15: out of the building is north of this
 const OUT_FRONT = 44.0;
 const STRAGGLERS = 15; // s the intro waits for the rest once half the party's at the cart (Claude's number, NOT approved)
 const WALK1_READ = 2.6; // s "There he is" stays up before the intro starts
-const CP_OF = { start: 0, block: 1, breaker: 2, canal: 3, subway: 4, hold: 5, ferry: 6, island: 7, boss: 8, franken: 9, lab: 10 };
+const CP_OF = { start: 0, block: 1, breaker: 2, canal: 3, subway: 4, hold: 5, ferry: 6, island: 7, boss: 8, franken: 9, lab: 10, ward: 11 };
 // the safe room each section starts in (the block's only after a wipe: the first time, it starts at the cart)
 const ROOM_OF = { start: 0, block: 1, canal: 2, subway: 3, ferry: 4, island: 5 };
 // the walk-up's front door stays open while you're out on the block
@@ -85,7 +86,7 @@ const GATES = {
   block: [0, 0, 1, 0], franken: [0, 1, 1, 0], leave: [0, 0, 1, 0], demo: [0, 0, 1, 0], breaker: [0, 0, 1, 0], canal: [0, 0, 1, 0],
   subway: [0, 0, 0, 0], hold: [0, 0, 0, 0], train: [0, 0, 0, 1],
   ferry: [0, 0, 0, 1], island: [0, 0, 0, 1], boss: [0, 0, 0, 1], done: [0, 0, 0, 1],
-  lab: [0, 0, 0, 0],
+  lab: [0, 0, 0, 0], ward: [0, 0, 0, 0],
 };
 const SPECIALS = {
   block: [BOMBER, WIENER], breaker: [BOMBER, WIENER],
@@ -224,7 +225,7 @@ export function restartDirector(world, cp) {
 // off or goes stale unsaid can come up again: `undo` forgets it was ever said.
 const speak = (world, l) => {
   const d = world.dir;
-  world.events.push({ k: 'say', id: l.id, ...(RIGHT_NOW.has(l.id) ? { cut: 1 } : {}) });
+  world.events.push({ k: 'say', id: l.id, ...(l.side !== undefined ? { side: l.side } : {}), ...(RIGHT_NOW.has(l.id) ? { cut: 1 } : {}) });
   d.lastSay[l.id] = world.time;
   d.talking = l;
   d.talkFrom = world.time;
@@ -287,6 +288,7 @@ const STILL = {
   massYellow: (w) => soaked(w, 2) && phased(MASS.CHASE, MASS.HUNGRY)(w),
   massThrow: (w) => pooled(w, 'acid') && !pooled(w, 'mustard'),
   massBack: (w) => Boolean(w.horde.mass?.back),
+  ward2: () => true, ward3: () => true, ward4: () => true, ward5: () => true, ward6: () => true,
   space2: (w) => w.dir.go === undefined, space3: upTop, space4: upTop, space5: upTop, space6: (w) => w.dir.go === undefined, space7: (w) => w.dir.go === undefined,
   massRally: phased(MASS.BRAWL), massEyes: phased(MASS.BRAWL), massTrick: phased(MASS.BRAWL),
   massHungry: phased(MASS.HUNGRY), massLow: () => true, massAlone: () => true,
@@ -466,6 +468,10 @@ function enter(world, stage, { restart = false, quiet = false, room = -1, from =
       // the hotdogs it's made of, wading in
       for (const [x, z] of EMERGE.dogs) spawnHotdog(world.horde, FRANK, { kind: 'walk', x: FRANKEN_START.x + x, y: 0, z: FRANKEN_START.z + z, spread: 0 }, true, world.rand);
     }
+  }
+  if (stage === 'ward') {
+    clearHorde(world.horde);
+    enterWard(world, d, restart);
   }
   if (stage === 'lab') d.met = false; // (its Interns, once everyone's in: STAGE_STEP.lab)
   if (stage === 'hold') d.timer = 90;
@@ -814,7 +820,10 @@ function setOff(w) {
 const STAGE_STEP = {
   // Level 2 (level2.js): off the train and up to the lab's doors. Grace says what
   // you're there for, then Dr Quench sees you, over the speakerphone.
-  lab(w, d) {
+  ward(w, d, dt) {
+    stepWard(w, d, dt, { tell, talking, call: (w, id, side) => speak(w, { id, side, at: w.time, stage: d.stage }) });
+  },
+  lab(w, d, dt) {
     if (!d.met && d.t > 0.5) {
       d.met = true;
       const n = wanderers(w.players.size);
@@ -825,6 +834,8 @@ const STAGE_STEP = {
     // The Interns leave you alone till he's said his piece (the Groom, Dec 23; horde.js
     // calm), or till somebody hits one (onEvent)
     if (d.talking?.id === 'lab2' && w.time >= d.talkTill) setOff(w);
+    // then the doors open, and each shuts once half of you are through
+    if (sortTeams(w, d, dt)) enter(w, 'ward');
   },
   // The cake's in orbit: along to the subway, down the stairs and onto the train.
   // It goes once everyone's aboard, or METRO.board s after the first of you is;
@@ -1103,7 +1114,11 @@ function restock(w) {
 
 // Things that happen because of an event (kills, the boss's moves)
 export function onEvent(world, e) {
-  if ((e.k === 'hit' || e.k === 'kill') && e.by) setOff(world);
+  if ((e.k === 'hit' || e.k === 'kill') && e.by) {
+    setOff(world);
+    loosen(world);
+  }
+  if (e.k === 'kill' && world.dir.stage === 'ward') wardKill(world, e);
   const d = world.dir;
   if (e.k === 'kill' && e.kind === BOSS && d.stage === 'boss' && world.cart.hp > 0) {
     killAll(world, 'boom');
@@ -1835,6 +1850,7 @@ export function packDirector(world) {
     leg: d.leg,
     clock: Math.floor(d.clock),
     ...(d.explore ? { explore: true } : {}),
+    ...(d.stage === 'ward' && d.q ? { q: packWard(d.q) } : {}),
     t: Math.round(d.t * 10) / 10,
     cp: world.checkpoint,
     sec: d.section,

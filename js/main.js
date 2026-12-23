@@ -15,7 +15,7 @@ import { IS_TOUCH, TouchControls } from './touch.js';
 //   ?bot=1      start solo at once with the test bot playing (js/bot.js)
 //   ?horde=250  keep that many hotdogs alive (the frame-rate test)
 //   ?cp=3       start solo at checkpoint 3 (0 the apartment … 8 before the boss, 9 Shub-Dogoth; for playtesting)
-//   ?level=2    level 2, as far as it's built: solo, hosted, or watched
+//   ?level=2    level 2, as far as it's built: solo, hosted, or watched (&cp=11: from Quarantine, solo)
 //   ?cp=9&sauced  Shub-Dogoth, with you Sauced (else your bot teammates are first)
 const params = new URLSearchParams(location.search);
 const BOT = params.has('bot');
@@ -27,7 +27,7 @@ const READABLE = params.get('readable') === '1';
 // (the test bot, the frame-rate test and the checkpoints past the fight are on the block, unless told)
 // (?level=2: the lab, being built: level2.js)
 const pickMap = () => (params.get('level') === '2' ? LAB : params.has('map') ? Math.max(0, Math.floor(Number(params.get('map')) || 0)) : BOT || HORDE || (CP >= 2 && CP < 9) ? 0 : 1 + Math.floor(Math.random() * 1e6));
-const CP = params.has('cp') ? Math.max(0, Math.min(9, Number(params.get('cp')) || 0)) : -1;
+const CP = params.has('cp') ? Math.max(0, Math.min(params.get('level') === '2' ? 11 : 9, Number(params.get('cp')) || 0)) : -1;
 
 const SETTINGS_KEY = 'net-shooter-settings';
 const DEFAULT_SETTINGS = { sensitivity: 1, fov: 80, volume: 60, music: 50, motion: 100, native: false, dither: true, wobble: true, playerName: '', bots: [], character: ['manager', 'crasher', 'photo', 'caterer', 'bestman', 'dj'][Math.floor(Math.random() * 6)] };

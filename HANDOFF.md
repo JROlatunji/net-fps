@@ -40,8 +40,9 @@ I promised to check first before publishing anything bigger. Level 2 is bigger.
 ## Level 2: the lab
 
 **The plan is `docs/level-2.md`**, with diagrams. It marks what he's agreed to and what's only suggested. He's having it
-built a part at a time, and wants each one right before the next. **Built so far: the arrival** (his call, Dec 23: off the train and up
-to the lab's doors, nothing inside), at `?level=2` only: nothing in Level 1 leads there yet. **Don't start on the inside until he says so.**
+built a part at a time, and wants each one right before the next. **Built so far: the arrival and the first room,
+Quarantine** (both his call, Dec 23), at `?level=2` only: nothing in Level 1 leads there yet. `&cp=11` starts solo in Quarantine.
+**Next is the chemistry lab, once he's happy with Quarantine and says so.**
 
 In short: his old lab has been wrecked by the monsters of Dr Quench, who wasn't invited to the wedding and is holding his
 own. Four rooms, one raid-style trick each, then the bride: the space magnet is her ring and its power supply is her heart.
@@ -59,8 +60,9 @@ Today New York's meshes are let go of there (`Game.ride` in `js/game.js`), but t
 
 **How it's built:** its own map, not part of New York's. `js/level2.js` is the layout as plain numbers (map number `LAB`, -2);
 `setMap(LAB)` in `js/level1.js` clears New York out and lays it down, on every machine at once (the number travels in the snapshot,
-`d.map`). `js/lab.js` draws it, in place of `Scenery`. What happens is `STAGE_STEP.lab` in `js/director.js`. `scripts/test-lab.mjs`
-walks it. The boxes in `level2.js` are only what's solid; what's drawn is in `lab.js`, so move both.
+`d.map`). `js/lab.js` draws it, in place of `Scenery`. What happens is `STAGE_STEP.lab` in `js/director.js`. Quarantine's rules are
+`js/ward.js`; its Interns' packs and the dressed-up ones' walk are in `js/horde.js` (`lead`, `stroll`). `scripts/test-lab.mjs` and
+`scripts/test-ward.mjs` play them. The boxes in `level2.js` are only what's solid; what's drawn is in `lab.js`, so move both.
 
 **How he works on story:** give people a reason for what they do, and don't have anyone surprised by something they
 already know. Don't look things up about his old workplace: all that matters is that he used to work there.

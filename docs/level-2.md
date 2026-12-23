@@ -1,6 +1,6 @@
 # Level 2: The Lab
 
-The plan for the second level, as agreed with Jamal on Dec 23, 2026. **Only the arrival's built** (`?level=2`), up to the lab's doors.
+The plan for the second level, as agreed with Jamal on Dec 23, 2026. **The arrival and Quarantine are built** (`?level=2`, and `&cp=11` for Quarantine alone).
 
 What he's asked for or agreed to is stated plainly. **Everything marked 🔸 is Claude's suggestion and hasn't been approved**, and so is every number, until it's been played.
 
@@ -123,6 +123,7 @@ You come out of the subway in front of the wrecked building, with the rocket sta
 
 ![They never stand still](images/level-2/quarantine/5-always-moving.png)
 
+- **Disturb a pack and most of it comes at once,** which leaves the one in the middle open.
 - **The packs are random.** They swirl round, change size, split up and mix. Come near one and some of them peel off and go for you.
 - **The gaps fill up again** from the cages, so getting halfway in and stopping gets you nowhere.
 - 🔸 **They walk slower than you run.** You can always catch one; the pack's what slows you down.
@@ -132,7 +133,7 @@ You come out of the subway in front of the wrecked building, with the rocket sta
 
 ![Floor plan](images/level-2/quarantine/1-floor-plan.png)
 
-🔸 Two mirrored wards, about 15 × 33 m each. Each team's screen hangs on its own side of the glass, so reading it means facing the people you're shouting to. The other side only sees the back of it.
+🔸 Two mirrored wards, about 14 × 33 m each. Each team's screen hangs on its own side of the glass, so reading it means facing the people you're shouting to. The other side only sees the back of it.
 
 **Three goes**
 
@@ -141,8 +142,8 @@ You come out of the subway in front of the wrecked building, with the rocket sta
 - **The clothes** have to be easy to tell apart across a room, in the dark, by outline and not by colour: top hat, long veil, giant bow tie, flower crown, party hat, bunch of balloons.
 - **Only one in the ward matches each face,** so a shout is never unclear.
 - **Finished first?** The plain ones keep coming, and you can keep shouting for the others.
-- **Nobody talking?** If one's been up for 15 seconds, Grace says it.
-- **One team's down?** They're back on their feet at their end of the ward after 10 seconds, as long as the other team's still up.
+- **Nobody talking?** If one's been up for 15 seconds, Grace says it, and only the team that needs it hears her. With nobody in the other ward she does all of it, straight away.
+- **One team's down?** Everyone who's down gets up at their own front door after 15 seconds, as long as anybody's still up.
 - **Not settled: is everyone in the same room on the night?** Then they could look at each other's screens. 🔸 If so, give each player only part of the list.
 
 ### 2. The chemistry lab

@@ -1,5 +1,5 @@
 // Level 2's arrival (js/level2.js), with no browser: off the train, along the
-// walkway, up the stairs and to both doors, alone and as sixteen; the sea puts
+// walkway, up the stairs and onto the terrace, alone and as sixteen; the sea puts
 // you back; its Interns turn up, get about and die; New York comes back after.
 // node scripts/test-lab.mjs
 import assert from 'node:assert';
@@ -21,7 +21,7 @@ const walk = (s, x, z, secs = 20) => {
   return false;
 };
 
-{ // on your own, on foot, by both doors
+{ // on your own, on foot
   const s = localSession({ map: LAB, char: 'groom' });
   const w = s.world;
   assert.equal(MAP.seed, LAB);
@@ -34,12 +34,7 @@ const walk = (s, x, z, secs = 20) => {
   for (const [x, z] of [[0, -6], [0.3, -18], [6.7, -22], [6.7, -31]]) assert(walk(s, x, z), `to ${x}, ${z}`);
   const m = () => w.players.get(s.myId).m;
   assert(Math.abs(m().y - UP) < 0.05, 'up on the terrace');
-  for (const d of DOORS) {
-    assert(walk(s, d, FRONT + 2), 'to a door');
-    walk(s, d, FRONT - 8, 3);
-    assert(m().z > FRONT - 1.3 && m().z < FRONT, 'in the doorway, and no further');
-    assert(walk(s, d, FRONT + 2), 'and out again');
-  }
+  for (let i = 0; i < 60 * 18 && w.dir.stage === 'lab'; i++) s.input({ f: 0, s: 0, yaw: 0, pitch: 0, dt: DT });
   assert(w.dir.told.has('lab1') && w.dir.told.has('lab2'), 'both of them spoke');
   // all along the railings: nobody can walk off, or hop over
   for (const [x, z] of [[-12, -4], [12, -4], [-12, -14], [14, -12], [14, -22], [-9, -34], [32, -34], [-6, -29]]) {
