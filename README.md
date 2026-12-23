@@ -57,7 +57,9 @@ npm start        # rebuilds as you edit; needs mkcert, for https on localhost
 
 ## Credits
 
-Created by **[Jamal Olatunji](https://github.com/JROlatunji)**: the idea, the story, the design and the music, and the groom. Developed with Claude Opus in [Claude Code](https://claude.com/claude-code).
+**[Jamal Olatunji](https://github.com/JROlatunji)** created the game, wrote the story, designed the gameplay and composed the music. He’s also the groom.
+
+Jamal developed the game with [OpenAI Codex](https://openai.com/codex/) and Claude Opus in [Claude Code](https://claude.com/claude-code). He used Codex for gameplay programming, the user interface, the New York level, and 3D modelling, rigging and animation across Levels 1 and 2. That work includes the playable characters, first-person weapons and [Level 2 enemies](models/level-2/).
 
 It started from [net-fps](https://github.com/ai-2070/net-fps), an open-source browser shooter, and uses [three.js](https://threejs.org/). Its README covers the original netcode.
 
