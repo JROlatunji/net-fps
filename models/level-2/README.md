@@ -1,0 +1,52 @@
+# Level 2 models go here
+
+What the game needs from each one. What they look like is in the concept art; what they do is in [the plan](../../docs/level-2.md).
+
+## Every model
+
+| | |
+|---|---|
+| **File** | One `.glb` each, named as below. The `.blend` is welcome next to it |
+| **Size** | Real metres, feet at 0, middle of the body at the centre |
+| **Facing** | Forwards is +Z in the `.glb` (that's -Y in Blender). Up is +Y |
+| **Mesh** | One mesh on one skeleton. One material, plus a second if part of it glows. No more than 4 bones pulling on any point |
+| **Texture** | One 128×128 PNG, packed into the file. The bride can have 256×256 |
+| **Compression** | None (no Draco, no Meshopt, no KTX2) |
+| **Animations** | 24 frames a second, on the spot (the game does the moving), named exactly as below. Loops end on the pose they start on |
+
+**Not animated yet?** Send it anyway, as long as it has a skeleton or is standing in a T-pose.
+
+## The monsters
+
+| File | Height | Triangles, about | Animations: loops | Animations: once |
+|---|---|---|---|---|
+| `Intern.glb` | 2 m | 400 | `Idle` `Walk` | `Claw` |
+| `Breakthrough.glb` | 1.9 m | 450 | `Idle` `Walk` | `Swell` `Burst` |
+| `ControlGroup.glb` | 0.9 m | 450 | `Idle` `Gallop` `Pin` | `Leap` |
+| `PeerReview.glb` | 2.6 m | 400 | `Idle` `Walk` | `Grab` |
+| `SecondOpinion.glb` | 3 m | 800 | `Idle` `Walk` `Open` | `Operate` `Slam` `Death` |
+| `Bride.glb` | 7 m | 1,500 to 2,000 | `Idle` `Walk` `Stuck` `Open` | `SitUp` `Sweep` `RingSlam` `Hit` `Death` |
+| `DrQuench.glb` | 1.8 m | 450 | `Idle` `Phone` | `PullLever` `Trapped` |
+
+- **Keep the Intern light.** There can be dozens on screen at once.
+- **`Open`** is the robot's chest shutter, or the bride's chest, held open to be hit.
+- **`Stuck`** is the bride's ring hand stuck to a table.
+
+## Things
+
+No skeleton needed.
+
+| File | Size | Triangles, about |
+|---|---|---|
+| `Magnet.glb` | 12 cm across. It has to fit the bride's finger too | 300 |
+| `PowerSupply.glb` | 25 cm wide | 250 |
+| `Concoction.glb` | 30 cm tall | 250 |
+| `TopHat.glb` `Veil.glb` `BowTie.glb` `FlowerCrown.glb` `PartyHat.glb` `Balloons.glb` | To fit the Intern | 100 each |
+
+**Leave the magnet off the bride's finger and the power supply out of her chest.** They come off her in the fight, so they're separate, and the same two are what players carry. Add an empty bone in each place, called `RingSocket` and `HeartSocket`. The Intern needs `HeadSocket`, `NeckSocket` and `HandSocket` for its clothes.
+
+## Checking one
+
+```sh
+node scripts/check-models.mjs
+```

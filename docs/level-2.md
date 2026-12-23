@@ -292,6 +292,9 @@ If a grey room isn't fun, change the trick before anybody draws anything.
 
 And with bots, for 4, 8 and 16: every room can be won, none takes more than 3 minutes, and nobody gets stuck. Add these to `scripts/test-*.mjs`.
 
+### Models
+A dedicated modeller is making them. [What each one needs](../models/level-2/README.md), and `node scripts/check-models.mjs` to check them.
+
 ### Voices
 Dr Quench needs a voice: an older man, close to tears. Until he has one, he's subtitles, like Grace's new lines.
 
