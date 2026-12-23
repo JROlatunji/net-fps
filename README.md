@@ -1,6 +1,6 @@
 # Til Death Do Us Part-y
 
-**A co-op horde game for a bachelor party, vibe coded by [Jamal Olatunji](https://github.com/JROlatunji) with Claude Opus.** Up to 16 wedding guests push a wedding cake across New York while every hotdog in the city tries to eat it. It looks like a PlayStation 1 game and runs in a browser, on laptops and phones.
+**A co-op horde game for a bachelor party, vibe coded by [Jamal Olatunji](https://github.com/JROlatunji) with Claude Opus, OpenAI Codex and Gemini Neon.** Up to 16 wedding guests push a wedding cake across New York while every hotdog in the city tries to eat it. It looks like a PlayStation 1 game and runs in a browser, on laptops and phones.
 
 This is a personal project, made for laughs: key moments from my life, retold as badly as possible for my friends. None of it is meant to be taken seriously.
 
@@ -57,9 +57,9 @@ npm start        # rebuilds as you edit; needs mkcert, for https on localhost
 
 ## Credits
 
-**[Jamal Olatunji](https://github.com/JROlatunji)** created the game, wrote the story, designed the gameplay and composed the music. He’s also the groom.
+Developed by **[Jamal Olatunji](https://github.com/JROlatunji)**, who’s also the groom, using Claude Opus in [Claude Code](https://claude.com/claude-code), [OpenAI Codex](https://openai.com/codex/) and Gemini Neon. The voices and dialogue were generated with Qwen3-TTS.
 
-Jamal developed the game with [OpenAI Codex](https://openai.com/codex/) and Claude Opus in [Claude Code](https://claude.com/claude-code). He used Codex for gameplay programming, the user interface, the New York level, and 3D modelling, rigging and animation across Levels 1 and 2. That work includes the playable characters, first-person weapons and [Level 2 enemies](models/level-2/).
+Jamal has looked at none of the code and made none of the assets himself. The game’s code and assets are entirely vibe coded.
 
 It started from [net-fps](https://github.com/ai-2070/net-fps), an open-source browser shooter, and uses [three.js](https://threejs.org/). Its README covers the original netcode.
 
