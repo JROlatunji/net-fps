@@ -2,6 +2,33 @@
 
 What the game needs from each one. What they look like is in the concept art; what they do is in [the plan](../../docs/level-2.md).
 
+## The Intern and Test Subjects
+
+[View the lineup](Originals/Lineup.png) · [Animation reference](Originals/README.md) · [Clip timings and bounds](Originals/AnimationData.json)
+
+Load `Intern.glb` for the plain horde. To dress one for Quarantine, parent **one** accessory scene to the socket below. The socket supplies the placement. Keep the accessory at local position zero, identity rotation and scale one. Each socket is an unweighted joint on the Intern rig.
+
+| Socket | Files |
+|---|---|
+| `HeadSocket` | `TopHat.glb`, `Veil.glb`, `FlowerCrown.glb`, `PartyHat.glb` |
+| `NeckSocket` | `BowTie.glb` |
+| `HandSocket` | `Balloons.glb` (upper left wrist, compensated for wrist rotation) |
+
+Use the GLB material settings, including alpha cutoff 0.5 on the crown and balloons. The Intern has 396 triangles. The rigid accessories add 24 triangles each, or 42 for the balloon bunch. The veil follows the head as a rigid prop in this version.
+
+The six-hand attack is named `Claw` here. It corresponds to `Grab` in the original clips and timing data, with contact at 11/24 s. Use `Idle`, `Walk` and `Run` as loops. Play `Claw`, `Hit` and `Death` once.
+
+[Originals](Originals/) preserves the complete, already dressed 420-triangle variants with their own skin weights, including the moving veil. In that folder the flower crown character is named `Flowers`. The original rigs do not need attachments. Use either a dressed model or the modular version above.
+
+To regenerate the modular files from their Blender sources, run these commands from this directory in a working copy. They overwrite the top-level model files.
+
+```sh
+blender -b -t 4 --python-exit-code 1 -P Originals/Source/export-modular.py
+for name in Intern TopHat Veil BowTie FlowerCrown PartyHat Balloons; do
+  python3 Originals/Source/pack.py "$name.glb"
+done
+```
+
 ## Every model
 
 | | |
