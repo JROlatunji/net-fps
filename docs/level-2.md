@@ -1,0 +1,307 @@
+# Level 2: The Lab
+
+The plan for the second level, as agreed with Jamal on Dec 23, 2026. **Nothing's built yet.**
+
+What he's asked for or agreed to is stated plainly. **Everything marked 🔸 is Claude's suggestion and hasn't been approved**, and so is every number, until it's been played.
+
+**In one line:** break into your old lab for a magnet, find out that a colleague you didn't invite to your wedding is having his own, and take the ring off his bride.
+
+| | |
+|---|---|
+| **Players** | 4 to 16. Bots fill in below that |
+| **Length** | 🔸 About 12 minutes |
+| **Starts** | Getting off the subway at the end of level 1 |
+| **Ends** | Launching into space with the magnet. Then the scorecard |
+| **Feels like** | A Destiny 2 raid inside a 1990s survival horror game |
+
+![The whole level from above](images/level-2/1-map.png)
+
+## What it has to do
+
+1. **Horde killing, all the time.** The tricks happen in the middle of a fight, never instead of one.
+2. **Teamwork you can't skip.** Every room has one trick, like a raid encounter, and nobody can do it alone.
+3. **Science first.** The rooms and the jobs are a laboratory. The wedding's only the decoration.
+4. **Scary.** Eldritch mad-scientist horror, and the monsters are never funny. No blood.
+5. **Sad.** Dr Quench is hurt, not evil.
+
+**The rule that holds it together:** the bride and the last run use only what the four rooms taught. Nobody has to learn anything new in the middle of the final fight.
+
+## The story
+
+**Why you're there.** A monster burped the wedding cake into orbit at the end of level 1. Grace sends everyone to the **Paihau-Robinson Research Institute**, where Jamal used to work, for the space magnet he built and its power supply. With those, they can get the cake back.
+
+**What's happened.** The place has been wrecked from the inside, and it's full of monsters.
+
+**Who did it.** Dr Quench worked with Jamal. He found out about the wedding, waited for his invitation, and it never came. So he was left to plan one of his own. He had no guests, so he made some. He had no bride, so he made one of those too.
+
+**What he used.** The magnet is her wedding ring. The power supply is her heart.
+
+**How it ends.** You take both. The bride falls on him, and you leave him under her, watching the rocket go.
+
+**The rocket** belongs to the institute and has nothing to do with his wedding.
+
+## Dr Quench
+
+He talks to you through the **speakerphones** on the walls, so his voice is thin and crackly until you meet him. He's crying, he means every word, and he's never sarcastic. He doesn't threaten you. **It has to be possible to feel sorry for him.**
+
+**Every stage starts with him.** 🔸 The words are a first go:
+
+| Where | When | What he says |
+|---|---|---|
+| **Arrival** | You step off the train | “Jamal? Is that you? ...You’re wearing a suit. You’re all dressed up. It’s today, isn’t it? The wedding.” |
+| **1. Quarantine** | The doors shut behind you | “I kept checking the post. I thought my invitation had got lost, so I rang them up and asked. But there wasn’t one, was there?” |
+| **2. The chemistry lab** | Both teams walk in | “I’d already bought a suit, Jamal. I’d booked the day off. And then I didn’t have anywhere to go. So I had to plan my own wedding.” |
+| **3. The operating theatre** | The lamps come on | “I did it all by myself. The flowers, the music, who sits next to who. I sent out the invitations and nobody came. So I made some guests.” |
+| **4. The high voltage lab** | Just before the lights go out | “I’ve been practising the first dance. In here, when everyone’s gone home. I count the steps out loud, so it feels like somebody’s with me.” |
+| **5. The reactor hall** | You see the bride | “You came. I saved you seats at the front. This is my bride. I had to make her as well.” |
+| **5. The first round** | He looks at you, and pulls the lever | “You’re not here for me, are you? You’re only here for the magnet.” |
+| **5. The second round** | She gets back up | “Please stop hurting her. I’ve only got the one day.” |
+| **5. The third round** | You’ve got the ring, and the lights blow | “That was her ring! You’ve already got somebody, Jamal. Why do you have to take mine?” |
+| **6. The last run** | She falls on him | “You could have just invited me.” |
+| **Launch** | The hatch shuts | “Have a lovely wedding, Jamal. Will you send me a picture?” |
+
+**How it plays:** the horde holds back until he's finished, so people can hear him. Subtitles show the whole time, because a party's loud. The little red light on the speakerphone comes on when he's talking. If you restart a room, he doesn't say it again.
+
+## Everyone else
+
+> **Grace, as you arrive:** “Okay, this is the place. Get the space magnet and its power supply, and we can go and get the cake.”
+
+> **After his line in Quarantine:**
+>
+> **Grace:** “Who’s that?”
+>
+> **Jamal:** “I used to work with him.”
+>
+> **Grace:** “Did we invite him?”
+>
+> **Jamal:** “No.”
+
+> **Grace, when she sees the bride:** “Is that our magnet on her finger?”
+
+> **Grace, after lift-off:** “We should have invited him.”
+
+Grace also explains each trick once, in one sentence, after Dr Quench has finished. Her lines are in each room below. 🔸 All of them are drafts.
+
+---
+
+## The rooms
+
+![The four tricks](images/level-2/2-four-tricks.png)
+
+Every room goes the same way:
+
+1. Dr Quench says something.
+2. The horde comes in, and Grace explains the trick.
+3. Do the trick. It takes three goes, and each is a bit harder.
+4. The door opens. **That's the checkpoint.**
+
+**Getting it wrong never kills the whole team.** It brings more monsters or costs time. If everyone's down, you restart that room, not the level.
+
+### Arrival
+
+You come out of the subway in front of the wrecked building, with the rocket standing behind it. There are two ways in, side by side. **Each door shuts once half of you are through**, so the party's in two teams.
+
+- **On screen:** `Get the magnet`
+- **Enemies:** a few Interns wandering about outside, to warm up on
+
+### 1. Quarantine
+
+**The trick: shout who to kill.** There's a glass wall between the two teams. A screen on your side shows three test subjects, but they're in the *other* team's crowd. Tell them what to look for, and listen for yours.
+
+| | |
+|---|---|
+| **The room** | Two long wards, mirrored, with glass between. Burst tanks, bent cages, red emergency light |
+| **How it goes** | Your screen shows three faces. The other team finds and kills those three, and they get crossed off. When both teams have done three screens, both doors open |
+| **Get it wrong** | Kill a dressed-up one who isn't on the list, and four more Interns come in on your side |
+| **Enemies** | Interns. About one in five is dressed up |
+| **On screen** | `Shout who to kill` |
+| **Grace** | “You can see who they need to kill. Tell them what it's wearing.” |
+
+**The clothes** have to be easy to tell apart across a room, in the dark, by outline and not by colour: top hat, long veil, giant bow tie, flower crown, party hat, bunch of balloons.
+
+| Go | On the screen |
+|---|---|
+| 1 | One of each: "Top hat! Veil! Balloons!" |
+| 2 | Three, with a lot more dressed-up guests in the crowd to confuse them with |
+| 3 | 🔸 Three wearing two things each: "Top hat *and* a bow tie!" |
+
+- **Nobody talking?** If one's been up for 15 seconds, Grace says it.
+- **One team's down?** They're back on their feet at their end of the ward after 10 seconds, as long as the other team's still up.
+
+### 2. The chemistry lab
+
+**The trick: pass it on.** The way out is sealed. There's a concoction that'll melt it, but it burns whoever's holding it. Hand it over within 8 seconds.
+
+| | |
+|---|---|
+| **The room** | A long ruined lab. The concoction brews at one end and the door's at the other, with benches to get round |
+| **How it goes** | Pick it up and your hands are full, so you can't fight. Look at somebody and press Use to throw it to them; they catch it by themselves. Get it to the door and pour. Three flasks melt it through |
+| **Get it wrong** | After 8 seconds it blows up in your hands. It hurts you and anyone near, and the next one has to brew |
+| **Enemies** | Interns, and **the Breakthrough**, which staggers up to you and bursts |
+| **On screen** | `Pass it on` |
+| **Grace** | “That stuff burns. Don't hang on to it, keep passing it.” |
+
+- **You can see how long you've got:** the flask bubbles harder and your sleeves start to smoke.
+- 🔸 **You can't take it straight back.** Your hands smoke for 5 seconds after you let go, so with four or more it has to go round the team.
+- **Each go is harder:** a clear run, then a fallen bench that makes you throw across a gap, then two flasks at once.
+
+### 3. The operating theatre
+
+**The trick: lie down.** A haywire robot surgeon is loose, and its armour's too thick to hurt. It only opens up to operate. So names come up on the patient list, and those people have to lie on the tables.
+
+| | |
+|---|---|
+| **The room** | Round, with tiers of empty seats. Steel tables in a ring, and the robot in the middle |
+| **How it goes** | A name and picture light up over each table. When every patient's lying down, the robot leans in and its chest opens. Everyone else has 10 seconds to hit the glowing core |
+| **Get it wrong** | If a table's empty after 20 seconds, it stops waiting and goes for somebody who *is* lying down. If you don't do enough damage in time, one patient gets the saw |
+| **Enemies** | **The Second Opinion** (the robot), Interns, and **the Control Group**, a ball of rats that leaps on people |
+| **On screen** | `Lie on your table` for patients, `Protect the patients` for everyone else |
+| **Grace** | “It only opens up when it's got patients. If your name's up, lie down.” |
+
+- **Patients can't fight**, but they can get up whenever they like. That's the point: you have to trust the others.
+- **If a patient goes down,** their table goes to somebody else straight away.
+- **Three times and it's dead.** Different names each time, and nobody gets picked twice until everyone's had a turn.
+
+| Players | Tables |
+|---|---|
+| 4 | 1, then 2, then 2 |
+| 5 to 8 | 2, then 2, then 3 |
+| 9 to 16 | 3, then 4, then 5 |
+
+### 4. The high voltage lab
+
+**The trick: find a partner.** The power's out. Two people standing together complete a circuit, and light up. Anyone on their own is in the dark with **Peer Review**.
+
+| | |
+|---|---|
+| **The room** | A huge black hall of coils, with terminals around the edge |
+| **How it goes** | Stand at a terminal with a partner and it charges up. When all of them are charged, the big coil fires and lights the whole room for a moment. **Then swap partners.** Three times brings the power back |
+| **Get it wrong** | Nothing's lost, but you're alone in the dark. Peer Review grabs you, and somebody has to come and hit it off you |
+| **Enemies** | **Peer Review**, and Interns trying to pull couples apart |
+| **On screen** | `Find a partner`, then `Swap partners` |
+| **Grace** | “Hold on to somebody. It stays away from the light.” |
+
+- **Peer Review won't go into the light,** and can only be hurt by it. So a couple can walk their light into one to let the others hit it.
+- 🔸 **The terminals are new since we talked.** Without them, everybody could stand in one big glowing huddle and win. They make you spread out.
+- **An odd number?** Three can stand together. The spare person's the one who runs between couples killing things.
+- **Swapping:** the same two people don't light up twice in a row. With fewer than four players, they do.
+- **The music:** a slow dance crackles out of the speakerphones, and stops when it's time to swap.
+
+| Players | Terminals |
+|---|---|
+| 4 to 5 | 1 |
+| 6 to 7 | 2 |
+| 8 to 11 | 3 |
+| 12 to 16 | 4 |
+
+---
+
+## 5. The reactor hall: the bride
+
+![The bride](images/level-2/3-the-bride.png)
+
+She's lying on a slab, wired into the building. The hall's laid out for a wedding, with monsters in the seats. Dr Quench is standing next to her. When he realises why you've come, he pulls the lever.
+
+| Round | The trick | What it does | Hit |
+|---|---|---|---|
+| **1** | **Find the test subjects.** The screen's behind her, up some steps. Two people read it and shout, and everyone else finds them in the crowd | They're feeding her power, so she staggers | Her, anywhere |
+| **2** | **Lie on the tables** round her slab | She slams her ring hand down at a patient, and the magnet sticks to the steel | Her finger. **You get the magnet** |
+| **3** | **Find a partner.** The lights blow. Couples charge the two terminals either side of her | The shock throws her chest open | Her heart. **You get the power supply** |
+
+- **You get 12 seconds** to hit her each time. If it's not enough, that round's trick starts again. You never go back a round.
+- **In between** she fights: four arms sweeping, and the ring dragging anyone nearby towards her. Once the ring's gone, so is the pull.
+- **The guests get up from their seats in waves,** a few of everything you've met.
+- **Grace only speaks once here,** because you know it all already.
+- **On screen:** `Find the test subjects`, `Lie on your table`, `Find a partner`
+
+## 6. The last run
+
+![The last run](images/level-2/4-the-last-run.png)
+
+The bride falls on Dr Quench. The wall behind her has come down, and the rocket's right there.
+
+- **The power supply burns like the concoction did.** Pass it from hand to hand, all the way.
+- **Whoever has the magnet** drags along everything metal. That's chairs, scalpels, and every monster with a staple in it. It's a problem, and it's also a way to pull a crowd off the people passing.
+- **If the power supply's dropped,** it lies there until somebody picks it up. It can't be lost.
+- **Launch** when both are aboard and everyone who's standing is in. 🔸 Anyone who's still outside has 20 seconds, the same as the subway.
+- **On screen:** `Get to the rocket`
+
+Then lift-off, Dr Quench's last line, black, and **the scorecard**. 🔸 It could count passes, times you lay down, and partners.
+
+---
+
+## The enemies
+
+| | What it is | Built from |
+|---|---|---|
+| **The Intern** | What's left of a lab assistant. Six arms, and a head split open like a flower | Frank |
+| **Test subject** | An Intern that Dr Quench has dressed for the wedding | Frank, with a hat |
+| **The Breakthrough** | A swollen man with hands pushing out from inside his skin. Bursts | Sauerkraut Bomber |
+| **The Control Group** | Fifty lab rats fused into one running ball. Leaps on you | Wiener Dog |
+| **Peer Review** | Tall, still, covered in eyes. Takes anyone who's alone | Burnt Frank, but it's light that stops it, not looking at it |
+| **The Second Opinion** | A robot surgeon, all saws and needles, with a calm bedside voice | New |
+| **The bride** | 🔸 7 m tall. Four arms, a dress made of lab coats, the magnet on her finger and the power supply in her chest | New. Shub-Dogoth's fight is the nearest thing |
+
+🔸 Start each one on the numbers of the hotdog it's built from (`KINDS` in `js/horde.js`), then change them after bots have played it.
+
+## How it looks
+
+- **A serious laboratory, wrecked.** Burst tanks, bent cages, live cables, claw marks.
+- **Sad decorations** that one man put up by himself: crooked paper bells, dead flowers in beakers, white ribbon on the operating tables.
+- **Colours mean something:** violet is the magnet, amber is the power supply, acid green is the concoction, blue-white is two people together.
+- **The magnet** has a Māori kōwhaiwhai design engraved round it.
+- **Keep it made up:** the institute's name on the building, but not its logo, and nobody real in it.
+
+## Playing with fewer, or without a microphone
+
+| | |
+|---|---|
+| **Fewer than 4** | Bots make it up to four. 🔸 They need to know how to call out, catch, lie down and find a partner, which is real work |
+| **No microphone** | Grace reads out the screen after 15 seconds. Everything else works without talking |
+| **On a phone** | Every trick is walking somewhere or pressing Use |
+| **On the TV** | It shows both sides of the glass in Quarantine, so it'd give the answers away. 🔸 The TV should leave the screens blank |
+| **Somebody drops out** | Tables, partners and teams get worked out again on the spot |
+
+---
+
+## Building it
+
+### What the game needs first
+- **A second level.** `js/level1.js` is the only one, and the sim, the paths, the drawing and the stages all read it. `setMap` and `growCity` already swap the world on every machine at once, so start there.
+- **Loading behind the scorecard,** with "Keep going" in place of "Play again" once everybody's machine is ready. Half built: see `HANDOFF.md`.
+- **What happens in each stage** goes in `STAGE_STEP` in `js/director.js`.
+
+### Order
+1. **The chemistry lab, in plain grey boxes.** The last run depends on passing being fun, so find that out first.
+2. **Quarantine,** in grey, with real people. It only works if shouting's fun.
+3. The operating theatre, then the high voltage lab.
+4. The bride and the run.
+5. **Only then** the looks, the voices and the sound.
+
+If a grey room isn't fun, change the trick before anybody draws anything.
+
+### How we'll know each room works
+
+| Room | It works if |
+|---|---|
+| **Quarantine** | People are shouting without being told to |
+| **The chemistry lab** | At least half the team has held a flask by the end |
+| **The operating theatre** | People lie down, and somebody complains about it |
+| **The high voltage lab** | Nobody wants to be the one left alone |
+| **The bride** | Nobody asks what they're meant to do |
+
+And with bots, for 4, 8 and 16: every room can be won, none takes more than 3 minutes, and nobody gets stuck. Add these to `scripts/test-*.mjs`.
+
+### Voices
+Dr Quench needs a voice: an older man, close to tears. Until he has one, he's subtitles, like Grace's new lines.
+
+## Still to decide
+
+1. **Is passing fun?** Biggest risk, first test.
+2. **Can Quarantine be heard** over a loud room with 16 people in it?
+3. **Will people lie down** when they'd rather be fighting? Different names each time should help.
+4. **How long is too long?** 12 minutes is 🔸. If it drags, each room does two goes instead of three.
+5. **Did Dr Quench cause level 1?** An idea that's never been settled: the crate at the hotdog cart was his wedding present.
+
+## Ideas we dropped
+So nobody brings them back: crash test dummies and rovers, a monster in a tank between the teams, a cryocooler, carrying the machines in your spare hand, Quenchthulhu, a spotless empty lab, a honeymoon rocket, a dressing room and a bar, dinner and a dance floor as whole rooms, and the space station (that's level 3).

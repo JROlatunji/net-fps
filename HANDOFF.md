@@ -1,6 +1,6 @@
 # Handoff: Til Death Do Us Part-y
 
-Written 2026-12-23 at about 13:15 UTC, for a new chat that will **build Level 2**.
+Written 2026-12-23 at about 13:15 UTC, for a new chat; the Level 2 section was rewritten later that day, when the plan changed.
 Every claim below was true then and may have moved on. Check before acting: `git fetch`,
 the branches and their logs, the live `version.json`, and whatever the Groom has said since.
 (The Dec 21 handoff: `git show 548b7d7:HANDOFF.md`.)
@@ -9,7 +9,7 @@ the branches and their logs, the live `version.json`, and whatever the Groom has
 
 A PS1-style co-op horde game (three.js) for the Groom's bachelor party on Feb 14, 2027.
 The Groom, Jamal, is who you work for: he playtests everything and decides what's approved.
-**The game is key milestones in his life, told in a funny way.** Level 1 is moving to New York.
+**The game is key milestones in his life, told in a funny way.** Level 1 is moving to New York. Level 2 is his old job.
 
 Read, in this order:
 
@@ -37,14 +37,19 @@ installed in the cloud container. `?map=7&cp=9` starts at Shub-Dogoth in city 7.
 "straight up" (live, `main`, `master`) once they pass the tests, telling him when to reload.
 I promised to check first before publishing anything bigger. Level 2 is bigger.
 
-## Level 2: what's agreed, and what isn't
+## Level 2: the lab
 
-It's about **Hēki**, the superconducting magnet that went to the space station; he was its tech
-lead at his last job. Source he gave: https://www.wgtn.ac.nz/robinson/research/space-research/applications/heki-mission
+**The plan is `docs/level-2.md`**, with diagrams. It marks what he's agreed to and what's only suggested. He said to
+plan it, not build it: **don't start building until he says so.** When he does, the first job is the chemistry lab in
+grey boxes, to find out if passing things is fun.
 
-**Agreed and built** (the end of Level 1, live): Shub-Dogoth's last burp sends the wedding cake into
-orbit; Grace sends everyone down the Canal Street subway to the launch pad; the train leaves; black;
-the scorecard. It still ends at "Demo over!" with "Play again".
+In short: his old lab has been wrecked by the monsters of Dr Quench, who wasn't invited to the wedding and is holding his
+own. Four rooms, one raid-style trick each, then the bride: the space magnet is her ring and its power supply is her heart.
+Take both and launch. **Space is Level 3, and he's said to ignore it for now.**
+
+**Built already** (the end of Level 1, live): Shub-Dogoth's last burp sends the wedding cake into orbit; Grace sends
+everyone down the Canal Street subway; the train leaves; black; the scorecard. It still ends at "Demo over!" with "Play again".
+The subway's sign points to the launch pad, which still fits: the rocket's behind the lab.
 
 **His loading design, half built:** the scorecard on the black screen is what hides the change of
 level. While it's up, New York is thrown out of memory and Level 2 loads; "Keep going" then replaces
@@ -52,29 +57,13 @@ level. While it's up, New York is thrown out of memory and Level 2 loads; "Keep 
 Today New York's meshes are let go of there (`Game.ride` in `js/game.js`), but the title screen's street
 (about 15 MB, `this.block`), the textures and the models aren't, and nothing loads.
 
-**Suggested and never answered:** ask him about these before building on them.
-1. The goal is to turn on the magnet, because it's the only thing that can pull the cake back.
-   (The real one couldn't; the joke is that he turns it on anyway.)
-2. You go up as cargo, in your wedding clothes, because there are no seats.
-3. The burp also launched every hotdog it ate, and they're all over the space station.
-4. The ending: it works, and now a wedding cake is coming at you at 17,000 mph.
-
-I also asked him for what really went wrong or drove him mad on the project, to turn into
-objectives. He hasn't said yet. Worth asking again: true stories are the point.
-
-**Turned down:** Mission Control, and any phone call from them. A train driver or announcer. Dancing
-hotdogs on the train. Building a new cake on Canal Street is no longer the plan (they get this one back).
-
-**True details that could be used:** it went up on a cargo ship (Cygnus NG-23, Falcon 9, Cape Canaveral,
-Sept 2025) whose engine shut down early on the way; it had an unexpected power loss in orbit; it has to
-be cold before it works, and is powered up slowly by a "flux pump"; it's the size of a small doughnut and
-sits outside the station. Hēki means egg in te reo Māori: use the names as the mission does, never as
-the joke, and don't name colleagues.
-
-**What Level 2 will need in the code:** `js/level1.js` is the only level, and the sim, paths, drawing
+**What it'll need in the code:** `js/level1.js` is the only level, and the sim, paths, drawing
 and stages all read it. `setMap`/`growCity` there show how to swap the world for another on every
 machine at once; the stage list, checkpoints and sections are in the same file, what happens in
 each stage is `STAGE_STEP` in `js/director.js`. The host's city number travels in the snapshot (`d.map`).
+
+**How he works on story:** give people a reason for what they do, and don't have anyone surprised by something they
+already know. Don't look things up about his old workplace: all that matters is that he used to work there.
 
 ## What he likes and doesn't
 
@@ -104,9 +93,8 @@ each stage is `STAGE_STEP` in `js/director.js`. The host's city number travels i
 
 ## What to ignore
 
-- `DESIGN.md`: the drinking rules, the six-level table's Level 1 row, and Level 2's plan in detail
-  ("heat gremlins", the egg hatching into a beast) are older than everything above. Only his facts about the
-  project there are safe to use.
+- `DESIGN.md`: the drinking rules, the six-level table's Level 1 row, and all of Level 2's plan
+  ("heat gremlins", the egg hatching into a beast) are older than everything above.
 - Stages after `demo` in `js/level1.js` (`canal` to `boss`) still run with `?cp=3` to `8`, but nothing leads
   to them, and the plan has moved on.
 

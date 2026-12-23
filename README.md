@@ -17,7 +17,7 @@ This is a personal project, made for laughs: key moments from my life, retold as
 | ![The cake flying over the Statue of Liberty and the Empire State Building](docs/images/game/orbit.jpg) | ![A subway platform with a sign to the launch pad](docs/images/game/subway.jpg) |
 | **Lose the cake to space.** One last burp puts it in orbit. | **Take the subway to the launch pad.** The scorecard on the way decides who drinks. |
 
-Level 2, on the space station, is next.
+Next is [Level 2](docs/level-2.md): a wrecked laboratory, a mad scientist who wasn't invited to the wedding, and the one he's holding instead.
 
 ## The guests
 
