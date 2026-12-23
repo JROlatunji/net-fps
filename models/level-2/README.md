@@ -77,3 +77,7 @@ No skeleton needed.
 ```sh
 node scripts/check-models.mjs
 ```
+
+## The Breakthrough
+
+[Model preview, Blender source, animation cues and rebuild instructions](Breakthrough/README.md)
