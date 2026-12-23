@@ -1,0 +1,1035 @@
+{
+  "source": "js/grace.js, branch claude/random-city, Dec 23 (dialogue rewrite)",
+  "lines": [
+    {
+      "n": 6,
+      "id": "block1",
+      "file": "block1.mp3",
+      "new": true,
+      "mood": "Determined, strategic",
+      "voice": "normal",
+      "when": "Out on the street, starting to push the cake",
+      "text": "Push the cake and follow the arrows! Whoever’s pushing can’t fight, so stay close and cover them."
+    },
+    {
+      "n": 105,
+      "id": "sauced",
+      "file": "sauced.mp3",
+      "new": true,
+      "mood": "Panicked, urgent",
+      "voice": "stress",
+      "when": "The cart sprays sauce over whoever's pushing",
+      "text": "The cart’s gone haywire! If it sprays sauce on you, you can’t push any more. Somebody clean, take over!"
+    },
+    {
+      "n": 109,
+      "id": "mass2",
+      "file": "mass2.mp3",
+      "new": true,
+      "mood": "Determined, strategic",
+      "voice": "normal",
+      "when": "The Shub-Dogoth fight starts",
+      "text": "Got sauce on you? The hotdogs will chase you! Keep them away from that thing, eating them heals it. Everyone else, hit it!"
+    },
+    {
+      "n": 110,
+      "id": "massPuke",
+      "file": "massPuke.mp3",
+      "new": true,
+      "mood": "Panicked, urgent",
+      "voice": "stress",
+      "when": "It rears up for the first time",
+      "text": "Oh no, it’s going to throw up! Run, get away from it!"
+    },
+    {
+      "n": 111,
+      "id": "massAcid",
+      "file": "massAcid.mp3",
+      "new": true,
+      "mood": "Determined, strategic",
+      "voice": "normal",
+      "when": "Its first flood of acid",
+      "text": "Hotdogs that run through that acid heal it even more! Grab a mustard bottle and throw it in the pool!"
+    },
+    {
+      "n": 112,
+      "id": "massMustard",
+      "file": "massMustard.mp3",
+      "new": true,
+      "mood": "Determined, strategic",
+      "voice": "normal",
+      "when": "The first pool turns to mustard",
+      "text": "Good throw! Got sauce on you? Run the hotdogs through that mustard. Everyone else, keep that thing away from it!"
+    },
+    {
+      "n": 113,
+      "id": "massThrow",
+      "file": "massThrow.mp3",
+      "new": true,
+      "mood": "Panicked, urgent",
+      "voice": "stress",
+      "when": "Nobody has thrown mustard for a while",
+      "text": "It’s still acid! Somebody throw some mustard in that pool!"
+    },
+    {
+      "n": 115,
+      "id": "massBack",
+      "file": "massBack.mp3",
+      "new": true,
+      "mood": "Panicked, urgent",
+      "voice": "stress",
+      "when": "It heads for the mustard pool",
+      "text": "It’s going back to ruin the mustard! Somebody without sauce on, get its attention!"
+    },
+    {
+      "n": 117,
+      "id": "massYellow",
+      "file": "massYellow.mp3",
+      "new": true,
+      "mood": "Relieved, triumphant",
+      "voice": "normal",
+      "when": "The first hotdogs run through the mustard",
+      "text": "They’re covered in mustard! Get that thing to eat them! And keep them out of the acid, or they’ll turn green again."
+    },
+    {
+      "n": 123,
+      "id": "massRally",
+      "file": "massRally.mp3",
+      "new": true,
+      "mood": "Determined, strategic",
+      "voice": "normal",
+      "when": "It's back up; about the orange on its health bar",
+      "text": "See the orange bit on its health bar? It can heal that back. Keep plain hotdogs away from it till the orange runs out!"
+    },
+    {
+      "n": 125,
+      "id": "massAlone",
+      "file": "massAlone.mp3",
+      "new": true,
+      "mood": "Panicked, urgent",
+      "voice": "stress",
+      "when": "You're fighting it on your own",
+      "text": "Don’t worry about the hotdogs. Just keep hitting it!"
+    },
+    {
+      "n": 126,
+      "id": "massEyes",
+      "file": "massEyes.mp3",
+      "new": true,
+      "mood": "Determined, strategic",
+      "voice": "normal",
+      "when": "Round 2 of the fight",
+      "text": "Watch its eyes! It throws up whichever way it’s looking, so run the other way!"
+    },
+    {
+      "n": 127,
+      "id": "massTrick",
+      "file": "massTrick.mp3",
+      "new": true,
+      "mood": "Determined, strategic",
+      "voice": "normal",
+      "when": "Round 3 of the fight",
+      "text": "Careful, it’s trying to trick you! It’ll look one way, then change its mind."
+    },
+    {
+      "n": 128,
+      "id": "massHungry",
+      "file": "massHungry.mp3",
+      "new": true,
+      "mood": "Panicked, urgent",
+      "voice": "stress",
+      "when": "It hasn't been fed for a while",
+      "text": "It’s getting hungry! Quick, get it to eat a yellow one, or it’ll start eating itself!"
+    },
+    {
+      "n": 129,
+      "id": "massSelf",
+      "file": "massSelf.mp3",
+      "new": true,
+      "mood": "Exasperated",
+      "voice": "stress",
+      "when": "It eats a bit of itself",
+      "text": "Is it eating itself?! Ugh, and that heals it! Get a yellow one to it sooner next time."
+    },
+    {
+      "n": 130,
+      "id": "mass3",
+      "file": "mass3.mp3",
+      "new": true,
+      "mood": "Exasperated",
+      "voice": "stress",
+      "when": "It eats a plain hotdog and heals",
+      "text": "It just ate a plain one, and that heals it! Keep them away till they’re yellow!"
+    },
+    {
+      "n": 131,
+      "id": "massDown",
+      "file": "massDown.mp3",
+      "new": true,
+      "mood": "Panicked, urgent",
+      "voice": "stress",
+      "when": "Everyone who's Sauced is down",
+      "text": "Everybody with sauce on is down! Get them up, we need them to bring it the hotdogs!"
+    },
+    {
+      "n": 137,
+      "id": "bomber1",
+      "file": "bomber1.mp3",
+      "new": true,
+      "mood": "Shocked",
+      "voice": "stress",
+      "when": "The first Sauerkraut Bomber",
+      "text": "See that swollen one? It explodes into acid, even if you kill it. Hit it, then get back!"
+    },
+    {
+      "n": 138,
+      "id": "lasso1",
+      "file": "lasso1.mp3",
+      "new": true,
+      "mood": "Shocked",
+      "voice": "stress",
+      "when": "The first Lasso",
+      "text": "That one’s got a lasso! If it grabs somebody, kill it and it’ll let go!"
+    },
+    {
+      "n": 139,
+      "id": "wiener1",
+      "file": "wiener1.mp3",
+      "new": true,
+      "mood": "Shocked",
+      "voice": "stress",
+      "when": "The first Wiener Dog",
+      "text": "Wiener dog! If it jumps on somebody, get it off them!"
+    },
+    {
+      "n": 49,
+      "id": "tipPop",
+      "file": "tipPop.mp3",
+      "new": true,
+      "mood": "Determined, strategic",
+      "voice": "normal",
+      "when": "Groom or Best Man: enough bubbles to pop",
+      "text": "You can pop the cork now! Or keep swinging for a bigger one, but too many bubbles and it blows up in your hand."
+    },
+    {
+      "n": 33,
+      "id": "start2_bestman",
+      "file": "start2_bestman.mp3",
+      "new": true,
+      "mood": "Calm, loving",
+      "voice": "normal",
+      "when": "In the apartment, to whoever plays the Best Man: their special",
+      "text": "Bryce, every hit shakes up your champagne. Pop the cork at three or more bubbles, but before eight, or the bottle blows up!"
+    },
+    {
+      "n": 36,
+      "id": "start2_ring",
+      "file": "start2_ring.mp3",
+      "new": true,
+      "mood": "Calm, loving",
+      "voice": "normal",
+      "when": "In the apartment, to whoever plays the Ring Bearer: their special",
+      "text": "Every hit powers up your ring. With four or more, it turns you invisible, and anyone standing close to you."
+    },
+    {
+      "n": 38,
+      "id": "start2_ex",
+      "file": "start2_ex.mp3",
+      "new": true,
+      "mood": "Calm, loving",
+      "voice": "normal",
+      "when": "In the apartment, to whoever plays the Ex: their special",
+      "text": "Every hit brings you closer to tears. With four or more, let out a scream, and everything in front of you freezes."
+    },
+    {
+      "n": 39,
+      "id": "start2_manager",
+      "file": "start2_manager.mp3",
+      "new": true,
+      "mood": "Calm, loving",
+      "voice": "normal",
+      "when": "In the apartment, to whoever plays the Venue Manager: their special",
+      "text": "Every hit makes you a bit angrier. With five or more, glare at them, and they’ll freeze on the spot."
+    },
+    {
+      "n": 40,
+      "id": "start2_crasher",
+      "file": "start2_crasher.mp3",
+      "new": true,
+      "mood": "Calm, loving",
+      "voice": "normal",
+      "when": "In the apartment, to whoever plays the Wedding Crasher: their special",
+      "text": "Every hit gets you another beer. With five or more, throw the bottle and it blows up."
+    },
+    {
+      "n": 43,
+      "id": "start2_dj",
+      "file": "start2_dj.mp3",
+      "new": true,
+      "mood": "Calm, loving",
+      "voice": "normal",
+      "when": "In the apartment, to whoever plays the DJ: their special",
+      "text": "Every hit turns up the bass. With five or more, drop it, and it knocks back everything around you."
+    },
+    {
+      "n": 32,
+      "id": "start2_groom",
+      "file": "start2_groom.mp3",
+      "new": true,
+      "mood": "Calm, loving",
+      "voice": "normal",
+      "when": "In the apartment, to whoever plays the Groom: their special",
+      "text": "Honey, every hit shakes up your champagne. Pop the cork at three or more bubbles, but before ten, or the bottle blows up!"
+    },
+    {
+      "n": 34,
+      "id": "start2_maid",
+      "file": "start2_maid.mp3",
+      "new": true,
+      "mood": "Calm, loving",
+      "voice": "normal",
+      "when": "In the apartment, to whoever plays the Maid of Honour: their special",
+      "text": "Every hit adds a flower to your bouquet. With three or more, throw it, and it heals everyone near where it lands."
+    },
+    {
+      "n": 35,
+      "id": "start2_flower",
+      "file": "start2_flower.mp3",
+      "new": true,
+      "mood": "Calm, loving",
+      "voice": "normal",
+      "when": "In the apartment, to whoever plays the Flower Girl: their special",
+      "text": "Every hit gets you another petal. With three or more, throw them in the air and they heal everyone around you."
+    },
+    {
+      "n": 37,
+      "id": "start2_bartender",
+      "file": "start2_bartender.mp3",
+      "new": true,
+      "mood": "Calm, loving",
+      "voice": "normal",
+      "when": "In the apartment, to whoever plays the Bartender: their special",
+      "text": "Every hit fills up your wine bottle. With three or more, drink it to heal yourself. Just don’t overdo it."
+    },
+    {
+      "n": 41,
+      "id": "start2_photo",
+      "file": "start2_photo.mp3",
+      "new": true,
+      "mood": "Calm, loving",
+      "voice": "normal",
+      "when": "In the apartment, to whoever plays the Photographer: their special",
+      "text": "Every hit gets you more film. With three or more, throw the roll at their feet and it traps them."
+    },
+    {
+      "n": 42,
+      "id": "start2_caterer",
+      "file": "start2_caterer.mp3",
+      "new": true,
+      "mood": "Calm, loving",
+      "voice": "normal",
+      "when": "In the apartment, to whoever plays the Caterer: their special",
+      "text": "Every hit gets you more mustard. With three or more, squirt the hotdogs up close, and one of them will fight for you!"
+    },
+    {
+      "n": 143,
+      "id": "burnt1",
+      "file": "burnt1.mp3",
+      "new": true,
+      "mood": "Panicked, urgent",
+      "voice": "stress",
+      "when": "The first Burnt Frank",
+      "text": "That burnt one only moves when nobody’s looking at it! Somebody keep watching it!"
+    },
+    {
+      "n": 144,
+      "id": "rattle1",
+      "file": "rattle1.mp3",
+      "new": true,
+      "mood": "Shocked",
+      "voice": "stress",
+      "when": "The first time a wreck rattles, before hotdogs burst out",
+      "text": "Did you hear that rattling? They’re hiding in there! Get back!"
+    },
+    {
+      "n": 145,
+      "id": "pounce1",
+      "file": "pounce1.mp3",
+      "new": true,
+      "mood": "Panicked, urgent",
+      "voice": "stress",
+      "when": "The first time a hotdog crouches to jump at someone",
+      "text": "If one crouches down, get out of the way! It’s about to jump on you!"
+    },
+    {
+      "n": 146,
+      "id": "space1",
+      "file": "space1.mp3",
+      "new": true,
+      "mood": "Shocked",
+      "voice": "stress",
+      "when": "Shub-Dogoth’s last burp fires the cake into the sky",
+      "text": "Our cake! Oh no, it’s in space now!"
+    },
+    {
+      "n": 147,
+      "id": "space2",
+      "file": "space2.mp3",
+      "new": true,
+      "mood": "Determined, strategic",
+      "voice": "normal",
+      "when": "Right after, when you can move again",
+      "text": "Jamal, you need to go to space and get back our cake. Take the subway on Canal Street to the launch pad."
+    },
+    {
+      "n": 148,
+      "id": "space3",
+      "file": "space3.mp3",
+      "new": true,
+      "mood": "Calm, loving",
+      "voice": "normal",
+      "when": "15 seconds later, nobody’s near the subway",
+      "text": "The subway’s on Canal Street, look for the green lights. Next stop, space!"
+    },
+    {
+      "n": 149,
+      "id": "space4",
+      "file": "space4.mp3",
+      "new": true,
+      "mood": "Determined, strategic",
+      "voice": "normal",
+      "when": "30 seconds after that",
+      "text": "Come on, astronauts, down the subway stairs! The train goes to the launch pad."
+    },
+    {
+      "n": 150,
+      "id": "space5",
+      "file": "space5.mp3",
+      "new": true,
+      "mood": "Panicked, urgent",
+      "voice": "stress",
+      "when": "Every 30 seconds until someone goes down (it can repeat)",
+      "text": "Jamal, get to the subway! Our cake’s in orbit and that rocket won’t wait!"
+    },
+    {
+      "n": 151,
+      "id": "space6",
+      "file": "space6.mp3",
+      "new": true,
+      "mood": "Relieved, triumphant",
+      "voice": "normal",
+      "when": "The first person reaches the platform",
+      "text": "That’s the one! Hop on, it goes straight to the launch pad."
+    },
+    {
+      "n": 152,
+      "id": "space7",
+      "file": "space7.mp3",
+      "new": true,
+      "mood": "Determined, strategic",
+      "voice": "normal",
+      "when": "Some are on the train, but not everyone",
+      "text": "We’re nearly ready for launch! Everybody on the train!"
+    },
+    {
+      "n": 1,
+      "id": "start1",
+      "file": "start1.mp3",
+      "new": false,
+      "mood": "Calm, loving",
+      "voice": "normal",
+      "when": "In the apartment, as the game starts",
+      "text": "Hi everyone, it’s Grace! Thank you for coming to our wedding. Sorry about the boxes, we only just moved to New York."
+    },
+    {
+      "n": 101,
+      "id": "start2",
+      "file": "start2.mp3",
+      "new": false,
+      "mood": "Calm, loving",
+      "voice": "normal",
+      "when": "In the apartment, only heard by the Playtest character",
+      "text": "Warm up on the boxes. A quick swing, or hold it for a big one."
+    },
+    {
+      "n": 2,
+      "id": "start3",
+      "file": "start3.mp3",
+      "new": false,
+      "mood": "Calm, loving",
+      "voice": "normal",
+      "when": "In the apartment, about 20 s in",
+      "text": "Jamal’s hotdog guy made our cake, and it has to be on Liberty Island tonight. Jamal can’t be trusted with it alone, so you’re all going."
+    },
+    {
+      "n": 3,
+      "id": "walk1",
+      "file": "walk1.mp3",
+      "new": false,
+      "mood": "Calm, loving",
+      "voice": "normal",
+      "when": "Stepping out the front door",
+      "text": "That’s his cart, same corner as always. Be nice, he made the cake himself."
+    },
+    {
+      "n": 4,
+      "id": "intro1",
+      "file": "intro1.mp3",
+      "new": false,
+      "mood": "Shocked",
+      "voice": "stress",
+      "when": "The hotdog cart moves",
+      "text": "Did that hotdog just move? Jamal, step away from the cart!"
+    },
+    {
+      "n": 5,
+      "id": "intro2",
+      "file": "intro2.mp3",
+      "new": false,
+      "mood": "Panicked, urgent",
+      "voice": "stress",
+      "when": "Hotdogs come up out of the manholes",
+      "text": "They’re crawling out of the manholes! Get the cake out of here!"
+    },
+    {
+      "n": 102,
+      "id": "cab1",
+      "file": "cab1.mp3",
+      "new": false,
+      "mood": "Exasperated",
+      "voice": "stress",
+      "when": "A cab drives into the cake",
+      "text": "That cab just drove into my cake! Get it out of the road!"
+    },
+    {
+      "n": 103,
+      "id": "tier1",
+      "file": "tier1.mp3",
+      "new": false,
+      "mood": "Exasperated",
+      "voice": "stress",
+      "when": "The hotdogs eat the first piece of the cake",
+      "text": "They ate the little bride and groom! Keep them off my cake!"
+    },
+    {
+      "n": 9,
+      "id": "safe2",
+      "file": "safe2.mp3",
+      "new": false,
+      "mood": "Calm, loving",
+      "voice": "normal",
+      "when": "After Shub-Dogoth, on the way to the laundromat (past the demo's end)",
+      "text": "The laundromat, red door. Go and wash that sauce off."
+    },
+    {
+      "n": 104,
+      "id": "sauce1",
+      "file": "sauce1.mp3",
+      "new": false,
+      "mood": "Shocked",
+      "voice": "stress",
+      "when": "The cart starts rattling, just before a checkpoint",
+      "text": "Why is the cart rattling? Keep pushing, the checkpoint’s just ahead."
+    },
+    {
+      "n": 106,
+      "id": "mass0",
+      "file": "mass0.mp3",
+      "new": false,
+      "mood": "Panicked, urgent",
+      "voice": "stress",
+      "when": "The street bubbles before Shub-Dogoth comes up",
+      "text": "Why is the street bubbling? Get my cake off there!"
+    },
+    {
+      "n": 107,
+      "id": "mass1",
+      "file": "mass1.mp3",
+      "new": false,
+      "mood": "Shocked",
+      "voice": "stress",
+      "when": "Shub-Dogoth eats the cake",
+      "text": "No. No, no, no! It ate my cake! It ate my whole wedding cake!"
+    },
+    {
+      "n": 108,
+      "id": "mass1b",
+      "file": "mass1b.mp3",
+      "new": false,
+      "mood": "Shocked",
+      "voice": "stress",
+      "when": "The same, when there wasn't much cake left",
+      "text": "No. No, no, no! That was the last of my wedding cake!"
+    },
+    {
+      "n": 114,
+      "id": "massMiss",
+      "file": "massMiss.mp3",
+      "new": false,
+      "mood": "Exasperated",
+      "voice": "stress",
+      "when": "A mustard bottle misses the pool",
+      "text": "Missed! Get another bottle, and get closer to the pool!"
+    },
+    {
+      "n": 116,
+      "id": "massSour",
+      "file": "massSour.mp3",
+      "new": false,
+      "mood": "Exasperated",
+      "voice": "stress",
+      "when": "It turns the mustard back to acid",
+      "text": "It turned the pool back to acid! Throw more mustard, and keep it away this time."
+    },
+    {
+      "n": 118,
+      "id": "massGag",
+      "file": "massGag.mp3",
+      "new": false,
+      "mood": "Relieved, triumphant",
+      "voice": "normal",
+      "when": "It eats its first yellow hotdog",
+      "text": "It’s gagging! Keep the yellow ones coming!"
+    },
+    {
+      "n": 119,
+      "id": "massGreen",
+      "file": "massGreen.mp3",
+      "new": false,
+      "mood": "Exasperated",
+      "voice": "stress",
+      "when": "It eats a green hotdog and heals",
+      "text": "It ate a green one! That heals it even more!"
+    },
+    {
+      "n": 120,
+      "id": "massSick",
+      "file": "massSick.mp3",
+      "new": false,
+      "mood": "Shocked",
+      "voice": "stress",
+      "when": "It gets sick for the first time",
+      "text": "It’s sick! Everyone, hit it now!"
+    },
+    {
+      "n": 121,
+      "id": "massSick2",
+      "file": "massSick2.mp3",
+      "new": false,
+      "mood": "Shocked",
+      "voice": "stress",
+      "when": "It gets sick again",
+      "text": "It’s sick again! Hit it!"
+    },
+    {
+      "n": 122,
+      "id": "massUp",
+      "file": "massUp.mp3",
+      "new": false,
+      "mood": "Panicked, urgent",
+      "voice": "stress",
+      "when": "It's about to get back up",
+      "text": "It’s getting up. Back off!"
+    },
+    {
+      "n": 124,
+      "id": "massLow",
+      "file": "massLow.mp3",
+      "new": false,
+      "mood": "Determined, strategic",
+      "voice": "normal",
+      "when": "It's nearly dead",
+      "text": "It’s nearly dead! Finish it!"
+    },
+    {
+      "n": 132,
+      "id": "massTo0",
+      "file": "massTo0.mp3",
+      "new": false,
+      "mood": "Panicked, urgent",
+      "voice": "stress",
+      "when": "The safe corner, only heard playing with bots",
+      "text": "Laundromat! Go to the laundromat!"
+    },
+    {
+      "n": 133,
+      "id": "massTo1",
+      "file": "massTo1.mp3",
+      "new": false,
+      "mood": "Panicked, urgent",
+      "voice": "stress",
+      "when": "The safe corner, only heard playing with bots",
+      "text": "Tattoo! Go to the tattoo place!"
+    },
+    {
+      "n": 134,
+      "id": "massTo2",
+      "file": "massTo2.mp3",
+      "new": false,
+      "mood": "Panicked, urgent",
+      "voice": "stress",
+      "when": "The safe corner, only heard playing with bots",
+      "text": "Karaoke! Go to the karaoke place!"
+    },
+    {
+      "n": 135,
+      "id": "massTo3",
+      "file": "massTo3.mp3",
+      "new": false,
+      "mood": "Panicked, urgent",
+      "voice": "stress",
+      "when": "The safe corner, only heard playing with bots",
+      "text": "Pizza! Go to the pizza place!"
+    },
+    {
+      "n": 27,
+      "id": "stair1",
+      "file": "stair1.mp3",
+      "new": false,
+      "mood": "Determined, strategic",
+      "voice": "normal",
+      "when": "First sight of the Dog Father on the fort (past the demo's end)",
+      "text": "See him on the fort balcony? That’s the Dog Father, boss of every hotdog cart in New York. North stairs, shove him off!"
+    },
+    {
+      "n": 28,
+      "id": "boss1",
+      "file": "boss1.mp3",
+      "new": false,
+      "mood": "Determined, strategic",
+      "voice": "normal",
+      "when": "The Dog Father fight starts (past the demo's end)",
+      "text": "He wants our cake for his family. Not tonight. Take him down!"
+    },
+    {
+      "n": 140,
+      "id": "shield1",
+      "file": "shield1.mp3",
+      "new": false,
+      "mood": "Determined, strategic",
+      "voice": "normal",
+      "when": "The first hit a Corn Dog's shield blocks",
+      "text": "You can’t hit through that shield. Get round behind it!"
+    },
+    {
+      "n": 141,
+      "id": "cakeLow",
+      "file": "cakeLow.mp3",
+      "new": false,
+      "mood": "Exasperated",
+      "voice": "stress",
+      "when": "More than half the cake is gone",
+      "text": "That’s more than half my cake gone! Protect what’s left!"
+    },
+    {
+      "n": 142,
+      "id": "tipAcid",
+      "file": "tipAcid.mp3",
+      "new": false,
+      "mood": "Shocked",
+      "voice": "stress",
+      "when": "Standing in the acid for the first time",
+      "text": "You’re standing in acid! Get up on a car!"
+    },
+    {
+      "n": 46,
+      "id": "tipStay",
+      "file": "tipStay.mp3",
+      "new": false,
+      "mood": "Determined, strategic",
+      "voice": "normal",
+      "when": "Nobody has pushed the cart for a while",
+      "text": "The cart won’t push itself. Somebody grab the handle!"
+    },
+    {
+      "n": 30,
+      "id": "perfect",
+      "file": "perfect.mp3",
+      "new": false,
+      "mood": "Relieved, triumphant",
+      "voice": "normal",
+      "when": "The end, with all 7 cake tiers",
+      "text": "You had one job, and you did it."
+    },
+    {
+      "n": 10,
+      "id": "canal1",
+      "file": "canal1.mp3",
+      "new": false,
+      "mood": "Determined, strategic",
+      "voice": "normal",
+      "when": "Canal Street starts",
+      "text": "Push the cake along Canal Street. Watch the market roof."
+    },
+    {
+      "n": 11,
+      "id": "roof1",
+      "file": "roof1.mp3",
+      "new": false,
+      "mood": "Shocked",
+      "voice": "stress",
+      "when": "The giant appears on the market roof",
+      "text": "What was that noise?! A giant on the market roof. Take him down!"
+    },
+    {
+      "n": 12,
+      "id": "roof2",
+      "file": "roof2.mp3",
+      "new": false,
+      "mood": "Relieved, triumphant",
+      "voice": "normal",
+      "when": "The giant on the roof is beaten",
+      "text": "He’s down! Back to the cake and keep pushing."
+    },
+    {
+      "n": 13,
+      "id": "lift1",
+      "file": "lift1.mp3",
+      "new": false,
+      "mood": "Determined, strategic",
+      "voice": "normal",
+      "when": "The subway lift detour starts",
+      "text": "Subway lift, end of the street. Call it, and hold the button down!"
+    },
+    {
+      "n": 14,
+      "id": "canal4",
+      "file": "canal4.mp3",
+      "new": false,
+      "mood": "Relieved, triumphant",
+      "voice": "normal",
+      "when": "The lift arrives",
+      "text": "Lift’s here! Meet the cake on the platform."
+    },
+    {
+      "n": 15,
+      "id": "safe3",
+      "file": "safe3.mp3",
+      "new": false,
+      "mood": "Calm, loving",
+      "voice": "normal",
+      "when": "Running to the second safe room (the dim sum place)",
+      "text": "The dim sum place across the street. Red door. Catch your breath, then the subway."
+    },
+    {
+      "n": 16,
+      "id": "sub1",
+      "file": "sub1.mp3",
+      "new": false,
+      "mood": "Determined, strategic",
+      "voice": "normal",
+      "when": "The subway starts",
+      "text": "Down to the platform. The train is coming. Probably."
+    },
+    {
+      "n": 19,
+      "id": "sub4",
+      "file": "sub4.mp3",
+      "new": false,
+      "mood": "Panicked, urgent",
+      "voice": "stress",
+      "when": "The train is about to arrive",
+      "text": "Train! Get off the tracks!"
+    },
+    {
+      "n": 20,
+      "id": "sub5",
+      "file": "sub5.mp3",
+      "new": false,
+      "mood": "Determined, strategic",
+      "voice": "normal",
+      "when": "On the train: push the cake aboard",
+      "text": "Push the cake aboard, then fight through to the cab and drive!"
+    },
+    {
+      "n": 21,
+      "id": "train2",
+      "file": "train2.mp3",
+      "new": false,
+      "mood": "Relieved, triumphant",
+      "voice": "normal",
+      "when": "The train is driven, off to the ferry",
+      "text": "You’re driving a subway train. Of course you are. Ferry next!"
+    },
+    {
+      "n": 22,
+      "id": "ferry1",
+      "file": "ferry1.mp3",
+      "new": false,
+      "mood": "Determined, strategic",
+      "voice": "normal",
+      "when": "The ferry starts: restart the engines",
+      "text": "Dead in the water. Get below deck, west of the cabin, and restart the engines!"
+    },
+    {
+      "n": 23,
+      "id": "ferry2",
+      "file": "ferry2.mp3",
+      "new": false,
+      "mood": "Relieved, triumphant",
+      "voice": "normal",
+      "when": "The engines are running",
+      "text": "We’re moving! Keep them off the cake."
+    },
+    {
+      "n": 24,
+      "id": "ferry3",
+      "file": "ferry3.mp3",
+      "new": false,
+      "mood": "Determined, strategic",
+      "voice": "normal",
+      "when": "The horn detour starts",
+      "text": "Hit that horn! Top deck, and lean on it!"
+    },
+    {
+      "n": 26,
+      "id": "island1",
+      "file": "island1.mp3",
+      "new": false,
+      "mood": "Determined, strategic",
+      "voice": "normal",
+      "when": "Liberty Island starts",
+      "text": "Push the cake up to the fort. Lady Liberty deserves better than this."
+    },
+    {
+      "n": 29,
+      "id": "boss2",
+      "file": "boss2.mp3",
+      "new": false,
+      "mood": "Shocked",
+      "voice": "stress",
+      "when": "The Dog Father calls a hit (any time in the fight)",
+      "text": "The Don called a hit! Get out of the circle!"
+    },
+    {
+      "n": 31,
+      "id": "done1",
+      "file": "done1.mp3",
+      "new": false,
+      "mood": "Exasperated",
+      "voice": "stress",
+      "when": "The end, with cake tiers lost",
+      "text": "I asked for one thing."
+    },
+    {
+      "n": 61,
+      "id": "down1",
+      "file": "down1.mp3",
+      "new": false,
+      "mood": "Calm, loving",
+      "voice": "normal",
+      "when": "A teammate goes down (now and then); solo: you go down",
+      "text": "Get up. You promised me a first dance."
+    },
+    {
+      "n": 60,
+      "id": "last1",
+      "file": "last1.mp3",
+      "new": false,
+      "mood": "Panicked, urgent",
+      "voice": "stress",
+      "when": "Co-op: only one player is still up",
+      "text": "You’re the last one up! Get them back on their feet!"
+    },
+    {
+      "n": 62,
+      "id": "wipe1",
+      "file": "wipe1.mp3",
+      "new": false,
+      "mood": "Exasperated",
+      "voice": "stress",
+      "when": "Co-op: everyone is down (these two take turns)",
+      "text": "All of you? Really? Back to the checkpoint. Stay together this time."
+    },
+    {
+      "n": 63,
+      "id": "wipe2",
+      "file": "wipe2.mp3",
+      "new": false,
+      "mood": "Exasperated",
+      "voice": "stress",
+      "when": "Co-op: everyone is down",
+      "text": "Everyone down?! Back to the checkpoint, and look after each other."
+    },
+    {
+      "n": 64,
+      "id": "wipe3",
+      "file": "wipe3.mp3",
+      "new": false,
+      "mood": "Exasperated",
+      "voice": "stress",
+      "when": "Solo: you go down (takes turns with down1)",
+      "text": "Honey! Back to the checkpoint. Careful this time."
+    },
+    {
+      "n": 65,
+      "id": "cakeFail",
+      "file": "cakeFail.mp3",
+      "new": false,
+      "mood": "Exasperated",
+      "voice": "stress",
+      "when": "The cake is lost",
+      "text": "What do you mean they ate the cake?! Back to the checkpoint."
+    },
+    {
+      "n": 56,
+      "id": "horde1",
+      "file": "horde1.mp3",
+      "new": false,
+      "mood": "Panicked, urgent",
+      "voice": "stress",
+      "when": "A horde is coming (every 90 s at most, these three take turns)",
+      "text": "There’s a horde heading your way! Keep them off the cake!"
+    },
+    {
+      "n": 59,
+      "id": "hordeRun",
+      "file": "hordeRun.mp3",
+      "new": false,
+      "mood": "Panicked, urgent",
+      "voice": "stress",
+      "when": "A horde is coming while you run to a safe room",
+      "text": "There’s a horde heading your way! Get to the red door!"
+    },
+    {
+      "n": 44,
+      "id": "tipBots",
+      "file": "tipBots.mp3",
+      "new": false,
+      "mood": "Calm, loving",
+      "voice": "normal",
+      "when": "Solo, in the apartment, after start3 (once a game, only to that player)",
+      "text": "On your own? Add bot teammates from the pause menu."
+    },
+    {
+      "n": 48,
+      "id": "tipSpecial",
+      "file": "tipSpecial.mp3",
+      "new": false,
+      "mood": "Determined, strategic",
+      "voice": "normal",
+      "when": "Your special is charged, the first time (every guest but the Groom and Best Man) (once a game, only to that player)",
+      "text": "Your special is ready! Use it now, or keep hitting them to make it bigger."
+    },
+    {
+      "n": 52,
+      "id": "tipRevive",
+      "file": "tipRevive.mp3",
+      "new": false,
+      "mood": "Panicked, urgent",
+      "voice": "stress",
+      "when": "Co-op: a teammate goes down, the first time (once a game, only to that player)",
+      "text": "Someone’s down! Stand over them and hold the button to get them up."
+    },
+    {
+      "n": 50,
+      "id": "tipCake",
+      "file": "tipCake.mp3",
+      "new": false,
+      "mood": "Panicked, urgent",
+      "voice": "stress",
+      "when": "Hotdogs climb onto the cake, the first time (once a game, only to that player)",
+      "text": "They’re climbing the cake! Get right next to it and pull them off!"
+    }
+  ]
+}

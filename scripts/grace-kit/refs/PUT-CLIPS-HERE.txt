@@ -1,0 +1,3 @@
+Put her clips here:
+  normal.mp4 + normal.txt (exactly what she says in it)
+  stress.mp4 + stress.txt

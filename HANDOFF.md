@@ -1,140 +1,122 @@
 # Handoff: Til Death Do Us Part-y
 
-Written 2026-12-21 at about 19:30 UTC, at the end of a day of Claude cloud sessions.
-Every claim below was true then and may have moved on. Before acting on any of it,
-check the live state: `git fetch` and look at every branch and its log, open PRs and
-issues on GitHub, the `gh-pages` deploy, and anything the Groom (Jamal) has said since.
-
-The previous handoffs (Dec 16 milestone notes, Dec 19 asset review) are in git history:
-`git show 66ada22:HANDOFF.md`.
+Written 2026-12-23 at about 13:15 UTC, for a new chat that will **build Level 2**.
+Every claim below was true then and may have moved on. Check before acting: `git fetch`,
+the branches and their logs, the live `version.json`, and whatever the Groom has said since.
+(The Dec 21 handoff: `git show 548b7d7:HANDOFF.md`.)
 
 ## What this is
 
-A co-op horde game for the Groom's bachelor party on Feb 14, 2027, built on top of
-net-fps (this repo, a three.js browser FPS with peer-to-peer co-op over NET). PS1-style
-3D, zombie hotdogs, the Groom plus up to 15 friends as wedding guests. The person you
-work for is "the Groom" in every doc. He playtests everything himself and decides what
-is approved.
+A PS1-style co-op horde game (three.js) for the Groom's bachelor party on Feb 14, 2027.
+The Groom, Jamal, is who you work for: he playtests everything and decides what's approved.
+**The game is key milestones in his life, told in a funny way.** Level 1 is moving to New York.
 
-Read these, in this order; this file doesn't repeat them:
+Read, in this order:
 
-- `DESIGN.md` (root): the current design. It supersedes `INSTRUCTIONS.md` where they differ.
-  Part 1 is how to build (hard rules, testing, the GAME.md working method, order of work).
-- `PROGRESS.md` (root): milestones, where each file lives, every approved number, and what
-  is built but NOT approved.
-- `docs/level1-squad-objectives.md` (rev 41): the cart run and Franken-Mass design, now built.
-- `INSTRUCTIONS.md`: the Groom's original brief. `docs/GAME.md`: a game-dev working brief
-  (reference). `docs/core-objective-based-team-gameplay.md`: the Groom's own objectives note.
-- `git log origin/claude/m2-level1`: one commit per change, with the why in the message.
+- `PROGRESS.md`: what's built, where each file is, every number and whether he's approved it.
+  The Dec 23 entries at the bottom are the newest. It is the most reliable of these.
+- `DESIGN.md`: how to build (Part 1) and the design. **Parts are out of date**: see "What to ignore".
+- `git log`: one commit per change, with the why.
 
-## Branches and the live site
+## Where things are
 
-| Branch | What it is |
+| | |
 |---|---|
-| `claude/m2-level1` | **The game.** All current work, and the branch deploys build from. Commit here, then fast-forward `master` to it. |
-| `gh-pages` | The built site only, served at https://jrolatunji.github.io/net-fps/ . Head `ff51401` = build of `773c743`, `version.json` `5cbb796ebf6a`. Also holds `party/`, the party minigame test build: keep it on every deploy. |
-| `master` | GitHub's default branch. Since Dec 21 (the Groom's call) it holds the game: fast-forwarded to `claude/m2-level1` at `d2dbaf5`, replacing upstream net-fps. Keep it level with `claude/m2-level1` (fast-forward only); deploys still build from `claude/m2-level1`. |
-| `main` | One doc commit (`2d5304b`, the objectives note), already on `claude/m2-level1` with the same content. Nothing to bring over. |
-| `claude/m1-solo-combat` | Milestone 1 as approved (Dec 16). History only. |
-| `claude/party-the-usual` | Party minigame "The usual?" (Dec 18), test only, NOT approved. Its build is the `party/` folder on gh-pages. |
-| `prototype/nyc` | The Groom's own Dec 19 prototype: Mott Street with `?nyc=1`, Liberty and Empire State framing. Not merged; ask before using it. |
+| Working branch | `claude/random-city`. `main` and `master` (the default) are level with it |
+| Live | https://jrolatunji.github.io/net-fps/ , served from `gh-pages` (which also keeps `party/`) |
+| Publish | `scripts/release/ship.sh "what changed"`: builds, checks in a browser, publishes, pushes all three branches, waits till it's live. `DRY=1` publishes nothing |
+| Checks | `scripts/test-*.mjs` (each says what it covers at the top; run them side by side). `scripts/release/smoke.cjs`: a TV and a guest. `scripts/release/ending.cjs`: a TV, a laptop and a phone through the end of Level 1, with screenshots |
 
-Deploy (no GitHub Actions): `npm ci`, `npm run build`, copy `dist/` over a clone of
-`gh-pages` keeping `party/` and `.nojekyll`, commit "Deploy <sha>: <what>", push with
-`git -c push.negotiate=true push`. The page reloads itself when `version.json` changes.
-In this project `npm ci` and each deploy have been asked for and approved by the Groom
-case by case; ask before installing or publishing unless he has just said to.
+`npm run build` before any browser check; serve `dist/`. Playwright and Chromium are
+installed in the cloud container. `?map=7&cp=9` starts at Shub-Dogoth in city 7.
 
-## State on Dec 21
+**Permission to publish:** on Dec 23, while he was playtesting, he said fixes can go
+"straight up" (live, `main`, `master`) once they pass the tests, telling him when to reload.
+I promised to check first before publishing anything bigger. Level 2 is bigger.
 
-Milestone 1 approved. Milestone 2 (Level 1) is built and live, and keeps changing from
-the Groom's playtests; he hasn't signed it off. Milestone 3 (host plus 15 players) not
-started. What changed most recently, all live on the main link:
+## Level 2: what's agreed, and what isn't
 
-- **Cart run and Franken-Mass** (`a2283f7`, `f899337`): push the cake cart up Broadway,
-  sauce stands are the checkpoints, Sauced players lure ketchup and mustard Franks, the
-  Franken-Mass blocks the shut Canal Street gate and eats hotdogs to heal. Its health
-  (5,000 per clean player) is NOT approved. Solo has no stands and no feeders (the Groom:
-  the game isn't meant to be played solo; bots stand in for testing).
-- **Cart steering** (`7511441`): the pusher steers with movement keys or the stick; taxis
-  crash into the cart for 3 tiers of damage; phone Use cart is a tap toggle.
-- **Use cart button** (`2f952fc`, `999e713`): the only way to take the cart.
-- **Revive button and meter** (`ba8b3fa`, `5b32437`): shows only next to a downed teammate.
-- **Bots leave the cart** (`3e20fb6`): Maid of Honour and Flower Girl bots don't push
-  unless nobody else can, so the Groom can.
-- **Chest skin texture** (`773c743`): Maid of Honour, Ex-Girlfriend, Flower Girl. Texture
-  only, via `scripts/guests/atlas.py` and `scripts/guests/swap-texture.py`; models, rig and
-  animations byte-identical.
-- Earlier today: block, push, Liquid Courage and I Do removed, room code in the pause menu
-  (`6f3fbaa`); no power cut storyline, lights stay on (`32fa4bf`); Grace's new opening and
-  cart-run lines (`890dcdd`); 64 recorded Grace lines in `audio/grace` (`b2c33f6`).
-- Drinking is switched off since Dec 20: `DRINKING = false` in `js/drinks.js`.
+It's about **Hēki**, the superconducting magnet that went to the space station; he was its tech
+lead at his last job. Source he gave: https://www.wgtn.ac.nz/robinson/research/space-research/applications/heki-mission
 
-## Decisions the Groom has made (keep to them)
+**Agreed and built** (the end of Level 1, live): Shub-Dogoth's last burp sends the wedding cake into
+orbit; Grace sends everyone down the Canal Street subway to the launch pad; the train leaves; black;
+the scorecard. It still ends at "Demo over!" with "Play again".
 
-- The Flower Girl is 19, an adult: same age and proportions as the other women, adult
-  treatment. Her model already shares the Maid of Honour's rig and height.
-- Fixes to the characters' look are texture-only unless he asks for model changes.
-- No power-outage storyline, and don't lower the lighting.
-- The boss's spit is plain acid: it hurts and slows, never Sauces. The Franken-Mass eats
-  hotdogs only, never players. Rounding of Sauced counts is down, extras stay clean. With
-  2 players, one pushes the whole street.
-- He has rejected and had reverted: the PS2-style models (Dec 17), the midnight-neon look
-  (Dec 19, recoverable at `6f96807`), and the Maid of Honour first-person rework (Dec 20).
-  Don't bring these back without his ask.
-- Soundtrack is his own MP3 (`audio/titan-maw.mp3`), played whole on a loop, only during
-  fighting. No loop points.
-- Squads are out of co-op for now: one team (Dec 20).
-- Stop asking him small questions on the objectives design; settle them with sensible
-  defaults and note them as not approved (his words on Dec 21).
+**His loading design, half built:** the scorecard on the black screen is what hides the change of
+level. While it's up, New York is thrown out of memory and Level 2 loads; "Keep going" then replaces
+"Play again", and only appears when the drinks are settled and everyone's machine has loaded.
+Today New York's meshes are let go of there (`Game.ride` in `js/game.js`), but the title screen's street
+(about 15 MB, `this.block`), the textures and the models aren't, and nothing loads.
 
-## Waiting on the Groom
+**Suggested and never answered:** ask him about these before building on them.
+1. The goal is to turn on the magnet, because it's the only thing that can pull the cake back.
+   (The real one couldn't; the joke is that he turns it on anyway.)
+2. You go up as cargo, in your wedding clothes, because there are no seats.
+3. The burp also launched every hotdog it ate, and they're all over the space station.
+4. The ending: it works, and now a wedding cake is coming at you at 17,000 mph.
 
-Nothing below should be built further until he answers. Check whether he has.
+I also asked him for what really went wrong or drove him mad on the project, to turn into
+objectives. He hasn't said yet. Worth asking again: true stories are the point.
 
-1. **Milestone 2 playtest and sign-off.** `?cp=0` to `?cp=8` jump to checkpoints. Checkpoint 9
-   (at the Franken-Mass) exists in `js/level1.js` but `js/main.js` clamps the URL at 8.
-2. **Franken-Mass health** (5,000 per clean player) and the other cart-run numbers.
-3. **Weapon pick and two-route test** (Dec 17): confetti cannon or bouquet, street or
-   roofs. Numbers in `js/loadout.js` (`TEST`) and `js/level1.js` (`ROOF`, `ROOF_WAVES`).
-4. **Readable horde** (`?readable=1`, Dec 17): whether it becomes the default.
-5. **Grace's voice, round 2:** 22 new or reworded lines have text in `js/grace.js` but no
-   recording yet. He records them with the Qwen3-TTS kit and sends the MP3s; they go in
-   `audio/grace/<id>.mp3` (52 recorded now). The kit's line list already has the Dec 21
-   wording of `tipAcid`.
-6. **Bartender's drunk sway and the phone "Cheers" label:** keep or remove, now drinking is off.
-7. **Title screen sharpness** (Dec 20): last fix `d7be8be` renders the title at the screen's
-   pixels; he hasn't said whether it's sharp now. Phone frame rate at that size not measured.
-8. **GAME.md combat upgrade pick** (Dec 17): the options offered were perfect block, shove into
-   things, cork headshots, team cheers. Block, push and Liquid Courage have since been cut,
-   so two of those no longer fit; offer a fresh list if he comes back to it.
-9. **The Dec 19 asset review workbook** (`Net-FPS-Asset-Review-v2.xlsx`, shared in chat,
-   not in the repo): see the old handoff.
+**Turned down:** Mission Control, and any phone call from them. A train driver or announcer. Dancing
+hotdogs on the train. Building a new cake on Canal Street is no longer the plan (they get this one back).
+
+**True details that could be used:** it went up on a cargo ship (Cygnus NG-23, Falcon 9, Cape Canaveral,
+Sept 2025) whose engine shut down early on the way; it had an unexpected power loss in orbit; it has to
+be cold before it works, and is powered up slowly by a "flux pump"; it's the size of a small doughnut and
+sits outside the station. Hēki means egg in te reo Māori: use the names as the mission does, never as
+the joke, and don't name colleagues.
+
+**What Level 2 will need in the code:** `js/level1.js` is the only level, and the sim, paths, drawing
+and stages all read it. `setMap`/`growCity` there show how to swap the world for another on every
+machine at once; the stage list, checkpoints and sections are in the same file, what happens in
+each stage is `STAGE_STEP` in `js/director.js`. The host's city number travels in the snapshot (`d.map`).
+
+## What he likes and doesn't
+
+- **Plan first when he says so**, and don't code till he says. When he says build, build it.
+- **Every piece of on-screen text must fight for its existence.** Never say one thing twice.
+- **Dialogue:** plain and natural. He called jokey one-liners "terrible", and didn't want his own words
+  handed back verbatim either. In the end he wrote Grace's two main lines himself.
+- **No new mechanic during a fight.** It's already busy (he turned down two drinking games for it).
+- No first drafts, half-tested ideas, hidden rules, or ideas you already think are bad. Work it out
+  privately, test it, bring one good answer. Don't ask for permission he's already given.
+- Ignore the old notes on drinking entirely: he didn't like them. **The scorecard is the drinking game.**
+- Not the Dec 17 PS2-style models or the Dec 19 neon look. No two players the same character.
+- $0 on generating anything; no keys in the repo.
+
+## Waiting on
+
+- **Grace's voice:** 43 lines are silent subtitles till he records them. The kit is `scripts/grace-kit/`
+  (he has it, with his voice clips, on his own PC) and he sends back `grace-lines.zip`. Then: level them with
+  `scripts/grace-kit/level.py`, copy them to `audio/grace/<id>.mp3`, build, publish. For new lines, add them to
+  `grace-tts-lines.json` and `.csv` with the next free `n`, marked `new`, and send him the folder zipped.
+  When a line's words change, delete its old recording, so voice and subtitle never disagree.
+- **His playtest of the new ending:** do people find the subway; do the launch and the train sound
+  right (I can't hear it); is 20 s long enough to wait for stragglers.
+- **Not approved, all noted in `PROGRESS.md`:** the numbers for the random cities, the cake's damage and the
+  Caterer; the look of the newest hands; the subway's layout.
+
+## What to ignore
+
+- `DESIGN.md`: the drinking rules, the six-level table's Level 1 row, and Level 2's plan in detail
+  ("heat gremlins", the egg hatching into a beast) are older than everything above. Only his facts about the
+  project there are safe to use.
+- Stages after `demo` in `js/level1.js` (`canal` to `boss`) still run with `?cp=3` to `8`, but nothing leads
+  to them, and the plan has moved on.
 
 ## Known gaps
 
-- Nothing from these sessions was seen in a real browser or on a phone: the containers had no
-  Chromium (`npm test` = `scripts/test-m1.mjs` can't run there) and couldn't reach
-  github.io. Checks were node scripts in `scripts/` (`test-cartrun.mjs`, `test-team.mjs`,
-  `test-room.mjs` and others), `npm run test:sim`, and headless-gl frames.
-- `npm run test:sim` with a mortal bot still wipes a lot around Canal Street and the subway
-  hold; a god-mode bot gets through. The bot fights poorly, so this says little about people.
-- With block and push gone, a Corn Dog's shield only drops to cork pops and Venue Manager hits.
-- Co-op over NET is untested since Dec 16, when NET's public anchor answered "deployment not
-  found". Milestone 3 needs NET's binary codec for 16 players (snapshot sizes in the old handoff).
-- The Wiener Dog's feet still slide about 27% (gait work, Dec 17).
-
-## Outside the repo
-
-Sessions in this project kept work files in a shared project folder (`/mnt/project-files`)
-that only exists inside that project's Claude sessions: per-task working notes
-(`.task-notes/`), character sheets (`characters/`), the Grace TTS kits (`grace/tts/`,
-`grace/tts-v2/`), test probes and before/after images. Grace's script and the squad
-objectives also live as Claude Docs there. If you're outside that project, ask the Groom.
+- The DJ is the only one left with the old blocky first-person hands.
+- Sauced players often come last for damage to Shub-Dogoth on the scorecard, because their job is luring. He
+  knows; if it feels unfair, swap that red for something else.
+- With 2 players one person can owe 6 drinks in a run.
+- Not tested: a real iPhone since the zoom fix, or 16 real people at once.
 
 ## Suggested skills
 
-- `handoff` (`.claude/skills/handoff/SKILL.md`): write the next handoff. In this project,
-  save it as `HANDOFF.md` in the repo on the game branch, not in a temp folder.
-- `run`: start the game and check a change in the real app where a browser is available.
-- `code-review`: before any milestone commit or a deploy of a large change.
+- `run`: start the game and see a change working.
+- `code-review`: before publishing something as big as a level.
+- `loop`: he often asks for this himself ("/loop until…").
+- `handoff` (`.claude/skills/handoff/SKILL.md`): the next one goes here, in `HANDOFF.md`.

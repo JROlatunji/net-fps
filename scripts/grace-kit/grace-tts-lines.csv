@@ -1,0 +1,104 @@
+﻿id,file,new,voice,mood,when,text
+block1,block1.mp3,new,normal,"Determined, strategic","Out on the street, starting to push the cake","Push the cake and follow the arrows! Whoever’s pushing can’t fight, so stay close and cover them."
+sauced,sauced.mp3,new,stress,"Panicked, urgent",The cart sprays sauce over whoever's pushing,"The cart’s gone haywire! If it sprays sauce on you, you can’t push any more. Somebody clean, take over!"
+mass2,mass2.mp3,new,normal,"Determined, strategic",The Shub-Dogoth fight starts,"Got sauce on you? The hotdogs will chase you! Keep them away from that thing, eating them heals it. Everyone else, hit it!"
+massPuke,massPuke.mp3,new,stress,"Panicked, urgent",It rears up for the first time,"Oh no, it’s going to throw up! Run, get away from it!"
+massAcid,massAcid.mp3,new,normal,"Determined, strategic",Its first flood of acid,Hotdogs that run through that acid heal it even more! Grab a mustard bottle and throw it in the pool!
+massMustard,massMustard.mp3,new,normal,"Determined, strategic",The first pool turns to mustard,"Good throw! Got sauce on you? Run the hotdogs through that mustard. Everyone else, keep that thing away from it!"
+massThrow,massThrow.mp3,new,stress,"Panicked, urgent",Nobody has thrown mustard for a while,It’s still acid! Somebody throw some mustard in that pool!
+massBack,massBack.mp3,new,stress,"Panicked, urgent",It heads for the mustard pool,"It’s going back to ruin the mustard! Somebody without sauce on, get its attention!"
+massYellow,massYellow.mp3,new,normal,"Relieved, triumphant",The first hotdogs run through the mustard,"They’re covered in mustard! Get that thing to eat them! And keep them out of the acid, or they’ll turn green again."
+massRally,massRally.mp3,new,normal,"Determined, strategic",It's back up; about the orange on its health bar,See the orange bit on its health bar? It can heal that back. Keep plain hotdogs away from it till the orange runs out!
+massAlone,massAlone.mp3,new,stress,"Panicked, urgent",You're fighting it on your own,Don’t worry about the hotdogs. Just keep hitting it!
+massEyes,massEyes.mp3,new,normal,"Determined, strategic",Round 2 of the fight,"Watch its eyes! It throws up whichever way it’s looking, so run the other way!"
+massTrick,massTrick.mp3,new,normal,"Determined, strategic",Round 3 of the fight,"Careful, it’s trying to trick you! It’ll look one way, then change its mind."
+massHungry,massHungry.mp3,new,stress,"Panicked, urgent",It hasn't been fed for a while,"It’s getting hungry! Quick, get it to eat a yellow one, or it’ll start eating itself!"
+massSelf,massSelf.mp3,new,stress,Exasperated,It eats a bit of itself,"Is it eating itself?! Ugh, and that heals it! Get a yellow one to it sooner next time."
+mass3,mass3.mp3,new,stress,Exasperated,It eats a plain hotdog and heals,"It just ate a plain one, and that heals it! Keep them away till they’re yellow!"
+massDown,massDown.mp3,new,stress,"Panicked, urgent",Everyone who's Sauced is down,"Everybody with sauce on is down! Get them up, we need them to bring it the hotdogs!"
+bomber1,bomber1.mp3,new,stress,Shocked,The first Sauerkraut Bomber,"See that swollen one? It explodes into acid, even if you kill it. Hit it, then get back!"
+lasso1,lasso1.mp3,new,stress,Shocked,The first Lasso,"That one’s got a lasso! If it grabs somebody, kill it and it’ll let go!"
+wiener1,wiener1.mp3,new,stress,Shocked,The first Wiener Dog,"Wiener dog! If it jumps on somebody, get it off them!"
+tipPop,tipPop.mp3,new,normal,"Determined, strategic",Groom or Best Man: enough bubbles to pop,"You can pop the cork now! Or keep swinging for a bigger one, but too many bubbles and it blows up in your hand."
+start2_bestman,start2_bestman.mp3,new,normal,"Calm, loving","In the apartment, to whoever plays the Best Man: their special","Bryce, every hit shakes up your champagne. Pop the cork at three or more bubbles, but before eight, or the bottle blows up!"
+start2_ring,start2_ring.mp3,new,normal,"Calm, loving","In the apartment, to whoever plays the Ring Bearer: their special","Every hit powers up your ring. With four or more, it turns you invisible, and anyone standing close to you."
+start2_ex,start2_ex.mp3,new,normal,"Calm, loving","In the apartment, to whoever plays the Ex: their special","Every hit brings you closer to tears. With four or more, let out a scream, and everything in front of you freezes."
+start2_manager,start2_manager.mp3,new,normal,"Calm, loving","In the apartment, to whoever plays the Venue Manager: their special","Every hit makes you a bit angrier. With five or more, glare at them, and they’ll freeze on the spot."
+start2_crasher,start2_crasher.mp3,new,normal,"Calm, loving","In the apartment, to whoever plays the Wedding Crasher: their special","Every hit gets you another beer. With five or more, throw the bottle and it blows up."
+start2_dj,start2_dj.mp3,new,normal,"Calm, loving","In the apartment, to whoever plays the DJ: their special","Every hit turns up the bass. With five or more, drop it, and it knocks back everything around you."
+start2_groom,start2_groom.mp3,new,normal,"Calm, loving","In the apartment, to whoever plays the Groom: their special","Honey, every hit shakes up your champagne. Pop the cork at three or more bubbles, but before ten, or the bottle blows up!"
+start2_maid,start2_maid.mp3,new,normal,"Calm, loving","In the apartment, to whoever plays the Maid of Honour: their special","Every hit adds a flower to your bouquet. With three or more, throw it, and it heals everyone near where it lands."
+start2_flower,start2_flower.mp3,new,normal,"Calm, loving","In the apartment, to whoever plays the Flower Girl: their special","Every hit gets you another petal. With three or more, throw them in the air and they heal everyone around you."
+start2_bartender,start2_bartender.mp3,new,normal,"Calm, loving","In the apartment, to whoever plays the Bartender: their special","Every hit fills up your wine bottle. With three or more, drink it to heal yourself. Just don’t overdo it."
+start2_photo,start2_photo.mp3,new,normal,"Calm, loving","In the apartment, to whoever plays the Photographer: their special","Every hit gets you more film. With three or more, throw the roll at their feet and it traps them."
+start2_caterer,start2_caterer.mp3,new,normal,"Calm, loving","In the apartment, to whoever plays the Caterer: their special","Every hit gets you more mustard. With three or more, squirt the hotdogs up close, and one of them will fight for you!"
+burnt1,burnt1.mp3,new,stress,"Panicked, urgent",The first Burnt Frank,That burnt one only moves when nobody’s looking at it! Somebody keep watching it!
+rattle1,rattle1.mp3,new,stress,Shocked,"The first time a wreck rattles, before hotdogs burst out",Did you hear that rattling? They’re hiding in there! Get back!
+pounce1,pounce1.mp3,new,stress,"Panicked, urgent",The first time a hotdog crouches to jump at someone,"If one crouches down, get out of the way! It’s about to jump on you!"
+space1,space1.mp3,new,stress,Shocked,Shub-Dogoth’s last burp fires the cake into the sky,"Our cake! Oh no, it’s in space now!"
+space2,space2.mp3,new,normal,"Determined, strategic","Right after, when you can move again","Jamal, you need to go to space and get back our cake. Take the subway on Canal Street to the launch pad."
+space3,space3.mp3,new,normal,"Calm, loving","15 seconds later, nobody’s near the subway","The subway’s on Canal Street, look for the green lights. Next stop, space!"
+space4,space4.mp3,new,normal,"Determined, strategic",30 seconds after that,"Come on, astronauts, down the subway stairs! The train goes to the launch pad."
+space5,space5.mp3,new,stress,"Panicked, urgent",Every 30 seconds until someone goes down (it can repeat),"Jamal, get to the subway! Our cake’s in orbit and that rocket won’t wait!"
+space6,space6.mp3,new,normal,"Relieved, triumphant",The first person reaches the platform,"That’s the one! Hop on, it goes straight to the launch pad."
+space7,space7.mp3,new,normal,"Determined, strategic","Some are on the train, but not everyone",We’re nearly ready for launch! Everybody on the train!
+start1,start1.mp3,,normal,"Calm, loving","In the apartment, as the game starts","Hi everyone, it’s Grace! Thank you for coming to our wedding. Sorry about the boxes, we only just moved to New York."
+start2,start2.mp3,,normal,"Calm, loving","In the apartment, only heard by the Playtest character","Warm up on the boxes. A quick swing, or hold it for a big one."
+start3,start3.mp3,,normal,"Calm, loving","In the apartment, about 20 s in","Jamal’s hotdog guy made our cake, and it has to be on Liberty Island tonight. Jamal can’t be trusted with it alone, so you’re all going."
+walk1,walk1.mp3,,normal,"Calm, loving",Stepping out the front door,"That’s his cart, same corner as always. Be nice, he made the cake himself."
+intro1,intro1.mp3,,stress,Shocked,The hotdog cart moves,"Did that hotdog just move? Jamal, step away from the cart!"
+intro2,intro2.mp3,,stress,"Panicked, urgent",Hotdogs come up out of the manholes,They’re crawling out of the manholes! Get the cake out of here!
+cab1,cab1.mp3,,stress,Exasperated,A cab drives into the cake,That cab just drove into my cake! Get it out of the road!
+tier1,tier1.mp3,,stress,Exasperated,The hotdogs eat the first piece of the cake,They ate the little bride and groom! Keep them off my cake!
+safe2,safe2.mp3,,normal,"Calm, loving","After Shub-Dogoth, on the way to the laundromat (past the demo's end)","The laundromat, red door. Go and wash that sauce off."
+sauce1,sauce1.mp3,,stress,Shocked,"The cart starts rattling, just before a checkpoint","Why is the cart rattling? Keep pushing, the checkpoint’s just ahead."
+mass0,mass0.mp3,,stress,"Panicked, urgent",The street bubbles before Shub-Dogoth comes up,Why is the street bubbling? Get my cake off there!
+mass1,mass1.mp3,,stress,Shocked,Shub-Dogoth eats the cake,"No. No, no, no! It ate my cake! It ate my whole wedding cake!"
+mass1b,mass1b.mp3,,stress,Shocked,"The same, when there wasn't much cake left","No. No, no, no! That was the last of my wedding cake!"
+massMiss,massMiss.mp3,,stress,Exasperated,A mustard bottle misses the pool,"Missed! Get another bottle, and get closer to the pool!"
+massSour,massSour.mp3,,stress,Exasperated,It turns the mustard back to acid,"It turned the pool back to acid! Throw more mustard, and keep it away this time."
+massGag,massGag.mp3,,normal,"Relieved, triumphant",It eats its first yellow hotdog,It’s gagging! Keep the yellow ones coming!
+massGreen,massGreen.mp3,,stress,Exasperated,It eats a green hotdog and heals,It ate a green one! That heals it even more!
+massSick,massSick.mp3,,stress,Shocked,It gets sick for the first time,"It’s sick! Everyone, hit it now!"
+massSick2,massSick2.mp3,,stress,Shocked,It gets sick again,It’s sick again! Hit it!
+massUp,massUp.mp3,,stress,"Panicked, urgent",It's about to get back up,It’s getting up. Back off!
+massLow,massLow.mp3,,normal,"Determined, strategic",It's nearly dead,It’s nearly dead! Finish it!
+massTo0,massTo0.mp3,,stress,"Panicked, urgent","The safe corner, only heard playing with bots",Laundromat! Go to the laundromat!
+massTo1,massTo1.mp3,,stress,"Panicked, urgent","The safe corner, only heard playing with bots",Tattoo! Go to the tattoo place!
+massTo2,massTo2.mp3,,stress,"Panicked, urgent","The safe corner, only heard playing with bots",Karaoke! Go to the karaoke place!
+massTo3,massTo3.mp3,,stress,"Panicked, urgent","The safe corner, only heard playing with bots",Pizza! Go to the pizza place!
+stair1,stair1.mp3,,normal,"Determined, strategic",First sight of the Dog Father on the fort (past the demo's end),"See him on the fort balcony? That’s the Dog Father, boss of every hotdog cart in New York. North stairs, shove him off!"
+boss1,boss1.mp3,,normal,"Determined, strategic",The Dog Father fight starts (past the demo's end),He wants our cake for his family. Not tonight. Take him down!
+shield1,shield1.mp3,,normal,"Determined, strategic",The first hit a Corn Dog's shield blocks,You can’t hit through that shield. Get round behind it!
+cakeLow,cakeLow.mp3,,stress,Exasperated,More than half the cake is gone,That’s more than half my cake gone! Protect what’s left!
+tipAcid,tipAcid.mp3,,stress,Shocked,Standing in the acid for the first time,You’re standing in acid! Get up on a car!
+tipStay,tipStay.mp3,,normal,"Determined, strategic",Nobody has pushed the cart for a while,The cart won’t push itself. Somebody grab the handle!
+perfect,perfect.mp3,,normal,"Relieved, triumphant","The end, with all 7 cake tiers","You had one job, and you did it."
+canal1,canal1.mp3,,normal,"Determined, strategic",Canal Street starts,Push the cake along Canal Street. Watch the market roof.
+roof1,roof1.mp3,,stress,Shocked,The giant appears on the market roof,What was that noise?! A giant on the market roof. Take him down!
+roof2,roof2.mp3,,normal,"Relieved, triumphant",The giant on the roof is beaten,He’s down! Back to the cake and keep pushing.
+lift1,lift1.mp3,,normal,"Determined, strategic",The subway lift detour starts,"Subway lift, end of the street. Call it, and hold the button down!"
+canal4,canal4.mp3,,normal,"Relieved, triumphant",The lift arrives,Lift’s here! Meet the cake on the platform.
+safe3,safe3.mp3,,normal,"Calm, loving",Running to the second safe room (the dim sum place),"The dim sum place across the street. Red door. Catch your breath, then the subway."
+sub1,sub1.mp3,,normal,"Determined, strategic",The subway starts,Down to the platform. The train is coming. Probably.
+sub4,sub4.mp3,,stress,"Panicked, urgent",The train is about to arrive,Train! Get off the tracks!
+sub5,sub5.mp3,,normal,"Determined, strategic",On the train: push the cake aboard,"Push the cake aboard, then fight through to the cab and drive!"
+train2,train2.mp3,,normal,"Relieved, triumphant","The train is driven, off to the ferry",You’re driving a subway train. Of course you are. Ferry next!
+ferry1,ferry1.mp3,,normal,"Determined, strategic",The ferry starts: restart the engines,"Dead in the water. Get below deck, west of the cabin, and restart the engines!"
+ferry2,ferry2.mp3,,normal,"Relieved, triumphant",The engines are running,We’re moving! Keep them off the cake.
+ferry3,ferry3.mp3,,normal,"Determined, strategic",The horn detour starts,"Hit that horn! Top deck, and lean on it!"
+island1,island1.mp3,,normal,"Determined, strategic",Liberty Island starts,Push the cake up to the fort. Lady Liberty deserves better than this.
+boss2,boss2.mp3,,stress,Shocked,The Dog Father calls a hit (any time in the fight),The Don called a hit! Get out of the circle!
+done1,done1.mp3,,stress,Exasperated,"The end, with cake tiers lost",I asked for one thing.
+down1,down1.mp3,,normal,"Calm, loving",A teammate goes down (now and then); solo: you go down,Get up. You promised me a first dance.
+last1,last1.mp3,,stress,"Panicked, urgent",Co-op: only one player is still up,You’re the last one up! Get them back on their feet!
+wipe1,wipe1.mp3,,stress,Exasperated,Co-op: everyone is down (these two take turns),All of you? Really? Back to the checkpoint. Stay together this time.
+wipe2,wipe2.mp3,,stress,Exasperated,Co-op: everyone is down,"Everyone down?! Back to the checkpoint, and look after each other."
+wipe3,wipe3.mp3,,stress,Exasperated,Solo: you go down (takes turns with down1),Honey! Back to the checkpoint. Careful this time.
+cakeFail,cakeFail.mp3,,stress,Exasperated,The cake is lost,What do you mean they ate the cake?! Back to the checkpoint.
+horde1,horde1.mp3,,stress,"Panicked, urgent","A horde is coming (every 90 s at most, these three take turns)",There’s a horde heading your way! Keep them off the cake!
+hordeRun,hordeRun.mp3,,stress,"Panicked, urgent",A horde is coming while you run to a safe room,There’s a horde heading your way! Get to the red door!
+tipBots,tipBots.mp3,,normal,"Calm, loving","Solo, in the apartment, after start3 (once a game, only to that player)",On your own? Add bot teammates from the pause menu.
+tipSpecial,tipSpecial.mp3,,normal,"Determined, strategic","Your special is charged, the first time (every guest but the Groom and Best Man) (once a game, only to that player)","Your special is ready! Use it now, or keep hitting them to make it bigger."
+tipRevive,tipRevive.mp3,,stress,"Panicked, urgent","Co-op: a teammate goes down, the first time (once a game, only to that player)",Someone’s down! Stand over them and hold the button to get them up.
+tipCake,tipCake.mp3,,stress,"Panicked, urgent","Hotdogs climb onto the cake, the first time (once a game, only to that player)",They’re climbing the cake! Get right next to it and pull them off!
