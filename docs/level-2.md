@@ -106,27 +106,44 @@ You come out of the subway in front of the wrecked building, with the rocket sta
 
 ### 1. Quarantine
 
-**The trick: shout who to kill.** There's a glass wall between the two teams. A screen on your side shows three test subjects, but they're in the *other* team's crowd. Tell them what to look for, and listen for yours.
+**The trick: shout who to kill.** There's a glass wall between the two teams. A screen on your side shows three of Dr Quench's dressed-up guests, but they're in the *other* team's ward. Tell them what to look for, and listen for yours.
 
 | | |
 |---|---|
-| **The room** | Two long wards, mirrored, with glass between. Burst tanks, bent cages, red emergency light |
-| **How it goes** | Your screen shows three faces. The other team finds and kills those three, and they get crossed off. When both teams have done three screens, both doors open |
-| **Get it wrong** | Kill a dressed-up one who isn't on the list, and four more Interns come in on your side |
-| **Enemies** | Interns. About one in five is dressed up |
+| **How it goes** | You're fighting the whole time. You hear "Top hat!", cut your way through its pack and kill it, then shout one back. When both teams have got their three, new faces come up. After three goes, both doors open |
+| **Get it wrong** | Kill a dressed-up one who isn't on the list, and four more plain ones come in on your side |
 | **On screen** | `Shout who to kill` |
 | **Grace** | “You can see who they need to kill. Tell them what it's wearing.” |
 
-**The clothes** have to be easy to tell apart across a room, in the dark, by outline and not by colour: top hat, long veil, giant bow tie, flower crown, party hat, bunch of balloons.
+![What you're doing](images/level-2/quarantine/4-what-you-do.png)
 
-| Go | On the screen |
-|---|---|
-| 1 | One of each: "Top hat! Veil! Balloons!" |
-| 2 | Three, with a lot more dressed-up guests in the crowd to confuse them with |
-| 3 | 🔸 Three wearing two things each: "Top hat *and* a bow tie!" |
+**The plain ones are the fight.** They never stop coming, and there's never a wrong time to swing.
 
+**The dressed-up ones are the targets.** They never attack, even if you hit them. They walk around the ward the whole time, each in the middle of a swarming pack.
+
+![They never stand still](images/level-2/quarantine/5-always-moving.png)
+
+- **The packs are random.** They swirl round, change size, split up and mix. Come near one and some of them peel off and go for you.
+- **The gaps fill up again** from the cages, so getting halfway in and stopping gets you nowhere.
+- 🔸 **They walk slower than you run.** You can always catch one; the pack's what slows you down.
+- 🔸 **They take a few hits,** so a stray swing doesn't kill the wrong one.
+
+**The room**
+
+![Floor plan](images/level-2/quarantine/1-floor-plan.png)
+
+🔸 Two mirrored wards, about 15 × 33 m each. Each team's screen hangs on its own side of the glass, so reading it means facing the people you're shouting to. The other side only sees the back of it.
+
+**Three goes**
+
+![Three goes, each one harder](images/level-2/quarantine/3-three-goes.png)
+
+- **The clothes** have to be easy to tell apart across a room, in the dark, by outline and not by colour: top hat, long veil, giant bow tie, flower crown, party hat, bunch of balloons.
+- **Only one in the ward matches each face,** so a shout is never unclear.
+- **Finished first?** The plain ones keep coming, and you can keep shouting for the others.
 - **Nobody talking?** If one's been up for 15 seconds, Grace says it.
 - **One team's down?** They're back on their feet at their end of the ward after 10 seconds, as long as the other team's still up.
+- **Not settled: is everyone in the same room on the night?** Then they could look at each other's screens. 🔸 If so, give each player only part of the list.
 
 ### 2. The chemistry lab
 
@@ -235,7 +252,7 @@ Then lift-off, Dr Quench's last line, black, and **the scorecard**. 🔸 It coul
 | | What it is | Built from |
 |---|---|---|
 | **The Intern** | What's left of a lab assistant. Six arms, and a head split open like a flower | Frank |
-| **Test subject** | An Intern that Dr Quench has dressed for the wedding | Frank, with a hat |
+| **Test subject** | An Intern that Dr Quench has dressed for the wedding. Never attacks | Frank, with a hat |
 | **The Breakthrough** | A swollen man with hands pushing out from inside his skin. Bursts | Sauerkraut Bomber |
 | **The Control Group** | Fifty lab rats fused into one running ball. Leaps on you | Wiener Dog |
 | **Peer Review** | Tall, still, covered in eyes. Takes anyone who's alone | Burnt Frank, but it's light that stops it, not looking at it |
