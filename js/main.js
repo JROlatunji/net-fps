@@ -21,6 +21,9 @@ const BOT_ROUTE = params.get('route') ?? '';
 const HORDE = Number(params.get('horde')) || 0;
 // the readable-horde test (Dec 17, not approved): hotdogs circle, at most one swings from out of view, wind-ups are heard
 const READABLE = params.get('readable') === '1';
+// which city: a new one each game (level1.js setMap). ?map=7 for that one, ?map=0 the block laid out by hand
+// (the test bot, the frame-rate test and the checkpoints past the fight are on the block, unless told)
+const pickMap = () => (params.has('map') ? Math.max(0, Math.floor(Number(params.get('map')) || 0)) : BOT || HORDE || (CP >= 2 && CP < 9) ? 0 : 1 + Math.floor(Math.random() * 1e6));
 const CP = params.has('cp') ? Math.max(0, Math.min(9, Number(params.get('cp')) || 0)) : -1;
 
 const SETTINGS_KEY = 'net-shooter-settings';
@@ -122,11 +125,11 @@ const ui = new UI({
     saveSettings(next);
   },
   browse: async (onStatus) => (await loadNet()).browseGames(onStatus),
-  onRoomHost: () => startCoop(async () => (await loadP2p()).hostGame({ name: playerName(), char: settings.character, onStatus: toast })),
-  onRoomWatch: () => startCoop(async () => (await loadP2p()).hostGame({ observer: true, onStatus: toast })),
+  onRoomHost: () => startCoop(async () => (await loadP2p()).hostGame({ name: playerName(), char: settings.character, map: pickMap(), onStatus: toast })),
+  onRoomWatch: () => startCoop(async () => (await loadP2p()).hostGame({ observer: true, map: pickMap(), onStatus: toast })),
   onRoomJoin: (code) => startCoop(async () => (await loadP2p()).joinGame({ code, name: playerName(), char: settings.character, onStatus: toast })),
   onHost: (hostSettings) =>
-    startCoop((net) => net.hostGame({ game, settings: hostSettings, name: playerName(), char: settings.character, onStatus: toast })),
+    startCoop((net) => net.hostGame({ game, map: pickMap(), settings: hostSettings, name: playerName(), char: settings.character, onStatus: toast })),
   onJoin: (server, password) =>
     startCoop((net) => net.joinGame({ listing: server.listing, name: playerName(), char: settings.character, password, onStatus: toast })),
 });
@@ -205,7 +208,7 @@ function lockFailed() {
 
 function startSolo() {
   sound.unlock();
-  game.startSolo({ name: playerName() || guestName(settings.character), hordeTarget: HORDE, startCp: CP, readable: READABLE, char: settings.character });
+  game.startSolo({ name: playerName() || guestName(settings.character), hordeTarget: HORDE, startCp: CP, readable: READABLE, char: settings.character, map: pickMap() });
   if (game.net?.world) game.net.world.saucedFirst = params.has('sauced');
   restoreBots();
   document.getElementById('pause-mode').textContent = 'Solo';
@@ -332,7 +335,7 @@ document.addEventListener('keydown', (e) => {
 
 // The test bot: straight into solo, no pointer lock needed
 if (BOT) {
-  game.startSolo({ name: 'Test bot', bot: { route: BOT_ROUTE }, hordeTarget: HORDE, startCp: CP, readable: READABLE });
+  game.startSolo({ name: 'Test bot', bot: { route: BOT_ROUTE }, hordeTarget: HORDE, startCp: CP, readable: READABLE, map: pickMap() });
   hud.show();
   ui.hide();
   state = 'playing';

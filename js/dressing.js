@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { BOXES, MANHOLES } from './level1.js';
+import { BOXES, MANHOLES, MAP } from './level1.js';
 import { CLIMBING } from './horde.js';
 import { carriage, ferryTrim, fitted, prop } from './props.js';
 import { landmarks } from './landmarks.js';
@@ -123,6 +123,7 @@ export function dress(owner) {
   for (let i = 0; i < 3; i++) add('gift', -2.21 + i * 0.29, 0.75, 60.71, 0.27, 0.22 + i * 0.056, 0.27);
   add('chair', -2.97, 0, 60, 0.55, 0.94, 0.59, pi / 2);
   for (let i = 0; i < 3; i++) add('transom', -5.6 + i * 1.45, 1.22, 44.39, 1.32, 1.33, 0.12);
+  if (!MAP.seed) {
   for (const z of [-42.95, -41.63, -40.31, -38.99, -37.67]) add('washer', -14, 0, z, 1.02, 1.34, 1.24, pi / 2);
   for (const z of [-42.95, -41.63, -40.31]) add('dryer', -14, 1.34, z, 1.02, 1.21, 1.24, pi / 2);
   add('table', -10.6, 0, -43.08, 2.54, 0.92, 0.83);
@@ -149,6 +150,7 @@ export function dress(owner) {
     for (const t of [-1, 1]) add('lifebuoy', 400 + s * 13, 0.64, t * 6.22, 1, 1, 0.2);
   }
   owner.add(landmarks(true));
+  }
   for (const batch of batches.values()) owner.add(new T.Mesh(mergeGeometries(batch), mat));
   owner.updateDetails = (...args) => {
     for (const f of moving) f(...args);

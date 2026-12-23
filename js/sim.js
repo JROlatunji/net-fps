@@ -422,8 +422,8 @@ export function tickWorld(world, dt) {
       if (p.revive < 3) {
         // on the block: the room with the moving boxes (the Groom, Dec 22); after it, by a teammate
         if (world.dir.stage === 'block') {
-          // (in the random city that can be 160 m back: at the last sauce stand reached, if there's been one)
-          const by = MAP.seed && world.run?.stand >= 0 ? world.run.standBy : null;
+          // (in the random city that can be 160 m back: at the last checkpoint, if there's been one)
+          const by = MAP.seed ? world.run?.standBy : null;
           const at = by ? { x: by.x, y: 0, z: by.z, yaw: by.head } : CHECKPOINTS[1];
           const { x, z } = spot(at, [...world.players.keys()].indexOf(p.id));
           p.m = spawnState(x, z, at.y, at.yaw);

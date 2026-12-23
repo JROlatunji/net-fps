@@ -60,7 +60,7 @@ import {
 } from './level1.js';
 import { KIT } from './combat.js';
 import {
-  BOMBER, BOSS, BRUISER, CHASING, DUMMY, FRANK, FRANKEN, KINDS, LASSO, MASS, SHIELD, WIENER,
+  BOMBER, BOSS, BRUISER, BURNT, CHASING, DUMMY, FRANK, FRANKEN, KINDS, LASSO, MASS, SHIELD, WIENER,
   clearHorde, damageHotdog, removeHotdog, spawnHotdog,
 } from './horde.js';
 import { FRANKEN_MOVES, enough, newMass, resetSpecials } from './specials.js';
@@ -102,6 +102,14 @@ const SIZE = {
   block: [15, 60, 6], breaker: [15, 60, 6], canal: [15, 60, 6],
   subway: [12, 40, 5], hold: [25, 60, 10], train: [10, 25, 5], ferry: [15, 60, 6], island: [10, 30, 4],
 };
+// The random city's: more of them, and hardly a breather. Things burst out of
+// what's parked along the way as you pass, and Burnt Franks stalk you.
+const CITY_SIZE = [16, 60, 8];
+const CITY_SPECIALS = [BOMBER, WIENER, LASSO, WIENER];
+const AMBUSH = { share: 0.5, rattle: 16, spring: 10.6, apart: 10, n: 3 }; // (share of the wrecks and manholes with some in; m off they rattle, and burst; s apart; how many for four players)
+const STALK = { first: 26, every: 24 }; // s
+// (wiped out at the same checkpoint again: a sixth fewer of them each time, down to half)
+const mercy = (w) => (MAP.seed && w.dir.stage === 'block' ? Math.max(0.5, 1 - 0.17 * (w.run?.tries ?? 0)) : 1);
 // fewer hotdogs for a smaller party (by players in the game)
 const PARTY = [0.5, 0.5, 0.7, 0.85, 1, 1.1, 1.2];
 export const party = (world) => PARTY[world.players.size] ?? world.players.size / 5;
@@ -275,6 +283,7 @@ function enter(world, stage, { restart = false, quiet = false, room = -1, from =
     world.run = newRun(world);
     for (const p of world.players.values()) p.sauce = 0;
   }
+  d.prowl = d.sprung = d.stalkT = undefined; // (the random city's: prowl)
   d.roofWaves = 0; // (the roof route's waves fired this try: a bit each)
   setGates(world, pool(d));
   // Keep the route open for the returning runners, even when defenders
@@ -314,7 +323,8 @@ function enter(world, stage, { restart = false, quiet = false, room = -1, from =
   if (stage === 'start' || stage === 'breaker') world.cart = null;
   if (park) world.cart = { ...cart(...park, d.wait < 0), hp };
   // a wipe after the cart reached a sauce stand: back to that stand, not the apartment
-  if (stage === 'block' && restart && world.run?.stand >= 0) {
+  if (stage === 'block' && restart && world.run) world.run.tries = (world.run.tries ?? 0) + 1;
+  if (stage === 'block' && restart && world.run?.standBy) {
     d.wait = -1;
     world.run.at = world.run.standAt;
     Object.assign(world.cart, world.run.standBy, { yaw: world.run.standBy.head, live: true });
@@ -334,8 +344,8 @@ function enter(world, stage, { restart = false, quiet = false, room = -1, from =
   }
   if (stage === 'block' && !restart && !quiet) {
     world.events.push({ k: 'barriers' });
-    // the block opens: about 40 spread over the street, 15 rushing in from the north
-    for (let n = 0; n < 40; n++) {
+    // the block opens: about 40 (28 in the random city) spread over the street, 15 rushing in from the north
+    for (let n = MAP.seed ? 12 : 0; n < 40; n++) {
       let x;
       let z;
       do {
@@ -760,6 +770,7 @@ const STAGE_STEP = {
     if (d.t > 1) tell(w, 'block1');
     cartRunLines(w);
     generic(w, d, dt, up, CART_SHARE);
+    if (MAP.seed) prowl(w, d, dt, up);
     roofWaves(w, d, up);
     if (push(w, d, dt, up)) {
       for (const p of w.players.values()) p.c.pushing = false;
@@ -996,7 +1007,7 @@ export function onEvent(world, e) {
     say(world, 'massSelf');
   } else if (e.k === 'special') {
     // the first of each: what it does and what to do about it
-    const id = { [BOMBER]: 'bomber1', [LASSO]: 'lasso1', [WIENER]: 'wiener1' }[e.kind];
+    const id = { [BOMBER]: 'bomber1', [LASSO]: 'lasso1', [WIENER]: 'wiener1', [BURNT]: 'burnt1' }[e.kind];
     if (id) tell(world, id);
   } else if (e.k === 'clang') {
     tell(world, 'shield1');
@@ -1046,11 +1057,12 @@ function killAll(world, cause) {
 // lull (6 alive, 20–40 s) → steady ...; specials on their own timer.
 function generic(world, d, dt, standing, cartShare = 0) {
   const st = pool(d);
-  const size = (SIZE[st] ?? [12, 40, 5]).map((v) => Math.round(v * party(world)));
+  const city = MAP.seed && st === 'block';
+  const size = (city ? CITY_SIZE : SIZE[st] ?? [12, 40, 5]).map((v) => Math.round(v * party(world) * mercy(world)));
   if (d.cheers > 0) return; // (nobody new during a Cheers break)
   d.phaseT += dt;
   const list = SPAWNS[st];
-  if (d.phase === 'steady' && d.phaseT > 50 + (d.cycleN % 3) * 10) {
+  if (d.phase === 'steady' && d.phaseT > (city ? 26 + (d.cycleN % 3) * 6 : 50 + (d.cycleN % 3) * 10)) {
     d.phase = 'peak';
     d.phaseT = 0;
     d.cycleN++;
@@ -1068,13 +1080,44 @@ function generic(world, d, dt, standing, cartShare = 0) {
   } else if (d.phase === 'peak' && d.phaseT > 25) {
     d.phase = 'lull';
     d.phaseT = 0;
-  } else if (d.phase === 'lull' && d.phaseT > 20 + world.rand() * 0.5 * 20 && world.horde.alive <= size[0]) {
+  } else if (d.phase === 'lull' && d.phaseT > (city ? 12 : 20 + world.rand() * 0.5 * 20) && world.horde.alive <= size[0]) {
     d.phase = 'steady';
     d.phaseT = 0;
   }
   const want = d.phase === 'peak' ? size[1] : d.phase === 'lull' ? size[2] : size[0];
-  topUp(world, standing, want, d.phase === 'peak' ? 5 : 1.2, false, cartShare);
+  topUp(world, standing, want, d.phase === 'peak' ? 5 : city ? 1.6 : 1.2, false, cartShare);
   specials(world, d, dt, standing);
+}
+
+// The random city, between hordes: what's hiding in the wrecks along the way,
+// and what follows you when you're not looking
+function prowl(w, d, dt, up) {
+  d.prowl ??= new Map(CITY.ambush.flatMap((q, n) => (w.rand() < AMBUSH.share ? [[n, 0]] : [])));
+  d.sprung = (d.sprung ?? 0) - dt;
+  if (d.t > 4 && d.sprung <= 0 && d.cheers <= 0) {
+    for (const [n, rattled] of d.prowl) {
+      const q = CITY.ambush[n];
+      const near = Math.min(...up.map((p) => Math.hypot(p.m.x - q.x, p.m.z - q.z)));
+      if (!rattled && near < AMBUSH.rattle) {
+        d.prowl.set(n, 1);
+        w.events.push({ k: 'rattle', x: q.x, y: q.y, z: q.z });
+      } else if (rattled && near < AMBUSH.spring) {
+        d.prowl.delete(n);
+        d.sprung = AMBUSH.apart;
+        w.events.push({ k: 'ambush', x: q.x, y: q.y, z: q.z });
+        for (let k = Math.max(2, Math.round(AMBUSH.n * party(w))); k > 0; k--) spawnHotdog(w.horde, FRANK, { kind: 'hole', x: q.x, y: q.y, z: q.z, spread: 0.5 }, true, w.rand);
+        break;
+      }
+    }
+  }
+  d.stalkT = (d.stalkT ?? STALK.first) - dt;
+  if (d.stalkT > 0) return;
+  d.stalkT = (STALK.every * (0.8 + w.rand() * 0.5)) / mercy(w);
+  let out = 0;
+  for (let i = 0; i < w.horde.used; i++) if (w.horde.on[i] && w.horde.kind[i] === BURNT) out++;
+  if (out >= (w.players.size < 4 ? 1 : w.players.size < 8 ? 2 : 3)) return;
+  const at = pickSpawn(w, SPAWNS.block.filter((s) => s.kind === 'walk'), up);
+  if (at && spawnHotdog(w.horde, BURNT, at, true, w.rand) >= 0) w.events.push({ k: 'special', kind: BURNT });
 }
 
 // The roof route's waves (level1.js ROOF_WAVES): each once per try, when
@@ -1107,11 +1150,12 @@ const TICK_GUESS = 1 / 30;
 
 // Specials: one at a time (two during a peak), from the kinds this stage allows
 function specials(world, d, dt, standing) {
-  const kinds = SPECIALS[pool(d)];
+  const city = MAP.seed && pool(d) === 'block';
+  const kinds = city ? CITY_SPECIALS : SPECIALS[pool(d)];
   if (!kinds?.length) return;
   d.specialT -= dt;
   if (d.specialT > 0) return;
-  d.specialT = 14 + world.rand() * 10;
+  d.specialT = city ? (9 + world.rand() * 6) / mercy(world) : 14 + world.rand() * 10;
   const h = world.horde;
   let alive = 0;
   for (let i = 0; i < h.used; i++) {
@@ -1119,7 +1163,7 @@ function specials(world, d, dt, standing) {
     const k = h.kind[i];
     if (k === LASSO || k === WIENER || k === BOMBER) alive++;
   }
-  if (alive >= (d.phase === 'peak' ? 2 : 1)) return;
+  if (alive >= (d.phase === 'peak' ? 2 : 1) + (city && world.players.size > 3 ? 1 : 0)) return;
   const kind = kinds[Math.floor(world.rand() * kinds.length)];
   const at = pickSpawn(world, SPAWNS[pool(d)], standing);
   if (!at) return;
@@ -1268,9 +1312,26 @@ function push(w, d, dt, up) {
     op.m.vx = op.m.vz = 0;
   }
   // how far along the way it is
-  run.at = alongRoute(c.x, c.z).at;
+  const { at, seg } = alongRoute(c.x, c.z);
+  run.at = at;
+  // (the random city's a long way: round a corner, and a wipe starts from there)
+  if (seg > (run.corner ?? 0) && at > ROUTE[seg].s + 9) {
+    run.corner = seg;
+    run.standAt = at;
+    run.standBy = spotBy(w, at);
+    run.tries = 0;
+    w.savedCake = c.hp;
+    w.events.push({ k: 'checkpoint', cp: 1 });
+  }
   if (run.next < run.plan.length && run.at >= Math.min(CART_RUN.len, run.plan[run.next].s) - 0.05) stand(w, d, run, op);
   return run.at >= CART_RUN.len - 0.05 && run.next >= run.plan.length;
+}
+
+// The sidewalk by the cart, the nearer one that's clear
+function spotBy(w, at) {
+  const by = [routeAt(at, 5), routeAt(at, -5)].sort((a, b) => Math.hypot(a.x - w.cart.x, a.z - w.cart.z) - Math.hypot(b.x - w.cart.x, b.z - w.cart.z));
+  const { x, z, head } = by.find((q) => !cartIn(q.x, q.z, q.head)) ?? by[0];
+  return { x, z, head };
 }
 
 // Grace on the cart run: the cart rattling as the first checkpoint comes up
@@ -1292,9 +1353,8 @@ function stand(w, d, run, op) {
   run.stand = q.slot;
   run.standAt = run.at;
   // (back on the sidewalk, out of the cabs' way: the nearer one that's clear)
-  const by = [routeAt(run.at, 5), routeAt(run.at, -5)].sort((a, b) => Math.hypot(a.x - w.cart.x, a.z - w.cart.z) - Math.hypot(b.x - w.cart.x, b.z - w.cart.z));
-  const { x, z, head } = by.find((q) => !cartIn(q.x, q.z, q.head)) ?? by[0];
-  run.standBy = { x, z, head };
+  run.standBy = spotBy(w, run.at);
+  run.tries = 0;
   w.savedCake = w.cart.hp;
   d.cheers = Math.max(d.cheers, STAND_BREAK);
   w.events.push({ k: 'stand', slot: q.slot, x: w.cart.x, y: 0, z: w.cart.z });

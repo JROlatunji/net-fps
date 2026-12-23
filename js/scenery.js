@@ -11,10 +11,10 @@ import { TEAM_COLOR, tierCount } from './team.js';
 // merged per material, so the whole level is a few dozen draw calls.
 
 import * as THREE from 'three';
-import { BLOCK_CART, BOTTLES, BOXES, DECOR, GROUNDS, PICKUPS, TORCH } from './level1.js';
+import { BLOCK_CART, BOTTLES, BOXES, CITY, DECOR, GROUNDS, MAP, PICKUPS, TORCH } from './level1.js';
 import * as models from './models.js';
 import { DEATH, EMERGE } from './director.js';
-import { MASS } from './horde.js';
+import { BURNT, MASS } from './horde.js';
 import { CAST_FPS, CastActor, bakeClip, castModel, groundSpeed } from './cast.js';
 
 // kind → how it's drawn: a texture (t, tiled every s metres) or a colour (c)
@@ -34,7 +34,7 @@ const LOOK = {
   bench: { t: 'wood', s: 1 }, trainfloor: { c: '#3a3a40' }, train: { t: 'steel', s: 3 }, console: { c: '#222226' },
   seat: { c: '#c8782a' }, hull: { t: 'orange', s: 4 }, cabin: { t: 'orange', s: 4 }, deck: { t: 'deck', s: 2 },
   wheelhouse: { t: 'orange', s: 3 }, seawall: { t: 'stone', s: 3 }, stone: { t: 'stone', s: 3 },
-  parapet: { t: 'stone', s: 2 }, pedestal: { t: 'stone', s: 4 }, planter: { t: 'stone', s: 2 },
+  parapet: { t: 'stone', s: 2 }, mouth: { c: '#040406' }, pedestal: { t: 'stone', s: 4 }, planter: { t: 'stone', s: 2 },
   statue: { t: 'copper', s: 3 }, torcharm: { t: 'copper', s: 2 },
   door: { c: '#9a1c14' }, neon: { c: '#39ff7a', e: '#39ff7a' }, pick: { c: '#d9b547', e: '#3a2a08' }, booth: { t: 'plaster', s: 3 },
 };
@@ -195,12 +195,21 @@ function fallbackCake() {
 export class Scenery {
   constructor(game) {
     this.game = game;
-    this.scene = game.scene;
-    this.textures = new Map();
-    this.materials = new Map();
+    // (all of it in one group, so another map's can take its place: game.js remap)
+    this.root = new THREE.Group();
+    this.scene = this.root;
+    game.scene.add(this.root);
+    this.textures = game.levelTextures ??= new Map();
+    this.materials = game.levelMaterials ??= new Map();
     this.gated = new Map(); // gate name → [meshes]
     this.section = -1;
     this.build();
+  }
+
+  // Gone for good (the next city's is another one)
+  dispose() {
+    this.root.removeFromParent();
+    this.root.traverse((o) => o.isMesh && o.geometry.dispose());
   }
 
   texture(name) {
@@ -324,6 +333,7 @@ export class Scenery {
       });
     }
     this.wave = null; // the power coming back: { x, z, t } (powerOn)
+    if (MAP.seed) this.buildCityLamps(pole, head, poleMat);
 
     // Moving and changing things
     this.buildCart();
@@ -382,7 +392,7 @@ export class Scenery {
     const w = Math.min(8, b.max.z - b.min.z - 1);
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, w / 4), mat);
     // the face nearest the street's middle (x = 0)
-    const east = Math.abs(b.max.x) < Math.abs(b.min.x);
+    const east = b.face ? b.face > 0 : Math.abs(b.max.x) < Math.abs(b.min.x);
     mesh.position.set(east ? b.max.x + 0.03 : b.min.x - 0.03, b.min.y + 0.9, (b.min.z + b.max.z) / 2);
     mesh.rotation.y = east ? Math.PI / 2 : -Math.PI / 2;
     this.add(mesh);
@@ -657,7 +667,81 @@ export class Scenery {
     return LAMPS[1].slice(0, 5).map(([lx, , lz]) => [lx, lz, 0.15 + Math.hypot(lx - x, lz - z) / WAVE_SPEED]);
   }
 
-  updateLamps(d, time) {
+  // The random city's lamps: six lights, at whichever six are nearest, and an
+  // arrow in bulbs hung over the street at each corner the cake goes round
+  buildCityLamps(pole, head, poleMat) {
+    this.cityHeads = CITY.lamps.map(([x, y, z, lit]) => {
+      if (y > 5) {
+        const p = new THREE.Mesh(pole, poleMat);
+        p.position.set(x, 2.75, z);
+        this.add(p);
+      }
+      const hd = new THREE.Mesh(head, new THREE.MeshBasicMaterial({ color: lit ? LAMP_ON : LAMP_OFF }));
+      hd.position.set(x, y + 0.3, z);
+      return this.add(hd);
+    });
+    this.lightOn = [0, 0, 0, 0, 0, 0].map(() => ({ n: -1, k: 0 }));
+    this.bulbs = [new THREE.MeshBasicMaterial({ color: 0xffa51e, fog: false }), new THREE.MeshBasicMaterial({ color: 0x3a2508 })];
+    const back = this.game.lambert({ color: 0x16161a });
+    const bulb = new THREE.BoxGeometry(0.17, 0.17, 0.1);
+    this.arrows = CITY.arrows.map(({ x, z, yaw, right }) => {
+      const g = new THREE.Group();
+      g.position.set(x, 5.2, z);
+      g.rotation.y = yaw - Math.PI;
+      const put = (geo, mat, px, py, pz) => {
+        const m = new THREE.Mesh(geo, mat);
+        m.position.set(px, py, pz);
+        g.add(m);
+        return m;
+      };
+      put(new THREE.BoxGeometry(4.6, 1.9, 0.14), back, 0, 0, 0);
+      for (const s of [-1, 1]) put(new THREE.BoxGeometry(4.8, 0.05, 0.05), back, s * 4.6, 0.8, 0); // (wires to the buildings)
+      const lit = [];
+      // a chevron, three times over, running the way to go
+      for (let k = 0; k < 3; k++) for (const [bx, by] of [[0, 0.6], [0.3, 0.3], [0.6, 0], [0.3, -0.3], [0, -0.6]]) lit.push([put(bulb, this.bulbs[1], right * (-1.75 + k * 1.3 + bx), by, 0.1), k]);
+      this.scene.add(g);
+      return lit;
+    });
+  }
+
+  updateCityLamps(d, time, dt, dogs) {
+    for (const lit of this.arrows) for (const [m, k] of lit) m.material = this.bulbs[Math.floor(time * 4) % 4 > k ? 0 : 1];
+    if (!d.sec) return void this.lights.forEach((l) => (l.intensity = LAMP)); // (the walk-up's own)
+    const at = this.game.camera.position;
+    this.lampT = (this.lampT ?? 0) - dt;
+    if (this.lampT <= 0) {
+      this.lampT = 0.3;
+      const near = CITY.lamps.map(([x, , z, lit], n) => [lit ? Math.hypot(x - at.x, z - at.z) : 1e9, n]).sort((a, b) => a[0] - b[0]).slice(0, 6).filter(([r]) => r < 1e8).map(([, n]) => n);
+      this.wantLamps = near;
+    }
+    // (a Burnt Frank near a lamp, and it can't hold its light)
+    const burnt = [...dogs.values()].filter((o) => o.kind === BURNT);
+    const has = new Set(this.lightOn.map((o) => o.n));
+    this.lights.forEach((l, i) => {
+      const o = this.lightOn[i];
+      if (!this.wantLamps.includes(o.n)) {
+        o.k = Math.max(0, o.k - dt * 5);
+        if (o.k <= 0) {
+          const next = this.wantLamps.find((n) => !has.has(n));
+          if (next !== undefined) {
+            has.add(next);
+            o.n = next;
+            const [x, y, z] = CITY.lamps[next];
+            l.position.set(x, y, z);
+          }
+        }
+      } else o.k = Math.min(1, o.k + dt * 5);
+      if (o.n < 0) return void (l.intensity = 0);
+      const [x, , z, lit] = CITY.lamps[o.n];
+      const shy = burnt.some((b) => Math.hypot(b.x - x, b.z - z) < 13);
+      const k = shy ? flicker(time * 1.3, o.n) * 0.7 : lit === 2 && Math.sin(time * 0.9 + o.n * 1.7) > 0.2 ? flicker(time, o.n) : 1;
+      l.intensity = LAMP * o.k * k;
+      this.cityHeads[o.n].material.color.set(k > 0.5 ? LAMP_ON : LAMP_OFF);
+    });
+  }
+
+  updateLamps(d, time, dt, dogs) {
+    if (MAP.seed) return this.updateCityLamps(d, time, dt, dogs);
     const out = this.powerOut(d);
     const lamps = LAMPS[d.sec] ?? LAMPS[0];
     const heads = this.heads[d.sec];
@@ -768,8 +852,8 @@ export class Scenery {
       const late = ((n * 3) % TENTACLES) * 0.06; // (one after another)
       const k = clamp01((this.tentUp - late) / 0.9);
       const rise = smooth(k) + (up ? Math.sin(k * Math.PI) * 0.12 : 0);
-      const x = -6.2 + (12.4 * n) / (TENTACLES - 1);
-      const z = -41.5 + (n % 2 ? 0.45 : -0.45);
+      const x = CITY.at.x - 6.2 + (12.4 * n) / (TENTACLES - 1);
+      const z = CITY.at.z - 41.5 + (n % 2 ? 0.45 : -0.45);
       const fat = 0.92 + 0.16 * ((n * 7) % 5) / 4;
       _tm.makeScale(0.75 * Math.min(1, k * 3), 1, 0.75 * Math.min(1, k * 3)).setPosition(x, 0.02 + n * 0.001, z);
       this.holes.setMatrixAt(n, _tm);
@@ -798,7 +882,7 @@ export class Scenery {
     if (!d) return;
     // lights for this section
     const sec = d.st === 'franken' ? ARENA : d.sec;
-    if (sec !== this.section) {
+    if (sec !== this.section && (!MAP.seed || !d.sec)) {
       this.section = sec;
       (LAMPS[sec] ?? LAMPS[0]).forEach(([x, y, z], i) => this.lights[i].position.set(x, y, z));
     }
@@ -808,7 +892,7 @@ export class Scenery {
     }
     this.updateDetails(d, gateOn, dt, dogs);
     this.updateBlockCart(d, time);
-    this.updateLamps(d, time);
+    this.updateLamps(d, time, dt, dogs);
     // (intensity, not visible: showing or hiding a light rebuilds every shader)
     this.flame.scale.y = 1 + Math.sin(time * 11) * 0.08;
     if (this.water) this.water.material.map.offset.set(time * 0.01, time * 0.006);
@@ -868,7 +952,8 @@ export class Scenery {
       t.visible = i * 3 < tx.length;
       if (!t.visible) return;
       t.position.set(tx[i * 3] / 100, 0, tx[i * 3 + 1] / 100);
-      t.rotation.y = (tx[i * 3 + 2] > 0 ? Math.PI : 0);
+      const way = tx[i * 3 + 2]; // (1, -1: along z; 2, -2: along x)
+      t.rotation.y = Math.abs(way) > 1 ? (way > 0 ? -Math.PI / 2 : Math.PI / 2) : way > 0 ? Math.PI : 0;
     });
 
     // hazards: code, x, y, z (cm), r (cm), t, life (ms)

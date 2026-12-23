@@ -13,7 +13,7 @@ import { CAPACITY, uniqueName } from './team.js';
 import { Peer } from 'peerjs';
 import { TICK, addPlayer, applyInput, createWorld, parseInput, removePlayer, replay, spawnState, stepPlayer, tickWorld, worldEntities } from './sim.js';
 
-const PREFIX = 'tddup-party-v2-'; // (PeerJS ids are shared by every site that uses its server)
+const PREFIX = 'tddup-party-city-'; // (the random city's own: a phone on the other version would draw another map) (PeerJS ids are shared by every site that uses its server)
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // (no I or O: they read as 1 and 0)
 const MAX_PLAYERS = CAPACITY;
 const COLORS = [0x3d7bd9, 0x3dbf5a, 0xe0a526, 0x9b4dd9];
@@ -77,7 +77,7 @@ function every(ms, fn) {
 
 // `observer`: the TV at the party. It runs the game and shows it (game.js
 // observe), with no player of its own, and time stands still until there's one.
-export async function hostGame({ name, char, observer = false, onStatus = () => {} }) {
+export async function hostGame({ name, char, observer = false, map = 0, onStatus = () => {} }) {
   let peer = null;
   let code = '';
   for (let tries = 0; !peer; tries++) {
@@ -90,7 +90,7 @@ export async function hostGame({ name, char, observer = false, onStatus = () => 
   }
 
   const myId = observer ? 'tv' : 'host';
-  const world = createWorld({ seed: Math.floor(Math.random() * 2 ** 31) });
+  const world = createWorld({ seed: Math.floor(Math.random() * 2 ** 31), map });
   const roster = {};
   if (!observer) {
     roster[myId] = { name: cleanName(name, guestName(char)), color: COLORS[0], kills: 0, char: cleanChar(char) };

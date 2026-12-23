@@ -24,10 +24,10 @@ import { Flyby } from './attract.js';
 
 import * as THREE from 'three';
 import { PLAYER, STEP_DT, localSession } from './sim.js';
-import { CORNERS, FRANKEN_START, GATE_NAMES, GROUNDS, PLAYER_START, ROOMS, ROUTES, SECTION_NAMES, STAGES } from './level1.js';
+import { CORNERS, FRANKEN_START, GATE_NAMES, GROUNDS, MAP, PLAYER_START, ROOMS, ROUTES, SECTION_NAMES, STAGES, setMap } from './level1.js';
 import { ALT_NAMES, TEST as LOADOUT } from './loadout.js';
 import {
-  BRUISER, CHASING, CLIMBING, DUMMY, FRANKEN, FROZEN, HOLDING, KINDS, LEAPING, MASS, PACKED, POISONED, RECOVERING, SHAMBLING, STAGGERED, WINDING, createHorde, spawnHotdog,
+  BRUISER, BURNT, CHASING, CLIMBING, DUMMY, FRANK, FRANKEN, FROZEN, HOLDING, KINDS, LEAPING, MASS, PACKED, POISONED, RECOVERING, SHAMBLING, STAGGERED, STILL, WINDING, createHorde, kindsNow, spawnHotdog,
 } from './horde.js';
 import { clearLine, gateOn, setGates, rayWall, rollTo, snug } from './geo.js';
 import { Scenery } from './scenery.js';
@@ -49,6 +49,8 @@ const FOG = 0x1b2030; // midnight in Manhattan: blue-grey haze
 const AIR = [
   [FOG, 8, 58], [FOG, 8, 58], [FOG, 8, 58], [0x12161a, 5, 45], [0x1a2436, 10, 75], [0x1b2232, 9, 66],
 ];
+const CITY_AIR = [0x0b0e15, 5, 12]; // (the random city's streets: thicker and darker, the lamps doing the work; far has 43 added, updateAir)
+const CITY_SKY = { moon: 0.4, sky: 0.95 };
 const AIR_OUT = [0x111520, 6, 50];
 const MOON = { on: 0.7, out: 1.15 };
 const _airOut = new THREE.Color(AIR_OUT[0]);
@@ -70,6 +72,7 @@ const DOG_MODELS = {
   5: { id: 'wiener' },
   6: { id: 'bomber' },
   9: { id: 'dogfather' },
+  11: { id: 'frank', burnt: true }, // (a Frank left on the grill: BURNT)
   13: { id: 'franken' },
 };
 // The Wedding Roster hotdogs (cast.js, Dec 19). For each: its clips (walk,
@@ -199,6 +202,11 @@ const GULP = 1.375;
 const GREEN = [0.45, 1.75, 0.3]; // a hotdog that's been through the acid
 const YELLOW = [2.9, 5.2, 0.1]; // or the mustard
 const SOAKED = [null, GREEN, YELLOW]; // (by what in: horde.js soak)
+const CHARRED = [0.2, 0.15, 0.13]; // a Burnt Frank
+// The random city's Franks come at you bent double, heads jerking; down on
+// their haunches before a pounce, and flat out through it
+const hunch = (d, st, t, phase) => (st === LEAPING ? 0.75 : st === WINDING ? (d.crouch ? 0.35 : -0.1) : st === CHASING ? 0.34 + 0.07 * Math.sin(t * 11 + phase) : 0.1);
+const twitch = (t, phase) => (Math.sin(t * 1.9 + phase) > 0.72 ? 0.32 * Math.sin(t * 43 + phase) : 0.05 * Math.sin(t * 3 + phase));
 const QUEASY = [0.75, 1.25, 0.6]; // and Shub-Dogoth's, while it's sick
 // Shub-Dogoth coming up (T: s into its cutscene): dripping acid till it
 // roars, and stretched as it bursts out, squashed as it lands
@@ -214,6 +222,15 @@ const stretch = (T) => {
   return 1 - 0.28 * Math.exp(-(u - 0.75) * 7) * Math.cos((u - 0.75) * 16);
 };
 const TAU = Math.PI * 2;
+// Where a Frank's eyes are, on its head bone, as it's modelled standing
+function eyeSpots(a) {
+  const { bones, boneInverses } = a.skeleton;
+  const j = bones.findIndex((b) => b.name === 'Head');
+  if (j < 0) return null;
+  const at = new THREE.Vector3().setFromMatrixPosition(boneInverses[j].clone().invert());
+  return { j, spots: EYE.x.map((x) => new THREE.Vector3(at.x + x, at.y + EYE.y, at.z + EYE.z)) };
+}
+const EYE = { x: [-0.1, 0.13], y: 0.39, z: 0.27 };
 const LOOK_MAX = 1.15; // rad its eyes swing to the way out it's about to flood
 const ease = (t) => t * t * (3 - 2 * t);
 const clamp01 = (t) => Math.min(1, Math.max(0, t));
@@ -357,6 +374,7 @@ export class Game {
         seed: opts.seed,
         readable: opts.readable,
         char: opts.char,
+        map: opts.map,
       }),
     );
     this.readable = Boolean(opts.readable); // (the readable-horde test: wind-ups are heard)
@@ -369,6 +387,7 @@ export class Game {
   // player's inputs and hands back the world.
   startCoop(session) {
     this.leaveSession();
+    this.remap();
     this.mode = 'play';
     this.net = session;
     this.bots = session.isHost && session.world ? new BotTeam(session) : null;
@@ -431,6 +450,8 @@ export class Game {
   toMenu() {
     this.setActive(false);
     this.leaveSession();
+    setMap(0);
+    this.remap();
     document.body.classList.remove('groom', 'pop-ready', 'pop-danger');
     this.mode = 'attract';
     this.clearEffects();
@@ -515,6 +536,27 @@ export class Game {
     this.buildSkyline();
     this.city = buildBlock(this.scene);
     this.esb.visible = false;
+    this.mapN = MAP.n;
+    this.block = { scenery: this.scenery, city: this.city }; // (kept: the title screen's always on it)
+  }
+
+  // The map's another one (level1.js setMap: a random city, or back to the block): draw that
+  remap() {
+    if (this.mapN === MAP.n) return;
+    this.mapN = MAP.n;
+    if (this.scenery === this.block.scenery) this.scenery.root.visible = this.city.visible = false;
+    else {
+      this.scenery.dispose();
+      this.city.removeFromParent();
+      this.city.traverse((o) => o.isMesh && (o.geometry.dispose(), o.isInstancedMesh && o.dispose()));
+    }
+    if (MAP.seed) {
+      this.scenery = new Scenery(this);
+      this.city = buildBlock(this.scene);
+    } else {
+      ({ scenery: this.scenery, city: this.city } = this.block);
+      this.scenery.root.visible = this.city.visible = true;
+    }
   }
 
   buildSkyline() {
@@ -650,6 +692,7 @@ export class Game {
 
   drawHorde(dt) {
     const counts = new Array(DOG_KINDS).fill(0);
+    this.eyesOf = []; // (whose eyes glow: drawEyes)
     const t = Math.floor(this.time * ANIM_FPS) / ANIM_FPS; // stiff PS1 animation steps
     let shadows = 0;
     for (const [id, d] of this.dogs) {
@@ -835,6 +878,7 @@ export class Game {
         if (sink === 0) shadows = this.dogShadow(shadows, kind, c.x, c.y, c.z);
       }
     }
+    this.drawEyes();
     this.dogKinds.forEach((kind, k) => {
       if (!kind) return;
       if (kind.cast) {
@@ -852,6 +896,38 @@ export class Game {
     this.stats.alive = this.dogs.size;
   }
 
+  // In the random city's dark you see their eyes before you see them: two
+  // embers on the head as it's posed, through the fog
+  drawEyes() {
+    const eyes = this.eyes ??= (() => {
+      const m = new THREE.InstancedMesh(new THREE.OctahedronGeometry(1, 0), new THREE.MeshBasicMaterial({ fog: false }), MAX_DOGS * 2);
+      m.frustumCulled = false;
+      for (let i = 0; i < MAX_DOGS * 2; i++) m.setColorAt(i, _c.setRGB(1, 1, 1));
+      this.scene.add(m);
+      return m;
+    })();
+    let n = 0;
+    const cam = this.camera.position;
+    for (const [kind, i, d] of this.eyesOf) {
+      if (n >= MAX_DOGS * 2 - 1 || d.state === CLIMBING) continue;
+      const { crowd } = kind.cast;
+      const at = (kind.eyes ??= eyeSpots(crowd.a));
+      if (!at) break;
+      _m2.fromArray(crowd.data, (i * crowd.J + at.j) * 16);
+      const far = Math.hypot(d.x - cam.x, d.z - cam.z);
+      if (far < 4) continue; // (close to, you can see them for yourself)
+      const size = 0.034 * Math.min(1, (far - 4) / 2) * Math.max(1, Math.min(2.6, far / 9)) * (d.kind === BURNT ? 1.25 : 1);
+      for (const p of at.spots) {
+        _v.copy(p).applyMatrix4(_m2);
+        eyes.setMatrixAt(n, _m.makeScale(size, size, size).setPosition(_v));
+        eyes.setColorAt(n++, d.kind === BURNT ? _c.setRGB(1, 0.95, 0.8) : d.soak === 1 ? _c.setRGB(0.5, 1, 0.3) : _c.setRGB(1, 0.24, 0.06));
+      }
+    }
+    eyes.count = n;
+    eyes.visible = n > 0;
+    eyes.instanceMatrix.needsUpdate = eyes.instanceColor.needsUpdate = true;
+  }
+
   flashDog(id) {
     const d = this.dogs.get(id);
     if (d) d.flash = 1;
@@ -862,9 +938,18 @@ export class Game {
   // or walk (a shield's block, the boss calling for backup), then placed
   drawCastDog(kind, i, id, d, dt, t, phase) {
     if (d.kind === FRANKEN && kind.cast.clips.rear) return this.drawMass(kind, i, d, dt, t);
+    const fierce = MAP.seed && (d.kind === FRANK || d.kind === BURNT);
+    if (fierce) this.eyesOf.push([kind, i, d]);
     const c = kind.cast;
     const s = c.spec;
     const st = d.state;
+    if (st === STILL) {
+      // looked at: stopped dead, mid-stride, head on one side
+      const clip = d.clip ?? 'idle';
+      const b = c.clips[clip];
+      this.placeCast(kind, i, b, frameAt(b, d.ct ?? 0, LOOPED.has(clip)), d.x, d.y, d.z, d.yaw, 0.05, 0.16, d.flash, 1.12, CHARRED);
+      return;
+    }
     if (st === FROZEN) {
       const clip = d.clip ?? 'idle';
       const b = c.clips[clip];
@@ -879,6 +964,7 @@ export class Game {
     else if (st === HOLDING) clip = c.clips.hold ? 'hold' : 'attack';
     else if (st === RECOVERING) clip = d.clip === 'spit' || d.clip === 'devour' ? d.clip : d.clip === 'attack' || d.clip === 'wind' || d.clip === 'hold' ? 'attack' : 'idle';
     if (st !== WINDING && st !== RECOVERING) d.move = null;
+    if (st !== WINDING && st !== LEAPING) d.crouch = false;
     if (clip === 'walk' && st !== CLIMBING) {
       // paced to the ground it covers; standing still, idle; backing off, backwards
       // (the same holds against flicker as the older figures, see GAIT)
@@ -895,7 +981,7 @@ export class Game {
     } else d.mode = undefined;
     // the blow lands when the sim's does: the wind-up is paced to it, and a
     // wiener dog's pounce to its landing
-    if (clip === 'attack' && c.hit && st === WINDING) rate = c.hit / (s.windup ?? KINDS[d.kind].windup);
+    if (clip === 'attack' && c.hit && st === WINDING) rate = c.hit / (s.windup ?? kindsNow()[d.kind].windup);
     if (clip === 'attack' && st === LEAPING && s.land) rate = (s.land - c.hit) / 0.7;
     // an event's clip (a block, the boss's call) plays over idle or walking
     if (d.extra) {
@@ -935,11 +1021,12 @@ export class Game {
       d.y,
       d.z,
       d.yaw,
-      staggered ? -0.35 : woozy * 0.14 * Math.sin(t * 2.3 + phase),
-      staggered ? Math.sin(t * 9 + phase) * 0.2 : woozy * 0.34 * Math.sin(t * 3.7 + phase),
+      staggered ? -0.35 : fierce && !woozy ? hunch(d, st, t, phase) : woozy * 0.14 * Math.sin(t * 2.3 + phase),
+      staggered ? Math.sin(t * 9 + phase) * 0.2 : fierce && !woozy ? twitch(t, phase) : woozy * 0.34 * Math.sin(t * 3.7 + phase),
       d.flash,
-      id === this.giant ? 1.8 : 1,
-      SOAKED[d.soak],
+      id === this.giant ? 1.8 : d.kind === BURNT ? 1.12 : 1,
+      d.kind === BURNT ? CHARRED : SOAKED[d.soak],
+      d.crouch && st === WINDING ? 0.72 : 1,
     );
   }
 
@@ -2500,6 +2587,8 @@ export class Game {
 
     const view = net.entities();
     const d = view['d:0'];
+    if (d && (d.map ?? 0) !== MAP.seed) setMap(d.map ?? 0); // (the host's city, grown here from its number)
+    this.remap();
     this.giant = d?.giant;
     // a client keeps its gates in step with the host's, so prediction collides the same
     if (!net.isHost && d?.g) setGates(Object.fromEntries(GATE_NAMES.map((n, i) => [n, d.g[i]])));
@@ -2717,6 +2806,13 @@ export class Game {
         case 'checkpoint':
           this.hud.alert('Checkpoint', 2);
           break;
+        case 'ambush': {
+          // out of whatever it was, in bits
+          this.burstChunks(e.x, e.y + 0.3, e.z, 0, 0, 16, 5);
+          const near = Math.hypot(e.x - this.pos.x, e.z - this.pos.z);
+          if (near < 16 && !this.obs) this.shake = Math.max(this.shake, 0.32 * (1 - near / 20));
+          break;
+        }
         case 'peak':
           this.hud.alert('Horde incoming', 3);
           break;
@@ -3158,7 +3254,8 @@ export class Game {
     const a = this.air;
     const ease = 1 - Math.exp(-dt * 1.5);
     a.out += (out - a.out) * (out ? 1 - Math.exp(-dt * 4) : ease);
-    const [c, near, far] = AIR[d.sec] ?? AIR[0];
+    const city = MAP.seed && d.sec === 1;
+    const [c, near, far] = city ? CITY_AIR : AIR[d.sec] ?? AIR[0];
     this._airC.set(c).lerp(_airOut, d.sec <= 1 ? a.out : 0);
     a.c.lerp(this._airC, ease);
     a.near += ((d.sec <= 1 ? near + (AIR_OUT[1] - near) * a.out : near) - a.near) * ease;
@@ -3169,8 +3266,9 @@ export class Game {
     this.city.visible = d.sec <= 1;
     this.esb.visible = !this.city.visible;
     this.scene.fog.far = this.city.visible ? a.far + 43 : a.far;
-    this.moon.intensity = MOON.on + (MOON.out - MOON.on) * a.out;
-    this.sky.intensity = SKY.on + (SKY.out - SKY.on) * a.out;
+    a.city = (a.city ?? 0) + ((city ? 1 : 0) - (a.city ?? 0)) * ease;
+    this.moon.intensity = lerp(MOON.on + (MOON.out - MOON.on) * a.out, CITY_SKY.moon, a.city);
+    this.sky.intensity = lerp(SKY.on + (SKY.out - SKY.on) * a.out, CITY_SKY.sky, a.city);
     // the flash light and the screen flash
     if (this.flashFade > 0) {
       this.flashFade = Math.max(0, this.flashFade - dt / this.flashLife);

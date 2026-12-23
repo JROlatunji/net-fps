@@ -25,9 +25,9 @@
 
 import {
   BOMBER, BOSS, CHASING, CLIMBING, DUMMY, FRANK, FRANKEN, HOLDING, KINDS, LASSO, LEAPING, MASS, RECOVERING,
-  SHAMBLING, STAGGERED, WIENER, WINDING, removeHotdog, sees,
+  SHAMBLING, STAGGERED, WIENER, WINDING, kindsNow, removeHotdog, sees,
 } from './horde.js';
-import { CORNERS } from './level1.js';
+import { CORNERS, MAP } from './level1.js';
 import { eachBox, groundUnder } from './geo.js';
 import { pathDist } from './nav.js';
 
@@ -72,6 +72,7 @@ export const FRANKEN_MOVES = {
   // (t, max: s doubled over; more: for each yellow one past enough)
   rise: { dmg: 35, r: 5.5, warn: 1.5 }, // it comes up swinging
 };
+const quick = () => (MAP.seed ? 1.2 : 1); // (in the random city: NOT approved)
 // how many yellow hotdogs make it sick
 export const enough = (clean) => Math.max(2, Math.min(6, clean));
 export const newMass = () => ({ ph: 0, corner: 0, from: 1, round: 1, gut: 0, t: 0, face: 0, aim: -1, safe: -1, fed: 0, lash: 1.5, meal: 0, home: null, alone: false, top: Infinity, was: 0, spit: 0, back: false, jump: null, mark: null, rest: 0 });
@@ -243,11 +244,11 @@ function bomber(h, i, ctx, target, dist, sameLevel) {
   if (h.state[i] === CHASING) {
     if (target && sameLevel && dist <= KINDS[BOMBER].reach) {
       h.state[i] = WINDING;
-      h.t[i] = KINDS[BOMBER].windup;
+      h.t[i] = kindsNow()[BOMBER].windup;
       ctx.events.push({ k: 'puff', id: h.id[i] });
       return 0;
     }
-    return KINDS[BOMBER].run;
+    return kindsNow()[BOMBER].run;
   }
   return -1;
 }
@@ -686,15 +687,15 @@ function massMoves(h, i, ctx, target, dist, sameLevel) {
   }
   if (!isPlayer(target)) return 0;
   if (s.lash <= 0 && sameLevel && dist <= M.lash.r - 0.5) {
-    s.lash = M.lash.every;
+    s.lash = M.lash.every / quick();
     return wind(LASH, M.lash.windup);
   }
   if (sameLevel && dist <= 2.4) return 0;
-  if (s.ph === MASS.CHASE) return M.chase;
-  if (loose) return M.follow;
+  if (s.ph === MASS.CHASE) return M.chase * quick();
+  if (loose) return M.follow * quick();
   // it keeps to its corner: it won't follow anyone far from it
   if (Math.hypot(target.x - s.home.x, target.z - s.home.z) > M.leash + 3) return 0;
-  return KINDS[FRANKEN].run;
+  return KINDS[FRANKEN].run * quick();
 }
 
 function nearestCorner(x, z) {

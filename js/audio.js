@@ -9,7 +9,7 @@
 //
 // Where a sound is: one with a place is quieter, duller and more echoey the
 // further off it is, and comes from its side. Your own are in your head.
-import { MASS, FRANK, BRUISER, SHIELD, LASSO, WIENER, BOMBER, BOSS, DUMMY, FRANKEN } from './horde.js';
+import { MASS, FRANK, BRUISER, SHIELD, LASSO, WIENER, BOMBER, BOSS, BURNT, DUMMY, FRANKEN } from './horde.js';
 
 const PACK = 'audio/sounds.bin';
 const OTHERS = 0.55; // somebody else's blows, next to yours
@@ -39,7 +39,7 @@ export const SPECIALS = { manager: 'glare', crasher: 'grenade', photo: 'trap', d
 // The hotdogs' voices: [an attack coming, dying, wandering about]
 const THROATS = {
   [FRANK]: ['frankGo', 'frankDie', 'frankIdle'], [BRUISER]: ['bruiserGo', 'bruiserDie', 'bruiserIdle'], [SHIELD]: ['cornGo', 'cornDie', 'cornIdle'],
-  [LASSO]: ['lassoGo', 'lassoDie', 'lassoIdle'], [WIENER]: ['wienerGo', 'wienerDie', 'wienerIdle'], [BOMBER]: ['', '', 'bomberIdle'], [BOSS]: ['fatherGo', 'fatherDie', ''],
+  [LASSO]: ['lassoGo', 'lassoDie', 'lassoIdle'], [WIENER]: ['wienerGo', 'wienerDie', 'wienerIdle'], [BOMBER]: ['', '', 'bomberIdle'], [BURNT]: ['bruiserGo', 'bruiserDie', ''], [BOSS]: ['fatherGo', 'fatherDie', ''],
 };
 
 // What everything that happens sounds like. s: the sounds, s.sfx(name, level, delay);
@@ -93,6 +93,11 @@ const EVENTS = {
   slam: (s) => s.sfx('sdLand'),
   spray: (s) => s.sfx('squirt'),
   torch: (s) => s.sfx('special'),
+  // --- the random city's ---
+  shriek: (s) => (s.sfx('frankGo', 1.5, 0, 1.45), s.sfx('scream', 0.4, 0.05, 1.5)),
+  rattle: (s) => s.sfx('sauceRattle', 1.1),
+  ambush: (s) => (s.sfx('boxBreak', 1.4), s.sfx('crash', 0.5), s.sfx('frankGo', 1.4, 0.12, 1.2)),
+  still: (s) => s.sfx('sdFlinch', 0.7, 0, 1.6),
   // --- specials ---
   pop: (s, e) => s.sfx(e.fizz >= 7 ? 'popBig' : 'pop'),
   bottleBurst: (s) => s.sfx('bottleBurst'),

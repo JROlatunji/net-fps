@@ -101,6 +101,7 @@ export const LINES = {
   bomber1: ['Grace', 'See the swollen one? It bursts into acid, even when you kill it. Hit it and get clear!', 'shocked'],
   lasso1: ['Grace', 'That one’s got a lasso! If it drags someone off, kill it and they’re free.', 'shocked'],
   wiener1: ['Grace', 'Wiener dog! If it pins someone, get it off them!', 'shocked'],
+  burnt1: ['Grace', 'That burnt one only moves when you’re not looking! Somebody keep your eyes on it!', 'panicked'], // (the random city)
   shield1: ['Grace', 'You can’t hit through that shield. Get round behind it!', 'determined'], // the first hit one blocks
   // any time: going down (and in solo, a wipe), the last one up, a wipe, the cake, a horde
   down1: ['Grace', 'Get up. You promised me a first dance.', 'calm'],

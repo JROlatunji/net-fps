@@ -331,7 +331,7 @@ function interpolate(a, b, t) {
 
 // --- Hosting --------------------------------------------------------------------
 // Returns a session for the game (see Game.startCoop).
-export async function hostGame({ game, settings, name, char, onStatus }) {
+export async function hostGame({ game, settings, name, char, map = 0, onStatus }) {
   const node = await liveNode(onStatus);
   playing = true;
   try {
@@ -391,7 +391,7 @@ async function openGame({ node, game, settings, name, char, onStatus }) {
   await lobby.self.act('enlist', { name, password, char });
 
   // Authoritative state: the shared world (sim.js), the same one solo runs
-  const world = createWorld({ seed: Math.floor(Math.random() * 2 ** 31) });
+  const world = createWorld({ seed: Math.floor(Math.random() * 2 ** 31), map });
   addPlayer(world, myId, undefined, char);
   // For the F4 panel: each player's round trip to us as they measure it, and
   // whether their panel is open (see joinGame's reports); each link's attempt

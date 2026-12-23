@@ -1262,7 +1262,7 @@ function growCity(seed) {
       if (rnd() < 0.3) continue;
       const z = back ? q0 + 0.6 : q1 - 5;
       box('car', x - 0.95, x + 0.95, 0, 1.45, z, z + 4.4, { style: 0, look: pick(['car', 'van', 'sedan', 'taxi']) });
-      CITY.ambush.push({ x, z: z + (back ? 5 : -0.6), kind: 'car' });
+      CITY.ambush.push({ x, y: 1.45, z: z + 2.2 });
     }
     corner(cx, back ? q1 - 1.5 : q0 + 1.5);
     nooks.push({ x: x1 - 1.2, z: (q0 + q1) / 2 });
@@ -1332,7 +1332,7 @@ function growCity(seed) {
       let p = u;
       for (const [kind, long, h, extra] of pick(RUBBISH)) {
         heapAt(g, side, p, p + long, h, kind, extra);
-        if (kind === 'car' || kind === 'dumpster') CITY.ambush.push({ ...outSeg(g, p + long / 2, side * 3.4), kind });
+        if (kind === 'car' || kind === 'dumpster') CITY.ambush.push({ ...outSeg(g, p + long / 2, side * 5.2), y: h });
         p += long;
       }
       const [q0, q1] = [outSeg(g, u, side * 5), outSeg(g, u + 8, side * 5)];
@@ -1409,6 +1409,7 @@ function growCity(seed) {
   refill(MANHOLES, MANHOLES.filter((q) => !BOXES.some((b) => !b.gate && b.min.y < 1 && b.max.y > 0 && q.x > b.min.x - 0.7 && q.x < b.max.x + 0.7 && q.z > b.min.z - 0.7 && q.z < b.max.z + 0.7)));
   const inside = (q) => (q.x - ax) * m > 7 && q.z < az - 3; // (the arena's boarded up till the fight)
   for (const q of MANHOLES) if (!inside(q)) SPAWNS.block.push(S1('hole', q.x, q.z, 0.3));
+  for (const q of MANHOLES.slice(1)) if (!inside(q) && q.z > az - 12 && segAt(q.x, q.z) >= 0) CITY.ambush.push({ x: q.x, y: 0, z: q.z });
   for (const q of mouths) SPAWNS.block.push(S1('walk', q.x, q.z, 1));
   for (const q of nooks) SPAWNS.block.push(S1('walk', q.x, q.z, 0.8));
   const far = [...mouths, ...nooks].map((q) => ({ q, d: Math.abs(Math.hypot(q.x, q.z - 40) - 45) })).sort((p, q) => p.d - q.d)[0].q;
