@@ -99,8 +99,9 @@ export class Hud {
   // Someone's line, for a few seconds. Grace's come by phone: see grace().
   // key: the line's recording, if it has one (game.js sets this.voice to
   // play it: js/audio.js voice())
-  say(who, text, mood, key) {
-    if (who === 'Grace') return this.grace(text, mood, key);
+  // cut: it can't wait (grace.js RIGHT_NOW), whatever she's in the middle of
+  say(who, text, mood, key, cut = false) {
+    if (who === 'Grace') return this.grace(text, mood, key, cut);
     this.hangUp(); // (her call closes while someone else talks; a line of hers that's waiting still comes)
     this.subtitle(`${who}:`, text, true, Math.max(3000, text.length * 65));
     if (key) this.voice?.(key);
@@ -123,20 +124,19 @@ export class Hud {
   // Grace on the phone: her portrait for the mood in a small panel (top
   // right; smaller on a phone or a small window), the line as a subtitle, gone again once it's read. One
   // call at a time: a line that comes while she's still mid-sentence waits
-  // (only the newest), unless it's urgent (panicked or shocked), which cuts in
-  // over anything but another urgent line.
-  grace(text, mood = 'calm', key) {
+  // (only the newest), unless it can't, which cuts in. (The host spaces them
+  // out already: director.js talk.)
+  grace(text, mood = 'calm', key, cut = false) {
     if (!MOODS.includes(mood)) mood = 'calm';
     const now = performance.now();
-    const urgent = mood === 'panicked' || mood === 'shocked';
-    if (now < this.callBusy && (!urgent || this.callUrgent)) {
+    if (now < this.callBusy && !cut) {
       this.callNext = [text, mood, key];
       this.waitForCall(now);
       return;
     }
     const ms = readTime(text);
     this.callBusy = now + Math.min(ms, 1400 + text.length * 35);
-    this.callUrgent = urgent;
+    if (cut) this.callNext = null; // (what was waiting was about a moment ago)
     if (this.callNext) this.waitForCall(now);
     const [tag, tone] = TAGS[mood];
     const c = this.$call;
@@ -180,6 +180,11 @@ export class Hud {
       clearTimeout(this.subTimer);
       this.subTimer = setTimeout(() => this.$sub.classList.add('hidden'), left);
     });
+  }
+
+  // Is she in the middle of something?
+  get talking() {
+    return performance.now() < (this.callBusy ?? 0) || Boolean(this.callNext);
   }
 
   waitForCall(now) {

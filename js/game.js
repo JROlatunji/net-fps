@@ -2644,6 +2644,7 @@ export class Game {
   // this player only (js/grace.js TIPS)
   tip(id) {
     if (!id || this.tips?.has(id) || this.explore || this.bot || this.obs) return;
+    if (this.hud.talking && id !== 'tipBots') return; // (once she's free, if it's still so: these are asked for every frame)
     const line = LINES[id];
     if (!line) return;
     this.tips?.add(id);
@@ -2787,7 +2788,7 @@ export class Game {
                 key = 'start2_' + role;
               } else text = text.replace(/\bE\b/g, 'Attack');
             } else if (this.obs) text = text.replace(/\bE\b/g, 'Attack'); // (the TV: as every guest hears it)
-            this.hud.say(line[0], text, line[2], key);
+            this.hud.say(line[0], text, line[2], key, Boolean(e.cut));
             if (e.id === 'start3' && this.net.solo) this.tip('tipBots');
           }
           break;

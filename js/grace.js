@@ -4,7 +4,8 @@
 // the Groom and Grace to rewrite. The director (director.js) fires them by id
 // for everyone in the game; hud.js shows them. A line earns its place by
 // saying what the screen doesn't: a rule, a warning, a way to go, or a joke
-// (the Groom's rule, Dec 22). Any line with "hotdog" in it is
+// (the Groom's rule, Dec 22). She talks the way she'd talk to friends on the phone:
+// "got sauce on you", never "Sauced"; and what she says to do has to be what works (Dec 23). Any line with "hotdog" in it is
 // a sip (drinks.js), so the words matter.
 //
 // Her voice: a recording at audio/grace/<id>.mp3 (or .m4a, .wav) plays with
@@ -34,7 +35,7 @@ export const LINES = {
   gift: ['Cart guy', 'Three tiers of hotdogs. My wedding gift!'],
   perfect: ['Grace', 'You had one job, and you did it.', 'relieved'],
   // the block
-  block1: ['Grace', 'Push the cake up the street. Whoever’s pushing can’t fight, so cover them!', 'determined'],
+  block1: ['Grace', 'Push the cake and follow the arrows! Whoever’s pushing can’t fight, so stay close and cover them.', 'determined'],
   cab1: ['Grace', 'That cab just drove into my cake! Get it out of the road!', 'angry'], // a cab hits the cart (now and then)
   tier1: ['Grace', 'They ate the little bride and groom! Keep them off my cake!', 'angry'], // the first piece gone: the couple on top
   jay: ['Cabbie', 'JAYWALKER!'],
@@ -42,33 +43,33 @@ export const LINES = {
   // the cart run and Shub-Dogoth (Dec 21): fired by the director at the
   // points named here; each teaches a rule just before it matters
   sauce1: ['Grace', 'Why is the cart rattling? Keep pushing, the checkpoint’s just ahead.', 'shocked'], // nearing the first sauce checkpoint. (Being Sauced is the cart malfunctioning: the Groom, Dec 22)
-  sauced: ['Grace', 'The cart’s malfunctioning! Whoever it just hit can’t push any more. Someone clean, take over!', 'panicked'], // the first player Sauced in a run
+  sauced: ['Grace', 'The cart’s gone haywire! If it sprays sauce on you, you can’t push any more. Somebody clean, take over!', 'panicked'], // the first player Sauced in a run
   mass0: ['Grace', 'Why is the street bubbling? Get my cake off there!', 'panicked'], // Shub-Dogoth's cutscene: the acid opens up, before anything's come out of it
   mass1: ['Grace', 'No. No, no, no! It ate my cake! It ate my whole wedding cake!', 'shocked'], // it's thrown the cart away and swallowed the cake
   mass1b: ['Grace', 'No. No, no, no! That was the last of my wedding cake!', 'shocked'], // the same, when there wasn't much left of it
-  mass2: ['Grace', 'Now they’re chasing the sauce! Sauced, lead them away, it heals by eating them! Everyone clean, hit it in the gut!', 'determined'], // the fight starts, and sauce draws hotdogs from here on (the Groom, Dec 22)
-  massPuke: ['Grace', 'Oh no. It’s going to be sick! Get off that corner!', 'panicked'], // the first time it rears up
-  massAcid: ['Grace', 'Acid’s good for it! Keep the hotdogs out. Grab a mustard bottle and throw it in that pool!', 'determined'], // the first flood
-  massMustard: ['Grace', 'Mustard makes it sick! Sauced, drag your hotdogs through the yellow. Everyone clean, lure it away from that pool!', 'determined'], // the first pool turned to mustard
-  massThrow: ['Grace', 'That pool’s still green! Somebody throw some mustard in it!', 'panicked'], // 20 s of acid and nobody's turned any
+  mass2: ['Grace', 'Got sauce on you? The hotdogs will chase you! Keep them away from that thing, eating them heals it. Everyone else, hit it!', 'determined'], // the fight starts, and sauce draws hotdogs from here on (the Groom, Dec 22)
+  massPuke: ['Grace', 'Oh no, it’s going to throw up! Run, get away from it!', 'panicked'], // the first time it rears up
+  massAcid: ['Grace', 'Hotdogs that run through that acid heal it even more! Grab a mustard bottle and throw it in the pool!', 'determined'], // the first flood
+  massMustard: ['Grace', 'Good throw! Got sauce on you? Run the hotdogs through that mustard. Everyone else, keep that thing away from it!', 'determined'], // the first pool turned to mustard
+  massThrow: ['Grace', 'It’s still acid! Somebody throw some mustard in that pool!', 'panicked'], // 20 s of acid and nobody's turned any
   massMiss: ['Grace', 'Missed! Get another bottle, and get closer to the pool!', 'angry'], // a bottle breaks on the road (now and then)
-  massBack: ['Grace', 'It’s going back to the mustard! Somebody clean, get its attention!', 'panicked'], // nobody clean near it: it's off to turn a pool back
+  massBack: ['Grace', 'It’s going back to ruin the mustard! Somebody without sauce on, get its attention!', 'panicked'], // nobody clean near it: it's off to turn a pool back
   massSour: ['Grace', 'It turned the pool back to acid! Throw more mustard, and keep it away this time.', 'angry'], // it got to one
-  massYellow: ['Grace', 'They’re yellow! Run them into its mouth! Green pools turn them back, so mustard those too!', 'relieved'], // the first hotdogs through the mustard
+  massYellow: ['Grace', 'They’re covered in mustard! Get that thing to eat them! And keep them out of the acid, or they’ll turn green again.', 'relieved'], // the first hotdogs through the mustard
   massGag: ['Grace', 'It’s gagging! Keep the yellow ones coming!', 'relieved'], // it eats its first yellow one
   massGreen: ['Grace', 'It ate a green one! That heals it even more!', 'angry'], // it eats one that's been through the acid (now and then)
   massSick: ['Grace', 'It’s sick! Everyone, hit it now!', 'shocked'], // it doubles over, the first time
   massSick2: ['Grace', 'It’s sick again! Hit it!', 'shocked'], // and after that
   massUp: ['Grace', 'It’s getting up. Back off!', 'panicked'], // the first time it’s about to come up swinging
-  massRally: ['Grace', 'See the orange on its health? That’s how much it can heal back. Starve it till the orange runs out!', 'determined'], // it's up again, the first time
+  massRally: ['Grace', 'See the orange bit on its health bar? It can heal that back. Keep plain hotdogs away from it till the orange runs out!', 'determined'], // it's up again, the first time
   massLow: ['Grace', 'It’s nearly dead! Finish it!', 'determined'], // under a fifth of its health
-  massAlone: ['Grace', 'You’re all on your own? Then just keep hitting it!', 'panicked'], // solo, or nobody clean, or nobody Sauced
-  massEyes: ['Grace', 'It floods the way it’s looking. If you can see its face, shout the other corner!', 'determined'], // round 2, before it rears up
-  massTrick: ['Grace', 'It’s learning. Don’t trust the first look!', 'determined'], // round 3: its eyes change their minds
-  massHungry: ['Grace', 'It’s starving! Feed it something yellow, or it’ll find its own dinner!', 'panicked'], // about 10 s before it eats a bit of itself
-  massSelf: ['Grace', 'It’s eating itself?! And it’s healing! Feed it yellow next time!', 'angry'], // it wasn't fed in time
-  mass3: ['Grace', 'That one wasn’t yellow! It’s healing. Sauced, keep them back!', 'angry'], // it eats a plain hotdog (now and then)
-  massDown: ['Grace', 'All our Sauced are down! Get them up, or nobody can feed it.', 'panicked'], // all the Sauced are down during the fight
+  massAlone: ['Grace', 'Don’t worry about the hotdogs. Just keep hitting it!', 'panicked'], // solo, or nobody clean, or nobody Sauced
+  massEyes: ['Grace', 'Watch its eyes! It throws up whichever way it’s looking, so run the other way!', 'determined'], // round 2, before it rears up
+  massTrick: ['Grace', 'Careful, it’s trying to trick you! It’ll look one way, then change its mind.', 'determined'], // round 3: its eyes change their minds
+  massHungry: ['Grace', 'It’s getting hungry! Quick, get it to eat a yellow one, or it’ll start eating itself!', 'panicked'], // about 10 s before it eats a bit of itself
+  massSelf: ['Grace', 'Is it eating itself?! Ugh, and that heals it! Get a yellow one to it sooner next time.', 'angry'], // it wasn't fed in time
+  mass3: ['Grace', 'It just ate a plain one, and that heals it! Keep them away till they’re yellow!', 'angry'], // it eats a plain hotdog (now and then)
+  massDown: ['Grace', 'Everybody with sauce on is down! Get them up, we need them to bring it the hotdogs!', 'panicked'], // all the Sauced are down during the fight
   // the safe corner, only when everyone clean is a bot (playtesting alone); by level1.js CORNERS
   massTo0: ['Grace', 'Laundromat! Go to the laundromat!', 'panicked'],
   massTo1: ['Grace', 'Tattoo! Go to the tattoo place!', 'panicked'],
@@ -98,10 +99,12 @@ export const LINES = {
   boss2: ['Grace', "The Don called a hit! Get out of the circle!", 'shocked'],
   done1: ['Grace', 'I asked for one thing.', 'angry'],
   // the first of each kind that has a trick to it
-  bomber1: ['Grace', 'See the swollen one? It bursts into acid, even when you kill it. Hit it and get clear!', 'shocked'],
-  lasso1: ['Grace', 'That one’s got a lasso! If it drags someone off, kill it and they’re free.', 'shocked'],
-  wiener1: ['Grace', 'Wiener dog! If it pins someone, get it off them!', 'shocked'],
-  burnt1: ['Grace', 'That burnt one only moves when you’re not looking! Somebody keep your eyes on it!', 'panicked'], // (the random city)
+  bomber1: ['Grace', 'See that swollen one? It explodes into acid, even if you kill it. Hit it, then get back!', 'shocked'],
+  lasso1: ['Grace', 'That one’s got a lasso! If it grabs somebody, kill it and it’ll let go!', 'shocked'],
+  wiener1: ['Grace', 'Wiener dog! If it jumps on somebody, get it off them!', 'shocked'],
+  burnt1: ['Grace', 'That burnt one only moves when nobody’s looking at it! Somebody keep watching it!', 'panicked'], // (the random city)
+  rattle1: ['Grace', 'Did you hear that rattling? They’re hiding in there! Get back!', 'shocked'], // the random city: the first wreck with some in it
+  pounce1: ['Grace', 'If one crouches down, get out of the way! It’s about to jump on you!', 'panicked'], // the first Frank to pounce
   shield1: ['Grace', 'You can’t hit through that shield. Get round behind it!', 'determined'], // the first hit one blocks
   // any time: going down (and in solo, a wipe), the last one up, a wipe, the cake, a horde
   down1: ['Grace', 'Get up. You promised me a first dance.', 'calm'],
@@ -115,21 +118,36 @@ export const LINES = {
   hordeRun: ['Grace', 'There’s a horde heading your way! Get to the red door!', 'panicked'],
 };
 
+// About how long she takes over a line (s): her high-stress voice is slower
+export const lineTime = (id) => {
+  const [, text, mood] = LINES[id] ?? [];
+  if (!text) return 0;
+  if (id === 'start2') return 7.5; // (each guest's own: START2)
+  return 0.4 + text.length * (['panicked', 'shocked', 'angry'].includes(mood) ? 0.077 : 0.062);
+};
+
+// The ones that can't wait: she drops whatever she's saying. Everything else
+// waits till she's done, and is only said if it's still so (director.js talk)
+export const RIGHT_NOW = new Set([
+  'walk1', 'cart1', 'intro1', 'intro2', 'reply', 'gift', 'sauced', 'last1', 'wipe1', 'wipe2', 'wipe3', 'cakeFail',
+  'mass0', 'mass1', 'mass1b', 'massPuke', 'massSick', 'massSick2', 'massUp', 'mass4', 'sub4', 'boss2', 'done1', 'perfect',
+]);
+
 // How each guest's special works, said to each player for their own guest in
 // place of start2 (game.js picks it; the recording is start2_<guest>)
 export const START2 = {
-  groom: 'Honey, swing that bottle to shake up bubbles. Pop the cork at three or more, before ten or it bursts!',
-  bestman: 'Bryce, swing the bottle to shake up bubbles. Pop it at three or more, before eight or it bursts!',
-  maid: 'Hit them to grow your blooms. At three or more, toss the bouquet and it heals whoever it lands near.',
-  flower: 'Hit them to fill your petals. At three or more, a petal burst heals everyone around you.',
-  ring: 'Hit them to build your magic. At four or more, the ring hides you and whoever’s beside you.',
-  bartender: 'Hit them to fill your wine. At three or more, skull the bottle to heal yourself.',
-  ex: 'Hit them to build your tears. At four or more, scream and stun everything in front of you.',
-  manager: 'Hit them to build your glare. At five or more, glare and freeze everything in front of you.',
-  crasher: 'Hit them to fill your beer. At five or more, throw the bottle and blow them apart.',
-  photo: 'Hit them to build your film. At three or more, throw a reel that traps them where they stand.',
-  caterer: 'Hit them to fill your mustard. At three or more, squirt a long line of it at them.',
-  dj: 'Hit them to build your bass. At five or more, drop the bass and knock everything back.',
+  groom: 'Honey, every hit shakes up your champagne. Pop the cork at three or more bubbles, but before ten, or the bottle blows up!',
+  bestman: 'Bryce, every hit shakes up your champagne. Pop the cork at three or more bubbles, but before eight, or the bottle blows up!',
+  maid: 'Every hit adds a flower to your bouquet. With three or more, throw it, and it heals everyone near where it lands.',
+  flower: 'Every hit gets you another petal. With three or more, throw them in the air and they heal everyone around you.',
+  ring: 'Every hit powers up your ring. With four or more, it turns you invisible, and anyone standing close to you.',
+  bartender: 'Every hit fills up your wine bottle. With three or more, drink it to heal yourself. Just don’t overdo it.',
+  ex: 'Every hit brings you closer to tears. With four or more, let out a scream, and everything in front of you freezes.',
+  manager: 'Every hit makes you a bit angrier. With five or more, glare at them, and they’ll freeze on the spot.',
+  crasher: 'Every hit gets you another beer. With five or more, throw the bottle and it blows up.',
+  photo: 'Every hit gets you more film. With three or more, throw the roll at their feet and it traps them.',
+  caterer: 'Every hit gets you more mustard. With three or more, spray it all over everything in front of you.',
+  dj: 'Every hit turns up the bass. With five or more, drop it, and it knocks back everything around you.',
 };
 
 // Tips: how the game works, each said once a game, to the one player it's
@@ -137,7 +155,7 @@ export const START2 = {
 export const TIPS = {
   tipBots: ['Grace', 'On your own? Add bot teammates from the pause menu.', 'calm'],
   tipSpecial: ['Grace', 'Your special is ready! Use it now, or keep hitting them to make it bigger.', 'determined'],
-  tipPop: ['Grace', 'Bubbles are up! Pop it now, or shake it more. Overfill it and it blows up in your hand!', 'determined'],
+  tipPop: ['Grace', 'You can pop the cork now! Or keep swinging for a bigger one, but too many bubbles and it blows up in your hand.', 'determined'],
   tipRevive: ['Grace', 'Someone’s down! Stand over them and hold the button to get them up.', 'panicked'],
   tipCake: ['Grace', 'They’re climbing the cake! Get right next to it and pull them off!', 'panicked'],
   tipAcid: ['Grace', 'You’re standing in acid! Get up on a car!', 'shocked'], // first time Shub-Dogoth's flood burns this player

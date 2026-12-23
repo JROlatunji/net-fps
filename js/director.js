@@ -65,7 +65,7 @@ import {
 } from './horde.js';
 import { FRANKEN_MOVES, enough, newMass, resetSpecials } from './specials.js';
 import { DRINKING, drink } from './drinks.js';
-import { saysHotdog, JOB_LINES } from './grace.js';
+import { JOB_LINES, RIGHT_NOW, lineTime, saysHotdog } from './grace.js';
 import { clearLine, eachBox, solidAt } from './geo.js';
 
 // the walk-up's front wall is at z 44.15: out of the building is north of this
@@ -170,6 +170,7 @@ export function createDirector(world, { startCp = -1, test = 0 } = {}) {
     said: new Set(),
     told: new Set(),
     lastSay: {},
+    lines: [], // what Grace is waiting to say (talk)
     phase: 'steady',
     phaseT: 0,
     cycleN: 0,
@@ -213,23 +214,92 @@ export function restartDirector(world, cp) {
   enter(world, CHECKPOINTS[cp].stage, { restart: true });
 }
 
-const say = (world, id) => {
-  world.events.push({ k: 'say', id });
-  world.dir.lastSay[id] = world.time;
-  world.dir.lastLine = world.time;
-  if (saysHotdog(id)) drink(world, null, 'sip', 'hotdog');
+// What somebody says goes out as an event for everyone. Grace is on one phone
+// line, so it's one thing at a time: what can't wait cuts in (grace.js
+// RIGHT_NOW), the rest waits its turn in d.lines, and is only said if it's
+// still true by then (STILL) and not long after (`fresh` s). One that's cut
+// off or goes stale unsaid can come up again: `undo` forgets it was ever said.
+const speak = (world, l) => {
+  const d = world.dir;
+  world.events.push({ k: 'say', id: l.id, ...(RIGHT_NOW.has(l.id) ? { cut: 1 } : {}) });
+  d.lastSay[l.id] = world.time;
+  d.talking = l;
+  d.talkFrom = world.time;
+  d.talkTill = world.time + lineTime(l.id);
+  if (saysHotdog(l.id)) drink(world, null, 'sip', 'hotdog');
+};
+const talking = (world) => world.time < (world.dir.talkTill ?? 0) || world.dir.lines.length > 0;
+const say = (world, id, undo = null) => {
+  const d = world.dir;
+  const l = { id, undo, at: world.time, stage: d.stage };
+  if (d.lines.some((o) => o.id === id)) return;
+  if (STILL[id] && !STILL[id](world, l)) return void undo?.(); // (not so any more, or not yet)
+  if (RIGHT_NOW.has(id)) {
+    // (what she was halfway through explaining, she comes back to)
+    const was = d.talking;
+    if (was && was.undo && STILL[was.id] && world.time < d.talkTill - 1) d.lines.unshift({ ...was, at: world.time });
+    return speak(world, l);
+  }
+  if (!talking(world)) return speak(world, l);
+  d.lines.push(l);
+};
+// Each tick: the next thing waiting, once she's free
+function talk(world) {
+  const d = world.dir;
+  const stale = (l) => l.stage !== d.stage || world.time - l.at > (STILL[l.id] ? 25 : 4) || (STILL[l.id] && !STILL[l.id](world, l));
+  d.lines = d.lines.filter((l) => {
+    if (!stale(l)) return true;
+    l.undo?.();
+    return false;
+  });
+  if (world.time < (d.talkTill ?? 0) + 0.3 || !d.lines.length) return;
+  speak(world, d.lines.shift());
+}
+const alive = (world, kind) => {
+  const h = world.horde;
+  for (let i = 0; i < h.used; i++) if (h.on[i] && h.kind[i] === kind) return true;
+  return false;
+};
+const soaked = (world, what) => {
+  const h = world.horde;
+  for (let i = 0; i < h.used; i++) if (h.on[i] && h.pois[i] > 0 && h.soak[i] === what) return true;
+  return false;
+};
+const pooled = (world, k) => world.hazards.some((z) => z.k === k && (z.flood || k === 'mustard') && z.t > 1);
+const phased = (...list) => (w) => list.includes(w.horde.mass?.ph);
+// Is what a waiting line says still so? (None here: it's a remark, worth
+// saying for 4 s and not after.)
+const STILL = {
+  block1: () => true,
+  tier1: (w, l) => w.time - l.at < 7,
+  cakeLow: () => true,
+  sauce1: (w) => w.run && w.run.next === 0,
+  bomber1: (w) => alive(w, BOMBER), lasso1: (w) => alive(w, LASSO), wiener1: (w) => alive(w, WIENER),
+  burnt1: (w) => alive(w, BURNT), shield1: (w) => alive(w, SHIELD),
+  rattle1: (w, l) => w.time - l.at < 5, pounce1: () => true, horde1: (w) => w.dir.phase === 'peak',
+  mass2: phased(MASS.BRAWL),
+  massAcid: (w) => pooled(w, 'acid') && !pooled(w, 'mustard'),
+  massMustard: (w) => pooled(w, 'mustard'),
+  massYellow: (w) => soaked(w, 2) && phased(MASS.CHASE, MASS.HUNGRY)(w),
+  massThrow: (w) => pooled(w, 'acid') && !pooled(w, 'mustard'),
+  massBack: (w) => Boolean(w.horde.mass?.back),
+  massRally: phased(MASS.BRAWL), massEyes: phased(MASS.BRAWL), massTrick: phased(MASS.BRAWL),
+  massHungry: phased(MASS.HUNGRY), massLow: () => true, massAlone: () => true,
+  massDown: (w) => ![...w.players.values()].some((p) => p.sauce && !p.c.down),
 };
 // a line once a game: story, and anything a retry doesn't need again
 const tell = (world, id) => {
-  if (world.dir.told.has(id)) return;
-  world.dir.told.add(id);
-  say(world, id);
+  const { told } = world.dir;
+  if (told.has(id)) return;
+  told.add(id);
+  say(world, id, () => told.delete(id));
 };
 // a line once per attempt at a stage (restarts say it again)
 const once = (world, id) => {
-  if (world.dir.said.has(id)) return;
-  world.dir.said.add(id);
-  say(world, id);
+  const { said } = world.dir;
+  if (said.has(id)) return;
+  said.add(id);
+  say(world, id, () => said.delete(id));
 };
 
 function cheers(world) {
@@ -260,6 +330,7 @@ function enter(world, stage, { restart = false, quiet = false, room = -1, from =
   const hp = restart ? (world.savedCake ?? CART.hp) : (world.cart?.hp ?? CART.hp);
   d.stage = stage;
   d.t = 0;
+  if (restart) d.lines.length = 0;
   d.room = room;
   d.from = from;
   d.after = after;
@@ -649,6 +720,7 @@ export function stepDirector(world, dt) {
   const d = world.dir;
   d.t += dt;
   if (d.explore) return;
+  talk(world);
   // before the push, the stands follow the party's size
   if (STAIRS_SHUT.has(d.stage)) world.run = newRun(world);
   standGates(world);
@@ -965,13 +1037,13 @@ export function onEvent(world, e) {
     // (a wipe on the way to the laundromat now starts there, not at Shub-Dogoth again)
     world.checkpoint = CP_OF.breaker;
   } else if (e.k === 'healed' && d.stage === 'franken') {
-    // (now and then, not every bite, and never over anything else)
-    const quiet = world.time - (d.lastLine ?? -99) > 5;
+    // (now and then, not every bite, never over anything else, nor before she's told you about the mustard)
+    const quiet = !talking(world);
     if (e.green) {
       if (quiet && world.time - (d.lastSay.massGreen ?? -99) > 25) say(world, 'massGreen');
       return;
     }
-    if (quiet && world.time - (d.lastSay.mass3 ?? -99) > 45 && [MASS.BRAWL, MASS.HUNGRY].includes(world.horde.mass?.ph)) say(world, 'mass3');
+    if (quiet && d.said.has('massMustard') && world.time - (d.lastSay.mass3 ?? -99) > 45 && [MASS.BRAWL, MASS.HUNGRY].includes(world.horde.mass?.ph)) say(world, 'mass3');
   } else if (e.k === 'mass' && d.stage === 'franken') {
     if (e.ph === MASS.REAR && e.round === 1) once(world, 'massPuke');
     if (e.ph === MASS.SICK) restock(world);
@@ -982,20 +1054,20 @@ export function onEvent(world, e) {
     if (e.ph === MASS.CHASE) d.greenT = world.time;
   } else if (e.k === 'mustard') {
     if (e.hit) once(world, 'massMustard');
-    else if (world.time - (d.lastLine ?? -99) > 5 && world.time - (d.lastSay.massMiss ?? -99) > 25) say(world, 'massMiss');
+    else if (!talking(world) && world.time - (d.lastSay.massMiss ?? -99) > 25) say(world, 'massMiss');
   } else if (e.k === 'devour' && e.soak === 2 && d.stage === 'franken') {
     // (not when the next one or two will do it: she's about to say so)
     const clean = [...world.players.values()].filter((p) => !p.sauce).length;
     // (and not over anything else: the next one it eats will do)
-    if (world.time - (d.lastLine ?? -99) > 4.5 && world.horde.mass?.ph !== MASS.SICK && world.horde.mass.fed + 2 < enough(clean)) once(world, 'massGag');
+    if (!talking(world) && world.horde.mass?.ph !== MASS.SICK && world.horde.mass.fed + 2 < enough(clean)) once(world, 'massGag');
   } else if (e.k === 'cartcrash') {
     if (world.time - (d.lastSay.cab1 ?? -99) > 30 && world.cart?.hp > 0) say(world, 'cab1');
   } else if (e.k === 'carthit') {
     if (d.stage === 'block' && world.cart && tierCount(world.cart.hp) < 7) tell(world, 'tier1');
   } else if (e.k === 'sour') {
-    if (world.time - (d.lastSay.massSour ?? -99) > 12) say(world, 'massSour');
+    if (world.time - (d.lastSay.massSour ?? -99) > 25) say(world, 'massSour');
   } else if (e.k === 'massback') {
-    if (world.time - (d.lastSay.massBack ?? -99) > 12) say(world, 'massBack');
+    if (world.time - (d.lastSay.massBack ?? -99) > 25) say(world, 'massBack');
   } else if (e.k === 'massrise' && d.stage === 'franken') {
     tell(world, 'massUp');
   } else if (e.k === 'flood' && d.stage === 'franken' && e.safe >= 0) {
@@ -1009,6 +1081,10 @@ export function onEvent(world, e) {
     // the first of each: what it does and what to do about it
     const id = { [BOMBER]: 'bomber1', [LASSO]: 'lasso1', [WIENER]: 'wiener1', [BURNT]: 'burnt1' }[e.kind];
     if (id) tell(world, id);
+  } else if (e.k === 'rattle') {
+    tell(world, 'rattle1');
+  } else if (e.k === 'windup' && e.leap) {
+    tell(world, 'pounce1');
   } else if (e.k === 'clang') {
     tell(world, 'shield1');
   } else if (e.k === 'torch') {
@@ -1033,7 +1109,6 @@ export function onEvent(world, e) {
 // "Horde incoming": the alert says so every time; Grace the first time, and
 // in the run to a safe room, where it means don't stop to fight
 function hordeCall(world, d) {
-  if (world.time - (d.lastLine ?? -99) < 5) return; // (not over a line she's still saying)
   if (d.stage === 'regroup') once(world, 'hordeRun');
   else tell(world, 'horde1');
 }
@@ -1378,7 +1453,7 @@ function massLines(w, d, up) {
   const m = w.horde.mass;
   if (!m) return;
   const ago = (id) => w.time - (d.lastSay[id] ?? -99);
-  const quiet = w.time - (d.lastLine ?? -99) > 4.5;
+  const quiet = !talking(w);
   const hp = w.horde.hp[slotOf(w.horde, d.bossId)] ?? 0;
   if (quiet && hp > 0 && hp < d.bossMax * 0.2) once(w, 'massLow');
   if (m.alone) {
@@ -1400,7 +1475,7 @@ function massLines(w, d, up) {
     for (let i = 0; i < h.used; i++) if (h.on[i] && h.pois[i] > 0 && h.soak[i] === 2) yellow++;
     const green = w.hazards.some((z) => z.flood && z.k === 'acid') && !w.hazards.some((z) => z.k === 'mustard');
     if (!green) d.greenT = w.time;
-    if (!d.said.has('massAcid')) once(w, 'massAcid');
+    if (green && !d.said.has('massAcid')) once(w, 'massAcid');
     else if (green && w.time - (d.greenT ?? w.time) > 20 && ago('massThrow') > 30 && ago('massMiss') > 10) say(w, 'massThrow');
     else if (yellow >= 2 && !d.said.has('massYellow')) once(w, 'massYellow');
     else if (m.ph === MASS.HUNGRY && m.t < 11 && ago('massHungry') > 20) say(w, 'massHungry');
