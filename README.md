@@ -2,6 +2,8 @@
 
 **A co-op horde game for a bachelor party, vibe coded by [Jamal Olatunji](https://github.com/JROlatunji) with Claude Opus.** Up to 16 wedding guests push a wedding cake across New York while every hotdog in the city tries to eat it. It looks like a PlayStation 1 game and runs in a browser, on laptops and phones.
 
+This is a personal project, made for laughs: key moments from my life, retold as badly as possible for my friends. None of it is meant to be taken seriously.
+
 ### [▶ Play it](https://jrolatunji.github.io/net-fps/)
 
 ![The title screen: hotdogs with teeth wandering down Broadway at night](docs/images/game/title.jpg)
