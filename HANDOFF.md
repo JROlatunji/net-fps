@@ -30,6 +30,9 @@ Read, in this order:
 `npm run build` before any browser check; serve `dist/`. Playwright and Chromium are
 installed in the cloud container. `?map=7&cp=9` starts at Shub-Dogoth in city 7.
 
+**Authorship:** he's the author of commits (his ask, Dec 23), with Claude as co-author:
+`git commit --author="Jamal Olatunji <{"message":"This GitHub API path is not available: sessions are bound to their configured repositories. Use repository-scoped endpoints (repos/{owner}/{repo}/...).","documentation_url":"https://docs.anthropic.com/en/docs/claude-code/github-actions"}+JROlatunji@users.noreply.github.com>"`. That's GitHub's private address for him; don't use his real one.
+
 **Permission to publish:** on Dec 23, while he was playtesting, he said fixes can go
 "straight up" (live, `main`, `master`) once they pass the tests, telling him when to reload.
 I promised to check first before publishing anything bigger. Level 2 is bigger.

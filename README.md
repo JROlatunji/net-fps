@@ -2,6 +2,8 @@
 
 **A co-op horde game for a bachelor party.** Up to 16 wedding guests push a wedding cake across New York while every hotdog in the city tries to eat it. It looks like a PlayStation 1 game and runs in a browser, on laptops and phones.
 
+By **Jamal Olatunji**
+
 ### [▶ Play it](https://jrolatunji.github.io/net-fps/)
 
 ![The title screen: hotdogs with teeth wandering down Broadway at night](docs/images/game/title.jpg)
@@ -55,6 +57,8 @@ npm start        # rebuilds as you edit; needs mkcert, for https on localhost
 
 ## Credits
 
-Built on [net-fps](https://github.com/ai-2070/net-fps), an open-source browser shooter, with [three.js](https://threejs.org/). Its README covers the original netcode.
+Created by **[Jamal Olatunji](https://github.com/JROlatunji)**: the idea, the story, the design and the music, and the groom. Built with [Claude Code](https://claude.com/claude-code).
+
+It started from [net-fps](https://github.com/ai-2070/net-fps), an open-source browser shooter, and uses [three.js](https://threejs.org/). Its README covers the original netcode.
 
 The code is [MIT](LICENSE). The music and Grace's voice aren't covered by that. Sound credits are in [audio/CREDITS.txt](audio/CREDITS.txt).
