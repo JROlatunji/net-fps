@@ -142,10 +142,11 @@ export class Hud {
     const owed = this.owed(sc);
     const mine = owed.find((o) => o.id === me);
     if (sc.o && !this.owedT) this.owedT = performance.now();
-    const view = !sc.o ? (!tv && sc.p && left(sc, me) > 0 ? 'give' : 'card') : !owed.length ? 'card' : !tv && mine && performance.now() - this.owedT < 7000 ? 'drink' : 'all';
+    const view = !sc.r.length ? 'over' : !sc.o ? (!tv && sc.p && left(sc, me) > 0 ? 'give' : 'card') : !owed.length ? 'card' : !tv && mine && performance.now() - this.owedT < 7000 ? 'drink' : 'all';
     if (!this.changed('card', JSON.stringify([view, sc.s, sc.o, sc.r.length]))) return;
     el.className = `card-${view}`;
     el.replaceChildren(...this[`${view}View`](sc, me, owed, { onGive }));
+    if (sc.o && view !== 'drink') el.prepend(make('h3', '', ['Demo over!']));
     if (sc.o && onAgain && view !== 'drink') el.append(this.cardButton('again', ['Play again'], onAgain));
     this.pointCard();
   }
@@ -188,6 +189,10 @@ export class Hud {
     faces.style.setProperty('--n', sc.r.length - 1);
     for (const [id] of sc.r) if (id !== me) faces.append(this.cardButton('sc-pick', [this.guestFace(id), make('span', '', [this.nameOf(id)])], () => onGive(id)));
     return [make('h2', 'gold', [n > 1 ? `Give ${n} drinks` : 'Give a drink', ...glasses(n, 'gold')]), faces];
+  }
+
+  overView() {
+    return [];
   }
 
   drinkView(sc, me, owed) {

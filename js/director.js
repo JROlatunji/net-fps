@@ -57,6 +57,7 @@ import {
   routeAt,
   cartSteer,
   TRAIN,
+  METRO, aboard, metroSpot,
 } from './level1.js';
 import { KIT } from './combat.js';
 import {
@@ -80,7 +81,7 @@ const FRONT_OPEN = new Set(['walkup', 'intro', 'block', 'franken', 'breaker']);
 const STAIRS_SHUT = new Set(['start', 'walkup', 'intro']);
 const GATES = {
   start: [1, 1, 1, 0], intro: [1, 1, 1, 0], walkup: [1, 1, 1, 0],
-  block: [0, 0, 1, 0], franken: [0, 1, 1, 0], demo: [0, 0, 1, 0], breaker: [0, 0, 1, 0], canal: [0, 0, 1, 0],
+  block: [0, 0, 1, 0], franken: [0, 1, 1, 0], leave: [0, 0, 1, 0], demo: [0, 0, 1, 0], breaker: [0, 0, 1, 0], canal: [0, 0, 1, 0],
   subway: [0, 0, 0, 0], hold: [0, 0, 0, 0], train: [0, 0, 0, 1],
   ferry: [0, 0, 0, 1], island: [0, 0, 0, 1], boss: [0, 0, 0, 1], done: [0, 0, 0, 1],
 };
@@ -145,7 +146,7 @@ const newRun = (world) => ({ n: world.players.size, plan: saucePlan(world.player
 const SMASHED = 7;
 const fought = (world) => {
   const m = world.horde.mass;
-  return world.dir.stage === 'demo' || (world.dir.stage === 'franken' && !(m?.ph === MASS.EMERGE && m.t < EMERGE.peek + 0.3));
+  return ['leave', 'demo'].includes(world.dir.stage) || (world.dir.stage === 'franken' && !(m?.ph === MASS.EMERGE && m.t < EMERGE.peek + 0.3));
 };
 function standGates(world) {
   const run = world.run;
@@ -269,6 +270,7 @@ const pooled = (world, k) => world.hazards.some((z) => z.k === k && !z.plain && 
 const phased = (...list) => (w) => list.includes(w.horde.mass?.ph);
 // Is what a waiting line says still so? (None here: it's a remark, worth
 // saying for 4 s and not after.)
+const upTop = (w) => ![...w.players.values()].some((p) => p.m.y < -1); // (nobody's on the subway stairs)
 const STILL = {
   block1: () => true,
   tier1: (w, l) => w.time - l.at < 7,
@@ -283,6 +285,7 @@ const STILL = {
   massYellow: (w) => soaked(w, 2) && phased(MASS.CHASE, MASS.HUNGRY)(w),
   massThrow: (w) => pooled(w, 'acid') && !pooled(w, 'mustard'),
   massBack: (w) => Boolean(w.horde.mass?.back),
+  space2: (w) => w.dir.go === undefined, space3: upTop, space4: upTop, space5: upTop, space6: (w) => w.dir.go === undefined, space7: (w) => w.dir.go === undefined,
   massRally: phased(MASS.BRAWL), massEyes: phased(MASS.BRAWL), massTrick: phased(MASS.BRAWL),
   massHungry: phased(MASS.HUNGRY), massLow: () => true, massAlone: () => true,
   massDown: (w) => ![...w.players.values()].some((p) => p.sauce && !p.c.down),
@@ -353,6 +356,15 @@ function enter(world, stage, { restart = false, quiet = false, room = -1, from =
     // the push starts: the stands this party uses are set, and nobody's Sauced yet
     world.run = newRun(world);
     for (const p of world.players.values()) p.sauce = 0;
+  }
+  d.go = d.first = undefined;
+  world.gates.metroDoors = stage === 'leave' ? 0 : 1;
+  if (stage === 'leave') {
+    // (nothing left to fight, and nobody left on the ground)
+    clearHorde(world.horde);
+    world.taxis.length = 0;
+    for (const id of ['space2', 'space5']) delete d.lastSay[id];
+    for (const { c } of world.players.values()) Object.assign(c, { down: 0, held: null, kd: 0, hp: c.maxHp });
   }
   d.prowl = d.sprung = d.stalkT = undefined; // (the random city's: prowl)
   d.roofWaves = 0; // (the roof route's waves fired this try: a bit each)
@@ -609,10 +621,12 @@ export const DEATH = {
   grope: 6.7, // no: one tentacle
   under: 8.7, // yanked down
   burp: 9.3,
-  end: 10.2,
+  launch: 9.9, // and that's the cake, off into orbit (the Groom, Dec 23)
+  star: 13.1, // a twinkle
+  end: 14.2,
   low: -3.4, // m, all of it under
 };
-export const cutscene = (world) => world.dir?.stage === 'franken' && [MASS.EMERGE, MASS.DYING].includes(world.horde.mass?.ph);
+export const cutscene = (world) => (world.dir?.stage === 'franken' && [MASS.EMERGE, MASS.DYING].includes(world.horde.mass?.ph)) || (world.dir?.stage === 'leave' && world.dir.go !== undefined);
 const smooth = (a) => a * a * (3 - 2 * a);
 const angle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -706,12 +720,12 @@ function die(w, d, dt) {
   const pool = w.hazards.find((z) => z.flood);
   if (pool) pool.r = D.pool * smooth(Math.min(1, 0.05 + (T - D.open) / 1.1)) * (1 - 0.95 * smooth(Math.min(1, Math.max(0, (T - D.burp) / 0.7))));
   if (before === 0) beat('choke');
-  for (const what of ['blow', 'limp', 'open', 'sink', 'grope', 'under', 'burp']) if (hit(D[what])) beat(what);
+  for (const what of ['blow', 'limp', 'open', 'sink', 'grope', 'under', 'burp', 'launch', 'star']) if (hit(D[what])) beat(what);
+  if (hit(D.launch + 0.7)) say(w, 'space1');
   if (T < D.end) return;
   if (i >= 0) removeHotdog(h, i);
   w.hazards.length = 0;
-  say(w, 'mass4');
-  enter(w, 'demo');
+  enter(w, CITY.subway.length ? 'leave' : 'demo'); // (the hand-built block has no station there)
 }
 
 export function stepDirector(world, dt) {
@@ -781,6 +795,48 @@ export function stepDirector(world, dt) {
 const near = (p, at, r, dy = 1.5) => Math.hypot(p.m.x - at.x, p.m.z - at.z) <= r && Math.abs(p.m.y - at.y) <= dy;
 
 const STAGE_STEP = {
+  // The cake's in orbit: along to the subway, down the stairs and onto the train.
+  // It goes once everyone's aboard, or METRO.board s after the first of you is;
+  // anyone still outside is brought along. Then it's dark, and the scorecard.
+  leave(w, d) {
+    // (bots don't hurry people along, or hold them up)
+    const everyone = [...w.players.values()];
+    const people = everyone.filter((p) => !p.bot);
+    const all = people.length ? people : everyone;
+    if (d.go !== undefined) {
+      if (d.t - d.go > METRO.gone) enter(w, 'demo');
+      return;
+    }
+    if (d.t > 1) once(w, 'space2');
+    const on = all.filter((p) => aboard(p.m));
+    if (!on.length) {
+      d.first = undefined;
+      const G = METRO.stairs;
+      const top = metroSpot((G.x0 + G.x1) / 2, G.z1 + 1);
+      const said = w.time - (d.lastSay.space2 ?? w.time); // s since she told you
+      if (all.some((p) => p.m.y < -4)) once(w, 'space6');
+      else if (!all.some((p) => p.m.y < -1)) {
+        if (said > 15 && !all.some((p) => near(p, { ...top, y: 0 }, 9, 3))) once(w, 'space3');
+        if (said > 45) once(w, 'space4');
+        if (said > 75 && w.time - (d.lastSay.space5 ?? -99) > 30) say(w, 'space5');
+      }
+      return;
+    }
+    d.first ??= d.t;
+    if (on.length < all.length && d.t - d.first > 4) once(w, 'space7');
+    if (on.length < all.length && d.t - d.first < METRO.board) return;
+    if (d.t - d.first < 1.2) return; // (a moment to get right in)
+    let n = 0;
+    for (const p of everyone) {
+      if (aboard(p.m)) continue;
+      const at = metroSpot(((n * 2.3) % 30) - 15, -67.4);
+      n++;
+      Object.assign(p.m, { x: at.x, y: METRO.y, z: at.z, vx: 0, vy: 0, vz: 0 });
+    }
+    d.go = d.t;
+    w.gates.metroDoors = 1;
+    w.events.push({ k: 'depart', ...metroSpot(0, -67.7), y: METRO.y });
+  },
   // the apartment (a safe room: see stepDirector)
   start(world, d) {
     if (d.t > 1) once(world, 'start1');
@@ -1739,6 +1795,7 @@ export function packDirector(world) {
   const run = world.run;
   return {
     st: d.stage,
+    ...(d.stage === 'leave' ? { ab: [...world.players.values()].filter((p) => !p.bot && aboard(p.m)).length, of: [...world.players.values()].filter((p) => !p.bot).length, ...(d.go !== undefined ? { go: Math.round((d.t - d.go) * 10) / 10 } : {}) } : {}),
     clingers: c?.live ? world.horde.tgt.some((v, i) => v === 2 && world.horde.on[i]) : false,
     tasks: d.tasks.map((a) => ({ ...a, p: Math.floor(a.p * 100) / 100 })),
     returning: d.returning,
@@ -1797,6 +1854,10 @@ function goalOf(world) {
     }
     case 'subway':
       return [-163.5, -6, -73];
+    case 'leave': {
+      const at = metroSpot(METRO.doors[3], -67.6);
+      return CITY.subway.length && d.go === undefined ? [at.x, METRO.y, at.z] : null;
+    }
     default: {
       const a = d.tasks.find((a) => a.p < 1);
       const c = world.cart;

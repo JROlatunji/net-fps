@@ -75,7 +75,14 @@ export const LINES = {
   massTo1: ['Grace', 'Tattoo! Go to the tattoo place!', 'panicked'],
   massTo2: ['Grace', 'Karaoke! Go to the karaoke place!', 'panicked'],
   massTo3: ['Grace', 'Pizza! Go to the pizza place!', 'panicked'],
-  mass4: ['Grace', 'It’s dead! That was for my cake!', 'relieved'], // it dies
+space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its last burp puts the cake in orbit (the Groom's own words, these two)
+  space2: ['Grace', 'Jamal, you need to go to space and get back our cake. Take the subway on Canal Street to the launch pad.', 'determined'], // you can move again
+  // for anyone who didn't hear that, each only if it's still needed (director.js leave)
+  space3: ['Grace', 'The subway’s on Canal Street, look for the green lights. Next stop, space!', 'calm'], // 15 s on, nobody's near it
+  space4: ['Grace', 'Come on, astronauts, down the subway stairs! The train goes to the launch pad.', 'determined'], // 30 s after that
+  space5: ['Grace', 'Jamal, get to the subway! Our cake’s in orbit and that rocket won’t wait!', 'panicked'], // and every 30 s till somebody goes down
+  space6: ['Grace', 'That’s the one! Hop on, it goes straight to the launch pad.', 'relieved'], // the first of you on the platform
+  space7: ['Grace', 'We’re nearly ready for launch! Everybody on the train!', 'determined'], // some of you are aboard, and not the rest
   // Canal St
   canal1: ['Grace', 'Push the cake along Canal Street. Watch the market roof.', 'determined'],
   roof1: ['Grace', 'What was that noise?! A giant on the market roof. Take him down!', 'shocked'],
@@ -130,7 +137,7 @@ export const lineTime = (id) => {
 // waits till she's done, and is only said if it's still so (director.js talk)
 export const RIGHT_NOW = new Set([
   'walk1', 'cart1', 'intro1', 'intro2', 'reply', 'gift', 'sauced', 'last1', 'wipe1', 'wipe2', 'wipe3', 'cakeFail',
-  'mass0', 'mass1', 'mass1b', 'massPuke', 'massSick', 'massSick2', 'massUp', 'mass4', 'sub4', 'boss2', 'done1', 'perfect',
+  'mass0', 'mass1', 'mass1b', 'massPuke', 'massSick', 'massSick2', 'massUp', 'space1', 'sub4', 'boss2', 'done1', 'perfect',
 ]);
 
 // How each guest's special works, said to each player for their own guest in

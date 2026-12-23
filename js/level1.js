@@ -36,7 +36,7 @@ export const GROUNDS = []; // { mat, x0, x1, z0, z1, y }
 // grew from (setMap, at the end). n goes up each time it changes.
 export const MAP = { seed: 0, n: 0 };
 // Looks only: the random city's lamps, arrow boards, shop fronts and streets (scenery.js, nyc.js)
-export const CITY = { lamps: [], arrows: [], fronts: [], streets: [], ambush: [], at: { x: 0, z: 0 }, bounds: [-24, 46, -60, 72] };
+export const CITY = { lamps: [], arrows: [], fronts: [], streets: [], ambush: [], subway: [], at: { x: 0, z: 0 }, bounds: [-24, 46, -60, 72] };
 export const LANES = []; // where cabs drive: { ax ('x' | 'z'), at (across it), from, to, dir, seg (the street of the route it's for) }
 
 const box = (kind, x0, x1, y0, y1, z0, z1, extra = {}) => {
@@ -836,7 +836,7 @@ export const ROOMS = [
   { gate: 'door5', cp: 7, name: 'the ticket booth', box: { x0: 396.3, x1: 403.7, y0: -0.5, y1: 3.2, z0: 366.3, z1: 371.7 }, doors: [P(400, 0, 366.15)], in: P(400, 0, 367.5), out: P(400, 0, 364.6) },
 ];
 // Every gate, in the order the snapshot sends them (sim.js)
-export const GATE_NAMES = [...new Set(['barriers', 'canalGate', 'subwayGate', 'train', 'stairwell', ...ROOMS.map((r) => r.gate), ...STAND_GATES, 'plaza'])];
+export const GATE_NAMES = [...new Set(['barriers', 'canalGate', 'subwayGate', 'train', 'stairwell', 'metro', 'metroDoors', ...ROOMS.map((r) => r.gate), ...STAND_GATES, 'plaza'])];
 
 // Where hotdogs come from, by stage. A 'hole' spawn climbs up out of the
 // ground or over a ledge (manholes, windows, the hull, the sea wall);
@@ -953,6 +953,8 @@ export const STAGES = {
   franken: { objective: 'Beat Shub-Dogoth', bounds: [-36, 46, -64, 73], section: 1 },
   // (the Groom, Dec 22: "For now, end the game after" the fight. The stages after this one are
   // still here, and ?cp=3 and up still start them; nothing leads on to them)
+  // Shub-Dogoth's dead and the cake's in orbit: down to the train to the launch pad (the Groom, Dec 23)
+  leave: { objective: 'Take the subway to the launch pad', bounds: [-36, 46, -64, 73], section: 1 },
   demo: { objective: '', bounds: [-36, 46, -64, 73], section: 1 },
   breaker: { objective: 'Get to the laundromat: the red door', bounds: [-36, 46, -44, 73], section: 1 },
   canal: { objective: 'Escort the cake along Canal Street', bounds: [-216, 24, -95, 0], section: 2 },
@@ -966,7 +968,7 @@ export const STAGES = {
   // after an objective: to the next safe room (its section and hotdogs are the last stage's)
   regroup: { objective: 'Get to the safe room: the red door', bounds: [-216, 32, -95, 46], section: 1 },
 };
-export const STAGE_ORDER = ['start', 'walkup', 'intro', 'block', 'franken', 'demo', 'breaker', 'regroup', 'canal', 'subway', 'hold', 'train', 'ferry', 'island', 'boss', 'done'];
+export const STAGE_ORDER = ['start', 'walkup', 'intro', 'block', 'franken', 'leave', 'demo', 'breaker', 'regroup', 'canal', 'subway', 'hold', 'train', 'ferry', 'island', 'boss', 'done'];
 export const SECTION_NAMES = ['Moving day', 'The block', 'Canal Street', 'Canal St subway', 'Staten Island Ferry', 'Liberty Island'];
 
 // Everything solid
@@ -989,9 +991,9 @@ setRoute([{ x: 0, z: CART_RUN.z0 }, { x: 0, z: CART_RUN.z1 }]);
 CART_RUN.len = ROUTE[0].len;
 for (const at of TAXI_LANES) LANES.push({ ax: 'z', at, from: TAXI.z0, to: TAXI.z1, dir: 1, seg: 0 });
 
-const LISTS = { BOXES, DECOR, PITS, GROUNDS, STANDS, CORNERS, BOTTLES, DEBRIS, MANHOLES, LANES, ROOF_WAVES, PICKUPS, block: SPAWNS.block, franken: SPAWNS.franken, lamps: CITY.lamps, arrows: CITY.arrows, fronts: CITY.fronts, streets: CITY.streets, ambush: CITY.ambush, LINE };
+const LISTS = { BOXES, DECOR, PITS, GROUNDS, STANDS, CORNERS, BOTTLES, DEBRIS, MANHOLES, LANES, ROOF_WAVES, PICKUPS, block: SPAWNS.block, franken: SPAWNS.franken, lamps: CITY.lamps, arrows: CITY.arrows, fronts: CITY.fronts, streets: CITY.streets, ambush: CITY.ambush, subway: CITY.subway, LINE };
 const THINGS = { CART_RUN, FRANKEN_START, NORTH_END, CART, at: CITY.at, cp2: CHECKPOINTS[2], cp9: CHECKPOINTS[9], region: NAV_REGIONS[0] };
-const BLOCK_STAGES = ['start', 'walkup', 'intro', 'block', 'franken', 'demo', 'breaker'];
+const BLOCK_STAGES = ['start', 'walkup', 'intro', 'block', 'franken', 'leave', 'demo', 'breaker'];
 const FIXED = {
   lists: Object.fromEntries(Object.entries(LISTS).map(([k, l]) => [k, [...l]])),
   things: Object.fromEntries(Object.entries(THINGS).map(([k, o]) => [k, { ...o }])),
@@ -1027,6 +1029,82 @@ const RUBBISH = [
   [['crates', 1.4, 1.1], ['car', 4.4, 1.45, { look: 'van' }], ['trash', 2, 0.9]],
   [['dumpster', 2, 1.3], ['trash', 1.4, 0.8], ['car', 4.4, 1.45, { look: 'sedan' }]],
 ];
+
+// The Canal Street station, under the end of the arena's street, behind the
+// tentacles: stairs down off the sidewalk, one platform, and the train waiting
+// at it (gates 'metro' and, shut, 'metroDoors'). In the arena's own terms, like
+// everything there: x 0 the middle of the street, and it may be the other way round.
+export const METRO = {
+  stairs: { x0: 3.7, x1: 6.9, z0: -58, z1: -48 }, // down from z1 to z0
+  y: SUBWAY_Y,
+  hall: { x0: -40, x1: 40, z0: -74, z1: -58 },
+  platform: { x0: -20, x1: 20, z0: -66 },
+  train: { x0: -18, x1: 18, z0: -69.4, z1: -66 },
+  doors: [-13, -6.5, 0, 6.5, 13], // (their middles)
+  door: 1.9, // m wide
+  board: 20, // s it waits for the rest, from the first of you aboard
+  pull: 1.5, // m/s² it pulls out at
+  gone: 5.6, // s after the doors shut: it's out of the station, and dark
+};
+// (x, z) in the arena's own terms, in this city
+export const metroSpot = (x, z) => {
+  const { ax, az, m } = CITY.subway[0];
+  return { x: ax + m * x, z: az + z };
+};
+export const aboard = (p) => {
+  const c = CITY.subway[0];
+  if (!c) return false;
+  const [x, z] = [(p.x - c.ax) * c.m, p.z - c.az];
+  const T = METRO.train;
+  return p.y < -4 && x > T.x0 && x < T.x1 && z > T.z0 && z < T.z1 - 0.15;
+};
+function metro(abox, aground, apit) {
+  const { stairs: G, hall: H, platform: P, train: R, doors, door, y } = METRO;
+  // the stairs: 15 of them, walls either side, and a railing round the hole
+  apit(G.x0, G.x1, G.z0, G.z1, TRACK_Y);
+  apit(H.x0, H.x1, H.z0, H.z1, TRACK_Y);
+  for (let k = 1; k <= 15; k++) abox('stair', G.x0, G.x1, TRACK_Y, -0.4 * k, G.z1 - (10 * k) / 15, G.z1 - (10 * (k - 1)) / 15);
+  for (const x of [G.x0 - 0.2, G.x1]) abox('tile', x, x + 0.2, TRACK_Y, 0, G.z0, G.z1);
+  for (const x of [G.x0 - 0.12, G.x1]) abox('metrorail', x, x + 0.12, 0, 1.1, G.z0, G.z1);
+  abox('metrorail', G.x0 - 0.12, G.x1 + 0.12, 0, 1.1, G.z0 - 0.12, G.z0);
+  // the hall: its roof's what the street stands on
+  abox('ceiling', H.x0, H.x1, -2.2, 0, H.z0, H.z1);
+  abox('tile', H.x0, G.x0, TRACK_Y, -2.2, H.z1, H.z1 + 0.3);
+  abox('tile', G.x1, H.x1, TRACK_Y, -2.2, H.z1, H.z1 + 0.3);
+  abox('tile', H.x0, H.x1, TRACK_Y, -2.2, H.z0 - 0.3, H.z0);
+  for (const [x0, x1] of [[H.x0 - 0.3, H.x0], [H.x1, H.x1 + 0.3]]) abox('mouth', x0, x1, TRACK_Y, -2.2, H.z0, H.z1);
+  for (const [x0, x1] of [[H.x0, P.x0], [P.x1, H.x1]]) abox('tile', x0, x1, TRACK_Y, -2.2, P.z0, H.z1);
+  abox('platform', P.x0, P.x1, TRACK_Y, y, P.z0, H.z1);
+  for (const x of [-16.2, -9.7, -3.2, 3.2, 9.7, 16.2]) abox('pillar', x - 0.2, x + 0.2, y, -2.2, P.z0 + 1.5, P.z0 + 1.9);
+  for (const [x0, x1] of [[P.x0, R.x0], [R.x1, P.x1]]) abox('metrorail', x0, x1, y, y + 1.1, P.z0, P.z0 + 0.12); // (nobody falls on the tracks past its ends)
+  for (const x of [-12, -4]) abox('bench', x - 1.5, x + 1.5, y, y + 0.5, H.z1 - 0.8, H.z1 - 0.2);
+  aground('tile', P.x0, P.x1, P.z0, H.z1, y);
+  aground('track', H.x0, H.x1, H.z0, P.z0, TRACK_Y);
+  // the train: a floor level with the platform, a door every 6.5 m, and windows
+  // between them you can see (and be seen) through
+  const T = { gate: 'metro' };
+  const top = y + 2.6;
+  abox('trainfloor', R.x0, R.x1, TRACK_Y + 0.25, y, R.z0, R.z1, T);
+  abox('metrocar', R.x0, R.x1, top, top + 0.25, R.z0, R.z1, T);
+  for (const [x0, x1] of [[R.x0, R.x0 + 0.2], [R.x1 - 0.2, R.x1]]) abox('metrocar', x0, x1, y, top, R.z0, R.z1, T);
+  const side = (z0, z1, gaps) => {
+    let x = R.x0 + 0.2;
+    for (const c of [...gaps, null]) {
+      const to = c === null ? R.x1 - 0.2 : c - door / 2;
+      abox('metrocar', x, to, y, y + 1.05, z0, z1, T);
+      abox('metrocar', x, to, y + 2.05, top, z0, z1, T);
+      for (let p = x; p < to - 0.1; p += (to - x - 0.15) / 2) abox('metrocar', p, p + 0.15, y + 1.05, y + 2.05, z0, z1, T);
+      if (c === null) break;
+      abox('metrocar', c - door / 2, c + door / 2, y + 2.15, top, z0, z1, T);
+      x = c + door / 2;
+    }
+  };
+  side(R.z1 - 0.15, R.z1, doors);
+  side(R.z0, R.z0 + 0.15, []);
+  for (const c of doors) abox('traindoor', c - door / 2, c + door / 2, y, y + 2.15, R.z1 - 0.12, R.z1 - 0.04, { gate: 'metroDoors' });
+  for (let n = 0; n < doors.length - 1; n++) abox('seat', doors[n] + 1.3, doors[n + 1] - 1.3, y, y + 0.45, R.z0 + 0.15, R.z0 + 0.65, T);
+  abox('trainlight', R.x0 + 0.5, R.x1 - 0.5, top - 0.04, top, -68.2, -67.4, T);
+}
 
 function growCity(seed) {
   // (a small seeded random, the same everywhere: whole numbers, so no two machines round it differently)
@@ -1294,9 +1372,15 @@ function growCity(seed) {
   for (const b of L.BOXES.slice(ARENA0, ARENA1)) flip(b);
   for (const b of L.BOXES.slice(LAUNDRY0, LAUNDRY1)) flip(b);
   for (const b of L.BOXES.filter((b) => b.gate === 'canalGate')) flip(b);
-  aground('asphalt', -4.5, 4.5, -60, -3);
+  // (round the subway's stairs)
+  const G = METRO.stairs;
+  aground('asphalt', -4.5, G.x0, -60, -3);
+  aground('asphalt', G.x0, 4.5, -60, G.z0);
+  aground('asphalt', G.x0, 4.5, G.z1, -3);
   aground('sidewalk', -7, -4.5, -60, -3);
-  aground('sidewalk', 4.5, 7, -60, -3);
+  aground('sidewalk', G.x1, 7, -60, -3);
+  aground('sidewalk', 4.5, G.x1, -60, G.z0);
+  aground('sidewalk', 4.5, G.x1, G.z1, -3);
   aground('asphalt', 7, 39, -44, -3);
   aground('shopfloor', -14.7, -7.3, -43.7, -36.3, 0.001);
   abox('shopfront', -19, -7, 0, 3.6, -12, -3);
@@ -1308,6 +1392,7 @@ function growCity(seed) {
   abox('building', 7, 23, 0, 16, -60, -44, { style: 2 });
   abox('building', -23, 23, 0, 11, -68, -60, { style: 0 });
   abox('mouth', -4.5, 4.5, 0, 4.2, -60, -59.8);
+  metro(abox, aground, (x0, x1, z0, z1, y) => pit(Math.min(ax + m * x0, ax + m * x1), Math.max(ax + m * x0, ax + m * x1), z0 + az, z1 + az, y));
   const move = (o) => ({ ...o, x: ax + m * o.x, z: az + o.z });
   refill(CORNERS, L.CORNERS.map(move));
   refill(BOTTLES, L.BOTTLES.map(move));
@@ -1451,9 +1536,13 @@ function growCity(seed) {
   xs.forEach((x, n) => CITY.streets.push({ axis: 'z', c: x, a: n === last ? az - 60 : N + 3, b: S, cross: zs, shut: shut.filter((q) => q[0] < x && q[1] > x).map((q) => [q[2], q[3]]) }));
   for (const z of zs) CITY.streets.push({ axis: 'x', c: z, a: X0, b: X1, cross: xs, shut: shut.filter((q) => q[2] < z && q[3] > z).map((q) => [q[0], q[1]]) });
 
+  CITY.subway.push({ ax, az, m });
+  for (const x of [-15, -5, 5, 15]) CITY.lamps.push([ax + m * x, -2.6, az - 61.5, 1, 0.3]);
+  CITY.lamps.push([ax + m * -9, -3.7, az - 67.7, 1, 0.16], [ax + m * 9, -3.7, az - 67.7, 1, 0.16]);
+
   // --- how big it is ---
   const [bx0, bx1] = [Math.min(X0 - 2, ax - 24, ax + m * 46), Math.max(X1 + 2, ax + 24, ax + m * 46)].map(Math.round);
-  const bz0 = az - 62;
+  const bz0 = az - 76; // (down to the far side of the subway's tracks)
   CITY.bounds = [bx0, bx1, bz0, 73];
   for (const k of BLOCK_STAGES) if (k !== 'start') STAGES[k].bounds = [bx0, bx1, bz0, 73];
   Object.assign(NAV_REGIONS[0], { minX: bx0, maxX: bx1, minZ: bz0, maxZ: 73 });

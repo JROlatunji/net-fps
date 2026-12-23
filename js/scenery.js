@@ -11,7 +11,7 @@ import { TEAM_COLOR, tierCount } from './team.js';
 // merged per material, so the whole level is a few dozen draw calls.
 
 import * as THREE from 'three';
-import { BLOCK_CART, BOTTLES, BOXES, CITY, DECOR, GROUNDS, MAP, PICKUPS, TORCH } from './level1.js';
+import { BLOCK_CART, BOTTLES, BOXES, CITY, DECOR, GROUNDS, MAP, METRO, PICKUPS, TORCH, metroSpot } from './level1.js';
 import * as models from './models.js';
 import { DEATH, EMERGE } from './director.js';
 import { BURNT, MASS } from './horde.js';
@@ -31,6 +31,7 @@ const LOOK = {
   counter: { c: '#c8c0b0' }, fridge: { c: '#e8ece8', e: '#304030' }, breaker: { c: '#6a6e70' }, boiler: { c: '#7a4a2a' },
   newsbox: { c: '#2d5aa6' }, hydrant: { c: '#b8261c' }, stall: { c: '#c8342a' }, elevator: { t: 'steel', s: 2 },
   tile: { t: 'tile', s: 2 }, platform: { t: 'concrete', s: 2 }, ceiling: { c: '#2a2c30' }, pillar: { c: '#2f5a3e' },
+  metrorail: { c: '#1f5a34' }, metrocar: { c: '#8e989f' }, traindoor: { c: '#8f979c' }, trainlight: { c: '#fff6df', e: '#fff1cf' },
   bench: { t: 'wood', s: 1 }, trainfloor: { c: '#3a3a40' }, train: { t: 'steel', s: 3 }, console: { c: '#222226' },
   seat: { c: '#c8782a' }, hull: { t: 'orange', s: 4 }, cabin: { t: 'orange', s: 4 }, deck: { t: 'deck', s: 2 },
   wheelhouse: { t: 'orange', s: 3 }, seawall: { t: 'stone', s: 3 }, stone: { t: 'stone', s: 3 },
@@ -54,11 +55,12 @@ const LAMPS = [
   // Shub-Dogoth's arena (its fight's part of section 1)
   [[8, 5.1, -42.6], [8, 5.1, -4], [37.8, 5.1, -30], [37.8, 5.1, -14], [23, 5.1, -19], [23, 5.1, -43]],
 ];
-const AFTER = new Set(['franken', 'demo', 'breaker', 'regroup']); // (the cart's gone: Shub-Dogoth threw it away)
+const AFTER = new Set(['franken', 'leave', 'demo', 'breaker', 'regroup']); // (the cart's gone: Shub-Dogoth threw it away)
 const TENTACLES = 11; // across the way onto Canal Street
 const LINKS = 11;
 const UP = new THREE.Vector3(0, 1, 0);
 const [_tv, _tw, _ts, _tq, _tm] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Quaternion(), new THREE.Matrix4()];
+const TURN = Math.PI * 2;
 const clamp01 = (t) => Math.min(1, Math.max(0, t));
 const smooth = (t) => t * t * (3 - 2 * t);
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -125,7 +127,7 @@ function weddingCake() {
   const root = asset.clone();
   const tiers = root.getObjectByName('Cake');
   const linen = root.getObjectByName('Linen');
-  const material = new THREE.MeshBasicMaterial({ map: tiers.material.map, vertexColors: true, side: THREE.DoubleSide });
+  const material = new THREE.MeshBasicMaterial({ map: tiers.material.map, vertexColors: true, side: THREE.DoubleSide, fog: false }); // (no fog: it's seen going into orbit)
   tiers.material = linen.material = material;
   tiers.geometry = tiers.geometry.clone();
   const sparks = new THREE.BufferGeometry();
@@ -334,6 +336,7 @@ export class Scenery {
     }
     this.wave = null; // the power coming back: { x, z, t } (powerOn)
     if (MAP.seed) this.buildCityLamps(pole, head, poleMat);
+    if (CITY.subway.length) this.buildSubway();
 
     // Moving and changing things
     this.buildCart();
@@ -711,7 +714,7 @@ export class Scenery {
     this.lampT = (this.lampT ?? 0) - dt;
     if (this.lampT <= 0) {
       this.lampT = 0.3;
-      const near = CITY.lamps.map(([x, , z, lit], n) => [lit ? Math.hypot(x - at.x, z - at.z) : 1e9, n]).sort((a, b) => a[0] - b[0]).slice(0, 6).filter(([r]) => r < 1e8).map(([, n]) => n);
+      const near = CITY.lamps.map(([x, y, z, lit], n) => [lit ? Math.hypot(x - at.x, z - at.z) + (y < 0 === at.y < -1 ? 0 : 40) : 1e9, n]).sort((a, b) => a[0] - b[0]).slice(0, 6).filter(([r]) => r < 1e8).map(([, n]) => n);
       this.wantLamps = near;
     }
     // (a Burnt Frank near a lamp, and it can't hold its light)
@@ -728,14 +731,15 @@ export class Scenery {
             o.n = next;
             const [x, y, z] = CITY.lamps[next];
             l.position.set(x, y, z);
+            l.color.set(y < 0 ? 0xdfeeff : 0xffc27a); // (the subway's tubes are white)
           }
         }
       } else o.k = Math.min(1, o.k + dt * 5);
       if (o.n < 0) return void (l.intensity = 0);
-      const [x, , z, lit] = CITY.lamps[o.n];
+      const [x, , z, lit, level = 1] = CITY.lamps[o.n];
       const shy = burnt.some((b) => Math.hypot(b.x - x, b.z - z) < 13);
       const k = shy ? flicker(time * 1.3, o.n) * 0.7 : lit === 2 && Math.sin(time * 0.9 + o.n * 1.7) > 0.2 ? flicker(time, o.n) : 1;
-      l.intensity = LAMP * o.k * k;
+      l.intensity = LAMP * o.k * k * level;
       this.cityHeads[o.n].material.color.set(k > 0.5 ? LAMP_ON : LAMP_OFF);
     });
   }
@@ -802,6 +806,155 @@ export class Scenery {
     this.cake.rotation.set(0.35 * Math.sin(v * 9), 7 * v, 0.25 * Math.sin(v * 7) + Math.PI * smooth(clamp01((v - 0.7) / 0.3)));
     // (bigger than life, or nobody sees it go; and in, whole)
     this.cake.scale.setScalar((this.cake.showTiers ? 0.48 : 1) * (1 + 0.6 * Math.sin(Math.PI * Math.min(1, v * 1.1))) * (1 - 0.5 * clamp01((v - 0.93) / 0.07)));
+  }
+
+  // The end of it (director.js DEATH): the cake comes back up out of the pool on
+  // its last burp, and off over the skyline into orbit
+  launchCake(d) {
+    const T = d.st === 'franken' && d.boss?.[3] === MASS.DYING ? (d.cut ?? d.boss[8]) : -1;
+    const up = T >= DEATH.launch;
+    if (up !== Boolean(this.launched)) {
+      // (lit up, or it's dark on a dark sky)
+      this.launched = up;
+      this.cake.traverse((o) => o.isMesh && [o.material].flat().forEach((m) => m.color?.setScalar(up ? 2.4 : 1)));
+    }
+    if (!up) return void (this.star && (this.star.visible = false));
+    const at = d.cutAt ?? CITY.at;
+    const u = clamp01((T - DEATH.launch) / (DEATH.star - DEATH.launch));
+    const cake = this.cake;
+    cake.visible = u < 1;
+    // (slow enough at first to see what it is)
+    const rise = 5 * u + 87 * u ** 3;
+    cake.position.set(at.x + 26 * u ** 3, rise - 0.6, at.z - 70 * u ** 2.6);
+    cake.rotation.set(1.1 * u + 0.3 * Math.sin(u * 14), 9 * u, 0.5 * Math.sin(u * 9));
+    cake.showTiers?.(7, false, 0);
+    cake.scale.setScalar((cake.showTiers ? 0.48 : 1) * (1.2 + 5 * u * u));
+    // the twinkle, where it was last seen
+    if (!this.star) {
+      const g = new THREE.BufferGeometry();
+      const pts = [];
+      for (let k = 0; k < 8; k++) for (const [r, a] of [[0, 0], [k % 2 ? 0.45 : 0.18, k], [k % 2 ? 0.18 : 0.45, k + 1]]) pts.push(Math.cos((a * TURN) / 8) * r, Math.sin((a * TURN) / 8) * r, 0);
+      for (let k = 0; k < 4; k++) for (const [r, a] of [[0.16, k - 0.35], [1, k], [0.16, k + 0.35]]) pts.push(Math.cos((a * TURN) / 4) * r, Math.sin((a * TURN) / 4) * r, 0);
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+      this.star = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xfff6d8, fog: false, side: THREE.DoubleSide }));
+      this.scene.add(this.star);
+    }
+    const s = (T - DEATH.star + 0.05) / 0.9;
+    this.star.visible = s > 0 && s < 1;
+    if (!this.star.visible) return;
+    this.star.position.set(at.x + 26, 91.9, at.z - 70);
+    this.star.quaternion.copy(this.game.camera.quaternion);
+    this.star.rotateZ(s * 1.2);
+    this.star.scale.setScalar(9 * Math.sin(Math.PI * Math.min(1, s * 1.3 + 0.1)) + 0.01);
+  }
+
+  // The Canal Street station (level1.js METRO): the green globes and the sign
+  // over its stairs, and the signs down on the platform and the train
+  buildSubway() {
+    const G = METRO.stairs;
+    const { m } = CITY.subway[0];
+    const paint = (w, h, draw) => {
+      const c = Object.assign(document.createElement('canvas'), { width: w, height: h });
+      draw(c.getContext('2d'));
+      const t = new THREE.CanvasTexture(c);
+      t.magFilter = THREE.NearestFilter;
+      t.colorSpace = THREE.SRGBColorSpace;
+      return new THREE.MeshBasicMaterial({ map: t });
+    };
+    const words = (g, text, x, y, size, color = '#fff') => {
+      g.fillStyle = color;
+      g.font = `700 ${size}px Helvetica, Arial, sans-serif`;
+      g.fillText(text, x, y);
+    };
+    const bullet = (g, x, y, r, color, letter, ink = '#fff') => {
+      g.fillStyle = color;
+      g.beginPath();
+      g.arc(x, y, r, 0, 7);
+      g.fill();
+      g.textAlign = 'center';
+      words(g, letter, x, y + r * 0.5, r * 1.4, ink);
+      g.textAlign = 'left';
+    };
+    const board = (w, h, mat, x, y, z, turn = 0) => {
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+      const p = metroSpot(x, z);
+      mesh.position.set(p.x, y, p.z);
+      mesh.rotation.y = turn;
+      return this.add(mesh);
+    };
+    const iron = this.game.lambert({ color: 0x1f5a34 });
+    const put = (geo, mat, x, y, z) => {
+      const mesh = new THREE.Mesh(geo, mat);
+      const p = metroSpot(x, z);
+      mesh.position.set(p.x, y, p.z);
+      return this.add(mesh);
+    };
+    // the way in
+    this.globe = new THREE.MeshBasicMaterial({ color: 0x123018 });
+    const W = G.x1 - G.x0;
+    for (const x of [G.x0 - 0.06, G.x1 + 0.06]) {
+      put(new THREE.BoxGeometry(0.12, 3.1, 0.12), iron, x, 1.55, G.z1);
+      put(new THREE.SphereGeometry(0.27, 10, 8), this.globe, x, 3.32, G.z1);
+    }
+    put(new THREE.BoxGeometry(W + 0.24, 0.72, 0.1), this.game.lambert({ color: 0x0c0c0e }), (G.x0 + G.x1) / 2, 2.62, G.z1);
+    board(W, 0.68, paint(512, 110, (g) => {
+      g.fillStyle = '#0c0c0e';
+      g.fillRect(0, 0, 512, 110);
+      g.fillStyle = '#fff';
+      g.fillRect(0, 8, 512, 5);
+      words(g, 'Canal St', 18, 76, 58);
+      bullet(g, 330, 60, 29, '#fccc0a', 'N', '#000');
+      bullet(g, 398, 60, 29, '#fccc0a', 'Q', '#000');
+      bullet(g, 466, 60, 29, '#00933c', '6');
+    }), (G.x0 + G.x1) / 2, 2.62, G.z1 + 0.06);
+    // on the platform: the station's name along the wall, and where the train goes
+    const name = paint(512, 96, (g) => {
+      g.fillStyle = '#0c0c0e';
+      g.fillRect(0, 0, 512, 96);
+      g.fillStyle = '#fff';
+      g.fillRect(0, 6, 512, 4);
+      g.textAlign = 'center';
+      words(g, 'Canal St', 256, 70, 60);
+    });
+    for (const x of [-14.5, -8, -1.5, 13]) board(3.4, 0.64, name, x, -3.5, METRO.hall.z1 - 0.02, Math.PI);
+    for (const x of [-26, -13, 0, 13, 26]) board(3.4, 0.64, name, x, -3, METRO.hall.z0 + 0.02);
+    const to = paint(512, 80, (g) => {
+      g.fillStyle = '#0c0c0e';
+      g.fillRect(0, 0, 512, 80);
+      bullet(g, 44, 40, 30, '#fccc0a', 'N', '#000');
+      words(g, 'Launch Pad', 92, 58, 52, '#ffb238');
+      words(g, '↓', 440, 58, 52);
+    });
+    for (const x of [5.3, -9.7]) {
+      put(new THREE.BoxGeometry(3.6, 0.6, 0.1), this.game.lambert({ color: 0x0c0c0e }), x, -2.75, -63.5);
+      board(3.5, 0.55, to, x, -2.75, -63.44);
+    }
+    const side = paint(256, 40, (g) => {
+      g.fillStyle = '#0c0c0e';
+      g.fillRect(0, 0, 256, 40);
+      words(g, 'N  LAUNCH PAD', 12, 30, 28, '#ffb238');
+    });
+    this.metro = [...(this.gated.get('metro') ?? []), ...(this.gated.get('metroDoors') ?? [])];
+    for (const x of [-9.75, -3.25, 3.25, 9.75]) this.metro.push(board(1.7, 0.27, side, x, METRO.y + 2.38, METRO.train.z1 + 0.02));
+    // poles to hold on to
+    for (const c of METRO.doors) this.metro.push(put(new THREE.CylinderGeometry(0.03, 0.03, 2.6, 6), this.game.lambert({ color: 0xc8ccd0, emissive: 0x2a2c2e }), c + 1.25, METRO.y + 1.3, -67.7));
+    this.ridden = 0;
+    this.metroWay = m;
+  }
+
+  // The globes light up when the way's open; and the train's `ride` m out of the station
+  updateSubway(d, time) {
+    if (!this.metro) return;
+    const open = d.st === 'leave';
+    this.globe.color.set(open ? 0x4dff7c : 0x123018).multiplyScalar(open ? 0.85 + 0.15 * Math.sin(time * 4) : 1);
+    const go = d.ride ?? 0;
+    if (go === this.ridden) return;
+    this.ridden = go;
+    for (const mesh of this.metro) {
+      mesh.userData.x0 ??= mesh.position.x;
+      mesh.position.x = mesh.userData.x0 + go;
+      mesh.updateMatrix();
+    }
   }
 
   // Its tentacles across the way onto Canal Street, links of hotdogs: up out of
@@ -945,6 +1098,8 @@ export class Scenery {
       else this.cake.geometry.setDrawRange(0, this.cake.ends[count]);
     } else this.castCart?.root.getObjectByName('Canopy')?.scale.setScalar(1);
     this.flingCart(d);
+    this.launchCake(d);
+    this.updateSubway(d, time);
     this.updateTentacles(d, dt, time);
     // taxis
     const tx = d.tx ?? [];

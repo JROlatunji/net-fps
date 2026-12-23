@@ -974,7 +974,7 @@ body.touch-playing #hud-down .down-title { font-size: 48px; }
   padding: 2vh max(2vw, env(safe-area-inset-right)) 2vh max(2vw, env(safe-area-inset-left)); background: radial-gradient(circle at 50% 45%, #0b0e1380, #0b0e13e0); animation: card-in 0.35s ease-out; }
 #hud-card.hidden { display: none; }
 @keyframes card-in { from { opacity: 0; } }
-.carding #hud > :not(#hud-card) { visibility: hidden; }
+.carding #hud > :not(#hud-card):not(#hud-fade) { visibility: hidden; }
 .carding #touch { pointer-events: none; }
 .carding #touch > * { visibility: hidden; }
 #hud-card .gold { --c: #ffbc53; }
@@ -997,6 +997,8 @@ body.touch-playing #hud-down .down-title { font-size: 48px; }
 .sc-out { display: flex; justify-content: flex-end; gap: 0.5em; font-size: 0.82em; white-space: nowrap; }
 .sc-out em { font-style: normal; color: var(--c); }
 #hud-card h2 { margin: 0; font-size: min(9vh, 7vw); line-height: 1; color: var(--c); }
+#hud-card h3 { margin: 0; font-size: min(7vh, 6vw); line-height: 1; }
+#hud-card.card-over h3 { font-size: min(14vh, 11vw); }
 #hud-card h1 { margin: 0; font-size: min(26vh, 16vw); line-height: 0.95; color: var(--c); }
 .card-drink { --f: min(17vh, 11vw); --g: min(27vh, 17vw); }
 /* (faces to pick from: as big as fits however many there are) */
@@ -1008,7 +1010,7 @@ body.touch-playing #hud-down .down-title { font-size: 48px; }
 .sc-guest { --f: calc(24vh * var(--s)); --g: calc(11vh * var(--s)); text-align: center; font-size: calc(7.5vh * var(--s)); line-height: 1.15; padding: calc(3vh * var(--s)); border-radius: 14px; background: #12161de0; display: flex; flex-direction: column; align-items: center; }
 .sc-guest > div:nth-child(2), .sc-pick span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sc-guest > div:nth-child(2) { max-width: calc(46vh * var(--s)); }
-.sc-guest.most > div:nth-child(2) { max-width: calc(70vh * var(--s)); }
+.sc-guest.most > div:nth-child(2) { max-width: calc(100vh * var(--s)); }
 .sc-guest.most { --f: calc(36vh * var(--s)); --g: calc(14vh * var(--s)); font-size: calc(10vh * var(--s)); outline: 4px solid #ff6a5e; }
 .sc-round { display: flex; flex-wrap: wrap; justify-content: center; gap: 1vw; font-size: var(--g); }
 .sc-round > div { display: flex; flex-direction: column; align-items: center; gap: 1vh; }

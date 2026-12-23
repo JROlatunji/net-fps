@@ -45,7 +45,7 @@ const THROATS = {
 // What everything that happens sounds like. s: the sounds, s.sfx(name, level, delay);
 // e: the event; w: who it was: { mine, kind (the hotdog's), role (the guest's), wet (you, in a pool) }
 const EMERGE = { rumble: 'sdRumble', gulp: 'gulp', peek: 'sdPeek', burst: 'sdErupt', land: 'sdLand', crash: 'sdCrash', eat: 'sdEat', roar: 'sdRoar', block: 'sdBlock' };
-const DYING = { choke: 'sdChoke', blow: 'sdBlow', limp: 'sdLimp', open: 'sdOpen', sink: 'sdSink', grope: 'sdGrope', under: 'sdUnder', burp: 'sdBurp' };
+const DYING = { choke: 'sdChoke', blow: 'sdBlow', limp: 'sdLimp', open: 'sdOpen', sink: 'sdSink', grope: 'sdGrope', under: 'sdUnder', burp: 'sdBurp', launch: 'sdBlow', star: 'bell' };
 const EVENTS = {
   // --- fighting ---
   hit(s, e, w) {
@@ -153,12 +153,13 @@ const EVENTS = {
   honk: (s) => s.sfx('honk'),
   taxihit: (s, e, w) => (s.sfx('taxiHit', w.mine ? 1 : 0.8), s.sfx('screech', 0.6)),
   train: (s) => (s.sfx('trainHorn'), s.sfx('train', 1, 1)),
+  depart: (s) => (s.sfx('door'), s.sfx('bell', 0.8), s.sfx('train', 1, 0.6)),
   horn: (s) => s.sfx('boatHorn'),
   blackout: (s) => (s.sfx('special'), s.sfx('horde', 1, 0.5)),
   shockwave: (s) => (s.sfx('uiStart', 1.4), s.sfx('grenade', 0.6)),
 };
 // (what's yours to hear in full wherever it was: the scene you're watching, not a place in the street)
-const SCENES = new Set(['emerge', 'cartshake', 'massdie', 'title', 'stage', 'rush', 'peak', 'special', 'checkpoint', 'stand', 'cheers', 'fail', 'wipe', 'clear', 'cartgreen', 'cartdown', 'train', 'horn', 'drink', 'blackout', 'shockwave']);
+const SCENES = new Set(['emerge', 'cartshake', 'massdie', 'title', 'stage', 'rush', 'peak', 'special', 'checkpoint', 'stand', 'cheers', 'fail', 'wipe', 'clear', 'cartgreen', 'cartdown', 'train', 'depart', 'horn', 'drink', 'blackout', 'shockwave']);
 const NOWHERE = new Set(['safe', 'leave', 'barriers']);
 const TAKES_TURNS = { title: ['demo', 'clear', 'fail', 'sdRoar', 'sdBurp', 'crash'] }; // (a title keeps quiet right after one of these)
 const MUSIC_GAIN = 0.3; // the music at 100%, under the sounds (the track is mastered loud)

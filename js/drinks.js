@@ -50,7 +50,7 @@ export function packDrinks(world) {
 // Shub-Dogoth's dead: everyone's numbers, and they say who drinks. The best in a
 // column (gold) gives a drink away, to whoever they pick; the worst (red) drinks.
 // Sent in d:0 as `sc`: { r: rows, s: [[from, to]...], o: s since it was settled }.
-export const CARD = { at: 4, pick: 11, end: 40, bot: 2 }; // s into the stage: it's up; givers pick; whoever hasn't picked loses it; (bots take this long)
+export const CARD = { at: 0.5, pick: 7.5, end: 36, bot: 2 }; // s into the stage: it's up; givers pick; whoever hasn't picked loses it; (bots take this long)
 // each column: how to read it, and which ends of it count
 export const COLUMNS = [
   { name: 'Hotdogs', of: (p) => p.c.kills, gold: 1, red: 1 },
@@ -86,9 +86,10 @@ export function scoreRows(world) {
 }
 export function stepCard(world) {
   const d = world.dir;
-  if (d.t < CARD.at || d.card === null) return;
-  if (d.card === undefined) d.card = scoreRows(world) && { r: scoreRows(world), s: [], at: -1 };
-  if (!d.card || d.card.at >= 0 || d.t < CARD.pick) return;
+  if (d.t < CARD.at) return;
+  // (on your own there's nobody to drink with: it only says it's over)
+  d.card ??= { r: scoreRows(world) ?? [], s: [], at: world.players.size < 2 ? d.t : -1 };
+  if (d.card.at >= 0 || d.t < CARD.pick) return;
   const here = d.card.r.filter(([id]) => world.players.has(id));
   if (d.t > CARD.pick + CARD.bot)
     for (const [id] of here) {

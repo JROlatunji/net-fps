@@ -24,7 +24,7 @@ import { Flyby } from './attract.js';
 
 import * as THREE from 'three';
 import { PLAYER, STEP_DT, localSession } from './sim.js';
-import { CORNERS, FRANKEN_START, GATE_NAMES, GROUNDS, MAP, PLAYER_START, ROOMS, ROUTES, SECTION_NAMES, STAGES, setMap } from './level1.js';
+import { CITY, CORNERS, FRANKEN_START, GATE_NAMES, GROUNDS, MAP, METRO, PLAYER_START, ROOMS, ROUTES, SECTION_NAMES, STAGES, metroSpot, setMap } from './level1.js';
 import { ALT_NAMES, TEST as LOADOUT } from './loadout.js';
 import {
   BRUISER, BURNT, CHASING, CLIMBING, DUMMY, FRANK, FRANKEN, FROZEN, HOLDING, KINDS, LEAPING, MASS, PACKED, POISONED, RECOVERING, SHAMBLING, STAGGERED, STILL, WINDING, createHorde, kindsNow, spawnHotdog,
@@ -275,6 +275,14 @@ function basketGrip(rig) {
     for (const [b, q] of fingers) b.quaternion.copy(q);
   };
 }
+
+// The way to the launch pad: who's on the train, once somebody is; and the top of the subway stairs
+const onTrain = (d) => (d.ab ? `${d.ab} of ${d.of} on the train` : '');
+const stairsTop = () => {
+  const G = METRO.stairs;
+  const at = metroSpot((G.x0 + G.x1) / 2, G.z1);
+  return [at.x, 0, at.z];
+};
 
 export class Game {
   constructor(canvas, hud, sound) {
@@ -1419,6 +1427,27 @@ export class Game {
     }
   }
 
+  // The train pulls out (level1.js METRO): really it's the train, everyone in it
+  // and your eyes that are moved along, m; and then it's dark. What's left behind
+  // is let go of: nobody sees it again.
+  ride(d, dt) {
+    const at = d.st === 'leave' ? d.go : undefined;
+    if (at === undefined) this.goT = undefined;
+    else this.goT = this.goT === undefined || Math.abs(this.goT - at) > 0.4 ? at : this.goT + dt;
+    const out = this.goT === undefined ? 0 : Math.min(34, 0.5 * METRO.pull * Math.max(0, this.goT - 0.9) ** 2) * (CITY.subway[0]?.m ?? 1);
+    if (out) for (const av of this.remote.values()) av.group.position.x += out;
+    const gone = d.st === 'demo';
+    if (gone !== Boolean(this.gone)) {
+      this.gone = gone;
+      if (gone && this.scenery !== this.block.scenery) for (const root of [this.scenery.root, this.city]) root.traverse((o) => o.isMesh && o.geometry.dispose());
+    }
+    this.scenery.root.visible = !gone;
+    return out;
+  }
+  dark(d) {
+    return d.st === 'demo' ? 1 : this.goT === undefined ? 0 : clamp01((this.goT - METRO.gone + 1.7) / 1.4);
+  }
+
   // Shub-Dogoth's two cutscenes (director.js EMERGE and DEATH): the
   // camera's place and where it looks, from how far in it is. Coming up: low
   // behind the cake for the pool, in close as it peeks, thrown back as it
@@ -1455,7 +1484,12 @@ export class Game {
       [DEATH.tip, [-0.5, 1.2, 3.6], [0, 0.8, 0]],
       [DEATH.grope + 0.2, [-0.5, 1.1, 3.7], [0, 1.2, 0]],
       [DEATH.under, [-0.4, 1.1, 3.2], [0, 1.1, 0]],
-      [DEATH.end, [-0.4, 1.4, 3.8], [0, 0.1, 0]],
+      [DEATH.burp + 0.1, [-0.4, 1.4, 3.8], [0, 0.1, 0]],
+      // and up after the cake (from the south of it, wherever it was till then)
+      [DEATH.launch, [-1.2, 0.7, 6.2], [0, 1, 0]],
+      [DEATH.launch + 0.9, [-2.2, 0.6, 9], [0.8, 6, -3]],
+      [DEATH.star - 0.5, [-3, 0.6, 11], [15, 48, -42]],
+      [DEATH.end, [-3, 0.6, 11], [19, 60, -52]],
     ] : [
       // [s, camera, looking at] from the pool
       [0, [-3.4, 1.7, 9.4], [0.2, 0.9, 0]],
@@ -1476,7 +1510,8 @@ export class Game {
     const [a, b] = [shots[n - 1], shots[n]];
     const k = ease(clamp01((this.cutT - a[0]) / (b[0] - a[0])));
     const mix = (i, j) => lerp(a[i][j], b[i][j], k);
-    const [sn, cs] = [Math.sin(this.cutFrom), Math.cos(this.cutFrom)];
+    const round = Math.atan2(Math.sin(this.cutFrom), Math.cos(this.cutFrom)) * (dying ? 1 - ease(clamp01((this.cutT - DEATH.burp) / (DEATH.launch - DEATH.burp + 0.3))) : 1);
+    const [sn, cs] = [Math.sin(round), Math.cos(round)];
     const [cx, cz] = [mix(1, 0), mix(1, 2)];
     const q = Math.min(1, this.shake / 0.3) ** 2 * 0.12;
     const j = (f) => q * Math.sin(this.time * f);
@@ -1692,14 +1727,14 @@ export class Game {
     const tier = d.cart ? tierCount(d.cart[4]) : 0;
     const line = d.st === 'start' ? 'Meet the vendor outside' : (d.sf ? 'Leave ' + ROOMS[d.rm]?.name + ' • ' : '') + (STAGES[d.st]?.objective ?? '').split(':')[0]; // (not which button)
     this.hud.setObjective(
-      empty || d.st === 'demo' ? '' : SECTION_NAMES[d.sec] ?? '',
+      empty || ['leave', 'demo'].includes(d.st) ? '' : SECTION_NAMES[d.sec] ?? '',
       empty ? '' : line,
-      d.st === 'demo' ? 'Pause to replay' : d.st === 'block' && d.run && !d.sf && !d.op ? 'Nobody pushing' : '',
+      d.st === 'leave' ? onTrain(d) : d.st === 'block' && d.run && !d.sf && !d.op ? 'Nobody pushing' : '',
     );
     if (d.boss) this.hud.setObjectiveBar(d.boss[0] / d.boss[1], 'Shub-Dogoth', true, (d.boss[11] ?? 0) / d.boss[1]);
     else if (d.cart && !empty) this.hud.setObjectiveBar(d.cart[4] / 1000, 'Cake ' + tier + '/7');
     else this.hud.setObjectiveBar(null);
-    this.hud.setFade(d.fd > 0 ? clamp01(Math.min((2.5 - d.fd) / 0.7, d.fd / 0.7)) : 0);
+    this.hud.setFade(d.fd > 0 ? clamp01(Math.min((2.5 - d.fd) / 0.7, d.fd / 0.7)) : this.dark(d));
     this.giftHud({}, d);
   }
 
@@ -2625,9 +2660,10 @@ export class Game {
     this.updateProps(view, dt);
     updateFields(this,view);
     this.director = d;
+    const ride = this.ride(d, dt);
     const { goal } = assignment(d);
     this.scenery.update(
-      { ...d, goal, tint: TEAM_COLOR, cut: this.cutT },
+      { ...d, goal: d.st === 'leave' && goal && this.pos.y > -1 ? stairsTop() : goal, tint: TEAM_COLOR, cut: this.cutT, cutAt: this.cutAt, ride },
       dt,
       this.time,
       (id) => (id === net.myId ? this.pos : view[id]),
@@ -2641,6 +2677,15 @@ export class Game {
     if (this.obs) this.observe(view, dt);
     else this.syncCamera(dt);
     this.cutCamera(d, dt);
+    if (ride && !this.obs) {
+      this.camera.position.x += ride;
+      this.camera.position.y += 0.012 * Math.sin(this.time * 31) * Math.min(1, Math.abs(ride) / 4);
+    } else if (this.goT !== undefined && this.obs) {
+      // (the TV: from the platform, as it goes)
+      const [p, to] = [metroSpot(-11, -59.6), metroSpot(2, -68)];
+      this.camera.position.set(p.x, METRO.y + 1.9, p.z);
+      this.camera.lookAt(to.x + ride * 0.55, METRO.y + 1.2, to.z);
+    }
   }
 
   // Grace explains something the first time it comes up: once a game, to
@@ -2811,9 +2856,8 @@ export class Game {
           this.hud.title(e.text);
           break;
         case 'stage':
-          if (!e.restart && !e.quiet && STAGES[e.stage] && e.sec !== this.sec) this.hud.title(SECTION_NAMES[e.sec]);
-          if (e.stage === 'demo') this.hud.title('Demo over!', true);
-          else this.hud.endTitle();
+          if (!e.restart && !e.quiet && STAGES[e.stage] && e.sec !== this.sec && e.stage !== 'leave') this.hud.title(SECTION_NAMES[e.sec]);
+          this.hud.endTitle(); // (over: the scorecard says so)
           this.stage = e.stage;
           this.sec = e.sec;
           break;
@@ -2988,6 +3032,10 @@ export class Game {
             this.splash(e.x, e.z, 0.5, 26, 5);
           } else if (e.what === 'under') {
             this.splash(e.x, e.z, 0.6, 34, 6);
+          } else if (e.what === 'launch') {
+            this.splash(e.x, e.z, 1.1, 90, 12);
+            this.shake = Math.max(this.shake, 0.6);
+          } else if (e.what === 'star') {
           } else {
             this.splash(e.x, e.z, 0.5, 26, 3.5);
           }
@@ -3217,9 +3265,9 @@ export class Game {
     if (d.st === 'block' && d.run && !d.sf) meta = !d.op && !c.sauce ? 'Nobody pushing' : '';
     if (c.sauce) meta = (meta ? meta + ' · ' : '') + 'You’re Sauced';
     if (d.st === 'done') meta = tier + ' of 7 tiers survived' + (this.net.isHost ? ' • Pause to replay' : '');
-    if (d.st === 'demo') meta = this.net.isHost ? 'Pause to replay' : '';
+    if (d.st === 'leave') meta = onTrain(d);
     if (c.gifts && !this.net.solo) meta += (meta ? ' · ' : '') + 'Pause to give a sip';
-    this.hud.setObjective(d.explore || d.st === 'demo' ? '' : SECTION_NAMES[d.sec] ?? '', d.explore ? '' : line, meta);
+    this.hud.setObjective(d.explore || ['leave', 'demo'].includes(d.st) ? '' : SECTION_NAMES[d.sec] ?? '', d.explore ? '' : line, meta);
     this.giftHud(c, d);
     if (d.boss) this.hud.setObjectiveBar(d.boss[0] / d.boss[1], d.boss[2] ? 'Shub-Dogoth' : 'The Dog Father · Cake ' + tier + '/7', true, (d.boss[11] ?? 0) / d.boss[1]);
     else if (d.cart)
@@ -3231,7 +3279,7 @@ export class Game {
     // the fade at the two rides (2.5 s: in, hold, out), or the lights going out at the cart
     if (this.blackT > 0) this.blackT -= 1 / 60;
     this.hud.setFade(
-      d.fd > 0 ? clamp01(Math.min((2.5 - d.fd) / 0.7, d.fd / 0.7)) : this.blackT > 0 ? 0.85 * clamp01(this.blackT / 0.4) : 0,
+      d.fd > 0 ? clamp01(Math.min((2.5 - d.fd) / 0.7, d.fd / 0.7)) : this.blackT > 0 ? 0.85 * clamp01(this.blackT / 0.4) : this.dark(d),
     );
 
     // E prompts: what's in reach
@@ -3294,7 +3342,7 @@ export class Game {
     this.scene.fog.color.copy(a.c);
     this.scene.background.copy(a.c);
     this.scene.fog.near = a.near;
-    this.city.visible = d.sec <= 1;
+    this.city.visible = d.sec <= 1 && !this.gone;
     this.esb.visible = !this.city.visible;
     this.scene.fog.far = this.city.visible ? a.far + 43 : a.far;
     a.city = (a.city ?? 0) + ((city ? 1 : 0) - (a.city ?? 0)) * ease;

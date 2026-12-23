@@ -411,7 +411,7 @@ function fireCork(world, p, input, camera=false) {
 // lands; callers still say which hits were "unblockable".)
 export function hurtPlayer(world, p, dmg, fromX, fromZ) {
   const { c } = p;
-  if (c.down || c.invincible || world.dir?.stage === 'demo') return false; // (it's over: nobody dies reading the scorecard)
+  if (c.down || c.invincible || ['leave', 'demo'].includes(world.dir?.stage)) return false; // (it's over: nobody dies reading the scorecard)
   c.hp = Math.max(0, c.hp - dmg);
   world.events.push({ k: 'hurt', p: p.id, dmg, x: fromX, z: fromZ });
   if (c.hp <= 0) {
