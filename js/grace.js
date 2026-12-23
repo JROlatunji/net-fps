@@ -146,7 +146,7 @@ export const START2 = {
   manager: 'Every hit makes you a bit angrier. With five or more, glare at them, and they’ll freeze on the spot.',
   crasher: 'Every hit gets you another beer. With five or more, throw the bottle and it blows up.',
   photo: 'Every hit gets you more film. With three or more, throw the roll at their feet and it traps them.',
-  caterer: 'Every hit gets you more mustard. With three or more, spray it all over everything in front of you.',
+  caterer: 'Every hit gets you more mustard. With three or more, squirt the hotdogs up close, and one of them will fight for you!',
   dj: 'Every hit turns up the bass. With five or more, drop it, and it knocks back everything around you.',
 };
 

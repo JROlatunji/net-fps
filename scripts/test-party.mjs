@@ -76,7 +76,7 @@ for (const role in roles) {
   const far = add(22);
   w.hazards.push({ k: 'cloud', x: 0, y: 0, z: 24, r: 2, t: 6, life: 6, dps: 10 }, { k: 'acid', flood: true, x: 2, y: 0, z: 21, r: 5, t: 600, life: 600, dps: 6, slow: 0.4 }, { k: 'acid', flood: true, x: 0, y: 0, z: 40, r: 5, t: 600, life: 600, dps: 6, slow: 0.4 });
   use();
-  assert.equal(h.on[a], 0, 'the rest take the damage');
+  assert.ok(h.hp[a] < 100, 'the rest take the damage');
   assert.equal(h.side[big], 'solo', 'the toughest changes sides');
   assert.equal(h.hp[far], 100, 'closer range');
   assert.deepEqual(w.hazards.map((z) => z.k), ['mustard', 'mustard', 'acid'], 'acid in reach turns, not what is behind');
@@ -100,14 +100,14 @@ for (const role in roles) {
     if (!h.on[big] || h.id[big] !== its) fell = t;
   }
   assert.ok(c.kills >= was + 2, 'it kills the others, and they count for the Caterer');
-  assert.ok(fell > 15 && fell < 21, `and keels over when the mustard wears off (${fell.toFixed(1)} s)`);
+  assert.ok(fell > 9 && fell < 14, `and keels over when the mustard wears off (${fell.toFixed(1)} s)`);
   // one at a time
   const one = add(26.5);
   h.side[one] = null;
   Object.assign(p.m, { x: 0, y: 0, z: 29 });
-  turnHotdog(h, [one], 'solo', w.events, w.time);
+  turnHotdog(h, [one], 'solo', w.events, w.time, 9);
   const two = add(26);
-  turnHotdog(h, [two], 'solo', w.events, w.time);
+  turnHotdog(h, [two], 'solo', w.events, w.time, 9);
   assert.ok(!h.on[one] && h.side[two] === 'solo', 'one at a time');
   const before = h.hp[two];
   assert.equal(damageHotdog(h, two, 50, 0, 29, 0, 0, w.events, 'solo', 'light'), false);
