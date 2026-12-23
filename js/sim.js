@@ -408,6 +408,7 @@ export function tickWorld(world, dt) {
     hazards: world.hazards,
     rand: world.rand,
     bounds: stageBounds(world),
+    calm: world.dir.stage === 'lab' && !world.dir.heard,
     spawn: (kind, at, aggro) => summon(world, kind, at, aggro),
   });
   stepHazards(world, dt);

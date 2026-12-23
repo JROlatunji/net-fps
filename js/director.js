@@ -800,14 +800,27 @@ const near = (p, at, r, dy = 1.5) => Math.hypot(p.m.x - at.x, p.m.z - at.z) <= r
 const STAGE_STEP = {
   // Level 2 (level2.js): off the train and up to the lab's doors. Grace says what
   // you're there for, then Dr Quench sees you, over the speakerphone.
-  lab(w, d, dt, standing) {
+  lab(w, d) {
     if (!d.met && d.t > 0.5) {
       d.met = true;
       const n = wanderers(w.players.size);
       for (const [x, z, y] of WANDER.slice(0, n)) spawnHotdog(w.horde, INTERN, { kind: 'walk', x, y, z, spread: 0.6 }, false, w.rand);
     }
     if (d.t > 1.5) tell(w, 'lab1');
-    if (d.t > 2 && (d.t > 14 || standing.some((p) => p.m.z < -8))) tell(w, 'lab2');
+    if (d.t > 2) tell(w, 'lab2');
+    // The Interns leave you alone till he's said his piece (the Groom, Dec 23; horde.js
+    // calm). Then one of them shrieks, and they all come.
+    if (!d.heard && d.talking?.id === 'lab2' && w.time >= d.talkTill) {
+      d.heard = true;
+      const h = w.horde;
+      let first = true;
+      for (let i = 0; i < h.used; i++) {
+        if (!h.on[i]) continue;
+        h.aggro[i] = 1;
+        if (first) w.events.push({ k: 'shriek', id: h.id[i], x: h.x[i], y: h.y[i], z: h.z[i] });
+        first = false;
+      }
+    }
   },
   // The cake's in orbit: along to the subway, down the stairs and onto the train.
   // It goes once everyone's aboard, or METRO.board s after the first of you is;

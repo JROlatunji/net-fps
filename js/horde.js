@@ -414,6 +414,7 @@ export function rayHotdog(h, ox, oy, oz, dx, dy, dz, range) {
 //   dt, time, events, hazards (an array to push onto), rand,
 //   bounds: [minX, maxX, minZ, maxZ] (hotdogs outside are dropped),
 //   spawn(kind, at, aggro) (for the boss's summons),
+//   calm: nobody goes for anybody yet, whatever's done to them (level 2, while Dr Quench talks)
 // }
 export function stepHorde(h, ctx) {
   const { players, dt, events } = ctx;
@@ -579,6 +580,7 @@ export function stepHorde(h, ctx) {
       }
     }
 
+    if (ctx.calm && h.state[i] === CHASING) h.state[i] = SHAMBLING;
     let speed = 0;
     const special = stepSpecial(h, i, ctx, target, best, sameLevel, tx, tz);
     if (special >= 0) {
@@ -595,6 +597,13 @@ export function stepHorde(h, ctx) {
           }
           break;
         case SHAMBLING:
+          if (ctx.calm) {
+            // round and round on its own patch
+            const a = h.wob[i] + h.clock * 0.28;
+            [tx, tz] = [Math.sin(a), Math.cos(a)];
+            speed = 0.8;
+            break;
+          }
           if (target && (pathD < (fierce ? 26 : SPOT) || h.aggro[i])) {
             h.state[i] = CHASING;
             // it's seen you: a shriek, and everything round it comes too

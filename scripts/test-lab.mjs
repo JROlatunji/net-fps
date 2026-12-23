@@ -6,7 +6,7 @@ import assert from 'node:assert';
 import { CHECKPOINTS, MAP, setMap, BOXES } from '../js/level1.js';
 import { DOORS, FRONT, LAB, LAB_CP, SEA, UP } from '../js/level2.js';
 import { addPlayer, applyInput, createWorld, localSession, tickWorld, worldEntities } from '../js/sim.js';
-import { INTERN } from '../js/horde.js';
+import { INTERN, damageHotdog } from '../js/horde.js';
 import { BotTeam } from '../js/bot.js';
 
 const DT = 1 / 60;
@@ -53,6 +53,30 @@ const walk = (s, x, z, secs = 20) => {
   for (let i = 0; i < 90; i++) s.input({ f: 0, s: 0, yaw: 0, pitch: 0, dt: DT });
   const cp = CHECKPOINTS[LAB_CP];
   assert(Math.hypot(m().x - cp.x, m().z - cp.z) < 1 && Math.abs(m().y) < 0.1, 'back on the train');
+}
+
+{ // the Interns hold back till Dr Quench has finished, even if you hit one; then they come
+  const s = localSession({ map: LAB, char: 'groom' });
+  const w = s.world;
+  const p = w.players.get(s.myId);
+  const h = w.horde;
+  const idle = { f: 0, s: 0, yaw: 0, pitch: 0, dt: DT };
+  for (let i = 0; i < 60; i++) s.input(idle);
+  const from = Array.from(h.x).map((x, i) => [x, h.z[i]]);
+  damageHotdog(h, 0, 10, 0, 0, 0.2, 0, w.events, s.myId, 'light', w.time);
+  let t = 1;
+  for (; !w.dir.heard && t < 40; t += DT) {
+    // (standing right in among them)
+    Object.assign(p.m, { x: h.x[1], y: h.y[1], z: h.z[1] + 0.9 });
+    s.input(idle);
+    for (let i = 0; i < h.used; i++) if (h.on[i] && !w.dir.heard) assert(![3, 4, 6, 7].includes(h.state[i]), 'nobody swings');
+  }
+  assert(w.dir.told.has('lab2') && t > 12 && t < 30, `he finished, at ${t.toFixed(0)} s`);
+  assert.equal(p.c.hp, p.c.maxHp, 'not a scratch');
+  for (let i = 0; i < h.used; i++) if (h.on[i]) assert(Math.hypot(h.x[i] - from[i][0], h.z[i] - from[i][1]) < 8, 'about where it was');
+  for (let i = 0; i < 60 * 5; i++) s.input(idle);
+  assert(p.c.hp < p.c.maxHp, 'and now they come');
+  console.log(`they hold back for ${t.toFixed(0)} s`);
 }
 
 { // sixteen of you: all start in the car, each in their own spot
