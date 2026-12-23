@@ -1,8 +1,6 @@
 # Til Death Do Us Part-y
 
-**A co-op horde game for a bachelor party, developed with Claude Opus.** Up to 16 wedding guests push a wedding cake across New York while every hotdog in the city tries to eat it. It looks like a PlayStation 1 game and runs in a browser, on laptops and phones.
-
-By **Jamal Olatunji**
+**A co-op horde game for a bachelor party, vibe coded by [Jamal Olatunji](https://github.com/JROlatunji) with Claude Opus.** Up to 16 wedding guests push a wedding cake across New York while every hotdog in the city tries to eat it. It looks like a PlayStation 1 game and runs in a browser, on laptops and phones.
 
 ### [▶ Play it](https://jrolatunji.github.io/net-fps/)
 
