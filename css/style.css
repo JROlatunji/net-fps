@@ -989,7 +989,7 @@ body.touch-playing #hud-down .down-title { font-size: 48px; }
 .sc-row.gives { background: linear-gradient(90deg, #4a3410e0, #12161dd9 60%); }
 .sc-row.drinks { background: linear-gradient(90deg, #4b1518e0, #12161dd9 60%); }
 .sc-row.me { outline: 2px solid #fff4df; }
-.sc-row.sc-head { height: calc(var(--u) * 0.7); background: none; font-size: 0.68em; color: #b9b0a4; }
+.sc-row.sc-head { white-space: nowrap; height: calc(var(--u) * 0.7); background: none; font-size: 0.68em; color: #b9b0a4; }
 .sc-name { text-align: left; padding-left: 0.35em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.3; }
 .sc-row b { display: inline-block; min-width: 2.7em; padding: 0.12em 0.2em; border-radius: 0.2em; font-variant-numeric: tabular-nums; }
 .sc-row b.gold { background: #ffbc53; color: #1a1204; text-shadow: none; }
