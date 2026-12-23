@@ -1,6 +1,6 @@
 # Til Death Do Us Part-y
 
-**A co-op horde game for a bachelor party.** Up to 16 wedding guests push a wedding cake across New York while every hotdog in the city tries to eat it. It looks like a PlayStation 1 game and runs in a browser, on laptops and phones.
+**A co-op horde game for a bachelor party, developed with Claude Opus.** Up to 16 wedding guests push a wedding cake across New York while every hotdog in the city tries to eat it. It looks like a PlayStation 1 game and runs in a browser, on laptops and phones.
 
 By **Jamal Olatunji**
 
@@ -57,7 +57,7 @@ npm start        # rebuilds as you edit; needs mkcert, for https on localhost
 
 ## Credits
 
-Created by **[Jamal Olatunji](https://github.com/JROlatunji)**: the idea, the story, the design and the music, and the groom. Built with [Claude Code](https://claude.com/claude-code).
+Created by **[Jamal Olatunji](https://github.com/JROlatunji)**: the idea, the story, the design and the music, and the groom. Developed with Claude Opus in [Claude Code](https://claude.com/claude-code).
 
 It started from [net-fps](https://github.com/ai-2070/net-fps), an open-source browser shooter, and uses [three.js](https://threejs.org/). Its README covers the original netcode.
 
