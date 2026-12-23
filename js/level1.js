@@ -32,6 +32,13 @@ export const DECOR = [];
 export const PITS = [];
 export const GROUNDS = []; // { mat, x0, x1, z0, z1, y }
 
+// Which map this is: 0, the one laid out below; else the number a random city
+// grew from (setMap, at the end). n goes up each time it changes.
+export const MAP = { seed: 0, n: 0 };
+// Looks only: the random city's lamps, arrow boards, shop fronts and streets (scenery.js, nyc.js)
+export const CITY = { lamps: [], arrows: [], fronts: [], streets: [], ambush: [], at: { x: 0, z: 0 }, bounds: [-24, 46, -60, 72] };
+export const LANES = []; // where cabs drive: { ax ('x' | 'z'), at (across it), from, to, dir, seg (the street of the route it's for) }
+
 const box = (kind, x0, x1, y0, y1, z0, z1, extra = {}) => {
   const b = { kind, min: { x: x0, y: y0, z: z0 }, max: { x: x1, y: y1, z: z1 }, ...extra };
   BOXES.push(b);
@@ -207,6 +214,8 @@ box('tank', -6.5, -3.5, ROOF_Y, ROOF_Y + 3, 58, 61);
 // the NZ flag in the front window
 export const FLAG = { x: -4.5, y: Y1 + 1.6, z: 44.32 };
 
+const WALKUP = [BOXES.length, DECOR.length, GROUNDS.length]; // (what's the walk-up's, for the random city: setMap)
+
 // =============================================================================
 // 2. The block: the street x -7..7 from the walk-up (z 44) north to Canal St (z -44)
 // =============================================================================
@@ -284,6 +293,7 @@ export const BOTTLES = [
   { x: 18, z: -42 },
   { x: 21.5, z: -4.5 },
 ];
+const ARENA0 = BOXES.length;
 ground('asphalt', 7, 39, -44, -3);
 box('building', 23, 45, 0, 15, -52, -44, { style: 1 }); // north
 for (const [z0, z1, sign] of [[-44, -24, 'pizza'], [-24, -3, 'karaoke']]) {
@@ -308,6 +318,7 @@ for (const [x0, x1, z0, z1, style] of [
   [30.4, 32.3, -39.4, -35, 0], [35.6, 37.5, -42, -37.6, 0], [23.6, 28, -39.6, -37.7, 0], // pizza
   [16, 20.4, -24, -22.1, 0], // the yard
 ]) box('car', x0, x1, 0, 1.45, z0, z1, { style });
+const ARENA1 = BOXES.length;
 
 // west: an alley loop (in at z 20..24, a lane x -23..-19, out at z -16..-12),
 // with the tattoo place (x -19..-7, z -8..2) between it and the street
@@ -319,6 +330,7 @@ box('building', -19, -7, 0, 12, -12, -8, { style: 2 });
 row(-23, -7, -36, -16, 'z');
 box('building', -35, -23, 0, 18, -16, 24, { style: 1 });
 // safe room 2, at the block's north end: a shut laundromat, its door on the street
+const LAUNDRY0 = BOXES.length;
 box('building', -23, -15, 0, 16, -44, -36, { style: 0 });
 box('shopfront', -15, -14.7, 0, 3.4, -44, -36);
 box('shopfront', -14.7, -7, 0, 3.4, -44, -43.7);
@@ -326,6 +338,7 @@ box('shopfront', -14.7, -7, 0, 3.4, -36.3, -36);
 wallZ('shopfront', -7.3, -7, -43.7, -36.3, 0, 3.4, [[-39.5, -37.5, 0, 2.4]]);
 box('door', -7.25, -7.05, 0, 2.4, -39.5, -37.5, { gate: 'door2' });
 box('building', -15, -7, 3.4, 13, -44, -36, { style: 1, sign: 'laundromat' });
+const LAUNDRY1 = BOXES.length;
 ground('shopfloor', -14.7, -7.3, -43.7, -36.3, 0.001);
 ground('asphalt', -23, -7, 20, 24);
 ground('asphalt', -23, -19, -12, 20);
@@ -549,11 +562,65 @@ export const CART_PATH = [
   { x: -156.5, z: -58.6 },
 ];
 export const CART = { hp: 1000, speed: 1.4, near: 6, radius: 0.9 };
+// The way the cart goes: up the middle of each street in turn, corner to
+// corner. (Here it's one street; the random city has corners: setMap.)
+// Each: from (x, z), the way it runs (dx, dz), how long, and how far along the run it starts
+export const ROUTE = [];
+export const LINE = []; // the random city's: a clear way through its rubbish, for bots (points)
+export const ROAD = 5.3; // m either side of the middle of a street the cart can be pushed (inside the stands' posts)
+export const CART_SPEED = 1.4;
+function setRoute(points) {
+  ROUTE.length = 0;
+  let s = 0;
+  for (let n = 1; n < points.length; n++) {
+    const [a, b] = [points[n - 1], points[n]];
+    const len = Math.abs(b.x - a.x) + Math.abs(b.z - a.z);
+    ROUTE.push({ x: a.x, z: a.z, dx: Math.sign(b.x - a.x), dz: Math.sign(b.z - a.z), len, s });
+    s += len;
+  }
+  return s;
+}
+// (x, z) in a street's own terms: u along it, v across it (right of the way it runs is +)
+const inSeg = (g, x, z) => ({ u: (x - g.x) * g.dx + (z - g.z) * g.dz, v: -(x - g.x) * g.dz + (z - g.z) * g.dx });
+const outSeg = (g, u, v) => ({ x: g.x + g.dx * u - g.dz * v, z: g.z + g.dz * u + g.dx * v });
+const headOf = (g) => Math.atan2(-g.dx, -g.dz); // (its yaw)
+const ends = (n) => [n ? -ROAD : -1, ROUTE[n].len + (n < ROUTE.length - 1 ? ROAD : 0)];
+// Which street of the route (x, z) is in, the furthest on if it's a corner (-1: none)
+function segAt(x, z) {
+  for (let n = ROUTE.length - 1; n >= 0; n--) {
+    const { u, v } = inSeg(ROUTE[n], x, z);
+    const [lo, hi] = ends(n);
+    if (u >= lo - 1e-6 && u <= hi + 1e-6 && Math.abs(v) <= ROAD + 1e-6) return n;
+  }
+  return -1;
+}
+// How far along the run (x, z) is: { at (m), seg, head (the way the street runs, a yaw) }
+export function alongRoute(x, z) {
+  const n = Math.max(0, segAt(x, z));
+  const g = ROUTE[n];
+  return { seg: n, at: g.s + Math.max(0, Math.min(g.len, inSeg(g, x, z).u)), head: headOf(g) };
+}
+// The spot `at` m along it, `v` m right of the middle
+export function routeAt(at, v = 0) {
+  let n = 0;
+  while (n < ROUTE.length - 1 && at >= ROUTE[n + 1].s) n++;
+  return { ...outSeg(ROUTE[n], at - ROUTE[n].s, v), seg: n, head: headOf(ROUTE[n]) };
+}
+// (x, z), or the nearest to it the cart can go (from a street it's in)
+export function onRoute(x, z, from) {
+  if (segAt(x, z) >= 0) return { x, z };
+  const g = ROUTE[from];
+  const { u, v } = inSeg(g, x, z);
+  const [lo, hi] = ends(from);
+  return outSeg(g, Math.max(lo, Math.min(hi, u)), Math.max(-ROAD, Math.min(ROAD, v)));
+}
+
 // How to steer a cart at (x, z) up the block when nobody's hands are on it, or
 // a bot's are: along the clear sidewalk, and over the road to the other one
 // when there's a gap in the cabs ([{ x, z }]; stopped: they're held at the
 // crosswalk). { x, z }: which way to go, -1 to 1
 export function cartSteer(x, z, cabs = [], stopped = false) {
+  if (MAP.seed) return citySteer(x, z, cabs);
   const next = DEBRIS.find((b) => z + 1.95 > b.z0) ?? DEBRIS[DEBRIS.length - 1];
   const to = -next.side;
   const line = Math.max(-1, Math.min(1, to * 5 - x));
@@ -905,3 +972,536 @@ export const SECTION_NAMES = ['The walk-up', 'The block', 'Canal Street', 'Canal
 // Everything solid
 export const SOLID = BOXES;
 setGeometry(BOXES, PITS);
+
+
+// =============================================================================
+// The random city (Jamal, Dec 23: "a branch of this level where the map is
+// procedurally generated"). setMap(0) is the block above; setMap(n) builds
+// city number n in its place, the same on every machine: three avenues and two
+// or three cross streets, with alleys, yards, lots and covered passages
+// through the blocks between them. The cake goes up one avenue and round at
+// least one corner to Shub-Dogoth's arena, which keeps its shape but is
+// anywhere, and either way round. The walk-up it all starts from is the same.
+// Nothing past the fight is built. (Every number here is Claude's, NOT approved.)
+// =============================================================================
+CART.speed = CART_SPEED;
+setRoute([{ x: 0, z: CART_RUN.z0 }, { x: 0, z: CART_RUN.z1 }]);
+CART_RUN.len = ROUTE[0].len;
+for (const at of TAXI_LANES) LANES.push({ ax: 'z', at, from: TAXI.z0, to: TAXI.z1, dir: 1, seg: 0 });
+
+const LISTS = { BOXES, DECOR, PITS, GROUNDS, STANDS, CORNERS, BOTTLES, DEBRIS, MANHOLES, LANES, ROOF_WAVES, PICKUPS, block: SPAWNS.block, franken: SPAWNS.franken, lamps: CITY.lamps, arrows: CITY.arrows, fronts: CITY.fronts, streets: CITY.streets, ambush: CITY.ambush, LINE };
+const THINGS = { CART_RUN, FRANKEN_START, NORTH_END, CART, at: CITY.at, cp2: CHECKPOINTS[2], cp9: CHECKPOINTS[9], region: NAV_REGIONS[0] };
+const BLOCK_STAGES = ['start', 'walkup', 'intro', 'block', 'franken', 'demo', 'breaker'];
+const FIXED = {
+  lists: Object.fromEntries(Object.entries(LISTS).map(([k, l]) => [k, [...l]])),
+  things: Object.fromEntries(Object.entries(THINGS).map(([k, o]) => [k, { ...o }])),
+  bounds: Object.fromEntries(BLOCK_STAGES.map((k) => [k, STAGES[k].bounds])),
+  room: { box: ROOMS[2].box, doors: ROOMS[2].doors, in: ROOMS[2].in, out: ROOMS[2].out },
+  city: CITY.bounds,
+};
+const refill = (list, from) => {
+  list.length = 0;
+  for (const v of from) list.push(v);
+};
+
+export function setMap(seed = 0) {
+  if (seed === MAP.seed) return;
+  MAP.seed = seed;
+  MAP.n++;
+  for (const k in LISTS) refill(LISTS[k], FIXED.lists[k]);
+  for (const k in THINGS) Object.assign(THINGS[k], FIXED.things[k]);
+  for (const k of BLOCK_STAGES) STAGES[k].bounds = FIXED.bounds[k];
+  Object.assign(ROOMS[2], FIXED.room);
+  CITY.bounds = FIXED.city;
+  setRoute([{ x: 0, z: CART_RUN.z0 }, { x: 0, z: CART_RUN.z1 }]);
+  if (seed) growCity(seed);
+  setGeometry(BOXES, PITS);
+}
+
+const HALF = 7; // m from the middle of a street to the buildings
+const KERB = 4.5;
+// Eight metres of rubbish on a sidewalk, end to end: [kind, m long, high, how it looks]
+const RUBBISH = [
+  [['car', 4.4, 1.45, { look: 'car' }], ['trash', 1.4, 0.8], ['dumpster', 2, 1.3]],
+  [['couch', 1, 0.85, { style: 1 }], ['mbox', 1, 1], ['bed', 2.2, 0.7], ['crates', 1.4, 1.2], ['trash', 2, 0.9]],
+  [['crates', 1.4, 1.1], ['car', 4.4, 1.45, { look: 'van' }], ['trash', 2, 0.9]],
+  [['dumpster', 2, 1.3], ['trash', 1.4, 0.8], ['car', 4.4, 1.45, { look: 'sedan' }]],
+];
+
+function growCity(seed) {
+  // (a small seeded random, the same everywhere: whole numbers, so no two machines round it differently)
+  let a = Math.imul(seed, 0x9e3779b1) >>> 0;
+  const rnd = () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), a | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const int = (lo, hi) => lo + Math.floor(rnd() * (hi - lo + 1));
+  const pick = (list) => list[Math.floor(rnd() * list.length)];
+
+  // --- the plan: avenues (x), cross streets (z), and the cake's way through ---
+  let xs;
+  let zs;
+  let turns; // the avenue it's on after each cross street
+  let start;
+  let az; // the arena's own z 0
+  let points;
+  for (;;) {
+    start = int(0, 2);
+    const [g1, g2] = [int(32, 38), int(32, 38)];
+    xs = [0, g1, g1 + g2].map((x) => x - [0, g1, g1 + g2][start]);
+    zs = [BLOCK_CART.z - int(22, 25)];
+    zs = [Math.round(zs[0])];
+    for (let n = int(1, 2); n > 0; n--) zs.push(zs[zs.length - 1] - int(28, 33));
+    turns = [];
+    let at = start;
+    for (let n = 0; n < zs.length; n++) {
+      at = Math.max(0, Math.min(2, at + pick([-1, 0, 1])));
+      turns.push(at);
+    }
+    az = zs[zs.length - 1] - 4 - int(8, 14);
+    points = [{ x: 0, z: CART_RUN.z0 }];
+    let on = start;
+    turns.forEach((to, n) => {
+      if (to === on) return;
+      points.push({ x: xs[on], z: zs[n] }, { x: xs[to], z: zs[n] });
+      on = to;
+    });
+    points.push({ x: xs[on], z: az - 28 });
+    // (corner to corner, no doubling on the spot, and neither a stroll nor an odyssey)
+    const len = points.slice(1).reduce((s, p, n) => s + Math.abs(p.x - points[n].x) + Math.abs(p.z - points[n].z), 0);
+    if (points.length > 2 && len >= 115 && len <= 165) break;
+  }
+  const last = turns[turns.length - 1];
+  const ax = xs[last];
+  const m = rnd() < 0.5 ? -1 : 1; // which way round the arena is
+  const len = setRoute(points);
+  Object.assign(CART_RUN, { x1: ax, z1: az - 28, len });
+  Object.assign(FRANKEN_START, { x: ax, z: az - 28 });
+  Object.assign(CITY.at, { x: ax, z: az });
+  CART.speed = 1.9;
+
+  // Keep the walk-up and what's out front, and start the rest again
+  refill(BOXES, [...BOXES.slice(0, WALKUP[0]), ...FIXED.lists.BOXES.filter((b) => b.gate === 'barriers')]);
+  refill(GROUNDS, GROUNDS.slice(0, WALKUP[2]));
+  for (const l of [DECOR, PITS, DEBRIS, ROOF_WAVES, MANHOLES, LANES, SPAWNS.block, SPAWNS.franken, STANDS]) l.length = 0;
+
+  const stub = [int(9, 12), int(9, 12)]; // how far the cross streets run on past the outer avenues
+  const X0 = xs[0] - HALF - stub[0];
+  const X1 = xs[2] + HALF + stub[1];
+  const S = 44; // the south side, the walk-up's front
+  const N = az - 3; // where the arena starts
+  const zN = zs[zs.length - 1];
+
+  // Some streets the cake doesn't use are built over between two corners, so
+  // it's not all one tidy grid (never so that it's further round to any corner)
+  const used = { x: new Set(ROUTE.filter((g) => !g.dx).map((g) => xs.indexOf(g.x))), z: new Set(ROUTE.filter((g) => g.dx).map((g) => zs.indexOf(g.z))) };
+  const links = [];
+  zs.forEach((z, j) => {
+    for (let i = 0; i < 2; i++) links.push({ a: `${i},${j}`, b: `${i + 1},${j}`, open: true, can: !used.z.has(j), r: [xs[i] + HALF, xs[i + 1] - HALF, z - HALF, z + HALF] });
+  });
+  xs.forEach((x, i) => {
+    for (let j = 1; j < zs.length; j++) links.push({ a: `${i},${j - 1}`, b: `${i},${j}`, open: true, can: !used.x.has(i), r: [x - HALF, x + HALF, zs[j] + HALF, zs[j - 1] - HALF] });
+  });
+  // (how many streets each corner is from one the cake goes through)
+  const passed = new Set();
+  let on = start;
+  turns.forEach((to, j) => {
+    for (let i = Math.min(on, to); i <= Math.max(on, to); i++) passed.add(`${i},${j}`);
+    on = to;
+  });
+  const away = () => {
+    const far = new Map([...passed].map((k) => [k, 0]));
+    for (let n = 1; n < 6; n++) for (const l of links) for (const [p, q] of [[l.a, l.b], [l.b, l.a]]) if (l.open && far.get(p) === n - 1 && !far.has(q)) far.set(q, n);
+    return [...far.values()].reduce((a, b) => a + b, 99 * (3 * zs.length - far.size));
+  };
+  const was = away();
+  for (const l of links) {
+    if (!l.can || rnd() > 0.7) continue;
+    l.open = false;
+    if (away() > was) l.open = true;
+  }
+  const shut = links.filter((l) => !l.open).map((l) => l.r);
+
+  // --- streets ---
+  const inX = (x, half) => xs.some((c) => Math.abs(x - c) < half);
+  const inZ = (z, half) => zs.some((c) => Math.abs(z - c) < half);
+  const cutsX = [X0, ...xs.flatMap((c) => [c - HALF, c - KERB, c + KERB, c + HALF]), X1];
+  const cutsZ = [N, ...[...zs].reverse().flatMap((c) => [c - HALF, c - KERB, c + KERB, c + HALF]), S];
+  for (let i = 1; i < cutsX.length; i++) {
+    for (let j = 1; j < cutsZ.length; j++) {
+      const [x0, x1, z0, z1] = [cutsX[i - 1], cutsX[i], cutsZ[j - 1], cutsZ[j]];
+      const [x, z] = [(x0 + x1) / 2, (z0 + z1) / 2];
+      const walk = !inX(x, KERB) && !inZ(z, KERB) && (inX(x, HALF) || inZ(z, HALF));
+      if (shut.some((q) => x > q[0] && x < q[1] && z > q[2] && z < q[3])) continue;
+      ground(walk ? 'sidewalk' : 'asphalt', x0, x1, z0, z1);
+    }
+  }
+  const inStreet = (x, z) => {
+    if (Math.abs(x - ax) < HALF && z <= N && z > az - 60) return true;
+    if (shut.some((q) => x > q[0] && x < q[1] && z > q[2] && z < q[3])) return false;
+    return x > X0 && x < X1 && ((z < S && z > N && inX(x, HALF)) || inZ(z, HALF));
+  };
+  // where a street stops: the black mouth of an underpass, which cabs and hotdogs come out of
+  const mouths = [];
+  const mouth = (axis, c, at, out) => {
+    // (axis: the way the street runs; c: its middle; at: where it stops; out: +1 or -1 along it)
+    const [p0, p1] = out > 0 ? [at, at + 1.5] : [at - 1.5, at];
+    const put = (kind, w0, w1, y0, y1, d = 0, extra = {}) => (axis === 'x' ? box(kind, p0 + (out > 0 ? d : 0), p1 - (out < 0 ? d : 0), y0, y1, c + w0, c + w1, extra) : box(kind, c + w0, c + w1, y0, y1, p0 + (out > 0 ? d : 0), p1 - (out < 0 ? d : 0), extra));
+    put('stone', -HALF, -KERB, 0, 4.2);
+    put('stone', KERB, HALF, 0, 4.2);
+    put('mouth', -KERB, KERB, 0, 4.2, 0.6);
+    put('building', -HALF, HALF, 4.2, 13 + rnd() * 6, 0, { style: int(0, 2) });
+    const q = axis === 'x' ? { x: at - out * 1.2, z: c } : { x: c, z: at - out * 1.2 };
+    mouths.push(q);
+    CITY.lamps.push([axis === 'x' ? at - out * 0.4 : c + 5.6, 4.4, axis === 'x' ? c + 5.6 : at - out * 0.4, 1]);
+  };
+  for (const z of zs) {
+    mouth('x', z, X0, -1);
+    mouth('x', z, X1, 1);
+  }
+  xs.forEach((x, n) => {
+    if (n !== start) mouth('z', x, S, 1);
+    if (n !== last) mouth('z', x, N + 3, -1);
+  });
+
+  // --- blocks ---
+  const lots = (x0, x1, z0, z1, extra = {}) => {
+    // fronts 6 to 11 m wide, side by side along the longer way
+    const wide = x1 - x0 >= z1 - z0;
+    let [p, end] = wide ? [x0, x1] : [z0, z1];
+    while (p < end - 0.01) {
+      let q = Math.min(end, p + int(6, 11));
+      if (end - q < 5) q = end;
+      const h = pick([10, 12, 14, 17, 20, 24]) + int(0, 2);
+      box('building', wide ? p : x0, wide ? q : x1, extra.y0 ?? 0, h, wide ? z0 : p, wide ? z1 : q, { style: int(0, 2) });
+      p = q;
+    }
+  };
+  const nooks = []; // quiet places off the street: hotdogs come out of them, champagne waits in them
+  const corner = (x, z) => MANHOLES.push({ x, z });
+  const block = (x0, x1, z0, z1) => {
+    const [w, d] = [x1 - x0, z1 - z0];
+    const [cx, cz] = [(x0 + x1) / 2, (z0 + z1) / 2];
+    // (an alley needs a street at one end of it at least)
+    const [north, south, west0, east] = [inStreet(cx, z0 - 1), inStreet(cx, z1 + 1), inStreet(x0 - 1, cz), inStreet(x1 + 1, cz)];
+    const kind = pick(north && west0 && east ? ['alley', 'alley', 'passage', 'yard', 'lot', 'cross', 'solid', 'square', 'market'] : ['alley', 'passage', 'lot', 'solid', 'square', 'market']);
+    const bin = (x, z) => (rnd() < 0.5 ? box('dumpster', x - 0.8, x + 0.8, 0, 1.3, z - 1, z + 1) : box('trash', x - 0.7, x + 0.7, 0, 0.8, z - 0.9, z + 0.9));
+    if (kind === 'solid') return lots(x0, x1, z0, z1);
+    if (kind === 'alley' || kind === 'passage') {
+      // straight through, one way or the other; a passage has rooms over it
+      const upright = north || south ? !(west0 || east) || w >= d || rnd() < 0.6 : false;
+      if (!upright && !(west0 || east)) return lots(x0, x1, z0, z1);
+      if (upright) {
+        const p = Math.round(cx + (rnd() - 0.5) * (w - 14));
+        lots(x0, p - 2, z0, z1);
+        lots(p + 2, x1, z0, z1);
+        if (kind === 'passage') box('building', p - 2, p + 2, 3.3, 11, z0 + 1, z1 - 1, { style: int(0, 2) });
+        bin(p - 1.1, cz + (rnd() - 0.5) * 4);
+        nooks.push({ x: p + 0.8, z: cz });
+      } else {
+        const p = Math.round(cz + (rnd() - 0.5) * (d - 14));
+        lots(x0, x1, z0, p - 2);
+        lots(x0, x1, p + 2, z1);
+        if (kind === 'passage') box('building', x0 + 1, x1 - 1, 3.3, 11, p - 2, p + 2, { style: int(0, 2) });
+        nooks.push({ x: cx, z: p });
+      }
+      return;
+    }
+    if (kind === 'cross') {
+      // two alleys that meet in the middle
+      const [p, q] = [Math.round(cx), Math.round(cz)];
+      for (const [a0, a1] of [[x0, p - 2], [p + 2, x1]]) for (const [b0, b1] of [[z0, q - 2], [q + 2, z1]]) lots(a0, a1, b0, b1);
+      corner(p, q);
+      nooks.push({ x: p, z: q + 1 });
+      return;
+    }
+    if (kind === 'square' || kind === 'market') {
+      // open all round: a square with planters and benches, or rows of stalls
+      if (kind === 'square') {
+        for (const [p, q] of [[x0 + 4, z0 + 3.5], [x1 - 4, z0 + 3.5], [x0 + 4, z1 - 3.5], [x1 - 4, z1 - 3.5]]) box('planter', p - 1.5, p + 1.5, 0, 1, q - 1.5, q + 1.5);
+        for (const q of [z0 + 3.5, z1 - 3.5]) box('bench', cx - 1.5, cx + 1.5, 0, 0.5, q - 0.3, q + 0.3);
+        corner(cx, cz);
+      } else {
+        for (let q = z0 + 2.5; q < z1 - 1.5; q += 4) for (let p = x0 + 3; p < x1 - 2; p += 4.6) if (rnd() < 0.75) box('stall', p - 1.6, p + 1.6, 0, 1.2, q - 0.7, q + 0.7, { style: int(0, 1) });
+      }
+      ground('concrete', x0, x1, z0, z1, 0.002);
+      CITY.lamps.push([cx, 5.1, kind === 'square' ? cz + 1.4 : z0 + 4.5, rnd() < 0.3 ? 2 : 1]);
+      nooks.push({ x: cx + 2.6, z: kind === 'square' ? cz : z0 + 4.5 });
+      return;
+    }
+    if (kind === 'yard') {
+      // a yard inside, with a way in on two sides
+      const [p0, p1, q0, q1] = [x0 + 5, x1 - 5, z0 + 5, z1 - 5];
+      const [p, q] = [Math.round(cx) - 2, Math.round(cz) - 2];
+      lots(x0, p, z0, q0);
+      lots(p + 4, x1, z0, q0);
+      lots(x0, p0, q0, q1);
+      const west = rnd() < 0.5;
+      if (west) lots(x0, x1, q1, z1);
+      else {
+        lots(x0, p, q1, z1);
+        lots(p + 4, x1, q1, z1);
+      }
+      if (west && q1 - q0 > 5) {
+        box('building', p1, x1, 0, 13, q0, q, { style: 1 });
+        box('building', p1, x1, 0, 13, q + 4, q1, { style: 1 });
+      } else lots(p1, x1, q0, q1);
+      bin(p0 + 1.2, q0 + 1.3);
+      nooks.push({ x: (p0 + p1) / 2 + 1, z: (q0 + q1) / 2 });
+      return;
+    }
+    // a parking lot: open to the street on three sides, a building at its back
+    const back = rnd() < 0.5;
+    const at = Math.round(d * 0.4);
+    if (back) lots(x0, x1, z0, z0 + at);
+    else lots(x0, x1, z1 - at, z1);
+    const [q0, q1] = back ? [z0 + at, z1] : [z0, z1 - at];
+    for (let x = x0 + 2.4; x < x1 - 3; x += 4.6) {
+      if (rnd() < 0.3) continue;
+      const z = back ? q0 + 0.6 : q1 - 5;
+      box('car', x - 0.95, x + 0.95, 0, 1.45, z, z + 4.4, { style: 0, look: pick(['car', 'van', 'sedan', 'taxi']) });
+      CITY.ambush.push({ x, z: z + (back ? 5 : -0.6), kind: 'car' });
+    }
+    corner(cx, back ? q1 - 1.5 : q0 + 1.5);
+    nooks.push({ x: x1 - 1.2, z: (q0 + q1) / 2 });
+  };
+  const bandsX = [[X0, xs[0] - HALF], [xs[0] + HALF, xs[1] - HALF], [xs[1] + HALF, xs[2] - HALF], [xs[2] + HALF, X1]];
+  const rows = [[zs[0] + HALF, S]];
+  for (let n = 1; n < zs.length; n++) rows.push([zs[n] + HALF, zs[n - 1] - HALF]);
+  bandsX.forEach(([x0, x1], i) => {
+    for (const [z0, z1] of rows) i === 0 || i === 3 ? lots(x0, x1, z0, z1) : block(x0, x1, z0, z1);
+    // (the strip south of the arena: just buildings)
+    lots(x0, x1, N, zN - HALF);
+  });
+  for (const [x0, x1, z0, z1] of shut) lots(x0, x1, z0, z1);
+  // behind it all: buildings either side of the walk-up's, and past the ends of the streets
+  if (X0 < -24) lots(X0 - 8, -24, S + 1.5, S + 12);
+  if (X1 > 24) lots(24, X1 + 8, S + 1.5, S + 12);
+  for (const [x0, x1] of [[X0 - 9, X0 - 1.5], [X1 + 1.5, X1 + 9]]) lots(x0, x1, N, S + 1.5);
+
+  // --- the arena, moved here and maybe turned round ---
+  const flip = (b) => {
+    const [p, q] = [ax + m * b.min.x, ax + m * b.max.x];
+    const out = { ...b, min: { ...b.min, x: Math.min(p, q), z: b.min.z + az }, max: { ...b.max, x: Math.max(p, q), z: b.max.z + az } };
+    if (b.sign) out.face = (Math.abs(b.max.x) < Math.abs(b.min.x) ? 1 : -1) * m;
+    BOXES.push(out);
+  };
+  const L = FIXED.lists;
+  const abox = (kind, x0, x1, y0, y1, z0, z1, extra = {}) => flip({ kind, min: { x: x0, y: y0, z: z0 }, max: { x: x1, y: y1, z: z1 }, ...extra });
+  const aground = (mat, x0, x1, z0, z1, y = 0) => ground(mat, Math.min(ax + m * x0, ax + m * x1), Math.max(ax + m * x0, ax + m * x1), z0 + az, z1 + az, y);
+  for (const b of L.BOXES.slice(ARENA0, ARENA1)) flip(b);
+  for (const b of L.BOXES.slice(LAUNDRY0, LAUNDRY1)) flip(b);
+  for (const b of L.BOXES.filter((b) => b.gate === 'canalGate')) flip(b);
+  aground('asphalt', -4.5, 4.5, -60, -3);
+  aground('sidewalk', -7, -4.5, -60, -3);
+  aground('sidewalk', 4.5, 7, -60, -3);
+  aground('asphalt', 7, 39, -44, -3);
+  aground('shopfloor', -14.7, -7.3, -43.7, -36.3, 0.001);
+  abox('shopfront', -19, -7, 0, 3.6, -12, -3);
+  abox('building', -19, -7, 3.6, 13, -12, -3, { style: 0, sign: 'tattoo' });
+  abox('building', -23, -7, 0, 17, -21, -12, { style: 0 });
+  abox('building', -23, -7, 0, 12, -29, -21, { style: 1 });
+  abox('building', -23, -7, 0, 20, -36, -29, { style: 2 });
+  abox('building', -23, -7, 0, 15, -60, -44, { style: 1 });
+  abox('building', 7, 23, 0, 16, -60, -44, { style: 2 });
+  abox('building', -23, 23, 0, 11, -68, -60, { style: 0 });
+  abox('mouth', -4.5, 4.5, 0, 4.2, -60, -59.8);
+  const move = (o) => ({ ...o, x: ax + m * o.x, z: az + o.z });
+  refill(CORNERS, L.CORNERS.map(move));
+  refill(BOTTLES, L.BOTTLES.map(move));
+  Object.assign(ROOMS[2], {
+    box: { ...FIXED.room.box, x0: Math.min(ax + m * -14.7, ax + m * -7.3), x1: Math.max(ax + m * -14.7, ax + m * -7.3), z0: az - 43.7, z1: az - 36.3 },
+    doors: FIXED.room.doors.map(move), in: move(FIXED.room.in), out: move(FIXED.room.out),
+  });
+  Object.assign(CHECKPOINTS[2], move(FIXED.things.cp2));
+  Object.assign(CHECKPOINTS[9], { x: ax - 0.7 * m, z: az - 19 });
+
+  // --- rubbish along the cake's way: one sidewalk, then the other ---
+  const heapAt = (g, side, u0, u1, h, kind, extra) => {
+    const [p, q] = [outSeg(g, u0, side * 4.25), outSeg(g, u1, side * 6.15)];
+    return box(kind, Math.min(p.x, q.x), Math.max(p.x, q.x), 0, h, Math.min(p.z, q.z), Math.max(p.z, q.z), extra);
+  };
+  let side = rnd() < 0.5 ? -1 : 1;
+  const way = ROUTE.map((g, n) => {
+    const heaps = [];
+    const end = n === ROUTE.length - 1 ? g.len - 25 : g.len - 9;
+    for (let u = n ? 9 : 3.5; u + 8 <= end; u += 11 + rnd() * 2) {
+      heaps.push({ side, u0: u, u1: u + 8 });
+      let p = u;
+      for (const [kind, long, h, extra] of pick(RUBBISH)) {
+        heapAt(g, side, p, p + long, h, kind, extra);
+        if (kind === 'car' || kind === 'dumpster') CITY.ambush.push({ ...outSeg(g, p + long / 2, side * 3.4), kind });
+        p += long;
+      }
+      const [q0, q1] = [outSeg(g, u, side * 5), outSeg(g, u + 8, side * 5)];
+      DEBRIS.push({ x0: Math.min(q0.x, q1.x), x1: Math.max(q0.x, q1.x), z0: Math.min(q0.z, q1.z), z1: Math.max(q0.z, q1.z) });
+      side = -side;
+    }
+    // (the arena's own parked cars are along one side of its avenue)
+    if (n === ROUTE.length - 1) heaps.push({ side: m, u0: g.len - 19, u1: g.len - 13 });
+    return heaps;
+  });
+  // the clear way through it, for bots: along the free sidewalk, over the road between
+  LINE.push({ x: BLOCK_CART.x, z: CART_RUN.z0 - 0.5 });
+  let v = -3.2;
+  ROUTE.forEach((g, n) => {
+    const go = (u, w) => LINE.push(outSeg(g, u, w));
+    let u = inSeg(g, LINE[LINE.length - 1].x, LINE[LINE.length - 1].z).u;
+    way[n].forEach((h, k) => {
+      const to = -5 * h.side;
+      if (v !== to) {
+        // (over the road in the gap before it, its pusher clear of the last)
+        const from = k ? way[n][k - 1].u1 + 2.05 : u;
+        u = Math.max(from, u);
+        go(u, v);
+        go(u, to);
+        v = to;
+      }
+    });
+    if (n === ROUTE.length - 1) return go(g.len, v);
+    // round the corner: on till it's on the sidewalk it wants in the next street
+    const next = ROUTE[n + 1];
+    const right = g.dx * next.dz - g.dz * next.dx > 0 ? 1 : -1;
+    const first = way[n + 1][0];
+    const want = first ? -5 * first.side : 5 * right;
+    go(g.len - right * want, v);
+    v = want;
+  });
+
+  // --- the sauce stands ---
+  for (let k = 0; k < 10; k++) {
+    let at = (len * (k + 1)) / 10;
+    // (clear of the corners)
+    for (const g of ROUTE) if (g.s && Math.abs(at - g.s) < 9) at = at < g.s ? g.s - 9 : g.s + 9;
+    if (k && at < STANDS[k - 1].s + 3.8) at = STANDS[k - 1].s + 3.8;
+    const p = k === 9 ? { ...routeAt(len), at: len } : routeAt(at);
+    STANDS.push({ k, s: k === 9 ? len : at, x: p.x, z: p.z });
+    const g = ROUTE[p.seg];
+    const u = (k === 9 ? len : at) - g.s;
+    const put = (kind, u0, u1, v0, v1, y0, y1) => {
+      const [p0, p1] = [outSeg(g, u0, v0), outSeg(g, u1, v1)];
+      box(kind, Math.min(p0.x, p1.x), Math.max(p0.x, p1.x), y0, y1, Math.min(p0.z, p1.z), Math.max(p0.z, p1.z), { gate: 'stand' + k });
+    };
+    for (const w of [-6.6, 6.3]) for (const d of [-1.6, 1.3]) put('standpost', u + d, u + d + 0.3, w, w + 0.3, 0, 3);
+    put('standroof', u - 1.8, u + 1.8, -6.9, 6.9, 3, 3.25);
+  }
+
+  // --- cabs: down each street of the cake's way, out of the dark at its end ---
+  ROUTE.forEach((g, n) => {
+    const vert = !g.dx;
+    const c = vert ? g.x : g.z;
+    const dir = vert ? 1 : pick([-1, 1]);
+    const south = c === 0 ? 37 : S + 26;
+    const [lo, hi] = vert ? [n === ROUTE.length - 1 ? az - 86 : N - 24, south] : [X0 - 28, X1 + 28];
+    for (const off of TAXI_LANES) LANES.push({ ax: vert ? 'z' : 'x', at: c + off, from: dir > 0 ? lo : hi, to: dir > 0 ? hi : lo, dir, seg: n });
+  });
+
+  // --- where hotdogs come from ---
+  const S1 = (kind, x, z, spread) => ({ kind, x, y: 0, z, spread });
+  refill(MANHOLES, [{ x: 2, z: 30 }, { x: -1.5, z: zs[0] + 3 }, { x: 1, z: zs[0] - 4 }, ...MANHOLES, ...L.MANHOLES.slice(6).map(move), move({ x: -1.5, z: -20 })]);
+  for (let at = 34; at < len - 30; at += 15 + rnd() * 6) {
+    const p = routeAt(at, (rnd() - 0.5) * 5);
+    if (MANHOLES.every((q) => Math.hypot(q.x - p.x, q.z - p.z) > 8)) MANHOLES.push({ x: p.x, z: p.z });
+  }
+  // (no hole under a wreck)
+  refill(MANHOLES, MANHOLES.filter((q) => !BOXES.some((b) => !b.gate && b.min.y < 1 && b.max.y > 0 && q.x > b.min.x - 0.7 && q.x < b.max.x + 0.7 && q.z > b.min.z - 0.7 && q.z < b.max.z + 0.7)));
+  const inside = (q) => (q.x - ax) * m > 7 && q.z < az - 3; // (the arena's boarded up till the fight)
+  for (const q of MANHOLES) if (!inside(q)) SPAWNS.block.push(S1('hole', q.x, q.z, 0.3));
+  for (const q of mouths) SPAWNS.block.push(S1('walk', q.x, q.z, 1));
+  for (const q of nooks) SPAWNS.block.push(S1('walk', q.x, q.z, 0.8));
+  const far = [...mouths, ...nooks].map((q) => ({ q, d: Math.abs(Math.hypot(q.x, q.z - 40) - 45) })).sort((p, q) => p.d - q.d)[0].q;
+  Object.assign(NORTH_END, S1('walk', far.x, far.z, 1));
+  // the fight's: the manholes in and round the arena, and the avenue behind the team
+  for (const q of MANHOLES) if (Math.hypot(q.x - ax - m * 16, q.z - az + 20) < 34) SPAWNS.franken.push(S1('hole', q.x, q.z, 0.3));
+  SPAWNS.franken.push(S1('walk', ax, zN, 3));
+
+  // --- champagne ---
+  const kept = L.PICKUPS.slice(0, 1).map((p) => ({ ...p, ...move(p) }));
+  refill(PICKUPS, [...kept, ...L.PICKUPS.filter((p) => p.fight).map(move)]);
+  for (const q of nooks) if (rnd() < 0.6) PICKUPS.push({ x: q.x, y: 0, z: q.z });
+
+  // --- lamps (some of them have had it), and arrow boards at the corners ---
+  for (let at = 6; at < len; at += 13) {
+    const w = Math.round(at / 13) % 2 ? 6.35 : -6.35;
+    const p = routeAt(at, w);
+    if (ROUTE.some((g) => g.s && Math.abs(g.s - at) < 7)) continue;
+    CITY.lamps.push([p.x, 5.1, p.z, rnd() < 0.22 ? 2 : rnd() < 0.18 ? 0 : 1]); // (1 lit, 2 failing, 0 dead)
+  }
+  for (const q of nooks) if (rnd() < 0.45) CITY.lamps.push([q.x, 3.2, q.z, rnd() < 0.5 ? 2 : 1]);
+  for (const [x, y, z] of [[6.2, 5.1, -42.6], [6.2, 5.1, -4], [37.8, 5.1, -30], [37.8, 5.1, -14], [23, 5.1, -19], [23, 5.1, -43]]) CITY.lamps.push([ax + m * x, y, az + z, 1]);
+  ROUTE.forEach((g, n) => {
+    if (!n) return;
+    const was = ROUTE[n - 1];
+    const p = outSeg(was, was.len + 6.2, 0);
+    CITY.arrows.push({ x: p.x, z: p.z, yaw: headOf(was) + Math.PI, right: was.dx * g.dz - was.dz * g.dx > 0 ? 1 : -1 });
+  });
+
+  // --- shop fronts: each side of a building that's on a street ---
+  for (const b of BOXES) {
+    if (b.kind !== 'building' || b.max.z > S + 12 || BOXES.indexOf(b) < WALKUP[0]) continue;
+    const [cx, cz] = [(b.min.x + b.max.x) / 2, (b.min.z + b.max.z) / 2];
+    for (const [axis, at, out, c0, c1] of [['x', b.max.x, 1, b.min.z, b.max.z], ['x', b.min.x, -1, b.min.z, b.max.z], ['z', b.max.z, 1, b.min.x, b.max.x], ['z', b.min.z, -1, b.min.x, b.max.x]]) {
+      const [x, z] = axis === 'x' ? [at + out * 0.6, cz] : [cx, at + out * 0.6];
+      if (c1 - c0 > 3.5 && inStreet(x, z)) CITY.fronts.push({ axis, at, out, c0, c1, y0: b.min.y, top: b.max.y, sign: b.sign });
+    }
+  }
+  xs.forEach((x, n) => CITY.streets.push({ axis: 'z', c: x, a: n === last ? az - 60 : N + 3, b: S, cross: zs, shut: shut.filter((q) => q[0] < x && q[1] > x).map((q) => [q[2], q[3]]) }));
+  for (const z of zs) CITY.streets.push({ axis: 'x', c: z, a: X0, b: X1, cross: xs, shut: shut.filter((q) => q[2] < z && q[3] > z).map((q) => [q[0], q[1]]) });
+
+  // --- how big it is ---
+  const [bx0, bx1] = [Math.min(X0 - 2, ax - 24, ax + m * 46), Math.max(X1 + 2, ax + 24, ax + m * 46)].map(Math.round);
+  const bz0 = az - 62;
+  CITY.bounds = [bx0, bx1, bz0, 73];
+  for (const k of BLOCK_STAGES) if (k !== 'start') STAGES[k].bounds = [bx0, bx1, bz0, 73];
+  Object.assign(NAV_REGIONS[0], { minX: bx0, maxX: bx1, minZ: bz0, maxZ: 73 });
+}
+
+// Steering a cart through the random city with nobody's hands on it, or a bot's:
+// along LINE, over the road only when no cab's going to be there
+function citySteer(x, z, cabs) {
+  let best = Infinity;
+  let n = 0;
+  let t = 0;
+  for (let k = 1; k < LINE.length; k++) {
+    const [p, q] = [LINE[k - 1], LINE[k]];
+    const long = Math.hypot(q.x - p.x, q.z - p.z);
+    if (long < 0.01) continue;
+    const f = Math.max(0, Math.min(1, ((x - p.x) * (q.x - p.x) + (z - p.z) * (q.z - p.z)) / long ** 2));
+    const d = Math.hypot(p.x + (q.x - p.x) * f - x, p.z + (q.z - p.z) * f - z);
+    if (d > best - 0.05 && !(d < best + 0.4 && f < 0.02 + 0.5 / long)) continue; // (at a bend, on to the next leg)
+    best = Math.min(best, d);
+    [n, t] = [k, f * long];
+  }
+  const step = (n, t, by) => {
+    // the point `by` m further along LINE
+    let k = n;
+    let at = t + by;
+    for (;;) {
+      const [p, q] = [LINE[k - 1], LINE[k]];
+      const long = Math.hypot(q.x - p.x, q.z - p.z);
+      if (at <= long || k === LINE.length - 1) return { x: p.x + ((q.x - p.x) * Math.min(at, long)) / (long || 1), z: p.z + ((q.z - p.z) * Math.min(at, long)) / (long || 1) };
+      at -= long;
+      k++;
+    }
+  };
+  const to = step(n, t, 0.35);
+  const d = Math.hypot(to.x - x, to.z - z) || 1;
+  const go = { x: (to.x - x) / d, z: (to.z - z) / d };
+  // off a sidewalk only if it'll be over the road before anything gets there
+  const [hw, hl] = [TAXI.halfW + CART.radius + 0.2, TAXI.halfL + CART.radius + 0.5];
+  const lane = (p, c) => Math.abs((c.ax === 'x' ? p.z - c.z : p.x - c.x)) < hw;
+  if (cabs.some((c) => lane({ x, z }, c))) return go; // (in it already: keep moving)
+  for (const c of cabs) {
+    let was = false;
+    for (let s = 0.1; s < 6; s += 0.1) {
+      const p = step(n, t, s * CART.speed);
+      const inIt = lane(p, c);
+      if (was && !inIt) break;
+      was = inIt;
+      if (inIt && Math.abs((c.ax === 'x' ? p.x - c.x : p.z - c.z) - c.dir * TAXI.speed * s) < hl) return { x: 0, z: 0 };
+    }
+  }
+  return go;
+}

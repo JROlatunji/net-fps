@@ -198,7 +198,7 @@ export class Bot {
       this.yaw = 0;
       out.yaw = 0;
       const cabs = [];
-      for (let n = 0; n < (d.tx?.length ?? 0); n += 3) cabs.push({ x: d.tx[n] / 100, z: d.tx[n + 1] / 100 });
+      for (let n = 0; n < (d.tx?.length ?? 0); n += 3) cabs.push({ x: d.tx[n] / 100, z: d.tx[n + 1] / 100, ax: Math.abs(d.tx[n + 2]) > 1 ? 'x' : 'z', dir: Math.sign(d.tx[n + 2]) });
       const go = cartSteer(cartAt.x, cartAt.z, cabs, d.sig);
       out.f = -go.z;
       out.s = go.x;

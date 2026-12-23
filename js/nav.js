@@ -11,14 +11,14 @@
 // around a gate when it opens or shuts (the police barriers, the train).
 
 import { eachBox, groundBase, live } from './geo.js';
-import { NAV_REGIONS } from './level1.js';
+import { MAP, NAV_REGIONS } from './level1.js';
 
 const WALK = 0.5; // m up or down that's just walking
 const CLIMB = 1.3; // m a hotdog can climb
 const DROP = 4.5; // m it will drop
 const CLEAR = 1.7; // m of headroom a surface needs
 const PAD = 0.25; // m kept from walls at a column's centre
-const CUTOFF = 90; // a field stops growing this far (in path metres)
+const CUTOFF = 120; // a field stops growing this far (in path metres)
 
 const scratch = [];
 const near = (x0, z0, x1, z1, all = false) => {
@@ -340,10 +340,19 @@ function pop(heap) {
   return top;
 }
 
-const REGIONS = NAV_REGIONS.map((r) => new Region(r));
+let lastGates = null; // (syncGates)
+let REGIONS = [];
+let mapN = -1; // (the map they're of: level1.js setMap)
+function fresh() {
+  if (mapN === MAP.n) return;
+  mapN = MAP.n;
+  REGIONS = NAV_REGIONS.map((r) => new Region(r));
+  lastGates = null;
+}
 
 // The region a point is in (built on first use), or null
 export function regionAt(x, z) {
+  fresh();
   for (const r of REGIONS) {
     if (x >= r.minX && x < r.maxX && z >= r.minZ && z < r.maxZ) {
       if (!r.built) r.build();
@@ -355,8 +364,8 @@ export function regionAt(x, z) {
 
 // Call each tick with the gates' state: the grid is looked at again around
 // any gate that changed since the last call
-let lastGates = null;
 export function syncGates(gates, boxes) {
+  fresh();
   if (lastGates) {
     for (const name of new Set([...Object.keys(gates), ...Object.keys(lastGates)])) {
       if (Boolean(gates[name]) === Boolean(lastGates[name])) continue;
@@ -403,4 +412,4 @@ export function pathDist(id, x, y, z, tx, ty, tz, time) {
 }
 
 // (for tests)
-export const navStats = () => REGIONS.map((r) => ({ id: r.id, built: r.built, nodes: r.built ? r.h.length : 0 }));
+export const navStats = () => (fresh(), REGIONS).map((r) => ({ id: r.id, built: r.built, nodes: r.built ? r.h.length : 0 }));

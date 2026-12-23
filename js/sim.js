@@ -14,7 +14,7 @@ import { CAPACITY, tierCount } from './team.js';
 // drives.
 
 import { profiles } from './party.js';
-import { BOTTLES, CHECKPOINTS, GATE_NAMES, PICKUPS, PLAYER_START, SOLID, TEST_SPOT } from './level1.js';
+import { BOTTLES, CHECKPOINTS, GATE_NAMES, MAP, PICKUPS, PLAYER_START, SOLID, TEST_SPOT, setMap } from './level1.js';
 import { boxes, eachBox, groundBase, setGates } from './geo.js';
 import { syncGates } from './nav.js';
 import { KINDS, BOMBER, MASS, MAX_HORDE, clearHorde, createHorde, damageHotdog, FRANK, packHorde, stepHorde } from './horde.js';
@@ -209,7 +209,9 @@ function random(seed) {
 // opts.hordeTarget: keep this many alive on the block (the 250-hotdog
 // frame-rate test); opts.startCp: start at that checkpoint (for testing)
 // opts.readable: the readable-horde test (?readable=1; horde.js, FLANK)
-export function createWorld({ seed = 1, hordeTarget = 0, startCp = -1, readable = false } = {}) {
+// opts.map: which map (level1.js setMap): 0 the one laid out by hand, else a random city's number
+export function createWorld({ seed = 1, hordeTarget = 0, startCp = -1, readable = false, map = 0 } = {}) {
+  setMap(map);
   const world = {
     time: 0,
     rand: random(seed),
@@ -315,6 +317,13 @@ export function replay(world) {
     player.c.kills = 0;
   }
   world.kills = 0;
+  if (MAP.seed) {
+    // (another city)
+    clearHorde(world.horde);
+    setMap(1 + Math.floor(world.rand() * 1e6));
+    world.pickups = PICKUPS.map((c) => ({ ...c }));
+    world.bottles = BOTTLES.map(() => 0);
+  }
   restartAtCheckpoint(world);
 }
 
@@ -413,7 +422,9 @@ export function tickWorld(world, dt) {
       if (p.revive < 3) {
         // on the block: the room with the moving boxes (the Groom, Dec 22); after it, by a teammate
         if (world.dir.stage === 'block') {
-          const at = CHECKPOINTS[1];
+          // (in the random city that can be 160 m back: at the last sauce stand reached, if there's been one)
+          const by = MAP.seed && world.run?.stand >= 0 ? world.run.standBy : null;
+          const at = by ? { x: by.x, y: 0, z: by.z, yaw: by.head } : CHECKPOINTS[1];
           const { x, z } = spot(at, [...world.players.keys()].indexOf(p.id));
           p.m = spawnState(x, z, at.y, at.yaw);
         } else p.m = spawnState(up[0].m.x, up[0].m.z, up[0].m.y, up[0].m.yaw);
@@ -719,12 +730,13 @@ export function worldEntities(world, ids = null) {
     ...packDirector(world),
     g: GATE_NAMES.map((n) => (world.gates[n] ? 1 : 0)),
     hz: hz.a,
-    tx: world.taxis.flatMap((t) => [Math.round(t.x * 100), Math.round(t.z * 100), t.dir]),
+    tx: world.taxis.flatMap((t) => [Math.round(t.x * 100), Math.round(t.z * 100), t.ax === 'x' ? 2 * t.dir : t.dir]),
     tips: world.pickups.slice(PICKUPS.length).map(k => [k.x,k.y,k.z]),
     pk: world.pickups.map((k) => (k.used ? 1 : 0)),
     ...(world.bottled ? { bt: world.bottles.map((t) => (t > 0 ? 0 : 1)) } : {}),
     dr: packDrinks(world),
     time: Math.round(world.time * 1000) / 1000,
+    ...(MAP.seed ? { map: MAP.seed } : {}),
   };
   return out;
 }
@@ -734,8 +746,8 @@ export function worldEntities(world, ids = null) {
 // session shape net.js's hostGame returns (see Game.startCoop), driving the
 // same world through the same functions. The world ticks at the host's
 // netcode rate, timed by the inputs, so pausing (no inputs) pauses it.
-export function localSession({ explore = false, name = 'Groom', hordeTarget = 0, seed = 1, startCp = -1, readable = false, char = null } = {}) {
-  const world = createWorld({ seed, hordeTarget: explore ? 0 : hordeTarget, startCp: explore ? 1 : startCp, readable });
+export function localSession({ explore = false, name = 'Groom', hordeTarget = 0, seed = 1, startCp = -1, readable = false, char = null, map = 0 } = {}) {
+  const world = createWorld({ seed, hordeTarget: explore ? 0 : hordeTarget, startCp: explore ? 1 : startCp, readable, map });
   if (explore) Object.assign(world.dir, { explore: true, teleport: -1, wait: -1, esb: 1 });
   const myId = 'solo';
   addPlayer(world, myId, explore ? { x: 1.4, z: 43.3, yaw: .055 } : hordeTarget ? TEST_SPOT : startCp >= 0 ? CHECKPOINTS[startCp] : PLAYER_START, char);

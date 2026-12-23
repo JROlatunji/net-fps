@@ -48,7 +48,13 @@ import {
   STAGES,
   TAXI,
   TEST_SPOT,
-  TAXI_LANES,
+  LANES,
+  MAP,
+  CITY,
+  ROUTE,
+  alongRoute,
+  onRoute,
+  routeAt,
   cartSteer,
   TRAIN,
 } from './level1.js';
@@ -103,7 +109,7 @@ const CHEERS = 10; // s
 const CART_SHARE = 0.2; // of spawns that go for the cart
 const HANDLE = 1.5; // m behind the cart's middle (down the street): where its pusher stands
 const LEAN = 0.25; // rad: how far the cart turns into the way it's steered
-const ROAD = 5.3; // m either side of the middle of Broadway the cart can be pushed (the road and the sidewalks, inside the stands' posts)
+const SWING = 2.6; // rad/s the cart comes round a corner, its pusher with it
 const CART_HONK = 30; // m off a cab honks at a cart in its way: about 3 s, time to get it clear (NOT approved)
 const CAB_HIT = 430; // the cake's health a cab takes when it hits the cart: three pieces, a tier and the couple
 const REACH = 2.6; // m from the cart's middle you can take the handle from
@@ -139,12 +145,8 @@ function standGates(world) {
     world.gates['stand' + k] = run?.plan.some((q) => q.slot === k) && !(k >= SMASHED && fought(world)) ? 1 : 0;
   }
 }
-const along = (at) => {
-  const f = at / CART_RUN.len;
-  return { x: CART_RUN.x0 + (CART_RUN.x1 - CART_RUN.x0) * f, z: CART_RUN.z0 + (CART_RUN.z1 - CART_RUN.z0) * f };
-};
 // behind the cart, where a restart puts everyone (and its pusher stands)
-const behind = (c, by) => ({ x: c.x - ((CART_RUN.x1 - CART_RUN.x0) / CART_RUN.len) * by, y: 0, z: c.z - ((CART_RUN.z1 - CART_RUN.z0) / CART_RUN.len) * by, yaw: 0 });
+const behind = (c, by) => ({ x: c.x + Math.sin(c.head ?? 0) * by, y: 0, z: c.z + Math.cos(c.head ?? 0) * by, yaw: c.head ?? 0 });
 
 export function createDirector(world, { startCp = -1, test = 0 } = {}) {
   const d = {
@@ -315,7 +317,7 @@ function enter(world, stage, { restart = false, quiet = false, room = -1, from =
   if (stage === 'block' && restart && world.run?.stand >= 0) {
     d.wait = -1;
     world.run.at = world.run.standAt;
-    Object.assign(world.cart, along(world.run.at), { x: world.run.standX, live: true });
+    Object.assign(world.cart, world.run.standBy, { yaw: world.run.standBy.head, live: true });
     d.teleport = behind(world.cart, 2);
   }
   else if (world.cart) {
@@ -339,6 +341,7 @@ function enter(world, stage, { restart = false, quiet = false, room = -1, from =
       do {
         z = -38 + world.rand() * 70;
         x = -5 + world.rand() * 10;
+        if (MAP.seed) ({ x, z } = routeAt(9 + world.rand() * 75, -5 + world.rand() * 10)); // (round the first corner, too)
       } while (solidAt(x, 0.3, z) || solidAt(x - 0.4, 0.3, z - 0.4) || solidAt(x + 0.4, 0.3, z + 0.4)); // (not inside a wreck)
       spawnHotdog(world.horde, pickFrank(world), { kind: 'walk', x, y: 0, z, spread: 0 }, false, world.rand);
     }
@@ -419,7 +422,7 @@ function doors(world, d, standing) {
     world.gates[r.gate] = open ? 0 : 1;
   }
   // the apartment's stairwell door: no stairs before the block (the Groom)
-  world.gates.stairwell = STAIRS_SHUT.has(d.stage) ? 1 : 0;
+  world.gates.stairwell = STAIRS_SHUT.has(d.stage) || MAP.seed ? 1 : 0; // (nor in the random city: its roofs go nowhere)
 }
 
 // Everyone standing is inside the safe room, clear of the door: shut it.
@@ -461,7 +464,7 @@ function seal(world, d) {
 }
 
 function cart(x, y, z, live) {
-  return { x, y, z, yaw: Math.PI / 2, hp: CART.hp, seg: 0, live, low: false };
+  return { x, y, z, yaw: Math.PI / 2, head: 0, lean: 0, hp: CART.hp, seg: 0, live, low: false };
 }
 
 const HEAVY_SHARE = 1 / 16; // (a quarter, as the Foot-longs were, until the Groom's call on Dec 19)
@@ -486,7 +489,7 @@ function pickSpawn(world, list, standing) {
       if (!seen && dist < 40 && tries < 3) seen = clearLine(p.m.x, p.m.y + 1.6, p.m.z, s.x, s.y + 1, s.z);
     }
     fallback ??= s;
-    if (near >= 12 && near <= 70 && !seen) return s;
+    if (near >= 12 && near <= (MAP.seed ? 42 : 70) && !seen) return s; // (a city's too big to come from the far side of)
     if (near >= 8 && near <= 90) fallback = s;
   }
   return fallback;
@@ -531,6 +534,7 @@ export const DEATH = {
 };
 export const cutscene = (world) => world.dir?.stage === 'franken' && [MASS.EMERGE, MASS.DYING].includes(world.horde.mass?.ph);
 const smooth = (a) => a * a * (3 - 2 * a);
+const angle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 function emerge(w, d, dt) {
   const h = w.horde;
@@ -1162,13 +1166,13 @@ function roll(w, dt, up, x, z) {
 // True once it's at the end of the street.
 // How far into something solid the cart would be at (x, z), its pusher behind
 // it included (m; 0: clear)
-function cartIn(x, z) {
+function cartIn(x, z, head = 0) {
   let deep = 0;
   // (its pusher as the square they collide as: sim.js moveAxis)
-  const [pz, pr] = [z + HANDLE, 0.4];
-  eachBox(x - pr, pz - pr, x + pr, pz + pr, (b) => {
+  const [px, pz, pr] = [x + Math.sin(head) * HANDLE, z + Math.cos(head) * HANDLE, 0.4];
+  eachBox(px - pr, pz - pr, px + pr, pz + pr, (b) => {
     if (b.min.y > 1.4 || b.max.y < 0.2) return;
-    deep = Math.max(deep, Math.min(x + pr - b.min.x, b.max.x - x + pr, pz + pr - b.min.z, b.max.z - pz + pr));
+    deep = Math.max(deep, Math.min(px + pr - b.min.x, b.max.x - px + pr, pz + pr - b.min.z, b.max.z - pz + pr));
   });
   for (const [cz, r] of [[z, CART.radius]]) {
     eachBox(x - r, cz - r, x + r, cz + r, (b) => {
@@ -1182,11 +1186,10 @@ function cartIn(x, z) {
 }
 // Move the cart, sliding along whatever's in the way
 function rollCart(c, dx, dz) {
-  const x = Math.max(-ROAD, Math.min(ROAD, c.x + dx));
-  const z = Math.max(CART_RUN.z1, Math.min(CART_RUN.z0 + 1, c.z + dz));
+  const { x, z } = onRoute(c.x + dx, c.z + dz, alongRoute(c.x, c.z).seg);
   // (already touching something: it can only come out of it)
-  const now = cartIn(c.x, c.z);
-  const ok = (a, b) => { const deep = cartIn(a, b); return deep <= 0.001 || deep < now; };
+  const now = cartIn(c.x, c.z, c.head);
+  const ok = (a, b) => { const deep = cartIn(a, b, c.head); return deep <= 0.001 || deep < now; };
   if (ok(x, z)) return void Object.assign(c, { x, z });
   // (off a corner it's caught on: as far sideways as it was going forward)
   const ease = (step) => [0, 0.5, -0.5, 1, -1].map((k) => k * step);
@@ -1248,16 +1251,24 @@ function push(w, d, dt, up) {
   // It always points up the street and only leans into a steer. (Turned to face
   // the way it went, it swung its pusher round the far side: steering right
   // threw you, and your view, left. Jamal, Dec 22: "it's reversed".)
-  const lean = (-wx / CART.speed) * LEAN;
-  c.yaw += Math.atan2(Math.sin(lean - c.yaw), Math.cos(lean - c.yaw)) * Math.min(1, dt * 6);
+  // (Round a corner the whole of it comes about, its pusher with it.)
+  const turn = angle(alongRoute(c.x, c.z).head - c.head);
+  if (turn) {
+    const head = c.head + Math.max(-SWING * dt, Math.min(SWING * dt, turn));
+    const deep = cartIn(c.x, c.z, head);
+    if (deep <= 0.001 || deep <= cartIn(c.x, c.z, c.head)) c.head = Math.abs(turn) < 0.001 ? c.head + turn : head;
+  }
+  const lean = (-(wx * Math.cos(c.head) - wz * Math.sin(c.head)) / CART.speed) * LEAN;
+  c.lean += (lean - c.lean) * Math.min(1, dt * 6);
+  c.yaw = c.head + c.lean;
   if (op) {
     // (its pusher squarely behind it, so they go exactly the way they steer)
-    op.m.x = c.x;
-    op.m.z = c.z + HANDLE;
+    op.m.x = c.x + Math.sin(c.head) * HANDLE;
+    op.m.z = c.z + Math.cos(c.head) * HANDLE;
     op.m.vx = op.m.vz = 0;
   }
-  // how far up the block it is (only north counts)
-  run.at = Math.max(0, ((CART_RUN.z0 - c.z) / (CART_RUN.z0 - CART_RUN.z1)) * CART_RUN.len);
+  // how far along the way it is
+  run.at = alongRoute(c.x, c.z).at;
   if (run.next < run.plan.length && run.at >= Math.min(CART_RUN.len, run.plan[run.next].s) - 0.05) stand(w, d, run, op);
   return run.at >= CART_RUN.len - 0.05 && run.next >= run.plan.length;
 }
@@ -1280,8 +1291,10 @@ function stand(w, d, run, op) {
   const q = run.plan[run.next++];
   run.stand = q.slot;
   run.standAt = run.at;
-  run.standX = w.cart.x > 0 ? 5 : -5;
-  if (cartIn(run.standX, w.cart.z)) run.standX *= -1; // (back on the sidewalk, out of the cabs' way)
+  // (back on the sidewalk, out of the cabs' way: the nearer one that's clear)
+  const by = [routeAt(run.at, 5), routeAt(run.at, -5)].sort((a, b) => Math.hypot(a.x - w.cart.x, a.z - w.cart.z) - Math.hypot(b.x - w.cart.x, b.z - w.cart.z));
+  const { x, z, head } = by.find((q) => !cartIn(q.x, q.z, q.head)) ?? by[0];
+  run.standBy = { x, z, head };
   w.savedCake = w.cart.hp;
   d.cheers = Math.max(d.cheers, STAND_BREAK);
   w.events.push({ k: 'stand', slot: q.slot, x: w.cart.x, y: 0, z: w.cart.z });
@@ -1456,43 +1469,49 @@ function detour(w, dt, up, j) {
 // --- Taxis (the block only) ------------------------------------------------------
 // One every few seconds, the two lanes in turn (level1.js TAXI). They stop for the crosswalk while it says
 // walk, honk at anyone in the road ahead, and send players and hotdogs flying.
-export const walkSignal = (time) => time % CROSSWALK.cycle < CROSSWALK.cycle / 2;
+export const walkSignal = (time) => !MAP.seed && time % CROSSWALK.cycle < CROSSWALK.cycle / 2;
 
 function stepTaxis(world, d, dt) {
   const st = pool(d);
   const active = (st === 'block' || st === 'breaker') && d.cheers <= 0;
+  // (the street the cart's in: round a corner, they come down the next one)
+  const seg = world.cart ? alongRoute(world.cart.x, world.cart.z).seg : 0;
+  const lanes = LANES.filter((l) => l.seg === seg);
   if (active) {
     d.taxiT -= dt;
-    if (d.taxiT <= 0) {
+    if (d.taxiT <= 0 && lanes.length) {
       d.taxiT = TAXI.every;
-      world.taxis.push({ x: TAXI_LANES[d.taxiLane++ % TAXI_LANES.length], z: TAXI.z0, dir: 1, honkT: 0 });
+      const l = lanes[d.taxiLane++ % lanes.length];
+      world.taxis.push({ ...(l.ax === 'x' ? { x: l.from, z: l.at } : { x: l.at, z: l.from }), ax: l.ax, dir: l.dir, end: l.to, honkT: 0 });
     }
   }
   const walk = walkSignal(world.time);
   const h = world.horde;
   for (const t of world.taxis) {
+    // (along the way it drives, and across it)
+    const [A, B] = t.ax === 'x' ? ['x', 'z'] : ['z', 'x'];
     t.honkT -= dt;
     // the stop line, while the crosswalk says walk
-    const front = t.z + t.dir * TAXI.halfL;
+    const front = t[A] + t.dir * TAXI.halfL;
     const line = t.dir < 0 ? CROSSWALK.z1 + 0.3 : CROSSWALK.z0 - 0.3;
     const atLine = walk && (t.dir < 0 ? front >= line && front - TAXI.speed * dt * 4 < line : front <= line && front + TAXI.speed * dt * 4 > line);
-    if (!atLine) t.z += t.dir * TAXI.speed * dt;
+    if (!atLine) t[A] += t.dir * TAXI.speed * dt;
     // honk at anyone in the road ahead
     for (const p of world.players.values()) {
       if (p.c.down || p.m.y > 1) continue;
-      const ahead = (p.m.z - t.z) * t.dir;
-      if (Math.abs(p.m.x - t.x) < 1.6 && ahead > 0 && ahead < 16 && t.honkT <= 0) {
+      const ahead = (p.m[A] - t[A]) * t.dir;
+      if (Math.abs(p.m[B] - t[B]) < 1.6 && ahead > 0 && ahead < 16 && t.honkT <= 0) {
         t.honkT = 2.5;
         world.events.push({ k: 'honk', x: t.x, z: t.z });
       }
       // hit
-      if (!atLine && Math.abs(p.m.x - t.x) < TAXI.halfW + 0.35 && Math.abs(p.m.z - t.z) < TAXI.halfL + 0.35 && p.m.y < 1 && !p.c.down) {
-        const side = p.m.x >= t.x ? 1 : -1;
-        p.m.vx = side * 7;
-        p.m.vz = t.dir * 6;
+      if (!atLine && Math.abs(p.m[B] - t[B]) < TAXI.halfW + 0.35 && Math.abs(p.m[A] - t[A]) < TAXI.halfL + 0.35 && p.m.y < 1 && !p.c.down) {
+        const side = p.m[B] >= t[B] ? 1 : -1;
+        p.m['v' + B] = side * 7;
+        p.m['v' + A] = t.dir * 6;
         p.m.vy = 5;
         p.m.g = 0;
-        p.m.x = t.x + side * (TAXI.halfW + 0.45);
+        p.m[B] = t[B] + side * (TAXI.halfW + 0.45);
         world.hurt(p, 15, t.x, t.z, true);
         p.c.kd = Math.max(p.c.kd, 1);
         world.events.push({ k: 'taxihit', p: p.id, x: p.m.x, z: p.m.z });
@@ -1507,8 +1526,8 @@ function stepTaxis(world, d, dt) {
     // the cart out of its lane rather than driving through it
     const c = world.cart;
     if (c?.live && !atLine) {
-      const dx = c.x - t.x;
-      if (Math.abs(dx) < TAXI.halfW + CART.radius && Math.abs(c.z - t.z) < TAXI.halfL + CART.radius) {
+      const off = c[B] - t[B];
+      if (Math.abs(off) < TAXI.halfW + CART.radius && Math.abs(c[A] - t[A]) < TAXI.halfL + CART.radius) {
         if (!t.hitCart) {
           t.hitCart = true;
           c.hp = Math.max(0, c.hp - CAB_HIT);
@@ -1517,14 +1536,18 @@ function stepTaxis(world, d, dt) {
         }
         // (to whichever side of it is clear, the nearer first; hemmed in on
         // both, it's shoved along in front)
-        const to = [1, -1].map((s) => t.x + s * (TAXI.halfW + CART.radius + 0.1)).sort((a, b) => Math.abs(a - c.x) - Math.abs(b - c.x));
-        const x = to.find((x) => Math.abs(x) <= ROAD && !cartIn(x, c.z));
-        if (x !== undefined) c.x = x;
-        else c.z = Math.max(CART_RUN.z1, Math.min(CART_RUN.z0 + 1, t.z + t.dir * (TAXI.halfL + CART.radius + 0.1)));
+        const put = (a, b) => (A === 'x' ? { x: a, z: b } : { x: b, z: a });
+        const to = [1, -1].map((s) => t[B] + s * (TAXI.halfW + CART.radius + 0.1)).sort((a, b) => Math.abs(a - c[B]) - Math.abs(b - c[B]))
+          .map((b) => put(c[A], b)).find((q) => { const k = onRoute(q.x, q.z, seg); return Math.hypot(k.x - q.x, k.z - q.z) < 0.01 && !cartIn(q.x, q.z, c.head); });
+        if (to) Object.assign(c, to);
+        else {
+          const q = put(t[A] + t.dir * (TAXI.halfL + CART.radius + 0.1), c[B]);
+          Object.assign(c, onRoute(q.x, q.z, seg));
+        }
       }
       // (and honks at it, in its lane ahead)
-      const ahead = (c.z - t.z) * t.dir;
-      if (Math.abs(dx) < TAXI.halfW + CART.radius + 0.3 && ahead > 0 && ahead < CART_HONK && t.honkT <= 0) {
+      const ahead = (c[A] - t[A]) * t.dir;
+      if (Math.abs(off) < TAXI.halfW + CART.radius + 0.3 && ahead > 0 && ahead < CART_HONK && t.honkT <= 0) {
         t.honkT = 2.5;
         world.events.push({ k: 'honk', x: t.x, z: t.z });
       }
@@ -1532,12 +1555,16 @@ function stepTaxis(world, d, dt) {
     if (atLine) continue;
     for (let i = 0; i < h.used; i++) {
       if (!h.on[i] || h.y[i] > 1 || KINDS[h.kind[i]].boss) continue; // (a taxi doesn't flatten a boss)
-      if (Math.abs(h.x[i] - t.x) < TAXI.halfW + 0.3 && Math.abs(h.z[i] - t.z) < TAXI.halfL + 0.3) {
-        damageHotdog(h, i, 1e6, t.x, t.z - t.dir * 3, 0, 0, world.events, null, 'taxi', world.time);
+      const [a, b] = A === 'x' ? [h.x[i], h.z[i]] : [h.z[i], h.x[i]];
+      if (Math.abs(b - t[B]) < TAXI.halfW + 0.3 && Math.abs(a - t[A]) < TAXI.halfL + 0.3) {
+        damageHotdog(h, i, 1e6, A === 'x' ? t.x - t.dir * 3 : t.x, A === 'x' ? t.z : t.z - t.dir * 3, 0, 0, world.events, null, 'taxi', world.time);
       }
     }
   }
-  world.taxis = world.taxis.filter((t) => t.z >= TAXI.z0 - 1 && t.z <= TAXI.z1 + 1);
+  world.taxis = world.taxis.filter((t) => {
+    const at = t.ax === 'x' ? t.x : t.z;
+    return t.end === undefined ? at >= TAXI.z0 - 1 && at <= TAXI.z1 + 1 : (t.end - at) * t.dir > 0;
+  });
 }
 
 // --- Snapshots -----------------------------------------------------------------
