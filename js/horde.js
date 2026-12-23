@@ -338,17 +338,17 @@ export function damageHotdog(h, i, dmg, fromX, fromZ, stagger, knock, events, by
 // angle either side, at about the same height, nearest first, at most `max`.
 // For melee swings and pushes.
 // The Caterer's mustard turns one hotdog (Jamal, Dec 23): it fights the others
-// for player `by`, yellow all over, for TURNED.time s, then keels over. One at a
+// for player `by`, yellow all over, for `lasts` s, then keels over. One at a
 // time each: a new one, and the last keels over. (Its numbers: NOT approved.)
-export const TURNED = { time: 20, hp: 2, hurt: 7, see: 22, draw: 4 }; // (hp, hurt: times its own; draw: m off the rest turn on it)
+export const TURNED = { hp: 2, hurt: 5, see: 22, draw: 4 }; // (hp, hurt: times its own; draw: m off the rest turn on it)
 const CAN_TURN = [BRUISER, SHIELD, FRANK]; // (the toughest first)
-export function turnHotdog(h, slots, by, events, time) {
+export function turnHotdog(h, slots, by, events, time, lasts) {
   const i = slots.filter((n) => h.on[n] && !h.side[n] && CAN_TURN.includes(h.kind[n]) && h.id[n] !== h.giant).sort((a, b) => CAN_TURN.indexOf(h.kind[a]) - CAN_TURN.indexOf(h.kind[b]))[0];
   if (i === undefined) return -1;
   for (let n = 0; n < h.used; n++) if (h.on[n] && h.side[n] === by) damageHotdog(h, n, 1e6, h.x[n], h.z[n] + 1, 0, 0, events, null, 'spent', time);
   h.side[i] = by;
   h.soak[i] = 2;
-  h.pois[i] = TURNED.time;
+  h.pois[i] = lasts;
   h.hp[i] = KINDS[h.kind[i]].hp * TURNED.hp;
   h.tgt[i] = h.aux[i] = 0;
   h.aggro[i] = 1;

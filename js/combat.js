@@ -68,7 +68,7 @@ export function specialStats(role, power = charge(role).max) {
     case 'crasher':
       return { ...stats, radius: 5.3 * size, damage: to(100, 190), knock: 4 * size };
     case 'caterer':
-      return { ...stats, radius: to(4, 6.5), half: 0.85 * size, damage: to(130, 260), knock: 2 * size }; // (8 to 13 m till Dec 23: closer, Jamal)
+      return { ...stats, radius: to(4, 6.5), half: 0.85 * size, damage: to(50, 110), knock: 2 * size, turn: to(8, 16) }; // (turn: s one fights for him. It does the killing, so the squirt itself is weak: 130 to 260 till Dec 23)
     case 'photo':
       return { ...stats, radius: 2.3 * size, damage: to(12, 20), freeze: to(0.55, 0.7), duration: to(1.5, 3) };
     default:
@@ -498,7 +498,7 @@ function releaseSpecial(w,p,input){
 
 function pulse(w,p,m){
  const role=p.c.role,h=w.horde,q=m.power;
- const {radius,half,damage,knock,freeze,stagger,size,heal,duration}=specialStats(role,q);
+ const {radius,half,damage,knock,freeze,stagger,size,heal,duration,turn}=specialStats(role,q);
  if (heal || role === 'ring') {
    let n = 0;
    // the ring hides whoever's beside its bearer too
@@ -528,7 +528,7 @@ function pulse(w,p,m){
  const ids=visibleTargets(h,m,m.yaw??0,radius,half);
  // the Caterer's: one of them changes sides, and any acid it reaches is mustard now
  if (role === 'caterer') {
-   const one = turnHotdog(h, ids, p.id, w.events, w.time);
+   const one = turnHotdog(h, ids, p.id, w.events, w.time, turn);
    if (one >= 0) ids.splice(ids.indexOf(one), 1);
    for (const z of w.hazards) {
      if (!(z.k === 'cloud' || (z.k === 'acid' && z.flood && z.t > 1)) || Math.abs(z.y - m.y) > 1.5) continue;
