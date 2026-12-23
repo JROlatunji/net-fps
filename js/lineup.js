@@ -17,7 +17,7 @@ const kits = {
   dj: ['Mic strike', 'Smack nearby enemies with the microphone.', 'Bass Drop', 'Knock enemies away in every direction.'],
   maid: ['Bouquet swing', 'Strike with a bridal bouquet.', 'Bouquet Toss', 'Heals everyone where it lands. Hotdogs stop to scramble for it.'],
   flower: ['Daisy throw', 'Throw a flower at a distant enemy.', 'Petal Burst', 'Heals everyone around you and blows hotdogs back.'],
-  ring: ['Gleaming sword', 'Slash nearby enemies.', 'Ring of Invisibility', 'Hides you and anyone beside you for a few seconds.'],
+  ring: ['Gleaming sword', 'Slash nearby enemies.', 'Ring of Invisibility', 'Hides you for a few seconds. You can still revive people and push the cart.'],
   bartender: ['Wine smash', 'Bash enemies. Elite kills can drop health.', 'Skull the Bottle', 'Heals you. The drunker you get, the faster you swing and the worse you see.'],
   ex: ['Broken nails', 'Claw faster as you lose health.', 'Sonic Scream', 'Stun and hurt everything in a wide cone ahead.'],
 };

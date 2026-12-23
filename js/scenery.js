@@ -268,7 +268,7 @@ export class Scenery {
         continue;
       }
       const look = LOOK[b.kind] ?? { c: '#777777' };
-      put(b.kind, look, worldBox(b.min, b.max, look.s ?? 2), b.gate);
+      put(b.kind, look, worldBox(b.min, b.under ? { ...b.max, y: b.max.y - 0.2 } : b.max, look.s ?? 2), b.gate);
     }
     for (const b of DECOR) {
       if (b.kind === 'statue' || b.kind === 'torcharm') continue;
@@ -292,7 +292,8 @@ export class Scenery {
       const w = f.x1 - f.x0;
       const d = f.z1 - f.z0;
       const tile = name === 'asphalt' ? 4 : name === 'water' ? 8 : 2;
-      const geo = new THREE.PlaneGeometry(w, d, Math.ceil(w / 3), Math.ceil(d / 3)).rotateX(-Math.PI / 2);
+      const m = name === 'tile' ? 1 : 3; // (a square's side: the PS1's texture warp bends lines across big ones)
+      const geo = new THREE.PlaneGeometry(w, d, Math.ceil(w / m), Math.ceil(d / m)).rotateX(-Math.PI / 2);
       geo.translate((f.x0 + f.x1) / 2, f.y + 0.001, (f.z0 + f.z1) / 2);
       const pos = geo.getAttribute('position');
       const uv = geo.getAttribute('uv');

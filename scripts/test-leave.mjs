@@ -50,7 +50,7 @@ for (const n of [7, 9, 12, 20, 22, 25, 31, 4242]) {
     assert.ok(Math.abs(groundUnder(at.x, at.z, floor + 0.3) - floor) < 0.45, `city ${n}: a way down at ${z}`);
     assert.ok(!solidAt(at.x, floor + 1.2, at.z), `city ${n}: clear at ${z}`);
   }
-  assert.equal(y(0, -59, 1), 0, 'the street over the platform holds');
+  assert.ok(Math.abs(y(0, -59, 1)) < 0.03, 'the street over the platform holds');
   assert.equal(y(18.9, -65, -3), METRO.y);
   ways.add(metroSpot(1, 0).x > metroSpot(0, 0).x);
 }

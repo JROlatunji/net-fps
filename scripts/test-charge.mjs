@@ -1,6 +1,6 @@
 // Exercise each release through host combat, including the delayed throw snapshots.
 import assert from 'node:assert/strict';
-import { tickWorld, addPlayer, localSession, parseInput, worldEntities } from '../js/sim.js';
+import { applyInput, tickWorld, addPlayer, localSession, parseInput, worldEntities } from '../js/sim.js';
 import { POP, specialStats, stepCombat, stepFields } from '../js/combat.js';
 import { START2 } from '../js/grace.js';
 import { champagne, charge, flight, roles, throws } from '../js/party.js';
@@ -76,7 +76,7 @@ for (const role of Object.keys(roles)) {
   if (champagne(role)) assert.ok(START2[role].includes('before ' + WORDS[charge(role).max]), role);
 }
 
-// The ring's reach, and R in the middle of a flurry
+// The ring, and R in the middle of a flurry
 const stage = (char, ...others) => {
   const { world: w } = localSession({ char, startCp: 1 });
   const p = w.players.get('solo');
@@ -94,12 +94,39 @@ const stage = (char, ...others) => {
   return { w, p, h: w.horde, mates, dog, swing, special };
 };
 {
-  const { p, mates, special } = stage('ring', 'dj', 'ex');
-  mates[1].m.z = 10;
+  // it hides him and nobody else; and hidden, he gets someone up, or pushes the cart, untouched
+  const { w, p, mates, dog, special } = stage('ring', 'dj', 'ex');
+  w.dir.teleport = -1;
   p.c.fizz = charge('ring').max;
   special();
-  assert.ok(mates[0].c.cloak > 5);
-  assert.equal(mates[1].c.cloak, 0);
+  assert.ok(p.c.cloak > 5);
+  assert.deepEqual(mates.map((q) => q.c.cloak), [0, 0]);
+  const quiet = (secs, input) => {
+    for (let t = 0; t < secs; t += 1 / 30) {
+      w.dir.queue.length = w.taxis.length = 0;
+      for (const q of mates) if (!q.c.down) q.c.hp = q.c.maxHp;
+      applyInput(w, 'solo', parseInput({ use: input, dt: 1 / 30, sw: p.c.swSeen, yaw: 0 }));
+      tickWorld(w, 1 / 30);
+    }
+  };
+  mates[1].m.z = 10;
+  mates[0].c.hp = 0;
+  mates[0].c.down = 0.01;
+  w.horde.on.fill(0);
+  dog(28);
+  dog(30);
+  const hp = p.c.hp;
+  quiet(3.2, true);
+  assert.equal(mates[0].c.down, 0, 'up again');
+  assert.equal(p.c.hp, hp, 'and nothing touched him');
+  p.c.cloak = 8;
+  w.horde.on.fill(0);
+  Object.assign(w.cart, { live: true, x: 0, z: 27.5 });
+  Object.assign(p.m, { x: 0, y: 0, z: 29 });
+  w.dir.wait = -1;
+  quiet(0.2, false);
+  quiet(1.5, true);
+  assert.ok(p.c.pushing && p.c.cloak > 0, 'pushing the cart, hidden');
 }
 {
   const { w, p } = stage('dj');
@@ -111,7 +138,7 @@ const stage = (char, ...others) => {
   }
   assert.ok(at > 0 && at < 40, 'special at tick ' + at);
 }
-console.log('The ring round its bearer, and a special pressed mid-flurry, passed');
+console.log('The ring hides its bearer (reviving and pushing too), and a special pressed mid-flurry, passed');
 
 
 for (const char of ['bartender','maid']) {

@@ -58,7 +58,7 @@ export function specialStats(role, power = charge(role).max) {
     case 'bartender':
       return { ...stats, radius: 1.4 * size, heal: Math.round(to(35, 70)) };
     case 'ring':
-      return { ...stats, radius: to(2.5, 4), duration: to(4, 8) };
+      return { ...stats, radius: to(1, 1.4), duration: to(4, 8) };
     case 'ex':
       return { ...stats, radius: 10 * size, half: 1.32 * size, freeze: to(1.2, 2.8), knock: 3 * size, damage: to(30, 75) };
     case 'manager':
@@ -346,7 +346,7 @@ function swing(world, p, a, cause) {
 }
 function chargeHits(world,p,cause,count){
   const m=p.m;
-  if (p.c.role === 'ring' && p.c.cloak > 0) return; // (the ring's busy hiding them)
+  if (p.c.role === 'ring' && p.c.cloak > 0) return; // (the ring's busy hiding him)
   if (p.c.role && (cause === 'light' || cause === 'heavy') && count) {
     const was = p.c.fizz;
     const { min, max } = charge(p.c.role);
@@ -501,9 +501,8 @@ function pulse(w,p,m){
  const {radius,half,damage,knock,freeze,stagger,size,heal,duration,turn}=specialStats(role,q);
  if (heal || role === 'ring') {
    let n = 0;
-   // the ring hides whoever's beside its bearer too
-   if (role === 'ring') for (const q of w.players.values())
-     if (!q.c.down && Math.hypot(q.m.x - m.x, q.m.y - m.y, q.m.z - m.z) <= radius) { q.c.cloak = Math.max(q.c.cloak, duration); if (q !== p) n++; }
+   // the ring hides its bearer, and nobody else (the Groom, Dec 23): to get someone up, or push the cart, unseen
+   if (role === 'ring') p.c.cloak = Math.max(p.c.cloak, duration);
    if (heal) for (const ally of w.players.values()) {
      if (ally.c.down || (role === 'bartender' && ally !== p)) continue;
      const dx = ally.m.x - m.x, dz = ally.m.z - m.z;

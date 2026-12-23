@@ -147,7 +147,7 @@ export const START2 = {
   bestman: 'Bryce, every hit shakes up your champagne. Pop the cork at three or more bubbles, but before eight, or the bottle blows up!',
   maid: 'Every hit adds a flower to your bouquet. With three or more, throw it, and it heals everyone near where it lands.',
   flower: 'Every hit gets you another petal. With three or more, throw them in the air and they heal everyone around you.',
-  ring: 'Every hit powers up your ring. With four or more, it turns you invisible, and anyone standing close to you.',
+  ring: 'Every hit powers up your ring. With four or more, it turns you invisible. Use it to get somebody up, or to push the cart.',
   bartender: 'Every hit fills up your wine bottle. With three or more, drink it to heal yourself. Just don’t overdo it.',
   ex: 'Every hit brings you closer to tears. With four or more, let out a scream, and everything in front of you freezes.',
   manager: 'Every hit makes you a bit angrier. With five or more, glare at them, and they’ll freeze on the spot.',

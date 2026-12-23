@@ -475,7 +475,7 @@ export class Game {
     if (!active) this.releaseInput();
   }
 
-  applySettings({ sensitivity, fov, volume, dither = true, wobble = true, motion = 100 }) {
+  applySettings({ sensitivity, fov, volume, native = false, dither = true, wobble = true, motion = 100 }) {
     this.sensitivity = 0.0022 * sensitivity;
     this.motion = clamp01(motion / 100);
     this.baseFov = fov;
@@ -484,6 +484,10 @@ export class Game {
     this.sound.setVolume(volume / 100);
     this.ps1.dither = dither;
     this.ps1.warp = wobble;
+    if (native !== Boolean(this.native)) {
+      this.native = native;
+      this.resize();
+    }
   }
 
   // ---------- Scene ----------
@@ -2554,12 +2558,13 @@ export class Game {
     // The title screen is drawn finer than play: at the screen's own pixels
     // (devicePixelRatio, up to 3), with the scene at half that, at most 720
     // along the short side, scaled up with hard pixels. Play keeps the PS1's
-    // 240 lines at one pixel per CSS pixel.
+    // 240 lines at one pixel per CSS pixel. With Native resolution on (Settings),
+    // both are drawn at every one of the screen's own pixels.
     this.ps1Title = this.mode === 'attract';
-    const dpr = this.ps1Title ? Math.min(3, window.devicePixelRatio || 1) : 1;
+    const dpr = this.ps1Title || this.native ? Math.min(3, window.devicePixelRatio || 1) : 1;
     this.renderer.setPixelRatio(dpr);
     this.renderer.setSize(w, h);
-    this.ps1.resize(w, h, this.ps1Title ? Math.min(720, Math.round((Math.min(w, h) * dpr) / 2)) : 0);
+    this.ps1.resize(w, h, this.native ? Math.round(Math.min(w, h) * dpr) : this.ps1Title ? Math.min(720, Math.round((Math.min(w, h) * dpr) / 2)) : 0);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     if (this.fpCam) {

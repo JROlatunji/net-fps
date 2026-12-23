@@ -1064,17 +1064,18 @@ function metro(abox, aground, apit) {
   apit(G.x0, G.x1, G.z0, G.z1, TRACK_Y);
   apit(H.x0, H.x1, H.z0, H.z1, TRACK_Y);
   for (let k = 1; k <= 15; k++) abox('stair', G.x0, G.x1, TRACK_Y, -0.4 * k, G.z1 - (10 * k) / 15, G.z1 - (10 * (k - 1)) / 15);
-  for (const x of [G.x0 - 0.2, G.x1]) abox('tile', x, x + 0.2, TRACK_Y, 0, G.z0, G.z1);
+  for (const x of [G.x0 - 0.2, G.x1]) abox('tile', x, x + 0.2, TRACK_Y, 0, G.z0, G.z1, { under: true });
   for (const x of [G.x0 - 0.12, G.x1]) abox('metrorail', x, x + 0.12, 0, 1.1, G.z0, G.z1);
   abox('metrorail', G.x0 - 0.12, G.x1 + 0.12, 0, 1.1, G.z0 - 0.12, G.z0);
-  // the hall: its roof's what the street stands on
-  abox('ceiling', H.x0, H.x1, -2.2, 0, H.z0, H.z1);
+  // the hall: its roof's what the street stands on (`under`: there's a floor drawn on top of it, so it's
+  // drawn short of that, or the two flicker through each other: scenery.js)
+  abox('ceiling', H.x0, H.x1, -2.2, 0, H.z0, H.z1, { under: true });
   abox('tile', H.x0, G.x0, TRACK_Y, -2.2, H.z1, H.z1 + 0.3);
   abox('tile', G.x1, H.x1, TRACK_Y, -2.2, H.z1, H.z1 + 0.3);
   abox('tile', H.x0, H.x1, TRACK_Y, -2.2, H.z0 - 0.3, H.z0);
   for (const [x0, x1] of [[H.x0 - 0.3, H.x0], [H.x1, H.x1 + 0.3]]) abox('mouth', x0, x1, TRACK_Y, -2.2, H.z0, H.z1);
   for (const [x0, x1] of [[H.x0, P.x0], [P.x1, H.x1]]) abox('tile', x0, x1, TRACK_Y, -2.2, P.z0, H.z1);
-  abox('platform', P.x0, P.x1, TRACK_Y, y, P.z0, H.z1);
+  abox('platform', P.x0, P.x1, TRACK_Y, y, P.z0, H.z1, { under: true });
   for (const x of [-16.2, -9.7, -3.2, 3.2, 9.7, 16.2]) abox('pillar', x - 0.2, x + 0.2, y, -2.2, P.z0 + 1.5, P.z0 + 1.9);
   for (const [x0, x1] of [[P.x0, R.x0], [R.x1, P.x1]]) abox('metrorail', x0, x1, y, y + 1.1, P.z0, P.z0 + 0.12); // (nobody falls on the tracks past its ends)
   for (const x of [-12, -4]) abox('bench', x - 1.5, x + 1.5, y, y + 0.5, H.z1 - 0.8, H.z1 - 0.2);
