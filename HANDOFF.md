@@ -109,6 +109,11 @@ each stage is `STAGE_STEP` in `js/director.js`. The host's city number travels i
 
 ## Known gaps
 
+- **BUG, live, found Dec 23 and not fixed (the Groom said to leave it for then): Shub-Dogoth can vanish just as the fight
+  starts, so it can't be won.** Its position becomes NaN right after it comes up (`w.horde.x` of `w.dir.bossId`), and the
+  bots without sauce stand still. Seen twice out of two in a browser: a TV hosting (`?map=25&cp=9`) with seven bots (groom, dj,
+  photo, maid, bestman, caterer, flower). The cause isn't known; the test games in node don't show it. Look first at hits on it as
+  the cutscene ends with a missing `from` (`damageHotdog`: knockback is NaN then even when `knock` is 0).
 - The DJ is the only one left with the old blocky first-person hands.
 - Sauced players often come last for damage to Shub-Dogoth on the scorecard, because their job is luring. He
   knows; if it feels unfair, swap that red for something else.
