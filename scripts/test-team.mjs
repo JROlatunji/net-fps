@@ -462,3 +462,31 @@ for (const n of [1, 2, 5, 9, 16]) {
   assert.ok(first.moved >= 4 && first.moved < 7, `or as soon as you go out (${first.moved})`);
   console.log('Bots wait 20 s in the apartment, or till you go out');
 }
+
+// The cake: hotdogs left to it get through it in under a minute, and back at a
+// checkpoint (a wipe, or the cake lost) it's whole again
+{
+  const w = createWorld({ seed: 4, startCp: 1 });
+  for (const id of ['a', 'b', 'c', 'd']) addPlayer(w, id, undefined, 'dj');
+  const all = [...w.players.values()];
+  for (let i = 0; i < 400 && w.dir.wait >= 0; i++) {
+    for (const p of all) Object.assign(p.m, { x: 0, y: 0, z: 42.8 });
+    tickWorld(w, TICK);
+  }
+  let t = 0;
+  let down = false;
+  for (; t < 90 && !down; t += TICK) {
+    w.taxis.length = 0;
+    for (const p of all) Object.assign(p.m, { x: -5, y: 0, z: 26 }), (p.c.hp = 150);
+    tickWorld(w, TICK);
+    down = w.cart.hp <= 0;
+  }
+  assert.ok(down && t < 70, `nobody defends the cake, and it's gone (${t.toFixed(0)} s)`);
+  for (let i = 0; i < 5 / TICK; i++) tickWorld(w, TICK);
+  assert.equal(w.cart.hp, 1000, 'a whole cake after losing it');
+  w.cart.hp = 400;
+  for (const p of all) p.c.hp = 0, (p.c.down = 0.01);
+  for (let i = 0; i < 5 / TICK; i++) tickWorld(w, TICK);
+  assert.equal(w.cart.hp, 1000, 'and after a wipe');
+  console.log(`The cake: gone in ${t.toFixed(0)} s undefended, whole again at a checkpoint`);
+}

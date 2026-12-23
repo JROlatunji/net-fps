@@ -192,7 +192,7 @@ const EVENT_SENT = 1; // s of events each snapshot carries (a player misses none
 const PICKUP = { r: 1, heal: 50 };
 const PIN_DPS = 5;
 const DRAG = 2; // m/s a lasso pulls you
-const CART_BITE = 0.5; // hotdogs do half their damage to the cart
+const CART_BITE = 1.2; // of its damage, what a hotdog does to the cake (half till Dec 23. NOT approved)
 
 // A small seeded random, so a world can be replayed in tests
 function random(seed) {
@@ -310,7 +310,6 @@ function release(p) {
 // The whole level again, once it's over
 export function replay(world) {
   if (!['done', 'demo'].includes(world.dir.stage)) return;
-  world.savedCake = 1000;
   world.checkpoint = 0;
   for (const player of world.players.values()) {
     player.gifts = 0;

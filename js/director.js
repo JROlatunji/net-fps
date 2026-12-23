@@ -114,7 +114,7 @@ const mercy = (w) => (MAP.seed && w.dir.stage === 'block' ? Math.max(0.5, 1 - 0.
 const PARTY = [0.5, 0.5, 0.7, 0.85, 1, 1.1, 1.2];
 export const party = (world) => PARTY[world.players.size] ?? world.players.size / 5;
 const CHEERS = 10; // s
-const CART_SHARE = 0.2; // of spawns that go for the cart
+const CART_SHARE = 0.35; // of spawns that go for the cart (0.2 till Dec 23: the cake was hardly touched. NOT approved)
 const HANDLE = 1.5; // m behind the cart's middle (down the street): where its pusher stands
 const LEAN = 0.25; // rad: how far the cart turns into the way it's steered
 const SWING = 2.6; // rad/s the cart comes round a corner, its pusher with it
@@ -327,7 +327,7 @@ function enter(world, stage, { restart = false, quiet = false, room = -1, from =
   d.giant = 0;
   d.clock = 0;
   world.horde.balcony = world.horde.roof = 0;
-  const hp = restart ? (world.savedCake ?? CART.hp) : (world.cart?.hp ?? CART.hp);
+  const hp = restart ? CART.hp : (world.cart?.hp ?? CART.hp); // (back to a checkpoint, it's a whole cake again: the Groom, Dec 23)
   d.stage = stage;
   d.t = 0;
   if (restart) d.lines.length = 0;
@@ -375,7 +375,6 @@ function enter(world, stage, { restart = false, quiet = false, room = -1, from =
   const cp = CP_OF[stage];
   if (cp !== undefined && cp !== world.checkpoint) {
     world.checkpoint = cp;
-    world.savedCake = hp;
     // Guests resupply at checkpoints without detouring for ammo crates.
     for (const { c } of world.players.values()) if (!c.groom) c.corks = KIT.corks;
     if (!restart) world.events.push({ k: 'checkpoint', cp });
@@ -1395,7 +1394,6 @@ function push(w, d, dt, up) {
     run.standAt = at;
     run.standBy = spotBy(w, at);
     run.tries = 0;
-    w.savedCake = c.hp;
     w.events.push({ k: 'checkpoint', cp: 1 });
   }
   if (run.next < run.plan.length && run.at >= Math.min(CART_RUN.len, run.plan[run.next].s) - 0.05) stand(w, d, run, op);
@@ -1430,7 +1428,6 @@ function stand(w, d, run, op) {
   // (back on the sidewalk, out of the cabs' way: the nearer one that's clear)
   run.standBy = spotBy(w, run.at);
   run.tries = 0;
-  w.savedCake = w.cart.hp;
   d.cheers = Math.max(d.cheers, STAND_BREAK);
   w.events.push({ k: 'stand', slot: q.slot, x: w.cart.x, y: 0, z: w.cart.z });
   if (op) {
