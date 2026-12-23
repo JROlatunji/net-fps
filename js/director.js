@@ -265,7 +265,7 @@ const soaked = (world, what) => {
   for (let i = 0; i < h.used; i++) if (h.on[i] && h.pois[i] > 0 && h.soak[i] === what) return true;
   return false;
 };
-const pooled = (world, k) => world.hazards.some((z) => z.k === k && (z.flood || k === 'mustard') && z.t > 1);
+const pooled = (world, k) => world.hazards.some((z) => z.k === k && !z.plain && (z.flood || k === 'mustard') && z.t > 1);
 const phased = (...list) => (w) => list.includes(w.horde.mass?.ph);
 // Is what a waiting line says still so? (None here: it's a remark, worth
 // saying for 4 s and not after.)
@@ -1053,7 +1053,7 @@ export function onEvent(world, e) {
     if (e.ph === MASS.CHASE) d.greenT = world.time;
   } else if (e.k === 'mustard') {
     if (e.hit) once(world, 'massMustard');
-    else if (!talking(world) && world.time - (d.lastSay.massMiss ?? -99) > 25) say(world, 'massMiss');
+    else if (!e.squirt && !talking(world) && world.time - (d.lastSay.massMiss ?? -99) > 25) say(world, 'massMiss');
   } else if (e.k === 'devour' && e.soak === 2 && d.stage === 'franken') {
     // (not when the next one or two will do it: she's about to say so)
     const clean = [...world.players.values()].filter((p) => !p.sauce).length;
@@ -1470,7 +1470,7 @@ function massLines(w, d, up) {
     const h = w.horde;
     let yellow = 0;
     for (let i = 0; i < h.used; i++) if (h.on[i] && h.pois[i] > 0 && h.soak[i] === 2) yellow++;
-    const green = w.hazards.some((z) => z.flood && z.k === 'acid') && !w.hazards.some((z) => z.k === 'mustard');
+    const green = w.hazards.some((z) => z.flood && z.k === 'acid') && !w.hazards.some((z) => z.k === 'mustard' && !z.plain);
     if (!green) d.greenT = w.time;
     if (green && !d.said.has('massAcid')) once(w, 'massAcid');
     else if (green && w.time - (d.greenT ?? w.time) > 20 && ago('massThrow') > 30 && ago('massMiss') > 10) say(w, 'massThrow');

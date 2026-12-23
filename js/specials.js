@@ -357,7 +357,7 @@ export function massPool(h, i, ctx) {
   const far = (o) => Math.hypot(o.x - h.x[i], o.z - h.z[i]);
   const M = FRANKEN_MOVES.sour;
   if (ctx.players.some((p) => !p.down && !p.sauce && far(p) < (s.back ? M.call : M.lure))) return null;
-  return ctx.hazards.filter((z) => z.k === 'mustard' && z.t > 1).sort((a, b) => far(a) - far(b))[0] ?? null;
+  return ctx.hazards.filter((z) => z.k === 'mustard' && !z.plain && z.t > 1).sort((a, b) => far(a) - far(b))[0] ?? null;
 }
 
 // Shub-Dogoth (Dec 22, the Groom's design, rough): the clean ones hit it until
@@ -667,7 +667,7 @@ function massMoves(h, i, ctx, target, dist, sameLevel) {
 
   // a mustard pool in reach: back to acid with it, whoever's about
   const loose = !s.alone && (s.ph === MASS.CHASE || s.ph === MASS.HUNGRY);
-  const pool = loose && s.spit <= 0 && ctx.hazards.find((z) => z.k === 'mustard' && z.t > 1 && Math.hypot(z.x - at.x, z.z - at.z) < z.r + M.sour.near);
+  const pool = loose && s.spit <= 0 && ctx.hazards.find((z) => z.k === 'mustard' && !z.plain && z.t > 1 && Math.hypot(z.x - at.x, z.z - at.z) < z.r + M.sour.near);
   if (pool) {
     s.pool = pool;
     h.yaw[i] = Math.atan2(at.x - pool.x, at.z - pool.z);

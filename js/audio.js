@@ -52,7 +52,7 @@ const EVENTS = {
     const heavy = e.cause === 'heavy';
     if (w.kind === DUMMY) return s.sfx('box');
     if (w.kind === FRANKEN && heavy) s.sfx('sdFlinch', 0.8, 0.04);
-    if (e.cause === 'push') return s.sfx('heavy', 0.45);
+    if (e.cause === 'push' || e.cause === 'ally') return s.sfx('heavy', 0.45);
     if (heavy || e.cause === 'light' || e.cause === 'camera') s.sfx(ARMS[w.role]?.[1] ?? 'hitBottle', heavy ? 1.25 : 1);
     else if (e.cause !== 'boom') s.sfx('hitBouquet', 0.6); // (a special's own sound is the big one)
     if (heavy) s.sfx('heavy');
@@ -74,6 +74,7 @@ const EVENTS = {
   },
   down: (s, e, w) => (w.mine ? s.sfx('down') : s.sfx('mateDown', 1.6)),
   clang: (s) => s.sfx('clang'),
+  turned: (s) => (s.sfx('turned'), s.sfx('frankIdle', 1.2, 0.1, 0.8)),
   shielddown: (s) => s.sfx('shieldBreak'),
   lassowind: (s) => s.sfx('lassoGo', 1.2),
   lasso: (s, e, w) => s.sfx('lassoed', w.mine ? 1 : 0.8),

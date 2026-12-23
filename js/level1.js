@@ -967,7 +967,7 @@ export const STAGES = {
   regroup: { objective: 'Get to the safe room: the red door', bounds: [-216, 32, -95, 46], section: 1 },
 };
 export const STAGE_ORDER = ['start', 'walkup', 'intro', 'block', 'franken', 'demo', 'breaker', 'regroup', 'canal', 'subway', 'hold', 'train', 'ferry', 'island', 'boss', 'done'];
-export const SECTION_NAMES = ['The walk-up', 'The block', 'Canal Street', 'Canal St subway', 'Staten Island Ferry', 'Liberty Island'];
+export const SECTION_NAMES = ['Moving day', 'The block', 'Canal Street', 'Canal St subway', 'Staten Island Ferry', 'Liberty Island'];
 
 // Everything solid
 export const SOLID = BOXES;

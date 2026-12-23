@@ -13,7 +13,7 @@ import { DRUNK, profiles, PLAYTEST, guestRole, roles, champagne, charge, throws,
 // and I Do were player actions until Dec 21, 2026, when the Groom had them
 // taken out: players attack, use their special, interact, sprint and jump.
 
-import { BOSS, FRANKEN, HOLDING, STAGGERED, damageHotdog, inCone, rayHotdog } from './horde.js';
+import { BOSS, FRANKEN, HOLDING, STAGGERED, damageHotdog, inCone, rayHotdog, turnHotdog } from './horde.js';
 import { groundUnder, rayWall, solidAt } from './geo.js';
 import { FRANKEN_MOVES } from './specials.js';
 import { ALT_CORK, TEST, fireAlt, packBouquet, stepAlt } from './loadout.js';
@@ -68,7 +68,7 @@ export function specialStats(role, power = charge(role).max) {
     case 'crasher':
       return { ...stats, radius: 5.3 * size, damage: to(100, 190), knock: 4 * size };
     case 'caterer':
-      return { ...stats, radius: to(8, 13), half: 0.6 * size, damage: to(130, 260), knock: 2 * size };
+      return { ...stats, radius: to(4, 6.5), half: 0.85 * size, damage: to(130, 260), knock: 2 * size }; // (8 to 13 m till Dec 23: closer, Jamal)
     case 'photo':
       return { ...stats, radius: 2.3 * size, damage: to(12, 20), freeze: to(0.55, 0.7), duration: to(1.5, 3) };
     default:
@@ -526,6 +526,20 @@ function pulse(w,p,m){
    return;
  }
  const ids=visibleTargets(h,m,m.yaw??0,radius,half);
+ // the Caterer's: one of them changes sides, and any acid it reaches is mustard now
+ if (role === 'caterer') {
+   const one = turnHotdog(h, ids, p.id, w.events, w.time);
+   if (one >= 0) ids.splice(ids.indexOf(one), 1);
+   for (const z of w.hazards) {
+     if (!(z.k === 'cloud' || (z.k === 'acid' && z.flood && z.t > 1)) || Math.abs(z.y - m.y) > 1.5) continue;
+     const dx = z.x - m.x, dz = z.z - m.z, d = Math.hypot(dx, dz);
+     const off = Math.abs(Math.atan2(Math.sin(Math.atan2(-dx, -dz) - (m.yaw ?? 0)), Math.cos(Math.atan2(-dx, -dz) - (m.yaw ?? 0))));
+     if (d > z.r && (d - z.r > radius || off > half + Math.asin(z.r / d))) continue;
+     if (z.k === 'cloud') z.plain = true; // (a Bomber's: harmless, and it turns nothing yellow)
+     z.k = 'mustard';
+     w.events.push({ k: 'mustard', x: z.x, y: z.y, z: z.z, hit: z.plain ? 0 : 1, px: z.x, pz: z.z, r: z.r, by: p.id, squirt: 1 });
+   }
+ }
  for(const i of ids){
   if (damage && deal(w, p, i, damage, stagger, knock, role, m)) continue;
   if(freeze){

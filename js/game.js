@@ -920,7 +920,7 @@ export class Game {
       for (const p of at.spots) {
         _v.copy(p).applyMatrix4(_m2);
         eyes.setMatrixAt(n, _m.makeScale(size, size, size).setPosition(_v));
-        eyes.setColorAt(n++, d.kind === BURNT ? _c.setRGB(1, 0.95, 0.8) : d.soak === 1 ? _c.setRGB(0.5, 1, 0.3) : _c.setRGB(1, 0.24, 0.06));
+        eyes.setColorAt(n++, d.kind === BURNT ? _c.setRGB(1, 0.95, 0.8) : d.soak === 1 ? _c.setRGB(0.5, 1, 0.3) : d.soak === 2 ? _c.setRGB(1, 0.85, 0.1) : _c.setRGB(1, 0.24, 0.06));
       }
     }
     eyes.count = n;
@@ -2910,9 +2910,13 @@ export class Game {
           break;
         }
         case 'mustard':
-          if (e.hit) {
+          if (e.hit || e.squirt) {
             this.splash(e.px, e.pz, e.r * 0.9, 70, 6, this.mustardFrom);
           } else this.splash(e.x, e.z, 0.4, 14, 3, this.mustardFrom);
+          break;
+        case 'turned':
+          this.splash(e.x, e.z, 0.5, 26, 5, this.mustardFrom);
+          this.castExtra(e.id, 'clang');
           break;
         case 'sour':
           this.splash(e.x, e.z, e.r * 0.9, 70, 6);
