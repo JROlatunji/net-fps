@@ -497,6 +497,7 @@ export class BotTeam {
     const host = world.players.get(this.session.myId)?.m;
     const p = addPlayer(world, id, undefined, char);
     if (!p) return null;
+    p.bot = true;
     if (host) p.m = spawnState(host.x, host.z, host.y, host.yaw);
     const roster = this.session.roster();
     const name = `Bot · ${guestName(char)}`;

@@ -22,7 +22,7 @@ import { FRANKEN_MOVES, burst } from './specials.js';
 import { stepFields, createCombat, hurtPlayer, packCombat, stepCombat } from './combat.js';
 import { TEST } from './loadout.js';
 import { createDirector, cutscene, onEvent, packDirector, party, restartDirector, stageBounds, stepDirector, summon } from './director.js';
-import { createDrinks, drink, packDrinks } from './drinks.js';
+import { createDrinks, drink, packDrinks, clearScores, give, packCard, stepCard } from './drinks.js';
 
 export const PLAYER = { radius: 0.35, height: 1.75, eye: 1.6, walk: 5.5, sprint: 8.5, jump: 7.2, gravity: 22 };
 export const STEP_DT = 1 / 60; // co-op inputs are sampled at a fixed rate
@@ -316,6 +316,7 @@ export function replay(world) {
     player.c.kills = 0;
   }
   world.kills = 0;
+  clearScores(world);
   if (MAP.seed) {
     // (another city)
     clearHorde(world.horde);
@@ -332,6 +333,7 @@ export function applyInput(world, id, input) {
   const p = world.players.get(id) ?? addPlayer(world, id);
   if (!p) return;
   if (input.replay && world.players.keys().next().value === id) replay(world);
+  if (input.gift) give(world, id, input.gift);
   if (input.gift && p.gifts > 0 && world.players.has(input.gift) && input.gift !== id) {
     p.gifts--;
     drink(world, input.gift, 'sip', 'Fast detour reward');
@@ -363,6 +365,7 @@ export function tickWorld(world, dt) {
     return;
   }
   stepDirector(world, dt);
+  if (world.dir.stage === 'demo') stepCard(world);
   syncGates(world.gates, boxes());
   const tp = world.dir.teleport;
   if (tp !== -1) {
@@ -415,9 +418,11 @@ export function tickWorld(world, dt) {
   }
   for (const p of world.players.values()) {
     if (!p.c.down || !up.length) continue;
-    const help = up.some((q) => q.c.useHeld && !q.c.held && Math.hypot(q.m.x - p.m.x, q.m.y - p.m.y, q.m.z - p.m.z) < 2.2);
+    const helpers = up.filter((q) => q.c.useHeld && !q.c.held && Math.hypot(q.m.x - p.m.x, q.m.y - p.m.y, q.m.z - p.m.z) < 2.2);
+    const help = helpers.length > 0;
     p.revive = help ? (p.revive || 0) + dt : 0;
     if (p.revive >= 3 || p.c.down >= 15) {
+      if (p.revive >= 3) for (const q of helpers) q.ups = (q.ups ?? 0) + 1;
       if (p.revive < 3) {
         // on the block: the room with the moving boxes (the Groom, Dec 22); after it, by a teammate
         if (world.dir.stage === 'block') {
@@ -685,6 +690,7 @@ function flushEvents(world) {
       if (slot >= 0 || world.pickups.length < PICKUPS.length + 12)
         world.pickups[slot >= 0 ? slot : world.pickups.length] = { x:e.x, y:e.y, z:e.z, used:false };
     }
+    if (e.k === 'down' && world.players.has(e.p)) world.players.get(e.p).downs = (world.players.get(e.p).downs ?? 0) + 1;
     // (what a turned hotdog kills counts for the Caterer)
     if (e.k === 'kill' && e.cause === 'ally' && world.players.has(e.by)) {
       world.players.get(e.by).c.kills++;
@@ -739,6 +745,7 @@ export function worldEntities(world, ids = null) {
     pk: world.pickups.map((k) => (k.used ? 1 : 0)),
     ...(world.bottled ? { bt: world.bottles.map((t) => (t > 0 ? 0 : 1)) } : {}),
     dr: packDrinks(world),
+    ...packCard(world.dir),
     time: Math.round(world.time * 1000) / 1000,
     ...(MAP.seed ? { map: MAP.seed } : {}),
   };

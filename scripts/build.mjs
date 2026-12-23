@@ -54,6 +54,9 @@ async function copyStatic() {
   for (const file of readdirSync(join(root, 'images', 'grace'))) {
     if (file.endsWith('.jpg')) copyFileSync(join(root, 'images', 'grace', file), join(out, 'images', 'grace', file));
   }
+  // The guests' faces, for the scorecard (js/hud.js card)
+  mkdirSync(join(out, 'images', 'faces'), { recursive: true });
+  for (const file of readdirSync(join(root, 'images', 'faces'))) copyFileSync(join(root, 'images', 'faces', file), join(out, 'images', 'faces', file));
   // Grace's recordings, if any (audio/grace/<line id>.mp3, .m4a or .wav: see
   // js/grace.js), and voices.json listing them, which js/audio.js reads
   // (a line with no recording plays silent)

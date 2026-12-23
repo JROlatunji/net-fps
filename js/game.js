@@ -440,6 +440,7 @@ export class Game {
     this.bot = null;
     this.bots = null;
     this.obs = null;
+    if (this.hud.cardOn) this.hud.shutCard();
     this.hud.setLobby(null);
     document.body.classList.remove('observer');
     updateFields(this,{});
@@ -2362,6 +2363,7 @@ export class Game {
     document.addEventListener('keyup', (e) => this.keys.delete(e.code));
     document.addEventListener('mousedown', (e) => {
       if (!this.active) return;
+      if (this.hud.cardOn) return e.button === 0 && this.hud.pointCard(0, 0, Boolean(document.pointerLockElement));
       if (e.button === 0) this.mouseDown = true;
     });
     document.addEventListener('mouseup', (e) => {
@@ -2371,6 +2373,7 @@ export class Game {
       if (!this.active) return;
       // Some browsers occasionally report huge spikes under pointer lock
       if (Math.abs(e.movementX) > 400 || Math.abs(e.movementY) > 400) return;
+      if (this.hud.cardOn) return this.hud.pointCard(e.movementX, e.movementY);
       this.yaw -= e.movementX * this.sensitivity;
       this.pitch = THREE.MathUtils.clamp(this.pitch - e.movementY * this.sensitivity, -MAX_PITCH, MAX_PITCH);
     });
@@ -2554,7 +2557,7 @@ export class Game {
         );
         this.yaw = input.yaw;
         this.pitch = input.pitch;
-      } else if (this.active) {
+      } else if (this.active && !this.hud.cardOn) {
         input = this.sampleInput(STEP_DT);
       } else {
         input = {
@@ -3127,7 +3130,20 @@ export class Game {
       }
   }
 
+  // Shub-Dogoth's dead: the scorecard (hud.js card)
+  scorecard(d) {
+    if (!d || (!d.sc && !this.hud.cardOn)) return;
+    const was = this.hud.cardOn;
+    this.hud.card(d.sc, this.net.myId, this.net.roster(), {
+      tv: Boolean(this.obs),
+      onGive: (id) => (this.gift = id),
+      onAgain: this.net.isHost ? () => (this.replay = true) : null,
+    });
+    if (!was) this.releaseInput(), this.sound.sfx('bell');
+  }
+
   updateHud(view) {
+    this.scorecard(view['d:0']);
     if (this.obs) return this.observerHud(view);
     const c = this.combat;
     if (!c) return;
