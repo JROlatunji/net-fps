@@ -81,3 +81,7 @@ node scripts/check-models.mjs
 ## The Breakthrough
 
 [Model preview, Blender source, animation cues and rebuild instructions](Breakthrough/README.md)
+
+## The Control Group
+
+[Game and close-up models, animation preview, playback cues and rebuild instructions](ControlGroup/README.md)
