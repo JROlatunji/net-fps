@@ -30,8 +30,42 @@ def body():
  for i,n in [(1,'.L'),(-1,'.R')]:
   bone('Flap'+n,(30*i,-30,103),(30*i,-30,120),'Gut')
   bone('Escape'+n,(8*i,-28,101),(8*i,-28,120),'Gut')
+  bone('Press'+n,(0,-43,104),(0,-43,117),'Flap'+n)
+  bone('Jaw'+n,(0,-42,101),(0,-42,90),'Press'+n)
+ def relief(rings):
+  # Replace the front panels with two sculpted halves sharing the same UV seam.
+  for i,n in [(1,'.L'),(-1,'.R')]:
+   uv={}
+   def mark(index,u,v):
+    uv[index]=(40+i*u,v)
+    return index
+   def sculpt(u,v,depth,strength,jaw=0):
+    z=111-(v-36)*1.26
+    weights={'Flap'+n:1-strength,'Press'+n:strength*(1-jaw),'Jaw'+n:strength*jaw}
+    return mark(pt((i*u*1.25,-depth,z),{k:w for k,w in weights.items() if w>0}),u,v)
+   outer=[mark(r[i],16,y) for r,y in zip(rings,[20,36,53,65])]
+   center=[mark(rings[0][0],0,20)]
+   # Forehead, bridge, nose, upper lip, hollow throat, lower lip and chin
+   center += [sculpt(*row) for row in [
+    (0,30,44,.64),(0,35,48,1),(0,41,52,1),(0,43,48,1),
+    (0,45,49,1),(0,51,40,1,.45),(0,57,47,1,1),(0,60,43,.85,1)]]
+   center.append(mark(rings[-1][0],0,65))
+   cheek=[sculpt(*row) for row in [
+    (8,29,41,.36),(6,34,47,.89),(6,38,44,.86),(7,41,47,.88),
+    (6,44,47,.94),(7,49,46,.92,.24),(6,54,45,.86,.65),
+    (4,57,46,.92,1),(7,60,39,.47,1)]]
+   def strip(a,c):
+    while len(a)>1 or len(c)>1:
+     if len(c)==1 or (len(a)>1 and uv[a[1]][1]<uv[c[1]][1] and not (a[0]==cheek[3] and c[0]==outer[1])):
+      tri=[a[0],c[0],a[1]];a=a[1:]
+     else:
+      tri=[a[0],c[0],c[1]];c=c[1:]
+     face(tri,[uv[x] for x in tri])
+   strip(center,cheek)
+   strip([center[0]]+cheek[:4],outer[:2])
+   strip(cheek[3:]+[center[-1]],outer[1:])
  def shell(rows,N,columns,head=False):
-  last=None
+  last=None;rings=[]
   for j,(z,r,y,d,v,bv) in enumerate(rows):
    a={}
    for k in range(-N//2,N//2):
@@ -43,8 +77,10 @@ def body():
      if abs(k)==1:w={'Gut':.7,'Flap.L' if k>0 else 'Flap.R':.3}
     a[k]=pt(p,w)
    a[N//2]=a[-N//2];a.setdefault(100,a[0])
+   if not head and 2<=j<=5:rings.append(a)
    if last:
     for k in range(-N//2,N//2):
+     if not head and 3<=j<=5 and k in (-1,0):continue
      l=100 if k==-1 else k+1
      f=[last[k],last[l],a[l],a[k]]
      h=N//4
@@ -55,6 +91,7 @@ def body():
      face(f,uv)
    elif head:cap([a[k] for k in range(-4,4)],skin)
    last=a;pv=v;pb=bv
+  if not head:relief(rings)
  shell([(162,20,0,17,1,81),(148,36,0,23,10,86),(134,33,-2,26,20,91),(111,39,-7,37,36,100),(91,40,-7,36,53,108),(70,34,0,29,65,117),(50,37,0,31,78,126)],12,[1,9,24,40,56,71,78])
  shell([(190,7,-12,8,1,0),(184,12,-13,12,9,0),(171,13,-15,14,23,0),(161,19,-12,20,36,0),(147,17,-10,19,48,0)],8,[81,92,104,116,126],True)
  cap([pt((x,y,z),'Gut') for x,y,z in [(0,-27,134),(28,-24,113),(27,-24,90),(0,-26,70),(-27,-24,90),(-28,-24,113)]],dark)
@@ -159,6 +196,15 @@ def animate():
     local('Elbow'+n,rot(3*breath-6*swell,0,i*(12*swell+12*split)))
     local('Hand'+n,rot(6*beat,6*leap,0))
     local('Flap'+n,rot(0,0,i*76*split))
+    # Both sides stay locked together until the flaps peel apart.
+    pressure=(.04+.32*win(t,.12,.34,.39,.64)+.12*win(t,.64,.76,.78,.92))
+    if run:pressure=.13+.09*sin(2*angle)
+    if clip=='Swell':pressure=.04+.55*win(f,1,8,9,15)+.96*ease((f-12)/16)
+    if bust:pressure=1-ease((f-1)/5)
+    local('Press'+n,rot(-6*pressure))
+    loc('Press'+n,(0,-14*pressure,1.5*pressure))
+    local('Jaw'+n,rot(7*pressure))
+    loc('Jaw'+n,(0,0,-2.5*pressure))
     out=bust*win(f,3,8,12,20)
     local('Escape'+n,rot(out*(-14+i*12),i*out*(7+9*wave),i*12*out))
     loc('Escape'+n,(i*out*(-4),10-23*out,i*6*out))
@@ -185,4 +231,4 @@ def blend():
  b.context.view_layer.objects.active=rig;rig.select_set(True);obj.select_set(False)
  b.context.preferences.filepaths.save_version=0
  b.ops.wm.save_as_mainfile(filepath=os.path.abspath(name+'.blend'),compress=True)
-create();print("TOTAL",count());assert count()==400;animate();save();blend()
+create();print("TOTAL",count());assert count()==448;animate();save();blend()
