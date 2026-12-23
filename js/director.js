@@ -797,6 +797,20 @@ export function stepDirector(world, dt) {
 
 const near = (p, at, r, dy = 1.5) => Math.hypot(p.m.x - at.x, p.m.z - at.z) <= r && Math.abs(p.m.y - at.y) <= dy;
 
+// Level 2's Interns, all at once: one of them shrieks, and they come
+function setOff(w) {
+  const h = w.horde;
+  if (w.dir.stage !== 'lab' || w.dir.loose) return;
+  w.dir.loose = true;
+  let first = true;
+  for (let i = 0; i < h.used; i++) {
+    if (!h.on[i]) continue;
+    h.aggro[i] = 1;
+    if (first) w.events.push({ k: 'shriek', id: h.id[i], x: h.x[i], y: h.y[i], z: h.z[i] });
+    first = false;
+  }
+}
+
 const STAGE_STEP = {
   // Level 2 (level2.js): off the train and up to the lab's doors. Grace says what
   // you're there for, then Dr Quench sees you, over the speakerphone.
@@ -809,18 +823,8 @@ const STAGE_STEP = {
     if (d.t > 1.5) tell(w, 'lab1');
     if (d.t > 2) tell(w, 'lab2');
     // The Interns leave you alone till he's said his piece (the Groom, Dec 23; horde.js
-    // calm). Then one of them shrieks, and they all come.
-    if (!d.heard && d.talking?.id === 'lab2' && w.time >= d.talkTill) {
-      d.heard = true;
-      const h = w.horde;
-      let first = true;
-      for (let i = 0; i < h.used; i++) {
-        if (!h.on[i]) continue;
-        h.aggro[i] = 1;
-        if (first) w.events.push({ k: 'shriek', id: h.id[i], x: h.x[i], y: h.y[i], z: h.z[i] });
-        first = false;
-      }
-    }
+    // calm), or till somebody hits one (onEvent)
+    if (d.talking?.id === 'lab2' && w.time >= d.talkTill) setOff(w);
   },
   // The cake's in orbit: along to the subway, down the stairs and onto the train.
   // It goes once everyone's aboard, or METRO.board s after the first of you is;
@@ -1099,6 +1103,7 @@ function restock(w) {
 
 // Things that happen because of an event (kills, the boss's moves)
 export function onEvent(world, e) {
+  if ((e.k === 'hit' || e.k === 'kill') && e.by) setOff(world);
   const d = world.dir;
   if (e.k === 'kill' && e.kind === BOSS && d.stage === 'boss' && world.cart.hp > 0) {
     killAll(world, 'boom');

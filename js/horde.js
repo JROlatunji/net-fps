@@ -414,7 +414,7 @@ export function rayHotdog(h, ox, oy, oz, dx, dy, dz, range) {
 //   dt, time, events, hazards (an array to push onto), rand,
 //   bounds: [minX, maxX, minZ, maxZ] (hotdogs outside are dropped),
 //   spawn(kind, at, aggro) (for the boss's summons),
-//   calm: nobody goes for anybody yet, whatever's done to them (level 2, while Dr Quench talks)
+//   calm: nobody goes for anybody yet (level 2, while Dr Quench talks)
 // }
 export function stepHorde(h, ctx) {
   const { players, dt, events } = ctx;
