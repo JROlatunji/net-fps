@@ -71,9 +71,13 @@ export const FITS = { top: 1, veil: 2, flowers: 4, party: 8, bow: 16, balloons: 
 export const HATS = [1, 2, 4, 8];
 export const EXTRAS = [16, 32];
 // How it goes (all Claude's numbers, NOT approved): the dressed-up ones a ward has each go;
-// plain ones about for n players in it, and how fast more come (a second); s before Grace
-// reads one out, and with nobody on the other side to shout; how many more come for killing the wrong one
-export const QUARANTINE = { faces: 3, dressed: [5, 8, 8], plain: (n) => Math.min(42, Math.round(10 + 4.5 * n)), rate: (n) => 0.6 + 0.7 * n, call: 15, alone: 4, wrong: 4, wait: 25 };
+// plain ones about for n players in it, how many of those may go for them at once (and s
+// between one setting off and the next), and how fast more come (a second); s before Grace reads one out, and with nobody on the other side to shout; s before a wrong
+// one's back up. Set by how clumsy people do (scripts/test-people.mjs), not bots.
+export const QUARANTINE = { faces: 3, dressed: [5, 7, 7], plain: (n) => Math.min(26, Math.round(5 + 2.2 * n)), at: (n) => Math.round(n < 4 ? n : n * 1.35), gap: (n) => 2.4 / n, rate: (n) => 0.1 + 0.15 * n, call: 15, alone: 4, back: 5, wait: 25 };
+
+// Health, in each ward: there again every go
+export const AID = [0, 1].flatMap((s) => [[5, -48.2], [11.4, -61.5], [5.4, -75.6]].map(([x, z]) => ({ x: s ? WARD.x[1][1] - x : WARD.x[0][0] + x, y: UP, z })));
 
 // Lay it out. k: level1.js's own ways of making a box, a floor and a pit
 export function layLab({ box, ground, pit, steps }) {

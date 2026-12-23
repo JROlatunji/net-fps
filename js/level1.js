@@ -26,7 +26,7 @@
 // are the floors the renderer draws. The stages are run by director.js.
 
 import { setGeometry } from './geo.js';
-import { LAB, layLab } from './level2.js';
+import { AID, LAB, layLab } from './level2.js';
 
 export const BOXES = [];
 export const DECOR = [];
@@ -1032,6 +1032,7 @@ function growLab() {
   for (const k in LISTS) LISTS[k].length = 0;
   Object.assign(NAV_REGIONS[0], { minX: -12, maxX: 30, minZ: -87, maxZ: 8 });
   layLab({ box, ground, pit, steps });
+  PICKUPS.push(...AID);
 }
 
 const HALF = 7; // m from the middle of a street to the buildings

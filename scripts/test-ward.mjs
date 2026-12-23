@@ -22,7 +22,7 @@ const ticks = (w, secs, each) => {
 const slot = (h, id) => { for (let i = 0; i < h.used; i++) if (h.on[i] && h.id[i] === id) return i; return -1; };
 const party = (n, opts = {}) => {
   const w = createWorld({ map: LAB, seed: 5 + n, ...opts });
-  for (let i = 0; i < n; i++) tank(addPlayer(w, 'p' + i));
+  for (let i = 0; i < n; i++) tank(addPlayer(w, 'p' + i, undefined, ['groom', 'bestman', 'manager', 'dj', 'crasher'][i % 5]));
   return w;
 };
 const of = (w, kind, s) => { const h = w.horde; let n = 0; for (let i = 0; i < h.used; i++) if (h.on[i] && h.kind[i] === kind && sideOf(h.x[i]) === s) n++; return n; };
@@ -119,14 +119,35 @@ if (!only || only === 'rules') {
     });
     console.log(`about ${(packed / looks).toFixed(1)} plain ones round each dressed-up one`);
     assert(packed / looks > 1, 'in packs');
-    assert([...w.players.values()].every((p) => p.c.hp < 1e6), 'the plain ones came for everybody');
-    // the wrong one
+    for (const s of [0, 1]) assert([...w.players.values()].some((p) => p.side === s && p.c.hp < 1e6), 'the plain ones come for you, on both sides');
+    // the wrong one: nothing worse than your time wasted, and it's back up in a bit. And it takes meaning it
     const wrong = [...q.who].find(([, o]) => o.n < 0 && o.side === 0)[0];
     const before = of(w, INTERN, 0);
     damageHotdog(h, slot(h, wrong), 1e6, 0, 0, 0, 0, w.events, 'p0', 'light', w.time);
     ticks(w, T);
-    assert(of(w, INTERN, 0) >= before + Q.wrong - 1, 'four more');
+    assert(of(w, INTERN, 0) <= before + 1, 'no more of them for it');
     assert.equal(q.got[0], 0);
+    assert.equal(of(w, DRESSED, 0), Q.dressed[0] - 1);
+    ticks(w, Q.back + 0.3);
+    assert.equal(of(w, DRESSED, 0), Q.dressed[0], 'back up');
+    {
+      const p = w.players.get('p0');
+      const one = slot(h, [...q.who].find(([, o]) => o.side === 0)[0]);
+      const swing = (off) => {
+        h.hp[one] = 150;
+        for (let i = 0; i < h.used; i++) if (i !== one && h.on[i] && Math.hypot(h.x[i] - h.x[one], h.z[i] - h.z[one]) < 6) h.x[i] = h.x[one] - 5;
+        Object.assign(p.m, { x: h.x[one] + 1.2, y: UP, z: h.z[one] });
+        for (let k = 0; k < 14; k++) {
+          Object.assign(p.m, { x: h.x[one] + 1.2, z: h.z[one] });
+          applyInput(w, 'p0', { f: 0, s: 0, yaw: Math.PI / 2 + off, pitch: 0, dt: T, atk: k < 3 });
+        }
+        return 150 - h.hp[one];
+      };
+      p.c.hp = p.c.maxHp = 1e6;
+      assert.equal(swing(0.5), 0, 'caught at the edge of a swing: not touched');
+      assert(swing(0) > 0, 'looked at, and hit');
+      assert(!damageHotdog(h, one, 1e6, 0, 0, 0, 0, w.events, 'p0', 'boom', w.time), 'nor by a blast');
+    }
     // both sides have to finish: one alone doesn't bring the next faces
     const kill = (s) => [...q.who].filter(([, o]) => o.side === s && o.n >= 0).forEach(([id]) => damageHotdog(h, slot(h, id), 1e6, 0, 0, 0, 0, w.events, s ? 'p1' : 'p0', 'light', w.time));
     kill(0);
@@ -149,17 +170,17 @@ if (!only || only === 'rules') {
     ticks(w, 0.2);
     assert.equal(w.players.get('late').side, 1);
     assert.equal(sideOf(w.players.get('late').m.x), 1);
-    // everyone down: the room again, not the level, and no speech
+    // everyone down: the go you were on again, not the room, and no speech
     for (const o of w.players.values()) Object.assign(o.c, { down: 1, hp: 0 });
     ticks(w, 4);
     assert.equal(w.dir.stage, 'ward');
-    assert.equal(w.dir.q.go, 0);
+    assert.equal(w.dir.q.go, 1);
     assert(!w.dir.q.calm);
     for (const o of w.players.values()) assert.equal(sideOf(o.m.x), o.side);
     // what the screens need
     const d = worldEntities(w)['d:0'];
     assert.equal(d.q.w[0].length, 3);
-    assert.equal(d.q.f.length, 4 * Q.dressed[0]);
+    assert.equal(d.q.f.length, 4 * Q.dressed[1]);
     // to the end, and out, to meet at the far side
     for (let go = 0; go < 3; go++) {
       const k = w.dir.q;

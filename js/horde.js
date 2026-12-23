@@ -55,7 +55,7 @@ export const KINDS = [
   // the mini-boss at the Canal Street gate: eats hotdogs (never players), +150 each
   { name: 'Shub-Dogoth', hp: 850, run: 2.2, reach: 4.5, dmg: 25, windup: 0.7, radius: 1.1, height: 3.2, boss: true },
   // (as a Frank, a bit longer in the arm. NOT approved)
-  { name: 'Intern', hp: 100, run: 7.6, reach: 1.7, dmg: 12, windup: 0.3, radius: 0.32, height: 2 },
+  { name: 'Intern', hp: 50, run: 4.8, reach: 1.3, dmg: 7, windup: 0.6, radius: 0.32, height: 2 },
   // (a few hits, so a stray one doesn't kill the wrong one)
   { name: 'Test subject', hp: 150, run: 2.4, reach: 0, dmg: 0, windup: 1, radius: 0.34, height: 2 },
 ];
@@ -246,6 +246,8 @@ export function damageHotdog(h, i, dmg, fromX, fromZ, stagger, knock, events, by
   dx /= d;
   dz /= d;
   const kind = h.kind[i];
+  // (one of Dr Quench's guests: only if you mean it, never caught in a blast or a push: combat.js swing)
+  if (kind === DRESSED && !['light', 'heavy', 'camera', 'cork', 'door'].includes(cause)) return false;
 
   // the Shieldbearer: the shield takes hits from the front; a push knocks it aside
   if (kind === SHIELD && !(h.state[i] === STAGGERED && h.aux[i] > 0)) {
@@ -423,8 +425,9 @@ export function rayHotdog(h, ox, oy, oz, dx, dy, dz, range) {
 //   bounds: [minX, maxX, minZ, maxZ] (hotdogs outside are dropped),
 //   spawn(kind, at, aggro) (for the boss's summons),
 //   calm: nobody goes for anybody yet (level 2, while Dr Quench talks)
-//   roam: { split, x: [[x0, x1], [x0, x1]], z0, z1 } or none: two wards with glass between (level 2). Nobody
-//     goes for anybody through it, and the dressed-up ones walk about in theirs
+//   roam: { split, x: [[x0, x1], [x0, x1]], z0, z1, room: [n, n] } or none: two wards with glass between
+//     (level 2). Nobody goes for anybody through it, the dressed-up ones walk about in theirs, and only
+//     `room` more may go for anybody on each side (ward.js: so nobody's swarmed)
 // }
 export function stepHorde(h, ctx) {
   const { players, dt, events } = ctx;
@@ -597,7 +600,7 @@ export function stepHorde(h, ctx) {
       }
     }
 
-    if (ctx.calm && h.state[i] === CHASING) h.state[i] = SHAMBLING;
+    if ((ctx.calm || h.lead[i]) && h.state[i] === CHASING) h.state[i] = SHAMBLING; // (one in a pack stays in it, even if you clip it, till there's room for it to go for you)
     let speed = 0;
     const special = stepSpecial(h, i, ctx, target, best, sameLevel, tx, tz);
     if (special >= 0) {
@@ -618,16 +621,18 @@ export function stepHorde(h, ctx) {
             // in a pack: swarming round the dressed-up one, till you're near enough or it's gone
             const l = slotById?.get(h.lead[i]);
             const w = h.wob[i];
-            if (l === undefined || h.aggro[i] || (!ctx.calm && sameLevel && best < 4 + (w % 5))) {
-              const pack = h.lead[i];
+            const side = ctx.roam && h.x[i] >= ctx.roam.split ? 1 : 0;
+            const go = !ctx.calm && ctx.roam?.room[side] > 0 && (h.aggro[i] || (sameLevel && best < 4 + (w % 5)));
+            if (l === undefined && !go) {
+              h.lead[i] = 0; // (who it followed is dead: the calm bit below, till there's another)
+              for (const [id, k] of slotById ?? []) if (h.x[k] >= ctx.roam.split === (side === 1) && ctx.rand() < 0.4) h.lead[i] = id;
+              break;
+            }
+            if (go) {
               h.lead[i] = 0;
-              if (ctx.calm) break;
+              ctx.roam.room[side]--;
               h.aggro[i] = 1;
-              // (and most of its pack with it, which leaves who's in the middle open)
-              for (let j = 0; j < h.used; j++) if (h.on[j] && h.lead[j] === pack && h.wob[j] % 1 < 0.7) {
-                h.lead[j] = 0;
-                h.aggro[j] = 1;
-              }
+              h.state[i] = CHASING;
               break;
             }
             const a = w + h.clock * (1.1 + (w % 0.8)) * (w % 2 < 1 ? 1 : -1);
@@ -639,7 +644,7 @@ export function stepHorde(h, ctx) {
             speed = Math.min(5, d * 3.2);
             break;
           }
-          if (ctx.calm) {
+          if (ctx.calm || (ctx.roam && !h.aggro[i] && !(ctx.roam.room[h.x[i] < ctx.roam.split ? 0 : 1] > 0))) {
             // round and round on its own patch
             const a = h.wob[i] + h.clock * 0.28;
             [tx, tz] = [Math.sin(a), Math.cos(a)];

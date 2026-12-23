@@ -62,7 +62,8 @@ Today New York's meshes are let go of there (`Game.ride` in `js/game.js`), but t
 `setMap(LAB)` in `js/level1.js` clears New York out and lays it down, on every machine at once (the number travels in the snapshot,
 `d.map`). `js/lab.js` draws it, in place of `Scenery`. What happens is `STAGE_STEP.lab` in `js/director.js`. Quarantine's rules are
 `js/ward.js`; its Interns' packs and the dressed-up ones' walk are in `js/horde.js` (`lead`, `stroll`). `scripts/test-lab.mjs` and
-`scripts/test-ward.mjs` play them. The boxes in `level2.js` are only what's solid; what's drawn is in `lab.js`, so move both.
+`scripts/test-ward.mjs` play them, and
+`scripts/test-people.mjs` says if clumsy people could: **balance on that, never on the bots.** The boxes in `level2.js` are only what's solid; what's drawn is in `lab.js`, so move both.
 
 **How he works on story:** give people a reason for what they do, and don't have anyone surprised by something they
 already know. Don't look things up about his old workplace: all that matters is that he used to work there.

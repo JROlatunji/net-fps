@@ -111,7 +111,7 @@ You come out of the subway in front of the wrecked building, with the rocket sta
 | | |
 |---|---|
 | **How it goes** | You're fighting the whole time. You hear "Top hat!", cut your way through its pack and kill it, then shout one back. When both teams have got their three, new faces come up. After three goes, both doors open |
-| **Get it wrong** | Kill a dressed-up one who isn't on the list, and four more plain ones come in on your side |
+| **Get it wrong** | Nothing but wasted time: it gets back up a few seconds later. (Four more plain ones came until Jamal played it, and it snowballed) |
 | **On screen** | `Shout who to kill` |
 | **Grace** | “You can see who they need to kill. Tell them what it's wearing.” |
 
@@ -123,11 +123,12 @@ You come out of the subway in front of the wrecked building, with the rocket sta
 
 ![They never stand still](images/level-2/quarantine/5-always-moving.png)
 
-- **Disturb a pack and most of it comes at once,** which leaves the one in the middle open.
+- **Only a couple come for each of you at once,** and they're slower than you walk. The rest keep swarming round their pack, even if you clip one.
+- **Plain ones die in one hit.**
 - **The packs are random.** They swirl round, change size, split up and mix. Come near one and some of them peel off and go for you.
 - **The gaps fill up again** from the cages, so getting halfway in and stopping gets you nowhere.
 - 🔸 **They walk slower than you run.** You can always catch one; the pack's what slows you down.
-- 🔸 **They take a few hits,** so a stray swing doesn't kill the wrong one.
+- **You can only hurt the one you're looking right at.** Stray swings, shoves and blasts go past the others.
 
 **The room**
 
@@ -143,7 +144,7 @@ You come out of the subway in front of the wrecked building, with the rocket sta
 - **Only one in the ward matches each face,** so a shout is never unclear.
 - **Finished first?** The plain ones keep coming, and you can keep shouting for the others.
 - **Nobody talking?** If one's been up for 15 seconds, Grace says it, and only the team that needs it hears her. With nobody in the other ward she does all of it, straight away.
-- **One team's down?** Everyone who's down gets up at their own front door after 15 seconds, as long as anybody's still up.
+- **One team's down?** If everyone's down, you start the same go again, not the room. Anyone who's down gets up at their own front door after 15 seconds, as long as anybody's still up.
 - **Not settled: is everyone in the same room on the night?** Then they could look at each other's screens. 🔸 If so, give each player only part of the list.
 
 ### 2. The chemistry lab
@@ -307,6 +308,8 @@ If a grey room isn't fun, change the trick before anybody draws anything.
 | **The operating theatre** | People lie down, and somebody complains about it |
 | **The high voltage lab** | Nobody wants to be the one left alone |
 | **The bride** | Nobody asks what they're meant to do |
+
+**Tune it on `scripts/test-people.mjs`, not bots.** It plays a room with clumsy people, who turn slowly, react late and flail. Bots never panic: Quarantine was first tuned on them, and nobody could survive it.
 
 And with bots, for 4, 8 and 16: every room can be won, none takes more than 3 minutes, and nobody gets stuck. Add these to `scripts/test-*.mjs`.
 

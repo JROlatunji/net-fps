@@ -27,7 +27,7 @@ const shuffle = (list, rand) => {
   }
   return l;
 };
-export const ROAM = { split: GLASS, x: WARD.x, z0: WARD.z0, z1: WARD.z1 };
+export const ROAM = { split: GLASS, x: WARD.x, z0: WARD.z0, z1: WARD.z1, room: [0, 0] };
 
 // Who's in a ward for a go: the ones to kill first, and never two that match a face on the list
 export function guests(go, rand) {
@@ -57,7 +57,7 @@ export function sortTeams(w, d, dt) {
     if (p.side !== undefined) count[p.side]++;
   }
   const open = [0, 1].map((s) => {
-    const at = all.some((p) => p.side === undefined && Math.abs(p.m.x - DOORS[s]) < 1.4 && p.m.z < FRONT - 0.9); // (never on somebody)
+    const at = all.some((p) => p.side === undefined && Math.abs(p.m.x - DOORS[s]) < 1.4 && p.m.z < FRONT - 0.97); // (never on somebody; but not held open by whoever's waiting in front of it)
     return d.loose && (count[s] < cap || at);
   });
   w.gates.labA = open[0] ? 0 : 1;
@@ -92,7 +92,16 @@ function sides(w) {
 }
 
 export function enterWard(w, d, restart) {
-  d.q = { go: -1, want: [[], []], got: [0, 0], who: new Map(), calm: !d.told.has('ward1'), since: [0, 0], acc: [0, 0], next: 0.1, restart, over: false };
+  // (two can slip in at once as a door's shutting: a bot changes sides to even it up)
+  const team = (k) => [...w.players.values()].filter((p) => p.side === k);
+  for (const k of [0, 1]) while (team(k).length - team(1 - k).length > 1) {
+    const b = team(k).find((p) => p.bot);
+    if (!b) break;
+    b.side = 1 - k;
+    place(b, team(1 - k).length - 1);
+  }
+  // (a wipe: the go you were on, not the lot)
+  d.q = { go: (restart ? Math.max(0, d.q?.go ?? 0) : 0) - 1, want: [[], []], got: [0, 0], who: new Map(), calm: !d.told.has('ward1'), since: [0, 0], acc: [0, 0], back: [], gap: [0, 0], next: 0.1, restart, over: false };
 }
 
 // --- The room ------------------------------------------------------------------------
@@ -116,14 +125,13 @@ function dress(w, q, s) {
   });
 }
 
-// A plain one, into a pack (or, now and then, straight at you)
-function plain(w, q, s, at, aggro = false) {
+// A plain one, into a pack
+function plain(w, q, s, at) {
   const h = w.horde;
-  const i = spawnHotdog(h, INTERN, at, aggro, w.rand);
-  if (i < 0 || aggro) return;
+  const i = spawnHotdog(h, INTERN, at, false, w.rand);
+  if (i < 0) return;
   const packs = [...q.who].filter(([, o]) => o.side === s).map(([id]) => id);
-  if (packs.length && (q.calm || w.rand() > 0.3)) h.lead[i] = packs[Math.floor(w.rand() * packs.length)];
-  else h.aggro[i] = q.calm ? 0 : 1;
+  if (packs.length) h.lead[i] = packs[Math.floor(w.rand() * packs.length)];
 }
 
 const FULL = (1 << Q.faces) - 1;
@@ -133,7 +141,8 @@ export function stepWard(w, d, dt, { tell, call, talking }) {
   const h = w.horde;
   // everyone on their own side
   const fresh = sides(w);
-  if (q.go < 0 && q.next > 0) {
+  if (!q.placed) {
+    q.placed = d.t > 0.12; // (a few times over: starting at a checkpoint puts everyone in one place first)
     if (q.restart) [...w.players.values()].forEach((p) => place(p, [...w.players.values()].filter((o) => o.side === p.side).indexOf(p)));
     else fresh.concat([...w.players.values()].filter((p) => !inWard(p.m))).forEach((p, n) => place(p, n));
   } else fresh.forEach((p, n) => place(p, n));
@@ -154,13 +163,15 @@ export function stepWard(w, d, dt, { tell, call, talking }) {
     if (!p.bot) people[p.side]++;
   }
   const done = [0, 1].map((s) => q.got[s] === FULL || !team[s]); // (nobody there: nothing to do there)
-  if (q.go < 0 || (done[0] && done[1])) {
+  if (!q.begun || (done[0] && done[1])) {
     if ((q.next -= dt) > 0) return;
     q.next = 1.4;
     // (last go's leftovers drop where they are)
     for (let i = 0; i < h.used; i++) if (h.on[i] && h.kind[i] === DRESSED) damageHotdog(h, i, 1e6, h.x[i], h.z[i] + 1, 0, 0, w.events, null, 'door', w.time);
     q.who.clear();
+    q.back = [];
     q.go++;
+    for (const k of w.pickups) k.used = false;
     if (q.go > 2) {
       for (let i = 0; i < h.used; i++) if (h.on[i]) damageHotdog(h, i, 1e6, h.x[i], h.z[i] + 1, 0, 0, w.events, null, 'door', w.time);
       q.over = true;
@@ -169,17 +180,39 @@ export function stepWard(w, d, dt, { tell, call, talking }) {
       return;
     }
     for (const s of [0, 1]) if (team[s]) dress(w, q, s);
-    if (q.go) w.events.push({ k: 'faces' });
+    if (q.begun) w.events.push({ k: 'faces' });
     else for (const s of [0, 1]) for (let n = team[s] ? Q.plain(team[s]) : 0; n > 0; n--) {
       const at = inside(s, w.rand);
       plain(w, q, s, { kind: 'walk', x: mirrored(s, at.x), y: UP, z: at.z, spread: 0 });
     }
+    q.begun = true;
     return;
   }
 
   // the plain ones never run out
   const alive = [0, 0];
-  for (let i = 0; i < h.used; i++) if (h.on[i] && h.kind[i] === INTERN) alive[sideOf(h.x[i])]++;
+  const after = [0, 0];
+  for (let i = 0; i < h.used; i++) {
+    if (!h.on[i] || h.kind[i] !== INTERN) continue;
+    alive[sideOf(h.x[i])]++;
+    if (h.aggro[i] && !h.lead[i]) after[sideOf(h.x[i])]++;
+  }
+  // (only so many go for you at once; the rest keep to their packs)
+  const up = [0, 0];
+  for (const p of w.players.values()) if (!p.c.down) up[p.side]++;
+  for (const s of [0, 1]) {
+    if (after[s] > (q.after?.[s] ?? 0)) q.gap[s] = Q.gap(Math.max(1, up[s]));
+    q.gap[s] -= dt;
+    ROAM.room[s] = up[s] && q.gap[s] <= 0 && after[s] < Q.at(up[s]) ? 1 : 0;
+  }
+  q.after = after;
+  // a wrong one that was killed gets back up, out of a cage
+  for (const b of q.back) b.t -= dt;
+  for (const b of q.back.filter((o) => o.t <= 0)) {
+    const i = spawnHotdog(h, DRESSED, cage(b.side, w.rand), false, w.rand);
+    if (i >= 0) q.who.set(h.id[i], { side: b.side, fit: b.fit, n: -1 });
+  }
+  q.back = q.back.filter((o) => o.t > 0);
   if (!q.calm) for (const s of [0, 1]) {
     q.acc[s] = Math.min(2, q.acc[s] + dt * Q.rate(team[s]));
     if (q.acc[s] < 1 || !team[s] || alive[s] >= Q.plain(team[s])) continue;
@@ -189,9 +222,9 @@ export function stepWard(w, d, dt, { tell, call, talking }) {
 
   // nobody's shouted: Grace reads one out to whoever's after it
   for (const s of [0, 1]) {
-    if (done[s] || q.calm || !people[s]) continue;
+    if (done[s] || q.calm) continue;
     q.since[s] += dt;
-    if (q.since[s] < (people[1 - s] ? Q.call : Q.alone) || talking(w)) continue;
+    if (!people[s] || q.since[s] < (people[1 - s] ? Q.call : Q.alone) || talking(w)) continue;
     const n = [0, 1, 2].find((k) => !(q.got[s] & (1 << k)));
     q.since[s] = people[1 - s] ? 0 : Q.alone - 11; // (with nobody to shout, every 11 s)
     call(w, 'fit' + q.want[s][n], s);
@@ -225,8 +258,8 @@ export function wardKill(w, e) {
     w.events.push({ k: 'crossed', ...at });
   } else if (!w.players.get(e.by)?.bot) {
     w.events.push({ k: 'wrongone', p: e.by, ...at });
-    for (let n = 0; n < Q.wrong; n++) plain(w, q, o.side, cage(o.side, w.rand), true);
   }
+  if (o.n < 0) q.back.push({ t: Q.back, side: o.side, fit: o.fit });
 }
 
 // For everyone's screens: the go, who's wanted and who's been got in each ward, and what each one's wearing
