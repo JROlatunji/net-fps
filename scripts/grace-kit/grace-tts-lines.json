@@ -432,6 +432,127 @@
       "text": "We’re nearly ready for launch! Everybody on the train!"
     },
     {
+      "n": 118,
+      "id": "massGag",
+      "file": "massGag.mp3",
+      "new": false,
+      "mood": "Relieved, triumphant",
+      "voice": "normal",
+      "when": "It eats its first yellow hotdog",
+      "text": "It’s gagging! Keep the yellow ones coming!",
+      "again": 1
+    },
+    {
+      "n": 121,
+      "id": "massSick2",
+      "file": "massSick2.mp3",
+      "new": false,
+      "mood": "Shocked",
+      "voice": "stress",
+      "when": "It gets sick again",
+      "text": "It’s sick again! Hit it!",
+      "again": 1
+    },
+    {
+      "n": 122,
+      "id": "massUp",
+      "file": "massUp.mp3",
+      "new": false,
+      "mood": "Panicked, urgent",
+      "voice": "stress",
+      "when": "It's about to get back up",
+      "text": "It’s getting up. Back off!",
+      "again": 1
+    },
+    {
+      "n": 124,
+      "id": "massLow",
+      "file": "massLow.mp3",
+      "new": false,
+      "mood": "Determined, strategic",
+      "voice": "normal",
+      "when": "It's nearly dead",
+      "text": "It’s nearly dead! Finish it!",
+      "again": 1
+    },
+    {
+      "n": 132,
+      "id": "massTo0",
+      "file": "massTo0.mp3",
+      "new": false,
+      "mood": "Panicked, urgent",
+      "voice": "stress",
+      "when": "The safe corner, only heard playing with bots",
+      "text": "Laundromat! Go to the laundromat!",
+      "again": 1
+    },
+    {
+      "n": 133,
+      "id": "massTo1",
+      "file": "massTo1.mp3",
+      "new": false,
+      "mood": "Panicked, urgent",
+      "voice": "stress",
+      "when": "The safe corner, only heard playing with bots",
+      "text": "Tattoo! Go to the tattoo place!",
+      "again": 1
+    },
+    {
+      "n": 134,
+      "id": "massTo2",
+      "file": "massTo2.mp3",
+      "new": false,
+      "mood": "Panicked, urgent",
+      "voice": "stress",
+      "when": "The safe corner, only heard playing with bots",
+      "text": "Karaoke! Go to the karaoke place!",
+      "again": 1
+    },
+    {
+      "n": 135,
+      "id": "massTo3",
+      "file": "massTo3.mp3",
+      "new": false,
+      "mood": "Panicked, urgent",
+      "voice": "stress",
+      "when": "The safe corner, only heard playing with bots",
+      "text": "Pizza! Go to the pizza place!",
+      "again": 1
+    },
+    {
+      "n": 29,
+      "id": "boss2",
+      "file": "boss2.mp3",
+      "new": false,
+      "mood": "Shocked",
+      "voice": "stress",
+      "when": "The Dog Father calls a hit (any time in the fight)",
+      "text": "The Don called a hit! Get out of the circle!",
+      "again": 1
+    },
+    {
+      "n": 31,
+      "id": "done1",
+      "file": "done1.mp3",
+      "new": false,
+      "mood": "Exasperated",
+      "voice": "stress",
+      "when": "The end, with cake tiers lost",
+      "text": "I asked for one thing.",
+      "again": 1
+    },
+    {
+      "n": 50,
+      "id": "tipCake",
+      "file": "tipCake.mp3",
+      "new": false,
+      "mood": "Panicked, urgent",
+      "voice": "stress",
+      "when": "Hotdogs climb onto the cake, the first time (once a game, only to that player)",
+      "text": "They’re climbing the cake! Get right next to it and pull them off!",
+      "again": 1
+    },
+    {
       "n": 1,
       "id": "start1",
       "file": "start1.mp3",
@@ -582,16 +703,6 @@
       "text": "It turned the pool back to acid! Throw more mustard, and keep it away this time."
     },
     {
-      "n": 118,
-      "id": "massGag",
-      "file": "massGag.mp3",
-      "new": false,
-      "mood": "Relieved, triumphant",
-      "voice": "normal",
-      "when": "It eats its first yellow hotdog",
-      "text": "It’s gagging! Keep the yellow ones coming!"
-    },
-    {
       "n": 119,
       "id": "massGreen",
       "file": "massGreen.mp3",
@@ -610,76 +721,6 @@
       "voice": "stress",
       "when": "It gets sick for the first time",
       "text": "It’s sick! Everyone, hit it now!"
-    },
-    {
-      "n": 121,
-      "id": "massSick2",
-      "file": "massSick2.mp3",
-      "new": false,
-      "mood": "Shocked",
-      "voice": "stress",
-      "when": "It gets sick again",
-      "text": "It’s sick again! Hit it!"
-    },
-    {
-      "n": 122,
-      "id": "massUp",
-      "file": "massUp.mp3",
-      "new": false,
-      "mood": "Panicked, urgent",
-      "voice": "stress",
-      "when": "It's about to get back up",
-      "text": "It’s getting up. Back off!"
-    },
-    {
-      "n": 124,
-      "id": "massLow",
-      "file": "massLow.mp3",
-      "new": false,
-      "mood": "Determined, strategic",
-      "voice": "normal",
-      "when": "It's nearly dead",
-      "text": "It’s nearly dead! Finish it!"
-    },
-    {
-      "n": 132,
-      "id": "massTo0",
-      "file": "massTo0.mp3",
-      "new": false,
-      "mood": "Panicked, urgent",
-      "voice": "stress",
-      "when": "The safe corner, only heard playing with bots",
-      "text": "Laundromat! Go to the laundromat!"
-    },
-    {
-      "n": 133,
-      "id": "massTo1",
-      "file": "massTo1.mp3",
-      "new": false,
-      "mood": "Panicked, urgent",
-      "voice": "stress",
-      "when": "The safe corner, only heard playing with bots",
-      "text": "Tattoo! Go to the tattoo place!"
-    },
-    {
-      "n": 134,
-      "id": "massTo2",
-      "file": "massTo2.mp3",
-      "new": false,
-      "mood": "Panicked, urgent",
-      "voice": "stress",
-      "when": "The safe corner, only heard playing with bots",
-      "text": "Karaoke! Go to the karaoke place!"
-    },
-    {
-      "n": 135,
-      "id": "massTo3",
-      "file": "massTo3.mp3",
-      "new": false,
-      "mood": "Panicked, urgent",
-      "voice": "stress",
-      "when": "The safe corner, only heard playing with bots",
-      "text": "Pizza! Go to the pizza place!"
     },
     {
       "n": 27,
@@ -892,26 +933,6 @@
       "text": "Push the cake up to the fort. Lady Liberty deserves better than this."
     },
     {
-      "n": 29,
-      "id": "boss2",
-      "file": "boss2.mp3",
-      "new": false,
-      "mood": "Shocked",
-      "voice": "stress",
-      "when": "The Dog Father calls a hit (any time in the fight)",
-      "text": "The Don called a hit! Get out of the circle!"
-    },
-    {
-      "n": 31,
-      "id": "done1",
-      "file": "done1.mp3",
-      "new": false,
-      "mood": "Exasperated",
-      "voice": "stress",
-      "when": "The end, with cake tiers lost",
-      "text": "I asked for one thing."
-    },
-    {
       "n": 61,
       "id": "down1",
       "file": "down1.mp3",
@@ -1020,16 +1041,6 @@
       "voice": "stress",
       "when": "Co-op: a teammate goes down, the first time (once a game, only to that player)",
       "text": "Someone’s down! Stand over them and hold the button to get them up."
-    },
-    {
-      "n": 50,
-      "id": "tipCake",
-      "file": "tipCake.mp3",
-      "new": false,
-      "mood": "Panicked, urgent",
-      "voice": "stress",
-      "when": "Hotdogs climb onto the cake, the first time (once a game, only to that player)",
-      "text": "They’re climbing the cake! Get right next to it and pull them off!"
     }
   ]
 }

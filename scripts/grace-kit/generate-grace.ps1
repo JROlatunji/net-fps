@@ -30,6 +30,8 @@ param(
   [string[]]$Only,              # only these line ids, e.g. -Only sauce1,mass1
   [switch]$NewOnly,             # only the lines the game has no recording of yet
   [switch]$Force,               # redo lines that already have a file
+  [int]$Tries = 6,              # tries at a line until it sounds like her; the best is kept
+  [switch]$Recheck,             # also make again the finished lines that don't sound like her
   [int]$Takes = 1,              # extra takes per line in out\takes, to pick the best
   [int]$Seed = 1234,
   [switch]$Wav,                 # also keep a .wav of each line in out\wav
@@ -77,7 +79,7 @@ if (-not (Test-Path $venvPy)) {
 # --- 2. Packages: PyTorch (CUDA build for an NVIDIA GPU), then qwen-tts ------------------
 $hasNvidia = [bool](Get-Command nvidia-smi -ErrorAction SilentlyContinue)
 if (-not $hasNvidia) { $flavor = 'cpu' } else { $flavor = $TorchIndex }  # a CUDA build runs on the CPU too
-$marker = Join-Path $PSScriptRoot ".venv\grace-installed-v2-$flavor.txt"
+$marker = Join-Path $PSScriptRoot ".venv\grace-installed-v3-$flavor.txt"
 if (-not (Test-Path $marker)) {
   if ($flavor -eq 'cpu') {
     if (-not $hasNvidia) {
@@ -91,7 +93,8 @@ if (-not (Test-Path $marker)) {
   Run $venvPy @('-m', 'pip', 'install', '--upgrade', 'pip')
   Run $venvPy @('-m', 'pip', 'install', 'torch', 'torchaudio', '--index-url', "https://download.pytorch.org/whl/$flavor")
   # av reads the sound out of .mp4 and other video files when ffmpeg isn't installed
-  Run $venvPy @('-m', 'pip', 'install', 'qwen-tts==0.1.1', 'av')
+  # sherpa-onnx checks that each line sounds like her
+  Run $venvPy @('-m', 'pip', 'install', 'qwen-tts==0.1.1', 'av', 'sherpa-onnx')
   Get-ChildItem (Join-Path $PSScriptRoot '.venv') -Filter 'grace-installed-*.txt' | Remove-Item -Force
   Set-Content -Path $marker -Value (Get-Date -Format s)
 }
@@ -148,10 +151,11 @@ if (Get-Command ffmpeg -ErrorAction SilentlyContinue) {
 $pyArgs = @('generate_grace.py',
   '--normal-ref', $NormalRef, '--normal-text', $NormalText,
   '--stress-ref', $StressRef, '--stress-text', $StressText,
-  '--model', $Model, '--device', $Device, '--takes', "$Takes", '--seed', "$Seed")
+  '--model', $Model, '--device', $Device, '--takes', "$Takes", '--tries', "$Tries", '--seed', "$Seed")
 if ($Only) { $pyArgs += @('--only') + @($Only | ForEach-Object { $_ -split ',' } | Where-Object { $_ }) }
 if ($NewOnly) { $pyArgs += '--new-only' }
 if ($Force) { $pyArgs += '--force' }
+if ($Recheck) { $pyArgs += '--recheck' }
 if ($Wav) { $pyArgs += '--wav' }
 if ($DryRun) { $pyArgs += '--dry-run' }
 Say 'Generating Grace''s lines'

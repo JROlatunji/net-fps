@@ -157,6 +157,77 @@ def write_audio(path: Path, wav, sr: int) -> None:
     tmp.replace(path)  # only a finished file gets the real name, so a rerun never skips a broken one
 
 
+CHECK_MODEL = ("https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recongition-models/"
+               "wespeaker_en_voxceleb_resnet34_LM.onnx")  # 26 MB; tells voices apart
+
+
+class Likeness:
+    """How much a line sounds like her clip, from about 0 (somebody else) to 1. Cloning
+    drifts now and then, most of all in the high-stress voice, and only listening for whose
+    voice it is catches that: a drifted line is as long, as loud and as clear as a good one."""
+
+    def __init__(self, refs: dict, folder: Path):
+        import sherpa_onnx
+
+        file = folder / "voice-check.onnx"
+        if not file.exists():
+            import urllib.request
+
+            print("Fetching the voice check (26 MB, once)")
+            part = file.with_suffix(".part")
+            urllib.request.urlretrieve(CHECK_MODEL, part)
+            part.replace(file)
+        self.ex = sherpa_onnx.SpeakerEmbeddingExtractor(
+            sherpa_onnx.SpeakerEmbeddingExtractorConfig(model=str(file), num_threads=2))
+        self.ref = {}
+        for voice, path in refs.items():
+            wav, sr = self.read(path)
+            self.ref[voice] = self.of(wav, sr)
+            half = len(wav) // 2
+            same = float(self.of(wav[:half], sr) @ self.of(wav[half:], sr))
+            if same < 0.55:
+                print(f"  The {voice} clip changes voice partway ({same:.2f} alike). One steady stretch of her, 8 to 12 s, "
+                      "with no music and nobody else in it, clones much better.")
+        self.usual = {}  # voice -> how alike its lines usually are
+
+    @staticmethod
+    def read(path):
+        import librosa
+
+        return librosa.load(str(path), sr=16000, mono=True)
+
+    def of(self, wav, sr: int):
+        import numpy as np
+        import librosa
+
+        wav = np.asarray(wav, dtype="float32").reshape(-1)
+        if sr != 16000:
+            wav = librosa.resample(wav, orig_sr=sr, target_sr=16000)
+        stream = self.ex.create_stream()
+        stream.accept_waveform(16000, wav)
+        stream.input_finished()
+        e = np.array(self.ex.compute(stream))
+        return e / (np.linalg.norm(e) or 1)
+
+    def score(self, wav, sr: int, voice: str) -> float:
+        return float(self.of(wav, sr) @ self.ref[voice])
+
+    def learn(self, scores: dict) -> None:
+        """What's usual, from the lines there are: a clip and a line never match perfectly,
+        and by how much depends on the clip."""
+        import numpy as np
+
+        for voice, got in scores.items():
+            if len(got) >= 6:
+                self.usual[voice] = float(np.median(got))
+
+    def good(self, voice: str) -> float:
+        return self.usual.get(voice, 0.6) - 0.02
+
+    def poor(self, voice: str) -> float:
+        return self.usual.get(voice, 0.6) - 0.12
+
+
 def oddness(secs: float, text: str) -> str:
     """Bad takes are mostly too long for their words (mumbling, a loop) or cut short."""
     if secs > 3 + 0.12 * len(text):
@@ -180,6 +251,8 @@ def main() -> None:
     ap.add_argument("--new-only", action="store_true", help="only lines the game has no recording of yet")
     ap.add_argument("--force", action="store_true", help="redo lines that already have a file")
     ap.add_argument("--takes", type=int, default=1, help="extra takes per line, to pick the best (default 1)")
+    ap.add_argument("--tries", type=int, default=6, help="tries at a line until it sounds like her; the best is kept (default 6)")
+    ap.add_argument("--recheck", action="store_true", help="also make again the finished lines that don't sound like her")
     ap.add_argument("--seed", type=int, default=1234)
     ap.add_argument("--wav", action="store_true", help="also keep a .wav of each line in out/wav")
     ap.add_argument("--dry-run", action="store_true", help="check the inputs and list the work, without the model")
@@ -206,7 +279,8 @@ def main() -> None:
     # What each finished file says: one from an earlier kit isn't in here, or has other words, and is redone
     made_file = out / "made.json"
     made = json.loads(made_file.read_text(encoding="utf-8")) if made_file.exists() else {}
-    says = lambda l: {"text": l["text"], "voice": l["voice"]}
+    # ("again": a line to be made again though its words are the same: a number, one more each time)
+    says = lambda l: {"text": l["text"], "voice": l["voice"], **({"again": l["again"]} if l.get("again") else {})}
     is_done = lambda l: (grace_dir / l["file"]).exists() and made.get(l["id"]) == says(l)
     todo = [l for l in lines if args.force or not is_done(l)]
 
@@ -230,9 +304,38 @@ def main() -> None:
         for l in todo:
             print(f"  {l['id']:<20} {l['voice']:<7} {grace_dir / l['file']}  {tts_text(l['text'])}")
         return
-    if not todo:
+    if not todo and not args.recheck:
         pack()
         print("Nothing to do. Delete a file, or use --only ID --force, to redo a line.")
+        return
+
+    tmpdir = tempfile.mkdtemp(prefix="grace")
+    refs = {v: ref_audio_path(getattr(args, f"{v}_ref"), Path(tmpdir), v) for v in VOICES}
+    scores = {v: [] for v in VOICES}
+    try:
+        ear = Likeness(refs, HERE)
+    except Exception as e:  # (no internet, or the package is missing: it can still make the lines)
+        ear = None
+        print(f"The voice check isn't available ({e}). Lines are made without it: listen to all of them.")
+    if ear:
+        # The lines there are already say what's usual, and which of them drifted
+        finished = [(l, ear.score(*ear.read(grace_dir / l["file"]), l["voice"]))
+                    for l in load_lines(Path(args.lines)) if is_done(l)]
+        for l, got in finished:
+            scores[l["voice"]].append(got)
+        ear.learn(scores)
+        drifted = [(l, got) for l, got in finished if got < ear.poor(l["voice"])]
+        if drifted:
+            print(f"{len(drifted)} finished lines don't sound much like her: " + ", ".join(l["id"] for l, _ in drifted))
+            if args.recheck:
+                have = {l["id"] for l in todo}
+                todo += [l for l, _ in drifted if l["id"] not in have]
+                print("Making those again too.")
+            else:
+                print("(-Recheck makes them again.)")
+    if not todo:
+        pack()
+        print("Nothing to make.")
         return
 
     import torch
@@ -262,28 +365,40 @@ def main() -> None:
     print(f"Loading {model_id} on {device} ({str(dtype).replace('torch.', '')}). The first run downloads it.")
     model = Qwen3TTSModel.from_pretrained(model_id, **kwargs)
 
-    with tempfile.TemporaryDirectory() as tmpdir:
-        refs = {v: ref_audio_path(getattr(args, f"{v}_ref"), Path(tmpdir), v) for v in VOICES}
-        # Built once per voice and reused for every line (README: create_voice_clone_prompt)
-        prompts = {
-            v: model.create_voice_clone_prompt(ref_audio=refs[v], ref_text=texts[v], x_vector_only_mode=False)
-            for v in VOICES if any(l["voice"] == v for l in todo)
-        }
+    # Built once per voice and reused for every line (README: create_voice_clone_prompt)
+    prompts = {
+        v: model.create_voice_clone_prompt(ref_audio=refs[v], ref_text=texts[v], x_vector_only_mode=False)
+        for v in VOICES if any(l["voice"] == v for l in todo)
+    }
 
     report = []
     start = time.time()
     for i, line in enumerate(todo, 1):
         text = tts_text(line["text"])
         for take in range(1, max(1, args.takes) + 1):
-            torch.manual_seed(args.seed + 1000 * take + int(line.get("n") or i))  # same line, same take: same result
             t0 = time.time()
-            for attempt in range(3):  # (an odd one is tried again, twice at most)
-                wavs, sr = model.generate_voice_clone(text=text, language="English", voice_clone_prompt=prompts[line["voice"]])
+            best = None  # (sensible length, how much like her, wav, sr, seconds, what's odd)
+            for attempt in range(max(1, args.tries)):
+                torch.manual_seed(args.seed + 1000 * take + 7919 * attempt + int(line.get("n") or i))  # same try, same result
+                # (the first tries are free to act; after that it's held closer to the clip)
+                heat = 0.9 if attempt < 3 else 0.7
+                wavs, sr = model.generate_voice_clone(text=text, language="English", voice_clone_prompt=prompts[line["voice"]],
+                                                      temperature=heat, subtalker_temperature=heat)
                 wav = tidy(wavs[0], sr)
                 secs = len(wav) / sr
                 suspect = oddness(secs, text)
-                if not suspect:
+                like = ear.score(wav, sr, line["voice"]) if ear else 0.0
+                got = (not suspect, like, wav, sr, secs, suspect)
+                if best is None or got[:2] > best[:2]:
+                    best = got
+                if not suspect and (not ear or like >= ear.good(line["voice"])):
                     break
+            _, like, wav, sr, secs, suspect = best
+            drift = bool(ear) and like < ear.poor(line["voice"])
+            if ear and not suspect:
+                scores[line["voice"]].append(like)
+                ear.learn(scores)
+            why = f"{suspect} for its words" if suspect else "not much like her" if drift else ""
             if take == 1:
                 write_audio(grace_dir / line["file"], wav, sr)
                 made[line["id"]] = says(line)
@@ -293,19 +408,25 @@ def main() -> None:
             if args.takes > 1:
                 write_audio(takes_dir / f"{Path(line['file']).stem}_take{take}.mp3", wav, sr)
             report.append({"id": line["id"], "take": take, "voice": line["voice"], "seconds": round(secs, 2),
-                           "check": f"LISTEN: {suspect} for its words" if suspect else "", "text": line["text"]})
-            print(f"[{i}/{len(todo)}] {line['id']} ({line['voice']}) take {take}: {secs:.1f} s in {time.time() - t0:.1f} s"
-                  + (f"   <- listen to this one, it's {suspect} for its words" if suspect else ""))
+                           "like_her": round(like, 2), "tries": attempt + 1, "check": f"LISTEN: {why}" if why else "", "text": line["text"]})
+            print(f"[{i}/{len(todo)}] {line['id']} ({line['voice']}) take {take}: {secs:.1f} s, {like:.2f} like her, "
+                  f"{attempt + 1} tries in {time.time() - t0:.1f} s" + (f"   <- listen to this one, it's {why}" if why else ""))
 
+    shutil.rmtree(tmpdir, ignore_errors=True)
     rep = out / "report.csv"
+    if rep.exists() and "like_her" not in rep.read_text(encoding="utf-8-sig").splitlines()[0]:
+        rep.replace(out / "report-old.csv")  # (an earlier kit's, with other columns)
     new = not rep.exists()
     with rep.open("a", encoding="utf-8-sig", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=["id", "take", "voice", "seconds", "check", "text"])
+        w = csv.DictWriter(f, fieldnames=["id", "take", "voice", "seconds", "like_her", "tries", "check", "text"])
         if new:
             w.writeheader()
         w.writerows(report)
     print(f"Done: {len(todo)} lines in {(time.time() - start) / 60:.1f} min. Files are in {grace_dir}")
     pack()
+    worst = [r["id"] for r in report if r["check"]]
+    if worst:
+        print("Listen to these first: " + ", ".join(worst))
 
 
 if __name__ == "__main__":

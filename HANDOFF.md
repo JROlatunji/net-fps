@@ -88,7 +88,8 @@ each stage is `STAGE_STEP` in `js/director.js`. The host's city number travels i
 
 ## Waiting on
 
-- **Grace's voice:** 43 lines are silent subtitles till he records them. The kit is `scripts/grace-kit/`
+- **Grace's voice:** 43 lines are silent subtitles till he records them, and 11 recorded ones are being made again
+  because the cloned voice had drifted (`again` in the lines file; the kit now checks each line against her clip). The kit is `scripts/grace-kit/`
   (he has it, with his voice clips, on his own PC) and he sends back `grace-lines.zip`. Then: level them with
   `scripts/grace-kit/level.py`, copy them to `audio/grace/<id>.mp3`, build, publish. For new lines, add them to
   `grace-tts-lines.json` and `.csv` with the next free `n`, marked `new`, and send him the folder zipped.

@@ -42,6 +42,17 @@ space4,space4.mp3,new,normal,"Determined, strategic",30 seconds after that,"Come
 space5,space5.mp3,new,stress,"Panicked, urgent",Every 30 seconds until someone goes down (it can repeat),"Jamal, get to the subway! Our cake’s in orbit and that rocket won’t wait!"
 space6,space6.mp3,new,normal,"Relieved, triumphant",The first person reaches the platform,"That’s the one! Hop on, it goes straight to the launch pad."
 space7,space7.mp3,new,normal,"Determined, strategic","Some are on the train, but not everyone",We’re nearly ready for launch! Everybody on the train!
+massGag,massGag.mp3,again,normal,"Relieved, triumphant",It eats its first yellow hotdog,It’s gagging! Keep the yellow ones coming!
+massSick2,massSick2.mp3,again,stress,Shocked,It gets sick again,It’s sick again! Hit it!
+massUp,massUp.mp3,again,stress,"Panicked, urgent",It's about to get back up,It’s getting up. Back off!
+massLow,massLow.mp3,again,normal,"Determined, strategic",It's nearly dead,It’s nearly dead! Finish it!
+massTo0,massTo0.mp3,again,stress,"Panicked, urgent","The safe corner, only heard playing with bots",Laundromat! Go to the laundromat!
+massTo1,massTo1.mp3,again,stress,"Panicked, urgent","The safe corner, only heard playing with bots",Tattoo! Go to the tattoo place!
+massTo2,massTo2.mp3,again,stress,"Panicked, urgent","The safe corner, only heard playing with bots",Karaoke! Go to the karaoke place!
+massTo3,massTo3.mp3,again,stress,"Panicked, urgent","The safe corner, only heard playing with bots",Pizza! Go to the pizza place!
+boss2,boss2.mp3,again,stress,Shocked,The Dog Father calls a hit (any time in the fight),The Don called a hit! Get out of the circle!
+done1,done1.mp3,again,stress,Exasperated,"The end, with cake tiers lost",I asked for one thing.
+tipCake,tipCake.mp3,again,stress,"Panicked, urgent","Hotdogs climb onto the cake, the first time (once a game, only to that player)",They’re climbing the cake! Get right next to it and pull them off!
 start1,start1.mp3,,normal,"Calm, loving","In the apartment, as the game starts","Hi everyone, it’s Grace! Thank you for coming to our wedding. Sorry about the boxes, we only just moved to New York."
 start2,start2.mp3,,normal,"Calm, loving","In the apartment, only heard by the Playtest character","Warm up on the boxes. A quick swing, or hold it for a big one."
 start3,start3.mp3,,normal,"Calm, loving","In the apartment, about 20 s in","Jamal’s hotdog guy made our cake, and it has to be on Liberty Island tonight. Jamal can’t be trusted with it alone, so you’re all going."
@@ -57,16 +68,8 @@ mass1,mass1.mp3,,stress,Shocked,Shub-Dogoth eats the cake,"No. No, no, no! It at
 mass1b,mass1b.mp3,,stress,Shocked,"The same, when there wasn't much cake left","No. No, no, no! That was the last of my wedding cake!"
 massMiss,massMiss.mp3,,stress,Exasperated,A mustard bottle misses the pool,"Missed! Get another bottle, and get closer to the pool!"
 massSour,massSour.mp3,,stress,Exasperated,It turns the mustard back to acid,"It turned the pool back to acid! Throw more mustard, and keep it away this time."
-massGag,massGag.mp3,,normal,"Relieved, triumphant",It eats its first yellow hotdog,It’s gagging! Keep the yellow ones coming!
 massGreen,massGreen.mp3,,stress,Exasperated,It eats a green hotdog and heals,It ate a green one! That heals it even more!
 massSick,massSick.mp3,,stress,Shocked,It gets sick for the first time,"It’s sick! Everyone, hit it now!"
-massSick2,massSick2.mp3,,stress,Shocked,It gets sick again,It’s sick again! Hit it!
-massUp,massUp.mp3,,stress,"Panicked, urgent",It's about to get back up,It’s getting up. Back off!
-massLow,massLow.mp3,,normal,"Determined, strategic",It's nearly dead,It’s nearly dead! Finish it!
-massTo0,massTo0.mp3,,stress,"Panicked, urgent","The safe corner, only heard playing with bots",Laundromat! Go to the laundromat!
-massTo1,massTo1.mp3,,stress,"Panicked, urgent","The safe corner, only heard playing with bots",Tattoo! Go to the tattoo place!
-massTo2,massTo2.mp3,,stress,"Panicked, urgent","The safe corner, only heard playing with bots",Karaoke! Go to the karaoke place!
-massTo3,massTo3.mp3,,stress,"Panicked, urgent","The safe corner, only heard playing with bots",Pizza! Go to the pizza place!
 stair1,stair1.mp3,,normal,"Determined, strategic",First sight of the Dog Father on the fort (past the demo's end),"See him on the fort balcony? That’s the Dog Father, boss of every hotdog cart in New York. North stairs, shove him off!"
 boss1,boss1.mp3,,normal,"Determined, strategic",The Dog Father fight starts (past the demo's end),He wants our cake for his family. Not tonight. Take him down!
 shield1,shield1.mp3,,normal,"Determined, strategic",The first hit a Corn Dog's shield blocks,You can’t hit through that shield. Get round behind it!
@@ -88,8 +91,6 @@ ferry1,ferry1.mp3,,normal,"Determined, strategic",The ferry starts: restart the 
 ferry2,ferry2.mp3,,normal,"Relieved, triumphant",The engines are running,We’re moving! Keep them off the cake.
 ferry3,ferry3.mp3,,normal,"Determined, strategic",The horn detour starts,"Hit that horn! Top deck, and lean on it!"
 island1,island1.mp3,,normal,"Determined, strategic",Liberty Island starts,Push the cake up to the fort. Lady Liberty deserves better than this.
-boss2,boss2.mp3,,stress,Shocked,The Dog Father calls a hit (any time in the fight),The Don called a hit! Get out of the circle!
-done1,done1.mp3,,stress,Exasperated,"The end, with cake tiers lost",I asked for one thing.
 down1,down1.mp3,,normal,"Calm, loving",A teammate goes down (now and then); solo: you go down,Get up. You promised me a first dance.
 last1,last1.mp3,,stress,"Panicked, urgent",Co-op: only one player is still up,You’re the last one up! Get them back on their feet!
 wipe1,wipe1.mp3,,stress,Exasperated,Co-op: everyone is down (these two take turns),All of you? Really? Back to the checkpoint. Stay together this time.
@@ -101,4 +102,3 @@ hordeRun,hordeRun.mp3,,stress,"Panicked, urgent",A horde is coming while you run
 tipBots,tipBots.mp3,,normal,"Calm, loving","Solo, in the apartment, after start3 (once a game, only to that player)",On your own? Add bot teammates from the pause menu.
 tipSpecial,tipSpecial.mp3,,normal,"Determined, strategic","Your special is charged, the first time (every guest but the Groom and Best Man) (once a game, only to that player)","Your special is ready! Use it now, or keep hitting them to make it bigger."
 tipRevive,tipRevive.mp3,,stress,"Panicked, urgent","Co-op: a teammate goes down, the first time (once a game, only to that player)",Someone’s down! Stand over them and hold the button to get them up.
-tipCake,tipCake.mp3,,stress,"Panicked, urgent","Hotdogs climb onto the cake, the first time (once a game, only to that player)",They’re climbing the cake! Get right next to it and pull them off!
