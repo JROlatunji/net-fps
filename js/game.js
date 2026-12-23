@@ -1973,6 +1973,10 @@ export class Game {
       const asset = castModel(id);
       if (!asset) return null;
       const rig = new CastViewmodel(asset, o => this.lambert({...o, emissive, emissiveMap:o.map}));
+      // (the Photographer's flash and screen shine by themselves, whatever the light)
+      rig.root.traverse((o) => {
+        if (o.isSkinnedMesh && o.material.name === 'Glow') o.material = new THREE.MeshBasicMaterial({ map: o.material.map, side: THREE.DoubleSide, fog: false });
+      });
       rig.root.visible = false;
       this.weapon.add(rig.root);
       return rig;
@@ -1983,9 +1987,12 @@ export class Game {
     this.ringView = hands('ringHands',0x948474);
     this.bartenderView = hands('bartenderHands',0x907655);
     this.flowerView = hands('flowerHands',0xa49081);
+    this.managerView = hands('managerHands',0xa89d92);
+    this.photoView = hands('photoHands',0xa89d92);
+    this.catererView = hands('catererHands',0xa89d92);
     this.basketGrip = this.flowerView ? basketGrip(this.flowerView) : null;
     if (this.ringView) this.ringMagic = ringMagic(this.ringView);
-    if (this.fp || this.exView || this.maidView || this.crasherView || this.ringView || this.flowerView || this.bartenderView) {
+    if (this.fp || this.exView || this.maidView || this.crasherView || this.ringView || this.flowerView || this.bartenderView || this.managerView || this.photoView || this.catererView) {
       this.fpHolder = new THREE.Group();
       if (this.fp) this.fpHolder.add(this.fp.root);
       this.fpHolder.visible = false;
@@ -2059,13 +2066,15 @@ export class Game {
     const handView = c.w === CORK_GUN ? null : c.role === 'ex' ? this.exView :
       c.role === 'maid' ? this.maidView : c.role === 'crasher' ? this.crasherView :
       c.role === 'ring' ? this.ringView : c.role === 'flower' ? this.flowerView :
-      c.role === 'bartender' ? this.bartenderView : null;
+      c.role === 'bartender' ? this.bartenderView : c.role === 'manager' ? this.managerView :
+      c.role === 'photo' ? this.photoView : c.role === 'caterer' ? this.catererView : null;
     if (this.exView) this.exView.root.visible = handView === this.exView;
     if (this.maidView) this.maidView.root.visible = handView === this.maidView;
     if (this.crasherView) this.crasherView.root.visible = handView === this.crasherView;
     if (this.ringView) this.ringView.root.visible = handView === this.ringView;
     if (this.flowerView) this.flowerView.root.visible = handView === this.flowerView;
     if (this.bartenderView) this.bartenderView.root.visible = handView === this.bartenderView;
+    for (const view of [this.managerView, this.photoView, this.catererView]) if (view) view.root.visible = handView === view;
     this.fpOn = groomView || Boolean(handView);
     if (handView) {
       this.leftClaw.visible = this.sleeve.visible = this.upperSleeve.visible = this.bottle.visible = false;
@@ -2141,15 +2150,7 @@ export class Game {
     const cam = this.cam;
     holder.position.x += Math.sin(cam.phase) * 0.012 * cam.bob;
     holder.position.y -= (0.5 + 0.5 * Math.cos(2 * cam.phase)) * 0.012 * cam.bob;
-    if (dt > 0) {
-      const turnX = THREE.MathUtils.clamp(((this.yaw - cam.lastYaw) / dt) * 0.01, -0.05, 0.05) * this.motion;
-      const turnY = THREE.MathUtils.clamp(((this.pitch - cam.lastPitch) / dt) * -0.01, -0.04, 0.04) * this.motion;
-      const k = Math.min(1, dt * 10);
-      cam.swayX += (turnX - cam.swayX) * k;
-      cam.swayY += (turnY - cam.swayY) * k;
-    }
-    cam.lastYaw = this.yaw;
-    cam.lastPitch = this.pitch;
+    this.handLag(dt);
     holder.position.x += cam.swayX;
     holder.position.y += cam.swayY + cam.landV * 0.012;
     holder.rotation.set(this.handRot.x, this.handRot.y, this.handRot.z);
@@ -2175,8 +2176,22 @@ export class Game {
     }
   }
 
+  // How far what's in your hands trails a turn of the view (cam.swayX, swayY: m)
+  handLag(dt) {
+    const cam = this.cam;
+    if (dt > 0) {
+      const turnX = THREE.MathUtils.clamp(((this.yaw - cam.lastYaw) / dt) * 0.01, -0.05, 0.05) * this.motion;
+      const turnY = THREE.MathUtils.clamp(((this.pitch - cam.lastPitch) / dt) * -0.01, -0.04, 0.04) * this.motion;
+      const k = Math.min(1, dt * 10);
+      cam.swayX += (turnX - cam.swayX) * k;
+      cam.swayY += (turnY - cam.swayY) * k;
+    }
+    cam.lastYaw = this.yaw;
+    cam.lastPitch = this.pitch;
+  }
+
   updateHandView(c, dt, rig) {
-    const special = rig === this.bartenderView ? 'Drink' : rig === this.flowerView ? 'PetalHeal' : rig === this.ringView ? 'Hide' : rig === this.exView ? 'SonicScream' : 'Toss';
+    const special = rig === this.managerView ? 'Glare' : rig === this.photoView ? 'FilmToss' : rig === this.catererView ? 'Squirt' : rig === this.bartenderView ? 'Drink' : rig === this.flowerView ? 'PetalHeal' : rig === this.ringView ? 'Hide' : rig === this.exView ? 'SonicScream' : 'Toss';
     const strike = c.act === LIGHT || c.act === HEAVY || c.act === PUSH;
     const clip = left => rig !== this.exView ? 'Strike' : left ? 'SlashLeft' : 'SlashRight';
     const t = c.actT / 1000;
@@ -2204,8 +2219,11 @@ export class Game {
     this.swooshT = 0;
     this.swoosh.visible = false;
     const cam = this.cam;
-    rig.root.position.set(Math.sin(cam.phase)*.008*cam.bob,
-      c.down ? -.65 : -.008*Math.cos(2*cam.phase)*cam.bob, c.blk ? .04 : 0);
+    // (they lag a turn and dip on a landing, as the Groom's arm does)
+    this.handLag(dt);
+    rig.root.position.set(Math.sin(cam.phase)*.008*cam.bob + cam.swayX*.5,
+      (c.down ? -.65 : -.008*Math.cos(2*cam.phase)*cam.bob) + (cam.swayY + cam.landV*.012)*.5, c.blk ? .04 : 0);
+    rig.root.rotation.set(cam.swayY*.35, cam.swayX*-.35, cam.swayX*-.5);
   }
 
   // The Groom's first-person arm from his combat state: each move's clip
@@ -2246,15 +2264,7 @@ export class Game {
     const cam = this.cam;
     h.position.x += Math.sin(cam.phase) * 0.012 * cam.bob;
     h.position.y -= (0.5 + 0.5 * Math.cos(2 * cam.phase)) * 0.012 * cam.bob;
-    if (dt > 0) {
-      const turnX = THREE.MathUtils.clamp(((this.yaw - cam.lastYaw) / dt) * 0.01, -0.05, 0.05) * this.motion;
-      const turnY = THREE.MathUtils.clamp(((this.pitch - cam.lastPitch) / dt) * -0.01, -0.04, 0.04) * this.motion;
-      const k = Math.min(1, dt * 10);
-      cam.swayX += (turnX - cam.swayX) * k;
-      cam.swayY += (turnY - cam.swayY) * k;
-    }
-    cam.lastYaw = this.yaw;
-    cam.lastPitch = this.pitch;
+    this.handLag(dt);
     h.position.x += cam.swayX * 0.5;
     h.position.y += (cam.swayY + cam.landV * 0.012) * 0.5;
     if (this.swooshT > 0) {

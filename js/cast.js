@@ -50,7 +50,7 @@ export const CAST_FILES = {
   bomber: 'SauerkrautBomber',
   // the Groom's own first-person arm, bottle (Last-Call-First-Person.zip)
   firstperson: 'FirstPerson',
-  exHands: 'ExHands', maidHands: 'MaidHands', crasherHands: 'CrasherHands', ringHands: 'RingHands', flowerHands: 'FlowerHands', bartenderHands: 'BartenderHands',
+  exHands: 'ExHands', maidHands: 'MaidHands', crasherHands: 'CrasherHands', ringHands: 'RingHands', flowerHands: 'FlowerHands', bartenderHands: 'BartenderHands', managerHands: 'ManagerHands', photoHands: 'PhotoHands', catererHands: 'CatererHands',
   // the regular cart guy and his hotdog cart (The-Walk-Up.zip)
   cartguy: 'CartGuy',
   hotdogcart: 'HotdogCart',
@@ -132,7 +132,7 @@ export function castMaterial(src, make) {
     opts.emissiveIntensity = src.emissiveIntensity ?? 1;
     if (src.emissiveMap) opts.emissiveMap = src.emissiveMap;
   }
-  return make(opts);
+  return Object.assign(make(opts), { name: src.name });
 }
 
 // ---------- Clips, baked for the crowd ----------
