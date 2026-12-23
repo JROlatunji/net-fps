@@ -192,7 +192,7 @@ const EVENT_SENT = 1; // s of events each snapshot carries (a player misses none
 const PICKUP = { r: 1, heal: 50 };
 const PIN_DPS = 5;
 const DRAG = 2; // m/s a lasso pulls you
-const CART_BITE = 0.5; // hotdogs do half their damage to the cart
+const CART_BITE = 1.2; // of its damage, what a hotdog does to the cake (half till Dec 23. NOT approved)
 
 // A small seeded random, so a world can be replayed in tests
 function random(seed) {
@@ -310,7 +310,6 @@ function release(p) {
 // The whole level again, once it's over
 export function replay(world) {
   if (!['done', 'demo'].includes(world.dir.stage)) return;
-  world.savedCake = 1000;
   world.checkpoint = 0;
   for (const player of world.players.values()) {
     player.gifts = 0;
@@ -512,7 +511,7 @@ function stepHazards(world, dt) {
       }
       soak(h, z, 1, world.hazards.filter((o) => o.k === 'mustard'));
     } else if (z.k === 'mustard') {
-      soak(h, z, 2); // (and it's safe to stand in)
+      if (!z.plain) soak(h, z, 2); // (and it's safe to stand in)
     } else if (z.k === 'bottle' && z.t <= 0) {
       // thrown mustard: the acid it breaks in, or at the edge of, is mustard now
       const far = (o) => Math.hypot(o.x - z.x, o.z - z.z) - o.r;
@@ -685,6 +684,11 @@ function flushEvents(world) {
       const slot = world.pickups.findIndex((k,i) => i >= PICKUPS.length && k.used);
       if (slot >= 0 || world.pickups.length < PICKUPS.length + 12)
         world.pickups[slot >= 0 ? slot : world.pickups.length] = { x:e.x, y:e.y, z:e.z, used:false };
+    }
+    // (what a turned hotdog kills counts for the Caterer)
+    if (e.k === 'kill' && e.cause === 'ally' && world.players.has(e.by)) {
+      world.players.get(e.by).c.kills++;
+      world.kills++;
     }
     if (e.k === 'kill' && e.kind === BOMBER) burst({ hazards: world.hazards, events: world.events }, e.x, e.y, e.z, e.id);
     if (world.dir) onEvent(world, e);

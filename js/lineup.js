@@ -13,7 +13,7 @@ const kits = {
   manager: ['Shield shove', 'A quick shove moves them along. A heavy one stuns the lot.', 'Disapproving Glare', 'Freeze everything in front of you.'],
   crasher: ['Bottle swing', 'Swing a beer bottle at close range.', 'Beer grenade', 'Blast everything around where it lands.'],
   photo: ['Light rings', 'Shoot a ring of light at a distant target.', 'Film trap', 'Throw a reel that traps and damages enemies on the ground.'],
-  caterer: ['Tomato strike', 'Club enemies with a sauce bottle.', 'Mustard squirt', 'Spray a long cone of mustard.'],
+  caterer: ['Tomato strike', 'Club enemies with a sauce bottle.', 'Mustard squirt', 'Spray everything close. The toughest one changes sides, and acid turns to mustard.'],
   dj: ['Mic strike', 'Smack nearby enemies with the microphone.', 'Bass Drop', 'Knock enemies away in every direction.'],
   maid: ['Bouquet swing', 'Strike with a bridal bouquet.', 'Bouquet Toss', 'Heals everyone where it lands. Hotdogs stop to scramble for it.'],
   flower: ['Daisy throw', 'Throw a flower at a distant enemy.', 'Petal Burst', 'Heals everyone around you and blows hotdogs back.'],

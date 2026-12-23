@@ -23,6 +23,7 @@ for (const role of [...Object.keys(roles), 'playtest']) {
     };
     const near = target(1);
     const edge = target(specialStats(p.c.role).radius - 0.1);
+    if (role === 'caterer') spawnHotdog(h, BRUISER, { x: 0.8, z: center - 1.5, kind: 'walk' }, true, w.rand); // (the one the mustard turns)
     let ally;
     if (stats.heal) {
       p.c.hp = 1;

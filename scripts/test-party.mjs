@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import { localSession, addPlayer, worldEntities } from '../js/sim.js';
+import { localSession, addPlayer, tickWorld, worldEntities } from '../js/sim.js';
 import { stepCombat, stepFields, POP } from '../js/combat.js';
-import { spawnHotdog, FRANK, FROZEN, packHorde } from '../js/horde.js';
+import { spawnHotdog, turnHotdog, damageHotdog, BRUISER, FRANK, FROZEN, packHorde } from '../js/horde.js';
 import { roles, champagne, charge } from '../js/party.js';
 function setup(char) {
   const { world: w } = localSession({ char, startCp: 1 });
@@ -68,12 +68,50 @@ for (const role in roles) {
   assert.equal(h.hp[d], 100);
 }
 {
-  const { add, h, use } = setup('caterer');
-  const a = add(19),
-    b = add(31);
+  // the mustard: close range; one of them changes sides, the toughest, and fights
+  // the rest for the Caterer; and any acid it reaches is mustard
+  const { w, p, c, add, h, use } = setup('caterer');
+  const a = add(26.6);
+  const big = spawnHotdog(h, BRUISER, { kind: 'walk', x: 0.6, y: 0, z: 26, spread: 0, yaw: 0 }, false, w.rand);
+  const far = add(22);
+  w.hazards.push({ k: 'cloud', x: 0, y: 0, z: 24, r: 2, t: 6, life: 6, dps: 10 }, { k: 'acid', flood: true, x: 2, y: 0, z: 21, r: 5, t: 600, life: 600, dps: 6, slow: 0.4 }, { k: 'acid', flood: true, x: 0, y: 0, z: 40, r: 5, t: 600, life: 600, dps: 6, slow: 0.4 });
   use();
-  assert.equal(h.on[a], 0);
-  assert.equal(h.hp[b], 100);
+  assert.equal(h.on[a], 0, 'the rest take the damage');
+  assert.equal(h.side[big], 'solo', 'the toughest changes sides');
+  assert.equal(h.hp[far], 100, 'closer range');
+  assert.deepEqual(w.hazards.map((z) => z.k), ['mustard', 'mustard', 'acid'], 'acid in reach turns, not what is behind');
+  w.hazards.length = 0;
+  h.on[far] = 0;
+  // you can't hurt it, it doesn't touch you, and it takes on the others
+  c.w = 0;
+  const hp = h.hp[big];
+  const was = c.kills;
+  const foes = [add(24, 2), add(23, -2), add(22, 1)];
+  const ids = new Set(foes.map((n) => h.id[n]));
+  const its = h.id[big];
+  let fell = 0;
+  for (let t = 0; t < 26 && !fell; t += 1 / 30) {
+    w.dir.queue.length = 0;
+    w.taxis.length = 0;
+    Object.assign(p.m, { x: 0, y: 0, z: 33 });
+    for (let n = 0; n < h.used; n++) if (h.on[n] && n !== big && !ids.has(h.id[n])) h.on[n] = 0;
+    c.hp = c.maxHp;
+    tickWorld(w, 1 / 30);
+    if (!h.on[big] || h.id[big] !== its) fell = t;
+  }
+  assert.ok(c.kills >= was + 2, 'it kills the others, and they count for the Caterer');
+  assert.ok(fell > 15 && fell < 21, `and keels over when the mustard wears off (${fell.toFixed(1)} s)`);
+  // one at a time
+  const one = add(26.5);
+  h.side[one] = null;
+  Object.assign(p.m, { x: 0, y: 0, z: 29 });
+  turnHotdog(h, [one], 'solo', w.events, w.time);
+  const two = add(26);
+  turnHotdog(h, [two], 'solo', w.events, w.time);
+  assert.ok(!h.on[one] && h.side[two] === 'solo', 'one at a time');
+  const before = h.hp[two];
+  assert.equal(damageHotdog(h, two, 50, 0, 29, 0, 0, w.events, 'solo', 'light'), false);
+  assert.equal(h.hp[two], before, "your own side can't hurt it");
 }
 {
   const { add, h, use, hit } = setup('manager');

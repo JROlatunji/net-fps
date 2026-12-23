@@ -132,6 +132,7 @@ export function createHorde() {
     wob: f32(), // per-hotdog phase, for shambling and spreading out
     frozen: f32(),
     pois: f32(), // s left soaked from a pool in Shub-Dogoth's fight (Franks)
+    side: new Array(CAP).fill(null), // the player whose mustard it's fighting for, while it lasts (turnHotdog)
     soak: new Uint8Array(CAP), // and what in: 1 acid (green: it heals it), 2 mustard (yellow: it makes it sick)
     mass: null, // Shub-Dogoth's fight (specials.js newMass)
     lastHit: f32(), // (dummies heal 2 s after a hit)
@@ -196,6 +197,7 @@ export function spawnHotdog(h, kind, spawn, aggro, rand, tgt = 0) {
   h.px[i] = h.pz[i] = h.pr[i] = 0;
   h.frozen[i]=0;
   h.pois[i] = 0;
+  h.side[i] = null;
   h.hp[i] = k.hp;
   h.state[i] = hole ? CLIMBING : aggro ? CHASING : SHAMBLING;
   h.t[i] = hole ? climbTime() : 0;
@@ -226,6 +228,7 @@ export function removeHotdog(h, i) {
 export function damageHotdog(h, i, dmg, fromX, fromZ, stagger, knock, events, by, cause, time = 0) {
   if (!h.on[i]) return false;
   if (h.id[i] === h.balcony) return false;
+  if (h.side[i] && by && cause !== 'ally') return false; // (it's on your side)
   let dx = h.x[i] - fromX;
   let dz = h.z[i] - fromZ;
   const d = Math.hypot(dx, dz) || 1;
@@ -246,7 +249,7 @@ export function damageHotdog(h, i, dmg, fromX, fromZ, stagger, knock, events, by
       events.push({ k: 'shielddown', id: h.id[i], x: h.x[i], y: h.y[i], z: h.z[i] });
       return false;
     }
-    if (front > Math.cos(Math.PI / 3) && cause !== 'ido' && cause !== 'boom' && cause !== 'taxi' && cause !== 'train') {
+    if (front > Math.cos(Math.PI / 3) && cause !== 'ido' && cause !== 'ally' && cause !== 'spent' && cause !== 'boom' && cause !== 'taxi' && cause !== 'train') {
       events.push({ k: 'clang', by, id: h.id[i], x: h.x[i], y: h.y[i] + 1.2, z: h.z[i] });
       h.aggro[i] = 1;
       return false;
@@ -334,13 +337,34 @@ export function damageHotdog(h, i, dmg, fromX, fromZ, stagger, knock, events, by
 // Hotdogs in front of (x, y, z) facing `yaw`, within `range` and `half` an
 // angle either side, at about the same height, nearest first, at most `max`.
 // For melee swings and pushes.
+// The Caterer's mustard turns one hotdog (Jamal, Dec 23): it fights the others
+// for player `by`, yellow all over, for TURNED.time s, then keels over. One at a
+// time each: a new one, and the last keels over. (Its numbers: NOT approved.)
+export const TURNED = { time: 20, hp: 2, hurt: 7, see: 22, draw: 4 }; // (hp, hurt: times its own; draw: m off the rest turn on it)
+const CAN_TURN = [BRUISER, SHIELD, FRANK]; // (the toughest first)
+export function turnHotdog(h, slots, by, events, time) {
+  const i = slots.filter((n) => h.on[n] && !h.side[n] && CAN_TURN.includes(h.kind[n]) && h.id[n] !== h.giant).sort((a, b) => CAN_TURN.indexOf(h.kind[a]) - CAN_TURN.indexOf(h.kind[b]))[0];
+  if (i === undefined) return -1;
+  for (let n = 0; n < h.used; n++) if (h.on[n] && h.side[n] === by) damageHotdog(h, n, 1e6, h.x[n], h.z[n] + 1, 0, 0, events, null, 'spent', time);
+  h.side[i] = by;
+  h.soak[i] = 2;
+  h.pois[i] = TURNED.time;
+  h.hp[i] = KINDS[h.kind[i]].hp * TURNED.hp;
+  h.tgt[i] = h.aux[i] = 0;
+  h.aggro[i] = 1;
+  h.state[i] = CHASING;
+  h.frozen[i] = 0;
+  events.push({ k: 'turned', id: h.id[i], p: by, x: h.x[i], y: h.y[i], z: h.z[i] });
+  return i;
+}
+
 export function inCone(h, x, y, z, yaw, range, half, max) {
   const fx = -Math.sin(yaw);
   const fz = -Math.cos(yaw);
   const cosHalf = Math.cos(half);
   const found = [];
   for (let i = 0; i < h.used; i++) {
-    if (!h.on[i] || h.state[i] === CLIMBING) continue;
+    if (!h.on[i] || h.state[i] === CLIMBING || h.side[i]) continue; // (nor one that's on your side)
     const k = KINDS[h.kind[i]];
     if (h.y[i] + k.height < y + 0.2 || h.y[i] > y + 1.9) continue; // (above or below)
     const dx = h.x[i] - x;
@@ -360,7 +384,7 @@ export function rayHotdog(h, ox, oy, oz, dx, dy, dz, range) {
   let best = null;
   const flat = Math.hypot(dx, dz) || 1e-6;
   for (let i = 0; i < h.used; i++) {
-    if (!h.on[i]) continue;
+    if (!h.on[i] || h.side[i]) continue;
     const k = KINDS[h.kind[i]];
     const px = h.x[i] - ox;
     const pz = h.z[i] - oz;
@@ -429,6 +453,13 @@ export function stepHorde(h, ctx) {
     }
 
     if (h.pois[i] > 0) h.pois[i] = Math.max(0, h.pois[i] - dt);
+    if (h.side[i] && (h.pois[i] <= 0 || h.soak[i] !== 2)) {
+      if (h.pois[i] <= 0) {
+        damageHotdog(h, i, 1e6, h.x[i], h.z[i] + 1, 0, 0, events, null, 'spent', ctx.time);
+        continue;
+      }
+      h.side[i] = null; // (through some acid: green again, and one of them)
+    }
     if (kind === FRANKEN) h.frozen[i] = 0; // (nothing freezes Shub-Dogoth: it never stops eating)
     if(h.frozen[i]>0){
       h.frozen[i]=Math.max(0,h.frozen[i]-dt);
@@ -448,7 +479,7 @@ export function stepHorde(h, ctx) {
     let tid = '';
     // sauce first, in Shub-Dogoth's fight: a Frank goes for a Sauced player within
     // SAUCE_PULL, over the cart, Shub-Dogoth and everyone else
-    if (ctx.sauced && kind === FRANK && h.tgt[i] !== 2) {
+    if (ctx.sauced && kind === FRANK && h.tgt[i] !== 2 && !h.side[i]) {
       for (const p of players) {
         if (p.down || !p.sauce) continue;
         const d = Math.hypot(p.x - h.x[i], (p.y - h.y[i]) * 2, p.z - h.z[i]);
@@ -459,7 +490,11 @@ export function stepHorde(h, ctx) {
         }
       }
     }
-    if (target) {
+    const foe = h.side[i] ? foeOf(h, i, ctx) : turncoat(h, i, ctx, k);
+    if (foe) {
+      target = foe;
+      tid = foe.id;
+    } else if (target) {
       h.lured = true; // (drawn off by sauce)
     } else if (h.tgt[i] === 3 && ctx.feed) {
       // a feeder: off to Shub-Dogoth, to be eaten
@@ -584,7 +619,7 @@ export function stepHorde(h, ctx) {
           h.cd[i] -= fierce && kind === FRANK ? dt : 0;
           const unseen = readable && tid !== 'cart' && outOfView(target, h.x[i], h.z[i]);
           if (
-            sameLevel && reachD <= k.reach && tid !== 'cart' &&
+            sameLevel && reachD <= k.reach && tid !== 'cart' && !target.friend &&
             ((winding.get(tid) ?? 0) + (started.get(tid) ?? 0) >= slots || (unseen && (flanking.get(tid) ?? 0) + (startedFlank.get(tid) ?? 0) >= FLANK))
           ) {
             if (readable) {
@@ -600,6 +635,8 @@ export function stepHorde(h, ctx) {
               tx = vx / speed;
               tz = vz / speed;
             } else speed = reachD < k.reach * 0.6 ? -k.run * 0.3 : 0; // (wait, just out of reach)
+          } else if (target.friend) {
+            if (best < 1.2) speed = 0;
           } else if (sameLevel && reachD <= k.reach) {
             started.set(tid, (started.get(tid) ?? 0) + 1);
             if (unseen) startedFlank.set(tid, (startedFlank.get(tid) ?? 0) + 1);
@@ -727,6 +764,39 @@ function watching(p, h, i) {
   const d = Math.hypot(h.x[i] - p.x, h.z[i] - p.z);
   if (p.down || d > 34 || (d > 0.8 && outOfView(p, h.x[i], h.z[i]))) return false;
   return clearLine(p.x, p.y + 1.6, p.z, h.x[i], h.y[i] + 1.7, h.z[i]) || clearLine(p.x, p.y + 1.6, p.z, h.x[i], h.y[i] + 0.9, h.z[i]);
+}
+
+// Who a turned hotdog goes for: the nearest of the others; with none about, it
+// keeps by whoever turned it
+function foeOf(h, i, ctx) {
+  let j = -1;
+  let near = TURNED.see;
+  for (let n = 0; n < h.used; n++) {
+    if (n === i || !h.on[n] || h.side[n] || h.state[n] === CLIMBING || h.kind[n] === DUMMY || h.kind[n] === FRANKEN) continue;
+    const d = Math.hypot(h.x[n] - h.x[i], (h.y[n] - h.y[i]) * 2, h.z[n] - h.z[i]);
+    if (d < near) [near, j] = [d, n];
+  }
+  const by = ctx.players.find((p) => p.id === h.side[i]);
+  const id = 'turned:' + h.side[i];
+  if (j < 0) return by ? { id, x: by.x + 1.6, y: by.y, z: by.z + 1, hurt: () => false, friend: true } : null;
+  return {
+    id, x: h.x[j], y: h.y[j], z: h.z[j],
+    hurt: (dmg, fx, fz) => {
+      if (h.on[j]) damageHotdog(h, j, dmg * TURNED.hurt, fx, fz, 0.5, 0.6, ctx.events, by?.id ?? null, 'ally', ctx.time);
+      return true;
+    },
+  };
+}
+// And the others turn on it, when it's nearer than anyone else to hit
+function turncoat(h, i, ctx, k) {
+  if (k.boss || k.special || h.tgt[i]) return null;
+  for (let n = 0; n < h.used; n++) {
+    if (!h.on[n] || !h.side[n] || Math.abs(h.y[n] - h.y[i]) > 1.2) continue;
+    const d = Math.hypot(h.x[n] - h.x[i], h.z[n] - h.z[i]);
+    if (d > TURNED.draw || ctx.players.some((p) => !p.down && Math.hypot(p.x - h.x[i], p.z - h.z[i]) < d)) continue;
+    return { id: 'turncoat' + n, x: h.x[n], y: h.y[n], z: h.z[n], hurt: (dmg, fx, fz) => { if (h.on[n]) damageHotdog(h, n, dmg, fx, fz, 0, 0, ctx.events, null, 'ally', ctx.time); return true; } };
+  }
+  return null;
 }
 
 // Is (x, z) outside where player p is looking? (the readable-horde test)
