@@ -13,7 +13,7 @@ for y in range(128):
   v=8*sin(.69*x+.08*y)+7*cos(.4*x-.23*y)+5*sin(x*1.5+y*.28)
   c='dfd6c0'
   if x<80:
-   if 21<=y<63 or 85<=y<119:
+   if 21<=y<63 or 80<=y<121:
     s=y if y<80 else y-62
     g=max(0,1-((x-40)/43)**2-((s-36)/29)**2)
     c='877968';v=v*.47-12+g*97
@@ -28,19 +28,21 @@ for i in range(210):
  box((x,y,x+random.randrange(3),y+random.randrange(3)),random.choice(['bcab94','ede0c7','ada08d']))
 def hand(x,y,a,r,side=1):
  def tr(u,v):return round(x+r*(side*u*cos(a)+v*sin(a))),round(y+r*(side*u*sin(a)-v*cos(a)))
- for j,(c,w,off) in enumerate([('66523f',3.4,1),('bca975',2.4,0),('f4eaa5',1.3,-1)]):
+ for j,(c,w,off) in enumerate([('56402f',3.8,1),('ab874a',2.4,0),('fff8be',1.3,-1)]):
   for k in range(5):
    u=k-2;v=[5,9,11,10,8][k]
    ln([tr(u,0),tr(u*1.8,v*.68),tr(u*2.6,v)],c,max(1,round(w*r)))
-  poly([tr(u,v) for u,v in [(-3,-4),(-4,2),(-1,5),(3,4),(4,1),(2,-4)]],c)
-  if j==2:ln([tr(-2,1),tr(0,2),tr(2,2)],'fff9cc')
+  poly([tr(u*(1+.23*(2-j)),v*(1+.18*(2-j))) for u,v in [(-3,-4),(-4,2),(-1,5),(3,4),(4,1),(2,-4)]],c)
+  if j==2:ln([tr(-2,0),tr(0,1),tr(2,1)],'ead084')
 for a in [-1,1]:
  def mirror(p):return [(40+a*x,y) for x,y in p]
  poly(mirror([(0,0),(22,0),(18,7),(20,15),(15,21),(8,20),(0,18)]),'e3d8c3')
  ln(mirror([(0,21),(10,23),(18,21),(23,24),(26,17),(30,21),(37,16),(39,18)]),'776051',2)
  ln(mirror([(0,20),(10,22),(18,20),(23,23),(26,16),(30,20),(37,15),(39,17)]),'f7eed4')
- for u,v,t,r in [(23,34,-1.32,.98),(17,53,-.22,.85),(35,44,-1.4,.62),(30,26,-.85,.45),(27,56,-.4,.47),(7,99,-.9,.85),(21,102,.6,.96),(31,95,-.55,.7),(9,111,.1,.45),(30,112,.22,.67),(19,91,2.2,.48)]:
-  hand(40+a*u,v,t*a,r,a)
+ from layout import prints
+ for u,v,t,r in prints:
+  if u<40:hand(40+a*u,v,t*a,r,a)
+  else:hand(40+a*(80-u),v+59,-t*a,r,-a)
 # face beneath the membrane
 for a in [-1,1]:
  ln(mirror([(1,34),(5,32),(9,34),(11,42),(7,54),(3,58)]),'b0a453',3)
@@ -60,7 +62,7 @@ def belt(points,x,y):
  ln([(x,y),(x+4,y)],'acac9e')
 belt([(0,28),(22,20),(55,10),(59,0)],49,12)
 belt([(0,58),(24,63),(44,65),(61,62),(79,56)],60,62)
-belt([(0,108),(40,114),(79,108)],54,112)
+belt([(0,116),(40,120),(79,116)],54,119)
 ln([(56,9),(79,24)],'4d342d',5);ln([(56,9),(79,24)],'956740',3)
 # neck and rolled eyes
 ov(104,42,21,8,'766052');ov(104,41,18,6,'b9aa76')

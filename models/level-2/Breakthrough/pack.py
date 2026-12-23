@@ -14,7 +14,7 @@ for a in g['animations']:
  for c in a['channels']:
   s=a['samplers'][c['sampler']];n=g['nodes'][c['target']['node']];k=c['target']['path']
   if k=='scale' and not n['name'].startswith(('Gut','Escape')):continue
-  if k=='translation' and n['name'] not in ['Hips','Gut','Escape.L','Escape.R','Press.L','Press.R','Jaw.L','Jaw.R']:continue
+  if k=='translation' and not n['name'].startswith(('Hips','Gut','Escape','Mask','Jaw','Palm','Digits','Brow')):continue
   if k=='rotation' and n['name'] in ['Root','Mouth','Grab']:continue
   times.add(s['input']);c['sampler']=len(ss);cs.append(c);ss.append(s)
  a['channels']=cs;a['samplers']=ss
