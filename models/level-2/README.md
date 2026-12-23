@@ -85,3 +85,7 @@ node scripts/check-models.mjs
 ## The Control Group
 
 [Game and close-up models, animation preview, playback cues and rebuild instructions](ControlGroup/README.md)
+
+## The Second Opinion
+
+[Game and close-up models, animation preview, timing cues and rebuild instructions](SecondOpinion/README.md)
