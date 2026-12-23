@@ -17,6 +17,21 @@ const STICK_RADIUS = 56; // px the thumb travels for full tilt
 const DEAD_ZONE = 0.2; // tilt below this doesn't move you
 const SPRINT_TILT = 0.92; // tilt above this, pushing forward, sprints
 
+// An iPhone takes quick taps, or two thumbs at once, for a zoom, whatever the
+// viewport and touch-action say: only refusing the touches themselves stops it.
+// (In a game, any that aren't on a button of the page's own: the controls work
+// on pointer events, which still come. Two-finger zooming is off everywhere,
+// or you could start a game zoomed in, with no way back out.)
+function noZoom() {
+  const refuse = (e) => e.cancelable && e.preventDefault();
+  for (const type of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick']) document.addEventListener(type, refuse, { passive: false });
+  const inPlay = (e) => {
+    if (!document.body.classList.contains('touch-playing')) return e.touches.length > 1 && refuse(e);
+    if (e.target.closest?.('#touch') || !e.target.closest?.('button, a, input, select, label')) refuse(e);
+  };
+  for (const type of ['touchstart', 'touchmove', 'touchend']) document.addEventListener(type, inPlay, { passive: false });
+}
+
 export class TouchControls {
   constructor(game, { onPause }) {
     this.game = game;
@@ -44,6 +59,7 @@ export class TouchControls {
     this.tap(this.el.querySelector('[data-touch="pause"]'), onPause);
     // no long-press menus, text selection or page zoom on the controls
     this.el.addEventListener('contextmenu', (e) => e.preventDefault());
+    noZoom();
   }
 
   show() {
