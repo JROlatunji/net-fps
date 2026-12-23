@@ -4,6 +4,8 @@ Level 2 · S3 · Chemistry lab · Walking bomb · 100 HP · 4 m/s
 
 ![Idle, Walk, Swell and Burst rendered from the GLB](Preview.png)
 
+[Watch the six-second idle loop from two angles](Idle.mp4)
+
 Use [Breakthrough.glb](../Breakthrough.glb) for the game and [Breakthrough.blend](../Breakthrough.blend) for editing. The rest pose stands 1.90 m tall. The GLB faces +Z with +Y up. It has 1,598 triangles, one skinned mesh, 47 joints and a single opaque material. The packed [128 × 128 atlas](Breakthrough.png) uses nearest filtering. Painted highlights suggest light under the skin. No transparency sorting or bloom is required.
 
 ## Animation cues
