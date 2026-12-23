@@ -406,7 +406,7 @@ export const MANHOLES = [
 // always come at you from in front. Between them they cover the road: only the
 // sidewalks are clear of them.
 export const TAXI_LANES = [1.8, -1.8];
-export const TAXI = { z0: -40, z1: 37, speed: 11, every: 3.5, halfW: 0.95, halfL: 2.2 }; // (every: s between cabs, the lanes in turn, NOT approved)
+export const TAXI = { z0: -40, z1: 37, speed: 11, every: 4, halfW: 0.95, halfL: 2.2 }; // (every: s between cabs, the lanes in turn, at the very least: director.js clearRun. NOT approved)
 
 
 // =============================================================================

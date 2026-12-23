@@ -1531,6 +1531,22 @@ function detour(w, dt, up, j) {
 // walk, honk at anyone in the road ahead, and send players and hotdogs flying.
 export const walkSignal = (time) => !MAP.seed && time % CROSSWALK.cycle < CROSSWALK.cycle / 2;
 
+// Can a cab set off down lane l and never be near another? Only one at a time
+// (the Groom, Dec 23: "two cars come at the same time, making it not possible
+// to dodge. Don't allow that"). They all go at one speed, so it's enough that
+// the one ahead, in either lane, is well on its way (one waiting at the
+// crosswalk isn't), and that none on a cross street gets to the corner with it.
+function clearRun(world, l) {
+  const gap = TAXI.speed * TAXI.every;
+  const mid = l.ax === 'x' ? 'z' : 'x';
+  return world.taxis.every((t) => {
+    const ax = t.ax ?? 'z';
+    if (ax === l.ax) return Math.abs(t[mid] - l.at) > 10 || Math.abs(t[ax] - l.from) >= gap;
+    const left = (l.at - t[ax]) * t.dir; // m it has to go to the corner (less than none: it's through)
+    return left < -TAXI.halfL * 2 || (t[l.ax] - l.from) * l.dir - left >= gap;
+  });
+}
+
 function stepTaxis(world, d, dt) {
   const st = pool(d);
   const active = (st === 'block' || st === 'breaker') && d.cheers <= 0;
@@ -1539,9 +1555,10 @@ function stepTaxis(world, d, dt) {
   const lanes = LANES.filter((l) => l.seg === seg);
   if (active) {
     d.taxiT -= dt;
-    if (d.taxiT <= 0 && lanes.length) {
+    const l = lanes[d.taxiLane % lanes.length];
+    if (d.taxiT <= 0 && l && clearRun(world, l)) {
       d.taxiT = TAXI.every;
-      const l = lanes[d.taxiLane++ % lanes.length];
+      d.taxiLane++;
       world.taxis.push({ ...(l.ax === 'x' ? { x: l.from, z: l.at } : { x: l.at, z: l.from }), ax: l.ax, dir: l.dir, end: l.to, honkT: 0 });
     }
   }
