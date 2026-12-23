@@ -968,3 +968,52 @@ body.touch-playing #hud-down .down-title { font-size: 48px; }
 .pause-code-label { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
 .pause-code-value { font-size: 44px; line-height: 1; font-weight: 800; letter-spacing: 0.28em; font-variant-numeric: tabular-nums; user-select: all; -webkit-user-select: all; }
 @media (max-height: 480px) { .pause-code { margin-top: 8px; padding: 6px 12px; } .pause-code-value { font-size: 34px; } }
+
+/* The scorecard (js/hud.js card): over everything but the menus */
+#hud-card { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2.5vh; pointer-events: auto; color: #fff4df;
+  padding: 2vh max(2vw, env(safe-area-inset-right)) 2vh max(2vw, env(safe-area-inset-left)); background: radial-gradient(circle at 50% 45%, #0b0e1380, #0b0e13e0); animation: card-in 0.35s ease-out; }
+#hud-card.hidden { display: none; }
+@keyframes card-in { from { opacity: 0; } }
+.carding #hud > :not(#hud-card) { visibility: hidden; }
+.carding #touch { pointer-events: none; }
+.carding #touch > * { visibility: hidden; }
+#hud-card .gold { --c: #ffbc53; }
+#hud-card .red { --c: #ff6a5e; }
+.sc-face { display: block; flex: none; width: var(--f); height: var(--f); border-radius: 10%; border: 2px solid #fff4df33; background: #2a2430 center/cover; }
+.sc-glass { display: inline-block; width: 0.8em; height: 1em; color: var(--c); vertical-align: -0.12em; margin-left: 0.18em; }
+.sc-glass svg { display: block; width: 100%; height: 100%; }
+/* (--u: a row, as tall as there's room for) */
+.sc-table { --u: min(9.6vh, calc(86vh / var(--n)), 7.6vw); --f: calc(var(--u) * 0.84); width: min(94vw, calc(var(--u) * 18.5)); display: flex; flex-direction: column; gap: calc(var(--u) * 0.09); font-size: calc(var(--u) * 0.56); line-height: 1; }
+.sc-row { display: grid; grid-template-columns: var(--u) 4.1fr repeat(4, 1.7fr) 3.1fr; align-items: center; height: var(--u); padding: 0 calc(var(--u) * 0.25) 0 calc(var(--u) * 0.1); border-radius: calc(var(--u) * 0.12); background: #12161dd9; text-align: center; }
+.sc-row > * { min-width: 0; }
+.sc-row.gives { background: linear-gradient(90deg, #4a3410e0, #12161dd9 60%); }
+.sc-row.drinks { background: linear-gradient(90deg, #4b1518e0, #12161dd9 60%); }
+.sc-row.me { outline: 2px solid #fff4df; }
+.sc-row.sc-head { height: calc(var(--u) * 0.7); background: none; font-size: 0.68em; color: #b9b0a4; }
+.sc-name { text-align: left; padding-left: 0.35em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.3; }
+.sc-row b { display: inline-block; min-width: 2.7em; padding: 0.12em 0.2em; border-radius: 0.2em; font-variant-numeric: tabular-nums; }
+.sc-row b.gold { background: #ffbc53; color: #1a1204; text-shadow: none; }
+.sc-row b.red { background: #d93a34; color: #fff; }
+.sc-out { display: flex; justify-content: flex-end; gap: 0.5em; font-size: 0.82em; white-space: nowrap; }
+.sc-out em { font-style: normal; color: var(--c); }
+#hud-card h2 { margin: 0; font-size: min(9vh, 7vw); line-height: 1; color: var(--c); }
+#hud-card h1 { margin: 0; font-size: min(26vh, 16vw); line-height: 0.95; color: var(--c); }
+.card-drink { --f: min(17vh, 11vw); --g: min(27vh, 17vw); }
+/* (faces to pick from: as big as fits however many there are) */
+.sc-faces { --f: min(calc(66vh / round(up, calc(var(--n) / 6)) - 7vh), 24vh, 12vw); display: flex; flex-wrap: wrap; justify-content: center; gap: 1vh 0.4vw; max-width: 94vw; }
+.sc-pick { display: flex; flex-direction: column; align-items: center; gap: 0.5vh; width: calc(var(--f) + 5vw); padding: 0.8vh 0; border: 0; border-radius: 10px; background: none; color: inherit; font: 700 min(4.2vh, 2.6vw)/1.1 var(--font); cursor: pointer; overflow: hidden; white-space: nowrap; }
+.sc-pick:hover, .sc-pick.on, .sc-pick:active { background: #ffbc5340; }
+.sc-pick:hover .sc-face, .sc-pick.on .sc-face, .sc-pick:active .sc-face { border-color: #ffbc53; }
+.sc-all { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2.4vh 2vw; --s: min(1, calc(1.9 / var(--n) + 0.12)); }
+.sc-guest { --f: calc(24vh * var(--s)); --g: calc(11vh * var(--s)); text-align: center; font-size: calc(7.5vh * var(--s)); line-height: 1.15; padding: calc(3vh * var(--s)); border-radius: 14px; background: #12161de0; display: flex; flex-direction: column; align-items: center; }
+.sc-guest > div:nth-child(2), .sc-pick span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc-guest > div:nth-child(2) { max-width: calc(46vh * var(--s)); }
+.sc-guest.most > div:nth-child(2) { max-width: calc(70vh * var(--s)); }
+.sc-guest.most { --f: calc(36vh * var(--s)); --g: calc(14vh * var(--s)); font-size: calc(10vh * var(--s)); outline: 4px solid #ff6a5e; }
+.sc-round { display: flex; flex-wrap: wrap; justify-content: center; gap: 1vw; font-size: var(--g); }
+.sc-round > div { display: flex; flex-direction: column; align-items: center; gap: 1vh; }
+.sc-round .sc-glass { margin: 0; }
+.sc-round .sc-face { --f: calc(var(--g) * 0.62); }
+#hud-card .again { border: 0; border-radius: 8px; padding: 1.2vh 3vw; background: #ffbc53; color: #1a1204; font: 700 min(5vh, 4vw)/1 var(--font); cursor: pointer; text-shadow: none; }
+#hud-card .again:hover, #hud-card .again.on { background: #fff4df; }
+.sc-cursor { position: fixed; left: 0; top: 0; width: 26px; height: 26px; pointer-events: none; background: #fff4df; clip-path: polygon(0 0, 0 82%, 23% 62%, 40% 100%, 55% 93%, 39% 57%, 68% 57%); z-index: 2; }

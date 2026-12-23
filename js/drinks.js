@@ -45,3 +45,69 @@ export function packDrinks(world) {
   for (const [id, d] of world.drinks) out[id] = [d.sips, d.shots];
   return out;
 }
+
+// --- The scorecard (the Groom, Dec 23) -------------------------------------------
+// Shub-Dogoth's dead: everyone's numbers, and they say who drinks. The best in a
+// column (gold) gives a drink away, to whoever they pick; the worst (red) drinks.
+// Sent in d:0 as `sc`: { r: rows, s: [[from, to]...], o: s since it was settled }.
+export const CARD = { at: 4, pick: 11, end: 40, bot: 2 }; // s into the stage: it's up; givers pick; whoever hasn't picked loses it; (bots take this long)
+// each column: how to read it, and which ends of it count
+export const COLUMNS = [
+  { name: 'Hotdogs', of: (p) => p.c.kills, gold: 1, red: 1 },
+  { name: 'Shub-Dogoth', of: (p, w) => w.horde.dealt?.get(p.id) ?? 0, gold: 1, red: 1 },
+  { name: 'Revives', of: (p) => p.ups ?? 0, gold: 1 },
+  { name: 'Downs', of: (p) => p.downs ?? 0, red: 1, low: 1 }, // (low: the fewer the better)
+];
+// Who's at one end of a column: everyone tied there; and from 10 players, whoever's
+// next too, if that makes two. Nobody, when they're all the same.
+function ends(values, high, n) {
+  const sorted = [...new Set(values)].sort((a, b) => (high ? b - a : a - b));
+  if (sorted.length < 2) return [];
+  const at = (v) => values.flatMap((x, i) => (x === v ? [i] : []));
+  const first = at(sorted[0]);
+  const next = sorted.length > 2 ? at(sorted[1]) : [];
+  return n >= 10 && first.length + next.length <= 2 ? [...first, ...next] : first;
+}
+// rows: [id, [hotdogs, % of the damage to Shub-Dogoth, revives, downs], gives, drinks, gold columns, red columns]
+export function scoreRows(world) {
+  const all = [...world.players.values()];
+  if (all.length < 2) return null; // (nobody to drink with)
+  const people = all.filter((p) => !p.bot);
+  const on = people.length > 1 ? people : all; // (bots don't drink; but on your own with them you see how it goes)
+  const cols = COLUMNS.map((c) => on.map((p) => c.of(p, world)));
+  const rows = on.map((p) => [p.id, [], 0, 0, [], []]);
+  COLUMNS.forEach((c, k) => {
+    if (c.gold) for (const i of ends(cols[k], !c.low, on.length)) if (cols[k][i] > 0) rows[i][2]++, rows[i][4].push(k);
+    if (c.red) for (const i of ends(cols[k], Boolean(c.low), on.length)) rows[i][3]++, rows[i][5].push(k);
+  });
+  const dealt = cols[1].reduce((a, b) => a + b, 0) || 1;
+  rows.forEach((r, i) => (r[1] = cols.map((c, k) => (k === 1 ? Math.round((100 * c[i]) / dealt) : c[i]))));
+  return rows.sort((a, b) => b[2] - b[3] - (a[2] - a[3]) || b[1][0] - a[1][0]);
+}
+export function stepCard(world) {
+  const d = world.dir;
+  if (d.t < CARD.at || d.card === null) return;
+  if (d.card === undefined) d.card = scoreRows(world) && { r: scoreRows(world), s: [], at: -1 };
+  if (!d.card || d.card.at >= 0 || d.t < CARD.pick) return;
+  const here = d.card.r.filter(([id]) => world.players.has(id));
+  if (d.t > CARD.pick + CARD.bot)
+    for (const [id] of here) {
+      if (!world.players.get(id).bot) continue;
+      const to = here.filter(([o]) => o !== id);
+      while (to.length && give(world, id, to[Math.floor(world.rand() * to.length)][0]));
+    }
+  if (d.t > CARD.end || !here.some(([id]) => left(d.card, id) > 0)) d.card.at = d.t;
+}
+export const left = (card, id) => (card.r.find((r) => r[0] === id)?.[2] ?? 0) - card.s.filter((s) => s[0] === id).length;
+export function give(world, from, to) {
+  const { card, t } = world.dir;
+  if (!card || card.at >= 0 || t < CARD.pick || from === to || left(card, from) <= 0 || !card.r.some((r) => r[0] === to)) return false;
+  card.s.push([from, to]);
+  return true;
+}
+export const packCard = ({ card, t }) => (card ? { sc: { r: card.r, s: card.s, p: t >= CARD.pick ? 1 : 0, ...(card.at >= 0 ? { o: 1 } : {}) } } : {});
+export function clearScores(world) {
+  delete world.dir.card;
+  world.horde.dealt?.clear();
+  for (const p of world.players.values()) p.ups = p.downs = 0;
+}

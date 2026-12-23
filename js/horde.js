@@ -275,6 +275,7 @@ export function damageHotdog(h, i, dmg, fromX, fromZ, stagger, knock, events, by
     if (h.mass.ph === MASS.BRAWL) h.mass.gut += dmg;
     if (h.mass.ph !== MASS.SICK && !h.mass.alone) dmg *= 0.1;
   }
+  if (by && kind === FRANKEN) (h.dealt ??= new Map()).set(by, (h.dealt.get(by) ?? 0) + Math.min(dmg, h.hp[i])); // (for the scorecard: drinks.js)
   h.hp[i] -= dmg;
   h.lastHit[i] = time;
   if (kind === DUMMY) {

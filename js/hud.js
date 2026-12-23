@@ -1,5 +1,6 @@
 import { chargeIcon } from './charge-icons.js';
-import { DRINKING } from './drinks.js';
+import { COLUMNS, DRINKING, left } from './drinks.js';
+import { guestRole } from './party.js';
 import { MOODS } from './grace.js';
 // The in-game HUD (markup in index.html, styles in css/style.css): health,
 // the weapon and its corks, the kill counter, the crosshair's
@@ -27,6 +28,19 @@ const TAGS = {
 const readTime = (text) => Math.min(5200, Math.max(2600, 1800 + text.length * 55));
 // a phone, or a small or upright window: the compact call
 const COMPACT = '(max-width: 760px), (max-height: 560px), (orientation: portrait)';
+
+// An element, its class and what's in it (text as text: players pick their names)
+function make(tag, cls = '', kids = []) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  e.append(...kids);
+  return e;
+}
+const glasses = (n, cls) => Array.from({ length: n }, () => {
+  const g = make('i', `sc-glass ${cls}`);
+  g.innerHTML = '<svg viewBox="0 0 40 50"><path d="M5 4h30l-4 42H9z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/><path d="M7.6 15h24.8l-3 28H10.6z" fill="currentColor"/><path d="M6.6 9h26.8l-.5 6H7.1z" fill="#fff4df"/></svg>';
+  return g;
+});
 
 export class Hud {
   constructor() {
@@ -105,6 +119,131 @@ export class Hud {
     this.hangUp(); // (her call closes while someone else talks; a line of hers that's waiting still comes)
     this.subtitle(`${who}:`, text, true, Math.max(3000, text.length * 65));
     if (key) this.voice?.(key);
+  }
+
+  // --- The scorecard: Shub-Dogoth's dead, and who drinks (drinks.js) ---
+  // sc: what the host sent. Everyone sees the card; then whoever has a drink to
+  // give picks a face; then whoever owes sees how many; then it's all of it.
+  // (The TV skips the two in the middle.) onGive(id), onAgain (the host's)
+  card(sc, me, roster, { tv, onGive, onAgain }) {
+    if (!sc) {
+      if (this.cardOn) this.shutCard();
+      return;
+    }
+    const el = (this.$card ??= $('hud-card'));
+    for (const [id, p] of Object.entries(roster)) (this.names ??= {})[id] = p;
+    if (!this.cardOn) {
+      this.cardOn = true;
+      this.owedT = 0;
+      document.body.classList.add('carding');
+      el.classList.remove('hidden');
+      this.endTitle();
+    }
+    const owed = this.owed(sc);
+    const mine = owed.find((o) => o.id === me);
+    if (sc.o && !this.owedT) this.owedT = performance.now();
+    const view = !sc.o ? (!tv && sc.p && left(sc, me) > 0 ? 'give' : 'card') : !owed.length ? 'card' : !tv && mine && performance.now() - this.owedT < 7000 ? 'drink' : 'all';
+    if (!this.changed('card', JSON.stringify([view, sc.s, sc.o, sc.r.length]))) return;
+    el.className = `card-${view}`;
+    el.replaceChildren(...this[`${view}View`](sc, me, owed, { onGive }));
+    if (sc.o && onAgain && view !== 'drink') el.append(this.cardButton('again', ['Play again'], onAgain));
+    this.pointCard();
+  }
+
+  shutCard() {
+    this.cardOn = false;
+    this.last.card = null;
+    this.$card.replaceChildren();
+    this.$card.className = 'hidden';
+    this.$cursor = null;
+    document.body.classList.remove('carding');
+  }
+
+  // everyone who drinks, the most first: their own reds, and who gave them the rest
+  owed(sc) {
+    return sc.r
+      .map(([id, , , own]) => ({ id, own, from: sc.s.filter((s) => s[1] === id).map((s) => s[0]) }))
+      .map((o) => ({ ...o, n: o.own + o.from.length }))
+      .filter((o) => o.n)
+      .sort((a, b) => b.n - a.n);
+  }
+
+  cardView(sc, me) {
+    const table = make('div', 'sc-table');
+    table.style.setProperty('--n', sc.r.length + 0.7);
+    table.append(make('div', 'sc-row sc-head', [make('i'), make('span'), ...COLUMNS.map((c) => make('span', '', [c.name])), make('span')]));
+    for (const [id, vals, gives, drinks, gold, red] of sc.r) {
+      const row = make('div', `sc-row${gives > drinks ? ' gives' : drinks > gives ? ' drinks' : ''}${id === me ? ' me' : ''}`);
+      row.append(this.guestFace(id), make('span', 'sc-name', [this.nameOf(id)]));
+      vals.forEach((v, k) => row.append(make('span', '', [make('b', gold.includes(k) ? 'gold' : red.includes(k) ? 'red' : '', [k === 1 ? `${v}%` : String(v)])])));
+      row.append(make('span', 'sc-out', [...(gives ? [make('em', 'gold', ['Give', ...glasses(gives, 'gold')])] : []), ...(drinks ? [make('em', 'red', ['Drink', ...glasses(drinks, 'red')])] : [])]));
+      table.append(row);
+    }
+    return [table];
+  }
+
+  giveView(sc, me, owed, { onGive }) {
+    const n = left(sc, me);
+    const faces = make('div', 'sc-faces');
+    faces.style.setProperty('--n', sc.r.length - 1);
+    for (const [id] of sc.r) if (id !== me) faces.append(this.cardButton('sc-pick', [this.guestFace(id), make('span', '', [this.nameOf(id)])], () => onGive(id)));
+    return [make('h2', 'gold', [n > 1 ? `Give ${n} drinks` : 'Give a drink', ...glasses(n, 'gold')]), faces];
+  }
+
+  drinkView(sc, me, owed) {
+    const o = owed.find((x) => x.id === me);
+    return [make('h1', 'red', [`Drink ${o.n}`]), this.round(o)];
+  }
+
+  allView(sc, me, owed) {
+    const all = make('div', 'sc-all');
+    all.style.setProperty('--n', owed.length);
+    for (const [i, o] of owed.entries()) all.append(make('div', `sc-guest${i || o.n === owed[1]?.n ? '' : ' most'}`, [this.guestFace(o.id), make('div', '', [this.nameOf(o.id)]), this.round(o)]));
+    return [all];
+  }
+
+  // the glasses in front of someone, with who sent each
+  round(o) {
+    return make('div', 'sc-round', [...glasses(o.own, 'red').map((g) => make('div', '', [g])), ...o.from.map((id) => make('div', '', [...glasses(1, 'gold'), this.guestFace(id)]))]);
+  }
+
+  nameOf(id) {
+    return (this.names?.[id]?.name ?? '').replace('Bot · ', '');
+  }
+
+  guestFace(id) {
+    const i = make('i', 'sc-face');
+    i.style.backgroundImage = `url(images/faces/${guestRole(this.names?.[id]?.char ?? 'groom')}.jpg)`;
+    return i;
+  }
+
+  cardButton(cls, kids, fn) {
+    const b = make('button', cls, kids);
+    b.type = 'button';
+    b.onclick = fn;
+    return b;
+  }
+
+  // The mouse is held by the game (pointer lock), so while there's something to
+  // press the card has a pointer of its own: game.js sends it the moves and clicks
+  pointCard(dx = 0, dy = 0, click = false) {
+    const held = Boolean(document.pointerLockElement);
+    if (!held || !this.$card?.querySelector('button')) return void this.$cursor?.remove();
+    this.$cursor ??= make('i', 'sc-cursor');
+    if (!this.$cursor.isConnected) {
+      this.$card.append(this.$cursor);
+      this.cx ??= innerWidth / 2;
+      this.cy ??= innerHeight / 2;
+    }
+    this.cx = Math.max(0, Math.min(innerWidth - 4, this.cx + dx));
+    this.cy = Math.max(0, Math.min(innerHeight - 4, this.cy + dy));
+    this.$cursor.style.transform = `translate(${this.cx}px, ${this.cy}px)`;
+    const over = [...this.$card.querySelectorAll('button')].find((b) => {
+      const r = b.getBoundingClientRect();
+      return this.cx >= r.left && this.cx <= r.right && this.cy >= r.top && this.cy <= r.bottom;
+    });
+    for (const b of this.$card.querySelectorAll('button')) b.classList.toggle('on', b === over);
+    if (click) over?.click();
   }
 
   endTitle() {
