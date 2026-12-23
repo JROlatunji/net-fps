@@ -1,0 +1,944 @@
+// Level 2 as the player sees it (three.js), for game.js: the map in level2.js,
+// drawn from the Groom's concept picture (Dec 23). So far the arrival: a
+// subway car with its doors open on a storm, a steel walkway over the sea, the
+// wrecked lab on its rock with a fire in it, and the rocket behind.
+//
+// It stands in for Scenery (scenery.js) while the map's the lab, so it has the
+// same few things game.js asks one for. Everything still is merged per
+// material; what moves (the rain, sea, fire, steam and clouds) is a few meshes.
+// Dr Quench, up in his window, is a white blob for now (the Groom's word).
+
+import * as THREE from 'three';
+import { pixelTexture } from './ps1.js';
+import { merge, worldBox } from './scenery.js';
+import { CAR, DECKS, DOOR, DOORS, FRONT, HOLE, LABS, PHONE, RAILS, ROCKET, RUBBLE, SEA, STAIRS, TERRACE, UP, WINDOW } from './level2.js';
+
+export const LAB_AIR = [0x28323f, 14, 210]; // the storm: [colour, near, far]
+export const LAB_SKY = { moon: 0.75, sky: 1.35 };
+const DROPS = 900;
+const FALL = 15; // m/s
+const WIND = 0.24; // m the rain leans, for each it falls
+
+// The same scatter every time (and for everyone)
+let seed = 7;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const pick = (l) => l[Math.floor(rnd() * l.length)];
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+
+// --- Textures: 64 to 128 pixels, drawn here -------------------------------------
+const speck = (g, s, n, colors, w = 1, h = 1) => {
+  for (let i = 0; i < n; i++) {
+    g.fillStyle = pick(colors);
+    g.fillRect(Math.floor(rnd() * s), Math.floor(rnd() * s), w, h);
+  }
+};
+const fill = (g, s, c) => {
+  g.fillStyle = c;
+  g.fillRect(0, 0, s, s);
+};
+const streaks = (g, s, n, color, long) => {
+  for (let i = 0; i < n; i++) {
+    const x = Math.floor(rnd() * s);
+    const y = Math.floor(rnd() * s);
+    const l = long * (0.4 + rnd());
+    for (let k = 0; k < l; k++) {
+      g.fillStyle = color + Math.round(90 * (1 - k / l)).toString(16).padStart(2, '0');
+      g.fillRect(x, (y + k) % s, 1 + (k < l * 0.3 ? 1 : 0), 1);
+    }
+  }
+};
+const crack = (g, x, y, len, color = '#15171a') => {
+  let a = rnd() * 6.28;
+  g.fillStyle = color;
+  for (let k = 0; k < len; k++) {
+    a += (rnd() - 0.5) * 0.9;
+    x += Math.cos(a);
+    y += Math.sin(a);
+    g.fillRect(Math.round(x), Math.round(y), 1, 1);
+  }
+};
+const TEX = {
+  concrete: [128, (g, s) => {
+    fill(g, s, '#6b7072');
+    speck(g, s, 1500, ['#62676a', '#747a7c', '#5c6164', '#7a8081'], 2, 2);
+    for (let y = 0; y < s; y += 42) {
+      g.fillStyle = '#474c50';
+      g.fillRect(0, y, s, 1);
+      g.fillStyle = '#7f8586';
+      g.fillRect(0, y + 1, s, 1);
+    }
+    g.fillStyle = '#4d5256';
+    for (const x of [0, 64]) g.fillRect(x, 0, 1, s);
+    for (const x of [8, 56, 72, 120]) for (const y of [8, 34, 50, 76, 92, 118]) g.fillRect(x, y, 2, 2);
+    streaks(g, s, 34, '#2b2f33', 38);
+    for (let k = 0; k < 6; k++) crack(g, rnd() * s, rnd() * s, 26);
+  }],
+  slab: [64, (g, s) => {
+    fill(g, s, '#5b6062');
+    speck(g, s, 700, ['#525759', '#666b6d', '#4c5153', '#70767a'], 2, 1);
+    for (let k = 0; k < 4; k++) crack(g, rnd() * s, rnd() * s, 22, '#2c3033');
+    g.fillStyle = '#3c4144';
+    g.fillRect(0, 0, s, 1);
+    g.fillRect(0, 0, 1, s);
+  }],
+  // bars you can see the sea through (alpha)
+  grating: [64, (g, s) => {
+    g.clearRect(0, 0, s, s);
+    for (let y = 0; y < s; y += 8) {
+      g.fillStyle = '#6e6f70';
+      g.fillRect(0, y, s, 2);
+      g.fillStyle = '#3b3a3a';
+      g.fillRect(0, y + 2, s, 2);
+    }
+    for (let x = 0; x < s; x += 16) {
+      g.fillStyle = '#5a5958';
+      g.fillRect(x, 0, 3, s);
+    }
+    g.globalCompositeOperation = 'source-atop';
+    speck(g, s, 260, ['#7a4a2c', '#8b5530', '#5c3a26', '#8d9092'], 2, 1);
+  }],
+  rust: [64, (g, s) => {
+    fill(g, s, '#5c4638');
+    speck(g, s, 900, ['#6f4a32', '#4a3a31', '#7d5233', '#56504c', '#413a37'], 2, 2);
+    streaks(g, s, 12, '#241c18', 20);
+  }],
+  // the subway car: cream panels, rusting at the seams
+  panel: [128, (g, s) => {
+    fill(g, s, '#a39b80');
+    speck(g, s, 900, ['#9b9378', '#aaa288', '#958d72'], 2, 2);
+    g.fillStyle = '#6d6652';
+    for (const x of [0, 64]) g.fillRect(x, 0, 2, s);
+    for (const y of [0, 64]) g.fillRect(0, y, s, 2);
+    g.fillStyle = '#c0b89c';
+    for (const x of [2, 66]) g.fillRect(x, 0, 1, s);
+    streaks(g, s, 26, '#6b4a2c', 24);
+    for (const [x, y] of [[0, 0], [64, 0], [0, 64], [64, 64]]) for (let k = 0; k < 40; k++) {
+      g.fillStyle = pick(['#7c5231', '#8d6238', '#6a4a30']);
+      g.fillRect(x + rnd() * rnd() * 22, y + rnd() * rnd() * 26, 2, 2);
+    }
+  }],
+  lino: [64, (g, s) => {
+    fill(g, s, '#26282b');
+    speck(g, s, 420, ['#33363a', '#1d1f21', '#45494d', '#2c2f33']);
+    for (let k = 0; k < 9; k++) {
+      // (wet from the door)
+      g.fillStyle = '#4c5660';
+      g.fillRect(rnd() * s, rnd() * s, 4 + rnd() * 9, 1);
+    }
+  }],
+  steel: [64, (g, s) => {
+    fill(g, s, '#777a7a');
+    for (let y = 0; y < s; y++) {
+      g.fillStyle = pick(['#727576', '#7d8080', '#6c6f70', '#777a7a']);
+      g.fillRect(0, y, s, 1);
+    }
+    streaks(g, s, 14, '#5a4030', 16);
+  }],
+  rock: [64, (g, s) => {
+    fill(g, s, '#4a4a48');
+    speck(g, s, 800, ['#403f3e', '#565552', '#37383a', '#605d57'], 3, 2);
+    for (let k = 0; k < 7; k++) crack(g, rnd() * s, rnd() * s, 24, '#26282a');
+  }],
+  tiles: [64, (g, s) => {
+    fill(g, s, '#b9c2be');
+    speck(g, s, 260, ['#a7b2ae', '#c9d1cd', '#98a19c'], 2, 2);
+    g.fillStyle = '#7e8a86';
+    for (let k = 0; k < s; k += 8) {
+      g.fillRect(k, 0, 1, s);
+      g.fillRect(0, k, s, 1);
+    }
+  }],
+};
+const texture = (name) => pixelTexture(TEX[name][0], TEX[name][1], true);
+// one picture, any shape, with nothing behind it (alpha)
+function picture(w, h, draw) {
+  const c = Object.assign(document.createElement('canvas'), { width: w, height: h });
+  draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.magFilter = t.minFilter = THREE.NearestFilter;
+  t.generateMipmaps = false;
+  return t;
+}
+
+export class Lab {
+  constructor(game) {
+    this.game = game;
+    this.root = new THREE.Group();
+    game.scene.add(this.root);
+    // (what game.js asks a Scenery for)
+    this.gated = new Map();
+    this.wave = null;
+    this.escortV = 0;
+    this.bolt = 0; // lightning, 0 to 1 (game.js updateAir lights the world with it)
+    this.boltT = 9;
+    Object.assign(game.air, { near: LAB_AIR[1], far: LAB_AIR[2], out: 0, city: 0 }).c.set(LAB_AIR[0]);
+    seed = 7;
+    this.mats = new Map();
+    this.parts = new Map(); // material → [geometries]
+    this.own = []; // everything to let go of
+    this.buildTrain();
+    this.buildWalkway();
+    this.buildLab();
+    this.buildRocks();
+    this.buildRocket();
+    this.finish();
+    this.buildSea();
+    this.buildSky();
+    this.buildFire();
+    this.buildSteam();
+    this.buildRain();
+    this.buildLights();
+  }
+
+  dispose() {
+    this.root.removeFromParent();
+    this.root.traverse((o) => {
+      if (o.geometry) o.geometry.dispose();
+      for (const m of [o.material].flat()) if (m) (m.map?.dispose(), m.dispose());
+    });
+  }
+
+  // (nothing here goes dark, or comes back on)
+  powerOut() {
+    return false;
+  }
+  powerOn() {
+    return [];
+  }
+
+  // --- Building ---------------------------------------------------------------
+  // A material by name: a texture above (lit), or a colour; `glow`: lit by nothing
+  mat(name) {
+    if (this.mats.has(name)) return this.mats.get(name);
+    const g = this.game;
+    const side = THREE.DoubleSide;
+    let m;
+    if (name === 'grating') m = g.lambert({ map: texture(name), alphaTest: 0.5, side });
+    else if (TEX[name]) m = g.lambert({ map: texture(name) });
+    else if (name === 'paint') m = g.lambert({ vertexColors: true });
+    else if (name === 'glow') m = g.ps1.patch(new THREE.MeshBasicMaterial({ vertexColors: true }));
+    this.mats.set(name, m);
+    return m;
+  }
+
+  put(name, geo) {
+    if (!this.parts.has(name)) this.parts.set(name, []);
+    this.parts.get(name).push(geo);
+    return geo;
+  }
+
+  // A box by its extents: with a texture (s metres a tile), or painted a colour
+  box(name, x0, x1, y0, y1, z0, z1, s = 2) {
+    return this.put(name, worldBox({ x: x0, y: y0, z: z0 }, { x: x1, y: y1, z: z1 }, s));
+  }
+  // Any shape in one colour. `lit` false: it glows, or is shaded here by which way it faces
+  paint(geo, color, lit = true, shade = 0) {
+    const g = geo.index ? geo.toNonIndexed() : geo;
+    g.computeVertexNormals();
+    const c = new THREE.Color(color);
+    const n = g.attributes.normal;
+    const out = [];
+    for (let i = 0; i < n.count; i++) {
+      const k = shade ? 1 - shade + shade * Math.max(0, 0.45 * n.getX(i) + 0.35 * n.getY(i) + 0.75 * n.getZ(i)) : 1;
+      out.push(c.r * k, c.g * k, c.b * k);
+    }
+    g.setAttribute('color', new THREE.Float32BufferAttribute(out, 3));
+    return this.put(lit ? 'paint' : 'glow', g);
+  }
+  block(x0, x1, y0, y1, z0, z1, color, lit = true, shade = 0) {
+    return this.paint(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), color, lit, shade);
+  }
+  // A bar from one point to another
+  bar(a, b, r, color, lit = true, shade = 0) {
+    const d = b.clone().sub(a);
+    const g = new THREE.CylinderGeometry(r, r, d.length(), 4);
+    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.normalize()));
+    g.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
+    return this.paint(g, color, lit, shade);
+  }
+
+  // Everything that's still, one mesh for each material
+  finish() {
+    for (const [name, geos] of this.parts) {
+      const mesh = new THREE.Mesh(merge(geos), this.mat(name));
+      if (geos[0].attributes.color) mesh.geometry.setAttribute('color', new THREE.Float32BufferAttribute(geos.flatMap((g) => [...g.attributes.color.array]), 3));
+      mesh.matrixAutoUpdate = false;
+      this.root.add(mesh);
+      for (const g of geos) g.dispose();
+    }
+    this.parts.clear();
+  }
+  add(geo, material, x = 0, y = 0, z = 0) {
+    const m = new THREE.Mesh(geo, material);
+    m.position.set(x, y, z);
+    this.root.add(m);
+    return m;
+  }
+  sheet(w, h, map, x, y, z, turn = 0, opts = {}) {
+    const m = this.add(new THREE.PlaneGeometry(w, h), this.game.lambert({ map, transparent: true, alphaTest: 0.1, ...opts }), x, y, z);
+    m.rotation.y = turn;
+    return m;
+  }
+
+  // --- The subway car, and the viaduct it came in on -----------------------------
+  buildTrain() {
+    const C = CAR;
+    const [d0, d1] = C.door;
+    this.box('lino', C.x0, C.x1, -0.06, 0, C.z0, C.z1, 1.5);
+    this.box('panel', C.x0, C.x1, C.h, C.h + 0.1, C.z0, C.z1, 2.4);
+    // the curve where the walls meet the roof
+    for (const [z, s] of [[C.z0 + 0.15, 1], [C.z1 - 0.15, -1]]) {
+      const g = new THREE.BoxGeometry(C.x1 - C.x0, 0.05, 0.62).rotateX(s * 0.7).translate(0, C.h - 0.2, z + s * 0.19);
+      this.paint(g, '#a89f86');
+    }
+    // the walls: a panel, a row of windows, a panel
+    const [w0, w1] = [1.0, 2.15];
+    const wall = (z0, z1, a, b, posts) => {
+      this.box('panel', a, b, 0, w0, z0, z1, 2);
+      this.box('panel', a, b, w1, C.h, z0, z1, 2);
+      for (const x of posts) this.box('panel', x - 0.18, x + 0.18, w0, w1, z0, z1, 2);
+      this.block(a, b, w0 - 0.05, w0, z0 - 0.03, z1 + 0.03, '#77776f');
+      this.block(a, b, w1, w1 + 0.04, z0 - 0.03, z1 + 0.03, '#77776f');
+    };
+    wall(C.z1 - 0.15, C.z1, C.x0, C.x1, [-9, -6.2, -3.4, -1.1, 1.1, 3.4, 6.2, 9]);
+    wall(C.z0, C.z0 + 0.15, C.x0, d0 - 0.75, [-9, -5.6, d0 - 0.93]);
+    wall(C.z0, C.z0 + 0.15, d1 + 0.75, C.x1, [d1 + 0.93, 5.6, 9]);
+    // the doorway: steel posts, a step, and its doors slid back either side
+    for (const s of [-1, 1]) {
+      const x = s < 0 ? d0 : d1;
+      this.box('steel', Math.min(x, x + s * 0.75), Math.max(x, x + s * 0.75), 0, C.h, C.z0, C.z0 + 0.15, 1.2);
+      this.box('rust', x - 0.07, x + 0.07, 0, C.h, C.z0 - 0.1, C.z0 + 0.24, 1);
+      this.block(x + s * 0.2, x + s * 0.55, 0.95, 1.95, C.z0 - 0.02, C.z0 + 0.17, '#1c2530');
+      this.block(x + s * 0.62, x + s * 0.68, 0.85, 1.35, C.z0 + 0.15, C.z0 + 0.2, '#b8bbb8');
+    }
+    this.box('steel', d0, d1, C.doorH, C.h, C.z0 - 0.05, C.z0 + 0.2, 1.2);
+    this.box('steel', d0, d1, 0, 0.03, C.z0 - 0.12, C.z0 + 0.3, 0.8);
+    for (const x of [C.x0, C.x1 - 0.2]) this.box('panel', x, x + 0.2, 0, C.h, C.z0, C.z1, 2);
+    for (const s of [-1, 1]) this.block(s * 8.79 - 0.02, s * 8.79 + 0.02, 0.1, 2.1, 1.3, 2.3, '#5c6365');
+    // seats, blue and scooped, with a rail at the ends
+    for (const [x0, x1] of [[C.x0 + 0.3, -2.9], [2.9, C.x1 - 0.3]]) {
+      for (const [z, s] of [[C.z1 - 0.15, -1], [C.z0 + 0.15, 1]]) {
+        const n = 6;
+        for (let k = 0; k < n; k++) {
+          const [a, b] = [x0 + ((x1 - x0) * k) / n + 0.02, x0 + ((x1 - x0) * (k + 1)) / n - 0.02];
+          const at = (p, q) => [Math.min(z + s * p, z + s * q), Math.max(z + s * p, z + s * q)];
+          this.block(a, b, 0.36, 0.46, ...at(0.05, 0.58), '#4b6180');
+          this.block(a, b, 0.46, 0.92, ...at(0.0, 0.09), '#435877');
+        }
+        this.block(x0, x1, 0, 0.34, Math.min(z, z + s * 0.4), Math.max(z, z + s * 0.4), '#3b3f42');
+        const end = x0 < 0 ? x1 : x0;
+        this.bar(V(end, 0.45, z + s * 0.55), V(end, 1.25, z + s * 0.5), 0.022, '#a9adac');
+        this.bar(V(end, 1.25, z + s * 0.5), V(end, 1.4, z + s * 0.1), 0.022, '#a9adac');
+      }
+    }
+    // poles and rails to hold
+    for (const x of [-2.6, 2.6, -5.8, 5.8]) this.bar(V(x, 0, 2), V(x, C.h, 2), 0.026, '#b4b8b6');
+    for (const z of [0.9, 3.1]) this.bar(V(C.x0 + 0.3, 2.62, z), V(C.x1 - 0.3, 2.62, z), 0.02, '#b4b8b6');
+    // the lights, two of them out
+    for (const [x, on] of [[-6, 1], [-3, 1], [0, 1], [3, 0], [6, 1]]) this.block(x - 1.1, x + 1.1, C.h - 0.05, C.h - 0.01, 1.8, 2.2, on ? '#fff0cc' : '#4a4a44', !on);
+    // an empty frame where an advert was, and the emergency button
+    this.block(-0.7, 0.7, 1.15, 2.05, C.z1 - 0.18, C.z1 - 0.15, '#8d8876');
+    this.block(-2.45, -2.33, 1.35, 1.47, C.z0 + 0.15, C.z0 + 0.19, '#b5261c');
+
+    // outside: more cars either side, on a concrete viaduct that goes off into the storm
+    for (const s of [-1, 1]) {
+      const [a, b] = [s * 9.5, s * 28];
+      this.box('steel', Math.min(a, b), Math.max(a, b), -0.4, C.h + 0.25, C.z0, C.z1, 3);
+      this.block(Math.min(a, b) + 0.6, Math.max(a, b) - 0.6, 1.0, 1.9, C.z0 - 0.02, C.z1 + 0.02, '#141b24');
+    }
+    this.box('steel', C.x0, C.x1, -0.5, -0.06, C.z0 + 0.02, C.z1, 2);
+    this.box('rust', C.x0, C.x1, C.h + 0.1, C.h + 0.32, C.z0 + 0.1, C.z1 - 0.1, 3);
+    this.box('slab', -150, 150, -1.7, -0.9, -0.05, 4.8, 4);
+    for (const x of [-120, -90, -62, -38, -18, 0, 18, 38, 62, 90, 120]) this.box('concrete', x - 1.2, x + 1.2, SEA - 4, -1.7, 0.6, 3.8, 4);
+    for (const x of [-7, -4, 4, 7, -12, -25, 12, 25]) this.block(x - 0.7, x + 0.7, -0.9, -0.4, 0.4, 3.2, '#1c1d1f');
+  }
+
+  // --- The steel walkway, its rails and legs, and the stairs up -------------------
+  buildWalkway() {
+    for (const d of DECKS) {
+      const g = new THREE.PlaneGeometry(d.x1 - d.x0, d.z1 - d.z0, Math.ceil((d.x1 - d.x0) / 1.25), Math.ceil((d.z1 - d.z0) / 1.25)).rotateX(-Math.PI / 2);
+      g.translate((d.x0 + d.x1) / 2, 0, (d.z0 + d.z1) / 2);
+      const [p, uv] = [g.attributes.position, g.attributes.uv];
+      for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / 1.1, p.getZ(i) / 1.1);
+      this.put('grating', g);
+      // its frame, and beams under it you see through the bars
+      for (const x of [d.x0, d.x1]) this.box('rust', x - 0.07, x + 0.07, -0.32, 0.03, d.z0, d.z1, 1.5);
+      for (let z = d.z0; z <= d.z1 + 0.01; z += (d.z1 - d.z0) / Math.round((d.z1 - d.z0) / 2)) this.box('rust', d.x0, d.x1, -0.3, 0.012, z - 0.05, z + 0.05, 1.5);
+      this.box('rust', (d.x0 + d.x1) / 2 - 0.05, (d.x0 + d.x1) / 2 + 0.05, -0.3, 0.012, d.z0, d.z1, 1.5);
+    }
+    // legs down into the sea, braced
+    const legs = [[-4.6, -7.6], [4.6, -7.6], [-2.2, -13.8], [2.7, -13.8], [-2.2, -19.8], [2.7, -19.8], [-2.2, -23.6], [9.1, -23.6], [9.1, -20.4]];
+    for (const [x, z] of legs) this.box('rust', x - 0.16, x + 0.16, SEA - 3, -0.3, z - 0.16, z + 0.16, 2);
+    for (const [i, j] of [[0, 1], [2, 3], [4, 5], [6, 7], [2, 4], [3, 5], [7, 8]]) {
+      const [a, b] = [legs[i], legs[j]];
+      this.bar(V(a[0], -0.6, a[1]), V(b[0], SEA + 0.6, b[1]), 0.07, '#4a382e');
+      this.bar(V(b[0], -0.6, b[1]), V(a[0], SEA + 0.6, a[1]), 0.07, '#4a382e');
+    }
+    // railings: posts, and three bars, red with rust
+    for (const [x0, z0, x1, z1, y] of RAILS) this.rail(V(x0, y, z0), V(x1, y, z1));
+    const S = STAIRS;
+    for (const x of [S.x0, S.x1]) this.rail(V(x, 0, S.z1), V(x, UP, S.z0));
+    const deep = (S.z1 - S.z0) / S.n;
+    for (let k = 1; k <= S.n; k++) {
+      const [y, z] = [(UP / S.n) * k, S.z1 - deep * k];
+      this.box('rust', S.x0, S.x1, y - 0.07, y, z, z + deep + 0.04, 1.2);
+      this.block(S.x0, S.x1, y - 0.075, y + 0.004, z + deep - 0.03, z + deep + 0.045, '#97876a'); // (a worn edge, so you can see each one)
+    }
+    for (const x of [S.x0 - 0.05, S.x1 + 0.05]) {
+      const g = new THREE.BoxGeometry(0.1, 0.34, Math.hypot(S.z1 - S.z0, UP)).rotateX(Math.atan2(UP, S.z1 - S.z0)).translate(x, UP / 2 - 0.12, (S.z0 + S.z1) / 2);
+      this.paint(g, '#4d3a30');
+    }
+    // what blew out of the place: lab coats and paper streamers, flat on the steel
+    const coat = picture(48, 64, (g) => {
+      g.fillStyle = '#c3c6c2';
+      g.beginPath();
+      for (const [x, y] of [[16, 4], [32, 4], [46, 24], [40, 30], [33, 20], [36, 61], [25, 59], [24, 30], [22, 60], [11, 62], [15, 20], [7, 32], [1, 26]]) g.lineTo(x, y);
+      g.fill();
+      g.fillStyle = '#8f9593';
+      for (const [x, y, w, h] of [[24, 6, 1, 50], [14, 36, 6, 1], [28, 36, 6, 1], [18, 5, 2, 9], [29, 5, 2, 9], [20, 44, 1, 14], [31, 22, 1, 20]]) g.fillRect(x, y, w, h);
+      g.fillStyle = '#6d5a4a';
+      for (let k = 0; k < 14; k++) g.fillRect(10 + rnd() * 26, 10 + rnd() * 46, 2, 2);
+    });
+    const ribbon = picture(64, 32, (g) => {
+      g.fillStyle = '#d8d9d4';
+      for (let x = 0; x < 64; x++) g.fillRect(x, 15 + Math.round(9 * Math.sin(x * 0.17) * Math.cos(x * 0.05)), 2, 3);
+    });
+    const flat = (map, w, h, x, z, turn, y = 0.02) => {
+      const m = this.sheet(w, h, map, x, y, z);
+      m.rotation.set(-Math.PI / 2, 0, turn);
+      return m;
+    };
+    flat(coat, 1.0, 1.35, 2.3, -3.1, 0.9);
+    flat(coat, 1.0, 1.35, -1.2, -12.4, -2.1);
+    flat(coat, 1.0, 1.35, 7.3, -21.6, 2.5);
+    flat(coat, 1.0, 1.35, 17.8, -33.1, 0.4, UP + 0.02);
+    for (const [x, z, a, y] of [[-0.6, -2.1, 0.4, 0.024], [1.9, -6.2, 1.4, 0.024], [0.9, -14.2, 2.2, 0.024], [4.8, -22.6, 0.1, 0.024], [12.4, -34.4, 0.7, UP + 0.024], [6.8, -31.6, 1.9, UP + 0.024]]) flat(ribbon, 1.7, 0.85, x, z, a, y);
+  }
+
+  rail(a, b) {
+    const n = Math.max(1, Math.round(a.distanceTo(b) / 1.6));
+    for (let k = 0; k <= n; k++) {
+      const p = a.clone().lerp(b, k / n);
+      this.bar(p, p.clone().setY(p.y + 1.1), 0.035, k % 3 ? '#6e3d2b' : '#5a3a30');
+    }
+    for (const [h, r, c] of [[1.1, 0.04, '#7c4531'], [0.72, 0.022, '#6a4033'], [0.36, 0.022, '#6a4033']]) this.bar(a.clone().setY(a.y + h), b.clone().setY(b.y + h), r, c);
+  }
+
+  // --- The lab: its front wall, what's come through it, and his window ------------
+  buildLab() {
+    const { x0, x1, z0, roof, tower } = LABS;
+    const F = FRONT;
+    const T = TERRACE;
+    this.box('slab', T.x0, T.x1, UP - 0.5, UP, T.z0, T.z1, 2.5);
+    for (const x of [-2.5, 3.8, 9.7, 17, 24.5]) this.box('concrete', x - 0.5, x + 0.5, SEA - 2, UP - 0.5, -31.4, -30.4, 3);
+    // the front wall, in strips round the hole, the doors and the window
+    const W = 0.6;
+    const wall = (a, b, y0, y1, z = F) => this.box('concrete', a, b, y0, y1, z - W, z, 5.2);
+    wall(x0, HOLE.x0, UP - 6, roof);
+    wall(HOLE.x0, HOLE.x1, HOLE.top, roof);
+    let x = HOLE.x1;
+    for (const c of DOORS) {
+      wall(x, c - DOOR.w / 2, UP - 6, tower.top);
+      wall(c - DOOR.w / 2, c + DOOR.w / 2, UP + DOOR.h, WINDOW.y0);
+      x = c + DOOR.w / 2;
+    }
+    wall(x, WINDOW.x0 + 7, UP - 6, WINDOW.y0);
+    wall(WINDOW.x1, x1, UP - 6, tower.top);
+    wall(DOORS[0] - 1, WINDOW.x0, WINDOW.y0, tower.top);
+    wall(WINDOW.x0, WINDOW.x1, WINDOW.y1, tower.top);
+    // (HOLE.x1 to the first door goes up past the roof with the rest: cut back to the tower's edge by its own broken corner)
+    this.box('concrete', x0, x0 + W, UP - 6, roof, z0, F - W, 5.2);
+    this.box('concrete', x1 - W, x1, UP - 6, tower.top, z0, F - W, 5.2);
+    this.box('concrete', x0, x1, UP - 6, roof, z0, z0 + W, 5.2);
+    this.box('slab', x0, x1, roof - 0.4, roof, z0, F - W, 4);
+    this.box('concrete', HOLE.x1, HOLE.x1 + W, roof, tower.top, tower.z0, F - W, 5.2);
+    this.box('slab', HOLE.x1, x1, tower.top - 0.4, tower.top, tower.z0, F, 4);
+    this.box('concrete', HOLE.x1, x1, roof, tower.top, tower.z0 - W, tower.z0, 5.2);
+    // ledges, a parapet, and the plant on the roof
+    this.box('slab', x0 - 0.15, HOLE.x1, roof - 0.1, roof + 0.35, F - 0.4, F + 0.18, 2.5);
+    this.box('slab', HOLE.x1 - 0.1, x1 + 0.15, tower.top - 0.1, tower.top + 0.4, F - 0.4, F + 0.18, 2.5);
+    this.box('slab', HOLE.x1, x1 + 0.1, roof + 0.2, roof + 0.5, F, F + 0.14, 2.5);
+    this.box('steel', 17, 22.5, tower.top, tower.top + 2.4, -45, -40, 2);
+    this.box('steel', 23, 24, tower.top, tower.top + 1.3, -41, -39.6, 2);
+    for (const px of [19, 20.5]) this.box('rust', px, px + 0.5, tower.top + 2.4, tower.top + 3.4, -42, -41.5, 1);
+    // broken corners: chunks out of the parapets, and the bars that were in them
+    this.jagged(HOLE.x1 - 1.6, roof, HOLE.x1 + 0.4, tower.top - 1.2, F - 0.3);
+    const rod = (a, b, h) => {
+      for (let k = 0; k < 9; k++) {
+        const px = a + ((b - a) * k) / 8;
+        const top = V(px + (rnd() - 0.5) * 0.7, h + 0.7 + rnd() * 1.3, F - 0.25 + (rnd() - 0.4) * 0.6);
+        this.bar(V(px, h - 0.2, F - 0.3), top, 0.03, '#4b3529');
+        if (rnd() < 0.5) this.bar(top, top.clone().add(V((rnd() - 0.5) * 0.7, 0.15, 0.4)), 0.03, '#4b3529');
+      }
+    };
+    rod(x0 + 0.4, HOLE.x1 - 0.4, roof + 0.3);
+
+    // the hole: ragged at its edges, bent bars across it, and dark and burning inside
+    const H = HOLE;
+    for (let k = 0; k < 26; k++) {
+      const s = k % 2 ? 1 : -1;
+      const t = (k >> 1) / 12;
+      const y = UP + 0.2 + (H.top - UP - 0.4) * t;
+      const reach = 0.5 + rnd() * 1.1 + 1.3 * t ** 4;
+      const cx = s < 0 ? H.x0 : H.x1;
+      this.chunk(cx - s * -reach * 0.0 + (s < 0 ? reach / 2 : -reach / 2), y, F - 0.3, reach + 0.5, 0.75 + rnd() * 0.5, 0.62);
+    }
+    for (let k = 0; k < 9; k++) this.chunk(H.x0 + 0.8 + ((H.x1 - H.x0 - 1.6) * k) / 8, H.top - 0.15 - rnd() * 0.5, F - 0.3, 1.3, 0.7 + rnd() * 0.9, 0.62);
+    for (let k = 0; k < 8; k++) {
+      const px = H.x0 + 0.7 + k * 0.88;
+      const drop = 1.4 + rnd() * 2.2;
+      this.bar(V(px, H.top, F - 0.3), V(px + (rnd() - 0.5) * 0.6, H.top - drop, F + 0.1 + rnd() * 0.5), 0.035, '#3d2c24');
+    }
+    for (let k = 0; k < 6; k++) for (const s of [0, 1]) {
+      const y = UP + 1.4 + k * 0.85;
+      const from = s ? H.x1 : H.x0;
+      this.bar(V(from, y, F - 0.3), V(from + (s ? -1 : 1) * (1 + rnd() * 1.2), y + (rnd() - 0.5) * 0.6, F + rnd() * 0.4), 0.035, '#3d2c24');
+    }
+    this.block(H.x0, H.x1, UP, H.top + 0.4, F - 7.1, F - 7, '#241109', false);
+    this.box('tiles', H.x0 - 0.1, H.x0, UP, H.top + 0.4, F - 7, F - W, 1.6);
+    this.box('tiles', H.x1, H.x1 + 0.1, UP, H.top + 0.4, F - 7, F - W, 1.6);
+    this.box('slab', H.x0, H.x1, UP - 0.2, UP, F - 7, F, 2.5);
+    this.box('slab', H.x0, H.x1, H.top + 0.4, H.top + 0.6, F - 7, F - W, 2.5);
+    for (const [bx, by, bz, a] of [[1.2, UP + 1.6, F - 4, 0.5], [5.8, UP + 1.3, F - 4.6, -0.7], [3.4, UP + 2.4, F - 5.6, 0.2]]) this.paint(new THREE.BoxGeometry(0.35, 5, 0.35).rotateZ(a).translate(bx, by, bz), '#1d1512');
+    // the wall that was there, on the terrace
+    for (const [rx, rz, w, h, d] of RUBBLE) {
+      this.chunk(rx, UP + h / 2, rz, w, h, d);
+      for (let k = 0; k < 3; k++) this.chunk(rx + (rnd() - 0.5) * w * 1.5, UP + 0.12, rz + (rnd() - 0.3) * d * 1.6, 0.3 + rnd() * 0.4, 0.25, 0.3 + rnd() * 0.3);
+      if (rnd() < 0.7) this.bar(V(rx, UP + h * 0.5, rz), V(rx + rnd() - 0.5, UP + h + 0.7, rz + rnd() * 0.5), 0.03, '#4b3529');
+    }
+
+    // the doors: lit doorways, tiled, with the door at the back of each shut
+    for (const c of DOORS) {
+      const [a, b, y, back] = [c - DOOR.w / 2, c + DOOR.w / 2, UP, F - DOOR.deep];
+      this.box('tiles', a, a + 0.06, y, y + DOOR.h, back, F - 0.02, 1.6);
+      this.box('tiles', b - 0.06, b, y, y + DOOR.h, back, F - 0.02, 1.6);
+      this.box('tiles', a, b, y + DOOR.h - 0.06, y + DOOR.h, back, F - 0.02, 1.6);
+      this.box('slab', a, b, y - 0.05, y + 0.012, back, F, 1.2);
+      this.box('steel', a + 0.06, b - 0.06, y, y + DOOR.h - 0.06, back, back + 0.08, 1.3);
+      for (const s of [-1, 1]) {
+        this.block(c + s * 0.44 - 0.2, c + s * 0.44 + 0.2, y + 1.25, y + 1.95, back + 0.08, back + 0.1, '#d9f2e4', false);
+        this.block(c + s * 0.1 - 0.03, c + s * 0.1 + 0.03, y + 0.9, y + 1.25, back + 0.08, back + 0.13, '#2a2d2f');
+      }
+      this.block(c - 0.012, c + 0.012, y, y + DOOR.h - 0.06, back + 0.08, back + 0.09, '#24282a');
+      // its frame, and the light over it
+      for (const e of [a - 0.1, b]) this.box('rust', e, e + 0.1, y, y + DOOR.h + 0.1, F - 0.1, F + 0.07, 1);
+      this.box('rust', a - 0.1, b + 0.1, y + DOOR.h, y + DOOR.h + 0.1, F - 0.1, F + 0.07, 1);
+      this.block(c - 0.55, c + 0.55, y + DOOR.h + 0.32, y + DOOR.h + 0.5, F, F + 0.16, '#fff1d0', false);
+      this.block(c - 0.62, c + 0.62, y + DOOR.h + 0.5, y + DOOR.h + 0.56, F, F + 0.24, '#3a3d3f');
+    }
+    // the speakerphone: grey, its red light on, and he's tied a ribbon to it
+    const P = PHONE;
+    this.block(P.x - 0.24, P.x + 0.24, P.y - 0.34, P.y + 0.34, F, F + 0.13, '#8a8f90');
+    this.block(P.x - 0.2, P.x - 0.06, P.y - 0.26, P.y + 0.26, F + 0.13, F + 0.22, '#26292b');
+    for (let k = 0; k < 4; k++) this.block(P.x, P.x + 0.18, P.y - 0.02 - k * 0.07, P.y + 0.015 - k * 0.07, F + 0.13, F + 0.14, '#34383a');
+    this.phoneLight = this.add(new THREE.BoxGeometry(0.1, 0.1, 0.05), new THREE.MeshBasicMaterial({ color: 0xff2a1c, fog: false }), P.x + 0.09, P.y + 0.21, F + 0.15);
+    for (const [s, g] of [[1, 0.6], [-1, -0.6]]) {
+      this.paint(new THREE.BoxGeometry(0.22, 0.1, 0.03).rotateZ(g * 0.6).translate(P.x + s * 0.12, P.y - 0.44, F + 0.12), '#e4e4de');
+      this.paint(new THREE.BoxGeometry(0.07, 0.34, 0.02).rotateZ(s * 0.25).translate(P.x + s * 0.07, P.y - 0.66, F + 0.11), '#d9d9d2');
+    }
+    // the name, in steel letters
+    const name = picture(512, 128, (g) => {
+      g.font = '700 58px Helvetica, Arial, sans-serif';
+      g.textAlign = 'center';
+      for (const [dx, dy, c] of [[3, 4, '#23282b'], [0, 0, '#aeb5b6'], [0, -1, '#c4cacb']]) {
+        g.fillStyle = c;
+        g.fillText('PAIHAU-ROBINSON', 256 + dx, 54 + dy, 500);
+        g.fillText('RESEARCH INSTITUTE', 256 + dx, 116 + dy, 500);
+      }
+    });
+    this.sheet(9.6, 2.4, name, 14.9, UP + 5.4, F + 0.05, 0, { emissive: 0x3a3f42, emissiveMap: name });
+    // claw marks
+    const claws = picture(64, 64, (g) => {
+      for (const [x, l] of [[8, 38], [20, 54], [33, 58], [46, 44]]) for (let k = 0; k < l; k++) {
+        g.fillStyle = k % 5 ? '#17191b' : '#24282b';
+        g.fillRect(x + k * 0.28, 3 + k, 1 + 3 * Math.sin((k / l) * 3.1), 1);
+      }
+    });
+    for (const [cx, cy, w, a] of [[8.9, UP + 2.4, 1.9, 0.1], [19.8, UP + 3.4, 2.6, -0.2], [21.6, UP + 2.2, 2.2, 0.3], [9.0, UP + 7.6, 2.4, -0.4], [23.6, UP + 7.4, 3, 0.2], [-1.6, UP + 3.4, 2, 0.4]]) this.sheet(w, w, claws, cx, cy, F + 0.04).rotation.z = a;
+
+    // his window: a lit office, and Dr Quench in it (a white blob, for now)
+    const N = WINDOW;
+    const zb = F - 3.4;
+    this.block(N.x0, N.x1, N.y0, N.y1, zb - 0.1, zb, '#8f9c8c', false);
+    this.block(N.x0 - 0.1, N.x0, N.y0, N.y1, zb, F - W, '#6f7c70', false);
+    this.block(N.x1, N.x1 + 0.1, N.y0, N.y1, zb, F - W, '#6f7c70', false);
+    this.block(N.x0, N.x1, N.y0 - 0.1, N.y0, zb, F - W, '#4d554e', false);
+    this.block(N.x0, N.x1, N.y1, N.y1 + 0.1, zb, F - W, '#a9b5a4', false);
+    this.block(N.x0 + 1.6, N.x1 - 1.6, N.y1 - 0.12, N.y1 - 0.02, F - 2.4, F - 1.9, '#fdfff0', false);
+    this.block(N.x1 - 1.9, N.x1 - 0.5, N.y0, N.y0 + 1.7, zb, zb + 0.6, '#59645a', false);
+    this.block(N.x0 + 0.4, N.x0 + 1.5, N.y0 + 1.2, N.y0 + 2.2, zb, zb + 0.05, '#b9c2ae', false);
+    for (const wx of [N.x0, N.x0 + 2.33, N.x0 + 4.66, N.x1]) this.block(wx - 0.09, wx + 0.09, N.y0, N.y1, F - 0.35, F - 0.15, '#2f3437');
+    for (const wy of [N.y0, N.y1]) this.block(N.x0, N.x1, wy - 0.1, wy + 0.1, F - 0.4, F + 0.12, '#565c5e');
+    const white = this.game.ps1.patch(new THREE.MeshBasicMaterial({ color: 0xf6f7f2, fog: false }));
+    this.quench = this.add(new THREE.SphereGeometry(1, 10, 8).scale(0.62, 1.05, 0.5), white, N.x0 + 3.5, N.y0 + 0.9, F - 1.05);
+    this.quench.add(new THREE.Mesh(new THREE.SphereGeometry(0.42, 9, 7).translate(0, 1.2, 0), white));
+  }
+
+  // A lump of broken wall
+  chunk(x, y, z, w, h, d) {
+    const g = new THREE.BoxGeometry(w, h, d, 2, 2, 1);
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      // (the same nudge for the same corner, so it stays shut)
+      const k = Math.sin(p.getX(i) * 12.9 + p.getY(i) * 78.2 + p.getZ(i) * 37.7 + x * 5.1) * 43758.5;
+      const f = k - Math.floor(k) - 0.5;
+      p.setXYZ(i, p.getX(i) + f * w * 0.24, p.getY(i) + f * h * 0.3, p.getZ(i) * (1 + f * 0.25));
+    }
+    g.computeVertexNormals();
+    g.translate(x, y, z);
+    const [uv, n] = [g.attributes.uv, g.attributes.normal];
+    for (let i = 0; i < p.count; i++) uv.setXY(i, (Math.abs(n.getX(i)) > 0.7 ? p.getZ(i) : p.getX(i)) / 5.2, p.getY(i) / 5.2);
+    return this.put('concrete', g);
+  }
+  // A broken stepped edge, up from (x0, y0) to (x1, y1)
+  jagged(x0, y0, x1, y1, z) {
+    const n = 7;
+    for (let k = 0; k < n; k++) {
+      const t = k / (n - 1);
+      this.chunk(x0 + (x1 - x0) * t + rnd() * 0.3, y0 + (y1 - y0) * t * 0.9 + 0.3, z, 1.5 - 0.9 * t + rnd() * 0.4, 1.4, 0.7);
+      if (k % 2) this.bar(V(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t + 0.6, z), V(x0 + (x1 - x0) * t - 0.9 - rnd(), y0 + (y1 - y0) * t + 1 + rnd() * 0.6, z + 0.3), 0.03, '#4b3529');
+    }
+  }
+
+  // --- The rock the lab and the rocket stand on ------------------------------------
+  buildRocks() {
+    const rock = (x, y, z, w, h, d, turn) => {
+      const g = new THREE.IcosahedronGeometry(1, 1);
+      const p = g.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        const k = Math.sin(Math.round(p.getX(i) * 50) * 1.3 + Math.round(p.getY(i) * 50) * 2.7 + Math.round(p.getZ(i) * 50) * 4.1 + x) * 0.5 + 0.5;
+        const f = 0.78 + 0.36 * k;
+        p.setXYZ(i, p.getX(i) * f, p.getY(i) * f, p.getZ(i) * f);
+      }
+      g.rotateY(turn).scale(w, h, d).translate(x, y, z);
+      g.computeVertexNormals();
+      const [uv, n] = [g.attributes.uv, g.attributes.normal];
+      for (let i = 0; i < p.count; i++) uv.setXY(i, (Math.abs(n.getX(i)) > 0.6 ? p.getZ(i) : p.getX(i)) / 4, p.getY(i) / 4);
+      this.put('rock', g);
+    };
+    this.foam = [];
+    const at = (x, z, w, h, d) => {
+      rock(x, SEA + h * 0.12, z, w, h, d, rnd() * 6);
+      this.foam.push([x, z, w * 1.02, d * 1.02]);
+    };
+    // under the lab, down to the water
+    for (const [x, z, w, h, d] of [[-4, -36, 6, 8, 6], [2, -33.5, 5, 6.2, 4], [9, -33, 6, 6.4, 4.5], [16, -33, 6, 6.6, 4.5], [23, -34, 6, 7.5, 6], [29, -44, 8, 8.4, 9], [-6, -46, 7, 8.6, 9], [-4, -58, 9, 9, 8], [12, -50, 18, 8, 13], [27, -60, 10, 9, 9]]) at(x, z, w, h, d);
+    // and a few on their own
+    for (const [x, z, w, h, d] of [[-13, -21, 2.6, 2.6, 2.2], [-9, -28, 2, 1.8, 2.4], [15, -17, 2.4, 2.2, 2.6], [18, -13, 1.4, 1.2, 1.5], [-20, -40, 3, 2.4, 3.5]]) at(x, z, w, h, d);
+    // the launch pad's island
+    const R = ROCKET;
+    for (let k = 0; k < 11; k++) {
+      const a = (k / 11) * 6.283;
+      at(R.x + 3 + Math.cos(a) * 19, R.z + Math.sin(a) * 15, 7 + rnd() * 3, 6 + rnd() * 3, 6 + rnd() * 3);
+    }
+  }
+
+  // --- The rocket, its tower and its lights: shaded here, since it's all far off -----
+  buildRocket() {
+    const R = ROCKET;
+    const at = (x, y, z) => V(R.x + x, R.y + y, R.z + z);
+    const [white, black, iron] = ['#dfe4e6', '#2b2f33', '#59636c'];
+    const tube = (r0, r1, h, y, color, x = 0, z = 0, sides = 10) => this.paint(new THREE.CylinderGeometry(r1, r0, h, sides).translate(R.x + x, R.y + y + h / 2, R.z + z), color, false, 0.62);
+    // the pad: a table of concrete on legs, open underneath
+    this.block(R.x - 13, R.x + 13, R.y - 1.8, R.y + 1.2, R.z - 11, R.z + 11, '#5a6063', false, 0.55);
+    this.block(R.x - 16, R.x + 17, R.y - 7, R.y - 1.8, R.z - 13, R.z + 10, '#474c4f', false, 0.6);
+    tube(3.9, 3.4, 1.6, 1.2, '#4d5357');
+    // the body, its bands and its nose; four boosters round it
+    tube(2.6, 2.6, 26, 3.4, white);
+    tube(2.66, 2.66, 1.7, 13.2, black);
+    tube(2.66, 2.66, 0.8, 22.4, black);
+    tube(2.6, 2.1, 2.2, 29.4, black);
+    tube(2.1, 2.1, 6.5, 31.6, white);
+    tube(2.14, 2.14, 0.5, 37.2, black);
+    tube(2.1, 1.4, 3, 38.1, white);
+    tube(1.4, 0.25, 3, 41.1, white);
+    for (const a of [0.4, 1.97, 3.54, 5.11]) {
+      const [x, z] = [Math.cos(a) * 3.7, Math.sin(a) * 3.7];
+      tube(1.25, 1.25, 12, 3, white, x, z, 8);
+      tube(1.25, 0.15, 3.4, 15, white, x, z, 8);
+      tube(1.29, 1.29, 0.6, 12.6, black, x, z, 8);
+      tube(0.9, 0.6, 1.6, 1.4, black, x, z, 8);
+    }
+    this.block(R.x - 0.9, R.x + 0.9, R.y + 17, R.y + 21, R.z + 2.55, R.z + 2.72, '#c3cacd', false, 0.5);
+    // the tower: a lattice, floor by floor, and its arms
+    const [tx, tw, top] = [-10.5, 3, 41];
+    const post = (x, z) => this.bar(at(x, 1, z), at(x, top, z), 0.26, iron, false, 0.5);
+    for (const x of [tx - tw, tx + tw]) for (const z of [-tw, tw]) post(x, z);
+    for (let y = 1; y < top; y += 5) {
+      for (const [a, b] of [[[-1, -1], [1, -1]], [[1, -1], [1, 1]], [[1, 1], [-1, 1]], [[-1, 1], [-1, -1]]]) {
+        const [p, q] = [a, b].map(([i, j]) => [tx + i * tw, j * tw]);
+        this.bar(at(p[0], y + 5, p[1]), at(q[0], y + 5, q[1]), 0.18, iron, false, 0.5);
+        this.bar(at(p[0], y, p[1]), at(q[0], y + 5, q[1]), 0.12, '#4b545c', false, 0.5);
+        this.bar(at(q[0], y, q[1]), at(p[0], y + 5, p[1]), 0.12, '#4b545c', false, 0.5);
+      }
+      this.block(R.x + tx - tw, R.x + tx + tw, R.y + y + 4.8, R.y + y + 5, R.z - tw, R.z + tw, '#3c444a', false, 0.4);
+    }
+    for (const y of [12, 23, 34]) {
+      this.block(R.x + tx + tw, R.x - 2.3, R.y + y, R.y + y + 0.5, R.z - 0.7, R.z + 0.7, '#8c4a32', false, 0.5);
+      this.bar(at(tx + tw, y + 2.4, 0), at(-2.6, y + 0.5, 0), 0.1, '#8c4a32', false, 0.5);
+      this.block(R.x - 3.4, R.x - 2.4, R.y + y - 0.4, R.y + y + 1.3, R.z - 1, R.z + 1, '#6a3f2f', false, 0.5);
+    }
+    this.bar(at(tx, top, 0), at(tx, top + 7, 0), 0.12, iron, false, 0.5);
+    this.beacon = this.add(new THREE.OctahedronGeometry(0.42, 0), new THREE.MeshBasicMaterial({ color: 0xff3a24, fog: false }), R.x + tx, R.y + top + 7.2, R.z);
+    // floodlights on masts, and their beams in the rain
+    const beam = new THREE.MeshBasicMaterial({ color: 0xbfd2e6, transparent: true, opacity: 0.085, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+    for (const [x, z, h] of [[-19, 9, 17], [14, 10, 16], [19, -4, 11]]) {
+      this.bar(at(x, 0, z), at(x, h, z), 0.25, iron, false, 0.5);
+      for (let j = 0; j < 2; j++) for (let k = 0; k < 3; k++) this.block(R.x + x - 1.5 + k * 1.05, R.x + x - 0.6 + k * 1.05, R.y + h + j * 0.95, R.y + h + 0.8 + j * 0.95, R.z + z, R.z + z + 0.4, '#f4faff', false);
+      const [a, b] = [at(x, h + 0.8, z), at(0, 20, 0)];
+      const d = b.clone().sub(a);
+      const long = d.length();
+      const cone = new THREE.ConeGeometry(5, long, 10, 1, true).translate(0, -long / 2, 0);
+      cone.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, -1, 0), d.normalize()));
+      this.add(cone, beam, a.x, a.y, a.z);
+    }
+  }
+
+  // --- What moves ---------------------------------------------------------------------
+  buildSea() {
+    const map = pixelTexture(64, (g, s) => {
+      fill(g, s, '#1f3140');
+      speck(g, s, 500, ['#1a2a38', '#263b4a', '#22384a'], 4, 1);
+      speck(g, s, 60, ['#3b5464', '#314a5a'], 5, 1);
+      speck(g, s, 5, ['#6d8490'], 4, 1);
+    }, true);
+    const geo = new THREE.PlaneGeometry(420, 420, 60, 60).rotateX(-Math.PI / 2);
+    const [p, uv] = [geo.attributes.position, geo.attributes.uv];
+    for (let i = 0; i < p.count; i++) {
+      // (closer together near you)
+      for (const [get, set] of [['getX', 'setX'], ['getZ', 'setZ']]) {
+        const t = p[get](i) / 210;
+        p[set](i, 210 * (0.22 * t + 0.78 * t * Math.abs(t)));
+      }
+      uv.setXY(i, p.getX(i) / 9, p.getZ(i) / 9);
+    }
+    this.sea = this.add(geo, this.game.lambert({ map, emissive: 0x0a141c }), 0, SEA, -30);
+    this.sea.frustumCulled = false;
+    // white water round the rocks and the legs
+    const surf = picture(64, 64, (g, w) => {
+      for (let k = 0; k < 420; k++) {
+        const a = rnd() * 6.283;
+        const r = 21 + rnd() * rnd() * 10;
+        g.fillStyle = pick(['#c6d3d8cc', '#9fb1b9aa', '#dfe8eacc']);
+        g.fillRect(w / 2 + Math.cos(a) * r, w / 2 + Math.sin(a) * r, 2 + rnd() * 2, 1 + rnd() * 2);
+      }
+    });
+    const mat = new THREE.MeshBasicMaterial({ map: surf, transparent: true, depthWrite: false });
+    const spots = [...this.foam, [-4.6, -7.6, 0.6, 0.6], [4.6, -7.6, 0.6, 0.6], [-2.2, -13.8, 0.6, 0.6], [2.7, -13.8, 0.6, 0.6], [-2.2, -19.8, 0.6, 0.6], [2.7, -19.8, 0.6, 0.6], [0, 2.2, 1.9, 2.3], [-18, 2.2, 1.9, 2.3], [18, 2.2, 1.9, 2.3]];
+    this.surf = new THREE.InstancedMesh(new THREE.PlaneGeometry(3, 3).rotateX(-Math.PI / 2), mat, spots.length);
+    this.surf.userData.spots = spots;
+    this.surf.frustumCulled = false;
+    this.root.add(this.surf);
+  }
+
+  buildSky() {
+    const map = picture(256, 128, (g, w, h) => {
+      const sky = g.createLinearGradient(0, 0, 0, h);
+      for (const [t, c] of [[0, '#1a222d'], [0.32, '#232d3a'], [0.47, '#33404f'], [0.52, '#28323f'], [1, '#28323f']]) sky.addColorStop(t, c);
+      g.fillStyle = sky;
+      g.fillRect(0, 0, w, h);
+      // banks of cloud: soft blobs, darker underneath
+      for (let k = 0; k < 210; k++) {
+        const y = 6 + rnd() * 48;
+        const r = 5 + rnd() * 13;
+        const x = rnd() * w;
+        const c = pick(['#151c26', '#1b2430', '#2d3949', '#3a4859', '#202a36']);
+        for (const o of [0, -w, w]) {
+          const b = g.createRadialGradient(x + o, y, 0, x + o, y, r);
+          b.addColorStop(0, c + 'b0');
+          b.addColorStop(1, c + '00');
+          g.save();
+          g.translate(0, y);
+          g.scale(1, 0.38);
+          g.translate(0, -y);
+          g.fillStyle = b;
+          g.fillRect(x + o - r, y - r, r * 2, r * 2);
+          g.restore();
+        }
+      }
+    });
+    map.wrapS = THREE.RepeatWrapping;
+    this.dome = this.add(new THREE.SphereGeometry(320, 24, 14), new THREE.MeshBasicMaterial({ map, side: THREE.BackSide, fog: false, depthWrite: false }));
+    this.dome.renderOrder = -10;
+    this.dome.frustumCulled = false;
+  }
+
+  buildFire() {
+    // two drawings of a flame, taken in turns; and the smoke
+    const flame = (n) => picture(32, 48, (g) => {
+      for (const [c, w, h] of [['#a8300c', 14, 45], ['#e8641a', 11, 37], ['#ffb03a', 7, 26], ['#fff0b0', 4, 14]]) {
+        g.fillStyle = c;
+        for (let y = 0; y < h; y++) {
+          const t = y / h;
+          const half = w * (1 - t) ** 0.65 * (0.75 + 0.35 * Math.sin(t * 9 + n * 2.1));
+          g.fillRect(16 - half + 3 * t * Math.sin(t * 6 + n * 3), 47 - y, half * 2, 1);
+        }
+      }
+    });
+    this.flameMats = [0, 1, 2].map((n) => new THREE.MeshBasicMaterial({ map: flame(n), transparent: true, alphaTest: 0.3, side: THREE.DoubleSide, fog: false }));
+    const plane = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0);
+    this.flames = [[1.5, -1.6, 2.0], [3.1, -2.4, 3.6], [4.6, -1.5, 2.6], [5.8, -2.9, 3.2], [2.2, -4.2, 3.4], [4.2, -4.6, 4.2], [6.6, -1.3, 1.5], [0.9, -3.2, 2.2]].map(([x, z, h], n) => {
+      const m = this.add(plane, this.flameMats[n % 3], x, UP, FRONT + z);
+      m.userData = { h, n };
+      return m;
+    });
+    const puff = picture(32, 32, (g) => {
+      const b = g.createRadialGradient(16, 16, 2, 16, 16, 15);
+      b.addColorStop(0, '#ffffffff');
+      b.addColorStop(0.6, '#ffffff99');
+      b.addColorStop(1, '#ffffff00');
+      g.fillStyle = b;
+      g.fillRect(0, 0, 32, 32);
+    });
+    this.puff = puff;
+    const smoke = new THREE.MeshBasicMaterial({ map: puff, color: 0x14171b, transparent: true, opacity: 0.5, depthWrite: false });
+    this.smoke = Array.from({ length: 12 }, () => this.add(new THREE.PlaneGeometry(1, 1), smoke));
+    const pts = new THREE.BufferGeometry();
+    pts.setAttribute('position', new THREE.BufferAttribute(new Float32Array(40 * 3), 3));
+    this.embers = new THREE.Points(pts, new THREE.PointsMaterial({ color: 0xffa040, size: 0.07, fog: false }));
+    this.embers.frustumCulled = false;
+    this.root.add(this.embers);
+  }
+
+  // The rocket's venting, ready to go
+  buildSteam() {
+    const mat = new THREE.MeshBasicMaterial({ map: this.puff, color: 0xaab6c2, transparent: true, opacity: 0.42, depthWrite: false });
+    this.steam = Array.from({ length: 22 }, () => this.add(new THREE.PlaneGeometry(1, 1), mat));
+    const hot = new THREE.MeshBasicMaterial({ map: this.puff, color: 0xff7a14, transparent: true, opacity: 0.75, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+    this.glow = this.add(new THREE.PlaneGeometry(11, 6), hot, ROCKET.x + 0.3, ROCKET.y + 2.2, ROCKET.z + 11.5);
+  }
+
+  buildRain() {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(DROPS * 6), 3));
+    this.drops = Array.from({ length: DROPS }, () => [Math.random() * 30, Math.random() * 15, Math.random() * 30, 0.8 + Math.random() * 0.5]);
+    this.rain = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: 0xa9bdd0, transparent: true, opacity: 0.34, depthWrite: false }));
+    this.rain.frustumCulled = false;
+    this.root.add(this.rain);
+  }
+
+  // Seven lights, as many as New York has (scenery.js): another number would mean
+  // every material's shader being made again
+  buildLights() {
+    const light = (color, power, far, x, y, z, decay = 1.6) => {
+      const l = new THREE.PointLight(color, power, far, decay);
+      l.position.set(x, y, z);
+      l.layers.enable(1);
+      this.root.add(l);
+      return l;
+    };
+    light(0xffe3b0, 17, 13, -4.2, 2.6, 2);
+    this.dying = light(0xffe3b0, 17, 13, 1.2, 2.6, 2);
+    this.fireLight = light(0xff7a26, 50, 32, 3.8, UP + 2.2, FRONT + 1.6);
+    light(0xfff0d0, 26, 15, DOORS[0], UP + 2.5, FRONT + 1.3);
+    light(0xfff0d0, 26, 15, DOORS[1], UP + 2.5, FRONT + 1.3);
+    light(0x9fc0e0, 60, 42, -9, 9, -20); // (the floodlights, from over the water)
+    light(0xd4e6cf, 20, 12, (WINDOW.x0 + WINDOW.x1) / 2, WINDOW.y0 + 1, FRONT + 2.4);
+  }
+
+  // --- Each frame ------------------------------------------------------------------------
+  update(d, dt, time) {
+    const cam = this.game.camera;
+    const eye = cam.position;
+    // the sea, heaving; the surf breathing in and out
+    const p = this.sea.geometry.attributes.position;
+    if ((this.seaT = (this.seaT ?? 0) - dt) <= 0) {
+      this.seaT = 1 / 15;
+      for (let i = 0; i < p.count; i++) {
+        const x = p.getX(i);
+        const z = p.getZ(i);
+        p.setY(i, 0.34 * Math.sin(x * 0.31 + time * 1.1) + 0.28 * Math.sin(z * 0.37 - time * 0.9 + x * 0.12) + 0.5 * Math.sin((x + z) * 0.07 + time * 0.55));
+      }
+      p.needsUpdate = true;
+      const m = new THREE.Matrix4();
+      this.surf.userData.spots.forEach(([x, z, w, dd], n) => {
+        const k = 1 + 0.09 * Math.sin(time * 0.9 + n * 1.7);
+        m.makeScale(w * k, 1, dd * k).setPosition(x, SEA + 0.45 + 0.35 * Math.sin(time * 0.8 + n), z);
+        this.surf.setMatrixAt(n, m);
+      });
+      this.surf.instanceMatrix.needsUpdate = true;
+    }
+    this.sea.material.map.offset.set(time * 0.012, time * 0.03);
+    this.dome.position.copy(eye);
+    this.dome.material.map.offset.x = time * 0.0011;
+
+    // lightning: a flicker, then thunder after it
+    this.boltT -= dt;
+    if (this.boltT < 0) {
+      this.boltT = 11 + Math.random() * 17;
+      this.boltAt = time;
+      this.game.sound?.sfx?.('thunder', 0.7, 1.2 + Math.random() * 1.6);
+    }
+    const b = time - (this.boltAt ?? -9);
+    const calm = 0.35 + 0.65 * (this.game.motion ?? 1); // (Settings: Camera motion turns flashes down)
+    this.bolt = b < 0.09 ? calm : b < 0.17 ? 0.15 * calm : b < 0.6 ? 0.75 * calm * (1 - (b - 0.17) / 0.43) : 0;
+    this.dome.material.color.setScalar(1 + 1.5 * this.bolt);
+
+    // the fire
+    const beat = Math.floor(time * 11);
+    for (const f of this.flames) {
+      const { h, n } = f.userData;
+      f.material = this.flameMats[(beat + n) % 3];
+      const k = 0.82 + 0.18 * Math.sin(time * 9 + n * 2.4) + 0.1 * Math.sin(time * 23 + n);
+      f.scale.set(h * 0.62, h * k, 1);
+      f.rotation.y = Math.atan2(eye.x - f.position.x, eye.z - f.position.z);
+    }
+    this.fireLight.intensity = 46 + 12 * Math.sin(time * 9.3) * Math.sin(time * 4.1) + 7 * Math.sin(time * 21);
+    this.dying.intensity = Math.sin(time * 0.7) > 0.55 && Math.sin(time * 31) + Math.sin(time * 17) > 0.2 ? 4 : 17;
+    this.smoke.forEach((s, n) => {
+      const t = (time * 0.085 + n / this.smoke.length) % 1;
+      const wide = 2.5 + 8 * t;
+      s.position.set(3.6 + Math.sin(n * 2.3) * 1.6 + t * 9, HOLE.top - 1.2 + 15 * t, FRONT + 0.7 - t * 5);
+      s.scale.set(wide * Math.min(1, t * 6), wide * Math.min(1, t * 6) * (1 - Math.max(0, t - 0.75) * 4), 1);
+      s.quaternion.copy(cam.quaternion);
+    });
+    const e = this.embers.geometry.attributes.position;
+    for (let i = 0; i < e.count; i++) {
+      const t = (time * (0.22 + (i % 5) * 0.05) + i * 0.618) % 1;
+      e.setXYZ(i, 0.8 + ((i * 1.37) % 6.2) + 3.2 * t + 0.4 * Math.sin(time * 3 + i), UP + 0.6 + 8.5 * t, FRONT - 1 + 3 * t);
+    }
+    e.needsUpdate = true;
+
+    // the rocket's steam rolls out from under it
+    this.steam.forEach((s, n) => {
+      const t = (time * 0.07 + n / this.steam.length) % 1;
+      const a = n * 2.4;
+      const wide = 4 + 11 * t;
+      s.position.set(ROCKET.x + Math.cos(a) * (3 + 13 * t), ROCKET.y + 1.5 + 6 * t * t, ROCKET.z + 6 + Math.sin(a) * 6 * t);
+      s.scale.setScalar(wide * Math.min(1, t * 5) * Math.min(1, (1 - t) * 4));
+      s.quaternion.copy(cam.quaternion);
+    });
+    this.glow.material.opacity = 0.6 + 0.16 * Math.sin(time * 13) * Math.sin(time * 5.3);
+    this.beacon.visible = time % 1.6 < 0.8;
+
+    // the rain, all round you, and not in the train
+    const r = this.rain.geometry.attributes.position.array;
+    const long = 0.5;
+    this.drops.forEach((q, n) => {
+      q[1] -= FALL * q[3] * dt;
+      if (q[1] < 0) q[1] += 15;
+      const x = eye.x - 15 + ((((q[0] + (15 - q[1]) * WIND - eye.x) % 30) + 30) % 30);
+      const z = eye.z - 15 + ((((q[2] - eye.z) % 30) + 30) % 30);
+      const y = eye.y - 5 + q[1];
+      const dry = y < CAR.h + 0.6 && y > -0.6 && x > CAR.x0 && x < CAR.x1 && z > CAR.z0 - 0.15 && z < CAR.z1 + 0.1;
+      const o = n * 6;
+      r[o] = x;
+      r[o + 1] = dry ? -99 : y;
+      r[o + 2] = z;
+      r[o + 3] = x - long * WIND;
+      r[o + 4] = dry ? -99 : y + long;
+      r[o + 5] = z;
+    });
+    this.rain.geometry.attributes.position.needsUpdate = true;
+
+    // the speakerphone's light: on, and blinking while he talks
+    const talking = this.game.hud?.speaker === 'Dr Quench';
+    this.phoneLight.material.color.setRGB(talking && time % 0.5 > 0.25 ? 0.25 : 1, 0.12, 0.08);
+    // and the blob: it never quite keeps still, and faces you
+    const Q = this.quench;
+    Q.position.x = WINDOW.x0 + 3.5 + 0.35 * Math.sin(time * 0.35);
+    Q.scale.set(1 + 0.03 * Math.sin(time * 1.7), 1 - 0.03 * Math.sin(time * 1.7), 1);
+    Q.rotation.z = 0.05 * Math.sin(time * 0.9);
+  }
+}

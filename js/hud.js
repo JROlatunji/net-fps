@@ -259,10 +259,14 @@ export class Hud {
     this.$subWho.textContent = who;
     this.$subWho.classList.toggle('other', other);
     this.$subText.textContent = text;
+    this.speaker = other ? who.slice(0, -1) : 'Grace'; // (whose line's up: lab.js)
     this.$sub.classList.remove('hidden');
     this.subGrace = !other;
     clearTimeout(this.subTimer);
-    this.subTimer = setTimeout(() => this.$sub.classList.add('hidden'), ms);
+    this.subTimer = setTimeout(() => {
+      this.speaker = null;
+      this.$sub.classList.add('hidden');
+    }, ms);
   }
 
   // Grace on the phone: her portrait for the mood in a small panel (top

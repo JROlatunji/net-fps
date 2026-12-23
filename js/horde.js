@@ -32,6 +32,7 @@ export const BOSS = 9;
 export const DUMMY = 10;
 export const BURNT = 11; // (the random city's: it only moves while nobody's looking at it)
 export const FRANKEN = 13; // Shub-Dogoth (it was the Franken-Mass until Dec 22; the code still says franken and mass)
+export const INTERN = 14; // level 2's crowd: what's left of a lab assistant
 export const SAUCE_PULL = 12; // m: in Shub-Dogoth's fight, a Sauced player draws Franks from this close
 export const KINDS = [
   { name: 'Frank', hp: 100, run: 6, reach: 1.2, dmg: 8, windup: 0.45, radius: 0.32, height: 1.8 },
@@ -52,6 +53,8 @@ export const KINDS = [
   null, // (the Mustard Frank)
   // the mini-boss at the Canal Street gate: eats hotdogs (never players), +150 each
   { name: 'Shub-Dogoth', hp: 850, run: 2.2, reach: 4.5, dmg: 25, windup: 0.7, radius: 1.1, height: 3.2, boss: true },
+  // (as a Frank, a bit longer in the arm. NOT approved)
+  { name: 'Intern', hp: 100, run: 5.5, reach: 1.4, dmg: 8, windup: 0.5, radius: 0.32, height: 2 },
 ];
 // In the random city they're quicker and nastier (Jamal, Dec 23: "scarier, faster
 // and more aggressive"; every number Claude's, NOT approved). You sprint at 8.5

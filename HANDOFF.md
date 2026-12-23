@@ -39,9 +39,9 @@ I promised to check first before publishing anything bigger. Level 2 is bigger.
 
 ## Level 2: the lab
 
-**The plan is `docs/level-2.md`**, with diagrams. It marks what he's agreed to and what's only suggested. He said to
-plan it, not build it: **don't start building until he says so.** When he does, the first job is the chemistry lab in
-grey boxes, to find out if passing things is fun.
+**The plan is `docs/level-2.md`**, with diagrams. It marks what he's agreed to and what's only suggested. He's having it
+built a part at a time, and wants each one right before the next. **Built so far: the arrival** (his call, Dec 23: off the train and up
+to the lab's doors, nothing inside), at `?level=2` only: nothing in Level 1 leads there yet. **Don't start on the inside until he says so.**
 
 In short: his old lab has been wrecked by the monsters of Dr Quench, who wasn't invited to the wedding and is holding his
 own. Four rooms, one raid-style trick each, then the bride: the space magnet is her ring and its power supply is her heart.
@@ -57,10 +57,10 @@ level. While it's up, New York is thrown out of memory and Level 2 loads; "Keep 
 Today New York's meshes are let go of there (`Game.ride` in `js/game.js`), but the title screen's street
 (about 15 MB, `this.block`), the textures and the models aren't, and nothing loads.
 
-**What it'll need in the code:** `js/level1.js` is the only level, and the sim, paths, drawing
-and stages all read it. `setMap`/`growCity` there show how to swap the world for another on every
-machine at once; the stage list, checkpoints and sections are in the same file, what happens in
-each stage is `STAGE_STEP` in `js/director.js`. The host's city number travels in the snapshot (`d.map`).
+**How it's built:** its own map, not part of New York's. `js/level2.js` is the layout as plain numbers (map number `LAB`, -2);
+`setMap(LAB)` in `js/level1.js` clears New York out and lays it down, on every machine at once (the number travels in the snapshot,
+`d.map`). `js/lab.js` draws it, in place of `Scenery`. What happens is `STAGE_STEP.lab` in `js/director.js`. `scripts/test-lab.mjs`
+walks it. The boxes in `level2.js` are only what's solid; what's drawn is in `lab.js`, so move both.
 
 **How he works on story:** give people a reason for what they do, and don't have anyone surprised by something they
 already know. Don't look things up about his old workplace: all that matters is that he used to work there.

@@ -1,6 +1,6 @@
 # Level 2: The Lab
 
-The plan for the second level, as agreed with Jamal on Dec 23, 2026. **Nothing's built yet.**
+The plan for the second level, as agreed with Jamal on Dec 23, 2026. **Only the arrival's built** (`?level=2`), up to the lab's doors.
 
 What he's asked for or agreed to is stated plainly. **Everything marked 🔸 is Claude's suggestion and hasn't been approved**, and so is every number, until it's been played.
 
@@ -64,7 +64,7 @@ He talks to you through the **speakerphones** on the walls, so his voice is thin
 
 ## Everyone else
 
-> **Grace, as you arrive:** “Okay, this is the place. Get the space magnet and its power supply, and we can go and get the cake.”
+> **Grace, as you arrive:** “Jamal, our cake’s still in orbit. We need a space magnet to pull it back, so pick one up from your old work, then get on the rocket!” (In the game. She hasn't mentioned the power supply yet: that has to come up before the bride.)
 
 > **After his line in Quarantine:**
 >

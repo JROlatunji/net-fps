@@ -31,6 +31,8 @@ import {
 } from './horde.js';
 import { clearLine, gateOn, setGates, rayWall, rollTo, snug } from './geo.js';
 import { Scenery } from './scenery.js';
+import { LAB, CAR as LAB_CAR } from './level2.js';
+import { LAB_AIR, LAB_SKY, Lab } from './lab.js';
 import { DEATH, EMERGE } from './director.js';
 import { LINES, START2 } from './grace.js';
 import { DRINKING, WHY } from './drinks.js';
@@ -57,7 +59,7 @@ const _airOut = new THREE.Color(AIR_OUT[0]);
 const SKY = { on: 1.6, out: 1.25 };
 const HITSTOP = 0.075; // s, on this player's screen only (the shared sim keeps going)
 const MAX_DOGS = 256; // (of each kind)
-const DOG_KINDS = 14; // Frank … the Chili Dogfather, the practice dummy and Shub-Dogoth
+const DOG_KINDS = 15; // Frank … the Chili Dogfather, the practice dummy and Shub-Dogoth, level 2's Intern
 const MAX_CHUNKS = 600;
 const CONFETTI_COLORS = ['#f4efe4', '#f2c6cf', '#d9b547', '#7ad1e8', '#d94a7a'];
 // The hotdog kinds drawn with the Wedding Roster models (cast.js), by kind
@@ -74,6 +76,7 @@ const DOG_MODELS = {
   9: { id: 'dogfather' },
   11: { id: 'frank', burnt: true }, // (a Frank left on the grill: BURNT)
   13: { id: 'franken' },
+  14: { id: 'intern' },
 };
 // The Wedding Roster hotdogs (cast.js, Dec 19). For each: its clips (walk,
 // attack, and a wind-up, a hold or an event's clip where it has one), where
@@ -86,6 +89,8 @@ const DOG_MODELS = {
 const FEET = ['Foot.L', 'Foot.R'];
 const CAST_DOGS = {
   frank: { walk: 'Walk', attack: 'Claw', hands: ['Hand.L', 'Hand.R'], feet: FEET },
+  // (level 2's Intern: runs when it's after you, and falls down dead)
+  intern: { walk: 'Walk', sprint: 'Run', attack: 'Claw', hands: ['HighHand.L', 'HighHand.R'], death: 'Death', flinch: 'Hit', feet: FEET },
   bruiser: { walk: 'Walk', attack: 'OverheadSlam', hit: 1.0, feet: FEET },
   corndog: { walk: 'Walk', attack: 'Thrust', hit: 0.5, clang: 'Block', feet: FEET },
   // winds up with its Windup loop; once it has someone, the CastReel from the
@@ -110,7 +115,7 @@ const CAST_DOGS = {
   },
 };
 const CAST_MAX_RATE = 3; // a walk plays at most this fast; past it the feet slide
-const LOOPED = new Set(['idle', 'walk', 'wind', 'hold', 'run', 'beg', 'sick', 'stalk']);
+const LOOPED = new Set(['idle', 'walk', 'sprint', 'wind', 'hold', 'run', 'beg', 'sick', 'stalk']);
 const _world = new THREE.Matrix4();
 // What a teammate's Wedding Roster figure plays for each of the game's moves
 // (combat.js: everyone has the same kit, so each character's closest clip).
@@ -175,7 +180,7 @@ const CAM = {
 };
 // a footfall's sound by the ground underfoot (level1.js GROUNDS; off them, on a
 // box: a roof, the stairs, a train's floor)
-const STEP_SOUND = { floorboards: 'wood', deck: 'wood', track: 'metal', roof: 'hard' };
+const STEP_SOUND = { floorboards: 'wood', deck: 'wood', track: 'metal', grating: 'metal', roof: 'hard' };
 const INDOORS = new Set(['floorboards', 'shopfloor']); // (a ceiling overhead: more echo)
 // A walking hotdog's walk clip runs as fast as its feet need for the ground it
 // really covers, so feet don't skate (docs/GAME.md, "The hero slides"; see
@@ -556,6 +561,7 @@ export class Game {
   // The map's another one (level1.js setMap: a random city, or back to the block): draw that
   remap() {
     if (this.mapN === MAP.n) return;
+    document.getElementById('hud-kills-label').textContent = MAP.seed === LAB ? 'Monsters down' : 'Hotdogs down';
     this.mapN = MAP.n;
     if (this.scenery === this.block.scenery) this.scenery.root.visible = this.city.visible = false;
     else {
@@ -563,7 +569,11 @@ export class Game {
       this.city.removeFromParent();
       this.city.traverse((o) => o.isMesh && (o.geometry.dispose(), o.isInstancedMesh && o.dispose()));
     }
-    if (MAP.seed) {
+    if (MAP.seed === LAB) {
+      this.scenery = new Lab(this); // (level 2: its own map, lab.js)
+      this.city = new THREE.Group();
+      this.scene.add(this.city);
+    } else if (MAP.seed) {
       this.scenery = new Scenery(this);
       this.city = buildBlock(this.scene);
     } else {
@@ -656,12 +666,13 @@ export class Game {
     const crowd = new CastCrowd(a, n, (o) => this.lambert(o), this.scene);
     crowd.tint = tint;
     const clips = { idle: bakeClip(a, 'Idle') };
-    for (const k of ['walk', 'attack', 'wind', 'hold', 'clang', 'summon', 'burst', 'spit', 'devour', 'flinch', 'rear', 'vomit', 'run', 'beg', 'gag', 'sick', 'rise', 'cake', 'dying', 'sour', 'stalk', 'gloat']) if (spec[k]) clips[k] = bakeClip(a, spec[k]);
+    for (const k of ['walk', 'attack', 'wind', 'hold', 'clang', 'summon', 'burst', 'spit', 'devour', 'flinch', 'rear', 'vomit', 'run', 'beg', 'gag', 'sick', 'rise', 'cake', 'dying', 'sour', 'stalk', 'gloat', 'sprint', 'death']) if (spec[k]) clips[k] = bakeClip(a, spec[k]);
     const size = spec.height ? spec.height / a.height : 1;
     const walkSpeed = groundSpeed(clips.walk, spec.feet) * size;
+    const sprintSpeed = clips.sprint ? groundSpeed(clips.sprint, spec.feet) * size : 0;
     const hit = spec.hit ?? (spec.hands ? reachTime(clips.attack, spec.hands) : null);
     const shadow = KINDS[kind] ? KINDS[kind].radius / 0.32 : 1;
-    return { cast: { crowd, spec, clips, size, walkSpeed, hit }, scale: Math.min(2.5, shadow), max: n };
+    return { cast: { crowd, spec, clips, size, walkSpeed, sprintSpeed, hit }, scale: Math.min(2.5, shadow), max: n };
   }
 
   // The horde from a snapshot's packed array (see horde.js packHorde)
@@ -873,6 +884,12 @@ export class Game {
           c.progress = t;
           lift = Math.min(0.9, c.travel * 0.18) * 4 * t * (1 - t);
         }
+        const dead = kind.cast.clips.death;
+        if (dead) {
+          this.placeCast(kind, counts[c.kind]++, dead, frameAt(dead, c.t, false), c.x, c.y + lift - sink, c.z, c.yaw, 0, 0, c.flash);
+          if (sink === 0) shadows = this.dogShadow(shadows, kind, c.x, c.y, c.z);
+          continue;
+        }
         const fall = Math.min(1, c.t / 0.45) ** 2;
         const quad = kind.cast.spec.quad;
         this.placeCast(
@@ -991,6 +1008,10 @@ export class Game {
       d.mode = mode;
       if (!mode) clip = 'idle';
       else rate = Math.min(CAST_MAX_RATE, gs / c.walkSpeed) * mode;
+      if (mode > 0 && c.clips.sprint && st === CHASING && gs > 2.6) {
+        clip = 'sprint';
+        rate = Math.min(CAST_MAX_RATE, gs / c.sprintSpeed);
+      }
     } else d.mode = undefined;
     // the blow lands when the sim's does: the wind-up is paced to it, and a
     // wiener dog's pounce to its landing
@@ -3339,7 +3360,8 @@ export class Game {
     const ease = 1 - Math.exp(-dt * 1.5);
     a.out += (out - a.out) * (out ? 1 - Math.exp(-dt * 4) : ease);
     const city = MAP.seed && d.sec === 1;
-    const [c, near, far] = city ? CITY_AIR : AIR[d.sec] ?? AIR[0];
+    const lab = MAP.seed === LAB;
+    const [c, near, far] = lab ? LAB_AIR : city ? CITY_AIR : AIR[d.sec] ?? AIR[0];
     this._airC.set(c).lerp(_airOut, d.sec <= 1 ? a.out : 0);
     a.c.lerp(this._airC, ease);
     a.near += ((d.sec <= 1 ? near + (AIR_OUT[1] - near) * a.out : near) - a.near) * ease;
@@ -3348,11 +3370,15 @@ export class Game {
     this.scene.background.copy(a.c);
     this.scene.fog.near = a.near;
     this.city.visible = d.sec <= 1 && !this.gone;
-    this.esb.visible = !this.city.visible;
+    this.esb.visible = !this.city.visible && !lab;
     this.scene.fog.far = this.city.visible ? a.far + 43 : a.far;
     a.city = (a.city ?? 0) + ((city ? 1 : 0) - (a.city ?? 0)) * ease;
     this.moon.intensity = lerp(MOON.on + (MOON.out - MOON.on) * a.out, CITY_SKY.moon, a.city);
     this.sky.intensity = lerp(SKY.on + (SKY.out - SKY.on) * a.out, CITY_SKY.sky, a.city);
+    if (lab) {
+      this.moon.intensity = LAB_SKY.moon + 2.2 * this.scenery.bolt;
+      this.sky.intensity = LAB_SKY.sky + 2.2 * this.scenery.bolt;
+    }
     // the flash light and the screen flash
     if (this.flashFade > 0) {
       this.flashFade = Math.max(0, this.flashFade - dt / this.flashLife);
@@ -3488,7 +3514,8 @@ export class Game {
     const s = this.sound;
     s.listen(this.pos.x, this.pos.z, this.yaw);
     if (!d) return;
-    const under = d.sec !== 3 && (this.pos.y < -0.5 || INDOORS.has(this.groundHere()));
+    if (d.sec === 6) s.weather();
+    const under = d.sec === 6 ? this.pos.z > LAB_CAR.z0 : d.sec !== 3 && (this.pos.y < -0.5 || INDOORS.has(this.groundHere()));
     s.setScene(d.sec, under, this.scenery.powerOut(d));
     let near = 0;
     let x = 0;

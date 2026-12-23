@@ -15,6 +15,7 @@ import { CAPACITY, tierCount } from './team.js';
 
 import { profiles } from './party.js';
 import { BOTTLES, CHECKPOINTS, GATE_NAMES, MAP, PICKUPS, PLAYER_START, SOLID, TEST_SPOT, setMap } from './level1.js';
+import { LAB, LAB_CP, SEA } from './level2.js';
 import { boxes, eachBox, groundBase, setGates } from './geo.js';
 import { syncGates } from './nav.js';
 import { KINDS, BOMBER, MASS, MAX_HORDE, clearHorde, createHorde, damageHotdog, FRANK, packHorde, stepHorde } from './horde.js';
@@ -212,6 +213,7 @@ function random(seed) {
 // opts.map: which map (level1.js setMap): 0 the one laid out by hand, else a random city's number
 export function createWorld({ seed = 1, hordeTarget = 0, startCp = -1, readable = false, map = 0 } = {}) {
   setMap(map);
+  if (map === LAB) startCp = LAB_CP;
   const world = {
     time: 0,
     rand: random(seed),
@@ -246,7 +248,7 @@ export function createWorld({ seed = 1, hordeTarget = 0, startCp = -1, readable 
 // A spot for the nth player at a checkpoint: side by side across its facing
 function spot(at, n) {
   const side = [0, 1.2, -1.2, 2.1, -2.1, 0.6, -0.6, -1.65][n % 8];
-  const back = Math.floor(n / 8) * (at === CHECKPOINTS[2] ? 0.5 : 1.2);
+  const back = Math.floor(n / 8) * (at.row ?? (at === CHECKPOINTS[2] ? 0.5 : 1.2));
   const x = at.x + Math.cos(at.yaw ?? 0) * side + Math.sin(at.yaw ?? 0) * back;
   const z = at.z - Math.sin(at.yaw ?? 0) * side + Math.cos(at.yaw ?? 0) * back;
   // (not inside a wreck: the nearest clear spot to it)
@@ -625,7 +627,7 @@ function stepPlayers(world, dt) {
       if (c.down) continue;
     }
     // into the water (or out of the world): back to the checkpoint, a little hurt
-    if (m.y < -2.5 && ((m.x > 300 && groundBase(m.x,m.z) < -3.5) || m.y < -12)) {
+    if (m.y < -2.5 && ((m.x > 300 && groundBase(m.x,m.z) < -3.5) || m.y < (MAP.seed === LAB ? SEA - 0.8 : -12))) {
       const at = CHECKPOINTS[world.checkpoint];
       Object.assign(m, spawnState(at.x, at.z, at.y ?? 0, at.yaw ?? 0));
       world.events.push({ k: 'splash', p: p.id });
@@ -758,6 +760,7 @@ export function worldEntities(world, ids = null) {
 // same world through the same functions. The world ticks at the host's
 // netcode rate, timed by the inputs, so pausing (no inputs) pauses it.
 export function localSession({ explore = false, name = 'Groom', hordeTarget = 0, seed = 1, startCp = -1, readable = false, char = null, map = 0 } = {}) {
+  if (map === LAB) startCp = LAB_CP;
   const world = createWorld({ seed, hordeTarget: explore ? 0 : hordeTarget, startCp: explore ? 1 : startCp, readable, map });
   if (explore) Object.assign(world.dir, { explore: true, teleport: -1, wait: -1, esb: 1 });
   const myId = 'solo';

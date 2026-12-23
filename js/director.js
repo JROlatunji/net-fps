@@ -61,19 +61,20 @@ import {
 } from './level1.js';
 import { KIT } from './combat.js';
 import {
-  BOMBER, BOSS, BRUISER, BURNT, CHASING, DUMMY, FRANK, FRANKEN, KINDS, LASSO, MASS, SHIELD, WIENER,
+  BOMBER, BOSS, BRUISER, BURNT, CHASING, DUMMY, FRANK, FRANKEN, INTERN, KINDS, LASSO, MASS, SHIELD, WIENER,
   clearHorde, damageHotdog, removeHotdog, spawnHotdog,
 } from './horde.js';
 import { FRANKEN_MOVES, enough, newMass, resetSpecials } from './specials.js';
 import { DRINKING, drink } from './drinks.js';
 import { JOB_LINES, RIGHT_NOW, lineTime, saysHotdog } from './grace.js';
 import { clearLine, eachBox, solidAt } from './geo.js';
+import { DOORS as LAB_DOORS, FRONT as LAB_FRONT, UP as LAB_UP, WANDER, wanderers } from './level2.js';
 
 // the walk-up's front wall is at z 44.15: out of the building is north of this
 const OUT_FRONT = 44.0;
 const STRAGGLERS = 15; // s the intro waits for the rest once half the party's at the cart (Claude's number, NOT approved)
 const WALK1_READ = 2.6; // s "There he is" stays up before the intro starts
-const CP_OF = { start: 0, block: 1, breaker: 2, canal: 3, subway: 4, hold: 5, ferry: 6, island: 7, boss: 8, franken: 9 };
+const CP_OF = { start: 0, block: 1, breaker: 2, canal: 3, subway: 4, hold: 5, ferry: 6, island: 7, boss: 8, franken: 9, lab: 10 };
 // the safe room each section starts in (the block's only after a wipe: the first time, it starts at the cart)
 const ROOM_OF = { start: 0, block: 1, canal: 2, subway: 3, ferry: 4, island: 5 };
 // the walk-up's front door stays open while you're out on the block
@@ -84,6 +85,7 @@ const GATES = {
   block: [0, 0, 1, 0], franken: [0, 1, 1, 0], leave: [0, 0, 1, 0], demo: [0, 0, 1, 0], breaker: [0, 0, 1, 0], canal: [0, 0, 1, 0],
   subway: [0, 0, 0, 0], hold: [0, 0, 0, 0], train: [0, 0, 0, 1],
   ferry: [0, 0, 0, 1], island: [0, 0, 0, 1], boss: [0, 0, 0, 1], done: [0, 0, 0, 1],
+  lab: [0, 0, 0, 0],
 };
 const SPECIALS = {
   block: [BOMBER, WIENER], breaker: [BOMBER, WIENER],
@@ -465,6 +467,7 @@ function enter(world, stage, { restart = false, quiet = false, room = -1, from =
       for (const [x, z] of EMERGE.dogs) spawnHotdog(world.horde, FRANK, { kind: 'walk', x: FRANKEN_START.x + x, y: 0, z: FRANKEN_START.z + z, spread: 0 }, true, world.rand);
     }
   }
+  if (stage === 'lab') d.met = false; // (its Interns, once everyone's in: STAGE_STEP.lab)
   if (stage === 'hold') d.timer = 90;
   if (stage === 'boss') {
     const i = spawnHotdog(
@@ -795,6 +798,17 @@ export function stepDirector(world, dt) {
 const near = (p, at, r, dy = 1.5) => Math.hypot(p.m.x - at.x, p.m.z - at.z) <= r && Math.abs(p.m.y - at.y) <= dy;
 
 const STAGE_STEP = {
+  // Level 2 (level2.js): off the train and up to the lab's doors. Grace says what
+  // you're there for, then Dr Quench sees you, over the speakerphone.
+  lab(w, d, dt, standing) {
+    if (!d.met && d.t > 0.5) {
+      d.met = true;
+      const n = wanderers(w.players.size);
+      for (const [x, z, y] of WANDER.slice(0, n)) spawnHotdog(w.horde, INTERN, { kind: 'walk', x, y, z, spread: 0.6 }, false, w.rand);
+    }
+    if (d.t > 1.5) tell(w, 'lab1');
+    if (d.t > 2 && (d.t > 14 || standing.some((p) => p.m.z < -8))) tell(w, 'lab2');
+  },
   // The cake's in orbit: along to the subway, down the stairs and onto the train.
   // It goes once everyone's aboard, or METRO.board s after the first of you is;
   // anyone still outside is brought along. Then it's dark, and the scorecard.
@@ -1852,6 +1866,8 @@ function goalOf(world) {
       const at = CHECKPOINTS[ROOMS[d.room].cp];
       return [at.x, at.y, at.z];
     }
+    case 'lab':
+      return [LAB_DOORS[0], LAB_UP, LAB_FRONT + 0.8];
     case 'subway':
       return [-163.5, -6, -73];
     case 'leave': {

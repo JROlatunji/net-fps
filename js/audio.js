@@ -9,7 +9,7 @@
 //
 // Where a sound is: one with a place is quieter, duller and more echoey the
 // further off it is, and comes from its side. Your own are in your head.
-import { MASS, FRANK, BRUISER, SHIELD, LASSO, WIENER, BOMBER, BOSS, BURNT, DUMMY, FRANKEN } from './horde.js';
+import { MASS, FRANK, BRUISER, SHIELD, LASSO, WIENER, BOMBER, BOSS, BURNT, DUMMY, FRANKEN, INTERN } from './horde.js';
 
 const PACK = 'audio/sounds.bin';
 const OTHERS = 0.55; // somebody else's blows, next to yours
@@ -40,6 +40,7 @@ export const SPECIALS = { manager: 'glare', crasher: 'grenade', photo: 'trap', d
 const THROATS = {
   [FRANK]: ['frankGo', 'frankDie', 'frankIdle'], [BRUISER]: ['bruiserGo', 'bruiserDie', 'bruiserIdle'], [SHIELD]: ['cornGo', 'cornDie', 'cornIdle'],
   [LASSO]: ['lassoGo', 'lassoDie', 'lassoIdle'], [WIENER]: ['wienerGo', 'wienerDie', 'wienerIdle'], [BOMBER]: ['', '', 'bomberIdle'], [BURNT]: ['bruiserGo', 'bruiserDie', ''], [BOSS]: ['fatherGo', 'fatherDie', ''],
+  [INTERN]: ['bruiserGo', 'bruiserDie', 'bruiserIdle'], // (borrowed, till it has its own)
 };
 
 // What everything that happens sounds like. s: the sounds, s.sfx(name, level, delay);
@@ -620,6 +621,49 @@ export class Sound {
     this.place(null);
   }
 
+  // Level 2's weather, made here (noise): the rain, a loop, and thunder a way off.
+  // (Made by Claude, who can't hear it: levels NOT approved)
+  weather() {
+    if (!this.ctx || this.takes.has('rain')) return;
+    const rate = this.ctx.sampleRate;
+    const make = (s, fill) => {
+      const b = this.ctx.createBuffer(1, Math.round(s * rate), rate);
+      fill(b.getChannelData(0));
+      return b;
+    };
+    const rain = make(3, (a) => {
+      let low = 0;
+      let drip = 0;
+      const n = a.length;
+      for (let i = 0; i < n; i++) {
+        const w = Math.random() * 2 - 1;
+        low += (w - low) * 0.22;
+        if (Math.random() < 0.0009) drip = 0.5 + Math.random() * 0.5;
+        drip *= 0.992;
+        a[i] = low * 0.55 + (w - low) * 0.1 + drip * w * 0.18;
+      }
+      // (its end runs into its start)
+      const x = Math.round(rate * 0.25);
+      for (let i = 0; i < x; i++) a[i] = a[i] * (i / x) + a[n - x + i] * (1 - i / x);
+      a.fill(0, n - x);
+    });
+    // (the faded tail's cut off, so the loop has no gap)
+    const cut = this.ctx.createBuffer(1, rain.length - Math.round(rate * 0.25), rate);
+    cut.getChannelData(0).set(rain.getChannelData(0).subarray(0, cut.length));
+    this.takes.set('rain', [[cut, 0.16]]);
+    this.takes.set('thunder', [0, 1].map((k) => [make(4.5, (a) => {
+      let low = 0;
+      let deep = 0;
+      for (let i = 0; i < a.length; i++) {
+        const t = i / rate;
+        low += (Math.random() * 2 - 1 - low) * 0.035;
+        deep += (low - deep) * 0.06;
+        const roll = Math.exp(-t * 0.95) * (0.7 + 0.3 * Math.sin(t * (7 + 3 * k)) * Math.sin(t * 2.3 + k));
+        a[i] = Math.min(1, t / 0.12) * roll * (deep * 9 + low * 1.6);
+      }
+    }), 0.8]));
+  }
+
   // Where you are (each frame): sec, under (a cellar, a shop, a stairwell), out (the power's off)
   setScene(sec, under, out) {
     if (!this.ctx) return;
@@ -629,6 +673,7 @@ export class Sound {
     this.loop('indoors', under && !out ? 1 : 0);
     this.loop('subway', sec === 3 ? 1 : 0);
     this.loop('harbour', sec >= 4 ? 1 : 0);
+    this.loop('rain', sec === 6 ? (under ? 0.6 : 1) : 0);
     // somewhere in the city, now and then
     const t = this.ctx.currentTime;
     if (sec <= 2 && t > this.nextFar) {

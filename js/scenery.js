@@ -82,7 +82,7 @@ function flicker(time, seed) {
 }
 
 // A box from (min, max), its texture laid on in world units (s metres a tile)
-function worldBox(min, max, s = 2) {
+export function worldBox(min, max, s = 2) {
   const w = max.x - min.x;
   const h = max.y - min.y;
   const d = max.z - min.z;
@@ -103,7 +103,7 @@ function worldBox(min, max, s = 2) {
 }
 
 // Merge geometries (position, normal, uv; non-indexed) into one
-function merge(list) {
+export function merge(list) {
   const out = { position: [], normal: [], uv: [] };
   for (const src of list) {
     const g = src.index ? src.toNonIndexed() : src;

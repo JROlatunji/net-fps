@@ -83,6 +83,9 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   space5: ['Grace', 'Jamal, get to the subway! Our cake’s in orbit and that rocket won’t wait!', 'panicked'], // and every 30 s till somebody goes down
   space6: ['Grace', 'That’s the one! Hop on, it goes straight to the launch pad.', 'relieved'], // the first of you on the platform
   space7: ['Grace', 'We’re nearly ready for launch! Everybody on the train!', 'determined'], // some of you are aboard, and not the rest
+  // level 2 (docs/level-2.md; drafts, not recorded): off the train at the lab
+  lab1: ['Grace', 'Jamal, our cake’s still in orbit. We need a space magnet to pull it back, so pick one up from your old work, then get on the rocket!', 'determined'],
+  lab2: ['Dr Quench', 'Jamal? Is that you? You’re wearing a suit. You’re all dressed up. It’s today, isn’t it? The wedding.'],
   // Canal St
   canal1: ['Grace', 'Push the cake along Canal Street. Watch the market roof.', 'determined'],
   roof1: ['Grace', 'What was that noise?! A giant on the market roof. Take him down!', 'shocked'],

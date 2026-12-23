@@ -55,6 +55,8 @@ export const CAST_FILES = {
   cartguy: 'CartGuy',
   hotdogcart: 'HotdogCart',
   cake: 'WeddingCake',
+  // level 2's (models/level-2)
+  intern: '../level-2/Intern',
 };
 
 // The playable characters' ids (as ui.js, net.js and p2p.js know them)

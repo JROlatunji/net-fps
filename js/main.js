@@ -5,6 +5,7 @@ import { Hud } from './hud.js';
 import { Sound } from './audio.js';
 import { UI, showBots } from './ui.js';
 import { MAX_BOTS } from './bot.js';
+import { LAB } from './level2.js';
 import { toast } from './toast.js';
 import { NetDebug } from './netdebug.js';
 import { IS_TOUCH, TouchControls } from './touch.js';
@@ -14,6 +15,7 @@ import { IS_TOUCH, TouchControls } from './touch.js';
 //   ?bot=1      start solo at once with the test bot playing (js/bot.js)
 //   ?horde=250  keep that many hotdogs alive (the frame-rate test)
 //   ?cp=3       start solo at checkpoint 3 (0 the apartment … 8 before the boss, 9 Shub-Dogoth; for playtesting)
+//   ?level=2    level 2, as far as it's built: solo, hosted, or watched
 //   ?cp=9&sauced  Shub-Dogoth, with you Sauced (else your bot teammates are first)
 const params = new URLSearchParams(location.search);
 const BOT = params.has('bot');
@@ -23,7 +25,8 @@ const HORDE = Number(params.get('horde')) || 0;
 const READABLE = params.get('readable') === '1';
 // which city: a new one each game (level1.js setMap). ?map=7 for that one, ?map=0 the block laid out by hand
 // (the test bot, the frame-rate test and the checkpoints past the fight are on the block, unless told)
-const pickMap = () => (params.has('map') ? Math.max(0, Math.floor(Number(params.get('map')) || 0)) : BOT || HORDE || (CP >= 2 && CP < 9) ? 0 : 1 + Math.floor(Math.random() * 1e6));
+// (?level=2: the lab, being built: level2.js)
+const pickMap = () => (params.get('level') === '2' ? LAB : params.has('map') ? Math.max(0, Math.floor(Number(params.get('map')) || 0)) : BOT || HORDE || (CP >= 2 && CP < 9) ? 0 : 1 + Math.floor(Math.random() * 1e6));
 const CP = params.has('cp') ? Math.max(0, Math.min(9, Number(params.get('cp')) || 0)) : -1;
 
 const SETTINGS_KEY = 'net-shooter-settings';
