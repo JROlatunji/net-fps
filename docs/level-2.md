@@ -64,7 +64,7 @@ He talks to you through the **speakerphones** on the walls, so his voice is thin
 
 ## Everyone else
 
-> **Grace, as you arrive:** “Jamal, our cake’s still in orbit. We need a space magnet to pull it back, so pick one up from your old work, then get on the rocket!” (In the game. She hasn't mentioned the power supply yet: that has to come up before the bride.)
+> **Grace, as you arrive:** “We need a space magnet to rescue our cake in orbit. Pick one up from your old workplace, then get to the rocket!” (In the game. She hasn't mentioned the power supply yet: that has to come up before the bride.)
 
 > **After his line in Quarantine:**
 >
