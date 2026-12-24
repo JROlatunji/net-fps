@@ -169,7 +169,9 @@ export function decorate(lab) {
   // hall, so nothing before then may show or say it)
   const M = (DOORS[0] + DOORS[1]) / 2;
   const { w: sw, h: sh, z: sz } = WELCOME;
-  const said = canvasSign(384, Math.round((384 * sh) / sw), (g, W, H) => {
+  // (the picture's the Groom's. It's how Dr Quench sees her)
+  const img = new Image();
+  const words = (g, W, H) => {
     g.fillStyle = '#f7f5f0';
     g.fillRect(0, 0, W, H);
     g.fillStyle = 'rgba(120,112,100,0.10)';
@@ -185,19 +187,25 @@ export function decorate(lab) {
         x += g.measureText(c).width + gap;
       }
     };
+    // the two of them, and the words under it
+    if (img.complete && img.width) g.drawImage(img, 0, 0, W, W * (361 / 384));
     const serif = 'Georgia, "Times New Roman", "Noto Serif", serif';
-    line('WELCOME TO', H * 0.16, `900 31px Arial, sans-serif`, 3);
-    line('THE WEDDING OF', H * 0.215, `900 31px Arial, sans-serif`, 3);
-    line('DR QUENCH', H * 0.4, `700 61px ${serif}`, 1);
+    line('WELCOME TO THE WEDDING OF', H * 0.605, '900 20px Arial, sans-serif', 0.5);
+    line('DR QUENCH', H * 0.71, `700 61px ${serif}`, 1);
     g.textAlign = 'center';
-    g.font = `italic 700 62px "Snell Roundhand", "Dancing Script", "Segoe Script", ${serif}`;
-    g.fillText('and', W / 2, H * 0.49);
-    g.fillRect(W / 2 - 128, H * 0.472, 62, 3);
-    g.fillRect(W / 2 + 66, H * 0.472, 62, 3);
-    line('HIS BRIDE', H * 0.59, `700 61px ${serif}`, 1);
-    line('PAIHAU-ROBINSON', H * 0.79, `900 27px Arial, sans-serif`, 1.5);
-    line('RESEARCH INSTITUTE', H * 0.84, `900 27px Arial, sans-serif`, 1.5);
-  });
+    g.font = `italic 700 52px "Snell Roundhand", "Dancing Script", "Segoe Script", ${serif}`;
+    g.fillText('and', W / 2, H * 0.78);
+    g.fillRect(W / 2 - 122, H * 0.764, 58, 3);
+    g.fillRect(W / 2 + 62, H * 0.764, 58, 3);
+    line('HIS BRIDE', H * 0.86, `700 61px ${serif}`, 1);
+  };
+  const said = canvasSign(384, Math.round((384 * sh) / sw), words);
+  img.onload = () => {
+    const c = said.image;
+    words(c.getContext('2d'), c.width, c.height);
+    said.needsUpdate = true;
+  };
+  img.src = 'images/wedding/couple.png';
   // (it hangs a bit: in at the middle, and out at the bottom)
   const hang = new THREE.PlaneGeometry(sw, sh, 8, 12);
   for (let k = 0, p = hang.attributes.position; k < p.count; k++) p.setZ(k, 0.035 * Math.sin(p.getX(k) * 7) * (0.5 - p.getY(k) / sh) + 0.05 * (0.5 - p.getY(k) / sh) ** 2);
