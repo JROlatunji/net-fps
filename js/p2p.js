@@ -77,7 +77,7 @@ function every(ms, fn) {
 
 // `observer`: the TV at the party. It runs the game and shows it (game.js
 // observe), with no player of its own, and time stands still until there's one.
-export async function hostGame({ name, char, observer = false, map = 0, onStatus = () => {} }) {
+export async function hostGame({ name, char, observer = false, map = 0, startCp = -1, onStatus = () => {} }) {
   let peer = null;
   let code = '';
   for (let tries = 0; !peer; tries++) {
@@ -90,7 +90,7 @@ export async function hostGame({ name, char, observer = false, map = 0, onStatus
   }
 
   const myId = observer ? 'tv' : 'host';
-  const world = createWorld({ seed: Math.floor(Math.random() * 2 ** 31), map });
+  const world = createWorld({ seed: Math.floor(Math.random() * 2 ** 31), map, startCp });
   const roster = {};
   if (!observer) {
     roster[myId] = { name: cleanName(name, guestName(char)), color: COLORS[0], kills: 0, char: cleanChar(char) };

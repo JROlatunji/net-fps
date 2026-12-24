@@ -5,6 +5,7 @@ import { Hud } from './hud.js';
 import { Sound } from './audio.js';
 import { UI, showBots } from './ui.js';
 import { MAX_BOTS } from './bot.js';
+import { CHECKPOINTS } from './level1.js';
 import { LAB } from './level2.js';
 import { toast } from './toast.js';
 import { NetDebug } from './netdebug.js';
@@ -27,7 +28,7 @@ const READABLE = params.get('readable') === '1';
 // (the test bot, the frame-rate test and the checkpoints past the fight are on the block, unless told)
 // (?level=2: the lab, being built: level2.js)
 const pickMap = () => (params.get('level') === '2' ? LAB : params.has('map') ? Math.max(0, Math.floor(Number(params.get('map')) || 0)) : BOT || HORDE || (CP >= 2 && CP < 9) ? 0 : 1 + Math.floor(Math.random() * 1e6));
-const CP = params.has('cp') ? Math.max(0, Math.min(params.get('level') === '2' ? 11 : 9, Number(params.get('cp')) || 0)) : -1;
+const CP = params.has('cp') ? Math.max(0, Math.min(params.get('level') === '2' ? CHECKPOINTS.length - 1 : 9, Number(params.get('cp')) || 0)) : -1;
 
 const SETTINGS_KEY = 'net-shooter-settings';
 const DEFAULT_SETTINGS = { sensitivity: 1, fov: 80, volume: 60, music: 50, motion: 100, native: false, dither: true, wobble: true, playerName: '', bots: [], character: ['manager', 'crasher', 'photo', 'caterer', 'bestman', 'dj'][Math.floor(Math.random() * 6)] };
@@ -134,8 +135,8 @@ const ui = new UI({
     saveSettings(next);
   },
   browse: async (onStatus) => (await loadNet()).browseGames(onStatus),
-  onRoomHost: () => startCoop(async () => (await loadP2p()).hostGame({ name: playerName(), char: settings.character, map: pickMap(), onStatus: toast })),
-  onRoomWatch: () => startCoop(async () => (await loadP2p()).hostGame({ observer: true, map: pickMap(), onStatus: toast })),
+  onRoomHost: () => startCoop(async () => (await loadP2p()).hostGame({ name: playerName(), char: settings.character, map: pickMap(), startCp: CP, onStatus: toast })),
+  onRoomWatch: () => startCoop(async () => (await loadP2p()).hostGame({ observer: true, map: pickMap(), startCp: CP, onStatus: toast })),
   onRoomJoin: (code) => startCoop(async () => (await loadP2p()).joinGame({ code, name: playerName(), char: settings.character, onStatus: toast })),
   onHost: (hostSettings) =>
     startCoop((net) => net.hostGame({ game, map: pickMap(), settings: hostSettings, name: playerName(), char: settings.character, onStatus: toast })),

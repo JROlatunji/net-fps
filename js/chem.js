@@ -93,6 +93,7 @@ export function stepChem(w, d, dt, { tell, call, talking }) {
   const c = d.c;
   const all = [...w.players.values()];
   sides(w);
+  if (!c.poured && !c.done) c.need = CHEM.need(all.length); // (however many of you there are by the first one)
   c.t += dt;
   // (nobody's left behind)
   all.forEach((p, n) => {
