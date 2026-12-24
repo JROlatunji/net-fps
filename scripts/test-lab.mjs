@@ -137,14 +137,18 @@ for (const dmg of [10, 1e6]) { // or till you hit one (or kill it outright): tha
   me.c.hp = me.c.maxHp = 1e6;
   const way = [[0, -6], [0.3, -18], [6.7, -22], [6.7, -31], [DOORS[0], FRONT + 2]];
   let t = 0;
+  let left = 0; // when the first of them got off
   for (; t < 60; t += DT) {
     const [x, z] = way[0] ?? [me.m.x, me.m.z];
     if (way.length && Math.hypot(x - me.m.x, z - me.m.z) < 0.4) way.shift();
     s.input({ f: way.length ? 1 : 0, s: 0, yaw: Math.atan2(me.m.x - x, me.m.z - z), pitch: 0, dt: DT });
     bots.step(DT);
+    if (!left && [...w.players.values()].some((p) => p.bot && p.m.z < 0)) left = t;
+    if (t < 19.5) assert(!left || w.dir.loose, 'they wait in the train');
     if (!way.length && [...w.players.values()].every((p) => p.m.y > 3 && p.m.z < -29)) break;
   }
   console.log(`you and three bots at the doors after ${t.toFixed(0)} s, ${w.kills} Interns down`);
+  assert(left > 19.5 && left < 23, `then off they get: ${left.toFixed(1)}`);
   assert(t < 60, 'the bots came too');
   assert(w.kills > 0, 'they fought');
 }

@@ -459,7 +459,7 @@ export class Bot {
 // hostGame); their roster entries go out to everyone like a guest's.
 export const MAX_BOTS = 7; // (8 players with you; the game takes up to CAPACITY)
 const BOT_COLOR = 0x9a9a9a;
-const SETTLE = 20; // s they stay put in the apartment as a game starts, for you to find your feet and hit some boxes (the Groom, Dec 23)
+const SETTLE = 20; // s they stay put in the apartment as a game starts, for you to find your feet and hit some boxes (the Groom, Dec 23); and in the train, on level 2 (Dec 25)
 
 export class BotTeam {
   constructor(session) {
@@ -539,9 +539,11 @@ export class BotTeam {
     // (from when there's somebody to wait for; and not once you've gone out without them)
     const people = [...world.players.values()].filter((o) => !this.bots.has(o.id));
     const anyone = people.length > 0;
-    if (world.dir.stage !== 'start' || anyone !== this.people) this.waited = 0;
+    const { stage } = world.dir;
+    if ((stage !== 'start' && stage !== 'lab') || anyone !== this.people) this.waited = 0;
     this.people = anyone;
-    if (world.dir.stage === 'start' && (this.waited += dt) < SETTLE) return;
+    const settling = (this.waited += dt) < SETTLE;
+    if (stage === 'start' && settling) return;
     const view = worldEntities(world);
     const d = view['d:0'];
     const horde = view['h:0']?.a ?? [];
@@ -555,6 +557,8 @@ export class BotTeam {
     const lead = this.session.observer ? ([...world.players.keys()].find((id) => !this.bots.has(id)) ?? null) : this.session.myId;
     for (const b of this.bots.values()) {
       if (!world.players.has(b.id)) continue;
+      // (and level 2: in the train, unless somebody's already set the Interns off)
+      if (stage === 'lab' && settling && !world.dir.loose && world.players.get(b.id).m.z > 0) continue;
       b.brain.lead = lead;
       const noPush = LEAVE_CART.has(b.char) && someoneElse;
       // level 2 (ward.js): each has their own way in and their own job, and nobody follows
