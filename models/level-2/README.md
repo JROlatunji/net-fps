@@ -52,7 +52,7 @@ done
 | `ControlGroup.glb` | 0.9 m | 450 | `Idle` `Gallop` `Pin` | `Leap` |
 | `PeerReview.glb` | 2.6 m | 400 | `Idle` `Walk` | `Grab` |
 | `SecondOpinion.glb` | 3 m | 800 | `Idle` `Walk` `Open` | `Operate` `Slam` `Death` |
-| `Bride.glb` | 7 m | 1,500 to 2,000 | `Idle` `Walk` `Stuck` `Open` | `SitUp` `Sweep` `RingSlam` `Hit` `Death` |
+| `Bride.glb` (done: [Bride/build.py](Bride/build.py), from the Groom's concept) | 7.3 m | 2,550 | `Idle` `Walk` `Stuck` `Open` | `SitUp` `Sweep` `RingSlam` `Hit` `Death` |
 | `DrQuench.glb` (done: made by [DrQuench/build.py](DrQuench/build.py) from the Groom's concept) | 1.8 m | 830 | `Idle` `Phone` `Despair` `Trapped` | `PullLever` |
 
 - **Keep the Intern light.** There can be dozens on screen at once.
@@ -65,12 +65,31 @@ No skeleton needed.
 
 | File | Size | Triangles, about |
 |---|---|---|
-| `Magnet.glb` | 12 cm across. It has to fit the bride's finger too | 300 |
-| `PowerSupply.glb` | 25 cm wide | 250 |
+| `Magnet.glb` (done: [Items/build.py](Items/build.py)) | 12 cm across. It has to fit the bride's finger too | 450, half of them `Field` |
+| `PowerSupply.glb` (done: [Items/build.py](Items/build.py)) | 25 cm wide | 250 |
 | `Concoction.glb` | 30 cm tall | 250 |
 | `TopHat.glb` `Veil.glb` `BowTie.glb` `FlowerCrown.glb` `PartyHat.glb` `Balloons.glb` | To fit the Intern | 100 each |
 
 **Leave the magnet off the bride's finger and the power supply out of her chest.** They come off her in the fight, so they're separate, and the same two are what players carry. Add an empty bone in each place, called `RingSocket` and `HeartSocket`. The Intern needs `HeadSocket`, `NeckSocket` and `HandSocket` for its clothes.
+
+### Putting them on her
+
+- **The ring:** add `Magnet.glb` to `RingSocket`, turned 90° about X, 4.6 times its size. Its purple loops are their own object, `Field`, so they can spin, or go.
+- **Her heart:** add `PowerSupply.glb` to `HeartSocket`, 3 times its size, and turned to face the way she does (undo the socket's turn in the rest pose).
+
+### Her clips
+
+24 frames a second. `Open`, `Death`: her chest's doors are `Door.L` and `Door.R`, shut in every other clip.
+
+| Clip | What to know |
+|---|---|
+| `SitUp` | Starts flat on a slab 1.1 m high, her feet towards +Z. A jolt at 0.4 s, sat up by 2.3 s, on her feet at 5 s. Ends in `Idle` |
+| `Sweep` | Hits from 0.65 to 1.05 s, from her right to her left, out to about 4 m |
+| `RingSlam` | Lands at 0.87 s, her palm on a table 1.1 m high, 3 m ahead and 1.5 m to her right. Goes straight into `Stuck` |
+| `Walk` | 2 s a stride. She covers 2.6 m in that |
+| `Death` | Starts from `Open`, lands on her front at 2.2 s |
+
+The far ends of her cables hang on their own bone, `Cables`, so they stay on the floor.
 
 ## Checking one
 

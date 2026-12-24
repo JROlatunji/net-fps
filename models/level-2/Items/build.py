@@ -1,0 +1,202 @@
+"""What comes off the bride, and what you carry: the magnet (her ring) and the power supply (her heart).
+    python build.py <concept.jpg>       (Python 3.13 with `pip install bpy==5.3.1 pillow numpy`)
+Cuts each one's 128 x 128 texture out of the Groom's concept picture, and writes ../Magnet.glb and ../PowerSupply.glb.
+They face -Y here (+Z in the .glb), in metres, their middles at 0."""
+import math
+import os
+import sys
+
+import bpy
+import bmesh
+import numpy as np
+from mathutils import Vector as V
+from PIL import Image, ImageEnhance
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+pic = Image.open(sys.argv[1]).convert('RGB')
+src = np.asarray(pic)
+K = pic.size[0] / 2000
+sin, cos, pi = math.sin, math.cos, math.pi
+
+
+def sample(x, y):
+    return src[(y * K).astype(int).clip(0, src.shape[0] - 1), (x * K).astype(int).clip(0, src.shape[1] - 1)]
+
+
+def quad(w, h, tl, tr, br, bl):
+    """A slanted four-sided bit of the picture, squared up."""
+    u, v = np.meshgrid(np.linspace(0, 1, w * 4), np.linspace(0, 1, h * 4))
+    p = [tl[i] * (1 - u) * (1 - v) + tr[i] * u * (1 - v) + br[i] * u * v + bl[i] * (1 - u) * v for i in (0, 1)]
+    return Image.fromarray(sample(*p)).resize((w, h), Image.LANCZOS)
+
+
+class Thing:
+    def __init__(self, name):
+        self.name, self.pts, self.faces, self.uvs, self.mats = name, [], [], [], []
+        self.atlas = Image.new('RGB', (128, 128), (80, 84, 88))
+        self.nodes = {}
+
+    def flat(self, c, x, y):
+        self.atlas.paste(c, (x, y, x + 8, y + 8))
+        return ((x + 4) / 128, 1 - (y + 4) / 128)
+
+    def face(self, ps, m, glow=0):
+        k = len(self.pts)
+        self.pts += [V(p) for p in ps]
+        self.faces.append(list(range(k, k + len(ps))))
+        self.uvs.append([m] * len(ps) if isinstance(m, tuple) else m)
+        self.mats.append(glow)
+
+    def tube(self, way, r, n, m, glow=0, shut=True):
+        last = None
+        for k, p in enumerate(way):
+            p = V(p)
+            q = (V(way[min(len(way) - 1, k + 1)]) - V(way[max(0, k - 1)])).normalized().to_track_quat('-Z', 'Y')
+            rr = r[k] if isinstance(r, (list, tuple)) else r
+            ring = [p + q @ V((rr * sin(2 * pi * i / n), -rr * cos(2 * pi * i / n), 0)) for i in range(n)]
+            if last:
+                for i in range(n):
+                    self.face([last[i], last[(i + 1) % n], ring[(i + 1) % n], ring[i]], m, glow)
+            if shut and k in (0, len(way) - 1):
+                self.face(ring, m, glow)
+            last = ring
+
+    def mesh(self, a=0, b=None):
+        """Faces a to b as an object."""
+        fs = self.faces[a:b]
+        me = bpy.data.meshes.new(self.name)
+        me.from_pydata(self.pts, [], fs)
+        lay = me.uv_layers.new(name='UV')
+        i = 0
+        for u in self.uvs[a:b]:
+            for q in u:
+                lay.data[i].uv = q
+                i += 1
+        for k, g in enumerate(self.mats[a:b]):
+            me.polygons[k].material_index = g
+        bm = bmesh.new()
+        bm.from_mesh(me)
+        bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        bm.to_mesh(me)
+        bm.free()
+        return me
+
+    def save(self, parts):
+        """parts: [(object's name, its first face, its last)]"""
+        path = os.path.join(HERE, self.name + '.png')
+        ImageEnhance.Brightness(self.atlas).enhance(1.12).quantize(200, dither=Image.Dither.NONE).convert('RGB').save(path, optimize=True)
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        img = bpy.data.images.load(path)
+        img.pack()
+        mats = []
+        for glow in (False, True):
+            mat = bpy.data.materials.new(self.name + ('.glow' if glow else ''))
+            mat.use_nodes = True
+            nt = mat.node_tree
+            bs = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED')
+            tex = nt.nodes.new('ShaderNodeTexImage')
+            tex.image = img
+            tex.interpolation = 'Closest'
+            nt.links.new(tex.outputs['Color'], bs.inputs['Base Color'])
+            if glow:
+                nt.links.new(tex.outputs['Color'], bs.inputs['Emission Color'])
+                bs.inputs['Emission Strength'].default_value = 1
+            bs.inputs['Roughness'].default_value = 1
+            mats.append(mat)
+        for n, a, b in parts:
+            me = self.mesh(a, b)
+            for m in mats:
+                me.materials.append(m)
+            bpy.context.scene.collection.objects.link(bpy.data.objects.new(n, me))
+        bpy.ops.export_scene.gltf(filepath=os.path.join(HERE, '..', self.name + '.glb'), export_format='GLB', export_yup=True, export_animations=False)
+        print(self.name, 'TRIS', sum(len(f) - 2 for f in self.faces))
+
+
+# ================= the magnet: 12 cm across ================================================================================
+m = Thing('Magnet')
+# its carved face, unrolled: across is round it (from the top, clockwise), down is from the outside in
+th, v = np.meshgrid(np.linspace(0, 2 * pi, 512), np.linspace(0, 1, 128))
+rx, ry = 195 + (106 - 195) * v, 230 + (132 - 230) * v
+m.atlas.paste(Image.fromarray(sample(440 + 8 * v + rx * np.sin(th), 675 - ry * np.cos(th))).resize((128, 40), Image.LANCZOS), (0, 0))
+m.atlas.paste(quad(64, 24, (196, 610), (240, 590), (240, 800), (196, 790)), (0, 40))
+m.atlas.paste(quad(24, 32, (425, 440), (475, 445), (475, 565), (430, 565)), (64, 40))
+m.atlas.paste(quad(24, 32, (430, 795), (478, 795), (478, 905), (432, 905)), (88, 40))
+hexs = m.flat((186, 190, 194), 0, 72)
+field = m.flat((196, 112, 255), 8, 72)
+R, Ri, D, n = 0.060, 0.0330, 0.0145, 16
+sq = lambda x, y, w, h, i, j: ((x + w * i) / 128, 1 - (y + h * j) / 128)
+for k in range(n):
+    a, b = 2 * pi * k / n, 2 * pi * (k + 1) / n
+    P = lambda r, t, y: (r * sin(t), y, r * cos(t))
+    # (seen from the front, +X is on the right)
+    u0, u1 = k / n * 0.99 + 0.004, (k + 1) / n * 0.99 + 0.004
+    for y in (-D, D):
+        m.face([P(R * 0.96, a, y), P(R * 0.96, b, y), P(Ri, b, y), P(Ri, a, y)], [sq(0, 0, 128, 40, u0, 0.06), sq(0, 0, 128, 40, u1, 0.06), sq(0, 0, 128, 40, u1, 0.95), sq(0, 0, 128, 40, u0, 0.95)])
+        s = y * 0.84
+        m.face([P(R * 0.96, a, y), P(R * 0.96, b, y), P(R, b, s), P(R, a, s)], hexs)
+    g = (k % 4) / 4
+    side = [sq(0, 40, 64, 24, g, 0.05), sq(0, 40, 64, 24, g + 0.25, 0.05), sq(0, 40, 64, 24, g + 0.25, 0.95), sq(0, 40, 64, 24, g, 0.95)]
+    m.face([P(R, a, -D * 0.84), P(R, b, -D * 0.84), P(R, b, D * 0.84), P(R, a, D * 0.84)], side)
+    m.face([P(Ri, a, -D), P(Ri, b, -D), P(Ri, b, D), P(Ri, a, D)], side)
+# the copper wire round the top, the gold tape round the bottom
+for up, x0 in ((1, 64), (-1, 88)):
+    w, e = 0.0095, 0.0022
+    zo, zi, y = up * (R + e), up * (Ri - e), D + e
+    q = [sq(x0, 40, 24, 32, 0.08, 0.05), sq(x0, 40, 24, 32, 0.92, 0.05), sq(x0, 40, 24, 32, 0.92, 0.95), sq(x0, 40, 24, 32, 0.08, 0.95)]
+    m.face([(-w, -y, zo), (w, -y, zo), (w, -y, zi), (-w, -y, zi)], q)
+    m.face([(-w, y, zo), (w, y, zo), (w, y, zi), (-w, y, zi)], q)
+    for z in (zo, zi):
+        m.face([(-w, -y, z), (w, -y, z), (w, y, z), (-w, y, z)], q)
+    for x in (-w, w):
+        m.face([(x, -y, zo), (x, y, zo), (x, y, zi), (x, -y, zi)], q)
+body = len(m.faces)
+# its field: loops through the middle and back round the outside
+for a in (0.75, 2.4, 3.9, 5.55):
+    c = V((sin(a), 0, cos(a)))
+    mid_, half = (R + Ri) / 2, 0.030
+    way = [c * (mid_ + half * cos(t)) + V((0, 0.034 * sin(t), 0)) for t in [2 * pi * k / 10 for k in range(11)]]
+    m.tube(way, 0.0009, 3, field, 1, shut=False)
+m.save([('Magnet', 0, body), ('Field', body, None)])
+
+# ================= the power supply: 25 cm wide ===============================================================================
+p = Thing('PowerSupply')
+p.atlas.paste(quad(72, 72, (900, 540), (1276, 492), (1276, 868), (903, 945)), (0, 0))
+p.atlas.paste(quad(36, 72, (793, 530), (900, 572), (904, 925), (795, 868)), (72, 0))
+p.atlas.paste(quad(48, 16, (905, 520), (1230, 488), (1230, 497), (905, 530)), (0, 72))
+steel, brown, black, copper = p.flat((150, 154, 156), 0, 96), p.flat((72, 60, 50), 8, 96), p.flat((38, 38, 40), 16, 96), p.flat((178, 62, 44), 24, 96)
+W, H, Dp, C = 0.125, 0.118, 0.062, 0.022
+oct_ = [(-W + C, H), (W - C, H), (W, H - C), (W, -H + C), (W - C, -H), (-W + C, -H), (-W, -H + C), (-W, H - C)]
+fu = lambda x, z: ((0.5 + x / (2 * W)) * 71 / 128, 1 - (0.5 - z / (2 * H)) * 71 / 128)
+p.face([(x, -Dp, z) for x, z in oct_], [fu(x, z) for x, z in oct_])
+p.face([(x, Dp, z) for x, z in oct_], [sq(72, 0, 36, 72, 0.5 + x / (2 * W) * 0.96, 0.5 - z / (2 * H) * 0.45) for x, z in oct_])
+for k in range(8):
+    (x0, z0), (x1, z1) = oct_[k], oct_[(k + 1) % 8]
+    if k in (2, 6):
+        t = [sq(72, 0, 36, 72, i, j) for i, j in ((0.97, 0.08), (0.97, 0.94), (0.03, 0.94), (0.03, 0.08))]
+        if z1 > z0:
+            t = [t[1], t[0], t[3], t[2]]
+    else:
+        t = [sq(0, 72, 48, 16, i, j) for i, j in ((0.05, 0.9), (0.95, 0.9), (0.95, 0.1), (0.05, 0.1))]
+    p.face([(x0, -Dp, z0), (x1, -Dp, z1), (x1, Dp, z1), (x0, Dp, z0)], t)
+# the round window: a rim stood out from the front, and the glass in it, alight
+cx, cz, r0, r1, n = 0.0125, -0.003, 0.083, 0.070, 12
+for k in range(n):
+    a, b = 2 * pi * (k + 0.5) / n, 2 * pi * (k + 1.5) / n
+    Q = lambda r, t, y: (cx + r * sin(t), y, cz + r * cos(t))
+    f = lambda q: fu(q[0], q[2])
+    o0, o1, i0, i1 = Q(r0, a, -Dp - 0.010), Q(r0, b, -Dp - 0.010), Q(r1, a, -Dp - 0.010), Q(r1, b, -Dp - 0.010)
+    p.face([Q(r0, a, -Dp), Q(r0, b, -Dp), o1, o0], steel)
+    p.face([o0, o1, i1, i0], [f(o0), f(o1), f(i1), f(i0)])
+    p.face([i0, i1, (cx, -Dp - 0.022, cz)], [f(i0), f(i1), f((cx, 0, cz))], 1)
+# handle
+for s in (-1, 1):
+    p.tube([(s * 0.056, 0, H - 0.002), (s * 0.056, 0, H + 0.034), (s * 0.044, 0, H + 0.047)], 0.0085, 4, steel)
+p.tube([(-0.050, 0, H + 0.047), (0.050, 0, H + 0.047)], 0.0115, 6, brown)
+# torn-off cables
+for way in ([(-W, -0.028, -0.055), (-W - 0.020, -0.034, -0.062), (-W - 0.028, -0.040, -0.095), (-W - 0.045, -0.046, -0.112)], [(-W, 0.012, -0.055), (-W - 0.026, 0.012, -0.058), (-W - 0.030, 0.006, -0.110), (-W - 0.018, 0.0, -0.135)], [(W, 0.0, -0.030), (W + 0.022, -0.004, -0.040), (W + 0.020, -0.010, -0.095), (W + 0.006, -0.020, -0.125)]):
+    p.tube(way, 0.0068, 4, black)
+    d = (V(way[-1]) - V(way[-2])).normalized()
+    p.tube([way[-1], V(way[-1]) + d * 0.016 + V((0, -0.004, 0))], [0.003, 0.0008], 3, copper)
+p.save([('PowerSupply', 0, None)])

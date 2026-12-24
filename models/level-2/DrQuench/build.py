@@ -366,7 +366,7 @@ upd = lambda: bpy.context.view_layer.update()
 
 
 def turn(n, x=0, y=0, z=0):
-    """Turn a bone from its rest pose, in degrees about HIS axes: x nods it forwards (+), y leans it to his right (+), z turns it to his left (+)."""
+    """Turn a bone from its rest pose, in degrees about HIS axes: x nods it forwards (+), y leans it to his left (+), z turns it to his left (+)."""
     R = (Matrix.Rotation(math.radians(z), 3, 'Z') @ Matrix.Rotation(math.radians(y), 3, 'Y') @ Matrix.Rotation(math.radians(x), 3, 'X'))
     m = rest[n].to_3x3()
     P[n].rotation_quaternion = (m.inverted() @ R @ m).to_quaternion()

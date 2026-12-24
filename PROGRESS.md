@@ -53,6 +53,7 @@ host runs, with one player.
 - Dec 25: Blender runs here (`pip install bpy==5.3.1`, Python 3.13), so Claude can model now Codex is out of credit. He asked for the interns first; not started.
 - Dec 25: the banners are off the lab's front. One welcome sign stands between the doors, after his reference (`WELCOME`, js/wedding.js). What it says is Claude's, NOT approved. The picture of the two of them is on it, over the words (his call).
 - Dec 25: **Dr Quench is modelled, rigged and animated in Blender** (`models/level-2/DrQuench/`: `atlas.py` cuts his texture out of the Groom's concept, `build.py` makes the mesh, 23 bones and 5 clips) and stands in his window (`this.quench`, js/lab.js), which is a bit bigger. `Phone` while he talks, `Despair` now and then, else `Idle`; `PullLever` and `Trapped` wait for later rooms.
+- Dec 25: **the bride, the magnet and the power supply are modelled** in Blender from his concepts (`models/level-2/Bride/`, `models/level-2/Items/`; how to put them on her and when her hits land: `models/level-2/README.md`). 42 bones, 9 clips. NOT in the game yet, on purpose: she's for the reactor hall, and a surprise. The concoction: he said ignore it.
 - NEXT (the Groom): get Quarantine right, then the rest, room by room: `docs/level-2.md`. Space is Level 3. (Building a new cake on Canal Street is dropped: they go and get this one back.)
 - [ ] Milestone 3: host + 15 players, horde in snapshots, 16-browser test.
 - [ ] Then: confirm order (phone controls, selfies/classes, other levels).
