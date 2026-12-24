@@ -90,16 +90,16 @@ class Thing:
         return me
 
     def lines(self, mats, field):
-        """The field: a bone for every line, so each grows out of the ring, swells and shrinks back in, in its own time.
-        field: [(first face, last, where it comes out of the ring, how many times in the clip, how far on it starts)]"""
+        """The field: a bone for every line, so each grows out of the ring, swells and shrinks back down to it.
+        field: [(first face, last, where it grows from, how far behind the rest it is)]"""
         arm = bpy.data.armatures.new('Field.rig')
         rig = bpy.data.objects.new('FieldRig', arm)
         bpy.context.scene.collection.objects.link(rig)
         bpy.context.view_layer.objects.active = rig
         bpy.ops.object.mode_set(mode='EDIT')
-        for i, (_, _, at, _, _) in enumerate(field):
+        for i, (_, _, at, _) in enumerate(field):
             b = arm.edit_bones.new(f'Line{i}')
-            b.head, b.tail = V(at), V(at) * 1.5  # (its length points straight out)
+            b.head, b.tail = V(at), V(at) + V((0, 0, 0.02))
         bpy.ops.object.mode_set(mode='OBJECT')
         obs = []
         for i, (a, b, *_) in enumerate(field):
@@ -120,17 +120,15 @@ class Thing:
         act = bpy.data.actions.new('Glow')
         rig.animation_data_create()
         rig.animation_data.action = act
-        for i, (_, _, _, times, on) in enumerate(field):
+        for i, (_, _, _, lag) in enumerate(field):
             q = rig.pose.bones[f'Line{i}']
-            q.rotation_mode = 'XYZ'
-            for f in range(0, 97, 3):
-                t = (f / 96 * times + on) % 1
-                # (out quickly, a throb at its biggest, and back in; then nothing for a moment)
-                k = 0 if t > 0.92 else sin(pi * t / 0.92) ** 0.8 * (1 + 0.13 * sin(2 * pi * t * 4))
-                q.scale = (max(0.001, k), max(0.001, k ** 1.5), max(0.001, k))
-                q.rotation_euler = (0, 0.35 * sin(2 * pi * (f / 96 * times + on)), 0)
+            for f in range(0, 73, 4):
+                t = f / 72 - lag
+                # (out, a throb at its biggest, and all the way back down to the ring)
+                k = 0.5 - 0.5 * cos(2 * pi * t)
+                k = 0.40 + 0.60 * k ** 0.9 + 0.06 * k ** 3 * sin(6 * pi * t)
+                q.scale = (k,) * 3
                 q.keyframe_insert('scale', frame=f)
-                q.keyframe_insert('rotation_euler', frame=f)
 
     def save(self, parts, field=()):
         """parts: [(object's name, its first face, its last)]"""
@@ -222,18 +220,93 @@ for up, x0 in ((1, 64), (-1, 88)):
     for x in (-w, w):
         m.face([(x, -y, zo), (x, y, zo), (x, y, zi), (x, -y, zi)], q)
 body = len(m.faces)
-# its field: purple lines, out of the ring, round through the middle and back
+# its field, like the Groom's own plot of one: the real field of a coil the ring's size (Biot-Savart), its lines
+# traced through the middle and back round the outside, and brighter where it's stronger
+COIL = 0.0465
+turn_ = np.linspace(0, 2 * pi, 181)[:-1]
+wire = np.stack([COIL * np.cos(turn_), COIL * np.sin(turn_), 0 * turn_], 1)
+bits = np.stack([-np.sin(turn_), np.cos(turn_), 0 * turn_], 1) * COIL * (turn_[1] - turn_[0])
+
+
+def B(r, y):
+    """The field r out from the axis and y along it: (out, along)."""
+    d = np.array([r, 0, y]) - wire
+    b = (np.cross(bits, d) / np.linalg.norm(d, axis=1)[:, None] ** 3).sum(0)
+    return np.array([b[0], b[2]])
+
+
+def trace(r0, far=None):
+    """One line, from the middle of the hole till it's level with the ring again outside it (or `far` away)."""
+    p, way = np.array([r0, 0.0]), [np.array([r0, 0.0])]
+    u = lambda q: (lambda b: b / np.linalg.norm(b))(B(*q))
+    for _ in range(1400):
+        h = 0.0006 + 0.012 * max(0, np.hypot(p[0] - COIL, p[1]) - 0.012)
+        p = p + h * u(p + h / 2 * u(p))
+        way.append(p)
+        if (far and np.hypot(*p) > far) or (p[1] <= 0 and p[0] > COIL):
+            break
+    return np.array(way)
+
+
+def seed(R):
+    """Where in the hole the line that comes back R out starts."""
+    lo, hi = 0.002, 0.034
+    for _ in range(11):
+        k = (lo + hi) / 2
+        lo, hi = (k, hi) if trace(k)[-1][0] > R else (lo, k)
+    return (lo + hi) / 2
+
+
+# weak to strong: nearly black, purple, then hot pink-white
+ramp = [(48, 10, 78), (74, 16, 118), (104, 24, 164), (138, 36, 212), (172, 58, 246), (200, 92, 255), (226, 146, 255), (252, 214, 255)]
+shade = [m.flat(c, 16 + 8 * k, 72) for k, c in enumerate(ramp)]
+top = np.linalg.norm(B(0.030, 0))
+
+
+def line(way2, a, thick):
+    """A line given as (out, along), a round the ring."""
+    c = V((sin(a), 0, cos(a)))
+    way = [c * float(r) + V((0, float(y), 0)) for r, y in way2]
+    for k in range(len(way) - 1):
+        q = (way2[k] + way2[k + 1]) / 2
+        g = (math.log10(np.linalg.norm(B(*q)) / top) + 2.3) / 2.2
+        ends = [way[max(0, k - 1)], way[k], way[k + 1], way[min(len(way) - 1, k + 2)]]
+        rings = []
+        for i in (1, 2):
+            t = (ends[i + 1] - ends[i - 1]).normalized().to_track_quat('-Z', 'Y')
+            rings.append([ends[i] + t @ V((thick * sin(2 * pi * n / 3), thick * cos(2 * pi * n / 3), 0)) for n in range(3)])
+        for n in range(3):
+            m.face([rings[0][n], rings[0][(n + 1) % 3], rings[1][(n + 1) % 3], rings[1][n]], shade[max(0, min(7, int(g * 8)))], 1)
+
+
+def few(way, n):
+    """The same line in n steps, short ones where it bends."""
+    d = np.diff(way, axis=0)
+    L = np.linalg.norm(d, axis=1)
+    bend = np.abs(np.diff(np.unwrap(np.arctan2(d[:, 1], d[:, 0])), prepend=0))
+    bend[0] = 0
+    s_ = np.concatenate([[0], np.cumsum(L / L.sum() + 1.5 * bend / max(1e-9, bend.sum()))])
+    at = np.linspace(0, s_[-1], n + 1)
+    return np.stack([np.interp(at, s_, way[:, i]) for i in (0, 1)], 1)
+
+
 FIELD = []
-for q in range(20):
-    a = 2 * pi * (q * 3 % 20) / 20
-    c, s = V((sin(a), 0, cos(a))), V((cos(a), 0, -sin(a)))
-    out, deep, thick, lean = ((0.054, 0.058, 0.0017, 0.95), (0.036, 0.046, 0.0015, -0.85), (0.044, 0.040, 0.0015, 0.35), (0.026, 0.036, 0.0012, -1.15))[q % 4]
-    # (leaning over, as he's drawn them, or from the front they're only a line)
+ROUND = 10
+for level, (R, n) in enumerate(((0.066, 5), (0.080, 5), (0.100, 6), (0.130, 7), (0.175, 8), (0.240, 10))):
+    half = few(trace(seed(R)), n)
+    whole = np.concatenate([(half * (1, -1))[::-1], half[1:]])
+    for q in range(ROUND):
+        a = 2 * pi * (q + 0.5 * (level % 2)) / ROUND
+        first = len(m.faces)
+        line(whole, a, 0.00120 + 0.00012 * level)
+        FIELD.append((first, len(m.faces), V((sin(a), 0, cos(a))) * COIL, 0.035 * level + 0.05 * sin(a * 2)))
+# and the ones up the middle, that go off into the distance
+for q in range(5):
+    a = 2 * pi * (q + 0.25) / 5
+    half = few(trace(0.0065, 0.26), 8)
     first = len(m.faces)
-    way = [c * (0.0465 + out * 0.45 + out * cos(t)) + (V((0, cos(lean), 0)) + s * sin(lean)) * deep * sin(t) for t in [2 * pi * k / 11 for k in range(12)]]
-    m.tube(way, thick, 3, field, 1, shut=False)
-    m.tube(way, thick * 3, 3, field, 2, shut=False)
-    FIELD.append((first, len(m.faces), c * 0.0465, 1 + (q % 3 > 0) + (q % 5 == 0), (q * 0.382) % 1))
+    line(np.concatenate([(half * (1, -1))[::-1], half[1:]]), a, 0.0016)
+    FIELD.append((first, len(m.faces), V((0, 0, 0)), 0.2))
 m.save([('Magnet', 0, body)], FIELD)
 
 # ================= the power supply: 25 cm wide ===============================================================================
