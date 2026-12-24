@@ -25,6 +25,7 @@ import { stepFields, createCombat, hurtPlayer, packCombat, stepCombat } from './
 import { TEST } from './loadout.js';
 import { createDirector, cutscene, onEvent, packDirector, party, restartDirector, stageBounds, stepDirector, summon } from './director.js';
 import { breakBurst, carrying, chemNow } from './chem.js';
+import { brideNow } from './bride.js';
 import { createDrinks, drink, packDrinks, clearScores, give, packCard, stepCard } from './drinks.js';
 
 export const PLAYER = { radius: 0.35, height: 1.75, eye: 1.6, walk: 5.5, sprint: 8.5, jump: 7.2, gravity: 22 };
@@ -230,7 +231,7 @@ export function createWorld({ seed = 1, hordeTarget = 0, startCp = -1, readable 
     events: [], // this tick's, before they're logged
     log: [], // recent events with sequence numbers, for snapshots
     seq: 0,
-    gates: { barriers: 1, canalGate: 1, subwayGate: 1, train: 0, stairwell: 1, plaza: 1, metro: 1, metroDoors: 1, labA: 1, labB: 1, lockIn: 1, outA: 1, outB: 1, outC: 1, outD: 1, lockB: 1, endA: 1, endB: 1, floorB: 1, glass: 1, floor: 1, between: 1, chemIn: 1, chemOut: 1 },
+    gates: { barriers: 1, canalGate: 1, subwayGate: 1, train: 0, stairwell: 1, plaza: 1, metro: 1, metroDoors: 1, labA: 1, labB: 1, lockIn: 1, outA: 1, outB: 1, outC: 1, outD: 1, lockB: 1, endA: 1, endB: 1, floorB: 1, glass: 1, floor: 1, between: 1, chemIn: 1, chemOut: 1, hallIn: 1, veil: 0 },
     hazards: [],
     bottles: BOTTLES.map(() => 0), // s till each bottle of mustard's there to take
     taxis: [],
@@ -418,9 +419,9 @@ export function tickWorld(world, dt) {
     rand: world.rand,
     bounds: stageBounds(world),
     calm: world.dir.stage === 'lab' ? !world.dir.loose : world.dir.stage === 'ward' && wardCalm(world.dir.q),
-    split: world.dir.stage === 'ward' && world.dir.q?.act !== 'pit' ? GLASS : undefined,
-    slots: world.dir.stage === 'chem' ? chemNow(world).slots : world.dir.stage === 'ward' ? (world.dir.q?.act === 'pit' ? QUARANTINE.pitSlots : waveNow(world).slots) : undefined,
-    every: world.dir.stage === 'chem' ? chemNow(world).every : world.dir.stage === 'ward' ? (world.dir.q?.act === 'pit' ? QUARANTINE.pitEvery : waveNow(world).every) : undefined,
+    split: (world.dir.stage === 'ward' && world.dir.q?.act !== 'pit') || (world.dir.stage === 'bride' && world.gates.veil) ? GLASS : undefined,
+    slots: world.dir.stage === 'bride' ? brideNow(world).slots : world.dir.stage === 'chem' ? chemNow(world).slots : world.dir.stage === 'ward' ? (world.dir.q?.act === 'pit' ? QUARANTINE.pitSlots : waveNow(world).slots) : undefined,
+    every: world.dir.stage === 'bride' ? brideNow(world).every : world.dir.stage === 'chem' ? chemNow(world).every : world.dir.stage === 'ward' ? (world.dir.q?.act === 'pit' ? QUARANTINE.pitEvery : waveNow(world).every) : undefined,
     cling: world.dir.stage === 'ward' ? CLING : undefined,
     carrier: carrying(world),
     racks: world.dir.stage === 'ward' && world.dir.q?.n === 1,
@@ -757,7 +758,7 @@ export function worldEntities(world, ids = null) {
   for (const [id, p] of world.players) {
     if (ids && !ids.has(id)) continue;
     out[id] = p.m;
-    out[`c:${id}`] = { ...packCombat(p.c), gifts: p.gifts || 0, back: p.c.down && alone(world, p) ? Math.max(0, Math.ceil(15 - p.c.down)) : 0, sauce: p.sauce || 0, push: p.c.pushing ? 1 : 0, slow: p.c.slow > 0 ? 1 : 0, rv: p.c.down ? Math.round((p.revive || 0) * 10) / 10 : 0, ...(['ward', 'chem'].includes(world.dir.stage) && p.side !== undefined ? { sd: p.side } : {}), ...(p.mut ? { mu: 1 } : {}), ...(p.c.vial > 0 ? { vl: Math.round(p.c.vial * 10) / 10 } : {}) };
+    out[`c:${id}`] = { ...packCombat(p.c), gifts: p.gifts || 0, back: p.c.down && alone(world, p) ? Math.max(0, Math.ceil(15 - p.c.down)) : 0, sauce: p.sauce || 0, push: p.c.pushing ? 1 : 0, slow: p.c.slow > 0 ? 1 : 0, rv: p.c.down ? Math.round((p.revive || 0) * 10) / 10 : 0, ...(['ward', 'chem', 'bride'].includes(world.dir.stage) && p.side !== undefined ? { sd: p.side } : {}), ...(p.mut ? { mu: 1 } : {}), ...(p.c.vial > 0 ? { vl: Math.round(p.c.vial * 10) / 10 } : {}) };
   }
   out['h:0'] = { a: packHorde(world.horde) };
   const since = world.time - EVENT_SENT;

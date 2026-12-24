@@ -20,6 +20,7 @@ export const LAB = -2; // the map's number (level1.js MAP.seed; a random city's 
 export const LAB_CP = 10; // its checkpoints (level1.js CHECKPOINTS): the train,
 export const WARD_CP = 11; // and Quarantine
 export const CHEM_CP = 19; // the chemistry lab
+export const BRIDE_CP = 20; // and the reactor hall
 
 export const SEA = -6.5; // m: the water. (Under this you're in it: back to the train)
 export const UP = 3.2; // the terrace
@@ -229,6 +230,25 @@ export const CHEM = {
   runs: [null, { most: (n) => 1 + 2.2 * n, slots: 2, every: 1.6 }, { most: (n) => 3 + 4 * n, slots: 3, every: 1.4 }, { most: (n) => 5 + 6 * n, slots: 4, every: 1.1 }],
   spawn: (n) => Math.max(0.2, 2 / n), aidEvery: 25,
 };
+// The reactor hall (bride.js): the last room, and the biggest: high enough for her. The way in's at the south end, between the two walls of
+// buttons, with the stand in front of it; then his top tables across the middle, with a way round each, as the lab's benches; and the
+// altar at the far end, with her on it and the four machines she's plugged into round her. All Claude's numbers, NOT approved
+export const BRIDE = {
+  z1: -198, z0: -247, top: UP + 11, in: { x: GLASS, w: 1.6, h: 3.1 },
+  stand: { x: GLASS, z: -204 },
+  tables: [[3.6, 23.4, -210], [-0.6, 10.6, -217.4], [16.4, 27.6, -217.4], [3.6, 23.4, -224.8]], // [x from, to, z]
+  table: { deep: 1.5, h: 1.42 },
+  bands: [-205.5, -213.7, -221.1, -229.5], // the ways between them
+  buttons: [0, 1].map((s) => COSTUMES.map((fit, k) => ({ fit, x: inFrom(s, 1.3 + k * 1.75), z: -198.25, nx: 0, nz: -1 }))),
+  home: { x: GLASS, z: -238.5 }, leash: 4.2, sees: 15, speed: 1.3, turn: 1.5, // her: where she lies, how far she can get from it, m she'll notice you from
+  plugs: [[6.2, -233.5], [20.8, -233.5], [6.2, -243], [20.8, -243]], reach: 7.5, aim: 0.55, // the machines; m you can throw it at one from, and rad off
+  lever: { x: GLASS + 5.4, y: UP + 3.4, z: -245.6 }, // where he stands: a pulpit up the wall behind her
+  sweep: { r: 4.8, dmg: 26 }, slam: { r: 2.2, dmg: 42 }, rest: (cut) => 2.6 - 0.4 * cut, // s between one and the next
+  interns: (n, cut) => 2 + 2 * n + cut, // plain ones at a time, a side, for n of you there; again: s till a costumed one's back
+  rats: (n, cut) => (1 + cut) + n * (1 + 0.6 * cut), again: 3, // for n of you altogether
+  loot: [[GLASS - 4.3, -230.6], [GLASS + 4.3, -230.6]], // where the magnet and the power supply end up
+  bad: 22, back: 14, take: 2.2, aidEvery: 25, // dmg of a wrong one; s to get back to your side
+};
 export const LOCK = { late: 9, bring: 30, odd: 3, again: 11, force: 60, clear: 30 };
 
 // Health, in each ward: there again every go
@@ -238,7 +258,9 @@ export const AID = [0, 1].flatMap((s) => [{ x: byGlass(s, 1), y: UP, z: -62 }, {
   // (and in the airlock on the way to it: against the outside wall)
   { x: s ? MEET.x1 - 0.8 : MEET.x0 + 0.8, y: UP, z: WARD.z0 - 1.1 },
   // (and in the chemistry lab)
-  ...[[1.2, -153], [1.4, -169], [12.4, -187.5]].map(([u, z]) => ({ x: inFrom(s, u), y: UP, z }))]);
+  ...[[1.2, -153], [1.4, -169], [12.4, -187.5]].map(([u, z]) => ({ x: inFrom(s, u), y: UP, z })),
+  // (and in the reactor hall)
+  ...[[0.9, -206], [0.9, -221.2], [0.9, -238]].map(([u, z]) => ({ x: inFrom(s, u), y: UP, z }))]);
 
 // Lay it out. k: level1.js's own ways of making a box, a floor and a pit
 export function layLab({ box, ground, pit, steps }) {
@@ -377,5 +399,20 @@ export function layLab({ box, ground, pit, steps }) {
   wall(K.door + 1.6, K.x1, K.z0 - 0.4, K.z0);
   solid(K.door - 1.6, K.door + 1.6, UP + 3.1, W.top, K.z0 - 0.4, K.z0);
   box('lab', K.door - 1.6, K.door + 1.6, UP, UP + 3.1, K.z0 - 0.3, K.z0 - 0.05, { gate: 'chemOut' });
-  wall(K.x0, K.x1, LABS.z0, K.z0 - 6); // (as far as it goes, so far)
+  // a passage, and the reactor hall: its own floor, walls, and a roof a long way up
+  const H = BRIDE;
+  const [hx0, hx1] = [K.x0, K.x1];
+  for (const [a, b] of [[hx0, H.in.x - H.in.w], [H.in.x + H.in.w, hx1]]) wall(a, b, LABS.z0, K.z0 - 0.4);
+  solid(H.in.x - H.in.w, H.in.x + H.in.w, UP + H.in.h, W.top, LABS.z0, K.z0 - 0.4);
+  box('lab', H.in.x - H.in.w, H.in.x + H.in.w, UP, UP + H.in.h, H.z1 + 0.1, H.z1 + 0.4, { gate: 'hallIn' });
+  solid(hx0 - 1, hx1 + 1, UP - 0.5, UP, H.z0 - 1, H.z1);
+  ground('shopfloor', hx0 - 1, hx1 + 1, H.z0 - 1, H.z1, UP);
+  solid(hx0 - 1, hx1 + 1, H.top, H.top + 0.5, H.z0 - 1, H.z1);
+  solid(hx0 - 1, hx0, UP, H.top, H.z0 - 1, H.z1);
+  solid(hx1, hx1 + 1, UP, H.top, H.z0 - 1, H.z1);
+  solid(hx0, hx1, UP, H.top, H.z0 - 1, H.z0);
+  for (const [a, b, z] of H.tables) solid(a, b, UP, UP + H.table.h, z - H.table.deep / 2, z + H.table.deep / 2);
+  solid(H.stand.x - 0.45, H.stand.x + 0.45, UP, UP + 0.95, H.stand.z - 0.45, H.stand.z + 0.45);
+  for (const [x, z] of H.plugs) solid(x - 0.75, x + 0.75, UP, UP + 2.6, z - 0.6, z + 0.6);
+  box('lab', GLASS - 0.12, GLASS + 0.12, UP, H.top, H.z0, H.z1, { gate: 'veil' }); // (the glass, while it's up)
 }

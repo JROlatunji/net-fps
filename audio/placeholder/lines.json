@@ -600,13 +600,163 @@
   ""
  ],
  "mag8": [
-  "Through the operating theatre.",
+  "That’s the high current lab, through there.",
   "am_michael",
   1.0,
   ""
  ],
  "mag9": [
-  "Why has it got an operating theatre?!",
+  "Finally! Grab the magnet, and let’s get to the rocket!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "mag10": [
+  "The rocket needs a power supply, too.",
+  "am_michael",
+  1.0,
+  ""
+ ],
+ "bride1": [
+  "You made it! And you’re just in time. Jamal, this is her. I made her myself.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "bride2": [
+  "He MADE her?!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "bride3": [
+  "She’s wearing the magnet.",
+  "am_michael",
+  1.0,
+  ""
+ ],
+ "bride4": [
+  "Then what’s that in her chest?!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "bride5": [
+  "The power supply.",
+  "am_michael",
+  1.0,
+  ""
+ ],
+ "bride6": [
+  "Places, everybody! Here comes the bride! Mwahahaha!",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "bride7": [
+  "Those cables go into people! He’s running her off the guests!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "bride8": [
+  "They’re her bridesmaids. They’re giving it everything they’ve got.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "bride9": [
+  "We can blow those cables off with the green stuff! Hit the button for the costume that’s on both sides!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "made1": [
+  "That’s it, you’ve made one! Pass it up to the front, and throw it at one of those cables!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "made2": [
+  "There’s another one! Get it up to the front!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "bad1": [
+  "That wasn’t it, and now they’ve all changed! Shout out what you can see!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "rats1": [
+  "I couldn’t leave the rats out. They’ve never been to a wedding.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "slam1": [
+  "She’s got the magnet on that hand! When it goes up, get out from under it!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "sides1": [
+  "Back to your own side, and make another one!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "cut1": [
+  "Careful with her! It’s her big day!",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "cut1b": [
+  "It worked, and he’s got away! Three more! Back to your own side!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "cut2": [
+  "Stop it! You’re ruining it! Everybody came!",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "cut3": [
+  "She’s only got one left! Back to your own side, quick!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "fall1": [
+  "No, no, get up! We haven’t had the first dance!",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "fall2": [
+  "Honey, get the magnet and the power supply!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "got1": [
+  "You didn’t come for the wedding, did you? You only wanted the magnet.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "got2": [
+  "And the power supply.",
+  "am_michael",
+  1.0,
+  ""
+ ],
+ "got3": [
+  "You’ve got them both! Now get to that rocket!",
   "af_heart",
   1.12,
   ""

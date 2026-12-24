@@ -73,10 +73,7 @@ He talks to you through the **speakerphones** on the walls, so his voice is thin
 | **2. The chemistry lab** | You walk in | “I had my suit cleaned for yours, you know. I’d booked the day off. It seemed a shame to waste it.” |
 | **3. The operating theatre** | The lamps come on | “If your name comes up, lie down. They all made a fuss at first. You should see them now.” |
 | **4. The high current lab** | Just before the lights go out | “We’ve been practising the first dance in here. Some of them couldn’t get the steps, so we kept going till they could.” |
-| **5. The reactor hall** | You see the bride | “There she is, Jamal. I made her myself. She’s never going to leave me out of anything.” |
-| **5. The first round** | He looks at you, and pulls the lever | “You didn’t come for the wedding, did you? You only want the magnet.” |
-| **5. The second round** | She gets back up | “Stop it! You’re ruining it! Everybody came!” |
-| **5. The third round** | You’ve got the ring, and the lights blow | “That’s her ring! You’ve got everybody, Jamal. Why do you have to take her as well?” |
+| **5. The reactor hall** | You see the bride | “You made it! And you’re just in time. Jamal, this is her. I made her myself.” (The rest are in `js/grace.js`: `bride1` to `got3`) |
 | **6. The last run** | She falls on him | “You could have just invited me.” |
 | **Launch** | The hatch shuts | “Have a lovely wedding, Jamal. Will you send me a picture?” |
 
@@ -306,21 +303,24 @@ Straight on through the airlock's far doors. Dr Quench has turned the lights off
 
 ## 5. The reactor hall: the bride
 
+> **The Groom's design, Dec 25. In the game** (`js/bride.js`, drawn by `js/bridehall.js`; `&cp=20`): “it combines the two mechanisms. To make the concoction, we have to identify the right intern costumes and we have to then carry the concoction to the bride to blow one of her power cords off. When we blow 4 off, she's defeated and we can take the magnet and power supply.” It comes straight after the chemistry lab.
+
 ![The bride](images/level-2/3-the-bride.png)
 
-She's lying on a slab, wired into the building. The hall's laid out for a wedding, with monsters in the seats. Dr Quench is standing next to her. When he realises why you've come, he pulls the lever.
+Dr Quench's wedding: tables laid for a hundred, an aisle, an arch of flowers, and the reactor for a rose window. She's lying in front of it, wired into **four guests he's strapped to machines**. He's up in a pulpit. He pulls the lever, and she gets up.
 
-| Round | The trick | What it does | Hit |
-|---|---|---|---|
-| **1** | **Find the test subjects.** The screen's behind her, up some steps. Two people read it and shout, and everyone else finds them in the crowd | They're feeding her power, so she staggers | Her, anywhere |
-| **2** | **Lie on the tables** round her slab | She slams her ring hand down at a patient, and the magnet sticks to the steel | Her finger. **You get the magnet** |
-| **3** | **Find a partner.** The lights blow. Couples charge the two terminals either side of her | The shock throws her chest open | Her heart. **You get the power supply** |
+| | What happens |
+|---|---|
+| **1. Find the costume** | The glass comes up between the two sides, as in the first room. Three costumes each, one on both. Both sides hit its button by the way in |
+| **Get it wrong** | It goes off in the mixer, everybody's hurt, and they all change |
+| **2. Carry it up** | The glass goes down and the rats come. Bride to groom to bride, nobody twice, as in the lab. The tables are in the way, so nobody gets there alone |
+| **3. Throw it at a cable** | Any of the four, from 7.5 m. It blows, and that guest gets away. Drop it, and you make another: the costumes are the same ones |
+| **4. Back to your own side** | And round again, with new costumes, till all four are gone |
+| **Her** | She follows you as far as her cables let her, sweeps her arms, and slams her ring hand down. Red on the floor is where it'll land. Nothing you do hurts her but the cables |
+| **All of you down** | Back to the door. The cables you've blown stay blown |
+| **At the end** | She falls down the aisle. Take the magnet, and take the power supply |
 
-- **You get 12 seconds** to hit her each time. If it's not enough, that round's trick starts again. You never go back a round.
-- **In between** she fights: four arms sweeping, and the ring dragging anyone nearby towards her. Once the ring's gone, so is the pull.
-- **The guests get up from their seats in waves,** a few of everything you've met.
-- **Grace only speaks once here,** because you know it all already.
-- **On screen:** `Find the test subjects`, `Lie on your table`, `Find a partner`
+🔸 The numbers are Claude's (`BRIDE` in `js/level2.js`). `scripts/test-bride.mjs` plays it with bots.
 
 ## 6. The last run
 

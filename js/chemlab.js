@@ -22,14 +22,17 @@ export class ChemLab {
     this.paint = this.game.lambert({ vertexColors: true, side: THREE.DoubleSide });
     seed = 5;
     this.build();
+    // (the concoction, its smoke and its bang: in the reactor hall too, so not part of the room)
+    this.fx = new THREE.Group();
+    lab.root.add(this.fx);
     this.goo = new Goo(1.05);
-    this.root.add(this.goo.root);
+    this.fx.add(this.goo.root);
     this.buildSwitches();
     const puff = new THREE.MeshBasicMaterial({ map: lab.puff, color: 0x9dff6a, transparent: true, opacity: 0.4, depthWrite: false });
     this.smoke = Array.from({ length: 14 }, () => {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), puff);
       m.visible = false;
-      this.root.add(m);
+      this.fx.add(m);
       return m;
     });
     this.root.visible = false;
@@ -56,7 +59,9 @@ export class ChemLab {
       this.slab('slab', a, b, UP + 2.2, top, K.z0 - 0.4, K.z0, 3);
     }
     this.slab('slab', K.door - 1.6, K.door + 1.6, UP + 3.1, top, K.z0 - 0.4, K.z0, 3);
-    this.slab('tiles', K.x0, K.x1, UP, top, K.z0 - 6.2, K.z0 - 6);
+    // (and through it, a passage to the reactor hall)
+    for (const e of [-1, 1]) this.slab('tiles', K.door + e * 1.6 - (e < 0 ? 0.2 : 0), K.door + e * 1.6 + (e > 0 ? 0.2 : 0), UP, UP + 3.1, far, K.z0 - 0.4);
+    this.slab('slab', K.door - 1.6, K.door + 1.6, UP + 3.1, UP + 3.2, far, K.z0 - 0.4);
     const b = new Bits();
     // the benches: steel legs, a worn wooden front with drawers, a black top, a gantry of shelves, and glass everywhere
     for (const [x0, x1, z] of K.benches) {
@@ -225,9 +230,10 @@ export class ChemLab {
   }
 
   update(cm, time, dt, eye) {
-    this.root.visible = eye.z < WARD.z0 + 4 - 60;
-    if (!this.root.visible) return;
-    this.updateSwitches(cm, time, dt);
+    this.fx.visible = eye.z < WARD.z0 + 4 - 60;
+    this.root.visible = this.fx.visible && eye.z > LABS.z0 - 0.5;
+    if (!this.fx.visible) return;
+    if (this.root.visible) this.updateSwitches(cm, time, dt);
     // the bars: as many as it takes. The one it's just been poured on sags, runs, and it's gone
     const need = cm?.n ?? 3;
     this.bars.forEach((g, n) => {
@@ -260,7 +266,7 @@ export class ChemLab {
     }
     this.seen = Boolean(at);
     // smoke off it, off the stand while there's one on the way, and off the door
-    const from = at ? [at[0], at[1] + 0.5, at[2]] : cm && !cm.o ? [CHEM.stand.x, UP + 1.3, CHEM.stand.z] : null;
+    const from = at ? [at[0], at[1] + 0.5, at[2]] : cm && !cm.o && this.root.visible ? [CHEM.stand.x, UP + 1.3, CHEM.stand.z] : null;
     const boom = this.bang && time - this.bang.t < 1.1 ? this.bang : null;
     this.smoke.forEach((m, n) => {
       const o = boom ? [boom.x, boom.y, boom.z] : from;

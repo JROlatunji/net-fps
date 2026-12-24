@@ -20,12 +20,13 @@ import { MAZE } from './labmaze.js';
 import { fitted } from './props.js';
 import { Office } from './office.js';
 import { ChemLab } from './chemlab.js';
+import { BrideHall } from './bridehall.js';
 import { DRESSED } from './horde.js';
 import { LINES, lineTime } from './grace.js';
 import { decorate } from './wedding.js';
 import {
   CAR, DECKS, DOOR, DOORS, EXIT, FRONT, GLASS, sideOf, HOLE, LABS, MEET, PASSAGE, PHONE, RAILS, ROCKET, RUBBLE, SEA, STAIRS,
-  TERRACE, UP, WARD, WINDOW, PIT, DROP_AT, DZ, MAZE_AT, SHUTTERS, AID, CHEM, hallOf, inFrom,
+  TERRACE, UP, WARD, WINDOW, PIT, DROP_AT, DZ, MAZE_AT, SHUTTERS, AID, BRIDE, CHEM, hallOf, inFrom,
 } from './level2.js';
 
 export const LAB_AIR = [0x28323f, 14, 210]; // the storm: [colour, near, far]
@@ -33,6 +34,7 @@ export const LAB_SKY = { moon: 0.75, sky: 1.35 };
 const WARD_AIR = [0x12181a, 4, 34]; // and inside: close
 const PIT_AIR = [0x1c0708, 5, 36]; // and under it
 const MAZE_AIR = [0x020304, 1.5, 15]; // and in the maze
+const BRIDE_AIR = [0x1a0d12, 14, 74]; // and the reactor hall
 const CHEM_AIR = [0x101a10, 6, 46]; // and in the chemistry lab
 const BEHIND = { r: 1, t: 4, s: 99, o: 1, op: [1, 1], pk: [0, 0], cs: [], z: [0, 0], w: 0, m: [4, 4], n: 0 };
 const _ahead = new THREE.Vector3();
@@ -248,6 +250,7 @@ export class Lab {
     this.buildCrying();
     this.halls = [new Office(this), new Maze(this)];
     this.chem = new ChemLab(this);
+    this.bride = new BrideHall(this);
     this.buildRain();
     this.buildLights();
   }
@@ -509,7 +512,12 @@ export class Lab {
     wall(WINDOW.x0, WINDOW.x1, WINDOW.y1, tower.top);
     // (HOLE.x1 to the first door goes up past the roof with the rest: cut back to the tower's edge by its own broken corner)
     for (const [a, b, t] of [[x0, x0 + W, roof], [x1 - W, x1, tower.top]]) this.box('concrete', a, b, UP - 6, t, z0, F - W, 5.2);
-    this.box('concrete', x0, x1, UP - 6, roof, z0 - W, z0, 5.2);
+    // (and round the back, the reactor hall)
+    const hall = BRIDE.z0 - 1.2;
+    for (const [a, b] of [[x0, x0 + W], [x1 - W, x1]]) this.box('concrete', a, b, UP - 6, BRIDE.top + 0.4, hall, z0, 5.2);
+    this.box('concrete', x0, x1, UP - 6, BRIDE.top + 0.4, hall - W, hall, 5.2);
+    this.box('slab', x0, x1, BRIDE.top + 0.3, BRIDE.top + 0.6, hall, z0, 4);
+    this.box('concrete', x0, x1, roof - 0.4, BRIDE.top + 0.6, z0 + 0.1, z0 + W, 5.2);
     this.box('slab', x0, x1, roof - 0.4, roof, z0, F - W, 4);
     this.box('concrete', HOLE.x1, HOLE.x1 + W, roof, tower.top, tower.z0, F - W, 5.2);
     this.box('slab', HOLE.x1, x1, tower.top - 0.4, tower.top, tower.z0, F, 4);
@@ -993,6 +1001,7 @@ export class Lab {
     put(L[6], color, power, open ? 13 : 6, open ? GLASS : DOORS[eye.x < GLASS ? 0 : 1], UP + 2.7, open ? DROP_AT.z + DZ : WARD.z0 + DZ + 0.8);
   }
   air() {
+    if (this.zone === 6) return BRIDE_AIR;
     if (this.zone === 5) return CHEM_AIR;
     if (this.zone === 4) return MAZE_AIR;
     return this.zone === 3 ? PIT_AIR : this.indoors ? WARD_AIR : LAB_AIR;
@@ -1212,6 +1221,7 @@ export class Lab {
     const line = e.k === 'say' ? LINES[e.id] : null;
     for (const o of this.halls) o.event(e);
     this.chem.event(e);
+    this.bride.event(e);
     if (e.k === 'swarm' && e.side === sideOf(this.game.camera.position.x)) this.swarmed = time;
     const name = line ? (line[0] === 'Dr Quench' ? line[2] : HEARS[e.id]) : TAKES[e.k];
     if (!name) return;
@@ -1363,7 +1373,7 @@ export class Lab {
     const cam = this.game.camera;
     const eye = cam.position;
     // in or out: the same lights, the other air
-    const zone = eye.z < WARD.z1 ? (eye.y < UP - 1.5 ? 3 : eye.z < CHEM.z1 + 0.1 ? 5 : eye.z < MEET.z0 - 0.15 ? 4 : 2) : eye.z < FRONT - DOOR.deep - 0.3 && eye.y > 0 ? 1 : 0;
+    const zone = eye.z < WARD.z1 ? (eye.y < UP - 1.5 ? 3 : eye.z < BRIDE.z1 + 0.3 ? 6 : eye.z < CHEM.z1 + 0.1 ? 5 : eye.z < MEET.z0 - 0.15 ? 4 : 2) : eye.z < FRONT - DOOR.deep - 0.3 && eye.y > 0 ? 1 : 0;
     if (zone !== (this.zone ?? 0)) this.relight(zone, hallOf(d.q).dz);
     this.game.gloom = zone === 4;
     const indoors = zone > 0;
@@ -1373,9 +1383,10 @@ export class Lab {
     }
     this.sea.visible = this.surf.visible = zone < 3;
     this.updateAid(d.pk, time);
-    this.updateFits(d.q);
+    this.updateFits(d.q ?? d.br);
     this.chem.update(d.cm, time, dt, eye);
     this.game.captives = null;
+    this.bride.update(d, time, dt, eye, gateOn);
     // (in the chemistry lab the second room's behind you, its airlock open: as it was left)
     const q = d.q ?? (d.cm ? BEHIND : undefined);
     const room = q?.r ?? 0;
@@ -1446,7 +1457,8 @@ export class Lab {
       this.lights[6].position.set(near + 1.1 * Math.sin(time * 5), UP + 2.6, -44.4 + 0.6 * Math.cos(time * 5));
       this.lights[6].intensity = 7 + 7 * Math.sin(time * 5);
     } else if (indoors) {
-      if (zone === 5) this.chem.light(this.lights, d.cm, time, eye);
+      if (zone === 6) this.bride.light(this.lights, d, time);
+      else if (zone === 5) this.chem.light(this.lights, d.cm, time, eye);
       else if (zone === 4) this.lightMaze(q, time, eye);
       else this.lightHall(d.q, time, eye);
     } else this.fireLight.intensity = 46 + 12 * Math.sin(time * 9.3) * Math.sin(time * 4.1) + 7 * Math.sin(time * 21);
@@ -1486,7 +1498,7 @@ export class Lab {
       const x = eye.x - 15 + ((((q[0] + (15 - q[1]) * WIND - eye.x) % 30) + 30) % 30);
       const z = eye.z - 15 + ((((q[2] - eye.z) % 30) + 30) % 30);
       const y = eye.y - 5 + q[1];
-      const dry = y < CAR.h + 0.6 && y > -0.6 && x > CAR.x0 && x < CAR.x1 && z > CAR.z0 - 0.15 && z < CAR.z1 + 0.1 || (z < FRONT - 0.1 && z > LABS.z0 && x > LABS.x0 && x < LABS.x1 && y < LABS.roof);
+      const dry = y < CAR.h + 0.6 && y > -0.6 && x > CAR.x0 && x < CAR.x1 && z > CAR.z0 - 0.15 && z < CAR.z1 + 0.1 || (z < FRONT - 0.1 && z > BRIDE.z0 - 1 && x > LABS.x0 && x < LABS.x1 && y < (z < LABS.z0 ? BRIDE.top : LABS.roof));
       const o = n * 6;
       r[o] = x;
       r[o + 1] = dry ? -99 : y;

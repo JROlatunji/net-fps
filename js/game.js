@@ -31,12 +31,13 @@ import {
 } from './horde.js';
 import { clearLine, gateOn, setGates, rayWall, rollTo, snug } from './geo.js';
 import { Scenery } from './scenery.js';
-import { CHEM, GLASS, LAB, PIT, UP, WARD, hallOf, CAR as LAB_CAR, sideOf } from './level2.js';
+import { BRIDE, CHEM, GLASS, LAB, PIT, UP, WARD, hallOf, CAR as LAB_CAR, sideOf } from './level2.js';
 import { Lab } from './lab.js';
 import { layMaze } from './labmaze.js';
 import { NameTags } from './nametags.js';
 import { Goo, mood } from './goo.js';
 import { aimed, atDoor as chemDoor, switchBy, switches } from './chem.js';
+import { ACTS as BRIDE_ACTS, cableAt } from './bride.js';
 import { DEATH, EMERGE } from './director.js';
 import { LINES, START2 } from './grace.js';
 import { DRINKING, WHY } from './drinks.js';
@@ -3151,6 +3152,14 @@ export class Game {
           if (near < 9) this.screenFlash(0.6, 1, 0.3, 0.4, 0.5);
           break;
         }
+        case 'brideslam':
+          if (!this.obs) this.shake = Math.max(this.shake, 0.6 * Math.max(0, 1 - Math.hypot(e.x - this.pos.x, e.z - this.pos.z) / 24));
+          break;
+        case 'cableoff':
+          this.shake = Math.max(this.shake, 0.5);
+          this.spew({ x: e.x, y: e.y, z: e.z }, 0, 7, 6, 26);
+          this.spew({ x: e.x, y: e.y, z: e.z }, Math.PI, 7, 6, 26);
+          break;
         case 'poured':
         case 'melted':
           this.spew({ x: e.x, y: e.y ?? UP + 1.5, z: e.z ?? CHEM.z0 }, 0, 2.5, 2, 30);
@@ -3477,8 +3486,13 @@ export class Game {
       const mineNow = m.h === this.net.myId;
       // (whoever it'd go to, right or wrong: their name lights up. Whether it should is for you to look at)
       if (mineNow) this.aimedAt = aimed(null, { id: this.net.myId, m: { ...this.pos, yaw: this.yaw } }, [...this.remote.keys()].filter((id) => view[id]).map((id) => ({ id, m: view[id], c: view['c:' + id] ?? {} })))?.id ?? null;
-      line = mineNow ? (this.pos.z < CHEM.z0 + 5 ? 'Pour it on the bars' : `Throw it to a ${SIDES[1 - c.sd][0]}`) : m.a === 1 ? 'Pick up the concoction' : m.a === 0 ? `Everybody hold a switch • ${m.sw.reduce((a, b) => a + b, 0)} of ${m.sw.length}` : `Get it to the door • ${m.p} of ${m.n}`;
+      // (the reactor hall: the same, but it's one of her cables it's for)
+      this.cable = mineNow && d.br ? cableAt(d.br.x, { ...this.pos, yaw: this.yaw }) : null;
+      if (this.cable) this.aimedAt = null;
+      if (d.br) line = this.brideLine(d.br, m, c, mineNow);
+      else line = mineNow ? (this.pos.z < CHEM.z0 + 5 ? 'Pour it on the bars' : `Throw it to a ${SIDES[1 - c.sd][0]}`) : m.a === 1 ? 'Pick up the concoction' : m.a === 0 ? `Everybody hold a switch • ${m.sw.reduce((a, b) => a + b, 0)} of ${m.sw.length}` : `Get it to the door • ${m.p} of ${m.n}`;
     }
+    if (d.cm?.o && d.br) line = 'You’ve got the magnet and the power supply!';
     if (d.st === 'start')
       line = 'Meet the vendor outside';
     else if (d.sf) line = 'Leave ' + ROOMS[d.rm]?.name + ' • ' + line;
@@ -3544,7 +3558,7 @@ export class Game {
     const downed = c.down || c.held || c.kd > 0 ? null : Object.keys(this.net.roster()).find((id) => id !== this.net.myId && view['c:' + id]?.down && view[id] && near(view[id], 2.2));
     this.hud.reviveButton(!d.explore && Boolean(downed), downed ? Math.min(1, (view['c:' + downed].rv ?? 0) / 3) : 0);
     this.hud.cartButton(!d.explore && canPush, Boolean(c.push));
-    this.chemButtons(d.cm, c, p, near, view);
+    this.chemButtons(d.cm, c, p, near, view, d.br);
     // (a phone's Use cart lets go by itself once there's no cart to push)
     if (this.touch && !canPush) this.touch.held.cart = false;
     this.groomUse = !d.explore && !!c.role && !c.down && !!prompt;
@@ -3554,16 +3568,31 @@ export class Game {
   }
 
   // The concoction's buttons: pour it in, pick it up, throw it, pour it on (chem.js)
-  chemButtons(m, c, p, near, view) {
+  brideLine(br, m, c, mineNow) {
+    const act = BRIDE_ACTS[br.a];
+    const everyone = Object.keys(this.net.roster()).length;
+    if (act === 'meet') return '';
+    if (act === 'end') return br.l ? 'Take the magnet and the power supply' : '';
+    if (act === 'sides') return `Everybody back to your own side • ${br.in} of ${everyone}`;
+    if (act === 'find') return !this.obs && br.pk[c.sd ?? 0] ? 'Waiting for the other side' : 'Which costume is on both sides?';
+    if (act === 'ready') return 'Pick up the concoction';
+    if (mineNow) return `Throw it to a ${SIDES[1 - c.sd][0]}, or at a cable`;
+    return `Blow the cables off her • ${m.p} of ${m.n}`;
+  }
+  chemButtons(m, c, p, near, view, br) {
     const none = !m || m.o || c.down || c.held;
     if (none) return this.hud.chemButton(null);
     if (m.h === this.net.myId) {
-      if (chemDoor(p)) return this.hud.chemButton('Hold to pour it on', { short: 'Pour', carrying: true });
+      if (this.cable) return this.hud.chemButton('Throw it at the cable', { key: this.touch ? 'Throw' : 'Click', short: 'Throw', carrying: true });
+      if (!br && chemDoor(p)) return this.hud.chemButton('Hold to pour it on', { short: 'Pour', carrying: true });
       const name = this.aimedAt && this.net.roster()[this.aimedAt]?.name;
       return this.hud.chemButton(name ? `Throw to ${name}` : 'Look at somebody to throw it', { key: this.touch ? 'Throw' : 'Click', off: !name, short: 'Throw', carrying: true });
     }
     if (m.a === 0 && switchBy(p, switches(m.sw.length || 1)) >= 0) return this.hud.chemButton('Hold to pour it in', { progress: m.b, short: 'Hold' });
-    if (m.a === 1 && near({ x: CHEM.stand.x, y: UP, z: CHEM.stand.z }, CHEM.reach)) return c.mu ? this.hud.chemButton(null) : this.hud.chemButton('Pick up', {});
+    const what = br?.l ? [0, 1].find((n) => !(br.g & (1 << n)) && near({ x: br.l[n * 2], y: UP, z: br.l[n * 2 + 1] }, BRIDE.take)) : undefined;
+    if (what !== undefined) return this.hud.chemButton(['Take the magnet', 'Take the power supply'][what], { short: 'Take' });
+    const { stand } = br ? BRIDE : CHEM;
+    if (m.a === 1 && near({ x: stand.x, y: UP, z: stand.z }, CHEM.reach)) return c.mu ? this.hud.chemButton(null) : this.hud.chemButton('Pick up', {});
     return this.hud.chemButton(null);
   }
 

@@ -78,6 +78,8 @@ host runs, with one player.
 - Dec 25: the concoction's **four runs** (his): a practice with no enemies (it hurts just as much if it goes off: his), then harder, harder and harder (`CHEM.runs`).
 - Dec 25: the concoction has **buttons of its own** (`chemButton` in hud.js): hold to pour it in, pick up, throw (Attack turns into Throw), pour it on. **Holding Attack throws**: “holding attack didn't throw the concoction on my playthrough” (it wanted a fresh press, after half a second, with somebody dead ahead; `c.free` in chem.js). The tables' tops don't flicker.
 - Dec 25: **rats** in the chemistry lab instead of Interns (his): the Control Group (`RAT` in horde.js).
+- Dec 25: **the bride** is in (his design; `js/bride.js`, `js/bridehall.js`, `scripts/test-bride.mjs`; `&cp=20`), straight after the chemistry lab. The operating theatre and the high current lab aren't built. After her: the run to the rocket.
+- Dec 25: new words when the link's shared (his): `index.html`.
 - NEXT (the Groom): get Quarantine right, then the rest, room by room: `docs/level-2.md`. Space is Level 3. (Building a new cake on Canal Street is dropped: they go and get this one back.)
 - [ ] Milestone 3: host + 15 players, horde in snapshots, 16-browser test.
 - [ ] Then: confirm order (phone controls, selfies/classes, other levels).

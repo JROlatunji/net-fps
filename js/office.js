@@ -45,6 +45,40 @@ export class Bits {
   }
 }
 
+// A button on a wall, and what it's for hung over it. deep: how far into the wall b.x, b.z is
+const basic = (o) => new THREE.MeshBasicMaterial({ fog: false, ...o });
+export function costumeButton(lab, { fit, x, z, nx, nz }, deep = 0) {
+  const steel = lab.mat('steel');
+  const card = lab.game.lambert({ color: 0xf3ece0 });
+  const g = new THREE.Group();
+  g.position.set(x - nx * (deep), UP, z - nz * (deep));
+  g.rotation.y = Math.atan2(nx, nz);
+  const back = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.36, 0.06), card);
+  back.position.set(0, 2.36, 0.03);
+  const box = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.62, 0.16), steel);
+  box.position.set(0, 1.22, 0.08);
+  const red = basic({ color: 0xa3202c });
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.23, 0.16, 12).rotateX(Math.PI / 2), red);
+  cap.position.set(0, 1.22, 0.22);
+  g.add(back, box, cap);
+  let mesh = null;
+  castModel('fit' + fit)?.traverse((o) => o.isMesh && (mesh = o));
+  if (mesh) {
+    mesh.geometry.computeBoundingBox();
+    const bb = mesh.geometry.boundingBox;
+    const size = bb.getSize(new THREE.Vector3());
+    const mid = bb.getCenter(new THREE.Vector3());
+    const k = Math.min(0.94 / size.x, 1.16 / size.y, 1.4 / size.z);
+    const m = new THREE.Mesh(mesh.geometry, lab.game.lambert({ map: mesh.material.map, side: THREE.DoubleSide, alphaTest: fit & 36 ? 0.5 : 0, emissive: 0xffffff, emissiveMap: mesh.material.map, emissiveIntensity: 0.4 }));
+    m.userData.shared = true;
+    // (flattened a bit, so it hangs on the wall and doesn't stick out of it)
+    m.scale.set(k, k, k * 0.5);
+    m.position.set(-mid.x * k, 2.36 - mid.y * k, 0.1 + (size.z * k * 0.5) / 2 - mid.z * k * 0.5);
+    g.add(m);
+  }
+  return { g, red, cap, back };
+}
+
 // --- The whiteboards: what the interns were working on, and what he's written over it --------------------------------------
 const INK = { k: '#0c141e', b: '#0b349c', r: '#a80514', g: '#04602a' };
 // [who it's for, lines of it: [ink, size, x, y, words]]
@@ -408,37 +442,10 @@ export class Office {
 
   // --- The wall of buttons: over each, the real thing, hung up like a coat ------------------------------------------
   buildButtons() {
-    const steel = this.lab.mat('steel');
-    const card = this.game.lambert({ color: 0xf3ece0 });
-    this.buttons = this.hall.buttons.flatMap((row, s) => row.map(({ fit, x, z, nx, nz }) => {
-      const g = new THREE.Group();
-      g.position.set(x - nx * (this.n ? 0 : 0.25), UP, z - nz * (this.n ? 0 : 0.25));
-      g.rotation.y = Math.atan2(nx, nz);
-      const back = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.36, 0.06), card);
-      back.position.set(0, 2.36, 0.03);
-      const box = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.62, 0.16), steel);
-      box.position.set(0, 1.22, 0.08);
-      const red = this.basic({ color: 0xa3202c });
-      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.23, 0.16, 12).rotateX(Math.PI / 2), red);
-      cap.position.set(0, 1.22, 0.22);
-      g.add(back, box, cap);
-      let mesh = null;
-      castModel('fit' + fit)?.traverse((o) => o.isMesh && (mesh = o));
-      if (mesh) {
-        mesh.geometry.computeBoundingBox();
-        const bb = mesh.geometry.boundingBox;
-        const size = bb.getSize(new THREE.Vector3());
-        const mid = bb.getCenter(new THREE.Vector3());
-        const k = Math.min(0.94 / size.x, 1.16 / size.y, 1.4 / size.z);
-        const m = new THREE.Mesh(mesh.geometry, this.game.lambert({ map: mesh.material.map, side: THREE.DoubleSide, alphaTest: fit & 36 ? 0.5 : 0, emissive: 0xffffff, emissiveMap: mesh.material.map, emissiveIntensity: 0.4 }));
-        m.userData.shared = true;
-        // (flattened a bit, so it hangs on the wall and doesn't stick out of it)
-        m.scale.set(k, k, k * 0.5);
-        m.position.set(-mid.x * k, 2.36 - mid.y * k, 0.1 + (size.z * k * 0.5) / 2 - mid.z * k * 0.5);
-        g.add(m);
-      }
-      this.root.add(g);
-      return { s, fit, red, cap, back };
+    this.buttons = this.hall.buttons.flatMap((row, s) => row.map((o) => {
+      const made = costumeButton(this.lab, o, this.n ? 0 : 0.25);
+      this.root.add(made.g);
+      return { s, fit: o.fit, ...made };
     }));
   }
 

@@ -637,11 +637,11 @@ function airlock({ w, q, dt, team, call, talking }) {
 }
 
 // Which button someone at m on side s has got in front of them, in room n: near it, and looking right at it
-export function facing(m, s, n = 0) {
+export const facing = (m, s, n = 0) => looking(m, HALLS[n].buttons[s], HALLS[n].dz);
+export function looking(m, row, dz = 0) {
   if (m.y > UP + 0.7) return 0;
-  const { buttons, dz } = HALLS[n];
   const [lx, lz] = [-Math.sin(m.yaw), -Math.cos(m.yaw)];
-  for (const b of buttons[s]) {
+  for (const b of row) {
     const [x, z] = [m.x - b.x, m.z - dz - b.z];
     const far = x * b.nx + z * b.nz;
     const ahead = -(lx * b.nx + lz * b.nz); // (1: straight at it)

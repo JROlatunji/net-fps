@@ -62,6 +62,7 @@ export const CAST_FILES = {
   rats: '../level-2/ControlGroup',
   person1: '../level-2/Person1', person2: '../level-2/Person2', person3: '../level-2/Person3', person4: '../level-2/Person4', // (strapped down, with an Intern in them: office.js)
   quench: '../level-2/DrQuench',
+  bride: '../level-2/Bride', magnet: '../level-2/Magnet', supply: '../level-2/PowerSupply', // (bridehall.js)
   fit1: '../level-2/TopHat', fit2: '../level-2/Veil', fit4: '../level-2/FlowerCrown', fit8: '../level-2/PartyHat', fit16: '../level-2/BowTie', fit32: '../level-2/Balloons', // (level2.js FITS)
 };
 
@@ -97,7 +98,7 @@ function prepare(id, gltf) {
   scene.traverse((o) => {
     if (o.isSkinnedMesh) meshes.push(o);
   });
-  const skeleton = meshes[0].skeleton;
+  const skeleton = meshes[0]?.skeleton; // (the power supply hasn't got one)
   const clips = new Map();
   for (const clip of gltf.animations) {
     // (the loader shares one times array among tracks, and clips, with the

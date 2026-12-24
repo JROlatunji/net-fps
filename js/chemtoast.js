@@ -23,8 +23,8 @@ const heart = (r) => {
   return new THREE.ShapeGeometry(s);
 };
 
-// b: shaded like everything else; lit: glows by itself; flat: lies on the floor; top: the ceiling
-export function layTheToast({ b: bits, lit, flat, root }) {
+// What he's got to decorate with (the reactor hall's done with it too: bridehall.js). bits: shaded like everything else; lit: glows by itself
+export function trimmings(bits, lit) {
   // (strings, stems and bones: three sides and no ends. There are hundreds, and nobody can tell)
   const b = Object.assign(Object.create(bits), {
     bar(p, q, r, color) {
@@ -35,10 +35,6 @@ export function layTheToast({ b: bits, lit, flat, root }) {
     add: (geo, color) => (bits.add(geo, color), b),
     box: (...a) => (bits.box(...a), b),
   });
-  seed = 9;
-  const top = WARD.top;
-  const K = CHEM;
-
   const bow = (x, y, z, r, turn = 0, color = RED) => {
     for (const e of [-1, 1]) b.add(new THREE.ConeGeometry(r * 0.5, r, 4).rotateZ((e * Math.PI) / 2).translate(e * r * 0.45, 0, 0).rotateY(turn).translate(x, y, z), color).add(new THREE.BoxGeometry(r * 0.22, r * 1.3, 0.015).rotateZ(e * 0.3).translate(e * r * 0.26, -r * 0.7, 0).rotateY(turn).translate(x, y, z), color);
     b.add(new THREE.BoxGeometry(r * 0.3, r * 0.34, r * 0.3).translate(x, y, z), '#7d1822');
@@ -79,6 +75,16 @@ export function layTheToast({ b: bits, lit, flat, root }) {
     b.add(new THREE.SphereGeometry(r, 7, 4).scale(1, 1.2, 1).translate(x, y, z), color).add(new THREE.ConeGeometry(r * 0.16, r * 0.2, 4).translate(x, y - r * 1.25, z), color);
     b.bar(V(x, y - r * 1.3, z), V(x + (rnd() - 0.5) * 0.2, y - r * 1.3 - string, z + (rnd() - 0.5) * 0.2), 0.006, '#cfc8ba');
   };
+
+  return { b, bow, flowers, candle, flute, bunting, balloon, heart };
+}
+
+// b: shaded like everything else; lit: glows by itself; flat: lies on the floor; top: the ceiling
+export function layTheToast({ b: bits, lit, flat, root }) {
+  const { b, bow, flowers, candle, flute, bunting, balloon } = trimmings(bits, lit);
+  seed = 9;
+  const top = WARD.top;
+  const K = CHEM;
 
   // --- the benches, laid like the top table ---
   for (const [x0, x1, z] of K.benches) {
