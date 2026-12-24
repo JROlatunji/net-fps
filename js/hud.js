@@ -117,7 +117,9 @@ export class Hud {
   say(who, text, mood, key, cut = false) {
     if (who === 'Grace') return this.grace(text, mood, key, cut);
     this.hangUp(); // (her call closes while someone else talks; a line of hers that's waiting still comes)
-    this.subtitle(`${who}:`, text, true, Math.max(3000, text.length * 65));
+    const ms = Math.max(3000, text.length * 65);
+    this.sayTill = performance.now() + ms;
+    this.subtitle(`${who}:`, text, true, ms);
     if (key) this.voice?.(key);
   }
 
@@ -331,8 +333,9 @@ export class Hud {
   }
 
   // Is she in the middle of something?
+  // (anybody: a tip of hers waits for Dr Quench and Jamal as well)
   get talking() {
-    return performance.now() < (this.callBusy ?? 0) || Boolean(this.callNext);
+    return performance.now() < Math.max(this.callBusy ?? 0, this.sayTill ?? 0) || Boolean(this.callNext);
   }
 
   waitForCall(now) {

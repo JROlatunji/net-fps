@@ -171,6 +171,13 @@ if (!only || only === 'rules') {
     ticks(w, 0.2);
     assert(w.gates.outA === 0 && w.gates.outB === 0, 'open');
     // it waits for every one of you, and for anyone who's down
+    // (and nobody gets across to the other half of it)
+    stay(a, byGlass(0, 1), WARD.z0 - 3);
+    for (let t = 0; t < 2; t += T) {
+      for (const [id, o2] of w.players) applyInput(w, id, { f: o2 === a ? 1 : 0, s: 0, yaw: -Math.PI / 2, pitch: 0, dt: T, jump: o2 === a });
+      tickWorld(w, T);
+    }
+    assert(sideOf(a.m.x) === 0 && a.m.x > byGlass(0, 0.7), `up against it: ${a.m.x}`);
     ps.forEach((p, n) => tank(p) && stay(p, byGlass(p.side, 1 + n), WARD.z0 - 3));
     stay(a2, 3, -52);
     ticks(w, 3, () => (kill(w), false));
@@ -193,6 +200,26 @@ if (!only || only === 'rules') {
     assert(end.every((t, n) => t && (!n || t > end[n - 1])), 'no magnet, so further in');
     const d = worldEntities(w)['d:0'].q;
     assert.equal(d.o, 1);
+  }
+
+  // one side picks while he's still explaining: Grace cuts in, and then you hear the rest, the bit she cut off too
+  {
+    const w = party(4, { startCp: WARD_CP + 1 });
+    assert(ticks(w, 10, () => w.dir.lastSay.guest1));
+    ticks(w, 1);
+    const q = w.dir.q;
+    const s = [...w.players.values()].find((p) => p.bot === undefined || !p.bot).side;
+    const b = BUTTONS[s].find((k) => k.fit === q.common);
+    const p = [...w.players.values()].find((o) => o.side === s);
+    const cut = w.dir.lastSay.guest1;
+    for (let t = 0; t < 2 && !q.picks[s]; t += T) {
+      kill(w);
+      stay(p, b.x, WARD.z0 + 1.4);
+      for (const [id, o] of w.players) applyInput(w, id, { f: 0, s: 0, yaw: 0, pitch: 0, dt: T, atk: o === p && Math.floor(t * 4) % 2 === 0 });
+      tickWorld(w, T);
+    }
+    assert(q.picks[s] && w.dir.lastSay.open1);
+    assert(ticks(w, 60, () => ([...w.players.values()].forEach(tank), w.dir.lastSay.guest1 > cut && w.dir.lastSay.guest5)), 'all of it');
   }
 
   // the wrong one: no floor, and nobody comes back

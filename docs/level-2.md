@@ -178,7 +178,7 @@ The interns used to work in here. Dr Quench has pushed the desks back and put pe
 | **The dressed-up ones** | Do just what the rest do. Kill one, and another crawls in in the same thing |
 | **The costumes** | Top hat, veil, flowers, party hat, bow tie, balloons. Shuffled every time you start |
 | **The buttons** | One for each costume, by the way out, on both sides. Hit **any** of them and your side's door opens. You can change your mind until both sides have hit one |
-| **The airlock** | Both doors lead into the same one, and nothing can hurt you in it. It only shuts once **everyone** is in and on their feet |
+| **The airlock** | Both doors lead into the same one, with an invisible wall down the middle so nobody changes sides, and nothing can hurt you in it. It only shuts once **everyone** is in and on their feet |
 | **Then you find out** | It's shut, the light wavers, and he asks who you said. Both right: green light, and on you go |
 | **Either wrong** | The light goes red, and the airlock's floor opens. You're in the lab underneath, with young men and women strapped to his machines. One by one they come apart, and there's an Intern in each. More come than anyone could fight, and you start again |
 | **Down?** | Somebody on your side has to get you up. If your whole side's down, you get up after 15 seconds |

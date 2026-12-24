@@ -233,4 +233,6 @@ export function layLab({ box, ground, pit, steps }) {
   wall(W.x[0][0], MEET.x0, LABS.z0, W.z0 - 0.3);
   wall(MEET.x1, W.x[1][1], LABS.z0, W.z0 - 0.3);
   wall(MEET.x0, MEET.x1, LABS.z0, MEET.z0);
+  // (nobody crosses over in there: nothing to see, but you can't. Gone once it was the right one)
+  box('lab', GLASS - 0.1, GLASS + 0.1, UP, W.top, MEET.z0, W.z0 - 0.3, { gate: 'between' });
 }

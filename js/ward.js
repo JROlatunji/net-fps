@@ -186,6 +186,7 @@ export function stepWard(w, d, dt, { tell, call, talking }) {
   if (['out', 'tell'].includes(q.act) && !q.picks[0]) q.picks = q.sets.map((set) => (q.act === 'out' ? q.common : set.find((c) => c !== q.common))), q.open = [true, true];
   OUT_GATES.forEach((g, s) => (G[g] = q.open[s] && ['hunt', 'out'].includes(q.act) ? 0 : 1));
   G.floor = q.act === 'pit' && q.t >= Q.drop ? 0 : 1;
+  G.between = q.over ? 0 : 1; // (each side keeps to its own half of the airlock)
   if (q.over) return void ['mag1', 'mag2', 'mag3'].forEach((id) => tell(w, id));
 
   const team = [[], []];

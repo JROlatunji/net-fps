@@ -2755,6 +2755,7 @@ export class Game {
   // this player only (js/grace.js TIPS)
   tip(id) {
     if (!id || this.tips?.has(id) || this.explore || this.bot || this.obs) return;
+    if (MAP.seed === LAB && id !== 'tipBots') return; // (level 1 teaches you to play; level 2's got a story to tell)
     if (this.hud.talking && id !== 'tipBots') return; // (once she's free, if it's still so: these are asked for every frame)
     const line = LINES[id];
     if (!line) return;

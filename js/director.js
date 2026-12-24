@@ -826,7 +826,12 @@ const STAGE_STEP = {
   // Level 2 (level2.js): off the train and up to the lab's doors. Grace says what
   // you're there for, then Dr Quench sees you, over the speakerphone.
   ward(w, d, dt) {
-    stepWard(w, d, dt, { tell, talking, call: (w, id, side) => speak(w, { id, side, at: w.time, stage: d.stage }) });
+    stepWard(w, d, dt, { tell, talking, call: (w, id, side) => {
+      // (whatever it cuts off that has to be heard gets told again, if it's still so)
+      const was = d.talking;
+      if (was?.undo && w.time < d.talkTill - 1) was.undo();
+      speak(w, { id, side, at: w.time, stage: d.stage });
+    } });
   },
   lab(w, d, dt) {
     if (!d.met && d.t > 0.5) {
