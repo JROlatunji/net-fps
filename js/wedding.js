@@ -142,52 +142,26 @@ export function decorate(lab) {
   };
 
   // --- the way up ------------------------------------------------------------------------
-  // over the walkway as you step off the train
-  for (const x of [-2.75, 3.15]) lab.bar(V(x, 0, -8.1), V(x, 3.95, -8.1), 0.06, '#5a3a30');
-  cloth(sheet(256, 52, (g) => {
-    brush(g, 'WEDDING', 100, 40, 38, 160);
-    g.fillStyle = PAINT;
-    g.fillRect(190, 23, 34, 7);
-    g.beginPath();
-    for (const [x, y] of [[220, 12], [244, 26], [220, 41]]) g.lineTo(x, y);
-    g.fill();
-    heart(g, 14, 27, 9, '#d9536f');
-  }), 5.2, 1.06, 0.2, 3.05, -8.05, 0, -0.035);
+  // (no banners out here: the Groom wants them on the building only)
   bunting(V(-4.9, 1.15, -0.2), V(-4.9, 1.15, -7.9), 14, 0.12, 0.26, true);
   bunting(V(4.9, 1.15, -0.2), V(4.9, 1.15, -7.9), 14, 0.12, 0.26, true);
   bunting(V(CAR.x0 + 0.4, 2.62, 2.1), V(CAR.x1 - 0.4, 2.62, 2.1), 26, 0.12, 0.2, true);
 
   // --- the front ----------------------------------------------------------------------------
-  // what he's got to say, right across it; and the happy couple, either side of his window
+  // what he's got to say, right across it; and the happy couple, next to his window
   cloth(sheet(384, 88, (g) => {
     brush(g, 'DR QUENCH IS', 192, 42, 38, 250);
     brush(g, 'GETTING MARRIED!', 192, 80, 38, 330);
     heart(g, 34, 30, 14, '#d9536f');
     heart(g, 352, 28, 14, '#d9536f');
   }), 11.6, 2.66, 16.6, UP + 8.2, F + 0.24, 0, 0.03);
-  const portrait = (who, named) => {
-    const [w, h] = who === 'bride' ? [100, 110] : [128, 96];
-    const img = new Image();
-    const tall = named ? 150 : 122;
-    const s = sheet(112, tall, (g) => {
-      heart(g, 56, 60, 52, '#d9536f');
-      if (img.complete && img.width) g.drawImage(img, 56 - w / 2 + (who === 'quench' ? -8 : 0), 120 - h, w, h);
-      if (!named) return;
-      g.fillStyle = CLOTH;
-      g.fillRect(0, 119, 112, 40);
-      brush(g, who === 'bride' ? 'THE BRIDE' : 'THE GROOM', 56, 142, 23, 104);
-    });
-    img.onload = s.redraw;
-    img.src = `images/wedding/${who}.png`;
-    return s;
-  };
-  cloth(portrait('bride'), 3.4, 3.7, 11.8, 15.3, F + 0.24, 0, 0.02);
-  cloth(portrait('quench'), 3.4, 3.7, 22.1, 15.3, F + 0.24, 0, -0.03);
-  // and by the path as you step off the train, where you can see who they are
-  cloth(portrait('bride', true), 2.1, 2.81, -3.95, 2.5, -8.16, 0, 0.02);
-  cloth(portrait('quench', true), 2.1, 2.81, 4.35, 2.5, -8.16, 0, -0.02);
-  for (const x of [-5.05, 5.45]) lab.bar(V(x, 0, -8.2), V(x, 3.95, -8.2), 0.06, '#5a3a30');
-  for (const [a, b] of [[-5.05, -2.75], [3.15, 5.45]]) lab.bar(V(a, 3.92, -8.2), V(b, 3.92, -8.2), 0.04, '#5a3a30');
+  // (the Groom's picture of them. It's how Dr Quench sees her: that she's a zombie is a SURPRISE, for the
+  // reactor hall, so nothing before then may show or say it)
+  const img = new Image();
+  const couple = sheet(288, 162, (g) => img.complete && img.width && g.drawImage(img, 0, 0, 288, 162));
+  img.onload = couple.redraw;
+  img.src = 'images/wedding/couple.png';
+  cloth(couple, 7.8, 4.39, 24.4, 15.4, F + 0.24, 0, -0.02).material.emissive.set(0xd8d0c8); // (bright enough to make out from the walkway)
   // whose side's whose
   // (their own colours, not the lamp's under them: it bleached them out)
   DOORS.forEach((x, s) => {

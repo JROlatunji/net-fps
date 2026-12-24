@@ -131,7 +131,7 @@ All the while the Interns come in waves. **Swinging at anything is never wrong.*
 
 **This replaced "shout who to kill"** (dressed-up guests, and screens showing which ones the other team had to kill). The Groom played that twice: first it was "almost impossible", then nothing attacked, and he said the design didn't work. It punished the thing the game's about, swinging at everything. Don't bring it back. About half the Interns still wear the hats, for looks.
 
-**The decorations** are in `js/wedding.js`. Dr Quench made them all himself out of what was in the lab: bedsheet banners with him and the bride on them, "BRIDE'S SIDE" and "GROOM'S SIDE" over the doors, half-burst balloons, paper hearts, bows on office chairs and cages, dead flowers in beakers, and a table with an empty guest book and one present.
+**The decorations** are in `js/wedding.js`. Dr Quench made them all himself out of what was in the lab: bedsheet banners, his favourite picture of the two of them (**she looks human in it: that she's a zombie is a surprise**, so nothing before the reactor hall may show or say it), "BRIDE'S SIDE" and "GROOM'S SIDE" over the doors, half-burst balloons, paper hearts, bows on office chairs and cages, dead flowers in beakers, and a table with an empty guest book and one present.
 
 ### 2. The chemistry lab
 
