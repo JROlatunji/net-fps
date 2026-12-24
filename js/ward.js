@@ -476,7 +476,7 @@ function stepDance({ w, d, q, tell }) {
   q.over = true;
   q.left = 0;
   d.queue.length = 0;
-  tell(w, 'dance3');
+  for (const id of ['dance3', 'mag1', 'mag2', 'mag3']) tell(w, id);
   w.events.push({ k: 'labdoor', x: GLASS, y: UP, z: WARD.z0, open: 1 });
 }
 

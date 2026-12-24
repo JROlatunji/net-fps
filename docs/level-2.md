@@ -96,6 +96,15 @@ Check a new line against this before it goes in.
 
 > **Grace, when the Interns come for you:** “Those things are your interns?! Get in there and stop him before he does it to anyone else! And find that magnet!”
 
+> **The end of every room: no magnet yet, so further in** (the Groom, Dec 25). Jamal knows where he used to keep it, so everybody's got somewhere to head for:
+>
+> | After | |
+> |---|---|
+> | **1. Quarantine** (in the game) | **Grace:** “No magnet in here. Jamal, where did you keep it?” · **Jamal:** “In the high voltage lab, right at the back.” · **Grace:** “Of course it is. Keep going, then!” |
+> | **2. The chemistry lab** | **Grace:** “It’s not in here either. How much further?” · **Jamal:** “Through the operating theatre.” · **Grace:** “Why has it got an operating theatre?!” |
+> | **3. The operating theatre** | **Grace:** “Still no magnet. It’s got to be in the next one. Come on, nearly there!” |
+> | **4. The high voltage lab** | **Jamal:** “It’s gone. It was right here.” · **Grace:** “Then he’s got it. Keep going, and find him!” |
+
 > **Grace, when she sees the bride:** “Is that our magnet on her finger?”
 
 > **Grace, once you've got the ring:** “That magnet’s no good without its power supply! It’s in her chest!” 🔸 (Nobody had mentioned the power supply before you had to take it.)

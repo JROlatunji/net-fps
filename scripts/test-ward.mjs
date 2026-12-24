@@ -301,6 +301,9 @@ if (!only || only === 'rules') {
     assert(ticks(w, Q.song + 1, () => q.over), 'the song ends');
     ticks(w, T);
     assert(w.horde.alive === 0 && w.gates.labOut === 0);
+    const end = ['dance3', 'mag1', 'mag2', 'mag3'];
+    ticks(w, 22);
+    assert.deepEqual(lines(w).filter((id) => end.includes(id)), end, 'no magnet, so further in');
   }
 
   // alone: the other half of each couple's still over there, and one button does

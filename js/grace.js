@@ -119,6 +119,10 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   dance1: ['Dr Quench', 'That’s all three. I’ll put the glass up, so everybody can dance. Everybody, Jamal.', 'dreaming'],
   dance2: ['Grace', 'They’re all coming for you! Stick together till the song’s over!', 'panicked'],
   dance3: ['Dr Quench', 'Don’t go yet, Jamal! You’ve got to see the rest of it.', 'pleading'], // and the way out opens
+  // the end of every room: no magnet yet, so further in (the Groom, Dec 25). Jamal knows where it used to be; docs/level-2.md has the rest
+  mag1: ['Grace', 'No magnet in here. Jamal, where did you keep it?', 'determined'],
+  mag2: ['Jamal', 'In the high voltage lab, right at the back.'],
+  mag3: ['Grace', 'Of course it is. Keep going, then!', 'determined'],
   // Canal St
   canal1: ['Grace', 'Push the cake along Canal Street. Watch the market roof.', 'determined'],
   roof1: ['Grace', 'What was that noise?! A giant on the market roof. Take him down!', 'shocked'],
