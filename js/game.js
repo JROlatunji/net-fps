@@ -27,7 +27,7 @@ import { PLAYER, STEP_DT, localSession } from './sim.js';
 import { CITY, CORNERS, FRANKEN_START, GATE_NAMES, GROUNDS, MAP, METRO, PLAYER_START, ROOMS, ROUTES, SECTION_NAMES, STAGES, metroSpot, setMap } from './level1.js';
 import { ALT_NAMES, TEST as LOADOUT } from './loadout.js';
 import {
-  BRUISER, BURNT, CHASING, CLIMBING, DUMMY, FRANK, FRANKEN, FROZEN, HOLDING, INTERN, KINDS, LEAPING, DRESSED, PSYCHO, CLUNG, MASS, PACKED, POISONED, RECOVERING, SHAMBLING, STAGGERED, STILL, WINDING, crawls, createHorde, intern, kindsNow, spawnHotdog,
+  BREAKER, BRUISER, BURNT, CHASING, CLIMBING, DUMMY, FRANK, FRANKEN, FROZEN, HOLDING, INTERN, KINDS, LEAPING, DRESSED, PSYCHO, CLUNG, MASS, PACKED, POISONED, RECOVERING, SHAMBLING, STAGGERED, STILL, WINDING, crawls, createHorde, intern, kindsNow, spawnHotdog,
 } from './horde.js';
 import { clearLine, gateOn, setGates, rayWall, rollTo, snug } from './geo.js';
 import { Scenery } from './scenery.js';
@@ -65,7 +65,7 @@ const _airOut = new THREE.Color(AIR_OUT[0]);
 const SKY = { on: 1.6, out: 1.25 };
 const HITSTOP = 0.075; // s, on this player's screen only (the shared sim keeps going)
 const MAX_DOGS = 256; // (of each kind)
-const DOG_KINDS = 17; // Frank … the Chili Dogfather, the practice dummy and Shub-Dogoth, level 2's Intern
+const DOG_KINDS = 18; // Frank … the Chili Dogfather, the practice dummy and Shub-Dogoth, level 2's Intern
 const MAX_CHUNKS = 600;
 const CONFETTI_COLORS = ['#f4efe4', '#f2c6cf', '#d9b547', '#7ad1e8', '#d94a7a'];
 // The hotdog kinds drawn with the Wedding Roster models (cast.js), by kind
@@ -85,6 +85,7 @@ const DOG_MODELS = {
   14: { id: 'intern' },
   15: { id: 'intern' }, // (one in costume: DRESSED)
   16: { id: 'psycho' },
+  17: { id: 'breakthrough' },
 };
 // The Wedding Roster hotdogs (cast.js, Dec 19). For each: its clips (walk,
 // attack, and a wind-up, a hold or an event's clip where it has one), where
@@ -100,6 +101,8 @@ const CAST_DOGS = {
   // (level 2's Intern: runs or crawls when it's after you, drops out of the ceiling, and falls down dead)
   intern: { walk: 'Walk', sprint: 'Run', attack: 'Claw', hands: ['HighHand.L', 'HighHand.R'], death: 'Death', flinch: 'Hit', crawl: 'Crawl', crawlclaw: 'CrawlClaw', fall: 'Fall', land: 'Land', feet: FEET },
   psycho: { walk: 'Run', attack: 'Claw', hands: ['HighHand.L', 'HighHand.R'], hit: 0.3, leap: 'Leap', death: 'Death', flinch: 'Hit', crawl: 'Crawl', fall: 'Fall', land: 'Land', feet: FEET },
+  // (its Swell's as long as the sim's; then its Burst, from the start, and it lies there a while)
+  breakthrough: { walk: 'Walk', attack: 'Swell', hit: 1.25, burst: 'Burst', from: 0.1, linger: 4, feet: FEET },
   bruiser: { walk: 'Walk', attack: 'OverheadSlam', hit: 1.0, feet: FEET },
   corndog: { walk: 'Walk', attack: 'Thrust', hit: 0.5, clang: 'Block', feet: FEET },
   // winds up with its Windup loop; once it has someone, the CastReel from the
@@ -894,8 +897,8 @@ export class Game {
       c.flash = Math.max(0, c.flash - dt * 6);
       const kind = this.dogKinds[c.kind];
       const burst = c.clip && kind?.cast?.clips[c.clip];
-      const life = CORPSE_TIME * (c.fit ? LASTING : 1);
-      if (c.t >= life || !kind?.cast || (burst && c.from + c.t >= burst.len)) {
+      const life = CORPSE_TIME * (c.fit ? LASTING : 1) + (c.linger ?? 0);
+      if (c.t >= life || !kind?.cast || (burst && c.from + c.t >= burst.len + (c.linger ?? 0))) {
         this.corpses.splice(n, 1);
         continue;
       }
@@ -1398,7 +1401,7 @@ export class Game {
   // moment its cloud comes out, where it was, then it's gone
   popBomber(e) {
     const d = this.dogs.get(e.id);
-    const kind = d ? this.dogKinds[d.kind] : this.dogKinds.find((k) => k?.cast?.spec.burst);
+    const kind = this.dogKinds[d?.kind ?? e.kind] ?? this.dogKinds.find((k) => k?.cast?.spec.burst);
     const spec = kind?.cast?.spec;
     if (!spec?.burst) return;
     this.roomForCorpse();
@@ -1412,7 +1415,8 @@ export class Game {
       t: 0,
       flash: 0,
       clip: 'burst',
-      from: spec.hit,
+      from: spec.from ?? spec.hit,
+      linger: spec.linger ?? 0,
     });
     this.dogs.delete(e.id);
   }
@@ -3081,6 +3085,13 @@ export class Game {
           // (Shub-Dogoth's moves, each its own clip: specials.js)
           const dog = this.dogs.get(e.id);
           if (dog) dog.move = { 7: 'devour', 8: 'sour' }[e.move] ?? null;
+          break;
+        }
+        case 'breakburst': {
+          this.popBomber({ ...e, kind: BREAKER });
+          this.burstChunks(e.x, e.y + 0.9, e.z, 0, 0, 34, 7);
+          const near = Math.hypot(e.x - this.pos.x, e.z - this.pos.z);
+          if (near < 16 && !this.obs) this.shake = Math.max(this.shake, 0.5 * (1 - near / 18));
           break;
         }
         case 'chemthrow':

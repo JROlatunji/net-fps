@@ -35,6 +35,8 @@ export const FRANKEN = 13; // Shub-Dogoth (it was the Franken-Mass until Dec 22;
 export const INTERN = 14; // level 2's crowd: what's left of a lab assistant
 export const DRESSED = 15; // and one of them in costume (ward.js): the same as the rest, but it matters who it is
 export const PSYCHO = 16; // and one that's lost its mind: it jumps at you, over and over
+export const DOOMED = 9; // (h.aux of one that's been killed, and is about to go off)
+export const BREAKER = 17; // the Breakthrough: a swollen man with others trying to get out of him (level 2's chemistry lab)
 export const intern = (kind) => kind === INTERN || kind === DRESSED || kind === PSYCHO;
 export const crawls = (id, kind) => kind !== PSYCHO && id % 5 < 2; // (some of them never get up off the floor, and they're quicker)
 export const SAUCE_PULL = 12; // m: in Shub-Dogoth's fight, a Sauced player draws Franks from this close
@@ -63,6 +65,8 @@ export const KINDS = [
   // (and from 5.5 m/s and 8 a grab, Dec 25: a good player never got touched, scripts/test-skilled.mjs. The 100 health's still his)
   // the psycho (the Groom, Dec 25: “psychotic jumping bloodthirsty interns”): faster than you walk, and never on the ground for long
   { name: 'Intern', hp: 80, run: 8, reach: 1.45, dmg: 12, windup: 0.28, radius: 0.32, height: 1.8 },
+  // (goes for whoever's got the concoction, swells up next to them, and bursts: chem.js)
+  { name: 'The Breakthrough', hp: 260, run: 4.3, reach: 1.9, dmg: 0, windup: 1.25, radius: 0.5, height: 1.9, special: true },
 ];
 // In the random city they're quicker and nastier (Jamal, Dec 23: "scarier, faster
 // and more aggressive"; every number Claude's, NOT approved). You sprint at 8.5
@@ -305,6 +309,20 @@ export function damageHotdog(h, i, dmg, fromX, fromZ, stagger, knock, events, by
     if (h.mass.ph !== MASS.SICK && !h.mass.alone) dmg *= 0.1;
   }
   if (by && kind === FRANKEN) (h.dealt ??= new Map()).set(by, (h.dealt.get(by) ?? 0) + Math.min(dmg, h.hp[i])); // (for the scorecard: drinks.js)
+  // the Breakthrough: you can't just kill it. It swells up and goes off, and nothing stops it once it's started
+  if (kind === BREAKER) {
+    if (h.aux[i] === DOOMED) return false;
+    if (h.hp[i] - dmg <= 0) {
+      (h.doomBy ??= new Map()).set(h.id[i], by);
+      h.hp[i] = 1;
+      h.aux[i] = DOOMED;
+      h.state[i] = WINDING;
+      h.t[i] = KINDS[BREAKER].windup;
+      h.kx[i] = h.kz[i] = 0;
+      events.push({ k: 'puff', id: h.id[i], x: h.x[i], y: h.y[i], z: h.z[i] });
+      return false;
+    }
+  }
   h.hp[i] -= dmg;
   h.lastHit[i] = time;
   if (kind === DUMMY) {
@@ -503,6 +521,7 @@ export function stepHorde(h, ctx) {
       h.side[i] = null; // (through some acid: green again, and one of them)
     }
     if (kind === FRANKEN) h.frozen[i] = 0; // (nothing freezes Shub-Dogoth: it never stops eating)
+    if (kind === BREAKER && h.aux[i] === DOOMED) (h.frozen[i] = 0), (h.state[i] = WINDING);
     if(h.frozen[i]>0){
       h.frozen[i]=Math.max(0,h.frozen[i]-dt);
       h.state[i]=STAGGERED;
@@ -569,7 +588,8 @@ export function stepHorde(h, ctx) {
       for (const p of players) {
         if (pool || p.down || (clean && p.sauce)) continue;
         if (ctx.split !== undefined && p.x < ctx.split !== h.x[i] < ctx.split) continue; // (there's glass in the way)
-        const d = Math.hypot(p.x - h.x[i], (p.y - h.y[i]) * 2, p.z - h.z[i]);
+        // (the Breakthrough: whoever's got the concoction, wherever they are)
+        const d = kind === BREAKER && p.id === ctx.carrier ? 0 : Math.hypot(p.x - h.x[i], (p.y - h.y[i]) * 2, p.z - h.z[i]);
         if (d < best) {
           best = d;
           target = p;

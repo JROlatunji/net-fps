@@ -220,6 +220,7 @@ export const CHEM = {
   carry: 5.1, throw: 13, speed: 15, aim: 0.5, // m/s with it in your hands; m it'll go, and how fast; rad off you can be looking
   first: 5, told: 34, brew: 5, shy: 9, // s till there's one; and the next; how long bots leave it for somebody real
   blast: { r: 4.5, dmg: 95 },
+  breaker: { r: 3.4, dmg: 50, first: 3, every: (k) => 13 - 2 * k, most: (n) => (n < 6 ? 1 : 2) }, // the Breakthrough
   need: (n) => (n < 8 ? 3 : 4), // (his: “3-4 times”)
   quiet: 7, spawn: (n) => Math.max(0.2, 2 / n), most: (n, k) => Math.round((2 + 3 * n) * (1 + 0.2 * k)), slots: (n, k) => (n < 3 ? 2 : 3) + (k > 1 ? 1 : 0), every: 1.5, aidEvery: 25,
 };

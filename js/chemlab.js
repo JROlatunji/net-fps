@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { CHEM, LABS, UP, WARD } from './level2.js';
 import { Bits } from './office.js';
 import { worldBox } from './scenery.js';
+import { layTheToast } from './chemtoast.js';
 
 let seed = 5;
 const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -130,16 +131,17 @@ export class ChemLab {
       b.add(new THREE.RingGeometry(1.5, 1.72, 3, 1, a, Math.PI / 8).rotateX(-Math.PI / 2).translate(S.x, UP + 0.02, S.z), k % 2 ? '#14171a' : '#a6d934');
     }
     for (let k = 0; k < 12; k++) b.box(K.door - 1.8 + k * 0.3, K.door - 1.5 + k * 0.3, UP, UP + 0.02, K.z0 + 1.7, K.z0 + 1.95, k % 2 ? '#14171a' : '#a6d934');
-    // it's for the toast: a table of champagne glasses by the way in, stacked up, and one gone over
-    b.box(4.2, 7.4, UP + 0.7, UP + 0.78, -149.6, -148.4, '#efe9dc').box(4.2, 7.4, UP + 0.2, UP + 0.72, -149.62, -149.58, '#e4dccd').box(4.2, 7.4, UP + 0.2, UP + 0.72, -148.42, -148.38, '#e4dccd');
-    for (let y = 0; y < 4; y++) for (let i = 0; i < 4 - y; i++) for (let j = 0; j < 3 - Math.min(2, y); j++) this.flute(b, 5.2 + (i + y / 2) * 0.24, UP + 0.78 + y * 0.24, -149.2 + (j + y / 3) * 0.24);
     // the frame of the way out, and the wall you can see through it once it's gone
     for (const e of [-1, 1]) b.box(K.door + e * 1.6 - 0.12, K.door + e * 1.6 + 0.12, UP, UP + 3.2, K.z0 - 0.45, K.z0 + 0.08, '#7a4a2a');
     b.box(K.door - 1.72, K.door + 1.72, UP + 3.1, UP + 3.3, K.z0 - 0.45, K.z0 + 0.08, '#7a4a2a');
     // pipes and strip lights along the ceiling
     for (const [x, c] of [[3, '#5a4c40'], [3.4, '#3f5a52'], [24.6, '#5a4c40']]) b.bar(V(x, top - 0.2, K.z0), V(x, top - 0.2, K.z1), 0.09, c);
-    this.root.add(b.mesh(this.paint));
     const lit = new Bits();
+    const flat = new Bits();
+    layTheToast({ b, lit, flat, root: this.root });
+    this.inParts(b);
+    // (drawn as if nearer than the floor, or it comes through: as the office's runner)
+    this.root.add(flat.mesh(this.game.lambert({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })));
     for (const z of K.bands) for (const x of [7, 20]) if ((x + z) % 2.2 > 0.5) lit.box(x - 1.1, x + 1.1, top - 0.14, top - 0.08, z - 0.12, z + 0.12, '#e6f4dc');
     this.root.add(lit.mesh(new THREE.MeshBasicMaterial({ vertexColors: true })));
 
@@ -177,21 +179,30 @@ export class ChemLab {
     this.root.add(this.door);
   }
 
+  // In lengths of the room, so what's behind you or lost in the murk isn't drawn
+  inParts(b) {
+    const parts = new Map();
+    for (let i = 0; i < b.p.length; i += 9) {
+      const n = Math.floor((b.p[i + 2] + b.p[i + 5] + b.p[i + 8]) / 3 / 9) * 2 + (b.p[i] > 13.5 ? 1 : 0);
+      if (!parts.has(n)) parts.set(n, new Bits());
+      const o = parts.get(n);
+      for (let k = 0; k < 9; k++) o.p.push(b.p[i + k]), o.c.push(b.c[i + k]);
+    }
+    for (const o of parts.values()) this.root.add(o.mesh(this.paint));
+  }
+
   // Something made of glass, with something in it: a flask, a beaker, a rack of tubes, a retort
   glass(b, x, y, z, s = 1) {
     const kind = Math.floor(rnd() * 5);
     const in_ = ['#7fb83a', '#c86a3a', '#4a8fb0', '#b04a78', '#d8c25a', '#5a4a3a'][Math.floor(rnd() * 6)];
     const g = '#b9d8d2';
-    if (kind === 0) b.add(new THREE.CylinderGeometry(0.03 * s, 0.11 * s, 0.2 * s, 7).translate(x, y + 0.1 * s, z), in_).add(new THREE.CylinderGeometry(0.03 * s, 0.03 * s, 0.1 * s, 6).translate(x, y + 0.24 * s, z), g);
+    if (kind === 0) b.add(new THREE.CylinderGeometry(0.03 * s, 0.11 * s, 0.2 * s, 6, 1, true).translate(x, y + 0.1 * s, z), in_).add(new THREE.CylinderGeometry(0.03 * s, 0.03 * s, 0.1 * s, 6).translate(x, y + 0.24 * s, z), g);
     else if (kind === 1) b.add(new THREE.CylinderGeometry(0.08 * s, 0.08 * s, 0.1 * s, 8).translate(x, y + 0.05 * s, z), in_).add(new THREE.CylinderGeometry(0.085 * s, 0.085 * s, 0.07 * s, 8, 1, true).translate(x, y + 0.135 * s, z), g);
     else if (kind === 2) {
       b.box(x - 0.16 * s, x + 0.16 * s, y, y + 0.05 * s, z - 0.04, z + 0.04, '#8a6a45');
-      for (let k = 0; k < 5; k++) b.add(new THREE.CylinderGeometry(0.018 * s, 0.018 * s, 0.2 * s, 5).translate(x + (-0.12 + k * 0.06) * s, y + 0.13 * s, z), k % 2 ? in_ : g);
-    } else if (kind === 3) b.add(new THREE.SphereGeometry(0.1 * s, 7, 5).translate(x, y + 0.12 * s, z), in_).add(new THREE.CylinderGeometry(0.02, 0.03, 0.26 * s, 5).rotateZ(1).translate(x + 0.14 * s, y + 0.22 * s, z), g);
+      for (let k = 0; k < 5; k++) b.add(new THREE.CylinderGeometry(0.018 * s, 0.018 * s, 0.2 * s, 3, 1, true).translate(x + (-0.12 + k * 0.06) * s, y + 0.13 * s, z), k % 2 ? in_ : g);
+    } else if (kind === 3) b.add(new THREE.SphereGeometry(0.1 * s, 6, 4).translate(x, y + 0.12 * s, z), in_).add(new THREE.CylinderGeometry(0.02, 0.03, 0.26 * s, 5).rotateZ(1).translate(x + 0.14 * s, y + 0.22 * s, z), g);
     else b.add(new THREE.CylinderGeometry(0.05 * s, 0.1 * s, 0.2 * s, 7).rotateZ(1.5).translate(x, y + 0.07, z), g);
-  }
-  flute(b, x, y, z) {
-    b.add(new THREE.CylinderGeometry(0.045, 0.02, 0.12, 6).translate(x, y + 0.17, z), '#e8d58a').bar(V(x, y, z), V(x, y + 0.12, z), 0.008, '#dfe9e6').add(new THREE.CylinderGeometry(0.035, 0.035, 0.01, 6).translate(x, y + 0.005, z), '#dfe9e6');
   }
 
   event(e) {
@@ -245,7 +256,7 @@ export class ChemLab {
     };
     const near = [...CHEM.bands].sort((a, b) => Math.abs(a - eye.z) - Math.abs(b - eye.z));
     const flick = Math.sin(time * 19) * Math.sin(time * 5.3) > 0.5 ? 0.45 : 1;
-    put(L[0], 0xe2f2d8, 26, 15, 6.5, UP + 3, near[0]);
+    put(L[0], 0xffe6c4, 26, 15, 6.5, UP + 3, near[0]);
     put(L[1], 0xffe0b0, 26 * flick, 15, 20.5, UP + 3, near[0]);
     put(L[2], 0xd8ecd0, 22, 15, 13.5, UP + 3, near[1]);
     put(L[3], 0xffd8a8, 20, 14, near[1] % 2 ? 22 : 5, UP + 3, near[1]);

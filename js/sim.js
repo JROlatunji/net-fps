@@ -24,7 +24,7 @@ import { FRANKEN_MOVES, burst } from './specials.js';
 import { stepFields, createCombat, hurtPlayer, packCombat, stepCombat } from './combat.js';
 import { TEST } from './loadout.js';
 import { createDirector, cutscene, onEvent, packDirector, party, restartDirector, stageBounds, stepDirector, summon } from './director.js';
-import { chemNow } from './chem.js';
+import { breakBurst, carrying, chemNow } from './chem.js';
 import { createDrinks, drink, packDrinks, clearScores, give, packCard, stepCard } from './drinks.js';
 
 export const PLAYER = { radius: 0.35, height: 1.75, eye: 1.6, walk: 5.5, sprint: 8.5, jump: 7.2, gravity: 22 };
@@ -422,6 +422,7 @@ export function tickWorld(world, dt) {
     slots: world.dir.stage === 'chem' ? chemNow(world).slots : world.dir.stage === 'ward' ? (world.dir.q?.act === 'pit' ? QUARANTINE.pitSlots : waveNow(world).slots) : undefined,
     every: world.dir.stage === 'chem' ? chemNow(world).every : world.dir.stage === 'ward' ? (world.dir.q?.act === 'pit' ? QUARANTINE.pitEvery : waveNow(world).every) : undefined,
     cling: world.dir.stage === 'ward' ? CLING : undefined,
+    carrier: carrying(world),
     racks: world.dir.stage === 'ward' && world.dir.q?.n === 1,
     spawn: (kind, at, aggro) => summon(world, kind, at, aggro),
   });
@@ -721,6 +722,7 @@ function flushEvents(world) {
       world.players.get(e.by).c.kills++;
       world.kills++;
     }
+    if (e.k === 'breakburst') breakBurst(world, e);
     if (e.k === 'kill' && e.kind === BOMBER) burst({ hazards: world.hazards, events: world.events }, e.x, e.y, e.z, e.id);
     if (world.dir) onEvent(world, e);
   }

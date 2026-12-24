@@ -162,6 +162,8 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   boomSide: ['Grace', 'That was the same side! It has to go from one side to the other!', 'panicked'],
   boomTwice: ['Grace', 'They’d already had it! Look who’s gone green before you throw it!', 'panicked'],
   boomLong: ['Grace', 'You hung on to it too long! Throw it sooner!', 'panicked'],
+  boomBurst: ['Grace', 'He went off right next to it! Keep him away from whoever’s carrying it!', 'panicked'],
+  break1: ['Grace', 'There are people in him! Stop him before he gets to whoever’s carrying it, and then stand back!', 'shocked'],
   cured1: ['Grace', 'You’ve all gone back to normal! Anybody can carry the next one.', 'relieved'],
   pour1: ['Dr Quench', 'You’re pouring it away! Nobody’s even made a speech yet!', 'betrayed'],
   pour2: ['Grace', 'It’s melting! Keep them coming!', 'determined'],

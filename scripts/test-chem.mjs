@@ -4,6 +4,7 @@ import { addPlayer, createWorld, localSession, tickWorld, worldEntities } from '
 import { BotTeam } from '../js/bot.js';
 import { CHEM, CHEM_CP, LAB, UP } from '../js/level2.js';
 import { mayCatch } from '../js/chem.js';
+import { BREAKER, damageHotdog, spawnHotdog } from '../js/horde.js';
 
 const T = 1 / 30;
 const ticks = (w, s, each) => {
@@ -97,6 +98,38 @@ if (!only || only === 'rules') {
     get(a[0]);
     assert(ticks(w, 9, () => (quiet(w), booms(w).length)), 'nor for ever');
     assert.deepEqual(booms(w), ['long']);
+  }
+  {
+    // the Breakthrough: it goes for whoever's got it, past anybody nearer; and it takes the concoction with it
+    const { w, c, a, b, ps, get, put } = go();
+    const h = w.horde;
+    const clear = () => {
+      for (let i = 0; i < h.used; i++) if (h.on[i] && h.kind[i] !== BREAKER) (h.on[i] = 0), h.alive--;
+      ps.forEach((p) => !p.c.down && (p.c.hp = p.c.maxHp));
+    };
+    get(a[0]);
+    const stand = () => {
+      put(a[0], 13.5, -153.5);
+      [a[1], b[0], b[1]].forEach((p, n) => put(p, 9 + n, -159.8));
+      c.fuse = 8;
+    };
+    assert(ticks(w, 8, () => (clear(), stand(), h.kind.some((k, i) => h.on[i] && k === BREAKER))), 'here he comes');
+    const i = [...h.kind].findIndex((k, n) => h.on[n] && k === BREAKER);
+    assert(ticks(w, 25, () => (clear(), stand(), booms(w).length)), 'and it’s after them, not you');
+    assert.equal(booms(w)[0], 'burst');
+    assert(!h.on[i] && w.log.some((e) => e.k === 'breakburst'));
+    // killed? It still goes off, but you've time to get clear
+    const n = spawnHotdog(h, BREAKER, { kind: 'walk', x: 6, y: UP, z: -160.5, spread: 0 }, true, w.rand);
+    put(b[0], 8, -160.5);
+    assert.equal(damageHotdog(h, n, 9999, 0, 0, 1, 1, w.events, b[0].id, 'heavy', w.time), false);
+    ps.filter((p) => p !== b[0]).forEach((p, k) => put(p, 20 + k, -186));
+    const kills = b[0].c.kills;
+    ticks(w, 1);
+    assert(h.on[n], 'swelling');
+    put(b[0], 14, -160.5);
+    b[0].c.hp = b[0].c.maxHp;
+    ticks(w, 0.5);
+    assert(!h.on[n] && b[0].c.hp === b[0].c.maxHp && b[0].c.kills === kills + 1, 'gone, and you weren’t there');
   }
   {
     // nobody can carry it there on their own, and two can

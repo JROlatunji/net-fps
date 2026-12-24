@@ -242,7 +242,8 @@ Straight on through the airlock's far doors. Dr Quench has turned the lights off
 | **His rules** | **The bride's side can only throw it to the groom's, and the groom's to the bride's. Once you've passed it on, you're mutated:** it's over your head for everyone to see, and if you touch it again it explodes |
 | **It explodes if** | you hold it too long, throw it to your own side, throw it to somebody mutated, or go down with it. It hurts everybody near (and does for any Interns), and another one has to brew |
 | **Wearing off** | When there's no clean pair left, it wears off, for everybody |
-| **Enemies** | Interns and psychos, down through the ceiling all the time, and more with every one you pour. 🔸 The Breakthrough isn't in yet |
+| **Enemies** | Interns and psychos, down through the ceiling all the time, and more with every one you pour. And **the Breakthrough**: he goes for whoever's carrying it, past everybody else, swells up next to them, and bursts, and the concoction goes with him. Hit him while he's swelling and he stops for a moment. Kill him and he still goes off, after a second, so stand back |
+| **It's the toast** | (the Groom: “I like the science lab layout but there's a total lack of wedding theme”.) The benches are laid like the top table: sheets for cloths, swags and bows, a glass at every place, Bunsen burners for candles, flowers in beakers. A tower of flasks, a cake, and the skeleton off the biology shelf in a top hat with a tray. The way out has an arch of flowers. A blackboard with the rules on it (`js/chemtoast.js`) |
 | **On screen** | `Pick up the concoction`, `Throw it to a groom` (or a bride) with the seconds left, `Pour it on the door` |
 
 - **What there is to talk about:** who's still clean, who's going ahead to catch it, and who's keeping the Interns off them.

@@ -24,7 +24,7 @@
 // hotdog to the ordinary chase-and-hit rules.
 
 import {
-  BOMBER, BOSS, CHASING, CLIMBING, DUMMY, FRANK, FRANKEN, HOLDING, KINDS, LASSO, LEAPING, MASS, RECOVERING,
+  BOMBER, BREAKER, BOSS, CHASING, CLIMBING, DUMMY, FRANK, FRANKEN, HOLDING, KINDS, LASSO, LEAPING, MASS, RECOVERING,
   SHAMBLING, STAGGERED, WIENER, WINDING, kindsNow, removeHotdog, sees,
 } from './horde.js';
 import { CORNERS, MAP } from './level1.js';
@@ -103,6 +103,7 @@ export function stepSpecial(h, i, ctx, target, dist, sameLevel, tx, tz) {
     case LASSO: return lasso(h, i, ctx, target, dist, sameLevel);
     case WIENER: return wiener(h, i, ctx, target, dist, sameLevel, tx, tz);
     case BOMBER: return bomber(h, i, ctx, target, dist, sameLevel);
+    case BREAKER: return breaker(h, i, ctx, target, dist, sameLevel);
     case BOSS: return boss(h, i, ctx, target, dist, sameLevel);
     case FRANKEN: return franken(h, i, ctx, target, dist, sameLevel);
     default: return -1;
@@ -228,6 +229,27 @@ function wiener(h, i, ctx, target, dist, sameLevel, tx, tz) {
     h.aux[i] = 1;
     h.t[i] = 0.35;
     return 0;
+  }
+  return -1;
+}
+
+// The Breakthrough: staggers up to you, swells, and bursts. Hit it while it's swelling and it stops, for a moment
+function breaker(h, i, ctx, target, dist, sameLevel) {
+  if (h.state[i] === WINDING) {
+    if ((h.t[i] -= ctx.dt) <= 0) {
+      ctx.events.push({ k: 'breakburst', id: h.id[i], by: h.doomBy?.get(h.id[i]) ?? null, x: h.x[i], y: h.y[i], z: h.z[i] });
+      removeHotdog(h, i);
+    }
+    return 0;
+  }
+  if (h.state[i] === CHASING) {
+    if (target && sameLevel && dist <= KINDS[BREAKER].reach) {
+      h.state[i] = WINDING;
+      h.t[i] = KINDS[BREAKER].windup;
+      ctx.events.push({ k: 'puff', id: h.id[i], x: h.x[i], y: h.y[i], z: h.z[i] });
+      return 0;
+    }
+    return KINDS[BREAKER].run;
   }
   return -1;
 }

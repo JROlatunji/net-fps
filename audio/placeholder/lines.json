@@ -527,6 +527,18 @@
   1.12,
   ""
  ],
+ "boomBurst": [
+  "He went off right next to it! Keep him away from whoever’s carrying it!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "break1": [
+  "There are people in him! Stop him before he gets to whoever’s carrying it, and then stand back!",
+  "af_heart",
+  1.12,
+  ""
+ ],
  "cured1": [
   "You’ve all gone back to normal! Anybody can carry the next one.",
   "af_heart",

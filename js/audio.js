@@ -9,7 +9,7 @@
 //
 // Where a sound is: one with a place is quieter, duller and more echoey the
 // further off it is, and comes from its side. Your own are in your head.
-import { MASS, FRANK, BRUISER, SHIELD, LASSO, WIENER, BOMBER, BOSS, DRESSED, PSYCHO, BURNT, DUMMY, FRANKEN, INTERN } from './horde.js';
+import { MASS, FRANK, BRUISER, SHIELD, LASSO, WIENER, BOMBER, BOSS, DRESSED, PSYCHO, BREAKER, BURNT, DUMMY, FRANKEN, INTERN } from './horde.js';
 
 const PACK = 'audio/sounds.bin';
 const OTHERS = 0.55; // somebody else's blows, next to yours
@@ -40,7 +40,7 @@ export const SPECIALS = { manager: 'glare', crasher: 'grenade', photo: 'trap', d
 const THROATS = {
   [FRANK]: ['frankGo', 'frankDie', 'frankIdle'], [BRUISER]: ['bruiserGo', 'bruiserDie', 'bruiserIdle'], [SHIELD]: ['cornGo', 'cornDie', 'cornIdle'],
   [LASSO]: ['lassoGo', 'lassoDie', 'lassoIdle'], [WIENER]: ['wienerGo', 'wienerDie', 'wienerIdle'], [BOMBER]: ['', '', 'bomberIdle'], [BURNT]: ['bruiserGo', 'bruiserDie', ''], [BOSS]: ['fatherGo', 'fatherDie', ''],
-  [DRESSED]: ['bruiserGo', 'bruiserDie', 'bruiserIdle'], [PSYCHO]: ['sdRear', 'bruiserDie', 'bruiserGo'],
+  [DRESSED]: ['bruiserGo', 'bruiserDie', 'bruiserIdle'], [PSYCHO]: ['sdRear', 'bruiserDie', 'bruiserGo'], [BREAKER]: ['', '', 'bomberIdle'],
   [INTERN]: ['bruiserGo', 'bruiserDie', 'bruiserIdle'], // (borrowed, till it has its own)
 };
 
@@ -136,6 +136,8 @@ const EVENTS = {
   chemboom: (s) => (s.sfx('bomberBurst', 1.6), s.sfx('hitLight', 1, 0.05), s.sfx('acid', 1.2, 0.15)),
   poured: (s) => (s.sfx('acid', 1.5), s.sfx('flood', 0.8, 0.2)),
   melted: (s) => (s.sfx('acid', 1.6), s.sfx('crash', 1.2, 0.5), s.sfx('cheers', 1, 0.8)),
+  breaker: (s) => (s.sfx('boxBreak', 1.2), s.sfx('scream', 1.2, 0.2, 0.6), s.sfx('scream', 0.8, 0.45, 0.85), s.sfx('fatherCall', 0.7, 0.3)),
+  breakburst: (s) => (s.sfx('bomberBurst', 1.8), s.sfx('scream', 1, 0.05, 0.8), s.sfx('splat', 1.4, 0.05)),
   cured: (s) => s.sfx('heal', 1),
   swarm: (s) => (s.sfx('crash', 1.1), s.sfx('scream', 1, 0.1, 0.8), s.sfx('scream', 0.9, 0.35, 1.15), s.sfx('sdRear', 0.9, 0.2), s.sfx('boxBreak', 0.8, 0.05, 0.7)),
   wave: (s, e) => (s.sfx('organ', 1, 0, [0.8, 1.15, 1.5][e.n]), e.n && s.sfx('scream', 0.9, 0.4, 0.7), e.n > 1 && (s.sfx('sdRear', 1, 0.8), s.sfx('scream', 1, 1.1, 1.1))),

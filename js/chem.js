@@ -22,7 +22,7 @@
 import { CHEM, DZ, MEET, UP, WARD, byGlass } from './level2.js';
 import { rayWall, solidAt } from './geo.js';
 import { pathDist } from './nav.js';
-import { INTERN, PSYCHO, damageHotdog, spawnHotdog } from './horde.js';
+import { BREAKER, INTERN, PSYCHO, WINDING, damageHotdog, removeHotdog, spawnHotdog } from './horde.js';
 import { sides } from './ward.js';
 
 const up = (p) => !p.c.down;
@@ -86,7 +86,27 @@ function boom(w, c, x, y, z, why, call) {
   const h = w.horde;
   for (let i = 0; i < h.used; i++) if (h.on[i] && Math.hypot(h.x[i] - x, h.z[i] - z) < CHEM.blast.r) damageHotdog(h, i, 400, x, z, 1, 6, w.events, null, 'boom', w.time);
   next(w, c, () => {});
-  call(w, { side: 'boomSide', twice: 'boomTwice', long: 'boomLong', down: 'boomLong' }[why]);
+  call(w, { side: 'boomSide', twice: 'boomTwice', long: 'boomLong', down: 'boomLong', burst: 'boomBurst' }[why]);
+}
+
+// Who the Breakthrough's after: whoever's got it, or is about to
+export const carrying = (w) => {
+  const c = w.dir.stage === 'chem' ? w.dir.c : null;
+  return c?.act === 'held' ? c.by : c?.act === 'fly' ? c.to : null;
+};
+// It's burst (specials.js breaker): everybody near, them and you, and the concoction with whoever's got it
+export function breakBurst(w, e) {
+  const B = CHEM.breaker;
+  for (const p of w.players.values()) {
+    const r = Math.hypot(p.m.x - e.x, p.m.z - e.z);
+    if (!up(p) || r > B.r || Math.abs(p.m.y - e.y) > 2.5) continue;
+    if (w.dir.c?.act === 'held' && w.dir.c.by === p.id) w.dir.c.struck = true;
+    w.hurt(p, Math.round(B.dmg * (1 - (0.5 * r) / B.r)), e.x, e.z, true);
+  }
+  const h = w.horde;
+  for (let i = 0; i < h.used; i++) if (h.on[i] && h.kind[i] !== BREAKER && Math.hypot(h.x[i] - e.x, h.z[i] - e.z) < B.r) damageHotdog(h, i, 400, e.x, e.z, 1, 6, w.events, e.by, 'boom', w.time);
+  const by = e.by && w.players.get(e.by);
+  if (by) by.c.kills++, w.kills++;
 }
 
 export function stepChem(w, d, dt, { tell, call, talking }) {
@@ -110,6 +130,7 @@ export function stepChem(w, d, dt, { tell, call, talking }) {
   for (const id of ['chem1', 'chem2', 'chem3', 'chem4', 'chem5']) if (d.t > 1) tell(w, id);
   aid(w, c, dt);
   horde(w, d, c, dt);
+  breakers(w, c, dt, call);
 
   const holder = c.by ? w.players.get(c.by) : null;
   for (const p of all) {
@@ -138,6 +159,7 @@ export function stepChem(w, d, dt, { tell, call, talking }) {
   } else if (c.act === 'held') {
     if (!holder) return next(w, c, call);
     c.at = [holder.m.x, holder.m.y + 1.1, holder.m.z];
+    if (c.struck) return (c.struck = false), boom(w, c, holder.m.x, holder.m.y, holder.m.z, 'burst', call);
     if (!up(holder)) return boom(w, c, holder.m.x, holder.m.y, holder.m.z, 'down', call);
     c.fuse -= dt;
     holder.c.vial = Math.max(0.05, c.fuse);
@@ -153,6 +175,7 @@ export function stepChem(w, d, dt, { tell, call, talking }) {
         Object.assign(c, { act: 'brew', done: d.t, by: null, at: null });
         for (const p of all) p.mut = false;
         const h = w.horde;
+        for (let i = 0; i < h.used; i++) if (h.on[i] && h.kind[i] === BREAKER) removeHotdog(h, i); // (nobody goes off once it's over)
         for (let i = 0; i < h.used; i++) if (h.on[i]) damageHotdog(h, i, 1e6, h.x[i], h.z[i] + 1, 0, 0, w.events, null, 'door', w.time);
         w.events.push({ k: 'melted', x: CHEM.door, y: UP + 1.4, z: CHEM.z0 });
         d.lines = d.lines.filter((l) => !l.id.startsWith('chem')); // (too late to explain it now)
@@ -188,6 +211,7 @@ export function stepChem(w, d, dt, { tell, call, talking }) {
 }
 
 function take(w, c, p) {
+  c.struck = false;
   Object.assign(c, { act: 'held', t: 0, fuse: CHEM.fuse, by: p.id, to: null, holdT: {} });
   p.c.vial = CHEM.fuse;
   p.c.act = 0;
@@ -221,6 +245,28 @@ function horde(w, d, c, dt) {
   if (Math.hypot(x - p.m.x, z - p.m.z) < 4) x = p.m.x > (CHEM.x0 + CHEM.x1) / 2 ? p.m.x - 6 : p.m.x + 6;
   if (solidAt(x, UP + 0.5, z)) return;
   spawnHotdog(h, w.rand() < 0.1 + 0.07 * c.poured ? PSYCHO : INTERN, { kind: 'drop', x, y: UP, z, from: CHEM.top - UP - 0.2, spread: 0 }, true, w.rand);
+}
+
+// The Breakthrough: from the first time anybody's got it, one after another, coming at them from up ahead
+function breakers(w, c, dt, call) {
+  const B = CHEM.breaker;
+  if (c.act === 'held') c.begun = true;
+  if (!c.begun) return;
+  c.nextB = (c.nextB ?? B.first) - dt;
+  if (c.nextB > 0 || c.act !== 'held') return;
+  const h = w.horde;
+  let about = 0;
+  for (let i = 0; i < h.used; i++) if (h.on[i] && h.kind[i] === BREAKER) about++;
+  if (about >= B.most(w.players.size)) return;
+  const p = w.players.get(c.by);
+  const z = [...BANDS].reverse().find((b) => b < p.m.z - 9 && b > p.m.z - 20) ?? BANDS.at(-1);
+  const x = p.m.x > (CHEM.x0 + CHEM.x1) / 2 ? p.m.x - 4 : p.m.x + 4;
+  if (Math.hypot(x - p.m.x, z - p.m.z) < 7 || solidAt(x, UP + 0.5, z)) return;
+  const i = spawnHotdog(h, BREAKER, { kind: 'drop', x, y: UP, z, from: CHEM.top - UP - 0.2, spread: 0 }, true, w.rand);
+  if (i < 0) return;
+  c.nextB = B.every(c.poured);
+  w.events.push({ k: 'breaker', x, y: UP, z });
+  if (!w.dir.told.has('break1')) w.dir.told.add('break1'), call(w, 'break1');
 }
 
 // For everyone's screens. h: who's got it; f: s left; at: where it is
@@ -264,6 +310,14 @@ export function chemJob(w, p) {
   if (c.done) return { at: [CHEM.door, UP, CHEM.z0 + 2.5], job: 'go' };
   const all = [...w.players.values()].filter(up);
   const holder = c.by ? w.players.get(c.by) : null;
+  // about to go off, and right by it? Away; unless you're carrying: then you keep going
+  const h0 = w.horde;
+  let brk = -1;
+  for (let i = 0; i < h0.used; i++) if (h0.on[i] && h0.kind[i] === BREAKER) {
+    const r = Math.hypot(h0.x[i] - p.m.x, h0.z[i] - p.m.z);
+    if (h0.state[i] === WINDING && h0.aux[i] && r < CHEM.breaker.r + 0.8 && p !== holder) return { at: [p.m.x + ((p.m.x - h0.x[i]) / (r || 1)) * 4, UP, p.m.z + ((p.m.z - h0.z[i]) / (r || 1)) * 4], job: 'flee' };
+    if (!(h0.state[i] === WINDING && h0.aux[i])) brk = i;
+  }
   const down = [...w.players.values()].find((o) => o.c.down && nearest(all.filter((b) => b.bot && b !== holder), o.m.x, o.m.z) === p);
   if (down) return { at: [down.m.x, down.m.y, down.m.z], job: 'help' };
   if (c.act === 'held' && holder === p) {
@@ -292,6 +346,8 @@ export function chemJob(w, p) {
     if (!able.some((o) => o.id === c.catcher)) c.catcher = at ? nearest(able, at[0], at[2]).id : null;
     if (at && able.includes(p)) return { at: c.catcher === p.id ? at : [at[0] * 0.6 + from.m.x * 0.4, UP, at[2]], job: 'catch' };
   }
+  // the Breakthrough first, if there's one after them
+  if (brk >= 0) return { at: [h0.x[brk], h0.y[brk], h0.z[brk]], job: 'fight' };
   const h = w.horde;
   let foe = null;
   for (let i = 0; i < h.used; i++) {
