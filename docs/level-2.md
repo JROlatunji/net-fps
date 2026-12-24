@@ -71,6 +71,18 @@ He talks to you through the **speakerphones** on the walls, so his voice is thin
 
 **How it plays:** the horde holds back until he's finished, so people can hear him. Subtitles show the whole time, because a party's loud. The little red light on the speakerphone comes on when he's talking. If you restart a room, he doesn't say it again.
 
+### The tone (the Groom, Dec 25: “SO much better. Remember this tone throughout!”)
+
+Match the opening and the “no magnet yet” lines. What makes them work:
+
+- **People answer each other.** “Did you invite him?” “No.” “It’s all right. Nobody ever does.” Each line needs the one before it.
+- **He lets it slip, he never says it.** “They didn’t want to come either. They’re much better now.” Whoever's listening works out the horrible part.
+- **He's a happy host with something badly wrong,** hurt underneath. Never a villain's speech, never a confession, never a threat.
+- **Grace says what the players are thinking,** short and out loud: “Those things are your interns?!”
+- **Jamal hardly speaks,** and it's flat: “No.” “I used to work with him.”
+- **The joke comes from the situation,** not from a one-liner: “Why has it got an operating theatre?!”
+- **Every line moves you on** or tells you something new. Nobody explains what everyone already knows.
+
 ### What everybody knows, so nobody contradicts it
 
 Check a new line against this before it goes in.
