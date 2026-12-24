@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
-  <link rel="stylesheet" href="css/style.css?v=ff2b6baf4f70">
+  <link rel="stylesheet" href="css/style.css?v=9da0db100f56">
 </head>
 <body>
   <canvas id="game"></canvas>
@@ -57,7 +57,7 @@
     <div id="hud-drink" class="hidden"><div class="drink-kind" id="hud-drink-kind">Sip</div><div class="drink-why" id="hud-drink-why"></div></div>
     <div id="hud-title" class="hidden"></div>
     <div id="hud-cheers" class="hidden"><div class="cheers-title">Cheers!</div><div class="cheers-text" id="hud-cheers-text">Everybody drinks</div></div>
-    <div id="hud-lobby" class="hidden"><span></span><b></b></div>
+    <div id="hud-lobby" class="hidden"><span></span><b></b><button type="button" class="btn" id="load-bots">Load bots</button></div>
     <div id="hud-letterbox" class="hidden"><div></div><div></div></div>
     <div id="hud-fade"></div>
     <div id="hud-card" class="hidden"></div>
@@ -374,7 +374,7 @@
 
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <script>(()=>{const v='ebafb59cfd61';fetch('version.json?t='+Date.now(),{cache:'no-store'}).then((r)=>r.json()).then(({v:now})=>{const u=new URL(location.href);if(now&&now!==v&&u.searchParams.get('b')!==now){u.searchParams.set('b',now);location.replace(u)}}).catch(()=>{})})()</script>
-  <script type="module" src="js/main.js?v=83e319c4500a"></script>
+  <script>(()=>{const v='9f72d995ce75';fetch('version.json?t='+Date.now(),{cache:'no-store'}).then((r)=>r.json()).then(({v:now})=>{const u=new URL(location.href);if(now&&now!==v&&u.searchParams.get('b')!==now){u.searchParams.set('b',now);location.replace(u)}}).catch(()=>{})})()</script>
+  <script type="module" src="js/main.js?v=657ba228f81b"></script>
 </body>
 </html>
