@@ -246,7 +246,7 @@
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
  "guest2": [
-  "You know who I picked, don’t you, Jamal? I sent you a message.",
+  "You know who I picked, don’t you, Jamal? I sent you an email.",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
@@ -432,7 +432,7 @@
   ""
  ],
  "mag2": [
-  "In the high voltage lab, right at the back.",
+  "In the high current lab, right at the back.",
   "am_michael",
   1.0,
   ""

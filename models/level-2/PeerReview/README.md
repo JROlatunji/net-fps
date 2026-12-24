@@ -1,6 +1,6 @@
 # Peer Review
 
-Level 2 · High voltage lab · Stalker · 150 HP · 9 m/s in darkness · 20 damage on grab
+Level 2 · High current lab · Stalker · 150 HP · 9 m/s in darkness · 20 damage on grab
 
 ![Game model above and close-up model below, showing the halo, glide and two stages of the grab](Preview.png)
 
@@ -32,7 +32,7 @@ For a sustained capture, pause Grab at the hold cue until the target is freed. R
 | Hold | 19 | 0.750 |
 | Release | 28 | 1.125 |
 
-Target selection, rescue, illumination checks and damage belong to the [high voltage lab encounter](../../../docs/level-2.md). The mesh has no separate feet. Preserve translations on both Hem joints when importing.
+Target selection, rescue, illumination checks and damage belong to the [high current lab encounter](../../../docs/level-2.md). The mesh has no separate feet. Preserve translations on both Hem joints when importing.
 
 ## Rebuild
 

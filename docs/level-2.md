@@ -55,7 +55,7 @@ He talks to you through the **speakerphones** on the walls, so his voice is thin
 | **The front doors open** | The Interns outside are dead | “Come in, come in! Half of you through each door. I’ve saved everyone a seat.” |
 | **1. Quarantine** | The front doors shut behind you, both sides even | “Go through and find a seat. We’ll be starting soon.” |
 | | You're in, and they've all got their backs to you | “One side of the room’s mine, and one’s the bride’s. She hasn’t got any friends yet, so my best man’s her maid of honour too!” |
-| | Straight after | “You know who I picked, don’t you, Jamal? I sent you a message.” |
+| | Straight after | “You know who I picked, don’t you, Jamal? I sent you an email.” |
 | | Both sides have hit a button, right or wrong | “Ooh, you’ve decided! Come in, all of you, and I’ll tell you if you’re right.” |
 | | The airlock shuts behind the last of you | “There. It’s so much nicer when everybody comes. Now, who did you say it was?” |
 | | It's right | “It was them! You did read it!” |
@@ -72,7 +72,7 @@ He talks to you through the **speakerphones** on the walls, so his voice is thin
 | | Wrong | “Them? They weren’t even watching!” (then the floor, as in the first room) |
 | **2. The chemistry lab** | You walk in | “I had my suit cleaned for yours, you know. I’d booked the day off. It seemed a shame to waste it.” |
 | **3. The operating theatre** | The lamps come on | “If your name comes up, lie down. They all made a fuss at first. You should see them now.” |
-| **4. The high voltage lab** | Just before the lights go out | “We’ve been practising the first dance in here. Some of them couldn’t get the steps, so we kept going till they could.” |
+| **4. The high current lab** | Just before the lights go out | “We’ve been practising the first dance in here. Some of them couldn’t get the steps, so we kept going till they could.” |
 | **5. The reactor hall** | You see the bride | “There she is, Jamal. I made her myself. She’s never going to leave me out of anything.” |
 | **5. The first round** | He looks at you, and pulls the lever | “You didn’t come for the wedding, did you? You only want the magnet.” |
 | **5. The second round** | She gets back up | “Stop it! You’re ruining it! Everybody came!” |
@@ -133,11 +133,11 @@ Check a new line against this before it goes in.
 >
 > | After | |
 > |---|---|
-> | **1. Quarantine** (in the game) | **Grace:** “No magnet in here. Jamal, where did you keep it?” · **Jamal:** “In the high voltage lab, right at the back.” · **Grace:** “Of course it is. Keep going, then!” |
+> | **1. Quarantine** (in the game) | **Grace:** “No magnet in here. Jamal, where did you keep it?” · **Jamal:** “In the high current lab, right at the back.” · **Grace:** “Of course it is. Keep going, then!” |
 > | **1b. The stores** (in the game) | **Grace:** “All those shelves, and no magnet?!” · **Jamal:** “I said it was at the back.” · **Grace:** “How far back does this place go?!” |
 > | **2. The chemistry lab** | **Grace:** “It’s not in here either. How much further?” · **Jamal:** “Through the operating theatre.” · **Grace:** “Why has it got an operating theatre?!” |
 > | **3. The operating theatre** | **Grace:** “Still no magnet. It’s got to be in the next one. Come on, nearly there!” |
-> | **4. The high voltage lab** | **Jamal:** “It’s gone. It was right here.” · **Grace:** “Then he’s got it. Keep going, and find him!” |
+> | **4. The high current lab** | **Jamal:** “It’s gone. It was right here.” · **Grace:** “Then he’s got it. Keep going, and find him!” |
 
 > **Grace, when she sees the bride:** “Is that our magnet on her finger?”
 
@@ -180,7 +180,7 @@ You come out of the subway in front of the wrecked building, with the rocket sta
 
 The interns used to work in here. Dr Quench has pushed the desks back and put pews in. Whiteboards all round the walls still have their sums on: magnets, orbits, keeping things cold. He's drawn hearts on them.
 
-**Why it works like this:** there's a groom's side and a bride's side. Dr Quench built the bride, so she's got nobody of her own to ask, and one guest is his best man *and* her maid of honour. That's the one on both sides. He sent Jamal a message saying who. Jamal didn't read it, so you have to work it out.
+**Why it works like this:** there's a groom's side and a bride's side. Dr Quench built the bride, so she's got nobody of her own to ask, and one guest is his best man *and* her maid of honour. That's the one on both sides. He sent Jamal an email saying who. Jamal didn't read it, so you have to work it out.
 
 **The trick: who's on both sides?** Glass down the middle, a team each side. Each side has three Interns in costume, and exactly one costume is on both sides.
 
@@ -268,7 +268,7 @@ Straight on through the airlock's far doors. Dr Quench has turned the lights off
 | 5 to 8 | 2, then 2, then 3 |
 | 9 to 16 | 3, then 4, then 5 |
 
-### 4. The high voltage lab
+### 4. The high current lab
 
 **The trick: find a partner.** The power's out. Two people standing together complete a circuit, and light up. Anyone on their own is in the dark with **Peer Review**.
 
@@ -374,7 +374,7 @@ Then lift-off, Dr Quench's last line, black, and **the scorecard**. 🔸 It coul
 ### Order
 1. **The chemistry lab, in plain grey boxes.** The last run depends on passing being fun, so find that out first.
 2. **Quarantine,** in grey, with real people. It only works if frying each other's monsters is fun.
-3. The operating theatre, then the high voltage lab.
+3. The operating theatre, then the high current lab.
 4. The bride and the run.
 5. **Only then** the looks, the voices and the sound.
 
@@ -387,7 +387,7 @@ If a grey room isn't fun, change the trick before anybody draws anything.
 | **Quarantine** | People are shouting costumes at each other without being told to. `scripts/test-people.mjs`: a clumsy team that talks gets out, one that doesn't is only guessing |
 | **The chemistry lab** | At least half the team has held a flask by the end |
 | **The operating theatre** | People lie down, and somebody complains about it |
-| **The high voltage lab** | Nobody wants to be the one left alone |
+| **The high current lab** | Nobody wants to be the one left alone |
 | **The bride** | Nobody asks what they're meant to do |
 
 **And on `scripts/test-skilled.mjs`**, which plays it with people who are *good* (the Groom got through without a scratch, because it had only ever been tuned on clumsy ones). A skilled team should lose about a third of its health in the first wave, get knocked down in the second, and not last in the third.

@@ -108,9 +108,9 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   ward7: ['Dr Quench', 'Go through and find a seat. We’ll be starting soon.', 'dreaming'], // and the inner doors open
   // the Interns' office (js/ward.js). Why any of it: there's a groom's side and a bride's side, and she's got no friends of
   // her own (he only just built her, which nobody may say before the reactor hall), so one guest is his best man AND her
-  // maid of honour: they're on both sides. He told Jamal who, in a message
+  // maid of honour: they're on both sides. He told Jamal who, in an email
   guest1: ['Dr Quench', 'One side of the room’s mine, and one’s the bride’s. She hasn’t got any friends yet, so my best man’s her maid of honour too!', 'dreaming'],
-  guest2: ['Dr Quench', 'You know who I picked, don’t you, Jamal? I sent you a message.', 'pleading'],
+  guest2: ['Dr Quench', 'You know who I picked, don’t you, Jamal? I sent you an email.', 'pleading'],
   guest3: ['Jamal', 'I didn’t read it.'],
   guest4: ['Grace', 'Then work it out! Some of them are dressed up. Shout who’s on your side, and find the one who’s on both!', 'determined'],
   guest5: ['Grace', 'Then hit their button by the way out, both sides. And be sure! I don’t think he likes being ignored.', 'calm'],
@@ -144,7 +144,7 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   pit2: ['Dr Quench', 'They were all shy as well, to begin with. Look at them now!', 'laughing'], // (they've turned)
   // the end of every room: no magnet yet, so further in (the Groom, Dec 25). Jamal knows where it used to be; docs/level-2.md has the rest
   mag1: ['Grace', 'No magnet in here. Jamal, where did you keep it?', 'determined'],
-  mag2: ['Jamal', 'In the high voltage lab, right at the back.'],
+  mag2: ['Jamal', 'In the high current lab, right at the back.'],
   mag3: ['Grace', 'Of course it is. Keep going, then!', 'determined'],
   mag4: ['Grace', 'All those shelves, and no magnet?!', 'determined'],
   mag5: ['Jamal', 'I said it was at the back.'],
