@@ -13,7 +13,7 @@
 //
 // The state, w.dir.c:
 //   act     mix: all of you at a switch, pouring the next one · ready: it's on the stand · held: somebody's got it · fly: it's in the air
-//   mix     how much of it's in (0 to 1); on: which switches are being held; begun: somebody's picked one up (nothing comes for you before that)
+//   mix     how much of it's in (0 to 1); on: which switches are being held
 //   t       s of that; fuse: s left before it goes off in their hands
 //   by      who's got it, or threw it; to: who it's going to; k: how far it's got (0 to 1); long: s it takes
 //   at      where it is: [x, y, z]
@@ -32,9 +32,11 @@ const BANDS = CHEM.bands;
 
 export function enterChem(w, d) {
   d.q = null;
+  // (all died? Back to the start of it, but not the practice, if you'd done that)
+  const poured = d.practised ? 1 : 0;
   sides(w);
   for (const p of w.players.values()) (p.mut = false), (p.c.vial = 0);
-  d.c = { act: 'mix', mix: 0, on: [], t: 0, fuse: 0, by: null, to: null, k: 0, long: 1, at: null, poured: 0, need: CHEM.need(w.players.size), next: 3, aid: {}, was: {}, holdT: {} };
+  d.c = { act: 'mix', mix: 0, on: [], t: 0, fuse: 0, by: null, to: null, k: 0, long: 1, at: null, poured, made: poured > 0, need: CHEM.need, next: 3, aid: {}, was: {}, holdT: {} };
 }
 
 // Who may it go to, from `by`? The other side, and nobody who's had it
@@ -124,7 +126,6 @@ export function stepChem(w, d, dt, { tell, call, talking }) {
   const c = d.c;
   const all = [...w.players.values()];
   sides(w);
-  if (!c.poured && !c.done) c.need = CHEM.need(all.length); // (however many of you there are by the first one)
   c.t += dt;
   // (nobody's left behind)
   all.forEach((p, n) => {
@@ -193,6 +194,7 @@ export function stepChem(w, d, dt, { tell, call, talking }) {
       c.holdT.pour = holder.press ? (c.holdT.pour ?? 0) + dt : 0;
       if (c.holdT.pour < CHEM.pour) return;
       c.poured++;
+      d.practised = true;
       holder.mut = true;
       w.events.push({ k: 'poured', x: CHEM.door, y: UP + 1.4, z: CHEM.z0 + 0.4, n: c.poured, of: c.need });
       if (c.poured >= c.need) {
@@ -207,7 +209,7 @@ export function stepChem(w, d, dt, { tell, call, talking }) {
         for (const id of ['chem1', 'chem2', 'chem3', 'chem4', 'chem5', 'chem6', 'chem7']) d.told.add(id);
         return call(w, 'melt1');
       }
-      call(w, 'pour' + Math.min(2, c.poured));
+      call(w, 'pour' + Math.min(3, c.poured));
       return next(w, c, (o, id) => d.lines.push({ id, at: w.time, stage: d.stage }));
     }
     c.holdT.pour = 0;
@@ -237,7 +239,6 @@ export function stepChem(w, d, dt, { tell, call, talking }) {
 
 function take(w, c, p) {
   c.struck = false;
-  c.begun = true;
   Object.assign(c, { act: 'held', t: 0, fuse: CHEM.fuse, by: p.id, to: null, holdT: {} });
   p.c.vial = CHEM.fuse;
   p.c.act = 0;
@@ -254,14 +255,19 @@ function aid(w, c, dt) {
   });
 }
 
-// They keep coming, out of the ceiling, and more of them with every flask you pour
-export const chemNow = (w) => ({ slots: CHEM.slots(w.players.size, w.dir.c?.poured ?? 0), every: CHEM.every });
+// They come out of the ceiling. Not in the first run, that's a practice; then more, and worse, with every one you pour
+const run = (c) => CHEM.runs[Math.min(CHEM.runs.length - 1, c?.poured ?? 0)];
+export const chemNow = (w) => {
+  const { slots, every } = run(w.dir.c) ?? CHEM.runs[1];
+  return { slots, every };
+};
 function horde(w, d, c, dt) {
-  if (!c.begun || (c.next = Math.max(-1, c.next - dt)) > 0) return;
+  const now = run(c);
+  if (!now || (c.next = Math.max(-1, c.next - dt)) > 0) return;
   const h = w.horde;
   const n = w.players.size;
   // (a breather while you mix the next one; but don't dawdle)
-  if (h.alive >= (c.act === 'mix' ? (c.t > CHEM.dawdle ? 1 + Math.ceil(n / 2) : 0) : CHEM.most(n, c.poured))) return;
+  if (h.alive >= (c.act === 'mix' ? (c.t > CHEM.dawdle ? 1 + Math.ceil(n / 2) : 0) : Math.round(now.most(n)))) return;
   c.next = CHEM.spawn(n);
   const who = [...w.players.values()].filter(up);
   const p = who[Math.floor(w.rand() * who.length)];
@@ -271,19 +277,19 @@ function horde(w, d, c, dt) {
   let x = CHEM.x0 + 1 + w.rand() * (CHEM.x1 - CHEM.x0 - 2);
   if (Math.hypot(x - p.m.x, z - p.m.z) < 4) x = p.m.x > (CHEM.x0 + CHEM.x1) / 2 ? p.m.x - 6 : p.m.x + 6;
   if (solidAt(x, UP + 0.5, z)) return;
-  spawnHotdog(h, w.rand() < 0.1 + 0.07 * c.poured ? PSYCHO : INTERN, { kind: 'drop', x, y: UP, z, from: CHEM.top - UP - 0.2, spread: 0 }, true, w.rand);
+  spawnHotdog(h, w.rand() < now.psycho ? PSYCHO : INTERN, { kind: 'drop', x, y: UP, z, from: CHEM.top - UP - 0.2, spread: 0 }, true, w.rand);
 }
 
 // The Breakthrough: from the first time anybody's got it, one after another, coming at them from up ahead
 function breakers(w, c, dt, call) {
   const B = CHEM.breaker;
-  if (!c.begun) return;
+  if (c.poured < 2) return;
   c.nextB = (c.nextB ?? B.first) - dt;
   if (c.nextB > 0 || c.act !== 'held') return;
   const h = w.horde;
   let about = 0;
   for (let i = 0; i < h.used; i++) if (h.on[i] && h.kind[i] === BREAKER) about++;
-  if (about >= B.most(w.players.size)) return;
+  if (about >= B.most(w.players.size, c.poured)) return;
   const p = w.players.get(c.by);
   const z = [...BANDS].reverse().find((b) => b < p.m.z - 9 && b > p.m.z - 20) ?? BANDS.at(-1);
   const x = p.m.x > (CHEM.x0 + CHEM.x1) / 2 ? p.m.x - 4 : p.m.x + 4;

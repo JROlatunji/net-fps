@@ -558,13 +558,19 @@
   ""
  ],
  "pour1": [
-  "You’re pouring it away! Nobody’s even made a speech yet!",
+  "You’re pouring it away! I’ll send some of the guests in to help you drink it.",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
  "pour2": [
   "The bars are melting! Make another one!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "pour3": [
+  "One bar left! Everybody back to the switches!",
   "af_heart",
   1.12,
   ""

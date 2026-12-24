@@ -222,9 +222,12 @@ export const CHEM = {
   // all of you holding to make one; and how long bots leave it for somebody real to pick up
   ring: 3.6, by: 1.15, fill: 3, dawdle: 25, shy: 9,
   blast: { r: 4.5, dmg: 95 },
-  breaker: { r: 3.4, dmg: 50, first: 3, every: (k) => 13 - 2 * k, most: (n) => (n < 6 ? 1 : 2) }, // the Breakthrough
-  need: (n) => (n < 8 ? 3 : 4), // (his: “3-4 times”)
-  spawn: (n) => Math.max(0.2, 2 / n), most: (n, k) => Math.round((2 + 3 * n) * (1 + 0.2 * k)), slots: (n, k) => (n < 3 ? 2 : 3) + (k > 1 ? 1 : 0), every: 1.5, aidEvery: 25,
+  breaker: { r: 3.4, dmg: 50, first: 3, every: (k) => (k < 3 ? 14 : 8), most: (n, k) => (k < 2 ? 0 : k < 3 || n < 4 ? 1 : n < 7 ? 2 : 3) }, // the Breakthrough
+  // Four runs of it (the Groom, Dec 25): the first's a practice, with nobody after you; then some; then more; and the last's the worst.
+  // By how many you've poured: most: how many at a time, for n of you; psycho: the share of them; slots: how many swing at one of you
+  need: 4, // (it hurts just as much in the practice: his)
+  runs: [null, { most: (n) => 1 + 2 * n, psycho: 0, slots: 2, every: 1.7 }, { most: (n) => 2 + 3.4 * n, psycho: 0.15, slots: 3, every: 1.5 }, { most: (n) => 4 + 5 * n, psycho: 0.35, slots: 4, every: 1.2 }],
+  spawn: (n) => Math.max(0.2, 2 / n), aidEvery: 25,
 };
 export const LOCK = { late: 9, bring: 30, odd: 3, again: 11, force: 60, clear: 30 };
 

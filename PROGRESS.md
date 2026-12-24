@@ -75,6 +75,7 @@ host runs, with one player.
 - Dec 25: **the chemistry lab** (“the concoction. This one I really like but needs more rules”). His rules: bride throws to groom and groom to bride; pass it on and you're mutated (tag), and touching it again explodes; across 3 or 4 times. Claude's four pipes were thrown out before he ever played them: one lesson a room. Docs: level-2.md. Bots do it in about 50 s; nobody real has.
 - Dec 25: **the Breakthrough**'s in the chemistry lab (`BREAKER` in horde.js, `breakers` in chem.js), and the room's dressed for the toast (`js/chemtoast.js`): “a total lack of wedding theme in this room”.
 - Dec 25: the chemistry lab again, all his: starts with nobody in it; the door's barred for the toast, mwahahaha; everybody holds a switch at once to make the concoction (`mix` in chem.js); and **the concoction's got a face** (`js/goo.js`), big, in both hands, with a mood for how long it's got.
+- Dec 25: the concoction's **four runs** (his): a practice with no enemies (it hurts just as much if it goes off: his), then harder, harder and harder (`CHEM.runs`).
 - NEXT (the Groom): get Quarantine right, then the rest, room by room: `docs/level-2.md`. Space is Level 3. (Building a new cake on Canal Street is dropped: they go and get this one back.)
 - [ ] Milestone 3: host + 15 players, horde in snapshots, 16-browser test.
 - [ ] Then: confirm order (phone controls, selfies/classes, other levels).

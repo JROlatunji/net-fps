@@ -74,6 +74,27 @@ if (!only || only === 'rules') {
     assert(mix(w, c, ps) && c.act === 'ready', 'all four');
     ticks(w, 6);
     assert.equal(w.horde.alive, 0, 'still nobody');
+    // the first run's a practice: nobody, however long you carry it; but it hurts as much as it ever does
+    ps[0].c.hp = 140;
+    Object.assign(ps[0].m, { x: CHEM.stand.x, z: CHEM.stand.z + 1.2 });
+    ps[0].c.useHeld = true;
+    assert(ticks(w, 1, () => c.act === 'held'));
+    ps[0].c.useHeld = false;
+    assert(ticks(w, 9, () => c.act === 'mix') && w.log.some((e) => e.k === 'hurt' && e.p === ps[0].id && e.dmg === CHEM.blast.dmg));
+    assert(ticks(w, 20) === false && w.horde.alive === 0);
+    // and then every one's worse than the last
+    const worst = [1, 2, 3].map((k) => {
+      Object.assign(c, { poured: k, act: 'ready', t: 0, at: [CHEM.stand.x, UP, CHEM.stand.z] });
+      let most = 0;
+      ticks(w, 14, () => (ps.forEach((p) => ((p.c.hp = p.c.maxHp), (p.c.down = 0))), (most = Math.max(most, w.horde.alive)), false));
+      return most;
+    });
+    console.log('  about at once in each run:', 0, ...worst);
+    // all dead? You don't have to do the practice again
+    w.dir.practised = true;
+    ps.forEach((p) => w.hurt(p, 1e5, 0, 0, true));
+    assert(ticks(w, 12, () => w.dir.c !== c) && w.dir.c.poured === 1 && w.dir.stage === 'chem', 'back at the second');
+    assert(worst[0] > 4 && worst[1] > worst[0] + 3 && worst[2] > worst[1] + 3);
     assert(w.dir.told.has('chem1') && w.dir.told.has('chem2'));
   }
   {
@@ -124,6 +145,7 @@ if (!only || only === 'rules') {
       for (let i = 0; i < h.used; i++) if (h.on[i] && h.kind[i] !== BREAKER) (h.on[i] = 0), h.alive--;
       ps.forEach((p) => !p.c.down && (p.c.hp = p.c.maxHp));
     };
+    c.poured = 2;
     get(a[0]);
     const stand = () => {
       put(a[0], 13.5, -153.5);
