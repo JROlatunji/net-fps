@@ -6,7 +6,7 @@ import { BUTTONS, CLING, COSTUMES, DOORS, AID, DZ, HALLS, LAB, LOCK, MACHINES, M
 import { addPlayer, applyInput, createWorld, localSession, tickWorld, worldEntities } from '../js/sim.js';
 import { CLIMBING, CLUNG, DRESSED, DROP, INTERN, PSYCHO, damageHotdog, packHorde, spawnHotdog } from '../js/horde.js';
 import { facing, wardGoal } from '../js/ward.js';
-import { MAZE, PER_SIDE, SEG, START, between, makeMaze } from '../js/labmaze.js';
+import { MAZE, PER_SIDE, SEG, EXIT as OUT_CELL, START, between, makeMaze } from '../js/labmaze.js';
 import { nextStep } from '../js/nav.js';
 import { BotTeam } from '../js/bot.js';
 
@@ -368,6 +368,25 @@ if (!only || only === 'rules') {
         assert.equal(of(w, DRESSED, 0) + of(w, DRESSED, 1), 0, 'you’ve seen all you’re going to');
       }
       assert(q.wave.n > 0 && w.dir.lastSay.end2);
+    }
+    // the one in costume gets lost? It comes to you
+    {
+      const w = party(2, { startCp: WARD_CP + 4 });
+      const h = w.horde;
+      ticks(w, 0.3);
+      w.dir.q.calm = false;
+      const p = [...w.players.values()].find((o) => o.side === 0);
+      const near = [...SEG.sides[0].far.keys()].find((k) => SEG.sides[0].far[k] === Math.floor(SEG.sides[0].length * 0.86));
+      const at = cellAt(near);
+      const here = () => [...w.players.values()].forEach((o) => (tank(o), o === p && stay(o, inFrom(0, at[0]), at[1] + DZ)));
+      assert(ticks(w, 3, () => (here(), w.dir.q.met[0].on)));
+      const i = h.id.indexOf(w.dir.q.dress[0][0].id);
+      const stuck = cellAt(OUT_CELL);
+      assert(ticks(w, 14, () => (here(), w.dir.q.met[0].away > 9.8 ? true : ((h.x[i] = inFrom(0, stuck[0])), (h.z[i] = stuck[1] + DZ), false))), 'nobody’s seen it for a while');
+      assert(ticks(w, 1.5, () => (here(), Math.hypot(h.x[i] - p.m.x, h.z[i] - p.m.z) < 8)), 'so it comes');
+      // (and knocked through the shutter, with somebody right by it)
+      const [u, z] = cellAt(OUT_CELL);
+      assert(ticks(w, 4, () => ([...w.players.values()].forEach((o) => (tank(o), o === p && stay(o, inFrom(0, u), z + DZ))), (h.hp[i] = 200), !w.dir.q.met[0].gone && ((h.x[i] = inFrom(0, u)), (h.z[i] = MAZE_AT.z0 + DZ - 0.3), (w.dir.q.met[0].gone = w.dir.q.met[0].away > 9)), h.z[i] > MAZE_AT.z0 + DZ + 0.6)), 'back this side of it');
     }
     // stand about in there and they find you
     {

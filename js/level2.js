@@ -129,6 +129,7 @@ export const MEETINGS = [
 // hang about and you're found: s since anything happened, and how many come
 export const BREATH = 0.5; // and when you've killed them all, you get back this much of the health you've lost
 export const COSTUMED = 2; // times an Intern's health one in costume has in here
+export const LOST = { r: 3.5, after: 10 }; // one in costume that's been further than this from all of you for so long comes in again nearer
 export const STRAYS = { after: 22, plain: (n) => 4 + 3 * n };
 export const AMBUSH = { slots: 2, every: 1.4 }; // (in a corridor there's nowhere to go)
 const END = MAZE_AT.z0;

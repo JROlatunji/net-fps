@@ -40,7 +40,7 @@
 //   calm    Dr Quench is still talking, and the inner doors are shut
 
 import {
-  AID, BREATH, CLING, COSTUMES, DOORS, DROP_AT, DUCT_Y, FRONT, GLASS, HALLS, LOCK, MACHINES, MEET, MEETINGS, PIT, PLAYTEST_HATS, QUARANTINE as Q, SHUTTERS, STRAYS, SWAMP, COSTUMED, TURN, UP, WARD, WARD_CP, AMBUSH, byGlass, hallOf, inFrom, inWard, cellAt, cellOf, MAZE_AT,
+  AID, BREATH, CLING, COSTUMES, DOORS, DROP_AT, DUCT_Y, FRONT, GLASS, HALLS, LOCK, MACHINES, MEET, MEETINGS, PIT, PLAYTEST_HATS, QUARANTINE as Q, SHUTTERS, STRAYS, SWAMP, COSTUMED, LOST, TURN, UP, WARD, WARD_CP, AMBUSH, byGlass, hallOf, inFrom, inWard, cellAt, cellOf, MAZE_AT,
   sideOf, turnAt, wardSpot,
 } from './level2.js';
 import { EXIT, MAZE, SEG, layMaze, walk } from './labmaze.js';
@@ -365,8 +365,27 @@ function stepWalk(all) {
     }
     const c = q.dress[s][o.k];
     let alive = false;
-    for (let i = 0; i < h.used; i++) if (h.on[i] && h.id[i] === c.id) alive = true;
-    if (alive) continue;
+    let one = -1;
+    for (let i = 0; i < h.used; i++) if (h.on[i] && h.id[i] === c.id) (alive = true), (one = i);
+    if (alive) {
+      // (lost? It comes in again, round the corner from you. The shutter won't open while it's alive)
+      const by = team[s].filter(up);
+      const off = Math.min(...by.map((p) => Math.hypot(h.x[one] - p.m.x, h.z[one] - p.m.z)));
+      const through = h.z[one] < MAZE_AT.z0 + MAZE.thick + dz; // (knocked right through the shutter)
+      o.away = by.length && (through || off > LOST.r) ? (o.away ?? 0) + dt * (through ? 5 : 1) : 0;
+      if (o.away > LOST.after && near >= 0) {
+        o.away = 0;
+        const beside = walk(SEG.sides[s].on, near);
+        const [u, z] = cellAt(pick([...beside.keys()].filter((k) => beside[k] >= 1 && beside[k] <= 2), w.rand) ?? near);
+        h.x[one] = inFrom(s, u);
+        h.z[one] = z + dz;
+        h.y[one] = UP;
+        h.kx[one] = h.kz[one] = h.vy[one] = 0;
+        h.cling[one] = 0;
+        h.aggro[one] = 1;
+      }
+      continue;
+    }
     // (seen it, and it's dead; and so are its friends, or as good as)
     if ((o.t += dt) < 1 || (after[s] > 2 && o.t < 20)) continue;
     Object.assign(o, { k: o.k + 1, on: false, t: 0 });
