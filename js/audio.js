@@ -126,6 +126,7 @@ const EVENTS = {
   turn: (s, e) => (s.sfx('sour', 1), s.sfx('scream', 0.8, 0.35), s.sfx('horde', 0.8, 0.5)),
   // level 2: a big one coming, hitting it for nothing, the button, the bang, and the big doors
   bigone: (s) => s.sfx('sdRear', 0.7),
+  quiet: (s) => (s.sfx('door', 1, 0.1, 0.6), s.sfx('bell', 0.9, 0.5, 0.75)),
   shrug: (s, e, w) => w.mine && s.sfx('nope', 0.6),
   hum: (s) => s.sfx('heavy', 1),
   zap: (s) => (s.sfx('grenade', 0.8), s.sfx('thunder', 0.5, 0.05)),
@@ -171,7 +172,7 @@ const EVENTS = {
   shockwave: (s) => (s.sfx('uiStart', 1.4), s.sfx('grenade', 0.6)),
 };
 // (what's yours to hear in full wherever it was: the scene you're watching, not a place in the street)
-const SCENES = new Set(['emerge', 'cartshake', 'massdie', 'title', 'stage', 'rush', 'peak', 'special', 'checkpoint', 'stand', 'cheers', 'fail', 'wipe', 'clear', 'cartgreen', 'cartdown', 'train', 'depart', 'horn', 'drink', 'blackout', 'shockwave', 'bigone', 'bigburst', 'organ', 'turn', 'labdoor']);
+const SCENES = new Set(['emerge', 'cartshake', 'massdie', 'title', 'stage', 'rush', 'peak', 'special', 'checkpoint', 'stand', 'cheers', 'fail', 'wipe', 'clear', 'cartgreen', 'cartdown', 'train', 'depart', 'horn', 'drink', 'blackout', 'shockwave', 'bigone', 'bigburst', 'organ', 'turn', 'quiet', 'labdoor']);
 const NOWHERE = new Set(['safe', 'leave', 'barriers']);
 const TAKES_TURNS = { title: ['demo', 'clear', 'fail', 'sdRoar', 'sdBurp', 'crash'] }; // (a title keeps quiet right after one of these)
 const MUSIC_GAIN = 0.3; // the music at 100%, under the sounds (the track is mastered loud)

@@ -116,21 +116,23 @@ Built. Three rooms, one after the other, with a glass wall down the middle all t
 
 **The reception** (`&cp=12`). They're on the dance floor, under a mirror ball. Kill the lot again. The number left is at the top of the screen, and both teams share it.
 
-**The steriliser** (`&cp=13`): the trick, and the only room with one.
+**The steriliser** (`&cp=13`): the trick, and the only room with one. **Three rounds, and in each you take turns, so nobody ever fights and thinks at once:**
 
-1. Two or three **big ones** (Codex's Breakthrough) come after each team, each in a different hat. Nothing you do hurts them.
-2. **Your screen shows which one the *other* team needs.** Shout what it's wearing.
-3. **They lead that one onto the yellow grid** in their floor.
-4. **You hit your button,** and it bursts, with everything round it. Three each, and the far doors open.
+1. **Fight.** A crowd of Interns. No trick.
+2. **Quiet.** The last one dies and the lights go down on one side.
+3. **One team's turn.** Two or three **big ones** (Codex's Breakthrough) come in on their side, each in a different hat. Nothing you do hurts them. The other team's completely safe: their screen shows which one it is, they shout what it's wearing, the first team leads it onto the yellow grid in their floor, and the shouters hit the button. It bursts, and takes the others with it.
+4. **The other team's turn.**
 
-- Swinging at anything is never wrong. Fry the wrong big one and it only wastes the grid for 4 seconds; it's back 6 seconds later.
+- The line at the top of the screen says whose turn it is and what your half of it is.
+- Easiest if the whole team stands behind the grid together, so they all walk across it.
+- Fry the wrong one and it only wastes the grid for 4 seconds; it's back 6 seconds later.
 - Nobody real on the other side? Grace says which one. Nobody at all? There's one at a time, and the grid goes off by itself.
 - Stand on the grid when it goes off and you're thrown in the air, and singed.
 - If you all go down you're back at the door of the room you were in, and whoever's dead stays dead.
 
-About two minutes of fighting, then one or two of the trick (measured with `scripts/test-people.mjs`).
+A turn's about 15 seconds, or 25 with one of you a side (measured with `scripts/test-people.mjs`).
 
-**How it got here.** First it was "shout who to kill" in the middle of the horde: "almost impossible", then dull. Then the steriliser with no hats. The Groom likes the hats, the shouting and the steriliser, but wants minutes of plain fighting before "the heavily mechanic cooperative stuff" (Dec 24).
+**How it got here.** First it was "shout who to kill" in the middle of the horde: "almost impossible", then dull. Then the steriliser with no hats. The Groom likes the hats, the shouting and the steriliser, but wants minutes of plain fighting before "the heavily mechanic cooperative stuff" (Dec 24). Then both teams did the trick at once, with Interns still coming: "hard to coordinate because as we're trying to do something, we're all being attacked". So: turns (his choice).
 
 **The decorations** are in `js/wedding.js`. Dr Quench made them all himself out of what was in the lab: bedsheet banners on the front, his favourite picture of the two of them (**she looks human in it: that she's a zombie is a surprise**, so nothing before the reactor hall may show or say it), "BRIDE'S SIDE" and "GROOM'S SIDE" over the doors, pews made of lab benches with burners for candles, paper hearts, bows on office chairs and cages, dead flowers in beakers, and a table with an empty guest book and one present.
 

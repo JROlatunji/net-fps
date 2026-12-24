@@ -56,7 +56,7 @@ export const KINDS = [
   { name: 'Shub-Dogoth', hp: 850, run: 2.2, reach: 4.5, dmg: 25, windup: 0.7, radius: 1.1, height: 3.2, boss: true },
   // (as a Frank, a bit longer in the arm. NOT approved)
   { name: 'Intern', hp: 50, run: 4.8, reach: 1.3, dmg: 5, windup: 0.6, radius: 0.32, height: 2 },
-  { name: 'Breakthrough', hp: 1000, run: 3.5, reach: 1.7, dmg: 10, windup: 0.9, radius: 0.6, height: 2.9 },
+  { name: 'Breakthrough', hp: 1000, run: 3, reach: 1.7, dmg: 10, windup: 0.9, radius: 0.6, height: 2.9 },
 ];
 // In the random city they're quicker and nastier (Jamal, Dec 23: "scarier, faster
 // and more aggressive"; every number Claude's, NOT approved). You sprint at 8.5

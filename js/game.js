@@ -3295,8 +3295,12 @@ export class Game {
     let line = STAGES[d.q?.o ? 'lab' : d.st]?.objective ?? ''; // (Quarantine done: back to why you came)
     let meta = d.tm >= 0 ? Math.floor(d.tm / 60) + ':' + String(d.tm % 60).padStart(2, '0') : '';
     const nearCart = d.cart && Math.hypot(this.pos.x - d.cart[0] / 100, this.pos.z - d.cart[2] / 100, this.pos.y - d.cart[1] / 100) < 3;
-    // (Quarantine's first two rooms: how many there are left to kill)
-    if (d.q && !d.q.o && d.q.r < 2) line = d.q.z.some(Boolean) || !d.q.l ? STAGES.lab.objective : `Kill the guests • ${d.q.l}`;
+    // Quarantine: how many there are left to kill; in the steriliser, whose turn it is, and so what you do
+    if (d.q && !d.q.o) {
+      if (d.q.t < 0) line = d.q.z.some(Boolean) || !d.q.l ? STAGES.lab.objective : `Kill the guests • ${d.q.l}`;
+      else if (d.q.a) line = 'Lead the big one onto the grid';
+      else if (!this.obs) line = d.q.t === (this.pos.x < GLASS ? 0 : 1) ? 'Your turn • lead the one they shout onto the grid' : 'Their turn • shout which one they need';
+    }
     if (d.st === 'start')
       line = 'Meet the vendor outside';
     else if (d.sf) line = 'Leave ' + ROOMS[d.rm]?.name + ' • ' + line;

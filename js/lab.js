@@ -1618,7 +1618,15 @@ export class Lab {
         l.color.setHSL((time * 0.13 + n * 0.29) % 1, 0.85, 0.6);
         if (n < 6) l.position.z = [-73.4, -82, -90.5][n % 3] + 1.6 * Math.sin(time * 1.3 + n * 2);
       });
+    } else if (zone === 4 && d.q?.t >= 0) {
+      // somebody's turn: their side lit up, the safe side dim, and nothing going round
+      this.lights.forEach((l, n) => {
+        const to = n === 6 ? 0 : (n < 3) === (d.q.t === 0) ? 46 : 15;
+        l.intensity += (to - l.intensity) * Math.min(1, dt * 3);
+      });
+      this.hushed = true;
     } else if (zone === 4) {
+      if (this.hushed) this.relight(4), (this.hushed = false);
       // the emergency light, going round
       const a = time * 3.1;
       this.lights[6].position.set(GLASS + Math.sin(a) * 5, UP + 4.4, -112 + Math.cos(a) * 9);

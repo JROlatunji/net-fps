@@ -239,14 +239,14 @@
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
- "ward6": [
-  "You can’t hurt the big ones! Your screen shows which one the other team needs. Shout what it’s wearing!",
+ "turn1": [
+  "You’re safe for now! Your screen shows which one they need. Shout what it’s wearing, then hit the button!",
   "af_heart",
   1.12,
   ""
  ],
- "ward8": [
-  "Lead yours onto the yellow grid. When theirs is on, hit the button!",
+ "turn2": [
+  "You can’t hurt the big ones! Lead the one they shout onto the yellow grid!",
   "af_heart",
   1.12,
   ""

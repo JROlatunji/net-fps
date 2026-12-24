@@ -45,6 +45,7 @@ host runs, with one player.
 - Dec 24: the lab's front is rebuilt round the picture of the happy couple, over the two doors (`js/wedding.js`), and **Dr Quench says who he is and why he's getting married outside**: the front doors are shut till he's finished (`lab2` to `lab8`), the Interns are dead, and he's asked you in (`lock1`). `ward1` to `ward5` are gone. Words NOT approved.
 - Dec 24: fixed a stuck room: a guest knocked through a shut door could never be killed (`stepHall`); stragglers are fetched into the steriliser, and a grid nobody fires goes off by itself.
 - Dec 24: banners and signs on the lab's front use ordinary materials, NOT `game.lambert` (its PS1 bending wrecked them: the Groom, "bugged and warped"); the institute's name is a big sign on the roof. Both have to stay easy to see from the walkway.
+- Dec 24: **the steriliser goes in turns** (the Groom chose it): fight, quiet, one team's turn with the other safe, then swap; three rounds (`stepTrap` in `js/ward.js`). **Never put fighting and a trick at the same time in the later rooms either.**
 - NEXT (the Groom): get Quarantine right, then the rest, room by room: `docs/level-2.md`. Space is Level 3. (Building a new cake on Canal Street is dropped: they go and get this one back.)
 - [ ] Milestone 3: host + 15 players, horde in snapshots, 16-browser test.
 - [ ] Then: confirm order (phone controls, selfies/classes, other levels).

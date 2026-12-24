@@ -104,8 +104,8 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   ward7: ['Dr Quench', 'Go on in, then. Everybody’s here. I had to make them all myself.', 'ecstatic'], // and the inner doors open
   hall1: ['Dr Quench', 'This is the reception. I did all the tables myself. Please don’t break anything.', 'pleading'], // the way through opens
   hall2: ['Dr Quench', 'Not those ones, Jamal. Please. Those ones are my best friends.', 'despair'], // and the last
-  ward6: ['Grace', 'You can’t hurt the big ones! Your screen shows which one the other team needs. Shout what it’s wearing!', 'determined'], // the trick,
-  ward8: ['Grace', 'Lead yours onto the yellow grid. When theirs is on, hit the button!', 'determined'], // and the rest of it
+  turn1: ['Grace', 'You’re safe for now! Your screen shows which one they need. Shout what it’s wearing, then hit the button!', 'determined'], // the trick: only the side that's shouting hears this,
+  turn2: ['Grace', 'You can’t hurt the big ones! Lead the one they shout onto the yellow grid!', 'determined'], // and only the side whose turn it is hears this
   ward9: ['Grace', 'You can’t hurt the big one! Lead it onto the yellow grid!', 'determined'], // (both, if there's nobody on the other side)
   zap1: ['Grace', 'That’s the one! Hit the button!', 'panicked'], // (only the side with the button hears it)
 zap2: ['Grace', 'Hit the button when it’s on their grid!', 'determined'], // (they keep getting it there, and nobody does)

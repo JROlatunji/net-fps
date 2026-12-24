@@ -4,18 +4,22 @@
 // Two teams, a half each, with glass between, and three rooms one after the other.
 // The ceremony and the reception are a fight: dozens of Interns who are guests at
 // Dr Quench's wedding, till there are none left, and the door opens on the next.
-// Then the steriliser: big ones that nothing hurts (horde.js BIG), each in a
-// different hat. A screen on your side shows which one the OTHER team needs: you
-// shout it, they lead it onto the grid in their floor, and you hit the button that
-// fries it. Three each, and the ways out open. Swinging at things is never wrong,
-// and neither is frying the wrong one: it only wastes the grid for a bit.
+// Then the steriliser, three rounds of it. Each is a fight, then quiet, then each team's
+// turn, so nobody ever has to fight and think at once, and only one thing's being
+// shouted (the Groom: "hard to coordinate because as we're trying to do something,
+// we're all being attacked"). In a team's turn big ones that nothing hurts (horde.js
+// BIG) come in on their side only, each in a different hat. A screen on the OTHER
+// side, where it's safe, shows which one they need: that team shouts it, they lead it
+// onto the grid in their floor, and the shouters hit the button that fries it. Frying
+// the wrong one only wastes the grid for a bit.
 //
 // The state, w.dir.q (in pairs: team 0's, team 1's):
 //   room       0 the ceremony, 1 the reception, 2 the steriliser
 //   pool       how many are still to come in this room, both sides between them; left: and with those in there
 //   asleep     they've not turned on you yet, on that side
+//   phase      in the steriliser, 'fight' or 'turn'; turn: whose; quiet: s into it before they come in
 //   burst      big ones that side's rid of, of QUARANTINE.bursts
-//   bigs       theirs now: [{ id, fit }]; want: the fit they need (0: none yet); next: s till the next lot
+//   bigs       theirs now: [{ id, fit }]; want: the fit they need (0: none yet)
 //   lost       wrong ones fried, to come back: [{ fit, t }]
 //   charge     their grid, 0 to 1: fires at 1. hum: s left of it about to go off
 //   on         s the one they need has been on their grid; any: whether any big one is
@@ -106,8 +110,8 @@ export function enterWard(w, d, restart) {
   const room = was?.room ?? d.hall ?? 0;
   d.q = {
     room, pool: 0, left: 0, back: was?.left ?? 0, asleep: [false, false], set: false, t: 0,
-    burst: was ? [...was.burst] : [0, 0], next: [Q.first, Q.first + 1.5], bigs: [[], []], want: [0, 0], lost: [[], []], charge: [1, 1], hum: [0, 0], on: [0, 0], any: [false, false], since: [0, 0],
-    wave: [0, 1].map(() => ({ t: 0, n: 0 })), calm: !room && !d.told.has('ward7'), restart: restart || room > 0, over: false,
+    burst: was ? [...was.burst] : [0, 0], bigs: [[], []], want: [0, 0], lost: [[], []], charge: [1, 1], hum: [0, 0], on: [0, 0], any: [false, false], since: [0, 0],
+    wave: [0, 1].map(() => ({ t: 0, n: 0 })), phase: 'fight', turn: 0, quiet: 0, round: -1, taught: new Set(was?.taught ?? []), calm: !room && !d.told.has('ward7'), restart: restart || room > 0, over: false,
   };
 }
 
@@ -188,6 +192,14 @@ export function stepWard(w, d, dt, { tell, call, talking }) {
   stepTrap(w, d, q, dt, team, after, { tell, call, talking });
 }
 
+// It's team s's turn
+function turn(w, q, s) {
+  Object.assign(q, { phase: 'turn', turn: s, quiet: 0 });
+  q.since[s] = 0;
+  q.charge[s] = 1;
+  w.events.push({ k: 'quiet', side: s, x: GRIDS[s].x, y: UP, z: GRIDS[s].z });
+}
+
 // The horde, in waves: so many after each side, and more once most of those are dead, or when it's been long enough
 function wave(w, q, s, dt, after, want) {
   const o = q.wave[s];
@@ -210,10 +222,21 @@ function stepHall(w, d, q, dt, team, after) {
       if (q.t > Q.wake || inside.some((p) => p.m.z < z1 - 6)) wakeWard(w, s);
     } else if (team[s].length && q.pool > 0) q.pool -= wave(w, q, s, dt, after[s], Math.min(q.pool + after[s], Q.hunt(team[s].length)));
   }
+  count(w, q, dt, q.pool + after[0] + after[1]);
+  if (q.left > 0) return;
+  w.events.push({ k: 'labdoor', x: GLASS, y: UP, z: z0, open: 1 });
+  q.room++;
+  q.set = false;
+  q.wave = [0, 1].map(() => ({ t: 0, n: 0 }));
+  if (q.room === 1) w.events.push({ k: 'organ', x: GLASS, y: UP, z: (HALLS[1].z0 + HALLS[1].z1) / 2, fast: 1 });
+}
+
+// How many are left in the room, and making sure they can all be got at
+function count(w, q, dt, left) {
+  const { z1, z0 } = HALLS[q.room];
   // Every last one has to be got at, or the door never opens. So any that's been knocked through a wall or a
   // shut door comes back out of a cage; and so do the last few, if nobody's managed to kill one in a while
   const h = w.horde;
-  const left = q.pool + after[0] + after[1];
   q.dry = left === q.left && !q.asleep[0] && !q.asleep[1] ? (q.dry ?? 0) + dt : 0;
   const lost = q.dry > Q.lost && left <= 6;
   if (lost) q.dry = 0;
@@ -228,12 +251,6 @@ function stepHall(w, d, q, dt, team, after) {
     if (!q.asleep[s]) h.aggro[i] = 1;
   }
   q.left = left;
-  if (q.left > 0) return;
-  w.events.push({ k: 'labdoor', x: GLASS, y: UP, z: z0, open: 1 });
-  q.room++;
-  q.set = false;
-  q.wave = [0, 1].map(() => ({ t: 0, n: 0 }));
-  if (q.room === 1) w.events.push({ k: 'organ', x: GLASS, y: UP, z: (HALLS[1].z0 + HALLS[1].z1) / 2, fast: 1 });
 }
 
 // The steriliser
@@ -248,12 +265,15 @@ function stepTrap(w, d, q, dt, team, after, { tell, call, talking }) {
   // (anyone who hasn't come through in a while is brought in: it takes both sides, so nobody can hold it up)
   const was = q.inT;
   q.inT += dt;
-  if (was < Q.bring && q.inT >= Q.bring) [...w.players.values()].filter((p) => hallOf(p.m.z) !== 2).forEach((p, n) => place(p, n, 2));
+  if (was < Q.bring && q.inT >= Q.bring) [...w.players.values()].filter((p) => hallOf(p.m.z) !== 2).forEach((p, n) => {
+    place(p, n, 2);
+    p.m.z = HALLS[2].z1 - 1.5; // (right inside)
+  });
   const real = [0, 1].map((s) => team[s].some((p) => !p.bot));
-  const apart = team[0].length && team[1].length;
-  for (const id of apart ? ['ward6', 'ward8'] : ['ward9']) tell(w, id);
-  const done = [0, 1].map((s) => q.burst[s] >= Q.bursts || !team[s].length); // (nobody there: nothing to do there)
-  if (done[0] && done[1]) {
+  const here = [0, 1].filter((s) => team[s].length);
+  const apart = (q.apart = here.length > 1);
+  const round = Math.min(...here.map((s) => q.burst[s]));
+  if (round >= Q.bursts) {
     for (let i = 0; i < h.used; i++) if (h.on[i]) damageHotdog(h, i, 1e6, h.x[i], h.z[i] + 1, 0, 0, w.events, null, 'door', w.time);
     q.over = true;
     d.queue.length = 0;
@@ -261,9 +281,40 @@ function stepTrap(w, d, q, dt, team, after, { tell, call, talking }) {
     return;
   }
 
-  for (const s of [0, 1]) {
-    if (!team[s].length) continue;
-    wave(w, q, s, dt, after[s], Math.round(Q.hunt(team[s].length) * (done[s] ? 0.4 : team[s].length > 1 ? 0.75 : 0.5))); // (finished, and helping the others: fewer)
+  // the fight: a crowd of them, and no big ones
+  if (q.phase === 'fight') {
+    if (q.round !== round) {
+      q.round = round;
+      q.pool = here.reduce((a, s) => a + Q.rounds(team[s].length), 0);
+      q.wave = [0, 1].map(() => ({ t: 0, n: 0 }));
+      q.dry = 0;
+    }
+    for (const s of here) if (q.pool > 0) q.pool -= wave(w, q, s, dt, after[s], Math.min(q.pool + after[s], Q.hunt(team[s].length)));
+    count(w, q, dt, q.pool + after[0] + after[1]);
+    if (q.left <= 0) turn(w, q, here.find((s) => q.burst[s] === round));
+    return;
+  }
+
+  // somebody's turn: nothing after anyone but their big ones, and the other side's safe
+  {
+    const s = q.turn;
+    // (gone home: the other side's, or on with it)
+    if (!team[s].length || q.burst[s] > round || round !== q.round) {
+      const other = here.find((o) => q.burst[o] === round);
+      if (other === undefined || round !== q.round) q.phase = 'fight';
+      else turn(w, q, other);
+      return;
+    }
+    q.quiet += dt;
+    // (what to do, the first time each side does each half of it)
+    if (q.quiet > 1 && !q.taught.has(s) && !talking(w)) {
+      q.taught.add(s);
+      if (apart) {
+        call(w, 'turn1', 1 - s);
+        call(w, 'turn2', s);
+      } else call(w, 'ward9', s);
+    }
+    const ready = q.quiet > Q.quiet && q.taught.has(s) && !talking(w);
 
     // the big ones: a few at once, no two dressed the same, and one of them's the one they need
     const big = (fit) => {
@@ -272,7 +323,7 @@ function stepTrap(w, d, q, dt, team, after, { tell, call, talking }) {
     };
     q.bigs[s] = q.bigs[s].filter((o) => slotOf(h, o.id) >= 0);
     if (!q.want[s]) {
-      if (!done[s] && (q.next[s] -= dt) <= 0) {
+      if (ready) {
         const hats = [...HATS].map((fit) => [w.rand(), fit]).sort((a, b) => a[0] - b[0]).map((o) => o[1]).slice(0, apart ? Q.bigs[q.burst[s]] : 1);
         hats.forEach(big);
         q.want[s] = hats[0];
@@ -309,7 +360,7 @@ function stepTrap(w, d, q, dt, team, after, { tell, call, talking }) {
     }
 
     // stuck? Grace says what to do, to whoever it's for
-    if (talking(w)) continue;
+    if (talking(w)) return;
     if (q.on[s] > 3 && q.charge[s] >= 1 && w.time - (q.told ?? -99) > 9 && over.some((p) => !p.bot)) {
       q.told = w.time;
       call(w, 'zap1', 1 - s);
@@ -358,16 +409,16 @@ function zap(w, q, s) {
     q.burst[s]++;
     q.want[s] = 0;
     q.bigs[s] = [];
-    q.next[s] = Q.again;
+    q.charge[s] = 1;
   } else for (const o of pops) q.lost[s].push({ fit: o.fit, t: Q.back });
   for (const o of pops) w.events.push({ k: 'bigburst', x: o.x, y: UP, z: o.z, side: s, n: q.burst[s], ok: right ? 1 : 0 });
 }
 
-// For everyone's screens. r: the room; l: how many are left in it; z: whether they've noticed; b: bursts; c: how
+// For everyone's screens. t: whose turn it is (-1: a fight); a: there's only one side; r: the room; l: how many are left in it; z: whether they've noticed; b: bursts; c: how
 // charged each grid is (2: going off); on: a big one's on it; w: who each side needs; f: [id, fit, …]; o: all over
 export function packWard(q) {
   return {
-    r: q.room, l: q.left, z: q.asleep.map(Number), b: q.burst, c: q.charge.map((c, s) => (q.hum[s] > 0 ? 2 : Math.round(c * 20) / 20)),
+    r: q.room, l: q.left, t: q.phase === 'turn' ? q.turn : -1, a: q.apart ? 0 : 1, z: q.asleep.map(Number), b: q.burst, c: q.charge.map((c, s) => (q.hum[s] > 0 ? 2 : Math.round(c * 20) / 20)),
     on: q.any.map(Number), w: q.want, f: q.bigs.flat().flatMap((o) => [o.id, o.fit]), o: q.over ? 1 : 0,
   };
 }
@@ -395,12 +446,12 @@ export function wardGoal(w, p, people) {
     return p.m.y < UP - 0.2 || p.m.z > FRONT + 2.4 || (Math.abs(p.m.x - DOORS[mine]) > 0.5 && p.m.z > FRONT) ? [DOORS[mine], UP, FRONT + 1.6] : [DOORS[mine], UP, -43.6];
   }
   const q = d.q;
-  if (!q) return null;
+  if (!q || p.side === undefined) return [p.m.x, p.m.y, p.m.z]; // (just joined: not on a side till the next tick)
   if (q.calm) return [p.m.x, p.m.y, p.m.z]; // (shut in: nowhere to go)
   if (q.over) return p.m.z > WARD.z0 ? [DOORS[p.side], UP, WARD.z0 - 1.6] : [GLASS, UP, WARD.z0 - 3];
   const h = w.horde;
   const s = p.side;
-  if (q.room < 2 || !q.begun) {
+  if (q.room < 2 || !q.begun || (q.phase === 'fight' && hallOf(p.m.z) === 2)) {
     // (on through the door, and into the middle of it, each a bit apart)
     const n = [...w.players.values()].filter((o) => o.side === s).indexOf(p);
     const H = HALLS[q.room];
@@ -419,8 +470,10 @@ export function wardGoal(w, p, people) {
   const spare = mates.filter((o) => o !== runner);
   const presser = spare.length ? spare.reduce((a, o) => (!a || Math.abs(o.m.z - BUTTONS[s].z) < Math.abs(a.m.z - BUTTONS[s].z) ? o : a), null) : q.on[1 - s] > 0 || !runner ? p : null;
   const press = [BUTTONS[s].x + (s ? 1 : -1), UP, BUTTONS[s].z];
-  if (p === presser && q.burst[1 - s] < Q.bursts) return press;
-  if (p === runner) {
+  if (p === presser && q.turn !== s) return press;
+  if (b >= 0 && q.turn === s) {
+    // (all of them together: anybody off on their own draws it away)
+    const k = mates.indexOf(p);
     // on the far side of the grid from it, so it comes across to you
     const g = GRIDS[s];
     let [dx, dz] = [g.x - h.x[b], g.z - h.z[b]];
@@ -428,7 +481,7 @@ export function wardGoal(w, p, people) {
     if (l < 1.2) [dx, dz] = [0, p.m.z < g.z ? -1 : 1];
     else [dx, dz] = [dx / l, dz / l];
     const x = Math.max(WARD.x[s][0] + 3, Math.min(WARD.x[s][1] - 0.6, g.x + dx * (GRID + 1.2)));
-    return [x, UP, g.z + (dz || 0.01) * (GRID + 1.2) + (Math.abs(x - (g.x + dx * (GRID + 1.2))) > 0.3 ? (dz < 0 ? -2.5 : 2.5) : 0)];
+    return [x + (s ? 1 : -1) * 0.7 * (k % 3), UP, g.z + (dz || 0.01) * (GRID + 1.2) + (Math.abs(x - (g.x + dx * (GRID + 1.2))) > 0.3 ? (dz < 0 ? -2.5 : 2.5) : 0)];
   }
   return [GRIDS[s].x + (s ? 4.5 : -4.5), UP, GRIDS[s].z];
 }

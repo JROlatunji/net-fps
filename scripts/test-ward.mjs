@@ -171,17 +171,40 @@ if (!only || only === 'rules') {
     const q = w.dir.q;
     assert.equal(q.room, 2);
     for (const p of w.players.values()) p.m.z = -98;
-    assert(ticks(w, 8, () => q.want[0] && q.want[1]), 'the big ones');
-    for (const s of [0, 1]) {
-      assert.equal(of(w, BIG, s), Q.bigs[0]);
-      assert.equal(new Set(q.bigs[s].map((o) => o.fit)).size, Q.bigs[0], 'no two in the same hat');
-      assert(q.bigs[s].some((o) => o.fit === q.want[s]));
-    }
+    // a fight first: a crowd of them, and no big ones
+    const wipe = () => { for (let i = 0; i < h.used; i++) if (h.on[i] && h.kind[i] !== BIG) damageHotdog(h, i, 1e6, 0, 0, 0, 0, w.events, null, 'door', w.time); };
+    ticks(w, 2);
+    assert.equal(q.phase, 'fight');
+    assert(h.alive > 10 && of(w, BIG, 0) + of(w, BIG, 1) === 0);
+    assert.equal(worldEntities(w)['d:0'].q.t, -1);
+    // all dead: then it's one side's turn, and only theirs
+    const fight = () => assert(ticks(w, 40, () => (wipe(), q.phase === 'turn')), 'quiet');
+    fight();
+    const first = q.turn;
+    assert.equal(first, 0);
+    const lines = () => w.log.filter((e) => e.k === 'say').map((e) => e.id + e.side);
+    assert(ticks(w, 20, () => q.want[0]), 'the big ones');
+    assert(lines().includes('turn11') && lines().includes('turn20'), 'each side’s told its half');
+    assert.equal(of(w, BIG, 0), Q.bigs[0]);
+    assert.equal(new Set(q.bigs[0].map((o) => o.fit)).size, Q.bigs[0], 'no two in the same hat');
+    assert(q.bigs[0].some((o) => o.fit === q.want[0]));
+    assert.equal(h.alive, Q.bigs[0], 'and nothing else at all');
+    // the other side can stand about all day
+    const safe = [...w.players.values()].filter((p) => p.side === 1);
+    safe.forEach((p) => tank(p));
+    ticks(w, 10);
+    for (const p of safe) assert.equal(p.c.hp, 1e6, 'safe');
+    // (side 0's done: side 1's turn, which is the one we play)
+    q.burst[0] = 1;
+    for (const o of q.bigs[0]) damageHotdog(h, slot(h, o.id), 1e6, 0, 0, 0, 0, w.events, null, 'zap', w.time);
+    q.bigs[0] = [];
+    q.want[0] = 0;
+    assert(ticks(w, 25, () => q.turn === 1 && q.want[1]), 'then the other side’s');
     const [a, b] = [0, 1].map((s) => [...w.players.values()].find((p) => p.side === s));
     // nothing you do hurts it
     const big = (s, right = true) => q.bigs[s].find((o) => (o.fit === q.want[s]) === right)?.id;
-    assert(!damageHotdog(h, slot(h, big(0)), 1e6, 0, 0, 0, 0, w.events, 'p0', 'heavy', w.time));
-    assert(slot(h, big(0)) >= 0);
+    assert(!damageHotdog(h, slot(h, big(1)), 1e6, 0, 0, 0, 0, w.events, 'p1', 'heavy', w.time));
+    assert(slot(h, big(1)) >= 0);
     // swinging at your button does nothing while there's nothing on their grid
     const stay = (p, x, z, yaw = 0) => Object.assign(p.m, { x, y: UP, z, vx: 0, vz: 0, yaw });
     const clear = () => { for (let i = 0; i < h.used; i++) if (h.on[i] && h.kind[i] !== BIG) damageHotdog(h, i, 1e6, 0, 0, 0, 0, w.events, null, 'door', w.time); };
@@ -206,12 +229,12 @@ if (!only || only === 'rules') {
     const G = GRIDS[1];
     q.charge = [1, 1];
     press(a, [25, -100], 1.5, () => stay(b, 16, -98));
-    assert.deepEqual(q.burst, [0, 0]);
+    assert.deepEqual(q.burst, [1, 0]);
     assert.equal(q.charge[1], 1, 'it doesn’t go off for nothing');
     // the wrong one: up it goes, but it doesn't count, and it's back in a bit
     wrong = true;
     press(a, [G.x, G.z], 1.6, () => stay(b, 16, -98));
-    assert.deepEqual(q.burst, [0, 0]);
+    assert.deepEqual(q.burst, [1, 0]);
     assert(q.bigs[1].length < Q.bigs[0] && q.want[1], 'only the wrong one went');
     wrong = false;
     press(a, [25, -100], Q.back + 1, () => stay(b, 16, -98));
@@ -221,12 +244,13 @@ if (!only || only === 'rules') {
     const was = b.c.hp;
     stay(b, G.x + 1.5, G.z);
     press(a, [G.x, G.z], 1.6, () => (up = Math.max(up, b.m.y)));
-    assert.deepEqual(q.burst, [0, 1], 'burst');
+    assert.deepEqual(q.burst, [1, 1], 'burst');
     assert(up > UP + 1.5, `sent flying: ${up}`);
     assert(b.c.hp < was && b.c.hp > was - 60, 'and singed');
-    assert(q.charge[1] < 0.5, 'it has to charge again');
-    assert(slot(h, big(0)) >= 0, 'only on that side');
     assert.equal(of(w, BIG, 1), 0, 'and the ones it came with');
+    ticks(w, 0.1);
+
+    assert.equal(q.round, 1, 'both have had a turn: the next round');
     // somebody down gets up on their own side; somebody late goes to the smaller side
     b.c.down = 14.9;
     b.c.hp = 0;
@@ -243,11 +267,11 @@ if (!only || only === 'rules') {
     assert.equal(w.dir.stage, 'ward');
     const r = w.dir.q;
     assert(r !== q);
-    assert.deepEqual(r.burst, [0, 1]);
+    assert.deepEqual(r.burst, [1, 1]);
     assert(!r.calm && r.room === 2);
     // what the screens are told; and done, when both sides are
     const d = worldEntities(w)['d:0'];
-    assert.deepEqual([d.q.b, d.q.o], [[0, 1], 0]);
+    assert.deepEqual([d.q.b, d.q.o], [[1, 1], 0]);
     r.burst[0] = Q.bursts;
     for (const p of w.players.values()) p.m.z = -98;
     ticks(w, 1);
@@ -266,7 +290,8 @@ if (!only || only === 'rules') {
     const idle = { f: 0, s: 0, yaw: 0, pitch: 0, dt: T };
     tank(p);
     let t = 0;
-    for (; t < 120 && !w.dir.q?.over; t += T) {
+    for (; t < 160 && !w.dir.q?.over; t += T) {
+      if (w.dir.q?.phase === 'fight') for (let i = 0; i < h.used; i++) if (h.on[i]) damageHotdog(h, i, 1e6, 0, 0, 0, 0, w.events, null, 'door', w.time);
       if (t > 0.3 && t < 0.4) p.m.z = -98;
       const i = w.dir.q ? slot(h, w.dir.q.bigs[p.side ?? 0][0]?.id) : -1;
       assert((w.dir.q?.bigs[p.side ?? 0].length ?? 0) <= 1, 'one at a time, with nobody to shout which');

@@ -113,13 +113,14 @@ export const HATS = [1, 2, 4, 8]; // (what the big ones wear, to tell them apart
 // It's a horde with few of them hitting you, NOT few of them. scripts/test-people.mjs checks it's neither
 // deadly nor dull for clumsy people: balance on that, never on bots.
 // The steriliser. bursts: big ones each side has to be rid of; bigs: how many are in there at once, each time;
-// again: s till the next lot; back: s before the wrong one's replaced; charge: s before the grid can fire
+// rounds: how many Interns to a side in the fight before each pair of turns; quiet: s from the last one dying
+// till the big ones come in; back: s before the wrong one's replaced; charge: s before the grid can fire
 // again; hum: s from the button to the bang; bring: s before
 // anyone still in another room is fetched; idle: s the right one's on there before it goes off by itself; blast: m a big one takes with it.
 export const QUARANTINE = {
   halls: [(n) => 34 + 13 * n, (n) => 38 + 15 * n], start: (n) => Math.min(30, 12 + 6 * n), wake: 7,
   hunt: (n) => (n === 1 ? 6 : Math.round(3 + 4.5 * n)), low: 0.4, most: 10, lost: 12, slots: 2, every: 1.9,
-  bursts: 3, bigs: [2, 2, 3], first: 3, again: 4, back: 6, charge: 4, hum: 0.35, blast: 5.5, bring: 15, idle: 20, nag: 18,
+  bursts: 3, rounds: (n) => 8 + 8 * n, quiet: 2.5, bigs: [2, 2, 3], back: 6, charge: 4, hum: 0.35, blast: 5.5, bring: 15, idle: 20, nag: 18,
 };
 // s: how long it's quiet about people still outside, then before they're brought in; about the sides
 // being uneven, and between saying so; and before it stops asking and evens them up itself
