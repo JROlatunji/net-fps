@@ -55,8 +55,8 @@ export const KINDS = [
   // the mini-boss at the Canal Street gate: eats hotdogs (never players), +150 each
   { name: 'Shub-Dogoth', hp: 850, run: 2.2, reach: 4.5, dmg: 25, windup: 0.7, radius: 1.1, height: 3.2, boss: true },
   // (as a Frank, a bit longer in the arm. NOT approved)
-  { name: 'Intern', hp: 50, run: 4.8, reach: 1.3, dmg: 7, windup: 0.6, radius: 0.32, height: 2 },
-  { name: 'Breakthrough', hp: 1000, run: 3.5, reach: 1.7, dmg: 16, windup: 0.9, radius: 0.6, height: 2.9 },
+  { name: 'Intern', hp: 50, run: 4.8, reach: 1.3, dmg: 5, windup: 0.6, radius: 0.32, height: 2 },
+  { name: 'Breakthrough', hp: 1000, run: 3.5, reach: 1.7, dmg: 10, windup: 0.9, radius: 0.6, height: 2.9 },
 ];
 // In the random city they're quicker and nastier (Jamal, Dec 23: "scarier, faster
 // and more aggressive"; every number Claude's, NOT approved). You sprint at 8.5
@@ -422,7 +422,8 @@ export function rayHotdog(h, ox, oy, oz, dx, dy, dz, range) {
 //   bounds: [minX, maxX, minZ, maxZ] (hotdogs outside are dropped),
 //   spawn(kind, at, aggro) (for the boss's summons),
 //   slots: how many may swing at one player at once (SLOTS if it's not said); every: s between one's swings
-//   calm: nobody goes for anybody yet (level 2, while Dr Quench talks)
+//   calm: nobody goes for anybody yet (level 2, while Dr Quench talks); or a function of (x, z) saying so, 'still' if
+//     they don't even move
 //   split: x of a wall of glass, or none: nobody goes for anybody through it (level 2)
 // }
 export function stepHorde(h, ctx) {
@@ -590,7 +591,8 @@ export function stepHorde(h, ctx) {
       }
     }
 
-    if (ctx.calm && h.state[i] === CHASING) h.state[i] = SHAMBLING;
+    const calm = typeof ctx.calm === 'function' ? ctx.calm(h.x[i], h.z[i]) : ctx.calm;
+    if (calm && h.state[i] === CHASING) h.state[i] = SHAMBLING;
     let speed = 0;
     const special = stepSpecial(h, i, ctx, target, best, sameLevel, tx, tz);
     if (special >= 0) {
@@ -607,7 +609,13 @@ export function stepHorde(h, ctx) {
           }
           break;
         case SHAMBLING:
-          if (ctx.calm) {
+          if (calm === 'still') {
+            // (at the ceremony, facing the front)
+            h.yaw[i] = 0;
+            speed = 0;
+            break;
+          }
+          if (calm) {
             // round and round on its own patch
             const a = h.wob[i] + h.clock * 0.28;
             [tx, tz] = [Math.sin(a), Math.cos(a)];
@@ -737,7 +745,7 @@ export function stepHorde(h, ctx) {
     if (kind === FRANKEN && h.mass && (h.mass.ph === MASS.REAR || h.state[i] === WINDING || h.mass.ph === MASS.SICK)) {
       // (a lash goes where it was wound up; rearing, it turns between its two ways out)
       if (h.mass.ph === MASS.REAR) h.yaw[i] += Math.atan2(Math.sin(h.mass.face - h.yaw[i]), Math.cos(h.mass.face - h.yaw[i])) * Math.min(1, dt * 6);
-    } else if (target && h.state[i] !== STAGGERED && h.state[i] !== CLIMBING && h.state[i] !== LEAPING) {
+    } else if (calm !== 'still' && target && h.state[i] !== STAGGERED && h.state[i] !== CLIMBING && h.state[i] !== LEAPING) {
       const atIt = h.state[i] === WINDING || h.state[i] === HOLDING;
       const fx = atIt ? target.x - h.x[i] : tx;
       const fz = atIt ? target.z - h.z[i] : tz;

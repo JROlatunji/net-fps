@@ -1,7 +1,7 @@
 // Can clumsy people (clumsy.mjs) get through Quarantine, and is there enough going on?
-// node scripts/test-people.mjs [how many] [games]
-// (to try numbers out: TUNE='{"dmg":4,"bigrun":3.5,"slots":2,"hunt":[3,2.5],"breather":3}')
-import { LAB, BUTTONS, QUARANTINE, WARD_CP, sideOf } from '../js/level2.js';
+// node scripts/test-people.mjs [how many] [games]   (ROOM=2: only the steriliser)
+// (to try numbers out: TUNE='{"dmg":4,"bigrun":3.5,"slots":2,"hunt":[3,2.5]}')
+import { LAB, BUTTONS, QUARANTINE, WARD_CP, hallOf, sideOf } from '../js/level2.js';
 import { setMap } from '../js/level1.js';
 import { addPlayer, applyInput, createWorld, tickWorld } from '../js/sim.js';
 import { BIG, INTERN, kindsNow } from '../js/horde.js';
@@ -14,16 +14,16 @@ if (process.env.TUNE) {
   for (const k of ['dmg', 'run', 'windup']) if (t[k]) kindsNow()[INTERN][k] = t[k];
   if (t.bigrun) kindsNow()[BIG].run = t.bigrun;
   if (t.bigdmg) kindsNow()[BIG].dmg = t.bigdmg;
-  for (const k of ['slots', 'every', 'breather', 'most', 'again', 'charge']) if (t[k]) QUARANTINE[k] = t[k];
+  for (const k of ['slots', 'every', 'low', 'most', 'again', 'charge', 'bigs', 'start']) if (t[k]) QUARANTINE[k] = t[k];
   if (t.hunt) QUARANTINE.hunt = (n) => Math.round(t.hunt[0] + t.hunt[1] * n);
 }
 const T = 1 / 30;
-const LIMIT = 240;
+const LIMIT = 420;
 export function play(n, seed) {
-  const w = createWorld({ map: LAB, seed, startCp: WARD_CP });
+  const w = createWorld({ map: LAB, seed, startCp: WARD_CP + (Number(process.env.ROOM) || 0) });
   const cast = ['groom', 'bestman', 'maid', 'manager', 'crasher', 'dj', 'bartender', 'ex'];
   const who = Array.from({ length: n }, (_, i) => [addPlayer(w, 'p' + i, undefined, cast[i % 8]), new Clumsy(seed * 31 + i)]);
-  const out = { downs: 0, wipes: 0, hurt: 0, kills: 0, t: 0, done: false, about: 0, swings: 0, quiet: 0, bursts: 0, best: 0, thrown: 0 };
+  const out = { downs: 0, wipes: 0, hurt: 0, kills: 0, t: 0, done: false, about: 0, swings: 0, quiet: 0, rooms: [] };
   let ticks = 0;
   let seq = 0;
   let began = 0;
@@ -36,19 +36,19 @@ export function play(n, seed) {
       for (let i = 0; i < h.used; i++) if (h.on[i] && h.kind[i] !== BIG && sideOf(h.x[i]) === p.side && Math.hypot(h.x[i] - p.m.x, h.z[i] - p.m.z) < 8) foes.push({ id: h.id[i], x: h.x[i], z: h.z[i] });
       const g = q && !q.calm ? wardGoal(w, p, []) : null;
       // (hurt, and nothing better to do: the nearest health)
-      const aid = p.c.hp < 60 ? w.pickups.filter((k) => !k.used && sideOf(k.x) === p.side).sort((a, b) => Math.hypot(a.x - p.m.x, a.z - p.m.z) - Math.hypot(b.x - p.m.x, b.z - p.m.z))[0] : null;
+      const aid = p.c.hp < 60 ? w.pickups.filter((k) => !k.used && sideOf(k.x) === p.side && hallOf(k.z) === hallOf(p.m.z)).sort((a, b) => Math.hypot(a.x - p.m.x, a.z - p.m.z) - Math.hypot(b.x - p.m.x, b.z - p.m.z))[0] : null;
       let chased = false;
-      for (let i = 0; i < h.used; i++) if (h.on[i] && h.id[i] === q?.big[p.side] && Math.hypot(h.x[i] - p.m.x, h.z[i] - p.m.z) < 6) chased = true;
+      for (let i = 0; i < h.used; i++) if (h.on[i] && h.kind[i] === BIG && sideOf(h.x[i]) === p.side && Math.hypot(h.x[i] - p.m.x, h.z[i] - p.m.z) < 6) chased = true;
       const goal = aid ? { x: aid.x, z: aid.z } : g ? { x: g[0], z: g[2] } : null;
       applyInput(w, p.id, c.input(p.m, foes, goal, T, { rush: chased || Boolean(aid), hit: q && q.on[1 - p.side] > 0 && q.charge[1 - p.side] >= 1 ? BUTTONS[p.side] : null }));
     }
     tickWorld(w, T);
     if (!began && q && !q.calm) began = t;
+    if (began && out.rooms.length < q.room) out.rooms.push(t - began);
     for (const e of w.log) if (e.seq > seq) {
       seq = e.seq;
       if (e.k === 'down') out.downs++;
       if (e.k === 'wipe') out.wipes++;
-      if (e.k === 'bigburst') out.bursts++;
       if (e.k === 'hurt') (out.hurt += e.dmg ?? 0), last.set(e.p, t);
       if (e.k === 'kill') out.kills++;
       if (e.k === 'windup' && began) out.swings++;
@@ -76,8 +76,8 @@ const games = Number(process.argv[3]) || 5;
 const all = Array.from({ length: games }, (_, k) => play(n, k + 1));
 const mean = (f) => all.reduce((a, o) => a + f(o), 0) / games;
 const through = all.filter((o) => o.done).length;
-console.log(`${n} clumsy people: ${through} of ${games} got through, in ${mean((o) => o.t).toFixed(0)} s (bursts ${all.map((o) => o.bursts).join(' ')}); each: ${(mean((o) => o.downs) / n).toFixed(1)} downs, ${mean((o) => o.wipes).toFixed(1)} wipes, ${mean((o) => (o.hurt / n / o.t) * 60).toFixed(0)} health lost a minute; ${mean((o) => o.kills).toFixed(0)} killed, ${mean((o) => o.about).toFixed(1)} after each at a time, ${mean((o) => (o.swings / n / o.t) * 60).toFixed(0)} swings at each a minute, longest left alone ${mean((o) => o.quiet).toFixed(0)} s`);
-if (through < games * 0.8 || mean((o) => o.downs) / n > 2) {
+console.log(`${n} clumsy people: ${through} of ${games} got through, in ${mean((o) => o.t).toFixed(0)} s (the reception at ${mean((o) => o.rooms[0] ?? 999).toFixed(0)}, the steriliser at ${mean((o) => o.rooms[1] ?? 999).toFixed(0)}); each: ${(mean((o) => o.downs) / n).toFixed(1)} downs, ${mean((o) => o.wipes).toFixed(1)} wipes, ${mean((o) => (o.hurt / n / o.t) * 60).toFixed(0)} health lost a minute; ${mean((o) => o.kills).toFixed(0)} killed, ${mean((o) => o.about).toFixed(1)} after each at a time, ${mean((o) => (o.swings / n / o.t) * 60).toFixed(0)} swings at each a minute, longest left alone ${mean((o) => o.quiet).toFixed(0)} s`);
+if (through < games * 0.8 || mean((o) => o.downs / n / (o.t / 60)) > 1 || mean((o) => o.wipes) > 2) {
   console.log('too hard for real people');
   process.exit(1);
 }

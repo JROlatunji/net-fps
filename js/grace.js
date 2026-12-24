@@ -99,9 +99,13 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   ward4: ['Grace', 'Did we invite him?', 'calm'],
   ward5: ['Jamal', 'No.'],
   ward7: ['Dr Quench', 'Go on in, then. Everybody’s here. I had to make them all myself.', 'ecstatic'], // and the inner doors open
-  ward6: ['Grace', 'You can’t hurt the big one! Lead it onto the yellow grid, and the other team can fry it. Their button’s on your side!', 'determined'], // the trick
-  zap1: ['Grace', 'It’s on their grid! Hit the button!', 'panicked'], // (only the side with the button hears it)
-  zap2: ['Grace', 'It’s still after you! Run across the yellow grid!', 'determined'], // (only the side it's on)
+  hall1: ['Dr Quench', 'This is the reception. I did all the tables myself. Please don’t break anything.', 'pleading'], // the way through opens
+  hall2: ['Dr Quench', 'Not those ones, Jamal. Please. Those ones are my best friends.', 'despair'], // and the last
+  ward6: ['Grace', 'You can’t hurt the big ones! Your screen shows which one the other team needs. Shout what it’s wearing!', 'determined'], // the trick,
+  ward8: ['Grace', 'Lead yours onto the yellow grid. When theirs is on, hit the button!', 'determined'], // and the rest of it
+  ward9: ['Grace', 'You can’t hurt the big one! Lead it onto the yellow grid!', 'determined'], // (both, if there's nobody on the other side)
+  zap1: ['Grace', 'That’s the one! Hit the button!', 'panicked'], // (only the side with the button hears it)
+zap2: ['Grace', 'Hit the button when it’s on their grid!', 'determined'], // (they keep getting it there, and nobody does)
   // Canal St
   canal1: ['Grace', 'Push the cake along Canal Street. Watch the market roof.', 'determined'],
   roof1: ['Grace', 'What was that noise?! A giant on the market roof. Take him down!', 'shocked'],
@@ -143,6 +147,10 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   horde1: ['Grace', 'There’s a horde heading your way! Keep them off the cake!', 'panicked'],
   hordeRun: ['Grace', 'There’s a horde heading your way! Get to the red door!', 'panicked'],
 };
+
+// Which big one your side's after, by what it's wearing (level2.js HATS): when there's nobody real over there
+// to shout it, or nobody has. Only that side hears it.
+for (const [k, what] of [[1, 'top hat'], [2, 'veil'], [4, 'flowers'], [8, 'party hat']]) LINES['fit' + k] = ['Grace', `You need the one with the ${what}!`, 'determined'];
 
 // About how long she takes over a line (s): her high-stress voice is slower
 export const lineTime = (id) => {

@@ -68,8 +68,8 @@ import { FRANKEN_MOVES, enough, newMass, resetSpecials } from './specials.js';
 import { DRINKING, drink } from './drinks.js';
 import { JOB_LINES, RIGHT_NOW, lineTime, saysHotdog } from './grace.js';
 import { clearLine, eachBox, solidAt } from './geo.js';
-import { DOORS as LAB_DOORS, FRONT as LAB_FRONT, UP as LAB_UP, WANDER, wanderers } from './level2.js';
-import { enterWard, packWard, sortTeams, stepWard } from './ward.js';
+import { DOORS as LAB_DOORS, FRONT as LAB_FRONT, UP as LAB_UP, WANDER, wanderers, sideOf } from './level2.js';
+import { enterWard, packWard, sortTeams, stepWard, wakeWard } from './ward.js';
 
 // the walk-up's front wall is at z 44.15: out of the building is north of this
 const OUT_FRONT = 44.0;
@@ -205,6 +205,7 @@ export function createDirector(world, { startCp = -1, test = 0 } = {}) {
     enter(world, 'block', { quiet: true });
     d.teleport = TEST_SPOT;
   } else if (startCp >= 0) {
+    d.hall = CHECKPOINTS[startCp].room ?? 0; // (level 2: which of Quarantine's rooms)
     enter(world, CHECKPOINTS[startCp].stage, { restart: true });
     d.teleport = startCp;
   } else {
@@ -1116,7 +1117,10 @@ function restock(w) {
 
 // Things that happen because of an event (kills, the boss's moves)
 export function onEvent(world, e) {
-  if ((e.k === 'hit' || e.k === 'kill') && e.by) setOff(world);
+  if ((e.k === 'hit' || e.k === 'kill') && e.by) {
+    setOff(world);
+    if (world.dir.stage === 'ward') wakeWard(world, sideOf(e.x));
+  }
   const d = world.dir;
   if (e.k === 'kill' && e.kind === BOSS && d.stage === 'boss' && world.cart.hp > 0) {
     killAll(world, 'boom');

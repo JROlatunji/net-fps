@@ -113,25 +113,29 @@ You come out of the subway in front of the wrecked building, with the rocket sta
 
 ### 1. Quarantine
 
-**The trick: your button fires the trap on *their* side.** Built, and at `?level=2&cp=11`.
+Built. Three rooms, one after the other, with a glass wall down the middle all the way: one team each side.
 
-1. A glass wall runs between the two teams. Each ward has a yellow grid in the floor, by the glass.
-2. **A big one** (Codex's Breakthrough) comes after whoever's nearest. Nothing you do hurts it.
-3. **Lead it onto your grid.** The horde comes too.
-4. **The other team hits their button,** straight across from your grid. The big one bursts, and takes everything round it with it.
-5. Three each, and the far doors open. A screen over each grid shows how many are left.
+**The ceremony** (`&cp=11`). The organ plays as you're let in. Dozens of Interns stand at the pews with their backs to you. Get close, hit one, or wait 7 seconds, and they all turn round. Kill the lot and the door opens.
 
-All the while the Interns come in waves. **Swinging at anything is never wrong.**
+**The reception** (`&cp=12`). They're on the dance floor, under a mirror ball. Kill the lot again. The number left is at the top of the screen, and both teams share it.
 
-- The grid takes 5 s to charge again: dark while it does, yellow when it's ready.
-- The button flashes when there's a big one to fry. It does nothing if their grid's empty.
+**The steriliser** (`&cp=13`): the trick, and the only room with one.
+
+1. Two or three **big ones** (Codex's Breakthrough) come after each team, each in a different hat. Nothing you do hurts them.
+2. **Your screen shows which one the *other* team needs.** Shout what it's wearing.
+3. **They lead that one onto the yellow grid** in their floor.
+4. **You hit your button,** and it bursts, with everything round it. Three each, and the far doors open.
+
+- Swinging at anything is never wrong. Fry the wrong big one and it only wastes the grid for 4 seconds; it's back 6 seconds later.
+- Nobody real on the other side? Grace says which one. Nobody at all? There's one at a time, and the grid goes off by itself.
 - Stand on the grid when it goes off and you're thrown in the air, and singed.
-- If nobody's standing on the other side (you're alone), it goes off by itself.
-- If you all go down, what's burst stays burst.
+- If you all go down you're back at the door of the room you were in, and whoever's dead stays dead.
 
-**This replaced "shout who to kill"** (dressed-up guests, and screens showing which ones the other team had to kill). The Groom played that twice: first it was "almost impossible", then nothing attacked, and he said the design didn't work. It punished the thing the game's about, swinging at everything. Don't bring it back. About half the Interns still wear the hats, for looks.
+About two minutes of fighting, then one or two of the trick (measured with `scripts/test-people.mjs`).
 
-**The decorations** are in `js/wedding.js`. Dr Quench made them all himself out of what was in the lab: bedsheet banners, his favourite picture of the two of them (**she looks human in it: that she's a zombie is a surprise**, so nothing before the reactor hall may show or say it), "BRIDE'S SIDE" and "GROOM'S SIDE" over the doors, half-burst balloons, paper hearts, bows on office chairs and cages, dead flowers in beakers, and a table with an empty guest book and one present.
+**How it got here.** First it was "shout who to kill" in the middle of the horde: "almost impossible", then dull. Then the steriliser with no hats. The Groom likes the hats, the shouting and the steriliser, but wants minutes of plain fighting before "the heavily mechanic cooperative stuff" (Dec 24).
+
+**The decorations** are in `js/wedding.js`. Dr Quench made them all himself out of what was in the lab: bedsheet banners on the front, his favourite picture of the two of them (**she looks human in it: that she's a zombie is a surprise**, so nothing before the reactor hall may show or say it), "BRIDE'S SIDE" and "GROOM'S SIDE" over the doors, pews made of lab benches with burners for candles, paper hearts, bows on office chairs and cages, dead flowers in beakers, and a table with an empty guest book and one present.
 
 ### 2. The chemistry lab
 

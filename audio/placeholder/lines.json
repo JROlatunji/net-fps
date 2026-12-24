@@ -1,0 +1,404 @@
+{
+ "reply": [
+  "Not tonight.",
+  "am_michael",
+  1.0,
+  ""
+ ],
+ "block1": [
+  "Push the cake and follow the arrows! Whoever’s pushing can’t fight, so stay close and cover them.",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "sauced": [
+  "The cart’s gone haywire! If it sprays sauce on you, you can’t push any more. Somebody clean, take over!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "mass2": [
+  "Got sauce on you? The hotdogs will chase you! Keep them away from that thing, eating them heals it. Everyone else, hit it!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "massPuke": [
+  "Oh no, it’s going to throw up! Run, get away from it!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "massAcid": [
+  "Hotdogs that run through that acid heal it even more! Grab a mustard bottle and throw it in the pool!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "massMustard": [
+  "Good throw! Got sauce on you? Run the hotdogs through that mustard. Everyone else, keep that thing away from it!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "massThrow": [
+  "It’s still acid! Somebody throw some mustard in that pool!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "massBack": [
+  "It’s going back to ruin the mustard! Somebody without sauce on, get its attention!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "massYellow": [
+  "They’re covered in mustard! Get that thing to eat them! And keep them out of the acid, or they’ll turn green again.",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "massRally": [
+  "See the orange bit on its health bar? It can heal that back. Keep plain hotdogs away from it till the orange runs out!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "massAlone": [
+  "Don’t worry about the hotdogs. Just keep hitting it!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "massEyes": [
+  "Watch its eyes! It throws up whichever way it’s looking, so run the other way!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "massTrick": [
+  "Careful, it’s trying to trick you! It’ll look one way, then change its mind.",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "massHungry": [
+  "It’s getting hungry! Quick, get it to eat a yellow one, or it’ll start eating itself!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "massSelf": [
+  "Is it eating itself?! Ugh, and that heals it! Get a yellow one to it sooner next time.",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "mass3": [
+  "It just ate a plain one, and that heals it! Keep them away till they’re yellow!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "massDown": [
+  "Everybody with sauce on is down! Get them up, we need them to bring it the hotdogs!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "space1": [
+  "Our cake! Oh no, it’s in space now!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "space2": [
+  "Jamal, you need to go to space and get back our cake. Take the subway on Canal Street to the launch pad.",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "space3": [
+  "The subway’s on Canal Street, look for the green lights. Next stop, space!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "space4": [
+  "Come on, astronauts, down the subway stairs! The train goes to the launch pad.",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "space5": [
+  "Jamal, get to the subway! Our cake’s in orbit and that rocket won’t wait!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "space6": [
+  "That’s the one! Hop on, it goes straight to the launch pad.",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "space7": [
+  "We’re nearly ready for launch! Everybody on the train!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "lab1": [
+  "We need a space magnet to rescue our cake in orbit. Pick one up from your old workplace, then get to the rocket!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "lab2": [
+  "Jamal? Is that you? You’re wearing a suit. You’re all dressed up. It’s today, isn’t it? The wedding.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "lock1": [
+  "You’ll have to come in through quarantine. Half of you on each side, like a proper wedding. I had nobody for either side.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "lock2": [
+  "No, the sides aren’t even. Somebody has to swap over. Please, I did a seating plan.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "lock3": [
+  "It’s still not even. The doors won’t shut till it is. I can wait. I’m used to waiting.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "lock4": [
+  "There’s still somebody outside. I know what that’s like. Let them come in.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "ward1": [
+  "There, both sides are full. I kept checking the post, Jamal, but my invitation never came. So I’m having my own wedding.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "ward2": [
+  "Who’s that?",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "ward3": [
+  "I used to work with him.",
+  "am_michael",
+  1.0,
+  ""
+ ],
+ "ward4": [
+  "Did we invite him?",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "ward5": [
+  "No.",
+  "am_michael",
+  1.0,
+  ""
+ ],
+ "ward7": [
+  "Go on in, then. Everybody’s here. I had to make them all myself.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "hall1": [
+  "This is the reception. I did all the tables myself. Please don’t break anything.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "hall2": [
+  "Not those ones, Jamal. Please. Those ones are my best friends.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "ward6": [
+  "You can’t hurt the big ones! Your screen shows which one the other team needs. Shout what it’s wearing!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "ward8": [
+  "Lead yours onto the yellow grid. When theirs is on, hit the button!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "ward9": [
+  "You can’t hurt the big one! Lead it onto the yellow grid!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "zap1": [
+  "That’s the one! Hit the button!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "zap2": [
+  "Hit the button when it’s on their grid!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "bomber1": [
+  "See that swollen one? It explodes into acid, even if you kill it. Hit it, then get back!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "lasso1": [
+  "That one’s got a lasso! If it grabs somebody, kill it and it’ll let go!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "wiener1": [
+  "Wiener dog! If it jumps on somebody, get it off them!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "burnt1": [
+  "That burnt one only moves when nobody’s looking at it! Somebody keep watching it!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "rattle1": [
+  "Did you hear that rattling? They’re hiding in there! Get back!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "pounce1": [
+  "If one crouches down, get out of the way! It’s about to jump on you!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "fit1": [
+  "You need the one with the top hat!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "fit2": [
+  "You need the one with the veil!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "fit4": [
+  "You need the one with the flowers!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "fit8": [
+  "You need the one with the party hat!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "tipPop": [
+  "You can pop the cork now! Or keep swinging for a bigger one, but too many bubbles and it blows up in your hand.",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "start2_groom": [
+  "Honey, every hit shakes up your champagne. Pop the cork at three or more bubbles, but before ten, or the bottle blows up!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "start2_bestman": [
+  "Bryce, every hit shakes up your champagne. Pop the cork at three or more bubbles, but before eight, or the bottle blows up!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "start2_maid": [
+  "Every hit adds a flower to your bouquet. With three or more, throw it, and it heals everyone near where it lands.",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "start2_flower": [
+  "Every hit gets you another petal. With three or more, throw them in the air and they heal everyone around you.",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "start2_ring": [
+  "Every hit powers up your ring. With four or more, it turns you invisible. Use it to get somebody up, or to push the cart.",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "start2_bartender": [
+  "Every hit fills up your wine bottle. With three or more, drink it to heal yourself. Just don’t overdo it.",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "start2_ex": [
+  "Every hit brings you closer to tears. With four or more, let out a scream, and everything in front of you freezes.",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "start2_manager": [
+  "Every hit makes you a bit angrier. With five or more, glare at them, and they’ll freeze on the spot.",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "start2_crasher": [
+  "Every hit gets you another beer. With five or more, throw the bottle and it blows up.",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "start2_photo": [
+  "Every hit gets you more film. With three or more, throw the roll at their feet and it traps them.",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "start2_caterer": [
+  "Every hit gets you more mustard. With three or more, squirt the hotdogs up close, and one of them will fight for you!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "start2_dj": [
+  "Every hit turns up the bass. With five or more, drop it, and it knocks back everything around you.",
+  "af_heart",
+  1.12,
+  ""
+ ]
+}

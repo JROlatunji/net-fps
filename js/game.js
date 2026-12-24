@@ -27,7 +27,7 @@ import { PLAYER, STEP_DT, localSession } from './sim.js';
 import { CITY, CORNERS, FRANKEN_START, GATE_NAMES, GROUNDS, MAP, METRO, PLAYER_START, ROOMS, ROUTES, SECTION_NAMES, STAGES, metroSpot, setMap } from './level1.js';
 import { ALT_NAMES, TEST as LOADOUT } from './loadout.js';
 import {
-  BRUISER, BURNT, CHASING, CLIMBING, DUMMY, FRANK, FRANKEN, FROZEN, HOLDING, INTERN, KINDS, LEAPING, MASS, PACKED, POISONED, RECOVERING, SHAMBLING, STAGGERED, STILL, WINDING, createHorde, kindsNow, spawnHotdog,
+  BIG, BRUISER, BURNT, CHASING, CLIMBING, DUMMY, FRANK, FRANKEN, FROZEN, HOLDING, INTERN, KINDS, LEAPING, MASS, PACKED, POISONED, RECOVERING, SHAMBLING, STAGGERED, STILL, WINDING, createHorde, kindsNow, spawnHotdog,
 } from './horde.js';
 import { clearLine, gateOn, setGates, rayWall, rollTo, snug } from './geo.js';
 import { Scenery } from './scenery.js';
@@ -974,7 +974,8 @@ export class Game {
     if (d.kind === FRANKEN && kind.cast.clips.rear) return this.drawMass(kind, i, d, dt, t);
     const fierce = MAP.seed && (d.kind === FRANK || d.kind === BURNT);
     if (fierce) this.eyesOf.push([kind, i, d]);
-    if (d.kind === INTERN) this.guests.push([kind.cast.crowd, i, id]);
+    if (d.kind === INTERN || d.kind === BIG) this.guests.push([kind.cast.crowd, i, id]);
+    if (d.kind === BIG) kind.cast.crowd.big = true;
     const c = kind.cast;
     const s = c.spec;
     const st = d.state;
@@ -2894,6 +2895,10 @@ export class Game {
           this.stage = e.stage;
           this.sec = e.sec;
           break;
+        // level 2: they've all turned round
+        case 'turn':
+          if ((this.pos.x < GLASS ? 0 : 1) === e.side && !this.obs) this.shake = Math.max(this.shake, 0.25);
+          break;
         // level 2's steriliser (ward.js)
         case 'shrug':
           this.burstChunks(e.x, e.y, e.z, 0, 0, 1, 1);
@@ -2904,6 +2909,7 @@ export class Game {
           if (Math.hypot(e.x - this.pos.x, e.z - this.pos.z) < 14) this.shake = Math.max(this.shake, 0.2);
           break;
         case 'bigburst':
+          if (!e.ok && !this.obs && (this.pos.x < GLASS ? 0 : 1) === e.side) this.hud.alert('Wrong one', 2);
           for (let n = 0; n < 5; n++) this.burstChunks(e.x + Math.sin(n * 1.3), e.y + 0.8 + n * 0.35, e.z + Math.cos(n * 1.3), 0, 0, 14, 7);
           this.splash(e.x, e.z, 2.2, 40, 6, this.acidFrom);
           this.shake = Math.max(this.shake, 0.35);
@@ -3289,6 +3295,8 @@ export class Game {
     let line = STAGES[d.q?.o ? 'lab' : d.st]?.objective ?? ''; // (Quarantine done: back to why you came)
     let meta = d.tm >= 0 ? Math.floor(d.tm / 60) + ':' + String(d.tm % 60).padStart(2, '0') : '';
     const nearCart = d.cart && Math.hypot(this.pos.x - d.cart[0] / 100, this.pos.z - d.cart[2] / 100, this.pos.y - d.cart[1] / 100) < 3;
+    // (Quarantine's first two rooms: how many there are left to kill)
+    if (d.q && !d.q.o && d.q.r < 2) line = d.q.z.some(Boolean) || !d.q.l ? STAGES.lab.objective : `Kill the guests • ${d.q.l}`;
     if (d.st === 'start')
       line = 'Meet the vendor outside';
     else if (d.sf) line = 'Leave ' + ROOMS[d.rm]?.name + ' • ' + line;

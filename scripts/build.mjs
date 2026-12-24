@@ -83,6 +83,14 @@ async function copyStatic() {
       copyFileSync(join(voiceDir, file), join(out, 'audio', 'grace', file));
     }
   }
+  // (a computer reads the ones nobody's recorded yet: scripts/placeholder-voices.py. A real recording always wins)
+  const stand = join(root, 'audio', 'placeholder');
+  if (existsSync(stand)) for (const file of readdirSync(stand)) {
+    const id = file.replace(/\.mp3$/, '');
+    if (id === file || !said(id) || voices[id]) continue;
+    voices[id] = 'placeholder-' + file;
+    copyFileSync(join(stand, file), join(out, 'audio', 'grace', 'placeholder-' + file));
+  }
   writeFileSync(join(out, 'audio', 'grace', 'voices.json'), JSON.stringify(voices) + '\n');
   // the soundtrack, the sounds and whose they are (js/audio.js plays them)
   mkdirSync(join(out, 'audio'), { recursive: true });

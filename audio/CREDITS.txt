@@ -57,3 +57,5 @@ FREESOUND, all CC0 1.0 (collected in npm com.mavrodiev.asset-library 1.4.0):
   felix.blume: https://freesound.org/people/felix.blume/sounds/237782/
   joseph.larralde: https://freesound.org/people/joseph.larralde/sounds/352421/
   utsuru: https://freesound.org/people/utsuru/sounds/183450/
+
+Placeholder voices (audio/placeholder): Kokoro-82M, by hexgrad (Apache 2.0), through kokoro-onnx (MIT). Till each line's recorded.

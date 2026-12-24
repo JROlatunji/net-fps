@@ -814,6 +814,8 @@ export const CHECKPOINTS = [
   { x: -0.7, y: 0, z: -19, yaw: 0, stage: 'franken' }, // 9: Shub-Dogoth ahead, where the cart was
   { x: 0, y: 0, z: 2.75, yaw: 0, row: -1.2, stage: 'lab' }, // 10: level 2, on the train (level2.js LAB_CP)
   { x: 11.6, y: 3.2, z: -44.6, yaw: 0, row: -1.2, stage: 'ward' }, // 11: Quarantine (level2.js wardSpot puts each of you on your own side)
+  { x: 6.4, y: 3.2, z: -68.5, yaw: 0, row: -1.2, stage: 'ward', room: 1 }, // 12: its reception,
+  { x: 6.4, y: 3.2, z: -94.5, yaw: 0, row: -1.2, stage: 'ward', room: 2 }, // 13: and its steriliser (only by &cp=)
 ];
 export const PLAYER_START = CHECKPOINTS[0];
 // (the 250-hotdog frame-rate test stands here, out on the block)
@@ -839,7 +841,7 @@ export const ROOMS = [
   { gate: 'door5', cp: 7, name: 'the ticket booth', box: { x0: 396.3, x1: 403.7, y0: -0.5, y1: 3.2, z0: 366.3, z1: 371.7 }, doors: [P(400, 0, 366.15)], in: P(400, 0, 367.5), out: P(400, 0, 364.6) },
 ];
 // Every gate, in the order the snapshot sends them (sim.js)
-export const GATE_NAMES = [...new Set(['barriers', 'canalGate', 'subwayGate', 'train', 'stairwell', 'metro', 'metroDoors', 'labA', 'labB', 'lockIn', 'labOut', ...ROOMS.map((r) => r.gate), ...STAND_GATES, 'plaza'])];
+export const GATE_NAMES = [...new Set(['barriers', 'canalGate', 'subwayGate', 'train', 'stairwell', 'metro', 'metroDoors', 'labA', 'labB', 'lockIn', 'labOut', 'hallA', 'hallB', ...ROOMS.map((r) => r.gate), ...STAND_GATES, 'plaza'])];
 
 // Where hotdogs come from, by stage. A 'hole' spawn climbs up out of the
 // ground or over a ledge (manholes, windows, the hull, the sea wall);
@@ -973,7 +975,7 @@ export const STAGES = {
 };
 // level 2 (level2.js): its own map
 STAGES.lab = { objective: 'Get the magnet', bounds: [-12, 30, -41, 8], section: 6 };
-STAGES.ward = { objective: 'Lead the big one onto the grid', bounds: [-3, 29, -86, -37], section: 6 };
+STAGES.ward = { objective: 'Shout which one they need on their grid', bounds: [-12, 32, -138, 0], section: 6 };
 export const STAGE_ORDER = ['start', 'walkup', 'intro', 'block', 'franken', 'leave', 'demo', 'breaker', 'regroup', 'canal', 'subway', 'hold', 'train', 'ferry', 'island', 'boss', 'done'];
 export const SECTION_NAMES = ['Moving day', 'The block', 'Canal Street', 'Canal St subway', 'Staten Island Ferry', 'Liberty Island', '']; // (the lab's: nothing to say that the objective doesn't)
 
@@ -1030,7 +1032,7 @@ export function setMap(seed = 0) {
 // Level 2: everything that's New York goes, and the lab's laid out in its place
 function growLab() {
   for (const k in LISTS) LISTS[k].length = 0;
-  Object.assign(NAV_REGIONS[0], { minX: -12, maxX: 30, minZ: -87, maxZ: 8 });
+  Object.assign(NAV_REGIONS[0], { minX: -12, maxX: 30, minZ: -137, maxZ: 8 });
   layLab({ box, ground, pit, steps });
   PICKUPS.push(...AID);
 }

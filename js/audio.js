@@ -121,12 +121,15 @@ const EVENTS = {
   cartdown: (s) => s.sfx('cakeLost', 1.3),
   washed: (s, e, w) => w.mine && s.sfx('washed'),
   stand: (s) => s.sfx('bell'),
+  // level 2: the organ as you're let in (and faster, at the reception), and the guests all turning round
+  organ: (s, e) => s.sfx('organ', 0.9, 0, e.fast ? 1.45 : 1),
+  turn: (s, e) => (s.sfx('sour', 1), s.sfx('scream', 0.8, 0.35), s.sfx('horde', 0.8, 0.5)),
   // level 2: a big one coming, hitting it for nothing, the button, the bang, and the big doors
   bigone: (s) => s.sfx('sdRear', 0.7),
   shrug: (s, e, w) => w.mine && s.sfx('nope', 0.6),
   hum: (s) => s.sfx('heavy', 1),
   zap: (s) => (s.sfx('grenade', 0.8), s.sfx('thunder', 0.5, 0.05)),
-  bigburst: (s) => (s.sfx('grenade', 1.2), s.sfx('flood', 0.9, 0.1), s.sfx('bell', 1.2, 0.5)),
+  bigburst: (s, e) => (s.sfx('grenade', 1.2), s.sfx('flood', 0.9, 0.1), s.sfx(e.ok ? 'bell' : 'nope', 1.2, 0.5)),
   labdoor: (s) => (s.sfx('heavy', 0.8), s.sfx('door', 1.2, 0.05)),
   // --- Shub-Dogoth ---
   mustard: (s, e) => (s.sfx('mustard'), e.hit && s.sfx('turned', 1, 0.08)),
@@ -168,7 +171,7 @@ const EVENTS = {
   shockwave: (s) => (s.sfx('uiStart', 1.4), s.sfx('grenade', 0.6)),
 };
 // (what's yours to hear in full wherever it was: the scene you're watching, not a place in the street)
-const SCENES = new Set(['emerge', 'cartshake', 'massdie', 'title', 'stage', 'rush', 'peak', 'special', 'checkpoint', 'stand', 'cheers', 'fail', 'wipe', 'clear', 'cartgreen', 'cartdown', 'train', 'depart', 'horn', 'drink', 'blackout', 'shockwave', 'bigone', 'bigburst', 'labdoor']);
+const SCENES = new Set(['emerge', 'cartshake', 'massdie', 'title', 'stage', 'rush', 'peak', 'special', 'checkpoint', 'stand', 'cheers', 'fail', 'wipe', 'clear', 'cartgreen', 'cartdown', 'train', 'depart', 'horn', 'drink', 'blackout', 'shockwave', 'bigone', 'bigburst', 'organ', 'turn', 'labdoor']);
 const NOWHERE = new Set(['safe', 'leave', 'barriers']);
 const TAKES_TURNS = { title: ['demo', 'clear', 'fail', 'sdRoar', 'sdBurp', 'crash'] }; // (a title keeps quiet right after one of these)
 const MUSIC_GAIN = 0.3; // the music at 100%, under the sounds (the track is mastered loud)
@@ -659,6 +662,26 @@ export class Sound {
     const cut = this.ctx.createBuffer(1, rain.length - Math.round(rate * 0.25), rate);
     cut.getChannelData(0).set(rain.getChannelData(0).subarray(0, cut.length));
     this.takes.set('rain', [[cut, 0.16]]);
+    // Dr Quench's organ: the Bridal Chorus (Wagner, 1850), a bit out of tune and through a bad speaker
+    const pipe = (a, at, long, hz, loud, sour = 0) => {
+      const n0 = Math.round(at * rate);
+      const n1 = Math.min(a.length, n0 + Math.round((long + 0.25) * rate));
+      for (let i = n0; i < n1; i++) {
+        const t = (i - n0) / rate;
+        const env = Math.min(1, t / 0.05) * Math.min(1, Math.max(0, long + 0.25 - t) / 0.25);
+        const w = t * hz * (1 + 0.0025 * Math.sin(t * 5.5)) * 2 * Math.PI;
+        a[i] += loud * env * (Math.sin(w) + 0.5 * Math.sin(2.006 * w) + 0.28 * Math.sin(3 * w) + 0.2 * Math.sin((4.02 + sour) * w)) * 0.5;
+      }
+    };
+    const note = (n) => 440 * 2 ** ((n - 69) / 12);
+    this.takes.set('organ', [[make(9.6, (a) => {
+      const beat = 0.56;
+      const tune = [[0, 1, 65], [1, 0.75, 70], [1.75, 0.25, 70], [2, 2, 70], [4, 1, 65], [5, 0.75, 72], [5.75, 0.25, 69], [6, 2, 70], [8, 1, 65], [9, 0.75, 70], [9.75, 0.25, 75], [10, 1, 75], [11, 0.75, 74], [11.75, 0.25, 72], [12, 1, 70], [13, 0.75, 69], [13.75, 0.25, 70], [14, 2, 72]];
+      for (const [at, long, n] of tune) pipe(a, at * beat, long * beat * 0.92, note(n) * 1.006, 0.3);
+      for (const [at, long, ...ns] of [[0, 4, 46, 53, 58, 62], [4, 1, 46, 53, 58, 62], [5, 1, 41, 53, 57, 63], [6, 4, 46, 53, 58, 62], [10, 1.9, 51, 55, 58, 63], [12, 1, 46, 53, 58, 62], [13, 3, 41, 53, 57, 60]]) for (const n of ns) pipe(a, at * beat, long * beat * 0.95, note(n) * 0.997, 0.11);
+    }), 0.55]]);
+    // (and somebody leaning on it)
+    this.takes.set('sour', [[make(2.4, (a) => [41, 46, 47, 53, 54, 59, 60, 65, 66].forEach((n) => pipe(a, 0, 1.9, note(n) * 0.99, 0.13, 0.31))), 0.7]]);
     this.takes.set('thunder', [0, 1].map((k) => [make(4.5, (a) => {
       let low = 0;
       let deep = 0;

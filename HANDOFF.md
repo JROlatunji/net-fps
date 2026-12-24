@@ -86,7 +86,7 @@ already know. Don't look things up about his old workplace: all that matters is 
 - **The Level 2 models:** he's having them made by a dedicated modeller, who'll put them on the git. They belong in `models/level-2/`
   (its README says what each one needs). They could turn up on any branch or folder, so `git fetch --all` and look. Then
   `node scripts/check-models.mjs`, look at each one, and copy the good ones to `models/roster/`; `CAST_FILES` in `js/cast.js` loads them.
-- **Grace's voice:** 43 lines are silent subtitles till he records them, and 11 recorded ones are being made again
+- **Grace's voice:** 43 lines (and all of Dr Quench's and Jamal's) have a computer placeholder (`scripts/placeholder-voices.py`) till he records them, and 11 recorded ones are being made again
   because the cloned voice had drifted (`again` in the lines file; the kit now checks each line against her clip). The kit is `scripts/grace-kit/`
   (he has it, with his voice clips, on his own PC) and he sends back `grace-lines.zip`. Then: level them with
   `scripts/grace-kit/level.py`, copy them to `audio/grace/<id>.mp3`, build, publish. For new lines, add them to

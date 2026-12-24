@@ -93,38 +93,89 @@ if (!only || only === 'rules') {
     ticks(w, 0.5);
     const q = w.dir.q;
     assert.equal(w.dir.stage, 'ward');
-    assert.equal(h.alive, 0, 'nothing in there till he’s done talking');
+    // the ceremony: they're all in their places with their backs to you, and stay like that while he talks
+    for (const s of [0, 1]) assert.equal(of(w, INTERN, s), Q.start(2), 'the guests');
+    const total = Q.halls[0](2) * 2;
+    const at = (i) => [h.x[i], h.z[i]];
+    const were = Array.from({ length: h.used }, (_, i) => at(i));
     let long = 0;
     assert(ticks(w, 40, () => ((long += T), !q.calm)), 'he finishes');
     console.log(`he talks for ${long.toFixed(0)} s`);
     assert(long < 22 && w.dir.told.has('ward7'));
+    were.forEach(([x, z], i) => assert(Math.hypot(h.x[i] - x, h.z[i] - z) < 0.3 && h.yaw[i] === 0, 'not one of them moves'));
+    ticks(w, 1);
+    assert(q.asleep[0] && q.asleep[1]);
+    assert.equal(q.left, total);
+    // hit one, and that side turns round; the other side's take a bit longer
+    const one = were.findIndex((_, i) => h.on[i] && sideOf(h.x[i]) === 0);
+    damageHotdog(h, one, 1, 0, 0, 0, 0, w.events, 'p0', 'light', w.time);
     ticks(w, 0.1);
-    for (const s of [0, 1]) assert.equal(of(w, INTERN, s), Q.hunt(2), 'a wave of them, as the doors open');
-    assert(ticks(w, 8, () => q.big[0] && q.big[1]), 'and a big one each');
-    // on their own sides, and they come for you
+    assert.deepEqual(q.asleep, [false, true]);
+    for (const p of w.players.values()) Object.assign(p.m, { x: DOORS[p.side] + (/[23]/.test(p.id) ? (p.side ? 2.2 : -2.2) : 0), z: -48 });
+    assert(ticks(w, Q.wake + 2, () => !q.asleep[1]), 'then the rest');
     ticks(w, 12, () => {
       for (const p of w.players.values()) assert.equal(sideOf(p.m.x), p.side);
       return false;
     });
     for (const p of w.players.values()) assert(p.c.hp < 1e6, 'everybody’s been hit');
-    for (const s of [0, 1]) assert.equal(of(w, BIG, s), 1);
+    // everyone down: the same room, and whoever's dead stays dead
+    const clear = (some = 1) => { for (let i = 0; i < h.used; i++) if (h.on[i] && h.kind[i] !== BIG && i % some === 0) damageHotdog(h, i, 1e6, 0, 0, 0, 0, w.events, null, 'door', w.time); };
+    clear(2);
+    ticks(w, 0.1);
+    const left = q.left;
+    assert(left < total && w.gates.hallA === 1, `${left} to go, and the door's shut`);
+    for (const o of w.players.values()) Object.assign(o.c, { down: 1, hp: 0 });
+    ticks(w, 4);
+    assert.equal(w.dir.stage, 'ward');
+    assert(w.dir.q !== q && !w.dir.q.calm && w.dir.q.room === 0, 'the ceremony again, and no speech');
+    assert(w.dir.q.left <= left && w.dir.q.left > 0);
+    for (const o of w.players.values()) tank(o);
+    // kill them all, and it's the reception, and then the steriliser
+    for (const room of [1, 2]) {
+      w.dir.q.asleep = [false, false];
+      assert(ticks(w, 60, () => (clear(), w.dir.q.room === room)), 'the next room');
+      ticks(w, 0.2);
+      assert.equal(w.gates[['hallA', 'hallB'][room - 1]], 0, 'its door opens');
+      assert.equal(w.gates.labOut, 1);
+      if (room === 1) for (const s of [0, 1]) assert.equal(of(w, INTERN, s), Q.start(2), 'dancing');
+    }
+    assert(!w.dir.q.begun && h.alive === 0, 'nothing in there till you are');
+  }
 
+  // the steriliser, four of you
+  {
+    const w = party(4, { startCp: WARD_CP + 2 });
+    const h = w.horde;
+    ticks(w, 0.5);
+    const q = w.dir.q;
+    assert.equal(q.room, 2);
+    for (const p of w.players.values()) p.m.z = -98;
+    assert(ticks(w, 8, () => q.want[0] && q.want[1]), 'the big ones');
+    for (const s of [0, 1]) {
+      assert.equal(of(w, BIG, s), Q.bigs[0]);
+      assert.equal(new Set(q.bigs[s].map((o) => o.fit)).size, Q.bigs[0], 'no two in the same hat');
+      assert(q.bigs[s].some((o) => o.fit === q.want[s]));
+    }
     const [a, b] = [0, 1].map((s) => [...w.players.values()].find((p) => p.side === s));
     // nothing you do hurts it
-    assert(!damageHotdog(h, slot(h, q.big[0]), 1e6, 0, 0, 0, 0, w.events, 'p0', 'heavy', w.time));
-    assert(slot(h, q.big[0]) >= 0);
+    const big = (s, right = true) => q.bigs[s].find((o) => (o.fit === q.want[s]) === right)?.id;
+    assert(!damageHotdog(h, slot(h, big(0)), 1e6, 0, 0, 0, 0, w.events, 'p0', 'heavy', w.time));
+    assert(slot(h, big(0)) >= 0);
     // swinging at your button does nothing while there's nothing on their grid
     const stay = (p, x, z, yaw = 0) => Object.assign(p.m, { x, y: UP, z, vx: 0, vz: 0, yaw });
     const clear = () => { for (let i = 0; i < h.used; i++) if (h.on[i] && h.kind[i] !== BIG) damageHotdog(h, i, 1e6, 0, 0, 0, 0, w.events, null, 'door', w.time); };
     const others = [...w.players.values()].filter((p) => p !== a && p !== b);
-    const press = (p, big, secs, more) => {
+    let wrong = false; // (which of theirs is put where we say: the rest are kept out of it)
+    const press = (p, where, secs, more) => {
       const s = p.side;
       for (let t = 0; t < secs; t += T) {
-        others.forEach((o) => stay(o, DOORS[o.side], -48));
+        others.forEach((o) => stay(o, DOORS[o.side], -98));
         stay(p, BUTTONS[s].x + (s ? 1 : -1), BUTTONS[s].z);
         clear();
-        const i = slot(h, q.big[1 - s]);
-        if (i >= 0) [h.x[i], h.z[i]] = big;
+        for (const o of q.bigs[1 - s]) {
+          const i = slot(h, o.id);
+          if (i >= 0) [h.x[i], h.z[i]] = (o.fit === q.want[1 - s]) !== wrong ? where : [s ? 1 : 26, -127];
+        }
         more?.();
         const yaw = s ? Math.PI / 2 : -Math.PI / 2;
         for (const id of w.players.keys()) applyInput(w, id, { f: 0, s: 0, yaw: id === p.id ? yaw : 0, pitch: 0, dt: T, atk: id === p.id && Math.floor(t * 4) % 2 === 0 });
@@ -133,9 +184,17 @@ if (!only || only === 'rules') {
     };
     const G = GRIDS[1];
     q.charge = [1, 1];
-    press(a, [25, -50], 1.5, () => stay(b, 16, -48));
+    press(a, [25, -100], 1.5, () => stay(b, 16, -98));
     assert.deepEqual(q.burst, [0, 0]);
     assert.equal(q.charge[1], 1, 'it doesn’t go off for nothing');
+    // the wrong one: up it goes, but it doesn't count, and it's back in a bit
+    wrong = true;
+    press(a, [G.x, G.z], 1.6, () => stay(b, 16, -98));
+    assert.deepEqual(q.burst, [0, 0]);
+    assert(q.bigs[1].length < Q.bigs[0] && q.want[1], 'only the wrong one went');
+    wrong = false;
+    press(a, [25, -100], Q.back + 1, () => stay(b, 16, -98));
+    assert.equal(q.bigs[1].length, Q.bigs[0], 'back');
     // it's on the grid: the button, from the other side, fries it. And whoever's stood by it goes up in the air
     let up = 0;
     const was = b.c.hp;
@@ -145,13 +204,13 @@ if (!only || only === 'rules') {
     assert(up > UP + 1.5, `sent flying: ${up}`);
     assert(b.c.hp < was && b.c.hp > was - 60, 'and singed');
     assert(q.charge[1] < 0.5, 'it has to charge again');
-    assert(slot(h, q.big[0]) >= 0, 'only on that side');
-    // everything round it goes too
+    assert(slot(h, big(0)) >= 0, 'only on that side');
+    assert.equal(of(w, BIG, 1), 0, 'and the ones it came with');
     // somebody down gets up on their own side; somebody late goes to the smaller side
     b.c.down = 14.9;
     b.c.hp = 0;
     ticks(w, 0.5);
-    assert(!b.c.down && sideOf(b.m.x) === b.side && b.m.z > -47, 'back by their own door');
+    assert(!b.c.down && sideOf(b.m.x) === b.side && b.m.z > -96, 'back by the door');
     others.find((o) => o.side === 1).side = 0;
     addPlayer(w, 'late');
     ticks(w, 0.2);
@@ -164,11 +223,12 @@ if (!only || only === 'rules') {
     const r = w.dir.q;
     assert(r !== q);
     assert.deepEqual(r.burst, [0, 1]);
-    assert(!r.calm);
+    assert(!r.calm && r.room === 2);
     // what the screens are told; and done, when both sides are
     const d = worldEntities(w)['d:0'];
     assert.deepEqual([d.q.b, d.q.o], [[0, 1], 0]);
     r.burst[0] = Q.bursts;
+    for (const p of w.players.values()) p.m.z = -98;
     ticks(w, 1);
     assert(!r.over, 'the others still need you');
     r.burst[1] = Q.bursts;
@@ -178,7 +238,7 @@ if (!only || only === 'rules') {
 
   // alone: there's nobody over there to press it, so it goes by itself
   {
-    const s = localSession({ map: LAB, startCp: WARD_CP, char: 'groom' });
+    const s = localSession({ map: LAB, startCp: WARD_CP + 2, char: 'groom' });
     const w = s.world;
     const p = w.players.get(s.myId);
     const h = w.horde;
@@ -186,7 +246,9 @@ if (!only || only === 'rules') {
     tank(p);
     let t = 0;
     for (; t < 120 && !w.dir.q?.over; t += T) {
-      const i = w.dir.q ? slot(h, w.dir.q.big[p.side]) : -1;
+      if (t > 0.3 && t < 0.4) p.m.z = -98;
+      const i = w.dir.q ? slot(h, w.dir.q.bigs[p.side ?? 0][0]?.id) : -1;
+      assert((w.dir.q?.bigs[p.side ?? 0].length ?? 0) <= 1, 'one at a time, with nobody to shout which');
       if (i >= 0) [h.x[i], h.z[i]] = [GRIDS[p.side].x, GRIDS[p.side].z];
       s.input(idle);
     }
@@ -213,7 +275,7 @@ if (only !== 'rules') for (const n of Number(only) ? [Number(only)] : [3, 7]) {
   const DT = 1 / 60;
   let hurt = 0;
   let seq = 0;
-  for (; t < 330 && !w.dir.q?.over; t += DT) {
+  for (; t < 420 && !w.dir.q?.over; t += DT) {
     // (once you're in you go where you're meant to, and swing)
     const g = way.length || !w.dir.q || w.dir.q.calm ? null : wardGoal(w, me, []);
     const [x, z] = way[0] ?? (g ? [g[0], g[2]] : [me.m.x, me.m.z]);
