@@ -94,8 +94,14 @@ const playerName = () => settings.playerName.trim();
 // the pause menu, kept with the settings, join each game this page hosts
 function restoreBots() {
   if (!game.bots) return;
-  for (const char of botPicks.chars) game.bots.add(char);
+  // (the TV has the room up and waits: they come with the first person in, or when the button's pushed)
+  if (session?.observer) game.bots.hold(() => botPicks.chars);
+  else for (const char of botPicks.chars) game.bots.add(char);
 }
+document.getElementById('load-bots').addEventListener('click', () => {
+  if (!botPicks.size) return pause(); // (none picked: that's where to)
+  game.bots?.load();
+});
 function saveBots() {
   if (!game.bots) return;
   settings.bots = game.bots.list().map((b) => b.char);
@@ -105,9 +111,9 @@ function saveBots() {
 // The saved list, before there's a game: the same shape as BotTeam, for showBots
 const botPicks = {
   max: MAX_BOTS,
-  // (one of each, and none of them you)
-  get chars() { return Array.isArray(settings.bots) ? [...new Set(settings.bots)].filter((c) => c !== guestRole(settings.character) && CHARACTERS.some(([id]) => id === c)).slice(0, MAX_BOTS) : []; },
-  get taken() { return [settings.character, ...this.chars]; },
+  // (one of each, and none of them you, unless this is the TV: you're nobody)
+  get chars() { return Array.isArray(settings.bots) ? [...new Set(settings.bots)].filter((c) => (session?.observer || c !== guestRole(settings.character)) && CHARACTERS.some(([id]) => id === c)).slice(0, MAX_BOTS) : []; },
+  get taken() { return session?.observer ? this.chars : [settings.character, ...this.chars]; },
   get size() { return this.chars.length; },
   get full() { return this.size >= MAX_BOTS; },
   list() { return this.chars.map((char, id) => ({ id, char })); },
@@ -270,7 +276,9 @@ function pause() {
   game.setActive(false);
   if (session) document.getElementById('pause-mode').textContent = `Co-op · ${session.label}`;
   showRoomCode();
-  showBots('pause', game.bots, saveBots);
+  // (still waiting for them: change who's picked)
+  if (game.bots?.later) showBots('pause', botPicks, () => saveSettings(settings));
+  else showBots('pause', game.bots, saveBots);
   ui.show('pause');
 }
 

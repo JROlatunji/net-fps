@@ -474,6 +474,18 @@ export class BotTeam {
     this.world = session.world;
     this.bots = new Map(); // id → { id, char, brain }
     this.n = 0;
+    this.later = null; // the TV: who's coming, once somebody's here or the button's pushed (hold)
+  }
+
+  // Not yet: `picks()` says who, when it's time (load: the button, or step: the first real person's in)
+  hold(picks) {
+    this.later = picks;
+  }
+
+  load() {
+    const chars = this.later?.() ?? [];
+    this.later = null;
+    for (const char of chars) this.add(char);
   }
 
   get size() {
@@ -540,6 +552,7 @@ export class BotTeam {
 
   // Each bot's input for this step (the host's own step: Game.updatePlay)
   step(dt) {
+    if (this.later && this.world.players.size) this.load();
     if (!this.bots.size) return;
     this.makeWay();
     const world = this.world;

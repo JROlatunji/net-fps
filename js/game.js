@@ -1794,7 +1794,7 @@ export class Game {
       const p = _v.copy(av.group.position).setY(av.group.position.y + 2.4).project(cam);
       if (p.z > 1) continue;
       const unit = 1 / (far * tan); // (a metre there, in half screens)
-      const [w, h] = [(size * (av.icon ? 0.55 : 0.42) * unit) / cam.aspect, size * (av.icon ? av.icon.scale.y * 0.45 : 0.095) * unit];
+      const [w, h] = [(size * (av.label.userData.half + (av.icon ? av.icon.scale.x : 0)) * unit) / cam.aspect, size * (av.icon ? av.icon.scale.y * 0.45 : 0.095) * unit];
       let y = p.y;
       for (const q of placed) if (Math.abs(q.x - p.x) < q.w + w && Math.abs(q.y - y) < q.h + h) y = q.y + q.h + h;
       placed.push({ x: p.x, y, w, h });
@@ -4022,7 +4022,7 @@ export class Game {
     }
     // (never drawn: it's where the text goes, and how big. nametags.js)
     measure.font = 'bold 80px Rajdhani, system-ui, sans-serif';
-    const half = Math.min(0.5, (measure.measureText(name).width / 2 + 8) / 512); // (how far it reaches either side)
+    const half = (measure.measureText(name).width / 2 + 8) / 512; // (how far it reaches either side)
     const label = new THREE.Sprite(new THREE.SpriteMaterial({ fog: false }));
     label.layers.set(NAME_LAYER);
     label.userData.half = half;
