@@ -203,7 +203,7 @@ The interns used to work in here. Dr Quench has pushed the desks back and put pe
 - **The glass is steamed up.** You can see Interns moving on the other side but not what they've got on, or one side could do it alone. The TV doesn't show costumes either.
 - **Guessing is 1 in 9:** one of your own three, times one of theirs.
 - **The room:** low, with ducts to duck under, desks up on a platform along the outside wall, pews and columns in the way, and lights that get worse the longer you're there.
-- 🔸 All the numbers (`QUARANTINE`, `WAVES`, `HEAT` in `js/level2.js`). The Intern's 100 health is his; his 8 damage and 5.5 m/s went up to 12 and 6.6 when he played it and never got hurt. They lunge, and a light hit doesn't stop one that's already swinging.
+- 🔸 All the numbers (`QUARANTINE`, `WAVES`, `HEAT` in `js/level2.js`). The Intern's 100 health is his; his 8 damage and 5.5 m/s went up to 10 and 6.6 when he played it and never got hurt (12 was too hard for four). They lunge, and a light hit doesn't stop one that's already swinging.
 
 ### 1b. The stores
 

@@ -40,7 +40,7 @@
 //   calm    Dr Quench is still talking, and the inner doors are shut
 
 import {
-  AID, BREATH, CLING, COSTUMES, DOORS, DROP_AT, DUCT_Y, FRONT, GLASS, HALLS, HEAT, LOCK, MACHINES, MEETINGS, PIT, PLAYTEST_HATS, QUARANTINE as Q, SHUTTERS, STRAYS, TURN, UP, WARD, WARD_CP, WAVES, AMBUSH, byGlass, hallOf, inFrom, inWard, cellAt, cellOf, MAZE_AT,
+  AID, BREATH, CLING, COSTUMES, DOORS, DROP_AT, DUCT_Y, FRONT, GLASS, HALLS, HEAT, LOCK, MACHINES, MEET, MEETINGS, PIT, PLAYTEST_HATS, QUARANTINE as Q, SHUTTERS, STRAYS, TURN, UP, WARD, WARD_CP, WAVES, AMBUSH, byGlass, hallOf, inFrom, inWard, cellAt, cellOf, MAZE_AT,
   sideOf, turnAt, wardSpot,
 } from './level2.js';
 import { EXIT, MAZE, SEG, layMaze, walk } from './labmaze.js';
@@ -383,8 +383,10 @@ function stepWalk(all) {
 
 // Health: there again, a bit after it's been taken
 function aid(w, q, dt) {
-  AID.forEach((_, n) => {
+  AID.forEach(({ z }, n) => {
     const k = w.pickups[n];
+    // (the airlock's goes with its floor)
+    if (z > MEET.z0 && z < WARD.z0 - 0.3 && w.gates[HALLS[0].floor] === 0) return void (k.used = true);
     q.aid[n] = k.used ? (q.aid[n] ?? 0) + dt : 0;
     if (q.aid[n] > Q.aid) k.used = false;
   });

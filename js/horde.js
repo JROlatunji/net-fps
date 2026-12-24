@@ -58,11 +58,11 @@ export const KINDS = [
   // the mini-boss at the Canal Street gate: eats hotdogs (never players), +150 each
   { name: 'Shub-Dogoth', hp: 850, run: 2.2, reach: 4.5, dmg: 25, windup: 0.7, radius: 1.1, height: 3.2, boss: true },
   // (the Groom's concept: 100 health, 8 a grab, 5.5 m/s. Was 50 and 5 till Dec 25: “aren't dangerous enough and die to one hit”)
-  { name: 'Intern', hp: 100, run: 6.6, reach: 1.35, dmg: 12, windup: 0.4, radius: 0.32, height: 2 },
-  { name: 'Intern', hp: 100, run: 6.6, reach: 1.35, dmg: 12, windup: 0.4, radius: 0.32, height: 2 }, // (in costume)
+  { name: 'Intern', hp: 100, run: 6.6, reach: 1.35, dmg: 10, windup: 0.4, radius: 0.32, height: 2 },
+  { name: 'Intern', hp: 100, run: 6.6, reach: 1.35, dmg: 10, windup: 0.4, radius: 0.32, height: 2 }, // (in costume)
   // (and from 5.5 m/s and 8 a grab, Dec 25: a good player never got touched, scripts/test-skilled.mjs. The 100 health's still his)
   // the psycho (the Groom, Dec 25: “psychotic jumping bloodthirsty interns”): faster than you walk, and never on the ground for long
-  { name: 'Intern', hp: 80, run: 8, reach: 1.45, dmg: 14, windup: 0.28, radius: 0.32, height: 1.8 },
+  { name: 'Intern', hp: 80, run: 8, reach: 1.45, dmg: 12, windup: 0.28, radius: 0.32, height: 1.8 },
 ];
 // In the random city they're quicker and nastier (Jamal, Dec 23: "scarier, faster
 // and more aggressive"; every number Claude's, NOT approved). You sprint at 8.5

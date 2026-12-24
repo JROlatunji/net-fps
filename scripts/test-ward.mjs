@@ -2,7 +2,7 @@
 // what, the buttons, the airlock that waits for everybody, the floor, being down, and all of it on your own and with
 // bots. node scripts/test-ward.mjs [rules | bots | how many bots]
 import assert from 'node:assert';
-import { BUTTONS, CLING, COSTUMES, DOORS, DZ, HALLS, LAB, LOCK, MACHINES, MEET, MEETINGS, PIT, PLAYTEST_HATS, QUARANTINE as Q, SHUTTERS, STRAYS, TURN, UP, WARD, WARD_CP, WAVES, byGlass, cellAt, hallOf, inFrom, sideOf } from '../js/level2.js';
+import { BUTTONS, CLING, COSTUMES, DOORS, AID, DZ, HALLS, LAB, LOCK, MACHINES, MAZE_AT, MEET, MEETINGS, PIT, PLAYTEST_HATS, QUARANTINE as Q, SHUTTERS, STRAYS, TURN, UP, WARD, WARD_CP, WAVES, byGlass, cellAt, hallOf, inFrom, sideOf } from '../js/level2.js';
 import { addPlayer, applyInput, createWorld, localSession, tickWorld, worldEntities } from '../js/sim.js';
 import { CLIMBING, CLUNG, DRESSED, DROP, INTERN, PSYCHO, damageHotdog, packHorde, spawnHotdog } from '../js/horde.js';
 import { facing, wardGoal } from '../js/ward.js';
@@ -303,6 +303,13 @@ if (!only || only === 'rules') {
       assert.equal(hallOf({ n }), HALLS[n]);
       assert.equal(hallOf({ r: n, n: inside }), HALLS[n]);
       assert.equal(hallOf({ r: n, n: inside[0] }), HALLS[n]);
+    }
+    // there's health on the way to the second room, just inside it, and with the buttons at the end, on both sides
+    for (const s of [0, 1]) {
+      const zs = AID.filter((a) => sideOf(a.x) === s).map((a) => a.z);
+      assert(zs.some((z) => z > MEET.z0 && z < WARD.z0), 'in the airlock');
+      assert(zs.some((z) => z < MEET.z0 && z > MEET.z0 - 4), 'inside the maze');
+      assert(zs.filter((z) => z < MAZE_AT.z0 + DZ).length === 2, 'by the buttons');
     }
     // the mazes: a new pair for every number, the same for everybody with that number, and you can always get to everywhere
     {

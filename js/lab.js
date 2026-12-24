@@ -17,13 +17,14 @@ import { merge, worldBox } from './scenery.js';
 import { CastFigure, castModel } from './cast.js';
 import { Maze } from './maze.js';
 import { MAZE } from './labmaze.js';
+import { fitted } from './props.js';
 import { Office } from './office.js';
 import { DRESSED } from './horde.js';
 import { LINES, lineTime } from './grace.js';
 import { decorate } from './wedding.js';
 import {
   CAR, DECKS, DOOR, DOORS, EXIT, FRONT, GLASS, sideOf, HOLE, LABS, MEET, PASSAGE, PHONE, RAILS, ROCKET, RUBBLE, SEA, STAIRS,
-  TERRACE, UP, WARD, WINDOW, PIT, DROP_AT, DZ, MAZE_AT, SHUTTERS, hallOf, inFrom,
+  TERRACE, UP, WARD, WINDOW, PIT, DROP_AT, DZ, MAZE_AT, SHUTTERS, AID, hallOf, inFrom,
 } from './level2.js';
 
 export const LAB_AIR = [0x28323f, 14, 210]; // the storm: [colour, near, far]
@@ -1330,6 +1331,33 @@ export class Lab {
   }
 
   // --- Each frame ------------------------------------------------------------------------
+  // Health: champagne, as in New York, turning in the air. Lit by itself, with a glow on the floor, so you can find it in the dark
+  buildAid() {
+    const geo = fitted('champagne', 0.3, 0.8, 0.3);
+    const mat = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false });
+    const glow = new THREE.MeshBasicMaterial({ color: '#8fbf4a', transparent: true, opacity: 0.12, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 });
+    const disc = new THREE.CircleGeometry(0.55, 14).rotateX(-Math.PI / 2);
+    this.aid = AID.map((k) => {
+      const g = new THREE.Group();
+      const bottle = new THREE.Mesh(geo, mat);
+      const floor = new THREE.Mesh(disc, glow);
+      floor.position.y = 0.06;
+      g.add(bottle, floor);
+      g.position.set(k.x, k.y, k.z);
+      this.root.add(g);
+      return g;
+    });
+  }
+
+  updateAid(pk, time) {
+    if (!this.aid) this.buildAid();
+    this.aid.forEach((g, i) => {
+      g.visible = !pk?.[i];
+      g.children[0].rotation.y = time * 2;
+      g.children[0].position.y = 0.5 + Math.sin(time * 3 + i) * 0.08;
+    });
+  }
+
   update(d, dt, time, posOf, dogs, gateOn) {
     const cam = this.game.camera;
     const eye = cam.position;
@@ -1343,6 +1371,7 @@ export class Lab {
       o.g.position.x = o.from + (o.to - o.from) * o.k * o.k * (3 - 2 * o.k);
     }
     this.sea.visible = this.surf.visible = zone < 3;
+    this.updateAid(d.pk, time);
     this.updateFits(d.q);
     this.game.captives = null;
     const room = d.q?.r ?? 0;

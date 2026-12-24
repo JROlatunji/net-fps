@@ -197,6 +197,7 @@ export class Office {
     const W = WARD;
     this.root.add(new THREE.Mesh(worldBox({ x: W.x[0][0], y: UP - 0.06, z: W.z0 }, { x: W.x[1][1], y: UP, z: W.z1 }, 2.4), this.lab.mat('wardfloor')));
     const all = new Bits();
+    const flat = new Bits();
     const lump = (x, z, make) => make(all);
     for (const s of [0, 1]) {
       const X = (u) => inFrom(s, u);
@@ -257,10 +258,11 @@ export class Office {
         for (let q = 0; q < 9; q++) b.add(new THREE.BoxGeometry(0.82, 0.1, 0.82).rotateY(q * 0.5).scale(0.93, 1, 0.93).translate(X(u), UP + 0.35 + q * 0.38, z), PINKS[q % 2 ? 0 : 2]);
       }));
       // the runner down the aisle, petals, and the vents with their covers off
-      lump(byGlass(s, 1.55), -62, (b) => {
-        b.box(byGlass(s, 0.75), byGlass(s, 2.35), UP + 0.002, UP + 0.014, -76.5, -47.5, '#8e2f3c');
-        for (let q = 0; q < 90; q++) b.add(new THREE.PlaneGeometry(0.1, 0.08).rotateX(-Math.PI / 2).rotateY(rnd() * 6).translate(byGlass(s, 0.3 + rnd() * 2.6), UP + 0.02 + rnd() * 0.01, -77 + rnd() * 30), PINKS[q % 4]);
-      });
+      // (in short lengths, clear of the floor and drawn as if nearer than it, or the floor comes through: whole, it stopped
+      // halfway down)
+      const [wide, long] = [1.6 / 2, 29 / 29];
+      for (let a = 0; a < 2; a++) for (let q = 0; q < 29; q++) flat.add(new THREE.PlaneGeometry(wide, long).rotateX(-Math.PI / 2).translate(byGlass(s, 0.75 + (a + 0.5) * wide), UP + 0.03, -76.5 + (q + 0.5) * long), '#8e2f3c');
+      for (let q = 0; q < 90; q++) flat.add(new THREE.PlaneGeometry(0.1, 0.08).rotateX(-Math.PI / 2).rotateY(rnd() * 6).translate(byGlass(s, 0.3 + rnd() * 2.6), UP + 0.045 + rnd() * 0.01, -77 + rnd() * 30), PINKS[q % 4]);
       VENTS.forEach(([u, z]) => lump(X(u), z, (b) => {
         const y = UP + floorAt(u, z);
         b.box(X(u - 0.5), X(u + 0.5), y + 0.002, y + 0.012, z - 0.5, z + 0.5, '#050607');
@@ -269,6 +271,7 @@ export class Office {
       }));
     }
     this.root.add(all.mesh(this.paint));
+    this.root.add(flat.mesh(this.game.lambert({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })));
   }
 
   // --- The airlock at the end's floor: two leaves that hinge down, and the present table, which goes with them ---

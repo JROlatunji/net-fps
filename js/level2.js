@@ -14,7 +14,7 @@
 //
 // Every number here is Claude's, from the Groom's concept picture. NOT approved.
 
-import { MAZE, PER_SIDE, between } from './labmaze.js';
+import { START, MAZE, PER_SIDE, between } from './labmaze.js';
 
 export const LAB = -2; // the map's number (level1.js MAP.seed; a random city's are above 0)
 export const LAB_CP = 10; // its checkpoints (level1.js CHECKPOINTS): the train,
@@ -121,13 +121,13 @@ export const SHUTTERS = ['endA', 'endB'];
 // Who comes for you in there. at: how far through you've got when they do (1: the start, 0: the way out); who's with the
 // costumed one, with n of you on that side. All at once, from both ends and down through the ceiling
 export const MEETINGS = [
-  { at: 0.88, plain: (n) => 7 + 3 * n, psycho: () => 0 },
-  { at: 0.64, plain: (n) => 7 + 2 * n, psycho: () => 0 },
-  { at: 0.4, plain: (n) => 5 + 2 * n, psycho: (n) => 1 + 2 * n },
-  { at: 0.14, plain: (n) => 6 + 3 * n, psycho: (n) => 2 + 2 * n },
+  { at: 0.88, plain: (n) => 6 + 2 * n, psycho: () => 0 },
+  { at: 0.64, plain: (n) => 5 + 2 * n, psycho: () => 0 },
+  { at: 0.4, plain: (n) => 5 + 2 * n, psycho: (n) => n },
+  { at: 0.14, plain: (n) => 6 + 2 * n, psycho: (n) => 1 + n },
 ];
 // hang about and you're found: s since anything happened, and how many come
-export const BREATH = 0.45; // and when you've killed them all, you get back this much of the health you've lost
+export const BREATH = 0.6; // and when you've killed them all, you get back this much of the health you've lost
 export const STRAYS = { after: 22, plain: (n) => 4 + 3 * n };
 export const AMBUSH = { slots: 2, every: 1.4 }; // (in a corridor there's nowhere to go)
 const END = MAZE_AT.z0;
@@ -171,16 +171,16 @@ export const CLING = { top: (z) => (z < MEET.z0 && z > MAZE_AT.z0 + DZ ? UP + MA
 // how often each can (s); cap: s till the next lot come anyway. The next come `rest` s after both sides have killed the
 // last. The third never stops, and nobody's meant to last: by then you want to have picked
 export const WAVES = [
-  { plain: (n) => 8 + 6 * n, psycho: () => 0, most: (n) => 6 + 4 * n, slots: 3, every: 1.5, cap: 55 },
-  { plain: (n) => 6 + 4 * n, psycho: (n) => 3 + 4 * n, most: (n) => 7 + 5 * n, slots: 4, every: 1.3, cap: 60 },
-  { plain: () => Infinity, psycho: () => Infinity, most: (n) => 14 + 8 * n, slots: 8, every: 0.7, cap: Infinity },
+  { plain: (n) => 8 + 5 * n, psycho: () => 0, most: (n) => 6 + 3 * n, slots: 3, every: 1.5, cap: 55 },
+  { plain: (n) => 6 + 4 * n, psycho: (n) => 2 + 2 * n, most: (n) => 7 + 3 * n, slots: 3, every: 1.4, cap: 60 },
+  { plain: () => Infinity, psycho: () => Infinity, most: (n) => 12 + 6 * n, slots: 6, every: 0.9, cap: Infinity },
 ];
 // How hard all that is, against this party: it starts at 1 and goes up when they're barely touched and down when they keep
 // dying, so it's a fight for good players and possible for the rest (ward.js heat). It goes for the numbers of them, how
 // many swing at once and how often. least, most: as far as it goes; easy, fine: after a wave, if they each lost less than
 // that much of their health, times `up`, or a bit; rough: more than that, or a whole side went down, times `down`; again: times
 // that when it kills them, by which wave it was
-export const HEAT = { least: 0.25, most: 1.9, easy: 0.18, fine: 0.4, up: 1.2, bit: 1.07, rough: 0.85, down: 0.92, again: [0.68, 0.8, 0.96] };
+export const HEAT = { least: 0.25, most: 1.45, easy: 0.18, fine: 0.35, up: 1.12, bit: 1.04, rough: 0.7, down: 0.88, again: [0.68, 0.8, 0.96] };
 // alone: how much slower they swing at you if there's only one of you on a side. trickle: how many still come once both
 // sides have picked, to start with (a side; fewer and fewer). aid: s till a health pack's back. apart: s between the
 // costumed ones coming in, one of each a wave. think: s after the second button that they're both final. hush: s of nothing, once he's asked who you
@@ -197,7 +197,9 @@ export const LOCK = { late: 9, bring: 30, odd: 3, again: 11, force: 60, clear: 3
 // Health, in each ward: there again every go
 export const AID = [0, 1].flatMap((s) => [{ x: byGlass(s, 1), y: UP, z: -62 }, { x: inFrom(s, 1.4), y: UP + DECK.h, z: -55.4 }, { x: inFrom(s, 1.2), y: UP, z: -76.4 },
   // (and in the second room)
-  ...[13, 31, 47, 66, 74].map(cellAt).concat([[0.9, END - 2]]).map(([u, z]) => ({ x: inFrom(s, u), y: UP, z: z + DZ }))]);
+  ...[START, 13, 31, 47, 66, 74].map(cellAt).concat([[0.9, END - 2], [12.6, END - 2]]).map(([u, z]) => ({ x: inFrom(s, u), y: UP, z: z + DZ })),
+  // (and in the airlock on the way to it: against the outside wall)
+  { x: s ? MEET.x1 - 0.8 : MEET.x0 + 0.8, y: UP, z: WARD.z0 - 1.1 }]);
 
 // Lay it out. k: level1.js's own ways of making a box, a floor and a pit
 export function layLab({ box, ground, pit, steps }) {
