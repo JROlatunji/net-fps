@@ -92,9 +92,14 @@ const both = (geo) => {
 export function decorate(lab) {
   seed = 11;
   const F = FRONT;
+  // (NOT the game's own PS1 material: that bends a picture as you move, and on one this big it wrecked it. And
+  // it's smoothed when it's small, or from the walkway it was a mess of dots)
   const cloth = (s, w, h, x, y, z, turn = 0, tilt = 0) => {
-    const m = lab.sheet(w, h, s.map, x, y, z, turn, { emissive: 0x8a8078, emissiveMap: s.map, side: THREE.DoubleSide });
-    m.rotation.z = tilt;
+    s.map.generateMipmaps = true;
+    s.map.minFilter = THREE.LinearMipmapLinearFilter;
+    s.map.anisotropy = 4;
+    const m = lab.add(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({ map: s.map, emissive: 0x8a8078, emissiveMap: s.map, side: THREE.DoubleSide, transparent: true, alphaTest: 0.4 }), x, y, z);
+    m.rotation.set(0, turn, tilt);
     return m;
   };
   // paper triangles (and hearts) on a string from a to b

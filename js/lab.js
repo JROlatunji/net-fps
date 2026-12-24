@@ -628,17 +628,28 @@ export class Lab {
       this.paint(new THREE.BoxGeometry(0.22, 0.1, 0.03).rotateZ(g * 0.6).translate(P.x + s * 0.12, P.y - 0.44, F + 0.12), '#e4e4de');
       this.paint(new THREE.BoxGeometry(0.07, 0.34, 0.02).rotateZ(s * 0.25).translate(P.x + s * 0.07, P.y - 0.66, F + 0.11), '#d9d9d2');
     }
-    // the name, in steel letters
-    const name = picture(512, 128, (g) => {
-      g.font = '700 58px Helvetica, Arial, sans-serif';
+    // the name: a big sign on a frame along the roof of the low side, against the sky and straight ahead of
+    // you all the way up (on the wall, in grey, nobody could see it). Lit, and not bent like the game's own textures
+    const name = picture(1024, 256, (g) => {
+      g.font = '900 118px Helvetica, Arial, sans-serif';
       g.textAlign = 'center';
-      for (const [dx, dy, c] of [[3, 4, '#23282b'], [0, 0, '#aeb5b6'], [0, -1, '#c4cacb']]) {
+      for (const [dx, dy, c] of [[7, 8, '#1a2226'], [0, 0, '#eef6f2']]) {
         g.fillStyle = c;
-        g.fillText('PAIHAU-ROBINSON', 256 + dx, 54 + dy, 500);
-        g.fillText('RESEARCH INSTITUTE', 256 + dx, 116 + dy, 500);
+        g.fillText('PAIHAU-ROBINSON', 512 + dx, 112 + dy, 1000);
+        g.fillText('RESEARCH INSTITUTE', 512 + dx, 234 + dy, 1000);
       }
     });
-    this.sheet(8.4, 2.1, name, 16.5, 17.33, F + 0.05, 0, { emissive: 0x3a3f42, emissiveMap: name });
+    name.generateMipmaps = true;
+    name.minFilter = THREE.LinearMipmapLinearFilter;
+    name.anisotropy = 4;
+    const N0 = { x0: x0 - 0.9, x1: HOLE.x1 + 0.3, y0: roof + 0.6, y1: roof + 3.6, z: F + 0.75 }; // (clear of the broken corner by it)
+    this.add(new THREE.PlaneGeometry(N0.x1 - N0.x0, N0.y1 - N0.y0), new THREE.MeshBasicMaterial({ map: name, transparent: true, alphaTest: 0.35 }), (N0.x0 + N0.x1) / 2, (N0.y0 + N0.y1) / 2, N0.z);
+    for (let k = 0; k <= 5; k++) {
+      const px = N0.x0 + 0.15 + (k * (N0.x1 - N0.x0 - 0.3)) / 5;
+      this.bar(V(px, roof, N0.z - 0.12), V(px, N0.y1 + 0.05, N0.z - 0.12), 0.05, '#4b3529');
+      this.bar(V(px, N0.y1 - 0.4, N0.z - 0.12), V(px, roof, N0.z - 1.6), 0.04, '#4b3529');
+    }
+    for (const y of [N0.y0 - 0.05, (N0.y0 + N0.y1) / 2, N0.y1 + 0.05]) this.bar(V(N0.x0, y, N0.z - 0.12), V(N0.x1, y, N0.z - 0.12), 0.05, '#4b3529');
     // claw marks
     const claws = picture(64, 64, (g) => {
       for (const [x, l] of [[8, 38], [20, 54], [33, 58], [46, 44]]) for (let k = 0; k < l; k++) {
