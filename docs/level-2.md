@@ -231,20 +231,22 @@ Straight on through the airlock's far doors. Dr Quench has turned the lights off
 
 ### 2. The chemistry lab
 
-**The trick: pass it on.** The way out is sealed. There's a concoction that'll melt it, but it burns whoever's holding it. Hand it over within 8 seconds.
+**Built** (`js/chem.js`, `js/chemlab.js`; on its own: `?level=2&cp=19`). Not played yet, so every number's Claude's.
+
+**The trick: pass it on.** The way out is sealed. There's a concoction that melts it, but it goes off if anyone holds it for more than 8 seconds. **This room teaches passing, and nothing else** (the Groom, Dec 25: Claude had four pipes at the door, and only some people could see which was safe. “This is supposed to be teaching the player to pass the concoction, not pick an intern (that was last room)”).
 
 | | |
 |---|---|
-| **The room** | A long ruined lab. The concoction brews at one end and the door's at the other, with benches to get round |
-| **How it goes** | Pick it up and your hands are full, so you can't fight. Look at somebody and press Use to throw it to them; they catch it by themselves. Get it to the door and pour. Three flasks melt it through |
-| **Get it wrong** | After 8 seconds it blows up in your hands. It hurts you and anyone near, and the next one has to brew |
-| **Enemies** | Interns, and **the Breakthrough**, which staggers up to you and bursts |
-| **On screen** | `Pass it on` |
-| **Grace** | “That stuff burns. Don't hang on to it, keep passing it.” |
+| **The room** | A long ruined lab. The concoction brews at the end you come in, and the door's at the other, about 60 m off by the time you've gone round four long benches. You can throw over them |
+| **How it goes** | Pick it up and your hands are full: no fighting, no running, no jumping. One person gets about 40 m before it goes off. Look at somebody and hit Attack to throw it to them. Get it to the door and pour it on. **Three times, or four with eight or more of you** |
+| **His rules** | **The bride's side can only throw it to the groom's, and the groom's to the bride's. Once you've passed it on, you're mutated:** it's over your head for everyone to see, and if you touch it again it explodes |
+| **It explodes if** | you hold it too long, throw it to your own side, throw it to somebody mutated, or go down with it. It hurts everybody near (and does for any Interns), and another one has to brew |
+| **Wearing off** | When there's no clean pair left, it wears off, for everybody |
+| **Enemies** | Interns and psychos, down through the ceiling all the time, and more with every one you pour. 🔸 The Breakthrough isn't in yet |
+| **On screen** | `Pick up the concoction`, `Throw it to a groom` (or a bride) with the seconds left, `Pour it on the door` |
 
-- **You can see how long you've got:** the flask bubbles harder and your sleeves start to smoke.
-- 🔸 **You can't take it straight back.** Your hands smoke for 5 seconds after you let go, so with four or more it has to go round the team.
-- **Each go is harder:** a clear run, then a fallen bench that makes you throw across a gap, then two flasks at once.
+- **What there is to talk about:** who's still clean, who's going ahead to catch it, and who's keeping the Interns off them.
+- **His reason for it:** it's for the toast. “The bride’s side pass it to the groom’s, and they pass it back. And nobody has it twice!”
 
 ### 3. The operating theatre
 

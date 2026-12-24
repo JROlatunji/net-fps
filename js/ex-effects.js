@@ -539,7 +539,7 @@ const ICONS = {
 };
 // Whose side you're on, in level 2: the Groom's own picture, square for square (Dec 25), with a thin pale edge so that a
 // black suit shows up in the dark
-const THEM_INK = { h: '#4a2c1a', s: '#ffbf92', k: '#141414', w: '#ffffff', r: '#d61f26', p: '#ff8faf' };
+const THEM_INK = { g: '#7fdc3a', d: '#3f8a22', y: '#fff36a', t: '#8a5fc0', h: '#4a2c1a', s: '#ffbf92', k: '#141414', w: '#ffffff', r: '#d61f26', p: '#ff8faf' };
 const THEM = {
   groom: [
     '..hh..',
@@ -584,6 +584,11 @@ const THEM = {
     'wwwwwwwww',
   ],
 };
+// Mutated (the chemistry lab): the same two, gone green, with eyes like lamps, their clothes in rags and more arms than they had
+const rot = (rows, more) => rows.map((row, y) => [...`.${row}.`].map((c, x) => more[`${y},${x}`] ?? (c === 's' ? 'g' : c === 'p' || c === 'r' ? 't' : c === 'h' ? 'd' : c)).join(''));
+const bits = (list) => Object.fromEntries(list.split(' ').map((s) => [s.slice(2), s[0]]));
+THEM.groomMut = rot(THEM.groom, bits('y:3,3 y:3,4 d:1,1 d:0,1 d:1,6 d:0,6 g:8,0 g:7,0 g:9,7 g:10,7 t:8,4 .:11,2 .:16,6 g:13,2 g:14,2 g:6,0'));
+THEM.brideMut = rot(THEM.bride, bits('y:4,4 y:4,6 g:7,0 g:6,0 g:8,10 g:9,10 .:3,2 .:9,1 .:15,3 .:17,8 .:18,2 .:18,6 g:12,2 g:12,8 d:0,3 d:0,7'));
 export const isPicture = (name) => name in THEM;
 const iconMaps = {};
 export function statusIcon(name) {

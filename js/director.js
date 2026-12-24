@@ -69,13 +69,14 @@ import { DRINKING, drink } from './drinks.js';
 import { JOB_LINES, RIGHT_NOW, lineTime, saysHotdog } from './grace.js';
 import { clearLine, eachBox, solidAt } from './geo.js';
 import { DOORS as LAB_DOORS, FRONT as LAB_FRONT, UP as LAB_UP, WANDER, wanderers, WARD_CP, sideOf } from './level2.js';
+import { enterChem, packChem, stepChem } from './chem.js';
 import { enterWard, packWard, sortTeams, stepWard, wakeWard } from './ward.js';
 
 // the walk-up's front wall is at z 44.15: out of the building is north of this
 const OUT_FRONT = 44.0;
 const STRAGGLERS = 15; // s the intro waits for the rest once half the party's at the cart (Claude's number, NOT approved)
 const WALK1_READ = 2.6; // s "There he is" stays up before the intro starts
-const CP_OF = { start: 0, block: 1, breaker: 2, canal: 3, subway: 4, hold: 5, ferry: 6, island: 7, boss: 8, franken: 9, lab: 10, ward: 11 };
+const CP_OF = { start: 0, block: 1, breaker: 2, canal: 3, subway: 4, hold: 5, ferry: 6, island: 7, boss: 8, franken: 9, lab: 10, ward: 11, chem: 19 };
 // the safe room each section starts in (the block's only after a wipe: the first time, it starts at the cart)
 const ROOM_OF = { start: 0, block: 1, canal: 2, subway: 3, ferry: 4, island: 5 };
 // the walk-up's front door stays open while you're out on the block
@@ -86,7 +87,7 @@ const GATES = {
   block: [0, 0, 1, 0], franken: [0, 1, 1, 0], leave: [0, 0, 1, 0], demo: [0, 0, 1, 0], breaker: [0, 0, 1, 0], canal: [0, 0, 1, 0],
   subway: [0, 0, 0, 0], hold: [0, 0, 0, 0], train: [0, 0, 0, 1],
   ferry: [0, 0, 0, 1], island: [0, 0, 0, 1], boss: [0, 0, 0, 1], done: [0, 0, 0, 1],
-  lab: [0, 0, 0, 0], ward: [0, 0, 0, 0],
+  lab: [0, 0, 0, 0], ward: [0, 0, 0, 0], chem: [0, 0, 0, 0],
 };
 const SPECIALS = {
   block: [BOMBER, WIENER], breaker: [BOMBER, WIENER],
@@ -476,6 +477,10 @@ function enter(world, stage, { restart = false, quiet = false, room = -1, from =
     clearHorde(world.horde);
     enterWard(world, d, restart);
   }
+  if (stage === 'chem') {
+    clearHorde(world.horde);
+    enterChem(world, d);
+  }
   if (stage === 'lab') d.unlocked = d.asked = false;
   if (stage === 'lab') d.met = false; // (its Interns, once everyone's in: STAGE_STEP.lab)
   if (stage === 'hold') d.timer = 90;
@@ -831,6 +836,14 @@ const STAGE_STEP = {
       const was = d.talking;
       if (was?.undo && w.time < d.talkTill - 1) was.undo();
       speak(w, { id, side, at: w.time, stage: d.stage });
+    } });
+    if (d.q?.on) enter(w, 'chem');
+  },
+  chem(w, d, dt) {
+    stepChem(w, d, dt, { tell, talking, call: (w, id) => {
+      const was = d.talking;
+      if (was?.undo && w.time < d.talkTill - 1) was.undo();
+      speak(w, { id, at: w.time, stage: d.stage });
     } });
   },
   lab(w, d, dt) {
@@ -1866,6 +1879,7 @@ export function packDirector(world) {
     ...(d.explore ? { explore: true } : {}),
     ...(d.stage === 'lab' && d.lock ? { lk: d.lock } : {}),
     ...(d.stage === 'ward' && d.q ? { q: packWard(d.q) } : {}),
+    ...(d.stage === 'chem' && d.c ? { cm: packChem(d.c) } : {}),
     t: Math.round(d.t * 10) / 10,
     cp: world.checkpoint,
     sec: d.section,

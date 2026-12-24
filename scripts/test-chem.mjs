@@ -1,0 +1,151 @@
+// Level 2's chemistry lab (js/chem.js): the rules, and bots getting through it. node scripts/test-chem.mjs [rules | how many bots]
+import assert from 'node:assert/strict';
+import { addPlayer, createWorld, localSession, tickWorld, worldEntities } from '../js/sim.js';
+import { BotTeam } from '../js/bot.js';
+import { CHEM, CHEM_CP, LAB, UP } from '../js/level2.js';
+import { mayCatch } from '../js/chem.js';
+
+const T = 1 / 30;
+const ticks = (w, s, each) => {
+  for (let k = 0; k < s / T; k++) {
+    tickWorld(w, T);
+    if (each?.()) return true;
+  }
+  return false;
+};
+const only = process.argv[2];
+const party = (n, seed = 4) => {
+  const w = createWorld({ map: LAB, seed, startCp: CHEM_CP });
+  for (let i = 0; i < n; i++) addPlayer(w, 'p' + i, undefined, ['groom', 'bestman', 'maid', 'dj', 'crasher', 'photo'][i % 6]);
+  ticks(w, 0.4);
+  w.dir.told.add('chem5');
+  return w;
+};
+const quiet = (w) => {
+  w.horde.on.fill(0);
+  w.horde.alive = 0;
+  for (const p of w.players.values()) if (!p.c.down) p.c.hp = p.c.maxHp;
+};
+if (!only || only === 'rules') {
+  // four of them, stood in a square, two a side; one hands it to another
+  const go = () => {
+    const w = party(4);
+    const c = w.dir.c;
+    const ps = [...w.players.values()];
+    const [a, b] = [0, 1].map((s) => ps.filter((p) => p.side === s));
+    assert(a.length === 2 && b.length === 2, 'two a side');
+    const put = (p, x, z, yaw = 0) => Object.assign(p.m, { x, y: UP, z, yaw, vx: 0, vy: 0, vz: 0 });
+    const clear = () => ps.forEach((p, n) => put(p, 2 + n * 3, -186.5));
+    const look = (p, o) => (p.m.yaw = Math.atan2(p.m.x - o.m.x, p.m.z - o.m.z));
+    clear();
+    const get = (p) => {
+      assert(ticks(w, 8, () => (quiet(w), c.act === 'ready')), 'one brews');
+      put(p, CHEM.stand.x, CHEM.stand.z + 1.2);
+      p.c.useHeld = true;
+      ticks(w, 0.8, () => (quiet(w), c.act !== 'ready'));
+      p.c.useHeld = false;
+    };
+    const pass = (p, o) => {
+      put(p, 12, -152.5);
+      put(o, 18, -152.5);
+      look(p, o);
+      ticks(w, 0.7, () => (quiet(w), false));
+      p.c.atk = true;
+      ticks(w, 0.1);
+      p.c.atk = false;
+      ticks(w, 1.2, () => (quiet(w), c.act !== 'fly'));
+    };
+    return { w, c, a, b, ps, put, clear, get, pass, look };
+  };
+  const booms = (w) => w.log.filter((e) => e.k === 'chemboom').map((e) => e.why);
+  {
+    // across, and once each
+    const { w, c, a, b, get, pass, put } = go();
+    get(a[0]);
+    assert(c.act === 'held' && c.by === a[0].id && a[0].c.vial > 7);
+    assert(worldEntities(w)['c:' + a[0].id].vl > 7);
+    pass(a[0], b[0]);
+    assert(c.act === 'held' && c.by === b[0].id, 'caught');
+    assert(a[0].mut && !b[0].mut, 'and whoever threw it’s mutated');
+    assert(worldEntities(w)['c:' + a[0].id].mu === 1);
+    assert(c.fuse > 6, 'eight more seconds');
+    // on the door
+    put(b[0], CHEM.door, CHEM.z0 + 1);
+    b[0].c.useHeld = true;
+    ticks(w, 1, () => (quiet(w), c.poured));
+    b[0].c.useHeld = false;
+    assert(c.poured === 1 && b[0].mut && !booms(w).length, 'poured');
+    // mutated, and picks it up: bang
+    get(a[0]);
+    assert.deepEqual(booms(w), ['twice']);
+    assert(w.log.some((e) => e.k === 'hurt' && e.p === a[0].id && e.dmg > 80), 'and it hurts');
+    assert(!a[1].mut && !b[1].mut && a[0].mut, 'a clean pair left: it doesn’t wear off');
+    // to somebody who's had it: bang; and then there's nobody left, so it wears off
+    get(a[1]);
+    pass(a[1], b[0]);
+    assert.equal(booms(w).at(-1), 'twice');
+    assert([...w.players.values()].every((p) => !p.mut), 'worn off');
+  }
+  {
+    const { w, a, get, pass } = go();
+    get(a[0]);
+    pass(a[0], a[1]);
+    assert.deepEqual(booms(w), ['side'], 'not to your own side');
+  }
+  {
+    const { w, c, a, b, get, pass, put } = go();
+    get(a[0]);
+    assert(ticks(w, 9, () => (quiet(w), booms(w).length)), 'nor for ever');
+    assert.deepEqual(booms(w), ['long']);
+  }
+  {
+    // nobody can carry it there on their own, and two can
+    const w = party(4);
+    const { pathDist } = await import('../js/nav.js');
+    for (const x of [CHEM.door]) {
+      const far = pathDist('t' + x, CHEM.stand.x, UP, CHEM.stand.z - 1, x, UP, CHEM.z0 + 1.1, w.time);
+      console.log(`  the door's  ${far.toFixed(0)} m off; one person gets ${(CHEM.fuse * CHEM.carry).toFixed(0)}`);
+      assert(far > CHEM.fuse * CHEM.carry + CHEM.throw && far < 2 * CHEM.fuse * CHEM.carry + CHEM.throw);
+    }
+  }
+}
+for (const n of only === 'rules' ? [] : only ? [Number(only)] : [1, 3, 7]) {
+  // one real person who only fights, and bots; and then bots by themselves
+  const s = localSession({ map: LAB, char: 'groom', seed: Number(process.env.SEED ?? 3), startCp: CHEM_CP });
+  const bots = new BotTeam(s);
+  for (const c of ['bestman', 'maid', 'dj', 'caterer', 'photo', 'crasher', 'manager'].slice(0, n)) bots.add(c);
+  const w = s.world;
+  const me = w.players.get(s.myId);
+  if (n > 1) w.players.delete(s.myId);
+  const why = {};
+  let stay = [0, 0, 0];
+  let [t, passes, wipes, most] = [0, 0, 0, 0];
+  for (; t < 600 && !w.dir.c?.done; t += 1 / 60) {
+    if (n === 1) {
+      const { chemInput, chemJob } = await import('../js/chem.js');
+      me.bot = true;
+      const job = chemJob(w, me);
+      const { nextStep } = await import('../js/nav.js');
+      const on = job && Math.hypot(job.at[0] - me.m.x, job.at[2] - me.m.z) > 0.8 ? nextStep('me', me.m.x, me.m.y, me.m.z, ...job.at, w.time) : null;
+      const yaw = on ? Math.atan2(me.m.x - on.x, me.m.z - on.z) : me.m.yaw;
+      if (Math.hypot(me.m.x - stay[0], me.m.z - stay[1]) > 0.4 || !on) stay = [me.m.x, me.m.z, t]; // (caught on a corner: as bot.js)
+      s.input(chemInput(w, me, job, { f: on ? 1 : 0, s: t - stay[2] > 1 ? Math.sign(Math.sin(t * 2)) : 0, yaw, pitch: 0, dt: 1 / 60, atk: t % 0.5 < 0.1 }));
+      me.c.hp = me.c.maxHp;
+    }
+    bots.step(1 / 60);
+    s.step?.(1 / 60);
+    if (Math.floor(t * 30) !== Math.floor((t - 1 / 60) * 30)) {
+      if (n > 1) tickWorld(w, T); // (with somebody real, their input does that)
+      for (const e of w.log) if (e.t > w.time - T / 2) {
+        if (e.k === 'chemboom') why[e.why] = (why[e.why] ?? 0) + 1;
+        if (e.k === 'chemthrow') passes++;
+        if (e.k === 'wipe') wipes++;
+      }
+      most = Math.max(most, w.horde.alive);
+    }
+    if (process.env.LOG && Math.floor(t) !== Math.floor(t - 1 / 60) && Math.floor(t) % 2 === 0) console.log(t.toFixed(0), JSON.stringify({ ...w.dir.c, was: 0, aid: 0, holdT: 0, spot: 0, at: w.dir.c?.at?.map(Math.round) }), [...w.players.values()].map((p) => `${p.id}:${p.side}${p.mut ? 'M' : ''} ${p.m.x.toFixed(0)},${p.m.z.toFixed(0)} ${p.c.hp | 0}${p.c.down ? 'D' : ''}`).join(' | '));
+  }
+  console.log(`${n} bots${n === 1 ? ' and one more' : ''}: ${w.dir.c?.done ? 'through' : 'NOT through'} in ${t.toFixed(0)} s, ${passes} thrown, went off ${JSON.stringify(why)}, ${wipes} wipes, ${most} about at most`);
+  assert(w.dir.c?.done, 'the bots can do it');
+}
+console.log('ok', typeof mayCatch);

@@ -2,7 +2,7 @@
 // what, the buttons, the airlock that waits for everybody, the floor, being down, and all of it on your own and with
 // bots. node scripts/test-ward.mjs [rules | bots | how many bots]
 import assert from 'node:assert';
-import { BUTTONS, CLING, COSTUMES, DOORS, AID, DZ, HALLS, LAB, LOCK, MACHINES, MAZE_AT, MEET, MEETINGS, PIT, PLAYTEST_HATS, QUARANTINE as Q, SHUTTERS, STRAYS, SWAMP, TURN, UP, WARD, WARD_CP, WAVES, byGlass, cellAt, hallOf, inFrom, sideOf } from '../js/level2.js';
+import { CHEM_CP, BUTTONS, CLING, COSTUMES, DOORS, AID, DZ, HALLS, LAB, LOCK, MACHINES, MAZE_AT, MEET, MEETINGS, PIT, PLAYTEST_HATS, QUARANTINE as Q, SHUTTERS, STRAYS, SWAMP, TURN, UP, WARD, WARD_CP, WAVES, byGlass, cellAt, hallOf, inFrom, sideOf } from '../js/level2.js';
 import { addPlayer, applyInput, createWorld, localSession, tickWorld, worldEntities } from '../js/sim.js';
 import { CLIMBING, CLUNG, DRESSED, DROP, INTERN, PSYCHO, damageHotdog, packHorde, spawnHotdog } from '../js/horde.js';
 import { facing, wardGoal } from '../js/ward.js';
@@ -309,7 +309,7 @@ if (!only || only === 'rules') {
       const zs = AID.filter((a) => sideOf(a.x) === s).map((a) => a.z);
       assert(zs.some((z) => z > MEET.z0 && z < WARD.z0), 'in the airlock');
       assert(zs.some((z) => z < MEET.z0 && z > MEET.z0 - 4), 'inside the maze');
-      assert(zs.filter((z) => z < MAZE_AT.z0 + DZ).length === 2, 'by the buttons');
+      assert(zs.filter((z) => z < MAZE_AT.z0 + DZ && z > MEET.z0 + DZ).length === 2, 'by the buttons');
     }
     // the mazes: a new pair for every number, the same for everybody with that number, and you can always get to everywhere
     {
@@ -529,8 +529,9 @@ if (!only || only === 'rules') {
     ps.forEach((p, n) => tank(p) && stay(p, byGlass(p.side, 1 + n), WARD.z0 + DZ - 3));
     assert(ticks(w, 15, () => q.over), 'both of them');
     assert(w.dir.lastSay.right2 && ticks(w, 25, () => w.dir.lastSay.mag6), 'and still no magnet');
-    ticks(w, 8);
-    assert(w.dir.q === q, 'that’s as far as it goes');
+    assert(ticks(w, 12, () => w.dir.stage === 'chem') && w.checkpoint === CHEM_CP, 'so on into the chemistry lab');
+    ticks(w, 0.5);
+    assert(w.gates.chemIn === 0 && ps.every((p) => p.side !== undefined && p.m.z < WARD.z0 + DZ), 'through the airlock, on the sides you were');
     // got one right and one wrong? Down you go; and you start again from here, not from the first room
     const v = party(4, { startCp: WARD_CP + 5 });
     ticks(v, 0.5);

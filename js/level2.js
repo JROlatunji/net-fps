@@ -19,6 +19,7 @@ import { START, MAZE, PER_SIDE, between } from './labmaze.js';
 export const LAB = -2; // the map's number (level1.js MAP.seed; a random city's are above 0)
 export const LAB_CP = 10; // its checkpoints (level1.js CHECKPOINTS): the train,
 export const WARD_CP = 11; // and Quarantine
+export const CHEM_CP = 19; // the chemistry lab
 
 export const SEA = -6.5; // m: the water. (Under this you're in it: back to the train)
 export const UP = 3.2; // the terrace
@@ -32,7 +33,7 @@ export const DECKS = [
 export const STAIRS = { x0: 4.5, x1: 9, z0: -30, z1: -24, n: 8 };
 export const TERRACE = { x0: -3, x1: 25, z0: -37, z1: -30 };
 export const FRONT = -37; // the lab's front wall
-export const LABS = { x0: -3, x1: 30, z0: -148.1, roof: 11.4, tower: { x0: 10.5, x1: 26, z0: -52, top: 18.4 } };
+export const LABS = { x0: -3, x1: 30, z0: -198, roof: 11.4, tower: { x0: 10.5, x1: 26, z0: -52, top: 18.4 } };
 export const HOLE = { x0: 0, x1: 7.6, top: 9.4 }; // where something came out through the wall
 export const DOORS = [11.6, 15.4]; // (their middles)
 export const DOOR = { w: 1.9, h: 2.5, deep: 1.3 };
@@ -206,6 +207,22 @@ export const QUARANTINE = {
 };
 // s: how long it's quiet about people still outside, then before they're brought in; about the sides
 // being uneven, and between saying so; and before it stops asking and evens them up itself
+// The chemistry lab (chem.js): straight on from the second room's airlock. The stand's at the near end and the
+// way out at the far one, and four long benches across between them, with a way round each: the ends of one, the middle of the
+// next. You can throw over them, but not climb them. All numbers Claude's, NOT approved, but fuse (his, docs/level-2.md)
+export const CHEM = {
+  x0: WARD.x[0][0], x1: WARD.x[1][1], z1: -146.4, z0: -191, top: WARD.top,
+  stand: { x: GLASS, z: -151.2 }, reach: 1.9, door: GLASS,
+  benches: [[3.6, 23.4, -156.4], [-0.6, 10.6, -164.6], [16.4, 27.6, -164.6], [3.6, 23.4, -172.8], [-0.6, 10.6, -181], [16.4, 27.6, -181]], // [x from, to, z]
+  bench: { deep: 1.3, h: 1.42 },
+  bands: [-152.5, -160.5, -168.7, -176.9, -186], // the ways between them
+  fuse: 8, take: 0.35, pour: 0.7, settle: 0.5, // s: till it goes off; to pick it up; to pour it; before you can throw one you've just caught
+  carry: 5.1, throw: 13, speed: 15, aim: 0.5, // m/s with it in your hands; m it'll go, and how fast; rad off you can be looking
+  first: 5, told: 34, brew: 5, shy: 9, // s till there's one; and the next; how long bots leave it for somebody real
+  blast: { r: 4.5, dmg: 95 },
+  need: (n) => (n < 8 ? 3 : 4), // (his: “3-4 times”)
+  quiet: 7, spawn: (n) => Math.max(0.2, 2 / n), most: (n, k) => Math.round((2 + 3 * n) * (1 + 0.2 * k)), slots: (n, k) => (n < 3 ? 2 : 3) + (k > 1 ? 1 : 0), every: 1.5, aidEvery: 25,
+};
 export const LOCK = { late: 9, bring: 30, odd: 3, again: 11, force: 60, clear: 30 };
 
 // Health, in each ward: there again every go
@@ -213,7 +230,9 @@ export const AID = [0, 1].flatMap((s) => [{ x: byGlass(s, 1), y: UP, z: -62 }, {
   // (and in the second room)
   ...[START, 13, 31, 47, 66, 74].map(cellAt).concat([[0.9, END - 2], [12.6, END - 2]]).map(([u, z]) => ({ x: inFrom(s, u), y: UP, z: z + DZ })),
   // (and in the airlock on the way to it: against the outside wall)
-  { x: s ? MEET.x1 - 0.8 : MEET.x0 + 0.8, y: UP, z: WARD.z0 - 1.1 }]);
+  { x: s ? MEET.x1 - 0.8 : MEET.x0 + 0.8, y: UP, z: WARD.z0 - 1.1 },
+  // (and in the chemistry lab)
+  ...[[1.2, -153], [1.4, -169], [12.4, -187.5]].map(([u, z]) => ({ x: inFrom(s, u), y: UP, z }))]);
 
 // Lay it out. k: level1.js's own ways of making a box, a floor and a pit
 export function layLab({ box, ground, pit, steps }) {
@@ -265,7 +284,7 @@ export function layLab({ box, ground, pit, steps }) {
   // (the airlock at the end of each room: its floor opens, gate 'floor')
   solid(LABS.x0, LABS.x1, UP - 0.5, UP, W.z0 - 0.3, back);
   solid(LABS.x0, LABS.x1, UP - 0.5, UP, W.z0 - 0.3 + DZ, MEET.z0);
-  solid(LABS.x0, LABS.x1, UP - 0.5, UP, LABS.z0, MEET.z0 + DZ);
+  solid(LABS.x0, LABS.x1, UP - 0.5, UP, LABS.z0, MEET.z0 + DZ); // (the chemistry lab's floor too)
   for (const { dz, floor } of HALLS) {
     solid(LABS.x0, MEET.x0, UP - 0.5, UP, MEET.z0 + dz, W.z0 - 0.3 + dz);
     solid(MEET.x1, LABS.x1, UP - 0.5, UP, MEET.z0 + dz, W.z0 - 0.3 + dz);
@@ -343,5 +362,14 @@ export function layLab({ box, ground, pit, steps }) {
     // (nobody crosses over in there: nothing to see, but you can't. The last one's gone once you've got it right)
     box('lab', GLASS - 0.1, GLASS + 0.1, UP, W.top, MEET.z0 + dz, W.z0 - 0.3 + dz, dz ? { gate: 'between' } : {});
   }
-  wall(W.x[0][0], W.x[1][1], LABS.z0, MEET.z0 + DZ); // (as far as it goes, so far)
+  // the chemistry lab
+  const K = CHEM;
+  across(MEET.z0 - 0.3 + DZ, MEET.z0 + DZ, ['chemIn', 'chemIn']);
+  for (const [a, b, z] of K.benches) solid(a, b, UP, UP + K.bench.h, z - K.bench.deep / 2, z + K.bench.deep / 2);
+  solid(K.stand.x - 0.45, K.stand.x + 0.45, UP, UP + 0.95, K.stand.z - 0.45, K.stand.z + 0.45);
+  wall(K.x0, K.door - 1.6, K.z0 - 0.4, K.z0);
+  wall(K.door + 1.6, K.x1, K.z0 - 0.4, K.z0);
+  solid(K.door - 1.6, K.door + 1.6, UP + 3.1, W.top, K.z0 - 0.4, K.z0);
+  box('lab', K.door - 1.6, K.door + 1.6, UP, UP + 3.1, K.z0 - 0.3, K.z0 - 0.05, { gate: 'chemOut' });
+  wall(K.x0, K.x1, LABS.z0, K.z0 - 6); // (as far as it goes, so far)
 }

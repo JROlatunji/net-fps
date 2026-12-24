@@ -23,7 +23,8 @@ export class NameTags {
     document.getElementById('game').after(this.root);
   }
 
-  update(people, camera, on) {
+  // picked: the one level 2's concoction would go to
+  update(people, camera, on, picked = null) {
     this.root.classList.toggle('hidden', !on);
     if (!on) return;
     const [w, h] = [window.innerWidth, window.innerHeight];
@@ -50,6 +51,7 @@ export class NameTags {
       av.tag.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
       av.tag.style.fontSize = `${(size * SIZE).toFixed(1)}px`;
       av.tag.style.zIndex = String(Math.max(0, 1000 - Math.round(far * 4))); // (the nearest in front)
+      av.tag.classList.toggle('picked', av === picked);
       span.style.color = `#${label.material.color.getHexString()}`;
       img.style.display = av.icon ? '' : 'none';
       if (!av.icon) continue;

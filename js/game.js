@@ -31,10 +31,12 @@ import {
 } from './horde.js';
 import { clearLine, gateOn, setGates, rayWall, rollTo, snug } from './geo.js';
 import { Scenery } from './scenery.js';
-import { GLASS, LAB, PIT, WARD, hallOf, CAR as LAB_CAR, sideOf } from './level2.js';
+import { CHEM, GLASS, LAB, PIT, UP, WARD, hallOf, CAR as LAB_CAR, sideOf } from './level2.js';
 import { Lab } from './lab.js';
 import { layMaze } from './labmaze.js';
 import { NameTags } from './nametags.js';
+import { fizz, flask } from './chemlab.js';
+import { aimed, atDoor as chemDoor } from './chem.js';
 import { DEATH, EMERGE } from './director.js';
 import { LINES, START2 } from './grace.js';
 import { DRINKING, WHY } from './drinks.js';
@@ -2157,27 +2159,33 @@ export class Game {
       this.mustard.visible = false;
       // (it and the arm holding it, moved as one)
       this.sling = new THREE.Group();
-      this.sling.add(this.mustard, this.bottleArm());
+      this.vial = flask(0.72);
+      this.vial.position.set(0.31, -0.33, -0.78);
+      this.vial.visible = false;
+      this.sling.add(this.mustard, this.vial, this.bottleArm());
       this.sling.traverse((o) => o.layers.set(WEAPON_LAYER));
       this.weapon.add(this.sling);
     }
     // (up into your hand as you take it; round and away as you throw)
+    const full = c.mus || c.vl; // (or level 2's concoction)
     const had = this.musT !== undefined;
-    if (c.mus && !had) this.musT = 0;
-    else if (!c.mus && had && !(this.tossT < TOSS_T)) {
+    if (full && !had) this.musT = 0;
+    else if (!full && had && !(this.tossT < TOSS_T)) {
       this.musT = this.tossT = undefined;
     }
     const tossing = this.tossT !== undefined && this.tossT < TOSS_T;
-    if ((c.mus || tossing) && !this.stowed) {
+    if ((full || tossing) && !this.stowed) {
       this.stowed = this.weapon.children.filter((o) => o.visible);
       for (const o of this.stowed) o.visible = false;
-    } else if (!c.mus && !tossing && this.stowed) {
+    } else if (!full && !tossing && this.stowed) {
       for (const o of this.stowed) o.visible = true;
       this.stowed = null;
     }
     this.mustard.visible = Boolean(c.mus) && !tossing && !c.down;
-    this.sling.visible = (Boolean(c.mus) || tossing) && !c.down;
-    if (c.mus || tossing) {
+    this.sling.visible = (Boolean(full) || tossing) && !c.down;
+    this.vial.visible = Boolean(c.vl) && !tossing && !c.down;
+    if (c.vl) fizz(this.vial, c.vl, this.time);
+    if (full || tossing) {
       this.fpOn = false;
       if (tossing) this.tossT += dt;
       else this.musT += dt;
@@ -2187,6 +2195,8 @@ export class Game {
       this.sling.position.set(-0.3 * ease(u), -0.35 * up + 0.12 * over - 0.7 * u * u, -0.18 * over);
       this.sling.rotation.set(-1.1 * ease(u) + 0.5 * up, 0, 0.5 * ease(u));
       this.sling.position.y += Math.sin(this.time * 3) * 0.008;
+      // (your hand shakes, the nearer it gets)
+      if (c.vl) this.sling.position.x += Math.sin(this.time * 47) * 0.012 * (1 - c.vl / CHEM.fuse) ** 2;
       return;
     }
     this.leftClaw.visible = c.role === 'ex' && !c.down && c.w !== CORK_GUN;
@@ -2646,7 +2656,7 @@ export class Game {
     const drinks = this.mode === 'play' && !this.explore && this.combat?.role === 'bartender'
       ? this.combat.drinks ?? 0 : 0;
     this.ps1.end(drinks,this.time);
-    this.nameTags.update(this.remote.values(), this.camera, this.mode === 'play');
+    this.nameTags.update(this.remote.values(), this.camera, this.mode === 'play', this.remote.get(this.aimedAt));
   }
 
   resize() {
@@ -3073,6 +3083,21 @@ export class Game {
           if (dog) dog.move = { 7: 'devour', 8: 'sour' }[e.move] ?? null;
           break;
         }
+        case 'chemthrow':
+          if (mine(e)) this.tossT = 0;
+          break;
+        case 'chemboom': {
+          const near = Math.hypot(e.x - this.pos.x, e.z - this.pos.z);
+          if (near < 20) this.shake = Math.max(this.shake, 0.7 * (1 - near / 22));
+          this.spew({ x: e.x, y: e.y, z: e.z }, 0, 7, 6, 26);
+          this.spew({ x: e.x, y: e.y, z: e.z }, Math.PI, 7, 6, 26);
+          if (near < 9) this.screenFlash(0.6, 1, 0.3, 0.4, 0.5);
+          break;
+        }
+        case 'poured':
+        case 'melted':
+          this.spew({ x: e.x, y: e.y ?? UP + 1.5, z: e.z ?? CHEM.z0 }, 0, 2.5, 2, 30);
+          break;
         case 'throw': {
           const mesh = this.squeezy();
           mesh.scale.setScalar(1.6);
@@ -3376,7 +3401,7 @@ export class Game {
     // the objective: its text, a timer or a count, and the cart's or the boss's bar
     const { task, goal } = assignment(d);
     const tier = d.cart ? tierCount(d.cart[4]) : 0;
-    let line = STAGES[d.q?.o ? 'lab' : d.st]?.objective ?? ''; // (Quarantine done: back to why you came)
+    let line = STAGES[d.q?.o || d.cm?.o ? 'lab' : d.st]?.objective ?? ''; // (Quarantine done: back to why you came)
     let meta = d.tm >= 0 ? Math.floor(d.tm / 60) + ':' + String(d.tm % 60).padStart(2, '0') : '';
     const nearCart = d.cart && Math.hypot(this.pos.x - d.cart[0] / 100, this.pos.z - d.cart[2] / 100, this.pos.y - d.cart[1] / 100) < 3;
     // the Interns' office: what your side has to do next (ward.js packWard)
@@ -3387,6 +3412,15 @@ export class Game {
       else if (q.t === 2) line = `Everyone into the airlock • ${q.n} of ${Object.keys(this.net.roster()).length}`;
       else if (q.t === 5) line = this.obs ? '' : q.m[s] < 4 ? 'Remember every costume you see' : 'Waiting for the other side';
       else if (q.t > 2) line = '';
+    }
+    // the chemistry lab (chem.js packChem)
+    this.aimedAt = null;
+    if (d.cm && !d.cm.o) {
+      const m = d.cm;
+      const mineNow = m.h === this.net.myId;
+      // (whoever it'd go to, right or wrong: their name lights up. Whether it should is for you to look at)
+      if (mineNow) this.aimedAt = aimed(null, { id: this.net.myId, m: { ...this.pos, yaw: this.yaw } }, [...this.remote.keys()].filter((id) => view[id]).map((id) => ({ id, m: view[id], c: view['c:' + id] ?? {} })))?.id ?? null;
+      line = mineNow ? (this.pos.z < CHEM.z0 + 5 ? 'Pour it on the door' : `Throw it to a ${SIDES[1 - c.sd][0]}`) : m.a === 1 ? 'Pick up the concoction' : m.a === 0 ? 'It’s brewing' : `Get it to the door • ${m.p} of ${m.n}`;
     }
     if (d.st === 'start')
       line = 'Meet the vendor outside';
@@ -3411,12 +3445,14 @@ export class Game {
     if (d.st === 'block' && d.run && !d.sf) meta = !d.op && !c.sauce ? 'Nobody pushing' : '';
     if (c.sauce) meta = (meta ? meta + ' · ' : '') + 'You’re Sauced';
     if (c.sd !== undefined) meta = SIDES[c.sd][1];
+    if (c.mu) meta = `Mutated ${SIDES[c.sd][0]} • Don’t touch the concoction`;
     if (d.st === 'done') meta = tier + ' of 7 tiers survived' + (this.net.isHost ? ' • Pause to replay' : '');
     if (d.st === 'leave') meta = onTrain(d);
     if (c.gifts && !this.net.solo) meta += (meta ? ' · ' : '') + 'Pause to give a sip';
     this.hud.setObjective(d.explore || ['leave', 'demo'].includes(d.st) ? '' : SECTION_NAMES[d.sec] ?? '', d.explore ? '' : line, meta);
     this.giftHud(c, d);
     if (d.boss) this.hud.setObjectiveBar(d.boss[0] / d.boss[1], d.boss[2] ? 'Shub-Dogoth' : 'The Dog Father · Cake ' + tier + '/7', true, (d.boss[11] ?? 0) / d.boss[1]);
+    else if (d.cm?.h) this.hud.setObjectiveBar(d.cm.f / CHEM.fuse, `${Math.ceil(d.cm.f)}`, d.cm.f < 3);
     else if (d.cart)
       this.hud.setObjectiveBar(d.cart[4] / 1000, 'Cake ' + tier + '/7' + (!d.cart[5] ? ' · Safe' : d.cart[6] ? ' · Rolling' : ''));
     else this.hud.setObjectiveBar(null);
@@ -3439,6 +3475,8 @@ export class Game {
     if (c.slow) this.tip('tipAcid');
     if (c.held) prompt = `Mash E to break free · ${c.mash ?? 0}/${KIT.mash}`;
     else if (c.kd > 0) prompt = 'Knocked down';
+    else if (d.cm?.a === 1 && !c.mu && near({ x: CHEM.stand.x, y: UP, z: CHEM.stand.z }, CHEM.reach)) prompt = 'Hold E • pick it up';
+    else if (d.cm?.h === this.net.myId && chemDoor(p)) prompt = 'Hold E • pour it on';
     else if (task && task.p < 1 && task.j !== 1 && goal && near({ x: goal[0], y: goal[1], z: goal[2] }, 2))
       prompt = 'Hold E • ' + jobs[task.j][0];
     // (pulling hotdogs off the cart: only for someone who can't take it, so
@@ -3960,7 +3998,7 @@ export class Game {
       sauceFigure(av.figure.root, av.sauce, av.char);
     }
     // (and level 2, from when the front doors shut: whose side they're on)
-    this.showStatus(av, sauce ? 'tomato' : this.bossFight ? 'clean' : c?.sd !== undefined ? SIDES[c.sd][0] : null);
+    this.showStatus(av, sauce ? 'tomato' : this.bossFight ? 'clean' : c?.sd !== undefined ? SIDES[c.sd][0] + (c.mu ? 'Mut' : '') : null);
   }
 
   // A Wedding Roster teammate (cast.js CastFigure): idle, walk and run by

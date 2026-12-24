@@ -121,6 +121,7 @@ export function createCombat(char) {
     fizz: 0, // the Groom's bubbles
     hp: profiles[char]?.[0] ?? KIT.hp,
     maxHp: profiles[char]?.[0] ?? KIT.hp, cloak: 0,
+    vial: 0, // s till level 2's concoction goes off in their hands (chem.js)
     shield: 0, // s left of the Venue Manager's: nothing hurts
     w: BOTTLE,
     corks: KIT.corks,
@@ -184,6 +185,16 @@ export function stepCombat(world, p, input) {
     c.act = NONE;
     c.charge = 0;
     c.atk = input.atk;
+    return;
+  }
+
+  // level 2's concoction in both hands: no fighting (chem.js throws it, and pours it)
+  if (c.vial > 0) {
+    c.act = NONE;
+    c.charge = 0;
+    c.queued = false;
+    c.atk = input.atk;
+    c.swSeen = input.sw;
     return;
   }
 

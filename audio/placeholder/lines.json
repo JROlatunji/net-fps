@@ -473,6 +473,102 @@
   1.12,
   ""
  ],
+ "chem1": [
+  "I had my suit cleaned for yours, you know. I’d booked the day off. It seemed a shame to waste it.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "chem2": [
+  "The way out’s sealed! What’s that green stuff?",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "chem3": [
+  "It melts things. Pour it on the door.",
+  "am_michael",
+  1.0,
+  ""
+ ],
+ "chem4": [
+  "That’s for the toast! The bride’s side pass it to the groom’s, and they pass it back. And nobody has it twice!",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "chem5": [
+  "It’s going to blow! Throw it across to the other side, quick, and don’t touch it again after!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "mut1": [
+  "What’s it done to your face?! Don’t touch that stuff again! Somebody else, over there, catch!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "boomSide": [
+  "That was the same side! It has to go from one side to the other!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "boomTwice": [
+  "They’d already had it! Look who’s gone green before you throw it!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "boomLong": [
+  "You hung on to it too long! Throw it sooner!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "cured1": [
+  "You’ve all gone back to normal! Anybody can carry the next one.",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "pour1": [
+  "You’re pouring it away! Nobody’s even made a speech yet!",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "pour2": [
+  "It’s melting! Keep them coming!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "melt1": [
+  "You’re through! Everybody out!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "mag7": [
+  "It’s not in here either. How much further?",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "mag8": [
+  "Through the operating theatre.",
+  "am_michael",
+  1.0,
+  ""
+ ],
+ "mag9": [
+  "Why has it got an operating theatre?!",
+  "af_heart",
+  1.12,
+  ""
+ ],
  "bomber1": [
   "See that swollen one? It explodes into acid, even if you kill it. Hit it, then get back!",
   "af_heart",

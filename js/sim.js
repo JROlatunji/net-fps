@@ -16,7 +16,7 @@ import { CAPACITY, tierCount } from './team.js';
 import { profiles } from './party.js';
 import { BOTTLES, CHECKPOINTS, GATE_NAMES, MAP, PICKUPS, PLAYER_START, SOLID, TEST_SPOT, setMap } from './level1.js';
 import { alone, lost, sheltered, wardCalm, waveNow } from './ward.js';
-import { CLING, GLASS, LAB, LAB_CP, QUARANTINE, SEA, wardSpot, hallOf } from './level2.js';
+import { CLING, GLASS, LAB, LAB_CP, QUARANTINE, SEA, wardSpot, hallOf, CHEM } from './level2.js';
 import { boxes, eachBox, groundBase, setGates } from './geo.js';
 import { syncGates } from './nav.js';
 import { BOTS, KINDS, BOMBER, MASS, MAX_HORDE, clearHorde, createHorde, damageHotdog, FRANK, packHorde, stepHorde } from './horde.js';
@@ -24,6 +24,7 @@ import { FRANKEN_MOVES, burst } from './specials.js';
 import { stepFields, createCombat, hurtPlayer, packCombat, stepCombat } from './combat.js';
 import { TEST } from './loadout.js';
 import { createDirector, cutscene, onEvent, packDirector, party, restartDirector, stageBounds, stepDirector, summon } from './director.js';
+import { chemNow } from './chem.js';
 import { createDrinks, drink, packDrinks, clearScores, give, packCard, stepCard } from './drinks.js';
 
 export const PLAYER = { radius: 0.35, height: 1.75, eye: 1.6, walk: 5.5, sprint: 8.5, jump: 7.2, gravity: 22 };
@@ -47,6 +48,7 @@ export function stepPlayer(state, input) {
   const dt = input.dt;
   const still = Boolean(state.h);
   const speed = (input.aim ? PLAYER.walk * 0.55 : input.sprint ? PLAYER.sprint : PLAYER.walk) * (state.k || 1);
+  const pace = state.cr ? CHEM.carry : speed; // (cr: level 2's concoction in both hands. No running, and no jumping)
 
   // At yaw 0 the camera looks down -Z: forward = (-sin, 0, -cos), right = (cos, 0, -sin)
   const sin = Math.sin(input.yaw);
@@ -55,8 +57,8 @@ export function stepPlayer(state, input) {
   let wz = still ? 0 : -cos * input.f - sin * input.s;
   const len = Math.hypot(wx, wz);
   if (len > 0) {
-    wx = (wx / len) * speed;
-    wz = (wz / len) * speed;
+    wx = (wx / len) * pace;
+    wz = (wz / len) * pace;
   }
 
   const s = { ...state, yaw: input.yaw, pitch: input.pitch };
@@ -64,7 +66,7 @@ export function stepPlayer(state, input) {
   s.vx += (wx - s.vx) * blend;
   s.vz += (wz - s.vz) * blend;
 
-  if (input.jump && s.g && !still) {
+  if (input.jump && s.g && !still && !state.cr) {
     s.vy = PLAYER.jump;
     s.g = 0;
   }
@@ -228,7 +230,7 @@ export function createWorld({ seed = 1, hordeTarget = 0, startCp = -1, readable 
     events: [], // this tick's, before they're logged
     log: [], // recent events with sequence numbers, for snapshots
     seq: 0,
-    gates: { barriers: 1, canalGate: 1, subwayGate: 1, train: 0, stairwell: 1, plaza: 1, metro: 1, metroDoors: 1, labA: 1, labB: 1, lockIn: 1, outA: 1, outB: 1, outC: 1, outD: 1, lockB: 1, endA: 1, endB: 1, floorB: 1, glass: 1, floor: 1, between: 1 },
+    gates: { barriers: 1, canalGate: 1, subwayGate: 1, train: 0, stairwell: 1, plaza: 1, metro: 1, metroDoors: 1, labA: 1, labB: 1, lockIn: 1, outA: 1, outB: 1, outC: 1, outD: 1, lockB: 1, endA: 1, endB: 1, floorB: 1, glass: 1, floor: 1, between: 1, chemIn: 1, chemOut: 1 },
     hazards: [],
     bottles: BOTTLES.map(() => 0), // s till each bottle of mustard's there to take
     taxis: [],
@@ -346,6 +348,7 @@ export function applyInput(world, id, input) {
   }
   p.skSeen = input.sk; // (the old intro's skip: nothing to skip now)
   p.m.k = ((profiles[p.c.role]?.[1] ?? PLAYER.walk) / PLAYER.walk) * (p.c.slow > 0 ? 0.5 : 1);
+  p.m.cr = p.c.vial > 0 ? 1 : 0;
   // (pushing the cart: the cart moves you, director.js)
   // (nor for a moment as it blows up on you: director.js stand)
   p.m.h = p.c.down || p.c.held || p.c.kd > 0 || p.c.pushing || p.blown > 0 || cutscene(world) ? 1 : 0;
@@ -416,8 +419,8 @@ export function tickWorld(world, dt) {
     bounds: stageBounds(world),
     calm: world.dir.stage === 'lab' ? !world.dir.loose : world.dir.stage === 'ward' && wardCalm(world.dir.q),
     split: world.dir.stage === 'ward' && world.dir.q?.act !== 'pit' ? GLASS : undefined,
-    slots: world.dir.stage === 'ward' ? (world.dir.q?.act === 'pit' ? QUARANTINE.pitSlots : waveNow(world).slots) : undefined,
-    every: world.dir.stage === 'ward' ? (world.dir.q?.act === 'pit' ? QUARANTINE.pitEvery : waveNow(world).every) : undefined,
+    slots: world.dir.stage === 'chem' ? chemNow(world).slots : world.dir.stage === 'ward' ? (world.dir.q?.act === 'pit' ? QUARANTINE.pitSlots : waveNow(world).slots) : undefined,
+    every: world.dir.stage === 'chem' ? chemNow(world).every : world.dir.stage === 'ward' ? (world.dir.q?.act === 'pit' ? QUARANTINE.pitEvery : waveNow(world).every) : undefined,
     cling: world.dir.stage === 'ward' ? CLING : undefined,
     racks: world.dir.stage === 'ward' && world.dir.q?.n === 1,
     spawn: (kind, at, aggro) => summon(world, kind, at, aggro),
@@ -752,7 +755,7 @@ export function worldEntities(world, ids = null) {
   for (const [id, p] of world.players) {
     if (ids && !ids.has(id)) continue;
     out[id] = p.m;
-    out[`c:${id}`] = { ...packCombat(p.c), gifts: p.gifts || 0, back: p.c.down && alone(world, p) ? Math.max(0, Math.ceil(15 - p.c.down)) : 0, sauce: p.sauce || 0, push: p.c.pushing ? 1 : 0, slow: p.c.slow > 0 ? 1 : 0, rv: p.c.down ? Math.round((p.revive || 0) * 10) / 10 : 0, ...(world.dir.stage === 'ward' && p.side !== undefined ? { sd: p.side } : {}) };
+    out[`c:${id}`] = { ...packCombat(p.c), gifts: p.gifts || 0, back: p.c.down && alone(world, p) ? Math.max(0, Math.ceil(15 - p.c.down)) : 0, sauce: p.sauce || 0, push: p.c.pushing ? 1 : 0, slow: p.c.slow > 0 ? 1 : 0, rv: p.c.down ? Math.round((p.revive || 0) * 10) / 10 : 0, ...(['ward', 'chem'].includes(world.dir.stage) && p.side !== undefined ? { sd: p.side } : {}), ...(p.mut ? { mu: 1 } : {}), ...(p.c.vial > 0 ? { vl: Math.round(p.c.vial * 10) / 10 } : {}) };
   }
   out['h:0'] = { a: packHorde(world.horde) };
   const since = world.time - EVENT_SENT;

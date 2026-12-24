@@ -1,0 +1,326 @@
+// Level 2's third room, the chemistry lab (docs/level-2.md), as rules with no three.js: director.js runs it, js/chemlab.js draws it.
+//
+// The way out's sealed, and there's a concoction that melts it. It's at one end and the door's at the other, and it goes off
+// if anybody holds it for more than eight seconds, so nobody can carry it all the way. The Groom's rules (Dec 25):
+//
+//   - the bride's side can only throw it to the groom's, and the groom's to the bride's
+//   - once you've passed it on you're MUTATED (it's over your head), and if you touch it again it explodes
+//
+// So it takes two of you, one from each side, and who's still clean to carry the next one is what you have to talk about. Get it
+// to the door three or four times and it's melted through. When there's no clean pair left, it wears off, for everybody.
+// (Claude had four pipes at the door too, and only the mutated could see which was safe. The Groom: “This is supposed to be
+// teaching the player to pass the concoction, not pick an intern (that was last room)”. One thing a room)
+//
+// The state, w.dir.c:
+//   act     brew: the next one's not ready · ready: it's on the stand · held: somebody's got it · fly: it's in the air
+//   t       s of that; fuse: s left before it goes off in their hands
+//   by      who's got it, or threw it; to: who it's going to; k: how far it's got (0 to 1); long: s it takes
+//   at      where it is: [x, y, z]
+//   poured  how many so far, of need
+// and on each player: mut (they've passed one on)
+
+import { CHEM, DZ, MEET, UP, WARD, byGlass } from './level2.js';
+import { rayWall, solidAt } from './geo.js';
+import { pathDist } from './nav.js';
+import { INTERN, PSYCHO, damageHotdog, spawnHotdog } from './horde.js';
+import { sides } from './ward.js';
+
+const up = (p) => !p.c.down;
+const DOOR_AT = [CHEM.door, UP, CHEM.z0 + 1]; // (where you stand to pour it on)
+const BANDS = CHEM.bands;
+
+export function enterChem(w, d) {
+  d.q = null;
+  sides(w);
+  for (const p of w.players.values()) (p.mut = false), (p.c.vial = 0);
+  d.c = { act: 'brew', t: 0, fuse: 0, by: null, to: null, k: 0, long: 1, at: null, poured: 0, need: CHEM.need(w.players.size), next: 3, aid: {}, was: {}, holdT: {}, brew: CHEM.first };
+}
+
+// Who may it go to, from `by`? The other side, and nobody who's had it
+export const mayCatch = (by, p) => p.side !== by.side && !p.mut;
+
+// Who you'd throw it to: whoever you're looking at most nearly, near enough, with nothing in the way. Right or wrong
+export function aimed(w, p, players = w.players.values()) {
+  const [lx, lz] = [-Math.sin(p.m.yaw), -Math.cos(p.m.yaw)];
+  let best = null;
+  let near = CHEM.aim;
+  for (const o of players) {
+    if (o === p || o.id === p.id || !up(o)) continue;
+    const [dx, dz] = [o.m.x - p.m.x, o.m.z - p.m.z];
+    const r = Math.hypot(dx, dz);
+    if (r > CHEM.throw || r < 0.3 || Math.abs(o.m.y - p.m.y) > 2) continue;
+    const off = Math.acos(Math.max(-1, Math.min(1, (dx * lx + dz * lz) / r)));
+    if (off > near || rayWall(p.m.x, p.m.y + 1.6, p.m.z, dx, 0, dz, r) < r - 0.2) continue;
+    near = off;
+    best = o;
+  }
+  return best;
+}
+
+export const atDoor = (m) => m.z < CHEM.z0 + 2 && m.y < UP + 0.6 && Math.abs(m.x - CHEM.door) < 1.9;
+
+const drop = (w) => {
+  for (const p of w.players.values()) p.c.vial = 0;
+};
+function next(w, c, call) {
+  drop(w);
+  Object.assign(c, { act: 'brew', t: 0, by: null, to: null, at: null, holdT: {}, brew: CHEM.brew });
+  // nobody left who could carry it, and somebody they could throw it to? It wears off
+  const all = [...w.players.values()];
+  const clean = (s) => all.some((p) => p.side === s && !p.mut);
+  if (all.some((p) => p.mut) && !(clean(0) && clean(1))) {
+    for (const p of all) p.mut = false;
+    w.events.push({ k: 'cured' });
+    call(w, 'cured1');
+  }
+}
+
+// It goes off. why: 'side' (it wasn't thrown across), 'twice' (they'd had it already), 'long', 'down'
+function boom(w, c, x, y, z, why, call) {
+  w.events.push({ k: 'chemboom', x, y: y + 1, z, why });
+  drop(w);
+  for (const p of w.players.values()) {
+    const r = Math.hypot(p.m.x - x, p.m.z - z);
+    if (up(p) && r < CHEM.blast.r && Math.abs(p.m.y - y) < 2.5) w.hurt(p, Math.round(CHEM.blast.dmg * (1 - (0.6 * r) / CHEM.blast.r)), x, z, true);
+  }
+  const h = w.horde;
+  for (let i = 0; i < h.used; i++) if (h.on[i] && Math.hypot(h.x[i] - x, h.z[i] - z) < CHEM.blast.r) damageHotdog(h, i, 400, x, z, 1, 6, w.events, null, 'boom', w.time);
+  next(w, c, () => {});
+  call(w, { side: 'boomSide', twice: 'boomTwice', long: 'boomLong', down: 'boomLong' }[why]);
+}
+
+export function stepChem(w, d, dt, { tell, call, talking }) {
+  const c = d.c;
+  const all = [...w.players.values()];
+  sides(w);
+  c.t += dt;
+  // (nobody's left behind)
+  all.forEach((p, n) => {
+    if (p.m.z > WARD.z0 + DZ - 0.4) Object.assign(p.m, { x: byGlass(p.side, 1 + (n % 4) * 0.9), y: UP, z: MEET.z0 + DZ + 2 + (n % 3), vx: 0, vy: 0, vz: 0 });
+  });
+  w.gates.chemIn = 0;
+  w.gates.lockB = 1;
+  w.gates.between = 0;
+  w.gates.chemOut = c.done ? 0 : 1;
+  if (c.done) {
+    for (const id of ['mag7', 'mag8', 'mag9']) if (d.t - c.done > 2) tell(w, id);
+    return;
+  }
+  for (const id of ['chem1', 'chem2', 'chem3', 'chem4', 'chem5']) if (d.t > 1) tell(w, id);
+  aid(w, c, dt);
+  horde(w, d, c, dt);
+
+  const holder = c.by ? w.players.get(c.by) : null;
+  for (const p of all) {
+    // (what they've just pressed; and how long they've held it)
+    const was = c.was[p.id] ?? {};
+    const now = { atk: p.c.atk, use: p.c.useHeld };
+    p.tap = (now.atk && !was.atk) || (now.use && !was.use);
+    p.press = now.use || (p === holder && now.atk);
+    c.was[p.id] = now;
+  }
+
+  if (c.act === 'brew') {
+    // (not the first one, till you've been told what it's for)
+    if (c.t < c.brew || (!c.poured && !c.had && !d.told.has('chem5') && d.t < CHEM.told)) return;
+    c.had = true;
+    Object.assign(c, { act: 'ready', t: 0, at: [CHEM.stand.x, UP + 1.15, CHEM.stand.z] });
+    w.events.push({ k: 'brewed', x: CHEM.stand.x, y: UP + 1, z: CHEM.stand.z });
+  } else if (c.act === 'ready') {
+    for (const p of all) {
+      const by = up(p) && !p.c.held && p.press && Math.hypot(p.m.x - CHEM.stand.x, p.m.z - CHEM.stand.z) < CHEM.reach;
+      c.holdT[p.id] = by ? (c.holdT[p.id] ?? 0) + dt : 0;
+      if (c.holdT[p.id] < CHEM.take) continue;
+      if (p.mut) return boom(w, c, p.m.x, p.m.y, p.m.z, 'twice', call);
+      return take(w, c, p);
+    }
+  } else if (c.act === 'held') {
+    if (!holder) return next(w, c, call);
+    c.at = [holder.m.x, holder.m.y + 1.1, holder.m.z];
+    if (!up(holder)) return boom(w, c, holder.m.x, holder.m.y, holder.m.z, 'down', call);
+    c.fuse -= dt;
+    holder.c.vial = Math.max(0.05, c.fuse);
+    if (c.fuse <= 0) return boom(w, c, holder.m.x, holder.m.y, holder.m.z, 'long', call);
+    if (atDoor(holder.m)) {
+      c.holdT.pour = holder.press ? (c.holdT.pour ?? 0) + dt : 0;
+      if (c.holdT.pour < CHEM.pour) return;
+      c.poured++;
+      holder.mut = true;
+      w.events.push({ k: 'poured', x: CHEM.door, y: UP + 1.4, z: CHEM.z0 + 0.4, n: c.poured, of: c.need });
+      if (c.poured >= c.need) {
+        drop(w);
+        Object.assign(c, { act: 'brew', done: d.t, by: null, at: null });
+        for (const p of all) p.mut = false;
+        const h = w.horde;
+        for (let i = 0; i < h.used; i++) if (h.on[i]) damageHotdog(h, i, 1e6, h.x[i], h.z[i] + 1, 0, 0, w.events, null, 'door', w.time);
+        w.events.push({ k: 'melted', x: CHEM.door, y: UP + 1.4, z: CHEM.z0 });
+        d.lines = d.lines.filter((l) => !l.id.startsWith('chem')); // (too late to explain it now)
+        for (const id of ['chem1', 'chem2', 'chem3', 'chem4', 'chem5']) d.told.add(id);
+        return call(w, 'melt1');
+      }
+      call(w, 'pour' + Math.min(2, c.poured));
+      return next(w, c, (o, id) => d.lines.push({ id, at: w.time, stage: d.stage }));
+    }
+    c.holdT.pour = 0;
+    if (!holder.tap || c.t < CHEM.settle) return;
+    const to = aimed(w, holder);
+    if (!to) return void w.events.push({ k: 'nope', p: holder.id, what: 'throw' });
+    const r = Math.hypot(to.m.x - holder.m.x, to.m.z - holder.m.z);
+    holder.c.vial = 0;
+    holder.mut = true; // (it's what it does to you)
+    Object.assign(c, { act: 'fly', t: 0, to: to.id, k: 0, long: 0.25 + r / CHEM.speed, from: [holder.m.x, holder.m.y + 1.5, holder.m.z] });
+    w.events.push({ k: 'chemthrow', p: holder.id, to: to.id, x: holder.m.x, y: holder.m.y + 1.5, z: holder.m.z });
+    if (!d.told.has('mut1')) d.told.add('mut1'), call(w, 'mut1');
+  } else if (c.act === 'fly') {
+    const to = w.players.get(c.to);
+    if (!to || !holder) return next(w, c, call);
+    c.k = Math.min(1, c.t / c.long);
+    c.at = [0, 1, 2].map((n) => c.from[n] + ([to.m.x, to.m.y + 1.2, to.m.z][n] - c.from[n]) * c.k);
+    c.at[1] += 1.4 * Math.sin(Math.PI * c.k);
+    if (c.k < 1) return;
+    const [x, z] = [to.m.x, to.m.z];
+    if (!up(to)) return boom(w, c, x, to.m.y, z, 'down', call);
+    if (to.side === holder.side) return boom(w, c, x, to.m.y, z, 'side', call);
+    if (to.mut) return boom(w, c, x, to.m.y, z, 'twice', call);
+    take(w, c, to);
+  }
+}
+
+function take(w, c, p) {
+  Object.assign(c, { act: 'held', t: 0, fuse: CHEM.fuse, by: p.id, to: null, holdT: {} });
+  p.c.vial = CHEM.fuse;
+  p.c.act = 0;
+  p.c.charge = 0;
+  w.events.push({ k: 'chemtake', p: p.id, x: p.m.x, y: p.m.y + 1.1, z: p.m.z });
+}
+
+// Health, there again a bit after it's been taken
+function aid(w, c, dt) {
+  w.pickups.forEach((k, n) => {
+    if (k.z > CHEM.z1) return;
+    c.aid[n] = k.used ? (c.aid[n] ?? 0) + dt : 0;
+    if (c.aid[n] > CHEM.aidEvery) k.used = false;
+  });
+}
+
+// They keep coming, out of the ceiling, and more of them with every flask you pour
+export const chemNow = (w) => ({ slots: CHEM.slots(w.players.size, w.dir.c?.poured ?? 0), every: CHEM.every });
+function horde(w, d, c, dt) {
+  if (d.t < CHEM.quiet || (c.next = Math.max(-1, c.next - dt)) > 0) return;
+  const h = w.horde;
+  const n = w.players.size;
+  if (h.alive >= CHEM.most(n, c.poured)) return;
+  c.next = CHEM.spawn(n);
+  const who = [...w.players.values()].filter(up);
+  const p = who[Math.floor(w.rand() * who.length)];
+  if (!p) return;
+  const near = BANDS.reduce((a, z, i) => (Math.abs(z - p.m.z) < Math.abs(BANDS[a] - p.m.z) ? i : a), 0);
+  const z = BANDS[Math.max(0, Math.min(BANDS.length - 1, near + Math.floor(w.rand() * 3) - 1))];
+  let x = CHEM.x0 + 1 + w.rand() * (CHEM.x1 - CHEM.x0 - 2);
+  if (Math.hypot(x - p.m.x, z - p.m.z) < 4) x = p.m.x > (CHEM.x0 + CHEM.x1) / 2 ? p.m.x - 6 : p.m.x + 6;
+  if (solidAt(x, UP + 0.5, z)) return;
+  spawnHotdog(h, w.rand() < 0.1 + 0.07 * c.poured ? PSYCHO : INTERN, { kind: 'drop', x, y: UP, z, from: CHEM.top - UP - 0.2, spread: 0 }, true, w.rand);
+}
+
+// For everyone's screens. h: who's got it; f: s left; at: where it is
+const ACTS = ['brew', 'ready', 'held', 'fly'];
+export function packChem(c) {
+  const r = (v) => Math.round(v * 100) / 100;
+  return { a: ACTS.indexOf(c.act), b: c.act === 'brew' ? r(Math.min(1, c.t / c.brew)) : 1, p: c.poured, n: c.need, h: c.act === 'held' ? c.by : null, f: r(Math.max(0, c.fuse)), at: c.at?.map(r) ?? null, o: c.done ? 1 : 0 };
+}
+
+// --- The bots --------------------------------------------------------------------------
+const toDoor = (w, x, z) => pathDist('chemdoor', x, UP, z, ...DOOR_AT, w.time);
+// Where best to catch it: as near the door as you can get and still have a clear throw from whoever's got it
+const SPOTS = BANDS.flatMap((z) => Array.from({ length: 10 }, (_, k) => [CHEM.x0 + 1.4 + k * 2.75, z]));
+function catchAt(w, c, m) {
+  if (c.spot && w.time - c.spot.t < 0.4) return c.spot.at;
+  // (they've time yet: go on ahead, as far as they'll have got by then and a throw on from there)
+  if (c.act !== 'held' || c.fuse > 3.2) {
+    const want = toDoor(w, m.x, m.z) - (c.act === 'held' ? Math.max(0, c.fuse - 2) : CHEM.fuse - 2) * CHEM.carry * 0.9 - 7;
+    const at = SPOTS.map(([x, z]) => [Math.abs(toDoor(w, x, z) - Math.max(2, want)), x, z]).sort((a, b) => a[0] - b[0])[0];
+    c.spot = { t: w.time, at: [at[1], UP, at[2]] };
+    return c.spot.at;
+  }
+  let best = null;
+  let far = Infinity;
+  for (const [x, z] of SPOTS) {
+    const [dx, dz] = [x - m.x, z - m.z];
+    const r = Math.hypot(dx, dz);
+    if (r > CHEM.throw - 2 || r < 3 || rayWall(m.x, UP + 1.6, m.z, dx, 0, dz, r) < r) continue;
+    const l = toDoor(w, x, z);
+    if (l < far) (far = l), (best = [x, UP, z]);
+  }
+  c.spot = { t: w.time, at: best };
+  return best;
+}
+const nearest = (list, x, z) => list.reduce((a, p) => (!a || Math.hypot(p.m.x - x, p.m.z - z) < Math.hypot(a.m.x - x, a.m.z - z) ? p : a), null);
+
+// What this bot's for just now: { at: [x, y, z], job, to }
+export function chemJob(w, p) {
+  const c = w.dir.c;
+  if (!c) return null;
+  if (c.done) return { at: [CHEM.door, UP, CHEM.z0 + 2.5], job: 'go' };
+  const all = [...w.players.values()].filter(up);
+  const holder = c.by ? w.players.get(c.by) : null;
+  const down = [...w.players.values()].find((o) => o.c.down && nearest(all.filter((b) => b.bot && b !== holder), o.m.x, o.m.z) === p);
+  if (down) return { at: [down.m.x, down.m.y, down.m.z], job: 'help' };
+  if (c.act === 'held' && holder === p) {
+    const left = toDoor(w, p.m.x, p.m.z);
+    const makes = left / CHEM.carry + CHEM.pour + 0.4 < c.fuse;
+    const can = makes ? [] : all.filter((o) => mayCatch(p, o) && Math.hypot(o.m.x - p.m.x, o.m.z - p.m.z) < CHEM.throw - 0.5 && rayWall(p.m.x, p.m.y + 1.6, p.m.z, o.m.x - p.m.x, 0, o.m.z - p.m.z, 99) >= Math.hypot(o.m.x - p.m.x, o.m.z - p.m.z) - 0.2);
+    const by = can.map((o) => [toDoor(w, o.m.x, o.m.z), o]).sort((a, b) => a[0] - b[0])[0];
+    // (as far on as you can with it, and then to whoever's furthest ahead)
+    const to = by && (c.fuse < 2.2 || (by[0] < left - 7 && c.fuse < 4.5)) ? by[1] : null;
+    return { at: DOOR_AT, job: 'carry', to };
+  }
+  const clean = all.filter((o) => !o.mut);
+  if (c.act === 'ready' || c.act === 'brew') {
+    // (somebody real first, if there's anybody it wouldn't blow up)
+    const real = clean.some((o) => !o.bot);
+    const mine = nearest(clean.filter((o) => o.bot), CHEM.stand.x, CHEM.stand.z);
+    const other = mine && nearest(clean.filter((o) => o.bot && o.side !== mine.side), CHEM.stand.x, CHEM.stand.z);
+    if (p === mine && (!real || c.t > CHEM.shy)) return { at: [CHEM.stand.x, UP, CHEM.stand.z - 1.1], job: 'take' };
+    if (p === other) return { at: catchAt(w, c, CHEM.stand) ?? [CHEM.stand.x, UP, BANDS[1]], job: 'catch' };
+  }
+  if (holder && (c.act === 'held' || c.act === 'fly')) {
+    const from = c.act === 'fly' ? w.players.get(c.to) ?? holder : holder;
+    const able = clean.filter((o) => o.bot && o !== holder && o !== from && o.side !== from.side);
+    const at = able.length ? catchAt(w, c, from.m) : null;
+    // (the same one, till it's changed hands; and anybody else who could, a bit nearer)
+    if (!able.some((o) => o.id === c.catcher)) c.catcher = at ? nearest(able, at[0], at[2]).id : null;
+    if (at && able.includes(p)) return { at: c.catcher === p.id ? at : [at[0] * 0.6 + from.m.x * 0.4, UP, at[2]], job: 'catch' };
+  }
+  const h = w.horde;
+  let foe = null;
+  for (let i = 0; i < h.used; i++) {
+    if (!h.on[i]) continue;
+    const m = Math.hypot(h.x[i] - p.m.x, h.z[i] - p.m.z);
+    if (!foe || m < foe[3]) foe = [h.x[i], h.y[i], h.z[i], m];
+  }
+  return { at: foe ? foe.slice(0, 3) : [CHEM.stand.x + (p.side ? 2 : -2), UP, CHEM.stand.z - 3], job: 'fight' };
+}
+
+// And what that makes of the buttons its brain would have pressed
+export function chemInput(w, p, job, input) {
+  const c = w.dir.c;
+  if (!job || !c) return input;
+  const out = { ...input };
+  if (job.job === 'take') {
+    out.atk = false;
+    out.use = c.act === 'ready' && Math.hypot(p.m.x - CHEM.stand.x, p.m.z - CHEM.stand.z) < CHEM.reach;
+  } else if (job.job === 'help') {
+    out.use = Math.hypot(p.m.x - job.at[0], p.m.z - job.at[2]) < 1.9;
+  } else if (job.job === 'carry') {
+    out.atk = out.jump = false;
+    out.sw = p.c.swSeen;
+    out.use = atDoor(p.m);
+    if (out.use) (out.f = 0), (out.s = 0);
+    if (job.to && c.t > CHEM.settle) {
+      out.yaw = Math.atan2(p.m.x - job.to.m.x, p.m.z - job.to.m.z);
+      out.f = out.s = 0;
+      out.atk = w.time % 0.3 < 0.12; // (a tap)
+    }
+  }
+  return out;
+}

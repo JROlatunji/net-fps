@@ -102,7 +102,7 @@ export function place(p, n, room = 0) {
   Object.assign(p.m, { x: at.x, y: at.y, z: at.z, yaw: at.yaw, vx: 0, vy: 0, vz: 0 });
 }
 // Everyone has a side; whoever hasn't gets the smaller
-function sides(w) {
+export function sides(w) {
   const count = [0, 0];
   for (const p of w.players.values()) if (p.side !== undefined) count[p.side]++;
   const fresh = [];
@@ -242,6 +242,7 @@ export function stepWard(w, d, dt, { tell, call, talking }) {
   if (q.over) {
     const end = q.n ? ['mag4', 'mag5', 'mag6'] : ['mag1', 'mag2', 'mag3'];
     end.forEach((id) => tell(w, id));
+    if (q.n && end.every((id) => d.told.has(id)) && !talking(w)) q.on = true; // (into the chemistry lab: director.js)
     // no magnet, so further in: on to the next room, through the airlock's other doors. (It's a checkpoint)
     if (!q.n && end.every((id) => d.told.has(id)) && !talking(w)) {
       setUp(w, d, 1);

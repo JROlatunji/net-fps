@@ -21,6 +21,7 @@
 import { BOTTLE, CORK_GUN, POP, specialStats } from './combat.js';
 import { sideOf } from './level2.js';
 import { wardGoal } from './ward.js';
+import { chemInput, chemJob } from './chem.js';
 import { BOSS, CLIMBING, FRANKEN, MASS, CLUNG, PACKED, POISONED, SHIELD, STAGGERED, WINDING } from './horde.js';
 import { BOTTLES, CORNERS, PICKUPS, cartSteer } from './level1.js';
 import { nextStep } from './nav.js';
@@ -606,8 +607,21 @@ export class BotTeam {
           }
         }
       }
-      const input = b.brain.input({ me: view[b.id], c: view[`c:${b.id}`], horde: dogs, d: dd, id: b.id, team: mates, noPush, hunt: d.st === 'ward' }, dt);
-      applyInput(world, b.id, parseInput(input));
+      let job = null;
+      if (d.st === 'chem') {
+        job = chemJob(world, p);
+        dd = { ...d, goal: job?.at ?? d.goal };
+        b.brain.lead = null;
+        // (with a job to do, it only fights what's right on it; and with that in its hands, nothing)
+        if (job && job.job !== 'fight') {
+          const near = job.job === 'carry' || job.job === 'take' ? 0 : 1.9;
+          dogs = [];
+          for (let n = 0; n < horde.length; n += PACKED) if (Math.hypot(horde[n + 2] / 100 - p.m.x, horde[n + 3] / 100 - p.m.z) < near) for (let k = 0; k < PACKED; k++) dogs.push(horde[n + k]);
+        }
+        if (job?.job === 'carry' || job?.job === 'catch') mates = [];
+      }
+      const input = b.brain.input({ me: view[b.id], c: view[`c:${b.id}`], horde: dogs, d: dd, id: b.id, team: mates, noPush, hunt: d.st === 'ward' || d.st === 'chem' }, dt);
+      applyInput(world, b.id, parseInput(job ? chemInput(world, p, job, input) : input));
     }
   }
 }
