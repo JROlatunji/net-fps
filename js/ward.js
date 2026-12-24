@@ -40,7 +40,7 @@
 //   calm    Dr Quench is still talking, and the inner doors are shut
 
 import {
-  AID, BREATH, CLING, COSTUMES, DOORS, DROP_AT, DUCT_Y, FRONT, GLASS, HALLS, LOCK, MACHINES, MEET, MEETINGS, PIT, PLAYTEST_HATS, QUARANTINE as Q, SHUTTERS, STRAYS, TURN, UP, WARD, WARD_CP, AMBUSH, byGlass, hallOf, inFrom, inWard, cellAt, cellOf, MAZE_AT,
+  AID, BREATH, CLING, COSTUMES, DOORS, DROP_AT, DUCT_Y, FRONT, GLASS, HALLS, LOCK, MACHINES, MEET, MEETINGS, PIT, PLAYTEST_HATS, QUARANTINE as Q, SHUTTERS, STRAYS, SWAMP, COSTUMED, TURN, UP, WARD, WARD_CP, AMBUSH, byGlass, hallOf, inFrom, inWard, cellAt, cellOf, MAZE_AT,
   sideOf, turnAt, wardSpot,
 } from './level2.js';
 import { EXIT, MAZE, SEG, layMaze, walk } from './labmaze.js';
@@ -148,10 +148,13 @@ function setUp(w, d, n, { at = 0, again = false, restart = false } = {}) {
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 const count = (bits) => COSTUMES.filter((c) => bits & c).length;
 const full = (q, s) => count(q.picks[s]) >= HALLS[q.n].need; // (that side's hit as many as it needs to)
-// That side hits a button: the last so many stay lit
-function hit(q, s, fit) {
-  if (q.picks[s] & fit) return;
-  q.hits[s] = [...q.hits[s], fit].slice(-HALLS[q.n].need);
+// That side hits a button: the last so many stay lit. Hit a lit one and it goes out (the Groom, Dec 25), but not straight away:
+// people mash
+function hit(q, s, fit, now) {
+  const at = (q.hitAt ??= {});
+  if (now - (at[s + ':' + fit] ?? -9) < Q.mash) return (at[s + ':' + fit] = now);
+  at[s + ':' + fit] = now;
+  q.hits[s] = q.picks[s] & fit ? q.hits[s].filter((o) => o !== fit) : [...q.hits[s], fit].slice(-HALLS[q.n].need);
   q.picks[s] = sum(q.hits[s]);
 }
 
@@ -187,8 +190,8 @@ export function alone(w, p) {
 export const lost = (w) => w.dir.stage === 'ward' && ['hunt', 'out'].includes(w.dir.q?.act) && w.dir.q.wave.n === 2 && w.dir.q.wave.rest <= 0
   && [0, 1].some((s) => [...w.players.values()].some((p) => p.side === s) && [...w.players.values()].every((p) => p.side !== s || !up(p)));
 
-// In the airlock at the end, with its doors open or shut: nothing gets at you in there
-export const sheltered = (w, p) => w.dir?.stage === 'ward' && ['hunt', 'out', 'tell'].includes(w.dir.q?.act) && p.m.z < WARD.z0 - 0.45 + hallOf(w.dir.q).dz;
+// In the airlock at the end, with its doors open or shut: nothing gets at you in there (till they've been waiting too long: swamp)
+export const sheltered = (w, p) => !w.dir?.q?.swamp && w.dir?.stage === 'ward' && ['hunt', 'out', 'tell'].includes(w.dir.q?.act) && p.m.z < WARD.z0 - 0.45 + hallOf(w.dir.q).dz;
 
 // They've noticed: all of that side turn round at once
 export function wakeWard(w, s) {
@@ -356,6 +359,7 @@ function stepWalk(all) {
       const ids = ambush(w, s, near, [DRESSED, ...Array(many(w, m.plain(n))).fill(INTERN), ...Array(many(w, m.psycho(n))).fill(PSYCHO)]);
       Object.assign(q.dress[s][o.k], { id: ids[0] ?? 0, next: 0 });
       const i = h.id.indexOf(ids[0]);
+      if (i >= 0) h.hp[i] *= COSTUMED; // (long enough to see what it's wearing)
       if (i >= 0) w.events.push({ k: 'dressed', x: h.x[i], y: UP, z: h.z[i], side: s });
       continue;
     }
@@ -528,15 +532,17 @@ function stepHunt(all) {
     for (const p of team[s]) {
       // (one swing, one button: not every one you go past before it's over)
       const fit = !p.bot && p.c.act && q.swung[p.id] !== p.c.swings ? reaching(w, p) : 0;
-      if (fit) hit(q, s, fit), (q.swung[p.id] = p.c.swings);
+      if (fit) hit(q, s, fit, w.time), (q.swung[p.id] = p.c.swings);
       // (a bot goes along with the other side; or if there's nobody real to do it, it works it out)
       const b = p.bot && !real[s] && up(p) ? botPick(q, s, real) : null;
-      if (b?.fit && Math.hypot(b.x - p.m.x, b.z + dz - p.m.z) < 1.5) hit(q, s, b.fit);
+      if (b?.fit && Math.hypot(b.x - p.m.x, b.z + dz - p.m.z) < 1.5) hit(q, s, b.fit, w.time);
     }
     if (q.picks[s] === was) continue;
-    const b = buttons[s].find((o) => o.fit === q.hits[s].at(-1));
+    const off = was & ~q.picks[s];
+    const b = buttons[s].find((o) => (q.picks[s] & ~was || off) & o.fit);
     w.events.push({ k: 'press', x: b.x, y: UP, z: b.z + dz, side: s });
     q.sure = 0;
+    // (the door stays open, whatever you do after)
     // as many as it takes, any of them, and the door opens. Whether they're the right ones, you find out inside
     if (!full(q, s) || q.open[s]) continue;
     q.open[s] = true;
@@ -545,8 +551,10 @@ function stepHunt(all) {
     const o = 1 - s;
     if (real[o] && !full(q, o)) later(w, q, q.n ? 'pick2' : 'pick1', o, () => !full(q, o));
   }
+  swamp(all);
   airlock(all);
   if (here.every((s) => full(q, s)) && (q.sure += dt) > Q.think) {
+    q.swamp = null; // (you've both done it: it's safe in there again)
     later(w, q, 'open2', undefined, () => q.act === 'out');
     return change(w, q, 'out');
   }
@@ -563,11 +571,41 @@ function stepHunt(all) {
   }
 }
 
+// The third wave's on, and one side's sat in the airlock while the other makes up its mind? Nobody gets to sit it out. They come
+// down through its ceiling and in after you through the door, more and more of them, till the other side's done or you're all
+// dead (and a whole side dead is the end of it for both: lost). So both of you want to be quick
+function swamp({ w, q, dt, team, here, call }) {
+  const end = WARD.z0 + HALLS[q.n].dz;
+  const s = q.wave.n === 2 && q.wave.rest <= 0 && here.length > 1 ? here.find((k) => q.open[k] && !full(q, 1 - k) && team[k].some((p) => up(p) && p.m.z < end - 0.45)) : undefined;
+  if (s === undefined) {
+    // (gone back out? It's shut to them again once nobody's in there)
+    if (q.swamp && !team.flat().some((p) => p.m.z < end - 0.45)) q.swamp = null;
+    return;
+  }
+  if (!q.warned) (q.warned = { t: 0 }), call(w, 'swamp1');
+  if ((q.warned.t += dt) < SWAMP.warn) return;
+  if (!q.swamp) {
+    q.swamp = { t: 0, next: 0 };
+    w.events.push({ k: 'swarm', x: byGlass(s, 2), y: UP, z: end - 3, side: s, n: 1 });
+    later(w, q, 'swamp2');
+  }
+  const o = q.swamp;
+  o.t += dt;
+  if ((o.next -= dt) > 0) return;
+  const h = w.horde;
+  let n = 0;
+  for (let i = 0; i < h.used; i++) if (h.on[i] && h.z[i] < end && sideOf(h.x[i]) === s) n++;
+  if (n >= SWAMP.most(team[s].length, o.t)) return;
+  o.next = Math.max(SWAMP.fastest, SWAMP.every - o.t * 0.03);
+  const at = { kind: 'drop', x: byGlass(s, 0.7 + w.rand() * 3.4), y: UP, z: MEET.z0 + HALLS[q.n].dz + 0.9 + w.rand() * (WARD.z0 - MEET.z0 - 2.2), from: WARD.top - UP - 0.1, spread: 0 };
+  spawnHotdog(h, w.rand() < 0.25 ? PSYCHO : INTERN, at, true, w.rand);
+}
+
 // The airlock while its doors are open: its own steam does for any that follow you in, and Grace says what it's waiting for
 function airlock({ w, q, dt, team, call, talking }) {
   const h = w.horde;
   const end = WARD.z0 + HALLS[q.n].dz;
-  for (let i = 0; i < h.used; i++) if (h.on[i] && h.z[i] < end - 0.5) damageHotdog(h, i, 1e6, h.x[i], h.z[i] - 1, 0, 0, w.events, null, 'door', w.time);
+  if (!q.swamp) for (let i = 0; i < h.used; i++) if (h.on[i] && h.z[i] < end - 0.5) damageHotdog(h, i, 1e6, h.x[i], h.z[i] - 1, 0, 0, w.events, null, 'door', w.time);
   const everyone = [...w.players.values()];
   q.in = everyone.filter((p) => up(p) && p.m.z < end - 0.45).length;
   q.nag = (q.nag ?? 0) - dt;

@@ -128,6 +128,7 @@ export const MEETINGS = [
 ];
 // hang about and you're found: s since anything happened, and how many come
 export const BREATH = 0.5; // and when you've killed them all, you get back this much of the health you've lost
+export const COSTUMED = 2; // times an Intern's health one in costume has in here
 export const STRAYS = { after: 22, plain: (n) => 4 + 3 * n };
 export const AMBUSH = { slots: 2, every: 1.4 }; // (in a corridor there's nowhere to go)
 const END = MAZE_AT.z0;
@@ -189,13 +190,17 @@ export const WAVES_2 = [
   { plain: () => Infinity, psycho: () => Infinity, most: (n) => 14 + 8 * n, slots: 8, every: 0.7, cap: Infinity },
 ];
 export const HEAT_2 = { ...HEAT, most: 1.7, fine: 0.4, up: 1.2, bit: 1.07, rough: 0.85, down: 0.92 };
+// (QUARANTINE.mash: s before hitting a lit button puts it out)
+// Waiting in the airlock through the third wave (ward.js swamp). warn: s he tells you first. every, fastest: s between them, to
+// start with and in the end; most: how many at a time, for n of you, t s in
+export const SWAMP = { warn: 5, every: 0.8, fastest: 0.25, most: (n, t) => Math.min(24, 4 + 2 * n + t * 0.8) };
 // alone: how much slower they swing at you if there's only one of you on a side. trickle: how many still come once both
 // sides have picked, to start with (a side; fewer and fewer). aid: s till a health pack's back. apart: s between the
 // costumed ones coming in, one of each a wave. think: s after the second button that they're both final. hush: s of nothing, once he's asked who you
 // said, before you find out. drop: s from then till there's no floor; pitMost: how many can be after you down there; doom: s till it's over anyway
 export const QUARANTINE = {
   start: (n) => Math.min(16, 4 + 3 * n), wake: 60, rest: 8, alone: 1.4, trickle: (n) => 1 + 2 * n, aid: 25, apart: 1.6,
-  think: 0.5, hush: 1.1, late: 9, nag: 16, tell: 8,
+  mash: 1, think: 0.5, hush: 1.1, late: 9, nag: 16, tell: 8,
   drop: 2.9, pitMost: 70, pitSlots: 7, pitEvery: 0.7, doom: 26,
 };
 // s: how long it's quiet about people still outside, then before they're brought in; about the sides

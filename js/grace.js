@@ -123,6 +123,9 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   // between waves (ward.js waves)
   wave2: ['Dr Quench', 'The next lot have been at the champagne since this morning. They’re so excited to meet you!', 'ecstatic'],
   wave3: ['Dr Quench', 'Is everybody up? It’s time for the dancing!', 'ecstatic'],
+  // (one side's waiting in the airlock through it: first he says so, and then they're in there)
+  swamp1: ['Dr Quench', 'You’re missing the dancing, sat in there! I’ll send some of them in to you.', 'dreaming'],
+  swamp2: ['Grace', 'They’re in the airlock! Whoever’s still choosing, hurry up, or everybody’s dead!', 'panicked'],
   wave4: ['Grace', 'There’s no end to them! Hit a button and get in that airlock!', 'panicked'],
   // the second room (level2.js MAZE): two costumes on both sides, his witnesses. It's dark, and that's for the bride's sake
   dark1: ['Dr Quench', 'Mind your step! It’s bad luck to see the bride before the wedding, so I’ve turned all the lights off.', 'dreaming'],

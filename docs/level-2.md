@@ -123,7 +123,7 @@ Check a new line against this before it goes in.
 >
 > Your side's hit a button, any button: “The airlock’s open! Quick, everybody in!” The other side has and yours hasn't: “They’ve made up their minds on the other side! Which one is it?” Somebody's down: “It won’t shut with somebody still down out there! Get them up and bring them in!” Somebody's dawdling: “It won’t shut till everybody’s in! Who are we waiting for?” Under the floor: “What is this place?! Are those people?!”
 >
-> The third wave: “There’s no end to them! Hit a button and get in that airlock!”
+> The third wave: “There’s no end to them! Hit a button and get in that airlock!” One side's sat in the airlock through it: **Dr Quench:** “You’re missing the dancing, sat in there! I’ll send some of them in to you.” Then **Grace:** “They’re in the airlock! Whoever’s still choosing, hurry up, or everybody’s dead!”
 >
 > **The stores.** **Jamal,** asked if he saw the names: “I blocked you.” · **Grace:** “Then it’s two of them this time! You’ll only meet them one at a time, so remember what every one of them’s wearing!” One side's through first: “The other side’s still coming. Don’t forget who you saw!” Both are: “Right, who did you see? Find the two you’ve both met, and hit their buttons, quick!” One side's picked: “They’ve hit their two on the other side! Have you got yours?”
 >
@@ -192,7 +192,8 @@ The interns used to work in here. Dr Quench has pushed the desks back and put pe
 | **The dressed-up ones** | One of each, once a wave. Kill them and that's it till the next wave, when the same three come again |
 | **The costumes** | Top hat, veil, flowers, party hat, bow tie, balloons. Shuffled every time you start |
 | **The buttons** | One for each costume, by the way out, on both sides. Hit **any** of them and your side's door opens. You can change your mind until both sides have hit one |
-| **The airlock** | Both doors lead into the same one, with an invisible wall down the middle so nobody changes sides, and nothing can hurt you in it. It only shuts once **everyone** is in and on their feet |
+| **The airlock** | Both doors lead into the same one, with an invisible wall down the middle so nobody changes sides, and nothing can hurt you in it, till the third wave. It only shuts once **everyone** is in and on their feet |
+| **Don't dawdle** | From the third wave, a side waiting in the airlock isn't safe any more. He says he'll send some in, and 5 seconds later they come through the ceiling and the door, more and more, till the other side's hit its buttons or somebody's whole side is dead. (The Groom, Dec 25: so “both sides finish quickly or everyone dies”.) In both rooms |
 | **Then you find out** | It's shut, the light wavers, and he asks who you said. Both right: green light, and on you go |
 | **Either wrong** | The light goes red, and the airlock's floor opens. You're in the lab underneath, with young men and women strapped to his machines. One by one they come apart, and there's an Intern in each. More come than anyone could fight, and you start again |
 | **Down?** | Somebody on your side has to get you up. If your whole side's down, you all get up together after 15 seconds. In the third wave, a whole side down is the end of it for everybody |
@@ -220,7 +221,7 @@ Straight on through the airlock's far doors. Dr Quench has turned the lights off
 | **Hang about** | and a pack finds you |
 | **The room at the end** | The shutter's in the corner by the outside wall, with yellow and black over it. It opens once you've met all four. All six buttons, and **no costumes anywhere**: you have to remember |
 | **The waves** | From when both sides are through: the same three waves, no costumes, till you've picked |
-| **The buttons** | Hit two and your door opens. The last two you hit are the ones that count. Then the airlock, exactly as in the first room |
+| **The buttons** | Hit two and your door opens. The last two you hit are the ones that count, and hitting a lit one puts it out (in the first room too). Then the airlock, exactly as in the first room |
 | **On screen** | `Remember every costume you see`, `Which two costumes did both sides see?`, `Hit one more button` |
 
 - **Guessing is 1 in 36.** Four costumes a side, two that match, all six used.

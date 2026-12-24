@@ -2,7 +2,7 @@
 // what, the buttons, the airlock that waits for everybody, the floor, being down, and all of it on your own and with
 // bots. node scripts/test-ward.mjs [rules | bots | how many bots]
 import assert from 'node:assert';
-import { BUTTONS, CLING, COSTUMES, DOORS, AID, DZ, HALLS, LAB, LOCK, MACHINES, MAZE_AT, MEET, MEETINGS, PIT, PLAYTEST_HATS, QUARANTINE as Q, SHUTTERS, STRAYS, TURN, UP, WARD, WARD_CP, WAVES, byGlass, cellAt, hallOf, inFrom, sideOf } from '../js/level2.js';
+import { BUTTONS, CLING, COSTUMES, DOORS, AID, DZ, HALLS, LAB, LOCK, MACHINES, MAZE_AT, MEET, MEETINGS, PIT, PLAYTEST_HATS, QUARANTINE as Q, SHUTTERS, STRAYS, SWAMP, TURN, UP, WARD, WARD_CP, WAVES, byGlass, cellAt, hallOf, inFrom, sideOf } from '../js/level2.js';
 import { addPlayer, applyInput, createWorld, localSession, tickWorld, worldEntities } from '../js/sim.js';
 import { CLIMBING, CLUNG, DRESSED, DROP, INTERN, PSYCHO, damageHotdog, packHorde, spawnHotdog } from '../js/horde.js';
 import { facing, wardGoal } from '../js/ward.js';
@@ -351,6 +351,7 @@ if (!only || only === 'rules') {
         const dressed = [];
         for (let i = 0; i < h.used; i++) if (h.on[i] && h.kind[i] === DRESSED) dressed.push(h.id[i]);
         assert.equal(dressed.length, 1, 'one costume at a time');
+        assert.equal(h.hp[h.id.indexOf(dressed[0])], 200, 'and it takes some killing');
         const cs = worldEntities(w)['d:0'].q.cs;
         met[s].push(cs[cs.indexOf(dressed[0]) + 1]);
         ticks(w, 2, () => (ps.forEach(tank), go(s, MEETINGS[k].at - 0.02), false));
@@ -396,6 +397,72 @@ if (!only || only === 'rules') {
         const face = (z + y) / 2 + MAZE.thick / 2 + 0.36 + DZ; // (your back flat to it, and one the other side)
         assert(ticks(w, 40, () => (stay(p, inFrom(0, u), face), p.c.hp < was)), `it gets round to you: ${h.x[n]}, ${h.z[n]}`);
         tank(p);
+      }
+    }
+    // a button's on till you hit it again; and mashing it isn't hitting it again
+    {
+      const w = party(2, { startCp: WARD_CP + 5 });
+      ticks(w, 0.5);
+      const q = w.dir.q;
+      assert(ticks(w, 40, () => q.act === 'hunt'));
+      const p = [...w.players.values()].find((o) => o.side === 0);
+      const b = HALLS[1].buttons[0][1];
+      const swing = () => {
+        for (let i = 0; i < w.horde.used; i++) if (w.horde.on[i]) w.horde.on[i] = 0;
+        stay(p, b.x + b.nx * 0.9, b.z + b.nz * 0.9 + HALLS[1].dz);
+        p.m.yaw = Math.atan2(b.nx, b.nz);
+        p.c.swings++;
+        p.c.act = 1;
+        p.c.actT = 0;
+        tickWorld(w, 1 / 30);
+        p.c.act = 0;
+      };
+      swing();
+      assert.equal(q.picks[0], b.fit, 'on');
+      swing(), ticks(w, 0.5), swing();
+      assert.equal(q.picks[0], b.fit, 'mashing it: still on');
+      ticks(w, 1.2), swing();
+      assert.equal(q.picks[0], 0, 'and again: off');
+      ticks(w, 1.2), swing();
+      assert.equal(q.picks[0], b.fit, 'and on');
+    }
+    // sat in the airlock while the other side makes up its mind? Safe, till the third wave; and then it isn't, for anybody
+    for (const n of [0, 1]) for (const quick of [true, false]) {
+      const w = party(4, { startCp: WARD_CP + (n ? 5 : 1) });
+      const h = w.horde;
+      ticks(w, 0.5);
+      const q = w.dir.q;
+      const { dz, need } = HALLS[n];
+      assert.equal(q.n, n);
+      assert(ticks(w, 40, () => q.act === 'hunt'));
+      const ps = [...w.players.values()];
+      const out = ps.filter((p) => p.side === 1);
+      const inside = ps.filter((p) => p.side === 0);
+      const choose = (s) => ((q.hits[s] = q.sets[s].slice(0, need)), (q.picks[s] = q.hits[s].reduce((x, y) => x + y)), (q.open[s] = true));
+      const sit = () => inside.forEach((p, k) => stay(p, inFrom(0, 10.5 + k * 1.2), WARD.z0 - 2.5 + dz));
+      choose(0);
+      const about = () => [...Array(h.used).keys()].filter((i) => h.on[i] && h.z[i] < WARD.z0 - 0.6 + dz).length;
+      const hp = () => inside.reduce((x, p) => x + p.c.hp, 0);
+      inside.forEach((p) => (p.c.hp = p.c.maxHp = 150));
+      const all = hp();
+      Object.assign(q.wave, { n: 1, rest: 0, left: null });
+      ticks(w, 12, () => (sit(), out.forEach(tank), (q.wave.n = 1), false));
+      assert(!q.swamp && hp() === all, 'nothing gets at you before that');
+      Object.assign(q.wave, { n: 2, rest: 0, left: null });
+      let came = 0;
+      const t0 = w.time;
+      assert(ticks(w, 12, () => (sit(), out.forEach(tank), (came = Math.max(came, about())) > 2)), 'they come in after you');
+      assert(w.time - t0 > SWAMP.warn - 0.5 && w.dir.lastSay.swamp1, 'once he’s said so');
+      if (quick) {
+        choose(1);
+        assert(ticks(w, 3, () => (sit(), q.act === 'out')));
+        const left = hp();
+        ticks(w, 4, () => (sit(), out.forEach(tank), false));
+        assert(!q.swamp && about() === 0 && hp() === left, 'both done: safe again');
+      } else {
+        const dead = ticks(w, 40, () => (sit(), out.forEach(tank), w.dir.q !== q));
+        assert(dead, 'or that’s the end of you both');
+        console.log(`  room ${n + 1}: standing there, dead ${(w.time - t0).toFixed(0)} s after the third wave starts`);
       }
     }
     // how hard it is goes by how you're doing
@@ -548,11 +615,15 @@ if (only !== 'rules') for (const n of Number(only) ? [Number(only)] : [3, 7]) {
   let seq = 0;
   let jam = 0; // (up against a pew: over it)
   let [px, pz] = [0, 0];
+  let at0 = [0, 0, 0];
   let first = 0; // (when the first room was done)
   for (; t < 900 && !(w.dir.q?.over && w.dir.q.n); t += DT) {
     if (w.dir.q?.over) first ||= t;
     jam = Math.hypot(me.m.x - px, me.m.z - pz) < 0.01 ? jam + DT : 0;
     [px, pz] = [me.m.x, me.m.z];
+    // (or getting nowhere, being jostled up against it: as bot.js)
+    if (Math.hypot(me.m.x - at0[0], me.m.z - at0[1]) > 0.4) at0 = [me.m.x, me.m.z, t];
+    if (t - at0[2] > 1.5) jam = Math.max(jam, 1);
     // (once you're in you go where you're meant to, and swing)
     // (and nobody's left behind: you go back for them, and help them up)
     const lost = w.dir.q && w.dir.q.act !== 'pit' && [...w.players.values()].find((p) => p !== me && p.side === me.side && p.c.down);

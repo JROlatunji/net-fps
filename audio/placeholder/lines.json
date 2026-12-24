@@ -317,6 +317,18 @@
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
+ "swamp1": [
+  "You’re missing the dancing, sat in there! I’ll send some of them in to you.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "swamp2": [
+  "They’re in the airlock! Whoever’s still choosing, hurry up, or everybody’s dead!",
+  "af_heart",
+  1.12,
+  ""
+ ],
  "wave4": [
   "There’s no end to them! Hit a button and get in that airlock!",
   "af_heart",

@@ -1311,8 +1311,8 @@ export class Lab {
     for (const m of this.fits) if (m) m.count = 0;
     const on = new Map();
     for (let n = 0; n < (q?.cs?.length ?? 0); n += 2) on.set(q.cs[n], q.cs[n + 1]);
-    for (const [crowd, i, id, o] of on.size ? this.game.guests ?? [] : []) {
-      const fit = o.kind === DRESSED ? on.get(id) ?? 0 : 0;
+    for (const [crowd, i, id, o] of this.game.guests ?? []) {
+      const fit = o.kind === DRESSED ? o.fit ?? on.get(id) ?? 0 : 0; // (o.fit: a body)
       // (not the ones on the other side: the glass is steamed up, and you have to ask. Nor on the TV)
       if (!fit || this.game.obs || sideOf(o.x) !== sideOf(this.game.camera.position.x)) continue;
       const { bones, boneInverses } = crowd.a.skeleton;

@@ -160,6 +160,7 @@ const TOSS_T = 0.35; // s your arm takes to follow a thrown bottle through
 const ACID_COLORS = ['#eef0a8', '#c9d154', '#a0ad30', '#66731e'];
 const MUSTARD_COLORS = ['#ffe02e', '#ffcc00', '#ffb400', '#f0a000'];
 const FOAM_COLORS = ['#fbf4d8', '#f3e3a1', '#ffffff', '#e9cf78'];
+const LASTING = 5; // times longer a costumed one's body lies there in level 2's second room, so you can see what it had on
 const MAX_CORPSES = 40; // fallen hotdogs playing their death clip
 const PORTRAIT = 0.42; // (the bride or groom over it: a whole person)
 const ICON = 0.26; // the tomato or sparkle over a name, of the name tag's size
@@ -891,12 +892,14 @@ export class Game {
       c.flash = Math.max(0, c.flash - dt * 6);
       const kind = this.dogKinds[c.kind];
       const burst = c.clip && kind?.cast?.clips[c.clip];
-      if (c.t >= CORPSE_TIME || !kind?.cast || (burst && c.from + c.t >= burst.len)) {
+      const life = CORPSE_TIME * (c.fit ? LASTING : 1);
+      if (c.t >= life || !kind?.cast || (burst && c.from + c.t >= burst.len)) {
         this.corpses.splice(n, 1);
         continue;
       }
       if (counts[c.kind] >= kind.max) continue;
-      const sink = Math.max(0, c.t - 1.6) * 1.6;
+      const sink = Math.max(0, c.t - (life - CORPSE_TIME + 1.6)) * 1.6;
+      if (c.fit) this.guests?.push([kind.cast.crowd, counts[c.kind], 0, c]);
       if (burst) {
         // a bomber, gone where it burst: the rest of its Burst (see popBomber)
         this.placeCast(kind, counts[c.kind]++, burst, frameAt(burst, c.from + c.t, false), c.x, c.y, c.z, c.yaw, 0, 0, 0);
@@ -1355,18 +1358,27 @@ export class Game {
     return n + 1;
   }
 
+  // (the oldest goes, but not one you're meant to be looking at)
+  roomForCorpse() {
+    if (this.corpses.length < MAX_CORPSES) return;
+    const n = this.corpses.findIndex((c) => !c.fit);
+    this.corpses.splice(Math.max(0, n), 1);
+  }
+
   // A killed hotdog falls over where it died (the bomber bursts: popBomber)
   dropDog(e) {
     const kind = this.dogKinds[e.kind];
     if (!kind?.cast || kind.cast.spec.burst) return;
     const d = this.dogs.get(e.id);
-    if (this.corpses.length >= MAX_CORPSES) this.corpses.shift();
+    this.roomForCorpse();
     const x = d?.x ?? e.x,
       y = d?.y ?? e.y ?? 0,
       z = d?.z ?? e.z;
     const travel = e.knock ? Math.max(0, rayWall(x, y + 0.55, z, e.dx, 0, e.dz, e.knock) - KINDS[e.kind].radius) : 0;
+    const { cs, r } = this.wardQ ?? {};
     this.corpses.push({
       kind: e.kind,
+      ...(e.kind === DRESSED && r === 1 && cs?.includes(e.id) ? { fit: cs[cs.indexOf(e.id) + 1] } : {}),
       x,
       y,
       z,
@@ -1387,7 +1399,7 @@ export class Game {
     const kind = d ? this.dogKinds[d.kind] : this.dogKinds.find((k) => k?.cast?.spec.burst);
     const spec = kind?.cast?.spec;
     if (!spec?.burst) return;
-    if (this.corpses.length >= MAX_CORPSES) this.corpses.shift();
+    this.roomForCorpse();
     const k = this.dogKinds.indexOf(kind);
     this.corpses.push({
       kind: k,
@@ -2729,6 +2741,7 @@ export class Game {
     this.remap();
     this.giant = d?.giant;
     // a client keeps its gates in step with the host's, so prediction collides the same
+    this.wardQ = d?.q;
     if (d?.q?.sd) layMaze(d.q.sd); // (level 2's maze: before anybody walks into it)
     if (!net.isHost && d?.g) setGates(Object.fromEntries(GATE_NAMES.map((n, i) => [n, d.g[i]])));
     const me = view[net.myId];
@@ -3370,7 +3383,7 @@ export class Game {
     if (d.q && !d.q.o) {
       const q = d.q;
       const s = this.pos.x < GLASS ? 0 : 1;
-      if (q.t === 1) line = this.obs || !q.op[s] ? (q.r ? (q.pk[s] && !this.obs ? 'Hit one more button' : 'Which two costumes did both sides see?') : 'Which costume is on both sides?') : this.pos.z < WARD.z0 - 0.45 + hallOf(q).dz ? 'Waiting for the other side' : 'Everyone into the airlock';
+      if (q.t === 1) line = this.obs || !q.op[s] || (q.r ? !(q.pk[s] & (q.pk[s] - 1)) : !q.pk[s]) ? (q.r ? (q.pk[s] && !this.obs ? 'Hit one more button' : 'Which two costumes did both sides see?') : 'Which costume is on both sides?') : this.pos.z < WARD.z0 - 0.45 + hallOf(q).dz ? 'Waiting for the other side' : 'Everyone into the airlock';
       else if (q.t === 2) line = `Everyone into the airlock • ${q.n} of ${Object.keys(this.net.roster()).length}`;
       else if (q.t === 5) line = this.obs ? '' : q.m[s] < 4 ? 'Remember every costume you see' : 'Waiting for the other side';
       else if (q.t > 2) line = '';
