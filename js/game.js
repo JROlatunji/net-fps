@@ -3296,7 +3296,7 @@ export class Game {
       if (q.t === 0) line = q.z.some(Boolean) || !q.l ? STAGES.lab.objective : `Kill the guests • ${q.l}`;
       else if (q.t === 1) line = q.rd ? 'Hit both buttons together' : q.br >= 0 ? 'Kill the one that’s gone berserk' : q.z.some(Boolean) || this.obs ? 'Find the two that match' : `Kill all but the two that match • ${q.l}`;
       else if (q.t === 2) line = q.sp ? STAGES.lab.objective : q.a ? 'Stand on an arrow' : 'Both teams on the same colour arrow';
-      else line = `Survive the first dance • ${q.sg}`;
+      else line = `Survive the dance • ${q.sg}`;
     }
     if (d.st === 'start')
       line = 'Meet the vendor outside';

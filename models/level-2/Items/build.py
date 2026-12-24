@@ -30,6 +30,9 @@ def quad(w, h, tl, tr, br, bl):
     return Image.fromarray(sample(*p)).resize((w, h), Image.LANCZOS)
 
 
+PULSE = {'Field': (0.10, 90), 'Aura': (0.12, 0)}  # how much bigger they swell, and how far round they turn (the four sets of lines are 90 degrees apart)
+
+
 class Thing:
     def __init__(self, name):
         self.name, self.pts, self.faces, self.uvs, self.mats = name, [], [], [], []
@@ -79,6 +82,9 @@ class Thing:
         bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
         bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        inside = [f for f in bm.faces if f.material_index == 3]
+        if inside:
+            bmesh.ops.reverse_faces(bm, faces=inside)
         bm.to_mesh(me)
         bm.free()
         return me
@@ -88,11 +94,12 @@ class Thing:
         path = os.path.join(HERE, self.name + '.png')
         ImageEnhance.Brightness(self.atlas).enhance(1.12).quantize(200, dither=Image.Dither.NONE).convert('RGB').save(path, optimize=True)
         bpy.ops.wm.read_factory_settings(use_empty=True)
+        bpy.context.scene.render.fps = 24
         img = bpy.data.images.load(path)
         img.pack()
         mats = []
-        for glow in (False, True):
-            mat = bpy.data.materials.new(self.name + ('.glow' if glow else ''))
+        for glow in (0, 1, 2, 3):  # (2: see-through as well, for what's only light. 3: and only its far side, so it's behind the thing and not over it)
+            mat = bpy.data.materials.new(self.name + ('', '.glow', '.light', '.halo')[glow])
             mat.use_nodes = True
             nt = mat.node_tree
             bs = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED')
@@ -104,13 +111,31 @@ class Thing:
                 nt.links.new(tex.outputs['Color'], bs.inputs['Emission Color'])
                 bs.inputs['Emission Strength'].default_value = 1
             bs.inputs['Roughness'].default_value = 1
+            if glow >= 2:
+                bs.inputs['Alpha'].default_value = 0.22
+                mat.surface_render_method = 'BLENDED'
+                mat.use_backface_culling = True
             mats.append(mat)
         for n, a, b in parts:
             me = self.mesh(a, b)
             for m in mats:
                 me.materials.append(m)
-            bpy.context.scene.collection.objects.link(bpy.data.objects.new(n, me))
-        bpy.ops.export_scene.gltf(filepath=os.path.join(HERE, '..', self.name + '.glb'), export_format='GLB', export_yup=True, export_animations=False)
+            ob = bpy.data.objects.new(n, me)
+            bpy.context.scene.collection.objects.link(ob)
+            if n in PULSE:  # (it's alive: it swells and sinks, once a second and a half, in a clip called Glow)
+                act = bpy.data.actions.new('Glow')
+                ob.animation_data_create()
+                ob.animation_data.action = act
+                for f in range(0, 37, 6):
+                    k = 1 + PULSE[n][0] * (0.5 - 0.5 * cos(2 * pi * f / 36))
+                    ob.scale = (k,) * 3
+                    ob.keyframe_insert('scale', frame=f)
+                    ob.rotation_euler = (0, math.radians(PULSE[n][1]) * f / 36, 0)
+                    ob.keyframe_insert('rotation_euler', frame=f)
+                for c in act.layers[0].strips[0].channelbags[0].fcurves:
+                    for q in c.keyframe_points:
+                        q.interpolation = 'LINEAR'
+        bpy.ops.export_scene.gltf(filepath=os.path.join(HERE, '..', self.name + '.glb'), export_format='GLB', export_yup=True, export_animations=True, export_force_sampling=True, export_animation_mode='ACTIONS')
         print(self.name, 'TRIS', sum(len(f) - 2 for f in self.faces))
 
 
@@ -124,7 +149,7 @@ m.atlas.paste(quad(64, 24, (196, 610), (240, 590), (240, 800), (196, 790)), (0, 
 m.atlas.paste(quad(24, 32, (425, 440), (475, 445), (475, 565), (430, 565)), (64, 40))
 m.atlas.paste(quad(24, 32, (430, 795), (478, 795), (478, 905), (432, 905)), (88, 40))
 hexs = m.flat((186, 190, 194), 0, 72)
-field = m.flat((196, 112, 255), 8, 72)
+field = m.flat((190, 84, 255), 8, 72)
 R, Ri, D, n = 0.060, 0.0330, 0.0145, 16
 sq = lambda x, y, w, h, i, j: ((x + w * i) / 128, 1 - (y + h * j) / 128)
 for k in range(n):
@@ -152,12 +177,16 @@ for up, x0 in ((1, 64), (-1, 88)):
     for x in (-w, w):
         m.face([(x, -y, zo), (x, y, zo), (x, y, zi), (x, -y, zi)], q)
 body = len(m.faces)
-# its field: loops through the middle and back round the outside
-for a in (0.75, 2.4, 3.9, 5.55):
-    c = V((sin(a), 0, cos(a)))
-    mid_, half = (R + Ri) / 2, 0.030
-    way = [c * (mid_ + half * cos(t)) + V((0, 0.034 * sin(t), 0)) for t in [2 * pi * k / 10 for k in range(11)]]
-    m.tube(way, 0.0009, 3, field, 1, shut=False)
+# its field: purple lines, through the middle and back round the outside, a big one and a small one at each corner
+for q in range(4):
+    c = V((sin(pi / 4 + q * pi / 2), 0, cos(pi / 4 + q * pi / 2)))
+    s = V((cos(pi / 4 + q * pi / 2), 0, -sin(pi / 4 + q * pi / 2)))
+    # (leaning over, as he's drawn them, or from the front they're only a line)
+    for out, deep, thick, lean in ((0.040, 0.044, 0.0019, 0.95), (0.030, 0.040, 0.0014, -0.85)):
+        mid_ = 0.050 + out * 0.42
+        way = [c * (mid_ + out * cos(t)) + (V((0, cos(lean), 0)) + s * sin(lean)) * deep * sin(t) for t in [2 * pi * k / 12 for k in range(13)]]
+        m.tube(way, thick, 3, field, 1, shut=False)
+        m.tube(way, thick * 3.2, 4, field, 2, shut=False)
 m.save([('Magnet', 0, body), ('Field', body, None)])
 
 # ================= the power supply: 25 cm wide ===============================================================================
@@ -199,4 +228,27 @@ for way in ([(-W, -0.028, -0.055), (-W - 0.020, -0.034, -0.062), (-W - 0.028, -0
     p.tube(way, 0.0068, 4, black)
     d = (V(way[-1]) - V(way[-2])).normalized()
     p.tube([way[-1], V(way[-1]) + d * 0.016 + V((0, -0.004, 0))], [0.003, 0.0008], 3, copper)
-p.save([('PowerSupply', 0, None)])
+body = len(p.faces)
+# its glow: yellow, all round it, thinner further out
+gold = p.flat((255, 196, 24), 32, 96)
+for k in range(5):
+    g = 0.018 + 0.021 * k
+    rows = []
+    for v in range(1, 6):
+        a = pi * v / 6
+        row = []
+        for u in range(10):
+            b = 2 * pi * (u + 0.5) / 10
+            # (a box's shape near the box, rounder the further out it is)
+            sq_ = lambda t, e: math.copysign(abs(t) ** e, t)
+            e = 0.45 + 0.12 * k
+            row.append(((W + g) * sq_(sin(b), e) * sin(a) ** e, (Dp + g + 0.012) * sq_(cos(b), e) * sin(a) ** e, 0.012 + (H + 0.018 + g) * sq_(cos(a), e)))
+        rows.append(row)
+    for top, z in ((rows[0], 1), (rows[-1], -1)):
+        t = (0, 0, 0.012 + z * (H + 0.018 + g))
+        for u in range(10):
+            p.face([top[u], top[(u + 1) % 10], t], gold, 3)
+    for a, b in zip(rows, rows[1:]):
+        for u in range(10):
+            p.face([a[u], a[(u + 1) % 10], b[(u + 1) % 10], b[u]], gold, 3)
+p.save([('PowerSupply', 0, body), ('Aura', body, None)])

@@ -48,20 +48,20 @@ He talks to you through the **speakerphones** on the walls, so his voice is thin
 
 | Where | When | What he says |
 |---|---|---|
-| **Arrival** | You step off the train | “Jamal? Is that you? It’s Dr Quench. You probably don’t remember me.” |
-| | Once Grace has asked who that is | “You’re wearing a suit. It’s today, isn’t it? The wedding.” |
+| **Arrival** | You step off the train | “Jamal? It’s Dr Quench. I didn’t think I’d see you today.” |
+| | Once Grace has asked who that is | “I’ve had your wedding on my calendar for months.” |
 | | Once she's asked if he was invited | “I kept checking the post, but my invitation never came. So I’m getting married today as well.” |
 | | Last of all, and then the Interns come for you | “Remember your interns, Jamal? They remember you. I’ve changed them for the better.” |
-| **The front doors open** | He's said all that, **and** the Interns outside are dead. They're shut till he's finished | “You’d better come in. Half of you through each door, like a proper wedding.” |
+| **The front doors open** | He's said all that, **and** the Interns outside are dead. They're shut till he's finished | “You can come to mine, if you like. Half of you through each door, like a proper wedding.” |
 | **1. Quarantine** | The front doors shut behind you, both sides even | “Go on in, then. It’s only the interns in there. Nobody else came.” |
-| | The first couple | “Two of them have fallen in love, Jamal, and the glass came down between them. They don’t care about you. They only want each other.” |
+| | The first couple | “Two of them have fallen in love, Jamal, but they’re on opposite sides of the glass. They don’t care about you. They only want each other.” |
 | | They're together | “Look at them. There are more in the other rooms, if you’d bring them round. You both have to stand on the same arrow.” |
-| | The first dance | “Everybody’s got somebody now. Apart from me. I’ll put the glass up, and we can have the first dance.” |
-| | The song ends | “That’s the end of the song. You’d better go, Jamal.” |
+| | The dance | “That’s all three couples. I’ll put the glass up, so they can have a dance.” |
+| | The song ends | “That’s the end of the song. Come on through, Jamal.” |
 | **2. The chemistry lab** | Both teams walk in | “I’d already bought a suit, Jamal. I’d booked the day off. And then I didn’t have anywhere to go. So I had to plan my own wedding.” |
-| **3. The operating theatre** | The lamps come on | “I did it all by myself. The flowers, the music, who sits next to who. I sent out the invitations and nobody came. So I asked the interns.” |
-| **4. The high voltage lab** | Just before the lights go out | “I’ve been practising the first dance. In here, when everyone’s gone home. I count the steps out loud, so it feels like somebody’s with me.” |
-| **5. The reactor hall** | You see the bride | “You came. I saved you seats at the front. This is my bride. I had to make her as well.” |
+| **3. The operating theatre** | The lamps come on | “I did it all by myself. The flowers, the music, who sits next to who. I asked everyone who still works here, and nobody came. So I asked the interns.” |
+| **4. The high voltage lab** | Just before the lights go out | “I’ve been practising the first dance. In here, when everyone’s gone home. I count the steps out loud, so I don’t lose my place.” |
+| **5. The reactor hall** | You see the bride | “I saved you seats at the front. This is my bride. I had to make her myself.” |
 | **5. The first round** | He looks at you, and pulls the lever | “You’re not here for me, are you? You’re only here for the magnet.” |
 | **5. The second round** | She gets back up | “Please stop hurting her. I’ve only got the one day.” |
 | **5. The third round** | You’ve got the ring, and the lights blow | “That was her ring! You’ve already got somebody, Jamal. Why do you have to take mine?” |
@@ -70,15 +70,32 @@ He talks to you through the **speakerphones** on the walls, so his voice is thin
 
 **How it plays:** the horde holds back until he's finished, so people can hear him. Subtitles show the whole time, because a party's loud. The little red light on the speakerphone comes on when he's talking. If you restart a room, he doesn't say it again.
 
+### What everybody knows, so nobody contradicts it
+
+Check a new line against this before it goes in.
+
+| | |
+|---|---|
+| **Dr Quench and Jamal** | They worked together. Both remember it |
+| **Dr Quench knows** | When Jamal's wedding is: tonight. He's known for months. He wasn't invited, so he picked the same day for his own. He didn't expect to see Jamal |
+| **He doesn't know** | Why Jamal's there. He thinks it might be for him, till the first round with the bride |
+| **He's getting married today** | So he never says he's got nobody, or that everybody has somebody except him |
+| **His guests** | He asked everyone who still works there, and nobody came. So it's the interns, who used to be Jamal's. He asks Jamal in once he's there |
+| **His bride** | He talks about getting married, never about what she is, till you see her |
+| **Grace** | Has never heard of Dr Quench, so she asks who he is before she asks if Jamal invited him |
+| **Jamal** | Knows who he is, and that he didn't invite him |
+
 ## Everyone else
 
 > **Grace, as you arrive:** “We need a space magnet to rescue our cake in orbit. Pick one up from your old workplace, then get to the rocket!” (In the game. She hasn't mentioned the power supply yet: that has to come up before the bride.)
 
 > **As you arrive,** in between Dr Quench's lines, so everyone knows who he is before he lets you in:
 >
-> **Grace:** “Who’s Dr Quench?” · **Jamal:** “I used to work with him.” · **Grace:** “Did we invite him?” · **Jamal:** “No.”
+> **Grace:** “Who’s Dr Quench?” · **Jamal:** “I used to work with him.” · **Grace:** “Did you invite him?” · **Jamal:** “No.”
 
 > **Grace, when she sees the bride:** “Is that our magnet on her finger?”
+
+> **Grace, once you've got the ring:** “That magnet’s no good without its power supply! It’s in her chest!” 🔸 (Nobody had mentioned the power supply before you had to take it.)
 
 > **Grace, after lift-off:** “We should have invited him.”
 
@@ -113,6 +130,8 @@ You come out of the subway in front of the wrecked building, with the rocket sta
 
 ### 1. Quarantine: the Carousel
 
+> **Being replaced (Dec 25).** The Groom: “There is no need for coordination at all because you just wildly kill everything.” The plan for what comes instead is [quarantine-plan.md](quarantine-plan.md), waiting for his say-so. Below is what's in the game now.
+
 Built, to raid-encounter standard (the Groom, Dec 25: "until this plan is destiny 2 raid encounter quality then build it then push it"). Rules in `js/ward.js`, drawn by `js/carousel.js`, laid out in `js/level2.js`.
 
 ![The hall, and what you're looking for](images/level-2/quarantine/carousel.png)
@@ -128,7 +147,7 @@ Built, to raid-encounter standard (the Groom, Dec 25: "until this plan is destin
 | **Round go the rooms** | Both teams stand on the same colour arrow. You choose which way | `&cp=13` |
 | **Couple two** | The cold store and the cloakroom: one side's in the dark, and every costume has two parts | |
 | **Round again, couple three** | The greenhouse and the kitchen: gas on one side, fire on the other | |
-| **The first dance** | The glass goes up. Both teams together, with everyone who's got nobody to dance with, till the song's over | `&cp=14` |
+| **The dance** | The glass goes up. Both teams together, with everyone who's got nobody to dance with, till the song's over | `&cp=14` |
 
 **Finding a couple.** Exactly one costume is on both sides of the glass. No screen says which: you shout what you can see. Kill everybody else, and the two of them wait either side of the heart. **Both teams hit their buttons within about a second of each other,** and through they go. They stay and dance.
 
