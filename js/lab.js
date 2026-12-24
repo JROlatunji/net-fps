@@ -200,7 +200,7 @@ const QUENCH = {
   betrayed: [62, 77, 45, 66, 63], ecstatic: [62, 78, 42, 72, 59], exhausted: [64, 78, 45, 68, 62], sorry: [63, 77, 46, 70, 63],
 };
 const IDLE = ['despair', 'lonely', 'exhausted', 'sorry', 'despair', 'pleading']; // nobody's doing anything to him
-const HEARS = { lab1: 'lonely', lab3: 'lonely', lab4: 'pleading', lab6: 'betrayed', lab7: 'despair' }; // the others talking about him
+const HEARS = { lab1: 'lonely', lab3: 'lonely', lab4: 'pleading', lab6: 'betrayed', lab7: 'despair', lab10: 'laughing' }; // the others talking about him
 const TAKES = { together: 'betrayed', mad: 'laughing', down: 'laughing', wipe: 'ecstatic', turn: 'sinister', spin: 'dreaming', glass: 'sorry', labdoor: 'dreaming' };
 const _bone = new THREE.Matrix4();
 const _bind = new THREE.Matrix4();

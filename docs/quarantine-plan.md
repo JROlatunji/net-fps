@@ -30,7 +30,7 @@ A round hall, with the glass across the middle on a pivot, like a revolving door
 
 ![A round](images/level-2/quarantine/plan-2-round.png)
 
-**Two of the guests weren't invited, one on each side.** He's strict about that, and won't start till they've gone. Your photo shows the one on their side. Theirs shows the one on yours. Both have to go within a couple of seconds of each other.
+**Two of the guests laughed at Dr Quench when he asked them, one on each side.** He wants them out, and the doors stay shut till they've gone. Your photo shows the one on their side. Theirs shows the one on yours. Both have to go within a couple of seconds of each other.
 
 - **Nobody attacks you while you're working it out.** They're sat at a wedding.
 - **Hit anybody else and it's a fight.** A swing that catches two people is a wrong one, so wild swinging loses straight away. Three wrong ones and everybody gets up, and that room starts again.
@@ -44,9 +44,9 @@ Between rooms you push the door round, and that's when they come at you: pushing
 
 ## What they say (drafts, checked against [what everybody knows](level-2.md))
 
-> **Dr Quench:** “I didn’t invite everyone in there, Jamal. There’s one on each side who shouldn’t have come. I can’t start till they’ve gone.”
+> **Dr Quench:** “Two of them laughed when I asked them, Jamal, one on each side. I don’t want them at my wedding any more. I’m not starting till they’ve gone.”
 
-> **Grace:** “Their photo’s on your side! Tell them who it is, and both hit yours on three!”
+> **Grace:** “He won’t open the doors till those two are gone! You’ve got a photo of theirs, so tell them who it is, and both hit yours on three!”
 
 ## How we'll know it works, before anybody has to play it
 

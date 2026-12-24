@@ -88,34 +88,35 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   lab1: ['Grace', 'We need a space magnet to rescue our cake in orbit. Pick one up from your old workplace, then get to the rocket!', 'determined'],
   // Dr Quench, over the speakerphone: who he is, and why he's getting married, ALL of it before the doors open
   // (the Groom, Dec 24: he can't bring you in before he's introduced himself)
-  lab2: ['Dr Quench', 'Jamal? It’s Dr Quench. I didn’t think I’d see you today.', 'lonely'],
+  lab2: ['Dr Quench', 'Jamal! It’s Dr Quench. I was hoping you’d come.', 'dreaming'],
   lab3: ['Grace', 'Who’s Dr Quench?', 'calm'],
   lab4: ['Jamal', 'I used to work with him.'],
   lab5: ['Dr Quench', 'I’ve had your wedding on my calendar for months.', 'betrayed'],
   lab6: ['Grace', 'Did you invite him?', 'shocked'],
   lab7: ['Jamal', 'No.'],
-  lab8: ['Dr Quench', 'I kept checking the post, but my invitation never came. So I’m getting married today as well.', 'despair'],
+  lab8: ['Dr Quench', 'I kept checking the post, but my invitation never came. So I’m having my own wedding today.', 'despair'],
   // the way in: two airlocks, and he'll only let you through if the sides are even (the Groom, Dec 24)
-  lab9: ['Dr Quench', 'Remember your interns, Jamal? They remember you. I’ve changed them for the better.', 'sinister'], // and that's when they come for you
-  lock1: ['Dr Quench', 'You can come to mine, if you like. Half of you through each door, like a proper wedding.', 'sorry'], // the Interns outside are dead; the doors open once he's said it
-  lock2: ['Dr Quench', 'No, the sides aren’t even. Somebody has to swap over. Please, I did a seating plan.', 'pleading'], // you're all in, and they're not
+  lab9: ['Dr Quench', 'Everyone here was too busy to come, so I killed them. Remember your interns, Jamal? They remember you. I’ve changed them for the better.', 'sinister'], // and that's when they come for you
+  lab10: ['Grace', 'He’s killed everyone who works there?! Get inside and stop him, whatever he’s up to, or we’ll never get that magnet!', 'shocked'], // (the Groom, Dec 25)
+  lock1: ['Dr Quench', 'You didn’t want me at your wedding, Jamal, but you’re coming to mine. Half of you through each door.', 'sinister'], // the Interns outside are dead; the doors open once he's said it
+  lock2: ['Dr Quench', 'No, the sides aren’t even! Somebody has to swap over. I did a seating plan!', 'furious'], // you're all in, and they're not
   lock3: ['Dr Quench', 'It’s still not even. The doors won’t shut till it is. I can wait. I’m used to waiting.', 'exhausted'], // and again
-  lock4: ['Dr Quench', 'There’s still somebody outside. I know what that’s like. Let them come in.', 'sorry'], // some of you are in, and not the rest
+  lock4: ['Dr Quench', 'There’s still somebody outside. I know what that’s like. Bring them in.', 'betrayed'], // some of you are in, and not the rest
   // the front doors shut behind you, both sides even
-  ward7: ['Dr Quench', 'Go on in, then. It’s only the interns in there. Nobody else came.', 'lonely'], // and the inner doors open
+  ward7: ['Dr Quench', 'Go on in, Jamal. Your interns have been waiting for you.', 'sinister'], // and the inner doors open
   // the couples (js/ward.js). Why any of it: they're in love, and the glass is in the way
   pair1: ['Dr Quench', 'Two of them have fallen in love, Jamal, but they’re on opposite sides of the glass. They don’t care about you. They only want each other.', 'lonely'],
   pair2: ['Grace', 'They’re in matching outfits, one on each side! Shout what you can see, find the match, and kill everybody else!', 'determined'],
   pair3: ['Grace', 'That’s just the two of them left! Count it down, and hit both buttons together!', 'determined'],
   heart1: ['Grace', 'You killed its other half! Look out, it’s gone berserk!', 'panicked'], // (one of the couple)
-  turn1: ['Dr Quench', 'Look at them. There are more in the other rooms, if you’d bring them round. You both have to stand on the same arrow.', 'dreaming'], // the first two are together
+  turn1: ['Dr Quench', 'Look at them. There are more in the other rooms. Bring them round for me. You both have to stand on the same arrow.', 'dreaming'], // the first two are together
   turn2: ['Dr Quench', 'That’s two couples. There’s one more, Jamal. Bring the rooms round again.', 'sorry'],
   curedark: ['Grace', 'They can’t see a thing over there! Somebody stand on the light switch!', 'panicked'], // (only the side that can do something about it)
   curegas: ['Grace', 'There’s gas on their side! Somebody stand on the fan!', 'panicked'],
   curefire: ['Grace', 'They’re on fire over there! Somebody stand on the sprinkler!', 'panicked'],
   dance1: ['Dr Quench', 'That’s all three couples. I’ll put the glass up, so they can have a dance.', 'dreaming'],
   dance2: ['Grace', 'The rest of them haven’t got anybody to dance with! Stick together till the song’s over!', 'panicked'],
-  dance3: ['Dr Quench', 'That’s the end of the song. Come on through, Jamal.', 'lonely'], // and the way out opens
+  dance3: ['Dr Quench', 'That’s the end of the song. Come on through, Jamal. I’m not finished with you.', 'sinister'], // and the way out opens
   // Canal St
   canal1: ['Grace', 'Push the cake along Canal Street. Watch the market roof.', 'determined'],
   roof1: ['Grace', 'What was that noise?! A giant on the market roof. Take him down!', 'shocked'],

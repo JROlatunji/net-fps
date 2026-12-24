@@ -290,7 +290,7 @@ const STILL = {
   massYellow: (w) => soaked(w, 2) && phased(MASS.CHASE, MASS.HUNGRY)(w),
   massThrow: (w) => pooled(w, 'acid') && !pooled(w, 'mustard'),
   massBack: (w) => Boolean(w.horde.mass?.back),
-  lock1: (w) => w.dir.stage === 'lab', lock2: odd, lock3: odd, lock4: (w) => (w.dir.lock?.[0] ?? 0) + (w.dir.lock?.[1] ?? 0) < (w.dir.lock?.[2] ?? 0), ward7: () => true, pair1: () => true, pair2: () => true, pair3: (w) => Boolean(w.dir.q?.ready), turn1: (w) => w.dir.q?.act === 'turn', turn2: (w) => w.dir.q?.act === 'turn', dance1: () => true, dance2: () => true, dance3: () => true, lab2: () => true, lab3: () => true, lab4: () => true, lab5: () => true, lab6: () => true, lab7: () => true, lab8: () => true, lab9: () => true,
+  lock1: (w) => w.dir.stage === 'lab', lock2: odd, lock3: odd, lock4: (w) => (w.dir.lock?.[0] ?? 0) + (w.dir.lock?.[1] ?? 0) < (w.dir.lock?.[2] ?? 0), ward7: () => true, pair1: () => true, pair2: () => true, pair3: (w) => Boolean(w.dir.q?.ready), turn1: (w) => w.dir.q?.act === 'turn', turn2: (w) => w.dir.q?.act === 'turn', dance1: () => true, dance2: () => true, dance3: () => true, lab2: () => true, lab3: () => true, lab4: () => true, lab5: () => true, lab6: () => true, lab7: () => true, lab8: () => true, lab9: () => true, lab10: () => true,
   space2: (w) => w.dir.go === undefined, space3: upTop, space4: upTop, space5: upTop, space6: (w) => w.dir.go === undefined, space7: (w) => w.dir.go === undefined,
   massRally: phased(MASS.BRAWL), massEyes: phased(MASS.BRAWL), massTrick: phased(MASS.BRAWL),
   massHungry: phased(MASS.HUNGRY), massLow: () => true, massAlone: () => true,
@@ -807,6 +807,7 @@ export function stepDirector(world, dt) {
 const near = (p, at, r, dy = 1.5) => Math.hypot(p.m.x - at.x, p.m.z - at.z) <= r && Math.abs(p.m.y - at.y) <= dy;
 
 // Level 2's Interns, all at once: one of them shrieks, and they come
+const STORY = ['lab2', 'lab3', 'lab4', 'lab5', 'lab6', 'lab7', 'lab8', 'lab9', 'lab10']; // Dr Quench, before he lets you in
 function setOff(w) {
   const h = w.horde;
   if (w.dir.stage !== 'lab' || w.dir.loose) return;
@@ -833,10 +834,15 @@ const STAGE_STEP = {
       for (const [x, z, y] of WANDER.slice(0, n)) spawnHotdog(w.horde, INTERN, { kind: 'walk', x, y, z, spread: 0.6 }, false, w.rand);
     }
     if (d.t > 1.5) tell(w, 'lab1');
-    if (d.t > 2) for (const id of ['lab2', 'lab3', 'lab4', 'lab5', 'lab6', 'lab7', 'lab8', 'lab9']) tell(w, id);
+    // (one at a time, each once the last is being said: a line kept waiting 25 s is dropped, see talk)
+    if (d.t > 2 && !d.lines.some((l) => STORY.includes(l.id))) {
+      const next = STORY.find((id) => !d.told.has(id));
+      if (next) tell(w, next);
+    }
     // The Interns leave you alone till he's said his piece (the Groom, Dec 23; horde.js
     // calm), or till somebody hits one (onEvent)
-    if (d.talking?.id === 'lab9' && w.time >= d.talkTill) setOff(w);
+    // (Grace answers him the moment he's done: they come while she does)
+    if (!d.loose && ((d.talking?.id === 'lab9' && w.time >= d.talkTill) || d.talking?.id === 'lab10')) setOff(w);
     // then the two front doors, and an even split (ward.js)
     if (sortTeams(w, d, dt, { once, say, talking })) enter(w, 'ward');
   },

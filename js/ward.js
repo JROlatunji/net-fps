@@ -51,7 +51,7 @@ export function sortTeams(w, d, dt, { once, say, talking }) {
   d.lock = [...count, all.length];
   if (d.loose) d.looseT = (d.looseT ?? 0) + dt;
   // (shut till Dr Quench has said all he's got to say, the Interns are dead, and he's asked you in)
-  if (!d.unlocked && d.told.has('lab9') && !d.asked && !talking(w) && d.loose && (!w.horde.alive || d.looseT > LOCK.clear)) {
+  if (!d.unlocked && d.told.has('lab10') && !d.asked && !talking(w) && d.loose && (!w.horde.alive || d.looseT > LOCK.clear)) {
     d.asked = true;
     once(w, 'lock1');
   } else if (!d.unlocked && d.asked && !talking(w)) {

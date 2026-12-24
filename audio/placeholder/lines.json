@@ -156,7 +156,7 @@
   ""
  ],
  "lab2": [
-  "Jamal? It’s Dr Quench. I didn’t think I’d see you today.",
+  "Jamal! It’s Dr Quench. I was hoping you’d come.",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
@@ -192,25 +192,31 @@
   ""
  ],
  "lab8": [
-  "I kept checking the post, but my invitation never came. So I’m getting married today as well.",
+  "I kept checking the post, but my invitation never came. So I’m having my own wedding today.",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
  "lab9": [
-  "Remember your interns, Jamal? They remember you. I’ve changed them for the better.",
+  "Everyone here was too busy to come, so I killed them. Remember your interns, Jamal? They remember you. I’ve changed them for the better.",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
+ "lab10": [
+  "He’s killed everyone who works there?! Get inside and stop him, whatever he’s up to, or we’ll never get that magnet!",
+  "af_heart",
+  1.12,
+  ""
+ ],
  "lock1": [
-  "You can come to mine, if you like. Half of you through each door, like a proper wedding.",
+  "You didn’t want me at your wedding, Jamal, but you’re coming to mine. Half of you through each door.",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
  "lock2": [
-  "No, the sides aren’t even. Somebody has to swap over. Please, I did a seating plan.",
+  "No, the sides aren’t even! Somebody has to swap over. I did a seating plan!",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
@@ -222,13 +228,13 @@
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
  "lock4": [
-  "There’s still somebody outside. I know what that’s like. Let them come in.",
+  "There’s still somebody outside. I know what that’s like. Bring them in.",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
  "ward7": [
-  "Go on in, then. It’s only the interns in there. Nobody else came.",
+  "Go on in, Jamal. Your interns have been waiting for you.",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
@@ -258,7 +264,7 @@
   ""
  ],
  "turn1": [
-  "Look at them. There are more in the other rooms, if you’d bring them round. You both have to stand on the same arrow.",
+  "Look at them. There are more in the other rooms. Bring them round for me. You both have to stand on the same arrow.",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
@@ -300,7 +306,7 @@
   ""
  ],
  "dance3": [
-  "That’s the end of the song. Come on through, Jamal.",
+  "That’s the end of the song. Come on through, Jamal. I’m not finished with you.",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"

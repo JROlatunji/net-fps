@@ -36,7 +36,7 @@ if (!only || only === 'rules') {
     w.horde.on.fill(0);
     w.horde.alive = 0;
     w.dir.met = true;
-    for (const id of ['lab1', 'lab2', 'lab3', 'lab4', 'lab5', 'lab6', 'lab7', 'lab8', 'lab9']) w.dir.told.add(id);
+    for (const id of ['lab1', 'lab2', 'lab3', 'lab4', 'lab5', 'lab6', 'lab7', 'lab8', 'lab9', 'lab10']) w.dir.told.add(id);
     assert(ticks(w, 12, () => w.dir.unlocked), 'he asks you in');
     ticks(w, 0.1);
     assert.equal(w.gates.labA + w.gates.labB, 0, 'both open');

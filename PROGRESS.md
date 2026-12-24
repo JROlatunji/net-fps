@@ -56,6 +56,7 @@ host runs, with one player.
 - Dec 25: **the bride, the magnet and the power supply are modelled** in Blender from his concepts (`models/level-2/Bride/`, `models/level-2/Items/`; how to put them on her and when her hits land: `models/level-2/README.md`). 42 bones, 9 clips. NOT in the game yet, on purpose: she's for the reactor hall, and a surprise. The concoction: he said ignore it.
 - Dec 25: he played the Carousel: “truly the worst”, no need to talk, doesn't feel like spinning, wants the pews back. **New plan, waiting for his yes: `docs/quarantine-plan.md`. Don't build past its first room till he's played that.** Any new encounter must be impossible for a team that doesn't talk: test that.
 - Dec 25: Dr Quench's lines rewritten so nothing contradicts; the facts are in `docs/level-2.md`, “What everybody knows”.
+- Dec 25: **the story changed (the Groom):** Dr Quench KILLED and mutated everyone at the institute, for guests at his own wedding and for revenge on Jamal. Grace sends you in to stop him and get the magnet. Lines rewritten to match; facts in `docs/level-2.md`, “What everybody knows”.
 - NEXT (the Groom): get Quarantine right, then the rest, room by room: `docs/level-2.md`. Space is Level 3. (Building a new cake on Canal Street is dropped: they go and get this one back.)
 - [ ] Milestone 3: host + 15 players, horde in snapshots, 16-browser test.
 - [ ] Then: confirm order (phone controls, selfies/classes, other levels).

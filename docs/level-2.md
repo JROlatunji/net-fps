@@ -32,7 +32,7 @@ What he's asked for or agreed to is stated plainly. **Everything marked 🔸 is 
 
 **What's happened.** The place has been wrecked from the inside, and it's full of monsters.
 
-**Who did it.** Dr Quench worked with Jamal. He found out about the wedding, waited for his invitation, and it never came. So he was left to plan one of his own. He had no guests, so he used the interns: Jamal's old ones, changed “for the better”. He had no bride, so he made one of those.
+**Who did it.** Dr Quench worked with Jamal. He found out about the wedding, waited for his invitation, and it never came. So he killed everyone at the institute and mutated them, to be the guests at a wedding of his own, and to get his own back on Jamal. The interns were Jamal's. He had no bride, so he made one of those.
 
 **What he used.** The magnet is her wedding ring. The power supply is her heart.
 
@@ -42,26 +42,27 @@ What he's asked for or agreed to is stated plainly. **Everything marked 🔸 is 
 
 ## Dr Quench
 
-He talks to you through the **speakerphones** on the walls, so his voice is thin and crackly until you meet him. He's crying, he means every word, and he's never sarcastic. He doesn't threaten you. **It has to be possible to feel sorry for him.**
+He talks to you through the **speakerphones** on the walls, so his voice is thin and crackly until you meet him. He's crying, he means every word, and he's never sarcastic. **He's a murderer, and he wants revenge** (the Groom, Dec 25): he isn't polite about letting you in, he wants you there. He's still hurt, and that's what makes it worse.
 
 **Every stage starts with him.** 🔸 The words are a first go:
 
 | Where | When | What he says |
 |---|---|---|
-| **Arrival** | You step off the train | “Jamal? It’s Dr Quench. I didn’t think I’d see you today.” |
+| **Arrival** | You step off the train | “Jamal! It’s Dr Quench. I was hoping you’d come.” |
 | | Once Grace has asked who that is | “I’ve had your wedding on my calendar for months.” |
-| | Once she's asked if he was invited | “I kept checking the post, but my invitation never came. So I’m getting married today as well.” |
-| | Last of all, and then the Interns come for you | “Remember your interns, Jamal? They remember you. I’ve changed them for the better.” |
-| **The front doors open** | He's said all that, **and** the Interns outside are dead. They're shut till he's finished | “You can come to mine, if you like. Half of you through each door, like a proper wedding.” |
-| **1. Quarantine** | The front doors shut behind you, both sides even | “Go on in, then. It’s only the interns in there. Nobody else came.” |
+| | Once she's asked if he was invited | “I kept checking the post, but my invitation never came. So I’m having my own wedding today.” |
+| | Last of all, and then the Interns come for you | “Everyone here was too busy to come, so I killed them. Remember your interns, Jamal? They remember you. I’ve changed them for the better.” |
+| | And Grace, as they do | **Grace:** “He’s killed everyone who works there?! Get inside and stop him, whatever he’s up to, or we’ll never get that magnet!” |
+| **The front doors open** | He's said all that, **and** the Interns outside are dead. They're shut till he's finished | “You didn’t want me at your wedding, Jamal, but you’re coming to mine. Half of you through each door.” |
+| **1. Quarantine** | The front doors shut behind you, both sides even | “Go on in, Jamal. Your interns have been waiting for you.” |
 | | The first couple | “Two of them have fallen in love, Jamal, but they’re on opposite sides of the glass. They don’t care about you. They only want each other.” |
-| | They're together | “Look at them. There are more in the other rooms, if you’d bring them round. You both have to stand on the same arrow.” |
+| | They're together | “Look at them. There are more in the other rooms. Bring them round for me. You both have to stand on the same arrow.” |
 | | The dance | “That’s all three couples. I’ll put the glass up, so they can have a dance.” |
-| | The song ends | “That’s the end of the song. Come on through, Jamal.” |
+| | The song ends | “That’s the end of the song. Come on through, Jamal. I’m not finished with you.” |
 | **2. The chemistry lab** | Both teams walk in | “I’d already bought a suit, Jamal. I’d booked the day off. And then I didn’t have anywhere to go. So I had to plan my own wedding.” |
-| **3. The operating theatre** | The lamps come on | “I did it all by myself. The flowers, the music, who sits next to who. I asked everyone who still works here, and nobody came. So I asked the interns.” |
-| **4. The high voltage lab** | Just before the lights go out | “I’ve been practising the first dance. In here, when everyone’s gone home. I count the steps out loud, so I don’t lose my place.” |
-| **5. The reactor hall** | You see the bride | “I saved you seats at the front. This is my bride. I had to make her myself.” |
+| **3. The operating theatre** | The lamps come on | “I did it all by myself. The flowers, the music, who sits next to who. I brought everyone in here one at a time. They’re not too busy now.” |
+| **4. The high voltage lab** | Just before the lights go out | “I’ve been practising the first dance. In here, every night, after I’d killed them all. I count the steps out loud, so I don’t lose my place.” |
+| **5. The reactor hall** | You see the bride | “I saved you seats at the front, so you won’t miss anything. This is my bride. I had to make her myself.” |
 | **5. The first round** | He looks at you, and pulls the lever | “You’re not here for me, are you? You’re only here for the magnet.” |
 | **5. The second round** | She gets back up | “Please stop hurting her. I’ve only got the one day.” |
 | **5. The third round** | You’ve got the ring, and the lights blow | “That was her ring! You’ve already got somebody, Jamal. Why do you have to take mine?” |
@@ -77,12 +78,12 @@ Check a new line against this before it goes in.
 | | |
 |---|---|
 | **Dr Quench and Jamal** | They worked together. Both remember it |
-| **Dr Quench knows** | When Jamal's wedding is: tonight. He's known for months. He wasn't invited, so he picked the same day for his own. He didn't expect to see Jamal |
-| **He doesn't know** | Why Jamal's there. He thinks it might be for him, till the first round with the bride |
+| **Dr Quench knows** | When Jamal's wedding is: tonight. He's known for months. He wasn't invited, so he picked the same day for his own. He was hoping Jamal would turn up |
+| **He doesn't know** | Why Jamal's there. He thinks it's because of him, till the first round with the bride |
 | **He's getting married today** | So he never says he's got nobody, or that everybody has somebody except him |
-| **His guests** | He asked everyone who still works there, and nobody came. So it's the interns, who used to be Jamal's. He asks Jamal in once he's there |
+| **His guests** | **He killed everyone at the institute**, because they all said they were busy, and mutated them. So he never says nobody came, or that anybody had a choice. The interns used to be Jamal's. He makes Jamal come in |
 | **His bride** | He talks about getting married, never about what she is, till you see her |
-| **Grace** | Has never heard of Dr Quench, so she asks who he is before she asks if Jamal invited him |
+| **Grace** | Has never heard of Dr Quench, so she asks who he is before she asks if Jamal invited him. Once he's said what he's done, she wants him stopped, and the magnet |
 | **Jamal** | Knows who he is, and that he didn't invite him |
 
 ## Everyone else
