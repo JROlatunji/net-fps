@@ -131,7 +131,7 @@ You come out of the subway in front of the wrecked building, with the rocket sta
 
 ### 1. Quarantine: the Carousel
 
-> **Being replaced (Dec 25).** The Groom: “There is no need for coordination at all because you just wildly kill everything.” The plan for what comes instead is [quarantine-plan.md](quarantine-plan.md), waiting for his say-so. Below is what's in the game now.
+> **Being replaced (Dec 25).** The Groom: “There is no need for coordination at all because you just wildly kill everything.” The plan for what comes instead is [level-2-plan.md](level-2-plan.md), waiting for his say-so. Below is what's in the game now.
 
 Built, to raid-encounter standard (the Groom, Dec 25: "until this plan is destiny 2 raid encounter quality then build it then push it"). Rules in `js/ward.js`, drawn by `js/carousel.js`, laid out in `js/level2.js`.
 
