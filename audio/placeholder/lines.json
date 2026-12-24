@@ -474,7 +474,7 @@
   ""
  ],
  "chem1": [
-  "I’ve barred the door! Nobody leaves a wedding before the toast. Mwahahaha!",
+  "I’ve barred the door! Nobody leaves a wedding before the toast, and everybody’s having some.",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
@@ -558,7 +558,7 @@
   ""
  ],
  "pour1": [
-  "You’re pouring it away! I’ll send some of the guests in to help you drink it.",
+  "That was for the toast! I’ll send some of the guests in to help you drink it.",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
@@ -575,19 +575,43 @@
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
+ "far1": [
+  "Don’t throw it, you’ll miss! Go right up to the door and tip it over them!",
+  "af_heart",
+  1.12,
+  ""
+ ],
  "pour2": [
+  "You’re supposed to drink it! It took me ages to get the face right.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "pour2b": [
   "The bars are melting! Make another one!",
   "af_heart",
   1.12,
   ""
  ],
  "pour3": [
+  "I tied those bows myself! What’s the matter with you all?",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "pour3b": [
   "One bar left! Everybody back to the switches!",
   "af_heart",
   1.12,
   ""
  ],
  "melt1": [
+  "You can’t go yet! Nobody’s made a speech!",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "melt2": [
   "You’re through! Everybody out!",
   "af_heart",
   1.12,
@@ -648,7 +672,7 @@
   ""
  ],
  "bride6": [
-  "Places, everybody! Here comes the bride! Mwahahaha!",
+  "Places, everybody! Here comes the bride!",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"

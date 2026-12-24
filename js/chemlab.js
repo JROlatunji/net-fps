@@ -9,6 +9,7 @@ import { worldBox } from './scenery.js';
 import { Goo, mood } from './goo.js';
 import { switches } from './chem.js';
 import { layTheToast } from './chemtoast.js';
+import { Melt } from './melt.js';
 
 let seed = 5;
 const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -120,27 +121,7 @@ export class ChemLab {
     // the door: steel, and across it the bars he's put up, with a bow on each. One melts every time
     this.door = new THREE.Group();
     this.door.add(new THREE.Mesh(worldBox({ x: K.door - 1.6, y: UP, z: K.z0 - 0.3 }, { x: K.door + 1.6, y: UP + 3.1, z: K.z0 - 0.1 }, 1.3), this.lab.mat('steel')));
-    this.bars = [0, 1, 2, 3].map((n) => {
-      const g = new THREE.Group();
-      const c = new Bits();
-      c.box(-1.95, 1.95, -0.15, 0.15, -0.09, 0.09, '#4a5358').box(-1.95, 1.95, -0.05, 0.05, 0.09, 0.115, '#6d787d');
-      for (const x of [-1.8, -1.2, 1.2, 1.8]) c.add(new THREE.CylinderGeometry(0.05, 0.05, 0.05, 6).rotateX(Math.PI / 2).translate(x, 0, 0.12), '#a8b2b4');
-      for (const e of [-1, 1]) c.add(new THREE.ConeGeometry(0.16, 0.34, 4).rotateZ((e * Math.PI) / 2).translate(e * 0.16, 0, 0.14), '#c8324e').add(new THREE.BoxGeometry(0.07, 0.42, 0.02).rotateZ(e * 0.3).translate(e * 0.1, -0.26, 0.13), '#a3202c');
-      g.add(c.mesh(this.paint));
-      const goo = new THREE.Group();
-      for (let k = 0; k < 9; k++) {
-        const l = 0.12 + 0.3 * rnd();
-        const m = new THREE.Mesh(new THREE.BoxGeometry(0.3 + 0.2 * rnd(), l, 0.04), new THREE.MeshBasicMaterial({ color: k % 3 ? 0x9dff3a : 0x6fc424 }));
-        m.position.set(-1.7 + k * 0.42, 0.12 - l / 2, 0.14);
-        goo.add(m);
-      }
-      goo.visible = false;
-      g.add(goo);
-      g.userData.goo = goo;
-      g.userData.n = n;
-      this.root.add(g);
-      return g;
-    });
+    this.bars = new Melt(this);
     this.root.add(this.door);
   }
 
@@ -224,7 +205,7 @@ export class ChemLab {
   }
 
   event(e) {
-    if (e.k === 'poured') this.eaten = { n: e.n - 1, t: this.game.time };
+    if (e.k === 'poured') this.bars.hit(e.n - 1);
     if (e.k === 'melted') this.gone = this.game.time;
     if (e.k === 'chemboom') this.bang = { x: e.x, y: e.y, z: e.z, t: this.game.time };
   }
@@ -234,20 +215,9 @@ export class ChemLab {
     this.root.visible = this.fx.visible && eye.z > LABS.z0 - 0.5;
     if (!this.fx.visible) return;
     if (this.root.visible) this.updateSwitches(cm, time, dt);
-    // the bars: as many as it takes. The one it's just been poured on sags, runs, and it's gone
-    const need = cm?.n ?? 3;
-    this.bars.forEach((g, n) => {
-      const since = this.eaten?.n === n ? time - this.eaten.t : 99;
-      const k = cm && n < cm.p ? Math.min(1, since / 2.2) : 0;
-      g.visible = n < need && k < 1;
-      if (!g.visible) return;
-      g.position.set(CHEM.door, UP + 0.55 + ((need - 1 - n) * 2.1) / Math.max(1, need - 1) - 0.5 * k * k, CHEM.z0 + 0.14);
-      g.rotation.z = (n % 2 ? -1 : 1) * (0.07 + 0.25 * k * k);
-      g.scale.y = 1 - 0.9 * k * k;
-      g.userData.goo.visible = k > 0;
-    });
+    this.bars.update(cm, time, dt, eye);
     // and then it goes up
-    const k = cm?.o ? Math.min(1, (this.gone === undefined ? 9 : Math.max(0, time - this.gone - 1.4)) / 1.2) : 0;
+    const k = cm?.o ? Math.min(1, (this.gone === undefined ? 9 : Math.max(0, time - this.gone - CHEM.melt)) / 0.9) : 0;
     this.door.visible = k < 1;
     this.door.position.y = 3.1 * k;
     const at = cm?.at;
@@ -302,7 +272,8 @@ export class ChemLab {
     put(L[2], 0xd8ecd0, 22, 15, 13.5, UP + 3, near[1]);
     put(L[3], 0xffd8a8, 20, 14, near[1] % 2 ? 22 : 5, UP + 3, near[1]);
     put(L[4], 0x8fe05a, 16 + 4 * Math.sin(time * 3), 10, CHEM.stand.x, UP + 2.2, CHEM.stand.z);
-    put(L[5], cm?.o ? 0xffe2b8 : 0x8fe05a, 14 + 4 * Math.sin(time * 2.2), 11, CHEM.door, UP + 2.3, CHEM.z0 + 1.6);
+    const hot = this.bars.heat;
+    put(L[5], cm?.o && !hot ? 0xffe2b8 : hot ? 0xb4ff4a : 0x8fe05a, 14 + 4 * Math.sin(time * 2.2) + hot * (12 + 7 * Math.sin(time * 31) * Math.sin(time * 17)), 11, CHEM.door, UP + 2.3, CHEM.z0 + 1.6);
     const at = cm?.at;
     if (at) put(L[6], 0x9dff3a, 9 + (cm.a === 2 ? 14 * (1 - cm.f / 8) * (0.5 + 0.5 * Math.sin(time * (6 + 22 * (1 - cm.f / 8)))) : 0), 8, at[0], at[1] + 0.5, at[2]);
     else L[6].intensity = 0;

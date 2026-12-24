@@ -28,13 +28,13 @@ import { sides } from './ward.js';
 
 const up = (p) => !p.c.down;
 // Where it's made and what it's for, in this room (c.room: bride.js has its own). goal: where p is taking it; finish: what they can throw it
-// at from here, if that's how it ends; at: are they stood where they can pour it
+// at from here, if that's how it ends; at: are they stood where they can pour it; far: or trying to throw it there
 const HERE = {
   key: 'chemdoor', stand: CHEM.stand, x0: CHEM.x0, bands: CHEM.bands,
-  goal: () => DOOR_AT, finish: () => null, at: (m) => atDoor(m),
+  goal: () => DOOR_AT, finish: () => null, at: (m) => atDoor(m), far: (m) => barsFrom(m),
 };
 const roomOf = (c) => c.room ?? HERE;
-const DOOR_AT = [CHEM.door, UP, CHEM.z0 + 1]; // (where you stand to pour it on)
+const DOOR_AT = [CHEM.door, UP, CHEM.z0 + 1];
 const BANDS = CHEM.bands;
 
 export function enterChem(w, d) {
@@ -77,7 +77,17 @@ export const switchBy = (m, spots, on = []) => spots.reduce((best, [x, z], k) =>
   const r = Math.hypot(m.x - x, m.z - z);
   return !on[k] && r < CHEM.by && (best < 0 || r < Math.hypot(m.x - spots[best][0], m.z - spots[best][1])) ? k : best;
 }, -1);
-export const atDoor = (m) => m.z < CHEM.z0 + 2 && m.y < UP + 0.6 && Math.abs(m.x - CHEM.door) < 1.9;
+// Near enough to pour it on the bars: one press, no holding (the Groom, Dec 25)
+export const atDoor = (m) => m.z < CHEM.z0 + 2.6 && m.y < UP + 0.6 && Math.abs(m.x - CHEM.door) < 2.2;
+export const barY = (n) => UP + 0.55 + ((CHEM.need - 1 - n) * 2.1) / (CHEM.need - 1);
+// Looking at the bars from further off? (You can't throw it at them. His: say so)
+export function barsFrom(m) {
+  const [dx, dz] = [CHEM.door - m.x, CHEM.z0 + 0.25 - m.z];
+  const r = Math.hypot(dx, dz);
+  if (r > CHEM.bars || m.y > UP + 1.5) return false;
+  const off = Math.acos(Math.max(-1, Math.min(1, (-dx * Math.sin(m.yaw) - dz * Math.cos(m.yaw)) / r))) - Math.atan2(1.6, r);
+  return off < 0.25 && rayWall(m.x, UP + 1.6, m.z, dx, 0, dz, r) >= r - 0.7;
+}
 
 export const noFlask = (w) => {
   for (const p of w.players.values()) p.c.vial = 0;
@@ -155,7 +165,7 @@ export function stepChem(w, d, dt, { tell, call, talking }) {
   w.gates.chemIn = 0;
   w.gates.lockB = 1;
   w.gates.between = 0;
-  w.gates.chemOut = c.done ? 0 : 1;
+  w.gates.chemOut = c.done && d.t - c.done > CHEM.melt ? 0 : 1; // (once the last bar's run)
   if (c.done) {
     for (const id of ['mag7', 'mag8', 'mag9', 'mag10']) if (d.t - c.done > 2) tell(w, id);
     // (on through, everybody who's on their feet, and it's the reactor hall. A bit of a wait for the last of you, and no more)
@@ -209,9 +219,12 @@ export function stepChem(w, d, dt, { tell, call, talking }) {
         w.events.push({ k: 'melted', x: CHEM.door, y: UP + 1.4, z: CHEM.z0 });
         d.lines = d.lines.filter((l) => !l.id.startsWith('chem')); // (too late to explain it now)
         for (const id of ['chem1', 'chem2', 'chem3', 'chem4', 'chem5', 'chem6', 'chem7']) d.told.add(id);
-        return call(w, 'melt1');
+        call(w, 'melt1');
+        return void d.lines.push({ id: 'melt2', at: w.time, stage: d.stage });
       }
+      // (him, and then her)
       call(w, 'pour' + Math.min(3, c.poured));
+      if (c.poured > 1) d.lines.push({ id: ['', '', 'pour2b', 'pour3b'][Math.min(3, c.poured)], at: w.time, stage: d.stage });
       return next(w, c, (o, id) => d.lines.push({ id, at: w.time, stage: d.stage }));
   } });
 }
@@ -238,19 +251,18 @@ export function stepFlask(w, d, c, dt, { call, next: again, poured }) {
     c.fuse -= dt;
     holder.c.vial = Math.max(0.05, c.fuse);
     if (c.fuse <= 0) return boom(w, c, again, holder.m.x, holder.m.y, holder.m.z, 'long', call);
-    if (room.at(holder.m)) {
-      c.holdT.pour = holder.press ? (c.holdT.pour ?? 0) + dt : 0;
-      if (c.holdT.pour < CHEM.pour) return;
-      return poured(holder);
-    }
-    c.holdT.pour = 0;
     // Press, or press and hold, and it goes to whoever you're looking at, or whoever you look at next. (But let go of the button you
     // picked it up with first. It used to want a fresh press at just the right moment, and he held Attack and nothing happened)
     if (!holder.press) c.free = true;
     if (!holder.press || !c.free || c.t < CHEM.settle) return;
+    if (room.at?.(holder.m)) return poured(holder);
     // (at what it's for, if it's nearer the middle of what you're looking at than anybody is)
     const mark = room.finish(c, holder.m);
     const to = mark ? { id: mark.id, m: mark, mark } : aimed(w, holder);
+    if (!to && room.far?.(holder.m)) {
+      if (w.time - (c.farT ?? -9) > 5) (c.farT = w.time), call(w, 'far1');
+      return; // (it's still in their hands)
+    }
     if (!to) return void (holder.tap && w.events.push({ k: 'nope', p: holder.id, what: 'throw' }));
     const r = Math.hypot(to.m.x - holder.m.x, to.m.z - holder.m.z);
     holder.c.vial = 0;
@@ -397,7 +409,7 @@ export function chemJob(w, p) {
   if (down) return { at: [down.m.x, down.m.y, down.m.z], job: 'help' };
   if (c.act === 'held' && holder === p) {
     const left = toDoor(w, p.m.x, p.m.z);
-    const makes = left / CHEM.carry + CHEM.pour + 0.4 < c.fuse;
+    const makes = left / CHEM.carry + 0.4 < c.fuse;
     const can = makes ? [] : all.filter((o) => mayCatch(p, o) && Math.hypot(o.m.x - p.m.x, o.m.z - p.m.z) < CHEM.throw - 0.5 && rayWall(p.m.x, p.m.y + 1.6, p.m.z, o.m.x - p.m.x, 0, o.m.z - p.m.z, 99) >= Math.hypot(o.m.x - p.m.x, o.m.z - p.m.z) - 0.2);
     const by = can.map((o) => [toDoor(w, o.m.x, o.m.z), o]).sort((a, b) => a[0] - b[0])[0];
     // (as far on as you can with it, and then to whoever's furthest ahead)
@@ -464,7 +476,7 @@ export function chemInput(w, p, job, input) {
   } else if (job.job === 'carry') {
     out.atk = out.jump = false;
     out.sw = p.c.swSeen;
-    out.use = roomOf(c).at(p.m);
+    out.use = Boolean(roomOf(c).at?.(p.m));
     if (out.use) (out.f = 0), (out.s = 0);
     const to = job.mark ?? job.to?.m;
     if (to && c.t > CHEM.settle) {

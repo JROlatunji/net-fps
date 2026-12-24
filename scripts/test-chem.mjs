@@ -109,10 +109,24 @@ if (!only || only === 'rules') {
     assert(worldEntities(w)['c:' + a[0].id].mu === 1);
     assert(c.fuse > 6, 'eight more seconds');
     // on the door
-    put(b[0], CHEM.door, CHEM.z0 + 1);
-    b[0].c.useHeld = true;
-    ticks(w, 1, () => (quiet(w), c.poured));
-    b[0].c.useHeld = false;
+    // (throw it at the bars from further off: you've still got it, and she says to get closer)
+    put(b[0], CHEM.door - 1.5, CHEM.z0 + 5);
+    ticks(w, 0.5);
+    b[0].c.atk = true;
+    ticks(w, 0.6, () => quiet(w));
+    b[0].c.atk = false;
+    assert(c.act === 'held' && c.by === b[0].id && !c.poured, 'not from there');
+    assert(w.log.some((e) => e.k === 'say' && e.id === 'far1'), 'and she says so');
+    ticks(w, 0.1);
+    // (one press, right by it, whichever way you're looking)
+    put(b[0], CHEM.door + 1.5, CHEM.z0 + 2.2, 2);
+    ticks(w, 0.1);
+    assert(!c.poured, 'not by itself');
+    b[0].c.atk = true;
+    ticks(w, T * 1.5);
+    b[0].c.atk = false;
+    // (him, and the bars)
+    assert(w.log.some((e) => e.k === 'poured'), 'one press');
     assert(c.poured === 1 && b[0].mut && !booms(w).length, 'poured');
     // mutated, and picks it up: bang
     get(a[0]);

@@ -50,7 +50,7 @@ export function cableAt(cut, m, wide = K.aim) {
 // (for chem.js: the same as the lab, but it's made here and thrown at those. The bots go for the first one left)
 const first = (c) => K.plugs.findIndex((_, n) => !(c.cut & (1 << n)));
 const ROOM = {
-  key: 'bride', stand: K.stand, x0: WARD.x[0][0], bands: K.bands, at: () => false,
+  key: 'bride', stand: K.stand, x0: WARD.x[0][0], bands: K.bands,
   goal: (c) => {
     const [x, z] = K.plugs[Math.max(0, first(c))];
     return [x, UP, z + 2.4];

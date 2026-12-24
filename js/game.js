@@ -36,7 +36,7 @@ import { Lab } from './lab.js';
 import { layMaze } from './labmaze.js';
 import { NameTags } from './nametags.js';
 import { Goo, mood } from './goo.js';
-import { aimed, atDoor as chemDoor, switchBy, switches } from './chem.js';
+import { aimed, atDoor as chemDoor, barsFrom, switchBy, switches } from './chem.js';
 import { ACTS as BRIDE_ACTS, cableAt } from './bride.js';
 import { DEATH, EMERGE } from './director.js';
 import { LINES, START2 } from './grace.js';
@@ -3488,9 +3488,11 @@ export class Game {
       if (mineNow) this.aimedAt = aimed(null, { id: this.net.myId, m: { ...this.pos, yaw: this.yaw } }, [...this.remote.keys()].filter((id) => view[id]).map((id) => ({ id, m: view[id], c: view['c:' + id] ?? {} })))?.id ?? null;
       // (the reactor hall: the same, but it's one of her cables it's for)
       this.cable = mineNow && d.br ? cableAt(d.br.x, { ...this.pos, yaw: this.yaw }) : null;
-      if (this.cable) this.aimedAt = null;
+      this.bars = mineNow && !d.br && chemDoor(this.pos);
+      this.barsFar = mineNow && !d.br && !this.bars && !this.aimedAt && barsFrom({ ...this.pos, yaw: this.yaw });
+      if (this.cable || this.bars) this.aimedAt = null;
       if (d.br) line = this.brideLine(d.br, m, c, mineNow);
-      else line = mineNow ? (this.pos.z < CHEM.z0 + 5 ? 'Pour it on the bars' : `Throw it to a ${SIDES[1 - c.sd][0]}`) : m.a === 1 ? 'Pick up the concoction' : m.a === 0 ? `Everybody hold a switch • ${m.sw.reduce((a, b) => a + b, 0)} of ${m.sw.length}` : `Get it to the door • ${m.p} of ${m.n}`;
+      else line = mineNow ? (this.bars ? 'Melt the bars' : `Throw it to a ${SIDES[1 - c.sd][0]}`) : m.a === 1 ? 'Pick up the concoction' : m.a === 0 ? `Everybody hold a switch • ${m.sw.reduce((a, b) => a + b, 0)} of ${m.sw.length}` : `Get it to the door • ${m.p} of ${m.n}`;
     }
     if (d.cm?.o && d.br) line = 'You’ve got the magnet and the power supply!';
     if (d.st === 'start')
@@ -3583,10 +3585,10 @@ export class Game {
     const none = !m || m.o || c.down || c.held;
     if (none) return this.hud.chemButton(null);
     if (m.h === this.net.myId) {
+      if (this.bars) return this.hud.chemButton('Melt the bars', { key: this.touch ? 'Melt' : 'Click', short: 'Melt', carrying: true });
       if (this.cable) return this.hud.chemButton('Throw it at the cable', { key: this.touch ? 'Throw' : 'Click', short: 'Throw', carrying: true });
-      if (!br && chemDoor(p)) return this.hud.chemButton('Hold to pour it on', { short: 'Pour', carrying: true });
       const name = this.aimedAt && this.net.roster()[this.aimedAt]?.name;
-      return this.hud.chemButton(name ? `Throw to ${name}` : 'Look at somebody to throw it', { key: this.touch ? 'Throw' : 'Click', off: !name, short: 'Throw', carrying: true });
+      return this.hud.chemButton(name ? `Throw to ${name}` : this.barsFar ? 'Get closer to melt the bars' : 'Look at somebody to throw it', { key: this.touch ? 'Throw' : 'Click', off: !name, short: 'Throw', carrying: true });
     }
     if (m.a === 0 && switchBy(p, switches(m.sw.length || 1)) >= 0) return this.hud.chemButton('Hold to pour it in', { progress: m.b, short: 'Hold' });
     const what = br?.l ? [0, 1].find((n) => !(br.g & (1 << n)) && near({ x: br.l[n * 2], y: UP, z: br.l[n * 2 + 1] }, BRIDE.take)) : undefined;

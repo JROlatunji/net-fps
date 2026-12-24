@@ -235,7 +235,7 @@ Straight on through the airlock's far doors. Dr Quench has turned the lights off
 | | |
 |---|---|
 | **The room** | A long ruined lab. You make the concoction at the end you come in, and the door's at the other, with a bar across it for every one it takes, about 60 m off by the time you've gone round four long benches. You can throw over them |
-| **It starts empty** | Dr Quench has barred the door: “Nobody leaves a wedding before the toast. Mwahahaha!” Grace: “We can melt those bars, if we all work together!” |
+| **It starts empty** | Dr Quench has barred the door: “Nobody leaves a wedding before the toast, and everybody’s having some.” Grace: “We can melt those bars, if we all work together!” |
 | **Four runs, each harder** | (the Groom, Dec 25.) **The first's a practice:** nobody comes, but it hurts just as much if it goes off (his). **The second:** some rats. **The third:** more, and the Breakthrough. **The last:** a lot more, and two or three Breakthroughs |
 | **Making it** | A switch for each of you, in a ring round the stand. **Everybody holds theirs down at the same time**, for 3 seconds, to pour the chemicals in. Again for every one. No new Interns while you do, for the first 25 seconds |
 | **It's alive** | (his: “Larger, held with both hands, bubbling, with a face with a personality depending on its state”.) A great round jar, boiling over, looking up at you out of your own hands (`js/goo.js`). Asleep on the stand, and opens one eye if you come near. Then smug, giggly, worried, angry and screaming as the 8 seconds go; and in the air, having the time of its life |
@@ -245,7 +245,7 @@ Straight on through the airlock's far doors. Dr Quench has turned the lights off
 | **Wearing off** | When there's no clean pair left, it wears off, for everybody |
 | **Enemies** | **The Control Group**, balls of lab rats that jump at you, instead of Interns (his), down through the ceiling. And from the third run **the Breakthrough**: he goes for whoever's carrying it, past everybody else, swells up next to them, and bursts, and the concoction goes with him. Hit him while he's swelling and he stops for a moment. Kill him and he still goes off, after a second, so stand back |
 | **It's the toast** | (the Groom: “I like the science lab layout but there's a total lack of wedding theme”.) The benches are laid like the top table: sheets for cloths, swags and bows, a glass at every place, Bunsen burners for candles, flowers in beakers. A tower of flasks, a cake, and the skeleton off the biology shelf in a top hat with a tray. The way out has an arch of flowers. A blackboard with the rules on it (`js/chemtoast.js`) |
-| **On screen** | `Pick up the concoction`, `Throw it to a groom` (or a bride) with the seconds left, `Pour it on the door` |
+| **On screen** | `Pick up the concoction`, `Throw it to a groom` (or a bride) with the seconds left, `Melt the bars`: a button of its own by the door, one press (his). Throw it at them from further off and you've still got it, and Grace says to get closer |
 
 - **What there is to talk about:** who's still clean, who's going ahead to catch it, and who's keeping the Interns off them.
 - **His reason for it:** it's for the toast. “The bride’s side pass it to the groom’s, and they pass it back. And nobody has it twice!”

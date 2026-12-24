@@ -217,7 +217,8 @@ export const CHEM = {
   benches: [[3.6, 23.4, -156.4], [-0.6, 10.6, -164.6], [16.4, 27.6, -164.6], [3.6, 23.4, -172.8], [-0.6, 10.6, -181], [16.4, 27.6, -181]], // [x from, to, z]
   bench: { deep: 1.3, h: 1.42 },
   bands: [-152.5, -160.5, -168.7, -176.9, -186], // the ways between them
-  fuse: 8, take: 0.08, pour: 0.7, settle: 0.35, // s: till it goes off; to pick it up; to pour it; before you can throw one you've just caught
+  bars: 20, melt: 2.8, // m off you'd be told you can't throw it at the door; s the last bar takes to go
+  fuse: 8, take: 0.08, settle: 0.35, // s: till it goes off; to pick it up; before you can throw one you've just caught
   carry: 5.1, throw: 14, speed: 15, aim: 0.8, // m/s with it in your hands; m it'll go, and how fast; rad off you can be looking
   // a switch each, in a ring round the stand (his: “generate a concoction by all holding down a switch”): m out, how near you stand; s of
   // all of you holding to make one; and how long bots leave it for somebody real to pick up

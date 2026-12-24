@@ -212,7 +212,7 @@ const QUENCH = {
 };
 const IDLE = ['despair', 'lonely', 'exhausted', 'sorry', 'despair', 'pleading']; // nobody's doing anything to him
 const HEARS = { lab1: 'lonely', lab3: 'lonely', lab4: 'pleading', lab6: 'betrayed', lab7: 'despair', lab10: 'laughing', guest3: 'betrayed', guest4: 'pleading', mag1: 'sinister' }; // the others talking about him
-const TAKES = { right: 'ecstatic', wrong: 'betrayed', floor: 'laughing', press: 'pleading', down: 'laughing', wipe: 'ecstatic', turn: 'sinister', wave: 'laughing', swarm: 'laughing', labdoor: 'dreaming', sealed: 'dreaming' };
+const TAKES = { right: 'ecstatic', wrong: 'betrayed', floor: 'laughing', press: 'pleading', down: 'laughing', wipe: 'ecstatic', turn: 'sinister', wave: 'laughing', swarm: 'laughing', labdoor: 'dreaming', sealed: 'dreaming', chemboom: 'panicked', cableoff: 'panicked' };
 const _bone = new THREE.Matrix4();
 const _bind = new THREE.Matrix4();
 const _big = new THREE.Vector3();
@@ -1193,6 +1193,11 @@ export class Lab {
     for (const s of [0, 1]) {
       tv(DOORS[s], UP + 3.05, WARD.z0 + DZ + 0.3, 0, 1.25, 0, 0.12);
       tv(WARD.x[s][s] + (s ? -0.25 : 0.25), UP + 1.9, -72.6 + DZ, s ? -E : E, 1.5, 1, 0.08);
+    }
+    // the chemistry lab: either side of the bars, so you can see how he's taking it, and behind the switches
+    for (const e of [-1, 1]) {
+      tv(CHEM.door + e * 4.7, UP + 2.05, CHEM.z0 + 0.3, 0, 2.3, 0, 0.08);
+      tv(CHEM.door + e * 5.6, UP + 2.3, CHEM.z1 - 0.2, Math.PI, 1.8, 1, 0.1);
     }
     // (the ones on the inner doors go up out of the way with them)
     this.lockTvs = this.root.children.filter((o) => o.userData.lock);
