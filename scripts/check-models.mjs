@@ -43,7 +43,7 @@ function check(file) {
     return (k) => Array.from({ length: n }, (_, c) => one(at + k * step + c * s));
   };
   nodes.forEach((n, ni) => {
-    if (n.mesh === undefined || !world[ni] || /^(Field|Aura)$/.test(n.name)) return; // (light, not the thing itself)
+    if (n.mesh === undefined || !world[ni] || /^(Field|Aura)/.test(n.name)) return; // (light, not the thing itself)
     const skin = n.skin === undefined ? null : g.skins[n.skin];
     const ibm = skin && read(skin.inverseBindMatrices), J = skin?.joints.map((j, k) => mul(world[j] ?? id4(), ibm(k)));
     for (const p of g.meshes[n.mesh].primitives) {

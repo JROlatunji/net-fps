@@ -65,7 +65,7 @@ No skeleton needed.
 
 | File | Size | Triangles, about |
 |---|---|---|
-| `Magnet.glb` (done: [Items/build.py](Items/build.py)) | 12 cm across. It has to fit the bride's finger too | 216, and 1,340 of field lines |
+| `Magnet.glb` (done: [Items/build.py](Items/build.py)) | 12 cm across. It has to fit the bride's finger too | 216, and 2,640 of field lines |
 | `PowerSupply.glb` (done: [Items/build.py](Items/build.py)) | 25 cm wide | 256, and 500 of glow |
 | `Concoction.glb` | 30 cm tall | 250 |
 | `TopHat.glb` `Veil.glb` `BowTie.glb` `FlowerCrown.glb` `PartyHat.glb` `Balloons.glb` | To fit the Intern | 100 each |
@@ -77,7 +77,7 @@ No skeleton needed.
 - **The ring:** add `Magnet.glb` to `RingSocket`, turned 90° about X, 4.6 times its size. Its purple field lines are their own object, `Field`.
 - **Her heart:** add `PowerSupply.glb` to `HeartSocket`, 3 times its size, and turned to face the way she does (undo the socket's turn in the rest pose).
 
-- **Both glow by themselves:** loop their clip, `Glow`. The field lines swell and turn, and the power supply's yellow `Aura` breathes. Hide `Aura` while her chest's shut, or it pokes out.
+- **Both glow by themselves:** loop their clip, `Glow`. The 20 field lines grow out of the ring, swell and shrink back, each in its own time (every one has a bone, so copy it with SkeletonUtils, as cast.js does), and the power supply's yellow `Aura` breathes. Hide `Aura` while her chest's shut, or it pokes out.
 
 ### Her clips
 

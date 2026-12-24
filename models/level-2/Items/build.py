@@ -30,7 +30,7 @@ def quad(w, h, tl, tr, br, bl):
     return Image.fromarray(sample(*p)).resize((w, h), Image.LANCZOS)
 
 
-PULSE = {'Field': (0.10, 90), 'Aura': (0.12, 0)}  # how much bigger they swell, and how far round they turn (the four sets of lines are 90 degrees apart)
+PULSE = {'Aura': (0.12, 0)}  # how much bigger it swells, and how far round it turns
 
 
 class Thing:
@@ -89,7 +89,50 @@ class Thing:
         bm.free()
         return me
 
-    def save(self, parts):
+    def lines(self, mats, field):
+        """The field: a bone for every line, so each grows out of the ring, swells and shrinks back in, in its own time.
+        field: [(first face, last, where it comes out of the ring, how many times in the clip, how far on it starts)]"""
+        arm = bpy.data.armatures.new('Field.rig')
+        rig = bpy.data.objects.new('FieldRig', arm)
+        bpy.context.scene.collection.objects.link(rig)
+        bpy.context.view_layer.objects.active = rig
+        bpy.ops.object.mode_set(mode='EDIT')
+        for i, (_, _, at, _, _) in enumerate(field):
+            b = arm.edit_bones.new(f'Line{i}')
+            b.head, b.tail = V(at), V(at) * 1.5  # (its length points straight out)
+        bpy.ops.object.mode_set(mode='OBJECT')
+        obs = []
+        for i, (a, b, *_) in enumerate(field):
+            me = self.mesh(a, b)
+            for m in mats:
+                me.materials.append(m)
+            ob = bpy.data.objects.new('Field', me)
+            bpy.context.scene.collection.objects.link(ob)
+            ob.vertex_groups.new(name=f'Line{i}').add(range(len(me.vertices)), 1, 'REPLACE')
+            obs.append(ob)
+        bpy.ops.object.select_all(action='DESELECT')
+        for ob in obs:
+            ob.select_set(True)
+        bpy.context.view_layer.objects.active = obs[0]
+        bpy.ops.object.join()
+        obs[0].parent = rig
+        obs[0].modifiers.new('rig', 'ARMATURE').object = rig
+        act = bpy.data.actions.new('Glow')
+        rig.animation_data_create()
+        rig.animation_data.action = act
+        for i, (_, _, _, times, on) in enumerate(field):
+            q = rig.pose.bones[f'Line{i}']
+            q.rotation_mode = 'XYZ'
+            for f in range(0, 97, 3):
+                t = (f / 96 * times + on) % 1
+                # (out quickly, a throb at its biggest, and back in; then nothing for a moment)
+                k = 0 if t > 0.92 else sin(pi * t / 0.92) ** 0.8 * (1 + 0.13 * sin(2 * pi * t * 4))
+                q.scale = (max(0.001, k), max(0.001, k ** 1.5), max(0.001, k))
+                q.rotation_euler = (0, 0.35 * sin(2 * pi * (f / 96 * times + on)), 0)
+                q.keyframe_insert('scale', frame=f)
+                q.keyframe_insert('rotation_euler', frame=f)
+
+    def save(self, parts, field=()):
         """parts: [(object's name, its first face, its last)]"""
         path = os.path.join(HERE, self.name + '.png')
         ImageEnhance.Brightness(self.atlas).enhance(1.12).quantize(200, dither=Image.Dither.NONE).convert('RGB').save(path, optimize=True)
@@ -135,6 +178,8 @@ class Thing:
                 for c in act.layers[0].strips[0].channelbags[0].fcurves:
                     for q in c.keyframe_points:
                         q.interpolation = 'LINEAR'
+        if field:
+            self.lines(mats, field)
         bpy.ops.export_scene.gltf(filepath=os.path.join(HERE, '..', self.name + '.glb'), export_format='GLB', export_yup=True, export_animations=True, export_force_sampling=True, export_animation_mode='ACTIONS')
         print(self.name, 'TRIS', sum(len(f) - 2 for f in self.faces))
 
@@ -177,17 +222,19 @@ for up, x0 in ((1, 64), (-1, 88)):
     for x in (-w, w):
         m.face([(x, -y, zo), (x, y, zo), (x, y, zi), (x, -y, zi)], q)
 body = len(m.faces)
-# its field: purple lines, through the middle and back round the outside, a big one and a small one at each corner
-for q in range(4):
-    c = V((sin(pi / 4 + q * pi / 2), 0, cos(pi / 4 + q * pi / 2)))
-    s = V((cos(pi / 4 + q * pi / 2), 0, -sin(pi / 4 + q * pi / 2)))
+# its field: purple lines, out of the ring, round through the middle and back
+FIELD = []
+for q in range(20):
+    a = 2 * pi * (q * 3 % 20) / 20
+    c, s = V((sin(a), 0, cos(a))), V((cos(a), 0, -sin(a)))
+    out, deep, thick, lean = ((0.054, 0.058, 0.0017, 0.95), (0.036, 0.046, 0.0015, -0.85), (0.044, 0.040, 0.0015, 0.35), (0.026, 0.036, 0.0012, -1.15))[q % 4]
     # (leaning over, as he's drawn them, or from the front they're only a line)
-    for out, deep, thick, lean in ((0.040, 0.044, 0.0019, 0.95), (0.030, 0.040, 0.0014, -0.85)):
-        mid_ = 0.050 + out * 0.42
-        way = [c * (mid_ + out * cos(t)) + (V((0, cos(lean), 0)) + s * sin(lean)) * deep * sin(t) for t in [2 * pi * k / 12 for k in range(13)]]
-        m.tube(way, thick, 3, field, 1, shut=False)
-        m.tube(way, thick * 3.2, 4, field, 2, shut=False)
-m.save([('Magnet', 0, body), ('Field', body, None)])
+    first = len(m.faces)
+    way = [c * (0.0465 + out * 0.45 + out * cos(t)) + (V((0, cos(lean), 0)) + s * sin(lean)) * deep * sin(t) for t in [2 * pi * k / 11 for k in range(12)]]
+    m.tube(way, thick, 3, field, 1, shut=False)
+    m.tube(way, thick * 3, 3, field, 2, shut=False)
+    FIELD.append((first, len(m.faces), c * 0.0465, 1 + (q % 3 > 0) + (q % 5 == 0), (q * 0.382) % 1))
+m.save([('Magnet', 0, body)], FIELD)
 
 # ================= the power supply: 25 cm wide ===============================================================================
 p = Thing('PowerSupply')
