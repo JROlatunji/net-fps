@@ -6,7 +6,7 @@ import { basename, join } from 'node:path';
 
 // height (m), most triangles, clips, sockets
 const M = {
-  Intern: [2, 600, 'Idle Walk Claw', 'HeadSocket NeckSocket HandSocket'],
+  Intern: [2, 600, 'Idle Walk Run Crawl Claw CrawlClaw Fall Land Hit Death Bound Turning', 'HeadSocket NeckSocket HandSocket'],
   Breakthrough: [1.9, 700, 'Idle Walk Swell Burst'],
   ControlGroup: [0.9, 700, 'Idle Gallop Pin Leap'],
   PeerReview: [2.6, 600, 'Idle Walk Grab'],

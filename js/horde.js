@@ -33,8 +33,9 @@ export const DUMMY = 10;
 export const BURNT = 11; // (the random city's: it only moves while nobody's looking at it)
 export const FRANKEN = 13; // Shub-Dogoth (it was the Franken-Mass until Dec 22; the code still says franken and mass)
 export const INTERN = 14; // level 2's crowd: what's left of a lab assistant
-export const LOVER = 15; // one of a couple (ward.js): it's only trying to get to its other half, and never hurts anybody
-export const MAD = 16; // and one whose other half's been killed
+export const DRESSED = 15; // and one of them in costume (ward.js): the same as the rest, but it matters who it is
+export const intern = (kind) => kind === INTERN || kind === DRESSED;
+export const crawls = (id) => id % 5 < 2; // (some of them never get up off the floor, and they're quicker)
 export const SAUCE_PULL = 12; // m: in Shub-Dogoth's fight, a Sauced player draws Franks from this close
 export const KINDS = [
   { name: 'Frank', hp: 100, run: 6, reach: 1.2, dmg: 8, windup: 0.45, radius: 0.32, height: 1.8 },
@@ -55,10 +56,9 @@ export const KINDS = [
   null, // (the Mustard Frank)
   // the mini-boss at the Canal Street gate: eats hotdogs (never players), +150 each
   { name: 'Shub-Dogoth', hp: 850, run: 2.2, reach: 4.5, dmg: 25, windup: 0.7, radius: 1.1, height: 3.2, boss: true },
-  // (as a Frank, a bit longer in the arm. NOT approved)
-  { name: 'Intern', hp: 50, run: 4.8, reach: 1.3, dmg: 5, windup: 0.6, radius: 0.32, height: 2 },
-  { name: 'Intern', hp: 250, run: 2.4, reach: 1, dmg: 0, windup: 1, radius: 0.32, height: 2 }, // (one of a couple)
-  { name: 'Intern', hp: 450, run: 6, reach: 1.5, dmg: 18, windup: 0.45, radius: 0.36, height: 2.3 }, // (its other half's been killed)
+  // (the Groom's concept: 100 health, 8 a grab, 5.5 m/s. Was 50 and 5 till Dec 25: “aren't dangerous enough and die to one hit”)
+  { name: 'Intern', hp: 100, run: 5.5, reach: 1.35, dmg: 8, windup: 0.5, radius: 0.32, height: 2 },
+  { name: 'Intern', hp: 100, run: 5.5, reach: 1.35, dmg: 8, windup: 0.5, radius: 0.32, height: 2 }, // (in costume)
 ];
 // In the random city they're quicker and nastier (Jamal, Dec 23: "scarier, faster
 // and more aggressive"; every number Claude's, NOT approved). You sprint at 8.5
@@ -133,6 +133,7 @@ export function createHorde() {
     pr: f32(), // m/s it's being shoved back against its way, smoothed (see CROWD)
     hp: f32(),
     t: f32(), // time left in the current state
+    drop: f32(), // m it's dropping out of a duct (0: it isn't)
     cd: f32(), // a special's cooldown
     aux: f32(), // per kind (a climber's floor, a bruiser's cracks, the shield down, the boss's move)
     hold: new Int32Array(CAP), // the player held (an index into ctx.players), or -1
@@ -172,8 +173,11 @@ function overlapsSafehouse(x, z, floor, hole, enemy) {
   });
 }
 
+// Out of a duct in the ceiling (level 2): s falling, then s flat on the floor before it gets up
+export const DROP = { fall: 0.5, land: 0.5 };
+
 // Add one hotdog. Return -1 at capacity or if no safe position is available.
-// spawn: { kind: 'hole' | 'walk' | 'perch', x, y, z, spread }
+// spawn: { kind: 'hole' | 'walk' | 'perch' | 'drop', x, y, z, spread, from (m up, for a drop) }
 export function spawnHotdog(h, kind, spawn, aggro, rand, tgt = 0) {
   if (kind !== DUMMY && h.alive >= MAX_HORDE) return -1;
   let i = 0;
@@ -197,7 +201,9 @@ export function spawnHotdog(h, kind, spawn, aggro, rand, tgt = 0) {
   h.kind[i] = kind;
   h.x[i] = x;
   h.z[i] = z;
-  h.y[i] = hole ? floor - CLIMB_DEPTH : floor;
+  const drop = spawn.kind === 'drop' ? spawn.from ?? 3 : 0;
+  h.y[i] = hole ? floor - CLIMB_DEPTH : floor + drop;
+  h.drop[i] = drop;
   h.vy[i] = 0;
   h.yaw[i] = spawn.yaw ?? rand() * Math.PI * 2;
   h.kx[i] = h.kz[i] = 0;
@@ -206,9 +212,9 @@ export function spawnHotdog(h, kind, spawn, aggro, rand, tgt = 0) {
   h.pois[i] = 0;
   h.side[i] = null;
   h.hp[i] = k.hp;
-  h.state[i] = hole ? CLIMBING : aggro ? CHASING : SHAMBLING;
-  h.t[i] = hole ? climbTime() : 0;
-  h.aux[i] = hole ? floor : 0; // (a climber's floor, while it climbs)
+  h.state[i] = hole || drop ? CLIMBING : aggro ? CHASING : SHAMBLING;
+  h.t[i] = drop ? DROP.fall + DROP.land : hole ? climbTime() : 0;
+  h.aux[i] = hole || drop ? floor : 0; // (a climber's floor, while it climbs)
   h.cd[i] = 1 + rand() * 2;
   h.hold[i] = -1;
   h.aggro[i] = aggro ? 1 : 0;
@@ -266,11 +272,6 @@ export function damageHotdog(h, i, dmg, fromX, fromZ, stagger, knock, events, by
   if (kind === BRUISER) {
     if (cause === 'heavy') h.aux[i]++;
     if (cause === 'light' && h.aux[i] < 2) dmg *= 0.25;
-    if (cause !== 'heavy' && cause !== 'push' && cause !== 'pop') stagger = 0;
-    knock *= 0.3;
-  }
-  // (one of a couple: hard to kill by accident; or gone berserk, and hard to stop)
-  if (kind === LOVER || kind === MAD) {
     if (cause !== 'heavy' && cause !== 'push' && cause !== 'pop') stagger = 0;
     knock *= 0.3;
   }
@@ -462,10 +463,6 @@ export function stepHorde(h, ctx) {
       removeHotdog(h, i);
       continue;
     }
-    if (kind === LOVER) {
-      pine(h, i, ctx, k);
-      continue;
-    }
     if (kind === DUMMY) {
       if (ctx.time - h.lastHit[i] > 2) h.hp[i] = k.hp;
       knockOnly(h, i, dt);
@@ -606,7 +603,8 @@ export function stepHorde(h, ctx) {
       switch (h.state[i]) {
         case CLIMBING:
           h.t[i] -= dt;
-          h.y[i] = h.aux[i] - CLIMB_DEPTH * Math.max(0, h.t[i] / climbTime());
+          if (h.drop[i]) h.y[i] = h.aux[i] + h.drop[i] * Math.max(0, 1 - ((DROP.fall + DROP.land - h.t[i]) / DROP.fall) ** 2);
+          else h.y[i] = h.aux[i] - CLIMB_DEPTH * Math.max(0, h.t[i] / climbTime());
           if (h.t[i] <= 0) {
             h.y[i] = h.aux[i];
             h.aux[i] = 0;
@@ -651,7 +649,7 @@ export function stepHorde(h, ctx) {
             h.state[i] = SHAMBLING;
             break;
           }
-          speed = fierce && kind === FRANK ? k.run * (0.88 + (h.wob[i] % 0.24)) : k.run; // (some quicker than others)
+          speed = fierce && kind === FRANK ? k.run * (0.88 + (h.wob[i] % 0.24)) : intern(kind) && crawls(h.id[i]) ? k.run * 1.12 : k.run; // (some quicker than others)
           h.cd[i] -= fierce && kind === FRANK ? dt : 0;
           const unseen = readable && tid !== 'cart' && outOfView(target, h.x[i], h.z[i]);
           if (
@@ -795,31 +793,6 @@ export function stepHorde(h, ctx) {
   separate(h, players);
 }
 
-// One of a couple: always making for wherever ctx.pining says (by the glass, as near its other half as it can get)
-function pine(h, i, ctx, k) {
-  const { dt } = ctx;
-  if (h.state[i] === STAGGERED && (h.t[i] -= dt) > 0) {
-    knockOnly(h, i, dt);
-    fall(h, i, dt);
-    return collide(h, i, 0.5);
-  }
-  h.state[i] = SHAMBLING;
-  const to = ctx.pining?.(h.id[i]);
-  const dx = to ? to.x - h.x[i] : 0;
-  const dz = to ? to.z - h.z[i] : 0;
-  const d = Math.hypot(dx, dz);
-  const go = d > 0.12 ? Math.min(k.run, d * 3) : 0;
-  const want = go > 0.3 ? Math.atan2(-dx, -dz) : (to?.yaw ?? h.yaw[i]);
-  h.yaw[i] += Math.atan2(Math.sin(want - h.yaw[i]), Math.cos(want - h.yaw[i])) * Math.min(1, dt * 7);
-  const decay = Math.exp(-8 * dt);
-  h.x[i] += ((d ? (dx / d) * go : 0) + h.kx[i]) * dt;
-  h.z[i] += ((d ? (dz / d) * go : 0) + h.kz[i]) * dt;
-  h.kx[i] *= decay;
-  h.kz[i] *= decay;
-  fall(h, i, dt);
-  collide(h, i, 0.5);
-}
-
 // Has player p got hotdog i in sight (on screen, near enough, nothing in the way)?
 function watching(p, h, i) {
   const d = Math.hypot(h.x[i] - p.x, h.z[i] - p.z);
@@ -833,7 +806,7 @@ function foeOf(h, i, ctx) {
   let j = -1;
   let near = TURNED.see;
   for (let n = 0; n < h.used; n++) {
-    if (n === i || !h.on[n] || h.side[n] || h.state[n] === CLIMBING || h.kind[n] === DUMMY || h.kind[n] === LOVER || h.kind[n] === FRANKEN) continue;
+    if (n === i || !h.on[n] || h.side[n] || h.state[n] === CLIMBING || h.kind[n] === DUMMY || h.kind[n] === FRANKEN) continue;
     const d = Math.hypot(h.x[n] - h.x[i], (h.y[n] - h.y[i]) * 2, h.z[n] - h.z[i]);
     if (d < near) [near, j] = [d, n];
   }

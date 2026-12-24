@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { picture } from './lab.js';
 import { merge } from './scenery.js';
-import { CAR, DOOR, DOORS, FRONT, GLASS, HALL, HOLE, MEET, PASSAGE, STAIRS, TABLE, TABLES, UP, WARD, WELCOME, inFrom } from './level2.js';
+import { CAR, DOOR, DOORS, FRONT, GLASS, HOLE, MEET, PASSAGE, STAIRS, UP, WARD, WELCOME, inFrom } from './level2.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 let seed = 11;
@@ -318,50 +318,32 @@ export function decorate(lab) {
     const out = WARD.x[s][s];
     const d = s ? -1 : 1;
     const X = (x) => inFrom(s, x);
-    // from wall to wall, above your head
-    for (const [z0, z1, y] of [[-48.2, -50.4, 4.9], [-54.6, -53, 5.2], [-70, -71.4, 5.2], [-75.8, -74.4, 4.9]]) bunting(V(out + d * 0.2, UP + y + 0.5, z0), V(GLASS - d * 0.25, UP + y + 0.5, z1), 24, 0.75, 0.46, true);
-
-    // the reception: round every table, chairs; and lights strung across
-    TABLES.forEach(([x0, z], k) => {
-      const x = X(x0);
-      const T = TABLE;
-      lab.block(x - T, x + T, UP + 0.1, UP + 0.86, z - T, z + T, '#ece5da');
-      lab.block(x - 0.32, x + 0.32, UP + 0.86, UP + 0.872, z - T, z + T, '#e0909f');
-      flowers(x, UP + 0.87, z);
-      for (const [a, b] of [[-0.5, -0.45], [0.5, 0.4], [-0.45, 0.5], [0.5, -0.5]]) {
-        lab.paint(new THREE.CylinderGeometry(0.19, 0.19, 0.02, 9).translate(x + a, UP + 0.88, z + b), '#f8f6f0');
-        lab.paint(new THREE.ConeGeometry(0.07, 0.2, 6).translate(x + a * 0.55, UP + 0.97, z + b * 0.55), ['#8fe05a', '#e0709a', '#7ac8ff'][k % 3], false); // (whatever that is, in the glasses)
-      }
-      [[0, 1.35, Math.PI], [0, -1.35, 0], [1.35, 0, -Math.PI / 2], [-1.35, 0, Math.PI / 2]].forEach(([a, b, t], n) => chair(x + a, z + b, t + (rnd() - 0.5) * 0.5, k + n, rnd() < 0.3));
-    });
-    for (const [z0, z1] of [[-47.5, -58], [-57.6, -50], [-66.6, -76], [-76.5, -67]]) {
-      const [a, b] = [V(out + d * 0.2, UP + 6.3, z0), V(GLASS - d * 0.6, UP + 6.3, z1)];
-      const at = (t) => a.clone().lerp(b, t).add(V(0, -0.8 * Math.sin(t * Math.PI), 0));
-      for (let k = 0; k < 14; k++) {
-        lab.bar(at(k / 14), at((k + 1) / 14), 0.015, '#20242a');
-        const p = at((k + 0.5) / 14);
-        lab.paint(new THREE.IcosahedronGeometry(0.09, 0).translate(p.x, p.y - 0.1, p.z), rnd() < 0.15 ? '#4a4436' : '#ffdf9a', false);
-      }
-    }
-    for (let k = 0; k < 26; k++) {
-      // (balloons that got away)
+    // from wall to glass, just above your head
+    for (const [z0, z1] of [[-48.4, -49.4], [-55.8, -54.8], [-63, -64], [-71.4, -70.2], [-75.4, -76]]) bunting(V(out + d * 0.2, WARD.top - 0.35, z0), V(GLASS - d * 0.25, WARD.top - 0.35, z1), 26, 0.3, 0.3, true);
+    // fairy lights round the way out, and balloons that got away
+    for (let k = 0; k < 24; k++) {
       const col = PINKS[k % 4];
-      const [x, z] = [X(1.5 + rnd() * 11.5), WARD.z1 - 1 - rnd() * 30];
-      lab.bar(V(x, WARD.top - 1.5, z), V(x, WARD.top - 0.55, z), 0.008, '#cfcac0');
-      lab.paint(new THREE.IcosahedronGeometry(0.25, 1).scale(0.92, 1.12, 0.92).translate(x, WARD.top - 0.3, z), col);
+      const [x, z] = [X(1 + rnd() * 12), WARD.z1 - 1 - rnd() * 30];
+      lab.paint(new THREE.IcosahedronGeometry(0.22, 1).scale(0.92, 1.12, 0.92).translate(x, WARD.top - 0.26, z), col);
+      lab.bar(V(x, WARD.top - 1.1, z), V(x, WARD.top - 0.48, z), 0.007, '#cfcac0');
     }
-
-    // and chairs shoved against the far wall
-    for (let k = 0; k < 4; k++) chair(out + d * (3 + k * 1.02), WARD.z0 + 0.62, (rnd() - 0.5) * 0.4, k + s * 2, k === 1);
-    // flowers round the way out to the rooms, and bows on it
-    for (let k = 0; k < 70; k++) {
-      const u = k / 69;
-      const [y, z] = u < 0.3 ? [(u / 0.3) * HALL.h, -1] : u > 0.7 ? [((1 - u) / 0.3) * HALL.h, 1] : [HALL.h + 0.1, ((u - 0.5) / 0.2) * 1];
-      const p = V(out + d * (0.22 + rnd() * 0.2), UP + y + (rnd() - 0.5) * 0.3, HALL.z + z * (HALL.open + 0.1) + (rnd() - 0.5) * 0.34);
-      lab.paint(new THREE.IcosahedronGeometry(0.14 + rnd() * 0.12, 0).rotateX(rnd() * 3).translate(p.x, p.y, p.z), k % 3 === 0 ? ['#3f5a34', '#4f6a3a'][k % 2] : ['#d9728c', '#efe4d8', '#e8a0b2', '#8a5a40'][Math.floor(rnd() * 4)]);
+    for (let k = 0; k < 44; k++) {
+      const u = -1 + (2 * k) / 43;
+      const a = (1 - u) * Math.PI * 0.5;
+      const p = V(DOORS[s] + 1.32 * Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** 0.4, UP + 0.1 + 2.42 * Math.sin(a) ** 0.4, WARD.z0 + 0.16 + rnd() * 0.12);
+      lab.paint(new THREE.IcosahedronGeometry(0.1 + rnd() * 0.07, 0).rotateX(rnd() * 3).translate(p.x, p.y, p.z), k % 3 === 0 ? '#3f5a34' : ['#d9728c', '#efe4d8', '#e8a0b2', '#8a5a40'][Math.floor(rnd() * 4)]);
+      if (k % 4 === 0) lab.paint(new THREE.IcosahedronGeometry(0.045, 0).translate(p.x, p.y, p.z + 0.12), '#ffdf9a', false);
     }
-    for (const e of [-1, 1]) bow(out + d * 0.4, UP + HALL.h + 0.2, HALL.z + e * (HALL.open + 0.1), 0.8, Math.PI / 2);
-    petals(Math.min(X(4), X(12)), Math.max(X(4), X(12)), WARD.z1 - 1, WARD.z1 - 8, UP, 60);
+    // what the room was, and what he says it is
+    const plate = canvasSign(256, 64, (g, w, h) => {
+      g.fillStyle = '#2b3a42';
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = '#e6ecec';
+      g.font = '700 34px Arial, sans-serif';
+      g.textAlign = 'center';
+      g.fillText('INTERNS', w / 2, 43);
+    });
+    for (const [x, z, turn] of [[DOORS[s] + (s ? 2.9 : -2.9), WARD.z1 - 0.06, Math.PI]]) lab.add(new THREE.PlaneGeometry(1.4, 0.35), new THREE.MeshLambertMaterial({ map: plate, emissive: 0x555555, emissiveMap: plate }), x, UP + 1.7, z).rotation.y = turn;
   }
 
   // --- where you meet ------------------------------------------------------------------------------
@@ -378,27 +360,5 @@ export function decorate(lab) {
   bunting(V(MEET.x0 + 0.1, UP + 4, MEET.z0 + 0.4), V(MEET.x1 - 0.1, UP + 4, MEET.z0 + 0.4), 20, 0.5, 0.42, true);
   petals(GLASS - 2.5, GLASS + 2.5, MEET.z0 + 0.5, WARD.z0 - 0.8, UP, 60);
 
-  // --- what moves: the dance floor, and the mirror ball over it ----------------------------------------
-  const tiles = [0, 1, 2, 3].map(() => new THREE.MeshBasicMaterial({ fog: false }));
-  const ball = lab.game.lambert({ color: 0xdfe8ee, flatShading: true, emissive: 0x30383c });
-  const balls = [];
-  {
-    const [w, l] = [6, 4.2];
-    const sets = [[], [], [], []];
-    const [nx, nz] = [12, 8];
-    for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) sets[(i * 3 + k * 2 + (i & k)) % 4].push(new THREE.PlaneGeometry((w * 2) / nx - 0.08, (l * 2) / nz - 0.08).rotateX(-Math.PI / 2).translate(GLASS - w + ((i + 0.5) * w * 2) / nx, UP + 0.055, HALL.z - l + ((k + 0.5) * l * 2) / nz));
-    sets.forEach((g, n) => lab.add(merge(g), tiles[n]));
-    lab.block(GLASS - w - 0.1, GLASS + w + 0.1, UP, UP + 0.035, HALL.z - l - 0.1, HALL.z + l + 0.1, '#15181c');
-    for (const s of [0, 1]) {
-      const cx = GLASS + (s ? 4.2 : -4.2);
-      lab.bar(V(cx, WARD.top - 1.3, HALL.z), V(cx, WARD.top, HALL.z), 0.02, '#8a8f90');
-      balls.push(lab.add(new THREE.IcosahedronGeometry(0.7, 2), ball, cx, WARD.top - 1.9, HALL.z));
-    }
-  }
-  return (q, time, zone) => {
-    if (!zone) return;
-    const beat = Math.floor(time * 2.2);
-    tiles.forEach((m, n) => m.color.setHSL(((n + beat) * 0.27) % 1, 0.75, (n + beat) % 2 ? (q?.t === 3 ? 0.5 : 0.24) : q?.t === 3 ? 0.18 : 0.08));
-    for (const b of balls) b.rotation.y = time * 0.7;
-  };
+  return null;
 }

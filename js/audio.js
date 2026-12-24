@@ -9,7 +9,7 @@
 //
 // Where a sound is: one with a place is quieter, duller and more echoey the
 // further off it is, and comes from its side. Your own are in your head.
-import { MASS, FRANK, BRUISER, SHIELD, LASSO, WIENER, BOMBER, BOSS, LOVER, MAD, BURNT, DUMMY, FRANKEN, INTERN } from './horde.js';
+import { MASS, FRANK, BRUISER, SHIELD, LASSO, WIENER, BOMBER, BOSS, DRESSED, BURNT, DUMMY, FRANKEN, INTERN } from './horde.js';
 
 const PACK = 'audio/sounds.bin';
 const OTHERS = 0.55; // somebody else's blows, next to yours
@@ -40,7 +40,7 @@ export const SPECIALS = { manager: 'glare', crasher: 'grenade', photo: 'trap', d
 const THROATS = {
   [FRANK]: ['frankGo', 'frankDie', 'frankIdle'], [BRUISER]: ['bruiserGo', 'bruiserDie', 'bruiserIdle'], [SHIELD]: ['cornGo', 'cornDie', 'cornIdle'],
   [LASSO]: ['lassoGo', 'lassoDie', 'lassoIdle'], [WIENER]: ['wienerGo', 'wienerDie', 'wienerIdle'], [BOMBER]: ['', '', 'bomberIdle'], [BURNT]: ['bruiserGo', 'bruiserDie', ''], [BOSS]: ['fatherGo', 'fatherDie', ''],
-  [LOVER]: ['', 'bruiserDie', ''], [MAD]: ['sdRear', 'bruiserDie', 'bruiserGo'],
+  [DRESSED]: ['bruiserGo', 'bruiserDie', 'bruiserIdle'],
   [INTERN]: ['bruiserGo', 'bruiserDie', 'bruiserIdle'], // (borrowed, till it has its own)
 };
 
@@ -124,15 +124,14 @@ const EVENTS = {
   // level 2: the organ as you're let in (and faster, at the reception), and the guests all turning round
   organ: (s, e) => s.sfx('organ', 0.9, 0, e.fast ? 1.45 : 1),
   turn: (s, e) => (s.sfx('sour', 1), s.sfx('scream', 0.8, 0.35), s.sfx('horde', 0.8, 0.5)),
-  // level 2: the buttons, a couple together, or one of them killed, the rooms going round, and the big doors
+  // level 2: the buttons, right or wrong, one coming out of the ceiling, one in costume, and the floor going
   press: (s) => s.sfx('heavy', 0.9),
-  readynow: (s) => s.sfx('checkpoint', 0.8),
-  together: (s) => (s.sfx('cheers', 1), s.sfx('bell', 1.2, 0.3), s.sfx('confetti', 1, 0.1)),
-  mad: (s) => (s.sfx('sdRear', 1.1), s.sfx('scream', 1, 0.15)),
-  spin: (s) => (s.sfx('trainHorn', 0.4), s.sfx('cartShake', 1.1, 0.2), s.sfx('cartShake', 1, 1.6), s.sfx('cartShake', 1, 3)),
-  stopped: (s) => (s.sfx('door', 1.3), s.sfx('horde', 0.9, 0.3)),
-  glass: (s) => (s.sfx('door', 1.2), s.sfx('organ', 1, 1.2, 1.1), s.sfx('organ', 1, 11, 1.25), s.sfx('organ', 1, 19.5, 1.45), s.sfx('organ', 1, 27, 1.7)),
-  sent: (s) => s.sfx('heal', 0.8),
+  right: (s) => (s.sfx('cheers', 1), s.sfx('bell', 1.2, 0.3)),
+  wrong: (s) => (s.sfx('sour', 1.2), s.sfx('nope', 1, 0.2)),
+  duct: (s) => (s.sfx('clang', 0.5, 0, 0.6), s.sfx('boxBreak', 0.35, 0.5, 0.7)),
+  dressed: (s) => s.sfx('confetti', 0.7),
+  floor: (s) => (s.sfx('crash', 1.3), s.sfx('door', 1.4, 0.1), s.sfx('scream', 1, 1.3, 0.8), s.sfx('scream', 0.8, 2.2, 1.1), s.sfx('scream', 0.9, 3.1, 0.7), s.sfx('sdRear', 0.8, 3.6)),
+  safe: (s) => (s.sfx('door', 1.3), s.sfx('checkpoint', 0.8, 0.4)),
   labdoor: (s) => (s.sfx('heavy', 0.8), s.sfx('door', 1.2, 0.05)),
   // --- Shub-Dogoth ---
   mustard: (s, e) => (s.sfx('mustard'), e.hit && s.sfx('turned', 1, 0.08)),

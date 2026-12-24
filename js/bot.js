@@ -21,7 +21,7 @@
 import { BOTTLE, CORK_GUN, POP, specialStats } from './combat.js';
 import { sideOf } from './level2.js';
 import { wardGoal } from './ward.js';
-import { BOSS, LOVER, CLIMBING, FRANKEN, MASS, PACKED, POISONED, SHIELD, STAGGERED, WINDING } from './horde.js';
+import { BOSS, CLIMBING, FRANKEN, MASS, PACKED, POISONED, SHIELD, STAGGERED, WINDING } from './horde.js';
 import { BOTTLES, CORNERS, PICKUPS, cartSteer } from './level1.js';
 import { nextStep } from './nav.js';
 import { clearLine } from './geo.js';
@@ -571,7 +571,7 @@ export class BotTeam {
         if (d.st === 'ward') {
           dogs = [];
           for (let n = 0; n < horde.length; n += PACKED) {
-            if ((d.q?.t !== 3 && sideOf(horde[n + 2] / 100) !== p.side) || horde[n + 1] === LOVER) continue; // (one of a couple)
+            if (d.q?.t !== 3 && sideOf(horde[n + 2] / 100) !== p.side) continue;
             for (let k = 0; k < PACKED; k++) dogs.push(horde[n + k]);
           }
         }

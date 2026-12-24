@@ -239,74 +239,80 @@
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
- "pair1": [
-  "See those two, Jamal? They couldn’t stand each other at work. Now they only want to be together, and the glass is in the way.",
+ "guest1": [
+  "Everyone in here knows me, or they know the bride. Only one of them knows us both. They introduced us!",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
- "pair2": [
-  "They’re in matching outfits, one on each side! Shout what you can see, find the match, and kill everybody else!",
-  "af_heart",
-  1.12,
-  ""
- ],
- "pair3": [
-  "That’s just the two of them left! Count it down, and hit both buttons together!",
-  "af_heart",
-  1.12,
-  ""
- ],
- "heart1": [
-  "You killed its other half! Look out, it’s gone berserk!",
-  "af_heart",
-  1.12,
-  ""
- ],
- "turn1": [
-  "Look how happy they are! There are more in the other rooms. Both sides stand on the same arrow, and it’ll bring them round.",
+ "guest2": [
+  "You remember who it was, don’t you, Jamal? I told you all about it.",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
- "turn2": [
-  "That’s two couples! One more, Jamal. Bring them round.",
+ "guest3": [
+  "I wasn’t listening.",
+  "am_michael",
+  1.0,
+  ""
+ ],
+ "guest4": [
+  "Then work it out! Some of them are dressed up. Shout who’s on your side, and find the one who’s on both!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "guest5": [
+  "Then hit their button by the way out, both sides. And be sure! I don’t think he likes being forgotten.",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "again1": [
+  "Back already? I’ve moved everyone round since you left.",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
- "curedark": [
-  "They can’t see a thing over there! Somebody stand on the light switch!",
+ "pick1": [
+  "They’ve made up their minds on the other side! Which one is it?",
   "af_heart",
   1.12,
   ""
  ],
- "curegas": [
-  "There’s gas on their side! Somebody stand on the fan!",
-  "af_heart",
-  1.12,
-  ""
- ],
- "curefire": [
-  "They’re on fire over there! Somebody stand on the sprinkler!",
-  "af_heart",
-  1.12,
-  ""
- ],
- "dance1": [
-  "That’s all three. I’ll put the glass up, so everybody can dance. Everybody, Jamal.",
+ "right1": [
+  "You do remember! Come through, come through!",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
- "dance2": [
-  "They’re all coming for you! Stick together till the song’s over!",
+ "right2": [
+  "It won’t shut till you’re all in! If anybody’s down, get them up!",
   "af_heart",
   1.12,
   ""
  ],
- "dance3": [
-  "Don’t go yet, Jamal! You’ve got to see the rest of it.",
+ "wrong1": [
+  "Them? They’ve never even met her.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "wrong2": [
+  "You’d better stay, Jamal. We’ll get to know each other properly.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "pit1": [
+  "What is this place?! Are those people?!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "in1": [
+  "There. It’s so much nicer when everybody comes.",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
@@ -365,86 +371,122 @@
   1.12,
   ""
  ],
- "fit1": [
-  "It’s the two with the top hats!",
+ "has7": [
+  "They say it’s top hats, veils and flowers on the other side!",
   "af_heart",
   1.12,
   ""
  ],
- "fit17": [
-  "It’s the two with the top hats and the bow ties!",
+ "has11": [
+  "They say it’s top hats, veils and party hats on the other side!",
   "af_heart",
   1.12,
   ""
  ],
- "fit33": [
-  "It’s the two with the top hats and the balloons!",
+ "has19": [
+  "They say it’s top hats, veils and bow ties on the other side!",
   "af_heart",
   1.12,
   ""
  ],
- "fit2": [
-  "It’s the two with the veils!",
+ "has35": [
+  "They say it’s top hats, veils and balloons on the other side!",
   "af_heart",
   1.12,
   ""
  ],
- "fit18": [
-  "It’s the two with the veils and the bow ties!",
+ "has13": [
+  "They say it’s top hats, flowers and party hats on the other side!",
   "af_heart",
   1.12,
   ""
  ],
- "fit34": [
-  "It’s the two with the veils and the balloons!",
+ "has21": [
+  "They say it’s top hats, flowers and bow ties on the other side!",
   "af_heart",
   1.12,
   ""
  ],
- "fit4": [
-  "It’s the two with the flowers!",
+ "has37": [
+  "They say it’s top hats, flowers and balloons on the other side!",
   "af_heart",
   1.12,
   ""
  ],
- "fit20": [
-  "It’s the two with the flowers and the bow ties!",
+ "has25": [
+  "They say it’s top hats, party hats and bow ties on the other side!",
   "af_heart",
   1.12,
   ""
  ],
- "fit36": [
-  "It’s the two with the flowers and the balloons!",
+ "has41": [
+  "They say it’s top hats, party hats and balloons on the other side!",
   "af_heart",
   1.12,
   ""
  ],
- "fit8": [
-  "It’s the two with the party hats!",
+ "has49": [
+  "They say it’s top hats, bow ties and balloons on the other side!",
   "af_heart",
   1.12,
   ""
  ],
- "fit24": [
-  "It’s the two with the party hats and the bow ties!",
+ "has14": [
+  "They say it’s veils, flowers and party hats on the other side!",
   "af_heart",
   1.12,
   ""
  ],
- "fit40": [
-  "It’s the two with the party hats and the balloons!",
+ "has22": [
+  "They say it’s veils, flowers and bow ties on the other side!",
   "af_heart",
   1.12,
   ""
  ],
- "fit16": [
-  "It’s the two with the bow ties!",
+ "has38": [
+  "They say it’s veils, flowers and balloons on the other side!",
   "af_heart",
   1.12,
   ""
  ],
- "fit32": [
-  "It’s the two with the balloons!",
+ "has26": [
+  "They say it’s veils, party hats and bow ties on the other side!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "has42": [
+  "They say it’s veils, party hats and balloons on the other side!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "has50": [
+  "They say it’s veils, bow ties and balloons on the other side!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "has28": [
+  "They say it’s flowers, party hats and bow ties on the other side!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "has44": [
+  "They say it’s flowers, party hats and balloons on the other side!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "has52": [
+  "They say it’s flowers, bow ties and balloons on the other side!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "has56": [
+  "They say it’s party hats, bow ties and balloons on the other side!",
   "af_heart",
   1.12,
   ""

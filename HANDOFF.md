@@ -41,7 +41,7 @@ I promised to check first before publishing anything bigger. Level 2 is bigger.
 
 **The plan is `docs/level-2.md`**, with diagrams. It marks what he's agreed to and what's only suggested. He's having it
 built a part at a time, and wants each one right before the next. **Built so far: the arrival and the first room,
-Quarantine** (both his call, Dec 23), at `?level=2` only: nothing in Level 1 leads there yet. `&cp=11` starts solo in Quarantine.
+Quarantine** (both his call, Dec 23), at `?level=2` only: nothing in Level 1 leads there yet. `&cp=11` starts solo in Quarantine (12: in the fight, 13: the way out open, 14: the floor about to go).
 **Next is the chemistry lab, once he's happy with Quarantine and says so.**
 
 In short: his old lab has been wrecked by the monsters of Dr Quench, who wasn't invited to the wedding and is holding his
@@ -61,7 +61,7 @@ Today New York's meshes are let go of there (`Game.ride` in `js/game.js`), but t
 **How it's built:** its own map, not part of New York's. `js/level2.js` is the layout as plain numbers (map number `LAB`, -2);
 `setMap(LAB)` in `js/level1.js` clears New York out and lays it down, on every machine at once (the number travels in the snapshot,
 `d.map`). `js/lab.js` draws it, in place of `Scenery`. What happens is `STAGE_STEP.lab` in `js/director.js`. Quarantine's rules are
-`js/ward.js`; the couples' `LOVER` and `MAD` in `js/horde.js`. `js/carousel.js` draws the hall, `js/wedding.js` the decorations. `scripts/test-lab.mjs` and
+`js/ward.js` (the Interns' office: which costume is on both sides); one in costume is `DRESSED` in `js/horde.js`. `js/office.js` draws the room, its floor that opens and the lab under it, `js/wedding.js` the decorations. `scripts/test-lab.mjs` and
 `scripts/test-ward.mjs` play them, and
 `scripts/test-people.mjs` says if clumsy people could: **balance on that, never on the bots.** The boxes in `level2.js` are only what's solid; what's drawn is in `lab.js`, so move both.
 

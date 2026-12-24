@@ -106,19 +106,21 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   lock4: ['Dr Quench', 'There’s still somebody outside. Everyone has to come in. That’s the whole point.', 'betrayed'], // some of you are in, and not the rest
   // the front doors shut behind you, both sides even
   ward7: ['Dr Quench', 'Go through and find a seat. We’ll be starting soon.', 'dreaming'], // and the inner doors open
-  // the couples (js/ward.js). Why any of it: they're in love, and the glass is in the way
-  pair1: ['Dr Quench', 'See those two, Jamal? They couldn’t stand each other at work. Now they only want to be together, and the glass is in the way.', 'dreaming'],
-  pair2: ['Grace', 'They’re in matching outfits, one on each side! Shout what you can see, find the match, and kill everybody else!', 'determined'],
-  pair3: ['Grace', 'That’s just the two of them left! Count it down, and hit both buttons together!', 'determined'],
-  heart1: ['Grace', 'You killed its other half! Look out, it’s gone berserk!', 'panicked'], // (one of the couple)
-  turn1: ['Dr Quench', 'Look how happy they are! There are more in the other rooms. Both sides stand on the same arrow, and it’ll bring them round.', 'ecstatic'], // the first two are together
-  turn2: ['Dr Quench', 'That’s two couples! One more, Jamal. Bring them round.', 'ecstatic'],
-  curedark: ['Grace', 'They can’t see a thing over there! Somebody stand on the light switch!', 'panicked'], // (only the side that can do something about it)
-  curegas: ['Grace', 'There’s gas on their side! Somebody stand on the fan!', 'panicked'],
-  curefire: ['Grace', 'They’re on fire over there! Somebody stand on the sprinkler!', 'panicked'],
-  dance1: ['Dr Quench', 'That’s all three. I’ll put the glass up, so everybody can dance. Everybody, Jamal.', 'dreaming'],
-  dance2: ['Grace', 'They’re all coming for you! Stick together till the song’s over!', 'panicked'],
-  dance3: ['Dr Quench', 'Don’t go yet, Jamal! You’ve got to see the rest of it.', 'pleading'], // and the way out opens
+  // the Interns' office (js/ward.js). Why any of it: at a wedding everybody knows one of them, and only one guest knows them
+  // both, because they introduced them. If you were really his friend you'd know who
+  guest1: ['Dr Quench', 'Everyone in here knows me, or they know the bride. Only one of them knows us both. They introduced us!', 'dreaming'],
+  guest2: ['Dr Quench', 'You remember who it was, don’t you, Jamal? I told you all about it.', 'pleading'],
+  guest3: ['Jamal', 'I wasn’t listening.'],
+  guest4: ['Grace', 'Then work it out! Some of them are dressed up. Shout who’s on your side, and find the one who’s on both!', 'determined'],
+  guest5: ['Grace', 'Then hit their button by the way out, both sides. And be sure! I don’t think he likes being forgotten.', 'calm'],
+  again1: ['Dr Quench', 'Back already? I’ve moved everyone round since you left.', 'ecstatic'], // (you got it wrong, or you all went down)
+  pick1: ['Grace', 'They’ve made up their minds on the other side! Which one is it?', 'panicked'], // (only the side that hasn't)
+  right1: ['Dr Quench', 'You do remember! Come through, come through!', 'ecstatic'],
+  right2: ['Grace', 'It won’t shut till you’re all in! If anybody’s down, get them up!', 'panicked'],
+  wrong1: ['Dr Quench', 'Them? They’ve never even met her.', 'betrayed'],
+  wrong2: ['Dr Quench', 'You’d better stay, Jamal. We’ll get to know each other properly.', 'sinister'], // (and there's no floor)
+  pit1: ['Grace', 'What is this place?! Are those people?!', 'panicked'],
+  in1: ['Dr Quench', 'There. It’s so much nicer when everybody comes.', 'dreaming'], // the airlock's shut behind you
   // the end of every room: no magnet yet, so further in (the Groom, Dec 25). Jamal knows where it used to be; docs/level-2.md has the rest
   mag1: ['Grace', 'No magnet in here. Jamal, where did you keep it?', 'determined'],
   mag2: ['Jamal', 'In the high voltage lab, right at the back.'],
@@ -165,20 +167,17 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   hordeRun: ['Grace', 'There’s a horde heading your way! Get to the red door!', 'panicked'],
 };
 
-// What the couple are wearing: only when there's nobody real on the other side to ask (level2.js COSTUMES, DOUBLES)
+// Who's on the other side, when there's nobody real over there to shout it (level2.js COSTUMES): every three of the six
 const WORN = { 1: 'top hats', 2: 'veils', 4: 'flowers', 8: 'party hats', 16: 'bow ties', 32: 'balloons' };
-for (const a of [1, 2, 4, 8]) {
-  LINES['fit' + a] = ['Grace', `It’s the two with the ${WORN[a]}!`, 'determined'];
-  for (const b of [16, 32]) LINES['fit' + (a + b)] = ['Grace', `It’s the two with the ${WORN[a]} and the ${WORN[b]}!`, 'determined'];
-}
-for (const b of [16, 32]) LINES['fit' + b] = ['Grace', `It’s the two with the ${WORN[b]}!`, 'determined'];
+const ALL = Object.keys(WORN).map(Number);
+for (const a of ALL) for (const b of ALL) for (const c of ALL) if (a < b && b < c) LINES['has' + (a + b + c)] = ['Grace', `They say it’s ${WORN[a]}, ${WORN[b]} and ${WORN[c]} on the other side!`, 'determined'];
 
 // About how long she takes over a line (s): her high-stress voice is slower
 export const lineTime = (id) => {
   const [, text, mood] = LINES[id] ?? [];
   if (!text) return 0;
   if (id === 'start2') return 7.5; // (each guest's own: START2)
-  return (/^lab[3467]$/.test(id) ? 0.9 : 0) + 0.4 + text.length * (['panicked', 'shocked', 'angry'].includes(mood) ? 0.077 : 0.062);
+  return (/^(lab[3467]|guest3)$/.test(id) ? 0.9 : 0) + 0.4 + text.length * (['panicked', 'shocked', 'angry'].includes(mood) ? 0.077 : 0.062);
 };
 
 // The ones that can't wait: she drops whatever she's saying. Everything else

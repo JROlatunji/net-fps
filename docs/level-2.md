@@ -54,11 +54,13 @@ He talks to you through the **speakerphones** on the walls, so his voice is thin
 | | Last of all, and then the Interns come for you | “Remember your interns, Jamal? They didn’t want to come either. They’re much better now.” |
 | **The front doors open** | The Interns outside are dead | “Come in, come in! Half of you through each door. I’ve saved everyone a seat.” |
 | **1. Quarantine** | The front doors shut behind you, both sides even | “Go through and find a seat. We’ll be starting soon.” |
-| | *(the Carousel, till it goes)* The first couple | “See those two, Jamal? They couldn’t stand each other at work. Now they only want to be together, and the glass is in the way.” |
-| | They're together | “Look how happy they are! There are more in the other rooms. Both sides stand on the same arrow, and it’ll bring them round.” |
-| | Two couples | “That’s two couples! One more, Jamal. Bring them round.” |
-| | The dance | “That’s all three. I’ll put the glass up, so everybody can dance. Everybody, Jamal.” |
-| | The song ends, and the way out opens | “Don’t go yet, Jamal! You’ve got to see the rest of it.” |
+| | You're in, and they've all got their backs to you | “Everyone in here knows me, or they know the bride. Only one of them knows us both. They introduced us!” |
+| | Straight after | “You remember who it was, don’t you, Jamal? I told you all about it.” |
+| | Both sides hit the right button | “You do remember! Come through, come through!” |
+| | You're all in the airlock | “There. It’s so much nicer when everybody comes.” |
+| | You hit the wrong one | “Them? They’ve never even met her.” |
+| | And there's no floor | “You’d better stay, Jamal. We’ll get to know each other properly.” |
+| | You start again | “Back already? I’ve moved everyone round since you left.” |
 | **2. The chemistry lab** | You walk in | “I had my suit cleaned for yours, you know. I’d booked the day off. It seemed a shame to waste it.” |
 | **3. The operating theatre** | The lamps come on | “If your name comes up, lie down. They all made a fuss at first. You should see them now.” |
 | **4. The high voltage lab** | Just before the lights go out | “We’ve been practising the first dance in here. Some of them couldn’t get the steps, so we kept going till they could.” |
@@ -94,7 +96,7 @@ Check a new line against this before it goes in.
 | **He thinks** | Everyone's happier now, and that Jamal's come for the wedding, till the first round with the bride |
 | **He'd never say** | That he killed, hurt or forced anybody. It comes out sideways: “They didn’t want to come either. They’re much better now” |
 | **He's getting married today** | So he never says he's got nobody |
-| **His bride** | He doesn't say what she is till you see her |
+| **His bride** | He doesn't say what she is till you see her. One of the guests introduced them, and he's told Jamal all about it. Jamal wasn't listening |
 | **Grace** | Has never heard of him. She works out what he's done to the interns when they come for you. She wants him stopped, and the magnet |
 | **Jamal** | Knows who he is, and that he didn't invite him |
 
@@ -107,6 +109,10 @@ Check a new line against this before it goes in.
 > **Grace:** “Who’s Dr Quench?” · **Jamal:** “I used to work with him.” · **Grace:** “Did you invite him?” · **Jamal:** “No.”
 
 > **Grace, when the Interns come for you:** “Those things are your interns?! Get in there and stop him before he does it to anyone else! And find that magnet!”
+
+> **The first room.** **Jamal,** once he's asked if he remembers: “I wasn’t listening.” · **Grace:** “Then work it out! Some of them are dressed up. Shout who’s on your side, and find the one who’s on both!” · “Then hit their button by the way out, both sides. And be sure! I don’t think he likes being forgotten.”
+>
+> The other side's pressed and yours hasn't: “They’ve made up their minds on the other side! Which one is it?” The doors open: “It won’t shut till you’re all in! If anybody’s down, get them up!” Under the floor: “What is this place?! Are those people?!” Nobody real on the other side: “They say it’s veils, flowers and balloons on the other side!”
 
 > **The end of every room: no magnet yet, so further in** (the Groom, Dec 25). Jamal knows where he used to keep it, so everybody's got somewhere to head for:
 >
@@ -138,7 +144,7 @@ Every room goes the same way:
 3. Do the trick. It takes three goes, and each is a bit harder.
 4. The door opens. **That's the checkpoint.**
 
-**Getting it wrong never kills the whole team.** It brings more monsters or costs time. If everyone's down, you restart that room, not the level.
+**Getting it wrong never kills the whole team** (except in the first room, where the floor opens). It brings more monsters or costs time. If everyone's down, you restart that room, not the level.
 
 ### Arrival
 
@@ -152,48 +158,33 @@ You come out of the subway in front of the wrecked building, with the rocket sta
 - **On screen:** `Get the magnet`
 - **Enemies:** a few Interns wandering about outside, to warm up on
 
-### 1. Quarantine
+### 1. Quarantine: the Interns' office
 
-> **Back to the first plan (the Groom, Dec 25), to iterate from.** We change it together in a deck in his Google Drive, “Level 2 plan” (a copy as it started: [decks/](decks/)). He's since asked for the still room with pews and glass between the teams, and nothing that spins. **Nothing gets built till he says so.** What's in the game now is the Carousel (`js/ward.js`), which is going.
+> **The Groom's design, Dec 25. In the game** (`js/ward.js`, drawn by `js/office.js`). His older plan for this room is in the git history and in his deck, “Level 2 plan”.
 
-**The trick: shout who to kill.** There's a glass wall between the two teams. A screen on your side shows three of Dr Quench's dressed-up guests, but they're in the *other* team's ward. Tell them what to look for, and listen for yours.
+The interns used to work in here. Dr Quench has pushed the desks back and put pews in. Whiteboards all round the walls still have their sums on: magnets, orbits, keeping things cold. He's drawn hearts on them.
+
+**Why it works like this:** everybody at a wedding knows one of the couple. Only one guest knows them both, because they introduced them. If you were really Dr Quench's friend you'd know who. You're not, so you have to work it out.
+
+**The trick: who's on both sides?** Glass down the middle, a team each side. Each side has three Interns in costume, and exactly one costume is on both sides.
 
 | | |
 |---|---|
-| **How it goes** | You're fighting the whole time. You hear "Top hat!", cut your way through its pack and kill it, then shout one back. When both teams have got their three, new faces come up. After three goes, both doors open |
-| **Get it wrong** | Kill a dressed-up one who isn't on the list, and four more plain ones come in on your side |
-| **On screen** | `Shout who to kill` |
-| **Grace** | “You can see who they need to kill. Tell them what it's wearing.” |
+| **The fight** | Plain Interns, for ever, a few more every minute. They drop out of the ducts and crawl up out of the vents, and some never get up off the floor |
+| **The dressed-up ones** | Do just what the rest do. Kill one, and another crawls in in the same thing |
+| **The costumes** | Top hat, veil, flowers, party hat, bow tie, balloons. Shuffled every time you start |
+| **The buttons** | One for each costume, by the way out, on both sides. Hit one. You can change your mind until both sides have |
+| **Both right** | The doors open into an airlock. It only shuts once **everyone** is in and on their feet |
+| **Either wrong** | The floor opens. You're in the lab underneath, with Interns screaming on his machines, and more of them than anyone could fight. Then you start again |
+| **Down?** | Somebody on your side has to get you up. If your whole side's down, you get up after 15 seconds |
+| **On screen** | `Which costume is on both sides?`, then `Waiting for the other side`, then `Everyone into the airlock • 3 of 4` |
 
-![What you're doing](images/level-2/quarantine/4-what-you-do.png)
+- **The glass is steamed up.** You can see Interns moving on the other side but not what they've got on, or one side could do it alone. The TV doesn't show costumes either.
+- **Guessing is 1 in 9:** one of your own three, times one of theirs.
+- **The room:** low, with ducts to duck under, desks up on a platform along the outside wall, pews and columns in the way, and lights that get worse the longer you're there.
+- 🔸 All the numbers (`QUARANTINE` in `js/level2.js`). The Intern's are his: 100 health, 8 damage, 5.5 m/s.
 
-**The plain ones are the fight.** They never stop coming, and there's never a wrong time to swing.
-
-**The dressed-up ones are the targets.** They never attack, even if you hit them. They walk around the ward the whole time, each in the middle of a swarming pack.
-
-![They never stand still](images/level-2/quarantine/5-always-moving.png)
-
-- **The packs are random.** They swirl round, change size, split up and mix. Come near one and some of them peel off and go for you.
-- **The gaps fill up again** from the cages, so getting halfway in and stopping gets you nowhere.
-- 🔸 **They walk slower than you run.** You can always catch one; the pack's what slows you down.
-- 🔸 **They take a few hits,** so a stray swing doesn't kill the wrong one.
-
-**The room**
-
-![Floor plan](images/level-2/quarantine/1-floor-plan.png)
-
-🔸 Two mirrored wards, about 15 × 33 m each. Each team's screen hangs on its own side of the glass, so reading it means facing the people you're shouting to. The other side only sees the back of it.
-
-**Three goes**
-
-![Three goes, each one harder](images/level-2/quarantine/3-three-goes.png)
-
-- **The clothes** have to be easy to tell apart across a room, in the dark, by outline and not by colour: top hat, long veil, giant bow tie, flower crown, party hat, bunch of balloons.
-- **Only one in the ward matches each face,** so a shout is never unclear.
-- **Finished first?** The plain ones keep coming, and you can keep shouting for the others.
-- **Nobody talking?** If one's been up for 15 seconds, Grace says it.
-- **One team's down?** They're back on their feet at their end of the ward after 10 seconds, as long as the other team's still up.
-- **Not settled: is everyone in the same room on the night?** Then they could look at each other's screens. 🔸 If so, give each player only part of the list.
+🔸 **An idea of his, not built (Dec 25): two more rooms like it,** matching 2 costumes and then 3. With two that don't match on each side, that's 3, 4 and 5 a side, and **7 costumes** in all.
 
 ### 2. The chemistry lab
 
@@ -301,8 +292,7 @@ Then lift-off, Dr Quench's last line, black, and **the scorecard**. 🔸 It coul
 
 | | What it is | Built from |
 |---|---|---|
-| **The Intern** | What's left of a lab assistant. Six arms, and a head split open like a flower | Frank |
-| **One of a couple** | Never hurts you. Kill it and its other half goes berserk |
+| **The Intern** | What's left of a lab assistant. Four arms, and a head split open like a flower. Runs, crawls, and drops out of ceilings | Frank |
 | **The Breakthrough** | A swollen man with hands pushing out from inside his skin. Bursts | Sauerkraut Bomber |
 | **The Control Group** | Fifty lab rats fused into one running ball. Leaps on you | Wiener Dog |
 | **Peer Review** | Tall, still, covered in eyes. Takes anyone who's alone | Burnt Frank, but it's light that stops it, not looking at it |
@@ -325,7 +315,7 @@ Then lift-off, Dr Quench's last line, black, and **the scorecard**. 🔸 It coul
 | | |
 |---|---|
 | **Fewer than 4** | Bots make it up to four. 🔸 They need to know how to call out, catch, lie down and find a partner, which is real work |
-| **No microphone** | Grace reads out the screen after 15 seconds. Everything else works without talking |
+| **No microphone** | In the first room Grace says who's on the other side, but only when nobody real is over there |
 | **On a phone** | Every trick is walking somewhere or pressing Use |
 | **Somebody drops out** | Tables, partners and teams get worked out again on the spot |
 
@@ -351,7 +341,7 @@ If a grey room isn't fun, change the trick before anybody draws anything.
 
 | Room | It works if |
 |---|---|
-| **Quarantine** | People are yelling “NOW!” without being told to |
+| **Quarantine** | People are shouting costumes at each other without being told to. `scripts/test-people.mjs`: a clumsy team that talks gets out, one that doesn't is only guessing |
 | **The chemistry lab** | At least half the team has held a flask by the end |
 | **The operating theatre** | People lie down, and somebody complains about it |
 | **The high voltage lab** | Nobody wants to be the one left alone |

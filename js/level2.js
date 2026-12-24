@@ -55,7 +55,7 @@ export const wanderers = (players) => Math.min(WANDER.length, 2 + 2 * players);
 // --- Quarantine: two wards with glass between them, one for each team ---
 export const GLASS = 13.5; // its middle (x): team 0's west of it, team 1's east
 export const sideOf = (x) => (x < GLASS ? 0 : 1);
-export const WARD = { x: [[-0.6, 13.35], [13.65, 27.6]], z0: -78, z1: -46, top: UP + 7.4 };
+export const WARD = { x: [[-0.6, 13.35], [13.65, 27.6]], z0: -78, z1: -46, top: UP + 3.6 }; // (a low ceiling, on purpose)
 // Each front door has an airlock behind it (the Groom, Dec 24): the front doors shut once you're all in
 // and the two sides are even, and 'lockIn', into the wards, open once Dr Quench has had his say.
 // 'labOut' are the ways out at the far end, and 'glass' is the glass itself, till it goes up.
@@ -70,64 +70,50 @@ export const inWard = (m) => m.z < FRONT - DOOR.deep - 0.75;
 // the nth of team s, in from the front door
 export const wardSpot = (s, n) => ({ x: DOORS[s] + [0, -0.85, 0.85][n % 3], y: UP, z: -44.6 + 1.15 * (Math.floor(n / 3) % 4), yaw: 0 });
 
-// --- The Carousel (docs/level-2.md): one big hall, glass down the middle, and four rooms that go round it like a
-// merry-go-round. Each side has a wide way out of its outside wall, and whichever room's there is theirs.
-export const HALL = { z: -62, open: 5.2, h: 4.6, deep: 2 }; // its middle; the openings: half their width, height, and how far in the floor goes
-export const ROOMS = ['green', 'cold', 'kitchen', 'coats']; // what each does to the side it's facing: gas, darkness, fire, and costumes in two parts
-export const roomOf = (ring, s) => ROOMS[(((ring + (s ? 2 : 0)) % 4) + 4) % 4];
-export const HURTS = { green: 'gas', cold: 'dark', kitchen: 'fire' };
-// Things in the floor that work while somebody's stood on them, the same on both sides of the glass, opposite each
-// other. arrows: which way the rooms go round (-1, 1). cure: puts a stop to what's wrong on the OTHER side.
-// med: sends the OTHER side some health
-export const PLATE = 1.35; // m, half its side
-export const PLATES = { back: [2.6, -56.6], on: [2.6, -67.4], cure: [6.6, -72.6], med: [6.6, -51.4] }; // [m from the glass, z]
-export const plateAt = (s, k) => ({ x: byGlass(s, PLATES[k][0]), z: PLATES[k][1] });
-export const onPlate = (s, k, m) => Math.abs(m.x - byGlass(s, PLATES[k][0])) < PLATE && Math.abs(m.z - PLATES[k][1]) < PLATE;
-export const BUTTONS = [0, 1].map((s) => ({ x: byGlass(s, 0.75), z: -59.4 }));
-export const HEART = { x: 1.3, z: -62.4 }; // where a couple wait for each other: [m from the glass, z]
-export const TABLES = [[3.4, -51.2], [3.4, -72.8]]; // [m in, z]
-export const TABLE = 0.85;
-// where the guests are stood when you come in, and the first lot in costume: [m in, z]
-export const SEATS = Array.from({ length: 30 }, (_, k) => [3.6 + (k % 5) * 1.5 + (Math.floor(k / 5) % 2) * 0.4, -57 - Math.floor(k / 5) * 1.9]);
-
-// What they wear (1 top hat, 2 veil, 4 flowers, 8 party hat, 16 bow tie, 32 balloons). Only while there's a couple to
-// find: the guests to start with are plain. ONE costume is on both sides of the glass, on one Intern each: they're the
-// couple. The rest of each side have their own lot (ward.js deals them), and costumeOf says which of those.
+// --- The Interns' office (docs/level-2.md), turned into a chapel: glass down the middle, and the same room either side
+// of it. Desks up on a platform along the outside wall, pews below them, and an aisle by the glass. Everything's
+// measured [m in from the outside wall, z], so the two sides are each other's mirror image.
+export const DECK = { w: 5.2, h: 0.9, z0: -74.4, z1: -48.2 };
+export const DECK_STEPS = { zs: [-53.4, -61.9, -70.4], half: 1.25, deep: 0.45 }; // two steps down off it, in three places
+export const PEWS = [-50.4, -56.8, -58.9, -65.1, -67.2].map((z) => [6.9, 10.8, z]); // [from, to, z]
+export const COLUMNS = [[8.8, -53.6], [8.8, -62], [8.8, -70.4]];
+export const SCREENS = [[0, 3.4, -57.6], [1.8, DECK.w, -66]]; // office partitions across the platform: [from, to, z]
+// where the guests stand when you come in, their backs to you
+export const SEATS = PEWS.flatMap(([a, , z]) => [0, 1, 2, 3].map((k) => [a + 0.5 + k, z + 0.75]));
+// How they get in: down out of the ducts in the ceiling, or up out of the vents
+export const DUCTS = [[9, -51.8], [9, -60.4], [9, -64], [9, -72.6], [2.6, -51.6], [2.6, -61.8], [2.6, -70.6]];
+export const DUCT_Y = 3.05; // their undersides, over the floor
+export const VENTS = [[0.8, -50.2], [0.8, -60.6], [0.8, -71.6], [6.4, -75.9], [9.2, -47.3], [5.9, -63.9]];
+export const floorAt = (x, z) => (x < DECK.w && z > DECK.z0 && z < DECK.z1 ? DECK.h : 0);
+// What the guests who matter have on (1 top hat, 2 veil, 4 flowers, 8 party hat, 16 bow tie, 32 balloons), and a
+// button for each on the end wall, by the way out: the same order on both sides
 export const COSTUMES = [1, 2, 4, 8, 16, 32];
-export const DOUBLES = [1, 2, 4, 8].flatMap((a) => [a + 16, a + 32]); // (with the cloakroom round: a hat and something else)
-export const costumeOf = (id, set) => (set?.length ? set[(id * 7 + 3) % set.length] : 0);
+export const BUTTONS = [0, 1].map((s) => COSTUMES.map((fit, k) => ({ fit, x: inFrom(s, 9.7 - k * 1.25), z: WARD.z0 + 0.25 })));
+// Under it all, where he makes them: the floor opens
+export const DESKS = [[1.4, -52.6], [3.5, -59.4], [1.5, -64], [3.6, -68], [1.4, -73.2]]; // on the platform
+export const PIT = { y: -6.9, rows: [3, 7.4, 11.6], zs: [-49.5, -55, -60.5, -66, -71.5, -76] }; // (its machines: [m in, z])
+
+export const MACHINES = [0, 1].flatMap((s) => PIT.rows.flatMap((x, r) => PIT.zs.map((z) => [inFrom(s, x), z + (r % 2 ? 1.4 : -1.1)]))).filter(([, z]) => z > WARD.z0 + 1.2 && z < WARD.z1 - 1.2);
 
 // All Claude's numbers, NOT approved.
-// guests: how many there are to kill first, for n of you on a side; start: how many are already in there; wake: s
-// before they turn on you whatever you do. The horde comes in waves: how many hunt n of you down, wherever you are;
-// more come once there's only `low` of that left, or after `most` s; slots: how many may swing at one of you at once,
-// and how often each can (s). lost: s with nobody killed before the last few come in again, in case they're stuck.
-// It's a horde with few of them hitting you, NOT few of them. scripts/test-people.mjs checks it's neither deadly nor
-// dull for clumsy people: balance on that, never on bots.
-// couples: how many; crowd: how many of the rest a side has to kill for the kth; tough: the health of one of a couple
-// (a plain Intern's is 50; told which it is people hardly ever kill it, not told they always do), all back once it's
-// been left alone for `heal` s; mad: the health of one whose partner's been killed; again: s till there's another
-// couple; together: s between the two buttons, at most; idle: s before a couple who are ready do it by themselves
-// push: s stood on the same arrow; spin: s the rooms take to go round; grace, sting, every: s before gas or fire starts
-// to hurt, how much, and how often; dose, restock: s stood on the health plate, and till it'll do it again; song: s of
-// the first dance; last: how much of a horde there is for it (nobody's got a side to themselves by then)
+// hunt: how many plain ones are after n of you at a time, on each side, for as long as it takes; more: how many times
+// that, a minute, it goes up by (to `cap`); low, most: more of them come once there's only `low` of that left, or after
+// `most` s; slots, every: how many may swing at one of you at once, and how often each can (s), with n of you on the
+// smaller side; aid: s till a health pack's back. first, apart: s before
+// the first of the three dressed-up ones turns up, and between them; back: s after one's killed that another crawls in
+// in the same thing. think: s between the second button and finding out. grim: how long he leaves you looking, down
+// there; pit, pitMost: how many there are to start with, and at most; doom: s till it's over anyway
 export const QUARANTINE = {
-  guests: (n) => 24 + 19 * n, start: (n) => Math.min(30, 12 + 6 * n), wake: 7,
-  hunt: (n) => (n === 1 ? 5 : Math.round(3 + 4.5 * n)), low: 0.4, most: 10, lost: 12, slots: 2, every: 2.1,
-  couples: 3, crowd: (n, k) => [8, 10, 13][k] + 7 * n, tough: (n) => 150 + 100 * n, heal: 3, mad: (n) => 250 + 200 * n, again: 4, together: 1.3, idle: 25,
-  push: 1.2, spin: 5, lazy: 40, grace: 6, sting: 3, stingEvery: 2, dose: 1.2, restock: 12, song: 45, last: 0.65, nag: 22,
+  start: (n) => Math.min(20, 8 + 4 * n), wake: 60, hunt: (n) => (n === 1 ? 3 : Math.round(2 + 2.2 * n)), more: 0.15, cap: 1.5, low: 0.5, most: 8,
+  slots: 1, every: (n) => (n === 1 ? 6 : 3.8), aid: 18, first: 5, apart: 6, back: 4, think: 1.6, nag: 24, tell: 12,
+  drop: 2.9, grim: 3.4, pit: 26, pitMost: 70, pitSlots: 7, pitEvery: 0.7, doom: 26,
 };
 // s: how long it's quiet about people still outside, then before they're brought in; about the sides
 // being uneven, and between saying so; and before it stops asking and evens them up itself
 export const LOCK = { late: 9, bring: 30, odd: 3, again: 11, force: 60, clear: 30 };
 
 // Health, in each ward: there again every go
-export const AID = [0, 1].flatMap((s) => [
-  { x: byGlass(s, 1.5), y: UP, z: -49.6 }, { x: inFrom(s, 1.6), y: UP, z: -76 },
-  // (what the other side sends over: none there till they do. AID_SENT: where they start in this list, for side s)
-  { x: byGlass(s, 1.4), y: UP, z: -50.8, fight: true }, { x: byGlass(s, 1.4), y: UP, z: -52, fight: true },
-]);
-export const AID_SENT = (s) => [s * 4 + 2, s * 4 + 3];
+export const AID = [0, 1].flatMap((s) => [{ x: byGlass(s, 1), y: UP, z: -62 }, { x: inFrom(s, 1.4), y: UP + DECK.h, z: -55.4 }, { x: inFrom(s, 1.2), y: UP, z: -76.4 }]);
 
 // Lay it out. k: level1.js's own ways of making a box, a floor and a pit
 export function layLab({ box, ground, pit, steps }) {
@@ -176,7 +162,30 @@ export function layLab({ box, ground, pit, steps }) {
   // inside: a floor and a roof all through, and solid wherever there's no room
   const W = WARD;
   const back = FRONT - DOOR.deep;
-  solid(LABS.x0, LABS.x1, UP - 0.5, UP, LABS.z0, back);
+  // (the office's floor opens: gate 'floor', and everything stood on it goes too)
+  const inner = [W.x[0][0], W.x[1][1]];
+  solid(LABS.x0, LABS.x1, UP - 0.5, UP, W.z1, back);
+  solid(LABS.x0, LABS.x1, UP - 0.5, UP, LABS.z0, W.z0);
+  solid(LABS.x0, inner[0], UP - 0.5, UP, W.z0, W.z1);
+  solid(inner[1], LABS.x1, UP - 0.5, UP, W.z0, W.z1);
+  solid(W.x[0][1], W.x[1][0], UP - 0.5, UP, W.z0, W.z1);
+  const loose = (s, a, b, y0, y1, z0, z1) => box('lab', Math.min(inFrom(s, a), inFrom(s, b)), Math.max(inFrom(s, a), inFrom(s, b)), y0, y1, z0, z1, { gate: 'floor' });
+  for (const s of [0, 1]) {
+    const D = DECK;
+    loose(s, 0, 13.95, UP - 0.5, UP, W.z0, W.z1);
+    loose(s, 0, D.w, UP, UP + D.h, D.z0, D.z1);
+    for (const z of DECK_STEPS.zs) for (const k of [1, 2]) loose(s, D.w, D.w + k * DECK_STEPS.deep, UP, UP + D.h - k * 0.3, z - DECK_STEPS.half, z + DECK_STEPS.half);
+    for (const [a, b, z] of PEWS) loose(s, a, b, UP, UP + 0.5, z - 0.22, z + 0.22);
+    for (const [x, z] of COLUMNS) loose(s, x - 0.35, x + 0.35, UP, W.top, z - 0.35, z + 0.35);
+    for (const [a, b, z] of SCREENS) loose(s, a, b, UP + D.h, UP + D.h + 1.75, z - 0.08, z + 0.08);
+    // (a desk either side of each partition, to get round)
+    for (const [x, z] of DESKS) loose(s, x - 0.75, x + 0.75, UP + D.h, UP + D.h + 0.78, z - 0.4, z + 0.4);
+  }
+  // under it: four walls, and his machines
+  solid(inner[0] - 1, inner[1] + 1, PIT.y - 0.5, PIT.y, W.z0 - 1, W.z1 + 1);
+  for (const x of inner) solid(x - (x === inner[0] ? 1 : 0), x + (x === inner[0] ? 0 : 1), PIT.y, UP - 0.5, W.z0 - 1, W.z1 + 1);
+  for (const z of [W.z0, W.z1]) solid(inner[0], inner[1], PIT.y, UP - 0.5, z - (z === W.z0 ? 1 : 0), z + (z === W.z0 ? 0 : 1));
+  for (const [x, z] of MACHINES) solid(x - 0.6, x + 0.6, PIT.y, PIT.y + 2.5, z - 0.6, z + 0.6);
   ground('shopfloor', LABS.x0, LABS.x1, LABS.z0, back, UP);
   solid(LABS.x0, LABS.x1, W.top, TOP, LABS.z0, back);
   const wall = (x0, x1, z0, z1) => solid(x0, x1, UP, W.top, z0, z1);
@@ -198,12 +207,8 @@ export function layLab({ box, ground, pit, steps }) {
   }
   // the wards: outside walls, the glass, and the wall at the end with a way out of each
   for (const s of [0, 1]) {
-    // (with the way out to whichever room's there: a bit of floor, and no further)
     const [a, b] = s ? [W.x[1][1], LABS.x1] : [LABS.x0, W.x[0][0]];
-    wall(a, b, HALL.z + HALL.open, W.z1);
-    wall(a, b, LABS.z0, HALL.z - HALL.open);
-    solid(a, b, UP + HALL.h, W.top, HALL.z - HALL.open, HALL.z + HALL.open);
-    wall(...(s ? [b, b + 1] : [a - 1, a]), HALL.z - HALL.open, HALL.z + HALL.open);
+    wall(a, b, LABS.z0, W.z1);
   }
   box('lab', W.x[0][1], W.x[1][0], UP, W.top, W.z0, W.z1, { gate: 'glass' });
   let at = W.x[0][0];
@@ -218,6 +223,4 @@ export function layLab({ box, ground, pit, steps }) {
   wall(W.x[0][0], MEET.x0, LABS.z0, W.z0 - 0.3);
   wall(MEET.x1, W.x[1][1], LABS.z0, W.z0 - 0.3);
   wall(MEET.x0, MEET.x1, LABS.z0, MEET.z0);
-  // a table in each corner to get behind
-  for (const s of [0, 1]) for (const [x, z] of TABLES) solid(inFrom(s, x) - TABLE, inFrom(s, x) + TABLE, UP, UP + 0.85, z - TABLE, z + TABLE);
 }

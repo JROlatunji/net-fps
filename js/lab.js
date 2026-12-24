@@ -15,19 +15,20 @@ import * as THREE from 'three';
 import { pixelTexture } from './ps1.js';
 import { merge, worldBox } from './scenery.js';
 import { CastFigure, castModel } from './cast.js';
-import { Carousel } from './carousel.js';
-import { INTERN } from './horde.js';
+import { Office } from './office.js';
+import { DRESSED } from './horde.js';
 import { LINES, lineTime } from './grace.js';
 import { decorate } from './wedding.js';
 import {
-  CAR, DECKS, DOOR, DOORS, EXIT, FRONT, GLASS, HALL, HOLE, LABS, MEET, PASSAGE, PHONE, RAILS, ROCKET, RUBBLE, SEA, STAIRS,
-  TERRACE, UP, WARD, WINDOW, COSTUMES, costumeOf,
+  CAR, DECKS, DOOR, DOORS, EXIT, FRONT, GLASS, sideOf, HOLE, LABS, MEET, PASSAGE, PHONE, RAILS, ROCKET, RUBBLE, SEA, STAIRS,
+  TERRACE, UP, WARD, WINDOW, PIT,
 } from './level2.js';
 
 export const LAB_AIR = [0x28323f, 14, 210]; // the storm: [colour, near, far]
 export const LAB_SKY = { moon: 0.75, sky: 1.35 };
-const WARD_AIR = [0x161b1e, 8, 60]; // and inside
-const WARD_SKY = { moon: 0.12, sky: 0.95 };
+const WARD_AIR = [0x12181a, 4, 34]; // and inside: close
+const PIT_AIR = [0x1c0708, 5, 36]; // and under it
+const WARD_SKY = { moon: 0.1, sky: 0.8 };
 const MAX_GUESTS = 16;
 const DROPS = 900;
 const FALL = 15; // m/s
@@ -200,13 +201,11 @@ const QUENCH = {
   betrayed: [62, 77, 45, 66, 63], ecstatic: [62, 78, 42, 72, 59], exhausted: [64, 78, 45, 68, 62], sorry: [63, 77, 46, 70, 63],
 };
 const IDLE = ['despair', 'lonely', 'exhausted', 'sorry', 'despair', 'pleading']; // nobody's doing anything to him
-const HEARS = { lab1: 'lonely', lab3: 'lonely', lab4: 'pleading', lab6: 'betrayed', lab7: 'despair', lab10: 'laughing' }; // the others talking about him
-const TAKES = { together: 'betrayed', mad: 'laughing', down: 'laughing', wipe: 'ecstatic', turn: 'sinister', spin: 'dreaming', glass: 'sorry', labdoor: 'dreaming' };
+const HEARS = { lab1: 'lonely', lab3: 'lonely', lab4: 'pleading', lab6: 'betrayed', lab7: 'despair', lab10: 'laughing', guest3: 'betrayed', guest4: 'pleading', mag1: 'sinister' }; // the others talking about him
+const TAKES = { right: 'ecstatic', wrong: 'betrayed', floor: 'laughing', press: 'pleading', down: 'laughing', wipe: 'ecstatic', turn: 'sinister', labdoor: 'dreaming', safe: 'dreaming' };
 const _bone = new THREE.Matrix4();
 const _bind = new THREE.Matrix4();
 const _big = new THREE.Vector3();
-const _green = new THREE.Color(0x7aff5a);
-const _orange = new THREE.Color(0xff6a1a);
 
 export class Lab {
   constructor(game) {
@@ -239,7 +238,7 @@ export class Lab {
     this.buildFire();
     this.buildSteam();
     this.buildCrying();
-    this.hall = new Carousel(this);
+    this.hall = new Office(this);
     this.buildRain();
     this.buildLights();
   }
@@ -500,13 +499,7 @@ export class Lab {
     wall(DOORS[0] - 1, WINDOW.x0, WINDOW.y0, tower.top);
     wall(WINDOW.x0, WINDOW.x1, WINDOW.y1, tower.top);
     // (HOLE.x1 to the first door goes up past the roof with the rest: cut back to the tower's edge by its own broken corner)
-    // (each side wall with a gap, for the rooms that go round to be seen through: js/carousel.js)
-    for (const [a, b, t] of [[x0, x0 + W, roof], [x1 - W, x1, tower.top]]) {
-      this.box('concrete', a, b, UP - 6, t, z0, HALL.z - HALL.open, 5.2);
-      this.box('concrete', a, b, UP - 6, t, HALL.z + HALL.open, F - W, 5.2);
-      this.box('concrete', a, b, UP + HALL.h, t, HALL.z - HALL.open, HALL.z + HALL.open, 5.2);
-      this.box('concrete', a, b, UP - 6, UP - 0.1, HALL.z - HALL.open, HALL.z + HALL.open, 5.2);
-    }
+    for (const [a, b, t] of [[x0, x0 + W, roof], [x1 - W, x1, tower.top]]) this.box('concrete', a, b, UP - 6, t, z0, F - W, 5.2);
     this.box('concrete', x0, x1, UP - 6, roof, z0 - W, z0, 5.2);
     this.box('slab', x0, x1, roof - 0.4, roof, z0, F - W, 4);
     this.box('concrete', HOLE.x1, HOLE.x1 + W, roof, tower.top, tower.z0, F - W, 5.2);
@@ -923,13 +916,18 @@ export class Lab {
       l.position.set(x, y, z);
     };
     this.outside ??= this.lights.map((l) => [l.color.getHex(), l.intensity, l.distance, ...l.position.toArray()]);
-    const mid = WARD.x.map(([a, b]) => (a + b) / 2);
-    const y = UP + 5.6;
-    const [zs, ends, middle, power, last] = [[-51, -62, -73], 0xffe2b0, 0xffd0a0, 60, [0xff8ab0, 44, 26, GLASS, UP + 5, HALL.z]];
+    // (low, and not enough of them: two pools of light down each side, one by the buttons, and one over the aisle)
+    const y = UP + 2.7;
     const inside = [
-      ...[0, 1].flatMap((n) => zs.map((z, k) => [k === 1 ? middle : ends, k === 1 ? power * 0.8 : power, 24, mid[n] + (n ? -1 : 1) * (k - 1) * 1.5, y, z])),
-      last,
+      [0xffe2b0, 24, 15, 6.6, y, -53], [0xbfe0d0, 22, 15, 4.4, y, -64], [0xffd0a0, 26, 14, 7.6, y, -74.6],
+      [0xffe2b0, 24, 15, GLASS * 2 - 6.6, y, -53], [0xbfe0d0, 22, 15, GLASS * 2 - 4.4, y, -64], [0xffd0a0, 26, 14, GLASS * 2 - 7.6, y, -74.6],
+      [0xff9ab0, 20, 17, GLASS, y, -62],
     ];
+    if (zone === 3) {
+      // (down there: red from the walls, and green from the tanks)
+      const Y = PIT.y + 3.4;
+      [[0xff3a28, 90, 26, 1, Y, -52], [0x3aff6a, 60, 20, 6, Y - 1.6, -60], [0xff3a28, 90, 26, 1, Y, -72], [0xff3a28, 90, 26, 26, Y, -52], [0x3aff6a, 60, 20, 21, Y - 1.6, -66], [0xff3a28, 90, 26, 26, Y, -72], [0xffb0a0, 60, 24, GLASS, Y + 4, -62]].forEach((v, n) => (inside[n] = v));
+    }
     if (zone === 1) {
       // (the middle one of each ward's lights the airlock instead; and an amber lamp goes round)
       DOORS.forEach((c, s) => (inside[1 + s * 3] = [0xe6f6ea, 13, 9, c, UP + 2.75, -41.4]));
@@ -937,36 +935,21 @@ export class Lab {
     }
     this.lights.forEach((l, n) => set(l, (indoors ? inside : this.outside)[n]));
   }
-  // The hall's lamps: whatever's going on
-  lightHall(q, time, eye) {
-    const me = eye.x < GLASS ? 0 : 1;
+  // The office's lamps: never steady, worse the longer you're in there, and nearly out when you've got it wrong
+  lightHall(q, time) {
+    this.steady ??= this.lights.map(() => 0);
+    if (this.zone !== 2 && this.zone !== 3) return;
+    const power = this.zone === 3 ? [90, 60, 90, 90, 60, 90, 60] : [24, 22, 26, 24, 22, 26, 20];
+    const bad = q?.t === 3 ? 0.9 : q?.t === 1 ? 0.35 + 0.4 * Math.min(1, q.s / 120) : 0.2;
     this.lights.forEach((l, n) => {
-      const s = n < 3 ? 0 : 1;
-      const k = n % 3;
-      if (q?.t === 3 && !q.o) {
-        // the first dance: round and round, through every colour
-        l.color.setHSL((time * 0.13 + n * 0.29) % 1, 0.8, 0.62);
-        l.intensity = 58;
-        return;
-      }
-      if (n === 6) {
-        l.color.set(q?.rd ? 0xff5a90 : 0xff8ab0);
-        l.intensity = q?.rd ? 60 + 25 * Math.sin(time * 6) : 26;
-        return;
-      }
-      const hz = q?.t === 1 ? q.hz[s] : null;
-      const g = this.hall.gloom(q, s);
-      const bad = this.hall.hurts[s].k;
-      l.color.set(k === 1 ? 0xffd0a0 : 0xffe2b0);
-      if (hz === 'gas') l.color.lerp(_green, bad * 0.75);
-      if (hz === 'fire') l.color.lerp(_orange, bad * 0.8);
-      const spin = q?.sp ? 0.55 + 0.45 * Math.sin(time * 5 + n * 1.3) : 1;
-      l.intensity = (k === 1 ? 50 : 60) * (1 - 0.97 * g) * spin * (hz === 'fire' ? 1 + 0.2 * bad * Math.sin(time * 13 + n) : 1);
+      const f = Math.sin(time * 23 + n * 9) * Math.sin(time * 7.3 + n * 4) * Math.sin(time * 1.7 + n * 2.6);
+      const dip = f > 0.42 ? 1 - bad : 1;
+      l.intensity = power[n] * dip * (q?.j && this.zone === 2 ? 0.35 + 0.65 * (Math.sin(time * 16) > 0) : 1) * (q?.t === 2 && this.zone === 2 && n % 3 === 2 ? 1.7 : 1);
     });
-    this.murk = this.hall.gloom(q, me);
+    this.murk = q?.t === 3 && this.zone === 2 ? 0.8 : 0;
   }
   air() {
-    return this.indoors ? WARD_AIR : LAB_AIR;
+    return this.zone === 3 ? PIT_AIR : this.indoors ? WARD_AIR : LAB_AIR;
   }
   skyLight() {
     return this.indoors ? [WARD_SKY.moon * (1 - (this.murk ?? 0)), WARD_SKY.sky * (1 - 0.9 * (this.murk ?? 0))] : [LAB_SKY.moon + 2.2 * this.bolt, LAB_SKY.sky + 2.2 * this.bolt];
@@ -985,8 +968,8 @@ export class Lab {
       this.block(x0 - 0.02, x1 + 0.02, y0, y0 + 0.14, z0 - 0.02, z1 + 0.02, '#1f2a29');
     };
     const [A, B] = W.x;
-    this.box('wardfloor', A[0], B[1], y0 - 0.02, y0, W.z0 - 0.3, W.z1, 2.4);
-    for (const [a, b] of [[LABS.x0 - 0.6, A[0]], [B[1], LABS.x1 + 0.6]]) this.box('steel', a, b, y0 - 0.02, y0, HALL.z - HALL.open, HALL.z + HALL.open, 1.2);
+    // (the office's own floor is js/office.js: it opens)
+    this.box('wardfloor', A[0], B[1], y0 - 0.02, y0, W.z0 - 0.3, W.z0, 2.4);
     this.box('wardfloor', MEET.x0, MEET.x1, y0 - 0.02, y0, MEET.z0, W.z0 - 0.3, 2.4);
     this.box('slab', A[0], B[1], y1, y1 + 0.1, W.z0 - 0.3, W.z1, 3);
     this.box('slab', MEET.x0, MEET.x1, y1, y1 + 0.1, MEET.z0, W.z0 - 0.3, 3);
@@ -1015,16 +998,7 @@ export class Lab {
     wall(A[0], DOORS[0] - half, W.z1, W.z1 + 0.1);
     wall(DOORS[0] + half, DOORS[1] - half, W.z1, W.z1 + 0.1);
     wall(DOORS[1] + half, B[1], W.z1, W.z1 + 0.1);
-    // (each outside wall with its wide way out, to whichever room's there: js/carousel.js)
-    for (const [a, b, f] of [[LABS.x0, A[0], 0], [B[1], LABS.x1, 1]]) {
-      wall(a, b, W.z0 - 0.3, HALL.z - HALL.open);
-      wall(a, b, HALL.z + HALL.open, W.z1);
-      this.box('slab', a, b, y0 + HALL.h, y1, HALL.z - HALL.open, HALL.z + HALL.open, 3);
-      const x = f ? B[1] : A[0];
-      const [u, v] = f ? [x - 0.12, x + 0.1] : [x - 0.1, x + 0.12];
-      for (const e of [-1, 1]) for (let k = 0; k < 8; k++) this.block(u, v, y0 + k * 0.575, y0 + (k + 1) * 0.575, HALL.z + e * (HALL.open + 0.12) - 0.16, HALL.z + e * (HALL.open + 0.12) + 0.16, k % 2 ? '#14171a' : '#d9a81e');
-      for (let k = 0; k < 18; k++) this.block(u, v, y0 + HALL.h, y0 + HALL.h + 0.3, HALL.z - HALL.open + k * 0.578, HALL.z - HALL.open + (k + 1) * 0.578, k % 2 ? '#14171a' : '#d9a81e');
-    }
+    for (const [a, b] of [[LABS.x0, A[0]], [B[1], LABS.x1]]) wall(a, b, W.z0 - 0.3, W.z1);
     let x = A[0];
     for (const c of DOORS) {
       wall(x, c - EXIT / 2, W.z0 - 0.3, W.z0);
@@ -1046,16 +1020,12 @@ export class Lab {
     for (const s of [0, 1]) {
       const out = W.x[s][s];
       const d = s ? -1 : 1; // (which way's in from the outside wall)
-      const X = (a, b) => [Math.min(out + d * a, out + d * b), Math.max(out + d * a, out + d * b)];
-      // strip lights, some hanging by a wire; pipes; and loose cable
-      const cx = (W.x[s][0] + W.x[s][1]) / 2;
-      [-49.5, -55.5, -68.5, -75].forEach((z, k) => {
-        const hang = (k + s) % 3 === 1 ? 0.9 : 0;
-        const g2 = new THREE.BoxGeometry(3, 0.1, 0.36).rotateZ(hang ? 0.5 * d : 0).translate(cx + d * (k % 2 ? 1.6 : -1), y1 - 0.2 - hang, z);
-        this.paint(g2, hang ? '#55605a' : '#e2f6ea', Boolean(hang));
-        if (hang) this.bar(V(cx + d * (k % 2 ? 1.6 : -1) - 0.9, y1, z), V(cx + d * (k % 2 ? 1.6 : -1) - 0.8, y1 - 0.75, z), 0.02, '#222');
+      // strip lights, one hanging by a wire
+      [[6.6, -53], [4.4, -64], [7.6, -74.6]].forEach(([u, z], k) => {
+        const hang = k === 1 ? 0.5 : 0;
+        this.paint(new THREE.BoxGeometry(2.2, 0.09, 0.3).rotateZ(hang ? 0.4 * d : 0).translate(out + d * u, y1 - 0.12 - hang, z), k === 1 ? '#bfe0d0' : '#f4ead0', false);
+        if (hang) this.bar(V(out + d * (u - 0.8), y1, z), V(out + d * (u - 0.8), y1 - 0.35, z), 0.015, '#222');
       });
-      for (const [o, h, c] of [[0.35, 0.3, '#5a4c40'], [0.75, 0.24, '#3f5a52'], [1.05, 0.2, '#5a4c40']]) this.bar(V(out + d * o, y1 - h, W.z0), V(out + d * o, y1 - h, W.z1), 0.11, c);
       // his speakerphone, by the way in
       const px = DOORS[s] + d * (half + 0.5);
       this.block(px - 0.24, px + 0.24, y0 + 1.25, y0 + 1.95, W.z1 - 0.13, W.z1, '#8a8f90');
@@ -1070,7 +1040,7 @@ export class Lab {
         g3.fillRect(cx + k * 0.28, 3 + k, 1 + 3 * Math.sin((k / l) * 3.1), 1);
       }
     });
-    for (const [s, z, y, w] of [[0, -50.6, 2.9, 2], [0, -74.4, 2.8, 2.4], [1, -50, 3.2, 2.4], [1, -73.6, 2.8, 2]]) this.sheet(w, w, claws, W.x[s][s] + (s ? -0.03 : 0.03), y0 + y, z, s ? -Math.PI / 2 : Math.PI / 2);
+    for (const [s, z, y, w] of [[0, -59.3, 2.3, 1.8], [0, -76, 1.8, 2.2], [1, -59.6, 2.2, 2], [1, -76.2, 1.8, 2]]) this.sheet(w, w, claws, W.x[s][s] + (s ? -0.03 : 0.03), y0 + y, z, s ? -Math.PI / 2 : Math.PI / 2);
   }
 
   // The doors that move: the two at the front, and the ways out at the far end (gates: level2.js)
@@ -1138,13 +1108,11 @@ export class Lab {
       tv(c, UP + 2.02, WARD.z1 + 0.33, 0, 1.55).userData.lock = true;
       tv(c + out * (PASSAGE.w / 2 - 0.2), UP + 1.75, -41.6, -out * E, 0.9, 1);
     });
-    // the wards: between the cages, over the way out, and by the way in
+    // the office: over the way out, on the outside wall, and by the way in
     for (const s of [0, 1]) {
-      const x = WARD.x[s][s] + (s ? -0.25 : 0.25);
-      const turn = s ? -E : E;
-      [[-51, 0], [-73.4, 1]].forEach(([z, dim]) => tv(x, UP + 4.3, z, turn, 3, dim, 0.18));
-      tv(DOORS[s] + (s ? 5.4 : -5.4), UP + 4.4, WARD.z0 + 0.3, 0, 4.6, 0, 0.12);
-      tv(DOORS[s] + (s ? 5.4 : -5.4), UP + 3.4, WARD.z1 - 0.25, Math.PI, 2, 1, 0.12);
+      tv(DOORS[s], UP + 3.05, WARD.z0 + 0.3, 0, 1.25, 0, 0.12);
+      tv(WARD.x[s][s] + (s ? -0.25 : 0.25), UP + 2.35, -59.2, s ? -E : E, 1.5, 1, 0.1);
+      tv(DOORS[s] + (s ? 2.9 : -2.9), UP + 2.6, WARD.z1 - 0.25, Math.PI, 1.5, 1, 0.12);
     }
     // where you meet again
     tv(GLASS - 3.4, UP + 2, MEET.z0 + 0.25, 0, 1.8);
@@ -1272,10 +1240,12 @@ export class Lab {
   }
   updateFits(q) {
     for (const m of this.fits) if (m) m.count = 0;
-    // (the first lot of guests are plain; and at the dance it's anything)
-    for (const [crowd, i, id, o] of q && q.t && !q.o ? this.game.guests ?? [] : []) {
-      const s = o.x < GLASS ? 0 : 1;
-      const fit = o.kind === INTERN ? costumeOf(id, q.t === 3 ? COSTUMES : q.cs[s]) : q.c;
+    const on = new Map();
+    for (let n = 0; n < (q?.cs?.length ?? 0); n += 2) on.set(q.cs[n], q.cs[n + 1]);
+    for (const [crowd, i, id, o] of on.size ? this.game.guests ?? [] : []) {
+      const fit = o.kind === DRESSED ? on.get(id) ?? 0 : 0;
+      // (not the ones on the other side: the glass is steamed up, and you have to ask. Nor on the TV)
+      if (!fit || this.game.obs || sideOf(o.x) !== sideOf(this.game.camera.position.x)) continue;
       const { bones, boneInverses } = crowd.a.skeleton;
       for (const m of this.fits) {
         if (!m || !(fit & m.userData.bit) || m.count >= MAX_GUESTS) continue;
@@ -1296,13 +1266,14 @@ export class Lab {
     const cam = this.game.camera;
     const eye = cam.position;
     // in or out: the same lights, the other air
-    const zone = eye.z < WARD.z1 ? 2 : eye.z < FRONT - DOOR.deep - 0.3 && eye.y > 0 ? 1 : 0;
+    const zone = eye.z < WARD.z1 ? (eye.y < UP - 1.5 ? 3 : 2) : eye.z < FRONT - DOOR.deep - 0.3 && eye.y > 0 ? 1 : 0;
     if (zone !== (this.zone ?? 0)) this.relight(zone);
     const indoors = zone > 0;
     for (const o of this.slides) {
       o.k = Math.max(0, Math.min(1, o.k + (gateOn(o.gate) ? -dt : dt) * 1.8));
       o.g.position.x = o.from + (o.to - o.from) * o.k * o.k * (3 - 2 * o.k);
     }
+    this.sea.visible = this.surf.visible = zone !== 3;
     this.updateFits(d.q);
     this.hall.update(d.q, time, dt, zone);
     this.party?.(d.q, time, zone);

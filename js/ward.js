@@ -1,40 +1,29 @@
-// Level 2's first encounter, Quarantine (docs/level-2.md), as rules with no three.js:
-// director.js runs it, js/lab.js and js/carousel.js draw it.
+// Level 2's first encounter, the Interns' office (docs/level-2.md), as rules with no three.js:
+// director.js runs it, js/lab.js and js/office.js draw it.
 //
-// Two teams in one big hall, with glass down the middle, and four rooms that go
-// round it like a merry-go-round. Dr Quench's guests have fallen in love, and the
-// glass has come down between them.
+// Two teams, with glass down the middle. Everybody at a wedding knows the bride or the groom, and only one guest
+// knows them both: they introduced them. So:
 //
-//   guests  a fight, and nothing else: dozens of them, plain
-//   couple  the hall's full of Interns in costume. ONE costume is on both sides of
-//           the glass, on one Intern each: they're a couple. They only want each
-//           other, so they never hurt you. Nothing tells you which it is: you
-//           shout what you can see. Kill all the rest, and both teams hit their
-//           buttons together to let the two of them through
-//   turn    both teams stand on the same arrow, and the rooms go round
-//   (couple, turn, couple: and from the second one, whichever room's on your side
-//   is doing something to you, and only the OTHER side can stop it, by standing
-//   on the plate for it. They can send you health, too)
-//   dance   everybody's got somebody. The glass goes up, and the two teams are
-//           together at last, for the length of a song, with everyone who's got
-//           nobody to dance with
+//   sit    Dr Quench tells you about them, and the guests in the pews have their backs to you
+//   hunt   then they're after you, dozens of them, for as long as it takes. Three on each side are dressed up, and
+//          they do just what the rest do; kill one and another crawls in, in the same thing. ONE of the three is the
+//          same on both sides of the glass. You can only see your own three properly, so you shout. There's a
+//          button for every costume by the way out: once BOTH sides have hit one, that's that
+//   out    you both hit the right one: the doors open into an airlock, and they shut once every last one of you is in
+//   pit    you didn't: the floor opens, and you're in the lab underneath, where he makes them
 //
-// Kill one of a couple and its other half goes berserk (horde.js MAD); and there's
-// another couple once that's dead.
+// Killing never finishes it, and nobody can work it out from one side. scripts/test-people.mjs holds it to that.
 //
 // The state, w.dir.q (in pairs: team 0's, team 1's):
-//   act        which of those. n: how many couples are together
-//   pools      how many Interns are still to come, on that side; lefts: and with those in there; left: in all
-//   asleep     they've not turned on you yet, on that side
-//   ring       which way round the rooms are (level2.js roomOf). spin: { dir, t } while they're going
-//   sets       what the rest of each side have on; common: what the couple have; done: what the ones together had
-//   pair       the ids of the couple (0: not there); mad: the id of one who's gone berserk
-//   ready      s since everyone but the couple's been dead; press: when each button was last hit
-//   hurts      what's wrong on that side ('gas' | 'dark' | 'fire' | null); cured: whether the others are seeing to it
-//   calm       Dr Quench is still talking, and the inner doors are shut
+//   act     which of those, and t: how long for
+//   sets    the three costumes on each side; common: the one that's on both
+//   dress   who's in them just now: { fit, id, next }, three a side
+//   picks   the costume on the button each side's hit last (0: none yet); sure: s since both had
+//   asleep  they've not turned on you yet, on that side
+//   calm    Dr Quench is still talking, and the inner doors are shut
 
-import { AID_SENT, BUTTONS, COSTUMES, DOORS, DOUBLES, FRONT, GLASS, HALL, HEART, HURTS, LOCK, PLATES, QUARANTINE as Q, SEATS, UP, WARD, byGlass, inFrom, inWard, onPlate, plateAt, roomOf, sideOf, wardSpot } from './level2.js';
-import { INTERN, LOVER, MAD, damageHotdog, spawnHotdog } from './horde.js';
+import { AID, BUTTONS, COSTUMES, DOORS, DUCTS, DUCT_Y, FRONT, GLASS, LOCK, PIT, QUARANTINE as Q, SEATS, UP, VENTS, WARD, byGlass, floorAt, inFrom, inWard, sideOf, wardSpot } from './level2.js';
+import { DRESSED, INTERN, damageHotdog, inCone, intern, spawnHotdog } from './horde.js';
 
 // --- Getting in (director.js STAGE_STEP.lab) ---
 // Two front doors, an airlock behind each. They're open once he's finished with
@@ -105,6 +94,8 @@ function sides(w) {
   return fresh;
 }
 
+const shuffled = (list, rand) => list.map((o) => [rand(), o]).sort((a, b) => a[0] - b[0]).map((o) => o[1]);
+
 export function enterWard(w, d, restart) {
   // (still not even? A bot changes sides, or if there isn't one, whoever's last)
   const team = (k) => [...w.players.values()].filter((p) => p.side === k);
@@ -113,97 +104,60 @@ export function enterWard(w, d, restart) {
     b.side = 1 - k;
     place(b, team(1 - k).length - 1);
   }
-  // (a wipe: the part you were on again, and whoever's dead, or together, stays that way)
-  const was = restart && d.q ? d.q : null;
-  const at = d.hall ?? 0;
+  // who wears what: new every time, so there's nothing to learn but how
+  const [common, ...rest] = shuffled(COSTUMES, w.rand);
+  const sets = [0, 1].map((s) => shuffled([common, ...rest.slice(s * 2, s * 2 + 2)], w.rand));
+  const at = restart && d.q ? 0 : d.hall ?? 0;
   d.q = {
-    act: was?.act ?? ['guests', 'couple', 'turn', 'dance'][at], n: was?.n ?? [0, 0, 1, 3][at], ring: was?.ring ?? 0, done: was?.done ?? [[], [], [1], [1, 2, 4]][at],
-    set: false, t: 0, left: 0, back: was?.act === 'guests' ? was.left : 0, pools: [0, 0], lefts: [0, 0], asleep: [false, false],
-    spin: null, push: 0, arrows: [0, 0], sets: [[], []], common: 0, pair: [0, 0], mad: 0, madSide: -1, next: 0, ready: 0, press: [-99, -99],
-    hurts: [null, null], cured: [false, false], sting: [0, 0], dose: [0, 0], restock: [0, 0], since: 0, idle: 0,
-    wave: [0, 1].map(() => ({ t: 0, n: 0 })), calm: !at && !d.told.has('ward7'), restart: restart || at > 0, over: false,
+    act: ['sit', 'hunt', 'out', 'pit'][at], t: 0, set: false, sets, common, picks: [0, 0], sure: 0,
+    dress: sets.map((set) => set.map((fit, k) => ({ fit, id: 0, next: Q.first + k * Q.apart }))),
+    asleep: [true, true], wave: [0, 1].map(() => ({ t: 0, n: 0 })), since: 0, in: 0, shut: 0, aid: [],
+    again: Boolean(restart && d.q), calm: !at && !d.told.has('ward7'), restart: restart || at > 0, over: false,
   };
 }
 
-// --- The hall ------------------------------------------------------------------------
-const door = (s, rand) => ({ kind: 'walk', x: inFrom(s, -1.3), y: UP, z: HALL.z + (rand() - 0.5) * (HALL.open * 2 - 1.6), spread: 0.3 });
+// --- The room ------------------------------------------------------------------------
 const slotOf = (h, id) => {
   for (let i = 0; id && i < h.used; i++) if (h.on[i] && h.id[i] === id) return i;
   return -1;
 };
 const up = (p) => !p.c.down;
+const pick = (list, rand) => list[Math.floor(rand() * list.length)];
 
-// They leave you alone while he talks, and till they notice you
-export const wardCalm = (q) => (q ? (x) => (q.asleep[sideOf(x)] || q.calm) && 'still' : false);
+// Somewhere for one to come from, on side s: out of the ceiling, or up out of the floor
+function mouth(s, rand, crawl = false) {
+  const drop = !crawl && rand() < 0.6;
+  const [x, z] = pick(drop ? DUCTS : VENTS, rand);
+  return { kind: drop ? 'drop' : 'hole', x: inFrom(s, x), y: UP + floorAt(x, z), z, spread: drop ? 0.5 : 0.1, ...(drop ? { from: DUCT_Y - floorAt(x, z) } : {}) };
+}
 
-// Where one of a couple is trying to get to: as near the other as the glass lets it
-export function pining(q, id) {
-  const s = q?.pair.indexOf(id) ?? -1;
-  if (s < 0) return null;
-  const yaw = s ? Math.PI / 2 : -Math.PI / 2;
-  if (q.ready > 0) return { x: byGlass(s, HEART.x), z: HEART.z, yaw };
-  // (both along the glass together, up and down, so they're not always in the same place)
-  return { x: byGlass(s, 1.7), z: HALL.z + 9 * Math.sin(q.t * 0.16 + q.n), yaw };
+// They leave you alone while he talks; and down below, till you've had a good look
+export const wardCalm = (q) => (q ? (x) => (q.act === 'pit' ? q.t < Q.drop + Q.grim : q.asleep[sideOf(x)] || q.calm) && 'still' : false);
+
+// Level 2: down, and nobody on your side of the glass can come and get you up. (Then you get up by yourself, in time)
+export function alone(w, p) {
+  if (w.dir.stage !== 'ward') return true;
+  if (w.dir.q?.act === 'pit') return false;
+  for (const o of w.players.values()) if (o !== p && o.side === p.side && up(o)) return false;
+  return true;
 }
 
 // They've noticed: all of that side turn round at once
 export function wakeWard(w, s) {
   const q = w.dir.q;
-  if (!q?.asleep[s] || q.calm) return;
+  if (!q || q.act !== 'sit' || !q.asleep[s] || q.calm) return;
   q.asleep[s] = false;
   const h = w.horde;
   let n = 0;
   for (let i = 0; i < h.used; i++) if (h.on[i] && sideOf(h.x[i]) === s) (h.aggro[i] = 1), n++;
-  w.events.push({ k: 'turn', side: s, x: inFrom(s, 6), y: UP, z: HALL.z, n });
+  w.events.push({ k: 'turn', side: s, x: inFrom(s, 8), y: UP, z: -60, n });
 }
 
-// The first of them are stood in there before you are
-function line(w, q, s, n) {
-  q.asleep[s] = true;
-  for (const [x, z] of SEATS.slice(0, Math.min(n, q.pools[s]))) if (spawnHotdog(w.horde, INTERN, { kind: 'walk', x: inFrom(s, x), y: UP, z, spread: 0, yaw: 0 }, false, w.rand) >= 0) q.pools[s]--;
-}
-
-const shuffled = (list, rand) => list.map((o) => [rand(), o]).sort((a, b) => a[0] - b[0]).map((o) => o[1]);
-
-// The start of a part
-function begin(w, q, act, here, team) {
+const WHY = ['guest1', 'guest2', 'guest3', 'guest4', 'guest5']; // what it's all about
+const killAll = (w) => {
   const h = w.horde;
-  Object.assign(q, { act, set: true, t: 0, since: 0, idle: 0, push: 0, ready: 0, dry: 0, pools: [0, 0], lefts: [0, 0], hurts: [null, null], cured: [false, false], sting: [Q.grace, Q.grace], pair: [0, 0], mad: 0, madSide: -1, next: 0, press: [-99, -99] });
-  q.wave = [0, 1].map(() => ({ t: 0, n: 0 }));
-  if (act === 'guests') {
-    for (const s of here) {
-      const all = Q.guests(team[s].length);
-      q.pools[s] = q.back ? Math.min(all, Math.max(8, Math.round(q.back / here.length))) : all;
-      line(w, q, s, Q.start(team[s].length));
-    }
-    q.back = 0;
-  }
-  if (act === 'couple') {
-    const rooms = [0, 1].map((s) => roomOf(q.ring, s));
-    const later = q.n > 0; // (the first is only to learn it on)
-    q.hurts = rooms.map((r, s) => (later && team[s].length && team[1 - s].length ? HURTS[r] ?? null : null));
-    // who wears what: one thing the same, and nothing else the same
-    const all = shuffled(later && rooms.includes('coats') ? DOUBLES : COSTUMES, w.rand).filter((c) => !q.done.includes(c));
-    q.common = all.pop();
-    const cut = Math.ceil(all.length / 2);
-    q.sets = [all.slice(0, cut), all.slice(cut)];
-    for (const s of here) q.pools[s] = Q.crowd(team[s].length, q.n);
-    if (!later) {
-      for (const s of here) line(w, q, s, Q.hunt(team[s].length));
-      for (const s of [0, 1]) lovebird(w, q, s, team);
-    } else q.next = 1.5;
-  }
-  if (act === 'dance') {
-    for (let i = 0; i < h.used; i++) if (h.on[i] && h.kind[i] === LOVER) (h.on[i] = 0), h.alive--;
-    w.events.push({ k: 'glass', x: GLASS, y: UP, z: HALL.z });
-  }
-}
-function lovebird(w, q, s, team) {
-  const i = spawnHotdog(w.horde, LOVER, { ...door(s, w.rand) }, true, w.rand);
-  if (i < 0) return;
-  w.horde.hp[i] = Q.tough(Math.max(1, team[s].length));
-  q.pair[s] = w.horde.id[i];
-}
+  for (let i = 0; i < h.used; i++) if (h.on[i]) damageHotdog(h, i, 1e6, h.x[i], h.z[i] + 1, 0, 0, w.events, null, 'door', w.time);
+};
 
 export function stepWard(w, d, dt, { tell, call, talking }) {
   const q = d.q;
@@ -218,293 +172,241 @@ export function stepWard(w, d, dt, { tell, call, talking }) {
   const G = w.gates;
   G.labA = G.labB = 1;
   G.lockIn = q.calm ? 1 : 0; // (shut in the airlock till he's done)
-  G.glass = q.act === 'dance' ? 0 : 1;
-  G.labOut = q.over ? 0 : 1;
-  if (q.over) return;
+  G.glass = 1;
+  G.labOut = q.act === 'out' && !q.over ? 0 : 1;
+  G.floor = q.act === 'pit' && q.t >= Q.drop ? 0 : 1;
+  if (q.over) return void ['in1', 'mag1', 'mag2', 'mag3'].forEach((id) => tell(w, id));
 
   const team = [[], []];
   for (const p of w.players.values()) team[p.side].push(p);
   const here = [0, 1].filter((s) => team[s].length);
   if (!here.length) return;
-  q.apart = here.length > 1;
-  if (q.placed && !q.set) begin(w, q, q.act, here, team);
+  q.few = Math.min(...here.map((s) => team[s].length));
+  if (q.placed && !q.set) {
+    q.set = true;
+    if (q.act === 'sit') for (const s of here) for (const [x, z] of SEATS.slice(0, Q.start(team[s].length))) spawnHotdog(h, INTERN, { kind: 'walk', x: inFrom(s, x), y: UP, z, spread: 0, yaw: 0 }, false, w.rand);
+    else q.asleep = [false, false];
+  }
 
   // Dr Quench lets you in
   if (d.t > 1.5 && q.calm) tell(w, 'ward7');
   if (q.calm && d.told.has('ward7') && !talking(w)) { // (they open once he's said so)
-    w.events.push({ k: 'labdoor', x: GLASS, y: UP, z: WARD.z1, open: 1 }, { k: 'organ', x: GLASS, y: UP, z: HALL.z });
+    w.events.push({ k: 'labdoor', x: GLASS, y: UP, z: WARD.z1, open: 1 }, { k: 'organ', x: GLASS, y: UP, z: -62 });
     q.calm = false;
   }
   if (q.calm || !q.set) return;
   q.t += dt;
-
-  // how many are left, and nobody stuck where they can't be got at
-  const after = [0, 0];
-  for (let i = 0; i < h.used; i++) if (h.on[i] && h.kind[i] === INTERN) after[sideOf(h.x[i])]++;
-  for (const s of here) if (!q.asleep[s] && (q.pools[s] > 0 || q.act === 'dance')) {
-    const n = team[s].length;
-    const want = Q.hunt(n);
-    const sent = wave(w, q, s, dt, after[s], q.act === 'dance' ? Math.round(want * Q.last) : Math.min(q.pools[s] + after[s], want));
-    if (q.act !== 'dance') q.pools[s] -= sent;
-    after[s] += sent;
-  }
-  for (const s of [0, 1]) q.lefts[s] = q.pools[s] + after[s];
-  count(w, q, dt, q.lefts[0] + q.lefts[1]);
-
   const real = [0, 1].map((s) => team[s].some((p) => !p.bot));
-  const all = { w, d, q, dt, team, here, real, tell, call, talking };
-  health(all);
-  ({ guests: stepGuests, couple: stepCouple, turn: stepTurn, dance: stepDance })[q.act](all);
+  ({ sit: stepSit, hunt: stepHunt, out: stepOut, pit: stepPit })[q.act]({ w, d, q, dt, team, here, real, tell, call, talking });
 }
 
-function wave(w, q, s, dt, after, want) {
-  const o = q.wave[s];
-  o.t += dt;
-  if (o.n && after > want * Q.low && o.t < Q.most) return 0;
-  let n = 0;
-  for (; n < want - after; n++) if (spawnHotdog(w.horde, INTERN, door(s, w.rand), true, w.rand) < 0) break;
-  Object.assign(o, { t: 0, n: o.n + 1 });
-  return n;
+function change(w, q, act) {
+  Object.assign(q, { act, t: 0, since: 0 });
 }
 
-// Every last one has to be got at, or it never ends. So any that's been knocked through a wall comes back in, and
-// so do the last few, if nobody's managed to kill one in a while
-function count(w, q, dt, left) {
-  const h = w.horde;
-  q.dry = left === q.left && !q.asleep[0] && !q.asleep[1] ? (q.dry ?? 0) + dt : 0;
-  const lost = q.dry > Q.lost && left <= 6;
-  if (lost) q.dry = 0;
-  for (let i = 0; i < h.used; i++) {
-    if (!h.on[i] || (h.kind[i] !== INTERN && h.kind[i] !== MAD && h.kind[i] !== LOVER)) continue;
-    const [x, z] = [h.x[i], h.z[i]];
-    const s = h.kind[i] === LOVER ? Math.max(0, q.pair.indexOf(h.id[i])) : sideOf(x);
-    const inside = z > WARD.z0 + 0.2 && z < WARD.z1 + 8 && x > WARD.x[0][0] - 2.4 && x < WARD.x[1][1] + 2.4 && h.y[i] > UP - 0.5 && sideOf(x) === s;
-    if (inside && !(lost && h.kind[i] === INTERN)) continue;
-    const at = door(s, w.rand);
-    [h.x[i], h.y[i], h.z[i]] = [inFrom(s, 1), UP, at.z];
-    if (!q.asleep[s]) h.aggro[i] = 1;
-  }
-  q.left = left;
+// They're all facing the front, and he's telling you a story. Hit one, and that's the end of the story
+function stepSit({ w, d, q, here, tell, talking }) {
+  if (q.again && q.t > 0.6) tell(w, 'again1');
+  why(w, d, tell);
+  const said = WHY.every((id) => d.told.has(id)) && !talking(w);
+  if (q.t > (q.again ? 3 : 1) && (said || q.t > Q.wake)) for (const s of here) wakeWard(w, s);
+  if (here.every((s) => !q.asleep[s])) change(w, q, 'hunt');
 }
+// (one line at a time: a line kept waiting too long is dropped, director.js talk)
+const why = (w, d, tell) => {
+  if (d.lines.some((l) => WHY.includes(l.id))) return;
+  const next = WHY.find((id) => !d.told.has(id));
+  if (next) tell(w, next);
+};
 
-// The first fight: kill them all
-function stepGuests({ w, q, dt, team, here }) {
-  for (const s of here) {
-    if (!q.asleep[s]) continue;
-    // (they notice you once you're well in, or after a bit)
-    if (q.t > Q.wake || team[s].some((p) => p.m.z < WARD.z1 - 6)) wakeWard(w, s);
-  }
-  if (q.left <= 0) begin(w, q, 'couple', here, team);
-}
-
-// Health: you can't have your own, but the other side can send it
-function health({ w, q, dt, team }) {
-  for (const s of [0, 1]) {
-    q.restock[s] = Math.max(0, q.restock[s] - dt);
-    if (q.restock[s] || !team[s].some((p) => up(p) && onPlate(s, 'med', p.m))) {
-      q.dose[s] = 0;
-      continue;
-    }
-    if ((q.dose[s] += dt) < Q.dose) continue;
-    q.dose[s] = 0;
-    // (nobody over there: it's yours)
-    const to = team[1 - s].length ? 1 - s : s;
-    const k = AID_SENT(to).map((n) => w.pickups[n]).find((o) => o?.used);
-    if (!k) continue;
-    k.used = false;
-    q.restock[s] = Q.restock;
-    w.events.push({ k: 'sent', x: k.x, y: k.y, z: k.z, side: to });
-  }
-}
-
-// What's wrong on each side, and whether the other side's seeing to it
-function hazards({ w, q, dt, team, call, talking, real, d }) {
-  for (const s of [0, 1]) {
-    if (!q.hurts[s]) continue;
-    q.cured[s] = team[1 - s].some((p) => up(p) && onPlate(1 - s, 'cure', p.m));
-    if (q.cured[s]) {
-      q.sting[s] = Math.max(q.sting[s], 2);
-      continue;
-    }
-    if (q.hurts[s] === 'dark' || (q.sting[s] -= dt) > 0) continue;
-    q.sting[s] = Q.stingEvery;
-    for (const p of team[s]) if (up(p) && p.m.z < WARD.z1) w.hurt(p, Q.sting, p.m.x, p.m.z, true);
-  }
-  // (told once each, only the ones who can do something about it)
-  if (talking(w)) return;
-  for (const s of [0, 1]) {
-    const id = q.hurts[s] && 'cure' + q.hurts[s];
-    if (!id || q.cured[s] || !real[1 - s] || d.told.has(id) || q.t < 1) continue;
-    d.told.add(id);
-    return void call(w, id, 1 - s);
-  }
-}
-
-// Find them, and get them together
-function stepCouple(all) {
-  const { w, d, q, dt, team, here, real, tell, call, talking } = all;
-  const h = w.horde;
-  if (!q.n) {
-    // why, and how. Nobody stirs till it's been said (or you hit one)
-    for (const id of ['pair1', 'pair2']) tell(w, id);
-    if (d.told.has('pair2') && !talking(w)) for (const s of here) wakeWard(w, s);
-  }
-  if (q.asleep[0] || q.asleep[1]) return;
-  hazards(all);
-
-  // one of them's been killed: the other one's not taking it well
-  if (q.pair[0] && q.pair[1]) for (const s of [0, 1]) {
-    if (slotOf(h, q.pair[s]) >= 0) continue;
-    const i = slotOf(h, q.pair[1 - s]);
-    q.pair = [0, 0];
-    q.ready = 0;
-    // (it's after whoever's on its side; or if there's nobody, whoever did it)
-    const to = team[1 - s].length ? 1 - s : s;
-    if (i >= 0) {
-      h.kind[i] = MAD;
-      h.hp[i] = Q.mad(team[to].length);
-      h.aggro[i] = 1;
-      if (to === s) h.x[i] = byGlass(s, 2);
-      q.mad = h.id[i];
-      q.madSide = to;
-      w.events.push({ k: 'mad', id: h.id[i], x: h.x[i], y: UP, z: h.z[i], side: to });
-    }
-    if (real.some(Boolean)) call(w, 'heart1');
-    break;
-  }
-  if (q.mad) {
-    if (slotOf(h, q.mad) >= 0) return;
-    q.mad = 0;
-    q.madSide = -1;
-    q.next = Q.again;
-  }
-  // a couple, if there isn't one (in the same thing, so what you've worked out still holds)
-  if (!q.pair[0] || !q.pair[1]) {
-    if ((q.next -= dt) > 0) return;
-    for (const s of [0, 1]) if (!q.pair[s]) lovebird(w, q, s, team);
-    return;
-  }
-  for (const s of [0, 1]) {
-    const i = slotOf(h, q.pair[s]);
-    if (w.time - h.lastHit[i] > Q.heal) h.hp[i] = Q.tough(Math.max(1, team[s].length));
-  }
-
-  // stuck? Nobody real on the other side to ask: Grace says
-  q.since += dt;
-  if (!q.ready && q.since > (q.apart && real[0] && real[1] ? 1e9 : q.n ? 5 : 2) && !talking(w)) {
-    q.since = -Q.nag;
-    call(w, 'fit' + q.common);
-  }
-
-  // only the two of them left: both buttons, together
-  if (q.left > 0) {
-    q.ready = 0;
-    return;
-  }
-  if (!q.ready) w.events.push({ k: 'readynow', x: GLASS, y: UP, z: HEART.z });
-  q.ready += dt;
-  if (q.ready > 1) tell(w, 'pair3');
-  const there = [0, 1].every((s) => {
-    const i = slotOf(h, q.pair[s]);
-    return Math.hypot(h.x[i] - byGlass(s, HEART.x), h.z[i] - HEART.z) < 0.9;
+// Health: there again, a bit after it's been taken
+function aid(w, q, dt) {
+  AID.forEach((_, n) => {
+    const k = w.pickups[n];
+    q.aid[n] = k.used ? (q.aid[n] ?? 0) + dt : 0;
+    if (q.aid[n] > Q.aid) k.used = false;
   });
-  if (!there) return;
-  const bell = (s) => {
-    if (w.time - q.press[s] > 0.5) w.events.push({ k: 'press', x: BUTTONS[s].x, y: UP, z: BUTTONS[s].z, side: s });
-    q.press[s] = w.time;
-  };
-  for (const s of here) {
-    for (const p of team[s]) if (!p.bot && p.c.act && at(p, s, 2.1, true)) bell(s);
-    // (a bot hits it when the other side has, or if there's nobody real over there to wait for)
-    if (team[s].some((p) => p.bot && up(p) && at(p, s, 2.4)) && !(team[s].some((p) => !p.bot && at(p, s, 2.4))) && (w.time - q.press[1 - s] < 0.7 || (!real[1 - s] && Math.floor(w.time / 2.5) !== Math.floor((w.time - dt) / 2.5)))) bell(s);
-  }
-  for (const s of [0, 1]) if (!team[s].length) q.press[s] = q.press[1 - s];
-  if (Math.abs(q.press[0] - q.press[1]) > Q.together || w.time - Math.max(...q.press) > 0.5) {
-    if (q.ready < Q.idle) return;
-  }
-
-  // through they go
-  for (const id of q.pair) {
-    const i = slotOf(h, id);
-    h.on[i] = 0;
-    h.alive--;
-  }
-  // (and it does everybody good)
-  for (const p of w.players.values()) if (up(p) && p.c.hp < p.c.maxHp) {
-    p.c.hp = Math.min(p.c.maxHp, p.c.hp + 50);
-    w.events.push({ k: 'heal', p: p.id });
-  }
-  q.done = [...q.done, q.common];
-  q.n++;
-  w.events.push({ k: 'together', x: GLASS, y: UP, z: HEART.z, n: q.n, fit: q.common });
-  begin(w, q, q.n >= Q.couples ? 'dance' : 'turn', here, team);
 }
 
-// Round go the rooms
-function stepTurn({ w, q, dt, team, here, tell }) {
-  if (q.spin) {
-    if ((q.spin.t += dt) < Q.spin) return;
-    q.ring = (((q.ring + q.spin.dir) % 4) + 4) % 4;
-    q.spin = null;
-    w.events.push({ k: 'stopped', x: GLASS, y: UP, z: HALL.z });
-    begin(w, q, 'couple', here, team);
+// More of them, for ever: as many as n of you can just about cope with, and a few more every minute
+function press(w, q, dt, team, here, k = 1) {
+  const h = w.horde;
+  const after = [0, 0];
+  for (let i = 0; i < h.used; i++) {
+    if (!h.on[i] || !intern(h.kind[i])) continue;
+    // (one that's been knocked through a wall comes back in)
+    const s = sideOf(h.x[i]);
+    if (h.y[i] < UP - 3 || h.z[i] > WARD.z1 + 9 || h.z[i] < WARD.z0 - 7 || h.x[i] < WARD.x[0][0] - 0.5 || h.x[i] > WARD.x[1][1] + 0.5) {
+      const at = mouth(s, () => 0.7);
+      [h.x[i], h.y[i], h.z[i]] = [at.x, at.y, at.z];
+    }
+    if (h.kind[i] === INTERN) after[s]++;
+  }
+  for (const s of here) {
+    const o = q.wave[s];
+    const want = Math.round(Q.hunt(team[s].length) * Math.min(Q.cap, 1 + (Q.more * q.t) / 60) * k);
+    o.t += dt;
+    if ((o.n && after[s] > want * Q.low && o.t < Q.most) || after[s] >= want) continue;
+    for (let n = after[s]; n < want; n++) {
+      const at = mouth(s, w.rand);
+      if (spawnHotdog(w.horde, INTERN, at, true, w.rand) < 0) break;
+      if (at.kind === 'drop') w.events.push({ k: 'duct', x: at.x, y: UP + DUCT_Y, z: at.z });
+    }
+    Object.assign(o, { t: 0, n: o.n + 1 });
+  }
+}
+
+// The three in costume, on each side: there's always one of each, or one on its way
+function dress(w, q, dt, here) {
+  for (const s of here) for (const o of q.dress[s]) {
+    if (slotOf(w.horde, o.id) >= 0) continue;
+    if (o.id) Object.assign(o, { id: 0, next: Q.back });
+    if ((o.next -= dt) > 0) continue;
+    const at = mouth(s, w.rand, true); // (they crawl in, so you see them coming)
+    const i = spawnHotdog(w.horde, DRESSED, at, true, w.rand);
+    if (i < 0) continue;
+    o.id = w.horde.id[i];
+    w.events.push({ k: 'dressed', x: at.x, y: at.y, z: at.z, side: s });
+  }
+}
+
+function stepHunt(all) {
+  const { w, d, q, dt, team, here, real, tell, call, talking } = all;
+  if (q.act === 'hunt') why(w, d, tell); // (you went for them before he'd finished: the rest of it)
+  press(w, q, dt, team, here);
+  aid(w, q, dt);
+  dress(w, q, dt, here);
+
+  // the buttons
+  for (const s of here) {
+    const was = q.picks[s];
+    for (const p of team[s]) {
+      const fit = !p.bot && p.c.act ? reaching(w, p) : 0;
+      if (fit) q.picks[s] = fit;
+      // (a bot goes along with the other side; or if there's nobody real to do it, it works it out)
+      if (p.bot && !real[s] && up(p) && Math.hypot(botPick(q, s, real).x - p.m.x, botPick(q, s, real).z - p.m.z) < 1.5) q.picks[s] = botPick(q, s, real).fit;
+    }
+    if (q.picks[s] !== was) {
+      const b = BUTTONS[s].find((o) => o.fit === q.picks[s]);
+      w.events.push({ k: 'press', x: b.x, y: UP, z: b.z, side: s });
+      q.sure = 0;
+      const o = 1 - s;
+      if (team[o].length && !q.picks[o] && real[o]) call(w, 'pick1', o);
+    }
+  }
+  const both = here.every((s) => q.picks[s]);
+  if (both && (q.sure += dt) > Q.think) {
+    if (here.every((s) => q.picks[s] === q.common)) {
+      w.events.push({ k: 'right', x: GLASS, y: UP, z: WARD.z0 }, { k: 'labdoor', x: GLASS, y: UP, z: WARD.z0, open: 1 });
+      call(w, 'right1');
+      change(w, q, 'out');
+    } else {
+      w.events.push({ k: 'wrong', x: GLASS, y: UP, z: WARD.z0 });
+      killAll(w);
+      call(w, 'wrong1');
+      change(w, q, 'pit');
+    }
     return;
   }
-  if (q.t < 2) return;
-  tell(w, q.n === 1 ? 'turn1' : 'turn2');
-  q.idle += dt;
-  const on = (s, k) => team[s].some((p) => up(p) && onPlate(s, k, p.m));
-  q.arrows = [0, 1].map((s) => (on(s, 'back') ? 1 : 0) + (on(s, 'on') ? 2 : 0));
-  const way = here.reduce((a, s) => a & q.arrows[s], 3);
-  // (both of them, on both sides? Then nobody's made their minds up)
-  const dir = way === 1 ? -1 : way === 2 ? 1 : 0;
-  q.push = dir ? (q.pushDir === dir ? q.push : 0) + dt : Math.max(0, q.push - dt * 2);
-  if (dir) q.pushDir = dir;
-  if (q.push < Q.push && q.idle < Q.lazy) return;
-  q.spin = { dir: q.pushDir ?? 1, t: 0 };
-  q.push = 0;
-  w.events.push({ k: 'spin', x: GLASS, y: UP, z: HALL.z, dir: q.spin.dir });
+
+  // nobody real on the other side to ask? They say, on the phone
+  q.since += dt;
+  const ask = here.find((s) => real[s] && !real[1 - s] && !q.picks[s]);
+  if (ask !== undefined && q.t > Q.tell && q.since > Q.nag && !talking(w) && WHY.every((id) => d.told.has(id))) {
+    q.since = 0;
+    call(w, 'has' + q.sets[1 - ask].reduce((a, b) => a + b, 0), ask);
+  }
 }
 
-// The first dance: everybody, for the length of a song
-function stepDance({ w, d, q, tell }) {
+// Which button p's got in front of them: near the end wall, and looking right at it
+export function facing(m, s) {
+  const far = m.z - WARD.z0;
+  const ahead = Math.cos(m.yaw); // (1: straight at the wall)
+  if (far > 2.6 || far < 0 || m.y > UP + 0.7 || ahead < 0.45) return 0;
+  const x = m.x - Math.tan(m.yaw) * (far - 0.25);
+  return BUTTONS[s].find((b) => Math.abs(b.x - x) < 0.6 && Math.hypot(b.x - m.x, far) < 2.8)?.fit ?? 0;
+}
+// and are they hitting it, not something in the way?
+function reaching(w, p) {
+  const m = p.m;
+  const fit = facing(m, p.side);
+  if (!fit) return 0;
+  // (once your side's picked, only a deliberate hit changes it: not one meant for an Intern)
+  const [far, half] = w.dir.q.picks[p.side] ? [3, Math.PI] : [1.8, 0.9];
+  return inCone(w.horde, m.x, m.y, m.z, m.yaw, far, half, 1).length ? 0 : fit;
+}
+// The button a bot's going for on side s: whatever somebody real's hit on the other side, or the right one
+const botPick = (q, s, real) => {
+  const fit = real[1 - s] ? q.picks[1 - s] : q.t > 26 ? q.common : 0;
+  return BUTTONS[s].find((b) => b.fit === fit) ?? { x: 1e6, z: 1e6, fit: 0 };
+};
+
+// You know him after all: into the airlock, every one of you
+function stepOut(all) {
+  const { w, q, dt, team, here, call, talking } = all;
+  press(w, q, dt, team, here, Math.max(0.15, 0.6 - q.t / 60)); // (fewer and fewer: somebody might need carrying)
+  aid(w, q, dt);
+  if (q.t > 2 && !q.told && !talking(w)) (q.told = true), call(w, 'right2');
+  // (the airlock's own steam does for any that follow you in)
   const h = w.horde;
-  tell(w, 'dance1');
-  tell(w, 'dance2');
-  if (q.t < Q.song) return;
-  for (let i = 0; i < h.used; i++) if (h.on[i]) damageHotdog(h, i, 1e6, h.x[i], h.z[i] + 1, 0, 0, w.events, null, 'door', w.time);
+  for (let i = 0; i < h.used; i++) if (h.on[i] && h.z[i] < WARD.z0 - 0.5) damageHotdog(h, i, 1e6, h.x[i], h.z[i] - 1, 0, 0, w.events, null, 'door', w.time);
+  const everyone = [...w.players.values()];
+  q.in = everyone.filter((p) => up(p) && p.m.z < WARD.z0 - 0.7).length;
+  q.shut = q.in === everyone.length ? q.shut + dt : 0;
+  if (q.shut < 0.5) return;
   q.over = true;
-  q.left = 0;
-  d.queue.length = 0;
-  for (const id of ['dance3', 'mag1', 'mag2', 'mag3']) tell(w, id);
-  w.events.push({ k: 'labdoor', x: GLASS, y: UP, z: WARD.z0, open: 1 });
+  killAll(w);
+  w.dir.queue.length = 0;
+  w.events.push({ k: 'labdoor', x: GLASS, y: UP, z: WARD.z0, open: 0 }, { k: 'safe', x: GLASS, y: UP, z: WARD.z0 - 3 });
 }
 
-// Is p at team s's button (and looking at it)?
-function at(p, s, r, look = false) {
-  const [dx, dz] = [BUTTONS[s].x - p.m.x, BUTTONS[s].z - p.m.z];
-  const d = Math.hypot(dx, dz);
-  return d < r && (!look || d < 0.5 || (-Math.sin(p.m.yaw) * dx - Math.cos(p.m.yaw) * dz) / d > 0.5);
+// You don't. He's hurt; and then there's no floor
+function stepPit({ w, q, dt, call }) {
+  const h = w.horde;
+  if (q.t < Q.drop) return;
+  if (!q.fell) {
+    q.fell = true;
+    // (nobody sits it out in the airlock)
+    for (const p of w.players.values()) if (p.m.z > WARD.z1 - 0.6) Object.assign(p.m, { x: byGlass(p.side, 2.2), y: UP, z: WARD.z1 - 2 });
+    w.events.push({ k: 'floor', x: GLASS, y: UP, z: -62 });
+    call(w, 'wrong2');
+    // they're all round the edges, watching you land
+    for (let n = 0; n < Q.pit; n++) edge(w, n, Q.pit, false);
+  }
+  if (q.t < Q.drop + Q.grim) return;
+  if (!q.woke) {
+    q.woke = true;
+    for (let i = 0; i < h.used; i++) h.aggro[i] = 1;
+    w.events.push({ k: 'shriek', id: 0, x: GLASS, y: PIT.y, z: -62 }, { k: 'turn', side: -1, x: GLASS, y: PIT.y, z: -62, n: Q.pit });
+    call(w, 'pit1');
+  }
+  // more and more, however many you kill
+  q.since += dt;
+  if (q.since > 0.16 && h.alive < Q.pitMost) (q.since = 0), edge(w, Math.floor(w.rand() * 1000), 1000, true);
+  if (q.t > Q.drop + Q.doom) for (const p of w.players.values()) if (up(p)) w.hurt(p, 1e4, p.m.x, p.m.z, true);
+}
+// one of them, a kth of the way round the walls down there
+function edge(w, n, k, aggro) {
+  const [x0, x1, z0, z1] = [WARD.x[0][0] + 0.8, WARD.x[1][1] - 0.8, WARD.z0 + 0.8, WARD.z1 - 0.8];
+  const [a, b] = [x1 - x0, z1 - z0];
+  let u = (n / k) * 2 * (a + b);
+  const at = u < a ? [x0 + u, z0] : (u -= a) < b ? [x1, z0 + u] : (u -= b) < a ? [x1 - u, z1] : [x0, z1 - (u - a)];
+  spawnHotdog(w.horde, INTERN, { kind: 'walk', x: at[0], y: PIT.y, z: at[1], spread: 0.4, yaw: Math.atan2(at[0] - GLASS, at[1] + 62) }, aggro, w.rand);
 }
 
-// For everyone's screens. t: the act (0 to 3); n: couples together, dn: and what they had on; l: how many are left,
-// m: on each side; z: whether they've noticed; r: the rooms, sp: [dir, how far round, 0 to 1] while they go; ar: who's
-// on which arrow, pu: how long, 0 to 1; hz: what's wrong on each side, cu: whether it's being seen to; md: health to
-// send; cs: what the rest have on, c: and the couple; rd: they're ready; br: which side the berserk one's on (-1:
-// none); bt: buttons just hit; sg: s left of the song; o: all over
-export const ACTS = ['guests', 'couple', 'turn', 'dance'];
-export function packWard(q, time) {
+// For everyone's screens. t: the act (0 to 3), s: s into it; z: whether they've noticed; cs: who's in what, [id, costume,
+// ...]; pk: what each side's hit; j: s till you find out (0: not yet); n: how many are in the airlock; o: all over
+export const ACTS = ['sit', 'hunt', 'out', 'pit'];
+export function packWard(q) {
   return {
-    t: ACTS.indexOf(q.act), n: q.n, dn: q.done, l: q.left, m: q.lefts, a: q.apart === false ? 1 : 0, z: q.asleep.map(Number), r: q.ring,
-    sp: q.spin ? [q.spin.dir, Math.round((q.spin.t / Q.spin) * 1000) / 1000] : 0, ar: q.arrows, pu: Math.min(1, Math.round((q.push / Q.push) * 20) / 20),
-    hz: q.hurts, cu: q.cured.map(Number), md: q.restock.map((v) => (v ? 0 : 1)), cs: q.sets, c: q.common, rd: q.ready > 0 ? 1 : 0, br: q.madSide,
-    bt: q.press.map((v) => (time - v < 0.6 ? 1 : 0)), sg: q.act === 'dance' ? Math.max(0, Math.ceil(Q.song - q.t)) : 0, o: q.over ? 1 : 0,
+    t: ACTS.indexOf(q.act), s: Math.round(q.t * 10) / 10, z: q.asleep.map(Number), cs: q.dress.flat().flatMap((o) => (o.id ? [o.id, o.fit] : [])),
+    pk: q.picks, j: q.sure > 0 ? 1 : 0, n: q.in, ok: q.act === 'out' ? q.common : 0, o: q.over ? 1 : 0,
   };
 }
 
 // --- What a sensible person would be doing, for bots (and scripts/clumsy.mjs) ---------------
-// On the way in: whichever side's short. Then: one of them stands on whatever plate the other side needs, and the
-// rest kill things; one goes to the button when the couple's ready; and all of them go to the arrow somebody real's on.
+// On the way in: whichever side's short. Then they kill things; one goes to the button, if there's nobody real on
+// their side to do it; and out, once the doors are open.
 export function wardGoal(w, p, people) {
   const d = w.dir;
   if (d.stage === 'lab') {
@@ -527,33 +429,23 @@ export function wardGoal(w, p, people) {
   const q = d.q;
   if (!q || p.side === undefined) return [p.m.x, p.m.y, p.m.z]; // (just joined: not on a side till the next tick)
   if (q.calm) return [p.m.x, p.m.y, p.m.z]; // (shut in: nowhere to go)
-  if (q.over) return p.m.z > WARD.z0 ? [DOORS[p.side], UP, WARD.z0 - 1.6] : [GLASS, UP, WARD.z0 - 3];
-  const h = w.horde;
   const s = p.side;
-  const team = [...w.players.values()].filter((o) => o.side === s && up(o));
-  const n = team.indexOf(p);
+  const n = [...w.players.values()].filter((o) => o.side === s).indexOf(p);
+  // out, and well in out of the way
+  if (q.over || (q.act === 'out' && q.t > 1)) return p.m.z > WARD.z0 - 0.4 ? [DOORS[s], UP, WARD.z0 - 1.2] : [byGlass(s, 0.8 + (n % 3) * 1.1), UP, WARD.z0 - 2 - (n % 4) * 0.8];
   if (p.m.z > WARD.z1 - 0.3) return [DOORS[s], UP, WARD.z1 - 2];
-  const spot = (k) => {
-    const o = plateAt(s, k);
-    return [o.x, UP, o.z];
-  };
-  if (q.act === 'turn') {
-    if (q.spin) return [byGlass(s, 5 + n), UP, HALL.z];
-    const lead = [...w.players.values()].find((o) => !o.bot && up(o) && o.side !== undefined && ['back', 'on'].some((k) => onPlate(o.side, k, o.m)));
-    return spot(lead && onPlate(lead.side, 'back', lead.m) ? 'back' : 'on');
+  const real = [0, 1].map((k) => people.some((o) => o.side === k));
+  if (q.act === 'hunt' && !real[s] && !q.picks[s] && n === 0) {
+    const b = botPick(q, s, real);
+    if (b.fit) return [b.x, UP, b.z + 0.9];
   }
-  // the plate for what's wrong on the other side: the last of the bots, or of you
-  if (q.act === 'couple' && q.hurts[1 - s]) {
-    const helper = [...team].reverse().find((o) => o.bot) ?? team[team.length - 1];
-    if (helper === p && !(q.ready && team.length < 2)) return spot('cure');
-  }
-  if (q.act === 'couple' && q.ready && n === 0) return [BUTTONS[s].x + (s ? 0.9 : -0.9), UP, BUTTONS[s].z];
   // whoever's nearest to kill
+  const h = w.horde;
   let far = null;
-  if (!q.asleep[s]) for (let i = 0; i < h.used; i++) {
-    if (!h.on[i] || h.kind[i] === LOVER || (q.act !== 'dance' && sideOf(h.x[i]) !== s)) continue;
+  if (q.act !== 'sit' || !q.asleep[s]) for (let i = 0; i < h.used; i++) {
+    if (!h.on[i] || (q.act !== 'pit' && sideOf(h.x[i]) !== s)) continue;
     const m = Math.hypot(h.x[i] - p.m.x, h.z[i] - p.m.z);
-    if (!far || m < far[3]) far = [h.x[i], UP, h.z[i], m];
+    if (!far || m < far[3]) far = [h.x[i], h.y[i], h.z[i], m];
   }
-  return far ? far.slice(0, 3) : [inFrom(s, 7) + ((n % 3) - 1) * 0.9, UP, HALL.z + 5 - (n % 2)];
+  return far ? far.slice(0, 3) : [byGlass(s, 1.3 + (n % 2)), UP, -49 - (n >> 1) * 1.2];
 }

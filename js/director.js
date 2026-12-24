@@ -276,6 +276,7 @@ const phased = (...list) => (w) => list.includes(w.horde.mass?.ph);
 // saying for 4 s and not after.)
 const odd = (w) => Math.abs((w.dir.lock?.[0] ?? 0) - (w.dir.lock?.[1] ?? 0)) > 1; // (level 2's airlocks: more on one side)
 const upTop = (w) => ![...w.players.values()].some((p) => p.m.y < -1); // (nobody's on the subway stairs)
+const guessing = (w) => !['out', 'pit'].includes(w.dir.q?.act); // (level 2: till you've answered him)
 const STILL = {
   block1: () => true,
   tier1: (w, l) => w.time - l.at < 7,
@@ -290,7 +291,7 @@ const STILL = {
   massYellow: (w) => soaked(w, 2) && phased(MASS.CHASE, MASS.HUNGRY)(w),
   massThrow: (w) => pooled(w, 'acid') && !pooled(w, 'mustard'),
   massBack: (w) => Boolean(w.horde.mass?.back),
-  lock1: (w) => w.dir.stage === 'lab', lock2: odd, lock3: odd, lock4: (w) => (w.dir.lock?.[0] ?? 0) + (w.dir.lock?.[1] ?? 0) < (w.dir.lock?.[2] ?? 0), ward7: () => true, pair1: () => true, pair2: () => true, pair3: (w) => Boolean(w.dir.q?.ready), turn1: (w) => w.dir.q?.act === 'turn', turn2: (w) => w.dir.q?.act === 'turn', dance1: () => true, dance2: () => true, dance3: () => true, mag1: () => true, mag2: () => true, mag3: () => true, lab2: () => true, lab3: () => true, lab4: () => true, lab5: () => true, lab6: () => true, lab7: () => true, lab8: () => true, lab9: () => true, lab10: () => true,
+  lock1: (w) => w.dir.stage === 'lab', lock2: odd, lock3: odd, lock4: (w) => (w.dir.lock?.[0] ?? 0) + (w.dir.lock?.[1] ?? 0) < (w.dir.lock?.[2] ?? 0), ward7: () => true, guest1: guessing, guest2: guessing, guest3: guessing, guest4: guessing, guest5: guessing, again1: (w) => w.dir.q?.act !== 'pit', in1: () => true, mag1: () => true, mag2: () => true, mag3: () => true, lab2: () => true, lab3: () => true, lab4: () => true, lab5: () => true, lab6: () => true, lab7: () => true, lab8: () => true, lab9: () => true, lab10: () => true,
   space2: (w) => w.dir.go === undefined, space3: upTop, space4: upTop, space5: upTop, space6: (w) => w.dir.go === undefined, space7: (w) => w.dir.go === undefined,
   massRally: phased(MASS.BRAWL), massEyes: phased(MASS.BRAWL), massTrick: phased(MASS.BRAWL),
   massHungry: phased(MASS.HUNGRY), massLow: () => true, massAlone: () => true,
@@ -1859,7 +1860,7 @@ export function packDirector(world) {
     clock: Math.floor(d.clock),
     ...(d.explore ? { explore: true } : {}),
     ...(d.stage === 'lab' && d.lock ? { lk: d.lock } : {}),
-    ...(d.stage === 'ward' && d.q ? { q: packWard(d.q, world.time) } : {}),
+    ...(d.stage === 'ward' && d.q ? { q: packWard(d.q) } : {}),
     t: Math.round(d.t * 10) / 10,
     cp: world.checkpoint,
     sec: d.section,

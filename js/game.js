@@ -27,11 +27,11 @@ import { PLAYER, STEP_DT, localSession } from './sim.js';
 import { CITY, CORNERS, FRANKEN_START, GATE_NAMES, GROUNDS, MAP, METRO, PLAYER_START, ROOMS, ROUTES, SECTION_NAMES, STAGES, metroSpot, setMap } from './level1.js';
 import { ALT_NAMES, TEST as LOADOUT } from './loadout.js';
 import {
-  BRUISER, BURNT, CHASING, CLIMBING, DUMMY, FRANK, FRANKEN, FROZEN, HOLDING, INTERN, KINDS, LEAPING, LOVER, MAD, MASS, PACKED, POISONED, RECOVERING, SHAMBLING, STAGGERED, STILL, WINDING, createHorde, kindsNow, spawnHotdog,
+  BRUISER, BURNT, CHASING, CLIMBING, DUMMY, FRANK, FRANKEN, FROZEN, HOLDING, INTERN, KINDS, LEAPING, DRESSED, MASS, PACKED, POISONED, RECOVERING, SHAMBLING, STAGGERED, STILL, WINDING, crawls, createHorde, intern, kindsNow, spawnHotdog,
 } from './horde.js';
 import { clearLine, gateOn, setGates, rayWall, rollTo, snug } from './geo.js';
 import { Scenery } from './scenery.js';
-import { BUTTONS, GLASS, LAB, CAR as LAB_CAR, sideOf } from './level2.js';
+import { GLASS, LAB, CAR as LAB_CAR, sideOf } from './level2.js';
 import { Lab } from './lab.js';
 import { DEATH, EMERGE } from './director.js';
 import { LINES, START2 } from './grace.js';
@@ -77,8 +77,7 @@ const DOG_MODELS = {
   11: { id: 'frank', burnt: true }, // (a Frank left on the grill: BURNT)
   13: { id: 'franken' },
   14: { id: 'intern' },
-  15: { id: 'intern' }, // (one of a couple)
-  16: { id: 'intern', tint: [1.7, 0.55, 0.5] }, // (and one whose other half's been killed)
+  15: { id: 'intern' }, // (one in costume: DRESSED)
 };
 // The Wedding Roster hotdogs (cast.js, Dec 19). For each: its clips (walk,
 // attack, and a wind-up, a hold or an event's clip where it has one), where
@@ -91,8 +90,8 @@ const DOG_MODELS = {
 const FEET = ['Foot.L', 'Foot.R'];
 const CAST_DOGS = {
   frank: { walk: 'Walk', attack: 'Claw', hands: ['Hand.L', 'Hand.R'], feet: FEET },
-  // (level 2's Intern: runs when it's after you, and falls down dead)
-  intern: { walk: 'Walk', sprint: 'Run', attack: 'Claw', hands: ['HighHand.L', 'HighHand.R'], death: 'Death', flinch: 'Hit', feet: FEET },
+  // (level 2's Intern: runs or crawls when it's after you, drops out of the ceiling, and falls down dead)
+  intern: { walk: 'Walk', sprint: 'Run', attack: 'Claw', hands: ['HighHand.L', 'HighHand.R'], death: 'Death', flinch: 'Hit', crawl: 'Crawl', crawlclaw: 'CrawlClaw', fall: 'Fall', land: 'Land', bound: 'Bound', turning: 'Turning', feet: FEET },
   bruiser: { walk: 'Walk', attack: 'OverheadSlam', hit: 1.0, feet: FEET },
   corndog: { walk: 'Walk', attack: 'Thrust', hit: 0.5, clang: 'Block', feet: FEET },
   // winds up with its Windup loop; once it has someone, the CastReel from the
@@ -117,7 +116,7 @@ const CAST_DOGS = {
   },
 };
 const CAST_MAX_RATE = 3; // a walk plays at most this fast; past it the feet slide
-const LOOPED = new Set(['idle', 'walk', 'sprint', 'wind', 'hold', 'run', 'beg', 'sick', 'stalk']);
+const LOOPED = new Set(['crawl', 'fall', 'bound', 'turning', 'idle', 'walk', 'sprint', 'wind', 'hold', 'run', 'beg', 'sick', 'stalk']);
 const _world = new THREE.Matrix4();
 // What a teammate's Wedding Roster figure plays for each of the game's moves
 // (combat.js: everyone has the same kit, so each character's closest clip).
@@ -633,7 +632,7 @@ export class Game {
     this.dogKinds = Array.from({ length: DOG_KINDS }, (_, kind) => {
       // (the rarer kinds need fewer slots)
       // (Franks and Bruisers, a quarter of the horde since Dec 19, need the most)
-      const n = kind === 0 || kind === BRUISER || kind === INTERN ? MAX_DOGS : kind === 10 ? 12 : kind === 13 ? 2 : 48;
+      const n = kind === 0 || kind === BRUISER || kind === INTERN ? MAX_DOGS + 40 : kind === 10 ? 12 : kind === 13 ? 2 : 48;
       const style = DOG_MODELS[kind];
       const cast = style && CAST_DOGS[style.id] && castModel(style.id);
       if (cast) return this.castKind(kind, CAST_DOGS[style.id], cast, n, style.tint);
@@ -668,13 +667,15 @@ export class Game {
     const crowd = new CastCrowd(a, n, (o) => this.lambert(o), this.scene);
     crowd.tint = tint;
     const clips = { idle: bakeClip(a, 'Idle') };
-    for (const k of ['walk', 'attack', 'wind', 'hold', 'clang', 'summon', 'burst', 'spit', 'devour', 'flinch', 'rear', 'vomit', 'run', 'beg', 'gag', 'sick', 'rise', 'cake', 'dying', 'sour', 'stalk', 'gloat', 'sprint', 'death']) if (spec[k]) clips[k] = bakeClip(a, spec[k]);
+    for (const k of ['walk', 'attack', 'wind', 'hold', 'clang', 'summon', 'burst', 'spit', 'devour', 'flinch', 'rear', 'vomit', 'run', 'beg', 'gag', 'sick', 'rise', 'cake', 'dying', 'sour', 'stalk', 'gloat', 'sprint', 'death', 'crawl', 'crawlclaw', 'fall', 'land', 'bound', 'turning']) if (spec[k]) clips[k] = bakeClip(a, spec[k]);
     const size = spec.height ? spec.height / a.height : 1;
     const walkSpeed = groundSpeed(clips.walk, spec.feet) * size;
+    const crawlSpeed = clips.crawl ? groundSpeed(clips.crawl, spec.hands) * size : 0;
+    const crawlHit = clips.crawlclaw ? reachTime(clips.crawlclaw, spec.hands) : 0;
     const sprintSpeed = clips.sprint ? groundSpeed(clips.sprint, spec.feet) * size : 0;
     const hit = spec.hit ?? (spec.hands ? reachTime(clips.attack, spec.hands) : null);
     const shadow = KINDS[kind] ? KINDS[kind].radius / 0.32 : 1;
-    return { cast: { crowd, spec, clips, size, walkSpeed, sprintSpeed, hit }, scale: Math.min(2.5, shadow), max: n };
+    return { cast: { crowd, spec, clips, size, walkSpeed, sprintSpeed, crawlSpeed, crawlHit, hit }, scale: Math.min(2.5, shadow), max: n };
   }
 
   // The horde from a snapshot's packed array (see horde.js packHorde)
@@ -697,6 +698,11 @@ export class Game {
       const soak = Math.floor(packed[n + 6] / POISONED);
       if (d.soak === 2 && soak === 1) this.splash(d.x, d.z, 0.35, 12, 3, this.acidFrom); // (yellow, and it's green again)
       d.soak = soak;
+      // (level 2: dropping out of a duct, or up out of the floor? By which way it's going)
+      if (d.state !== CLIMBING) d.fell = 0;
+      else if (d.toY !== undefined && y < d.toY - 0.005) d.fell = 1;
+      else if (d.fell && y === d.toY) d.fell = 2;
+      d.toY = y;
       const ox = d.x;
       const oz = d.z;
       d.x = lerp(d.x, x, k);
@@ -832,6 +838,13 @@ export class Game {
         lerp(e.x, e.mx, ease), lerp(e.y, e.my, ease) + Math.sin(ease * Math.PI) * 0.9 + lift, lerp(e.z, e.mz, ease),
         e.yaw + ease * 4, 0.4 + 1.1 * ease, Math.sin(e.t * 28) * 0.35, 0.5, 1 - 0.65 * ease, SOAKED[e.soak],
       );
+    }
+    // level 2: under the floor, the ones strapped to his machines (office.js)
+    for (const o of this.captives ?? []) {
+      const kind = this.dogKinds[INTERN];
+      if (!kind?.cast || counts[INTERN] >= kind.max) continue;
+      const b = kind.cast.clips[o.turning ? 'turning' : 'bound'];
+      this.placeCast(kind, counts[INTERN]++, b, frameAt(b, this.time + o.t, true), o.x, o.y, o.z, o.yaw, 0, 0, 0);
     }
     // brought back up: end over end, then flat on the street till it's over
     for (let n = this.thrown.length - 1; n >= 0; n--) {
@@ -972,8 +985,8 @@ export class Game {
   drawCastDog(kind, i, id, d, dt, t, phase) {
     if (d.kind === FRANKEN && kind.cast.clips.rear) return this.drawMass(kind, i, d, dt, t);
     const fierce = MAP.seed && (d.kind === FRANK || d.kind === BURNT);
-    if (fierce || d.kind === MAD) this.eyesOf.push([kind, i, d]);
-    if (d.kind === LOVER || d.kind === INTERN || d.kind === MAD) this.guests.push([kind.cast.crowd, i, id, d]);
+    if (fierce) this.eyesOf.push([kind, i, d]);
+    if (d.kind === DRESSED) this.guests.push([kind.cast.crowd, i, id, d]);
     const c = kind.cast;
     const s = c.spec;
     const st = d.state;
@@ -996,7 +1009,7 @@ export class Game {
     else if (st === WINDING) clip = d.move && c.clips[d.move] ? d.move : c.clips.wind ? 'wind' : 'attack';
     else if (st === LEAPING) clip = 'attack';
     else if (st === HOLDING) clip = c.clips.hold ? 'hold' : 'attack';
-    else if (st === RECOVERING) clip = d.clip === 'spit' || d.clip === 'devour' ? d.clip : d.clip === 'attack' || d.clip === 'wind' || d.clip === 'hold' ? 'attack' : 'idle';
+    else if (st === RECOVERING) clip = d.clip === 'spit' || d.clip === 'devour' ? d.clip : d.clip === 'attack' || d.clip === 'crawlclaw' || d.clip === 'wind' || d.clip === 'hold' ? 'attack' : 'idle';
     if (st !== WINDING && st !== RECOVERING) d.move = null;
     if (st !== WINDING && st !== LEAPING) d.crouch = false;
     if (clip === 'walk' && st !== CLIMBING) {
@@ -1017,6 +1030,15 @@ export class Game {
         rate = Math.min(CAST_MAX_RATE, gs / c.sprintSpeed);
       }
     } else d.mode = undefined;
+    const low = c.clips.crawl && intern(d.kind) && crawls(id); // (never gets up)
+    if (st === CLIMBING && c.clips.fall) clip = d.fell === 1 ? 'fall' : d.fell === 2 ? 'land' : 'crawl';
+    else if (low && (clip === 'walk' || clip === 'sprint')) {
+      clip = 'crawl';
+      rate = Math.min(CAST_MAX_RATE, Math.abs(d.gs ?? 0) / (c.crawlSpeed || 1));
+    } else if (low && clip === 'attack') {
+      clip = 'crawlclaw';
+      if (st === WINDING) rate = c.crawlHit / kindsNow()[d.kind].windup;
+    }
     // the blow lands when the sim's does: the wind-up is paced to it, and a
     // wiener dog's pounce to its landing
     if (clip === 'attack' && c.hit && st === WINDING) rate = c.hit / (s.windup ?? kindsNow()[d.kind].windup);
@@ -1045,7 +1067,7 @@ export class Game {
     d.ct = (d.ct ?? 0) + dt * rate;
     if (clip === 'attack' && st === HOLDING && s.reel) d.ct = Math.min(d.ct, s.reel);
     const b = c.clips[clip];
-    if (clip === 'attack' && st === RECOVERING && d.ct >= b.len) d.clip = null; // swung: back to idle
+    if ((clip === 'attack' || clip === 'crawlclaw') && st === RECOVERING && d.ct >= b.len) d.clip = null; // swung: back to idle
     const staggered = st === STAGGERED;
     // out of a pool: woozy if it was mustard, and dripping
     const woozy = d.soak === 2 && !staggered ? 1 : 0;
@@ -2893,21 +2915,21 @@ export class Game {
           this.stage = e.stage;
           this.sec = e.sec;
           break;
-        // level 2: they've all turned round
+        // level 2 (ward.js): they've all turned round; right or wrong; and there goes the floor
         case 'turn':
-          if ((this.pos.x < GLASS ? 0 : 1) === e.side && !this.obs) this.shake = Math.max(this.shake, 0.25);
+          if ((e.side < 0 || (this.pos.x < GLASS ? 0 : 1) === e.side) && !this.obs) this.shake = Math.max(this.shake, 0.25);
           break;
-        // level 2's steriliser (ward.js)
-        case 'together':
-          this.flashAt(e.x, e.y + 1.5, e.z, 0xff7ab0, 90, 0.8);
-          this.burstConfetti(e.x, e.y + 1.6, e.z, 0);
+        case 'dressed':
+          this.burstConfetti(e.x, e.y + 0.4, e.z, 0);
           break;
-        case 'mad':
-          if (!this.obs && (this.pos.x < GLASS ? 0 : 1) === e.side) this.shake = Math.max(this.shake, 0.35);
+        case 'right':
+          for (const x of [-8, -3, 3, 8]) this.burstConfetti(e.x + x, e.y + 2.4, e.z + 1.5, 0);
           break;
-        case 'spin':
-        case 'glass':
-          this.shake = Math.max(this.shake, 0.28);
+        case 'wrong':
+          this.shake = Math.max(this.shake, 0.3);
+          break;
+        case 'floor':
+          this.shake = Math.max(this.shake, 0.6);
           break;
         case 'checkpoint':
           this.hud.alert('Checkpoint', 2);
@@ -3280,7 +3302,7 @@ export class Game {
     this.hud.setKills(this.net.teamKills());
     this.stats.kills = this.net.teamKills();
     this.stats.hp = c.hp;
-    if (!view['ev:0']?.wipe) this.hud.setDown(!!c.down, c.down ? 'Revive or regroup in ' + c.back + 's' : '');
+    if (!view['ev:0']?.wipe) this.hud.setDown(!!c.down, c.down ? (c.back ? 'Revive or regroup in ' + c.back + 's' : d.q?.t === 3 ? '' : 'Somebody has to get you up') : '');
     if (!d) return;
     this.stats.stage = d.st;
 
@@ -3290,13 +3312,12 @@ export class Game {
     let line = STAGES[d.q?.o ? 'lab' : d.st]?.objective ?? ''; // (Quarantine done: back to why you came)
     let meta = d.tm >= 0 ? Math.floor(d.tm / 60) + ':' + String(d.tm % 60).padStart(2, '0') : '';
     const nearCart = d.cart && Math.hypot(this.pos.x - d.cart[0] / 100, this.pos.z - d.cart[2] / 100, this.pos.y - d.cart[1] / 100) < 3;
-    // Quarantine: what your side has to do next (ward.js packWard)
+    // the Interns' office: what your side has to do next (ward.js packWard)
     if (d.q && !d.q.o) {
       const q = d.q;
-      if (q.t === 0) line = q.z.some(Boolean) || !q.l ? STAGES.lab.objective : `Kill the guests • ${q.l}`;
-      else if (q.t === 1) line = q.rd ? 'Hit both buttons together' : q.br >= 0 ? 'Kill the one that’s gone berserk' : q.z.some(Boolean) || this.obs ? 'Find the two that match' : `Kill all but the two that match • ${q.l}`;
-      else if (q.t === 2) line = q.sp ? STAGES.lab.objective : q.a ? 'Stand on an arrow' : 'Both teams on the same colour arrow';
-      else line = `Survive the dance • ${q.sg}`;
+      if (q.t === 1) line = this.obs || !q.pk[this.pos.x < GLASS ? 0 : 1] ? 'Which costume is on both sides?' : q.j ? '' : 'Waiting for the other side';
+      else if (q.t === 2) line = `Everyone into the airlock • ${q.n} of ${Object.keys(this.net.roster()).length}`;
+      else if (q.t === 3) line = '';
     }
     if (d.st === 'start')
       line = 'Meet the vendor outside';
@@ -3364,11 +3385,6 @@ export class Game {
     this.groomUse = !d.explore && !!c.role && !c.down && !!prompt;
     if (!c.role && this.touch && prompt) prompt = prompt.replace(/\bE\b/g, 'Use');
     if (c.role && prompt) prompt = prompt.replace(/\bE\b/g, 'Attack');
-    // level 2: at the button, with a couple waiting
-    if (d.q && !d.q.o && d.q.rd && !prompt) {
-      const b = BUTTONS[this.pos.x < GLASS ? 0 : 1];
-      if (Math.hypot(b.x - this.pos.x, b.z - this.pos.z) < 2.1) prompt = 'Attack • the button';
-    }
     this.hud.prompt(c.down ? null : prompt);
   }
 

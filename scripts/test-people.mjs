@@ -1,98 +1,113 @@
-// Can clumsy people (clumsy.mjs) get through Quarantine, and is there enough going on?
-// node scripts/test-people.mjs [how many] [games]   (ROOM=1: from the first couple, 3: only the dance. DEAF=1: nobody tells them which two it is)
-// (to try numbers out: TUNE='{"dmg":4,"dressedrun":3.5,"slots":2,"hunt":[3,2.5]}')
+// Can clumsy people (clumsy.mjs) get through the Interns' office, and ONLY if they talk to each other?
+// node scripts/test-people.mjs [how many] [games] [talk | mute | wild | all]
+// talk: they shout what they've got, and in a while they know who it is. mute: they don't, so each side picks one of its
+// own three. wild: they hit everything, and every button. Neither of those two may get through.
+// (to try numbers out: TUNE='{"hp":100,"dmg":8,"slots":2,"every":2,"hunt":[2,3]}')
 import { LAB, BUTTONS, QUARANTINE, WARD_CP, sideOf } from '../js/level2.js';
 import { setMap } from '../js/level1.js';
 import { addPlayer, applyInput, createWorld, tickWorld } from '../js/sim.js';
-import { INTERN, LOVER, MAD, kindsNow } from '../js/horde.js';
+import { DRESSED, INTERN, kindsNow } from '../js/horde.js';
 import { wardGoal } from '../js/ward.js';
 import { Clumsy } from './clumsy.mjs';
 
 setMap(LAB);
 if (process.env.TUNE) {
   const t = JSON.parse(process.env.TUNE);
-  for (const k of ['dmg', 'run', 'windup']) if (t[k]) kindsNow()[INTERN][k] = t[k];
-  if (t.dressedrun) kindsNow()[MAD].run = t.dressedrun;
-  if (t.dresseddmg) kindsNow()[MAD].dmg = t.dresseddmg;
-  for (const k of ['slots', 'every', 'low', 'most', 'charge', 'start', 'again']) if (t[k]) QUARANTINE[k] = t[k];
-  if (t.tough) QUARANTINE.tough = (n) => t.tough[0] + t.tough[1] * n;
+  for (const k of ['hp', 'dmg', 'run', 'windup']) if (t[k]) kindsNow()[INTERN][k] = kindsNow()[DRESSED][k] = t[k];
+  for (const k of ['slots', 'every', 'low', 'most', 'more', 'cap']) if (t[k]) QUARANTINE[k] = k === 'every' ? () => t[k] : t[k];
   if (t.hunt) QUARANTINE.hunt = (n) => Math.round(t.hunt[0] + t.hunt[1] * n);
 }
 const T = 1 / 30;
-const LIMIT = 420;
-export function play(n, seed) {
-  const w = createWorld({ map: LAB, seed, startCp: WARD_CP + (Number(process.env.ROOM) || 0) });
+export function play(n, seed, how, limit) {
+  const w = createWorld({ map: LAB, seed, startCp: WARD_CP + 1 });
   const cast = ['groom', 'bestman', 'maid', 'manager', 'crasher', 'dj', 'bartender', 'ex'];
-  const who = Array.from({ length: n }, (_, i) => [addPlayer(w, 'p' + i, undefined, cast[i % 8]), Object.assign(new Clumsy(seed * 31 + i), { late: ((seed * 7 + i * 3) % 10) / 14 })]);
-  const out = { downs: 0, wipes: 0, hurt: 0, kills: 0, t: 0, done: false, about: 0, swings: 0, quiet: 0, parts: [], hearts: 0, waits: 0 };
+  const who = Array.from({ length: n }, (_, i) => [addPlayer(w, 'p' + i, undefined, cast[i % 8]), new Clumsy(seed * 31 + i)]);
+  const rnd = who[0][1];
+  const out = { downs: 0, wipes: 0, hurt: 0, kills: 0, t: 0, done: false, about: 0, swings: 0, pits: 0, tries: 0, fight: 0 };
   let ticks = 0;
   let seq = 0;
-  let began = 0;
-  const last = new Map();
-  for (let t = 0; t < LIMIT + 30; t += T) {
+  let q0 = null;
+  let plan = [];
+  for (let t = 0; t < limit; t += T) {
     const q = w.dir.q;
     const h = w.horde;
+    if (q && q !== q0) {
+      q0 = q;
+      out.tries++;
+      // when each side has seen its three and made up its mind; and what it's going for
+      const at = how === 'talk' ? 24 + rnd.rnd() * 16 : 12 + rnd.rnd() * 12;
+      plan = [0, 1].map((s) => ({ at: at + rnd.rnd() * 4, fit: how === 'talk' && rnd.rnd() < 0.93 ? q.common : q.sets[s][Math.floor(rnd.rnd() * 3)] }));
+    }
     for (const [p, c] of who) {
-      // (it takes them a few seconds to work out which two it is, and they still go for them now and then)
-      if (q && (q.n !== c.n || q.act !== c.act)) (c.n = q.n), (c.act = q.act), (c.told = false), (c.tellT = t + (process.env.DEAF ? 1e9 : 8));
-      if (t > c.tellT) c.told = true;
       const foes = [];
-      for (let i = 0; i < h.used; i++) if (h.on[i] && (h.kind[i] !== LOVER || !c.told || (h.id[i] * 7 + Math.floor(t)) % 12 === 0) && (q?.act === 'dance' || sideOf(h.x[i]) === p.side) && Math.hypot(h.x[i] - p.m.x, h.z[i] - p.m.z) < 8) foes.push({ id: h.id[i], x: h.x[i], z: h.z[i] });
-      const g = q && !q.calm ? wardGoal(w, p, []) : null;
-      // (hurt, and nothing better to do: the nearest health)
-      const aid = p.c.hp < 60 ? w.pickups.filter((k) => !k.used && (q?.act === 'dance' || sideOf(k.x) === p.side)).sort((a, b) => Math.hypot(a.x - p.m.x, a.z - p.m.z) - Math.hypot(b.x - p.m.x, b.z - p.m.z))[0] : null;
-      const chased = q?.act === 'turn';
-      // (counting down: they hit it on the same second, near enough)
-      const now = q?.ready > 1 + c.late * 3;
-      const goal = aid ? { x: aid.x, z: aid.z } : g ? { x: g[0], z: g[2] } : null;
-      applyInput(w, p.id, c.input(p.m, foes, goal, T, { rush: chased || Boolean(aid), hit: now ? BUTTONS[p.side] : null }));
+      for (let i = 0; i < h.used; i++) if (h.on[i] && (q?.act === 'pit' || sideOf(h.x[i]) === p.side) && Math.abs(h.y[i] - p.m.y) < 2 && Math.hypot(h.x[i] - p.m.x, h.z[i] - p.m.z) < 8) foes.push({ id: h.id[i], x: h.x[i], z: h.z[i] });
+      const g = q && !q.calm ? wardGoal(w, p, [...w.players.values()]) : null;
+      const mates = who.filter(([o]) => o.side === p.side);
+      let goal = g ? { x: g[0], z: g[2] } : null;
+      let hit = null;
+      let rush = false;
+      const plan1 = plan[p.side ?? 0];
+      if (q?.act === 'hunt' && plan1 && q.t > plan1.at && q.picks[p.side] !== plan1.fit && mates.find(([o]) => !o.c.down)?.[0] === p) {
+        // (one of them goes and hits it, and doesn't stop to fight)
+        const b = BUTTONS[p.side].find((o) => o.fit === plan1.fit);
+        goal = { x: b.x, z: b.z + 0.8 };
+        rush = true;
+        if (Math.hypot(b.x - p.m.x, b.z - p.m.z) < 2.4) hit = b;
+        if (how === 'wild') plan1.fit = q.sets[p.side][Math.floor(rnd.rnd() * 3)];
+      }
+      if (q?.act === 'out') rush = true;
+      const down = q?.act !== 'pit' && who.find(([o]) => o !== p && o.c.down && o.side === p.side)?.[0];
+      if (down && !(hit || rush && q.act !== 'out')) goal = { x: down.m.x, z: down.m.z };
+      const near = down && Math.hypot(down.m.x - p.m.x, down.m.z - p.m.z) < 1.8;
+      const aid = !down && !hit && p.c.hp < 50 ? w.pickups.filter((k) => !k.used && sideOf(k.x) === p.side).sort((a, b) => Math.hypot(a.x - p.m.x, a.z - p.m.z) - Math.hypot(b.x - p.m.x, b.z - p.m.z))[0] : null;
+      if (aid) goal = { x: aid.x, z: aid.z };
+      const input = c.input(p.m, foes, goal, T, { rush: rush || Boolean(aid) || Boolean(down), hit });
+      if (near) Object.assign(input, { use: true, f: 0, atk: false }); // (getting somebody up)
+      applyInput(w, p.id, input);
     }
     tickWorld(w, T);
-    if (!began && q && !q.calm) began = t;
-    if (began && out.parts.at(-1)?.[0] !== q.act + q.n) out.parts.push([q.act + q.n, t - began]);
-    if (q?.ready > 0 && q.act === 'couple') out.waits += T;
     for (const e of w.log) if (e.seq > seq) {
       seq = e.seq;
-      if (e.k === 'mad') out.hearts++;
-      if (e.k === 'down') out.downs++;
-      if (e.k === 'wipe') out.wipes++;
-      if (e.k === 'hurt') (out.hurt += e.dmg ?? 0), last.set(e.p, t);
+      if (e.k === 'floor') out.pits++;
+      if (e.k === 'right') out.right = (out.right ?? 0) + 1;
+      if (e.k === 'down' && w.dir.q?.act !== 'pit') out.downs++;
+      if (e.k === 'wipe' && w.dir.q?.act !== 'pit') out.wipes++;
+      if (e.k === 'hurt' && w.dir.q?.act !== 'pit') out.hurt += e.dmg ?? 0;
       if (e.k === 'kill') out.kills++;
-      if (e.k === 'windup' && began) out.swings++;
+      if (e.k === 'windup' && w.dir.q?.act === 'hunt') out.swings++;
     }
-    if (began) {
-      // (how many are after each of them, and how long anybody's left alone)
-      let after = 0;
-      for (let i = 0; i < h.used; i++) if (h.on[i]) after++;
-      if (q.left > 0) {
-        out.about += after / n; // (it's meant to be quiet once there's only the one to save)
-        ticks++;
-      }
-      for (const [p] of who) out.quiet = Math.max(out.quiet, t - (last.get(p.id) ?? began));
+    if (q?.act === 'hunt') {
+      out.fight += T;
+      out.about += h.alive / n;
+      ticks++;
     }
-    out.t = t - began;
+    if (process.env.LOG && Math.floor(t) % 10 === 0 && t % 1 < T) console.log(t.toFixed(0), q?.act, q?.picks, q?.common, h.alive, who.map(([p]) => `${p.side}:${p.m.x.toFixed(0)},${p.m.z.toFixed(0)}${p.c.down ? "D" : ""} ${p.c.hp}`).join(" "));
+    out.t = t;
     if (q?.over) {
       out.done = true;
       break;
     }
-    if (began && t - began > LIMIT) break;
   }
   out.about /= ticks || 1;
-  out.busy = ticks * T || 1;
   return out;
 }
 const n = Number(process.argv[2]) || 4;
 const games = Number(process.argv[3]) || 5;
-const all = Array.from({ length: games }, (_, k) => play(n, k + 1));
-const mean = (f) => all.reduce((a, o) => a + f(o), 0) / games;
-const through = all.filter((o) => o.done).length;
-console.log(`${n} clumsy people: ${through} of ${games} got through, in ${mean((o) => o.t).toFixed(0)} s (${['couple0', 'turn1', 'couple1', 'couple2', 'dance3'].map((k) => k + ' ' + mean((o) => o.parts.find((v) => v[0] === k)?.[1] ?? 999).toFixed(0)).join(', ')}); ${mean((o) => o.hearts).toFixed(1)} hearts broken, ${mean((o) => o.waits / 3).toFixed(0)} s on the buttons each time; each: ${(mean((o) => o.downs) / n).toFixed(1)} downs, ${mean((o) => o.wipes).toFixed(1)} wipes, ${mean((o) => (o.hurt / n / o.t) * 60).toFixed(0)} health lost a minute; ${mean((o) => o.kills).toFixed(0)} killed, ${mean((o) => o.about).toFixed(1)} after each at a time, ${mean((o) => (o.swings / n / o.busy) * 60).toFixed(0)} swings at each a minute, longest left alone ${mean((o) => o.quiet).toFixed(0)} s`);
-if (through < games * 0.8 || mean((o) => o.downs / n / (o.t / 60)) > 1 || mean((o) => o.wipes) > 2) {
-  console.log('too hard for real people');
-  process.exit(1);
+const which = process.argv[4] ?? 'all';
+let bad = 0;
+for (const how of which === 'all' ? ['talk', 'mute', 'wild'] : [which]) {
+  const all = Array.from({ length: games }, (_, k) => play(n, k + 1, how, how === 'talk' ? 600 : 420));
+  const mean = (f) => all.reduce((a, o) => a + f(o), 0) / games;
+  const through = all.filter((o) => o.done).length;
+  const mins = mean((o) => o.fight) / 60;
+  console.log(`${n} clumsy people, ${how}: ${through} of ${games} got through, in ${mean((o) => o.t).toFixed(0)} s and ${mean((o) => o.tries).toFixed(1)} tries (${mean((o) => o.pits).toFixed(1)} down the hole, ${mean((o) => o.wipes).toFixed(1)} wiped out); each, a minute: ${(mean((o) => o.downs) / n / mins).toFixed(2)} downs, ${(mean((o) => o.hurt) / n / mins).toFixed(0)} health lost, ${(mean((o) => o.swings) / n / mins).toFixed(0)} swings at them; ${mean((o) => o.about).toFixed(1)} each about at a time, ${mean((o) => o.kills).toFixed(0)} killed`);
+  if (how === 'talk' && (through < games * 0.8 || mean((o) => o.wipes) > 2)) (bad = 1), console.log('too hard for real people');
+  if (how === 'talk' && mean((o) => o.swings) / n / mins < 12) (bad = 1), console.log('nothing happening');
+  // (one in nine tries is a lucky guess; so now and then somebody will)
+  // (guessing's one in nine every time both sides press: so out of all the times they did, no more than that, and luck)
+  const tries = all.reduce((k, o) => k + o.pits + (o.right ?? 0), 0);
+  const lucky = all.reduce((k, o) => k + (o.right ?? 0), 0);
+  if (how !== 'talk') console.log(`  guessed right ${lucky} of ${tries} times`);
+  if (how !== 'talk' && lucky > tries / 9 + 2.4 * Math.sqrt((tries * 8) / 81)) (bad = 1), console.log('you can get through without talking');
 }
-// (and too quiet's as broken as too hard)
-if (mean((o) => o.about) < 2.5 || mean((o) => (o.swings / n / o.busy) * 60) < 15) {
-  console.log('nothing happening');
-  process.exit(1);
-}
+process.exit(bad);

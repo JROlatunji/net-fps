@@ -43,6 +43,7 @@ export class Clumsy {
     // (two clicks a second or so, at anything close)
     this.held = (this.held + dt) % 0.5;
     const close = at && at !== goal && Math.hypot(at.x - me.x, at.z - me.z) < 2.6;
-    return { f: this.sideT ? 0.2 : f, s: this.sideT ? this.side : 0, yaw: this.yaw, pitch: 0, dt, atk: Boolean(close) && this.held < 0.1 };
+    const sure = !btn || at !== btn || Math.abs(Math.atan2(Math.sin(Math.atan2(me.x - at.x, me.z - at.z) - this.yaw), Math.cos(Math.atan2(me.x - at.x, me.z - at.z) - this.yaw))) < 0.24; // (they look at a button before they hit it)
+    return { f: this.sideT ? 0.2 : f, s: this.sideT ? this.side : 0, yaw: this.yaw, pitch: 0, dt, atk: Boolean(close) && sure && this.held < 0.1 };
   }
 }
