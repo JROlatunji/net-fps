@@ -106,13 +106,14 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   lock4: ['Dr Quench', 'There’s still somebody outside. Everyone has to come in. That’s the whole point.', 'betrayed'], // some of you are in, and not the rest
   // the front doors shut behind you, both sides even
   ward7: ['Dr Quench', 'Go through and find a seat. We’ll be starting soon.', 'dreaming'], // and the inner doors open
-  // the Interns' office (js/ward.js). Why any of it: at a wedding everybody knows one of them, and only one guest knows them
-  // both, because they introduced them. If you were really his friend you'd know who
-  guest1: ['Dr Quench', 'Everyone in here knows me, or they know the bride. Only one of them knows us both. They introduced us!', 'dreaming'],
-  guest2: ['Dr Quench', 'You remember who it was, don’t you, Jamal? I told you all about it.', 'pleading'],
-  guest3: ['Jamal', 'I wasn’t listening.'],
+  // the Interns' office (js/ward.js). Why any of it: there's a groom's side and a bride's side, and she's got no friends of
+  // her own (he only just built her, which nobody may say before the reactor hall), so one guest is his best man AND her
+  // maid of honour: they're on both sides. He told Jamal who, in a message
+  guest1: ['Dr Quench', 'One side of the room’s mine, and one’s the bride’s. She hasn’t got any friends yet, so my best man’s her maid of honour too!', 'dreaming'],
+  guest2: ['Dr Quench', 'You know who I picked, don’t you, Jamal? I sent you a message.', 'pleading'],
+  guest3: ['Jamal', 'I didn’t read it.'],
   guest4: ['Grace', 'Then work it out! Some of them are dressed up. Shout who’s on your side, and find the one who’s on both!', 'determined'],
-  guest5: ['Grace', 'Then hit their button by the way out, both sides. And be sure! I don’t think he likes being forgotten.', 'calm'],
+  guest5: ['Grace', 'Then hit their button by the way out, both sides. And be sure! I don’t think he likes being ignored.', 'calm'],
   again1: ['Dr Quench', 'Back already? I’ve moved everyone round since you left.', 'ecstatic'], // (you got it wrong, or you all went down)
   pick1: ['Grace', 'They’ve made up their minds on the other side! Which one is it?', 'panicked'], // (only the side that hasn't)
   open1: ['Grace', 'The airlock’s open! Quick, everybody in!', 'panicked'], // (your side's hit a button, any button)
@@ -120,8 +121,8 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   stay1: ['Grace', 'It won’t shut till everybody’s in! Who are we waiting for?', 'determined'],
   open2: ['Dr Quench', 'Ooh, you’ve decided! Come in, all of you, and I’ll tell you if you’re right.', 'ecstatic'], // (both sides have)
   in1: ['Dr Quench', 'There. It’s so much nicer when everybody comes. Now, who did you say it was?', 'dreaming'], // it's shut
-  right1: ['Dr Quench', 'It was them! You do remember!', 'ecstatic'],
-  wrong1: ['Dr Quench', 'Them? They’ve never even met her.', 'betrayed'],
+  right1: ['Dr Quench', 'It was them! You did read it!', 'ecstatic'],
+  wrong1: ['Dr Quench', 'Them? You didn’t read it, did you?', 'betrayed'],
   wrong2: ['Dr Quench', 'You’d better stay, Jamal. We’ll get to know each other properly.', 'sinister'], // (and there's no floor)
   pit1: ['Grace', 'What is this place?! Are those people?!', 'panicked'],
   pit2: ['Dr Quench', 'They were all shy as well, to begin with. Look at them now!', 'laughing'], // (they've turned)

@@ -1,8 +1,8 @@
 // Level 2's first encounter, the Interns' office (docs/level-2.md), as rules with no three.js:
 // director.js runs it, js/lab.js and js/office.js draw it.
 //
-// Two teams, with glass down the middle. Everybody at a wedding knows the bride or the groom, and only one guest
-// knows them both: they introduced them. So:
+// Two teams, with glass down the middle. One side's Dr Quench's and one's the
+// bride's, and she's got no friends of her own, so one guest is his best man and her maid of honour: on both sides. So:
 //
 //   sit    Dr Quench tells you about them, and the guests in the pews have their backs to you
 //   hunt   then they're after you, dozens of them, for as long as it takes. Three on each side are dressed up, and

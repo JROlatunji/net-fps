@@ -240,19 +240,19 @@
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
  "guest1": [
-  "Everyone in here knows me, or they know the bride. Only one of them knows us both. They introduced us!",
+  "One side of the room’s mine, and one’s the bride’s. She hasn’t got any friends yet, so my best man’s her maid of honour too!",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
  "guest2": [
-  "You remember who it was, don’t you, Jamal? I told you all about it.",
+  "You know who I picked, don’t you, Jamal? I sent you a message.",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
  "guest3": [
-  "I wasn’t listening.",
+  "I didn’t read it.",
   "am_michael",
   1.0,
   ""
@@ -264,7 +264,7 @@
   ""
  ],
  "guest5": [
-  "Then hit their button by the way out, both sides. And be sure! I don’t think he likes being forgotten.",
+  "Then hit their button by the way out, both sides. And be sure! I don’t think he likes being ignored.",
   "af_heart",
   1.12,
   ""
@@ -312,13 +312,13 @@
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
  "right1": [
-  "It was them! You do remember!",
+  "It was them! You did read it!",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
  "wrong1": [
-  "Them? They’ve never even met her.",
+  "Them? You didn’t read it, did you?",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"

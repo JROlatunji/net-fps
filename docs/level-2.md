@@ -54,12 +54,12 @@ He talks to you through the **speakerphones** on the walls, so his voice is thin
 | | Last of all, and then the Interns come for you | “Remember your interns, Jamal? They didn’t want to come either. They’re much better now.” |
 | **The front doors open** | The Interns outside are dead | “Come in, come in! Half of you through each door. I’ve saved everyone a seat.” |
 | **1. Quarantine** | The front doors shut behind you, both sides even | “Go through and find a seat. We’ll be starting soon.” |
-| | You're in, and they've all got their backs to you | “Everyone in here knows me, or they know the bride. Only one of them knows us both. They introduced us!” |
-| | Straight after | “You remember who it was, don’t you, Jamal? I told you all about it.” |
+| | You're in, and they've all got their backs to you | “One side of the room’s mine, and one’s the bride’s. She hasn’t got any friends yet, so my best man’s her maid of honour too!” |
+| | Straight after | “You know who I picked, don’t you, Jamal? I sent you a message.” |
 | | Both sides have hit a button, right or wrong | “Ooh, you’ve decided! Come in, all of you, and I’ll tell you if you’re right.” |
 | | The airlock shuts behind the last of you | “There. It’s so much nicer when everybody comes. Now, who did you say it was?” |
-| | It's right | “It was them! You do remember!” |
-| | It's wrong | “Them? They’ve never even met her.” |
+| | It's right | “It was them! You did read it!” |
+| | It's wrong | “Them? You didn’t read it, did you?” |
 | | And there's no floor | “You’d better stay, Jamal. We’ll get to know each other properly.” |
 | | They've turned | “They were all shy as well, to begin with. Look at them now!” |
 | | You start again | “Back already? I’ve moved everyone round since you left.” |
@@ -98,7 +98,7 @@ Check a new line against this before it goes in.
 | **He thinks** | Everyone's happier now, and that Jamal's come for the wedding, till the first round with the bride |
 | **He'd never say** | That he killed, hurt or forced anybody. It comes out sideways: “They didn’t want to come either. They’re much better now” |
 | **He's getting married today** | So he never says he's got nobody |
-| **His bride** | He doesn't say what she is till you see her. One of the guests introduced them, and he's told Jamal all about it. Jamal wasn't listening |
+| **His bride** | He doesn't say what she is till you see her. **He built her**, so nobody introduced them, nobody else knows her, and she's got no friends of her own. Before the reactor hall it only slips out sideways: “She hasn’t got any friends yet” |
 | **Grace** | Has never heard of him. She works out what he's done to the interns when they come for you. She wants him stopped, and the magnet |
 | **Jamal** | Knows who he is, and that he didn't invite him |
 
@@ -112,7 +112,7 @@ Check a new line against this before it goes in.
 
 > **Grace, when the Interns come for you:** “Those things are your interns?! Get in there and stop him before he does it to anyone else! And find that magnet!”
 
-> **The first room.** **Jamal,** once he's asked if he remembers: “I wasn’t listening.” · **Grace:** “Then work it out! Some of them are dressed up. Shout who’s on your side, and find the one who’s on both!” · “Then hit their button by the way out, both sides. And be sure! I don’t think he likes being forgotten.”
+> **The first room.** **Jamal,** once he's asked if he knows who: “I didn’t read it.” · **Grace:** “Then work it out! Some of them are dressed up. Shout who’s on your side, and find the one who’s on both!” · “Then hit their button by the way out, both sides. And be sure! I don’t think he likes being ignored.”
 >
 > Your side's hit a button, any button: “The airlock’s open! Quick, everybody in!” The other side has and yours hasn't: “They’ve made up their minds on the other side! Which one is it?” Somebody's down: “It won’t shut with somebody still down out there! Get them up and bring them in!” Somebody's dawdling: “It won’t shut till everybody’s in! Who are we waiting for?” Under the floor: “What is this place?! Are those people?!”
 >
@@ -168,7 +168,7 @@ You come out of the subway in front of the wrecked building, with the rocket sta
 
 The interns used to work in here. Dr Quench has pushed the desks back and put pews in. Whiteboards all round the walls still have their sums on: magnets, orbits, keeping things cold. He's drawn hearts on them.
 
-**Why it works like this:** everybody at a wedding knows one of the couple. Only one guest knows them both, because they introduced them. If you were really Dr Quench's friend you'd know who. You're not, so you have to work it out.
+**Why it works like this:** there's a groom's side and a bride's side. Dr Quench built the bride, so she's got nobody of her own to ask, and one guest is his best man *and* her maid of honour. That's the one on both sides. He sent Jamal a message saying who. Jamal didn't read it, so you have to work it out.
 
 **The trick: who's on both sides?** Glass down the middle, a team each side. Each side has three Interns in costume, and exactly one costume is on both sides.
 
