@@ -222,6 +222,7 @@ if (!only || only === 'rules') {
     assert(ticks(w, 25, () => (clear(), stand(), booms(w).length)), 'and it’s after them, not you');
     assert.equal(booms(w)[0], 'burst');
     assert(!h.on[i] && w.log.some((e) => e.k === 'breakburst'));
+    c.poured = 0; // (nobody else, for this)
     // killed? It still goes off, but you've time to get clear
     const n = spawnHotdog(h, BREAKER, { kind: 'walk', x: 6, y: UP, z: -160.5, spread: 0 }, true, w.rand);
     put(b[0], 8, -160.5);

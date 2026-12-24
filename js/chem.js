@@ -126,6 +126,7 @@ export function wearOff(w, call) {
 // It goes off. why: 'side' (it wasn't thrown across), 'twice' (they'd had it already), 'long', 'down'
 function boom(w, c, again, x, y, z, why, call) {
   w.events.push({ k: 'chemboom', x, y: y + 1, z, why });
+  c.lost = (c.lost ?? 0) + 1;
   noFlask(w);
   for (const p of w.players.values()) {
     const r = Math.hypot(p.m.x - x, p.m.z - z);
@@ -223,6 +224,7 @@ export function stepChem(w, d, dt, { tell, call, talking }) {
   }
   stepFlask(w, d, c, dt, { call, next: () => next(w, c, (o, id) => d.lines.push({ id, at: w.time, stage: d.stage })), poured: (holder) => {
       c.poured++;
+      c.lost = 0;
       if (c.poured === 1) for (let i = 0; i < w.horde.used; i++) if (w.horde.on[i] && w.horde.kind[i] === DRUNK) damageHotdog(w.horde, i, 1e6, w.horde.x[i], w.horde.z[i] + 1, 0, 0, w.events, null, 'door', w.time); // (out cold)
       d.practised = true;
       holder.mut = true;
@@ -304,10 +306,12 @@ export function stepFlask(w, d, c, dt, { call, next: again, poured }) {
   }
 }
 
+// s of it in your hands: less for every one you've poured, and for more of you (not in the bride's room: c.room)
+export const fuseOf = (w, c) => (c.room ? CHEM.fuse : Math.min(CHEM.fuse, CHEM.fuses(Math.min(3, c.poured), w.players.size) + CHEM.mercy * (c.lost ?? 0)));
 function take(w, c, p) {
   c.struck = c.free = false;
-  Object.assign(c, { act: 'held', t: 0, fuse: CHEM.fuse, by: p.id, to: null, holdT: {} });
-  p.c.vial = CHEM.fuse;
+  Object.assign(c, { act: 'held', t: 0, fuse: fuseOf(w, c), by: p.id, to: null, holdT: {} });
+  c.full = p.c.vial = c.fuse;
   p.c.act = 0;
   p.c.charge = 0;
   w.events.push({ k: 'chemtake', p: p.id, x: p.m.x, y: p.m.y + 1.1, z: p.m.z });
@@ -333,9 +337,10 @@ function horde(w, d, c, dt) {
   if (!now || (c.next = Math.max(-1, c.next - dt)) > 0) return;
   const h = w.horde;
   const n = w.players.size;
-  // (a breather while you mix the next one; but don't dawdle)
-  if (h.alive >= (c.act === 'mix' ? (c.t > CHEM.dawdle ? 1 + Math.ceil(n / 2) : 0) : Math.round(now.most(n)))) return;
-  c.next = CHEM.spawn(n);
+  // (a breather while you mix the second one, not so much for the next, and hardly any for the last; and don't dawdle)
+  const most = Math.min(CHEM.horde, Math.round(now.most(n)));
+  if (h.alive >= (c.act === 'mix' ? Math.max(c.t > CHEM.dawdle ? 1 + Math.ceil(n / 2) : 0, Math.round(most * now.still)) : most)) return;
+  c.next = CHEM.spawn(n, c.poured);
   const who = [...w.players.values()].filter(up);
   const p = who[Math.floor(w.rand() * who.length)];
   if (!p) return;
@@ -375,7 +380,7 @@ function breakers(w, c, dt, call) {
 const ACTS = ['mix', 'ready', 'held', 'fly'];
 export function packChem(c) {
   const r = (v) => Math.round(v * 100) / 100;
-  return { a: ACTS.indexOf(c.act), b: c.act === 'mix' ? r(c.mix) : 1, sw: c.on, p: c.poured, n: c.need, h: c.act === 'held' ? c.by : null, f: r(Math.max(0, c.fuse)), at: c.at?.map(r) ?? null, o: c.done ? 1 : 0 };
+  return { a: ACTS.indexOf(c.act), b: c.act === 'mix' ? r(c.mix) : 1, sw: c.on, p: c.poured, n: c.need, h: c.act === 'held' ? c.by : null, f: r(Math.max(0, c.fuse)), fl: c.act === 'held' ? r(c.full ?? CHEM.fuse) : CHEM.fuse, at: c.at?.map(r) ?? null, o: c.done ? 1 : 0 };
 }
 
 // --- The bots --------------------------------------------------------------------------
@@ -390,7 +395,7 @@ function catchAt(w, c, m) {
   if (c.spot && w.time - c.spot.t < 0.4) return c.spot.at;
   // (they've time yet: go on ahead, as far as they'll have got by then and a throw on from there)
   if (c.act !== 'held' || c.fuse > 3.2) {
-    const want = toDoor(w, m.x, m.z) - (c.act === 'held' ? Math.max(0, c.fuse - 2) : CHEM.fuse - 2) * CHEM.carry * 0.9 - 7;
+    const want = toDoor(w, m.x, m.z) - (c.act === 'held' ? Math.max(0, c.fuse - 2) : fuseOf(w, c) - 2) * CHEM.carry * 0.9 - 7;
     const at = SPOTS.map(([x, z]) => [Math.abs(toDoor(w, x, z) - Math.max(2, want)), x, z]).sort((a, b) => a[0] - b[0])[0];
     c.spot = { t: w.time, at: [at[1], UP, at[2]] };
     return c.spot.at;
@@ -491,7 +496,8 @@ export function chemInput(w, p, job, input) {
     const h = w.horde;
     let near = false;
     for (let i = 0; i < h.used; i++) if (h.on[i] && Math.hypot(h.x[i] - p.m.x, h.z[i] - p.m.z) < 1.9) near = true;
-    if (!near && Math.hypot(p.m.x - job.at[0], p.m.z - job.at[2]) < CHEM.by - 0.25) (out.use = true), (out.atk = out.jump = false), (out.f = out.s = 0);
+    // (or they've all agreed to: five seconds in every eight, together, whatever's biting them)
+    if ((!near || w.time % 8 < 5) && Math.hypot(p.m.x - job.at[0], p.m.z - job.at[2]) < CHEM.by - 0.25) (out.use = true), (out.atk = out.jump = false), (out.f = out.s = 0);
   } else if (job.job === 'help') {
     out.use = Math.hypot(p.m.x - job.at[0], p.m.z - job.at[2]) < 1.9;
   } else if (job.job === 'carry') {

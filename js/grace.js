@@ -189,8 +189,9 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   melt2: ['Grace', 'You’re through! Everybody out!', 'relieved'],
   mag7: ['Grace', 'It’s not in here either. How much further?', 'calm'],
   mag8: ['Jamal', 'That’s the high current lab, through there.'],
-  mag9: ['Grace', 'Finally! Grab the magnet, and let’s get to the rocket!', 'relieved'],
-  mag10: ['Jamal', 'The rocket needs a power supply, too.'],
+  // (the rocket's ready to go: it only wants loading. The power supply's the magnet's)
+  mag9: ['Grace', 'Finally! Grab the magnet, and get it on that rocket!', 'relieved'],
+  mag10: ['Jamal', 'It won’t work without its power supply.'],
   // the reactor hall (bride.js): the first anybody sees of her. He's thrilled
   bride1: ['Dr Quench', 'You made it! And you’re just in time. Jamal, this is her. I made her myself.', 'ecstatic'],
   bride2: ['Grace', 'He MADE her?!', 'shocked'],

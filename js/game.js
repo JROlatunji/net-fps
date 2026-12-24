@@ -3594,7 +3594,7 @@ export class Game {
     this.giftHud(c, d);
     if (d.boss) this.hud.setObjectiveBar(d.boss[0] / d.boss[1], d.boss[2] ? 'Shub-Dogoth' : 'The Dog Father · Cake ' + tier + '/7', true, (d.boss[11] ?? 0) / d.boss[1]);
     else if (d.cm?.a === 0 && d.cm.b > 0 && !d.cm.o) this.hud.setObjectiveBar(d.cm.b, '');
-    else if (d.cm?.h) this.hud.setObjectiveBar(d.cm.f / CHEM.fuse, `${Math.ceil(d.cm.f)}`, d.cm.f < 3);
+    else if (d.cm?.h) this.hud.setObjectiveBar(d.cm.f / (d.cm.fl || CHEM.fuse), `${Math.ceil(d.cm.f)}`, d.cm.f < 3);
     else if (d.cart)
       this.hud.setObjectiveBar(d.cart[4] / 1000, 'Cake ' + tier + '/7' + (!d.cart[5] ? ' · Safe' : d.cart[6] ? ' · Rolling' : ''));
     else this.hud.setObjectiveBar(null);

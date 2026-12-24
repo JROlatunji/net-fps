@@ -86,6 +86,7 @@ host runs, with one player.
 - Dec 25: fixed monsters losing their places for good on a host that stuttered (`tickWorld` with no time passed).
 - Dec 25: **level 2's soundtrack** is the Groom's *I Had to Make Some Guests* (`audio/i-had-to-make-some-guests.mp3`, `MUSIC_2` in audio.js), by the same rules as Titan Maw: in with the fighting, out when there's none. It loops whole: don't trim it.
 - Dec 25: **start from any level or phase** (his: “somewhat hidden but not a secret”): the line at the bottom of the main menu (`STARTS` in main.js). It calls the bride's room “The reactor hall”, so as not to give her away.
+- Dec 25: the bar's a lot harder (his: “painfully easy. Especially with more than 2 players”): a shorter fuse with every bar and for more of you (`CHEM.fuses`), more rats, who don't stop while you're at the taps, more Breakthroughs. And **the power supply's the magnet's, never the rocket's** (his).
 - NEXT (the Groom): get Quarantine right, then the rest, room by room: `docs/level-2.md`. Space is Level 3. (Building a new cake on Canal Street is dropped: they go and get this one back.)
 - [ ] Milestone 3: host + 15 players, horde in snapshots, 16-browser test.
 - [ ] Then: confirm order (phone controls, selfies/classes, other levels).

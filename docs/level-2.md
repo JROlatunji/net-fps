@@ -104,6 +104,7 @@ Check a new line against this before it goes in.
 | **He's getting married today** | So he never says he's got nobody |
 | **His bride** | He doesn't say what she is till you see her. **He built her**, so nobody introduced them, nobody else knows her, and she's got no friends of her own. Before the reactor hall it only slips out sideways: “She hasn’t got any friends yet” |
 | **Grace** | Has never heard of him. She works out what he's done to the interns when they come for you. She wants him stopped, and the magnet |
+| **The rocket** | It's ready to go. It only needs its cargo: you, the magnet, and **the magnet's power supply**. The power supply is never for the rocket (the Groom, Dec 25) |
 | **Jamal** | Knows who he is, and that he didn't invite him |
 
 ## Everyone else
@@ -236,7 +237,7 @@ Straight on through the airlock's far doors. Dr Quench has turned the lights off
 |---|---|
 | **The room** | A long ruined lab. You make the concoction at the end you come in, and the door's at the other, with a bar across it for every one it takes, about 60 m off by the time you've gone round four long benches. You can throw over them |
 | **It's the bar** | (the Groom, Dec 25: “Make this the bar of the wedding and we're mixing "drinks" at the bar to make the concoction, but the drinks are chemicals from the science lab”.) All Dr Quench had to serve was what was in the lab. Nobody goes in without a drink. Grace sees one's gone through a steel trolley, so you use it on the door. A tap each, all pulled at once, because he can't bear to see anybody drinking alone. You get one in for the other side and they get yours, one each. Tom had two: he's the Breakthrough. The rats were the first customers |
-| **Four runs, each harder** | (the Groom, Dec 25.) **The first's a practice:** only the drunk ones, but it hurts just as much if it goes off (his). **The second:** some rats. **The third:** more, and the Breakthrough. **The last:** a lot more, and two or three Breakthroughs |
+| **Four runs, each harder** | (the Groom, Dec 25.) **The first's a practice:** only the drunk ones, but it hurts just as much if it goes off (his). **The second:** some rats. **The third:** more, and the Breakthrough. **The last:** a lot more, and two or three Breakthroughs The fuse gets shorter with every bar, and the more of you there are (8 seconds down to about 5), and the rats keep coming while you're at the taps for the last two |
 | **Making it** | A switch for each of you, in a ring round the stand. **Everybody holds theirs down at the same time**, for 3 seconds, to pour the chemicals in. Again for every one. No new Interns while you do, for the first 25 seconds |
 | **It's alive** | (his: “Larger, held with both hands, bubbling, with a face with a personality depending on its state”.) A great round jar, boiling over, looking up at you out of your own hands (`js/goo.js`). Asleep on the stand, and opens one eye if you come near. Then smug, giggly, worried, angry and screaming as the 8 seconds go; and in the air, having the time of its life |
 | **How it goes** | Pick it up and your hands are full: no fighting, no running, no jumping. One person gets about 40 m before it goes off. Look at somebody and hit Attack to throw it to them. Get it to the door and pour it on: a bar melts. **Four times** |
