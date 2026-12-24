@@ -3,7 +3,7 @@
 // talk: they shout what they've got, and in a while they know who it is. mute: they don't, so each side picks one of its
 // own three. wild: they hit everything, and every button. Neither of those two may get through.
 // (to try numbers out: TUNE='{"hp":100,"dmg":8,"slots":2,"every":2,"hunt":[2,3]}')
-import { LAB, BUTTONS, QUARANTINE, WARD_CP, sideOf } from '../js/level2.js';
+import { LAB, BUTTONS, DOORS, QUARANTINE, SCREENS, UP, WARD, WARD_CP, inFrom, sideOf } from '../js/level2.js';
 import { setMap } from '../js/level1.js';
 import { addPlayer, applyInput, createWorld, tickWorld } from '../js/sim.js';
 import { DRESSED, INTERN, kindsNow } from '../js/horde.js';
@@ -55,12 +55,17 @@ export function play(n, seed, how, limit) {
         if (Math.hypot(b.x - p.m.x, b.z - p.m.z) < 2.4) hit = b;
         if (how === 'wild') plan1.fit = q.sets[p.side][Math.floor(rnd.rnd() * 3)];
       }
-      if (q?.act === 'out') rush = true;
+      if (q?.act === 'out' || q?.act === 'tell' || (q?.act === 'hunt' && q.open[p.side])) rush = true;
       const down = q?.act !== 'pit' && who.find(([o]) => o !== p && o.c.down && o.side === p.side)?.[0];
-      if (down && !(hit || rush && q.act !== 'out')) goal = { x: down.m.x, z: down.m.z };
+      if (down && !(hit || rush && !q.open[p.side])) goal = { x: down.m.x, z: down.m.z };
       const near = down && Math.hypot(down.m.x - p.m.x, down.m.z - p.m.z) < 1.8;
       const aid = !down && !hit && p.c.hp < 50 ? w.pickups.filter((k) => !k.used && sideOf(k.x) === p.side).sort((a, b) => Math.hypot(a.x - p.m.x, a.z - p.m.z) - Math.hypot(b.x - p.m.x, b.z - p.m.z))[0] : null;
       if (aid) goal = { x: aid.x, z: aid.z };
+      // (up on the platform and going somewhere past a partition: off its edge first, as anyone would)
+      const u = p.side ? WARD.x[1][1] - p.m.x : p.m.x - WARD.x[0][0];
+      if (goal && !hit && u < 5.3 && p.m.y > UP + 0.5 && SCREENS.some(([, , z]) => (p.m.z - z) * (goal.z - z) < 0)) goal = { x: inFrom(p.side, 6.3), z: p.m.z };
+      // (and in or out of the airlock by its door, not through the wall)
+      if (goal && !hit && (p.m.z - WARD.z0) * (goal.z - WARD.z0) < 0 && Math.abs(p.m.x - DOORS[p.side]) > 0.6) goal = { x: DOORS[p.side], z: WARD.z0 + (p.m.z < WARD.z0 ? -1.1 : 0.9) };
       const input = c.input(p.m, foes, goal, T, { rush: rush || Boolean(aid) || Boolean(down), hit });
       if (near) Object.assign(input, { use: true, f: 0, atk: false }); // (getting somebody up)
       applyInput(w, p.id, input);

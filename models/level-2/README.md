@@ -8,7 +8,9 @@ What the game needs from each one. What they look like is in the concept art; wh
 
 **`Intern.glb` was made again on Dec 25** from the Groom's new concept (four arms, 407 triangles): `Intern/atlas.py` cuts the texture, `Intern/build.py` makes the mesh, the rig and the clips. The accessories still fit. The older six-armed one is kept in [Originals](Originals/).
 
-Its clips, at 24 a second: `Idle`, `Walk`, `Run`, `Crawl`, `Fall` (out of a duct), `Bound` (strapped to a machine) and `Turning` (being made into one) loop. `Claw` (lands at 0.458 s), `CrawlClaw` (0.5 s), `Land`, `Hit` and `Death` play once.
+Its clips, at 24 a second: `Idle`, `Walk`, `Run`, `Crawl`, `Fall` (out of a duct) and `Bound` (strapped to a machine) loop. `Claw` (lands at 0.458 s), `CrawlClaw` (0.5 s), `Land`, `Hit` and `Death` play once.
+
+**`Person1.glb` to `Person4.glb`** are the young people strapped down in the biolab: two women, two men, nobody real. `People/build.py` makes all four, each with a whole Intern folded up inside. `Strapped` loops. `Turning` plays once (4 s): the lower arms come out of the ribs, then the claws, then the head splits. It ends on the Intern's own `Idle`, so the game can swap in a real one. Rebuild the Intern first.
 
 Load `Intern.glb` for the plain horde. To dress one for Quarantine, parent **one** accessory scene to the socket below. The socket supplies the placement. Keep the accessory at local position zero, identity rotation and scale one. Each socket is an unweighted joint on the Intern rig.
 

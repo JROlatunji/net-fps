@@ -281,17 +281,41 @@
   1.12,
   ""
  ],
- "right1": [
-  "You do remember! Come through, come through!",
+ "open1": [
+  "The airlock’s open! Quick, everybody in!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "fetch1": [
+  "It won’t shut with somebody still down out there! Get them up and bring them in!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "stay1": [
+  "It won’t shut till everybody’s in! Who are we waiting for?",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "open2": [
+  "Ooh, you’ve decided! Come in, all of you, and I’ll tell you if you’re right.",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
- "right2": [
-  "It won’t shut till you’re all in! If anybody’s down, get them up!",
-  "af_heart",
-  1.12,
-  ""
+ "in1": [
+  "There. It’s so much nicer when everybody comes. Now, who did you say it was?",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "right1": [
+  "It was them! You do remember!",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
  "wrong1": [
   "Them? They’ve never even met her.",
@@ -311,8 +335,8 @@
   1.12,
   ""
  ],
- "in1": [
-  "There. It’s so much nicer when everybody comes.",
+ "pit2": [
+  "They were all shy as well, to begin with. Look at them now!",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"

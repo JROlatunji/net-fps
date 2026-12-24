@@ -347,7 +347,9 @@ export function decorate(lab) {
   }
 
   // --- where you meet ------------------------------------------------------------------------------
-  // a table with a cloth on it, the guest book open, and the one present
+  // a table with a cloth on it, the guest book open, and the one present. (All of it's on the floor that opens, so
+  // it's office.js that draws it)
+  const before = lab.parts.get('paint').length;
   const tx = MEET.x0 + 1.5;
   const tz = MEET.z0 + 2.6;
   lab.block(tx - 0.62, tx + 0.62, UP, UP + 0.86, tz - 1, tz + 1, '#e4ddd2');
@@ -357,8 +359,9 @@ export function decorate(lab) {
   lab.block(tx - 0.21, tx + 0.21, UP + 0.86, UP + 1.19, tz + 0.53, tz + 0.61, '#f2eee6');
   bow(tx, UP + 1.3, tz + 0.57, 0.2);
   flowers(tx + 0.35, UP + 0.86, tz - 0.85);
+  const upHere = lab.parts.get('paint').splice(before);
   bunting(V(MEET.x0 + 0.1, UP + 4, MEET.z0 + 0.4), V(MEET.x1 - 0.1, UP + 4, MEET.z0 + 0.4), 20, 0.5, 0.42, true);
-  petals(GLASS - 2.5, GLASS + 2.5, MEET.z0 + 0.5, WARD.z0 - 0.8, UP, 60);
+  lab.onTrap = upHere;
 
   return null;
 }

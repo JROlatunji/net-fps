@@ -115,12 +115,16 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   guest5: ['Grace', 'Then hit their button by the way out, both sides. And be sure! I don’t think he likes being forgotten.', 'calm'],
   again1: ['Dr Quench', 'Back already? I’ve moved everyone round since you left.', 'ecstatic'], // (you got it wrong, or you all went down)
   pick1: ['Grace', 'They’ve made up their minds on the other side! Which one is it?', 'panicked'], // (only the side that hasn't)
-  right1: ['Dr Quench', 'You do remember! Come through, come through!', 'ecstatic'],
-  right2: ['Grace', 'It won’t shut till you’re all in! If anybody’s down, get them up!', 'panicked'],
+  open1: ['Grace', 'The airlock’s open! Quick, everybody in!', 'panicked'], // (your side's hit a button, any button)
+  fetch1: ['Grace', 'It won’t shut with somebody still down out there! Get them up and bring them in!', 'panicked'],
+  stay1: ['Grace', 'It won’t shut till everybody’s in! Who are we waiting for?', 'determined'],
+  open2: ['Dr Quench', 'Ooh, you’ve decided! Come in, all of you, and I’ll tell you if you’re right.', 'ecstatic'], // (both sides have)
+  in1: ['Dr Quench', 'There. It’s so much nicer when everybody comes. Now, who did you say it was?', 'dreaming'], // it's shut
+  right1: ['Dr Quench', 'It was them! You do remember!', 'ecstatic'],
   wrong1: ['Dr Quench', 'Them? They’ve never even met her.', 'betrayed'],
   wrong2: ['Dr Quench', 'You’d better stay, Jamal. We’ll get to know each other properly.', 'sinister'], // (and there's no floor)
   pit1: ['Grace', 'What is this place?! Are those people?!', 'panicked'],
-  in1: ['Dr Quench', 'There. It’s so much nicer when everybody comes.', 'dreaming'], // the airlock's shut behind you
+  pit2: ['Dr Quench', 'They were all shy as well, to begin with. Look at them now!', 'laughing'], // (they've turned)
   // the end of every room: no magnet yet, so further in (the Groom, Dec 25). Jamal knows where it used to be; docs/level-2.md has the rest
   mag1: ['Grace', 'No magnet in here. Jamal, where did you keep it?', 'determined'],
   mag2: ['Jamal', 'In the high voltage lab, right at the back.'],

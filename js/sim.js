@@ -15,7 +15,7 @@ import { CAPACITY, tierCount } from './team.js';
 
 import { profiles } from './party.js';
 import { BOTTLES, CHECKPOINTS, GATE_NAMES, MAP, PICKUPS, PLAYER_START, SOLID, TEST_SPOT, setMap } from './level1.js';
-import { alone, wardCalm } from './ward.js';
+import { alone, sheltered, wardCalm } from './ward.js';
 import { GLASS, LAB, LAB_CP, QUARANTINE, SEA, wardSpot } from './level2.js';
 import { boxes, eachBox, groundBase, setGates } from './geo.js';
 import { syncGates } from './nav.js';
@@ -228,7 +228,7 @@ export function createWorld({ seed = 1, hordeTarget = 0, startCp = -1, readable 
     events: [], // this tick's, before they're logged
     log: [], // recent events with sequence numbers, for snapshots
     seq: 0,
-    gates: { barriers: 1, canalGate: 1, subwayGate: 1, train: 0, stairwell: 1, plaza: 1, metro: 1, metroDoors: 1, labA: 1, labB: 1, lockIn: 1, labOut: 1, glass: 1, floor: 1 },
+    gates: { barriers: 1, canalGate: 1, subwayGate: 1, train: 0, stairwell: 1, plaza: 1, metro: 1, metroDoors: 1, labA: 1, labB: 1, lockIn: 1, outA: 1, outB: 1, glass: 1, floor: 1 },
     hazards: [],
     bottles: BOTTLES.map(() => 0), // s till each bottle of mustard's there to take
     taxis: [],
@@ -297,6 +297,7 @@ const TOUGH = [0.6, 0.6, 0.8, 0.9, 1];
 
 // Through this, everything that hurts a player (drinks for going down)
 function hurt(world, p, dmg, fx, fz, unblockable = false) {
+  if (sheltered(world, p)) return false; // (level 2's airlock: not through its walls)
   const wasUp = !p.c.down;
   const landed = hurtPlayer(world, p, dmg, fx, fz, unblockable);
   if (wasUp && p.c.down) {

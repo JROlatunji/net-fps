@@ -131,7 +131,7 @@ const EVENTS = {
   duct: (s) => (s.sfx('clang', 0.5, 0, 0.6), s.sfx('boxBreak', 0.35, 0.5, 0.7)),
   dressed: (s) => s.sfx('confetti', 0.7),
   floor: (s) => (s.sfx('crash', 1.3), s.sfx('door', 1.4, 0.1), s.sfx('scream', 1, 1.3, 0.8), s.sfx('scream', 0.8, 2.2, 1.1), s.sfx('scream', 0.9, 3.1, 0.7), s.sfx('sdRear', 0.8, 3.6)),
-  safe: (s) => (s.sfx('door', 1.3), s.sfx('checkpoint', 0.8, 0.4)),
+  sealed: (s) => (s.sfx('door', 1.3), s.sfx('checkpoint', 0.8, 0.4)),
   labdoor: (s) => (s.sfx('heavy', 0.8), s.sfx('door', 1.2, 0.05)),
   // --- Shub-Dogoth ---
   mustard: (s, e) => (s.sfx('mustard'), e.hit && s.sfx('turned', 1, 0.08)),

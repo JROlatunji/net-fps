@@ -345,8 +345,6 @@ def clip(name, length, step, pose):
             b.keyframe_insert('rotation_quaternion', frame=f)
             if b.name in ('Hips', 'Root'):
                 b.keyframe_insert('location', frame=f)
-            if name == 'Turning' and b.name in ('Eye', 'LowArm.L', 'LowArm.R'):
-                b.keyframe_insert('scale', frame=f)
     act.use_fake_user = True
 
 
@@ -549,17 +547,7 @@ def Bound(t):
         reach('Low', n, (s * 0.52, 0.06, 0.98 + 0.015 * w), (s, 0.1, -0.6), (s, -0.6 * q, -0.4 * w))
 
 
-def Turning(t):
-    # and one who's still a person, near enough: a face with nothing on it. Till it opens
-    k = between(t, 0.55, 0.66) * (1 - between(t, 0.97, 1.0))
-    Bound((t * 3) % 1)
-    maw(-0.62 * (1 - k) + 1.4 * k + 0.10 * sin(t * 90) * (between(t, 0.35, 0.55) - k))
-    turn('Head', x=30 + 14 * sin(T * t * 4), y=26 * sin(T * t * 3 + 1), z=20 * sin(T * t * 5))
-    for n in ('Eye', 'LowArm.L', 'LowArm.R'):
-        P[n].scale = (max(0.02, k),) * 3
-
-
-for pose, length, step in ((Idle, 60, 1), (Walk, 28, 2), (Run, 12, 1), (Crawl, 14, 1), (Claw, 24, 1), (CrawlClaw, 22, 1), (Fall, 12, 2), (Land, 14, 1), (Hit, 12, 1), (Death, 36, 2), (Bound, 36, 2), (Turning, 108, 3)):
+for pose, length, step in ((Idle, 60, 1), (Walk, 28, 2), (Run, 12, 1), (Crawl, 14, 1), (Claw, 24, 1), (CrawlClaw, 22, 1), (Fall, 12, 2), (Land, 14, 1), (Hit, 12, 1), (Death, 36, 2), (Bound, 36, 2)):
     clip(pose.__name__, length, step, pose)
 clear()
 rig.animation_data.action = bpy.data.actions['Idle']

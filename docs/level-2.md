@@ -56,10 +56,12 @@ He talks to you through the **speakerphones** on the walls, so his voice is thin
 | **1. Quarantine** | The front doors shut behind you, both sides even | “Go through and find a seat. We’ll be starting soon.” |
 | | You're in, and they've all got their backs to you | “Everyone in here knows me, or they know the bride. Only one of them knows us both. They introduced us!” |
 | | Straight after | “You remember who it was, don’t you, Jamal? I told you all about it.” |
-| | Both sides hit the right button | “You do remember! Come through, come through!” |
-| | You're all in the airlock | “There. It’s so much nicer when everybody comes.” |
-| | You hit the wrong one | “Them? They’ve never even met her.” |
+| | Both sides have hit a button, right or wrong | “Ooh, you’ve decided! Come in, all of you, and I’ll tell you if you’re right.” |
+| | The airlock shuts behind the last of you | “There. It’s so much nicer when everybody comes. Now, who did you say it was?” |
+| | It's right | “It was them! You do remember!” |
+| | It's wrong | “Them? They’ve never even met her.” |
 | | And there's no floor | “You’d better stay, Jamal. We’ll get to know each other properly.” |
+| | They've turned | “They were all shy as well, to begin with. Look at them now!” |
 | | You start again | “Back already? I’ve moved everyone round since you left.” |
 | **2. The chemistry lab** | You walk in | “I had my suit cleaned for yours, you know. I’d booked the day off. It seemed a shame to waste it.” |
 | **3. The operating theatre** | The lamps come on | “If your name comes up, lie down. They all made a fuss at first. You should see them now.” |
@@ -112,7 +114,9 @@ Check a new line against this before it goes in.
 
 > **The first room.** **Jamal,** once he's asked if he remembers: “I wasn’t listening.” · **Grace:** “Then work it out! Some of them are dressed up. Shout who’s on your side, and find the one who’s on both!” · “Then hit their button by the way out, both sides. And be sure! I don’t think he likes being forgotten.”
 >
-> The other side's pressed and yours hasn't: “They’ve made up their minds on the other side! Which one is it?” The doors open: “It won’t shut till you’re all in! If anybody’s down, get them up!” Under the floor: “What is this place?! Are those people?!” Nobody real on the other side: “They say it’s veils, flowers and balloons on the other side!”
+> Your side's hit a button, any button: “The airlock’s open! Quick, everybody in!” The other side has and yours hasn't: “They’ve made up their minds on the other side! Which one is it?” Somebody's down: “It won’t shut with somebody still down out there! Get them up and bring them in!” Somebody's dawdling: “It won’t shut till everybody’s in! Who are we waiting for?” Under the floor: “What is this place?! Are those people?!”
+>
+> **TEMPORARY** (play testing, one person with bots): “They say it’s veils, flowers and balloons on the other side!” `PLAYTEST_HATS` in `js/level2.js`: take it out before the party.
 
 > **The end of every room: no magnet yet, so further in** (the Groom, Dec 25). Jamal knows where he used to keep it, so everybody's got somewhere to head for:
 >
@@ -173,11 +177,12 @@ The interns used to work in here. Dr Quench has pushed the desks back and put pe
 | **The fight** | Plain Interns, for ever, a few more every minute. They drop out of the ducts and crawl up out of the vents, and some never get up off the floor |
 | **The dressed-up ones** | Do just what the rest do. Kill one, and another crawls in in the same thing |
 | **The costumes** | Top hat, veil, flowers, party hat, bow tie, balloons. Shuffled every time you start |
-| **The buttons** | One for each costume, by the way out, on both sides. Hit one. You can change your mind until both sides have |
-| **Both right** | The doors open into an airlock. It only shuts once **everyone** is in and on their feet |
-| **Either wrong** | The floor opens. You're in the lab underneath, with Interns screaming on his machines, and more of them than anyone could fight. Then you start again |
+| **The buttons** | One for each costume, by the way out, on both sides. Hit **any** of them and your side's door opens. You can change your mind until both sides have hit one |
+| **The airlock** | Both doors lead into the same one, and nothing can hurt you in it. It only shuts once **everyone** is in and on their feet |
+| **Then you find out** | It's shut, the light wavers, and he asks who you said. Both right: green light, and on you go |
+| **Either wrong** | The light goes red, and the airlock's floor opens. You're in the lab underneath, with young men and women strapped to his machines. One by one they come apart, and there's an Intern in each. More come than anyone could fight, and you start again |
 | **Down?** | Somebody on your side has to get you up. If your whole side's down, you get up after 15 seconds |
-| **On screen** | `Which costume is on both sides?`, then `Waiting for the other side`, then `Everyone into the airlock • 3 of 4` |
+| **On screen** | `Which costume is on both sides?`, then `Everyone into the airlock`, `Waiting for the other side`, and `Everyone into the airlock • 3 of 4` |
 
 - **The glass is steamed up.** You can see Interns moving on the other side but not what they've got on, or one side could do it alone. The TV doesn't show costumes either.
 - **Guessing is 1 in 9:** one of your own three, times one of theirs.
@@ -315,7 +320,7 @@ Then lift-off, Dr Quench's last line, black, and **the scorecard**. 🔸 It coul
 | | |
 |---|---|
 | **Fewer than 4** | Bots make it up to four. 🔸 They need to know how to call out, catch, lie down and find a partner, which is real work |
-| **No microphone** | In the first room Grace says who's on the other side, but only when nobody real is over there |
+| **No microphone** | 🔸 Nothing yet for the first room: it can't be done without talking |
 | **On a phone** | Every trick is walking somewhere or pressing Use |
 | **Somebody drops out** | Tables, partners and teams get worked out again on the spot |
 

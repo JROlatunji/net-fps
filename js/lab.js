@@ -21,7 +21,7 @@ import { LINES, lineTime } from './grace.js';
 import { decorate } from './wedding.js';
 import {
   CAR, DECKS, DOOR, DOORS, EXIT, FRONT, GLASS, sideOf, HOLE, LABS, MEET, PASSAGE, PHONE, RAILS, ROCKET, RUBBLE, SEA, STAIRS,
-  TERRACE, UP, WARD, WINDOW, PIT,
+  TERRACE, UP, WARD, WINDOW, PIT, DROP_AT,
 } from './level2.js';
 
 export const LAB_AIR = [0x28323f, 14, 210]; // the storm: [colour, near, far]
@@ -202,7 +202,7 @@ const QUENCH = {
 };
 const IDLE = ['despair', 'lonely', 'exhausted', 'sorry', 'despair', 'pleading']; // nobody's doing anything to him
 const HEARS = { lab1: 'lonely', lab3: 'lonely', lab4: 'pleading', lab6: 'betrayed', lab7: 'despair', lab10: 'laughing', guest3: 'betrayed', guest4: 'pleading', mag1: 'sinister' }; // the others talking about him
-const TAKES = { right: 'ecstatic', wrong: 'betrayed', floor: 'laughing', press: 'pleading', down: 'laughing', wipe: 'ecstatic', turn: 'sinister', labdoor: 'dreaming', safe: 'dreaming' };
+const TAKES = { right: 'ecstatic', wrong: 'betrayed', floor: 'laughing', press: 'pleading', down: 'laughing', wipe: 'ecstatic', turn: 'sinister', labdoor: 'dreaming', sealed: 'dreaming' };
 const _bone = new THREE.Matrix4();
 const _bind = new THREE.Matrix4();
 const _big = new THREE.Vector3();
@@ -926,7 +926,7 @@ export class Lab {
     if (zone === 3) {
       // (down there: red from the walls, and green from the tanks)
       const Y = PIT.y + 3.4;
-      [[0xff3a28, 90, 26, 1, Y, -52], [0x3aff6a, 60, 20, 6, Y - 1.6, -60], [0xff3a28, 90, 26, 1, Y, -72], [0xff3a28, 90, 26, 26, Y, -52], [0x3aff6a, 60, 20, 21, Y - 1.6, -66], [0xff3a28, 90, 26, 26, Y, -72], [0xffb0a0, 60, 24, GLASS, Y + 4, -62]].forEach((v, n) => (inside[n] = v));
+      [[0xff3a28, 90, 24, 1, Y, -80], [0x3aff6a, 60, 20, 6, Y - 1.6, -71], [0xff3a28, 80, 26, 1, Y, -60], [0xff3a28, 90, 24, 26, Y, -80], [0x3aff6a, 60, 20, 21, Y - 1.6, -66], [0xff3a28, 80, 26, 26, Y, -60], [0xffd8c8, 60, 20, GLASS, Y + 1.6, -79]].forEach((v, n) => (inside[n] = v));
     }
     if (zone === 1) {
       // (the middle one of each ward's lights the airlock instead; and an amber lamp goes round)
@@ -935,24 +935,31 @@ export class Lab {
     }
     this.lights.forEach((l, n) => set(l, (indoors ? inside : this.outside)[n]));
   }
-  // The office's lamps: never steady, worse the longer you're in there, and nearly out when you've got it wrong
+  // The office's lamps: never steady, and worse the longer you're in there. Once a door's open the seventh is the
+  // airlock's: it wavers while he makes up his mind, and tells you what he thinks
   lightHall(q, time) {
-    this.steady ??= this.lights.map(() => 0);
     if (this.zone !== 2 && this.zone !== 3) return;
-    const power = this.zone === 3 ? [90, 60, 90, 90, 60, 90, 60] : [24, 22, 26, 24, 22, 26, 20];
-    const bad = q?.t === 3 ? 0.9 : q?.t === 1 ? 0.35 + 0.4 * Math.min(1, q.s / 120) : 0.2;
+    const power = this.zone === 3 ? [90, 60, 80, 90, 60, 80, 60] : [24, 22, 26, 24, 22, 26, 20];
+    const bad = this.zone === 3 ? 0.9 : q?.t === 1 ? 0.35 + 0.4 * Math.min(1, q.s / 120) : 0.2;
     this.lights.forEach((l, n) => {
       const f = Math.sin(time * 23 + n * 9) * Math.sin(time * 7.3 + n * 4) * Math.sin(time * 1.7 + n * 2.6);
-      const dip = f > 0.42 ? 1 - bad : 1;
-      l.intensity = power[n] * dip * (q?.j && this.zone === 2 ? 0.35 + 0.65 * (Math.sin(time * 16) > 0) : 1) * (q?.t === 2 && this.zone === 2 && n % 3 === 2 ? 1.7 : 1);
+      l.intensity = power[n] * (f > 0.42 ? 1 - bad : 1);
     });
-    this.murk = q?.t === 3 && this.zone === 2 ? 0.8 : 0;
+    const last = this.lights[6];
+    if (this.zone === 2) {
+      const open = q && (q.o || q.t >= 2 || q.op?.some(Boolean));
+      const color = !open ? 0xff9ab0 : q.o ? 0x9dffb0 : q.t === 3 ? 0xff3020 : 0xffe2b8;
+      last.position.set(GLASS, UP + 2.7, open ? DROP_AT.z : -62);
+      last.color.set(color);
+      last.distance = open ? 13 : 17;
+      last.intensity = !open ? last.intensity : q.t === 4 && !q.o ? 9 + 7 * Math.sin(time * 9) * Math.sin(time * 3.1) : q.t === 3 ? (time % 0.5 < 0.25 ? 34 : 8) : 24;
+    }
   }
   air() {
     return this.zone === 3 ? PIT_AIR : this.indoors ? WARD_AIR : LAB_AIR;
   }
   skyLight() {
-    return this.indoors ? [WARD_SKY.moon * (1 - (this.murk ?? 0)), WARD_SKY.sky * (1 - 0.9 * (this.murk ?? 0))] : [LAB_SKY.moon + 2.2 * this.bolt, LAB_SKY.sky + 2.2 * this.bolt];
+    return this.indoors ? [WARD_SKY.moon, WARD_SKY.sky] : [LAB_SKY.moon + 2.2 * this.bolt, LAB_SKY.sky + 2.2 * this.bolt];
   }
 
   // --- Quarantine ------------------------------------------------------------------
@@ -968,9 +975,9 @@ export class Lab {
       this.block(x0 - 0.02, x1 + 0.02, y0, y0 + 0.14, z0 - 0.02, z1 + 0.02, '#1f2a29');
     };
     const [A, B] = W.x;
-    // (the office's own floor is js/office.js: it opens)
+    // (the office's own floor is js/office.js)
     this.box('wardfloor', A[0], B[1], y0 - 0.02, y0, W.z0 - 0.3, W.z0, 2.4);
-    this.box('wardfloor', MEET.x0, MEET.x1, y0 - 0.02, y0, MEET.z0, W.z0 - 0.3, 2.4);
+    // (and so is the airlock's at the end: it opens)
     this.box('slab', A[0], B[1], y1, y1 + 0.1, W.z0 - 0.3, W.z1, 3);
     this.box('slab', MEET.x0, MEET.x1, y1, y1 + 0.1, MEET.z0, W.z0 - 0.3, 3);
     // the passages in
@@ -1059,7 +1066,7 @@ export class Lab {
     DOORS.forEach((c, s) => {
       for (const e of [-1, 1]) leaf(['labA', 'labB'][s], c + (e * DOOR.w) / 4, FRONT - DOOR.deep - 0.08, DOOR.w / 2, DOOR.h, e);
       for (const e of [-1, 1]) leaf('lockIn', c + (e * PASSAGE.w) / 4, WARD.z1 + 0.08, PASSAGE.w / 2, DOOR.h, e);
-      for (const e of [-1, 1]) leaf('labOut', c + (e * EXIT) / 4, WARD.z0 - 0.15, EXIT / 2, DOOR.h, e);
+      for (const e of [-1, 1]) leaf(['outA', 'outB'][s], c + (e * EXIT) / 4, WARD.z0 - 0.15, EXIT / 2, DOOR.h, e);
     });
   }
 

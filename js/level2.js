@@ -58,8 +58,9 @@ export const sideOf = (x) => (x < GLASS ? 0 : 1);
 export const WARD = { x: [[-0.6, 13.35], [13.65, 27.6]], z0: -78, z1: -46, top: UP + 3.6 }; // (a low ceiling, on purpose)
 // Each front door has an airlock behind it (the Groom, Dec 24): the front doors shut once you're all in
 // and the two sides are even, and 'lockIn', into the wards, open once Dr Quench has had his say.
-// 'labOut' are the ways out at the far end, and 'glass' is the glass itself, till it goes up.
+// 'outA' and 'outB' are the ways out at the far end, into the airlock you share, and 'glass' is the glass itself, till it goes up.
 export const WARD_GATES = ['labA', 'labB'];
+export const OUT_GATES = ['outA', 'outB'];
 export const PASSAGE = { w: 2.8 }; // the airlocks: from the front doors to WARD.z1
 export const EXIT = 2.2;
 export const MEET = { x0: 8.6, x1: 18.4, z0: -84 };
@@ -89,11 +90,21 @@ export const floorAt = (x, z) => (x < DECK.w && z > DECK.z0 && z < DECK.z1 ? DEC
 // button for each on the end wall, by the way out: the same order on both sides
 export const COSTUMES = [1, 2, 4, 8, 16, 32];
 export const BUTTONS = [0, 1].map((s) => COSTUMES.map((fit, k) => ({ fit, x: inFrom(s, 9.7 - k * 1.25), z: WARD.z0 + 0.25 })));
-// Under it all, where he makes them: the floor opens
 export const DESKS = [[1.4, -52.6], [3.5, -59.4], [1.5, -64], [3.6, -68], [1.4, -73.2]]; // on the platform
-export const PIT = { y: -6.9, rows: [3, 7.4, 11.6], zs: [-49.5, -55, -60.5, -66, -71.5, -76] }; // (its machines: [m in, z])
+// Under the airlock (whose floor opens), and most of the building: where he makes them
+export const PIT = { y: -6.9, x0: WARD.x[0][0], x1: WARD.x[1][1], z0: -85.6, z1: -54 };
+export const DROP_AT = { x: GLASS, z: (MEET.z0 + WARD.z0 - 0.3) / 2 }; // where you land
+// his machines, all round that, each with somebody young strapped to it: [x, z]
+const NEAR = [[11.2, -74.7], [15.8, -84.75], [15.8, -74.7], [11.2, -84.75], [6.6, -81.2], [20.4, -81.2]]; // (right by you)
+export const MACHINES = [...NEAR, ...[1.9, 5.8, 9.7, 13.5, 17.3, 21.2, 25.1].flatMap((x, k) => [-83.2, -78.6, -74, -69.4, -64.8, -60.2, -56].map((z) => [x, z + (k % 2 ? 0.8 : -0.4)]))
+  .filter(([x, z], n) => n % 5 !== 3 && !(x > MEET.x0 - 1 && x < MEET.x1 + 1 && z < WARD.z0 + 1) && NEAR.every(([a, b]) => Math.hypot(a - x, b - z) > 2.6))];
+// When number n of them starts to turn, and how long that takes: s after the button was wrong
+export const TURN = { first: 3.6, spread: 5.5, long: 4 };
+export const turnAt = (n) => QUARANTINE.drop + TURN.first + TURN.spread * ((n * 0.618) % 1);
 
-export const MACHINES = [0, 1].flatMap((s) => PIT.rows.flatMap((x, r) => PIT.zs.map((z) => [inFrom(s, x), z + (r % 2 ? 1.4 : -1.1)]))).filter(([, z]) => z > WARD.z0 + 1.2 && z < WARD.z1 - 1.2);
+// STRICTLY TEMPORARY, for the Groom's play testing ONLY (Dec 25): with one person and bots, Grace says what's on the
+// other side. TAKE IT OUT before the party: this line, `HATS` in ward.js, and its reminders in CLAUDE.md and HANDOFF.md.
+export const PLAYTEST_HATS = true;
 
 // All Claude's numbers, NOT approved.
 // hunt: how many plain ones are after n of you at a time, on each side, for as long as it takes; more: how many times
@@ -101,12 +112,12 @@ export const MACHINES = [0, 1].flatMap((s) => PIT.rows.flatMap((x, r) => PIT.zs.
 // `most` s; slots, every: how many may swing at one of you at once, and how often each can (s), with n of you on the
 // smaller side; aid: s till a health pack's back. first, apart: s before
 // the first of the three dressed-up ones turns up, and between them; back: s after one's killed that another crawls in
-// in the same thing. think: s between the second button and finding out. grim: how long he leaves you looking, down
-// there; pit, pitMost: how many there are to start with, and at most; doom: s till it's over anyway
+// in the same thing. think: s after the second button that they're both final. hush: s of nothing, once he's asked who you said, before
+// you find out. drop: s from then till there's no floor; pitMost: how many can be after you down there; doom: s till it's over anyway
 export const QUARANTINE = {
   start: (n) => Math.min(20, 8 + 4 * n), wake: 60, hunt: (n) => (n === 1 ? 3 : Math.round(2 + 2.2 * n)), more: 0.15, cap: 1.5, low: 0.5, most: 8,
-  slots: 1, every: (n) => (n === 1 ? 6 : 3.8), aid: 18, first: 5, apart: 6, back: 4, think: 1.6, nag: 24, tell: 12,
-  drop: 2.9, grim: 3.4, pit: 26, pitMost: 70, pitSlots: 7, pitEvery: 0.7, doom: 26,
+  slots: 1, every: (n) => (n === 1 ? 6 : 3.8), aid: 18, first: 5, apart: 6, back: 4, think: 0.5, hush: 1.1, late: 9, nag: 16, tell: 8,
+  drop: 2.9, pitMost: 70, pitSlots: 7, pitEvery: 0.7, doom: 26,
 };
 // s: how long it's quiet about people still outside, then before they're brought in; about the sides
 // being uneven, and between saying so; and before it stops asking and evens them up itself
@@ -162,17 +173,15 @@ export function layLab({ box, ground, pit, steps }) {
   // inside: a floor and a roof all through, and solid wherever there's no room
   const W = WARD;
   const back = FRONT - DOOR.deep;
-  // (the office's floor opens: gate 'floor', and everything stood on it goes too)
-  const inner = [W.x[0][0], W.x[1][1]];
-  solid(LABS.x0, LABS.x1, UP - 0.5, UP, W.z1, back);
-  solid(LABS.x0, LABS.x1, UP - 0.5, UP, LABS.z0, W.z0);
-  solid(LABS.x0, inner[0], UP - 0.5, UP, W.z0, W.z1);
-  solid(inner[1], LABS.x1, UP - 0.5, UP, W.z0, W.z1);
-  solid(W.x[0][1], W.x[1][0], UP - 0.5, UP, W.z0, W.z1);
-  const loose = (s, a, b, y0, y1, z0, z1) => box('lab', Math.min(inFrom(s, a), inFrom(s, b)), Math.max(inFrom(s, a), inFrom(s, b)), y0, y1, z0, z1, { gate: 'floor' });
+  // (the airlock at the end: its floor opens, gate 'floor')
+  solid(LABS.x0, LABS.x1, UP - 0.5, UP, W.z0 - 0.3, back);
+  solid(LABS.x0, MEET.x0, UP - 0.5, UP, LABS.z0, W.z0 - 0.3);
+  solid(MEET.x1, LABS.x1, UP - 0.5, UP, LABS.z0, W.z0 - 0.3);
+  solid(MEET.x0, MEET.x1, UP - 0.5, UP, LABS.z0, MEET.z0);
+  box('lab', MEET.x0, MEET.x1, UP - 0.5, UP, MEET.z0, W.z0 - 0.3, { gate: 'floor' });
+  const loose = (s, a, b, y0, y1, z0, z1) => box('lab', Math.min(inFrom(s, a), inFrom(s, b)), Math.max(inFrom(s, a), inFrom(s, b)), y0, y1, z0, z1);
   for (const s of [0, 1]) {
     const D = DECK;
-    loose(s, 0, 13.95, UP - 0.5, UP, W.z0, W.z1);
     loose(s, 0, D.w, UP, UP + D.h, D.z0, D.z1);
     for (const z of DECK_STEPS.zs) for (const k of [1, 2]) loose(s, D.w, D.w + k * DECK_STEPS.deep, UP, UP + D.h - k * 0.3, z - DECK_STEPS.half, z + DECK_STEPS.half);
     for (const [a, b, z] of PEWS) loose(s, a, b, UP, UP + 0.5, z - 0.22, z + 0.22);
@@ -182,9 +191,10 @@ export function layLab({ box, ground, pit, steps }) {
     for (const [x, z] of DESKS) loose(s, x - 0.75, x + 0.75, UP + D.h, UP + D.h + 0.78, z - 0.4, z + 0.4);
   }
   // under it: four walls, and his machines
-  solid(inner[0] - 1, inner[1] + 1, PIT.y - 0.5, PIT.y, W.z0 - 1, W.z1 + 1);
-  for (const x of inner) solid(x - (x === inner[0] ? 1 : 0), x + (x === inner[0] ? 0 : 1), PIT.y, UP - 0.5, W.z0 - 1, W.z1 + 1);
-  for (const z of [W.z0, W.z1]) solid(inner[0], inner[1], PIT.y, UP - 0.5, z - (z === W.z0 ? 1 : 0), z + (z === W.z0 ? 0 : 1));
+  const U = PIT;
+  solid(U.x0 - 1, U.x1 + 1, U.y - 0.5, U.y, U.z0 - 1, U.z1 + 1);
+  for (const [a, b] of [[U.x0 - 1, U.x0], [U.x1, U.x1 + 1]]) solid(a, b, U.y, UP - 0.5, U.z0 - 1, U.z1 + 1);
+  for (const [a, b] of [[U.z0 - 1, U.z0], [U.z1, U.z1 + 1]]) solid(U.x0, U.x1, U.y, UP - 0.5, a, b);
   for (const [x, z] of MACHINES) solid(x - 0.6, x + 0.6, PIT.y, PIT.y + 2.5, z - 0.6, z + 0.6);
   ground('shopfloor', LABS.x0, LABS.x1, LABS.z0, back, UP);
   solid(LABS.x0, LABS.x1, W.top, TOP, LABS.z0, back);
@@ -215,7 +225,7 @@ export function layLab({ box, ground, pit, steps }) {
   for (const c of DOORS) {
     wall(at, c - EXIT / 2, W.z0 - 0.3, W.z0);
     solid(c - EXIT / 2, c + EXIT / 2, UP + DOOR.h, W.top, W.z0 - 0.3, W.z0);
-    box('lab', c - EXIT / 2, c + EXIT / 2, UP, UP + DOOR.h, W.z0 - 0.25, W.z0 - 0.05, { gate: 'labOut' });
+    box('lab', c - EXIT / 2, c + EXIT / 2, UP, UP + DOOR.h, W.z0 - 0.25, W.z0 - 0.05, { gate: OUT_GATES[DOORS.indexOf(c)] });
     at = c + EXIT / 2;
   }
   wall(at, W.x[1][1], W.z0 - 0.3, W.z0);

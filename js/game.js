@@ -31,7 +31,7 @@ import {
 } from './horde.js';
 import { clearLine, gateOn, setGates, rayWall, rollTo, snug } from './geo.js';
 import { Scenery } from './scenery.js';
-import { GLASS, LAB, CAR as LAB_CAR, sideOf } from './level2.js';
+import { GLASS, LAB, PIT, WARD, CAR as LAB_CAR, sideOf } from './level2.js';
 import { Lab } from './lab.js';
 import { DEATH, EMERGE } from './director.js';
 import { LINES, START2 } from './grace.js';
@@ -91,7 +91,7 @@ const FEET = ['Foot.L', 'Foot.R'];
 const CAST_DOGS = {
   frank: { walk: 'Walk', attack: 'Claw', hands: ['Hand.L', 'Hand.R'], feet: FEET },
   // (level 2's Intern: runs or crawls when it's after you, drops out of the ceiling, and falls down dead)
-  intern: { walk: 'Walk', sprint: 'Run', attack: 'Claw', hands: ['HighHand.L', 'HighHand.R'], death: 'Death', flinch: 'Hit', crawl: 'Crawl', crawlclaw: 'CrawlClaw', fall: 'Fall', land: 'Land', bound: 'Bound', turning: 'Turning', feet: FEET },
+  intern: { walk: 'Walk', sprint: 'Run', attack: 'Claw', hands: ['HighHand.L', 'HighHand.R'], death: 'Death', flinch: 'Hit', crawl: 'Crawl', crawlclaw: 'CrawlClaw', fall: 'Fall', land: 'Land', feet: FEET },
   bruiser: { walk: 'Walk', attack: 'OverheadSlam', hit: 1.0, feet: FEET },
   corndog: { walk: 'Walk', attack: 'Thrust', hit: 0.5, clang: 'Block', feet: FEET },
   // winds up with its Windup loop; once it has someone, the CastReel from the
@@ -116,7 +116,8 @@ const CAST_DOGS = {
   },
 };
 const CAST_MAX_RATE = 3; // a walk plays at most this fast; past it the feet slide
-const LOOPED = new Set(['crawl', 'fall', 'bound', 'turning', 'idle', 'walk', 'sprint', 'wind', 'hold', 'run', 'beg', 'sick', 'stalk']);
+const GORE = ['#7a1418', '#a82a30', '#5a0d12', '#d8c8bc'];
+const LOOPED = new Set(['crawl', 'fall', 'idle', 'walk', 'sprint', 'wind', 'hold', 'run', 'beg', 'sick', 'stalk']);
 const _world = new THREE.Matrix4();
 // What a teammate's Wedding Roster figure plays for each of the game's moves
 // (combat.js: everyone has the same kit, so each character's closest clip).
@@ -632,7 +633,7 @@ export class Game {
     this.dogKinds = Array.from({ length: DOG_KINDS }, (_, kind) => {
       // (the rarer kinds need fewer slots)
       // (Franks and Bruisers, a quarter of the horde since Dec 19, need the most)
-      const n = kind === 0 || kind === BRUISER || kind === INTERN ? MAX_DOGS + 40 : kind === 10 ? 12 : kind === 13 ? 2 : 48;
+      const n = kind === 0 || kind === BRUISER || kind === INTERN ? MAX_DOGS : kind === 10 ? 12 : kind === 13 ? 2 : 48;
       const style = DOG_MODELS[kind];
       const cast = style && CAST_DOGS[style.id] && castModel(style.id);
       if (cast) return this.castKind(kind, CAST_DOGS[style.id], cast, n, style.tint);
@@ -647,6 +648,10 @@ export class Game {
         max: n,
       };
     });
+    // level 2: the people strapped to his machines, under the airlock (office.js says who's where, and how far gone)
+    this.people = [1, 2, 3, 4].map((k) => castModel('person' + k)).filter(Boolean).map((a) => ({
+      cast: { crowd: new CastCrowd(a, 16, (o) => this.lambert(o), this.scene), size: 1, clips: { held: bakeClip(a, 'Strapped'), turning: bakeClip(a, 'Turning') } }, n: 0,
+    }));
     this.corpses = []; // { kind, x, y, z, yaw, t, flash }
     this.thrown = []; // and those it brings back up as it dies: { x, y, z, vx, vy, vz, floor, yaw, t }
     this.eaten = []; // hotdogs Shub-Dogoth has grabbed: { kind, x, y, z, yaw, t, boss, mx, my, mz }
@@ -667,7 +672,7 @@ export class Game {
     const crowd = new CastCrowd(a, n, (o) => this.lambert(o), this.scene);
     crowd.tint = tint;
     const clips = { idle: bakeClip(a, 'Idle') };
-    for (const k of ['walk', 'attack', 'wind', 'hold', 'clang', 'summon', 'burst', 'spit', 'devour', 'flinch', 'rear', 'vomit', 'run', 'beg', 'gag', 'sick', 'rise', 'cake', 'dying', 'sour', 'stalk', 'gloat', 'sprint', 'death', 'crawl', 'crawlclaw', 'fall', 'land', 'bound', 'turning']) if (spec[k]) clips[k] = bakeClip(a, spec[k]);
+    for (const k of ['walk', 'attack', 'wind', 'hold', 'clang', 'summon', 'burst', 'spit', 'devour', 'flinch', 'rear', 'vomit', 'run', 'beg', 'gag', 'sick', 'rise', 'cake', 'dying', 'sour', 'stalk', 'gloat', 'sprint', 'death', 'crawl', 'crawlclaw', 'fall', 'land']) if (spec[k]) clips[k] = bakeClip(a, spec[k]);
     const size = spec.height ? spec.height / a.height : 1;
     const walkSpeed = groundSpeed(clips.walk, spec.feet) * size;
     const crawlSpeed = clips.crawl ? groundSpeed(clips.crawl, spec.hands) * size : 0;
@@ -839,13 +844,6 @@ export class Game {
         e.yaw + ease * 4, 0.4 + 1.1 * ease, Math.sin(e.t * 28) * 0.35, 0.5, 1 - 0.65 * ease, SOAKED[e.soak],
       );
     }
-    // level 2: under the floor, the ones strapped to his machines (office.js)
-    for (const o of this.captives ?? []) {
-      const kind = this.dogKinds[INTERN];
-      if (!kind?.cast || counts[INTERN] >= kind.max) continue;
-      const b = kind.cast.clips[o.turning ? 'turning' : 'bound'];
-      this.placeCast(kind, counts[INTERN]++, b, frameAt(b, this.time + o.t, true), o.x, o.y, o.z, o.yaw, 0, 0, 0);
-    }
     // brought back up: end over end, then flat on the street till it's over
     for (let n = this.thrown.length - 1; n >= 0; n--) {
       const e = this.thrown[n];
@@ -924,6 +922,14 @@ export class Game {
         if (sink === 0) shadows = this.dogShadow(shadows, kind, c.x, c.y, c.z);
       }
     }
+    for (const o of this.people) o.n = 0;
+    (this.captives ?? []).forEach((o) => {
+      const kind = this.people[o.who];
+      if (!kind || o.gone || kind.n >= 16) return;
+      const b = kind.cast.clips[o.turn >= 0 ? 'turning' : 'held'];
+      this.placeCast(kind, kind.n++, b, o.turn >= 0 ? frameAt(b, o.turn, false) : frameAt(b, this.time * o.pace + o.t, true), o.x, o.y, o.z, o.yaw, 0, 0, 0);
+    });
+    for (const o of this.people) o.cast.crowd.finish(o.n);
     this.drawEyes();
     this.dogKinds.forEach((kind, k) => {
       if (!kind) return;
@@ -1430,6 +1436,8 @@ export class Game {
     this.chunkColors = models.CHUNK_COLORS.map((c) => new THREE.Color(c));
     this.confettiFrom = this.chunkColors.length; // (confetti's colours after the hotdogs')
     this.chunkColors.push(...CONFETTI_COLORS.map((c) => new THREE.Color(c)));
+    this.goreFrom = this.chunkColors.length;
+    this.chunkColors.push(...GORE.map((c) => new THREE.Color(c)));
     this.acidFrom = this.chunkColors.length; // (acid's splashes)
     this.chunkColors.push(...ACID_COLORS.map((c) => new THREE.Color(c)));
     this.mustardFrom = this.chunkColors.length;
@@ -1439,7 +1447,8 @@ export class Game {
   }
 
   // A burst of chunks at a point, thrown away from (dx, dz)
-  burstChunks(x, y, z, dx, dz, count, speed) {
+  // (gore: an Intern's, not a hotdog's)
+  burstChunks(x, y, z, dx, dz, count, speed, gore = false) {
     for (let n = 0; n < count; n++) {
       if (this.chunks.length >= MAX_CHUNKS) this.chunks.shift();
       this.chunks.push({
@@ -1452,7 +1461,8 @@ export class Game {
         life: 1.6 + Math.random() * 0.8,
         spin: Math.random() * 6,
         size: 0.7 + Math.random() * 1.4,
-        color: Math.floor(Math.random() * this.chunkColors.length),
+        color: gore ? this.goreFrom + Math.floor(Math.random() * GORE.length) : Math.floor(Math.random() * this.confettiFrom),
+        floor: y < -1 ? PIT.y + 0.045 : undefined, // (down in level 2's biolab)
       });
     }
   }
@@ -1954,8 +1964,9 @@ export class Game {
       c.x += c.vx * dt;
       c.y += c.vy * dt;
       c.z += c.vz * dt;
-      if (c.y < 0.045) {
-        c.y = 0.045;
+      const floor = c.floor ?? 0.045;
+      if (c.y < floor) {
+        c.y = floor;
         c.vy *= -0.25;
         c.vx *= 0.6;
         c.vz *= 0.6;
@@ -2923,7 +2934,7 @@ export class Game {
           this.burstConfetti(e.x, e.y + 0.4, e.z, 0);
           break;
         case 'right':
-          for (const x of [-8, -3, 3, 8]) this.burstConfetti(e.x + x, e.y + 2.4, e.z + 1.5, 0);
+          for (const x of [-8, -3, 3, 8]) this.burstConfetti(e.x + x / 2, e.y + 2.4, e.z, 0);
           break;
         case 'wrong':
           this.shake = Math.max(this.shake, 0.3);
@@ -3315,9 +3326,10 @@ export class Game {
     // the Interns' office: what your side has to do next (ward.js packWard)
     if (d.q && !d.q.o) {
       const q = d.q;
-      if (q.t === 1) line = this.obs || !q.pk[this.pos.x < GLASS ? 0 : 1] ? 'Which costume is on both sides?' : q.j ? '' : 'Waiting for the other side';
+      const s = this.pos.x < GLASS ? 0 : 1;
+      if (q.t === 1) line = this.obs || !q.pk[s] ? 'Which costume is on both sides?' : this.pos.z < WARD.z0 - 0.45 ? 'Waiting for the other side' : 'Everyone into the airlock';
       else if (q.t === 2) line = `Everyone into the airlock • ${q.n} of ${Object.keys(this.net.roster()).length}`;
-      else if (q.t === 3) line = '';
+      else if (q.t > 2) line = '';
     }
     if (d.st === 'start')
       line = 'Meet the vendor outside';

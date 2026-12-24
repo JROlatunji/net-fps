@@ -8,13 +8,12 @@ import { castModel } from './cast.js';
 import { worldBox } from './scenery.js';
 import { picture } from './lab.js';
 import { facing } from './ward.js';
-import { BUTTONS, COLUMNS, DECK, DECK_STEPS, DESKS, DUCTS, DUCT_Y, GLASS, MACHINES, MEET, PEWS, PIT, QUARANTINE, SCREENS, UP, VENTS, WARD, byGlass, floorAt, inFrom } from './level2.js';
+import { BUTTONS, COLUMNS, DECK, DECK_STEPS, DESKS, DROP_AT, DUCTS, DUCT_Y, GLASS, MACHINES, MEET, PEWS, PIT, QUARANTINE, SCREENS, TURN, UP, VENTS, WARD, byGlass, floorAt, inFrom, turnAt } from './level2.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 let seed = 5;
 const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 const PINKS = ['#e88aa4', '#f0b8c6', '#f4efe6', '#d9536f'];
-const HALF = 6.4; // m in: where the floor splits
 
 // Lots of small shapes in one mesh, each its own colour, lit with everything else
 class Bits {
@@ -167,6 +166,7 @@ export class Office {
     this.paint = this.game.lambert({ vertexColors: true, side: THREE.DoubleSide });
     this.fall = 0; // s since the floor went
     this.buildFloor();
+    this.buildTrap();
     this.buildCeiling();
     this.buildGlass();
     this.buildBoards();
@@ -184,35 +184,12 @@ export class Office {
     return new THREE.MeshBasicMaterial({ fog: false, ...o });
   }
 
-  // --- The floor, in four leaves that hinge down, and what's on it -------------------------------------------
+  // --- The floor, and what's on it ---------------------------------------------------------------------------
   buildFloor() {
     const W = WARD;
-    this.leaves = [];
-    this.loose = [];
-    const mat = this.lab.mat('wardfloor');
-    const under = this.game.lambert({ color: 0x2a2d30 });
-    for (const s of [0, 1]) for (const [a, b, hinge] of [[0, HALF, 0], [HALF, 13.95, 13.95]]) {
-      const g = new THREE.Group();
-      const hx = inFrom(s, hinge);
-      g.position.set(hx, UP, 0);
-      const [x0, x1] = [inFrom(s, a), inFrom(s, b)].sort((p, q) => p - q);
-      const top = new THREE.Mesh(worldBox({ x: x0, y: UP - 0.06, z: W.z0 }, { x: x1, y: UP, z: W.z1 }, 2.4), mat);
-      const iron = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, 0.3, W.z1 - W.z0).translate((x0 + x1) / 2, UP - 0.22, (W.z0 + W.z1) / 2), under);
-      for (const m of [top, iron]) m.position.set(-hx, -UP, 0), g.add(m);
-      this.root.add(g);
-      // (which way it swings: its loose edge goes down)
-      this.leaves.push({ g, turn: (hx < (x0 + x1) / 2 ? -1 : 1) * 1.45, late: rnd() * 0.18 });
-    }
-    // what falls with it, in lumps, each going its own way
-    const lump = (x, z, make) => {
-      const bits = new Bits();
-      make(bits);
-      const m = bits.mesh(this.paint);
-      m.geometry.translate(-x, -UP, -z);
-      m.position.set(x, UP, z);
-      this.root.add(m);
-      this.loose.push({ m, x, z, spin: [(rnd() - 0.5) * 2.4, (rnd() - 0.5) * 1.2, (rnd() - 0.5) * 2.4], late: 0.12 + rnd() * 0.3 });
-    };
+    this.root.add(new THREE.Mesh(worldBox({ x: W.x[0][0], y: UP - 0.06, z: W.z0 }, { x: W.x[1][1], y: UP, z: W.z1 }, 2.4), this.lab.mat('wardfloor')));
+    const all = new Bits();
+    const lump = (x, z, make) => make(all);
     for (const s of [0, 1]) {
       const X = (u) => inFrom(s, u);
       const d = s ? -1 : 1;
@@ -283,6 +260,40 @@ export class Office {
         for (let q = 0; q < 5; q++) b.add(new THREE.BoxGeometry(0.06, 0.03, 0.95).rotateY(0.5).translate(X(u) + d * 0.95 + q * 0.16 - 0.3, y + 0.03, z + 0.5), '#6f7678');
       }));
     }
+    this.root.add(all.mesh(this.paint));
+  }
+
+  // --- The airlock at the end's floor: two leaves that hinge down, and the present table, which goes with them ---
+  buildTrap() {
+    const [x0, x1, z0, z1] = [MEET.x0, MEET.x1, MEET.z0, WARD.z0 - 0.3];
+    const mat = this.lab.mat('wardfloor');
+    const under = this.game.lambert({ color: 0x2a2d30 });
+    const stripe = this.basic({ color: 0xd9a81e, fog: true });
+    this.leaves = [[x0, GLASS], [x1, GLASS]].map(([hx, mid]) => {
+      const g = new THREE.Group();
+      g.position.set(hx, UP, 0);
+      const [a, b] = [Math.min(hx, mid), Math.max(hx, mid)];
+      const e = hx < mid ? 1 : -1;
+      const top = new THREE.Mesh(worldBox({ x: a, y: UP - 0.06, z: z0 }, { x: b, y: UP, z: z1 }, 2.4), mat);
+      const iron = new THREE.Mesh(new THREE.BoxGeometry(b - a, 0.3, z1 - z0).translate((a + b) / 2, UP - 0.22, (z0 + z1) / 2), under);
+      // (a seam down the middle that you might have noticed)
+      const seam = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.01, z1 - z0).translate(mid - e * 0.05, UP + 0.004, (z0 + z1) / 2), stripe);
+      for (const m of [top, iron, seam]) m.position.set(-hx, -UP, 0), g.add(m);
+      this.root.add(g);
+      return { g, turn: -e * 1.45, late: e > 0 ? 0 : 0.09 };
+    });
+    // what's stood on it (wedding.js made it)
+    const bits = new Bits();
+    for (const geo of this.lab.onTrap ?? []) {
+      bits.p.push(...geo.attributes.position.array);
+      bits.c.push(...geo.attributes.color.array);
+    }
+    const [x, z] = [x0 + 1.5, z0 + 2.6];
+    const m = bits.mesh(this.paint);
+    m.geometry.translate(-x, -UP, -z);
+    m.position.set(x, UP, z);
+    this.root.add(m);
+    this.loose = [{ m, x, z, spin: [-1.1, 0.4, -1.7], late: 0.16 }];
   }
 
   // --- Overhead: low, and there are things in it ---------------------------------------------------------------
@@ -424,16 +435,16 @@ export class Office {
     const g = (this.pit = new THREE.Group());
     g.visible = false;
     this.root.add(g);
-    const W = WARD;
-    const [x0, x1] = [W.x[0][0], W.x[1][1]];
-    const y = PIT.y;
+    const { x0, x1, z0, z1, y } = PIT;
     const slab = this.lab.mat('slab');
     const wall = (a, b, c, d, e, f, mat = slab) => g.add(new THREE.Mesh(worldBox({ x: a, y: c, z: e }, { x: b, y: d, z: f }, 3), mat));
-    wall(x0, x1, y - 0.2, y, W.z0, W.z1, this.lab.mat('wardfloor'));
-    wall(x0 - 0.3, x0, y, UP - 0.4, W.z0, W.z1);
-    wall(x1, x1 + 0.3, y, UP - 0.4, W.z0, W.z1);
-    wall(x0, x1, y, UP - 0.4, W.z0 - 0.3, W.z0);
-    wall(x0, x1, y, UP - 0.4, W.z1, W.z1 + 0.3);
+    wall(x0, x1, y - 0.2, y, z0, z1, this.lab.mat('wardfloor'));
+    wall(x0 - 0.3, x0, y, UP - 0.4, z0, z1);
+    wall(x1, x1 + 0.3, y, UP - 0.4, z0, z1);
+    wall(x0, x1, y, UP - 0.4, z0 - 0.3, z0);
+    wall(x0, x1, y, UP - 0.4, z1, z1 + 0.3);
+    // a ceiling, all but the hole you came through
+    for (const [a, b, e, f] of [[x0, MEET.x0, z0, z1], [MEET.x1, x1, z0, z1], [MEET.x0, MEET.x1, z0, MEET.z0], [MEET.x0, MEET.x1, WARD.z0 - 0.3, z1]]) wall(a, b, UP - 0.75, UP - 0.45, e, f);
     const b = new Bits();
     const glow = [];
     const tube = (a, c, sag, r, color) => {
@@ -446,7 +457,7 @@ export class Office {
     };
     seed = 77;
     this.captives = MACHINES.map(([x, z], n) => {
-      const turn = x < GLASS ? Math.PI / 2 : -Math.PI / 2; // (all looking at the middle, where you land)
+      const turn = Math.atan2(DROP_AT.x - x, DROP_AT.z - z); // (all looking at you, where you land)
       const [fx, fz] = [Math.sin(turn), Math.cos(turn)];
       const P = (a, h, c) => V(x + fz * a + fx * c, y + h, z - fx * a + fz * c);
       const put = (geo, a, h, c, color) => b.add(geo.rotateY(turn).translate(...P(a, h, c).toArray()), color);
@@ -470,11 +481,11 @@ export class Office {
       tube(V(tank.x, y + 1.8, tank.z), P(0, 1.75, -0.2), 0.2, 0.025, '#7a2f3a');
       const wall_ = V(x < GLASS ? x0 : x1, y + 4.2, z);
       tube(arm, wall_, 1.0, 0.045, '#1b1e20');
-      return { x: P(0, 0, 0.0).x, y: y + 0.16, z: P(0, 0, 0).z, yaw: turn + Math.PI, t: rnd() * 5, turning: n % 3 !== 0 };
+      return { x: P(0, 0, 0.0).x, y: y + 0.16, z: P(0, 0, 0).z, yaw: turn + Math.PI, t: rnd() * 5, pace: 0.9 + rnd() * 0.5, at: turnAt(n), who: (n * 3 + (n >> 2)) % 4, turn: -1, gone: false };
     });
     // drains, stains, and coats that nobody needs any more
-    for (let k = 0; k < 26; k++) b.add(new THREE.CircleGeometry(0.3 + rnd() * 1.1, 7).rotateX(-Math.PI / 2).rotateY(rnd() * 6).translate(x0 + 1 + rnd() * (x1 - x0 - 2), y + 0.012 + k * 0.0006, W.z0 + 1 + rnd() * 30), k % 3 ? '#3a1416' : '#1d3a22');
-    for (let k = 0; k < 16; k++) b.add(new THREE.ConeGeometry(0.4, 0.22, 5).scale(1.3, 1, 0.8).rotateY(rnd() * 6).translate(x0 + 0.8 + rnd() * (x1 - x0 - 1.6), y + 0.1, (k % 2 ? W.z0 : W.z1) + (k % 2 ? 1 : -1) * (0.6 + rnd())), '#c9c6ba');
+    for (let k = 0; k < 26; k++) b.add(new THREE.CircleGeometry(0.3 + rnd() * 1.1, 7).rotateX(-Math.PI / 2).rotateY(rnd() * 6).translate(x0 + 1 + rnd() * (x1 - x0 - 2), y + 0.012 + k * 0.0006, z0 + 1 + rnd() * (z1 - z0 - 2)), k % 3 ? '#3a1416' : '#1d3a22');
+    for (let k = 0; k < 16; k++) b.add(new THREE.ConeGeometry(0.4, 0.22, 5).scale(1.3, 1, 0.8).rotateY(rnd() * 6).translate(x0 + 0.8 + rnd() * (x1 - x0 - 1.6), y + 0.1, (k % 2 ? z0 : z1) + (k % 2 ? 1 : -1) * (0.6 + rnd())), '#c9c6ba');
     g.add(b.mesh(this.paint));
     const all = new THREE.BufferGeometry();
     all.setAttribute('position', new THREE.Float32BufferAttribute(glow.flatMap((q) => [...q.attributes.position.array]), 3));
@@ -482,9 +493,24 @@ export class Office {
     g.add(new THREE.Mesh(all, this.tanks));
   }
 
+  // Each of them in turn: ribs, hands, head (models/level-2/People), and then it's one of the horde (ward.js stepPit)
+  turnThem(s, dt) {
+    this.pitT = Math.abs((this.pitT ?? -9) + dt - s) > 0.35 ? s : this.pitT + dt; // (smoother than it's sent)
+    this.captives.forEach((o, n) => {
+      const was = o.turn;
+      o.turn = this.pitT - o.at;
+      o.gone = this.pitT > o.at + TURN.long + 0.06;
+      const past = (k) => was < k * TURN.long && o.turn >= k * TURN.long && was > -0.5;
+      const near = Math.hypot(o.x - this.game.camera.position.x, o.z - this.game.camera.position.z) < 14;
+      if (past(0) && n % 2 === 0) this.game.soundAt('scream', o.x, o.z, 0.9);
+      for (const [k, h, c, v] of [[0.25, 0.7, 5, 2], [0.44, 1.1, 4, 2], [0.6, 1.4, 12, 3], [0.72, 0.6, 9, 3]]) if (past(k)) this.game.burstChunks(o.x, o.y + h, o.z, Math.sin(o.yaw) * -0.5, Math.cos(o.yaw) * -0.5, c, v, true);
+      if (past(0.6) && near) this.game.soundAt('gulp', o.x, o.z, 1);
+    });
+  }
+
   // --- What happens --------------------------------------------------------------------------------------------------------
   event(e) {
-    if (e.k === 'safe') this.steamT = 0;
+    if (e.k === 'sealed') this.steamT = 0;
   }
 
   update(q, time, dt, zone) {
@@ -497,18 +523,18 @@ export class Office {
     this.fall = gone ? this.fall + dt : 0;
     this.pit.visible = gone;
     this.game.captives = gone ? this.captives : null;
+    if (gone) this.turnThem(q.s, dt);
     for (const o of this.leaves) {
       const t = Math.max(0, this.fall - o.late);
-      const k = Math.min(1, (t / 0.55) ** 2);
+      const k = Math.min(1, (t / 0.45) ** 2);
       // (it swings past, and back)
-      o.g.rotation.z = o.turn * (k < 1 ? k : 1 + 0.12 * Math.exp(-2.4 * (t - 0.55)) * Math.sin((t - 0.55) * 9));
+      o.g.rotation.z = o.turn * (k < 1 ? k : 1 + 0.12 * Math.exp(-2.4 * (t - 0.45)) * Math.sin((t - 0.45) * 9));
     }
     for (const o of this.loose) {
       const t = Math.max(0, this.fall - o.late);
-      const y = Math.max(PIT.y - 6, UP - 9 * t * t);
-      o.m.position.set(o.x + o.spin[2] * 0.4 * Math.min(t, 1.2), y, o.z);
-      o.m.rotation.set(o.spin[0] * t, o.spin[1] * t, o.spin[2] * t);
-      o.m.visible = t < 1.15; // (whatever it was, it's in pieces)
+      o.m.position.set(o.x + o.spin[2] * 0.4 * Math.min(t, 1.2), Math.max(PIT.y, UP - 9 * t * t), o.z);
+      const k = Math.min(t, 1.05);
+      o.m.rotation.set(o.spin[0] * k, o.spin[1] * k, o.spin[2] * k);
     }
     this.tanks.color.setRGB(0.18 + 0.05 * Math.sin(time * 3), 0.7 + 0.2 * Math.sin(time * 2.1), 0.26);
 
@@ -517,9 +543,9 @@ export class Office {
     const at = q?.t === 1 ? facing({ x: eye.x, y: UP, z: eye.z, yaw: this.game.yaw }, me) : 0; // (the one you'd hit lights up)
     for (const b of this.buttons) {
       const mine = b.s === me && !this.game.obs;
-      const on = q && !q.o && q.t >= 1 && (q.t === 2 ? b.fit === q.ok : mine && q.pk[b.s] === b.fit);
+      const on = mine && q?.t >= 1 && q.pk[b.s] === b.fit;
       const waiting = q?.t === 1 && !mine && q.pk[b.s];
-      b.red.color.set(on ? (q.t === 2 ? 0x5dff8a : q.j ? 0xffffff : 0xffc23a) : waiting ? (Math.sin(time * 5) > 0 ? 0x8a5a2a : 0x5a2a1a) : mine && at === b.fit ? 0xff4a52 : 0xa3202c);
+      b.red.color.set(on ? 0xffc23a : waiting ? (Math.sin(time * 5) > 0 ? 0x8a5a2a : 0x5a2a1a) : mine && at === b.fit ? 0xff4a52 : 0xa3202c);
       b.cap.position.z = on ? 0.16 : 0.22;
     }
 
