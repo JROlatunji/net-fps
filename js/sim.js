@@ -379,7 +379,7 @@ export function tickWorld(world, dt) {
   stepFields(world,dt);
 
   const targets = [];
-  for (const p of world.players.values()) targets.push(target(world, p));
+  for (const p of world.players.values()) targets.push(Object.assign(target(world, p), { busy: Boolean(p.busy) })); // (busy: at the steriliser's button, ward.js)
   const c = world.cart;
   const cartTarget = c && c.live ? {
     x: c.x, y: c.y, z: c.z, id: 'cart',

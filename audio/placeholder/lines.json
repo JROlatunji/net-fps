@@ -240,31 +240,31 @@
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
  "hall2": [
-  "My best friends are in here, Jamal. They got dressed up specially. Please don’t hurt them.",
+  "Some of them didn’t change properly, Jamal. They follow you round, but they can’t bring themselves to hurt anybody.",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
- "turn1": [
-  "You’re safe for now! Your screen shows which one they need. Shout what it’s wearing, then hit the button!",
+ "ward6": [
+  "Then they’re still human! The button can change them back, and we need their staff pass for the doors.",
   "af_heart",
   1.12,
   ""
  ],
- "turn2": [
-  "The ones in costume are a lot tougher! Lead the one they shout onto the yellow grid!",
+ "ward8": [
+  "There’s one on each side. Your screen shows who the other team has to save. Shout what it’s wearing, and kill all the rest!",
   "af_heart",
   1.12,
   ""
  ],
  "ward9": [
-  "The one in costume’s a lot tougher! Lead it onto the yellow grid!",
+  "There’s only one. Save that one, and kill all the rest!",
   "af_heart",
   1.12,
   ""
  ],
  "zap1": [
-  "That’s the one! Hit the button!",
+  "Theirs is on the grid! Hit the button!",
   "af_heart",
   1.12,
   ""
@@ -274,6 +274,24 @@
   "af_heart",
   1.12,
   ""
+ ],
+ "lost1": [
+  "No, that was the one we’re saving! There’s another one coming, so be careful!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "lost2": [
+  "No! It has to be on the grid by itself!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "saved1": [
+  "What have you done to them? They were happy like that.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
  "bomber1": [
   "See that swollen one? It explodes into acid, even if you kill it. Hit it, then get back!",
@@ -312,37 +330,37 @@
   ""
  ],
  "fit1": [
-  "You need the one with the top hat!",
+  "Save the one with the top hat!",
   "af_heart",
   1.12,
   ""
  ],
  "fit2": [
-  "You need the one with the veil!",
+  "Save the one with the veil!",
   "af_heart",
   1.12,
   ""
  ],
  "fit4": [
-  "You need the one with the flowers!",
+  "Save the one with the flowers!",
   "af_heart",
   1.12,
   ""
  ],
  "fit8": [
-  "You need the one with the party hat!",
+  "Save the one with the party hat!",
   "af_heart",
   1.12,
   ""
  ],
  "fit16": [
-  "You need the one with the bow tie!",
+  "Save the one with the bow tie!",
   "af_heart",
   1.12,
   ""
  ],
  "fit32": [
-  "You need the one with the balloons!",
+  "Save the one with the balloons!",
   "af_heart",
   1.12,
   ""

@@ -33,7 +33,7 @@ export const DUMMY = 10;
 export const BURNT = 11; // (the random city's: it only moves while nobody's looking at it)
 export const FRANKEN = 13; // Shub-Dogoth (it was the Franken-Mass until Dec 22; the code still says franken and mass)
 export const INTERN = 14; // level 2's crowd: what's left of a lab assistant
-export const DRESSED = 15; // an Intern in costume: slower, and it takes a lot of killing, except on the steriliser's grid (ward.js sets its health)
+export const HUMAN = 15; // an Intern who's still partly human: comes after you like the rest, but never hurts you. The one to save (ward.js)
 export const SAUCE_PULL = 12; // m: in Shub-Dogoth's fight, a Sauced player draws Franks from this close
 export const KINDS = [
   { name: 'Frank', hp: 100, run: 6, reach: 1.2, dmg: 8, windup: 0.45, radius: 0.32, height: 1.8 },
@@ -56,7 +56,7 @@ export const KINDS = [
   { name: 'Shub-Dogoth', hp: 850, run: 2.2, reach: 4.5, dmg: 25, windup: 0.7, radius: 1.1, height: 3.2, boss: true },
   // (as a Frank, a bit longer in the arm. NOT approved)
   { name: 'Intern', hp: 50, run: 4.8, reach: 1.3, dmg: 5, windup: 0.6, radius: 0.32, height: 2 },
-  { name: 'Intern', hp: 900, run: 3.3, reach: 1.3, dmg: 6, windup: 0.7, radius: 0.32, height: 2 }, // (in costume)
+  { name: 'Intern', hp: 900, run: 3.6, reach: 1.3, dmg: 0, windup: 0.6, radius: 0.32, height: 2 }, // (still partly human)
 ];
 // In the random city they're quicker and nastier (Jamal, Dec 23: "scarier, faster
 // and more aggressive"; every number Claude's, NOT approved). You sprint at 8.5
@@ -267,8 +267,8 @@ export function damageHotdog(h, i, dmg, fromX, fromZ, stagger, knock, events, by
     if (cause !== 'heavy' && cause !== 'push' && cause !== 'pop') stagger = 0;
     knock *= 0.3;
   }
-  // one in costume: tougher, and it takes a heavy or a push to stop it in its tracks
-  if (kind === DRESSED) {
+  // (the one you're meant to save: hard to kill by accident)
+  if (kind === HUMAN) {
     if (cause !== 'heavy' && cause !== 'push' && cause !== 'pop') stagger = 0;
     knock *= 0.3;
   }
@@ -539,7 +539,7 @@ export function stepHorde(h, ctx) {
       }
       const clean = kind === FRANKEN && players.some((p) => !p.down && !p.sauce);
       for (const p of players) {
-        if (pool || p.down || (clean && p.sauce)) continue;
+        if (pool || p.down || (clean && p.sauce) || (kind === HUMAN && p.busy)) continue;
         if (ctx.split !== undefined && p.x < ctx.split !== h.x[i] < ctx.split) continue; // (there's glass in the way)
         const d = Math.hypot(p.x - h.x[i], (p.y - h.y[i]) * 2, p.z - h.z[i]);
         if (d < best) {
@@ -802,7 +802,7 @@ function foeOf(h, i, ctx) {
   let j = -1;
   let near = TURNED.see;
   for (let n = 0; n < h.used; n++) {
-    if (n === i || !h.on[n] || h.side[n] || h.state[n] === CLIMBING || h.kind[n] === DUMMY || h.kind[n] === DRESSED || h.kind[n] === FRANKEN) continue;
+    if (n === i || !h.on[n] || h.side[n] || h.state[n] === CLIMBING || h.kind[n] === DUMMY || h.kind[n] === HUMAN || h.kind[n] === FRANKEN) continue;
     const d = Math.hypot(h.x[n] - h.x[i], (h.y[n] - h.y[i]) * 2, h.z[n] - h.z[i]);
     if (d < near) [near, j] = [d, n];
   }

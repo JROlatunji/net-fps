@@ -104,11 +104,16 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   // the front doors shut behind you, both sides even
   ward7: ['Dr Quench', 'Go on in, then. It’s only the interns in there. Nobody else came.', 'lonely'], // and the inner doors open
   hall1: ['Dr Quench', 'This is the reception. I did all the tables myself. Please don’t break anything.', 'pleading'], // the way through opens
-  hall2: ['Dr Quench', 'My best friends are in here, Jamal. They got dressed up specially. Please don’t hurt them.', 'despair'], // and the last
-  turn1: ['Grace', 'You’re safe for now! Your screen shows which one they need. Shout what it’s wearing, then hit the button!', 'determined'], // the trick: only the side that's shouting hears this,
-  turn2: ['Grace', 'The ones in costume are a lot tougher! Lead the one they shout onto the yellow grid!', 'determined'], // and only the side whose turn it is hears this
-  ward9: ['Grace', 'The one in costume’s a lot tougher! Lead it onto the yellow grid!', 'determined'], // (both, if there's nobody on the other side)
-  zap1: ['Grace', 'That’s the one! Hit the button!', 'panicked'], // (only the side with the button hears it)
+  hall2: ['Dr Quench', 'Some of them didn’t change properly, Jamal. They follow you round, but they can’t bring themselves to hurt anybody.', 'exhausted'], // and the last
+  // why, and how (the Groom: "there's no 'why' for which interns we're zapping")
+  ward6: ['Grace', 'Then they’re still human! The button can change them back, and we need their staff pass for the doors.', 'shocked'],
+  ward8: ['Grace', 'There’s one on each side. Your screen shows who the other team has to save. Shout what it’s wearing, and kill all the rest!', 'determined'],
+  ward9: ['Grace', 'There’s only one. Save that one, and kill all the rest!', 'determined'], // (in place of ward8, if there's nobody on the other side)
+  zap1: ['Grace', 'Theirs is on the grid! Hit the button!', 'panicked'], // (only the side with the button hears it)
+  zap2: ['Grace', 'That’s everyone but the one we’re saving. Get it onto the yellow grid!', 'determined'], // (only the side it's on)
+  lost1: ['Grace', 'No, that was the one we’re saving! There’s another one coming, so be careful!', 'angry'], // (you killed it)
+  lost2: ['Grace', 'No! It has to be on the grid by itself!', 'angry'], // (it was fried with some of the rest)
+  saved1: ['Dr Quench', 'What have you done to them? They were happy like that.', 'betrayed'], // the first one changed back
 zap2: ['Grace', 'Hit the button when it’s on their grid!', 'determined'], // (they keep getting it there, and nobody does)
   // Canal St
   canal1: ['Grace', 'Push the cake along Canal Street. Watch the market roof.', 'determined'],
@@ -154,7 +159,7 @@ zap2: ['Grace', 'Hit the button when it’s on their grid!', 'determined'], // (
 
 // Which one your side's after, by what it's wearing (level2.js COSTUMES): when there's nobody real over there
 // to shout it, or nobody has. Only that side hears it.
-for (const [k, what] of [[1, 'top hat'], [2, 'veil'], [4, 'flowers'], [8, 'party hat'], [16, 'bow tie'], [32, 'balloons']]) LINES['fit' + k] = ['Grace', `You need the one with the ${what}!`, 'determined'];
+for (const [k, what] of [[1, 'top hat'], [2, 'veil'], [4, 'flowers'], [8, 'party hat'], [16, 'bow tie'], [32, 'balloons']]) LINES['fit' + k] = ['Grace', `Save the one with the ${what}!`, 'determined'];
 
 // About how long she takes over a line (s): her high-stress voice is slower
 export const lineTime = (id) => {

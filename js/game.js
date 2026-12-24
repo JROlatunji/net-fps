@@ -27,7 +27,7 @@ import { PLAYER, STEP_DT, localSession } from './sim.js';
 import { CITY, CORNERS, FRANKEN_START, GATE_NAMES, GROUNDS, MAP, METRO, PLAYER_START, ROOMS, ROUTES, SECTION_NAMES, STAGES, metroSpot, setMap } from './level1.js';
 import { ALT_NAMES, TEST as LOADOUT } from './loadout.js';
 import {
-  DRESSED, BRUISER, BURNT, CHASING, CLIMBING, DUMMY, FRANK, FRANKEN, FROZEN, HOLDING, KINDS, LEAPING, MASS, PACKED, POISONED, RECOVERING, SHAMBLING, STAGGERED, STILL, WINDING, createHorde, kindsNow, spawnHotdog,
+  HUMAN, BRUISER, BURNT, CHASING, CLIMBING, DUMMY, FRANK, FRANKEN, FROZEN, HOLDING, INTERN, KINDS, LEAPING, MASS, PACKED, POISONED, RECOVERING, SHAMBLING, STAGGERED, STILL, WINDING, createHorde, kindsNow, spawnHotdog,
 } from './horde.js';
 import { clearLine, gateOn, setGates, rayWall, rollTo, snug } from './geo.js';
 import { Scenery } from './scenery.js';
@@ -972,7 +972,7 @@ export class Game {
     if (d.kind === FRANKEN && kind.cast.clips.rear) return this.drawMass(kind, i, d, dt, t);
     const fierce = MAP.seed && (d.kind === FRANK || d.kind === BURNT);
     if (fierce) this.eyesOf.push([kind, i, d]);
-    if (d.kind === DRESSED) this.guests.push([kind.cast.crowd, i, id]);
+    if (d.kind === HUMAN || d.kind === INTERN) this.guests.push([kind.cast.crowd, i, id, d]);
     const c = kind.cast;
     const s = c.spec;
     const st = d.state;
@@ -2902,10 +2902,9 @@ export class Game {
           this.flashAt(e.x, e.y + 1.5, e.z, 0xcfefff, 90, 0.4);
           if (Math.hypot(e.x - this.pos.x, e.z - this.pos.z) < 14) this.shake = Math.max(this.shake, 0.2);
           break;
-        case 'fried':
-          if (!e.ok && !this.obs && (this.pos.x < GLASS ? 0 : 1) === e.side) this.hud.alert('Wrong one', 2);
-          for (let n = 0; n < 3; n++) this.burstChunks(e.x, e.y + 0.6 + n * 0.5, e.z, 0, 0, 14, 6);
-          this.shake = Math.max(this.shake, 0.35);
+        case 'saved':
+          this.scenery.save?.(e, this.time);
+          this.flashAt(e.x, e.y + 1.2, e.z, 0xffffff, 110, 0.7);
           break;
         case 'checkpoint':
           this.hud.alert('Checkpoint', 2);
@@ -3288,11 +3287,15 @@ export class Game {
     let line = STAGES[d.q?.o ? 'lab' : d.st]?.objective ?? ''; // (Quarantine done: back to why you came)
     let meta = d.tm >= 0 ? Math.floor(d.tm / 60) + ':' + String(d.tm % 60).padStart(2, '0') : '';
     const nearCart = d.cart && Math.hypot(this.pos.x - d.cart[0] / 100, this.pos.z - d.cart[2] / 100, this.pos.y - d.cart[1] / 100) < 3;
-    // Quarantine: how many there are left to kill; in the steriliser, whose turn it is, and so what you do
+    // Quarantine: how many there are left to kill; in the steriliser, what your side has to do next
     if (d.q && !d.q.o) {
-      if (d.q.t < 0) line = d.q.z.some(Boolean) || !d.q.l ? STAGES.lab.objective : `Kill the guests • ${d.q.l}`;
-      else if (d.q.a) line = 'Lead the one in costume onto the grid';
-      else if (!this.obs) line = d.q.t === (this.pos.x < GLASS ? 0 : 1) ? 'Your turn • lead the one they shout onto the grid' : 'Their turn • shout which one they need';
+      const me = this.pos.x < GLASS ? 0 : 1;
+      if (d.q.r === 2 && d.q.z.some(Boolean) && !this.obs) line = d.q.a ? STAGES.lab.objective : 'Shout who the other team has to save';
+      else if (d.q.r < 2) line = d.q.z.some(Boolean) || !d.q.l ? STAGES.lab.objective : `Kill the guests • ${d.q.l}`;
+      else if (this.obs) line = 'Save the one that’s still human';
+      else if (d.q.b[me] > Math.min(...d.q.b) && !d.q.a) line = 'Shout who the other team has to save';
+      else if (d.q.n[me]) line = `Kill them all except the one ${d.q.a ? 'Grace says' : 'they shout'} • ${d.q.n[me]}`;
+      else line = 'Get the last one onto the yellow grid';
     }
     if (d.st === 'start')
       line = 'Meet the vendor outside';
@@ -3360,10 +3363,10 @@ export class Game {
     this.groomUse = !d.explore && !!c.role && !c.down && !!prompt;
     if (!c.role && this.touch && prompt) prompt = prompt.replace(/\bE\b/g, 'Use');
     if (c.role && prompt) prompt = prompt.replace(/\bE\b/g, 'Attack');
-    // level 2: at the button, with one in costume on the other side's grid
+    // level 2: at the button, with the one they're saving on the other side's grid, alone
     if (d.q && !d.q.o && !prompt) {
       const s = this.pos.x < GLASS ? 0 : 1;
-      if (d.q.c[1 - s] === 1 && d.q.on[1 - s] && Math.hypot(BUTTONS[s].x - this.pos.x, BUTTONS[s].z - this.pos.z) < 2.1) prompt = 'Attack • the button';
+      if (d.q.c[1 - s] === 1 && d.q.on[1 - s] === 2 && Math.hypot(BUTTONS[s].x - this.pos.x, BUTTONS[s].z - this.pos.z) < 2.1) prompt = 'Attack • the button';
     }
     this.hud.prompt(c.down ? null : prompt);
   }

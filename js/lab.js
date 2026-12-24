@@ -15,11 +15,12 @@ import * as THREE from 'three';
 import { pixelTexture } from './ps1.js';
 import { merge, worldBox } from './scenery.js';
 import { castModel } from './cast.js';
+import { HUMAN } from './horde.js';
 import { LINES, lineTime } from './grace.js';
 import { decorate } from './wedding.js';
 import {
   BEDS, BUTTONS, CAGE, CAGES, CAR, DECKS, DOOR, DOORS, EXIT, FRONT, GLASS, GRID, GRIDS, HALLS, HALL_DOOR, HOLE, LABS, MEET, PASSAGE, PHONE, QUARANTINE, RAILS, ROCKET, RUBBLE, SCREENS, SEA, STAIRS,
-  TERRACE, UP, WARD, WINDOW, bedZ, hallOf,
+  TERRACE, UP, WARD, WINDOW, bedZ, costumeOf, hallOf,
 } from './level2.js';
 
 export const LAB_AIR = [0x28323f, 14, 210]; // the storm: [colour, near, far]
@@ -199,7 +200,7 @@ const QUENCH = {
 };
 const IDLE = ['despair', 'lonely', 'exhausted', 'sorry', 'despair', 'pleading']; // nobody's doing anything to him
 const HEARS = { lab1: 'lonely', lab3: 'lonely', lab4: 'pleading', lab6: 'betrayed', lab7: 'despair' }; // the others talking about him
-const TAKES = { fried: 'panicked', down: 'laughing', wipe: 'ecstatic', dressedin: 'sinister', turn: 'sinister', labdoor: 'dreaming' };
+const TAKES = { saved: 'betrayed', lostone: 'laughing', down: 'laughing', wipe: 'ecstatic', turn: 'sinister', labdoor: 'dreaming' };
 const _bone = new THREE.Matrix4();
 const _bind = new THREE.Matrix4();
 const _big = new THREE.Vector3();
@@ -279,6 +280,22 @@ function face(g, x, fit, got) {
   }
 }
 
+// Somebody who's been changed back, drawn on a screen
+function person(g, x) {
+  const R = (c, ...r) => {
+    g.fillStyle = c;
+    g.fillRect(...r.map(Math.round));
+  };
+  R('#1d6a44', x - 39, 5, 78, 90);
+  R('#f2f5f0', x - 20, 55, 40, 40);
+  R('#4a7ac0', x - 5, 55, 10, 16);
+  R('#d9a27e', x - 12, 24, 24, 28);
+  R('#3a2a20', x - 13, 18, 26, 10);
+  R('#1a1210', x - 7, 34, 4, 4);
+  R('#1a1210', x + 3, 34, 4, 4);
+  R('#1a1210', x - 6, 43, 12, 3);
+}
+
 export class Lab {
   constructor(game) {
     this.game = game;
@@ -306,6 +323,7 @@ export class Lab {
     this.buildDoors();
     this.buildTraps();
     this.buildFits();
+    this.buildPeople();
     this.buildSea();
     this.buildSky();
     this.buildFire();
@@ -1269,7 +1287,7 @@ export class Lab {
   drawTraps(q, time) {
     this.traps.forEach((o, s) => {
       const charge = q && !q.o ? q.c[s] : 0;
-      const on = q?.on[s] && !q.o;
+      const on = q?.on[s] === 2 && !q.o; // (the one they're saving, on its own)
       const since = time - o.zap;
       const beat = Math.sin(time * 5) > 0;
       // the grid: dark while it charges, yellow when it's ready, white about to go
@@ -1292,13 +1310,20 @@ export class Lab {
           m.quaternion.setFromUnitVectors(V(0, 1, 0), a.sub(b).normalize());
         });
       }
-      const fit = q && !q.o && !this.game.obs ? q.w[s] : 0; // (not on the TV: it'd give it away)
+      const fit = q && !q.o && q.r === 2 && !this.game.obs && q.b[s] <= Math.min(...q.b) ? q.w[s] : 0; // (not on the TV: it'd give it away)
       if (o.wants !== fit) {
         o.wants = fit;
         const g = o.hc.getContext('2d');
         g.fillStyle = '#12332c';
         g.fillRect(0, 0, 128, 104);
-        if (fit) face(g, 64, fit, false);
+        if (fit) {
+          face(g, 64, fit, false);
+          // (green all round it: the one that lives)
+          g.strokeStyle = '#46ff7e';
+          g.lineWidth = 5;
+          g.strokeRect(4, 4, 120, 96);
+          g.lineWidth = 1;
+        }
         g.fillStyle = 'rgba(0,0,0,0.25)';
         for (let y = 0; y < 104; y += 4) g.fillRect(0, y, 128, 1);
         o.ht.needsUpdate = true;
@@ -1311,7 +1336,7 @@ export class Lab {
       g.fillRect(0, 0, 192, 72);
       g.save();
       g.scale(0.72, 0.72);
-      for (let n = 0; n < QUARANTINE.bursts; n++) face(g, 47 + n * 87, 0, n < key);
+      for (let n = 0; n < QUARANTINE.rounds; n++) (n < key ? person : face)(g, 47 + n * 87, 0, false);
       g.restore();
       g.fillStyle = 'rgba(0,0,0,0.28)';
       for (let y = 0; y < 72; y += 4) g.fillRect(0, y, 192, 1);
@@ -1401,7 +1426,7 @@ export class Lab {
   // How he takes it: what he's saying, or what you've just done to one of his guests
   react(e, time) {
     const line = e.k === 'say' ? LINES[e.id] : null;
-    const name = line ? (line[0] === 'Dr Quench' ? line[2] : HEARS[e.id]) : e.k === 'fried' && !e.ok ? 'laughing' : e.k === 'turnwon' && e.n >= QUARANTINE.bursts ? 'furious' : TAKES[e.k];
+    const name = line ? (line[0] === 'Dr Quench' ? line[2] : HEARS[e.id]) : e.k === 'saved' && e.n >= QUARANTINE.rounds ? 'furious' : TAKES[e.k];
     if (!name) return;
     this.mood = { name, till: time + (line ? lineTime(e.id) + 0.6 : 2.6) };
   }
@@ -1479,7 +1504,83 @@ export class Lab {
     }
     o.t.needsUpdate = true;
   }
-  // What the ones in costume have on: Codex's models, on the Intern's own sockets
+  // Your old interns, once they've been changed back: off the grid, and over to the way out to wait for you
+  // (boxes, like everybody was once: they're only small)
+  buildPeople() {
+    const L = (c) => this.game.lambert({ color: c });
+    const coat = L(0xe9ece6);
+    const dark = L(0x2a2f3a);
+    this.people = [0, 1].map((s) => [0, 1, 2].map((k) => {
+      const n = s * 3 + k;
+      const skin = L([0xd9a27e, 0x7a4a30, 0xf0c8a8, 0xb07a52, 0x5a3624, 0xe6b490][n]);
+      const hair = L([0x2a1c14, 0x14100e, 0xb0702c, 0x3a2a20, 0x181412, 0x7a3a22][n]);
+      const shirt = L([0x4a7ac0, 0xb84a4a, 0x4a9a6a, 0xc09a3a, 0x7a5ab0, 0x3a9aa8][n]);
+      const g = new THREE.Group();
+      const part = (mat, w, h, dd, x, y, z, to = g) => {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, dd), mat);
+        m.position.set(x, y, z);
+        to.add(m);
+        return m;
+      };
+      part(coat, 0.46, 0.72, 0.27, 0, 1.12, 0);
+      part(coat, 0.48, 0.3, 0.29, 0, 0.72, 0);
+      part(shirt, 0.15, 0.4, 0.02, 0, 1.26, 0.14);
+      part(L(0x46ff7e), 0.08, 0.11, 0.02, 0.14, 1.2, 0.145); // (the staff pass)
+      part(skin, 0.24, 0.28, 0.24, 0, 1.64, 0);
+      part(hair, 0.27, 0.12, 0.27, 0, 1.79, -0.01);
+      if (n % 2) part(hair, 0.28, 0.34, 0.08, 0, 1.62, -0.13);
+      part(dark, 0.04, 0.04, 0.02, -0.055, 1.67, 0.125);
+      part(dark, 0.04, 0.04, 0.02, 0.055, 1.67, 0.125);
+      const limb = (mat, end, w, h, x, y) => {
+        const p = new THREE.Group();
+        p.position.set(x, y, 0);
+        g.add(p);
+        part(mat, w, h, w, 0, -h / 2, 0, p);
+        part(end, w * 1.02, 0.1, w * 1.1, 0, -h - 0.04, 0.02, p);
+        return p;
+      };
+      g.userData = { legs: [limb(dark, dark, 0.16, 0.66, -0.11, 0.76), limb(dark, dark, 0.16, 0.66, 0.11, 0.76)], arms: [limb(coat, skin, 0.13, 0.54, -0.3, 1.45), limb(coat, skin, 0.13, 0.54, 0.3, 1.45)] };
+      g.visible = false;
+      this.root.add(g);
+      return { g, s, x: 0, z: 0, tx: DOORS[s] + (s ? 1 : -1) * (1.75 + k * 0.85), tz: WARD.z0 + 0.85, on: false };
+    }));
+  }
+  save(e, time) {
+    this.savedAt = { s: e.side, k: e.n - 1, x: e.x, z: e.z, time };
+  }
+  movePeople(q, time, dt) {
+    for (const row of this.people) row.forEach((o, k) => {
+      const on = Boolean(q) && q.r === 2 && q.b[o.s] > k;
+      if (on && !o.on) {
+        const f = this.savedAt;
+        const fresh = f && f.s === o.s && f.k === k && time - f.time < 1;
+        Object.assign(o, fresh ? { x: f.x, z: f.z, wait: 1.3 } : { x: o.tx, z: o.tz, wait: 0 });
+      }
+      o.on = o.g.visible = on;
+      if (!on) return;
+      o.wait -= dt;
+      const [dx, dz] = [o.tx - o.x, o.tz - o.z];
+      const d = Math.hypot(dx, dz);
+      const go = o.wait <= 0 && d > 0.05;
+      if (go) {
+        const step = Math.min(d, 3.4 * dt);
+        o.x += (dx / d) * step;
+        o.z += (dz / d) * step;
+      }
+      const u = o.g.userData;
+      const w = go ? Math.sin(time * 11 + k) * 0.75 : 0;
+      u.legs[0].rotation.x = w;
+      u.legs[1].rotation.x = -w;
+      // (looking at their hands; running; then waving you over)
+      const wave = !go && o.wait <= 0;
+      u.arms[0].rotation.set(go ? -w : wave ? 0 : -1.3, 0, 0);
+      u.arms[1].rotation.set(go ? w : wave ? 0 : -1.3, 0, wave ? 2.6 + 0.35 * Math.sin(time * 6 + k * 2) : 0);
+      o.g.position.set(o.x, UP, o.z);
+      o.g.rotation.y = go ? Math.atan2(dx, dz) : 0;
+    });
+  }
+
+  // What they wear in the last room: Codex's models, on the Intern's own sockets
   buildFits() {
     this.fits = [[1, 'HeadSocket'], [2, 'HeadSocket'], [4, 'HeadSocket'], [8, 'HeadSocket'], [16, 'NeckSocket'], [32, 'HandSocket']].map(([bit, socket]) => {
       const src = castModel('fit' + bit);
@@ -1498,11 +1599,9 @@ export class Lab {
   }
   updateFits(q) {
     for (const m of this.fits) if (m) m.count = 0;
-    const worn = new Map();
-    for (let n = 0; n < (q?.f.length ?? 0); n += 2) worn.set(q.f[n], q.f[n + 1]);
-    for (const [crowd, i, id] of this.game.guests ?? []) {
-      const fit = worn.get(id);
-      if (!fit) continue;
+    for (const [crowd, i, id, o] of q?.r === 2 ? this.game.guests ?? [] : []) {
+      const saved = q.w[o.x < GLASS ? 0 : 1];
+      const fit = o.kind === HUMAN ? saved : costumeOf(id, saved);
       const { bones, boneInverses } = crowd.a.skeleton;
       for (const m of this.fits) {
         if (!m || !(fit & m.userData.bit) || m.count >= MAX_GUESTS) continue;
@@ -1535,6 +1634,7 @@ export class Lab {
     }
     this.drawTraps(d.q, time);
     this.updateFits(d.q);
+    this.movePeople(d.q, time, dt);
     this.party?.(d.q, time, zone);
     // him, and the airlocks
     const talks = this.game.hud?.speaker === 'Dr Quench';
@@ -1606,15 +1706,7 @@ export class Lab {
         l.color.setHSL((time * 0.13 + n * 0.29) % 1, 0.85, 0.6);
         if (n < 6) l.position.z = [-73.4, -82, -90.5][n % 3] + 1.6 * Math.sin(time * 1.3 + n * 2);
       });
-    } else if (zone === 4 && d.q?.t >= 0) {
-      // somebody's turn: their side lit up, the safe side dim, and nothing going round
-      this.lights.forEach((l, n) => {
-        const to = n === 6 ? 0 : (n < 3) === (d.q.t === 0) ? 46 : 15;
-        l.intensity += (to - l.intensity) * Math.min(1, dt * 3);
-      });
-      this.hushed = true;
     } else if (zone === 4) {
-      if (this.hushed) this.relight(4), (this.hushed = false);
       // the emergency light, going round
       const a = time * 3.1;
       this.lights[6].position.set(GLASS + Math.sin(a) * 5, UP + 4.4, -112 + Math.cos(a) * 9);
