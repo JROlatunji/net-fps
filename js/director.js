@@ -69,7 +69,7 @@ import { DRINKING, drink } from './drinks.js';
 import { JOB_LINES, RIGHT_NOW, lineTime, saysHotdog } from './grace.js';
 import { clearLine, eachBox, solidAt } from './geo.js';
 import { DOORS as LAB_DOORS, FRONT as LAB_FRONT, UP as LAB_UP, WANDER, wanderers } from './level2.js';
-import { enterWard, loosen, packWard, sortTeams, stepWard, wardKill } from './ward.js';
+import { enterWard, packWard, sortTeams, stepWard } from './ward.js';
 
 // the walk-up's front wall is at z 44.15: out of the building is north of this
 const OUT_FRONT = 44.0;
@@ -1116,11 +1116,7 @@ function restock(w) {
 
 // Things that happen because of an event (kills, the boss's moves)
 export function onEvent(world, e) {
-  if ((e.k === 'hit' || e.k === 'kill') && e.by) {
-    setOff(world);
-    loosen(world);
-  }
-  if (e.k === 'kill' && world.dir.stage === 'ward') wardKill(world, e);
+  if ((e.k === 'hit' || e.k === 'kill') && e.by) setOff(world);
   const d = world.dir;
   if (e.k === 'kill' && e.kind === BOSS && d.stage === 'boss' && world.cart.hp > 0) {
     killAll(world, 'boom');

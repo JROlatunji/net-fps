@@ -9,7 +9,7 @@
 //
 // Where a sound is: one with a place is quieter, duller and more echoey the
 // further off it is, and comes from its side. Your own are in your head.
-import { MASS, FRANK, BRUISER, SHIELD, LASSO, WIENER, BOMBER, BOSS, BURNT, DRESSED, DUMMY, FRANKEN, INTERN } from './horde.js';
+import { MASS, FRANK, BRUISER, SHIELD, LASSO, WIENER, BOMBER, BOSS, BIG, BURNT, DUMMY, FRANKEN, INTERN } from './horde.js';
 
 const PACK = 'audio/sounds.bin';
 const OTHERS = 0.55; // somebody else's blows, next to yours
@@ -40,7 +40,7 @@ export const SPECIALS = { manager: 'glare', crasher: 'grenade', photo: 'trap', d
 const THROATS = {
   [FRANK]: ['frankGo', 'frankDie', 'frankIdle'], [BRUISER]: ['bruiserGo', 'bruiserDie', 'bruiserIdle'], [SHIELD]: ['cornGo', 'cornDie', 'cornIdle'],
   [LASSO]: ['lassoGo', 'lassoDie', 'lassoIdle'], [WIENER]: ['wienerGo', 'wienerDie', 'wienerIdle'], [BOMBER]: ['', '', 'bomberIdle'], [BURNT]: ['bruiserGo', 'bruiserDie', ''], [BOSS]: ['fatherGo', 'fatherDie', ''],
-  [DRESSED]: ['', 'bruiserDie', ''],
+  [BIG]: ['bruiserGo', 'bruiserDie', 'bruiserIdle'],
   [INTERN]: ['bruiserGo', 'bruiserDie', 'bruiserIdle'], // (borrowed, till it has its own)
 };
 
@@ -121,10 +121,12 @@ const EVENTS = {
   cartdown: (s) => s.sfx('cakeLost', 1.3),
   washed: (s, e, w) => w.mine && s.sfx('washed'),
   stand: (s) => s.sfx('bell'),
-  // level 2: a face crossed off, the wrong one killed, new faces up, and the big doors
-  crossed: (s) => s.sfx('bell', 1.2),
-  wrongone: (s) => (s.sfx('nope', 1.2), s.sfx('scream', 0.7, 0.1, 0.8)),
-  faces: (s) => s.sfx('checkpoint', 0.7),
+  // level 2: a big one coming, hitting it for nothing, the button, the bang, and the big doors
+  bigone: (s) => s.sfx('sdRear', 0.7),
+  shrug: (s, e, w) => w.mine && s.sfx('nope', 0.6),
+  hum: (s) => s.sfx('heavy', 1),
+  zap: (s) => (s.sfx('grenade', 0.8), s.sfx('thunder', 0.5, 0.05)),
+  bigburst: (s) => (s.sfx('grenade', 1.2), s.sfx('flood', 0.9, 0.1), s.sfx('bell', 1.2, 0.5)),
   labdoor: (s) => (s.sfx('heavy', 0.8), s.sfx('door', 1.2, 0.05)),
   // --- Shub-Dogoth ---
   mustard: (s, e) => (s.sfx('mustard'), e.hit && s.sfx('turned', 1, 0.08)),
@@ -166,7 +168,7 @@ const EVENTS = {
   shockwave: (s) => (s.sfx('uiStart', 1.4), s.sfx('grenade', 0.6)),
 };
 // (what's yours to hear in full wherever it was: the scene you're watching, not a place in the street)
-const SCENES = new Set(['emerge', 'cartshake', 'massdie', 'title', 'stage', 'rush', 'peak', 'special', 'checkpoint', 'stand', 'cheers', 'fail', 'wipe', 'clear', 'cartgreen', 'cartdown', 'train', 'depart', 'horn', 'drink', 'blackout', 'shockwave', 'crossed', 'wrongone', 'faces', 'labdoor']);
+const SCENES = new Set(['emerge', 'cartshake', 'massdie', 'title', 'stage', 'rush', 'peak', 'special', 'checkpoint', 'stand', 'cheers', 'fail', 'wipe', 'clear', 'cartgreen', 'cartdown', 'train', 'depart', 'horn', 'drink', 'blackout', 'shockwave', 'bigone', 'bigburst', 'labdoor']);
 const NOWHERE = new Set(['safe', 'leave', 'barriers']);
 const TAKES_TURNS = { title: ['demo', 'clear', 'fail', 'sdRoar', 'sdBurp', 'crash'] }; // (a title keeps quiet right after one of these)
 const MUSIC_GAIN = 0.3; // the music at 100%, under the sounds (the track is mastered loud)

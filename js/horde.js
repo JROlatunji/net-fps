@@ -33,7 +33,7 @@ export const DUMMY = 10;
 export const BURNT = 11; // (the random city's: it only moves while nobody's looking at it)
 export const FRANKEN = 13; // Shub-Dogoth (it was the Franken-Mass until Dec 22; the code still says franken and mass)
 export const INTERN = 14; // level 2's crowd: what's left of a lab assistant
-export const DRESSED = 15; // one Dr Quench has dressed for the wedding: never attacks, never stands still
+export const BIG = 15; // a Breakthrough: swollen, slow, and nothing you do hurts it. Only the steriliser (ward.js)
 export const SAUCE_PULL = 12; // m: in Shub-Dogoth's fight, a Sauced player draws Franks from this close
 export const KINDS = [
   { name: 'Frank', hp: 100, run: 6, reach: 1.2, dmg: 8, windup: 0.45, radius: 0.32, height: 1.8 },
@@ -56,8 +56,7 @@ export const KINDS = [
   { name: 'Shub-Dogoth', hp: 850, run: 2.2, reach: 4.5, dmg: 25, windup: 0.7, radius: 1.1, height: 3.2, boss: true },
   // (as a Frank, a bit longer in the arm. NOT approved)
   { name: 'Intern', hp: 50, run: 4.8, reach: 1.3, dmg: 7, windup: 0.6, radius: 0.32, height: 2 },
-  // (a few hits, so a stray one doesn't kill the wrong one)
-  { name: 'Test subject', hp: 150, run: 2.4, reach: 0, dmg: 0, windup: 1, radius: 0.34, height: 2 },
+  { name: 'Breakthrough', hp: 1000, run: 3.5, reach: 1.7, dmg: 16, windup: 0.9, radius: 0.6, height: 2.9 },
 ];
 // In the random city they're quicker and nastier (Jamal, Dec 23: "scarier, faster
 // and more aggressive"; every number Claude's, NOT approved). You sprint at 8.5
@@ -124,8 +123,6 @@ export function createHorde() {
     id: new Int32Array(CAP),
     kind: new Uint8Array(CAP),
     state: new Uint8Array(CAP),
-    lead: new Int32Array(CAP), // the id of the dressed-up one it's in the pack of (level 2)
-    wx: f32(), wz: f32(), // where a dressed-up one's walking to
     aggro: new Uint8Array(CAP), // already knows where you are (rushes, or once hit)
     tgt: new Uint8Array(CAP), // 0: players; 1: the cart; 2: clinging to it; 3: off to feed Shub-Dogoth
     x: f32(), y: f32(), z: f32(), yaw: f32(), vy: f32(),
@@ -214,9 +211,6 @@ export function spawnHotdog(h, kind, spawn, aggro, rand, tgt = 0) {
   h.hold[i] = -1;
   h.aggro[i] = aggro ? 1 : 0;
   h.tgt[i] = tgt;
-  h.lead[i] = 0;
-  h.wx[i] = x;
-  h.wz[i] = z;
   h.wob[i] = rand() * 100;
   h.lastHit[i] = -99;
   if (kind !== DUMMY) h.alive++;
@@ -246,8 +240,11 @@ export function damageHotdog(h, i, dmg, fromX, fromZ, stagger, knock, events, by
   dx /= d;
   dz /= d;
   const kind = h.kind[i];
-  // (one of Dr Quench's guests: only if you mean it, never caught in a blast or a push: combat.js swing)
-  if (kind === DRESSED && !['light', 'heavy', 'camera', 'cork', 'door'].includes(cause)) return false;
+  // (the big one: it doesn't even notice)
+  if (kind === BIG && cause !== 'zap' && cause !== 'door') {
+    if (by) events.push({ k: 'shrug', by, id: h.id[i], x: h.x[i], y: h.y[i] + 1.6, z: h.z[i] });
+    return false;
+  }
 
   // the Shieldbearer: the shield takes hits from the front; a push knocks it aside
   if (kind === SHIELD && !(h.state[i] === STAGGERED && h.aux[i] > 0)) {
@@ -426,9 +423,7 @@ export function rayHotdog(h, ox, oy, oz, dx, dy, dz, range) {
 //   spawn(kind, at, aggro) (for the boss's summons),
 //   slots: how many may swing at one player at once (SLOTS if it's not said); every: s between one's swings
 //   calm: nobody goes for anybody yet (level 2, while Dr Quench talks)
-//   roam: { split, x: [[x0, x1], [x0, x1]], z0, z1, room: [n, n] } or none: two wards with glass between
-//     (level 2). Nobody goes for anybody through it, the dressed-up ones walk about in theirs, and only
-//     `room` more may go for anybody on each side (ward.js: so nobody's swarmed)
+//   split: x of a wall of glass, or none: nobody goes for anybody through it (level 2)
 // }
 export function stepHorde(h, ctx) {
   const { players, dt, events } = ctx;
@@ -457,18 +452,12 @@ export function stepHorde(h, ctx) {
     h.respawn.splice(n, 1);
     spawnHotdog(h, DUMMY, { kind: 'walk', x: r.x, y: r.y, z: r.z, spread: 0, yaw: r.yaw }, false, () => 0.5);
   }
-  const slotById = ctx.roam ? new Map() : null;
-  if (slotById) for (let i = 0; i < h.used; i++) if (h.on[i] && h.kind[i] === DRESSED) slotById.set(h.id[i], i);
   for (let i = 0; i < h.used; i++) {
     if (!h.on[i]) continue;
     const kind = h.kind[i];
     const k = kinds[kind];
     if (h.x[i] < minX || h.x[i] > maxX || h.z[i] < minZ || h.z[i] > maxZ || h.y[i] < -12) {
       removeHotdog(h, i);
-      continue;
-    }
-    if (kind === DRESSED) {
-      stroll(h, i, ctx, k);
       continue;
     }
     if (kind === DUMMY) {
@@ -551,7 +540,7 @@ export function stepHorde(h, ctx) {
       const clean = kind === FRANKEN && players.some((p) => !p.down && !p.sauce);
       for (const p of players) {
         if (pool || p.down || (clean && p.sauce)) continue;
-        if (ctx.roam && p.x < ctx.roam.split !== h.x[i] < ctx.roam.split) continue; // (there's glass in the way)
+        if (ctx.split !== undefined && p.x < ctx.split !== h.x[i] < ctx.split) continue; // (there's glass in the way)
         const d = Math.hypot(p.x - h.x[i], (p.y - h.y[i]) * 2, p.z - h.z[i]);
         if (d < best) {
           best = d;
@@ -601,7 +590,7 @@ export function stepHorde(h, ctx) {
       }
     }
 
-    if ((ctx.calm || h.lead[i]) && h.state[i] === CHASING) h.state[i] = SHAMBLING; // (one in a pack stays in it, even if you clip it, till there's room for it to go for you)
+    if (ctx.calm && h.state[i] === CHASING) h.state[i] = SHAMBLING;
     let speed = 0;
     const special = stepSpecial(h, i, ctx, target, best, sameLevel, tx, tz);
     if (special >= 0) {
@@ -618,34 +607,7 @@ export function stepHorde(h, ctx) {
           }
           break;
         case SHAMBLING:
-          if (h.lead[i]) {
-            // in a pack: swarming round the dressed-up one, till you're near enough or it's gone
-            const l = slotById?.get(h.lead[i]);
-            const w = h.wob[i];
-            const side = ctx.roam && h.x[i] >= ctx.roam.split ? 1 : 0;
-            const go = !ctx.calm && ctx.roam?.room[side] > 0 && (h.aggro[i] || (sameLevel && best < 4 + (w % 5)));
-            if (l === undefined && !go) {
-              h.lead[i] = 0; // (who it followed is dead: the calm bit below, till there's another)
-              for (const [id, k] of slotById ?? []) if (h.x[k] >= ctx.roam.split === (side === 1) && ctx.rand() < 0.4) h.lead[i] = id;
-              break;
-            }
-            if (go) {
-              h.lead[i] = 0;
-              ctx.roam.room[side]--;
-              h.aggro[i] = 1;
-              h.state[i] = CHASING;
-              break;
-            }
-            const a = w + h.clock * (1.1 + (w % 0.8)) * (w % 2 < 1 ? 1 : -1);
-            const r = 1.3 + ((w * 7) % 1.9) + 0.4 * Math.sin(h.clock * 1.3 + w);
-            const gx = h.x[l] + Math.sin(a) * r - h.x[i];
-            const gz = h.z[l] + Math.cos(a) * r - h.z[i];
-            const d = Math.hypot(gx, gz) || 1;
-            [tx, tz] = [gx / d, gz / d];
-            speed = Math.min(5, d * 3.2);
-            break;
-          }
-          if (ctx.calm || (ctx.roam && !h.aggro[i] && !(ctx.roam.room[h.x[i] < ctx.roam.split ? 0 : 1] > 0))) {
+          if (ctx.calm) {
             // round and round on its own patch
             const a = h.wob[i] + h.clock * 0.28;
             [tx, tz] = [Math.sin(a), Math.cos(a)];
@@ -820,43 +782,6 @@ export function stepHorde(h, ctx) {
   separate(h, players);
 }
 
-// A dressed-up one's whole life: from one end of its ward to the other and back,
-// round whatever's in the way. It never looks at you.
-function stroll(h, i, ctx, k) {
-  const { dt, rand, roam } = ctx;
-  if (h.state[i] === STAGGERED && (h.t[i] -= dt) > 0) {
-    knockOnly(h, i, dt);
-    fall(h, i, dt);
-    return collide(h, i, 0.5);
-  }
-  h.state[i] = SHAMBLING;
-  const [ox, oz] = [h.x[i], h.z[i]];
-  let dx = h.wx[i] - ox;
-  let dz = h.wz[i] - oz;
-  h.cd[i] -= dt;
-  if (Math.hypot(dx, dz) < 0.8 || h.cd[i] <= 0) {
-    const [x0, x1] = roam ? roam.x[ox < roam.split ? 0 : 1] : [ox - 6, ox + 6];
-    const [z0, z1] = roam ? [roam.z0, roam.z1] : [oz - 6, oz + 6];
-    h.wx[i] = x0 + 3.4 + rand() * (x1 - x0 - 5);
-    h.wz[i] = z0 + 2 + rand() * (z1 - z0 - 4);
-    if (roam && ox >= roam.split) h.wx[i] = x0 + x1 - h.wx[i]; // (the cages are on the other side there)
-    h.cd[i] = 14;
-    dx = h.wx[i] - ox;
-    dz = h.wz[i] - oz;
-  }
-  // (it turns as it walks, so it goes in curves)
-  const turn = Math.atan2(Math.sin(Math.atan2(-dx, -dz) - h.yaw[i]), Math.cos(Math.atan2(-dx, -dz) - h.yaw[i]));
-  h.yaw[i] += Math.max(-1.6 * dt, Math.min(1.6 * dt, turn));
-  const decay = Math.exp(-8 * dt);
-  h.x[i] += (-Math.sin(h.yaw[i]) * k.run + h.kx[i]) * dt;
-  h.z[i] += (-Math.cos(h.yaw[i]) * k.run + h.kz[i]) * dt;
-  h.kx[i] *= decay;
-  h.kz[i] *= decay;
-  fall(h, i, dt);
-  collide(h, i, 0.5);
-  if (Math.hypot(h.x[i] - ox, h.z[i] - oz) < k.run * dt * 0.3) h.cd[i] -= dt * 12; // (up against something: somewhere else, then)
-}
-
 // Has player p got hotdog i in sight (on screen, near enough, nothing in the way)?
 function watching(p, h, i) {
   const d = Math.hypot(h.x[i] - p.x, h.z[i] - p.z);
@@ -870,7 +795,7 @@ function foeOf(h, i, ctx) {
   let j = -1;
   let near = TURNED.see;
   for (let n = 0; n < h.used; n++) {
-    if (n === i || !h.on[n] || h.side[n] || h.state[n] === CLIMBING || h.kind[n] === DUMMY || h.kind[n] === DRESSED || h.kind[n] === FRANKEN) continue;
+    if (n === i || !h.on[n] || h.side[n] || h.state[n] === CLIMBING || h.kind[n] === DUMMY || h.kind[n] === BIG || h.kind[n] === FRANKEN) continue;
     const d = Math.hypot(h.x[n] - h.x[i], (h.y[n] - h.y[i]) * 2, h.z[n] - h.z[i]);
     if (d < near) [near, j] = [d, n];
   }

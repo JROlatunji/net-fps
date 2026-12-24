@@ -20,8 +20,8 @@
 
 import { BOTTLE, CORK_GUN, POP, specialStats } from './combat.js';
 import { sideOf } from './level2.js';
-import { wardGoal, wardPrey } from './ward.js';
-import { BOSS, CLIMBING, DRESSED, FRANKEN, MASS, PACKED, POISONED, SHIELD, STAGGERED, WINDING } from './horde.js';
+import { wardGoal } from './ward.js';
+import { BOSS, BIG, CLIMBING, FRANKEN, MASS, PACKED, POISONED, SHIELD, STAGGERED, WINDING } from './horde.js';
 import { BOTTLES, CORNERS, PICKUPS, cartSteer } from './level1.js';
 import { nextStep } from './nav.js';
 import { clearLine } from './geo.js';
@@ -557,23 +557,22 @@ export class BotTeam {
       if (!world.players.has(b.id)) continue;
       b.brain.lead = lead;
       const noPush = LEAVE_CART.has(b.char) && someoneElse;
-      // level 2 (ward.js): each has their own way in and their own ones to find, and nobody follows
-      // anybody through the glass. They only see what's on their side, and leave the wrong guests alone.
+      // level 2 (ward.js): each has their own way in and their own job, and nobody follows
+      // anybody through the glass. They only see what's on their side.
       const p = world.players.get(b.id);
       let [dd, dogs] = [d, horde];
       if (d.st === 'ward' || (d.st === 'lab' && world.dir.unlocked && people.some((o) => o.side !== undefined))) {
         dd = { ...d, goal: wardGoal(world, p, people) ?? d.goal };
         b.brain.lead = null;
-        const prey = wardPrey(world, p);
         if (d.st === 'ward') {
           dogs = [];
           for (let n = 0; n < horde.length; n += PACKED) {
-            if (sideOf(horde[n + 2] / 100) !== p.side || (horde[n + 1] === DRESSED && horde[n] !== prey)) continue;
+            if (sideOf(horde[n + 2] / 100) !== p.side || horde[n + 1] === BIG) continue; // (no use hitting that)
             for (let k = 0; k < PACKED; k++) dogs.push(horde[n + k]);
           }
         }
       }
-      const input = b.brain.input({ me: view[b.id], c: view[`c:${b.id}`], horde: dogs, d: dd, id: b.id, team, noPush, hunt: d.st === 'ward' && Boolean(wardPrey(world, p)) }, dt);
+      const input = b.brain.input({ me: view[b.id], c: view[`c:${b.id}`], horde: dogs, d: dd, id: b.id, team, noPush, hunt: d.st === 'ward' }, dt);
       applyInput(world, b.id, parseInput(input));
     }
   }

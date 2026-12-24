@@ -99,7 +99,9 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   ward4: ['Grace', 'Did we invite him?', 'calm'],
   ward5: ['Jamal', 'No.'],
   ward7: ['Dr Quench', 'Go on in, then. Everybody’s here. I had to make them all myself.', 'ecstatic'], // and the inner doors open
-  ward6: ['Grace', 'You can see who they need to kill. Tell them what it’s wearing!', 'determined'], // the trick
+  ward6: ['Grace', 'You can’t hurt the big one! Lead it onto the yellow grid, and the other team can fry it. Their button’s on your side!', 'determined'], // the trick
+  zap1: ['Grace', 'It’s on their grid! Hit the button!', 'panicked'], // (only the side with the button hears it)
+  zap2: ['Grace', 'It’s still after you! Run across the yellow grid!', 'determined'], // (only the side it's on)
   // Canal St
   canal1: ['Grace', 'Push the cake along Canal Street. Watch the market roof.', 'determined'],
   roof1: ['Grace', 'What was that noise?! A giant on the market roof. Take him down!', 'shocked'],
@@ -141,15 +143,6 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   horde1: ['Grace', 'There’s a horde heading your way! Keep them off the cake!', 'panicked'],
   hordeRun: ['Grace', 'There’s a horde heading your way! Get to the red door!', 'panicked'],
 };
-
-// Quarantine, when nobody's shouted one in a while (or there's nobody to): who your side's after, by
-// what it's wearing (level2.js FITS). Only that side hears it.
-const WORN = { 1: 'top hat', 2: 'veil', 4: 'flowers', 8: 'party hat', 16: 'bow tie', 32: 'balloons' };
-for (const a of [1, 2, 4, 8]) {
-  LINES['fit' + a] = ['Grace', `The one with the ${WORN[a]}! Get it!`, 'determined'];
-  for (const b of [16, 32]) LINES['fit' + (a + b)] = ['Grace', `The ${WORN[a]} and the ${WORN[b]}! Get that one!`, 'determined'];
-}
-for (const b of [16, 32]) LINES['fit' + b] = ['Grace', `The one with the ${WORN[b]}! Get it!`, 'determined'];
 
 // About how long she takes over a line (s): her high-stress voice is slower
 export const lineTime = (id) => {

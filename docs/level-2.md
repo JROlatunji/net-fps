@@ -113,46 +113,25 @@ You come out of the subway in front of the wrecked building, with the rocket sta
 
 ### 1. Quarantine
 
-**The trick: shout who to kill.** There's a glass wall between the two teams. A screen on your side shows three of Dr Quench's dressed-up guests, but they're in the *other* team's ward. Tell them what to look for, and listen for yours.
+**The trick: your button fires the trap on *their* side.** Built, and at `?level=2&cp=11`.
 
-| | |
-|---|---|
-| **How it goes** | You're fighting the whole time. You hear "Top hat!", cut your way through its pack and kill it, then shout one back. When both teams have got their three, new faces come up. After three goes, both doors open |
-| **Get it wrong** | Nothing but wasted time: it gets back up a few seconds later. (Four more plain ones came until Jamal played it, and it snowballed) |
-| **On screen** | `Shout who to kill` |
-| **Grace** | “You can see who they need to kill. Tell them what it's wearing.” |
+1. A glass wall runs between the two teams. Each ward has a yellow grid in the floor, by the glass.
+2. **A big one** (Codex's Breakthrough) comes after whoever's nearest. Nothing you do hurts it.
+3. **Lead it onto your grid.** The horde comes too.
+4. **The other team hits their button,** straight across from your grid. The big one bursts, and takes everything round it with it.
+5. Three each, and the far doors open. A screen over each grid shows how many are left.
 
-![What you're doing](images/level-2/quarantine/4-what-you-do.png)
+All the while the Interns come in waves. **Swinging at anything is never wrong.**
 
-**The plain ones are the fight.** They never stop coming, and there's never a wrong time to swing.
+- The grid takes 5 s to charge again: dark while it does, yellow when it's ready.
+- The button flashes when there's a big one to fry. It does nothing if their grid's empty.
+- Stand on the grid when it goes off and you're thrown in the air, and singed.
+- If nobody's standing on the other side (you're alone), it goes off by itself.
+- If you all go down, what's burst stays burst.
 
-**The dressed-up ones are the targets.** They never attack, even if you hit them. They walk around the ward the whole time, each in the middle of a swarming pack.
+**This replaced "shout who to kill"** (dressed-up guests, and screens showing which ones the other team had to kill). The Groom played that twice: first it was "almost impossible", then nothing attacked, and he said the design didn't work. It punished the thing the game's about, swinging at everything. Don't bring it back. About half the Interns still wear the hats, for looks.
 
-![They never stand still](images/level-2/quarantine/5-always-moving.png)
-
-- **Only a couple come for each of you at once,** and they're slower than you walk. The rest keep swarming round their pack, even if you clip one.
-- **Plain ones die in one hit.**
-- **The packs are random.** They swirl round, change size, split up and mix. Come near one and some of them peel off and go for you.
-- **The gaps fill up again** from the cages, so getting halfway in and stopping gets you nowhere.
-- 🔸 **They walk slower than you run.** You can always catch one; the pack's what slows you down.
-- **You can only hurt the one you're looking right at.** Stray swings, shoves and blasts go past the others.
-
-**The room**
-
-![Floor plan](images/level-2/quarantine/1-floor-plan.png)
-
-🔸 Two mirrored wards, about 14 × 33 m each. Each team's screen hangs on its own side of the glass, so reading it means facing the people you're shouting to. The other side only sees the back of it.
-
-**Three goes**
-
-![Three goes, each one harder](images/level-2/quarantine/3-three-goes.png)
-
-- **The clothes** have to be easy to tell apart across a room, in the dark, by outline and not by colour: top hat, long veil, giant bow tie, flower crown, party hat, bunch of balloons.
-- **Only one in the ward matches each face,** so a shout is never unclear.
-- **Finished first?** The plain ones keep coming, and you can keep shouting for the others.
-- **Nobody talking?** If one's been up for 15 seconds, Grace says it, and only the team that needs it hears her. With nobody in the other ward she does all of it, straight away.
-- **One team's down?** If everyone's down, you start the same go again, not the room. Anyone who's down gets up at their own front door after 15 seconds, as long as anybody's still up.
-- **Not settled: is everyone in the same room on the night?** Then they could look at each other's screens. 🔸 If so, give each player only part of the list.
+**The decorations** are in `js/wedding.js`. Dr Quench made them all himself out of what was in the lab: bedsheet banners with him and the bride on them, "BRIDE'S SIDE" and "GROOM'S SIDE" over the doors, half-burst balloons, paper hearts, bows on office chairs and cages, dead flowers in beakers, and a table with an empty guest book and one present.
 
 ### 2. The chemistry lab
 
@@ -261,7 +240,7 @@ Then lift-off, Dr Quench's last line, black, and **the scorecard**. 🔸 It coul
 | | What it is | Built from |
 |---|---|---|
 | **The Intern** | What's left of a lab assistant. Six arms, and a head split open like a flower | Frank |
-| **Test subject** | An Intern that Dr Quench has dressed for the wedding. Never attacks | Frank, with a hat |
+| **Dressed Intern** | An Intern in something from the wedding. Only looks different | Frank, with a hat |
 | **The Breakthrough** | A swollen man with hands pushing out from inside his skin. Bursts | Sauerkraut Bomber |
 | **The Control Group** | Fifty lab rats fused into one running ball. Leaps on you | Wiener Dog |
 | **Peer Review** | Tall, still, covered in eyes. Takes anyone who's alone | Burnt Frank, but it's light that stops it, not looking at it |
@@ -286,7 +265,6 @@ Then lift-off, Dr Quench's last line, black, and **the scorecard**. 🔸 It coul
 | **Fewer than 4** | Bots make it up to four. 🔸 They need to know how to call out, catch, lie down and find a partner, which is real work |
 | **No microphone** | Grace reads out the screen after 15 seconds. Everything else works without talking |
 | **On a phone** | Every trick is walking somewhere or pressing Use |
-| **On the TV** | It shows both sides of the glass in Quarantine, so it'd give the answers away. 🔸 The TV should leave the screens blank |
 | **Somebody drops out** | Tables, partners and teams get worked out again on the spot |
 
 ---
@@ -300,7 +278,7 @@ Then lift-off, Dr Quench's last line, black, and **the scorecard**. 🔸 It coul
 
 ### Order
 1. **The chemistry lab, in plain grey boxes.** The last run depends on passing being fun, so find that out first.
-2. **Quarantine,** in grey, with real people. It only works if shouting's fun.
+2. **Quarantine,** in grey, with real people. It only works if frying each other's monsters is fun.
 3. The operating theatre, then the high voltage lab.
 4. The bride and the run.
 5. **Only then** the looks, the voices and the sound.
@@ -311,7 +289,7 @@ If a grey room isn't fun, change the trick before anybody draws anything.
 
 | Room | It works if |
 |---|---|
-| **Quarantine** | People are shouting without being told to |
+| **Quarantine** | People are yelling “NOW!” without being told to |
 | **The chemistry lab** | At least half the team has held a flask by the end |
 | **The operating theatre** | People lie down, and somebody complains about it |
 | **The high voltage lab** | Nobody wants to be the one left alone |
@@ -330,7 +308,7 @@ Dr Quench needs a voice: an older man, close to tears. Until he has one, he's su
 ## Still to decide
 
 1. **Is passing fun?** Biggest risk, first test.
-2. **Can Quarantine be heard** over a loud room with 16 people in it?
+2. **Is it clear whose button does what** in Quarantine, the first time you play it?
 3. **Will people lie down** when they'd rather be fighting? Different names each time should help.
 4. **How long is too long?** 12 minutes is 🔸. If it drags, each room does two goes instead of three.
 5. **Did Dr Quench cause level 1?** An idea that's never been settled: the crate at the hotdog cart was his wedding present.

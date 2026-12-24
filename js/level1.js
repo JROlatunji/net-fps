@@ -973,7 +973,7 @@ export const STAGES = {
 };
 // level 2 (level2.js): its own map
 STAGES.lab = { objective: 'Get the magnet', bounds: [-12, 30, -41, 8], section: 6 };
-STAGES.ward = { objective: 'Shout who to kill', bounds: [-3, 29, -86, -37], section: 6 };
+STAGES.ward = { objective: 'Lead the big one onto the grid', bounds: [-3, 29, -86, -37], section: 6 };
 export const STAGE_ORDER = ['start', 'walkup', 'intro', 'block', 'franken', 'leave', 'demo', 'breaker', 'regroup', 'canal', 'subway', 'hold', 'train', 'ferry', 'island', 'boss', 'done'];
 export const SECTION_NAMES = ['Moving day', 'The block', 'Canal Street', 'Canal St subway', 'Staten Island Ferry', 'Liberty Island', '']; // (the lab's: nothing to say that the objective doesn't)
 

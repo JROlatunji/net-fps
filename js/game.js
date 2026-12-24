@@ -27,11 +27,11 @@ import { PLAYER, STEP_DT, localSession } from './sim.js';
 import { CITY, CORNERS, FRANKEN_START, GATE_NAMES, GROUNDS, MAP, METRO, PLAYER_START, ROOMS, ROUTES, SECTION_NAMES, STAGES, metroSpot, setMap } from './level1.js';
 import { ALT_NAMES, TEST as LOADOUT } from './loadout.js';
 import {
-  BRUISER, BURNT, CHASING, CLIMBING, DRESSED, DUMMY, FRANK, FRANKEN, FROZEN, HOLDING, KINDS, LEAPING, MASS, PACKED, POISONED, RECOVERING, SHAMBLING, STAGGERED, STILL, WINDING, createHorde, kindsNow, spawnHotdog,
+  BRUISER, BURNT, CHASING, CLIMBING, DUMMY, FRANK, FRANKEN, FROZEN, HOLDING, INTERN, KINDS, LEAPING, MASS, PACKED, POISONED, RECOVERING, SHAMBLING, STAGGERED, STILL, WINDING, createHorde, kindsNow, spawnHotdog,
 } from './horde.js';
 import { clearLine, gateOn, setGates, rayWall, rollTo, snug } from './geo.js';
 import { Scenery } from './scenery.js';
-import { LAB, CAR as LAB_CAR, sideOf } from './level2.js';
+import { BUTTONS, GLASS, LAB, CAR as LAB_CAR, sideOf } from './level2.js';
 import { Lab } from './lab.js';
 import { DEATH, EMERGE } from './director.js';
 import { LINES, START2 } from './grace.js';
@@ -77,7 +77,7 @@ const DOG_MODELS = {
   11: { id: 'frank', burnt: true }, // (a Frank left on the grill: BURNT)
   13: { id: 'franken' },
   14: { id: 'intern' },
-  15: { id: 'intern' }, // (and what it's wearing: lab.js)
+  15: { id: 'breakthrough' },
 };
 // The Wedding Roster hotdogs (cast.js, Dec 19). For each: its clips (walk,
 // attack, and a wind-up, a hold or an event's clip where it has one), where
@@ -92,6 +92,8 @@ const CAST_DOGS = {
   frank: { walk: 'Walk', attack: 'Claw', hands: ['Hand.L', 'Hand.R'], feet: FEET },
   // (level 2's Intern: runs when it's after you, and falls down dead)
   intern: { walk: 'Walk', sprint: 'Run', attack: 'Claw', hands: ['HighHand.L', 'HighHand.R'], death: 'Death', flinch: 'Hit', feet: FEET },
+  // (level 2's big one, bigger than Codex made it: it swells up, and lets you have it)
+  breakthrough: { walk: 'Walk', attack: 'Swell', hit: 1.1, windup: 0.9, death: 'Burst', feet: FEET, height: 2.9 },
   bruiser: { walk: 'Walk', attack: 'OverheadSlam', hit: 1.0, feet: FEET },
   corndog: { walk: 'Walk', attack: 'Thrust', hit: 0.5, clang: 'Block', feet: FEET },
   // winds up with its Windup loop; once it has someone, the CastReel from the
@@ -718,7 +720,7 @@ export class Game {
   drawHorde(dt) {
     const counts = new Array(DOG_KINDS).fill(0);
     this.eyesOf = []; // (whose eyes glow: drawEyes)
-    this.guests = []; // (Dr Quench's dressed-up ones: lab.js)
+    this.guests = []; // (level 2's Interns, some dressed up: lab.js)
     const t = Math.floor(this.time * ANIM_FPS) / ANIM_FPS; // stiff PS1 animation steps
     let shadows = 0;
     for (const [id, d] of this.dogs) {
@@ -972,7 +974,7 @@ export class Game {
     if (d.kind === FRANKEN && kind.cast.clips.rear) return this.drawMass(kind, i, d, dt, t);
     const fierce = MAP.seed && (d.kind === FRANK || d.kind === BURNT);
     if (fierce) this.eyesOf.push([kind, i, d]);
-    if (d.kind === DRESSED) this.guests.push([kind.cast.crowd, i, id]);
+    if (d.kind === INTERN) this.guests.push([kind.cast.crowd, i, id]);
     const c = kind.cast;
     const s = c.spec;
     const st = d.state;
@@ -2892,9 +2894,19 @@ export class Game {
           this.stage = e.stage;
           this.sec = e.sec;
           break;
-        case 'wrongone':
-          this.hud.alert('Wrong one', 2);
-          this.shake = Math.max(this.shake, 0.12);
+        // level 2's steriliser (ward.js)
+        case 'shrug':
+          this.burstChunks(e.x, e.y, e.z, 0, 0, 1, 1);
+          break;
+        case 'zap':
+          this.scenery.zap?.(e.side, this.time);
+          this.flashAt(e.x, e.y + 1.5, e.z, 0xcfefff, 90, 0.4);
+          if (Math.hypot(e.x - this.pos.x, e.z - this.pos.z) < 14) this.shake = Math.max(this.shake, 0.2);
+          break;
+        case 'bigburst':
+          for (let n = 0; n < 5; n++) this.burstChunks(e.x + Math.sin(n * 1.3), e.y + 0.8 + n * 0.35, e.z + Math.cos(n * 1.3), 0, 0, 14, 7);
+          this.splash(e.x, e.z, 2.2, 40, 6, this.acidFrom);
+          this.shake = Math.max(this.shake, 0.35);
           break;
         case 'checkpoint':
           this.hud.alert('Checkpoint', 2);
@@ -3343,6 +3355,11 @@ export class Game {
     this.groomUse = !d.explore && !!c.role && !c.down && !!prompt;
     if (!c.role && this.touch && prompt) prompt = prompt.replace(/\bE\b/g, 'Use');
     if (c.role && prompt) prompt = prompt.replace(/\bE\b/g, 'Attack');
+    // level 2: at the button, with a big one on the other side's grid
+    if (d.q && !d.q.o && !prompt) {
+      const s = this.pos.x < GLASS ? 0 : 1;
+      if (d.q.c[1 - s] === 1 && d.q.on[1 - s] && Math.hypot(BUTTONS[s].x - this.pos.x, BUTTONS[s].z - this.pos.z) < 2.1) prompt = 'Attack • the button';
+    }
     this.hud.prompt(c.down ? null : prompt);
   }
 

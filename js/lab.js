@@ -6,8 +6,9 @@
 // It stands in for Scenery (scenery.js) while the map's the lab, so it has the
 // same few things game.js asks one for. Everything still is merged per
 // material; what moves (the rain, sea, fire, steam and clouds) is a few meshes.
-// Through its doors is Quarantine: two wards with glass between them, the
-// screens, and what his guests are wearing (Codex's models, models/level-2).
+// Through its doors is Quarantine: two wards with glass between them, a grid
+// and a button in each (ward.js), what some of the Interns are wearing (Codex's
+// models, models/level-2), and Dr Quench's wedding decorations everywhere (wedding.js).
 // Dr Quench, up in his window, is a white blob for now (the Groom's word).
 
 import * as THREE from 'three';
@@ -15,9 +16,10 @@ import { pixelTexture } from './ps1.js';
 import { merge, worldBox } from './scenery.js';
 import { castModel } from './cast.js';
 import { LINES, lineTime } from './grace.js';
+import { decorate } from './wedding.js';
 import {
-  BEDS, CAGE, CAGES, CAR, DECKS, DOOR, DOORS, EXIT, FRONT, GLASS, HOLE, LABS, MEET, PASSAGE, PHONE, RAILS, ROCKET, RUBBLE, SCREENS, SEA, STAIRS,
-  TERRACE, UP, WARD, WINDOW,
+  BEDS, BUTTONS, CAGE, CAGES, CAR, DECKS, DOOR, DOORS, EXIT, FRONT, GLASS, GRID, GRIDS, HOLE, LABS, MEET, PASSAGE, PHONE, QUARANTINE, RAILS, ROCKET, RUBBLE, SCREENS, SEA, STAIRS,
+  TERRACE, UP, WARD, WINDOW, bedZ, fitOf,
 } from './level2.js';
 
 export const LAB_AIR = [0x28323f, 14, 210]; // the storm: [colour, near, far]
@@ -177,7 +179,7 @@ const TEX = {
 };
 const texture = (name) => pixelTexture(TEX[name][0], TEX[name][1], true);
 // one picture, any shape, with nothing behind it (alpha)
-function picture(w, h, draw) {
+export function picture(w, h, draw) {
   const c = Object.assign(document.createElement('canvas'), { width: w, height: h });
   draw(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c);
@@ -188,7 +190,7 @@ function picture(w, h, draw) {
 }
 
 // How much bigger than Codex made them each thing is drawn
-const BIG = { 1: 1.35, 2: 1.15, 4: 2.1, 8: 1.35, 16: 2.3, 32: 1.1 };
+const WORN = { 1: 1.35, 2: 1.15, 4: 2.1, 8: 1.35, 16: 2.3, 32: 1.1 };
 // Dr Quench's faces (images/quench), and on each: his eyes (x, x, y) and his mouth (x, y)
 const QUENCH = {
   lonely: [60, 77, 43, 68, 62], laughing: [69, 84, 41, 73, 59], furious: [66, 82, 43, 72, 61], sinister: [63, 79, 45, 69, 62],
@@ -197,85 +199,10 @@ const QUENCH = {
 };
 const IDLE = ['despair', 'lonely', 'exhausted', 'sorry', 'despair', 'pleading']; // nobody's doing anything to him
 const HEARS = { lab1: 'lonely', ward2: 'betrayed', ward3: 'betrayed', ward4: 'pleading', ward5: 'despair' }; // the others talking about him
-const TAKES = { crossed: 'panicked', wrongone: 'furious', down: 'laughing', wipe: 'ecstatic', faces: 'sinister', labdoor: 'dreaming' };
+const TAKES = { bigburst: 'panicked', down: 'laughing', wipe: 'ecstatic', bigone: 'sinister', labdoor: 'dreaming' };
 const _bone = new THREE.Matrix4();
 const _bind = new THREE.Matrix4();
 const _big = new THREE.Vector3();
-
-// One of his guests, drawn on a screen: x its middle, in what it's wearing (bold,
-// and by outline: they have to be told apart from right across a ward)
-function face(g, x, fit, got) {
-  const R = (c, ...r) => {
-    g.fillStyle = c;
-    g.fillRect(...r.map(Math.round));
-  };
-  const poly = (c, ...p) => {
-    g.fillStyle = c;
-    g.beginPath();
-    for (let k = 0; k < p.length; k += 2) g.lineTo(p[k], p[k + 1]);
-    g.fill();
-  };
-  R(got ? '#0d2a1c' : '#12332c', x - 39, 5, 78, 90);
-  if (fit & 2) poly('#f4f6f2', x, 22, x + 15, 28, x + 31, 92, x - 31, 92, x - 15, 28); // the veil, down its back
-  // its coat, its six arms, and its head split open round one eye
-  for (const [a, b] of [[60, 74], [68, 86], [76, 95]]) for (const s of [-1, 1]) poly('#8f8076', x + s * 9, a, x + s * 30, b, x + s * 30, b + 5, x + s * 9, a + 6);
-  poly('#c4c8c0', x - 13, 57, x + 13, 57, x + 17, 95, x - 17, 95);
-  poly('#a39086', x - 4, 58, x - 15, 30, x - 6, 25, x, 40);
-  poly('#a39086', x + 4, 58, x + 15, 30, x + 6, 25, x, 40);
-  poly('#3a1518', x, 55, x - 7, 33, x + 7, 33);
-  R('#e8d862', x - 4, 38, 8, 8);
-  R('#0a0a0a', x - 4, 41, 8, 2);
-  if (fit & 2) poly('#f4f6f2', x - 16, 31, x, 19, x + 16, 31, x + 12, 34, x, 26, x - 12, 34);
-  if (fit & 1) {
-    R('#0a0a0c', x - 22, 23, 44, 6);
-    R('#0a0a0c', x - 13, 6, 26, 18);
-    R('#c03a34', x - 13, 19, 26, 4);
-    R('#6c7278', x - 13, 6, 26, 1);
-  }
-  if (fit & 4) for (const [a, b] of [[-18, 30], [-10, 23], [0, 20], [10, 23], [18, 30]]) {
-    R('#ff9ec0', x + a - 6, b - 5, 12, 10);
-    R('#ffffff', x + a - 4, b - 7, 8, 14);
-    R('#ffd23a', x + a - 2, b - 2, 4, 4);
-  }
-  if (fit & 8) {
-    poly('#ffcf30', x, 3, x + 14, 30, x - 14, 30);
-    poly('#e8443a', x - 5, 13, x + 5, 13, x + 8, 19, x - 8, 19);
-    R('#3aa6e8', x - 12, 25, 24, 4);
-    R('#ffffff', x - 3, 2, 6, 5);
-  }
-  if (fit & 16) {
-    poly('#ff2f2f', x, 64, x - 25, 52, x - 25, 77);
-    poly('#ff2f2f', x, 64, x + 25, 52, x + 25, 77);
-    R('#8c1212', x - 4, 59, 8, 10);
-  }
-  if (fit & 32) {
-    g.strokeStyle = '#d6dcdc';
-    for (const [a, b] of [[23, 24], [33, 14], [30, 34]]) {
-      g.beginPath();
-      g.moveTo(x + 27, 78);
-      g.lineTo(x + a, b);
-      g.stroke();
-    }
-    for (const [a, b, c] of [[22, 25, '#a9d8f4'], [32, 36, '#c9d2da'], [31, 14, '#dfe9f2']]) {
-      g.fillStyle = c;
-      g.beginPath();
-      g.ellipse(x + a - 1, b, 9, 11, 0, 0, 7);
-      g.fill();
-      R('#ffffff', x + a - 5, b - 6, 3, 4);
-    }
-  }
-  if (got) {
-    g.strokeStyle = '#46ff7e';
-    g.lineWidth = 9;
-    g.beginPath();
-    g.moveTo(x - 31, 14);
-    g.lineTo(x + 31, 86);
-    g.moveTo(x + 31, 14);
-    g.lineTo(x - 31, 86);
-    g.stroke();
-    g.lineWidth = 1;
-  }
-}
 
 export class Lab {
   constructor(game) {
@@ -299,9 +226,10 @@ export class Lab {
     this.buildRocks();
     this.buildRocket();
     this.buildWards();
+    decorate(this);
     this.finish();
     this.buildDoors();
-    this.buildScreens();
+    this.buildTraps();
     this.buildFits();
     this.buildSea();
     this.buildSky();
@@ -661,7 +589,7 @@ export class Lab {
         g.fillText('RESEARCH INSTITUTE', 256 + dx, 116 + dy, 500);
       }
     });
-    this.sheet(9.6, 2.4, name, 14.9, UP + 5.4, F + 0.05, 0, { emissive: 0x3a3f42, emissiveMap: name });
+    this.sheet(9.6, 2.4, name, 14.9, UP + 5.72, F + 0.05, 0, { emissive: 0x3a3f42, emissiveMap: name });
     // claw marks
     const claws = picture(64, 64, (g) => {
       for (const [x, l] of [[8, 38], [20, 54], [33, 58], [46, 44]]) for (let k = 0; k < l; k++) {
@@ -1114,9 +1042,9 @@ export class Lab {
       // beds on their sides, with straps hanging off them
       for (const [bx, bz, w, l] of BEDS) {
         const c = s ? B[1] - bx : A[0] + bx;
-        this.block(c - w / 2, c + w / 2, y0 + 0.28, y0 + 0.95, bz - l / 2 + 0.1, bz + l / 2 - 0.1, '#8d9a90');
-        this.block(c - w / 2 - 0.02, c + w / 2 + 0.02, y0 + 0.62, y0 + 0.72, bz - l / 2 + 0.06, bz + l / 2 - 0.06, '#4d3626');
-        for (const ex of [-1, 1]) for (const ez of [-1, 1]) this.bar(V(c + ex * (w / 2 - 0.1), y0, bz + ez * (l / 2 - 0.12)), V(c + ex * (w / 2 - 0.1), y0 + 0.95, bz + ez * (l / 2 - 0.12)), 0.03, '#a9b0ad');
+        this.block(c - w / 2, c + w / 2, y0 + 0.28, y0 + 0.95, bedZ(s, bz) - l / 2 + 0.1, bedZ(s, bz) + l / 2 - 0.1, '#8d9a90');
+        this.block(c - w / 2 - 0.02, c + w / 2 + 0.02, y0 + 0.62, y0 + 0.72, bedZ(s, bz) - l / 2 + 0.06, bedZ(s, bz) + l / 2 - 0.06, '#4d3626');
+        for (const ex of [-1, 1]) for (const ez of [-1, 1]) this.bar(V(c + ex * (w / 2 - 0.1), y0, bedZ(s, bz) + ez * (l / 2 - 0.12)), V(c + ex * (w / 2 - 0.1), y0 + 0.95, bedZ(s, bz) + ez * (l / 2 - 0.12)), 0.03, '#a9b0ad');
       }
       // strip lights, some hanging by a wire; pipes; and loose cable
       const cx = (W.x[s][0] + W.x[s][1]) / 2;
@@ -1127,17 +1055,6 @@ export class Lab {
         if (hang) this.bar(V(cx + d * (k % 2 ? 1.6 : -1) - 0.9, y1, z), V(cx + d * (k % 2 ? 1.6 : -1) - 0.8, y1 - 0.75, z), 0.02, '#222');
       });
       for (const [o, h, c] of [[0.35, 0.3, '#5a4c40'], [0.75, 0.24, '#3f5a52'], [1.05, 0.2, '#5a4c40']]) this.bar(V(out + d * o, y1 - h, W.z0), V(out + d * o, y1 - h, W.z1), 0.11, c);
-      // and the wedding: paper bells and streamers, hung up by somebody on their own
-      for (let k = 0; k < 5; k++) {
-        const [z0, z1] = [W.z1 - 3 - k * 6.2, W.z1 - 8 - k * 6.2];
-        const pts = Array.from({ length: 9 }, (_, n) => {
-          const t = n / 8;
-          return V(out + d * (3.4 + 7.4 * (k % 2 ? 1 - t : t)), y1 - 0.25 - 1.0 * Math.sin(t * Math.PI) - (k === 3 ? 0.9 * t : 0), z0 + (z1 - z0) * t);
-        });
-        for (let n = 0; n < 8; n++) this.bar(pts[n], pts[n + 1], 0.03, k % 2 ? '#c9b6bc' : '#d5d6d0');
-        const m = pts[4];
-        for (const e of [-0.17, 0.17]) this.paint(new THREE.CylinderGeometry(0.06, 0.24, 0.36, 7).rotateZ(e * 1.6).translate(m.x + e * 1.3, m.y - 0.25, m.z), '#dcdcd4');
-      }
       // his speakerphone, by the way in
       const px = DOORS[s] + d * (half + 0.5);
       this.block(px - 0.24, px + 0.24, y0 + 1.25, y0 + 1.95, W.z1 - 0.13, W.z1, '#8a8f90');
@@ -1175,24 +1092,141 @@ export class Lab {
     });
   }
 
-  // The screens on the glass: each team's shows who the OTHER ward has to kill
-  // (so it's that team's to shout), with the ones they've got crossed off
-  buildScreens() {
-    this.screens = [0, 1].map((s) => {
-      const c = Object.assign(document.createElement('canvas'), { width: 256, height: 100 });
+  // The steriliser (ward.js): each ward's grid, the coil over it, the button that fires the OTHER one, and
+  // over each grid how many big ones there are to go
+  buildTraps() {
+    const basic = (color) => new THREE.MeshBasicMaterial({ color, fog: false });
+    const stripes = pixelTexture(32, (g) => {
+      for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+        g.fillStyle = (x + y) % 32 < 16 ? '#e0ae1c' : '#15181a';
+        g.fillRect(x, y, 1, 1);
+      }
+    }, true);
+    const hazard = this.game.lambert({ map: stripes });
+    const dark = this.game.lambert({ color: 0x0c1011 });
+    const steel = this.mat('steel');
+    const slab = (mat, x0, x1, y0, y1, z0, z1, s = 0.8) => this.add(worldBox({ x: x0, y: y0, z: z0 }, { x: x1, y: y1, z: z1 }, s), mat);
+    this.traps = GRIDS.map((g, s) => {
+      const R = GRID;
+      slab(dark, g.x - R, g.x + R, UP, UP + 0.012, g.z - R, g.z + R);
+      for (const e of [-1, 1]) {
+        slab(hazard, g.x - R - 0.2, g.x + R + 0.2, UP, UP + 0.03, g.z + e * (R + 0.1) - 0.1, g.z + e * (R + 0.1) + 0.1);
+        slab(hazard, g.x + e * (R + 0.1) - 0.1, g.x + e * (R + 0.1) + 0.1, UP, UP + 0.03, g.z - R, g.z + R);
+      }
+      const glow = basic(0xffc23a);
+      const bars = [];
+      for (let k = 0; k < 9; k++) bars.push(worldBox({ x: g.x - R + 0.15, y: UP + 0.012, z: g.z - R + 0.28 + k * 0.6 - 0.07 }, { x: g.x + R - 0.15, y: UP + 0.035, z: g.z - R + 0.28 + k * 0.6 + 0.07 }, 1));
+      this.add(merge(bars), glow);
+      // the coil
+      const top = WARD.top;
+      for (const [r, y] of [[1.5, 0.5], [1.15, 0.8], [0.8, 1.1]]) this.add(new THREE.TorusGeometry(r, 0.09, 5, 14).rotateX(Math.PI / 2), glow, g.x, top - y, g.z);
+      this.add(new THREE.CylinderGeometry(0.2, 0.3, 1.3, 7), steel, g.x, top - 0.65, g.z);
+      // lightning, for when it goes off
+      const bolt = basic(0xeafcff);
+      const bolts = new THREE.Group();
+      for (let k = 0; k < 9; k++) {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(0.09, 1, 0.09), bolt);
+        bolts.add(m);
+      }
+      bolts.visible = false;
+      this.root.add(bolts);
+      // the button for it, through the glass
+      const b = BUTTONS[1 - s];
+      const o = s ? -1 : 1; // (which way it faces)
+      const face = GLASS + o * 0.6;
+      slab(hazard, Math.min(GLASS + o * 0.15, face), Math.max(GLASS + o * 0.15, face), UP, UP + 1.15, b.z - 0.55, b.z + 0.55, 1.1);
+      this.add(new THREE.CylinderGeometry(0.4, 0.42, 0.1, 12).rotateZ(Math.PI / 2), steel, face + o * 0.03, UP + 0.72, b.z);
+      const red = basic(0xff2a1c);
+      const cap = this.add(new THREE.CylinderGeometry(0.29, 0.31, 0.2, 12).rotateZ(Math.PI / 2), red, face + o * 0.13, UP + 0.72, b.z);
+      const lamp = this.add(new THREE.CylinderGeometry(0.13, 0.17, 0.3, 8), red, GLASS + o * 0.38, UP + 1.3, b.z);
+      // and how many to go
+      const c = Object.assign(document.createElement('canvas'), { width: 192, height: 72 });
       const t = new THREE.CanvasTexture(c);
       t.colorSpace = THREE.SRGBColorSpace;
       t.magFilter = t.minFilter = THREE.NearestFilter;
       t.generateMipmaps = false;
-      const mat = new THREE.MeshBasicMaterial({ map: t, fog: false });
-      const out = s ? 1 : -1;
-      for (const z of SCREENS.z) {
-        const m = this.add(new THREE.PlaneGeometry(SCREENS.w, SCREENS.h, 4, 2), mat, GLASS + out * 0.42, SCREENS.y + SCREENS.h / 2, z);
-        m.rotation.y = (out * Math.PI) / 2;
-        const back = this.add(new THREE.BoxGeometry(0.2, SCREENS.h + 0.3, SCREENS.w + 0.3), this.game.lambert({ color: 0x22282a }), GLASS + out * 0.3, SCREENS.y + SCREENS.h / 2, z);
-        back.matrixAutoUpdate = true;
+      const x = GLASS - o * 0.42;
+      const screen = this.add(new THREE.PlaneGeometry(SCREENS.w, SCREENS.h, 4, 2), new THREE.MeshBasicMaterial({ map: t, fog: false }), x - o * 0.02, SCREENS.y + SCREENS.h / 2, g.z);
+      screen.rotation.y = (-o * Math.PI) / 2;
+      this.add(new THREE.BoxGeometry(0.2, SCREENS.h + 0.3, SCREENS.w + 0.3), this.game.lambert({ color: 0x22282a }), GLASS - o * 0.3, SCREENS.y + SCREENS.h / 2, g.z);
+      return { g, glow, bolts, red, cap, capX: cap.position.x, o, lamp, c, t, was: null, zap: -9 };
+    });
+  }
+  zap(s, time) {
+    this.traps[s].zap = time;
+  }
+  drawTraps(q, time) {
+    this.traps.forEach((o, s) => {
+      const charge = q && !q.o ? q.c[s] : 0;
+      const on = q?.on[s] && !q.o;
+      const since = time - o.zap;
+      const beat = Math.sin(time * 5) > 0;
+      // the grid: dark while it charges, yellow when it's ready, white about to go
+      if (since < 0.5 || charge > 1) o.glow.color.set(0xffffff);
+      else if (charge >= 1) o.glow.color.set(0xffc23a).multiplyScalar(0.85 + 0.15 * Math.sin(time * 4));
+      else o.glow.color.set(0xffc23a).multiplyScalar(0.06 + 0.3 * charge);
+      // the button: flashing when there's a big one on it to fry
+      const now = charge === 1 && on;
+      o.red.color.set(now ? (Math.sin(time * 20) > 0 ? 0xffffff : 0xff2a1c) : charge === 1 ? (beat ? 0xff3a28 : 0xc01a10) : 0x40100c);
+      o.cap.position.x = o.capX - o.o * (charge > 1 || since < 0.3 ? 0.1 : 0);
+      o.bolts.visible = since < 0.5;
+      if (o.bolts.visible && time > (o.next ?? 0)) {
+        o.next = time + 0.05;
+        const top = WARD.top - 1;
+        o.bolts.children.forEach((m) => {
+          const a = V(o.g.x + (Math.random() - 0.5) * 2, top, o.g.z + (Math.random() - 0.5) * 2);
+          const b = V(o.g.x + (Math.random() - 0.5) * GRID * 2, UP, o.g.z + (Math.random() - 0.5) * GRID * 2);
+          m.position.copy(a).add(b).multiplyScalar(0.5);
+          m.scale.y = a.distanceTo(b);
+          m.quaternion.setFromUnitVectors(V(0, 1, 0), a.sub(b).normalize());
+        });
       }
-      return { c, t, was: null };
+      const key = q ? q.b[s] : -1;
+      if (o.was === key) return;
+      o.was = key;
+      const g = o.c.getContext('2d');
+      g.fillStyle = '#04120f';
+      g.fillRect(0, 0, 192, 72);
+      for (let n = 0; n < QUARANTINE.bursts; n++) {
+        const x = 34 + n * 62;
+        const dead = n < key;
+        // the big one: all belly, and somebody screaming in it
+        const R = (c, ...r) => {
+          g.fillStyle = dead ? '#24382f' : c;
+          g.fillRect(...r);
+        };
+        const O = (c, a, b, w, h) => {
+          g.fillStyle = dead ? '#24382f' : c;
+          g.beginPath();
+          g.ellipse(a, b, w, h, 0, 0, 7);
+          g.fill();
+        };
+        R('#b08a72', x - 11, 54, 7, 14);
+        R('#b08a72', x + 4, 54, 7, 14);
+        O('#b08a72', x - 21, 34, 5, 15);
+        O('#b08a72', x + 21, 34, 5, 15);
+        O('#c9a088', x, 11, 7, 8);
+        O('#d8cf86', x, 38, 20, 20);
+        if (!dead) {
+          O('#2a1c10', x, 47, 6, 7);
+          O('#2a1c10', x - 8, 33, 4, 5);
+          O('#2a1c10', x + 8, 33, 4, 5);
+          R('#1a0f0c', x - 4, 9, 3, 3);
+          R('#1a0f0c', x + 2, 9, 3, 3);
+          continue;
+        }
+        g.strokeStyle = '#46ff7e';
+        g.lineWidth = 7;
+        g.beginPath();
+        g.moveTo(x - 24, 12);
+        g.lineTo(x + 24, 62);
+        g.moveTo(x + 24, 12);
+        g.lineTo(x - 24, 62);
+        g.stroke();
+      }
+      g.fillStyle = 'rgba(0,0,0,0.28)';
+      for (let y = 0; y < 72; y += 4) g.fillRect(0, y, 192, 1);
+      o.t.needsUpdate = true;
     });
   }
   // Dr Quench, crying, on screens everywhere (the Groom, Dec 24; the pictures are cut
@@ -1275,8 +1309,8 @@ export class Lab {
       pt.generateMipmaps = false;
       const m = new THREE.MeshBasicMaterial({ map: pt, fog: false });
       const x = DOORS[s];
-      this.add(new THREE.PlaneGeometry(2.4, 0.6), m, x, UP + DOOR.h + 1.0, F + 0.16);
-      this.add(new THREE.BoxGeometry(2.56, 0.76, 0.14), casing, x, UP + DOOR.h + 1.0, F + 0.07);
+      this.add(new THREE.PlaneGeometry(2.4, 0.6), m, x, UP + DOOR.h + 1.38, F + 0.16);
+      this.add(new THREE.BoxGeometry(2.56, 0.76, 0.14), casing, x, UP + DOOR.h + 1.38, F + 0.07);
       const inner = this.add(new THREE.PlaneGeometry(1.9, 0.475), m, x, UP + 2.8, F - DOOR.deep - 0.3);
       inner.rotation.y = Math.PI;
       return { k, t: pt, was: null };
@@ -1288,7 +1322,7 @@ export class Lab {
   // How he takes it: what he's saying, or what you've just done to one of his guests
   react(e, time) {
     const line = e.k === 'say' ? LINES[e.id] : null;
-    const name = line ? (line[0] === 'Dr Quench' ? line[2] : HEARS[e.id]) : TAKES[e.k];
+    const name = line ? (line[0] === 'Dr Quench' ? line[2] : HEARS[e.id]) : e.k === 'bigburst' && e.n >= QUARANTINE.bursts ? 'furious' : TAKES[e.k];
     if (!name) return;
     this.mood = { name, till: time + (line ? lineTime(e.id) + 0.6 : 2.6) };
   }
@@ -1366,27 +1400,6 @@ export class Lab {
     }
     o.t.needsUpdate = true;
   }
-  drawScreen(o, fits, got, blank, time) {
-    const key = blank ? 'off' + Math.floor(time * 8) : fits.join() + got;
-    if (o.was === key) return;
-    o.was = key;
-    const g = o.c.getContext('2d');
-    g.fillStyle = '#04120f';
-    g.fillRect(0, 0, 256, 100);
-    if (blank) {
-      // (nothing on: snow. The TV's always are, or it'd give the game away)
-      for (let k = 0; k < 420; k++) {
-        const v = 30 + Math.random() * 90;
-        g.fillStyle = `rgb(${v * 0.8},${v},${v * 0.92})`;
-        g.fillRect(Math.random() * 256, Math.random() * 100, 5, 2);
-      }
-    }
-    fits.forEach((fit, n) => blank || face(g, 43 + n * 85, fit, Boolean(got & (1 << n))));
-    g.fillStyle = 'rgba(0,0,0,0.28)';
-    for (let y = 0; y < 100; y += 4) g.fillRect(0, y, 256, 1);
-    o.t.needsUpdate = true;
-  }
-
   // What the dressed-up ones have on: Codex's models, on the Intern's own sockets
   buildFits() {
     this.fits = [[1, 'HeadSocket'], [2, 'HeadSocket'], [4, 'HeadSocket'], [8, 'HeadSocket'], [16, 'NeckSocket'], [32, 'HandSocket']].map(([bit, socket]) => {
@@ -1403,14 +1416,11 @@ export class Lab {
       this.root.add(m);
       return m;
     });
-    this.fitOf = new Map();
   }
-  updateFits(q) {
-    this.fitOf.clear();
-    for (let n = 0; n < (q?.f.length ?? 0); n += 2) this.fitOf.set(q.f[n], q.f[n + 1]);
+  updateFits() {
     for (const m of this.fits) if (m) m.count = 0;
     for (const [crowd, i, id] of this.game.guests ?? []) {
-      const fit = this.fitOf.get(id);
+      const fit = fitOf(id);
       if (!fit) continue;
       const { bones, boneInverses } = crowd.a.skeleton;
       for (const m of this.fits) {
@@ -1420,7 +1430,7 @@ export class Lab {
         // (the joint as it's posed, from the crowd's own numbers)
         _bone.fromArray(crowd.data, (i * crowd.J + j) * 16).multiply(_bind.copy(boneInverses[j]).invert());
         // (bigger than life, so you can tell them apart from across the ward)
-        const k = BIG[m.userData.bit];
+        const k = WORN[m.userData.bit];
         m.setMatrixAt(m.count++, _bone.scale(_big.set(k, k, k)));
       }
     }
@@ -1439,9 +1449,8 @@ export class Lab {
       o.k = Math.max(0, Math.min(1, o.k + (gateOn(o.gate) ? -dt : dt) * 1.8));
       o.g.position.x = o.from + (o.to - o.from) * o.k * o.k * (3 - 2 * o.k);
     }
-    const q = d.q;
-    [0, 1].forEach((s) => this.drawScreen(this.screens[s], q?.w[1 - s] ?? [], q?.m[1 - s] ?? 0, !q || q.o || this.game.obs || !q.w[1 - s].length, time));
-    this.updateFits(q);
+    this.drawTraps(d.q, time);
+    this.updateFits();
     // him, and the airlocks
     const talks = this.game.hud?.speaker === 'Dr Quench';
     for (const o of this.crying) this.drawCrying(o, time, talks);

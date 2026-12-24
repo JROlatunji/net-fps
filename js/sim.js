@@ -15,8 +15,7 @@ import { CAPACITY, tierCount } from './team.js';
 
 import { profiles } from './party.js';
 import { BOTTLES, CHECKPOINTS, GATE_NAMES, MAP, PICKUPS, PLAYER_START, SOLID, TEST_SPOT, setMap } from './level1.js';
-import { LAB, LAB_CP, QUARANTINE, SEA, wardSpot } from './level2.js';
-import { ROAM } from './ward.js';
+import { GLASS, LAB, LAB_CP, QUARANTINE, SEA, wardSpot } from './level2.js';
 import { boxes, eachBox, groundBase, setGates } from './geo.js';
 import { syncGates } from './nav.js';
 import { KINDS, BOMBER, MASS, MAX_HORDE, clearHorde, createHorde, damageHotdog, FRANK, packHorde, stepHorde } from './horde.js';
@@ -410,7 +409,7 @@ export function tickWorld(world, dt) {
     rand: world.rand,
     bounds: stageBounds(world),
     calm: world.dir.stage === 'lab' ? !world.dir.loose : world.dir.stage === 'ward' && Boolean(world.dir.q?.calm),
-    roam: world.dir.stage === 'ward' ? ROAM : null,
+    split: world.dir.stage === 'ward' ? GLASS : undefined,
     slots: world.dir.stage === 'ward' ? QUARANTINE.slots : undefined,
     every: world.dir.stage === 'ward' ? QUARANTINE.every : undefined,
     spawn: (kind, at, aggro) => summon(world, kind, at, aggro),

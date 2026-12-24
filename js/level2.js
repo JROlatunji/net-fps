@@ -63,26 +63,33 @@ export const EXIT = 2.2;
 export const MEET = { x0: 8.6, x1: 18.4, z0: -85 };
 export const CAGES = [-52, -62.5, -73]; // (their middles, z) down each outside wall
 export const CAGE = { deep: 2.3, half: 1.7 };
-export const BEDS = [[6.2, -57.6, 2.2, 1.1], [9.6, -67.4, 1.1, 2.2]]; // [m in from the outside wall, z, w, l]
-export const SCREENS = { z: [-54.5, -68.5], w: 6.4, h: 2.5, y: UP + 2.35 }; // on the glass, two for each team
+export const BEDS = [[4.6, -56.8, 1.1, 2.2], [6.4, -68.6, 2.2, 1.1]]; // [m in from the outside wall, z, w, l] (team 1's the other way up, clear of their grid)
+export const bedZ = (s, z) => (s ? -124 - z : z);
+export const SCREENS = { w: 4.4, h: 1.65, y: UP + 3.3 }; // over each grid: how many big ones are left
 // in the airlock, or past it? (clear of its front door)
 export const inWard = (m) => m.z < FRONT - DOOR.deep - 0.75;
 // the nth of team s, in from the front door
 export const wardSpot = (s, n) => ({ x: DOORS[s] + [0, -0.85, 0.85][n % 3], y: UP, z: -44.6 + 1.15 * (Math.floor(n / 3) % 4), yaw: 0 });
-// what Dr Quench has dressed them in; one wears any of these at once (added up)
-export const FITS = { top: 1, veil: 2, flowers: 4, party: 8, bow: 16, balloons: 32 };
-export const HATS = [1, 2, 4, 8];
-export const EXTRAS = [16, 32];
-// How it goes (all Claude's numbers, NOT approved): the dressed-up ones a ward has each go;
-// the plain ones come in waves: how many hunt n players down at once, wherever they are; the breather once
-// a wave's dead (s), and the most between one and the next; how many more keep to the packs, and how fast
-// those fill up again (a second), and s between strays from them; how many may be swinging at one player, and how often each can (s);
-// s before Grace reads one out, and with nobody on the other side to shout; s before a wrong one's back up.
-// It's a horde, with few of them hitting you, NOT few of them: too many hits and nobody lived, too few
-// monsters and nobody came (the Groom, Dec 24). scripts/test-people.mjs checks for both.
+// what Dr Quench has dressed some of his Interns in: by its number, the same for everyone (nothing hangs on it)
+export const FITS = [1, 2, 4, 8, 16, 32, 17, 34, 20, 40]; // (1 top hat, 2 veil, 4 flowers, 8 party hat, 16 bow tie, 32 balloons; added up)
+export const fitOf = (id) => ((id * 7919) % 100 < 45 ? FITS[(id * 31) % FITS.length] : 0);
+
+// The steriliser (the Groom's hats were "impossible", and then dull, so it was built round what the game's
+// good at: docs/level-2.md). A grid in the floor by the glass in each ward, and right across from it, on the
+// OTHER side, the button that fires it.
+export const GRID = 2.7; // m, half its side
+export const GRIDS = [{ x: 10.2, z: -57 }, { x: 16.8, z: -67 }];
+export const BUTTONS = [{ x: 12.75, z: -67 }, { x: 14.25, z: -57 }]; // BUTTONS[s] is team s's, and fires GRIDS[1 - s]
+export const onGrid = (s, x, z, r = 0) => Math.abs(x - GRIDS[s].x) < GRID + r && Math.abs(z - GRIDS[s].z) < GRID + r;
+// All Claude's numbers, NOT approved. bursts: big ones each side has to be rid of; again: s till the next;
+// charge: s before it can fire again; hum: s from the button to the bang; blast: m a big one takes with it;
+// The horde comes in waves: how many hunt n of you down, wherever you are; the breather once a wave's dead (s),
+// and the most between one and the next; how many may swing at one of you at once, and how often each can (s).
+// It's a horde with few of them hitting you, NOT few of them. scripts/test-people.mjs checks it's neither
+// deadly nor dull for clumsy people: balance on that, never on bots.
 export const QUARANTINE = {
-  faces: 3, dressed: [5, 7, 7], hunt: (n) => Math.round(2 + 2.5 * n), breather: 5, most: 18, packs: (n) => Math.min(14, 6 + 2 * n), rate: 0.4, stray: 5,
-  slots: 2, every: 1.5, call: 15, alone: 4, back: 5,
+  bursts: 3, first: 3, again: 5, charge: 5, hum: 0.35, blast: 5.5, nag: 18,
+  hunt: (n) => Math.round(2 + 4.5 * n), breather: 2, most: 10, slots: 2, every: 1.6,
 };
 // s: how long it's quiet about people still outside, then before they're brought in; about the sides
 // being uneven, and between saying so; and before it stops asking and evens them up itself
@@ -178,7 +185,7 @@ export function layLab({ box, ground, pit, steps }) {
     for (const z of CAGES) for (const e of [-1, 1]) wall(Math.min(out, out + d * CAGE.deep), Math.max(out, out + d * CAGE.deep), z + e * CAGE.half - 0.06, z + e * CAGE.half + 0.06);
     for (const [bx, bz, w, l] of BEDS) {
       const c = s ? W.x[1][1] - bx : W.x[0][0] + bx;
-      solid(c - w / 2, c + w / 2, UP, UP + 0.95, bz - l / 2, bz + l / 2);
+      solid(c - w / 2, c + w / 2, UP, UP + 0.95, bedZ(s, bz) - l / 2, bedZ(s, bz) + l / 2);
     }
   }
 }

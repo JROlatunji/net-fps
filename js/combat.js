@@ -13,7 +13,7 @@ import { DRUNK, profiles, PLAYTEST, guestRole, roles, champagne, charge, throws,
 // and I Do were player actions until Dec 21, 2026, when the Groom had them
 // taken out: players attack, use their special, interact, sprint and jump.
 
-import { BOSS, FRANKEN, HOLDING, STAGGERED, damageHotdog, inCone, rayHotdog, turnHotdog, DRESSED } from './horde.js';
+import { BOSS, FRANKEN, HOLDING, STAGGERED, damageHotdog, inCone, rayHotdog, turnHotdog } from './horde.js';
 import { groundUnder, rayWall, solidAt } from './geo.js';
 import { FRANKEN_MOVES } from './specials.js';
 import { ALT_CORK, TEST, fireAlt, packBouquet, stepAlt } from './loadout.js';
@@ -337,15 +337,7 @@ function deal(world, p, i, dmg, stagger, knock, cause, from = p.m) {
 function swing(world, p, a, cause) {
   const { m } = p;
   if(p.c.role==='manager' && cause!=='push') a = { ...a, ...SHOVE[cause] };
-  let hits = visibleTargets(world.horde,m,m.yaw,a.range,a.half);
-  // (level 2's dressed-up ones: only the one you're looking right at, which you hit first; never by accident)
-  const { kind, x, z } = world.horde;
-  if (hits.some((i) => kind[i] === DRESSED)) {
-    const off = (i) => Math.abs(Math.atan2(Math.sin(Math.atan2(m.x - x[i], m.z - z[i]) - m.yaw), Math.cos(Math.atan2(m.x - x[i], m.z - z[i]) - m.yaw)));
-    const aim = hits.filter((i) => kind[i] === DRESSED && off(i) < 0.3).sort((p, q) => off(p) - off(q))[0];
-    hits = [...(aim === undefined ? [] : [aim]), ...hits.filter((i) => kind[i] !== DRESSED)];
-  }
-  hits = hits.slice(0, a.max);
+  const hits = visibleTargets(world.horde,m,m.yaw,a.range,a.half).slice(0,a.max);
   const dmg = a.dmg;
   for (const i of hits) deal(world, p, i, dmg, a.stagger, a.knock, p.c.role === 'manager' ? 'push' : cause);
   world.events.push({ k: 'swing', p: p.id, cause, n: hits.length });

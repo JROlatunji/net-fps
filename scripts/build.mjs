@@ -51,12 +51,15 @@ async function copyStatic() {
   }
   // (level 2's, the ones the game draws so far: js/cast.js)
   mkdirSync(join(out, 'models', 'level-2'), { recursive: true });
-  for (const file of ['Intern', 'TopHat', 'Veil', 'FlowerCrown', 'PartyHat', 'BowTie', 'Balloons'].map((n) => n + '.glb')) copyFileSync(join(root, 'models', 'level-2', file), join(out, 'models', 'level-2', file));
+  for (const file of ['Intern', 'Breakthrough', 'TopHat', 'Veil', 'FlowerCrown', 'PartyHat', 'BowTie', 'Balloons'].map((n) => n + '.glb')) copyFileSync(join(root, 'models', 'level-2', file), join(out, 'models', 'level-2', file));
   // Grace's call portraits (js/hud.js shows them), cut from her emotion sheet
   mkdirSync(join(out, 'images', 'grace'), { recursive: true });
   for (const file of readdirSync(join(root, 'images', 'grace'))) {
     if (file.endsWith('.jpg')) copyFileSync(join(root, 'images', 'grace', file), join(out, 'images', 'grace', file));
   }
+  // his wedding banners (js/wedding.js)
+  mkdirSync(join(out, 'images', 'wedding'), { recursive: true });
+  for (const file of readdirSync(join(root, 'images', 'wedding'))) copyFileSync(join(root, 'images', 'wedding', file), join(out, 'images', 'wedding', file));
   // Dr Quench on level 2's screens (js/lab.js), cut from the Groom's concept picture
   mkdirSync(join(out, 'images', 'quench'), { recursive: true });
   for (const file of readdirSync(join(root, 'images', 'quench'))) copyFileSync(join(root, 'images', 'quench', file), join(out, 'images', 'quench', file));

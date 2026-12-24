@@ -56,7 +56,7 @@ export const CAST_FILES = {
   hotdogcart: 'HotdogCart',
   cake: 'WeddingCake',
   // level 2's (models/level-2)
-  intern: '../level-2/Intern',
+  intern: '../level-2/Intern', breakthrough: '../level-2/Breakthrough',
   fit1: '../level-2/TopHat', fit2: '../level-2/Veil', fit4: '../level-2/FlowerCrown', fit8: '../level-2/PartyHat', fit16: '../level-2/BowTie', fit32: '../level-2/Balloons', // (level2.js FITS)
 };
 
