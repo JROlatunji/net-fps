@@ -471,6 +471,10 @@ kbd {
 .bar > div { height: 100%; transition: width 0.12s linear; }
 .bar-health > div { background: #c8d84a; }
 .bar-health > div.low { background: var(--bad); }
+.shielded .bar-health > div, .shielded .bar-health > div.low { background: #6fd3ff; }
+.shielded:not(.observer) #hud::before { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 12vmin rgba(111, 211, 255, 0.55); }
+.shield-going #hud::before { animation: shield-going 0.18s steps(2) infinite alternate; }
+@keyframes shield-going { to { opacity: 0.15; } }
 .bar-text { position: absolute; right: 6px; top: -3px; font-size: 14px; }
 
 .weapon-name { font-size: 26px; line-height: 1.1; }

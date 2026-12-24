@@ -10,7 +10,7 @@ const POP_TEXT = 'Spray a wide cone that throws enemies back. Overfill the bottl
 const kits = {
   groom: ['Bottle smash', 'Swing the heavy end through nearby enemies.', 'Champagne Pop', POP_TEXT],
   bestman: ['Bottle smash', 'Swing the heavy end through nearby enemies.', 'Champagne Pop', POP_TEXT],
-  manager: ['Shield shove', 'A quick shove moves them along. A heavy one stuns the lot.', 'Disapproving Glare', 'Freeze everything in front of you.'],
+  manager: ['Shield shove', 'A quick shove moves them along. A heavy one stuns the lot.', 'Fully Covered', 'Nothing can hurt you, or anyone near you, for a few seconds.'],
   crasher: ['Bottle swing', 'Swing a beer bottle at close range.', 'Beer grenade', 'Blast everything around where it lands.'],
   photo: ['Light rings', 'Shoot a ring of light at a distant target.', 'Film trap', 'Throw a reel that traps and damages enemies on the ground.'],
   caterer: ['Tomato strike', 'Club enemies with a sauce bottle.', 'Mustard squirt', 'Spray everything close. The toughest one changes sides, and acid turns to mustard.'],

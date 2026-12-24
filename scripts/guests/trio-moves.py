@@ -9,7 +9,8 @@ if who=='manager':
  EDGE=(four((8,26,16),(8,24,16),(10,26,18),(12,28,18)),(40,58,8),1)
  PUSHING=(four((14,18,10)),(20,20,10),3)
  POINT=(four((4,6,4),(8,8,4),(82,92,54),(84,92,54)),(52,46,40),-5)
- rest=(Vector((17,50,-11)),turn(-14,-10,5))
+ # (low, to the right, and leaning back: any higher and it hid whoever was in front of him)
+ rest=(Vector((25,52,-32)),turn(-36,-12,8))
  away=(Vector((-24,44,-24)),frame((.36,.6,.7),(.5,.7,-.45)))
  def moves(board,left,brace,shape):
   def pose(f):
@@ -29,16 +30,17 @@ if who=='manager':
   fingers(-1,mix(LOOSE,(four((20,26,16),(28,34,20),(36,42,24),(44,48,28)),(6,10,16),2),.5+.5*w),f)
  action('Idle',60,idle)
  action('Strike',30,moves(
-  [(0,rest),(4,(Vector((13,37,-10)),turn(-20,14,9))),(7,(Vector((0,66,-6)),turn(0,-6,0))),(10,(Vector((-1,63,-7)),turn(2,-10,-2))),(16,(Vector((6,52,-14)),turn(-6,-14,3))),(30,rest)],
+  [(0,rest),(4,(Vector((20,42,-23)),turn(-28,8,9))),(7,(Vector((3,68,-14)),turn(-6,-6,2))),(10,(Vector((4,64,-17)),turn(-8,-10,0))),(16,(Vector((14,54,-23)),turn(-22,-14,4))),(30,rest)],
   [(0,away),(4,(Vector((-12,33,-15)),away[1])),(16,(Vector((-20,42,-24)),away[1])),(30,away)],
   [(0,0),(4,.8),(6,1),(11,1),(17,0),(30,0)],
   [(0,LOOSE),(4,PUSHING),(12,PUSHING),(18,LOOSE)]))
- eyes=(Vector((-3,25,-12)),frame((.2,-.32,.93),(.1,-1,-.2)))
- you=(Vector((-8,37,-10)),frame((.2,.9,.42),(.35,.35,-.9)))
- action('Glare',33,moves(
-  [(0,rest),(6,(Vector((21,46,-17)),turn(-24,-14,9))),(24,(Vector((21,46,-17)),turn(-24,-14,9))),(33,rest)],
-  [(0,away),(4,eyes),(6,(eyes[0]+Vector((0,.6,-.4)),eyes[1])),(9,you),(12,(you[0]+Vector((0,-2,-.6)),you[1])),(15,(you[0]+Vector((0,.6,.4)),you[1])),(18,(you[0]+Vector((0,-1.6,-.4)),you[1])),(22,you),(33,away)],
-  [(0,0),(33,0)],[(0,LOOSE),(3,POINT),(23,POINT),(33,LOOSE)]))
+ # his special: the board goes up over everybody's heads, like an umbrella, and the other hand waves them in under it
+ over=(Vector((9,50,27)),turn(62,-6,4))
+ wave=(Vector((-17,44,-6)),frame((.3,.75,.6),(.6,.2,-.75)))
+ action('Cover',33,moves(
+  [(0,rest),(4,(Vector((22,46,-28)),turn(-30,-10,8))),(9,over),(12,(over[0]+Vector((0,0,-1.2)),over[1])),(20,over),(25,(Vector((36,48,8)),turn(10,-20,14))),(29,(Vector((36,50,-22)),turn(-20,-16,12))),(33,rest)],
+  [(0,away),(9,wave),(13,(wave[0]+Vector((5,-3,-1)),wave[1])),(17,wave),(21,(wave[0]+Vector((5,-3,-1)),wave[1])),(33,away)],
+  [(0,0),(33,0)],[(0,LOOSE),(33,LOOSE)]))
 
 elif who=='photo':
  # both hands on it: the right round the grip, a finger on the button; the left

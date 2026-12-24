@@ -63,7 +63,7 @@ export function specialStats(role, power = charge(role).max) {
     case 'ex':
       return { ...stats, radius: 10 * size, half: 1.32 * size, freeze: to(1.2, 2.8), knock: 3 * size, damage: to(30, 75) };
     case 'manager':
-      return { ...stats, radius: 9 * size, half: 1.12 * size, freeze: to(1, 2) };
+      return { ...stats, radius: to(5, 8), duration: to(3, 6) }; // (s nothing can hurt anybody near him)
     case 'dj':
       return { ...stats, radius: 8.2 * size, damage: to(100, 170), knock: 6 * size };
     case 'crasher':
@@ -121,6 +121,7 @@ export function createCombat(char) {
     fizz: 0, // the Groom's bubbles
     hp: profiles[char]?.[0] ?? KIT.hp,
     maxHp: profiles[char]?.[0] ?? KIT.hp, cloak: 0,
+    shield: 0, // s left of the Venue Manager's: nothing hurts
     w: BOTTLE,
     corks: KIT.corks,
     swapT: 0,
@@ -412,11 +413,17 @@ function fireCork(world, p, input, camera=false) {
 export function hurtPlayer(world, p, dmg, fromX, fromZ) {
   const { c } = p;
   if (c.down || c.invincible || ['leave', 'demo'].includes(world.dir?.stage)) return false; // (it's over: nobody dies reading the scorecard)
+  // (the Venue Manager's got them covered. Not from being killed outright: down the hole for good, ward.js)
+  if (c.shield > 0 && dmg < 1e4) {
+    if (dmg > 1) world.events.push({ k: 'shielded', p: p.id, x: p.m.x, y: p.m.y, z: p.m.z });
+    return false;
+  }
   if (!dmg) return false; // (one that won't hurt you: ward.js)
   c.hp = Math.max(0, c.hp - dmg);
   world.events.push({ k: 'hurt', p: p.id, dmg, x: fromX, z: fromZ });
   if (c.hp <= 0) {
     c.down = 1e-3;
+    c.shield = 0;
     c.act = NONE;
     c.bq = null;
     world.events.push({ k: 'down', p: p.id });
@@ -468,7 +475,7 @@ function breakFree(world, p) {
 export function packCombat(c) {
   return {
     ...(c.role === 'bartender' ? {drinks:Math.round(c.drinks*100)/100} : {}),
-    hp: Math.ceil(c.hp), maxHp: c.maxHp, cloak: Math.ceil(c.cloak * 10) / 10, w: c.w, corks: c.corks,
+    hp: Math.ceil(c.hp), maxHp: c.maxHp, cloak: Math.ceil(c.cloak * 10) / 10, ...(c.shield > 0 ? { shield: Math.ceil(c.shield * 10) / 10 } : {}), w: c.w, corks: c.corks,
     act: c.act, actT: Math.round(c.actT * 1000), ch: Math.round(c.charge * 1000),
     sw: Math.round(c.swapT * 1000), down: c.down ? 1 : 0,
     kills: c.kills, swings: c.swings, ...(c.claw ? {claw:c.claw} : {}),
@@ -500,15 +507,21 @@ function releaseSpecial(w,p,input){
 function pulse(w,p,m){
  const role=p.c.role,h=w.horde,q=m.power;
  const {radius,half,damage,knock,freeze,stagger,size,heal,duration,turn}=specialStats(role,q);
- if (heal || role === 'ring') {
+ if (heal || role === 'ring' || role === 'manager') {
    let n = 0;
    // the ring hides its bearer, and nobody else (the Groom, Dec 23): to get someone up, or push the cart, unseen
    if (role === 'ring') p.c.cloak = Math.max(p.c.cloak, duration);
-   if (heal) for (const ally of w.players.values()) {
+   if (heal || role === 'manager') for (const ally of w.players.values()) {
      if (ally.c.down || (role === 'bartender' && ally !== p)) continue;
      const dx = ally.m.x - m.x, dz = ally.m.z - m.z;
      const d = Math.hypot(dx,dz);
      if (Math.hypot(d,ally.m.y-m.y) > radius || (d > 0 && rayWall(m.x,m.y+1,m.z,dx,0,dz,d) < d)) continue;
+     if (role === 'manager') {
+       // (it's theirs now: it goes where they go)
+       ally.c.shield = Math.max(ally.c.shield, duration);
+       n++;
+       continue;
+     }
      const before = ally.c.hp;
      ally.c.hp = Math.min(ally.c.maxHp,before+heal);
      if (ally.c.hp > before) {

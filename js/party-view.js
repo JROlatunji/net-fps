@@ -419,7 +419,7 @@ export function partyEffect(game, e) {
   const group = new T.Group(),
     mat = new T.MeshBasicMaterial({ color: e.foam ? 0xfff2ba : colors[role], transparent: true, side: T.DoubleSide, depthWrite: false });
   const spray = e.foam || role === 'caterer',
-    cone = spray || role === 'manager' || role==='ex';
+    cone = spray || role==='ex';
   const geo = cone ? new T.RingGeometry(0.92, 1, 28, 1, pi / 2 - e.half, e.half * 2) : ring;
   for (let i = 0; i < (shot ? 3 : spray ? 6 : 4); i++) group.add(new T.Mesh(geo, mat));
   game.scene.add(group);
@@ -713,4 +713,27 @@ function scatterHeal(game,strength) {
     cross.dispose();
     mat.dispose();
   });
+}
+
+// Whoever the Venue Manager's covering: a bubble round them, blinking when it's about to go
+let bubble = null;
+export function showShield(avatar, left, time) {
+  if (!left) {
+    if (avatar.bubble) avatar.bubble.visible = false;
+    return;
+  }
+  bubble ??= {
+    geo: new T.IcosahedronGeometry(1.12, 1),
+    skin: new T.MeshBasicMaterial({ color: 0x3aa8d8, transparent: true, opacity: 0.13, depthWrite: false, blending: T.AdditiveBlending }),
+    wire: new T.MeshBasicMaterial({ color: 0x9ce9ff, wireframe: true, transparent: true, opacity: 0.2, depthWrite: false }),
+  };
+  if (!avatar.bubble) {
+    avatar.bubble = new T.Group();
+    avatar.bubble.add(new T.Mesh(bubble.geo, bubble.skin), new T.Mesh(bubble.geo, bubble.wire));
+    avatar.bubble.position.y = 0.95;
+    avatar.bubble.scale.set(0.75, 1, 0.75);
+    avatar.group.add(avatar.bubble);
+  }
+  avatar.bubble.visible = left > 1 || Math.sin(time * 22) > -0.2;
+  avatar.bubble.rotation.y = time * 0.6;
 }

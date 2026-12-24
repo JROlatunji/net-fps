@@ -43,7 +43,7 @@ export const roles = {
   bartender: ['Wine', 'Skull'], ex: ['Tears', 'Scream'],
   groom: ['Bubbles', 'Pop'],
   bestman: ['Bubbles', 'Pop'],
-  manager: ['Glare', 'Glare'],
+  manager: ['Cover', 'Shield'],
   crasher: ['Beer', 'Throw'],
   photo: ['Film', 'Trap'],
   dj: ['Bass', 'Drop'],

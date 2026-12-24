@@ -114,15 +114,31 @@ for (const role in roles) {
   assert.equal(h.hp[two], before, "your own side can't hurt it");
 }
 {
-  const { add, h, use, hit } = setup('manager');
-  const a = add(27),
-    b = add(32);
+  // the Venue Manager's: nothing hurts anybody near him, for a bit; nobody further off, nor through a wall, nor for ever
+  const { w, c, add, h, use, hit } = setup('manager');
+  const a = add(27);
   hit();
   assert.ok(h.kz[a] < -20);
+  const at = w.players.get('solo').m;
+  const near = addPlayer(w, 'near', undefined, 'dj');
+  const far = addPlayer(w, 'far', undefined, 'maid');
+  Object.assign(near.m, { x: at.x, y: at.y, z: at.z - 3 });
+  Object.assign(far.m, { x: at.x, y: at.y, z: at.z - 20 });
   use();
-  assert.ok(h.frozen[a] >= 1);
-  assert.equal(h.frozen[b], 0);
-  assert.equal(packHorde(h)[6], FROZEN);
+  const me = w.players.get('solo');
+  assert.ok(c.shield > 2 && near.c.shield > 2 && !far.c.shield);
+  for (const p of [me, near, far]) {
+    const was = p.c.hp;
+    w.hurt(p, 30, 0, 0, true);
+    assert.equal(p.c.hp, p === far ? was - 30 : was);
+  }
+  assert.ok(worldEntities(w)['c:near'].shield > 0 && !worldEntities(w)['c:far'].shield);
+  near.c.shield = 0;
+  const was = near.c.hp;
+  w.hurt(near, 30, 0, 0, true);
+  assert.equal(near.c.hp, was - 30);
+  w.hurt(me, 1e4, 0, 0, true); // (dead's dead)
+  assert.ok(me.c.down && !me.c.shield);
 }
 for (const role of ['crasher', 'photo']) {
   const { w, h, c, add, use } = setup(role);

@@ -158,6 +158,10 @@ export class Bot {
         if (heal) {
           const low = c.role === 'bartender' ? [] : (v.team ?? []).filter((t) => t.id !== v.id && !t.down && t.hp <= t.maxHp - heal * 0.8 && Math.hypot(t.x - me.x, t.z - me.z) < radius);
           go = c.hp <= c.maxHp - heal * 0.8 || low.length > 0;
+        } else if (c.role === 'manager') {
+          // (the shield: somebody near him's in trouble, or there's a crowd on them)
+          const low = c.hp < c.maxHp * 0.5 || (v.team ?? []).some((t) => t.id !== v.id && !t.down && t.hp < t.maxHp * 0.5 && Math.hypot(t.x - me.x, t.z - me.z) < radius);
+          go = !c.shield && ((low && blastN >= 2) || (blastN >= 5 && c.fizz >= min + (max - min) * 0.6) || (boss && boss.d < 6));
         } else go = (blastN >= 4 && c.fizz >= min + (max - min) * 0.6) || (blastN >= 3 && (hurt || c.fizz >= max)) || (boss && boss.d < 6) || (champagne(c.role) && c.fizz >= max - 4 && (blastN >= 2 || c.fizz >= max - 1));
         // (pressed mid-swing it waits for the swing; and no more swings on a full bottle)
         if (champagne(c.role) && c.fizz >= max - 4) this.full = true;

@@ -1,6 +1,6 @@
 import { scratch, screamWaves, bouquetImpact, beerImpact, wineHeal, swordImpact, ringMagic, RATTLE, sauceBurst, BURST, brokenBottle, bottleBurst, saucedSkin, statusIcon, isPicture } from './ex-effects.js';
 import { guestRole, roles, champagne, charge } from './party.js';
-import { bladeGlow, clawPose, partyPose, outfit, animateGuest, partyEffect, updateFields } from './party-view.js';
+import { bladeGlow, clawPose, partyPose, outfit, animateGuest, partyEffect, updateFields, showShield } from './party-view.js';
 import { equipment } from './props.js';
 import { FRANKEN_MOVES } from './specials.js';
 import { assignment, TEAM_COLOR, jobs, tierCount } from './team.js';
@@ -2315,7 +2315,7 @@ export class Game {
   }
 
   updateHandView(c, dt, rig) {
-    const special = rig === this.managerView ? 'Glare' : rig === this.photoView ? 'FilmToss' : rig === this.catererView ? 'Squirt' : rig === this.bartenderView ? 'Drink' : rig === this.flowerView ? 'PetalHeal' : rig === this.ringView ? 'Hide' : rig === this.exView ? 'SonicScream' : 'Toss';
+    const special = rig === this.managerView ? 'Cover' : rig === this.photoView ? 'FilmToss' : rig === this.catererView ? 'Squirt' : rig === this.bartenderView ? 'Drink' : rig === this.flowerView ? 'PetalHeal' : rig === this.ringView ? 'Hide' : rig === this.exView ? 'SonicScream' : 'Toss';
     const strike = c.act === LIGHT || c.act === HEAVY || c.act === PUSH;
     const clip = left => rig !== this.exView ? 'Strike' : left ? 'SlashLeft' : 'SlashRight';
     const t = c.actT / 1000;
@@ -3223,6 +3223,13 @@ export class Game {
           }
           break;
         case 'ringShot':
+        case 'shielded':
+          // (it hit the shield, not you)
+          if (Math.hypot(e.x - this.pos.x, e.z - this.pos.z) < 14 && this.time - (this.clinkT ?? -1) > 0.12) {
+            this.clinkT = this.time;
+            this.sound.sfx('hitShield', mine(e) ? 0.8 : 0.35);
+          }
+          break;
         case 'partyBlast':
           partyEffect(this,e);
           if (e.role === 'ex' && mine(e)) {
@@ -3324,6 +3331,7 @@ export class Game {
     if (!c) return;
     const d = view['d:0'];
     this.hud.setHealth(Math.ceil(c.hp), c.maxHp ?? KIT.hp, c.invincible);
+    this.hud.setShield(c.shield ?? 0);
     const alt = c.alt ?? 0;
     const fizz = c.fizz ?? 0;
     const { min, max } = charge(c.role);
@@ -3691,6 +3699,8 @@ export class Game {
     this.wasFizz = c?.fizz ?? 0;
     if (this.wasCloak > 0 && !(c?.cloak > 0)) s.sfx('appear');
     this.wasCloak = c?.cloak ?? 0;
+    if (this.wasShield > 0 && !(c?.shield > 0)) s.sfx('appear');
+    this.wasShield = c?.shield ?? 0;
   }
 
   syncCamera(dt = 0) {
@@ -3833,6 +3843,7 @@ export class Game {
         k,
       );
       avatar.body.visible = !view['c:'+id]?.cloak;
+      showShield(avatar, view['c:' + id]?.shield ?? 0, this.time);
       this.poseAvatar(avatar, e, view[`c:${id}`], dt);
     }
   }

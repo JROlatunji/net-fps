@@ -51,9 +51,10 @@ for (const role of [...Object.keys(roles), 'playtest']) {
       assert.equal(w.players.get('cap').c.hp, role === 'bartender' ? 109 : 110);
       assert.equal(p.c.hp, role === 'maid' ? 1 : Math.min(p.c.maxHp, 1 + stats.heal));
     } else if (role === 'ring') assert.equal(p.c.cloak, stats.duration);
+    else if (role === 'manager') assert.equal(p.c.shield, stats.duration);
     else if (q === min || q === max) assert.equal(h.hp[edge] < 500 || h.frozen[edge] > 0, q === max, role);
     const current = [stats.radius, stats.heal ? Math.max(ally.c.hp,p.c.hp) :
-      role === 'ring' ? p.c.cloak : role === 'manager' ? h.frozen[near] : 500 - h.hp[near]];
+      role === 'ring' ? p.c.cloak : role === 'manager' ? p.c.shield : 500 - h.hp[near]];
     if (stats.knock) current.push(-h.kz[near]);
     if (stats.half < Math.PI) current.push(stats.half);
     if (role === 'photo') current.push(h.frozen[near], stats.duration);

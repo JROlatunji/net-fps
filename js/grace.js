@@ -226,7 +226,7 @@ export const START2 = {
   ring: 'Every hit powers up your ring. With four or more, it turns you invisible. Use it to get somebody up, or to push the cart.',
   bartender: 'Every hit fills up your wine bottle. With three or more, drink it to heal yourself. Just don’t overdo it.',
   ex: 'Every hit brings you closer to tears. With four or more, let out a scream, and everything in front of you freezes.',
-  manager: 'Every hit makes you a bit angrier. With five or more, glare at them, and they’ll freeze on the spot.',
+  manager: 'Every hit charges your shield. With five or more, put it up, and nothing can hurt anyone near you for a few seconds.',
   crasher: 'Every hit gets you another beer. With five or more, throw the bottle and it blows up.',
   photo: 'Every hit gets you more film. With three or more, throw the roll at their feet and it traps them.',
   caterer: 'Every hit gets you more mustard. With three or more, squirt the hotdogs up close, and one of them will fight for you!',

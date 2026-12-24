@@ -470,6 +470,14 @@ export class Hud {
     this.healthText.textContent = label;
   }
 
+  // Covered by the Venue Manager: a blue edge and a blue health bar, blinking when there's a second left (no words: you'd see it)
+  setShield(left) {
+    const now = left > 1 ? 2 : left > 0 ? 1 : 0;
+    if (!this.changed('shield', now)) return;
+    document.body.classList.toggle('shielded', now > 0);
+    document.body.classList.toggle('shield-going', now === 1);
+  }
+
   // Legacy weapon ammo keeps its plain pips. Rebuild only when switching
   // kits or capacity, even if the new character has the same charge.
   setWeapon(w, corks, max, name = 'Cork gun', text = null, role = null) {
