@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { picture } from './lab.js';
 import { merge } from './scenery.js';
-import { CAGE, CAGES, CAR, DOOR, DOORS, FLOOR, FRONT, GLASS, GRID, GRIDS, HALLS, HALL_DOOR, MEET, PASSAGE, PEWS, TABLE, TABLES, UP, WARD, inFrom } from './level2.js';
+import { CAGE, CAGES, CAR, DOOR, DOORS, FLOOR, FRONT, GLASS, GRID, GRIDS, HALLS, HALL_DOOR, HOLE, MEET, PASSAGE, PEWS, STAIRS, TABLE, TABLES, UP, WARD, inFrom } from './level2.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 let seed = 11;
@@ -149,20 +149,60 @@ export function decorate(lab) {
   bunting(V(CAR.x0 + 0.4, 2.62, 2.1), V(CAR.x1 - 0.4, 2.62, 2.1), 26, 0.12, 0.2, true);
 
   // --- the front ----------------------------------------------------------------------------
-  // what he's got to say, right across it; and the happy couple, next to his window
-  cloth(sheet(384, 88, (g) => {
-    brush(g, 'DR QUENCH IS', 192, 42, 38, 250);
-    brush(g, 'GETTING MARRIED!', 192, 80, 38, 330);
-    heart(g, 34, 30, 14, '#d9536f');
-    heart(g, 352, 28, 14, '#d9536f');
-  }), 11.6, 2.66, 16.6, UP + 8.2, F + 0.24, 0, 0.03);
-  // (the Groom's picture of them. It's how Dr Quench sees her: that she's a zombie is a SURPRISE, for the
-  // reactor hall, so nothing before then may show or say it)
+  // It's all built round the picture of the happy couple, big and right over the two doors, where you're
+  // headed and can't miss it (the Groom: "somewhere we can see easily").
+  // (It's his own picture. It's how Dr Quench sees her: that she's a zombie is a SURPRISE, for the reactor
+  // hall, so nothing before then may show or say it)
+  const M = (DOORS[0] + DOORS[1]) / 2;
+  const B = { x: M, y: 10.4, w: 9.3, h: 5.23 };
   const img = new Image();
-  const couple = sheet(288, 162, (g) => img.complete && img.width && g.drawImage(img, 0, 0, 288, 162));
+  const couple = sheet(256, 144, (g) => img.complete && img.width && g.drawImage(img, 0, 0, 256, 144));
   img.onload = couple.redraw;
   img.src = 'images/wedding/couple.png';
-  cloth(couple, 7.8, 4.39, 24.4, 15.4, F + 0.24, 0, -0.02).material.emissive.set(0xd8d0c8); // (bright enough to make out from the walkway)
+  cloth(couple, B.w, B.h, B.x, B.y, F + 0.3).material.emissive.set(0x9a948e); // (bright enough to make out from the walkway)
+  // hung off a pole, with a swag of cloth and a bow at each end
+  lab.bar(V(B.x - B.w / 2 - 0.4, B.y + B.h / 2 + 0.05, F + 0.34), V(B.x + B.w / 2 + 0.4, B.y + B.h / 2 + 0.05, F + 0.34), 0.07, '#7a6a4a');
+  for (const e of [-1, 1]) {
+    bow(B.x + e * (B.w / 2 + 0.1), B.y + B.h / 2 - 0.1, F + 0.42, 0.95);
+    for (let k = 0; k < 3; k++) lab.bar(V(B.x + e * (B.w / 2 + 0.1 + k * 0.13), B.y + B.h / 2 - 0.2, F + 0.36), V(B.x + e * (B.w / 2 + 0.25 + k * 0.2), B.y - 1.2 - k * 0.4, F + 0.34), 0.06, '#e8e0d2');
+  }
+  // what he's got to say, over the hole in the wall: straight ahead of you as you come up the walkway
+  cloth(sheet(384, 76, (g) => {
+    brush(g, 'DR QUENCH IS', 192, 36, 34, 250);
+    brush(g, 'GETTING MARRIED!', 192, 70, 34, 340);
+    heart(g, 34, 26, 13, '#d9536f');
+    heart(g, 352, 24, 13, '#d9536f');
+  }), 9.2, 1.82, 3.7, 10.25, F + 0.36, 0, -0.02).material.emissive.set(0xa89c92);
+  // bulbs on a wire: along the top, down both sides of the picture, and out over the terrace to posts on its rail
+  const bulbs = (a, b, n, sag) => {
+    const at = (t) => a.clone().lerp(b, t).add(V(0, -sag * Math.sin(t * Math.PI), 0));
+    for (let k = 0; k < n; k++) {
+      lab.bar(at(k / n), at((k + 1) / n), 0.018, '#14181c');
+      const p = at((k + 0.5) / n);
+      lab.paint(new THREE.IcosahedronGeometry(0.1, 0).translate(p.x, p.y - 0.1, p.z), rnd() < 0.14 ? '#4a4436' : '#ffdc92', false);
+    }
+  };
+  const posts = [3.6, 17.8, 24.6]; // (none between you and the picture, coming up the walkway)
+  for (const x of posts) {
+    lab.bar(V(x, UP, -30.25), V(x, UP + 3.7, -30.25), 0.05, '#4d3a30');
+    bow(x, UP + 1.5, -30.16, 0.42);
+  }
+  bulbs(V(posts[0], UP + 3.6, -30.25), V(HOLE.x0 - 1.2, UP + 5.6, F + 0.2), 9, 0.7);
+  bulbs(V(posts[0], UP + 3.6, -30.25), V(HOLE.x1 + 0.4, UP + 4.6, F + 0.2), 9, 0.6);
+  bulbs(V(posts[1], UP + 3.6, -30.25), V(B.x + B.w / 2 + 0.7, UP + 4.6, F + 0.2), 9, 0.6);
+  bulbs(V(posts[2], UP + 3.6, -30.25), V(26.5, UP + 5.8, F + 0.2), 9, 0.7);
+  bulbs(V(HOLE.x1 + 3, 18.7, F + 0.25), V(25.6, 18.7, F + 0.25), 22, 0.25);
+  // a runner from the top of the steps, and across to both doors
+  // (in short lengths, and clear of the floor, or it flickers through)
+  const carpet = (x0, x1, z0, z1) => {
+    const [nx, nz] = [Math.max(1, Math.round(x1 - x0)), Math.max(1, Math.round(z1 - z0))];
+    for (let a = 0; a < nx; a++) for (let b = 0; b < nz; b++) lab.paint(new THREE.PlaneGeometry((x1 - x0) / nx, (z1 - z0) / nz).rotateX(-Math.PI / 2).translate(x0 + ((a + 0.5) * (x1 - x0)) / nx, UP + 0.045, z0 + ((b + 0.5) * (z1 - z0)) / nz), (a * 3 + b) % 5 ? '#8c2334' : '#7c1f2e');
+  };
+  carpet(5.9, 7.6, -32.9, STAIRS.z0 - 0.1);
+  carpet(5.9, DOORS[1] + 0.75, -34.4, -32.9);
+  for (const x of DOORS) carpet(x - 0.75, x + 0.75, F, -34.4);
+  // seats for the people he asked, in the rain. Nobody came
+  for (let a = 0; a < 3; a++) for (let k = 0; k < 4; k++) chair(20.2 + k * 1.05 + (rnd() - 0.5) * 0.15, -31.6 - a * 1.35, Math.PI + (rnd() - 0.5) * 0.4, a + k, rnd() < 0.28);
   // whose side's whose
   // (their own colours, not the lamp's under them: it bleached them out)
   DOORS.forEach((x, s) => {
@@ -178,7 +218,6 @@ export function decorate(lab) {
     m.rotation.z = s ? -0.03 : 0.04;
   });
   // balloons round both doors, half of them burst
-  const M = (DOORS[0] + DOORS[1]) / 2;
   for (let k = 0; k < 46; k++) {
     const t = -1 + (2 * k) / 45;
     // (up one side, over the top, and down the other)
@@ -193,10 +232,11 @@ export function decorate(lab) {
       for (const s of [-1, 1]) lab.paint(both(new THREE.PlaneGeometry(0.1, 0.34).rotateZ(s * 0.4)).translate(x + s * 0.06, y - 0.12, z), col); // (popped)
     } else lab.paint(new THREE.IcosahedronGeometry(0.25 + rnd() * 0.09, 1).scale(0.92, 1.12, 0.92).translate(x + (rnd() - 0.5) * 0.12, y, z), col);
   }
-  petals(9.8, 17.2, F + 0.2, F + 5, UP, 70);
-  for (const x of [10.0, 13.5]) flowers(x, UP, F + 0.75);
-  bunting(V(8.2, UP + 5.2, F + 0.3), V(8.2 - 8.6, UP + 6.9, F + 0.3), 18, 0.7, 0.5);
-  bunting(V(20.4, UP + 5.2, F + 0.3), V(25.6, UP + 7.6, F + 0.3), 12, 0.6, 0.5);
+  petals(9.8, 17.2, F + 0.2, F + 5, UP + 0.04, 70);
+  for (const x of [9.6, 10.0, 13.2, 13.5, 13.8]) flowers(x, UP, F + 0.75);
+  for (const z of [-30.8, -32.2]) for (const x of [5.6, 7.9]) flowers(x, UP, z);
+  // paper hearts, up the wall either side of the picture
+  for (const [x, y, k] of [[19.6, 11.4, 0], [20.9, 12.3, 1], [22.2, 11.7, 2], [23.6, 12.5, 3], [25, 11.8, 0], [21.4, 7.9, 3], [26.6, 8.6, 1], [-1.6, 8.4, 0], [-0.8, 6.9, 3]]) lab.paint(both(new THREE.ShapeGeometry(heartShape(0.42)).rotateZ((rnd() - 0.5) * 0.5)).translate(x, y, F + 0.09), PINKS[k]);
 
   // --- the airlocks ----------------------------------------------------------------------------
   for (const c of DOORS) {

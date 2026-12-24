@@ -198,7 +198,7 @@ const QUENCH = {
   betrayed: [62, 77, 45, 66, 63], ecstatic: [62, 78, 42, 72, 59], exhausted: [64, 78, 45, 68, 62], sorry: [63, 77, 46, 70, 63],
 };
 const IDLE = ['despair', 'lonely', 'exhausted', 'sorry', 'despair', 'pleading']; // nobody's doing anything to him
-const HEARS = { lab1: 'lonely', ward2: 'betrayed', ward3: 'betrayed', ward4: 'pleading', ward5: 'despair' }; // the others talking about him
+const HEARS = { lab1: 'lonely', lab3: 'lonely', lab4: 'pleading', lab6: 'betrayed', lab7: 'despair' }; // the others talking about him
 const TAKES = { bigburst: 'panicked', down: 'laughing', wipe: 'ecstatic', bigone: 'sinister', turn: 'sinister', labdoor: 'dreaming' };
 const _bone = new THREE.Matrix4();
 const _bind = new THREE.Matrix4();
@@ -638,7 +638,7 @@ export class Lab {
         g.fillText('RESEARCH INSTITUTE', 256 + dx, 116 + dy, 500);
       }
     });
-    this.sheet(9.6, 2.4, name, 14.9, UP + 5.72, F + 0.05, 0, { emissive: 0x3a3f42, emissiveMap: name });
+    this.sheet(8.4, 2.1, name, 16.5, 17.33, F + 0.05, 0, { emissive: 0x3a3f42, emissiveMap: name });
     // claw marks
     const claws = picture(64, 64, (g) => {
       for (const [x, l] of [[8, 38], [20, 54], [33, 58], [46, 44]]) for (let k = 0; k < l; k++) {

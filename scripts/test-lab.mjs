@@ -7,6 +7,7 @@ import { CHECKPOINTS, MAP, setMap, BOXES } from '../js/level1.js';
 import { DOORS, FRONT, LAB, LAB_CP, SEA, UP } from '../js/level2.js';
 import { addPlayer, applyInput, createWorld, localSession, tickWorld, worldEntities } from '../js/sim.js';
 import { INTERN, damageHotdog } from '../js/horde.js';
+import { LINES } from '../js/grace.js';
 import { BotTeam } from '../js/bot.js';
 
 const DT = 1 / 60;
@@ -59,13 +60,13 @@ const walk = (s, x, z, secs = 20) => {
   for (let i = 0; i < 60; i++) s.input(idle);
   const from = Array.from(h.x).map((x, i) => [x, h.z[i]]);
   let t = 1;
-  for (; !w.dir.loose && t < 40; t += DT) {
+  for (; !w.dir.loose && t < 50; t += DT) {
     // (standing right in among them)
-    Object.assign(p.m, { x: h.x[1], y: h.y[1], z: h.z[1] + 0.9 });
+    Object.assign(p.m, { x: h.x[1], y: h.y[1], z: Math.min(-30.9, h.z[1] + 0.9) }); // (not over the railing)
     s.input(idle);
     for (let i = 0; i < h.used; i++) if (h.on[i] && !w.dir.loose) assert(![3, 4, 6, 7].includes(h.state[i]), 'nobody swings');
   }
-  assert(w.dir.told.has('lab2') && t > 12 && t < 30, `he finished, at ${t.toFixed(0)} s`);
+  assert(w.dir.told.has('lab8') && t > 20 && t < 40, `he finished, at ${t.toFixed(0)} s`);
   assert.equal(p.c.hp, p.c.maxHp, 'not a scratch');
   for (let i = 0; i < h.used; i++) if (h.on[i]) assert(Math.hypot(h.x[i] - from[i][0], h.z[i] - from[i][1]) < 8, 'about where it was');
   for (let i = 0; i < 60 * 5; i++) s.input(idle);
@@ -88,6 +89,29 @@ for (const dmg of [10, 1e6]) { // or till you hit one (or kill it outright): tha
   for (let i = 0; i < w.horde.used; i++) if (w.horde.on[i]) assert(w.horde.aggro[i], 'all of them');
   for (let i = 0; i < 60 * 5; i++) s.input(idle);
   assert(w.time < 9 && p.c.hp < p.c.maxHp, 'and here they are');
+}
+
+{ // the doors stay shut till he's said it all, however fast you kill them; he says who he is before anything else
+  const s = localSession({ map: LAB, char: 'groom' });
+  const w = s.world;
+  const idle = { f: 0, s: 0, yaw: 0, pitch: 0, dt: DT };
+  for (let i = 0; i < 60; i++) s.input(idle);
+  for (let i = 0; i < w.horde.used; i++) if (w.horde.on[i]) damageHotdog(w.horde, i, 1e6, 0, 0, 0.2, 0, w.events, s.myId, 'light', w.time);
+  const heard = [];
+  let t = 1;
+  let seq = 0;
+  for (; !w.dir.unlocked && t < 70; t += DT) {
+    s.input(idle);
+    assert(w.gates.labA && w.gates.labB || w.dir.unlocked, 'shut');
+    for (const e of w.log) if (e.seq > seq) {
+      seq = e.seq;
+      if (e.k === 'say') heard.push(e.id);
+    }
+  }
+  const story = ['lab1', 'lab2', 'lab3', 'lab4', 'lab5', 'lab6', 'lab7', 'lab8', 'lock1'];
+  assert.deepEqual(heard.filter((id) => story.includes(id)), story, 'all of it, in order, and then you’re let in');
+  assert(/Dr Quench/.test(LINES.lab2[1]));
+  console.log(`the doors open after ${t.toFixed(0)} s at the soonest`);
 }
 
 { // sixteen of you: all start in the car, each in their own spot

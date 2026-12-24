@@ -156,13 +156,49 @@
   ""
  ],
  "lab2": [
-  "Jamal? Is that you? You’re wearing a suit. You’re all dressed up. It’s today, isn’t it? The wedding.",
+  "Jamal? Is that you? It’s Dr Quench. You probably don’t remember me.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "lab3": [
+  "Who’s Dr Quench?",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "lab4": [
+  "I used to work with him.",
+  "am_michael",
+  1.0,
+  ""
+ ],
+ "lab5": [
+  "You’re wearing a suit. It’s today, isn’t it? The wedding.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "lab6": [
+  "Did we invite him?",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "lab7": [
+  "No.",
+  "am_michael",
+  1.0,
+  ""
+ ],
+ "lab8": [
+  "I kept checking the post, but my invitation never came. So I’m getting married today as well.",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
  "lock1": [
-  "You’ll have to come in through quarantine. Half of you on each side, like a proper wedding. I had nobody for either side.",
+  "Those were my ushers. You’d better come in. Half of you through each door, like a proper wedding.",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
@@ -184,36 +220,6 @@
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
- ],
- "ward1": [
-  "There, both sides are full. I kept checking the post, Jamal, but my invitation never came. So I’m having my own wedding.",
-  "bm_george",
-  0.98,
-  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
- ],
- "ward2": [
-  "Who’s that?",
-  "af_heart",
-  1.12,
-  ""
- ],
- "ward3": [
-  "I used to work with him.",
-  "am_michael",
-  1.0,
-  ""
- ],
- "ward4": [
-  "Did we invite him?",
-  "af_heart",
-  1.12,
-  ""
- ],
- "ward5": [
-  "No.",
-  "am_michael",
-  1.0,
-  ""
  ],
  "ward7": [
   "Go on in, then. Everybody’s here. I had to make them all myself.",

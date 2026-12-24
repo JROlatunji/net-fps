@@ -86,18 +86,21 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   // level 2 (docs/level-2.md; drafts, not recorded): off the train at the lab. Dr Quench's
   // third is his face on the screens (lab.js QUENCH)
   lab1: ['Grace', 'We need a space magnet to rescue our cake in orbit. Pick one up from your old workplace, then get to the rocket!', 'determined'],
-  lab2: ['Dr Quench', 'Jamal? Is that you? You’re wearing a suit. You’re all dressed up. It’s today, isn’t it? The wedding.', 'betrayed'],
+  // Dr Quench, over the speakerphone: who he is, and why he's getting married, ALL of it before the doors open
+  // (the Groom, Dec 24: he can't bring you in before he's introduced himself)
+  lab2: ['Dr Quench', 'Jamal? Is that you? It’s Dr Quench. You probably don’t remember me.', 'lonely'],
+  lab3: ['Grace', 'Who’s Dr Quench?', 'calm'],
+  lab4: ['Jamal', 'I used to work with him.'],
+  lab5: ['Dr Quench', 'You’re wearing a suit. It’s today, isn’t it? The wedding.', 'betrayed'],
+  lab6: ['Grace', 'Did we invite him?', 'shocked'],
+  lab7: ['Jamal', 'No.'],
+  lab8: ['Dr Quench', 'I kept checking the post, but my invitation never came. So I’m getting married today as well.', 'despair'],
   // the way in: two airlocks, and he'll only let you through if the sides are even (the Groom, Dec 24)
-  lock1: ['Dr Quench', 'You’ll have to come in through quarantine. Half of you on each side, like a proper wedding. I had nobody for either side.', 'dreaming'], // the front doors open
+  lock1: ['Dr Quench', 'Those were my ushers. You’d better come in. Half of you through each door, like a proper wedding.', 'sorry'], // the Interns outside are dead; the doors open once he's said it
   lock2: ['Dr Quench', 'No, the sides aren’t even. Somebody has to swap over. Please, I did a seating plan.', 'pleading'], // you're all in, and they're not
   lock3: ['Dr Quench', 'It’s still not even. The doors won’t shut till it is. I can wait. I’m used to waiting.', 'exhausted'], // and again
   lock4: ['Dr Quench', 'There’s still somebody outside. I know what that’s like. Let them come in.', 'sorry'], // some of you are in, and not the rest
   // the front doors shut behind you, both sides even
-  ward1: ['Dr Quench', 'There, both sides are full. I kept checking the post, Jamal, but my invitation never came. So I’m having my own wedding.', 'despair'],
-  ward2: ['Grace', 'Who’s that?', 'shocked'],
-  ward3: ['Jamal', 'I used to work with him.'],
-  ward4: ['Grace', 'Did we invite him?', 'calm'],
-  ward5: ['Jamal', 'No.'],
   ward7: ['Dr Quench', 'Go on in, then. Everybody’s here. I had to make them all myself.', 'ecstatic'], // and the inner doors open
   hall1: ['Dr Quench', 'This is the reception. I did all the tables myself. Please don’t break anything.', 'pleading'], // the way through opens
   hall2: ['Dr Quench', 'Not those ones, Jamal. Please. Those ones are my best friends.', 'despair'], // and the last
@@ -157,7 +160,7 @@ export const lineTime = (id) => {
   const [, text, mood] = LINES[id] ?? [];
   if (!text) return 0;
   if (id === 'start2') return 7.5; // (each guest's own: START2)
-  return (/^ward[2-5]$/.test(id) ? 0.9 : 0) + 0.4 + text.length * (['panicked', 'shocked', 'angry'].includes(mood) ? 0.077 : 0.062);
+  return (/^lab[3467]$/.test(id) ? 0.9 : 0) + 0.4 + text.length * (['panicked', 'shocked', 'angry'].includes(mood) ? 0.077 : 0.062);
 };
 
 // The ones that can't wait: she drops whatever she's saying. Everything else

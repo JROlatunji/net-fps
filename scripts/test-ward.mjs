@@ -4,7 +4,7 @@
 import assert from 'node:assert';
 import { BUTTONS, DOORS, GRIDS, LAB, LOCK, MEET, QUARANTINE as Q, UP, WARD, WARD_CP, sideOf } from '../js/level2.js';
 import { addPlayer, applyInput, createWorld, localSession, tickWorld, worldEntities } from '../js/sim.js';
-import { BIG, INTERN, damageHotdog } from '../js/horde.js';
+import { BIG, INTERN, damageHotdog, spawnHotdog } from '../js/horde.js';
 import { wardGoal } from '../js/ward.js';
 import { BotTeam } from '../js/bot.js';
 
@@ -36,8 +36,9 @@ if (!only || only === 'rules') {
     w.horde.on.fill(0);
     w.horde.alive = 0;
     w.dir.met = true;
-    for (const id of ['lab1', 'lab2']) w.dir.told.add(id);
-    ticks(w, 0.2);
+    for (const id of ['lab1', 'lab2', 'lab3', 'lab4', 'lab5', 'lab6', 'lab7', 'lab8']) w.dir.told.add(id);
+    assert(ticks(w, 12, () => w.dir.unlocked), 'he asks you in');
+    ticks(w, 0.1);
     assert.equal(w.gates.labA + w.gates.labB, 0, 'both open');
     assert.equal(w.gates.lockIn, 1);
     const ids = [...w.players.keys()];
@@ -59,7 +60,7 @@ if (!only || only === 'rules') {
     assert.equal(w.gates.lockIn, 1, 'both ends');
     assert.deepEqual(ids.map((id) => w.players.get(id).side), [0, 0, 0, 1, 1]);
     assert.equal(w.checkpoint, WARD_CP);
-    assert(ticks(w, 40, () => {
+    assert(ticks(w, 12, () => {
       for (const p of w.players.values()) assert(p.m.z > WARD.z1 && p.m.z < -38, 'in the airlock till he’s done');
       return !w.gates.lockIn;
     }), 'then in you go');
@@ -101,7 +102,7 @@ if (!only || only === 'rules') {
     let long = 0;
     assert(ticks(w, 40, () => ((long += T), !q.calm)), 'he finishes');
     console.log(`he talks for ${long.toFixed(0)} s`);
-    assert(long < 22 && w.dir.told.has('ward7'));
+    assert(long < 10 && w.dir.told.has('ward7'));
     were.forEach(([x, z], i) => assert(Math.hypot(h.x[i] - x, h.z[i] - z) < 0.3 && h.yaw[i] === 0, 'not one of them moves'));
     ticks(w, 1);
     assert(q.asleep[0] && q.asleep[1]);
@@ -130,6 +131,26 @@ if (!only || only === 'rules') {
     assert(w.dir.q !== q && !w.dir.q.calm && w.dir.q.room === 0, 'the ceremony again, and no speech');
     assert(w.dir.q.left <= left && w.dir.q.left > 0);
     for (const o of w.players.values()) tank(o);
+    // one knocked through the shut door comes back; so does one nobody can get at
+    {
+      const q = w.dir.q;
+      q.asleep = [false, false];
+      q.pool = 0;
+      clear();
+      const i = spawnHotdog(h, INTERN, { kind: 'walk', x: 6.4, y: UP, z: -60, spread: 0 }, true, w.rand);
+      h.z[i] = -70.5;
+      ticks(w, T * 2);
+      assert(h.z[i] > -70, 'back in the room');
+      let far = 0;
+      ticks(w, Q.lost + 1, () => {
+        if (far < Q.lost - 0.1) h.x[i] = 12.8, h.z[i] = -47;
+        far = Math.max(far, q.dry);
+        for (const p of w.players.values()) Object.assign(p.m, { x: DOORS[p.side], z: -44 });
+        return h.x[i] < 5;
+      });
+      assert(h.x[i] < 5, 'out of a cage again');
+      q.pool = 4;
+    }
     // kill them all, and it's the reception, and then the steriliser
     for (const room of [1, 2]) {
       w.dir.q.asleep = [false, false];
@@ -275,14 +296,18 @@ if (only !== 'rules') for (const n of Number(only) ? [Number(only)] : [3, 7]) {
   const DT = 1 / 60;
   let hurt = 0;
   let seq = 0;
+  let jam = 0; // (up against a pew: over it)
+  let [px, pz] = [0, 0];
   for (; t < 420 && !w.dir.q?.over; t += DT) {
+    jam = Math.hypot(me.m.x - px, me.m.z - pz) < 0.01 ? jam + DT : 0;
+    [px, pz] = [me.m.x, me.m.z];
     // (once you're in you go where you're meant to, and swing)
     const g = way.length || !w.dir.q || w.dir.q.calm ? null : wardGoal(w, me, []);
     const [x, z] = way[0] ?? (g ? [g[0], g[2]] : [me.m.x, me.m.z]);
     if (way.length && Math.hypot(x - me.m.x, z - me.m.z) < 0.5) way.shift();
     const there = Math.hypot(x - me.m.x, z - me.m.z) < 0.6;
     const yaw = there ? (me.side ? Math.PI / 2 : -Math.PI / 2) : Math.atan2(me.m.x - x, me.m.z - z);
-    s.input({ f: there ? 0 : 1, s: 0, yaw, pitch: 0, dt: DT, atk: Boolean(g) && t % 0.5 < 0.1 });
+    s.input({ f: there ? 0 : 1, s: 0, jump: !there && jam > 0.3, yaw, pitch: 0, dt: DT, atk: Boolean(g) && t % 0.5 < 0.1 });
     bots.step(DT);
     if (!began && w.dir.stage === 'ward') began = t;
     most = Math.max(most, w.horde.alive);

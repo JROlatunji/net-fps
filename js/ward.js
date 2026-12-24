@@ -38,14 +38,17 @@ export function sortTeams(w, d, dt, { once, say, talking }) {
   }
   d.lock = [...count, all.length];
   if (d.loose) d.looseT = (d.looseT ?? 0) + dt;
-  if (!d.unlocked && d.loose && (!w.horde.alive || d.looseT > LOCK.clear)) {
+  // (shut till Dr Quench has said all he's got to say, the Interns are dead, and he's asked you in)
+  if (!d.unlocked && d.told.has('lab8') && !d.asked && !talking(w) && d.loose && (!w.horde.alive || d.looseT > LOCK.clear)) {
+    d.asked = true;
+    once(w, 'lock1');
+  } else if (!d.unlocked && d.asked && !talking(w)) {
     d.unlocked = true;
     w.events.push({ k: 'labdoor', x: GLASS, y: UP, z: FRONT, open: 1 });
   }
   w.gates.labA = w.gates.labB = d.unlocked ? 0 : 1;
   w.gates.lockIn = 1;
   if (!d.unlocked) return false;
-  once(w, 'lock1');
   if (!count[0] && !count[1]) {
     d.inT = d.oddT = 0;
     return false;
@@ -104,7 +107,7 @@ export function enterWard(w, d, restart) {
   d.q = {
     room, pool: 0, left: 0, back: was?.left ?? 0, asleep: [false, false], set: false, t: 0,
     burst: was ? [...was.burst] : [0, 0], next: [Q.first, Q.first + 1.5], bigs: [[], []], want: [0, 0], lost: [[], []], charge: [1, 1], hum: [0, 0], on: [0, 0], any: [false, false], since: [0, 0],
-    wave: [0, 1].map(() => ({ t: 0, n: 0 })), calm: !room && !d.told.has('ward1'), restart: restart || room > 0, over: false,
+    wave: [0, 1].map(() => ({ t: 0, n: 0 })), calm: !room && !d.told.has('ward7'), restart: restart || room > 0, over: false,
   };
 }
 
@@ -170,9 +173,9 @@ export function stepWard(w, d, dt, { tell, call, talking }) {
   for (const p of w.players.values()) team[p.side].push(p);
   if (q.placed && !q.set) seat(w, q, team);
 
-  // Dr Quench, and who he is
-  if (d.t > 1 && q.calm) for (const id of ['ward1', 'ward2', 'ward3', 'ward4', 'ward5', 'ward7']) tell(w, id);
-  if (q.calm && d.talking?.id === 'ward7') { // (they open as he says so)
+  // Dr Quench (he's said who he is outside)
+  if (d.t > 1.5 && q.calm) tell(w, 'ward7');
+  if (q.calm && d.told.has('ward7') && !talking(w)) { // (they open once he's said so)
     w.events.push({ k: 'labdoor', x: GLASS, y: UP, z: WARD.z1, open: 1 }, { k: 'organ', x: GLASS, y: UP, z: HALLS[0].z0 });
     q.calm = false;
   }
@@ -207,7 +210,24 @@ function stepHall(w, d, q, dt, team, after) {
       if (q.t > Q.wake || inside.some((p) => p.m.z < z1 - 6)) wakeWard(w, s);
     } else if (team[s].length && q.pool > 0) q.pool -= wave(w, q, s, dt, after[s], Math.min(q.pool + after[s], Q.hunt(team[s].length)));
   }
-  q.left = q.pool + after[0] + after[1];
+  // Every last one has to be got at, or the door never opens. So any that's been knocked through a wall or a
+  // shut door comes back out of a cage; and so do the last few, if nobody's managed to kill one in a while
+  const h = w.horde;
+  const left = q.pool + after[0] + after[1];
+  q.dry = left === q.left && !q.asleep[0] && !q.asleep[1] ? (q.dry ?? 0) + dt : 0;
+  const lost = q.dry > Q.lost && left <= 6;
+  if (lost) q.dry = 0;
+  for (let i = 0; i < h.used; i++) {
+    if (!h.on[i] || h.kind[i] !== INTERN) continue;
+    const [x, z] = [h.x[i], h.z[i]];
+    const s = sideOf(x);
+    if (!lost && z > z0 + 0.2 && z < z1 - 0.05 && x > WARD.x[s][0] && x < WARD.x[s][1] && h.y[i] > UP - 0.5) continue;
+    if (!lost && q.room && z >= z1 - 0.05 && z < HALLS[0].z1) continue; // (it followed somebody back into the last room: fine)
+    const at = cage(s, q.room, w.rand);
+    [h.x[i], h.y[i], h.z[i]] = [at.x, UP, at.z];
+    if (!q.asleep[s]) h.aggro[i] = 1;
+  }
+  q.left = left;
   if (q.left > 0) return;
   w.events.push({ k: 'labdoor', x: GLASS, y: UP, z: z0, open: 1 });
   q.room++;
@@ -223,7 +243,12 @@ function stepTrap(w, d, q, dt, team, after, { tell, call, talking }) {
   if (!q.begun) {
     if (![...w.players.values()].some((p) => p.m.z < HALLS[2].z1 - 0.5)) return;
     q.begun = true;
+    q.inT = 0;
   }
+  // (anyone who hasn't come through in a while is brought in: it takes both sides, so nobody can hold it up)
+  const was = q.inT;
+  q.inT += dt;
+  if (was < Q.bring && q.inT >= Q.bring) [...w.players.values()].filter((p) => hallOf(p.m.z) !== 2).forEach((p, n) => place(p, n, 2));
   const real = [0, 1].map((s) => team[s].some((p) => !p.bot));
   const apart = team[0].length && team[1].length;
   for (const id of apart ? ['ward6', 'ward8'] : ['ward9']) tell(w, id);
@@ -269,14 +294,14 @@ function stepTrap(w, d, q, dt, team, after, { tell, call, talking }) {
       return onGrid(s, h.x[i], h.z[i]);
     });
 
-    // the grid: the other side's button fires it (or it goes by itself, if there's nobody standing over there to)
+    // the grid: the other side's button fires it (or it goes by itself, if there's nobody standing over there to, or they've gone to sleep)
     const over = team[1 - s].filter((p) => !p.c.down);
     if (q.hum[s] > 0) {
       if ((q.hum[s] -= dt) <= 0) zap(w, q, s);
     } else {
       q.charge[s] = Math.min(1, q.charge[s] + dt / Q.charge);
       const press = over.some((p) => (p.bot ? there && q.on[s] > 0.5 && at(p, 1 - s, 2.4) : p.c.act && at(p, 1 - s, 2.1, true)));
-      if (q.charge[s] >= 1 && ((press && q.any[s]) || (!over.length && q.on[s] > 0.9))) {
+      if (q.charge[s] >= 1 && ((press && q.any[s]) || q.on[s] > (over.length ? Q.idle : 0.9))) {
         q.hum[s] = Q.hum;
         q.charge[s] = 0;
         w.events.push({ k: 'hum', x: BUTTONS[1 - s].x, y: UP, z: BUTTONS[1 - s].z, side: 1 - s });

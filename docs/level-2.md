@@ -48,10 +48,13 @@ He talks to you through the **speakerphones** on the walls, so his voice is thin
 
 | Where | When | What he says |
 |---|---|---|
-| **Arrival** | You step off the train | “Jamal? Is that you? ...You’re wearing a suit. You’re all dressed up. It’s today, isn’t it? The wedding.” |
-| **The front doors open** | Once you've dealt with the Interns outside | “You’ll have to come in through quarantine. Half of you on each side, like a proper wedding. I had nobody for either side.” |
-| **1. Quarantine** | The front doors shut behind you, both sides even | “There, both sides are full. I kept checking the post, Jamal, but my invitation never came. So I’m having my own wedding.” |
-| | The inner doors open | “Go on in, then. Everybody’s here. I had to make them all myself.” |
+| **Arrival** | You step off the train | “Jamal? Is that you? It’s Dr Quench. You probably don’t remember me.” |
+| | Once Grace has asked who that is | “You’re wearing a suit. It’s today, isn’t it? The wedding.” |
+| | Once she's asked if he was invited | “I kept checking the post, but my invitation never came. So I’m getting married today as well.” |
+| **The front doors open** | He's said all that, **and** the Interns outside are dead. They're shut till he's finished | “Those were my ushers. You’d better come in. Half of you through each door, like a proper wedding.” |
+| **1. Quarantine** | The front doors shut behind you, both sides even | “Go on in, then. Everybody’s here. I had to make them all myself.” |
+| | The reception | “This is the reception. I did all the tables myself. Please don’t break anything.” |
+| | The steriliser | “Not those ones, Jamal. Please. Those ones are my best friends.” |
 | **2. The chemistry lab** | Both teams walk in | “I’d already bought a suit, Jamal. I’d booked the day off. And then I didn’t have anywhere to go. So I had to plan my own wedding.” |
 | **3. The operating theatre** | The lamps come on | “I did it all by myself. The flowers, the music, who sits next to who. I sent out the invitations and nobody came. So I made some guests.” |
 | **4. The high voltage lab** | Just before the lights go out | “I’ve been practising the first dance. In here, when everyone’s gone home. I count the steps out loud, so it feels like somebody’s with me.” |
@@ -68,15 +71,9 @@ He talks to you through the **speakerphones** on the walls, so his voice is thin
 
 > **Grace, as you arrive:** “We need a space magnet to rescue our cake in orbit. Pick one up from your old workplace, then get to the rocket!” (In the game. She hasn't mentioned the power supply yet: that has to come up before the bride.)
 
-> **After his line in Quarantine:**
+> **As you arrive,** in between Dr Quench's lines, so everyone knows who he is before he lets you in:
 >
-> **Grace:** “Who’s that?”
->
-> **Jamal:** “I used to work with him.”
->
-> **Grace:** “Did we invite him?”
->
-> **Jamal:** “No.”
+> **Grace:** “Who’s Dr Quench?” · **Jamal:** “I used to work with him.” · **Grace:** “Did we invite him?” · **Jamal:** “No.”
 
 > **Grace, when she sees the bride:** “Is that our magnet on her finger?”
 
