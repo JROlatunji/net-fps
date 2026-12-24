@@ -175,7 +175,7 @@ export function stepChem(w, d, dt, { tell, call, talking }) {
     return;
   }
   // (he's barred the door; and once there's one made, it's got a face)
-  for (const id of c.made ? ['chem5', 'chem6', 'chem7'] : ['chem1', 'chem2', 'chem3', 'chem4']) if (d.t > 1) tell(w, id);
+  for (const id of c.made ? ['chem5', 'chem6', 'chem7', 'chem8'] : ['chem1', 'chem2', 'chem3', 'chem3b', 'chem4', 'chem4b']) if (d.t > 1) tell(w, id);
   aid(w, c, dt);
   horde(w, d, c, dt);
   if (c.poured && w.horde.alive > 2) tell(w, 'rat1'), tell(w, 'rat2');
@@ -218,7 +218,7 @@ export function stepChem(w, d, dt, { tell, call, talking }) {
         for (let i = 0; i < h.used; i++) if (h.on[i]) damageHotdog(h, i, 1e6, h.x[i], h.z[i] + 1, 0, 0, w.events, null, 'door', w.time);
         w.events.push({ k: 'melted', x: CHEM.door, y: UP + 1.4, z: CHEM.z0 });
         d.lines = d.lines.filter((l) => !l.id.startsWith('chem')); // (too late to explain it now)
-        for (const id of ['chem1', 'chem2', 'chem3', 'chem4', 'chem5', 'chem6', 'chem7']) d.told.add(id);
+        for (const id of ['chem1', 'chem2', 'chem3', 'chem3b', 'chem4', 'chem4b', 'chem5', 'chem6', 'chem7', 'chem8']) d.told.add(id);
         call(w, 'melt1');
         return void d.lines.push({ id: 'melt2', at: w.time, stage: d.stage });
       }
@@ -347,7 +347,10 @@ function breakers(w, c, dt, call) {
   if (i < 0) return;
   c.nextB = B.every(c.poured);
   w.events.push({ k: 'breaker', x, y: UP, z });
-  if (!w.dir.told.has('break1')) w.dir.told.add('break1'), call(w, 'break1');
+  if (!w.dir.told.has('break1')) {
+    w.dir.told.add('break1'), call(w, 'break1');
+    w.dir.lines.push({ id: 'break2', at: w.time, stage: w.dir.stage });
+  }
 }
 
 // For everyone's screens. h: who's got it; f: s left; at: where it is
