@@ -27,7 +27,7 @@ import { PLAYER, STEP_DT, localSession } from './sim.js';
 import { CITY, CORNERS, FRANKEN_START, GATE_NAMES, GROUNDS, MAP, METRO, PLAYER_START, ROOMS, ROUTES, SECTION_NAMES, STAGES, metroSpot, setMap } from './level1.js';
 import { ALT_NAMES, TEST as LOADOUT } from './loadout.js';
 import {
-  BREAKER, BRUISER, BURNT, CHASING, CLIMBING, DUMMY, FRANK, FRANKEN, FROZEN, HOLDING, INTERN, KINDS, LEAPING, DRESSED, PSYCHO, CLUNG, MASS, PACKED, POISONED, RECOVERING, SHAMBLING, STAGGERED, STILL, WINDING, crawls, createHorde, intern, kindsNow, spawnHotdog,
+  BREAKER, BRUISER, BURNT, CHASING, RAT, CLIMBING, DUMMY, FRANK, FRANKEN, FROZEN, HOLDING, INTERN, KINDS, LEAPING, DRESSED, PSYCHO, CLUNG, MASS, PACKED, POISONED, RECOVERING, SHAMBLING, STAGGERED, STILL, WINDING, crawls, createHorde, intern, kindsNow, spawnHotdog,
 } from './horde.js';
 import { clearLine, gateOn, setGates, rayWall, rollTo, snug } from './geo.js';
 import { Scenery } from './scenery.js';
@@ -65,7 +65,7 @@ const _airOut = new THREE.Color(AIR_OUT[0]);
 const SKY = { on: 1.6, out: 1.25 };
 const HITSTOP = 0.075; // s, on this player's screen only (the shared sim keeps going)
 const MAX_DOGS = 256; // (of each kind)
-const DOG_KINDS = 18; // Frank … the Chili Dogfather, the practice dummy and Shub-Dogoth, level 2's Intern
+const DOG_KINDS = 19; // Frank … the Chili Dogfather, the practice dummy and Shub-Dogoth, level 2's Intern
 const MAX_CHUNKS = 600;
 const CONFETTI_COLORS = ['#f4efe4', '#f2c6cf', '#d9b547', '#7ad1e8', '#d94a7a'];
 // The hotdog kinds drawn with the Wedding Roster models (cast.js), by kind
@@ -86,6 +86,7 @@ const DOG_MODELS = {
   15: { id: 'intern' }, // (one in costume: DRESSED)
   16: { id: 'psycho' },
   17: { id: 'breakthrough' },
+  18: { id: 'rats' },
 };
 // The Wedding Roster hotdogs (cast.js, Dec 19). For each: its clips (walk,
 // attack, and a wind-up, a hold or an event's clip where it has one), where
@@ -103,6 +104,8 @@ const CAST_DOGS = {
   psycho: { walk: 'Run', attack: 'Claw', hands: ['HighHand.L', 'HighHand.R'], hit: 0.3, leap: 'Leap', death: 'Death', flinch: 'Hit', crawl: 'Crawl', fall: 'Fall', land: 'Land', feet: FEET },
   // (its Swell's as long as the sim's; then its Burst, from the start, and it lies there a while)
   breakthrough: { walk: 'Walk', attack: 'Swell', hit: 1.25, burst: 'Burst', from: 0.1, linger: 4, feet: FEET },
+  // (its Pin's two bites a second, so that's its bite)
+  rats: { walk: 'Gallop', attack: 'Pin', hit: 0.25, leap: 'Leap', feet: ['PawFore.L', 'PawFore.R', 'PawRear.L', 'PawRear.R'], quad: true },
   bruiser: { walk: 'Walk', attack: 'OverheadSlam', hit: 1.0, feet: FEET },
   corndog: { walk: 'Walk', attack: 'Thrust', hit: 0.5, clang: 'Block', feet: FEET },
   // winds up with its Windup loop; once it has someone, the CastReel from the
@@ -654,7 +657,7 @@ export class Game {
     this.dogKinds = Array.from({ length: DOG_KINDS }, (_, kind) => {
       // (the rarer kinds need fewer slots)
       // (Franks and Bruisers, a quarter of the horde since Dec 19, need the most)
-      const n = kind === 0 || kind === BRUISER || kind === INTERN ? MAX_DOGS : kind === PSYCHO ? 140 : kind === 10 ? 12 : kind === 13 ? 2 : 48;
+      const n = kind === 0 || kind === BRUISER || kind === INTERN ? MAX_DOGS : kind === PSYCHO || kind === RAT ? 140 : kind === 10 ? 12 : kind === 13 ? 2 : 48;
       const style = DOG_MODELS[kind];
       const cast = style && CAST_DOGS[style.id] && castModel(style.id);
       if (cast) return this.castKind(kind, CAST_DOGS[style.id], cast, n, style.tint);

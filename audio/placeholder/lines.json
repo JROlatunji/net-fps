@@ -563,6 +563,18 @@
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
+ "rat1": [
+  "Are those RATS?!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "rat2": [
+  "They were the control group. They’re all very close now.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
  "pour2": [
   "The bars are melting! Make another one!",
   "af_heart",

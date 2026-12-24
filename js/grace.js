@@ -169,6 +169,8 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   break1: ['Grace', 'There are people in him! Stop him before he gets to whoever’s carrying it, and then stand back!', 'shocked'],
   cured1: ['Grace', 'You’ve all gone back to normal! Anybody can carry the next one.', 'relieved'],
   pour1: ['Dr Quench', 'You’re pouring it away! I’ll send some of the guests in to help you drink it.', 'betrayed'],
+  rat1: ['Grace', 'Are those RATS?!', 'shocked'],
+  rat2: ['Dr Quench', 'They were the control group. They’re all very close now.', 'dreaming'],
   pour2: ['Grace', 'The bars are melting! Make another one!', 'determined'],
   pour3: ['Grace', 'One bar left! Everybody back to the switches!', 'determined'],
   melt1: ['Grace', 'You’re through! Everybody out!', 'relieved'],

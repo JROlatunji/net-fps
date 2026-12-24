@@ -37,6 +37,7 @@ export const DRESSED = 15; // and one of them in costume (ward.js): the same as 
 export const PSYCHO = 16; // and one that's lost its mind: it jumps at you, over and over
 export const DOOMED = 9; // (h.aux of one that's been killed, and is about to go off)
 export const BREAKER = 17; // the Breakthrough: a swollen man with others trying to get out of him (level 2's chemistry lab)
+export const RAT = 18; // the Control Group: fifty lab rats, all one now (the same room)
 export const intern = (kind) => kind === INTERN || kind === DRESSED || kind === PSYCHO;
 export const crawls = (id, kind) => kind !== PSYCHO && id % 5 < 2; // (some of them never get up off the floor, and they're quicker)
 export const SAUCE_PULL = 12; // m: in Shub-Dogoth's fight, a Sauced player draws Franks from this close
@@ -67,6 +68,8 @@ export const KINDS = [
   { name: 'Intern', hp: 80, run: 8, reach: 1.45, dmg: 12, windup: 0.28, radius: 0.32, height: 1.8 },
   // (goes for whoever's got the concoction, swells up next to them, and bursts: chem.js)
   { name: 'The Breakthrough', hp: 260, run: 4.3, reach: 1.9, dmg: 0, windup: 1.25, radius: 0.5, height: 1.9, special: true },
+  // (low, quick, and it jumps at you)
+  { name: 'The Control Group', hp: 70, run: 7.2, reach: 1.25, dmg: 8, windup: 0.32, radius: 0.36, height: 0.9 },
 ];
 // In the random city they're quicker and nastier (Jamal, Dec 23: "scarier, faster
 // and more aggressive"; every number Claude's, NOT approved). You sprint at 8.5
@@ -84,6 +87,7 @@ export const kindsNow = () => (MAP.seed ? FIERCE : KINDS);
 // a Frank's pounce: crouch, then this far through the air at you
 const LEAP = { near: 2.6, far: 6, windup: 0.34, time: 0.42, up: 3.8, extra: 2, every: 8, apart: 2.2, miss: 1.1 }; // (apart: s between two at the same player; miss: s on the floor after one)
 // (a psycho's: further, and it's hardly down before it's off again)
+const SCURRY = { near: 1.8, far: 6.5, windup: 0.24, time: 0.42, up: 3.6, extra: 3, every: 3.4, apart: 1.1, miss: 0.5 }; // (a ball of rats')
 const FRENZY = { near: 1.9, far: 8.5, windup: 0.26, time: 0.46, up: 5, extra: 2, every: 1.7, apart: 0.7, miss: 0.45 };
 const SHRIEK = { r: 14, every: 6 }; // m it wakes the rest from; s between them
 // Shub-Dogoth's phases: brawling on a corner; rearing up to flood it;
@@ -501,7 +505,7 @@ export function stepHorde(h, ctx) {
     if (!h.on[i]) continue;
     const kind = h.kind[i];
     const k = kinds[kind];
-    const leap = fierce ? (kind === FRANK ? LEAP : kind === PSYCHO ? FRENZY : null) : null; // (how it pounces, if it does)
+    const leap = fierce ? (kind === FRANK ? LEAP : kind === PSYCHO ? FRENZY : kind === RAT ? SCURRY : null) : null; // (how it pounces, if it does)
     if (h.x[i] < minX || h.x[i] > maxX || h.z[i] < minZ || h.z[i] > maxZ || h.y[i] < -12) {
       removeHotdog(h, i);
       continue;
@@ -981,7 +985,7 @@ function knockOnly(h, i, dt) {
 function fall(h, i, dt) {
   const r = KINDS[h.kind[i]].radius * 0.6;
   const g = groundUnder(h.x[i], h.z[i], h.y[i] + 0.55, r);
-  if (g >= h.y[i] - 0.02 && !(h.vy[i] > 0 && h.state[i] === LEAPING && (h.kind[i] === FRANK || h.kind[i] === PSYCHO))) {
+  if (g >= h.y[i] - 0.02 && !(h.vy[i] > 0 && h.state[i] === LEAPING && (h.kind[i] === FRANK || h.kind[i] === PSYCHO || h.kind[i] === RAT))) {
     h.y[i] = g;
     h.vy[i] = 0;
   } else {

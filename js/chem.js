@@ -23,7 +23,7 @@
 import { CHEM, DZ, MEET, UP, WARD, byGlass } from './level2.js';
 import { rayWall, solidAt } from './geo.js';
 import { pathDist } from './nav.js';
-import { BREAKER, INTERN, PSYCHO, WINDING, damageHotdog, removeHotdog, spawnHotdog } from './horde.js';
+import { BREAKER, RAT, WINDING, damageHotdog, removeHotdog, spawnHotdog } from './horde.js';
 import { sides } from './ward.js';
 
 const up = (p) => !p.c.down;
@@ -143,6 +143,7 @@ export function stepChem(w, d, dt, { tell, call, talking }) {
   for (const id of c.made ? ['chem5', 'chem6', 'chem7'] : ['chem1', 'chem2', 'chem3', 'chem4']) if (d.t > 1) tell(w, id);
   aid(w, c, dt);
   horde(w, d, c, dt);
+  if (c.poured && w.horde.alive > 2) tell(w, 'rat1'), tell(w, 'rat2');
   breakers(w, c, dt, call);
 
   const holder = c.by ? w.players.get(c.by) : null;
@@ -280,7 +281,7 @@ function horde(w, d, c, dt) {
   let x = CHEM.x0 + 1 + w.rand() * (CHEM.x1 - CHEM.x0 - 2);
   if (Math.hypot(x - p.m.x, z - p.m.z) < 4) x = p.m.x > (CHEM.x0 + CHEM.x1) / 2 ? p.m.x - 6 : p.m.x + 6;
   if (solidAt(x, UP + 0.5, z)) return;
-  spawnHotdog(h, w.rand() < now.psycho ? PSYCHO : INTERN, { kind: 'drop', x, y: UP, z, from: CHEM.top - UP - 0.2, spread: 0 }, true, w.rand);
+  spawnHotdog(h, RAT, { kind: 'drop', x, y: UP, z, from: CHEM.top - UP - 0.2, spread: 0 }, true, w.rand);
 }
 
 // The Breakthrough: from the first time anybody's got it, one after another, coming at them from up ahead
