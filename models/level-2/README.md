@@ -53,7 +53,7 @@ done
 | `PeerReview.glb` | 2.6 m | 400 | `Idle` `Walk` | `Grab` |
 | `SecondOpinion.glb` | 3 m | 800 | `Idle` `Walk` `Open` | `Operate` `Slam` `Death` |
 | `Bride.glb` | 7 m | 1,500 to 2,000 | `Idle` `Walk` `Stuck` `Open` | `SitUp` `Sweep` `RingSlam` `Hit` `Death` |
-| `DrQuench.glb` | 1.8 m | 450 | `Idle` `Phone` | `PullLever` `Trapped` |
+| `DrQuench.glb` (done: made by [DrQuench/build.py](DrQuench/build.py) from the Groom's concept) | 1.8 m | 830 | `Idle` `Phone` `Despair` `Trapped` | `PullLever` |
 
 - **Keep the Intern light.** There can be dozens on screen at once.
 - **`Open`** is the robot's chest shutter, or the bride's chest, held open to be hit.

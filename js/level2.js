@@ -36,7 +36,7 @@ export const DOORS = [11.6, 15.4]; // (their middles)
 export const DOOR = { w: 1.9, h: 2.5, deep: 1.3 };
 export const WELCOME = { w: 1.42, h: 2.6, z: -35.7 }; // the sign stood between the two doors: how wide, how high, where
 export const PHONE = { x: 17.6, y: UP + 1.6 }; // the speakerphone
-export const WINDOW = { x0: 13, x1: 20, y0: 13, y1: 16.2 }; // Dr Quench's
+export const WINDOW = { x0: 12.6, x1: 20.4, y0: 12, y1: 16.4 }; // Dr Quench's
 export const ROCKET = { x: -30, y: 0.5, z: -100 };
 // railings: [x0, z0, x1, z1, y]
 export const RAILS = [

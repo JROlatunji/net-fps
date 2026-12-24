@@ -57,6 +57,7 @@ export const CAST_FILES = {
   cake: 'WeddingCake',
   // level 2's (models/level-2)
   intern: '../level-2/Intern',
+  quench: '../level-2/DrQuench',
   fit1: '../level-2/TopHat', fit2: '../level-2/Veil', fit4: '../level-2/FlowerCrown', fit8: '../level-2/PartyHat', fit16: '../level-2/BowTie', fit32: '../level-2/Balloons', // (level2.js FITS)
 };
 

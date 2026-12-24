@@ -12,7 +12,7 @@ const M = {
   PeerReview: [2.6, 600, 'Idle Walk Grab'],
   SecondOpinion: [3, 1200, 'Idle Walk Open Operate Slam Death'],
   Bride: [7, 3000, 'Idle Walk Stuck Open SitUp Sweep RingSlam Hit Death', 'RingSocket HeartSocket'],
-  DrQuench: [1.8, 700, 'Idle Phone PullLever Trapped'],
+  DrQuench: [1.8, 900, 'Idle Phone Despair PullLever Trapped'],
 };
 const THINGS = { Magnet: 0.12, PowerSupply: 0.25, Concoction: 0.3, TopHat: 0, Veil: 0, BowTie: 0, FlowerCrown: 0, PartyHat: 0, Balloons: 0 }; // (biggest side, m; 0: any)
 

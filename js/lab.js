@@ -9,12 +9,12 @@
 // Through its doors is Quarantine: two wards with glass between them, a grid
 // and a button in each (ward.js), what the ones in costume are wearing (Codex's
 // models, models/level-2), and Dr Quench's wedding decorations everywhere (wedding.js).
-// Dr Quench, up in his window, is a white blob for now (the Groom's word).
+// Dr Quench himself (models/level-2/DrQuench) is up in his window.
 
 import * as THREE from 'three';
 import { pixelTexture } from './ps1.js';
 import { merge, worldBox } from './scenery.js';
-import { castModel } from './cast.js';
+import { CastFigure, castModel } from './cast.js';
 import { Carousel } from './carousel.js';
 import { INTERN } from './horde.js';
 import { LINES, lineTime } from './grace.js';
@@ -495,7 +495,7 @@ export class Lab {
       wall(c - DOOR.w / 2, c + DOOR.w / 2, UP + DOOR.h, WINDOW.y0);
       x = c + DOOR.w / 2;
     }
-    wall(x, WINDOW.x0 + 7, UP - 6, WINDOW.y0);
+    wall(x, WINDOW.x1, UP - 6, WINDOW.y0);
     wall(WINDOW.x1, x1, UP - 6, tower.top);
     wall(DOORS[0] - 1, WINDOW.x0, WINDOW.y0, tower.top);
     wall(WINDOW.x0, WINDOW.x1, WINDOW.y1, tower.top);
@@ -619,22 +619,34 @@ export class Lab {
     });
     for (const [cx, cy, w, a] of [[8.9, UP + 2.4, 1.9, 0.1], [19.8, UP + 3.4, 2.6, -0.2], [21.6, UP + 2.2, 2.2, 0.3], [9.0, UP + 7.6, 2.4, -0.4], [23.6, UP + 7.4, 3, 0.2], [-1.6, UP + 3.4, 2, 0.4]]) this.sheet(w, w, claws, cx, cy, F + 0.04).rotation.z = a;
 
-    // his window: a lit office, and Dr Quench in it (a white blob, for now)
+    // his window: a lit office, and Dr Quench in it
     const N = WINDOW;
     const zb = F - 3.4;
-    this.block(N.x0, N.x1, N.y0, N.y1, zb - 0.1, zb, '#8f9c8c', false);
-    this.block(N.x0 - 0.1, N.x0, N.y0, N.y1, zb, F - W, '#6f7c70', false);
-    this.block(N.x1, N.x1 + 0.1, N.y0, N.y1, zb, F - W, '#6f7c70', false);
+    this.block(N.x0, N.x1, N.y0, N.y1, zb - 0.1, zb, '#3f5450', false);
+    this.block(N.x0 - 0.1, N.x0, N.y0, N.y1, zb, F - W, '#35463f', false);
+    this.block(N.x1, N.x1 + 0.1, N.y0, N.y1, zb, F - W, '#35463f', false);
     this.block(N.x0, N.x1, N.y0 - 0.1, N.y0, zb, F - W, '#4d554e', false);
-    this.block(N.x0, N.x1, N.y1, N.y1 + 0.1, zb, F - W, '#a9b5a4', false);
+    this.block(N.x0, N.x1, N.y1, N.y1 + 0.1, zb, F - W, '#2c3a37', false);
     this.block(N.x0 + 1.6, N.x1 - 1.6, N.y1 - 0.12, N.y1 - 0.02, F - 2.4, F - 1.9, '#fdfff0', false);
     this.block(N.x1 - 1.9, N.x1 - 0.5, N.y0, N.y0 + 1.7, zb, zb + 0.6, '#59645a', false);
     this.block(N.x0 + 0.4, N.x0 + 1.5, N.y0 + 1.2, N.y0 + 2.2, zb, zb + 0.05, '#b9c2ae', false);
-    for (const wx of [N.x0, N.x0 + 2.33, N.x0 + 4.66, N.x1]) this.block(wx - 0.09, wx + 0.09, N.y0, N.y1, F - 0.35, F - 0.15, '#2f3437');
+    for (const wx of [N.x0, N.x0 + 2.3, N.x1 - 2.3, N.x1]) this.block(wx - 0.09, wx + 0.09, N.y0, N.y1, F - 0.35, F - 0.15, '#2f3437');
     for (const wy of [N.y0, N.y1]) this.block(N.x0, N.x1, wy - 0.1, wy + 0.1, F - 0.4, F + 0.12, '#565c5e');
-    const white = this.game.ps1.patch(new THREE.MeshBasicMaterial({ color: 0xf6f7f2, fog: false }));
-    this.quench = this.add(new THREE.SphereGeometry(1, 10, 8).scale(0.62, 1.05, 0.5), white, N.x0 + 3.5, N.y0 + 0.9, F - 1.05);
-    this.quench.add(new THREE.Mesh(new THREE.SphereGeometry(0.42, 9, 7).translate(0, 1.2, 0), white));
+    // (from the waist up and three times his size, or he's a speck from down there; and lit by his own
+    // office, which is dim enough to show him up)
+    const him = castModel('quench');
+    if (him) {
+      const f = new CastFigure(him, (o) => {
+        const m = this.game.lambert(o);
+        m.emissive.set(0x9c9a8c);
+        m.emissiveMap = m.map;
+        return m;
+      });
+      f.root.scale.setScalar(3);
+      f.root.position.set((N.x0 + N.x1) / 2 + 0.7, N.y0 - 1.5, F - 1.75);
+      this.root.add(f.root);
+      this.quench = { f, was: 0, now: '', till: 0 };
+    }
   }
 
   // A lump of broken wall
@@ -1411,10 +1423,26 @@ export class Lab {
     // the speakerphone's light: on, and blinking while he talks
     const talking = this.game.hud?.speaker === 'Dr Quench';
     this.phoneLight.material.color.setRGB(talking && time % 0.5 > 0.25 ? 0.25 : 1, 0.12, 0.08);
-    // and the blob: it never quite keeps still, and faces you
+    // and him: on the phone when it's you he's talking to, and head in his hands now and then when it isn't
     const Q = this.quench;
-    Q.position.x = WINDOW.x0 + 3.5 + 0.35 * Math.sin(time * 0.35);
-    Q.scale.set(1 + 0.03 * Math.sin(time * 1.7), 1 - 0.03 * Math.sin(time * 1.7), 1);
-    Q.rotation.z = 0.05 * Math.sin(time * 0.9);
+    if (Q) {
+      const name = talking ? 'Phone' : time % 21 < 4 ? 'Despair' : 'Idle';
+      if (name !== Q.now) {
+        for (const c of ['Idle', 'Phone', 'Despair']) {
+          const a = Q.f.mixer.clipAction(Q.f.a.clips.get(c));
+          if (c === name) a.reset().fadeIn(0.35).play();
+          else if (c === Q.now || !Q.now) a.fadeOut(Q.now ? 0.35 : 0);
+        }
+        Q.now = name;
+      }
+      Q.f.mixer.update(Math.max(0, Math.min(0.1, time - Q.was)));
+      Q.was = time;
+      // (he watches you, wherever you are out there)
+      const c = this.game.camera.position;
+      const p = Q.f.root.position;
+      const to = Math.max(-0.9, Math.min(0.9, Math.atan2(c.x - p.x, Math.max(0.5, c.z - p.z))));
+      Q.f.root.rotation.y += (to - Q.f.root.rotation.y) * 0.06;
+      Q.f.root.visible = c.z > WARD.z1;
+    }
   }
 }
