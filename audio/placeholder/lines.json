@@ -233,62 +233,74 @@
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
- "hall1": [
-  "This is the reception. I did all the tables myself. Please don’t break anything.",
+ "pair1": [
+  "Two of them have fallen in love, Jamal, and the glass came down between them. They don’t care about you. They only want each other.",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
- "hall2": [
-  "Some of them didn’t change properly, Jamal. They follow you round, but they can’t bring themselves to hurt anybody.",
+ "pair2": [
+  "They’re in matching outfits, one on each side! Shout what you can see, find the match, and kill everybody else!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "pair3": [
+  "That’s just the two of them left! Count it down, and hit both buttons together!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "heart1": [
+  "You killed its other half! Look out, it’s gone berserk!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "turn1": [
+  "Look at them. There are more in the other rooms, if you’d bring them round. You both have to stand on the same arrow.",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
- "ward6": [
-  "Then they’re still human! The button can change them back, and we need their staff pass for the doors.",
+ "turn2": [
+  "That’s two couples. There’s one more, Jamal. Bring the rooms round again.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "curedark": [
+  "They can’t see a thing over there! Somebody stand on the light switch!",
   "af_heart",
   1.12,
   ""
  ],
- "ward8": [
-  "There’s one on each side. Your screen shows who the other team has to save. Shout what it’s wearing, and kill all the rest!",
+ "curegas": [
+  "There’s gas on their side! Somebody stand on the fan!",
   "af_heart",
   1.12,
   ""
  ],
- "ward9": [
-  "There’s only one. Save that one, and kill all the rest!",
+ "curefire": [
+  "They’re on fire over there! Somebody stand on the sprinkler!",
   "af_heart",
   1.12,
   ""
  ],
- "zap1": [
-  "Theirs is on the grid! Hit the button!",
+ "dance1": [
+  "Everybody’s got somebody now. Apart from me. I’ll put the glass up, and we can have the first dance.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "dance2": [
+  "The rest of them haven’t got anybody to dance with! Stick together till the song’s over!",
   "af_heart",
   1.12,
   ""
  ],
- "zap2": [
-  "Hit the button when it’s on their grid!",
-  "af_heart",
-  1.12,
-  ""
- ],
- "lost1": [
-  "No, that was the one we’re saving! There’s another one coming, so be careful!",
-  "af_heart",
-  1.12,
-  ""
- ],
- "lost2": [
-  "No! It has to be on the grid by itself!",
-  "af_heart",
-  1.12,
-  ""
- ],
- "saved1": [
-  "What have you done to them? They were happy like that.",
+ "dance3": [
+  "That’s the end of the song. You’d better go, Jamal.",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
@@ -330,37 +342,85 @@
   ""
  ],
  "fit1": [
-  "Save the one with the top hat!",
+  "It’s the two with the top hats!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "fit17": [
+  "It’s the two with the top hats and the bow ties!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "fit33": [
+  "It’s the two with the top hats and the balloons!",
   "af_heart",
   1.12,
   ""
  ],
  "fit2": [
-  "Save the one with the veil!",
+  "It’s the two with the veils!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "fit18": [
+  "It’s the two with the veils and the bow ties!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "fit34": [
+  "It’s the two with the veils and the balloons!",
   "af_heart",
   1.12,
   ""
  ],
  "fit4": [
-  "Save the one with the flowers!",
+  "It’s the two with the flowers!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "fit20": [
+  "It’s the two with the flowers and the bow ties!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "fit36": [
+  "It’s the two with the flowers and the balloons!",
   "af_heart",
   1.12,
   ""
  ],
  "fit8": [
-  "Save the one with the party hat!",
+  "It’s the two with the party hats!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "fit24": [
+  "It’s the two with the party hats and the bow ties!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "fit40": [
+  "It’s the two with the party hats and the balloons!",
   "af_heart",
   1.12,
   ""
  ],
  "fit16": [
-  "Save the one with the bow tie!",
+  "It’s the two with the bow ties!",
   "af_heart",
   1.12,
   ""
  ],
  "fit32": [
-  "Save the one with the balloons!",
+  "It’s the two with the balloons!",
   "af_heart",
   1.12,
   ""

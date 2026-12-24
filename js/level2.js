@@ -7,9 +7,9 @@
 //
 //   the train (z 0..4) on a viaduct over the sea → a landing and a walkway
 //   of steel grating → stairs → the terrace, and the lab's front wall with two
-//   doors → an airlock behind each → two halves side by side, glass between
-//   them all the way: the ceremony, the reception, and the steriliser → a room
-//   at the far end where the two teams meet. The rocket's on its
+//   doors → an airlock behind each → one big hall with glass down the middle
+//   them, four rooms that go round it → a room at the far end where the two
+//   teams meet. The rocket's on its
 //   own rock beyond, out of reach.
 //
 // Every number here is Claude's, from the Groom's concept picture. NOT approved.
@@ -30,7 +30,7 @@ export const DECKS = [
 export const STAIRS = { x0: 4.5, x1: 9, z0: -30, z1: -24, n: 8 };
 export const TERRACE = { x0: -3, x1: 25, z0: -37, z1: -30 };
 export const FRONT = -37; // the lab's front wall
-export const LABS = { x0: -3, x1: 28.6, z0: -136, roof: 11.4, tower: { x0: 10.5, x1: 26, z0: -52, top: 18.4 } };
+export const LABS = { x0: -3, x1: 30, z0: -86, roof: 11.4, tower: { x0: 10.5, x1: 26, z0: -52, top: 18.4 } };
 export const HOLE = { x0: 0, x1: 7.6, top: 9.4 }; // where something came out through the wall
 export const DOORS = [11.6, 15.4]; // (their middles)
 export const DOOR = { w: 1.9, h: 2.5, deep: 1.3 };
@@ -54,86 +54,79 @@ export const wanderers = (players) => Math.min(WANDER.length, 2 + 2 * players);
 // --- Quarantine: two wards with glass between them, one for each team ---
 export const GLASS = 13.5; // its middle (x): team 0's west of it, team 1's east
 export const sideOf = (x) => (x < GLASS ? 0 : 1);
-export const WARD = { x: [[-0.6, 13.35], [13.65, 27.6]], z0: -129, z1: -46, top: UP + 5.4 };
+export const WARD = { x: [[-0.6, 13.35], [13.65, 27.6]], z0: -78, z1: -46, top: UP + 7.4 };
 // Each front door has an airlock behind it (the Groom, Dec 24): the front doors shut once you're all in
 // and the two sides are even, and 'lockIn', into the wards, open once Dr Quench has had his say.
-// 'labOut' are the ways out at the far end.
+// 'labOut' are the ways out at the far end, and 'glass' is the glass itself, till it goes up.
 export const WARD_GATES = ['labA', 'labB'];
 export const PASSAGE = { w: 2.8 }; // the airlocks: from the front doors to WARD.z1
 export const EXIT = 2.2;
-export const MEET = { x0: 8.6, x1: 18.4, z0: -135 };
-// Each half is three rooms, one after the other, with a door between (its gate's off once you've earned it):
-// 0 the ceremony, 1 the reception, 2 the steriliser
-export const HALLS = [{ z1: WARD.z1, z0: -70 }, { z1: -70, z0: -96, gate: 'hallA' }, { z1: -96, z0: WARD.z0, gate: 'hallB' }];
-export const HALL_DOOR = { w: 3.4, x: [6.4, 20.6] };
-export const hallOf = (z) => (z > HALLS[0].z0 ? 0 : z > HALLS[1].z0 ? 1 : 2);
-export const HALL_CAGES = [[-53, -65], [-75, -92], [-102, -112.5, -123]]; // (their middles, z) down each outside wall
-export const CAGES = HALL_CAGES.flat();
+export const MEET = { x0: 8.6, x1: 18.4, z0: -84 };
 export const inFrom = (s, x) => (s ? WARD.x[1][1] - x : WARD.x[0][0] + x); // x m in from s's outside wall
-// the ceremony's pews, and where the guests stand at them: [m in, m in, z]
-export const PEWS = [-52.6, -55.4, -58.2, -61, -63.8].flatMap((z) => [[3.7, 6.9, z], [8.5, 11.5, z]]);
-export const SEATS = [0, 1, 2].flatMap((k) => PEWS.map(([a, b, z]) => [a + 0.5 + (k * (b - a - 1)) / 2, z + 0.9])).sort((a, b) => a[1] - b[1]);
-// the reception's tables, and its dance floor (half its width and length)
-export const TABLES = [[4.7, -73.6], [10.9, -74.2], [4.5, -89.2], [10.9, -91.6]];
-export const TABLE = 0.85;
-export const FLOOR = { x: 6.97, z: -82, w: 3.6, l: 4 };
-export const DANCERS = Array.from({ length: 30 }, (_, k) => [FLOOR.x + ((k % 5) - 2) * 1.45 + (k % 2) * 0.3, FLOOR.z + ((Math.floor(k / 5) % 6) - 2.5) * 1.4]);
-// (thick: how thick their side walls are. Any thinner than about a metre and one stands behind it swinging at
-// you through it, where you can't get at it, and the room never ends)
-export const CAGE = { deep: 2.3, half: 1.7, thick: 1.1 };
-export const BEDS = [[4.6, -106.8, 1.1, 2.2], [6.4, -118.6, 2.2, 1.1]]; // [m in from the outside wall, z, w, l] (team 1's the other way up, clear of their grid)
-export const bedZ = (s, z) => (s ? -224 - z : z);
-export const SCREENS = { w: 4.4, h: 1.65, y: UP + 3.3 }; // over each grid: how many are saved
+export const byGlass = (s, m) => GLASS + (s ? m : -m); // m m from the glass, on side s
 // in the airlock, or past it? (clear of its front door)
 export const inWard = (m) => m.z < FRONT - DOOR.deep - 0.75;
-// the nth of team s, in from the front door; or by the way into a later room
-export const wardSpot = (s, n, room = 0) => room
-  ? { x: HALL_DOOR.x[s] + [0, -1, 1][n % 3], y: UP, z: HALLS[room].z1 + 1.2 + 1.15 * (Math.floor(n / 3) % 4), yaw: 0 }
-  : { x: DOORS[s] + [0, -0.85, 0.85][n % 3], y: UP, z: -44.6 + 1.15 * (Math.floor(n / 3) % 4), yaw: 0 };
-// where they stand in the last room, while it's explained: [m in from the outside wall, z]
-export const CROWD = Array.from({ length: 20 }, (_, k) => [4.2 + (k % 5) * 1.55 + (Math.floor(k / 5) % 2) * 0.4, -109.6 - Math.floor(k / 5) * 1.9]);
+// the nth of team s, in from the front door
+export const wardSpot = (s, n) => ({ x: DOORS[s] + [0, -0.85, 0.85][n % 3], y: UP, z: -44.6 + 1.15 * (Math.floor(n / 3) % 4), yaw: 0 });
 
-// The steriliser (the Groom's hats were "impossible", and then dull, so it was built round what the game's
-// good at: docs/level-2.md). A grid in the floor by the glass in each ward, and right across from it, on the
-// OTHER side, the button that fires it.
-export const GRID = 2.7; // m, half its side
-export const GRIDS = [{ x: 10.2, z: -107 }, { x: 16.8, z: -117 }];
-export const BUTTONS = [{ x: 12.75, z: -117 }, { x: 14.25, z: -107 }]; // BUTTONS[s] is team s's, and fires GRIDS[1 - s]
-export const onGrid = (s, x, z, r = 0) => Math.abs(x - GRIDS[s].x) < GRID + r && Math.abs(z - GRIDS[s].z) < GRID + r;
-// what the Interns wear in the last room, one thing each (1 top hat, 2 veil, 4 flowers, 8 party hat, 16 bow
-// tie, 32 balloons). Everywhere else they're plain (the Groom). The one to save on each side is the only one
-// there in its costume; costumeOf: what any of the rest has on, by its number, the same for everyone
+// --- The Carousel (docs/level-2.md): one big hall, glass down the middle, and four rooms that go round it like a
+// merry-go-round. Each side has a wide way out of its outside wall, and whichever room's there is theirs.
+export const HALL = { z: -62, open: 5.2, h: 4.6, deep: 2 }; // its middle; the openings: half their width, height, and how far in the floor goes
+export const ROOMS = ['green', 'cold', 'kitchen', 'coats']; // what each does to the side it's facing: gas, darkness, fire, and costumes in two parts
+export const roomOf = (ring, s) => ROOMS[(((ring + (s ? 2 : 0)) % 4) + 4) % 4];
+export const HURTS = { green: 'gas', cold: 'dark', kitchen: 'fire' };
+// Things in the floor that work while somebody's stood on them, the same on both sides of the glass, opposite each
+// other. arrows: which way the rooms go round (-1, 1). cure: puts a stop to what's wrong on the OTHER side.
+// med: sends the OTHER side some health
+export const PLATE = 1.35; // m, half its side
+export const PLATES = { back: [2.6, -56.6], on: [2.6, -67.4], cure: [6.6, -72.6], med: [6.6, -51.4] }; // [m from the glass, z]
+export const plateAt = (s, k) => ({ x: byGlass(s, PLATES[k][0]), z: PLATES[k][1] });
+export const onPlate = (s, k, m) => Math.abs(m.x - byGlass(s, PLATES[k][0])) < PLATE && Math.abs(m.z - PLATES[k][1]) < PLATE;
+export const BUTTONS = [0, 1].map((s) => ({ x: byGlass(s, 0.75), z: -59.4 }));
+export const HEART = { x: 1.3, z: -62.4 }; // where a couple wait for each other: [m from the glass, z]
+export const TABLES = [[3.4, -51.2], [3.4, -72.8]]; // [m in, z]
+export const TABLE = 0.85;
+// where the guests are stood when you come in, and the first lot in costume: [m in, z]
+export const SEATS = Array.from({ length: 30 }, (_, k) => [3.6 + (k % 5) * 1.5 + (Math.floor(k / 5) % 2) * 0.4, -57 - Math.floor(k / 5) * 1.9]);
+
+// What they wear (1 top hat, 2 veil, 4 flowers, 8 party hat, 16 bow tie, 32 balloons). Only while there's a couple to
+// find: the guests to start with are plain. ONE costume is on both sides of the glass, on one Intern each: they're the
+// couple. The rest of each side have their own lot (ward.js deals them), and costumeOf says which of those.
 export const COSTUMES = [1, 2, 4, 8, 16, 32];
-export const costumeOf = (id, saved) => COSTUMES.filter((c) => c !== saved)[(id * 7 + 3) % (saved ? 5 : 6)];
+export const DOUBLES = [1, 2, 4, 8].flatMap((a) => [a + 16, a + 32]); // (with the cloakroom round: a hat and something else)
+export const costumeOf = (id, set) => (set?.length ? set[(id * 7 + 3) % set.length] : 0);
+
 // All Claude's numbers, NOT approved.
-// The first two rooms are a fight and nothing else (the Groom: "fight through hordes of these creatures for a
-// few minutes before getting into the heavily mechanic cooperative stuff"). halls: [the ceremony, the
-// reception]: how many there are to kill, both sides between them, for n of you on a side; start: how many are
-// already in there; wake: s before they turn on you whatever you do.
-// The horde comes in waves: how many hunt n of you down, wherever you are; more come once there's only `low` of
-// that left, or after `most` s; how many may swing at one of you at once, and how often each can (s).
-// lost: s with nobody killed before the last few come out of the cages again, in case they're stuck somewhere.
-// It's a horde with few of them hitting you, NOT few of them. scripts/test-people.mjs checks it's neither
-// deadly nor dull for clumsy people: balance on that, never on bots.
-// The steriliser. rounds: how many each side has to save, one a round; crowd: how many of the rest a side has
-// to kill in round k, for n of you on it; more: how many more turn up if they lose the one they're saving;
-// again: s till there's another to save; tough: its health (a plain Intern's is 50. Measured: told which it
-// is, people hardly ever kill it; not told, 5 to 14 times a game. Much more and the shouting's for nothing),
-// all back once it's been left alone for `heal` s; charge: s before the grid can fire again; hum: s
-// from the button to the bang; bring: s before anyone still in another room is fetched; idle: s it's stood
-// there on its own before the grid goes off by itself; nag: s between Grace saying which one it is
+// guests: how many there are to kill first, for n of you on a side; start: how many are already in there; wake: s
+// before they turn on you whatever you do. The horde comes in waves: how many hunt n of you down, wherever you are;
+// more come once there's only `low` of that left, or after `most` s; slots: how many may swing at one of you at once,
+// and how often each can (s). lost: s with nobody killed before the last few come in again, in case they're stuck.
+// It's a horde with few of them hitting you, NOT few of them. scripts/test-people.mjs checks it's neither deadly nor
+// dull for clumsy people: balance on that, never on bots.
+// couples: how many; crowd: how many of the rest a side has to kill for the kth; tough: the health of one of a couple
+// (a plain Intern's is 50; told which it is people hardly ever kill it, not told they always do), all back once it's
+// been left alone for `heal` s; mad: the health of one whose partner's been killed; again: s till there's another
+// couple; together: s between the two buttons, at most; idle: s before a couple who are ready do it by themselves
+// push: s stood on the same arrow; spin: s the rooms take to go round; grace, sting, every: s before gas or fire starts
+// to hurt, how much, and how often; dose, restock: s stood on the health plate, and till it'll do it again; song: s of
+// the first dance; last: how much of a horde there is for it (nobody's got a side to themselves by then)
 export const QUARANTINE = {
-  halls: [(n) => 34 + 13 * n, (n) => 38 + 15 * n], start: (n) => Math.min(30, 12 + 6 * n), wake: 7,
-  hunt: (n) => (n === 1 ? 6 : Math.round(3 + 4.5 * n)), low: 0.4, most: 10, lost: 12, slots: 2, every: 1.9,
-  rounds: 3, crowd: (n, k) => [8, 11, 14][k] + 8 * n, more: (n) => 3 + 2 * n, again: 4, tough: (n) => 150 + 100 * n, heal: 3,
-  charge: 4, hum: 0.35, bring: 15, idle: 20, nag: 22,
+  guests: (n) => 24 + 19 * n, start: (n) => Math.min(30, 12 + 6 * n), wake: 7,
+  hunt: (n) => (n === 1 ? 5 : Math.round(3 + 4.5 * n)), low: 0.4, most: 10, lost: 12, slots: 2, every: 2.1,
+  couples: 3, crowd: (n, k) => [8, 10, 13][k] + 7 * n, tough: (n) => 150 + 100 * n, heal: 3, mad: (n) => 250 + 200 * n, again: 4, together: 1.3, idle: 25,
+  push: 1.2, spin: 5, lazy: 40, grace: 6, sting: 3, stingEvery: 2, dose: 1.2, restock: 12, song: 45, last: 0.65, nag: 22,
 };
 // s: how long it's quiet about people still outside, then before they're brought in; about the sides
 // being uneven, and between saying so; and before it stops asking and evens them up itself
 export const LOCK = { late: 9, bring: 30, odd: 3, again: 11, force: 60, clear: 30 };
 
 // Health, in each ward: there again every go
-export const AID = [0, 1].flatMap((s) => [[12.7, -67.6], [1.2, -71], [12.8, -83], [3.4, -94.8], [1.2, -83.5], [12.7, -58.4], [5, -98.2], [12.6, -99], [1.2, -117.6], [11.4, -111.5], [5.4, -125.6]].map(([x, z]) => ({ x: s ? WARD.x[1][1] - x : WARD.x[0][0] + x, y: UP, z })));
+export const AID = [0, 1].flatMap((s) => [
+  { x: byGlass(s, 1.5), y: UP, z: -49.6 }, { x: inFrom(s, 1.6), y: UP, z: -76 },
+  // (what the other side sends over: none there till they do. AID_SENT: where they start in this list, for side s)
+  { x: byGlass(s, 1.4), y: UP, z: -50.8, fight: true }, { x: byGlass(s, 1.4), y: UP, z: -52, fight: true },
+]);
+export const AID_SENT = (s) => [s * 4 + 2, s * 4 + 3];
 
 // Lay it out. k: level1.js's own ways of making a box, a floor and a pit
 export function layLab({ box, ground, pit, steps }) {
@@ -200,9 +193,15 @@ export function layLab({ box, ground, pit, steps }) {
     solid(c - half, c + half, UP + 3.1, W.top, W.z1 + 0.16, back); // (its ceiling)
   }
   // the wards: outside walls, the glass, and the wall at the end with a way out of each
-  wall(LABS.x0, W.x[0][0], LABS.z0, W.z1);
-  wall(W.x[1][1], LABS.x1, LABS.z0, W.z1);
-  wall(W.x[0][1], W.x[1][0], W.z0, W.z1);
+  for (const s of [0, 1]) {
+    // (with the way out to whichever room's there: a bit of floor, and no further)
+    const [a, b] = s ? [W.x[1][1], LABS.x1] : [LABS.x0, W.x[0][0]];
+    wall(a, b, HALL.z + HALL.open, W.z1);
+    wall(a, b, LABS.z0, HALL.z - HALL.open);
+    solid(a, b, UP + HALL.h, W.top, HALL.z - HALL.open, HALL.z + HALL.open);
+    wall(...(s ? [b, b + 1] : [a - 1, a]), HALL.z - HALL.open, HALL.z + HALL.open);
+  }
+  box('lab', W.x[0][1], W.x[1][0], UP, W.top, W.z0, W.z1, { gate: 'glass' });
   let at = W.x[0][0];
   for (const c of DOORS) {
     wall(at, c - EXIT / 2, W.z0 - 0.3, W.z0);
@@ -215,24 +214,6 @@ export function layLab({ box, ground, pit, steps }) {
   wall(W.x[0][0], MEET.x0, LABS.z0, W.z0 - 0.3);
   wall(MEET.x1, W.x[1][1], LABS.z0, W.z0 - 0.3);
   wall(MEET.x0, MEET.x1, LABS.z0, MEET.z0);
-  // the walls between the rooms, and the door in each
-  for (const { z1: z, gate } of HALLS.slice(1)) for (const s of [0, 1]) {
-    const [c, half2] = [HALL_DOOR.x[s], HALL_DOOR.w / 2];
-    wall(W.x[s][0], c - half2, z - 0.15, z + 0.15);
-    wall(c + half2, W.x[s][1], z - 0.15, z + 0.15);
-    solid(c - half2, c + half2, UP + DOOR.h, W.top, z - 0.15, z + 0.15);
-    box('lab', c - half2, c + half2, UP, UP + DOOR.h, z - 0.1, z + 0.1, { gate });
-  }
-  // cages down the outside walls (their sides), and what's been thrown about
-  for (const s of [0, 1]) {
-    const out = W.x[s][s];
-    const d = s ? -1 : 1;
-    for (const [a, b, z] of PEWS) solid(Math.min(inFrom(s, a), inFrom(s, b)), Math.max(inFrom(s, a), inFrom(s, b)), UP, UP + 0.5, z - 0.22, z + 0.22);
-    for (const [x, z] of TABLES) solid(inFrom(s, x) - TABLE, inFrom(s, x) + TABLE, UP, UP + 0.85, z - TABLE, z + TABLE);
-    for (const z of CAGES) for (const e of [-1, 1]) wall(Math.min(out, out + d * CAGE.deep), Math.max(out, out + d * CAGE.deep), z + e * CAGE.half - (e < 0 ? CAGE.thick : 0), z + e * CAGE.half + (e > 0 ? CAGE.thick : 0));
-    for (const [bx, bz, w, l] of BEDS) {
-      const c = s ? W.x[1][1] - bx : W.x[0][0] + bx;
-      solid(c - w / 2, c + w / 2, UP, UP + 0.95, bedZ(s, bz) - l / 2, bedZ(s, bz) + l / 2);
-    }
-  }
+  // a table in each corner to get behind
+  for (const s of [0, 1]) for (const [x, z] of TABLES) solid(inFrom(s, x) - TABLE, inFrom(s, x) + TABLE, UP, UP + 0.85, z - TABLE, z + TABLE);
 }

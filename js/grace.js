@@ -103,18 +103,19 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   lock4: ['Dr Quench', 'There’s still somebody outside. I know what that’s like. Let them come in.', 'sorry'], // some of you are in, and not the rest
   // the front doors shut behind you, both sides even
   ward7: ['Dr Quench', 'Go on in, then. It’s only the interns in there. Nobody else came.', 'lonely'], // and the inner doors open
-  hall1: ['Dr Quench', 'This is the reception. I did all the tables myself. Please don’t break anything.', 'pleading'], // the way through opens
-  hall2: ['Dr Quench', 'Some of them didn’t change properly, Jamal. They follow you round, but they can’t bring themselves to hurt anybody.', 'exhausted'], // and the last
-  // why, and how (the Groom: "there's no 'why' for which interns we're zapping")
-  ward6: ['Grace', 'Then they’re still human! The button can change them back, and we need their staff pass for the doors.', 'shocked'],
-  ward8: ['Grace', 'There’s one on each side. Your screen shows who the other team has to save. Shout what it’s wearing, and kill all the rest!', 'determined'],
-  ward9: ['Grace', 'There’s only one. Save that one, and kill all the rest!', 'determined'], // (in place of ward8, if there's nobody on the other side)
-  zap1: ['Grace', 'Theirs is on the grid! Hit the button!', 'panicked'], // (only the side with the button hears it)
-  zap2: ['Grace', 'That’s everyone but the one we’re saving. Get it onto the yellow grid!', 'determined'], // (only the side it's on)
-  lost1: ['Grace', 'No, that was the one we’re saving! There’s another one coming, so be careful!', 'angry'], // (you killed it)
-  lost2: ['Grace', 'No! It has to be on the grid by itself!', 'angry'], // (it was fried with some of the rest)
-  saved1: ['Dr Quench', 'What have you done to them? They were happy like that.', 'betrayed'], // the first one changed back
-zap2: ['Grace', 'Hit the button when it’s on their grid!', 'determined'], // (they keep getting it there, and nobody does)
+  // the couples (js/ward.js). Why any of it: they're in love, and the glass is in the way
+  pair1: ['Dr Quench', 'Two of them have fallen in love, Jamal, and the glass came down between them. They don’t care about you. They only want each other.', 'lonely'],
+  pair2: ['Grace', 'They’re in matching outfits, one on each side! Shout what you can see, find the match, and kill everybody else!', 'determined'],
+  pair3: ['Grace', 'That’s just the two of them left! Count it down, and hit both buttons together!', 'determined'],
+  heart1: ['Grace', 'You killed its other half! Look out, it’s gone berserk!', 'panicked'], // (one of the couple)
+  turn1: ['Dr Quench', 'Look at them. There are more in the other rooms, if you’d bring them round. You both have to stand on the same arrow.', 'dreaming'], // the first two are together
+  turn2: ['Dr Quench', 'That’s two couples. There’s one more, Jamal. Bring the rooms round again.', 'sorry'],
+  curedark: ['Grace', 'They can’t see a thing over there! Somebody stand on the light switch!', 'panicked'], // (only the side that can do something about it)
+  curegas: ['Grace', 'There’s gas on their side! Somebody stand on the fan!', 'panicked'],
+  curefire: ['Grace', 'They’re on fire over there! Somebody stand on the sprinkler!', 'panicked'],
+  dance1: ['Dr Quench', 'Everybody’s got somebody now. Apart from me. I’ll put the glass up, and we can have the first dance.', 'despair'],
+  dance2: ['Grace', 'The rest of them haven’t got anybody to dance with! Stick together till the song’s over!', 'panicked'],
+  dance3: ['Dr Quench', 'That’s the end of the song. You’d better go, Jamal.', 'exhausted'], // and the way out opens
   // Canal St
   canal1: ['Grace', 'Push the cake along Canal Street. Watch the market roof.', 'determined'],
   roof1: ['Grace', 'What was that noise?! A giant on the market roof. Take him down!', 'shocked'],
@@ -157,9 +158,13 @@ zap2: ['Grace', 'Hit the button when it’s on their grid!', 'determined'], // (
   hordeRun: ['Grace', 'There’s a horde heading your way! Get to the red door!', 'panicked'],
 };
 
-// Which one your side's after, by what it's wearing (level2.js COSTUMES): when there's nobody real over there
-// to shout it, or nobody has. Only that side hears it.
-for (const [k, what] of [[1, 'top hat'], [2, 'veil'], [4, 'flowers'], [8, 'party hat'], [16, 'bow tie'], [32, 'balloons']]) LINES['fit' + k] = ['Grace', `Save the one with the ${what}!`, 'determined'];
+// What the couple are wearing: only when there's nobody real on the other side to ask (level2.js COSTUMES, DOUBLES)
+const WORN = { 1: 'top hats', 2: 'veils', 4: 'flowers', 8: 'party hats', 16: 'bow ties', 32: 'balloons' };
+for (const a of [1, 2, 4, 8]) {
+  LINES['fit' + a] = ['Grace', `It’s the two with the ${WORN[a]}!`, 'determined'];
+  for (const b of [16, 32]) LINES['fit' + (a + b)] = ['Grace', `It’s the two with the ${WORN[a]} and the ${WORN[b]}!`, 'determined'];
+}
+for (const b of [16, 32]) LINES['fit' + b] = ['Grace', `It’s the two with the ${WORN[b]}!`, 'determined'];
 
 // About how long she takes over a line (s): her high-stress voice is slower
 export const lineTime = (id) => {

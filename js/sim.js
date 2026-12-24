@@ -15,7 +15,7 @@ import { CAPACITY, tierCount } from './team.js';
 
 import { profiles } from './party.js';
 import { BOTTLES, CHECKPOINTS, GATE_NAMES, MAP, PICKUPS, PLAYER_START, SOLID, TEST_SPOT, setMap } from './level1.js';
-import { wardCalm } from './ward.js';
+import { pining, wardCalm } from './ward.js';
 import { GLASS, LAB, LAB_CP, QUARANTINE, SEA, wardSpot } from './level2.js';
 import { boxes, eachBox, groundBase, setGates } from './geo.js';
 import { syncGates } from './nav.js';
@@ -379,7 +379,7 @@ export function tickWorld(world, dt) {
   stepFields(world,dt);
 
   const targets = [];
-  for (const p of world.players.values()) targets.push(Object.assign(target(world, p), { busy: Boolean(p.busy) })); // (busy: at the steriliser's button, ward.js)
+  for (const p of world.players.values()) targets.push(target(world, p));
   const c = world.cart;
   const cartTarget = c && c.live ? {
     x: c.x, y: c.y, z: c.z, id: 'cart',
@@ -410,7 +410,8 @@ export function tickWorld(world, dt) {
     rand: world.rand,
     bounds: stageBounds(world),
     calm: world.dir.stage === 'lab' ? !world.dir.loose : world.dir.stage === 'ward' && wardCalm(world.dir.q),
-    split: world.dir.stage === 'ward' ? GLASS : undefined,
+    split: world.dir.stage === 'ward' && world.dir.q?.act !== 'dance' ? GLASS : undefined,
+    pining: world.dir.stage === 'ward' ? (id) => pining(world.dir.q, id) : undefined,
     slots: world.dir.stage === 'ward' ? QUARANTINE.slots : undefined,
     every: world.dir.stage === 'ward' ? QUARANTINE.every : undefined,
     spawn: (kind, at, aggro) => summon(world, kind, at, aggro),
@@ -440,7 +441,7 @@ export function tickWorld(world, dt) {
           p.m = spawnState(x, z, at.y, at.yaw);
         } else if (world.dir.stage === 'ward') {
           // (back in by their own front door)
-          const at = wardSpot(p.side ?? 0, 0, world.dir.q?.room);
+          const at = wardSpot(p.side ?? 0, 0);
           p.m = spawnState(at.x, at.z, at.y, at.yaw);
         } else p.m = spawnState(up[0].m.x, up[0].m.z, up[0].m.y, up[0].m.yaw);
       }

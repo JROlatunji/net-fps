@@ -27,7 +27,7 @@ import { PLAYER, STEP_DT, localSession } from './sim.js';
 import { CITY, CORNERS, FRANKEN_START, GATE_NAMES, GROUNDS, MAP, METRO, PLAYER_START, ROOMS, ROUTES, SECTION_NAMES, STAGES, metroSpot, setMap } from './level1.js';
 import { ALT_NAMES, TEST as LOADOUT } from './loadout.js';
 import {
-  HUMAN, BRUISER, BURNT, CHASING, CLIMBING, DUMMY, FRANK, FRANKEN, FROZEN, HOLDING, INTERN, KINDS, LEAPING, MASS, PACKED, POISONED, RECOVERING, SHAMBLING, STAGGERED, STILL, WINDING, createHorde, kindsNow, spawnHotdog,
+  BRUISER, BURNT, CHASING, CLIMBING, DUMMY, FRANK, FRANKEN, FROZEN, HOLDING, INTERN, KINDS, LEAPING, LOVER, MAD, MASS, PACKED, POISONED, RECOVERING, SHAMBLING, STAGGERED, STILL, WINDING, createHorde, kindsNow, spawnHotdog,
 } from './horde.js';
 import { clearLine, gateOn, setGates, rayWall, rollTo, snug } from './geo.js';
 import { Scenery } from './scenery.js';
@@ -59,7 +59,7 @@ const _airOut = new THREE.Color(AIR_OUT[0]);
 const SKY = { on: 1.6, out: 1.25 };
 const HITSTOP = 0.075; // s, on this player's screen only (the shared sim keeps going)
 const MAX_DOGS = 256; // (of each kind)
-const DOG_KINDS = 16; // Frank … the Chili Dogfather, the practice dummy and Shub-Dogoth, level 2's Intern
+const DOG_KINDS = 17; // Frank … the Chili Dogfather, the practice dummy and Shub-Dogoth, level 2's Intern
 const MAX_CHUNKS = 600;
 const CONFETTI_COLORS = ['#f4efe4', '#f2c6cf', '#d9b547', '#7ad1e8', '#d94a7a'];
 // The hotdog kinds drawn with the Wedding Roster models (cast.js), by kind
@@ -77,7 +77,8 @@ const DOG_MODELS = {
   11: { id: 'frank', burnt: true }, // (a Frank left on the grill: BURNT)
   13: { id: 'franken' },
   14: { id: 'intern' },
-  15: { id: 'intern' }, // (in costume: lab.js puts it on)
+  15: { id: 'intern' }, // (one of a couple)
+  16: { id: 'intern', tint: [1.7, 0.55, 0.5] }, // (and one whose other half's been killed)
 };
 // The Wedding Roster hotdogs (cast.js, Dec 19). For each: its clips (walk,
 // attack, and a wind-up, a hold or an event's clip where it has one), where
@@ -632,7 +633,7 @@ export class Game {
     this.dogKinds = Array.from({ length: DOG_KINDS }, (_, kind) => {
       // (the rarer kinds need fewer slots)
       // (Franks and Bruisers, a quarter of the horde since Dec 19, need the most)
-      const n = kind === 0 || kind === BRUISER ? MAX_DOGS : kind === 10 ? 12 : kind === 13 ? 2 : 48;
+      const n = kind === 0 || kind === BRUISER || kind === INTERN ? MAX_DOGS : kind === 10 ? 12 : kind === 13 ? 2 : 48;
       const style = DOG_MODELS[kind];
       const cast = style && CAST_DOGS[style.id] && castModel(style.id);
       if (cast) return this.castKind(kind, CAST_DOGS[style.id], cast, n, style.tint);
@@ -971,8 +972,8 @@ export class Game {
   drawCastDog(kind, i, id, d, dt, t, phase) {
     if (d.kind === FRANKEN && kind.cast.clips.rear) return this.drawMass(kind, i, d, dt, t);
     const fierce = MAP.seed && (d.kind === FRANK || d.kind === BURNT);
-    if (fierce) this.eyesOf.push([kind, i, d]);
-    if (d.kind === HUMAN || d.kind === INTERN) this.guests.push([kind.cast.crowd, i, id, d]);
+    if (fierce || d.kind === MAD) this.eyesOf.push([kind, i, d]);
+    if (d.kind === LOVER || d.kind === INTERN || d.kind === MAD) this.guests.push([kind.cast.crowd, i, id, d]);
     const c = kind.cast;
     const s = c.spec;
     const st = d.state;
@@ -2897,14 +2898,16 @@ export class Game {
           if ((this.pos.x < GLASS ? 0 : 1) === e.side && !this.obs) this.shake = Math.max(this.shake, 0.25);
           break;
         // level 2's steriliser (ward.js)
-        case 'zap':
-          this.scenery.zap?.(e.side, this.time);
-          this.flashAt(e.x, e.y + 1.5, e.z, 0xcfefff, 90, 0.4);
-          if (Math.hypot(e.x - this.pos.x, e.z - this.pos.z) < 14) this.shake = Math.max(this.shake, 0.2);
+        case 'together':
+          this.flashAt(e.x, e.y + 1.5, e.z, 0xff7ab0, 90, 0.8);
+          this.burstConfetti(e.x, e.y + 1.6, e.z, 0);
           break;
-        case 'saved':
-          this.scenery.save?.(e, this.time);
-          this.flashAt(e.x, e.y + 1.2, e.z, 0xffffff, 110, 0.7);
+        case 'mad':
+          if (!this.obs && (this.pos.x < GLASS ? 0 : 1) === e.side) this.shake = Math.max(this.shake, 0.35);
+          break;
+        case 'spin':
+        case 'glass':
+          this.shake = Math.max(this.shake, 0.28);
           break;
         case 'checkpoint':
           this.hud.alert('Checkpoint', 2);
@@ -3287,15 +3290,13 @@ export class Game {
     let line = STAGES[d.q?.o ? 'lab' : d.st]?.objective ?? ''; // (Quarantine done: back to why you came)
     let meta = d.tm >= 0 ? Math.floor(d.tm / 60) + ':' + String(d.tm % 60).padStart(2, '0') : '';
     const nearCart = d.cart && Math.hypot(this.pos.x - d.cart[0] / 100, this.pos.z - d.cart[2] / 100, this.pos.y - d.cart[1] / 100) < 3;
-    // Quarantine: how many there are left to kill; in the steriliser, what your side has to do next
+    // Quarantine: what your side has to do next (ward.js packWard)
     if (d.q && !d.q.o) {
-      const me = this.pos.x < GLASS ? 0 : 1;
-      if (d.q.r === 2 && d.q.z.some(Boolean) && !this.obs) line = d.q.a ? STAGES.lab.objective : 'Shout who the other team has to save';
-      else if (d.q.r < 2) line = d.q.z.some(Boolean) || !d.q.l ? STAGES.lab.objective : `Kill the guests • ${d.q.l}`;
-      else if (this.obs) line = 'Save the one that’s still human';
-      else if (d.q.b[me] > Math.min(...d.q.b) && !d.q.a) line = 'Shout who the other team has to save';
-      else if (d.q.n[me]) line = `Kill them all except the one ${d.q.a ? 'Grace says' : 'they shout'} • ${d.q.n[me]}`;
-      else line = 'Get the last one onto the yellow grid';
+      const q = d.q;
+      if (q.t === 0) line = q.z.some(Boolean) || !q.l ? STAGES.lab.objective : `Kill the guests • ${q.l}`;
+      else if (q.t === 1) line = q.rd ? 'Hit both buttons together' : q.br >= 0 ? 'Kill the one that’s gone berserk' : q.z.some(Boolean) || this.obs ? 'Find the two that match' : `Kill all but the two that match • ${q.l}`;
+      else if (q.t === 2) line = q.sp ? STAGES.lab.objective : q.a ? 'Stand on an arrow' : 'Both teams on the same colour arrow';
+      else line = `Survive the first dance • ${q.sg}`;
     }
     if (d.st === 'start')
       line = 'Meet the vendor outside';
@@ -3363,10 +3364,10 @@ export class Game {
     this.groomUse = !d.explore && !!c.role && !c.down && !!prompt;
     if (!c.role && this.touch && prompt) prompt = prompt.replace(/\bE\b/g, 'Use');
     if (c.role && prompt) prompt = prompt.replace(/\bE\b/g, 'Attack');
-    // level 2: at the button, with the one they're saving on the other side's grid, alone
-    if (d.q && !d.q.o && !prompt) {
-      const s = this.pos.x < GLASS ? 0 : 1;
-      if (d.q.c[1 - s] === 1 && d.q.on[1 - s] === 2 && Math.hypot(BUTTONS[s].x - this.pos.x, BUTTONS[s].z - this.pos.z) < 2.1) prompt = 'Attack • the button';
+    // level 2: at the button, with a couple waiting
+    if (d.q && !d.q.o && d.q.rd && !prompt) {
+      const b = BUTTONS[this.pos.x < GLASS ? 0 : 1];
+      if (Math.hypot(b.x - this.pos.x, b.z - this.pos.z) < 2.1) prompt = 'Attack • the button';
     }
     this.hud.prompt(c.down ? null : prompt);
   }

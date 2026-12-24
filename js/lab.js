@@ -15,17 +15,18 @@ import * as THREE from 'three';
 import { pixelTexture } from './ps1.js';
 import { merge, worldBox } from './scenery.js';
 import { castModel } from './cast.js';
-import { HUMAN } from './horde.js';
+import { Carousel } from './carousel.js';
+import { INTERN } from './horde.js';
 import { LINES, lineTime } from './grace.js';
 import { decorate } from './wedding.js';
 import {
-  BEDS, BUTTONS, CAGE, CAGES, CAR, DECKS, DOOR, DOORS, EXIT, FRONT, GLASS, GRID, GRIDS, HALLS, HALL_DOOR, HOLE, LABS, MEET, PASSAGE, PHONE, QUARANTINE, RAILS, ROCKET, RUBBLE, SCREENS, SEA, STAIRS,
-  TERRACE, UP, WARD, WINDOW, bedZ, costumeOf, hallOf,
+  CAR, DECKS, DOOR, DOORS, EXIT, FRONT, GLASS, HALL, HOLE, LABS, MEET, PASSAGE, PHONE, RAILS, ROCKET, RUBBLE, SEA, STAIRS,
+  TERRACE, UP, WARD, WINDOW, COSTUMES, costumeOf,
 } from './level2.js';
 
 export const LAB_AIR = [0x28323f, 14, 210]; // the storm: [colour, near, far]
 export const LAB_SKY = { moon: 0.75, sky: 1.35 };
-const WARD_AIR = [0x12191a, 4, 46]; // and inside
+const WARD_AIR = [0x161b1e, 8, 60]; // and inside
 const WARD_SKY = { moon: 0.12, sky: 0.95 };
 const MAX_GUESTS = 16;
 const DROPS = 900;
@@ -200,101 +201,12 @@ const QUENCH = {
 };
 const IDLE = ['despair', 'lonely', 'exhausted', 'sorry', 'despair', 'pleading']; // nobody's doing anything to him
 const HEARS = { lab1: 'lonely', lab3: 'lonely', lab4: 'pleading', lab6: 'betrayed', lab7: 'despair' }; // the others talking about him
-const TAKES = { saved: 'betrayed', lostone: 'laughing', down: 'laughing', wipe: 'ecstatic', turn: 'sinister', labdoor: 'dreaming' };
+const TAKES = { together: 'betrayed', mad: 'laughing', down: 'laughing', wipe: 'ecstatic', turn: 'sinister', spin: 'dreaming', glass: 'sorry', labdoor: 'dreaming' };
 const _bone = new THREE.Matrix4();
 const _bind = new THREE.Matrix4();
 const _big = new THREE.Vector3();
-
-// One of his guests, drawn on a screen: x its middle, in what it's wearing (bold,
-// and by outline: they have to be told apart from right across a ward)
-function face(g, x, fit, got) {
-  const R = (c, ...r) => {
-    g.fillStyle = c;
-    g.fillRect(...r.map(Math.round));
-  };
-  const poly = (c, ...p) => {
-    g.fillStyle = c;
-    g.beginPath();
-    for (let k = 0; k < p.length; k += 2) g.lineTo(p[k], p[k + 1]);
-    g.fill();
-  };
-  R(got ? '#0d2a1c' : '#12332c', x - 39, 5, 78, 90);
-  if (fit & 2) poly('#f4f6f2', x, 22, x + 15, 28, x + 31, 92, x - 31, 92, x - 15, 28); // the veil, down its back
-  // its coat, its six arms, and its head split open round one eye
-  for (const [a, b] of [[60, 74], [68, 86], [76, 95]]) for (const s of [-1, 1]) poly('#8f8076', x + s * 9, a, x + s * 30, b, x + s * 30, b + 5, x + s * 9, a + 6);
-  poly('#c4c8c0', x - 13, 57, x + 13, 57, x + 17, 95, x - 17, 95);
-  poly('#a39086', x - 4, 58, x - 15, 30, x - 6, 25, x, 40);
-  poly('#a39086', x + 4, 58, x + 15, 30, x + 6, 25, x, 40);
-  poly('#3a1518', x, 55, x - 7, 33, x + 7, 33);
-  R('#e8d862', x - 4, 38, 8, 8);
-  R('#0a0a0a', x - 4, 41, 8, 2);
-  if (fit & 2) poly('#f4f6f2', x - 16, 31, x, 19, x + 16, 31, x + 12, 34, x, 26, x - 12, 34);
-  if (fit & 1) {
-    R('#0a0a0c', x - 22, 23, 44, 6);
-    R('#0a0a0c', x - 13, 6, 26, 18);
-    R('#c03a34', x - 13, 19, 26, 4);
-    R('#6c7278', x - 13, 6, 26, 1);
-  }
-  if (fit & 4) for (const [a, b] of [[-18, 30], [-10, 23], [0, 20], [10, 23], [18, 30]]) {
-    R('#ff9ec0', x + a - 6, b - 5, 12, 10);
-    R('#ffffff', x + a - 4, b - 7, 8, 14);
-    R('#ffd23a', x + a - 2, b - 2, 4, 4);
-  }
-  if (fit & 8) {
-    poly('#ffcf30', x, 3, x + 14, 30, x - 14, 30);
-    poly('#e8443a', x - 5, 13, x + 5, 13, x + 8, 19, x - 8, 19);
-    R('#3aa6e8', x - 12, 25, 24, 4);
-    R('#ffffff', x - 3, 2, 6, 5);
-  }
-  if (fit & 16) {
-    poly('#ff2f2f', x, 64, x - 25, 52, x - 25, 77);
-    poly('#ff2f2f', x, 64, x + 25, 52, x + 25, 77);
-    R('#8c1212', x - 4, 59, 8, 10);
-  }
-  if (fit & 32) {
-    g.strokeStyle = '#d6dcdc';
-    for (const [a, b] of [[23, 24], [33, 14], [30, 34]]) {
-      g.beginPath();
-      g.moveTo(x + 27, 78);
-      g.lineTo(x + a, b);
-      g.stroke();
-    }
-    for (const [a, b, c] of [[22, 25, '#a9d8f4'], [32, 36, '#c9d2da'], [31, 14, '#dfe9f2']]) {
-      g.fillStyle = c;
-      g.beginPath();
-      g.ellipse(x + a - 1, b, 9, 11, 0, 0, 7);
-      g.fill();
-      R('#ffffff', x + a - 5, b - 6, 3, 4);
-    }
-  }
-  if (got) {
-    g.strokeStyle = '#46ff7e';
-    g.lineWidth = 9;
-    g.beginPath();
-    g.moveTo(x - 31, 14);
-    g.lineTo(x + 31, 86);
-    g.moveTo(x + 31, 14);
-    g.lineTo(x - 31, 86);
-    g.stroke();
-    g.lineWidth = 1;
-  }
-}
-
-// Somebody who's been changed back, drawn on a screen
-function person(g, x) {
-  const R = (c, ...r) => {
-    g.fillStyle = c;
-    g.fillRect(...r.map(Math.round));
-  };
-  R('#1d6a44', x - 39, 5, 78, 90);
-  R('#f2f5f0', x - 20, 55, 40, 40);
-  R('#4a7ac0', x - 5, 55, 10, 16);
-  R('#d9a27e', x - 12, 24, 24, 28);
-  R('#3a2a20', x - 13, 18, 26, 10);
-  R('#1a1210', x - 7, 34, 4, 4);
-  R('#1a1210', x + 3, 34, 4, 4);
-  R('#1a1210', x - 6, 43, 12, 3);
-}
+const _green = new THREE.Color(0x7aff5a);
+const _orange = new THREE.Color(0xff6a1a);
 
 export class Lab {
   constructor(game) {
@@ -321,14 +233,13 @@ export class Lab {
     this.party = decorate(this); // (what of it moves: called each frame)
     this.finish();
     this.buildDoors();
-    this.buildTraps();
     this.buildFits();
-    this.buildPeople();
     this.buildSea();
     this.buildSky();
     this.buildFire();
     this.buildSteam();
     this.buildCrying();
+    this.hall = new Carousel(this);
     this.buildRain();
     this.buildLights();
   }
@@ -589,8 +500,13 @@ export class Lab {
     wall(DOORS[0] - 1, WINDOW.x0, WINDOW.y0, tower.top);
     wall(WINDOW.x0, WINDOW.x1, WINDOW.y1, tower.top);
     // (HOLE.x1 to the first door goes up past the roof with the rest: cut back to the tower's edge by its own broken corner)
-    this.box('concrete', x0, x0 + W, UP - 6, roof, z0, F - W, 5.2);
-    this.box('concrete', x1 - W, x1, UP - 6, tower.top, z0, F - W, 5.2);
+    // (each side wall with a gap, for the rooms that go round to be seen through: js/carousel.js)
+    for (const [a, b, t] of [[x0, x0 + W, roof], [x1 - W, x1, tower.top]]) {
+      this.box('concrete', a, b, UP - 6, t, z0, HALL.z - HALL.open, 5.2);
+      this.box('concrete', a, b, UP - 6, t, HALL.z + HALL.open, F - W, 5.2);
+      this.box('concrete', a, b, UP + HALL.h, t, HALL.z - HALL.open, HALL.z + HALL.open, 5.2);
+      this.box('concrete', a, b, UP - 6, UP - 0.1, HALL.z - HALL.open, HALL.z + HALL.open, 5.2);
+    }
     this.box('concrete', x0, x1, UP - 6, roof, z0 - W, z0, 5.2);
     this.box('slab', x0, x1, roof - 0.4, roof, z0, F - W, 4);
     this.box('concrete', HOLE.x1, HOLE.x1 + W, roof, tower.top, tower.z0, F - W, 5.2);
@@ -984,7 +900,7 @@ export class Lab {
   }
 
   // The same seven lights do the inside, once you're in it
-  // zone: 0 outside, 1 in an airlock, 2 the ceremony, 3 the reception, 4 the steriliser
+  // zone: 0 outside, 1 in an airlock, 2 the hall
   relight(zone) {
     this.zone = zone;
     const indoors = (this.indoors = zone > 0);
@@ -996,14 +912,10 @@ export class Lab {
     };
     this.outside ??= this.lights.map((l) => [l.color.getHex(), l.intensity, l.distance, ...l.position.toArray()]);
     const mid = WARD.x.map(([a, b]) => (a + b) / 2);
-    const y = UP + 4.6;
-    // (three down each side, and one more: [z's, the end ones' colour and the middle's, how bright, the last one])
-    const [zs, ends, middle, power, last] = {
-      3: [[-72.6, -81, -90.5], 0xff5a9a, 0xffd08a, 40, [0x7a5aff, 44, 26, GLASS, y, -82]],
-      4: [[-98.8, -110.5, -122.5], 0xcfe6dc, 0xffd9a8, 38, [0xff2a18, 40, 26, GLASS, y, -110]],
-    }[zone] ?? [[-50.5, -58.5, -66.5], 0xffe2b0, 0xffd0a0, 38, [0xffa0b8, 34, 24, GLASS, y, -67]];
+    const y = UP + 5.6;
+    const [zs, ends, middle, power, last] = [[-51, -62, -73], 0xffe2b0, 0xffd0a0, 60, [0xff8ab0, 44, 26, GLASS, UP + 5, HALL.z]];
     const inside = [
-      ...[0, 1].flatMap((n) => zs.map((z, k) => [k === 1 ? middle : ends, k === 1 ? power * 0.8 : power, 19, mid[n] + (n ? -1 : 1) * (k - 1) * 1.5, y, z])),
+      ...[0, 1].flatMap((n) => zs.map((z, k) => [k === 1 ? middle : ends, k === 1 ? power * 0.8 : power, 24, mid[n] + (n ? -1 : 1) * (k - 1) * 1.5, y, z])),
       last,
     ];
     if (zone === 1) {
@@ -1013,11 +925,39 @@ export class Lab {
     }
     this.lights.forEach((l, n) => set(l, (indoors ? inside : this.outside)[n]));
   }
+  // The hall's lamps: whatever's going on
+  lightHall(q, time, eye) {
+    const me = eye.x < GLASS ? 0 : 1;
+    this.lights.forEach((l, n) => {
+      const s = n < 3 ? 0 : 1;
+      const k = n % 3;
+      if (q?.t === 3 && !q.o) {
+        // the first dance: round and round, through every colour
+        l.color.setHSL((time * 0.13 + n * 0.29) % 1, 0.8, 0.62);
+        l.intensity = 58;
+        return;
+      }
+      if (n === 6) {
+        l.color.set(q?.rd ? 0xff5a90 : 0xff8ab0);
+        l.intensity = q?.rd ? 60 + 25 * Math.sin(time * 6) : 26;
+        return;
+      }
+      const hz = q?.t === 1 ? q.hz[s] : null;
+      const g = this.hall.gloom(q, s);
+      const bad = this.hall.hurts[s].k;
+      l.color.set(k === 1 ? 0xffd0a0 : 0xffe2b0);
+      if (hz === 'gas') l.color.lerp(_green, bad * 0.75);
+      if (hz === 'fire') l.color.lerp(_orange, bad * 0.8);
+      const spin = q?.sp ? 0.55 + 0.45 * Math.sin(time * 5 + n * 1.3) : 1;
+      l.intensity = (k === 1 ? 50 : 60) * (1 - 0.97 * g) * spin * (hz === 'fire' ? 1 + 0.2 * bad * Math.sin(time * 13 + n) : 1);
+    });
+    this.murk = this.hall.gloom(q, me);
+  }
   air() {
     return this.indoors ? WARD_AIR : LAB_AIR;
   }
   skyLight() {
-    return this.indoors ? [WARD_SKY.moon, WARD_SKY.sky] : [LAB_SKY.moon + 2.2 * this.bolt, LAB_SKY.sky + 2.2 * this.bolt];
+    return this.indoors ? [WARD_SKY.moon * (1 - (this.murk ?? 0)), WARD_SKY.sky * (1 - 0.9 * (this.murk ?? 0))] : [LAB_SKY.moon + 2.2 * this.bolt, LAB_SKY.sky + 2.2 * this.bolt];
   }
 
   // --- Quarantine ------------------------------------------------------------------
@@ -1034,6 +974,7 @@ export class Lab {
     };
     const [A, B] = W.x;
     this.box('wardfloor', A[0], B[1], y0 - 0.02, y0, W.z0 - 0.3, W.z1, 2.4);
+    for (const [a, b] of [[LABS.x0 - 0.6, A[0]], [B[1], LABS.x1 + 0.6]]) this.box('steel', a, b, y0 - 0.02, y0, HALL.z - HALL.open, HALL.z + HALL.open, 1.2);
     this.box('wardfloor', MEET.x0, MEET.x1, y0 - 0.02, y0, MEET.z0, W.z0 - 0.3, 2.4);
     this.box('slab', A[0], B[1], y1, y1 + 0.1, W.z0 - 0.3, W.z1, 3);
     this.box('slab', MEET.x0, MEET.x1, y1, y1 + 0.1, MEET.z0, W.z0 - 0.3, 3);
@@ -1062,8 +1003,16 @@ export class Lab {
     wall(A[0], DOORS[0] - half, W.z1, W.z1 + 0.1);
     wall(DOORS[0] + half, DOORS[1] - half, W.z1, W.z1 + 0.1);
     wall(DOORS[1] + half, B[1], W.z1, W.z1 + 0.1);
-    wall(A[0] - 0.1, A[0], W.z0 - 0.3, W.z1);
-    wall(B[1], B[1] + 0.1, W.z0 - 0.3, W.z1);
+    // (each outside wall with its wide way out, to whichever room's there: js/carousel.js)
+    for (const [a, b, f] of [[LABS.x0, A[0], 0], [B[1], LABS.x1, 1]]) {
+      wall(a, b, W.z0 - 0.3, HALL.z - HALL.open);
+      wall(a, b, HALL.z + HALL.open, W.z1);
+      this.box('slab', a, b, y0 + HALL.h, y1, HALL.z - HALL.open, HALL.z + HALL.open, 3);
+      const x = f ? B[1] : A[0];
+      const [u, v] = f ? [x - 0.12, x + 0.1] : [x - 0.1, x + 0.12];
+      for (const e of [-1, 1]) for (let k = 0; k < 8; k++) this.block(u, v, y0 + k * 0.575, y0 + (k + 1) * 0.575, HALL.z + e * (HALL.open + 0.12) - 0.16, HALL.z + e * (HALL.open + 0.12) + 0.16, k % 2 ? '#14171a' : '#d9a81e');
+      for (let k = 0; k < 18; k++) this.block(u, v, y0 + HALL.h, y0 + HALL.h + 0.3, HALL.z - HALL.open + k * 0.578, HALL.z - HALL.open + (k + 1) * 0.578, k % 2 ? '#14171a' : '#d9a81e');
+    }
     let x = A[0];
     for (const c of DOORS) {
       wall(x, c - EXIT / 2, W.z0 - 0.3, W.z0);
@@ -1082,94 +1031,15 @@ export class Lab {
     for (let k = 0; k < 4; k++) this.box('rust', GLASS - 1.6, GLASS + 1.6, y0 + 0.35 + k * 0.78, y0 + 0.5 + k * 0.78, MEET.z0 + 0.12, MEET.z0 + 0.2, 1);
     this.paint(new THREE.TorusGeometry(0.42, 0.07, 5, 12).translate(GLASS, y0 + 1.45, MEET.z0 + 0.28), '#7a2f22');
 
-    // the walls between the rooms, and the way through each
-    for (const { z1: z } of HALLS.slice(1)) for (const s of [0, 1]) {
-      const [c, h] = [HALL_DOOR.x[s], HALL_DOOR.w / 2];
-      wall(W.x[s][0], c - h, z - 0.15, z + 0.15);
-      wall(c + h, W.x[s][1], z - 0.15, z + 0.15);
-      this.box('slab', c - h, c + h, y0 + DOOR.h, y1, z - 0.15, z + 0.15, 3);
-      for (const e of [c - h - 0.12, c + h]) this.box('rust', e, e + 0.12, y0, y0 + DOOR.h + 0.12, z - 0.2, z + 0.2, 1);
-      this.box('rust', c - h - 0.12, c + h + 0.12, y0 + DOOR.h, y0 + DOOR.h + 0.12, z - 0.2, z + 0.2, 1);
-    }
-
-    // the glass: its steel frame here, the panes after (they're see-through)
-    for (let z = W.z0; z <= W.z1 + 0.01; z += (W.z1 - W.z0) / 15) this.box('steel', GLASS - 0.17, GLASS + 0.17, y0, y1, z - 0.09, z + 0.09, 1.2);
-    for (const y of [y0 + 0.09, y1 - 0.09]) this.box('steel', GLASS - 0.17, GLASS + 0.17, y - 0.09, y + 0.09, W.z0, W.z1, 1.2);
-    const pane = picture(128, 64, (g) => {
-      g.fillStyle = 'rgba(150,205,190,0.13)';
-      g.fillRect(0, 0, 128, 64);
-      g.fillStyle = 'rgba(215,245,235,0.2)';
-      for (const [px, w] of [[14, 7], [25, 2], [84, 10], [98, 3]]) for (let y = 0; y < 64; y++) g.fillRect(px + (63 - y) * 0.5, y, w, 1);
-      for (const [cx, cy, n] of [[52, 30, 9], [112, 14, 6]]) for (let k = 0; k < n; k++) {
-        // (cracks out from where something hit it)
-        let [qx, qy, a] = [cx, cy, (k / n) * 6.28 + rnd() * 0.4];
-        g.fillStyle = 'rgba(210,235,226,0.45)';
-        for (let i = 0; i < 9 + rnd() * 11; i++) {
-          a += (rnd() - 0.5) * 0.5;
-          g.fillRect(Math.round((qx += Math.cos(a))), Math.round((qy += Math.sin(a))), 1, 1);
-        }
-      }
-      // (six-fingered handprints)
-      g.fillStyle = 'rgba(205,215,195,0.3)';
-      for (const [hx, hy] of [[30, 46], [74, 41], [104, 50]]) {
-        g.fillRect(hx, hy, 5, 5);
-        for (let k = 0; k < 6; k++) g.fillRect(hx - 1 + k * 1.3, hy - 6 + Math.abs(k - 2.5), 1, 6);
-      }
-    });
-    pane.wrapS = THREE.RepeatWrapping;
-    const long = W.z1 - W.z0;
-    const g = new THREE.PlaneGeometry(long, y1 - y0, 30, 3).rotateY(Math.PI / 2);
-    for (let i = 0; i < g.attributes.uv.count; i++) g.attributes.uv.setX(i, g.attributes.uv.getX(i) * 7.5);
-    const glass = this.add(g, new THREE.MeshBasicMaterial({ map: pane, transparent: true, depthWrite: false, side: THREE.DoubleSide }), GLASS, (y0 + y1) / 2, (W.z0 + W.z1) / 2);
-    glass.renderOrder = 4;
-
     for (const s of [0, 1]) {
       const out = W.x[s][s];
       const d = s ? -1 : 1; // (which way's in from the outside wall)
       const X = (a, b) => [Math.min(out + d * a, out + d * b), Math.max(out + d * a, out + d * b)];
-      // the cages: walls either side, their fronts burst open, bars bent out into the room
-      for (const z of CAGES) {
-        for (const e of [-1, 1]) this.box('concrete', ...X(0, CAGE.deep), y0, y0 + 3.34, z + e * CAGE.half - (e < 0 ? CAGE.thick : 0), z + e * CAGE.half + (e > 0 ? CAGE.thick : 0), 3);
-        this.box('rust', ...X(0, CAGE.deep + 0.05), y0 + 3.2, y0 + 3.34, z - CAGE.half - 0.06, z + CAGE.half + 0.06, 1.5);
-        this.block(...X(0.01, 0.03), y0, y0 + 3.2, z - CAGE.half, z + CAGE.half, '#0b0f0f');
-        for (let k = 0; k < 11; k++) {
-          const bz = z - CAGE.half + 0.16 + k * 0.31;
-          const mid = Math.abs(k - 5) < 3.5;
-          const top = V(out + d * CAGE.deep, y0 + 3.2, bz);
-          if (!mid) this.bar(top, V(out + d * CAGE.deep, y0, bz), 0.035, '#5b5f5f');
-          else {
-            const bend = V(out + d * (CAGE.deep + 0.35 + rnd() * 0.5), y0 + 2.1 + rnd() * 0.5, bz + (k - 5) * 0.12);
-            this.bar(top, bend, 0.035, '#5b5f5f');
-            if (k % 2) this.bar(bend, bend.clone().add(V(d * (0.4 + rnd() * 0.5), -0.3 + rnd() * 0.5, (k - 5) * 0.09)), 0.035, '#5b5f5f');
-            this.bar(V(out + d * CAGE.deep, y0, bz), V(out + d * (CAGE.deep + 0.2 + rnd() * 0.3), y0 + 0.3 + rnd() * 0.4, bz), 0.035, '#5b5f5f');
-          }
-        }
-      }
-      // tanks between them, burst, and what was in them all over the floor
-      for (const z of [-59, -107.2, -117.8]) {
-        const tx = out + d * 0.95;
-        this.paint(new THREE.CylinderGeometry(0.85, 0.95, 0.5, 10).translate(tx, y0 + 0.25, z), '#4a5250');
-        this.paint(new THREE.CylinderGeometry(0.85, 0.85, 0.35, 10).translate(tx, y0 + 3.35, z), '#4a5250');
-        this.paint(new THREE.CylinderGeometry(0.78, 0.78, 0.1, 10).translate(tx, y0 + 0.52, z), '#6f8f2c', false);
-        for (let k = 0; k < 7; k++) {
-          const a = k * 0.9;
-          const h = 0.4 + rnd() * 1.4;
-          this.paint(new THREE.ConeGeometry(0.2, h, 3).rotateY(a).translate(tx + Math.cos(a) * 0.76, y0 + 0.5 + h / 2, z + Math.sin(a) * 0.76), '#86aca0');
-        }
-        this.bar(V(tx, y0 + 3.5, z), V(tx, y1, z), 0.14, '#5a4c40');
-      }
-      // beds on their sides, with straps hanging off them
-      for (const [bx, bz, w, l] of BEDS) {
-        const c = s ? B[1] - bx : A[0] + bx;
-        this.block(c - w / 2, c + w / 2, y0 + 0.28, y0 + 0.95, bedZ(s, bz) - l / 2 + 0.1, bedZ(s, bz) + l / 2 - 0.1, '#8d9a90');
-        this.block(c - w / 2 - 0.02, c + w / 2 + 0.02, y0 + 0.62, y0 + 0.72, bedZ(s, bz) - l / 2 + 0.06, bedZ(s, bz) + l / 2 - 0.06, '#4d3626');
-        for (const ex of [-1, 1]) for (const ez of [-1, 1]) this.bar(V(c + ex * (w / 2 - 0.1), y0, bedZ(s, bz) + ez * (l / 2 - 0.12)), V(c + ex * (w / 2 - 0.1), y0 + 0.95, bedZ(s, bz) + ez * (l / 2 - 0.12)), 0.03, '#a9b0ad');
-      }
       // strip lights, some hanging by a wire; pipes; and loose cable
       const cx = (W.x[s][0] + W.x[s][1]) / 2;
-      [-50, -56.5, -63.5, -99, -106.5, -113.5, -120, -126].forEach((z, k) => {
+      [-49.5, -55.5, -68.5, -75].forEach((z, k) => {
         const hang = (k + s) % 3 === 1 ? 0.9 : 0;
-        const g2 = new THREE.BoxGeometry(2.2, 0.09, 0.3).rotateZ(hang ? 0.5 * d : 0).translate(cx + d * (k % 2 ? 1.6 : -1), y1 - 0.2 - hang, z);
+        const g2 = new THREE.BoxGeometry(3, 0.1, 0.36).rotateZ(hang ? 0.5 * d : 0).translate(cx + d * (k % 2 ? 1.6 : -1), y1 - 0.2 - hang, z);
         this.paint(g2, hang ? '#55605a' : '#e2f6ea', Boolean(hang));
         if (hang) this.bar(V(cx + d * (k % 2 ? 1.6 : -1) - 0.9, y1, z), V(cx + d * (k % 2 ? 1.6 : -1) - 0.8, y1 - 0.75, z), 0.02, '#222');
       });
@@ -1188,7 +1058,7 @@ export class Lab {
         g3.fillRect(cx + k * 0.28, 3 + k, 1 + 3 * Math.sin((k / l) * 3.1), 1);
       }
     });
-    for (const [s, z, y, w] of [[0, -48.6, 2.9, 2], [0, -83.5, 2.8, 2.4], [0, -98.6, 2.9, 2], [0, -127, 2.6, 2], [1, -49, 3.2, 2.4], [1, -82, 2.8, 2], [1, -99, 3.2, 2.4], [1, -126.6, 3.4, 2.2]]) this.sheet(w, w, claws, W.x[s][s] + (s ? -0.03 : 0.03), y0 + y, z, s ? -Math.PI / 2 : Math.PI / 2);
+    for (const [s, z, y, w] of [[0, -50.6, 2.9, 2], [0, -74.4, 2.8, 2.4], [1, -50, 3.2, 2.4], [1, -73.6, 2.8, 2]]) this.sheet(w, w, claws, W.x[s][s] + (s ? -0.03 : 0.03), y0 + y, z, s ? -Math.PI / 2 : Math.PI / 2);
   }
 
   // The doors that move: the two at the front, and the ways out at the far end (gates: level2.js)
@@ -1204,7 +1074,6 @@ export class Lab {
       this.root.add(g);
       this.slides.push({ g, gate, from: x, to: x + facing * w * 0.96, k: 0, pane });
     };
-    for (const { z1, gate } of HALLS.slice(1)) for (const c of HALL_DOOR.x) for (const e of [-1, 1]) leaf(gate, c + (e * HALL_DOOR.w) / 4, z1, HALL_DOOR.w / 2, DOOR.h, e);
     DOORS.forEach((c, s) => {
       for (const e of [-1, 1]) leaf(['labA', 'labB'][s], c + (e * DOOR.w) / 4, FRONT - DOOR.deep - 0.08, DOOR.w / 2, DOOR.h, e);
       for (const e of [-1, 1]) leaf('lockIn', c + (e * PASSAGE.w) / 4, WARD.z1 + 0.08, PASSAGE.w / 2, DOOR.h, e);
@@ -1212,137 +1081,6 @@ export class Lab {
     });
   }
 
-  // The steriliser (ward.js): each ward's grid, the coil over it, the button that fires the OTHER one, and
-  // over each grid how many there are to go
-  buildTraps() {
-    const basic = (color) => new THREE.MeshBasicMaterial({ color, fog: false });
-    const stripes = pixelTexture(32, (g) => {
-      for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
-        g.fillStyle = (x + y) % 32 < 16 ? '#e0ae1c' : '#15181a';
-        g.fillRect(x, y, 1, 1);
-      }
-    }, true);
-    const hazard = this.game.lambert({ map: stripes });
-    const dark = this.game.lambert({ color: 0x0c1011 });
-    const steel = this.mat('steel');
-    const slab = (mat, x0, x1, y0, y1, z0, z1, s = 0.8) => this.add(worldBox({ x: x0, y: y0, z: z0 }, { x: x1, y: y1, z: z1 }, s), mat);
-    this.traps = GRIDS.map((g, s) => {
-      const R = GRID;
-      slab(dark, g.x - R, g.x + R, UP, UP + 0.012, g.z - R, g.z + R);
-      for (const e of [-1, 1]) {
-        slab(hazard, g.x - R - 0.2, g.x + R + 0.2, UP, UP + 0.03, g.z + e * (R + 0.1) - 0.1, g.z + e * (R + 0.1) + 0.1);
-        slab(hazard, g.x + e * (R + 0.1) - 0.1, g.x + e * (R + 0.1) + 0.1, UP, UP + 0.03, g.z - R, g.z + R);
-      }
-      const glow = basic(0xffc23a);
-      const bars = [];
-      for (let k = 0; k < 9; k++) bars.push(worldBox({ x: g.x - R + 0.15, y: UP + 0.012, z: g.z - R + 0.28 + k * 0.6 - 0.07 }, { x: g.x + R - 0.15, y: UP + 0.035, z: g.z - R + 0.28 + k * 0.6 + 0.07 }, 1));
-      this.add(merge(bars), glow);
-      // the coil
-      const top = WARD.top;
-      for (const [r, y] of [[1.5, 0.5], [1.15, 0.8], [0.8, 1.1]]) this.add(new THREE.TorusGeometry(r, 0.09, 5, 14).rotateX(Math.PI / 2), glow, g.x, top - y, g.z);
-      this.add(new THREE.CylinderGeometry(0.2, 0.3, 1.3, 7), steel, g.x, top - 0.65, g.z);
-      // lightning, for when it goes off
-      const bolt = basic(0xeafcff);
-      const bolts = new THREE.Group();
-      for (let k = 0; k < 9; k++) {
-        const m = new THREE.Mesh(new THREE.BoxGeometry(0.09, 1, 0.09), bolt);
-        bolts.add(m);
-      }
-      bolts.visible = false;
-      this.root.add(bolts);
-      // the button for it, through the glass
-      const b = BUTTONS[1 - s];
-      const o = s ? -1 : 1; // (which way it faces)
-      const face = GLASS + o * 0.6;
-      slab(hazard, Math.min(GLASS + o * 0.15, face), Math.max(GLASS + o * 0.15, face), UP, UP + 1.15, b.z - 0.55, b.z + 0.55, 1.1);
-      this.add(new THREE.CylinderGeometry(0.4, 0.42, 0.1, 12).rotateZ(Math.PI / 2), steel, face + o * 0.03, UP + 0.72, b.z);
-      const red = basic(0xff2a1c);
-      const cap = this.add(new THREE.CylinderGeometry(0.29, 0.31, 0.2, 12).rotateZ(Math.PI / 2), red, face + o * 0.13, UP + 0.72, b.z);
-      const lamp = this.add(new THREE.CylinderGeometry(0.13, 0.17, 0.3, 8), red, GLASS + o * 0.38, UP + 1.3, b.z);
-      // and how many to go
-      const c = Object.assign(document.createElement('canvas'), { width: 192, height: 72 });
-      const t = new THREE.CanvasTexture(c);
-      t.colorSpace = THREE.SRGBColorSpace;
-      t.magFilter = t.minFilter = THREE.NearestFilter;
-      t.generateMipmaps = false;
-      const x = GLASS - o * 0.42;
-      const screen = this.add(new THREE.PlaneGeometry(SCREENS.w, SCREENS.h, 4, 2), new THREE.MeshBasicMaterial({ map: t, fog: false }), x - o * 0.02, SCREENS.y + SCREENS.h / 2, g.z);
-      screen.rotation.y = (-o * Math.PI) / 2;
-      this.add(new THREE.BoxGeometry(0.2, SCREENS.h + 0.3, SCREENS.w + 0.3), this.game.lambert({ color: 0x22282a }), GLASS - o * 0.3, SCREENS.y + SCREENS.h / 2, g.z);
-      // and back to back with that, over the button: which one they need
-      const hc = Object.assign(document.createElement('canvas'), { width: 128, height: 104 });
-      const ht = new THREE.CanvasTexture(hc);
-      ht.colorSpace = THREE.SRGBColorSpace;
-      ht.magFilter = ht.minFilter = THREE.NearestFilter;
-      ht.generateMipmaps = false;
-      const want = this.add(new THREE.PlaneGeometry(3.2, 2.6, 3, 2), new THREE.MeshBasicMaterial({ map: ht, fog: false }), GLASS + o * 0.44, UP + 3.4, b.z);
-      want.rotation.y = (o * Math.PI) / 2;
-      this.add(new THREE.BoxGeometry(0.2, 2.86, 3.46), this.game.lambert({ color: 0x22282a }), GLASS + o * 0.32, UP + 3.4, b.z);
-      return { hc, ht, wants: null, g, glow, bolts, red, cap, capX: cap.position.x, o, lamp, c, t, was: null, zap: -9 };
-    });
-  }
-  zap(s, time) {
-    this.traps[s].zap = time;
-  }
-  drawTraps(q, time) {
-    this.traps.forEach((o, s) => {
-      const charge = q && !q.o ? q.c[s] : 0;
-      const on = q?.on[s] === 2 && !q.o; // (the one they're saving, on its own)
-      const since = time - o.zap;
-      const beat = Math.sin(time * 5) > 0;
-      // the grid: dark while it charges, yellow when it's ready, white about to go
-      if (since < 0.5 || charge > 1) o.glow.color.set(0xffffff);
-      else if (charge >= 1) o.glow.color.set(0xffc23a).multiplyScalar(0.85 + 0.15 * Math.sin(time * 4));
-      else o.glow.color.set(0xffc23a).multiplyScalar(0.06 + 0.3 * charge);
-      // the button: flashing when there's one on it to fry
-      const now = charge === 1 && on;
-      o.red.color.set(now ? (Math.sin(time * 20) > 0 ? 0xffffff : 0xff2a1c) : charge === 1 ? (beat ? 0xff3a28 : 0xc01a10) : 0x40100c);
-      o.cap.position.x = o.capX - o.o * (charge > 1 || since < 0.3 ? 0.1 : 0);
-      o.bolts.visible = since < 0.5;
-      if (o.bolts.visible && time > (o.next ?? 0)) {
-        o.next = time + 0.05;
-        const top = WARD.top - 1;
-        o.bolts.children.forEach((m) => {
-          const a = V(o.g.x + (Math.random() - 0.5) * 2, top, o.g.z + (Math.random() - 0.5) * 2);
-          const b = V(o.g.x + (Math.random() - 0.5) * GRID * 2, UP, o.g.z + (Math.random() - 0.5) * GRID * 2);
-          m.position.copy(a).add(b).multiplyScalar(0.5);
-          m.scale.y = a.distanceTo(b);
-          m.quaternion.setFromUnitVectors(V(0, 1, 0), a.sub(b).normalize());
-        });
-      }
-      const fit = q && !q.o && q.r === 2 && !this.game.obs && q.b[s] <= Math.min(...q.b) ? q.w[s] : 0; // (not on the TV: it'd give it away)
-      if (o.wants !== fit) {
-        o.wants = fit;
-        const g = o.hc.getContext('2d');
-        g.fillStyle = '#12332c';
-        g.fillRect(0, 0, 128, 104);
-        if (fit) {
-          face(g, 64, fit, false);
-          // (green all round it: the one that lives)
-          g.strokeStyle = '#46ff7e';
-          g.lineWidth = 5;
-          g.strokeRect(4, 4, 120, 96);
-          g.lineWidth = 1;
-        }
-        g.fillStyle = 'rgba(0,0,0,0.25)';
-        for (let y = 0; y < 104; y += 4) g.fillRect(0, y, 128, 1);
-        o.ht.needsUpdate = true;
-      }
-      const key = q ? q.b[s] : -1;
-      if (o.was === key) return;
-      o.was = key;
-      const g = o.c.getContext('2d');
-      g.fillStyle = '#04120f';
-      g.fillRect(0, 0, 192, 72);
-      g.save();
-      g.scale(0.72, 0.72);
-      for (let n = 0; n < QUARANTINE.rounds; n++) (n < key ? person : face)(g, 47 + n * 87, 0, false);
-      g.restore();
-      g.fillStyle = 'rgba(0,0,0,0.28)';
-      for (let y = 0; y < 72; y += 4) g.fillRect(0, y, 192, 1);
-      o.t.needsUpdate = true;
-    });
-  }
   // Dr Quench, crying, on screens everywhere (the Groom, Dec 24; the pictures are cut
   // from his two emotion sheets: QUENCH). Two pictures between them, so they're not
   // all the same, worked out here; what he's feeling depends on what's happening (react).
@@ -1392,11 +1130,9 @@ export class Lab {
     for (const s of [0, 1]) {
       const x = WARD.x[s][s] + (s ? -0.25 : 0.25);
       const turn = s ? -E : E;
-      [[-48.6, 0], [-59, 0], [-83.5, 0], [-107.2, 1], [-117.8, 0], [-127, 0]].forEach(([z, dim], n) => tv(x, UP + 3.75, z, turn, 2.4 - 0.2 * (n % 2), dim, 0.18));
-      tv(DOORS[s] + (s ? 4.6 : -4.6), UP + 3.5, WARD.z0 + 0.25, 0, 3, 0, 0.12);
+      [[-51, 0], [-73.4, 1]].forEach(([z, dim]) => tv(x, UP + 4.3, z, turn, 3, dim, 0.18));
+      tv(DOORS[s] + (s ? 5.4 : -5.4), UP + 4.4, WARD.z0 + 0.3, 0, 4.6, 0, 0.12);
       tv(DOORS[s] + (s ? 5.4 : -5.4), UP + 3.4, WARD.z1 - 0.25, Math.PI, 2, 1, 0.12);
-      // (and marrying them, over the doors between)
-      for (const { z1 } of HALLS.slice(1)) tv(HALL_DOOR.x[s], UP + 4.02, z1 + 0.34, 0, 2.7, 0, 0.12);
     }
     // where you meet again
     tv(GLASS - 3.4, UP + 2, MEET.z0 + 0.25, 0, 1.8);
@@ -1426,7 +1162,8 @@ export class Lab {
   // How he takes it: what he's saying, or what you've just done to one of his guests
   react(e, time) {
     const line = e.k === 'say' ? LINES[e.id] : null;
-    const name = line ? (line[0] === 'Dr Quench' ? line[2] : HEARS[e.id]) : e.k === 'saved' && e.n >= QUARANTINE.rounds ? 'furious' : TAKES[e.k];
+    this.hall.event(e);
+    const name = line ? (line[0] === 'Dr Quench' ? line[2] : HEARS[e.id]) : TAKES[e.k];
     if (!name) return;
     this.mood = { name, till: time + (line ? lineTime(e.id) + 0.6 : 2.6) };
   }
@@ -1504,83 +1241,7 @@ export class Lab {
     }
     o.t.needsUpdate = true;
   }
-  // Your old interns, once they've been changed back: off the grid, and over to the way out to wait for you
-  // (boxes, like everybody was once: they're only small)
-  buildPeople() {
-    const L = (c) => this.game.lambert({ color: c });
-    const coat = L(0xe9ece6);
-    const dark = L(0x2a2f3a);
-    this.people = [0, 1].map((s) => [0, 1, 2].map((k) => {
-      const n = s * 3 + k;
-      const skin = L([0xd9a27e, 0x7a4a30, 0xf0c8a8, 0xb07a52, 0x5a3624, 0xe6b490][n]);
-      const hair = L([0x2a1c14, 0x14100e, 0xb0702c, 0x3a2a20, 0x181412, 0x7a3a22][n]);
-      const shirt = L([0x4a7ac0, 0xb84a4a, 0x4a9a6a, 0xc09a3a, 0x7a5ab0, 0x3a9aa8][n]);
-      const g = new THREE.Group();
-      const part = (mat, w, h, dd, x, y, z, to = g) => {
-        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, dd), mat);
-        m.position.set(x, y, z);
-        to.add(m);
-        return m;
-      };
-      part(coat, 0.46, 0.72, 0.27, 0, 1.12, 0);
-      part(coat, 0.48, 0.3, 0.29, 0, 0.72, 0);
-      part(shirt, 0.15, 0.4, 0.02, 0, 1.26, 0.14);
-      part(L(0x46ff7e), 0.08, 0.11, 0.02, 0.14, 1.2, 0.145); // (the staff pass)
-      part(skin, 0.24, 0.28, 0.24, 0, 1.64, 0);
-      part(hair, 0.27, 0.12, 0.27, 0, 1.79, -0.01);
-      if (n % 2) part(hair, 0.28, 0.34, 0.08, 0, 1.62, -0.13);
-      part(dark, 0.04, 0.04, 0.02, -0.055, 1.67, 0.125);
-      part(dark, 0.04, 0.04, 0.02, 0.055, 1.67, 0.125);
-      const limb = (mat, end, w, h, x, y) => {
-        const p = new THREE.Group();
-        p.position.set(x, y, 0);
-        g.add(p);
-        part(mat, w, h, w, 0, -h / 2, 0, p);
-        part(end, w * 1.02, 0.1, w * 1.1, 0, -h - 0.04, 0.02, p);
-        return p;
-      };
-      g.userData = { legs: [limb(dark, dark, 0.16, 0.66, -0.11, 0.76), limb(dark, dark, 0.16, 0.66, 0.11, 0.76)], arms: [limb(coat, skin, 0.13, 0.54, -0.3, 1.45), limb(coat, skin, 0.13, 0.54, 0.3, 1.45)] };
-      g.visible = false;
-      this.root.add(g);
-      return { g, s, x: 0, z: 0, tx: DOORS[s] + (s ? 1 : -1) * (1.75 + k * 0.85), tz: WARD.z0 + 0.85, on: false };
-    }));
-  }
-  save(e, time) {
-    this.savedAt = { s: e.side, k: e.n - 1, x: e.x, z: e.z, time };
-  }
-  movePeople(q, time, dt) {
-    for (const row of this.people) row.forEach((o, k) => {
-      const on = Boolean(q) && q.r === 2 && q.b[o.s] > k;
-      if (on && !o.on) {
-        const f = this.savedAt;
-        const fresh = f && f.s === o.s && f.k === k && time - f.time < 1;
-        Object.assign(o, fresh ? { x: f.x, z: f.z, wait: 1.3 } : { x: o.tx, z: o.tz, wait: 0 });
-      }
-      o.on = o.g.visible = on;
-      if (!on) return;
-      o.wait -= dt;
-      const [dx, dz] = [o.tx - o.x, o.tz - o.z];
-      const d = Math.hypot(dx, dz);
-      const go = o.wait <= 0 && d > 0.05;
-      if (go) {
-        const step = Math.min(d, 3.4 * dt);
-        o.x += (dx / d) * step;
-        o.z += (dz / d) * step;
-      }
-      const u = o.g.userData;
-      const w = go ? Math.sin(time * 11 + k) * 0.75 : 0;
-      u.legs[0].rotation.x = w;
-      u.legs[1].rotation.x = -w;
-      // (looking at their hands; running; then waving you over)
-      const wave = !go && o.wait <= 0;
-      u.arms[0].rotation.set(go ? -w : wave ? 0 : -1.3, 0, 0);
-      u.arms[1].rotation.set(go ? w : wave ? 0 : -1.3, 0, wave ? 2.6 + 0.35 * Math.sin(time * 6 + k * 2) : 0);
-      o.g.position.set(o.x, UP, o.z);
-      o.g.rotation.y = go ? Math.atan2(dx, dz) : 0;
-    });
-  }
-
-  // What they wear in the last room: Codex's models, on the Intern's own sockets
+  // What they wear, while there's a couple to find: Codex's models, on the Intern's own sockets
   buildFits() {
     this.fits = [[1, 'HeadSocket'], [2, 'HeadSocket'], [4, 'HeadSocket'], [8, 'HeadSocket'], [16, 'NeckSocket'], [32, 'HandSocket']].map(([bit, socket]) => {
       const src = castModel('fit' + bit);
@@ -1599,9 +1260,10 @@ export class Lab {
   }
   updateFits(q) {
     for (const m of this.fits) if (m) m.count = 0;
-    for (const [crowd, i, id, o] of q?.r === 2 ? this.game.guests ?? [] : []) {
-      const saved = q.w[o.x < GLASS ? 0 : 1];
-      const fit = o.kind === HUMAN ? saved : costumeOf(id, saved);
+    // (the first lot of guests are plain; and at the dance it's anything)
+    for (const [crowd, i, id, o] of q && q.t && !q.o ? this.game.guests ?? [] : []) {
+      const s = o.x < GLASS ? 0 : 1;
+      const fit = o.kind === INTERN ? costumeOf(id, q.t === 3 ? COSTUMES : q.cs[s]) : q.c;
       const { bones, boneInverses } = crowd.a.skeleton;
       for (const m of this.fits) {
         if (!m || !(fit & m.userData.bit) || m.count >= MAX_GUESTS) continue;
@@ -1622,19 +1284,15 @@ export class Lab {
     const cam = this.game.camera;
     const eye = cam.position;
     // in or out: the same lights, the other air
-    // (by an open door, it's the next room's lights: it was black through there)
-    const ahead = eye.z - 4.5;
-    const next = eye.z < WARD.z1 ? hallOf(ahead) : 0;
-    const zone = eye.z < WARD.z1 ? 2 + (next && gateOn(HALLS[next].gate) ? hallOf(eye.z) : next) : eye.z < FRONT - DOOR.deep - 0.3 && eye.y > 0 ? 1 : 0;
+    const zone = eye.z < WARD.z1 ? 2 : eye.z < FRONT - DOOR.deep - 0.3 && eye.y > 0 ? 1 : 0;
     if (zone !== (this.zone ?? 0)) this.relight(zone);
     const indoors = zone > 0;
     for (const o of this.slides) {
       o.k = Math.max(0, Math.min(1, o.k + (gateOn(o.gate) ? -dt : dt) * 1.8));
       o.g.position.x = o.from + (o.to - o.from) * o.k * o.k * (3 - 2 * o.k);
     }
-    this.drawTraps(d.q, time);
     this.updateFits(d.q);
-    this.movePeople(d.q, time, dt);
+    this.hall.update(d.q, time, dt, zone);
     this.party?.(d.q, time, zone);
     // him, and the airlocks
     const talks = this.game.hud?.speaker === 'Dr Quench';
@@ -1700,17 +1358,8 @@ export class Lab {
       const near = DOORS[eye.x < GLASS ? 0 : 1];
       this.lights[6].position.set(near + 1.1 * Math.sin(time * 5), UP + 2.6, -44.4 + 0.6 * Math.cos(time * 5));
       this.lights[6].intensity = 7 + 7 * Math.sin(time * 5);
-    } else if (zone === 3) {
-      // the disco: round and round, through every colour
-      this.lights.forEach((l, n) => {
-        l.color.setHSL((time * 0.13 + n * 0.29) % 1, 0.85, 0.6);
-        if (n < 6) l.position.z = [-73.4, -82, -90.5][n % 3] + 1.6 * Math.sin(time * 1.3 + n * 2);
-      });
-    } else if (zone === 4) {
-      // the emergency light, going round
-      const a = time * 3.1;
-      this.lights[6].position.set(GLASS + Math.sin(a) * 5, UP + 4.4, -112 + Math.cos(a) * 9);
-      this.lights[1].intensity = Math.sin(time * 0.9) > 0.5 && Math.sin(time * 33) + Math.sin(time * 19) > 0.3 ? 8 : 38;
+    } else if (indoors) {
+      this.lightHall(d.q, time, eye);
     } else this.fireLight.intensity = 46 + 12 * Math.sin(time * 9.3) * Math.sin(time * 4.1) + 7 * Math.sin(time * 21);
     if (!indoors) this.dying.intensity = Math.sin(time * 0.7) > 0.55 && Math.sin(time * 31) + Math.sin(time * 17) > 0.2 ? 4 : 17;
     this.smoke.forEach((s, n) => {

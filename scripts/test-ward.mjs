@@ -1,10 +1,10 @@
 // Level 2's Quarantine (js/ward.js), with no browser: the doors that shut on half
-// of you, the glass, who to save, and how it goes wrong, somebody
+// of you, the glass, the couples, the arrows, what goes wrong and who puts it right, the first dance, somebody
 // down, starting again, and all of it on your own and with bots. node scripts/test-ward.mjs [rules | bots | how many bots]
 import assert from 'node:assert';
-import { BUTTONS, DOORS, costumeOf, GRIDS, LAB, LOCK, MEET, QUARANTINE as Q, UP, WARD, WARD_CP, sideOf } from '../js/level2.js';
+import { AID_SENT, BUTTONS, DOORS, GLASS, LAB, LOCK, MEET, QUARANTINE as Q, UP, WARD, WARD_CP, byGlass, plateAt, roomOf, sideOf } from '../js/level2.js';
 import { addPlayer, applyInput, createWorld, localSession, tickWorld, worldEntities } from '../js/sim.js';
-import { HUMAN, INTERN, damageHotdog, spawnHotdog } from '../js/horde.js';
+import { INTERN, LOVER, MAD, damageHotdog, spawnHotdog } from '../js/horde.js';
 import { wardGoal } from '../js/ward.js';
 import { BotTeam } from '../js/bot.js';
 
@@ -87,227 +87,240 @@ if (!only || only === 'rules') {
     }
   }
 
-  // the room itself, four of you
+  const stay = (p, x, z, yaw = 0) => Object.assign(p.m, { x, y: UP, z, vx: 0, vz: 0, yaw });
+  const kill = (w, keep = () => false) => { const h = w.horde; for (let i = 0; i < h.used; i++) if (h.on[i] && !keep(i)) damageHotdog(h, i, 1e6, 0, 0, 0, 0, w.events, null, 'door', w.time); };
+  const rest = (w) => (kill(w, (i) => w.horde.kind[i] !== INTERN), (w.dir.q.pools = [0, 0]));
+  const lines = (w) => w.log.filter((e) => e.k === 'say').map((e) => e.id + (e.side ?? ''));
+
+  // the hall, four of you: first a fight, and they're all plain
   {
     const w = party(4, { startCp: WARD_CP });
     const h = w.horde;
     ticks(w, 0.5);
     const q = w.dir.q;
     assert.equal(w.dir.stage, 'ward');
-    // the ceremony: they're all in their places with their backs to you, and stay like that while he talks
+    assert.equal(q.act, 'guests');
     for (const s of [0, 1]) assert.equal(of(w, INTERN, s), Q.start(2), 'the guests');
-    const total = Q.halls[0](2) * 2;
-    const at = (i) => [h.x[i], h.z[i]];
-    const were = Array.from({ length: h.used }, (_, i) => at(i));
+    const were = Array.from({ length: h.used }, (_, i) => [h.x[i], h.z[i]]);
     let long = 0;
     assert(ticks(w, 40, () => ((long += T), !q.calm)), 'he finishes');
-    console.log(`he talks for ${long.toFixed(0)} s`);
     assert(long < 10 && w.dir.told.has('ward7'));
     were.forEach(([x, z], i) => assert(Math.hypot(h.x[i] - x, h.z[i] - z) < 0.3 && h.yaw[i] === 0, 'not one of them moves'));
     ticks(w, 1);
     assert(q.asleep[0] && q.asleep[1]);
-    assert.equal(q.left, total);
+    assert.equal(q.left, Q.guests(2) * 2);
     // hit one, and that side turns round; the other side's take a bit longer
-    const one = were.findIndex((_, i) => h.on[i] && sideOf(h.x[i]) === 0);
-    damageHotdog(h, one, 1, 0, 0, 0, 0, w.events, 'p0', 'light', w.time);
+    damageHotdog(h, were.findIndex((_, i) => h.on[i] && sideOf(h.x[i]) === 0), 1, 0, 0, 0, 0, w.events, 'p0', 'light', w.time);
     ticks(w, 0.1);
     assert.deepEqual(q.asleep, [false, true]);
-    for (const p of w.players.values()) Object.assign(p.m, { x: DOORS[p.side] + (/[23]/.test(p.id) ? (p.side ? 2.2 : -2.2) : 0), z: -48 });
+    for (const p of w.players.values()) stay(p, DOORS[p.side] + (/[23]/.test(p.id) ? (p.side ? 2.2 : -2.2) : 0), -48);
     assert(ticks(w, Q.wake + 2, () => !q.asleep[1]), 'then the rest');
     ticks(w, 12, () => {
       for (const p of w.players.values()) assert.equal(sideOf(p.m.x), p.side);
       return false;
     });
     for (const p of w.players.values()) assert(p.c.hp < 1e6, 'everybody’s been hit');
-    // everyone down: the same room, and whoever's dead stays dead
-    const clear = (some = 1) => { for (let i = 0; i < h.used; i++) if (h.on[i] && h.kind[i] !== HUMAN && i % some === 0) damageHotdog(h, i, 1e6, 0, 0, 0, 0, w.events, null, 'door', w.time); };
-    clear(2);
+    // everyone down: the same part, and whoever's dead stays dead
+    kill(w, (i) => i % 2);
     ticks(w, 0.1);
     const left = q.left;
-    assert(left < total && w.gates.hallA === 1, `${left} to go, and the door's shut`);
+    assert(left < Q.guests(2) * 2);
     for (const o of w.players.values()) Object.assign(o.c, { down: 1, hp: 0 });
     ticks(w, 4);
-    assert.equal(w.dir.stage, 'ward');
-    assert(w.dir.q !== q && !w.dir.q.calm && w.dir.q.room === 0, 'the ceremony again, and no speech');
-    assert(w.dir.q.left <= left && w.dir.q.left > 0);
+    const r = w.dir.q;
+    assert(r !== q && !r.calm && r.act === 'guests' && r.left <= left && r.left > 0, 'again, with fewer of them, and no speech');
     for (const o of w.players.values()) tank(o);
-    // one knocked through the shut door comes back; so does one nobody can get at
-    {
-      const q = w.dir.q;
-      q.asleep = [false, false];
-      q.pool = 0;
-      clear();
-      const i = spawnHotdog(h, INTERN, { kind: 'walk', x: 6.4, y: UP, z: -60, spread: 0 }, true, w.rand);
-      h.z[i] = -70.5;
-      ticks(w, T * 2);
-      assert(h.z[i] > -70, 'back in the room');
-      let far = 0;
-      ticks(w, Q.lost + 1, () => {
-        if (far < Q.lost - 0.1) h.x[i] = 12.8, h.z[i] = -47;
-        far = Math.max(far, q.dry);
-        for (const p of w.players.values()) Object.assign(p.m, { x: DOORS[p.side], z: -44 });
-        return h.x[i] < 5;
-      });
-      assert(h.x[i] < 5, 'out of a cage again');
-      q.pool = 4;
-    }
-    // kill them all, and it's the reception, and then the steriliser
-    for (const room of [1, 2]) {
-      w.dir.q.asleep = [false, false];
-      assert(ticks(w, 60, () => (clear(), w.dir.q.room === room)), 'the next room');
-      ticks(w, 0.2);
-      assert.equal(w.gates[['hallA', 'hallB'][room - 1]], 0, 'its door opens');
-      assert.equal(w.gates.labOut, 1);
-      if (room === 1) for (const s of [0, 1]) assert.equal(of(w, INTERN, s), Q.start(2), 'dancing');
-    }
-    assert(!w.dir.q.begun && h.alive === 0, 'nothing in there till you are');
+    // one knocked out through a wall comes back; so does one nobody can get at
+    r.asleep = [false, false];
+    r.pools = [0, 0];
+    kill(w);
+    let i = spawnHotdog(h, INTERN, { kind: 'walk', x: 6.4, y: UP, z: -60, spread: 0 }, true, w.rand);
+    h.x[i] = -9;
+    ticks(w, T * 2);
+    assert(h.x[i] > -2.5, 'back in the hall');
+    let far = 0;
+    ticks(w, Q.lost + 1, () => {
+      if (far < Q.lost - 0.1) h.x[i] = 12.8, h.z[i] = -47;
+      far = Math.max(far, r.dry);
+      for (const p of w.players.values()) stay(p, DOORS[p.side], -44);
+      return h.x[i] < 5;
+    });
+    assert(h.x[i] < 5, 'in again');
+    kill(w);
+    ticks(w, 0.2);
+    assert.equal(r.act, 'couple');
   }
 
-  // the steriliser, four of you
+  // who wears what: one costume on both sides, and only one, always
+  for (let seed = 1; seed < 40; seed++) {
+    const w = party(4, { startCp: WARD_CP + 1, seed });
+    ticks(w, 0.3);
+    const q = w.dir.q;
+    for (const n of [0, 1, 2]) {
+      if (n) {
+        q.n = n;
+        q.ring = seed % 4;
+        q.act = 'turn';
+        q.spin = { dir: 1, t: 99 };
+        ticks(w, T * 2);
+      }
+      assert.equal(q.act, 'couple');
+      const [a, b] = q.sets;
+      assert(a.length && b.length && !a.some((c) => b.includes(c)) && !a.includes(q.common) && !b.includes(q.common), 'only the couple match');
+      const coats = [0, 1].some((s) => roomOf(q.ring, s) === 'coats');
+      for (const c of [...a, ...b, q.common]) assert.equal(c > 16 && c !== 32, Boolean(n && coats), 'two things each with the cloakroom there');
+      if (!n) assert.deepEqual(q.hurts, [null, null], 'nothing wrong the first time');
+      else assert.equal(q.hurts.filter(Boolean).length, coats ? 1 : 2);
+    }
+  }
+
+  // a couple, all the way
   {
-    const w = party(4, { startCp: WARD_CP + 2 });
+    const w = party(4, { startCp: WARD_CP + 1 });
     const h = w.horde;
     ticks(w, 0.5);
     const q = w.dir.q;
-    assert.equal(q.room, 2);
-    for (const p of w.players.values()) p.m.z = -98;
-    // everybody's in there in costume, not moving, till it's been explained
-    ticks(w, 2);
-    const wipe = (s) => { for (let i = 0; i < h.used; i++) if (h.on[i] && h.kind[i] !== HUMAN && (s === undefined || sideOf(h.x[i]) === s)) damageHotdog(h, i, 1e6, 0, 0, 0, 0, w.events, null, 'door', w.time); };
-    const lines = () => w.log.filter((e) => e.k === 'say').map((e) => e.id + (e.side ?? ''));
-    for (const s of [0, 1]) {
-      assert(of(w, INTERN, s) > 8, 'a crowd');
-      assert.equal(of(w, HUMAN, s), 1, 'and one to save');
-    }
-    assert.notEqual(q.want[0], q.want[1]);
-    for (let id = 0; id < 300; id++) assert.notEqual(costumeOf(id, q.want[0]), q.want[0], 'nobody else is dressed like it');
     const at = Array.from(h.x);
-    assert(ticks(w, 40, () => !q.asleep[0] || (assert(h.x.every((x, i) => Math.abs(x - at[i]) < 0.4)), false)), 'they stand there till Grace is done');
-    assert(['hall2', 'ward6', 'ward8'].every((id) => lines().includes(id)), 'why, and how');
-    // both sides at once, then; and the one to save never hurts anybody
-    const [a, b] = [0, 1].map((s) => [...w.players.values()].find((p) => p.side === s));
-    const others = [...w.players.values()].filter((p) => p !== a && p !== b);
-    const stay = (p, x, z, yaw = 0) => Object.assign(p.m, { x, y: UP, z, vx: 0, vz: 0, yaw });
-    const clear = () => wipe();
-    q.pools = [0, 0];
-    clear();
+    assert(ticks(w, 40, () => !q.asleep[0] || (assert(h.x.every((x, i) => h.kind[i] === LOVER || Math.abs(x - at[i]) < 0.4)), false)), 'nobody stirs till it’s been explained');
+    assert(['pair1', 'pair2'].every((id) => lines(w).includes(id)), 'why, and how');
+    rest(w);
     ticks(w, 0.1);
-    for (const p of w.players.values()) tank(p);
+    for (const p of w.players.values()) tank(p), stay(p, byGlass(p.side, 4), -62);
     ticks(w, 12);
     assert.equal(h.alive, 2);
-    assert(Math.min(...[a, b].map((p) => Math.hypot(h.x[slot(h, q.human[p.side])] - p.m.x, h.z[slot(h, q.human[p.side])] - p.m.z))) < 3, 'it comes after you');
-    for (const p of w.players.values()) assert.equal(p.c.hp, 1e6, 'and can’t bring itself to hurt you');
-    // it can be killed, but not easily, and it gets over it
-    const one = () => slot(h, q.human[1]);
-    assert.equal(h.hp[one()], Q.tough(2));
-    damageHotdog(h, one(), 100, 0, 0, 0, 0, w.events, 'p1', 'heavy', w.time);
-    assert.equal(h.hp[one()], Q.tough(2) - 100);
-    ticks(w, Q.heal + 0.5);
-    assert.equal(h.hp[one()], Q.tough(2), 'all better');
-    // p at their button, hitting it; the one the other side's saving is put where we say
-    const G = GRIDS[1];
-    const press = (p, where, secs, more) => {
-      const s = p.side;
+    const pair = () => q.pair.map((id) => slot(h, id));
+    for (const [s, i] of pair().entries()) assert(sideOf(h.x[i]) === s && Math.abs(h.x[i] - GLASS) < 2, 'as near each other as they can get');
+    for (const p of w.players.values()) assert.equal(p.c.hp, 1e6, 'they never hurt you');
+    assert(q.ready > 5 && lines(w).includes('pair3'));
+    // one button's no good; nor both, apart; both together is
+    const [a, b] = [0, 1].map((s) => [...w.players.values()].find((p) => p.side === s));
+    const press = (who, secs) => {
       for (let t = 0; t < secs; t += T) {
-        others.forEach((o) => stay(o, DOORS[o.side], -98));
-        stay(p, BUTTONS[s].x + (s ? 1 : -1), BUTTONS[s].z);
-        const i = slot(h, q.human[1 - s]);
-        if (i >= 0) [h.x[i], h.z[i]] = where;
-        more?.();
-        const yaw = s ? Math.PI / 2 : -Math.PI / 2;
-        for (const id of w.players.keys()) applyInput(w, id, { f: 0, s: 0, yaw: id === p.id ? yaw : 0, pitch: 0, dt: T, atk: id === p.id && Math.floor(t * 4) % 2 === 0 });
+        for (const p of w.players.values()) if (p === a || p === b) stay(p, BUTTONS[p.side].x + (p.side ? 1 : -1), BUTTONS[p.side].z);
+        for (const [id, p] of w.players) applyInput(w, id, { f: 0, s: 0, yaw: p.side ? Math.PI / 2 : -Math.PI / 2, pitch: 0, dt: T, atk: who.includes(p) && Math.floor(t * 4) % 2 === 0 });
         tickWorld(w, T);
       }
     };
-    press(a, [25, -100], 1.5, () => stay(b, 16, -98));
-    assert.deepEqual(q.saved, [0, 0]);
-    assert.equal(q.charge[1], 1, 'it doesn’t go off for nothing');
-    // with another of them on there too: a FAIL. Both dead, nobody saved, and there's another to save in a bit
-    const extra = spawnHotdog(h, INTERN, { kind: 'walk', x: G.x + 1, y: UP, z: G.z, spread: 0 }, true, w.rand);
-    const was = q.human[1];
-    press(a, [G.x, G.z], 1.2, () => (stay(b, 16, -98), h.on[extra] && ([h.x[extra], h.z[extra]] = [G.x + 1, G.z])));
-    assert.deepEqual(q.saved, [0, 0], 'it doesn’t count');
-    assert(slot(h, was) < 0 && lines().includes('lost2'), 'and it’s dead');
-    assert(!lines().includes('lost11'), 'told off once');
-    assert(ticks(w, Q.again + 2, () => q.human[1]), 'another');
-    assert(q.lefts[1] > 0, 'and more of the rest with it');
-    // kill it and it's the same
-    damageHotdog(h, one(), 1e6, 0, 0, 0, 0, w.events, 'p1', 'light', w.time);
+    press([a], 1.5);
+    assert.equal(q.n, 0, 'not on your own');
+    press([], 2);
+    press([b], 1.5);
+    assert.equal(q.n, 0, 'nor one after the other');
+    a.c.hp = 10;
+    a.c.maxHp = 100;
+    press([a, b], 1);
+    assert.equal(q.n, 1, 'together');
+    assert.equal(a.c.hp, 60, 'and it does you good');
+    tank(a);
+    assert.equal(h.alive, 0);
+    assert.equal(q.act, 'turn');
+    // round go the rooms: only if you agree which way
+    const back = plateAt(0, 'back');
+    const on = plateAt(1, 'on');
+    ticks(w, 6, () => (stay(a, back.x, back.z), stay(b, on.x, on.z), false));
+    assert(!q.spin, 'different arrows');
+    const same = plateAt(1, 'back');
+    assert(ticks(w, 4, () => (stay(a, back.x, back.z), stay(b, same.x, same.z), q.spin)), 'the same one');
+    ticks(w, Q.spin + 0.3);
+    assert.equal(q.ring, 3);
+    assert.equal(q.act, 'couple');
+    assert.deepEqual([roomOf(q.ring, 0), roomOf(q.ring, 1)], ['coats', 'cold']);
+    assert.deepEqual(q.hurts, [null, 'dark']);
+    // the dark: put right from the other side, for as long as somebody's stood there
+    const cure = plateAt(0, 'cure');
+    ticks(w, 0.2, () => (stay(a, cure.x, cure.z), false));
+    assert(q.cured[1]);
+    ticks(w, 0.2, () => (stay(a, 5, -62), false));
+    assert(!q.cured[1]);
+    assert(ticks(w, 14, () => lines(w).includes('curedark0')), 'the side that can help is told');
+    // health, sent across
+    assert(!AID_SENT(1).some((n) => !w.pickups[n].used));
+    const med = plateAt(0, 'med');
+    ticks(w, Q.dose + 0.3, () => (stay(a, med.x, med.z), false));
+    assert.equal(AID_SENT(1).filter((n) => !w.pickups[n].used).length, 1, 'over there');
+    assert.equal(AID_SENT(0).filter((n) => !w.pickups[n].used).length, 0, 'not here');
+    // kill one of them, and the other goes berserk, on its own side, till it's dead. Then there's another couple
+    rest(w);
+    assert(ticks(w, 4, () => q.pair[0] && q.pair[1]));
+    const was = q.common;
+    damageHotdog(h, slot(h, q.pair[0]), 1e6, 0, 0, 0, 0, w.events, 'p0', 'light', w.time);
     ticks(w, 0.1);
-    assert(lines().includes('lost11'));
-    assert.deepEqual(q.saved, [0, 0]);
-    assert(ticks(w, Q.again + 2, () => (q.pools = [0, 0], clear(), q.human[1])));
-    ticks(w, 0.1);
-    // on its own: saved. And whoever's stood by it goes up in the air
-    let up = 0;
-    press(a, [25, -100], Q.charge, () => stay(b, 16, -98));
-    stay(b, G.x + 1.5, G.z);
+    assert.equal(of(w, MAD, 1), 1);
+    assert.equal(q.madSide, 1);
+    assert(lines(w).includes('heart1'));
     const hp = b.c.hp;
-    press(a, [G.x, G.z], 1.6, () => (up = Math.max(up, b.m.y)));
-    assert.deepEqual(q.saved, [0, 1], 'saved');
-    assert(up > UP + 1.5, `sent flying: ${up}`);
-    assert(b.c.hp < hp && b.c.hp > hp - 60, 'and singed');
-    assert.equal(of(w, HUMAN, 1), 0);
-    assert.equal(q.round, 0, 'the other side’s still at it');
-    assert(q.human[0]);
-    q.saved[0] = 1;
-    h.on.fill(0);
-    h.alive = 0;
-    q.human[0] = 0;
-    ticks(w, 0.1);
-    assert.equal(q.round, 1, 'then the next, together');
-    assert(q.lefts[0] && q.lefts[1]);
+    ticks(w, 5, () => (stay(b, 20, -62), rest(w), false));
+    assert(b.c.hp < hp - 15, 'and it means it');
+    kill(w, (i) => h.kind[i] !== MAD);
+    assert(ticks(w, Q.again + 1, () => q.pair[0] && q.pair[1]), 'another couple');
+    assert.equal(q.common, was, 'in the same things');
+    // gas and fire hurt, till somebody sees to it
+    q.hurts = ['gas', null];
+    q.sting = [0.1, 9];
+    rest(w);
+    const before = a.c.hp;
+    ticks(w, 4, () => (stay(a, 5, -62), stay(b, 20, -55), rest(w), false));
+    assert(a.c.hp < before, 'stings');
+    const now = a.c.hp;
+    const fan = plateAt(1, 'cure');
+    ticks(w, 4, () => (stay(b, fan.x, fan.z), rest(w), false));
+    assert.equal(a.c.hp, now, 'fixed');
     // somebody down gets up on their own side; somebody late goes to the smaller side
     b.c.down = 14.9;
     b.c.hp = 0;
     ticks(w, 0.5);
-    assert(!b.c.down && sideOf(b.m.x) === b.side && b.m.z > -96, 'back by the door');
-    others.find((o) => o.side === 1).side = 0;
+    assert(!b.c.down && sideOf(b.m.x) === b.side && b.m.z > -47, 'back by their own door');
+    [...w.players.values()].find((o) => o.side === 1 && o !== b).side = 0;
     addPlayer(w, 'late');
     ticks(w, 0.2);
     assert.equal(w.players.get('late').side, 1);
-    assert.equal(sideOf(w.players.get('late').m.x), 1);
-    // everyone down: again, with what's burst still burst, and no speech
+    // everyone down: the couple you were on, and the ones who are together stay together
     for (const o of w.players.values()) Object.assign(o.c, { down: 1, hp: 0 });
     ticks(w, 4);
-    assert.equal(w.dir.stage, 'ward');
     const r = w.dir.q;
-    assert(r !== q);
-    assert.deepEqual(r.saved, [1, 1]);
-    assert(!r.calm && r.room === 2);
-    // what the screens are told; and done, when both sides are
-    const d = worldEntities(w)['d:0'];
-    assert.deepEqual([d.q.b, d.q.o], [[1, 1], 0]);
-    r.saved[0] = Q.rounds;
-    for (const p of w.players.values()) p.m.z = -98;
-    ticks(w, 1);
-    assert(!r.over, 'the others still need you');
-    r.saved[1] = Q.rounds;
-    ticks(w, 1);
-    assert(r.over && h.alive === 0 && w.gates.labOut === 0);
+    assert(r !== q && r.act === 'couple' && r.n === 1 && r.done.length === 1 && r.ring === 3);
+    const d = worldEntities(w)['d:0'].q;
+    assert.deepEqual([d.t, d.n, d.o], [1, 1, 0]);
   }
 
-  // alone: there's nobody over there to press it, so it goes by itself
+  // the first dance: the glass goes up, both teams together, for the length of a song
   {
-    const s = localSession({ map: LAB, startCp: WARD_CP + 2, char: 'groom' });
+    const w = party(4, { startCp: WARD_CP + 3 });
+    ticks(w, 0.5);
+    const q = w.dir.q;
+    assert.equal(q.act, 'dance');
+    assert.equal(w.gates.glass, 0);
+    const a = [...w.players.values()].find((p) => p.side === 0);
+    stay(a, GLASS - 1, -62, -Math.PI / 2);
+    for (let i = 0; i < 40; i++) {
+      for (const id of w.players.keys()) applyInput(w, id, { f: id === a.id ? 1 : 0, s: 0, yaw: -Math.PI / 2, pitch: 0, dt: T });
+      tickWorld(w, T);
+    }
+    assert(a.m.x > GLASS + 1, 'straight through where it was');
+    assert(w.horde.alive > 10);
+    assert(ticks(w, Q.song + 1, () => q.over), 'the song ends');
+    ticks(w, T);
+    assert(w.horde.alive === 0 && w.gates.labOut === 0);
+  }
+
+  // alone: the other half of each couple's still over there, and one button does
+  {
+    const s = localSession({ map: LAB, startCp: WARD_CP + 1, char: 'groom' });
     const w = s.world;
     const p = w.players.get(s.myId);
-    const h = w.horde;
-    const idle = { f: 0, s: 0, yaw: 0, pitch: 0, dt: T };
     tank(p);
     let t = 0;
-    for (; t < 160 && !w.dir.q?.over; t += T) {
+    for (; t < 260 && !w.dir.q?.over; t += T) {
       const q = w.dir.q;
-      if (q && !q.asleep[p.side]) for (let i = 0; i < h.used; i++) if (h.on[i] && h.kind[i] === INTERN) damageHotdog(h, i, 1e6, 0, 0, 0, 0, w.events, null, 'door', w.time);
-      if (t > 0.3 && t < 0.4) p.m.z = -98;
-      const i = q && !q.asleep[p.side] ? slot(h, q.human[p.side]) : -1;
-      if (i >= 0) [h.x[i], h.z[i]] = [GRIDS[p.side].x, GRIDS[p.side].z];
-      s.input(idle);
+      if (q?.act === 'couple' && !q.asleep[p.side]) rest(w);
+      if (q?.act === 'turn') stay(p, plateAt(p.side, 'on').x, plateAt(p.side, 'on').z);
+      if (q?.ready) stay(p, BUTTONS[p.side].x + (p.side ? 1 : -1), BUTTONS[p.side].z);
+      s.input({ f: 0, s: 0, yaw: p.side ? Math.PI / 2 : -Math.PI / 2, pitch: 0, dt: T, atk: t % 0.5 < 0.1 });
     }
-    assert(w.dir.q.over, 'alone, with it on the grid');
-    // (walk it: out of the ward and into the room beyond)
-    Object.assign(p.m, { x: DOORS[p.side], y: UP, z: WARD.z0 + 3 });
-    for (let i = 0; i < 150; i++) s.input({ ...idle, f: 1 });
+    assert(w.dir.q.over && w.dir.q.n === 3, 'alone');
+    // (walk it: out of the hall and into the room beyond)
+    stay(p, DOORS[p.side], WARD.z0 + 3);
+    for (let i = 0; i < 150; i++) s.input({ f: 1, s: 0, yaw: 0, pitch: 0, dt: T });
     assert(p.m.z < WARD.z0 - 1 && p.m.z > MEET.z0, `out the far end: ${p.m.z}`);
   }
 }
@@ -349,7 +362,7 @@ if (only !== 'rules') for (const n of Number(only) ? [Number(only)] : [3, 7]) {
   }
   const q = w.dir.q;
   const down = [...w.players.values()].reduce((a, p) => a + (p.downs ?? 0), 0);
-  console.log(`${n + 1} of you: in after ${began.toFixed(0)} s, done ${(t - began).toFixed(0)} s later (saved ${q?.saved}); ${w.kills} killed, the bots took ${Math.round(hurt / ((t - began) / 60) / n)} each a minute, ${down} went down, ${most} about at most; sides ${[...w.players.values()].map((p) => p.side).join('')}`);
+  console.log(`${n + 1} of you: in after ${began.toFixed(0)} s, done ${(t - began).toFixed(0)} s later (${q?.n} couples); ${w.kills} killed, the bots took ${Math.round(hurt / ((t - began) / 60) / n)} each a minute, ${down} went down, ${most} about at most; sides ${[...w.players.values()].map((p) => p.side).join('')}`);
   assert(q?.over, 'the bots can do it');
 }
 console.log('ok');

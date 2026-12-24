@@ -54,8 +54,10 @@ He talks to you through the **speakerphones** on the walls, so his voice is thin
 | | Last of all, and then the Interns come for you | “Remember your interns, Jamal? They remember you. I’ve changed them for the better.” |
 | **The front doors open** | He's said all that, **and** the Interns outside are dead. They're shut till he's finished | “You’d better come in. Half of you through each door, like a proper wedding.” |
 | **1. Quarantine** | The front doors shut behind you, both sides even | “Go on in, then. It’s only the interns in there. Nobody else came.” |
-| | The reception | “This is the reception. I did all the tables myself. Please don’t break anything.” |
-| | The steriliser | “Some of them didn’t change properly, Jamal. They follow you round, but they can’t bring themselves to hurt anybody.” |
+| | The first couple | “Two of them have fallen in love, Jamal, and the glass came down between them. They don’t care about you. They only want each other.” |
+| | They're together | “Look at them. There are more in the other rooms, if you’d bring them round. You both have to stand on the same arrow.” |
+| | The first dance | “Everybody’s got somebody now. Apart from me. I’ll put the glass up, and we can have the first dance.” |
+| | The song ends | “That’s the end of the song. You’d better go, Jamal.” |
 | **2. The chemistry lab** | Both teams walk in | “I’d already bought a suit, Jamal. I’d booked the day off. And then I didn’t have anywhere to go. So I had to plan my own wedding.” |
 | **3. The operating theatre** | The lamps come on | “I did it all by myself. The flowers, the music, who sits next to who. I sent out the invitations and nobody came. So I asked the interns.” |
 | **4. The high voltage lab** | Just before the lights go out | “I’ve been practising the first dance. In here, when everyone’s gone home. I count the steps out loud, so it feels like somebody’s with me.” |
@@ -109,37 +111,47 @@ You come out of the subway in front of the wrecked building, with the rocket sta
 - **On screen:** `Get the magnet`
 - **Enemies:** a few Interns wandering about outside, to warm up on
 
-### 1. Quarantine
+### 1. Quarantine: the Carousel
 
-Built. Three rooms, one after the other, with a glass wall down the middle all the way: one team each side.
+Built, to raid-encounter standard (the Groom, Dec 25: "until this plan is destiny 2 raid encounter quality then build it then push it"). Rules in `js/ward.js`, drawn by `js/carousel.js`, laid out in `js/level2.js`.
 
-**The ceremony** (`&cp=11`). The organ plays as you're let in. Dozens of Interns stand at the pews with their backs to you. Get close, hit one, or wait 7 seconds, and they all turn round. Kill the lot and the door opens.
+![The hall, and what you're looking for](images/level-2/quarantine/carousel.png)
 
-**The reception** (`&cp=12`). They're on the dance floor, under a mirror ball. Kill the lot again. The number left is at the top of the screen, and both teams share it.
+**Why any of it?** Dr Quench's guests have fallen in love, and the glass has come down between them. Each couple is one Intern on each side, in matching outfits. They only want each other, so they never hurt you. Everybody else is in the way.
 
-**Only plain Interns, all the way** (the Groom, Dec 24): no other kind of enemy on this stage, and nobody in a hat till the last room. So costumes always mean one thing: somebody in here needs saving.
+**One hall, not a corridor.** Glass down the middle, a team each side, and a wide way out of each outside wall. Four rooms go round the hall like a merry-go-round, and whichever's at your side is yours: that's where your Interns come from.
 
-**The steriliser** (`&cp=13`): the trick, and the only room with one. The Groom's design (Dec 25): **kill every Intern except one.**
+| Part | What happens | Start there |
+|---|---|---|
+| **The guests** | A fight and nothing else. Dozens of plain Interns, stood with their backs to you till they notice | `&cp=11` |
+| **Couple one** | Only to learn it on: nothing else is wrong. Nobody stirs till it's been explained | `&cp=12` |
+| **Round go the rooms** | Both teams stand on the same colour arrow. You choose which way | `&cp=13` |
+| **Couple two** | The cold store and the cloakroom: one side's in the dark, and every costume has two parts | |
+| **Round again, couple three** | The greenhouse and the kitchen: gas on one side, fire on the other | |
+| **The first dance** | The glass goes up. Both teams together, with everyone who's got nobody to dance with, till the song's over | `&cp=14` |
 
-**Why that one?** It's still partly human. That's why it can't bring itself to hurt you, and why the steriliser can change it back. It's your old intern, so it's got a staff pass, and the doors need three from each side.
+**Finding a couple.** Exactly one costume is on both sides of the glass. No screen says which: you shout what you can see. Kill everybody else, and the two of them wait either side of the heart. **Both teams hit their buttons within about a second of each other,** and through they go. They stay and dance.
 
-1. The room's full of Interns in costume when you walk in, standing dead still. They don't move till Dr Quench and Grace have explained it, or somebody hits one.
-2. **Your screen shows who the *other* team has to save,** ringed in green. Shout what it's wearing. It's the only one on their side dressed like that.
-3. **Kill all the rest.** Both teams at once. The one you're saving comes after you as well, but does no damage, so it can be left till last.
-4. **Lead it onto the yellow grid, by itself,** and the other team hits the button.
-5. It turns back into a person, runs to the way out and waves you over. Three rounds, a bigger crowd each time, and both teams start each one together.
+**You keep the other team alive, and they keep you.** Everything that helps you is on their side of the glass:
 
-**What goes wrong:**
+| What's wrong on their side | You stand on | From |
+|---|---|---|
+| Pitch dark | The light switch | The cold store |
+| Gas | The fan | The greenhouse |
+| Fire | The sprinkler | The kitchen |
+| They're hurt | The red cross, which sends health over | Always |
 
-- **Anything else on the grid with it, and it fails:** they all die.
-- **Kill it yourselves** and it's the same. It's got a lot more health than the rest, and gets it back if you leave it alone, so it takes some doing.
-- Either way there's another in the same costume 4 seconds later, and a few more of the rest.
+It only works while somebody's stood there, so one of you is off the fight.
 
-**Also:** the one you're saving ignores whoever's at the button, so it can always be led. Zap the rest without it and that's just a good way to kill them. Stand on the grid yourself and you're thrown in the air. Nobody real on the other side? Grace says who to save. Nobody there at all? The grid goes off by itself. If you all go down, whoever's saved stays saved.
+**Getting it wrong.** Kill one of a couple and its other half goes berserk: fast, red, and it hits hard. Once that's dead there's another couple in the same outfits. They've got enough health that you'd not do it by accident. Measured with `scripts/test-people.mjs`: teams who shout hardly ever do it; teams who don't, about once a game (`DEAF=1`).
 
-**How it got here.** First it was "shout who to kill" in the middle of the horde: "almost impossible", then dull. Then the steriliser with no hats. The Groom likes the hats, the shouting and the steriliser, but wants minutes of plain fighting before "the heavily mechanic cooperative stuff" (Dec 24). Then both teams did the trick at once, with Interns still coming: "hard to coordinate because as we're trying to do something, we're all being attacked". So: turns (his choice). Then he saw what was wrong with all of them: no reason to zap that one, and zapping a crowd with the right one in it counted. This version is his. The big ones were Codex's Breakthrough till he said no other kind of enemy here; it's free for a later room.
+**Nobody has to fight and think at once.** The buttons and the arrows only come once everybody else is dead.
 
-**The decorations** are in `js/wedding.js`. Dr Quench made them all himself out of what was in the lab: bedsheet banners on the front, his favourite picture of the two of them (**she looks human in it: that she's a zombie is a surprise**, so nothing before the reactor hall may show or say it), "BRIDE'S SIDE" and "GROOM'S SIDE" over the doors, pews made of lab benches with burners for candles, paper hearts, bows on office chairs and cages, dead flowers in beakers, and a table with an empty guest book and one present.
+**Alone, or with bots:** the other half's still over there, one button does, and Grace says what they're wearing if there's nobody real to ask. Stragglers and sleepers can't hold it up.
+
+**How it got here.** Shouting who to kill: "almost impossible", then dull. A steriliser: no reason for it. Three rooms in a row: "BORING". Saving one who's still human, and wedding pictures on the X-ray machine: he didn't like either reason. Keep the couples.
+
+**The decorations** are in `js/wedding.js`. Dr Quench made them all himself out of what was in the lab. His favourite picture of the two of them is on the front (**she looks human in it: that she's a zombie is a surprise**, so nothing before the reactor hall may show or say it).
 
 ### 2. The chemistry lab
 
@@ -248,7 +260,7 @@ Then lift-off, Dr Quench's last line, black, and **the scorecard**. 🔸 It coul
 | | What it is | Built from |
 |---|---|---|
 | **The Intern** | What's left of a lab assistant. Six arms, and a head split open like a flower | Frank |
-| **The one still human** | Only in the steriliser. Comes after you, does no damage. The one to save | Frank, with a hat |
+| **One of a couple** | Never hurts you. Kill it and its other half goes berserk |
 | **The Breakthrough** | A swollen man with hands pushing out from inside his skin. Bursts | Sauerkraut Bomber |
 | **The Control Group** | Fifty lab rats fused into one running ball. Leaps on you | Wiener Dog |
 | **Peer Review** | Tall, still, covered in eyes. Takes anyone who's alone | Burnt Frank, but it's light that stops it, not looking at it |
