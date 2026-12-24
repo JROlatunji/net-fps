@@ -8,6 +8,7 @@ import { basename, join } from 'node:path';
 const M = {
   Intern: [2, 600, 'Idle Walk Run Crawl Claw CrawlClaw Fall Land Hit Death Bound', 'HeadSocket NeckSocket HandSocket'],
   ...Object.fromEntries([1, 2, 3, 4].map((n) => ['Person' + n, [1.95, 950, 'Strapped Turning']])),
+  Psycho: [2, 700, 'Idle Run Leap Claw Crawl Fall Land Hit Death'],
   Breakthrough: [1.9, 700, 'Idle Walk Swell Burst'],
   ControlGroup: [0.9, 700, 'Idle Gallop Pin Leap'],
   PeerReview: [2.6, 600, 'Idle Walk Grab'],

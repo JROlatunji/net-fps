@@ -27,11 +27,11 @@ import { PLAYER, STEP_DT, localSession } from './sim.js';
 import { CITY, CORNERS, FRANKEN_START, GATE_NAMES, GROUNDS, MAP, METRO, PLAYER_START, ROOMS, ROUTES, SECTION_NAMES, STAGES, metroSpot, setMap } from './level1.js';
 import { ALT_NAMES, TEST as LOADOUT } from './loadout.js';
 import {
-  BRUISER, BURNT, CHASING, CLIMBING, DUMMY, FRANK, FRANKEN, FROZEN, HOLDING, INTERN, KINDS, LEAPING, DRESSED, MASS, PACKED, POISONED, RECOVERING, SHAMBLING, STAGGERED, STILL, WINDING, crawls, createHorde, intern, kindsNow, spawnHotdog,
+  BRUISER, BURNT, CHASING, CLIMBING, DUMMY, FRANK, FRANKEN, FROZEN, HOLDING, INTERN, KINDS, LEAPING, DRESSED, PSYCHO, CLUNG, MASS, PACKED, POISONED, RECOVERING, SHAMBLING, STAGGERED, STILL, WINDING, crawls, createHorde, intern, kindsNow, spawnHotdog,
 } from './horde.js';
 import { clearLine, gateOn, setGates, rayWall, rollTo, snug } from './geo.js';
 import { Scenery } from './scenery.js';
-import { GLASS, LAB, PIT, WARD, CAR as LAB_CAR, sideOf } from './level2.js';
+import { GLASS, LAB, PIT, WARD, hallOf, CAR as LAB_CAR, sideOf } from './level2.js';
 import { Lab } from './lab.js';
 import { DEATH, EMERGE } from './director.js';
 import { LINES, START2 } from './grace.js';
@@ -78,6 +78,7 @@ const DOG_MODELS = {
   13: { id: 'franken' },
   14: { id: 'intern' },
   15: { id: 'intern' }, // (one in costume: DRESSED)
+  16: { id: 'psycho' },
 };
 // The Wedding Roster hotdogs (cast.js, Dec 19). For each: its clips (walk,
 // attack, and a wind-up, a hold or an event's clip where it has one), where
@@ -92,6 +93,7 @@ const CAST_DOGS = {
   frank: { walk: 'Walk', attack: 'Claw', hands: ['Hand.L', 'Hand.R'], feet: FEET },
   // (level 2's Intern: runs or crawls when it's after you, drops out of the ceiling, and falls down dead)
   intern: { walk: 'Walk', sprint: 'Run', attack: 'Claw', hands: ['HighHand.L', 'HighHand.R'], death: 'Death', flinch: 'Hit', crawl: 'Crawl', crawlclaw: 'CrawlClaw', fall: 'Fall', land: 'Land', feet: FEET },
+  psycho: { walk: 'Run', attack: 'Claw', hands: ['HighHand.L', 'HighHand.R'], hit: 0.3, leap: 'Leap', death: 'Death', flinch: 'Hit', crawl: 'Crawl', fall: 'Fall', land: 'Land', feet: FEET },
   bruiser: { walk: 'Walk', attack: 'OverheadSlam', hit: 1.0, feet: FEET },
   corndog: { walk: 'Walk', attack: 'Thrust', hit: 0.5, clang: 'Block', feet: FEET },
   // winds up with its Windup loop; once it has someone, the CastReel from the
@@ -116,8 +118,9 @@ const CAST_DOGS = {
   },
 };
 const CAST_MAX_RATE = 3; // a walk plays at most this fast; past it the feet slide
+const SIDES = [['bride', 'Bride’s side'], ['groom', 'Groom’s side']]; // (level 2's teams, as it says over the front doors: wedding.js)
 const GORE = ['#7a1418', '#a82a30', '#5a0d12', '#d8c8bc'];
-const LOOPED = new Set(['crawl', 'fall', 'idle', 'walk', 'sprint', 'wind', 'hold', 'run', 'beg', 'sick', 'stalk']);
+const LOOPED = new Set(['crawl', 'fall', 'leap', 'idle', 'walk', 'sprint', 'wind', 'hold', 'run', 'beg', 'sick', 'stalk']);
 const _world = new THREE.Matrix4();
 // What a teammate's Wedding Roster figure plays for each of the game's moves
 // (combat.js: everyone has the same kit, so each character's closest clip).
@@ -232,6 +235,12 @@ const TAU = Math.PI * 2;
 // Where a Frank's eyes are, on its head bone, as it's modelled standing
 function eyeSpots(a) {
   const { bones, boneInverses } = a.skeleton;
+  // (an Intern's got the one, and it's a joint of its own)
+  const one = bones.findIndex((b) => b.name === 'Eye');
+  if (one >= 0) {
+    const at = new THREE.Vector3().setFromMatrixPosition(boneInverses[one].clone().invert());
+    return { j: one, spots: [new THREE.Vector3(at.x, at.y, at.z + 0.1)] };
+  }
   const j = bones.findIndex((b) => b.name === 'Head');
   if (j < 0) return null;
   const at = new THREE.Vector3().setFromMatrixPosition(boneInverses[j].clone().invert());
@@ -633,7 +642,7 @@ export class Game {
     this.dogKinds = Array.from({ length: DOG_KINDS }, (_, kind) => {
       // (the rarer kinds need fewer slots)
       // (Franks and Bruisers, a quarter of the horde since Dec 19, need the most)
-      const n = kind === 0 || kind === BRUISER || kind === INTERN ? MAX_DOGS : kind === 10 ? 12 : kind === 13 ? 2 : 48;
+      const n = kind === 0 || kind === BRUISER || kind === INTERN ? MAX_DOGS : kind === PSYCHO ? 140 : kind === 10 ? 12 : kind === 13 ? 2 : 48;
       const style = DOG_MODELS[kind];
       const cast = style && CAST_DOGS[style.id] && castModel(style.id);
       if (cast) return this.castKind(kind, CAST_DOGS[style.id], cast, n, style.tint);
@@ -672,7 +681,7 @@ export class Game {
     const crowd = new CastCrowd(a, n, (o) => this.lambert(o), this.scene);
     crowd.tint = tint;
     const clips = { idle: bakeClip(a, 'Idle') };
-    for (const k of ['walk', 'attack', 'wind', 'hold', 'clang', 'summon', 'burst', 'spit', 'devour', 'flinch', 'rear', 'vomit', 'run', 'beg', 'gag', 'sick', 'rise', 'cake', 'dying', 'sour', 'stalk', 'gloat', 'sprint', 'death', 'crawl', 'crawlclaw', 'fall', 'land']) if (spec[k]) clips[k] = bakeClip(a, spec[k]);
+    for (const k of ['walk', 'attack', 'wind', 'hold', 'clang', 'summon', 'burst', 'spit', 'devour', 'flinch', 'rear', 'vomit', 'run', 'beg', 'gag', 'sick', 'rise', 'cake', 'dying', 'sour', 'stalk', 'gloat', 'sprint', 'death', 'crawl', 'crawlclaw', 'fall', 'land', 'leap']) if (spec[k]) clips[k] = bakeClip(a, spec[k]);
     const size = spec.height ? spec.height / a.height : 1;
     const walkSpeed = groundSpeed(clips.walk, spec.feet) * size;
     const crawlSpeed = clips.crawl ? groundSpeed(clips.crawl, spec.hands) * size : 0;
@@ -700,7 +709,8 @@ export class Game {
       }
       d.kind = packed[n + 1];
       d.state = packed[n + 6] % POISONED;
-      const soak = Math.floor(packed[n + 6] / POISONED);
+      const soak = Math.floor(packed[n + 6] / POISONED) % 3;
+      d.cling = Math.floor(packed[n + 6] / CLUNG);
       if (d.soak === 2 && soak === 1) this.splash(d.x, d.z, 0.35, 12, 3, this.acidFrom); // (yellow, and it's green again)
       d.soak = soak;
       // (level 2: dropping out of a duct, or up out of the floor? By which way it's going)
@@ -787,7 +797,7 @@ export class Game {
       d.flash = Math.max(0, d.flash - dt * 6);
       if (kind.cast) {
         this.drawCastDog(kind, i, id, d, dt, t, phase);
-        if (d.state !== CLIMBING) shadows = this.dogShadow(shadows, kind, d.x, d.y, d.z);
+        if (d.state !== CLIMBING && !d.cling) shadows = this.dogShadow(shadows, kind, d.x, d.y, d.z);
         continue;
       }
       _m.compose(_v.set(d.x, d.y, d.z), _q, _s.setScalar(kind.scale));
@@ -967,8 +977,8 @@ export class Game {
       if (!at) break;
       _m2.fromArray(crowd.data, (i * crowd.J + at.j) * 16);
       const far = Math.hypot(d.x - cam.x, d.z - cam.z);
-      if (far < 4) continue; // (close to, you can see them for yourself)
-      const size = 0.034 * Math.min(1, (far - 4) / 2) * Math.max(1, Math.min(2.6, far / 9)) * (d.kind === BURNT ? 1.25 : 1);
+      if (far < 4 && !this.gloom) continue; // (close to, you can see them for yourself)
+      const size = 0.034 * (this.gloom ? 1.4 : Math.min(1, (far - 4) / 2)) * Math.max(1, Math.min(2.6, far / 9)) * (d.kind === BURNT ? 1.25 : 1);
       for (const p of at.spots) {
         _v.copy(p).applyMatrix4(_m2);
         eyes.setMatrixAt(n, _m.makeScale(size, size, size).setPosition(_v));
@@ -992,6 +1002,7 @@ export class Game {
     if (d.kind === FRANKEN && kind.cast.clips.rear) return this.drawMass(kind, i, d, dt, t);
     const fierce = MAP.seed && (d.kind === FRANK || d.kind === BURNT);
     if (fierce) this.eyesOf.push([kind, i, d]);
+    if (this.gloom && intern(d.kind)) this.eyesOf.push([kind, i, d]); // (level 2's second room)
     if (d.kind === DRESSED) this.guests.push([kind.cast.crowd, i, id, d]);
     const c = kind.cast;
     const s = c.spec;
@@ -1036,8 +1047,9 @@ export class Game {
         rate = Math.min(CAST_MAX_RATE, gs / c.sprintSpeed);
       }
     } else d.mode = undefined;
-    const low = c.clips.crawl && intern(d.kind) && crawls(id); // (never gets up)
+    const low = c.clips.crawl && intern(d.kind) && (d.cling || crawls(id, d.kind)); // (never gets up)
     if (st === CLIMBING && c.clips.fall) clip = d.fell === 1 ? 'fall' : d.fell === 2 ? 'land' : 'crawl';
+    else if (st === LEAPING && c.clips.leap) clip = 'leap';
     else if (low && (clip === 'walk' || clip === 'sprint')) {
       clip = 'crawl';
       rate = Math.min(CAST_MAX_RATE, Math.abs(d.gs ?? 0) / (c.crawlSpeed || 1));
@@ -1074,6 +1086,14 @@ export class Game {
     if (clip === 'attack' && st === HOLDING && s.reel) d.ct = Math.min(d.ct, s.reel);
     const b = c.clips[clip];
     if ((clip === 'attack' || clip === 'crawlclaw') && st === RECOVERING && d.ct >= b.len) d.clip = null; // swung: back to idle
+    // level 2: along the ceiling, or a wall: its feet to it, whichever way that is
+    d.over = lerp(d.over ?? 0, d.cling === 1 ? Math.PI : 0, Math.min(1, dt * 12));
+    if (d.cling > 1) {
+      // (up a wall, facing along it: rolled over on its side)
+      const side = (d.cling === 2 ? 1 : -1) * (Math.cos(d.yaw) > 0 ? 1 : -1);
+      this.placeCast(kind, i, b, frameAt(b, d.ct, true), d.x, d.y, d.z, d.yaw, 0, side * Math.PI * 0.5, d.flash);
+      return;
+    }
     const staggered = st === STAGGERED;
     // out of a pool: woozy if it was mustard, and dripping
     const woozy = d.soak === 2 && !staggered ? 1 : 0;
@@ -1088,7 +1108,7 @@ export class Game {
       d.z,
       d.yaw,
       staggered ? -0.35 : fierce && !woozy ? hunch(d, st, t, phase) : woozy * 0.14 * Math.sin(t * 2.3 + phase),
-      staggered ? Math.sin(t * 9 + phase) * 0.2 : fierce && !woozy ? twitch(t, phase) : woozy * 0.34 * Math.sin(t * 3.7 + phase),
+      d.over > 0.05 ? d.over : staggered ? Math.sin(t * 9 + phase) * 0.2 : fierce && !woozy ? twitch(t, phase) : woozy * 0.34 * Math.sin(t * 3.7 + phase),
       d.flash,
       id === this.giant ? 1.8 : d.kind === BURNT ? 1.12 : 1,
       d.kind === BURNT ? CHARRED : SOAKED[d.soak],
@@ -2931,6 +2951,9 @@ export class Game {
         case 'turn':
           if ((e.side < 0 || (this.pos.x < GLASS ? 0 : 1) === e.side) && !this.obs) this.shake = Math.max(this.shake, 0.25);
           break;
+        case 'wave':
+          if (e.n) this.shake = Math.max(this.shake, 0.3 + 0.15 * e.n);
+          break;
         case 'dressed':
           this.burstConfetti(e.x, e.y + 0.4, e.z, 0);
           break;
@@ -3328,8 +3351,9 @@ export class Game {
     if (d.q && !d.q.o) {
       const q = d.q;
       const s = this.pos.x < GLASS ? 0 : 1;
-      if (q.t === 1) line = this.obs || !q.pk[s] ? 'Which costume is on both sides?' : this.pos.z < WARD.z0 - 0.45 ? 'Waiting for the other side' : 'Everyone into the airlock';
+      if (q.t === 1) line = this.obs || !q.op[s] ? (q.r ? (q.pk[s] && !this.obs ? 'Hit one more button' : 'Which two costumes did both sides see?') : 'Which costume is on both sides?') : this.pos.z < WARD.z0 - 0.45 + hallOf(q).dz ? 'Waiting for the other side' : 'Everyone into the airlock';
       else if (q.t === 2) line = `Everyone into the airlock • ${q.n} of ${Object.keys(this.net.roster()).length}`;
+      else if (q.t === 5) line = this.obs ? '' : q.m[s] < 4 ? 'Remember every costume you see' : 'Waiting for the other side';
       else if (q.t > 2) line = '';
     }
     if (d.st === 'start')
@@ -3354,6 +3378,7 @@ export class Game {
     // stands; the HUD doesn't give away what's coming: Jamal, Dec 22)
     if (d.st === 'block' && d.run && !d.sf) meta = !d.op && !c.sauce ? 'Nobody pushing' : '';
     if (c.sauce) meta = (meta ? meta + ' · ' : '') + 'You’re Sauced';
+    if (c.sd !== undefined) meta = SIDES[c.sd][1];
     if (d.st === 'done') meta = tier + ' of 7 tiers survived' + (this.net.isHost ? ' • Pause to replay' : '');
     if (d.st === 'leave') meta = onTrain(d);
     if (c.gifts && !this.net.solo) meta += (meta ? ' · ' : '') + 'Pause to give a sip';
@@ -3899,7 +3924,8 @@ export class Game {
       av.sauce = sauce;
       sauceFigure(av.figure.root, av.sauce, av.char);
     }
-    this.showStatus(av, sauce ? 'tomato' : this.bossFight ? 'clean' : null);
+    // (and level 2, from when the front doors shut: whose side they're on)
+    this.showStatus(av, sauce ? 'tomato' : this.bossFight ? 'clean' : c?.sd !== undefined ? SIDES[c.sd][0] : null);
   }
 
   // A Wedding Roster teammate (cast.js CastFigure): idle, walk and run by

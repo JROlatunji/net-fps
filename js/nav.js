@@ -247,6 +247,22 @@ class Region {
   }
 
   // A surface about at height y in the columns around (x, z) that the field reaches
+  // Where somebody at (x, y, z) can be got at from. (Up against a thin wall, their own column's the wall's, and nothing
+  // leads there: then it's the nearest one on their side of it)
+  standNear(x, y, z) {
+    const k = this.nodeNear(x, y, z);
+    if (k < 0 || this.valid[k]) return k;
+    let best = k;
+    let bestD = Infinity;
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+      const n = this.node(x + dx, y, z + dz);
+      if (n < 0 || !this.valid[n]) continue;
+      const at = this.centre(n);
+      const d = Math.hypot(at.x - x, at.z - z) + (this.passable(x, z, y, at.x, at.z, this.h[n]) ? 0 : 10);
+      if (d < bestD) (bestD = d), (best = n);
+    }
+    return best;
+  }
   reachableNear(f, x, y, z) {
     let best = -1;
     let bestD = Infinity;
@@ -256,7 +272,9 @@ class Region {
         if (c < 0) continue;
         for (let k = this.colStart[c]; k < this.colStart[c + 1]; k++) {
           if (!this.valid[k] || f.dist[k] === Infinity || Math.abs(this.h[k] - y) > CLIMB) continue;
-          const d = f.dist[k] + Math.hypot(dx, dz);
+          // (never the far side of the wall you're up against, if there's anywhere else)
+          const at = this.centre(k);
+          const d = f.dist[k] + Math.hypot(dx, dz) + (this.passable(x, z, y, at.x, at.z, this.h[k]) ? 0 : 1000);
           if (d < bestD) {
             bestD = d;
             best = k;
@@ -279,7 +297,7 @@ class Region {
       f = { node: -2, time: -99, dist: new Float64Array(this.h.length).fill(Infinity), seen: [] };
       this.fields.set(id, f);
     }
-    const at = this.nodeNear(x, y, z);
+    const at = this.standNear(x, y, z);
     if (at === f.node && time - f.time < 1) return f;
     if (at !== f.node && time - f.time < 0.25) return f;
     f.node = at;

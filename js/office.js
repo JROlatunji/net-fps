@@ -8,15 +8,16 @@ import { castModel } from './cast.js';
 import { worldBox } from './scenery.js';
 import { picture } from './lab.js';
 import { facing } from './ward.js';
-import { BUTTONS, COLUMNS, DECK, DECK_STEPS, DESKS, DROP_AT, DUCTS, DUCT_Y, GLASS, MACHINES, MEET, PEWS, PIT, QUARANTINE, SCREENS, TURN, UP, VENTS, WARD, byGlass, floorAt, inFrom, turnAt } from './level2.js';
+import { COLUMNS, DECK, DECK_STEPS, DESKS, DROP_AT, DUCT_Y, GLASS, HALLS, MACHINES, MEET, PEWS, PIT, QUARANTINE, SCREENS, TURN, UP, VENTS, WARD, byGlass, floorAt, inFrom, turnAt } from './level2.js';
 
-const V = (x, y, z) => new THREE.Vector3(x, y, z);
+export const V = (x, y, z) => new THREE.Vector3(x, y, z);
 let seed = 5;
-const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+export const reseed = (n) => (seed = n);
+export const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 const PINKS = ['#e88aa4', '#f0b8c6', '#f4efe6', '#d9536f'];
 
 // Lots of small shapes in one mesh, each its own colour, lit with everything else
-class Bits {
+export class Bits {
   constructor() {
     this.p = [];
     this.c = [];
@@ -157,21 +158,19 @@ function board(n) {
 }
 
 export class Office {
-  constructor(lab) {
+  // n: which room it is. All of it's built where the first room is, and the second's moved along (level2.js DZ)
+  constructor(lab, n = 0) {
     this.lab = lab;
+    this.n = n;
+    this.hall = HALLS[n];
     this.game = lab.game;
     seed = 5;
     this.root = new THREE.Group();
+    this.root.position.z = this.hall.dz;
     lab.root.add(this.root);
     this.paint = this.game.lambert({ vertexColors: true, side: THREE.DoubleSide });
     this.fall = 0; // s since the floor went
-    this.buildFloor();
-    this.buildTrap();
-    this.buildCeiling();
-    this.buildGlass();
-    this.buildBoards();
-    this.buildButtons();
-    this.buildPit();
+    this.build();
     const puff = new THREE.MeshBasicMaterial({ map: lab.puff, color: 0xe4f2ea, transparent: true, opacity: 0.32, depthWrite: false });
     this.steam = Array.from({ length: 18 }, () => {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), puff);
@@ -179,6 +178,15 @@ export class Office {
       this.root.add(m);
       return m;
     });
+  }
+  build() {
+    this.buildFloor();
+    this.buildTrap();
+    this.buildCeiling();
+    this.buildGlass();
+    this.buildBoards();
+    this.buildButtons();
+    this.buildPit();
   }
   basic(o) {
     return new THREE.MeshBasicMaterial({ fog: false, ...o });
@@ -284,6 +292,7 @@ export class Office {
     });
     // what's stood on it (wedding.js made it)
     const bits = new Bits();
+    if (this.n) return void (this.loose = []);
     for (const geo of this.lab.onTrap ?? []) {
       bits.p.push(...geo.attributes.position.array);
       bits.c.push(...geo.attributes.color.array);
@@ -308,7 +317,7 @@ export class Office {
         for (let z = WARD.z0 + 3; z < WARD.z1; z += 6) b.box(X(u - 0.56), X(u + 0.56), UP + DUCT_Y - 0.03, UP + DUCT_Y - 0.01, z - 0.08, z + 0.08, '#b07a3a');
       }
       // the holes they come out of: black, torn, and the grille hanging by a corner
-      for (const [u, z] of DUCTS) {
+      for (const [u, z] of this.hall.ducts) {
         b.box(X(u - 0.42), X(u + 0.42), UP + DUCT_Y - 0.025, UP + DUCT_Y - 0.005, z - 0.55, z + 0.55, '#030404');
         for (let k = 0; k < 8; k++) {
           const a = (k / 8) * Math.PI * 2;
@@ -398,10 +407,10 @@ export class Office {
   buildButtons() {
     const steel = this.lab.mat('steel');
     const card = this.game.lambert({ color: 0xf3ece0 });
-    this.buttons = BUTTONS.flatMap((row, s) => row.map(({ fit, x }) => {
-      const z = WARD.z0;
+    this.buttons = this.hall.buttons.flatMap((row, s) => row.map(({ fit, x, z, nx, nz }) => {
       const g = new THREE.Group();
-      g.position.set(x, UP, z);
+      g.position.set(x - nx * (this.n ? 0 : 0.25), UP, z - nz * (this.n ? 0 : 0.25));
+      g.rotation.y = Math.atan2(nx, nz);
       const back = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.36, 0.06), card);
       back.position.set(0, 2.36, 0.03);
       const box = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.62, 0.16), steel);
@@ -481,7 +490,7 @@ export class Office {
       tube(V(tank.x, y + 1.8, tank.z), P(0, 1.75, -0.2), 0.2, 0.025, '#7a2f3a');
       const wall_ = V(x < GLASS ? x0 : x1, y + 4.2, z);
       tube(arm, wall_, 1.0, 0.045, '#1b1e20');
-      return { x: P(0, 0, 0.0).x, y: y + 0.16, z: P(0, 0, 0).z, yaw: turn + Math.PI, t: rnd() * 5, pace: 0.9 + rnd() * 0.5, at: turnAt(n), who: (n * 3 + (n >> 2)) % 4, turn: -1, gone: false };
+      return { x: P(0, 0, 0.0).x, y: y + 0.16, z: P(0, 0, 0).z + this.hall.dz, yaw: turn + Math.PI, t: rnd() * 5, pace: 0.9 + rnd() * 0.5, at: turnAt(n), who: (n * 3 + (n >> 2)) % 4, turn: -1, gone: false };
     });
     // drains, stains, and coats that nobody needs any more
     for (let k = 0; k < 26; k++) b.add(new THREE.CircleGeometry(0.3 + rnd() * 1.1, 7).rotateX(-Math.PI / 2).rotateY(rnd() * 6).translate(x0 + 1 + rnd() * (x1 - x0 - 2), y + 0.012 + k * 0.0006, z0 + 1 + rnd() * (z1 - z0 - 2)), k % 3 ? '#3a1416' : '#1d3a22');
@@ -513,17 +522,16 @@ export class Office {
     if (e.k === 'sealed') this.steamT = 0;
   }
 
-  update(q, time, dt, zone) {
-    const inside = zone >= 2 || (zone === 1 && q);
-    this.root.visible = inside;
-    if (!inside) return;
+  // q: the rules, if it's this room's turn; near: you're close enough to see any of it
+  update(q, time, dt, zone, near) {
+    this.root.visible = near;
+    if (!near) return;
     const eye = this.game.camera.position;
     // the floor
     const gone = q?.t === 3 && q.s >= QUARANTINE.drop;
     this.fall = gone ? this.fall + dt : 0;
     this.pit.visible = gone;
-    this.game.captives = gone ? this.captives : null;
-    if (gone) this.turnThem(q.s, dt);
+    if (gone) (this.game.captives = this.captives), this.turnThem(q.s, dt);
     for (const o of this.leaves) {
       const t = Math.max(0, this.fall - o.late);
       const k = Math.min(1, (t / 0.45) ** 2);
@@ -540,10 +548,10 @@ export class Office {
 
     // the buttons: yours lights when you've picked. All you can see of theirs is that they have
     const me = eye.x < GLASS ? 0 : 1;
-    const at = q?.t === 1 ? facing({ x: eye.x, y: UP, z: eye.z, yaw: this.game.yaw }, me) : 0; // (the one you'd hit lights up)
+    const at = q?.t === 1 ? facing({ x: eye.x, y: UP, z: eye.z, yaw: this.game.yaw }, me, this.n) : 0; // (the one you'd hit lights up)
     for (const b of this.buttons) {
       const mine = b.s === me && !this.game.obs;
-      const on = mine && q?.t >= 1 && q.pk[b.s] === b.fit;
+      const on = mine && q?.t >= 1 && Boolean(q.pk[b.s] & b.fit);
       const waiting = q?.t === 1 && !mine && q.pk[b.s];
       b.red.color.set(on ? 0xffc23a : waiting ? (Math.sin(time * 5) > 0 ? 0x8a5a2a : 0x5a2a1a) : mine && at === b.fit ? 0xff4a52 : 0xa3202c);
       b.cap.position.z = on ? 0.16 : 0.22;

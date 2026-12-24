@@ -305,6 +305,90 @@
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
+ "wave2": [
+  "The next lot have been at the champagne since this morning. They’re so excited to meet you!",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "wave3": [
+  "Is everybody up? It’s time for the dancing!",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "wave4": [
+  "There’s no end to them! Hit a button and get in that airlock!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "dark1": [
+  "Mind your step! It’s bad luck to see the bride before the wedding, so I’ve turned all the lights off.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "dark2": [
+  "It isn’t legal without two witnesses, so I’ve asked two people to stand on both sides.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "dark3": [
+  "I sent you their names, Jamal. You must have seen that one!",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "dark4": [
+  "I blocked you.",
+  "am_michael",
+  1.0,
+  ""
+ ],
+ "dark5": [
+  "Then it’s two of them this time! You’ll only meet them one at a time, so remember what every one of them’s wearing!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "end1": [
+  "The other side’s still coming. Don’t forget who you saw!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "end2": [
+  "Right, who did you see? Find the two you’ve both met, and hit their buttons, quick!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "pick2": [
+  "They’ve hit their two on the other side! Have you got yours?",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "in2": [
+  "There, that’s everybody. Now, who did you say my witnesses were?",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "right2": [
+  "Both of them! That makes it legal!",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "wrongB": [
+  "Them? They weren’t even watching!",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
  "in1": [
   "There. It’s so much nicer when everybody comes. Now, who did you say it was?",
   "bm_george",
@@ -355,6 +439,24 @@
  ],
  "mag3": [
   "Of course it is. Keep going, then!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "mag4": [
+  "All those shelves, and no magnet?!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "mag5": [
+  "I said it was at the back.",
+  "am_michael",
+  1.0,
+  ""
+ ],
+ "mag6": [
+  "How far back does this place go?!",
   "af_heart",
   1.12,
   ""
@@ -511,6 +613,96 @@
  ],
  "has56": [
   "They say it’s party hats, bow ties and balloons on the other side!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "has60": [
+  "They say it’s flowers, party hats, bow ties and balloons on the other side!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "has58": [
+  "They say it’s veils, party hats, bow ties and balloons on the other side!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "has54": [
+  "They say it’s veils, flowers, bow ties and balloons on the other side!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "has46": [
+  "They say it’s veils, flowers, party hats and balloons on the other side!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "has30": [
+  "They say it’s veils, flowers, party hats and bow ties on the other side!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "has57": [
+  "They say it’s top hats, party hats, bow ties and balloons on the other side!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "has53": [
+  "They say it’s top hats, flowers, bow ties and balloons on the other side!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "has45": [
+  "They say it’s top hats, flowers, party hats and balloons on the other side!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "has29": [
+  "They say it’s top hats, flowers, party hats and bow ties on the other side!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "has51": [
+  "They say it’s top hats, veils, bow ties and balloons on the other side!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "has43": [
+  "They say it’s top hats, veils, party hats and balloons on the other side!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "has27": [
+  "They say it’s top hats, veils, party hats and bow ties on the other side!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "has39": [
+  "They say it’s top hats, veils, flowers and balloons on the other side!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "has23": [
+  "They say it’s top hats, veils, flowers and bow ties on the other side!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "has15": [
+  "They say it’s top hats, veils, flowers and party hats on the other side!",
   "af_heart",
   1.12,
   ""

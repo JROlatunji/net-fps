@@ -9,7 +9,7 @@
 //
 // Where a sound is: one with a place is quieter, duller and more echoey the
 // further off it is, and comes from its side. Your own are in your head.
-import { MASS, FRANK, BRUISER, SHIELD, LASSO, WIENER, BOMBER, BOSS, DRESSED, BURNT, DUMMY, FRANKEN, INTERN } from './horde.js';
+import { MASS, FRANK, BRUISER, SHIELD, LASSO, WIENER, BOMBER, BOSS, DRESSED, PSYCHO, BURNT, DUMMY, FRANKEN, INTERN } from './horde.js';
 
 const PACK = 'audio/sounds.bin';
 const OTHERS = 0.55; // somebody else's blows, next to yours
@@ -40,7 +40,7 @@ export const SPECIALS = { manager: 'glare', crasher: 'grenade', photo: 'trap', d
 const THROATS = {
   [FRANK]: ['frankGo', 'frankDie', 'frankIdle'], [BRUISER]: ['bruiserGo', 'bruiserDie', 'bruiserIdle'], [SHIELD]: ['cornGo', 'cornDie', 'cornIdle'],
   [LASSO]: ['lassoGo', 'lassoDie', 'lassoIdle'], [WIENER]: ['wienerGo', 'wienerDie', 'wienerIdle'], [BOMBER]: ['', '', 'bomberIdle'], [BURNT]: ['bruiserGo', 'bruiserDie', ''], [BOSS]: ['fatherGo', 'fatherDie', ''],
-  [DRESSED]: ['bruiserGo', 'bruiserDie', 'bruiserIdle'],
+  [DRESSED]: ['bruiserGo', 'bruiserDie', 'bruiserIdle'], [PSYCHO]: ['sdRear', 'bruiserDie', 'bruiserGo'],
   [INTERN]: ['bruiserGo', 'bruiserDie', 'bruiserIdle'], // (borrowed, till it has its own)
 };
 
@@ -129,6 +129,7 @@ const EVENTS = {
   right: (s) => (s.sfx('cheers', 1), s.sfx('bell', 1.2, 0.3)),
   wrong: (s) => (s.sfx('sour', 1.2), s.sfx('nope', 1, 0.2)),
   duct: (s) => (s.sfx('clang', 0.5, 0, 0.6), s.sfx('boxBreak', 0.35, 0.5, 0.7)),
+  wave: (s, e) => (s.sfx('organ', 1, 0, [0.8, 1.15, 1.5][e.n]), e.n && s.sfx('scream', 0.9, 0.4, 0.7), e.n > 1 && (s.sfx('sdRear', 1, 0.8), s.sfx('scream', 1, 1.1, 1.1))),
   dressed: (s) => s.sfx('confetti', 0.7),
   floor: (s) => (s.sfx('crash', 1.3), s.sfx('door', 1.4, 0.1), s.sfx('scream', 1, 1.3, 0.8), s.sfx('scream', 0.8, 2.2, 1.1), s.sfx('scream', 0.9, 3.1, 0.7), s.sfx('sdRear', 0.8, 3.6)),
   sealed: (s) => (s.sfx('door', 1.3), s.sfx('checkpoint', 0.8, 0.4)),

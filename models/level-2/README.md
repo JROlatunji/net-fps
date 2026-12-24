@@ -12,6 +12,8 @@ Its clips, at 24 a second: `Idle`, `Walk`, `Run`, `Crawl`, `Fall` (out of a duct
 
 **`Person1.glb` to `Person4.glb`** are the young people strapped down in the biolab: two women, two men, nobody real. `People/build.py` makes all four, each with a whole Intern folded up inside. `Strapped` loops. `Turning` plays once (4 s): the lower arms come out of the ribs, then the claws, then the head splits. It ends on the Intern's own `Idle`, so the game can swap in a real one. Rebuild the Intern first.
 
+**`Psycho.glb`** is the one that jumps, from the second wave on. `Psycho/build.py` makes it out of the Intern (rebuild that first). `Idle`, `Run`, `Leap`, `Crawl` and `Fall` loop; `Claw` (lands at 0.3 s), `Land`, `Hit` and `Death` play once.
+
 Load `Intern.glb` for the plain horde. To dress one for Quarantine, parent **one** accessory scene to the socket below. The socket supplies the placement. Keep the accessory at local position zero, identity rotation and scale one. Each socket is an unweighted joint on the Intern rig.
 
 | Socket | Files |

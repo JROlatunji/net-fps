@@ -63,6 +63,13 @@ He talks to you through the **speakerphones** on the walls, so his voice is thin
 | | And there's no floor | “You’d better stay, Jamal. We’ll get to know each other properly.” |
 | | They've turned | “They were all shy as well, to begin with. Look at them now!” |
 | | You start again | “Back already? I’ve moved everyone round since you left.” |
+| | The second wave's on its way | “The next lot have been at the champagne since this morning. They’re so excited to meet you!” |
+| | The third | “Is everybody up? It’s time for the dancing!” |
+| **1b. The stores** | Before the doors open | “Mind your step! It’s bad luck to see the bride before the wedding, so I’ve turned all the lights off.” |
+| | You're in the corridor | “It isn’t legal without two witnesses, so I’ve asked two people to stand on both sides.” · “I sent you their names, Jamal. You must have seen that one!” |
+| | The airlock shuts | “There, that’s everybody. Now, who did you say my witnesses were?” |
+| | Right | “Both of them! That makes it legal!” |
+| | Wrong | “Them? They weren’t even watching!” (then the floor, as in the first room) |
 | **2. The chemistry lab** | You walk in | “I had my suit cleaned for yours, you know. I’d booked the day off. It seemed a shame to waste it.” |
 | **3. The operating theatre** | The lamps come on | “If your name comes up, lie down. They all made a fuss at first. You should see them now.” |
 | **4. The high voltage lab** | Just before the lights go out | “We’ve been practising the first dance in here. Some of them couldn’t get the steps, so we kept going till they could.” |
@@ -116,6 +123,10 @@ Check a new line against this before it goes in.
 >
 > Your side's hit a button, any button: “The airlock’s open! Quick, everybody in!” The other side has and yours hasn't: “They’ve made up their minds on the other side! Which one is it?” Somebody's down: “It won’t shut with somebody still down out there! Get them up and bring them in!” Somebody's dawdling: “It won’t shut till everybody’s in! Who are we waiting for?” Under the floor: “What is this place?! Are those people?!”
 >
+> The third wave: “There’s no end to them! Hit a button and get in that airlock!”
+>
+> **The stores.** **Jamal,** asked if he saw the names: “I blocked you.” · **Grace:** “Then it’s two of them this time! You’ll only meet them one at a time, so remember what every one of them’s wearing!” One side's through first: “The other side’s still coming. Don’t forget who you saw!” Both are: “Right, who did you see? Find the two you’ve both met, and hit their buttons, quick!” One side's picked: “They’ve hit their two on the other side! Have you got yours?”
+>
 > **TEMPORARY** (play testing, one person with bots): “They say it’s veils, flowers and balloons on the other side!” `PLAYTEST_HATS` in `js/level2.js`: take it out before the party.
 
 > **The end of every room: no magnet yet, so further in** (the Groom, Dec 25). Jamal knows where he used to keep it, so everybody's got somewhere to head for:
@@ -123,6 +134,7 @@ Check a new line against this before it goes in.
 > | After | |
 > |---|---|
 > | **1. Quarantine** (in the game) | **Grace:** “No magnet in here. Jamal, where did you keep it?” · **Jamal:** “In the high voltage lab, right at the back.” · **Grace:** “Of course it is. Keep going, then!” |
+> | **1b. The stores** (in the game) | **Grace:** “All those shelves, and no magnet?!” · **Jamal:** “I said it was at the back.” · **Grace:** “How far back does this place go?!” |
 > | **2. The chemistry lab** | **Grace:** “It’s not in here either. How much further?” · **Jamal:** “Through the operating theatre.” · **Grace:** “Why has it got an operating theatre?!” |
 > | **3. The operating theatre** | **Grace:** “Still no magnet. It’s got to be in the next one. Come on, nearly there!” |
 > | **4. The high voltage lab** | **Jamal:** “It’s gone. It was right here.” · **Grace:** “Then he’s got it. Keep going, and find him!” |
@@ -174,14 +186,17 @@ The interns used to work in here. Dr Quench has pushed the desks back and put pe
 
 | | |
 |---|---|
-| **The fight** | Plain Interns, for ever, a few more every minute. They drop out of the ducts and crawl up out of the vents, and some never get up off the floor |
-| **The dressed-up ones** | Do just what the rest do. Kill one, and another crawls in in the same thing |
+| **The fight** | **Waves, each worse than the last** (the Groom). The first is plain Interns. The second has **psychos**, which never stop jumping at you. The third never ends, and nobody's meant to live through it: that's your time limit. There's a breather between waves, once both sides have killed theirs |
+| **How they come** | Out of the ducts, along the ceiling and the walls and down on you, or up out of the vents. Some never get up off the floor |
+| **The dressed-up ones** | One of each, once a wave. Kill them and that's it till the next wave, when the same three come again |
 | **The costumes** | Top hat, veil, flowers, party hat, bow tie, balloons. Shuffled every time you start |
 | **The buttons** | One for each costume, by the way out, on both sides. Hit **any** of them and your side's door opens. You can change your mind until both sides have hit one |
 | **The airlock** | Both doors lead into the same one, with an invisible wall down the middle so nobody changes sides, and nothing can hurt you in it. It only shuts once **everyone** is in and on their feet |
 | **Then you find out** | It's shut, the light wavers, and he asks who you said. Both right: green light, and on you go |
 | **Either wrong** | The light goes red, and the airlock's floor opens. You're in the lab underneath, with young men and women strapped to his machines. One by one they come apart, and there's an Intern in each. More come than anyone could fight, and you start again |
-| **Down?** | Somebody on your side has to get you up. If your whole side's down, you get up after 15 seconds |
+| **Down?** | Somebody on your side has to get you up. If your whole side's down, you all get up together after 15 seconds. In the third wave, a whole side down is the end of it for everybody |
+| **Whose side?** | From when the front doors shut, a little bride or groom over everybody's head, and `Bride’s side` or `Groom’s side` under the objective |
+| **Bots** | Hit half as hard as a person in here, and get hurt more. They were winning it for him |
 | **On screen** | `Which costume is on both sides?`, then `Everyone into the airlock`, `Waiting for the other side`, and `Everyone into the airlock • 3 of 4` |
 
 - **The glass is steamed up.** You can see Interns moving on the other side but not what they've got on, or one side could do it alone. The TV doesn't show costumes either.
@@ -189,7 +204,27 @@ The interns used to work in here. Dr Quench has pushed the desks back and put pe
 - **The room:** low, with ducts to duck under, desks up on a platform along the outside wall, pews and columns in the way, and lights that get worse the longer you're there.
 - 🔸 All the numbers (`QUARANTINE` in `js/level2.js`). The Intern's are his: 100 health, 8 damage, 5.5 m/s.
 
-🔸 **An idea of his, not built (Dec 25): two more rooms like it,** matching 2 costumes and then 3. With two that don't match on each side, that's 3, 4 and 5 a side, and **7 costumes** in all.
+### 1b. The stores
+
+> **The Groom's design, Dec 25. In the game** (`js/ward.js` `stepWalk`, drawn by `js/maze.js`; `&cp=15`).
+
+Straight on through the airlock's far doors. Dr Quench has turned the lights off, because it's bad luck to see the bride.
+
+**The trick: remember who you saw.** Two witnesses this time, so **two** costumes are on both sides.
+
+| | |
+|---|---|
+| **The corridors** | One each, long, low and dark, back and forth between storage racks. You've got a torch. Some Interns wait on the ceiling till you're under them |
+| **Who you meet** | Your side's four costumes, **one at a time**, each with some friends. Kill that lot and the next are waiting further on. The last two lots have psychos |
+| **The room at the end** | The shutter opens once you've met all four. All six buttons, and **no costumes anywhere**: you have to remember |
+| **The waves** | From when both sides are through: the same three waves, no costumes, till you've picked |
+| **The buttons** | Hit two and your door opens. The last two you hit are the ones that count. Then the airlock, exactly as in the first room |
+| **On screen** | `Remember every costume you see`, `Which two costumes did both sides see?`, `Hit one more button` |
+
+- **Guessing is 1 in 36.** Four costumes a side, two that match, all six used.
+- **Get it wrong** and it's the biolab, then back to the start of this room, not the first one.
+
+🔸 **An idea of his, not built (Dec 25): a third room,** with three that match. With two that don't on each side, that's 5 a side, and **7 costumes** in all: one more than there are.
 
 ### 2. The chemistry lab
 
@@ -298,6 +333,7 @@ Then lift-off, Dr Quench's last line, black, and **the scorecard**. 🔸 It coul
 | | What it is | Built from |
 |---|---|---|
 | **The Intern** | What's left of a lab assistant. Four arms, and a head split open like a flower. Runs, crawls, and drops out of ceilings | Frank |
+| **The psycho** | An Intern that's lost its mind: red all over, its head split four ways, its ribs out through its back. Jumps at you, claws, springs off and does it again | Intern |
 | **The Breakthrough** | A swollen man with hands pushing out from inside his skin. Bursts | Sauerkraut Bomber |
 | **The Control Group** | Fifty lab rats fused into one running ball. Leaps on you | Wiener Dog |
 | **Peer Review** | Tall, still, covered in eyes. Takes anyone who's alone | Burnt Frank, but it's light that stops it, not looking at it |

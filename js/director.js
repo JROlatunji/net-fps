@@ -68,7 +68,7 @@ import { FRANKEN_MOVES, enough, newMass, resetSpecials } from './specials.js';
 import { DRINKING, drink } from './drinks.js';
 import { JOB_LINES, RIGHT_NOW, lineTime, saysHotdog } from './grace.js';
 import { clearLine, eachBox, solidAt } from './geo.js';
-import { DOORS as LAB_DOORS, FRONT as LAB_FRONT, UP as LAB_UP, WANDER, wanderers, sideOf } from './level2.js';
+import { DOORS as LAB_DOORS, FRONT as LAB_FRONT, UP as LAB_UP, WANDER, wanderers, WARD_CP, sideOf } from './level2.js';
 import { enterWard, packWard, sortTeams, stepWard, wakeWard } from './ward.js';
 
 // the walk-up's front wall is at z 44.15: out of the building is north of this
@@ -291,7 +291,7 @@ const STILL = {
   massYellow: (w) => soaked(w, 2) && phased(MASS.CHASE, MASS.HUNGRY)(w),
   massThrow: (w) => pooled(w, 'acid') && !pooled(w, 'mustard'),
   massBack: (w) => Boolean(w.horde.mass?.back),
-  lock1: (w) => w.dir.stage === 'lab', lock2: odd, lock3: odd, lock4: (w) => (w.dir.lock?.[0] ?? 0) + (w.dir.lock?.[1] ?? 0) < (w.dir.lock?.[2] ?? 0), ward7: () => true, guest1: guessing, guest2: guessing, guest3: guessing, guest4: guessing, guest5: guessing, again1: (w) => w.dir.q?.act !== 'pit', in1: () => true, mag1: () => true, mag2: () => true, mag3: () => true, lab2: () => true, lab3: () => true, lab4: () => true, lab5: () => true, lab6: () => true, lab7: () => true, lab8: () => true, lab9: () => true, lab10: () => true,
+  lock1: (w) => w.dir.stage === 'lab', lock2: odd, lock3: odd, lock4: (w) => (w.dir.lock?.[0] ?? 0) + (w.dir.lock?.[1] ?? 0) < (w.dir.lock?.[2] ?? 0), ward7: () => true, dark1: () => true, dark2: guessing, dark3: guessing, dark4: guessing, dark5: guessing,  in2: () => true, mag4: () => true, mag5: () => true, mag6: () => true, guest1: guessing, guest2: guessing, guest3: guessing, guest4: guessing, guest5: guessing, again1: (w) => w.dir.q?.act !== 'pit', in1: () => true, mag1: () => true, mag2: () => true, mag3: () => true, lab2: () => true, lab3: () => true, lab4: () => true, lab5: () => true, lab6: () => true, lab7: () => true, lab8: () => true, lab9: () => true, lab10: () => true,
   space2: (w) => w.dir.go === undefined, space3: upTop, space4: upTop, space5: upTop, space6: (w) => w.dir.go === undefined, space7: (w) => w.dir.go === undefined,
   massRally: phased(MASS.BRAWL), massEyes: phased(MASS.BRAWL), massTrick: phased(MASS.BRAWL),
   massHungry: phased(MASS.HUNGRY), massLow: () => true, massAlone: () => true,
@@ -391,7 +391,7 @@ function enter(world, stage, { restart = false, quiet = false, room = -1, from =
     d.done = false;
     d.esb = 0; // (the Empire State's top stays white: no power cut to come back from)
   }
-  const cp = CP_OF[stage];
+  const cp = stage === 'ward' && (d.q?.n ?? (d.hall ?? 0) >> 2) ? WARD_CP + 4 : CP_OF[stage]; // (level 2's second room)
   if (cp !== undefined && cp !== world.checkpoint) {
     world.checkpoint = cp;
     // Guests resupply at checkpoints without detouring for ammo crates.

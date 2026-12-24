@@ -6,7 +6,8 @@
 //
 //   sit    Dr Quench tells you about them, and the guests in the pews have their backs to you
 //   hunt   then they're after you, dozens of them, for as long as it takes. Three on each side are dressed up, and
-//          they do just what the rest do; kill one and another crawls in, in the same thing. ONE of the three is the
+//          they do just what the rest do. They come in waves, each worse than the last, and there's one of each of the
+//          dressed-up ones in every wave. The third wave never ends. ONE of the three is the
 //          same on both sides of the glass. You can only see your own three properly, so you shout. There's a
 //          button for every costume by the way out. Hit one, ANY one, and your side's door opens, into the airlock
 //          you share. Once both sides have hit one, that's that
@@ -15,21 +16,33 @@
 //   pit    it wasn't them: the airlock's floor opens, and you're in the lab underneath, where he makes them, out of
 //          people. They turn, one after another, and get up
 //
+// Then there's a second room straight on from the first (level2.js HALLS, SNAKE), in the dark, with four costumes a side
+// and TWO of them on both:
+//
+//   walk   a long corridor each, and you meet your four one at a time along it, each with some friends. Remember them:
+//          you won't see them again
+//   hunt   the room at the end, once a side's met all four and they're dead. No costumes in here, only waves of the
+//          rest, from when both sides have made it. Two buttons to hit before your door opens; then as before
+//
 // Killing never finishes it, and nobody can work it out from one side. scripts/test-people.mjs holds it to that.
 //
 // The state, w.dir.q (in pairs: team 0's, team 1's):
 //   act     which of those, and t: how long for
-//   sets    the three costumes on each side; common: the one that's on both
-//   dress   who's in them just now: { fit, id, next }, three a side
-//   picks   the costume on the button each side's hit last (0: none yet); sure: s since both had; open: whose doors are
+//   n       which room (HALLS): 0 the office, 1 the stores
+//   met     in the corridors, a side: { k: which of the four they're on, on: it's started, t: s since the costumed one died }
+//   sets    the costumes on each side; common: the one, or ones, on both (costumes add up: they're bits)
+//   dress   who's in them just now: { fit, id, next }: one of each a side, once a wave
+//   wave    which wave it is (n, 0 to 2), and how long since it began; rest: s till it does; left: how many are still to come, a side
+//   picks   the costumes on the buttons each side's hit last, added up; hits: the same, in order; sure: s since both had; open: whose doors are
 //   right   it was them (from `tell` on)
 //   asleep  they've not turned on you yet, on that side
 //   calm    Dr Quench is still talking, and the inner doors are shut
 
 import {
-  AID, BUTTONS, COSTUMES, DOORS, DROP_AT, DUCTS, DUCT_Y, FRONT, GLASS, LOCK, MACHINES, MEET, OUT_GATES, PIT, PLAYTEST_HATS, QUARANTINE as Q, SEATS, TURN, UP, VENTS, WARD, byGlass, floorAt, inFrom, inWard, sideOf, turnAt, wardSpot,
+  AID, CLING, COSTUMES, DOORS, DROP_AT, DUCT_Y, FRONT, GLASS, HALLS, LOCK, MACHINES, MEETINGS, PIT, PLAYTEST_HATS, QUARANTINE as Q, SHUTTERS, SNAKE, TURN, UP, WARD, WARD_CP, WAVES, byGlass, hallOf, inFrom, inWard, lane, laneOf,
+  sideOf, turnAt, wardSpot,
 } from './level2.js';
-import { DRESSED, INTERN, damageHotdog, inCone, intern, spawnHotdog } from './horde.js';
+import { DRESSED, INTERN, PSYCHO, damageHotdog, inCone, intern, spawnHotdog } from './horde.js';
 
 // --- Getting in (director.js STAGE_STEP.lab) ---
 // Two front doors, an airlock behind each. They're open once he's finished with
@@ -81,9 +94,9 @@ export function sortTeams(w, d, dt, { once, say, talking }) {
   return d.oddT > LOCK.force; // (enterWard evens them up)
 }
 
-// Put someone in their ward, in by the front door
-export function place(p, n) {
-  const at = wardSpot(p.side, n);
+// Put someone in their ward, in by the front door (or for the second room, in the airlock before it)
+export function place(p, n, room = 0) {
+  const at = wardSpot(p.side, n, room);
   Object.assign(p.m, { x: at.x, y: at.y, z: at.z, yaw: at.yaw, vx: 0, vy: 0, vz: 0 });
 }
 // Everyone has a side; whoever hasn't gets the smaller
@@ -110,31 +123,49 @@ export function enterWard(w, d, restart) {
     b.side = 1 - k;
     place(b, team(1 - k).length - 1);
   }
+  const at = d.q ? 0 : (d.hall ?? 0) & 3;
+  setUp(w, d, d.q?.n ?? (d.hall ?? 0) >> 2, { at, again: Boolean(restart && d.q), restart: restart || at > 0 });
+}
+
+// Room n, from its start
+function setUp(w, d, n, { at = 0, again = false, restart = false } = {}) {
+  const { need, own } = HALLS[n];
   // who wears what: new every time, so there's nothing to learn but how
-  const [common, ...rest] = shuffled(COSTUMES, w.rand);
-  const sets = [0, 1].map((s) => shuffled([common, ...rest.slice(s * 2, s * 2 + 2)], w.rand));
-  const at = restart && d.q ? 0 : d.hall ?? 0;
+  const all = shuffled(COSTUMES, w.rand);
+  const both = all.slice(0, need);
+  const sets = [0, 1].map((s) => shuffled([...both, ...all.slice(need + s * own, need + (s + 1) * own)], w.rand));
   d.q = {
-    act: ['sit', 'hunt', 'out', 'tell'][at], t: 0, set: false, sets, common, picks: [0, 0], sure: 0,
-    dress: sets.map((set) => set.map((fit, k) => ({ fit, id: 0, next: Q.first + k * Q.apart }))),
-    asleep: [true, true], wave: [0, 1].map(() => ({ t: 0, n: 0 })), since: 0, in: 0, shut: 0, aid: [], open: [false, false], soon: [], freed: [], right: false,
-    again: Boolean(restart && d.q), calm: !at && !d.told.has('ward7'), restart: restart || at > 0, over: false,
+    n, act: [n ? 'walk' : 'sit', 'hunt', 'out', 'tell'][at], met: [0, 1].map(() => ({ k: at ? MEETINGS.length : 0, on: false, t: 0 })), t: 0, set: false, sets, common: sum(both), picks: [0, 0], hits: [[], []], swung: {}, sure: 0,
+    dress: sets.map((set) => set.map((fit, k) => ({ fit, id: 0, next: 1 + k * Q.apart }))),
+    asleep: [!n, !n], wave: { n: 0, t: 0, rest: 0, left: null, every: [0, 0] }, since: 0, in: 0, shut: 0, aid: [], open: [false, false], soon: [], freed: [], right: false,
+    again, calm: !at && !d.told.has(n ? 'dark1' : 'ward7'), restart, over: false,
   };
+}
+const sum = (list) => list.reduce((a, b) => a + b, 0);
+const count = (bits) => COSTUMES.filter((c) => bits & c).length;
+const full = (q, s) => count(q.picks[s]) >= HALLS[q.n].need; // (that side's hit as many as it needs to)
+// That side hits a button: the last so many stay lit
+function hit(q, s, fit) {
+  if (q.picks[s] & fit) return;
+  q.hits[s] = [...q.hits[s], fit].slice(-HALLS[q.n].need);
+  q.picks[s] = sum(q.hits[s]);
 }
 
 // --- The room ------------------------------------------------------------------------
-const slotOf = (h, id) => {
-  for (let i = 0; id && i < h.used; i++) if (h.on[i] && h.id[i] === id) return i;
-  return -1;
-};
 const up = (p) => !p.c.down;
 const pick = (list, rand) => list[Math.floor(rand() * list.length)];
 
 // Somewhere for one to come from, on side s: out of the ceiling, or up out of the floor
-function mouth(s, rand, crawl = false) {
-  const drop = !crawl && rand() < 0.6;
-  const [x, z] = pick(drop ? DUCTS : VENTS, rand);
-  return { kind: drop ? 'drop' : 'hole', x: inFrom(s, x), y: UP + floorAt(x, z), z, spread: drop ? 0.5 : 0.1, ...(drop ? { from: DUCT_Y - floorAt(x, z) } : {}) };
+function mouth(q, s, rand, crawl = false) {
+  const { ducts, vents, floorAt, dz } = HALLS[q.n];
+  const up_ = !crawl && rand() < 0.75;
+  const [x, z] = pick(up_ ? ducts : vents, rand);
+  const at = { kind: 'hole', x: inFrom(s, x), y: UP + floorAt(x, z), z: z + dz, spread: 0.1 };
+  if (!up_) return at;
+  // (out of a duct: straight down, or off along the ceiling, or a wall, and down on you from there)
+  const how = rand();
+  if (how < 0.25) return { ...at, kind: 'drop', spread: 0.5, from: DUCT_Y - floorAt(x, z) };
+  return { ...at, kind: 'cling', on: how < 0.65 ? 1 : rand() < 0.5 ? 2 : 3, y: UP, from: CLING.top(z + dz) - UP };
 }
 
 // They leave you alone while he talks
@@ -148,8 +179,12 @@ export function alone(w, p) {
   return true;
 }
 
+// Once the third wave's on you, a whole side down is the end of it, for both
+export const lost = (w) => w.dir.stage === 'ward' && ['hunt', 'out'].includes(w.dir.q?.act) && w.dir.q.wave.n === 2 && w.dir.q.wave.rest <= 0
+  && [0, 1].some((s) => [...w.players.values()].some((p) => p.side === s) && [...w.players.values()].every((p) => p.side !== s || !up(p)));
+
 // In the airlock at the end, with its doors open or shut: nothing gets at you in there
-export const sheltered = (w, p) => w.dir?.stage === 'ward' && ['hunt', 'out', 'tell'].includes(w.dir.q?.act) && p.m.z < WARD.z0 - 0.45;
+export const sheltered = (w, p) => w.dir?.stage === 'ward' && ['hunt', 'out', 'tell'].includes(w.dir.q?.act) && p.m.z < WARD.z0 - 0.45 + hallOf(w.dir.q).dz;
 
 // They've noticed: all of that side turn round at once
 export function wakeWard(w, s) {
@@ -159,10 +194,10 @@ export function wakeWard(w, s) {
   const h = w.horde;
   let n = 0;
   for (let i = 0; i < h.used; i++) if (h.on[i] && sideOf(h.x[i]) === s) (h.aggro[i] = 1), n++;
-  w.events.push({ k: 'turn', side: s, x: inFrom(s, 8), y: UP, z: -60, n });
+  w.events.push({ k: 'turn', side: s, x: inFrom(s, 8), y: UP, z: -60 + HALLS[q.n].dz, n });
 }
 
-const WHY = ['guest1', 'guest2', 'guest3', 'guest4', 'guest5']; // what it's all about
+const WHY = [['guest1', 'guest2', 'guest3', 'guest4', 'guest5'], ['dark2', 'dark3', 'dark4', 'dark5']]; // what it's all about, in each room
 const killAll = (w) => {
   const h = w.horde;
   for (let i = 0; i < h.used; i++) if (h.on[i]) damageHotdog(h, i, 1e6, h.x[i], h.z[i] + 1, 0, 0, w.events, null, 'door', w.time);
@@ -171,23 +206,45 @@ const killAll = (w) => {
 export function stepWard(w, d, dt, { tell, call, talking }) {
   const q = d.q;
   const h = w.horde;
+  const { dz, need } = HALLS[q.n];
   // everyone on their own side
   const fresh = sides(w);
   if (!q.placed) {
     q.placed = d.t > 0.12; // (a few times over: starting at a checkpoint puts everyone in one place first)
-    if (q.restart) [...w.players.values()].forEach((p) => place(p, [...w.players.values()].filter((o) => o.side === p.side).indexOf(p)));
+    if (q.restart) [...w.players.values()].forEach((p) => place(p, [...w.players.values()].filter((o) => o.side === p.side).indexOf(p), q.n && q.act === 'hunt' ? 2 : q.n));
     else fresh.concat([...w.players.values()].filter((p) => !inWard(p.m))).forEach((p, n) => place(p, n));
-  } else fresh.forEach((p, n) => place(p, n));
+  } else fresh.forEach((p, n) => place(p, n, q.n));
   const G = w.gates;
   G.labA = G.labB = 1;
-  G.lockIn = q.calm ? 1 : 0; // (shut in the airlock till he's done)
+  // (shut in the airlock till he's done)
+  G.lockIn = q.calm || q.n ? 1 : 0;
+  G.lockB = q.calm || !q.n ? 1 : 0;
+  SHUTTERS.forEach((g, s) => (G[g] = q.n && q.met[s].k >= MEETINGS.length ? 0 : 1));
   G.glass = 1;
   // (ones that start further on: &cp=)
-  if (['out', 'tell'].includes(q.act) && !q.picks[0]) q.picks = q.sets.map((set) => (q.act === 'out' ? q.common : set.find((c) => c !== q.common))), q.open = [true, true];
-  OUT_GATES.forEach((g, s) => (G[g] = q.open[s] && ['hunt', 'out'].includes(q.act) ? 0 : 1));
-  G.floor = q.act === 'pit' && q.t >= Q.drop ? 0 : 1;
-  G.between = q.over ? 0 : 1; // (each side keeps to its own half of the airlock)
-  if (q.over) return void ['mag1', 'mag2', 'mag3'].forEach((id) => tell(w, id));
+  if (['out', 'tell'].includes(q.act) && !q.picks[0]) {
+    q.picks = q.sets.map((set) => (q.act === 'out' ? q.common : sum(set.filter((c) => !(q.common & c)).slice(0, need))));
+    q.open = [true, true];
+  }
+  HALLS.forEach(({ out, floor }, n) => {
+    out.forEach((g, s) => (G[g] = n === q.n && q.open[s] && ['hunt', 'out'].includes(q.act) ? 0 : 1));
+    G[floor] = n === q.n && q.act === 'pit' && q.t >= Q.drop ? 0 : 1;
+  });
+  G.between = q.over && q.n ? 0 : 1; // (each side keeps to its own half of the airlock)
+  if (q.over) {
+    const end = q.n ? ['mag4', 'mag5', 'mag6'] : ['mag1', 'mag2', 'mag3'];
+    end.forEach((id) => tell(w, id));
+    // no magnet, so further in: on to the next room, through the airlock's other doors. (It's a checkpoint)
+    if (!q.n && end.every((id) => d.told.has(id)) && !talking(w)) {
+      setUp(w, d, 1);
+      Object.assign(d.q, { placed: true });
+      d.hall = 4;
+      w.checkpoint = WARD_CP + 4;
+      for (const { c } of w.players.values()) c.hp = c.maxHp;
+      w.events.push({ k: 'checkpoint', cp: w.checkpoint });
+    }
+    return;
+  }
 
   const team = [[], []];
   for (const p of w.players.values()) team[p.side].push(p);
@@ -196,25 +253,26 @@ export function stepWard(w, d, dt, { tell, call, talking }) {
   q.few = Math.min(...here.map((s) => team[s].length));
   if (q.placed && !q.set) {
     q.set = true;
-    if (q.act === 'sit') for (const s of here) for (const [x, z] of SEATS.slice(0, Q.start(team[s].length))) spawnHotdog(h, INTERN, { kind: 'walk', x: inFrom(s, x), y: UP, z, spread: 0, yaw: 0 }, false, w.rand);
+    if (q.act === 'sit') for (const s of here) for (const [x, z] of HALLS[q.n].seats.slice(0, Q.start(team[s].length))) spawnHotdog(h, INTERN, { kind: 'walk', x: inFrom(s, x), y: UP, z: z + dz, spread: 0, yaw: 0 }, false, w.rand);
     else q.asleep = [false, false];
   }
 
   // Dr Quench lets you in
-  if (d.t > 1.5 && q.calm) tell(w, 'ward7');
-  if (q.calm && d.told.has('ward7') && !talking(w)) { // (they open once he's said so)
-    w.events.push({ k: 'labdoor', x: GLASS, y: UP, z: WARD.z1, open: 1 }, { k: 'organ', x: GLASS, y: UP, z: -62 });
+  const hello = q.n ? 'dark1' : 'ward7';
+  if (d.t > 1.5 && q.calm) tell(w, hello);
+  if (q.calm && d.told.has(hello) && !talking(w)) { // (they open once he's said so)
+    w.events.push({ k: 'labdoor', x: GLASS, y: UP, z: WARD.z1 + dz, open: 1 }, { k: 'organ', x: GLASS, y: UP, z: -62 + dz });
     q.calm = false;
   }
   if (q.calm || !q.set) return;
   // (nobody's left outside once it's shut: somebody who's only just joined, or started here)
-  if (q.act === 'tell' || (q.act === 'pit' && q.t < Q.drop)) for (const p of w.players.values()) if (p.m.z > WARD.z0 - 0.4) Object.assign(p.m, { x: byGlass(p.side, 1 + w.rand() * 2.5), y: UP, z: DROP_AT.z + w.rand() - 0.5 });
+  if (q.act === 'tell' || (q.act === 'pit' && q.t < Q.drop)) for (const p of w.players.values()) if (p.m.z > WARD.z0 - 0.4 + dz) Object.assign(p.m, { x: byGlass(p.side, 1 + w.rand() * 2.5), y: UP, z: DROP_AT.z + dz + w.rand() - 0.5 });
   q.t += dt;
   // (what can wait till she's finished: a while, and if it's still so)
   q.soon = q.soon.filter((l) => w.time - l.at < 9 && l.still());
   if (q.soon.length && !talking(w)) call(w, q.soon[0].id, q.soon.shift().side);
   const real = [0, 1].map((s) => team[s].some((p) => !p.bot));
-  ({ sit: stepSit, hunt: stepHunt, out: stepOut, tell: stepTell, pit: stepPit })[q.act]({ w, d, q, dt, team, here, real, tell, call, talking });
+  ({ sit: stepSit, walk: stepWalk, hunt: stepHunt, out: stepOut, tell: stepTell, pit: stepPit })[q.act]({ w, d, q, dt, team, here, real, tell, call, talking });
 }
 
 const later = (w, q, id, side, still = () => true) => q.soon.push({ id, side, still, at: w.time });
@@ -226,16 +284,72 @@ function change(w, q, act) {
 function stepSit({ w, d, q, here, tell, talking }) {
   if (q.again && q.t > 0.6) tell(w, 'again1');
   why(w, d, tell);
-  const said = WHY.every((id) => d.told.has(id)) && !talking(w);
+  const said = WHY[q.n].every((id) => d.told.has(id)) && !talking(w);
   if (q.t > (q.again ? 3 : 1) && (said || q.t > Q.wake)) for (const s of here) wakeWard(w, s);
   if (here.every((s) => !q.asleep[s])) change(w, q, 'hunt');
 }
 // (one line at a time: a line kept waiting too long is dropped, director.js talk)
 const why = (w, d, tell) => {
-  if (d.lines.some((l) => WHY.includes(l.id))) return;
-  const next = WHY.find((id) => !d.told.has(id));
+  const list = WHY[d.q.n];
+  if (d.lines.some((l) => list.includes(l.id))) return;
+  const next = list.find((id) => !d.told.has(id));
   if (next) tell(w, next);
 };
+
+// The corridors. Each side has its own four to meet, one at a time: the next lot are waiting further on in the dark once
+// you've dealt with the last, and got far enough along
+function stepWalk(all) {
+  const { w, d, q, dt, team, here, tell, call, talking } = all;
+  why(w, d, tell);
+  aid(w, q, dt);
+  const h = w.horde;
+  const after = about(w, q);
+  const { dz } = HALLS[q.n];
+  for (const s of here) {
+    const o = q.met[s];
+    const m = MEETINGS[o.k];
+    if (!m) continue;
+    const far = Math.max(...team[s].filter(up).map((p) => laneOf(p.m.z - dz)), -1);
+    if (!o.on) {
+      if (far < m.lane) continue;
+      Object.assign(o, { on: true, t: 0 });
+      const n = team[s].length;
+      const to = (k, a) => {
+        const [u, z] = lane(Math.min(SNAKE.lanes - 1, k), a);
+        return { x: inFrom(s, u), y: UP, z: z + dz, spread: 0.3 };
+      };
+      const lot = [...Array(m.plain(n)).fill(INTERN), ...Array(m.psycho(n)).fill(PSYCHO)];
+      lot.forEach((kind, k) => {
+        // (some on the floor, coming; some on the ceiling, waiting)
+        const at = to(far + 1 + (k % 2), 0.25 + 0.7 * w.rand());
+        spawnHotdog(h, kind, k % 5 < 2 ? { ...at, kind: 'cling', on: 1, from: SNAKE.ceiling - 0.04 } : { ...at, kind: 'walk' }, true, w.rand);
+      });
+      const c = q.dress[s][o.k];
+      const at = to(far + 2, 0.8);
+      const i = spawnHotdog(h, DRESSED, { ...at, kind: 'walk' }, true, w.rand);
+      if (i >= 0) (c.id = h.id[i]), (c.next = 0);
+      w.events.push({ k: 'dressed', x: at.x, y: UP, z: at.z, side: s });
+      continue;
+    }
+    const c = q.dress[s][o.k];
+    let alive = false;
+    for (let i = 0; i < h.used; i++) if (h.on[i] && h.id[i] === c.id) alive = true;
+    if (alive) continue;
+    // (seen it, and it's dead; and so are its friends, or as good as)
+    if ((o.t += dt) < 1 || (after[s] > 0 && o.t < 14)) continue;
+    Object.assign(o, { k: o.k + 1, on: false, t: 0 });
+    if (o.k < MEETINGS.length) continue;
+    w.events.push({ k: 'labdoor', x: inFrom(s, 1.2), y: UP, z: SNAKE.z + dz, open: 1 });
+    if (here.some((k) => q.met[k].k < MEETINGS.length)) call(w, 'end1', s);
+  }
+  if (!here.every((s) => q.met[s].k >= MEETINGS.length)) return;
+  // both sides through: nobody else to meet. Now, who did you both see?
+  q.dress = [[], []];
+  Object.assign(q.wave, { n: 0, rest: 6, left: null });
+  q.soon = [];
+  later(w, q, 'end2');
+  change(w, q, 'hunt');
+}
 
 // Health: there again, a bit after it's been taken
 function aid(w, q, dt) {
@@ -246,43 +360,102 @@ function aid(w, q, dt) {
   });
 }
 
-// More of them, for ever: as many as n of you can just about cope with, and a few more every minute
-function press(w, q, dt, team, here, k = 1) {
+// How many of them there are on each side; and anything that's been knocked through a wall comes back in
+function about(w, q) {
+  const { dz } = HALLS[q.n];
   const h = w.horde;
   const after = [0, 0];
   for (let i = 0; i < h.used; i++) {
     if (!h.on[i] || !intern(h.kind[i])) continue;
-    // (one that's been knocked through a wall comes back in)
     const s = sideOf(h.x[i]);
-    if (h.y[i] < UP - 3 || h.z[i] > WARD.z1 + 9 || h.z[i] < WARD.z0 - 7 || h.x[i] < WARD.x[0][0] - 0.5 || h.x[i] > WARD.x[1][1] + 0.5) {
-      const at = mouth(s, () => 0.7);
-      [h.x[i], h.y[i], h.z[i]] = [at.x, at.y, at.z];
+    if (h.y[i] < UP - 3 || h.z[i] > WARD.z1 + 9 + dz || h.z[i] < WARD.z0 - 7 + dz || h.x[i] < WARD.x[0][0] - 0.5 || h.x[i] > WARD.x[1][1] + 0.5) {
+      const at = mouth(q, s, () => 0.8);
+      [h.x[i], h.y[i], h.z[i], h.cling[i]] = [at.x, at.y, at.z, 0];
     }
-    if (h.kind[i] === INTERN) after[s]++;
+    after[s]++;
   }
+  return after;
+}
+function send(w, q, s, kind) {
+  const at = mouth(q, s, w.rand);
+  if (spawnHotdog(w.horde, kind, at, true, w.rand) < 0) return false;
+  if (at.kind !== 'hole') w.events.push({ k: 'duct', x: at.x, y: UP + DUCT_Y, z: at.z });
+  return true;
+}
+
+// Once both sides have picked: just enough of them to keep you moving, and fewer and fewer
+function press(w, q, dt, team, here, k = 1) {
+  const after = about(w, q);
   for (const s of here) {
-    const o = q.wave[s];
-    const want = Math.round(Q.hunt(team[s].length) * Math.min(Q.cap, 1 + (Q.more * q.t) / 60) * k);
-    o.t += dt;
-    if ((o.n && after[s] > want * Q.low && o.t < Q.most) || after[s] >= want) continue;
-    for (let n = after[s]; n < want; n++) {
-      const at = mouth(s, w.rand);
-      if (spawnHotdog(w.horde, INTERN, at, true, w.rand) < 0) break;
-      if (at.kind === 'drop') w.events.push({ k: 'duct', x: at.x, y: UP + DUCT_Y, z: at.z });
-    }
-    Object.assign(o, { t: 0, n: o.n + 1 });
+    const t = (q.wave.every[s] -= dt);
+    if (t > 0 || after[s] >= Math.round(Q.trickle(team[s].length) * k)) continue;
+    q.wave.every[s] = 1.5;
+    send(w, q, s, INTERN);
   }
 }
 
-// The three in costume, on each side: there's always one of each, or one on its way
+// How they come at you now
+export function waveNow(q) {
+  const v = WAVES[q?.act === 'out' ? 0 : q?.wave.n ?? 0];
+  return { slots: v.slots, every: v.every * (q?.few === 1 ? Q.alone : 1) };
+}
+
+// Wave after wave of them. The next is on its way once both sides have killed the last, or it's taken too long
+function waves({ w, q, dt, team, here, call }) {
+  const o = q.wave;
+  const v = WAVES[o.n];
+  const { crowd } = HALLS[q.n];
+  const after = about(w, q);
+  if (o.rest > 0) {
+    if ((o.rest -= dt) > 0) return;
+    o.left = null;
+  }
+  if (!o.left) {
+    // (the ones in the pews are the first of the first)
+    o.left = [0, 1].map((s) => {
+      const n = team[s].length;
+      if (!n) return [0, 0];
+      return [Math.max(0, Math.round(v.plain(n) * crowd) - (o.n ? 0 : after[s])), Math.round(v.psycho(n) * crowd)];
+    });
+    o.t = 0;
+    if (!q.n) q.dress.flat().forEach((c, k) => Object.assign(c, { id: 0, next: 0.8 + (k % q.dress[0].length) * Q.apart }));
+    w.events.push({ k: 'wave', n: o.n, x: GLASS, y: UP, z: -62 + HALLS[q.n].dz });
+  }
+  o.t += dt;
+  for (const s of here) {
+    if ((o.every[s] -= dt) > 0) continue;
+    const [plain, mad] = o.left[s];
+    if (plain + mad <= 0 || after[s] >= Math.round(v.most(team[s].length) * crowd)) continue;
+    o.every[s] = 0.22; // (one after another out of the ceiling)
+    const k = mad > 0 && (plain <= 0 || w.rand() < 0.5) ? 1 : 0;
+    if (send(w, q, s, k ? PSYCHO : INTERN)) o.left[s][k]--;
+  }
+  const done = here.every((s) => !after[s] && o.left[s][0] + o.left[s][1] <= 0 && q.dress[s].every((c) => c.next <= 0));
+  if (o.n + 1 >= WAVES.length || !(done || o.t > v.cap)) {
+    // (nobody's meant to last through this)
+    if (o.n + 1 >= WAVES.length && o.t > 3 && !o.said) {
+      o.said = true;
+      for (const s of here) if (!full(q, s)) later(w, q, 'wave4', s, () => !full(q, s));
+    }
+    return;
+  }
+  o.n++;
+  o.rest = done ? Q.rest : 0.5;
+  later(w, q, o.n === 1 ? 'wave2' : 'wave3', undefined, () => q.act === 'hunt');
+}
+
+// The ones in costume, on each side: one of each, every wave, and that's all till the next
 function dress(w, q, dt, here) {
+  if (q.n || q.wave.rest > 0) return; // (the second room's you've met already)
   for (const s of here) for (const o of q.dress[s]) {
-    if (slotOf(w.horde, o.id) >= 0) continue;
-    if (o.id) Object.assign(o, { id: 0, next: Q.back });
-    if ((o.next -= dt) > 0) continue;
-    const at = mouth(s, w.rand, true); // (they crawl in, so you see them coming)
+    if (o.next <= 0 || (o.next -= dt) > 0) continue;
+    const at = mouth(q, s, w.rand, true); // (they crawl in, so you see them coming)
     const i = spawnHotdog(w.horde, DRESSED, at, true, w.rand);
-    if (i < 0) continue;
+    if (i < 0) {
+      o.next = 0.2;
+      continue;
+    }
+    o.next = 0;
     o.id = w.horde.id[i];
     w.events.push({ k: 'dressed', x: at.x, y: at.y, z: at.z, side: s });
   }
@@ -291,35 +464,36 @@ function dress(w, q, dt, here) {
 function stepHunt(all) {
   const { w, d, q, dt, team, here, real, tell, call, talking } = all;
   if (q.act === 'hunt') why(w, d, tell); // (you went for them before he'd finished: the rest of it)
-  press(w, q, dt, team, here);
+  waves(all);
   aid(w, q, dt);
   dress(w, q, dt, here);
 
   // the buttons
+  const { buttons, dz } = HALLS[q.n];
   for (const s of here) {
     const was = q.picks[s];
     for (const p of team[s]) {
-      const fit = !p.bot && p.c.act ? reaching(w, p) : 0;
-      if (fit) q.picks[s] = fit;
+      // (one swing, one button: not every one you go past before it's over)
+      const fit = !p.bot && p.c.act && q.swung[p.id] !== p.c.swings ? reaching(w, p) : 0;
+      if (fit) hit(q, s, fit), (q.swung[p.id] = p.c.swings);
       // (a bot goes along with the other side; or if there's nobody real to do it, it works it out)
-      if (p.bot && !real[s] && up(p) && Math.hypot(botPick(q, s, real).x - p.m.x, botPick(q, s, real).z - p.m.z) < 1.5) q.picks[s] = botPick(q, s, real).fit;
+      const b = p.bot && !real[s] && up(p) ? botPick(q, s, real) : null;
+      if (b?.fit && Math.hypot(b.x - p.m.x, b.z + dz - p.m.z) < 1.5) hit(q, s, b.fit);
     }
-    if (q.picks[s] !== was) {
-      const b = BUTTONS[s].find((o) => o.fit === q.picks[s]);
-      w.events.push({ k: 'press', x: b.x, y: UP, z: b.z, side: s });
-      q.sure = 0;
-      // any of them opens the door. Whether it's the right one, you find out inside
-      if (!q.open[s]) {
-        q.open[s] = true;
-        w.events.push({ k: 'labdoor', x: DOORS[s], y: UP, z: WARD.z0, open: 1 });
-        call(w, 'open1', s);
-        const o = 1 - s;
-        if (real[o] && !q.picks[o]) later(w, q, 'pick1', o, () => !q.picks[o]);
-      }
-    }
+    if (q.picks[s] === was) continue;
+    const b = buttons[s].find((o) => o.fit === q.hits[s].at(-1));
+    w.events.push({ k: 'press', x: b.x, y: UP, z: b.z + dz, side: s });
+    q.sure = 0;
+    // as many as it takes, any of them, and the door opens. Whether they're the right ones, you find out inside
+    if (!full(q, s) || q.open[s]) continue;
+    q.open[s] = true;
+    w.events.push({ k: 'labdoor', x: DOORS[s], y: UP, z: WARD.z0 + dz, open: 1 });
+    call(w, 'open1', s);
+    const o = 1 - s;
+    if (real[o] && !full(q, o)) later(w, q, q.n ? 'pick2' : 'pick1', o, () => !full(q, o));
   }
   airlock(all);
-  if (here.every((s) => q.picks[s]) && (q.sure += dt) > Q.think) {
+  if (here.every((s) => full(q, s)) && (q.sure += dt) > Q.think) {
     later(w, q, 'open2', undefined, () => q.act === 'out');
     return change(w, q, 'out');
   }
@@ -328,20 +502,21 @@ function stepHunt(all) {
   // (HATS: with one person and bots, that's only PLAYTEST_HATS, and it's TEMPORARY: level2.js)
   q.since += dt;
   const people = team.flat().filter((p) => !p.bot).length;
-  const ask = people > 1 || PLAYTEST_HATS ? here.find((s) => real[s] && !real[1 - s] && !q.picks[s]) : undefined;
-  if (ask !== undefined && q.t > Q.tell && q.since > (q.asked ? Q.nag : 0) && !talking(w) && WHY.every((id) => d.told.has(id))) {
+  const ask = people > 1 || PLAYTEST_HATS ? here.find((s) => real[s] && !real[1 - s] && !full(q, s)) : undefined;
+  if (ask !== undefined && q.t > Q.tell && q.since > (q.asked ? Q.nag : 0) && !talking(w) && WHY[q.n].every((id) => d.told.has(id))) {
     q.since = 0;
     q.asked = true;
-    call(w, 'has' + q.sets[1 - ask].reduce((a, b) => a + b, 0), ask);
+    call(w, 'has' + sum(q.sets[1 - ask]), ask);
   }
 }
 
 // The airlock while its doors are open: its own steam does for any that follow you in, and Grace says what it's waiting for
 function airlock({ w, q, dt, team, call, talking }) {
   const h = w.horde;
-  for (let i = 0; i < h.used; i++) if (h.on[i] && h.z[i] < WARD.z0 - 0.5) damageHotdog(h, i, 1e6, h.x[i], h.z[i] - 1, 0, 0, w.events, null, 'door', w.time);
+  const end = WARD.z0 + HALLS[q.n].dz;
+  for (let i = 0; i < h.used; i++) if (h.on[i] && h.z[i] < end - 0.5) damageHotdog(h, i, 1e6, h.x[i], h.z[i] - 1, 0, 0, w.events, null, 'door', w.time);
   const everyone = [...w.players.values()];
-  q.in = everyone.filter((p) => up(p) && p.m.z < WARD.z0 - 0.45).length;
+  q.in = everyone.filter((p) => up(p) && p.m.z < end - 0.45).length;
   q.nag = (q.nag ?? 0) - dt;
   if (q.nag > 0 || talking(w) || q.soon.length) return;
   // (somebody down, where there's a door open to be carried to: whoever's side it is, or everybody's once that's all it's waiting for)
@@ -350,27 +525,35 @@ function airlock({ w, q, dt, team, call, talking }) {
   else if (q.act === 'out' && q.t > Q.late && q.in < everyone.length) call(w, 'stay1'), (q.nag = 13);
 }
 
-// Which button p's got in front of them: near the end wall, and looking right at it
-export function facing(m, s) {
-  const far = m.z - WARD.z0;
-  const ahead = Math.cos(m.yaw); // (1: straight at the wall)
-  if (far > 2.6 || far < 0 || m.y > UP + 0.7 || ahead < 0.45) return 0;
-  const x = m.x - Math.tan(m.yaw) * (far - 0.25);
-  return BUTTONS[s].find((b) => Math.abs(b.x - x) < 0.6 && Math.hypot(b.x - m.x, far) < 2.8)?.fit ?? 0;
+// Which button someone at m on side s has got in front of them, in room n: near it, and looking right at it
+export function facing(m, s, n = 0) {
+  if (m.y > UP + 0.7) return 0;
+  const { buttons, dz } = HALLS[n];
+  const [lx, lz] = [-Math.sin(m.yaw), -Math.cos(m.yaw)];
+  for (const b of buttons[s]) {
+    const [x, z] = [m.x - b.x, m.z - dz - b.z];
+    const far = x * b.nx + z * b.nz;
+    const ahead = -(lx * b.nx + lz * b.nz); // (1: straight at it)
+    if (far < -0.3 || far > 2.4 || ahead < 0.45 || Math.hypot(x, z) > 2.8) continue;
+    const t = far / ahead;
+    if (Math.abs((x + lx * t) * b.nz - (z + lz * t) * b.nx) < 0.6) return b.fit;
+  }
+  return 0;
 }
 // and are they hitting it, not something in the way?
 function reaching(w, p) {
+  const { q } = w.dir;
   const m = p.m;
-  const fit = facing(m, p.side);
+  const fit = facing(m, p.side, q.n);
   if (!fit) return 0;
   // (once your side's picked, only a deliberate hit changes it: not one meant for an Intern)
-  const [far, half] = w.dir.q.picks[p.side] ? [3, Math.PI] : [1.8, 0.9];
+  const [far, half] = full(q, p.side) ? [3, Math.PI] : [1.8, 0.9];
   return inCone(w.horde, m.x, m.y, m.z, m.yaw, far, half, 1).length ? 0 : fit;
 }
-// The button a bot's going for on side s: whatever somebody real's hit on the other side, or the right one
+// The button a bot's going for on side s: whatever somebody real's settled on, on the other side, or the right ones
 const botPick = (q, s, real) => {
-  const fit = real[1 - s] ? q.picks[1 - s] : q.t > 26 ? q.common : 0;
-  return BUTTONS[s].find((b) => b.fit === fit) ?? { x: 1e6, z: 1e6, fit: 0 };
+  const want = real[1 - s] ? (full(q, 1 - s) ? q.picks[1 - s] : 0) : q.t > 26 ? q.common : 0;
+  return HALLS[q.n].buttons[s].find((b) => b.fit & want && !(b.fit & q.picks[s])) ?? { x: 1e6, z: 1e6, fit: 0, nx: 0, nz: 0 };
 };
 
 // Both sides have picked: into the airlock, every one of you
@@ -383,18 +566,18 @@ function stepOut(all) {
   if (q.shut < 0.5) return;
   killAll(w);
   w.dir.queue.length = 0;
-  w.events.push({ k: 'labdoor', x: GLASS, y: UP, z: WARD.z0, open: 0 }, { k: 'sealed', x: GLASS, y: UP, z: WARD.z0 - 3 });
+  w.events.push({ k: 'labdoor', x: GLASS, y: UP, z: WARD.z0 + HALLS[q.n].dz, open: 0 }, { k: 'sealed', x: GLASS, y: UP, z: WARD.z0 - 3 + HALLS[q.n].dz });
   change(w, q, 'tell');
 }
 
 // It's shut. Who did you say it was?
 function stepTell({ w, q, dt, here, call, talking }) {
-  if (!q.asks) (q.asks = true), (q.soon = []), call(w, 'in1');
+  if (!q.asks) (q.asks = true), (q.soon = []), call(w, q.n ? 'in2' : 'in1');
   q.since = talking(w) ? 0 : q.since + dt;
   if (q.since < Q.hush && q.t < 9) return;
   q.right = here.every((s) => q.picks[s] === q.common);
-  w.events.push({ k: q.right ? 'right' : 'wrong', x: DROP_AT.x, y: UP, z: DROP_AT.z });
-  call(w, q.right ? 'right1' : 'wrong1');
+  w.events.push({ k: q.right ? 'right' : 'wrong', x: DROP_AT.x, y: UP, z: DROP_AT.z + HALLS[q.n].dz });
+  call(w, q.right ? ['right1', 'right2'][q.n] : ['wrong1', 'wrongB'][q.n]);
   if (q.right) q.over = true;
   else change(w, q, 'pit');
 }
@@ -402,10 +585,11 @@ function stepTell({ w, q, dt, here, call, talking }) {
 // Not them. He's hurt; and then there's no floor
 function stepPit({ w, q, dt, call, talking }) {
   const h = w.horde;
+  const { dz } = HALLS[q.n];
   if (q.t < Q.drop) return;
   if (!q.fell) {
     q.fell = true;
-    w.events.push({ k: 'floor', x: DROP_AT.x, y: UP, z: DROP_AT.z });
+    w.events.push({ k: 'floor', x: DROP_AT.x, y: UP, z: DROP_AT.z + dz });
     call(w, 'wrong2');
     later(w, q, 'pit1');
   }
@@ -413,33 +597,33 @@ function stepPit({ w, q, dt, call, talking }) {
   MACHINES.forEach(([x, z], n) => {
     if (q.t < turnAt(n) + TURN.long || q.freed[n]) return;
     q.freed[n] = true;
-    const [dx, dz] = [DROP_AT.x - x, DROP_AT.z - z];
-    const r = Math.hypot(dx, dz) || 1;
-    spawnHotdog(h, INTERN, { kind: 'walk', x: x + (dx / r) * 1.15, y: PIT.y, z: z + (dz / r) * 1.15, spread: 0, yaw: Math.atan2(-dx, -dz) }, true, w.rand);
+    const [dx, bz] = [DROP_AT.x - x, DROP_AT.z - z];
+    const r = Math.hypot(dx, bz) || 1;
+    spawnHotdog(h, INTERN, { kind: 'walk', x: x + (dx / r) * 1.15, y: PIT.y, z: z + (bz / r) * 1.15 + dz, spread: 0, yaw: Math.atan2(-dx, -bz) }, true, w.rand);
   });
   if (q.t < Q.drop + TURN.first + TURN.long + 1) return;
-  if (!q.woke) (q.woke = true), later(w, q, 'pit2'), w.events.push({ k: 'shriek', id: 0, x: DROP_AT.x, y: PIT.y, z: DROP_AT.z });
+  if (!q.woke) (q.woke = true), later(w, q, 'pit2'), w.events.push({ k: 'shriek', id: 0, x: DROP_AT.x, y: PIT.y, z: DROP_AT.z + dz });
   // and there were more in the dark. More and more, however many you kill
   q.since += dt;
-  if (q.since > 0.2 && h.alive < Q.pitMost) (q.since = 0), edge(w);
+  if (q.since > 0.2 && h.alive < Q.pitMost) (q.since = 0), edge(w, dz);
   if (q.t > Q.drop + Q.doom) for (const p of w.players.values()) if (up(p)) w.hurt(p, 1e4, p.m.x, p.m.z, true);
 }
 // one of them, from somewhere along the walls down there
-function edge(w) {
+function edge(w, dz) {
   const [x0, x1, z0, z1] = [PIT.x0 + 0.8, PIT.x1 - 0.8, PIT.z0 + 0.8, PIT.z1 - 0.8];
   const [a, b] = [x1 - x0, z1 - z0];
   let u = w.rand() * 2 * (a + b);
   const at = u < a ? [x0 + u, z0] : (u -= a) < b ? [x1, z0 + u] : (u -= b) < a ? [x1 - u, z1] : [x0, z1 - (u - a)];
-  spawnHotdog(w.horde, INTERN, { kind: 'walk', x: at[0], y: PIT.y, z: at[1], spread: 0.4 }, true, w.rand);
+  spawnHotdog(w.horde, INTERN, { kind: 'walk', x: at[0], y: PIT.y, z: at[1] + dz, spread: 0.4 }, true, w.rand);
 }
 
-// For everyone's screens. t: the act (0 to 4), s: s into it; z: whether they've noticed; cs: who's in what, [id, costume,
-// ...]; pk: what each side's hit; op: whose doors are open; n: how many are in the airlock; o: it was them, and that's it
-export const ACTS = ['sit', 'hunt', 'out', 'pit', 'tell'];
+// For everyone's screens. r: which room; t: the act (0 to 5), s: s into it; z: whether they've noticed; cs: who's in what, [id, costume,
+// ...]; pk: what each side's hit; op: whose doors are open; w: which wave (-1: between two); m: how many of the four each side's met; n: how many are in the airlock; o: it was them, and that's it
+export const ACTS = ['sit', 'hunt', 'out', 'pit', 'tell', 'walk'];
 export function packWard(q) {
   return {
-    t: ACTS.indexOf(q.act), s: Math.round(q.t * 10) / 10, z: q.asleep.map(Number), cs: q.dress.flat().flatMap((o) => (o.id ? [o.id, o.fit] : [])),
-    pk: q.picks, op: q.open.map(Number), n: q.in, o: q.over ? 1 : 0,
+    r: q.n, t: ACTS.indexOf(q.act), s: Math.round(q.t * 10) / 10, z: q.asleep.map(Number), cs: q.dress.flat().flatMap((o) => (o.id ? [o.id, o.fit] : [])),
+    pk: q.picks, op: q.open.map(Number), w: q.wave.rest > 0 ? -1 : q.wave.n, m: q.met.map((o) => o.k), n: q.in, o: q.over ? 1 : 0,
   };
 }
 
@@ -468,15 +652,27 @@ export function wardGoal(w, p, people) {
   const q = d.q;
   if (!q || p.side === undefined) return [p.m.x, p.m.y, p.m.z]; // (just joined: not on a side till the next tick)
   if (q.calm) return [p.m.x, p.m.y, p.m.z]; // (shut in: nowhere to go)
+  const { dz } = HALLS[q.n];
+  const [z0, z1] = [WARD.z0 + dz, WARD.z1 + dz];
   const s = p.side;
   const n = [...w.players.values()].filter((o) => o.side === s).indexOf(p);
   // out, and well in out of the way
-  if (q.over || q.act === 'tell' || (q.open[s] && q.act !== 'pit')) return p.m.z > WARD.z0 - 0.4 ? [DOORS[s], UP, WARD.z0 - 1.2] : [byGlass(s, 0.8 + (n % 3) * 1.1), UP, WARD.z0 - 2 - (n % 4) * 0.8];
-  if (p.m.z > WARD.z1 - 0.3) return [DOORS[s], UP, WARD.z1 - 2];
+  if (q.over || q.act === 'tell' || (q.open[s] && q.act !== 'pit')) return p.m.z > z0 - 0.4 ? [DOORS[s], UP, z0 - 1.2] : [byGlass(s, 0.8 + (n % 3) * 1.1), UP, z0 - 2 - (n % 4) * 0.8];
+  if (p.m.z > z1 - 0.3) return [DOORS[s], UP, z1 - 2];
   const real = [0, 1].map((k) => people.some((o) => o.side === k));
-  if (q.act === 'hunt' && !real[s] && !q.picks[s] && n === 0) {
+  if (q.act === 'walk') {
+    // (with somebody real: keep up with them. Without: on to the next lot)
+    const lead = people.find((o) => o.side === s && up(o));
+    if (lead && lead !== p && Math.hypot(lead.m.x - p.m.x, lead.m.z - p.m.z) > 3.5) return [lead.m.x, UP, lead.m.z];
+    if (!lead || lead === p) {
+      const k = q.met[s].k;
+      const [u, z] = k >= MEETINGS.length ? [2.5, SNAKE.z - 3] : lane(Math.min(SNAKE.lanes - 1, MEETINGS[k].lane + (q.met[s].on ? 2 : 0)), 0.7);
+      return [inFrom(s, u), UP, z + dz];
+    }
+  }
+  if (q.act === 'hunt' && !real[s] && !full(q, s) && n === 0) {
     const b = botPick(q, s, real);
-    if (b.fit) return [b.x, UP, b.z + 0.9];
+    if (b.fit) return [b.x + b.nx * 0.9, UP, b.z + dz + b.nz * 0.9];
   }
   // whoever's nearest to kill
   const h = w.horde;
@@ -486,5 +682,5 @@ export function wardGoal(w, p, people) {
     const m = Math.hypot(h.x[i] - p.m.x, h.z[i] - p.m.z);
     if (!far || m < far[3]) far = [h.x[i], h.y[i], h.z[i], m];
   }
-  return far ? far.slice(0, 3) : [byGlass(s, 1.3 + (n % 2)), UP, -49 - (n >> 1) * 1.2];
+  return far ? far.slice(0, 3) : q.n ? [inFrom(s, 4 + 2 * (n % 3)), UP, z0 + 5] : [byGlass(s, 1.3 + (n % 2)), UP, z1 - 3 - (n >> 1) * 1.2];
 }

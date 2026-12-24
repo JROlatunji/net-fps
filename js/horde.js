@@ -34,8 +34,9 @@ export const BURNT = 11; // (the random city's: it only moves while nobody's loo
 export const FRANKEN = 13; // Shub-Dogoth (it was the Franken-Mass until Dec 22; the code still says franken and mass)
 export const INTERN = 14; // level 2's crowd: what's left of a lab assistant
 export const DRESSED = 15; // and one of them in costume (ward.js): the same as the rest, but it matters who it is
-export const intern = (kind) => kind === INTERN || kind === DRESSED;
-export const crawls = (id) => id % 5 < 2; // (some of them never get up off the floor, and they're quicker)
+export const PSYCHO = 16; // and one that's lost its mind: it jumps at you, over and over
+export const intern = (kind) => kind === INTERN || kind === DRESSED || kind === PSYCHO;
+export const crawls = (id, kind) => kind !== PSYCHO && id % 5 < 2; // (some of them never get up off the floor, and they're quicker)
 export const SAUCE_PULL = 12; // m: in Shub-Dogoth's fight, a Sauced player draws Franks from this close
 export const KINDS = [
   { name: 'Frank', hp: 100, run: 6, reach: 1.2, dmg: 8, windup: 0.45, radius: 0.32, height: 1.8 },
@@ -59,6 +60,8 @@ export const KINDS = [
   // (the Groom's concept: 100 health, 8 a grab, 5.5 m/s. Was 50 and 5 till Dec 25: “aren't dangerous enough and die to one hit”)
   { name: 'Intern', hp: 100, run: 5.5, reach: 1.35, dmg: 8, windup: 0.5, radius: 0.32, height: 2 },
   { name: 'Intern', hp: 100, run: 5.5, reach: 1.35, dmg: 8, windup: 0.5, radius: 0.32, height: 2 }, // (in costume)
+  // the psycho (the Groom, Dec 25: “psychotic jumping bloodthirsty interns”): faster than you walk, and never on the ground for long
+  { name: 'Intern', hp: 80, run: 7, reach: 1.45, dmg: 10, windup: 0.32, radius: 0.32, height: 1.8 },
 ];
 // In the random city they're quicker and nastier (Jamal, Dec 23: "scarier, faster
 // and more aggressive"; every number Claude's, NOT approved). You sprint at 8.5
@@ -75,6 +78,8 @@ const FIERCE = KINDS.map((k, n) => k && { ...k, ...QUICK[n] });
 export const kindsNow = () => (MAP.seed ? FIERCE : KINDS);
 // a Frank's pounce: crouch, then this far through the air at you
 const LEAP = { near: 2.6, far: 6, windup: 0.34, time: 0.42, up: 3.8, extra: 2, every: 8, apart: 2.2, miss: 1.1 }; // (apart: s between two at the same player; miss: s on the floor after one)
+// (a psycho's: further, and it's hardly down before it's off again)
+const FRENZY = { near: 1.9, far: 8.5, windup: 0.26, time: 0.46, up: 5, extra: 2, every: 1.7, apart: 0.7, miss: 0.45 };
 const SHRIEK = { r: 14, every: 6 }; // m it wakes the rest from; s between them
 // Shub-Dogoth's phases: brawling on a corner; rearing up to flood it;
 // after the clean ones; waiting to be fed; doubled over; coming up out of the
@@ -97,6 +102,9 @@ const SLOTS = 3;
 const FLANK = 1;
 const VIEW = Math.cos((50 * Math.PI) / 180);
 const LUNGE = 0.5; // m of extra reach as the hit lands (it lunges)
+// Bots in level 2's rooms (the Groom, Dec 25: “way too easy”: they were winning it for him): how hard they hit, and how
+// much more they're hurt, against a person. NOT approved
+export const BOTS = { hit: 0.5, hurt: 1.6 };
 const PLAYER_RADIUS = 0.4;
 const CLIMB = 1.2; // s to climb out of a manhole or in at a window
 const climbTime = () => (MAP.seed ? 0.75 : CLIMB);
@@ -134,6 +142,7 @@ export function createHorde() {
     hp: f32(),
     t: f32(), // time left in the current state
     drop: f32(), // m it's dropping out of a duct (0: it isn't)
+    cling: new Uint8Array(CAP), // what it's crawling along, if it isn't the floor: 1 the ceiling, 2 a wall on its west, 3 on its east (ctx.cling)
     cd: f32(), // a special's cooldown
     aux: f32(), // per kind (a climber's floor, a bruiser's cracks, the shield down, the boss's move)
     hold: new Int32Array(CAP), // the player held (an index into ctx.players), or -1
@@ -146,6 +155,7 @@ export function createHorde() {
     lastHit: f32(), // (dummies heal 2 s after a hit)
     homes: new Map(), // a practice dummy's id → where it stands (it comes back there)
     respawn: [], // broken dummies: { left (s), x, y, z, yaw }
+    feeble: null, // the bots, in level 2's rooms (BOTS): sim.js
     clock: 0,
     grid: null,
   };
@@ -177,7 +187,7 @@ function overlapsSafehouse(x, z, floor, hole, enemy) {
 export const DROP = { fall: 0.5, land: 0.5 };
 
 // Add one hotdog. Return -1 at capacity or if no safe position is available.
-// spawn: { kind: 'hole' | 'walk' | 'perch' | 'drop', x, y, z, spread, from (m up, for a drop) }
+// spawn: { kind: 'hole' | 'walk' | 'perch' | 'drop' | 'cling', x, y, z, spread, from (m up, for the last two), on (what to: h.cling) }
 export function spawnHotdog(h, kind, spawn, aggro, rand, tgt = 0) {
   if (kind !== DUMMY && h.alive >= MAX_HORDE) return -1;
   let i = 0;
@@ -204,6 +214,8 @@ export function spawnHotdog(h, kind, spawn, aggro, rand, tgt = 0) {
   const drop = spawn.kind === 'drop' ? spawn.from ?? 3 : 0;
   h.y[i] = hole ? floor - CLIMB_DEPTH : floor + drop;
   h.drop[i] = drop;
+  h.cling[i] = spawn.kind === 'cling' ? spawn.on : 0;
+  if (h.cling[i]) h.y[i] = floor + spawn.from;
   h.vy[i] = 0;
   h.yaw[i] = spawn.yaw ?? rand() * Math.PI * 2;
   h.kx[i] = h.kz[i] = 0;
@@ -213,7 +225,7 @@ export function spawnHotdog(h, kind, spawn, aggro, rand, tgt = 0) {
   h.side[i] = null;
   h.hp[i] = k.hp;
   h.state[i] = hole || drop ? CLIMBING : aggro ? CHASING : SHAMBLING;
-  h.t[i] = drop ? DROP.fall + DROP.land : hole ? climbTime() : 0;
+  h.t[i] = drop ? DROP.fall + DROP.land * (kind === PSYCHO ? 0.3 : 1) : hole ? climbTime() : h.cling[i] ? 9 : 0; // (s it'll crawl about up there at most)
   h.aux[i] = hole || drop ? floor : 0; // (a climber's floor, while it climbs)
   h.cd[i] = 1 + rand() * 2;
   h.hold[i] = -1;
@@ -242,6 +254,8 @@ export function damageHotdog(h, i, dmg, fromX, fromZ, stagger, knock, events, by
   if (!h.on[i]) return false;
   if (h.id[i] === h.balcony) return false;
   if (h.side[i] && by && cause !== 'ally') return false; // (it's on your side)
+  if (by && h.feeble?.has(by)) dmg *= BOTS.hit;
+  if (h.cling[i]) (h.cling[i] = 0), (h.vy[i] = 0); // (knocked off the wall)
   let dx = h.x[i] - fromX;
   let dz = h.z[i] - fromZ;
   const d = Math.hypot(dx, dz) || 1;
@@ -426,6 +440,8 @@ export function rayHotdog(h, ox, oy, oz, dx, dy, dz, range) {
 //   slots: how many may swing at one player at once (SLOTS if it's not said); every: s between one's swings
 //   calm: nobody goes for anybody yet (level 2, while Dr Quench talks); or a function of (x, z) saying so, 'still' if
 //     they don't even move
+//   cling: { top: (z) => m, low, x: (x) => [west, east] }, for ones that crawl on the ceiling and the walls: how high up it is, and where they are
+//   racks: there are walls all over the place, so mind what's in between (level 2's second room)
 //   split: x of a wall of glass, or none: nobody goes for anybody through it (level 2)
 // }
 export function stepHorde(h, ctx) {
@@ -459,6 +475,7 @@ export function stepHorde(h, ctx) {
     if (!h.on[i]) continue;
     const kind = h.kind[i];
     const k = kinds[kind];
+    const leap = fierce ? (kind === FRANK ? LEAP : kind === PSYCHO ? FRENZY : null) : null; // (how it pounces, if it does)
     if (h.x[i] < minX || h.x[i] > maxX || h.z[i] < minZ || h.z[i] > maxZ || h.y[i] < -12) {
       removeHotdog(h, i);
       continue;
@@ -556,6 +573,13 @@ export function stepHorde(h, ctx) {
     const sameLevel = Boolean(target) && Math.abs(target.y - h.y[i]) < 1.2;
     const reachD = best - (tid === 'cart' ? 0.9 : PLAYER_RADIUS) - k.radius + 0.32;
 
+    if (h.cling[i]) {
+      crawlOver(h, i, ctx, k, target, best);
+      continue;
+    }
+    // (something in the way? then it can't get at you, however near you are)
+    const clear = !ctx.racks || !target || best > 6 || sees(h, i, target.x, target.y + 1.2, target.z);
+
     // which way to go: straight at a close target on its level, else the next step of the path
     let tx = 0;
     let tz = 0;
@@ -564,7 +588,7 @@ export function stepHorde(h, ctx) {
     if (target && h.state[i] !== CLIMBING) {
       let gx = target.x;
       let gz = target.z;
-      if (!(sameLevel && best < 4)) {
+      if (!(sameLevel && best < 4 && clear)) {
         const step = nextStep(tid, h.x[i], h.y[i], h.z[i], target.x, target.y, target.z, ctx.time);
         if (step) {
           gx = step.x;
@@ -603,7 +627,7 @@ export function stepHorde(h, ctx) {
       switch (h.state[i]) {
         case CLIMBING:
           h.t[i] -= dt;
-          if (h.drop[i]) h.y[i] = h.aux[i] + h.drop[i] * Math.max(0, 1 - ((DROP.fall + DROP.land - h.t[i]) / DROP.fall) ** 2);
+          if (h.drop[i]) h.y[i] = h.aux[i] + h.drop[i] * Math.max(0, 1 - ((DROP.fall + DROP.land * (kind === PSYCHO ? 0.3 : 1) - h.t[i]) / DROP.fall) ** 2);
           else h.y[i] = h.aux[i] - CLIMB_DEPTH * Math.max(0, h.t[i] / climbTime());
           if (h.t[i] <= 0) {
             h.y[i] = h.aux[i];
@@ -649,11 +673,16 @@ export function stepHorde(h, ctx) {
             h.state[i] = SHAMBLING;
             break;
           }
-          speed = fierce && kind === FRANK ? k.run * (0.88 + (h.wob[i] % 0.24)) : intern(kind) && crawls(h.id[i]) ? k.run * 1.12 : k.run; // (some quicker than others)
-          h.cd[i] -= fierce && kind === FRANK ? dt : 0;
+          speed = fierce && kind === FRANK ? k.run * (0.88 + (h.wob[i] % 0.24)) : intern(kind) && crawls(h.id[i], kind) ? k.run * 1.12 : k.run; // (some quicker than others)
+          h.cd[i] -= leap ? dt : 0;
+          if (kind === PSYCHO && best > 2) {
+            // (all over the place, and still faster than you)
+            const a = Math.sin(h.clock * 7 + h.wob[i]) * 0.7;
+            [tx, tz] = [tx * Math.cos(a) - tz * Math.sin(a), tx * Math.sin(a) + tz * Math.cos(a)];
+          }
           const unseen = readable && tid !== 'cart' && outOfView(target, h.x[i], h.z[i]);
           if (
-            sameLevel && reachD <= k.reach && tid !== 'cart' && !target.friend &&
+            sameLevel && clear && reachD <= k.reach && tid !== 'cart' && !target.friend &&
             ((winding.get(tid) ?? 0) + (started.get(tid) ?? 0) >= slots || (unseen && (flanking.get(tid) ?? 0) + (startedFlank.get(tid) ?? 0) >= FLANK))
           ) {
             if (readable) {
@@ -671,56 +700,57 @@ export function stepHorde(h, ctx) {
             } else speed = reachD < k.reach * 0.6 ? -k.run * 0.3 : 0; // (wait, just out of reach)
           } else if (target.friend) {
             if (best < 1.2) speed = 0;
-          } else if (sameLevel && reachD <= k.reach) {
+          } else if (sameLevel && clear && reachD <= k.reach) {
             started.set(tid, (started.get(tid) ?? 0) + 1);
             if (unseen) startedFlank.set(tid, (startedFlank.get(tid) ?? 0) + 1);
             h.state[i] = WINDING;
             h.t[i] = k.windup;
             events.push({ k: 'windup', id: h.id[i], kind });
           } else if (
-            fierce && kind === FRANK && h.cd[i] <= 0 && sameLevel && best > LEAP.near && best < LEAP.far && typeof target.grab === 'function' && !(h.pois[i] > 0) &&
-            (winding.get(tid) ?? 0) + (started.get(tid) ?? 0) < 1 && h.clock - (h.leapt?.get(tid) ?? -9) > LEAP.apart && sees(h, i, target.x, target.y + 1, target.z)
+            leap && h.cd[i] <= 0 && sameLevel && best > leap.near && best < leap.far && typeof target.grab === 'function' && !(h.pois[i] > 0) &&
+            (winding.get(tid) ?? 0) + (started.get(tid) ?? 0) < (kind === PSYCHO ? slots + 1 : 1) && h.clock - (h.leapt?.get(tid) ?? -9) > leap.apart && sees(h, i, target.x, target.y + 1, target.z)
           ) {
             // far off yet, but not too far: down into a crouch, and it jumps you
             started.set(tid, (started.get(tid) ?? 0) + 1);
             h.state[i] = WINDING;
-            h.t[i] = LEAP.windup;
+            h.t[i] = leap.windup;
             h.aux[i] = 1;
             (h.leapt ??= new Map()).set(tid, h.clock);
-            h.cd[i] = LEAP.every * (0.8 + (h.wob[i] % 1));
+            h.cd[i] = leap.every * (0.8 + (h.wob[i] % 1));
             events.push({ k: 'windup', id: h.id[i], kind, leap: 1 });
           }
           break;
         case WINDING:
           h.t[i] -= dt;
           speed = 0;
-          if (fierce && kind === FRANK && h.aux[i]) {
+          if (leap && h.aux[i]) {
             if (h.t[i] > 0) break;
             h.aux[i] = 0;
-            const far = Math.max(0.5, Math.min(LEAP.far + 1, best));
-            const v = far / LEAP.time;
+            const far = Math.max(0.5, Math.min(leap.far + 1, best));
+            const v = far / leap.time;
             h.state[i] = target ? LEAPING : CHASING;
-            h.t[i] = LEAP.time;
+            h.t[i] = leap.time;
             h.kx[i] = target ? ((target.x - h.x[i]) / (best || 1)) * v : 0;
             h.kz[i] = target ? ((target.z - h.z[i]) / (best || 1)) * v : 0;
-            h.vy[i] = LEAP.up;
+            h.vy[i] = leap.up;
             break;
           }
           if (h.t[i] <= 0) {
             // the hit lands if they're still close enough (it lunges a little)
-            if (target && sameLevel && reachD <= k.reach + LUNGE) target.hurt(k.dmg, h.x[i], h.z[i], kind);
+            if (target && sameLevel && clear && reachD <= k.reach + LUNGE) target.hurt(k.dmg, h.x[i], h.z[i], kind);
             h.state[i] = RECOVERING;
-            h.t[i] = Math.max(0.3, every - k.windup);
+            h.t[i] = kind === PSYCHO ? 0.3 : Math.max(0.3, every - k.windup);
           }
           break;
         case LEAPING: {
           // (a Frank's pounce: whoever it reaches, once; then it has to pick itself up)
           h.t[i] -= dt;
-          const got = players.find((p) => !p.down && Math.abs(p.y - h.y[i]) < 1.3 && Math.hypot(p.x - h.x[i], p.z - h.z[i]) < 1);
-          if (got) got.hurt(k.dmg + LEAP.extra, h.x[i], h.z[i], kind);
+          const got = !h.aux[i] && players.find((p) => !p.down && Math.abs(p.y - h.y[i]) < 1.3 && Math.hypot(p.x - h.x[i], p.z - h.z[i]) < 1);
+          if (got) got.hurt(k.dmg + (leap?.extra ?? 0), h.x[i], h.z[i], kind);
           if (got || h.t[i] <= 0) {
             h.state[i] = RECOVERING;
-            h.t[i] = got ? 0.5 : LEAP.miss;
+            h.t[i] = got ? 0.5 : h.aux[i] ? 0.05 : leap?.miss ?? 1;
+            h.aux[i] = 0;
             h.kx[i] *= 0.3;
             h.kz[i] *= 0.3;
           }
@@ -729,14 +759,25 @@ export function stepHorde(h, ctx) {
         case RECOVERING:
           h.t[i] -= dt;
           speed = k.run * 0.15;
-          if (h.t[i] <= 0) h.state[i] = target ? CHASING : SHAMBLING;
+          if (h.t[i] <= 0) {
+            h.state[i] = target ? CHASING : SHAMBLING;
+            if (kind === PSYCHO && target && best < 3.2) {
+              // (and off you again, sideways, to do it all over)
+              const a = Math.atan2(h.x[i] - target.x, h.z[i] - target.z) + (h.wob[i] % 2 < 1 ? 1 : -1) * (0.5 + 0.5 * Math.sin(h.clock * 3 + h.wob[i]));
+              h.state[i] = LEAPING;
+              h.aux[i] = 1; // (this one doesn't hurt)
+              h.t[i] = 0.42;
+              [h.kx[i], h.kz[i], h.vy[i]] = [Math.sin(a) * 8.5, Math.cos(a) * 8.5, leap.up];
+              h.cd[i] = 0.15 + (h.wob[i] % 0.5);
+            }
+          }
           break;
         case STAGGERED:
           h.t[i] -= dt;
           speed = 0;
           if (h.t[i] <= 0) {
             h.state[i] = CHASING;
-            if (kind === SHIELD || kind === FRANK) h.aux[i] = 0; // (the shield comes back up)
+            if (kind === SHIELD || leap) h.aux[i] = 0; // (the shield comes back up)
           }
           break;
         default:
@@ -791,6 +832,50 @@ export function stepHorde(h, ctx) {
   }
 
   separate(h, players);
+}
+
+// Along the ceiling, or a wall, till it's over whoever it's after (or level with them): then it lets go, and comes down on them
+function crawlOver(h, i, ctx, k, target, best) {
+  const { dt, cling } = ctx;
+  const on = h.cling[i];
+  h.state[i] = CHASING;
+  // (in a corridor: it waits up there, till there's somebody to come down on)
+  if (ctx.racks && (!target || best > 7 || !clearLine(h.x[i], h.y[i] - 0.3, h.z[i], target.x, target.y + 1.2, target.z))) return;
+  h.t[i] -= dt;
+  const speed = k.run * 0.8;
+  const [west, east] = cling.x(h.x[i]);
+  let near = h.t[i] <= 0;
+  if (target) {
+    const dx = target.x - h.x[i];
+    const dz = target.z - h.z[i];
+    let want = h.yaw[i];
+    if (on === 1) {
+      const d = best || 1;
+      const s = Math.min(speed, d * 4);
+      h.x[i] += (dx / d) * s * dt;
+      h.z[i] += (dz / d) * s * dt;
+      want = Math.atan2(-dx, -dz);
+      near ||= best < 0.7 + (h.wob[i] % 1.6);
+    } else {
+      h.z[i] += Math.sign(dz) * Math.min(speed, Math.abs(dz) * 5) * dt;
+      want = dz > 0 ? Math.PI : 0;
+      near ||= Math.abs(dz) < 0.6 + (h.wob[i] % 1.4);
+    }
+    h.yaw[i] += Math.atan2(Math.sin(want - h.yaw[i]), Math.cos(want - h.yaw[i])) * Math.min(1, dt * 9);
+  }
+  // (a wall: it comes down it to about head height, up and down as it goes)
+  const y = on === 1 ? cling.top(h.z[i]) : cling.low + 0.35 * Math.sin(h.clock * 2 + h.wob[i]);
+  h.y[i] += Math.max(-3.5 * dt, Math.min(3.5 * dt, y - h.y[i]));
+  if (on > 1) h.x[i] = on === 2 ? west : east;
+  else h.x[i] = Math.min(east - 0.4, Math.max(west + 0.4, h.x[i]));
+  if (!near) return;
+  h.cling[i] = 0;
+  if (on > 1) h.x[i] += on === 2 ? k.radius + 0.1 : -k.radius - 0.1;
+  const floor = groundUnder(h.x[i], h.z[i], h.y[i], k.radius * 0.6);
+  h.drop[i] = Math.max(0.05, h.y[i] - floor);
+  h.aux[i] = floor;
+  h.state[i] = CLIMBING;
+  h.t[i] = DROP.fall + DROP.land * (h.kind[i] === PSYCHO ? 0.3 : 1);
 }
 
 // Has player p got hotdog i in sight (on screen, near enough, nothing in the way)?
@@ -866,7 +951,7 @@ function knockOnly(h, i, dt) {
 function fall(h, i, dt) {
   const r = KINDS[h.kind[i]].radius * 0.6;
   const g = groundUnder(h.x[i], h.z[i], h.y[i] + 0.55, r);
-  if (g >= h.y[i] - 0.02 && !(h.vy[i] > 0 && h.state[i] === LEAPING && h.kind[i] === FRANK)) {
+  if (g >= h.y[i] - 0.02 && !(h.vy[i] > 0 && h.state[i] === LEAPING && (h.kind[i] === FRANK || h.kind[i] === PSYCHO))) {
     h.y[i] = g;
     h.vy[i] = 0;
   } else {
@@ -910,7 +995,7 @@ function separate(h, players) {
   const sz = h.z.slice(0, h.used);
   const still = (i) => h.frozen[i] > 0 || h.kind[i] === DUMMY || KINDS[h.kind[i]].boss; // (the crowd doesn't shove a boss about)
   for (let i = 0; i < h.used; i++) {
-    if (!h.on[i] || h.state[i] === CLIMBING) continue;
+    if (!h.on[i] || h.state[i] === CLIMBING || h.cling[i]) continue;
     const ri = KINDS[h.kind[i]].radius;
     const cx = Math.min(g.gx - 1, Math.max(0, Math.floor((h.x[i] - g.minX) / CELL) + 1));
     const cz = Math.min(g.gz - 1, Math.max(0, Math.floor((h.z[i] - g.minZ) / CELL) + 1));
@@ -919,7 +1004,7 @@ function separate(h, players) {
       for (let gx = cx - 1; gx <= cx + 1; gx++) {
         if (gx < 0 || gx >= g.gx) continue;
         for (let j = head[gz * g.gx + gx]; j !== -1; j = next[j]) {
-          if (j <= i || h.state[j] === CLIMBING || Math.abs(h.y[j] - h.y[i]) > 1) continue;
+          if (j <= i || h.state[j] === CLIMBING || h.cling[j] || Math.abs(h.y[j] - h.y[i]) > 1) continue;
           const min = ri + KINDS[h.kind[j]].radius;
           const dx = h.x[j] - h.x[i];
           const dz = h.z[j] - h.z[i];
@@ -1025,6 +1110,7 @@ export function sees(h, i, x, y, z) {
 // The horde as one entity: per hotdog [id, kind, x, z, y, yaw, state], with
 // positions in cm and yaw in hundredths of a radian, as small integers.
 export const PACKED = 7;
+export const CLUNG = 48; // (added on top of that: times what it's crawling along, h.cling)
 export const POISONED = 16; // (added to the state: once for green, twice for yellow)
 export function packHorde(h) {
   const out = new Array(h.used * PACKED);
@@ -1037,7 +1123,7 @@ export function packHorde(h) {
     out[n++] = Math.round(h.z[i] * 100);
     out[n++] = Math.round(h.y[i] * 100);
     out[n++] = Math.round(h.yaw[i] * 100);
-    out[n++] = (h.frozen[i]>0 ? FROZEN : h.state[i]) + (h.pois[i] > 0 ? POISONED * h.soak[i] : 0);
+    out[n++] = (h.frozen[i]>0 ? FROZEN : h.state[i]) + (h.pois[i] > 0 ? POISONED * h.soak[i] : 0) + CLUNG * h.cling[i];
   }
   out.length = n;
   return out;

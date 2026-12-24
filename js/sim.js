@@ -15,11 +15,11 @@ import { CAPACITY, tierCount } from './team.js';
 
 import { profiles } from './party.js';
 import { BOTTLES, CHECKPOINTS, GATE_NAMES, MAP, PICKUPS, PLAYER_START, SOLID, TEST_SPOT, setMap } from './level1.js';
-import { alone, sheltered, wardCalm } from './ward.js';
-import { GLASS, LAB, LAB_CP, QUARANTINE, SEA, wardSpot } from './level2.js';
+import { alone, lost, sheltered, wardCalm, waveNow } from './ward.js';
+import { CLING, GLASS, LAB, LAB_CP, QUARANTINE, SEA, wardSpot } from './level2.js';
 import { boxes, eachBox, groundBase, setGates } from './geo.js';
 import { syncGates } from './nav.js';
-import { KINDS, BOMBER, MASS, MAX_HORDE, clearHorde, createHorde, damageHotdog, FRANK, packHorde, stepHorde } from './horde.js';
+import { BOTS, KINDS, BOMBER, MASS, MAX_HORDE, clearHorde, createHorde, damageHotdog, FRANK, packHorde, stepHorde } from './horde.js';
 import { FRANKEN_MOVES, burst } from './specials.js';
 import { stepFields, createCombat, hurtPlayer, packCombat, stepCombat } from './combat.js';
 import { TEST } from './loadout.js';
@@ -228,7 +228,7 @@ export function createWorld({ seed = 1, hordeTarget = 0, startCp = -1, readable 
     events: [], // this tick's, before they're logged
     log: [], // recent events with sequence numbers, for snapshots
     seq: 0,
-    gates: { barriers: 1, canalGate: 1, subwayGate: 1, train: 0, stairwell: 1, plaza: 1, metro: 1, metroDoors: 1, labA: 1, labB: 1, lockIn: 1, outA: 1, outB: 1, glass: 1, floor: 1, between: 1 },
+    gates: { barriers: 1, canalGate: 1, subwayGate: 1, train: 0, stairwell: 1, plaza: 1, metro: 1, metroDoors: 1, labA: 1, labB: 1, lockIn: 1, outA: 1, outB: 1, outC: 1, outD: 1, lockB: 1, endA: 1, endB: 1, floorB: 1, glass: 1, floor: 1, between: 1 },
     hazards: [],
     bottles: BOTTLES.map(() => 0), // s till each bottle of mustard's there to take
     taxis: [],
@@ -298,6 +298,7 @@ const TOUGH = [0.6, 0.6, 0.8, 0.9, 1];
 // Through this, everything that hurts a player (drinks for going down)
 function hurt(world, p, dmg, fx, fz, unblockable = false) {
   if (sheltered(world, p)) return false; // (level 2's airlock: not through its walls)
+  if (p.bot && world.dir.stage === 'ward') dmg = Math.round(dmg * BOTS.hurt);
   const wasUp = !p.c.down;
   const landed = hurtPlayer(world, p, dmg, fx, fz, unblockable);
   if (wasUp && p.c.down) {
@@ -395,6 +396,7 @@ export function tickWorld(world, dt) {
   // Shub-Dogoth, for the hotdogs running to feed it (and what eating heals it up to)
   const fi = world.dir.stage === 'franken' ? slotOf(world.horde, world.dir.bossId) : -1;
   const feed = fi >= 0 ? { x: world.horde.x[fi], y: world.horde.y[fi], z: world.horde.z[fi], id: 'feed', hurt: () => false } : null;
+  world.horde.feeble = world.dir.stage === 'ward' ? new Set([...world.players.values()].filter((p) => p.bot).map((p) => p.id)) : null;
   // (Shub-Dogoth's cutscene moves the hotdogs itself: director.js emerge)
   if (!cutscene(world)) stepHorde(world.horde, {
     party: party(world),
@@ -412,8 +414,10 @@ export function tickWorld(world, dt) {
     bounds: stageBounds(world),
     calm: world.dir.stage === 'lab' ? !world.dir.loose : world.dir.stage === 'ward' && wardCalm(world.dir.q),
     split: world.dir.stage === 'ward' && world.dir.q?.act !== 'pit' ? GLASS : undefined,
-    slots: world.dir.stage === 'ward' ? (world.dir.q?.act === 'pit' ? QUARANTINE.pitSlots : QUARANTINE.slots) : undefined,
-    every: world.dir.stage === 'ward' ? (world.dir.q?.act === 'pit' ? QUARANTINE.pitEvery : QUARANTINE.every(world.dir.q?.few ?? 1)) : undefined,
+    slots: world.dir.stage === 'ward' ? (world.dir.q?.act === 'pit' ? QUARANTINE.pitSlots : waveNow(world.dir.q).slots) : undefined,
+    every: world.dir.stage === 'ward' ? (world.dir.q?.act === 'pit' ? QUARANTINE.pitEvery : waveNow(world.dir.q).every) : undefined,
+    cling: world.dir.stage === 'ward' ? CLING : undefined,
+    racks: world.dir.stage === 'ward' && world.dir.q?.n === 1,
     spawn: (kind, at, aggro) => summon(world, kind, at, aggro),
   });
   stepHazards(world, dt);
@@ -424,13 +428,15 @@ export function tickWorld(world, dt) {
   if (!up.length && !world.fail) {
     if (world.dir.tasks.some((a) => a.p < 1)) for (const p of world.players.values()) drink(world, p.id, 'sip', 'Detour team down');
   }
+  // (level 2: a whole side down gets up together, or the first one up would leave the rest lying there: they'd need him)
+  const back = world.dir.stage === 'ward' ? [0, 1].filter((s) => [...world.players.values()].some((p) => p.side === s && p.c.down >= 15 && alone(world, p))) : null;
   for (const p of world.players.values()) {
     if (!p.c.down || !up.length) continue;
     const helpers = up.filter((q) => q.c.useHeld && !q.c.held && (world.dir.stage !== 'ward' || q.side === p.side) && Math.hypot(q.m.x - p.m.x, q.m.y - p.m.y, q.m.z - p.m.z) < 2.2);
     const help = helpers.length > 0;
     p.revive = help ? (p.revive || 0) + dt : 0;
     // (level 2: with somebody still up on your side of the glass, it's them or nobody)
-    if (p.revive >= 3 || (p.c.down >= 15 && alone(world, p))) {
+    if (p.revive >= 3 || (back ? back.includes(p.side) : p.c.down >= 15)) {
       if (p.revive >= 3) for (const q of helpers) q.ups = (q.ups ?? 0) + 1;
       if (p.revive < 3) {
         // on the block: the room with the moving boxes (the Groom, Dec 22); after it, by a teammate
@@ -442,7 +448,7 @@ export function tickWorld(world, dt) {
           p.m = spawnState(x, z, at.y, at.yaw);
         } else if (world.dir.stage === 'ward') {
           // (back in by their own front door)
-          const at = wardSpot(p.side ?? 0, 0);
+          const at = wardSpot(p.side ?? 0, 0, world.dir.q?.n);
           p.m = spawnState(at.x, at.z, at.y, at.yaw);
         } else p.m = spawnState(up[0].m.x, up[0].m.z, up[0].m.y, up[0].m.yaw);
       }
@@ -472,7 +478,7 @@ export function tickWorld(world, dt) {
     if (p.c.down) p.c.down += dt;
     else standing++;
   }
-  if (world.players.size && !standing && world.wipeT <= 0 && !world.fail) {
+  if (world.players.size && (!standing || lost(world)) && world.wipeT <= 0 && !world.fail) {
     world.wipeT = WIPE_DELAY;
     world.events.push({ k: 'wipe' });
   }
@@ -743,7 +749,7 @@ export function worldEntities(world, ids = null) {
   for (const [id, p] of world.players) {
     if (ids && !ids.has(id)) continue;
     out[id] = p.m;
-    out[`c:${id}`] = { ...packCombat(p.c), gifts: p.gifts || 0, back: p.c.down && alone(world, p) ? Math.max(0, Math.ceil(15 - p.c.down)) : 0, sauce: p.sauce || 0, push: p.c.pushing ? 1 : 0, slow: p.c.slow > 0 ? 1 : 0, rv: p.c.down ? Math.round((p.revive || 0) * 10) / 10 : 0 };
+    out[`c:${id}`] = { ...packCombat(p.c), gifts: p.gifts || 0, back: p.c.down && alone(world, p) ? Math.max(0, Math.ceil(15 - p.c.down)) : 0, sauce: p.sauce || 0, push: p.c.pushing ? 1 : 0, slow: p.c.slow > 0 ? 1 : 0, rv: p.c.down ? Math.round((p.revive || 0) * 10) / 10 : 0, ...(world.dir.stage === 'ward' && p.side !== undefined ? { sd: p.side } : {}) };
   }
   out['h:0'] = { a: packHorde(world.horde) };
   const since = world.time - EVENT_SENT;

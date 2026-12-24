@@ -120,6 +120,22 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   fetch1: ['Grace', 'It won’t shut with somebody still down out there! Get them up and bring them in!', 'panicked'],
   stay1: ['Grace', 'It won’t shut till everybody’s in! Who are we waiting for?', 'determined'],
   open2: ['Dr Quench', 'Ooh, you’ve decided! Come in, all of you, and I’ll tell you if you’re right.', 'ecstatic'], // (both sides have)
+  // between waves (ward.js waves)
+  wave2: ['Dr Quench', 'The next lot have been at the champagne since this morning. They’re so excited to meet you!', 'ecstatic'],
+  wave3: ['Dr Quench', 'Is everybody up? It’s time for the dancing!', 'ecstatic'],
+  wave4: ['Grace', 'There’s no end to them! Hit a button and get in that airlock!', 'panicked'],
+  // the second room (level2.js MAZE): two costumes on both sides, his witnesses. It's dark, and that's for the bride's sake
+  dark1: ['Dr Quench', 'Mind your step! It’s bad luck to see the bride before the wedding, so I’ve turned all the lights off.', 'dreaming'],
+  dark2: ['Dr Quench', 'It isn’t legal without two witnesses, so I’ve asked two people to stand on both sides.', 'ecstatic'],
+  dark3: ['Dr Quench', 'I sent you their names, Jamal. You must have seen that one!', 'pleading'],
+  dark4: ['Jamal', 'I blocked you.'],
+  dark5: ['Grace', 'Then it’s two of them this time! You’ll only meet them one at a time, so remember what every one of them’s wearing!', 'determined'],
+  end1: ['Grace', 'The other side’s still coming. Don’t forget who you saw!', 'calm'], // (only the side that's got there first)
+  end2: ['Grace', 'Right, who did you see? Find the two you’ve both met, and hit their buttons, quick!', 'determined'],
+  pick2: ['Grace', 'They’ve hit their two on the other side! Have you got yours?', 'panicked'],
+  in2: ['Dr Quench', 'There, that’s everybody. Now, who did you say my witnesses were?', 'dreaming'],
+  right2: ['Dr Quench', 'Both of them! That makes it legal!', 'ecstatic'],
+  wrongB: ['Dr Quench', 'Them? They weren’t even watching!', 'betrayed'],
   in1: ['Dr Quench', 'There. It’s so much nicer when everybody comes. Now, who did you say it was?', 'dreaming'], // it's shut
   right1: ['Dr Quench', 'It was them! You did read it!', 'ecstatic'],
   wrong1: ['Dr Quench', 'Them? You didn’t read it, did you?', 'betrayed'],
@@ -130,6 +146,9 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   mag1: ['Grace', 'No magnet in here. Jamal, where did you keep it?', 'determined'],
   mag2: ['Jamal', 'In the high voltage lab, right at the back.'],
   mag3: ['Grace', 'Of course it is. Keep going, then!', 'determined'],
+  mag4: ['Grace', 'All those shelves, and no magnet?!', 'determined'],
+  mag5: ['Jamal', 'I said it was at the back.'],
+  mag6: ['Grace', 'How far back does this place go?!', 'panicked'],
   // Canal St
   canal1: ['Grace', 'Push the cake along Canal Street. Watch the market roof.', 'determined'],
   roof1: ['Grace', 'What was that noise?! A giant on the market roof. Take him down!', 'shocked'],
@@ -176,13 +195,18 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
 const WORN = { 1: 'top hats', 2: 'veils', 4: 'flowers', 8: 'party hats', 16: 'bow ties', 32: 'balloons' };
 const ALL = Object.keys(WORN).map(Number);
 for (const a of ALL) for (const b of ALL) for (const c of ALL) if (a < b && b < c) LINES['has' + (a + b + c)] = ['Grace', `They say it’s ${WORN[a]}, ${WORN[b]} and ${WORN[c]} on the other side!`, 'determined'];
+// (and every four, for the second room)
+for (const a of ALL) for (const b of ALL) if (a < b) {
+  const [p, q, r, s] = ALL.filter((c) => c !== a && c !== b);
+  LINES['has' + (p + q + r + s)] = ['Grace', `They say it’s ${WORN[p]}, ${WORN[q]}, ${WORN[r]} and ${WORN[s]} on the other side!`, 'determined'];
+}
 
 // About how long she takes over a line (s): her high-stress voice is slower
 export const lineTime = (id) => {
   const [, text, mood] = LINES[id] ?? [];
   if (!text) return 0;
   if (id === 'start2') return 7.5; // (each guest's own: START2)
-  return (/^(lab[3467]|guest3)$/.test(id) ? 0.9 : 0) + 0.4 + text.length * (['panicked', 'shocked', 'angry'].includes(mood) ? 0.077 : 0.062);
+  return (/^(lab[3467]|guest3|dark4)$/.test(id) ? 0.9 : 0) + 0.4 + text.length * (['panicked', 'shocked', 'angry'].includes(mood) ? 0.077 : 0.062);
 };
 
 // The ones that can't wait: she drops whatever she's saying. Everything else

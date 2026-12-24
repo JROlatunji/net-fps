@@ -15,19 +15,22 @@ import * as THREE from 'three';
 import { pixelTexture } from './ps1.js';
 import { merge, worldBox } from './scenery.js';
 import { CastFigure, castModel } from './cast.js';
+import { Maze } from './maze.js';
 import { Office } from './office.js';
 import { DRESSED } from './horde.js';
 import { LINES, lineTime } from './grace.js';
 import { decorate } from './wedding.js';
 import {
   CAR, DECKS, DOOR, DOORS, EXIT, FRONT, GLASS, sideOf, HOLE, LABS, MEET, PASSAGE, PHONE, RAILS, ROCKET, RUBBLE, SEA, STAIRS,
-  TERRACE, UP, WARD, WINDOW, PIT, DROP_AT,
+  TERRACE, UP, WARD, WINDOW, PIT, DROP_AT, DZ, SHUTTERS, SNAKE, hallOf, inFrom,
 } from './level2.js';
 
 export const LAB_AIR = [0x28323f, 14, 210]; // the storm: [colour, near, far]
 export const LAB_SKY = { moon: 0.75, sky: 1.35 };
 const WARD_AIR = [0x12181a, 4, 34]; // and inside: close
 const PIT_AIR = [0x1c0708, 5, 36]; // and under it
+const MAZE_AIR = [0x020304, 1.5, 15]; // and in the maze
+const _ahead = new THREE.Vector3();
 const WARD_SKY = { moon: 0.1, sky: 0.8 };
 const MAX_GUESTS = 16;
 const DROPS = 900;
@@ -202,7 +205,7 @@ const QUENCH = {
 };
 const IDLE = ['despair', 'lonely', 'exhausted', 'sorry', 'despair', 'pleading']; // nobody's doing anything to him
 const HEARS = { lab1: 'lonely', lab3: 'lonely', lab4: 'pleading', lab6: 'betrayed', lab7: 'despair', lab10: 'laughing', guest3: 'betrayed', guest4: 'pleading', mag1: 'sinister' }; // the others talking about him
-const TAKES = { right: 'ecstatic', wrong: 'betrayed', floor: 'laughing', press: 'pleading', down: 'laughing', wipe: 'ecstatic', turn: 'sinister', labdoor: 'dreaming', sealed: 'dreaming' };
+const TAKES = { right: 'ecstatic', wrong: 'betrayed', floor: 'laughing', press: 'pleading', down: 'laughing', wipe: 'ecstatic', turn: 'sinister', wave: 'laughing', labdoor: 'dreaming', sealed: 'dreaming' };
 const _bone = new THREE.Matrix4();
 const _bind = new THREE.Matrix4();
 const _big = new THREE.Vector3();
@@ -238,7 +241,7 @@ export class Lab {
     this.buildFire();
     this.buildSteam();
     this.buildCrying();
-    this.hall = new Office(this);
+    this.halls = [new Office(this), new Maze(this)];
     this.buildRain();
     this.buildLights();
   }
@@ -906,7 +909,7 @@ export class Lab {
 
   // The same seven lights do the inside, once you're in it
   // zone: 0 outside, 1 in an airlock, 2 the hall
-  relight(zone) {
+  relight(zone, dz = 0) {
     this.zone = zone;
     const indoors = (this.indoors = zone > 0);
     const set = (l, [color, power, far, x, y, z]) => {
@@ -933,6 +936,7 @@ export class Lab {
       DOORS.forEach((c, s) => (inside[1 + s * 3] = [0xe6f6ea, 13, 9, c, UP + 2.75, -41.4]));
       inside[6] = [0xffa62a, 12, 8, DOORS[0], UP + 2.6, -44.6];
     }
+    if (zone === 3) for (const o of inside) o[5] += dz;
     this.lights.forEach((l, n) => set(l, (indoors ? inside : this.outside)[n]));
   }
   // The office's lamps: never steady, and worse the longer you're in there. Once a door's open the seventh is the
@@ -947,18 +951,45 @@ export class Lab {
     });
     const last = this.lights[6];
     if (this.zone === 2) {
-      const open = q && (q.o || q.t >= 2 || q.op?.some(Boolean));
-      const color = !open ? 0xff9ab0 : q.o ? 0x9dffb0 : q.t === 3 ? 0xff3020 : 0xffe2b8;
+      const open = q && (q.r || q.o || q.t >= 2 || q.op?.some(Boolean));
+      const color = !open ? 0xff9ab0 : q.r ? 0xffc890 : q.o ? 0x9dffb0 : q.t === 3 ? 0xff3020 : 0xffe2b8;
       last.position.set(GLASS, UP + 2.7, open ? DROP_AT.z : -62);
       last.color.set(color);
       last.distance = open ? 13 : 17;
-      last.intensity = !open ? last.intensity : q.t === 4 && !q.o ? 9 + 7 * Math.sin(time * 9) * Math.sin(time * 3.1) : q.t === 3 ? (time % 0.5 < 0.25 ? 34 : 8) : 24;
+      last.intensity = !open ? last.intensity : q.r ? 12 + 5 * Math.sin(time * 13) * Math.sin(time * 2.1) : q.t === 4 && !q.o ? 9 + 7 * Math.sin(time * 9) * Math.sin(time * 3.1) : q.t === 3 ? (time % 0.5 < 0.25 ? 34 : 8) : 24;
     }
   }
+  // The second room: he's turned them all off. So: your torch, your side's torches, the bulb over whichever buttons are
+  // nearest, and the airlock at the end, once your door's open
+  lightMaze(q, time, eye) {
+    const L = this.lights;
+    const put = (l, color, power, far, x, y, z) => {
+      l.color.set(color);
+      l.intensity = power;
+      l.distance = far;
+      l.position.set(x, y, z);
+    };
+    const ahead = this.game.camera.getWorldDirection(_ahead);
+    const shake = 0.92 + 0.08 * Math.sin(time * 21) * Math.sin(time * 6.1);
+    // (a torch: a pool of light a bit in front of you)
+    put(L[0], 0xfff0d2, 5 * shake, 10, eye.x + ahead.x * 1.4, eye.y - 0.1, eye.z + ahead.z * 1.4);
+    put(L[1], 0xffe0b0, 1.5, 5, eye.x, eye.y + 0.3, eye.z);
+    const mates = [...this.game.remote.values()].filter((a) => a.group ?? a.pos).map((a) => (a.group?.position ?? a.pos)).filter((p) => p.z < MEET.z0 && sideOf(p.x) === sideOf(eye.x));
+    mates.sort((a, b) => a.distanceToSquared(eye) - b.distanceToSquared(eye));
+    [2, 3].forEach((n, k) => (mates[k] ? put(L[n], 0xffe6c0, 7, 7, mates[k].x, UP + 1.5, mates[k].z) : (L[n].intensity = 0)));
+    const bulbs = this.halls[1].bulbs.filter((o) => o.s === (eye.x < GLASS ? 0 : 1)).sort((a, b) => a.at.distanceToSquared(eye) - b.at.distanceToSquared(eye));
+    [4, 5].forEach((n, k) => put(L[n], 0xff9a5a, 7 * bulbs[k].on, 6, ...bulbs[k].at.toArray()));
+    const open = q && (q.o || q.t >= 2 || q.op[eye.x < GLASS ? 0 : 1]);
+    const color = !open ? 0x2a8a4a : q.o ? 0x9dffb0 : q.t === 3 ? 0xff3020 : 0xffe2b8;
+    const power = !open ? 5 : q.t === 4 && !q.o ? 9 + 7 * Math.sin(time * 9) * Math.sin(time * 3.1) : q.t === 3 ? (time % 0.5 < 0.25 ? 34 : 8) : 24;
+    put(L[6], color, power, open ? 13 : 6, open ? GLASS : DOORS[eye.x < GLASS ? 0 : 1], UP + 2.7, open ? DROP_AT.z + DZ : WARD.z0 + DZ + 0.8);
+  }
   air() {
+    if (this.zone === 4) return MAZE_AIR;
     return this.zone === 3 ? PIT_AIR : this.indoors ? WARD_AIR : LAB_AIR;
   }
   skyLight() {
+    if (this.zone === 4) return [0, 0.16];
     return this.indoors ? [WARD_SKY.moon, WARD_SKY.sky] : [LAB_SKY.moon + 2.2 * this.bolt, LAB_SKY.sky + 2.2 * this.bolt];
   }
 
@@ -1006,23 +1037,40 @@ export class Lab {
     wall(DOORS[0] + half, DOORS[1] - half, W.z1, W.z1 + 0.1);
     wall(DOORS[1] + half, B[1], W.z1, W.z1 + 0.1);
     for (const [a, b] of [[LABS.x0, A[0]], [B[1], LABS.x1]]) wall(a, b, W.z0 - 0.3, W.z1);
-    let x = A[0];
-    for (const c of DOORS) {
-      wall(x, c - EXIT / 2, W.z0 - 0.3, W.z0);
-      this.box('slab', c - EXIT / 2, c + EXIT / 2, y0 + DOOR.h, y1, W.z0 - 0.3, W.z0, 3);
-      for (const e of [c - EXIT / 2 - 0.12, c + EXIT / 2]) this.box('rust', e, e + 0.12, y0, y0 + DOOR.h + 0.12, W.z0 - 0.34, W.z0 + 0.05, 1);
-      this.box('rust', c - EXIT / 2 - 0.12, c + EXIT / 2 + 0.12, y0 + DOOR.h, y0 + DOOR.h + 0.12, W.z0 - 0.34, W.z0 + 0.05, 1);
-      x = c + EXIT / 2;
+    // a wall across, with a way through for each side: out of each room, and into the second
+    const across = (z0, z1) => {
+      let x = A[0];
+      for (const c of DOORS) {
+        wall(x, c - EXIT / 2, z0, z1);
+        this.box('slab', c - EXIT / 2, c + EXIT / 2, y0 + DOOR.h, y1, z0, z1, 3);
+        for (const e of [c - EXIT / 2 - 0.12, c + EXIT / 2]) this.box('rust', e, e + 0.12, y0, y0 + DOOR.h + 0.12, z0 - 0.04, z1 + 0.05, 1);
+        this.box('rust', c - EXIT / 2 - 0.12, c + EXIT / 2 + 0.12, y0 + DOOR.h, y0 + DOOR.h + 0.12, z0 - 0.04, z1 + 0.05, 1);
+        x = c + EXIT / 2;
+      }
+      wall(x, B[1], z0, z1);
+    };
+    across(W.z0 - 0.3, W.z0);
+    across(W.z0 - 0.3 + DZ, W.z0 + DZ);
+    across(MEET.z0 - 0.3, MEET.z0);
+    // the second room's shell: the rest of it's js/maze.js
+    for (const [a, b] of [[LABS.x0, A[0]], [B[1], LABS.x1]]) wall(a, b, W.z0 - 0.3 + DZ, W.z1 + DZ);
+    this.box('wardfloor', A[0], B[1], y0 - 0.02, y0, W.z0 - 0.3 + DZ, W.z0 + DZ, 2.4);
+    this.box('wardfloor', A[0], B[1], y0 - 0.02, y0, MEET.z0 - 0.3, MEET.z0, 2.4);
+    this.box('slab', A[0], B[1], y1, y1 + 0.1, W.z0 - 0.3 + DZ, MEET.z0, 3);
+    // where you meet, at the end of each: an airlock. The last one has a sealed door (the chemistry lab's, one day) with
+    // green light round it
+    for (const dz of [0, DZ]) {
+      const z = MEET.z0 + dz;
+      if (dz) this.box('slab', MEET.x0, MEET.x1, y1, y1 + 0.1, z, W.z0 - 0.3 + dz, 3);
+      wall(MEET.x0 - 0.1, MEET.x0, z, W.z0 - 0.3 + dz);
+      wall(MEET.x1, MEET.x1 + 0.1, z, W.z0 - 0.3 + dz);
     }
-    wall(x, B[1], W.z0 - 0.3, W.z0);
-    // where you meet: a small lobby, and a sealed door (the chemistry lab's, one day) with green light round it
-    wall(MEET.x0 - 0.1, MEET.x0, MEET.z0, W.z0 - 0.3);
-    wall(MEET.x1, MEET.x1 + 0.1, MEET.z0, W.z0 - 0.3);
-    wall(MEET.x0, MEET.x1, MEET.z0 - 0.1, MEET.z0);
-    this.block(GLASS - 1.75, GLASS + 1.75, y0, y0 + 3.25, MEET.z0, MEET.z0 + 0.05, '#8fe05a', false);
-    this.box('steel', GLASS - 1.6, GLASS + 1.6, y0, y0 + 3.1, MEET.z0, MEET.z0 + 0.14, 1.3);
-    for (let k = 0; k < 4; k++) this.box('rust', GLASS - 1.6, GLASS + 1.6, y0 + 0.35 + k * 0.78, y0 + 0.5 + k * 0.78, MEET.z0 + 0.12, MEET.z0 + 0.2, 1);
-    this.paint(new THREE.TorusGeometry(0.42, 0.07, 5, 12).translate(GLASS, y0 + 1.45, MEET.z0 + 0.28), '#7a2f22');
+    const end = MEET.z0 + DZ;
+    wall(MEET.x0, MEET.x1, end - 0.1, end);
+    this.block(GLASS - 1.75, GLASS + 1.75, y0, y0 + 3.25, end, end + 0.05, '#8fe05a', false);
+    this.box('steel', GLASS - 1.6, GLASS + 1.6, y0, y0 + 3.1, end, end + 0.14, 1.3);
+    for (let k = 0; k < 4; k++) this.box('rust', GLASS - 1.6, GLASS + 1.6, y0 + 0.35 + k * 0.78, y0 + 0.5 + k * 0.78, end + 0.12, end + 0.2, 1);
+    this.paint(new THREE.TorusGeometry(0.42, 0.07, 5, 12).translate(GLASS, y0 + 1.45, end + 0.28), '#7a2f22');
 
     for (const s of [0, 1]) {
       const out = W.x[s][s];
@@ -1066,7 +1114,10 @@ export class Lab {
     DOORS.forEach((c, s) => {
       for (const e of [-1, 1]) leaf(['labA', 'labB'][s], c + (e * DOOR.w) / 4, FRONT - DOOR.deep - 0.08, DOOR.w / 2, DOOR.h, e);
       for (const e of [-1, 1]) leaf('lockIn', c + (e * PASSAGE.w) / 4, WARD.z1 + 0.08, PASSAGE.w / 2, DOOR.h, e);
-      for (const e of [-1, 1]) leaf(['outA', 'outB'][s], c + (e * EXIT) / 4, WARD.z0 - 0.15, EXIT / 2, DOOR.h, e);
+      for (const [gate, z] of [[['outA', 'outB'][s], WARD.z0], [['outC', 'outD'][s], WARD.z0 + DZ], ['lockB', MEET.z0]]) for (const e of [-1, 1]) leaf(gate, c + (e * EXIT) / 4, z - 0.15, EXIT / 2, DOOR.h, e);
+      // (the shutter at the end of each corridor)
+      const [u0, u1] = [inFrom(s, 0), inFrom(s, SNAKE.gap)];
+      leaf(SHUTTERS[s], (u0 + u1) / 2, SNAKE.z + DZ + SNAKE.thick / 2, SNAKE.gap, SNAKE.ceiling, s ? -1 : 1);
     });
   }
 
@@ -1121,9 +1172,14 @@ export class Lab {
       tv(WARD.x[s][s] + (s ? -0.25 : 0.25), UP + 2.35, -59.2, s ? -E : E, 1.5, 1, 0.1);
       tv(DOORS[s] + (s ? 2.9 : -2.9), UP + 2.6, WARD.z1 - 0.25, Math.PI, 1.5, 1, 0.12);
     }
-    // where you meet again
-    tv(GLASS - 3.4, UP + 2, MEET.z0 + 0.25, 0, 1.8);
-    tv(GLASS + 3.4, UP + 2, MEET.z0 + 0.25, 0, 1.8, 1);
+    // in the airlock at the end of each room; and in the dark, over the way out, and one in the room with the buttons
+    tv(GLASS, UP + 2.05, MEET.z0 + 0.25, 0, 1.3);
+    tv(GLASS - 3.4, UP + 2, MEET.z0 + DZ + 0.25, 0, 1.8);
+    tv(GLASS + 3.4, UP + 2, MEET.z0 + DZ + 0.25, 0, 1.8, 1);
+    for (const s of [0, 1]) {
+      tv(DOORS[s], UP + 3.05, WARD.z0 + DZ + 0.3, 0, 1.25, 0, 0.12);
+      tv(WARD.x[s][s] + (s ? -0.25 : 0.25), UP + 1.9, -72.6 + DZ, s ? -E : E, 1.5, 1, 0.08);
+    }
     // (the ones on the inner doors go up out of the way with them)
     this.lockTvs = this.root.children.filter((o) => o.userData.lock);
 
@@ -1149,7 +1205,7 @@ export class Lab {
   // How he takes it: what he's saying, or what you've just done to one of his guests
   react(e, time) {
     const line = e.k === 'say' ? LINES[e.id] : null;
-    this.hall.event(e);
+    for (const o of this.halls) o.event(e);
     const name = line ? (line[0] === 'Dr Quench' ? line[2] : HEARS[e.id]) : TAKES[e.k];
     if (!name) return;
     this.mood = { name, till: time + (line ? lineTime(e.id) + 0.6 : 2.6) };
@@ -1273,16 +1329,19 @@ export class Lab {
     const cam = this.game.camera;
     const eye = cam.position;
     // in or out: the same lights, the other air
-    const zone = eye.z < WARD.z1 ? (eye.y < UP - 1.5 ? 3 : 2) : eye.z < FRONT - DOOR.deep - 0.3 && eye.y > 0 ? 1 : 0;
-    if (zone !== (this.zone ?? 0)) this.relight(zone);
+    const zone = eye.z < WARD.z1 ? (eye.y < UP - 1.5 ? 3 : eye.z < MEET.z0 - 0.15 ? 4 : 2) : eye.z < FRONT - DOOR.deep - 0.3 && eye.y > 0 ? 1 : 0;
+    if (zone !== (this.zone ?? 0)) this.relight(zone, hallOf(d.q).dz);
+    this.game.gloom = zone === 4;
     const indoors = zone > 0;
     for (const o of this.slides) {
       o.k = Math.max(0, Math.min(1, o.k + (gateOn(o.gate) ? -dt : dt) * 1.8));
       o.g.position.x = o.from + (o.to - o.from) * o.k * o.k * (3 - 2 * o.k);
     }
-    this.sea.visible = this.surf.visible = zone !== 3;
+    this.sea.visible = this.surf.visible = zone < 3;
     this.updateFits(d.q);
-    this.hall.update(d.q, time, dt, zone);
+    this.game.captives = null;
+    const room = d.q?.r ?? 0;
+    this.halls.forEach((o, n) => o.update(room === n ? d.q : null, time, dt, zone, n ? zone > 1 && (room === 1 || d.q?.o) && eye.z < WARD.z0 + 1 : zone >= 1 && d.q !== undefined && eye.z > MEET.z0 - 15));
     this.party?.(d.q, time, zone);
     // him, and the airlocks
     const talks = this.game.hud?.speaker === 'Dr Quench';
@@ -1349,7 +1408,8 @@ export class Lab {
       this.lights[6].position.set(near + 1.1 * Math.sin(time * 5), UP + 2.6, -44.4 + 0.6 * Math.cos(time * 5));
       this.lights[6].intensity = 7 + 7 * Math.sin(time * 5);
     } else if (indoors) {
-      this.lightHall(d.q, time, eye);
+      if (zone === 4) this.lightMaze(d.q, time, eye);
+      else this.lightHall(d.q, time, eye);
     } else this.fireLight.intensity = 46 + 12 * Math.sin(time * 9.3) * Math.sin(time * 4.1) + 7 * Math.sin(time * 21);
     if (!indoors) this.dying.intensity = Math.sin(time * 0.7) > 0.55 && Math.sin(time * 31) + Math.sin(time * 17) > 0.2 ? 4 : 17;
     this.smoke.forEach((s, n) => {

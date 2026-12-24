@@ -497,8 +497,45 @@ export function saucedSkin(map, id) {
 // ---------- The icons over people's heads ----------
 // In 16 pixels a side, a letter a colour. A tomato if you're Sauced; a sparkle
 // if you're clean, once the boss fight's on (the Groom, Dec 22).
-const INK = { k: '#1c1420', r: '#e0321c', d: '#a81a10', o: '#ff7a55', w: '#ffffff', g: '#3f9b35', l: '#7ed058', b: '#5fd0ff', c: '#c9f2ff' };
+const INK = { k: '#1c1420', r: '#e0321c', d: '#a81a10', o: '#ff7a55', w: '#ffffff', g: '#3f9b35', l: '#7ed058', b: '#5fd0ff', c: '#c9f2ff', s: '#eab78f', n: '#5a3420', p: '#ff7fb0', y: '#ffcf4a', u: '#3a4470' };
 const ICONS = {
+  // whose side you're on, in level 2 (a pair off the top of a cake: nothing on their heads that's also a costume)
+  groom: [
+    '......kkkk......',
+    '....kknnnnkk....',
+    '...knnnnnnnnk...',
+    '...knssssssnk...',
+    '...kskssssksk...',
+    '....kssssssk....',
+    '....ksskkssk....',
+    '..kkkksssskkkk..',
+    '.kuuuwwkkwwuuuk.',
+    'kuuuuwrkkrwuuuuk',
+    'kuukuuwrrwuukuuk',
+    'kuukuruwwuuukuuk',
+    'ksskuuuwwuuukssk',
+    '.kkkuuuuuuuukkk.',
+    '...kuuukkuuuk...',
+    '...kkkkkkkkkk...',
+  ],
+  bride: [
+    '....y.y..y.y....',
+    '....yyyyyyyy....',
+    '...knnnnnnnnk...',
+    '..knnssssssnnk..',
+    '..knkskssksknk..',
+    '..knnssssssnnk..',
+    '..knnsskkssnnk..',
+    '..knkksssskknk..',
+    '..kkwwwsswwwkk..',
+    '..kswwwwwwwwsk..',
+    '..kskwwppwwksk..',
+    '...kswpprppwsk..',
+    '...kwwppppwwk...',
+    '..kwwwwllwwwwk..',
+    '.kwwwwwwwwwwwwk.',
+    '.kkkkkkkkkkkkkk.',
+  ],
   tomato: [
     '.......kk.......',
     '...kkkkggkkkk...',
