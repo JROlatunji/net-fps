@@ -1262,21 +1262,9 @@ export class Lab {
       this.root.add(g);
       return g;
     };
-    const post = (x, y0, y1, z) => {
-      const m = this.add(new THREE.CylinderGeometry(0.06, 0.08, y1 - y0, 5), iron, x, (y0 + y1) / 2, z);
-      return m;
-    };
     const E = Math.PI / 2;
     const F = FRONT;
-    // the train: where the adverts were
-    tv(0, 1.66, CAR.z1 - 0.3, Math.PI, 1.0);
-    tv(-8.65, 1.8, 2, E, 0.8, 1);
-    tv(8.65, 1.8, 2, -E, 0.8);
-    // up the walkway, on posts, turned to you as you come; and on the front of the lab
-    for (const [x, z, turn, y] of [[-2.7, -13, 0.55, 0], [3.2, -17.4, -0.6, 0], [9.7, -23.9, -0.75, 0], [-3.0, -30.3, 0.4, UP]]) {
-      post(x, y - 0.2, y + 2.3, z);
-      tv(x, y + 2.2, z + 0.12, turn, 1.1, x === 3.2 ? 1 : 0, 0.12);
-    }
+    // on the front of the lab (and none before it: the Groom wants them on the building only)
     tv(9.35, UP + 3.1, F + 0.2, 0, 1.5, 0, 0.14);
     tv(19.6, UP + 2.6, F + 0.2, 0, 2.1, 0, 0.12);
     tv(23.4, UP + 5.8, F + 0.2, 0, 3.2, 0, 0.18);
