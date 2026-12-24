@@ -46,6 +46,8 @@ host runs, with one player.
 - Dec 24: fixed a stuck room: a guest knocked through a shut door could never be killed (`stepHall`); stragglers are fetched into the steriliser, and a grid nobody fires goes off by itself.
 - Dec 24: banners and signs on the lab's front use ordinary materials, NOT `game.lambert` (its PS1 bending wrecked them: the Groom, "bugged and warped"); the institute's name is a big sign on the roof. Both have to stay easy to see from the walkway.
 - Dec 24: **the steriliser goes in turns** (the Groom chose it): fight, quiet, one team's turn with the other safe, then swap; three rounds (`stepTrap` in `js/ward.js`). **Never put fighting and a trick at the same time in the later rooms either.**
+- Dec 24: **only plain Interns in Quarantine, and outside; costumes only in the last room** (the Groom). The ones in costume (`DRESSED` in js/horde.js, `COSTUMES` in js/level2.js) are what the grid's for; the Breakthrough isn't used. `hall2`, `turn2`, `ward9` rewritten, drafts.
+- Dec 24: the ones in costume can be killed by hand, but have a lot more health (`tough`); that counts for the right one too. **The Interns are Jamal's old interns** (`lab9`, the Groom's idea, words near his). `lock1` and `ward7` rewritten to fit, drafts.
 - NEXT (the Groom): get Quarantine right, then the rest, room by room: `docs/level-2.md`. Space is Level 3. (Building a new cake on Canal Street is dropped: they go and get this one back.)
 - [ ] Milestone 3: host + 15 players, horde in snapshots, 16-browser test.
 - [ ] Then: confirm order (phone controls, selfies/classes, other levels).

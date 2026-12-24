@@ -96,17 +96,18 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   lab7: ['Jamal', 'No.'],
   lab8: ['Dr Quench', 'I kept checking the post, but my invitation never came. So I’m getting married today as well.', 'despair'],
   // the way in: two airlocks, and he'll only let you through if the sides are even (the Groom, Dec 24)
-  lock1: ['Dr Quench', 'Those were my ushers. You’d better come in. Half of you through each door, like a proper wedding.', 'sorry'], // the Interns outside are dead; the doors open once he's said it
+  lab9: ['Dr Quench', 'Remember your interns, Jamal? They remember you. I’ve changed them for the better.', 'sinister'], // and that's when they come for you
+  lock1: ['Dr Quench', 'You’d better come in. Half of you through each door, like a proper wedding.', 'sorry'], // the Interns outside are dead; the doors open once he's said it
   lock2: ['Dr Quench', 'No, the sides aren’t even. Somebody has to swap over. Please, I did a seating plan.', 'pleading'], // you're all in, and they're not
   lock3: ['Dr Quench', 'It’s still not even. The doors won’t shut till it is. I can wait. I’m used to waiting.', 'exhausted'], // and again
   lock4: ['Dr Quench', 'There’s still somebody outside. I know what that’s like. Let them come in.', 'sorry'], // some of you are in, and not the rest
   // the front doors shut behind you, both sides even
-  ward7: ['Dr Quench', 'Go on in, then. Everybody’s here. I had to make them all myself.', 'ecstatic'], // and the inner doors open
+  ward7: ['Dr Quench', 'Go on in, then. It’s only the interns in there. Nobody else came.', 'lonely'], // and the inner doors open
   hall1: ['Dr Quench', 'This is the reception. I did all the tables myself. Please don’t break anything.', 'pleading'], // the way through opens
-  hall2: ['Dr Quench', 'Not those ones, Jamal. Please. Those ones are my best friends.', 'despair'], // and the last
+  hall2: ['Dr Quench', 'My best friends are in here, Jamal. They got dressed up specially. Please don’t hurt them.', 'despair'], // and the last
   turn1: ['Grace', 'You’re safe for now! Your screen shows which one they need. Shout what it’s wearing, then hit the button!', 'determined'], // the trick: only the side that's shouting hears this,
-  turn2: ['Grace', 'You can’t hurt the big ones! Lead the one they shout onto the yellow grid!', 'determined'], // and only the side whose turn it is hears this
-  ward9: ['Grace', 'You can’t hurt the big one! Lead it onto the yellow grid!', 'determined'], // (both, if there's nobody on the other side)
+  turn2: ['Grace', 'The ones in costume are a lot tougher! Lead the one they shout onto the yellow grid!', 'determined'], // and only the side whose turn it is hears this
+  ward9: ['Grace', 'The one in costume’s a lot tougher! Lead it onto the yellow grid!', 'determined'], // (both, if there's nobody on the other side)
   zap1: ['Grace', 'That’s the one! Hit the button!', 'panicked'], // (only the side with the button hears it)
 zap2: ['Grace', 'Hit the button when it’s on their grid!', 'determined'], // (they keep getting it there, and nobody does)
   // Canal St
@@ -151,9 +152,9 @@ zap2: ['Grace', 'Hit the button when it’s on their grid!', 'determined'], // (
   hordeRun: ['Grace', 'There’s a horde heading your way! Get to the red door!', 'panicked'],
 };
 
-// Which big one your side's after, by what it's wearing (level2.js HATS): when there's nobody real over there
+// Which one your side's after, by what it's wearing (level2.js COSTUMES): when there's nobody real over there
 // to shout it, or nobody has. Only that side hears it.
-for (const [k, what] of [[1, 'top hat'], [2, 'veil'], [4, 'flowers'], [8, 'party hat']]) LINES['fit' + k] = ['Grace', `You need the one with the ${what}!`, 'determined'];
+for (const [k, what] of [[1, 'top hat'], [2, 'veil'], [4, 'flowers'], [8, 'party hat'], [16, 'bow tie'], [32, 'balloons']]) LINES['fit' + k] = ['Grace', `You need the one with the ${what}!`, 'determined'];
 
 // About how long she takes over a line (s): her high-stress voice is slower
 export const lineTime = (id) => {

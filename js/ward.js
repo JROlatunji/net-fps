@@ -7,26 +7,25 @@
 // Then the steriliser, three rounds of it. Each is a fight, then quiet, then each team's
 // turn, so nobody ever has to fight and think at once, and only one thing's being
 // shouted (the Groom: "hard to coordinate because as we're trying to do something,
-// we're all being attacked"). In a team's turn big ones that nothing hurts (horde.js
-// BIG) come in on their side only, each in a different hat. A screen on the OTHER
+// we're all being attacked"). In a team's turn a few Interns in costume, that take
+// a lot of killing (horde.js DRESSED), come in on their side only, no two dressed the same. A screen on the OTHER
 // side, where it's safe, shows which one they need: that team shouts it, they lead it
-// onto the grid in their floor, and the shouters hit the button that fries it. Frying
-// the wrong one only wastes the grid for a bit.
+// onto the grid in their floor, and the shouters hit the button that fries it. The
+// wrong ones stay dead, however you do it; and beating the right one to death counts too.
 //
 // The state, w.dir.q (in pairs: team 0's, team 1's):
 //   room       0 the ceremony, 1 the reception, 2 the steriliser
 //   pool       how many are still to come in this room, both sides between them; left: and with those in there
 //   asleep     they've not turned on you yet, on that side
 //   phase      in the steriliser, 'fight' or 'turn'; turn: whose; quiet: s into it before they come in
-//   burst      big ones that side's rid of, of QUARANTINE.bursts
+//   burst      ones in costume that side's rid of, of QUARANTINE.bursts
 //   bigs       theirs now: [{ id, fit }]; want: the fit they need (0: none yet)
-//   lost       wrong ones fried, to come back: [{ fit, t }]
 //   charge     their grid, 0 to 1: fires at 1. hum: s left of it about to go off
-//   on         s the one they need has been on their grid; any: whether any big one is
+//   on         s the one they need has been on their grid; any: whether any of them is
 //   calm       Dr Quench is still talking, and the inner doors are shut
 
-import { BUTTONS, DANCERS, DOORS, FRONT, GLASS, GRID, GRIDS, HALLS, HALL_CAGES, HALL_DOOR, HATS, LOCK, QUARANTINE as Q, SEATS, UP, WARD, hallOf, inFrom, inWard, onGrid, sideOf, wardSpot } from './level2.js';
-import { BIG, INTERN, damageHotdog, spawnHotdog } from './horde.js';
+import { BUTTONS, DANCERS, DOORS, FRONT, GLASS, GRID, GRIDS, HALLS, HALL_CAGES, HALL_DOOR, COSTUMES, LOCK, QUARANTINE as Q, SEATS, UP, WARD, hallOf, inFrom, inWard, onGrid, sideOf, wardSpot } from './level2.js';
+import { DRESSED, INTERN, damageHotdog, spawnHotdog } from './horde.js';
 
 // --- Getting in (director.js STAGE_STEP.lab) ---
 // Two front doors, an airlock behind each. They're open once he's finished with
@@ -43,7 +42,7 @@ export function sortTeams(w, d, dt, { once, say, talking }) {
   d.lock = [...count, all.length];
   if (d.loose) d.looseT = (d.looseT ?? 0) + dt;
   // (shut till Dr Quench has said all he's got to say, the Interns are dead, and he's asked you in)
-  if (!d.unlocked && d.told.has('lab8') && !d.asked && !talking(w) && d.loose && (!w.horde.alive || d.looseT > LOCK.clear)) {
+  if (!d.unlocked && d.told.has('lab9') && !d.asked && !talking(w) && d.loose && (!w.horde.alive || d.looseT > LOCK.clear)) {
     d.asked = true;
     once(w, 'lock1');
   } else if (!d.unlocked && d.asked && !talking(w)) {
@@ -110,7 +109,7 @@ export function enterWard(w, d, restart) {
   const room = was?.room ?? d.hall ?? 0;
   d.q = {
     room, pool: 0, left: 0, back: was?.left ?? 0, asleep: [false, false], set: false, t: 0,
-    burst: was ? [...was.burst] : [0, 0], bigs: [[], []], want: [0, 0], lost: [[], []], charge: [1, 1], hum: [0, 0], on: [0, 0], any: [false, false], since: [0, 0],
+    burst: was ? [...was.burst] : [0, 0], dressed: [[], []], want: [0, 0], charge: [1, 1], hum: [0, 0], on: [0, 0], any: [false, false], since: [0, 0],
     wave: [0, 1].map(() => ({ t: 0, n: 0 })), phase: 'fight', turn: 0, quiet: 0, round: -1, taught: new Set(was?.taught ?? []), calm: !room && !d.told.has('ward7'), restart: restart || room > 0, over: false,
   };
 }
@@ -121,7 +120,7 @@ const slotOf = (h, id) => {
   for (let i = 0; id && i < h.used; i++) if (h.on[i] && h.id[i] === id) return i;
   return -1;
 };
-const wanted = (q, s) => q.bigs[s].find((o) => o.fit === q.want[s])?.id ?? 0;
+const wanted = (q, s) => q.dressed[s].find((o) => o.fit === q.want[s])?.id ?? 0;
 
 // They leave you alone: all of them while he talks, and in a room, till they notice
 export const wardCalm = (q) => (q ? (x, z) => (q.asleep[sideOf(x)] || q.calm) && hallOf(z) === q.room && (q.room ? true : 'still') : false);
@@ -281,7 +280,7 @@ function stepTrap(w, d, q, dt, team, after, { tell, call, talking }) {
     return;
   }
 
-  // the fight: a crowd of them, and no big ones
+  // the fight: a crowd of them, and none in costume
   if (q.phase === 'fight') {
     if (q.round !== round) {
       q.round = round;
@@ -295,7 +294,7 @@ function stepTrap(w, d, q, dt, team, after, { tell, call, talking }) {
     return;
   }
 
-  // somebody's turn: nothing after anyone but their big ones, and the other side's safe
+  // somebody's turn: nothing after anyone but the ones in costume, and the other side's safe
   {
     const s = q.turn;
     // (gone home: the other side's, or on with it)
@@ -316,31 +315,29 @@ function stepTrap(w, d, q, dt, team, after, { tell, call, talking }) {
     }
     const ready = q.quiet > Q.quiet && q.taught.has(s) && !talking(w);
 
-    // the big ones: a few at once, no two dressed the same, and one of them's the one they need
-    const big = (fit) => {
-      const i = spawnHotdog(h, BIG, cage(s, 2, w.rand), true, w.rand);
-      if (i >= 0) q.bigs[s].push({ id: h.id[i], fit });
+    // the ones in costume: a few at once, no two dressed the same, and one of them's the one they need
+    const send = (fit) => {
+      const i = spawnHotdog(h, DRESSED, cage(s, 2, w.rand), true, w.rand);
+      if (i < 0) return;
+      h.hp[i] = Q.tough(team[s].length);
+      q.dressed[s].push({ id: h.id[i], fit });
     };
-    q.bigs[s] = q.bigs[s].filter((o) => slotOf(h, o.id) >= 0);
+    q.dressed[s] = q.dressed[s].filter((o) => slotOf(h, o.id) >= 0);
     if (!q.want[s]) {
       if (ready) {
-        const hats = [...HATS].map((fit) => [w.rand(), fit]).sort((a, b) => a[0] - b[0]).map((o) => o[1]).slice(0, apart ? Q.bigs[q.burst[s]] : 1);
-        hats.forEach(big);
-        q.want[s] = hats[0];
-        q.lost[s] = [];
+        const outfits = [...COSTUMES].map((fit) => [w.rand(), fit]).sort((a, b) => a[0] - b[0]).map((o) => o[1]).slice(0, apart ? Q.dressed[q.burst[s]] : 1);
+        outfits.forEach(send);
+        q.want[s] = outfits[0];
         // (nobody real over there to shout it: Grace does, as soon as she's done explaining)
         q.since[s] = apart && !real[1 - s] ? Q.nag : 0;
-        w.events.push({ k: 'bigone', x: inFrom(s, 1.1), y: UP, z: GRIDS[s].z });
+        w.events.push({ k: 'dressedin', x: inFrom(s, 1.1), y: UP, z: GRIDS[s].z });
       }
-    } else {
-      for (const o of q.lost[s]) if ((o.t -= dt) <= 0) big(o.fit);
-      q.lost[s] = q.lost[s].filter((o) => o.t > 0);
-    }
+    } else if (!wanted(q, s)) return won(w, q, s); // (beaten to death: that counts. It's only the long way round)
     q.since[s] += dt;
     const b = slotOf(h, wanted(q, s));
     const there = b >= 0 && onGrid(s, h.x[b], h.z[b]);
     q.on[s] = there ? q.on[s] + dt : 0;
-    q.any[s] = q.bigs[s].some((o) => {
+    q.any[s] = q.dressed[s].some((o) => {
       const i = slotOf(h, o.id);
       return onGrid(s, h.x[i], h.z[i]);
     });
@@ -378,7 +375,7 @@ function at(p, s, r, look = false) {
   return d < r && (!look || d < 0.5 || (-Math.sin(p.m.yaw) * dx - Math.cos(p.m.yaw) * dz) / d > 0.5);
 }
 export const atButton = (m) => at({ m }, sideOf(m.x), 2.1, true);
-// It goes off: everything on it, and round any big one that was
+// It goes off: everything on it, and round any in costume that was
 function zap(w, q, s) {
   const h = w.horde;
   const g = GRIDS[s];
@@ -387,16 +384,16 @@ function zap(w, q, s) {
     const i = slotOf(h, o.id);
     return i >= 0 && onGrid(s, h.x[i], h.z[i], 0.3);
   };
-  const right = q.bigs[s].some((o) => o.fit === q.want[s] && got(o));
+  const right = q.dressed[s].some((o) => o.fit === q.want[s] && got(o));
   // (the right one: the others it came with go up too)
-  const pops = q.bigs[s].filter((o) => right || got(o)).map((o) => {
+  const pops = q.dressed[s].filter((o) => right || got(o)).map((o) => {
     const i = slotOf(h, o.id);
     return { ...o, i, x: h.x[i], z: h.z[i] };
   });
   for (let i = 0; i < h.used; i++) {
     if (!h.on[i] || sideOf(h.x[i]) !== s) continue;
-    const by = pops.find((o) => o.i === i) ?? (h.kind[i] === BIG ? null : pops.find((o) => Math.hypot(h.x[i] - o.x, h.z[i] - o.z) < Q.blast));
-    if (by || (h.kind[i] !== BIG && onGrid(s, h.x[i], h.z[i], 0.3))) damageHotdog(h, i, 1e6, by?.x ?? g.x, by?.z ?? g.z, 0, 3, w.events, null, 'zap', w.time);
+    const by = pops.find((o) => o.i === i) ?? (h.kind[i] === DRESSED ? null : pops.find((o) => Math.hypot(h.x[i] - o.x, h.z[i] - o.z) < Q.blast));
+    if (by || (h.kind[i] !== DRESSED && onGrid(s, h.x[i], h.z[i], 0.3))) damageHotdog(h, i, 1e6, by?.x ?? g.x, by?.z ?? g.z, 0, 3, w.events, null, 'zap', w.time);
   }
   // (your friends, sending you into the air)
   for (const p of w.players.values()) {
@@ -405,26 +402,37 @@ function zap(w, q, s) {
     p.c.kd = Math.max(p.c.kd, 1);
     w.hurt(p, 12, g.x, g.z, true);
   }
-  if (right) {
-    q.burst[s]++;
-    q.want[s] = 0;
-    q.bigs[s] = [];
-    q.charge[s] = 1;
-  } else for (const o of pops) q.lost[s].push({ fit: o.fit, t: Q.back });
-  for (const o of pops) w.events.push({ k: 'bigburst', x: o.x, y: UP, z: o.z, side: s, n: q.burst[s], ok: right ? 1 : 0 });
+  for (const o of pops) w.events.push({ k: 'fried', x: o.x, y: UP, z: o.z, side: s, n: q.burst[s], ok: right ? 1 : 0 });
+  if (right) won(w, q, s);
+}
+
+// The right one's dead: the ones it came with go too, and that's their turn done
+function won(w, q, s) {
+  const h = w.horde;
+  for (const o of q.dressed[s]) {
+    const i = slotOf(h, o.id);
+    if (i >= 0) damageHotdog(h, i, 1e6, h.x[i], h.z[i] + 1, 0, 0, w.events, null, 'door', w.time);
+  }
+  Object.assign(q.on, { [s]: 0 });
+  Object.assign(q.any, { [s]: false });
+  q.burst[s]++;
+  q.want[s] = 0;
+  q.dressed[s] = [];
+  q.charge[s] = 1;
+  w.events.push({ k: 'turnwon', x: GRIDS[s].x, y: UP, z: GRIDS[s].z, side: s, n: q.burst[s] });
 }
 
 // For everyone's screens. t: whose turn it is (-1: a fight); a: there's only one side; r: the room; l: how many are left in it; z: whether they've noticed; b: bursts; c: how
-// charged each grid is (2: going off); on: a big one's on it; w: who each side needs; f: [id, fit, …]; o: all over
+// charged each grid is (2: going off); on: one of them's on it; w: who each side needs; f: [id, fit, …]; o: all over
 export function packWard(q) {
   return {
     r: q.room, l: q.left, t: q.phase === 'turn' ? q.turn : -1, a: q.apart ? 0 : 1, z: q.asleep.map(Number), b: q.burst, c: q.charge.map((c, s) => (q.hum[s] > 0 ? 2 : Math.round(c * 20) / 20)),
-    on: q.any.map(Number), w: q.want, f: q.bigs.flat().flatMap((o) => [o.id, o.fit]), o: q.over ? 1 : 0,
+    on: q.any.map(Number), w: q.want, f: q.dressed.flat().flatMap((o) => [o.id, o.fit]), o: q.over ? 1 : 0,
   };
 }
 
 // --- What a sensible person would be doing, for bots (and scripts/clumsy.mjs) ---------------
-// On the way in: whichever side's short. Then: whoever the big one's after leads it over the
+// On the way in: whichever side's short. Then: whoever the one they need's after leads it over the
 // grid; one of the rest watches the button; everybody else fights.
 export function wardGoal(w, p, people) {
   const d = w.dir;
@@ -462,7 +470,7 @@ export function wardGoal(w, p, people) {
     return far ? far.slice(0, 3) : [inFrom(s, q.room ? 7 : 12.4) + ((n % 3) - 1) * 0.8, UP, H.z1 - (q.room ? 7 : 7.5) - (n % 2)];
   }
   const mates = [...w.players.values()].filter((o) => o.side === s && !o.c.down);
-  // the button: theirs is on our grid's far side. Whoever's least use leading (the big one's not after them)
+  // the button: theirs is on our grid's far side. Whoever's least use leading (it's not after them)
   const b = slotOf(h, wanted(q, s));
   const far = (o) => Math.hypot(o.m.x - h.x[b], o.m.z - h.z[b]);
   if (p.m.z > HALLS[2].z1 + 0.4) return [HALL_DOOR.x[s], UP, HALLS[2].z1 - 1.5];

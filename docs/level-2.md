@@ -32,7 +32,7 @@ What he's asked for or agreed to is stated plainly. **Everything marked 🔸 is 
 
 **What's happened.** The place has been wrecked from the inside, and it's full of monsters.
 
-**Who did it.** Dr Quench worked with Jamal. He found out about the wedding, waited for his invitation, and it never came. So he was left to plan one of his own. He had no guests, so he made some. He had no bride, so he made one of those too.
+**Who did it.** Dr Quench worked with Jamal. He found out about the wedding, waited for his invitation, and it never came. So he was left to plan one of his own. He had no guests, so he used the interns: Jamal's old ones, changed “for the better”. He had no bride, so he made one of those.
 
 **What he used.** The magnet is her wedding ring. The power supply is her heart.
 
@@ -51,12 +51,13 @@ He talks to you through the **speakerphones** on the walls, so his voice is thin
 | **Arrival** | You step off the train | “Jamal? Is that you? It’s Dr Quench. You probably don’t remember me.” |
 | | Once Grace has asked who that is | “You’re wearing a suit. It’s today, isn’t it? The wedding.” |
 | | Once she's asked if he was invited | “I kept checking the post, but my invitation never came. So I’m getting married today as well.” |
-| **The front doors open** | He's said all that, **and** the Interns outside are dead. They're shut till he's finished | “Those were my ushers. You’d better come in. Half of you through each door, like a proper wedding.” |
-| **1. Quarantine** | The front doors shut behind you, both sides even | “Go on in, then. Everybody’s here. I had to make them all myself.” |
+| | Last of all, and then the Interns come for you | “Remember your interns, Jamal? They remember you. I’ve changed them for the better.” |
+| **The front doors open** | He's said all that, **and** the Interns outside are dead. They're shut till he's finished | “You’d better come in. Half of you through each door, like a proper wedding.” |
+| **1. Quarantine** | The front doors shut behind you, both sides even | “Go on in, then. It’s only the interns in there. Nobody else came.” |
 | | The reception | “This is the reception. I did all the tables myself. Please don’t break anything.” |
-| | The steriliser | “Not those ones, Jamal. Please. Those ones are my best friends.” |
+| | The steriliser | “My best friends are in here, Jamal. They got dressed up specially. Please don’t hurt them.” |
 | **2. The chemistry lab** | Both teams walk in | “I’d already bought a suit, Jamal. I’d booked the day off. And then I didn’t have anywhere to go. So I had to plan my own wedding.” |
-| **3. The operating theatre** | The lamps come on | “I did it all by myself. The flowers, the music, who sits next to who. I sent out the invitations and nobody came. So I made some guests.” |
+| **3. The operating theatre** | The lamps come on | “I did it all by myself. The flowers, the music, who sits next to who. I sent out the invitations and nobody came. So I asked the interns.” |
 | **4. The high voltage lab** | Just before the lights go out | “I’ve been practising the first dance. In here, when everyone’s gone home. I count the steps out loud, so it feels like somebody’s with me.” |
 | **5. The reactor hall** | You see the bride | “You came. I saved you seats at the front. This is my bride. I had to make her as well.” |
 | **5. The first round** | He looks at you, and pulls the lever | “You’re not here for me, are you? You’re only here for the magnet.” |
@@ -116,23 +117,25 @@ Built. Three rooms, one after the other, with a glass wall down the middle all t
 
 **The reception** (`&cp=12`). They're on the dance floor, under a mirror ball. Kill the lot again. The number left is at the top of the screen, and both teams share it.
 
+**Only plain Interns, all the way** (the Groom, Dec 24): no other kind of enemy on this stage, and nobody in a hat till the last room. So a costume always means one thing: that one's for the grid.
+
 **The steriliser** (`&cp=13`): the trick, and the only room with one. **Three rounds, and in each you take turns, so nobody ever fights and thinks at once:**
 
 1. **Fight.** A crowd of Interns. No trick.
 2. **Quiet.** The last one dies and the lights go down on one side.
-3. **One team's turn.** Two or three **big ones** (Codex's Breakthrough) come in on their side, each in a different hat. Nothing you do hurts them. The other team's completely safe: their screen shows which one it is, they shout what it's wearing, the first team leads it onto the yellow grid in their floor, and the shouters hit the button. It bursts, and takes the others with it.
+3. **One team's turn.** Two to four **Interns in costume** come in on their side, no two alike: top hat, veil, flowers, party hat, bow tie or balloons. They take a lot of killing (18 times a plain one's health, and more the more of you there are). The other team's completely safe: their screen shows which one it is, they shout what it's wearing, the first team leads it onto the yellow grid in their floor, and the shouters hit the button. It bursts, and takes the others with it.
 4. **The other team's turn.**
 
 - The line at the top of the screen says whose turn it is and what your half of it is.
 - Easiest if the whole team stands behind the grid together, so they all walk across it.
-- Fry the wrong one and it only wastes the grid for 4 seconds; it's back 6 seconds later.
+- Fry the wrong one and it only wastes the grid for 4 seconds. The wrong ones stay dead. Beating the right one to death counts as well: it's just the slow way.
 - Nobody real on the other side? Grace says which one. Nobody at all? There's one at a time, and the grid goes off by itself.
 - Stand on the grid when it goes off and you're thrown in the air, and singed.
 - If you all go down you're back at the door of the room you were in, and whoever's dead stays dead.
 
 A turn's about 15 seconds, or 25 with one of you a side (measured with `scripts/test-people.mjs`).
 
-**How it got here.** First it was "shout who to kill" in the middle of the horde: "almost impossible", then dull. Then the steriliser with no hats. The Groom likes the hats, the shouting and the steriliser, but wants minutes of plain fighting before "the heavily mechanic cooperative stuff" (Dec 24). Then both teams did the trick at once, with Interns still coming: "hard to coordinate because as we're trying to do something, we're all being attacked". So: turns (his choice).
+**How it got here.** First it was "shout who to kill" in the middle of the horde: "almost impossible", then dull. Then the steriliser with no hats. The Groom likes the hats, the shouting and the steriliser, but wants minutes of plain fighting before "the heavily mechanic cooperative stuff" (Dec 24). Then both teams did the trick at once, with Interns still coming: "hard to coordinate because as we're trying to do something, we're all being attacked". So: turns (his choice). The big ones were Codex's Breakthrough till he said no other kind of enemy here; it's free for a later room.
 
 **The decorations** are in `js/wedding.js`. Dr Quench made them all himself out of what was in the lab: bedsheet banners on the front, his favourite picture of the two of them (**she looks human in it: that she's a zombie is a surprise**, so nothing before the reactor hall may show or say it), "BRIDE'S SIDE" and "GROOM'S SIDE" over the doors, pews made of lab benches with burners for candles, paper hearts, bows on office chairs and cages, dead flowers in beakers, and a table with an empty guest book and one present.
 
@@ -243,7 +246,7 @@ Then lift-off, Dr Quench's last line, black, and **the scorecard**. 🔸 It coul
 | | What it is | Built from |
 |---|---|---|
 | **The Intern** | What's left of a lab assistant. Six arms, and a head split open like a flower | Frank |
-| **Dressed Intern** | An Intern in something from the wedding. Only looks different | Frank, with a hat |
+| **Intern in costume** | Only in the steriliser. A bit slower and a lot tougher. The grid kills it at once | Frank, with a hat |
 | **The Breakthrough** | A swollen man with hands pushing out from inside his skin. Bursts | Sauerkraut Bomber |
 | **The Control Group** | Fifty lab rats fused into one running ball. Leaps on you | Wiener Dog |
 | **Peer Review** | Tall, still, covered in eyes. Takes anyone who's alone | Burnt Frank, but it's light that stops it, not looking at it |

@@ -290,7 +290,7 @@ const STILL = {
   massYellow: (w) => soaked(w, 2) && phased(MASS.CHASE, MASS.HUNGRY)(w),
   massThrow: (w) => pooled(w, 'acid') && !pooled(w, 'mustard'),
   massBack: (w) => Boolean(w.horde.mass?.back),
-  lock1: (w) => w.dir.stage === 'lab', lock2: odd, lock3: odd, lock4: (w) => (w.dir.lock?.[0] ?? 0) + (w.dir.lock?.[1] ?? 0) < (w.dir.lock?.[2] ?? 0), ward7: () => true, lab2: () => true, lab3: () => true, lab4: () => true, lab5: () => true, lab6: () => true, lab7: () => true, lab8: () => true,
+  lock1: (w) => w.dir.stage === 'lab', lock2: odd, lock3: odd, lock4: (w) => (w.dir.lock?.[0] ?? 0) + (w.dir.lock?.[1] ?? 0) < (w.dir.lock?.[2] ?? 0), ward7: () => true, lab2: () => true, lab3: () => true, lab4: () => true, lab5: () => true, lab6: () => true, lab7: () => true, lab8: () => true, lab9: () => true,
   space2: (w) => w.dir.go === undefined, space3: upTop, space4: upTop, space5: upTop, space6: (w) => w.dir.go === undefined, space7: (w) => w.dir.go === undefined,
   massRally: phased(MASS.BRAWL), massEyes: phased(MASS.BRAWL), massTrick: phased(MASS.BRAWL),
   massHungry: phased(MASS.HUNGRY), massLow: () => true, massAlone: () => true,
@@ -833,10 +833,10 @@ const STAGE_STEP = {
       for (const [x, z, y] of WANDER.slice(0, n)) spawnHotdog(w.horde, INTERN, { kind: 'walk', x, y, z, spread: 0.6 }, false, w.rand);
     }
     if (d.t > 1.5) tell(w, 'lab1');
-    if (d.t > 2) for (const id of ['lab2', 'lab3', 'lab4', 'lab5', 'lab6', 'lab7', 'lab8']) tell(w, id);
+    if (d.t > 2) for (const id of ['lab2', 'lab3', 'lab4', 'lab5', 'lab6', 'lab7', 'lab8', 'lab9']) tell(w, id);
     // The Interns leave you alone till he's said his piece (the Groom, Dec 23; horde.js
     // calm), or till somebody hits one (onEvent)
-    if (d.talking?.id === 'lab8' && w.time >= d.talkTill) setOff(w);
+    if (d.talking?.id === 'lab9' && w.time >= d.talkTill) setOff(w);
     // then the two front doors, and an even split (ward.js)
     if (sortTeams(w, d, dt, { once, say, talking })) enter(w, 'ward');
   },

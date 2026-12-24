@@ -7,7 +7,7 @@
 // same few things game.js asks one for. Everything still is merged per
 // material; what moves (the rain, sea, fire, steam and clouds) is a few meshes.
 // Through its doors is Quarantine: two wards with glass between them, a grid
-// and a button in each (ward.js), what some of the Interns are wearing (Codex's
+// and a button in each (ward.js), what the ones in costume are wearing (Codex's
 // models, models/level-2), and Dr Quench's wedding decorations everywhere (wedding.js).
 // Dr Quench, up in his window, is a white blob for now (the Groom's word).
 
@@ -19,14 +19,14 @@ import { LINES, lineTime } from './grace.js';
 import { decorate } from './wedding.js';
 import {
   BEDS, BUTTONS, CAGE, CAGES, CAR, DECKS, DOOR, DOORS, EXIT, FRONT, GLASS, GRID, GRIDS, HALLS, HALL_DOOR, HOLE, LABS, MEET, PASSAGE, PHONE, QUARANTINE, RAILS, ROCKET, RUBBLE, SCREENS, SEA, STAIRS,
-  TERRACE, UP, WARD, WINDOW, bedZ, fitOf, hallOf,
+  TERRACE, UP, WARD, WINDOW, bedZ, hallOf,
 } from './level2.js';
 
 export const LAB_AIR = [0x28323f, 14, 210]; // the storm: [colour, near, far]
 export const LAB_SKY = { moon: 0.75, sky: 1.35 };
 const WARD_AIR = [0x12191a, 4, 46]; // and inside
 const WARD_SKY = { moon: 0.12, sky: 0.95 };
-const MAX_GUESTS = 64;
+const MAX_GUESTS = 16;
 const DROPS = 900;
 const FALL = 15; // m/s
 const WIND = 0.24; // m the rain leans, for each it falls
@@ -199,15 +199,14 @@ const QUENCH = {
 };
 const IDLE = ['despair', 'lonely', 'exhausted', 'sorry', 'despair', 'pleading']; // nobody's doing anything to him
 const HEARS = { lab1: 'lonely', lab3: 'lonely', lab4: 'pleading', lab6: 'betrayed', lab7: 'despair' }; // the others talking about him
-const TAKES = { bigburst: 'panicked', down: 'laughing', wipe: 'ecstatic', bigone: 'sinister', turn: 'sinister', labdoor: 'dreaming' };
+const TAKES = { fried: 'panicked', down: 'laughing', wipe: 'ecstatic', dressedin: 'sinister', turn: 'sinister', labdoor: 'dreaming' };
 const _bone = new THREE.Matrix4();
 const _bind = new THREE.Matrix4();
 const _big = new THREE.Vector3();
-const _lift = new THREE.Matrix4().makeTranslation(0, 0.2, 0); // (from a big one's neck to the top of its head)
 
-// A big one, drawn on a screen: x its middle, in its hat (bold, and by outline: they have to be told apart
-// from right across a room)
-function face(g, x, fit) {
+// One of his guests, drawn on a screen: x its middle, in what it's wearing (bold,
+// and by outline: they have to be told apart from right across a ward)
+function face(g, x, fit, got) {
   const R = (c, ...r) => {
     g.fillStyle = c;
     g.fillRect(...r.map(Math.round));
@@ -218,21 +217,16 @@ function face(g, x, fit) {
     for (let k = 0; k < p.length; k += 2) g.lineTo(p[k], p[k + 1]);
     g.fill();
   };
-  const O = (c, a, b, w, h) => {
-    g.fillStyle = c;
-    g.beginPath();
-    g.ellipse(a, b, w, h, 0, 0, 7);
-    g.fill();
-  };
-  if (fit & 2) poly('#f4f6f2', x, 22, x + 17, 28, x + 38, 92, x - 38, 92, x - 17, 28); // the veil, down its back
-  O('#d8cf86', x, 82, 32, 27);
-  O('#2a1c10', x, 90, 8, 8);
-  O('#2a1c10', x - 14, 72, 5, 6);
-  O('#2a1c10', x + 14, 72, 5, 6);
-  O('#c9a088', x, 41, 14, 16);
-  R('#1a0f0c', x - 8, 37, 5, 5);
-  R('#1a0f0c', x + 3, 37, 5, 5);
-  O('#3a1518', x, 50, 5, 4);
+  R(got ? '#0d2a1c' : '#12332c', x - 39, 5, 78, 90);
+  if (fit & 2) poly('#f4f6f2', x, 22, x + 15, 28, x + 31, 92, x - 31, 92, x - 15, 28); // the veil, down its back
+  // its coat, its six arms, and its head split open round one eye
+  for (const [a, b] of [[60, 74], [68, 86], [76, 95]]) for (const s of [-1, 1]) poly('#8f8076', x + s * 9, a, x + s * 30, b, x + s * 30, b + 5, x + s * 9, a + 6);
+  poly('#c4c8c0', x - 13, 57, x + 13, 57, x + 17, 95, x - 17, 95);
+  poly('#a39086', x - 4, 58, x - 15, 30, x - 6, 25, x, 40);
+  poly('#a39086', x + 4, 58, x + 15, 30, x + 6, 25, x, 40);
+  poly('#3a1518', x, 55, x - 7, 33, x + 7, 33);
+  R('#e8d862', x - 4, 38, 8, 8);
+  R('#0a0a0a', x - 4, 41, 8, 2);
   if (fit & 2) poly('#f4f6f2', x - 16, 31, x, 19, x + 16, 31, x + 12, 34, x, 26, x - 12, 34);
   if (fit & 1) {
     R('#0a0a0c', x - 22, 23, 44, 6);
@@ -250,6 +244,38 @@ function face(g, x, fit) {
     poly('#e8443a', x - 5, 13, x + 5, 13, x + 8, 19, x - 8, 19);
     R('#3aa6e8', x - 12, 25, 24, 4);
     R('#ffffff', x - 3, 2, 6, 5);
+  }
+  if (fit & 16) {
+    poly('#ff2f2f', x, 64, x - 25, 52, x - 25, 77);
+    poly('#ff2f2f', x, 64, x + 25, 52, x + 25, 77);
+    R('#8c1212', x - 4, 59, 8, 10);
+  }
+  if (fit & 32) {
+    g.strokeStyle = '#d6dcdc';
+    for (const [a, b] of [[23, 24], [33, 14], [30, 34]]) {
+      g.beginPath();
+      g.moveTo(x + 27, 78);
+      g.lineTo(x + a, b);
+      g.stroke();
+    }
+    for (const [a, b, c] of [[22, 25, '#a9d8f4'], [32, 36, '#c9d2da'], [31, 14, '#dfe9f2']]) {
+      g.fillStyle = c;
+      g.beginPath();
+      g.ellipse(x + a - 1, b, 9, 11, 0, 0, 7);
+      g.fill();
+      R('#ffffff', x + a - 5, b - 6, 3, 4);
+    }
+  }
+  if (got) {
+    g.strokeStyle = '#46ff7e';
+    g.lineWidth = 9;
+    g.beginPath();
+    g.moveTo(x - 31, 14);
+    g.lineTo(x + 31, 86);
+    g.moveTo(x + 31, 14);
+    g.lineTo(x - 31, 86);
+    g.stroke();
+    g.lineWidth = 1;
   }
 }
 
@@ -1169,7 +1195,7 @@ export class Lab {
   }
 
   // The steriliser (ward.js): each ward's grid, the coil over it, the button that fires the OTHER one, and
-  // over each grid how many big ones there are to go
+  // over each grid how many there are to go
   buildTraps() {
     const basic = (color) => new THREE.MeshBasicMaterial({ color, fog: false });
     const stripes = pixelTexture(32, (g) => {
@@ -1250,7 +1276,7 @@ export class Lab {
       if (since < 0.5 || charge > 1) o.glow.color.set(0xffffff);
       else if (charge >= 1) o.glow.color.set(0xffc23a).multiplyScalar(0.85 + 0.15 * Math.sin(time * 4));
       else o.glow.color.set(0xffc23a).multiplyScalar(0.06 + 0.3 * charge);
-      // the button: flashing when there's a big one on it to fry
+      // the button: flashing when there's one on it to fry
       const now = charge === 1 && on;
       o.red.color.set(now ? (Math.sin(time * 20) > 0 ? 0xffffff : 0xff2a1c) : charge === 1 ? (beat ? 0xff3a28 : 0xc01a10) : 0x40100c);
       o.cap.position.x = o.capX - o.o * (charge > 1 || since < 0.3 ? 0.1 : 0);
@@ -1272,7 +1298,7 @@ export class Lab {
         const g = o.hc.getContext('2d');
         g.fillStyle = '#12332c';
         g.fillRect(0, 0, 128, 104);
-        if (fit) face(g, 64, fit);
+        if (fit) face(g, 64, fit, false);
         g.fillStyle = 'rgba(0,0,0,0.25)';
         for (let y = 0; y < 104; y += 4) g.fillRect(0, y, 128, 1);
         o.ht.needsUpdate = true;
@@ -1283,43 +1309,10 @@ export class Lab {
       const g = o.c.getContext('2d');
       g.fillStyle = '#04120f';
       g.fillRect(0, 0, 192, 72);
-      for (let n = 0; n < QUARANTINE.bursts; n++) {
-        const x = 34 + n * 62;
-        const dead = n < key;
-        // the big one: all belly, and somebody screaming in it
-        const R = (c, ...r) => {
-          g.fillStyle = dead ? '#24382f' : c;
-          g.fillRect(...r);
-        };
-        const O = (c, a, b, w, h) => {
-          g.fillStyle = dead ? '#24382f' : c;
-          g.beginPath();
-          g.ellipse(a, b, w, h, 0, 0, 7);
-          g.fill();
-        };
-        R('#b08a72', x - 11, 54, 7, 14);
-        R('#b08a72', x + 4, 54, 7, 14);
-        O('#b08a72', x - 21, 34, 5, 15);
-        O('#b08a72', x + 21, 34, 5, 15);
-        O('#c9a088', x, 11, 7, 8);
-        O('#d8cf86', x, 38, 20, 20);
-        if (!dead) {
-          O('#2a1c10', x, 47, 6, 7);
-          O('#2a1c10', x - 8, 33, 4, 5);
-          O('#2a1c10', x + 8, 33, 4, 5);
-          R('#1a0f0c', x - 4, 9, 3, 3);
-          R('#1a0f0c', x + 2, 9, 3, 3);
-          continue;
-        }
-        g.strokeStyle = '#46ff7e';
-        g.lineWidth = 7;
-        g.beginPath();
-        g.moveTo(x - 24, 12);
-        g.lineTo(x + 24, 62);
-        g.moveTo(x + 24, 12);
-        g.lineTo(x - 24, 62);
-        g.stroke();
-      }
+      g.save();
+      g.scale(0.72, 0.72);
+      for (let n = 0; n < QUARANTINE.bursts; n++) face(g, 47 + n * 87, 0, n < key);
+      g.restore();
       g.fillStyle = 'rgba(0,0,0,0.28)';
       for (let y = 0; y < 72; y += 4) g.fillRect(0, y, 192, 1);
       o.t.needsUpdate = true;
@@ -1408,7 +1401,7 @@ export class Lab {
   // How he takes it: what he's saying, or what you've just done to one of his guests
   react(e, time) {
     const line = e.k === 'say' ? LINES[e.id] : null;
-    const name = line ? (line[0] === 'Dr Quench' ? line[2] : HEARS[e.id]) : e.k === 'bigburst' && !e.ok ? 'laughing' : e.k === 'bigburst' && e.n >= QUARANTINE.bursts ? 'furious' : TAKES[e.k];
+    const name = line ? (line[0] === 'Dr Quench' ? line[2] : HEARS[e.id]) : e.k === 'fried' && !e.ok ? 'laughing' : e.k === 'turnwon' && e.n >= QUARANTINE.bursts ? 'furious' : TAKES[e.k];
     if (!name) return;
     this.mood = { name, till: time + (line ? lineTime(e.id) + 0.6 : 2.6) };
   }
@@ -1486,7 +1479,7 @@ export class Lab {
     }
     o.t.needsUpdate = true;
   }
-  // What the dressed-up ones have on: Codex's models, on the Intern's own sockets
+  // What the ones in costume have on: Codex's models, on the Intern's own sockets
   buildFits() {
     this.fits = [[1, 'HeadSocket'], [2, 'HeadSocket'], [4, 'HeadSocket'], [8, 'HeadSocket'], [16, 'NeckSocket'], [32, 'HandSocket']].map(([bit, socket]) => {
       const src = castModel('fit' + bit);
@@ -1505,25 +1498,20 @@ export class Lab {
   }
   updateFits(q) {
     for (const m of this.fits) if (m) m.count = 0;
-    const hats = new Map();
-    for (let n = 0; n < (q?.f.length ?? 0); n += 2) hats.set(q.f[n], q.f[n + 1]);
-    // (the big ones first: theirs matter)
-    const list = [...(this.game.guests ?? [])].sort((a, b) => hats.has(b[2]) - hats.has(a[2]));
-    for (const [crowd, i, id] of list) {
-      const big = hats.get(id);
-      const fit = big ?? (crowd.big ? 0 : q?.r === 2 ? fitOf(id) & 48 : fitOf(id)); // (in the steriliser, hats are for the big ones)
+    const worn = new Map();
+    for (let n = 0; n < (q?.f.length ?? 0); n += 2) worn.set(q.f[n], q.f[n + 1]);
+    for (const [crowd, i, id] of this.game.guests ?? []) {
+      const fit = worn.get(id);
       if (!fit) continue;
       const { bones, boneInverses } = crowd.a.skeleton;
       for (const m of this.fits) {
         if (!m || !(fit & m.userData.bit) || m.count >= MAX_GUESTS) continue;
-        const name = big ? 'Head' : m.userData.socket;
-        const j = ((crowd.at ??= {})[name] ??= bones.findIndex((b) => b.name === name));
+        const j = (m.userData.j ??= bones.findIndex((b) => b.name === m.userData.socket));
         if (j < 0) continue;
         // (the joint as it's posed, from the crowd's own numbers)
         _bone.fromArray(crowd.data, (i * crowd.J + j) * 16).multiply(_bind.copy(boneInverses[j]).invert());
         // (bigger than life, so you can tell them apart from across the room)
-        const k = WORN[m.userData.bit] * (big ? 1.25 : 1);
-        if (big) _bone.multiply(_lift);
+        const k = WORN[m.userData.bit] * 1.2;
         m.setMatrixAt(m.count++, _bone.scale(_big.set(k, k, k)));
       }
     }

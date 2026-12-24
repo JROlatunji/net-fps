@@ -83,17 +83,13 @@ export const DANCERS = Array.from({ length: 30 }, (_, k) => [FLOOR.x + ((k % 5) 
 export const CAGE = { deep: 2.3, half: 1.7, thick: 1.1 };
 export const BEDS = [[4.6, -106.8, 1.1, 2.2], [6.4, -118.6, 2.2, 1.1]]; // [m in from the outside wall, z, w, l] (team 1's the other way up, clear of their grid)
 export const bedZ = (s, z) => (s ? -224 - z : z);
-export const SCREENS = { w: 4.4, h: 1.65, y: UP + 3.3 }; // over each grid: how many big ones are left
+export const SCREENS = { w: 4.4, h: 1.65, y: UP + 3.3 }; // over each grid: how many there are left
 // in the airlock, or past it? (clear of its front door)
 export const inWard = (m) => m.z < FRONT - DOOR.deep - 0.75;
 // the nth of team s, in from the front door; or by the way into a later room
 export const wardSpot = (s, n, room = 0) => room
   ? { x: HALL_DOOR.x[s] + [0, -1, 1][n % 3], y: UP, z: HALLS[room].z1 + 1.2 + 1.15 * (Math.floor(n / 3) % 4), yaw: 0 }
   : { x: DOORS[s] + [0, -0.85, 0.85][n % 3], y: UP, z: -44.6 + 1.15 * (Math.floor(n / 3) % 4), yaw: 0 };
-// what Dr Quench has dressed some of his Interns in: by its number, the same for everyone (nothing hangs on it)
-export const FITS = [1, 2, 4, 8, 16, 32, 17, 34, 20, 40]; // (1 top hat, 2 veil, 4 flowers, 8 party hat, 16 bow tie, 32 balloons; added up)
-export const fitOf = (id) => ((id * 7919) % 100 < 45 ? FITS[(id * 31) % FITS.length] : 0);
-
 // The steriliser (the Groom's hats were "impossible", and then dull, so it was built round what the game's
 // good at: docs/level-2.md). A grid in the floor by the glass in each ward, and right across from it, on the
 // OTHER side, the button that fires it.
@@ -101,7 +97,9 @@ export const GRID = 2.7; // m, half its side
 export const GRIDS = [{ x: 10.2, z: -107 }, { x: 16.8, z: -117 }];
 export const BUTTONS = [{ x: 12.75, z: -117 }, { x: 14.25, z: -107 }]; // BUTTONS[s] is team s's, and fires GRIDS[1 - s]
 export const onGrid = (s, x, z, r = 0) => Math.abs(x - GRIDS[s].x) < GRID + r && Math.abs(z - GRIDS[s].z) < GRID + r;
-export const HATS = [1, 2, 4, 8]; // (what the big ones wear, to tell them apart)
+// what the ones in costume wear, one thing each (1 top hat, 2 veil, 4 flowers, 8 party hat, 16 bow tie, 32
+// balloons). Only them, and only in the last room: everywhere else they're plain Interns (the Groom)
+export const COSTUMES = [1, 2, 4, 8, 16, 32];
 // All Claude's numbers, NOT approved.
 // The first two rooms are a fight and nothing else (the Groom: "fight through hordes of these creatures for a
 // few minutes before getting into the heavily mechanic cooperative stuff"). halls: [the ceremony, the
@@ -112,15 +110,17 @@ export const HATS = [1, 2, 4, 8]; // (what the big ones wear, to tell them apart
 // lost: s with nobody killed before the last few come out of the cages again, in case they're stuck somewhere.
 // It's a horde with few of them hitting you, NOT few of them. scripts/test-people.mjs checks it's neither
 // deadly nor dull for clumsy people: balance on that, never on bots.
-// The steriliser. bursts: big ones each side has to be rid of; bigs: how many are in there at once, each time;
+// The steriliser. bursts: ones in costume each side has to be rid of; dressed: how many in costume are in there at once, each time;
 // rounds: how many Interns to a side in the fight before each pair of turns; quiet: s from the last one dying
-// till the big ones come in; back: s before the wrong one's replaced; charge: s before the grid can fire
+// till the ones in costume come in; tough: the
+// health of each, for n of you on that side (a plain Intern's is 50): beating one to death has to be a lot
+// slower than the grid, or nobody'd bother with that; charge: s before the grid can fire
 // again; hum: s from the button to the bang; bring: s before
-// anyone still in another room is fetched; idle: s the right one's on there before it goes off by itself; blast: m a big one takes with it.
+// anyone still in another room is fetched; idle: s the right one's on there before it goes off by itself; blast: m one of them takes with it.
 export const QUARANTINE = {
   halls: [(n) => 34 + 13 * n, (n) => 38 + 15 * n], start: (n) => Math.min(30, 12 + 6 * n), wake: 7,
   hunt: (n) => (n === 1 ? 6 : Math.round(3 + 4.5 * n)), low: 0.4, most: 10, lost: 12, slots: 2, every: 1.9,
-  bursts: 3, rounds: (n) => 8 + 8 * n, quiet: 2.5, bigs: [2, 2, 3], back: 6, charge: 4, hum: 0.35, blast: 5.5, bring: 15, idle: 20, nag: 18,
+  bursts: 3, rounds: (n) => 8 + 8 * n, quiet: 2.5, dressed: [2, 3, 4], tough: (n) => 300 + 600 * n, charge: 4, hum: 0.35, blast: 5.5, bring: 15, idle: 20, nag: 18,
 };
 // s: how long it's quiet about people still outside, then before they're brought in; about the sides
 // being uneven, and between saying so; and before it stops asking and evens them up itself

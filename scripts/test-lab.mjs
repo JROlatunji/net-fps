@@ -66,7 +66,7 @@ const walk = (s, x, z, secs = 20) => {
     s.input(idle);
     for (let i = 0; i < h.used; i++) if (h.on[i] && !w.dir.loose) assert(![3, 4, 6, 7].includes(h.state[i]), 'nobody swings');
   }
-  assert(w.dir.told.has('lab8') && t > 20 && t < 40, `he finished, at ${t.toFixed(0)} s`);
+  assert(w.dir.told.has('lab9') && t > 20 && t < 46, `he finished, at ${t.toFixed(0)} s`);
   assert.equal(p.c.hp, p.c.maxHp, 'not a scratch');
   for (let i = 0; i < h.used; i++) if (h.on[i]) assert(Math.hypot(h.x[i] - from[i][0], h.z[i] - from[i][1]) < 8, 'about where it was');
   for (let i = 0; i < 60 * 5; i++) s.input(idle);
@@ -108,7 +108,7 @@ for (const dmg of [10, 1e6]) { // or till you hit one (or kill it outright): tha
       if (e.k === 'say') heard.push(e.id);
     }
   }
-  const story = ['lab1', 'lab2', 'lab3', 'lab4', 'lab5', 'lab6', 'lab7', 'lab8', 'lock1'];
+  const story = ['lab1', 'lab2', 'lab3', 'lab4', 'lab5', 'lab6', 'lab7', 'lab8', 'lab9', 'lock1'];
   assert.deepEqual(heard.filter((id) => story.includes(id)), story, 'all of it, in order, and then you’re let in');
   assert(/Dr Quench/.test(LINES.lab2[1]));
   console.log(`the doors open after ${t.toFixed(0)} s at the soonest`);

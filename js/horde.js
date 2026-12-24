@@ -33,7 +33,7 @@ export const DUMMY = 10;
 export const BURNT = 11; // (the random city's: it only moves while nobody's looking at it)
 export const FRANKEN = 13; // Shub-Dogoth (it was the Franken-Mass until Dec 22; the code still says franken and mass)
 export const INTERN = 14; // level 2's crowd: what's left of a lab assistant
-export const BIG = 15; // a Breakthrough: swollen, slow, and nothing you do hurts it. Only the steriliser (ward.js)
+export const DRESSED = 15; // an Intern in costume: slower, and it takes a lot of killing, except on the steriliser's grid (ward.js sets its health)
 export const SAUCE_PULL = 12; // m: in Shub-Dogoth's fight, a Sauced player draws Franks from this close
 export const KINDS = [
   { name: 'Frank', hp: 100, run: 6, reach: 1.2, dmg: 8, windup: 0.45, radius: 0.32, height: 1.8 },
@@ -56,7 +56,7 @@ export const KINDS = [
   { name: 'Shub-Dogoth', hp: 850, run: 2.2, reach: 4.5, dmg: 25, windup: 0.7, radius: 1.1, height: 3.2, boss: true },
   // (as a Frank, a bit longer in the arm. NOT approved)
   { name: 'Intern', hp: 50, run: 4.8, reach: 1.3, dmg: 5, windup: 0.6, radius: 0.32, height: 2 },
-  { name: 'Breakthrough', hp: 1000, run: 3, reach: 1.7, dmg: 10, windup: 0.9, radius: 0.6, height: 2.9 },
+  { name: 'Intern', hp: 900, run: 3.3, reach: 1.3, dmg: 6, windup: 0.7, radius: 0.32, height: 2 }, // (in costume)
 ];
 // In the random city they're quicker and nastier (Jamal, Dec 23: "scarier, faster
 // and more aggressive"; every number Claude's, NOT approved). You sprint at 8.5
@@ -240,12 +240,6 @@ export function damageHotdog(h, i, dmg, fromX, fromZ, stagger, knock, events, by
   dx /= d;
   dz /= d;
   const kind = h.kind[i];
-  // (the big one: it doesn't even notice)
-  if (kind === BIG && cause !== 'zap' && cause !== 'door') {
-    if (by) events.push({ k: 'shrug', by, id: h.id[i], x: h.x[i], y: h.y[i] + 1.6, z: h.z[i] });
-    return false;
-  }
-
   // the Shieldbearer: the shield takes hits from the front; a push knocks it aside
   if (kind === SHIELD && !(h.state[i] === STAGGERED && h.aux[i] > 0)) {
     const front = -(dx * -Math.sin(h.yaw[i]) + dz * -Math.cos(h.yaw[i])); // >0: the hit came from in front of it
@@ -270,6 +264,11 @@ export function damageHotdog(h, i, dmg, fromX, fromZ, stagger, knock, events, by
   if (kind === BRUISER) {
     if (cause === 'heavy') h.aux[i]++;
     if (cause === 'light' && h.aux[i] < 2) dmg *= 0.25;
+    if (cause !== 'heavy' && cause !== 'push' && cause !== 'pop') stagger = 0;
+    knock *= 0.3;
+  }
+  // one in costume: tougher, and it takes a heavy or a push to stop it in its tracks
+  if (kind === DRESSED) {
     if (cause !== 'heavy' && cause !== 'push' && cause !== 'pop') stagger = 0;
     knock *= 0.3;
   }
@@ -803,7 +802,7 @@ function foeOf(h, i, ctx) {
   let j = -1;
   let near = TURNED.see;
   for (let n = 0; n < h.used; n++) {
-    if (n === i || !h.on[n] || h.side[n] || h.state[n] === CLIMBING || h.kind[n] === DUMMY || h.kind[n] === BIG || h.kind[n] === FRANKEN) continue;
+    if (n === i || !h.on[n] || h.side[n] || h.state[n] === CLIMBING || h.kind[n] === DUMMY || h.kind[n] === DRESSED || h.kind[n] === FRANKEN) continue;
     const d = Math.hypot(h.x[n] - h.x[i], (h.y[n] - h.y[i]) * 2, h.z[n] - h.z[i]);
     if (d < near) [near, j] = [d, n];
   }

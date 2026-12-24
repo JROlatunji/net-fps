@@ -197,8 +197,14 @@
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
+ "lab9": [
+  "Remember your interns, Jamal? They remember you. I’ve changed them for the better.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
  "lock1": [
-  "Those were my ushers. You’d better come in. Half of you through each door, like a proper wedding.",
+  "You’d better come in. Half of you through each door, like a proper wedding.",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
@@ -222,7 +228,7 @@
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
  "ward7": [
-  "Go on in, then. Everybody’s here. I had to make them all myself.",
+  "Go on in, then. It’s only the interns in there. Nobody else came.",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
@@ -234,7 +240,7 @@
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
  "hall2": [
-  "Not those ones, Jamal. Please. Those ones are my best friends.",
+  "My best friends are in here, Jamal. They got dressed up specially. Please don’t hurt them.",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
@@ -246,13 +252,13 @@
   ""
  ],
  "turn2": [
-  "You can’t hurt the big ones! Lead the one they shout onto the yellow grid!",
+  "The ones in costume are a lot tougher! Lead the one they shout onto the yellow grid!",
   "af_heart",
   1.12,
   ""
  ],
  "ward9": [
-  "You can’t hurt the big one! Lead it onto the yellow grid!",
+  "The one in costume’s a lot tougher! Lead it onto the yellow grid!",
   "af_heart",
   1.12,
   ""
@@ -325,6 +331,18 @@
  ],
  "fit8": [
   "You need the one with the party hat!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "fit16": [
+  "You need the one with the bow tie!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "fit32": [
+  "You need the one with the balloons!",
   "af_heart",
   1.12,
   ""
