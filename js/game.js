@@ -35,8 +35,8 @@ import { CHEM, GLASS, LAB, PIT, UP, WARD, hallOf, CAR as LAB_CAR, sideOf } from 
 import { Lab } from './lab.js';
 import { layMaze } from './labmaze.js';
 import { NameTags } from './nametags.js';
-import { fizz, flask } from './chemlab.js';
-import { aimed, atDoor as chemDoor } from './chem.js';
+import { Goo, mood } from './goo.js';
+import { aimed, atDoor as chemDoor, switchBy, switches } from './chem.js';
 import { DEATH, EMERGE } from './director.js';
 import { LINES, START2 } from './grace.js';
 import { DRINKING, WHY } from './drinks.js';
@@ -1286,6 +1286,27 @@ export class Game {
     return new THREE.Mesh(this.squeezyGeo, this.squeezyMat);
   }
 
+  // An arm holding the concoction by its handle: e 1 the right, -1 the left
+  jarArm(e) {
+    const arm = new THREE.Group();
+    const skin = new THREE.MeshBasicMaterial({ color: 0xc98a67 });
+    const dark = new THREE.MeshBasicMaterial({ color: 0xa96f4d });
+    const sleeve = new THREE.MeshBasicMaterial({ color: 0x1b2136 });
+    const cuff = new THREE.MeshBasicMaterial({ color: 0xe8e4da });
+    const part = (w, h, d, mat, x, y, z, rx = 0, ry = 0) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      m.position.set(x * e, y, z);
+      m.rotation.set(rx, ry * e, 0);
+      arm.add(m);
+    };
+    part(0.085, 0.13, 0.12, skin, 0.262, -0.44, -0.68);
+    for (const n of [0, 1, 2, 3]) part(0.05, 0.027, 0.05, n % 2 ? skin : dark, 0.215, -0.395 - n * 0.031, -0.73);
+    part(0.045, 0.045, 0.1, skin, 0.225, -0.365, -0.66);
+    part(0.105, 0.105, 0.05, cuff, 0.3, -0.49, -0.58, 0.45, 0.3);
+    part(0.13, 0.13, 0.5, sleeve, 0.38, -0.6, -0.34, 0.45, 0.3);
+    return arm;
+  }
+
   // The forearm and fist round it
   bottleArm() {
     const arm = new THREE.Group();
@@ -2163,10 +2184,16 @@ export class Game {
       this.mustard.visible = false;
       // (it and the arm holding it, moved as one)
       this.sling = new THREE.Group();
-      this.vial = flask(0.72);
-      this.vial.position.set(0.31, -0.33, -0.78);
-      this.vial.visible = false;
-      this.sling.add(this.mustard, this.vial, this.bottleArm());
+      this.sling.add(this.mustard, this.bottleArm());
+      // level 2's concoction: in both hands, low down in front of you, looking up at you
+      this.jar = new THREE.Group();
+      this.goo = new Goo(0.62);
+      this.goo.root.position.set(0, -0.62, -0.78);
+      this.goo.root.rotation.x = -0.32;
+      this.jar.add(this.goo.root, ...[1, -1].map((e) => this.jarArm(e)));
+      this.jar.visible = false;
+      this.jar.traverse((o) => o.layers.set(WEAPON_LAYER));
+      this.weapon.add(this.jar);
       this.sling.traverse((o) => o.layers.set(WEAPON_LAYER));
       this.weapon.add(this.sling);
     }
@@ -2187,8 +2214,16 @@ export class Game {
     }
     this.mustard.visible = Boolean(c.mus) && !tossing && !c.down;
     this.sling.visible = (Boolean(full) || tossing) && !c.down;
-    this.vial.visible = Boolean(c.vl) && !tossing && !c.down;
-    if (c.vl) fizz(this.vial, c.vl, this.time);
+    if (c.vl) this.jarred = true;
+    else if (c.mus) this.jarred = false;
+    this.jar.visible = Boolean(this.jarred && (c.vl || tossing) && !c.down);
+    document.body.classList.toggle('carrying', Boolean(c.vl));
+    if (this.jarred) this.sling.visible = false;
+    this.goo.root.visible = Boolean(c.vl);
+    if (c.vl) {
+      const how = mood(2, c.vl);
+      if (this.goo.update(how, c.vl, this.time)) this.scenery.chem?.voice(how, 0.9);
+    }
     if (full || tossing) {
       this.fpOn = false;
       if (tossing) this.tossT += dt;
@@ -2201,6 +2236,14 @@ export class Game {
       this.sling.position.y += Math.sin(this.time * 3) * 0.008;
       // (your hand shakes, the nearer it gets)
       if (c.vl) this.sling.position.x += Math.sin(this.time * 47) * 0.012 * (1 - c.vl / CHEM.fuse) ** 2;
+      if (this.jarred) {
+        // (it comes up from below, bobs as you go, and goes off out of both hands)
+        this.jar.position.copy(this.sling.position);
+        this.jar.position.x *= tossing ? 0 : 1;
+        this.jar.position.z = tossing ? -0.45 * over : 0;
+        this.jar.position.y += Math.sin(this.cam.phase) * 0.02 * this.cam.bob;
+        this.jar.rotation.set(tossing ? 0.5 * over : 0.4 * up, 0, 0);
+      }
       return;
     }
     this.leftClaw.visible = c.role === 'ex' && !c.down && c.w !== CORK_GUN;
@@ -3431,7 +3474,7 @@ export class Game {
       const mineNow = m.h === this.net.myId;
       // (whoever it'd go to, right or wrong: their name lights up. Whether it should is for you to look at)
       if (mineNow) this.aimedAt = aimed(null, { id: this.net.myId, m: { ...this.pos, yaw: this.yaw } }, [...this.remote.keys()].filter((id) => view[id]).map((id) => ({ id, m: view[id], c: view['c:' + id] ?? {} })))?.id ?? null;
-      line = mineNow ? (this.pos.z < CHEM.z0 + 5 ? 'Pour it on the door' : `Throw it to a ${SIDES[1 - c.sd][0]}`) : m.a === 1 ? 'Pick up the concoction' : m.a === 0 ? 'It’s brewing' : `Get it to the door • ${m.p} of ${m.n}`;
+      line = mineNow ? (this.pos.z < CHEM.z0 + 5 ? 'Pour it on the bars' : `Throw it to a ${SIDES[1 - c.sd][0]}`) : m.a === 1 ? 'Pick up the concoction' : m.a === 0 ? `Everybody hold a switch • ${m.sw.reduce((a, b) => a + b, 0)} of ${m.sw.length}` : `Get it to the door • ${m.p} of ${m.n}`;
     }
     if (d.st === 'start')
       line = 'Meet the vendor outside';
@@ -3463,6 +3506,7 @@ export class Game {
     this.hud.setObjective(d.explore || ['leave', 'demo'].includes(d.st) ? '' : SECTION_NAMES[d.sec] ?? '', d.explore ? '' : line, meta);
     this.giftHud(c, d);
     if (d.boss) this.hud.setObjectiveBar(d.boss[0] / d.boss[1], d.boss[2] ? 'Shub-Dogoth' : 'The Dog Father · Cake ' + tier + '/7', true, (d.boss[11] ?? 0) / d.boss[1]);
+    else if (d.cm?.a === 0 && d.cm.b > 0 && !d.cm.o) this.hud.setObjectiveBar(d.cm.b, '');
     else if (d.cm?.h) this.hud.setObjectiveBar(d.cm.f / CHEM.fuse, `${Math.ceil(d.cm.f)}`, d.cm.f < 3);
     else if (d.cart)
       this.hud.setObjectiveBar(d.cart[4] / 1000, 'Cake ' + tier + '/7' + (!d.cart[5] ? ' · Safe' : d.cart[6] ? ' · Rolling' : ''));
@@ -3486,6 +3530,7 @@ export class Game {
     if (c.slow) this.tip('tipAcid');
     if (c.held) prompt = `Mash E to break free · ${c.mash ?? 0}/${KIT.mash}`;
     else if (c.kd > 0) prompt = 'Knocked down';
+    else if (d.cm?.a === 0 && !d.cm.o && switchBy(p, switches(d.cm.sw.length || 1)) >= 0) prompt = 'Hold E • pour it in';
     else if (d.cm?.a === 1 && !c.mu && near({ x: CHEM.stand.x, y: UP, z: CHEM.stand.z }, CHEM.reach)) prompt = 'Hold E • pick it up';
     else if (d.cm?.h === this.net.myId && chemDoor(p)) prompt = 'Hold E • pour it on';
     else if (task && task.p < 1 && task.j !== 1 && goal && near({ x: goal[0], y: goal[1], z: goal[2] }, 2))

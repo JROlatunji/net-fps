@@ -218,11 +218,13 @@ export const CHEM = {
   bands: [-152.5, -160.5, -168.7, -176.9, -186], // the ways between them
   fuse: 8, take: 0.35, pour: 0.7, settle: 0.5, // s: till it goes off; to pick it up; to pour it; before you can throw one you've just caught
   carry: 5.1, throw: 13, speed: 15, aim: 0.5, // m/s with it in your hands; m it'll go, and how fast; rad off you can be looking
-  first: 5, told: 34, brew: 5, shy: 9, // s till there's one; and the next; how long bots leave it for somebody real
+  // a switch each, in a ring round the stand (his: “generate a concoction by all holding down a switch”): m out, how near you stand; s of
+  // all of you holding to make one; and how long bots leave it for somebody real to pick up
+  ring: 3.6, by: 1.15, fill: 3, dawdle: 25, shy: 9,
   blast: { r: 4.5, dmg: 95 },
   breaker: { r: 3.4, dmg: 50, first: 3, every: (k) => 13 - 2 * k, most: (n) => (n < 6 ? 1 : 2) }, // the Breakthrough
   need: (n) => (n < 8 ? 3 : 4), // (his: “3-4 times”)
-  quiet: 7, spawn: (n) => Math.max(0.2, 2 / n), most: (n, k) => Math.round((2 + 3 * n) * (1 + 0.2 * k)), slots: (n, k) => (n < 3 ? 2 : 3) + (k > 1 ? 1 : 0), every: 1.5, aidEvery: 25,
+  spawn: (n) => Math.max(0.2, 2 / n), most: (n, k) => Math.round((2 + 3 * n) * (1 + 0.2 * k)), slots: (n, k) => (n < 3 ? 2 : 3) + (k > 1 ? 1 : 0), every: 1.5, aidEvery: 25,
 };
 export const LOCK = { late: 9, bring: 30, odd: 3, again: 11, force: 60, clear: 30 };
 

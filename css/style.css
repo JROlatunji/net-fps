@@ -657,6 +657,8 @@ body.touch-playing #hud-sub { max-width: min(520px, 60vw); }
 #hud-letterbox span { font-size: 14px; letter-spacing: 0.15em; text-transform: uppercase; color: rgba(255, 255, 255, 0.6); }
 #hud.cinematic .hud-corner, #hud.cinematic .crosshair, #hud.cinematic #hud-objective { visibility: hidden; }
 #hud.cinematic #hud-sub { bottom: 14vh; }
+/* (level 2's concoction has a face, right where these go: up out of its way) */
+body.carrying #hud-sub { bottom: auto; top: max(19%, 104px); }
 
 #hud-fade { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; }
 

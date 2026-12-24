@@ -130,7 +130,7 @@ const EVENTS = {
   wrong: (s) => (s.sfx('sour', 1.2), s.sfx('nope', 1, 0.2)),
   duct: (s) => (s.sfx('clang', 0.5, 0, 0.6), s.sfx('boxBreak', 0.35, 0.5, 0.7)),
   // the concoction
-  brewed: (s) => (s.sfx('acid', 1), s.sfx('ready', 1.2, 0.2)),
+  brewed: (s) => (s.sfx('acid', 1), s.sfx('ready', 1.2, 0.2), s.sfx('sdGrope', 0.9, 0.4, 1.8)),
   chemtake: (s) => s.sfx('grab', 1.1),
   chemthrow: (s) => s.sfx('throw', 1.3),
   chemboom: (s) => (s.sfx('bomberBurst', 1.6), s.sfx('hitLight', 1, 0.05), s.sfx('acid', 1.2, 0.15)),

@@ -6,47 +6,13 @@ import * as THREE from 'three';
 import { CHEM, LABS, UP, WARD } from './level2.js';
 import { Bits } from './office.js';
 import { worldBox } from './scenery.js';
+import { Goo, mood } from './goo.js';
+import { switches } from './chem.js';
 import { layTheToast } from './chemtoast.js';
 
 let seed = 5;
 const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
-const GREEN = 0x9dff3a;
-
-// A flask of it: a cone of thick glass, a neck, a cork, and the stuff itself, which glows
-export function flask(size = 1) {
-  const g = new THREE.Group();
-  const stuff = new THREE.MeshBasicMaterial({ color: GREEN, fog: false });
-  const glass = new THREE.MeshBasicMaterial({ color: 0xcff5dc, transparent: true, opacity: 0.32, depthWrite: false });
-  const cork = new THREE.MeshBasicMaterial({ color: 0x8a6238 });
-  const add = (geo, m, y) => {
-    const o = new THREE.Mesh(geo, m);
-    o.position.y = y;
-    g.add(o);
-    return o;
-  };
-  add(new THREE.CylinderGeometry(0.07, 0.15, 0.17, 9), stuff, 0.09);
-  add(new THREE.CylinderGeometry(0.05, 0.18, 0.27, 9), glass, 0.135);
-  add(new THREE.CylinderGeometry(0.05, 0.05, 0.13, 8), glass, 0.33);
-  add(new THREE.CylinderGeometry(0.056, 0.046, 0.06, 8), cork, 0.42);
-  g.userData.stuff = stuff;
-  g.userData.bubbles = [0, 1, 2, 3].map((n) => add(new THREE.IcosahedronGeometry(0.02, 0), new THREE.MeshBasicMaterial({ color: 0xe8ffc0, fog: false }), 0.1 + n * 0.02));
-  g.scale.setScalar(size);
-  return g;
-}
-// left: s till it goes off, or Infinity. Harder and harder, and white at the end
-export function fizz(g, left, time) {
-  const k = left > 8 ? 0 : 1 - left / 8;
-  const beat = 0.5 + 0.5 * Math.sin(time * (4 + 26 * k * k));
-  g.userData.stuff.color.setHex(GREEN).lerp(WHITE, k * k * beat);
-  g.userData.bubbles.forEach((b, n) => {
-    const t = (time * (0.6 + 2.4 * k) + n / 4) % 1;
-    b.position.set(0.06 * Math.sin(n * 2.1 + time * 3), 0.08 + 0.34 * t, 0.06 * Math.cos(n * 2.1 + time * 2));
-  });
-  return beat * k;
-}
-const WHITE = new THREE.Color(0xffffff);
-
 export class ChemLab {
   constructor(lab) {
     this.lab = lab;
@@ -56,8 +22,9 @@ export class ChemLab {
     this.paint = this.game.lambert({ vertexColors: true, side: THREE.DoubleSide });
     seed = 5;
     this.build();
-    this.flask = flask(1.15);
-    this.root.add(this.flask);
+    this.goo = new Goo(1.05);
+    this.root.add(this.goo.root);
+    this.buildSwitches();
     const puff = new THREE.MeshBasicMaterial({ map: lab.puff, color: 0x9dff6a, transparent: true, opacity: 0.4, depthWrite: false });
     this.smoke = Array.from({ length: 14 }, () => {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), puff);
@@ -122,7 +89,7 @@ export class ChemLab {
     b.box(S.x - 0.45, S.x + 0.45, UP + 0.86, UP + 0.95, S.z - 0.45, S.z + 0.45, '#7a4a2a');
     for (const x of [-0.38, 0.38]) for (const z of [-0.38, 0.38]) b.box(S.x + x - 0.04, S.x + x + 0.04, UP, UP + 0.88, S.z + z - 0.04, S.z + z + 0.04, '#5a4636');
     b.add(new THREE.CylinderGeometry(0.2, 0.24, 0.08, 10).translate(S.x, UP + 0.99, S.z), '#30383a');
-    b.bar(V(S.x, UP + 0.9, S.z + 0.42), V(S.x, UP + 2.5, S.z + 0.42), 0.035, '#8a9596').bar(V(S.x, UP + 2.4, S.z + 0.42), V(S.x, UP + 2.4, S.z), 0.03, '#8a9596');
+    b.bar(V(S.x - 0.42, UP + 0.9, S.z), V(S.x - 0.42, UP + 2.5, S.z), 0.035, '#8a9596').bar(V(S.x - 0.42, UP + 2.4, S.z), V(S.x, UP + 2.4, S.z), 0.03, '#8a9596');
     for (let k = 0; k < 5; k++) b.add(new THREE.TorusGeometry(0.16, 0.025, 5, 12).rotateX(Math.PI / 2).translate(S.x, UP + 1.9 + k * 0.09, S.z), '#b06a35');
     b.add(new THREE.CylinderGeometry(0.34, 0.2, 0.5, 10).translate(S.x, UP + 2.75, S.z), '#6f7f82').bar(V(S.x, UP + 3, S.z), V(S.x, top, S.z), 0.08, '#6f7f82');
     // stripes round it, and in front of the door
@@ -145,35 +112,28 @@ export class ChemLab {
     for (const z of K.bands) for (const x of [7, 20]) if ((x + z) % 2.2 > 0.5) lit.box(x - 1.1, x + 1.1, top - 0.14, top - 0.08, z - 0.12, z + 0.12, '#e6f4dc');
     this.root.add(lit.mesh(new THREE.MeshBasicMaterial({ vertexColors: true })));
 
-    // the door: a slab of steel, with holes eaten in it, bigger each time, and what's still dripping down it
+    // the door: steel, and across it the bars he's put up, with a bow on each. One melts every time
     this.door = new THREE.Group();
-    const plate = new THREE.Mesh(worldBox({ x: K.door - 1.6, y: UP, z: K.z0 - 0.3 }, { x: K.door + 1.6, y: UP + 3.1, z: K.z0 - 0.05 }, 1.3), this.lab.mat('steel'));
-    this.door.add(plate);
-    this.holes = [0, 1, 2, 3].map((n) => {
+    this.door.add(new THREE.Mesh(worldBox({ x: K.door - 1.6, y: UP, z: K.z0 - 0.3 }, { x: K.door + 1.6, y: UP + 3.1, z: K.z0 - 0.1 }, 1.3), this.lab.mat('steel')));
+    this.bars = [0, 1, 2, 3].map((n) => {
       const g = new THREE.Group();
-      const at = [[-0.7, 2.1], [0.75, 1.4], [-0.45, 0.8], [0.3, 2.3]][n];
-      const ragged = (r, c, z) => {
-        const s = new THREE.Shape();
-        for (let k = 0; k <= 14; k++) {
-          const a = (k / 14) * Math.PI * 2;
-          const q = r * (0.75 + 0.35 * Math.abs(Math.sin(k * 2.3 + n)));
-          s[k ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q * 1.15);
-        }
-        const m = new THREE.Mesh(new THREE.ShapeGeometry(s), new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide }));
-        m.position.z = z;
-        g.add(m);
-      };
-      ragged(0.66, 0x9dff3a, 0);
-      ragged(0.56, 0x0a0d0a, 0.01);
-      for (let k = 0; k < 4; k++) {
-        const l = 0.3 + rnd() * 0.8;
-        const m = new THREE.Mesh(new THREE.PlaneGeometry(0.07, l), new THREE.MeshBasicMaterial({ color: 0x86e02a }));
-        m.position.set(-0.36 + k * 0.24, -0.45 - l / 2, 0.012);
-        g.add(m);
+      const c = new Bits();
+      c.box(-1.95, 1.95, -0.15, 0.15, -0.09, 0.09, '#4a5358').box(-1.95, 1.95, -0.05, 0.05, 0.09, 0.115, '#6d787d');
+      for (const x of [-1.8, -1.2, 1.2, 1.8]) c.add(new THREE.CylinderGeometry(0.05, 0.05, 0.05, 6).rotateX(Math.PI / 2).translate(x, 0, 0.12), '#a8b2b4');
+      for (const e of [-1, 1]) c.add(new THREE.ConeGeometry(0.16, 0.34, 4).rotateZ((e * Math.PI) / 2).translate(e * 0.16, 0, 0.14), '#c8324e').add(new THREE.BoxGeometry(0.07, 0.42, 0.02).rotateZ(e * 0.3).translate(e * 0.1, -0.26, 0.13), '#a3202c');
+      g.add(c.mesh(this.paint));
+      const goo = new THREE.Group();
+      for (let k = 0; k < 9; k++) {
+        const l = 0.12 + 0.3 * rnd();
+        const m = new THREE.Mesh(new THREE.BoxGeometry(0.3 + 0.2 * rnd(), l, 0.04), new THREE.MeshBasicMaterial({ color: k % 3 ? 0x9dff3a : 0x6fc424 }));
+        m.position.set(-1.7 + k * 0.42, 0.12 - l / 2, 0.14);
+        goo.add(m);
       }
-      g.position.set(K.door + at[0], UP + at[1], K.z0 - 0.03);
-      g.visible = false;
-      this.door.add(g);
+      goo.visible = false;
+      g.add(goo);
+      g.userData.goo = goo;
+      g.userData.n = n;
+      this.root.add(g);
       return g;
     });
     this.root.add(this.door);
@@ -205,7 +165,61 @@ export class ChemLab {
     else b.add(new THREE.CylinderGeometry(0.05 * s, 0.1 * s, 0.2 * s, 7).rotateZ(1.5).translate(x, y + 0.07, z), g);
   }
 
+  // The switches: a post for each of you, a lever, a tank of something over it, and a hose to the stand
+  buildSwitches() {
+    this.switches = Array.from({ length: 16 }, (_, k) => {
+      const g = new THREE.Group();
+      const b = new Bits();
+      b.box(-0.16, 0.16, 0, 0.05, -0.16, 0.16, '#30383a').box(-0.07, 0.07, 0.05, 0.98, -0.07, 0.07, '#7f878a').box(-0.17, 0.17, 0.86, 1.1, -0.11, 0.11, '#d9a81e').box(-0.13, 0.13, 0.9, 1.06, -0.125, -0.1, '#23282a');
+      // (the tank's beside the post, below your eyes: over it, it was all you could see)
+      b.add(new THREE.CylinderGeometry(0.15, 0.15, 0.04, 9).translate(-0.24, 0.22, 0), '#5a6468').add(new THREE.CylinderGeometry(0.15, 0.15, 0.04, 9).translate(-0.24, 0.8, 0), '#5a6468').box(-0.12, -0.05, 0.46, 0.54, -0.03, 0.03, '#7f878a');
+      const post = b.mesh(this.paint);
+      const color = [0xff6f9a, 0x6fd3ff, 0xffd23a, 0xb98aff][k % 4];
+      const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.54, 9).translate(0, 0.27, 0), new THREE.MeshBasicMaterial({ color }));
+      tank.position.set(-0.24, 0.24, 0);
+      const lever = new THREE.Group();
+      lever.add(new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.34, 0.05).translate(0, 0.17, 0), new THREE.MeshBasicMaterial({ color: 0xb8bfbe })), new THREE.Mesh(new THREE.IcosahedronGeometry(0.075, 0).translate(0, 0.36, 0), new THREE.MeshBasicMaterial({ color: 0xd8242e })));
+      lever.position.set(0, 1, -0.13);
+      const lamp = new THREE.Mesh(new THREE.IcosahedronGeometry(0.06, 0), new THREE.MeshBasicMaterial({ color: 0x3a1010 }));
+      lamp.position.set(0.12, 1.16, -0.05);
+      // (the hose lies along the floor to the stand, and what's going down it)
+      const long = CHEM.ring - 0.5;
+      const hose = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.06, long).translate(0, 0.05, -long / 2 - 0.1), new THREE.MeshBasicMaterial({ color: 0x2a3336 }));
+      const blobs = [0, 1, 2, 3, 4].map(() => new THREE.Mesh(new THREE.IcosahedronGeometry(0.075, 0), new THREE.MeshBasicMaterial({ color })));
+      g.add(post, tank, lever, lamp, hose, ...blobs);
+      Object.assign(g.userData, { tank, lever, lamp, blobs, long, k: 0 });
+      g.visible = false;
+      this.root.add(g);
+      return g;
+    });
+  }
+  updateSwitches(cm, time, dt) {
+    const n = cm && !cm.o ? cm.sw?.length || this.many || 0 : 0;
+    if (cm?.sw?.length) this.many = cm.sw.length;
+    const at = n ? switches(n) : [];
+    this.switches.forEach((g, k) => {
+      g.visible = k < n;
+      if (!g.visible) return;
+      const o = g.userData;
+      const [x, z] = at[k];
+      g.position.set(x, UP, z);
+      g.rotation.y = Math.atan2(x - CHEM.stand.x, z - CHEM.stand.z); // (you stand outside it, facing in)
+      const on = cm.a === 0 && cm.sw[k];
+      const all = cm.a === 0 && cm.sw.every(Boolean);
+      o.k += ((on ? 1 : 0) - o.k) * Math.min(1, dt * 14);
+      o.lever.rotation.x = 0.6 - 1.7 * o.k;
+      o.lamp.material.color.setHex(on ? 0x6dff5a : cm.a === 0 && Math.sin(time * 6 + k) > 0 ? 0xff3a2a : 0x3a1010);
+      o.tank.scale.y = cm.a === 0 ? 1 - 0.8 * cm.b : 0.2 + 0.8 * Math.min(1, cm.p / 9 + 0.5);
+      o.blobs.forEach((b, i) => {
+        b.visible = Boolean(all);
+        const t = (time * 1.7 + i / 5) % 1;
+        b.position.set(0, 0.1, -0.1 - o.long * t);
+      });
+    });
+  }
+
   event(e) {
+    if (e.k === 'poured') this.eaten = { n: e.n - 1, t: this.game.time };
     if (e.k === 'melted') this.gone = this.game.time;
     if (e.k === 'chemboom') this.bang = { x: e.x, y: e.y, z: e.z, t: this.game.time };
   }
@@ -213,25 +227,40 @@ export class ChemLab {
   update(cm, time, dt, eye) {
     this.root.visible = eye.z < WARD.z0 + 4 - 60;
     if (!this.root.visible) return;
-    this.holes.forEach((g, n) => (g.visible = Boolean(cm) && n < cm.p));
-    // (it slumps, once it's had enough)
-    const k = cm?.o ? Math.min(1, (this.gone === undefined ? 9 : time - this.gone) / 1.6) : 0;
+    this.updateSwitches(cm, time, dt);
+    // the bars: as many as it takes. The one it's just been poured on sags, runs, and it's gone
+    const need = cm?.n ?? 3;
+    this.bars.forEach((g, n) => {
+      const since = this.eaten?.n === n ? time - this.eaten.t : 99;
+      const k = cm && n < cm.p ? Math.min(1, since / 2.2) : 0;
+      g.visible = n < need && k < 1;
+      if (!g.visible) return;
+      g.position.set(CHEM.door, UP + 0.55 + ((need - 1 - n) * 2.1) / Math.max(1, need - 1) - 0.5 * k * k, CHEM.z0 + 0.14);
+      g.rotation.z = (n % 2 ? -1 : 1) * (0.07 + 0.25 * k * k);
+      g.scale.y = 1 - 0.9 * k * k;
+      g.userData.goo.visible = k > 0;
+    });
+    // and then it goes up
+    const k = cm?.o ? Math.min(1, (this.gone === undefined ? 9 : Math.max(0, time - this.gone - 1.4)) / 1.2) : 0;
     this.door.visible = k < 1;
-    this.door.scale.y = 1 - k * 0.97;
-    this.door.position.y = UP * k * 0.97;
+    this.door.position.y = 3.1 * k;
     const at = cm?.at;
     const mine = cm?.h && cm.h === this.game.net?.myId && !this.game.obs;
-    this.flask.visible = Boolean(at) && !mine;
+    this.goo.root.visible = Boolean(at) && !mine;
     let hot = 0;
     if (at) {
-      hot = fizz(this.flask, cm.a === 2 ? cm.f : Infinity, time);
-      this.flask.position.lerp(_v.set(at[0], at[1] - (cm.a === 1 ? 0.14 : 0.2), at[2]), this.flask.userData.seen ? 1 - Math.exp(-22 * dt) : 1);
-      if (cm.a === 3) this.flask.rotation.set(time * 9, 0, time * 5);
-      else this.flask.rotation.set(0, time, 0);
+      const left = cm.a === 2 ? cm.f : Infinity;
+      hot = left > 8 ? 0 : 1 - left / 8;
+      const how = mood(cm.a, left, Math.hypot(eye.x - at[0], eye.z - at[2]) < 4);
+      const g = this.goo.root;
+      if (this.goo.update(how, left, time) && !mine && Math.hypot(eye.x - at[0], eye.z - at[2]) < 16) this.voice(how, 0.5);
+      g.position.lerp(_v.set(at[0], at[1] - (cm.a === 1 ? 0 : 0.35), at[2]), this.seen ? 1 - Math.exp(-22 * dt) : 1);
+      // (it always looks at you. In the air it's head over heels)
+      g.rotation.set(cm.a === 3 ? time * 8 : 0, Math.atan2(eye.x - g.position.x, eye.z - g.position.z), 0);
     }
-    this.flask.userData.seen = Boolean(at);
+    this.seen = Boolean(at);
     // smoke off it, off the stand while there's one on the way, and off the door
-    const from = at ? [at[0], at[1] + 0.3, at[2]] : cm && !cm.o ? [CHEM.stand.x, UP + 1.3, CHEM.stand.z] : null;
+    const from = at ? [at[0], at[1] + 0.5, at[2]] : cm && !cm.o ? [CHEM.stand.x, UP + 1.3, CHEM.stand.z] : null;
     const boom = this.bang && time - this.bang.t < 1.1 ? this.bang : null;
     this.smoke.forEach((m, n) => {
       const o = boom ? [boom.x, boom.y, boom.z] : from;
@@ -244,6 +273,12 @@ export class ChemLab {
       m.scale.setScalar(boom ? 1.2 + 3 * t : (0.15 + 0.5 * t) * (1 - t * 0.6));
       m.quaternion.copy(this.game.camera.quaternion);
     });
+  }
+
+  // It's got a voice, too
+  voice(how, loud) {
+    const [name, rate] = { peek: ['sdGrope', 2], smug: ['sdGloat', 1.9], giggly: ['sdSlurp', 2.1], worried: ['sdGag', 1.9], angry: ['sdRear', 1.7], screaming: ['scream', 1.6], whee: ['sdGloat', 2.4] }[how] ?? [];
+    if (name) this.game.sound.sfx(name, loud, 0, rate);
   }
 
   // Its light: cold and green, a lamp or two over the benches, and whatever that flask's doing

@@ -163,7 +163,7 @@ export function layTheToast({ b: bits, lit, flat, root }) {
     b.add(new THREE.OctahedronGeometry(0.06 + 0.03 * rnd(), 0).translate(S.x + 0.5 * Math.cos(a), UP + 0.88 + 0.02 * Math.sin(k * 3), S.z + 0.5 * Math.sin(a)), k % 4 === 3 ? '#4d6a35' : PINKS[k % 3]);
   }
   for (const [e, f, t] of [[0, -0.5, Math.PI], [0, 0.5, 0], [-0.5, 0, -Math.PI / 2], [0.5, 0, Math.PI / 2]]) bow(S.x + e, UP + 0.68, S.z + f, 0.24, t);
-  for (const [dx, dz, c] of [[-0.9, 0.7, 0], [0.95, 0.6, 3], [-0.75, 0.95, 1]]) balloon(S.x + dx, UP + 2.5 + 0.2 * rnd(), S.z + dz, 0.22, PINKS[c], 1.5);
+  for (const [dx, dz, c] of [[-1.5, -0.9, 0], [1.5, -0.8, 3], [-1.3, -1.2, 1]]) balloon(S.x + dx, UP + 2.6 + 0.2 * rnd(), S.z + dz, 0.22, PINKS[c], 1);
 
   // --- the way out: an arch of flowers, with the balloons he had left ---
   for (let k = 0; k < 84; k++) {

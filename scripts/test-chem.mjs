@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { addPlayer, createWorld, localSession, tickWorld, worldEntities } from '../js/sim.js';
 import { BotTeam } from '../js/bot.js';
 import { CHEM, CHEM_CP, LAB, UP } from '../js/level2.js';
-import { mayCatch } from '../js/chem.js';
+import { mayCatch, switches } from '../js/chem.js';
 import { BREAKER, damageHotdog, spawnHotdog } from '../js/horde.js';
 
 const T = 1 / 30;
@@ -19,8 +19,12 @@ const party = (n, seed = 4) => {
   const w = createWorld({ map: LAB, seed, startCp: CHEM_CP });
   for (let i = 0; i < n; i++) addPlayer(w, 'p' + i, undefined, ['groom', 'bestman', 'maid', 'dj', 'crasher', 'photo'][i % 6]);
   ticks(w, 0.4);
-  w.dir.told.add('chem5');
   return w;
+};
+// everybody at a switch, holding it
+const mix = (w, c, ps, some = ps.length) => {
+  const at = switches(ps.length);
+  return ticks(w, CHEM.fill + 1.5, () => (quiet(w), ps.forEach((p, k) => (Object.assign(p.m, { x: at[k][0], y: UP, z: at[k][1], vx: 0, vz: 0 }), (p.c.useHeld = k < some))), c.act !== 'mix'));
 };
 const quiet = (w) => {
   w.horde.on.fill(0);
@@ -40,7 +44,9 @@ if (!only || only === 'rules') {
     const look = (p, o) => (p.m.yaw = Math.atan2(p.m.x - o.m.x, p.m.z - o.m.z));
     clear();
     const get = (p) => {
-      assert(ticks(w, 8, () => (quiet(w), c.act === 'ready')), 'one brews');
+      mix(w, c, ps);
+      ps.forEach((o) => (o.c.useHeld = false));
+      clear();
       put(p, CHEM.stand.x, CHEM.stand.z + 1.2);
       p.c.useHeld = true;
       ticks(w, 0.8, () => (quiet(w), c.act !== 'ready'));
@@ -59,6 +65,17 @@ if (!only || only === 'rules') {
     return { w, c, a, b, ps, put, clear, get, pass, look };
   };
   const booms = (w) => w.log.filter((e) => e.k === 'chemboom').map((e) => e.why);
+  {
+    // it starts with nobody in there but you. Three at their switches won't do it: it takes everybody, at once
+    const { w, c, ps } = go();
+    ticks(w, 25);
+    assert(w.horde.alive === 0 && c.act === 'mix', 'nobody comes till you’ve got one');
+    assert(!mix(w, c, ps, 3) && c.mix === 0, 'three of the four');
+    assert(mix(w, c, ps) && c.act === 'ready', 'all four');
+    ticks(w, 6);
+    assert.equal(w.horde.alive, 0, 'still nobody');
+    assert(w.dir.told.has('chem1') && w.dir.told.has('chem2'));
+  }
   {
     // across, and once each
     const { w, c, a, b, get, pass, put } = go();

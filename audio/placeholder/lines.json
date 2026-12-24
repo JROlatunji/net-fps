@@ -474,31 +474,43 @@
   ""
  ],
  "chem1": [
-  "I had my suit cleaned for yours, you know. I’d booked the day off. It seemed a shame to waste it.",
+  "I’ve barred the door! Nobody leaves a wedding before the toast. Mwahahaha!",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
  "chem2": [
-  "The way out’s sealed! What’s that green stuff?",
+  "It’s a chemistry lab! We can melt those bars, if we all work together!",
   "af_heart",
   1.12,
   ""
  ],
  "chem3": [
-  "It melts things. Pour it on the door.",
-  "am_michael",
-  1.0,
-  ""
- ],
- "chem4": [
-  "That’s for the toast! The bride’s side pass it to the groom’s, and they pass it back. And nobody has it twice!",
+  "Ooh, you’re making the toast! The bride’s side pass it to the groom’s, and they pass it back. And nobody has it twice!",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
+ "chem4": [
+  "Everybody get to a switch, and hold them all down at once!",
+  "af_heart",
+  1.12,
+  ""
+ ],
  "chem5": [
-  "It’s going to blow! Throw it across to the other side, quick, and don’t touch it again after!",
+  "Why has it got a face?!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "chem6": [
+  "It’s not meant to.",
+  "am_michael",
+  1.0,
+  ""
+ ],
+ "chem7": [
+  "Well, it’s going to blow! Throw it across to the other side, quick, and don’t touch it twice!",
   "af_heart",
   1.12,
   ""
@@ -552,7 +564,7 @@
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
  "pour2": [
-  "It’s melting! Keep them coming!",
+  "The bars are melting! Make another one!",
   "af_heart",
   1.12,
   ""
