@@ -291,18 +291,18 @@ def few(way, n):
 
 
 FIELD = []
-ROUND = 10
-for level, (R, n) in enumerate(((0.066, 5), (0.080, 5), (0.100, 6), (0.130, 7), (0.175, 8), (0.240, 10))):
+ROUND = 6  # (few enough to see each one: the Groom, Dec 25)
+for level, (R, n) in enumerate(((0.078, 6), (0.115, 8), (0.185, 10))):
     half = few(trace(seed(R)), n)
     whole = np.concatenate([(half * (1, -1))[::-1], half[1:]])
     for q in range(ROUND):
         a = 2 * pi * (q + 0.5 * (level % 2)) / ROUND
         first = len(m.faces)
-        line(whole, a, 0.00120 + 0.00012 * level)
-        FIELD.append((first, len(m.faces), V((sin(a), 0, cos(a))) * COIL, 0.035 * level + 0.05 * sin(a * 2)))
+        line(whole, a, 0.00140 + 0.00015 * level)
+        FIELD.append((first, len(m.faces), V((sin(a), 0, cos(a))) * COIL, 0.07 * level + 0.05 * sin(a * 2)))
 # and the ones up the middle, that go off into the distance
-for q in range(5):
-    a = 2 * pi * (q + 0.25) / 5
+for q in range(2):
+    a = 2 * pi * (q + 0.25) / 2
     half = few(trace(0.0065, 0.26), 8)
     first = len(m.faces)
     line(np.concatenate([(half * (1, -1))[::-1], half[1:]]), a, 0.0016)
