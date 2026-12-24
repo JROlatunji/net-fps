@@ -32,7 +32,7 @@ What he's asked for or agreed to is stated plainly. **Everything marked 🔸 is 
 
 **What's happened.** The place has been wrecked from the inside, and it's full of monsters.
 
-**Who did it.** Dr Quench worked with Jamal. He found out about the wedding, waited for his invitation, and it never came. So he killed everyone at the institute and mutated them, to be the guests at a wedding of his own, and to get his own back on Jamal. The interns were Jamal's. He had no bride, so he made one of those.
+**Who did it.** Dr Quench worked with Jamal. Nobody ever invites him to anything, and Jamal didn't either. So he's having his own wedding, and he's used his science to turn everyone at the institute into guests who can't say no. The interns were Jamal's. He had no bride, so he made one of those.
 
 **What he used.** The magnet is her wedding ring. The power supply is her heart.
 
@@ -42,30 +42,30 @@ What he's asked for or agreed to is stated plainly. **Everything marked 🔸 is 
 
 ## Dr Quench
 
-He talks to you through the **speakerphones** on the walls, so his voice is thin and crackly until you meet him. He's crying, he means every word, and he's never sarcastic. **He's a murderer, and he wants revenge** (the Groom, Dec 25): he isn't polite about letting you in, he wants you there. He's still hurt, and that's what makes it worse.
+He talks to you through the **speakerphones** on the walls, so his voice is thin and crackly until you meet him. **He doesn't think he's killed or hurt anybody** (the Groom, Dec 25). In his head he's the host, everyone's come, and they're all much happier than they were. So he never says what he did to them, he only lets it slip, and he's hurt that you don't see it. He means every word, and he's never sarcastic.
 
 **Every stage starts with him.** 🔸 The words are a first go:
 
 | Where | When | What he says |
 |---|---|---|
-| **Arrival** | You step off the train | “Jamal! It’s Dr Quench. I was hoping you’d come.” |
-| | Once Grace has asked who that is | “I’ve had your wedding on my calendar for months.” |
-| | Once she's asked if he was invited | “I kept checking the post, but my invitation never came. So I’m having my own wedding today.” |
-| | Last of all, and then the Interns come for you | “Everyone here was too busy to come, so I killed them. Remember your interns, Jamal? They remember you. I’ve changed them for the better.” |
-| | And Grace, as they do | **Grace:** “He’s killed everyone who works there?! Get inside and stop him, whatever he’s up to, or we’ll never get that magnet!” |
-| **The front doors open** | He's said all that, **and** the Interns outside are dead. They're shut till he's finished | “You didn’t want me at your wedding, Jamal, but you’re coming to mine. Half of you through each door.” |
-| **1. Quarantine** | The front doors shut behind you, both sides even | “Go on in, Jamal. Your interns have been waiting for you.” |
-| | The first couple | “Two of them have fallen in love, Jamal, but they’re on opposite sides of the glass. They don’t care about you. They only want each other.” |
-| | They're together | “Look at them. There are more in the other rooms. Bring them round for me. You both have to stand on the same arrow.” |
-| | The dance | “That’s all three couples. I’ll put the glass up, so they can have a dance.” |
-| | The song ends | “That’s the end of the song. Come on through, Jamal. I’m not finished with you.” |
-| **2. The chemistry lab** | Both teams walk in | “I’d already bought a suit, Jamal. I’d booked the day off. And then I didn’t have anywhere to go. So I had to plan my own wedding.” |
-| **3. The operating theatre** | The lamps come on | “I did it all by myself. The flowers, the music, who sits next to who. I brought everyone in here one at a time. They’re not too busy now.” |
-| **4. The high voltage lab** | Just before the lights go out | “I’ve been practising the first dance. In here, every night, after I’d killed them all. I count the steps out loud, so I don’t lose my place.” |
-| **5. The reactor hall** | You see the bride | “I saved you seats at the front, so you won’t miss anything. This is my bride. I had to make her myself.” |
-| **5. The first round** | He looks at you, and pulls the lever | “You’re not here for me, are you? You’re only here for the magnet.” |
-| **5. The second round** | She gets back up | “Please stop hurting her. I’ve only got the one day.” |
-| **5. The third round** | You’ve got the ring, and the lights blow | “That was her ring! You’ve already got somebody, Jamal. Why do you have to take mine?” |
+| **Arrival** | You step off the train | “Jamal! It’s Dr Quench. You’re just in time.” |
+| | Once Grace has asked who that is | “Everyone at work was talking about your wedding. I kept waiting for my invitation.” |
+| | Once she's asked if he was invited, and Jamal's said no | “It’s all right. Nobody ever does. So I’m having my own wedding, and this time nobody gets to say no.” |
+| | Last of all, and then the Interns come for you | “Remember your interns, Jamal? They didn’t want to come either. They’re much better now.” |
+| **The front doors open** | The Interns outside are dead | “Come in, come in! Half of you through each door. I’ve saved everyone a seat.” |
+| **1. Quarantine** | The front doors shut behind you, both sides even | “Go through and find a seat. We’ll be starting soon.” |
+| | *(the Carousel, till it goes)* The first couple | “See those two, Jamal? They couldn’t stand each other at work. Now they only want to be together, and the glass is in the way.” |
+| | They're together | “Look how happy they are! There are more in the other rooms. Both sides stand on the same arrow, and it’ll bring them round.” |
+| | Two couples | “That’s two couples! One more, Jamal. Bring them round.” |
+| | The dance | “That’s all three. I’ll put the glass up, so everybody can dance. Everybody, Jamal.” |
+| | The song ends, and the way out opens | “Don’t go yet, Jamal! You’ve got to see the rest of it.” |
+| **2. The chemistry lab** | You walk in | “I had my suit cleaned for yours, you know. I’d booked the day off. It seemed a shame to waste it.” |
+| **3. The operating theatre** | The lamps come on | “If your name comes up, lie down. They all made a fuss at first. You should see them now.” |
+| **4. The high voltage lab** | Just before the lights go out | “We’ve been practising the first dance in here. Some of them couldn’t get the steps, so we kept going till they could.” |
+| **5. The reactor hall** | You see the bride | “There she is, Jamal. I made her myself. She’s never going to leave me out of anything.” |
+| **5. The first round** | He looks at you, and pulls the lever | “You didn’t come for the wedding, did you? You only want the magnet.” |
+| **5. The second round** | She gets back up | “Stop it! You’re ruining it! Everybody came!” |
+| **5. The third round** | You’ve got the ring, and the lights blow | “That’s her ring! You’ve got everybody, Jamal. Why do you have to take her as well?” |
 | **6. The last run** | She falls on him | “You could have just invited me.” |
 | **Launch** | The hatch shuts | “Have a lovely wedding, Jamal. Will you send me a picture?” |
 
@@ -78,12 +78,12 @@ Check a new line against this before it goes in.
 | | |
 |---|---|
 | **Dr Quench and Jamal** | They worked together. Both remember it |
-| **Dr Quench knows** | When Jamal's wedding is: tonight. He's known for months. He wasn't invited, so he picked the same day for his own. He was hoping Jamal would turn up |
-| **He doesn't know** | Why Jamal's there. He thinks it's because of him, till the first round with the bride |
-| **He's getting married today** | So he never says he's got nobody, or that everybody has somebody except him |
-| **His guests** | **He killed everyone at the institute**, because they all said they were busy, and mutated them. So he never says nobody came, or that anybody had a choice. The interns used to be Jamal's. He makes Jamal come in |
-| **His bride** | He talks about getting married, never about what she is, till you see her |
-| **Grace** | Has never heard of Dr Quench, so she asks who he is before she asks if Jamal invited him. Once he's said what he's done, she wants him stopped, and the magnet |
+| **Dr Quench knows** | When Jamal's wedding is, and that he wasn't invited. Nobody ever invites him |
+| **He thinks** | Everyone's happier now, and that Jamal's come for the wedding, till the first round with the bride |
+| **He'd never say** | That he killed, hurt or forced anybody. It comes out sideways: “They didn’t want to come either. They’re much better now” |
+| **He's getting married today** | So he never says he's got nobody |
+| **His bride** | He doesn't say what she is till you see her |
+| **Grace** | Has never heard of him. She works out what he's done to the interns when they come for you. She wants him stopped, and the magnet |
 | **Jamal** | Knows who he is, and that he didn't invite him |
 
 ## Everyone else
@@ -93,6 +93,8 @@ Check a new line against this before it goes in.
 > **As you arrive,** in between Dr Quench's lines, so everyone knows who he is before he lets you in:
 >
 > **Grace:** “Who’s Dr Quench?” · **Jamal:** “I used to work with him.” · **Grace:** “Did you invite him?” · **Jamal:** “No.”
+
+> **Grace, when the Interns come for you:** “Those things are your interns?! Get in there and stop him before he does it to anyone else! And find that magnet!”
 
 > **Grace, when she sees the bride:** “Is that our magnet on her finger?”
 
@@ -122,8 +124,8 @@ Every room goes the same way:
 You come out of the subway in front of the wrecked building, with the rocket standing behind it. There are two ways in, side by side, and **each has an airlock behind it**. The front doors stay open until everyone's inside and the two sides are even. Then they shut behind you, Dr Quench has his say, and the inner doors open into the two wards.
 
 - **A panel over each door** shows how many it needs, as little people. They light up as you go in, and go red if there's one too many.
-- **Not even?** He asks somebody to swap: “No, the sides aren’t even. Somebody has to swap over. Please, I did a seating plan.” Then “It’s still not even. The doors won’t shut till it is. I can wait. I’m used to waiting.”
-- **Somebody still outside?** “There’s still somebody outside. I know what that’s like. Let them come in.”
+- **Not even?** He asks somebody to swap: “No, the sides aren’t even. Somebody has to swap over. I spent weeks on the seating plan!” Then “It’s still not even. We can’t start till it is.”
+- **Somebody still outside?** “There’s still somebody outside. Everyone has to come in. That’s the whole point.”
 - 🔸 **Nobody can hold it up for ever:** anyone still outside is brought in after 30 seconds, and after a minute of uneven sides, somebody's moved over.
 
 - **On screen:** `Get the magnet`

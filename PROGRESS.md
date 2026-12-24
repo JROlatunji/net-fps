@@ -57,6 +57,7 @@ host runs, with one player.
 - Dec 25: he played the Carousel: “truly the worst”, no need to talk, doesn't feel like spinning, wants the pews back. **Reset to the FIRST plan (`docs/level-2.md`) to iterate from, in a deck in his Google Drive called “Level 2 plan”: when he says “look at the deck”, read it back from Drive and compare with `docs/decks/`. Still room, pews, glass; nothing spins; the boss should use every room's trick. BUILD NOTHING till he says so.** Any new encounter must be impossible for a team that doesn't talk: test that.
 - Dec 25: Dr Quench's lines rewritten so nothing contradicts; the facts are in `docs/level-2.md`, “What everybody knows”.
 - Dec 25: **the story changed (the Groom):** Dr Quench KILLED and mutated everyone at the institute, for guests at his own wedding and for revenge on Jamal. Grace sends you in to stop him and get the magnet. Lines rewritten to match; facts in `docs/level-2.md`, “What everybody knows”.
+- Dec 25: **all of level 2's dialogue rewritten.** Dr Quench does NOT think he's killed anyone (that line was “awful”): nobody wants him at their wedding, so he's made everyone come to his, and he only lets it slip. How he talks: `docs/level-2.md`, and the note in `js/grace.js`.
 - NEXT (the Groom): get Quarantine right, then the rest, room by room: `docs/level-2.md`. Space is Level 3. (Building a new cake on Canal Street is dropped: they go and get this one back.)
 - [ ] Milestone 3: host + 15 players, horde in snapshots, 16-browser test.
 - [ ] Then: confirm order (phone controls, selfies/classes, other levels).
