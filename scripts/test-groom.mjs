@@ -28,16 +28,16 @@ function setup(char='groom') {
 for(const hp of [150,20]) {
  const {p,hit,tick,session}=setup();
  p.c.hp=hp;p.c.fizz=10;hit();
- assert.equal(p.c.hp,Math.max(0,hp-FIZZ.selfDamage));
+ assert.equal(p.c.hp,hp); // (it doesn't hurt: being without one's enough)
  assert.equal(p.c.fizz,0);assert.ok(p.c.swapT>0);
- assert.equal(!!p.c.down,hp<=25);
+ assert.equal(!!p.c.down,false);
  assert.equal(session.entities()['c:solo'].fizz,0);
  if(hp===150){tick(FIZZ.replaceTime*60-20);assert.ok(p.c.swapT>0);tick(25);assert.equal(p.c.swapT,0)}
 }
 {
  const {p,tick,enemy}=setup();
  p.c.fizz=9;tick(35,{atk:true});enemy();tick(10,{atk:true});
- assert.equal(p.c.fizz,0);assert.equal(p.c.hp,125);
+ assert.equal(p.c.fizz,0);assert.equal(p.c.hp,KIT.hp);
 }
 {
  const {p,tick}=setup('bestman');tick(1,{sw:1});assert.equal(p.c.w,0);p.c.fizz=3;tick(1,{sw:2});assert.equal(p.c.act,POP);

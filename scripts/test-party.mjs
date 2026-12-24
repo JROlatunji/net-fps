@@ -55,7 +55,7 @@ for (const role in roles) {
   b.c.fizz = charge(role).max;
   b.add(27.8);
   b.hit();
-  assert.equal(b.c.hp, champagne(role) ? 125 : b.c.maxHp);
+  assert.equal(b.c.hp, b.c.maxHp);
   assert.equal(b.c.fizz, champagne(role) ? 0 : charge(role).max);
 }
 {

@@ -33,10 +33,11 @@ export const KIT = {
 // out to `range` m in a cone `half` either side of the view, up to `hits`
 // hotdogs, each taking dmg (few bubbles to full), less with distance (down
 // to `far` of it at the cone's end), staggered and thrown back. All the
-// bubbles go. A swing that exceeds capacity destroys the bottle.
+// bubbles go. A swing that exceeds capacity destroys the bottle: it doesn't
+// hurt, but there's nothing to hit with till the next one (“not attacking is punishment enough”, Dec 25).
 export const FIZZ = {
   warning: 2, // this near full, it's about to go
-  selfDamage: 25, replaceTime: 5, light: 1, heavy: 2,
+  replaceTime: 5, light: 1, heavy: 2,
   range: 11, half: (110 / 2) * (Math.PI / 180), hits: 24,
   dmg: [75, 180], far: 0.5, stagger: 1, knock: 4, extraKnock: 2,
 };
@@ -353,7 +354,6 @@ function chargeHits(world,p,cause,count){
     const next = was + FIZZ[cause] * count;
     if (champagne(p.c.role) && next > max) {
       Object.assign(p.c, { fizz: 0, act: NONE, queued: false, charge: 0, swapT: FIZZ.replaceTime });
-      world.hurt(p, FIZZ.selfDamage, m.x, m.z, true);
       world.events.push({ k: 'bottleBurst', p: p.id, x: m.x, y: m.y, z: m.z, yaw: m.yaw });
       return;
     }

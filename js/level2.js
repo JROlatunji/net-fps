@@ -122,12 +122,12 @@ export const SHUTTERS = ['endA', 'endB'];
 // costumed one, with n of you on that side. All at once, from both ends and down through the ceiling
 export const MEETINGS = [
   { at: 0.88, plain: (n) => 7 + 3 * n, psycho: () => 0 },
-  { at: 0.64, plain: (n) => 7 + 2 * n, psycho: () => 0 },
+  { at: 0.64, plain: (n) => 6 + 2 * n, psycho: () => 0 },
   { at: 0.4, plain: (n) => 5 + 2 * n, psycho: (n) => 1 + 2 * n },
-  { at: 0.14, plain: (n) => 6 + 3 * n, psycho: (n) => 2 + 2 * n },
+  { at: 0.14, plain: (n) => 6 + 3 * n, psycho: (n) => 1 + 2 * n },
 ];
 // hang about and you're found: s since anything happened, and how many come
-export const BREATH = 0.45; // and when you've killed them all, you get back this much of the health you've lost
+export const BREATH = 0.5; // and when you've killed them all, you get back this much of the health you've lost
 export const STRAYS = { after: 22, plain: (n) => 4 + 3 * n };
 export const AMBUSH = { slots: 2, every: 1.4 }; // (in a corridor there's nowhere to go)
 const END = MAZE_AT.z0;
@@ -138,7 +138,7 @@ const END = MAZE_AT.z0;
 export const HALLS = [
   { dz: 0, z1: WARD.z1, need: 1, own: 2, crowd: 1, get waves() { return WAVES; }, get heat() { return HEAT; }, hit: 1, out: OUT_GATES, floor: 'floor', buttons: BUTTONS, ducts: DUCTS, vents: VENTS, seats: SEATS, floorAt },
   {
-    dz: DZ, z1: MAZE_AT.z1, need: 2, own: 2, crowd: 0.8, get waves() { return WAVES_2; }, get heat() { return HEAT_2; }, hit: 1.2, out: ['outC', 'outD'], floor: 'floorB', buttons: BUTTONS, floorAt: () => 0,
+    dz: DZ, z1: MAZE_AT.z1, need: 2, own: 2, crowd: 0.8, get waves() { return WAVES_2; }, get heat() { return HEAT_2; }, hit: 1.1, out: ['outC', 'outD'], floor: 'floorB', buttons: BUTTONS, floorAt: () => 0,
     ducts: [[9, END - 2.6], [2.6, END - 3.2], [9, END - 7.4], [2.6, END - 8]],
     vents: [[0.8, END - 5], [6.2, END - 1.2], [5.6, END - 6]], seats: [],
   },
@@ -182,13 +182,13 @@ export const WAVES = [
 // that when it kills them, by which wave it was
 export const HEAT = { least: 0.25, most: 1.45, easy: 0.18, fine: 0.35, up: 1.12, bit: 1.04, rough: 0.7, down: 0.88, again: [0.68, 0.8, 0.96] };
 // The second room's own: as hard as it was when he found the first too hard for four (Dec 25), since he hadn't got to this one
-// yet. hit: how much harder they hit in there
+// yet; then “just a little too hard, but really fun. Very softly reduce difficulty”, so about a tenth off. hit: how much harder they hit in there
 export const WAVES_2 = [
   { plain: (n) => 8 + 6 * n, psycho: () => 0, most: (n) => 6 + 4 * n, slots: 3, every: 1.5, cap: 55 },
   { plain: (n) => 6 + 4 * n, psycho: (n) => 3 + 4 * n, most: (n) => 7 + 5 * n, slots: 4, every: 1.3, cap: 60 },
   { plain: () => Infinity, psycho: () => Infinity, most: (n) => 14 + 8 * n, slots: 8, every: 0.7, cap: Infinity },
 ];
-export const HEAT_2 = { ...HEAT, most: 1.9, fine: 0.4, up: 1.2, bit: 1.07, rough: 0.85, down: 0.92 };
+export const HEAT_2 = { ...HEAT, most: 1.7, fine: 0.4, up: 1.2, bit: 1.07, rough: 0.85, down: 0.92 };
 // alone: how much slower they swing at you if there's only one of you on a side. trickle: how many still come once both
 // sides have picked, to start with (a side; fewer and fewer). aid: s till a health pack's back. apart: s between the
 // costumed ones coming in, one of each a wave. think: s after the second button that they're both final. hush: s of nothing, once he's asked who you

@@ -3253,7 +3253,7 @@ export class Game {
           if (mine(e)) {
             this.shake = Math.max(this.shake, 0.6);
             this.kick(0.09, 0.04, 0.02);
-            this.hud.alert(`Bottle burst  −${FIZZ.selfDamage} HP`, 1.4);
+            this.hud.alert('Bottle burst', 1.4);
           }
           break;
         case 'fizzready':
