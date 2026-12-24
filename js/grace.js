@@ -83,21 +83,22 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   space5: ['Grace', 'Jamal, get to the subway! Our cake’s in orbit and that rocket won’t wait!', 'panicked'], // and every 30 s till somebody goes down
   space6: ['Grace', 'That’s the one! Hop on, it goes straight to the launch pad.', 'relieved'], // the first of you on the platform
   space7: ['Grace', 'We’re nearly ready for launch! Everybody on the train!', 'determined'], // some of you are aboard, and not the rest
-  // level 2 (docs/level-2.md; drafts, not recorded): off the train at the lab
+  // level 2 (docs/level-2.md; drafts, not recorded): off the train at the lab. Dr Quench's
+  // third is his face on the screens (lab.js QUENCH)
   lab1: ['Grace', 'We need a space magnet to rescue our cake in orbit. Pick one up from your old workplace, then get to the rocket!', 'determined'],
-  lab2: ['Dr Quench', 'Jamal? Is that you? You’re wearing a suit. You’re all dressed up. It’s today, isn’t it? The wedding.'],
+  lab2: ['Dr Quench', 'Jamal? Is that you? You’re wearing a suit. You’re all dressed up. It’s today, isn’t it? The wedding.', 'betrayed'],
   // the way in: two airlocks, and he'll only let you through if the sides are even (the Groom, Dec 24)
-  lock1: ['Dr Quench', 'You’ll have to come in through quarantine. Half of you on each side, like a proper wedding. I had nobody for either side.'], // the front doors open
-  lock2: ['Dr Quench', 'No, the sides aren’t even. Somebody has to swap over. Please, I did a seating plan.'], // you're all in, and they're not
-  lock3: ['Dr Quench', 'It’s still not even. The doors won’t shut till it is. I can wait. I’m used to waiting.'], // and again
-  lock4: ['Dr Quench', 'There’s still somebody outside. I know what that’s like. Let them come in.'], // some of you are in, and not the rest
+  lock1: ['Dr Quench', 'You’ll have to come in through quarantine. Half of you on each side, like a proper wedding. I had nobody for either side.', 'dreaming'], // the front doors open
+  lock2: ['Dr Quench', 'No, the sides aren’t even. Somebody has to swap over. Please, I did a seating plan.', 'pleading'], // you're all in, and they're not
+  lock3: ['Dr Quench', 'It’s still not even. The doors won’t shut till it is. I can wait. I’m used to waiting.', 'exhausted'], // and again
+  lock4: ['Dr Quench', 'There’s still somebody outside. I know what that’s like. Let them come in.', 'sorry'], // some of you are in, and not the rest
   // the front doors shut behind you, both sides even
-  ward1: ['Dr Quench', 'There, both sides are full. I kept checking the post, Jamal, but my invitation never came. So I’m having my own wedding.'],
+  ward1: ['Dr Quench', 'There, both sides are full. I kept checking the post, Jamal, but my invitation never came. So I’m having my own wedding.', 'despair'],
   ward2: ['Grace', 'Who’s that?', 'shocked'],
   ward3: ['Jamal', 'I used to work with him.'],
   ward4: ['Grace', 'Did we invite him?', 'calm'],
   ward5: ['Jamal', 'No.'],
-  ward7: ['Dr Quench', 'Go on in, then. Everybody’s here. I had to make them all myself.'], // and the inner doors open
+  ward7: ['Dr Quench', 'Go on in, then. Everybody’s here. I had to make them all myself.', 'ecstatic'], // and the inner doors open
   ward6: ['Grace', 'You can see who they need to kill. Tell them what it’s wearing!', 'determined'], // the trick
   // Canal St
   canal1: ['Grace', 'Push the cake along Canal Street. Watch the market roof.', 'determined'],

@@ -2781,6 +2781,7 @@ export class Game {
       if (e.seq <= this.lastSeq) continue;
       this.lastSeq = e.seq;
       this.hearEvent(e, mine(e));
+      this.scenery.react?.(e, this.time); // (Dr Quench, on level 2's screens)
       if (this.obs && HEAT[e.k]) for (const id of [e.p, e.by]) if (this.remote.has(id)) this.obs.heat.set(id, (this.obs.heat.get(id) ?? 0) + HEAT[e.k]);
       switch (e.k) {
         case 'hit':

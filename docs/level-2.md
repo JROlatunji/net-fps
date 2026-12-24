@@ -272,7 +272,7 @@ Then lift-off, Dr Quench's last line, black, and **the scorecard**. 🔸 It coul
 
 ## How it looks
 
-- **Dr Quench is on screens all over the place, crying** (Jamal, Dec 24): the train, the walkway, the front of the lab, the airlocks and the wards. The pictures are cut from the concept art (`images/quench`).
+- **Dr Quench is on screens all over the place, crying** (Jamal, Dec 24): the train, the walkway, the front of the lab, the airlocks and the wards. The pictures are cut from his two emotion sheets (`images/quench`), and what he's feeling follows what's happening: despair when nothing is, a face for each thing he says, panic when you get one of his guests, fury at the wrong one, laughing when one of you goes down.
 - **A serious laboratory, wrecked.** Burst tanks, bent cages, live cables, claw marks.
 - **Sad decorations** that one man put up by himself: crooked paper bells, dead flowers in beakers, white ribbon on the operating tables.
 - **Colours mean something:** violet is the magnet, amber is the power supply, acid green is the concoction, blue-white is two people together.

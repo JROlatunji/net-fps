@@ -14,6 +14,7 @@ import * as THREE from 'three';
 import { pixelTexture } from './ps1.js';
 import { merge, worldBox } from './scenery.js';
 import { castModel } from './cast.js';
+import { LINES, lineTime } from './grace.js';
 import {
   BEDS, CAGE, CAGES, CAR, DECKS, DOOR, DOORS, EXIT, FRONT, GLASS, HOLE, LABS, MEET, PASSAGE, PHONE, RAILS, ROCKET, RUBBLE, SCREENS, SEA, STAIRS,
   TERRACE, UP, WARD, WINDOW,
@@ -188,6 +189,15 @@ function picture(w, h, draw) {
 
 // How much bigger than Codex made them each thing is drawn
 const BIG = { 1: 1.35, 2: 1.15, 4: 2.1, 8: 1.35, 16: 2.3, 32: 1.1 };
+// Dr Quench's faces (images/quench), and on each: his eyes (x, x, y) and his mouth (x, y)
+const QUENCH = {
+  lonely: [60, 77, 43, 68, 62], laughing: [69, 84, 41, 73, 59], furious: [66, 82, 43, 72, 61], sinister: [63, 79, 45, 69, 62],
+  panicked: [62, 76, 43, 66, 62], despair: [61, 63, 51, 67, 66], pleading: [64, 80, 43, 67, 62], dreaming: [63, 80, 43, 69, 58],
+  betrayed: [62, 77, 45, 66, 63], ecstatic: [62, 78, 42, 72, 59], exhausted: [64, 78, 45, 68, 62], sorry: [63, 77, 46, 70, 63],
+};
+const IDLE = ['despair', 'lonely', 'exhausted', 'sorry', 'despair', 'pleading']; // nobody's doing anything to him
+const HEARS = { lab1: 'lonely', ward2: 'betrayed', ward3: 'betrayed', ward4: 'pleading', ward5: 'despair' }; // the others talking about him
+const TAKES = { crossed: 'panicked', wrongone: 'furious', down: 'laughing', wipe: 'ecstatic', faces: 'sinister', labdoor: 'dreaming' };
 const _bone = new THREE.Matrix4();
 const _bind = new THREE.Matrix4();
 const _big = new THREE.Vector3();
@@ -1186,16 +1196,21 @@ export class Lab {
     });
   }
   // Dr Quench, crying, on screens everywhere (the Groom, Dec 24; the pictures are cut
-  // from his concept): one picture for them all, worked out here and drawn on each.
+  // from his two emotion sheets: QUENCH). Two pictures between them, so they're not
+  // all the same, worked out here; what he's feeling depends on what's happening (react).
   // The panels over the airlocks are here too: how many of you each side needs.
   buildCrying() {
-    const c = Object.assign(document.createElement('canvas'), { width: 128, height: 96 });
-    const t = new THREE.CanvasTexture(c);
-    t.colorSpace = THREE.SRGBColorSpace;
-    t.magFilter = t.minFilter = THREE.NearestFilter;
-    t.generateMipmaps = false;
-    this.crying = { c, t, at: 0, img: ['cry', 'sad'].map((n) => Object.assign(new Image(), { src: `images/quench/${n}.png` })) };
-    this.cryMats = [0xffffff, 0x8f9aa0].map((color) => new THREE.MeshBasicMaterial({ map: t, color, fog: false })); // (some of them are nearly gone)
+    this.faces = Object.fromEntries(Object.keys(QUENCH).map((n) => [n, Object.assign(new Image(), { src: `images/quench/${n}.png` })]));
+    this.crying = [0, 1].map((n) => {
+      const c = Object.assign(document.createElement('canvas'), { width: 128, height: 96 });
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.magFilter = t.minFilter = THREE.NearestFilter;
+      t.generateMipmaps = false;
+      return { n, c, t, at: 0, mood: null, cut: 0 };
+    });
+    this.mood = null; // { name, till }: how he takes what's just happened
+    this.cryMats = this.crying.map(({ t }, n) => new THREE.MeshBasicMaterial({ map: t, color: n ? 0xaab4ba : 0xffffff, fog: false })); // (the second lot are nearly worn out)
     const casing = this.game.lambert({ color: 0x262b2d });
     const iron = this.game.lambert({ color: 0x4a3a30 });
     // x, y, z: its middle; turn: which way it faces (0: towards the train); w: how wide; dim; tilt
@@ -1241,8 +1256,8 @@ export class Lab {
     for (const s of [0, 1]) {
       const x = WARD.x[s][s] + (s ? -0.25 : 0.25);
       const turn = s ? -E : E;
-      [[-48.6, 0], [-60, 0], [-70.2, 1], [-76.8, 0]].forEach(([z, dim], n) => tv(x, UP + 3.55, z, turn, 1.7 - 0.15 * (n % 2), dim, 0.18));
-      tv(DOORS[s] + (s ? 4.6 : -4.6), UP + 3.5, WARD.z0 + 0.25, 0, 2.4, 0, 0.12);
+      [[-48.6, 0], [-60, 0], [-70.2, 1], [-76.8, 0]].forEach(([z, dim], n) => tv(x, UP + 3.75, z, turn, 2.4 - 0.2 * (n % 2), dim, 0.18));
+      tv(DOORS[s] + (s ? 4.6 : -4.6), UP + 3.5, WARD.z0 + 0.25, 0, 3, 0, 0.12);
       tv(DOORS[s] + (s ? 5.4 : -5.4), UP + 3.4, WARD.z1 - 0.25, Math.PI, 2, 1, 0.12);
     }
     // where you meet again
@@ -1270,27 +1285,35 @@ export class Lab {
     const mist = new THREE.MeshBasicMaterial({ map: this.puff, color: 0xdff2ea, transparent: true, opacity: 0.3, depthWrite: false });
     this.mist = Array.from({ length: 16 }, () => this.add(new THREE.PlaneGeometry(1, 1), mist));
   }
-  // One frame of him: crying down the phone, or (now and then, when he's quiet) just looking at you
-  drawCrying(time, talking) {
-    const o = this.crying;
-    if (time < o.at || !o.img[0].complete) return;
+  // How he takes it: what he's saying, or what you've just done to one of his guests
+  react(e, time) {
+    const line = e.k === 'say' ? LINES[e.id] : null;
+    const name = line ? (line[0] === 'Dr Quench' ? line[2] : HEARS[e.id]) : TAKES[e.k];
+    if (!name) return;
+    this.mood = { name, till: time + (line ? lineTime(e.id) + 0.6 : 2.6) };
+  }
+  // One frame of him, on one of the two pictures
+  drawCrying(o, time, talking) {
+    if (time < o.at) return;
     o.at = time + 0.09;
+    const now = this.mood && time < this.mood.till ? this.mood.name : IDLE[(Math.floor(time / 7 + o.n * 0.5) + o.n * 2) % IDLE.length];
+    if (now !== o.mood) [o.mood, o.cut] = [now, time + 0.2]; // (it jumps)
+    const im = this.faces[now];
+    if (!im?.complete || !im.naturalWidth) return;
+    const [x0, x1, eyes, mx, my] = QUENCH[now];
     const g = o.c.getContext('2d');
-    const cry = talking || Math.sin(time * 0.35) > -0.35;
-    const im = o.img[cry ? 0 : 1];
-    if (!im.naturalWidth) return;
     const beat = Math.floor(time * 9);
     // (his shoulders go)
-    const sob = Math.round(1.6 * Math.abs(Math.sin(time * 4.6)) * (0.5 + 0.5 * Math.sin(time * 0.9)));
-    g.fillStyle = '#0c161a';
+    const sob = Math.round(1.6 * Math.abs(Math.sin(time * 4.6 + o.n)) * (0.5 + 0.5 * Math.sin(time * 0.9)));
+    g.fillStyle = '#18242a';
     g.fillRect(0, 0, 128, 96);
     g.drawImage(im, 0, sob);
-    if (cry && (talking ? beat % 2 : beat % 7 === 0)) g.drawImage(im, 38, 67, 30, 13, 38, 69 + sob, 30, 13); // (his jaw)
-    // tears, running down from under both lenses
-    for (const [x, y] of cry ? [[37, 56], [61, 54], [64, 56]] : [[44, 56], [48, 57], [79, 55], [83, 56]]) for (let k = 0; k < 3; k++) {
+    if (talking && beat % 2) g.drawImage(im, mx - 11, my - 1, 22, 10, mx - 11, my + 1 + sob, 22, 10); // (his jaw)
+    // tears, running down from both eyes
+    for (const x of [x0, x0 + 3, x1]) for (let k = 0; k < 3; k++) {
       const f = (time * (0.7 + 0.13 * k) + k * 0.37 + x * 0.13) % 1;
       g.fillStyle = k ? '#bfe4f4' : '#f2fbff';
-      g.fillRect(x + Math.round(Math.sin(f * 5 + x) * 1.2), Math.round(y + sob + f * 26), 2, 3);
+      g.fillRect(x + Math.round(Math.sin(f * 5 + x) * 1.2), Math.round(eyes + 2 + sob + f * 24), 2, 3);
     }
     // the set it's on: blue, lined, rolling now and then, and snowy
     g.globalCompositeOperation = 'multiply';
@@ -1298,10 +1321,10 @@ export class Lab {
     g.fillRect(0, 0, 128, 96);
     // (and brighter than life: it's a small screen a long way off)
     g.globalCompositeOperation = 'color-dodge';
-    g.fillStyle = '#5a5650';
+    g.fillStyle = '#2b2926';
     g.fillRect(0, 0, 128, 96);
     g.globalCompositeOperation = 'source-over';
-    const slip = time % 7.3;
+    const slip = (time + o.n * 3.1) % 7.3;
     if (slip < 0.35) {
       const by = Math.floor(96 * (slip / 0.35));
       g.drawImage(o.c, 0, by, 128, 96 - by, 0, 0, 128, 96 - by);
@@ -1311,7 +1334,7 @@ export class Lab {
     g.fillStyle = 'rgba(0,10,16,0.2)';
     for (let y = beat % 4; y < 96; y += 4) g.fillRect(0, y, 128, 1);
     g.fillStyle = 'rgba(214,238,246,0.5)';
-    for (let k = 0; k < 14; k++) g.fillRect(Math.random() * 128, Math.random() * 96, 3, 1);
+    for (let k = time < o.cut ? 260 : 14; k > 0; k--) g.fillRect(Math.random() * 128, Math.random() * 96, time < o.cut ? 9 : 3, 1);
     o.t.needsUpdate = true;
   }
   // lk: [in the left, in the right, of you in all]. Somebody for each it needs: lit as they come, red if there's too many
@@ -1421,7 +1444,7 @@ export class Lab {
     this.updateFits(q);
     // him, and the airlocks
     const talks = this.game.hud?.speaker === 'Dr Quench';
-    this.drawCrying(time, talks);
+    for (const o of this.crying) this.drawCrying(o, time, talks);
     this.panels.forEach((o, s) => this.drawPanel(o, s, d.lk, time));
     const open = this.slides.find((o) => o.gate === 'lockIn').k;
     for (const o of this.lockTvs) o.position.y = UP + 2.02 + 1.35 * open;
