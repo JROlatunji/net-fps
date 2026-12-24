@@ -129,49 +129,48 @@ You come out of the subway in front of the wrecked building, with the rocket sta
 - **On screen:** `Get the magnet`
 - **Enemies:** a few Interns wandering about outside, to warm up on
 
-### 1. Quarantine: the Carousel
+### 1. Quarantine
 
-> **Being replaced (Dec 25).** The Groom: “There is no need for coordination at all because you just wildly kill everything.” The plan for what comes instead is [level-2-plan.md](level-2-plan.md), waiting for his say-so. Below is what's in the game now.
+> **Back to the first plan (the Groom, Dec 25), to iterate from.** We change it together in a deck in his Google Drive, “Level 2 plan” (a copy as it started: [decks/](decks/)). He's since asked for the still room with pews and glass between the teams, and nothing that spins. **Nothing gets built till he says so.** What's in the game now is the Carousel (`js/ward.js`), which is going.
 
-Built, to raid-encounter standard (the Groom, Dec 25: "until this plan is destiny 2 raid encounter quality then build it then push it"). Rules in `js/ward.js`, drawn by `js/carousel.js`, laid out in `js/level2.js`.
+**The trick: shout who to kill.** There's a glass wall between the two teams. A screen on your side shows three of Dr Quench's dressed-up guests, but they're in the *other* team's ward. Tell them what to look for, and listen for yours.
 
-![The hall, and what you're looking for](images/level-2/quarantine/carousel.png)
+| | |
+|---|---|
+| **How it goes** | You're fighting the whole time. You hear "Top hat!", cut your way through its pack and kill it, then shout one back. When both teams have got their three, new faces come up. After three goes, both doors open |
+| **Get it wrong** | Kill a dressed-up one who isn't on the list, and four more plain ones come in on your side |
+| **On screen** | `Shout who to kill` |
+| **Grace** | “You can see who they need to kill. Tell them what it's wearing.” |
 
-**Why any of it?** Dr Quench's guests have fallen in love, and the glass has come down between them. Each couple is one Intern on each side, in matching outfits. They only want each other, so they never hurt you. Everybody else is in the way.
+![What you're doing](images/level-2/quarantine/4-what-you-do.png)
 
-**One hall, not a corridor.** Glass down the middle, a team each side, and a wide way out of each outside wall. Four rooms go round the hall like a merry-go-round, and whichever's at your side is yours: that's where your Interns come from.
+**The plain ones are the fight.** They never stop coming, and there's never a wrong time to swing.
 
-| Part | What happens | Start there |
-|---|---|---|
-| **The guests** | A fight and nothing else. Dozens of plain Interns, stood with their backs to you till they notice | `&cp=11` |
-| **Couple one** | Only to learn it on: nothing else is wrong. Nobody stirs till it's been explained | `&cp=12` |
-| **Round go the rooms** | Both teams stand on the same colour arrow. You choose which way | `&cp=13` |
-| **Couple two** | The cold store and the cloakroom: one side's in the dark, and every costume has two parts | |
-| **Round again, couple three** | The greenhouse and the kitchen: gas on one side, fire on the other | |
-| **The dance** | The glass goes up. Both teams together, with everyone who's got nobody to dance with, till the song's over | `&cp=14` |
+**The dressed-up ones are the targets.** They never attack, even if you hit them. They walk around the ward the whole time, each in the middle of a swarming pack.
 
-**Finding a couple.** Exactly one costume is on both sides of the glass. No screen says which: you shout what you can see. Kill everybody else, and the two of them wait either side of the heart. **Both teams hit their buttons within about a second of each other,** and through they go. They stay and dance.
+![They never stand still](images/level-2/quarantine/5-always-moving.png)
 
-**You keep the other team alive, and they keep you.** Everything that helps you is on their side of the glass:
+- **The packs are random.** They swirl round, change size, split up and mix. Come near one and some of them peel off and go for you.
+- **The gaps fill up again** from the cages, so getting halfway in and stopping gets you nowhere.
+- 🔸 **They walk slower than you run.** You can always catch one; the pack's what slows you down.
+- 🔸 **They take a few hits,** so a stray swing doesn't kill the wrong one.
 
-| What's wrong on their side | You stand on | From |
-|---|---|---|
-| Pitch dark | The light switch | The cold store |
-| Gas | The fan | The greenhouse |
-| Fire | The sprinkler | The kitchen |
-| They're hurt | The red cross, which sends health over | Always |
+**The room**
 
-It only works while somebody's stood there, so one of you is off the fight.
+![Floor plan](images/level-2/quarantine/1-floor-plan.png)
 
-**Getting it wrong.** Kill one of a couple and its other half goes berserk: fast, red, and it hits hard. Once that's dead there's another couple in the same outfits. They've got enough health that you'd not do it by accident. Measured with `scripts/test-people.mjs`: teams who shout hardly ever do it; teams who don't, about once a game (`DEAF=1`).
+🔸 Two mirrored wards, about 15 × 33 m each. Each team's screen hangs on its own side of the glass, so reading it means facing the people you're shouting to. The other side only sees the back of it.
 
-**Nobody has to fight and think at once.** The buttons and the arrows only come once everybody else is dead.
+**Three goes**
 
-**Alone, or with bots:** the other half's still over there, one button does, and Grace says what they're wearing if there's nobody real to ask. Stragglers and sleepers can't hold it up.
+![Three goes, each one harder](images/level-2/quarantine/3-three-goes.png)
 
-**How it got here.** Shouting who to kill: "almost impossible", then dull. A steriliser: no reason for it. Three rooms in a row: "BORING". Saving one who's still human, and wedding pictures on the X-ray machine: he didn't like either reason. Keep the couples.
-
-**The decorations** are in `js/wedding.js`. Dr Quench made them all himself out of what was in the lab. Between the front doors there's one welcome sign, white cloth on a wooden frame with flowers and candles, like the Groom's reference (Dec 25), and no banners on the building. **That the bride's a zombie is a surprise**: nothing before the reactor hall may show or say it.
+- **The clothes** have to be easy to tell apart across a room, in the dark, by outline and not by colour: top hat, long veil, giant bow tie, flower crown, party hat, bunch of balloons.
+- **Only one in the ward matches each face,** so a shout is never unclear.
+- **Finished first?** The plain ones keep coming, and you can keep shouting for the others.
+- **Nobody talking?** If one's been up for 15 seconds, Grace says it.
+- **One team's down?** They're back on their feet at their end of the ward after 10 seconds, as long as the other team's still up.
+- **Not settled: is everyone in the same room on the night?** Then they could look at each other's screens. 🔸 If so, give each player only part of the list.
 
 ### 2. The chemistry lab
 
