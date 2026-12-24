@@ -317,6 +317,13 @@ export class Bot {
     // stuck (pushing into something for a second): jump
     if (this.last && (out.f || out.s) && Math.hypot(me.x - this.last.x, me.z - this.last.z) < 0.02) this.stuckT += dt;
     else this.stuckT = 0;
+    // (level 2: or getting nowhere, whatever it's doing. Caught on the corner of a rack, one jittered there for good, with
+    // everybody waiting for it in the airlock)
+    if (v.hunt) {
+      if (!this.stay || !moveTo || near || Math.hypot(me.x - this.stay.x, me.z - this.stay.z) > 0.4) this.stay = { x: me.x, z: me.z, t: 0 };
+      this.stay.t += dt;
+      if (this.stay.t > 1.2) this.stuckT = Math.max(this.stuckT, 1.6);
+    }
     if (this.stuckT > 0.6) {
       out.jump = true;
       if (this.stuckT > 1.5) out.s = Math.sin(this.time * 2) > 0 ? 1 : -1;

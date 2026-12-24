@@ -16,7 +16,7 @@ import { CAPACITY, tierCount } from './team.js';
 import { profiles } from './party.js';
 import { BOTTLES, CHECKPOINTS, GATE_NAMES, MAP, PICKUPS, PLAYER_START, SOLID, TEST_SPOT, setMap } from './level1.js';
 import { alone, lost, sheltered, wardCalm, waveNow } from './ward.js';
-import { CLING, GLASS, LAB, LAB_CP, QUARANTINE, SEA, wardSpot } from './level2.js';
+import { CLING, GLASS, LAB, LAB_CP, QUARANTINE, SEA, wardSpot, hallOf } from './level2.js';
 import { boxes, eachBox, groundBase, setGates } from './geo.js';
 import { syncGates } from './nav.js';
 import { BOTS, KINDS, BOMBER, MASS, MAX_HORDE, clearHorde, createHorde, damageHotdog, FRANK, packHorde, stepHorde } from './horde.js';
@@ -397,6 +397,7 @@ export function tickWorld(world, dt) {
   // Shub-Dogoth, for the hotdogs running to feed it (and what eating heals it up to)
   const fi = world.dir.stage === 'franken' ? slotOf(world.horde, world.dir.bossId) : -1;
   const feed = fi >= 0 ? { x: world.horde.x[fi], y: world.horde.y[fi], z: world.horde.z[fi], id: 'feed', hurt: () => false } : null;
+  world.horde.hit = world.dir.stage === 'ward' ? hallOf(world.dir.q).hit : 1;
   world.horde.feeble = world.dir.stage === 'ward' ? new Set([...world.players.values()].filter((p) => p.bot).map((p) => p.id)) : null;
   // (Shub-Dogoth's cutscene moves the hotdogs itself: director.js emerge)
   if (!cutscene(world)) stepHorde(world.horde, {

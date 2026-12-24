@@ -157,6 +157,7 @@ export function createHorde() {
     lastHit: f32(), // (dummies heal 2 s after a hit)
     homes: new Map(), // a practice dummy's id → where it stands (it comes back there)
     respawn: [], // broken dummies: { left (s), x, y, z, yaw }
+    hit: 1, // how much harder they hit, in level 2's second room: sim.js
     feeble: null, // the bots, in level 2's rooms (BOTS): sim.js
     clock: 0,
     grid: null,
@@ -746,7 +747,7 @@ export function stepHorde(h, ctx) {
           if (intern(kind) && target && clear && h.t[i] < k.windup * 0.7 && best > 0.9) (speed = THROW), (tx = (target.x - h.x[i]) / best), (tz = (target.z - h.z[i]) / best);
           if (h.t[i] <= 0) {
             // the hit lands if they're still close enough (it lunges a little)
-            if (target && sameLevel && clear && reachD <= k.reach + LUNGE) target.hurt(k.dmg, h.x[i], h.z[i], kind);
+            if (target && sameLevel && clear && reachD <= k.reach + LUNGE) target.hurt(Math.round(k.dmg * h.hit), h.x[i], h.z[i], kind);
             h.state[i] = RECOVERING;
             h.t[i] = kind === PSYCHO ? 0.3 : Math.max(0.3, every - k.windup);
           }
@@ -755,7 +756,7 @@ export function stepHorde(h, ctx) {
           // (a Frank's pounce: whoever it reaches, once; then it has to pick itself up)
           h.t[i] -= dt;
           const got = !h.aux[i] && players.find((p) => !p.down && Math.abs(p.y - h.y[i]) < 1.3 && Math.hypot(p.x - h.x[i], p.z - h.z[i]) < 1);
-          if (got) got.hurt(k.dmg + (leap?.extra ?? 0), h.x[i], h.z[i], kind);
+          if (got) got.hurt(Math.round(k.dmg * h.hit) + (leap?.extra ?? 0), h.x[i], h.z[i], kind);
           if (got || h.t[i] <= 0) {
             h.state[i] = RECOVERING;
             h.t[i] = got ? 0.5 : h.aux[i] ? 0.05 : leap?.miss ?? 1;

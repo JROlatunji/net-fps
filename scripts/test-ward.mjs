@@ -554,8 +554,8 @@ if (only !== 'rules') for (const n of Number(only) ? [Number(only)] : [3, 7]) {
     jam = Math.hypot(me.m.x - px, me.m.z - pz) < 0.01 ? jam + DT : 0;
     [px, pz] = [me.m.x, me.m.z];
     // (once you're in you go where you're meant to, and swing)
-    // (and nobody's left behind: once your door's open you go back for them)
-    const lost = w.dir.q?.open[me.side] && w.dir.q.act !== 'pit' && [...w.players.values()].find((p) => p !== me && p.side === me.side && p.c.down);
+    // (and nobody's left behind: you go back for them, and help them up)
+    const lost = w.dir.q && w.dir.q.act !== 'pit' && [...w.players.values()].find((p) => p !== me && p.side === me.side && p.c.down);
     const g = way.length || !w.dir.q || w.dir.q.calm ? null : lost ? [lost.m.x, UP, lost.m.z] : wardGoal(w, me, []);
     const on = g && Math.hypot(g[0] - me.m.x, g[2] - me.m.z) > 1.6 ? nextStep('me', me.m.x, me.m.y, me.m.z, ...g, w.time) : null; // (round whatever's in the way)
     const [x, z] = way[0] ?? (on ? [on.x, on.z] : g ? [g[0], g[2]] : [me.m.x, me.m.z]);
@@ -563,14 +563,14 @@ if (only !== 'rules') for (const n of Number(only) ? [Number(only)] : [3, 7]) {
     // (at a button: look at it)
     const but = w.dir.q?.n !== undefined && HALLS[w.dir.q.n].buttons[me.side].find((b) => g && Math.hypot(b.x + b.nx * 0.9 - g[0], b.z + HALLS[w.dir.q.n].dz + b.nz * 0.9 - g[2]) < 0.1);
     const there = !on && Math.hypot(x - me.m.x, z - me.m.z) < (but ? 0.4 : 0.6);
-    // (in the corridors: at whoever's at you)
+    // (in the maze, or on the way back for somebody: at whoever's at you)
     let foe = null;
-    if (w.dir.q?.act === 'walk') for (let i = 0; i < w.horde.used; i++) {
+    if (w.dir.q?.act === 'walk' || lost) for (let i = 0; i < w.horde.used; i++) {
       const r = Math.hypot(w.horde.x[i] - me.m.x, w.horde.z[i] - me.m.z);
       if (w.horde.on[i] && !w.horde.cling[i] && r < (foe?.r ?? 2.2)) foe = { r, x: w.horde.x[i], z: w.horde.z[i] };
     }
     const yaw = foe ? Math.atan2(me.m.x - foe.x, me.m.z - foe.z) : there && but ? Math.atan2(but.nx, but.nz) : there ? (me.side ? Math.PI / 2 : -Math.PI / 2) : Math.atan2(me.m.x - x, me.m.z - z);
-    s.input({ f: there || foe ? 0 : 1, s: !there && jam > 0.2 ? (Math.floor(t) % 2 ? 1 : -1) : 0, jump: !there && jam > 0.3, yaw, pitch: 0, dt: DT, use: Boolean(lost) && Math.hypot(lost.m.x - me.m.x, lost.m.z - me.m.z) < 2, atk: Boolean(g) && !lost && (there || foe || me.m.z > WARD.z0 + HALLS[w.dir.q.n].dz + 3) && t % 0.5 < 0.1 }); // (not at a button on the way to another)
+    s.input({ f: there || foe ? 0 : 1, s: !there && jam > 0.2 ? (Math.floor(t) % 2 ? 1 : -1) : 0, jump: !there && jam > 0.3, yaw, pitch: 0, dt: DT, use: Boolean(lost) && !foe && Math.hypot(lost.m.x - me.m.x, lost.m.z - me.m.z) < 2, atk: Boolean(g) && (!lost || foe) && (there || foe || me.m.z > WARD.z0 + HALLS[w.dir.q.n].dz + 3) && t % 0.5 < 0.1 }); // (not at a button on the way to another)
     if (me.c.maxHp < 1e6) tank(me); // (you still can't die, after a restart)
     bots.step(DT);
     if (!began && w.dir.stage === 'ward') began = t;

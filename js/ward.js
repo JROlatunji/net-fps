@@ -40,7 +40,7 @@
 //   calm    Dr Quench is still talking, and the inner doors are shut
 
 import {
-  AID, BREATH, CLING, COSTUMES, DOORS, DROP_AT, DUCT_Y, FRONT, GLASS, HALLS, HEAT, LOCK, MACHINES, MEET, MEETINGS, PIT, PLAYTEST_HATS, QUARANTINE as Q, SHUTTERS, STRAYS, TURN, UP, WARD, WARD_CP, WAVES, AMBUSH, byGlass, hallOf, inFrom, inWard, cellAt, cellOf, MAZE_AT,
+  AID, BREATH, CLING, COSTUMES, DOORS, DROP_AT, DUCT_Y, FRONT, GLASS, HALLS, LOCK, MACHINES, MEET, MEETINGS, PIT, PLAYTEST_HATS, QUARANTINE as Q, SHUTTERS, STRAYS, TURN, UP, WARD, WARD_CP, AMBUSH, byGlass, hallOf, inFrom, inWard, cellAt, cellOf, MAZE_AT,
   sideOf, turnAt, wardSpot,
 } from './level2.js';
 import { EXIT, MAZE, SEG, layMaze, walk } from './labmaze.js';
@@ -126,7 +126,7 @@ export function enterWard(w, d, restart) {
     place(b, team(1 - k).length - 1);
   }
   // (it killed them: ease off, unless that was the wave that's supposed to)
-  if (restart && d.q && ['walk', 'sit', 'hunt', 'out'].includes(d.q.act)) (d.deaths = (d.deaths ?? 0) + 1), warm(w, d.q.act === 'walk' ? HEAT.again[0] : HEAT.again[d.q.wave.n]);
+  if (restart && d.q && ['walk', 'sit', 'hunt', 'out'].includes(d.q.act)) (d.deaths = (d.deaths ?? 0) + 1), warm(w, d.q.act === 'walk' ? hallOf(d.q).heat.again[0] : hallOf(d.q).heat.again[d.q.wave.n]);
   const at = d.q ? 0 : (d.hall ?? 0) & 3;
   setUp(w, d, d.q?.n ?? (d.hall ?? 0) >> 2, { at, again: Boolean(restart && d.q), restart: restart || at > 0 });
 }
@@ -429,11 +429,15 @@ function press(w, q, dt, team, here, k = 1) {
 // --- How hard it is, against this party (level2.js HEAT) ---
 const heat = (w) => (w.dir.heat ??= 1);
 // (and the more often a room's killed them, the slower it goes back up)
-const warm = (w, by) => (w.dir.heat = Math.max(HEAT.least, Math.min(HEAT.most, heat(w) * (by > 1 ? 1 + (by - 1) / (1 + 2 * (w.dir.deaths ?? 0)) : by))));
+const warm = (w, by) => {
+  const { least, most } = hallOf(w.dir.q).heat;
+  w.dir.heat = Math.max(least, Math.min(most, heat(w) * (by > 1 ? 1 + (by - 1) / (1 + 2 * (w.dir.deaths ?? 0)) : by)));
+};
 // n of them, to start with; more or fewer now. (At least one, if there were any)
 const many = (w, n) => (n > 0 ? Math.max(1, Math.round(n * heat(w))) : 0);
 // they've got through a lot of them: was that hard? (sim.js hurt adds up q.lost)
 function howWas(w, q) {
+  const HEAT = hallOf(q).heat;
   const people = [...w.players.values()].filter((p) => !p.bot);
   const all = people.length ? people : [...w.players.values()];
   const lost = (q.lost ?? 0) / all.reduce((a, p) => a + Math.min(150, p.c.maxHp), 0);
@@ -444,14 +448,14 @@ function howWas(w, q) {
 export function waveNow(w) {
   const q = w.dir.q;
   const k = heat(w);
-  const v = q?.act === 'walk' ? AMBUSH : WAVES[q?.act === 'out' ? 0 : q?.wave.n ?? 0];
+  const v = q?.act === 'walk' ? AMBUSH : hallOf(w.dir.q).waves[q?.act === 'out' ? 0 : q?.wave.n ?? 0];
   return { slots: Math.max(1, Math.round(v.slots * k)), every: (v.every / Math.sqrt(k)) * (q?.few === 1 ? Q.alone : 1) };
 }
 
 // Wave after wave of them. The next is on its way once both sides have killed the last, or it's taken too long
 function waves({ w, q, dt, team, here, call }) {
   const o = q.wave;
-  const v = WAVES[o.n];
+  const v = hallOf(w.dir.q).waves[o.n];
   const crowd = HALLS[q.n].crowd * heat(w);
   const after = about(w, q);
   if (o.rest > 0) {
@@ -479,9 +483,9 @@ function waves({ w, q, dt, team, here, call }) {
     if (send(w, q, s, k ? PSYCHO : INTERN)) o.left[s][k]--;
   }
   const done = here.every((s) => !after[s] && o.left[s][0] + o.left[s][1] <= 0 && q.dress[s].every((c) => c.next <= 0));
-  if (o.n + 1 >= WAVES.length || !(done || o.t > v.cap)) {
+  if (o.n + 1 >= hallOf(w.dir.q).waves.length || !(done || o.t > v.cap)) {
     // (nobody's meant to last through this)
-    if (o.n + 1 >= WAVES.length && o.t > 3 && !o.said) {
+    if (o.n + 1 >= hallOf(w.dir.q).waves.length && o.t > 3 && !o.said) {
       o.said = true;
       for (const s of here) if (!full(q, s)) later(w, q, 'wave4', s, () => !full(q, s));
     }
