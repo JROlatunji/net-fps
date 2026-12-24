@@ -117,6 +117,7 @@ export function play(n, seed, how, limit) {
       break;
     }
   }
+  out.heat = w.dir.heat;
   out.about /= ticks || 1;
   return out;
 }
@@ -129,7 +130,7 @@ for (const how of which === 'all' ? ['talk', 'mute', 'wild'] : [which]) {
   const mean = (f) => all.reduce((a, o) => a + f(o), 0) / games;
   const through = all.filter((o) => o.done).length;
   const mins = mean((o) => o.fight) / 60;
-  console.log(`${n} clumsy people${ROOM ? " in the corridors" : ""}, ${how}: ${through} of ${games} got through, in ${mean((o) => o.t).toFixed(0)} s and ${mean((o) => o.tries).toFixed(1)} tries (${mean((o) => o.pits).toFixed(1)} down the hole, ${mean((o) => o.wipes).toFixed(1)} wiped out); each, a minute: ${(mean((o) => o.downs) / n / mins).toFixed(2)} downs, ${(mean((o) => o.hurt) / n / mins).toFixed(0)} health lost, ${(mean((o) => o.swings) / n / mins).toFixed(0)} swings at them; ${mean((o) => o.about).toFixed(1)} each about at a time, ${mean((o) => o.kills).toFixed(0)} killed. A try: ${[0, 1, 2].map((k) => (all.reduce((a, o) => a + o.wave[k], 0) / all.reduce((a, o) => a + o.tries, 0)).toFixed(0)).join(', ')} s of each wave; ${(all.flatMap((o) => o.last).reduce((a, b) => a + b, 0) / (all.flatMap((o) => o.last).length || 1)).toFixed(0)} s to die in the third${ROOM ? `; ${(all.reduce((a, o) => a + (o.walk ?? 0), 0) / all.reduce((a, o) => a + o.tries, 0)).toFixed(0)} s in the corridors` : ''}`);
+  console.log(`${n} clumsy people${ROOM ? " in the corridors" : ""}, ${how}: ${through} of ${games} got through, in ${mean((o) => o.t).toFixed(0)} s and ${mean((o) => o.tries).toFixed(1)} tries (${mean((o) => o.pits).toFixed(1)} down the hole, ${mean((o) => o.wipes).toFixed(1)} wiped out); each, a minute: ${(mean((o) => o.downs) / n / mins).toFixed(2)} downs, ${(mean((o) => o.hurt) / n / mins).toFixed(0)} health lost, ${(mean((o) => o.swings) / n / mins).toFixed(0)} swings at them; ${mean((o) => o.about).toFixed(1)} each about at a time, ${mean((o) => o.kills).toFixed(0)} killed. A try: ${[0, 1, 2].map((k) => (all.reduce((a, o) => a + o.wave[k], 0) / all.reduce((a, o) => a + o.tries, 0)).toFixed(0)).join(', ')} s of each wave; heat ${mean((o) => o.heat ?? 1).toFixed(2)} by the end; ${(all.flatMap((o) => o.last).reduce((a, b) => a + b, 0) / (all.flatMap((o) => o.last).length || 1)).toFixed(0)} s to die in the third${ROOM ? `; ${(all.reduce((a, o) => a + (o.walk ?? 0), 0) / all.reduce((a, o) => a + o.tries, 0)).toFixed(0)} s in the corridors` : ''}`);
   // (it's meant to be hard: the Groom, Dec 25, “way too easy”. So a few tries, but most of them out in ten minutes)
   if (how === 'talk' && (through < games * 0.6 || mean((o) => o.wipes) > 8)) (bad = 1), console.log('too hard for real people');
   if (how === 'talk' && !ROOM && mean((o) => o.swings) / n / mins < 12) (bad = 1), console.log('nothing happening');

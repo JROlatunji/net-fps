@@ -187,6 +187,7 @@ The interns used to work in here. Dr Quench has pushed the desks back and put pe
 | | |
 |---|---|
 | **The fight** | **Waves, each worse than the last** (the Groom). The first is plain Interns. The second has **psychos**, which never stop jumping at you. The third never ends, and nobody's meant to live through it: that's your time limit. There's a breather between waves, once both sides have killed theirs |
+| **How hard** | It goes by how you're doing: barely scratched, and the next lot's bigger and quicker; wiped out, and it eases off. Nobody's told. (`HEAT` in `js/level2.js`) |
 | **How they come** | Out of the ducts, along the ceiling and the walls and down on you, or up out of the vents. Some never get up off the floor |
 | **The dressed-up ones** | One of each, once a wave. Kill them and that's it till the next wave, when the same three come again |
 | **The costumes** | Top hat, veil, flowers, party hat, bow tie, balloons. Shuffled every time you start |
@@ -202,7 +203,7 @@ The interns used to work in here. Dr Quench has pushed the desks back and put pe
 - **The glass is steamed up.** You can see Interns moving on the other side but not what they've got on, or one side could do it alone. The TV doesn't show costumes either.
 - **Guessing is 1 in 9:** one of your own three, times one of theirs.
 - **The room:** low, with ducts to duck under, desks up on a platform along the outside wall, pews and columns in the way, and lights that get worse the longer you're there.
-- 🔸 All the numbers (`QUARANTINE` in `js/level2.js`). The Intern's are his: 100 health, 8 damage, 5.5 m/s.
+- 🔸 All the numbers (`QUARANTINE`, `WAVES`, `HEAT` in `js/level2.js`). The Intern's 100 health is his; his 8 damage and 5.5 m/s went up to 12 and 6.6 when he played it and never got hurt. They lunge, and a light hit doesn't stop one that's already swinging.
 
 ### 1b. The stores
 
@@ -214,9 +215,10 @@ Straight on through the airlock's far doors. Dr Quench has turned the lights off
 
 | | |
 |---|---|
-| **The corridors** | One each, long, low and dark, back and forth between storage racks. You've got a torch. Some Interns wait on the ceiling till you're under them |
-| **Who you meet** | Your side's four costumes, **one at a time**, each with some friends. Kill that lot and the next are waiting further on. The last two lots have psychos |
-| **The room at the end** | The shutter opens once you've met all four. All six buttons, and **no costumes anywhere**: you have to remember |
+| **The mazes** | One each, about 14 × 45 m, between storage racks under a low ceiling. **A new pair every time you start** (`js/labmaze.js`: every machine makes the same one out of a number). Dead ends, and a few loops, so they can come at you from both ends. You've got a torch |
+| **Who you meet** | Your side's four costumes, **one at a time**, as you get further through, and **each with a horde**: down through the ceiling by you, and round the corners both ways, all at once. Your torch dies for a second. The last two lots have psychos. Kill them all and you get some health back |
+| **Hang about** | and a pack finds you |
+| **The room at the end** | The shutter's in the corner by the outside wall, with yellow and black over it. It opens once you've met all four. All six buttons, and **no costumes anywhere**: you have to remember |
 | **The waves** | From when both sides are through: the same three waves, no costumes, till you've picked |
 | **The buttons** | Hit two and your door opens. The last two you hit are the ones that count. Then the airlock, exactly as in the first room |
 | **On screen** | `Remember every costume you see`, `Which two costumes did both sides see?`, `Hit one more button` |
@@ -387,6 +389,8 @@ If a grey room isn't fun, change the trick before anybody draws anything.
 | **The operating theatre** | People lie down, and somebody complains about it |
 | **The high voltage lab** | Nobody wants to be the one left alone |
 | **The bride** | Nobody asks what they're meant to do |
+
+**And on `scripts/test-skilled.mjs`**, which plays it with people who are *good* (the Groom got through without a scratch, because it had only ever been tuned on clumsy ones). A skilled team should lose about a third of its health in the first wave, get knocked down in the second, and not last in the third.
 
 **Tune it on `scripts/test-people.mjs`, not bots.** It plays a room with clumsy people, who turn slowly, react late and flail. Bots never panic: Quarantine was first tuned on them, and nobody could survive it.
 

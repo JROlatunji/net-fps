@@ -129,6 +129,7 @@ const EVENTS = {
   right: (s) => (s.sfx('cheers', 1), s.sfx('bell', 1.2, 0.3)),
   wrong: (s) => (s.sfx('sour', 1.2), s.sfx('nope', 1, 0.2)),
   duct: (s) => (s.sfx('clang', 0.5, 0, 0.6), s.sfx('boxBreak', 0.35, 0.5, 0.7)),
+  swarm: (s) => (s.sfx('crash', 1.1), s.sfx('scream', 1, 0.1, 0.8), s.sfx('scream', 0.9, 0.35, 1.15), s.sfx('sdRear', 0.9, 0.2), s.sfx('boxBreak', 0.8, 0.05, 0.7)),
   wave: (s, e) => (s.sfx('organ', 1, 0, [0.8, 1.15, 1.5][e.n]), e.n && s.sfx('scream', 0.9, 0.4, 0.7), e.n > 1 && (s.sfx('sdRear', 1, 0.8), s.sfx('scream', 1, 1.1, 1.1))),
   dressed: (s) => s.sfx('confetti', 0.7),
   floor: (s) => (s.sfx('crash', 1.3), s.sfx('door', 1.4, 0.1), s.sfx('scream', 1, 1.3, 0.8), s.sfx('scream', 0.8, 2.2, 1.1), s.sfx('scream', 0.9, 3.1, 0.7), s.sfx('sdRear', 0.8, 3.6)),

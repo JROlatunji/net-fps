@@ -301,6 +301,7 @@ function hurt(world, p, dmg, fx, fz, unblockable = false) {
   if (p.bot && world.dir.stage === 'ward') dmg = Math.round(dmg * BOTS.hurt);
   const wasUp = !p.c.down;
   const landed = hurtPlayer(world, p, dmg, fx, fz, unblockable);
+  if (landed && world.dir.q && (!p.bot || ![...world.players.values()].some((o) => !o.bot))) world.dir.q.lost = (world.dir.q.lost ?? 0) + dmg; // (ward.js howWas)
   if (wasUp && p.c.down) {
     release(p);
     drink(world, p.id, 'shot', 'down');
@@ -414,8 +415,8 @@ export function tickWorld(world, dt) {
     bounds: stageBounds(world),
     calm: world.dir.stage === 'lab' ? !world.dir.loose : world.dir.stage === 'ward' && wardCalm(world.dir.q),
     split: world.dir.stage === 'ward' && world.dir.q?.act !== 'pit' ? GLASS : undefined,
-    slots: world.dir.stage === 'ward' ? (world.dir.q?.act === 'pit' ? QUARANTINE.pitSlots : waveNow(world.dir.q).slots) : undefined,
-    every: world.dir.stage === 'ward' ? (world.dir.q?.act === 'pit' ? QUARANTINE.pitEvery : waveNow(world.dir.q).every) : undefined,
+    slots: world.dir.stage === 'ward' ? (world.dir.q?.act === 'pit' ? QUARANTINE.pitSlots : waveNow(world).slots) : undefined,
+    every: world.dir.stage === 'ward' ? (world.dir.q?.act === 'pit' ? QUARANTINE.pitEvery : waveNow(world).every) : undefined,
     cling: world.dir.stage === 'ward' ? CLING : undefined,
     racks: world.dir.stage === 'ward' && world.dir.q?.n === 1,
     spawn: (kind, at, aggro) => summon(world, kind, at, aggro),

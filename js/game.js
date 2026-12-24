@@ -1,4 +1,4 @@
-import { scratch, screamWaves, bouquetImpact, beerImpact, wineHeal, swordImpact, ringMagic, RATTLE, sauceBurst, BURST, brokenBottle, bottleBurst, saucedSkin, statusIcon } from './ex-effects.js';
+import { scratch, screamWaves, bouquetImpact, beerImpact, wineHeal, swordImpact, ringMagic, RATTLE, sauceBurst, BURST, brokenBottle, bottleBurst, saucedSkin, statusIcon, isPicture } from './ex-effects.js';
 import { guestRole, roles, champagne, charge } from './party.js';
 import { bladeGlow, clawPose, partyPose, outfit, animateGuest, partyEffect, updateFields } from './party-view.js';
 import { equipment } from './props.js';
@@ -33,6 +33,8 @@ import { clearLine, gateOn, setGates, rayWall, rollTo, snug } from './geo.js';
 import { Scenery } from './scenery.js';
 import { GLASS, LAB, PIT, WARD, hallOf, CAR as LAB_CAR, sideOf } from './level2.js';
 import { Lab } from './lab.js';
+import { layMaze } from './labmaze.js';
+import { NameTags } from './nametags.js';
 import { DEATH, EMERGE } from './director.js';
 import { LINES, START2 } from './grace.js';
 import { DRINKING, WHY } from './drinks.js';
@@ -43,6 +45,8 @@ import { Bot, BotTeam } from './bot.js';
 import { CAST_FPS, CastCrowd, CastFigure, CastViewmodel, PLAYER_IDS, bakeClip, castModel, frameAt, groundSpeed, reachTime } from './cast.js';
 
 const MAX_PITCH = Math.PI / 2 - 0.01;
+const measure = document.createElement('canvas').getContext('2d');
+const NAME_LAYER = 3; // names over people's heads: nothing draws these, nametags.js puts text there
 const WEAPON_LAYER = 1; // drawn in a second pass so the bottle never clips into walls
 const FOG = 0x1b2030; // midnight in Manhattan: blue-grey haze
 // The air by section: [colour, near, far] (the subway close and stale, the
@@ -157,6 +161,7 @@ const ACID_COLORS = ['#eef0a8', '#c9d154', '#a0ad30', '#66731e'];
 const MUSTARD_COLORS = ['#ffe02e', '#ffcc00', '#ffb400', '#f0a000'];
 const FOAM_COLORS = ['#fbf4d8', '#f3e3a1', '#ffffff', '#e9cf78'];
 const MAX_CORPSES = 40; // fallen hotdogs playing their death clip
+const PORTRAIT = 0.42; // (the bride or groom over it: a whole person)
 const ICON = 0.26; // the tomato or sparkle over a name, of the name tag's size
 const CORPSE_TIME = 2.2; // s: fall, lie there, sink away
 // The TV's camera (observe): how long on each person (s; NOT approved), its
@@ -309,6 +314,7 @@ export class Game {
     hud.stopVoice = () => sound.stopVoice();
 
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
+    this.nameTags = new NameTags();
     this.renderer.setPixelRatio(1);
     this.ps1 = new Ps1(this.renderer);
 
@@ -1788,7 +1794,7 @@ export class Game {
       const p = _v.copy(av.group.position).setY(av.group.position.y + 2.4).project(cam);
       if (p.z > 1) continue;
       const unit = 1 / (far * tan); // (a metre there, in half screens)
-      const [w, h] = [(size * (av.icon ? 0.55 : 0.42) * unit) / cam.aspect, size * (av.icon ? ICON * 0.45 : 0.095) * unit];
+      const [w, h] = [(size * (av.icon ? 0.55 : 0.42) * unit) / cam.aspect, size * (av.icon ? av.icon.scale.y * 0.45 : 0.095) * unit];
       let y = p.y;
       for (const q of placed) if (Math.abs(q.x - p.x) < q.w + w && Math.abs(q.y - y) < q.h + h) y = q.y + q.h + h;
       placed.push({ x: p.x, y, w, h });
@@ -2628,6 +2634,7 @@ export class Game {
     const drinks = this.mode === 'play' && !this.explore && this.combat?.role === 'bartender'
       ? this.combat.drinks ?? 0 : 0;
     this.ps1.end(drinks,this.time);
+    this.nameTags.update(this.remote.values(), this.camera, this.mode === 'play');
   }
 
   resize() {
@@ -2722,6 +2729,7 @@ export class Game {
     this.remap();
     this.giant = d?.giant;
     // a client keeps its gates in step with the host's, so prediction collides the same
+    if (d?.q?.sd) layMaze(d.q.sd); // (level 2's maze: before anybody walks into it)
     if (!net.isHost && d?.g) setGates(Object.fromEntries(GATE_NAMES.map((n, i) => [n, d.g[i]])));
     const me = view[net.myId];
     if (me) this.applyState(me); // predicted here, confirmed by the host
@@ -2950,6 +2958,9 @@ export class Game {
         // level 2 (ward.js): they've all turned round; right or wrong; and there goes the floor
         case 'turn':
           if ((e.side < 0 || (this.pos.x < GLASS ? 0 : 1) === e.side) && !this.obs) this.shake = Math.max(this.shake, 0.25);
+          break;
+        case 'swarm':
+          if (e.side === (this.pos.x < GLASS ? 0 : 1) && !this.obs) this.shake = Math.max(this.shake, 0.55);
           break;
         case 'wave':
           if (e.n) this.shake = Math.max(this.shake, 0.3 + 0.15 * e.n);
@@ -3991,11 +4002,13 @@ export class Game {
     av.icon?.removeFromParent();
     av.icon = null;
     if (!name) return;
-    av.icon = new THREE.Sprite(new THREE.SpriteMaterial({ map: statusIcon(name), depthWrite: false, depthTest: false }));
-    av.icon.scale.set(ICON, ICON, 1); // (of the tag's own size)
+    av.icon = new THREE.Sprite(new THREE.SpriteMaterial({ map: statusIcon(name), depthWrite: false, depthTest: false, fog: false }));
+    av.icon.layers.set(NAME_LAYER);
+    const big = isPicture(name) ? PORTRAIT : ICON;
+    av.icon.scale.set(big, big, 1); // (of the tag's own size)
     // standing on the name; on the TV, where the tags pile up, beside it
-    if (this.obs) av.icon.center.set(0.5 + (av.label.userData.half + ICON * 0.5) / ICON, 0.5);
-    else av.icon.center.set(0.5, -0.09 / ICON);
+    if (this.obs) av.icon.center.set(0.5 + (av.label.userData.half + big * 0.5) / big, 0.5);
+    else av.icon.center.set(0.5, -0.09 / big);
     av.icon.renderOrder = 13;
     av.label.add(av.icon);
   }
@@ -4005,22 +4018,13 @@ export class Game {
     avatar.name = name;
     if (avatar.label) {
       avatar.group.remove(avatar.label);
-      avatar.label.material.map.dispose();
       avatar.label.material.dispose();
     }
-    let half = 0; // (how far the name reaches either side, of the tag's size)
-    const texture = pixelTexture(128, (g, s) => {
-      g.font = 'bold 20px Rajdhani, system-ui, sans-serif';
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.lineWidth = 4;
-      g.strokeStyle = 'rgba(0,0,0,0.65)';
-      half = Math.min(s / 2, g.measureText(name).width / 2 + 2) / s;
-      g.strokeText(name, s / 2, s / 2, s - 4);
-      g.fillStyle = '#fff';
-      g.fillText(name, s / 2, s / 2, s - 4);
-    });
-    const label = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, depthWrite: false }));
+    // (never drawn: it's where the text goes, and how big. nametags.js)
+    measure.font = 'bold 80px Rajdhani, system-ui, sans-serif';
+    const half = Math.min(0.5, (measure.measureText(name).width / 2 + 8) / 512); // (how far it reaches either side)
+    const label = new THREE.Sprite(new THREE.SpriteMaterial({ fog: false }));
+    label.layers.set(NAME_LAYER);
     label.userData.half = half;
     label.scale.set(1.2, 1.2, 1);
     label.position.y = 2.4;
@@ -4035,8 +4039,8 @@ export class Game {
     avatar.figure?.dispose();
     for (const m of avatar.echoMats ?? []) m.dispose();
     avatar.icon?.material.dispose();
+    avatar.tag?.remove();
     if (avatar.label) {
-      avatar.label.material.map.dispose();
       avatar.label.material.dispose();
     }
   }

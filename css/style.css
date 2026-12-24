@@ -397,6 +397,12 @@ kbd {
 
 /* ---------- HUD ---------- */
 
+/* names over people's heads (js/nametags.js) */
+#names { position: fixed; inset: 0; overflow: hidden; pointer-events: none; isolation: isolate; font-weight: 700; line-height: 1; }
+#names > div { position: absolute; left: 0; top: 0; }
+#names span { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; text-shadow: 0 0 0.12em #000, 0 0 0.12em #000, 0 0.04em 0.2em #000; }
+#names img { position: absolute; max-width: none; image-rendering: auto; }
+
 #hud {
   position: fixed;
   inset: 0;

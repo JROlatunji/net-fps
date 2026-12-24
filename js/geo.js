@@ -1,4 +1,5 @@
 // The level's solid geometry as plain numbers (no three.js), for the shared
+import { SEG } from './labmaze.js';
 // sim: axis-aligned boxes in a spatial hash, "pits" (places where the
 // ground is lower than y = 0: the subway, the water),
 // and "gates" (sets of boxes that come and go: the police barriers, the
@@ -46,7 +47,8 @@ export function setGates(state) {
 }
 export const gateOn = (name) => Boolean(gates[name]);
 
-export const live = (b) => !b.gate || Boolean(gates[b.gate]);
+// (seg: a rack in level 2's maze, there or not: labmaze.js)
+export const live = (b) => (b.seg !== undefined ? SEG.on[b.seg] === 1 : !b.gate || Boolean(gates[b.gate]));
 
 // Call fn(box) for every solid box whose footprint meets the rectangle
 // (each box once). Return true from fn to stop early. `all`: gated boxes

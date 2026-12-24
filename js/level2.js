@@ -14,6 +14,8 @@
 //
 // Every number here is Claude's, from the Groom's concept picture. NOT approved.
 
+import { MAZE, PER_SIDE, between } from './labmaze.js';
+
 export const LAB = -2; // the map's number (level1.js MAP.seed; a random city's are above 0)
 export const LAB_CP = 10; // its checkpoints (level1.js CHECKPOINTS): the train,
 export const WARD_CP = 11; // and Quarantine
@@ -30,7 +32,7 @@ export const DECKS = [
 export const STAIRS = { x0: 4.5, x1: 9, z0: -30, z1: -24, n: 8 };
 export const TERRACE = { x0: -3, x1: 25, z0: -37, z1: -30 };
 export const FRONT = -37; // the lab's front wall
-export const LABS = { x0: -3, x1: 30, z0: -124.3, roof: 11.4, tower: { x0: 10.5, x1: 26, z0: -52, top: 18.4 } };
+export const LABS = { x0: -3, x1: 30, z0: -148.1, roof: 11.4, tower: { x0: 10.5, x1: 26, z0: -52, top: 18.4 } };
 export const HOLE = { x0: 0, x1: 7.6, top: 9.4 }; // where something came out through the wall
 export const DOORS = [11.6, 15.4]; // (their middles)
 export const DOOR = { w: 1.9, h: 2.5, deep: 1.3 };
@@ -70,11 +72,12 @@ export const byGlass = (s, m) => GLASS + (s ? m : -m); // m m from the glass, on
 export const inWard = (m) => m.z < FRONT - DOOR.deep - 0.75;
 // the nth of team s, in from the front door
 // (room 1: in the airlock before it; 2: at the end of its corridor)
-export const wardSpot = (s, n, room = 0) => (room === 2 ? { x: inFrom(s, 2 + 1.2 * (n % 3)), y: UP, z: WARD.z1 - 23 - 1.2 * (Math.floor(n / 3) % 3) + MEET.z0 - 0.3 - WARD.z1, yaw: 0 } : room ? { x: byGlass(s, 1.3 + 1.25 * (n % 3)), y: UP, z: -80 - 1.1 * (Math.floor(n / 3) % 3), yaw: 0 } : { x: DOORS[s] + [0, -0.85, 0.85][n % 3], y: UP, z: -44.6 + 1.15 * (Math.floor(n / 3) % 4), yaw: 0 });
+export const wardSpot = (s, n, room = 0) => (room === 2 ? { x: inFrom(s, 2 + 1.2 * (n % 3)), y: UP, z: MAZE_AT.z0 + DZ - 2 - 1.2 * (Math.floor(n / 3) % 3), yaw: 0 } : room ? { x: byGlass(s, 1.3 + 1.25 * (n % 3)), y: UP, z: -80 - 1.1 * (Math.floor(n / 3) % 3), yaw: 0 } : { x: DOORS[s] + [0, -0.85, 0.85][n % 3], y: UP, z: -44.6 + 1.15 * (Math.floor(n / 3) % 4), yaw: 0 });
 
-// The second room's the same shape as the first, straight on through the airlock at its end: DZ further north. All of
-// what's in it is written as if it were in the first one's place.
-export const DZ = MEET.z0 - 0.3 - WARD.z1;
+// The second room: its end (the buttons, the airlock, and what's under that) is just like the first one's, DZ further north,
+// and it's all written as if it were in the first one's place. In front of that there's a maze (labmaze.js), from z1 to z0
+export const MAZE_AT = { z0: WARD.z1 - 21, z1: WARD.z1 - 21 + MAZE.rows * MAZE.d };
+export const DZ = MEET.z0 - 0.3 - MAZE_AT.z1;
 
 // --- The Interns' office (docs/level-2.md), turned into a chapel: glass down the middle, and the same room either side
 // of it. Desks up on a platform along the outside wall, pews below them, and an aisle by the glass. Everything's
@@ -98,40 +101,51 @@ export const BUTTONS = [0, 1].map((s) => COSTUMES.map((fit, k) => ({ fit, x: inF
 export const DESKS = [[1.4, -52.6], [3.5, -59.4], [1.5, -64], [3.6, -68], [1.4, -73.2]]; // on the platform
 
 // --- The second room: the stores, in the dark (the Groom, Dec 25: “separate claustrophobic corridors, encountering the
-// costumed enemies one at a time… they have to discuss which they saw”). One corridor for each side, `lanes` of it back
-// and forth from the glass to the outside wall between racks up to a low ceiling, and then a room at the end with the
-// buttons in it, behind a shutter.
-export const SNAKE = { lanes: 7, pitch: 3, thick: 0.6, gap: 2.4, ceiling: 2.6, z: WARD.z1 - 21 }; // (z: where it ends and the room begins)
-// the middle of lane k, `a` of the way along it (0 to 1): [m in, z]. They go out from the glass and back by turns
-export const lane = (k, a) => [k % 2 ? 1.2 + 11.5 * a : 12.7 - 11.5 * a, WARD.z1 - SNAKE.pitch * k - (SNAKE.pitch - SNAKE.thick) / 2];
-export const laneOf = (z) => Math.max(-1, Math.min(SNAKE.lanes, Math.floor((WARD.z1 - z) / SNAKE.pitch))); // (which one z is in; -1 before them, and `lanes` past them all)
-// the racks between them: [m in from, to, z from, to]. There's a way round the end of each; the last one's is the shutter
-export const RACKS = Array.from({ length: SNAKE.lanes }, (_, k) => {
-  const z = WARD.z1 - SNAKE.pitch * (k + 1);
-  return [k % 2 ? 0 : SNAKE.gap, k % 2 ? 13.95 - SNAKE.gap : 13.95, z, z + SNAKE.thick];
+// costumed enemies one at a time… they have to discuss which they saw”, and then “larger and more like a maze… procedurally
+// generated… ambushes need to be HORDES”). A maze of racks for each side under a low ceiling, and then a room with the
+// buttons in it, behind a shutter in the corner by the outside wall.
+export const cellAt = (k) => [MAZE.w * ((k % MAZE.cols) + 0.5), MAZE_AT.z1 - MAZE.d * (Math.floor(k / MAZE.cols) + 0.5)]; // the middle of cell k: [m in, z]
+// which cell that is (-1: not in it yet; -2: out the other end)
+export const cellOf = (u, z) => {
+  const row = Math.floor((MAZE_AT.z1 - z) / MAZE.d);
+  return row < 0 ? -1 : row >= MAZE.rows ? -2 : row * MAZE.cols + Math.max(0, Math.min(MAZE.cols - 1, Math.floor(u / MAZE.w)));
+};
+// every rack there could be: [m in from, to, z from, to]
+export const RACKS = Array.from({ length: PER_SIDE }, (_, i) => {
+  const [a, b] = between(i);
+  const [[u, z], [v, y]] = [cellAt(a), cellAt(b)];
+  const t = MAZE.thick / 2;
+  return b - a === 1 ? [(u + v) / 2 - t, (u + v) / 2 + t, z - MAZE.d / 2 - t, z + MAZE.d / 2 + t] : [u - MAZE.w / 2 - t, u + MAZE.w / 2 + t, (z + y) / 2 - t, (z + y) / 2 + t];
 });
 export const SHUTTERS = ['endA', 'endB'];
-// Who you meet, one lot after another: the lane you're in when it starts, and how many are with the costumed one, with n of you
+// Who comes for you in there. at: how far through you've got when they do (1: the start, 0: the way out); who's with the
+// costumed one, with n of you on that side. All at once, from both ends and down through the ceiling
 export const MEETINGS = [
-  { lane: 0, plain: (n) => 2 + 2 * n, psycho: () => 0 },
-  { lane: 1, plain: (n) => 2 + 2 * n, psycho: () => 0 },
-  { lane: 3, plain: (n) => 1 + n, psycho: (n) => n },
-  { lane: 5, plain: (n) => 2 + n, psycho: (n) => 2 * n },
+  { at: 0.88, plain: (n) => 7 + 3 * n, psycho: () => 0 },
+  { at: 0.64, plain: (n) => 7 + 2 * n, psycho: () => 0 },
+  { at: 0.4, plain: (n) => 5 + 2 * n, psycho: (n) => 1 + 2 * n },
+  { at: 0.14, plain: (n) => 6 + 3 * n, psycho: (n) => 2 + 2 * n },
 ];
-const END = SNAKE.z;
+// hang about and you're found: s since anything happened, and how many come
+export const BREATH = 0.45; // and when you've killed them all, you get back this much of the health you've lost
+export const STRAYS = { after: 22, plain: (n) => 4 + 3 * n };
+export const AMBUSH = { slots: 2, every: 1.4 }; // (in a corridor there's nowhere to go)
+const END = MAZE_AT.z0;
 
-// Both rooms, as ward.js plays them. dz: how much further north; need: how many costumes are on both sides, and so how
+// Both rooms, as ward.js plays them. dz: how much further north; z1: where it starts; need: how many costumes are on both sides, and so how
 // many buttons each side hits; own: how many more each side has that the other hasn't; crowd: how many of the plain
 // ones there are, against the first room; gates: its ways out, its airlock's floor, and the wall down the middle of that
 export const HALLS = [
-  { dz: 0, need: 1, own: 2, crowd: 1, out: OUT_GATES, floor: 'floor', buttons: BUTTONS, ducts: DUCTS, vents: VENTS, seats: SEATS, floorAt },
+  { dz: 0, z1: WARD.z1, need: 1, own: 2, crowd: 1, out: OUT_GATES, floor: 'floor', buttons: BUTTONS, ducts: DUCTS, vents: VENTS, seats: SEATS, floorAt },
   {
-    dz: DZ, need: 2, own: 2, crowd: 0.8, out: ['outC', 'outD'], floor: 'floorB', buttons: BUTTONS, floorAt: () => 0,
+    dz: DZ, z1: MAZE_AT.z1, need: 2, own: 2, crowd: 0.8, out: ['outC', 'outD'], floor: 'floorB', buttons: BUTTONS, floorAt: () => 0,
     ducts: [[9, END - 2.6], [2.6, END - 3.2], [9, END - 7.4], [2.6, END - 8]],
     vents: [[0.8, END - 5], [6.2, END - 1.2], [5.6, END - 6]], seats: [],
   },
 ];
-export const hallOf = (q) => HALLS[q?.n ?? q?.r ?? 0];
+// (r first: that's what it's called in what everyone's sent, ward.js packWard, where n is how many are in the airlock. Getting
+// that wrong froze everybody's picture the moment the floor went, Dec 25)
+export const hallOf = (q) => HALLS[q?.r ?? q?.n ?? 0];
 
 // Under the airlock (whose floor opens), and most of the building: where he makes them
 export const PIT = { y: -6.9, x0: WARD.x[0][0], x1: WARD.x[1][1], z0: -85.6, z1: -54 };
@@ -149,7 +163,7 @@ export const turnAt = (n) => QUARANTINE.drop + TURN.first + TURN.spread * ((n * 
 export const PLAYTEST_HATS = true;
 
 // Where they can crawl that isn't the floor: how high the ceiling is, how far up a wall they go along it, and the walls
-export const CLING = { top: (z) => (z < MEET.z0 && z > SNAKE.z + DZ ? UP + SNAKE.ceiling : WARD.top) - 0.04, low: UP + 1.75, x: (x) => (x < GLASS ? [WARD.x[0][0] + 0.03, WARD.x[0][1] - 0.03] : [WARD.x[1][0] + 0.03, WARD.x[1][1] - 0.03]) };
+export const CLING = { top: (z) => (z < MEET.z0 && z > MAZE_AT.z0 + DZ ? UP + MAZE.ceiling : WARD.top) - 0.04, low: UP + 1.75, x: (x) => (x < GLASS ? [WARD.x[0][0] + 0.03, WARD.x[0][1] - 0.03] : [WARD.x[1][0] + 0.03, WARD.x[1][1] - 0.03]) };
 
 // All Claude's numbers, NOT approved.
 // They come in waves (the Groom, Dec 25), the same three on both sides at once, with n of you on a side: plain, psycho: how
@@ -157,16 +171,22 @@ export const CLING = { top: (z) => (z < MEET.z0 && z > SNAKE.z + DZ ? UP + SNAKE
 // how often each can (s); cap: s till the next lot come anyway. The next come `rest` s after both sides have killed the
 // last. The third never stops, and nobody's meant to last: by then you want to have picked
 export const WAVES = [
-  { plain: (n) => (n === 1 ? 8 : 6 + 5 * n), psycho: () => 0, most: (n) => 3 + 3 * n, slots: 1, every: 2, cap: 55 },
-  { plain: (n) => (n === 1 ? 4 : 4 + 3 * n), psycho: (n) => (n === 1 ? 2 : 1 + 2 * n), most: (n) => 3 + 3 * n, slots: 2, every: 2.6, cap: 60 },
-  { plain: () => Infinity, psycho: () => Infinity, most: (n) => 10 + 6 * n, slots: 5, every: 0.9, cap: Infinity },
+  { plain: (n) => 8 + 6 * n, psycho: () => 0, most: (n) => 6 + 4 * n, slots: 3, every: 1.5, cap: 55 },
+  { plain: (n) => 6 + 4 * n, psycho: (n) => 3 + 4 * n, most: (n) => 7 + 5 * n, slots: 4, every: 1.3, cap: 60 },
+  { plain: () => Infinity, psycho: () => Infinity, most: (n) => 14 + 8 * n, slots: 8, every: 0.7, cap: Infinity },
 ];
+// How hard all that is, against this party: it starts at 1 and goes up when they're barely touched and down when they keep
+// dying, so it's a fight for good players and possible for the rest (ward.js heat). It goes for the numbers of them, how
+// many swing at once and how often. least, most: as far as it goes; easy, fine: after a wave, if they each lost less than
+// that much of their health, times `up`, or a bit; rough: more than that, or a whole side went down, times `down`; again: times
+// that when it kills them, by which wave it was
+export const HEAT = { least: 0.25, most: 1.9, easy: 0.18, fine: 0.4, up: 1.2, bit: 1.07, rough: 0.85, down: 0.92, again: [0.68, 0.8, 0.96] };
 // alone: how much slower they swing at you if there's only one of you on a side. trickle: how many still come once both
 // sides have picked, to start with (a side; fewer and fewer). aid: s till a health pack's back. apart: s between the
 // costumed ones coming in, one of each a wave. think: s after the second button that they're both final. hush: s of nothing, once he's asked who you
 // said, before you find out. drop: s from then till there's no floor; pitMost: how many can be after you down there; doom: s till it's over anyway
 export const QUARANTINE = {
-  start: (n) => Math.min(16, 4 + 3 * n), wake: 60, rest: 8, alone: 2, trickle: (n) => 1 + 2 * n, aid: 25, apart: 1.6,
+  start: (n) => Math.min(16, 4 + 3 * n), wake: 60, rest: 8, alone: 1.4, trickle: (n) => 1 + 2 * n, aid: 25, apart: 1.6,
   think: 0.5, hush: 1.1, late: 9, nag: 16, tell: 8,
   drop: 2.9, pitMost: 70, pitSlots: 7, pitEvery: 0.7, doom: 26,
 };
@@ -177,7 +197,7 @@ export const LOCK = { late: 9, bring: 30, odd: 3, again: 11, force: 60, clear: 3
 // Health, in each ward: there again every go
 export const AID = [0, 1].flatMap((s) => [{ x: byGlass(s, 1), y: UP, z: -62 }, { x: inFrom(s, 1.4), y: UP + DECK.h, z: -55.4 }, { x: inFrom(s, 1.2), y: UP, z: -76.4 },
   // (and in the second room)
-  ...[lane(2, 0.5), lane(5, 0.4), [0.9, END - 2]].map(([u, z]) => ({ x: inFrom(s, u), y: UP, z: z + DZ }))]);
+  ...[13, 31, 47, 66, 74].map(cellAt).concat([[0.9, END - 2]]).map(([u, z]) => ({ x: inFrom(s, u), y: UP, z: z + DZ }))]);
 
 // Lay it out. k: level1.js's own ways of making a box, a floor and a pit
 export function layLab({ box, ground, pit, steps }) {
@@ -246,11 +266,13 @@ export function layLab({ box, ground, pit, steps }) {
     // (a desk either side of each partition, to get round)
     for (const [x, z] of DESKS) loose(s, x - 0.75, x + 0.75, UP + D.h, UP + D.h + 0.78, z - 0.4, z + 0.4);
   }
-  // the corridors: racks, a low ceiling, and the shutter at the end of each
+  // the maze: every rack there could be, a low ceiling, and the wall at the end with the shutter in it
+  const M = MAZE_AT;
   for (const s of [0, 1]) {
-    for (const [a, b, z0, z1] of RACKS) loose(s, a, b, UP, W.top, z0 + DZ, z1 + DZ);
-    loose(s, 0, 13.95, UP + SNAKE.ceiling, W.top, SNAKE.z + DZ, W.z1 + DZ);
-    box('lab', Math.min(inFrom(s, 0), inFrom(s, SNAKE.gap)), Math.max(inFrom(s, 0), inFrom(s, SNAKE.gap)), UP, W.top, SNAKE.z + DZ, SNAKE.z + SNAKE.thick + DZ, { gate: SHUTTERS[s] });
+    RACKS.forEach(([a, b, z0, z1], i) => (loose(s, Math.max(0, a), Math.min(13.95, b), UP, W.top, z0 + DZ, z1 + DZ).seg = s * PER_SIDE + i));
+    loose(s, 0, 13.95, UP + MAZE.ceiling, W.top, M.z0 + DZ, M.z1 + DZ);
+    loose(s, MAZE.w - 0.3, 13.95, UP, W.top, M.z0 + DZ, M.z0 + MAZE.thick + DZ);
+    loose(s, 0, MAZE.w - 0.3, UP, W.top, M.z0 + DZ, M.z0 + MAZE.thick + DZ).gate = SHUTTERS[s];
   }
   // under each airlock: four walls, and his machines
   const U = PIT;
@@ -296,8 +318,8 @@ export function layLab({ box, ground, pit, steps }) {
     wall(at, W.x[1][1], z0, z1);
   };
   across(MEET.z0 - 0.3, MEET.z0, ['lockB', 'lockB']);
-  for (const { dz, out } of HALLS) {
-    box('lab', W.x[0][1], W.x[1][0], UP, W.top, W.z0 + dz, W.z1 + dz, { gate: 'glass' });
+  for (const { dz, z1, out } of HALLS) {
+    box('lab', W.x[0][1], W.x[1][0], UP, W.top, W.z0 + dz, z1 + dz, { gate: 'glass' });
     across(W.z0 - 0.3 + dz, W.z0 + dz, out);
     // where they meet again
     wall(W.x[0][0], MEET.x0, MEET.z0 + dz, W.z0 - 0.3 + dz);

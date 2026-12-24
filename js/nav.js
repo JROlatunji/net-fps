@@ -10,6 +10,7 @@
 // The grid is built the first time a region is used, and looked at again
 // around a gate when it opens or shuts (the police barriers, the train).
 
+import { SEG } from './labmaze.js';
 import { eachBox, groundBase, live } from './geo.js';
 import { MAP, NAV_REGIONS } from './level1.js';
 
@@ -106,6 +107,7 @@ class Region {
   }
 
   build() {
+    this.fields.clear();
     const n = this.w * this.d;
     const start = new Int32Array(n + 1);
     const hs = [];
@@ -246,7 +248,21 @@ class Region {
     return -1;
   }
 
-  // A surface about at height y in the columns around (x, z) that the field reaches
+  // The next surface on the way from this one (-1: nowhere)
+  onward(f, k) {
+    let best = -1;
+    let bestD = Infinity;
+    const list = this.out[k];
+    for (let i = 0; i < list.length; i += 2) {
+      const d = f.dist[list[i]] + list[i + 1];
+      if (d < bestD) {
+        bestD = d;
+        best = list[i];
+      }
+    }
+    return best;
+  }
+
   // Where somebody at (x, y, z) can be got at from. (Up against a thin wall, their own column's the wall's, and nothing
   // leads there: then it's the nearest one on their side of it)
   standNear(x, y, z) {
@@ -263,6 +279,8 @@ class Region {
     }
     return best;
   }
+
+  // A surface about at height y in the columns around (x, z) that the field reaches
   reachableNear(f, x, y, z) {
     let best = -1;
     let bestD = Infinity;
@@ -274,7 +292,7 @@ class Region {
           if (!this.valid[k] || f.dist[k] === Infinity || Math.abs(this.h[k] - y) > CLIMB) continue;
           // (never the far side of the wall you're up against, if there's anywhere else)
           const at = this.centre(k);
-          const d = f.dist[k] + Math.hypot(dx, dz) + (this.passable(x, z, y, at.x, at.z, this.h[k]) ? 0 : 1000);
+          const d = f.dist[k] + Math.hypot(dx, dz) + (this.passable(x, z, y, at.x, at.z, this.h[k]) ? 0 : 1000 + 100 * Math.hypot(at.x - x, at.z - z)); // (so tight to it nothing looks clear: the nearest)
           if (d < bestD) {
             bestD = d;
             best = k;
@@ -360,8 +378,14 @@ function pop(heap) {
 
 let lastGates = null; // (syncGates)
 let REGIONS = [];
+let mazeN = 0;
 let mapN = -1; // (the map they're of: level1.js setMap)
 function fresh() {
+  // (level 2's maze is a new one: look at it all again, next time anybody asks)
+  if (mazeN !== SEG.version) {
+    mazeN = SEG.version;
+    for (const r of REGIONS) r.built = false;
+  }
   if (mapN === MAP.n) return;
   mapN = MAP.n;
   REGIONS = NAV_REGIONS.map((r) => new Region(r));
@@ -403,18 +427,18 @@ export function nextStep(id, x, y, z, tx, ty, tz, time) {
   let k = r.nodeNear(x, y, z);
   // hugging a wall, the column under us can be one with no way on: use the
   // nearest one around that has
-  if (k < 0 || f.dist[k] === Infinity) k = r.reachableNear(f, x, y, z);
-  if (k < 0) return null;
-  let best = -1;
-  let bestD = Infinity;
-  const list = r.out[k];
-  for (let i = 0; i < list.length; i += 2) {
-    const d = f.dist[list[i]] + list[i + 1];
-    if (d < bestD) {
-      bestD = d;
-      best = list[i];
+  if (k < 0 || f.dist[k] === Infinity) {
+    k = r.reachableNear(f, x, y, z);
+    if (k < 0) return null;
+    // (and get there first, if the way on from it's through the corner of what you're up against)
+    const c = r.centre(k);
+    const on = r.onward(f, k);
+    if (on >= 0) {
+      const o = r.centre(on);
+      if (Math.hypot(c.x - x, c.z - z) > 0.25 && !r.passable(x, z, y, o.x, o.z, r.h[on])) return { x: c.x, y: c.y, z: c.z, dist: f.dist[k], climb: 0 };
     }
   }
+  const best = r.onward(f, k);
   if (best < 0 || f.dist[k] < 0.5) return { x: tx, y: ty, z: tz, dist: f.dist[k], climb: 0 };
   const c = r.centre(best);
   return { x: c.x, y: c.y, z: c.z, dist: f.dist[k], climb: c.y - r.h[k] };

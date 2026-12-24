@@ -16,13 +16,14 @@ import { pixelTexture } from './ps1.js';
 import { merge, worldBox } from './scenery.js';
 import { CastFigure, castModel } from './cast.js';
 import { Maze } from './maze.js';
+import { MAZE } from './labmaze.js';
 import { Office } from './office.js';
 import { DRESSED } from './horde.js';
 import { LINES, lineTime } from './grace.js';
 import { decorate } from './wedding.js';
 import {
   CAR, DECKS, DOOR, DOORS, EXIT, FRONT, GLASS, sideOf, HOLE, LABS, MEET, PASSAGE, PHONE, RAILS, ROCKET, RUBBLE, SEA, STAIRS,
-  TERRACE, UP, WARD, WINDOW, PIT, DROP_AT, DZ, SHUTTERS, SNAKE, hallOf, inFrom,
+  TERRACE, UP, WARD, WINDOW, PIT, DROP_AT, DZ, MAZE_AT, SHUTTERS, hallOf, inFrom,
 } from './level2.js';
 
 export const LAB_AIR = [0x28323f, 14, 210]; // the storm: [colour, near, far]
@@ -205,7 +206,7 @@ const QUENCH = {
 };
 const IDLE = ['despair', 'lonely', 'exhausted', 'sorry', 'despair', 'pleading']; // nobody's doing anything to him
 const HEARS = { lab1: 'lonely', lab3: 'lonely', lab4: 'pleading', lab6: 'betrayed', lab7: 'despair', lab10: 'laughing', guest3: 'betrayed', guest4: 'pleading', mag1: 'sinister' }; // the others talking about him
-const TAKES = { right: 'ecstatic', wrong: 'betrayed', floor: 'laughing', press: 'pleading', down: 'laughing', wipe: 'ecstatic', turn: 'sinister', wave: 'laughing', labdoor: 'dreaming', sealed: 'dreaming' };
+const TAKES = { right: 'ecstatic', wrong: 'betrayed', floor: 'laughing', press: 'pleading', down: 'laughing', wipe: 'ecstatic', turn: 'sinister', wave: 'laughing', swarm: 'laughing', labdoor: 'dreaming', sealed: 'dreaming' };
 const _bone = new THREE.Matrix4();
 const _bind = new THREE.Matrix4();
 const _big = new THREE.Vector3();
@@ -970,7 +971,9 @@ export class Lab {
       l.position.set(x, y, z);
     };
     const ahead = this.game.camera.getWorldDirection(_ahead);
-    const shake = 0.92 + 0.08 * Math.sin(time * 21) * Math.sin(time * 6.1);
+    // (it goes out when they jump you, just for a moment)
+    const out = this.swarmed !== undefined && time - this.swarmed < 0.9 ? (Math.sin(time * 40) > 0.6 ? 0.5 : 0.04) : 1;
+    const shake = out * (0.92 + 0.08 * Math.sin(time * 21) * Math.sin(time * 6.1));
     // (a torch: a pool of light a bit in front of you)
     put(L[0], 0xfff0d2, 5 * shake, 10, eye.x + ahead.x * 1.4, eye.y - 0.1, eye.z + ahead.z * 1.4);
     put(L[1], 0xffe0b0, 1.5, 5, eye.x, eye.y + 0.3, eye.z);
@@ -1053,7 +1056,7 @@ export class Lab {
     across(W.z0 - 0.3 + DZ, W.z0 + DZ);
     across(MEET.z0 - 0.3, MEET.z0);
     // the second room's shell: the rest of it's js/maze.js
-    for (const [a, b] of [[LABS.x0, A[0]], [B[1], LABS.x1]]) wall(a, b, W.z0 - 0.3 + DZ, W.z1 + DZ);
+    for (const [a, b] of [[LABS.x0, A[0]], [B[1], LABS.x1]]) wall(a, b, W.z0 - 0.3 + DZ, MEET.z0 - 0.3);
     this.box('wardfloor', A[0], B[1], y0 - 0.02, y0, W.z0 - 0.3 + DZ, W.z0 + DZ, 2.4);
     this.box('wardfloor', A[0], B[1], y0 - 0.02, y0, MEET.z0 - 0.3, MEET.z0, 2.4);
     this.box('slab', A[0], B[1], y1, y1 + 0.1, W.z0 - 0.3 + DZ, MEET.z0, 3);
@@ -1115,9 +1118,10 @@ export class Lab {
       for (const e of [-1, 1]) leaf(['labA', 'labB'][s], c + (e * DOOR.w) / 4, FRONT - DOOR.deep - 0.08, DOOR.w / 2, DOOR.h, e);
       for (const e of [-1, 1]) leaf('lockIn', c + (e * PASSAGE.w) / 4, WARD.z1 + 0.08, PASSAGE.w / 2, DOOR.h, e);
       for (const [gate, z] of [[['outA', 'outB'][s], WARD.z0], [['outC', 'outD'][s], WARD.z0 + DZ], ['lockB', MEET.z0]]) for (const e of [-1, 1]) leaf(gate, c + (e * EXIT) / 4, z - 0.15, EXIT / 2, DOOR.h, e);
-      // (the shutter at the end of each corridor)
-      const [u0, u1] = [inFrom(s, 0), inFrom(s, SNAKE.gap)];
-      leaf(SHUTTERS[s], (u0 + u1) / 2, SNAKE.z + DZ + SNAKE.thick / 2, SNAKE.gap, SNAKE.ceiling, s ? -1 : 1);
+      // (the shutter at the end of each maze)
+      const [u0, u1] = [inFrom(s, 0), inFrom(s, MAZE.w - 0.3)];
+      leaf(SHUTTERS[s], (u0 + u1) / 2, MAZE_AT.z0 + DZ + MAZE.thick / 2, MAZE.w - 0.3, MAZE.ceiling, s ? -1 : 1);
+      this.slides.at(-1).pane.visible = false;
     });
   }
 
@@ -1206,6 +1210,7 @@ export class Lab {
   react(e, time) {
     const line = e.k === 'say' ? LINES[e.id] : null;
     for (const o of this.halls) o.event(e);
+    if (e.k === 'swarm' && e.side === sideOf(this.game.camera.position.x)) this.swarmed = time;
     const name = line ? (line[0] === 'Dr Quench' ? line[2] : HEARS[e.id]) : TAKES[e.k];
     if (!name) return;
     this.mood = { name, till: time + (line ? lineTime(e.id) + 0.6 : 2.6) };

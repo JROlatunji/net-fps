@@ -980,7 +980,7 @@ export const STAGES = {
 };
 // level 2 (level2.js): its own map
 STAGES.lab = { objective: 'Get the magnet', bounds: [-12, 30, -41, 8], section: 6 };
-STAGES.ward = { objective: 'Get the magnet', bounds: [-12, 34, -128, 0], section: 6 };
+STAGES.ward = { objective: 'Get the magnet', bounds: [-12, 34, -152, 0], section: 6 };
 export const STAGE_ORDER = ['start', 'walkup', 'intro', 'block', 'franken', 'leave', 'demo', 'breaker', 'regroup', 'canal', 'subway', 'hold', 'train', 'ferry', 'island', 'boss', 'done'];
 export const SECTION_NAMES = ['Moving day', 'The block', 'Canal Street', 'Canal St subway', 'Staten Island Ferry', 'Liberty Island', '']; // (the lab's: nothing to say that the objective doesn't)
 
@@ -1037,7 +1037,7 @@ export function setMap(seed = 0) {
 // Level 2: everything that's New York goes, and the lab's laid out in its place
 function growLab() {
   for (const k in LISTS) LISTS[k].length = 0;
-  Object.assign(NAV_REGIONS[0], { minX: -12, maxX: 31, minZ: -125, maxZ: 8 });
+  Object.assign(NAV_REGIONS[0], { minX: -12, maxX: 31, minZ: -149, maxZ: 8 });
   layLab({ box, ground, pit, steps });
   PICKUPS.push(...AID);
 }

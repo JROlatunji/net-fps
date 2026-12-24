@@ -1,3 +1,4 @@
+import { LinearMipmapLinearFilter } from 'three';
 import * as T from 'three';
 import { pixelTexture } from './ps1.js';
 
@@ -497,45 +498,8 @@ export function saucedSkin(map, id) {
 // ---------- The icons over people's heads ----------
 // In 16 pixels a side, a letter a colour. A tomato if you're Sauced; a sparkle
 // if you're clean, once the boss fight's on (the Groom, Dec 22).
-const INK = { k: '#1c1420', r: '#e0321c', d: '#a81a10', o: '#ff7a55', w: '#ffffff', g: '#3f9b35', l: '#7ed058', b: '#5fd0ff', c: '#c9f2ff', s: '#eab78f', n: '#5a3420', p: '#ff7fb0', y: '#ffcf4a', u: '#3a4470' };
+const INK = { k: '#1c1420', r: '#e0321c', d: '#a81a10', o: '#ff7a55', w: '#ffffff', g: '#3f9b35', l: '#7ed058', b: '#5fd0ff', c: '#c9f2ff' };
 const ICONS = {
-  // whose side you're on, in level 2 (a pair off the top of a cake: nothing on their heads that's also a costume)
-  groom: [
-    '......kkkk......',
-    '....kknnnnkk....',
-    '...knnnnnnnnk...',
-    '...knssssssnk...',
-    '...kskssssksk...',
-    '....kssssssk....',
-    '....ksskkssk....',
-    '..kkkksssskkkk..',
-    '.kuuuwwkkwwuuuk.',
-    'kuuuuwrkkrwuuuuk',
-    'kuukuuwrrwuukuuk',
-    'kuukuruwwuuukuuk',
-    'ksskuuuwwuuukssk',
-    '.kkkuuuuuuuukkk.',
-    '...kuuukkuuuk...',
-    '...kkkkkkkkkk...',
-  ],
-  bride: [
-    '....y.y..y.y....',
-    '....yyyyyyyy....',
-    '...knnnnnnnnk...',
-    '..knnssssssnnk..',
-    '..knkskssksknk..',
-    '..knnssssssnnk..',
-    '..knnsskkssnnk..',
-    '..knkksssskknk..',
-    '..kkwwwsswwwkk..',
-    '..kswwwwwwwwsk..',
-    '..kskwwppwwksk..',
-    '...kswpprppwsk..',
-    '...kwwppppwwk...',
-    '..kwwwwllwwwwk..',
-    '.kwwwwwwwwwwwwk.',
-    '.kkkkkkkkkkkkkk.',
-  ],
   tomato: [
     '.......kk.......',
     '...kkkkggkkkk...',
@@ -573,10 +537,74 @@ const ICONS = {
     '................',
   ],
 };
+// Whose side you're on, in level 2: the Groom's own picture, square for square (Dec 25), with a thin pale edge so that a
+// black suit shows up in the dark
+const THEM_INK = { h: '#4a2c1a', s: '#ffbf92', k: '#141414', w: '#ffffff', r: '#d61f26', p: '#ff8faf' };
+const THEM = {
+  groom: [
+    '..hh..',
+    '.hhhh.',
+    '.ssss.',
+    '.ssss.',
+    '.ssss.',
+    '..ss..',
+    '.kkkk.',
+    'kkwwkk',
+    'kkwwrk',
+    'kkkkkk',
+    'kkkkkk',
+    'kkkkkk',
+    'skkkks',
+    '.k..k.',
+    '.k..k.',
+    '.k..k.',
+    '.k..k.',
+    '.k..k.',
+    'kk..kk',
+  ],
+  bride: [
+    '...www...',
+    '..whhhw..',
+    '.whhhhhw.',
+    '.whssshw.',
+    '.whssshw.',
+    '.wwsssww.',
+    '.wwwswww.',
+    'wwsssssww',
+    'wswwwwwsw',
+    'wswwwwwsw',
+    'wswpppwsw',
+    '..sppps..',
+    '..wwwww..',
+    '..wwwww..',
+    '..wwwww..',
+    '.wwwwwww.',
+    '.wwwwwww.',
+    '.wwwwwww.',
+    'wwwwwwwww',
+  ],
+};
+export const isPicture = (name) => name in THEM;
 const iconMaps = {};
 export function statusIcon(name) {
-  iconMaps[name] ??= pixelTexture(16, (g) => {
-    ICONS[name].forEach((row, y) => [...row].forEach((c, x) => {
+  if (THEM[name] && !iconMaps[name]) {
+    const map = pixelTexture(20 * 6, (g, s) => {
+      const rows = THEM[name];
+      const left = (s - rows[0].length * 6) / 2;
+      for (const edge of [1, 0]) rows.forEach((row, y) => [...row].forEach((c, x) => {
+        if (!THEM_INK[c]) return;
+        g.fillStyle = edge ? '#f3eee7' : THEM_INK[c];
+        g.fillRect(left + x * 6 - edge, 3 + y * 6 - edge, 6 + 2 * edge, 6 + 2 * edge);
+      }));
+    });
+    map.minFilter = LinearMipmapLinearFilter; // (or they come apart, far off)
+    map.generateMipmaps = true;
+    iconMaps[name] = map;
+  }
+  if (THEM[name]) return iconMaps[name];
+  const rows = ICONS[name];
+  iconMaps[name] ??= pixelTexture(rows.length, (g) => {
+    rows.forEach((row, y) => [...row].forEach((c, x) => {
       if (!INK[c]) return;
       g.fillStyle = INK[c];
       g.fillRect(x, y, 1, 1);

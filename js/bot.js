@@ -128,7 +128,7 @@ export class Bot {
     // and how far the host is (keep up)
     let downed = null;
     let lead = null;
-    if (this.lead && v.team) {
+    if ((this.lead || v.hunt) && v.team) {
       let best = 25;
       for (const t of v.team) {
         if (t.id === v.id || Math.abs(t.y - me.y) > 3) continue;
@@ -565,10 +565,13 @@ export class BotTeam {
       // anybody through the glass. They only see what's on their side.
       const p = world.players.get(b.id);
       let [dd, dogs] = [d, horde];
+      let mates = team;
       if (d.st === 'ward' || (d.st === 'lab' && world.dir.unlocked && people.some((o) => o.side !== undefined))) {
         dd = { ...d, goal: wardGoal(world, p, people) ?? d.goal };
         b.brain.lead = null;
         if (d.st === 'ward') {
+          // (only their own side: they can't get to anybody through the glass, and they'd stand there wanting to)
+          mates = team.filter((t) => world.players.get(t.id)?.side === p.side);
           dogs = [];
           for (let n = 0; n < horde.length; n += PACKED) {
             if (d.q?.t !== 3 && sideOf(horde[n + 2] / 100) !== p.side) continue;
@@ -579,7 +582,7 @@ export class BotTeam {
           }
         }
       }
-      const input = b.brain.input({ me: view[b.id], c: view[`c:${b.id}`], horde: dogs, d: dd, id: b.id, team, noPush, hunt: d.st === 'ward' }, dt);
+      const input = b.brain.input({ me: view[b.id], c: view[`c:${b.id}`], horde: dogs, d: dd, id: b.id, team: mates, noPush, hunt: d.st === 'ward' }, dt);
       applyInput(world, b.id, parseInput(input));
     }
   }

@@ -340,11 +340,11 @@ export class Office {
 
   // --- The glass ---------------------------------------------------------------------------------------------------
   buildGlass() {
-    const W = WARD;
+    const W = { ...WARD, z1: this.hall.z1 };
     const [y0, y1] = [UP, W.top];
     const steel = this.lab.mat('steel');
     const bar = (a, b, c, d, e, f) => this.root.add(new THREE.Mesh(worldBox({ x: a, y: c, z: e }, { x: b, y: d, z: f }, 1.2), steel));
-    const n = 8;
+    const n = Math.round((W.z1 - W.z0) / 4);
     for (let k = 0; k <= n; k++) {
       const z = W.z0 + ((W.z1 - W.z0) * k) / n;
       bar(GLASS - 0.14, GLASS + 0.14, y0, y1, z - 0.07, z + 0.07);
@@ -374,7 +374,7 @@ export class Office {
     });
     pane.wrapS = THREE.RepeatWrapping;
     const geo = new THREE.PlaneGeometry(W.z1 - W.z0, y1 - y0, 12, 3).rotateY(Math.PI / 2);
-    for (let i = 0; i < geo.attributes.uv.count; i++) geo.attributes.uv.setX(i, geo.attributes.uv.getX(i) * 4);
+    for (let i = 0; i < geo.attributes.uv.count; i++) geo.attributes.uv.setX(i, geo.attributes.uv.getX(i) * (n / 2));
     const p = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: pane, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
     p.position.set(GLASS, (y0 + y1) / 2, (W.z0 + W.z1) / 2);
     p.renderOrder = 4;

@@ -58,10 +58,11 @@ export const KINDS = [
   // the mini-boss at the Canal Street gate: eats hotdogs (never players), +150 each
   { name: 'Shub-Dogoth', hp: 850, run: 2.2, reach: 4.5, dmg: 25, windup: 0.7, radius: 1.1, height: 3.2, boss: true },
   // (the Groom's concept: 100 health, 8 a grab, 5.5 m/s. Was 50 and 5 till Dec 25: “aren't dangerous enough and die to one hit”)
-  { name: 'Intern', hp: 100, run: 5.5, reach: 1.35, dmg: 8, windup: 0.5, radius: 0.32, height: 2 },
-  { name: 'Intern', hp: 100, run: 5.5, reach: 1.35, dmg: 8, windup: 0.5, radius: 0.32, height: 2 }, // (in costume)
+  { name: 'Intern', hp: 100, run: 6.6, reach: 1.35, dmg: 12, windup: 0.4, radius: 0.32, height: 2 },
+  { name: 'Intern', hp: 100, run: 6.6, reach: 1.35, dmg: 12, windup: 0.4, radius: 0.32, height: 2 }, // (in costume)
+  // (and from 5.5 m/s and 8 a grab, Dec 25: a good player never got touched, scripts/test-skilled.mjs. The 100 health's still his)
   // the psycho (the Groom, Dec 25: “psychotic jumping bloodthirsty interns”): faster than you walk, and never on the ground for long
-  { name: 'Intern', hp: 80, run: 7, reach: 1.45, dmg: 10, windup: 0.32, radius: 0.32, height: 1.8 },
+  { name: 'Intern', hp: 80, run: 8, reach: 1.45, dmg: 14, windup: 0.28, radius: 0.32, height: 1.8 },
 ];
 // In the random city they're quicker and nastier (Jamal, Dec 23: "scarier, faster
 // and more aggressive"; every number Claude's, NOT approved). You sprint at 8.5
@@ -101,10 +102,11 @@ const SLOTS = 3;
 // outside VIEW of where the player is looking.
 const FLANK = 1;
 const VIEW = Math.cos((50 * Math.PI) / 180);
+const THROW = 6.5; // m/s
 const LUNGE = 0.5; // m of extra reach as the hit lands (it lunges)
 // Bots in level 2's rooms (the Groom, Dec 25: “way too easy”: they were winning it for him): how hard they hit, and how
 // much more they're hurt, against a person. NOT approved
-export const BOTS = { hit: 0.5, hurt: 1.6 };
+export const BOTS = { hit: 0.8, hurt: 1 };
 const PLAYER_RADIUS = 0.4;
 const CLIMB = 1.2; // s to climb out of a manhole or in at a window
 const climbTime = () => (MAP.seed ? 0.75 : CLIMB);
@@ -348,6 +350,11 @@ export function damageHotdog(h, i, dmg, fromX, fromZ, stagger, knock, events, by
     h.on[i] = 0;
     h.alive--;
     return true;
+  }
+  // (level 2's: once they've started on you a tap won't stop them, or two quick hits in turn would hold a whole room off)
+  if (intern(kind) && cause === 'light') {
+    if (h.state[i] === WINDING || h.state[i] === LEAPING) (stagger = 0), (knock *= 0.3);
+    else stagger *= 0.45;
   }
   // Knockback: an exponentially decaying shove (rate 8/s) that travels `knock` metres
   h.kx[i] = dx * knock * 8;
@@ -735,6 +742,8 @@ export function stepHorde(h, ctx) {
             h.vy[i] = leap.up;
             break;
           }
+          // (an Intern throws itself at you as it swings: backing off's not enough)
+          if (intern(kind) && target && clear && h.t[i] < k.windup * 0.7 && best > 0.9) (speed = THROW), (tx = (target.x - h.x[i]) / best), (tz = (target.z - h.z[i]) / best);
           if (h.t[i] <= 0) {
             // the hit lands if they're still close enough (it lunges a little)
             if (target && sameLevel && clear && reachD <= k.reach + LUNGE) target.hurt(k.dmg, h.x[i], h.z[i], kind);
