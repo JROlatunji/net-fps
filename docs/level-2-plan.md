@@ -20,6 +20,8 @@
 
 (From search summaries of the guides: the guide sites themselves are blocked from here.)
 
+**What he likes (Dec 25):** “a unique mechanic in each room that we then have to all use all of them on the boss.” That's the level.
+
 **So, in every room: somebody knows, and somebody else can do it.** Killing buys you time. Only talking gets you through.
 
 ## The level
@@ -32,7 +34,7 @@
 | **2. Chemistry lab** | Whoever's at the door: its screen shows which colour it wants next | Whoever's at the far end, by the flasks. They burn, so they're passed along | The colours are new. Passing isn't |
 | **3. Operating theatre** | Whoever's lying on the table, looking up into the robot | Everybody else: four lights on it, all the same from outside. Hit the live one | The lights are new. Before, everyone hit the same place |
 | **4. High voltage lab** | Everybody but you: there's a plus or a minus over each head, and you can't see your own | You: find your opposite. Two the same get thrown apart | The plus and minus are new. Before, any partner did |
-| **5. The bride** | Rooms 1, 3 and 4 again, one a round | | The same |
+| **5. The bride** | **All four again**, one a round | | Four rounds, not three: she skipped room 2 before |
 | **6. The run** | Room 2's passing again, with the power supply | | The same |
 
 **Every room goes: fight, quiet, do it, fight.** Nobody has to think while they're being hit. That was the trouble with the airlock version.
@@ -53,6 +55,19 @@
 - **Get it right** and everybody else gets up: a fight on both sides, then the next go.
 
 ![Three goes](images/level-2/quarantine/plan-3-harder.png)
+
+## The bride: all four
+
+![The bride](images/level-2/plan-bride.png)
+
+| Round | The trick | How it works on her | Clips she has for it |
+|---|---|---|---|
+| **1** | **Find the guest** (room 1) | One of the guests in the seats is feeding her power. The photo's on the wall up behind her, and you can't see it from the floor | `Sweep`, `Hit` |
+| **2** | **Pass the flasks** (room 2) | Three cables wire her to the building. Each says which colour melts it, and the flasks are across the hall | `Walk`, `Sweep` |
+| **3** | **Lie on the table** (room 3) | She slams her ring hand down at whoever's lying there, and it sticks to the steel. Only they can see the bit that's glowing. **You get the ring** | `RingSlam`, `Stuck` |
+| **4** | **Plus and minus** (room 4) | The lights blow. A pair of opposites each side of her, and the shock throws her chest open. **You get her heart** | `Open`, `Death` |
+
+Between rounds she fights you, and that's the horde part. She's modelled with the cables on, so in round 2 they need to come off one at a time.
 
 ## What they say (drafts, checked against [what everybody knows](level-2.md))
 
