@@ -1,13 +1,13 @@
-// Level 2's reactor hall (js/bride.js): the rules, and bots beating her. node scripts/test-bride.mjs [rules | how many bots]
+// Level 2's church (js/bride.js): the rules, and bots beating her. node scripts/test-bride.mjs [rules | how many bots]
 import assert from 'node:assert/strict';
-import { addPlayer, createWorld, localSession, tickWorld, worldEntities } from '../js/sim.js';
+import { addPlayer, applyInput, createWorld, localSession, parseInput, tickWorld, worldEntities } from '../js/sim.js';
 import { BotTeam } from '../js/bot.js';
-import { BRIDE, BRIDE_CP, CHEM, CHEM_CP, GLASS, LAB, UP, byGlass, sideOf } from '../js/level2.js';
-import { DRESSED, RAT, INTERN } from '../js/horde.js';
+import { BRIDE, BRIDE_CP, CHEM, CHEM_CP, GLASS, LAB, LAB_CP, PAD, UP, byGlass } from '../js/level2.js';
+import { GUESTS, helping, menu, round } from '../js/bride.js';
+import { END, LAUNCH, SAYS, SHOW } from '../js/bridecut.js';
 import { LINES } from '../js/grace.js';
 
 const T = 1 / 30;
-const worldEntitiesOf = (w) => Object.entries(worldEntities(w)).filter(([k]) => k.startsWith('c:'));
 const only = process.argv[2];
 const ticks = (w, s, each) => {
   for (let k = 0; k < s / T; k++) {
@@ -17,138 +17,199 @@ const ticks = (w, s, each) => {
   return false;
 };
 if (!only || only === 'rules') {
-  const go = (n = 4, cp = BRIDE_CP) => {
+  const go = (n = 4, { cp = BRIDE_CP, skip = true } = {}) => {
     const w = createWorld({ map: LAB, seed: 4, startCp: cp });
     for (let i = 0; i < n; i++) addPlayer(w, 'p' + i, undefined, ['groom', 'bestman', 'maid', 'dj'][i % 4]);
-    ticks(w, 0.3);
+    if (skip && cp === BRIDE_CP) w.dir.told.add('wedding'), ticks(w, 0.1), Object.assign(w.dir.c, { act: 'hurt', t: 0 });
+    ticks(w, 0.2);
     const ps = [...w.players.values()];
     const put = (p, x, z, yaw = 0) => Object.assign(p.m, { x, y: UP, z, yaw, vx: 0, vy: 0, vz: 0 });
-    const well = () => ps.forEach((p) => !p.c.down && (p.c.hp = p.c.maxHp));
-    // (each side in its own corner, out of her way)
-    const home = () => ps.forEach((p, k) => put(p, byGlass(p.side, 9 + k), -200));
-    const till = (act, s = 90) => ticks(w, s, () => (well(), home(), w.dir.c.act === act));
-    const press = (p, fit) => {
-      const b = BRIDE.buttons[p.side].find((o) => o.fit === fit);
-      const from = w.dir.c.picks[p.side];
-      ticks(w, 1.6, () => (well(), clear(), put(p, b.x, b.z - 1.2, Math.PI), p.c.swings++, (p.c.act = 1), w.dir.c.picks[p.side] !== from));
-      p.c.act = 0;
-    };
-    const clear = () => {
+    const calm = () => {
+      ps.forEach((p) => !p.c.down && (p.c.hp = p.c.maxHp));
       const h = w.horde;
       for (let i = 0; i < h.used; i++) if (h.on[i]) (h.on[i] = 0), h.alive--;
     };
-    return { w, ps, put, well, home, till, press, clear, a: ps.filter((p) => p.side === 0), b: ps.filter((p) => p.side === 1) };
+    const home = () => ps.forEach((p, k) => put(p, byGlass(p.side, 9 + k), -200));
+    const till = (act, s = 30) => ticks(w, s, () => (calm(), home(), w.dir.c.act === act));
+    const press = (p, fit) => {
+      const b = BRIDE.buttons.find((o) => o.fit === fit);
+      const was = w.dir.c.lit;
+      ticks(w, 1.6, () => (calm(), put(p, b.x, b.z - 1.2, Math.PI), p.c.swings++, (p.c.act = 1), w.dir.c.lit !== was || w.dir.c.act !== 'feed'));
+      p.c.act = 0;
+    };
+    const mix = (who) => {
+      menu(w.dir.c.recipe).forEach((n, k) => press(who[k % who.length], 1 << n));
+      return ticks(w, 1.5, () => (calm(), w.dir.c.act === 'ready'));
+    };
+    const get = (p) => {
+      put(p, BRIDE.stand.x, BRIDE.stand.z - 1.2);
+      p.c.useHeld = true;
+      const got = ticks(w, 1, () => (calm(), w.dir.c.act === 'held'));
+      p.c.useHeld = false;
+      return got;
+    };
+    const look = (p, o) => (p.m.yaw = Math.atan2(p.m.x - o.x, p.m.z - o.z));
+    const throwIt = (p, s = 0.6) => {
+      p.c.atk = false;
+      ticks(w, 0.1, () => (calm(), false));
+      p.c.atk = true;
+      const did = ticks(w, s, () => (calm(), w.dir.c.act !== 'held'));
+      p.c.atk = false;
+      return did;
+    };
+    return { w, ps, put, calm, home, till, press, mix, get, look, throwIt, a: ps.filter((p) => p.side === 0), b: ps.filter((p) => p.side === 1) };
   };
   {
-    const { w, ps, put, well, home, till, press, clear, a, b } = go();
+    // the wedding: everybody's held still till it's over, all of it gets said, and it's only the once
+    const { w, ps } = go(3, { skip: false });
+    assert.equal(w.dir.c.act, 'show');
+    applyInput(w, 'p0', parseInput({ f: 1, dt: 0.05 }));
+    const was = ps[0].m.z;
+    const secs = [];
+    assert(ticks(w, SHOW.end + 1, () => (secs.push(1), w.dir.c.act !== 'show')) && w.dir.c.act === 'feed');
+    assert(Math.abs(secs.length * T - SHOW.end) < 1.2 && ps[0].m.z === was, 'held still');
+    for (const [, id] of SAYS) assert(LINES[id], id);
+    assert(w.dir.told.has('wedding') && w.gates.pews === 0, 'and she’s been up the aisle');
+    // seen it? Everybody says so, and it's skipped
+    const q = go(2, { skip: false });
+    ticks(q.w, 1.2);
+    applyInput(q.w, 'p0', parseInput({ jump: true, dt: 0.02 }));
+    assert(!ticks(q.w, 0.5, () => q.w.dir.c.act !== 'show'), 'not just the one of you');
+    applyInput(q.w, 'p1', parseInput({ jump: true, dt: 0.02 }));
+    assert(ticks(q.w, 0.5, () => q.w.dir.c.act === 'feed'), 'all of you');
+  }
+  {
+    const { w, ps, put, calm, home, till, press, mix, get, look, throwIt, a, b } = go();
     const c = w.dir.c;
-    assert(a.length === 2 && b.length === 2 && c.act === 'meet' && c.b.act === 'lie', 'she’s lying there');
-    assert(till('find'), 'he wakes her, and then it starts');
-    assert([...worldEntitiesOf(w)].every(([, v]) => v.sd !== undefined), 'everybody’s screen knows whose side they’re on');
-    assert(c.b.act !== 'lie' && w.gates.veil === 1, 'up she gets, and so does the glass');
-    assert(c.sets[0].filter((f) => c.sets[1].includes(f)).join() === String(c.common), 'one costume on both sides, and only one');
-    assert(ticks(w, 12, () => (well(), home(), c.dress.flat().every((o) => o.id))), 'they all turn up');
-    const h = w.horde;
-    for (const s of [0, 1]) for (const o of c.dress[s]) assert(sideOf(h.x[h.id.indexOf(o.id)]) === s && h.kind[h.id.indexOf(o.id)] === DRESSED, 'on their own side');
-    // wrong: it blows up, and they change
-    const was = JSON.stringify(c.sets);
-    press(a[0], c.sets[0].find((f) => f !== c.common));
-    press(b[0], c.common);
-    assert(c.picks[0] && c.picks[1], 'both hit one');
-    ticks(w, 1);
-    assert(c.act === 'find' && c.mess === 1 && JSON.stringify(c.sets) !== was && !c.picks[0], 'not that one');
-    // right: and carry it. Four times
     for (let n = 0; n < 4; n++) {
-      home();
-      clear();
-      press(a[0], c.common);
-      press(b[0], c.common);
-      assert(ticks(w, 2, () => (well(), clear(), c.act === 'ready')), 'there it is');
-      assert(w.gates.veil === 0, 'and the glass is down');
-      const [x, z] = BRIDE.plugs[n];
-      ticks(w, 0.3);
+      assert(till('feed'), 'hungry');
+      const [menu_, same] = [menu(c.recipe), c.recipe];
+      assert.equal(menu_.length, BRIDE.eats[n], 'so many of them');
+      if (n === 0) {
+        // the same again, till you've got it
+        ticks(w, helping(2) + BRIDE.again + 3, () => (calm(), home(), false));
+        assert(c.recipe === same && w.log.filter((e) => e.k === 'wedding' && e.what === 'munch').length > 2, 'and again');
+        // not those: bang, and it's still the same ones
+        const wrong = GUESTS.map((_, i) => 1 << i).filter((f) => !(same & f)).slice(0, 2);
+        press(a[0], wrong[0]);
+        press(a[0], wrong[0]);
+        assert.equal(c.lit, 0, 'hit a lit one and it goes out');
+        wrong.forEach((f) => press(a[0], f));
+        ticks(w, 1);
+        assert(c.act === 'feed' && !c.lit && c.recipe === same && w.log.some((e) => e.k === 'chemboom' && e.why === 'bad'));
+      }
+      assert(mix([a[0], b[0]]), 'there it is');
       ps.forEach((p) => (p.mut = false));
       const [one, two] = n % 2 ? [b[0], a[0]] : [a[0], b[0]];
-      put(one, BRIDE.stand.x, BRIDE.stand.z + 1.2);
-      one.c.useHeld = true;
-      assert(ticks(w, 1, () => (well(), clear(), c.act === 'held')), 'got it');
-      one.c.useHeld = false;
-      if (n === 1) {
-        // (hang on to it, and it goes off; but the costumes are the same ones)
-        const same = c.common;
-        assert(ticks(w, 9, () => (well(), clear(), c.act === 'sides')) && c.poured === 1 && c.common === same, 'dropped it');
-        assert(till('find', 20) && c.common === same);
-        press(a[0], c.common), press(b[0], c.common);
-        assert(ticks(w, 2, () => (well(), clear(), c.act === 'ready')));
-        ps.forEach((p) => (p.mut = false));
-        put(one, BRIDE.stand.x, BRIDE.stand.z + 1.2);
-        one.c.useHeld = true;
-        ticks(w, 1, () => (well(), clear(), c.act === 'held'));
-        one.c.useHeld = false;
+      assert(get(one), 'got it');
+      const her = c.b;
+      const at = (r, t) => [her.x + Math.sin(t) * r, her.z + Math.cos(t) * r];
+      // she comes round to face whoever's got it
+      ticks(w, 4, () => (calm(), (her.cd = 9), (c.fuse = 8), put(one, ...at(7.5, 2)), put(two, ...at(6, 2 + Math.PI - 0.4)), false));
+      assert(round(her, one.m) > 0.95, 'she can’t look away');
+      assert(Math.hypot(one.m.px, one.m.pz) > 1, 'and it’s dragging them in');
+      if (n === 0) {
+        // from the front? No
+        put(two, 3, -205);
+        look(one, her);
+        assert(!throwIt(one) && w.log.some((e) => e.k === 'say' && e.id === 'far2'), 'not from there');
+        put(two, ...at(6, Math.atan2(one.m.x - her.x, one.m.z - her.z) + Math.PI - 0.4));
       }
-      c.b.cd = 99;
-      const spot = [x, z + 5];
-      const throwAt = (p, tx, tz) => {
-        ticks(w, 0.5, () => (clear(), well(), (c.b.cd = 99)));
-        p.m.yaw = Math.atan2(p.m.x - tx, p.m.z - tz);
-        p.c.atk = true;
-        const did = ticks(w, 0.5, () => (clear(), c.act !== 'held'));
-        p.c.atk = false;
-        return did;
-      };
-      put(one, spot[0], spot[1] + 1);
-      put(two, spot[0] + (x < GLASS ? 5 : -5), spot[1] + 1);
-      assert(throwAt(one, two.m.x, two.m.z) && c.act === 'fly' && c.to === two.id, 'across');
-      assert(ticks(w, 2, () => (clear(), well(), c.act === 'held')) && c.by === two.id && one.mut, 'and caught');
-      put(two, spot[0], spot[1]);
-      const hp = c.poured;
-      assert(throwAt(two, x, z) && ticks(w, 2, () => (clear(), well(), c.poured > hp)), 'and at the cable');
-      assert(c.cut & (1 << n), 'that one');
-      if (n < 3) assert(c.act === 'sides' && till('find', 20), 'and round again');
+      // round her, to the one behind
+      look(one, two.m);
+      assert(throwIt(one) && c.act === 'fly' && c.to === two.id, 'round her');
+      let close = 99;
+      assert(ticks(w, 3, () => (calm(), c.act === 'fly' && (close = Math.min(close, Math.hypot(c.at[0] - her.x, c.at[2] - her.z))), c.act === 'held')) && c.by === two.id);
+      assert(close > 1.8, 'and not through her: ' + close.toFixed(1));
+      look(two, her);
+      assert(throwIt(two) && ticks(w, 2, () => (calm(), c.poured > n)), 'and into her back');
+      if (n < 3) assert(c.act === 'hurt');
     }
-    assert(c.act === 'end' && c.b.act === 'fall' && !w.horde.alive, 'down she goes');
-    home();
-    ticks(w, 4);
-    assert(c.loot && !c.got, 'they’re there to take');
-    for (const n of [0, 1]) {
-      put(a[n], c.loot[n][0], c.loot[n][1]);
-      a[n].c.useHeld = true;
-      ticks(w, 0.2);
-      a[n].c.useHeld = false;
-    }
-    assert(c.done && c.got === 3, 'got them both');
-    assert(ticks(w, 25, () => w.dir.told.has('got3')), 'off to the rocket');
-    assert(worldEntities(w));
-    const pack = JSON.stringify(worldEntities(w)).length;
-    console.log('  sent:', pack, 'bytes');
+    // her chest: the more of you, the quicker
+    assert.equal(c.act, 'open');
+    const pull = (who) => {
+      c.pull = 0;
+      let t = 0;
+      for (; t < 20 && c.pull < 0.9; t += T) {
+        calm();
+        ps.forEach((p, k) => (put(p, c.b.x + (k - 1.5) * 0.6, c.b.z + 2.6), (p.c.useHeld = who.includes(p))));
+        tickWorld(w, T);
+      }
+      return t;
+    };
+    const [alone, both] = [pull([a[0]]), pull(ps)];
+    console.log(`  her power supply: ${alone.toFixed(1)} s on your own, ${both.toFixed(1)} s with all four of you`);
+    assert(alone < 12 && both < alone / 2.5);
+    assert(ticks(w, 3, () => c.act === 'fall') && c.got & 2);
+    ps.forEach((p) => (p.c.useHeld = false));
+    assert(ticks(w, END.end + 1, () => c.act === 'loot') && ticks(w, 0.2) === false && w.gates.apse === 0, 'down she comes, and so does the wall');
+    put(a[0], ...BRIDE.loot);
+    a[0].c.useHeld = true;
+    assert(ticks(w, 0.5, () => c.act === 'go') && c.got === 3);
+    // aboard: all of you, or it waits
+    ps.slice(1).forEach((p, k) => put(p, PAD.x - 1 + k, PAD.z));
+    put(ps[0], PAD.x, PAD.z1 - 3);
+    assert(!ticks(w, 5, () => c.act !== 'go') && c.in === 3);
+    put(ps[0], PAD.x, PAD.z - 1);
+    assert(ticks(w, 1, () => c.act === 'launch'));
+    assert(ticks(w, LAUNCH.end + 1, () => w.dir.stage === 'demo'), 'and that’s level 2');
+    console.log('  sent:', JSON.stringify(worldEntities(w)).length, 'bytes');
+    assert(ticks(w, 20, () => w.dir.card), 'the scorecard');
+    applyInput(w, 'p0', parseInput({ replay: true, dt: 0.02 }));
+    ticks(w, 0.2);
+    assert(w.dir.stage === 'lab' && w.checkpoint === LAB_CP, 'again? From the train');
   }
   {
-    // out of the lab and into the hall
-    const { w, ps, put, well } = go(4, CHEM_CP);
+    // on your own you can't get round her with it, however you run
+    const { w, put, calm, till, mix, get, a, ps } = go();
+    const c = w.dir.c;
+    till('feed');
+    mix(a);
+    get(a[0]);
+    let best = 1;
+    let t = 0;
+    for (const r of [3.4, 4.2, 5.5]) for (let k = 0; k < 240; k++) {
+      t += (CHEM.carry * T) / r;
+      calm();
+      c.fuse = 8;
+      put(a[0], c.b.x + Math.sin(t) * r, c.b.z + Math.cos(t) * r);
+      ps.slice(1).forEach((p, n) => put(p, 2 + n, -200));
+      tickWorld(w, T);
+      if (k > 90) best = Math.min(best, round(c.b, a[0].m));
+    }
+    console.log('  running rings round her: as far round as', best.toFixed(2), '(behind is', BRIDE.behind + ')');
+    assert(best > BRIDE.behind + 0.15);
+  }
+  {
+    // dragged: you slide, unless there's something in the way. And you can walk against it
+    const { w, put, calm, a, till } = go();
+    w.dir.cut = 3;
+    w.dir.c.poured = 3;
+    till('feed');
+    const p = a[0];
+    const slide = (x, z, f) => {
+      put(p, x, z);
+      const from = p.m.z;
+      for (let k = 0; k < 60; k++) {
+        calm();
+        w.dir.c.meal = 2;
+        tickWorld(w, T);
+        for (let q = 0; q < 2; q++) applyInput(w, p.id, parseInput({ f, yaw: Math.PI, dt: T / 2 }));
+      }
+      return from - p.m.z;
+    };
+    const [free, behind, away] = [slide(GLASS, -205, 0), slide(3.4, -207.3, 0), slide(GLASS, -212, 1)];
+    console.log(`  two seconds of it: ${free.toFixed(1)} m up the aisle, ${behind.toFixed(1)} behind a pew, ${away.toFixed(1)} walking away`);
+    assert(free > 6 && behind < 0.6 && away < 0);
+  }
+  {
+    // out of the bar and into the church
+    const { w, ps, put } = go(4, { cp: CHEM_CP });
     w.dir.c.done = w.dir.t;
-    assert(ticks(w, 40, () => (well(), ps.forEach((p, n) => put(p, GLASS + n * 0.4 - 0.6, CHEM.z0 - 3.5)), w.dir.stage === 'bride')) && w.checkpoint === BRIDE_CP, 'on into the reactor hall');
-    ticks(w, 0.2);
-    assert(ps.every((p) => p.m.z < BRIDE.z1), 'all in');
+    assert(ticks(w, 40, () => (ps.forEach((p, n) => (put(p, GLASS + n * 0.4 - 0.6, CHEM.z0 - 3.5), (p.c.hp = p.c.maxHp))), w.dir.stage === 'bride')) && w.checkpoint === BRIDE_CP, 'on into the church');
   }
-  {
-    // she hits, where she swings; and nobody carries it all the way there alone
-    const { w, ps, put, till, clear, a, well } = go();
-    till('find');
-    const { b } = w.dir.c;
-    put(a[0], byGlass(0, 2), BRIDE.home.z + 3);
-    assert(ticks(w, 15, () => (clear(), put(a[0], byGlass(0, 2), b.z + 3), a[0].c.hp < a[0].c.maxHp)), 'too near');
-    const { pathDist } = await import('../js/nav.js');
-    w.dir.c.act = 'ready';
-    ticks(w, 0.2);
-    for (const [x, z] of BRIDE.plugs) {
-      const far = pathDist('p' + x + z, BRIDE.stand.x, UP, BRIDE.stand.z - 2, x, UP, z + 2.4, w.time);
-      console.log(`  a cable's ${far.toFixed(0)} m off; one person gets ${(CHEM.fuse * CHEM.carry).toFixed(0)}, and a throw's ${BRIDE.reach}`);
-      assert(far - (BRIDE.reach - 2.4) > CHEM.fuse * CHEM.carry, 'it takes two');
-      assert(far < 2 * CHEM.fuse * CHEM.carry, 'but not three');
-    }
-  }
-  for (const id of ['bride1', 'bride9', 'made1', 'bad1', 'cut1', 'cut1b', 'cut2', 'cut3', 'fall1', 'got3', 'mag10']) assert(LINES[id], id);
-  assert(RAT && INTERN !== undefined);
+  for (const id of ['late1', 'feed1', 'feed5', 'bad1', 'made1', 'made2', 'drag1', 'drag2', 'far2', 'cut1', 'cut2', 'cut3', 'chest1', 'gone1', 'gone3', 'loot1', 'go1', 'go2', 'fly1', 'fly2', 'fly3', 'mag10']) assert(LINES[id], id);
+  assert(!Object.values(LINES).some(([, t]) => /power supply/.test(t) && /rocket/.test(t)), 'it’s the magnet’s');
   console.log('ok  rules');
 }
 for (const n of only === 'rules' ? [] : only ? [Number(only)] : [2, 4, 7]) {
@@ -157,10 +218,13 @@ for (const n of only === 'rules' ? [] : only ? [Number(only)] : [2, 4, 7]) {
   for (const c of ['bestman', 'maid', 'dj', 'caterer', 'photo', 'crasher', 'manager'].slice(0, n)) bots.add(c);
   const w = s.world;
   w.players.delete(s.myId);
+  w.dir.told.add('wedding');
+  Object.assign(w.dir.c, { act: 'hurt', t: 0 });
   const why = {};
-  let [t, passes, wipes, most, downs] = [0, 0, 0, 0, 0];
+  let [t, passes, wipes, downs, most] = [0, 0, 0, 0, 0];
+  const cords = [];
   let act = '';
-  for (; t < 900 && !w.dir.c?.done; t += 1 / 60) {
+  for (; t < 900 && w.dir.stage === 'bride'; t += 1 / 60) {
     bots.step(1 / 60);
     s.step?.(1 / 60);
     if (Math.floor(t * 30) === Math.floor((t - 1 / 60) * 30)) continue;
@@ -170,10 +234,11 @@ for (const n of only === 'rules' ? [] : only ? [Number(only)] : [2, 4, 7]) {
       if (e.k === 'chemthrow') passes++;
       if (e.k === 'wipe') wipes++;
       if (e.k === 'down') downs++;
+      if (e.k === 'cableoff') cords.push(Math.round(t));
     }
     most = Math.max(most, w.horde.alive);
-    if (process.env.LOG && w.dir.c?.act !== act) console.log(t.toFixed(1), (act = w.dir.c?.act), 'cut', w.dir.c?.poured, 'by', w.dir.c?.by);
+    if (process.env.LOG && w.dir.c?.act !== act) console.log(t.toFixed(1), (act = w.dir.c?.act), 'cords gone', w.dir.c?.poured, 'by', w.dir.c?.by);
   }
-  console.log(`${n} bots: ${w.dir.c?.done ? 'beat her' : 'NOT done'} in ${t.toFixed(0)} s, ${passes} thrown, went off ${JSON.stringify(why)}, ${downs} downs, ${wipes} wipes, ${most} about at most`);
-  assert(w.dir.c?.done, 'the bots can do it');
+  console.log(`${n} bots: ${w.dir.stage === 'demo' ? 'in space' : 'NOT done, ' + w.dir.c?.act} in ${t.toFixed(0)} s (cords at ${cords.join(', ')}), ${passes} thrown, went off ${JSON.stringify(why)}, ${downs} downs, ${wipes} wipes, ${most} about at most`);
+  assert(w.dir.stage === 'demo', 'the bots can do it');
 }

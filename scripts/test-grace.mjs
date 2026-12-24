@@ -7,6 +7,13 @@ import { Bot } from '../js/bot.js';
 import { BOMBER, BURNT, LASSO, MASS, WIENER } from '../js/horde.js';
 import { LINES, RIGHT_NOW, START2, lineTime } from '../js/grace.js';
 
+{
+  // two lines with one name, and the second's said in place of the first, rooms away (it nearly happened: Dec 25)
+  const names = [...(await import('node:fs')).readFileSync(new URL('../js/grace.js', import.meta.url), 'utf8').matchAll(/^  (\w+): \[/gm)].map((m) => m[1]);
+  const twice = names.filter((n, i) => names.indexOf(n) !== i);
+  if (twice.length) throw new Error('lines with the same name in js/grace.js: ' + twice.join(', '));
+}
+
 for (const [id, text] of [...Object.entries(LINES).filter(([, l]) => l[0] === 'Grace').map(([id, l]) => [id, l[1]]), ...Object.entries(START2)]) {
   assert.ok(!/\bSauced\b|\bblooms\b|\bcharge\b|\bphase\b|\bfuel\b/i.test(text), `${id} sounds like a rulebook: ${text}`);
   assert.ok(text.length <= 140, `${id} is a speech (${text.length})`);

@@ -40,6 +40,8 @@ export const DOOMED = 9; // (h.aux of one that's been killed, and is about to go
 export const BREAKER = 17; // the Breakthrough: a swollen man with others trying to get out of him (level 2's chemistry lab)
 export const RAT = 18; // the Control Group: fifty lab rats, all one now (the same room)
 export const DRUNK = 19; // an Intern that's had too much to do anybody any harm (drunk.js)
+export const PEER = 20; // Peer Review and the Second Opinion: only ever guests at the wedding, so far (church.js draws them)
+export const ROBOT = 21;
 export const intern = (kind) => kind === INTERN || kind === DRESSED || kind === PSYCHO;
 export const crawls = (id, kind) => kind !== PSYCHO && id % 5 < 2; // (some of them never get up off the floor, and they're quicker)
 export const SAUCE_PULL = 12; // m: in Shub-Dogoth's fight, a Sauced player draws Franks from this close
@@ -73,6 +75,8 @@ export const KINDS = [
   // (low, quick, and it jumps at you)
   { name: 'The Control Group', hp: 70, run: 7.2, reach: 1.25, dmg: 8, windup: 0.32, radius: 0.36, height: 0.9 },
   { name: 'Intern', hp: 60, run: 1, reach: 0, dmg: 0, windup: 1, radius: 0.32, height: 2 }, // (drunk)
+  { name: 'Peer Review', hp: 150, run: 0, reach: 0, dmg: 0, windup: 1, radius: 0.4, height: 2.6 },
+  { name: 'The Second Opinion', hp: 400, run: 0, reach: 0, dmg: 0, windup: 1, radius: 0.9, height: 3 },
 ];
 // In the random city they're quicker and nastier (Jamal, Dec 23: "scarier, faster
 // and more aggressive"; every number Claude's, NOT approved). You sprint at 8.5

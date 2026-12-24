@@ -29,7 +29,7 @@ const heart = (r) => {
   return new THREE.ShapeGeometry(s);
 };
 
-// What he's got to decorate with (the reactor hall's done with it too: bridehall.js). bits: shaded like everything else; lit: glows by itself
+// What he's got to decorate with (the church is done with it too: church.js). bits: shaded like everything else; lit: glows by itself
 export function trimmings(bits, lit) {
   // (strings, stems and bones: three sides and no ends. There are hundreds, and nobody can tell)
   const b = Object.assign(Object.create(bits), {

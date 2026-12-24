@@ -37,7 +37,8 @@ import { layMaze } from './labmaze.js';
 import { NameTags } from './nametags.js';
 import { Goo, mood } from './goo.js';
 import { aimed, atDoor as chemDoor, barsFrom, switchBy, switches } from './chem.js';
-import { ACTS as BRIDE_ACTS, cableAt } from './bride.js';
+import { ACTS as BRIDE_ACTS, WATCHING, backAt, frontAt } from './bride.js';
+import { LAUNCH, SHOTS, SHOW } from './bridecut.js';
 import { DEATH, EMERGE } from './director.js';
 import { LINES, START2 } from './grace.js';
 import { DRINKING, WHY } from './drinks.js';
@@ -66,7 +67,7 @@ const _airOut = new THREE.Color(AIR_OUT[0]);
 const SKY = { on: 1.6, out: 1.25 };
 const HITSTOP = 0.075; // s, on this player's screen only (the shared sim keeps going)
 const MAX_DOGS = 256; // (of each kind)
-const DOG_KINDS = 20; // Frank … the Chili Dogfather, the practice dummy and Shub-Dogoth, level 2's Intern
+const DOG_KINDS = 22; // Frank … the Chili Dogfather, the practice dummy and Shub-Dogoth, level 2's Intern
 const MAX_CHUNKS = 600;
 const CONFETTI_COLORS = ['#f4efe4', '#f2c6cf', '#d9b547', '#7ad1e8', '#d94a7a'];
 // The hotdog kinds drawn with the Wedding Roster models (cast.js), by kind
@@ -89,6 +90,8 @@ const DOG_MODELS = {
   17: { id: 'breakthrough' },
   18: { id: 'rats' },
   19: { id: 'intern', as: 'drunk' }, // (drunk.js)
+  20: { id: 'peer' }, // (guests at the wedding, and that's all: church.js)
+  21: { id: 'robot' },
 };
 // The Wedding Roster hotdogs (cast.js, Dec 19). For each: its clips (walk,
 // attack, and a wind-up, a hold or an event's clip where it has one), where
@@ -102,9 +105,11 @@ const FEET = ['Foot.L', 'Foot.R'];
 const CAST_DOGS = {
   frank: { walk: 'Walk', attack: 'Claw', hands: ['Hand.L', 'Hand.R'], feet: FEET },
   // (level 2's Intern: runs or crawls when it's after you, drops out of the ceiling, and falls down dead)
-  intern: { walk: 'Walk', sprint: 'Run', attack: 'Claw', hands: ['HighHand.L', 'HighHand.R'], death: 'Death', flinch: 'Hit', crawl: 'Crawl', crawlclaw: 'CrawlClaw', fall: 'Fall', land: 'Land', feet: FEET },
+  intern: { walk: 'Walk', sprint: 'Run', attack: 'Claw', hands: ['HighHand.L', 'HighHand.R'], death: 'Death', flinch: 'Hit', crawl: 'Crawl', crawlclaw: 'CrawlClaw', fall: 'Fall', land: 'Land', sit: 'Sit', look: 'Look', feet: FEET },
+  peer: { walk: 'Walk', attack: 'Grab', hit: 0.54, feet: ['Hem.L', 'Hem.R'] },
+  robot: { walk: 'Walk', attack: 'Operate', hit: 1, death: 'Death', feet: FEET },
   drunk: { idle: 'Sway', walk: 'Stagger', attack: 'Retch', hit: 1, death: 'Death', flinch: 'Hit', feet: FEET },
-  psycho: { walk: 'Run', attack: 'Claw', hands: ['HighHand.L', 'HighHand.R'], hit: 0.3, leap: 'Leap', death: 'Death', flinch: 'Hit', crawl: 'Crawl', fall: 'Fall', land: 'Land', feet: FEET },
+  psycho: { walk: 'Run', attack: 'Claw', hands: ['HighHand.L', 'HighHand.R'], hit: 0.3, leap: 'Leap', death: 'Death', flinch: 'Hit', crawl: 'Crawl', fall: 'Fall', land: 'Land', sit: 'Sit', look: 'Look', feet: FEET },
   // (its Swell's as long as the sim's; then its Burst, from the start, and it lies there a while)
   breakthrough: { walk: 'Walk', attack: 'Swell', hit: 1.25, burst: 'Burst', from: 0.1, linger: 4, feet: FEET },
   // (its Pin's two bites a second, so that's its bite)
@@ -700,7 +705,7 @@ export class Game {
     const crowd = new CastCrowd(a, n, (o) => this.lambert(o), this.scene);
     crowd.tint = tint;
     const clips = { idle: bakeClip(a, spec.idle ?? 'Idle') };
-    for (const k of ['walk', 'attack', 'wind', 'hold', 'clang', 'summon', 'burst', 'spit', 'devour', 'flinch', 'rear', 'vomit', 'run', 'beg', 'gag', 'sick', 'rise', 'cake', 'dying', 'sour', 'stalk', 'gloat', 'sprint', 'death', 'crawl', 'crawlclaw', 'fall', 'land', 'leap']) if (spec[k]) clips[k] = bakeClip(a, spec[k]);
+    for (const k of ['walk', 'attack', 'wind', 'hold', 'clang', 'summon', 'burst', 'spit', 'devour', 'flinch', 'rear', 'vomit', 'run', 'beg', 'gag', 'sick', 'rise', 'cake', 'dying', 'sour', 'stalk', 'gloat', 'sprint', 'death', 'crawl', 'crawlclaw', 'fall', 'land', 'leap', 'sit', 'look']) if (spec[k]) clips[k] = bakeClip(a, spec[k]);
     const size = spec.height ? spec.height / a.height : 1;
     const walkSpeed = groundSpeed(clips.walk, spec.feet) * size;
     const crawlSpeed = clips.crawl ? groundSpeed(clips.crawl, spec.hands) * size : 0;
@@ -954,6 +959,15 @@ export class Game {
       }
     }
     this.drySick();
+    // whoever's only here to be looked at (church.js guests)
+    for (const e of this.extras ?? []) {
+      const kind = this.dogKinds[e.kind];
+      if (!kind?.cast || counts[e.kind] >= kind.max) continue;
+      const b = kind.cast.clips[e.clip] ?? kind.cast.clips.idle;
+      const i = counts[e.kind]++;
+      this.placeCast(kind, i, b, frameAt(b, e.t, e.loop !== false), e.x, e.y, e.z, e.yaw, e.lean, e.roll, e.glow ?? 0, e.size ?? 1);
+      if (e.fit) this.guests.push([kind.cast.crowd, i, 0, { kind: DRESSED, fit: e.fit, x: e.x, shown: true }]);
+    }
     for (const o of this.people) o.n = 0;
     (this.captives ?? []).forEach((o) => {
       const kind = this.people[o.who];
@@ -1642,7 +1656,55 @@ export class Game {
   // behind the cake for the pool, in close as it peeks, thrown back as it
   // bursts out. Dying, wherever it is: in on its face, back for the geyser,
   // then down at the street with the last of it.
+  // Level 2's three scenes (bridecut.js): the wedding, her end, and the launch
+  filmBride(d, dt) {
+    const act = d?.br ? BRIDE_ACTS[d.br.a] : null;
+    if (!WATCHING.has(act)) return false;
+    const church = this.scenery.bride;
+    const T = church.act === act ? church.T : d.br.t;
+    // (held for a moment, so nobody skips it by accident)
+    this.skipping = this.keys.has('Space') || this.pressing ? (this.skipping ?? 0) + dt : 0;
+    this.hud.setCinematic(true);
+    document.body.classList.add('filming');
+    this.weapon.visible = false;
+    this.cutT = T;
+    this.cutOut = undefined;
+    const cam = this.camera;
+    let fov;
+    if (act === 'launch' && T > LAUNCH.up + 1.4) fov = church.rocket.film(T, cam);
+    else {
+      if (act === 'fall') church.shots ??= SHOTS.fall([d.br.b[0], d.br.b[1]]);
+      const shots = act === 'fall' ? church.shots : SHOTS[act];
+      let n = 0;
+      while (n < shots.length - 1 && T >= shots[n + 1][0]) n++;
+      const a = shots[n];
+      const b = shots[n + 1] && !shots[n + 1][4] ? shots[n + 1] : a;
+      const k = a === b ? 0 : ease(clamp01((T - a[0]) / (b[0] - a[0])));
+      const mix = (i, j) => lerp(a[i][j], b[i][j], k);
+      const q = Math.min(1, this.shake / 0.3) ** 2 * 0.1;
+      const j = (f) => q * Math.sin(this.time * f);
+      cam.position.set(mix(1, 0) + j(37), mix(1, 1) + j(43), mix(1, 2) + j(31));
+      cam.lookAt(mix(2, 0), mix(2, 1), mix(2, 2));
+      fov = lerp(a[3], b[3], k);
+    }
+    // (a phone held sideways is wide, and one that isn't, isn't)
+    fov = Math.min(100, cam.aspect < 1.2 ? fov * 1.35 : fov);
+    if (Math.abs(cam.fov - fov) > 0.05) (cam.fov = fov), cam.updateProjectionMatrix();
+    this.filmed = true;
+    this.cutPos = cam.position.clone();
+    this.cutQuat = cam.quaternion.clone();
+    return true;
+  }
+
   cutCamera(d, dt) {
+    if (this.filmBride(d, dt)) return;
+    if (this.filmed) {
+      this.filmed = false;
+      document.body.classList.remove('filming');
+      if (this.scenery.bride) this.scenery.bride.shots = undefined;
+      if (!this.obs) (this.camera.fov = this.baseFov), this.camera.updateProjectionMatrix();
+      if (d?.st !== 'demo') this.yaw = 0, (this.pitch = 0.04);
+    }
     const dying = d?.boss?.[3] === MASS.DYING;
     const T = dying || d?.boss?.[3] === MASS.EMERGE ? d.boss[8] : -1;
     this.hud.setCinematic(T >= 0);
@@ -1914,7 +1976,7 @@ export class Game {
     this.hud.setKills(this.net.teamKills());
     if (!d) return;
     const tier = d.cart ? tierCount(d.cart[4]) : 0;
-    const line = d.st === 'start' ? 'Meet the vendor outside' : (d.sf ? 'Leave ' + ROOMS[d.rm]?.name + ' • ' : '') + (STAGES[d.st]?.objective ?? '').split(':')[0]; // (not which button)
+    const line = d.br ? this.brideLine(d.br, d.cm ?? {}, {}, false) : d.st === 'start' ? 'Meet the vendor outside' : (d.sf ? 'Leave ' + ROOMS[d.rm]?.name + ' • ' : '') + (STAGES[d.st]?.objective ?? '').split(':')[0]; // (not which button)
     this.hud.setObjective(
       empty || ['leave', 'demo'].includes(d.st) ? '' : SECTION_NAMES[d.sec] ?? '',
       empty ? '' : line,
@@ -2643,11 +2705,15 @@ export class Game {
       this.pitch = THREE.MathUtils.clamp(this.pitch - e.movementY * this.sensitivity, -MAX_PITCH, MAX_PITCH);
     });
     document.addEventListener('contextmenu', (e) => e.preventDefault());
+    // (a finger anywhere: for skipping a scene, filmBride)
+    window.addEventListener('pointerdown', (e) => e.pointerType === 'touch' && (this.pressing = true), true);
+    for (const up of ['pointerup', 'pointercancel']) window.addEventListener(up, () => (this.pressing = false), true);
     window.addEventListener('blur', () => this.releaseInput());
   }
 
   releaseInput() {
     this.keys.clear();
+    this.pressing = false;
     this.mouseDown = false;
     this.touch?.release();
   }
@@ -2688,7 +2754,7 @@ export class Game {
       pitch: this.pitch,
       sprint: this.sprinting,
       aim: slowed,
-      jump: k.has('Space') || Boolean(held?.jump),
+      jump: this.filmed ? this.skipping > 0.8 : k.has('Space') || Boolean(held?.jump),
       dt,
       atk,
       sw: this.swapCount,
@@ -3220,6 +3286,13 @@ export class Game {
           this.splash(e.x - Math.sin(d?.yaw ?? 0) * 0.95, e.z - Math.cos(d?.yaw ?? 0) * 0.95, 0.4, 16, 2);
           break;
         }
+        case 'wedding': {
+          const near = this.camera.position.distanceTo(_v.set(e.x, e.y, e.z));
+          const jolt = { roar: 0.7, smash: 0.55, gulp: 0.25, cords: 0.8, wall: 1, quench: 0.35, steps: 0.3, light: 0.5, liftoff: 0.8, munch: 0.2 }[e.what];
+          if (jolt) this.shake = Math.max(this.shake, jolt * Math.max(0.25, 1 - near / 60));
+          if (e.what === 'cords') this.screenFlash(0.5, 1, 0.8, 0.4, 0.4);
+          break;
+        }
         case 'brideslam':
           if (!this.obs) this.shake = Math.max(this.shake, 0.6 * Math.max(0, 1 - Math.hypot(e.x - this.pos.x, e.z - this.pos.z) / 24));
           break;
@@ -3488,6 +3561,7 @@ export class Game {
   scorecard(d) {
     if (!d || (!d.sc && !this.hud.cardOn)) return;
     const was = this.hud.cardOn;
+    this.hud.level2 = MAP.seed === LAB;
     this.hud.card(d.sc, this.net.myId, this.net.roster(), {
       tv: Boolean(this.obs),
       onGive: (id) => (this.gift = id),
@@ -3554,15 +3628,17 @@ export class Game {
       const mineNow = m.h === this.net.myId;
       // (whoever it'd go to, right or wrong: their name lights up. Whether it should is for you to look at)
       if (mineNow) this.aimedAt = aimed(null, { id: this.net.myId, m: { ...this.pos, yaw: this.yaw } }, [...this.remote.keys()].filter((id) => view[id]).map((id) => ({ id, m: view[id], c: view['c:' + id] ?? {} })))?.id ?? null;
-      // (the reactor hall: the same, but it's one of her cables it's for)
-      this.cable = mineNow && d.br ? cableAt(d.br.x, { ...this.pos, yaw: this.yaw }) : null;
+      // (the church: the same, but it's for her back)
+      const her = d.br && { x: d.br.b[0], z: d.br.b[1], yaw: d.br.b[2] };
+      const me = { ...this.pos, yaw: this.yaw };
+      this.cable = mineNow && her ? backAt(her, me) : null;
+      this.frontOf = mineNow && her && !this.cable && !this.aimedAt ? frontAt(her, me) : false;
       this.bars = mineNow && !d.br && chemDoor(this.pos);
       this.barsFar = mineNow && !d.br && !this.bars && !this.aimedAt && barsFrom({ ...this.pos, yaw: this.yaw });
       if (this.cable || this.bars) this.aimedAt = null;
       if (d.br) line = this.brideLine(d.br, m, c, mineNow);
       else line = mineNow ? (this.bars ? 'Melt the bars' : `Throw it to a ${SIDES[1 - c.sd][0]}`) : m.a === 1 ? 'Pick up the concoction' : m.a === 0 ? `Everybody pull a tap • ${m.sw.reduce((a, b) => a + b, 0)} of ${m.sw.length}` : `Get it to the door • ${m.p} of ${m.n}`;
     }
-    if (d.cm?.o && d.br) line = 'You’ve got the magnet and the power supply!';
     if (d.st === 'start')
       line = 'Meet the vendor outside';
     else if (d.sf) line = 'Leave ' + ROOMS[d.rm]?.name + ' • ' + line;
@@ -3593,6 +3669,7 @@ export class Game {
     this.hud.setObjective(d.explore || ['leave', 'demo'].includes(d.st) ? '' : SECTION_NAMES[d.sec] ?? '', d.explore ? '' : line, meta);
     this.giftHud(c, d);
     if (d.boss) this.hud.setObjectiveBar(d.boss[0] / d.boss[1], d.boss[2] ? 'Shub-Dogoth' : 'The Dog Father · Cake ' + tier + '/7', true, (d.boss[11] ?? 0) / d.boss[1]);
+    else if (d.br && BRIDE_ACTS[d.br.a] === 'open') this.hud.setObjectiveBar(d.br.p, '');
     else if (d.cm?.a === 0 && d.cm.b > 0 && !d.cm.o) this.hud.setObjectiveBar(d.cm.b, '');
     else if (d.cm?.h) this.hud.setObjectiveBar(d.cm.f / (d.cm.fl || CHEM.fuse), `${Math.ceil(d.cm.f)}`, d.cm.f < 3);
     else if (d.cart)
@@ -3634,33 +3711,44 @@ export class Game {
     this.groomUse = !d.explore && !!c.role && !c.down && !!prompt;
     if (!c.role && this.touch && prompt) prompt = prompt.replace(/\bE\b/g, 'Use');
     if (c.role && prompt) prompt = prompt.replace(/\bE\b/g, 'Attack');
+    // (seen the wedding already? Everybody says so)
+    if (d.br && BRIDE_ACTS[d.br.a] === 'show' && d.br.t > 1.5 && !this.obs) {
+      const people = Object.values(this.net.roster()).filter((r) => !r.bot).length;
+      prompt = (this.touch ? 'Hold to skip' : 'Hold Space to skip') + (people > 1 && d.br.s ? ` • ${d.br.s} of ${people}` : '');
+    }
     this.hud.prompt(c.down ? null : prompt);
   }
 
   // The concoction's buttons: pour it in, pick it up, throw it, pour it on (chem.js)
   brideLine(br, m, c, mineNow) {
     const act = BRIDE_ACTS[br.a];
-    const everyone = Object.keys(this.net.roster()).length;
-    if (act === 'meet') return '';
-    if (act === 'end') return br.l ? 'Take the magnet and the power supply' : '';
-    if (act === 'sides') return `Everybody back to your own side • ${br.in} of ${everyone}`;
-    if (act === 'find') return !this.obs && br.pk[c.sd ?? 0] ? 'Waiting for the other side' : 'Which costume is on both sides?';
+    const lit = [0, 1, 2, 3, 4, 5].filter((n) => br.l & (1 << n)).length;
+    const mate = SIDES[1 - (c.sd ?? 0)][0];
+    if (act === 'feed') return lit ? `Hit the buttons for who she ate • ${lit} of ${br.n}` : 'Remember who she eats';
     if (act === 'ready') return 'Pick up the concoction';
-    if (mineNow) return `Throw it to a ${SIDES[1 - c.sd][0]}, or at a cable`;
-    return `Blow the cables off her • ${m.p} of ${m.n}`;
+    if (act === 'held' || act === 'fly') {
+      if (mineNow) return this.cable ? 'Throw it at her back' : `Throw it to a ${mate} behind her`;
+      const by = act === 'held' ? this.net.entities()['c:' + m.h] : null;
+      return !this.obs && by && by.sd !== c.sd && !c.mu ? 'Get behind her' : `Get it on the cords in her back • ${m.p} of ${m.n}`;
+    }
+    if (act === 'open') return 'Pull out her power supply';
+    if (act === 'loot') return 'Take the magnet';
+    if (act === 'go') return br.in ? `Get on the rocket • ${br.in} of ${br.of}` : 'Get on the rocket';
+    return '';
   }
   chemButtons(m, c, p, near, view, br) {
-    const none = !m || m.o || c.down || c.held;
+    const none = !m || m.o || c.down || c.held || (br && WATCHING.has(BRIDE_ACTS[br.a]));
     if (none) return this.hud.chemButton(null);
     if (m.h === this.net.myId) {
       if (this.bars) return this.hud.chemButton('Melt the bars', { key: this.touch ? 'Melt' : 'Click', short: 'Melt', carrying: true });
-      if (this.cable) return this.hud.chemButton('Throw it at the cable', { key: this.touch ? 'Throw' : 'Click', short: 'Throw', carrying: true });
+      if (this.cable) return this.hud.chemButton('Throw it at her back', { key: this.touch ? 'Throw' : 'Click', short: 'Throw', carrying: true });
       const name = this.aimedAt && this.net.roster()[this.aimedAt]?.name;
-      return this.hud.chemButton(name ? `Throw to ${name}` : this.barsFar ? 'Get closer to melt the bars' : 'Look at somebody to throw it', { key: this.touch ? 'Throw' : 'Click', off: !name, short: 'Throw', carrying: true });
+      return this.hud.chemButton(name ? `Throw to ${name}` : this.barsFar ? 'Get closer to melt the bars' : this.frontOf ? 'She’d catch it from here' : 'Look at somebody to throw it', { key: this.touch ? 'Throw' : 'Click', off: !name, short: 'Throw', carrying: true });
     }
     if (m.a === 0 && switchBy(p, switches(m.sw.length || 1)) >= 0) return this.hud.chemButton('Hold to pour', { progress: m.b, short: 'Hold' });
-    const what = br?.l ? [0, 1].find((n) => !(br.g & (1 << n)) && near({ x: br.l[n * 2], y: UP, z: br.l[n * 2 + 1] }, BRIDE.take)) : undefined;
-    if (what !== undefined) return this.hud.chemButton(['Take the magnet', 'Take the power supply'][what], { short: 'Take' });
+    const act = br ? BRIDE_ACTS[br.a] : null;
+    if (act === 'open' && Math.hypot(br.b[0] - p.x, br.b[1] - p.z) < BRIDE.tugs) return this.hud.chemButton('Hold to pull', { progress: br.p, short: 'Pull' });
+    if (act === 'loot' && near({ x: BRIDE.loot[0], y: UP, z: BRIDE.loot[1] }, BRIDE.take)) return this.hud.chemButton('Take the magnet', { short: 'Take' });
     const { stand } = br ? BRIDE : CHEM;
     if (m.a === 1 && near({ x: stand.x, y: UP, z: stand.z }, CHEM.reach)) return c.mu ? this.hud.chemButton(null) : this.hud.chemButton('Pick up', {});
     return this.hud.chemButton(null);

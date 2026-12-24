@@ -599,7 +599,63 @@ def trapped(t):
     pat(t * 3)
 
 
-for name, length, step, pose in (('Idle', 120, 5, idle), ('Phone', 120, 3, phone), ('Despair', 96, 3, despair), ('PullLever', 40, 2, lever), ('Trapped', 72, 4, trapped)):
+def talk_(t, n):
+    return abs(sin(T * t * n)) * (0.55 + 0.45 * sin(T * t * 3 + 2))
+
+
+def welcome(t):
+    # arms wide, up on his toes: you came. He can't keep still
+    k = between(t, 0.0, 0.12) * (1 - between(t, 0.86, 1.0))
+    b = sin(T * t * 3)
+    hips(z=0.012 * b * k)
+    turn('Spine', x=-4 * k, z=4 * sin(T * t))
+    turn('Chest', x=-7 * k + 2 * b, z=5 * sin(T * t))
+    turn('Neck', x=-3 * k)
+    turn('Head', x=9 - 14 * k + 2 * b, y=7 * sin(T * t * 2), z=6 * sin(T * t))
+    turn('Jaw', x=3 + 12 * talk_(t, 11))
+    stand()
+    for n, s in (('.R', -1), ('.L', 1)):
+        down = rest['Hand' + n].translation
+        up = V((s * (0.62 + 0.03 * b), -0.34, 1.30 + 0.05 * b))
+        reach(n, down.lerp(up, k), (s * 0.8, 0.5, -0.7), 0, down.lerp(up + V((s * 0.12, -0.10, 0.06)), k) + V((0, 0, -0.15)) * (1 - k))
+    pat(t * 4)
+
+
+def show(t):
+    # the ring, held up in his right hand to look at, and turned about in the light
+    b = sin(T * t)
+    turn('Spine', x=2, z=-4)
+    turn('Chest', x=3 + 1.5 * b, z=-6)
+    turn('Neck', x=2)
+    turn('Head', x=2 + 3 * b, y=9, z=-14 + 10 * sin(T * t * 2))
+    turn('Jaw', x=3 + 11 * talk_(t, 11))
+    stand()
+    p = V((-0.17 + 0.02 * b, -0.60, 1.20 + 0.03 * sin(T * t * 2)))
+    reach('.R', p, (-0.9, 0.2, -0.8), 25 * b, p + V((0.02, -0.06, 0.14)))
+    reach('.L', V((0.12, -0.40, 1.10)), (0.9, 0.3, -0.7), 40, V((0.0, -0.44, 1.18)))
+    pat(t * 4)
+
+
+def struggle(t):
+    # round the middle in something's fist: everything that isn't held is going
+    s = sin(T * t)
+    q = sin(T * t * 2 + 0.7)
+    turn('Spine', x=6 * s, z=10 * q)
+    turn('Chest', x=-10 + 8 * q, z=12 * s)
+    turn('Neck', x=-8)
+    turn('Head', x=-16 + 10 * s, z=26 * q, y=12 * s)
+    turn('Jaw', x=30 + 6 * s)
+    for n, a in (('.R', 0.0), ('.L', math.pi)):
+        turn('Thigh' + n, x=-28 + 38 * sin(T * t + a))
+        turn('Shin' + n, x=36 + 30 * sin(T * t + a + 1.2))
+    upd()
+    reach('.R', V((-0.55, -0.30 + 0.16 * s, 1.78 + 0.18 * q)), (-1, 0.2, 0.3), 0, V((-0.68, -0.36, 2.0 + 0.18 * q)))
+    reach('.L', V((0.55, -0.28 - 0.16 * s, 1.76 - 0.18 * q)), (1, 0.2, 0.3), 0, V((0.68, -0.34, 1.98 - 0.18 * q)))
+    pat(t * 6)
+
+
+for name, length, step, pose in (('Idle', 120, 5, idle), ('Phone', 120, 3, phone), ('Despair', 96, 3, despair), ('PullLever', 40, 2, lever), ('Trapped', 72, 4, trapped),
+                                 ('Welcome', 96, 2, welcome), ('Show', 96, 2, show), ('Struggle', 20, 1, struggle)):
     clip(name, length, step, pose)
 clear()
 rig.animation_data.action = bpy.data.actions['Idle']

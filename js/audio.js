@@ -47,6 +47,28 @@ const THROATS = {
 
 // What everything that happens sounds like. s: the sounds, s.sfx(name, level, delay);
 // e: the event; w: who it was: { mine, kind (the hotdog's), role (the guest's), wet (you, in a pool) }
+const WEDDING = {
+  doors: (s) => (s.sfx('clang', 1.2, 0, 0.45), s.sfx('crash', 0.5, 0.5, 0.5)),
+  organ: (s) => s.sfx('organ', 0.9),
+  heads: (s) => (s.sfx('sour', 0.7), s.sfx('sdFlinch', 0.7, 0.1, 1.5)),
+  chimes: (s) => [0, 4, 7, 12, 16, 12].forEach((n, k) => s.sfx('bell', 0.5, k * 0.42, 1.5 * 2 ** (n / 12))),
+  sour: (s) => s.sfx('sour', 1.1, 0, 0.7),
+  roar: (s) => (s.sfx('sdRoar', 1.6, 0, 0.8), s.sfx('scream', 1.3, 0.05, 0.5)),
+  smash: (s) => (s.sfx('crash', 1.3), s.sfx('boxBreak', 1.2, 0.05), s.sfx('bruiserDie', 0.8, 0.12, 1.3)),
+  grab: (s) => s.sfx('grab', 1.4, 0, 0.7),
+  scream: (s) => s.sfx('scream', 1.2, 0, 1.15),
+  gulp: (s) => (s.sfx('sdEat', 1.5), s.sfx('gulp', 1.6, 0.5, 0.8)),
+  ring: (s) => (s.sfx('bell', 1.3, 0, 0.6), s.sfx('ready', 1, 0.1, 0.6)),
+  cords: (s) => [0, 0.09, 0.17, 0.26].forEach((t) => s.sfx('clang', 1.4, t, 0.6)) || s.sfx('thunder', 1.2, 0.3),
+  pull: (s) => (s.sfx('sdRumble', 0.9, 0, 1.6), s.sfx('ready', 0.7, 0.1, 0.4)),
+  munch: (s) => (s.sfx('clang', 0.8, 0, 0.8), s.sfx('sdEat', 1.3, 0.35), s.sfx('gulp', 0.9, 0.75)),
+  quench: (s) => (s.sfx('flood', 1.4, 0, 1.4), s.sfx('acid', 1.3, 0.1, 0.5), s.sfx('ready', 0.8, 0, 0.25)),
+  steps: (s) => [0, 0.9, 1.8].forEach((t) => s.sfx('sdLand', 0.8, t, 1.2)),
+  wall: (s) => (s.sfx('sdCrash', 1.8), s.sfx('crash', 1.6, 0.1, 0.6), s.sfx('thunder', 1.2, 0.4)),
+  bay: (s) => (s.sfx('clang', 1.3, 0.6, 0.5), s.sfx('clang', 1, 1.6, 0.4)),
+  light: (s) => (s.sfx('bomberBurst', 1.5, 0, 0.5), s.sfx('thunder', 1.4, 0.1, 0.8), s.sfx('sdRumble', 1.6, 0.2)),
+  liftoff: (s) => (s.sfx('thunder', 1.8, 0, 0.6), s.sfx('sdRumble', 1.8, 0.4, 0.8), s.sfx('thunder', 1.4, 1.8, 0.5), s.sfx('cheers', 1, 1.2)),
+};
 const EMERGE = { rumble: 'sdRumble', gulp: 'gulp', peek: 'sdPeek', burst: 'sdErupt', land: 'sdLand', crash: 'sdCrash', eat: 'sdEat', roar: 'sdRoar', block: 'sdBlock' };
 const DYING = { choke: 'sdChoke', blow: 'sdBlow', limp: 'sdLimp', open: 'sdOpen', sink: 'sdSink', grope: 'sdGrope', under: 'sdUnder', burp: 'sdBurp', launch: 'sdBlow', star: 'bell' };
 const EVENTS = {
@@ -138,13 +160,11 @@ const EVENTS = {
   chemboom: (s) => (s.sfx('bomberBurst', 1.6), s.sfx('hitLight', 1, 0.05), s.sfx('acid', 1.2, 0.15)),
   // (splat, and then it hisses and spits all the way down)
   poured: (s) => (s.sfx('splat', 1.5), s.sfx('acid', 1.7, 0.05), s.sfx('flood', 0.8, 0.2), s.sfx('acid', 1.3, 0.75, 0.75), s.sfx('acid', 1.1, 1.5, 0.6), s.sfx('clang', 1, 2.5, 0.7)),
-  // the bride: he pulls the lever, up and down goes the glass, she swings, one of her cables goes, and then she does
-  lever: (s) => (s.sfx('clang', 1.4), s.sfx('thunder', 1, 0.3), s.sfx('organ', 1, 0.8, 0.7), s.sfx('scream', 1, 2.2, 0.45)),
-  veil: (s, e) => s.sfx('crash', 0.6, 0, e.up ? 0.6 : 0.9),
+  // the church: the wedding, and everything after it (bride.js, bridecut.js)
+  wedding: (s, e) => WEDDING[e.what]?.(s),
   bridesweep: (s) => (s.sfx('throw', 1.6, 0, 0.5), s.sfx('sdRear', 0.7, 0, 0.8)),
   brideslam: (s) => (s.sfx('sdLand', 1.6), s.sfx('clang', 1, 0.05, 0.5)),
   cableoff: (s) => (s.sfx('bomberBurst', 1.6), s.sfx('thunder', 1.1, 0.05), s.sfx('scream', 1.3, 0.3, 0.45), s.sfx('cheers', 0.7, 0.9)),
-  bridefall: (s) => (s.sfx('scream', 1.5, 0.2, 0.35), s.sfx('sdLand', 1.8, 2.2), s.sfx('crash', 1.2, 2.25)),
   loot: (s) => (s.sfx('grab', 1.2), s.sfx('bell', 1.3, 0.1)),
   melted: (s) => (s.sfx('crash', 1.2, 2.7), s.sfx('cheers', 1, 2.9)),
   breaker: (s) => (s.sfx('boxBreak', 1.2), s.sfx('scream', 1.2, 0.2, 0.6), s.sfx('scream', 0.8, 0.45, 0.85), s.sfx('fatherCall', 0.7, 0.3)),
@@ -196,7 +216,7 @@ const EVENTS = {
   shockwave: (s) => (s.sfx('uiStart', 1.4), s.sfx('grenade', 0.6)),
 };
 // (what's yours to hear in full wherever it was: the scene you're watching, not a place in the street)
-const SCENES = new Set(['emerge', 'cartshake', 'massdie', 'title', 'stage', 'rush', 'peak', 'special', 'checkpoint', 'stand', 'cheers', 'fail', 'wipe', 'clear', 'cartgreen', 'cartdown', 'train', 'depart', 'horn', 'drink', 'blackout', 'shockwave', 'together', 'mad', 'spin', 'stopped', 'glass', 'readynow', 'organ', 'turn', 'labdoor']);
+const SCENES = new Set(['wedding', 'emerge', 'cartshake', 'massdie', 'title', 'stage', 'rush', 'peak', 'special', 'checkpoint', 'stand', 'cheers', 'fail', 'wipe', 'clear', 'cartgreen', 'cartdown', 'train', 'depart', 'horn', 'drink', 'blackout', 'shockwave', 'together', 'mad', 'spin', 'stopped', 'glass', 'readynow', 'organ', 'turn', 'labdoor']);
 const NOWHERE = new Set(['safe', 'leave', 'barriers']);
 const TAKES_TURNS = { title: ['demo', 'clear', 'fail', 'sdRoar', 'sdBurp', 'crash'] }; // (a title keeps quiet right after one of these)
 const MUSIC_GAIN = 0.3; // the music at 100%, under the sounds (the track is mastered loud)
@@ -367,7 +387,13 @@ export class Sound {
     const gain = this.ctx.createGain();
     gain.gain.value = VOICE_GAIN;
     // (muted, it still runs, silently: how long it is is how long its words stay up)
-    src.connect(gain).connect(this.voiceOut);
+    // (Dr Quench, once she's eaten him: through a good deal of bride)
+    if (/^(inside1|cut\d|fly2)$/.test(id)) {
+      const f = this.ctx.createBiquadFilter();
+      f.type = 'lowpass';
+      f.frequency.value = id === 'fly2' ? 1100 : 620;
+      src.connect(f).connect(gain).connect(this.voiceOut);
+    } else src.connect(gain).connect(this.voiceOut);
     src.start();
     this.speaking = src;
     src.onended = () => {

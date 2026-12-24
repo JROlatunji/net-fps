@@ -822,7 +822,7 @@ export const CHECKPOINTS = [
   { x: 11.6, y: 3.2, z: -81, yaw: 0, row: -1.2, stage: 'ward', room: 6 }, // 17: the way out open
   { x: 11.6, y: 3.2, z: -81, yaw: 0, row: -1.2, stage: 'ward', room: 7 }, // 18: and in its airlock with the wrong answer
   { x: 13.5, y: 3.2, z: -148.4, yaw: 0, row: -1.2, stage: 'chem' }, // 19: the chemistry lab (chem.js)
-  { x: 13.5, y: 3.2, z: -200.4, yaw: 0, row: -1.2, stage: 'bride' }, // 20: the reactor hall (bride.js)
+  { x: 13.5, y: 3.2, z: -200.4, yaw: 0, row: -1.2, stage: 'bride' }, // 20: the church (bride.js)
 ];
 export const PLAYER_START = CHECKPOINTS[0];
 // (the 250-hotdog frame-rate test stands here, out on the block)
@@ -848,7 +848,7 @@ export const ROOMS = [
   { gate: 'door5', cp: 7, name: 'the ticket booth', box: { x0: 396.3, x1: 403.7, y0: -0.5, y1: 3.2, z0: 366.3, z1: 371.7 }, doors: [P(400, 0, 366.15)], in: P(400, 0, 367.5), out: P(400, 0, 364.6) },
 ];
 // Every gate, in the order the snapshot sends them (sim.js)
-export const GATE_NAMES = [...new Set(['barriers', 'canalGate', 'subwayGate', 'train', 'stairwell', 'metro', 'metroDoors', 'labA', 'labB', 'lockIn', 'outA', 'outB', 'outC', 'outD', 'lockB', 'endA', 'endB', 'glass', 'floor', 'floorB', 'between', 'chemIn', 'chemOut', 'hallIn', 'veil', ...ROOMS.map((r) => r.gate), ...STAND_GATES, 'plaza'])];
+export const GATE_NAMES = [...new Set(['barriers', 'canalGate', 'subwayGate', 'train', 'stairwell', 'metro', 'metroDoors', 'labA', 'labB', 'lockIn', 'outA', 'outB', 'outC', 'outD', 'lockB', 'endA', 'endB', 'glass', 'floor', 'floorB', 'between', 'chemIn', 'chemOut', 'hallIn', 'pews', 'apse', ...ROOMS.map((r) => r.gate), ...STAND_GATES, 'plaza'])];
 
 // Where hotdogs come from, by stage. A 'hole' spawn climbs up out of the
 // ground or over a ledge (manholes, windows, the hull, the sea wall);
@@ -984,7 +984,7 @@ export const STAGES = {
 STAGES.lab = { objective: 'Get the magnet', bounds: [-12, 30, -41, 8], section: 6 };
 STAGES.ward = { objective: 'Get the magnet', bounds: [-12, 34, -152, 0], section: 6 };
 STAGES.chem = { objective: 'Get the magnet', bounds: [-12, 34, -199, -140], section: 6 };
-STAGES.bride = { objective: 'Get the magnet', bounds: [-12, 34, -249, -190], section: 6 };
+STAGES.bride = { objective: 'Get the magnet', bounds: [-12, 34, -296, -190], section: 6 };
 export const STAGE_ORDER = ['start', 'walkup', 'intro', 'block', 'franken', 'leave', 'demo', 'breaker', 'regroup', 'canal', 'subway', 'hold', 'train', 'ferry', 'island', 'boss', 'done'];
 export const SECTION_NAMES = ['Moving day', 'The block', 'Canal Street', 'Canal St subway', 'Staten Island Ferry', 'Liberty Island', '']; // (the lab's: nothing to say that the objective doesn't)
 
@@ -1041,7 +1041,7 @@ export function setMap(seed = 0) {
 // Level 2: everything that's New York goes, and the lab's laid out in its place
 function growLab() {
   for (const k in LISTS) LISTS[k].length = 0;
-  Object.assign(NAV_REGIONS[0], { minX: -12, maxX: 31, minZ: -249, maxZ: 8 });
+  Object.assign(NAV_REGIONS[0], { minX: -12, maxX: 31, minZ: -296, maxZ: 8 });
   layLab({ box, ground, pit, steps });
   PICKUPS.push(...AID);
 }

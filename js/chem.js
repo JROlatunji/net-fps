@@ -279,15 +279,15 @@ export function stepFlask(w, d, c, dt, { call, next: again, poured }) {
     // (at what it's for, if it's nearer the middle of what you're looking at than anybody is)
     const mark = room.finish(c, holder.m);
     const to = mark ? { id: mark.id, m: mark, mark } : aimed(w, holder);
-    if (!to && room.far?.(holder.m)) {
-      if (w.time - (c.farT ?? -9) > 5) (c.farT = w.time), call(w, 'far1');
+    if (!to && room.far?.(holder.m, c)) {
+      if (w.time - (c.farT ?? -9) > 5) (c.farT = w.time), call(w, room.says ?? 'far1');
       return; // (it's still in their hands)
     }
     if (!to) return void (holder.tap && w.events.push({ k: 'nope', p: holder.id, what: 'throw' }));
     const r = Math.hypot(to.m.x - holder.m.x, to.m.z - holder.m.z);
     holder.c.vial = 0;
     holder.mut = true; // (it's what it does to you)
-    Object.assign(c, { act: 'fly', t: 0, to: to.id, mark: to.mark ?? null, k: 0, long: 0.25 + r / CHEM.speed, from: [holder.m.x, holder.m.y + 1.5, holder.m.z] });
+    Object.assign(c, { act: 'fly', t: 0, to: to.id, mark: to.mark ?? null, k: 0, long: 0.25 + r / CHEM.speed, bend: room.bend?.(c, holder.m, to.m) ?? null, from: [holder.m.x, holder.m.y + 1.5, holder.m.z] });
     w.events.push({ k: 'chemthrow', p: holder.id, to: to.id, x: holder.m.x, y: holder.m.y + 1.5, z: holder.m.z });
     if (!d.told.has('mut1')) d.told.add('mut1'), call(w, 'mut1');
   } else if (c.act === 'fly') {
@@ -296,6 +296,8 @@ export function stepFlask(w, d, c, dt, { call, next: again, poured }) {
     c.k = Math.min(1, c.t / c.long);
     c.at = [0, 1, 2].map((n) => c.from[n] + ([to.m.x, to.m.y + 1.2, to.m.z][n] - c.from[n]) * c.k);
     c.at[1] += 1.4 * Math.sin(Math.PI * c.k);
+    // (the bride's in the way? Her ring swings it round her)
+    if (c.bend) (c.at[0] += c.bend[0] * 4 * c.k * (1 - c.k)), (c.at[2] += c.bend[1] * 4 * c.k * (1 - c.k));
     if (c.k < 1) return;
     if (c.mark) return poured(holder, c.mark);
     const [x, z] = [to.m.x, to.m.z];
@@ -307,7 +309,7 @@ export function stepFlask(w, d, c, dt, { call, next: again, poured }) {
 }
 
 // s of it in your hands: less for every one you've poured, and for more of you (not in the bride's room: c.room)
-export const fuseOf = (w, c) => (c.room ? CHEM.fuse : Math.min(CHEM.fuse, CHEM.fuses(Math.min(3, c.poured), w.players.size) + CHEM.mercy * (c.lost ?? 0)));
+export const fuseOf = (w, c) => (c.room ? c.room.fuse(c) : Math.min(CHEM.fuse, CHEM.fuses(Math.min(3, c.poured), w.players.size) + CHEM.mercy * (c.lost ?? 0)));
 function take(w, c, p) {
   c.struck = c.free = false;
   Object.assign(c, { act: 'held', t: 0, fuse: fuseOf(w, c), by: p.id, to: null, holdT: {} });

@@ -62,7 +62,8 @@ export const CAST_FILES = {
   rats: '../level-2/ControlGroup',
   person1: '../level-2/Person1', person2: '../level-2/Person2', person3: '../level-2/Person3', person4: '../level-2/Person4', // (strapped down, with an Intern in them: office.js)
   quench: '../level-2/DrQuench',
-  bride: '../level-2/Bride', magnet: '../level-2/Magnet', supply: '../level-2/PowerSupply', // (bridehall.js)
+  peer: '../level-2/PeerReview', robot: '../level-2/SecondOpinion', // (guests at the wedding)
+  bride: '../level-2/Bride', magnet: '../level-2/Magnet', supply: '../level-2/PowerSupply', // (church.js)
   fit1: '../level-2/TopHat', fit2: '../level-2/Veil', fit4: '../level-2/FlowerCrown', fit8: '../level-2/PartyHat', fit16: '../level-2/BowTie', fit32: '../level-2/Balloons', // (level2.js FITS)
 };
 
@@ -210,8 +211,37 @@ const loll = (p, a, k) => {
   p.turn('Chest', 0.08 * k, 0.12 * Math.sin(a + 0.8), -0.12 * k * Math.sin(a - 0.5));
   p.turn('Head', 0.3 * k + 0.22 * Math.sin(2 * a + 1), 0.25 * Math.sin(a + 0.4), 0.5 * k * Math.sin(a - 0.9));
 };
+// An Intern (or a psycho) in a pew
+const sit = (p, t) => {
+  p.lift('Hips', -0.34);
+  for (const [e, s] of [['L', 1], ['R', -1]]) {
+    p.turn(`Thigh.${e}`, -1.45, 0, s * 0.1);
+    p.turn(`Shin.${e}`, 1.5);
+    p.turn(`HighArm.${e}`, -0.45, 0, -s * 0.25);
+    p.turn(`HighFore.${e}`, -0.7, 0, 0);
+    p.turn(`LowArm.${e}`, -0.5, 0, -s * 0.2);
+  }
+  p.turn('Head', 0.1 * Math.sin(t * 2.5), 0.12 * Math.sin(t * 1.25), 0);
+};
+const SITTING = {
+  Sit: { from: 'Idle', len: 5, pose: sit },
+  // and right round to see who's come in, further than a neck goes
+  Look: {
+    from: 'Idle',
+    len: 1,
+    pose(p, t) {
+      const k = ramp(t, 0, 0.85);
+      sit(p, 0);
+      p.turn('Spine', 0, 0.5 * k, 0);
+      p.turn('Chest', 0, 0.75 * k, 0);
+      p.turn('Head', 0.1 * k, 1.75 * k, 0.12 * k);
+    },
+  },
+};
 const MADE = {
+  psycho: SITTING,
   intern: {
+    ...SITTING,
     // propped up, more or less: round and round it goes, and every so often it nearly doesn't come back
     Sway: {
       from: 'Idle',

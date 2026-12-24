@@ -677,146 +677,206 @@
   1.0,
   ""
  ],
- "bride1": [
-  "You made it! And you’re just in time. Jamal, this is her. I made her myself.",
+ "wed1": [
+  "You came! I’d have sent you an invitation, but I didn’t think you’d want one.",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
- "bride2": [
-  "He MADE her?!",
-  "af_heart",
-  1.12,
-  ""
+ "wed2": [
+  "Look what I found in your old desk. Won’t it make a lovely ring?",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
- "bride3": [
-  "She’s wearing the magnet.",
+ "wed3": [
+  "That’s my magnet.",
   "am_michael",
   1.0,
   ""
  ],
- "bride4": [
-  "Then what’s that in her chest?!",
+ "wed4": [
+  "It’s hers now! Everybody up, please. Here she comes.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "wed5": [
+  "Isn’t she lovely? I did the face first.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "wed6": [
+  "Slowly, darling! You’re meant to walk!",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "wed7": [
+  "Not me, sweetheart! I’m the groom!",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "late1": [
+  "Did she just EAT him?!",
   "af_heart",
   1.12,
   ""
  ],
- "bride5": [
-  "The power supply.",
+ "late2": [
+  "Yes.",
   "am_michael",
   1.0,
   ""
  ],
- "bride6": [
-  "Places, everybody! Here comes the bride!",
-  "bm_george",
-  0.98,
-  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
- ],
- "bride7": [
-  "Those cables go into people! He’s running her off the guests!",
+ "feed1": [
+  "She’s pulling the guests in with that magnet, and eating them! Remember which ones!",
   "af_heart",
   1.12,
   ""
  ],
- "bride8": [
-  "They’re her bridesmaids. They’re giving it everything they’ve got.",
+ "feed2": [
+  "Whatever’s in them, the magnet wants it! Hit their buttons, back by the doors, and mix her a drink out of it!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "inside1": [
+  "I’m all right, everybody! It’s very roomy in here!",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
- "bride9": [
-  "We can blow those cables off with the green stuff! Hit the button for the costume that’s on both sides!",
+ "bad1": [
+  "That wasn’t who she ate! Watch her, she’s going to have the same again!",
   "af_heart",
   1.12,
   ""
  ],
  "made1": [
-  "That’s it, you’ve made one! Pass it up to the front, and throw it at one of those cables!",
+  "That’s it! Now get it up there, and get it on those cords in her back!",
   "af_heart",
   1.12,
   ""
  ],
  "made2": [
-  "There’s another one! Get it up to the front!",
+  "You’ve got another one! Get round behind her!",
   "af_heart",
   1.12,
   ""
  ],
- "bad1": [
-  "That wasn’t it, and now they’ve all changed! Shout out what you can see!",
+ "drag1": [
+  "Her ring’s stuck on it! She’s going to turn round after whoever’s got it!",
   "af_heart",
   1.12,
   ""
  ],
- "rats1": [
-  "I couldn’t leave the rats out. They’ve never been to a wedding.",
-  "bm_george",
-  0.98,
-  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
- ],
- "slam1": [
-  "She’s got the magnet on that hand! When it goes up, get out from under it!",
+ "drag2": [
+  "So throw it to somebody behind her, and get her in the back before she finds it!",
   "af_heart",
   1.12,
   ""
  ],
- "sides1": [
-  "Back to your own side, and make another one!",
+ "far2": [
+  "She’d only catch it! It’s got to come from behind her!",
   "af_heart",
   1.12,
   ""
  ],
  "cut1": [
-  "Careful with her! It’s her big day!",
+  "Did somebody turn the lights down? It’s very romantic.",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
- "cut1b": [
-  "It worked, and he’s got away! Three more! Back to your own side!",
+ "feed3": [
+  "Three cords left! She’s hungry again, and she’s pulling you in too, so get behind something!",
   "af_heart",
   1.12,
   ""
  ],
  "cut2": [
-  "Stop it! You’re ruining it! Everybody came!",
+  "She hasn’t eaten all day, you know. She gets like this.",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "feed4": [
+  "Two left! Watch who she’s eating!",
+  "af_heart",
+  1.12,
+  ""
  ],
  "cut3": [
-  "She’s only got one left! Back to your own side, quick!",
-  "af_heart",
-  1.12,
-  ""
- ],
- "fall1": [
-  "No, no, get up! We haven’t had the first dance!",
+  "I don’t think she’s enjoying herself. Is it the food?",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
- "fall2": [
-  "Honey, get the magnet and the power supply!",
+ "feed5": [
+  "One more cord! She’s having four of them this time, so split them up between you!",
   "af_heart",
   1.12,
   ""
  ],
- "got1": [
-  "You didn’t come for the wedding, did you? You only wanted the magnet.",
-  "bm_george",
-  0.98,
-  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ "chest1": [
+  "Her chest’s come open! That’s the magnet’s power supply in there! Everybody grab hold, and pull!",
+  "af_heart",
+  1.12,
+  ""
  ],
- "got2": [
-  "And the power supply.",
+ "gone1": [
+  "What’s happening to the magnet?!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "gone2": [
+  "It’s quenching.",
   "am_michael",
   1.0,
   ""
  ],
- "got3": [
-  "You’ve got them both! Now get to that rocket!",
+ "gone3": [
+  "Is THAT where he gets his name?!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "loot1": [
+  "Get the magnet, honey! It’s come off her finger!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "go1": [
+  "That’s everything! The rocket’s right outside, so get yourselves on it!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "go2": [
+  "You can’t leave anybody behind! Who’s still out there?",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "fly1": [
+  "Hold on to something! And hold on to that magnet!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "fly2": [
+  "Have a lovely wedding, Jamal. Will you send me a picture?",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "fly3": [
+  "There it is! That’s our cake! Go and get it!",
   "af_heart",
   1.12,
   ""

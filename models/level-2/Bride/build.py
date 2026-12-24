@@ -1040,7 +1040,160 @@ def Death(t):
             P['Root'].location = P['Root'].location + rest['Root'].to_3x3().inverted() @ V((0, 0, b))
 
 
-for pose, length, step in ((Idle, 96, 6), (Walk, 48, 2), (Stuck, 48, 2), (Open, 72, 6), (SitUp, 120, 3), (Sweep, 40, 2), (RingSlam, 36, 1), (Hit, 16, 1), (Death, 72, 2)):
+# --- the wedding, and the fight (js/bridecut.js, js/bride.js) -------------------------------------------------------------------------
+def small_arms(k=0.0):
+    reach('2.L', at('Chest', (0.72 + 0.5 * k, -1.02 - 0.4 * k, 3.86)), (1, 0.3, -0.7), (-0.75, -0.6, -0.1), (-0.3, 0.8, 0.3))
+    reach('2.R', at('Chest', (-1.02 - 0.3 * k, -0.85 - 0.5 * k, 3.45 + 0.4 * k)), (-1, 0.4, -0.5), (0.35, -0.7, -0.6), (0.4, 0.3, -0.8))
+
+
+def Run(t):
+    # flat out, bent double, her big arm hauling at the floor. One loop is two strides, about 9 m
+    w = sin(T * t)
+    hips(z=-0.55 + 0.22 * abs(w), x=-0.12 * w, y=0.05)
+    turn('Hips', z=14 * w, y=5 * w, x=8)
+    turn('Spine', x=30 + 5 * sin(2 * T * t), z=-9 * w)
+    turn('Chest', x=20 + 6 * sin(2 * T * t + 0.6), z=-16 * w, y=6 * w)
+    turn('Neck', x=-12)
+    turn('Head', x=-38 - 6 * sin(2 * T * t), z=8 * w, y=6 * w)
+    turn('Jaw', x=26 + 8 * abs(w))
+    sway(T * t, 4.0)
+    turn('Veil.B', x=34 + 8 * w)
+    turn('Train', x=22, z=8 * w)
+    for n, ph in (('.R', 0.0), ('.L', 0.5)):
+        u = (t + ph) % 1
+        if u < 0.42:
+            y, z, pitch = -1.5 + 3.0 * u / 0.42, 0.36, 10 * (u / 0.42)
+        else:
+            v = (u - 0.42) / 0.58
+            y, z, pitch = 1.5 - 3.0 * soft(v), 0.36 + 1.05 * sin(pi * v), 52 * sin(pi * v)
+        leg(n, V((FOOT[n].x * 0.8, y, z)), pitch=pitch)
+    reach('.R', V((-1.9, -2.6 - 1.6 * w, 1.5 + 1.5 * max(0, -cos(T * t)))), (-1, 0.5, 0.4), (-0.1, -1, -0.5 + 0.5 * w), (0.1, 0.4, -1))
+    fingers('.R', -8, 16, -4)
+    reach('.L', V((2.1, -2.0 + 1.6 * w, 2.0 + 1.3 * max(0, cos(T * t)))), (1, 0.6, 0.4), (0.1, -1, -0.5 - 0.4 * w), (-0.4, 0.5, -0.6))
+    fingers('.L', -6, 14, -4)
+    small_arms(1.0)
+
+
+def wide(k=1.0, shake=0.0):
+    """Reared up, everything out, jaw a long way further down than it goes."""
+    stand(0, big=False, long=False, small=False, feet=False)
+    hips(z=-0.16 - 0.30 * k, y=0.05 + 0.10 * k)
+    turn('Spine', x=5 - 12 * k + shake, z=-3)
+    turn('Chest', x=4 - 20 * k + shake, y=2, z=-4 * (1 - k))
+    turn('Neck', x=2 + 14 * k)
+    turn('Head', x=-9 - 14 * k + 2 * shake, y=6 * (1 - k) + 2.5 * shake, z=-10 * (1 - k) + 3 * shake)
+    turn('Jaw', x=54 * k + 2 * shake)
+    sway(shake, 1 + 3 * k)
+    for n in FOOT:
+        leg(n, FOOT[n])
+
+
+def Roar(t):
+    k = between(t, 0.0, 0.22) * (1 - between(t, 0.84, 1.0))
+    back = between(t, 0.0, 0.14) * (1 - between(t, 0.14, 0.26))
+    sh = 1.6 * sin(t * 130) * between(t, 0.2, 0.3) * (1 - between(t, 0.78, 0.9))
+    wide(k, sh)
+    turn('Chest', x=4 - 20 * k + 16 * back + sh, z=-4 * (1 - k))
+    reach('.R', V((-2.15, -2.05, 3.25)).lerp(V((-3.1, -1.5, 4.7 + 0.03 * sh)), k), (-1, 0.5, -0.1), V((-0.25, -1, -0.55)).lerp(V((-0.7, -0.7, 0.6)), k), (0.1, 0.3, -1))
+    fingers('.R', 14 - 30 * k, 22 - 4 * k, 5 - 16 * k)
+    reach('.L', V((2.45, -0.75, 2.75)).lerp(V((2.9, -1.4, 4.4 + 0.03 * sh)), k), (1, 0.6, 0.3), V((0.1, -0.35, -1)).lerp(V((0.7, -0.7, 0.5)), k), (-0.5, 0.6, 0))
+    fingers('.L', 12 - 26 * k, 20, 4 - 12 * k)
+    small_arms(k)
+
+
+def way(t, *keys):
+    """A place along a path of (when, place)."""
+    for (a, p), (b, q) in zip(keys, keys[1:]):
+        if t <= b:
+            return V(p).lerp(V(q), between(t, a, b))
+    return V(keys[-1][1])
+
+
+def Snatch(t):
+    # down for him (0.09), up in front of her face (0.32), a good look (to 0.52), in (0.62), gone (0.66), and swallowed (0.78). 4.5 s
+    down = between(t, 0.0, 0.08) * (1 - between(t, 0.12, 0.26))
+    look = between(t, 0.24, 0.34) * (1 - between(t, 0.50, 0.60))
+    mouth = between(t, 0.50, 0.60) * (1 - between(t, 0.64, 0.67))
+    gulp = between(t, 0.68, 0.76) * (1 - between(t, 0.84, 0.95))
+    stand(0, big=False, feet=False)
+    hips(z=-0.16 - 0.9 * down, y=0.05 - 0.2 * down)
+    turn('Spine', x=5 + 30 * down - 8 * gulp, z=-3)
+    turn('Chest', x=4 + 26 * down - 12 * gulp - 4 * mouth, y=2)
+    turn('Neck', x=2 + 16 * gulp)
+    turn('Head', x=-9 - 10 * down + 6 * look - 30 * gulp - 12 * mouth, y=6 * (1 - look) + 14 * look * sin(t * 22) * 0.4, z=-10 * (1 - look - mouth))
+    turn('Jaw', x=8 * look + 56 * mouth + 5 * gulp * abs(sin(t * 40)))
+    sway(T * t, 1 + 2 * down)
+    for n in FOOT:
+        leg(n, FOOT[n])
+    p = way(t, (0.0, (-2.15, -2.05, 3.25)), (0.08, (-0.85, -3.0, 1.25)), (0.12, (-0.85, -3.0, 1.35)), (0.32, (-1.35, -3.05, 4.55)), (0.50, (-1.35, -3.05, 4.65)), (0.61, (-0.75, -2.05, 5.75)), (0.66, (-0.8, -2.1, 5.65)), (0.80, (-1.6, -2.3, 4.2)), (1.0, (-2.15, -2.05, 3.25)))
+    grip = between(t, 0.08, 0.11) * (1 - between(t, 0.66, 0.72))
+    up = between(t, 0.14, 0.32) * (1 - between(t, 0.66, 0.85))
+    reach('.R', p, (-1, 0.5, -0.4), V((0.15, -1, -0.45)).lerp(V((0.75, -0.35, 0.25)), up), V((0.6, 0.0, -1)).lerp(V((0.4, 0.8, -0.2)), up))
+    fingers('.R', 6 + 34 * grip, 10 + 44 * grip, 30 * grip)
+    small_arms(0.6 * down)
+
+
+def Ring(t):
+    # her hand out for it (0.12 to 0.5); it's on; the cords go in (0.56), and in; and then her finger, straight at you (0.74 on). 5 s
+    out = between(t, 0.0, 0.14) * (1 - between(t, 0.52, 0.62))
+    jolt = between(t, 0.55, 0.57) * (1 - between(t, 0.66, 0.74))
+    aim = between(t, 0.68, 0.76) * (1 - between(t, 0.95, 1.0))
+    sh = sin(t * 170) * (jolt * 2.2 + aim * between(t, 0.76, 0.8) * 1.4)
+    wide(0.75 * jolt + 0.75 * aim, sh)
+    turn('Chest', x=4 - 22 * jolt + 6 * aim + sh, z=-4 + 10 * aim, y=2)
+    turn('Head', x=-9 + 20 * out - 20 * jolt - 6 * aim + sh, y=6 + 12 * out, z=-10 + 4 * out + 12 * aim)
+    turn('Jaw', x=44 * jolt + 54 * aim)
+    home, ring_, point_ = V((-2.15, -2.05, 3.25)), V((-1.15, -2.75, 4.35)), V((-0.95, -3.35, 4.55))
+    reach('.R', home.lerp(ring_, out).lerp(point_, aim) + V((-0.5, 0.6, 0.5)) * jolt, (-1, 0.5, -0.4), V((-0.25, -1, -0.55)).lerp(V((0.35, -1, 0.12)), out).lerp(V((0.22, -1, -0.12)), aim), V((0.1, 0.3, -1)).lerp(V((0, 0, -1)), max(out, aim)))
+    fingers('.R', 14 - 20 * out - 26 * jolt + 6 * aim, 22 - 20 * out - 22 * aim, 5)
+    reach('.L', V((2.45, -0.75, 2.75)) + V((0.5, -0.4, 1.5)) * max(jolt, 0.6 * aim), (1, 0.6, 0.3), V((0.1, -0.35, -1)).lerp(V((0.7, -0.6, 0.4)), max(jolt, 0.6 * aim)), (-0.5, 0.6, 0))
+    fingers('.L', 12 - 26 * jolt, 20, 4)
+    small_arms(jolt)
+
+
+def Feed(t):
+    # the ring up as high as it goes (something lands in it at 0.30), and into her mouth (0.62). Round and round, 1.7 s
+    up = 1 - between(t, 0.36, 0.56) + between(t, 0.74, 1.0)
+    eat = between(t, 0.44, 0.56) * (1 - between(t, 0.64, 0.70))
+    chew = between(t, 0.66, 0.7) * (1 - between(t, 0.92, 1.0))
+    stand(0, big=False, feet=False)
+    hips(z=-0.2, y=0.05)
+    turn('Spine', x=2 - 4 * up)
+    turn('Chest', x=-2 - 10 * up, y=-5 * up, z=8 * up)
+    turn('Head', x=-2 - 10 * up - 14 * eat, z=-12 * up, y=4)
+    turn('Jaw', x=50 * eat + 14 * chew * abs(sin(t * 44)))
+    sway(T * t, 1.5)
+    for n in FOOT:
+        leg(n, FOOT[n])
+    reach('.R', V((-0.8, -2.05, 5.7)).lerp(V((-1.75, -1.35, 7.0)), up), (-1, 0.6, -0.2), V((0.75, -0.3, 0.2)).lerp(V((0.1, -0.6, 1)), up), V((0.4, 0.8, -0.2)).lerp(V((0, -1, 0)), up))
+    grip = between(t, 0.29, 0.34) * (1 - between(t, 0.64, 0.7))
+    fingers('.R', -14 + 46 * grip, -4 + 44 * grip, -10 + 36 * grip)
+
+
+def Drag(t):
+    # her ring's got hold of her: the whole arm dead straight out in front, and the rest of her hauled along after it, heels dug in
+    s = sin(T * t)
+    hips(z=-0.62 + 0.05 * s, y=-0.12 + 0.05 * s)
+    turn('Hips', z=12)
+    turn('Spine', x=20 + 2 * s, z=10)
+    turn('Chest', x=12 + 3 * s, z=20, y=-6)
+    turn('Neck', x=-8)
+    turn('Head', x=-26 + 3 * s, z=-22 + 4 * s, y=8)
+    turn('Jaw', x=16 + 6 * s)
+    sway(T * t, 3)
+    for n, ph in (('.R', 0.0), ('.L', 0.5)):
+        u = (t + ph) % 1
+        leg(n, V((FOOT[n].x * 1.15, -0.95 + 1.0 * abs(2 * u - 1), 0.36 + 0.14 * max(0, sin(T * u)))), pitch=-8)
+    reach('.R', V((-0.75, -3.75 + 0.06 * sin(3 * T * t), 3.55 + 0.05 * sin(5 * T * t))), (-1, 0.3, 0.2), (0.12, -1, 0.02), (0, 0, -1))
+    fingers('.R', -10 + 4 * s, 4 + 4 * s, -10)
+    # (the other one's trying to pull it back)
+    reach('.L', V((0.55, -2.35 + 0.1 * s, 3.55)), (1, -0.2, -0.6), (-1, -0.3, 0.0), (0, 0.3, -1))
+    fingers('.L', 26, 40, 20)
+    small_arms(0.4)
+
+
+for pose, length, step in ((Idle, 96, 6), (Walk, 48, 2), (Stuck, 48, 2), (Open, 72, 6), (SitUp, 120, 3), (Sweep, 40, 2), (RingSlam, 36, 1), (Hit, 16, 1), (Death, 72, 2),
+                           (Run, 20, 1), (Roar, 60, 1), (Snatch, 108, 1), (Ring, 120, 1), (Feed, 41, 1), (Drag, 24, 2)):
     clip(pose.__name__, length, step, pose)
 print('MISSED', missed)
 clear()

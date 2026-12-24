@@ -73,9 +73,9 @@ He talks to you through the **speakerphones** on the walls, so his voice is thin
 | **2. The chemistry lab** | You walk in | “I had my suit cleaned for yours, you know. I’d booked the day off. It seemed a shame to waste it.” |
 | **3. The operating theatre** | The lamps come on | “If your name comes up, lie down. They all made a fuss at first. You should see them now.” |
 | **4. The high current lab** | Just before the lights go out | “We’ve been practising the first dance in here. Some of them couldn’t get the steps, so we kept going till they could.” |
-| **5. The reactor hall** | You see the bride | “You made it! And you’re just in time. Jamal, this is her. I made her myself.” (The rest are in `js/grace.js`: `bride1` to `got3`) |
-| **6. The last run** | She falls on him | “You could have just invited me.” |
-| **Launch** | The hatch shuts | “Have a lovely wedding, Jamal. Will you send me a picture?” |
+| **5. The church** | The wedding | “You came! I’d have sent you an invitation, but I didn’t think you’d want one.” (All of it's in `js/grace.js`: `wed1` to `fly3`) |
+| | From inside her | “I’m all right, everybody! It’s very roomy in here!” · “She hasn’t eaten all day, you know. She gets like this.” |
+| **Launch** | You're in space | “Have a lovely wedding, Jamal. Will you send me a picture?” |
 
 **How it plays:** the horde holds back until he's finished, so people can hear him. Subtitles show the whole time, because a party's loud. The little red light on the speakerphone comes on when he's talking. If you restart a room, he doesn't say it again.
 
@@ -303,40 +303,70 @@ Straight on through the airlock's far doors. Dr Quench has turned the lights off
 
 ---
 
-## 5. The reactor hall: the bride
+## 5. The church: the bride
 
-> **The Groom's design, Dec 25. In the game** (`js/bride.js`, drawn by `js/bridehall.js`; `&cp=20`): “it combines the two mechanisms. To make the concoction, we have to identify the right intern costumes and we have to then carry the concoction to the bride to blow one of her power cords off. When we blow 4 off, she's defeated and we can take the magnet and power supply.” It comes straight after the chemistry lab.
+> **The Groom's design, Dec 25** (`js/bride.js`, `js/church.js`, `js/bridecut.js`; `&cp=20`): a cutscene of the wedding going wrong; then remember enemy types, push the right buttons to make a concoction, pass it between you, and use it on the four power cords at her back; it has to be about magnetism. All four gone, her chest pops open, you take her power supply, and she dies. Grab the magnet, get to the rocket, and launch. **How the magnet works in it is Claude's.** NOT approved, and every number's Claude's.
 
-![The bride](images/level-2/3-the-bride.png)
+### The wedding (the cutscene)
 
-Dr Quench's wedding: tables laid for a hundred, an aisle, an arch of flowers, and the reactor for a rose window. She's lying in front of it, wired into **four guests he's strapped to machines**. He's up in a pulpit. He pulls the lever, and she gets up.
+| | You see |
+|---|---|
+| **1** | In through the church doors and up the aisle. Every guest in every pew turns round to look at you |
+| **2** | Dr Quench, in person, at the altar. He's thrilled you came. He's got Jamal's magnet, and it's going to be her ring |
+| **3** | The doors open again behind you. Her face, close up, and it's beautiful: “Isn’t she lovely? I did the face first.” |
+| **4** | Back, and back, and there's the rest of her. Her make-up splits along the stitches and she roars |
+| **5** | Down the aisle, pews and guests flying. She picks him up, and eats him |
+| **6** | The magnet comes down by itself onto her finger. The power cords drop out of the roof and it drags them into her back. She points at you |
+
+It plays once. If she kills you all, you start at the fight, with the cords you've melted still gone. Hold Space, or a finger on the screen, to skip it: it takes everybody.
+
+### The fight: her ring can't leave the drink alone
+
+**The idea in one line:** whatever the magnet grabs is what it wants, so mix it a drink out of that, and it can't look away from it.
 
 | | What happens |
 |---|---|
-| **1. Find the costume** | The glass comes up between the two sides, as in the first room. Three costumes each, one on both. Both sides hit its button by the way in |
-| **Get it wrong** | It goes off in the mixer, everybody's hurt, and they all change |
-| **2. Carry it up** | The glass goes down and the rats come. Bride to groom to bride, nobody twice, as in the lab. The tables are in the way, so nobody gets there alone |
-| **3. Throw it at a cable** | Any of the four, from 7.5 m. It blows, and that guest gets away. Drop it, and you make another: the costumes are the same ones |
-| **4. Back to your own side** | And round again, with new costumes, till all four are gone |
-| **Her** | She follows you as far as her cables let her, sweeps her arms, and slams her ring hand down. Red on the floor is where it'll land. Nothing you do hurts her but the cables |
-| **All of you down** | Back to the door. The cables you've blown stay blown |
-| **At the end** | She falls down the aisle. Take the magnet, and take the power supply |
+| **1. Remember who it grabs** | She holds up the ring. It drags guests out of the pews, over your heads and into her mouth. Remember which kinds |
+| **2. Hit their buttons** | Six buttons at the back of the church, a picture of a guest on each. Hit the ones she ate, anybody, any order. Hit a lit one and it goes out. Wrong, and it blows up |
+| **3. She can't look away from it** | The drink's full of what the magnet likes. It pulls at whoever's carrying it, and it pulls her round to face them, wherever they go |
+| **4. So get it behind her** | Pass it to somebody round the back of her, bride to groom or groom to bride, one each, as in the bar. The magnet swings it round her to them. They've a couple of seconds before the ring finds it again: throw it at her back, and a cord melts |
+| **Forgotten who she ate?** | She's still hungry. She'll have the same again |
 
-🔸 The numbers are Claude's (`BRIDE` in `js/level2.js`). `scripts/test-bride.mjs` plays it with bots.
+**Every cord that goes, it's harder:** 2, 3, 3 and then 4 kinds to remember; she finds the drink again sooner; the ring starts dragging you in along with the guests; and the guests who get up are worse.
 
-## 6. The last run
+- **Behind something, you're safe from the pull:** you slide up against a pew and stay there. No rule, it's only in the way.
+- **From the front she'd catch it,** so you can't throw it, and Grace says why.
+- **Dr Quench is still talking, from inside her.** He's a host to the end, and there's always room for one more.
 
-![The last run](images/level-2/4-the-last-run.png)
+### Her chest
 
-The bride falls on Dr Quench. The wall behind her has come down, and the rocket's right there.
+All four gone and she drops to her knees with her chest open. That's **the magnet's** power supply in there. Everybody grabs hold and pulls: more of you, faster. Out it comes, the magnet dies, and she turns round, goes back up to the altar, and falls through the wall behind it. The rocket's outside.
 
-- **The power supply burns like the concoction did.** Pass it from hand to hand, all the way.
-- **Whoever has the magnet** drags along everything metal. That's chairs, scalpels, and every monster with a staple in it. It's a problem, and it's also a way to pull a crowd off the people passing.
-- **If the power supply's dropped,** it lies there until somebody picks it up. It can't be lost.
-- **Launch** when both are aboard and everyone who's standing is in. 🔸 Anyone who's still outside has 20 seconds, the same as the subway.
-- **On screen:** `Get to the rocket`
+### How it was chosen
 
-Then lift-off, Dr Quench's last line, black, and **the scorecard**. 🔸 It could count passes, times you lay down, and partners.
+| Idea | Why not, or why |
+|---|---|
+| **Poles.** The ring's pink or blue: it pulls one side of you in and pushes the other away | You'd have to know your colour, hers, and which means what, in the middle of a boss fight. That's a rule to learn, not a thing you see |
+| **Scrap armour.** She's covered in steel the magnet holds on, and you've got to get it off | It's a health bar with extra steps. Nothing to do with the drink |
+| **The ring follows the drink** ✔ | One thing, and you can see it: her arm's pointing at it. It says why you need those guests, why you pass it, and why it has to be from behind |
+
+What was wrong with it at first, and what changed:
+
+- **One of you could run round her with it.** She turns faster than anybody can carry it. (`scripts/test-bride.mjs` holds it to that)
+- **Whoever caught it had no time.** She doesn't notice for a moment after it changes hands: 2.2 s on the first cord, 1.2 on the last, and then she still has to turn.
+- **She's in the way of the pass.** So the magnet swings it round her.
+- **Forget the guests and you're stuck.** She eats the same again every quarter of a minute.
+- **The cords would tangle as she turns.** They come down from the roof.
+- **Two of you have to be able to do it.** One in front, one behind. That's all it needs.
+
+## 6. The rocket
+
+It's ready to go. All it wants is its cargo: you, the magnet and the magnet's power supply.
+
+- **Out through the hole she made,** over the rocks, and into the cargo bay.
+- It goes when you're all aboard, or 25 seconds after the first of you: anybody left gets pulled in.
+- **The launch:** the bay shuts, it lifts off, the lab gets small, and then it's quiet. Dr Quench rings, from where he is. And there's the cake, going round.
+- Then the scorecard.
 
 ---
 

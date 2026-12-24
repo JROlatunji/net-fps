@@ -149,7 +149,7 @@ export class Hud {
     if (!this.changed('card', JSON.stringify([view, sc.s, sc.o, sc.r.length]))) return;
     el.className = `card-${view}`;
     el.replaceChildren(...this[`${view}View`](sc, me, owed, { onGive }));
-    if (sc.o && view !== 'drink') el.prepend(make('h3', '', ['Demo over!']));
+    if (sc.o && view !== 'drink') el.prepend(make('h3', '', [this.level2 ? 'Level 2 finished!' : 'Demo over!']));
     if (sc.o && onAgain && view !== 'drink') el.append(this.cardButton('again', ['Play again'], onAgain));
     this.pointCard();
   }
@@ -547,6 +547,7 @@ export class Hud {
     const touch = (this.touchChem ??= document.querySelector('.touch-chem'));
     const attack = (this.touchAttack ??= document.querySelector('.touch-attack'));
     this.chemEl.classList.toggle('hidden', !text);
+    document.body.classList.toggle('choosing', Boolean(text));
     this.chemEl.classList.toggle('off', off);
     this.chemEl.children[0].style.width = touch.children[0].style.width = pct + '%';
     this.chemEl.children[1].textContent = key;

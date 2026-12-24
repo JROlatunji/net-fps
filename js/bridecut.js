@@ -1,0 +1,101 @@
+// The wedding, minute by minute (docs/level-2.md 5), and her end, and the launch: numbers only, no three.js. bride.js runs the clock on the
+// host, says the lines and makes the noises; church.js puts everybody where they are; game.js cutCamera films it.
+import { BRIDE as K, GLASS, PAD, UP } from './level2.js';
+
+export const SHOW = {
+  in: 0.4, // through the doors
+  turn: 2.2, // every head in the place
+  him: 5, ring: 10.6, up: 17, // he's got something to show you; and everybody stand
+  doors: 20.6, face: 21.4, back: 27.4, // the doors go again; her face; and out from it
+  roar: 30.6, run: 33.1, grab: 37, // she's off; and she's got to him
+  held: 37.42, gone: 39.95, // he's in her hand; he's in her
+  float: 38.4, hand: 41.5, on: 43.6, cords: 44.32, point: 45.2, end: 47,
+};
+// [when, which line]
+export const SAYS = [[5.2, 'wed1'], [10.6, 'wed2'], [14.6, 'wed3'], [16.3, 'wed4'], [23.2, 'wed5'], [33.7, 'wed6'], [37.9, 'wed7']];
+// [when, what to hear]
+export const NOISES = [[0.1, 'doors'], [0.8, 'organ'], [SHOW.turn, 'heads'], [SHOW.doors, 'doors'], [SHOW.face, 'chimes'], [SHOW.back + 0.5, 'sour'], [SHOW.roar + 0.4, 'roar'], [SHOW.run + 0.5, 'smash'], [SHOW.run + 1.2, 'smash'], [SHOW.run + 1.9, 'smash'], [SHOW.run + 2.6, 'smash'],
+  [SHOW.held, 'grab'], [SHOW.held + 0.3, 'scream'], [SHOW.held + 1.5, 'scream'], [SHOW.gone, 'gulp'], [SHOW.on, 'ring'], [SHOW.cords, 'cords'], [SHOW.point, 'roar']];
+
+const clamp = (v) => Math.max(0, Math.min(1, v));
+const soft = (v) => v * v * (3 - 2 * v);
+// Where she is in it, T s in: [z, what she's doing, s into that]
+const [DOOR, STOP] = [K.z1 - 1.6, K.altar + 3.2];
+export function herIn(T) {
+  const S = SHOW;
+  if (T < S.back) return [DOOR, 'Idle', T];
+  if (T < S.roar) return [DOOR, 'Idle', T];
+  if (T < S.run) return [DOOR, 'Roar', T - S.roar];
+  if (T < S.grab) return [DOOR + (STOP - DOOR) * clamp((T - S.run) / (S.grab - S.run)) ** 1.15, 'Run', T - S.run];
+  if (T < S.hand) return [STOP, 'Snatch', T - S.grab];
+  return [STOP, 'Ring', T - S.hand];
+}
+// When she gets to z on her way up the aisle: what flies, and when
+export const passes = (z) => SHOW.run + (SHOW.grab - SHOW.run) * clamp((z + 1.4 - DOOR) / (STOP - DOOR)) ** (1 / 1.15);
+
+// Her end: it's out (0); the ring dies; she turns round, and back up to the altar; and through the wall
+export const END = { field: 1.3, turn: 3, walk: 3.6, there: 6.4, fall: 6.4, wall: 8, end: 11 };
+// The launch: the bay shuts, they light it, up, through the cloud, and out
+export const LAUNCH = { shut: 0.6, light: 2.6, up: 4.2, cloud: 9.6, space: 11.2, cake: 15.5, end: 22 };
+export const LAUNCH_SAYS = [[3, 'fly1'], [11.8, 'fly2'], [16.4, 'fly3']];
+export const rise = (T) => {
+  const t = Math.max(0, T - LAUNCH.up);
+  return t * t * 1.9 + t ** 3 * 0.28;
+};
+const A = (z) => K.altar + z;
+// The shots: [when, camera, looking at, field of view]; a true at the end cuts to it, or else it glides there from the last
+export const SHOTS = {
+  show: [
+    [0, [GLASS, UP + 2.1, K.z1 + 4.5], [GLASS, UP + 3, -230], 70, true],
+    [SHOW.turn - 0.1, [GLASS, UP + 2.4, K.z1 - 3.5], [GLASS, UP + 2.8, -230], 70],
+    // (every one of them turns round to look at you)
+    [SHOW.turn, [GLASS - 3, UP + 2.7, -205.4], [GLASS - 6.6, UP + 0.8, -209.6], 58, true],
+    [SHOW.turn + 1.4, [GLASS - 3.2, UP + 2.6, -205.8], [GLASS - 6.4, UP + 0.8, -209.8], 52],
+    [SHOW.turn + 1.45, [GLASS, UP + 2, -214], [GLASS, UP + 2.4, A(0)], 62, true],
+    [SHOW.him - 0.2, [GLASS + 0.3, UP + 1.9, -222], [GLASS, UP + 2.2, A(0)], 58],
+    [SHOW.him - 0.1, [GLASS + 0.55, UP + 1.62, A(3)], [GLASS, UP + 1.42, A(0)], 40, true],
+    [SHOW.ring - 0.1, [GLASS + 0.3, UP + 1.6, A(2)], [GLASS, UP + 1.5, A(0)], 36],
+    [SHOW.ring, [GLASS + 0.16, UP + 1.82, A(2.4)], [GLASS - 0.05, UP + 1.36, A(0.2)], 36, true],
+    [SHOW.up - 1.1, [GLASS + 0.12, UP + 1.8, A(2.1)], [GLASS - 0.05, UP + 1.38, A(0.2)], 34],
+    [SHOW.up - 0.5, [GLASS + 5, UP + 4.6, A(6)], [GLASS, UP + 1.6, -214], 62, true],
+    [SHOW.doors, [GLASS + 3.6, UP + 4, A(8)], [GLASS, UP + 3, K.z1], 52],
+    // her face, and only her face
+    [SHOW.doors + 0.8, [GLASS + 0.12, UP + 5.2, DOOR - 4.3], [GLASS, UP + 5.13, DOOR - 0.9], 32, true],
+    [SHOW.back, [GLASS - 0.12, UP + 5.2, DOOR - 3.9], [GLASS, UP + 5.15, DOOR - 0.9], 31],
+    // and out
+    [SHOW.roar - 0.3, [GLASS - 0.6, UP + 3.6, DOOR - 12.5], [GLASS, UP + 3.7, DOOR], 48],
+    [SHOW.roar + 0.4, [GLASS - 0.6, UP + 3.4, DOOR - 12], [GLASS, UP + 4, DOOR], 46],
+    [SHOW.run, [GLASS - 0.4, UP + 2.6, DOOR - 9], [GLASS, UP + 4.6, DOOR], 50],
+    // (she's right behind us, all the way up)
+    [SHOW.run + 0.05, [GLASS + 1.7, UP + 1.3, -214], [GLASS, UP + 3.4, DOOR], 66, true],
+    [SHOW.run + 2, [GLASS + 1.9, UP + 1.5, -233], [GLASS, UP + 3.4, -214], 70],
+    [SHOW.grab - 1.1, [GLASS + 2.4, UP + 1.6, A(3)], [GLASS, UP + 3, -228], 66],
+    [SHOW.grab - 1.05, [GLASS - 0.5, UP + 1.55, A(3)], [GLASS + 0.12, UP + 1.3, A(0)], 46, true],
+    [SHOW.grab - 0.1, [GLASS - 0.4, UP + 1.55, A(2.6)], [GLASS + 0.12, UP + 1.3, A(0)], 44],
+    [SHOW.grab, [GLASS - 7.4, UP + 2.6, A(3)], [GLASS, UP + 3, A(1.4)], 62, true],
+    [SHOW.held + 1, [GLASS - 4.6, UP + 3.6, A(-1.6)], [GLASS + 0.4, UP + 4.7, A(1.8)], 50],
+    [SHOW.gone, [GLASS - 3, UP + 4.7, A(-1.8)], [GLASS + 0.3, UP + 5.2, A(2)], 46],
+    [SHOW.hand, [GLASS - 4.4, UP + 4, A(-0.4)], [GLASS + 0.2, UP + 4.6, A(1.9)], 54],
+    // it comes down on her finger; and there's her face, behind it
+    [SHOW.hand + 0.9, [GLASS - 3.1, UP + 4.7, A(10.2)], [GLASS - 0.7, UP + 4.7, A(5.6)], 44, true],
+    [SHOW.cords - 0.05, [GLASS - 2.6, UP + 4.7, A(9.6)], [GLASS - 0.8, UP + 4.6, A(6)], 38],
+    [SHOW.cords, [GLASS + 6, UP + 1.6, -231], [GLASS, UP + 6, A(3)], 66, true],
+    [SHOW.point - 0.2, [GLASS + 4, UP + 1.6, -231], [GLASS, UP + 5, A(3)], 62],
+    [SHOW.point, [GLASS + 0.9, UP + 1.7, A(11)], [GLASS - 0.3, UP + 4.3, A(3)], 58, true],
+    [SHOW.end, [GLASS + 0.5, UP + 1.7, A(12.4)], [GLASS - 0.3, UP + 4.3, A(3)], 60],
+  ],
+  fall: (b) => [
+    [0, [b[0] - 1.6, UP + 1.8, b[1] + 6.4], [b[0], UP + 2.7, b[1]], 50, true],
+    [END.field + 1, [b[0] - 1, UP + 2, b[1] + 5], [b[0], UP + 3, b[1]], 44],
+    [END.turn, [b[0] - 3, UP + 1.6, b[1] + 8], [b[0], UP + 4, b[1]], 54],
+    [END.there, [GLASS - 4.6, UP + 1.8, A(9)], [GLASS, UP + 4, A(1)], 58],
+    [END.wall, [GLASS - 4.8, UP + 1.8, A(10)], [GLASS, UP + 3, A(-2)], 62],
+    [END.end, [GLASS - 0.4, UP + 2.4, A(9)], [GLASS, UP + 9, PAD.z], 60],
+  ],
+  launch: [
+    [0, [GLASS + 0.4, UP + 1.7, PAD.bay.z1 + 7], [GLASS, UP + 1.6, PAD.z], 56, true],
+    [LAUNCH.shut + 1.6, [GLASS + 0.4, UP + 1.8, PAD.bay.z1 + 9], [GLASS, UP + 2.4, PAD.z], 56],
+    [LAUNCH.shut + 1.65, [GLASS + 2.8, UP + 1.2, PAD.z + 27], [GLASS, UP + 15, PAD.z], 74, true],
+    [LAUNCH.up + 1.4, [GLASS + 2.8, UP + 1.2, PAD.z + 27], [GLASS, UP + 20, PAD.z], 74],
+  ],
+};

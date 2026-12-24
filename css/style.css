@@ -682,8 +682,11 @@ body.touch-playing #hud-sub { max-width: min(520px, 60vw); }
 #hud-letterbox span { font-size: 14px; letter-spacing: 0.15em; text-transform: uppercase; color: rgba(255, 255, 255, 0.6); }
 #hud.cinematic .hud-corner, #hud.cinematic .crosshair, #hud.cinematic #hud-objective { visibility: hidden; }
 #hud.cinematic #hud-sub { bottom: 14vh; }
+#hud.cinematic #hud-prompt, body.touch-playing #hud.cinematic #hud-prompt { top: auto; bottom: 0; left: auto; right: calc(16px + env(safe-area-inset-right)); height: 11vh; display: flex; align-items: center; transform: none; background: none; font-size: 14px; opacity: 0.7; }
+#hud.cinematic #hud-prompt.hidden { display: none; }
+body.filming .touch-btn:not(.touch-pause) { display: none !important; }
 /* (level 2's concoction has a face, right where these go: up out of its way) */
-body.carrying #hud-sub { bottom: auto !important; top: max(19%, 104px); }
+body.carrying #hud-sub, body.choosing #hud-sub { bottom: auto !important; top: max(19%, 104px); }
 
 #hud-fade { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; }
 

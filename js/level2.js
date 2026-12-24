@@ -237,25 +237,31 @@ export const CHEM = {
   mercy: 0.3, // s longer the next one's fuse is, each time one's gone off on the same bar: it's meant to be hard, not a wall
   spawn: (n, k) => Math.max(0.1, 2 / n / (0.7 + 0.5 * k)), horde: 90, aidEvery: 25,
 };
-// The reactor hall (bride.js): the last room, and the biggest: high enough for her. The way in's at the south end, between the two walls of
-// buttons, with the stand in front of it; then his top tables across the middle, with a way round each, as the lab's benches; and the
-// altar at the far end, with her on it and the four machines she's plugged into round her. All Claude's numbers, NOT approved
+// The church (bride.js; docs/level-2.md 5 and 6): the last room, high enough for her. The great doors are at the south end, with the font in
+// front of them and three buttons either side; then the pews, with the aisle up the middle; then the open floor in front of the altar,
+// where she is; and behind that the wall she comes down through, and the rocket. All Claude's numbers, NOT approved
 export const BRIDE = {
-  z1: -198, z0: -247, top: UP + 11, in: { x: GLASS, w: 1.6, h: 3.1 },
-  stand: { x: GLASS, z: -204 },
-  tables: [[3.6, 23.4, -210], [-0.6, 10.6, -217.4], [16.4, 27.6, -217.4], [3.6, 23.4, -224.8]], // [x from, to, z]
-  table: { deep: 1.5, h: 1.42 },
-  bands: [-205.5, -213.7, -221.1, -229.5], // the ways between them
-  buttons: [0, 1].map((s) => COSTUMES.map((fit, k) => ({ fit, x: inFrom(s, 1.3 + k * 1.75), z: -198.25, nx: 0, nz: -1 }))),
-  home: { x: GLASS, z: -238.5 }, leash: 4.2, sees: 15, speed: 1.3, turn: 1.5, // her: where she lies, how far she can get from it, m she'll notice you from
-  plugs: [[6.2, -233.5], [20.8, -233.5], [6.2, -243], [20.8, -243]], reach: 7.5, aim: 0.55, // the machines; m you can throw it at one from, and rad off
-  lever: { x: GLASS + 5.4, y: UP + 3.4, z: -245.6 }, // where he stands: a pulpit up the wall behind her
-  sweep: { r: 4.8, dmg: 26 }, slam: { r: 2.2, dmg: 42 }, rest: (cut) => 2.6 - 0.4 * cut, // s between one and the next
-  interns: (n, cut) => 2 + 2 * n + cut, // plain ones at a time, a side, for n of you there; again: s till a costumed one's back
-  rats: (n, cut) => (1 + cut) + n * (1 + 0.6 * cut), again: 3, // for n of you altogether
-  loot: [[GLASS - 4.3, -230.6], [GLASS + 4.3, -230.6]], // where the magnet and the power supply end up
-  bad: 22, back: 14, take: 2.2, aidEvery: 25, // dmg of a wrong one; s to get back to your side
+  z1: -198, z0: -247, top: UP + 11, in: { x: GLASS, w: 2.6, h: 8.6 },
+  stand: { x: GLASS, z: -203 },
+  rows: [-208.2, -211.2, -214.2, -217.2, -220.2], outer: [1.2, 5.6], inner: [6.2, 10.7], pew: { deep: 0.8, h: 1.15 }, // [m in from the outside wall]: she takes the inner halves with her
+  bands: [-205.6, -209.7, -212.7, -215.7, -218.7],
+  buttons: [0, 1].flatMap((s) => [0, 1, 2].map((k) => ({ fit: 1 << (s * 3 + k), x: inFrom(s, 3 + k * 2.6), z: -198.25, nx: 0, nz: -1 }))),
+  home: { x: GLASS, z: -231.5 }, leash: 5.6, sees: 15, speed: 1.5, haul: 1.9, turn: 1.55, // her: where she stands, how far she'll go from it; m/s by herself, and hauled along by the ring; rad/s
+  altar: -243.6,
+  // Which guests, by how many cords are gone: how many kinds; how hard the ring drags you while she's feeding (m/s; you walk at 5.5); how long
+  // before it finds the drink again once it's changed hands (s); and the fuse
+  eats: [2, 3, 3, 4], pull: [0, 2.6, 3.6, 4.4], lost: [2.2, 1.8, 1.5, 1.2], fuse: [8, 8, 7.5, 7],
+  bite: 1.7, first: 1.4, again: 14, // s between one guest and the next; before the first; and till she's hungry again
+  reach: 9.5, behind: -0.35, tow: 1.7, // m you can throw it at her back from; how far round you have to be (cos); m/s it drags whoever's got it
+  sweep: { r: 4.8, dmg: 24 }, slam: { r: 2.2, dmg: 40 }, rest: (cut) => 2.6 - 0.35 * cut, // s between one and the next
+  // who gets up out of the pews: how many at a time for n of you, and out of 10: Interns, rats, psychos; and the Breakthrough
+  wave: [{ most: (n) => 2 + 1.6 * n, of: [10, 0, 0], big: 0 }, { most: (n) => 3 + 2 * n, of: [6, 4, 0], big: 0 }, { most: (n) => 3 + 2.6 * n, of: [4, 4, 2], big: 1 }, { most: (n) => 4 + 3.2 * n, of: [2, 4, 4], big: 2 }],
+  bad: 24, take: 2.2, aidEvery: 25, tug: 3.2, tugs: 4.4, // dmg of a wrong one; s one of you would take to pull it out, and how near
+  loot: [GLASS + 3.4, -236.6], // where the magnet ends up
+  apse: 4.2, // m either side of the middle: the hole she leaves
 };
+// Outside, behind it: over the rocks to the pad, and the rocket with its cargo bay open
+export const PAD = { x: GLASS, z: -287, x0: 6.5, x1: 20.5, z1: -248, bay: { x0: GLASS - 2.6, x1: GLASS + 2.6, z0: -289.6, z1: -284.4, h: 3.2 }, wait: 25 };
 export const LOCK = { late: 9, bring: 30, odd: 3, again: 11, force: 60, clear: 30 };
 
 // Health, in each ward: there again every go
@@ -267,7 +273,7 @@ export const AID = [0, 1].flatMap((s) => [{ x: byGlass(s, 1), y: UP, z: -62 }, {
   // (and in the chemistry lab)
   ...[[1.2, -153], [1.4, -169], [12.4, -187.5]].map(([u, z]) => ({ x: inFrom(s, u), y: UP, z })),
   // (and in the reactor hall)
-  ...[[0.9, -206], [0.9, -221.2], [0.9, -238]].map(([u, z]) => ({ x: inFrom(s, u), y: UP, z }))]);
+  ...[[0.7, -205], [0.9, -224], [0.9, -241]].map(([u, z]) => ({ x: inFrom(s, u), y: UP, z }))]);
 
 // Lay it out. k: level1.js's own ways of making a box, a floor and a pit
 export function layLab({ box, ground, pit, steps }) {
@@ -406,20 +412,37 @@ export function layLab({ box, ground, pit, steps }) {
   wall(K.door + 1.6, K.x1, K.z0 - 0.4, K.z0);
   solid(K.door - 1.6, K.door + 1.6, UP + 3.1, W.top, K.z0 - 0.4, K.z0);
   box('lab', K.door - 1.6, K.door + 1.6, UP, UP + 3.1, K.z0 - 0.3, K.z0 - 0.05, { gate: 'chemOut' });
-  // a passage, and the reactor hall: its own floor, walls, and a roof a long way up
+  // a passage, and the church: its own floor, walls, and a roof a long way up
   const H = BRIDE;
   const [hx0, hx1] = [K.x0, K.x1];
-  for (const [a, b] of [[hx0, H.in.x - H.in.w], [H.in.x + H.in.w, hx1]]) wall(a, b, LABS.z0, K.z0 - 0.4);
-  solid(H.in.x - H.in.w, H.in.x + H.in.w, UP + H.in.h, W.top, LABS.z0, K.z0 - 0.4);
-  box('lab', H.in.x - H.in.w, H.in.x + H.in.w, UP, UP + H.in.h, H.z1 + 0.1, H.z1 + 0.4, { gate: 'hallIn' });
+  for (const [a, b] of [[hx0, K.door - 1.6], [K.door + 1.6, hx1]]) wall(a, b, LABS.z0, K.z0 - 0.4);
+  solid(K.door - 1.6, K.door + 1.6, UP + 3.1, W.top, LABS.z0, K.z0 - 0.4);
+  box('lab', K.door - 1.6, K.door + 1.6, UP, UP + 3.1, H.z1 + 0.1, H.z1 + 0.4, { gate: 'hallIn' });
   solid(hx0 - 1, hx1 + 1, UP - 0.5, UP, H.z0 - 1, H.z1);
   ground('shopfloor', hx0 - 1, hx1 + 1, H.z0 - 1, H.z1, UP);
   solid(hx0 - 1, hx1 + 1, H.top, H.top + 0.5, H.z0 - 1, H.z1);
   solid(hx0 - 1, hx0, UP, H.top, H.z0 - 1, H.z1);
   solid(hx1, hx1 + 1, UP, H.top, H.z0 - 1, H.z1);
-  solid(hx0, hx1, UP, H.top, H.z0 - 1, H.z0);
-  for (const [a, b, z] of H.tables) solid(a, b, UP, UP + H.table.h, z - H.table.deep / 2, z + H.table.deep / 2);
+  // the wall behind the altar, and the bit of it she comes down through
+  for (const [a, b] of [[hx0, GLASS - H.apse], [GLASS + H.apse, hx1]]) solid(a, b, UP, H.top, H.z0 - 1, H.z0);
+  solid(GLASS - H.apse, GLASS + H.apse, UP + 8, H.top, H.z0 - 1, H.z0);
+  box('lab', GLASS - H.apse, GLASS + H.apse, UP, UP + 8, H.z0 - 1, H.z0, { gate: 'apse' });
+  box('lab', GLASS - 1.6, GLASS + 1.6, UP, UP + 1.1, H.altar - 1.4, H.altar - 0.6, { gate: 'apse' });
+  for (const s of [0, 1]) for (const z of H.rows) {
+    loose(s, ...H.outer, UP, UP + H.pew.h, z - H.pew.deep / 2, z + H.pew.deep / 2);
+    loose(s, ...H.inner, UP, UP + H.pew.h, z - H.pew.deep / 2, z + H.pew.deep / 2).gate = 'pews';
+  }
   solid(H.stand.x - 0.45, H.stand.x + 0.45, UP, UP + 0.95, H.stand.z - 0.45, H.stand.z + 0.45);
-  for (const [x, z] of H.plugs) solid(x - 0.75, x + 0.75, UP, UP + 2.6, z - 0.6, z + 0.6);
-  box('lab', GLASS - 0.12, GLASS + 0.12, UP, H.top, H.z0, H.z1, { gate: 'veil' }); // (the glass, while it's up)
+  // the rocks, the pad, and the cargo bay
+  const P = PAD;
+  const B = P.bay;
+  solid(P.x0 - 1, P.x1 + 1, UP - 0.5, UP, P.z - 6, H.z0 - 1);
+  ground('shopfloor', P.x0 - 1, P.x1 + 1, P.z - 6, H.z0 - 1, UP);
+  for (const [a, b] of [[P.x0 - 1, P.x0], [P.x1, P.x1 + 1]]) solid(a, b, UP, UP + 5, P.z - 6, H.z0 - 1);
+  solid(P.x0, B.x0 - 0.3, UP, UP + 5, B.z1 - 0.6, B.z1);
+  solid(B.x1 + 0.3, P.x1, UP, UP + 5, B.z1 - 0.6, B.z1);
+  solid(B.x0 - 0.3, B.x0, UP, UP + 5, B.z0, B.z1);
+  solid(B.x1, B.x1 + 0.3, UP, UP + 5, B.z0, B.z1);
+  solid(B.x0, B.x1, UP, UP + 5, B.z0 - 0.3, B.z0);
+  solid(B.x0, B.x1, UP + B.h, UP + 5, B.z0, B.z1);
 }

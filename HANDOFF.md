@@ -42,7 +42,7 @@ I promised to check first before publishing anything bigger. Level 2 is bigger.
 **The plan is `docs/level-2.md`**, with diagrams. It marks what he's agreed to and what's only suggested. He's having it
 built a part at a time, and wants each one right before the next. **Built so far: the arrival and the first room,
 Quarantine** (both his call, Dec 23), at `?level=2` only: nothing in Level 1 leads there yet. `&cp=11` starts solo in Quarantine (12: in the fight, 13: the airlock open, 14: shut in it with the wrong answer; 15 to 18, the same for the second room, the stores).
-**The bride is built (Dec 25, `js/bride.js`, `js/bridehall.js`, `scripts/test-bride.mjs`, `&cp=20`), straight after the chemistry lab, and not played yet.** Next is the run to the rocket, once he says so.
+**The whole bride phase is built, church to space (`js/bride.js` the rules, `js/bridecut.js` the timing and camera of the scenes, `js/church.js` and `js/rocket.js` what you see, `scripts/test-bride.mjs`, `&cp=20`), straight after the bar, and the Groom hasn't played it yet.** Level 2 now finishes with the scorecard. Level 1 doesn't lead into it.
 
 In short: his old lab has been wrecked by the monsters of Dr Quench, who wasn't invited to the wedding and is holding his
 own. Four rooms, one raid-style trick each, then the bride: the space magnet is her ring and its power supply is her heart.

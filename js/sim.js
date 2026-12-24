@@ -75,6 +75,12 @@ export function stepPlayer(state, input) {
 
   moveAxis(s, 'x', s.vx * dt);
   moveAxis(s, 'z', s.vz * dt);
+  // (px, pz: what the bride's ring is dragging you with, bride.js. Up against something solid, you stay there)
+  if (s.pz) {
+    const z = s.z;
+    moveAxis(s, 'z', s.pz * dt);
+    if (Math.abs(s.z - z) > Math.abs(s.pz * dt) * 0.5) moveAxis(s, 'x', s.px * dt);
+  }
   moveAxis(s, 'y', s.vy * dt);
   return s;
 }
@@ -231,7 +237,7 @@ export function createWorld({ seed = 1, hordeTarget = 0, startCp = -1, readable 
     events: [], // this tick's, before they're logged
     log: [], // recent events with sequence numbers, for snapshots
     seq: 0,
-    gates: { barriers: 1, canalGate: 1, subwayGate: 1, train: 0, stairwell: 1, plaza: 1, metro: 1, metroDoors: 1, labA: 1, labB: 1, lockIn: 1, outA: 1, outB: 1, outC: 1, outD: 1, lockB: 1, endA: 1, endB: 1, floorB: 1, glass: 1, floor: 1, between: 1, chemIn: 1, chemOut: 1, hallIn: 1, veil: 0 },
+    gates: { barriers: 1, canalGate: 1, subwayGate: 1, train: 0, stairwell: 1, plaza: 1, metro: 1, metroDoors: 1, labA: 1, labB: 1, lockIn: 1, outA: 1, outB: 1, outC: 1, outD: 1, lockB: 1, endA: 1, endB: 1, floorB: 1, glass: 1, floor: 1, between: 1, chemIn: 1, chemOut: 1, hallIn: 1, pews: 1, apse: 1 },
     hazards: [],
     bottles: BOTTLES.map(() => 0), // s till each bottle of mustard's there to take
     taxis: [],
@@ -329,7 +335,8 @@ export function replay(world) {
   if (MAP.seed) {
     // (another city)
     clearHorde(world.horde);
-    setMap(1 + Math.floor(world.rand() * 1e6));
+    if (MAP.seed === LAB) world.checkpoint = LAB_CP; // (level 2's its own map)
+    else setMap(1 + Math.floor(world.rand() * 1e6));
     world.pickups = PICKUPS.map((c) => ({ ...c }));
     world.bottles = BOTTLES.map(() => 0);
   }
@@ -347,6 +354,7 @@ export function applyInput(world, id, input) {
     p.gifts--;
     drink(world, input.gift, 'sip', 'Fast detour reward');
   }
+  if (input.jump && world.dir?.c?.act === 'show') p.skip = true; // (seen it)
   p.skSeen = input.sk; // (the old intro's skip: nothing to skip now)
   p.m.k = ((profiles[p.c.role]?.[1] ?? PLAYER.walk) / PLAYER.walk) * (p.c.slow > 0 ? 0.5 : 1);
   p.m.cr = p.c.vial > 0 ? 1 : 0;
@@ -421,7 +429,7 @@ export function tickWorld(world, dt) {
     rand: world.rand,
     bounds: stageBounds(world),
     calm: world.dir.stage === 'lab' ? !world.dir.loose : world.dir.stage === 'ward' && wardCalm(world.dir.q),
-    split: (world.dir.stage === 'ward' && world.dir.q?.act !== 'pit') || (world.dir.stage === 'bride' && world.gates.veil) ? GLASS : undefined,
+    split: world.dir.stage === 'ward' && world.dir.q?.act !== 'pit' ? GLASS : undefined,
     slots: world.dir.stage === 'bride' ? brideNow(world).slots : world.dir.stage === 'chem' ? chemNow(world).slots : world.dir.stage === 'ward' ? (world.dir.q?.act === 'pit' ? QUARANTINE.pitSlots : waveNow(world).slots) : undefined,
     every: world.dir.stage === 'bride' ? brideNow(world).every : world.dir.stage === 'chem' ? chemNow(world).every : world.dir.stage === 'ward' ? (world.dir.q?.act === 'pit' ? QUARANTINE.pitEvery : waveNow(world).every) : undefined,
     cling: world.dir.stage === 'ward' ? CLING : undefined,

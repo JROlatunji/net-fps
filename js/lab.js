@@ -20,7 +20,7 @@ import { MAZE } from './labmaze.js';
 import { fitted } from './props.js';
 import { Office } from './office.js';
 import { ChemLab } from './chemlab.js';
-import { BrideHall } from './bridehall.js';
+import { Church } from './church.js';
 import { DRESSED } from './horde.js';
 import { LINES, lineTime } from './grace.js';
 import { decorate } from './wedding.js';
@@ -34,7 +34,8 @@ export const LAB_SKY = { moon: 0.75, sky: 1.35 };
 const WARD_AIR = [0x12181a, 4, 34]; // and inside: close
 const PIT_AIR = [0x1c0708, 5, 36]; // and under it
 const MAZE_AIR = [0x020304, 1.5, 15]; // and in the maze
-const BRIDE_AIR = [0x1a0d12, 14, 74]; // and the reactor hall
+const BRIDE_AIR = [0x1a0d12, 16, 90]; // and the church
+const NIGHT_AIR = [0x1a2636, 30, 260]; // and out the back of it
 const CHEM_AIR = [0x101a10, 6, 46]; // and in the chemistry lab
 const BEHIND = { r: 1, t: 4, s: 99, o: 1, op: [1, 1], pk: [0, 0], cs: [], z: [0, 0], w: 0, m: [4, 4], n: 0 };
 const _ahead = new THREE.Vector3();
@@ -250,7 +251,7 @@ export class Lab {
     this.buildCrying();
     this.halls = [new Office(this), new Maze(this)];
     this.chem = new ChemLab(this);
-    this.bride = new BrideHall(this);
+    this.bride = new Church(this);
     this.buildRain();
     this.buildLights();
   }
@@ -515,7 +516,9 @@ export class Lab {
     // (and round the back, the reactor hall)
     const hall = BRIDE.z0 - 1.2;
     for (const [a, b] of [[x0, x0 + W], [x1 - W, x1]]) this.box('concrete', a, b, UP - 6, BRIDE.top + 0.4, hall, z0, 5.2);
-    this.box('concrete', x0, x1, UP - 6, BRIDE.top + 0.4, hall - W, hall, 5.2);
+    // (with a hole in it, for when she comes through: church.js has that bit of wall)
+    const [h0, h1] = [GLASS - BRIDE.apse, GLASS + BRIDE.apse];
+    for (const [a, b, c, d] of [[x0, h0, UP - 6, BRIDE.top + 0.4], [h1, x1, UP - 6, BRIDE.top + 0.4], [h0, h1, UP + 10.4, BRIDE.top + 0.4], [h0, h1, UP - 6, UP - 0.1]]) this.box('concrete', a, b, c, d, hall - W, hall, 5.2);
     this.box('slab', x0, x1, BRIDE.top + 0.3, BRIDE.top + 0.6, hall, z0, 4);
     this.box('concrete', x0, x1, roof - 0.4, BRIDE.top + 0.6, z0 + 0.1, z0 + W, 5.2);
     this.box('slab', x0, x1, roof - 0.4, roof, z0, F - W, 4);
@@ -1001,7 +1004,7 @@ export class Lab {
     put(L[6], color, power, open ? 13 : 6, open ? GLASS : DOORS[eye.x < GLASS ? 0 : 1], UP + 2.7, open ? DROP_AT.z + DZ : WARD.z0 + DZ + 0.8);
   }
   air() {
-    if (this.zone === 6) return BRIDE_AIR;
+    if (this.zone === 6) return this.bride.outside ? NIGHT_AIR : BRIDE_AIR;
     if (this.zone === 5) return CHEM_AIR;
     if (this.zone === 4) return MAZE_AIR;
     return this.zone === 3 ? PIT_AIR : this.indoors ? WARD_AIR : LAB_AIR;
@@ -1332,7 +1335,7 @@ export class Lab {
     for (const [crowd, i, id, o] of this.game.guests ?? []) {
       const fit = o.kind === DRESSED ? o.fit ?? on.get(id) ?? 0 : 0; // (o.fit: a body)
       // (not the ones on the other side: the glass is steamed up, and you have to ask. Nor on the TV)
-      if (!fit || this.game.obs || sideOf(o.x) !== sideOf(this.game.camera.position.x)) continue;
+      if (!fit || (!o.shown && (this.game.obs || sideOf(o.x) !== sideOf(this.game.camera.position.x)))) continue;
       const { bones, boneInverses } = crowd.a.skeleton;
       for (const m of this.fits) {
         if (!m || !(fit & m.userData.bit) || m.count >= MAX_GUESTS) continue;
@@ -1388,7 +1391,7 @@ export class Lab {
       o.k = Math.max(0, Math.min(1, o.k + (gateOn(o.gate) ? -dt : dt) * 1.8));
       o.g.position.x = o.from + (o.to - o.from) * o.k * o.k * (3 - 2 * o.k);
     }
-    this.sea.visible = this.surf.visible = zone < 3;
+    this.sea.visible = this.surf.visible = zone < 3 || (zone === 6 && Boolean(this.bride.outside));
     this.updateAid(d.pk, time);
     this.updateFits(d.q ?? d.br);
     this.chem.update(d.cm, time, dt, eye);
@@ -1497,6 +1500,7 @@ export class Lab {
     this.beacon.visible = time % 1.6 < 0.8;
 
     // the rain, all round you, and not in the train
+    this.rain.visible = !this.bride?.rocket.space.visible;
     const r = this.rain.geometry.attributes.position.array;
     const long = 0.5;
     this.drops.forEach((q, n) => {
