@@ -89,3 +89,7 @@ node scripts/check-models.mjs
 ## The Second Opinion
 
 [Game and close-up models, animation preview, timing cues and rebuild instructions](SecondOpinion/README.md)
+
+## Peer Review
+
+[Game and close-up models, animation preview, grab timing and rebuild instructions](PeerReview/README.md)
