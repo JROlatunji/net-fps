@@ -57,6 +57,9 @@ async function copyStatic() {
   for (const file of readdirSync(join(root, 'images', 'grace'))) {
     if (file.endsWith('.jpg')) copyFileSync(join(root, 'images', 'grace', file), join(out, 'images', 'grace', file));
   }
+  // Dr Quench on level 2's screens (js/lab.js), cut from the Groom's concept picture
+  mkdirSync(join(out, 'images', 'quench'), { recursive: true });
+  for (const file of readdirSync(join(root, 'images', 'quench'))) copyFileSync(join(root, 'images', 'quench', file), join(out, 'images', 'quench', file));
   // The guests' faces, for the scorecard (js/hud.js card)
   mkdirSync(join(out, 'images', 'faces'), { recursive: true });
   for (const file of readdirSync(join(root, 'images', 'faces'))) copyFileSync(join(root, 'images', 'faces', file), join(out, 'images', 'faces', file));

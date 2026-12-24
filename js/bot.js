@@ -561,7 +561,7 @@ export class BotTeam {
       // anybody through the glass. They only see what's on their side, and leave the wrong guests alone.
       const p = world.players.get(b.id);
       let [dd, dogs] = [d, horde];
-      if (d.st === 'ward' || (d.st === 'lab' && people.some((o) => o.side !== undefined))) {
+      if (d.st === 'ward' || (d.st === 'lab' && world.dir.unlocked && people.some((o) => o.side !== undefined))) {
         dd = { ...d, goal: wardGoal(world, p, people) ?? d.goal };
         b.brain.lead = null;
         const prey = wardPrey(world, p);

@@ -228,7 +228,7 @@ export function createWorld({ seed = 1, hordeTarget = 0, startCp = -1, readable 
     events: [], // this tick's, before they're logged
     log: [], // recent events with sequence numbers, for snapshots
     seq: 0,
-    gates: { barriers: 1, canalGate: 1, subwayGate: 1, train: 0, stairwell: 1, plaza: 1, metro: 1, metroDoors: 1, labA: 1, labB: 1, labOut: 1 },
+    gates: { barriers: 1, canalGate: 1, subwayGate: 1, train: 0, stairwell: 1, plaza: 1, metro: 1, metroDoors: 1, labA: 1, labB: 1, lockIn: 1, labOut: 1 },
     hazards: [],
     bottles: BOTTLES.map(() => 0), // s till each bottle of mustard's there to take
     taxis: [],

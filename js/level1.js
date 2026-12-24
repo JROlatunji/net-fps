@@ -839,7 +839,7 @@ export const ROOMS = [
   { gate: 'door5', cp: 7, name: 'the ticket booth', box: { x0: 396.3, x1: 403.7, y0: -0.5, y1: 3.2, z0: 366.3, z1: 371.7 }, doors: [P(400, 0, 366.15)], in: P(400, 0, 367.5), out: P(400, 0, 364.6) },
 ];
 // Every gate, in the order the snapshot sends them (sim.js)
-export const GATE_NAMES = [...new Set(['barriers', 'canalGate', 'subwayGate', 'train', 'stairwell', 'metro', 'metroDoors', 'labA', 'labB', 'labOut', ...ROOMS.map((r) => r.gate), ...STAND_GATES, 'plaza'])];
+export const GATE_NAMES = [...new Set(['barriers', 'canalGate', 'subwayGate', 'train', 'stairwell', 'metro', 'metroDoors', 'labA', 'labB', 'lockIn', 'labOut', ...ROOMS.map((r) => r.gate), ...STAND_GATES, 'plaza'])];
 
 // Where hotdogs come from, by stage. A 'hole' spawn climbs up out of the
 // ground or over a ledge (manholes, windows, the hull, the sea wall);

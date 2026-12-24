@@ -2,7 +2,7 @@
 // shut on half of you, the glass, three goes on your own and with bots, the
 // wrong one, somebody down, and starting again. node scripts/test-ward.mjs [rules | bots | how many bots]
 import assert from 'node:assert';
-import { DOORS, GLASS, LAB, MEET, QUARANTINE as Q, UP, WARD, WARD_CP, sideOf } from '../js/level2.js';
+import { DOORS, GLASS, LAB, LOCK, MEET, QUARANTINE as Q, UP, WARD, WARD_CP, sideOf } from '../js/level2.js';
 import { addPlayer, applyInput, createWorld, localSession, tickWorld, worldEntities } from '../js/sim.js';
 import { DRESSED, INTERN, damageHotdog } from '../js/horde.js';
 import { guests } from '../js/ward.js';
@@ -42,38 +42,62 @@ if (!only || only === 'rules') {
     }
   }
 
-  // the doors: five of you all try the left one. Three get in; the other two have to go right
+  // the way in: everybody in, and even, or the front doors stay open and the inner ones shut
   {
     const w = party(5);
     ticks(w, 0.1);
     w.dir.loose = true;
+    w.horde.on.fill(0);
+    w.horde.alive = 0;
+    w.dir.met = true;
+    for (const id of ['lab1', 'lab2']) w.dir.told.add(id);
     ticks(w, 0.2);
     assert.equal(w.gates.labA + w.gates.labB, 0, 'both open');
-    let n = 0;
-    for (const p of w.players.values()) if (n++ < 3) Object.assign(p.m, { x: DOORS[0], y: UP, z: -43 });
+    assert.equal(w.gates.lockIn, 1);
+    const ids = [...w.players.keys()];
+    const put = (id, s, n) => Object.assign(w.players.get(id).m, { x: DOORS[s], y: UP, z: -40.2 - n });
+    const lines = () => w.log.filter((e) => e.k === 'say').map((e) => e.id);
+    ids.slice(0, 4).forEach((id, n) => put(id, 0, n)); // four on the left, one still outside
+    ticks(w, 6);
+    assert.equal(w.dir.stage, 'lab', 'waiting for everybody');
+    assert.deepEqual(worldEntities(w)['d:0'].lk, [4, 0, 5]);
+    put(ids[4], 1, 0); // four and one
+    ticks(w, 16);
+    assert.equal(w.dir.stage, 'lab', 'all in, but not even');
+    assert.equal(w.gates.labA, 0, 'so somebody can get out and swap');
+    assert(lines().includes('lock2'), 'he asks somebody to swap');
+    put(ids[3], 1, 1); // three and two
     ticks(w, 0.2);
-    assert.equal(w.gates.labA, 1, 'half of you are through: shut');
-    assert.equal(w.gates.labB, 0);
-    assert.equal(w.dir.stage, 'lab', 'waiting for the rest');
-    n = 0;
-    for (const p of w.players.values()) if (n++ >= 3) Object.assign(p.m, { x: DOORS[1], y: UP, z: -43 });
-    ticks(w, 0.2);
-    assert.equal(w.dir.stage, 'ward');
-    assert.deepEqual([...w.players.values()].map((p) => p.side), [0, 0, 0, 1, 1]);
+    assert.equal(w.dir.stage, 'ward', 'even enough, for five');
+    assert.equal(w.gates.labA + w.gates.labB, 2, 'shut in');
+    assert.equal(w.gates.lockIn, 1, 'both ends');
+    assert.deepEqual(ids.map((id) => w.players.get(id).side), [0, 0, 0, 1, 1]);
     assert.equal(w.checkpoint, WARD_CP);
+    assert(ticks(w, 40, () => {
+      for (const p of w.players.values()) assert(p.m.z > WARD.z1 && p.m.z < -38, 'in the airlock till he’s done');
+      return !w.gates.lockIn;
+    }), 'then in you go');
   }
-  // and nobody can hold it up for ever
+  // and nobody can hold it up for ever: somebody outside, then sides that won't even up
   {
     const w = party(4);
     ticks(w, 0.1);
-    w.dir.loose = true;
+    Object.assign(w.dir, { loose: true, unlocked: true, met: true });
     Object.assign(w.players.get('p0').m, { x: DOORS[0], y: UP, z: -43 });
-    assert(!ticks(w, Q.wait - 2, () => w.dir.stage === 'ward'), 'a while to get in');
+    assert(!ticks(w, LOCK.bring - 2, () => w.dir.stage === 'ward'), 'a while to get in');
     assert(ticks(w, 4, () => w.dir.stage === 'ward'), 'then everyone is');
-    ticks(w, 0.2);
-    const sides = [...w.players.values()].map((p) => p.side);
-    assert.equal(sides.filter((s) => s === 0).length, 2);
-    for (const p of w.players.values()) assert(p.m.z < -40 && sideOf(p.m.x) === p.side, 'in, on the right side');
+    const v = party(4);
+    ticks(v, 0.1);
+    Object.assign(v.dir, { loose: true, unlocked: true, met: true });
+    [...v.players.values()].forEach((p, n) => Object.assign(p.m, { x: DOORS[0], y: UP, z: -40.2 - n }));
+    assert(!ticks(v, LOCK.force - 2, () => v.dir.stage === 'ward'), 'asking');
+    assert(ticks(v, 4, () => v.dir.stage === 'ward'), 'and in the end it does it for you');
+    for (const o of [w, v]) {
+      ticks(o, 0.4);
+      const sides = [...o.players.values()].map((p) => p.side);
+      assert.equal(sides.filter((s) => s === 0).length, 2);
+      for (const p of o.players.values()) assert(p.m.z < -38 && sideOf(p.m.x) === p.side, 'in, on the right side');
+    }
   }
 
   // the room itself, four of you
@@ -96,8 +120,8 @@ if (!only || only === 'rules') {
       return !q.calm;
     }), 'he finishes');
     console.log(`he talks for ${long.toFixed(0)} s`);
-    assert(long < 24);
-    assert(w.dir.told.has('ward5'));
+    assert(long < 22);
+    assert(w.dir.told.has('ward7'));
     let moved = 0;
     for (const [id, [x, z]] of from) moved += Math.hypot(h.x[slot(h, id)] - x, h.z[slot(h, id)] - z) > 3 ? 1 : 0;
     assert(moved >= 6, `the dressed-up ones walk about: ${moved} of ${from.size}`);

@@ -297,6 +297,7 @@ export class Lab {
     this.buildSky();
     this.buildFire();
     this.buildSteam();
+    this.buildCrying();
     this.buildRain();
     this.buildLights();
   }
@@ -448,7 +449,6 @@ export class Lab {
     // the lights, two of them out
     for (const [x, on] of [[-6, 1], [-3, 1], [0, 1], [3, 0], [6, 1]]) this.block(x - 1.1, x + 1.1, C.h - 0.05, C.h - 0.01, 1.8, 2.2, on ? '#fff0cc' : '#4a4a44', !on);
     // an empty frame where an advert was, and the emergency button
-    this.block(-0.7, 0.7, 1.15, 2.05, C.z1 - 0.18, C.z1 - 0.15, '#8d8876');
     this.block(-2.45, -2.33, 1.35, 1.47, C.z0 + 0.15, C.z0 + 0.19, '#b5261c');
 
     // outside: more cars either side, on a concrete viaduct that goes off into the storm
@@ -942,8 +942,10 @@ export class Lab {
   }
 
   // The same seven lights do the inside, once you're in it
-  relight(indoors) {
-    this.indoors = indoors;
+  // zone: 0 outside, 1 in an airlock, 2 in the wards
+  relight(zone) {
+    this.zone = zone;
+    const indoors = (this.indoors = zone > 0);
     const set = (l, [color, power, far, x, y, z]) => {
       l.color.set(color);
       l.intensity = power;
@@ -957,6 +959,11 @@ export class Lab {
       ...[0, 1].flatMap((n) => [-52, -63.5, -74.5].map((z, k) => [k === 1 ? 0xffd9a8 : 0xcfe6dc, k === 1 ? 30 : 38, 19, mid[n] + (n ? -1 : 1) * (k - 1) * 1.5, y, z])),
       [0xff2a18, 40, 26, GLASS, y, -60],
     ];
+    if (zone === 1) {
+      // (the middle one of each ward's lights the airlock instead; and an amber lamp goes round)
+      DOORS.forEach((c, s) => (inside[1 + s * 3] = [0xe6f6ea, 13, 9, c, UP + 2.75, -41.4]));
+      inside[6] = [0xffa62a, 12, 8, DOORS[0], UP + 2.6, -44.6];
+    }
     this.lights.forEach((l, n) => set(l, (indoors ? inside : this.outside)[n]));
   }
   air() {
@@ -992,6 +999,17 @@ export class Lab {
       this.box('slab', c - half, c + half, y0 + 3.1, y1, W.z1, W.z1 + 0.2, 3);
       this.block(c - 0.5, c + 0.5, y0 + 3.04, y0 + 3.09, -42.6, -41.6, '#d7efe2', false);
       for (const e of [-1, 1]) wall(...(e < 0 ? [c - half, c - DOOR.w / 2] : [c + DOOR.w / 2, c + half]), back - 0.14, back - 0.02);
+    }
+    // each passage is an airlock: striped sills, nozzles along the walls, an amber lamp, and a frame round the inner door
+    for (const c of DOORS) {
+      for (const z of [back - 0.75, W.z1 + 0.75]) for (let k = 0; k < 8; k++) this.block(c - half + k * 0.35, c - half + (k + 1) * 0.35, y0, y0 + 0.012, z - 0.22, z + 0.22, k % 2 ? '#14171a' : '#d9a81e');
+      for (const e of [-1, 1]) for (const z of [-40.6, -42.4, -44.2]) {
+        this.bar(V(c + e * half, y0 + 2.62, z), V(c + e * (half - 0.22), y0 + 2.5, z), 0.05, '#9aa3a2');
+        this.bar(V(c + e * (half - 0.03), y0 + 2.62, z - 0.9), V(c + e * (half - 0.03), y0 + 2.62, z + 0.9), 0.035, '#5a4c40');
+      }
+      for (const e of [c - half, c + half - 0.12]) this.box('rust', e, e + 0.12, y0, y0 + DOOR.h + 0.12, W.z1 - 0.06, W.z1 + 0.22, 1);
+      this.box('rust', c - half, c + half, y0 + DOOR.h, y0 + DOOR.h + 0.12, W.z1 - 0.06, W.z1 + 0.22, 1);
+      this.box('slab', c - half, c + half, y0 + DOOR.h + 0.12, y0 + 3.1, W.z1, W.z1 + 0.16, 3);
     }
     // the front wall between and beside them, the outside walls, the far wall and its ways out
     wall(A[0], DOORS[0] - half, W.z1, W.z1 + 0.1);
@@ -1142,6 +1160,7 @@ export class Lab {
     };
     DOORS.forEach((c, s) => {
       for (const e of [-1, 1]) leaf(['labA', 'labB'][s], c + (e * DOOR.w) / 4, FRONT - DOOR.deep - 0.08, DOOR.w / 2, DOOR.h, e);
+      for (const e of [-1, 1]) leaf('lockIn', c + (e * PASSAGE.w) / 4, WARD.z1 + 0.08, PASSAGE.w / 2, DOOR.h, e);
       for (const e of [-1, 1]) leaf('labOut', c + (e * EXIT) / 4, WARD.z0 - 0.15, EXIT / 2, DOOR.h, e);
     });
   }
@@ -1165,6 +1184,164 @@ export class Lab {
       }
       return { c, t, was: null };
     });
+  }
+  // Dr Quench, crying, on screens everywhere (the Groom, Dec 24; the pictures are cut
+  // from his concept): one picture for them all, worked out here and drawn on each.
+  // The panels over the airlocks are here too: how many of you each side needs.
+  buildCrying() {
+    const c = Object.assign(document.createElement('canvas'), { width: 128, height: 96 });
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.magFilter = t.minFilter = THREE.NearestFilter;
+    t.generateMipmaps = false;
+    this.crying = { c, t, at: 0, img: ['cry', 'sad'].map((n) => Object.assign(new Image(), { src: `images/quench/${n}.png` })) };
+    this.cryMats = [0xffffff, 0x8f9aa0].map((color) => new THREE.MeshBasicMaterial({ map: t, color, fog: false })); // (some of them are nearly gone)
+    const casing = this.game.lambert({ color: 0x262b2d });
+    const iron = this.game.lambert({ color: 0x4a3a30 });
+    // x, y, z: its middle; turn: which way it faces (0: towards the train); w: how wide; dim; tilt
+    const tv = (x, y, z, turn, w, dim = 0, tilt = 0) => {
+      const g = new THREE.Group();
+      const h = w * 0.75;
+      const face = new THREE.Mesh(new THREE.PlaneGeometry(w, h, 3, 2), this.cryMats[dim]);
+      face.position.z = 0.13;
+      const box = new THREE.Mesh(new THREE.BoxGeometry(w * 1.12, h * 1.14, 0.24), casing);
+      const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.09, 0.3), iron);
+      bracket.position.z = -0.24;
+      g.add(face, box, bracket);
+      g.position.set(x, y, z);
+      g.rotation.set(tilt, turn, 0, 'YXZ');
+      this.root.add(g);
+      return g;
+    };
+    const post = (x, y0, y1, z) => {
+      const m = this.add(new THREE.CylinderGeometry(0.06, 0.08, y1 - y0, 5), iron, x, (y0 + y1) / 2, z);
+      return m;
+    };
+    const E = Math.PI / 2;
+    const F = FRONT;
+    // the train: where the adverts were
+    tv(0, 1.66, CAR.z1 - 0.3, Math.PI, 1.0);
+    tv(-8.65, 1.8, 2, E, 0.8, 1);
+    tv(8.65, 1.8, 2, -E, 0.8);
+    // up the walkway, on posts, turned to you as you come; and on the front of the lab
+    for (const [x, z, turn, y] of [[-2.7, -13, 0.55, 0], [3.2, -17.4, -0.6, 0], [9.7, -23.9, -0.75, 0], [-3.0, -30.3, 0.4, UP]]) {
+      post(x, y - 0.2, y + 2.3, z);
+      tv(x, y + 2.2, z + 0.12, turn, 1.1, x === 3.2 ? 1 : 0, 0.12);
+    }
+    tv(9.35, UP + 3.1, F + 0.2, 0, 1.5, 0, 0.14);
+    tv(19.6, UP + 2.6, F + 0.2, 0, 2.1, 0, 0.12);
+    tv(23.4, UP + 5.8, F + 0.2, 0, 3.2, 0, 0.18);
+    // the airlocks: right in front of you, over the inner door, and beside you
+    DOORS.forEach((c, s) => {
+      const out = s ? 1 : -1;
+      tv(c, UP + 2.02, WARD.z1 + 0.33, 0, 1.55).userData.lock = true;
+      tv(c + out * (PASSAGE.w / 2 - 0.2), UP + 1.75, -41.6, -out * E, 0.9, 1);
+    });
+    // the wards: between the cages, over the way out, and by the way in
+    for (const s of [0, 1]) {
+      const x = WARD.x[s][s] + (s ? -0.25 : 0.25);
+      const turn = s ? -E : E;
+      [[-48.6, 0], [-60, 0], [-70.2, 1], [-76.8, 0]].forEach(([z, dim], n) => tv(x, UP + 3.55, z, turn, 1.7 - 0.15 * (n % 2), dim, 0.18));
+      tv(DOORS[s] + (s ? 4.6 : -4.6), UP + 3.5, WARD.z0 + 0.25, 0, 2.4, 0, 0.12);
+      tv(DOORS[s] + (s ? 5.4 : -5.4), UP + 3.4, WARD.z1 - 0.25, Math.PI, 2, 1, 0.12);
+    }
+    // where you meet again
+    tv(GLASS - 3.4, UP + 2, MEET.z0 + 0.25, 0, 1.8);
+    tv(GLASS + 3.4, UP + 2, MEET.z0 + 0.25, 0, 1.8, 1);
+    // (the ones on the inner doors go up out of the way with them)
+    this.lockTvs = this.root.children.filter((o) => o.userData.lock);
+
+    // how many each side needs: over its front door, and inside over the way you came in
+    this.panels = [0, 1].map((s) => {
+      const k = Object.assign(document.createElement('canvas'), { width: 128, height: 32 });
+      const pt = new THREE.CanvasTexture(k);
+      pt.colorSpace = THREE.SRGBColorSpace;
+      pt.magFilter = pt.minFilter = THREE.NearestFilter;
+      pt.generateMipmaps = false;
+      const m = new THREE.MeshBasicMaterial({ map: pt, fog: false });
+      const x = DOORS[s];
+      this.add(new THREE.PlaneGeometry(2.4, 0.6), m, x, UP + DOOR.h + 1.0, F + 0.16);
+      this.add(new THREE.BoxGeometry(2.56, 0.76, 0.14), casing, x, UP + DOOR.h + 1.0, F + 0.07);
+      const inner = this.add(new THREE.PlaneGeometry(1.9, 0.475), m, x, UP + 2.8, F - DOOR.deep - 0.3);
+      inner.rotation.y = Math.PI;
+      return { k, t: pt, was: null };
+    });
+    // the wash, once you're shut in
+    const mist = new THREE.MeshBasicMaterial({ map: this.puff, color: 0xdff2ea, transparent: true, opacity: 0.3, depthWrite: false });
+    this.mist = Array.from({ length: 16 }, () => this.add(new THREE.PlaneGeometry(1, 1), mist));
+  }
+  // One frame of him: crying down the phone, or (now and then, when he's quiet) just looking at you
+  drawCrying(time, talking) {
+    const o = this.crying;
+    if (time < o.at || !o.img[0].complete) return;
+    o.at = time + 0.09;
+    const g = o.c.getContext('2d');
+    const cry = talking || Math.sin(time * 0.35) > -0.35;
+    const im = o.img[cry ? 0 : 1];
+    if (!im.naturalWidth) return;
+    const beat = Math.floor(time * 9);
+    // (his shoulders go)
+    const sob = Math.round(1.6 * Math.abs(Math.sin(time * 4.6)) * (0.5 + 0.5 * Math.sin(time * 0.9)));
+    g.fillStyle = '#0c161a';
+    g.fillRect(0, 0, 128, 96);
+    g.drawImage(im, 0, sob);
+    if (cry && (talking ? beat % 2 : beat % 7 === 0)) g.drawImage(im, 38, 67, 30, 13, 38, 69 + sob, 30, 13); // (his jaw)
+    // tears, running down from under both lenses
+    for (const [x, y] of cry ? [[37, 56], [61, 54], [64, 56]] : [[44, 56], [48, 57], [79, 55], [83, 56]]) for (let k = 0; k < 3; k++) {
+      const f = (time * (0.7 + 0.13 * k) + k * 0.37 + x * 0.13) % 1;
+      g.fillStyle = k ? '#bfe4f4' : '#f2fbff';
+      g.fillRect(x + Math.round(Math.sin(f * 5 + x) * 1.2), Math.round(y + sob + f * 26), 2, 3);
+    }
+    // the set it's on: blue, lined, rolling now and then, and snowy
+    g.globalCompositeOperation = 'multiply';
+    g.fillStyle = '#c9e6f2';
+    g.fillRect(0, 0, 128, 96);
+    // (and brighter than life: it's a small screen a long way off)
+    g.globalCompositeOperation = 'color-dodge';
+    g.fillStyle = '#5a5650';
+    g.fillRect(0, 0, 128, 96);
+    g.globalCompositeOperation = 'source-over';
+    const slip = time % 7.3;
+    if (slip < 0.35) {
+      const by = Math.floor(96 * (slip / 0.35));
+      g.drawImage(o.c, 0, by, 128, 96 - by, 0, 0, 128, 96 - by);
+      g.fillStyle = '#e8f4f8';
+      g.fillRect(0, 96 - by, 128, 3);
+    }
+    g.fillStyle = 'rgba(0,10,16,0.2)';
+    for (let y = beat % 4; y < 96; y += 4) g.fillRect(0, y, 128, 1);
+    g.fillStyle = 'rgba(214,238,246,0.5)';
+    for (let k = 0; k < 14; k++) g.fillRect(Math.random() * 128, Math.random() * 96, 3, 1);
+    o.t.needsUpdate = true;
+  }
+  // lk: [in the left, in the right, of you in all]. Somebody for each it needs: lit as they come, red if there's too many
+  drawPanel(o, s, lk, time) {
+    const need = lk ? (lk[0] > lk[1] ? [Math.ceil, Math.floor] : [Math.floor, Math.ceil])[s](lk[2] / 2) : 0;
+    const here = lk?.[s] ?? 0;
+    // (an odd one out can go either way, till one side's got them)
+    const most = lk ? Math.ceil(lk[2] / 2) : 0;
+    const over = here > most;
+    const key = [lk?.join(), over && Math.floor(time * 4) % 2].join();
+    if (o.was === key) return;
+    o.was = key;
+    const g = o.k.getContext('2d');
+    g.fillStyle = '#0a0f10';
+    g.fillRect(0, 0, 128, 32);
+    const n = Math.max(need, here);
+    const even = lk && lk[0] + lk[1] === lk[2] && Math.abs(lk[0] - lk[1]) <= 1;
+    const step = Math.min(18, 120 / Math.max(1, n));
+    for (let k = 0; k < n; k++) {
+      const x = Math.round(64 + (k - (n - 1) / 2) * step);
+      const extra = k >= most;
+      g.fillStyle = extra ? (Math.floor(time * 4) % 2 ? '#ff3a28' : '#701a12') : k < here ? (over ? '#ff3a28' : even ? '#5dff8a' : '#ffc23a') : '#2c3638';
+      g.beginPath();
+      g.arc(x, 8, 4, 0, 7);
+      g.fill();
+      g.fillRect(x - 5, 13, 10, 10);
+      g.fillRect(x - 4, 23, 3, 7);
+      g.fillRect(x + 1, 23, 3, 7);
+    }
+    o.t.needsUpdate = true;
   }
   drawScreen(o, fits, got, blank, time) {
     const key = blank ? 'off' + Math.floor(time * 8) : fits.join() + got;
@@ -1232,8 +1409,9 @@ export class Lab {
     const cam = this.game.camera;
     const eye = cam.position;
     // in or out: the same lights, the other air
-    const indoors = eye.z < FRONT - DOOR.deep - 0.3 && eye.y > 0;
-    if (indoors !== Boolean(this.indoors)) this.relight(indoors);
+    const zone = eye.z < WARD.z1 ? 2 : eye.z < FRONT - DOOR.deep - 0.3 && eye.y > 0 ? 1 : 0;
+    if (zone !== (this.zone ?? 0)) this.relight(zone);
+    const indoors = zone > 0;
     for (const o of this.slides) {
       o.k = Math.max(0, Math.min(1, o.k + (gateOn(o.gate) ? -dt : dt) * 1.8));
       o.g.position.x = o.from + (o.to - o.from) * o.k * o.k * (3 - 2 * o.k);
@@ -1241,6 +1419,23 @@ export class Lab {
     const q = d.q;
     [0, 1].forEach((s) => this.drawScreen(this.screens[s], q?.w[1 - s] ?? [], q?.m[1 - s] ?? 0, !q || q.o || this.game.obs || !q.w[1 - s].length, time));
     this.updateFits(q);
+    // him, and the airlocks
+    const talks = this.game.hud?.speaker === 'Dr Quench';
+    this.drawCrying(time, talks);
+    this.panels.forEach((o, s) => this.drawPanel(o, s, d.lk, time));
+    const open = this.slides.find((o) => o.gate === 'lockIn').k;
+    for (const o of this.lockTvs) o.position.y = UP + 2.02 + 1.35 * open;
+    this.shutIn = gateOn('lockIn') && d.st === 'ward' ? (this.shutIn ?? 0) + dt : 0;
+    this.mist.forEach((m, n) => {
+      const t = (time * 0.5 + n / 8) % 1;
+      m.visible = this.shutIn > 0.5 && this.shutIn < 5;
+      if (!m.visible) return;
+      const c = DOORS[n % 2];
+      const e = n % 4 < 2 ? -1 : 1;
+      m.position.set(c + e * (PASSAGE.w / 2 - 0.25 - 0.9 * t), UP + 2.45 - 1.9 * t, [-40.6, -42.4, -44.2][n % 3] + 0.3 * Math.sin(n * 7));
+      m.scale.setScalar(0.3 + 1.5 * t);
+      m.quaternion.copy(cam.quaternion);
+    });
     // the sea, heaving; the surf breathing in and out
     const p = this.sea.geometry.attributes.position;
     if ((this.seaT = (this.seaT ?? 0) - dt) <= 0) {
@@ -1284,7 +1479,11 @@ export class Lab {
       f.scale.set(h * 0.62, h * k, 1);
       f.rotation.y = Math.atan2(eye.x - f.position.x, eye.z - f.position.z);
     }
-    if (indoors) {
+    if (zone === 1) {
+      const near = DOORS[eye.x < GLASS ? 0 : 1];
+      this.lights[6].position.set(near + 1.1 * Math.sin(time * 5), UP + 2.6, -44.4 + 0.6 * Math.cos(time * 5));
+      this.lights[6].intensity = 7 + 7 * Math.sin(time * 5);
+    } else if (indoors) {
       // the emergency light, going round
       const a = time * 3.1;
       this.lights[6].position.set(GLASS + Math.sin(a) * 5, UP + 4.4, -62 + Math.cos(a) * 9);

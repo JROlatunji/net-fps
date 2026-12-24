@@ -16,7 +16,7 @@
 //   calm       Dr Quench is still talking, and nobody's hit anything
 //   since      [s, s] since each side last got one (Grace reads one out at QUARANTINE.call)
 
-import { CAGES, DOORS, EXTRAS, FRONT, GLASS, HATS, QUARANTINE as Q, UP, WARD, inWard, sideOf, wardSpot } from './level2.js';
+import { CAGES, DOORS, EXTRAS, FRONT, GLASS, HATS, LOCK, QUARANTINE as Q, UP, WARD, inWard, sideOf, wardSpot } from './level2.js';
 import { DRESSED, INTERN, damageHotdog, spawnHotdog } from './horde.js';
 
 const shuffle = (list, rand) => {
@@ -46,30 +46,51 @@ export function guests(go, rand) {
   return { want, all: [...want, ...extra] };
 }
 
-// --- Getting in: half of you through each door (director.js STAGE_STEP.lab) ---
-// Which side each of you is on, by where you are; and a door shuts once its half are through it
-export function sortTeams(w, d, dt) {
+// --- Getting in (director.js STAGE_STEP.lab) ---
+// Two front doors, an airlock behind each. They're open once he's finished with
+// you and there's nothing left outside to follow you in; and they shut once
+// everyone's in one or the other and the two sides are even (one apart, if
+// there's an odd number of you). True then: Quarantine starts, in the airlocks.
+export function sortTeams(w, d, dt, { once, say, talking }) {
   const all = [...w.players.values()];
-  const cap = Math.ceil(all.length / 2);
   const count = [0, 0];
   for (const p of all) {
     p.side = inWard(p.m) && p.m.y > UP - 1 ? sideOf(p.m.x) : undefined;
     if (p.side !== undefined) count[p.side]++;
   }
-  const open = [0, 1].map((s) => {
-    const at = all.some((p) => p.side === undefined && Math.abs(p.m.x - DOORS[s]) < 1.4 && p.m.z < FRONT - 0.97); // (never on somebody; but not held open by whoever's waiting in front of it)
-    return d.loose && (count[s] < cap || at);
-  });
-  w.gates.labA = open[0] ? 0 : 1;
-  w.gates.labB = open[1] ? 0 : 1;
-  if (open.some((o, s) => o && !d.wasOpen?.[s])) w.events.push({ k: 'labdoor', x: DOORS[0], y: UP, z: FRONT, open: 1 });
-  d.wasOpen = open;
-  const inside = count[0] + count[1];
-  d.inT = inside ? (d.inT ?? 0) + dt : 0;
-  if (!inside) return false;
+  d.lock = [...count, all.length];
+  if (d.loose) d.looseT = (d.looseT ?? 0) + dt;
+  if (!d.unlocked && d.loose && (!w.horde.alive || d.looseT > LOCK.clear)) {
+    d.unlocked = true;
+    w.events.push({ k: 'labdoor', x: GLASS, y: UP, z: FRONT, open: 1 });
+  }
+  w.gates.labA = w.gates.labB = d.unlocked ? 0 : 1;
+  w.gates.lockIn = 1;
+  if (!d.unlocked) return false;
+  once(w, 'lock1');
+  if (!count[0] && !count[1]) {
+    d.inT = d.oddT = 0;
+    return false;
+  }
   const out = all.filter((p) => p.side === undefined);
-  // (nobody waits for ever: whoever's still outside is brought in; bots, and anyone down, sooner)
-  return !out.length || d.inT > (out.every((p) => p.bot || p.c.down) ? 9 : Q.wait);
+  d.inT = (d.inT ?? 0) + dt;
+  if (out.length) {
+    d.oddT = 0;
+    // (nobody waits for ever: bots, and anyone down, are brought in soon, and then whoever's still outside)
+    if (d.inT > LOCK.late && !talking(w) && out.some((p) => !p.bot && !p.c.down)) once(w, 'lock4');
+    if (d.inT > (out.every((p) => p.bot || p.c.down) ? LOCK.late : LOCK.bring)) for (const p of out) {
+      p.side = count[0] <= count[1] ? 0 : 1;
+      place(p, count[p.side]++);
+    }
+    return false;
+  }
+  if (Math.abs(count[0] - count[1]) <= 1) return true;
+  // all in, and not even: somebody has to swap
+  const was = d.oddT ?? 0;
+  d.oddT = was + dt;
+  if (was <= LOCK.odd && d.oddT > LOCK.odd) say(w, 'lock2');
+  else if (Math.floor((d.oddT - LOCK.odd) / LOCK.again) > Math.floor((was - LOCK.odd) / LOCK.again) && d.oddT > LOCK.odd + 1) say(w, 'lock3');
+  return d.oddT > LOCK.force; // (enterWard evens them up)
 }
 
 // Put someone in their ward, in by the front door
@@ -92,11 +113,10 @@ function sides(w) {
 }
 
 export function enterWard(w, d, restart) {
-  // (two can slip in at once as a door's shutting: a bot changes sides to even it up)
+  // (still not even? A bot changes sides, or if there isn't one, whoever's last)
   const team = (k) => [...w.players.values()].filter((p) => p.side === k);
   for (const k of [0, 1]) while (team(k).length - team(1 - k).length > 1) {
-    const b = team(k).find((p) => p.bot);
-    if (!b) break;
+    const b = team(k).find((p) => p.bot) ?? team(k).pop();
     b.side = 1 - k;
     place(b, team(1 - k).length - 1);
   }
@@ -147,12 +167,16 @@ export function stepWard(w, d, dt, { tell, call, talking }) {
     else fresh.concat([...w.players.values()].filter((p) => !inWard(p.m))).forEach((p, n) => place(p, n));
   } else fresh.forEach((p, n) => place(p, n));
   w.gates.labA = w.gates.labB = 1;
+  w.gates.lockIn = q.calm ? 1 : 0; // (shut in the airlock till he's done)
   w.gates.labOut = q.over ? 0 : 1;
   if (q.over) return;
 
   // Dr Quench, and who he is; then the trick
-  if (d.t > 1 && q.calm) for (const id of ['ward1', 'ward2', 'ward3', 'ward4', 'ward5']) tell(w, id);
-  if (q.calm && d.talking?.id === 'ward5' && w.time >= d.talkTill) loosen(w);
+  if (d.t > 1 && q.calm) for (const id of ['ward1', 'ward2', 'ward3', 'ward4', 'ward5', 'ward7']) tell(w, id);
+  if (q.calm && d.talking?.id === 'ward7') { // (they open as he says so)
+    w.events.push({ k: 'labdoor', x: GLASS, y: UP, z: WARD.z1, open: 1 });
+    loosen(w);
+  }
   if (!q.calm) tell(w, 'ward6');
 
   // a go: three faces each, and a ward full of them
@@ -272,17 +296,25 @@ export function packWard(q) {
 export function wardGoal(w, p, people) {
   const d = w.dir;
   if (d.stage === 'lab') {
-    if (p.side !== undefined) return [DOORS[p.side], UP, -44.5];
-    if (!people.some((o) => o.side !== undefined)) return null; // (you first)
+    if (!d.unlocked || !people.some((o) => o.side !== undefined)) return null; // (you first)
+    // (whichever side's short, once everybody real has picked; and across to it if they've been left odd)
     const count = [0, 0];
-    for (const o of w.players.values()) if (o.side !== undefined) count[o.side]++;
-    const cap = Math.ceil(w.players.size / 2);
-    const s = count[0] < cap && count[0] <= count[1] ? 0 : count[1] < cap ? 1 : 0;
+    for (const o of people) if (o.side !== undefined) count[o.side]++;
+    let mine = 0;
+    for (const o of w.players.values()) {
+      if (!o.bot) continue;
+      const s = count[0] === count[1] ? (o.side ?? 0) : count[0] < count[1] ? 0 : 1;
+      count[s]++;
+      if (o === p) mine = s;
+    }
+    if (p.side === mine) return [DOORS[mine], UP, -43.6];
+    if (p.side !== undefined) return [DOORS[p.side], UP, FRONT + 1.6];
     // (in line with the door first, then through it)
-    return p.m.y < UP - 0.2 || p.m.z > FRONT + 2.4 || Math.abs(p.m.x - DOORS[s]) > 0.5 && p.m.z > FRONT ? [DOORS[s], UP, FRONT + 1.6] : [DOORS[s], UP, -44.5];
+    return p.m.y < UP - 0.2 || p.m.z > FRONT + 2.4 || (Math.abs(p.m.x - DOORS[mine]) > 0.5 && p.m.z > FRONT) ? [DOORS[mine], UP, FRONT + 1.6] : [DOORS[mine], UP, -43.6];
   }
   const q = d.q;
   if (!q) return null;
+  if (q.calm) return [p.m.x, p.m.y, p.m.z]; // (shut in: nowhere to go)
   if (q.over) return p.m.z > WARD.z0 ? [DOORS[p.side], UP, WARD.z0 - 1.6] : [GLASS, UP, WARD.z0 - 3];
   const id = wardPrey(w, p);
   const h = w.horde;

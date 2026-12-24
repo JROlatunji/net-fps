@@ -273,6 +273,7 @@ const pooled = (world, k) => world.hazards.some((z) => z.k === k && !z.plain && 
 const phased = (...list) => (w) => list.includes(w.horde.mass?.ph);
 // Is what a waiting line says still so? (None here: it's a remark, worth
 // saying for 4 s and not after.)
+const odd = (w) => Math.abs((w.dir.lock?.[0] ?? 0) - (w.dir.lock?.[1] ?? 0)) > 1; // (level 2's airlocks: more on one side)
 const upTop = (w) => ![...w.players.values()].some((p) => p.m.y < -1); // (nobody's on the subway stairs)
 const STILL = {
   block1: () => true,
@@ -288,7 +289,7 @@ const STILL = {
   massYellow: (w) => soaked(w, 2) && phased(MASS.CHASE, MASS.HUNGRY)(w),
   massThrow: (w) => pooled(w, 'acid') && !pooled(w, 'mustard'),
   massBack: (w) => Boolean(w.horde.mass?.back),
-  ward2: () => true, ward3: () => true, ward4: () => true, ward5: () => true, ward6: () => true,
+  lock1: (w) => w.dir.stage === 'lab', lock2: odd, lock3: odd, lock4: (w) => (w.dir.lock?.[0] ?? 0) + (w.dir.lock?.[1] ?? 0) < (w.dir.lock?.[2] ?? 0), ward7: () => true, ward2: () => true, ward3: () => true, ward4: () => true, ward5: () => true, ward6: () => true,
   space2: (w) => w.dir.go === undefined, space3: upTop, space4: upTop, space5: upTop, space6: (w) => w.dir.go === undefined, space7: (w) => w.dir.go === undefined,
   massRally: phased(MASS.BRAWL), massEyes: phased(MASS.BRAWL), massTrick: phased(MASS.BRAWL),
   massHungry: phased(MASS.HUNGRY), massLow: () => true, massAlone: () => true,
@@ -473,6 +474,7 @@ function enter(world, stage, { restart = false, quiet = false, room = -1, from =
     clearHorde(world.horde);
     enterWard(world, d, restart);
   }
+  if (stage === 'lab') d.unlocked = false;
   if (stage === 'lab') d.met = false; // (its Interns, once everyone's in: STAGE_STEP.lab)
   if (stage === 'hold') d.timer = 90;
   if (stage === 'boss') {
@@ -834,8 +836,8 @@ const STAGE_STEP = {
     // The Interns leave you alone till he's said his piece (the Groom, Dec 23; horde.js
     // calm), or till somebody hits one (onEvent)
     if (d.talking?.id === 'lab2' && w.time >= d.talkTill) setOff(w);
-    // then the doors open, and each shuts once half of you are through
-    if (sortTeams(w, d, dt)) enter(w, 'ward');
+    // then the two front doors, and an even split (ward.js)
+    if (sortTeams(w, d, dt, { once, say, talking })) enter(w, 'ward');
   },
   // The cake's in orbit: along to the subway, down the stairs and onto the train.
   // It goes once everyone's aboard, or METRO.board s after the first of you is;
@@ -1850,6 +1852,7 @@ export function packDirector(world) {
     leg: d.leg,
     clock: Math.floor(d.clock),
     ...(d.explore ? { explore: true } : {}),
+    ...(d.stage === 'lab' && d.lock ? { lk: d.lock } : {}),
     ...(d.stage === 'ward' && d.q ? { q: packWard(d.q) } : {}),
     t: Math.round(d.t * 10) / 10,
     cp: world.checkpoint,

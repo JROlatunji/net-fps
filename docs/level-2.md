@@ -49,7 +49,9 @@ He talks to you through the **speakerphones** on the walls, so his voice is thin
 | Where | When | What he says |
 |---|---|---|
 | **Arrival** | You step off the train | “Jamal? Is that you? ...You’re wearing a suit. You’re all dressed up. It’s today, isn’t it? The wedding.” |
-| **1. Quarantine** | The doors shut behind you | “I kept checking the post. I thought my invitation had got lost, so I rang them up and asked. But there wasn’t one, was there?” |
+| **The front doors open** | Once you've dealt with the Interns outside | “You’ll have to come in through quarantine. Half of you on each side, like a proper wedding. I had nobody for either side.” |
+| **1. Quarantine** | The front doors shut behind you, both sides even | “There, both sides are full. I kept checking the post, Jamal, but my invitation never came. So I’m having my own wedding.” |
+| | The inner doors open | “Go on in, then. Everybody’s here. I had to make them all myself.” |
 | **2. The chemistry lab** | Both teams walk in | “I’d already bought a suit, Jamal. I’d booked the day off. And then I didn’t have anywhere to go. So I had to plan my own wedding.” |
 | **3. The operating theatre** | The lamps come on | “I did it all by myself. The flowers, the music, who sits next to who. I sent out the invitations and nobody came. So I made some guests.” |
 | **4. The high voltage lab** | Just before the lights go out | “I’ve been practising the first dance. In here, when everyone’s gone home. I count the steps out loud, so it feels like somebody’s with me.” |
@@ -99,7 +101,12 @@ Every room goes the same way:
 
 ### Arrival
 
-You come out of the subway in front of the wrecked building, with the rocket standing behind it. There are two ways in, side by side. **Each door shuts once half of you are through**, so the party's in two teams.
+You come out of the subway in front of the wrecked building, with the rocket standing behind it. There are two ways in, side by side, and **each has an airlock behind it**. The front doors stay open until everyone's inside and the two sides are even. Then they shut behind you, Dr Quench has his say, and the inner doors open into the two wards.
+
+- **A panel over each door** shows how many it needs, as little people. They light up as you go in, and go red if there's one too many.
+- **Not even?** He asks somebody to swap: “No, the sides aren’t even. Somebody has to swap over. Please, I did a seating plan.” Then “It’s still not even. The doors won’t shut till it is. I can wait. I’m used to waiting.”
+- **Somebody still outside?** “There’s still somebody outside. I know what that’s like. Let them come in.”
+- 🔸 **Nobody can hold it up for ever:** anyone still outside is brought in after 30 seconds, and after a minute of uneven sides, somebody's moved over.
 
 - **On screen:** `Get the magnet`
 - **Enemies:** a few Interns wandering about outside, to warm up on
@@ -265,6 +272,7 @@ Then lift-off, Dr Quench's last line, black, and **the scorecard**. 🔸 It coul
 
 ## How it looks
 
+- **Dr Quench is on screens all over the place, crying** (Jamal, Dec 24): the train, the walkway, the front of the lab, the airlocks and the wards. The pictures are cut from the concept art (`images/quench`).
 - **A serious laboratory, wrecked.** Burst tanks, bent cages, live cables, claw marks.
 - **Sad decorations** that one man put up by himself: crooked paper bells, dead flowers in beakers, white ribbon on the operating tables.
 - **Colours mean something:** violet is the magnet, amber is the power supply, acid green is the concoction, blue-white is two people together.

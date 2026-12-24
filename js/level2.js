@@ -7,7 +7,7 @@
 //
 //   the train (z 0..4) on a viaduct over the sea → a landing and a walkway
 //   of steel grating → stairs → the terrace, and the lab's front wall with two
-//   doors → a passage behind each → two wards side by side, glass between
+//   doors → an airlock behind each → two wards side by side, glass between
 //   them → a room at the far end where the two teams meet. The rocket's on its
 //   own rock beyond, out of reach.
 //
@@ -54,15 +54,18 @@ export const wanderers = (players) => Math.min(WANDER.length, 2 + 2 * players);
 export const GLASS = 13.5; // its middle (x): team 0's west of it, team 1's east
 export const sideOf = (x) => (x < GLASS ? 0 : 1);
 export const WARD = { x: [[-0.6, 13.35], [13.65, 27.6]], z0: -79, z1: -46, top: UP + 5.4 };
-export const WARD_GATES = ['labA', 'labB']; // the front doors; 'labOut' are the ways out at the far end
-export const PASSAGE = { w: 2.8 };
+// Each front door has an airlock behind it (the Groom, Dec 24): the front doors shut once you're all in
+// and the two sides are even, and 'lockIn', into the wards, open once Dr Quench has had his say.
+// 'labOut' are the ways out at the far end.
+export const WARD_GATES = ['labA', 'labB'];
+export const PASSAGE = { w: 2.8 }; // the airlocks: from the front doors to WARD.z1
 export const EXIT = 2.2;
 export const MEET = { x0: 8.6, x1: 18.4, z0: -85 };
 export const CAGES = [-52, -62.5, -73]; // (their middles, z) down each outside wall
 export const CAGE = { deep: 2.3, half: 1.7 };
 export const BEDS = [[6.2, -57.6, 2.2, 1.1], [9.6, -67.4, 1.1, 2.2]]; // [m in from the outside wall, z, w, l]
 export const SCREENS = { z: [-54.5, -68.5], w: 6.4, h: 2.5, y: UP + 2.35 }; // on the glass, two for each team
-// inside the ward? (past its own front door)
+// in the airlock, or past it? (clear of its front door)
 export const inWard = (m) => m.z < FRONT - DOOR.deep - 0.75;
 // the nth of team s, in from the front door
 export const wardSpot = (s, n) => ({ x: DOORS[s] + [0, -0.85, 0.85][n % 3], y: UP, z: -44.6 + 1.15 * (Math.floor(n / 3) % 4), yaw: 0 });
@@ -74,7 +77,10 @@ export const EXTRAS = [16, 32];
 // plain ones about for n players in it, how many of those may go for them at once (and s
 // between one setting off and the next), and how fast more come (a second); s before Grace reads one out, and with nobody on the other side to shout; s before a wrong
 // one's back up. Set by how clumsy people do (scripts/test-people.mjs), not bots.
-export const QUARANTINE = { faces: 3, dressed: [5, 7, 7], plain: (n) => Math.min(26, Math.round(5 + 2.2 * n)), at: (n) => Math.round(n < 4 ? n : n * 1.35), gap: (n) => 2.4 / n, rate: (n) => 0.1 + 0.15 * n, call: 15, alone: 4, back: 5, wait: 25 };
+export const QUARANTINE = { faces: 3, dressed: [5, 7, 7], plain: (n) => Math.min(26, Math.round(5 + 2.2 * n)), at: (n) => Math.round(n < 4 ? n : n * 1.35), gap: (n) => 0.7 + 2.5 / n, rate: (n) => 0.1 + 0.15 * n, call: 15, alone: 4, back: 5 };
+// s: how long it's quiet about people still outside, then before they're brought in; about the sides
+// being uneven, and between saying so; and before it stops asking and evens them up itself
+export const LOCK = { late: 9, bring: 30, odd: 3, again: 11, force: 60, clear: 30 };
 
 // Health, in each ward: there again every go
 export const AID = [0, 1].flatMap((s) => [[5, -48.2], [11.4, -61.5], [5.4, -75.6]].map(([x, z]) => ({ x: s ? WARD.x[1][1] - x : WARD.x[0][0] + x, y: UP, z })));
@@ -137,6 +143,12 @@ export function layLab({ box, ground, pit, steps }) {
   wall(LABS.x0, DOORS[0] - half, W.z1, back);
   wall(DOORS[0] + half, DOORS[1] - half, W.z1, back);
   wall(DOORS[1] + half, LABS.x1, W.z1, back);
+  // out of the airlocks, into the wards
+  for (const c of DOORS) {
+    box('lab', c - half, c + half, UP, UP + DOOR.h, W.z1, W.z1 + 0.16, { gate: 'lockIn' });
+    solid(c - half, c + half, UP + DOOR.h, W.top, W.z1, W.z1 + 0.16);
+    solid(c - half, c + half, UP + 3.1, W.top, W.z1 + 0.16, back); // (its ceiling)
+  }
   // the wards: outside walls, the glass, and the wall at the end with a way out of each
   wall(LABS.x0, W.x[0][0], LABS.z0, W.z1);
   wall(W.x[1][1], LABS.x1, LABS.z0, W.z1);
