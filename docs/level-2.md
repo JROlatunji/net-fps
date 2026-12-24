@@ -151,7 +151,7 @@ It only works while somebody's stood there, so one of you is off the fight.
 
 **How it got here.** Shouting who to kill: "almost impossible", then dull. A steriliser: no reason for it. Three rooms in a row: "BORING". Saving one who's still human, and wedding pictures on the X-ray machine: he didn't like either reason. Keep the couples.
 
-**The decorations** are in `js/wedding.js`. Dr Quench made them all himself out of what was in the lab. His favourite picture of the two of them is on the front (**she looks human in it: that she's a zombie is a surprise**, so nothing before the reactor hall may show or say it).
+**The decorations** are in `js/wedding.js`. Dr Quench made them all himself out of what was in the lab. Between the front doors there's one welcome sign, white cloth on a wooden frame with flowers and candles, like the Groom's reference (Dec 25), and no banners on the building. **That the bride's a zombie is a surprise**: nothing before the reactor hall may show or say it.
 
 ### 2. The chemistry lab
 

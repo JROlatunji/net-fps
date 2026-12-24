@@ -34,6 +34,7 @@ export const LABS = { x0: -3, x1: 30, z0: -86, roof: 11.4, tower: { x0: 10.5, x1
 export const HOLE = { x0: 0, x1: 7.6, top: 9.4 }; // where something came out through the wall
 export const DOORS = [11.6, 15.4]; // (their middles)
 export const DOOR = { w: 1.9, h: 2.5, deep: 1.3 };
+export const WELCOME = { w: 1.42, h: 2.6, z: -35.7 }; // the sign stood between the two doors: how wide, how high, where
 export const PHONE = { x: 17.6, y: UP + 1.6 }; // the speakerphone
 export const WINDOW = { x0: 13, x1: 20, y0: 13, y1: 16.2 }; // Dr Quench's
 export const ROCKET = { x: -30, y: 0.5, z: -100 };
@@ -168,6 +169,9 @@ export function layLab({ box, ground, pit, steps }) {
   }
   solid(x, LABS.x1, UP - 0.5, TOP, FRONT - DOOR.deep, FRONT);
   for (const [rx, rz, w, h, d] of RUBBLE) solid(rx - w / 2, rx + w / 2, UP, UP + h, rz - d / 2, rz + d / 2);
+
+  const mid = (DOORS[0] + DOORS[1]) / 2;
+  solid(mid - WELCOME.w / 2 - 0.12, mid + WELCOME.w / 2 + 0.12, UP, UP + WELCOME.h, WELCOME.z - 0.06, WELCOME.z + 0.06);
 
   // inside: a floor and a roof all through, and solid wherever there's no room
   const W = WARD;

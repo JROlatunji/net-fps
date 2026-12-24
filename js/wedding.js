@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { picture } from './lab.js';
 import { merge } from './scenery.js';
-import { CAR, DOOR, DOORS, FRONT, GLASS, HALL, HOLE, MEET, PASSAGE, STAIRS, TABLE, TABLES, UP, WARD, inFrom } from './level2.js';
+import { CAR, DOOR, DOORS, FRONT, GLASS, HALL, HOLE, MEET, PASSAGE, STAIRS, TABLE, TABLES, UP, WARD, WELCOME, inFrom } from './level2.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 let seed = 11;
@@ -37,6 +37,15 @@ function sheet(w, h, draw) {
   };
   redraw();
   return { map, redraw };
+}
+// Something printed, not painted: smooth from a long way off
+function canvasSign(w, h, draw) {
+  const map = picture(w, h, (g) => draw(g, w, h));
+  map.generateMipmaps = true;
+  map.minFilter = THREE.LinearMipmapLinearFilter;
+  map.magFilter = THREE.LinearFilter;
+  map.anisotropy = 8;
+  return map;
 }
 // Big brush letters, a bit up and down, running where he put too much on
 function brush(g, text, x, y, size, wide, color = PAINT) {
@@ -154,31 +163,78 @@ export function decorate(lab) {
   bunting(V(CAR.x0 + 0.4, 2.62, 2.1), V(CAR.x1 - 0.4, 2.62, 2.1), 26, 0.12, 0.2, true);
 
   // --- the front ----------------------------------------------------------------------------
-  // It's all built round the picture of the happy couple, big and right over the two doors, where you're
-  // headed and can't miss it (the Groom: "somewhere we can see easily").
-  // (It's his own picture. It's how Dr Quench sees her: that she's a zombie is a SURPRISE, for the reactor
+  // One welcome sign, stood on the ground between the two doors, like the Groom's picture of a real one (Dec 25): a
+  // length of white cloth on a wooden frame, a basket of white flowers one side, candles and a lantern the other.
+  // Nothing hung on the wall but whose side's whose. (That the bride's a zombie is a SURPRISE, for the reactor
   // hall, so nothing before then may show or say it)
   const M = (DOORS[0] + DOORS[1]) / 2;
-  const B = { x: M, y: 10.4, w: 9.3, h: 5.23 };
-  const img = new Image();
-  const couple = sheet(256, 144, (g) => img.complete && img.width && g.drawImage(img, 0, 0, 256, 144));
-  img.onload = couple.redraw;
-  img.src = 'images/wedding/couple.png';
-  cloth(couple, B.w, B.h, B.x, B.y, F + 0.3).material.emissive.set(0x9a948e); // (bright enough to make out from the walkway)
-  // hung off a pole, with a swag of cloth and a bow at each end
-  lab.bar(V(B.x - B.w / 2 - 0.4, B.y + B.h / 2 + 0.05, F + 0.34), V(B.x + B.w / 2 + 0.4, B.y + B.h / 2 + 0.05, F + 0.34), 0.07, '#7a6a4a');
-  for (const e of [-1, 1]) {
-    bow(B.x + e * (B.w / 2 + 0.1), B.y + B.h / 2 - 0.1, F + 0.42, 0.95);
-    for (let k = 0; k < 3; k++) lab.bar(V(B.x + e * (B.w / 2 + 0.1 + k * 0.13), B.y + B.h / 2 - 0.2, F + 0.36), V(B.x + e * (B.w / 2 + 0.25 + k * 0.2), B.y - 1.2 - k * 0.4, F + 0.34), 0.06, '#e8e0d2');
+  const { w: sw, h: sh, z: sz } = WELCOME;
+  const said = canvasSign(384, Math.round((384 * sh) / sw), (g, W, H) => {
+    g.fillStyle = '#f7f5f0';
+    g.fillRect(0, 0, W, H);
+    g.fillStyle = 'rgba(120,112,100,0.10)';
+    for (const [x, w] of [[40, 16], [118, 9], [205, 22], [300, 12], [352, 8]]) g.fillRect(x, 0, w, H); // (how it hangs)
+    const line = (text, y, font, gap, color = '#0c0a09') => {
+      g.font = font;
+      g.fillStyle = color;
+      g.textAlign = 'left';
+      const wide = [...text].reduce((a, c) => a + g.measureText(c).width + gap, -gap);
+      let x = W / 2 - wide / 2;
+      for (const c of text) {
+        g.fillText(c, x, y);
+        x += g.measureText(c).width + gap;
+      }
+    };
+    const serif = 'Georgia, "Times New Roman", "Noto Serif", serif';
+    line('WELCOME TO', H * 0.16, `900 31px Arial, sans-serif`, 3);
+    line('THE WEDDING OF', H * 0.215, `900 31px Arial, sans-serif`, 3);
+    line('DR QUENCH', H * 0.4, `700 61px ${serif}`, 1);
+    g.textAlign = 'center';
+    g.font = `italic 700 62px "Snell Roundhand", "Dancing Script", "Segoe Script", ${serif}`;
+    g.fillText('and', W / 2, H * 0.49);
+    g.fillRect(W / 2 - 128, H * 0.472, 62, 3);
+    g.fillRect(W / 2 + 66, H * 0.472, 62, 3);
+    line('HIS BRIDE', H * 0.59, `700 61px ${serif}`, 1);
+    line('PAIHAU-ROBINSON', H * 0.79, `900 27px Arial, sans-serif`, 1.5);
+    line('RESEARCH INSTITUTE', H * 0.84, `900 27px Arial, sans-serif`, 1.5);
+  });
+  // (it hangs a bit: in at the middle, and out at the bottom)
+  const hang = new THREE.PlaneGeometry(sw, sh, 8, 12);
+  for (let k = 0, p = hang.attributes.position; k < p.count; k++) p.setZ(k, 0.035 * Math.sin(p.getX(k) * 7) * (0.5 - p.getY(k) / sh) + 0.05 * (0.5 - p.getY(k) / sh) ** 2);
+  hang.computeVertexNormals();
+  lab.add(hang, new THREE.MeshLambertMaterial({ map: said, emissive: 0xc8c4bc, emissiveMap: said, side: THREE.DoubleSide }), M, UP + 0.12 + sh / 2, sz);
+  const oak = '#7a5434';
+  for (const e of [-1, 1]) lab.bar(V(M + e * (sw / 2 + 0.09), UP, sz), V(M + e * (sw / 2 + 0.09), UP + sh + 0.18, sz), 0.035, oak);
+  lab.bar(V(M - sw / 2 - 0.2, UP + sh + 0.13, sz), V(M + sw / 2 + 0.2, UP + sh + 0.13, sz), 0.035, oak);
+  for (const e of [-1, 1]) lab.bar(V(M + e * (sw / 2 + 0.09), UP + 1.5, sz), V(M + e * (sw / 2 + 0.09), UP, sz - 0.6), 0.025, oak); // (propped up from behind)
+  // white flowers, a big loose bunch of them
+  const bunch = (x, y, z, r, n) => {
+    for (let k = 0; k < n; k++) {
+      const a = rnd() * 6.28;
+      const d = r * Math.sqrt(rnd());
+      const p = V(x + Math.cos(a) * d, y + 0.08 + rnd() * r * 1.1 * (1.15 - d / r), z + Math.sin(a) * d * 0.8);
+      if (k % 3 === 2) lab.paint(new THREE.ConeGeometry(0.05, 0.26, 4).rotateZ((rnd() - 0.5) * 1.6).rotateX((rnd() - 0.5) * 1.6).translate(p.x, p.y + 0.04, p.z), ['#4a6a3c', '#5d7d48', '#3d5834'][k % 9 / 3 | 0]);
+      else lab.paint(new THREE.IcosahedronGeometry(0.055 + rnd() * 0.06, 0).rotateX(rnd() * 3).translate(p.x, p.y, p.z), ['#ffffff', '#f6f2e6', '#fbeee6', '#efe9da'][k % 4]);
+    }
+  };
+  const left = M - sw / 2 - 0.32;
+  lab.paint(new THREE.CylinderGeometry(0.27, 0.22, 0.44, 10).translate(left, UP + 0.22, sz + 0.3), '#8a5e38');
+  for (const y of [0.1, 0.22, 0.34]) lab.paint(new THREE.CylinderGeometry(0.283, 0.275, 0.03, 10).translate(left, UP + y, sz + 0.3), '#6a4528');
+  bunch(left, UP + 0.42, sz + 0.3, 0.42, 58);
+  const right = M + sw / 2 + 0.2;
+  lab.paint(new THREE.CylinderGeometry(0.15, 0.13, 0.32, 8).translate(right + 0.2, UP + 0.16, sz + 0.12), '#c8d4cc');
+  bunch(right + 0.2, UP + 0.3, sz + 0.12, 0.32, 38);
+  for (const [x, z, h, r] of [[-0.36, 0.42, 0.42, 0.075], [-0.16, 0.5, 0.26, 0.085], [-0.5, 0.56, 0.2, 0.085], [0.02, 0.62, 0.15, 0.08]]) {
+    lab.paint(new THREE.CylinderGeometry(r, r, h, 9).translate(right + x, UP + h / 2, sz + z), '#f4efe2');
+    lab.paint(new THREE.ConeGeometry(0.028, 0.12, 5).translate(right + x, UP + h + 0.08, sz + z), '#ffd070', false);
   }
-  // what he's got to say, over the hole in the wall: straight ahead of you as you come up the walkway
-  cloth(sheet(384, 76, (g) => {
-    brush(g, 'DR QUENCH IS', 192, 36, 34, 250);
-    brush(g, 'GETTING MARRIED!', 192, 70, 34, 340);
-    heart(g, 34, 26, 13, '#d9536f');
-    heart(g, 352, 24, 13, '#d9536f');
-  }), 9.2, 1.82, 3.7, 10.25, F + 0.36, 0, -0.02).material.emissive.set(0xa89c92);
-  // bulbs on a wire: along the top, down both sides of the picture, and out over the terrace to posts on its rail
+  // the lantern: four posts, a lid, and a candle in it
+  const [lx, lz] = [right + 0.22, sz + 0.5];
+  for (const a of [-0.13, 0.13]) for (const b of [-0.13, 0.13]) lab.block(lx + a - 0.018, lx + a + 0.018, UP, UP + 0.4, lz + b - 0.018, lz + b + 0.018, '#8a5a34');
+  for (const y of [0, 0.4]) lab.block(lx - 0.16, lx + 0.16, UP + y, UP + y + 0.03, lz - 0.16, lz + 0.16, '#8a5a34');
+  lab.paint(new THREE.CylinderGeometry(0.06, 0.06, 0.18, 8).translate(lx, UP + 0.12, lz), '#f4efe2');
+  lab.paint(new THREE.ConeGeometry(0.026, 0.11, 5).translate(lx, UP + 0.27, lz), '#ffd070', false);
+  // bulbs on a wire: along the top, and out over the terrace to posts on its rail
   const bulbs = (a, b, n, sag) => {
     const at = (t) => a.clone().lerp(b, t).add(V(0, -sag * Math.sin(t * Math.PI), 0));
     for (let k = 0; k < n; k++) {
@@ -187,14 +243,14 @@ export function decorate(lab) {
       lab.paint(new THREE.IcosahedronGeometry(0.1, 0).translate(p.x, p.y - 0.1, p.z), rnd() < 0.14 ? '#4a4436' : '#ffdc92', false);
     }
   };
-  const posts = [3.6, 17.8, 24.6]; // (none between you and the picture, coming up the walkway)
+  const posts = [3.6, 17.8, 24.6]; // (none between you and the sign, coming up the walkway)
   for (const x of posts) {
     lab.bar(V(x, UP, -30.25), V(x, UP + 3.7, -30.25), 0.05, '#4d3a30');
     bow(x, UP + 1.5, -30.16, 0.42);
   }
   bulbs(V(posts[0], UP + 3.6, -30.25), V(HOLE.x0 - 1.2, UP + 5.6, F + 0.2), 9, 0.7);
   bulbs(V(posts[0], UP + 3.6, -30.25), V(HOLE.x1 + 0.4, UP + 4.6, F + 0.2), 9, 0.6);
-  bulbs(V(posts[1], UP + 3.6, -30.25), V(B.x + B.w / 2 + 0.7, UP + 4.6, F + 0.2), 9, 0.6);
+  bulbs(V(posts[1], UP + 3.6, -30.25), V(18.8, UP + 4.6, F + 0.2), 9, 0.6);
   bulbs(V(posts[2], UP + 3.6, -30.25), V(26.5, UP + 5.8, F + 0.2), 9, 0.7);
   bulbs(V(HOLE.x1 + 3, 18.7, F + 0.25), V(25.6, 18.7, F + 0.25), 22, 0.25);
   // a runner from the top of the steps, and across to both doors
@@ -238,9 +294,9 @@ export function decorate(lab) {
     } else lab.paint(new THREE.IcosahedronGeometry(0.25 + rnd() * 0.09, 1).scale(0.92, 1.12, 0.92).translate(x + (rnd() - 0.5) * 0.12, y, z), col);
   }
   petals(9.8, 17.2, F + 0.2, F + 5, UP + 0.04, 70);
-  for (const x of [9.6, 10.0, 13.2, 13.5, 13.8]) flowers(x, UP, F + 0.75);
+  for (const x of [9.6, 10.0]) flowers(x, UP, F + 0.75);
   for (const z of [-30.8, -32.2]) for (const x of [5.6, 7.9]) flowers(x, UP, z);
-  // paper hearts, up the wall either side of the picture
+  // paper hearts, up the wall
   for (const [x, y, k] of [[19.6, 11.4, 0], [20.9, 12.3, 1], [22.2, 11.7, 2], [23.6, 12.5, 3], [25, 11.8, 0], [21.4, 7.9, 3], [26.6, 8.6, 1], [-1.6, 8.4, 0], [-0.8, 6.9, 3]]) lab.paint(both(new THREE.ShapeGeometry(heartShape(0.42)).rotateZ((rnd() - 0.5) * 0.5)).translate(x, y, F + 0.09), PINKS[k]);
 
   // --- the airlocks ----------------------------------------------------------------------------
