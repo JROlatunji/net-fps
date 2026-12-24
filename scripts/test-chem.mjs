@@ -4,9 +4,11 @@ import { addPlayer, createWorld, localSession, tickWorld, worldEntities } from '
 import { BotTeam } from '../js/bot.js';
 import { CHEM, CHEM_CP, LAB, UP } from '../js/level2.js';
 import { mayCatch, switches } from '../js/chem.js';
-import { BREAKER, damageHotdog, spawnHotdog } from '../js/horde.js';
+import { BREAKER, DRUNK, damageHotdog, spawnHotdog } from '../js/horde.js';
 
 const T = 1 / 30;
+// (how many there are, not counting the drunk ones)
+const sober = (w) => [...w.horde.kind].filter((k, i) => i < w.horde.used && w.horde.on[i] && k !== DRUNK).length;
 const ticks = (w, s, each) => {
   for (let k = 0; k < s / T; k++) {
     tickWorld(w, T);
@@ -69,11 +71,11 @@ if (!only || only === 'rules') {
     // it starts with nobody in there but you. Three at their switches won't do it: it takes everybody, at once
     const { w, c, ps } = go();
     ticks(w, 25);
-    assert(w.horde.alive === 0 && c.act === 'mix', 'nobody comes till you’ve got one');
+    assert(sober(w) === 0 && c.act === 'mix', 'nobody comes till you’ve got one');
     assert(!mix(w, c, ps, 3) && c.mix === 0, 'three of the four');
     assert(mix(w, c, ps) && c.act === 'ready', 'all four');
     ticks(w, 6);
-    assert.equal(w.horde.alive, 0, 'still nobody');
+    assert.equal(sober(w), 0, 'still nobody');
     // the first run's a practice: nobody, however long you carry it; but it hurts as much as it ever does
     ps[0].c.hp = 140;
     Object.assign(ps[0].m, { x: CHEM.stand.x, z: CHEM.stand.z + 1.2 });
@@ -81,7 +83,7 @@ if (!only || only === 'rules') {
     assert(ticks(w, 1, () => c.act === 'held'));
     ps[0].c.useHeld = false;
     assert(ticks(w, 9, () => c.act === 'mix') && w.log.some((e) => e.k === 'hurt' && e.p === ps[0].id && e.dmg === CHEM.blast.dmg));
-    assert(ticks(w, 20) === false && w.horde.alive === 0);
+    assert(ticks(w, 20) === false && sober(w) === 0);
     // and then every one's worse than the last
     const worst = [1, 2, 3].map((k) => {
       Object.assign(c, { poured: k, act: 'ready', t: 0, at: [CHEM.stand.x, UP, CHEM.stand.z] });
@@ -96,6 +98,40 @@ if (!only || only === 'rules') {
     assert(ticks(w, 12, () => w.dir.c !== c) && w.dir.c.poured === 1 && w.dir.stage === 'chem', 'back at the second');
     assert(worst[0] > 4 && worst[1] > worst[0] + 3 && worst[2] > worst[1] + 3);
     assert(w.dir.told.has('chem1') && w.dir.told.has('chem2'));
+  }
+  {
+    // the drunk ones: in the bar before you are, no trouble to anybody, sick on each other, and only there the first time
+    const w = party(4);
+    const c = w.dir.c;
+    const ps = [...w.players.values()];
+    const h = w.horde;
+    const sots = () => [...h.kind].map((k, i) => (i < h.used && h.on[i] && k === DRUNK ? i : -1)).filter((i) => i >= 0);
+    assert(sots().length >= 8 && sots().length === h.alive, 'they’re in already');
+    const was = sots().map((i) => [h.x[i], h.z[i]]);
+    // (stood right in the middle of them, for a good while)
+    ticks(w, 40, () => (ps.forEach((p, n) => Object.assign(p.m, { x: h.x[sots()[n]] + 0.7, z: h.z[sots()[n]] })), false));
+    assert(!w.log.some((e) => e.k === 'hurt') && ps.every((p) => p.c.hp === p.c.maxHp), 'not one of them touches you');
+    // (two ticks in the same instant, on a host that stuttered: nobody's lost)
+    ticks(w, 3, () => (tickWorld(w, 0), false));
+    assert(sots().every((i) => Number.isFinite(h.x[i]) && Number.isFinite(h.z[i])), 'nobody’s somewhere that isn’t anywhere');
+    assert(sots().some((i, n) => Math.hypot(h.x[i] - was[n][0], h.z[i] - was[n][1]) > 0.8), 'they wander');
+    const sick = w.log.filter((e) => e.k === 'drunksick');
+    console.log(`  drunk: ${sots().length} of them, sick ${sick.length} times in 40 s, ${sick.filter((e) => e.to).length} on somebody`);
+    assert(sick.length > 5 && sick.some((e) => e.to), 'and they’re sick, on each other');
+    const one = sots()[0];
+    damageHotdog(h, one, 9999, 0, 0, 1, 1, w.events, ps[0].id, 'light', w.time);
+    assert(!h.on[one], 'you can kill them');
+    // once you've poured one, that's them done; and they're not there if you start again after it
+    mix(w, c, ps);
+    c.act = 'held', c.by = ps[0].id, c.t = 9, c.fuse = 5, c.free = true;
+    Object.assign(ps[0].m, { x: CHEM.door, y: UP, z: CHEM.z0 + 1.5 });
+    ps[0].c.useHeld = true;
+    ticks(w, 0.2);
+    ps[0].c.useHeld = false;
+    assert(c.poured === 1 && !sots().length, 'out cold');
+    w.dir.practised = true;
+    ps.forEach((p) => w.hurt(p, 1e5, 0, 0, true));
+    assert(ticks(w, 12, () => w.dir.c !== c) && !sots().length, 'and gone');
   }
   {
     // across, and once each

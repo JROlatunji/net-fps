@@ -23,7 +23,7 @@ import { sideOf } from './level2.js';
 import { wardGoal } from './ward.js';
 import { chemInput, chemJob } from './chem.js';
 import { brideJob } from './bride.js';
-import { BOSS, CLIMBING, FRANKEN, MASS, CLUNG, PACKED, POISONED, SHIELD, STAGGERED, WINDING } from './horde.js';
+import { DRUNK, BOSS, CLIMBING, FRANKEN, MASS, CLUNG, PACKED, POISONED, SHIELD, STAGGERED, WINDING } from './horde.js';
 import { BOTTLES, CORNERS, PICKUPS, cartSteer } from './level1.js';
 import { nextStep } from './nav.js';
 import { clearLine } from './geo.js';
@@ -610,6 +610,12 @@ export class BotTeam {
       }
       let job = null;
       if (d.st === 'chem' || d.st === 'bride') {
+        // (the drunk ones aren't doing any harm)
+        if (d.st === 'chem') {
+          const all = dogs;
+          dogs = [];
+          for (let n = 0; n < all.length; n += PACKED) if (all[n + 1] !== DRUNK) for (let k = 0; k < PACKED; k++) dogs.push(all[n + k]);
+        }
         job = d.st === 'bride' ? brideJob(world, p) : chemJob(world, p);
         dd = { ...d, goal: job?.at ?? d.goal };
         b.brain.lead = null;
@@ -617,7 +623,7 @@ export class BotTeam {
         if (job && job.job !== 'fight') {
           const near = job.job === 'carry' || job.job === 'take' ? 0 : 1.9;
           dogs = [];
-          for (let n = 0; n < horde.length; n += PACKED) if (Math.hypot(horde[n + 2] / 100 - p.m.x, horde[n + 3] / 100 - p.m.z) < near) for (let k = 0; k < PACKED; k++) dogs.push(horde[n + k]);
+          for (let n = 0; n < horde.length; n += PACKED) if (horde[n + 1] !== DRUNK && Math.hypot(horde[n + 2] / 100 - p.m.x, horde[n + 3] / 100 - p.m.z) < near) for (let k = 0; k < PACKED; k++) dogs.push(horde[n + k]);
         }
         if (job?.job === 'carry' || job?.job === 'catch') mates = [];
       }

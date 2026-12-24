@@ -227,6 +227,7 @@ export const CHEM = {
   breaker: { r: 3.4, dmg: 50, first: 3, every: (k) => (k < 3 ? 14 : 8), most: (n, k) => (k < 2 ? 0 : k < 3 || n < 4 ? 1 : n < 7 ? 2 : 3) }, // the Breakthrough
   // Four runs of it (the Groom, Dec 25): the first's a practice, with nobody after you; then some; then more; and the last's the worst.
   // By how many you've poured: most: how many rats at a time, for n of you; slots: how many go for one of you at once
+  drunks: (n) => Math.min(16, 9 + n), // (and who's in there already, that first time: drunk.js. They're no trouble)
   need: 4, // (it hurts just as much in the practice: his)
   runs: [null, { most: (n) => 1 + 2.2 * n, slots: 2, every: 1.6 }, { most: (n) => 3 + 4 * n, slots: 3, every: 1.4 }, { most: (n) => 5 + 6 * n, slots: 4, every: 1.1 }],
   spawn: (n) => Math.max(0.2, 2 / n), aidEvery: 25,

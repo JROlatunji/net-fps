@@ -474,28 +474,52 @@
   ""
  ],
  "chem1": [
-  "I’ve barred the door! Nobody leaves a wedding before the toast, and everybody’s having some.",
+  "Welcome to the bar! Nobody’s going in there without a drink first.",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
  "chem2": [
-  "It’s a chemistry lab! We can melt those bars, if we all work together!",
+  "Those aren’t drinks! There’s a skull on that one!",
   "af_heart",
   1.12,
   ""
  ],
  "chem3": [
-  "Ooh, you’re making the toast! The bride’s side pass it to the groom’s, and they pass it back. And nobody has it twice!",
+  "It’s all I had in! The rats didn’t complain.",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
+ "chem3b": [
+  "Don’t drink anything.",
+  "am_michael",
+  1.0,
+  ""
+ ],
  "chem4": [
-  "Everybody get to a switch, and hold them all down at once!",
+  "Look, it’s gone right through that trolley! Mix one up, and we’ll melt our way out!",
   "af_heart",
   1.12,
   ""
+ ],
+ "chem4b": [
+  "Everybody take a tap, and pull together! I can’t bear to see anybody drinking alone.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "sick1": [
+  "Did that one just throw up on the other one?!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "sick2": [
+  "They’re having a lovely time! They’ve been in since breakfast.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
  "chem5": [
   "Why has it got a face?!",
@@ -504,61 +528,73 @@
   ""
  ],
  "chem6": [
-  "It’s not meant to.",
-  "am_michael",
-  1.0,
-  ""
+  "Oh, that’s just one of the regulars.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
  "chem7": [
-  "Well, it’s going to blow! Throw it across to the other side, quick, and don’t touch it twice!",
+  "Get one in for the other side, and they’ll get yours! It’s one each, though. Tom had two.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "chem8": [
+  "It’s going to blow! Throw it over to the other side, quick!",
   "af_heart",
   1.12,
   ""
  ],
  "mut1": [
-  "What’s it done to your face?! Don’t touch that stuff again! Somebody else, over there, catch!",
+  "You’ve gone green! That’s you done, don’t touch it again!",
   "af_heart",
   1.12,
   ""
  ],
  "boomSide": [
-  "That was the same side! It has to go from one side to the other!",
-  "af_heart",
-  1.12,
-  ""
+  "You don’t get your own side a drink! It’s for the other side!",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
  "boomTwice": [
-  "They’d already had it! Look who’s gone green before you throw it!",
-  "af_heart",
-  1.12,
-  ""
+  "I said one each! Look who’s gone green before you pass it!",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
  "boomLong": [
-  "You hung on to it too long! Throw it sooner!",
+  "You can’t stand there nursing it! Throw it sooner!",
   "af_heart",
   1.12,
   ""
  ],
  "boomBurst": [
-  "He went off right next to it! Keep him away from whoever’s carrying it!",
+  "He burst right on top of it! Keep him away from whoever’s carrying it!",
   "af_heart",
   1.12,
   ""
  ],
  "break1": [
-  "There are people in him! Stop him before he gets to whoever’s carrying it, and then stand back!",
+  "There are people in him! Don’t let him near whoever’s carrying it!",
   "af_heart",
   1.12,
   ""
  ],
+ "break2": [
+  "That’s only Tom! He never drinks alone now.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
  "cured1": [
-  "You’ve all gone back to normal! Anybody can carry the next one.",
+  "It’s worn off! You can all touch it again.",
   "af_heart",
   1.12,
   ""
  ],
  "pour1": [
-  "That was for the toast! I’ll send some of the guests in to help you drink it.",
+  "You’ve spilt it! Never mind, the next one’s on the house.",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
@@ -570,7 +606,7 @@
   ""
  ],
  "rat2": [
-  "They were the control group. They’re all very close now.",
+  "They were my first customers. They’re very close now.",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
@@ -582,31 +618,31 @@
   ""
  ],
  "pour2": [
-  "You’re supposed to drink it! It took me ages to get the face right.",
+  "Is it too strong? You can tell me.",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
  "pour2b": [
-  "The bars are melting! Make another one!",
+  "It’s working! Two more to melt, so back to the taps!",
   "af_heart",
   1.12,
   ""
  ],
  "pour3": [
-  "I tied those bows myself! What’s the matter with you all?",
+  "I’ve been practising that one all week!",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
  "pour3b": [
-  "One bar left! Everybody back to the switches!",
+  "Only one left! Everybody back to the taps!",
   "af_heart",
   1.12,
   ""
  ],
  "melt1": [
-  "You can’t go yet! Nobody’s made a speech!",
+  "But you haven’t touched your drinks! Not one of you!",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"

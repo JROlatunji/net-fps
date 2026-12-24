@@ -23,8 +23,9 @@
 import { CHEM, DZ, MEET, UP, WARD, byGlass } from './level2.js';
 import { rayWall, solidAt } from './geo.js';
 import { pathDist } from './nav.js';
-import { BREAKER, RAT, WINDING, damageHotdog, removeHotdog, spawnHotdog } from './horde.js';
+import { BREAKER, DRUNK, RAT, WINDING, damageHotdog, removeHotdog, spawnHotdog } from './horde.js';
 import { sides } from './ward.js';
+import { pourOne } from './drunk.js';
 
 const up = (p) => !p.c.down;
 // Where it's made and what it's for, in this room (c.room: bride.js has its own). goal: where p is taking it; finish: what they can throw it
@@ -44,6 +45,20 @@ export function enterChem(w, d) {
   sides(w);
   for (const p of w.players.values()) (p.mut = false), (p.c.vial = 0);
   d.c = { act: 'mix', mix: 0, on: [], t: 0, fuse: 0, by: null, to: null, k: 0, long: 1, at: null, poured, made: poured > 0, need: CHEM.need, next: 3, aid: {}, was: {}, holdT: {} };
+  if (!poured) regulars(w);
+}
+
+// Who's in the bar already, the first time only: along the front of it, and round the other tables. They pass out once you've poured one
+function regulars(w) {
+  const [bar, ...rest] = CHEM.benches;
+  const off = CHEM.bench.deep / 2 + 0.85;
+  const at = (x, z, s) => [x, z + s * off, s > 0 ? 0 : Math.PI]; // (facing it)
+  const spots = [
+    ...[5.2, 6.4, 9.1, 18.4, 19.7, 22.3].map((x) => at(x, bar[2], 1)), ...[7.6, 16.8].map((x) => at(x, bar[2], -1)),
+    ...rest.flatMap(([a, b, z], n) => [at(a + 2 + n, z, n % 2 ? 1 : -1), at((a + b) / 2 + 1, z, n % 2 ? -1 : 1), at((a + b) / 2 + 2.2, z, n % 2 ? -1 : 1)]),
+  ];
+  // (the ones you can see first, first)
+  for (const [x, z, yaw] of spots.slice(0, CHEM.drunks(w.players.size))) if (!solidAt(x, UP + 0.5, z)) pourOne(w.horde, x, UP, z, yaw, w.rand);
 }
 
 // Who may it go to, from `by`? The other side, and nobody who's had it
@@ -175,7 +190,9 @@ export function stepChem(w, d, dt, { tell, call, talking }) {
     return;
   }
   // (he's barred the door; and once there's one made, it's got a face)
-  for (const id of c.made ? ['chem5', 'chem6', 'chem7'] : ['chem1', 'chem2', 'chem3', 'chem4']) if (d.t > 1) tell(w, id);
+  // (somebody's just been sick on somebody, and you were near enough to see it)
+  if (!c.poured && w.log.some((e) => e.k === 'drunksick' && e.to && all.some((p) => Math.hypot(p.m.x - e.x, p.m.z - e.z) < 12)) && !d.lines.length && !talking(w) && (c.made || d.told.has('chem4b'))) tell(w, 'sick1'), tell(w, 'sick2');
+  for (const id of c.made ? ['chem5', 'chem6', 'chem7', 'chem8'] : ['chem1', 'chem2', 'chem3', 'chem3b', 'chem4', 'chem4b']) if (d.t > 1) tell(w, id);
   aid(w, c, dt);
   horde(w, d, c, dt);
   if (c.poured && w.horde.alive > 2) tell(w, 'rat1'), tell(w, 'rat2');
@@ -206,6 +223,7 @@ export function stepChem(w, d, dt, { tell, call, talking }) {
   }
   stepFlask(w, d, c, dt, { call, next: () => next(w, c, (o, id) => d.lines.push({ id, at: w.time, stage: d.stage })), poured: (holder) => {
       c.poured++;
+      if (c.poured === 1) for (let i = 0; i < w.horde.used; i++) if (w.horde.on[i] && w.horde.kind[i] === DRUNK) damageHotdog(w.horde, i, 1e6, w.horde.x[i], w.horde.z[i] + 1, 0, 0, w.events, null, 'door', w.time); // (out cold)
       d.practised = true;
       holder.mut = true;
       w.events.push({ k: 'poured', x: CHEM.door, y: UP + 1.4, z: CHEM.z0 + 0.4, n: c.poured, of: c.need });
@@ -218,7 +236,7 @@ export function stepChem(w, d, dt, { tell, call, talking }) {
         for (let i = 0; i < h.used; i++) if (h.on[i]) damageHotdog(h, i, 1e6, h.x[i], h.z[i] + 1, 0, 0, w.events, null, 'door', w.time);
         w.events.push({ k: 'melted', x: CHEM.door, y: UP + 1.4, z: CHEM.z0 });
         d.lines = d.lines.filter((l) => !l.id.startsWith('chem')); // (too late to explain it now)
-        for (const id of ['chem1', 'chem2', 'chem3', 'chem4', 'chem5', 'chem6', 'chem7']) d.told.add(id);
+        for (const id of ['chem1', 'chem2', 'chem3', 'chem3b', 'chem4', 'chem4b', 'chem5', 'chem6', 'chem7', 'chem8']) d.told.add(id);
         call(w, 'melt1');
         return void d.lines.push({ id: 'melt2', at: w.time, stage: d.stage });
       }
@@ -347,7 +365,10 @@ function breakers(w, c, dt, call) {
   if (i < 0) return;
   c.nextB = B.every(c.poured);
   w.events.push({ k: 'breaker', x, y: UP, z });
-  if (!w.dir.told.has('break1')) w.dir.told.add('break1'), call(w, 'break1');
+  if (!w.dir.told.has('break1')) {
+    w.dir.told.add('break1'), call(w, 'break1');
+    w.dir.lines.push({ id: 'break2', at: w.time, stage: w.dir.stage });
+  }
 }
 
 // For everyone's screens. h: who's got it; f: s left; at: where it is
@@ -450,7 +471,7 @@ export function chemJob(w, p) {
   const h = w.horde;
   let foe = null;
   for (let i = 0; i < h.used; i++) {
-    if (!h.on[i]) continue;
+    if (!h.on[i] || h.kind[i] === DRUNK) continue; // (they're no bother: left for you)
     const m = Math.hypot(h.x[i] - p.m.x, h.z[i] - p.m.z);
     if (!foe || m < foe[3]) foe = [h.x[i], h.y[i], h.z[i], m];
   }

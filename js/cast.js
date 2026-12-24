@@ -204,7 +204,66 @@ function doubled(p, t, w) {
   for (const side of ['L', 'R']) p.curl(`Whip.${side}`, (0.32 + 0.12 * h) * w);
 }
 
+// An Intern that's had a few (drunk.js). a: how far through the sway; p: poser
+const loll = (p, a, k) => {
+  p.turn('Spine', 0.1 * k + 0.1 * k * Math.sin(2 * a), 0.2 * k * Math.sin(a), 0.3 * k * Math.sin(a));
+  p.turn('Chest', 0.08 * k, 0.12 * Math.sin(a + 0.8), -0.12 * k * Math.sin(a - 0.5));
+  p.turn('Head', 0.3 * k + 0.22 * Math.sin(2 * a + 1), 0.25 * Math.sin(a + 0.4), 0.5 * k * Math.sin(a - 0.9));
+};
 const MADE = {
+  intern: {
+    // propped up, more or less: round and round it goes, and every so often it nearly doesn't come back
+    Sway: {
+      from: 'Idle',
+      len: 5,
+      pose(p, t) {
+        const a = (TAU * t) / 5;
+        loll(p, a, 1);
+        for (const [e, s] of [['L', 1], ['R', -1]]) {
+          p.turn(`HighArm.${e}`, 0.25 * Math.sin(a + s), 0, -s * 0.35 + 0.15 * Math.sin(a));
+          p.turn(`LowArm.${e}`, 0.2 * Math.sin(a - s), 0, -s * 0.3);
+        }
+      },
+    },
+    // three steps one way and one the other, arms out for something to hold on to
+    Stagger: {
+      from: 'Walk',
+      len: 3.5,
+      pose(p, t) {
+        const a = (TAU * t) / 3.5;
+        loll(p, a, 1.55);
+        p.turn('Spine', 0.22 + 0.2 * Math.max(0, Math.sin(2 * a)), 0, 0);
+        for (const [e, s] of [['L', 1], ['R', -1]]) {
+          p.turn(`HighArm.${e}`, -0.5 + 0.6 * Math.sin(2 * a + s), 0, s * (0.55 + 0.5 * Math.sin(2 * a - s)));
+          p.turn(`HighFore.${e}`, -0.4 * Math.abs(Math.sin(a + s)), 0, 0);
+          p.turn(`LowArm.${e}`, 0.5 * Math.sin(2 * a + 1.5 * s), 0, s * 0.35);
+          p.turn(`Thigh.${e}`, 0, 0, s * 0.13);
+        }
+      },
+    },
+    // doubled over, hands on its stomach, its whole head opening up; and three good heaves
+    Retch: {
+      from: 'Idle',
+      len: 2.5,
+      pose(p, t) {
+        const w = ramp(t, 0, 0.55) * (1 - ramp(t, 2.1, 2.5));
+        const h = Math.max(0, Math.sin(((t - 0.72) * TAU) / 0.56)) * ramp(t, 0.6, 0.8) * (1 - ramp(t, 1.95, 2.15));
+        const back = ramp(t, 0.2, 0.5) * (1 - ramp(t, 0.6, 0.8));
+        p.lift('Hips', -0.1 * w - 0.04 * h);
+        p.turn('Spine', 0.62 * w + 0.22 * h - 0.45 * back, 0, 0.05 * Math.sin(t * 31) * w);
+        p.turn('Chest', 0.3 * w + 0.12 * h - 0.25 * back);
+        p.turn('Head', -0.15 * w - 0.35 * h - 0.4 * back, 0, 0.06 * Math.sin(t * 37) * w);
+        for (const [e, s] of [['L', 1], ['R', -1]]) {
+          p.turn(`Petal.${e}`, 0, s * (0.25 * w + 0.7 * h), 0);
+          p.turn(`HighArm.${e}`, -0.35 * w + 0.35 * h, 0, s * (0.35 * h - 0.2 * w));
+          p.turn(`LowArm.${e}`, -0.5 * w, -s * 0.4 * w, 0);
+          p.turn(`LowFore.${e}`, -0.7 * w, -s * 0.5 * w, 0);
+          p.turn(`Thigh.${e}`, -0.18 * w, 0, s * 0.1 * w);
+          p.turn(`Shin.${e}`, 0.3 * w);
+        }
+      },
+    },
+  },
   franken: {
     // its belly heaving up into its throat, further and further back; its last
     // instant is the flood (play it so it ends there, however long the warning)

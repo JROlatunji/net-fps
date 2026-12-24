@@ -8,7 +8,7 @@ import { Bits, costumeButton } from './office.js';
 import { CastFigure, castModel } from './cast.js';
 import { worldBox } from './scenery.js';
 import { picture } from './lab.js';
-import { trimmings } from './chemtoast.js';
+import { trimmings } from './weddingbar.js';
 import { ACTS, FLASK, MOVES, slamAt } from './bride.js';
 import { looking } from './ward.js';
 

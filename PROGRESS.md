@@ -81,6 +81,11 @@ host runs, with one player.
 - Dec 25: **the bride** is in (his design; `js/bride.js`, `js/bridehall.js`, `scripts/test-bride.mjs`; `&cp=20`), straight after the chemistry lab. The operating theatre and the high current lab aren't built. After her: the run to the rocket.
 - Dec 25: new words when the link's shared (his): `index.html`.
 - Dec 25: the concoction's door has a **Melt** button, one press (his: “Do I have to HOLD the throw button or press it? That's confusing”); throw it from too far and Grace says to pour it on from closer (`far1`). The bars properly melt (`js/melt.js`), and Dr Quench watches on screens either side of the door, with a line for each.
+- Dec 25: the chemistry lab is **the wedding's bar** (his), with **drunk Interns** in it for the practice run (`js/weddingbar.js`, `js/drunk.js`). He turned down a "loving cup" story: don't bring it back.
+- Dec 25: joining a game that's on a TV asks whether you want the voices on your own device too (his); it's in the pause menu as well (`pickVoices` in main.js).
+- Dec 25: fixed monsters losing their places for good on a host that stuttered (`tickWorld` with no time passed).
+- Dec 25: **level 2's soundtrack** is the Groom's *I Had to Make Some Guests* (`audio/i-had-to-make-some-guests.mp3`, `MUSIC_2` in audio.js), by the same rules as Titan Maw: in with the fighting, out when there's none. It loops whole: don't trim it.
+- Dec 25: **start from any level or phase** (his: “somewhat hidden but not a secret”): the line at the bottom of the main menu (`STARTS` in main.js). It calls the bride's room “The reactor hall”, so as not to give her away.
 - NEXT (the Groom): get Quarantine right, then the rest, room by room: `docs/level-2.md`. Space is Level 3. (Building a new cake on Canal Street is dropped: they go and get this one back.)
 - [ ] Milestone 3: host + 15 players, horde in snapshots, 16-browser test.
 - [ ] Then: confirm order (phone controls, selfies/classes, other levels).

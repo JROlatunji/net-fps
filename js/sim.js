@@ -362,6 +362,8 @@ export function applyInput(world, id, input) {
 
 // One world tick: the director, the horde, hazards, players' world rules, a wipe
 export function tickWorld(world, dt) {
+  // (a host that's stuttered can ask for two at the same instant. No time's passed: dividing by it lost monsters' places for good)
+  if (!(dt > 0)) return;
   world.time += dt;
   if (world.wipeT > 0 || world.fail > 0) {
     if (world.wipeT > 0) world.wipeT -= dt;

@@ -117,7 +117,7 @@
           <button data-action="settings">Settings</button>
           <button data-action="controls">Controls</button>
         </nav>
-        <p class="version">Level 1 · Broadway</p>
+        <button class="version" data-action="starts" id="start-at">Level 1 · Broadway</button>
       </div>
     </section>
 
@@ -350,6 +350,35 @@
       </div>
     </section>
 
+    <!-- Where to start from (main.js STARTS): behind the little line at the bottom of the main menu -->
+    <section class="screen center" data-screen="starts">
+      <div class="panel panel-narrow">
+        <header class="panel-head">
+          <p class="eyebrow">Solo, or a game you host</p>
+          <h2 class="screen-title">Start from</h2>
+        </header>
+        <div class="panel-body starts" id="starts"></div>
+        <footer class="panel-foot">
+          <span class="spacer"></span>
+          <button class="btn" data-action="back">Back</button>
+        </footer>
+      </div>
+    </section>
+
+    <!-- Joined a game that's on a TV: who says the lines (main.js) -->
+    <section class="screen center" data-screen="tv">
+      <div class="menu-panel">
+        <div>
+          <p class="eyebrow">This game’s on a TV</p>
+          <h2 class="screen-title">Where do you want the voices?</h2>
+        </div>
+        <nav class="menu-list">
+          <button data-action="voicesTv">Only on the TV</button>
+          <button data-action="voicesHere">On this device too</button>
+        </nav>
+      </div>
+    </section>
+
     <!-- Pause -->
     <section class="screen center" data-screen="pause">
       <div class="menu-panel">
@@ -366,6 +395,7 @@
           <div id="gift"></div>
           <div class="bots" data-bots="pause" hidden></div>
           <button data-action="resume">Resume</button>
+          <button data-action="voices" id="pause-voices" hidden></button>
           <button data-action="settings">Settings</button>
           <button data-action="controls">Controls</button>
           <button data-action="quit" class="danger">Quit to main menu</button>

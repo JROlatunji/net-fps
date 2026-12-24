@@ -1199,6 +1199,8 @@ export class Lab {
       tv(CHEM.door + e * 4.7, UP + 2.05, CHEM.z0 + 0.3, 0, 2.3, 0, 0.08);
       tv(CHEM.door + e * 5.6, UP + 2.3, CHEM.z1 - 0.2, Math.PI, 1.8, 1, 0.1);
     }
+    // (and he's behind the bar, under the sign)
+    tv(GLASS, UP + 1.88, CHEM.benches[0][2] + 0.1, 0, 1.15, 0, 0);
     // (the ones on the inner doors go up out of the way with them)
     this.lockTvs = this.root.children.filter((o) => o.userData.lock);
 

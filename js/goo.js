@@ -93,6 +93,17 @@ export class Goo {
       const loop = add(new THREE.ConeGeometry(0.05, 0.12, 4).rotateZ((e * Math.PI) / 2), ribbon, 0.57);
       loop.position.set(e * 0.07, 0.57, 0.18);
     }
+    // (it's a cocktail: a paper umbrella in it, and a slice of lemon on the rim)
+    const paper = [0xff6f9a, 0xfff0d8].map((color) => new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide }));
+    const brolly = new THREE.Group();
+    for (let k = 0; k < 8; k++) brolly.add(new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.08, 3, 1, true, (k * Math.PI) / 4, Math.PI / 4), paper[k % 2]));
+    brolly.add(new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.34, 4).translate(0, -0.13, 0), new THREE.MeshBasicMaterial({ color: 0xc9a56a })));
+    brolly.position.set(-0.17, 0.86, 0);
+    brolly.rotation.z = 0.55;
+    const lemon = new THREE.Group();
+    lemon.add(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.022, 12).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xf2c91e })), new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.078, 0.028, 12).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfff27a })));
+    lemon.position.set(0.18, 0.7, 0.03);
+    this.body.add(brolly, lemon);
     // it's boiling over: froth round the neck, bubbles going up inside, and some that get out
     this.froth = Array.from({ length: 9 }, (_, n) => {
       const o = add(new THREE.IcosahedronGeometry(0.055, 0), n % 3 ? this.stuff : this.dark, 0.67);

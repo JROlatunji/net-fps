@@ -27,7 +27,7 @@ import { PLAYER, STEP_DT, localSession } from './sim.js';
 import { CITY, CORNERS, FRANKEN_START, GATE_NAMES, GROUNDS, MAP, METRO, PLAYER_START, ROOMS, ROUTES, SECTION_NAMES, STAGES, metroSpot, setMap } from './level1.js';
 import { ALT_NAMES, TEST as LOADOUT } from './loadout.js';
 import {
-  BREAKER, BRUISER, BURNT, CHASING, RAT, CLIMBING, DUMMY, FRANK, FRANKEN, FROZEN, HOLDING, INTERN, KINDS, LEAPING, DRESSED, PSYCHO, CLUNG, MASS, PACKED, POISONED, RECOVERING, SHAMBLING, STAGGERED, STILL, WINDING, crawls, createHorde, intern, kindsNow, spawnHotdog,
+  BREAKER, BRUISER, BURNT, CHASING, DRUNK, RAT, CLIMBING, DUMMY, FRANK, FRANKEN, FROZEN, HOLDING, INTERN, KINDS, LEAPING, DRESSED, PSYCHO, CLUNG, MASS, PACKED, POISONED, RECOVERING, SHAMBLING, STAGGERED, STILL, WINDING, crawls, createHorde, intern, kindsNow, spawnHotdog,
 } from './horde.js';
 import { clearLine, gateOn, setGates, rayWall, rollTo, snug } from './geo.js';
 import { Scenery } from './scenery.js';
@@ -66,7 +66,7 @@ const _airOut = new THREE.Color(AIR_OUT[0]);
 const SKY = { on: 1.6, out: 1.25 };
 const HITSTOP = 0.075; // s, on this player's screen only (the shared sim keeps going)
 const MAX_DOGS = 256; // (of each kind)
-const DOG_KINDS = 19; // Frank … the Chili Dogfather, the practice dummy and Shub-Dogoth, level 2's Intern
+const DOG_KINDS = 20; // Frank … the Chili Dogfather, the practice dummy and Shub-Dogoth, level 2's Intern
 const MAX_CHUNKS = 600;
 const CONFETTI_COLORS = ['#f4efe4', '#f2c6cf', '#d9b547', '#7ad1e8', '#d94a7a'];
 // The hotdog kinds drawn with the Wedding Roster models (cast.js), by kind
@@ -88,6 +88,7 @@ const DOG_MODELS = {
   16: { id: 'psycho' },
   17: { id: 'breakthrough' },
   18: { id: 'rats' },
+  19: { id: 'intern', as: 'drunk' }, // (drunk.js)
 };
 // The Wedding Roster hotdogs (cast.js, Dec 19). For each: its clips (walk,
 // attack, and a wind-up, a hold or an event's clip where it has one), where
@@ -102,6 +103,7 @@ const CAST_DOGS = {
   frank: { walk: 'Walk', attack: 'Claw', hands: ['Hand.L', 'Hand.R'], feet: FEET },
   // (level 2's Intern: runs or crawls when it's after you, drops out of the ceiling, and falls down dead)
   intern: { walk: 'Walk', sprint: 'Run', attack: 'Claw', hands: ['HighHand.L', 'HighHand.R'], death: 'Death', flinch: 'Hit', crawl: 'Crawl', crawlclaw: 'CrawlClaw', fall: 'Fall', land: 'Land', feet: FEET },
+  drunk: { idle: 'Sway', walk: 'Stagger', attack: 'Retch', hit: 1, death: 'Death', flinch: 'Hit', feet: FEET },
   psycho: { walk: 'Run', attack: 'Claw', hands: ['HighHand.L', 'HighHand.R'], hit: 0.3, leap: 'Leap', death: 'Death', flinch: 'Hit', crawl: 'Crawl', fall: 'Fall', land: 'Land', feet: FEET },
   // (its Swell's as long as the sim's; then its Burst, from the start, and it lies there a while)
   breakthrough: { walk: 'Walk', attack: 'Swell', hit: 1.25, burst: 'Burst', from: 0.1, linger: 4, feet: FEET },
@@ -226,6 +228,7 @@ const GRAB = 0.5;
 const GULP = 1.375;
 const GREEN = [0.45, 1.75, 0.3]; // a hotdog that's been through the acid
 const YELLOW = [2.9, 5.2, 0.1]; // or the mustard
+const SLIMED = [0.78, 1.15, 0.25]; // (an Intern another one's been sick on)
 const SOAKED = [null, GREEN, YELLOW]; // (by what in: horde.js soak)
 const CHARRED = [0.2, 0.15, 0.13]; // a Burnt Frank
 // The random city's Franks come at you bent double, heads jerking; down on
@@ -660,8 +663,8 @@ export class Game {
       // (Franks and Bruisers, a quarter of the horde since Dec 19, need the most)
       const n = kind === 0 || kind === BRUISER || kind === INTERN ? MAX_DOGS : kind === PSYCHO || kind === RAT ? 140 : kind === 10 ? 12 : kind === 13 ? 2 : 48;
       const style = DOG_MODELS[kind];
-      const cast = style && CAST_DOGS[style.id] && castModel(style.id);
-      if (cast) return this.castKind(kind, CAST_DOGS[style.id], cast, n, style.tint);
+      const cast = style && CAST_DOGS[style.as ?? style.id] && castModel(style.id);
+      if (cast) return this.castKind(kind, CAST_DOGS[style.as ?? style.id], cast, n, style.tint);
       // (a kind with no model, or a number no kind has any more: nothing drawn)
       if (kind !== DUMMY) return null;
       const parts = models.hotdogParts(kind);
@@ -696,7 +699,7 @@ export class Game {
   castKind(kind, spec, a, n, tint = null) {
     const crowd = new CastCrowd(a, n, (o) => this.lambert(o), this.scene);
     crowd.tint = tint;
-    const clips = { idle: bakeClip(a, 'Idle') };
+    const clips = { idle: bakeClip(a, spec.idle ?? 'Idle') };
     for (const k of ['walk', 'attack', 'wind', 'hold', 'clang', 'summon', 'burst', 'spit', 'devour', 'flinch', 'rear', 'vomit', 'run', 'beg', 'gag', 'sick', 'rise', 'cake', 'dying', 'sour', 'stalk', 'gloat', 'sprint', 'death', 'crawl', 'crawlclaw', 'fall', 'land', 'leap']) if (spec[k]) clips[k] = bakeClip(a, spec[k]);
     const size = spec.height ? spec.height / a.height : 1;
     const walkSpeed = groundSpeed(clips.walk, spec.feet) * size;
@@ -950,6 +953,7 @@ export class Game {
         if (sink === 0) shadows = this.dogShadow(shadows, kind, c.x, c.y, c.z);
       }
     }
+    this.drySick();
     for (const o of this.people) o.n = 0;
     (this.captives ?? []).forEach((o) => {
       const kind = this.people[o.who];
@@ -1113,6 +1117,7 @@ export class Game {
       return;
     }
     const staggered = st === STAGGERED;
+    if (d.kind === DRUNK) this.beSick(d, b, dt, t);
     // out of a pool: woozy if it was mustard, and dripping
     const woozy = d.soak === 2 && !staggered ? 1 : 0;
     if (d.soak && Math.random() < dt * 5) this.drip(d);
@@ -1129,9 +1134,63 @@ export class Game {
       d.over > 0.05 ? d.over : staggered ? Math.sin(t * 9 + phase) * 0.2 : fierce && !woozy ? twitch(t, phase) : woozy * 0.34 * Math.sin(t * 3.7 + phase),
       d.flash,
       id === this.giant ? 1.8 : d.kind === BURNT ? 1.12 : 1,
-      d.kind === BURNT ? CHARRED : SOAKED[d.soak],
+      d.kind === BURNT ? CHARRED : d.slimed > 0 ? SLIMED : SOAKED[d.soak],
       d.crouch && st === WINDING ? 0.72 : 1,
     );
+  }
+
+  // And what's left on the floor: spreads out, stays a while, and goes
+  sickOn(x, y, z) {
+    if (!this.sicks) {
+      const ragged = (q, k0) => {
+        const s = new THREE.Shape();
+        for (let k = 0; k < 17; k++) {
+          const w = q * (0.7 + 0.5 * Math.abs(Math.sin(k * 1.9 + k0)));
+          s[k ? 'lineTo' : 'moveTo'](Math.cos((k / 17) * TAU) * w, Math.sin((k / 17) * TAU) * w);
+        }
+        return new THREE.ShapeGeometry(s).rotateX(-Math.PI / 2);
+      };
+      const mats = [0x8a9430, 0xc3cc58, 0xe6e79a].map((color, n) => this.lambert({ color, polygonOffset: true, polygonOffsetFactor: -3 - n, polygonOffsetUnits: -6 - n * 2 }));
+      this.sicks = Array.from({ length: 16 }, (_, i) => {
+        const g = new THREE.Group();
+        [[0.52, 0], [0.38, 2], [0.14, 5]].forEach(([q, k], n) => {
+          const m = new THREE.Mesh(ragged(q, k + i), mats[n]);
+          m.position.set(n === 2 ? 0.12 : 0, 0.082 + n * 0.012, n === 2 ? -0.08 : 0);
+          g.add(m);
+        });
+        g.visible = false;
+        this.scene.add(g);
+        return g;
+      });
+      this.sickN = 0;
+    }
+    const g = this.sicks[this.sickN++ % this.sicks.length];
+    g.position.set(x, y, z);
+    g.rotation.y = Math.random() * TAU;
+    g.userData.t = this.time;
+  }
+  drySick() {
+    for (const g of this.sicks ?? []) {
+      const s = g.userData.t === undefined ? 99 : this.time - g.userData.t;
+      g.visible = s > 0.35 && s < 45 && MAP.seed === LAB;
+      if (g.visible) g.scale.setScalar(Math.min(1, 0.25 + (s - 0.35) * 0.9) * Math.min(1, (45 - s) / 6));
+    }
+  }
+
+  // A drunk one (drunk.js): what comes up, out of wherever its head is just then; and whoever it lands on drips for a while
+  beSick(d, b, dt, t) {
+    if (d.slimed > 0) {
+      d.slimed -= dt;
+      if (Math.random() < dt * 22) this.spew({ x: d.x, y: d.y + 0.6 + Math.random() * 1.1, z: d.z }, Math.random() * TAU, 0.5, 0.2, 1);
+    }
+    if (!(d.puke > 0)) return;
+    d.puke -= dt;
+    if (Math.sin(((1.15 - d.puke) * TAU) / 0.56) < 0) return; // (in heaves)
+    const f = frameAt(b, d.ct, false);
+    const o = (f * b.J + b.joints.get('Head')) * 3;
+    const [mx, my, mz] = [b.places[o], b.places[o + 1], b.places[o + 2] + 0.12];
+    const [s, c] = [Math.sin(d.yaw + Math.PI), Math.cos(d.yaw + Math.PI)];
+    this.spew({ x: d.x + mx * c + mz * s, y: d.y + my, z: d.z - mx * s + mz * c }, d.yaw + Math.PI + 0.2 * Math.sin(t * 13), 2.5, 0.9, dt * 520);
   }
 
   // Shub-Dogoth: a clip for everything it does (specials.js franken), each
@@ -3152,6 +3211,15 @@ export class Game {
           if (near < 9) this.screenFlash(0.6, 1, 0.3, 0.4, 0.5);
           break;
         }
+        case 'drunksick': {
+          const d = this.dogs.get(e.id);
+          if (d) d.puke = 1.15;
+          const to = this.dogs.get(e.to);
+          if (to) setTimeout(() => (to.slimed = 9), 260);
+          this.sickOn(e.x - Math.sin(d?.yaw ?? 0) * 1.05, e.y, e.z - Math.cos(d?.yaw ?? 0) * 1.05);
+          this.splash(e.x - Math.sin(d?.yaw ?? 0) * 0.95, e.z - Math.cos(d?.yaw ?? 0) * 0.95, 0.4, 16, 2);
+          break;
+        }
         case 'brideslam':
           if (!this.obs) this.shake = Math.max(this.shake, 0.6 * Math.max(0, 1 - Math.hypot(e.x - this.pos.x, e.z - this.pos.z) / 24));
           break;
@@ -3492,7 +3560,7 @@ export class Game {
       this.barsFar = mineNow && !d.br && !this.bars && !this.aimedAt && barsFrom({ ...this.pos, yaw: this.yaw });
       if (this.cable || this.bars) this.aimedAt = null;
       if (d.br) line = this.brideLine(d.br, m, c, mineNow);
-      else line = mineNow ? (this.bars ? 'Melt the bars' : `Throw it to a ${SIDES[1 - c.sd][0]}`) : m.a === 1 ? 'Pick up the concoction' : m.a === 0 ? `Everybody hold a switch • ${m.sw.reduce((a, b) => a + b, 0)} of ${m.sw.length}` : `Get it to the door • ${m.p} of ${m.n}`;
+      else line = mineNow ? (this.bars ? 'Melt the bars' : `Throw it to a ${SIDES[1 - c.sd][0]}`) : m.a === 1 ? 'Pick up the concoction' : m.a === 0 ? `Everybody pull a tap • ${m.sw.reduce((a, b) => a + b, 0)} of ${m.sw.length}` : `Get it to the door • ${m.p} of ${m.n}`;
     }
     if (d.cm?.o && d.br) line = 'You’ve got the magnet and the power supply!';
     if (d.st === 'start')
@@ -3590,7 +3658,7 @@ export class Game {
       const name = this.aimedAt && this.net.roster()[this.aimedAt]?.name;
       return this.hud.chemButton(name ? `Throw to ${name}` : this.barsFar ? 'Get closer to melt the bars' : 'Look at somebody to throw it', { key: this.touch ? 'Throw' : 'Click', off: !name, short: 'Throw', carrying: true });
     }
-    if (m.a === 0 && switchBy(p, switches(m.sw.length || 1)) >= 0) return this.hud.chemButton('Hold to pour it in', { progress: m.b, short: 'Hold' });
+    if (m.a === 0 && switchBy(p, switches(m.sw.length || 1)) >= 0) return this.hud.chemButton('Hold to pour', { progress: m.b, short: 'Hold' });
     const what = br?.l ? [0, 1].find((n) => !(br.g & (1 << n)) && near({ x: br.l[n * 2], y: UP, z: br.l[n * 2 + 1] }, BRIDE.take)) : undefined;
     if (what !== undefined) return this.hud.chemButton(['Take the magnet', 'Take the power supply'][what], { short: 'Take' });
     const { stand } = br ? BRIDE : CHEM;
@@ -3772,6 +3840,7 @@ export class Game {
   // and one of the nearest, to groan. Then everything that keeps going.
   updateEars(d) {
     const s = this.sound;
+    s.setLevel(MAP.seed === LAB); // (whose soundtrack)
     s.listen(this.pos.x, this.pos.z, this.yaw);
     if (!d) return;
     if (d.sec === 6) s.weather();

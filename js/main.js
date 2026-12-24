@@ -27,8 +27,9 @@ const READABLE = params.get('readable') === '1';
 // which city: a new one each game (level1.js setMap). ?map=7 for that one, ?map=0 the block laid out by hand
 // (the test bot, the frame-rate test and the checkpoints past the fight are on the block, unless told)
 // (?level=2: the lab, being built: level2.js)
-const pickMap = () => (params.get('level') === '2' ? LAB : params.has('map') ? Math.max(0, Math.floor(Number(params.get('map')) || 0)) : BOT || HORDE || (CP >= 2 && CP < 9) ? 0 : 1 + Math.floor(Math.random() * 1e6));
-const CP = params.has('cp') ? Math.max(0, Math.min(params.get('level') === '2' ? CHECKPOINTS.length - 1 : 9, Number(params.get('cp')) || 0)) : -1;
+const pickMap = () => (level2 ? LAB : params.has('map') ? Math.max(0, Math.floor(Number(params.get('map')) || 0)) : BOT || HORDE || (CP >= 2 && CP < 9) ? 0 : 1 + Math.floor(Math.random() * 1e6));
+let level2 = params.get('level') === '2';
+let CP = params.has('cp') ? Math.max(0, Math.min(level2 ? CHECKPOINTS.length - 1 : 9, Number(params.get('cp')) || 0)) : -1;
 
 const SETTINGS_KEY = 'net-shooter-settings';
 const DEFAULT_SETTINGS = { sensitivity: 1, fov: 80, volume: 60, music: 50, motion: 100, native: false, dither: true, wobble: true, playerName: '', bots: [], character: ['manager', 'crasher', 'photo', 'caterer', 'bestman', 'dj'][Math.floor(Math.random() * 6)] };
@@ -56,6 +57,7 @@ await loadCast().catch((error) => console.warn('cast: models not loaded', error)
 const canvas = document.getElementById('game');
 const hud = new Hud();
 const sound = new Sound();
+if (level2) sound.setLevel(true); // (level 2's soundtrack, so it isn't level 1's that's fetched)
 for (const e of ['click', 'touchend', 'keydown']) addEventListener(e, () => sound.unlock(), true); // (the first of them lets the page make a sound)
 const game = new Game(canvas, hud, sound);
 // Phone controls on touch screens (js/touch.js): no mouse to capture, so a
@@ -129,6 +131,7 @@ const ui = new UI({
   onSolo: startSolo,
   onResume: resume,
   onQuit: quitToMenu,
+  onVoices: pickVoices,
   onSettingsChange(next) {
     game.applySettings(next);
     sound.setMusicVolume(next.music / 100);
@@ -143,6 +146,39 @@ const ui = new UI({
   onJoin: (server, password) =>
     startCoop((net) => net.joinGame({ listing: server.listing, name: playerName(), char: settings.character, password, onStatus: toast })),
 });
+// Where a game you start or host begins (the Groom, Dec 25: “somewhat hidden but not a secret”): the line at the bottom of the main menu.
+// [what it's called, its checkpoint (level1.js CHECKPOINTS; -1: from the top)]. Nothing here gives away who's at the end of level 2
+const STARTS = [
+  { name: 'Level 1 · Broadway', level2: false, from: [['The beginning', -1], ['The cart run', 1], ['Shub-Dogoth', 9]] },
+  { name: 'Level 2 · The lab', level2: true, from: [['The beginning', -1], ['The Interns’ office', 11], ['The stores', 15], ['The bar', 19], ['The reactor hall', 20]] },
+];
+function startFrom(level, cp) {
+  level2 = level.level2;
+  CP = cp;
+  sound.setLevel(level2);
+  // (in the address too, so it's the same if you reload, or send it to somebody)
+  const url = new URL(location.href);
+  for (const [k, v] of [['level', level2 ? 2 : null], ['cp', cp < 0 ? null : cp]]) v === null ? url.searchParams.delete(k) : url.searchParams.set(k, v);
+  history.replaceState(null, '', url);
+  showStarts();
+}
+function showStarts() {
+  const at = STARTS.find((l) => l.level2 === level2);
+  const phase = at.from.find(([, cp]) => cp === CP);
+  document.getElementById('start-at').textContent = !phase || CP < 0 ? at.name : `${at.name.split(' · ')[0]} · ${phase[0]}`;
+  document.getElementById('starts').replaceChildren(...STARTS.flatMap((level) => {
+    const h = Object.assign(document.createElement('h3'), { textContent: level.name });
+    const row = document.createElement('div');
+    for (const [name, cp] of level.from) {
+      const b = Object.assign(document.createElement('button'), { type: 'button', className: 'btn' + (level === at && cp === CP ? ' on' : ''), textContent: name });
+      b.addEventListener('click', () => (startFrom(level, cp), ui.back()));
+      row.append(b);
+    }
+    return [h, row];
+  }));
+}
+showStarts();
+
 const nyc = params.has('nyc') && !BOT;
 if (nyc) {
   game.showWalkup = true;
@@ -253,10 +289,53 @@ async function startCoop(open) {
   else toast(session.isHost ? 'Hosting. Others can find your game in the server browser.' : 'Joined the game.');
   const char = session.roster()[session.myId]?.char;
   if (char && guestRole(char) !== guestRole(settings.character)) toast(`${guestName(settings.character)} is taken. You’re the ${guestName(char)}.`, 8);
+  // (a TV in the room says all the lines already: ask, once a room, if they want them here too. Quiet till they've said)
+  if (session.tv) {
+    const said = voicesFor(session.code);
+    sound.setVoices(said === true);
+    if (said === null) {
+      state = 'paused';
+      game.setActive(false);
+      return ui.show('tv');
+    }
+  }
+  begin();
+}
+
+function begin() {
   hud.show();
   ui.hide();
   state = 'starting';
   lockPointer();
+}
+
+// Where the voices come out, in a game that's on a TV: what they chose for this room, or null
+const VOICES_KEY = 'voices-here:';
+function voicesFor(code) {
+  try {
+    const v = sessionStorage.getItem(VOICES_KEY + code);
+    return v === null ? null : v === '1';
+  } catch {
+    return null;
+  }
+}
+// here: true, on this device as well; false, only on the TV; nothing: swap (the pause menu)
+function pickVoices(here = !sound.voicesOn) {
+  if (!session?.tv) return;
+  const asked = ui.current === 'tv';
+  sound.setVoices(here);
+  try {
+    sessionStorage.setItem(VOICES_KEY + session.code, here ? '1' : '0');
+  } catch {}
+  showVoices();
+  if (!asked) return;
+  sound.unlock();
+  begin();
+}
+function showVoices() {
+  const b = document.getElementById('pause-voices');
+  b.hidden = !session?.tv;
+  b.textContent = sound.voicesOn ? 'Voices: on this device too' : 'Voices: only on the TV';
 }
 
 // The pause menu shows the room code big, for reading out or copying onto
@@ -277,6 +356,7 @@ function pause() {
   game.setActive(false);
   if (session) document.getElementById('pause-mode').textContent = `Co-op · ${session.label}`;
   showRoomCode();
+  showVoices();
   // (still waiting for them: change who's picked)
   if (game.bots?.later) showBots('pause', botPicks, () => saveSettings(settings));
   else showBots('pause', game.bots, saveBots);
@@ -292,6 +372,7 @@ function resume() {
 }
 
 function quitToMenu() {
+  sound.setVoices(true);
   if (nyc) return location.reload();
   state = 'menu';
   touch?.hide();

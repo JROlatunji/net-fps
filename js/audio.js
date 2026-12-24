@@ -9,7 +9,7 @@
 //
 // Where a sound is: one with a place is quieter, duller and more echoey the
 // further off it is, and comes from its side. Your own are in your head.
-import { MASS, FRANK, BRUISER, SHIELD, LASSO, WIENER, BOMBER, BOSS, DRESSED, PSYCHO, BREAKER, RAT, BURNT, DUMMY, FRANKEN, INTERN } from './horde.js';
+import { MASS, FRANK, BRUISER, SHIELD, LASSO, WIENER, BOMBER, BOSS, DRESSED, PSYCHO, BREAKER, DRUNK, RAT, BURNT, DUMMY, FRANKEN, INTERN } from './horde.js';
 
 const PACK = 'audio/sounds.bin';
 const OTHERS = 0.55; // somebody else's blows, next to yours
@@ -41,6 +41,7 @@ const THROATS = {
   [FRANK]: ['frankGo', 'frankDie', 'frankIdle'], [BRUISER]: ['bruiserGo', 'bruiserDie', 'bruiserIdle'], [SHIELD]: ['cornGo', 'cornDie', 'cornIdle'],
   [LASSO]: ['lassoGo', 'lassoDie', 'lassoIdle'], [WIENER]: ['wienerGo', 'wienerDie', 'wienerIdle'], [BOMBER]: ['', '', 'bomberIdle'], [BURNT]: ['bruiserGo', 'bruiserDie', ''], [BOSS]: ['fatherGo', 'fatherDie', ''],
   [DRESSED]: ['bruiserGo', 'bruiserDie', 'bruiserIdle'], [PSYCHO]: ['sdRear', 'bruiserDie', 'bruiserGo'], [BREAKER]: ['', '', 'bomberIdle'], [RAT]: ['wienerGo', 'wienerDie', 'wienerIdle'],
+  [DRUNK]: ['', 'bruiserDie', 'sdGrope'],
   [INTERN]: ['bruiserGo', 'bruiserDie', 'bruiserIdle'], // (borrowed, till it has its own)
 };
 
@@ -131,6 +132,7 @@ const EVENTS = {
   duct: (s) => (s.sfx('clang', 0.5, 0, 0.6), s.sfx('boxBreak', 0.35, 0.5, 0.7)),
   // the concoction
   brewed: (s) => (s.sfx('acid', 1), s.sfx('ready', 1.2, 0.2), s.sfx('sdGrope', 0.9, 0.4, 1.8)),
+  drunksick: (s) => (s.sfx('sdGag', 1.1, 0, 1.35), s.sfx('splat', 1, 0.35, 0.8), s.sfx('sdGag', 0.8, 0.6, 1.5), s.sfx('splat', 0.9, 0.95, 0.9)),
   chemtake: (s) => s.sfx('grab', 1.1),
   chemthrow: (s) => s.sfx('throw', 1.3),
   chemboom: (s) => (s.sfx('bomberBurst', 1.6), s.sfx('hitLight', 1, 0.05), s.sfx('acid', 1.2, 0.15)),
@@ -201,7 +203,7 @@ const MUSIC_GAIN = 0.3; // the music at 100%, under the sounds (the track is mas
 // The music follows the fighting (Jamal, Dec 20): it starts the first time a
 // hotdog attacks, and fades away once nobody has attacked or been hit for a
 // while, then comes back, from where it left off, when the fighting does
-const ATTACKS = new Set(['windup', 'hurt', 'block', 'grab', 'lasso']); // a hotdog attacking
+const ATTACKS = new Set(['windup', 'hurt', 'block', 'grab', 'lasso', 'bridesweep', 'brideslam']); // a hotdog attacking
 const FIGHTING = new Set([...ATTACKS, 'hit', 'kill', 'down']); // ...or being hit
 const CALM = 8; // s with no fighting before the music fades
 const FADE_IN = 1;
@@ -219,7 +221,8 @@ export class Sound {
     this.ear = { x: 0, z: 0, yaw: 0 };
     this.at = null; // where the next sounds are (place)
     this.musicLevel = 0.5; // Settings > Music, 0 to 1
-    this.track = null; // the soundtrack, decoded ('loading' meanwhile)
+    this.song = MUSIC_URL; // which soundtrack (setLevel)
+    this.track = null; // it, decoded ('loading' meanwhile)
     this.music = null; // its source while it plays
     this.musicFrom = 0; // where in the track it plays from next (s)
     this.musicT0 = 0; // when the track's start would have played (context time)
@@ -262,6 +265,7 @@ export class Sound {
       return g;
     };
     this.master = gain(this.volume, ctx.destination);
+    this.voiceOut = gain(this.voicesOn === false ? 0 : 1, this.master);
     const limit = ctx.createDynamicsCompressor();
     for (const [k, v] of Object.entries({ threshold: -9, knee: 6, ratio: 12, attack: 0.002, release: 0.16 })) limit[k].value = v;
     limit.connect(gain(LIMIT_BACK, this.master));
@@ -311,6 +315,12 @@ export class Sound {
     this.ready = true;
   }
 
+  // Everybody's lines, on or off (main.js: off where there's a TV in the room saying them)
+  setVoices(on) {
+    this.voicesOn = on;
+    if (this.voiceOut) this.voiceOut.gain.value = on ? 1 : 0;
+  }
+
   setVolume(volume) {
     this.volume = volume;
     if (this.master) this.master.gain.value = volume;
@@ -356,7 +366,8 @@ export class Sound {
     src.buffer = buffer;
     const gain = this.ctx.createGain();
     gain.gain.value = VOICE_GAIN;
-    src.connect(gain).connect(this.master);
+    // (muted, it still runs, silently: how long it is is how long its words stay up)
+    src.connect(gain).connect(this.voiceOut);
     src.start();
     this.speaking = src;
     src.onended = () => {
@@ -380,20 +391,38 @@ export class Sound {
   loadMusic() {
     if (this.track || this.musicLevel <= 0 || !this.musicOut) return;
     this.track = 'loading';
-    fetch(MUSIC_URL)
+    const url = this.song;
+    fetch(url)
       .then((r) => {
-        if (!r.ok) throw new Error(`${MUSIC_URL}: ${r.status}`);
+        if (!r.ok) throw new Error(`${url}: ${r.status}`);
         return r.arrayBuffer();
       })
       // (the callback form too, for older Safari)
       .then((data) => new Promise((resolve, reject) => this.ctx.decodeAudioData(data, resolve, reject)?.catch?.(reject)))
       .then((buffer) => {
-        this.track = buffer;
+        if (url === this.song) this.track = buffer; // (or they've gone to the other level since)
       })
       .catch((error) => {
         console.warn('music: not loaded', error);
-        this.track = null;
+        if (url === this.song) this.track = null;
       });
+  }
+
+  // Which level's music it is: level2, or not. (Only ever the one that's wanted is fetched: they're 4 MB each)
+  setLevel(level2) {
+    const song = level2 ? MUSIC_2 : MUSIC_URL;
+    if (song === this.song) return;
+    this.song = song;
+    // the last one goes, and this one starts from its beginning, with the first attack
+    if (this.music) {
+      this.music.stop();
+      this.music.disconnect();
+      this.music = null;
+      this.musicOut.gain.cancelScheduledValues(this.ctx.currentTime);
+      this.musicOut.gain.value = 0;
+    }
+    Object.assign(this, { track: null, fadeEnd: 0, musicFrom: 0, started: false });
+    this.loadMusic();
   }
 
   // Each event in the world (game.js): an attack starts the music, and any
@@ -776,3 +805,5 @@ function unpack(bytes, at, out) {
 // once, when audio is first allowed, and played start to finish, then from
 // the top again; it comes and goes with the fighting (fight, followFight).
 export const MUSIC_URL = 'audio/titan-maw.mp3';
+// and level 2's: his I Had to Make Some Guests (Dec 25), by the same rules. The whole file, as it is: it's made to loop
+export const MUSIC_2 = 'audio/i-had-to-make-some-guests.mp3';

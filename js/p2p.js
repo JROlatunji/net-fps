@@ -123,7 +123,7 @@ export async function hostGame({ name, char, observer = false, map = 0, startCp 
         return;
       }
       players.set(id, { conn, queue: [], ack: 0, heard: performance.now(), id });
-      conn.send({ t: 'welcome', id });
+      conn.send({ t: 'welcome', id, tv: observer ? 1 : 0 }); // (tv: there's a TV playing this out loud)
     });
     conn.on('data', (m) => {
       const p = players.get(id);
@@ -251,6 +251,7 @@ export async function joinGame({ code, name, char, onStatus = () => {} }) {
   onStatus(`Joining room ${code}…`);
 
   let myId = null;
+  let tv = false; // the host's a TV
   let snap = null; // the last snapshot: { e, r, k }
   let latest = -1;
   let predicted = null; // our own movement, predicted
@@ -286,6 +287,7 @@ export async function joinGame({ code, name, char, onStatus = () => {} }) {
       if (m?.t === 'full') return fail({ type: 'full', message: 'That game is full.' });
       if (m?.t === 'welcome') {
         myId = String(m.id);
+        tv = Boolean(m.tv);
         conn.send({ t: 'hello', zip: typeof DecompressionStream !== 'undefined', name: cleanName(name, ''), char: cleanChar(char) }); // (no name typed: the host calls you by your character)
         onStatus('Loading the level…');
       }
@@ -347,6 +349,7 @@ export async function joinGame({ code, name, char, onStatus = () => {} }) {
   return {
     get myId() { return myId; },
     isHost: false,
+    tv,
     code,
     get label() { return rtt === null ? `Room ${code}` : `Room ${code} · ${Math.round(rtt)} ms`; },
     roster: () => snap?.r ?? {},

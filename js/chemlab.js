@@ -8,7 +8,7 @@ import { Bits } from './office.js';
 import { worldBox } from './scenery.js';
 import { Goo, mood } from './goo.js';
 import { switches } from './chem.js';
-import { layTheToast } from './chemtoast.js';
+import { layTheBar } from './weddingbar.js';
 import { Melt } from './melt.js';
 
 let seed = 5;
@@ -50,7 +50,7 @@ export class ChemLab {
     const top = WARD.top;
     const far = LABS.z0;
     this.slab('wardfloor', K.x0, K.x1, UP - 0.06, UP, far, K.z1 + 0.35);
-    this.slab('slab', K.x0, K.x1, top, top + 0.1, far, K.z1, 3);
+    this.slab('slab', K.x0, K.x1, top, top + 0.1, far, K.z1, 6);
     for (const [a, b] of [[K.x0 - 0.2, K.x0], [K.x1, K.x1 + 0.2]]) {
       this.slab('tiles', a, b, UP, UP + 2.2, far, K.z1);
       this.slab('slab', a, b, UP + 2.2, top, far, K.z1, 3);
@@ -65,8 +65,9 @@ export class ChemLab {
     this.slab('slab', K.door - 1.6, K.door + 1.6, UP + 3.1, UP + 3.2, far, K.z0 - 0.4);
     const b = new Bits();
     // the benches: steel legs, a worn wooden front with drawers, a black top, a gantry of shelves, and glass everywhere
-    for (const [x0, x1, z] of K.benches) {
+    for (const [n0, [x0, x1, z]] of K.benches.entries()) {
       const d = K.bench.deep / 2;
+      if (!n0) continue; // (the bar: weddingbar.js)
       b.box(x0, x1, UP + 0.9, UP + 0.98, z - d, z + d, '#cfc6b6').box(x0 + 0.05, x1 - 0.05, UP + 0.12, UP + 0.9, z - d + 0.08, z + d - 0.08, '#6d5a45');
       for (let x = x0 + 0.3; x < x1 - 0.6; x += 0.9) for (const s of [-1, 1]) {
         const f = z + s * (d - 0.075);
@@ -83,21 +84,16 @@ export class ChemLab {
     }
     // broken glass and spills on the floor, green and brown; petals, as everywhere
     for (let n = 0; n < 160; n++) b.add(new THREE.CircleGeometry(0.03 + rnd() * 0.05, 3).rotateX(-Math.PI / 2).rotateY(rnd() * 6).translate(K.x0 + rnd() * 28, UP + 0.015, K.z1 - 1 - rnd() * 43), ['#cfe9df', '#a8c8bc', '#d088a0', '#e8d0d8'][n % 4]);
-    for (let n = 0; n < 16; n++) b.add(new THREE.CircleGeometry(0.4 + rnd() * 0.8, 9).rotateX(-Math.PI / 2).translate(K.x0 + 1 + rnd() * 26, UP + 0.008 + n * 0.0006, K.z1 - 3 - rnd() * 40), n % 3 ? '#2f3a22' : '#5d7a2a');
     // cupboards along the walls, a fume hood or two, a shower nobody got to in time
     for (const [x, s] of [[K.x0, 1], [K.x1, -1]]) for (const z of [-151, -160.6, -169, -177, -185.6]) {
       b.box(x, x + s * 0.5, UP, UP + 2, z - 1.3, z + 1.3, '#4d6166');
       for (const e of [-0.65, 0.65]) b.box(x + s * 0.5, x + s * 0.53, UP + 0.1, UP + 1.9, z + e - 0.6, z + e + 0.6, '#9db4b0');
       b.box(x, x + s * 0.52, UP + 2, UP + 2.08, z - 1.35, z + 1.35, '#39474b');
     }
-    // the stand: a rusty table, a burner, a coil and a dripping tap over it
+    // the stand (weddingbar.js has the rest of it): a mat for the jar, and a coil over it
     const S = K.stand;
-    b.box(S.x - 0.45, S.x + 0.45, UP + 0.86, UP + 0.95, S.z - 0.45, S.z + 0.45, '#7a4a2a');
-    for (const x of [-0.38, 0.38]) for (const z of [-0.38, 0.38]) b.box(S.x + x - 0.04, S.x + x + 0.04, UP, UP + 0.88, S.z + z - 0.04, S.z + z + 0.04, '#5a4636');
     b.add(new THREE.CylinderGeometry(0.2, 0.24, 0.08, 10).translate(S.x, UP + 0.99, S.z), '#30383a');
-    b.bar(V(S.x - 0.42, UP + 0.9, S.z), V(S.x - 0.42, UP + 2.5, S.z), 0.035, '#8a9596').bar(V(S.x - 0.42, UP + 2.4, S.z), V(S.x, UP + 2.4, S.z), 0.03, '#8a9596');
     for (let k = 0; k < 5; k++) b.add(new THREE.TorusGeometry(0.16, 0.025, 5, 12).rotateX(Math.PI / 2).translate(S.x, UP + 1.9 + k * 0.09, S.z), '#b06a35');
-    b.add(new THREE.CylinderGeometry(0.34, 0.2, 0.5, 10).translate(S.x, UP + 2.75, S.z), '#6f7f82').bar(V(S.x, UP + 3, S.z), V(S.x, top, S.z), 0.08, '#6f7f82');
     // stripes round it, and in front of the door
     for (let k = 0; k < 16; k++) {
       const a = (k / 16) * Math.PI * 2;
@@ -107,15 +103,12 @@ export class ChemLab {
     // the frame of the way out, and the wall you can see through it once it's gone
     for (const e of [-1, 1]) b.box(K.door + e * 1.6 - 0.12, K.door + e * 1.6 + 0.12, UP, UP + 3.2, K.z0 - 0.45, K.z0 + 0.08, '#7a4a2a');
     b.box(K.door - 1.72, K.door + 1.72, UP + 3.1, UP + 3.3, K.z0 - 0.45, K.z0 + 0.08, '#7a4a2a');
-    // pipes and strip lights along the ceiling
-    for (const [x, c] of [[3, '#5a4c40'], [3.4, '#3f5a52'], [24.6, '#5a4c40']]) b.bar(V(x, top - 0.2, K.z0), V(x, top - 0.2, K.z1), 0.09, c);
     const lit = new Bits();
     const flat = new Bits();
-    layTheToast({ b, lit, flat, root: this.root });
+    layTheBar({ b, lit, flat, root: this.root });
     this.inParts(b);
     // (drawn as if nearer than the floor, or it comes through: as the office's runner)
     this.root.add(flat.mesh(this.game.lambert({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })));
-    for (const z of K.bands) for (const x of [7, 20]) if ((x + z) % 2.2 > 0.5) lit.box(x - 1.1, x + 1.1, top - 0.14, top - 0.08, z - 0.12, z + 0.12, '#e6f4dc');
     this.root.add(lit.mesh(new THREE.MeshBasicMaterial({ vertexColors: true })));
 
     // the door: steel, and across it the bars he's put up, with a bow on each. One melts every time
@@ -156,15 +149,16 @@ export class ChemLab {
     this.switches = Array.from({ length: 16 }, (_, k) => {
       const g = new THREE.Group();
       const b = new Bits();
-      b.box(-0.16, 0.16, 0, 0.05, -0.16, 0.16, '#30383a').box(-0.07, 0.07, 0.05, 0.98, -0.07, 0.07, '#7f878a').box(-0.17, 0.17, 0.86, 1.1, -0.11, 0.11, '#d9a81e').box(-0.13, 0.13, 0.9, 1.06, -0.125, -0.1, '#23282a');
+      b.box(-0.16, 0.16, 0, 0.05, -0.16, 0.16, '#30383a').box(-0.08, 0.08, 0.05, 0.98, -0.08, 0.08, '#6b3a22').box(-0.17, 0.17, 0.86, 1.1, -0.11, 0.11, '#d9a441').bar(V(0, 0.98, -0.1), V(0, 0.98, -0.3), 0.035, '#d9a441').bar(V(0, 0.99, -0.29), V(0, 0.86, -0.31), 0.03, '#d9a441').box(-0.13, 0.13, 0.9, 1.06, -0.125, -0.1, '#23282a');
       // (the tank's beside the post, below your eyes: over it, it was all you could see)
-      b.add(new THREE.CylinderGeometry(0.15, 0.15, 0.04, 9).translate(-0.24, 0.22, 0), '#5a6468').add(new THREE.CylinderGeometry(0.15, 0.15, 0.04, 9).translate(-0.24, 0.8, 0), '#5a6468').box(-0.12, -0.05, 0.46, 0.54, -0.03, 0.03, '#7f878a');
+      b.add(new THREE.CylinderGeometry(0.15, 0.15, 0.04, 9).translate(-0.24, 0.22, 0), '#5a6468').add(new THREE.CylinderGeometry(0.15, 0.15, 0.04, 9).translate(-0.24, 0.8, 0), '#5a6468').add(new THREE.CylinderGeometry(0.05, 0.12, 0.1, 9).translate(-0.24, 0.87, 0), '#a8b2b4').box(-0.33, -0.15, 0.4, 0.62, 0.125, 0.15, '#f3ead2').box(-0.29, -0.19, 0.47, 0.57, 0.14, 0.158, '#17130e').box(-0.265, -0.215, 0.43, 0.48, 0.14, 0.158, '#17130e').box(-0.12, -0.05, 0.46, 0.54, -0.03, 0.03, '#7f878a');
       const post = b.mesh(this.paint);
       const color = [0xff6f9a, 0x6fd3ff, 0xffd23a, 0xb98aff][k % 4];
       const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.54, 9).translate(0, 0.27, 0), new THREE.MeshBasicMaterial({ color }));
       tank.position.set(-0.24, 0.24, 0);
       const lever = new THREE.Group();
-      lever.add(new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.34, 0.05).translate(0, 0.17, 0), new THREE.MeshBasicMaterial({ color: 0xb8bfbe })), new THREE.Mesh(new THREE.IcosahedronGeometry(0.075, 0).translate(0, 0.36, 0), new THREE.MeshBasicMaterial({ color: 0xd8242e })));
+      // (a pump handle, the colour of what's in it)
+      lever.add(new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.026, 0.3, 8).translate(0, 0.21, 0), new THREE.MeshBasicMaterial({ color })), new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.08, 6).translate(0, 0.03, 0), new THREE.MeshBasicMaterial({ color: 0xd9a441 })), new THREE.Mesh(new THREE.SphereGeometry(0.052, 8, 5).translate(0, 0.37, 0), new THREE.MeshBasicMaterial({ color: 0xf3ead2 })));
       lever.position.set(0, 1, -0.13);
       const lamp = new THREE.Mesh(new THREE.IcosahedronGeometry(0.06, 0), new THREE.MeshBasicMaterial({ color: 0x3a1010 }));
       lamp.position.set(0.12, 1.16, -0.05);
@@ -267,16 +261,18 @@ export class ChemLab {
     };
     const near = [...CHEM.bands].sort((a, b) => Math.abs(a - eye.z) - Math.abs(b - eye.z));
     const flick = Math.sin(time * 19) * Math.sin(time * 5.3) > 0.5 ? 0.45 : 1;
-    put(L[0], 0xffe6c4, 26, 15, 6.5, UP + 3, near[0]);
-    put(L[1], 0xffe0b0, 26 * flick, 15, 20.5, UP + 3, near[0]);
-    put(L[2], 0xd8ecd0, 22, 15, 13.5, UP + 3, near[1]);
-    put(L[3], 0xffd8a8, 20, 14, near[1] % 2 ? 22 : 5, UP + 3, near[1]);
-    put(L[4], 0x8fe05a, 16 + 4 * Math.sin(time * 3), 10, CHEM.stand.x, UP + 2.2, CHEM.stand.z);
+    // (from under the chandeliers, well down off the cloth, or it burns a white hole in the ceiling)
+    put(L[0], 0xffd9b4, 18, 22, 6.4, UP + 1.55, near[0]);
+    put(L[1], 0xffe2c0, 18 * flick, 22, 20.6, UP + 1.55, near[0]);
+    put(L[2], 0xffdcb8, 20, 20, 13.5, UP + 1.7, near[1]);
+    put(L[3], 0xffd8a8, 18, 20, near[1] % 2 ? 22 : 5, UP + 1.7, near[2] ?? near[1]);
+    put(L[4], 0xffe0a8, 13 + 1.5 * Math.sin(time * 7), 12, CHEM.stand.x, UP + 1.5, CHEM.stand.z + 2.2);
     const hot = this.bars.heat;
     put(L[5], cm?.o && !hot ? 0xffe2b8 : hot ? 0xb4ff4a : 0x8fe05a, 14 + 4 * Math.sin(time * 2.2) + hot * (12 + 7 * Math.sin(time * 31) * Math.sin(time * 17)), 11, CHEM.door, UP + 2.3, CHEM.z0 + 1.6);
     const at = cm?.at;
     if (at) put(L[6], 0x9dff3a, 9 + (cm.a === 2 ? 14 * (1 - cm.f / 8) * (0.5 + 0.5 * Math.sin(time * (6 + 22 * (1 - cm.f / 8)))) : 0), 8, at[0], at[1] + 0.5, at[2]);
-    else L[6].intensity = 0;
+    // (nothing made yet: what's bubbling in the still)
+    else put(L[6], 0xa8f05a, 4 + 1.5 * Math.sin(time * 3), 6, CHEM.stand.x, UP + 1.2, CHEM.stand.z - 0.9);
   }
 }
 const _v = new THREE.Vector3();

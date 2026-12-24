@@ -9,6 +9,7 @@
 // recovers. Hits from players stagger and knock it back. The elites, the
 // specials and the boss do more (specials.js).
 
+import { stepDrunk } from './drunk.js';
 import { clearLine, eachBox, groundUnder } from './geo.js';
 import { MAP, ROOMS } from './level1.js';
 import { nextStep } from './nav.js';
@@ -38,6 +39,7 @@ export const PSYCHO = 16; // and one that's lost its mind: it jumps at you, over
 export const DOOMED = 9; // (h.aux of one that's been killed, and is about to go off)
 export const BREAKER = 17; // the Breakthrough: a swollen man with others trying to get out of him (level 2's chemistry lab)
 export const RAT = 18; // the Control Group: fifty lab rats, all one now (the same room)
+export const DRUNK = 19; // an Intern that's had too much to do anybody any harm (drunk.js)
 export const intern = (kind) => kind === INTERN || kind === DRESSED || kind === PSYCHO;
 export const crawls = (id, kind) => kind !== PSYCHO && id % 5 < 2; // (some of them never get up off the floor, and they're quicker)
 export const SAUCE_PULL = 12; // m: in Shub-Dogoth's fight, a Sauced player draws Franks from this close
@@ -70,6 +72,7 @@ export const KINDS = [
   { name: 'The Breakthrough', hp: 260, run: 4.3, reach: 1.9, dmg: 0, windup: 1.25, radius: 0.5, height: 1.9, special: true },
   // (low, quick, and it jumps at you)
   { name: 'The Control Group', hp: 70, run: 7.2, reach: 1.25, dmg: 8, windup: 0.32, radius: 0.36, height: 0.9 },
+  { name: 'Intern', hp: 60, run: 1, reach: 0, dmg: 0, windup: 1, radius: 0.32, height: 2 }, // (drunk)
 ];
 // In the random city they're quicker and nastier (Jamal, Dec 23: "scarier, faster
 // and more aggressive"; every number Claude's, NOT approved). You sprint at 8.5
@@ -652,7 +655,9 @@ export function stepHorde(h, ctx) {
     const calm = typeof ctx.calm === 'function' ? ctx.calm(h.x[i], h.z[i]) : ctx.calm;
     if (calm && h.state[i] === CHASING) h.state[i] = SHAMBLING;
     let speed = 0;
-    const special = stepSpecial(h, i, ctx, target, best, sameLevel, tx, tz);
+    const lost = kind === DRUNK ? stepDrunk(h, i, ctx) : null;
+    const special = lost ? lost[0] : stepSpecial(h, i, ctx, target, best, sameLevel, tx, tz);
+    if (lost) [tx, tz] = [lost[1], lost[2]];
     if (special >= 0) {
       speed = special; // (the special decided its state and speed this tick)
     } else {
@@ -823,7 +828,7 @@ export function stepHorde(h, ctx) {
     if (kind === FRANKEN && h.mass && (h.mass.ph === MASS.REAR || h.state[i] === WINDING || h.mass.ph === MASS.SICK)) {
       // (a lash goes where it was wound up; rearing, it turns between its two ways out)
       if (h.mass.ph === MASS.REAR) h.yaw[i] += Math.atan2(Math.sin(h.mass.face - h.yaw[i]), Math.cos(h.mass.face - h.yaw[i])) * Math.min(1, dt * 6);
-    } else if (calm !== 'still' && target && h.state[i] !== STAGGERED && h.state[i] !== CLIMBING && h.state[i] !== LEAPING) {
+    } else if (calm !== 'still' && kind !== DRUNK && target && h.state[i] !== STAGGERED && h.state[i] !== CLIMBING && h.state[i] !== LEAPING) {
       const atIt = h.state[i] === WINDING || h.state[i] === HOLDING;
       const fx = atIt ? target.x - h.x[i] : tx;
       const fz = atIt ? target.z - h.z[i] : tz;
@@ -836,7 +841,7 @@ export function stepHorde(h, ctx) {
     if (h.state[i] === CLIMBING || !h.on[i]) continue;
     if (kind === FRANKEN && h.state[i] === LEAPING) continue; // (specials.js leap moves it, over anything)
     // (a slot is held from the wind-up through the recovery)
-    const swinging = h.state[i] === WINDING || (h.state[i] === RECOVERING && !KINDS[kind].special && kind !== BOSS);
+    const swinging = kind !== DRUNK && h.state[i] === WINDING || (h.state[i] === RECOVERING && !KINDS[kind].special && kind !== BOSS);
     if (swinging && tid && tid !== 'cart') {
       h.winding.set(tid, (h.winding.get(tid) ?? 0) + 1);
       if (readable && h.state[i] === WINDING && outOfView(target, h.x[i], h.z[i])) h.flanking.set(tid, (h.flanking.get(tid) ?? 0) + 1);
