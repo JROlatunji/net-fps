@@ -121,7 +121,7 @@ export function enterWard(w, d, restart) {
     place(b, team(1 - k).length - 1);
   }
   // (a wipe: the go you were on, not the lot)
-  d.q = { go: (restart ? Math.max(0, d.q?.go ?? 0) : 0) - 1, want: [[], []], got: [0, 0], who: new Map(), calm: !d.told.has('ward1'), since: [0, 0], acc: [0, 0], back: [], gap: [0, 0], next: 0.1, restart, over: false };
+  d.q = { go: (restart ? Math.max(0, d.q?.go ?? 0) : 0) - 1, want: [[], []], got: [0, 0], who: new Map(), calm: !d.told.has('ward1'), since: [0, 0], acc: [0, 0], wave: [0, 1].map(() => ({ t: 0, clear: 0, n: 0 })), back: [], stray: [0, 0], room: [0, 0], keep: restart && d.q?.begun ? { want: d.q.want, got: d.q.got, all: d.q.all } : null, all: [[], []], next: 0.1, restart, over: false };
 }
 
 // --- The room ------------------------------------------------------------------------
@@ -133,11 +133,15 @@ const mirrored = (s, x) => (s ? WARD.x[1][0] + WARD.x[1][1] - x : x);
 const cage = (s, rand) => ({ kind: 'walk', x: s ? WARD.x[1][1] - 1.1 : WARD.x[0][0] + 1.1, y: UP, z: CAGES[Math.floor(rand() * CAGES.length)], spread: 0.8 });
 
 function dress(w, q, s) {
-  const { want, all } = guests(q.go, w.rand);
+  // (after a wipe: the same faces, and the ones you'd got stay got)
+  const old = q.keep?.all[s].length ? q.keep : null;
+  const { want, all } = old ? { want: old.want[s], all: old.all[s] } : guests(q.go, w.rand);
   q.want[s] = want;
-  q.got[s] = 0;
+  q.all[s] = all;
+  q.got[s] = old ? old.got[s] : 0;
   q.since[s] = 0;
   all.forEach((fit, n) => {
+    if (n < Q.faces && q.got[s] & (1 << n)) return;
     const at = inside(s, w.rand);
     // (the first lot are walking about when you come in; after that they come out of the cages)
     const i = spawnHotdog(w.horde, DRESSED, q.go ? cage(s, w.rand) : { kind: 'walk', x: mirrored(s, at.x), y: UP, z: at.z, spread: 0 }, false, w.rand);
@@ -145,11 +149,11 @@ function dress(w, q, s) {
   });
 }
 
-// A plain one, into a pack
-function plain(w, q, s, at) {
+// A plain one: into a pack, or (hunting) after you, wherever you are
+function plain(w, q, s, at, hunting) {
   const h = w.horde;
-  const i = spawnHotdog(h, INTERN, at, false, w.rand);
-  if (i < 0) return;
+  const i = spawnHotdog(h, INTERN, at, hunting, w.rand);
+  if (i < 0 || hunting) return;
   const packs = [...q.who].filter(([, o]) => o.side === s).map(([id]) => id);
   if (packs.length) h.lead[i] = packs[Math.floor(w.rand() * packs.length)];
 }
@@ -204,8 +208,9 @@ export function stepWard(w, d, dt, { tell, call, talking }) {
       return;
     }
     for (const s of [0, 1]) if (team[s]) dress(w, q, s);
+    q.keep = null;
     if (q.begun) w.events.push({ k: 'faces' });
-    else for (const s of [0, 1]) for (let n = team[s] ? Q.plain(team[s]) : 0; n > 0; n--) {
+    else for (const s of [0, 1]) for (let n = team[s] ? Q.packs(team[s]) : 0; n > 0; n--) {
       const at = inside(s, w.rand);
       plain(w, q, s, { kind: 'walk', x: mirrored(s, at.x), y: UP, z: at.z, spread: 0 });
     }
@@ -213,23 +218,16 @@ export function stepWard(w, d, dt, { tell, call, talking }) {
     return;
   }
 
-  // the plain ones never run out
-  const alive = [0, 0];
+  // the plain ones never run out: so many always after you, and the rest in the packs
+  const packed = [0, 0];
   const after = [0, 0];
-  for (let i = 0; i < h.used; i++) {
-    if (!h.on[i] || h.kind[i] !== INTERN) continue;
-    alive[sideOf(h.x[i])]++;
-    if (h.aggro[i] && !h.lead[i]) after[sideOf(h.x[i])]++;
-  }
-  // (only so many go for you at once; the rest keep to their packs)
-  const up = [0, 0];
-  for (const p of w.players.values()) if (!p.c.down) up[p.side]++;
+  for (let i = 0; i < h.used; i++) if (h.on[i] && h.kind[i] === INTERN) (h.lead[i] ? packed : after)[sideOf(h.x[i])]++;
+  // (walk right up to a pack, and now and then one of that comes for you too)
   for (const s of [0, 1]) {
-    if (after[s] > (q.after?.[s] ?? 0)) q.gap[s] = Q.gap(Math.max(1, up[s]));
-    q.gap[s] -= dt;
-    ROAM.room[s] = up[s] && q.gap[s] <= 0 && after[s] < Q.at(up[s]) ? 1 : 0;
+    if (ROAM.room[s] < q.room[s]) q.stray[s] = Q.stray / Math.max(1, team[s]);
+    q.stray[s] -= dt;
+    q.room[s] = ROAM.room[s] = team[s] && q.stray[s] <= 0 && after[s] <= team[s] ? 1 : 0;
   }
-  q.after = after;
   // a wrong one that was killed gets back up, out of a cage
   for (const b of q.back) b.t -= dt;
   for (const b of q.back.filter((o) => o.t <= 0)) {
@@ -238,10 +236,20 @@ export function stepWard(w, d, dt, { tell, call, talking }) {
   }
   q.back = q.back.filter((o) => o.t > 0);
   if (!q.calm) for (const s of [0, 1]) {
-    q.acc[s] = Math.min(2, q.acc[s] + dt * Q.rate(team[s]));
-    if (q.acc[s] < 1 || !team[s] || alive[s] >= Q.plain(team[s])) continue;
-    q.acc[s] -= 1;
-    plain(w, q, s, cage(s, w.rand));
+    if (!team[s]) continue;
+    // the next wave: the first as the doors open, then a breather after each is dead, or when it's been long enough
+    const o = q.wave[s];
+    o.t += dt;
+    o.clear = after[s] ? 0 : o.clear + dt;
+    if (!o.n || o.clear > Q.breather || o.t > Q.most) {
+      for (let n = Q.hunt(team[s]) - after[s]; n > 0; n--) plain(w, q, s, cage(s, w.rand), true);
+      Object.assign(o, { t: 0, clear: 0, n: o.n + 1 });
+    }
+    // and the packs fill up again
+    q.acc[s] = Math.min(1, q.acc[s] + dt * Q.rate);
+    if (q.acc[s] < 1 || packed[s] >= Q.packs(team[s])) continue;
+    q.acc[s] = 0;
+    plain(w, q, s, cage(s, w.rand), false);
   }
 
   // nobody's shouted: Grace reads one out to whoever's after it

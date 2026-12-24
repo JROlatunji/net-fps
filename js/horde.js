@@ -424,6 +424,7 @@ export function rayHotdog(h, ox, oy, oz, dx, dy, dz, range) {
 //   dt, time, events, hazards (an array to push onto), rand,
 //   bounds: [minX, maxX, minZ, maxZ] (hotdogs outside are dropped),
 //   spawn(kind, at, aggro) (for the boss's summons),
+//   slots: how many may swing at one player at once (SLOTS if it's not said); every: s between one's swings
 //   calm: nobody goes for anybody yet (level 2, while Dr Quench talks)
 //   roam: { split, x: [[x0, x1], [x0, x1]], z0, z1, room: [n, n] } or none: two wards with glass between
 //     (level 2). Nobody goes for anybody through it, the dressed-up ones walk about in theirs, and only
@@ -433,8 +434,8 @@ export function stepHorde(h, ctx) {
   const { players, dt, events } = ctx;
   const fierce = Boolean(MAP.seed);
   const kinds = kindsNow();
-  const slots = SLOTS;
-  const every = fierce ? 1 : ATTACK_EVERY;
+  const slots = ctx.slots ?? SLOTS;
+  const every = ctx.every ?? (fierce ? 1 : ATTACK_EVERY);
   h.clock += dt;
   h.lured = false; // (any hotdog drawn by sauce this tick: scripts/test-cartrun.mjs)
   buildGrid(h, ctx.bounds);

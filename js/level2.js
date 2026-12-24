@@ -74,10 +74,16 @@ export const FITS = { top: 1, veil: 2, flowers: 4, party: 8, bow: 16, balloons: 
 export const HATS = [1, 2, 4, 8];
 export const EXTRAS = [16, 32];
 // How it goes (all Claude's numbers, NOT approved): the dressed-up ones a ward has each go;
-// plain ones about for n players in it, how many of those may go for them at once (and s
-// between one setting off and the next), and how fast more come (a second); s before Grace reads one out, and with nobody on the other side to shout; s before a wrong
-// one's back up. Set by how clumsy people do (scripts/test-people.mjs), not bots.
-export const QUARANTINE = { faces: 3, dressed: [5, 7, 7], plain: (n) => Math.min(26, Math.round(5 + 2.2 * n)), at: (n) => Math.round(n < 4 ? n : n * 1.35), gap: (n) => 0.7 + 2.5 / n, rate: (n) => 0.1 + 0.15 * n, call: 15, alone: 4, back: 5 };
+// the plain ones come in waves: how many hunt n players down at once, wherever they are; the breather once
+// a wave's dead (s), and the most between one and the next; how many more keep to the packs, and how fast
+// those fill up again (a second), and s between strays from them; how many may be swinging at one player, and how often each can (s);
+// s before Grace reads one out, and with nobody on the other side to shout; s before a wrong one's back up.
+// It's a horde, with few of them hitting you, NOT few of them: too many hits and nobody lived, too few
+// monsters and nobody came (the Groom, Dec 24). scripts/test-people.mjs checks for both.
+export const QUARANTINE = {
+  faces: 3, dressed: [5, 7, 7], hunt: (n) => Math.round(2 + 2.5 * n), breather: 5, most: 18, packs: (n) => Math.min(14, 6 + 2 * n), rate: 0.4, stray: 5,
+  slots: 2, every: 1.5, call: 15, alone: 4, back: 5,
+};
 // s: how long it's quiet about people still outside, then before they're brought in; about the sides
 // being uneven, and between saying so; and before it stops asking and evens them up itself
 export const LOCK = { late: 9, bring: 30, odd: 3, again: 11, force: 60, clear: 30 };
