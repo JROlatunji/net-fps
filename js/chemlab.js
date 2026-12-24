@@ -61,7 +61,7 @@ export class ChemLab {
     // the benches: steel legs, a worn wooden front with drawers, a black top, a gantry of shelves, and glass everywhere
     for (const [x0, x1, z] of K.benches) {
       const d = K.bench.deep / 2;
-      b.box(x0, x1, UP + 0.9, UP + 0.98, z - d, z + d, '#1d2326').box(x0 + 0.05, x1 - 0.05, UP + 0.12, UP + 0.9, z - d + 0.08, z + d - 0.08, '#6d5a45');
+      b.box(x0, x1, UP + 0.9, UP + 0.98, z - d, z + d, '#cfc6b6').box(x0 + 0.05, x1 - 0.05, UP + 0.12, UP + 0.9, z - d + 0.08, z + d - 0.08, '#6d5a45');
       for (let x = x0 + 0.3; x < x1 - 0.6; x += 0.9) for (const s of [-1, 1]) {
         const f = z + s * (d - 0.075);
         b.box(x, x + 0.8, UP + 0.62, UP + 0.86, f - 0.01, f + 0.01, rnd() < 0.15 ? '#241d17' : '#80694f').box(x, x + 0.8, UP + 0.16, UP + 0.58, f - 0.01, f + 0.01, '#76614a').box(x + 0.3, x + 0.5, UP + 0.72, UP + 0.76, f - 0.03, f + 0.03, '#b8bfbe');
@@ -71,7 +71,7 @@ export class ChemLab {
       b.box(x0 + 0.1, x1 - 0.1, UP + K.bench.h - 0.04, UP + K.bench.h, z - 0.22, z + 0.22, '#59666b');
       for (let x = x0 + 0.35; x < x1 - 0.3; x += 0.28 + rnd() * 0.5) {
         const s = rnd() < 0.5 ? -1 : 1;
-        this.glass(b, x, UP + 0.98, z + s * (0.32 + rnd() * 0.2));
+        this.glass(b, x, UP + 1.03, z + s * (0.32 + rnd() * 0.2));
         if (rnd() < 0.6) this.glass(b, x + 0.1, UP + K.bench.h, z + (rnd() - 0.5) * 0.2, 0.7);
       }
     }

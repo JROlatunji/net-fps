@@ -83,20 +83,20 @@ export function layTheToast({ b: bits, lit, flat, root }) {
   // --- the benches, laid like the top table ---
   for (const [x0, x1, z] of K.benches) {
     const d = K.bench.deep / 2;
-    const y = UP + 0.985;
-    // a sheet over it, hanging down both sides in folds, and gone at the hem
+    const y = UP + 1.03; // (well clear of the bench's own top: a hair above it, the two flickered through each other)
+    // a sheet over it, all in one, hanging down both sides in folds, and gone at the hem
+    for (let x = x0 - 0.06; x < x1; x += 2.5) b.box(x, Math.min(x + 2.5, x1 + 0.06), y - 0.09, y, z - d - 0.05, z + d + 0.05, CLOTH[0]);
     for (let x = x0 - 0.02; x < x1; x += 0.4) {
       const w = Math.min(0.4, x1 + 0.02 - x);
-      b.box(x, x + w, y - 0.006, y + 0.004, z - d - 0.02, z + d + 0.02, CLOTH[0]);
       for (const s of [-1, 1]) {
         const long = 0.42 + 0.1 * Math.sin(x * 2.2) + 0.12 * rnd();
-        const f = z + s * (d + 0.03 + 0.018 * Math.sin(x * 7.8));
-        b.box(x, x + w, y - long, y, f - 0.012, f + 0.012, rnd() < 0.09 ? '#b9c47a' : CLOTH[Math.round(x * 2.5) % 3 === 0 ? 1 : rnd() < 0.5 ? 0 : 2]);
+        const f = z + s * (d + 0.065 + 0.018 * Math.sin(x * 7.8));
+        b.box(x, x + w, y - long, y - 0.012, f - 0.012, f + 0.012, rnd() < 0.09 ? '#b9c47a' : CLOTH[Math.round(x * 2.5) % 3 === 0 ? 1 : rnd() < 0.5 ? 0 : 2]);
       }
     }
     // swags of ribbon along it, caught up with bows
     for (const s of [-1, 1]) for (let x = x0 + 0.3; x + 2 < x1; x += 2) {
-      const f = z + s * (d + 0.065);
+      const f = z + s * (d + 0.12);
       for (let k = 0; k < 6; k++) {
         const h = (t) => y - 0.1 - 0.2 * Math.sin(t * Math.PI);
         b.bar(V(x + (2 * k) / 6, h(k / 6), f), V(x + (2 * (k + 1)) / 6, h((k + 1) / 6), f), 0.022, '#c8324e');

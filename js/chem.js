@@ -213,9 +213,12 @@ export function stepChem(w, d, dt, { tell, call, talking }) {
       return next(w, c, (o, id) => d.lines.push({ id, at: w.time, stage: d.stage }));
     }
     c.holdT.pour = 0;
-    if (!holder.tap || c.t < CHEM.settle) return;
+    // Press, or press and hold, and it goes to whoever you're looking at, or whoever you look at next. (But let go of the button you
+    // picked it up with first. It used to want a fresh press at just the right moment, and he held Attack and nothing happened)
+    if (!holder.press) c.free = true;
+    if (!holder.press || !c.free || c.t < CHEM.settle) return;
     const to = aimed(w, holder);
-    if (!to) return void w.events.push({ k: 'nope', p: holder.id, what: 'throw' });
+    if (!to) return void (holder.tap && w.events.push({ k: 'nope', p: holder.id, what: 'throw' }));
     const r = Math.hypot(to.m.x - holder.m.x, to.m.z - holder.m.z);
     holder.c.vial = 0;
     holder.mut = true; // (it's what it does to you)
@@ -238,7 +241,7 @@ export function stepChem(w, d, dt, { tell, call, talking }) {
 }
 
 function take(w, c, p) {
-  c.struck = false;
+  c.struck = c.free = false;
   Object.assign(c, { act: 'held', t: 0, fuse: CHEM.fuse, by: p.id, to: null, holdT: {} });
   p.c.vial = CHEM.fuse;
   p.c.act = 0;

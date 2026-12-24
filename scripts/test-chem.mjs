@@ -126,6 +126,21 @@ if (!only || only === 'rules') {
     assert([...w.players.values()].every((p) => !p.mut), 'worn off');
   }
   {
+    // holding Attack throws it: from when you pick it up (once you've let go), looking at nobody, and then at somebody
+    const { w, c, a, b, get, put, look } = go();
+    get(a[0]);
+    const held = (s) => ticks(w, s, () => (quiet(w), (a[0].c.atk = true), (c.fuse = 8), c.act !== 'held'));
+    a[0].c.atk = false;
+    ticks(w, 0.1);
+    put(a[0], 12, -152.5);
+    put(b[0], 18, -152.5);
+    a[0].m.yaw = Math.PI / 2; // (the wrong way)
+    assert(!held(1.5), 'nobody there');
+    look(a[0], b[0]);
+    assert(held(0.3) || c.act === 'fly', 'still holding: off it goes');
+    assert.equal(c.to, b[0].id);
+  }
+  {
     const { w, a, get, pass } = go();
     get(a[0]);
     pass(a[0], a[1]);

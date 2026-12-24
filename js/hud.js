@@ -56,6 +56,7 @@ export class Hud {
     this.promptEl = $('hud-prompt');
     this.cartEl = $('hud-cart');
     this.reviveEl = $('hud-revive');
+    this.chemEl = $('hud-chem');
     this.reviveMeter = $('hud-revive-meter');
     this.hurtEl = $('hud-hurt');
     this.downEl = $('hud-down');
@@ -538,6 +539,25 @@ export class Hud {
   }
 
   // The cart run's Use cart button: shown at the cart while you can push it, lit while you push
+  // Level 2's concoction: what you can do with it here (null: nothing), on a button of its own. key: what does it on a laptop;
+  // progress: how far through holding it you are; off: you can't just now, and the words say why; carrying: Attack does it, on a phone
+  chemButton(text, { key = 'E', progress = 0, off = false, carrying = false, short = text } = {}) {
+    const pct = Math.round(progress * 100);
+    if (!this.changed('chem', [text, key, pct, off, carrying].join('|'))) return;
+    const touch = (this.touchChem ??= document.querySelector('.touch-chem'));
+    const attack = (this.touchAttack ??= document.querySelector('.touch-attack'));
+    this.chemEl.classList.toggle('hidden', !text);
+    this.chemEl.classList.toggle('off', off);
+    this.chemEl.children[0].style.width = touch.children[0].style.width = pct + '%';
+    this.chemEl.children[1].textContent = key;
+    this.chemEl.children[2].textContent = text ?? '';
+    touch.children[1].textContent = short ?? '';
+    document.body.classList.toggle('near-chem', Boolean(text) && !carrying);
+    document.body.classList.toggle('chem-throw', carrying);
+    document.body.classList.toggle('chem-off', carrying && off);
+    attack.textContent = carrying ? short : 'Attack';
+  }
+
   cartButton(show, pushing) {
     if (!this.changed('cart', show + ':' + pushing)) return;
     this.cartEl.classList.toggle('hidden', !show);

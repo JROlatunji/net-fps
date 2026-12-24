@@ -3530,9 +3530,6 @@ export class Game {
     if (c.slow) this.tip('tipAcid');
     if (c.held) prompt = `Mash E to break free · ${c.mash ?? 0}/${KIT.mash}`;
     else if (c.kd > 0) prompt = 'Knocked down';
-    else if (d.cm?.a === 0 && !d.cm.o && switchBy(p, switches(d.cm.sw.length || 1)) >= 0) prompt = 'Hold E • pour it in';
-    else if (d.cm?.a === 1 && !c.mu && near({ x: CHEM.stand.x, y: UP, z: CHEM.stand.z }, CHEM.reach)) prompt = 'Hold E • pick it up';
-    else if (d.cm?.h === this.net.myId && chemDoor(p)) prompt = 'Hold E • pour it on';
     else if (task && task.p < 1 && task.j !== 1 && goal && near({ x: goal[0], y: goal[1], z: goal[2] }, 2))
       prompt = 'Hold E • ' + jobs[task.j][0];
     // (pulling hotdogs off the cart: only for someone who can't take it, so
@@ -3544,12 +3541,27 @@ export class Game {
     const downed = c.down || c.held || c.kd > 0 ? null : Object.keys(this.net.roster()).find((id) => id !== this.net.myId && view['c:' + id]?.down && view[id] && near(view[id], 2.2));
     this.hud.reviveButton(!d.explore && Boolean(downed), downed ? Math.min(1, (view['c:' + downed].rv ?? 0) / 3) : 0);
     this.hud.cartButton(!d.explore && canPush, Boolean(c.push));
+    this.chemButtons(d.cm, c, p, near, view);
     // (a phone's Use cart lets go by itself once there's no cart to push)
     if (this.touch && !canPush) this.touch.held.cart = false;
     this.groomUse = !d.explore && !!c.role && !c.down && !!prompt;
     if (!c.role && this.touch && prompt) prompt = prompt.replace(/\bE\b/g, 'Use');
     if (c.role && prompt) prompt = prompt.replace(/\bE\b/g, 'Attack');
     this.hud.prompt(c.down ? null : prompt);
+  }
+
+  // The concoction's buttons: pour it in, pick it up, throw it, pour it on (chem.js)
+  chemButtons(m, c, p, near, view) {
+    const none = !m || m.o || c.down || c.held;
+    if (none) return this.hud.chemButton(null);
+    if (m.h === this.net.myId) {
+      if (chemDoor(p)) return this.hud.chemButton('Hold to pour it on', { short: 'Pour', carrying: true });
+      const name = this.aimedAt && this.net.roster()[this.aimedAt]?.name;
+      return this.hud.chemButton(name ? `Throw to ${name}` : 'Look at somebody to throw it', { key: this.touch ? 'Throw' : 'Click', off: !name, short: 'Throw', carrying: true });
+    }
+    if (m.a === 0 && switchBy(p, switches(m.sw.length || 1)) >= 0) return this.hud.chemButton('Hold to pour it in', { progress: m.b, short: 'Hold' });
+    if (m.a === 1 && near({ x: CHEM.stand.x, y: UP, z: CHEM.stand.z }, CHEM.reach)) return c.mu ? this.hud.chemButton(null) : this.hud.chemButton('Pick up', {});
+    return this.hud.chemButton(null);
   }
 
   // The Empire State: its windows dim with the power out, brightening a
