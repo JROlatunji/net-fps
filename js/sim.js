@@ -313,7 +313,6 @@ const TOUGH = [0.6, 0.6, 0.8, 0.9, 1];
 function hurt(world, p, dmg, fx, fz, unblockable = false) {
   if (sheltered(world, p)) return false; // (level 2's airlock: not through its walls)
   if (p.bot && world.dir.stage === 'ward') dmg = Math.round(dmg * BOTS.hurt);
-  if (p.grit) dmg = Math.round(dmg * p.grit); // (a bot teammate with a person's reactions: js/human.js)
   const wasUp = !p.c.down;
   const landed = hurtPlayer(world, p, dmg, fx, fz, unblockable);
   if (landed && world.dir.q && (!p.bot || ![...world.players.values()].some((o) => !o.bot))) world.dir.q.lost = (world.dir.q.lost ?? 0) + dmg; // (ward.js howWas)

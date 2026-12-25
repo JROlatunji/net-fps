@@ -128,10 +128,10 @@ export const SHUTTERS = ['endA', 'endB'];
 // Who comes for you in there. at: how far through you've got when they do (1: the start, 0: the way out); who's with the
 // costumed one, with n of you on that side. All at once, from both ends and down through the ceiling
 export const MEETINGS = [
-  { at: 0.88, plain: (n) => 7 + 3 * n, psycho: () => 0 },
-  { at: 0.64, plain: (n) => 6 + 2 * n, psycho: () => 0 },
-  { at: 0.4, plain: (n) => 5 + 2 * n, psycho: (n) => 1 + 2 * n },
-  { at: 0.14, plain: (n) => 6 + 3 * n, psycho: (n) => 1 + 2 * n },
+  { at: 0.88, plain: (n) => 6 + 2.7 * n, psycho: () => 0 },
+  { at: 0.64, plain: (n) => 5 + 1.8 * n, psycho: () => 0 },
+  { at: 0.4, plain: (n) => 4 + 1.8 * n, psycho: (n) => 1 + 2 * n },
+  { at: 0.14, plain: (n) => 5 + 2.7 * n, psycho: (n) => 1 + 2 * n },
 ];
 // hang about and you're found: s since anything happened, and how many come
 export const BREATH = 0.5; // and when you've killed them all, you get back this much of the health you've lost
@@ -190,8 +190,8 @@ export const CLING = { top: (z) => (z < MEET.z0 + OFFICE_Z && z > MAZE_AT.z0 + D
 // how often each can (s); cap: s till the next lot come anyway. The next come `rest` s after both sides have killed the
 // last. The third never stops, and nobody's meant to last: by then you want to have picked
 export const WAVES = [
-  { plain: (n) => 8 + 5 * n, psycho: () => 0, most: (n) => 6 + 3 * n, slots: 3, every: 1.5, cap: 55 },
-  { plain: (n) => 6 + 4 * n, psycho: (n) => 2 + 2 * n, most: (n) => 7 + 3 * n, slots: 3, every: 1.4, cap: 60 },
+  { plain: (n) => 7 + 4.5 * n, psycho: () => 0, most: (n) => 5 + 3 * n, slots: 3, every: 1.5, cap: 55 },
+  { plain: (n) => 5 + 3.5 * n, psycho: (n) => 2 + 2 * n, most: (n) => 6 + 3 * n, slots: 3, every: 1.4, cap: 60 },
   { plain: () => Infinity, psycho: () => Infinity, most: (n) => 12 + 6 * n, slots: 6, every: 0.9, cap: Infinity },
 ];
 // How hard all that is, against this party: it starts at 1 and goes up when they're barely touched and down when they keep
@@ -203,8 +203,8 @@ export const HEAT = { least: 0.25, most: 1.45, easy: 0.18, fine: 0.35, up: 1.12,
 // The second room's own: as hard as it was when he found the first too hard for four (Dec 25), since he hadn't got to this one
 // yet; then “just a little too hard, but really fun. Very softly reduce difficulty”, so about a tenth off. hit: how much harder they hit in there
 export const WAVES_2 = [
-  { plain: (n) => 8 + 6 * n, psycho: () => 0, most: (n) => 6 + 4 * n, slots: 3, every: 1.5, cap: 55 },
-  { plain: (n) => 6 + 4 * n, psycho: (n) => 3 + 4 * n, most: (n) => 7 + 5 * n, slots: 4, every: 1.3, cap: 60 },
+  { plain: (n) => 7 + 5.5 * n, psycho: () => 0, most: (n) => 5 + 4 * n, slots: 3, every: 1.5, cap: 55 },
+  { plain: (n) => 5 + 3.5 * n, psycho: (n) => 3 + 4 * n, most: (n) => 6 + 5 * n, slots: 4, every: 1.3, cap: 60 },
   { plain: () => Infinity, psycho: () => Infinity, most: (n) => 14 + 8 * n, slots: 8, every: 0.7, cap: Infinity },
 ];
 export const HEAT_2 = { ...HEAT, most: 1.7, fine: 0.4, up: 1.2, bit: 1.07, rough: 0.85, down: 0.92 };
@@ -277,16 +277,16 @@ export const BRIDE = {
   spit: -261.5, catch: 4, // where she spits you out to, if you've died in there; s you get to find a pew, once you've come out the other way
   // the ray: s to line it up; to cross the church; and from how far round one side of her to how far round the other
   ray: { aim: 1.5, over: 2.6, from: -1.75, to: 1.75 },
-  kinds: 3, inside: { most: [3, 5, 7, 9], every: [2.8, 2.1, 1.7, 1.3], }, // in her stomach: how many kinds; how many at once, s between them
+  kinds: 3, inside: { most: [3, 5, 7, 9], every: [2.8, 2.1, 1.7, 1.6], }, // in her stomach: how many kinds; how many at once, s between them
   charged: 4, fuse: [8, 8, 7.5, 7], rest: (n) => (n > 8 ? 4 : 6), // how many pairs of hands charge it; s of it in yours; s between one cord and the next ring, for n of you
   lone: { fuse: 1.6, turn: 0.35 }, // only one of you left outside: times as long before it goes off, and times as quick as she turns round
   reach: 10, behind: 0.25, // m you can throw it at her back from; how far round you have to be (cos: 0 is right beside her)
   sweep: { r: 4.8, dmg: 24 }, slam: { r: 2.2, dmg: 40 }, again: (hard) => [4.2, 2.25, 1.9, 1.5][hard], // s between one and the next
   // who gets up out of the pews: how many at a time for n of you, and how many of each there are to one another: Interns, rats, psychos, Peer Review, the Second Opinion; and the
   // Breakthrough, who comes in through the roof. (By how many cables are gone. The first's a practice: hardly anybody. After that they never let up)
-  wave: [{ most: (n) => 1 + 0.5 * n, of: [10, 0, 0, 0, 0] }, { most: (n) => 4 + 2.4 * n, of: [6.5, 3, 0, 0, 0.5] }, { most: (n) => 6 + 3 * n, of: [4.5, 3, 2, 0, 0.8] }, { most: (n) => 7 + 3 * n, of: [2.5, 3, 3, 0, 1.3] }],
+  wave: [{ most: (n) => 1 + 0.5 * n, of: [10, 0, 0, 0, 0] }, { most: (n) => 2 + 2.2 * n, of: [6.5, 3, 0, 0, 0.5] }, { most: (n) => 3 + 2.4 * n, of: [4.5, 3, 2, 0, 0.8] }, { most: (n) => 4 + 2.4 * n, of: [2.5, 3, 3, 0, 1.3] }],
   slots: [1, 2, 3, 3], every: [2.2, 1.55, 1.4, 1.3], // how many of them may have a go at one of you at once, and s between one's goes: there's a lot else to look out for
-  rise: [10, 6.4, 3.8, 3.2], // s between one pew getting up and the next, for one of you
+  rise: [10, 8.5, 5.8, 5], // s between one pew getting up and the next, for one of you
   bad: 24, take: 2.2, hint: 20, aidEvery: 25, // dmg of a wrong one; and how near you've to be to pick the magnet up
   loot: [GLASS + 3.4, -274.9], // where the magnet ends up
   apse: 4.2, // m either side of the middle: the hole she leaves

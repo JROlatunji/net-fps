@@ -24,7 +24,7 @@ import { inBelly, sideOf } from './level2.js';
 import { wardGoal } from './ward.js';
 import { chemInput, chemJob } from './chem.js';
 import { foes } from './crew.js';
-import { GRIT, Human, whoHelps } from './human.js';
+import { Human, whoHelps } from './human.js';
 import { brideJob, jumps } from './bride.js';
 import { DRUNK, BOSS, CLIMBING, FRANKEN, MASS, CLUNG, PACKED, POISONED, SHIELD, STAGGERED, WINDING } from './horde.js';
 import { BOTTLES, CORNERS, PICKUPS, cartSteer } from './level1.js';
@@ -535,7 +535,6 @@ export class BotTeam {
     const p = addPlayer(world, id, undefined, char);
     if (!p) return null;
     p.bot = true;
-    p.grit = GRIT;
     if (host) p.m = spawnState(host.x, host.z, host.y, host.yaw);
     const roster = this.session.roster();
     const name = `Bot · ${guestName(char)}`;

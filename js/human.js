@@ -32,9 +32,6 @@ export const EYES = {
   behind: 3.2, // m: this close behind them, they hear it
   forget: 1.5, // s after it's gone
 };
-// Reacting like a person, they'd be hurt about half as much again as when they never missed a thing, and whoever's playing with
-// them would have a harder game for it. So this is how much of it they feel (on scripts/test-bride.mjs; Claude's number)
-export const GRIT = 0.8;
 export const HANDS = {
   turn: 9, // rad/s at most
   spring: 15, // how hard they pull the view round to what they want (rad/s² for each rad), and
