@@ -18,8 +18,8 @@ FILES = {'maid': 'MaidOfHonour', 'flower': 'FlowerGirl', 'ex': 'ExGirlfriend'}
 # heel: how high her heel's lifted (cm). hem: the skirt's. wide: at the hem. size: all of her.
 # bust (depth), chest, waist, hips, limbs: against the Maid of Honour's
 KIT = {
-    'maid': dict(heel=5.0, hem=37, wide=27, size=1.0, bust=1.0, chest=1.0, waist=1.0, hips=1.0, limbs=1.0),
-    'flower': dict(heel=3.6, hem=44, wide=24.5, size=0.985, bust=0.8, chest=0.96, waist=0.95, hips=0.96, limbs=0.94),
+    'maid': dict(heel=2.4, hem=41, wide=26, size=1.0, bust=1.0, chest=1.0, waist=1.0, hips=1.0, limbs=1.0),
+    'flower': dict(heel=2.4, hem=42, wide=24.5, size=0.985, bust=0.8, chest=0.96, waist=0.95, hips=0.96, limbs=0.94),
     'ex': dict(heel=5.5, hem=54, wide=24, size=1.005, bust=1.15, chest=1.03, waist=1.05, hips=1.08, limbs=1.05),
 }
 TAU = math.tau
@@ -128,7 +128,7 @@ def dress_u(q, n, back):
 def torso(m, who):
     b, C, W = KIT[who]['bust'], KIT[who]['chest'], KIT[who]['waist']
     # height, half width, front, back
-    R = [(103.6, 11.4 * W, 8.2 * W, 8.4 * W), (109, 10.6 * W, 8.0 * W, 7.8 * W), (119, 13.0 * lerp(W, C, 0.6), 9.6 * lerp(W, C, 0.6), 8.8), (129.5, 15.0 * C, 10.6 * C + 1.6 * b, 9.6 * C), (138, 15.6 * C, 9.6, 9.0), (143.6, 9.6, 6.2, 7.0), (146, 5.6, 4.8, 5.4)]
+    R = [(103.4, 9.2 * W, 6.6 * W, 6.8 * W), (109, 10.6 * W, 8.0 * W, 7.8 * W), (119, 13.0 * lerp(W, C, 0.6), 9.6 * lerp(W, C, 0.6), 8.8), (129.5, 15.0 * C, 10.6 * C + 1.6 * b, 9.6 * C), (138, 15.6 * C, 9.6, 9.0), (143.6, 9.6, 6.2, 7.0), (146, 5.6, 4.8, 5.4)]
     n = 8
     rows = []
     for z, w, f, k in R:
@@ -162,7 +162,7 @@ def head(m, who):
     neck = [[m.v((sx * w, y + 1.4, z), g) for sx, y in ((-1, -d), (1, -d), (1, d), (-1, d))] for z, w, d, g in ((143.4, 4.9, 4.4, {'Neck': 0.7, 'Chest': 0.3}), (155, 4.6, 4.2, {'Head': 0.6, 'Neck': 0.4}))]
     m.grid(neck, lambda j, i: (90 + 9 * i, [30, 22][j]))
     # the skull: height, half width, front, back
-    R = [(149.6, 3.8, 8.6, 3.5), (153.6, 6.6, 9.2, 6.5), (160, 8.7, 9.2, 9.2), (166.5, 9.3, 9.6, 10.2), (173.5, 8.6, 8.8, 9.6)]
+    R = [(149.6, 3.3, 8.6, 3.5), (153.6, 6.2, 9.2, 6.5), (160, 8.7, 9.2, 9.2), (166.5, 9.3, 9.6, 10.2), (173.5, 8.6, 8.8, 9.6)]
     n = 8
     rows = []
     for j, (z, w, f, k) in enumerate(R):
@@ -182,8 +182,8 @@ def head(m, who):
             ids = [rows[j][i], rows[j][k], rows[j + 1][k], rows[j + 1][i]]
             m.f(ids, [(100 + 6 * (q in (1, 2)), 12 - 6 * (q > 1)) for q in range(4)] if 2 <= i < 6 else [face(q) for q in ids])
     m.f(rows[0][::-1], [(100 + 2 * (q % 2), 24 + q % 3) for q in range(n)])  # under her chin
-    tip = m.v((0, -11.0, 159.2), 'Head')
-    a, l, r = [m.v(p, 'Head') for p in ((0, -8.9, 164), (1.5, -8.6, 158.3), (-1.5, -8.6, 158.3))]
+    tip = m.v((0, -10.4, 159.4), 'Head')
+    a, l, r = [m.v(p, 'Head') for p in ((0, -8.9, 163), (1.3, -8.6, 158.5), (-1.3, -8.6, 158.5))]
     for t in ((a, r, tip), (a, tip, l), (tip, r, l)):
         m.f(list(t), [face(q) for q in t])
     if who != 'flower':  # earrings
@@ -195,8 +195,8 @@ def head(m, who):
 def scalp(m, who):
     n = 8
     # round from her face: the hairline, then the sides, then the back
-    ends = {'maid': [169.5, 164.5, 157, 133, 127, 133, 157, 171.5], 'flower': [170.6, 164.0, 157, 153.5, 152, 152.5, 157, 171.0], 'ex': [170.5, 171.0, 157, 153.5, 152.5, 153.5, 157, 164.8]}[who]
-    long = who == 'maid'
+    ends = {'maid': [172.6, 166.0, 156, 131, 127, 131, 156, 166.0], 'flower': [172.4, 166.0, 156, 132, 129, 132, 156, 166.0], 'ex': [170.5, 171.0, 157, 153.5, 152.5, 153.5, 157, 164.8]}[who]
+    long = who != 'ex'
     rows = []
     for j in range(4 if not long else 5):
         row = []
@@ -247,35 +247,24 @@ def hair(m, who):
         N = len(path) - 1
         m.tube(path, n, lambda j, i: (49.5 + 36 / n * i, lerp(v0, v1, j / N)))
 
-    if who == 'maid':
-        # brought forward over her shoulders
-        for s, l, low in ((1, '.L', 0), (-1, '.R', 3)):
+    if who != 'ex':
+        # as the Groom's concepts have them both: parted in the middle, the front twisted back and tied, waves down her back
+        for s, l in ((1, '.L'), (-1, '.R')):
             a, b = 'Lock.1' + l, 'Lock.2' + l
-            lock([((s * 8.4, -7.0, 169.5), 1.0, 1.4, 'Head'), ((s * 10.6, -4.6, 159), 2.2, 3.4, {'Head': 0.6, a: 0.4}), ((s * 10.0, -5.0, 147), 3.0, 3.4, a), ((s * 10.6, -11.2, 134.5 + low), 2.7, 2.4, b), ((s * 9.6, -13, 124 + low), 0.02, 0, b)], 4)
-        bow(m, (0, 12.4, 168), 6.5, 'Head', 'Hair.1', tail=11, back=1)
+            lock([((s * 6.4, -8.8, 170.6), 1.0, 1.0, 'Head'), ((s * 10.2, -3.6, 167.4), 2.0, 1.8, 'Head'), ((s * 10.4, 4.4, 164.6), 2.6, 1.9, 'Head'), ((s * 5.4, 11.6, 163.6), 2.5, 1.9, 'Head'), ((0, 13.2, 163.2), 1.8, 1.6, 'Head')], 4, 4, 34)
+            # a wavy strand out in front of each ear
+            lock([((s * 8.6, -6.4, 165.5), 0.8, 1.2, 'Head'), ((s * 10.6, -5.2, 159), 1.3, 2.0, {'Head': 0.7, a: 0.3}), ((s * 9.2, -5.8, 152.5), 1.2, 1.7, a), ((s * 11.0, -6.6, 146.5), 1.0, 1.4, a), ((s * 9.8, -7.6, 140), 0.02, 0, a)], 3)
+            # and the rest, full behind her neck and onto her shoulders
+            lock([((s * 8.2, 4.0, 160), 2.6, 3.4, 'Head'), ((s * 11.4, 3.6, 151), 3.0, 3.8, {'Head': 0.4, a: 0.6}), ((s * 10.4, 4.4, 143.5), 3.3, 3.6, a), ((s * 12.8, 5.6, 136.5), 2.6, 3.0, {a: 0.6, b: 0.4}), ((s * 11.2, 6.6, 129), 0.02, 0, b)], 4)
+        for p, r in () if who != 'maid' else (((11.6, 1.4, 168.6), 2.0), ((11.8, 4.8, 167.0), 2.4), ((10.4, 8.6, 167.2), 1.9)):
+            blossom(m, Vector(p), Vector((0.95, 0.15, 0.25)).normalized(), r, 'white', 'Head')
     if who == 'flower':
-        # one loose plait, brought round over her left shoulder
-        a, b = 'Lock.1.L', 'Lock.2.L'
-        path = [((0.5, 9.4, 156.5), 3.4, 2.6, 'Head'), ((7.6, 6.4, 152.5), 3.4, 3.0, {'Head': 0.6, a: 0.4})]
-        for q in range(6):
-            t = q / 5
-            h = smooth(0.2, 0.7, t)
-            fat = (3.3 if q % 2 == 0 else 2.4) * lerp(1, 0.75, t)
-            path.append(((10.6 - 1.2 * t, lerp(1.5, -13.0, smooth(0, 0.6, t)), lerp(149, 122, t)), fat, fat * 0.9, {a: 1 - h, b: h}))
-        lock(path, 4)
-        e = path[-1][0]
-        m.tube([((e[0], e[1], e[2] + 0.6), 2.2, 2.0, b), ((e[0], e[1], e[2] - 1.8), 2.2, 2.0, b)], 4, lambda j, i: flat_uv('ribbon'), close=(False, False))
-        lock([((e[0], e[1], e[2] - 1.6), 1.9, 1.7, b), ((e[0], e[1], e[2] - 9), 0.02, 0, b)], 4, 34, 46)
-        # and a strand left out at each side of her face
-        for s, l, low in ((1, '.L', 0), (-1, '.R', -5)):
-            a = 'Lock.1' + l
-            lock([((s * 8.4, -7.2, 169), 0.9, 1.3, 'Head'), ((s * 10.4, -5.4, 159), 1.5, 2.2, {'Head': 0.6, a: 0.4}), ((s * 9.4, -6.0, 150 + low / 2), 1.2, 1.7, a), ((s * 10.2, -7.6, 142 + low), 0.02, 0, a)], 3)
         for q in range(9):  # her crown of flowers
             a = TAU * q / 9
             x, c = math.sin(a), math.cos(a)
             p = Vector((10.6 * x, -(10.9 if c > 0 else 11.8) * c + 0.6, 172.8 + 0.5 * c))
-            blossom(m, p, Vector((x, -c, 0.3)).normalized(), 2.9 if q % 2 == 0 else 2.4, 'white' if q % 2 else 'petal', 'Head')
-        m.grid([[m.v((10.9 * r * math.sin(TAU * i / 8), -(11 if math.cos(TAU * i / 8) > 0 else 12) * r * math.cos(TAU * i / 8) + 0.6, z), 'Head') for i in range(8)] for z, r in ((171.6, 1.0), (173.6, 0.96))], lambda j, i: flat_uv('leaf'))
+            blossom(m, p, Vector((x, -c, 0.3)).normalized(), 2.9 if q % 2 == 0 else 2.4, ('blue', 'peach', 'lilac', 'sage', 'yellow', 'pink', 'sage', 'lilac', 'yellow')[q], 'Head')
+        m.grid([[m.v((10.9 * r * math.sin(TAU * i / 8), -(11 if math.cos(TAU * i / 8) > 0 else 12) * r * math.cos(TAU * i / 8) + 0.6, z), 'Head') for i in range(8)] for z, r in ((171.6, 1.0), (173.6, 0.96))], lambda j, i: flat_uv('sage'))
     if who == 'ex':
         # a bun that's coming down
         lock([((0.8, 8.4, 171), 2.6, 2.4, 'Head'), ((1.0, 13.0, 172.6), 5.4, 5.0, {'Head': 0.65, 'Hair.1': 0.35}), ((0.8, 17.4, 175), 3.4, 3.2, {'Head': 0.5, 'Hair.1': 0.5})], 6, 2, 30)
@@ -298,7 +287,7 @@ def blossom(m, p, out, r, name, w):
         m.f([mid, rim[(i + 1) % 4], rim[i]], [flat_uv(name)] * 3)
 
 
-# a satin bow: two loops and two tails, one face each. back: 1 on her back, -1 on her front
+# a satin bow: two loops and two tails, one face each, the tails lying on her skirt. back: 1 on her back, -1 on her front
 def bow(m, p, r, w, tails, tail, back):
     p = Vector(p)
     for s in (-1, 1):
@@ -306,7 +295,7 @@ def bow(m, p, r, w, tails, tail, back):
         ids = [m.v(p + Vector((s * x * r, back * y * 1.4, z * r)), w) for x, y, z in pts]
         # (on her front, her left's on the right as you look at her)
         m.f(ids if s * back > 0 else ids[::-1], ([(66, 106), (92, 92), (94, 108), (88, 122)] if s * back > 0 else [(88, 122), (94, 108), (92, 92), (66, 106)]))
-        ids = [m.v(p + Vector(q), g) for q, g in (((0, back * 0.9, 0), w), ((s * 0.62 * r, back * 0.5, -tail), tails), ((s * 0.2 * r, back * 0.6, -tail + 1.5), tails))]
+        ids = [m.v(p + Vector(q), g) for q, g in (((0, back * 0.9, 0), w), ((s * 0.62 * r + 2.2, back * 9.2, -tail), tails), ((s * 0.16 * r + 1.6, back * 9.0, -tail + 1.5), tails))]
         m.f(ids[::-1] if s * back > 0 else ids, [(68, 90), (90, 126), (72, 126)][::-1 if s * back > 0 else 1])
 
 
@@ -314,6 +303,8 @@ def hem_at(who, i, n):
     K = KIT[who]
     if who == 'ex':  # torn off up one side
         return K['hem'] + 4.0 * math.sin(TAU * i / n + 0.5) + (3.4 if i % 2 else -1.6)
+    if who == 'maid':  # it wraps over, and opens a little above her left knee
+        return K['hem'] + {0: 1.5, 1: 9, 2: 2.5}.get(i, 1.0 if i % 2 else 0)
     return K['hem'] + (1.0 if i % 2 else 0)
 
 
@@ -350,9 +341,9 @@ def skirt(m, who):
     kk = ks[::-1]
     # her front and her back, the same picture, meeting at the sides
     m.grid(rows, lambda j, i: (0.5 + 63 * abs((((i / n * 2) + 0.5) % 2) - 1), 88.5 + 39.2 * kk[j]))
-    # the sash's bow: behind her, or in front for the Ex
-    p = {'maid': (0, 9.6, 105.6), 'flower': (0, 9.8, 105.6), 'ex': (-6.0, -9.4, 104.6)}[who]
-    bow(m, p, {'maid': 9.5, 'flower': 7.5, 'ex': 6.5}[who], 'Hips', {'maid': 'Skirt.4', 'flower': 'Skirt.4', 'ex': 'Skirt.7'}[who], {'maid': 28, 'flower': 30, 'ex': 17}[who], -1 if who == 'ex' else 1)
+    # the sash's bow: in front, to one side
+    p = {'maid': (4.4, -8.6, 106), 'flower': (4.4, -8.2, 106), 'ex': (-4.4, -9.0, 105.6)}[who]
+    bow(m, p, {'maid': 9, 'flower': 9, 'ex': 7}[who], 'Hips', {'maid': 'Skirt.1', 'flower': 'Skirt.1', 'ex': 'Skirt.7'}[who], {'maid': 28, 'flower': 30, 'ex': 17}[who], -1)
 
 
 def arms(m, who, B):
@@ -388,15 +379,13 @@ def arms(m, who, B):
                 for t in ([0, 1, 3], [1, 2, 3], [2, 0, 3]):
                     m.f([ids[z] for z in t], [flat_uv('nail')] * 3)
         if who == 'maid':
-            # a flutter of cloth off each shoulder
-            m.tube([(at(S, E, -0.1) + Vector((-s * 1.2, 0, 1.4)), 4.8, 4.6, {sh: 0.8, 'Chest': 0.2}), (at(S, E, 0.32), 7.6, 7.2, {up: 0.8, sh: 0.2})], 6, lambda j, i: (2 + 10 * i, [96, 127][j]), side=side, close=(False, False))
             if s > 0:  # her corsage
                 m.tube([(at(E, H, 0.88), 2.8, 2.6, fo), (at(E, H, 0.98), 2.7, 2.5, fo)], 5, lambda j, i: flat_uv('ribbon'), side=side, close=(False, False))
                 o = Vector((0.75, -0.6, 0.25)).normalized()
                 blossom(m, at(E, H, 0.93) + o * 2.0, o, 3.0, 'petal', fo)
         if who == 'flower':
-            # short sleeves, close to her arm, with a trim
-            m.tube([(at(S, E, -0.12) + Vector((-s * 1.2, 0, 0.8)), 4.5, 4.3, {sh: 0.8, 'Chest': 0.2}), (at(S, E, 0.07), 4.9, 4.8, {sh: 0.4, up: 0.6}), (at(S, E, 0.3), 5.0, 4.9, up)], 6, lambda j, i: (3 + 10 * i, [92, 105, 127][j]), side=side, close=(False, False))
+            # a ruffle off each strap
+            m.tube([(at(S, E, -0.16) + Vector((-s * 1.8, 0, 1.6)), 4.6, 4.5, {sh: 0.8, 'Chest': 0.2}), (at(S, E, 0.13), 6.4, 6.0, {sh: 0.5, up: 0.5})], 6, lambda j, i: (4 + 9 * i, [89, 127][j]), side=side, close=(False, False))
         if who == 'ex':
             # straps, one fallen off her shoulder
             path = [(9.4, -11.6, 134), (10.4, -7.0, 141.2), (10.4, 3.4, 142.6), (9.4, 9.8, 133)] if s > 0 else [(10.8, -11.4, 134.4), (20.8, -4.6, 132.4), (20.6, 5.2, 132.4), (10.4, 9.8, 133)]
