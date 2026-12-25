@@ -471,7 +471,7 @@ export class Hud {
     this.healthText.textContent = label;
   }
 
-  // Covered by the Venue Manager: a blue edge and a blue health bar, blinking when there's a second left (no words: you'd see it)
+  // Covered by the Father of the Bride: a blue edge and a blue health bar, blinking when there's a second left (no words: you'd see it)
   setShield(left) {
     const now = left > 1 ? 2 : left > 0 ? 1 : 0;
     if (!this.changed('shield', now)) return;

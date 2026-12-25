@@ -114,7 +114,7 @@ for (const role in roles) {
   assert.equal(h.hp[two], before, "your own side can't hurt it");
 }
 {
-  // the Venue Manager's: nothing hurts anybody near him, for a bit; nobody further off, nor through a wall, nor for ever
+  // the Father of the Bride's: nothing hurts anybody near him, for a bit; nobody further off, nor through a wall, nor for ever
   const { w, c, add, h, use, hit } = setup('manager');
   const a = add(27);
   hit();

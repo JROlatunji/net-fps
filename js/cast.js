@@ -32,7 +32,7 @@ export const CAST_FPS = 24;
 export const CAST_FILES = {
   maid: 'MaidOfHonour', flower: 'FlowerGirl', ring: 'RingBearer', bartender: 'Bartender', ex: 'ExGirlfriend',
   groom: 'Jamal',
-  manager: 'VenueManager',
+  manager: 'FatherOfTheBride',
   crasher: 'WeddingCrasher',
   bestman: 'BestMan',
   photo: 'Photographer',
@@ -50,7 +50,7 @@ export const CAST_FILES = {
   bomber: 'SauerkrautBomber',
   // the Groom's own first-person arm, bottle (Last-Call-First-Person.zip)
   firstperson: 'FirstPerson',
-  exHands: 'ExHands', maidHands: 'MaidHands', crasherHands: 'CrasherHands', ringHands: 'RingHands', flowerHands: 'FlowerHands', bartenderHands: 'BartenderHands', managerHands: 'ManagerHands', photoHands: 'PhotoHands', catererHands: 'CatererHands',
+  exHands: 'ExHands', maidHands: 'MaidHands', crasherHands: 'CrasherHands', ringHands: 'RingHands', flowerHands: 'FlowerHands', bartenderHands: 'BartenderHands', managerHands: 'FatherHands', photoHands: 'PhotoHands', catererHands: 'CatererHands',
   // the regular cart guy and his hotdog cart (The-Walk-Up.zip)
   cartguy: 'CartGuy',
   hotdogcart: 'HotdogCart',
