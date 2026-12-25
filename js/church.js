@@ -9,7 +9,7 @@ import { CastFigure, castModel } from './cast.js';
 import { worldBox } from './scenery.js';
 import { trimmings } from './weddingbar.js';
 import { ACTS, GUESTS, MOVES, menu, slamAt } from './bride.js';
-import { END, LAUNCH, SHOW, herIn, passes } from './bridecut.js';
+import { BITE, END, LAUNCH, SHOW, herIn, passes } from './bridecut.js';
 import { BREAKER, INTERN, PEER, PSYCHO, RAT, ROBOT } from './horde.js';
 import { looking } from './ward.js';
 import { Rocket } from './rocket.js';
@@ -21,12 +21,14 @@ const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 const clamp = (v) => Math.max(0, Math.min(1, v));
 const soft = (v) => v * v * (3 - 2 * v);
 const [X0, X1] = [WARD.x[0][0], WARD.x[1][1]];
+const WORN = 3.85; // times the size it is in your hand, on her finger: as big as goes on without touching the ones beside it
 const LINKS = 9; // pieces of each cord
 const FIELD = 9; // field lines between the ring and whatever it's got hold of
 const _a = new THREE.Vector3();
 const _b = new THREE.Vector3();
 const _c = new THREE.Vector3();
 const _q = new THREE.Quaternion();
+const _p = new THREE.Quaternion();
 const _m = new THREE.Matrix4();
 const YUP = V(0, 1, 0);
 
@@ -284,7 +286,7 @@ export class Church {
     this.supply = thing('supply');
     if (this.her) {
       const [ring, heart] = [this.bone('RingSocket'), this.bone('HeartSocket')];
-      if (this.worn && ring) ring.add(this.worn.root), this.worn.root.scale.setScalar(4.6), this.worn.root.rotation.set(Math.PI / 2, 0, 0);
+      if (this.worn && ring) ring.add(this.worn.root), this.worn.root.scale.setScalar(WORN), this.worn.root.rotation.set(Math.PI / 2, 0, 0);
       if (this.heart && heart) {
         heart.add(this.heart.root);
         this.heart.root.scale.setScalar(3);
@@ -297,7 +299,10 @@ export class Church {
     this.root.add(this.beam);
     const him = castModel('quench');
     if (him) {
-      this.him = new CastFigure(him, glow(0.42));
+      // (whatever of him's gone past the back of her mouth isn't there any more)
+      this.throat = new THREE.Plane(new THREE.Vector3(0, 1, 0), 1e5);
+      this.game.renderer.localClippingEnabled = true;
+      this.him = new CastFigure(him, (o) => Object.assign(glow(0.42)(o), { clippingPlanes: [this.throat] }));
       this.root.add(this.him.root);
     }
   }
@@ -497,7 +502,7 @@ export class Church {
     if (!f) return;
     f.root.visible = T >= 0 && T < SHOW.gone;
     if (!f.root.visible) return;
-    const clip = T < SHOW.ring ? 'Welcome' : T < SHOW.up ? 'Show' : T < SHOW.run + 1.4 ? 'Welcome' : T < SHOW.held ? 'Despair' : 'Struggle';
+    const clip = T < SHOW.ring ? 'Welcome' : T < SHOW.up ? 'Show' : T < SHOW.run + 1.4 ? 'Welcome' : T < SHOW.held ? 'Despair' : T < SHOW.lift + 0.2 ? 'Struggle' : 'Swallowed';
     if (this.hisClip !== clip) {
       f.mixer.stopAllAction();
       f.mixer.clipAction(f.a.clips.get(clip)).reset().play();
@@ -505,18 +510,38 @@ export class Church {
     }
     f.mixer.update(dt);
     const [r, s] = [f.root, T - SHOW.held];
+    this.throat.constant = 1e5;
     if (s < 0) return r.position.set(GLASS, UP, K.altar), r.rotation.set(0, 0, 0), r.scale.setScalar(1);
-    // in her fist, round the middle; and in he goes, feet last
+    // in her fist, round the middle
     const h = this.bone('Hand.R');
     if (!h) return;
     h.getWorldPosition(_a);
     this.bone('FingersB.R').getWorldPosition(_b);
     _a.lerp(_b, 0.55);
-    const inn = clamp((T - SHOW.gone + 0.42) / 0.42);
-    if (inn > 0) _a.lerp(this.bone('Mouth').getWorldPosition(_c), inn);
-    r.scale.setScalar(1.15 * (1 - 0.6 * inn));
-    r.rotation.set(-2.2 * inn, Math.PI, 0.25 * Math.sin(time * 9));
-    r.position.set(_a.x, _a.y - 1.05 * r.scale.x, _a.z);
+    r.scale.setScalar(1.15);
+    r.rotation.set(0, Math.PI, 0.25 * Math.sin(time * 9));
+    r.position.set(_a.x, _a.y - 1.05 * 1.15, _a.z);
+    const up = soft(clamp((T - SHOW.lift) / (SHOW.lips - SHOW.lift)));
+    if (!up) return;
+    // and then along the way into her mouth, head first, on his back, as far as he's got
+    const m = this.bone('Mouth');
+    m.updateWorldMatrix(true, false);
+    const out = _c.setFromMatrixColumn(m.matrixWorld, 1).normalize();
+    let n = 0;
+    while (n < BITE.length - 2 && T >= BITE[n + 1][0]) n++;
+    const [[t0, d0], [t1, d1]] = [BITE[n], BITE[n + 1]];
+    const far = d0 + (d1 - d0) * soft(clamp((T - t0) / (t1 - t0)));
+    m.getWorldPosition(_a);
+    this.throat.setFromNormalAndCoplanarPoint(out, _b.copy(_a).addScaledVector(out, 0.04));
+    if (up < 1) this.throat.constant = 1e5;
+    // (his up's down her throat; his face to the ceiling, and a bit this way)
+    const y = out.clone().negate();
+    const z = V(-0.5, 1, 0).addScaledVector(y, -V(-0.5, 1, 0).dot(y)).normalize();
+    _q.setFromRotationMatrix(_m.makeBasis(y.clone().cross(z), y, z));
+    r.quaternion.slerp(_q, up);
+    r.scale.setScalar(1.15 - 0.2 * up);
+    _b.copy(_a).addScaledVector(out, 0.545 + far + 0.012 * Math.sin(time * 31));
+    r.position.lerp(_b, up);
   }
 
   // The magnet, and her power supply
@@ -540,14 +565,37 @@ export class Church {
         ring.rotation.set(0.25, 0.7 * Math.sin(time * 1.3), 0);
         this.dropped = ring.position.clone();
       } else {
-        // up out of his hand, and down, all by itself, on to her finger
-        const k = clamp((T - SHOW.float) / (SHOW.on - SHOW.float));
+        // up out of his hand, all by itself, and it waits for her; round to the end of her finger, square on to it; and down it, to where it goes
         const from = this.dropped ?? _a.set(GLASS, UP + 4, K.altar + 1);
-        this.bone('RingSocket').getWorldPosition(_b);
-        ring.position.lerpVectors(from, _b, soft(k));
-        ring.position.y += 1.5 * Math.sin(Math.PI * Math.min(1, k * 1.02));
-        ring.scale.setScalar(1.5 + 3.1 * soft(k));
-        ring.rotation.set(1.2 * k + 0.3 * Math.sin(time * 1.3), time * 1.2, 0.3 * Math.sin(time));
+        const socket = this.bone('RingSocket');
+        const at = (name) => this.bone(name).getWorldPosition(V(0, 0, 0));
+        const [end, tip, knuckle] = [at('RingSocket'), at('RingTip'), at('RingB.R')];
+        const axis = tip.clone().sub(knuckle).normalize();
+        const before = tip.clone().addScaledVector(axis, 0.55);
+        const wait = V(GLASS - 1.6, UP + 5.5, K.altar + 8.6);
+        const [a, b, c] = [soft(clamp((T - SHOW.float) / (SHOW.hand + 0.3 - SHOW.float))), soft(clamp((T - SHOW.hand - 0.5) / (SHOW.tip - SHOW.hand - 0.5))), clamp((T - SHOW.tip) / (SHOW.on - SHOW.tip))];
+        ring.position.lerpVectors(from, wait, a);
+        ring.position.y += 1.2 * Math.sin(Math.PI * a) + 0.06 * Math.sin(time * 2.2) * (1 - b);
+        ring.position.lerp(before, b);
+        // (the way it goes on: which way its hole faces, all the way down, is the way the finger does there)
+        socket.getWorldQuaternion(_q);
+        const down = axis.clone();
+        if (c > 0) {
+          const legs = [before, tip, knuckle, end];
+          const long = legs.slice(1).map((p, n) => p.distanceTo(legs[n]));
+          let left = c ** 1.3 * long.reduce((p, q) => p + q);
+          let n = 0;
+          while (n < 2 && left > long[n]) left -= long[n++];
+          ring.position.lerpVectors(legs[n], legs[n + 1], Math.min(1, left / long[n]));
+          const last = V(0, 1, 0).applyQuaternion(_q);
+          const turn = n === 2 ? 1 : n === 1 ? soft(clamp((left / long[1] - 0.6) / 0.4)) * 0.6 : 0;
+          down.lerp(last, turn).normalize();
+        }
+        _p.setFromUnitVectors(V(0, 1, 0).applyQuaternion(_q), down);
+        _q.premultiply(_p).multiply(_p.setFromAxisAngle(V(1, 0, 0), Math.PI / 2));
+        ring.rotation.set(0.25 + a * 0.6 + 0.2 * Math.sin(time * 1.3), time * 1.2, 0.2 * Math.sin(time));
+        ring.quaternion.slerp(_q, b);
+        ring.scale.setScalar(1.5 + (WORN - 1.5) * a);
       }
     }
     const open = act === 'open' || (act === 'fall' && T < 0.35);
@@ -696,8 +744,11 @@ export class Church {
         const h = u * u * (3 - 2 * u);
         Object.assign(e, { x: seat.x + (_a.x - seat.x) * h, y: UP + 1 + (_a.y - UP - 1.4) * h + 3.4 * Math.sin(Math.PI * u), z: seat.z + (_a.z - seat.z) * h });
       } else {
-        const w = clamp(1 - Math.max(0, s - 0.42) / 0.2);
-        Object.assign(e, { x: _a.x, y: _a.y - 0.6, z: _a.z, size: e.size * Math.max(0.05, w), lean: time * 6, roll: 0 });
+        // (out of her hand and down her throat: no smaller till it's in there)
+        const w = soft(clamp((s - 0.34) / 0.2));
+        this.bone('Mouth').getWorldPosition(_b);
+        const size = e.size * (1 - 0.35 * w) * (s > 0.54 ? Math.max(0.05, 1 - (s - 0.54) / 0.08) : 1);
+        Object.assign(e, { x: _a.x + (_b.x - _a.x) * w, y: _a.y - 0.6 + (_b.y - _a.y + 0.2) * w, z: _a.z + (_b.z - _a.z) * w, size, lean: time * 6 * (1 - w), roll: 0 });
       }
       out.push(e);
     });

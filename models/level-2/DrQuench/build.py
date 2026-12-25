@@ -788,8 +788,26 @@ def struggle(t):
     pat(t * 6)
 
 
+def swallowed(t):
+    # going down head first: both arms out in front of him, and his legs doing all they can
+    s, q = sin(T * t), sin(T * t * 2 + 0.7)
+    turn('Spine', x=4 * s, z=5 * q)
+    turn('Chest', x=-4 + 4 * q)
+    turn('Neck', x=-10)
+    turn('Head', x=-14)
+    turn('Jaw', x=26)
+    face_(wide=1, sad=0.6)
+    for n, a in (('.R', 0.0), ('.L', math.pi)):
+        turn('Thigh' + n, x=-18 + 34 * sin(T * t + a), y=4 * q)
+        turn('Shin' + n, x=34 + 30 * sin(T * t + a + 1.2))
+    upd()
+    reach('.R', V((-0.13, -0.16 + 0.05 * s, 1.88)), (-1, 0.2, 0), 0, V((-0.10, -0.18, 2.2)))
+    reach('.L', V((0.13, -0.16 - 0.05 * s, 1.88)), (1, 0.2, 0), 0, V((0.10, -0.18, 2.2)))
+    pat(t * 4, 0)
+
+
 for name, length, step, pose in (('Idle', 120, 5, idle), ('Phone', 120, 3, phone), ('Despair', 96, 3, despair), ('PullLever', 40, 2, lever), ('Trapped', 72, 4, trapped),
-                                 ('Welcome', 96, 2, welcome), ('Show', 96, 2, show), ('Struggle', 20, 1, struggle)):
+                                 ('Welcome', 96, 2, welcome), ('Show', 96, 2, show), ('Struggle', 20, 1, struggle), ('Swallowed', 14, 1, swallowed)):
     clip(name, length, step, pose)
 clear()
 rig.animation_data.action = bpy.data.actions['Idle']

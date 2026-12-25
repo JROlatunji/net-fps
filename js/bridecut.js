@@ -8,14 +8,16 @@ export const SHOW = {
   him: 5, ring: 10.6, up: 17, // he's got something to show you; and everybody stand
   doors: 20.6, face: 21.4, back: 27.4, // the doors go again; her face; and out from it
   roar: 30.6, run: 33.1, grab: 37, // she's off; and she's got to him
-  held: 37.42, gone: 39.95, // he's in her hand; he's in her
-  float: 38.4, hand: 41.5, on: 43.6, cords: 44.32, point: 45.2, end: 47,
+  held: 37.42, lift: 39.25, lips: 39.8, gone: 41.65, // he's in her hand; up to her mouth; at it, head first; and that's all of him
+  float: 38.6, hand: 43, tip: 44.15, on: 44.95, cords: 45.82, point: 46.7, end: 48.5, // the ring: loose; her hand's out for it; at the end of her finger; and home
 };
+// How far his feet are from her lips, straight out: [s into it, m] (her model's BITE, build.py, is her hand pushing him in, as far as his hips)
+export const BITE = [[SHOW.lips, 1.98], [SHOW.lips + 0.65, 1.36], [SHOW.lips + 1.3, 1.32], [SHOW.lips + 1.45, 0.72], [SHOW.lips + 1.62, 0.7], [SHOW.gone, -0.55]];
 // [when, which line]
 export const SAYS = [[5.2, 'wed1'], [10.6, 'wed2'], [14.6, 'wed3'], [16.3, 'wed4'], [23.2, 'wed5'], [33.7, 'wed6'], [37.9, 'wed7']];
 // [when, what to hear]
 export const NOISES = [[0.1, 'doors'], [0.8, 'organ'], [SHOW.turn, 'heads'], [SHOW.doors, 'doors'], [SHOW.face, 'chimes'], [SHOW.back + 0.5, 'sour'], [SHOW.roar + 0.4, 'roar'], [SHOW.run + 0.5, 'smash'], [SHOW.run + 1.2, 'smash'], [SHOW.run + 1.9, 'smash'], [SHOW.run + 2.6, 'smash'],
-  [SHOW.held, 'grab'], [SHOW.held + 0.3, 'scream'], [SHOW.held + 1.5, 'scream'], [SHOW.gone, 'gulp'], [SHOW.on, 'ring'], [SHOW.cords, 'cords'], [SHOW.point, 'roar']];
+  [SHOW.held, 'grab'], [SHOW.held + 0.3, 'scream'], [SHOW.held + 1.5, 'scream'], [SHOW.lips + 1.35, 'gulp'], [SHOW.gone, 'gulp'], [SHOW.on, 'ring'], [SHOW.cords, 'cords'], [SHOW.point, 'roar']];
 
 const clamp = (v) => Math.max(0, Math.min(1, v));
 const soft = (v) => v * v * (3 - 2 * v);
@@ -73,12 +75,14 @@ export const SHOTS = {
     [SHOW.grab - 1.05, [GLASS - 0.5, UP + 1.55, A(3)], [GLASS + 0.12, UP + 1.3, A(0)], 46, true],
     [SHOW.grab - 0.1, [GLASS - 0.4, UP + 1.55, A(2.6)], [GLASS + 0.12, UP + 1.3, A(0)], 44],
     [SHOW.grab, [GLASS - 7.4, UP + 2.6, A(3)], [GLASS, UP + 3, A(1.4)], 62, true],
-    [SHOW.held + 1, [GLASS - 4.6, UP + 3.6, A(-1.6)], [GLASS + 0.4, UP + 4.7, A(1.8)], 50],
-    [SHOW.gone, [GLASS - 3, UP + 4.7, A(-1.8)], [GLASS + 0.3, UP + 5.2, A(2)], 46],
-    [SHOW.hand, [GLASS - 4.4, UP + 4, A(-0.4)], [GLASS + 0.2, UP + 4.6, A(1.9)], 54],
-    // it comes down on her finger; and there's her face, behind it
-    [SHOW.hand + 0.9, [GLASS - 3.1, UP + 4.7, A(10.2)], [GLASS - 0.7, UP + 4.7, A(5.6)], 44, true],
-    [SHOW.cords - 0.05, [GLASS - 2.6, UP + 4.7, A(9.6)], [GLASS - 0.8, UP + 4.6, A(6)], 38],
+    [SHOW.lift, [GLASS - 4.6, UP + 4.4, A(-1.4)], [GLASS + 0.4, UP + 4.8, A(1.6)], 50],
+    // in he goes: from the side of her, so you see all of it
+    [SHOW.lips, [GLASS - 4, UP + 5.8, A(-1.3)], [GLASS, UP + 5.75, A(0.8)], 38],
+    [SHOW.gone, [GLASS - 3.6, UP + 5.9, A(-1.2)], [GLASS, UP + 5.75, A(1.1)], 34],
+    [SHOW.hand, [GLASS - 4.4, UP + 4.8, A(-0.8)], [GLASS + 0.2, UP + 4.9, A(1.9)], 52],
+    // it comes down on to her finger, from the end of it; and there's her face, behind it
+    [SHOW.hand + 0.75, [GLASS - 4, UP + 5.1, A(8.6)], [GLASS - 0.9, UP + 4.55, A(6.9)], 46, true],
+    [SHOW.cords - 0.05, [GLASS - 3.5, UP + 5, A(8.4)], [GLASS - 0.9, UP + 4.5, A(6.8)], 40],
     [SHOW.cords, [GLASS + 6, UP + 1.6, -269.3], [GLASS, UP + 6, A(3)], 66, true],
     [SHOW.point - 0.2, [GLASS + 4, UP + 1.6, -269.3], [GLASS, UP + 5, A(3)], 62],
     [SHOW.point, [GLASS + 0.9, UP + 1.7, A(11)], [GLASS - 0.3, UP + 4.3, A(3)], 58, true],

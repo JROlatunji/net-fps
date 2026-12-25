@@ -260,7 +260,7 @@ def hand(k, size, palm_n, fingers, curl=0.25):
         o = -o
     at = lambda x, y, z: c + (d * x + o * y + pn * z) * size
     last = None
-    for x, w, h, v in ((-0.03, 0.15, 0.13, 0), (0.22, 0.27, 0.13, 0.4), (0.50, 0.29, 0.10, 0.9)):
+    for x, w, h, v in ((-0.03, 0.15, 0.13, 0), (0.22, 0.27, 0.13, 0.4), (0.50, 0.35 if k == 'big' else 0.29, 0.10, 0.9)):
         r = [pt(at(x, e * w, f * h), H) for e, f in ((-1, 1), (1, 1), (1, -1), (-1, -1))]
         m = [uv('hand', u, v) for u in (0.1, 0.9, 0.9, 0.1)]
         if last:
@@ -273,11 +273,18 @@ def hand(k, size, palm_n, fingers, curl=0.25):
     J[k + 'E'] = at(1.15, 0, curl)
     for i in range(fingers):
         y = 0.22 - 0.44 * i / (fingers - 1)
+        if k == 'big':  # (room round her ring finger for a ring as thick as this one)
+            y = (0.335, 0.185, -0.08, -0.355)[i]
         L = (0.92, 1.05, 1.0, 0.82)[i] if fingers == 4 else 1
-        thick = 0.085 if fingers == 4 else 0.10
+        thick = ((0.075, 0.078, 0.070, 0.075)[i] if k == 'big' else 0.085) if fingers == 4 else 0.10
         spread = y * 0.45
         if i == 2 and k == 'big':  # her ring finger
-            J['ring'], J['ringd'] = at(0.62, y + spread * 0.2, 0.02), (d + o * spread * 0.2).normalized()
+            J['ring'] = at(0.62, y + spread * 0.2, curl * 0.175)
+            J['ringK'], J['ringM'], J['ringE'] = at(0.46, y, 0), at(0.80, y + spread * 0.4, curl * 0.35), at(0.80 + 0.50 * L, y + spread * 0.8, curl * 1.75)
+            J['ringd'] = (J['ringM'] - J['ringK']).normalized()
+            A_, B_ = 'RingA.R', 'RingB.R'  # (and it moves by itself)
+        elif k == 'big':
+            A_, B_ = 'FingersA.R', 'FingersB.R'
         tube([(at(0.44, y, 0), thick, A_, 0.05), (at(0.80, y + spread * 0.4, curl * 0.35), thick * 1.05, mix(A_, B_, 0.5), 0.45), (at(0.80 + 0.30 * L, y + spread * 0.7, curl * 1.0), thick * 0.75, B_, 0.95)], 5 if has else 4, 'finger')
         tube([(at(0.80 + 0.26 * L, y + spread * 0.68, curl * 0.9), thick * 0.62, B_, 0), (at(0.80 + 0.50 * L, y + spread * 0.8, curl * 1.75), 0.012, B_, 0)], 4, FLAT['nail'])
     J[k + 'T'] = at(0.10, 0.20, 0.03)
@@ -364,7 +371,6 @@ def face_uv(p):
 
 COLS = [0, 0.5, 1.0, CORNER, 1.45, 1.7, 2.0, 2.3, 2.55, 4 - CORNER, 3.0, 3.5, 4]
 c0, c1 = COLS.index(CORNER), COLS.index(4 - CORNER)
-HINGE = {'Head': 0.45, 'Jaw': 0.55}  # (the corners of her mouth: half with each, so they tear back as it drops)
 grid = []
 for row in range(9):
     line = []
@@ -377,11 +383,12 @@ for row in range(9):
         push = [0, 0, 0.004, 0.012, 0.012, 0.004, 0, 0, 0][row] * full
         out = V((p.x, p.y + 0.1, 0)).normalized()
         w = own
+        HINGE = {'Corner.L' if p.x > 0 else 'Corner.R': 1.0}  # (the corners go halfway with her jaw, and out: clip)
         if s <= 1.001 and 2 <= row <= 5:
             c = min(1, s) ** 3
             w = blend({'Jaw': 1.0} if row < 4 else {'LipTop': 1.0}, HINGE, c)
         elif row in (2, 3, 4, 5):
-            w = blend(HINGE, own, min(1, (s - 1) / 0.6))
+            w = blend(HINGE, own, min(1, (s - 1) / 1.1))
         elif row == 6 and s < 1:
             w = blend(own, {'LipTop': 1.0}, 0.5 * full)
         line.append(pt(hp(*(p + out * push)), w))
@@ -409,7 +416,8 @@ for row in range(8):
 def within(c, z, deep, w):
     p, _ = on_face(COLS[c], -0.35)
     k = 1 - deep / 0.62
-    return pt(hp(p.x * k, p.y + deep, z), w)
+    s = abs(COLS[c] - 2) / (2 - CORNER)
+    return pt(hp(p.x * k, p.y + deep, z), blend({w: 1.0}, {'Corner.L' if p.x > 0 else 'Corner.R': 1.0}, 0.85 * s ** 2))
 inside = list(range(c0, c1 + 1))
 lips = [[grid[4][c] for c in inside], [grid[3][c] for c in inside]]
 roof = [within(c, -0.27, 0.05, 'Head') for c in inside], [within(c, -0.22, 0.26, 'Head') for c in inside]
@@ -590,7 +598,11 @@ bone('Neck', (0, -0.42, 5.46), (0, -0.75, 5.44), 'Chest')
 bone('Head', hp(0, 0.10, -0.20), hp(0, 0.05, 0.6), 'Neck')
 bone('Jaw', hp(0, 0.05, -0.25), hp(0, -0.38, -0.55), 'Head')
 bone('LipTop', hp(0, -0.36, -0.31), hp(0, -0.46, -0.31), 'Head')
-bone('Mouth', hp(0, -0.26, -0.45), hp(0, -0.36, -0.45), 'Head')  # (where what she eats goes: js/church.js)
+# (down her throat, and out of it: what she eats goes in along this. js/church.js)
+bone('Mouth', hp(0, 0.02, -0.40), hp(0, -0.40, -0.56), 'Head')
+for n, u in (('.L', 4 - CORNER), ('.R', CORNER)):
+    q = hp(*on_face(u, mouth_z(1))[0])
+    bone('Corner' + n, q, q + V((0, -0.1, 0)), 'Head')
 bone('Veil.L', hp(0.50, -0.05, 0.0), hp(0.70, -0.1, -1.2), 'Head')
 bone('Veil.R', hp(-0.50, -0.05, 0.0), hp(-0.70, -0.1, -1.2), 'Head')
 bone('Veil.B', (0, 0.62, 5.4), (0, 0.86, 4.2), 'Chest')
@@ -613,7 +625,10 @@ for k, n in NAMES.items():
         bone('FingersA' + n, J[k + 'K'], J[k + 'M'], 'Hand' + n)
         bone('FingersB' + n, J[k + 'M'], J[k + 'E'], 'FingersA' + n)
         bone('Thumb' + n, J[k + 'T'], J[k + 'T'] + (J[k + 'M'] - J[k + 'K']).normalized() * 0.4, 'Hand' + n)
-bone('RingSocket', J['ring'], J['ring'] + J['ringd'] * 0.25, 'FingersA.R')  # (the finger goes through it along its length)
+bone('RingA.R', J['ringK'], J['ringM'], 'Hand.R')
+bone('RingB.R', J['ringM'], J['ringE'], 'RingA.R')
+bone('RingTip', J['ringE'], J['ringE'] + (J['ringE'] - J['ringM']).normalized() * 0.2, 'RingB.R')
+bone('RingSocket', J['ring'], J['ring'] + J['ringd'] * 0.25, 'RingA.R')  # (the finger goes through it along its length)
 bone('Bouquet', J['bouquet'], J['bouquet'] + J['bouquetd'] * 0.3, 'Hand2.L')
 bpy.ops.object.mode_set(mode='OBJECT')
 
@@ -737,11 +752,11 @@ def reach(n, to, bend, along=None, palm=None, must=False):
         point(h, P[h].matrix.translation + V(along).normalized(), palm)
 
 
-def fingers(n, a, b, th=0):
-    """Curl a hand: its knuckles, its finger ends and its thumb, in degrees (+ closes it)."""
+def fingers(n, a, b, th=0, ring=None):
+    """Curl a hand: its knuckles, its finger ends and its thumb, in degrees (+ closes it). ring: her ring finger's own two."""
     d = (rest['Hand' + n].to_3x3() @ V((0, 1, 0))).normalized()
     ax = d.cross(PALM['Hand' + n]).normalized()
-    for bn, deg in (('FingersA' + n, a), ('FingersB' + n, b), ('Thumb' + n, th)):
+    for bn, deg in (('FingersA' + n, a), ('FingersB' + n, b), ('Thumb' + n, th), *zip(('RingA.R', 'RingB.R') if n == '.R' else (), ring or (a, b))):
         m = rest[bn].to_3x3()
         P[bn].rotation_quaternion = (m.inverted() @ Matrix.Rotation(math.radians(deg), 3, ax) @ m).to_quaternion()
 
@@ -808,6 +823,9 @@ def settle():
             upd()
 
 
+STRETCH = [0.0]  # how far her cheeks have stretched, to get something in
+
+
 def clip(name, length, step, pose):
     global clip_now
     clip_now = name
@@ -818,10 +836,17 @@ def clip(name, length, step, pose):
     was = {}
     for f in frames:
         clear()
+        STRETCH[0] = 0.0
         pose(f / length)
         # (however far it's open, her top lip comes up off her teeth)
-        gape = min(1.0, 2 * math.acos(min(1.0, abs(P['Jaw'].rotation_quaternion.normalized().w))) / 0.9)
-        P['LipTop'].location = rest['LipTop'].to_3x3().inverted() @ V((0, -0.02 * gape, 0.075 * gape))
+        upd()
+        gone = [P[n].matrix @ rest[n].inverted() for n in ('Head', 'Jaw')]
+        for n, s in (('Corner.L', 1), ('Corner.R', -1)):
+            c = rest[n].translation
+            to = (gone[0] @ c) * 0.45 + (gone[1] @ c) * 0.55 + gone[0].to_3x3() @ V((s * 0.20, 0.10, 0)) * STRETCH[0]
+            P[n].matrix = Matrix.LocRotScale(to, (gone[0].to_3x3() @ rest[n].to_3x3()).to_quaternion(), V((1, 1, 1)))
+        gape = min(1.3, 2 * math.acos(min(1.0, abs(P['Jaw'].rotation_quaternion.normalized().w))) / 0.9)
+        P['LipTop'].location = rest['LipTop'].to_3x3().inverted() @ V((0, -0.02 * gape, 0.075 * gape + 0.05 * STRETCH[0]))
         settle()
         for b in P:
             if b.name in ('RingSocket', 'HeartSocket'):
@@ -831,7 +856,7 @@ def clip(name, length, step, pose):
                 q.negate()
             b.rotation_quaternion = was[b.name] = q
             b.keyframe_insert('rotation_quaternion', frame=f)
-            if b.name in ('Hips', 'Root', 'Train', 'Hem', 'LipTop'):
+            if b.name in ('Hips', 'Root', 'Train', 'Hem', 'LipTop', 'Corner.L', 'Corner.R'):
                 b.keyframe_insert('location', frame=f)
     act.use_fake_user = True
 
@@ -1233,28 +1258,50 @@ def way(t, *keys):
     return V(keys[-1][1])
 
 
+# How far off her lips his middle is, s into Snatch: he's held up to them, and in goes the top half of him (js/church.js BITE is the rest)
+BITE = ((2.8, 0.98), (3.45, 0.36))
+
+
 def Snatch(t):
-    # down for him (0.09), up in front of her face (0.32), a good look (to 0.52), in (0.62), gone (0.66), and swallowed (0.78). 4.5 s
-    down = between(t, 0.0, 0.08) * (1 - between(t, 0.12, 0.26))
-    look = between(t, 0.24, 0.34) * (1 - between(t, 0.50, 0.60))
-    mouth = between(t, 0.50, 0.60) * (1 - between(t, 0.64, 0.67))
-    gulp = between(t, 0.68, 0.76) * (1 - between(t, 0.84, 0.95))
+    # down for him (0.4 s in), up in front of her face (1.4), a good look (to 2.2); her head goes back and her jaw comes off its hinge, he's
+    # held up to it (2.8) and pushed in (3.45), and she lets go; two gulps (4.15, 4.5), and it shuts on him (4.75). 6 s
+    s = t * 6
+    b = lambda a, c: between(s, a, c)
+    down = b(0, 0.36) * (1 - b(0.54, 1.17))
+    look = b(1.08, 1.5) * (1 - b(2.1, 2.5))
+    mouth = b(2.15, 2.7) * (1 - b(4.55, 4.75))
+    gulp = max(b(4.05, 4.2) * (1 - b(4.25, 4.35)), b(4.42, 4.55) * (1 - b(5.3, 5.8)))
+    down_it = b(4.8, 5.0) * (1 - b(5.0, 5.3))
     stand(0, big=False, feet=False)
     hips(z=-0.16 - 0.9 * down, y=0.05 - 0.2 * down)
-    turn('Spine', x=5 + 30 * down - 8 * gulp, z=-3)
-    turn('Chest', x=4 + 26 * down - 12 * gulp - 4 * mouth, y=2)
-    turn('Neck', x=2 + 16 * gulp)
-    turn('Head', x=-9 - 10 * down + 6 * look - 30 * gulp - 12 * mouth, y=6 * (1 - look) + 14 * look * sin(t * 22) * 0.4, z=-10 * (1 - look - mouth))
-    turn('Jaw', x=8 * look + 56 * mouth + 5 * gulp * abs(sin(t * 40)))
+    turn('Spine', x=5 + 30 * down - 8 * mouth - 6 * gulp, z=-3)
+    turn('Chest', x=4 + 26 * down - 10 * mouth - 8 * gulp, y=2)
+    turn('Neck', x=2 - 6 * mouth + 16 * down_it)
+    turn('Head', x=-9 - 10 * down + 6 * look - 30 * mouth - 12 * gulp + 10 * down_it, y=6 * (1 - max(look, mouth)) + 14 * look * sin(s * 5) * 0.4, z=-10 * (1 - max(look, mouth)))
+    turn('Jaw', x=8 * look + 74 * mouth - 8 * gulp * mouth + 6 * down_it * abs(sin(s * 9)))
+    STRETCH[0] = mouth
     sway(T * t, 1 + 2 * down)
     for n in FOOT:
         leg(n, FOOT[n])
-    p = way(t, (0.0, (-2.15, -2.05, 3.25)), (0.08, (-0.85, -3.0, 1.25)), (0.12, (-0.85, -3.0, 1.35)), (0.32, (-1.35, -3.05, 4.55)), (0.50, (-1.35, -3.05, 4.65)), (0.61, (-0.75, -2.05, 5.75)), (0.66, (-0.8, -2.1, 5.65)), (0.80, (-1.6, -2.3, 4.2)), (1.0, (-2.15, -2.05, 3.25)))
-    grip = between(t, 0.08, 0.11) * (1 - between(t, 0.66, 0.72))
-    up = between(t, 0.14, 0.32) * (1 - between(t, 0.66, 0.85))
-    reach('.R', p, (-1, 0.5, -0.4), V((0.15, -1, -0.45)).lerp(V((0.75, -0.35, 0.25)), up), V((0.6, 0.0, -1)).lerp(V((0.4, 0.8, -0.2)), up))
+    p = way(s, (0.0, (-2.15, -2.05, 3.25)), (0.36, (-0.85, -3.0, 1.25)), (0.54, (-0.85, -3.0, 1.35)), (1.44, (-1.35, -3.05, 4.55)), (2.2, (-1.35, -3.05, 4.65)))
+    # to her mouth, wherever that is: his middle this far out along it, and her hand round him from the side
+    upd()
+    thr = P['Mouth'].matrix
+    out = (thr.to_3x3() @ V((0, 1, 0))).normalized()
+    lips = thr @ V((0, 0.545, 0))
+    far = BITE[0][1] + (BITE[1][1] - BITE[0][1]) * b(BITE[0][0], BITE[1][0])
+    across = (V((1, 0, 0)) - out * out.x).normalized()
+    k = b(2.2, 2.75) * (1 - b(3.55, 3.95))
+    off = b(3.55, 4.6)
+    p = p.lerp(lips + out * far - across * 0.60 + V((0, 0, -0.06)), k) if s < 3.6 else (lips + out * far - across * 0.60 + V((0, 0, -0.06))).lerp(V((-2.0, -2.5, 3.6)), off).lerp(V((-2.15, -2.05, 3.25)), b(4.8, 6.0))
+    grip = b(0.36, 0.5) * (1 - b(3.5, 3.7))
+    up = b(0.63, 1.44) * (1 - off)
+    hold = b(2.2, 2.75) * (1 - off)
+    along = V((0.15, -1, -0.45)).lerp(V((0.75, -0.35, 0.25)), up).lerp(across, hold)
+    palm = V((0.6, 0.0, -1)).lerp(V((0.4, 0.8, -0.2)), up).lerp(out.cross(across), hold)
+    reach('.R', p, (-1, 0.5, -0.4), along, palm)
     fingers('.R', 6 + 34 * grip, 10 + 44 * grip, 30 * grip)
-    small_arms(0.6 * down)
+    small_arms(0.6 * down + 0.5 * gulp)
 
 
 def Ring(t):
@@ -1269,7 +1316,8 @@ def Ring(t):
     turn('Jaw', x=44 * jolt + 54 * aim)
     home, ring_, point_ = V((-2.15, -2.05, 3.25)), V((-1.15, -2.75, 4.35)), V((-0.95, -3.35, 4.55))
     reach('.R', home.lerp(ring_, out).lerp(point_, aim) + V((-0.5, 0.6, 0.5)) * jolt, (-1, 0.5, -0.4), V((-0.25, -1, -0.55)).lerp(V((0.35, -1, 0.12)), out).lerp(V((0.22, -1, -0.12)), aim), V((0.1, 0.3, -1)).lerp(V((0, 0, -1)), max(out, aim)))
-    fingers('.R', 14 - 20 * out - 26 * jolt + 6 * aim, 22 - 20 * out - 22 * aim, 5)
+    # (the rest of them out of the way of it)
+    fingers('.R', 14 + 34 * out - 26 * jolt + 6 * aim, 22 + 30 * out - 22 * aim, 5 + 10 * out, (14 - 28 * out - 26 * jolt + 6 * aim, 22 - 44 * out - 22 * aim))
     reach('.L', V((2.45, -0.75, 2.75)) + V((0.5, -0.4, 1.5)) * max(jolt, 0.6 * aim), (1, 0.6, 0.3), V((0.1, -0.35, -1)).lerp(V((0.7, -0.6, 0.4)), max(jolt, 0.6 * aim)), (-0.5, 0.6, 0))
     fingers('.L', 12 - 26 * jolt, 20, 4)
     small_arms(jolt)
@@ -1317,7 +1365,7 @@ def Drag(t):
 
 
 for pose, length, step in ((Idle, 96, 6), (Walk, 48, 2), (Stuck, 48, 2), (Open, 72, 6), (SitUp, 120, 3), (Sweep, 40, 2), (RingSlam, 36, 1), (Hit, 16, 1), (Death, 72, 2),
-                           (Run, 20, 1), (Roar, 60, 1), (Snatch, 108, 1), (Ring, 120, 1), (Feed, 41, 1), (Drag, 24, 2)):
+                           (Run, 20, 1), (Roar, 60, 1), (Snatch, 144, 1), (Ring, 120, 1), (Feed, 41, 1), (Drag, 24, 2)):
     clip(pose.__name__, length, step, pose)
 print('MISSED', missed)
 clear()
