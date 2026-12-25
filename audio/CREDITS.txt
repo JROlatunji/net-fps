@@ -1,5 +1,5 @@
 The sound effects (sounds.bin, made by scripts/sounds.py) are layered from synthesis and these recordings,
-cut, repitched and filtered. The music (titan-maw.mp3, i-had-to-make-some-guests.mp3) is Jamal's and Grace's lines are Grace's: neither is covered here.
+cut, repitched and filtered. The music (titan-maw.mp3, the-last-door-locked.mp3) is Jamal's and Grace's lines are Grace's: neither is covered here.
 
 FREEDOOM (https://freedoom.github.io), the hotdogs' and Shub-Dogoth's voices, punches and blasts:
 version 0.13.0. Contributors: https://github.com/freedoom/freedoom/blob/master/CREDITS
