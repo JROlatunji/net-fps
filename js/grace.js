@@ -204,9 +204,9 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   mag10: ['Jamal', 'It won’t work without its power supply.'],
   // the church (bride.js, bridecut.js). The wedding: the first time you meet him. He's so glad you came
   wed1: ['Dr Quench', 'You came! I’d have sent you an invitation, but I didn’t think you’d want one.', 'ecstatic'],
-  wed2: ['Dr Quench', 'Look what I found in your old desk. Won’t it make a lovely ring?', 'dreaming'],
-  wed3: ['Jamal', 'That’s my magnet.'],
-  wed4: ['Dr Quench', 'It’s hers now! Everybody up, please. Here she comes.', 'ecstatic'],
+  wed2: ['Dr Quench', 'Remember this, Jamal? All those years you spent on it, you and the whole team.', 'dreaming'],
+  wed3: ['Jamal', 'Hey, that’s my magnet!'],
+  wed4: ['Dr Quench', 'It’s her magnet now! Everybody up, please. Here she comes.', 'ecstatic'],
   wed5: ['Dr Quench', 'Isn’t she lovely? I did the face first.', 'dreaming'],
   wed6: ['Dr Quench', 'Slowly, darling! You’re meant to walk!', 'pleading'],
   wed7: ['Dr Quench', 'Not me, sweetheart! I’m the groom!', 'panicked'],

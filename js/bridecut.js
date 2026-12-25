@@ -5,16 +5,16 @@ import { BRIDE as K, GLASS, PAD, UP } from './level2.js';
 export const SHOW = {
   in: 0.4, // through the doors
   turn: 2.2, // every head in the place
-  him: 5, ring: 10.6, up: 17, // he's got something to show you; and everybody stand
-  doors: 20.6, face: 21.4, back: 27.4, // the doors go again; her face; and out from it
-  roar: 30.6, run: 33.1, grab: 37, // she's off; and she's got to him
-  held: 37.42, lift: 39.25, lips: 39.8, gone: 41.65, // he's in her hand; up to her mouth; at it, head first; and that's all of him
-  float: 38.6, hand: 43, tip: 44.15, on: 44.95, cords: 45.82, point: 46.7, end: 48.5, // the ring: loose; her hand's out for it; at the end of her finger; and home
+  him: 5, ring: 10.6, up: 19, // he's got something to show you; and everybody stand
+  doors: 22.3, face: 23.1, back: 29.1, // the doors go again; her face; and out from it
+  roar: 32.3, run: 34.8, grab: 38.7, // she's off; and she's got to him
+  held: 39.12, lift: 40.95, lips: 41.5, gone: 43.35, // he's in her hand; up to her mouth; at it, head first; and that's all of him
+  float: 40.3, hand: 44.7, tip: 45.85, on: 46.65, cords: 47.52, point: 48.4, end: 50.2, // the ring: loose; her hand's out for it; at the end of her finger; and home
 };
 // How far his feet are from her lips, straight out: [s into it, m] (her model's BITE, build.py, is her hand pushing him in, as far as his hips)
 export const BITE = [[SHOW.lips, 1.98], [SHOW.lips + 0.65, 1.36], [SHOW.lips + 1.3, 1.32], [SHOW.lips + 1.45, 0.72], [SHOW.lips + 1.62, 0.7], [SHOW.gone, -0.55]];
 // [when, which line]
-export const SAYS = [[5.2, 'wed1'], [10.6, 'wed2'], [14.6, 'wed3'], [16.3, 'wed4'], [23.2, 'wed5'], [33.7, 'wed6'], [37.9, 'wed7']];
+export const SAYS = [[5.2, 'wed1'], [10.6, 'wed2'], [16.1, 'wed3'], [18, 'wed4'], [24.9, 'wed5'], [35.4, 'wed6'], [39.6, 'wed7']];
 // [when, what to hear]
 export const NOISES = [[0.1, 'doors'], [0.8, 'organ'], [SHOW.turn, 'heads'], [SHOW.doors, 'doors'], [SHOW.face, 'chimes'], [SHOW.back + 0.5, 'sour'], [SHOW.roar + 0.4, 'roar'], [SHOW.run + 0.5, 'smash'], [SHOW.run + 1.2, 'smash'], [SHOW.run + 1.9, 'smash'], [SHOW.run + 2.6, 'smash'],
   [SHOW.held, 'grab'], [SHOW.held + 0.3, 'scream'], [SHOW.held + 1.5, 'scream'], [SHOW.lips + 1.35, 'gulp'], [SHOW.gone, 'gulp'], [SHOW.on, 'ring'], [SHOW.cords, 'cords'], [SHOW.point, 'roar']];

@@ -2819,6 +2819,8 @@ export class Game {
 
   render() {
     const r = this.renderer;
+    // (with something sharp to draw, the screen's own pixels to draw it at: see resize)
+    if (this.ps1.sharpOn !== Boolean(this.sharpNow)) this.resize();
     this.ps1.begin();
     this.camera.layers.set(0);
     r.render(this.scene, this.camera);
@@ -2835,7 +2837,7 @@ export class Game {
     }
     const drinks = this.mode === 'play' && !this.explore && this.combat?.role === 'bartender'
       ? this.combat.drinks ?? 0 : 0;
-    this.ps1.end(drinks,this.time);
+    this.ps1.end(drinks, this.time, this.camera, this.scene.fog);
     this.nameTags.update(this.remote.values(), this.camera, this.mode === 'play', this.remote.get(this.aimedAt));
   }
 
@@ -2848,7 +2850,9 @@ export class Game {
     // 240 lines at one pixel per CSS pixel. With Native resolution on (Settings),
     // both are drawn at every one of the screen's own pixels.
     this.ps1Title = this.mode === 'attract';
-    const dpr = this.ps1Title || this.native ? Math.min(3, window.devicePixelRatio || 1) : 1;
+    // So is the screen while level 2's sign's in sight, for that alone (ps1.js sharpen).
+    this.sharpNow = this.ps1.sharpOn;
+    const dpr = this.ps1Title || this.native || this.sharpNow ? Math.min(3, window.devicePixelRatio || 1) : 1;
     this.renderer.setPixelRatio(dpr);
     this.renderer.setSize(w, h);
     this.ps1.resize(w, h, this.native ? Math.round(Math.min(w, h) * dpr) : this.ps1Title ? Math.min(720, Math.round((Math.min(w, h) * dpr) / 2)) : 0);

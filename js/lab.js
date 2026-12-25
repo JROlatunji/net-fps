@@ -604,7 +604,9 @@ export class Lab {
     }
     // the name: a big sign on a frame along the roof of the low side, against the sky and straight ahead of
     // you all the way up (on the wall, in grey, nobody could see it). Lit, and not bent like the game's own textures
-    const name = picture(1024, 256, (g) => {
+    // (at the screen's own resolution, not the game's: the Groom, Dec 25)
+    const name = picture(2048, 512, (g) => {
+      g.scale(2, 2);
       g.font = '900 118px Helvetica, Arial, sans-serif';
       g.textAlign = 'center';
       for (const [dx, dy, c] of [[7, 8, '#1a2226'], [0, 0, '#eef6f2']]) {
@@ -615,9 +617,12 @@ export class Lab {
     });
     name.generateMipmaps = true;
     name.minFilter = THREE.LinearMipmapLinearFilter;
-    name.anisotropy = 4;
+    name.magFilter = THREE.LinearFilter;
+    name.anisotropy = 8;
     const N0 = { x0: x0 - 0.9, x1: HOLE.x1 + 0.3, y0: roof + 0.6, y1: roof + 3.6, z: F + 0.75 }; // (clear of the broken corner by it)
-    this.add(new THREE.PlaneGeometry(N0.x1 - N0.x0, N0.y1 - N0.y0), new THREE.MeshBasicMaterial({ map: name, transparent: true, alphaTest: 0.35 }), (N0.x0 + N0.x1) / 2, (N0.y0 + N0.y1) / 2, N0.z);
+    this.sign = this.game.ps1.sharpen(name, N0.x1 - N0.x0, N0.y1 - N0.y0);
+    this.sign.position.set((N0.x0 + N0.x1) / 2, (N0.y0 + N0.y1) / 2, N0.z);
+    this.root.add(this.sign);
     for (let k = 0; k <= 5; k++) {
       const px = N0.x0 + 0.15 + (k * (N0.x1 - N0.x0 - 0.3)) / 5;
       this.bar(V(px, roof, N0.z - 0.12), V(px, N0.y1 + 0.05, N0.z - 0.12), 0.05, '#4b3529');
@@ -1400,6 +1405,7 @@ export class Lab {
       o.k = Math.max(0, Math.min(1, o.k + (gateOn(o.gate) ? -dt : dt) * 1.8));
       o.g.position.x = o.from + (o.to - o.from) * o.k * o.k * (3 - 2 * o.k);
     }
+    this.sign.visible = zone === 0;
     this.sea.visible = this.surf.visible = zone < 3 || (zone === 6 && Boolean(this.bride.outside));
     this.updateAid(d.pk, time);
     this.updateFits(d.q ?? d.br);

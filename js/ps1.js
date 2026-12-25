@@ -13,6 +13,9 @@
 // - 15-bit colour with ordered dithering (a Settings toggle), as the PS1's
 //   5 bits per channel.
 //
+// One thing can be let off all that (level 2's sign, `sharp`): it's drawn at the screen's own pixels as the frame's scaled up. In the
+// low-res frame it only leaves a mark, no alpha, wherever it isn't behind something.
+//
 // patch(material) adds the snapping and warping to any built-in material;
 // begin() / end() wrap the frame's render passes.
 
@@ -36,6 +39,11 @@ uniform vec2 res;
 uniform float dither;
 uniform vec3 flash;
 uniform vec2 wine; // active drinks, time
+uniform sampler2D sharpMap;
+uniform float sharp;
+uniform mat3 sharpAt; // from a place on the screen to one on it: (across, up, 1) / how far off it is
+uniform vec3 fogColor;
+uniform vec2 fogRange;
 varying vec2 vUv;
 
 float bayer4(vec2 p) {
@@ -53,6 +61,7 @@ vec3 toSrgb(vec3 c) {
 
 void main() {
   vec3 scene;
+  vec2 seen = vUv;
   if (wine.x > 0.0) {
     float t=wine.y;
     float level=clamp(wine.x*.25,0.,1.);
@@ -66,6 +75,7 @@ void main() {
     vec2 uv=.5+p*(1.-sway*(.23+.045*sin(2.4*t)));
     uv+=sway*vec2(.065*sin(10.*p.y+2.8*t)+.031*sin(1.33*t),
                    .054*sin(13.*p.x-2.2*t)+.024*cos(17.*p.y+3.6*t));
+    seen=uv;
     vec2 split=sway*vec2(.048+.025*cos(2.1*t),.032*sin(2.7*t));
     scene=texture2D(tColor,uv).rgb;
     scene=mix(scene,texture2D(tColor,uv+split).rgb,.42*smoothstep(.25,1.,level));
@@ -76,8 +86,17 @@ void main() {
     c += bayer4(pixel) / 31.0;
     c = floor(c * 31.0 + 0.5) / 31.0;
   }
+  if (sharp > 0.5) {
+    vec3 at = sharpAt * vec3(seen * 2.0 - 1.0, 1.0);
+    vec4 s = texture2D(sharpMap, at.xy / at.z);
+    float there = (1.0 - clamp(texture2D(tColor, seen).a, 0.0, 1.0)) * s.a;
+    vec3 col = mix(s.rgb, fogColor, smoothstep(fogRange.x, fogRange.y, 1.0 / at.z));
+    c = mix(c, toSrgb(col + flash), there);
+  }
   gl_FragColor = vec4(c, 1.0);
 }`;
+
+const _mvp = new THREE.Matrix4();
 
 export class Ps1 {
   constructor(renderer) {
@@ -98,7 +117,7 @@ export class Ps1 {
     this.quad = new THREE.Mesh(
       new THREE.PlaneGeometry(2, 2),
       new THREE.ShaderMaterial({
-        uniforms: { wine: { value: new THREE.Vector2() }, tColor: { value: this.target.texture }, res: this.res, dither: { value: 1 }, flash: { value: new THREE.Vector3() } },
+        uniforms: { wine: { value: new THREE.Vector2() }, tColor: { value: this.target.texture }, res: this.res, dither: { value: 1 }, flash: { value: new THREE.Vector3() }, sharp: { value: 0 }, sharpMap: { value: null }, sharpAt: { value: new THREE.Matrix3() }, fogColor: { value: new THREE.Color() }, fogRange: { value: new THREE.Vector2(1e5, 1e6) } },
         vertexShader: QUAD_VERT,
         fragmentShader: QUAD_FRAG,
         depthTest: false,
@@ -137,12 +156,50 @@ export class Ps1 {
     this.res.value.set(w, h);
   }
 
+  // A picture w by h m across, kept at the screen's own pixels: add what this gives back to the scene, in its place
+  sharpen(map, w, h) {
+    const mark = new THREE.MeshBasicMaterial({
+      map, transparent: true, depthWrite: false, fog: false,
+      // (the colour that's there stays; the alpha goes)
+      blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.ZeroFactor,
+    });
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mark);
+    this.sharp = { mesh, map, w, h };
+    return mesh;
+  }
+
+  // Is it anywhere to be seen? (up the scene from it, everything's showing)
+  get sharpOn() {
+    let o = this.sharp?.mesh;
+    if (!o) return false;
+    for (; o.parent; o = o.parent) if (!o.visible) return false;
+    return o.isScene === true && o.visible;
+  }
+
+  aimSharp(camera, fog) {
+    const u = this.quad.material.uniforms;
+    const on = Boolean(camera) && this.sharpOn;
+    u.sharp.value = on ? 1 : 0;
+    if (!on) return;
+    const { mesh, map, w, h } = this.sharp;
+    const m = _mvp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(mesh.matrixWorld).elements;
+    // (where its corner and its two sides land: columns x, y, w)
+    const col = (k, s) => [m[k] * s, m[k + 1] * s, m[k + 3] * s];
+    const [a, b] = [col(0, w), col(4, h)];
+    const c = [0, 1, 3].map((i) => m[12 + i] - (m[i] * w + m[4 + i] * h) / 2);
+    u.sharpAt.value.set(a[0], b[0], c[0], a[1], b[1], c[1], a[2], b[2], c[2]).invert();
+    u.sharpMap.value = map;
+    if (fog) u.fogColor.value.copy(fog.color), u.fogRange.value.set(fog.near, fog.far);
+    else u.fogRange.value.set(1e5, 1e6);
+  }
+
   begin() {
     this.renderer.setRenderTarget(this.target);
   }
 
   // Scale the low-res frame up to the screen with hard pixels
-  end(drinks=0, time=0) {
+  end(drinks=0, time=0, camera=null, fog=null) {
+    this.aimSharp(camera, fog);
     this.quad.material.uniforms.wine.value.set(drinks,time);
     this.renderer.setRenderTarget(null);
     this.renderer.render(this.quadScene, this.quadCamera);
