@@ -100,6 +100,12 @@ for (const dmg of [10, 1e6]) { // or till you hit one (or kill it outright): tha
   const heard = [];
   let t = 1;
   let seq = 0;
+  // (and he says nothing at all till you're off the train, however long you sit there: only Grace)
+  for (let k = 0; k < 60 * 25; k++) s.input(idle);
+  assert.deepEqual(w.log.filter((e) => e.k === 'say').map((e) => e.id), ['lab1'], 'not a word from him on the train');
+  seq = w.log.at(-1)?.seq ?? 0;
+  heard.push('lab1');
+  Object.assign(w.players.get(s.myId).m, { x: 0, y: 0, z: -2 });
   for (; !w.dir.unlocked && t < 70; t += DT) {
     s.input(idle);
     assert(w.gates.labA && w.gates.labB || w.dir.unlocked, 'shut');

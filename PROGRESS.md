@@ -262,3 +262,4 @@ errors, real frame rate.
 - `scripts/check-names.mjs`: names used and never defined, which the build lets through. `ship.sh` runs it.
 - Dec 25: **he goes into her mouth, and the ring goes on her finger** (his: it clipped). Her jaw unhinges and her cheeks stretch (`STRETCH`, `BITE` in her `build.py`; `BITE` in `js/bridecut.js`), he goes in head first along her `Mouth` bone and a clipping plane takes what's past it. Her ring finger has its own bones and room round it, and the ring's threaded on from the tip. The wedding's 48.5 s. In the fight, the guests go down the same way.
 - Dec 25: `PLAYTEST_HATS` is gone. In its place, his rule: Grace says the other side's costumes when every real person's on one side and there are only bots on the other, in all three rooms, and never otherwise.
+- Dec 25: Dr Quench doesn't speak till somebody's stepped off the train (his). Grace still says what you're there for on board.

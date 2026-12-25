@@ -48,7 +48,7 @@ He talks to you through the **speakerphones** on the walls, so his voice is thin
 
 | Where | When | What he says |
 |---|---|---|
-| **Arrival** | You step off the train | “Jamal! It’s Dr Quench. You’re just in time.” |
+| **Arrival** | The first of you steps off the train (not a word from him before that: the Groom, Dec 25) | “Jamal! It’s Dr Quench. You’re just in time.” |
 | | Once Grace has asked who that is | “Everyone at work was talking about your wedding. I kept waiting for my invitation.” |
 | | Once she's asked if he was invited, and Jamal's said no | “It’s all right. Nobody ever does. So I’m having my own wedding, and this time nobody gets to say no.” |
 | | Last of all, and then the Interns come for you | “Remember your interns, Jamal? They didn’t want to come either. They’re much better now.” |

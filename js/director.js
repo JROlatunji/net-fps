@@ -68,7 +68,7 @@ import { FRANKEN_MOVES, enough, newMass, resetSpecials } from './specials.js';
 import { DRINKING, drink } from './drinks.js';
 import { JOB_LINES, RIGHT_NOW, lineTime, saysHotdog } from './grace.js';
 import { clearLine, eachBox, solidAt } from './geo.js';
-import { PRACTICE, REHEARSAL_CP, DOORS as LAB_DOORS, FRONT as LAB_FRONT, UP as LAB_UP, WANDER, wanderers, WARD_CP, sideOf } from './level2.js';
+import { PRACTICE, REHEARSAL_CP, CAR as LAB_CAR, DOORS as LAB_DOORS, FRONT as LAB_FRONT, UP as LAB_UP, WANDER, wanderers, WARD_CP, sideOf } from './level2.js';
 import { enterChem, packChem, stepChem } from './chem.js';
 import { WATCHING, enterBride, packBride, stepBride } from './bride.js';
 import { enterWard, packWard, sortTeams, stepWard, wakeWard } from './ward.js';
@@ -487,7 +487,7 @@ function enter(world, stage, { restart = false, quiet = false, room = -1, from =
     enterBride(world, d);
   }
   if (stage === 'lab') d.unlocked = d.asked = false;
-  if (stage === 'lab') d.met = false; // (its Interns, once everyone's in: STAGE_STEP.lab)
+  if (stage === 'lab') d.met = false, (d.off = undefined); // (its Interns, once everyone's in: STAGE_STEP.lab)
   if (stage === 'hold') d.timer = 90;
   if (stage === 'boss') {
     const i = spawnHotdog(
@@ -866,8 +866,11 @@ const STAGE_STEP = {
       for (const [x, z, y] of WANDER.slice(0, n)) spawnHotdog(w.horde, INTERN, { kind: 'walk', x, y, z, spread: 0.6 }, false, w.rand);
     }
     if (d.t > 1.5) tell(w, 'lab1');
+    // Dr Quench hasn't a word to say till somebody's off the train (the Groom, Dec 25): the first of you out. (Bots don't count, if there's anybody real)
+    const real = [...w.players.values()].filter((p) => !p.bot);
+    if (!d.off && (real.length ? real : [...w.players.values()]).some((p) => p.m.z < LAB_CAR.z0 - 0.6)) d.off = d.t;
     // (one at a time, each once the last is being said: a line kept waiting 25 s is dropped, see talk)
-    if (d.t > 2 && !d.lines.some((l) => STORY.includes(l.id))) {
+    if (d.off && d.t > d.off + 1 && !d.lines.some((l) => STORY.includes(l.id))) {
       const next = STORY.find((id) => !d.told.has(id));
       if (next) tell(w, next);
     }
