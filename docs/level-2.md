@@ -74,7 +74,7 @@ He talks to you through the **speakerphones** on the walls, so his voice is thin
 | **2. The chemistry lab** | You walk in | “I had my suit cleaned for yours, you know. I’d booked the day off. It seemed a shame to waste it.” |
 | **3. The operating theatre** | The lamps come on | “If your name comes up, lie down. They all made a fuss at first. You should see them now.” |
 | **4. The high current lab** | Just before the lights go out | “We’ve been practising the first dance in here. Some of them couldn’t get the steps, so we kept going till they could.” |
-| **5. The church** | The wedding | “You came! I’d have sent you an invitation, but I didn’t think you’d want one.” (All of it's in `js/grace.js`: `wed1` to `fly3`) |
+| **5. The church** | The wedding | “You all made it! I’m so pleased. Not everybody does. Now, this is the best bit!” (All of it's in `js/grace.js`: `wed1` to `fly3`) |
 | | From inside her | “I’m all right, everybody! It’s very roomy in here!” · “She hasn’t eaten all day, you know. She gets like this.” |
 | **Launch** | You're in space | “Have a lovely wedding, Jamal. Will you send me a picture?” |
 
