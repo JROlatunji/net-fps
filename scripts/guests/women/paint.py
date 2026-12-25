@@ -344,10 +344,10 @@ def dress(who, L, atlas):
                 p.line([(s * 0.08, 512), (s * 0.30, 504), (s * 0.62, 498)], 0.9, S, 0.32, 0.5, ins)
                 p.line([(s * 0.10, 505), (s * 0.32, 496), (s * 0.60, 490)], 0.9, L['light'], 0.3, 0.6, ins)
             p.oval(0, 545, 0.40, 26, L['light'], 0.4, 1.6, ins)
-            if who != 'flower':  # the ordinary light and shade of a V-neck, no lower cut for it
-                for q in (-1, 1):
-                    p.oval(q * 0.21, 562, 0.15, 17, L['light'], 0.45, 0.7, ins)
-                p.taper([(0, 548), (0, 570), (0, 592)], [0.3, 0.8, 1.1], mix(S, (110, 54, 46), 0.3), 0.62, 0.3, ins)
+            # the ordinary light and shade of a V-neck, no lower cut for it
+            for q in (-1, 1):
+                p.oval(q * 0.21, 562, 0.15, 17, L['light'], 0.45, 0.7, ins)
+            p.taper([(0, 548), (0, 570), (0, 592)], [0.3, 0.8, 1.1], mix(S, (110, 54, 46), 0.3), 0.62, 0.3, ins)
         else:
             p.line([(0, 480), (0, 588)], 0.9, S, 0.35, 0.7, ins)
         if who != 'flower':
