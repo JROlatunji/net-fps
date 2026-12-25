@@ -52,10 +52,10 @@ const write = (g, s, x, y, size, color, align = 'center', most = 999) => {
 const formula = (g, s, small, x, y, size, color) => {
   g.font = `700 ${size}px ${FONT}`;
   const a = g.measureText(s).width;
-  g.font = `700 ${size * 0.68}px ${FONT}`;
+  g.font = `700 ${size * 0.86}px ${FONT}`;
   const left = x - (a + g.measureText(small).width) / 2;
   write(g, s, left, y, size, color, 'left');
-  write(g, small, left + a, y + size * 0.24, size * 0.68, color, 'left');
+  write(g, small, left + a, y + size * 0.16, size * 0.86, color, 'left');
 };
 
 // --- What's written on things ------------------------------------------------------------------
@@ -69,7 +69,7 @@ export const tankLabel = (which) => picture(128, 128, (g, w, h) => {
   g.fillRect(0, 0, w, h);
   g.fillStyle = color;
   g.fillRect(0, 0, w, 82);
-  if (small) formula(g, s, small, w / 2, 40, 62, '#fff');
+  if (small) formula(g, s, small, w / 2, 38, 58, '#fff');
   else write(g, s, w / 2, 45, 64, '#fff');
   write(g, cold, w / 2, 106, 38, color);
 });

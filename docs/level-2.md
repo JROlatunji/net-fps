@@ -465,7 +465,7 @@ What gets said, the first time each comes up:
 >
 > **Rings.** **Grace:** “What’s that coming out of her fist?! Jump over it!”
 >
-> **The power supply.** **Grace:** “Is she picking up the EQUIPMENT?!” · **Dr Quench:** “Ten kiloamps! It was on our wedding list. I got everything on it myself, in the end.” · **Grace:** “Well, she’s about to throw it! When those lines go white, get out of the way!”
+> **The power supply.** **Grace:** “What IS that?!” · **Dr Quench:** “It’s ten kiloamps! I got everything on our wedding list myself, in the end.” · **Grace:** “Well, she’s about to throw it! When those lines go white, get out of the way!”
 >
 > **The pews.** **Grace:** “There’s people still SAT on those! Jump!” · **Dr Quench:** “Oh, don’t mind them. They’ve got nowhere else to be.” And the first time they turn round: **Grace:** “They’re coming BACK?!”
 >
