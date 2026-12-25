@@ -129,6 +129,7 @@ first-person claws: `scripts/guests/ex-atlas.py`, then `ex-view.py`. What it too
 ## Before the party: take these out
 
 - **Skip cutscene** (K, or tap; `js/skipscene.js`). The Groom asked for it on Dec 25 for playtesting only. How to remove it is at the top of that file; `grep -rn SKIPSCENE js` finds the rest.
+- **The bar's recorder** (`js/record.js`). The Groom asked for it on Dec 25, to balance the last run on how he plays it. How to remove it is at the top of that file; `grep -rn BARRECORD js index.html` finds the rest.
 - The **Playtest Groom** (`PLAYTEST` in `js/party.js`). Turning that off turns the skip off too.
 
 ## Known gaps

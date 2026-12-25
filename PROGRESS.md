@@ -319,3 +319,4 @@ errors, real frame rate.
 - Dec 25: dying in the bride's stomach uses up your go (his).
 - Dec 25: **down for 2 s, and you're watching the others** (his): the TV's camera, on your own screen, till you're back up, whether or not there's a TV (`js/downcam.js`, `scripts/test-downcam.mjs`). Each screen picks who it's on for itself, by the TV's rules. With nobody else up you stay where you fell. The smaller “Down” at the top is Claude's, NOT approved.
 - Dec 25: the room screen offers every guest as a bot, whoever you last played as (his: the Mother of the Groom “isn't available”). It left out your own, which was wrong for the TV. `botPicks` in `js/main.js`.
+- Dec 25: **the bar can be recorded** (his: “record our play session and learn from it”): whoever's hosting keeps it, and the pause menu's “Save bar recording” makes a file. `js/record.js`, `scripts/read-recording.mjs`, `scripts/test-record.mjs`. For playtesting: out before the party.

@@ -48,6 +48,7 @@ import { LAUNCH, SHOTS, SHOW, TWICE } from './bridecut.js';
 import { moveOf } from './costume-clips.js';
 import { Hold } from './hold.js';
 import { LAID, followPews } from './pews.js';
+import { recorder } from './record.js'; // BARRECORD: temporary, playtesting only
 import { SkipButton } from './skipscene.js'; // SKIPSCENE: temporary, playtesting only
 import { DEATH, EMERGE } from './director.js';
 import { LINES, START2 } from './grace.js';
@@ -3025,6 +3026,7 @@ export class Game {
       this.bots?.step(STEP_DT);
     }
 
+    if (net.isHost && net.world) recorder?.look(net.world, this.bots); // BARRECORD: temporary, playtesting only
     const view = net.entities();
     const d = view['d:0'];
     if (d && (d.map ?? 0) !== MAP.seed) setMap(d.map ?? 0); // (the host's city, grown here from its number)
