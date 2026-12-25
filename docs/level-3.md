@@ -2,9 +2,9 @@
 
 **A plan. Nothing's built.** Jamal asked for it on Dec 25, 2026.
 
-**His:** it's in space, a spacewalk on the International Space Station. The first part is HEAVILY inspired by the jumping puzzles in Destiny 2's Whisper of the Worm, with the hard fights at the end. The story is getting the space magnet into position so you can pull the cake out of orbit. **Everything else is Claude's suggestion and hasn't been approved**, every number and line included.
+**His:** it's in space, a spacewalk on the International Space Station. The first part is HEAVILY inspired by the jumping puzzles in Destiny 2's Whisper of the Worm, with the hard fights at the end. The story is getting the space magnet into position so you can pull the cake out of orbit. None of the monsters from levels 1 and 2: a whole new set, drawn from Destiny 2's raids. **Everything else is Claude's suggestion and hasn't been approved**, every number and line included.
 
-**In one line:** the cake's going round the Earth, the only place to grab it from is the far end of the space station, and the way there is along the outside.
+**In one line:** the cake's going round the Earth, something out there has started worshipping it, and the only place to grab it from is their altar, at the far end of the space station.
 
 | | |
 |---|---|
@@ -26,20 +26,24 @@ What the guides agree on, and what we do with it. (Where they came from, and wha
 | **The way on is where you're not looking:** left when it looks like right, down and behind you, round a corner you can't see past | The same, six times. Somebody finds it and shouts |
 | **The walls shove you off** | The radiators do |
 | **You fall a lot, and you respawn close by.** It only costs you seconds | The same: your tether pulls you back in |
-| **A clock over the whole thing:** 20 minutes on hard, 40 on normal | The cake. You can see it coming round |
+| **A clock over the whole thing:** 20 minutes on hard, 40 on normal | The cake. Every time it goes past, there's less of it |
 | **Hidden chests** off to the side | Five slices of your own cake |
 | **It goes quiet, and then it's nothing but fighting:** three rooms where the door won't open till everything's dead | Three decks, the same rule |
-| **Three bosses, locked up in the last room.** You let them out | Three of them, frozen solid. You break the ice |
+| **Three bosses, locked up in the last room.** You let them out | Three of them, praying. You choose who to disturb |
 
 **The one thing it got wrong:** players who weren't good at jumping got stuck while their team went ahead and fought the boss without them. At a party, on phones, a few drinks in, that would be half the room. So most of the rules under “Falling” are there to stop it.
 
 ## The story
 
-Shub-Dogoth's last burp didn't only send the cake up. A bellyful of hotdogs went with it, and they hit the space station. They've been stuck to the outside ever since, frozen solid. Nobody's in: the crew took one look and went home.
+There's always been something living out here in the dark. Nothing had ever happened to it. Then a wedding cake went past: huge, white, all lit up, round and round the Earth, on time, every time.
 
-The cake comes past the far end of the station once every time round. That's the only place you can grab it from, so that's where the magnet has to go.
+**They worship it.** They've come from all over to kneel on the outside of the space station and watch it go by. They've smeared themselves with its icing. Every time it passes, they reach up and take a little.
 
-**The Sun thaws them.** Up here it rises every hour and a half. It's dark for the first half of the walk, and they're only ice with faces in it. Then the Sun comes up.
+The far end of the station is where it comes closest. So that's where the magnet has to go, and that's where they've put their altar.
+
+Nobody's in: the crew took one look out of the window and went home.
+
+**They're not angry with you.** They hardly notice you, to begin with. It's only when they work out what the magnet's for.
 
 ## Moving in space
 
@@ -74,9 +78,12 @@ Nobody dies from it. You drift off, your tether goes tight, and two seconds late
 
 ### The cake's the clock
 
-It comes up over the edge of the Earth 12 minutes after the hatch opens, and you can watch it coming. There's a small countdown as well, and that's all there is on screen.
+It comes past every three minutes, from the moment the hatch opens. You see it rise over the edge of the Earth, and there's a small countdown. That's all there is on screen.
 
-**Miss it and it goes round again:** three minutes. It never ends the level. The scorecard says how many times it went past without you.
+- **As it goes over, every one of them stops and looks up,** for six seconds. Free hits, a breather, or a clear run past. So people start to watch for it.
+- **Each time, they take some.** You can see it's got smaller. How much of your cake made it home goes on the scorecard.
+
+So being slow costs you something everybody can see, and it never ends the level.
 
 ---
 
@@ -121,7 +128,7 @@ Eight round hatches in a wall, two rows of four, and a jump up to each. One goes
 Night. Everything goes black except the lamp on your helmet and the cities underneath you.
 
 - **The way on:** keep the wall on your left, all the way round. Then there's a long jump with nothing under it, towards one small light.
-- **Halfway,** two Link Lassos turn up, one at each end. They've been hanging on to a warm vent, so they never froze. They do what they always do, only here there's an edge to be dragged off. Shoot them, or hit whoever's got hold of your friend.
+- **Halfway,** two Watchers drift across, one from each end, each with a beam of light. Get behind something till it's gone by. If it sees you it stares, and two seconds later you're off the edge.
 - **Everybody's lamp shows where they are,** so whoever's in front is lighting the way for the rest.
 
 ### 6. The solar arrays *(Whisper: the green room, and its two ways through)*
@@ -131,46 +138,63 @@ The Sun comes up, everything goes gold, and you see how big this place is: huge 
 | Two ways | |
 |---|---|
 | **Over** | The big climb. Up from sail to sail as they come round edge on. The best jumping in the level, and the best view |
-| **Under** | A low gap beneath the ramp you came in on. No jumping, but it's a run through the dark with Wiener Dogs that never stop coming |
+| **Under** | A low gap beneath the ramp you came in on. No jumping, but it's a run through the dark with Kneelers that never stop coming |
 
 Both come out at the same door. The people who hate jumping have a way through that they'll have to fight for, and the others get to look good doing it.
 
 ---
 
+## The Devoted
+
+All new. **What each one does comes out of a raid. What it looks like doesn't:** no Destiny designs, names or symbols.
+
+**The look:** long, thin and completely black, like holes cut in the sky. Out here you can't see them at all, except for the icing. So what comes at you out of the dark is a white face, two white hands, and nothing in between. When the Sun comes up you see the rest. They're never funny. What they believe in is.
+
+**You see them long before you fight them.** From the second jump on there are more and more, kneeling along the hull, all facing the same way. They let you walk right past.
+
+| | What it is | What you do | From |
+|---|---|---|---|
+| **The Kneelers** | The crowd. They get up all at once, and run at you on their hands and feet | Hit them | The Thralls, in King's Fall and Crota's End |
+| **The Watcher** | A ring of white hands round one big eye, drifting about with a beam of light. It's only in the jumps | Don't be seen | The Gorgons, Vault of Glass |
+| **The Bearer** | A Kneeler carrying a cake knife as long as you are, made of ice | Kill it and **take the knife.** It lasts 20 seconds, then it melts | The Swordbearer, Crota's End |
+| **The Choir** | Five small ones in a row, mouths open. Each lights up in turn, one to five | **Kill them in the order they lit up.** Get it wrong and they start again, and more Kneelers come | The Oracles, Vault of Glass |
+| **The Carver** | Wide, with four arms and a hard shell of old icing. Grabs somebody and squeezes | **Only the knife cuts the shell.** One cut at each shoulder, then everybody hit the chest. Hit its arm to make it let go | Crota, and the Tormentors in Root of Nightmares |
+| **The Starer** | Very tall, its face wrapped up in veils. It unwraps them for one person, and doesn't look at anything else | **If it's you, keep it looking.** The rest hit its back, the only soft part. Ten seconds and it gets you, unless a friend takes over by hitting the back of its head | Golgoroth's gaze, King's Fall |
+| **The Choirmaster** | Never touches you. Stands at the back with its arms up, and nothing hurts it while its Choir's alive | **Its Choir, in order,** and then you've got 12 seconds to hit it | The Templar, Vault of Glass |
+
+**They fit together:** one makes you carry something, one makes you be looked at, one makes you remember. So with all three up there's a job for everybody, and nobody can do two at once.
+
+**On your own, or with only bots:** the Starer looks away by itself every so often, and the Choir lights up three and not five.
+
 ## The fights
 
 From here it's decks: wide, flat, and a few edges to be knocked off. You come back at the rail as before, but in a fight it costs you 20 health.
 
-**The rule on all three:** the next hatch is under thick ice. Kill everything on the deck and it cracks, and then you smash it.
+**The rule on all three:** the way on's shut till everything on the deck's dead.
 
 **Everything the last fight does, you've met by then.** Nobody has to learn anything in the middle of it.
 
 | Deck | Who | About | What it teaches |
 |---|---|---|---|
-| **1** | Franks, coming out of the ice as the sunlight gets to them. Then a Bratwurst Bruiser | 45 s | You can see the edge of the sunlight moving. Break them while they're still ice, or fight them after |
-| **2** | More of them, Corn Dog Shieldbearers and Link Lassos, with a radiator still going off across the middle | 75 s | Somebody keeps the shield busy while somebody gets behind it. And use the radiator: it shoves them off too |
+| **1** | Kneelers, then a Bearer, then a small Carver | 60 s | The knife |
+| **2** | Kneelers, a Choir, then a small Starer | 90 s | The order, and being looked at |
 | **3** | The three | 4 min | |
 
 ### The three
 
 ![The last deck](images/level-3/2-the-three.png)
 
-The end of the station. There's the mount for the magnet, and frozen in a ring round it are three hotdogs twice your height, all in the way.
+The end of the station. There's an altar where the magnet's got to go, made of bits of the station and icing. Kneeling round it with their backs to you: the Carver, the Starer and the Choirmaster, three times your height.
 
-**You let them out, one at a time, in whatever order you like.** Hit the ice till it breaks. But the sunlight's crossing the deck, and 75 seconds after the first one's out it thaws the next one for you, and 75 after that the last. Kill them quickly and you only ever fight one. Take your time and you've got all three.
+**None of them moves till you hit it, so you choose who's first.** But there's a ring of candles in front of each. Hit one and the other two rings start going out. After 75 seconds the next one gets up, and 75 after that the last. Kill them quickly and you only ever fight one. Take your time and you've got all three.
 
-| | What it does | What you do | Built from |
-|---|---|---|---|
-| **The big one** | Slow. Winds up, then charges right across the deck and takes everybody in the way off the edge | Get out of its way with something solid behind you. It hits that, falls over, and you've got a few seconds | Bratwurst Bruiser |
-| **The quick one** | Never stands still. Gets a rope round one of you and drags them for the edge | Everybody else hits the rope | Link Lasso |
-| **The cold one** | Nothing gets through from the front. If it's left alone it freezes one of its own dead back together | One of you keeps it looking at them, and the rest go round the back | Corn Dog Shieldbearer |
-
-- **Smaller ones keep coming** till the last of the three is dead. Then every one of them freezes and falls to bits.
-- **Any one of them's easy. It's the mix:** the rope while the big one's charging, the shield between you and the rope.
+- **Kneelers keep coming** till the last of the three is dead, with a Bearer among them whenever the Carver's up and nobody's got the knife.
+- **Any one of them's fine. It's the mix:** you're being stared at, you're holding the knife, and somebody's shouting the order.
+- **The cake still goes past.** Six seconds with all three looking up is worth waiting for.
 - **The order matters,** and people will argue about it. That's the point.
 - **Everybody down?** You start this deck again. Any of the three you've killed stay dead.
 
-**Then** the mount's clear. The magnet goes in, and it's on.
+**Then** the altar's empty. The magnet goes in, and it's on. Every one that's left, all the way back along the station, turns round and looks at you.
 
 ### How hard
 
@@ -180,11 +204,11 @@ As hard as the end of the Whisper: a good team should lose people and only just 
 
 ## Five slices
 
-When the cake came past, bits came off. There are five slices of it frozen on the outside of the station, one in each jump from 2 to 6, always where somebody nosy would look: under a ledge, behind the arm, up past the door in the arrays. Whoever gets one has it on the scorecard.
+They've kept bits of it. There are five little shrines on the outside of the station, each with a slice of your cake in it, one in each jump from 2 to 6, always where somebody nosy would look: under a ledge, behind the arm, up past the door in the arrays. Whoever gets one has it on the scorecard.
 
 ## What it sounds like
 
-Nothing, outside. Your own breathing, the radio, and thuds through your boots. A radiator going off three metres away is only a shudder. The first real music is when the Sun comes up in the arrays, and the fights are loud, because by then everybody's shouting.
+Nothing, outside. Your own breathing, the radio, and thuds through your boots. A radiator going off three metres away is only a shudder. They make no noise at all, till the Choir: that you can hear, and you shouldn't be able to. The first real music is when the Sun comes up in the arrays, and the fights are loud, because by then everybody's shouting.
 
 ## Who says what
 
@@ -195,9 +219,10 @@ The tone's in `docs/level-2.md`: people answer each other, Grace says what the p
 | In the airlock | **Grace:** “Where does the magnet go?” · **Jamal:** “Right at the end.” · **Grace:** “The end of what?” |
 | The hatch opens | *(Nobody says anything.)* |
 | Both ways look wrong | **Grace:** “Are you sure it’s this way?” · **Jamal:** “No.” |
-| The first one in the ice | **Grace:** “Is that one of ours?” |
-| The Sun comes up | **Grace:** “They’re dripping. Why are they dripping?!” |
-| The last deck | **Grace:** “Tell me the magnet doesn’t go behind those.” · **Jamal:** “It goes behind those.” |
+| The first of them, kneeling | **Grace:** “What are they all looking at?” · **Jamal:** “Our cake.” |
+| It goes past, and they reach up | **Grace:** “Did they just eat some?!” |
+| The knife | **Grace:** “They’ve got a cake knife. Why have they got a cake knife?!” |
+| The last deck | **Grace:** “Tell me the magnet doesn’t go there.” · **Jamal:** “It goes there.” |
 | The magnet's in | **Grace:** “Does a magnet even work on cake?” · **Jamal:** “It’s on a metal stand.” |
 
 That last one matters: it's what everybody in the room will be thinking, and it needs an answer before the cake starts moving. (If he likes it, the cake needs a metal stand.)
@@ -206,7 +231,7 @@ That last one matters: it's what everybody in the room will be thinking, and it 
 
 - **Black, white and gold,** and the blue of the Earth. Yellow only ever means a handrail. Violet's still the magnet.
 - **The space suits go over the guests we've got:** a glass bowl over the head and a pack on the back, so you can still tell who everybody is.
-- **Hotdogs with frost on them,** and steam coming off when they thaw. Same models.
+- **The Devoted are black and white and nothing else.** Eyes too. Against space it's only the icing you see; against the gold sails, only the black.
 - **Keep it made up:** no real agencies' badges, and nobody real on board.
 
 ---
@@ -221,7 +246,8 @@ That last one matters: it's what everybody in the room will be thinking, and it 
 | **Things that move and carry you** | What you stand on never moves (`moveAxis`, `js/sim.js`) | **The biggest job.** The arm, the sails and the radiators go by the clock, so every machine works out the same position for itself and there's nothing to send |
 | **Falling** | Too low and you're back at the team's checkpoint, 20 health down | Your own handrail, and no health lost in the jumps |
 | **Bots** | They find their way over ground, and jump a ledge if they have to | They can't do any of this. They follow a route walked for them, or get reeled in after the first person |
-| **Hotdogs** | They walk, climb and pounce | Nothing: they only fight on decks |
+| **The Devoted** | A list of kinds (`KINDS`, `js/horde.js`), and how each moves and hits | Seven new kinds, added at the end. The crowd can run on the code that's there. The knife, the order and the stare are new, in their own file |
+| **Models** | The modeller makes them | Six bodies: the Kneeler (the Bearer's one with a knife), the Watcher, one of the Choir, the Carver, the Starer, the Choirmaster. The small ones on decks 1 and 2 are the big ones, smaller |
 | **The map** | A level is its own map, laid out behind the scorecard | The same again: `js/level3.js` for the layout, `js/station.js` to draw it |
 
 ### Order
@@ -229,7 +255,7 @@ That last one matters: it's what everybody in the room will be thinking, and it 
 1. **One gap, in grey, on a phone.** Weight, puff, falling, tether. Nothing else until that feels good, because everything here's made of it.
 2. **The radiators and the arm, in grey,** with a few people: things that move, over a real connection. If you slide about on the arm, sections 3 and 6 need changing.
 3. **The other four jumps, in grey.** Play them with somebody who doesn't play games.
-4. **The three decks.** They're mostly things we've got.
+4. **The Carver, the Starer and the Choir, one at a time, in grey.** Then all three. If one isn't fun by itself, change it before it's modelled.
 5. **Then** the looks, the voices and the sound.
 
 ### How we'll know it works
@@ -239,19 +265,22 @@ That last one matters: it's what everybody in the room will be thinking, and it 
 | **The jumps** | Somebody shouts “it's over here!”, and nobody's sat out for more than 30 seconds |
 | **Somebody who can't jump** | They're at the last fight with everybody else, and they've not been carried through all of it |
 | **The three** | People argue about which one to let out first |
-| **The clock** | A first go gets there with a minute to spare, or misses it by one |
+| **The Starer** | People shout “take it off me!” |
+| **The clock** | Somebody says “wait for the cake” |
 
 **The biggest risk:** first-person jumping on a phone is hard sober. If step 1 doesn't feel good there, phones get help first (a mark where you're going to land), then shorter gaps.
 
 ## To decide
 
-1. **What should missing the cake cost?** Falling's settled: you respawn, as in the Whisper (the Groom, Dec 25). This is only about the clock. Claude's gone for three more minutes till it comes round again, and it's on the scorecard.
-2. **Hotdogs, or Dr Quench's lot?** Claude's gone for hotdogs: the burp explains them, and it brings level 1 back round.
-3. **What happens once the magnet's on?** The second part: pulling the cake in, and whatever doesn't want you to. It wants its own plan.
+1. **Do they worship the cake?** Everything above hangs on it: why they're there, why they fight you, and why they look up.
+2. **Is losing cake the right price for being slow?** Falling's settled: you respawn, as in the Whisper (the Groom, Dec 25). Instead of a time limit, they eat a bit every time it goes past.
+3. **What happens once the magnet's on?** The second part: pulling the cake in, with everything that worships it coming after you. It wants its own plan.
 
 ---
 
-## Where the Whisper came from
+## Where it came from
+
+### The Whisper
 
 The guides' own pages couldn't be opened from here, only what a search brings back from them. **They agree on the pieces but no one of them gives the whole route in order,** so the order here's ours, and it's worth him checking it against what he remembers.
 
@@ -268,4 +297,17 @@ The guides' own pages couldn't be opened from here, only what a search brings ba
 
 **They don't agree on the bosses.** Some say you let all three out, some that the second and third come when the first dies. The 2024 version adds an Ogre behind a shield. Ours is the first.
 
-**The station:** the arm's 17.6 m ([NASA](https://www.nasa.gov/international-space-station/mobile-servicing-system/)), and the long truss is made of pieces about 14 m each, 94 m in all ([Wikipedia](https://en.wikipedia.org/wiki/International_Space_Station)). The hour and a half between sunrises, the yellow handrails, the radiators that fold and the sails that turn are from general knowledge, not looked up.
+### The raids
+
+| What | From |
+|---|---|
+| The Gorgons spot you and it's over (ours only costs the one it saw). Oracles, killed in the order they come | [Shacknews](https://shacknews.com/article/124508/vault-of-glass-raid-guide-destiny-2), [Windows Central](https://www.windowscentral.com/destiny-2-vault-glass-raid-guide) |
+| The gaze: one person takes it, which opens up the weak spot, and somebody else takes over by shooting its back | [Game Rant](https://gamerant.com/destiny-2-kings-fall-golgoroth-guide-walkthrough-raid/), [Sportskeeda](https://www.sportskeeda.com/esports/destiny-2-king-s-fall-raid-golgoroth-encounter-guide) |
+| Tormentors: break the outer weak spots, then the second stage, and a grab that kills | [GamesRadar](https://gamesradar.com/destiny-2-tormentors-how-to-kill) |
+| Crota's sword, and the Thralls | General knowledge, not looked up |
+
+More raid ideas, matched to level 2's rooms: `docs/decks/destiny-2-encounters.pptx`.
+
+### The station
+
+The arm's 17.6 m ([NASA](https://www.nasa.gov/international-space-station/mobile-servicing-system/)), and the long truss is made of pieces about 14 m each, 94 m in all ([Wikipedia](https://en.wikipedia.org/wiki/International_Space_Station)). The hour and a half between sunrises, the yellow handrails, the radiators that fold and the sails that turn are from general knowledge, not looked up.
