@@ -12,7 +12,7 @@ export const CHARACTERS = [
   ['caterer', 'Caterer'],
   ['dj', 'Wedding DJ'],
   ['maid', 'Maid of Honour'],
-  ['flower', 'Flower Girl'],
+  ['flower', 'Florist'],
   ['ring', 'Ring Bearer'],
   ['bartender', 'Bartender'],
   ['ex', 'Ex-Girlfriend'],
