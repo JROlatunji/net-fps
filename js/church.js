@@ -8,6 +8,7 @@ import { Bits, costumeButton } from './office.js';
 import { bakeClip, CastFigure, castModel } from './cast.js';
 import { worldBox } from './scenery.js';
 import { trimmings } from './weddingbar.js';
+import { HerEnd } from './herend.js';
 import { ACTS, MOVES, flight, rayAt, slamAt } from './bride.js';
 import { Vortex } from './vortex.js';
 import { Levitate } from './levitate.js';
@@ -275,22 +276,14 @@ export class Church {
       if (clip) f.mixer.clipAction(clip).play();
       return f;
     };
-    // (one on her finger, one in his hand and loose after that; the power supply, in her and out)
+    // (one on her finger, one in his hand and loose after that)
     this.worn = thing('magnet');
     this.ring = thing('magnet');
-    this.heart = thing('supply');
-    this.supply = thing('supply');
     if (this.her) {
-      const [ring, heart] = [this.bone('RingSocket'), this.bone('HeartSocket')];
+      const ring = this.bone('RingSocket');
       if (this.worn && ring) ring.add(this.worn.root), this.worn.root.scale.setScalar(WORN), this.worn.root.rotation.set(Math.PI / 2, 0, 0);
-      if (this.heart && heart) {
-        heart.add(this.heart.root);
-        this.heart.root.scale.setScalar(3);
-        this.heart.root.quaternion.copy(heart.getWorldQuaternion(new THREE.Quaternion()).invert());
-        this.aura = this.heart.root.getObjectByName('Aura');
-      }
     }
-    for (const f of [this.ring, this.supply]) if (f) this.root.add(f.root);
+    if (this.ring) this.root.add(this.ring.root);
     this.beam = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.5, 5, 10, 1, true).translate(0, 2.5, 0), new THREE.MeshBasicMaterial({ color: 0xb060ff, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide }));
     this.root.add(this.beam);
     const him = castModel('quench');
@@ -423,9 +416,10 @@ export class Church {
     for (const { g, e } of this.leaves) g.rotation.y = e * 1.75 * soft(wide);
     if (this.her) this.herself(br, act, T, time, dt);
     this.himself(act === 'show' ? T : -1, time, dt);
-    for (const f of [this.worn, this.ring, this.heart, this.supply]) f?.mixer.update(dt);
+    for (const f of [this.worn, this.ring]) f?.mixer.update(dt);
     this.root.updateMatrixWorld();
     this.things(br, act, T, time);
+    (this.end ??= new HerEnd(this)).update(act, T, time, dt);
     this.cords(d, act, T, time);
     this.pull(d, br, act, T, time);
     this.vortex.update(br, act, T, time, dt);
@@ -471,23 +465,12 @@ export class Church {
     }
     const lerp = 1 - Math.exp(-14 * dt);
     if (act === 'fall' || act === 'loot' || act === 'go') {
-      const t = act === 'fall' ? T : 99;
-      const [x, z, yaw] = b;
-      const k = soft(clamp((t - END.walk) / (END.there - END.walk)));
-      // (a bit to one side, and she falls that way: there's a way out past her)
-      const to = Math.PI + 0.42;
-      r.position.set(x + (GLASS - 2.3 - x) * k, UP, z + (K.altar - 1.6 - z) * k);
-      const turn = Math.atan2(Math.sin(to - yaw), Math.cos(to - yaw));
-      r.rotation.y = yaw + turn * soft(clamp((t - END.turn + 0.6) / 1.3));
-      if (t < END.turn - 0.4) this.pose('Death', Math.min(1.3, t * 0.75));
-      else if (t < END.fall) this.pose('Walk', t * 0.8, true);
-      else this.pose('Death', 1.15 + (t - END.fall));
+      this.end?.her(act === 'fall' ? T : 99, b);
       return;
     }
     r.position.lerp(_a.set(b[0], UP, b[1]), r.position.distanceTo(_a) > 5 ? 1 : lerp);
     r.rotation.y += Math.atan2(Math.sin(b[2] - r.rotation.y), Math.cos(b[2] - r.rotation.y)) * lerp;
     const move = MOVES[b[3]];
-    if (act === 'open') return this.pose('Open', time, true);
     // (the ring up in her hand, humming)
     if (act === 'ray') return this.pose('RingSlam', T < K.ray.aim ? 0.3 + 0.3 * (T / K.ray.aim) : 0.6);
     // (her hand up, with the ring on it, and everything going to it. And then whoever she's caught, in her mouth)
@@ -557,16 +540,16 @@ export class Church {
     r.position.lerp(_b, up);
   }
 
-  // The magnet, and her power supply
+  // The magnet
   things(br, act, T, time) {
     const show = act === 'show';
-    const [ring, worn, heart, supply] = [this.ring?.root, this.worn?.root, this.heart?.root, this.supply?.root];
-    if (!ring || !worn || !heart || !supply) return;
+    const [ring, worn] = [this.ring?.root, this.worn?.root];
+    if (!ring || !worn) return;
     worn.visible = act !== null && (show ? T >= SHOW.on : !['loot', 'go', 'launch'].includes(act));
-    // (it dies when the power supply comes out)
-    const alive = !(act === 'fall' && T > END.field);
-    worn.traverse((o) => o.name === 'Field' && (o.visible = alive));
+    // (it's nothing to run on, once the last of her cables is off)
+    if (act !== 'fall') worn.traverse((o) => o.name === 'Field' && (o.visible = true));
     ring.visible = (show && T < SHOW.on) || act === 'loot';
+    if (act === 'loot') ring.traverse((o) => o.name === 'Field' && (o.visible = true)); // (and it's come back on by itself, for you)
     this.beam.visible = act === 'loot';
     if (ring.visible && !show) ring.position.set(K.loot[0], UP + 0.9 + 0.12 * Math.sin(time * 2), K.loot[1]), ring.scale.setScalar(5), ring.rotation.set(0, time, 0), this.beam.position.set(K.loot[0], UP, K.loot[1]);
     else if (ring.visible) {
@@ -611,18 +594,6 @@ export class Church {
         ring.scale.setScalar(1.5 + (WORN - 1.5) * a);
       }
     }
-    const open = act === 'open' || (act === 'fall' && T < 0.35);
-    heart.visible = act !== null && act !== 'launch' && !(['fall', 'loot', 'go'].includes(act)) && !(show && T < SHOW.back);
-    if (this.aura) this.aura.visible = open;
-    if (act === 'open') heart.position.set(0, 0, 0).add(_c.set(0, 0.12 * Math.sin(time * 17) * (br.p ?? 0), 0));
-    // (out it comes, in somebody's arms)
-    supply.visible = act === 'fall' && T < 2.6;
-    if (supply.visible) {
-      const b = br.b;
-      const k = soft(clamp(T / 0.8));
-      supply.position.set(b[0] + Math.sin(b[2]) * (1.4 + 2.6 * k), UP + 2.7 - 1.6 * k, b[1] + Math.cos(b[2]) * (1.4 + 2.6 * k));
-      supply.scale.setScalar(3 - 0.8 * k);
-    }
   }
 
   cords(d, act, T, time) {
@@ -630,7 +601,7 @@ export class Church {
     const left = many - (d.cm?.p ?? 0);
     const rows = Math.ceil(many / 2);
     const thin = Math.max(0.55, Math.min(1, 1.25 - many * 0.055));
-    const on = act !== null && (act === 'show' ? T >= SHOW.cords - 0.5 : ['hurt', 'vortex', 'ray', 'belly', 'ready', 'held', 'fly', 'open'].includes(act));
+    const on = act !== null && (act === 'show' ? T >= SHOW.cords - 0.5 : ['hurt', 'vortex', 'ray', 'belly', 'ready', 'held', 'fly'].includes(act));
     this.gantry.visible = on;
     this.links.visible = this.beads.visible = this.plugs.visible = on;
     if (!on || !this.her) return;
@@ -832,7 +803,7 @@ export class Church {
     const full = d.br?.hn ? d.br.hd / d.br.hn : 0; // (the more it's charged, the more it shines)
     if (at) put(L[6], full >= 1 ? 0xe8ffb0 : 0x9dff3a, 8 + 34 * full + (d.cm.a === 2 ? 14 * (1 - d.cm.f / 8) * (0.5 + 0.5 * Math.sin(time * (6 + 22 * (1 - d.cm.f / 8)))) : 0), 9 + 5 * full, at[0], at[1] + 0.5, at[2]);
     else if (act === 'launch' && T > LAUNCH.light) put(L[6], 0xffa040, 260 + 60 * Math.sin(time * 40), 60, PAD.x, UP + 3, PAD.z + 6);
-    else if (act === 'open') put(L[6], 0xffb030, 30 + 10 * Math.sin(time * 6), 12, this.her.root.position.x + Math.sin(this.her.root.rotation.y) * 2.4, UP + 2.6, this.her.root.position.z + Math.cos(this.her.root.rotation.y) * 2.4);
+    else if (act === 'fall' && T > END.there) put(L[6], 0xffe0c0, 34, 14, GLASS - 0.6, UP + 3.4, K.altar - 2); // (on her face, and him)
     else put(L[6], 0x9dff6a, 8, 7, K.stand.x, UP + 1.6, K.stand.z - 1);
   }
 }

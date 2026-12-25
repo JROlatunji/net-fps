@@ -3,10 +3,10 @@
 // The way out's sealed, and there's a concoction that melts it. It's at one end and the door's at the other, and it goes off
 // if anybody holds it for more than eight seconds, so nobody can carry it all the way. The Groom's rules (Dec 25):
 //
-//   - the bride's side can only throw it to the groom's, and the groom's to the bride's
+//   - you throw it down ahead of you, and whoever gets to it next has it
 //   - once you've passed it on you're MUTATED (it's over your head), and if you touch it again it explodes
 //
-// So it takes two of you, one from each side, and who's still clean to carry the next one is what you have to talk about. Get it
+// So it takes at least two of you, and who's still clean to carry the next one is what you have to talk about. Get it
 // to the door three or four times and it's melted through. When there's no clean pair left, it wears off, for everybody.
 // (Claude had four pipes at the door too, and only the mutated could see which was safe. The Groom: “This is supposed to be
 // teaching the player to pass the concoction, not pick an intern (that was last room)”. One thing a room)
@@ -68,12 +68,12 @@ function regulars(w) {
 }
 
 // Where it comes down if whoever's got it throws it now (the bar: nobody has to be there). m: them. Never in a wall, or on a table: over it, or short
-export function lobTo(m, at = CHEM) {
+export function lobTo(m) {
   const [dx, dz] = [-Math.sin(m.yaw), -Math.cos(m.yaw)];
   const [level, least, most, up_] = CHEM.lob;
   const free = (r) => {
     const [x, z] = [m.x + dx * r, m.z + dz * r];
-    return x > at.x0 + 0.5 && x < at.x1 - 0.5 && z > at.z0 + 0.5 && z < at.z1 - 0.5 && ![-0.35, 0, 0.35].some((e) => solidAt(x + dx * e, UP + 0.5, z + dz * e));
+    return x > CHEM.x0 + 0.5 && x < CHEM.x1 - 0.5 && z > CHEM.z0 + 0.5 && z < CHEM.z1 - 0.5 && ![-0.35, 0, 0.35].some((e) => solidAt(x + dx * e, UP + 0.5, z + dz * e));
   };
   const want = Math.max(least, Math.min(most, level + (m.pitch ?? 0) * up_));
   for (let k = 0; k <= 60; k++) for (const e of [1, -1]) {
@@ -83,9 +83,9 @@ export function lobTo(m, at = CHEM) {
   return [m.x, UP, m.z];
 }
 
-// Who may it go to, from `by`? The other side, and nobody who's had it
-// (or in the bride's church, anybody who hasn't: his, Dec 25)
-export const mayCatch = (by, p, any = false) => (any || p.side !== by.side) && !p.mut;
+// Who may it go to, from `by`? Anybody who hasn't had it. (It was only ever the other side, till Dec 26: the Groom took the sides out of the bar, as
+// he had with the bride)
+export const mayCatch = (by, p) => p !== by && !p.mut;
 
 // Who you'd throw it to: whoever you're looking at most nearly, near enough, with nothing in the way. Right or wrong
 export function aimed(w, p, players = w.players.values(), far = CHEM.toss) {
@@ -145,7 +145,7 @@ export function wearOff(w, call, stuck = false) {
   }
 }
 
-// It goes off. why: 'side' (it wasn't thrown across), 'twice' (they'd had it already), 'long', 'down'
+// It goes off. why: 'twice' (they'd had it already), 'long', 'down'
 function boom(w, c, again, x, y, z, why, call) {
   w.events.push({ k: 'chemboom', x, y: y + 1, z, why });
   c.lost = (c.lost ?? 0) + 1;
@@ -158,7 +158,7 @@ function boom(w, c, again, x, y, z, why, call) {
   for (let i = 0; i < h.used; i++) if (h.on[i] && Math.hypot(h.x[i] - x, h.z[i] - z) < (c.room ? CHEM.blast.r : CHEM.blast.rats)) damageHotdog(h, i, 400, x, z, 1, 6, w.events, null, 'boom', w.time);
   if (!c.room) (c.pack = null), (c.next = SWARM.taps);
   again(true);
-  call(w, { side: 'boomSide', twice: 'boomTwice', long: 'boomLong', down: 'boomUnder', burst: 'boomBurst', under: 'boomUnder', left: 'boomLeft' }[why]);
+  call(w, { twice: 'boomTwice', long: 'boomLong', down: 'boomUnder', burst: 'boomBurst', under: 'boomUnder', left: 'boomLeft' }[why]);
 }
 
 // Who the Breakthrough's after: whoever's got it, or is about to
@@ -357,11 +357,11 @@ export function stepFlask(w, d, c, dt, { call, next: again, poured }) {
     if (!holder.press) c.free = true;
     if (!holder.press || !c.free || c.t < CHEM.settle) return;
     if (room.at?.(holder.m)) return poured(holder);
-    if (!c.room || (room.floor?.() && !room.finish(c, holder.m) && !room.far?.(holder.m, c))) {
-      const land = lobTo(holder.m, room.floor ? room.box : CHEM);
+    if (!c.room) {
+      const land = lobTo(holder.m);
       holder.c.vial = 0;
       holder.mut = true; // (it's what it does to you)
-      Object.assign(c, { act: 'fly', t: 0, to: null, mark: null, k: 0, long: 0.3 + Math.hypot(land[0] - holder.m.x, land[2] - holder.m.z) / CHEM.speed, side: holder.side, land, from: [holder.m.x, holder.m.y + 1.5, holder.m.z] });
+      Object.assign(c, { act: 'fly', t: 0, to: null, mark: null, k: 0, long: 0.3 + Math.hypot(land[0] - holder.m.x, land[2] - holder.m.z) / CHEM.speed, land, from: [holder.m.x, holder.m.y + 1.5, holder.m.z] });
       w.events.push({ k: 'chemthrow', p: holder.id, x: holder.m.x, y: holder.m.y + 1.5, z: holder.m.z });
       if (!d.told.has('mut1')) d.told.add('mut1'), call(w, 'mut1');
       return;
@@ -380,7 +380,7 @@ export function stepFlask(w, d, c, dt, { call, next: again, poured }) {
     Object.assign(c, { act: 'fly', t: 0, to: to.id, mark: to.mark ?? null, k: 0, long: 0.25 + r / CHEM.speed, bend: room.bend?.(c, holder.m, to.m) ?? null, from: [holder.m.x, holder.m.y + 1.5, holder.m.z] });
     w.events.push({ k: 'chemthrow', p: holder.id, to: to.id, x: holder.m.x, y: holder.m.y + 1.5, z: holder.m.z });
     if (!d.told.has('mut1')) d.told.add('mut1'), call(w, 'mut1');
-  } else if (c.act === 'fly' && (!c.room || (c.land && !c.mark))) {
+  } else if (c.act === 'fly' && !c.room) {
     c.k = Math.min(1, c.t / c.long);
     c.at = c.from.map((v, n) => v + (c.land[n] - v) * c.k);
     c.at[1] += 1.5 * Math.sin(Math.PI * c.k);
@@ -395,10 +395,10 @@ export function stepFlask(w, d, c, dt, { call, next: again, poured }) {
     if ((c.fuse -= dt) <= 0) return boom(w, c, again, x, y, z, 'left', call);
     // (nothing to press: you've only to get to it. The right one first, if there are two of you there)
     const by = (r, ok) => all.filter((p) => up(p) && !p.c.held && ok(p) && Math.abs(p.m.y - y) < 1.2 && Math.hypot(p.m.x - x, p.m.z - z) < r).sort((o, q) => Math.hypot(o.m.x - x, o.m.z - z) - Math.hypot(q.m.x - x, q.m.z - z))[0];
-    const right = by(CHEM.grab, (p) => !p.mut && (room.any || p.side !== c.side));
+    const right = by(CHEM.grab, (p) => !p.mut);
     if (right) return take(w, c, right);
-    const wrong = by(CHEM.touch, (p) => p.mut || (!room.any && p.side === c.side));
-    if (wrong) return boom(w, c, again, wrong.m.x, wrong.m.y, wrong.m.z, wrong.mut ? 'twice' : 'side', call);
+    const wrong = by(CHEM.touch, (p) => p.mut);
+    if (wrong) return boom(w, c, again, wrong.m.x, wrong.m.y, wrong.m.z, 'twice', call);
   } else if (c.act === 'fly') {
     const to = c.mark ? { m: c.mark, c: {} } : w.players.get(c.to);
     if (!to || !holder) return again();
@@ -411,7 +411,6 @@ export function stepFlask(w, d, c, dt, { call, next: again, poured }) {
     if (c.mark) return poured(holder, c.mark);
     const [x, z] = [to.m.x, to.m.z];
     if (!up(to)) return boom(w, c, again, x, to.m.y, z, 'down', call);
-    if (!room.any && to.side === holder.side) return boom(w, c, again, x, to.m.y, z, 'side', call);
     if (to.mut) return boom(w, c, again, x, to.m.y, z, 'twice', call);
     take(w, c, to);
   }
@@ -484,7 +483,7 @@ function breakers(w, c, dt, call) {
 const ACTS = ['mix', 'ready', 'held', 'fly', 'floor'];
 export function packChem(c) {
   const r = (v) => Math.round(v * 100) / 100;
-  return { a: ACTS.indexOf(c.act), b: c.act === 'mix' ? r(c.mix) : 1, sw: c.on, p: c.poured, n: c.need, h: c.act === 'held' ? c.by : null, f: r(Math.max(0, c.fuse)), fl: c.act === 'held' ? r(c.full ?? CHEM.fuse) : c.act === 'floor' ? CHEM.floor : CHEM.fuse, ...(c.act === 'floor' ? { s: c.side } : {}), at: c.at?.map(r) ?? null, o: c.done ? 1 : 0, ...(c.many ? { tb: packTables(c, c.many) } : {}) };
+  return { a: ACTS.indexOf(c.act), b: c.act === 'mix' ? r(c.mix) : 1, sw: c.on, p: c.poured, n: c.need, h: c.act === 'held' ? c.by : null, f: r(Math.max(0, c.fuse)), fl: c.act === 'held' ? r(c.full ?? CHEM.fuse) : c.act === 'floor' ? CHEM.floor : CHEM.fuse, at: c.at?.map(r) ?? null, o: c.done ? 1 : 0, ...(c.many ? { tb: packTables(c, c.many) } : {}) };
 }
 
 // --- The bots --------------------------------------------------------------------------
@@ -597,7 +596,7 @@ export function chemJob(w, p, how = 'together') {
     // (somebody real first, if there's anybody it wouldn't blow up)
     const real = clean.some((o) => !o.bot);
     const mine = nearest(clean.filter((o) => o.bot), stand.x, stand.z);
-    const other = mine && nearest(clean.filter((o) => o.bot && o.side !== mine.side), stand.x, stand.z);
+    const other = mine && nearest(clean.filter((o) => o.bot && o !== mine), stand.x, stand.z);
     if (p === mine && (!real || c.t > CHEM.shy)) return { at: [stand.x, UP, stand.z - 1.1], job: 'take' };
     if (p === other) return { at: catchAt(w, c, stand) ?? [stand.x, UP, room.bands[1]], job: 'catch' };
     if (mine) busy.add(mine.id).add(other?.id);
@@ -605,7 +604,7 @@ export function chemJob(w, p, how = 'together') {
   const post = posts.find((o) => o.p === p);
   if (post) return { at: post.at, job: 'catch' };
   if (holder && (c.act === 'held' || c.act === 'fly')) {
-    const able = clean.filter((o) => o.bot && o !== holder && o !== from && o.side !== from.side && legOf(o.m.z, rows) >= legOf(from.m.z, rows) && !busy.has(o.id));
+    const able = clean.filter((o) => o.bot && o !== holder && o !== from && legOf(o.m.z, rows) >= legOf(from.m.z, rows) && !busy.has(o.id));
     const at = able.length && legOf(from.m.z, rows) === rows.length ? catchAt(w, c, from.m) : null;
     // (the same one, till it's changed hands)
     if (!able.some((o) => o.id === c.catcher)) c.catcher = at ? nearest(able, at[0], at[2]).id : null;
@@ -632,7 +631,7 @@ export function chemInput(w, p, job, input) {
   const out = doJob(w, p, job, input);
   // (it's on the floor, or coming down, and it's not for you? Keep your feet off it)
   const c = w.dir.c;
-  if (!c || c.room || !['fly', 'floor'].includes(c.act) || !(p.mut || p.side === c.side)) return out;
+  if (!c || c.room || !['fly', 'floor'].includes(c.act) || !p.mut) return out;
   const [dx, dz] = [p.m.x - c.land[0], p.m.z - c.land[2]];
   const r = Math.hypot(dx, dz);
   if (r > CHEM.touch + 1.1) return out;

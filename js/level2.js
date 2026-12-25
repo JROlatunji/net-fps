@@ -253,7 +253,7 @@ export const CHEM = {
 // (“painfully easy, especially with more than 2 players”, the Groom, once he'd played it: so a lot more of them, that never stop coming
   // while you're at the taps later on; and a shorter fuse with each one, and the more of you there are, so it has to change hands more)
   runs: [null, { slots: 3, every: 1.4 }, { slots: 4, every: 1.1 }, { slots: 5, every: 0.9 }],
-  fuses: (k, n) => (n < 3 ? [8, 8, 7.6, 7.2] : n < 5 ? [8, 7.4, 6.6, 5.9] : n < 7 ? [8, 7.3, 6.6, 6.1] : [8, 6.9, 5.9, 5.2])[k],
+  fuses: (k, n) => (n < 3 ? [8, 8, 7.6, 7.2] : n < 5 ? [8, 7.4, 6.6, 5.9] : n < 7 ? [8, 7.3, 6.8, 6.5] : [8, 6.9, 6.3, 5.9])[k],
   mercy: 0.3, // s longer the next one's fuse is, each time one's gone off on the same bar: it's meant to be hard, not a wall
   horde: 170, aidEvery: 25, round: 75, // (round: health everybody gets back when a bar melts)
 };
@@ -287,11 +287,11 @@ export const BRIDE = {
   wave: [{ most: (n) => 1 + 0.5 * n, of: [10, 0, 0, 0, 0] }, { most: (n) => 4 + 2.4 * n, of: [6.5, 3, 0, 0, 0.5] }, { most: (n) => 6 + 3 * n, of: [4.5, 3, 2, 0, 0.8] }, { most: (n) => 7 + 3 * n, of: [2.5, 3, 3, 0, 1.3] }],
   slots: [1, 2, 3, 3], every: [2.2, 1.55, 1.4, 1.3], // how many of them may have a go at one of you at once, and s between one's goes: there's a lot else to look out for
   rise: [10, 6.4, 3.8, 3.2], // s between one pew getting up and the next, for one of you
-  // Being tried out (the Groom, Dec 25: scripts/try-bride.mjs plays them), and this is how it is now. spoil: the punch goes off, and it's three new costumes, and somebody else
-  // has to go in for them. marks: who can't go in again, 'round' (nobody twice till everybody's been), 'cable' (wiped off with every cable) or 'keep' (never: run out, and it's the ray);
-  // tries: how many can go off before a cable's melted, and then it's the ray; floor: thrown down on the floor for the next of you, as in the bar; crowd: times as many guests; passing: and times that, while the punch is out (0: nobody new gets up)
-  rules: { spoil: false, marks: 'round', tries: 0, floor: false, crowd: 1, passing: 1 },
-  bad: 24, take: 2.2, hint: 20, aidEvery: 25, tug: 3.2, tugs: 4.4, // dmg of a wrong one; s one of you would take to pull it out, and how near
+  // His, Dec 25 (tried out first on pretend guests: scripts/try-bride.mjs). spoil: the punch goes off, and it's three new costumes, and somebody else has to go in for them.
+  // marks: who can't go in again: 'cable', they all come off with every cable; or 'round', nobody twice till everybody's been; or 'keep', never. crowd: times as many guests as wave
+  // says; passing: and times that, while the punch is out (0: nobody new gets up)
+  rules: { spoil: true, marks: 'cable', crowd: 0.35, passing: 0 },
+  bad: 24, take: 2.2, hint: 20, aidEvery: 25, // dmg of a wrong one; and how near you've to be to pick the magnet up
   loot: [GLASS + 3.4, -274.9], // where the magnet ends up
   apse: 4.2, // m either side of the middle: the hole she leaves
 };

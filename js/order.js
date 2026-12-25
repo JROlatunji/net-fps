@@ -29,7 +29,7 @@ export const TOLD = { pulse: ['pulse1'], throw: ['fling1', 'fling2', 'fling3'], 
 const KEY = (q) => (q === 'throw' ? 'fling3' : TOLD[q][0]);
 const LEGS = new Set(['pulse', 'sweep', 'pipes']); // (jump)
 const FLUNG = new Set(['throw', 'drop', 'back']);
-const FIT = new Set(['belly', 'ready', 'held', 'fly', 'floor']); // when she'd do any of it
+const FIT = new Set(['belly', 'ready', 'held', 'fly']); // when she'd do any of it
 const DOWN = 0.87; // s into her slam that her fist lands
 const PATIENCE = 14; // s she'll wait for them to finish telling you, at most
 // Are they still telling you? (Only the bit you need: whatever Dr Quench has to say about it, he can say while it's coming)

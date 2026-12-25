@@ -51,7 +51,7 @@ async function copyStatic() {
   }
   // (level 2's, the ones the game draws so far: js/cast.js)
   mkdirSync(join(out, 'models', 'level-2'), { recursive: true });
-  for (const file of ['Intern', 'DrQuench', 'Person1', 'Person2', 'Person3', 'Person4', 'Psycho', 'Breakthrough', 'ControlGroup', 'RatMaw', 'Bride', 'Magnet', 'PowerSupply', 'PeerReview', 'SecondOpinion', 'TopHat', 'Veil', 'FlowerCrown', 'PartyHat', 'BowTie', 'Balloons'].map((n) => n + '.glb')) copyFileSync(join(root, 'models', 'level-2', file), join(out, 'models', 'level-2', file));
+  for (const file of ['Intern', 'DrQuench', 'Person1', 'Person2', 'Person3', 'Person4', 'Psycho', 'Breakthrough', 'ControlGroup', 'RatMaw', 'Bride', 'Magnet', 'PeerReview', 'SecondOpinion', 'TopHat', 'Veil', 'FlowerCrown', 'PartyHat', 'BowTie', 'Balloons'].map((n) => n + '.glb')) copyFileSync(join(root, 'models', 'level-2', file), join(out, 'models', 'level-2', file));
   // Grace's call portraits (js/hud.js shows them), cut from her emotion sheet
   mkdirSync(join(out, 'images', 'grace'), { recursive: true });
   for (const file of readdirSync(join(root, 'images', 'grace'))) {

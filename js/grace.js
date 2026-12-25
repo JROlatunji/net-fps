@@ -174,11 +174,10 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   // (there's one made)
   chem5: ['Grace', 'Why has it got a face?!', 'shocked'],
   chem6: ['Dr Quench', 'Oh, that’s just one of the regulars.', 'dreaming'],
-  chem7: ['Dr Quench', 'Get one in for the other side, and they’ll get yours! It’s one each, though. Tom had two.', 'ecstatic'],
-  chem8: ['Grace', 'It goes off if you hang on to it! Get it over to the other side, quick!', 'panicked'],
+  chem7: ['Dr Quench', 'It’s one each, so have yours and pass it on! Tom had two.', 'ecstatic'],
+  chem8: ['Grace', 'It goes off if you hang on to it! Throw it on to somebody else, quick!', 'panicked'],
   mut1: ['Grace', 'You’ve gone green! That’s you done, don’t touch it again!', 'shocked'],
-  boomSide: ['Dr Quench', 'You don’t get your own side a drink! It’s for the other side!', 'pleading'],
-  boomTwice: ['Dr Quench', 'I said one each! Not if you’ve gone green!', 'panicked'],
+  boomTwice: ['Dr Quench', 'I said one each! You’re still green from the last one!', 'panicked'],
   boomLong: ['Grace', 'You can’t stand there nursing it! Throw it sooner!', 'panicked'],
   boomBurst: ['Grace', 'He burst right on top of it! Keep him away from whoever’s carrying it!', 'panicked'],
   break1: ['Grace', 'There are people in him! Don’t let him near whoever’s carrying it!', 'shocked'],
@@ -195,9 +194,9 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   pour3b: ['Grace', 'Only one left! Everybody back to the taps!', 'determined'],
   melt1: ['Dr Quench', 'But you haven’t touched your drinks! Not one of you!', 'betrayed'],
   melt2: ['Grace', 'You’re through! Everybody out!', 'relieved'],
-  // (the rocket's ready to go: it only wants loading. The power supply's the magnet's)
+  // (the rocket's ready to go: it only wants loading)
   mag9: ['Grace', 'It’s not in here either! When we find it, it’s going straight on that rocket!', 'determined'],
-  mag10: ['Jamal', 'It won’t work without its power supply.'],
+  mag10: ['Jamal', 'It’s at the back.'],
   // as the first of you goes through the door, and his is the last word: the next doors open, and it's a chapel now (the Groom, Dec 25)
   mag7: ['Grace', 'How much further?', 'calm'],
   mag8: ['Jamal', 'That’s the high current lab, through there.'],
@@ -218,6 +217,8 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   ring4: ['Grace', 'She’s doing it again! Grab hold! Who hasn’t been in yet?', 'panicked'],
   ring5: ['Grace', 'Grab hold! There’s only one of you left to let go, and you know who you are!', 'determined'],
   ring6: ['Grace', 'You’ve all been in, and she’s STILL hungry?! Grab hold! One of you’s going back!', 'panicked'],
+  // (a cable's off, and the marks with it)
+  ring7: ['Grace', 'She’s hungry again, and she’s forgotten who she’s had! Grab hold! It can be any of you!', 'panicked'],
   ray1: ['Grace', 'Nobody let go! It’s going to fire!', 'panicked'],
   ray2: ['Grace', 'She’s already had them! It’s got to be somebody else!', 'panicked'],
   // the church joins in (pews.js, order.js): they get up; and the first time she tries each new thing, somebody says what to do about it. He's inside her, listening
@@ -234,7 +235,7 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   wall1: ['Grace', 'Nobody can jump THAT! There’s a gap in it, so get to the gap!', 'panicked'],
   wall2: ['Grace', 'Has it gone?', 'relieved'],
   wall3: ['Jamal', 'No. Field lines always come back.'],
-  // she's picking things up and throwing them (fling.js). The first one's always a power supply for the magnets (not THE power supply: that's in her chest)
+  // she's picking things up and throwing them (fling.js). The first one's always a power supply for the magnets
   fling1: ['Grace', 'What IS that?!', 'shocked'],
   fling2: ['Dr Quench', 'It’s ten kiloamps! I got everything on our wedding list myself, in the end.', 'lonely'],
   fling3: ['Grace', 'Well, she’s about to throw it! When those lines go white, get out of the way!', 'panicked'],
@@ -249,7 +250,7 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   shout1: ['Grace', 'Some of them in there are dressed up! What have they got on?! Shout it out!', 'determined'], // (whoever's in there)
   shout2: ['Grace', 'They’re inside her! Listen for what the guests have got on, and hit those three!', 'determined'], // (everybody else)
   bad1: ['Grace', 'That’s not what they’re wearing! Ask again, and hurry up!', 'panicked'],
-  again2: ['Grace', 'It’s gone off! Same three costumes, make another one!', 'determined'],
+  again2: ['Grace', 'It’s gone off, and it’s blown them right out of there! Somebody else has got to go in!', 'determined'],
   died1: ['Grace', 'They didn’t make it! She’s still hungry, and she’s going to do it again!', 'shocked'],
   died2: ['Grace', 'She’s brought them back up! Somebody get them on their feet, and don’t drop that punch!', 'shocked'],
   // it's gone off in her back, and that's opened the other end (stomach.js)
@@ -266,12 +267,14 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   cut1: ['Dr Quench', 'Did somebody turn the lights down? It’s very romantic.', 'dreaming'],
   cut2: ['Dr Quench', 'Could you keep it down out there? We’ve got people waiting.', 'pleading'],
   cut3: ['Dr Quench', 'She’s gone ever so quiet. Is it time for my speech?', 'dreaming'],
-  chest1: ['Grace', 'Her chest’s come open! That’s the magnet’s power supply in there! Everybody grab hold, and pull!', 'shocked'],
   gone1: ['Grace', 'What’s happening to the magnet?!', 'shocked'],
-  gone2: ['Jamal', 'It’s quenching.'],
-  gone3: ['Grace', 'Is THAT where he gets his name?!', 'shocked'],
+  gone2: ['Jamal', 'It’s quenching. Everybody get back!'],
+  // she brings him back up. He's no idea he's been anywhere, and it's gone ever so well; and then she's on top of him, and that's the best bit
+  hug1: ['Dr Quench', 'You’re all still here! Nobody ever stays for the speeches!', 'ecstatic'],
+  hug2: ['Dr Quench', 'Darling? You’re leaning.', 'pleading'],
+  hug3: ['Dr Quench', 'You go on ahead! I’ll stop here. She’s never hugged me before.', 'dreaming'],
   loot1: ['Grace', 'Get the magnet, honey! It’s come off her finger!', 'determined'],
-  go1: ['Grace', 'That’s everything! The rocket’s right outside, so get yourselves on it!', 'relieved'],
+  go1: ['Grace', 'That’s the one! The rocket’s right outside, so get yourselves on it!', 'relieved'],
   go2: ['Grace', 'You can’t leave anybody behind! Who’s still out there?', 'determined'],
   fly1: ['Grace', 'Hold on to something! And hold on to that magnet!', 'determined'],
   fly2: ['Dr Quench', 'Have a lovely wedding, Jamal. Will you send me a picture?', 'lonely'],
@@ -296,7 +299,7 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   horde1: ['Grace', 'There’s a horde heading your way! Keep them off the cake!', 'panicked'],
   // the wedding's bar, once it takes a team (tables.js, ratrun.js). Everybody always leaves his dos early; so he has the gaps closed up, and nobody told him surgeons don't
   tab1: ['Dr Quench', 'Nobody ever stays for dinner! Quick, lay the tables!', 'pleading'],
-  tab2: ['Grace', 'We can’t climb over with that in our hands! Somebody go first, and we’ll throw it to you!', 'determined'],
+  tab2: ['Grace', 'We can’t climb over with that in our hands! Somebody go first, and we’ll throw it over!', 'determined'],
   tab3: ['Dr Quench', 'People always slip out before the speeches. Close all the gaps this time!', 'betrayed'],
   tab4: ['Grace', 'Then we need somebody behind every table! Spread out, and pass it along!', 'determined'],
   hang1: ['Grace', 'Get those rats off them! They can’t fight back with their hands full!', 'panicked'],
@@ -307,8 +310,8 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   tab5: ['Dr Quench', 'You can still get out round the ends! Pull the leaves out, quick!', 'pleading'],
   tab6: ['Grace', 'They’re not going back up! Take them apart, then get to the taps!', 'panicked'],
   gas1: ['Grace', 'He was full of RATS?! Stay out of that gas!', 'shocked'],
-  floor1: ['Grace', 'It’s on the floor! Somebody from the other side, pick it up!', 'panicked'],
-  boomLeft: ['Grace', 'Nobody picked it up! Be there before it lands!', 'angry'],
+  floor1: ['Grace', 'It’s on the floor! Anybody who isn’t green, get to it!', 'panicked'],
+  boomLeft: ['Grace', 'Nobody got to it! Be there before it lands!', 'angry'],
   // the concoction itself: goochat.js says who it is, and when. Brand new, thrilled to be here, and it's been told it's going to the wedding
   goo1: ['Concoction', 'Is this the wedding? He said I’d get to go to the wedding!', 'ecstatic'],
   goo2: ['Concoction', 'There’s a warm patch here. Was somebody sitting in it?', 'ecstatic'],

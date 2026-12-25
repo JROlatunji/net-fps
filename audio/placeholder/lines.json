@@ -615,13 +615,13 @@
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
  "chem7": [
-  "Get one in for the other side, and they’ll get yours! It’s one each, though. Tom had two.",
+  "It’s one each, so have yours and pass it on! Tom had two.",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
  "chem8": [
-  "It goes off if you hang on to it! Get it over to the other side, quick!",
+  "It goes off if you hang on to it! Throw it on to somebody else, quick!",
   "af_heart",
   1.12,
   ""
@@ -632,14 +632,8 @@
   1.12,
   ""
  ],
- "boomSide": [
-  "You don’t get your own side a drink! It’s for the other side!",
-  "bm_george",
-  0.98,
-  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
- ],
  "boomTwice": [
-  "I said one each! Not if you’ve gone green!",
+  "I said one each! You’re still green from the last one!",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
@@ -742,7 +736,7 @@
   ""
  ],
  "mag10": [
-  "It won’t work without its power supply.",
+  "It’s at the back.",
   "am_michael",
   1.0,
   ""
@@ -852,6 +846,12 @@
   1.12,
   "",
   "said right"
+ ],
+ "ring7": [
+  "She’s hungry again, and she’s forgotten who she’s had! Grab hold! It can be any of you!",
+  "af_heart",
+  1.12,
+  ""
  ],
  "ray1": [
   "Nobody let go! It’s going to fire!",
@@ -1026,7 +1026,7 @@
   ""
  ],
  "again2": [
-  "It’s gone off! Same three costumes, make another one!",
+  "It’s gone off, and it’s blown them right out of there! Somebody else has got to go in!",
   "af_heart",
   1.12,
   ""
@@ -1121,12 +1121,6 @@
   0.98,
   "asetrate=24000*0.93,aresample=24000,"
  ],
- "chest1": [
-  "Her chest’s come open! That’s the magnet’s power supply in there! Everybody grab hold, and pull!",
-  "af_heart",
-  1.12,
-  ""
- ],
  "gone1": [
   "What’s happening to the magnet?!",
   "af_heart",
@@ -1134,17 +1128,28 @@
   ""
  ],
  "gone2": [
-  "It’s quenching.",
+  "It’s quenching. Everybody get back!",
   "am_michael",
   1.0,
   ""
  ],
- "gone3": [
-  "Is THAT where he gets his name?!",
-  "af_heart",
-  1.12,
-  "",
-  "said right"
+ "hug1": [
+  "You’re all still here! Nobody ever stays for the speeches!",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "hug2": [
+  "Darling? You’re leaning.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "hug3": [
+  "You go on ahead! I’ll stop here. She’s never hugged me before.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
  "loot1": [
   "Get the magnet, honey! It’s come off her finger!",
@@ -1153,7 +1158,7 @@
   ""
  ],
  "go1": [
-  "That’s everything! The rocket’s right outside, so get yourselves on it!",
+  "That’s the one! The rocket’s right outside, so get yourselves on it!",
   "af_heart",
   1.12,
   ""
@@ -1232,7 +1237,7 @@
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
  "tab2": [
-  "We can’t climb over with that in our hands! Somebody go first, and we’ll throw it to you!",
+  "We can’t climb over with that in our hands! Somebody go first, and we’ll throw it over!",
   "af_heart",
   1.12,
   ""
@@ -1299,13 +1304,13 @@
   "said right"
  ],
  "floor1": [
-  "It’s on the floor! Somebody from the other side, pick it up!",
+  "It’s on the floor! Anybody who isn’t green, get to it!",
   "af_heart",
   1.12,
   ""
  ],
  "boomLeft": [
-  "Nobody picked it up! Be there before it lands!",
+  "Nobody got to it! Be there before it lands!",
   "af_heart",
   1.12,
   ""

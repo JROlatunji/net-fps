@@ -28,15 +28,15 @@ What he's asked for or agreed to is stated plainly. **Everything marked 🔸 is 
 
 ## The story
 
-**Why you're there.** A monster burped the wedding cake into orbit at the end of level 1. Grace sends everyone to the **Paihau-Robinson Research Institute**, where Jamal used to work, for the space magnet he built and its power supply. With those, they can get the cake back.
+**Why you're there.** A monster burped the wedding cake into orbit at the end of level 1. Grace sends everyone to the **Paihau-Robinson Research Institute**, where Jamal used to work, for the space magnet he built. With that, they can get the cake back.
 
 **What's happened.** The place has been wrecked from the inside, and it's full of monsters.
 
 **Who did it.** Dr Quench worked with Jamal. Nobody ever invites him to anything, and Jamal didn't either. So he's having his own wedding, and he's used his science to turn everyone at the institute into guests who can't say no. The interns were Jamal's. He had no bride, so he made one of those.
 
-**What he used.** The magnet is her wedding ring. The power supply is her heart.
+**What he used.** The magnet is her wedding ring. (Its power supply used to be her heart, and you pulled it out of her. The Groom took it out, Dec 25: the magnet's all you're after. The 10 kA ones along the walls, that she throws, stay.)
 
-**How it ends.** You take both. The bride falls on him, and you leave him under her, watching the rocket go.
+**How it ends.** You take it. The bride brings him back up and falls on him, and you leave him under her, watching the rocket go.
 
 **The rocket** belongs to the institute and has nothing to do with his wedding.
 
@@ -105,12 +105,12 @@ Check a new line against this before it goes in.
 | **He's getting married today** | So he never says he's got nobody |
 | **His bride** | He doesn't say what she is till you see her. **He built her**, so nobody introduced them, nobody else knows her, and she's got no friends of her own. Before the reactor hall it only slips out sideways: “She hasn’t got any friends yet” |
 | **Grace** | Has never heard of him. She works out what he's done to the interns when they come for you. She wants him stopped, and the magnet |
-| **The rocket** | It's ready to go. It only needs its cargo: you, the magnet, and **the magnet's power supply**. The power supply is never for the rocket (the Groom, Dec 25) |
+| **The rocket** | It's ready to go. It only needs its cargo: you and the magnet. Nobody mentions a power supply for it |
 | **Jamal** | Knows who he is, and that he didn't invite him |
 
 ## Everyone else
 
-> **Grace, as you arrive:** “We need a space magnet to rescue our cake in orbit. Pick one up from your old workplace, then get to the rocket!” (In the game. She hasn't mentioned the power supply yet: that has to come up before the bride.)
+> **Grace, as you arrive:** “We need a space magnet to rescue our cake in orbit. Pick one up from your old workplace, then get to the rocket!” (In the game.)
 
 > **As you arrive,** in between Dr Quench's lines, so everyone knows who he is before he lets you in:
 >
@@ -134,13 +134,12 @@ Check a new line against this before it goes in.
 > |---|---|
 > | **1. Quarantine** (in the game) | **Grace:** “No magnet in here. Jamal, where did you keep it?” · **Jamal:** “In the high current lab, right at the back.” · **Grace:** “Of course it is. Keep going, then!” |
 > | **1b. The stores** (in the game) | **Grace:** “All those shelves, and no magnet?!” · **Jamal:** “I said it was at the back.” · **Grace:** “How far back does this place go?!” |
-> | **2. The chemistry lab** (in the game) | **Grace:** “It’s not in here either! When we find it, it’s going straight on that rocket!” · **Jamal:** “It won’t work without its power supply.” Then, as the first of you goes through the door: **Grace:** “How much further?” · **Jamal:** “That’s the high current lab, through there.” And the doors open, and it’s a chapel now (the Groom, Dec 25) |
+> | **2. The chemistry lab** (in the game) | **Grace:** “It’s not in here either! When we find it, it’s going straight on that rocket!” · **Jamal:** “It’s at the back.” Then, as the first of you goes through the door: **Grace:** “How much further?” · **Jamal:** “That’s the high current lab, through there.” And the doors open, and it’s a chapel now (the Groom, Dec 25) |
 > | **3. The operating theatre** | **Grace:** “Still no magnet. It’s got to be in the next one. Come on, nearly there!” |
 > | **4. The high current lab** | **Jamal:** “It’s gone. It was right here.” · **Grace:** “Then he’s got it. Keep going, and find him!” |
 
 > **Grace, when she sees the bride:** “Is that our magnet on her finger?”
 
-> **Grace, once you've got the ring:** “That magnet’s no good without its power supply! It’s in her chest!” 🔸 (Nobody had mentioned the power supply before you had to take it.)
 
 > **Grace, after lift-off:** “We should have invited him.”
 
@@ -258,11 +257,11 @@ Straight on through the airlock's far doors. Dr Quench has turned the lights off
 | **Making it** | A switch for each of you, in a ring round the stand. **Everybody holds theirs down at the same time**, for 3 seconds, to pour the chemicals in. Again for every one. No new Interns while you do, for the first 25 seconds |
 | **It's alive** | (his: “Larger, held with both hands, bubbling, with a face with a personality depending on its state”.) A great round jar, boiling over, looking up at you out of your own hands (`js/goo.js`). Asleep on the stand, and opens one eye if you come near. Then smug, giggly, worried, angry and screaming as the 8 seconds go; and in the air, having the time of its life |
 | **How it goes** | Pick it up and your hands are full: no fighting, no running, no jumping. One person gets about 40 m before it goes off. Hit Attack to throw it down ahead of you for the next person. Get it to the door and pour it on: a bar melts. **Four times** |
-| **The throw** | (The Groom, Dec 26, in place of throwing it to somebody: “a short throw that triggers even if no one is there to receive it, and this resets the timer to perhaps 4 seconds and it has to be picked up from the ground by the next person or it explodes”.) Attack lobs it 5.5 m the way you're looking, 3 to 7 by how far up you look, with a ring on the floor where it'll land; over a table, never on it (`CHEM.lob`, `lobTo` in `js/chem.js`). Four seconds on the floor (`CHEM.floor`), and whoever gets to it has the whole fuse. **Nothing to press** (his): get within 1.5 m and it's in your hands. **So it can go to the wrong person now:** if the side that threw it, or somebody green, treads on it (0.8 m), it goes off. The right one gets it first if they're both there. In the bar only: with the bride you still throw it to somebody. Distances Claude's, NOT approved |
+| **The throw** | (The Groom, Dec 26, in place of throwing it to somebody: “a short throw that triggers even if no one is there to receive it, and this resets the timer to perhaps 4 seconds and it has to be picked up from the ground by the next person or it explodes”.) Attack lobs it 5.5 m the way you're looking, 3 to 7 by how far up you look, with a ring on the floor where it'll land; over a table, never on it (`CHEM.lob`, `lobTo` in `js/chem.js`). Four seconds on the floor (`CHEM.floor`), and whoever gets to it has the whole fuse. **Nothing to press** (his): get within 1.5 m and it's in your hands. **So it can go to the wrong person now:** if somebody green treads on it (0.8 m), it goes off. The right one gets it first if they're both there. In the bar only: with the bride you still throw it to somebody. Distances Claude's, NOT approved |
 | **What it says** | (His: “Give the concoction dialogue”.) `js/goochat.js`; the words are `goo…` in `js/grace.js`. It's brand new, thrilled to be there, and he told it it's going to the wedding. There's one for each bar, and each notices a bit more about the last: “There’s a warm patch here. Was somebody sitting in it?” · “How many of us have you had?” **Grace:** “Nobody tell it.” · “Nobody ever comes back from that door. It must be lovely!” It talks when it's picked up, feels ill, is thrown, dropped, picked up again and poured; only when nobody else is talking, and each line once. NOT approved |
-| **His rules** | **The bride's side can only throw it to the groom's, and the groom's to the bride's. Once you've passed it on, you're mutated:** it's over your head for everyone to see, and if you touch it again it explodes |
-| **It explodes if** | you hold it too long, leave it on the floor, go down with it, or it's picked up by the side that threw it or somebody mutated. It hurts everybody near (and does for any Interns), and you have to make another one |
-| **Wearing off** | When there's no clean pair left, it wears off, for everybody |
+| **His rules** | **Once you've passed it on, you're mutated:** it's over your head for everyone to see, and if you touch it again it explodes. (Till Dec 26 it could only go from the bride's side to the groom's and back. He took that out: anybody who hasn't had it can have it, as with the bride) |
+| **It explodes if** | you hold it too long, leave it on the floor, go down with it, or somebody mutated touches it. It hurts everybody near (and does for any Interns), and you have to make another one |
+| **Wearing off** | When there aren't enough clean ones left to get it there, it wears off, for everybody |
 | **Enemies** | **The Control Group**, balls of lab rats that jump at you, instead of Interns (his), down through the ceiling. And from the third run **the Breakthrough**: he goes for whoever's carrying it, past everybody else, swells up next to them, and bursts, and the concoction goes with him. Hit him while he's swelling and he stops for a moment. Kill him and he still goes off, after a second, so stand back |
 | **They swarm** | (the Groom, Dec 26: they “don't swarm like they should and don't pose much of an obstacle”.) `js/swarm.js`. The rats come in packs out of one bit of ceiling, the first as soon as it's picked up: one between you and the door, the next behind. It's the drink they're after, so they pile onto whoever's got it, and turn round when it's thrown. Stand in their way and they go for you instead. Numbers Claude's, NOT approved |
 | **Over, up and at you** | (the Groom, Dec 26: “leap over the tables and also leap at players en mass, and swarm along the walls and ceilings”.) `js/ratrun.js`. They come straight at you, over the bar and the tables. When one jumps, everybody near enough jumps with it. Some packs never touch the floor: they run along the ceiling or a wall till they're near you, and throw themselves off it. Lots of them land on you, so each one hardly hurts |
@@ -273,18 +272,18 @@ Straight on through the airlock's far doors. Dr Quench has turned the lights off
 | **The tables pull out** | `js/tables.js`. Anybody can jump the tables, but whoever's carrying it can't jump. So before the third run leaves slide out of the ends of the rows and shut two of them right across, and before the last, three or four, not the same ones. **Nobody can walk it there any more: somebody has to be over each one already, to catch it.** One pair of hands for every table and one more, so with four of you everybody has to have it on the last. Fewer tables for two or three of you |
 | **The practice** | (The Groom, Dec 26: get rid of the tables for it.) Nothing in there but the bar, so everybody can see where it's going. Still too far for one of you: you walk slower with it, till there are rats after you |
 | **The robots bring them** | (His: they come in with the tables, stay, and attack.) Once the first bar's melted, five surgeons come down through the ceiling, each on a whole table (10 damage if one lands on you). Some of them don't go back up: one for two of you, two for four, three for six or more; and some each time the tables move. 170 health, slow, and a saw (18). Melt a bar and they're done for as well. `js/tables.js` `STAFF`. **Dr Quench:** “Nobody ever stays for dinner! Quick, lay the tables!” · **Grace:** “Why have your waiters got saws?!” · **Dr Quench:** “They’re surgeons! Nobody’s ever sent anything back!” · **Grace:** “They’re not going back up! Take them apart, then get to the taps!” Numbers and words NOT approved |
-| **The Breakthrough's full of rats** | (His: they need to burst swarms of rats, and a noxious cloud of gas you've got to avoid.) However he goes, out come 5 to 12 rats, thrown clear in a ring, and a bank of green gas 6.4 m across that hangs about for 8 seconds: a moment to get out of it, then 10 damage a second, and you can hardly see (`CHEM.burst`, `js/gas.js`). In the bar only, not with the bride. **Grace:** “He was full of RATS?! Stay out of that gas!” To make up for it there are a few fewer rats and Breakthroughs at once, and with four or five of you two tables shut on the last run, not three |
+| **The Breakthrough's full of rats** | (His: they need to burst swarms of rats, and a noxious cloud of gas you've got to avoid.) However he goes, out come 5 to 12 rats, thrown clear in a ring, and a bank of green gas 6.4 m across that hangs about for 8 seconds: a moment to get out of it, then 10 damage a second, and you can hardly see (`CHEM.burst`, `js/gas.js`). In the bar only, not with the bride. **Grace:** “He was full of RATS?! Stay out of that gas!” To make up for it there are a few fewer rats and Breakthroughs at once, and with four to six of you two tables shut on the last run, not three (three for seven to eleven; four for more) |
 | **Stuck?** | If it's been stood on the bar 20 seconds, everybody's green wears off, so somebody can always make the chain (`CHEM.fresh`) |
 | **Who moves them** | (The Groom: a better reason for the tables to be rearranged; robots come in and move things about.) People always leave Dr Quench's dos early, so he has the gaps closed up. All he's got for waiters is his surgeons (the Second Opinion). Before the third run one for each piece of table comes down through the ceiling, gets hold, hauls it over in three goes, slams it home, and goes back up; before the last run they push back the ones he doesn't want as well (`js/movers.js`). Stand under one as it lands and it hurts (10). The way's not shut till they've finished, about 4 seconds. **Dr Quench:** “You can still get out round the ends! Pull the leaves out, quick!” · and before the last, “People always slip out before the speeches. Close all the gaps this time!” How, and the words, are Claude's, NOT approved |
 | **On the stand, and off it** | While it's on the stand the rats are round it, and not many, so there's time to sort out who's going where. The longer you argue the more there are. When it's picked up, they all come |
 | **A fresh start** | When a bar melts, every rat in there's done for, and everybody's up again and 75 health better. When it goes off it takes the rats round it too, and hurts whoever had it a lot more than anybody helping them. Each time it goes off on the same bar there are a tenth fewer (and a bit more fuse, as before) |
-| **Does it work?** | `scripts/test-together.mjs` plays it both ways, for 2 to 16. People who are good at it and **work together** always get through (24 of 24), in 2½ to 3½ minutes. **Clumsy ones who work together** do about 3 times in 4 (18 of 24; it's hardest with eight: 4 of 8), inside 7 minutes. People who are good at it but **every man for himself**: none of 16 with four or eight of you, 2 of 8 with sixteen. (Before this it was the wrong way round: on the third run with four of you, 1 in 8 clumsy teams got through together, and 7 in 8 good ones apart.) With bots (`scripts/test-mixed.mjs`), they leave you a place in it, dig you out if you're buried, and mostly can't do it if you don't join in. `scripts/release/bar.cjs` checks it in a browser, with a TV and a guest |
+| **Does it work?** | `scripts/test-together.mjs` plays it both ways, for 2 to 16. People who are good at it and **work together** nearly always get through (35 of 36), in 2½ to 4 minutes. **Clumsy ones who work together** do about 2 times in 3 (32 of 48; hardest with two of you: 3 of 8), inside 7 minutes. People who are good at it but **every man for himself**: 1 of 40 with three to eight of you, 3 of 8 with sixteen. (Before this it was the wrong way round: on the third run with four of you, 1 in 8 clumsy teams got through together, and 7 in 8 good ones apart.) With bots (`scripts/test-mixed.mjs`), they leave you a place in it, dig you out if you're buried, and mostly can't do it if you don't join in. `scripts/release/bar.cjs` checks it in a browser, with a TV and a guest |
 | **What's in it** | `js/weddingbar.js`: a long bar with skull bottles over it, a neon sign and him on the telly; a round mixing table under a cocktail shaker as big as you; tonight's drinks on a blackboard; the rats' burst cage and the melted trolley; cloth across the ceiling; her side pink and his blue, with a carpet of each to the door; photos of his family (all him) and hers (none) |
 | **The drunk Interns** | (his) `js/drunk.js`: in the bar and round the tables before you get there, for the practice run only. They stumble about and are sick on each other. They never attack, and you can kill them. They pass out once you've poured one |
-| **On screen** | What *you* can do about it (`js/barhud.js`): `Pick up the concoction` if you're by it, `Get over the tables and catch it` if you're not, `Keep the rats off everybody else` if you've had it, `Get the rats off` whoever it is, and if it's you, `Somebody has to get them off you`. The TV says it for everybody (`Somebody over every table`). `Throw it over for a groom` (or a bride) with the seconds left, and once it's on the floor `Get to it`, `Leave it for a groom` or `Keep off it`, `Melt the bars`: a button of its own by the door, one press (his). Throw it at them from further off and you've still got it, and Grace says to get closer |
+| **On screen** | What *you* can do about it (`js/barhud.js`): `Pick up the concoction` if you're by it, `Get over the tables and catch it` if you're not, `Keep the rats off everybody else` if you've had it, `Get the rats off` whoever it is, and if it's you, `Somebody has to get them off you`. The TV says it for everybody (`Somebody over every table`). `Throw it over the tables` (or `on ahead`) with the seconds left, and once it's on the floor `Get to it` or, if you're green, `Keep off it`, `Melt the bars`: a button of its own by the door, one press (his). Throw it at them from further off and you've still got it, and Grace says to get closer |
 
 - **What there is to talk about:** who's still clean, who's going ahead to catch it, and who's keeping the Interns off them.
-- **His reason for it:** it's for the toast. “The bride’s side pass it to the groom’s, and they pass it back. And nobody has it twice!”
+- **His reason for it:** it's a round of drinks. “It’s one each, so have yours and pass it on! Tom had two.”
 
 ### 3. The operating theatre
 
@@ -380,7 +379,9 @@ There are **four power cables in her back, however many of you there are** (the 
 | **3. Two gone** | **Two rings, so jump twice. Twice as many things thrown. The pews go across and come back.** Guests the whole time. Then the wall and the organ |
 | **4. The last one** | Three rings, three sweeps, more things in the air and some of them come back, the most guests, and the least time in between |
 
-**Who goes in?** Fewer than four of you, and you go round again once everybody's been, but never whoever was in there last. More than four, and some of you never have to. 🔸
+**Who goes in?** Anybody who's not been in since the last cable came off: the marks come off with every cable. Everybody's been, and it's still not off? Round again, but never whoever was in there last. 🔸
+
+**Fewer guests, and none while you're passing** (the Groom, Dec 25: the bride throwing things about is hard enough). About a third as many as `wave` says, and nobody new gets up while the punch is out, so that's only you and her. All of it's in one place, `BRIDE.rules` in `js/level2.js`. Tried out on pretend party guests, who react late, aim off and mishear each other (`scripts/partygoers.mjs`, `scripts/try-bride.mjs`): with 4, 6 or 8 of them it went from hardly ever winning to nearly always, in about 10 minutes. With two or three it's still too hard.
 
 Every stage:
 
@@ -410,14 +411,14 @@ Every stage:
 
 - **It has everybody, no exceptions** (the Groom, Dec 25, with a picture of a man in a gale, flat out in the air with both hands round a lamp post). Any guest on their feet is dragged off backwards and into her mouth. The ones sat down grab the back of their pew, and then they're off their feet too: about half lose their grip, one after another, and go the same way; the rest hang on till it stops (`tear` in `js/pews.js`, `js/hanging-on.js`). 🔸 The half is Claude's.
 - **You see your own hand holding on** (his). It's in the room, and it has hold of the real pew, or the real post (“make it grab the existing pew”): your off hand reaches out, lands on the back of it, and your fingers shut over the edge. You're on the end of that arm, so whichever way you look it's there. When it blows, you're over to one side and level with it, and every so often your fingers slip and grab again. All thirteen of you (`js/hold.js`). The Groom and the Best Man have the Father of the Bride's left hand in their own colour, the DJ has the Florist's bare one, and the Bartender's is his right, mirrored.
-- **Once you've been eaten you've got a magnet over your head,** for the rest of the fight. Get caught again and it fires, so hold on. **And you watch it from outside** (the Groom, Dec 25): yourself carried off, into her mouth; her face; and then from behind one of the others as she blasts everybody, till you're all back (`TWICE` in `js/bridecut.js`).
+- **Once you've been eaten you've got a magnet over your head,** till the next cable's off. Get caught again and it fires, so hold on. **And you watch it from outside** (the Groom, Dec 25): yourself carried off, into her mouth; her face; and then from behind one of the others as she blasts everybody, till you're all back (`TWICE` in `js/bridecut.js`).
 - **You can walk against it till it blows.** After that, holding on is the only thing that works. Two of you let go? She eats whoever gets there first, and drops the other.
 - **It all comes from the hand with the ring on it** (the Groom, Dec 25): the vortex, the field lines and the ray.
 - **You die in there?** She spits you out. Before the punch is made it doesn't count, and she does it again; after, it does, and the punch is still good.
 - 🔸 **Only one of you left outside?** The punch lasts longer and she turns round slower while you've got it, or you'd never get behind her (`BRIDE.lone`).
 - **The TV never shows the waiting room** while anybody's still outside it. It'd give the answer away.
-- **Drop the punch?** Hit the same three again. Nobody else has to go in for it.
-- **All killed?** You start at the next vortex. Melted cables stay melted.
+- **The punch goes off? That's it** (the Groom, Dec 25). Whoever's in there is blown out of her, and somebody else has to go in, for three new costumes. (The wrong three buttons only hurt: nobody has to go in for that.) **Grace:** “It’s gone off, and it’s blown them right out of there! Somebody else has got to go in!”
+- **All killed?** You start at the next vortex. Melted cables stay melted, and anybody can go in.
 - **Somebody leaves, or joins?** Still four cables.
 - **Bots** have a turn too, but only go in once every real person has. They can't shout, so Grace listens and tells you. On your own, one comes to help.
 - **It gets harder with every cable:** less time to grab hold and less time to choose, more of them at once in the waiting room, worse guests outside.
@@ -477,13 +478,22 @@ What gets said, the first time each comes up:
 >
 > **The organ.** **Grace:** “She’s pulling the organ off the wall! Jump the pipes!” · **Dr Quench:** “I did wonder why it had gone quiet.”
 >
+> **The first time she's hungry after a cable.** **Grace:** “She’s hungry again, and she’s forgotten who she’s had! Grab hold! It can be any of you!”
+>
 > **Everybody's been in, and there's still a cable.** **Grace:** “You’ve all been in, and she’s STILL hungry?! Grab hold! One of you’s going back!”
 >
 > **One that comes back.** **Grace:** “She’s not letting go of that one! It’ll come straight back, so don’t stand in between!”
 
-### Her chest
+### Her end, and Dr Quench's
 
-All the cables gone and she drops to her knees with her chest open. That's **the magnet's** power supply in there. Everybody grabs hold and pulls: more of you, faster. Out it comes, the magnet dies, and she turns round, goes back up to the altar, and falls through the wall behind it. The rocket's outside.
+(The Groom, Dec 25: no more power supply in her chest. You just pick up the magnet.) The last cable's off, so there's nothing keeping the magnet going. A scene, about 20 seconds (`END` in `js/bridecut.js`, `js/herend.js`):
+
+1. **It quenches.** Its lines come and go, she looks at her hand, and you're told to get back **before it blows** (his): **Grace:** “What’s happening to the magnet?!” · **Jamal:** “It’s quenching. Everybody get back!” All the helium in it boils off in a cloud, and it comes off her finger and rolls away. (Nobody mentions where Dr Quench gets his name: his, Dec 25.)
+2. **She brings Dr Quench back up.** She only gets as far as the altar. He's not hurt, he's no idea, and it's all gone wonderfully: “You’re all still here! Nobody ever stays for the speeches!”
+3. **She goes down on top of him,** and through the wall. “Darling? You’re leaning.”
+4. **He's under her from then on,** head and arms sticking out at the side you go past: “You go on ahead! I’ll stop here. She’s never hugged me before.” It's from under there he rings you on the way up.
+
+You take the magnet from where it rolled to. How it goes and the words are Claude's, NOT approved.
 
 ### What went before it
 
@@ -491,7 +501,7 @@ Her ring used to drag guests into her mouth, you remembered which, and then the 
 
 ## 6. The rocket
 
-It's ready to go. All it wants is its cargo: you, the magnet and the magnet's power supply.
+It's ready to go. All it wants is its cargo: you and the magnet.
 
 - **Out through the hole she made,** over the rocks, and into the cargo bay.
 - It goes when you're all aboard, or 25 seconds after the first of you: anybody left gets pulled in.
@@ -510,7 +520,7 @@ It's ready to go. All it wants is its cargo: you, the magnet and the magnet's po
 | **The Control Group** | Fifty lab rats fused into one running ball. Leaps on you | Wiener Dog |
 | **Peer Review** | Tall, still, covered in eyes. Takes anyone who's alone | Burnt Frank, but it's light that stops it, not looking at it |
 | **The Second Opinion** | A robot surgeon, all saws and needles, with a calm bedside voice | New |
-| **The bride** | 🔸 7 m tall. Four arms, a dress made of lab coats, the magnet on her finger and the power supply in her chest | New. Shub-Dogoth's fight is the nearest thing |
+| **The bride** | 🔸 7 m tall. Four arms, a dress made of lab coats, the magnet on her finger | New. Shub-Dogoth's fight is the nearest thing |
 
 🔸 Start each one on the numbers of the hotdog it's built from (`KINDS` in `js/horde.js`), then change them after bots have played it.
 
@@ -519,7 +529,7 @@ It's ready to go. All it wants is its cargo: you, the magnet and the magnet's po
 - **Dr Quench is on screens all over the place, crying** (Jamal, Dec 24): the front of the lab, the airlocks and the wards (not the train or the walkway). The pictures are cut from his two emotion sheets (`images/quench`), and what he's feeling follows what's happening: despair when nothing is, a face for each thing he says, panic when a big one bursts, fury at the last of them, laughing when one of you goes down.
 - **A serious laboratory, wrecked.** Burst tanks, bent cages, live cables, claw marks.
 - **Sad decorations** that one man put up by himself: crooked paper bells, dead flowers in beakers, white ribbon on the operating tables.
-- **Colours mean something:** violet is the magnet, amber is the power supply, acid green is the concoction, blue-white is two people together.
+- **Colours mean something:** violet is the magnet, acid green is the concoction, blue-white is two people together.
 - **The magnet** has a Māori kōwhaiwhai design engraved round it.
 - **Keep it made up:** the institute's name on the building, but not its logo, and nobody real in it.
 

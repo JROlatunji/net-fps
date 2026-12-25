@@ -162,7 +162,7 @@ async function rules() {
     assert(rows.length + 1 <= Math.max(1, n), `${n} of you, ${rows.length} tables`);
     assert(poured < 2 ? !rows.length : rows.length, 'none till there’ve been two bars, and then some');
     const fake = Array.from({ length: n }, (_, k) => ({ side: k % 2 }));
-    assert(longest(fake) >= hands(rows), 'enough of you, a side after a side');
+    assert(longest(fake) >= hands(rows), 'enough of you');
   }
   assert.equal(shutFor(3, 4).length + 1, 3, 'four of you: three pairs of hands on the last, and one to keep the rats off');
   for (const poured of [2, 3]) {

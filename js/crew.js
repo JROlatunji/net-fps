@@ -26,11 +26,8 @@ export function settle(w, c) {
 }
 const at_ = (w, c, p, leg) => c.legs?.[p.id]?.leg === leg && w.time - c.legs[p.id].at > 1.3;
 
-// Could it get there, if somebody on side s went first?
-function enough(clean, s, rows) {
-  const n = hands(rows);
-  return clean.filter((p) => p.side === s).length >= Math.ceil(n / 2) && clean.filter((p) => p.side !== s).length >= Math.floor(n / 2);
-}
+// Could it get there?
+const enough = (clean, rows) => clean.length >= hands(rows);
 // Who's going to pick it up: somebody real who's stood by it, if they still can; or a bot
 export function starter(w, c, rows) {
   const clean = [...w.players.values()].filter((p) => up(p) && !p.mut);
@@ -38,13 +35,10 @@ export function starter(w, c, rows) {
   const real = clean.filter((p) => !p.bot);
   const by = nearest(real.filter((p) => legOf(p.m.z, rows) === 0), x, z);
   if (by && c.t < CHEM.shy) return by;
-  // (somebody real's gone on ahead? Then whoever starts has to be on the side that gets it to them)
-  const on = real.find((p) => legOf(p.m.z, rows) > 0 && at_(w, c, p, legOf(p.m.z, rows)));
-  const want = on ? on.side ^ (legOf(on.m.z, rows) & 1) : null;
   const old = w.players.get(c.starter);
-  if (old && up(old) && !old.mut && old.bot && (want === null || old.side === want)) return old;
-  const bots = clean.filter((p) => p.bot && enough(clean, p.side, rows));
-  const p = nearest(bots.filter((o) => o.side === want), x, z) ?? nearest(bots, x, z) ?? nearest(clean.filter((o) => o.bot), x, z);
+  if (old && up(old) && !old.mut && old.bot) return old;
+  const bots = clean.filter((p) => p.bot && enough(clean, rows));
+  const p = nearest(bots, x, z) ?? nearest(clean.filter((o) => o.bot), x, z);
   c.starter = p?.id;
   return p;
 }
@@ -69,11 +63,9 @@ export function relay(w, c, rows, from) {
   const first = legOf(from.m.z, rows) + 1;
   const there = c.act === 'ready' ? all.find((p) => !p.bot && legOf(p.m.z, rows) > 0 && at_(w, c, p, legOf(p.m.z, rows))) : null;
   const still = c.act !== 'ready' ? null : there ? there.m.x : rows[0].z === ROWS[0].z ? CHEM.stand.x : null;
-  let side = from.side;
   for (let leg = first; leg <= rows.length; leg++) {
-    side = 1 - side;
     const at = [laneFor(from, rows, leg, still), UP, rows[leg - 1].z - 2.4];
-    const can = all.filter((p) => p.side === side && !taken.has(p.id));
+    const can = all.filter((p) => !taken.has(p.id));
     // (somebody real who's gone and stood there; whoever was going there already; or whichever bot's nearest)
     const p = can.find((o) => !o.bot && at_(w, c, o, leg)) ?? can.find((o) => o.id === was[leg] && o.bot) ?? can.filter((o) => o.bot).map((o) => [walk(w, o, at), o]).sort((a, b) => a[0] - b[0])[0]?.[1];
     if (!p) break;
@@ -87,7 +79,7 @@ export function relay(w, c, rows, from) {
 // With it in your hands, and a table in the way: where to take it, and who to throw it to
 export function over(w, c, p, rows) {
   const leg = legOf(p.m.z, rows);
-  const can = [...w.players.values()].filter((o) => o !== p && up(o) && !o.mut && o.side !== p.side);
+  const can = [...w.players.values()].filter((o) => o !== p && up(o) && !o.mut);
   const on = can.filter((o) => legOf(o.m.z, rows) > leg);
   const to = on.filter((o) => inReach(p.m, o.m)).sort((a, b) => legOf(b.m.z, rows) - legOf(a.m.z, rows) || b.m.z - a.m.z)[0];
   if (to) return { at: [p.m.x, UP, p.m.z], to };
@@ -107,7 +99,7 @@ export function picker(w, c, how) {
   const rows = shutNow(w);
   const leg = legOf(z, rows);
   const far = (p) => Math.hypot(p.m.x - x, p.m.z - z) + 3 * Math.abs(legOf(p.m.z, rows) - leg);
-  const can = [...w.players.values()].filter((p) => up(p) && !p.mut && p.side !== c.side && (how !== 'apart' || far(p) < 6)).sort((a, b) => far(a) - far(b));
+  const can = [...w.players.values()].filter((p) => up(p) && !p.mut && (how !== 'apart' || far(p) < 6)).sort((a, b) => far(a) - far(b));
   const real = can.find((p) => !p.bot && far(p) < 5);
   if (real && (c.act === 'fly' || c.fuse > 1.8)) return real;
   const was = can.find((p) => p.id === c.pick && p.bot);
