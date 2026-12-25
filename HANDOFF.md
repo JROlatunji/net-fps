@@ -1,20 +1,28 @@
 # Handoff: Til Death Do Us Part-y
 
-Written 2026-12-23 at about 13:15 UTC, for a new chat; the Level 2 section was rewritten later that day, when the plan changed.
-Every claim below was true then and may have moved on. Check before acting: `git fetch`,
-the branches and their logs, the live `version.json`, and whatever the Groom has said since.
-(The Dec 21 handoff: `git show 548b7d7:HANDOFF.md`.)
+Written 2026-12-25 at 03:51 UTC, for several agents who'll work on it side by side. Every claim below was true then and may have moved on. Check before acting:
+`git fetch`, the branches and their logs, the live `version.json`, and whatever the Groom has said since.
+**Working at the same time as others: the rules are in `CLAUDE.md`. Read them first.** (The Dec 23 handoff: `git show cd79bab:HANDOFF.md`.)
+
+## Where it's got to
+
+- **Level 1 leads into level 2, and level 2 plays from the train to space**: arrival, the rehearsal, the Interns' office, the stores, the bar, the church, the rocket, the scorecard. All live. Bots can finish it on their own (`scripts/test-bots-only.mjs`).
+- **Newest, and nobody real has played it:** the bride's fight, “Swallowed” (`docs/level-2.md` 5). The vortex, down her throat, Dr Quench's waiting room, the punch station, a cable each. He called the cutscene and the church “perfect”: leave those alone. All of the fight's numbers (`BRIDE` in `js/level2.js`) are Claude's guesses.
+- **Start anywhere:** `?level=2&cp=10` the train, 21 the rehearsal, 11 the office, 15 the stores, 19 the bar, 20 the church.
+- **Dialogue:** read “The tone” and “What everybody knows” in `docs/level-2.md` before touching a line. What he says is direction, not script.
+- **Not started:** the operating theatre and the high current lab. Only when he asks. **Also only when he asks:** the bug under “Known gaps”, taking the old music out of git's history, and making a bots-only game start again after the scorecard.
+- `scripts/test-m1.mjs` fails 4 checks about timing on a slow machine; it did before these changes too.
 
 ## What this is
 
 A PS1-style co-op horde game (three.js) for the Groom's bachelor party on Feb 14, 2027.
-The Groom, Jamal, is who you work for: he playtests everything and decides what's approved.
+The Groom, Jamal, is who you work for: the Groom playtests everything and decides what's approved.
 **The game is key milestones in his life, told in a funny way.** Level 1 is moving to New York. Level 2 is his old job.
 
 Read, in this order:
 
 - `PROGRESS.md`: what's built, where each file is, every number and whether he's approved it.
-  The Dec 23 entries at the bottom are the newest. It is the most reliable of these.
+  The newest entries are at the bottom. It is the most reliable of these.
 - `DESIGN.md`: how to build (Part 1) and the design. **Parts are out of date**: see "What to ignore".
 - `git log`: one commit per change, with the why.
 
@@ -22,9 +30,9 @@ Read, in this order:
 
 | | |
 |---|---|
-| Working branch | `claude/random-city`. `main` and `master` (the default) are level with it |
+| Branches | `main` (and `master`, the default, level with it) is the shared one. `claude/random-city` is one agent's; take your own |
 | Live | https://jrolatunji.github.io/net-fps/ , served from `gh-pages` (which also keeps `party/`) |
-| Publish | `scripts/release/ship.sh "what changed"`: builds, checks in a browser, publishes, pushes all three branches, waits till it's live. `DRY=1` publishes nothing |
+| Publish | `scripts/release/ship.sh "what changed"`: builds, checks in a browser, pushes your branch, `main` and `master`, publishes, waits till it's live. `DRY=1` publishes nothing |
 | Checks | `scripts/test-*.mjs` (each says what it covers at the top; run them side by side). `scripts/release/smoke.cjs`: a TV and a guest. `scripts/release/ending.cjs`: a TV, a laptop and a phone through the end of Level 1, with screenshots |
 
 `npm run build` before any browser check; serve `dist/`. Playwright and Chromium are
@@ -35,7 +43,7 @@ installed in the cloud container. `?map=7&cp=9` starts at Shub-Dogoth in city 7.
 
 **Permission to publish:** on Dec 23, while he was playtesting, he said fixes can go
 "straight up" (live, `main`, `master`) once they pass the tests, telling him when to reload.
-I promised to check first before publishing anything bigger. Level 2 is bigger.
+On Dec 24 and 25 that came to include level 2, once its tests pass. Check first before anything bigger to New York.
 
 ## Level 2: the lab
 

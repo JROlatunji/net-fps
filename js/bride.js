@@ -2,24 +2,27 @@
 // js/bridecut.js has the timing of the scenes.
 //
 //   show    the wedding (a scene; once)
-//   ring    she charges the magnet, and a ring opens in front of her that drags everything in. One of you goes in, and it shuts behind them:
-//           you're eaten, and marked. Nobody goes in twice. (The Groom's, Dec 25, after Destiny's Garden of Salvation)
-//   ray     nobody went in, or somebody who'd been in before did: it fires, all the way across the church, and that's everybody
+//   vortex  the ring on her hand drags in everything: guests, flowers, forks, whatever isn't nailed down. A few seconds of that and nobody can stand.
+//           Hold on to a pew. Then one of you lets go, and in they go: you're eaten, and marked. Nobody goes in twice. (The Groom's,
+//           Dec 25, after Destiny's Garden of Salvation)
+//   ray     nobody let go, or somebody who'd been in before did: it fires, all the way across the church, and that's everybody
 //   belly   whoever's in there is in Dr Quench's waiting room with three kinds of guest. They shout which; everybody else hits those
 //           pictures. The right three and the punch is made, she's sick, and they're out. Till then there's no way out but dying
 //   ready, held, fly   chem.js stepFlask, as in the bar, but to anybody. Every pair of hands charges it (the same ones can't twice);
 //           charged, it goes in her back and that's a cable gone. Dropped it? The same three again, and nobody has to go back in
-//   hurt    a breather between one cable and the next ring
+//   hurt    a breather between one cable and the next time
 //   open    all of them, one for each of you: she's on her knees with her chest open. Pull the magnet's power supply out of her
 //   fall    her end (a scene) · loot: get the magnet · go: get to the rocket · launch: (a scene) and that's level 2
 //
 // The state, w.dir.c, is chem.js's (act, t, fuse, by, to, at, poured, need), and:
+//   blow    s till it has you off your feet; air: who it has, { id: { t, x, z } }, and where it got them
 //   gut     who's inside her (an id); charge: s till the ray; why: what set it off
 //   recipe  the kinds in there, a bit each (GUESTS); lit: the buttons that are
 //   hands   how many have had hold of the punch; takes: how many it takes
 //   b       her: { x, z, yaw, act, t, cd }
 //   pull    how far out the power supply is (0 to 1); got: 1 the magnet, 2 the power supply
-// A player: eaten, they've been eaten (for good, unless they died in there); inside, they're in there now
+// A player: eaten, they've been eaten (for good, unless they died in there); inside, they're in there now; grip, holding on; loose, s they
+// haven't been, with it blowing
 
 import { BELLY, BRIDE as K, CHEM, GLASS, GULP, PAD, UP, WARD, byGlass, inBelly, inFrom } from './level2.js';
 import { solidAt } from './geo.js';
@@ -37,8 +40,26 @@ const count = (bits) => GUESTS.filter((_, n) => bits & (1 << n)).length;
 export const menu = (bits) => GUESTS.map((_, n) => n).filter((n) => bits & (1 << n));
 // How far on it is, 0 to 3: the first cable's gentle and the last one isn't, however many there are
 export const hardOf = (c) => Math.min(3, Math.round((3 * c.poured) / Math.max(1, c.need - 1)));
-export const RING = K.ring;
-export const atRing = (m) => Math.hypot(m.x - RING.x, m.z - RING.z);
+// What there is to hold on to: the pews she's left, and the posts up the walls. [x0, x1, z0, z1]
+const HOLDS = [...K.rows.flatMap((z) => [0, 1].map((s) => [...K.outer.map((u) => inFrom(s, u)).sort((a, b) => a - b), z - K.pew.deep / 2, z + K.pew.deep / 2])),
+  ...K.posts.flatMap((z) => [[WARD.x[0][0], WARD.x[0][0] + 0.55, z - 0.35, z + 0.35], [WARD.x[1][1] - 0.55, WARD.x[1][1], z - 0.35, z + 0.35]])];
+export const holdBy = (m) => m.y < UP + 1.5 && HOLDS.some(([a, b, c, e]) => Math.hypot(m.x - Math.max(a, Math.min(b, m.x)), m.z - Math.max(c, Math.min(e, m.z))) < K.vortex.grip);
+// The way in, for whoever it's got: from f, k of the way (0 to 1), round and round and up to the ring on her hand; and she puts them in her
+// mouth. flight: s it takes
+export const flight = (f) => 1.9 + Math.hypot(f.x - K.vortex.hand[0], f.z - K.vortex.hand[2]) / 13;
+export function flyAt(f, k) {
+  const { hand: [hx, hy, hz], mouth: [mx, my, mz], caught } = K.vortex;
+  if (k > caught) {
+    const v = (k - caught) / (1 - caught);
+    const u = v * v * (3 - 2 * v);
+    return [hx + (mx - hx) * u, hy - 0.9 + (my - hy) * u, hz + (mz - hz) * u + 0.7 * Math.sin(Math.PI * u)];
+  }
+  const q = k / caught;
+  const u = q ** 1.7;
+  const a = 10 * q * q + f.x;
+  const r = 2.3 * Math.sin(Math.PI * q) * (1 - 0.4 * q);
+  return [f.x + (hx - f.x) * u + Math.cos(a) * r, Math.max(UP + 0.3 * Math.min(1, q * 8), UP + (hy - 0.9 - UP) * u + 1.6 * Math.sin(Math.PI * q) + Math.sin(a) * r * 0.7), f.z + (hz - f.z) * u];
+}
 
 // How far round her somebody at m is: 1 right in front, -1 right behind. (She faces +Z at yaw 0, as her model does)
 export const round = (b, m) => {
@@ -76,7 +97,7 @@ export function enterBride(w, d) {
   d.q = null;
   sides(w);
   const all = [...w.players.values()];
-  for (const p of all) (p.mut = p.skip = p.inside = false), (p.c.vial = 0);
+  for (const p of all) (p.mut = p.skip = p.inside = p.grip = p.air = false), (p.c.vial = 0);
   d.told.add('mut1'); // (that was the bar)
   const first = !d.told.has('wedding');
   // (all died? Whatever's off her stays off, and so do the marks, but for whoever was still at it)
@@ -87,7 +108,7 @@ export function enterBride(w, d) {
   const poured = d.cut ?? 0;
   d.c = {
     room: ROOM, act: first ? 'show' : 'hurt', t: 0, mix: 0, on: [], fuse: 0, by: null, to: null, k: 0, long: 1, at: null, got: 0, poured, need: poured + Math.max(1, all.filter((p) => !p.eaten).length), was: {}, holdT: {},
-    aid: {}, next: 3, recipe: 0, lit: 0, hitAt: {}, swung: {}, sure: 0, gut: null, charge: 0, why: null, hands: 0, takes: K.charged, pull: 0,
+    aid: {}, next: 3, recipe: 0, lit: 0, hitAt: {}, swung: {}, sure: 0, gut: null, charge: 0, blow: 0, air: {}, why: null, hands: 0, takes: K.charged, pull: 0,
     b: { x: K.home.x, z: K.home.z, yaw: 0, act: 'idle', t: 0, cd: 3 },
   };
 }
@@ -103,21 +124,36 @@ function choose(w, c) {
   const was = c.recipe;
   do c.recipe = GUESTS.map((_, i) => [w.rand(), i]).sort((a, b) => a[0] - b[0]).slice(0, K.kinds).reduce((a, [, i]) => a | (1 << i), 0); while (c.recipe === was);
 }
-function openRing(w, d, c) {
+function openWide(w, d, c, all) {
   noFlask(w);
   d.turn = null;
-  Object.assign(c, { by: null, to: null, mark: null, at: null, holdT: {}, gut: null, why: null, lit: 0, hands: 0, charge: d.told.has('ring3') ? K.ring.charge[hardOf(c)] : K.ring.first });
-  change(c, 'ring');
+  const first = !d.told.has('ring3');
+  const V = K.vortex;
+  Object.assign(c, { by: null, to: null, mark: null, at: null, holdT: {}, gut: null, why: null, lit: 0, hands: 0, said: false, air: {}, blow: first ? V.first[0] : V.blow[hardOf(c)], charge: first ? V.first[1] : V.charge[hardOf(c)] });
+  for (const p of all) p.loose = 0;
+  change(c, 'vortex');
+}
+// It's stopped: whoever's still in the air comes down where they are
+function letDown(c, all) {
+  for (const p of all) {
+    p.grip = false;
+    if (!p.air) continue;
+    p.air = false;
+    if (solidAt(p.m.x, UP + 0.5, p.m.z)) p.m.x = GLASS;
+    p.m.y = Math.max(UP + 0.05, p.m.y);
+    p.m.vy = 0;
+  }
+  c.air = {};
 }
 const fresh = (all) => all.filter((p) => !p.eaten);
 // Out of her, one way or the other
 function out(w, c, p, dead) {
   p.inside = false;
   c.gut = null;
-  place(p, GLASS + (dead ? 1.2 : 0), K.ring.z + 2.4, Math.PI);
+  place(p, GLASS + (dead ? 1.2 : 0), K.spit, Math.PI);
   const h = w.horde;
   for (let i = 0; i < h.used; i++) if (h.on[i] && inBelly({ z: h.z[i] })) removeHotdog(h, i);
-  w.events.push({ k: 'spat', p: p.id, x: GLASS, y: UP + 4, z: K.ring.z + 1, dead: dead ? 1 : 0 });
+  w.events.push({ k: 'spat', p: p.id, x: GLASS, y: UP + 4, z: K.spit - 2, dead: dead ? 1 : 0 });
 }
 
 export function stepBride(w, d, dt, on) {
@@ -150,7 +186,7 @@ export function stepBride(w, d, dt, on) {
     if (c.t < SHOW.end && !(people.length && c.skips >= people.length && c.t > 1)) return;
     d.told.add('wedding');
     Object.assign(b, { x: K.home.x, z: K.home.z, yaw: 0, act: 'idle', t: 0, cd: 3 });
-    openRing(w, d, c);
+    openWide(w, d, c, all);
     w.events.push({ k: 'title', text: 'The Bride' });
     if (c.t < 1) for (const id of ['late1', 'late2']) tell(w, id);
     return;
@@ -176,9 +212,9 @@ export function stepBride(w, d, dt, on) {
     turnTo(b, 0, dt);
     if (c.t < K.rest(all.length) || r > 0.15) return;
     if (c.poured >= c.need) return opened(w, d, c, all, call); // (whoever's was left has gone)
-    return openRing(w, d, c);
+    return openWide(w, d, c, all);
   }
-  if (c.act === 'ring') return stepRing(w, d, c, dt, all, on);
+  if (c.act === 'vortex') return stepVortex(w, d, c, dt, all, on);
   if (c.act === 'ray') return stepRay(w, d, c, dt, all, was);
   if (c.act === 'belly') return stepBelly(w, d, c, dt, all, on);
   if (FLASK.includes(c.act)) return stepCarry(w, d, c, dt, all, on);
@@ -245,57 +281,92 @@ function opened(w, d, c, all, call) {
   call(w, 'chest1');
 }
 
-// --- The ring --------------------------------------------------------------------------------
-function stepRing(w, d, c, dt, all, { call, tell }) {
+// --- The vortex ------------------------------------------------------------------------------
+function stepVortex(w, d, c, dt, all, { call, tell }) {
   const { b } = c;
   const left = fresh(all);
-  if (!left.length) return c.poured >= c.need ? opened(w, d, c, all, call) : undefined;
+  if (!left.length) return letDown(c, all), c.poured >= c.need ? opened(w, d, c, all, call) : undefined;
   if (b.act !== 'feed') Object.assign(b, { act: 'feed', t: 0 });
   b.t += dt;
   turnTo(b, 0, dt);
-  if (Math.floor(c.t / 1.6) !== Math.floor((c.t - dt) / 1.6)) w.events.push({ k: 'wedding', what: 'pull', x: RING.x, y: RING.y, z: RING.z });
-  guests(w, c, dt, 0.5);
+  const blown = c.t >= c.blow;
+  if (blown && c.t - dt < c.blow) w.events.push({ k: 'wedding', what: 'blow', x: b.x, y: UP + 6, z: b.z });
   if (!d.told.has('ring3')) for (const id of ['late1', 'late2', 'ring1', 'ring2', 'ring3']) tell(w, id);
-  else if (c.t > 0.8 && !c.said && c.poured + (c.rings ?? 0) > 0) (c.said = true), call(w, left.length === 1 && all.length > 1 ? 'ring5' : 'ring4');
-  // it drags everybody in, but not the last step: going in's up to you
-  for (const p of all) {
-    const l = atRing(p.m);
-    if (!up(p) || l > RING.far || l < (p.eaten ? 2.4 : 1.7)) continue;
-    const v = RING.pull[hardOf(c)] * Math.min(1, 0.35 + c.t / c.charge);
-    Object.assign(p.m, { px: ((RING.x - p.m.x) / l) * v, pz: ((RING.z - p.m.z) / l) * v });
+  else if (c.t > 0.5 && !c.said && c.poured + (c.rings ?? 0) > 0) (c.said = true), call(w, left.length === 1 && all.length > 1 ? 'ring5' : 'ring4');
+  // her own guests go first
+  const h = w.horde;
+  const [mx, , mz] = K.vortex.hand;
+  for (let i = 0; i < h.used; i++) {
+    if (!h.on[i]) continue;
+    const [dx, dz] = [mx - h.x[i], mz + 1.5 - h.z[i]];
+    const l = Math.hypot(dx, dz) || 1;
+    if (l < 2.5) { removeHotdog(h, i); continue; }
+    const v = Math.min(l, (blown ? 15 : 4 + 3 * (c.t / c.blow)) * dt);
+    h.x[i] += (dx / l) * v;
+    h.z[i] += (dz / l) * v;
+    if (blown) h.y[i] = Math.max(h.y[i], UP + 0.4 + 3.5 * Math.max(0, 1 - l / 16));
   }
   const fire = (why, id) => {
     c.why = why;
     d.lines.length = 0;
+    letDown(c, all);
     change(c, 'ray');
-    Object.assign(b, { act: 'feed' });
     w.events.push({ k: 'wedding', what: 'ray', x: b.x, y: UP + 5, z: b.z });
     call(w, id);
   };
-  const p = all.find((o) => up(o) && c.t > 1 && atRing(o.m) < 0.95 && Math.abs(o.m.y - UP) < 1.6);
-  if (p?.eaten) return fire('twice', 'ray2');
-  if (!p) return void (c.t >= c.charge && fire('none', 'ray1'));
-  // in they go, and it shuts
+  for (const p of all) {
+    const f = c.air[p.id];
+    if (f) {
+      f.t += dt;
+      const k = Math.min(1, f.t / flight(f));
+      const [x, y, z] = flyAt(f, k);
+      Object.assign(p.m, { x, y, z, vx: 0, vy: 0, vz: 0, px: 0, pz: 0 });
+      if (k < 1) continue;
+      if (p.eaten) return fire('twice', 'ray2');
+      return swallow(w, d, c, p, all);
+    }
+    p.grip = up(p) && p.c.useHeld && !p.c.held && holdBy(p.m);
+    if (!up(p) || p.grip) { p.loose = 0; continue; }
+    if (blown) {
+      // (a moment to grab at something, and then it's got you)
+      if ((p.loose = (p.loose ?? 0) + dt) < 0.4) continue;
+      p.air = true;
+      p.c.held = null;
+      c.air[p.id] = { t: 0, x: p.m.x, z: p.m.z };
+      w.events.push({ k: 'offfeet', p: p.id, x: p.m.x, y: p.m.y, z: p.m.z });
+      continue;
+    }
+    const [dx, dz] = [mx - p.m.x, mz + 2 - p.m.z];
+    const l = Math.hypot(dx, dz);
+    const v = K.vortex.drag[0] + (K.vortex.drag[1] - K.vortex.drag[0]) * (c.t / c.blow) ** 2;
+    if (l > 2) Object.assign(p.m, { px: (dx / l) * v, pz: (dz / l) * v });
+  }
+  for (const id of Object.keys(c.air)) if (!w.players.has(id)) delete c.air[id];
+  if (c.t >= c.charge && !Object.keys(c.air).length) fire('none', 'ray1');
+}
+// In they go, and her mouth shuts
+function swallow(w, d, c, p, all) {
+  letDown(c, all);
   p.eaten = p.inside = true;
   d.turn = c.gut = p.id;
   c.said = false;
   c.rings = (c.rings ?? 0) + 1;
-  p.c.held = null;
   choose(w, c);
-  w.events.push({ k: 'eaten', p: p.id, x: RING.x, y: RING.y, z: RING.z });
+  const [x, y, z] = K.vortex.mouth;
+  w.events.push({ k: 'eaten', p: p.id, x, y, z });
   place(p, BELLY.in[0], BELLY.in[1], 0);
   Object.assign(c, { lit: 0, sure: 0, nextIn: GULP + 1, bots: 0, talked: 0 });
-  Object.assign(b, { act: 'idle', t: 0, cd: 2.5 });
+  Object.assign(c.b, { act: 'idle', t: 0, cd: 2.5 });
   d.lines = d.lines.filter((l) => !/^(ring|late)/.test(l.id));
   for (const id of ['late1', 'late2', 'ring1', 'ring2', 'ring3']) d.told.add(id);
   change(c, 'belly');
 }
-// How far across the church it's got (x), or null while she's lining it up
-export const rayAt = (t) => (t < K.ray.aim ? null : WARD.x[0][0] + (WARD.x[1][1] - WARD.x[0][0]) * Math.min(1, (t - K.ray.aim) / K.ray.over));
+// How far round her it's got, or null while she's lining it up. (0 is straight down the aisle; + is to its right as she looks at it)
+export const rayAt = (t) => (t < K.ray.aim ? null : K.ray.from + (K.ray.to - K.ray.from) * Math.min(1, (t - K.ray.aim) / K.ray.over));
 function stepRay(w, d, c, dt, all) {
-  const x = rayAt(c.t);
-  if (x !== null) for (const p of all) {
-    if (!up(p) || p.m.x > x + K.ray.wide / 2) continue;
+  const a = rayAt(c.t);
+  if (a !== null) for (const p of all) {
+    if (!up(p) || (a < K.ray.to && Math.atan2(p.m.x - c.b.x, p.m.z - c.b.z) > a + 0.1)) continue;
     p.c.hp = Math.min(p.c.hp, 1);
     p.c.shield = 0;
     p.c.inv = 0;
@@ -332,7 +403,7 @@ function stepBelly(w, d, c, dt, all, { call, tell }) {
   guests(w, c, dt, 1);
   her(w, d, c, dt, call);
   const who = c.gut ? w.players.get(c.gut) : null;
-  if (c.gut && !who) return (c.gut = d.turn = null), openRing(w, d, c); // (they've left the game)
+  if (c.gut && !who) return (c.gut = d.turn = null), openWide(w, d, c, all); // (they've left the game)
   if (who && !up(who)) {
     // that's them dead. Out they come; and they've not had their go
     who.eaten = false;
@@ -546,17 +617,17 @@ export const brideNow = (w) => {
   return { slots: 2 + n, every: 1.6 - 0.2 * n };
 };
 
-// For everyone's screens (with chem.js packChem). a: ACTS; t: s into it; b: her [x, z, yaw, which clip, s in]; k: how charged the ring is (0 to
-// 1); u: who's inside her; l: which buttons are lit; hd, hn: pairs of hands it's had, and needs; p: how far out her power supply is; g: things
+// For everyone's screens (with chem.js packChem). a: ACTS; t: s into it; b: her [x, z, yaw, which clip, s in]; k: how near the vortex is to firing (0 to
+// 1), bl: s till it has you off your feet, fl: who it has, [id, s, from x, z]; u: who's inside her; l: which buttons are lit; hd, hn: pairs of hands it's had, and needs; p: how far out her power supply is; g: things
 // got; s: how many want to skip it; in, of: aboard
-export const ACTS = ['show', 'hurt', 'ring', 'ray', 'belly', 'ready', 'held', 'fly', 'open', 'fall', 'loot', 'go', 'launch'];
+export const ACTS = ['show', 'hurt', 'vortex', 'ray', 'belly', 'ready', 'held', 'fly', 'open', 'fall', 'loot', 'go', 'launch'];
 export const MOVES = ['idle', 'walk', 'sweep', 'slam', 'hit', 'feed', 'drag', 'lost', 'kneel'];
 export function packBride(c) {
   const r = (v) => Math.round(v * 100) / 100;
   const { b } = c;
   return {
     a: ACTS.indexOf(c.act), t: r(c.t), b: [r(b.x), r(b.z), r(b.yaw), Math.max(0, MOVES.indexOf(b.act)), r(b.t)], g: c.got,
-    ...(c.act === 'ring' ? { k: r(Math.min(1, c.t / c.charge)) } : {}), ...(c.act === 'belly' ? { l: c.lit, n: K.kinds, ...(c.gut ? { u: c.gut } : {}) } : {}), ...(FLASK.includes(c.act) ? { hd: c.hands, hn: c.takes } : {}), ...(c.act === 'open' ? { p: r(c.pull) } : {}), ...(c.act === 'show' ? { s: c.skips ?? 0 } : {}),
+    ...(c.act === 'vortex' ? { k: r(Math.min(1, c.t / c.charge)), bl: r(Math.max(0, c.blow - c.t)), fl: Object.entries(c.air).map(([id, f]) => [id, r(f.t), r(f.x), r(f.z)]) } : {}), ...(c.act === 'belly' ? { l: c.lit, n: K.kinds, ...(c.gut ? { u: c.gut } : {}) } : {}), ...(FLASK.includes(c.act) ? { hd: c.hands, hn: c.takes } : {}), ...(c.act === 'open' ? { p: r(c.pull) } : {}), ...(c.act === 'show' ? { s: c.skips ?? 0 } : {}),
     ...(c.act === 'go' ? { in: c.in ?? 0, of: c.of ?? 0 } : {}),
   };
 }
@@ -599,12 +670,15 @@ export function brideJob(w, p) {
     const t = b.yaw + (k % 2 ? 1 : -1) * 0.3 * Math.ceil(k / 2);
     return { at: [b.x + Math.sin(t) * 3, UP, b.z + Math.cos(t) * 3], job: 'help' };
   }
-  if (c.act === 'ring') {
-    // (somebody real first, every time: a bot only goes when they've all been)
-    const left = ups.filter((o) => !o.eaten);
-    if (p === left.find((o) => o.bot) && !left.some((o) => !o.bot) && !fresh(all).some((o) => !o.bot) && c.t > 2.5) return { at: [RING.x, UP, RING.z], job: 'go' };
-    if (atRing(p.m) < 6) return { at: wait, job: 'go' };
-    return fight();
+  if (c.act === 'vortex' || (c.act === 'hurt' && c.t > K.rest(all.length) - 2)) {
+    // hold on, all of you, spread out along the pews. (Somebody real goes first, every time: a bot only lets go when they've all been)
+    const bots = ups.filter((o) => o.bot);
+    const k = bots.indexOf(p);
+    const mine = bots.find((o) => !o.eaten) === p && !fresh(all).some((o) => !o.bot);
+    const s = p.m.x < GLASS ? 0 : 1;
+    const row = K.rows.reduce((a, z) => (Math.abs(z - p.m.z) < Math.abs(a - p.m.z) ? z : a), K.rows[0]);
+    const at = [Math.max(Math.min(...K.outer.map((u) => inFrom(s, u))) + 0.4, Math.min(Math.max(...K.outer.map((u) => inFrom(s, u))) - 0.4, p.m.x)), UP, row + (p.m.z > row ? 0.8 : -0.8)];
+    return { at: p.grip ? [p.m.x, p.m.y, p.m.z] : at, job: mine && c.act === 'vortex' && c.t > c.blow + 1 + (k % 2) * 0.4 ? 'let' : 'hold' };
   }
   const clean = ups.filter((o) => !o.mut);
   if (c.act === 'ready') {

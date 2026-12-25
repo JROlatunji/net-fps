@@ -502,6 +502,11 @@ export function chemInput(w, p, job, input) {
     for (let i = 0; i < h.used; i++) if (h.on[i] && Math.hypot(h.x[i] - p.m.x, h.z[i] - p.m.z) < 1.9) near = true;
     // (or they've all agreed to: five seconds in every eight, together, whatever's biting them)
     if ((!near || w.time % 8 < 5) && Math.hypot(p.m.x - job.at[0], p.m.z - job.at[2]) < CHEM.by - 0.25) (out.use = true), (out.atk = out.jump = false), (out.f = out.s = 0);
+  } else if (job.job === 'let') {
+    out.use = out.atk = out.jump = false;
+  } else if (job.job === 'hold') {
+    out.use = Math.hypot(p.m.x - job.at[0], p.m.z - job.at[2]) < 0.7;
+    out.atk = false;
   } else if (job.job === 'help') {
     out.use = Math.hypot(p.m.x - job.at[0], p.m.z - job.at[2]) < 1.9;
   } else if (job.job === 'carry') {

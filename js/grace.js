@@ -212,14 +212,14 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   wed7: ['Dr Quench', 'Not me, sweetheart! I’m the groom!', 'panicked'],
   late1: ['Grace', 'Did she just EAT him?!', 'shocked'],
   late2: ['Jamal', 'Yes.'],
-  // the fight. The ring opens, and somebody's got to go in it (the Groom's, Dec 25). (belly.., cut..: he's in there)
-  ring1: ['Grace', 'What’s she doing with that magnet?!', 'shocked'],
-  ring2: ['Jamal', 'Charging it. If nobody goes in, it fires.'],
-  ring3: ['Grace', 'Then somebody get in that ring, before it goes off! Just one of you!', 'panicked'],
-  ring4: ['Grace', 'It’s opening again! Who hasn’t been in yet?', 'panicked'],
-  ring5: ['Grace', 'There’s only one of you left who hasn’t been in! You know who you are!', 'determined'],
-  ray1: ['Grace', 'Nobody went in! It’s going to fire!', 'panicked'],
-  ray2: ['Grace', 'They’ve already been in! It won’t take them twice!', 'panicked'],
+  // the fight. She breathes in, and somebody's got to go (the Groom's, Dec 25). (belly.., cut..: he's in there)
+  ring1: ['Grace', 'What’s she doing NOW?!', 'shocked'],
+  ring2: ['Jamal', 'She’s still hungry. If nobody goes in, that magnet fires.'],
+  ring3: ['Grace', 'Then everybody grab a pew, and hold on! And one of you, let go!', 'panicked'],
+  ring4: ['Grace', 'She’s doing it again! Grab hold! Who hasn’t been in yet?', 'panicked'],
+  ring5: ['Grace', 'Grab hold! There’s only one of you left to let go, and you know who you are!', 'determined'],
+  ray1: ['Grace', 'Nobody let go! It’s going to fire!', 'panicked'],
+  ray2: ['Grace', 'She’s already had them! She won’t eat them twice!', 'panicked'],
   // her stomach. He's opened a waiting room in there, and everybody who comes in gets one of these
   belly1: ['Dr Quench', 'Take a number, please! She’ll get to you as soon as she can.', 'ecstatic'],
   belly2: ['Dr Quench', 'Oh good, another one! Do sit down. Those chairs were a pew this morning.', 'ecstatic'],
@@ -231,7 +231,7 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   shout2: ['Grace', 'They’re inside her! Listen for what’s in there, and hit those three pictures!', 'determined'], // (everybody else)
   bad1: ['Grace', 'That’s not what’s in there! Ask them again, and hurry up!', 'panicked'],
   again2: ['Grace', 'It’s gone off! Same three pictures, make another one!', 'determined'],
-  died1: ['Grace', 'They didn’t make it! She’s still hungry, and it’s opening again!', 'shocked'],
+  died1: ['Grace', 'They didn’t make it! She’s still hungry, and she’s going to do it again!', 'shocked'],
   made1: ['Grace', 'That’s made her sick! Grab the punch and pass it round, it gets stronger every time!', 'relieved'],
   made1b: ['Grace', 'And nobody have it twice! You remember what it does to people!', 'determined'],
   made2: ['Grace', 'They’re out! Get the punch, and pass it round!', 'determined'],

@@ -322,7 +322,7 @@ Straight on through the airlock's far doors. Dr Quench has turned the lights off
 
 ## 5. The church: the bride
 
-> **The Groom's design, Dec 25** (`js/bride.js`, `js/church.js`, `js/belly.js`, `js/bridecut.js`; `&cp=20`). The cutscene and the church he calls perfect. The first fight he didn't like (“the gameplay is not good”); this is the second one, “Swallowed”, which he picked and built up himself. The numbers are Claude's, and nobody's approved them.
+> **The Groom's design, Dec 25** (`js/bride.js`, `js/church.js`, `js/vortex.js`, `js/belly.js`, `js/bridecut.js`; `&cp=20`). The cutscene and the church he calls perfect. The first fight he didn't like (“the gameplay is not good”); this is the second one, “Swallowed”, which he picked and built up himself. The numbers are Claude's, and nobody's approved them.
 
 ### The wedding (the cutscene)
 
@@ -345,8 +345,8 @@ There's **a power cable in her back for each of you**. Every one takes one of th
 
 | | What happens |
 |---|---|
-| **1. The ring** | She charges the magnet, and a glowing purple ring as big as a door opens in front of her. It drags in guests, petals and you. **One of you has to go in.** It shuts behind them |
-| **Nobody goes in?** | It fires: a wall of plasma, right across the church. Nobody can dodge it, and everybody dies |
+| **1. The vortex** | She holds up the hand with the ring on it, and it all goes to it: forks, chairs, presents, guests, round and round. After a few seconds nobody can stay on their feet, so **hold on to a pew** (or a post on the wall). **One of you has to let go.** She catches them and eats them |
+| **Nobody lets go?** | It fires: plasma, bent along the magnet's field lines, out of the ring in loops and swung round the whole church. Nobody can dodge it, and everybody dies |
 | **2. Down her throat** | A ride past Dr Quench's signs, all of them bad puns about magnets. Three sets, so everybody reads different ones |
 | **3. The waiting room** | He's opened one in her stomach. You're number 94, and she's digesting number 3. **Three kinds of guest** are in there with you. Shout out which |
 | **4. The punch station** | Everybody outside hits the pictures of those three, and it mixes the punch. The wrong three and it blows up |
@@ -354,15 +354,16 @@ There's **a power cable in her back for each of you**. Every one takes one of th
 | **6. Charge it** | Pass it round, to anybody. Every new pair of hands charges it, four of them, or all of you if there's fewer. **Nobody touches it twice** |
 | **7. The cable** | Charged, it goes in her back, and a cable melts |
 
-- **Once you've been eaten you've got a magnet over your head,** for the rest of the fight. Go in the ring again and it fires.
-- **It drags you, but never the last step.** Going in is always up to you.
-- **You die in there?** She spits you out, it doesn't count, and there's another ring.
+- **Once you've been eaten you've got a magnet over your head,** for the rest of the fight. Get caught again and it fires, so hold on.
+- **You can walk against it till it blows.** After that, holding on is the only thing that works. Two of you let go? She eats whoever gets there first, and drops the other.
+- **It all comes from the hand with the ring on it** (the Groom, Dec 25): the vortex, the field lines and the ray.
+- **You die in there?** She spits you out, it doesn't count, and she does it again.
 - **The TV never shows the waiting room** while anybody's still outside it. It'd give the answer away.
 - **Drop the punch?** Hit the same three again. Nobody has to go back in for it.
-- **All killed?** You start at the next ring. Melted cables stay melted.
+- **All killed?** You start at the next vortex. Melted cables stay melted.
 - **Somebody leaves, or joins?** A cable goes, or there's one more.
 - **Bots** have a cable and a turn too, but only go in once every real person has. They can't shout, so Grace listens and tells you. On your own, one comes to help.
-- **It gets harder over the whole fight,** however many cables there are: a stronger pull and less time on the ring, more of them at once in the waiting room, worse guests outside.
+- **It gets harder over the whole fight,** however many cables there are: less time to grab hold and less time to choose, more of them at once in the waiting room, worse guests outside.
 
 ### Her chest
 

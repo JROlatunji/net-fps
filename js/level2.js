@@ -257,15 +257,19 @@ export const CHEM = {
 export const BRIDE = {
   z1: -236.3, z0: -285.3, top: UP + 11, in: { x: GLASS, w: 2.6, h: 8.6 },
   stand: { x: GLASS, z: -241.3 },
+  posts: [0, 1, 2, 3, 4].map((n) => -241.3 - 8.2 * n), // up both side walls
   rows: [-246.5, -249.5, -252.5, -255.5, -258.5], outer: [1.2, 5.6], inner: [6.2, 10.7], pew: { deep: 0.8, h: 1.15 }, // [m in from the outside wall]: she takes the inner halves with her
   bands: [-243.9, -248, -251, -254, -257],
   buttons: [0, 1].flatMap((s) => [0, 1, 2].map((k) => ({ fit: 1 << (s * 3 + k), x: inFrom(s, 3 + k * 2.6), z: -236.55, nx: 0, nz: -1 }))),
   home: { x: GLASS, z: -269.8 }, leash: 5.6, sees: 15, speed: 1.5, haul: 1.9, turn: 1.55, // her: where she stands, how far she'll go from it; m/s by herself, and hauled along by the ring; rad/s
   altar: -281.9,
-  // The ring (his, Dec 25): it opens in front of her, r m across the middle, and pulls. One of you goes in before it's full (charge: s, by how
-  // hard it's got; first: the first one, with Grace to listen to), or it's the ray: aim s before it moves, over s to cross the church
-  ring: { x: GLASS, z: -263.9, y: UP + 1.5, r: 1.15, far: 14, pull: [1.1, 1.7, 2.3, 2.9], charge: [12, 10.5, 9, 8], first: 22 },
-  ray: { aim: 1.2, over: 2.2, wide: 1.3 },
+  // The vortex (his, Dec 25): the magnet's on her finger, and everything goes to it. hand, mouth: where they are (her Feed clip, at the start of
+  // it), and she's got you in the one for the last of the way to the other (caught: from how far along). blow: s till nobody can stay on their feet, by how hard it's got; charge:
+  // s till the ray if nobody's gone in (first: the first one, with Grace to listen to); drag: m/s it has you by, before that
+  vortex: { hand: [11.7, UP + 7.76, -268], mouth: [13.46, UP + 5.2, -269], caught: 0.8, blow: [5.5, 5, 4.5, 4], charge: [14, 12.5, 11, 10], first: [12, 25], drag: [0.6, 3.2], grip: 0.95 },
+  spit: -261.5, // where she spits you out to
+  // the ray: s to line it up; to cross the church; and from how far round one side of her to how far round the other
+  ray: { aim: 1.5, over: 2.6, from: -1.75, to: 1.75 },
   kinds: 3, inside: { most: [4, 5, 7, 8], every: [2.6, 2.1, 1.7, 1.4], back: 3 }, // in her stomach: how many kinds; how many at once, s between them; s till there's another of a kind there's none of
   charged: 4, fuse: [8, 8, 7.5, 7], rest: (n) => (n > 8 ? 4 : 6), // how many pairs of hands charge it; s of it in yours; s between one cord and the next ring, for n of you
   reach: 10, behind: 0.25, // m you can throw it at her back from; how far round you have to be (cos: 0 is right beside her)

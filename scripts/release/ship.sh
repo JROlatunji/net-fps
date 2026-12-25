@@ -3,7 +3,7 @@
 # checked in a browser. Only when the Groom has said to publish.
 #   scripts/release/ship.sh "what changed"      (DRY=1: build and check, publish nothing)
 # Takes about 2 minutes. main and master must be behind this branch, not beside it.
-set -e
+set -e -o pipefail
 R=$(git rev-parse --show-toplevel); U=https://jrolatunji.github.io/net-fps; W=$(mktemp -d)
 export NODE_PATH=${NODE_PATH:-/opt/node22/lib/node_modules} # (Playwright)
 cd "$R"; [ -n "$1" ] || { echo "say what changed"; exit 1; }
@@ -23,7 +23,8 @@ python3 -m http.server 8131 >/dev/null 2>&1 & P=$!; sleep 1
 O=$(timeout 100 node "$R/scripts/release/smoke.cjs" http://127.0.0.1:8131/ </dev/null 2>&1) || true
 echo "$O" | tail -4; echo "$O" | grep -q "^bad \[\]" || { echo "page errors: not published"; exit 1; }
 [ -z "$DRY" ] || { echo "dry run: nothing published"; exit 0; }
-git add -A; git commit -qm "Deploy: $1"; git push origin HEAD:gh-pages 2>&1 | tail -1
-cd "$R"; git push origin HEAD:$(git branch --show-current) HEAD:main HEAD:master 2>&1 | tail -3
+# (main first, all or nothing: if another agent's got there since we looked, it's refused, and nothing of ours goes live without theirs)
+cd "$R"; git push --atomic origin HEAD:$(git branch --show-current) HEAD:main HEAD:master 2>&1 | tail -3 || { echo "main has moved on: merge origin/main, test it again, and ship again. Nothing published"; exit 1; }
+cd "$W/pages"; git add -A; git commit -qm "Deploy: $1"; git push origin HEAD:gh-pages 2>&1 | tail -1 || { echo "main is pushed, but NOT live: somebody else was publishing. Fetch, merge origin/main and ship again"; exit 1; }
 for i in $(seq 30); do [ "$(curl -s "$U/version.json?$RANDOM")" = "$V" ] && break; sleep 4; done
 echo "wanted $V, live $(curl -s "$U/version.json?$RANDOM")"

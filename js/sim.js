@@ -364,7 +364,7 @@ export function replay(world) {
     world.pickups = PICKUPS.map((c) => ({ ...c }));
     for (const k in world.gates) delete world.gates[k]; // (New York's too)
     Object.assign(world.gates, GATES());
-    for (const p of world.players.values()) Object.assign(p, { side: undefined, mut: false, skip: false, eaten: false, inside: false, sauce: 0 });
+    for (const p of world.players.values()) Object.assign(p, { side: undefined, mut: false, skip: false, eaten: false, inside: false, grip: false, air: false, sauce: 0 });
     createDirector(world, { startCp: LAB_CP });
   } else if (MAP.seed) {
     // (another city)
@@ -394,7 +394,7 @@ export function applyInput(world, id, input) {
   p.m.cr = p.c.vial > 0 ? 1 : 0;
   // (pushing the cart: the cart moves you, director.js)
   // (nor for a moment as it blows up on you: director.js stand)
-  p.m.h = p.c.down || p.c.held || p.c.kd > 0 || p.c.pushing || p.blown > 0 || cutscene(world) ? 1 : 0;
+  p.m.h = p.c.down || p.c.held || p.c.kd > 0 || p.c.pushing || p.blown > 0 || p.grip || p.air || cutscene(world) ? 1 : 0;
   // (pushing: where they steer the cart, director.js push)
   if (p.c.pushing) p.c.pushIn = { f: input.f, s: input.s, yaw: input.yaw };
   p.m = stepPlayer(p.m, input);
@@ -813,7 +813,7 @@ export function worldEntities(world, ids = null) {
   for (const [id, p] of world.players) {
     if (ids && !ids.has(id)) continue;
     out[id] = p.m;
-    out[`c:${id}`] = { ...packCombat(p.c), gifts: p.gifts || 0, back: p.c.down && alone(world, p) ? Math.max(0, Math.ceil(15 - p.c.down)) : 0, sauce: p.sauce || 0, push: p.c.pushing ? 1 : 0, slow: p.c.slow > 0 ? 1 : 0, rv: p.c.down ? Math.round((p.revive || 0) * 10) / 10 : 0, ...(['ward', 'chem', 'bride'].includes(world.dir.stage) && p.side !== undefined ? { sd: p.side } : {}), ...(p.mut ? { mu: 1 } : {}), ...(p.eaten ? { mk: 1 } : {}), ...(p.inside ? { st: 1 } : {}), ...(p.c.vial > 0 ? { vl: Math.round(p.c.vial * 10) / 10 } : {}) };
+    out[`c:${id}`] = { ...packCombat(p.c), gifts: p.gifts || 0, back: p.c.down && alone(world, p) ? Math.max(0, Math.ceil(15 - p.c.down)) : 0, sauce: p.sauce || 0, push: p.c.pushing ? 1 : 0, slow: p.c.slow > 0 ? 1 : 0, rv: p.c.down ? Math.round((p.revive || 0) * 10) / 10 : 0, ...(['ward', 'chem', 'bride'].includes(world.dir.stage) && p.side !== undefined ? { sd: p.side } : {}), ...(p.mut ? { mu: 1 } : {}), ...(p.eaten ? { mk: 1 } : {}), ...(p.inside ? { st: 1 } : {}), ...(p.grip ? { gr: 1 } : {}), ...(p.air ? { ar: 1 } : {}), ...(p.c.vial > 0 ? { vl: Math.round(p.c.vial * 10) / 10 } : {}) };
   }
   out['h:0'] = { a: packHorde(world.horde) };
   const since = world.time - EVENT_SENT;

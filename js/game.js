@@ -37,7 +37,7 @@ import { layMaze } from './labmaze.js';
 import { NameTags } from './nametags.js';
 import { Goo, mood } from './goo.js';
 import { aimed, atDoor as chemDoor, barsFrom, switchBy, switches } from './chem.js';
-import { ACTS as BRIDE_ACTS, RING, WATCHING, backAt, frontAt } from './bride.js';
+import { ACTS as BRIDE_ACTS, WATCHING, backAt, flight, flyAt, frontAt, holdBy } from './bride.js';
 import { LAUNCH, SHOTS, SHOW } from './bridecut.js';
 import { DEATH, EMERGE } from './director.js';
 import { LINES, START2 } from './grace.js';
@@ -1666,7 +1666,11 @@ export class Game {
     const church = this.scenery.bride;
     // (or you've been eaten: that's only you)
     const eaten = act === 'belly' && !this.obs && d.br.u === this.net.myId;
-    if (!WATCHING.has(act) && !eaten) return false;
+    // (or she's got you, and you're on the way)
+    const fl = act === 'vortex' && !this.obs ? d.br.fl.find((f) => f[0] === this.net.myId) : null;
+    if (!fl) this.flown = undefined;
+    if (!WATCHING.has(act) && !eaten && !fl) return false;
+    if (fl) this.flown = this.flown === undefined || Math.abs(this.flown + dt - fl[1]) > 0.35 ? fl[1] : this.flown + dt;
     const T = church.act === act ? church.T : d.br.t;
     if (eaten && T >= SWALLOW) return false;
     // (held for a moment, so nobody skips it by accident)
@@ -1678,7 +1682,20 @@ export class Game {
     this.cutOut = undefined;
     const cam = this.camera;
     let fov;
-    if (eaten) fov = church.belly.ride(T, cam, d.cm?.p ?? 0);
+    if (fl) {
+      // head over heels, up and round and in
+      const f = { x: fl[2], z: fl[3] };
+      const k = Math.min(1, this.flown / flight(f));
+      const [x, y, z] = flyAt(f, k);
+      cam.position.set(x, y + 1.1 * (1 - k), z);
+      const [mx, my, mz] = BRIDE.vortex.mouth;
+      const [hx, hy, hz] = BRIDE.vortex.hand;
+      const q = clamp01((k - BRIDE.vortex.caught + 0.12) / 0.2);
+      cam.lookAt(lerp(hx, mx, q), lerp(hy, my, q), lerp(hz - 0.6, mz - 0.4, q));
+      cam.rotateZ(Math.sin(k * 9) * 0.9 * Math.min(1, k * 4) * (1 - k));
+      cam.rotateX(Math.sin(k * 13) * 0.16 * (1 - k));
+      fov = 78 + 20 * k;
+    } else if (eaten) fov = church.belly.ride(T, cam, d.cm?.p ?? 0);
     else if (act === 'launch' && T > LAUNCH.up + 1.4) fov = church.rocket.film(T, cam);
     else {
       if (act === 'fall') church.shots ??= SHOTS.fall([d.br.b[0], d.br.b[1]]);
@@ -3307,14 +3324,14 @@ export class Game {
           const jolt = { roar: 0.7, smash: 0.55, gulp: 0.25, cords: 0.8, wall: 1, quench: 0.35, steps: 0.3, light: 0.5, liftoff: 0.8, ray: 1 }[e.what];
           if (jolt) this.shake = Math.max(this.shake, jolt * Math.max(0.25, 1 - near / 60));
           if (e.what === 'cords') this.screenFlash(0.5, 1, 0.8, 0.4, 0.4);
-          if (e.what === 'pull') this.shake = Math.max(this.shake, 0.12);
+          if (e.what === 'blow') this.shake = Math.max(this.shake, 0.7);
           break;
         }
         case 'brideslam':
           if (!this.obs) this.shake = Math.max(this.shake, 0.6 * Math.max(0, 1 - Math.hypot(e.x - this.pos.x, e.z - this.pos.z) / 24));
           break;
         case 'eaten':
-          if (e.p === this.net.myId) this.screenFlash(0.8, 0.25, 1, 0.8, 0.7);
+          if (e.p === this.net.myId) this.screenFlash(0.1, 0, 0.02, 0.9, 0.5);
           break;
         case 'spat':
           this.spew({ x: e.x, y: e.y, z: e.z }, Math.PI, 7, 5, 30);
@@ -3736,10 +3753,10 @@ export class Game {
     this.hud.reviveButton(!d.explore && Boolean(downed), downed ? Math.min(1, (view['c:' + downed].rv ?? 0) / 3) : 0);
     this.hud.cartButton(!d.explore && canPush, Boolean(c.push));
     this.chemButtons(d.cm, c, p, near, view, d.br);
-    // the ring's open, and you're not looking at it: a glow down the side it's on
+    // she's breathing in, and you're not looking at it: a glow down the side she's on
     let glow = '';
     if (d.br?.k !== undefined && !this.obs) {
-      const to = Math.atan2(p.x - RING.x, p.z - RING.z) - this.yaw;
+      const to = Math.atan2(p.x - d.br.b[0], p.z - d.br.b[1]) - this.yaw;
       const a = Math.atan2(Math.sin(to), Math.cos(to));
       if (Math.abs(a) > 0.75) glow = a > 0 ? 'left' : 'right';
     }
@@ -3751,6 +3768,7 @@ export class Game {
     if (!c.role && this.touch && prompt) prompt = prompt.replace(/\bE\b/g, 'Use');
     if (c.role && prompt) prompt = prompt.replace(/\bE\b/g, 'Attack');
     // (seen the wedding already? Everybody says so)
+    if (c.gr && d.br?.bl === 0) this.shake = Math.max(this.shake, 0.14); // (hanging on)
     if (d.br && BRIDE_ACTS[d.br.a] === 'show' && d.br.t > 1.5 && !this.obs) {
       const people = Object.values(this.net.roster()).filter((r) => !r.bot).length;
       prompt = (this.touch ? 'Hold to skip' : 'Hold Space to skip') + (people > 1 && d.br.s ? ` • ${d.br.s} of ${people}` : '');
@@ -3761,7 +3779,7 @@ export class Game {
   // The concoction's buttons: pour it in, pick it up, throw it, pour it on (chem.js)
   brideLine(br, m, c, mineNow) {
     const act = BRIDE_ACTS[br.a];
-    if (act === 'ring') return this.obs ? 'Somebody get in the ring' : c.mk ? 'Stay out of the ring' : 'Get in the ring';
+    if (act === 'vortex') return this.obs ? 'Hold on, and one of you let go' : !c.gr ? 'Grab hold of a pew' : c.mk || br.bl > 0 ? 'Hold on' : 'One of you has to let go';
     if (act === 'belly') {
       if (c.st) return 'Shout out what’s in here';
       const lit = [0, 1, 2, 3, 4, 5].filter((n) => br.l & (1 << n)).length;
@@ -3789,6 +3807,7 @@ export class Game {
     }
     if (m.a === 0 && switchBy(p, switches(m.sw.length || 1)) >= 0) return this.hud.chemButton('Hold to pour', { progress: m.b, short: 'Hold' });
     const act = br ? BRIDE_ACTS[br.a] : null;
+    if (act === 'vortex') return holdBy(p) ? this.hud.chemButton(c.gr ? 'Holding on' : 'Hold on', { progress: c.gr ? 1 : 0, short: 'Hold' }) : this.hud.chemButton(null);
     if (act === 'open' && Math.hypot(br.b[0] - p.x, br.b[1] - p.z) < BRIDE.tugs) return this.hud.chemButton('Hold to pull', { progress: br.p, short: 'Pull' });
     if (act === 'loot' && near({ x: BRIDE.loot[0], y: UP, z: BRIDE.loot[1] }, BRIDE.take)) return this.hud.chemButton('Take the magnet', { short: 'Take' });
     const { stand } = br ? BRIDE : CHEM;
@@ -4028,12 +4047,15 @@ export class Game {
       const at = { x: tx[o] / 100, z: tx[o + 1] / 100 };
       if (!cab || from(at.x, at.z) < from(cab.x, cab.z)) cab = at;
     }
-    s.loop('taxi', cab ? 1.3 : 0, cab?.x ?? 0, cab?.z ?? 0);
+    // (what she's breathing in)
+    const suck = d.br?.k !== undefined ? 0.5 + 0.5 * Math.min(1, d.br.bl === 0 ? 1 : d.br.t / (d.br.t + d.br.bl)) : 0;
+    if (d.br) s.loop('taxi', suck * 2.2, undefined, undefined, 1.2 + 1.5 * suck);
+    else s.loop('taxi', cab ? 1.3 : 0, cab?.x ?? 0, cab?.z ?? 0);
     let boss = null;
     for (const o of this.dogs.values()) if (o.kind === FRANKEN) boss = o;
     const up = boss && !cut;
     s.loop('sdBreath', up ? (boss.ph === MASS.SICK ? 1.4 : 1) : 0, boss?.x ?? 0, boss?.z ?? 0, up && boss.ph === MASS.SICK ? 1.25 : 1);
-    s.loop('sdDrone', d.st === 'franken' ? 1 : 0);
+    s.loop('sdDrone', d.st === 'franken' ? 1 : suck * 1.6, undefined, undefined, suck ? 0.7 + suck + 0.5 * d.br.k : 1);
     // (its feet, by how far it's dragged itself)
     if (up && !boss.leap) {
       boss.trod = (boss.trod ?? 0) + Math.min(0.5, Math.hypot(boss.x - (boss.wasX ?? boss.x), boss.z - (boss.wasZ ?? boss.z)));
@@ -4140,6 +4162,7 @@ export class Game {
     // (a cutscene: no names, no silhouettes, and nobody standing in the shot)
     this.bossFight = view['d:0']?.st === 'franken';
     this.church = view['d:0']?.st === 'bride';
+    this.blowing = view['d:0']?.br?.bl === 0;
     const [mine, act] = [inBelly(this.pos), view['d:0']?.br?.a];
     const filming = this.cutT !== undefined && this.cutOut === undefined;
     for (const [id, avatar] of this.remote) {
@@ -4349,8 +4372,12 @@ export class Game {
       av.down = lerp(av.down, c.down || c.kd ? 1 : 0, 1 - Math.exp(-8 * dt));
     }
     av.hurt = Math.max(0, av.hurt - dt * 4);
-    av.body.rotation.set(-0.25 * av.hurt - 1.45 * av.down, 0, shake);
-    av.body.position.y = 0.18 * av.down;
+    // (hanging on to a pew: their feet are off the floor, and pointing at her)
+    av.hang = lerp(av.hang ?? 0, c?.gr && this.blowing ? 1 : 0, 1 - Math.exp(-7 * dt));
+    if (av.hang > 0.02) av.group.rotation.y = Math.PI + 0.12 * Math.sin(this.time * 5 + av.group.position.x);
+    if (c?.ar) av.group.rotation.y += this.time * 6;
+    av.body.rotation.set(-0.25 * av.hurt - 1.45 * av.down - av.hang * (1.3 + 0.1 * Math.sin(this.time * 13 + av.group.position.x)) - (c?.ar ? this.time * 5 : 0), 0, shake);
+    av.body.position.y = 0.18 * av.down + 0.95 * av.hang;
     // the clips in stiff steps
     av.castT = (av.castT ?? 0) + dt;
     if (!av.posed || av.castT >= 1 / CAST_FPS) {

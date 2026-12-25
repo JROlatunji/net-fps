@@ -786,43 +786,43 @@
   ""
  ],
  "ring1": [
-  "What’s she doing with that magnet?!",
+  "What’s she doing NOW?!",
   "af_heart",
   1.12,
   ""
  ],
  "ring2": [
-  "Charging it. If nobody goes in, it fires.",
+  "She’s still hungry. If nobody goes in, that magnet fires.",
   "am_michael",
   1.0,
   ""
  ],
  "ring3": [
-  "Then somebody get in that ring, before it goes off! Just one of you!",
+  "Then everybody grab a pew, and hold on! And one of you, let go!",
   "af_heart",
   1.12,
   ""
  ],
  "ring4": [
-  "It’s opening again! Who hasn’t been in yet?",
+  "She’s doing it again! Grab hold! Who hasn’t been in yet?",
   "af_heart",
   1.12,
   ""
  ],
  "ring5": [
-  "There’s only one of you left who hasn’t been in! You know who you are!",
+  "Grab hold! There’s only one of you left to let go, and you know who you are!",
   "af_heart",
   1.12,
   ""
  ],
  "ray1": [
-  "Nobody went in! It’s going to fire!",
+  "Nobody let go! It’s going to fire!",
   "af_heart",
   1.12,
   ""
  ],
  "ray2": [
-  "They’ve already been in! It won’t take them twice!",
+  "She’s already had them! She won’t eat them twice!",
   "af_heart",
   1.12,
   ""
@@ -888,7 +888,7 @@
   ""
  ],
  "died1": [
-  "They didn’t make it! She’s still hungry, and it’s opening again!",
+  "They didn’t make it! She’s still hungry, and she’s going to do it again!",
   "af_heart",
   1.12,
   ""

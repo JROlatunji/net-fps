@@ -561,7 +561,7 @@ export class BotTeam {
     if (this.later && this.world.players.size) this.load();
     // (nobody can be inside the bride and outside her at once: on your own, somebody comes and helps)
     const { dir, players } = this.world;
-    if (dir.stage === 'bride' && players.size === 1 && ['hurt', 'ring'].includes(dir.c?.act)) this.add('bestman');
+    if (dir.stage === 'bride' && players.size === 1 && ['hurt', 'vortex'].includes(dir.c?.act)) this.add('bestman');
     if (!this.bots.size) return;
     this.makeWay();
     const world = this.world;
