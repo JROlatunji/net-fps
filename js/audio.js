@@ -431,8 +431,8 @@ export class Sound {
     const gain = this.ctx.createGain();
     gain.gain.value = VOICE_GAIN;
     // (muted, it still runs, silently: how long it is is how long its words stay up)
-    // (Dr Quench, once she's eaten him: through a good deal of bride)
-    if (/^(cut\d|fly2)$/.test(id) || (/^belly\d$/.test(id) && !this.swallowed)) {
+    // (Dr Quench, once she's eaten him: through a good deal of bride, unless you're in there with him)
+    if (id === 'fly2' || (/^(cut\d|belly\d|out1|dance2|plan1|sweep2|pipes2|fling2)$/.test(id) && !this.swallowed)) {
       const f = this.ctx.createBiquadFilter();
       f.type = 'lowpass';
       f.frequency.value = id === 'fly2' ? 1100 : 620;

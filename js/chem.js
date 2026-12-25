@@ -158,7 +158,7 @@ function boom(w, c, again, x, y, z, why, call) {
   for (let i = 0; i < h.used; i++) if (h.on[i] && Math.hypot(h.x[i] - x, h.z[i] - z) < (c.room ? CHEM.blast.r : CHEM.blast.rats)) damageHotdog(h, i, 400, x, z, 1, 6, w.events, null, 'boom', w.time);
   if (!c.room) (c.pack = null), (c.next = SWARM.taps);
   again(true);
-  call(w, { side: 'boomSide', twice: 'boomTwice', long: 'boomLong', down: 'boomLong', burst: 'boomBurst', under: 'boomUnder', left: 'boomLeft' }[why]);
+  call(w, { side: 'boomSide', twice: 'boomTwice', long: 'boomLong', down: 'boomUnder', burst: 'boomBurst', under: 'boomUnder', left: 'boomLeft' }[why]);
 }
 
 // Who the Breakthrough's after: whoever's got it, or is about to
@@ -234,11 +234,14 @@ export function stepChem(w, d, dt, { tell, call, talking }) {
   w.gates.between = 0;
   w.gates.chemOut = c.done && d.t - c.done > CHEM.melt ? 0 : 1; // (once the last bar's run)
   if (c.done) {
-    for (const id of ['mag7', 'mag8', 'mag9', 'mag10']) if (d.t - c.done > 2) tell(w, id);
+    if (d.t - c.done > 2) for (const id of ['mag9', 'mag10']) tell(w, id);
+    // (the last word's Jamal's, as the first of you goes through the door: what's in there. Then the next doors open, and it's a chapel: grace.js)
+    if (all.some((p) => p.m.z < CHEM.z0 - 0.4)) c.out = true;
+    if (c.out && d.told.has('mag10')) for (const id of ['mag7', 'mag8']) tell(w, id);
     // (on through, everybody who's on their feet, and it's the reactor hall. A bit of a wait for the last of you, and no more)
     const [on, ups] = [all.filter((p) => p.m.z < CHEM.z0 - 2.5).length, all.filter(up).length];
     c.wait = on ? (c.wait ?? 0) + dt : 0;
-    if (on && (on >= ups || c.wait > 14) && d.told.has('mag10') && !talking(w)) c.on2 = true;
+    if (on && (on >= ups || c.wait > 14) && d.told.has('mag8') && !talking(w)) c.on2 = true;
     return;
   }
   // (he's barred the door; and once there's one made, it's got a face)

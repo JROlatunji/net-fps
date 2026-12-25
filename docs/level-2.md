@@ -122,7 +122,7 @@ Check a new line against this before it goes in.
 >
 > Your side's hit a button, any button: “The airlock’s open! Quick, everybody in!” The other side has and yours hasn't: “They’ve made up their minds on the other side! Which one is it?” Somebody's down: “It won’t shut with somebody still down out there! Get them up and bring them in!” Somebody's dawdling: “It won’t shut till everybody’s in! Who are we waiting for?” Under the floor: “What is this place?! Are those people?!”
 >
-> The third wave: “There’s no end to them! Hit a button and get in that airlock!” One side's sat in the airlock through it: **Dr Quench:** “You’re missing the dancing, sat in there! I’ll send some of them in to you.” Then **Grace:** “They’re in the airlock! Whoever’s still choosing, hurry up, or everybody’s dead!”
+> The third wave: “There’s no end to them! Hit a button and get in that airlock!” One side's sat in the airlock through it: **Dr Quench:** “You’re missing the dancing! Don’t sit there on your own. I’ll send some of them in to you.” Then **Grace:** “They’re in the airlock! Whoever’s still choosing, hurry up, or everybody’s dead!”
 >
 > **The stores.** **Jamal,** asked if he saw the names: “I blocked you.” · **Grace:** “Then it’s two of them this time! You’ll only meet them one at a time, so remember what every one of them’s wearing!” One side's through first: “The other side’s still coming. Don’t forget who you saw!” Both are: “Right, who did you see? Find the two you’ve both met, and hit their buttons, quick!” One side's picked: “They’ve hit their two on the other side! Have you got yours?”
 >
@@ -134,7 +134,7 @@ Check a new line against this before it goes in.
 > |---|---|
 > | **1. Quarantine** (in the game) | **Grace:** “No magnet in here. Jamal, where did you keep it?” · **Jamal:** “In the high current lab, right at the back.” · **Grace:** “Of course it is. Keep going, then!” |
 > | **1b. The stores** (in the game) | **Grace:** “All those shelves, and no magnet?!” · **Jamal:** “I said it was at the back.” · **Grace:** “How far back does this place go?!” |
-> | **2. The chemistry lab** | **Grace:** “It’s not in here either. How much further?” · **Jamal:** “Through the operating theatre.” · **Grace:** “Why has it got an operating theatre?!” |
+> | **2. The chemistry lab** (in the game) | **Grace:** “It’s not in here either! When we find it, it’s going straight on that rocket!” · **Jamal:** “It won’t work without its power supply.” Then, as the first of you goes through the door: **Grace:** “How much further?” · **Jamal:** “That’s the high current lab, through there.” And the doors open, and it’s a chapel now (the Groom, Dec 25) |
 > | **3. The operating theatre** | **Grace:** “Still no magnet. It’s got to be in the next one. Come on, nearly there!” |
 > | **4. The high current lab** | **Jamal:** “It’s gone. It was right here.” · **Grace:** “Then he’s got it. Keep going, and find him!” |
 
