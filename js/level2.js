@@ -190,8 +190,8 @@ export const CLING = { top: (z) => (z < MEET.z0 + OFFICE_Z && z > MAZE_AT.z0 + D
 // how often each can (s); cap: s till the next lot come anyway. The next come `rest` s after both sides have killed the
 // last. The third never stops, and nobody's meant to last: by then you want to have picked
 export const WAVES = [
-  { plain: (n) => 7 + 4.5 * n, psycho: () => 0, most: (n) => 5 + 3 * n, slots: 3, every: 1.5, cap: 55 },
-  { plain: (n) => 5 + 3.5 * n, psycho: (n) => 2 + 2 * n, most: (n) => 6 + 3 * n, slots: 3, every: 1.4, cap: 60 },
+  { plain: (n) => 8 + 5 * n, psycho: () => 0, most: (n) => 6 + 3 * n, slots: 3, every: 1.5, cap: 55 },
+  { plain: (n) => 6 + 4 * n, psycho: (n) => 2 + 2 * n, most: (n) => 7 + 3 * n, slots: 3, every: 1.4, cap: 60 },
   { plain: () => Infinity, psycho: () => Infinity, most: (n) => 12 + 6 * n, slots: 6, every: 0.9, cap: Infinity },
 ];
 // How hard all that is, against this party: it starts at 1 and goes up when they're barely touched and down when they keep
