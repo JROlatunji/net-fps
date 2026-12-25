@@ -13,6 +13,7 @@
 import { SEG } from './labmaze.js';
 import { eachBox, groundBase, live } from './geo.js';
 import { MAP, NAV_REGIONS } from './level1.js';
+import { CHURCH, FLOOR, PEW, pewUnder } from './pewplan.js';
 
 const WALK = 0.5; // m up or down that's just walking
 const CLIMB = 1.3; // m a hotdog can climb
@@ -20,6 +21,7 @@ const DROP = 4.5; // m it will drop
 const CLEAR = 1.7; // m of headroom a surface needs
 const PAD = 0.25; // m kept from walls at a column's centre
 const CUTOFF = 120; // a field stops growing this far (in path metres)
+const PEWTOP = { pew: true }; // the top of a pew: in level 2's church there could be one anywhere (pewplan.js)
 
 const scratch = [];
 const near = (x0, z0, x1, z1, all = false) => {
@@ -58,9 +60,10 @@ class Region {
     const [x, z] = this.colCentre(c);
     const out = [[groundBase(x, z), null]];
     for (const b of near(x - 0.15, z - 0.15, x + 0.15, z + 0.15, true)) {
-      if (b.kind === 'building') continue;
+      if (b.kind === 'building' || b.pew !== undefined) continue;
       if (x >= b.min.x - 0.15 && x <= b.max.x + 0.15 && z >= b.min.z - 0.15 && z <= b.max.z + 0.15) out.push([b.max.y, b]);
     }
+    if (MAP.seed < 0 && x > CHURCH.x0 && x < CHURCH.x1 && z > CHURCH.z0 && z < CHURCH.z1) out.push([FLOOR + PEW.h, PEWTOP]);
     out.sort((a, b) => a[0] - b[0]);
     return out.filter((t, i) => i === 0 || t[0] - out[i - 1][0] >= 0.05);
   }
@@ -68,9 +71,9 @@ class Region {
   // Is node k walkable now: its box there (gates), and headroom above it
   validNode(k) {
     const src = this.src[k];
-    if (src && !live(src)) return false;
     const h = this.h[k];
     const [x, z] = this.colCentre(this.nodeCol[k]);
+    if (src === PEWTOP ? pewUnder(x, z) < 0 : src && !live(src)) return false;
     for (const b of near(x - PAD, z - PAD, x + PAD, z + PAD)) {
       // (a box up to a step higher is a step, not in the way)
       if (b.max.y > h + WALK && b.min.y < h + CLEAR) return false;
@@ -101,7 +104,7 @@ class Region {
   floorBetween(c, low, high) {
     for (let k = this.colStart[c]; k < this.colStart[c + 1]; k++) {
       const h = this.h[k];
-      if (h > low + WALK && h <= high + 0.05 && (!this.src[k] || live(this.src[k]))) return true;
+      if (h > low + WALK && h <= high + 0.05 && (!this.src[k] || (this.src[k] === PEWTOP ? this.valid[k] : live(this.src[k])))) return true;
     }
     return false;
   }
@@ -415,6 +418,12 @@ export function syncGates(gates, boxes) {
     }
   }
   lastGates = { ...gates };
+}
+
+// Something's moved that isn't a gate (the pews): look again at the columns round where it was, or where it is now
+export function regate(box) {
+  fresh();
+  for (const r of REGIONS) r.regate(box);
 }
 
 // Where to head from (x, y, z) to reach target `id` at (tx, ty, tz): the

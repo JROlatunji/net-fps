@@ -21,6 +21,7 @@ import { boxes, eachBox, groundBase, setGates } from './geo.js';
 import { syncGates } from './nav.js';
 import { BOTS, KINDS, BOMBER, MASS, MAX_HORDE, clearHorde, createHorde, damageHotdog, FRANK, packHorde, stepHorde } from './horde.js';
 import { FRANKEN_MOVES, burst } from './specials.js';
+import { stepRage } from './rage.js';
 import { stepFields, createCombat, hurtPlayer, packCombat, stepCombat } from './combat.js';
 import { TEST } from './loadout.js';
 import { createDirector, cutscene, onEvent, packDirector, party, restartDirector, stageBounds, stepDirector, summon } from './director.js';
@@ -52,7 +53,7 @@ export function stepPlayer(state, input) {
   const dt = input.dt;
   const still = Boolean(state.h);
   const speed = (input.aim ? PLAYER.walk * 0.55 : input.sprint ? PLAYER.sprint : PLAYER.walk) * (state.k || 1);
-  const pace = state.cr ? CHEM.carry * state.cr : speed; // (cr: level 2's concoction in both hands. No running, and no jumping)
+  const pace = (state.cr ? CHEM.carry : speed) * (state.dr || 1); // (cr: level 2's concoction in both hands. No running, and no jumping; but 2, in the church, where you've got to be able to. dr: how much slower for the rats hanging on you)
 
   // At yaw 0 the camera looks down -Z: forward = (-sin, 0, -cos), right = (cos, 0, -sin)
   const sin = Math.sin(input.yaw);
@@ -70,7 +71,7 @@ export function stepPlayer(state, input) {
   s.vx += (wx - s.vx) * blend;
   s.vz += (wz - s.vz) * blend;
 
-  if (input.jump && s.g && !still && !state.cr) {
+  if (input.jump && s.g && !still && state.cr !== 1) {
     s.vy = PLAYER.jump;
     s.g = 0;
   }
@@ -395,8 +396,9 @@ export function applyInput(world, id, input) {
   }
   if (input.jump && world.dir?.c?.act === 'show') p.skip = true; // (seen it)
   p.skSeen = input.sk; // (the old intro's skip: nothing to skip now)
-  p.m.k = ((profiles[p.c.role]?.[1] ?? PLAYER.walk) / PLAYER.walk) * (p.c.slow > 0 ? 0.5 : 1) * (1 - HANG.slow * (p.hung ?? 0));
-  p.m.cr = p.c.vial > 0 ? 1 - HANG.slow * (p.hung ?? 0) : 0; // (rats hanging on you: ratrun.js)
+  p.m.k = ((profiles[p.c.role]?.[1] ?? PLAYER.walk) / PLAYER.walk) * (p.c.slow > 0 ? 0.5 : 1);
+  p.m.cr = p.c.vial > 0 ? (world.dir.stage === 'bride' ? 2 : 1) : 0;
+  p.m.dr = p.hung ? 1 - HANG.slow * p.hung : 1; // (ratrun.js)
   // (pushing the cart: the cart moves you, director.js)
   // (nor for a moment as it blows up on you: director.js stand)
   p.m.h = p.c.down || p.c.held || p.c.kd > 0 || p.c.pushing || p.blown > 0 || p.grip || p.air || cutscene(world) ? 1 : 0;
@@ -686,6 +688,7 @@ function stepPlayers(world, dt) {
     }
     if (c.cloak > 0) c.cloak = c.down ? 0 : Math.max(0, c.cloak - dt);
     if (c.shield > 0) c.shield = Math.max(0, c.shield - dt);
+    stepRage(world, p, dt);
     if (c.kd > 0) c.kd = Math.max(0, c.kd - dt);
     if (c.slow > 0) c.slow = Math.max(0, c.slow - dt);
     if (c.down) {

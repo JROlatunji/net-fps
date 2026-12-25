@@ -7,7 +7,7 @@
 //           Dec 25, after Destiny's Garden of Salvation)
 //   ray     nobody let go, or somebody who'd been in before did: it fires, all the way across the church, and that's everybody
 //   belly   whoever's in there is in Dr Quench's waiting room with three kinds of guest. They shout which; everybody else hits those
-//           pictures. The right three and the punch is made. They're still in there, till it's gone off in her back (stomach.js)
+//           pictures (and all the while the congregation's getting up, pews.js, and she's throwing the church at you, order.js). The right three and the punch is made. They're still in there, till it's gone off in her back (stomach.js)
 //   ready, held, fly   chem.js stepFlask, as in the bar, but to anybody. Every pair of hands charges it (the same ones can't twice);
 //           charged, it goes in her back and that's a cable gone. Dropped it? The same three again, and nobody has to go back in
 //   hurt    a breather between one cable and the next time. The way out of her's open, and it lasts till whoever's in there has used it
@@ -19,7 +19,9 @@
 //   gut     who's inside her (an id); charge: s till the ray; why: what set it off
 //   recipe  the kinds in there, a bit each (GUESTS); lit: the buttons that are
 //   hands   how many have had hold of the punch; takes: how many it takes
-//   b       her: { x, z, yaw, act, t, cd }; mag: what she's got up in the air, to throw at you (fling.js)
+//   b       her: { x, z, yaw, act, t, cd }; order: what she's doing with the magnet (order.js); mag: what she's got up in the air, to throw at you (fling.js);
+//           field: what's coming at you out of the ring (field.js); pews: them, and whoever's sat in them (pews.js)
+//   few     how many of you there are out here; lone, only the one
 //   pull    how far out the power supply is (0 to 1); got: 1 the magnet, 2 the power supply
 // A player: eaten, they've been eaten (for good, unless they died in there); inside, they're in there now; grip, holding on; loose, s they
 // haven't been, with it blowing
@@ -29,7 +31,12 @@ import { solidAt } from './geo.js';
 import { BREAKER, INTERN, PEER, PSYCHO, RAT, ROBOT, damageHotdog, inCone, removeHotdog, spawnHotdog } from './horde.js';
 import { mayCatch, noFlask, presses, stepFlask } from './chem.js';
 import { looking, sides } from './ward.js';
-import { dodge, eyeing, packFling, stepFling, tidyFling } from './fling.js';
+import { dodge, packFling } from './fling.js';
+import { packField, ringIn, stepField, wallIn } from './field.js';
+import { facing, newOrder, stepOrder, tidyOrder, wallNews } from './order.js';
+import { AIR, LAID, getUp, grip, landsAt, newPews, packPews, pewBy, reseat, stepPews } from './pews.js';
+import { PEWS, planOf } from './pewplan.js';
+import { legsIn } from './sweeps.js';
 import { behindHer, leaving, swallowing } from './stomach.js';
 import { END, LAUNCH, LAUNCH_SAYS, NOISES, SAYS, SHOW } from './bridecut.js';
 
@@ -42,10 +49,9 @@ const count = (bits) => GUESTS.filter((_, n) => bits & (1 << n)).length;
 export const menu = (bits) => GUESTS.map((_, n) => n).filter((n) => bits & (1 << n));
 // How far on it is, 0 to 3: the first cable's gentle and the last one isn't, however many there are
 export const hardOf = (c) => Math.min(3, Math.round((3 * c.poured) / Math.max(1, c.need - 1)));
-// What there is to hold on to: the pews she's left, and the posts up the walls. [x0, x1, z0, z1]
-const HOLDS = [...K.rows.flatMap((z) => [0, 1].map((s) => [...K.outer.map((u) => inFrom(s, u)).sort((a, b) => a - b), z - K.pew.deep / 2, z + K.pew.deep / 2])),
-  ...K.posts.flatMap((z) => [[WARD.x[0][0], WARD.x[0][0] + 0.55, z - 0.35, z + 0.35], [WARD.x[1][1] - 0.55, WARD.x[1][1], z - 0.35, z + 0.35]])];
-export const holdBy = (m) => m.y < UP + 1.5 && HOLDS.some(([a, b, c, e]) => Math.hypot(m.x - Math.max(a, Math.min(b, m.x)), m.z - Math.max(c, Math.min(e, m.z))) < K.vortex.grip);
+// What there is to hold on to: the pews, wherever they are by now, and the posts up the walls. [x0, x1, z0, z1]
+const POSTS = K.posts.flatMap((z) => [[WARD.x[0][0], WARD.x[0][0] + 0.55, z - 0.35, z + 0.35], [WARD.x[1][1] - 0.55, WARD.x[1][1], z - 0.35, z + 0.35]]);
+export const holdBy = (m) => m.y < UP + 1.5 && (pewBy(m, K.vortex.grip) || POSTS.some(([a, b, c, e]) => Math.hypot(m.x - Math.max(a, Math.min(b, m.x)), m.z - Math.max(c, Math.min(e, m.z))) < K.vortex.grip));
 // The way in, for whoever it's got: from f, k of the way (0 to 1), round and round and up to the ring on her hand; and she puts them in her
 // mouth. flight: s it takes
 export const flight = (f) => 1.9 + Math.hypot(f.x - K.vortex.hand[0], f.z - K.vortex.hand[2]) / 13;
@@ -113,6 +119,9 @@ export function enterBride(w, d) {
     aid: {}, next: 3, recipe: 0, lit: 0, hitAt: {}, swung: {}, sure: 0, gut: null, charge: 0, blow: 0, air: {}, why: null, hands: 0, takes: K.charged, pull: 0,
     b: { x: K.home.x, z: K.home.z, yaw: 0, act: 'idle', t: 0, cd: 3 },
   };
+  // (seen the wedding? Then it's been a different room for a while)
+  d.c.pews = newPews(first ? 0 : 1 + poured, hardOf(d.c));
+  newOrder(d.c);
 }
 
 const change = (c, act) => Object.assign(c, { act, t: 0 });
@@ -131,6 +140,7 @@ function openWide(w, d, c, all) {
   d.turn = null;
   const first = !d.told.has('ring3');
   const V = K.vortex;
+  if (!c.pews.lay) reseat(w, c, 0); // (they've been through the wedding, and it's a mess. Up they go)
   Object.assign(c, { by: null, to: null, mark: null, at: null, holdT: {}, gut: null, why: null, lit: 0, hands: 0, said: false, air: {}, made: false, exit: 0, leave: undefined, lump: null, blow: first ? V.first[0] : V.blow[hardOf(c)], charge: first ? V.first[1] : V.charge[hardOf(c)] });
   for (const p of all) p.loose = 0;
   change(c, 'vortex');
@@ -170,7 +180,14 @@ export function stepBride(w, d, dt, on) {
   const was = c.t;
   sides(w);
   c.t += dt;
-  tidyFling(w, d, c);
+  c.few = all.filter((p) => !p.inside).length;
+  c.lone = c.few === 1;
+  if (c.act !== 'show' && !c.pews.lay) reseat(w, c, 0);
+  c.pews.smashed = !c.pews.lay && c.t >= SHOW.run;
+  tidyOrder(w, d, c);
+  stepPews(w, c, dt);
+  stepField(w, c, dt);
+  wallNews(w, c, tell);
   presses(w, c);
   for (const p of all) p.m.px = p.m.pz = 0;
   // a cable for everybody who's not had their go: somebody leaves, and theirs goes with them; somebody turns up, and there's another
@@ -364,6 +381,8 @@ function swallow(w, d, c, p, all) {
   place(p, BELLY.in[0], BELLY.in[1], 0);
   Object.assign(c, { lit: 0, sure: 0, nextIn: GULP + 1, bots: 0, talked: 0 });
   Object.assign(c.b, { act: 'idle', t: 0, cd: 2.5 });
+  c.order.cd = 1.6;
+  c.next = 0.3; // (and the first of them are up already)
   d.lines = d.lines.filter((l) => !/^(ring|late)/.test(l.id));
   for (const id of ['late1', 'late2', 'ring1', 'ring2', 'ring3']) d.told.add(id);
   change(c, 'belly');
@@ -375,7 +394,7 @@ function stepRay(w, d, c, dt, all) {
   if (a !== null) for (const p of all) {
     if (!up(p) || (a < K.ray.to && Math.atan2(p.m.x - c.b.x, p.m.z - c.b.z) > a + 0.1)) continue;
     p.c.hp = Math.min(p.c.hp, 1);
-    p.c.shield = 0;
+    p.c.shield = p.c.rage = 0;
     p.c.inv = 0;
     w.hurt(p, 9999, GLASS, K.home.z, true);
   }
@@ -411,7 +430,7 @@ function within(w, d, c, dt, { call }) {
   return false;
 }
 function stepBelly(w, d, c, dt, all, on) {
-  const { call } = on;
+  const { call, tell } = on;
   const { b } = c;
   guests(w, c, dt, 1);
   her(w, d, c, dt, on);
@@ -419,6 +438,7 @@ function stepBelly(w, d, c, dt, all, on) {
   if (c.gut && !who && !c.made) return (c.gut = d.turn = null), openWide(w, d, c, all); // (they've left the game)
   within(w, d, c, dt, on);
   if (c.act !== 'belly') return; // (that's them dead)
+  if (c.t > 0.5 && c.t < 3) for (const id of ['dance1', 'dance2']) tell(w, id);
   if (c.gut && who) {
     if (c.t < GULP) place(who, BELLY.in[0], BELLY.in[1], 0); // (still on the way down)
     const say = (t, id) => c.talked < t && c.t >= t && ((c.talked = t), id());
@@ -482,7 +502,6 @@ function stepCarry(w, d, c, dt, all, on) {
   const { call } = on;
   const { b } = c;
   within(w, d, c, dt, on);
-  c.lone = all.filter((p) => !p.inside).length === 1;
   guests(w, c, dt, 1);
   if (b.act === 'hit' && (b.t += dt) < 1.6) void 0;
   else {
@@ -515,6 +534,7 @@ function stepCarry(w, d, c, dt, all, on) {
       w.events.push({ k: 'cableoff', n, x: b.x - Math.sin(b.yaw), y: UP + 4.6, z: b.z - Math.cos(b.yaw), left: c.need - c.poured });
       if (c.poured >= c.need && !c.gut) return opened(w, d, c, all, call);
       Object.assign(b, { act: 'hit', t: 0 });
+      if (c.poured < c.need) reseat(w, c, hardOf(c)); // (the magnet kicks, and everybody's sat somewhere else)
       change(c, 'hurt');
       c.lump = null;
       if (c.gut) c.exit = 0.01; // (and it's blown the way out open)
@@ -522,7 +542,11 @@ function stepCarry(w, d, c, dt, all, on) {
         d.told.add('out1');
         call(w, 'out1');
         d.lines.push({ id: 'out2', at: w.time, stage: d.stage });
-      } else if (c.poured <= 3) call(w, 'cut' + c.poured);
+      } else if (c.poured < c.need && !d.told.has('plan1')) {
+        d.told.add('plan1');
+        call(w, 'plan1');
+        d.lines.push({ id: 'plan2', at: w.time, stage: d.stage });
+      } else if (c.poured <= 4) call(w, 'cut' + (c.poured - 1));
     },
   });
 }
@@ -573,9 +597,13 @@ function idle(w, c, dt) {
 function her(w, d, c, dt, { call, tell, talking }, only = false) {
   const { b } = c;
   if (attack(w, d, c, dt, call)) return;
-  if (stepFling(w, d, c, dt, hardOf(c), !only, tell, talking)) {
-    const at = eyeing(w, c);
+  const hit = (x, z) => {
+    for (const p of w.players.values()) if (up(p) && !p.inside && p.m.y < UP + 2.5 && Math.hypot(p.m.x - x, p.m.z - z) < K.slam.r) w.hurt(p, K.slam.dmg, x, z, true);
+  };
+  if (stepOrder(w, d, c, dt, hardOf(c), !only, { tell, talking }, slamAt, hit)) {
+    const at = facing(w, c);
     if (at) turnTo(b, Math.atan2(at[0] - b.x, at[1] - b.z), dt, K.turn * 0.5);
+    else if (c.order.now && c.order.now !== 'pulse') turnTo(b, 0, dt);
     return;
   }
   b.t += dt;
@@ -611,8 +639,12 @@ function guests(w, c, dt, k) {
     const at = about < v.big && dropAt(w);
     if (at) (c.big = 12), spawnHotdog(h, BREAKER, at, true, w.rand), w.events.push({ k: 'breaker', x: at.x, y: UP, z: at.z });
   }
-  if ((c.next -= dt) > 0 || outside(h) >= Math.min(70, Math.round(v.most(n) * k))) return;
-  c.next = Math.max(0.2, 2.2 / n);
+  if ((c.next -= dt) > 0) return;
+  const room = Math.min(70, Math.round(v.most(n) * k)) - outside(h) - c.pews.rise.length;
+  if (room <= 0) return;
+  // (a pew at a time. Nobody left sat down? Then they come in through the roof)
+  if (getUp(w, c, room)) return void (c.next = Math.max(0.35, K.rise / n));
+  c.next = Math.max(0.2, K.rise / 3 / n);
   const at = dropAt(w);
   let u = w.rand() * 10;
   if (at) spawnHotdog(h, (u -= v.of[0]) < 0 ? INTERN : (u -= v.of[1]) < 0 ? RAT : PSYCHO, at, true, w.rand);
@@ -632,27 +664,50 @@ function dropAt(w) {
   return null;
 }
 export const brideNow = (w) => {
-  const n = w.dir.c ? hardOf(w.dir.c) : 0;
-  return { slots: 2 + n, every: 1.6 - 0.2 * n };
+  const c = w.dir.c;
+  const n = c ? hardOf(c) : 0;
+  // (only the one or two of you out there? Not so many at a time)
+  return c?.few < 3 ? { slots: Math.min(2, K.slots[n]), every: K.every[n] + 0.25 } : { slots: K.slots[n], every: K.every[n] };
 };
 
 // For everyone's screens (with chem.js packChem). a: ACTS; t: s into it; b: her [x, z, yaw, which clip, s in]; k: how near the vortex is to firing (0 to
 // 1), bl: s till it has you off your feet, fl: who it has, [id, s, from x, z]; u: who's inside her, and r: what with; x: the way out of her's open; lv: s into going out of it; l: which buttons are lit; hd, hn: pairs of hands it's had, and needs; p: how far out her power supply is; g: things
-// got; mg: what she's got in the air (fling.js); s: how many want to skip it; in, of: aboard
+// got; mg: what she's got in the air (fling.js); pw, sw, pp: the pews, and what's coming along the floor (pews.js); fr, fw: the field (field.js); s: how many want to skip it; in, of: aboard
 export const ACTS = ['show', 'hurt', 'vortex', 'ray', 'belly', 'ready', 'held', 'fly', 'open', 'fall', 'loot', 'go', 'launch'];
-export const MOVES = ['idle', 'walk', 'sweep', 'slam', 'hit', 'feed', 'drag', 'lost', 'kneel', 'lift', 'hurl'];
+export const MOVES = ['idle', 'walk', 'sweep', 'slam', 'hit', 'feed', 'drag', 'lost', 'kneel', 'lift', 'hurl', 'pulse', 'swipe', 'raise'];
 export function packBride(c) {
   const r = (v) => Math.round(v * 100) / 100;
   const { b } = c;
   return {
     a: ACTS.indexOf(c.act), t: r(c.t), b: [r(b.x), r(b.z), r(b.yaw), Math.max(0, MOVES.indexOf(b.act)), r(b.t)], g: c.got,
     ...(c.act === 'vortex' ? { k: r(Math.min(1, c.t / c.charge)), bl: r(Math.max(0, c.blow - c.t)), fl: Object.entries(c.air).map(([id, f]) => [id, r(f.t), r(f.x), r(f.z)]) } : {}), ...(c.act === 'belly' ? { l: c.lit, n: K.kinds, } : {}), ...(c.gut ? { u: c.gut, r: c.recipe } : {}), ...(c.exit ? { x: 1 } : {}), ...(c.leave !== undefined ? { lv: r(c.leave) } : {}), ...(FLASK.includes(c.act) ? { hd: c.hands, hn: c.takes } : {}), ...(c.act === 'open' ? { p: r(c.pull) } : {}), ...(c.act === 'show' ? { s: c.skips ?? 0 } : {}),
-    ...(c.mag?.list.length ? { mg: packFling(c, hardOf(c)) } : {}),
+    ...(c.mag?.list.length ? { mg: packFling(c, hardOf(c)) } : {}), ...packPews(c.pews), ...packField(c.field),
     ...(c.act === 'go' ? { in: c.in ?? 0, of: c.of ?? 0 } : {}),
   };
 }
 
 // --- The bots ------------------------------------------------------------------------------
+// Something coming along the floor at p, right now? Then jump. (They see most of them)
+export function jumps(w, p) {
+  const c = w.dir.c;
+  if (!c?.pews || p.inside || p.c.down || (c.order.n * 5 + p.id.charCodeAt(p.id.length - 1) * 7) % 10 < 2) return false;
+  const s = Math.min(legsIn(c.pews, p.m)?.s ?? 9, ringIn(c.field, p.m)?.s ?? 9);
+  return s > 0.03 && s < 0.2;
+}
+// Somewhere else to be: out from under a pew that's coming down, or wherever there's a gap in the lines
+function mind(c, p) {
+  const { x, z } = p.m;
+  if (c.pews.t < LAID) for (let k = 0; k < PEWS; k++) {
+    const left = landsAt(k) - c.pews.t;
+    if (left < 0 || left > 1.3) continue;
+    const [px, pz, turn] = planOf(c.pews.lay)[k];
+    const [hx, hz] = turn % 2 ? [0.4, 2.2] : [2.2, 0.4];
+    if (Math.abs(x - px) > hx + AIR.r + 0.35 || Math.abs(z - pz) > hz + AIR.r + 0.35) continue;
+    return hx < hz ? [px + (x < px ? -1 : 1) * 1.5, UP, z] : [x, UP, pz + (z < pz ? -1 : 1) * 1.5];
+  }
+  const o = wallIn(c.field, p.m);
+  return o && !o.in && o.s < 3.6 && (c.order.n * 3 + p.id.charCodeAt(p.id.length - 1) * 7) % 10 > 1 ? [o.x, UP, z] : null;
+}
 const nearest = (list, x, z) => list.reduce((a, p) => (!a || Math.hypot(p.m.x - x, p.m.z - z) < Math.hypot(a.m.x - x, a.m.z - z) ? p : a), null);
 export function brideJob(w, p) {
   const c = w.dir.c;
@@ -676,7 +731,7 @@ export function brideJob(w, p) {
     return { at: foe ? foe.slice(0, 3) : p.inside ? [BELLY.x, UP, BELLY.z] : wait, job: 'fight' };
   };
   if (p.inside) return c.exit ? { at: [BELLY.out[0], UP, BELLY.out[1]], job: 'go' } : fight();
-  const away = dodge(c, p);
+  const away = dodge(c, p) ?? mind(c, p);
   if (away) return { at: away, job: c.by === p.id && c.act === 'held' ? 'carry' : 'flee' };
   const ups = all.filter((o) => up(o) && !o.inside);
   const holder = c.by ? w.players.get(c.by) : null;
@@ -698,9 +753,12 @@ export function brideJob(w, p) {
     const k = bots.indexOf(p);
     const mine = bots.find((o) => !o.eaten) === p && !fresh(all).some((o) => !o.bot);
     const s = p.m.x < GLASS ? 0 : 1;
-    const row = K.rows.reduce((a, z) => (Math.abs(z - p.m.z) < Math.abs(a - p.m.z) ? z : a), K.rows[0]);
-    const at = [Math.max(Math.min(...K.outer.map((u) => inFrom(s, u))) + 0.4, Math.min(Math.max(...K.outer.map((u) => inFrom(s, u))) - 0.4, p.m.x)), UP, row + (p.m.z > row ? 0.8 : -0.8)];
-    return { at: p.grip ? [p.m.x, p.m.y, p.m.z] : at, job: mine && c.act === 'vortex' && c.t > c.blow + 1 + (k % 2) * 0.4 ? 'let' : 'hold' };
+    const post = K.posts.reduce((a, z) => (Math.abs(z - p.m.z) < Math.abs(a - p.m.z) ? z : a), K.posts[0]);
+    const spots = [];
+    for (const o of bots.slice(0, k + 1)) spots.push(grip(o.m, spots));
+    const [x, z] = spots[k] ?? [inFrom(s, 1), post]; // (a post, while they're all up in the air)
+    const at = [x, UP, z];
+    return { at: p.grip || holdBy(p.m) ? [p.m.x, p.m.y, p.m.z] : at, job: mine && c.act === 'vortex' && c.t > c.blow + 1 + (k % 2) * 0.4 ? 'let' : 'hold' };
   }
   const clean = ups.filter((o) => !o.mut);
   if (c.act === 'ready') {

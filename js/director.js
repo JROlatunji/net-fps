@@ -299,6 +299,7 @@ const STILL = {
   massRally: phased(MASS.BRAWL), massEyes: phased(MASS.BRAWL), massTrick: phased(MASS.BRAWL),
   massHungry: phased(MASS.HUNGRY), massLow: () => true, massAlone: () => true,
   fling2: throwing, fling3: throwing, fling4: throwing,
+  made1b: () => true, out2: (w) => Boolean(w.dir.c?.exit), plan2: (w) => w.dir.c?.pews?.t < 6, // (they come after a long one: 4 s, and nobody ever heard them)
   massDown: (w) => ![...w.players.values()].some((p) => p.sauce && !p.c.down),
 };
 // a line once a game: story, and anything a retry doesn't need again

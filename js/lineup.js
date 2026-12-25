@@ -21,6 +21,7 @@ const kits = {
   ring: ['Gleaming sword', 'Slash nearby enemies.', 'Ring of Invisibility', 'Hides you for a few seconds. You can still revive people and push the cart.'],
   bartender: ['Wine smash', 'Bash enemies. Elite kills can drop health.', 'Skull the Bottle', 'Heals you. The drunker you get, the faster you swing and the worse you see.'],
   ex: ['Broken nails', 'Claw faster as you lose health.', 'Sonic Scream', 'Stun and hurt everything in a wide cone ahead.'],
+  mother: ['Handbag', 'Swing a heavy bag at nearby enemies.', 'Losing Her Temper', 'Nothing can hurt you for a few seconds. You hit harder, and everything near you is slowed, stunned and hurt.'],
 };
 
 // Decorative lights behind the live rig, drawn once for all seven guests.
@@ -218,7 +219,8 @@ export class Lineup {
     const age = second ? this.t - ATTACKS.light.time : this.t;
     this.game.poseAvatar(this.avatar, null, {
       act: second && age < ATTACKS.light.time ? LIGHT : act,
-      actT: age * 1000, claw: second ? 2 : 1, hp: 150, ch: 0
+      actT: age * 1000, claw: second ? 2 : 1, hp: 150, ch: 0,
+      rage: this.id === 'mother' && this.action === 1 && this.t > ATTACKS.pop.at ? Math.max(0, 1.68 - this.t) * 1.8 : 0
     }, dt);
     const r = this.game.renderer,
       box = this.spin.getBoundingClientRect(),

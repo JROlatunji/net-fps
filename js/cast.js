@@ -38,6 +38,7 @@ export const CAST_FILES = {
   photo: 'Photographer',
   caterer: 'Caterer',
   dj: 'WeddingDJ',
+  mother: 'MotherOfTheGroom',
   frank: 'Frank',
   bruiser: 'Bruiser',
   corndog: 'Shieldbearer',
@@ -50,7 +51,7 @@ export const CAST_FILES = {
   bomber: 'SauerkrautBomber',
   // the Groom's own first-person arm, bottle (Last-Call-First-Person.zip)
   firstperson: 'FirstPerson',
-  exHands: 'ExHands', maidHands: 'MaidHands', crasherHands: 'CrasherHands', ringHands: 'RingHands', flowerHands: 'FlowerHands', bartenderHands: 'BartenderHands', managerHands: 'FatherHands', photoHands: 'PhotoHands', catererHands: 'CatererHands',
+  exHands: 'ExHands', maidHands: 'MaidHands', crasherHands: 'CrasherHands', ringHands: 'RingHands', flowerHands: 'FlowerHands', bartenderHands: 'BartenderHands', managerHands: 'FatherHands', photoHands: 'PhotoHands', catererHands: 'CatererHands', motherHands: 'MotherHands',
   // the regular cart guy and his hotdog cart (The-Walk-Up.zip)
   cartguy: 'CartGuy',
   hotdogcart: 'HotdogCart',
@@ -68,7 +69,7 @@ export const CAST_FILES = {
 };
 
 // The playable characters' ids (as ui.js, net.js and p2p.js know them)
-export const PLAYER_IDS = ['maid', 'flower', 'ring', 'bartender', 'ex', 'groom', 'manager', 'crasher', 'bestman', 'photo', 'caterer', 'dj'];
+export const PLAYER_IDS = ['maid', 'flower', 'ring', 'bartender', 'ex', 'groom', 'manager', 'crasher', 'bestman', 'photo', 'caterer', 'dj', 'mother'];
 
 
 const node = (name) => THREE.PropertyBinding.sanitizeNodeName(name);
@@ -79,7 +80,7 @@ const assets = new Map();
 export async function loadCast(base = 'models/roster/') {
   const loader = new GLTFLoader();
   const ids = Object.keys(CAST_FILES);
-  const results = await Promise.allSettled(ids.map((id) => loader.loadAsync(`${base}${CAST_FILES[id]}.glb${['groom', 'bestman', 'firstperson'].includes(id) ? '?v=bottles1' : id === 'maidHands' ? '?v=rose2' : ['maid','flower','ex'].includes(id) ? '?v=women2' : id === 'ring' ? '?v=pendant1' : ''}`)));
+  const results = await Promise.allSettled(ids.map((id) => loader.loadAsync(`${base}${CAST_FILES[id]}.glb${['groom', 'bestman', 'firstperson'].includes(id) ? '?v=bottles1' : id === 'exHands' ? '?v=claws1' : id === 'maidHands' ? '?v=rose2' : ['maid','flower','ex'].includes(id) ? '?v=women7' : id === 'ring' ? '?v=pendant1' : ''}`)));
   results.forEach((r, n) => {
     if (r.status === 'fulfilled') assets.set(ids[n], prepare(ids[n], r.value));
     else console.warn(`cast: ${ids[n]} not loaded`, r.reason);

@@ -23,7 +23,7 @@ import { inBelly, sideOf } from './level2.js';
 import { wardGoal } from './ward.js';
 import { chemInput, chemJob } from './chem.js';
 import { foes } from './crew.js';
-import { brideJob } from './bride.js';
+import { brideJob, jumps } from './bride.js';
 import { DRUNK, BOSS, CLIMBING, FRANKEN, MASS, CLUNG, PACKED, POISONED, SHIELD, STAGGERED, WINDING } from './horde.js';
 import { BOTTLES, CORNERS, PICKUPS, cartSteer } from './level1.js';
 import { nextStep } from './nav.js';
@@ -633,7 +633,9 @@ export class BotTeam {
         if (job?.job === 'carry' || job?.job === 'catch') mates = [];
       }
       const input = b.brain.input({ me: view[b.id], c: view[`c:${b.id}`], horde: dogs, d: dd, id: b.id, team: mates, noPush, hunt: d.st === 'ward' || d.st === 'chem' || d.st === 'bride' }, dt);
-      applyInput(world, b.id, parseInput(job ? chemInput(world, p, job, input) : input));
+      const made = job ? chemInput(world, p, job, input) : input;
+      if (d.st === 'bride' && jumps(world, p)) made.jump = true; // (whatever they were in the middle of)
+      applyInput(world, b.id, parseInput(made));
     }
   }
 }

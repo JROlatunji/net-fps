@@ -100,9 +100,9 @@ try {
   const names = Object.values(tv.roster()).map((r) => r.name.toLowerCase());
   assert.equal(new Set(names).size, 16, names.join(', '));
   assert.ok(names.includes('best man') && names.includes('best man 16'), names.join(', '));
-  // (nor a character, while there are any left: all twelve are out, one groom)
+  // (nor a character, while there are any left: all thirteen are out, one groom)
   const chars = Object.values(tv.roster()).map((r) => r.char);
-  assert.equal(new Set(chars).size, 12, chars.join(', '));
+  assert.equal(new Set(chars).size, 13, chars.join(', '));
   assert.equal(chars.filter((c) => c === 'groom').length, 1);
   assert.equal(tv.world.players.get(crowd[1].myId).char, tv.roster()[crowd[1].myId].char);
   // (trouble with the matchmaking server must not close the room, nor must a

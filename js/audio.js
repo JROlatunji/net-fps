@@ -31,9 +31,9 @@ const FAR = ['farSiren', 'farHonk', 'farHonk', 'farDog', 'farGroan', 'farBreak']
 const ARMS = {
   groom: ['swing', 'hitBottle'], bestman: ['swing', 'hitBottle'], crasher: ['swing', 'hitBeer'], bartender: ['swing', 'hitBeer'],
   manager: ['swingHeavy', 'hitShield'], caterer: ['swing', 'hitSauce'], dj: ['swing', 'hitMic'], maid: ['swingFlowers', 'hitBouquet'],
-  flower: ['throw', 'hitDaisy'], ring: ['swingSword', 'hitSword'], ex: ['swingClaw', 'hitClaw'], photo: ['', 'hitLight'],
+  flower: ['throw', 'hitDaisy'], ring: ['swingSword', 'hitSword'], ex: ['swingClaw', 'hitClaw'], photo: ['', 'hitLight'], mother: ['swing', 'hitShield'],
 };
-const HIGH = new Set(['maid', 'flower', 'ex', 'photo']); // (whose voice is the higher one)
+const HIGH = new Set(['maid', 'flower', 'ex', 'photo', 'mother']); // (whose voice is the higher one)
 export const SPECIALS = { manager: 'glare', crasher: 'grenade', photo: 'trap', dj: 'bassDrop', caterer: 'squirt', maid: 'bouquet', flower: 'petals', ring: 'vanish', bartender: 'skull', ex: 'scream' };
 
 // The hotdogs' voices: [an attack coming, dying, wandering about]
@@ -92,6 +92,7 @@ const EVENTS = {
     if (e.kind === SHIELD) s.sfx('shieldBreak', 0.5);
     if (THROATS[e.kind]?.[1]) s.sfx(THROATS[e.kind][1], w.mine ? 0.9 : 1, 0.03);
   },
+  tirade: (s) => s.sfx('swingHeavy', 0.55, 0, 0.8), // (what she's shouting, going round: rage.js)
   windup: (s, e) => s.sfx(THROATS[e.kind]?.[0]),
   hurt(s, e, w) {
     if (w.wet && e.dmg <= 6) s.sfx('burn'); // (stood in acid)
@@ -174,6 +175,23 @@ const EVENTS = {
   flung: (s, e) => (e.soft ? s.sfx('clang', 0.7, 0, 0.8) : (s.sfx('crash', 1.5), s.sfx('clang', 1.4, 0.03, 0.55), s.sfx('boxBreak', 1, 0.06))),
   offfeet: (s) => (s.sfx('throw', 1.6, 0, 0.6), s.sfx('swingHeavy', 1.2, 0.1, 0.7)),
   eaten: (s) => (s.sfx('sdEat', 1.5), s.sfx('gulp', 1.4, 0.2), s.sfx('sdSlurp', 1, 0.1, 0.7)),
+  // the pews (pews.js): all of them up at once, and down one after another; a pew full of them getting up
+  pewsup: (s) => (s.sfx('thunder', 1.3, 0, 1.5), s.sfx('sdRumble', 1.2, 0.05, 1.3), s.sfx('boxBreak', 1.2, 0.1, 0.6), s.sfx('clang', 1, 0.2, 0.7)),
+  pewland: (s) => (s.sfx('boxBreak', 1.1, 0, 0.6), s.sfx('sdLand', 0.7, 0, 1.3)),
+  getup: (s) => (s.sfx('horde', 0.7), s.sfx('sdFlinch', 0.8, 0.1, 1.3), s.sfx('boxBreak', 0.4, 0.45, 1.2)),
+  // what comes along the floor (sweeps.js): lining up, off it goes, and the far wall
+  sweepup: (s) => (s.sfx('ready', 0.9, 0, 0.4), s.sfx('sdRumble', 0.9, 0.1, 1.5), s.sfx('clang', 0.8, 1.1, 0.6)),
+  sweepgo: (s) => (s.sfx('throw', 1.8, 0, 0.4), s.sfx('sdRear', 1, 0, 0.7), s.sfx('boxBreak', 1, 0.1, 0.5)),
+  sweepend: (s) => (s.sfx('crash', 1.1, 0, 0.7), s.sfx('boxBreak', 1.2, 0.04, 0.6)),
+  pipesup: (s) => [0, 0.16, 0.3, 0.42].forEach((t, n) => s.sfx('clang', 1, t, 0.5 + 0.14 * n)) || s.sfx('sour', 0.8, 0.1, 0.8),
+  pipedown: (s) => (s.sfx('clang', 1.6, 0, 0.4), s.sfx('sdLand', 1.2, 0, 0.8), s.sfx('sdRumble', 1.3, 0.1, 1.2)),
+  pipecrash: (s) => (s.sfx('clang', 1.4, 0, 0.55), s.sfx('crash', 0.9, 0.05, 0.8), s.sfx('bell', 0.6, 0.1, 0.5)),
+  // and her field (field.js): the ring going up, and down; the wall going up, and off it goes
+  pulseup: (s) => (s.sfx('ready', 0.9, 0, 0.5), s.sfx('thunder', 0.5, 0.1, 2.2)),
+  pulse: (s, e) => (s.sfx('sdLand', e.n ? 0.9 : 1.6), s.sfx('thunder', 1, 0.02, 1.7), s.sfx('squirt', 0.7, 0.05, 0.4)),
+  wallup: (s) => (s.sfx('thunder', 1, 0, 1.2), s.sfx('ready', 1, 0.1, 0.35), s.sfx('ready', 0.8, 0.7, 0.5)),
+  wallgo: (s) => (s.sfx('thunder', 1.3, 0, 1.9), s.sfx('squirt', 0.9, 0.05, 0.35)),
+  fizzle: (s) => (s.sfx('squirt', 1, 0, 0.5), s.sfx('ready', 0.8, 0.1, 0.3)),
   // (stomach.js: here comes another; there you go; and there you are)
   gullet: (s) => (s.sfx('gulp', 1.5, 0, 0.7), s.sfx('sdSlurp', 0.9, 0.3, 0.6)),
   leaving: (s) => (s.sfx('sdSlurp', 1.5, 0, 0.5), s.sfx('flood', 1, 0.1, 1.2), s.sfx('gulp', 1.2, 0.5, 0.6)),
@@ -239,7 +257,7 @@ const MUSIC_GAIN = 0.3; // the music at 100%, under the sounds (the track is mas
 // The music follows the fighting (Jamal, Dec 20): it starts the first time a
 // hotdog attacks, and fades away once nobody has attacked or been hit for a
 // while, then comes back, from where it left off, when the fighting does
-const ATTACKS = new Set(['windup', 'hurt', 'block', 'grab', 'lasso', 'bridesweep', 'brideslam', 'maglock']); // a hotdog attacking
+const ATTACKS = new Set(['windup', 'hurt', 'block', 'grab', 'lasso', 'bridesweep', 'brideslam', 'maglock', 'pulse', 'sweepgo', 'pipedown', 'wallgo']); // a hotdog attacking
 const FIGHTING = new Set([...ATTACKS, 'hit', 'kill', 'down']); // ...or being hit
 const CALM = 8; // s with no fighting before the music fades
 const FADE_IN = 1;

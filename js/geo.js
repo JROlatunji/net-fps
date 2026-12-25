@@ -1,5 +1,6 @@
 // The level's solid geometry as plain numbers (no three.js), for the shared
 import { SEG } from './labmaze.js';
+import { STAND } from './pewplan.js';
 // sim: axis-aligned boxes in a spatial hash, "pits" (places where the
 // ground is lower than y = 0: the subway, the water),
 // and "gates" (sets of boxes that come and go: the police barriers, the
@@ -26,10 +27,11 @@ export function setGeometry(boxes, pits) {
   cells.clear();
   seen = new Uint32Array(boxes.length);
   boxes.forEach((b, i) => {
-    const x0 = Math.floor(b.min.x / CELL);
-    const x1 = Math.floor(b.max.x / CELL);
-    const z0 = Math.floor(b.min.z / CELL);
-    const z1 = Math.floor(b.max.z / CELL);
+    // (span: anywhere it might ever be, for one that moves about: pewplan.js)
+    const x0 = Math.floor((b.span?.x0 ?? b.min.x) / CELL);
+    const x1 = Math.floor((b.span?.x1 ?? b.max.x) / CELL);
+    const z0 = Math.floor((b.span?.z0 ?? b.min.z) / CELL);
+    const z1 = Math.floor((b.span?.z1 ?? b.max.z) / CELL);
     for (let cx = x0; cx <= x1; cx++) {
       for (let cz = z0; cz <= z1; cz++) {
         const k = key(cx, cz);
@@ -47,8 +49,8 @@ export function setGates(state) {
 }
 export const gateOn = (name) => Boolean(gates[name]);
 
-// (seg: a rack in level 2's maze, there or not: labmaze.js)
-export const live = (b) => (b.seg !== undefined ? SEG.on[b.seg] === 1 : !b.gate || Boolean(gates[b.gate]));
+// (seg: a rack in level 2's maze, there or not: labmaze.js; pew: one of the pews in its church: pewplan.js)
+export const live = (b) => (b.seg !== undefined ? SEG.on[b.seg] === 1 : b.pew !== undefined ? STAND.on[b.pew] === 1 : !b.gate || Boolean(gates[b.gate]));
 
 // Call fn(box) for every solid box whose footprint meets the rectangle
 // (each box once). Return true from fn to stop early. `all`: gated boxes

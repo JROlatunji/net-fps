@@ -220,6 +220,19 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   ring5: ['Grace', 'Grab hold! There’s only one of you left to let go, and you know who you are!', 'determined'],
   ray1: ['Grace', 'Nobody let go! It’s going to fire!', 'panicked'],
   ray2: ['Grace', 'She’s already had them! She won’t eat them twice!', 'panicked'],
+  // the church joins in (pews.js, order.js): they get up; and the first time she tries each new thing, somebody says what to do about it. He's inside her, listening
+  dance1: ['Grace', 'Why are they all getting up?!', 'shocked'],
+  dance2: ['Dr Quench', 'It’s the first dance! They’ve hardly moved all day.', 'ecstatic'],
+  plan1: ['Dr Quench', 'Is that the pews? That seating plan took me weeks!', 'pleading'],
+  plan2: ['Grace', 'Never mind the seating plan! Look up!', 'panicked'],
+  pulse1: ['Grace', 'What’s that coming out of her fist?! Jump over it!', 'panicked'],
+  sweep1: ['Grace', 'There’s people still SAT on those! Jump!', 'shocked'],
+  sweep2: ['Dr Quench', 'Oh, don’t mind them. They’ve got nowhere else to be.', 'dreaming'],
+  pipes1: ['Grace', 'She’s pulling the organ off the wall! Jump the pipes!', 'panicked'],
+  pipes2: ['Dr Quench', 'I did wonder why it had gone quiet.', 'dreaming'],
+  wall1: ['Grace', 'Nobody can jump THAT! There’s a gap in it, so get to the gap!', 'panicked'],
+  wall2: ['Grace', 'Has it gone?', 'relieved'],
+  wall3: ['Jamal', 'No. Field lines always come back.'],
   // she's picking things up and throwing them (fling.js). The first one's always the fridge
   fling1: ['Grace', 'Is that a FRIDGE?!', 'shocked'],
   fling2: ['Dr Quench', 'It was on our wedding list! I got everything on it myself, in the end.', 'lonely'],
@@ -347,6 +360,7 @@ export const START2 = {
   crasher: 'Every hit gets you another beer. With five or more, throw the bottle and it blows up.',
   photo: 'Every hit gets you more film. With three or more, throw the roll at their feet and it traps them.',
   caterer: 'Every hit gets you more mustard. With three or more, squirt the hotdogs up close, and one of them will fight for you!',
+  mother: 'Every hit wears your patience thinner. With five or more, let it all out, and nothing can hurt you till you’ve calmed down.',
   dj: 'Every hit turns up the bass. With five or more, drop it, and it knocks back everything around you.',
 };
 

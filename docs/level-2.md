@@ -324,7 +324,7 @@ Straight on through the airlock's far doors. Dr Quench has turned the lights off
 
 ## 5. The church: the bride
 
-> **The Groom's design, Dec 25** (`js/bride.js`, `js/church.js`, `js/vortex.js`, `js/belly.js`, `js/stomach.js`, `js/gullet.js`, `js/bridecut.js`; `&cp=20`). The cutscene and the church he calls perfect. The first fight he didn't like (“the gameplay is not good”); this is the second one, “Swallowed”, which he picked and built up himself. The numbers are Claude's, and nobody's approved them.
+> **The Groom's design, Dec 25** (`js/bride.js`, `js/church.js`, `js/vortex.js`, `js/belly.js`, `js/stomach.js`, `js/gullet.js`, `js/bridecut.js`, and the ones under “The chapel”; `&cp=20`). The cutscene and the church he calls perfect. The first fight he didn't like (“the gameplay is not good”); this is the second one, “Swallowed”, which he picked and built up himself. The numbers are Claude's, and nobody's approved them.
 
 ### The wedding (the cutscene)
 
@@ -354,7 +354,7 @@ There's **a power cable in her back for each of you**. Every one takes one of th
 | **4. The punch station** | Everybody outside hits the pictures of those three, and it mixes the punch. The wrong three and it blows up |
 | **5. Hang on in there** | (the Groom's, Dec 25) Making the punch doesn't get anybody out. Whoever's inside keeps fighting while the others charge it. More guests keep coming, all of them **down her oesophagus**, which hangs out of the ceiling in front of you: it bulges, and drops them |
 | **6. Charge it** | Pass it round, to anybody. Every new pair of hands charges it, four of them, or everybody outside if there's fewer. **Nobody touches it twice** |
-| **7. The cable** | Charged, it goes in her back, and a cable melts |
+| **7. The cable** | Charged, it goes in her back, a cable melts, and every pew in the place goes up in the air |
 | **8. The way out** | (the Groom's) It going off in her back blows the other end open: EXIT, VIA THE COLON, next to the desk. **Nobody's thrown out: they have to walk.** They come out behind her. She doesn't start again till they have, and gives them 4 s to find a pew |
 
 - **Once you've been eaten you've got a magnet over your head,** for the rest of the fight. Get caught again and it fires, so hold on.
@@ -369,26 +369,61 @@ There's **a power cable in her back for each of you**. Every one takes one of th
 - **Bots** have a cable and a turn too, but only go in once every real person has. They can't shout, so Grace listens and tells you. On your own, one comes to help.
 - **It gets harder over the whole fight,** however many cables there are: less time to grab hold and less time to choose, more of them at once in the waiting room, worse guests outside.
 
-### What she throws (`js/fling.js`, `js/levitate.js`)
+### The chapel: everything in the room gets up, or gets thrown
 
-**The Groom's, Dec 25:** she levitates things with the magnet and throws them, and you've got to see it coming and dodge. While something's up, purple field lines go all round it, and back to the ring on her hand. 🔸 The four ways, the things and the numbers are Claude's.
+> **The Groom, Dec 25:** she smashed a way through the middle and then stood in it, and the pews and the guests down the sides did nothing, so it was a big empty room. What he wants you doing in there: **fighting, dodging magnetic fields, dodging levitated objects, and jumping over things swept at you.** 🔸 How is Claude's plan, and so are the numbers. Nobody real has played it.
 
-Whenever she isn't using the magnet on you, and there's nobody close enough to hit, up goes something heavy: a fridge off the wedding list, a washing machine, an urn, a helium dewar, some of the organ. **It follows one of you about. Then its lines go white and it stops following:** that's where it's going, and there's a ring on the floor there. If it's you, the edge of your screen goes purple, then white, with an arrow to it if it's behind you.
+![The chapel](images/level-2/5-the-chapel.png)
 
-| | | From |
-|---|---|---|
-| **Throw** | Straight at where you were. From the third stage, at where you'd have got to, so change direction | The start |
-| **Drop** | It hangs over your head, and she lets go of it | The second stage |
-| **Pew** | A whole pew, sideways, all the way down the church. Get out of its lane | The third |
-| **Comes back** | A throw, but it's still got its lines on. A second on the floor, then it goes home to the ring, through whoever's in between | The last |
+(Drawn from the game's own numbers: `node scripts/plan-chapel.mjs` if they change.)
 
-- **She stands still while she's got something up,** so that's the time to get round behind her with the punch.
-- **It hits her guests too.** Stand in front of them, and move.
-- **Melt a cable, and she drops the lot.** She never has anything up during the vortex.
-- **The first one's always the fridge,** one of them, and it waits till everybody's been told what to do about it.
-- **Bots** dodge most of them, and not straight away.
+**1. It's never the same room twice** (`js/pewplan.js`, `js/pews.js`). There are twenty pews, and they're hers. Every cable you melt, the magnet kicks: all twenty go up in the air, guests and all, and come down in a new seating plan. There are four, round and round, and its name comes up as they land: The aisle, Round tables, Top table, Musical chairs. A red mark on the floor fills up where each is about to land.
 
-> **Grace:** “Is that a FRIDGE?!” · **Dr Quench:** “It was on our wedding list! I got everything on it myself, in the end.” · **Grace:** “Well, she’s about to throw it! When those lines go white, get out of the way!” The first that comes back: “She’s not letting go of that one! It’ll come straight back, so don’t stand in between!”
+- You can hold on to any of them in the vortex, jump up on one, or jump over it. Up on a pew, a ring of field goes by underneath you. A sweep doesn't.
+- **Top table** is the lab's benches over again: long rows across the room, so throw the punch over them.
+
+**2. The congregation gets up** (`js/pews.js`). The guests in the pews are who you fight. A pew at a time, whoever's nearest one of you turns round, gets up and comes for you, and the pews fill up again with every new plan. **Hit one that's sat down, and it's up there and then, and so's everybody next to it.** Nobody left sat down? They come in through the roof. With only one or two of you out there, not so many go for you at once.
+
+**3. She throws the church at you** (`js/order.js` picks what's next; `js/sweeps.js`, `js/field.js` and `js/fling.js` are what they do). Whenever she isn't using the magnet on you, and there's nobody close enough to hit:
+
+| | | You | From |
+|---|---|---|---|
+| **Rings** | Her fist comes down, ring and all, and the field goes out along the floor. One; later three, one after another | Jump | The first cable |
+| **Things** | A fridge off the wedding list, a washing machine, a helium dewar. Purple lines all round it, and it follows one of you. **The lines go white and it stops following:** that's where it's going. Later on it's where you'd have got to, so change direction | Move | The first |
+| **Over your head** | The same, but it hangs there and she lets go | Move | The second stage |
+| **The pews** | The five down one side line up along the wall, tip over on their backs, guests and all, and go straight across to the other. Later on they come back | Jump | The second |
+| **The wall** | Field lines from one side of the church to the other, much too high to jump, going down it. There are two gaps, lit up green on the floor. At the end it comes back with the gaps somewhere else, because field lines do | Find a gap | The third |
+| **The organ** | Its pipes, off the wall behind her and rolling down to the doors, in one row, or two, or three | Jump | The third |
+| **Comes back** | A thing that's still got its lines on. A second on the floor, then home to the ring, through whoever's in between | Get out from between | The last |
+
+- **Never two things to jump at once:** they'd get to you half a jump apart.
+- **One new thing at a time,** and the first time, it waits where you can see it till Grace has said what to do.
+- **It all comes from the ring on her hand,** and she stands still while she starts it: that's the time to get round behind her with the punch.
+- **You can jump with the punch in your hands** in here. (Not in the lab.)
+- **Coming from behind you?** The edge of your screen goes purple with an arrow to it, then white and what to do. If you're looking right at it, you're on your own, unless it's after you in particular.
+- **Pews hop over whatever's coming** just before it gets to you, so you can see when.
+- **The pews and the pipes have her guests' legs too.** Stand in front of them, and jump.
+- **Melt a cable and it all stops.** She never does any of it during the vortex.
+- **It's fair, and there's a test that says so** (`scripts/test-chapel.mjs`): stood still, every one of them gets you; and from anywhere in the room, in any seating plan, jumping when it's nearly there or running for the gap half a second after you see it gets you out of it every time.
+- **Bots** jump and dodge most of it, and not all.
+
+What gets said, the first time each comes up:
+
+> **They get up.** **Grace:** “Why are they all getting up?!” · **Dr Quench:** “It’s the first dance! They’ve hardly moved all day.”
+>
+> **Rings.** **Grace:** “What’s that coming out of her fist?! Jump over it!”
+>
+> **The fridge.** **Grace:** “Is that a FRIDGE?!” · **Dr Quench:** “It was on our wedding list! I got everything on it myself, in the end.” · **Grace:** “Well, she’s about to throw it! When those lines go white, get out of the way!”
+>
+> **The pews.** **Grace:** “There’s people still SAT on those! Jump!” · **Dr Quench:** “Oh, don’t mind them. They’ve got nowhere else to be.”
+>
+> **The second new seating plan.** **Dr Quench:** “Is that the pews? That seating plan took me weeks!” · **Grace:** “Never mind the seating plan! Look up!”
+>
+> **The wall.** **Grace:** “Nobody can jump THAT! There’s a gap in it, so get to the gap!” And the first that comes back: “Has it gone?” · **Jamal:** “No. Field lines always come back.”
+>
+> **The organ.** **Grace:** “She’s pulling the organ off the wall! Jump the pipes!” · **Dr Quench:** “I did wonder why it had gone quiet.”
+>
+> **One that comes back.** **Grace:** “She’s not letting go of that one! It’ll come straight back, so don’t stand in between!”
 
 ### Her chest
 
