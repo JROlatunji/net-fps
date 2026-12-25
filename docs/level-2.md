@@ -484,7 +484,7 @@ What gets said, the first time each comes up:
 
 (The Groom, Dec 25: no more power supply in her chest. You just pick up the magnet.) The last cable's off, so there's nothing keeping the magnet going. A scene, about 20 seconds (`END` in `js/bridecut.js`, `js/herend.js`):
 
-1. **It quenches.** Its lines come and go, she looks at her hand, and you're told to get back **before it blows** (his): **Grace:** “What’s happening to the magnet?!” · **Jamal:** “It’s quenching. Everybody get back!” All the helium in it boils off in a cloud, and it comes off her finger and rolls away. **Grace:** “Is THAT where he gets his name?!”
+1. **It quenches.** Its lines come and go, she looks at her hand, and you're told to get back **before it blows** (his): **Grace:** “What’s happening to the magnet?!” · **Jamal:** “It’s quenching. Everybody get back!” All the helium in it boils off in a cloud, and it comes off her finger and rolls away. (Nobody mentions where Dr Quench gets his name: his, Dec 25.)
 2. **She brings Dr Quench back up.** She only gets as far as the altar. He's not hurt, he's no idea, and it's all gone wonderfully: “You’re all still here! Nobody ever stays for the speeches!”
 3. **She goes down on top of him,** and through the wall. “Darling? You’re leaning.”
 4. **He's under her from then on,** head and arms sticking out at the side you go past: “You go on ahead! I’ll stop here. She’s never hugged me before.” It's from under there he rings you on the way up.

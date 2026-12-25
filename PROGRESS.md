@@ -309,3 +309,4 @@ errors, real frame rate.
 - Dec 25: **eaten twice? You see it in third person** (his): in you go, she blasts everybody, and it's back to the checkpoint. `TWICE` in `js/bridecut.js`, `filmBride` in `js/game.js`.
 - Dec 25: **the power supply in the bride's chest is gone** (his): the last cable off, and the magnet quenches (with a warning first), she coughs Dr Quench up and falls on him, and you just pick the magnet up. `js/herend.js`, `END` in `js/bridecut.js`. The 10 kA ones she throws stay.
 - Dec 26: **no bride's side and groom's side in the bar** (his): anybody who hasn't had the concoction can have it; once you have, you're green and can't touch it, as before. Lines, hints and what's over people's heads to match (`chem7`, `chem8`, `floor1`, `boomTwice`, `boomLeft`, `tab2` reworded, `boomSide` gone). One row fewer shut on the last run for six to eleven of you. Balance Claude's, NOT approved.
+- Dec 25: nobody says where Dr Quench gets his name any more (his).

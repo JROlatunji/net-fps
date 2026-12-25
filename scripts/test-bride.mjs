@@ -338,7 +338,7 @@ if (!only || only === 'rules') {
     w.dir.c.done = w.dir.t;
     assert(ticks(w, 40, () => (ps.forEach((p, n) => (put(p, GLASS + n * 0.4 - 0.6, CHEM.z0 - 3.5), (p.c.hp = p.c.maxHp))), w.dir.stage === 'bride')) && w.checkpoint === BRIDE_CP, 'on into the church');
   }
-  for (const id of ['late1', 'made1b', 'ring1', 'ring2', 'ring3', 'ring4', 'ring5', 'ring6', 'ray1', 'ray2', 'belly1', 'belly6', 'shout1', 'shout2', 'bad1', 'again2', 'died1', 'died2', 'out1', 'out2', 'out3', 'made1', 'made2', 'made3', 'hot1', 'weak1', 'far2', 'cut1', 'cut2', 'cut3', 'hug1', 'hug2', 'hug3', 'gone1', 'gone3', 'loot1', 'go1', 'go2', 'fly1', 'fly2', 'fly3', 'mag10', 'sees7', 'sees56']) assert(LINES[id], id);
+  for (const id of ['late1', 'made1b', 'ring1', 'ring2', 'ring3', 'ring4', 'ring5', 'ring6', 'ray1', 'ray2', 'belly1', 'belly6', 'shout1', 'shout2', 'bad1', 'again2', 'died1', 'died2', 'out1', 'out2', 'out3', 'made1', 'made2', 'made3', 'hot1', 'weak1', 'far2', 'cut1', 'cut2', 'cut3', 'hug1', 'hug2', 'hug3', 'gone1', 'loot1', 'go1', 'go2', 'fly1', 'fly2', 'fly3', 'mag10', 'sees7', 'sees56']) assert(LINES[id], id);
   assert(!Object.values(LINES).some(([, t]) => /power supply/.test(t)), 'the magnet’s all you’re after');
   console.log('ok  rules');
 }

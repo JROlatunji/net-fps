@@ -40,7 +40,7 @@ export const passes = (z) => SHOW.run + (SHOW.grab - SHOW.run) * clamp((z + 1.4 
 // her; and down she goes, on to him, and through the wall
 export const END = { field: 3.3, ring: 4.6, down: 5.4, turn: 6.8, walk: 7.2, there: 9.4, out: 10.5, him: 11.3, up: 12.4, look: 15.2, fall: 15.5, crush: 16.7, wall: 16.75, end: 19.9 };
 // [when, which line]
-export const END_SAYS = [[0.3, 'gone1'], [1.9, 'gone2'], [5.8, 'gone3'], [11.8, 'hug1'], [15.1, 'hug2']];
+export const END_SAYS = [[0.3, 'gone1'], [1.9, 'gone2'], [11.8, 'hug1'], [15.1, 'hug2']];
 // The launch: the bay shuts, they light it, up, through the cloud, and out
 export const LAUNCH = { shut: 0.6, light: 2.6, up: 4.2, cloud: 9.6, space: 11.2, cake: 15.5, end: 22 };
 export const LAUNCH_SAYS = [[3, 'fly1'], [11.8, 'fly2'], [16.4, 'fly3']];

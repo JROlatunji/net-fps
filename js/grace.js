@@ -267,7 +267,6 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   cut3: ['Dr Quench', 'She’s gone ever so quiet. Is it time for my speech?', 'dreaming'],
   gone1: ['Grace', 'What’s happening to the magnet?!', 'shocked'],
   gone2: ['Jamal', 'It’s quenching. Everybody get back!'],
-  gone3: ['Grace', 'Is THAT where he gets his name?!', 'shocked'],
   // she brings him back up. He's no idea he's been anywhere, and it's gone ever so well; and then she's on top of him, and that's the best bit
   hug1: ['Dr Quench', 'You’re all still here! Nobody ever stays for the speeches!', 'ecstatic'],
   hug2: ['Dr Quench', 'Darling? You’re leaning.', 'pleading'],
