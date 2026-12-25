@@ -1226,7 +1226,7 @@
   ""
  ],
  "tab1": [
-  "Is it because there’s nowhere to sit? I’ll pull some more tables out!",
+  "Nobody ever stays for dinner! Quick, lay the tables!",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
@@ -1238,7 +1238,7 @@
   ""
  ],
  "tab3": [
-  "There, that’s every table we’ve got! I knew we’d need them all.",
+  "People always slip out before the speeches. Close all the gaps this time!",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
@@ -1266,6 +1266,37 @@
   "af_heart",
   1.12,
   ""
+ ],
+ "tab1b": [
+  "Why have your waiters got saws?!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "tab1c": [
+  "They’re surgeons! Nobody’s ever sent anything back!",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "tab5": [
+  "You can still get out round the ends! Pull the leaves out, quick!",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "tab6": [
+  "They’re not going back up! Take them apart, then get to the taps!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "gas1": [
+  "He was full of RATS?! Stay out of that gas!",
+  "af_heart",
+  1.12,
+  "",
+  "said right"
  ],
  "has3": [
   "They say it’s top hats and veils on the other side!",

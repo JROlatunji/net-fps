@@ -6,7 +6,7 @@ import { CHEM } from './level2.js';
 // can pour it; who: the name of whoever's got it, and under: they're under the rats. No c: it's the TV, for everybody
 export function barLine(m, c, { at, mine, bars, who, under }) {
   const other = ['bride', 'groom'][1 - (c?.sd ?? 0)];
-  const shut = Boolean(m.tb);
+  const shut = Boolean(m.tb & 15); // (the rest of it's the tables themselves: tables.js packTables)
   if (mine) return c.un ? 'Somebody has to get them off you' : bars ? 'Melt the bars' : shut ? `Throw it over to a ${other}` : `Throw it to a ${other}`;
   if (under) return `Get the rats off ${who}`;
   if (m.a === 0) return `Everybody pull a tap • ${m.sw.reduce((a, b) => a + b, 0)} of ${m.sw.length}`;

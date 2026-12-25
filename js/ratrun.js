@@ -36,7 +36,7 @@ const GRAVITY = 22; // (horde.js)
 // How far off somebody is, to a rat that's after the drink: whoever's got it is never far; and while it's on the stand, whoever isn't by it is
 export const drawn = (ctx, p, d) => (p.id === ctx.carrier ? Math.min(d, ctx.scent) : ctx.bait && d > ctx.scent && Math.hypot(p.x - CHEM.stand.x, p.z - CHEM.stand.z) > ctx.bait ? d + 40 : d);
 
-const fly = (h, i, x, z, time, up) => {
+export const fly = (h, i, x, z, time, up) => {
   // (and never out through a wall)
   x = Math.min(CHEM.x1 - 0.5, Math.max(CHEM.x0 + 0.5, x));
   z = Math.min(CHEM.z1 - 0.5, Math.max(CHEM.z0 + 0.5, z));
@@ -190,6 +190,20 @@ export function letGo(h, i, p) {
   h.y[i] = Math.max(UP, h.y[i] - 0.4);
   if (p) (h.x[i] = p.x + Math.sin(p.yaw) * 0.8), (h.z[i] = p.z + Math.cos(p.yaw) * 0.8);
   if (h.state[i] === HOLDING) h.state[i] = CHASING;
+}
+// Rats hanging on to anybody who's in front of you, nearest first: what the Photographer or the Florist hits, who'd shoot over somebody on the floor under
+// them (combat.js fireCork). yaw: which way they're looking; reach: m
+export function onMates(h, m, yaw, reach) {
+  const out = [];
+  for (let i = 0; i < h.used; i++) {
+    if (!h.on[i] || h.kind[i] !== RAT || !(h.cling[i] >= ON) || Math.abs(h.y[i] - m.y) > 2) continue;
+    const [dx, dz] = [h.x[i] - m.x, h.z[i] - m.z];
+    const d = Math.hypot(dx, dz);
+    if (d < 0.7 || d > reach) continue; // (nearer than that, they're on you: they'd have to shoot themselves)
+    const along = -Math.sin(yaw) * dx - Math.cos(yaw) * dz;
+    if (along > 0 && Math.sqrt(Math.max(0, d * d - along * along)) < 0.8) out.push([d, i]);
+  }
+  return out.sort((a, b) => a[0] - b[0]);
 }
 // Still hanging on
 export function hang(h, i, ctx) {

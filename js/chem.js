@@ -23,11 +23,11 @@
 import { CHEM, DZ, MEET, UP, WARD, byGlass } from './level2.js';
 import { rayWall, solidAt } from './geo.js';
 import { pathDist } from './nav.js';
-import { BREAKER, DRUNK, WINDING, damageHotdog, removeHotdog, spawnHotdog } from './horde.js';
+import { BREAKER, DRUNK, RAT, WINDING, damageHotdog, removeHotdog, spawnHotdog } from './horde.js';
 import { sides } from './ward.js';
 import { pourOne } from './drunk.js';
 import { SWARM, stepSwarm } from './swarm.js';
-import { weigh } from './ratrun.js';
+import { fly, weigh } from './ratrun.js';
 import { hands, legOf, longest, packTables, setTables, shutFor, shutNow } from './tables.js';
 import { guard, over, patch, relay, rescue, settle, starter, stick } from './crew.js';
 
@@ -119,9 +119,9 @@ function next(w, c, call) {
   wearOff(w, call);
 }
 // Not enough left who could still touch it to get it there? It wears off
-export function wearOff(w, call) {
+export function wearOff(w, call, stuck = false) {
   const all = [...w.players.values()];
-  if (all.some((p) => p.mut) && longest(all) < hands(shutNow(w))) {
+  if (all.some((p) => p.mut) && (stuck || longest(all) < hands(shutNow(w)))) {
     for (const p of all) p.mut = false;
     w.events.push({ k: 'cured' });
     call(w, 'cured1');
@@ -162,6 +162,25 @@ export function breakBurst(w, e) {
   for (let i = 0; i < h.used; i++) if (h.on[i] && h.kind[i] !== BREAKER && Math.hypot(h.x[i] - e.x, h.z[i] - e.z) < B.r) damageHotdog(h, i, 400, e.x, e.z, 1, 6, w.events, e.by, 'boom', w.time);
   const by = e.by && w.players.get(e.by);
   if (by) by.c.kills++, w.kills++;
+  if (w.dir.stage === 'chem' && !w.dir.c.done) spill(w, e);
+}
+// (the Groom, Dec 26: they need to burst swarms of rats, and a noxious cloud of gas you've got to keep out of)
+function spill(w, e) {
+  const B = CHEM.burst;
+  const h = w.horde;
+  const n = Math.round(B.rats(w.players.size) * Math.max(0.5, 1 - 0.15 * (w.dir.c.lost ?? 0)));
+  for (let k = 0; k < n && h.alive < CHEM.horde; k++) {
+    const i = spawnHotdog(h, RAT, { kind: 'walk', x: e.x, y: UP, z: e.z, spread: 0 }, true, w.rand);
+    if (i < 0) break;
+    const a = (k / n) * Math.PI * 2 + w.rand() * 0.5;
+    const r = B.out * (0.6 + 0.7 * w.rand());
+    h.hp[i] = SWARM.hp;
+    h.y[i] = UP + 0.5;
+    fly(h, i, e.x + Math.cos(a) * r, e.z + Math.sin(a) * r, 0.55, 5 + 2 * w.rand());
+  }
+  w.hazards.push({ k: 'gas', x: e.x, y: UP, z: e.z, r: B.gas.r, t: B.gas.t, life: B.gas.t, dps: B.gas.dps, wait: B.gas.wait });
+  w.events.push({ k: 'spill', x: e.x, y: UP + 1, z: e.z, n });
+  if (!w.dir.told.has('gas1')) w.dir.told.add('gas1'), w.dir.lines.push({ id: 'gas1', at: w.time, stage: w.dir.stage });
 }
 
 // What everybody's just pressed (tap), and what they're holding (press)
@@ -188,6 +207,8 @@ export function stepChem(w, d, dt, { tell, call, talking }) {
     if (p.m.z > WARD.z0 + DZ - 0.4) Object.assign(p.m, { x: byGlass(p.side, 1 + (n % 4) * 0.9), y: UP, z: MEET.z0 + DZ + 2 + (n % 3), vx: 0, vy: 0, vz: 0 });
   });
   setTables(w);
+  // (it's been stood there a while: whoever's still clean can't make it work from where they are)
+  if (c.act === 'ready' && c.t > CHEM.fresh) wearOff(w, call, true);
   w.gates.chemIn = 0;
   w.gates.lockB = 1;
   w.gates.between = 0;
@@ -258,10 +279,10 @@ export function stepChem(w, d, dt, { tell, call, talking }) {
       // (him, and then her)
       call(w, 'pour' + Math.min(3, c.poured));
       // (never mind whatever else anybody was going to say about the last one)
-      d.lines = d.lines.filter((l) => !/^(hang|break|rat|mut|boom|far|cured)/.test(l.id));
+      d.lines = d.lines.filter((l) => !/^(hang|break|rat|mut|boom|far|cured|tab|gas)/.test(l.id));
       // (and he pulls the tables out: tables.js)
-      const more = shutFor(c.poured, all.length).length > shutFor(c.poured - 1, all.length).length;
-      const say = more ? (c.poured < 3 ? ['tab1', 'tab2'] : ['tab3', 'tab4']) : [];
+      const more = c.poured < 2 || shutFor(c.poured, all.length).length > shutFor(c.poured - 1, all.length).length;
+      const say = more ? [[], ['tab1', 'tab1b', 'tab1c', 'tab6'], ['tab5', 'tab2'], ['tab3', 'tab4']][c.poured] : [];
       for (const id of say.length && !d.told.has(say[0]) ? say : c.poured > 1 ? [c.poured < 3 ? 'pour2b' : 'pour3b'] : []) d.told.add(id), d.lines.push({ id, at: w.time, stage: d.stage });
       return next(w, c, (o, id) => d.lines.push({ id, at: w.time, stage: d.stage }));
   } });
@@ -274,6 +295,7 @@ function round(w) {
   for (let i = 0; i < h.used; i++) if (h.on[i]) h.kind[i] === BREAKER ? removeHotdog(h, i) : damageHotdog(h, i, 1e6, h.x[i], h.z[i] + 1, 0, 0, w.events, null, 'door', w.time);
   w.dir.c.pack = null;
   w.dir.c.next = SWARM.taps;
+  w.hazards = w.hazards.filter((z) => z.k !== 'gas');
   for (const p of w.players.values()) {
     const was = p.c.hp;
     if (p.c.down) Object.assign(p.c, { down: 0, hp: 0, held: null, kd: 0 }), (p.revive = 0);

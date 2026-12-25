@@ -16,6 +16,7 @@ import { DRUNK, profiles, PLAYTEST, guestRole, roles, champagne, charge, throws,
 import { BOSS, FRANKEN, HOLDING, STAGGERED, damageHotdog, inCone, rayHotdog, turnHotdog } from './horde.js';
 import { groundUnder, rayWall, solidAt } from './geo.js';
 import { FRANKEN_MOVES } from './specials.js';
+import { onMates } from './ratrun.js';
 import { ALT_CORK, TEST, fireAlt, packBouquet, stepAlt } from './loadout.js';
 
 export const KIT = {
@@ -418,6 +419,9 @@ function fireCork(world, p, input, camera=false) {
   const wall = rayWall(m.x, m.y + eye, m.z, dx, dy, dz, a.range);
   let hit = rayHotdog(world.horde, m.x, m.y + eye, m.z, dx, dy, dz, wall);
   if (hit && hit.dist > wall) hit = null;
+  // (somebody in front of them's got rats on: those, whether or not they've aimed low enough. Two for a big one)
+  const mates = camera && !hit ? onMates(world.horde, m, input.yaw, Math.min(wall, 9)).slice(0, heavy ? 2 : 1) : [];
+  if (mates.length) hit = { i: mates[0][1], dist: mates[0][0] };
   const dist = hit ? hit.dist : wall;
   if(camera){
     chargeHits(world,p,heavy?'heavy':'light',hit?1:0);
@@ -425,6 +429,7 @@ function fireCork(world, p, input, camera=false) {
   }else world.events.push({ k: 'cork', p: p.id, hit: Boolean(hit), x: m.x + dx * dist, y: m.y + eye + dy * dist, z: m.z + dz * dist });
   const dmg = a.dmg;
   if (hit) deal(world, p, hit.i, dmg, a.stagger, a.knock, camera ? 'camera' : 'cork');
+  if (mates[1]) deal(world, p, mates[1][1], dmg, a.stagger, a.knock, 'camera');
 }
 
 // Returns true if the hit deals damage. (Players can't block, so every hit

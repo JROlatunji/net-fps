@@ -11,6 +11,7 @@ import { switches } from './chem.js';
 import { layTheBar } from './weddingbar.js';
 import { Melt } from './melt.js';
 import { Leaves } from './leaves.js';
+import { Gas } from './gas.js';
 
 let seed = 5;
 const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -30,7 +31,8 @@ export class ChemLab {
     this.goo = new Goo(1.05);
     this.fx.add(this.goo.root);
     this.buildSwitches();
-    this.leaves = new Leaves(this.root, this.paint);
+    this.leaves = new Leaves(this.root, this.paint, this.game, this.parts.map((o) => o?.g));
+    this.gas = new Gas(this.fx, lab.puff, this.game);
     const puff = new THREE.MeshBasicMaterial({ map: lab.puff, color: 0x9dff6a, transparent: true, opacity: 0.4, depthWrite: false });
     this.smoke = Array.from({ length: 14 }, () => {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), puff);
@@ -70,6 +72,7 @@ export class ChemLab {
     for (const [n0, [x0, x1, z]] of K.benches.entries()) {
       const d = K.bench.deep / 2;
       if (!n0) continue; // (the bar: weddingbar.js)
+      const b = this.part(n0).b; // (each by itself: they come and go, tables.js)
       b.box(x0, x1, UP + 0.9, UP + 0.98, z - d, z + d, '#cfc6b6').box(x0 + 0.05, x1 - 0.05, UP + 0.12, UP + 0.9, z - d + 0.08, z + d - 0.08, '#6d5a45');
       for (let x = x0 + 0.3; x < x1 - 0.6; x += 0.9) for (const s of [-1, 1]) {
         const f = z + s * (d - 0.075);
@@ -107,7 +110,8 @@ export class ChemLab {
     b.box(K.door - 1.72, K.door + 1.72, UP + 3.1, UP + 3.3, K.z0 - 0.45, K.z0 + 0.08, '#7a4a2a');
     const lit = new Bits();
     const flat = new Bits();
-    layTheBar({ b, lit, flat, root: this.root });
+    layTheBar({ b, lit, flat, root: this.root, part: (n) => this.part(n) });
+    for (const o of this.parts) if (o) o.g.add(o.b.mesh(this.paint), o.lit.mesh(new THREE.MeshBasicMaterial({ vertexColors: true }))), (o.b = o.lit = null);
     this.inParts(b);
     // (drawn as if nearer than the floor, or it comes through: as the office's runner)
     this.root.add(flat.mesh(this.game.lambert({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })));
@@ -118,6 +122,13 @@ export class ChemLab {
     this.door.add(new THREE.Mesh(worldBox({ x: K.door - 1.6, y: UP, z: K.z0 - 0.3 }, { x: K.door + 1.6, y: UP + 3.1, z: K.z0 - 0.1 }, 1.3), this.lab.mat('steel')));
     this.bars = new Melt(this);
     this.root.add(this.door);
+  }
+
+  // One of the tables, on its own
+  part(n) {
+    this.parts ??= [];
+    if (!this.parts[n]) this.root.add((this.parts[n] = { g: new THREE.Group(), b: new Bits(), lit: new Bits() }).g);
+    return this.parts[n];
   }
 
   // In lengths of the room, so what's behind you or lost in the murk isn't drawn
@@ -212,6 +223,7 @@ export class ChemLab {
     if (!this.fx.visible) return;
     if (this.root.visible) this.updateSwitches(cm, time, dt);
     this.leaves.update(cm?.tb ?? 0, dt);
+    this.gas.update(this.game.director?.hz ?? [], dt, time, eye);
     this.bars.update(cm, time, dt, eye);
     // and then it goes up
     const k = cm?.o ? Math.min(1, (this.gone === undefined ? 9 : Math.max(0, time - this.gone - CHEM.melt)) / 0.9) : 0;
