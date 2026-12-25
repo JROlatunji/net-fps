@@ -25,7 +25,7 @@ What the guides agree on, and what we do with it. (Where they came from, and wha
 | **You drop through a hole and you're on your own** in somewhere huge. No markers | The hatch opens under your feet and there's the Earth. No arrow, no line on the floor |
 | **The way on is where you're not looking:** left when it looks like right, down and behind you, round a corner you can't see past | The same, six times. Somebody finds it and shouts |
 | **The walls shove you off** | The radiators do |
-| **You fall a lot, and it costs you seconds** | Your tether pulls you back in |
+| **You fall a lot, and you respawn close by.** It only costs you seconds | The same: your tether pulls you back in |
 | **A clock over the whole thing:** 20 minutes on hard, 40 on normal | The cake. You can see it coming round |
 | **Hidden chests** off to the side | Five slices of your own cake |
 | **It goes quiet, and then it's nothing but fighting:** three rooms where the door won't open till everything's dead | Three decks, the same rule |
@@ -245,7 +245,7 @@ That last one matters: it's what everybody in the room will be thinking, and it 
 
 ## To decide
 
-1. **Is it all right that nobody can fail the jumps?** The Whisper throws you out when its clock runs out. This doesn't, because it's a party. Claude would keep it that way.
+1. **What should missing the cake cost?** Falling's settled: you respawn, as in the Whisper (the Groom, Dec 25). This is only about the clock. Claude's gone for three more minutes till it comes round again, and it's on the scorecard.
 2. **Hotdogs, or Dr Quench's lot?** Claude's gone for hotdogs: the burp explains them, and it brings level 1 back round.
 3. **What happens once the magnet's on?** The second part: pulling the cake in, and whatever doesn't want you to. It wants its own plan.
 
