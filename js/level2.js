@@ -272,6 +272,7 @@ export const BRIDE = {
   ray: { aim: 1.5, over: 2.6, from: -1.75, to: 1.75 },
   kinds: 3, inside: { most: [4, 5, 7, 8], every: [2.6, 2.1, 1.7, 1.4], }, // in her stomach: how many kinds; how many at once, s between them
   charged: 4, fuse: [8, 8, 7.5, 7], rest: (n) => (n > 8 ? 4 : 6), // how many pairs of hands charge it; s of it in yours; s between one cord and the next ring, for n of you
+  lone: { fuse: 1.6, turn: 0.35 }, // only one of you left outside: times as long before it goes off, and times as quick as she turns round
   reach: 10, behind: 0.25, // m you can throw it at her back from; how far round you have to be (cos: 0 is right beside her)
   sweep: { r: 4.8, dmg: 24 }, slam: { r: 2.2, dmg: 40 }, again: (hard) => 2.6 - 0.35 * hard, // s between one and the next
   // who gets up out of the pews: how many at a time for n of you, and out of 10: Interns, rats, psychos; and the Breakthrough

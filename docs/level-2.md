@@ -359,6 +359,7 @@ There's **a power cable in her back for each of you**. Every one takes one of th
 - **You can walk against it till it blows.** After that, holding on is the only thing that works. Two of you let go? She eats whoever gets there first, and drops the other.
 - **It all comes from the hand with the ring on it** (the Groom, Dec 25): the vortex, the field lines and the ray.
 - **You die in there?** She spits you out. Before the punch is made it doesn't count, and she does it again; after, it does, and the punch is still good.
+- 🔸 **Only one of you left outside?** The punch lasts longer and she turns round slower while you've got it, or you'd never get behind her (`BRIDE.lone`).
 - **The TV never shows the waiting room** while anybody's still outside it. It'd give the answer away.
 - **Drop the punch?** Hit the same three again. Nobody else has to go in for it.
 - **All killed?** You start at the next vortex. Melted cables stay melted.

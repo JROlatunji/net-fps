@@ -79,7 +79,7 @@ export const frontAt = (b, m) => round(b, m) >= K.behind && facingHer(b, m, 14, 
 
 export const hot = (c) => c.hands >= c.takes;
 const ROOM = {
-  key: 'church', any: true, stand: K.stand, x0: WARD.x[0][0], bands: K.bands, says: (c) => (hot(c) ? 'far2' : 'weak1'), fuse: (c) => K.fuse[hardOf(c)],
+  key: 'church', any: true, stand: K.stand, x0: WARD.x[0][0], bands: K.bands, says: (c) => (hot(c) ? 'far2' : 'weak1'), fuse: (c) => K.fuse[hardOf(c)] * (c.lone ? K.lone.fuse : 1),
   goal: (c) => [c.b.x, UP, c.b.z + 5], finish: (c, m, bot) => (hot(c) ? backAt(c.b, m, bot ? 9 : undefined) : null), far: (m, c) => (hot(c) ? frontAt(c.b, m) : facingHer(c.b, m, 14, 0.1)),
   // the ring swings it round her, if she's in the way of it: how far, and which way
   bend: (c, a, z) => {
@@ -482,6 +482,7 @@ function stepCarry(w, d, c, dt, all, on) {
   const { call } = on;
   const { b } = c;
   within(w, d, c, dt, on);
+  c.lone = all.filter((p) => !p.inside).length === 1;
   guests(w, c, dt, 1);
   if (b.act === 'hit' && (b.t += dt) < 1.6) void 0;
   else {
@@ -589,7 +590,8 @@ function her(w, d, c, dt, { call, tell, talking }, only = false) {
   const at = who ? [who.m.x, who.m.z] : [K.home.x, K.home.z + (Math.hypot(b.x - K.home.x, b.z - K.home.z) < 0.4 ? 9 : 0)];
   const [dx, dz] = [at[0] - b.x, at[1] - b.z];
   const r = Math.hypot(dx, dz);
-  const turn = turnTo(b, Math.atan2(dx, dz), dt);
+  // (only one of you out here, and they've got the punch? Nobody's there to keep her looking the other way)
+  const turn = turnTo(b, Math.atan2(dx, dz), dt, c.lone && c.act === 'held' ? K.turn * K.lone.turn : K.turn);
   b.act = 'idle';
   if (who && b.cd <= 0 && r < K.sweep.r - 0.3 && Math.abs(turn) < 0.5) return swing(b);
   if (r < 2.6 || (who && Math.abs(turn) > 1)) return;
