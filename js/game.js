@@ -3327,6 +3327,9 @@ export class Game {
           if (e.what === 'blow') this.shake = Math.max(this.shake, 0.7);
           break;
         }
+        case 'flung':
+          if (!this.obs && !e.soft) this.shake = Math.max(this.shake, 0.5 * Math.max(0, 1 - Math.hypot(e.x - this.pos.x, e.z - this.pos.z) / 16));
+          break;
         case 'brideslam':
           if (!this.obs) this.shake = Math.max(this.shake, 0.6 * Math.max(0, 1 - Math.hypot(e.x - this.pos.x, e.z - this.pos.z) / 24));
           break;

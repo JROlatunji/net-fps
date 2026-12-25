@@ -827,6 +827,30 @@
   1.12,
   ""
  ],
+ "fling1": [
+  "Is that a FRIDGE?!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "fling2": [
+  "It was on our wedding list! I got everything on it myself, in the end.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "fling3": [
+  "Well, she’s about to throw it! When those lines go white, get out of the way!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "fling4": [
+  "She’s not letting go of that one! It’ll come straight back, so don’t stand in between!",
+  "af_heart",
+  1.12,
+  ""
+ ],
  "belly1": [
   "Take a number, please! She’ll get to you as soon as she can.",
   "bm_george",

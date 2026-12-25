@@ -279,6 +279,7 @@ const phased = (...list) => (w) => list.includes(w.horde.mass?.ph);
 const odd = (w) => Math.abs((w.dir.lock?.[0] ?? 0) - (w.dir.lock?.[1] ?? 0)) > 1; // (level 2's airlocks: more on one side)
 const upTop = (w) => ![...w.players.values()].some((p) => p.m.y < -1); // (nobody's on the subway stairs)
 const guessing = (w) => !['out', 'pit'].includes(w.dir.q?.act); // (level 2: till you've answered him)
+const throwing = (w) => Boolean(w.dir.c?.mag?.list.length); // (the bride's got something in the air: fling.js)
 const STILL = {
   block1: () => true,
   tier1: (w, l) => w.time - l.at < 7,
@@ -297,6 +298,7 @@ const STILL = {
   space2: (w) => w.dir.go === undefined, space3: upTop, space4: upTop, space5: upTop, space6: (w) => w.dir.go === undefined, space7: (w) => w.dir.go === undefined,
   massRally: phased(MASS.BRAWL), massEyes: phased(MASS.BRAWL), massTrick: phased(MASS.BRAWL),
   massHungry: phased(MASS.HUNGRY), massLow: () => true, massAlone: () => true,
+  fling2: throwing, fling3: throwing, fling4: throwing,
   massDown: (w) => ![...w.players.values()].some((p) => p.sauce && !p.c.down),
 };
 // a line once a game: story, and anything a retry doesn't need again

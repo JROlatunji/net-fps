@@ -365,6 +365,27 @@ There's **a power cable in her back for each of you**. Every one takes one of th
 - **Bots** have a cable and a turn too, but only go in once every real person has. They can't shout, so Grace listens and tells you. On your own, one comes to help.
 - **It gets harder over the whole fight,** however many cables there are: less time to grab hold and less time to choose, more of them at once in the waiting room, worse guests outside.
 
+### What she throws (`js/fling.js`, `js/levitate.js`)
+
+**The Groom's, Dec 25:** she levitates things with the magnet and throws them, and you've got to see it coming and dodge. While something's up, purple field lines go all round it, and back to the ring on her hand. 🔸 The four ways, the things and the numbers are Claude's.
+
+Whenever she isn't using the magnet on you, and there's nobody close enough to hit, up goes something heavy: a fridge off the wedding list, a washing machine, an urn, a helium dewar, some of the organ. **It follows one of you about. Then its lines go white and it stops following:** that's where it's going, and there's a ring on the floor there. If it's you, the edge of your screen goes purple, then white, with an arrow to it if it's behind you.
+
+| | | From |
+|---|---|---|
+| **Throw** | Straight at where you were. From the third stage, at where you'd have got to, so change direction | The start |
+| **Drop** | It hangs over your head, and she lets go of it | The second stage |
+| **Pew** | A whole pew, sideways, all the way down the church. Get out of its lane | The third |
+| **Comes back** | A throw, but it's still got its lines on. A second on the floor, then it goes home to the ring, through whoever's in between | The last |
+
+- **She stands still while she's got something up,** so that's the time to get round behind her with the punch.
+- **It hits her guests too.** Stand in front of them, and move.
+- **Make her sick, or melt a cable, and she drops the lot.** She never has anything up during the vortex.
+- **The first one's always the fridge,** one of them, and it waits till everybody's been told what to do about it.
+- **Bots** dodge most of them, and not straight away.
+
+> **Grace:** “Is that a FRIDGE?!” · **Dr Quench:** “It was on our wedding list! I got everything on it myself, in the end.” · **Grace:** “Well, she’s about to throw it! When those lines go white, get out of the way!” The first that comes back: “She’s not letting go of that one! It’ll come straight back, so don’t stand in between!”
+
 ### Her chest
 
 All the cables gone and she drops to her knees with her chest open. That's **the magnet's** power supply in there. Everybody grabs hold and pulls: more of you, faster. Out it comes, the magnet dies, and she turns round, goes back up to the altar, and falls through the wall behind it. The rocket's outside.
