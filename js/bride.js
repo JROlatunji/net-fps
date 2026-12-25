@@ -516,7 +516,7 @@ function stepCarry(w, d, c, dt, all, on) {
   const { call } = on;
   const { b } = c;
   within(w, d, c, dt, on);
-  guests(w, c, dt, 1);
+  guests(w, c, dt, K.rules.passing);
   if (b.act === 'hit' && (b.t += dt) < 1.6) void 0;
   else {
     if (b.act === 'hit') Object.assign(b, { act: 'idle', t: 0, cd: 1.5 });
