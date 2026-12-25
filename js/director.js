@@ -977,8 +977,8 @@ const STAGE_STEP = {
       }
     });
     beat(10.3, 'intro2', () => say(world, 'intro2'));
-    beat(11.9, 'card', () => world.events.push({ k: 'title', text: 'Hotdog Apocalypse' }));
-    if (d.t >= 14.9) {
+    beat(10, 'card', () => world.events.push({ k: 'title', text: 'Hotdog Apocalypse' }));
+    if (d.t >= 13) { // (she's still saying intro2, which waits for intro1: what's next waits for her)
       enter(world, 'block');
       world.events.push({ k: 'title', text: 'Escort the wedding cake' });
     }
