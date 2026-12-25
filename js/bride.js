@@ -9,7 +9,7 @@
 //   belly   whoever's in there is in Dr Quench's waiting room with guests in three costumes. They shout which; everybody else hits those
 //           pictures (and all the while the congregation's getting up, pews.js, and she's throwing the church at you, order.js). The right three and the punch is made. They're still in there, till it's gone off in her back (stomach.js)
 //   ready, held, fly   chem.js stepFlask, as in the bar, but to anybody. Every pair of hands charges it (the same ones can't twice);
-//           charged, it goes in her back and that's a cable gone. Dropped it? The same three again, and nobody has to go back in
+//           charged, it goes in her back and that's a cable gone. Dropped it? Three new ones, and somebody else has to go in
 //   hurt    a breather between one cable and the next time. The way out of her's open, and it lasts till whoever's in there has used it
 //   fall    all of them, one for each of you: the magnet quenches and comes off her, up comes Dr Quench, and down she goes on him (a scene: herend.js) · loot: get the magnet · go: get to the rocket · launch: (a scene) and that's level 2
 //
@@ -109,7 +109,7 @@ export function enterBride(w, d) {
   d.told.add('mut1'); // (that was the bar)
   const first = !d.told.has('wedding');
   // (all died? Whatever's off her stays off, and so do the marks, but for whoever was still at it)
-  if (d.cut === undefined) for (const p of all) p.eaten = p.been = false;
+  if (d.cut === undefined || K.rules.marks !== 'round') for (const p of all) p.eaten = p.been = false;
   const again = w.players.get(d.turn);
   if (again) again.eaten = false;
   d.turn = null;
@@ -161,7 +161,7 @@ function letDown(c, all) {
 const fresh = (all) => all.filter((p) => !p.eaten);
 // Everybody's been in, and there's still a cable? Round again, then: anybody but whoever was in there last. Says if it has
 function goes(d, all) {
-  if (fresh(all).length) return false;
+  if (fresh(all).length || K.rules.marks === 'keep') return false; // (keep: nobody left? Then nobody can)
   for (const p of all) p.eaten = all.length > 1 && p.id === d.last;
   return true;
 }
@@ -306,7 +306,7 @@ function stepVortex(w, d, c, dt, all, { call, tell }) {
   const blown = c.t >= c.blow;
   if (blown && c.t - dt < c.blow) w.events.push({ k: 'wedding', what: 'blow', x: b.x, y: UP + 6, z: b.z });
   if (!d.told.has('ring3')) for (const id of ['late1', 'late2', 'ring1', 'ring2', 'ring3']) tell(w, id);
-  else if (c.t > 0.5 && !c.said && c.poured + (c.rings ?? 0) > 0) (c.said = true), call(w, c.round ? 'ring6' : left.length === 1 && all.length > 1 ? 'ring5' : 'ring4');
+  else if (c.t > 0.5 && !c.said && c.poured + (c.rings ?? 0) > 0) (c.said = true), call(w, c.round ? 'ring6' : c.poured && left.length === all.length && K.rules.marks === 'cable' ? 'ring7' : left.length === 1 && all.length > 1 ? 'ring5' : 'ring4');
   // her own guests go first: whoever's on their feet, and then whoever isn't
   tear(w, c, c.t, c.blow);
   const h = w.horde;
@@ -499,7 +499,7 @@ function stepCarry(w, d, c, dt, all, on) {
   const { call } = on;
   const { b } = c;
   within(w, d, c, dt, on);
-  guests(w, c, dt, 1);
+  guests(w, c, dt, K.rules.passing);
   if (b.act === 'hit' && (b.t += dt) < 1.6) void 0;
   else {
     if (b.act === 'hit') Object.assign(b, { act: 'idle', t: 0, cd: 1.5 });
@@ -517,13 +517,22 @@ function stepCarry(w, d, c, dt, all, on) {
     for (const p of all) p.mut = false;
     Object.assign(c, { by: null, to: null, mark: null, at: null, holdT: {}, hands: 0 });
   };
+  // That's that lot gone (the Groom, Dec 25). Whoever's in there's blown out of her, and somebody else goes in, for three new costumes
+  const spoilt = () => {
+    again();
+    d.turn = null;
+    c.made = false;
+    if (c.gut) c.exit = 0.01;
+    change(c, 'hurt');
+  };
   stepFlask(w, d, c, dt, {
     call: (o, id) => call(o, /^boom(?!Twice)/.test(id) ? 'again2' : id),
-    // dropped it: the same again. (Whoever's in there's still in there; and not on the way down again)
-    next: () => (again(), Object.assign(c, { lit: 0, sure: 0 }), change(c, 'belly'), (c.t = c.talked = GULP + 6)),
+    // dropped it? Somebody else goes in. (Or, without that rule: the same again, and whoever's in there's still in there)
+    next: () => K.rules.spoil ? spoilt() : (again(), Object.assign(c, { lit: 0, sure: 0 }), change(c, 'belly'), (c.t = c.talked = GULP + 6)),
     poured: () => {
       again();
       const n = c.poured++;
+      if (K.rules.marks === 'cable') for (const p of all) p.eaten = false;
       d.cut = c.poured;
       d.turn = null;
       kill(w);
@@ -629,7 +638,7 @@ function guests(w, c, dt, k) {
   const v = K.wave[hardOf(c)];
   const n = w.players.size - (c.gut ? 1 : 0);
   if ((c.next -= dt) > 0) return;
-  const room = Math.min(70, Math.round(v.most(n) * k)) - outside(h) - c.pews.rise.length;
+  const room = Math.min(70, Math.round(v.most(n) * k * K.rules.crowd)) - outside(h) - c.pews.rise.length;
   if (room <= 0) return;
   // (a pew at a time. Nobody left sat down? Then they come in through the roof)
   if (getUp(w, c, room)) return void (c.next = Math.max(0.35, K.rise[hardOf(c)] / n));

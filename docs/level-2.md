@@ -379,7 +379,9 @@ There are **four power cables in her back, however many of you there are** (the 
 | **3. Two gone** | **Two rings, so jump twice. Twice as many things thrown. The pews go across and come back.** Guests the whole time. Then the wall and the organ |
 | **4. The last one** | Three rings, three sweeps, more things in the air and some of them come back, the most guests, and the least time in between |
 
-**Who goes in?** Fewer than four of you, and you go round again once everybody's been, but never whoever was in there last. More than four, and some of you never have to. 🔸
+**Who goes in?** Anybody who's not been in since the last cable came off: the marks come off with every cable. Everybody's been, and it's still not off? Round again, but never whoever was in there last. 🔸
+
+**Fewer guests, and none while you're passing** (the Groom, Dec 25: the bride throwing things about is hard enough). About a third as many as `wave` says, and nobody new gets up while the punch is out, so that's only you and her. All of it's in one place, `BRIDE.rules` in `js/level2.js`. Tried out on pretend party guests, who react late, aim off and mishear each other (`scripts/partygoers.mjs`, `scripts/try-bride.mjs`): with 4, 6 or 8 of them it went from hardly ever winning to nearly always, in about 10 minutes. With two or three it's still too hard.
 
 Every stage:
 
@@ -409,14 +411,14 @@ Every stage:
 
 - **It has everybody, no exceptions** (the Groom, Dec 25, with a picture of a man in a gale, flat out in the air with both hands round a lamp post). Any guest on their feet is dragged off backwards and into her mouth. The ones sat down grab the back of their pew, and then they're off their feet too: about half lose their grip, one after another, and go the same way; the rest hang on till it stops (`tear` in `js/pews.js`, `js/hanging-on.js`). 🔸 The half is Claude's.
 - **You see your own hand holding on** (his). It's in the room, and it has hold of the real pew, or the real post (“make it grab the existing pew”): your off hand reaches out, lands on the back of it, and your fingers shut over the edge. You're on the end of that arm, so whichever way you look it's there. When it blows, you're over to one side and level with it, and every so often your fingers slip and grab again. All thirteen of you (`js/hold.js`). The Groom and the Best Man have the Father of the Bride's left hand in their own colour, the DJ has the Florist's bare one, and the Bartender's is his right, mirrored.
-- **Once you've been eaten you've got a magnet over your head,** for the rest of the fight. Get caught again and it fires, so hold on. **And you watch it from outside** (the Groom, Dec 25): yourself carried off, into her mouth; her face; and then from behind one of the others as she blasts everybody, till you're all back (`TWICE` in `js/bridecut.js`).
+- **Once you've been eaten you've got a magnet over your head,** till the next cable's off. Get caught again and it fires, so hold on. **And you watch it from outside** (the Groom, Dec 25): yourself carried off, into her mouth; her face; and then from behind one of the others as she blasts everybody, till you're all back (`TWICE` in `js/bridecut.js`).
 - **You can walk against it till it blows.** After that, holding on is the only thing that works. Two of you let go? She eats whoever gets there first, and drops the other.
 - **It all comes from the hand with the ring on it** (the Groom, Dec 25): the vortex, the field lines and the ray.
 - **You die in there?** She spits you out. Before the punch is made it doesn't count, and she does it again; after, it does, and the punch is still good.
 - 🔸 **Only one of you left outside?** The punch lasts longer and she turns round slower while you've got it, or you'd never get behind her (`BRIDE.lone`).
 - **The TV never shows the waiting room** while anybody's still outside it. It'd give the answer away.
-- **Drop the punch?** Hit the same three again. Nobody else has to go in for it.
-- **All killed?** You start at the next vortex. Melted cables stay melted.
+- **The punch goes off? That's it** (the Groom, Dec 25). Whoever's in there is blown out of her, and somebody else has to go in, for three new costumes. (The wrong three buttons only hurt: nobody has to go in for that.) **Grace:** “It’s gone off, and it’s blown them right out of there! Somebody else has got to go in!”
+- **All killed?** You start at the next vortex. Melted cables stay melted, and anybody can go in.
 - **Somebody leaves, or joins?** Still four cables.
 - **Bots** have a turn too, but only go in once every real person has. They can't shout, so Grace listens and tells you. On your own, one comes to help.
 - **It gets harder with every cable:** less time to grab hold and less time to choose, more of them at once in the waiting room, worse guests outside.
@@ -475,6 +477,8 @@ What gets said, the first time each comes up:
 > **The wall.** **Grace:** “Nobody can jump THAT! There’s a gap in it, so get to the gap!” And the first that comes back: “Has it gone?” · **Jamal:** “No. Field lines always come back.”
 >
 > **The organ.** **Grace:** “She’s pulling the organ off the wall! Jump the pipes!” · **Dr Quench:** “I did wonder why it had gone quiet.”
+>
+> **The first time she's hungry after a cable.** **Grace:** “She’s hungry again, and she’s forgotten who she’s had! Grab hold! It can be any of you!”
 >
 > **Everybody's been in, and there's still a cable.** **Grace:** “You’ve all been in, and she’s STILL hungry?! Grab hold! One of you’s going back!”
 >

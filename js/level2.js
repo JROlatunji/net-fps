@@ -277,16 +277,20 @@ export const BRIDE = {
   spit: -261.5, catch: 4, // where she spits you out to, if you've died in there; s you get to find a pew, once you've come out the other way
   // the ray: s to line it up; to cross the church; and from how far round one side of her to how far round the other
   ray: { aim: 1.5, over: 2.6, from: -1.75, to: 1.75 },
-  kinds: 3, inside: { most: [3, 5, 7, 9], every: [2.8, 2.1, 1.7, 1.6], }, // in her stomach: how many kinds; how many at once, s between them
+  kinds: 3, inside: { most: [3, 5, 7, 9], every: [2.8, 2.1, 1.7, 1.3], }, // in her stomach: how many kinds; how many at once, s between them
   charged: 4, fuse: [8, 8, 7.5, 7], rest: (n) => (n > 8 ? 4 : 6), // how many pairs of hands charge it; s of it in yours; s between one cord and the next ring, for n of you
   lone: { fuse: 1.6, turn: 0.35 }, // only one of you left outside: times as long before it goes off, and times as quick as she turns round
   reach: 10, behind: 0.25, // m you can throw it at her back from; how far round you have to be (cos: 0 is right beside her)
   sweep: { r: 4.8, dmg: 24 }, slam: { r: 2.2, dmg: 40 }, again: (hard) => [4.2, 2.25, 1.9, 1.5][hard], // s between one and the next
   // who gets up out of the pews: how many at a time for n of you, and how many of each there are to one another: Interns, rats, psychos, Peer Review, the Second Opinion; and the
   // Breakthrough, who comes in through the roof. (By how many cables are gone. The first's a practice: hardly anybody. After that they never let up)
-  wave: [{ most: (n) => 1 + 0.5 * n, of: [10, 0, 0, 0, 0] }, { most: (n) => 2 + 2.2 * n, of: [6.5, 3, 0, 0, 0.5] }, { most: (n) => 3 + 2.4 * n, of: [4.5, 3, 2, 0, 0.8] }, { most: (n) => 4 + 2.4 * n, of: [2.5, 3, 3, 0, 1.3] }],
+  wave: [{ most: (n) => 1 + 0.5 * n, of: [10, 0, 0, 0, 0] }, { most: (n) => 1 + 2.4 * n, of: [6.5, 3, 0, 0, 0.5] }, { most: (n) => 2 + 3 * n, of: [4.5, 3, 2, 0, 0.8] }, { most: (n) => 3 + 3 * n, of: [2.5, 3, 3, 0, 1.3] }],
   slots: [1, 2, 3, 3], every: [2.2, 1.55, 1.4, 1.3], // how many of them may have a go at one of you at once, and s between one's goes: there's a lot else to look out for
-  rise: [10, 8.5, 5.8, 5], // s between one pew getting up and the next, for one of you
+  rise: [10, 6.4, 3.8, 3.2], // s between one pew getting up and the next, for one of you
+  // His, Dec 25 (tried out first on pretend guests: scripts/try-bride.mjs). spoil: the punch goes off, and it's three new costumes, and somebody else has to go in for them.
+  // marks: who can't go in again: 'cable', they all come off with every cable; or 'round', nobody twice till everybody's been; or 'keep', never. crowd: times as many guests as wave
+  // says; passing: and times that, while the punch is out (0: nobody new gets up)
+  rules: { spoil: true, marks: 'cable', crowd: 0.35, passing: 0 },
   bad: 24, take: 2.2, hint: 20, aidEvery: 25, // dmg of a wrong one; and how near you've to be to pick the magnet up
   loot: [GLASS + 3.4, -274.9], // where the magnet ends up
   apse: 4.2, // m either side of the middle: the hole she leaves

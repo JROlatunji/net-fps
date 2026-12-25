@@ -217,6 +217,8 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   ring4: ['Grace', 'She’s doing it again! Grab hold! Who hasn’t been in yet?', 'panicked'],
   ring5: ['Grace', 'Grab hold! There’s only one of you left to let go, and you know who you are!', 'determined'],
   ring6: ['Grace', 'You’ve all been in, and she’s STILL hungry?! Grab hold! One of you’s going back!', 'panicked'],
+  // (a cable's off, and the marks with it)
+  ring7: ['Grace', 'She’s hungry again, and she’s forgotten who she’s had! Grab hold! It can be any of you!', 'panicked'],
   ray1: ['Grace', 'Nobody let go! It’s going to fire!', 'panicked'],
   ray2: ['Grace', 'She’s already had them! It’s got to be somebody else!', 'panicked'],
   // the church joins in (pews.js, order.js): they get up; and the first time she tries each new thing, somebody says what to do about it. He's inside her, listening
@@ -248,7 +250,7 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   shout1: ['Grace', 'Some of them in there are dressed up! What have they got on?! Shout it out!', 'determined'], // (whoever's in there)
   shout2: ['Grace', 'They’re inside her! Listen for what the guests have got on, and hit those three!', 'determined'], // (everybody else)
   bad1: ['Grace', 'That’s not what they’re wearing! Ask again, and hurry up!', 'panicked'],
-  again2: ['Grace', 'It’s gone off! Same three costumes, make another one!', 'determined'],
+  again2: ['Grace', 'It’s gone off, and it’s blown them right out of there! Somebody else has got to go in!', 'determined'],
   died1: ['Grace', 'They didn’t make it! She’s still hungry, and she’s going to do it again!', 'shocked'],
   died2: ['Grace', 'She’s brought them back up! Somebody get them on their feet, and don’t drop that punch!', 'shocked'],
   // it's gone off in her back, and that's opened the other end (stomach.js)

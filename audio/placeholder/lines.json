@@ -847,6 +847,12 @@
   "",
   "said right"
  ],
+ "ring7": [
+  "She’s hungry again, and she’s forgotten who she’s had! Grab hold! It can be any of you!",
+  "af_heart",
+  1.12,
+  ""
+ ],
  "ray1": [
   "Nobody let go! It’s going to fire!",
   "af_heart",
@@ -1020,7 +1026,7 @@
   ""
  ],
  "again2": [
-  "It’s gone off! Same three costumes, make another one!",
+  "It’s gone off, and it’s blown them right out of there! Somebody else has got to go in!",
   "af_heart",
   1.12,
   ""
