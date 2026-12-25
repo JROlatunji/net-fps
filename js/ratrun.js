@@ -191,6 +191,20 @@ export function letGo(h, i, p) {
   if (p) (h.x[i] = p.x + Math.sin(p.yaw) * 0.8), (h.z[i] = p.z + Math.cos(p.yaw) * 0.8);
   if (h.state[i] === HOLDING) h.state[i] = CHASING;
 }
+// Rats hanging on to anybody who's in front of you, nearest first: what the Photographer or the Florist hits, who'd shoot over somebody on the floor under
+// them (combat.js fireCork). yaw: which way they're looking; reach: m
+export function onMates(h, m, yaw, reach) {
+  const out = [];
+  for (let i = 0; i < h.used; i++) {
+    if (!h.on[i] || h.kind[i] !== RAT || !(h.cling[i] >= ON) || Math.abs(h.y[i] - m.y) > 2) continue;
+    const [dx, dz] = [h.x[i] - m.x, h.z[i] - m.z];
+    const d = Math.hypot(dx, dz);
+    if (d < 0.7 || d > reach) continue; // (nearer than that, they're on you: they'd have to shoot themselves)
+    const along = -Math.sin(yaw) * dx - Math.cos(yaw) * dz;
+    if (along > 0 && Math.sqrt(Math.max(0, d * d - along * along)) < 0.8) out.push([d, i]);
+  }
+  return out.sort((a, b) => a[0] - b[0]);
+}
 // Still hanging on
 export function hang(h, i, ctx) {
   const { players, carrier, dt } = ctx;

@@ -17,7 +17,7 @@ import { chemInput, chemJob } from '../js/chem.js';
 import { HOLDING, PACKED, RAT, ROBOT, spawnHotdog } from '../js/horde.js';
 import { nextStep, pathDist } from '../js/nav.js';
 import { foes as bother } from '../js/crew.js';
-import { charge } from '../js/party.js';
+import { charge, roles } from '../js/party.js';
 import { SWARM } from '../js/swarm.js';
 import { HANG, ON, RUN, WADE, weigh } from '../js/ratrun.js';
 import { LEAF, LEAVES, ROWS, SHUTS, STAFF, TABLES, stands, hands, longest, shutFor, shutNow } from '../js/tables.js';
@@ -25,6 +25,7 @@ import { Clumsy } from './clumsy.mjs';
 
 const T = 1 / 30;
 const CAST = ['groom', 'bestman', 'maid', 'dj', 'caterer', 'photo', 'crasher', 'manager', 'flower', 'bartender', 'ex', 'ring', 'maid', 'dj', 'crasher', 'caterer'];
+const PLAYABLE = Object.keys(roles);
 const LIMIT = Number(process.env.LIMIT) || 420; // s: past this, they're not getting through
 if (process.env.TUNE) {
   const { runs = {}, shut, ...rest } = JSON.parse(process.env.TUNE);
@@ -285,6 +286,20 @@ async function rules() {
   put(b, a.m.x + 1.6, a.m.z);
   swing(b, a);
   assert(!a.under && on(a) <= 1, 'but they can');
+  // and so can every one of you, looking straight ahead, in a few goes (the Photographer and the Florist used to shoot over them)
+  for (const role of PLAYABLE) {
+    const was = b.c.role;
+    b.c.role = role;
+    pile(a, 5);
+    hold(a);
+    put(b, a.m.x + 1.15, a.m.z);
+    tick(0.07);
+    let n = 0;
+    while (a.under && n < 5) (b.c.hp = b.c.maxHp), swing(b, a), n++;
+    for (let t = 0; t < 1.5; t += T2) applyInput(w, b.id, parseInput({ yaw: b.m.yaw, dt: T2 })); // (done with that one)
+    b.c.role = was;
+    assert(!a.under, `${role} can’t get them off`);
+  }
   // with your hands free, you can hit them off yourself
   Object.assign(c, { act: 'ready', by: null, t: 0, at: [CHEM.stand.x, UP, CHEM.stand.z] });
   a.c.vial = 0;
