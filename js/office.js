@@ -8,7 +8,7 @@ import { castModel } from './cast.js';
 import { worldBox } from './scenery.js';
 import { picture } from './lab.js';
 import { facing } from './ward.js';
-import { COLUMNS, DECK, DECK_STEPS, DESKS, DROP_AT, DUCT_Y, GLASS, HALLS, MACHINES, MEET, PEWS, PIT, QUARANTINE, SCREENS, TURN, UP, VENTS, WARD, byGlass, floorAt, inFrom, turnAt } from './level2.js';
+import { COLUMNS, DECK, DECK_STEPS, DESKS, DROP_AT, DUCT_Y, GLASS, HALLS, MACHINES, MEET, MEETINGS, PEWS, PIT, QUARANTINE, SCREENS, TURN, UP, VENTS, WARD, byGlass, floorAt, inFrom, turnAt } from './level2.js';
 
 export const V = (x, y, z) => new THREE.Vector3(x, y, z);
 let seed = 5;
@@ -559,11 +559,12 @@ export class Office {
 
     // the buttons: yours lights when you've picked. All you can see of theirs is that they have
     const me = eye.x < GLASS ? 0 : 1;
-    const at = q?.t === 1 ? facing({ x: eye.x, y: UP, z: eye.z, yaw: this.game.yaw }, me, this.n) : 0; // (the one you'd hit lights up)
+    const choosing = q?.t === 1 || (q?.t === 5 && q.m[me] >= MEETINGS.length); // (the stores: as soon as your side's there)
+    const at = choosing ? facing({ x: eye.x, y: UP, z: eye.z, yaw: this.game.yaw }, me, this.n) : 0; // (the one you'd hit lights up)
     for (const b of this.buttons) {
       const mine = b.s === me && !this.game.obs;
       const on = mine && q?.t >= 1 && Boolean(q.pk[b.s] & b.fit);
-      const waiting = q?.t === 1 && !mine && q.pk[b.s];
+      const waiting = choosing && !mine && q.pk[b.s];
       b.red.color.set(on ? 0xffc23a : waiting ? (Math.sin(time * 5) > 0 ? 0x8a5a2a : 0x5a2a1a) : mine && at === b.fit ? 0xff4a52 : 0xa3202c);
       b.cap.position.z = on ? 0.16 : 0.22;
     }

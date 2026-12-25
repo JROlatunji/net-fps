@@ -23,7 +23,8 @@
 //   walk   a maze each, a new one every go, and you meet your four one at a time on the way through, each with a horde.
 //          Remember them: you won't see them again
 //   hunt   the room at the end, once a side's met all four and they're dead. No costumes in here, only waves of the
-//          rest, from when both sides have made it. Two buttons to hit before your door opens; then as before
+//          rest, from when both sides have made it. Two buttons to hit before your door opens; then as before.
+//          (There first? The buttons work, and a few of them come for you (early), but no door opens till the other side's there)
 //
 // Killing never finishes it, and nobody can work it out from one side. scripts/test-people.mjs holds it to that.
 //
@@ -41,7 +42,7 @@
 //   calm    Dr Quench is still talking, and the inner doors are shut
 
 import {
-  OFFICE_Z, PRACTICE, REHEARSAL, REHEARSAL_CP, AID, BREATH, CLING, COSTUMES, DOORS, DROP_AT, DUCT_Y, FRONT, GLASS, HALLS, LOCK, MACHINES, MEET, MEETINGS, PIT, QUARANTINE as Q, SHUTTERS, STRAYS, SWAMP, COSTUMED, LOST, TURN, UP, WARD, WARD_CP, AMBUSH, byGlass, hallOf, inFrom, inWard, cellAt, cellOf, MAZE_AT,
+  OFFICE_Z, PRACTICE, REHEARSAL, REHEARSAL_CP, AID, BREATH, CLING, COSTUMES, DOORS, DROP_AT, DUCT_Y, FRONT, GLASS, EARLY, HALLS, LOCK, MACHINES, MEET, MEETINGS, PIT, QUARANTINE as Q, SHUTTERS, STRAYS, SWAMP, COSTUMED, LOST, TURN, UP, WARD, WARD_CP, AMBUSH, byGlass, hallOf, inFrom, inWard, cellAt, cellOf, MAZE_AT,
   sideOf, turnAt, wardSpot,
 } from './level2.js';
 import { EXIT, MAZE, SEG, layMaze, walk } from './labmaze.js';
@@ -103,7 +104,8 @@ export function place(p, n, room) {
   const at = wardSpot(p.side, n, room);
   Object.assign(p.m, { x: at.x, y: at.y, z: at.z, yaw: at.yaw, vx: 0, vy: 0, vz: 0 });
 }
-export const spotOf = (q) => (q.n === PRACTICE ? 3 : q.n && q.act === 'hunt' ? 2 : q.n); // (level2.js wardSpot)
+const through = (q, s) => q.act === 'walk' && q.met[s]?.k >= MEETINGS.length; // (that side's out of its maze, and the other isn't)
+export const spotOf = (q, s) => (q.n === PRACTICE ? 3 : q.n && (q.act === 'hunt' || through(q, s)) ? 2 : q.n); // (level2.js wardSpot)
 // Everyone has a side; whoever hasn't gets the smaller
 export function sides(w) {
   const count = [0, 0];
@@ -225,8 +227,8 @@ export function stepWard(w, d, dt, { tell, call, talking }) {
   if (!q.placed) {
     q.placed = d.t > 0.12; // (a few times over: starting at a checkpoint puts everyone in one place first)
     if (q.restart) [...w.players.values()].forEach((p) => place(p, [...w.players.values()].filter((o) => o.side === p.side).indexOf(p), spotOf(q)));
-    else fresh.concat([...w.players.values()].filter((p) => !inWard(p.m))).forEach((p, n) => place(p, n, spotOf(q)));
-  } else fresh.forEach((p, n) => place(p, n, spotOf(q)));
+    else fresh.concat([...w.players.values()].filter((p) => !inWard(p.m))).forEach((p, n) => place(p, n, spotOf(q, p.side)));
+  } else fresh.forEach((p, n) => place(p, n, spotOf(q, p.side)));
   const G = w.gates;
   G.labA = G.labB = 1;
   // (shut in the airlock till he's done)
@@ -361,6 +363,15 @@ function ambush(w, s, near, lot) {
   return ids;
 }
 
+// Through before the other side: a few of them, again and again, till they're there too. (A pack, and then a breath)
+function early(w, q, s, n, after, dt) {
+  const o = (q.met[s].early ??= { rest: EARLY.first, left: 0, next: 0 });
+  if (o.left > 0) {
+    if ((o.next -= dt) <= 0 && send(w, q, s, INTERN)) o.left--, (o.next = 0.3);
+    if (!o.left) o.rest = EARLY.rest;
+  } else if (!after && (o.rest -= dt) <= 0) o.left = many(w, EARLY.plain(n));
+}
+
 function stepWalk(all) {
   const { w, d, q, dt, team, here, tell, call, talking } = all;
   why(w, d, tell);
@@ -371,7 +382,11 @@ function stepWalk(all) {
   for (const s of here) {
     const o = q.met[s];
     const m = MEETINGS[o.k];
-    if (!m) continue;
+    if (!m) {
+      early(w, q, s, team[s].length, after[s], dt);
+      buttons(all, s);
+      continue;
+    }
     // how far through whoever's furthest is
     const { far, length } = SEG.sides[s];
     let near = -1;
@@ -571,29 +586,34 @@ function dress(w, q, dt, here) {
   }
 }
 
+// Whoever's hitting a button on side s
+function buttons({ w, q, team, real }, s) {
+  const { buttons: row, dz } = HALLS[q.n];
+  const was = q.picks[s];
+  for (const p of team[s]) {
+    // (one swing, one button: not every one you go past before it's over)
+    const fit = !p.bot && p.c.act && q.swung[p.id] !== p.c.swings ? reaching(w, p) : 0;
+    if (fit) hit(q, s, fit, w.time), (q.swung[p.id] = p.c.swings);
+    // (a bot goes along with the other side; or if there's nobody real to do it, it works it out)
+    const b = p.bot && q.act === 'hunt' && !real[s] && up(p) ? botPick(q, s, real) : null;
+    if (b?.fit && Math.hypot(b.x - p.m.x, b.z + dz - p.m.z) < 1.5) hit(q, s, b.fit, w.time);
+  }
+  if (q.picks[s] === was) return;
+  const off = was & ~q.picks[s];
+  const b = row[s].find((o) => (q.picks[s] & ~was || off) & o.fit);
+  w.events.push({ k: 'press', x: b.x, y: UP, z: b.z + dz, side: s });
+  q.sure = 0;
+}
+
 function stepHunt(all) {
   const { w, d, q, dt, team, here, real, tell, call, talking } = all;
   if (q.act === 'hunt') why(w, d, tell); // (you went for them before he'd finished: the rest of it)
   if (q.n === PRACTICE) rehearse(all);
   else waves(all), aid(w, q, dt), dress(w, q, dt, here);
 
-  // the buttons
-  const { buttons, dz } = HALLS[q.n];
+  const { dz } = HALLS[q.n];
   for (const s of here) {
-    const was = q.picks[s];
-    for (const p of team[s]) {
-      // (one swing, one button: not every one you go past before it's over)
-      const fit = !p.bot && p.c.act && q.swung[p.id] !== p.c.swings ? reaching(w, p) : 0;
-      if (fit) hit(q, s, fit, w.time), (q.swung[p.id] = p.c.swings);
-      // (a bot goes along with the other side; or if there's nobody real to do it, it works it out)
-      const b = p.bot && !real[s] && up(p) ? botPick(q, s, real) : null;
-      if (b?.fit && Math.hypot(b.x - p.m.x, b.z + dz - p.m.z) < 1.5) hit(q, s, b.fit, w.time);
-    }
-    if (q.picks[s] === was) continue;
-    const off = was & ~q.picks[s];
-    const b = buttons[s].find((o) => (q.picks[s] & ~was || off) & o.fit);
-    w.events.push({ k: 'press', x: b.x, y: UP, z: b.z + dz, side: s });
-    q.sure = 0;
+    buttons(all, s);
     // (the door stays open, whatever you do after)
     // as many as it takes, any of them, and the door opens. Whether they're the right ones, you find out inside
     if (!full(q, s) || q.open[s]) continue;
@@ -814,8 +834,10 @@ export function wardGoal(w, p, people) {
   if (q.act === 'walk') {
     // (with somebody real: keep up with them. Without: on to the next lot)
     const lead = people.find((o) => o.side === s && up(o));
-    if (lead && lead !== p && Math.hypot(lead.m.x - p.m.x, lead.m.z - p.m.z) > 3.5) return [lead.m.x, UP, lead.m.z];
-    if (!lead || lead === p) {
+    // (through already: kill whatever's come for you)
+    const there = through(q, s) && p.m.z < MAZE_AT.z0 + dz;
+    if (!there && lead && lead !== p && Math.hypot(lead.m.x - p.m.x, lead.m.z - p.m.z) > 3.5) return [lead.m.x, UP, lead.m.z];
+    if (!there && (!lead || lead === p)) {
       // (on through, to the way out)
       const [u, z] = q.met[s].k >= MEETINGS.length ? [2.5, MAZE_AT.z0 - 3] : cellAt(EXIT);
       return [inFrom(s, u), UP, z + dz];

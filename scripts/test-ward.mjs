@@ -430,6 +430,35 @@ if (!only || only === 'rules') {
       }
       assert(q.wave.n > 0 && w.dir.lastSay.end2);
     }
+    // there before the other side? The buttons work, and there's something after you; but no door opens till they're there
+    {
+      const w = party(4, { startCp: WARD_CP + 4 });
+      ticks(w, 0.3);
+      const q = w.dir.q;
+      q.calm = false;
+      const ps = [...w.players.values()];
+      const p = ps.find((o) => o.side === 0);
+      ps.filter((o) => o.side === 0).forEach((o, n) => stay(o, inFrom(0, 4 + n), MAZE_AT.z0 + DZ - 3));
+      q.met[0].k = MEETINGS.length;
+      for (const lot of [1, 2, 3]) {
+        assert(ticks(w, 12, () => (ps.forEach(tank), of(w, INTERN, 0) >= 4)), `lot ${lot} comes`);
+        assert(ticks(w, 6, () => (ps.forEach(tank), kill(w), q.met[0].early.left === 0 && !w.horde.alive)), 'and that’s all of it, for now');
+      }
+      const row = HALLS[1].buttons[0];
+      for (const b of row.slice(0, 2)) for (let t = 0; t < 0.6; t += T) {
+        kill(w);
+        stay(p, b.x, b.z + DZ + 1.2);
+        for (const [id, o] of w.players) applyInput(w, id, { f: 0, s: 0, yaw: 0, pitch: 0, dt: T, atk: o === p && Math.floor(t * 4) % 2 === 0 });
+        tickWorld(w, T);
+      }
+      assert.equal(q.picks[0], row[0].fit + row[1].fit, 'you can hit them');
+      assert(q.act === 'walk' && !q.open[0] && w.gates.outC === 1, 'the door waits');
+      // (down on your own there, and you get up there, not back at the start of the maze)
+      ps.filter((o) => o.side === 0).forEach((o) => ((o.c.hp = 0), (o.c.down = 15)));
+      assert(ticks(w, 1, () => !p.c.down) && p.m.z < MAZE_AT.z0 + DZ, 'back up in the same room');
+      q.met[1].k = MEETINGS.length;
+      assert(ticks(w, 1, () => q.open[0]) && q.act === 'hunt' && !q.open[1], 'and opens once they’re there');
+    }
     // the one in costume gets lost? It comes to you
     {
       const w = party(2, { startCp: WARD_CP + 4 });

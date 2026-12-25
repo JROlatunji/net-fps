@@ -235,6 +235,7 @@ Straight on through the airlock's far doors. Dr Quench has turned the lights off
 | **Hang about** | and a pack finds you |
 | **The room at the end** | The shutter's in the corner by the outside wall, with yellow and black over it. It opens once you've met all four. All six buttons, and **no costumes anywhere**: you have to remember |
 | **The waves** | From when both sides are through: the same three waves, no costumes, till you've picked |
+| **There first?** | (The Groom, Dec 25: he could stand by the buttons “forever with nothing to do”.) The buttons work as soon as your side's in, and a few Interns come for you, again and again (`EARLY`: numbers Claude's, NOT approved). Your door still waits till the other side's through its maze |
 | **The buttons** | Hit two and your door opens. The last two you hit are the ones that count, and hitting a lit one puts it out (in the first room too). Then the airlock, exactly as in the first room |
 | **On screen** | `Remember every costume you see`, `Which two costumes did both sides see?`, `Hit one more button` |
 

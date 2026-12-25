@@ -3777,7 +3777,7 @@ export class Game {
       const s = this.pos.x < GLASS ? 0 : 1;
       if (q.t === 1) line = this.obs || !q.op[s] || (q.r === 1 ? !(q.pk[s] & (q.pk[s] - 1)) : !q.pk[s]) ? (q.r === 1 ? (q.pk[s] && !this.obs ? 'Hit one more button' : 'Which two costumes did both sides see?') : 'Which costume is on both sides?') : this.pos.z < WARD.z0 - 0.45 + hallOf(q).dz ? 'Waiting for the other side' : 'Everyone into the airlock';
       else if (q.t === 2) line = `Everyone into the airlock • ${q.n} of ${Object.keys(this.net.roster()).length}`;
-      else if (q.t === 5) line = this.obs ? '' : q.m[s] < 4 ? 'Remember every costume you see' : 'Waiting for the other side';
+      else if (q.t === 5) line = this.obs ? '' : q.m[s] < 4 ? 'Remember every costume you see' : !q.pk[s] ? 'Which two costumes did both sides see?' : !(q.pk[s] & (q.pk[s] - 1)) ? 'Hit one more button' : 'Waiting for the other side';
       else if (q.t > 2) line = '';
     }
     // the chemistry lab (chem.js packChem)

@@ -516,7 +516,7 @@ export function tickWorld(world, dt) {
           p.m = spawnState(x, z, at.y, at.yaw);
         } else if (world.dir.stage === 'ward') {
           // (back in by their own front door)
-          const at = wardSpot(p.side ?? 0, 0, world.dir.q ? spotOf(world.dir.q) : undefined);
+          const at = wardSpot(p.side ?? 0, 0, world.dir.q ? spotOf(world.dir.q, p.side) : undefined);
           p.m = spawnState(at.x, at.z, at.y, at.yaw);
         } else {
           // (not by whoever's inside the bride)

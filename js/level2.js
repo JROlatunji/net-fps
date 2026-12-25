@@ -146,6 +146,9 @@ const LESSON = [[5, -52.5], [9.4, -55], [5.6, -60], [10, -64], [5, -68], [9.2, -
 export const COSTUMED = 2; // times an Intern's health one in costume has in here
 export const LOST = { r: 3.5, after: 10 }; // one in costume that's been further than this from all of you for so long comes in again nearer
 export const STRAYS = { after: 22, plain: (n) => 4 + 3 * n };
+// In the room at the end before the other side (the Groom, Dec 25: “possible for me to just stand by the switches forever with nothing to do”): a few at a
+// time, till they're there too. first, rest: s till the first lot, and after you've killed one; plain: how many, for n of you. Claude's, NOT approved
+export const EARLY = { first: 5, rest: 5, plain: (n) => 3 + 2 * n };
 export const AMBUSH = { slots: 2, every: 1.4 }; // (in a corridor there's nowhere to go)
 const END = MAZE_AT.z0;
 
