@@ -266,11 +266,12 @@ export const BRIDE = {
   // it), and she's got you in the one for the last of the way to the other (caught: from how far along). blow: s till nobody can stay on their feet, by how hard it's got; charge:
   // s till the ray if nobody's gone in (first: the first one, with Grace to listen to); drag: m/s it has you by, before that
   vortex: { hand: [11.7, UP + 7.76, -268], mouth: [13.46, UP + 5.2, -269], caught: 0.8, blow: [5.5, 5, 4.5, 4], charge: [14, 12.5, 11, 10], first: [12, 25], drag: [0.6, 3.2], grip: 0.95 },
-  spit: -261.5, // where she spits you out to
+  spit: -261.5, catch: 4, // where she spits you out to, if you've died in there; s you get to find a pew, once you've come out the other way
   // the ray: s to line it up; to cross the church; and from how far round one side of her to how far round the other
   ray: { aim: 1.5, over: 2.6, from: -1.75, to: 1.75 },
-  kinds: 3, inside: { most: [4, 5, 7, 8], every: [2.6, 2.1, 1.7, 1.4], back: 3 }, // in her stomach: how many kinds; how many at once, s between them; s till there's another of a kind there's none of
+  kinds: 3, inside: { most: [4, 5, 7, 8], every: [2.6, 2.1, 1.7, 1.4], }, // in her stomach: how many kinds; how many at once, s between them
   charged: 4, fuse: [8, 8, 7.5, 7], rest: (n) => (n > 8 ? 4 : 6), // how many pairs of hands charge it; s of it in yours; s between one cord and the next ring, for n of you
+  lone: { fuse: 1.6, turn: 0.35 }, // only one of you left outside: times as long before it goes off, and times as quick as she turns round
   reach: 10, behind: 0.25, // m you can throw it at her back from; how far round you have to be (cos: 0 is right beside her)
   sweep: { r: 4.8, dmg: 24 }, slam: { r: 2.2, dmg: 40 }, again: (hard) => 2.6 - 0.35 * hard, // s between one and the next
   // who gets up out of the pews: how many at a time for n of you, and out of 10: Interns, rats, psychos; and the Breakthrough
@@ -282,7 +283,7 @@ export const BRIDE = {
 // Outside, behind it: over the rocks to the pad, and the rocket with its cargo bay open
 export const PAD = { x: GLASS, z: -325.3, x0: 6.5, x1: 20.5, z1: -286.3, bay: { x0: GLASS - 2.6, x1: GLASS + 2.6, z0: -327.9, z1: -322.7, h: 3.2 }, wait: 25 };
 // Her stomach, which Dr Quench has made into a waiting room: a long way off on its own, past the rocket, on the same level. No way out of it
-export const BELLY = { x: GLASS, z: -352, w: 7.2, d: 6.4, h: 4.6, near: -342, desk: [GLASS, -357.2], in: [GLASS, -349.5] }; // (w, d: from its middle to its walls)
+export const BELLY = { x: GLASS, z: -352, w: 7.2, d: 6.4, h: 6.2, near: -342, desk: [GLASS, -357.2], in: [GLASS, -347.3], gullet: [GLASS, -352], out: [GLASS - 4.2, -357.7] }; // (w, d: from its middle to its walls; in: where you land; gullet: what you all come down; out: the way out, once it's open)
 export const GULP = 6.8; // s down her throat, on the way in (belly.js)
 export const inBelly = (m) => m.z < BELLY.near;
 export const LOCK = { late: 9, bring: 30, odd: 3, again: 11, force: 60, clear: 30 };

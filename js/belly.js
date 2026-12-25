@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { BELLY as B, GULP, UP } from './level2.js';
 import { Bits } from './office.js';
 import { CastFigure, castModel } from './cast.js';
+import { Gullet } from './gullet.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const clamp = (v) => Math.max(0, Math.min(1, v));
@@ -20,7 +21,7 @@ export const SIGNS = [
   ['SHE FELT\nA PULL', 'TESLA\nFRIEND', 'NO REPELLING\nTHE STAFF', 'ALL POLES\nARE WELCOME', 'SHE’S VERY\nATTACHED TO YOU'],
 ];
 
-const canvas = (w, h, draw) => {
+export const canvas = (w, h, draw) => {
   const c = Object.assign(document.createElement('canvas'), { width: w, height: h });
   draw(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c);
@@ -31,7 +32,7 @@ const canvas = (w, h, draw) => {
   return t;
 };
 // Words as big as they'll go, over as many lines as there are
-const words = (g, text, x, y, w, h, color, font = 'Rajdhani, system-ui, sans-serif') => {
+export const words = (g, text, x, y, w, h, color, font = 'Rajdhani, system-ui, sans-serif') => {
   const lines = text.split('\n');
   g.fillStyle = color;
   g.textAlign = 'center';
@@ -53,6 +54,7 @@ export class Belly {
     this.meat = this.game.lambert({ vertexColors: true, side: THREE.DoubleSide, emissive: 0x3a0812 });
     this.buildRoom();
     this.buildThroat();
+    this.ways = new Gullet(this); // (in and out of it)
     this.root.visible = this.down.visible = false;
   }
 
@@ -78,7 +80,7 @@ export class Belly {
       skin(16, 7, (u, v) => V(B.x + e * (B.w - fold(u * long[0], v * B.h) * Math.sin(Math.PI * Math.min(1, 0.12 + v))), UP + v * B.h, z0 + u * long[0]));
       skin(18, 7, (u, v) => V(x0 + u * long[1], UP + v * B.h, B.z + e * (B.d - fold(u * long[1] + 9, v * B.h) * Math.sin(Math.PI * Math.min(1, 0.12 + v)))));
     }
-    skin(18, 16, (u, v) => V(x0 + u * long[1], UP + B.h - 0.1 - 0.35 * Math.sin(Math.PI * u) * 0 - fold(u * 9, v * 12) * 1.4 * (Math.hypot(u - 0.5, (B.z - B.d + v * long[0] - B.in[1]) / 14) > 0.09 ? 1 : 0.2), z0 + v * long[0]));
+    skin(18, 16, (u, v) => V(x0 + u * long[1], UP + B.h - 0.1 - 0.35 * Math.sin(Math.PI * u) * 0 - fold(u * 9, v * 12) * 1.4 * (Math.hypot(u - 0.5, (B.z - B.d + v * long[0] - B.gullet[1]) / 14) > 0.09 ? 1 : 0.2), z0 + v * long[0]));
     // ribs, round the side walls and over
     for (const e of [-1, 1]) for (let k = 0; k < 5; k++) {
       const z = z0 + 1.3 + k * 2.55;
@@ -146,12 +148,6 @@ export class Belly {
     b.box(mx - 0.05, mx + 0.05, UP, UP + 1.2, mz - 0.05, mz + 0.05, '#5c6166').box(mx - 0.24, mx + 0.24, UP + 1.15, UP + 1.75, mz - 0.14, mz + 0.14, '#c8324e');
     board(0.42, 0.42, canvas(96, 96, (g, w, h) => ((g.fillStyle = '#f4efe6'), g.fillRect(0, 0, w, h), words(g, 'YOU ARE\n94', w / 2, h / 2 + 2, w - 10, h - 6, '#1c1418'))), mx, UP + 1.46, mz + 0.18);
     this.root.add(b.mesh(this.paint), tiles.mesh(this.paint), flesh.mesh(this.meat), lit.mesh(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })));
-    // (the hole you came in by)
-    const hole = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.24, 6, 14).rotateX(Math.PI / 2), this.game.lambert({ color: 0xd8626a, emissive: 0x3a0812 }));
-    hole.position.set(B.in[0], UP + B.h - 0.3, B.in[1]);
-    const dark = new THREE.Mesh(new THREE.CircleGeometry(0.95, 14).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x14020a, fog: false }));
-    dark.position.copy(hole.position).y -= 0.1;
-    this.root.add(hole, dark);
     const him = castModel('quench');
     if (him) {
       this.him = new CastFigure(him, (o) => this.game.lambert(o));
@@ -264,14 +260,26 @@ export class Belly {
       return 78;
     }
     const k = clamp((T - long) / DROP) ** 2;
-    cam.position.set(B.in[0], UP + B.h - 0.7 + (1.6 - B.h + 0.7) * k, B.in[1]);
-    cam.lookAt(B.in[0], UP + 1.6 - 1.4 * (1 - k), B.in[1] - 4);
+    // (out of the end of it, and back, so it's right there in front of you when you've landed)
+    cam.position.set(B.in[0], UP + 3.4 + (1.6 - 3.4) * k, B.gullet[1] + (B.in[1] - B.gullet[1]) * clamp((T - long) / DROP));
+    cam.lookAt(B.in[0], UP + 1.6 - 1.4 * (1 - k), B.gullet[1] - 1);
     return 78;
   }
 
-  update(on, riding, T, time, dt, talks) {
+  event(e) {
+    this.ways.event(e);
+  }
+  // (the same way down, further on: out of the other end)
+  out(T, cam) {
+    return this.ways.ride(T, cam);
+  }
+
+  // open: the way out is. leaving: s into going out of it, if you are
+  update(on, riding, T, time, dt, talks, open, leaving) {
     this.root.visible = on;
-    this.down.visible = riding && T < GULP - DROP;
+    this.open = open;
+    this.down.visible = (riding && T < GULP - DROP) || leaving !== undefined;
+    this.ways.update(on, open, leaving !== undefined, time, dt);
     if (!on) return;
     this.meat.emissive.setRGB(0.05 + 0.02 * Math.sin(time * 2.2), 0.008, 0.02);
     const f = this.him;
@@ -300,7 +308,9 @@ export class Belly {
     put(L[2], 0xc23cff, 20 + 14 * Math.max(0, Math.sin(time * 2.2)), 11, B.x - B.w + 0.8, UP + 2.4, B.z - 0.5);
     put(L[3], 0xc23cff, 20 + 14 * Math.max(0, Math.sin(time * 2.2 + 1)), 11, B.x + B.w - 0.8, UP + 2.4, B.z - 0.5);
     put(L[4], 0x9dff3a, 7, 6, B.x - B.w + 2.8, UP + 0.6, B.z + 3.6);
-    put(L[5], 0x9dff3a, 6, 6, B.x + B.w - 2, UP + 0.6, B.z - 2.6);
-    put(L[6], 0xffd8b0, 8, 6, B.desk[0], UP + 1.8, B.desk[1] + 0.8);
+    // (on what everybody comes down; and on the way out, once there is one)
+    put(L[5], 0xffc0b0, 11, 7, B.gullet[0], UP + 3.2, B.gullet[1] + 2.4);
+    if (this.open) put(L[6], 0x4aff7a, 40 + 14 * Math.sin(time * 6), 9, B.out[0], UP + 1.8, B.out[1] + 1);
+    else put(L[6], 0xffd8b0, 8, 6, B.desk[0], UP + 1.8, B.desk[1] + 0.8);
   }
 }

@@ -917,8 +917,32 @@
   1.12,
   ""
  ],
+ "died2": [
+  "She’s brought them back up! Somebody get them on their feet, and don’t drop that punch!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "out1": [
+  "Oh, you can go now! It’s just past the desk. I’m afraid it’s one way only.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "out2": [
+  "Don’t think about where it goes, honey! Just go!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "out3": [
+  "Who’s still in there?! The way out’s open, so get out of her!",
+  "af_heart",
+  1.12,
+  ""
+ ],
  "made1": [
-  "That’s made her sick! Grab the punch and pass it round, it gets stronger every time!",
+  "That’s the one! Grab the punch and pass it round, it gets stronger every time!",
   "af_heart",
   1.12,
   ""
@@ -930,7 +954,7 @@
   ""
  ],
  "made2": [
-  "They’re out! Get the punch, and pass it round!",
+  "That’s it! They’re still in there, so get that punch moving!",
   "af_heart",
   1.12,
   ""

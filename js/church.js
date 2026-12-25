@@ -410,6 +410,7 @@ export class Church {
   event(e) {
     const t = this.game.time;
     this.levitate.event(e);
+    this.belly.event(e);
     if (e.k === 'cableoff') this.gone[e.n] = t;
     if (e.k === 'press' || (e.k === 'chemboom' && e.why === 'bad')) this.pressed = t;
   }
@@ -440,9 +441,11 @@ export class Church {
     else if (br) this.T = Math.abs(this.T + dt - br.t) > 0.35 ? br.t : this.T + dt;
     const T = this.T;
     const show = act === 'show' ? T : act ? 99 : -1; // s into the wedding (over; or not begun)
-    const inside = act === 'belly' && inBelly(this.game.obs ? eye : this.game.pos);
-    this.riding = act === 'belly' && !this.game.obs && br.u === this.game.net.myId && T < GULP;
-    this.belly.update(inside || this.riding || (act === 'belly' && inBelly(eye)), this.riding, T, time, dt, this.game.hud?.speaker === 'Dr Quench');
+    const inside = ['hurt', 'belly', 'ready', 'held', 'fly'].includes(act) && inBelly(this.game.obs ? eye : this.game.pos);
+    const mine = Boolean(br?.u) && !this.game.obs && br.u === this.game.net.myId;
+    this.riding = mine && act === 'belly' && T < GULP;
+    this.leaving = mine && br.lv !== undefined ? (this.leaving === undefined || Math.abs(this.leaving + dt - br.lv) > 0.3 ? br.lv : this.leaving + dt) : undefined;
+    this.belly.update(inside || this.riding || (act === 'belly' && inBelly(eye)), this.riding, T, time, dt, this.game.hud?.speaker === 'Dr Quench', Boolean(br?.x), this.leaving);
     this.guests(br, show, time);
     this.fly(show);
     this.font.visible = act !== 'show'; // (she'd only trip over it)
@@ -477,7 +480,7 @@ export class Church {
     }
     if (this.fan.visible) this.fan.position.set(b[0], UP + 0.07, b[1]), (this.fan.rotation.y = b[2]);
     this.rocket.update(act, T, time, eye);
-    this.outside = (eye.z < K.z0 - 0.5 && act !== 'belly') || ['loot', 'go', 'launch'].includes(act) || (act === 'fall' && T > END.wall);
+    this.outside = (eye.z < K.z0 - 0.5 && !inBelly(eye)) || ['loot', 'go', 'launch'].includes(act) || (act === 'fall' && T > END.wall);
   }
 
   herself(br, act, T, time, dt) {
