@@ -481,6 +481,7 @@ export function tickWorld(world, dt) {
     cling: world.dir.stage === 'ward' ? CLING : undefined,
     carrier: carrying(world),
     scent: world.dir.stage === 'chem' ? SWARM.scent : undefined,
+    poured: world.dir.c?.poured ?? 0,
     racks: (world.dir.stage === 'ward' && world.dir.q?.n === 1) || world.dir.stage === 'chem',
     spawn: (kind, at, aggro) => summon(world, kind, at, aggro),
   });

@@ -6,8 +6,9 @@ import assert from 'node:assert/strict';
 import { addPlayer, createWorld, tickWorld } from '../js/sim.js';
 import { BotTeam } from '../js/bot.js';
 import { CHEM, CHEM_CP, LAB, UP } from '../js/level2.js';
-import { BREAKER, RAT, spawnHotdog } from '../js/horde.js';
+import { BREAKER, LEAPING, RAT, spawnHotdog } from '../js/horde.js';
 import { SWARM } from '../js/swarm.js';
+import { RUN } from '../js/ratrun.js';
 
 if (process.argv[2] === 'rules') {
   // four of them, one with it in their hands, a long way from the rest
@@ -56,6 +57,38 @@ if (process.argv[2] === 'rules') {
   w.log.length = 0;
   go(1.5);
   assert(w.log.some((e) => e.k === 'hurt' && e.p === 'p1'), 'stand in their way, and it’s you');
+  // over the tables: one the other side of the bar comes over the top, not round the end
+  const none = () => (h.on.fill(0), (h.alive = 0), (w.dir.c.pack = null), (w.dir.c.next = 99), (w.log.length = 0));
+  spots.splice(0, 4, [13.5, -192.5], [2, -224.3], [25, -224.3], [2, -215]);
+  go(0.2);
+  none();
+  spawnHotdog(h, RAT, { kind: 'walk', x: 13.5, y: UP, z: -197.5, spread: 0 }, true, w.rand);
+  let high = 0;
+  assert(go(3, () => ((high = Math.max(high, h.y[rats()[0]] - UP)), h.z[rats()[0]] > -193.6)) && high > CHEM.bench.h, 'over the bar');
+  // all together: with a lot of them round you, a good few are in the air at once
+  none();
+  w.dir.c.poured = 3;
+  spots[0] = [13.5, -198.8];
+  go(0.2);
+  none();
+  for (let k = 0; k < 14; k++) spawnHotdog(h, RAT, { kind: 'walk', x: 18 + (k % 5) * 0.8, y: UP, z: -199.8 + Math.floor(k / 5), spread: 0 }, true, w.rand);
+  let most = 0;
+  go(2, () => ((most = Math.max(most, rats().filter((i) => h.state[i] === LEAPING).length)), false));
+  assert(most >= 5, `all at once (${most})`);
+  // along the ceiling and both walls, and off them at whoever's got it
+  for (const [on, x] of [[1, 13.5], [2, CHEM.x0], [3, CHEM.x1]]) {
+    none();
+    spots[0] = [on === 1 ? 13.5 : on === 2 ? 2.4 : 24.6, -207];
+    go(0.1);
+    none();
+    for (let k = 0; k < 5; k++) spawnHotdog(h, RAT, { kind: 'cling', on, x, y: UP, z: -220 - k, from: CHEM.top - UP, spread: 0 }, true, w.rand);
+    go(0.8);
+    assert(rats().every((i) => h.cling[i] === on), 'still up there');
+    assert(go(5, () => rats().every((i) => !h.cling[i])), 'and off it');
+    go(1);
+    assert(rats().every((i) => h.y[i] < UP + 1.5 && Math.hypot(h.x[i] - ps[0].m.x, h.z[i] - ps[0].m.z) < 6), 'at them');
+    assert(w.log.some((e) => e.k === 'hurt' && e.p === 'p0'), 'and it hurts');
+  }
   console.log('ok');
   process.exit();
 }
@@ -63,7 +96,8 @@ const n = Number(process.argv[2]) || 4;
 const games = Number(process.argv[3]) || 4;
 const T = 1 / 30;
 if (process.env.TUNE) {
-  const { thin, ...rest } = JSON.parse(process.env.TUNE);
+  const { thin, run, ...rest } = JSON.parse(process.env.TUNE);
+  Object.assign(RUN, run); // (ratrun.js)
   if (thin) SWARM.thin = () => thin;
   for (const [k, list] of Object.entries(rest)) list.forEach((v, i) => ((k === 'slots' || k === 'every' ? CHEM.runs : SWARM.runs)[i + 1][k] = Array.isArray(v) ? (x) => v[0] + v[1] * x : v));
 }
@@ -83,6 +117,7 @@ export function play(seed) {
     const r = runs[Math.min(3, c.poured)];
     const h = w.horde;
     r.t += T;
+    for (let i = 0; i < h.used; i++) if (h.on[i] && h.kind[i] === RAT) assert(h.y[i] > UP - 0.1 && h.x[i] > CHEM.x0 - 0.1 && h.x[i] < CHEM.x1 + 0.1, 'none of them out through a wall');
     r.peak = Math.max(r.peak, h.alive);
     let close = 0;
     const p = c.act === 'held' && w.players.get(c.by);

@@ -623,7 +623,7 @@ export class BotTeam {
         if (d.st === 'chem') {
           const all = dogs;
           dogs = [];
-          for (let n = 0; n < all.length; n += PACKED) if (all[n + 1] !== DRUNK) for (let k = 0; k < PACKED; k++) dogs.push(all[n + k]);
+          for (let n = 0; n < all.length; n += PACKED) if (all[n + 1] !== DRUNK && all[n + 6] < CLUNG) for (let k = 0; k < PACKED; k++) dogs.push(all[n + k]);
         }
         job = d.st === 'bride' ? brideJob(world, p) : chemJob(world, p);
         dd = { ...d, goal: job?.at ?? d.goal };
@@ -632,7 +632,7 @@ export class BotTeam {
         if (job && job.job !== 'fight') {
           const near = job.job === 'carry' || job.job === 'take' ? 0 : 1.9;
           dogs = [];
-          for (let n = 0; n < horde.length; n += PACKED) if (horde[n + 1] !== DRUNK && Math.hypot(horde[n + 2] / 100 - p.m.x, horde[n + 3] / 100 - p.m.z) < near) for (let k = 0; k < PACKED; k++) dogs.push(horde[n + k]);
+          for (let n = 0; n < horde.length; n += PACKED) if (horde[n + 1] !== DRUNK && horde[n + 6] < CLUNG && Math.hypot(horde[n + 2] / 100 - p.m.x, horde[n + 3] / 100 - p.m.z) < near) for (let k = 0; k < PACKED; k++) dogs.push(horde[n + k]);
         }
         if (job?.job === 'carry' || job?.job === 'catch') mates = [];
       }

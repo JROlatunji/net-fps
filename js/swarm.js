@@ -2,7 +2,8 @@
 // pose much of an obstacle”. They'd been coming one at a time, each in a different place, after whoever was nearest: a dozen about where there
 // were meant to be 37, and one or two anywhere near whoever was carrying it.
 //
-//   - they come in packs, all out of the same bit of ceiling, with a breather in between
+//   - they come in packs, all out of the same bit of ceiling, with a breather in between. Some drop, and some stay up and run along the
+//     ceiling and the walls (ratrun.js, which is how they jump as well)
 //   - with somebody carrying it, a pack comes down between them and the door, and every other one behind them
 //   - it's the drink they're after (scent: horde.js): they go for whoever's got it, and as soon as it's thrown they turn round and go for whoever's
 //     catching it. Stand in their way and it's you
@@ -28,6 +29,9 @@ export const SWARM = {
   scent: 2.5, // m: anybody nearer a rat than this, it goes for them instead
 };
 
+// How one pack after another gets to you (h.cling: 0 down onto the floor, 1 along the ceiling, 2 and 3 the walls), a rat at a time round the list. The
+// odd ones start behind you
+const WAYS = [[0, 1], [2, 3], [0, 0, 1], [1], [0, 2, 3], [1, 2, 1, 3]];
 const SPOTS = CHEM.bands.flatMap((z) => Array.from({ length: 10 }, (_, k) => [CHEM.x0 + 1.4 + k * 2.75, z])).filter(([x, z]) => !solidAt(x, UP + 0.5, z));
 const toDoor = (w, x, z) => pathDist('chemdoor' + CHEM.door + (CHEM.z0 + 1), x, UP, z, CHEM.door, UP, CHEM.z0 + 1, w.time);
 
@@ -57,11 +61,13 @@ export function stepSwarm(w, c, dt) {
   if (c.pack) {
     if ((c.pack.next -= dt) > 0) return;
     c.pack.next = SWARM.every;
+    const { x, z, on } = c.pack;
+    const how = on.length ? on[c.pack.left % on.length] : 0;
     const a = w.rand() * Math.PI * 2;
     const r = Math.sqrt(w.rand()) * SWARM.wide;
-    let [x, z] = [c.pack.x + Math.cos(a) * r, c.pack.z + Math.sin(a) * r];
-    if (solidAt(x, UP + 0.5, z)) [x, z] = [c.pack.x, c.pack.z];
-    spawnHotdog(h, RAT, { kind: 'drop', x, y: UP, z, from: CHEM.top - UP - 0.2, spread: 0 }, true, w.rand);
+    const [u, v] = [x + Math.cos(a) * r, z + Math.sin(a) * r];
+    if (how) spawnHotdog(h, RAT, { kind: 'cling', on: how, x: how === 1 ? u : how === 2 ? CHEM.x0 : CHEM.x1, y: UP, z: v, from: CHEM.top - UP, spread: 0 }, true, w.rand);
+    else spawnHotdog(h, RAT, { kind: 'drop', x: solidAt(u, UP + 0.5, v) ? x : u, y: UP, z: solidAt(u, UP + 0.5, v) ? z : v, from: CHEM.top - UP - 0.2, spread: 0 }, true, w.rand);
     if (--c.pack.left <= 0) (c.pack = null), (c.next = now.gap * SWARM.thin(n));
     return;
   }
@@ -75,9 +81,10 @@ export function stepSwarm(w, c, dt) {
   const up = [...w.players.values()].filter((p) => !p.c.down);
   const got = c.act === 'held' ? w.players.get(c.by) : c.act === 'fly' ? w.players.get(c.to) : null;
   const p = got ?? up[Math.floor(w.rand() * up.length)];
-  const at = p && packAt(w, p, (c.packs ?? 0) % 2 === 0);
+  const k = (c.packs ?? 0) % WAYS.length;
+  const at = p && packAt(w, p, k % 2 === 0);
   if (!at) return;
   c.packs = (c.packs ?? 0) + 1;
-  c.pack = { left: size, x: at[0], z: at[1], next: 0 };
+  c.pack = { left: size, x: at[0], z: at[1], next: 0, on: WAYS[k] };
   w.events.push({ k: 'ratpack', x: at[0], y: CHEM.top - 0.3, z: at[1], n: size });
 }

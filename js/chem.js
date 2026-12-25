@@ -461,7 +461,7 @@ export function chemJob(w, p) {
   const h = w.horde;
   let foe = null;
   for (let i = 0; i < h.used; i++) {
-    if (!h.on[i] || h.kind[i] === DRUNK) continue; // (they're no bother: left for you)
+    if (!h.on[i] || h.kind[i] === DRUNK || h.cling[i]) continue; // (they're no bother: left for you)
     const m = Math.hypot(h.x[i] - p.m.x, h.z[i] - p.m.z);
     if (!foe || m < foe[3]) foe = [h.x[i], h.y[i], h.z[i], m];
   }
