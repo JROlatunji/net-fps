@@ -14,7 +14,7 @@
 import { BRIDE as K, UP } from './level2.js';
 import { dropAll, eyeing, newFling, pickUp, stepFling } from './fling.js';
 import { PULSE, WALL, newField, pulse, putUpWall, wallAt } from './field.js';
-import { LAID } from './pews.js';
+import { LAID, walled } from './pews.js';
 import { PIPES, SWEEP, about, aimAt, startPipes, startSweep, sweepAt } from './sweeps.js';
 
 // What she does in each of the four stages (hardOf in bride.js), and s from when her hand's free again to the next. In this order the first time
@@ -29,7 +29,7 @@ export const TOLD = { pulse: ['pulse1'], throw: ['fling1', 'fling2', 'fling3'], 
 const KEY = (q) => (q === 'throw' ? 'fling3' : TOLD[q][0]);
 const LEGS = new Set(['pulse', 'sweep', 'pipes']); // (jump)
 const FLUNG = new Set(['throw', 'drop', 'back']);
-const FIT = new Set(['belly', 'ready', 'held', 'fly']); // when she'd do any of it
+const FIT = new Set(['belly', 'ready', 'held', 'fly', 'floor']); // when she'd do any of it
 const DOWN = 0.87; // s into her slam that her fist lands
 const PATIENCE = 14; // s she'll wait for them to finish telling you, at most
 // Are they still telling you? (Only the bit you need: whatever Dr Quench has to say about it, he can say while it's coming)
@@ -65,7 +65,8 @@ function pick(w, d, c, hard, quiet, seen) {
   const legs = P.sweep || P.pipes || F.rings.length;
   // (the wall and the pipes go from her to the doors: no use, with most of you round the back of her)
   const front = seen.filter((p) => p.m.z > PIPES.z0).length * 2 > seen.length;
-  const could = SERVICE[hard].filter((q) => !(LEGS.has(q) && legs) && !(q === 'wall' && F.wall) && (front || (q !== 'wall' && q !== 'pipes')) && (q !== 'sweep' || P.t > LAID + 1));
+  // (nothing that has to get past the barricades, while they're up)
+  const could = SERVICE[hard].filter((q) => !(walled(P) && ['sweep', 'pipes', 'wall'].includes(q)) && !(LEGS.has(q) && legs) && !(q === 'wall' && F.wall) && (front || (q !== 'wall' && q !== 'pipes')) && (q !== 'sweep' || P.t > LAID + 1));
   if (o.stage !== hard) (o.stage = hard), o.did.clear();
   const news = (q) => TOLD[q].length > 0 && !d.told.has(KEY(q));
   // (a new one waits till nobody's talking: for a bit, and then she gets on with something else)

@@ -43,20 +43,42 @@ export const PLANS = [
     [13.5, -259.6, 2], [21.4, -266.2, 3], [22.8, -273.4, 1], [19.8, -280.4, 2], [23.4, -277.7, 0],
   ],
 ];
+// And the barricades (the Groom, Dec 25), when there's punch to get to her: a row of pews right across the church, and nobody gets over it or round it. They throw it over,
+// so there has to be somebody in every section already. (The pews are only pews: it's what's solid that's too high to jump, and you can't see that. His)
+export const FORT = 64; // lay, from here on: 64 + 2 for each stage, and + 1 if there's two of them across
+export const FENCE = { h: 3.8, deep: 0.9 }; // m: what you'd have to get over
+const FENCES = [[[-253.2], [-249.4, -258.2]], [[-250.4], [-249.2, -258.4]], [[-256], [-247.8, -256.6]], [[-252], [-250.8, -260]]]; // [stage][how many]: z of each
+const row = (z) => Array.from({ length: 7 }, (_, k) => [1.6 + 3.967 * k, z, 0]);
+const BACK = [[3.2, -279.6, 2], [7.6, -279.6, 2], [19.4, -279.6, 2], [23.8, -279.6, 2], [4.2, -272, 3], [22.8, -272, 1]];
+const FORTS = FENCES.flat().map((zs) => (zs.length > 1
+  ? [...row(zs[0]), ...row(zs[1]), ...BACK]
+  : [...row(zs[0]), ...[[3.4, 6, 1], [23.6, 6, 3], [8.4, 4.4, 0], [18.6, 4.4, 0], [4, -7, 1], [23, -7, 3], [13.5, -4.6, 0]].map(([x, z, t]) => [x, zs[0] + z, t]), ...BACK]));
+export const fortOf = (stage, many) => FORT + stage * 2 + (many > 1 ? 1 : 0);
+// Where they go across, the one nearest the doors first; none, if it's only a seating plan
+export const fencesOf = (lay) => (lay >= FORT ? FENCES.flat()[lay - FORT] : []);
+// Which section z is in: 0 at the doors, and one more for every barricade past
+export const sectionOf = (lay, z) => fencesOf(lay).filter((f) => z < f).length;
 // The nth time they've been laid out: 0 is the wedding, and then round and round the rest
 const turnOf = (lay) => (lay ? 1 + ((lay - 1) % (PLANS.length - 1)) : 0);
-export const planOf = (lay) => PLANS[turnOf(lay)];
-export const nameOf = (lay) => NAMES[turnOf(lay)];
+export const planOf = (lay) => (lay >= FORT ? FORTS[lay - FORT] : PLANS[turnOf(lay)]);
+export const nameOf = (lay) => (lay >= FORT ? 'The barricades' : NAMES[turnOf(lay)]);
 export const halfOf = (turn) => (turn % 2 ? [PEW.deep / 2, PEW.long / 2] : [PEW.long / 2, PEW.deep / 2]);
 
 // What's solid just now: geo.js asks on, and the boxes (level2.js makes them) are wherever stand() last put them
-export const STAND = { on: new Uint8Array(PEWS).fill(1), box: [] };
+// (the last two are the barricades)
+export const STAND = { on: new Uint8Array(PEWS + 2).fill(1, 0, PEWS), box: [] };
 export function stand(k, on, [x, z, turn]) {
   STAND.on[k] = on ? 1 : 0;
   const b = STAND.box[k];
   if (!b) return;
   const [hx, hz] = halfOf(turn);
   [b.min.x, b.max.x, b.min.z, b.max.z] = [x - hx, x + hx, z - hz, z + hz];
+}
+// Barricade n (0 or 1) up, across at z; or down
+export function fence(n, on, z = 0) {
+  STAND.on[PEWS + n] = on ? 1 : 0;
+  const b = STAND.box[PEWS + n];
+  if (b && on) [b.min.z, b.max.z] = [z - FENCE.deep / 2, z + FENCE.deep / 2];
 }
 // The pew under (x, z), if there's one standing there, or -1
 export function pewUnder(x, z, r = 0.15) {

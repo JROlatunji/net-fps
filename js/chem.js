@@ -68,12 +68,13 @@ function regulars(w) {
 }
 
 // Where it comes down if whoever's got it throws it now (the bar: nobody has to be there). m: them. Never in a wall, or on a table: over it, or short
-export function lobTo(m) {
+// (box: the room it's in, x0 to x1 and z0 to z1: the bride throws hers about as well)
+export function lobTo(m, box = CHEM) {
   const [dx, dz] = [-Math.sin(m.yaw), -Math.cos(m.yaw)];
   const [level, least, most, up_] = CHEM.lob;
   const free = (r) => {
     const [x, z] = [m.x + dx * r, m.z + dz * r];
-    return x > CHEM.x0 + 0.5 && x < CHEM.x1 - 0.5 && z > CHEM.z0 + 0.5 && z < CHEM.z1 - 0.5 && ![-0.35, 0, 0.35].some((e) => solidAt(x + dx * e, UP + 0.5, z + dz * e));
+    return x > box.x0 + 0.5 && x < box.x1 - 0.5 && z > box.z0 + 0.5 && z < box.z1 - 0.5 && ![-0.35, 0, 0.35].some((e) => solidAt(x + dx * e, UP + 0.5, z + dz * e));
   };
   const want = Math.max(least, Math.min(most, level + (m.pitch ?? 0) * up_));
   for (let k = 0; k <= 60; k++) for (const e of [1, -1]) {
@@ -86,24 +87,6 @@ export function lobTo(m) {
 // Who may it go to, from `by`? Anybody who hasn't had it. (It was only ever the other side, till Dec 26: the Groom took the sides out of the bar, as
 // he had with the bride)
 export const mayCatch = (by, p) => p !== by && !p.mut;
-
-// Who you'd throw it to: whoever you're looking at most nearly, near enough, with nothing in the way. Right or wrong
-export function aimed(w, p, players = w.players.values(), far = CHEM.toss) {
-  const [lx, lz] = [-Math.sin(p.m.yaw), -Math.cos(p.m.yaw)];
-  let best = null;
-  let near = CHEM.aim;
-  for (const o of players) {
-    if (o === p || o.id === p.id || !up(o)) continue;
-    const [dx, dz] = [o.m.x - p.m.x, o.m.z - p.m.z];
-    const r = Math.hypot(dx, dz);
-    if (r > far || r < 0.3 || Math.abs(o.m.y - p.m.y) > 2) continue;
-    const off = Math.acos(Math.max(-1, Math.min(1, (dx * lx + dz * lz) / r))) + r * 0.003; // (one behind the other? The one in front)
-    if (off > near || rayWall(p.m.x, p.m.y + 1.6, p.m.z, dx, 0, dz, r) < r - 0.2) continue;
-    near = off;
-    best = o;
-  }
-  return best;
-}
 
 // The switches: one for each of you, in a ring
 export const switches = (n) => Array.from({ length: Math.max(1, n) }, (_, k) => {
@@ -146,7 +129,7 @@ export function wearOff(w, call, stuck = false) {
 }
 
 // It goes off. why: 'twice' (they'd had it already), 'long', 'down'
-function boom(w, c, again, x, y, z, why, call) {
+export function boom(w, c, again, x, y, z, why, call) {
   w.events.push({ k: 'chemboom', x, y: y + 1, z, why });
   c.lost = (c.lost ?? 0) + 1;
   noFlask(w);
@@ -357,8 +340,10 @@ export function stepFlask(w, d, c, dt, { call, next: again, poured }) {
     if (!holder.press) c.free = true;
     if (!holder.press || !c.free || c.t < CHEM.settle) return;
     if (room.at?.(holder.m)) return poured(holder);
-    if (!c.room) {
-      const land = lobTo(holder.m);
+    // (the church: at what it's for, if that's what you're looking at; and if she'd only catch it, it's still in your hands)
+    const mark = room.finish(c, holder.m);
+    if (!mark && !(c.room && room.far(holder.m, c))) {
+      const land = lobTo(holder.m, room.box);
       holder.c.vial = 0;
       holder.mut = true; // (it's what it does to you)
       Object.assign(c, { act: 'fly', t: 0, to: null, mark: null, k: 0, long: 0.3 + Math.hypot(land[0] - holder.m.x, land[2] - holder.m.z) / CHEM.speed, land, from: [holder.m.x, holder.m.y + 1.5, holder.m.z] });
@@ -366,24 +351,21 @@ export function stepFlask(w, d, c, dt, { call, next: again, poured }) {
       if (!d.told.has('mut1')) d.told.add('mut1'), call(w, 'mut1');
       return;
     }
-    // (the church: at what it's for, if it's nearer the middle of what you're looking at than anybody is)
-    const mark = room.finish(c, holder.m);
-    const to = mark ? { id: mark.id, m: mark, mark } : aimed(w, holder, undefined, c.room ? CHEM.throw : CHEM.toss);
-    if (!to && room.far?.(holder.m, c)) {
-      if (w.time - (c.farT ?? -9) > 5) (c.farT = w.time), call(w, room.says?.(c) ?? 'far1');
-      return; // (it's still in their hands)
+    if (!mark) {
+      if (w.time - (c.farT ?? -9) > 5) (c.farT = w.time), call(w, 'far2');
+      return;
     }
-    if (!to) return void (holder.tap && w.events.push({ k: 'nope', p: holder.id, what: 'throw' }));
+    const to = { id: mark.id, m: mark };
     const r = Math.hypot(to.m.x - holder.m.x, to.m.z - holder.m.z);
     holder.c.vial = 0;
     holder.mut = true; // (it's what it does to you)
-    Object.assign(c, { act: 'fly', t: 0, to: to.id, mark: to.mark ?? null, k: 0, long: 0.25 + r / CHEM.speed, bend: room.bend?.(c, holder.m, to.m) ?? null, from: [holder.m.x, holder.m.y + 1.5, holder.m.z] });
+    Object.assign(c, { act: 'fly', t: 0, to: to.id, mark, land: null, k: 0, long: 0.25 + r / CHEM.speed, from: [holder.m.x, holder.m.y + 1.5, holder.m.z] });
     w.events.push({ k: 'chemthrow', p: holder.id, to: to.id, x: holder.m.x, y: holder.m.y + 1.5, z: holder.m.z });
     if (!d.told.has('mut1')) d.told.add('mut1'), call(w, 'mut1');
-  } else if (c.act === 'fly' && !c.room) {
+  } else if (c.act === 'fly' && !c.mark) {
     c.k = Math.min(1, c.t / c.long);
     c.at = c.from.map((v, n) => v + (c.land[n] - v) * c.k);
-    c.at[1] += 1.5 * Math.sin(Math.PI * c.k);
+    c.at[1] += (room.high ?? 1.5) * Math.sin(Math.PI * c.k);
     if (c.k < 1) return;
     Object.assign(c, { act: 'floor', t: 0, at: [...c.land], fuse: CHEM.floor, holdT: {}, struck: false });
     w.events.push({ k: 'chemland', x: c.at[0], y: c.at[1], z: c.at[2] });
@@ -400,19 +382,11 @@ export function stepFlask(w, d, c, dt, { call, next: again, poured }) {
     const wrong = by(CHEM.touch, (p) => p.mut);
     if (wrong) return boom(w, c, again, wrong.m.x, wrong.m.y, wrong.m.z, 'twice', call);
   } else if (c.act === 'fly') {
-    const to = c.mark ? { m: c.mark, c: {} } : w.players.get(c.to);
-    if (!to || !holder) return again();
+    // (at her back)
     c.k = Math.min(1, c.t / c.long);
-    c.at = [0, 1, 2].map((n) => c.from[n] + ([to.m.x, to.m.y + 1.2, to.m.z][n] - c.from[n]) * c.k);
+    c.at = [0, 1, 2].map((n) => c.from[n] + ([c.mark.x, c.mark.y + 1.2, c.mark.z][n] - c.from[n]) * c.k);
     c.at[1] += 1.4 * Math.sin(Math.PI * c.k);
-    // (the bride's in the way? Her ring swings it round her)
-    if (c.bend) (c.at[0] += c.bend[0] * 4 * c.k * (1 - c.k)), (c.at[2] += c.bend[1] * 4 * c.k * (1 - c.k));
-    if (c.k < 1) return;
-    if (c.mark) return poured(holder, c.mark);
-    const [x, z] = [to.m.x, to.m.z];
-    if (!up(to)) return boom(w, c, again, x, to.m.y, z, 'down', call);
-    if (to.mut) return boom(w, c, again, x, to.m.y, z, 'twice', call);
-    take(w, c, to);
+    if (c.k >= 1) return poured(holder, c.mark);
   }
 }
 
@@ -564,7 +538,7 @@ export function chemJob(w, p, how = 'together') {
   if (c.act === 'held' && holder === p) {
     const left = toDoor(w, p.m.x, p.m.z);
     const makes = left / CHEM.carry + 0.4 < c.fuse;
-    const can = makes ? [] : all.filter((o) => mayCatch(p, o) && Math.hypot(o.m.x - p.m.x, o.m.z - p.m.z) < (c.room ? CHEM.toss : CHEM.lob[2] + 1.5) - 0.4 && rayWall(p.m.x, p.m.y + 1.6, p.m.z, o.m.x - p.m.x, 0, o.m.z - p.m.z, 99) >= Math.hypot(o.m.x - p.m.x, o.m.z - p.m.z) - 0.2);
+    const can = makes ? [] : all.filter((o) => mayCatch(p, o) && Math.hypot(o.m.x - p.m.x, o.m.z - p.m.z) < (CHEM.lob[2] + 1.5) - 0.4 && rayWall(p.m.x, p.m.y + 1.6, p.m.z, o.m.x - p.m.x, 0, o.m.z - p.m.z, 99) >= Math.hypot(o.m.x - p.m.x, o.m.z - p.m.z) - 0.2);
     const by = can.map((o) => [toDoor(w, o.m.x, o.m.z), o]).sort((a, b) => a[0] - b[0])[0];
     // (as far on as you can with it, and then to whoever's furthest ahead)
     const to = by && (c.fuse < 2.2 || (by[0] < left - (c.room ? 7 : 3) && c.fuse < 4.5)) ? by[1] : null;
@@ -631,7 +605,7 @@ export function chemInput(w, p, job, input) {
   const out = doJob(w, p, job, input);
   // (it's on the floor, or coming down, and it's not for you? Keep your feet off it)
   const c = w.dir.c;
-  if (!c || c.room || !['fly', 'floor'].includes(c.act) || !p.mut) return out;
+  if (!c?.land || !['fly', 'floor'].includes(c.act) || !p.mut) return out;
   const [dx, dz] = [p.m.x - c.land[0], p.m.z - c.land[2]];
   const r = Math.hypot(dx, dz);
   if (r > CHEM.touch + 1.1) return out;
@@ -644,7 +618,7 @@ function doJob(w, p, job, input) {
   const out = { ...input };
   if (job.job === 'take') {
     out.atk = false;
-    const on = !c.room && (c.act === 'fly' || c.act === 'floor') ? { x: c.land[0], z: c.land[2] } : roomOf(c).stand;
+    const on = c.act === 'fly' || c.act === 'floor' ? { x: c.land[0], z: c.land[2] } : roomOf(c).stand;
     const [dx, dz] = [on.x - p.m.x, on.z - p.m.z];
     out.use = Math.hypot(dx, dz) < (on === roomOf(c).stand ? CHEM.reach : CHEM.grab - 0.2) && c.act !== 'fly';
     // (nearly there's as near as it goes by itself: right up to it)
@@ -671,28 +645,17 @@ function doJob(w, p, job, input) {
     out.use = Math.hypot(p.m.x - job.at[0], p.m.z - job.at[2]) < 1.9;
   } else if (job.job === 'carry') {
     out.atk = false;
-    if (!roomOf(c).any) out.jump = false; // (in the church you can: over the pews with it)
+    if (!c.room) out.jump = false; // (in the church you can: over the pews with it)
     out.sw = p.c.swSeen;
     out.use = Boolean(roomOf(c).at?.(p.m));
     if (out.use) (out.f = 0), (out.s = 0);
     const to = job.mark ?? job.to?.m;
-    if (!c.room) {
-      // (short, or long, so it comes down by them; or just on ahead)
-      if ((to || job.lob) && c.t > CHEM.settle + 0.45) {
-        if (to) out.yaw = Math.atan2(p.m.x - to.x, p.m.z - to.z);
-        out.pitch = to ? Math.max(-0.6, Math.min(0.45, (Math.hypot(to.x - p.m.x, to.z - p.m.z) - 0.8 - CHEM.lob[0]) / CHEM.lob[3])) : 0.3;
-        out.f = out.s = 0;
-        out.atk = w.time % 0.3 < 0.12;
-      }
-      return out;
-    }
-    // (somebody stood in between? It'd go to them: a step to the side, and look again)
-    const hit = to && job.to && !job.mark && aimed(w, { id: p.id, m: { ...p.m, yaw: Math.atan2(p.m.x - to.x, p.m.z - to.z) } }, undefined, roomOf(c).any ? CHEM.throw : CHEM.toss);
-    if (hit && hit.id !== job.to.id && c.fuse > 0.9) (out.yaw = Math.atan2(p.m.x - to.x, p.m.z - to.z)), (out.f = 0), (out.s = p.id.length % 2 ? 1 : -1);
-    else if (to && c.t > CHEM.settle + (roomOf(c).any ? 0 : 0.45)) { // (it takes them a moment, as it would you)
-      out.yaw = Math.atan2(p.m.x - to.x, p.m.z - to.z);
+    // (short, or long, so it comes down by them; or just on ahead)
+    if ((to || job.lob) && c.t > CHEM.settle + 0.45) {
+      if (to) out.yaw = Math.atan2(p.m.x - to.x, p.m.z - to.z);
+      out.pitch = to ? Math.max(-0.6, Math.min(0.45, (Math.hypot(to.x - p.m.x, to.z - p.m.z) - 0.8 - CHEM.lob[0]) / CHEM.lob[3])) : 0.3;
       out.f = out.s = 0;
-      out.atk = w.time % 0.3 < 0.12; // (a tap)
+      out.atk = w.time % 0.3 < 0.12;
     }
   }
   return out;

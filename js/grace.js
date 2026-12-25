@@ -216,11 +216,11 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   ring3: ['Grace', 'Then everybody grab a pew, and hold on! And one of you, let go!', 'panicked'],
   ring4: ['Grace', 'She’s doing it again! Grab hold! Who hasn’t been in yet?', 'panicked'],
   ring5: ['Grace', 'Grab hold! There’s only one of you left to let go, and you know who you are!', 'determined'],
-  ring6: ['Grace', 'You’ve all been in, and she’s STILL hungry?! Grab hold! One of you’s going back!', 'panicked'],
-  // (a cable's off, and the marks with it)
-  ring7: ['Grace', 'She’s hungry again, and she’s forgotten who she’s had! Grab hold! It can be any of you!', 'panicked'],
+  // (everybody's been in once, and that's your lot: his. ring8's the next time round)
+  ring8: ['Grace', 'She only eats anybody once, and last time you ran out of people! Grab hold, and don’t waste them!', 'determined'],
   ray1: ['Grace', 'Nobody let go! It’s going to fire!', 'panicked'],
   ray2: ['Grace', 'She’s already had them! It’s got to be somebody else!', 'panicked'],
+  ray3: ['Grace', 'She’s had every one of you! There’s nobody left to go in!', 'panicked'],
   // the church joins in (pews.js, order.js): they get up; and the first time she tries each new thing, somebody says what to do about it. He's inside her, listening
   dance1: ['Grace', 'Why are they all getting up?!', 'shocked'],
   dance2: ['Dr Quench', 'It’s the first dance! They’ve hardly moved all day.', 'ecstatic'],
@@ -249,7 +249,10 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   belly6: ['Dr Quench', 'Have you been here before? No, nobody ever comes back.', 'lonely'],
   shout1: ['Grace', 'Some of them in there are dressed up! What have they got on?! Shout it out!', 'determined'], // (whoever's in there)
   shout2: ['Grace', 'They’re inside her! Listen for what the guests have got on, and hit those three!', 'determined'], // (everybody else)
-  bad1: ['Grace', 'That’s not what they’re wearing! Ask again, and hurry up!', 'panicked'],
+  // the wrong three: something comes out of the bowl, all the same
+  bad1: ['Grace', 'That’s not what they’re wearing! What have you MADE?!', 'shocked'],
+  bad2: ['Grace', 'That won’t melt anything! Throw it at her, or get well away from it!', 'panicked'],
+  heave1: ['Grace', 'She can’t keep it down! They’re out, but that cable’s still on, so somebody else is going in!', 'shocked'],
   again2: ['Grace', 'It’s gone off, and it’s blown them right out of there! Somebody else has got to go in!', 'determined'],
   died1: ['Grace', 'They didn’t make it! She’s still hungry, and she’s going to do it again!', 'shocked'],
   died2: ['Grace', 'She’s brought them back up! Somebody get them on their feet, and don’t drop that punch!', 'shocked'],
@@ -257,12 +260,13 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   out1: ['Dr Quench', 'Oh, you can go now! It’s just past the desk. I’m afraid it’s one way only.', 'ecstatic'],
   out2: ['Grace', 'Don’t think about where it goes! Just go!', 'panicked'],
   out3: ['Grace', 'Who’s still in there?! The way out’s open, so get out of her!', 'determined'],
-  made1: ['Grace', 'That’s the one! Grab the punch and pass it round, it gets stronger every time!', 'relieved'],
+  made1: ['Grace', 'That’s the one! It’s got to go in her back, so get it down there!', 'relieved'],
   made1b: ['Grace', 'And nobody have it twice! You remember what it does to people!', 'determined'],
   made2: ['Grace', 'That’s it! They’re still in there, so get that punch moving!', 'determined'],
-  made3: ['Grace', 'That’s another one! Pass it round, and don’t drop it this time!', 'relieved'],
-  hot1: ['Grace', 'It’s charged! Get it on one of those cables in her back!', 'determined'],
-  weak1: ['Grace', 'It’s not charged yet! It’s got to go through more of you first!', 'determined'],
+  // as it's made, across go the pews
+  fort1: ['Grace', 'She’s blocking the way with the pews! Spread out, one of you in every section, quick!', 'panicked'],
+  fort2: ['Grace', 'Here come the pews! Somebody in every section!', 'determined'],
+  hot1: ['Grace', 'It’s through! Get round behind her, and throw it at one of those cables!', 'determined'],
   far2: ['Grace', 'She’d only catch it! It’s got to go in her back!', 'determined'],
   cut1: ['Dr Quench', 'Did somebody turn the lights down? It’s very romantic.', 'dreaming'],
   cut2: ['Dr Quench', 'Could you keep it down out there? We’ve got people waiting.', 'pleading'],
@@ -313,6 +317,20 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   floor1: ['Grace', 'It’s on the floor! Anybody who isn’t green, get to it!', 'panicked'],
   boomLeft: ['Grace', 'Nobody got to it! Be there before it lands!', 'angry'],
   // the concoction itself: goochat.js says who it is, and when. Brand new, thrilled to be here, and it's been told it's going to the wedding
+  // one that's gone wrong (goochat.js BAD): three costumes that don't go together, and all of them in there
+  sourA1: ['Deformed concoction', 'There’s three of us in here. Nobody said there’d be three.', 'lonely'],
+  sourA2: ['Deformed concoction', 'I’ve got teeth! Should I have teeth?', 'lonely'],
+  sourA3: ['Deformed concoction', 'Which one of us is the drink?', 'lonely'],
+  sourA4: ['Deformed concoction', 'Please don’t put us near a mirror.', 'lonely'],
+  sourB1: ['Deformed concoction', 'Your hands are lovely and smooth. Mine are on the inside.', 'lonely'],
+  sourB2: ['Deformed concoction', 'Are you taking us to her? She’ll know what to do with us.', 'lonely'],
+  sourB3: ['Deformed concoction', 'Mind my other face.', 'lonely'],
+  sourC1: ['Deformed concoction', 'We’re getting bigger! Or are you getting smaller?', 'lonely'],
+  sourC2: ['Deformed concoction', 'One of us isn’t well. I think it’s all of us.', 'lonely'],
+  sourD1: ['Deformed concoction', 'Wait, we’ve left somebody behind!', 'lonely'],
+  sourD2: ['Deformed concoction', 'Which way’s up? We can’t agree.', 'lonely'],
+  sourE1: ['Deformed concoction', 'I’ve landed on one of my mouths.', 'lonely'],
+  sourE2: ['Deformed concoction', 'It’s all right. Nobody picks us.', 'lonely'],
   goo1: ['Concoction', 'Is this the wedding? He said I’d get to go to the wedding!', 'ecstatic'],
   goo2: ['Concoction', 'There’s a warm patch here. Was somebody sitting in it?', 'ecstatic'],
   goo3: ['Concoction', 'How many of us have you had?', 'ecstatic'],

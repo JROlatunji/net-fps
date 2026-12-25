@@ -16,12 +16,23 @@ export const CHAT = {
   back: ['gooE1', 'gooE2', 'gooE3'],
   end: ['gooEnd1', 'gooEnd2', 'gooEnd3', 'gooEnd4'], // (and one for each, going on the bars)
 };
+// One that's gone wrong, with the bride (the Groom, Dec 25): the wrong three costumes in one jar. It's a few people at once, none of them all there, and it's
+// ever so polite about it. It's sure she'll know what to do with it, and that's the clue
+export const BAD = {
+  ready: ['sourA1', 'sourA2', 'sourA3', 'sourA4'],
+  take: ['sourB1', 'sourB2', 'sourB3'],
+  sick: ['sourC1', 'sourC2'],
+  fly: ['sourD1', 'sourD2'],
+  floor: ['sourE1', 'sourE2'],
+  back: ['sourB2', 'sourB3', 'sourB1'],
+};
 export const GAP = 3; // s from the end of one thing it says to the next. Claude's, NOT approved
 const LATE = { ready: 12, take: 1.2, sick: 1, fly: 0.4, floor: 1.2, back: 1.2 }; // s after it's happened that it isn't worth saying any more
 const RUSH = 3; // s left: it's not feeling well
 
 // busy: is anybody talking, or waiting to. say(id)
-export function chat(w, c, busy, say) {
+// of: CHAT, or BAD
+export function chat(w, c, busy, say, of = CHAT) {
   const o = (c.chat ??= { act: c.act, what: null, at: 0 });
   if (c.act !== o.act) {
     const what = c.act === 'held' ? (o.act === 'floor' ? 'back' : 'take') : ['ready', 'fly', 'floor'].includes(c.act) ? c.act : null;
@@ -32,7 +43,7 @@ export function chat(w, c, busy, say) {
   if (w.time - o.at > LATE[o.what]) return void (o.what = null);
   const { told } = w.dir;
   if (busy || w.time < (w.dir.gooTill ?? 0)) return;
-  const id = o.what === 'ready' ? CHAT.ready[c.poured] : CHAT[o.what].find((k) => !told.has(k));
+  const id = o.what === 'ready' && of === CHAT ? CHAT.ready[c.poured] : of[o.what].find((k) => !told.has(k));
   o.what = null;
   if (!id || told.has(id)) return;
   told.add(id);

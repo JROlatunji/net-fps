@@ -3,9 +3,12 @@ import assert from 'node:assert/strict';
 import { addPlayer, applyInput, createWorld, localSession, parseInput, tickWorld, worldEntities } from '../js/sim.js';
 import { BotTeam } from '../js/bot.js';
 import { BELLY, BRIDE, BRIDE_CP, CHEM_CP, GLASS, GULP, LAB, LAB_CP, PAD, UP, byGlass, CHEM, inBelly } from '../js/level2.js';
-import { grip } from '../js/pews.js';
-import { planOf } from '../js/pewplan.js';
-import { hardOf, GUESTS, round, holdBy, hot, menu, rayAt } from '../js/bride.js';
+import { LAID, grip } from '../js/pews.js';
+import { FENCE, FORT, fencesOf, planOf, sectionOf } from '../js/pewplan.js';
+import { solidAt } from '../js/geo.js';
+import { nextStep } from '../js/nav.js';
+import { BAD } from '../js/goochat.js';
+import { hardOf, GUESTS, round, holdBy, menu, rayAt } from '../js/bride.js';
 import { END, END_SAYS, LAUNCH, SAYS, SHOW } from '../js/bridecut.js';
 import { DRESSED } from '../js/horde.js';
 import { OTHERS } from '../js/stomach.js';
@@ -121,13 +124,7 @@ if (!only || only === 'rules') {
       if (n) more.forEach((k) => had.add(k));
       assert.deepEqual([...new Set(worn(w).filter((_, k) => k % 2))].sort((a, b) => a - b).filter((f) => !(f & c.recipe)), [], 'everybody’s told who’s got what on');
       if (n === 0) {
-        // the wrong three: bang; the one inside's still inside
-        const wrong = GUESTS.map((_, i) => 1 << i).filter((f) => !(c.recipe & f));
         const by = ps[1];
-        const at = p.m.z;
-        for (const f of wrong) (calm(), press(by, f));
-        ticks(w, 1);
-        assert(c.act === 'belly' && !c.lit && p.inside && Math.abs(p.m.z - at) < 8 && w.log.some((e) => e.k === 'chemboom' && e.why === 'bad'), 'not those');
         press(by, 1 << menu(c.recipe)[0]);
         press(by, 1 << menu(c.recipe)[0]);
         assert.equal(c.lit, 0, 'hit a lit one and it goes out');
@@ -137,43 +134,41 @@ if (!only || only === 'rules') {
       assert(p.inside && inBelly(p.m) && c.gut === p.id && !c.exit, 'and they’re still in there');
       // the way out's shut: stood right at it, you go nowhere
       assert(!ticks(w, 1.5, () => (calm(), put(p, ...BELLY.out), !p.inside)) && c.leave === undefined, 'shut');
-      // every pair of hands outside, no two the same; and till then it's no use to anybody
-      const line = others;
-      line.forEach((q, k) => put(q, 4 + k * 5, -243.8));
-      assert(get(line[0]));
+      // across go the pews, once in the practice and twice after that; and nobody touches it till they're down, or gets past them when they are
+      const zs = fencesOf(c.pews.lay);
+      assert(c.pews.lay >= FORT && zs.length === (n ? 2 : 1), 'the barricades');
+      assert(!get(others[0]) && ticks(w, 8, () => (calm(), home(), c.pews.t >= LAID + 0.1)), 'you’ve time to spread out');
+      for (const z of zs) for (let x = 0; x < 27; x += 0.5) assert(solidAt(x, UP + FENCE.h - 0.1, z), 'all the way across, and too high to jump');
+      assert(planOf(c.pews.lay).every((o) => o.length === 3), 'and they’re only pews');
+      assert.equal(nextStep('fort' + n, GLASS, UP, -240, GLASS, UP, zs[0] - 3, w.time), null, 'and no way round');
+      const line = others.slice(0, zs.length + 1);
+      const spots = [[10, zs[0] + 1.6], [10, zs[0] - 3.6], [10, (zs[1] ?? 0) - 3.6]];
       const her = c.b;
-      line.forEach((q, k) => {
-        const spot = (o, m) => put(o, 5 + m * 5, -245.2);
-        const stay = () => (calm(), (c.fuse = 7), (her.cd = 9), line.forEach(spot));
+      assert(get(line[0]));
+      const stay = () => (calm(), (c.fuse = Math.max(c.fuse, 3)), (her.cd = 9), others.forEach((q, k) => put(q, ...(spots[k] && k <= zs.length ? spots[k] : [3, -238.3]), q.m.yaw)));
+      zs.forEach((z, k) => {
+        const q = line[k];
         assert.equal(c.by, q.id);
-        assert.equal(c.hands, k + 1);
-        assert.equal(c.takes, 3, 'whoever’s in there can’t');
-        if (k === 2) return;
-        assert(!hot(c));
-        if (k === 0 && n === 0) {
-          ticks(w, 0.7, () => (stay(), put(q, her.x, her.z - 6), (her.yaw = 0), look(q, her), (q.c.atk = c.t > 0.5), false));
-          assert(c.act === 'held' && w.log.some((e) => e.k === 'say' && e.id === 'weak1'), 'not charged yet');
-          q.c.atk = false;
-        }
+        assert.equal(sectionOf(c.pews.lay, q.m.z), k);
+        if (k) spots[k] = [10, z + 1.6];
         q.c.atk = false;
         ticks(w, 0.6, stay);
-        line.forEach(spot);
-        look(q, line[k + 1].m);
+        q.m.yaw = q.m.pitch = 0;
         q.c.atk = true;
-        assert(ticks(w, 0.5, () => (stay(), look(q, line[k + 1].m), c.act === 'fly')) && c.to === line[k + 1].id, 'thrown');
+        assert(ticks(w, 0.5, () => (stay(), c.act === 'fly')) && sectionOf(c.pews.lay, c.land[2]) === k + 1, 'over it goes');
         q.c.atk = false;
-        assert(ticks(w, 2, () => (stay(), c.act === 'held')), 'and caught');
+        assert(ticks(w, 2, () => (stay(), c.act === 'held')) && c.by === line[k + 1].id && q.mut, 'and the next one has it');
       });
-      assert(hot(c), 'charged');
-      const last = line[2];
+      const last = line.at(-1);
       last.c.atk = false;
-      const back = () => (calm(), (c.fuse = 7), (her.cd = 9), others.forEach((q, k) => q !== last && put(q, 4 + k, -238.3)), put(last, her.x - Math.sin(her.yaw) * 6, her.z - Math.cos(her.yaw) * 6), look(last, her), false);
+      const back = () => (calm(), (c.fuse = 7), (her.cd = 9), put(last, her.x - Math.sin(her.yaw) * 6, her.z - Math.cos(her.yaw) * 6), look(last, her), false);
       ticks(w, 0.6, back);
       last.c.atk = true;
       assert(ticks(w, 0.5, () => (back(), c.act === 'fly')) && ticks(w, 2, () => (calm(), c.poured > n)), 'and into her back');
+      assert(c.pews.lay < FORT && !solidAt(GLASS, UP + 3, zs[0]), 'and the way’s clear again');
       last.c.atk = false;
       // it's blown the way out open. Nobody's thrown out, she waits, and nothing starts till they've walked
-      assert(ps.every((q) => !q.eaten), 'and nobody’s marked any more');
+      assert.equal(ps.filter((q) => q.eaten).length, n + 1, 'and once you’ve been in, you’ve been in');
       assert(c.act === 'hurt' && p.inside && c.exit && w.log.some((e) => e.k === 'cableoff'));
       put(p, BELLY.x, BELLY.z);
       assert(!ticks(w, 16, () => (calm(), home(), put(p, BELLY.x + 1, BELLY.z), c.act !== 'hurt' || !p.inside)) && w.log.some((e) => e.id === 'out3'), 'she waits');
@@ -298,6 +293,7 @@ if (!only || only === 'rules') {
     assert(had && w.log.some((e) => e.k === 'gullet'));
     mix(ps.slice(1));
     const was = c.recipe;
+    ticks(w, 8, () => (calm(), all.home(), c.pews.t >= LAID + 0.1));
     get(ps[1]);
     // (and nobody new gets up while it's out)
     const about = () => (all.put(ps[1], GLASS, -238.3), (c.fuse = 7), [...w.horde.on].filter((on, i) => on && !inBelly({ z: w.horde.z[i] })).length + c.pews.rise.length);
@@ -312,35 +308,76 @@ if (!only || only === 'rules') {
     assert(goIn(all, ps[1]) && c.recipe !== was, 'for three new ones');
     ticks(w, GULP + 1, () => (calm(), all.home(), all.put(ps[1], BELLY.x, BELLY.z), false));
     assert(mix([ps[0], ps[2], ps[3]]) && c.poured === 0);
+    assert(c.pews.lay >= FORT);
     // dead in there, now the punch is made: up they come, but it counts, and it's all still on
     w.hurt(ps[1], 9999, 0, 0, true);
     ticks(w, 0.1);
     assert(!ps[1].inside && ps[1].eaten && !c.gut && c.act === 'ready' && c.need === 4 && !inBelly(ps[1].m));
   }
-  // four cables, however many of you: with fewer than that you go round again, but never whoever was in there last; with more, some of you never have to
-  for (const n of [1, 2, 3, 6]) {
+  // the wrong three: something comes out of the bowl, all the same
+  for (const how of ['thrown', 'left']) {
+    const all = go(3);
+    const { w, ps, calm, till, press, get, put, look, home } = all;
+    const c = w.dir.c;
+    till('vortex');
+    goIn(all, ps[0]);
+    ticks(w, GULP + 1, () => (calm(), home(), put(ps[0], BELLY.x, BELLY.z), false));
+    const wrong = [...GUESTS.keys()].filter((k) => !(c.recipe & (1 << k)));
+    for (const k of wrong) press(ps[1], 1 << k);
+    assert(ticks(w, 1.5, () => (calm(), c.act === 'ready')) && c.bad && !c.made && ps[0].inside && worldEntities(w)['d:0'].br.bd, 'deformed');
+    assert(w.log.some((e) => e.k === 'say' && e.id === 'bad1') && c.poured === 0);
+    ticks(w, 8, () => (calm(), home(), c.pews.t >= LAID + 0.1));
+    if (how === 'left') assert(ticks(w, BRIDE.sour, () => (calm(), put(ps[1], 3, -239), put(ps[2], 24, -239), c.act === 'hurt')) && w.log.some((e) => e.k === 'chemboom' && e.why === 'bad') && c.exit, 'it won’t sit there for ever');
+    else {
+      const [z] = fencesOf(c.pews.lay);
+      assert(get(ps[1]));
+      const stay = () => (calm(), put(ps[1], 10, z + 1.6), put(ps[2], 10, z - 3.6), (c.b.cd = 9));
+      ticks(w, 0.6, stay);
+      ps[1].c.atk = true;
+      assert(ticks(w, 3, () => (stay(), c.by === 'p2')));
+      ps[1].c.atk = false;
+      const back = () => (calm(), (c.b.cd = 9), put(ps[2], c.b.x - Math.sin(c.b.yaw) * 6, c.b.z - Math.cos(c.b.yaw) * 6), look(ps[2], c.b), false);
+      ticks(w, 0.6, back);
+      ps[2].c.atk = true;
+      assert(ticks(w, 3, () => (back(), c.act === 'hurt')), 'down it goes');
+      ps[2].c.atk = false;
+      assert(!ps[0].inside && !inBelly(ps[0].m) && !ps[0].c.down && w.log.some((e) => e.k === 'heave'), 'and up they come');
+    }
+    if (how === 'left') {
+      // (nor will a good one)
+      const o = go(3);
+      o.till('vortex'), goIn(o, o.ps[0]);
+      ticks(o.w, GULP + 1, () => (o.calm(), o.home(), o.put(o.ps[0], BELLY.x, BELLY.z), false));
+      assert(o.mix(o.ps.slice(1)) && ticks(o.w, BRIDE.sits + 1, () => (o.calm(), o.home(), o.w.dir.c.act === 'hurt')) && o.w.dir.c.poured === 0, 'use it or lose it');
+    }
+    assert(c.poured === 0 && !c.bad && ps[0].eaten && !w.log.some((e) => e.k === 'cableoff') && c.pews.lay < FORT, 'and the cable’s still on');
+  }
+  // once each, and that's your lot: all been in, and she's still hungry? Then it's everybody, and you can all go in again. What's off her stays off
+  for (const n of [2, 3, 5]) {
     const all = go(n);
     const { w, ps, till } = all;
     const c = w.dir.c;
-    const went = [];
-    for (let k = 0; k < 4; k++) {
+    for (let k = 0; k < Math.min(n, 4); k++) {
       assert(till('vortex'), 'the vortex');
-      const could = ps.filter((p) => !p.eaten);
-      assert(could.length && (n < 2 || !could.some((p) => p.id === went.at(-1))), 'somebody can go, and not whoever’s just been');
-      const p = could.at(-1);
+      assert.equal(worldEntities(w)['d:0'].br.lf, n - k, 'and it says how many can');
+      const p = ps.find((q) => !q.eaten);
       assert(goIn(all, p) && c.gut === p.id, 'in');
-      assert.equal(hardOf(c), k, 'a stage for each');
-      went.push(p.id);
-      // (and that's the cable)
       p.inside = false;
-      Object.assign(c, { gut: null, act: 'hurt', t: 0, poured: k + 1, need: c.need });
+      // (the last of the three's wasted. The others get a cable each)
+      const got = n > 4 || k < n - 1;
+      Object.assign(c, { gut: null, act: 'hurt', t: 0, poured: c.poured + (got ? 1 : 0) });
+      w.dir.cut = c.poured;
       Object.assign(c.b, { act: 'idle', x: BRIDE.home.x, z: BRIDE.home.z });
       w.dir.turn = null;
       ps.forEach((q, i) => all.put(q, 9 + i, -240));
     }
-    assert(new Set(went).size === Math.min(n, 4), `${n} of you: ${went}`);
-    assert(ticks(w, 3, () => c.act === 'fall'), 'and that’s all of them');
-    assert.equal(w.log.some((e) => e.k === 'say' && e.id === 'ring6'), n < 4, 'she says so');
+    if (n > 4) { assert(c.poured === 4 && ps.some((q) => !q.eaten)); continue; }
+    assert(ticks(w, 12, () => (all.calm(), c.act === 'ray')) && c.why === 'all' && worldEntities(w)['d:0'].br.al, 'nobody left');
+    ticks(w, 0.1);
+    assert(w.log.some((e) => e.k === 'say' && e.id === 'ray3'));
+    assert(ticks(w, 8, () => ps.every((q) => q.c.down)), 'every one of you');
+    assert(ticks(w, 12, () => w.dir.c !== c && ps.every((q) => !q.c.down && !q.eaten)) && w.dir.c.poured === n - 1, 'and again, from the checkpoint');
+    assert(ticks(w, 20, () => (all.calm(), all.home(), w.log.some((e) => e.k === 'say' && e.id === 'ring8'))), 'and you’re told');
   }
   {
     // out of the bar and into the church
@@ -348,7 +385,7 @@ if (!only || only === 'rules') {
     w.dir.c.done = w.dir.t;
     assert(ticks(w, 40, () => (ps.forEach((p, n) => (put(p, GLASS + n * 0.4 - 0.6, CHEM.z0 - 3.5), (p.c.hp = p.c.maxHp))), w.dir.stage === 'bride')) && w.checkpoint === BRIDE_CP, 'on into the church');
   }
-  for (const id of ['late1', 'made1b', 'ring1', 'ring2', 'ring3', 'ring4', 'ring5', 'ring6', 'ring7', 'ray1', 'ray2', 'belly1', 'belly6', 'shout1', 'shout2', 'bad1', 'again2', 'died1', 'died2', 'out1', 'out2', 'out3', 'made1', 'made2', 'made3', 'hot1', 'weak1', 'far2', 'cut1', 'cut2', 'cut3', 'hug1', 'hug2', 'hug3', 'gone1', 'loot1', 'go1', 'go2', 'fly1', 'fly2', 'fly3', 'mag10', 'sees7', 'sees56']) assert(LINES[id], id);
+  for (const id of ['late1', 'made1b', 'ring1', 'ring2', 'ring3', 'ring4', 'ring5', 'ring8', 'ray1', 'ray2', 'ray3', 'bad2', 'heave1', 'fort1', 'fort2', ...Object.values(BAD).flat(), 'belly1', 'belly6', 'shout1', 'shout2', 'bad1', 'again2', 'died1', 'died2', 'out1', 'out2', 'out3', 'made1', 'made2', 'hot1', 'far2', 'cut1', 'cut2', 'cut3', 'hug1', 'hug2', 'hug3', 'gone1', 'loot1', 'go1', 'go2', 'fly1', 'fly2', 'fly3', 'mag10', 'sees7', 'sees56']) assert(LINES[id], id);
   assert(!Object.values(LINES).some(([, t]) => /power supply/.test(t)), 'the magnet’s all you’re after');
   console.log('ok  rules');
 }

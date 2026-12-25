@@ -8,6 +8,7 @@ import { Bits } from './office.js';
 import { worldBox } from './scenery.js';
 import { Goo, mood } from './goo.js';
 import { lobTo, switches } from './chem.js';
+import { BOX } from './bride.js';
 import { layTheBar } from './weddingbar.js';
 import { Melt } from './melt.js';
 import { Leaves } from './leaves.js';
@@ -245,9 +246,9 @@ export class ChemLab {
     const mine = cm?.h && cm.h === this.game.net?.myId && !this.game.obs;
     this.goo.root.visible = Boolean(at) && !mine;
     const g = this.game;
-    this.mark.visible = Boolean(mine) && !g.director?.br && !g.bars && !g.combat?.un;
+    this.mark.visible = Boolean(mine) && !g.bars && !g.cable && !g.frontOf && !g.combat?.un;
     if (this.mark.visible) {
-      const [x, , z] = lobTo({ ...g.pos, yaw: g.yaw, pitch: g.pitch });
+      const [x, , z] = lobTo({ ...g.pos, yaw: g.yaw, pitch: g.pitch }, g.director?.br ? BOX : CHEM);
       this.mark.position.set(x, UP + 0.09, z);
       this.mark.scale.setScalar(1 + 0.12 * Math.sin(time * 9));
     }
@@ -259,7 +260,7 @@ export class ChemLab {
       hot = left > 8 ? 0 : 1 - left / 8;
       const how = mood(cm.a, left, Math.hypot(eye.x - at[0], eye.z - at[2]) < 4);
       const g = this.goo.root;
-      if (this.goo.update(how, left, time, this.game.hud?.speaker === 'Concoction') && !mine && Math.hypot(eye.x - at[0], eye.z - at[2]) < 16) this.voice(how, 0.5);
+      if (this.goo.update(how, left, time, /concoction/i.test(this.game.hud?.speaker ?? ''), Boolean(this.game.director?.br?.bd)) && !mine && Math.hypot(eye.x - at[0], eye.z - at[2]) < 16) this.voice(how, 0.5);
       g.position.lerp(_v.set(at[0], at[1] - (cm.a === 1 || cm.a === 4 ? 0 : 0.35), at[2]), this.seen ? 1 - Math.exp(-22 * dt) : 1);
       // (it always looks at you. In the air it's head over heels)
       g.rotation.set(cm.a === 3 ? time * 8 : 0, Math.atan2(eye.x - g.position.x, eye.z - g.position.z), 0);
@@ -284,7 +285,7 @@ export class ChemLab {
   // It's got a voice, too
   voice(how, loud) {
     const [name, rate] = { peek: ['sdGrope', 2], smug: ['sdGloat', 1.9], giggly: ['sdSlurp', 2.1], worried: ['sdGag', 1.9], angry: ['sdRear', 1.7], screaming: ['scream', 1.6], whee: ['sdGloat', 2.4] }[how] ?? [];
-    if (name && this.game.hud?.speaker !== 'Concoction') this.game.sound.sfx(name, loud, 0, rate);
+    if (name && !/concoction/i.test(this.game.hud?.speaker ?? '')) this.game.sound.sfx(name, loud, 0, rate);
   }
 
   // Its light: cold and green, a lamp or two over the benches, and whatever that flask's doing
