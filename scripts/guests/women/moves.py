@@ -268,7 +268,7 @@ def make(who, rig, B, K, u):
                             if k2 < 0.18:
                                 continue
                             cloth = lerp(flat(h), flat(end), k2)
-                            need = max(need, (flat(q) + r + 2.4 - cloth) / max(0.35, k2))
+                            need = max(need, (flat(q) + r + 4.2 - cloth) / max(0.35, k2))
                         want[k] = need
                     L = h.z - end.z
                     v0 = (flat(hang) * 0.75) * 57
