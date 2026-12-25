@@ -662,7 +662,7 @@ export class BotTeam {
       const made = job ? chemInput(world, p, job, input) : input;
       if (d.st === 'bride' && jumps(world, p)) made.jump = true; // (whatever they were in the middle of)
       if (p.c.down) {
-        applyInput(world, b.id, parseInput(made));
+        applyInput(world, b.id, parseInput({ ...made, yaw: b.human.yaw ?? made.yaw, pitch: b.human.pitch }));
         continue;
       }
       // (throwing something, or pushing the cart; or up close to what they've come for: no fumbling)
