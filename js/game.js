@@ -40,6 +40,7 @@ import { NameTags } from './nametags.js';
 import { Goo, mood } from './goo.js';
 import { aimed, atDoor as chemDoor, barsFrom, switchBy, switches } from './chem.js';
 import { DIM, SIZE, hangOn } from './ratson.js';
+import { Maws } from './maws.js';
 import { barLine } from './barhud.js';
 import { ACTS as BRIDE_ACTS, WATCHING, backAt, flight, flyAt, frontAt, holdBy } from './bride.js';
 import { LAUNCH, SHOTS, SHOW } from './bridecut.js';
@@ -781,6 +782,7 @@ export class Game {
     for (const [id, d] of this.dogs) {
       const kind = this.dogKinds[d.kind];
       if (!kind || counts[d.kind] >= kind.max) continue;
+      if (d.on === 'you' && this.maws?.ok) continue; // (right up against you: maws.js)
       const i = counts[d.kind]++;
       const phase = id * 1.7;
       let lean = 0.08;
@@ -2351,6 +2353,7 @@ export class Game {
     this.handPos = new THREE.Vector3(...POSE.rest.p);
     this.handRot = new THREE.Vector3(...POSE.rest.r);
     this.camera.add(this.weapon);
+    this.maws = new Maws(this.camera, WEAPON_LAYER);
   }
 
   // The bottle's pose from this player's combat state (c:<id>)
@@ -3013,6 +3016,8 @@ export class Game {
     this.handleEvents(view['ev:0']);
     this.updateRemotePlayers(view, net.roster(), dt);
     if (this.combat && !frozen) this.updateWeapon(this.combat, dt);
+    if (this.combat && !this.combat.down) this.maws.update([...this.dogs].filter(([, d]) => d.on === 'you').map(([id]) => id), this.fpOn ? this.fpCam : this.camera, Boolean(this.combat.un), dt, this.time);
+    else this.maws.hide();
     this.updateProps(view, dt);
     updateFields(this,view);
     this.director = d;

@@ -19,7 +19,7 @@ import { nextStep, pathDist } from '../js/nav.js';
 import { foes as bother } from '../js/crew.js';
 import { charge } from '../js/party.js';
 import { SWARM } from '../js/swarm.js';
-import { HANG, ON, RUN } from '../js/ratrun.js';
+import { HANG, ON, RUN, WADE, weigh } from '../js/ratrun.js';
 import { SHUTS, hands, longest, shutFor, shutNow } from '../js/tables.js';
 import { Clumsy } from './clumsy.mjs';
 
@@ -29,7 +29,7 @@ const LIMIT = Number(process.env.LIMIT) || 420; // s: past this, they're not get
 if (process.env.TUNE) {
   const { runs = {}, shut, ...rest } = JSON.parse(process.env.TUNE);
   if (shut) SHUTS.set(shut); // (which rows, whatever run it is: tables.js ROWS)
-  for (const [k, v] of Object.entries(rest)) Object.assign({ SWARM, HANG, RUN, CHEM }[k], v);
+  for (const [k, v] of Object.entries(rest)) Object.assign({ SWARM, HANG, RUN, CHEM, WADE }[k], v);
   for (const [k, list] of Object.entries(runs)) list.forEach((v, i) => ((k === 'slots' || k === 'every' ? CHEM.runs : SWARM.runs)[i + 1][k] = Array.isArray(v) ? (x) => v[0] + v[1] * x : v));
 }
 
@@ -213,7 +213,7 @@ async function rules() {
   const far = (n) => {
     pile(a, n);
     put(a, 5, -198.8, -Math.PI / 2);
-    tick(0.07);
+    tick(0.4, () => (put(a, 5, -198.8, -Math.PI / 2), (a.c.hp = 150), (c.fuse = 9), false)); // (it comes on quickly, not at once)
     a.c.hp = 150;
     const x = a.m.x;
     for (let k = 0; k < 20; k++) applyInput(w, a.id, parseInput({ f: 1, yaw: -Math.PI / 2, dt: T2 }));
@@ -221,7 +221,19 @@ async function rules() {
   };
   hold(a);
   const [free, two] = [far(0), far(2)];
-  assert(two < free * 0.85 && two > free * 0.5, `slower with two on you (${two.toFixed(2)} m, and ${free.toFixed(2)})`);
+  assert(two < free * 0.7 && two > free * 0.35, `slower with two on you (${two.toFixed(2)} m, and ${free.toFixed(2)})`);
+  // and with a crowd of them round your feet, whether or not they've got hold of you; and it wears off
+  const wade = (n) => {
+    put(a, 5, -198.8);
+    none();
+    for (let k = 0; k < n; k++) spawnHotdog(h, RAT, { kind: 'walk', x: 5 + Math.cos(k * 1.3), y: UP, z: -198.8 + Math.sin(k * 1.3), spread: 0 }, true, w.rand);
+    for (let t = 0; t < 0.4; t += T) weigh(w, null, T);
+    return a.drag;
+  };
+  assert(wade(5) < 0.75, 'you can’t just run through them');
+  none();
+  for (let t = 0; t < 2; t += T) weigh(w, null, T);
+  assert(a.drag > 0.98, 'and away you go');
   // four, and you're under them: no going anywhere, and no throwing it
   hold(a);
   assert(far(4) < 0.05 && a.under, 'under them');

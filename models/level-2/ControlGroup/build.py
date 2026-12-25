@@ -94,8 +94,9 @@ def body():
   for top in [True,False]:
    for j in range(3 if low else 5):
     t=(j+.5)*(1.22/(3 if low else 5));x=s*11.7*sin(t);z=46+(14 if top else -14)*cos(t);y=-55-(8 if top else 2)*cos(t)
-    h=(8 if j==0 else 5.6)*(1 if top else -.83)
-    spike((x-1.55,y,z),(x+1.55,y,z),(x*.89,y-.9,z-h),(x,y+3,z),skull if top else jaw,tooth)
+    # (Dec 26: longer, and pointing out at whoever it's after: the Groom)
+    h=(9.5 if j==0 else 6.6)*(1 if top else -.86)
+    spike((x-2.1,y,z),(x+2.1,y,z),(x*.86,y-(6.5 if j==0 else 5),z-h),(x,y+3,z),skull if top else jaw,tooth)
  patch([(-4,-63,64),(0,-65,60),(4,-63,64),(0,-63,66)],skull,[(26,19),(32,24),(38,19),(32,17)])
  for i,n in sides:
   patch([(0,-63,66),(i*4,-63,64),(i*9,-50,64),(0,-49,72)],skull,fur)
@@ -232,7 +233,8 @@ def animate():
    loc("Hips",(0,0,0))
    local('Chest',rot(2*idle*sin(4*a)+3*run*cos(a)-8*stretch+6*bite,-roll*.5,4*idle*sin(2*a)))
    local('Alpha',rot(-4-8*snatch+15*bite+5*run*sin(a)+6*hold,6*idle*sin(2*a)+9*snatch,10*idle*sin(a)+7*pin*sin(2*a)))
-   local('Jaw',rot(-9-6*idle*sin(6*a)-17*snatch-7*run*sin(a)+18*stretch-26*bite))
+   # (its mouth's open all the time it's after you, or on you: only ever half shut, biting)
+   local('Jaw',rot(-9-6*idle*sin(6*a)-17*snatch+run*(17+9*sin(2*a))+18*jump+8*stretch+pin*19-24*bite))
    for w,s,j in heads:
     phase=a*(2+j%3 if idle else 1)+j*2.1+s
     local(w,rot(11*sin(phase)+4*sin(phase*3)+12*hold,6*cos(phase),s*13*sin(phase*2)+s*6*stretch))
@@ -264,7 +266,7 @@ def animate():
  for p in rig.pose.bones:p.matrix_basis.identity()
 def blend():
  rig.animation_data.action=b.data.actions['Idle'];s.frame_set(1)
- for ar in b.context.screen.areas:
+ for ar in (b.context.screen.areas if b.context.screen else []):
   if ar.type=='VIEW_3D':
    sp=ar.spaces.active;sp.overlay.show_overlays=False;sp.shading.color_type='TEXTURE'
    sp.region_3d.view_rotation=rot(87,0,8);sp.region_3d.view_location=(0,0,.43);sp.region_3d.view_distance=2.3

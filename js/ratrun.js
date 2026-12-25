@@ -24,9 +24,12 @@ export const RUN = {
   run: 8, speed: 8, off: 5.5, // m/s on the floor (the model's notes); and up there; m from you, at most, they come off a wall
 };
 // Hanging on. wave: s in which only so many (grip, by how many you've poured) get hold of the same one of you, however many land; most: on one of
-// you; under: this many on whoever's carrying it, and they're under them, till there are only `up`; slow: how much slower, for each; bite: s between
+// you; under: this many on whoever's carrying it, and they're under them, till there are only `up`; slow: how fast you go with 0, 1, 2… on you; bite: s between
 // one's bites; stay: s one stays on somebody who hasn't got it, once somebody else has
-export const HANG = { wave: 1.6, grip: [0, 2, 3, 3], most: 5, under: 4, up: 1, slow: 0.13, bite: 0.9, dmg: 3, stay: 1.2 };
+export const HANG = { wave: 1.6, grip: [0, 2, 3, 3], most: 5, under: 4, up: 1, slow: [1, 0.74, 0.58, 0.47, 0.4, 0.34], bite: 0.9, dmg: 2, stay: 1.2 };
+// And in the thick of them you're wading (the Groom, Dec 26: “there has to be a slowdown of movement”). near: m; each: how much slower, for every one
+// that near, up to `most` of them; least: never slower than this, for all of it; ease: how quickly it comes on, and wears off (a second)
+export const WADE = { near: 1.7, each: 0.06, most: 5, least: 0.25, ease: [14, 3.5] };
 export const ON = 4; // (h.cling from here up: on somebody. ON + where on them + 4 × who, in the order of their ids: game.js draws it there)
 const GRAVITY = 22; // (horde.js)
 
@@ -159,7 +162,7 @@ export function grabOn(h, i, p, players, poured) {
   const lot = all.get(p.id);
   // (only two or three of you? Not so many at once: there's hardly anybody to get them off)
   const few = Math.max(0, 4 - players.length);
-  const now = lot && h.clock - lot.at < HANG.wave * (few > 1 ? 1.25 : 1) && h.clock >= lot.at ? lot : { at: h.clock, n: 0 };
+  const now = lot && h.clock - lot.at < HANG.wave * (few > 1 ? 1.6 : players.length < 7 ? 1.3 : 1) && h.clock >= lot.at ? lot : { at: h.clock, n: 0 };
   if (now.n >= Math.max(1, HANG.grip[Math.min(3, poured)] - few)) return false;
   const taken = [];
   for (let j = 0; j < h.used; j++) if (h.on[j] && h.cling[j] >= ON && (h.cling[j] - ON) >> 2 === who) taken.push(h.cling[j]);
@@ -203,7 +206,7 @@ export function hang(h, i, ctx) {
   p.hurt(HANG.dmg, h.x[i], h.z[i], RAT);
 }
 // How many each of you has on you; and whoever's got the concoction, with too many: under them. (chem.js, every tick)
-export function weigh(w, carrier) {
+export function weigh(w, carrier, dt) {
   const h = w.horde;
   const ids = [...w.players.keys()].sort();
   const n = new Array(ids.length).fill(0);
@@ -211,6 +214,10 @@ export function weigh(w, carrier) {
   ids.forEach((id, k) => {
     const p = w.players.get(id);
     p.hung = p.c.down ? 0 : n[k];
+    let near = 0;
+    if (!p.c.down) for (let i = 0; i < h.used; i++) if (h.on[i] && h.kind[i] === RAT && !h.cling[i] && Math.abs(h.y[i] - p.m.y) < 1.2 && Math.hypot(h.x[i] - p.m.x, h.z[i] - p.m.z) < WADE.near) near++;
+    const drag = Math.max(WADE.least, HANG.slow[Math.min(p.hung, HANG.slow.length - 1)] * (1 - WADE.each * Math.min(WADE.most, near)));
+    p.drag = p.c.shield > 0 || p.c.rage > 0 ? 1 : (p.drag ?? 1) + (drag - (p.drag ?? 1)) * Math.min(1, dt * WADE.ease[drag < (p.drag ?? 1) ? 0 : 1]);
     const was = p.under;
     p.under = id === carrier && !p.c.down && p.hung >= (was ? HANG.up + 1 : HANG.under);
     if (p.under) p.c.kd = Math.max(p.c.kd, 0.12); // (down, and going nowhere)

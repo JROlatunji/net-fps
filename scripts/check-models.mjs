@@ -11,6 +11,7 @@ const M = {
   Psycho: [2, 700, 'Idle Run Leap Claw Crawl Fall Land Hit Death'],
   Breakthrough: [1.9, 700, 'Idle Walk Swell Burst'],
   ControlGroup: [0.9, 700, 'Idle Gallop Pin Leap'],
+  RatMaw: [1.9, 3600, 'Gnaw Frenzy Latch Off'], // (only ever five of them, up against your face: its middle's at 0, not its feet)
   PeerReview: [2.6, 600, 'Idle Walk Grab'],
   SecondOpinion: [3, 1200, 'Idle Walk Open Operate Slam Death'],
   Bride: [7, 3000, 'Idle Walk Stuck Open SitUp Sweep RingSlam Hit Death', 'RingSocket HeartSocket'],
@@ -73,7 +74,7 @@ function check(file) {
   if (want) {
     const [h, most, cl, so] = want;
     if (!packed.length && Math.abs(size[1] / h - 1) > 0.25) bad.push(`${size[1].toFixed(2)} m tall, should be about ${h}`);
-    if (!packed.length && Math.abs(lo[1]) > 0.1 * h) bad.push(`feet at ${lo[1].toFixed(2)} m, should be 0`);
+    if (!packed.length && name !== 'RatMaw' && Math.abs(lo[1]) > 0.1 * h) bad.push(`feet at ${lo[1].toFixed(2)} m, should be 0`);
     if (tris > most) note.push(`${tris} triangles, ${most} at most`);
     if (prims > 2) note.push(`${prims} meshes or materials: 1 draws fastest`);
     if (!g.skins?.length) bad.push('no skeleton');

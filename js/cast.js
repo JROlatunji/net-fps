@@ -61,7 +61,7 @@ export const CAST_FILES = {
   intern: '../level-2/Intern',
   psycho: '../level-2/Psycho',
   breakthrough: '../level-2/Breakthrough',
-  rats: '../level-2/ControlGroup',
+  rats: '../level-2/ControlGroup', ratmaw: '../level-2/RatMaw', // (and one that's got hold of you: maws.js)
   person1: '../level-2/Person1', person2: '../level-2/Person2', person3: '../level-2/Person3', person4: '../level-2/Person4', // (strapped down, with an Intern in them: office.js)
   quench: '../level-2/DrQuench',
   peer: '../level-2/PeerReview', robot: '../level-2/SecondOpinion', // (guests at the wedding)
