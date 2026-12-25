@@ -460,6 +460,13 @@ kbd {
 
 /* The observer, the TV at the party (js/game.js observe): the room's code in place of a player's own HUD */
 .observer .crosshair, .observer .hud-bottom-left, .observer .hud-bottom-right { display: none; }
+/* down, and watching the others (js/downcam.js): the word's up out of the way of them */
+.watching .crosshair { display: none; }
+.watching #hud-down { justify-content: flex-start; padding-top: 112px; background: none; text-shadow: 0 1px 4px #000; }
+.watching #hud-down .down-title { font-size: 34px; }
+body.touch-playing.watching #hud-down { padding-top: 78px; }
+body.touch-playing.watching #hud-down .down-title { font-size: 24px; }
+body.touch-playing.watching #hud-down .down-text { font-size: 16px; }
 .observer .hud-top-left .hud-value { font-size: 44px; letter-spacing: 0.12em; }
 #hud-lobby { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-shadow: 0 3px 12px #000; }
 #hud-lobby.hidden { display: none; }

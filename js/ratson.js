@@ -14,9 +14,9 @@ export const DIM = [0.3, 0.3, 0.3]; // (yours: they're right up against what's g
 export function hangOn(game, d) {
   if (!(d.cling >= ON)) return (d.on = false);
   const me = game.obs ? null : game.net?.myId;
-  const ids = [...game.remote.keys(), ...(me ? [me] : [])].sort();
+  const ids = [...new Set([...game.remote.keys(), ...(me ? [me] : [])])].sort(); // (you're in both while you're watching: downcam.js)
   const id = ids[(d.cling - ON) >> 2];
-  const mine = id === me && !game.obs;
+  const mine = id === me && !game.obs && !game.watch;
   const av = game.remote.get(id);
   if (!mine && !av) return (d.on = false);
   const at = mine ? game.pos : av.group.position;

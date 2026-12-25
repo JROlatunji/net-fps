@@ -40,6 +40,7 @@ import { NameTags } from './nametags.js';
 import { Goo, mood } from './goo.js';
 import { atDoor as chemDoor, switchBy, switches } from './chem.js';
 import { DIM, SIZE, hangOn } from './ratson.js';
+import { fromDownCam, newShot, stopDownCam, updateDownCam } from './downcam.js';
 import { Maws } from './maws.js';
 import { barLine } from './barhud.js';
 import { ACTS as BRIDE_ACTS, WATCHING, backAt, flight, flyAt, frontAt, holdBy } from './bride.js';
@@ -476,7 +477,7 @@ export class Game {
       this.yaw = me.yaw;
       if (this.explore) this.pitch = 0.205;
     }
-    this.obs = session.observer ? { id: null, a: 0, goal: 0, slope: 0.4, slopeGoal: 0.4, dist: 5, shot: 0, think: 0, at: new THREE.Vector3(), head: new THREE.Vector3(), cutAt: 0, ahead: new THREE.Vector3(), heat: new Map(), seen: new Map() } : null;
+    this.obs = session.observer ? newShot() : null;
     document.body.classList.toggle('observer', Boolean(this.obs));
     this.lastSeq = Math.max(0, ...(view['ev:0']?.l ?? []).map((e) => e.seq));
     this.combat = view[`c:${session.myId}`] ?? null;
@@ -498,6 +499,7 @@ export class Game {
     this.bot = null;
     this.bots = null;
     this.obs = null;
+    stopDownCam(this);
     if (this.hud.cardOn) this.hud.shutCard();
     this.hud.setLobby(null);
     document.body.classList.remove('observer');
@@ -1870,7 +1872,8 @@ export class Game {
       cam.fov = fov;
       cam.updateProjectionMatrix();
     }
-    const all = [...this.remote].map(([id, av]) => ({ id, p: av.group.position, yaw: av.group.rotation.y, c: view['c:' + id] ?? {} }));
+    // (down, and watching the others: not yourself)
+    const all = [...this.remote].filter(([id]) => id !== this.net?.myId).map(([id, av]) => ({ id, p: av.group.position, yaw: av.group.rotation.y, c: view['c:' + id] ?? {} }));
     // (never inside the bride: what's in there is for whoever's in there to say)
     const list = all.some((l) => !l.c.st) ? all.filter((l) => !l.c.st) : all;
     if (!list.length) {
@@ -2022,7 +2025,7 @@ export class Game {
     cam.position.x += q * Math.sin(this.time * 37);
     cam.position.y += q * Math.sin(this.time * 43);
     cam.lookAt(o.at.x + o.ahead.x, o.at.y + (boss ? 1.6 : 1.1), o.at.z + o.ahead.z);
-    this.stackNames(dt);
+    if (!this.watch) this.stackNames(dt);
     // (what's heard, and how near a blast is, goes by where it's filming)
     this.pos.copy(o.at);
     this.yaw = o.a;
@@ -2915,7 +2918,7 @@ export class Game {
     this.ps1.begin();
     this.camera.layers.set(0);
     r.render(this.scene, this.camera);
-    if (this.mode === 'play' && !this.explore && !this.obs) {
+    if (this.mode === 'play' && !this.explore && !this.obs && !this.watch) {
       r.autoClear = false;
       r.clearDepth();
       // A Color background forces a clear on every render, so drop it for the overlay pass
@@ -2926,7 +2929,7 @@ export class Game {
       this.scene.background = background;
       r.autoClear = true;
     }
-    const drinks = this.mode === 'play' && !this.explore && this.combat?.role === 'bartender'
+    const drinks = this.mode === 'play' && !this.explore && !this.watch && this.combat?.role === 'bartender'
       ? this.combat.drinks ?? 0 : 0;
     this.ps1.end(drinks, this.time, this.camera, this.scene.fog);
     this.nameTags.update(this.remote.values(), this.camera, this.mode === 'play', this.remote.get(this.aimedAt));
@@ -3039,6 +3042,7 @@ export class Game {
     if (me) this.applyState(me); // predicted here, confirmed by the host
     const c = view[`c:${net.myId}`];
     if (c) this.combat = c;
+    updateDownCam(this, view, performance.now() / 1000);
 
     // hit-stop: this screen holds still for a moment on every hit
     const frozen = this.hitstop > 0;
@@ -3063,19 +3067,20 @@ export class Game {
     this.director = d;
     const ride = this.ride(d, dt);
     const { goal } = assignment(d);
-    this.scenery.update(
+    const here = this.pos;
+    fromDownCam(this, () => this.scenery.update(
       { ...d, goal: d.st === 'leave' && goal && this.pos.y > -1 ? stairsTop() : goal, tint: TEAM_COLOR, cut: this.cutT, cutAt: this.cutAt, ride },
       dt,
       this.time,
-      (id) => (id === net.myId ? this.pos : view[id]),
+      (id) => (id === net.myId ? here : view[id]),
       this.dogs,
       gateOn,
-    );
+    ));
     this.esbLights(d);
     this.updateAir(d, dt);
-    this.updateEars(d);
+    fromDownCam(this, () => this.updateEars(d));
     this.updateHud(view);
-    if (this.obs) this.observe(view, dt);
+    if (this.obs || this.watch) fromDownCam(this, () => this.observe(view, dt));
     else this.syncCamera(dt);
     this.cutCamera(d, dt);
     if (ride && !this.obs) {
@@ -3155,7 +3160,8 @@ export class Game {
       this.lastSeq = e.seq;
       this.hearEvent(e, mine(e));
       this.scenery.react?.(e, this.time); // (Dr Quench, on level 2's screens)
-      if (this.obs && HEAT[e.k]) for (const id of [e.p, e.by]) if (this.remote.has(id)) this.obs.heat.set(id, (this.obs.heat.get(id) ?? 0) + HEAT[e.k]);
+      const shot = this.obs ?? this.watch;
+      if (shot && HEAT[e.k]) for (const id of [e.p, e.by]) if (this.remote.has(id)) shot.heat.set(id, (shot.heat.get(id) ?? 0) + HEAT[e.k]);
       switch (e.k) {
         case 'hit':
           this.flashDog(e.id);
@@ -4272,19 +4278,19 @@ export class Game {
     this.blowing = view['d:0']?.br?.bl === 0;
     const br0 = view['d:0']?.br;
     this.sucked = br0?.bl === undefined ? 0 : Math.min(1, br0.t / Math.max(0.1, 0.8 * (br0.t + br0.bl)));
-    const [mine, act] = [inBelly(this.pos), view['d:0']?.br?.a];
+    const [mine, act] = [inBelly(this.watch?.pos ?? this.pos), view['d:0']?.br?.a];
     const filming = this.cutT !== undefined && this.cutOut === undefined;
     // (she's got you, and she's had you before? Then you see it from outside, and you're in it: until everybody's back)
     const me = net.myId;
     this.again = !this.obs && ((BRIDE_ACTS[act] === 'vortex' && Boolean(this.combat?.mk) && br0.fl.some((f) => f[0] === me)) || (BRIDE_ACTS[act] === 'ray' && br0.tw === me));
     for (const [id, avatar] of this.remote) {
-      if (!view[id] || (id === me && !this.again)) {
+      if (!view[id] || (id === me && !this.again && !this.watch)) {
         this.removeAvatar(avatar);
         this.remote.delete(id);
       }
     }
     for (const [id, e] of Object.entries(view)) {
-      if ((id === me && !this.again) || id.includes(':')) continue; // (combat, horde, events)
+      if ((id === me && !this.again && !this.watch) || id.includes(':')) continue; // (combat, horde, events)
       const info = roster[id];
       let avatar = this.remote.get(id);
       const char = guestRole(info?.char) ?? 'groom';
@@ -4297,6 +4303,7 @@ export class Game {
       if (!avatar) {
         avatar = this.createAvatar(char);
         avatar.group.position.set(e.x, e.y, e.z);
+        if (id === me && this.watch) avatar.down = 1; // (you've been lying there a while)
         this.remote.set(id, avatar);
       }
       this.setAvatarName(avatar, info?.name ?? '…');
@@ -4305,7 +4312,7 @@ export class Game {
       avatar.label.material.color.set(TEAM_COLOR);
       if (ally && !avatar.echo && avatar.figure) avatar.echo = this.addEcho(avatar);
       for (const echo of avatar.echo ?? []) {
-        echo.visible = ally && !filming && !this.obs; // (the TV's camera has them in plain sight)
+        echo.visible = ally && !filming && !this.obs && !this.watch; // (the TV's camera has them in plain sight)
         echo.material.color.copy(avatar.label.material.color);
       }
       avatar.label.material.depthTest = !ally;
