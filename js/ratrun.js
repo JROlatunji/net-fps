@@ -153,7 +153,7 @@ export function scurry(h, i, to, best, dt) {
 
 // It's landed on somebody: does it get hold of them? players: horde.js's
 export function grabOn(h, i, p, players, poured) {
-  if (typeof p.grab !== 'function') return false;
+  if (typeof p.grab !== 'function' || p.safe) return false;
   const who = players.map((o) => o.id).sort().indexOf(p.id);
   const all = (h.grabs ??= new Map()); // who → { at, n: when the first of this lot did, and how many have }
   const lot = all.get(p.id);
@@ -180,19 +180,22 @@ export const spotOn = (cling, x, y, z, yaw) => {
   const [r, up, back] = SPOT[(cling - ON) & 3];
   return [x + Math.cos(yaw) * r + Math.sin(yaw) * back, y + up, z - Math.sin(yaw) * r + Math.cos(yaw) * back];
 };
+// Off them, and onto the floor
+export function letGo(h, i, p) {
+  h.cling[i] = 0;
+  h.aux[i] = 0;
+  h.y[i] = Math.max(UP, h.y[i] - 0.4);
+  if (p) (h.x[i] = p.x + Math.sin(p.yaw) * 0.8), (h.z[i] = p.z + Math.cos(p.yaw) * 0.8);
+  if (h.state[i] === HOLDING) h.state[i] = CHASING;
+}
 // Still hanging on
 export function hang(h, i, ctx) {
   const { players, carrier, dt } = ctx;
   const p = players.find((o) => o.id === players.map((q) => q.id).sort()[(h.cling[i] - ON) >> 2]);
   // (it's the drink it's after: they've thrown it, and it's off after whoever's got it now)
   h.aux[i] = carrier && p && carrier !== p.id ? h.aux[i] + dt : 0;
-  if (!p || p.down || h.aux[i] > HANG.stay || h.state[i] !== HOLDING) {
-    h.cling[i] = 0;
-    h.aux[i] = 0;
-    if (p) (h.x[i] = p.x + Math.sin(p.yaw) * 0.8), (h.z[i] = p.z + Math.cos(p.yaw) * 0.8);
-    if (h.state[i] === HOLDING) h.state[i] = CHASING;
-    return;
-  }
+  // (or somebody's put a shield round them: sim.js target)
+  if (!p || p.down || p.safe || h.aux[i] > HANG.stay || h.state[i] !== HOLDING) return letGo(h, i, p);
   [h.x[i], h.y[i], h.z[i]] = spotOn(h.cling[i], p.x, p.y, p.z, p.yaw);
   h.yaw[i] = p.yaw + [Math.PI / 2, -Math.PI / 2, 0, Math.PI][(h.cling[i] - ON) & 3]; // (facing them)
   if ((h.t[i] -= dt) > 0) return;

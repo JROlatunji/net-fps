@@ -256,6 +256,20 @@ async function rules() {
   assert(on(a) === 3 && !a.under);
   swing(a, b);
   assert(on(a) === 0, 'with your hands free, off they come');
+  // somebody puts a shield round you, or they're frozen: off they come as well
+  pile(a, 4);
+  hold(a);
+  tick(0.07);
+  assert(a.under);
+  a.c.shield = 1;
+  tick(0.1);
+  assert(!on(a) && !a.under, 'nothing can hurt you in there');
+  a.c.shield = 0;
+  pile(a, 3);
+  for (let i = 0; i < h.used; i++) if (h.on[i]) h.frozen[i] = 2;
+  tick(0.1);
+  assert(!on(a), 'frozen');
+  a.c.vial = 0;
   // it's thrown: they're off after whoever's got it now
   pile(a, 3);
   put(b, 12, -198.8);

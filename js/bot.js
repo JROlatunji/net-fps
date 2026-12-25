@@ -560,9 +560,9 @@ export class BotTeam {
   // Each bot's input for this step (the host's own step: Game.updatePlay)
   step(dt) {
     if (this.later && this.world.players.size) this.load();
-    // (nobody can be inside the bride and outside her at once: on your own, somebody comes and helps)
+    // (nobody can be inside the bride and outside her at once, nor throw it to themselves in the bar: on your own, somebody comes and helps)
     const { dir, players } = this.world;
-    if (dir.stage === 'bride' && players.size === 1 && ['hurt', 'vortex'].includes(dir.c?.act)) this.add('bestman');
+    if (players.size === 1 && (dir.stage === 'chem' || (dir.stage === 'bride' && ['hurt', 'vortex'].includes(dir.c?.act)))) this.add('bestman');
     if (!this.bots.size) return;
     this.makeWay();
     const world = this.world;

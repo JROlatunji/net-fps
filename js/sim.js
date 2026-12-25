@@ -563,7 +563,7 @@ export function tickWorld(world, dt) {
 function target(world, p) {
   const { m, c } = p;
   return {
-    id: p.id, x: m.x, y: m.y, z: m.z, yaw: m.yaw, down: Boolean(c.down || c.cloak > 0), held: Boolean(c.held), air: !m.g, sauce: p.sauce || 0,
+    id: p.id, x: m.x, y: m.y, z: m.z, yaw: m.yaw, down: Boolean(c.down || c.cloak > 0), held: Boolean(c.held), safe: c.shield > 0 || c.rage > 0, air: !m.g, sauce: p.sauce || 0,
     hurt: (dmg, fx, fz, kind, unblockable = false) => hurt(world, p, Math.round(dmg * TOUGH[Math.min(4, world.players.size)]), fx, fz, unblockable),
     grab: (kind, id) => {
       if (c.down || c.held) return false;

@@ -85,12 +85,16 @@ if (!only || only === 'rules') {
     assert(ticks(w, 9, () => c.act === 'mix') && w.log.some((e) => e.k === 'hurt' && e.p === ps[0].id && e.dmg === CHEM.blast.dmg));
     assert(ticks(w, 20) === false && sober(w) === 0);
     // and then every one's worse than the last
+    // (once it's been picked up, that is: they don't all come till then. swarm.js)
     const worst = [1, 2, 3].map((k) => {
-      Object.assign(c, { poured: k, act: 'ready', t: 0, at: [CHEM.stand.x, UP, CHEM.stand.z] });
+      quiet(w);
+      Object.assign(c, { poured: k, act: 'held', by: ps[0].id, t: 1, fuse: 9, next: 0, pack: null });
       let most = 0;
-      ticks(w, 14, () => (ps.forEach((p) => ((p.c.hp = p.c.maxHp), (p.c.down = 0))), (most = Math.max(most, w.horde.alive)), false));
+      ticks(w, 14, () => (ps.forEach((p) => ((p.c.hp = p.c.maxHp), (p.c.down = 0))), (c.fuse = 9), (most = Math.max(most, w.horde.alive)), false));
       return most;
     });
+    ps[0].c.vial = 0;
+    Object.assign(c, { act: 'mix', by: null, t: 0 });
     console.log('  about at once in each run:', 0, ...worst);
     // all dead? You don't have to do the practice again
     w.dir.practised = true;

@@ -13,7 +13,7 @@ import { stepDrunk } from './drunk.js';
 import { clearLine, eachBox, groundUnder } from './geo.js';
 import { MAP, ROOMS } from './level1.js';
 import { nextStep } from './nav.js';
-import { ON, RUN, drawn, duck, grabOn, hang, hop, pounce, scurry, spring } from './ratrun.js';
+import { ON, RUN, drawn, duck, grabOn, hang, hop, letGo, pounce, scurry, spring } from './ratrun.js';
 import { massPool, stepSpecial } from './specials.js';
 
 export const MAX_HORDE = 250; // on screen at once, from Part 2 (hard cap)
@@ -536,6 +536,7 @@ export function stepHorde(h, ctx) {
     if (kind === FRANKEN) h.frozen[i] = 0; // (nothing freezes Shub-Dogoth: it never stops eating)
     if (kind === BREAKER && h.aux[i] === DOOMED) (h.frozen[i] = 0), (h.state[i] = WINDING);
     if(h.frozen[i]>0){
+      if (h.cling[i] >= ON) letGo(h, i); // (a rat, off whoever it was hanging on to)
       h.frozen[i]=Math.max(0,h.frozen[i]-dt);
       h.state[i]=STAGGERED;
       h.t[i]=.1;
