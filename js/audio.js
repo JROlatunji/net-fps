@@ -61,7 +61,7 @@ const WEDDING = {
   ring: (s) => (s.sfx('bell', 1.3, 0, 0.6), s.sfx('ready', 1, 0.1, 0.6)),
   cords: (s) => [0, 0.09, 0.17, 0.26].forEach((t) => s.sfx('clang', 1.4, t, 0.6)) || s.sfx('thunder', 1.2, 0.3),
   pull: (s) => (s.sfx('sdRumble', 0.9, 0, 1.6), s.sfx('ready', 0.7, 0.1, 0.4)),
-  munch: (s) => (s.sfx('clang', 0.8, 0, 0.8), s.sfx('sdEat', 1.3, 0.35), s.sfx('gulp', 0.9, 0.75)),
+  ray: (s) => (s.sfx('sdRear', 1.4, 0, 0.6), s.sfx('thunder', 1.6, 1.2, 0.7), s.sfx('bomberBurst', 1.5, 1.25, 0.5), s.sfx('thunder', 1.4, 2.2, 0.6)),
   quench: (s) => (s.sfx('flood', 1.4, 0, 1.4), s.sfx('acid', 1.3, 0.1, 0.5), s.sfx('ready', 0.8, 0, 0.25)),
   steps: (s) => [0, 0.9, 1.8].forEach((t) => s.sfx('sdLand', 0.8, t, 1.2)),
   wall: (s) => (s.sfx('sdCrash', 1.8), s.sfx('crash', 1.6, 0.1, 0.6), s.sfx('thunder', 1.2, 0.4)),
@@ -165,6 +165,9 @@ const EVENTS = {
   wedding: (s, e) => WEDDING[e.what]?.(s),
   bridesweep: (s) => (s.sfx('throw', 1.6, 0, 0.5), s.sfx('sdRear', 0.7, 0, 0.8)),
   brideslam: (s) => (s.sfx('sdLand', 1.6), s.sfx('clang', 1, 0.05, 0.5)),
+  eaten: (s) => (s.sfx('sdEat', 1.5), s.sfx('gulp', 1.4, 0.2), s.sfx('sdSlurp', 1, 0.1, 0.7)),
+  spat: (s, e) => (s.sfx('sdGag', 1.6, 0, 0.8), s.sfx('sdSlurp', 1.2, 0.15, 0.6), e.dead ? s.sfx('sdLand', 0.8, 0.5) : s.sfx('ready', 1, 0.4)),
+  charged: (s) => (s.sfx('ready', 1.3), s.sfx('thunder', 0.5, 0.05, 1.8)),
   cableoff: (s) => (s.sfx('bomberBurst', 1.6), s.sfx('thunder', 1.1, 0.05), s.sfx('scream', 1.3, 0.3, 0.45), s.sfx('cheers', 0.7, 0.9)),
   loot: (s) => (s.sfx('grab', 1.2), s.sfx('bell', 1.3, 0.1)),
   melted: (s) => (s.sfx('crash', 1.2, 2.7), s.sfx('cheers', 1, 2.9)),
@@ -389,7 +392,7 @@ export class Sound {
     gain.gain.value = VOICE_GAIN;
     // (muted, it still runs, silently: how long it is is how long its words stay up)
     // (Dr Quench, once she's eaten him: through a good deal of bride)
-    if (/^(inside1|cut\d|fly2)$/.test(id)) {
+    if (/^(cut\d|fly2)$/.test(id) || (/^belly\d$/.test(id) && !this.swallowed)) {
       const f = this.ctx.createBiquadFilter();
       f.type = 'lowpass';
       f.frequency.value = id === 'fly2' ? 1100 : 620;

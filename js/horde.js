@@ -40,7 +40,7 @@ export const DOOMED = 9; // (h.aux of one that's been killed, and is about to go
 export const BREAKER = 17; // the Breakthrough: a swollen man with others trying to get out of him (level 2's chemistry lab)
 export const RAT = 18; // the Control Group: fifty lab rats, all one now (the same room)
 export const DRUNK = 19; // an Intern that's had too much to do anybody any harm (drunk.js)
-export const PEER = 20; // Peer Review and the Second Opinion: only ever guests at the wedding, so far (church.js draws them)
+export const PEER = 20; // Peer Review and the Second Opinion: guests at the wedding (church.js draws them), and they'll fight you in her stomach
 export const ROBOT = 21;
 export const intern = (kind) => kind === INTERN || kind === DRESSED || kind === PSYCHO;
 export const crawls = (id, kind) => kind !== PSYCHO && id % 5 < 2; // (some of them never get up off the floor, and they're quicker)
@@ -75,8 +75,8 @@ export const KINDS = [
   // (low, quick, and it jumps at you)
   { name: 'The Control Group', hp: 70, run: 7.2, reach: 1.25, dmg: 8, windup: 0.32, radius: 0.36, height: 0.9 },
   { name: 'Intern', hp: 60, run: 1, reach: 0, dmg: 0, windup: 1, radius: 0.32, height: 2 }, // (drunk)
-  { name: 'Peer Review', hp: 150, run: 0, reach: 0, dmg: 0, windup: 1, radius: 0.4, height: 2.6 },
-  { name: 'The Second Opinion', hp: 400, run: 0, reach: 0, dmg: 0, windup: 1, radius: 0.9, height: 3 },
+  { name: 'Peer Review', hp: 140, run: 3.4, reach: 1.7, dmg: 14, windup: 0.85, radius: 0.4, height: 2.6 },
+  { name: 'The Second Opinion', hp: 260, run: 3, reach: 2.1, dmg: 18, windup: 1, radius: 0.9, height: 3 },
 ];
 // In the random city they're quicker and nastier (Jamal, Dec 23: "scarier, faster
 // and more aggressive"; every number Claude's, NOT approved). You sprint at 8.5
@@ -598,6 +598,7 @@ export function stepHorde(h, ctx) {
       const clean = kind === FRANKEN && players.some((p) => !p.down && !p.sauce);
       for (const p of players) {
         if (pool || p.down || (clean && p.sauce)) continue;
+        if (ctx.apart && ctx.apart(p) !== ctx.apart({ x: h.x[i], z: h.z[i] })) continue; // (one of them's inside the bride)
         if (ctx.split !== undefined && p.x < ctx.split !== h.x[i] < ctx.split) continue; // (there's glass in the way)
         // (the Breakthrough: whoever's got the concoction, wherever they are)
         const d = kind === BREAKER && p.id === ctx.carrier ? 0 : Math.hypot(p.x - h.x[i], (p.y - h.y[i]) * 2, p.z - h.z[i]);

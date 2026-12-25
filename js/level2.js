@@ -262,20 +262,26 @@ export const BRIDE = {
   buttons: [0, 1].flatMap((s) => [0, 1, 2].map((k) => ({ fit: 1 << (s * 3 + k), x: inFrom(s, 3 + k * 2.6), z: -236.55, nx: 0, nz: -1 }))),
   home: { x: GLASS, z: -269.8 }, leash: 5.6, sees: 15, speed: 1.5, haul: 1.9, turn: 1.55, // her: where she stands, how far she'll go from it; m/s by herself, and hauled along by the ring; rad/s
   altar: -281.9,
-  // Which guests, by how many cords are gone: how many kinds; how hard the ring drags you while she's feeding (m/s; you walk at 5.5); how long
-  // before it finds the drink again once it's changed hands (s); and the fuse
-  eats: [2, 3, 3, 4], pull: [0, 2.6, 3.6, 4.4], lost: [2.2, 1.8, 1.5, 1.2], fuse: [8, 8, 7.5, 7],
-  bite: 1.7, first: 1.4, again: 14, // s between one guest and the next; before the first; and till she's hungry again
-  reach: 9.5, behind: -0.35, tow: 1.7, // m you can throw it at her back from; how far round you have to be (cos); m/s it drags whoever's got it
-  sweep: { r: 4.8, dmg: 24 }, slam: { r: 2.2, dmg: 40 }, rest: (cut) => 2.6 - 0.35 * cut, // s between one and the next
+  // The ring (his, Dec 25): it opens in front of her, r m across the middle, and pulls. One of you goes in before it's full (charge: s, by how
+  // hard it's got; first: the first one, with Grace to listen to), or it's the ray: aim s before it moves, over s to cross the church
+  ring: { x: GLASS, z: -263.9, y: UP + 1.5, r: 1.15, far: 14, pull: [1.1, 1.7, 2.3, 2.9], charge: [12, 10.5, 9, 8], first: 22 },
+  ray: { aim: 1.2, over: 2.2, wide: 1.3 },
+  kinds: 3, inside: { most: [4, 5, 7, 8], every: [2.6, 2.1, 1.7, 1.4], back: 3 }, // in her stomach: how many kinds; how many at once, s between them; s till there's another of a kind there's none of
+  charged: 4, fuse: [8, 8, 7.5, 7], rest: (n) => (n > 8 ? 4 : 6), // how many pairs of hands charge it; s of it in yours; s between one cord and the next ring, for n of you
+  reach: 10, behind: 0.25, // m you can throw it at her back from; how far round you have to be (cos: 0 is right beside her)
+  sweep: { r: 4.8, dmg: 24 }, slam: { r: 2.2, dmg: 40 }, again: (hard) => 2.6 - 0.35 * hard, // s between one and the next
   // who gets up out of the pews: how many at a time for n of you, and out of 10: Interns, rats, psychos; and the Breakthrough
   wave: [{ most: (n) => 2 + 1.6 * n, of: [10, 0, 0], big: 0 }, { most: (n) => 3 + 2 * n, of: [6, 4, 0], big: 0 }, { most: (n) => 3 + 2.6 * n, of: [4, 4, 2], big: 1 }, { most: (n) => 4 + 3.2 * n, of: [2, 4, 4], big: 2 }],
-  bad: 24, take: 2.2, aidEvery: 25, tug: 3.2, tugs: 4.4, // dmg of a wrong one; s one of you would take to pull it out, and how near
+  bad: 24, take: 2.2, hint: 20, aidEvery: 25, tug: 3.2, tugs: 4.4, // dmg of a wrong one; s one of you would take to pull it out, and how near
   loot: [GLASS + 3.4, -274.9], // where the magnet ends up
   apse: 4.2, // m either side of the middle: the hole she leaves
 };
 // Outside, behind it: over the rocks to the pad, and the rocket with its cargo bay open
 export const PAD = { x: GLASS, z: -325.3, x0: 6.5, x1: 20.5, z1: -286.3, bay: { x0: GLASS - 2.6, x1: GLASS + 2.6, z0: -327.9, z1: -322.7, h: 3.2 }, wait: 25 };
+// Her stomach, which Dr Quench has made into a waiting room: a long way off on its own, past the rocket, on the same level. No way out of it
+export const BELLY = { x: GLASS, z: -352, w: 7.2, d: 6.4, h: 4.6, near: -342, desk: [GLASS, -357.2], in: [GLASS, -349.5] }; // (w, d: from its middle to its walls)
+export const GULP = 6.8; // s down her throat, on the way in (belly.js)
+export const inBelly = (m) => m.z < BELLY.near;
 export const LOCK = { late: 9, bring: 30, odd: 3, again: 11, force: 60, clear: 30 };
 
 // Health, in each ward: there again every go
@@ -427,7 +433,7 @@ export function layLab({ box, ground, pit, steps }) {
   const K = CHEM;
   across(MEET.z0 - 0.3 + DZ, MEET.z0 + DZ, ['chemIn', 'chemIn']);
   for (const [a, b, z] of K.benches) solid(a, b, UP, UP + K.bench.h, z - K.bench.deep / 2, z + K.bench.deep / 2);
-  solid(K.stand.x - 0.45, K.stand.x + 0.45, UP, UP + 0.95, K.stand.z - 0.45, K.stand.z + 0.45);
+  solid(K.stand.x - 1.15, K.stand.x + 1.15, UP, UP + 0.95, K.stand.z - 0.45, K.stand.z + 0.45);
   wall(K.x0, K.door - 1.6, K.z0 - 0.4, K.z0);
   wall(K.door + 1.6, K.x1, K.z0 - 0.4, K.z0);
   solid(K.door - 1.6, K.door + 1.6, UP + 3.1, W.top, K.z0 - 0.4, K.z0);
@@ -465,4 +471,14 @@ export function layLab({ box, ground, pit, steps }) {
   solid(B.x1, B.x1 + 0.3, UP, UP + 5, B.z0, B.z1);
   solid(B.x0, B.x1, UP, UP + 5, B.z0 - 0.3, B.z0);
   solid(B.x0, B.x1, UP + B.h, UP + 5, B.z0, B.z1);
+  // her stomach: four walls, a floor and a roof, the desk, and the chairs
+  const Q = BELLY;
+  solid(Q.x - Q.w - 1, Q.x + Q.w + 1, UP - 0.5, UP, Q.z - Q.d - 1, Q.z + Q.d + 1);
+  ground('shopfloor', Q.x - Q.w - 1, Q.x + Q.w + 1, Q.z - Q.d - 1, Q.z + Q.d + 1, UP);
+  solid(Q.x - Q.w - 1, Q.x + Q.w + 1, UP + Q.h, UP + Q.h + 1, Q.z - Q.d - 1, Q.z + Q.d + 1);
+  for (const e of [-1, 1]) {
+    solid(Q.x + e * (Q.w + 0.5) - 0.5, Q.x + e * (Q.w + 0.5) + 0.5, UP, UP + Q.h, Q.z - Q.d, Q.z + Q.d);
+    solid(Q.x - Q.w, Q.x + Q.w, UP, UP + Q.h, Q.z + e * (Q.d + 0.5) - 0.5, Q.z + e * (Q.d + 0.5) + 0.5);
+  }
+  solid(Q.desk[0] - 1.6, Q.desk[0] + 1.6, UP, UP + 1.1, Q.desk[1] - 0.4, Q.desk[1] + 0.4);
 }

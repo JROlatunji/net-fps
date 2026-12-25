@@ -25,8 +25,7 @@ import { Church } from './church.js';
 import { DRESSED, DRUNK } from './horde.js';
 import { LINES, lineTime } from './grace.js';
 import { decorate } from './wedding.js';
-import {
-  CAR, DECKS, DOOR, DOORS, EXIT, FRONT, GLASS, sideOf, HOLE, LABS, MEET, PASSAGE, PHONE, RAILS, ROCKET, RUBBLE, SEA, STAIRS,
+import { inBelly, CAR, DECKS, DOOR, DOORS, EXIT, FRONT, GLASS, sideOf, HOLE, LABS, MEET, PASSAGE, PHONE, RAILS, ROCKET, RUBBLE, SEA, STAIRS,
   OFFICE_Z, PRACTICE, TERRACE, UP, WARD, WINDOW, PIT, DROP_AT, DZ, MAZE_AT, SHUTTERS, AID, BRIDE, CHEM, hallOf, inFrom,
 } from './level2.js';
 
@@ -36,6 +35,8 @@ const WARD_AIR = [0x12181a, 4, 34]; // and inside: close
 const PIT_AIR = [0x1c0708, 5, 36]; // and under it
 const MAZE_AIR = [0x020304, 1.5, 15]; // and in the maze
 const BRIDE_AIR = [0x1a0d12, 16, 90]; // and the church
+const BELLY_AIR = [0x2a0a12, 10, 40]; // inside her
+const GULLET_AIR = [0x1a0310, 5, 26]; // and on the way there
 const NIGHT_AIR = [0x1a2636, 30, 260]; // and out the back of it
 const CHEM_AIR = [0x101a10, 6, 46]; // and in the chemistry lab
 const BEHIND = { r: 1, t: 4, s: 99, o: 1, op: [1, 1], pk: [0, 0], cs: [], z: [0, 0], w: 0, m: [4, 4], n: 0 };
@@ -1010,6 +1011,7 @@ export class Lab {
     put(L[6], color, power, open ? 13 : 6, open ? GLASS : DOORS[eye.x < GLASS ? 0 : 1], UP + 2.7, open ? DROP_AT.z + DZ : WARD.z0 + DZ + 0.8);
   }
   air() {
+    if (this.zone === 6 && inBelly(this.game.camera.position)) return this.bride.belly.down.visible ? GULLET_AIR : BELLY_AIR;
     if (this.zone === 6) return this.bride.outside ? NIGHT_AIR : BRIDE_AIR;
     if (this.zone === 5) return CHEM_AIR;
     if (this.zone === 4) return MAZE_AIR;
@@ -1528,7 +1530,7 @@ export class Lab {
       const x = eye.x - 15 + ((((q[0] + (15 - q[1]) * WIND - eye.x) % 30) + 30) % 30);
       const z = eye.z - 15 + ((((q[2] - eye.z) % 30) + 30) % 30);
       const y = eye.y - 5 + q[1];
-      const dry = y < CAR.h + 0.6 && y > -0.6 && x > CAR.x0 && x < CAR.x1 && z > CAR.z0 - 0.15 && z < CAR.z1 + 0.1 || (z < FRONT - 0.1 && z > BRIDE.z0 - 1 && x > LABS.x0 && x < LABS.x1 && y < (z < LABS.z0 ? BRIDE.top : LABS.roof));
+      const dry = this.bride.belly.root.visible || y < CAR.h + 0.6 && y > -0.6 && x > CAR.x0 && x < CAR.x1 && z > CAR.z0 - 0.15 && z < CAR.z1 + 0.1 || (z < FRONT - 0.1 && z > BRIDE.z0 - 1 && x > LABS.x0 && x < LABS.x1 && y < (z < LABS.z0 ? BRIDE.top : LABS.roof));
       const o = n * 6;
       r[o] = x;
       r[o + 1] = dry ? -99 : y;

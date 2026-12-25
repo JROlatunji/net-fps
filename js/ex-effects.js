@@ -584,6 +584,20 @@ const THEM = {
     'wwwwwwwww',
   ],
 };
+// Been eaten (the bride's church): his, Dec 25: “marked by a magnet symbol”
+THEM.magnet = [
+  '.www.....www.',
+  '.www.....www.',
+  '.www.....www.',
+  '.rrr.....rrr.',
+  '.rrr.....rrr.',
+  '.rrr.....rrr.',
+  '.rrr.....rrr.',
+  '.rrrr...rrrr.',
+  '..rrrrrrrrr..',
+  '...rrrrrrr...',
+  '....rrrrr....',
+];
 // Mutated (the chemistry lab): the same two, gone green, with eyes like lamps, their clothes in rags and more arms than they had
 const rot = (rows, more) => rows.map((row, y) => [...`.${row}.`].map((c, x) => more[`${y},${x}`] ?? (c === 's' ? 'g' : c === 'p' || c === 'r' ? 't' : c === 'h' ? 'd' : c)).join(''));
 const bits = (list) => Object.fromEntries(list.split(' ').map((s) => [s.slice(2), s[0]]));

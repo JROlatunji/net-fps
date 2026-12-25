@@ -16,7 +16,7 @@ import { CAPACITY, tierCount } from './team.js';
 import { profiles } from './party.js';
 import { BOTTLES, CHECKPOINTS, GATE_NAMES, MAP, PICKUPS, PLAYER_START, SOLID, TEST_SPOT, setMap } from './level1.js';
 import { alone, lost, sheltered, spotOf, wardCalm, waveNow } from './ward.js';
-import { CLING, GLASS, LAB, LAB_CP, QUARANTINE, SEA, wardSpot, hallOf, CHEM } from './level2.js';
+import { inBelly, CLING, GLASS, LAB, LAB_CP, QUARANTINE, SEA, wardSpot, hallOf, CHEM } from './level2.js';
 import { boxes, eachBox, groundBase, setGates } from './geo.js';
 import { syncGates } from './nav.js';
 import { BOTS, KINDS, BOMBER, MASS, MAX_HORDE, clearHorde, createHorde, damageHotdog, FRANK, packHorde, stepHorde } from './horde.js';
@@ -364,7 +364,7 @@ export function replay(world) {
     world.pickups = PICKUPS.map((c) => ({ ...c }));
     for (const k in world.gates) delete world.gates[k]; // (New York's too)
     Object.assign(world.gates, GATES());
-    for (const p of world.players.values()) Object.assign(p, { side: undefined, mut: false, skip: false, sauce: 0 });
+    for (const p of world.players.values()) Object.assign(p, { side: undefined, mut: false, skip: false, eaten: false, inside: false, sauce: 0 });
     createDirector(world, { startCp: LAB_CP });
   } else if (MAP.seed) {
     // (another city)
@@ -470,6 +470,7 @@ export function tickWorld(world, dt) {
     bounds: stageBounds(world),
     calm: world.dir.stage === 'lab' ? !world.dir.loose : world.dir.stage === 'ward' && wardCalm(world.dir.q),
     split: world.dir.stage === 'ward' && world.dir.q?.act !== 'pit' ? GLASS : undefined,
+    apart: world.dir.stage === 'bride' ? inBelly : undefined,
     slots: world.dir.stage === 'bride' ? brideNow(world).slots : world.dir.stage === 'chem' ? chemNow(world).slots : world.dir.stage === 'ward' ? (world.dir.q?.act === 'pit' ? QUARANTINE.pitSlots : waveNow(world).slots) : undefined,
     every: world.dir.stage === 'bride' ? brideNow(world).every : world.dir.stage === 'chem' ? chemNow(world).every : world.dir.stage === 'ward' ? (world.dir.q?.act === 'pit' ? QUARANTINE.pitEvery : waveNow(world).every) : undefined,
     cling: world.dir.stage === 'ward' ? CLING : undefined,
@@ -507,7 +508,11 @@ export function tickWorld(world, dt) {
           // (back in by their own front door)
           const at = wardSpot(p.side ?? 0, 0, world.dir.q ? spotOf(world.dir.q) : undefined);
           p.m = spawnState(at.x, at.z, at.y, at.yaw);
-        } else p.m = spawnState(up[0].m.x, up[0].m.z, up[0].m.y, up[0].m.yaw);
+        } else {
+          // (not by whoever's inside the bride)
+          const by = up.find((q) => !q.inside)?.m ?? (up[0].inside ? CHECKPOINTS[world.checkpoint] : up[0].m);
+          p.m = spawnState(by.x, by.z, by.y, by.yaw);
+        }
       }
       p.revive = 0;
       p.c.down = 0;
@@ -808,7 +813,7 @@ export function worldEntities(world, ids = null) {
   for (const [id, p] of world.players) {
     if (ids && !ids.has(id)) continue;
     out[id] = p.m;
-    out[`c:${id}`] = { ...packCombat(p.c), gifts: p.gifts || 0, back: p.c.down && alone(world, p) ? Math.max(0, Math.ceil(15 - p.c.down)) : 0, sauce: p.sauce || 0, push: p.c.pushing ? 1 : 0, slow: p.c.slow > 0 ? 1 : 0, rv: p.c.down ? Math.round((p.revive || 0) * 10) / 10 : 0, ...(['ward', 'chem', 'bride'].includes(world.dir.stage) && p.side !== undefined ? { sd: p.side } : {}), ...(p.mut ? { mu: 1 } : {}), ...(p.c.vial > 0 ? { vl: Math.round(p.c.vial * 10) / 10 } : {}) };
+    out[`c:${id}`] = { ...packCombat(p.c), gifts: p.gifts || 0, back: p.c.down && alone(world, p) ? Math.max(0, Math.ceil(15 - p.c.down)) : 0, sauce: p.sauce || 0, push: p.c.pushing ? 1 : 0, slow: p.c.slow > 0 ? 1 : 0, rv: p.c.down ? Math.round((p.revive || 0) * 10) / 10 : 0, ...(['ward', 'chem', 'bride'].includes(world.dir.stage) && p.side !== undefined ? { sd: p.side } : {}), ...(p.mut ? { mu: 1 } : {}), ...(p.eaten ? { mk: 1 } : {}), ...(p.inside ? { st: 1 } : {}), ...(p.c.vial > 0 ? { vl: Math.round(p.c.vial * 10) / 10 } : {}) };
   }
   out['h:0'] = { a: packHorde(world.horde) };
   const since = world.time - EVENT_SENT;

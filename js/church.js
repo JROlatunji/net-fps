@@ -3,12 +3,13 @@
 // bride.js. The wedding itself, her end and the launch are timed in bridecut.js, and everybody in them is put where they go here.
 
 import * as THREE from 'three';
-import { BRIDE as K, GLASS, PAD, UP, WARD, inFrom } from './level2.js';
+import { BRIDE as K, GLASS, GULP, PAD, UP, WARD, inBelly, inFrom } from './level2.js';
 import { Bits, costumeButton } from './office.js';
 import { CastFigure, castModel } from './cast.js';
 import { worldBox } from './scenery.js';
 import { trimmings } from './weddingbar.js';
-import { ACTS, GUESTS, MOVES, menu, slamAt } from './bride.js';
+import { ACTS, GUESTS, MOVES, rayAt, slamAt } from './bride.js';
+import { Belly } from './belly.js';
 import { BITE, END, LAUNCH, SHOW, herIn, passes } from './bridecut.js';
 import { BREAKER, INTERN, PEER, PSYCHO, RAT, ROBOT } from './horde.js';
 import { looking } from './ward.js';
@@ -23,6 +24,7 @@ const soft = (v) => v * v * (3 - 2 * v);
 const [X0, X1] = [WARD.x[0][0], WARD.x[1][1]];
 const WORN = 3.85; // times the size it is in your hand, on her finger: as big as goes on without touching the ones beside it
 const LINKS = 9; // pieces of each cord
+const CABLES = 16; // one for each of you, as many as there can be
 const FIELD = 9; // field lines between the ring and whatever it's got hold of
 const _a = new THREE.Vector3();
 const _b = new THREE.Vector3();
@@ -62,7 +64,9 @@ export class Church {
     this.buildPews();
     this.buildHer();
     this.buildCords();
+    this.buildRing();
     this.buildWall();
+    this.belly = new Belly(this);
     this.rocket = new Rocket(this);
     this.root.visible = false;
   }
@@ -128,11 +132,24 @@ export class Church {
       const [x, y] = t < 0.38 ? [D.x - D.w - 0.2, UP + (D.h * t) / 0.38] : t > 0.62 ? [D.x + D.w + 0.2, UP + (D.h * (1 - t)) / 0.38] : [D.x - D.w - 0.2 + ((2 * D.w + 0.4) * (t - 0.38)) / 0.24, UP + D.h + 0.2];
       b.add(new THREE.OctahedronGeometry(0.13 + 0.12 * rnd(), 0).translate(x + (rnd() - 0.5) * 0.4, y + (rnd() - 0.5) * 0.3, K.z1 - 0.2 - rnd() * 0.15), k % 6 === 5 ? '#4d6a35' : PINKS[k % 4]);
     }
-    // the font: it's mixed in here, down the pipes from all six buttons
+    // the punch station: a table with a cloth, a bowl as big as a sink, and a pipe down into it from all six buttons
     const S = K.stand;
     const [f, fl] = [new Bits(), new Bits()];
-    f.add(new THREE.CylinderGeometry(0.62, 0.3, 0.42, 8).translate(S.x, UP + 0.74, S.z), '#b9b2a8').add(new THREE.CylinderGeometry(0.2, 0.26, 0.5, 8).translate(S.x, UP + 0.3, S.z), '#a39c92').add(new THREE.CylinderGeometry(0.44, 0.5, 0.1, 8).translate(S.x, UP + 0.05, S.z), '#8d867d').add(new THREE.TorusGeometry(0.6, 0.05, 5, 16).rotateX(Math.PI / 2).translate(S.x, UP + 0.95, S.z), '#cfc8bd');
-    fl.add(new THREE.CircleGeometry(0.5, 12).rotateX(-Math.PI / 2).translate(S.x, UP + 0.9, S.z), '#6fbf24');
+    const [tw, td] = [1.15, 0.5];
+    f.box(S.x - tw, S.x + tw, UP + 0.84, UP + 0.9, S.z - td, S.z + td, '#f7f1e6');
+    for (let k = 0; k < 12; k++) for (const e of [-1, 1]) f.box(S.x - tw + (k * tw) / 6, S.x - tw + ((k + 1) * tw) / 6, UP + 0.02, UP + 0.86, S.z + e * td - 0.02 - 0.03 * (k % 2), S.z + e * td + 0.02 + 0.03 * (k % 2), k % 2 ? '#efe6d8' : '#f7f1e6');
+    for (const e of [-1, 1]) f.box(S.x + e * tw - 0.03, S.x + e * tw + 0.03, UP + 0.02, UP + 0.86, S.z - td, S.z + td, '#efe6d8');
+    const TF = trimmings(f, new Bits());
+    for (const e of [-1, 0, 1]) TF.bow(S.x + e * 0.8, UP + 0.72, S.z - td - 0.07, 0.24, Math.PI);
+    TF.flowers(S.x - 0.92, UP + 0.9, S.z + 0.2, 1.1), TF.flowers(S.x + 0.92, UP + 0.9, S.z + 0.2, 1.1);
+    f.add(new THREE.CylinderGeometry(0.2, 0.27, 0.1, 10).translate(S.x, UP + 0.95, S.z), '#dfe9ea').add(new THREE.CylinderGeometry(0.5, 0.2, 0.32, 12, 1, true).translate(S.x, UP + 1.14, S.z), '#dfe9ea').add(new THREE.TorusGeometry(0.5, 0.035, 5, 18).rotateX(Math.PI / 2).translate(S.x, UP + 1.3, S.z), '#ffffff');
+    f.bar(V(S.x + 0.1, UP + 1.15, S.z), V(S.x + 0.62, UP + 1.62, S.z - 0.1), 0.025, '#c9ced0');
+    fl.add(new THREE.CircleGeometry(0.46, 14).rotateX(-Math.PI / 2).translate(S.x, UP + 1.25, S.z), '#8fdc2e');
+    for (const e of [-1, 1]) for (let k = 0; k < 6; k++) {
+      const [x, z, y] = [S.x + e * (0.66 + 0.15 * (k % 3)), S.z - 0.32 + 0.17 * (k > 2 ? 1 : 0), UP + 0.9];
+      f.add(new THREE.CylinderGeometry(0.055, 0.04, 0.12, 7, 1, true).translate(x, y + 0.06, z), '#dfe9ea');
+      if (k % 2) fl.add(new THREE.CircleGeometry(0.05, 7).rotateX(-Math.PI / 2).translate(x, y + 0.09, z), '#8fdc2e');
+    }
     f.add(new THREE.CylinderGeometry(0.42, 0.2, 0.6, 10).translate(S.x, UP + 3.3, S.z), '#8a8f90');
     for (const o of K.buttons) f.bar(V(o.x, UP + 3.1, K.z1 - 0.12), V(o.x, UP + 3.85, K.z1 - 0.16), 0.06, '#7a8a5a');
     for (const s of [-1, 1]) f.bar(V(S.x + s * (K.in.w + 0.7), UP + 3.85, K.z1 - 0.16), V(S.x + s * 11.2, UP + 3.85, K.z1 - 0.16), 0.08, '#7a8a5a').bar(V(S.x + s * (K.in.w + 0.7), UP + 3.85, K.z1 - 0.16), V(S.x + s * 0.2, UP + 3.6, S.z), 0.08, '#7a8a5a');
@@ -176,8 +193,7 @@ export class Church {
     this.mark = new THREE.Mesh(new THREE.CircleGeometry(K.slam.r, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff2a2a, transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide }));
     this.fan = new THREE.Mesh(new THREE.CircleGeometry(K.sweep.r, 20, Math.PI + 0.1, Math.PI - 0.2).rotateX(-Math.PI / 2), this.mark.material);
     // (and where it has to come from: green on the floor, behind her)
-    this.wake = new THREE.Mesh(new THREE.RingGeometry(3, 8.6, 20, 1, Math.PI / 2 - 1.05, 2.1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x9dff3a, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide }));
-    this.root.add(this.mark, this.fan, this.wake);
+    this.root.add(this.mark, this.fan);
     // the doors themselves
     this.leaves = [-1, 1].map((e) => {
       const g = new THREE.Group();
@@ -327,6 +343,101 @@ export class Church {
     M.t.needsUpdate = true;
   }
 
+  // The way into her: a ring as big as a door, a bit off the floor in front of her, and the only thing in here that colour. And the ray
+  buildRing() {
+    const R = K.ring;
+    const shine = (color, opacity = 1) => new THREE.MeshBasicMaterial({ color, transparent: opacity < 1, opacity, fog: false, side: THREE.DoubleSide, depthWrite: opacity === 1, blending: opacity < 1 ? THREE.AdditiveBlending : THREE.NormalBlending });
+    this.hoop = new THREE.Group();
+    this.hoop.position.set(R.x, R.y, R.z);
+    this.rim = new THREE.Mesh(new THREE.TorusGeometry(R.r, 0.13, 7, 26), shine(0xd04cff));
+    this.halo = new THREE.Mesh(new THREE.TorusGeometry(R.r, 0.42, 6, 26), shine(0x8a1cff, 0.45));
+    // what's inside it: it goes round, and in, and down
+    const c = Object.assign(document.createElement('canvas'), { width: 64, height: 64 });
+    const g = c.getContext('2d');
+    const px = g.createImageData(64, 64);
+    for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) {
+      const [u, v] = [(x - 31.5) / 32, (y - 31.5) / 32];
+      const d = Math.hypot(u, v);
+      const w = Math.sin(Math.atan2(v, u) * 3 + 9 * Math.log(d + 0.05));
+      const k = Math.max(0, w > 0.35 ? d : w > -0.2 ? d * 0.55 : d * 0.2);
+      px.data.set([60 + 170 * k, 8 + 70 * k * k, 90 + 165 * k, 255].map(Math.round), (y * 64 + x) * 4);
+    }
+    g.putImageData(px, 0, 0);
+    const map = new THREE.CanvasTexture(c);
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.magFilter = map.minFilter = THREE.NearestFilter;
+    map.generateMipmaps = false;
+    this.swirl = [0, 1].map((n) => new THREE.Mesh(new THREE.CircleGeometry(R.r, 26), new THREE.MeshBasicMaterial({ map, fog: false, side: THREE.DoubleSide, transparent: n > 0, opacity: n ? 0.5 : 1, depthWrite: !n })));
+    this.swirl[1].position.z = 0.09;
+    this.hoop.add(this.rim, this.halo, ...this.swirl);
+    // (sparks off the rim)
+    this.sparks = new THREE.InstancedMesh(new THREE.BoxGeometry(0.05, 0.05, 1), shine(0xf0c8ff), 14);
+    this.sparks.frustumCulled = false;
+    this.hoop.add(this.sparks);
+    this.ray = new THREE.Group();
+    const long = K.z1 - K.z0;
+    // (plasma: it boils)
+    const f = Object.assign(document.createElement('canvas'), { width: 64, height: 32 }).getContext('2d');
+    const fx = f.createImageData(64, 32);
+    for (let y = 0; y < 32; y++) for (let x = 0; x < 64; x++) {
+      const [u, v] = [(x / 64) * Math.PI * 2, (y / 32) * Math.PI * 2];
+      const w = Math.sin(u * 3 + 2 * Math.sin(v)) + Math.sin(v * 2 + 1.7 * Math.sin(u * 2)) + 0.6 * Math.sin(u * 7 - v * 3);
+      fx.data.set(w > 1.3 ? [255, 236, 255, 255] : w > 0.3 ? [232, 120, 255, 255] : w > -0.7 ? [168, 44, 240, 255] : [92, 14, 170, 255], (y * 64 + x) * 4);
+    }
+    f.putImageData(fx, 0, 0);
+    this.boil = new THREE.CanvasTexture(f.canvas);
+    this.boil.colorSpace = THREE.SRGBColorSpace;
+    this.boil.magFilter = this.boil.minFilter = THREE.NearestFilter;
+    this.boil.generateMipmaps = false;
+    this.boil.wrapS = this.boil.wrapT = THREE.RepeatWrapping;
+    this.boil.repeat.set(4, 1);
+    this.sheet = new THREE.Mesh(new THREE.BoxGeometry(K.ray.wide, 11, long - 1), shine(0xa030ff, 0.4));
+    this.core = new THREE.Mesh(new THREE.BoxGeometry(0.4, 11, long - 1), new THREE.MeshBasicMaterial({ map: this.boil, fog: false }));
+    for (const m of [this.sheet, this.core]) m.position.set(0, UP + 5.5, (K.z0 + K.z1) / 2);
+    this.bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 1, 8), shine(0xf4d8ff));
+    this.ray.add(this.sheet, this.core);
+    this.root.add(this.hoop, this.ray, this.bolt);
+  }
+  ringUp(br, act, T, time) {
+    const on = act === 'ring';
+    const shut = act === 'belly' && br.u ? clamp(1 - T / 0.35) : 0; // (it snaps to behind them)
+    const k = on ? soft(clamp(T / 0.6)) : shut;
+    this.hoop.visible = k > 0.01;
+    if (this.hoop.visible) {
+      const full = on ? br.k : 1;
+      const late = on && full > 0.86 && time % 0.16 < 0.08;
+      this.hoop.scale.setScalar(k * (1 + 0.035 * Math.sin(time * (6 + 20 * full))));
+      this.rim.material.color.set(late ? 0xffffff : 0xd04cff);
+      this.halo.material.opacity = 0.35 + 0.4 * full;
+      this.halo.scale.setScalar(1 + 0.12 * full + 0.05 * Math.sin(time * 13));
+      this.swirl.forEach((m, n) => (m.rotation.z = time * (n ? -4.5 : 2.5) * (1 + full)));
+      for (let n = 0; n < 14; n++) {
+        const s = Math.floor(time * 14 + n * 0.37);
+        const a = ((s * 137 + n * 53) % 360) * 0.01745;
+        const r = K.ring.r + 0.1 + 0.45 * full * ((s * 31 + n * 7) % 10) / 10;
+        _q.setFromUnitVectors(_c.set(0, 0, 1), _b.set(Math.cos(a + 0.9), Math.sin(a + 0.9), 0));
+        this.sparks.setMatrixAt(n, _m.compose(_a.set(Math.cos(a) * r, Math.sin(a) * r, 0.05), _q, _c.set(1, 1, 0.25 + 0.5 * full)));
+      }
+      this.sparks.instanceMatrix.needsUpdate = true;
+    }
+    // the ray: a thin line where it's going to start, and then all of it, all the way across
+    this.ray.visible = this.bolt.visible = act === 'ray' && T < K.ray.aim + K.ray.over + 0.25;
+    if (!this.ray.visible) return;
+    const x = rayAt(T) ?? X0 + 0.4;
+    const fired = T >= K.ray.aim;
+    this.ray.position.x = x;
+    this.ray.position.y = this.ray.position.z = 0;
+    this.sheet.visible = fired;
+    this.core.scale.x = fired ? 1 + 0.4 * Math.sin(time * 40) : 0.12;
+    this.boil.offset.set(time * 1.7, time * 0.9);
+    this.core.material.color.set(fired || time % 0.2 < 0.1 ? 0xffffff : 0xc850ff);
+    const from = this.bone?.('RingSocket')?.getWorldPosition(V(0, 0, 0)) ?? V(GLASS, UP + 6, K.home.z);
+    const to = V(x, UP + 3, K.home.z + 4);
+    this.bolt.position.lerpVectors(from, to, 0.5);
+    this.bolt.quaternion.setFromUnitVectors(YUP, _c.copy(to).sub(from).normalize());
+    this.bolt.scale.set(fired ? 1 : 0.15, from.distanceTo(to), fired ? 1 : 0.15);
+  }
+
   // The power cords: out of the roof, into her back
   buildCords() {
     const many = (geo, color, n, basic = true) => {
@@ -336,9 +447,9 @@ export class Church {
       this.root.add(m);
       return m;
     };
-    this.links = many(new THREE.CylinderGeometry(0.13, 0.13, 1, 6), 0x3a2a34, LINKS * 4, false);
-    this.beads = many(new THREE.IcosahedronGeometry(0.21, 0), 0xffb84a, 4 * 5);
-    this.plugs = many(new THREE.TorusGeometry(0.27, 0.1, 6, 12), 0xffb84a, 4);
+    this.links = many(new THREE.CylinderGeometry(0.13, 0.13, 1, 6), 0x3a2a34, LINKS * CABLES, false);
+    this.beads = many(new THREE.IcosahedronGeometry(0.21, 0), 0xffb84a, CABLES * 5);
+    this.plugs = many(new THREE.TorusGeometry(0.27, 0.1, 6, 12), 0xffb84a, CABLES);
     this.field = many(new THREE.OctahedronGeometry(0.075, 0), 0xc890ff, FIELD * 16);
     this.gantry = new THREE.Mesh(new THREE.TorusGeometry(1.7, 0.2, 6, 18).rotateX(Math.PI / 2), this.game.lambert({ color: 0x5c5a60 }));
     this.root.add(this.gantry);
@@ -420,6 +531,9 @@ export class Church {
     else if (br) this.T = Math.abs(this.T + dt - br.t) > 0.35 ? br.t : this.T + dt;
     const T = this.T;
     const show = act === 'show' ? T : act ? 99 : -1; // s into the wedding (over; or not begun)
+    const inside = act === 'belly' && inBelly(this.game.obs ? eye : this.game.pos);
+    this.riding = act === 'belly' && !this.game.obs && br.u === this.game.net.myId && T < GULP;
+    this.belly.update(inside || this.riding || (act === 'belly' && inBelly(eye)), this.riding, T, time, dt, this.game.hud?.speaker === 'Dr Quench');
     this.guests(br, show, time);
     this.fly(show);
     this.font.visible = act !== 'show'; // (she'd only trip over it)
@@ -432,18 +546,19 @@ export class Church {
     this.things(br, act, T, time);
     this.cords(d, act, T, time);
     this.pull(d, br, act, T, time);
+    this.ringUp(br, act, T, time);
     this.wall(act, T);
     // the buttons
-    const at = act === 'feed' && !this.game.obs ? looking({ ...this.game.pos, yaw: this.game.yaw }, K.buttons) : 0;
+    const at = act === 'belly' && !this.game.obs ? looking({ ...this.game.pos, yaw: this.game.yaw }, K.buttons) : 0;
     this.buttons.forEach((o) => {
-      const on = act === 'feed' && Boolean(br.l & o.fit);
-      o.red.color.set(on ? 0x9dff3a : at === o.fit ? 0xff4a52 : act === 'feed' ? 0xa3202c : 0x4a2226);
+      const on = act === 'belly' && Boolean(br.l & o.fit);
+      o.red.color.set(on ? 0x9dff3a : at === o.fit ? 0xff4a52 : act === 'belly' ? 0xa3202c : 0x4a2226);
       o.cap.position.z = on ? 0.16 : 0.22;
-      o.pic.material.color.setScalar(on ? 1.25 : act === 'feed' ? 0.95 : 0.55);
+      o.pic.material.color.setScalar(on ? 1.25 : act === 'belly' ? 0.95 : 0.55);
     });
     // where she's about to land one; and, with it in your hands or about to be, where it has to come from
     const b = br?.b;
-    const move = b && ['hurt', 'feed', 'ready', 'held', 'fly'].includes(act) ? MOVES[b[3]] : '';
+    const move = b && ['hurt', 'belly', 'ready', 'held', 'fly'].includes(act) ? MOVES[b[3]] : '';
     this.mark.visible = move === 'slam' && b[4] < 0.87;
     this.fan.visible = move === 'sweep' && b[4] < 0.8;
     if (this.mark.visible) {
@@ -451,10 +566,8 @@ export class Church {
       this.mark.position.set(x, UP + 0.07, z);
     }
     if (this.fan.visible) this.fan.position.set(b[0], UP + 0.07, b[1]), (this.fan.rotation.y = b[2]);
-    this.wake.visible = ['held', 'fly'].includes(act);
-    if (this.wake.visible) this.wake.position.set(b[0], UP + 0.06, b[1]), (this.wake.rotation.y = b[2]);
     this.rocket.update(act, T, time, eye);
-    this.outside = eye.z < K.z0 - 0.5 || ['loot', 'go', 'launch'].includes(act) || (act === 'fall' && T > END.wall);
+    this.outside = (eye.z < K.z0 - 0.5 && act !== 'belly') || ['loot', 'go', 'launch'].includes(act) || (act === 'fall' && T > END.wall);
   }
 
   herself(br, act, T, time, dt) {
@@ -488,8 +601,9 @@ export class Church {
     r.rotation.y += Math.atan2(Math.sin(b[2] - r.rotation.y), Math.cos(b[2] - r.rotation.y)) * lerp;
     const move = MOVES[b[3]];
     if (act === 'open') return this.pose('Open', time, true);
-    // (a helping: a guest lands in her hand at 0.5 s into the clip, and there's one every K.bite)
-    if (move === 'feed') return this.pose('Feed', Math.max(0, (br.m ?? 0) - K.first + 0.5), true);
+    // (the ring up in her hand, humming)
+    if (act === 'ray') return this.pose('RingSlam', T < K.ray.aim ? 0.3 + 0.3 * (T / K.ray.aim) : 0.6);
+    if (move === 'feed') return this.pose('Feed', 0.26 + 0.05 * Math.sin(time * 5));
     if (move === 'sweep') return this.pose('Sweep', b[4]);
     if (move === 'slam') return b[4] > 1.45 ? this.pose('Stuck', b[4], true) : this.pose('RingSlam', b[4]);
     if (move === 'hit') return this.pose('Hit', b[4] * 0.42);
@@ -613,25 +727,29 @@ export class Church {
   }
 
   cords(d, act, T, time) {
-    const left = 4 - (d.cm?.p ?? 0);
-    const on = act !== null && (act === 'show' ? T >= SHOW.cords - 0.5 : ['hurt', 'feed', 'ready', 'held', 'fly', 'open'].includes(act));
+    const many = Math.min(CABLES, act === 'show' ? 4 : d.cm?.n ?? 4);
+    const left = many - (d.cm?.p ?? 0);
+    const rows = Math.ceil(many / 2);
+    const thin = Math.max(0.55, Math.min(1, 1.25 - many * 0.055));
+    const on = act !== null && (act === 'show' ? T >= SHOW.cords - 0.5 : ['hurt', 'ring', 'ray', 'belly', 'ready', 'held', 'fly', 'open'].includes(act));
     this.gantry.visible = on;
     this.links.visible = this.beads.visible = this.plugs.visible = on;
     if (!on || !this.her) return;
+    const ready = ['held', 'fly'].includes(act) && d.br.hd >= d.br.hn; // (it's charged: this is where it goes)
     const chest = this.bone('Chest');
     const top = K.top - 0.5;
     this.gantry.position.set(this.her.root.position.x, top, this.her.root.position.z);
     const slam = act === 'show' ? clamp((T - SHOW.cords + 0.5) / 0.5) ** 3 : 1; // (they come down out of the roof, and in)
     let [n, m, p] = [0, 0, 0];
-    for (let i = 0; i < 4; i++) {
-      const off = i < 4 - left;
+    for (let i = 0; i < many; i++) {
+      const off = i < many - left;
       const since = off ? time - (this.gone[i] ?? -9) : 0;
       if (off && since > 2.2) continue;
       // her back, either side of her spine (y up, -z behind her, in her own rest pose)
-      const back = _a.set((i % 2 ? 1 : -1) * (0.34 + 0.2 * (i >> 1)), 5.35 - 0.75 * (i >> 1), -0.78);
+      const back = _a.set((i % 2 ? 1 : -1) * (0.34 + 0.2 * ((i >> 1) % 2)), 5.4 - Math.min(0.75, 2.2 / rows) * (i >> 1), -0.78);
       const inv = (this.chestInv ??= chest ? this.her.a.skeleton.boneInverses[this.her.a.skeleton.bones.findIndex((q) => q.name === chest.name)] : null);
       const end = back.clone().applyMatrix4(inv).applyMatrix4(chest.matrixWorld);
-      const from = V(this.gantry.position.x + Math.cos(i * 1.57 + 0.8) * 1.7, top, this.gantry.position.z + Math.sin(i * 1.57 + 0.8) * 1.7);
+      const from = V(this.gantry.position.x + Math.cos((i * 6.283) / many + 0.8) * 1.7, top, this.gantry.position.z + Math.sin((i * 6.283) / many + 0.8) * 1.7);
       if (slam < 1) end.lerpVectors(_b.set(from.x, top - 1.5, from.z), end, slam);
       if (off) end.add(_b.set(Math.sin(since * 4 + i) * 2 * Math.min(1, since), 1.4 * Math.min(1, since * 2) + 3 * Math.max(0, since - 1), -1.2 * since));
       const at = (t) => V(from.x + (end.x - from.x) * t, from.y + (end.y - from.y) * t, from.z + (end.z - from.z) * t).add(_b.set(Math.sin(t * 9 + time * 2 + i) * 0.16 * Math.sin(Math.PI * t), 0, Math.cos(t * 7 + time * 1.7 + i) * 0.16 * Math.sin(Math.PI * t)));
@@ -639,11 +757,11 @@ export class Church {
         const [u, v] = [at(j / LINKS), at((j + 1) / LINKS)];
         const long = u.distanceTo(v);
         _q.setFromUnitVectors(YUP, _c.copy(v).sub(u).normalize());
-        this.links.setMatrixAt(n++, _m.compose(u.lerp(v, 0.5), _q, _c.set(1, long * 1.06, 1)));
+        this.links.setMatrixAt(n++, _m.compose(u.lerp(v, 0.5), _q, _c.set(thin, long * 1.06, thin)));
       }
       if (off || slam < 1) continue;
       _q.setFromUnitVectors(V(0, 0, 1), _c.copy(end).sub(at(0.9)).normalize());
-      const big = ['held', 'fly'].includes(act) ? 1.35 + 0.25 * Math.sin(time * 10) : 1;
+      const big = thin * (ready ? 1.35 + 0.25 * Math.sin(time * 10) : 1);
       this.plugs.setMatrixAt(p++, _m.compose(end, _q, _c.setScalar(big)));
       for (let j = 0; j < 5; j++) this.beads.setMatrixAt(m++, _m.makeScale(1, 1, 1).setPosition(at((time * 0.6 + j / 5) % 1)));
     }
@@ -651,7 +769,7 @@ export class Church {
     this.beads.count = m;
     this.plugs.count = p;
     for (const o of [this.links, this.beads, this.plugs]) o.instanceMatrix.needsUpdate = true;
-    this.plugs.material.color.set(['held', 'fly'].includes(act) && Math.sin(time * 10) > 0 ? 0xd8ff7a : 0xffb84a);
+    this.plugs.material.color.set(ready && Math.sin(time * 10) > 0 ? 0xd8ff7a : 0xffb84a);
   }
 
   // What the ring's got hold of: violet lines from it to the drink, or to everything
@@ -660,9 +778,10 @@ export class Church {
     let to = [];
     if (ring) ring.getWorldPosition(_a);
     const at = d.cm?.at;
-    if (act === 'held' && at && !(br.lo > 0)) to = [V(at[0], at[1] + 0.2, at[2])];
-    else if (act === 'fly' && at) to = [V(at[0], at[1] + 0.2, at[2])];
-    else if (act === 'feed' && MOVES[br.b[3]] === 'feed') to = Array.from({ length: 5 }, (_, k) => V(GLASS + [-9, -5, 0, 5, 9][k], UP + 1, -252.3 + (k % 2) * 7));
+    if (act === 'ring') {
+      _a.set(K.ring.x, K.ring.y, K.ring.z);
+      to = Array.from({ length: 5 }, (_, k) => V(GLASS + [-8, -4.5, 0, 4.5, 8][k], UP + 0.8 + (k % 2) * 2.5, -252.3 - (k % 2) * 4));
+    } else if (act === 'fly' && at) to = [V(at[0], at[1] + 0.2, at[2])];
     else if (act === 'show' && T > SHOW.on && T < SHOW.point) to = Array.from({ length: 5 }, (_, k) => V(GLASS + 7 * Math.sin(k * 1.26 + 1), UP + 2 + 3 * (k % 2), this.her.root.position.z + 6 * Math.cos(k * 1.26 + 1)));
     let n = 0;
     const each = Math.floor(FIELD / Math.max(1, to.length)) || 1;
@@ -729,29 +848,20 @@ export class Church {
       } else e.yaw += face(show) * Math.PI;
       out.push(e);
     }
-    // the ones she's having: up out of the pews, over everybody, into her hand, and in
-    if (act !== 'feed' || br.m > K.first + br.n * K.bite + 1) return;
-    const ring = this.bone?.('Hand.R');
-    if (!ring) return;
-    ring.getWorldPosition(_a);
-    menu(br.r).forEach((g, k) => {
-      const s = br.m - (K.first + k * K.bite); // (0: in her hand)
-      if (s < -1.6 || s > 0.62) return;
-      const seat = SEATS.filter((o) => o.half === 0 && o.x < GLASS === (k % 2 === 0))[(k * 5 + 2) % 12];
-      const e = { kind: GUESTS[g], yaw: s * 7 + k, clip: g === 0 ? 'crawl' : g === 1 ? 'crawl' : 'idle', t: time * 2.5, fit: 0, lean: s * 3, roll: s * 2, size: g === 2 ? 3.4 : g === 5 ? 1.4 : 2.1, glow: 0.6 };
-      if (s < 0) {
-        const u = clamp((s + 1.6) / 1.6);
-        const h = u * u * (3 - 2 * u);
-        Object.assign(e, { x: seat.x + (_a.x - seat.x) * h, y: UP + 1 + (_a.y - UP - 1.4) * h + 3.4 * Math.sin(Math.PI * u), z: seat.z + (_a.z - seat.z) * h });
-      } else {
-        // (out of her hand and down her throat: no smaller till it's in there)
-        const w = soft(clamp((s - 0.34) / 0.2));
-        this.bone('Mouth').getWorldPosition(_b);
-        const size = e.size * (1 - 0.35 * w) * (s > 0.54 ? Math.max(0.05, 1 - (s - 0.54) / 0.08) : 1);
-        Object.assign(e, { x: _a.x + (_b.x - _a.x) * w, y: _a.y - 0.6 + (_b.y - _a.y + 0.2) * w, z: _a.z + (_b.z - _a.z) * w, size, lean: time * 6 * (1 - w), roll: 0 });
-      }
-      out.push(e);
-    });
+    // whatever isn't holding on: up out of the pews, over everybody, and into the ring, one after another
+    if (act !== 'ring') return;
+    const every = 1.15;
+    for (let k = 0; k < 3; k++) {
+      const s = this.T - 0.9 - k * every;
+      if (s < 0) continue;
+      const lap = Math.floor(s / (3 * every));
+      const u = (s % (3 * every)) / 1.9;
+      if (u > 1) continue;
+      const g = (k + lap * 3) * 5 % 6;
+      const seat = SEATS.filter((o) => o.half === 0 && o.x < GLASS === (k % 2 === 0))[(k * 5 + lap * 7 + 2) % 12];
+      const h = u * u;
+      out.push({ kind: GUESTS[g], yaw: s * 7 + k, clip: g < 2 ? 'crawl' : 'idle', t: time * 2.5, fit: 0, lean: s * 3, roll: s * 2, size: (g === 2 ? 1.6 : 1) * (1 - 0.75 * h * h), glow: 0.4, x: seat.x + (K.ring.x - seat.x) * h, y: UP + 1 + (K.ring.y - UP - 1.4) * h + 2.6 * Math.sin(Math.PI * u), z: seat.z + (K.ring.z - seat.z) * h });
+    }
   }
 
   wall(act, T) {
@@ -788,6 +898,7 @@ export class Church {
     };
     const eye = this.game.camera.position;
     const [act, T] = [this.act, this.T];
+    if (inBelly(eye)) return this.belly.light(put, L, eye, time);
     const show = act === 'show';
     const near = [-241.3, -250.3, -259.3, -268.3, -277.3].sort((a, b) => Math.abs(a - eye.z) - Math.abs(b - eye.z));
     if (eye.z < K.z0 - 1) {
@@ -809,13 +920,15 @@ export class Church {
     else {
       const p = this.her?.root.position ?? _a.set(K.home.x, UP, K.home.z);
       // (feeding: you want to see what)
-      if (act === 'feed' && this.clip === 'Feed') put(L[4], 0xffe6f0, 110, 24, p.x, UP + 8.6, p.z + 5);
+      if (act === 'ring') put(L[4], 0xc23cff, 60 + 90 * (d.br?.k ?? 0) + 14 * Math.sin(time * 17), 24, K.ring.x, K.ring.y + 0.6, K.ring.z + 1.6);
+      else if (act === 'ray') put(L[4], 0xd070ff, T > K.ray.aim ? 420 : 40, 40, rayAt(T) ?? 1, UP + 4, -259);
       else
       put(L[4], show && T < SHOW.on ? 0xffb8a0 : 0xc89aff, show ? (T > SHOW.run && T < SHOW.grab ? 9 : 26) : 30 + 6 * Math.sin(time * 3), 16, p.x, UP + (show ? 1.2 : 3), p.z + (show && T < SHOW.hand ? -4 : 5));
     }
     put(L[5], 0xfff0d8, 24, 13, eye.x < GLASS ? GLASS - 8 : GLASS + 8, UP + 3.4, K.z1 - 3);
     const at = d.cm?.at;
-    if (at) put(L[6], 0x9dff3a, 12 + (d.cm.a === 2 ? 14 * (1 - d.cm.f / 8) * (0.5 + 0.5 * Math.sin(time * (6 + 22 * (1 - d.cm.f / 8)))) : 0), 9, at[0], at[1] + 0.5, at[2]);
+    const full = d.br?.hn ? d.br.hd / d.br.hn : 0; // (the more it's charged, the more it shines)
+    if (at) put(L[6], full >= 1 ? 0xe8ffb0 : 0x9dff3a, 8 + 34 * full + (d.cm.a === 2 ? 14 * (1 - d.cm.f / 8) * (0.5 + 0.5 * Math.sin(time * (6 + 22 * (1 - d.cm.f / 8)))) : 0), 9 + 5 * full, at[0], at[1] + 0.5, at[2]);
     else if (act === 'launch' && T > LAUNCH.light) put(L[6], 0xffa040, 260 + 60 * Math.sin(time * 40), 60, PAD.x, UP + 3, PAD.z + 6);
     else if (act === 'open') put(L[6], 0xffb030, 30 + 10 * Math.sin(time * 6), 12, this.her.root.position.x + Math.sin(this.her.root.rotation.y) * 2.4, UP + 2.6, this.her.root.position.z + Math.cos(this.her.root.rotation.y) * 2.4);
     else put(L[6], 0x9dff6a, 8, 7, K.stand.x, UP + 1.6, K.stand.z - 1);

@@ -62,7 +62,8 @@ function regulars(w) {
 }
 
 // Who may it go to, from `by`? The other side, and nobody who's had it
-export const mayCatch = (by, p) => p.side !== by.side && !p.mut;
+// (or in the bride's church, anybody who hasn't: his, Dec 25)
+export const mayCatch = (by, p, any = false) => (any || p.side !== by.side) && !p.mut;
 
 // Who you'd throw it to: whoever you're looking at most nearly, near enough, with nothing in the way. Right or wrong
 export function aimed(w, p, players = w.players.values()) {
@@ -74,7 +75,7 @@ export function aimed(w, p, players = w.players.values()) {
     const [dx, dz] = [o.m.x - p.m.x, o.m.z - p.m.z];
     const r = Math.hypot(dx, dz);
     if (r > CHEM.throw || r < 0.3 || Math.abs(o.m.y - p.m.y) > 2) continue;
-    const off = Math.acos(Math.max(-1, Math.min(1, (dx * lx + dz * lz) / r)));
+    const off = Math.acos(Math.max(-1, Math.min(1, (dx * lx + dz * lz) / r))) + r * 0.003; // (one behind the other? The one in front)
     if (off > near || rayWall(p.m.x, p.m.y + 1.6, p.m.z, dx, 0, dz, r) < r - 0.2) continue;
     near = off;
     best = o;
@@ -280,7 +281,7 @@ export function stepFlask(w, d, c, dt, { call, next: again, poured }) {
     const mark = room.finish(c, holder.m);
     const to = mark ? { id: mark.id, m: mark, mark } : aimed(w, holder);
     if (!to && room.far?.(holder.m, c)) {
-      if (w.time - (c.farT ?? -9) > 5) (c.farT = w.time), call(w, room.says ?? 'far1');
+      if (w.time - (c.farT ?? -9) > 5) (c.farT = w.time), call(w, room.says?.(c) ?? 'far1');
       return; // (it's still in their hands)
     }
     if (!to) return void (holder.tap && w.events.push({ k: 'nope', p: holder.id, what: 'throw' }));
@@ -302,7 +303,7 @@ export function stepFlask(w, d, c, dt, { call, next: again, poured }) {
     if (c.mark) return poured(holder, c.mark);
     const [x, z] = [to.m.x, to.m.z];
     if (!up(to)) return boom(w, c, again, x, to.m.y, z, 'down', call);
-    if (to.side === holder.side) return boom(w, c, again, x, to.m.y, z, 'side', call);
+    if (!room.any && to.side === holder.side) return boom(w, c, again, x, to.m.y, z, 'side', call);
     if (to.mut) return boom(w, c, again, x, to.m.y, z, 'twice', call);
     take(w, c, to);
   }
@@ -312,6 +313,7 @@ export function stepFlask(w, d, c, dt, { call, next: again, poured }) {
 export const fuseOf = (w, c) => (c.room ? c.room.fuse(c) : Math.min(CHEM.fuse, CHEM.fuses(Math.min(3, c.poured), w.players.size) + CHEM.mercy * (c.lost ?? 0)));
 function take(w, c, p) {
   c.struck = c.free = false;
+  c.hands = (c.hands ?? 0) + 1;
   Object.assign(c, { act: 'held', t: 0, fuse: fuseOf(w, c), by: p.id, to: null, holdT: {} });
   c.full = p.c.vial = c.fuse;
   p.c.act = 0;

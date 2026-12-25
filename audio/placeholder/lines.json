@@ -785,56 +785,152 @@
   1.0,
   ""
  ],
- "feed1": [
-  "She’s pulling the guests in with that magnet, and eating them! Remember which ones!",
+ "ring1": [
+  "What’s she doing with that magnet?!",
   "af_heart",
   1.12,
   ""
  ],
- "feed2": [
-  "Whatever’s in them, the magnet wants it! Hit their buttons, back by the doors, and mix her a drink out of it!",
+ "ring2": [
+  "Charging it. If nobody goes in, it fires.",
+  "am_michael",
+  1.0,
+  ""
+ ],
+ "ring3": [
+  "Then somebody get in that ring, before it goes off! Just one of you!",
   "af_heart",
   1.12,
   ""
  ],
- "inside1": [
-  "I’m all right, everybody! It’s very roomy in here!",
+ "ring4": [
+  "It’s opening again! Who hasn’t been in yet?",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "ring5": [
+  "There’s only one of you left who hasn’t been in! You know who you are!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "ray1": [
+  "Nobody went in! It’s going to fire!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "ray2": [
+  "They’ve already been in! It won’t take them twice!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "belly1": [
+  "Take a number, please! She’ll get to you as soon as she can.",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
+ "belly2": [
+  "Oh good, another one! Do sit down. Those chairs were a pew this morning.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "belly3": [
+  "There’s a bit of a wait, I’m afraid. They were all here before you.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "belly4": [
+  "Is it about the food? Everybody’s in about the food.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "belly5": [
+  "You’ve just missed somebody! He was here a minute ago, and then he wasn’t.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "belly6": [
+  "Have you been here before? No, nobody ever comes back.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "shout1": [
+  "What’s in there with you?! There’s three kinds, so shout them out!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "shout2": [
+  "They’re inside her! Listen for what’s in there, and hit those three pictures!",
+  "af_heart",
+  1.12,
+  ""
+ ],
  "bad1": [
-  "That wasn’t who she ate! Watch her, she’s going to have the same again!",
+  "That’s not what’s in there! Ask them again, and hurry up!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "again2": [
+  "It’s gone off! Same three pictures, make another one!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "died1": [
+  "They didn’t make it! She’s still hungry, and it’s opening again!",
   "af_heart",
   1.12,
   ""
  ],
  "made1": [
-  "That’s it! Now get it up there, and get it on those cords in her back!",
+  "That’s made her sick! Grab the punch and pass it round, it gets stronger every time!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "made1b": [
+  "And nobody have it twice! You remember what it does to people!",
   "af_heart",
   1.12,
   ""
  ],
  "made2": [
-  "You’ve got another one! Get round behind her!",
+  "They’re out! Get the punch, and pass it round!",
   "af_heart",
   1.12,
   ""
  ],
- "drag1": [
-  "Her ring’s stuck on it! She’s going to turn round after whoever’s got it!",
+ "made3": [
+  "That’s another one! Pass it round, and don’t drop it this time!",
   "af_heart",
   1.12,
   ""
  ],
- "drag2": [
-  "So throw it to somebody behind her, and get her in the back before she finds it!",
+ "hot1": [
+  "It’s charged! Get it on one of those cables in her back!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "weak1": [
+  "It’s not charged yet! It’s got to go through more of you first!",
   "af_heart",
   1.12,
   ""
  ],
  "far2": [
-  "She’d only catch it! It’s got to come from behind her!",
+  "She’d only catch it! It’s got to go in her back!",
   "af_heart",
   1.12,
   ""
@@ -845,35 +941,17 @@
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
- "feed3": [
-  "Three cords left! She’s hungry again, and she’s pulling you in too, so get behind something!",
-  "af_heart",
-  1.12,
-  ""
- ],
  "cut2": [
-  "She hasn’t eaten all day, you know. She gets like this.",
+  "Could you keep it down out there? We’ve got people waiting.",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
- ],
- "feed4": [
-  "Two left! Watch who she’s eating!",
-  "af_heart",
-  1.12,
-  ""
  ],
  "cut3": [
   "I don’t think she’s enjoying herself. Is it the food?",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
- ],
- "feed5": [
-  "One more cord! She’s having four of them this time, so split them up between you!",
-  "af_heart",
-  1.12,
-  ""
  ],
  "chest1": [
   "Her chest’s come open! That’s the magnet’s power supply in there! Everybody grab hold, and pull!",
@@ -1177,6 +1255,126 @@
  ],
  "has56": [
   "They say it’s party hats, bow ties and balloons on the other side!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "sees7": [
+  "I can hear them in there! It’s Interns, the red ones and rats!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "sees11": [
+  "I can hear them in there! It’s Interns, the red ones and that big one that goes bang!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "sees19": [
+  "I can hear them in there! It’s Interns, the red ones and the one in the black gown!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "sees35": [
+  "I can hear them in there! It’s Interns, the red ones and the robot!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "sees13": [
+  "I can hear them in there! It’s Interns, rats and that big one that goes bang!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "sees21": [
+  "I can hear them in there! It’s Interns, rats and the one in the black gown!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "sees37": [
+  "I can hear them in there! It’s Interns, rats and the robot!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "sees25": [
+  "I can hear them in there! It’s Interns, that big one that goes bang and the one in the black gown!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "sees41": [
+  "I can hear them in there! It’s Interns, that big one that goes bang and the robot!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "sees49": [
+  "I can hear them in there! It’s Interns, the one in the black gown and the robot!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "sees14": [
+  "I can hear them in there! It’s the red ones, rats and that big one that goes bang!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "sees22": [
+  "I can hear them in there! It’s the red ones, rats and the one in the black gown!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "sees38": [
+  "I can hear them in there! It’s the red ones, rats and the robot!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "sees26": [
+  "I can hear them in there! It’s the red ones, that big one that goes bang and the one in the black gown!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "sees42": [
+  "I can hear them in there! It’s the red ones, that big one that goes bang and the robot!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "sees50": [
+  "I can hear them in there! It’s the red ones, the one in the black gown and the robot!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "sees28": [
+  "I can hear them in there! It’s rats, that big one that goes bang and the one in the black gown!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "sees44": [
+  "I can hear them in there! It’s rats, that big one that goes bang and the robot!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "sees52": [
+  "I can hear them in there! It’s rats, the one in the black gown and the robot!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "sees56": [
+  "I can hear them in there! It’s that big one that goes bang, the one in the black gown and the robot!",
   "af_heart",
   1.12,
   ""

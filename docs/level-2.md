@@ -322,7 +322,7 @@ Straight on through the airlock's far doors. Dr Quench has turned the lights off
 
 ## 5. The church: the bride
 
-> **The Groom's design, Dec 25** (`js/bride.js`, `js/church.js`, `js/bridecut.js`; `&cp=20`): a cutscene of the wedding going wrong; then remember enemy types, push the right buttons to make a concoction, pass it between you, and use it on the four power cords at her back; it has to be about magnetism. All four gone, her chest pops open, you take her power supply, and she dies. Grab the magnet, get to the rocket, and launch. **How the magnet works in it is Claude's.** NOT approved, and every number's Claude's.
+> **The Groom's design, Dec 25** (`js/bride.js`, `js/church.js`, `js/belly.js`, `js/bridecut.js`; `&cp=20`). The cutscene and the church he calls perfect. The first fight he didn't like (“the gameplay is not good”); this is the second one, “Swallowed”, which he picked and built up himself. The numbers are Claude's, and nobody's approved them.
 
 ### The wedding (the cutscene)
 
@@ -335,46 +335,42 @@ Straight on through the airlock's far doors. Dr Quench has turned the lights off
 | **5** | Down the aisle, pews and guests flying. She picks him up, and eats him |
 | **6** | The magnet comes down by itself onto her finger. The power cords drop out of the roof and it drags them into her back. She points at you |
 
-It plays once. If she kills you all, you start at the fight, with the cords you've melted still gone. Hold Space, or a finger on the screen, to skip it: it takes everybody.
+It plays once. If she kills you all, you start at the fight, with the cables you've melted still gone. Hold Space, or a finger on the screen, to skip it: it takes everybody.
 
-### The fight: her ring can't leave the drink alone
+### The fight: somebody has to go in
 
-**The idea in one line:** whatever the magnet grabs is what it wants, so mix it a drink out of that, and it can't look away from it.
+**The idea in one line:** she'll only eat one of you at a time, everybody has to have a turn, and whoever's in there has to shout out what's in there with them.
+
+There's **a power cable in her back for each of you**. Every one takes one of these rounds:
 
 | | What happens |
 |---|---|
-| **1. Remember who it grabs** | She holds up the ring. It drags guests out of the pews, over your heads and into her mouth. Remember which kinds |
-| **2. Hit their buttons** | Six buttons at the back of the church, a picture of a guest on each. Hit the ones she ate, anybody, any order. Hit a lit one and it goes out. Wrong, and it blows up |
-| **3. She can't look away from it** | The drink's full of what the magnet likes. It pulls at whoever's carrying it, and it pulls her round to face them, wherever they go |
-| **4. So get it behind her** | Pass it to somebody round the back of her, bride to groom or groom to bride, one each, as in the bar. The magnet swings it round her to them. They've a couple of seconds before the ring finds it again: throw it at her back, and a cord melts |
-| **Forgotten who she ate?** | She's still hungry. She'll have the same again |
+| **1. The ring** | She charges the magnet, and a glowing purple ring as big as a door opens in front of her. It drags in guests, petals and you. **One of you has to go in.** It shuts behind them |
+| **Nobody goes in?** | It fires: a wall of plasma, right across the church. Nobody can dodge it, and everybody dies |
+| **2. Down her throat** | A ride past Dr Quench's signs, all of them bad puns about magnets. Three sets, so everybody reads different ones |
+| **3. The waiting room** | He's opened one in her stomach. You're number 94, and she's digesting number 3. **Three kinds of guest** are in there with you. Shout out which |
+| **4. The punch station** | Everybody outside hits the pictures of those three, and it mixes the punch. The wrong three and it blows up |
+| **5. She's sick** | The moment the punch is made, whoever's inside is spat out. **That's the only way out of there, but dying** |
+| **6. Charge it** | Pass it round, to anybody. Every new pair of hands charges it, four of them, or all of you if there's fewer. **Nobody touches it twice** |
+| **7. The cable** | Charged, it goes in her back, and a cable melts |
 
-**Every cord that goes, it's harder:** 2, 3, 3 and then 4 kinds to remember; she finds the drink again sooner; the ring starts dragging you in along with the guests; and the guests who get up are worse.
-
-- **Behind something, you're safe from the pull:** you slide up against a pew and stay there. No rule, it's only in the way.
-- **From the front she'd catch it,** so you can't throw it, and Grace says why.
-- **Dr Quench is still talking, from inside her.** He's a host to the end, and there's always room for one more.
+- **Once you've been eaten you've got a magnet over your head,** for the rest of the fight. Go in the ring again and it fires.
+- **It drags you, but never the last step.** Going in is always up to you.
+- **You die in there?** She spits you out, it doesn't count, and there's another ring.
+- **The TV never shows the waiting room** while anybody's still outside it. It'd give the answer away.
+- **Drop the punch?** Hit the same three again. Nobody has to go back in for it.
+- **All killed?** You start at the next ring. Melted cables stay melted.
+- **Somebody leaves, or joins?** A cable goes, or there's one more.
+- **Bots** have a cable and a turn too, but only go in once every real person has. They can't shout, so Grace listens and tells you. On your own, one comes to help.
+- **It gets harder over the whole fight,** however many cables there are: a stronger pull and less time on the ring, more of them at once in the waiting room, worse guests outside.
 
 ### Her chest
 
-All four gone and she drops to her knees with her chest open. That's **the magnet's** power supply in there. Everybody grabs hold and pulls: more of you, faster. Out it comes, the magnet dies, and she turns round, goes back up to the altar, and falls through the wall behind it. The rocket's outside.
+All the cables gone and she drops to her knees with her chest open. That's **the magnet's** power supply in there. Everybody grabs hold and pulls: more of you, faster. Out it comes, the magnet dies, and she turns round, goes back up to the altar, and falls through the wall behind it. The rocket's outside.
 
-### How it was chosen
+### What went before it
 
-| Idea | Why not, or why |
-|---|---|
-| **Poles.** The ring's pink or blue: it pulls one side of you in and pushes the other away | You'd have to know your colour, hers, and which means what, in the middle of a boss fight. That's a rule to learn, not a thing you see |
-| **Scrap armour.** She's covered in steel the magnet holds on, and you've got to get it off | It's a health bar with extra steps. Nothing to do with the drink |
-| **The ring follows the drink** ✔ | One thing, and you can see it: her arm's pointing at it. It says why you need those guests, why you pass it, and why it has to be from behind |
-
-What was wrong with it at first, and what changed:
-
-- **One of you could run round her with it.** She turns faster than anybody can carry it. (`scripts/test-bride.mjs` holds it to that)
-- **Whoever caught it had no time.** She doesn't notice for a moment after it changes hands: 2.2 s on the first cord, 1.2 on the last, and then she still has to turn.
-- **She's in the way of the pass.** So the magnet swings it round her.
-- **Forget the guests and you're stuck.** She eats the same again every quarter of a minute.
-- **The cords would tangle as she turns.** They come down from the roof.
-- **Two of you have to be able to do it.** One in front, one behind. That's all it needs.
+Her ring used to drag guests into her mouth, you remembered which, and then the ring followed whoever had the drink. He didn't like playing it. What he kept: the cutscene, the church, and making a concoction out of enemies you remember.
 
 ## 6. The rocket
 

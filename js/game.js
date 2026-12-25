@@ -31,13 +31,13 @@ import {
 } from './horde.js';
 import { clearLine, gateOn, setGates, rayWall, rollTo, snug } from './geo.js';
 import { Scenery } from './scenery.js';
-import { BRIDE, CHEM, GLASS, LAB, PIT, UP, WARD, hallOf, CAR as LAB_CAR, sideOf } from './level2.js';
+import { GULP as SWALLOW, inBelly, BRIDE, CHEM, GLASS, LAB, PIT, UP, WARD, hallOf, CAR as LAB_CAR, sideOf } from './level2.js';
 import { Lab } from './lab.js';
 import { layMaze } from './labmaze.js';
 import { NameTags } from './nametags.js';
 import { Goo, mood } from './goo.js';
 import { aimed, atDoor as chemDoor, barsFrom, switchBy, switches } from './chem.js';
-import { ACTS as BRIDE_ACTS, WATCHING, backAt, frontAt } from './bride.js';
+import { ACTS as BRIDE_ACTS, RING, WATCHING, backAt, frontAt } from './bride.js';
 import { LAUNCH, SHOTS, SHOW } from './bridecut.js';
 import { DEATH, EMERGE } from './director.js';
 import { LINES, START2 } from './grace.js';
@@ -1663,9 +1663,12 @@ export class Game {
   // Level 2's three scenes (bridecut.js): the wedding, her end, and the launch
   filmBride(d, dt) {
     const act = d?.br ? BRIDE_ACTS[d.br.a] : null;
-    if (!WATCHING.has(act)) return false;
     const church = this.scenery.bride;
+    // (or you've been eaten: that's only you)
+    const eaten = act === 'belly' && !this.obs && d.br.u === this.net.myId;
+    if (!WATCHING.has(act) && !eaten) return false;
     const T = church.act === act ? church.T : d.br.t;
+    if (eaten && T >= SWALLOW) return false;
     // (held for a moment, so nobody skips it by accident)
     this.skipping = this.keys.has('Space') || this.pressing ? (this.skipping ?? 0) + dt : 0;
     this.hud.setCinematic(true);
@@ -1675,7 +1678,8 @@ export class Game {
     this.cutOut = undefined;
     const cam = this.camera;
     let fov;
-    if (act === 'launch' && T > LAUNCH.up + 1.4) fov = church.rocket.film(T, cam);
+    if (eaten) fov = church.belly.ride(T, cam, d.cm?.p ?? 0);
+    else if (act === 'launch' && T > LAUNCH.up + 1.4) fov = church.rocket.film(T, cam);
     else {
       if (act === 'fall') church.shots ??= SHOTS.fall([d.br.b[0], d.br.b[1]]);
       const shots = act === 'fall' ? church.shots : SHOTS[act];
@@ -1787,7 +1791,9 @@ export class Game {
       cam.fov = fov;
       cam.updateProjectionMatrix();
     }
-    const list = [...this.remote].map(([id, av]) => ({ id, p: av.group.position, yaw: av.group.rotation.y, c: view['c:' + id] ?? {} }));
+    const all = [...this.remote].map(([id, av]) => ({ id, p: av.group.position, yaw: av.group.rotation.y, c: view['c:' + id] ?? {} }));
+    // (never inside the bride: what's in there is for whoever's in there to say)
+    const list = all.some((l) => !l.c.st) ? all.filter((l) => !l.c.st) : all;
     if (!list.length) {
       // nobody in yet: Broadway, from above
       const t = this.time * 0.12;
@@ -3126,6 +3132,7 @@ export class Game {
         // --- Milestone 2: the director's events ---
         case 'say': {
           const line = LINES[e.id];
+          if (/^(shout|sees)/.test(e.id) && (e.id === 'shout1') !== (!this.obs && Boolean(this.combat?.st))) break; // (whoever's inside her hears one thing, and everybody else another)
           if (e.side !== undefined && !this.obs && e.side !== sideOf(this.pos.x)) break; // (Grace, to the other team)
           if (line) {
             let text = line[1];
@@ -3297,13 +3304,24 @@ export class Game {
         }
         case 'wedding': {
           const near = this.camera.position.distanceTo(_v.set(e.x, e.y, e.z));
-          const jolt = { roar: 0.7, smash: 0.55, gulp: 0.25, cords: 0.8, wall: 1, quench: 0.35, steps: 0.3, light: 0.5, liftoff: 0.8, munch: 0.2 }[e.what];
+          const jolt = { roar: 0.7, smash: 0.55, gulp: 0.25, cords: 0.8, wall: 1, quench: 0.35, steps: 0.3, light: 0.5, liftoff: 0.8, ray: 1 }[e.what];
           if (jolt) this.shake = Math.max(this.shake, jolt * Math.max(0.25, 1 - near / 60));
           if (e.what === 'cords') this.screenFlash(0.5, 1, 0.8, 0.4, 0.4);
+          if (e.what === 'pull') this.shake = Math.max(this.shake, 0.12);
           break;
         }
         case 'brideslam':
           if (!this.obs) this.shake = Math.max(this.shake, 0.6 * Math.max(0, 1 - Math.hypot(e.x - this.pos.x, e.z - this.pos.z) / 24));
+          break;
+        case 'eaten':
+          if (e.p === this.net.myId) this.screenFlash(0.8, 0.25, 1, 0.8, 0.7);
+          break;
+        case 'spat':
+          this.spew({ x: e.x, y: e.y, z: e.z }, Math.PI, 7, 5, 30);
+          if (e.p === this.net.myId) this.screenFlash(0.7, 1, 0.3, 0.7, 0.6), (this.yaw = e.dead ? this.yaw : Math.PI), (this.pitch = 0);
+          break;
+        case 'charged':
+          this.spew({ x: e.x, y: e.y, z: e.z }, 0, 2, 2, 14);
           break;
         case 'cableoff':
           this.shake = Math.max(this.shake, 0.5);
@@ -3640,8 +3658,9 @@ export class Game {
       // (the church: the same, but it's for her back)
       const her = d.br && { x: d.br.b[0], z: d.br.b[1], yaw: d.br.b[2] };
       const me = { ...this.pos, yaw: this.yaw };
-      this.cable = mineNow && her ? backAt(her, me) : null;
-      this.frontOf = mineNow && her && !this.cable && !this.aimedAt ? frontAt(her, me) : false;
+      const charged = d.br && d.br.hd >= d.br.hn;
+      this.cable = mineNow && her && charged ? backAt(her, me) : null;
+      this.frontOf = mineNow && her && charged && !this.cable && !this.aimedAt ? frontAt(her, me) : false;
       this.bars = mineNow && !d.br && chemDoor(this.pos);
       this.barsFar = mineNow && !d.br && !this.bars && !this.aimedAt && barsFrom({ ...this.pos, yaw: this.yaw });
       if (this.cable || this.bars) this.aimedAt = null;
@@ -3670,14 +3689,16 @@ export class Game {
     // stands; the HUD doesn't give away what's coming: Jamal, Dec 22)
     if (d.st === 'block' && d.run && !d.sf) meta = !d.op && !c.sauce ? 'Nobody pushing' : '';
     if (c.sauce) meta = (meta ? meta + ' · ' : '') + 'You’re Sauced';
-    if (c.sd !== undefined) meta = SIDES[c.sd][1];
-    if (c.mu) meta = `Mutated ${SIDES[c.sd][0]} • Don’t touch the concoction`;
+    if (d.br) meta = c.mu ? 'You’ve had the punch • Don’t touch it again' : c.mk && d.br.k !== undefined ? 'You’ve been eaten already' : '';
+    else if (c.sd !== undefined) meta = SIDES[c.sd][1];
+    if (c.mu && !d.br) meta = `Mutated ${SIDES[c.sd][0]} • Don’t touch the concoction`;
     if (d.st === 'done') meta = tier + ' of 7 tiers survived' + (this.net.isHost ? ' • Pause to replay' : '');
     if (d.st === 'leave') meta = onTrain(d);
     if (c.gifts && !this.net.solo) meta += (meta ? ' · ' : '') + 'Pause to give a sip';
     this.hud.setObjective(d.explore || ['leave', 'demo'].includes(d.st) ? '' : SECTION_NAMES[d.sec] ?? '', d.explore ? '' : line, meta);
     this.giftHud(c, d);
     if (d.boss) this.hud.setObjectiveBar(d.boss[0] / d.boss[1], d.boss[2] ? 'Shub-Dogoth' : 'The Dog Father · Cake ' + tier + '/7', true, (d.boss[11] ?? 0) / d.boss[1]);
+    else if (d.br?.k !== undefined) this.hud.setObjectiveBar(d.br.k, '', d.br.k > 0.7);
     else if (d.br && BRIDE_ACTS[d.br.a] === 'open') this.hud.setObjectiveBar(d.br.p, '');
     else if (d.cm?.a === 0 && d.cm.b > 0 && !d.cm.o) this.hud.setObjectiveBar(d.cm.b, '');
     else if (d.cm?.h) this.hud.setObjectiveBar(d.cm.f / (d.cm.fl || CHEM.fuse), `${Math.ceil(d.cm.f)}`, d.cm.f < 3);
@@ -3715,6 +3736,15 @@ export class Game {
     this.hud.reviveButton(!d.explore && Boolean(downed), downed ? Math.min(1, (view['c:' + downed].rv ?? 0) / 3) : 0);
     this.hud.cartButton(!d.explore && canPush, Boolean(c.push));
     this.chemButtons(d.cm, c, p, near, view, d.br);
+    // the ring's open, and you're not looking at it: a glow down the side it's on
+    let glow = '';
+    if (d.br?.k !== undefined && !this.obs) {
+      const to = Math.atan2(p.x - RING.x, p.z - RING.z) - this.yaw;
+      const a = Math.atan2(Math.sin(to), Math.cos(to));
+      if (Math.abs(a) > 0.75) glow = a > 0 ? 'left' : 'right';
+    }
+    if (glow !== this.ringGlow) document.body.dataset.ring = this.ringGlow = glow;
+    this.sound.swallowed = Boolean(c.st);
     // (a phone's Use cart lets go by itself once there's no cart to push)
     if (this.touch && !canPush) this.touch.held.cart = false;
     this.groomUse = !d.explore && !!c.role && !c.down && !!prompt;
@@ -3731,14 +3761,17 @@ export class Game {
   // The concoction's buttons: pour it in, pick it up, throw it, pour it on (chem.js)
   brideLine(br, m, c, mineNow) {
     const act = BRIDE_ACTS[br.a];
-    const lit = [0, 1, 2, 3, 4, 5].filter((n) => br.l & (1 << n)).length;
-    const mate = SIDES[1 - (c.sd ?? 0)][0];
-    if (act === 'feed') return lit ? `Hit the buttons for who she ate • ${lit} of ${br.n}` : 'Remember who she eats';
-    if (act === 'ready') return 'Pick up the concoction';
+    if (act === 'ring') return this.obs ? 'Somebody get in the ring' : c.mk ? 'Stay out of the ring' : 'Get in the ring';
+    if (act === 'belly') {
+      if (c.st) return 'Shout out what’s in here';
+      const lit = [0, 1, 2, 3, 4, 5].filter((n) => br.l & (1 << n)).length;
+      return `${br.u ? 'Hit the buttons for what’s inside her' : 'Mix the same punch again'} • ${lit} of ${br.n}`;
+    }
+    if (act === 'ready') return 'Pick up the punch';
     if (act === 'held' || act === 'fly') {
-      if (mineNow) return this.cable ? 'Throw it at her back' : `Throw it to a ${mate} behind her`;
-      const by = act === 'held' ? this.net.entities()['c:' + m.h] : null;
-      return !this.obs && by && by.sd !== c.sd && !c.mu ? 'Get behind her' : `Get it on the cords in her back • ${m.p} of ${m.n}`;
+      const full = br.hd >= br.hn;
+      if (mineNow) return full ? 'Throw it at a cable in her back' : 'Throw it to somebody who hasn’t had it';
+      return full ? `Melt a cable in her back • ${m.p} of ${m.n}` : `Charge the punch • ${br.hd} of ${br.hn}`;
     }
     if (act === 'open') return 'Pull out her power supply';
     if (act === 'loot') return 'Take the magnet';
@@ -4106,6 +4139,8 @@ export class Game {
     const net = this.net;
     // (a cutscene: no names, no silhouettes, and nobody standing in the shot)
     this.bossFight = view['d:0']?.st === 'franken';
+    this.church = view['d:0']?.st === 'bride';
+    const [mine, act] = [inBelly(this.pos), view['d:0']?.br?.a];
     const filming = this.cutT !== undefined && this.cutOut === undefined;
     for (const [id, avatar] of this.remote) {
       if (!view[id]) {
@@ -4140,7 +4175,9 @@ export class Game {
       }
       avatar.label.material.depthTest = !ally;
       avatar.label.renderOrder = ally ? 12 : 0;
-      avatar.label.visible = !filming && (ally || Math.hypot(e.x - this.pos.x, e.z - this.pos.z) < 14);
+      const apart = this.church && act === BRIDE_ACTS.indexOf('belly') && !this.obs && inBelly(e) !== mine; // (inside her, or out: never mind the wall)
+      if (apart) for (const echo of avatar.echo ?? []) echo.visible = false;
+      avatar.label.visible = !apart && !filming && (ally || Math.hypot(e.x - this.pos.x, e.z - this.pos.z) < 14);
       avatar.group.visible = !(filming && this.cutAt && this.inShot(e, this.cutAt.x, this.cutAt.z, this.cutFrom ?? 0));
 
       // The host sees others at its 30 Hz tick; glide between updates
@@ -4266,7 +4303,7 @@ export class Game {
       sauceFigure(av.figure.root, av.sauce, av.char);
     }
     // (and level 2, from when the front doors shut: whose side they're on)
-    this.showStatus(av, sauce ? 'tomato' : this.bossFight ? 'clean' : c?.sd !== undefined ? SIDES[c.sd][0] + (c.mu ? 'Mut' : '') : null);
+    this.showStatus(av, sauce ? 'tomato' : this.bossFight ? 'clean' : c?.mk && !(c.mu && this.church) ? 'magnet' : this.church && !c?.mu ? null : c?.sd !== undefined ? SIDES[c.sd][0] + (c.mu ? 'Mut' : '') : null);
   }
 
   // A Wedding Roster teammate (cast.js CastFigure): idle, walk and run by

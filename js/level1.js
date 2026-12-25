@@ -985,7 +985,7 @@ export const STAGES = {
 STAGES.lab = { objective: 'Get the magnet', bounds: [-12, 30, -41, 8], section: 6 };
 STAGES.ward = { objective: 'Get the magnet', bounds: [-12, 34, -190.3, 0], section: 6 };
 STAGES.chem = { objective: 'Get the magnet', bounds: [-12, 34, -237.3, -178.3], section: 6 };
-STAGES.bride = { objective: 'Get the magnet', bounds: [-12, 34, -334.3, -228.3], section: 6 };
+STAGES.bride = { objective: 'Get the magnet', bounds: [-12, 34, -362, -228.3], section: 6 };
 export const STAGE_ORDER = ['start', 'walkup', 'intro', 'block', 'franken', 'leave', 'demo', 'breaker', 'regroup', 'canal', 'subway', 'hold', 'train', 'ferry', 'island', 'boss', 'done'];
 export const SECTION_NAMES = ['Moving day', 'The block', 'Canal Street', 'Canal St subway', 'Staten Island Ferry', 'Liberty Island', '']; // (the lab's: nothing to say that the objective doesn't)
 
@@ -1042,7 +1042,7 @@ export function setMap(seed = 0) {
 // Level 2: everything that's New York goes, and the lab's laid out in its place
 function growLab() {
   for (const k in LISTS) LISTS[k].length = 0;
-  Object.assign(NAV_REGIONS[0], { minX: -12, maxX: 31, minZ: -335, maxZ: 8 });
+  Object.assign(NAV_REGIONS[0], { minX: -12, maxX: 31, minZ: -361, maxZ: 8 });
   layLab({ box, ground, pit, steps });
   PICKUPS.push(...AID);
 }

@@ -19,7 +19,7 @@
 // use their guest's special (R) once it's charged.
 
 import { BOTTLE, CORK_GUN, POP, specialStats } from './combat.js';
-import { sideOf } from './level2.js';
+import { inBelly, sideOf } from './level2.js';
 import { wardGoal } from './ward.js';
 import { chemInput, chemJob } from './chem.js';
 import { brideJob } from './bride.js';
@@ -559,6 +559,9 @@ export class BotTeam {
   // Each bot's input for this step (the host's own step: Game.updatePlay)
   step(dt) {
     if (this.later && this.world.players.size) this.load();
+    // (nobody can be inside the bride and outside her at once: on your own, somebody comes and helps)
+    const { dir, players } = this.world;
+    if (dir.stage === 'bride' && players.size === 1 && ['hurt', 'ring'].includes(dir.c?.act)) this.add('bestman');
     if (!this.bots.size) return;
     this.makeWay();
     const world = this.world;
@@ -610,6 +613,12 @@ export class BotTeam {
       }
       let job = null;
       if (d.st === 'chem' || d.st === 'bride') {
+        // (one of them inside her, and the rest out: they can't get at each other)
+        if (d.st === 'bride') {
+          const all = dogs;
+          dogs = [];
+          for (let n = 0; n < all.length; n += PACKED) if (inBelly({ z: all[n + 3] / 100 }) === inBelly(p.m)) for (let k = 0; k < PACKED; k++) dogs.push(all[n + k]);
+        }
         // (the drunk ones aren't doing any harm)
         if (d.st === 'chem') {
           const all = dogs;

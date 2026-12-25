@@ -212,22 +212,36 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   wed7: ['Dr Quench', 'Not me, sweetheart! I’m the groom!', 'panicked'],
   late1: ['Grace', 'Did she just EAT him?!', 'shocked'],
   late2: ['Jamal', 'Yes.'],
-  // the fight. Her ring drags in whatever's got the right stuff in it; so that's what goes in the drink. (inside1: he's still talking)
-  feed1: ['Grace', 'She’s pulling the guests in with that magnet, and eating them! Remember which ones!', 'shocked'],
-  feed2: ['Grace', 'Whatever’s in them, the magnet wants it! Hit their buttons, back by the doors, and mix her a drink out of it!', 'determined'],
-  inside1: ['Dr Quench', 'I’m all right, everybody! It’s very roomy in here!', 'ecstatic'],
-  bad1: ['Grace', 'That wasn’t who she ate! Watch her, she’s going to have the same again!', 'panicked'],
-  made1: ['Grace', 'That’s it! Now get it up there, and get it on those cords in her back!', 'determined'],
-  made2: ['Grace', 'You’ve got another one! Get round behind her!', 'determined'],
-  drag1: ['Grace', 'Her ring’s stuck on it! She’s going to turn round after whoever’s got it!', 'panicked'],
-  drag2: ['Grace', 'So throw it to somebody behind her, and get her in the back before she finds it!', 'determined'],
-  far2: ['Grace', 'She’d only catch it! It’s got to come from behind her!', 'determined'],
+  // the fight. The ring opens, and somebody's got to go in it (the Groom's, Dec 25). (belly.., cut..: he's in there)
+  ring1: ['Grace', 'What’s she doing with that magnet?!', 'shocked'],
+  ring2: ['Jamal', 'Charging it. If nobody goes in, it fires.'],
+  ring3: ['Grace', 'Then somebody get in that ring, before it goes off! Just one of you!', 'panicked'],
+  ring4: ['Grace', 'It’s opening again! Who hasn’t been in yet?', 'panicked'],
+  ring5: ['Grace', 'There’s only one of you left who hasn’t been in! You know who you are!', 'determined'],
+  ray1: ['Grace', 'Nobody went in! It’s going to fire!', 'panicked'],
+  ray2: ['Grace', 'They’ve already been in! It won’t take them twice!', 'panicked'],
+  // her stomach. He's opened a waiting room in there, and everybody who comes in gets one of these
+  belly1: ['Dr Quench', 'Take a number, please! She’ll get to you as soon as she can.', 'ecstatic'],
+  belly2: ['Dr Quench', 'Oh good, another one! Do sit down. Those chairs were a pew this morning.', 'ecstatic'],
+  belly3: ['Dr Quench', 'There’s a bit of a wait, I’m afraid. They were all here before you.', 'pleading'],
+  belly4: ['Dr Quench', 'Is it about the food? Everybody’s in about the food.', 'dreaming'],
+  belly5: ['Dr Quench', 'You’ve just missed somebody! He was here a minute ago, and then he wasn’t.', 'dreaming'],
+  belly6: ['Dr Quench', 'Have you been here before? No, nobody ever comes back.', 'lonely'],
+  shout1: ['Grace', 'What’s in there with you?! There’s three kinds, so shout them out!', 'determined'], // (whoever's in there)
+  shout2: ['Grace', 'They’re inside her! Listen for what’s in there, and hit those three pictures!', 'determined'], // (everybody else)
+  bad1: ['Grace', 'That’s not what’s in there! Ask them again, and hurry up!', 'panicked'],
+  again2: ['Grace', 'It’s gone off! Same three pictures, make another one!', 'determined'],
+  died1: ['Grace', 'They didn’t make it! She’s still hungry, and it’s opening again!', 'shocked'],
+  made1: ['Grace', 'That’s made her sick! Grab the punch and pass it round, it gets stronger every time!', 'relieved'],
+  made1b: ['Grace', 'And nobody have it twice! You remember what it does to people!', 'determined'],
+  made2: ['Grace', 'They’re out! Get the punch, and pass it round!', 'determined'],
+  made3: ['Grace', 'That’s another one! Pass it round, and don’t drop it this time!', 'relieved'],
+  hot1: ['Grace', 'It’s charged! Get it on one of those cables in her back!', 'determined'],
+  weak1: ['Grace', 'It’s not charged yet! It’s got to go through more of you first!', 'determined'],
+  far2: ['Grace', 'She’d only catch it! It’s got to go in her back!', 'determined'],
   cut1: ['Dr Quench', 'Did somebody turn the lights down? It’s very romantic.', 'dreaming'],
-  feed3: ['Grace', 'Three cords left! She’s hungry again, and she’s pulling you in too, so get behind something!', 'panicked'],
-  cut2: ['Dr Quench', 'She hasn’t eaten all day, you know. She gets like this.', 'pleading'],
-  feed4: ['Grace', 'Two left! Watch who she’s eating!', 'determined'],
+  cut2: ['Dr Quench', 'Could you keep it down out there? We’ve got people waiting.', 'pleading'],
   cut3: ['Dr Quench', 'I don’t think she’s enjoying herself. Is it the food?', 'sorry'],
-  feed5: ['Grace', 'One more cord! She’s having four of them this time, so split them up between you!', 'determined'],
   chest1: ['Grace', 'Her chest’s come open! That’s the magnet’s power supply in there! Everybody grab hold, and pull!', 'shocked'],
   gone1: ['Grace', 'What’s happening to the magnet?!', 'shocked'],
   gone2: ['Jamal', 'It’s quenching.'],
@@ -285,6 +299,9 @@ const WORN = { 1: 'top hats', 2: 'veils', 4: 'flowers', 8: 'party hats', 16: 'bo
 const ALL = Object.keys(WORN).map(Number);
 for (const a of ALL) for (const b of ALL) if (a < b) LINES['has' + (a + b)] = ['Grace', `They say it’s ${WORN[a]} and ${WORN[b]} on the other side!`, 'determined']; // (the rehearsal's)
 for (const a of ALL) for (const b of ALL) for (const c of ALL) if (a < b && b < c) LINES['has' + (a + b + c)] = ['Grace', `They say it’s ${WORN[a]}, ${WORN[b]} and ${WORN[c]} on the other side!`, 'determined'];
+// What's in the bride's stomach, when it's a bot in there and it can't shout (bride.js GUESTS, by their buttons)
+const IN_THERE = { 1: 'Interns', 2: 'the red ones', 4: 'rats', 8: 'that big one that goes bang', 16: 'the one in the black gown', 32: 'the robot' };
+for (const a of ALL) for (const b of ALL) for (const c of ALL) if (a < b && b < c) LINES['sees' + (a + b + c)] = ['Grace', `I can hear them in there! It’s ${IN_THERE[a]}, ${IN_THERE[b]} and ${IN_THERE[c]}!`, 'determined'];
 // (and every four, for the second room)
 for (const a of ALL) for (const b of ALL) if (a < b) {
   const [p, q, r, s] = ALL.filter((c) => c !== a && c !== b);
