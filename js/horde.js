@@ -1130,6 +1130,7 @@ function collide(h, i, climb) {
   const y = h.y[i];
   touching.length = 0;
   eachBox(h.x[i] - r, h.z[i] - r, h.x[i] + r, h.z[i] + r, (b) => {
+    if (b.people) return false;
     if (b.max.y <= y + 0.5 || b.min.y >= y + Math.min(k.height, 1.7)) return false;
     touching.push(b);
     return false;
@@ -1170,6 +1171,7 @@ function roomAbove(b, x, z, r) {
   const cx = Math.min(Math.max(x, b.min.x), b.max.x);
   const cz = Math.min(Math.max(z, b.min.z), b.max.z);
   eachBox(cx - r * 0.5, cz - r * 0.5, cx + r * 0.5, cz + r * 0.5, (o) => {
+    if (o.people) return false;
     if (o !== b && o.max.y > top + 0.5 && o.min.y < top + 1.6) {
       ok = false;
       return true;

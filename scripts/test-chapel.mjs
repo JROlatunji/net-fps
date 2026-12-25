@@ -431,6 +431,6 @@ if (!only || only === 'order') {
   a.c.b.act = 'idle';
   a.run(2);
   assert(!a.P.sweep && [...Array(PEWS).keys()].every((k) => settled(a.P, k) && STAND.on[k]), 'back where they were');
-  for (const id of [...Object.values(TOLD).flat(), 'dance1', 'dance2', 'plan1', 'plan2', 'wall2', 'wall3', 'sweep3', 'ring6']) assert(LINES[id], id);
+  for (const id of [...Object.values(TOLD).flat(), 'dance1', 'dance2', 'plan1', 'plan2', 'wall2', 'wall3', 'sweep3']) assert(LINES[id], id);
   console.log('ok  the order of service');
 }

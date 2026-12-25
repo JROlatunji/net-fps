@@ -27,7 +27,7 @@ const scratch = [];
 const near = (x0, z0, x1, z1, all = false) => {
   scratch.length = 0;
   eachBox(x0, z0, x1, z1, (b) => {
-    scratch.push(b);
+    if (!b.people) scratch.push(b); // (one that only stops people doesn't stop them)
   }, all);
   return scratch.slice();
 };
@@ -91,6 +91,7 @@ class Region {
       const z = az + (bz - az) * t;
       let hit = false;
       eachBox(x - 0.12, z - 0.12, x + 0.12, z + 0.12, (b) => {
+        if (b.people) return false;
         if (b.max.y > top + WALK && b.min.y < top + 1.6) return (hit = true);
         return false;
       });

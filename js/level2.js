@@ -15,7 +15,7 @@
 // Every number here is Claude's, from the Groom's concept picture. NOT approved.
 
 import { START, MAZE, PER_SIDE, between } from './labmaze.js';
-import { CHURCH, PEW, PLANS, STAND, halfOf } from './pewplan.js';
+import { CHURCH, FENCE, PEW, PEWS as CHURCH_PEWS, PLANS, STAND, halfOf } from './pewplan.js';
 
 export const LAB = -2; // the map's number (level1.js MAP.seed; a random city's are above 0)
 export const LAB_CP = 10; // its checkpoints (level1.js CHECKPOINTS): the train,
@@ -278,7 +278,7 @@ export const BRIDE = {
   // the ray: s to line it up; to cross the church; and from how far round one side of her to how far round the other
   ray: { aim: 1.5, over: 2.6, from: -1.75, to: 1.75 },
   kinds: 3, inside: { most: [3, 5, 7, 9], every: [2.8, 2.1, 1.7, 1.3], }, // in her stomach: how many kinds; how many at once, s between them
-  charged: 4, fuse: [8, 8, 7.5, 7], rest: (n) => (n > 8 ? 4 : 6), // how many pairs of hands charge it; s of it in yours; s between one cord and the next ring, for n of you
+  fuse: [8, 8, 7.5, 7], rest: (n) => (n > 8 ? 4 : 6), // s of it in your hands; s between one cord and the next ring, for n of you
   lone: { fuse: 1.6, turn: 0.35 }, // only one of you left outside: times as long before it goes off, and times as quick as she turns round
   reach: 10, behind: 0.25, // m you can throw it at her back from; how far round you have to be (cos: 0 is right beside her)
   sweep: { r: 4.8, dmg: 24 }, slam: { r: 2.2, dmg: 40 }, again: (hard) => [4.2, 2.25, 1.9, 1.5][hard], // s between one and the next
@@ -287,10 +287,8 @@ export const BRIDE = {
   wave: [{ most: (n) => 1 + 0.5 * n, of: [10, 0, 0, 0, 0] }, { most: (n) => 4 + 2.4 * n, of: [6.5, 3, 0, 0, 0.5] }, { most: (n) => 6 + 3 * n, of: [4.5, 3, 2, 0, 0.8] }, { most: (n) => 7 + 3 * n, of: [2.5, 3, 3, 0, 1.3] }],
   slots: [1, 2, 3, 3], every: [2.2, 1.55, 1.4, 1.3], // how many of them may have a go at one of you at once, and s between one's goes: there's a lot else to look out for
   rise: [10, 6.4, 3.8, 3.2], // s between one pew getting up and the next, for one of you
-  // His, Dec 25 (tried out first on pretend guests: scripts/try-bride.mjs). spoil: the punch goes off, and it's three new costumes, and somebody else has to go in for them.
-  // marks: who can't go in again: 'cable', they all come off with every cable; or 'round', nobody twice till everybody's been; or 'keep', never. crowd: times as many guests as wave
-  // says; passing: and times that, while the punch is out (0: nobody new gets up)
-  rules: { spoil: true, marks: 'cable', crowd: 0.35, passing: 0 },
+  // His, Dec 25 (tried out first on pretend guests: scripts/try-bride.mjs). crowd: times as many guests as wave says; passing: and times that, while the punch is out (0: nobody new gets up)
+  rules: { crowd: 0.35, passing: 0 }, sits: 42, sour: 20, // (sits: s it stays in the bowl before it goes off, or nobody in there with it would be the end of it; sour: and if it's gone wrong)
   bad: 24, take: 2.2, hint: 20, aidEvery: 25, // dmg of a wrong one; and how near you've to be to pick the magnet up
   loot: [GLASS + 3.4, -274.9], // where the magnet ends up
   apse: 4.2, // m either side of the middle: the hole she leaves
@@ -479,7 +477,9 @@ export function layLab({ box, ground, pit, steps }) {
     const [hx, hz] = halfOf(turn);
     return Object.assign(solid(x - hx, x + hx, UP, UP + PEW.h, z - hz, z + hz), { pew, span: CHURCH });
   });
-  STAND.on.fill(1);
+  // (and the two barricades, down)
+  for (let n = 0; n < 2; n++) STAND.box.push(Object.assign(solid(CHURCH.x0, CHURCH.x1, UP, UP + FENCE.h, H.z1 - 9 - n, H.z1 - 8 - n), { pew: CHURCH_PEWS + n, span: CHURCH, people: true }));
+  STAND.on.fill(1, 0, CHURCH_PEWS).fill(0, CHURCH_PEWS);
   solid(H.stand.x - 0.45, H.stand.x + 0.45, UP, UP + 0.95, H.stand.z - 0.45, H.stand.z + 0.45);
   // the rocks, the pad, and the cargo bay
   const P = PAD;

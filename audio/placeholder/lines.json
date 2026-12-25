@@ -840,15 +840,8 @@
   1.12,
   ""
  ],
- "ring6": [
-  "You’ve all been in, and she’s STILL hungry?! Grab hold! One of you’s going back!",
-  "af_heart",
-  1.12,
-  "",
-  "said right"
- ],
- "ring7": [
-  "She’s hungry again, and she’s forgotten who she’s had! Grab hold! It can be any of you!",
+ "ring8": [
+  "She only eats anybody once, and last time you ran out of people! Grab hold, and don’t waste them!",
   "af_heart",
   1.12,
   ""
@@ -861,6 +854,12 @@
  ],
  "ray2": [
   "She’s already had them! It’s got to be somebody else!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "ray3": [
+  "She’s had every one of you! There’s nobody left to go in!",
   "af_heart",
   1.12,
   ""
@@ -1020,7 +1019,20 @@
   ""
  ],
  "bad1": [
-  "That’s not what they’re wearing! Ask again, and hurry up!",
+  "That’s not what they’re wearing! What have you MADE?!",
+  "af_heart",
+  1.12,
+  "",
+  "said right"
+ ],
+ "bad2": [
+  "That won’t melt anything! Throw it at her, or get well away from it!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "heave1": [
+  "She can’t keep it down! They’re out, but that cable’s still on, so somebody else is going in!",
   "af_heart",
   1.12,
   ""
@@ -1032,7 +1044,7 @@
   ""
  ],
  "died1": [
-  "They didn’t make it! She’s still hungry, and she’s going to do it again!",
+  "They didn’t make it! She’s still hungry, so it’ll have to be somebody else!",
   "af_heart",
   1.12,
   ""
@@ -1062,7 +1074,7 @@
   ""
  ],
  "made1": [
-  "That’s the one! Grab the punch and pass it round, it gets stronger every time!",
+  "That’s the one! It’s got to go in her back, so get it down there!",
   "af_heart",
   1.12,
   ""
@@ -1079,20 +1091,20 @@
   1.12,
   ""
  ],
- "made3": [
-  "That’s another one! Pass it round, and don’t drop it this time!",
+ "fort1": [
+  "She’s blocking the way with the pews! Spread out, one of you in every section, quick!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "fort2": [
+  "Here come the pews! Somebody in every section!",
   "af_heart",
   1.12,
   ""
  ],
  "hot1": [
-  "It’s charged! Get it on one of those cables in her back!",
-  "af_heart",
-  1.12,
-  ""
- ],
- "weak1": [
-  "It’s not charged yet! It’s got to go through more of you first!",
+  "It’s through! Get round behind her, and throw it at one of those cables!",
   "af_heart",
   1.12,
   ""
@@ -1320,6 +1332,84 @@
   "af_heart",
   1.12,
   ""
+ ],
+ "sourA1": [
+  "There’s three of us in here. Nobody said there’d be three.",
+  "bm_george",
+  1.08,
+  "asetrate=24000*0.84,aresample=24000,vibrato=f=4:d=0.6,aecho=0.8:0.8:38|71:0.6|0.45,"
+ ],
+ "sourA2": [
+  "I’ve got teeth! Should I have teeth?",
+  "bm_george",
+  1.08,
+  "asetrate=24000*0.84,aresample=24000,vibrato=f=4:d=0.6,aecho=0.8:0.8:38|71:0.6|0.45,"
+ ],
+ "sourA3": [
+  "Which one of us is the drink?",
+  "bm_george",
+  1.08,
+  "asetrate=24000*0.84,aresample=24000,vibrato=f=4:d=0.6,aecho=0.8:0.8:38|71:0.6|0.45,"
+ ],
+ "sourA4": [
+  "Please don’t put us near a mirror.",
+  "bm_george",
+  1.08,
+  "asetrate=24000*0.84,aresample=24000,vibrato=f=4:d=0.6,aecho=0.8:0.8:38|71:0.6|0.45,"
+ ],
+ "sourB1": [
+  "Your hands are lovely and smooth. Mine are on the inside.",
+  "bm_george",
+  1.08,
+  "asetrate=24000*0.84,aresample=24000,vibrato=f=4:d=0.6,aecho=0.8:0.8:38|71:0.6|0.45,"
+ ],
+ "sourB2": [
+  "Are you taking us to her? She’ll know what to do with us.",
+  "bm_george",
+  1.08,
+  "asetrate=24000*0.84,aresample=24000,vibrato=f=4:d=0.6,aecho=0.8:0.8:38|71:0.6|0.45,"
+ ],
+ "sourB3": [
+  "Mind my other face.",
+  "bm_george",
+  1.08,
+  "asetrate=24000*0.84,aresample=24000,vibrato=f=4:d=0.6,aecho=0.8:0.8:38|71:0.6|0.45,"
+ ],
+ "sourC1": [
+  "We’re getting bigger! Or are you getting smaller?",
+  "bm_george",
+  1.08,
+  "asetrate=24000*0.84,aresample=24000,vibrato=f=4:d=0.6,aecho=0.8:0.8:38|71:0.6|0.45,"
+ ],
+ "sourC2": [
+  "One of us isn’t well. I think it’s all of us.",
+  "bm_george",
+  1.08,
+  "asetrate=24000*0.84,aresample=24000,vibrato=f=4:d=0.6,aecho=0.8:0.8:38|71:0.6|0.45,"
+ ],
+ "sourD1": [
+  "Wait, we’ve left somebody behind!",
+  "bm_george",
+  1.08,
+  "asetrate=24000*0.84,aresample=24000,vibrato=f=4:d=0.6,aecho=0.8:0.8:38|71:0.6|0.45,"
+ ],
+ "sourD2": [
+  "Which way’s up? We can’t agree.",
+  "bm_george",
+  1.08,
+  "asetrate=24000*0.84,aresample=24000,vibrato=f=4:d=0.6,aecho=0.8:0.8:38|71:0.6|0.45,"
+ ],
+ "sourE1": [
+  "I’ve landed on one of my mouths.",
+  "bm_george",
+  1.08,
+  "asetrate=24000*0.84,aresample=24000,vibrato=f=4:d=0.6,aecho=0.8:0.8:38|71:0.6|0.45,"
+ ],
+ "sourE2": [
+  "It’s all right. Nobody picks us.",
+  "bm_george",
+  1.08,
+  "asetrate=24000*0.84,aresample=24000,vibrato=f=4:d=0.6,aecho=0.8:0.8:38|71:0.6|0.45,"
  ],
  "goo1": [
   "Is this the wedding? He said I’d get to go to the wedding!",

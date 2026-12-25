@@ -400,7 +400,7 @@ export class Church {
     else if (br) this.T = Math.abs(this.T + dt - br.t) > 0.35 ? br.t : this.T + dt;
     const T = this.T;
     const show = act === 'show' ? T : act ? 99 : -1; // s into the wedding (over; or not begun)
-    const inside = ['hurt', 'belly', 'ready', 'held', 'fly'].includes(act) && inBelly(this.game.obs ? eye : this.game.pos);
+    const inside = ['hurt', 'belly', 'ready', 'held', 'fly', 'floor'].includes(act) && inBelly(this.game.obs ? eye : this.game.pos);
     const mine = Boolean(br?.u) && !this.game.obs && br.u === this.game.net.myId;
     this.riding = mine && act === 'belly' && T < GULP;
     this.leaving = mine && br.lv !== undefined ? (this.leaving === undefined || Math.abs(this.leaving + dt - br.lv) > 0.3 ? br.lv : this.leaving + dt) : undefined;
@@ -439,7 +439,7 @@ export class Church {
     });
     // where she's about to land one; and, with it in your hands or about to be, where it has to come from
     const b = br?.b;
-    const move = b && ['hurt', 'belly', 'ready', 'held', 'fly'].includes(act) ? MOVES[b[3]] : '';
+    const move = b && ['hurt', 'belly', 'ready', 'held', 'fly', 'floor'].includes(act) ? MOVES[b[3]] : '';
     this.mark.visible = (move === 'slam' || move === 'pulse') && b[4] < 0.87;
     this.fan.visible = move === 'sweep' && b[4] < 0.8;
     if (this.mark.visible) {
@@ -601,11 +601,11 @@ export class Church {
     const left = many - (d.cm?.p ?? 0);
     const rows = Math.ceil(many / 2);
     const thin = Math.max(0.55, Math.min(1, 1.25 - many * 0.055));
-    const on = act !== null && (act === 'show' ? T >= SHOW.cords - 0.5 : ['hurt', 'vortex', 'ray', 'belly', 'ready', 'held', 'fly'].includes(act));
+    const on = act !== null && (act === 'show' ? T >= SHOW.cords - 0.5 : ['hurt', 'vortex', 'ray', 'belly', 'ready', 'held', 'fly', 'floor'].includes(act));
     this.gantry.visible = on;
     this.links.visible = this.beads.visible = this.plugs.visible = on;
     if (!on || !this.her) return;
-    const ready = ['held', 'fly'].includes(act) && d.br.hd >= d.br.hn; // (it's charged: this is where it goes)
+    const ready = ['held', 'fly'].includes(act) && d.br.th && !d.br.bd; // (it's in there with her: this is where it goes)
     const chest = this.bone('Chest');
     const top = K.top - 0.5;
     this.gantry.position.set(this.her.root.position.x, top, this.her.root.position.z);
@@ -800,8 +800,8 @@ export class Church {
     }
     put(L[5], 0xfff0d8, 24, 13, eye.x < GLASS ? GLASS - 8 : GLASS + 8, UP + 3.4, K.z1 - 3);
     const at = d.cm?.at;
-    const full = d.br?.hn ? d.br.hd / d.br.hn : 0; // (the more it's charged, the more it shines)
-    if (at) put(L[6], full >= 1 ? 0xe8ffb0 : 0x9dff3a, 8 + 34 * full + (d.cm.a === 2 ? 14 * (1 - d.cm.f / 8) * (0.5 + 0.5 * Math.sin(time * (6 + 22 * (1 - d.cm.f / 8)))) : 0), 9 + 5 * full, at[0], at[1] + 0.5, at[2]);
+    const full = d.br?.th ? 1 : 0.5; // (nearly there, and it shines)
+    if (at) put(L[6], d.br?.bd ? 0xff5a9a : full >= 1 ? 0xe8ffb0 : 0x9dff3a, 8 + 34 * full + (d.cm.a === 2 ? 14 * (1 - d.cm.f / 8) * (0.5 + 0.5 * Math.sin(time * (6 + 22 * (1 - d.cm.f / 8)))) : 0), 9 + 5 * full, at[0], at[1] + 0.5, at[2]);
     else if (act === 'launch' && T > LAUNCH.light) put(L[6], 0xffa040, 260 + 60 * Math.sin(time * 40), 60, PAD.x, UP + 3, PAD.z + 6);
     else if (act === 'fall' && T > END.there) put(L[6], 0xffe0c0, 34, 14, GLASS - 0.6, UP + 3.4, K.altar - 2); // (on her face, and him)
     else put(L[6], 0x9dff6a, 8, 7, K.stand.x, UP + 1.6, K.stand.z - 1);

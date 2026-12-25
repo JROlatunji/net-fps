@@ -1,5 +1,5 @@
 // How would the bride go, with the rules changed? Played by scripts/partygoers.mjs. node scripts/try-bride.mjs [how many] [new | mixed | good] [games] [first seed]
-// RULES='{"spoil":true,"marks":"keep"}' (level2.js BRIDE.rules); JSON=1 for a line a game; LOG=1 for what happens
+// RULES='{"crowd":0.5,"passing":0.2}' (level2.js BRIDE.rules); FUSE=8 for that long each; JSON=1 for a line a game; LOG=1 for what happens
 import { addPlayer, applyInput, createWorld, parseInput, tickWorld, worldEntities } from '../js/sim.js';
 import { BRIDE, BRIDE_CP, LAB, inBelly } from '../js/level2.js';
 import { Guest, PARTIES, Party } from './partygoers.mjs';
@@ -10,6 +10,7 @@ const games = Number(process.argv[4]) || 4;
 const first = Number(process.argv[5]) || 1;
 const LIMIT = Number(process.env.LIMIT) || 1500;
 Object.assign(BRIDE.rules, JSON.parse(process.env.RULES ?? '{}'));
+if (process.env.FUSE) BRIDE.fuse.fill(Number(process.env.FUSE));
 const T = 1 / 30;
 const cast = ['groom', 'bestman', 'maid', 'dj', 'caterer', 'photo', 'crasher', 'manager'];
 
@@ -39,7 +40,7 @@ export function play(seed) {
     if (c.act !== act) {
       if (process.env.LOG) console.log(t.toFixed(1), act, '→', c.act, 'cables', c.poured, 'in', c.gut, 'eaten', who.filter(([p]) => p.eaten).map(([p]) => p.id).join(), 'hp', who.map(([p]) => (p.c.down ? 'X' : Math.round(p.c.hp))).join());
       act = c.act;
-      if (act === 'ray') (ray = c.why), c.why === 'none' && who.every(([p]) => p.eaten) && out.out++;
+      if (act === 'ray') (ray = c.why), c.why === 'all' && out.out++;
     }
     party.plan();
     for (const [p, g] of who) applyInput(w, p.id, parseInput(party.input(p, g, view, late[Math.max(0, late.length - 1 - Math.round(lerp(8, 3, g.skill)))], w.time, T)));
