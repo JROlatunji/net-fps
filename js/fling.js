@@ -74,7 +74,7 @@ export function pickUp(w, c, hard, mode, to) {
   // (the very first's the fridge)
   if (m.id > 1) free.sort(() => w.rand() - 0.5);
   // (not more than anybody could get out of the way of, with only one or two of you)
-  free.slice(0, Math.max(1, Math.min(many, to.length + 2))).forEach((n, k) => {
+  free.slice(0, Math.max(1, to.length < 3 ? Math.min(many, to.length + 2) : many)).forEach((n, k) => {
     const [, x, z] = HEAPS[n];
     const p = order[k % order.length];
     m.list.push({ id: m.id++, n, mode, ph: 0, t: -0.15 * k, hold: F.track[hard] + F.gap[hard] * k, to: p.id, x, y: UP + LOW, z, bx: p.m.x, bz: p.m.z, hit: new Set() });
