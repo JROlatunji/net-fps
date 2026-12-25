@@ -3895,7 +3895,6 @@ export class Game {
     if (act === 'open' && Math.hypot(br.b[0] - p.x, br.b[1] - p.z) < BRIDE.tugs) return this.hud.chemButton('Hold to pull', { progress: br.p, short: 'Pull' });
     if (act === 'loot' && near({ x: BRIDE.loot[0], y: UP, z: BRIDE.loot[1] }, BRIDE.take)) return this.hud.chemButton('Take the magnet', { short: 'Take' });
     const { stand } = br ? BRIDE : CHEM;
-    if (m.a === 4 && !br && !c.mu && c.sd !== m.s && near({ x: m.at[0], y: m.at[1], z: m.at[2] }, CHEM.grab)) return this.hud.chemButton('Pick up', {});
     if (m.a === 1 && near({ x: stand.x, y: UP, z: stand.z }, CHEM.reach)) return c.mu ? this.hud.chemButton(null) : this.hud.chemButton('Pick up', {});
     return this.hud.chemButton(null);
   }

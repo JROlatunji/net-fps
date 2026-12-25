@@ -390,14 +390,12 @@ export function stepFlask(w, d, c, dt, { call, next: again, poured }) {
     const [x, y, z] = c.at;
     if (c.struck) return (c.struck = false), boom(w, c, again, x, y, z, 'burst', call);
     if ((c.fuse -= dt) <= 0) return boom(w, c, again, x, y, z, 'left', call);
-    for (const p of all) {
-      const by = up(p) && !p.c.held && p.press && Math.hypot(p.m.x - x, p.m.z - z) < CHEM.grab && Math.abs(p.m.y - y) < 1.2;
-      c.holdT[p.id] = by ? (c.holdT[p.id] ?? 0) + dt : 0;
-      if (c.holdT[p.id] < CHEM.take) continue;
-      if (p.mut) return boom(w, c, again, p.m.x, p.m.y, p.m.z, 'twice', call);
-      if (p.side === c.side) return boom(w, c, again, p.m.x, p.m.y, p.m.z, 'side', call);
-      return take(w, c, p);
-    }
+    // (nothing to press: you've only to get to it. The right one first, if there are two of you there)
+    const by = (r, ok) => all.filter((p) => up(p) && !p.c.held && ok(p) && Math.abs(p.m.y - y) < 1.2 && Math.hypot(p.m.x - x, p.m.z - z) < r).sort((o, q) => Math.hypot(o.m.x - x, o.m.z - z) - Math.hypot(q.m.x - x, q.m.z - z))[0];
+    const right = by(CHEM.grab, (p) => !p.mut && p.side !== c.side);
+    if (right) return take(w, c, right);
+    const wrong = by(CHEM.touch, (p) => p.mut || p.side === c.side);
+    if (wrong) return boom(w, c, again, wrong.m.x, wrong.m.y, wrong.m.z, wrong.mut ? 'twice' : 'side', call);
   } else if (c.act === 'fly') {
     const to = c.mark ? { m: c.mark, c: {} } : w.players.get(c.to);
     if (!to || !holder) return again();
@@ -628,6 +626,17 @@ export function chemJob(w, p, how = 'together') {
 
 // And what that makes of the buttons its brain would have pressed
 export function chemInput(w, p, job, input) {
+  const out = doJob(w, p, job, input);
+  // (it's on the floor, or coming down, and it's not for you? Keep your feet off it)
+  const c = w.dir.c;
+  if (!c || c.room || !['fly', 'floor'].includes(c.act) || !(p.mut || p.side === c.side)) return out;
+  const [dx, dz] = [p.m.x - c.land[0], p.m.z - c.land[2]];
+  const r = Math.hypot(dx, dz);
+  if (r > CHEM.touch + 1.1) return out;
+  const [sin, cos] = [Math.sin(out.yaw), Math.cos(out.yaw)];
+  return { ...out, f: (dx * -sin + dz * -cos) / (r || 1), s: (dx * cos + dz * -sin) / (r || 1) };
+}
+function doJob(w, p, job, input) {
   const c = w.dir.c;
   if (!job || !c) return input;
   const out = { ...input };

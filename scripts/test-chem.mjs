@@ -64,9 +64,8 @@ if (!only || only === 'rules') {
       ticks(w, 0.1);
       p.c.atk = false;
       ticks(w, 1.2, () => (quiet(w), c.act !== 'fly'));
-      o.c.useHeld = true; // (and picks it up)
+      if (c.act === 'floor') Object.assign(o.m, { x: c.at[0], z: c.at[2] }); // (and they get to it, and that's all it takes)
       ticks(w, 0.4, () => (quiet(w), c.act !== 'floor'));
-      o.c.useHeld = false;
     };
     return { w, c, a, b, ps, put, clear, get, pass, look };
   };
@@ -200,10 +199,13 @@ if (!only || only === 'rules') {
     assert.deepEqual(booms(w), ['left'], 'nobody picked it up');
     for (const p of w.players.values()) p.mut = false;
     assert(lob(0.4) > level + 1, 'further, looking up');
-    put(b[0], c.at[0] + 1, c.at[2]);
-    b[0].c.useHeld = true;
-    ticks(w, 0.3, () => (quiet(w), false));
-    b[0].c.useHeld = false;
+    const [gx, , gz] = c.at;
+    put(a[1], gx + CHEM.touch + 0.2, gz);
+    ticks(w, 0.2, () => (quiet(w), false));
+    assert(c.act === 'floor', 'the wrong one, by it but not on it');
+    put(b[0], gx + CHEM.grab - 0.2, gz);
+    put(a[1], gx, gz);
+    ticks(w, 0.1, () => (quiet(w), false));
     assert(c.act === 'held' && c.by === b[0].id && c.fuse > 6, 'and a fresh go for whoever does');
     // and over a table, never on it
     Object.assign(c, { poured: 3 });

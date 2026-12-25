@@ -10,7 +10,7 @@ export function barLine(m, c, { at, mine, bars, who, under }) {
   if (mine) return c.un ? 'Somebody has to get them off you' : bars ? 'Melt the bars' : shut ? `Throw it over for a ${other}` : `Throw it down for a ${other}`;
   if (under) return `Get the rats off ${who}`;
   // (it's on the floor. m.s: whose side threw it)
-  if (m.a === 4) return !c ? `A ${['groom', 'bride'][m.s]} has to pick it up` : c.mu ? 'Don’t touch it' : c.sd === m.s ? `Leave it for a ${other}` : 'Pick it up';
+  if (m.a === 4) return !c ? `A ${['groom', 'bride'][m.s]} has to get to it` : c.mu ? 'Keep off it' : c.sd === m.s ? `Leave it for a ${other}` : 'Get to it';
   if (m.a === 0) return `Everybody pull a tap • ${m.sw.reduce((a, b) => a + b, 0)} of ${m.sw.length}`;
   if (m.a === 1) {
     if (!shut) return 'Pick up the concoction';
