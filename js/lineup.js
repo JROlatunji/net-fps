@@ -4,13 +4,14 @@ import { roles as types } from './team.js';
 import { profiles, guestRole, champagne, charge, flight, roles, throws } from './party.js';
 import { KIT, LIGHT, POP, ATTACKS } from './combat.js';
 import { partyEffect, updateFields } from './party-view.js';
+import { showShield } from './money.js';
 
 // The panel: their attack and their special
 const POP_TEXT = 'Spray a wide cone that throws enemies back. Overfill the bottle and it blows up in your hand.';
 const kits = {
   groom: ['Bottle smash', 'Swing the heavy end through nearby enemies.', 'Champagne Pop', POP_TEXT],
   bestman: ['Bottle smash', 'Swing the heavy end through nearby enemies.', 'Champagne Pop', POP_TEXT],
-  manager: ['Shield shove', 'A quick shove moves them along. A heavy one stuns the lot.', 'Fully Covered', 'Nothing can hurt you, or anyone near you, for a few seconds.'],
+  manager: ['Cheque shove', 'A quick shove moves them along. A heavy one stuns the lot.', 'Fully Covered', 'Nothing can hurt you, or anyone near you, for a few seconds.'],
   crasher: ['Bottle swing', 'Swing a beer bottle at close range.', 'Beer grenade', 'Blast everything around where it lands.'],
   photo: ['Light rings', 'Shoot a ring of light at a distant target.', 'Film trap', 'Throw a reel that traps and damages enemies on the ground.'],
   caterer: ['Tomato strike', 'Club enemies with a sauce bottle.', 'Mustard squirt', 'Spray everything close. The toughest one changes sides, and acid turns to mustard.'],
@@ -210,6 +211,7 @@ export class Lineup {
     }
     this.avatar.group.rotation.y = Math.PI + (this.angle * Math.PI) / 180;
     this.preview(dt);
+    if (this.id === 'manager') showShield(this.avatar, this.action === 1 && this.t > ATTACKS.pop.at ? Math.max(0, 1.68 - this.t) * 1.8 : 0, this.t);
     const act = this.action === 1 && this.t < ATTACKS.pop.time ? POP : this.action === 0 && this.t < ATTACKS.light.time ? LIGHT : 0;
     // Show a complete right-left pair on one preview tap.
     const second = this.id === 'ex' && this.action === 0 && this.t >= ATTACKS.light.time;

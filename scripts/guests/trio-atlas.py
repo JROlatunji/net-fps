@@ -1,7 +1,7 @@
-"""Pixel art for the Venue Manager's, Photographer's and Caterer's first-person
+"""Pixel art for the Father of the Bride's (`manager`), Photographer's and Caterer's first-person
 hands: 256x128, skin on the left as ex-atlas.py lays it out, cloth in the
-40 px column after it, their props on the right half. The bar tab is the one
-on the Venue Manager's own model.
+40 px column after it, their props on the right half. The cheque is the one
+on the Father's own model (father-atlas.py, run first).
 Run from the repository root: python3 scripts/guests/trio-atlas.py manager|photo|caterer"""
 import io,json,math,os,random,struct,sys
 from PIL import Image,ImageDraw
@@ -25,7 +25,7 @@ def roster(name):
  return Image.open(io.BytesIO(raw[at:at+v['byteLength']])).convert('RGB')
 
 # --- skin: the back of the hand and wrist (0..63), a finger (64..87), a nail under it
-skin={'manager':(226,160,126),'photo':(214,146,110),'caterer':(236,170,138)}[who]
+skin={'manager':(212,152,120),'photo':(214,146,110),'caterer':(236,170,138)}[who]
 def hand(x,y):
  v=8-abs(32-x)*.72                                     # round
  v-=17*math.exp(-((y-17)/5.5)**2)*(.55+.45*math.cos((x-9)*.42)) # between the knuckles
@@ -50,7 +50,7 @@ if who=='caterer': # an oven burn, and a plaster on the knuckle
 noise((64,0,88,90),skin,lambda x,y:9-abs(76-x)*2.3-(16 if y%26<2 else 0)+(9 if y%26 in (4,5,6) else 0)-(10 if y<9 else 0),3)
 for y in (25,51,77):
  d.line((69,y,83,y),fill=tint(skin,-46));d.line((70,y+2,82,y+2),fill=tint(skin,-24))
-nail={'manager':'#f3cdb8','photo':'#e6b79c','caterer':'#f0c4ae'}[who]
+nail={'manager':'#e8c2ac','photo':'#e6b79c','caterer':'#f0c4ae'}[who]
 d.rectangle((64,90,87,127),fill=tint(skin,-18))
 d.rounded_rectangle((66,92,85,126),5,fill=nail)
 d.rectangle((67,93,84,97),fill='#fff3e6')
@@ -70,33 +70,34 @@ def text(x,y,s,c,big=1):
   x+=4*big
 
 if who=='manager':
- # --- a white cuff with a silver link, and a charcoal pinstripe
- noise((88,0,128,30),(232,228,216),lambda x,y:-abs(108-x)*.5-(24 if y in (3,4) else 0)-(12 if x%9==0 else 0),3)
- d.ellipse((104,10,113,19),fill='#5f6a78',outline='#30363f');d.ellipse((105,11,110,15),fill='#eef6ff')
+ # --- a white cuff, and the dark navy of his suit
+ noise((88,0,128,30),(232,230,224),lambda x,y:-abs(108-x)*.5-(24 if y in (3,4) else 0),3)
  def cloth(x,y):
-  v=9*math.sin(x*.31+y*.05)+7*math.sin(y*.16+x*.1)-(13 if (y//2+x)%23==0 else 0)
-  return v+(24 if x%8==3 else 0)
- noise((88,30,128,128),(44,47,60),cloth,3)
- d.line((88,31,127,31),fill='#17181f',width=2);d.line((88,36,127,36),fill='#5b6072')
+  return 9*math.sin(x*.31+y*.05)+8*math.sin(y*.16+x*.1)+(9 if (x+y//2)%26<9 else 0)
+ noise((88,30,128,128),(44,49,62),cloth,2)
+ d.line((88,31,127,31),fill='#15171e',width=2);d.line((88,36,127,36),fill='#5a6276')
  for y in (43,52,61):
-  d.ellipse((117,y,124,y+7),fill='#15161c');d.ellipse((118,y+1,122,y+5),fill='#737a8c');d.point((119,y+2),fill='#dfe6f5')
- # --- the tab, as on the model everyone else sees
- tab=roster('VenueManager').crop((64,0,128,103))
- im.paste(tab.resize((72,116),0),(128,0))
- # --- the board: brushed steel, its back, a riveted edge, the clip
- noise((200,0,256,28),(150,158,170),lambda x,y:16*math.sin(y*1.7)+9*math.sin(x*.5)-(30 if y in (0,27) else 0)+(26 if y==2 else 0),4)
- d.rounded_rectangle((214,7,242,20),4,fill='#3b424d');d.rounded_rectangle((215,8,241,17),4,fill='#8d99a8');d.line((217,10,239,10),fill='#f2f8ff',width=2)
- noise((200,28,256,52),(108,116,128),lambda x,y:-(26 if y>47 else 0)+(30 if y==29 else 0)+(8 if x%5==0 else 0),4)
- for x in (206,228,250):d.ellipse((x-3,36,x+3,42),fill='#434a55');d.ellipse((x-2,37,x+1,40),fill='#dde6ee')
- noise((200,52,256,96),(78,46,38),lambda x,y:10*math.sin(x*.7+math.sin(y*.3)*2)+6*math.sin(y*1.1),5) # leather on the back
- d.rectangle((203,55,252,92),outline='#a97b55')
- # --- a watch: its strap, its face
- noise((200,96,228,128),(38,30,30),lambda x,y:14 if x in (203,224) else (8 if y%4==0 else 0),3)
- d.rectangle((228,96,255,127),fill='#26282e');d.ellipse((229,99,254,124),fill='#c9a458');d.ellipse((232,102,251,121),fill='#f4efe0')
- d.line((241,111,241,104),fill='#20222a',width=2);d.line((241,111,247,114),fill='#20222a',width=2)
- for k in range(12):
-  t=k*math.tau/12;d.point((241.5+8*math.sin(t),111.5+8*math.cos(t)),fill='#7a4b22')
- im.save('additions/ManagerHands.png')
+  d.ellipse((117,y,124,y+7),fill='#12141a');d.ellipse((118,y+1,122,y+5),fill='#4c5364')
+ # --- the back of the cheque, stood on end, printed fainter (and the right way round, so
+ # whoever's holding it can read it); the front of it, smaller: only what he's hitting sees that (father-atlas.py drew it)
+ front=Image.open('additions/Cheque.png')
+ noise((128,0,184,122),(198,210,216),lambda x,y:-(9 if (x*2+y)%61<14 else 0),2)
+ back=front.transpose(Image.Transpose.FLIP_LEFT_RIGHT).transpose(Image.Transpose.ROTATE_270)
+ im.paste(Image.blend(im.crop((128,0,168,88)),back,.42),(128,0))
+ im.paste(front.resize((56,25),Image.Resampling.BILINEAR),(200,60))
+ # --- leather: stitched, a rivet at each end; the card's edge
+ noise((200,0,256,28),(124,76,44),lambda x,y:-(30 if y in (0,1,26,27) else 0)+(20 if y in (3,4) else 0)+6*math.sin(x*.6),5)
+ for x in range(204,254,5):
+  for y in (6,21):d.line((x,y,x+2,y),fill='#d9a873')
+ noise((200,28,256,52),(226,231,232),lambda x,y:-(26 if y>47 else 0),3)
+ noise((200,96,228,128),(150,142,128),lambda x,y:30-3*math.hypot(x-214,y-112),4)
+ # --- PlayStation pixels: twice the size (but for the cheque's print), sixteen colours a piece
+ for box in((0,0,64,128),(64,0,88,128),(88,0,128,30),(88,30,128,128),(200,0,256,28)):
+  q=im.crop(box);w,h=q.size
+  q=q.resize((w//2,h//2),Image.Resampling.BOX).quantize(16,Image.Quantize.MEDIANCUT,dither=Image.Dither.NONE).convert('RGB').resize((w,h),0)
+  im.paste(q,box[:2])
+ im=im.point([v>>3<<3|v>>5 for v in range(256)]*3)
+ im.save('additions/FatherHands.png')
 
 elif who=='photo':
  # --- a khaki field jacket, its cuff strapped and buttoned

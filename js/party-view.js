@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { castModel } from './cast.js';
 import { equipment } from './props.js';
+import { moneyBurst } from './money.js';
 import { flight, throws } from './party.js';
 import { SPECIALS } from './audio.js';
 import { BURST } from './ex-effects.js';
@@ -215,8 +216,8 @@ export function animateGuest(f, id, c) {
   inverseRoot.copy(f.root.matrixWorld).invert();
   for (const [i, arm] of arms.entries()) {
     const side = i ? 1 : -1;
-    // Keep the shield's keyed grip and the manager's stop gesture.
-    if (id === 'manager' && (!i || f.move?.name === 'DisapprovingGlare')) continue;
+    // The Father of the Bride's clips have both his arms in them.
+    if (id === 'manager') continue;
     position(arm.upper, shoulder);
     const swing = gait * T.MathUtils.clamp(-position(arm.foot, stride).z * 1.65, -0.26, 0.26);
     const bag = (id === 'photo' && i) || (id === 'dj' && !i);
@@ -312,7 +313,7 @@ export function animateGuest(f, id, c) {
 }
 
 const ring = new T.RingGeometry(0.938, 1, 36);
-const colors = { maid:0xffacc6,ring:0xffd556,ex:0xff4667,bartender:0x62ff89,manager: 0x8deaff, dj: 0xcf89ff, crasher: 0xffaf39, caterer: 0xffd02d, photo: 0x78faff };
+const colors = { maid:0xffacc6,ring:0xffd556,ex:0xff4667,bartender:0x62ff89,dj: 0xcf89ff, crasher: 0xffaf39, caterer: 0xffd02d, photo: 0x78faff };
 // Folded petals with a split tip. Their front and back both show as they tumble.
 function petalGeometry() {
   const g = new T.BufferGeometry();
@@ -415,6 +416,10 @@ export function partyEffect(game, e) {
   if (role === 'flower' && game.flowerView?.root.visible && e.p === game.net.myId)
     scatterHeal(game,strength);
   if (role === 'flower' || role === 'maid') return petalBurst(game,e,strength);
+  if (role === 'manager') {
+    moneyBurst(game, e, strength);
+    return game.sound.sfx(SPECIALS.manager);
+  }
   if (role === 'crasher') return beerBlast(game,e,strength);
   const group = new T.Group(),
     mat = new T.MeshBasicMaterial({ color: e.foam ? 0xfff2ba : colors[role], transparent: true, side: T.DoubleSide, depthWrite: false });
@@ -429,7 +434,7 @@ export function partyEffect(game, e) {
   const petals = ['bartender','ring'].includes(role);
   const beads = petals || spray ? new T.InstancedMesh(new T.IcosahedronGeometry(1, 0), mat, Math.round(42 * strength)) : null;
   if (beads) game.scene.add(beads);
-  const life = shot ? 0.24 : role === 'manager' ? 0.78 : 0.53;
+  const life = shot ? 0.24 : 0.53;
   const draw = (k) => {
     mat.opacity = 0.88 * (1 - k * k);
     if (beads) {
@@ -713,27 +718,4 @@ function scatterHeal(game,strength) {
     cross.dispose();
     mat.dispose();
   });
-}
-
-// Whoever the Venue Manager's covering: a bubble round them, blinking when it's about to go
-let bubble = null;
-export function showShield(avatar, left, time) {
-  if (!left) {
-    if (avatar.bubble) avatar.bubble.visible = false;
-    return;
-  }
-  bubble ??= {
-    geo: new T.IcosahedronGeometry(1.12, 1),
-    skin: new T.MeshBasicMaterial({ color: 0x3aa8d8, transparent: true, opacity: 0.13, depthWrite: false, blending: T.AdditiveBlending }),
-    wire: new T.MeshBasicMaterial({ color: 0x9ce9ff, wireframe: true, transparent: true, opacity: 0.2, depthWrite: false }),
-  };
-  if (!avatar.bubble) {
-    avatar.bubble = new T.Group();
-    avatar.bubble.add(new T.Mesh(bubble.geo, bubble.skin), new T.Mesh(bubble.geo, bubble.wire));
-    avatar.bubble.position.y = 0.95;
-    avatar.bubble.scale.set(0.75, 1, 0.75);
-    avatar.group.add(avatar.bubble);
-  }
-  avatar.bubble.visible = left > 1 || Math.sin(time * 22) > -0.2;
-  avatar.bubble.rotation.y = time * 0.6;
 }
