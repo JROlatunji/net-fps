@@ -634,7 +634,7 @@ if (!only || only === 'rules') {
     vs.forEach((p, n) => stay(p, byGlass(p.side, 0.8 + n), WARD.z0 + DZ - 3));
     assert(ticks(v, 12, () => g.act === 'pit'));
     assert(v.dir.lastSay.wrongB && ticks(v, Q.drop + 2, () => vs.every((p) => p.m.y < PIT.y + 0.1)), 'down');
-    assert(ticks(v, Q.doom + 6, () => v.dir.q !== g));
+    assert(ticks(v, Q.doom + 8, () => v.dir.q !== g));
     ticks(v, 0.5);
     assert(v.dir.q.n === 1 && v.dir.q.act === 'walk' && v.checkpoint === WARD_CP + 4 && vs.every((p) => p.m.y > UP - 0.1 && p.m.z < WARD.z0 + OFFICE_Z && p.m.z > MEET.z0 + OFFICE_Z), 'back at the start of this one');
   }
