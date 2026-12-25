@@ -224,13 +224,7 @@ export class Party {
     if (c.act === 'ready' && this.taker === p.id && clean && c.t > this.takeAt) return { at: [K.stand.x, UP, K.stand.z - 1.1], job: 'take' };
     if (c.act === 'ready' && c.t > 9 && clean && nearest(mates.concat([[p]]).map(([o]) => o).filter((o) => !o.mut), K.stand) === p) return { at: [K.stand.x, UP, K.stand.z - 1.1], job: 'take' };
     const from = w.players.get(c.by);
-    if (c.act === 'floor' || (c.act === 'fly' && c.land && !c.mark)) {
-      const can = this.who.map(([o]) => o).filter((o) => up(o) && !o.inside && !o.mut);
-      const o = { x: c.land[0], z: c.land[2] };
-      if (clean && (nearest(can, o) === p || g.rnd() < 0.2)) return { at: [o.x, UP, o.z], job: 'fetch' };
-      if (!clean && far(p.m, o) < 2.5) return { at: [p.m.x + (p.m.x - o.x) * 2, UP, p.m.z + (p.m.z - o.z) * 2], job: 'keep off' };
-    }
-    if (from && from !== p && ['held', 'fly', 'floor'].includes(c.act)) {
+    if (from && from !== p && ['held', 'fly'].includes(c.act)) {
       const spare = mates.concat([[p, g]]).filter(([o]) => o !== from && !o.mut).map(([o]) => o).sort((x, y) => (x.id < y.id ? -1 : 1));
       const j = spare.indexOf(p);
       const at = c.at ?? [from.m.x, UP, from.m.z];
@@ -294,12 +288,7 @@ export class Party {
       const near = clean.filter((o) => far(o.m, p.m) < CHEM.throw - 0.5);
       if (!hot(c)) {
         g.to = near.find((o) => o.id === g.to?.id) ?? nearest(near, p.m) ?? null;
-        if (this.w.dir.c.room.floor()) {
-          // on the floor, near somebody (or, about to go, anywhere)
-          const to = nearest(clean, p.m);
-          if (to && t > g.settle) (look = to.m), (press = far(to.m, p.m) < 9 || c.fuse < 1.2), (g.pitch = Math.max(-0.6, Math.min(0.45, (far(to.m, p.m) - 0.8 - CHEM.lob[0]) / CHEM.lob[3])));
-          at = at ?? (to ? [to.m.x, UP, to.m.z] : [GLASS, UP, K.bands[1]]);
-        } else if (g.to && t > g.settle) (look = g.to.m), (press = true);
+        if (g.to && t > g.settle) (look = g.to.m), (press = true);
         else at = at ?? (nearest(clean, p.m) ? [nearest(clean, p.m).m.x, UP, nearest(clean, p.m).m.z] : [GLASS, UP, K.bands[2]]);
       } else {
         const { b } = c;
@@ -311,7 +300,7 @@ export class Party {
         at = at ?? [b.x + Math.sin(a + way * 0.7) * r, UP, b.z + Math.cos(a + way * 0.7) * r];
         if (t > g.settle) {
           if (mark) (look = mark), (press = true);
-          else if (behind && g.skill > 0.35 && !this.w.dir.c.room.floor()) (look = behind.m), (press = true);
+          else if (behind && g.skill > 0.35) (look = behind.m), (press = true);
           else if (c.fuse < 1.6 + g.react() && near.length && g.skill > 0.2) (look = nearest(near, p.m).m), (press = true), (g.pitch = 0);
         }
       }
