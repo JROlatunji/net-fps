@@ -267,4 +267,5 @@ errors, real frame rate.
 - Dec 25: "Keep going" presses itself when there are only bots (his), 8 s after the scorecard's settled (`CARD.alone`).
 - Dec 25: the wedding's magnet lines are the Groom's own (`wed2` to `wed4`): it was never in Jamal's desk, it's what he and his team worked on for years.
 - Dec 25: the Paihau-Robinson sign's drawn at the screen's own resolution (his): the low-res frame marks where it is, and `ps1.js` (`sharpen`) draws it as it scales up. The canvas goes to the screen's own pixels while it's in sight.
-- Dec 25: the Ex-Girlfriend screams in words (his: text to speech): the four that come up on screen, `ex1` to `ex4` in grace.js, voiced by placeholder-voices.py (screamed: pitched up, shaking, driven) and played from where she is (`cry` in audio.js). Nobody but him has heard them.
+- Dec 25: tried the Ex-Girlfriend's scream as text to speech. The Groom: “really bad”. Taken out: it's the sound it was. Don't do screams with a computer's voice.
+- Dec 25: **the bride's fight is being replaced** (the Groom: the cutscene and the church are “perfect”, the gameplay's “not good”). What stays: making a concoction out of remembering which enemies. None of the rest of the fight does.

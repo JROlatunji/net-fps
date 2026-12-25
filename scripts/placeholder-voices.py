@@ -24,8 +24,6 @@ WHO = {
     'Jamal': ('am_michael', 'en-us', 1.0, ''),
     # an old man on a bad speakerphone, lower than it comes
     'Dr Quench': ('bm_george', 'en-gb', 0.98, 'asetrate=24000*0.93,aresample=24000,' + PHONE + 'aecho=0.8:0.5:28:0.22,'),
-    # screamed, through tears: higher than it comes, shaking, driven till it breaks up, and off the walls
-    'Ex-Girlfriend': ('af_bella', 'en-us', 0.82, 'asetrate=24000*1.16,aresample=24000,atempo=0.74,vibrato=f=6.5:d=0.22,highpass=f=220,acompressor=threshold=0.05:ratio=9:attack=2:release=60:makeup=6,volume=9dB,asoftclip=type=atan,treble=g=5:f=2800,aecho=0.8:0.6:60|130:0.3|0.18,'),
 }
 lines = json.loads(subprocess.check_output(['node', '--input-type=module', '-e', f"""
 import {{ LINES, START2, lineTime }} from 'file://{ROOT}/js/grace.js';
@@ -50,7 +48,7 @@ for i, (who, text, limit) in want.items():
     tts = tts or Kokoro(os.path.join(sys.argv[1], 'kokoro-v1.0.int8.onnx'), os.path.join(sys.argv[1], 'voices-v1.0.bin'))
     audio, rate = tts.create(text.replace('\u2019', "'"), voice=voice, speed=speed, lang=lang)
     # (no longer than its subtitle's up for)
-    long = len(audio) / rate / (float(fx.split('*')[1].split(',')[0]) if 'asetrate' in fx else 1)
+    long = len(audio) / rate / (0.93 if 'asetrate' in fx else 1)
     hurry = max(1, min(1.35, long / max(0.5, limit)))
     with tempfile.NamedTemporaryFile(suffix='.wav') as tmp:
         sf.write(tmp.name, audio, rate)

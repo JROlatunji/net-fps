@@ -470,8 +470,7 @@ export function partyEffect(game, e) {
     mat.dispose();
     if (cone) geo.dispose();
   });
-  if (role === 'ex' && e.cry) game.sound.cry(e.cry);
-  else game.sound.sfx(shot ? 'flash' : e.foam ? 'pop' : SPECIALS[role]);
+  game.sound.sfx(shot ? 'flash' : e.foam ? 'pop' : SPECIALS[role]);
 }
 
 function reel() {

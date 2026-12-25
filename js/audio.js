@@ -362,12 +362,7 @@ export class Sound {
     fetch(VOICES + 'voices.json', { cache: 'no-cache' })
       .then((r) => (r.ok ? r.json() : {}))
       .then((list) => {
-        for (const [id, file] of Object.entries(list)) {
-          const got = this.decode(VOICES + file).catch(() => null);
-          this.voices.set(id, got);
-          // (the Ex's screams come from where she is, like any other sound)
-          if (/^ex\d$/.test(id)) got.then((b) => b && this.takes.set(id, [[b, 1]]));
-        }
+        for (const [id, file] of Object.entries(list)) this.voices.set(id, this.decode(VOICES + file).catch(() => null));
       })
       .catch(() => {}); // (no list: no recordings yet)
   }
@@ -438,11 +433,6 @@ export class Sound {
         console.warn('music: not loaded', error);
         if (url === this.song) this.track = null;
       });
-  }
-
-  // The Ex's scream, in words (grace.js ex1 to ex4): or just a scream, if they've not loaded
-  cry(id) {
-    this.takes.has(id) ? this.sfx(id, 1.5) : this.sfx('scream');
   }
 
   // Which level's music it is: level2, or not. (Only ever the one that's wanted is fetched: they're 4 MB each)

@@ -935,30 +935,6 @@
   1.12,
   ""
  ],
- "ex1": [
-  "I want you back!",
-  "af_bella",
-  0.82,
-  "asetrate=24000*1.16,aresample=24000,atempo=0.74,vibrato=f=6.5:d=0.22,highpass=f=220,acompressor=threshold=0.05:ratio=9:attack=2:release=60:makeup=6,volume=9dB,asoftclip=type=atan,treble=g=5:f=2800,aecho=0.8:0.6:60|130:0.3|0.18,"
- ],
- "ex2": [
-  "Why did you leave?!",
-  "af_bella",
-  0.82,
-  "asetrate=24000*1.16,aresample=24000,atempo=0.74,vibrato=f=6.5:d=0.22,highpass=f=220,acompressor=threshold=0.05:ratio=9:attack=2:release=60:makeup=6,volume=9dB,asoftclip=type=atan,treble=g=5:f=2800,aecho=0.8:0.6:60|130:0.3|0.18,"
- ],
- "ex3": [
-  "Jamal, please!",
-  "af_bella",
-  0.82,
-  "asetrate=24000*1.16,aresample=24000,atempo=0.74,vibrato=f=6.5:d=0.22,highpass=f=220,acompressor=threshold=0.05:ratio=9:attack=2:release=60:makeup=6,volume=9dB,asoftclip=type=atan,treble=g=5:f=2800,aecho=0.8:0.6:60|130:0.3|0.18,"
- ],
- "ex4": [
-  "How could you?!",
-  "af_bella",
-  0.82,
-  "asetrate=24000*1.16,aresample=24000,atempo=0.74,vibrato=f=6.5:d=0.22,highpass=f=220,acompressor=threshold=0.05:ratio=9:attack=2:release=60:makeup=6,volume=9dB,asoftclip=type=atan,treble=g=5:f=2800,aecho=0.8:0.6:60|130:0.3|0.18,"
- ],
  "bomber1": [
   "See that swollen one? It explodes into acid, even if you kill it. Hit it, then get back!",
   "af_heart",
