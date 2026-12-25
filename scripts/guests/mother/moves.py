@@ -216,16 +216,11 @@ def make(B):
         return p
     action('RageRun', 14, charge)
 
-    # round she goes, all of her, the bag out at the end of her arm (it's in front of her on frame 5)
-    coil = {**RAGE, **dict(h=(-14, 10, 0), s=(-24, 14, 0), n=(30, -16, 0), wristR=(30, 14, -12), bag=(-0.8, 0.6, -0.3), bagw=(0.4, 0.4, 0.8))}
-    whirl = {**RAGE, **dict(hips=(0, 0, -8), h=(0, 4, 0), s=(0, 6, -8), n=(20, -14, 0), footL=(13, -4, 14, 0), footR=(13, 4, 14, 0), wristL=(38, 4, 2), elbowL=(0.4, 1, 0), wristR=(44, -2, -2), elbowR=(0.4, 1, 0),
-                            bag=(-1, 0.05, 0.05), bagw=(0, 0.2, 1), hair=(-30, -26))}
-
-    def whirling(f):
-        p = track([(0, RAGE), (2, coil), (4, whirl), (13, whirl), (18, RAGE)], f)
-        k = max(0, min(1, (f - 2) / 13))
-        return {**p, 'spin': 360 * (1 - (1 - k) ** 1.35)}
-    action('RageSwing', 18, whirling)
+    # everything she's got, round from behind her and straight through whoever's in front (frame 5 again)
+    coil = {**RAGE, **dict(hips=(-3, 8, -10), h=(-34, 8, 0), s=(-42, 10, 4), n=(62, -14, 0), footL=(17, -18, 0, 0), footR=(17, 14, 14, 0), wristL=(8, -34, -6), wristR=(30, 28, 10), elbowR=(0.5, 0.5, -0.8), bag=(-0.75, 0.7, 0.35), bagw=(0.5, 0.5, 0.7), hair=(6, 16))}
+    slug = {**coil, **dict(hips=(3, -16, -11), h=(26, 14, 0), s=(34, 20, 0), n=(-46, -28, 0), footL=(17, -30, 0, 0), footR=(17, 16, 36, 0), wristL=(30, 20, -18), wristR=(-2, -44, 0), elbowR=(0.9, 0.2, -0.3), bag=(0.15, -1, 0), bagw=(0.2, 0.1, 1), hair=(-20, -24))}
+    done = {**slug, **dict(h=(44, 16, 0), s=(52, 20, 6), n=(-62, -24, 0), wristR=(-28, -32, -14), bag=(1, -0.3, -0.3), bagw=(0.2, 0.3, 1), hair=(-12, -30))}
+    action('RageSwing', 18, lambda f: track([(0, RAGE), (3, coil), (5, slug), (8, done), (11, {**done, 'bag': (0.9, 0, -0.6)}), (18, RAGE)], f))
 
     # it's over. Jacket straight, hair back where it was, and nobody saw anything
     tug = {**STAND, **dict(hips=(0, 0, -1), h=(0, 2, 0), s=(0, 4, 0), n=(0, 10, 0), wristL=(-9, -17, -27), elbowL=(1, 0.5, 0), palm=(0.8, (-0.5, -0.3, -1), (-0.4, 1, 0)), wristR=(6, -12, -40))}

@@ -1,4 +1,4 @@
-// The Mother of the Groom in a rage, as you see it (rage.js is the rules): she changes bodies (both are
+// The Mother of the Groom in a rage, as you see it (FURY in combat.js is the rules: none of this touches anybody): she changes bodies (both are
 // in her model: scripts/guests/mother), a red aura goes up her like a fighter in a Japanese cartoon
 // (the Groom's), and what she's shouting goes round her with the wind and the place cards.
 import * as T from 'three';
@@ -292,12 +292,16 @@ function show(on, root, left, age, own) {
 }
 export function showOwnRage(game, left) {
   if (left > 0 && !(game.rageLeft > 0)) game.rageFrom = game.time;
+  // (the wind of it, going round you)
+  const beat = Math.floor((game.time - (game.rageFrom ?? 0)) / 0.5);
+  if (left > 0 && beat !== game.rageBeat) game.sound.sfx('swingHeavy', 0.4, 0, 0.8);
+  game.rageBeat = beat;
   game.rageLeft = left;
   show(game, game.scene, left, game.time - (game.rageFrom ?? 0), true);
   if (left > 0) game.tirade[0].position.copy(game.pos);
 }
 
-// It going up: two rings along the ground, as far as it'll reach
+// It going up: two rings along the ground, close round her
 export function rageBurst(game, e) {
   const rings = [0xff2a1c, 0xffb060].map((color) => {
     const m = new T.Mesh(new T.RingGeometry(0.9, 1, 28), new T.MeshBasicMaterial({ color, side: T.DoubleSide, transparent: true, depthWrite: false }));

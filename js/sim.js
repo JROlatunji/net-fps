@@ -21,8 +21,7 @@ import { boxes, eachBox, groundBase, setGates } from './geo.js';
 import { syncGates } from './nav.js';
 import { BOTS, KINDS, BOMBER, MASS, MAX_HORDE, clearHorde, createHorde, damageHotdog, FRANK, packHorde, stepHorde } from './horde.js';
 import { FRANKEN_MOVES, burst } from './specials.js';
-import { stepRage } from './rage.js';
-import { stepFields, createCombat, hurtPlayer, packCombat, stepCombat } from './combat.js';
+import { FURY, stepFields, createCombat, hurtPlayer, packCombat, stepCombat } from './combat.js';
 import { TEST } from './loadout.js';
 import { createDirector, cutscene, onEvent, packDirector, party, restartDirector, stageBounds, stepDirector, summon } from './director.js';
 import { breakBurst, carrying, chemNow } from './chem.js';
@@ -396,7 +395,7 @@ export function applyInput(world, id, input) {
   }
   if (input.jump && world.dir?.c?.act === 'show') p.skip = true; // (seen it)
   p.skSeen = input.sk; // (the old intro's skip: nothing to skip now)
-  p.m.k = ((profiles[p.c.role]?.[1] ?? PLAYER.walk) / PLAYER.walk) * (p.c.slow > 0 ? 0.5 : 1);
+  p.m.k = ((profiles[p.c.role]?.[1] ?? PLAYER.walk) / PLAYER.walk) * (p.c.slow > 0 ? 0.5 : 1) * (p.c.rage > 0 ? FURY.speed : 1);
   p.m.cr = p.c.vial > 0 ? (world.dir.stage === 'bride' ? 2 : 1) : 0;
   p.m.dr = p.hung ? 1 - HANG.slow * p.hung : 1; // (ratrun.js)
   // (pushing the cart: the cart moves you, director.js)
@@ -688,7 +687,7 @@ function stepPlayers(world, dt) {
     }
     if (c.cloak > 0) c.cloak = c.down ? 0 : Math.max(0, c.cloak - dt);
     if (c.shield > 0) c.shield = Math.max(0, c.shield - dt);
-    stepRage(world, p, dt);
+    if (c.rage > 0) c.rage = Math.max(0, c.rage - dt);
     if (c.kd > 0) c.kd = Math.max(0, c.kd - dt);
     if (c.slow > 0) c.slow = Math.max(0, c.slow - dt);
     if (c.down) {
