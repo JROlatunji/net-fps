@@ -2018,13 +2018,14 @@ export class Game {
     this.hud.setKills(this.net.teamKills());
     if (!d) return;
     const tier = d.cart ? tierCount(d.cart[4]) : 0;
-    const line = d.br ? this.brideLine(d.br, d.cm ?? {}, {}, false) : d.st === 'start' ? 'Meet the vendor outside' : (d.sf ? 'Leave ' + ROOMS[d.rm]?.name + ' • ' : '') + (STAGES[d.st]?.objective ?? '').split(':')[0]; // (not which button)
+    const line = d.br ? this.brideLine(d.br, d.cm ?? {}, {}, false) : d.cm && !d.cm.o ? barLine(d.cm, null, { who: this.net.roster()[d.cm.h]?.name, under: view['c:' + d.cm.h]?.un }) : d.st === 'start' ? 'Meet the vendor outside' : (d.sf ? 'Leave ' + ROOMS[d.rm]?.name + ' • ' : '') + (STAGES[d.st]?.objective ?? '').split(':')[0]; // (not which button)
     this.hud.setObjective(
       empty || ['leave', 'demo'].includes(d.st) ? '' : SECTION_NAMES[d.sec] ?? '',
       empty ? '' : line,
       d.st === 'leave' ? onTrain(d) : d.st === 'block' && d.run && !d.sf && !d.op ? 'Nobody pushing' : '',
     );
     if (d.boss) this.hud.setObjectiveBar(d.boss[0] / d.boss[1], 'Shub-Dogoth', true, (d.boss[11] ?? 0) / d.boss[1]);
+    else if (d.cm?.h && !d.br) this.hud.setObjectiveBar(d.cm.f / (d.cm.fl || CHEM.fuse), `${Math.ceil(d.cm.f)}`, d.cm.f < 3); // (how long they've got it for)
     else if (d.cart && !empty) this.hud.setObjectiveBar(d.cart[4] / 1000, 'Cake ' + tier + '/7');
     else this.hud.setObjectiveBar(null);
     this.hud.setFade(d.fd > 0 ? clamp01(Math.min((2.5 - d.fd) / 0.7, d.fd / 0.7)) : this.dark(d));

@@ -34,7 +34,7 @@ Read, in this order:
 | Branches | `main` (and `master`, the default, level with it) is the shared one. `claude/random-city` is one agent's; take your own |
 | Live | https://jrolatunji.github.io/net-fps/ , served from `gh-pages` (which also keeps `party/`) |
 | Publish | `scripts/release/ship.sh "what changed"`: builds, checks in a browser, pushes your branch, `main` and `master`, publishes, waits till it's live. `DRY=1` publishes nothing |
-| Checks | `scripts/test-*.mjs` (each says what it covers at the top; run them side by side). `scripts/release/smoke.cjs`: a TV and a guest. `scripts/release/ending.cjs`: a TV, a laptop and a phone through the end of Level 1, with screenshots |
+| Checks | `scripts/test-*.mjs` (each says what it covers at the top; run them side by side). `scripts/release/smoke.cjs`: a TV and a guest. `scripts/release/bar.cjs`: the same, in level 2's bar. `scripts/release/ending.cjs`: a TV, a laptop and a phone through the end of Level 1, with screenshots |
 
 `npm run build` before any browser check; serve `dist/`. Playwright and Chromium are
 installed in the cloud container. `?map=7&cp=9` starts at Shub-Dogoth in city 7.

@@ -3,15 +3,16 @@
 import { CHEM } from './level2.js';
 
 // m: chem.js packChem; c: your own combat (and mu, sd, un: sim.js worldEntities); at: where you are; mine: you've got it; bars: you're stood where you
-// can pour it; who: the name of whoever's got it, and under: they're under the rats
+// can pour it; who: the name of whoever's got it, and under: they're under the rats. No c: it's the TV, for everybody
 export function barLine(m, c, { at, mine, bars, who, under }) {
-  const other = ['bride', 'groom'][1 - (c.sd ?? 0)];
+  const other = ['bride', 'groom'][1 - (c?.sd ?? 0)];
   const shut = Boolean(m.tb);
   if (mine) return c.un ? 'Somebody has to get them off you' : bars ? 'Melt the bars' : shut ? `Throw it over to a ${other}` : `Throw it to a ${other}`;
   if (under) return `Get the rats off ${who}`;
   if (m.a === 0) return `Everybody pull a tap • ${m.sw.reduce((a, b) => a + b, 0)} of ${m.sw.length}`;
   if (m.a === 1) {
     if (!shut) return 'Pick up the concoction';
+    if (!c) return 'Somebody over every table';
     if (c.mu) return 'Keep the rats off everybody else';
     return Math.hypot(at.x - CHEM.stand.x, at.z - CHEM.stand.z) < 3.4 ? 'Pick up the concoction' : 'Get over the tables and catch it';
   }

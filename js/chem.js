@@ -29,7 +29,7 @@ import { pourOne } from './drunk.js';
 import { SWARM, stepSwarm } from './swarm.js';
 import { weigh } from './ratrun.js';
 import { hands, legOf, longest, packTables, setTables, shutFor, shutNow } from './tables.js';
-import { guard, over, patch, relay, settle, starter, stick } from './crew.js';
+import { guard, over, patch, relay, rescue, settle, starter, stick } from './crew.js';
 
 const up = (p) => !p.c.down;
 // Where it's made and what it's for, in this room (c.room: bride.js has its own). goal: where p is taking it; finish: what they can throw it
@@ -476,6 +476,11 @@ export function chemJob(w, p, how = 'together') {
       const pack = patch(w, p);
       if (pack) return pack;
     }
+  }
+  // (they're under a pile of rats: never mind what else you were on your way to do, if there's nobody nearer. They can't throw it to you till they're out)
+  if (with_ && c.act === 'held' && holder.under && holder !== p) {
+    const by = rescue(w, p, holder);
+    if (by) return by;
   }
   if (c.act === 'held' && holder === p && legOf(p.m.z, rows) < rows.length) return { ...over(w, c, p, rows), job: 'carry' };
   if (c.act === 'held' && holder === p) {

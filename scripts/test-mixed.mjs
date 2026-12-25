@@ -8,7 +8,7 @@ import { BotTeam } from '../js/bot.js';
 import { CHEM, CHEM_CP, LAB, UP } from '../js/level2.js';
 import { chemInput, chemJob, switches } from '../js/chem.js';
 import { over } from '../js/crew.js';
-import { RAT } from '../js/horde.js';
+import { HOLDING, RAT, spawnHotdog } from '../js/horde.js';
 import { nextStep } from '../js/nav.js';
 import { ON } from '../js/ratrun.js';
 import { legOf, shutNow } from '../js/tables.js';
@@ -83,8 +83,40 @@ function games(n, real, many, how, limit = 420) {
   console.log(`  ${n} of you, ${real} real (${how}): ${ok.length} of ${many} got through${ok.length ? ` in ${Math.round(ok.reduce((a, o) => a + o.t, 0) / ok.length)} s` : ''}; somebody real had it on ${(all.reduce((a, o) => a + o.had, 0) / many).toFixed(1)} runs of 4`);
   return ok.length;
 }
+// You're under a pile of rats with it in your hands, and the bots are a few metres off, on their way to somewhere else: how long till you're out? (s)
+function buried(seed, poured, gap) {
+  const w = createWorld({ map: LAB, seed, startCp: CHEM_CP });
+  const me = addPlayer(w, 'me0', undefined, 'groom');
+  const bots = new BotTeam({ world: w, observer: false, isHost: true, myId: 'me0', roster: () => ({ me0: { char: 'groom' } }) });
+  for (const c of THEM.slice(0, 3)) bots.add(c);
+  const c = () => w.dir.c;
+  for (let t = 0; t < 0.3; t += T) bots.step(T), tickWorld(w, T);
+  w.dir.practised = true;
+  Object.assign(c(), { poured, act: 'held', by: 'me0', t: 1, fuse: 9 });
+  const put = (p, x, z) => Object.assign(p.m, { x, y: UP, z, vx: 0, vy: 0, vz: 0 });
+  put(me, 6, -198.8);
+  [...w.players.values()].filter((p) => p.bot).forEach((p, k) => put(p, 6 + gap + k * 1.2, -198.8));
+  const h = w.horde;
+  const me_ = [...w.players.keys()].sort().indexOf('me0');
+  for (let k = 0; k < 5; k++) {
+    const i = spawnHotdog(h, RAT, { kind: 'walk', x: 6, y: UP, z: -198.8, spread: 0 }, true, w.rand);
+    Object.entries({ cling: ON + (k % 4) + 4 * me_, state: HOLDING, t: 0.9 }).forEach(([key, v]) => (h[key][i] = v));
+  }
+  for (let t = 0; t < 8; t += T) {
+    Object.assign(c(), { fuse: 9, next: 99, pack: null, nextB: 99 });
+    me.c.hp = me.c.maxHp;
+    bots.step(T);
+    applyInput(w, 'me0', parseInput({ dt: T }));
+    tickWorld(w, T);
+    if (t > 0.2 && !me.under) return t;
+  }
+  return 99;
+}
 if (process.argv[2]) games(Number(process.argv[2]), Number(process.argv[3]) || 1, Number(process.argv[4]) || 4, process.argv[5] || 'starts');
 else {
+  const out = [1, 2, 3].flatMap((poured) => [2.5, 4, 6].flatMap((gap) => [1, 2].map((seed) => buried(seed, poured, gap))));
+  console.log(`  buried, with bots 2.5 to 6 m off: out in ${Math.min(...out).toFixed(1)} to ${Math.max(...out).toFixed(1)} s`);
+  assert(Math.max(...out) < 5, 'they get you out, whatever else they were doing');
   assert(games(4, 1, 3, 'starts') >= 2, 'you and three bots');
   assert(games(4, 1, 3, 'ahead') >= 1, 'and wherever you go');
   assert(games(8, 1, 2, 'starts') >= 2, 'you and seven');

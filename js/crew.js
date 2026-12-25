@@ -109,6 +109,15 @@ export function guard(w, c, p, busy, from, rows) {
   return { at: [who.m.x + Math.cos(a) * 1.3, who.m.y, who.m.z + Math.sin(a) * 1.3], job: 'fight', guard: who.id };
 }
 
+// The two nearest get them out
+export function rescue(w, p, who) {
+  const near = [...w.players.values()].filter((o) => o.bot && o !== who && up(o)).sort((a, b) => gap(a.m, who.m) - gap(b.m, who.m));
+  const k = near.indexOf(p);
+  if (k < 0 || k > 1) return null;
+  const a = Math.atan2(p.m.z - who.m.z, p.m.x - who.m.x) + (k ? 0.5 : 0); // (from whichever side they're coming)
+  return { at: [who.m.x + Math.cos(a) * 1.1, who.m.y, who.m.z + Math.sin(a) * 1.1], job: 'fight', guard: who.id };
+}
+
 // Stay with them. (Its own way of fighting is to back off from two or more: no good to whoever it's meant to be looking after)
 export function stick(p, job, out) {
   const [dx, dz] = [job.at[0] - p.m.x, job.at[2] - p.m.z];
@@ -132,7 +141,8 @@ export function foes(w, p, job, packed) {
       const cling = Math.floor(packed[n + 6] / CLUNG);
       if (packed[n + 1] === DRUNK || (cling && cling < ON)) continue;
       const at = { x: packed[n + 2] / 100, z: packed[n + 3] / 100 };
-      if (test(at, gap(at, p.m), cling, packed[n + 1])) for (let k = 0; k < PACKED; k++) out.push(packed[n + k]);
+      // (without who it's hanging on to: bot.js would take the number for a yellow one's, and never touch it)
+      if (test(at, gap(at, p.m), cling, packed[n + 1])) for (let k = 0; k < PACKED; k++) out.push(k === 6 ? packed[n + k] % CLUNG : packed[n + k]);
     }
     return out;
   };
