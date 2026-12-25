@@ -18,7 +18,7 @@ FILES = {'maid': 'MaidOfHonour', 'flower': 'FlowerGirl', 'ex': 'ExGirlfriend'}
 # chest (width), bust (depth), waist, hips, limbs: against the shape in figures.py
 KIT = {
     'maid': dict(heel=5.0, hem=48, wide=23.5, size=0.985, chest=1.02, bust=1.17, waist=0.92, hips=1.09, limbs=1.0),
-    'flower': dict(heel=3.6, hem=46, wide=23, size=0.97, chest=0.97, bust=1.08, waist=0.90, hips=1.03, limbs=0.96),
+    'flower': dict(heel=5.6, hem=40, wide=24.5, size=1.0, chest=1.0, bust=1.08, waist=0.90, hips=1.04, limbs=0.97),
     'ex': dict(heel=6.0, hem=54, wide=22.5, size=1.0, chest=1.05, bust=1.24, waist=0.95, hips=1.14, limbs=1.04),
 }
 TAU = math.tau

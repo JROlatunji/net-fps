@@ -12,8 +12,8 @@ LOOKS = {
     'maid': dict(skin=(240, 188, 154), shade=(196, 118, 92), light=(255, 224, 196), blush=(230, 122, 108), lip=(198, 92, 92), brow=(122, 82, 48), iris=(82, 122, 146),
                  hair=[(96, 66, 34), (150, 110, 60), (198, 158, 96), (236, 206, 142)], cloth=(226, 158, 160), dark=(172, 98, 106), pale=(246, 198, 196), line=(120, 58, 66), sash=(236, 172, 174),
                  shoe=(226, 214, 200)),
-    'flower': dict(skin=(246, 200, 172), shade=(202, 128, 102), light=(255, 232, 210), blush=(234, 136, 118), lip=(214, 98, 98), brow=(140, 70, 34), iris=(86, 136, 122),
-                   hair=[(92, 34, 14), (150, 62, 24), (200, 98, 42), (238, 150, 80)], cloth=(238, 226, 200), dark=(186, 168, 136), pale=(253, 246, 228), line=(112, 96, 70), sash=(244, 234, 210),
+    'flower': dict(skin=(246, 200, 172), shade=(202, 128, 102), light=(255, 232, 210), blush=(234, 136, 118), lip=(188, 62, 74), brow=(112, 52, 26), iris=(86, 136, 122),
+                   hair=[(92, 34, 14), (150, 62, 24), (200, 98, 42), (238, 150, 80)], cloth=(238, 226, 200), dark=(186, 168, 136), pale=(253, 246, 228), line=(92, 92, 62), sash=(148, 164, 122),
                    shoe=(224, 210, 184)),
     'ex': dict(skin=(232, 178, 146), shade=(182, 106, 84), light=(252, 214, 186), blush=(214, 104, 92), lip=(176, 34, 52), brow=(52, 28, 24), iris=(128, 92, 48),
                hair=[(28, 14, 14), (62, 34, 30), (92, 52, 42), (138, 84, 64)], cloth=(158, 36, 56), dark=(98, 16, 34), pale=(196, 70, 84), line=(48, 10, 22), sash=(92, 20, 38), shoe=(46, 22, 32)),
@@ -107,7 +107,10 @@ def face(who, L, atlas):
         f.oval(s * 166, 590, 118, 52, S, 0.42, 1.2)                  # sockets
         f.oval(s * 176, 548, 84, 16, lit, 0.35, 0.8)                 # the bone under her brow
         f.oval(s * 172, 716, 84, 34, lit, 0.5, 1.4)                  # tops of her cheeks
-        f.oval(s * 222, 782, 84, 52, L['blush'], 0.42, 1.8)
+        f.oval(s * 222, 782, 84, 52, L['blush'], 0.42 if who != 'flower' else 0.24, 1.8)
+        if who == 'flower':  # nineteen: her cheekbones are there, and no roundness left under them
+            f.area([(s * 318, 752), (s * 236, 806), (s * 158, 884), (s * 206, 916), (s * 318, 884)], S, 0.46, 1.1)
+            f.oval(s * 206, 734, 74, 22, lit, 0.55, 0.9)
         f.line([(s * 58, 560), (s * 44, 640), (s * 50, 740), (s * 66, 800)], 1.8, S, 0.34 if s < 0 else 0.5, 0.9)
     f.line([(0, 590), (0, 700), (0, 792)], 1.7, lit, 0.65, 0.6)
     # the end of her nose
@@ -126,11 +129,13 @@ def face(who, L, atlas):
                 f.taper([(s * x, 650), (s * (x + 6), 710), (s * (x - 2), y)], [1.2, 0.9, 0.4], (44, 22, 34), 0.8, 0.2)
 
     # eyes
-    wide = 1.0 if who == 'maid' else 1.05
+    wide = 1.0 if who != 'ex' else 1.05
+    lid = 0.84 if who == 'flower' else 1  # (how open they are)
     for s in (-1, 1):
         X = lambda x: s * (166 + (x - 166) * wide)
-        top = [(X(78), 642), (X(112), 606), (X(166), 586), (X(222), 596), (X(264), 624)]
-        low = [(X(264), 624), (X(226), 654), (X(166), 670), (X(112), 660), (X(78), 642)]
+        Y = lambda y: 632 + (y - 632) * lid
+        top = [(X(78), 642), (X(112), Y(606)), (X(166), Y(586)), (X(222), Y(594)), (X(266), 620)]
+        low = [(X(266), 620), (X(226), Y(652)), (X(166), Y(670)), (X(112), Y(660)), (X(78), 642)]
         almond = curve(top) + curve(low)
         ins = f.mask(almond, 0.12)
         f.area(almond, (240, 230, 222), 1, 0.12)
@@ -140,7 +145,7 @@ def face(who, L, atlas):
         f.oval(X(168), 626, 16, 18, (22, 18, 22), 1, 0.05, ins)
         f.line([(X(80), 634), (X(166), 592), (X(260), 616)], 1.2, (90, 60, 58), 0.45, 0.4, ins)          # the lid's shade on it
         f.oval(X(168) + 14, 612, 11, 10, (255, 255, 255), 1, 0.05)
-        f.taper([(X(74), 644), (X(112), 604), (X(166), 583), (X(224), 593), (X(262), 616), (X(278), 604)], [0.3, 0.85, 1.1, 1.25, 1.0, 0.2], (52, 32, 30), 0.95, 0.06)
+        f.taper([(X(74), 644), (X(112), Y(604)), (X(166), Y(583)), (X(224), Y(592)), (X(262), 616), (X(278), 604)], [0.3, 0.85, 1.1, 1.25, 1.0, 0.2], (52, 32, 30), 0.95, 0.06)
         f.line([(X(100), 588), (X(166), 560), (X(236), 574), (X(272), 598)], 0.55, mix(S, dk, 0.4), 0.6, 0.2)
         f.taper([(X(264), 628), (X(224), 658), (X(166), 674), (X(112), 664)], [0.7, 0.5, 0.4, 0.2], dk, 0.55, 0.12)
         # brows: thick by her nose, thin at the tail
@@ -173,9 +178,9 @@ def face(who, L, atlas):
         for s in (-1, 1):
             f.oval(s * 140, 926, 14, 14, S, 0.5, 0.5)
         rnd = random.Random(3)
-        for _ in range(22):
+        for _ in range(11):
             x = rnd.choice((-1, 1)) * rnd.uniform(28, 262)
-            f.oval(x, 742 + rnd.uniform(-44, 58) - abs(x) * 0.05, 8, 7, (184, 106, 70), 0.75, 0.1)
+            f.oval(x, 736 + rnd.uniform(-30, 34) - abs(x) * 0.05, 8, 7, (196, 120, 84), 0.5, 0.2)
     f.oval(0, 1032, 70, 13, S, 0.45, 0.8)
     # her hair, and what it throws on her forehead
     edge = curve([(-330, 600), (-306, 480), (-250, 370), (-150, 288), (0, 262), (150, 288), (250, 370), (306, 480), (330, 600)])
@@ -219,10 +224,10 @@ def hair(who, L, atlas):
     p.line([(0, 0), (0, 130), (0, 250)], 0.8, H[0], 0.8, 0.2)
     if who == 'flower':
         for x, y in ((-440, 300), (-330, 190), (-110, 92), (110, 92), (330, 190), (440, 300)):
-            p.oval(x, y, 60, 26, LEAF, 1, 0.1)
+            p.oval(x, y, 66, 20, LEAF, 1, 0.1)
             p.oval(x + 10, y - 8, 34, 9, mix(LEAF, (255, 255, 220), 0.35), 0.8, 0.15)
         for (x, y), c in zip(((-400, 246), (-220, 130), (0, 78), (220, 130), (400, 246)), BLOOMS):
-            bloom(p, x, y, 74, c)
+            bloom(p, x, y, 54, c)
     p.done(atlas)
     # from the side, round to the back: smooth over her crown, then waves
     p = Part('side', SIDE_BOX, H[1])
@@ -253,7 +258,7 @@ def hair(who, L, atlas):
         for k in range(8):
             p.oval(1662 - k * 21, 366 + k * 4.6, 12, 5, LEAF, 1, 0.1)
         for k in range(6):
-            bloom(p, 1654 - k * 28, 368 + k * 6.2, 12.5, BLOOMS[(k + 1) % 5])
+            bloom(p, 1654 - k * 28, 368 + k * 6.2, 9, BLOOMS[(k + 1) % 5])
     p.done(atlas)
     p = Part('hair', (0, 0, 20, 10), H[1])
     strokes(p, rnd, 46, lambda r: [(lambda x: [(x, 0), (x + 0.2, 4), (x, 10)])(r.uniform(0, 20))][0], [H[2], H[1], H[3], H[0]], (0.4, 1.0))
@@ -270,7 +275,7 @@ def bow(p, L, x, y):
         loop = curve([(x, y), (x + s * 0.20, y - 16), (x + s * 0.36, y + 22), (x + s * 0.30, y + 66), (x + s * 0.14, y + 40), (x, y + 8)])
         p.area(loop, L['line'], 1, 0.15)
         cx, cy = x + s * 0.2, y + 24
-        p.area([(cx + (a - cx) * 0.82, cy + (b - cy) * 0.80) for a, b in loop], L['pale'], 1, 0.12)
+        p.area([(cx + (a - cx) * 0.82, cy + (b - cy) * 0.80) for a, b in loop], mix(L['sash'], (255, 250, 236), 0.25), 1, 0.12)
         p.line([(x + s * 0.05, y + 6), (x + s * 0.18, y + 16), (x + s * 0.28, y + 40)], 0.9, L['dark'], 0.75, 0.3)
     p.oval(x, y + 4, 0.075, 17, L['line'], 1, 0.1)
     p.oval(x, y + 4, 0.052, 13, L['sash'], 1, 0.1)
@@ -339,6 +344,10 @@ def dress(who, L, atlas):
                 p.line([(s * 0.08, 512), (s * 0.30, 504), (s * 0.62, 498)], 0.9, S, 0.32, 0.5, ins)
                 p.line([(s * 0.10, 505), (s * 0.32, 496), (s * 0.60, 490)], 0.9, L['light'], 0.3, 0.6, ins)
             p.oval(0, 545, 0.40, 26, L['light'], 0.4, 1.6, ins)
+            if who != 'flower':  # the ordinary light and shade of a V-neck, no lower cut for it
+                for q in (-1, 1):
+                    p.oval(q * 0.21, 562, 0.15, 17, L['light'], 0.45, 0.7, ins)
+                p.taper([(0, 548), (0, 570), (0, 592)], [0.3, 0.8, 1.1], mix(S, (110, 54, 46), 0.3), 0.62, 0.3, ins)
         else:
             p.line([(0, 480), (0, 588)], 0.9, S, 0.35, 0.7, ins)
         if who != 'flower':
@@ -349,26 +358,16 @@ def dress(who, L, atlas):
                 for k, (x, y) in enumerate(neck):  # lace, along the front of it
                     if abs(x) < 0.62 and y > 540 and k % 3 == 0:
                         p.oval(x, y - 3, 0.035, 7, (250, 234, 220), 1, 0.1)
-        elif not back:
-            low = [(x * 1.10, y + 34) for x, y in neck if y > 528]
-            top = [(x, y) for x, y in neck if y > 528]
-            p.area([(x * 1.03, y + 5) for x, y in low[::-1]] + top, ln, 0.7, 0.2)
-            p.area(low[::-1] + top, pl, 1, 0.12)
-            for k in range(len(top)):
-                if k % 4 == 0:
-                    p.line([top[k], low[k]], 0.55, dk, 0.85, 0.2)
-            p.line(neck, 0.6, ln, 0.7, 0.15)
-            for s in (-1, 1):
-                p.area([(s * 0.70, 440), (s * 0.66, 556), (s, 540), (s, 440)], pl, 0.8, 0.3)
-                for k in range(4):
-                    p.line([(s * 0.72, 470 + 22 * k), (s, 462 + 24 * k)], 0.55, dk, 0.7, 0.25)
+        elif not back:  # a plain bound edge, and a dart either side
+            p.line(neck, 1.5, L['sash'], 1, 0.1)
+            p.line([(x, y + 5) for x, y in neck], 0.5, ln, 0.6, 0.15)
         else:
             p.line(neck, 0.6, ln, 0.7, 0.15)
         if back:
             p.line([(0, 590), (0, 690)], 0.45, dk, 0.9, 0.12)
         # the sash
         p.area([(-1, 690), (1, 690), (1, 718), (-1, 718)], L['sash'], 1, 0.1)
-        p.area([(-1, 696), (1, 698), (1, 705), (-1, 703)], pl, 0.9, 0.3)
+        p.area([(-1, 696), (1, 698), (1, 705), (-1, 703)], mix(L['sash'], (255, 250, 236), 0.35), 0.9, 0.3)
         for y in (690, 718):
             p.line([(-1, y), (1, y)], 0.6, ln, 0.75, 0.15)
         for s in (-1, 1):
