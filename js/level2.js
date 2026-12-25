@@ -287,7 +287,7 @@ export const BRIDE = {
   wave: [{ most: (n) => 1 + 0.5 * n, of: [10, 0, 0, 0, 0] }, { most: (n) => 4 + 2.4 * n, of: [6.5, 3, 0, 0, 0.5] }, { most: (n) => 6 + 3 * n, of: [4.5, 3, 2, 0, 0.8] }, { most: (n) => 7 + 3 * n, of: [2.5, 3, 3, 0, 1.3] }],
   slots: [1, 2, 3, 3], every: [2.2, 1.55, 1.4, 1.3], // how many of them may have a go at one of you at once, and s between one's goes: there's a lot else to look out for
   rise: [10, 6.4, 3.8, 3.2], // s between one pew getting up and the next, for one of you
-  bad: 24, take: 2.2, hint: 20, aidEvery: 25, tug: 3.2, tugs: 4.4, // dmg of a wrong one; s one of you would take to pull it out, and how near
+  bad: 24, take: 2.2, hint: 20, aidEvery: 25, // dmg of a wrong one; and how near you've to be to pick the magnet up
   loot: [GLASS + 3.4, -274.9], // where the magnet ends up
   apse: 4.2, // m either side of the middle: the hole she leaves
 };

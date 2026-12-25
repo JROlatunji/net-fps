@@ -28,15 +28,15 @@ What he's asked for or agreed to is stated plainly. **Everything marked 🔸 is 
 
 ## The story
 
-**Why you're there.** A monster burped the wedding cake into orbit at the end of level 1. Grace sends everyone to the **Paihau-Robinson Research Institute**, where Jamal used to work, for the space magnet he built and its power supply. With those, they can get the cake back.
+**Why you're there.** A monster burped the wedding cake into orbit at the end of level 1. Grace sends everyone to the **Paihau-Robinson Research Institute**, where Jamal used to work, for the space magnet he built. With that, they can get the cake back.
 
 **What's happened.** The place has been wrecked from the inside, and it's full of monsters.
 
 **Who did it.** Dr Quench worked with Jamal. Nobody ever invites him to anything, and Jamal didn't either. So he's having his own wedding, and he's used his science to turn everyone at the institute into guests who can't say no. The interns were Jamal's. He had no bride, so he made one of those.
 
-**What he used.** The magnet is her wedding ring. The power supply is her heart.
+**What he used.** The magnet is her wedding ring. (Its power supply used to be her heart, and you pulled it out of her. The Groom took it out, Dec 25: the magnet's all you're after. The 10 kA ones along the walls, that she throws, stay.)
 
-**How it ends.** You take both. The bride falls on him, and you leave him under her, watching the rocket go.
+**How it ends.** You take it. The bride brings him back up and falls on him, and you leave him under her, watching the rocket go.
 
 **The rocket** belongs to the institute and has nothing to do with his wedding.
 
@@ -105,12 +105,12 @@ Check a new line against this before it goes in.
 | **He's getting married today** | So he never says he's got nobody |
 | **His bride** | He doesn't say what she is till you see her. **He built her**, so nobody introduced them, nobody else knows her, and she's got no friends of her own. Before the reactor hall it only slips out sideways: “She hasn’t got any friends yet” |
 | **Grace** | Has never heard of him. She works out what he's done to the interns when they come for you. She wants him stopped, and the magnet |
-| **The rocket** | It's ready to go. It only needs its cargo: you, the magnet, and **the magnet's power supply**. The power supply is never for the rocket (the Groom, Dec 25) |
+| **The rocket** | It's ready to go. It only needs its cargo: you and the magnet. Nobody mentions a power supply for it |
 | **Jamal** | Knows who he is, and that he didn't invite him |
 
 ## Everyone else
 
-> **Grace, as you arrive:** “We need a space magnet to rescue our cake in orbit. Pick one up from your old workplace, then get to the rocket!” (In the game. She hasn't mentioned the power supply yet: that has to come up before the bride.)
+> **Grace, as you arrive:** “We need a space magnet to rescue our cake in orbit. Pick one up from your old workplace, then get to the rocket!” (In the game.)
 
 > **As you arrive,** in between Dr Quench's lines, so everyone knows who he is before he lets you in:
 >
@@ -134,13 +134,12 @@ Check a new line against this before it goes in.
 > |---|---|
 > | **1. Quarantine** (in the game) | **Grace:** “No magnet in here. Jamal, where did you keep it?” · **Jamal:** “In the high current lab, right at the back.” · **Grace:** “Of course it is. Keep going, then!” |
 > | **1b. The stores** (in the game) | **Grace:** “All those shelves, and no magnet?!” · **Jamal:** “I said it was at the back.” · **Grace:** “How far back does this place go?!” |
-> | **2. The chemistry lab** (in the game) | **Grace:** “It’s not in here either! When we find it, it’s going straight on that rocket!” · **Jamal:** “It won’t work without its power supply.” Then, as the first of you goes through the door: **Grace:** “How much further?” · **Jamal:** “That’s the high current lab, through there.” And the doors open, and it’s a chapel now (the Groom, Dec 25) |
+> | **2. The chemistry lab** (in the game) | **Grace:** “It’s not in here either! When we find it, it’s going straight on that rocket!” · **Jamal:** “It’s at the back.” Then, as the first of you goes through the door: **Grace:** “How much further?” · **Jamal:** “That’s the high current lab, through there.” And the doors open, and it’s a chapel now (the Groom, Dec 25) |
 > | **3. The operating theatre** | **Grace:** “Still no magnet. It’s got to be in the next one. Come on, nearly there!” |
 > | **4. The high current lab** | **Jamal:** “It’s gone. It was right here.” · **Grace:** “Then he’s got it. Keep going, and find him!” |
 
 > **Grace, when she sees the bride:** “Is that our magnet on her finger?”
 
-> **Grace, once you've got the ring:** “That magnet’s no good without its power supply! It’s in her chest!” 🔸 (Nobody had mentioned the power supply before you had to take it.)
 
 > **Grace, after lift-off:** “We should have invited him.”
 
@@ -481,9 +480,16 @@ What gets said, the first time each comes up:
 >
 > **One that comes back.** **Grace:** “She’s not letting go of that one! It’ll come straight back, so don’t stand in between!”
 
-### Her chest
+### Her end, and Dr Quench's
 
-All the cables gone and she drops to her knees with her chest open. That's **the magnet's** power supply in there. Everybody grabs hold and pulls: more of you, faster. Out it comes, the magnet dies, and she turns round, goes back up to the altar, and falls through the wall behind it. The rocket's outside.
+(The Groom, Dec 25: no more power supply in her chest. You just pick up the magnet.) The last cable's off, so there's nothing keeping the magnet going. A scene, about 20 seconds (`END` in `js/bridecut.js`, `js/herend.js`):
+
+1. **It quenches.** Its lines come and go, she looks at her hand, and you're told to get back **before it blows** (his): **Grace:** “What’s happening to the magnet?!” · **Jamal:** “It’s quenching. Everybody get back!” All the helium in it boils off in a cloud, and it comes off her finger and rolls away. **Grace:** “Is THAT where he gets his name?!”
+2. **She brings Dr Quench back up.** She only gets as far as the altar. He's not hurt, he's no idea, and it's all gone wonderfully: “You’re all still here! Nobody ever stays for the speeches!”
+3. **She goes down on top of him,** and through the wall. “Darling? You’re leaning.”
+4. **He's under her from then on,** head and arms sticking out at the side you go past: “You go on ahead! I’ll stop here. She’s never hugged me before.” It's from under there he rings you on the way up.
+
+You take the magnet from where it rolled to. How it goes and the words are Claude's, NOT approved.
 
 ### What went before it
 
@@ -491,7 +497,7 @@ Her ring used to drag guests into her mouth, you remembered which, and then the 
 
 ## 6. The rocket
 
-It's ready to go. All it wants is its cargo: you, the magnet and the magnet's power supply.
+It's ready to go. All it wants is its cargo: you and the magnet.
 
 - **Out through the hole she made,** over the rocks, and into the cargo bay.
 - It goes when you're all aboard, or 25 seconds after the first of you: anybody left gets pulled in.
@@ -510,7 +516,7 @@ It's ready to go. All it wants is its cargo: you, the magnet and the magnet's po
 | **The Control Group** | Fifty lab rats fused into one running ball. Leaps on you | Wiener Dog |
 | **Peer Review** | Tall, still, covered in eyes. Takes anyone who's alone | Burnt Frank, but it's light that stops it, not looking at it |
 | **The Second Opinion** | A robot surgeon, all saws and needles, with a calm bedside voice | New |
-| **The bride** | 🔸 7 m tall. Four arms, a dress made of lab coats, the magnet on her finger and the power supply in her chest | New. Shub-Dogoth's fight is the nearest thing |
+| **The bride** | 🔸 7 m tall. Four arms, a dress made of lab coats, the magnet on her finger | New. Shub-Dogoth's fight is the nearest thing |
 
 🔸 Start each one on the numbers of the hotdog it's built from (`KINDS` in `js/horde.js`), then change them after bots have played it.
 
@@ -519,7 +525,7 @@ It's ready to go. All it wants is its cargo: you, the magnet and the magnet's po
 - **Dr Quench is on screens all over the place, crying** (Jamal, Dec 24): the front of the lab, the airlocks and the wards (not the train or the walkway). The pictures are cut from his two emotion sheets (`images/quench`), and what he's feeling follows what's happening: despair when nothing is, a face for each thing he says, panic when a big one bursts, fury at the last of them, laughing when one of you goes down.
 - **A serious laboratory, wrecked.** Burst tanks, bent cages, live cables, claw marks.
 - **Sad decorations** that one man put up by himself: crooked paper bells, dead flowers in beakers, white ribbon on the operating tables.
-- **Colours mean something:** violet is the magnet, amber is the power supply, acid green is the concoction, blue-white is two people together.
+- **Colours mean something:** violet is the magnet, acid green is the concoction, blue-white is two people together.
 - **The magnet** has a Māori kōwhaiwhai design engraved round it.
 - **Keep it made up:** the institute's name on the building, but not its logo, and nobody real in it.
 

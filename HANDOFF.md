@@ -55,7 +55,7 @@ Quarantine** (both his call, Dec 23), at `?level=2`, or by finishing Level 1. `&
 **The whole bride phase is built, church to space (`js/bride.js` the rules, `js/bridecut.js` the timing and camera of the scenes, `js/church.js`, `js/belly.js` and `js/rocket.js` what you see, `scripts/test-bride.mjs`, `&cp=20`), straight after the bar, and its fight was replaced on Dec 25 (“Swallowed”: docs/level-2.md 5), which nobody real has played yet.** Level 2 now finishes with the scorecard.
 
 In short: his old lab has been wrecked by the monsters of Dr Quench, who wasn't invited to the wedding and is holding his
-own. Four rooms, one raid-style trick each, then the bride: the space magnet is her ring and its power supply is her heart.
+own. Four rooms, one raid-style trick each, then the bride: the space magnet is her ring.
 Take both and launch. **Space is Level 3, and he's said to ignore it for now.**
 
 **Built already** (the end of Level 1, live): Shub-Dogoth's last burp sends the wedding cake into orbit; Grace sends

@@ -742,7 +742,7 @@
   ""
  ],
  "mag10": [
-  "It won’t work without its power supply.",
+  "It’s at the back.",
   "am_michael",
   1.0,
   ""
@@ -1121,12 +1121,6 @@
   0.98,
   "asetrate=24000*0.93,aresample=24000,"
  ],
- "chest1": [
-  "Her chest’s come open! That’s the magnet’s power supply in there! Everybody grab hold, and pull!",
-  "af_heart",
-  1.12,
-  ""
- ],
  "gone1": [
   "What’s happening to the magnet?!",
   "af_heart",
@@ -1134,7 +1128,7 @@
   ""
  ],
  "gone2": [
-  "It’s quenching.",
+  "It’s quenching. Everybody get back!",
   "am_michael",
   1.0,
   ""
@@ -1146,6 +1140,24 @@
   "",
   "said right"
  ],
+ "hug1": [
+  "You’re all still here! Nobody ever stays for the speeches!",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "hug2": [
+  "Darling? You’re leaning.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "hug3": [
+  "You go on ahead! I’ll stop here. She’s never hugged me before.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
  "loot1": [
   "Get the magnet, honey! It’s come off her finger!",
   "af_heart",
@@ -1153,7 +1165,7 @@
   ""
  ],
  "go1": [
-  "That’s everything! The rocket’s right outside, so get yourselves on it!",
+  "That’s the one! The rocket’s right outside, so get yourselves on it!",
   "af_heart",
   1.12,
   ""

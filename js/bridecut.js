@@ -36,7 +36,11 @@ export function herIn(T) {
 export const passes = (z) => SHOW.run + (SHOW.grab - SHOW.run) * clamp((z + 1.4 - DOOR) / (STOP - DOOR)) ** (1 / 1.15);
 
 // Her end: it's out (0); the ring dies; she turns round, and back up to the altar; and through the wall
-export const END = { field: 1.3, turn: 3, walk: 3.6, there: 6.4, fall: 6.4, wall: 8, end: 11 };
+// Her end (herend.js): the magnet plays up, and there's time to be told to get back (the Groom, Dec 25); it quenches, comes off her finger and lands; she turns, and gets to the altar; out Dr Quench comes, and lands, and he's up; he looks round at
+// her; and down she goes, on to him, and through the wall
+export const END = { field: 3.3, ring: 4.6, down: 5.4, turn: 6.8, walk: 7.2, there: 9.4, out: 10.5, him: 11.3, up: 12.4, look: 15.2, fall: 15.5, crush: 16.7, wall: 16.75, end: 19.9 };
+// [when, which line]
+export const END_SAYS = [[0.3, 'gone1'], [1.9, 'gone2'], [5.8, 'gone3'], [11.8, 'hug1'], [15.1, 'hug2']];
 // The launch: the bay shuts, they light it, up, through the cloud, and out
 export const LAUNCH = { shut: 0.6, light: 2.6, up: 4.2, cloud: 9.6, space: 11.2, cake: 15.5, end: 22 };
 export const LAUNCH_SAYS = [[3, 'fly1'], [11.8, 'fly2'], [16.4, 'fly3']];
@@ -103,12 +107,23 @@ export const SHOTS = {
     [SHOW.end, [GLASS + 0.5, UP + 1.7, A(12.4)], [GLASS - 0.3, UP + 4.3, A(3)], 60],
   ],
   fall: (b) => [
-    [0, [b[0] - 1.6, UP + 1.8, b[1] + 6.4], [b[0], UP + 2.7, b[1]], 50, true],
-    [END.field + 1, [b[0] - 1, UP + 2, b[1] + 5], [b[0], UP + 3, b[1]], 44],
-    [END.turn, [b[0] - 3, UP + 1.6, b[1] + 8], [b[0], UP + 4, b[1]], 54],
-    [END.there, [GLASS - 4.6, UP + 1.8, A(9)], [GLASS, UP + 4, A(1)], 58],
-    [END.wall, [GLASS - 4.8, UP + 1.8, A(10)], [GLASS, UP + 3, A(-2)], 62],
-    [END.end, [GLASS - 0.4, UP + 2.4, A(9)], [GLASS, UP + 9, PAD.z], 60],
+    [0, [b[0] - 3.4, UP + 2.2, b[1] + 8], [b[0] - 0.4, UP + 5.4, b[1]], 60, true],
+    [END.field - 0.1, [b[0] - 3, UP + 2, b[1] + 7.4], [b[0] - 1, UP + 6.4, b[1]], 54],
+    [END.ring - 0.1, [b[0] - 3.4, UP + 2, b[1] + 8.4], [b[0] - 0.8, UP + 5.8, b[1]], 60],
+    [END.down - 0.15, [GLASS + 5.4, UP + 1.2, K.loot[1] + 6.2], [GLASS + 1.6, UP + 1.6, K.loot[1] + 2], 56, true],
+    [END.down + 1, [GLASS + 5, UP + 1.1, K.loot[1] + 4.6], [K.loot[0] - 0.3, UP + 0.9, K.loot[1]], 46],
+    [END.turn + 0.3, [GLASS + 5, UP + 1.2, K.loot[1] + 4.6], [K.loot[0] - 0.8, UP + 1.3, K.loot[1]], 50],
+    // from the side of her: what comes up, and where it goes
+    [END.walk + 0.7, [GLASS + 5, UP + 1.7, A(3.2)], [GLASS - 1.6, UP + 3.6, A(4.6)], 66, true],
+    [END.out - 0.1, [GLASS + 4, UP + 1.7, A(1.6)], [GLASS - 2.8, UP + 3.9, A(1)], 62],
+    [END.him, [GLASS + 2.2, UP + 1.5, A(1.4)], [GLASS - 2.6, UP + 1.3, A(-0.7)], 54],
+    [END.up, [GLASS + 0.8, UP + 1.5, A(0.9)], [GLASS - 2.7, UP + 1.3, A(-0.7)], 46],
+    [END.look - 0.4, [GLASS + 1, UP + 1.5, A(0.8)], [GLASS - 2.7, UP + 1.5, A(-0.6)], 46],
+    [END.look + 0.4, [GLASS + 3.6, UP + 1.5, A(1.4)], [GLASS - 2.7, UP + 2.6, A(0.2)], 62],
+    // down she goes; and there's what's behind the wall
+    [END.crush + 0.1, [GLASS + 2.8, UP + 1.5, A(1.7)], [GLASS - 2.2, UP + 1.1, A(-0.6)], 60],
+    [END.wall + 1.1, [GLASS + 2.4, UP + 1.6, A(3.4)], [GLASS - 1, UP + 1.6, A(-3)], 66],
+    [END.end, [GLASS + 0.6, UP + 2.4, A(8.4)], [GLASS, UP + 8, PAD.z], 60],
   ],
   launch: [
     [0, [GLASS + 0.4, UP + 1.7, PAD.bay.z1 + 7], [GLASS, UP + 1.6, PAD.z], 56, true],

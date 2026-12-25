@@ -3407,7 +3407,7 @@ export class Game {
         }
         case 'wedding': {
           const near = this.camera.position.distanceTo(_v.set(e.x, e.y, e.z));
-          const jolt = { roar: 0.7, smash: 0.55, gulp: 0.25, cords: 0.8, wall: 1, quench: 0.35, steps: 0.3, light: 0.5, liftoff: 0.8, ray: 1 }[e.what];
+          const jolt = { roar: 0.7, smash: 0.55, gulp: 0.25, cords: 0.8, wall: 1, quench: 0.35, ringoff: 0.4, cough: 0.4, steps: 0.3, light: 0.5, liftoff: 0.8, ray: 1 }[e.what];
           if (jolt) this.shake = Math.max(this.shake, jolt * Math.max(0.25, 1 - near / 60));
           if (e.what === 'cords') this.screenFlash(0.5, 1, 0.8, 0.4, 0.4);
           if (e.what === 'blow') this.shake = Math.max(this.shake, 0.7);
@@ -3820,7 +3820,6 @@ export class Game {
     this.giftHud(c, d);
     if (d.boss) this.hud.setObjectiveBar(d.boss[0] / d.boss[1], d.boss[2] ? 'Shub-Dogoth' : 'The Dog Father · Cake ' + tier + '/7', true, (d.boss[11] ?? 0) / d.boss[1]);
     else if (d.br?.k !== undefined) this.hud.setObjectiveBar(d.br.k, '', d.br.k > 0.7);
-    else if (d.br && BRIDE_ACTS[d.br.a] === 'open') this.hud.setObjectiveBar(d.br.p, '');
     else if (d.cm?.a === 0 && d.cm.b > 0 && !d.cm.o) this.hud.setObjectiveBar(d.cm.b, '');
     else if (d.cm?.h || (d.cm?.a === 4 && !d.br)) this.hud.setObjectiveBar(d.cm.f / (d.cm.fl || CHEM.fuse), `${Math.ceil(d.cm.f)}`, d.cm.f < 3);
     else if (d.cart)
@@ -3899,7 +3898,6 @@ export class Game {
       if (mineNow) return full ? 'Throw it at a cable in her back' : 'Throw it to somebody who hasn’t had it';
       return full ? `Melt a cable in her back • ${m.p} of ${m.n}` : `Charge the punch • ${br.hd} of ${br.hn}`;
     }
-    if (act === 'open') return 'Pull out her power supply';
     if (act === 'loot') return 'Take the magnet';
     if (act === 'go') return br.in ? `Get on the rocket • ${br.in} of ${br.of}` : 'Get on the rocket';
     return '';
@@ -3918,7 +3916,6 @@ export class Game {
     if (m.a === 0 && switchBy(p, switches(m.sw.length || 1)) >= 0) return this.hud.chemButton('Hold to pour', { progress: m.b, short: 'Hold' });
     const act = br ? BRIDE_ACTS[br.a] : null;
     if (act === 'vortex') return holdBy(p) ? this.hud.chemButton(c.gr ? 'Holding on' : 'Hold on', { progress: c.gr ? 1 : 0, short: 'Hold' }) : this.hud.chemButton(null);
-    if (act === 'open' && Math.hypot(br.b[0] - p.x, br.b[1] - p.z) < BRIDE.tugs) return this.hud.chemButton('Hold to pull', { progress: br.p, short: 'Pull' });
     if (act === 'loot' && near({ x: BRIDE.loot[0], y: UP, z: BRIDE.loot[1] }, BRIDE.take)) return this.hud.chemButton('Take the magnet', { short: 'Take' });
     const { stand } = br ? BRIDE : CHEM;
     if (m.a === 1 && near({ x: stand.x, y: UP, z: stand.z }, CHEM.reach)) return c.mu ? this.hud.chemButton(null) : this.hud.chemButton('Pick up', {});

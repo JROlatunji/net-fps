@@ -195,9 +195,9 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   pour3b: ['Grace', 'Only one left! Everybody back to the taps!', 'determined'],
   melt1: ['Dr Quench', 'But you haven’t touched your drinks! Not one of you!', 'betrayed'],
   melt2: ['Grace', 'You’re through! Everybody out!', 'relieved'],
-  // (the rocket's ready to go: it only wants loading. The power supply's the magnet's)
+  // (the rocket's ready to go: it only wants loading)
   mag9: ['Grace', 'It’s not in here either! When we find it, it’s going straight on that rocket!', 'determined'],
-  mag10: ['Jamal', 'It won’t work without its power supply.'],
+  mag10: ['Jamal', 'It’s at the back.'],
   // as the first of you goes through the door, and his is the last word: the next doors open, and it's a chapel now (the Groom, Dec 25)
   mag7: ['Grace', 'How much further?', 'calm'],
   mag8: ['Jamal', 'That’s the high current lab, through there.'],
@@ -234,7 +234,7 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   wall1: ['Grace', 'Nobody can jump THAT! There’s a gap in it, so get to the gap!', 'panicked'],
   wall2: ['Grace', 'Has it gone?', 'relieved'],
   wall3: ['Jamal', 'No. Field lines always come back.'],
-  // she's picking things up and throwing them (fling.js). The first one's always a power supply for the magnets (not THE power supply: that's in her chest)
+  // she's picking things up and throwing them (fling.js). The first one's always a power supply for the magnets
   fling1: ['Grace', 'What IS that?!', 'shocked'],
   fling2: ['Dr Quench', 'It’s ten kiloamps! I got everything on our wedding list myself, in the end.', 'lonely'],
   fling3: ['Grace', 'Well, she’s about to throw it! When those lines go white, get out of the way!', 'panicked'],
@@ -266,12 +266,15 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   cut1: ['Dr Quench', 'Did somebody turn the lights down? It’s very romantic.', 'dreaming'],
   cut2: ['Dr Quench', 'Could you keep it down out there? We’ve got people waiting.', 'pleading'],
   cut3: ['Dr Quench', 'She’s gone ever so quiet. Is it time for my speech?', 'dreaming'],
-  chest1: ['Grace', 'Her chest’s come open! That’s the magnet’s power supply in there! Everybody grab hold, and pull!', 'shocked'],
   gone1: ['Grace', 'What’s happening to the magnet?!', 'shocked'],
-  gone2: ['Jamal', 'It’s quenching.'],
+  gone2: ['Jamal', 'It’s quenching. Everybody get back!'],
   gone3: ['Grace', 'Is THAT where he gets his name?!', 'shocked'],
+  // she brings him back up. He's no idea he's been anywhere, and it's gone ever so well; and then she's on top of him, and that's the best bit
+  hug1: ['Dr Quench', 'You’re all still here! Nobody ever stays for the speeches!', 'ecstatic'],
+  hug2: ['Dr Quench', 'Darling? You’re leaning.', 'pleading'],
+  hug3: ['Dr Quench', 'You go on ahead! I’ll stop here. She’s never hugged me before.', 'dreaming'],
   loot1: ['Grace', 'Get the magnet, honey! It’s come off her finger!', 'determined'],
-  go1: ['Grace', 'That’s everything! The rocket’s right outside, so get yourselves on it!', 'relieved'],
+  go1: ['Grace', 'That’s the one! The rocket’s right outside, so get yourselves on it!', 'relieved'],
   go2: ['Grace', 'You can’t leave anybody behind! Who’s still out there?', 'determined'],
   fly1: ['Grace', 'Hold on to something! And hold on to that magnet!', 'determined'],
   fly2: ['Dr Quench', 'Have a lovely wedding, Jamal. Will you send me a picture?', 'lonely'],
