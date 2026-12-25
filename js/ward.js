@@ -776,7 +776,7 @@ export function packWard(q) {
 export function wardGoal(w, p, people) {
   const d = w.dir;
   if (d.stage === 'lab') {
-    if (!d.unlocked || !people.some((o) => o.side !== undefined)) return null; // (you first)
+    if (!d.unlocked || (people.length && !people.some((o) => o.side !== undefined))) return null; // (you first; if there is a you)
     // (whichever side's short, once everybody real has picked; and across to it if they've been left odd)
     const count = [0, 0];
     for (const o of people) if (o.side !== undefined) count[o.side]++;

@@ -592,7 +592,7 @@ export class BotTeam {
       const p = world.players.get(b.id);
       let [dd, dogs] = [d, horde];
       let mates = team;
-      if (d.st === 'ward' || (d.st === 'lab' && world.dir.unlocked && people.some((o) => o.side !== undefined))) {
+      if (d.st === 'ward' || (d.st === 'lab' && world.dir.unlocked && (!anyone || people.some((o) => o.side !== undefined)))) {
         dd = { ...d, goal: wardGoal(world, p, people) ?? d.goal };
         b.brain.lead = null;
         if (d.st === 'ward') {
