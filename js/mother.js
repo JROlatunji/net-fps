@@ -169,7 +169,8 @@ function edge() {
 
 // ---------- what she's saying ----------
 
-const SAID = ['I AM CALM!', 'I’M NOT SHOUTING!', 'IS THAT MUSTARD?!', 'WHO LET YOU IN?!', 'SEVEN TIERS!', 'I MADE A LIST!', 'DRY CLEAN ONLY!', 'WE PAID A DEPOSIT!'];
+// (the Groom's own list, word for word. |: where a long one goes onto a second line)
+const SAID = ['DO YOU KNOW|WHO I AM!?', 'EXCUSE ME!?', 'DO YOU KNOW WHO|MY HUSBAND IS!?', 'LET ME SPEAK TO|YOUR MANAGER!', 'THAT’S NOT|WHAT I ORDERED!', 'WE PAID A DEPOSIT!', 'IS THAT MUSTARD!?', 'WHO LET YOU IN!?'];
 const INKS = ['#ffd84a', '#ff6a4a', '#fff2d8'];
 let printed = null; // each line's own little picture, made once
 function words() {
@@ -179,17 +180,19 @@ function words() {
     let g = c.getContext('2d');
     const font = '700 15px Rajdhani, "Arial Narrow", Arial, sans-serif';
     g.font = font;
-    c.width = Math.ceil(g.measureText(text).width) + 6;
-    c.height = 20;
+    const rows = text.split('|');
+    c.width = Math.ceil(Math.max(...rows.map((row) => g.measureText(row).width))) + 6;
+    c.height = 5 + 15 * rows.length;
     g = c.getContext('2d');
     g.font = font;
     g.textBaseline = 'middle';
+    g.textAlign = 'center';
     g.lineWidth = 4;
     g.lineJoin = 'round';
     g.strokeStyle = '#3a0508';
-    g.strokeText(text, 3, 11);
+    rows.forEach((row, k) => g.strokeText(row, c.width / 2, 11 + 15 * k));
     g.fillStyle = INKS[n % 3];
-    g.fillText(text, 3, 11);
+    rows.forEach((row, k) => g.fillText(row, c.width / 2, 11 + 15 * k));
     // (hard edges, like every other picture in here)
     const px = g.getImageData(0, 0, c.width, c.height);
     for (let i = 3; i < px.data.length; i += 4) px.data[i] = px.data[i] > 110 ? 255 : 0;
@@ -198,7 +201,7 @@ function words() {
     map.colorSpace = T.SRGBColorSpace;
     map.magFilter = map.minFilter = T.NearestFilter;
     map.generateMipmaps = false;
-    return { map, wide: c.width / c.height };
+    return { map, wide: c.width / 20, high: c.height / 20 };
   }));
 }
 
@@ -207,9 +210,9 @@ const CARDS = 26;
 // (place cards, napkins and confetti, and three winds: wider the higher they are)
 function cyclone(own) {
   const root = new T.Group();
-  const says = words().map(({ map, wide }) => {
+  const says = words().map(({ map, wide, high }) => {
     const s = new T.Sprite(new T.SpriteMaterial({ map, transparent: true, depthWrite: false, fog: false }));
-    s.userData.wide = wide;
+    Object.assign(s.userData, { wide, high });
     s.renderOrder = 4;
     root.add(s);
     return s;
@@ -242,7 +245,7 @@ function whirl(root, age, left, own) {
     const r = (own ? 2.3 : 1.05 + 0.2 * y) + 1.2 * go;
     s.position.set(Math.sin(a) * r, y, Math.cos(a) * r);
     const h = 0.2 * size * (1 + 0.1 * Math.sin(age * 11 + i * 2)) * (own ? 1.15 : 1) + 1e-4;
-    s.scale.set(h * s.userData.wide, h, 1);
+    s.scale.set(h * s.userData.wide, h * s.userData.high, 1);
     s.material.rotation = 0.16 * Math.sin(i * 2.6);
     s.visible = size > 0.02;
   });
