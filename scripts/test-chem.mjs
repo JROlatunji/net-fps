@@ -1,9 +1,10 @@
 // Level 2's chemistry lab (js/chem.js): the rules, and bots getting through it. node scripts/test-chem.mjs [rules | how many bots]
+import { solidAt } from '../js/geo.js';
 import assert from 'node:assert/strict';
 import { addPlayer, createWorld, localSession, tickWorld, worldEntities } from '../js/sim.js';
 import { BotTeam } from '../js/bot.js';
 import { CHEM, CHEM_CP, LAB, UP } from '../js/level2.js';
-import { mayCatch, switches } from '../js/chem.js';
+import { mayCatch, switches , lobTo } from '../js/chem.js';
 import { RAT, BREAKER, DRUNK, damageHotdog, spawnHotdog } from '../js/horde.js';
 
 const T = 1 / 30;
@@ -63,6 +64,9 @@ if (!only || only === 'rules') {
       ticks(w, 0.1);
       p.c.atk = false;
       ticks(w, 1.2, () => (quiet(w), c.act !== 'fly'));
+      o.c.useHeld = true; // (and picks it up)
+      ticks(w, 0.4, () => (quiet(w), c.act !== 'floor'));
+      o.c.useHeld = false;
     };
     return { w, c, a, b, ps, put, clear, get, pass, look };
   };
@@ -149,18 +153,10 @@ if (!only || only === 'rules') {
     assert(worldEntities(w)['c:' + a[0].id].mu === 1);
     assert(c.fuse > 6, 'eight more seconds');
     // on the door
-    // (throw it at the bars from further off: you've still got it, and she says to get closer)
-    put(b[0], CHEM.door - 1.5, CHEM.z0 + 5);
-    ticks(w, 0.5);
-    b[0].c.atk = true;
-    ticks(w, 0.6, () => quiet(w));
-    b[0].c.atk = false;
-    assert(c.act === 'held' && c.by === b[0].id && !c.poured, 'not from there');
-    assert(w.log.some((e) => e.k === 'say' && e.id === 'far1'), 'and she says so');
     ticks(w, 0.1);
     // (one press, right by it, whichever way you're looking)
     put(b[0], CHEM.door + 1.5, CHEM.z0 + 2.2, 2);
-    ticks(w, 0.1);
+    ticks(w, 0.5);
     assert(!c.poured, 'not by itself');
     b[0].c.atk = true;
     ticks(w, T * 1.5);
@@ -180,19 +176,43 @@ if (!only || only === 'rules') {
     assert([...w.players.values()].every((p) => !p.mut), 'worn off');
   }
   {
-    // holding Attack throws it: from when you pick it up (once you've let go), looking at nobody, and then at somebody
-    const { w, c, a, b, get, put, look } = go();
-    get(a[0]);
-    const held = (s) => ticks(w, s, () => (quiet(w), (a[0].c.atk = true), (c.fuse = 8), c.act !== 'held'));
-    a[0].c.atk = false;
+    // you can throw it at nobody: a short way, where you're looking (further, looking up); and it's four seconds to pick it up
+    const { w, c, a, b, get, put } = go();
+    const lob = (pitch) => {
+      get(a[0]);
+      ticks(w, 0.1);
+      put(a[0], 8, -190.8, Math.PI); // (at the wall behind them, a good way off)
+      a[0].m.yaw = -Math.PI / 2;
+      a[0].m.pitch = pitch;
+      ticks(w, 0.5, () => (quiet(w), false));
+      a[0].c.atk = true;
+      ticks(w, 0.1);
+      a[0].c.atk = false;
+      a[0].m.pitch = 0;
+      assert(ticks(w, 1.5, () => (quiet(w), c.act === 'floor')), 'nobody there, and it goes');
+      return Math.hypot(c.at[0] - 8, c.at[2] + 190.8);
+    };
+    const level = lob(0);
+    assert(Math.abs(level - CHEM.lob[0]) < 0.2 && c.fuse > CHEM.floor - 0.1 && a[0].mut, `${level} m`);
+    ticks(w, CHEM.floor - 1, () => (quiet(w), false));
+    assert(c.act === 'floor');
+    ticks(w, 1.2, () => (quiet(w), false));
+    assert.deepEqual(booms(w), ['left'], 'nobody picked it up');
+    for (const p of w.players.values()) p.mut = false;
+    assert(lob(0.4) > level + 1, 'further, looking up');
+    put(b[0], c.at[0] + 1, c.at[2]);
+    b[0].c.useHeld = true;
+    ticks(w, 0.3, () => (quiet(w), false));
+    b[0].c.useHeld = false;
+    assert(c.act === 'held' && c.by === b[0].id && c.fuse > 6, 'and a fresh go for whoever does');
+    // and over a table, never on it
+    Object.assign(c, { poured: 3 });
     ticks(w, 0.1);
-    put(a[0], 12, -190.8);
-    put(b[0], 18, -190.8);
-    a[0].m.yaw = Math.PI / 2; // (the wrong way)
-    assert(!held(1.5), 'nobody there');
-    look(a[0], b[0]);
-    assert(held(0.3) || c.act === 'fly', 'still holding: off it goes');
-    assert.equal(c.to, b[0].id);
+    for (const [, , z] of CHEM.benches) for (const x of [6, 13.5, 21]) for (const d of [1.2, 2, 3, 4]) for (const pitch of [-0.5, 0, 0.5]) {
+      const [lx, ly, lz] = lobTo({ x, y: UP, z: z + d, yaw: 0, pitch });
+      assert(!solidAt(lx, ly + 0.5, lz), `${lx}, ${lz}`);
+      if (d < 2.1 && pitch === 0) assert(lz < z, 'over it');
+    }
   }
   {
     const { w, a, get, pass } = go();

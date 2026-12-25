@@ -228,7 +228,7 @@ export function restartDirector(world, cp) {
 // off or goes stale unsaid can come up again: `undo` forgets it was ever said.
 const speak = (world, l) => {
   const d = world.dir;
-  world.events.push({ k: 'say', id: l.id, ...(l.side !== undefined ? { side: l.side } : {}), ...(RIGHT_NOW.has(l.id) ? { cut: 1 } : {}) });
+  world.events.push({ k: 'say', id: l.id, ...(l.side !== undefined ? { side: l.side } : {}), ...(RIGHT_NOW.has(l.id) || l.cut ? { cut: 1 } : {}) });
   d.lastSay[l.id] = world.time;
   d.talking = l;
   d.talkFrom = world.time;
@@ -247,7 +247,8 @@ const say = (world, id, undo = null) => {
     if (was && was.undo && STILL[was.id] && world.time < d.talkTill - 1) d.lines.unshift({ ...was, at: world.time });
     return speak(world, l);
   }
-  if (!talking(world)) return speak(world, l);
+  // (the concoction can be talked over, unless it's its last words: goochat.js)
+  if (!talking(world) || (!d.lines.length && /^goo(?!End)/.test(d.talking?.id) && !/^goo/.test(id))) return speak(world, { ...l, cut: world.time < (d.talkTill ?? 0) });
   d.lines.push(l);
 };
 // Each tick: the next thing waiting, once she's free
@@ -302,7 +303,7 @@ const STILL = {
   fling2: throwing, fling3: throwing, fling4: throwing,
   made1b: () => true, out2: (w) => Boolean(w.dir.c?.exit), plan2: (w) => w.dir.c?.pews?.t < 6, // (they come after a long one: 4 s, and nobody ever heard them)
   massDown: (w) => ![...w.players.values()].some((p) => p.sauce && !p.c.down),
-  tab1: tabled, tab1b: tabled, tab1c: tabled, tab2: tabled, tab3: tabled, tab4: tabled, tab5: tabled, tab6: (w, l) => tabled(w, l) && alive(w, ROBOT), gas1: (w, l) => w.time - l.at < 6, hang2: (w, l) => w.time - l.at < 6, // (level 2's bar: after what he says about the last bar)
+  tab1: tabled, tab1b: tabled, tab1c: tabled, tab2: tabled, tab3: tabled, tab4: tabled, tab5: tabled, tab6: (w, l) => tabled(w, l) && alive(w, ROBOT), gas1: (w, l) => w.time - l.at < 6, pour1: () => true, pour2: () => true, pour3: () => true, melt1: () => true, goo3b: (w) => w.dir.c?.act !== 'mix', hang2: (w, l) => w.time - l.at < 6, // (level 2's bar: after what he says about the last bar)
 };
 // a line once a game: story, and anything a retry doesn't need again
 const tell = (world, id) => {

@@ -238,6 +238,9 @@ export const CHEM = {
   // a switch each, in a ring round the stand (his: “generate a concoction by all holding down a switch”): m out, how near you stand; s of
   // all of you holding to make one; and how long bots leave it for somebody real to pick up
   ring: 3.6, by: 1.15, fill: 3, dawdle: 25, shy: 9, shyer: 120, fresh: 20,
+  // the throw (the Groom, Dec 26: a short one, that goes whether or not anybody's there; and then it's got to be picked up off the floor, “perhaps 4
+  // seconds”). lob: m it goes, looking level; at least, at most; and further for every rad you look up; floor: s it lasts there; grab: m to reach it
+  lob: [5.5, 3.2, 7.2, 4], floor: 4, grab: 1.7,
   blast: { r: 4.5, rats: 13, dmg: 95, near: 40 }, // (rats: m, for them: they were all over it, and you've to get back to the taps. near: to anybody but whoever's got it, or standing by them would be the worst thing you could do)
   // (and he's full of rats; and what comes out with them hangs about: the Groom, Dec 26. rats: how many, for n of you; gas: m across/2, s, and a second)
   burst: { rats: (n) => Math.min(12, 3 + n), out: 2.6, gas: { r: 3.2, t: 8, dps: 10, wait: 0.7 } },
