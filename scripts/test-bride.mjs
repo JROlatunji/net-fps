@@ -5,7 +5,7 @@ import { BotTeam } from '../js/bot.js';
 import { BELLY, BRIDE, BRIDE_CP, CHEM_CP, GLASS, GULP, LAB, LAB_CP, PAD, UP, byGlass, CHEM, inBelly } from '../js/level2.js';
 import { grip } from '../js/pews.js';
 import { planOf } from '../js/pewplan.js';
-import { GUESTS, round, holdBy, hot, menu, rayAt } from '../js/bride.js';
+import { hardOf, GUESTS, round, holdBy, hot, menu, rayAt } from '../js/bride.js';
 import { END, LAUNCH, SAYS, SHOW } from '../js/bridecut.js';
 import { LINES } from '../js/grace.js';
 
@@ -93,7 +93,7 @@ if (!only || only === 'rules') {
     const all = go();
     const { w, ps, put, calm, home, till, press, mix, get, look, throwIt } = all;
     const c = w.dir.c;
-    assert.equal(c.need, 4, 'a cable each');
+    assert.equal(c.need, 4, 'four cables');
     const seen = [];
     for (let n = 0; n < 4; n++) {
       assert(till('vortex'), 'the vortex');
@@ -255,24 +255,24 @@ if (!only || only === 'rules') {
     assert(ticks(w, 2, () => (calm(), applyInput(w, 'p3', parseInput({ dt: T })), ps[3].m.g)) && !ps[3].air && !ps[3].inside && ps[3].m.y < UP + 0.2 && ps[0].grip === false, 'let down again');
   }
   {
-    // dead in there: out you come, and it doesn't count. And somebody leaves, or turns up: a cable less, a cable more
+    // dead in there: out you come, and it doesn't count. And there's four cables, whoever leaves or turns up
     const all = go(5);
     const { w, ps, till, home, calm } = all;
     const c = w.dir.c;
     till('vortex');
-    assert.equal(c.need, 5);
+    assert.equal(c.need, 4);
     goIn(all, ps[2]);
     ticks(w, GULP + 0.5, () => (calm(), home, false));
     w.hurt(ps[2], 9999, 0, 0, true);
     ticks(w, 0.1);
-    assert(!ps[2].inside && !ps[2].eaten && !inBelly(ps[2].m) && ps[2].c.down && c.poured === 0 && c.need === 5 && w.dir.told.size, 'died');
-    assert(till('vortex') && c.need === 5);
+    assert(!ps[2].inside && !ps[2].eaten && !inBelly(ps[2].m) && ps[2].c.down && c.poured === 0 && c.need === 4 && w.dir.told.size, 'died');
+    assert(till('vortex') && c.need === 4);
     w.players.delete('p4');
     ticks(w, 0.1);
     assert.equal(c.need, 4);
     addPlayer(w, 'late', undefined, 'crasher');
     ticks(w, 0.1);
-    assert.equal(c.need, 5);
+    assert.equal(c.need, 4);
     // whoever's inside goes home: the ring's straight back
     ps.pop();
     goIn(all, ps[1]);
@@ -308,13 +308,38 @@ if (!only || only === 'rules') {
     ticks(w, 0.1);
     assert(!ps[0].inside && ps[0].eaten && !c.gut && c.act === 'ready' && c.need === 4 && !inBelly(ps[0].m));
   }
+  // four cables, however many of you: with fewer than that you go round again, but never whoever was in there last; with more, some of you never have to
+  for (const n of [1, 2, 3, 6]) {
+    const all = go(n);
+    const { w, ps, till } = all;
+    const c = w.dir.c;
+    const went = [];
+    for (let k = 0; k < 4; k++) {
+      assert(till('vortex'), 'the vortex');
+      const could = ps.filter((p) => !p.eaten);
+      assert(could.length && (n < 2 || !could.some((p) => p.id === went.at(-1))), 'somebody can go, and not whoever’s just been');
+      const p = could.at(-1);
+      assert(goIn(all, p) && c.gut === p.id, 'in');
+      assert.equal(hardOf(c), k, 'a stage for each');
+      went.push(p.id);
+      // (and that's the cable)
+      p.inside = false;
+      Object.assign(c, { gut: null, act: 'hurt', t: 0, poured: k + 1, need: c.need });
+      Object.assign(c.b, { act: 'idle', x: BRIDE.home.x, z: BRIDE.home.z });
+      w.dir.turn = null;
+      ps.forEach((q, i) => all.put(q, 9 + i, -240));
+    }
+    assert(new Set(went).size === Math.min(n, 4), `${n} of you: ${went}`);
+    assert(ticks(w, 3, () => c.act === 'open'), 'and that’s all of them');
+    assert.equal(w.log.some((e) => e.k === 'say' && e.id === 'ring6'), n < 4, 'she says so');
+  }
   {
     // out of the bar and into the church
     const { w, ps, put } = go(4, { cp: CHEM_CP });
     w.dir.c.done = w.dir.t;
     assert(ticks(w, 40, () => (ps.forEach((p, n) => (put(p, GLASS + n * 0.4 - 0.6, CHEM.z0 - 3.5), (p.c.hp = p.c.maxHp))), w.dir.stage === 'bride')) && w.checkpoint === BRIDE_CP, 'on into the church');
   }
-  for (const id of ['late1', 'made1b', 'ring1', 'ring2', 'ring3', 'ring4', 'ring5', 'ray1', 'ray2', 'belly1', 'belly6', 'shout1', 'shout2', 'bad1', 'again2', 'died1', 'died2', 'out1', 'out2', 'out3', 'made1', 'made2', 'made3', 'hot1', 'weak1', 'far2', 'cut1', 'cut2', 'cut3', 'chest1', 'gone1', 'gone3', 'loot1', 'go1', 'go2', 'fly1', 'fly2', 'fly3', 'mag10', 'sees7', 'sees56']) assert(LINES[id], id);
+  for (const id of ['late1', 'made1b', 'ring1', 'ring2', 'ring3', 'ring4', 'ring5', 'ring6', 'ray1', 'ray2', 'belly1', 'belly6', 'shout1', 'shout2', 'bad1', 'again2', 'died1', 'died2', 'out1', 'out2', 'out3', 'made1', 'made2', 'made3', 'hot1', 'weak1', 'far2', 'cut1', 'cut2', 'cut3', 'chest1', 'gone1', 'gone3', 'loot1', 'go1', 'go2', 'fly1', 'fly2', 'fly3', 'mag10', 'sees7', 'sees56']) assert(LINES[id], id);
   assert(!Object.values(LINES).some(([, t]) => /power supply/.test(t) && /rocket/.test(t)), 'it’s the magnet’s');
   console.log('ok  rules');
 }
@@ -347,5 +372,5 @@ for (const n of only === 'rules' ? [] : only ? [Number(only)] : [2, 4, 7]) {
   }
   console.log(`${n} bots: ${w.dir.stage === 'demo' ? 'in space' : 'NOT done, ' + w.dir.c?.act} in ${t.toFixed(0)} s (cords at ${cords.join(', ')}), ${passes} thrown, went off ${JSON.stringify(why)}, ${downs} downs, ${wipes} wipes, ${most} about at most`);
   assert(w.dir.stage === 'demo', 'the bots can do it');
-  assert.equal(cords.length, n, 'a cable each');
+  assert.equal(cords.length, 4, 'four cables');
 }

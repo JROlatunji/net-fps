@@ -6,10 +6,10 @@ import { addPlayer, applyInput, createWorld, parseInput, tickWorld, worldEntitie
 import { AID, BRIDE as K, BRIDE_CP, GLASS, LAB, UP } from '../js/level2.js';
 import { NAMES, PEWS, PLANS, STAND, halfOf, nameOf, planOf } from '../js/pewplan.js';
 import { AIR, LAID, followPews, getUp, grip, guestOf, landsAt, packPews, reseat, settled } from '../js/pews.js';
-import { PIPES, SWEEP, legsIn, startPipes, startSweep, sweepAt } from '../js/sweeps.js';
+import { PIPES, SWEEP, aimAt, legsIn, startPipes, startSweep, sweepAt } from '../js/sweeps.js';
 import { PULSE, WALL, inGap, pulse, putUpWall, ringIn, wallAt, wallIn } from '../js/field.js';
 import { SERVICE, TOLD } from '../js/order.js';
-import { HEAPS } from '../js/fling.js';
+import { HEAPS, pickUp } from '../js/fling.js';
 import { solidAt } from '../js/geo.js';
 import { pathDist } from '../js/nav.js';
 import { INTERN, spawnHotdog } from '../js/horde.js';
@@ -23,7 +23,7 @@ const CAST = ['groom', 'bestman', 'maid', 'dj', 'caterer', 'photo', 'crasher', '
 const go = (n = 4, { lay = 1, hard = 0 } = {}) => {
   const w = createWorld({ map: LAB, seed: 4, startCp: BRIDE_CP });
   for (let i = 0; i < n; i++) addPlayer(w, 'p' + i, undefined, CAST[i % 12]);
-  for (const id of ['wedding', 'dance1', 'dance2', ...Object.values(TOLD).flat(), 'wall2', 'wall3']) w.dir.told.add(id);
+  for (const id of ['wedding', 'dance1', 'dance2', ...Object.values(TOLD).flat(), 'wall2', 'wall3', 'sweep3']) w.dir.told.add(id);
   tickWorld(w, T);
   const c = w.dir.c;
   const ps = [...w.players.values()];
@@ -203,7 +203,7 @@ const spread = ({ ps, put }, seed, z0 = -262, z1 = -237.6, in_ = 0.6) => {
 };
 if (!only || only === 'legs') {
   const HAZARDS = {
-    sweep: { start: (a, hard, n) => (a.P.sweep = startSweep(hard, n % 2)), on: (a) => a.P.sweep, dmg: SWEEP.dmg, times: (h) => SWEEP.laps[h], z: [-261, -239] },
+    sweep: { start: (a, hard, n) => (a.P.sweep = startSweep(hard, n % 2)), on: (a) => a.P.sweep, dmg: SWEEP.dmg, times: (h) => SWEEP.laps[h], z: [-258.6, -241] },
     pipes: { start: (a, hard) => (a.P.pipes = startPipes(hard)), on: (a) => a.P.pipes, dmg: PIPES.dmg, times: (h) => PIPES.rows[h], z: [-262, -237.8] },
     pulse: { start: (a, hard) => { for (let n = 0; n < PULSE.many[hard]; n++) pulse(a.c, hard, GLASS, K.home.z + 3), (a.F.rings.at(-1).t = -n * PULSE.apart); }, on: (a) => a.F.rings.length, dmg: PULSE.dmg, times: (h) => PULSE.many[h], z: [-262, -237.6] },
   };
@@ -241,12 +241,42 @@ if (!only || only === 'legs') {
   // her guests don't look where they're going; and it's nobody's business if you're inside her, or behind her
   const a = go(3, { lay: 1, hard: 1 });
   a.put(a.ps[0], GLASS, -277), (a.ps[1].inside = true), a.put(a.ps[1], GLASS, -250);
-  a.put(a.ps[2], GLASS, -238);
+  a.put(a.ps[2], GLASS, -240);
   a.clear();
   spawnHotdog(a.w.horde, INTERN, { kind: 'walk', x: 15, y: UP, z: -252, spread: 0 }, true, a.w.rand);
   const S = (a.P.sweep = startSweep(1, 0));
-  a.run(8, () => (a.put(a.ps[0], GLASS, -277), a.put(a.ps[1], GLASS, -250), a.put(a.ps[2], GLASS, -238), !a.P.sweep), { calm: false });
-  assert(!S.hit[0].has('p0') && !S.hit[0].has('p1') && S.hit[0].has('p2') === (-238 > SWEEP.ends[0] && -238 < SWEEP.ends[1]) && a.w.log.some((e) => e.k === 'kill'), 'only whoever’s in the way');
+  a.run(8, () => (a.put(a.ps[0], GLASS, -277), a.put(a.ps[1], GLASS, -250), a.put(a.ps[2], GLASS, -240), !a.P.sweep), { calm: false });
+  assert(!S.hit[0].has('p0') && !S.hit[0].has('p1') && S.hit[0].has('p2') && a.w.log.some((e) => e.k === 'kill'), 'only whoever’s in the way');
+  // it goes where most of you are, wherever that is: round the back of her as much as anywhere (the Groom, Dec 25). Up and over her, and the altar, so right by
+  // one of those there's room underneath; and nowhere else
+  for (const [z0, z1, say] of [[-284.6, -273, 'behind her'], [-268, -249, 'either side of her'], [-262, -241, 'in the pews'], [-283, -263, 'all round her']]) for (const hard of [0, 1, 2, 3]) {
+    const b = go(12, { lay: 1 + hard, hard });
+    for (const jump of [false, true]) {
+      spread(b, hard + 3, z0, z1, 2.8);
+      b.ps.forEach((p) => (p.c.hp = p.c.maxHp = 1000));
+      const at = b.ps.map((p) => [p.m.x, p.m.z]);
+      b.P.sweep = startSweep(hard, hard % 2, false, aimAt(b.w, b.P));
+      const { hit } = b.P.sweep;
+      b.run(25, () => {
+        b.ps.forEach((p, i) => (jump ? b.step(p, { jump: (legsIn(b.P, p.m)?.s ?? 9) < 0.3 && p.m.g === 1 }) : p.m.y <= UP + 0.01 && b.put(p, ...at[i])));
+        return !b.P.sweep;
+      });
+      if (jump) b.ps.forEach((p) => assert(!b.lost(p), `${say}, ${hard}: jumped it`));
+      else for (const [lap, got] of hit.entries()) at.forEach(([x, z], i) => assert(got.has('p' + i) || (Math.abs(x - GLASS) < 7 && (Math.abs(z - K.home.z) < 5.8 || z < -278)), `${say}, ${hard}, lap ${lap}: stood still at ${x.toFixed(1)}, ${z.toFixed(1)}, and it missed them`));
+    }
+  }
+  // most of them here and one over there: it's the most it can get. And they all run for it while it's lining up? It comes too, there and at the turn
+  {
+    const b = go(5, { lay: 1, hard: 2 });
+    const stay = (zs) => b.ps.forEach((p, i) => b.put(p, 5 + i * 0.6, zs[i]));
+    stay([-240, -278, -279, -280, -281]);
+    b.P.sweep = startSweep(2, 0, false, aimAt(b.w, b.P));
+    const S = b.P.sweep;
+    b.ps.forEach((p) => (p.c.hp = p.c.maxHp = 1000));
+    b.run(20, () => (stay(sweepAt(S).lap || sweepAt(S).ph === 'turn' ? [-258, -259, -260, -261, -262] : [-240, -278, -279, -280, -281]), !b.P.sweep));
+    assert.deepEqual([...S.hit[0]].filter((q) => q[0] === 'p').sort(), ['p1', 'p2', 'p3', 'p4'], 'most of them');
+    assert.equal([...S.hit[1]].filter((q) => q[0] === 'p').length, 5, 'and after them, on the way back');
+  }
   // up on a pew: her field goes by underneath. But the pew won't stand there for a sweep
   const b = go(2, { lay: 1 });
   const [x, z] = planOf(1)[2];
@@ -303,6 +333,7 @@ if (!only || only === 'wall') {
   console.log(`ok  there's always time to get to the gap (${worst.toFixed(1)} s to spare, at worst)`);
 }
 if (!only || only === 'order') {
+  const did = [];
   // whatever she picks: never two to jump at once; everything she's got, at every stage; and each new one's explained before it comes
   for (const hard of [0, 1, 2, 3]) {
     const w = createWorld({ map: LAB, seed: 7 + hard, startCp: BRIDE_CP });
@@ -317,6 +348,7 @@ if (!only || only === 'order') {
     const seen = new Set();
     const first = {};
     let run = 0;
+    let [dodges, had] = [0, 0]; // (how many times in all there's something to jump, or get out of the way of)
     for (let t = 0; t < 150; t += T) {
       Object.assign(c, { t: 20, next: 999, big: 999, poured: hard, need: 4 });
       ps.forEach((p, i) => (Object.assign(p.m, { x: 4 + i * 6, z: -242 - i * 3, y: UP, vx: 0, vz: 0 }), (p.c.hp = 100), (p.c.down = 0)));
@@ -324,6 +356,10 @@ if (!only || only === 'order') {
       const legs = [c.pews.sweep, c.pews.pipes, c.field.rings.length].filter(Boolean).length;
       assert(legs <= 1, 'one at a time');
       const now = c.order.flung ?? c.order.now;
+      if (now && c.order.n > had) {
+        had = c.order.n;
+        dodges += { pulse: PULSE.many[hard], sweep: SWEEP.laps[hard], pipes: PIPES.rows[hard], wall: hard > 2 ? 2 : 1 }[now] ?? c.mag.list.length * (now === 'back' ? 2 : 1);
+      }
       if (now) {
         seen.add(now);
         if (first[now] === undefined && TOLD[now].length) {
@@ -337,6 +373,28 @@ if (!only || only === 'order') {
       run = Math.max(run, legs);
     }
     assert.deepEqual([...seen].sort(), [...new Set(SERVICE[hard])].sort(), 'all of it: ' + [...seen]);
+    did.push(dodges);
+  }
+  // the Groom's four stages (Dec 25): the first's a practice; and after the second cable there's two rings, twice as many fridges, and the pews there and back
+  assert(did[0] < did[1] * 0.6 && did[1] < did[2] * 0.75 && did[2] < did[3] * 0.9, 'more and more of it: ' + did);
+  const lot = (hard) => { const a = go(4, { lay: 1, hard }); pickUp(a.w, a.c, hard, 'throw', a.ps); return a.c.mag.list.length; };
+  const lots = [0, 1, 2, 3].map(lot);
+  assert(lots[0] === 1 && lots[2] === 2 * lots[1] && lots[3] > lots[2], 'how many things: ' + lots);
+  assert(PULSE.many[2] === 2 && SWEEP.laps[2] === 2 && PULSE.many[0] === 1 && SWEEP.laps[0] === 1 && K.cables === 4);
+  assert([1, 2, 3].every((h) => [2, 4, 8, 12].every((n) => K.wave[h].most(n) > K.wave[h - 1].most(n))) && K.wave[0].most(4) <= 3);
+  console.log(`  in two and a half minutes there are ${did.join(', ')} things to jump or dodge, stage by stage`);
+  // everybody behind her? Nothing that only goes the other way
+  {
+    const a = go(4, { lay: 1, hard: 2 });
+    a.c.poured = 2;
+    const did = new Set();
+    for (let t = 0; t < 90; t += T) {
+      Object.assign(a.c, { t: 20, next: 999, big: 999 });
+      a.ps.forEach((p, i) => (a.put(p, 4 + i * 6, -278), (p.c.hp = 100), (p.c.down = 0)));
+      tickWorld(a.w, T);
+      did.add(a.c.order.flung ?? a.c.order.now);
+    }
+    assert(did.has('sweep') && did.has('pulse') && did.has('throw') && !did.has('wall') && !did.has('pipes'), 'round the back: ' + [...did]);
   }
   // she's hit: it all stops, and the pews go home
   const a = go(4, { lay: 2, hard: 2 });
@@ -351,6 +409,6 @@ if (!only || only === 'order') {
   a.c.b.act = 'idle';
   a.run(2);
   assert(!a.P.sweep && [...Array(PEWS).keys()].every((k) => settled(a.P, k) && STAND.on[k]), 'back where they were');
-  for (const id of [...Object.values(TOLD).flat(), 'dance1', 'dance2', 'plan1', 'plan2', 'wall2', 'wall3']) assert(LINES[id], id);
+  for (const id of [...Object.values(TOLD).flat(), 'dance1', 'dance2', 'plan1', 'plan2', 'wall2', 'wall3', 'sweep3', 'ring6']) assert(LINES[id], id);
   console.log('ok  the order of service');
 }

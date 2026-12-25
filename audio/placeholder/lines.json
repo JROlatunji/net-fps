@@ -815,6 +815,12 @@
   1.12,
   ""
  ],
+ "ring6": [
+  "You’ve all been in, and she’s STILL hungry?! Grab hold! One of you’s going back!",
+  "af_heart",
+  1.12,
+  ""
+ ],
  "ray1": [
   "Nobody let go! It’s going to fire!",
   "af_heart",
@@ -822,7 +828,7 @@
   ""
  ],
  "ray2": [
-  "She’s already had them! She won’t eat them twice!",
+  "She’s already had them! It’s got to be somebody else!",
   "af_heart",
   1.12,
   ""
@@ -868,6 +874,12 @@
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "sweep3": [
+  "They’re coming BACK?!",
+  "af_heart",
+  1.12,
+  ""
  ],
  "pipes1": [
   "She’s pulling the organ off the wall! Jump the pipes!",

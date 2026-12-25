@@ -16,8 +16,8 @@ import { damageHotdog } from './horde.js';
 
 // All Claude's numbers, NOT approved. (Four of a thing: by how hard it's got, hardOf in bride.js)
 export const FLING = {
-  up: 1.1, track: [1.7, 1.4, 1.2, 1], lock: [1, 0.9, 0.8, 0.75], gap: 0.7, // s going up; following; locked; and between one of a lot and the next
-  most: [1, 2, 2, 3], // how many in a lot, and one more for every four of you
+  up: 1.1, track: [1.7, 1.4, 1.2, 1], lock: [1, 0.9, 0.8, 0.75], gap: [0.7, 0.7, 0.55, 0.45], // s going up; following; locked; and between one of a lot and the next
+  most: [1, 2, 4, 5], more: [0, 1, 2, 3], // how many in a lot, and how many more for every four of you. (Twice as many, after the second cable: the Groom's, Dec 25)
   hang: 4.4, over: 5.2, // m up it hangs: by her; over your head
   speed: 23, r: 1.9, body: 1.4, dmg: 30, // m/s; m from where it lands, and from it on its way; what it does to you
   fall: 0.45, lead: 0.6, // s a dropped one takes; how much of where you're going she allows for (from the third cable)
@@ -70,13 +70,14 @@ export function pickUp(w, c, hard, mode, to) {
   const m = c.mag;
   const free = HEAPS.map((_, n) => n).filter((n) => !m.list.some((o) => o.n === n));
   const order = to.map((p) => [w.rand(), p]).sort((a, b) => a[0] - b[0]).map((a) => a[1]);
-  const many = mode === 'back' ? Math.min(2, F.most[hard] - 1 + (to.length >> 2)) : F.most[hard] + (to.length >> 2);
+  const many = mode === 'back' ? Math.min(3, F.most[hard] - 1) : F.most[hard] + F.more[hard] * (to.length >> 2);
   // (the very first's the fridge)
   if (m.id > 1) free.sort(() => w.rand() - 0.5);
-  free.slice(0, Math.max(1, many)).forEach((n, k) => {
+  // (not more than anybody could get out of the way of, with only one or two of you)
+  free.slice(0, Math.max(1, Math.min(many, to.length + 2))).forEach((n, k) => {
     const [, x, z] = HEAPS[n];
     const p = order[k % order.length];
-    m.list.push({ id: m.id++, n, mode, ph: 0, t: -0.15 * k, hold: F.track[hard] + F.gap * k, to: p.id, x, y: UP + LOW, z, bx: p.m.x, bz: p.m.z, hit: new Set() });
+    m.list.push({ id: m.id++, n, mode, ph: 0, t: -0.15 * k, hold: F.track[hard] + F.gap[hard] * k, to: p.id, x, y: UP + LOW, z, bx: p.m.x, bz: p.m.z, hit: new Set() });
     w.events.push({ k: 'levitate', to: p.id, x, y: UP + 1, z });
   });
 }

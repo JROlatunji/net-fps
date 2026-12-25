@@ -218,8 +218,9 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   ring3: ['Grace', 'Then everybody grab a pew, and hold on! And one of you, let go!', 'panicked'],
   ring4: ['Grace', 'She’s doing it again! Grab hold! Who hasn’t been in yet?', 'panicked'],
   ring5: ['Grace', 'Grab hold! There’s only one of you left to let go, and you know who you are!', 'determined'],
+  ring6: ['Grace', 'You’ve all been in, and she’s STILL hungry?! Grab hold! One of you’s going back!', 'panicked'],
   ray1: ['Grace', 'Nobody let go! It’s going to fire!', 'panicked'],
-  ray2: ['Grace', 'She’s already had them! She won’t eat them twice!', 'panicked'],
+  ray2: ['Grace', 'She’s already had them! It’s got to be somebody else!', 'panicked'],
   // the church joins in (pews.js, order.js): they get up; and the first time she tries each new thing, somebody says what to do about it. He's inside her, listening
   dance1: ['Grace', 'Why are they all getting up?!', 'shocked'],
   dance2: ['Dr Quench', 'It’s the first dance! They’ve hardly moved all day.', 'ecstatic'],
@@ -228,6 +229,7 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   pulse1: ['Grace', 'What’s that coming out of her fist?! Jump over it!', 'panicked'],
   sweep1: ['Grace', 'There’s people still SAT on those! Jump!', 'shocked'],
   sweep2: ['Dr Quench', 'Oh, don’t mind them. They’ve got nowhere else to be.', 'dreaming'],
+  sweep3: ['Grace', 'They’re coming BACK?!', 'shocked'],
   pipes1: ['Grace', 'She’s pulling the organ off the wall! Jump the pipes!', 'panicked'],
   pipes2: ['Dr Quench', 'I did wonder why it had gone quiet.', 'dreaming'],
   wall1: ['Grace', 'Nobody can jump THAT! There’s a gap in it, so get to the gap!', 'panicked'],

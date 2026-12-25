@@ -15,7 +15,7 @@ import { CHURCH } from './pewplan.js';
 import { about, shove } from './sweeps.js';
 
 // All Claude's numbers, NOT approved. (Four of a thing: by how hard it's got, hardOf in bride.js)
-export const PULSE = { v: [8.5, 9, 10, 11], many: [1, 1, 2, 3], apart: 1, far: 46, from: 1.2, dmg: 16, clear: 0.38, reach: 0.45 }; // m/s; how many; s between them; m it goes, and how wide it is to begin with; m off the floor you've got to be; m either side of it that gets you
+export const PULSE = { v: [7.5, 9, 10, 11], many: [1, 1, 2, 3], apart: 1, far: 46, from: 1.2, dmg: 16, clear: 0.38, reach: 0.45 }; // m/s; how many; s between them; m it goes, and how wide it is to begin with; m off the floor you've got to be; m either side of it that gets you
 export const WALL = {
   v: [5.5, 6, 6.5, 7.5], up: 1.7, turn: 1.7, // m/s; s going up in front of her; and at the doors, before it comes back
   z0: -262.4, z1: -237, high: 5.2, gap: [4.6, 4.6, 4.4, 3.8], at: [[4.5, 10.5], [16.5, 22.5]], // m; how wide a gap is; and where there'll be one (x, from and to): one on each side, so nobody's ever too far off
