@@ -47,7 +47,7 @@ export function enterChem(w, d) {
   // (all died? Back to the start of it, but not the practice, if you'd done that)
   const poured = d.practised ? 1 : 0;
   sides(w);
-  for (const p of w.players.values()) (p.mut = p.under = false), (p.c.vial = p.hung = 0);
+  for (const p of w.players.values()) (p.mut = p.under = false), (p.c.vial = p.hung = 0), (p.drag = 1);
   d.c = { act: 'mix', mix: 0, on: [], t: 0, fuse: 0, by: null, to: null, k: 0, long: 1, at: null, poured, made: poured > 0, need: CHEM.need, next: 3, aid: {}, was: {}, holdT: {} };
   if (!poured) regulars(w);
   d.told.add('pounce1'); // (Grace's tip about Franks: they've heard it, and there's enough to say in here)
@@ -182,7 +182,7 @@ export function stepChem(w, d, dt, { tell, call, talking }) {
   c.t += dt;
   c.many = all.length;
   settle(w, c);
-  weigh(w, c.act === 'held' && !c.done ? c.by : null);
+  weigh(w, c.act === 'held' && !c.done ? c.by : null, dt);
   // (nobody's left behind)
   all.forEach((p, n) => {
     if (p.m.z > WARD.z0 + DZ - 0.4) Object.assign(p.m, { x: byGlass(p.side, 1 + (n % 4) * 0.9), y: UP, z: MEET.z0 + DZ + 2 + (n % 3), vx: 0, vy: 0, vz: 0 });

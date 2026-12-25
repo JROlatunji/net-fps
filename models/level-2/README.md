@@ -56,6 +56,7 @@ done
 | `Intern.glb` | 2 m | 400 | `Idle` `Walk` | `Claw` |
 | `Breakthrough.glb` | 1.9 m | 450 | `Idle` `Walk` | `Swell` `Burst` |
 | `ControlGroup.glb` | 0.9 m | 450 | `Idle` `Gallop` `Pin` | `Leap` |
+| `RatMaw.glb` (one of the Control Group with hold of YOU, up against the screen: [RatMaw/build.py](RatMaw/build.py)) | 1.9 m | 3,200 | `Gnaw` `Frenzy` | `Latch` `Off` |
 | `PeerReview.glb` | 2.6 m | 400 | `Idle` `Walk` | `Grab` |
 | `SecondOpinion.glb` | 3 m | 800 | `Idle` `Walk` `Open` | `Operate` `Slam` `Death` |
 | `Bride.glb` (done: [Bride/build.py](Bride/build.py), from the Groom's concept) | 7.3 m | 2,550 | `Idle` `Walk` `Stuck` `Open` | `SitUp` `Sweep` `RingSlam` `Hit` `Death` |

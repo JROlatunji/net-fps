@@ -27,7 +27,6 @@ import { TEST } from './loadout.js';
 import { createDirector, cutscene, onEvent, packDirector, party, restartDirector, stageBounds, stepDirector, summon } from './director.js';
 import { breakBurst, carrying, chemNow } from './chem.js';
 import { SWARM } from './swarm.js';
-import { HANG } from './ratrun.js';
 import { brideNow } from './bride.js';
 import { skipScene } from './skipscene.js'; // SKIPSCENE: temporary, playtesting only
 import { CARD, createDrinks, drink, packDrinks, clearScores, give, packCard, stepCard } from './drinks.js';
@@ -53,7 +52,7 @@ export function stepPlayer(state, input) {
   const dt = input.dt;
   const still = Boolean(state.h);
   const speed = (input.aim ? PLAYER.walk * 0.55 : input.sprint ? PLAYER.sprint : PLAYER.walk) * (state.k || 1);
-  const pace = (state.cr ? CHEM.carry : speed) * (state.dr || 1); // (cr: level 2's concoction in both hands. No running, and no jumping; but 2, in the church, where you've got to be able to. dr: how much slower for the rats hanging on you)
+  const pace = (state.cr === 1 ? CHEM.brisk : state.cr ? CHEM.carry : speed) * (state.dr || 1); // (cr: level 2's concoction in both hands. No running, and no jumping; but 2, in the church, where you've got to be able to. dr: how much slower for the rats hanging on you)
 
   // At yaw 0 the camera looks down -Z: forward = (-sin, 0, -cos), right = (cos, 0, -sin)
   const sin = Math.sin(input.yaw);
@@ -398,7 +397,7 @@ export function applyInput(world, id, input) {
   p.skSeen = input.sk; // (the old intro's skip: nothing to skip now)
   p.m.k = ((profiles[p.c.role]?.[1] ?? PLAYER.walk) / PLAYER.walk) * (p.c.slow > 0 ? 0.5 : 1);
   p.m.cr = p.c.vial > 0 ? (world.dir.stage === 'bride' ? 2 : 1) : 0;
-  p.m.dr = p.hung ? 1 - HANG.slow * p.hung : 1; // (ratrun.js)
+  p.m.dr = world.dir.stage === 'chem' ? p.drag ?? 1 : 1; // (rats on you, and round you: ratrun.js weigh)
   // (pushing the cart: the cart moves you, director.js)
   // (nor for a moment as it blows up on you: director.js stand)
   p.m.h = p.c.down || p.c.held || p.c.kd > 0 || p.c.pushing || p.blown > 0 || p.grip || p.air || cutscene(world) ? 1 : 0;

@@ -22,7 +22,7 @@ export const SWARM = {
   runs: [null,
     { pack: (n) => 3 * n, gap: 2.5, most: (n) => 2 + 6 * n, still: 0 },
     { pack: (n) => 6 * n, gap: 1.5, most: (n) => 4 + 11 * n, still: 0.15 },
-    { pack: (n) => 3 + 9 * n, gap: 0.7, most: (n) => 8 + 17 * n, still: 0.2 }],
+    { pack: (n) => Math.min(3 + 9 * n, 15 + 6 * n), gap: 0.7, most: (n) => Math.min(8 + 17 * n, 36 + 10 * n), still: 0.2 }],
   thin: (n) => (n < 3 ? 4 : n < 4 ? 2 : 1), // times as long a gap, for only a few of you: there's nobody to keep them off whoever's got it
   hp: 70, every: 0.07, wide: 1.7, // s between two of a pack; m across they come down
   near: 6, far: 14, // m from whoever's got it that a pack comes down
@@ -82,7 +82,7 @@ export function stepSwarm(w, c, dt) {
   const mixing = c.act === 'mix';
   const waiting = c.act === 'ready' ? SWARM.wait : 1;
   // (it's gone off on this one already? A few less, each time: it's meant to be hard, not a wall)
-  const ease = Math.max(0.5, 1 - 0.1 * (c.lost ?? 0));
+  const ease = Math.max(0.5, 1 - (n < 7 ? 0.17 : 0.1) * (c.lost ?? 0)); // (quicker for a few of you)
   const whole = Math.round(ease * now.pack(n) * (mixing ? Math.max(n < 4 ? 0 : now.still, c.t > CHEM.dawdle ? 0.4 : 0) : waiting));
   const most = Math.min(c.act === 'ready' ? Math.round(ease * SWARM.waits(n, c.t)) : CHEM.horde, Math.round(ease * now.most(n) * (c.act === 'ready' ? 1 : waiting)));
   const size = Math.min(whole, most - h.alive);
