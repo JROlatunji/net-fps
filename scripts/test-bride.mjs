@@ -266,7 +266,7 @@ if (!only || only === 'rules') {
     assert(ticks(w, 2, () => (calm(), applyInput(w, 'p3', parseInput({ dt: T })), ps[3].m.g)) && !ps[3].air && !ps[3].inside && ps[3].m.y < UP + 0.2 && ps[0].grip === false, 'let down again');
   }
   {
-    // dead in there: out you come, and it doesn't count. And there's four cables, whoever leaves or turns up
+    // dead in there: out you come, and that was your go. And there's four cables, whoever leaves or turns up
     const all = go(5);
     const { w, ps, till, home, calm } = all;
     const c = w.dir.c;
@@ -276,7 +276,7 @@ if (!only || only === 'rules') {
     ticks(w, GULP + 0.5, () => (calm(), home, false));
     w.hurt(ps[2], 9999, 0, 0, true);
     ticks(w, 0.1);
-    assert(!ps[2].inside && !ps[2].eaten && !inBelly(ps[2].m) && ps[2].c.down && c.poured === 0 && c.need === 4 && w.dir.told.size, 'died');
+    assert(!ps[2].inside && ps[2].eaten && !inBelly(ps[2].m) && ps[2].c.down && c.poured === 0 && c.need === 4 && w.dir.told.size, 'died');
     assert(till('vortex') && c.need === 4);
     w.players.delete('p4');
     ticks(w, 0.1);

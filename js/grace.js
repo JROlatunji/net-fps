@@ -254,7 +254,7 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   bad2: ['Grace', 'That won’t melt anything! Throw it at her, or get well away from it!', 'panicked'],
   heave1: ['Grace', 'She can’t keep it down! They’re out, but that cable’s still on, so somebody else is going in!', 'shocked'],
   again2: ['Grace', 'It’s gone off, and it’s blown them right out of there! Somebody else has got to go in!', 'determined'],
-  died1: ['Grace', 'They didn’t make it! She’s still hungry, and she’s going to do it again!', 'shocked'],
+  died1: ['Grace', 'They didn’t make it! She’s still hungry, so it’ll have to be somebody else!', 'shocked'],
   died2: ['Grace', 'She’s brought them back up! Somebody get them on their feet, and don’t drop that punch!', 'shocked'],
   // it's gone off in her back, and that's opened the other end (stomach.js)
   out1: ['Dr Quench', 'Oh, you can go now! It’s just past the desk. I’m afraid it’s one way only.', 'ecstatic'],

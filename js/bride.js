@@ -24,7 +24,7 @@
 //           field: what's coming at you out of the ring (field.js); pews: them, and whoever's sat in them (pews.js)
 //   few     how many of you there are out here; lone, only the one
 //   got     3: you've got the magnet
-// A player: eaten, they've been eaten (for good, unless they died in there); inside, they're in there now; grip, holding on; loose, s they
+// A player: eaten, they've been eaten (for good, whatever happens to them in there); inside, they're in there now; grip, holding on; loose, s they
 // haven't been, with it blowing
 
 import { BELLY, BRIDE as K, CHEM, COSTUMES, GLASS, GULP, PAD, UP, WARD, byGlass, inBelly, inFrom } from './level2.js';
@@ -419,8 +419,7 @@ function within(w, d, c, dt, { call }) {
   if (!up(who)) {
     out(w, c, who, true);
     if (c.made) return call(w, 'died2'), true; // (they'd done their bit: it counts)
-    // and they've not had their go
-    who.eaten = false;
+    // (that was their go, all the same: the Groom, Dec 25)
     call(w, 'died1');
     d.missed = true; // (he'll tell the next one in: belly5)
     d.turn = null;

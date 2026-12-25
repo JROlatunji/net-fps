@@ -414,7 +414,7 @@ Every stage:
 - **Once you've been eaten you've got a magnet over your head,** for good. Get caught again and it fires, so hold on. **And you watch it from outside** (the Groom, Dec 25): yourself carried off, into her mouth; her face; and then from behind one of the others as she blasts everybody, till you're all back (`TWICE` in `js/bridecut.js`).
 - **You can walk against it till it blows.** After that, holding on is the only thing that works. Two of you let go? She eats whoever gets there first, and drops the other.
 - **It all comes from the hand with the ring on it** (the Groom, Dec 25): the vortex, the field lines and the ray.
-- **You die in there?** She spits you out. Before the punch is made it doesn't count, and she does it again; after, it does, and the punch is still good.
+- **You die in there?** She spits you out. That was your go, whenever it happens (the Groom, Dec 25). Before the punch is made, somebody else has to go in; after, the punch is still good.
 - 🔸 **Only one of you left outside?** The punch lasts longer and she turns round slower while you've got it, or you'd never get behind her (`BRIDE.lone`).
 - **The TV never shows the waiting room** while anybody's still outside it. It'd give the answer away.
 - **The punch goes off? That's it** (the Groom, Dec 25). Whoever's in there is blown out of her, and somebody else has to go in, for three new costumes. It won't sit in the bowl for ever, either (`BRIDE.sits`, 42 s), or with nobody in there with it you'd be stuck. **Grace:** “It’s gone off, and it’s blown them right out of there! Somebody else has got to go in!”
