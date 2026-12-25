@@ -200,6 +200,7 @@ if (!only || only === 'rules') {
     for (const p of w.players.values()) p.mut = false;
     assert(lob(0.4) > level + 1, 'further, looking up');
     const [gx, , gz] = c.at;
+    a[1].mut = true;
     put(a[1], gx + CHEM.touch + 0.2, gz);
     ticks(w, 0.2, () => (quiet(w), false));
     assert(c.act === 'floor', 'the wrong one, by it but not on it');
@@ -220,7 +221,7 @@ if (!only || only === 'rules') {
     const { w, a, get, pass } = go();
     get(a[0]);
     pass(a[0], a[1]);
-    assert.deepEqual(booms(w), ['side'], 'not to your own side');
+    assert(!booms(w).length && w.dir.c.by === a[1].id, 'to anybody: there are no sides in here');
   }
   {
     const { w, c, a, b, get, pass, put } = go();

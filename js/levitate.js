@@ -27,7 +27,7 @@ const TIE = 14;
 const SHARDS = 90;
 const BIG = 1.5; // times life size: you've got to see what it is from the far end of a church
 const SPAN = 1.5; // m from its middle to its end
-const FIGHT = new Set(['hurt', 'vortex', 'ray', 'belly', 'ready', 'held', 'fly', 'open']);
+const FIGHT = new Set(['hurt', 'vortex', 'ray', 'belly', 'ready', 'held', 'fly']);
 
 // (the middle of each at 0, 0, 0)
 function heavies() {

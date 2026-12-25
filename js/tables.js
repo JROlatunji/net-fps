@@ -27,7 +27,7 @@ export const ROWS = [
 // Which are shut for the run after `poured` bars, with n of you (ROWS): none for the first two; then two, and then others, more
 // of them the more of you there are, with somebody over to keep the rats off. (Not the same ones again: he moves them about. And on the last the bar's own ends are, so whoever starts throws it
 // straight over the bar, and can jump it and look after the next one. Further to go first, and they'd be on their own with it.) Fewer, for fewer of you
-const shut = (poured, n) => (poured < 2 || n < 2 ? [] : poured < 3 ? (n < 3 ? [1] : [1, 3]) : n < 3 ? [1] : n < 6 ? [0, 2] : n < 8 ? [0, 2, 3] : [0, 1, 2, 3]);
+const shut = (poured, n) => (poured < 2 || n < 2 ? [] : poured < 3 ? (n < 3 ? [1] : [1, 3]) : n < 3 ? [1] : n < 7 ? [0, 2] : n < 12 ? [0, 2, 3] : [0, 1, 2, 3]);
 export const SHUTS = { only: null, set(rows) { this.only = rows; } }; // (for scripts/test-together.mjs, to try others)
 export const shutFor = (poured, n) => (SHUTS.only ?? shut(poured, n)).map((k) => ROWS[k]);
 export const shutNow = (w) => (w.dir.c && !w.dir.c.room && !w.dir.c.done ? shutFor(w.dir.c.poured, w.players.size) : []);
@@ -56,12 +56,9 @@ export const STAFF = { stay: (k, n) => (n < 3 ? [0, 1, 1, 1] : n < 6 ? [0, 2, 1,
 
 // How many shut rows are behind you, on the way to the door
 export const legOf = (z, rows) => rows.reduce((n, r) => n + (z < r.z ? 1 : 0), 0);
-// How many of you it takes to get it there: they've to be on one side and then the other, and nobody twice
+// How many of you it takes to get it there, nobody twice; and how many of you still could
 export const hands = (rows) => Math.max(2, rows.length + 1);
-export function longest(players) {
-  const clean = [0, 1].map((s) => players.filter((p) => p.side === s && !p.mut).length);
-  return 2 * Math.min(...clean) + (clean[0] === clean[1] ? 0 : 1);
-}
+export const longest = (players) => players.filter((p) => !p.mut).length;
 
 // Every tick: the gates, as they should be. (He has them moved as he says so, if he's going to; and one's not in your way till it's there)
 const CUE = { tab1: 0.9, tab5: 1.2, tab3: 2.2 }; // s into what he's saying that they come

@@ -6,7 +6,7 @@ import { BELLY, BRIDE, BRIDE_CP, CHEM_CP, GLASS, GULP, LAB, LAB_CP, PAD, UP, byG
 import { grip } from '../js/pews.js';
 import { planOf } from '../js/pewplan.js';
 import { hardOf, GUESTS, round, holdBy, hot, menu, rayAt } from '../js/bride.js';
-import { END, LAUNCH, SAYS, SHOW } from '../js/bridecut.js';
+import { END, END_SAYS, LAUNCH, SAYS, SHOW } from '../js/bridecut.js';
 import { DRESSED } from '../js/horde.js';
 import { OTHERS } from '../js/stomach.js';
 import { LINES } from '../js/grace.js';
@@ -184,22 +184,11 @@ if (!only || only === 'rules') {
     const [a, b] = [ps.filter((p) => p.side === 0), ps.filter((p) => p.side === 1)];
     assert(had.size > 1, 'and not only the ones in costume');
     assert(new Set(seen).size > 1, 'not the same three every time');
-    // her chest: the more of you, the quicker
-    assert.equal(c.act, 'open');
-    const pull = (who) => {
-      c.pull = 0;
-      let t = 0;
-      for (; t < 20 && c.pull < 0.9; t += T) {
-        calm();
-        ps.forEach((p, k) => (put(p, c.b.x + (k - 1.5) * 0.6, c.b.z + 2.6), (p.c.useHeld = who.includes(p))));
-        tickWorld(w, T);
-      }
-      return t;
-    };
-    const [alone, both] = [pull([a[0]]), pull(ps)];
-    console.log(`  her power supply: ${alone.toFixed(1)} s on your own, ${both.toFixed(1)} s with all four of you`);
-    assert(alone < 12 && both < alone / 2.5);
-    assert(ticks(w, 3, () => c.act === 'fall') && c.got & 2);
+    // that's the last of them: the magnet quenches, with fair warning, and off it comes; and up comes Dr Quench, and down she goes on him
+    assert.equal(c.act, 'fall');
+    const say = (id) => END_SAYS.find(([, q]) => q === id)[0];
+    assert(say('gone2') < END.field && /quench/.test(LINES.gone2[1]), 'told to get back before it blows');
+    assert(END.out < END.him && say('hug1') > END.him && say('hug2') < END.crush, 'out he comes, and he’s time to say so');
     ps.forEach((p) => (p.c.useHeld = false));
     assert(ticks(w, END.end + 1, () => c.act === 'loot') && ticks(w, 0.2) === false && w.gates.apse === 0, 'down she comes, and so does the wall');
     put(a[0], ...BRIDE.loot);
@@ -340,7 +329,7 @@ if (!only || only === 'rules') {
       ps.forEach((q, i) => all.put(q, 9 + i, -240));
     }
     assert(new Set(went).size === Math.min(n, 4), `${n} of you: ${went}`);
-    assert(ticks(w, 3, () => c.act === 'open'), 'and that’s all of them');
+    assert(ticks(w, 3, () => c.act === 'fall'), 'and that’s all of them');
     assert.equal(w.log.some((e) => e.k === 'say' && e.id === 'ring6'), n < 4, 'she says so');
   }
   {
@@ -349,8 +338,8 @@ if (!only || only === 'rules') {
     w.dir.c.done = w.dir.t;
     assert(ticks(w, 40, () => (ps.forEach((p, n) => (put(p, GLASS + n * 0.4 - 0.6, CHEM.z0 - 3.5), (p.c.hp = p.c.maxHp))), w.dir.stage === 'bride')) && w.checkpoint === BRIDE_CP, 'on into the church');
   }
-  for (const id of ['late1', 'made1b', 'ring1', 'ring2', 'ring3', 'ring4', 'ring5', 'ring6', 'ray1', 'ray2', 'belly1', 'belly6', 'shout1', 'shout2', 'bad1', 'again2', 'died1', 'died2', 'out1', 'out2', 'out3', 'made1', 'made2', 'made3', 'hot1', 'weak1', 'far2', 'cut1', 'cut2', 'cut3', 'chest1', 'gone1', 'gone3', 'loot1', 'go1', 'go2', 'fly1', 'fly2', 'fly3', 'mag10', 'sees7', 'sees56']) assert(LINES[id], id);
-  assert(!Object.values(LINES).some(([, t]) => /power supply/.test(t) && /rocket/.test(t)), 'it’s the magnet’s');
+  for (const id of ['late1', 'made1b', 'ring1', 'ring2', 'ring3', 'ring4', 'ring5', 'ring6', 'ray1', 'ray2', 'belly1', 'belly6', 'shout1', 'shout2', 'bad1', 'again2', 'died1', 'died2', 'out1', 'out2', 'out3', 'made1', 'made2', 'made3', 'hot1', 'weak1', 'far2', 'cut1', 'cut2', 'cut3', 'hug1', 'hug2', 'hug3', 'gone1', 'loot1', 'go1', 'go2', 'fly1', 'fly2', 'fly3', 'mag10', 'sees7', 'sees56']) assert(LINES[id], id);
+  assert(!Object.values(LINES).some(([, t]) => /power supply/.test(t)), 'the magnet’s all you’re after');
   console.log('ok  rules');
 }
 for (const n of only === 'rules' ? [] : only ? [Number(only)] : [2, 4, 7]) {
