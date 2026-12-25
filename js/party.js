@@ -6,7 +6,7 @@ export const guestRole = (id) => id === 'playtest' ? 'groom' : id;
 export const CHARACTERS = [
   ['groom', 'Jamal the Groom'],
   ['bestman', 'Best Man'],
-  ['manager', 'Venue Manager'],
+  ['manager', 'Father of the Bride'],
   ['crasher', 'Wedding Crasher'],
   ['photo', 'Photographer'],
   ['caterer', 'Caterer'],

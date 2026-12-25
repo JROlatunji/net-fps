@@ -1,6 +1,7 @@
 import { scratch, screamWaves, bouquetImpact, beerImpact, wineHeal, swordImpact, ringMagic, RATTLE, sauceBurst, BURST, brokenBottle, bottleBurst, saucedSkin, statusIcon, isPicture } from './ex-effects.js';
 import { guestRole, roles, champagne, charge } from './party.js';
-import { bladeGlow, clawPose, partyPose, outfit, animateGuest, partyEffect, updateFields, showShield } from './party-view.js';
+import { bladeGlow, clawPose, partyPose, outfit, animateGuest, partyEffect, updateFields } from './party-view.js';
+import { showShield, showOwnShield } from './money.js';
 import { equipment } from './props.js';
 import { FRANKEN_MOVES } from './specials.js';
 import { assignment, TEAM_COLOR, jobs, tierCount } from './team.js';
@@ -499,6 +500,7 @@ export class Game {
   }
 
   toMenu() {
+    showOwnShield(this, 0);
     this.setActive(false);
     this.leaveSession();
     setMap(0);
@@ -3629,6 +3631,7 @@ export class Game {
     const d = view['d:0'];
     this.hud.setHealth(Math.ceil(c.hp), c.maxHp ?? KIT.hp, c.invincible);
     this.hud.setShield(c.shield ?? 0);
+    showOwnShield(this, this.cutT !== undefined && this.cutOut === undefined ? 0 : (c.shield ?? 0));
     const alt = c.alt ?? 0;
     const fizz = c.fizz ?? 0;
     const { min, max } = charge(c.role);
@@ -4338,7 +4341,7 @@ export class Game {
 
   // A Wedding Roster teammate (cast.js CastFigure): idle, walk and run by
   // their speed, each move's clip (CAST_MOVES) played once when it starts,
-  // fast enough to fit the move (at most 2.5×), the Venue Manager's block held
+  // fast enough to fit the move (at most 2.5×), the Father of the Bride's block held
   // up while they block, a heavy's wind-up held at its swing's start. The
   // figure steps in stiff 24 fps frames. With no clips for them: struggling in
   // a lasso shakes the body, a hit tips it back, and down lays it on its back.
