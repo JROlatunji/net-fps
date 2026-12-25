@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { castModel } from './cast.js';
+import { poise } from './poise.js';
 import { equipment } from './props.js';
 import { moneyBurst } from './money.js';
 import { flight, throws } from './party.js';
@@ -183,12 +184,13 @@ function pointBone(bone, bind, direction) {
 }
 
 // Reach for the grip with a soft elbow, bending slightly out and behind.
-function reach(arm, side) {
+// (out: how far the elbow's thrown out to the side, for a hand on a hip)
+function reach(arm, side, out = 0) {
   const { upper, fore, hand, a, b, bind } = arm;
   const distance = T.MathUtils.clamp(wrist.length(), Math.abs(a - b) + 0.015, a + b - 0.009);
   wrist.normalize();
   const along = (a * a - b * b + distance * distance) / (2 * distance);
-  elbow.set(side * 0.48, -0.84, -1);
+  elbow.set(side * (0.48 + 0.6 * out), -0.84 + 0.7 * out, -1 + 0.55 * out);
   elbow
     .addScaledVector(wrist, -elbow.dot(wrist))
     .setLength(Math.sqrt(Math.max(0, a * a - along * along)))
@@ -279,13 +281,14 @@ export function animateGuest(f, id, c) {
       // The free hand counterbalances a strike instead of copying a prop clip.
       wrist.lerp(axis.set(0.062, -0.44, 0.13), hit * 0.85);
     }
+    const out = poise(f, id, i, wrist, palm, Boolean(c?.act));
     if (flung) {
       // the hand that held it flies up, wrung; the other shields the face
       const wring = 0.06 * Math.sin(blown * 24);
       wrist.lerp(i ? axis.set(-0.08, 0.1, 0.3) : axis.set(-0.3 + wring, 0.2, 0.06), flung);
       palm.lerp(i ? axis.set(-0.4, 0.8, 0.2) : axis.set(-0.35 - 3 * wring, 0.9, -0.2), flung);
     }
-    reach(arm, side);
+    reach(arm, side, out);
   }
   if (bottle) {
     bottle.scale.setScalar(empty ? 0.0001 : 1);

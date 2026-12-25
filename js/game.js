@@ -40,6 +40,7 @@ import { Goo, mood } from './goo.js';
 import { aimed, atDoor as chemDoor, barsFrom, switchBy, switches } from './chem.js';
 import { ACTS as BRIDE_ACTS, WATCHING, backAt, flight, flyAt, frontAt, holdBy } from './bride.js';
 import { LAUNCH, SHOTS, SHOW } from './bridecut.js';
+import { SkipButton } from './skipscene.js'; // SKIPSCENE: temporary, playtesting only
 import { DEATH, EMERGE } from './director.js';
 import { LINES, START2 } from './grace.js';
 import { DRINKING, WHY } from './drinks.js';
@@ -1724,6 +1725,7 @@ export class Game {
   }
 
   cutCamera(d, dt) {
+    (this.skipper ??= new SkipButton(this)).update(d); // SKIPSCENE: temporary, playtesting only
     if (this.filmBride(d, dt)) return;
     if (this.filmed) {
       this.filmed = false;
@@ -2941,6 +2943,7 @@ export class Game {
           sk: this.skipCount,
         };
       }
+      if (this.skipper?.asked) (input.skip = true), (this.skipper.asked = false); // SKIPSCENE: temporary, playtesting only
       if (this.replay) {
         input.replay = true;
         this.replay = false;
@@ -3329,6 +3332,7 @@ export class Game {
           if (e.what === 'blow') this.shake = Math.max(this.shake, 0.7);
           break;
         }
+        case 'skipped': this.sound.stopVoice(); break; // SKIPSCENE: temporary, playtesting only
         case 'flung':
           if (!this.obs && !e.soft) this.shake = Math.max(this.shake, 0.5 * Math.max(0, 1 - Math.hypot(e.x - this.pos.x, e.z - this.pos.z) / 16));
           break;
