@@ -8,10 +8,10 @@ import { LAB } from '../js/level2.js';
 import { MAP, METRO, aboard, metroSpot, setMap } from '../js/level1.js';
 import { setGates, solidAt, groundUnder } from '../js/geo.js';
 
-const WHO = ['groom', 'bestman', 'manager', 'crasher', 'photo', 'caterer', 'dj', 'maid', 'flower', 'ring', 'bartender', 'ex'];
+const WHO = ['groom', 'bestman', 'manager', 'crasher', 'photo', 'caterer', 'dj', 'maid', 'flower', 'ring', 'bartender', 'ex', 'mother'];
 const over = (size, map, bots = []) => {
   const w = createWorld({ seed: 3, map, startCp: 9 });
-  for (let i = 0; i < size; i++) addPlayer(w, 'p' + i, undefined, WHO[i % 12]).bot = bots.includes(i);
+  for (let i = 0; i < size; i++) addPlayer(w, 'p' + i, undefined, WHO[i % WHO.length]).bot = bots.includes(i);
   w.dir.told.add('mass0');
   for (let i = 0; i < 30; i++) tickWorld(w, TICK);
   w.horde.hp[w.horde.id.indexOf(w.dir.bossId)] = 0;

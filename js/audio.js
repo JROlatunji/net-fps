@@ -31,9 +31,9 @@ const FAR = ['farSiren', 'farHonk', 'farHonk', 'farDog', 'farGroan', 'farBreak']
 const ARMS = {
   groom: ['swing', 'hitBottle'], bestman: ['swing', 'hitBottle'], crasher: ['swing', 'hitBeer'], bartender: ['swing', 'hitBeer'],
   manager: ['swingHeavy', 'hitShield'], caterer: ['swing', 'hitSauce'], dj: ['swing', 'hitMic'], maid: ['swingFlowers', 'hitBouquet'],
-  flower: ['throw', 'hitDaisy'], ring: ['swingSword', 'hitSword'], ex: ['swingClaw', 'hitClaw'], photo: ['', 'hitLight'],
+  flower: ['throw', 'hitDaisy'], ring: ['swingSword', 'hitSword'], ex: ['swingClaw', 'hitClaw'], photo: ['', 'hitLight'], mother: ['swing', 'hitShield'],
 };
-const HIGH = new Set(['maid', 'flower', 'ex', 'photo']); // (whose voice is the higher one)
+const HIGH = new Set(['maid', 'flower', 'ex', 'photo', 'mother']); // (whose voice is the higher one)
 export const SPECIALS = { manager: 'glare', crasher: 'grenade', photo: 'trap', dj: 'bassDrop', caterer: 'squirt', maid: 'bouquet', flower: 'petals', ring: 'vanish', bartender: 'skull', ex: 'scream' };
 
 // The hotdogs' voices: [an attack coming, dying, wandering about]
@@ -92,6 +92,7 @@ const EVENTS = {
     if (e.kind === SHIELD) s.sfx('shieldBreak', 0.5);
     if (THROATS[e.kind]?.[1]) s.sfx(THROATS[e.kind][1], w.mine ? 0.9 : 1, 0.03);
   },
+  tirade: (s) => s.sfx('swingHeavy', 0.55, 0, 0.8), // (what she's shouting, going round: rage.js)
   windup: (s, e) => s.sfx(THROATS[e.kind]?.[0]),
   hurt(s, e, w) {
     if (w.wet && e.dmg <= 6) s.sfx('burn'); // (stood in acid)

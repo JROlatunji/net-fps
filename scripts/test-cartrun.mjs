@@ -10,7 +10,7 @@ import { Bot } from '../js/bot.js';
 import { clearHorde } from '../js/horde.js';
 import { BOXES, TAXI, TAXI_LANES, cartSteer } from '../js/level1.js';
 // (cast.js's ids, without three.js)
-const PLAYER_IDS = ['maid', 'flower', 'ring', 'bartender', 'ex', 'groom', 'manager', 'crasher', 'bestman', 'photo', 'caterer', 'dj'];
+const PLAYER_IDS = ['maid', 'flower', 'ring', 'bartender', 'ex', 'groom', 'manager', 'crasher', 'bestman', 'photo', 'caterer', 'dj', 'mother'];
 
 const args = process.argv.slice(2);
 const opt = (name, fallback) => {

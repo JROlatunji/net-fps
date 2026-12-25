@@ -33,7 +33,7 @@ const TRUE = {
   massDown: (w) => ![...w.players.values()].some((p) => p.sauce && !p.c.down),
   last1: (w) => [...w.players.values()].filter((p) => !p.c.down).length <= 1,
 };
-const WHO = ['groom', 'bestman', 'manager', 'crasher', 'photo', 'caterer', 'dj', 'maid', 'flower', 'ring', 'bartender', 'ex'];
+const WHO = ['groom', 'bestman', 'manager', 'crasher', 'photo', 'caterer', 'dj', 'maid', 'flower', 'ring', 'bartender', 'ex', 'mother'];
 const heard = new Set();
 let lines = 0;
 for (const [map, size, seed, cp, mins] of [[7, 4, 1, 1, 6], [25, 9, 3, 1, 4], [12, 2, 5, 9, 4], [0, 5, 2, 1, 5]]) {

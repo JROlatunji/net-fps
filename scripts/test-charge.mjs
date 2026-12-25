@@ -52,9 +52,10 @@ for (const role of [...Object.keys(roles), 'playtest']) {
       assert.equal(p.c.hp, role === 'maid' ? 1 : Math.min(p.c.maxHp, 1 + stats.heal));
     } else if (role === 'ring') assert.equal(p.c.cloak, stats.duration);
     else if (role === 'manager') assert.equal(p.c.shield, stats.duration);
+    else if (role === 'mother') assert.equal(p.c.rage, stats.duration);
     else if (q === min || q === max) assert.equal(h.hp[edge] < 500 || h.frozen[edge] > 0, q === max, role);
     const current = [stats.radius, stats.heal ? Math.max(ally.c.hp,p.c.hp) :
-      role === 'ring' ? p.c.cloak : role === 'manager' ? p.c.shield : 500 - h.hp[near]];
+      role === 'ring' ? p.c.cloak : role === 'manager' ? p.c.shield : role === 'mother' ? p.c.rage : 500 - h.hp[near]];
     if (stats.knock) current.push(-h.kz[near]);
     if (stats.half < Math.PI) current.push(stats.half);
     if (role === 'photo') current.push(h.frozen[near], stats.duration);
@@ -68,7 +69,7 @@ for (const role of [...Object.keys(roles), 'playtest']) {
     }
   }
 }
-console.log('All thirteen roster entries scale at each charge from their least to their most');
+console.log('All fourteen roster entries scale at each charge from their least to their most');
 
 // Grace's opening line gives each guest their own least charge (and the Best Man his most)
 const WORDS = ['', '', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];

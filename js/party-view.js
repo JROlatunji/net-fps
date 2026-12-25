@@ -3,6 +3,7 @@ import { castModel } from './cast.js';
 import { carry, poise, readyTwirl, twirl } from './poise.js';
 import { equipment } from './props.js';
 import { moneyBurst } from './money.js';
+import { rageBurst } from './mother.js';
 import { flight, throws } from './party.js';
 import { SPECIALS } from './audio.js';
 import { BURST } from './ex-effects.js';
@@ -221,8 +222,8 @@ export function animateGuest(f, id, c) {
   if (yaw) inverseRoot.premultiply(local.makeRotationY(-yaw));
   for (const [i, arm] of arms.entries()) {
     const side = i ? 1 : -1;
-    // The Father of the Bride's clips have both his arms in them.
-    if (id === 'manager') continue;
+    // The Father of the Bride's and the Mother of the Groom's clips have both their arms in them.
+    if (id === 'manager' || id === 'mother') continue;
     position(arm.upper, shoulder);
     const swing = gait * T.MathUtils.clamp(-position(arm.foot, stride).z * 1.65, -0.26, 0.26);
     const bag = (id === 'photo' && i) || (id === 'dj' && !i);
@@ -431,6 +432,7 @@ export function partyEffect(game, e) {
     moneyBurst(game, e, strength);
     return game.sound.sfx(SPECIALS.manager);
   }
+  if (role === 'mother') return rageBurst(game, e);
   if (role === 'crasher') return beerBlast(game,e,strength);
   const group = new T.Group(),
     mat = new T.MeshBasicMaterial({ color: e.foam ? 0xfff2ba : colors[role], transparent: true, side: T.DoubleSide, depthWrite: false });

@@ -2,6 +2,7 @@ import { scratch, screamWaves, bouquetImpact, beerImpact, wineHeal, swordImpact,
 import { guestRole, roles, champagne, charge } from './party.js';
 import { bladeGlow, clawPose, partyPose, outfit, animateGuest, partyEffect, updateFields } from './party-view.js';
 import { showShield, showOwnShield } from './money.js';
+import { dressMother, dressHands, showOwnRage } from './mother.js';
 import { equipment } from './props.js';
 import { FRANKEN_MOVES } from './specials.js';
 import { assignment, TEAM_COLOR, jobs, tierCount } from './team.js';
@@ -501,11 +502,12 @@ export class Game {
 
   toMenu() {
     showOwnShield(this, 0);
+    showOwnRage(this, 0);
     this.setActive(false);
     this.leaveSession();
     setMap(0);
     this.remap();
-    document.body.classList.remove('groom', 'pop-ready', 'pop-danger');
+    document.body.classList.remove('groom', 'raging', 'pop-ready', 'pop-danger');
     this.mode = 'attract';
     this.clearEffects();
     this.dogs.clear();
@@ -2313,9 +2315,10 @@ export class Game {
     this.managerView = hands('managerHands',0xa89d92);
     this.photoView = hands('photoHands',0xa89d92);
     this.catererView = hands('catererHands',0xa89d92);
+    this.motherView = hands('motherHands',0xa89d92);
     this.basketGrip = this.flowerView ? basketGrip(this.flowerView) : null;
     if (this.ringView) this.ringMagic = ringMagic(this.ringView);
-    if (this.fp || this.exView || this.maidView || this.crasherView || this.ringView || this.flowerView || this.bartenderView || this.managerView || this.photoView || this.catererView) {
+    if (this.fp || this.exView || this.maidView || this.crasherView || this.ringView || this.flowerView || this.bartenderView || this.managerView || this.photoView || this.catererView || this.motherView) {
       this.fpHolder = new THREE.Group();
       if (this.fp) this.fpHolder.add(this.fp.root);
       this.fpHolder.visible = false;
@@ -2420,14 +2423,14 @@ export class Game {
       c.role === 'maid' ? this.maidView : c.role === 'crasher' ? this.crasherView :
       c.role === 'ring' ? this.ringView : c.role === 'flower' ? this.flowerView :
       c.role === 'bartender' ? this.bartenderView : c.role === 'manager' ? this.managerView :
-      c.role === 'photo' ? this.photoView : c.role === 'caterer' ? this.catererView : null;
+      c.role === 'photo' ? this.photoView : c.role === 'caterer' ? this.catererView : c.role === 'mother' ? this.motherView : null;
     if (this.exView) this.exView.root.visible = handView === this.exView;
     if (this.maidView) this.maidView.root.visible = handView === this.maidView;
     if (this.crasherView) this.crasherView.root.visible = handView === this.crasherView;
     if (this.ringView) this.ringView.root.visible = handView === this.ringView;
     if (this.flowerView) this.flowerView.root.visible = handView === this.flowerView;
     if (this.bartenderView) this.bartenderView.root.visible = handView === this.bartenderView;
-    for (const view of [this.managerView, this.photoView, this.catererView]) if (view) view.root.visible = handView === view;
+    for (const view of [this.managerView, this.photoView, this.catererView, this.motherView]) if (view) view.root.visible = handView === view;
     this.fpOn = groomView || Boolean(handView);
     if (handView) {
       this.leftClaw.visible = this.sleeve.visible = this.upperSleeve.visible = this.bottle.visible = false;
@@ -2544,9 +2547,11 @@ export class Game {
   }
 
   updateHandView(c, dt, rig) {
-    const special = rig === this.managerView ? 'Cover' : rig === this.photoView ? 'FilmToss' : rig === this.catererView ? 'Squirt' : rig === this.bartenderView ? 'Drink' : rig === this.flowerView ? 'PetalHeal' : rig === this.ringView ? 'Hide' : rig === this.exView ? 'SonicScream' : 'Toss';
+    const mad = rig === this.motherView && dressHands(rig, c.rage ?? 0);
+    const idle = mad ? 'RageIdle' : 'Idle';
+    const special = rig === this.motherView ? 'Rage' : rig === this.managerView ? 'Cover' : rig === this.photoView ? 'FilmToss' : rig === this.catererView ? 'Squirt' : rig === this.bartenderView ? 'Drink' : rig === this.flowerView ? 'PetalHeal' : rig === this.ringView ? 'Hide' : rig === this.exView ? 'SonicScream' : 'Toss';
     const strike = c.act === LIGHT || c.act === HEAVY || c.act === PUSH;
-    const clip = left => rig !== this.exView ? 'Strike' : left ? 'SlashLeft' : 'SlashRight';
+    const clip = left => mad ? 'RageStrike' : rig !== this.exView ? 'Strike' : left ? 'SlashLeft' : 'SlashRight';
     const t = c.actT / 1000;
     // Sample on the combat clock, including Heartbroken's faster strikes.
     // Frame 7 is contact in both attack clips. Frame 4 is the held wind-up.
@@ -2565,7 +2570,7 @@ export class Game {
     } else if (c.ch > 0) {
       rig.hold(clip(c.claw === 1),4/30*clamp01(c.ch/320));
     } else {
-      if (rig.name !== 'Idle') rig.play('Idle',0,1,true);
+      if (rig.name !== idle && rig.name !== 'Compose') rig.play(idle,0,1,true);
       rig.update(dt);
     }
     this.swings = c.swings;
@@ -3638,8 +3643,11 @@ export class Game {
     if (!c) return;
     const d = view['d:0'];
     this.hud.setHealth(Math.ceil(c.hp), c.maxHp ?? KIT.hp, c.invincible);
-    this.hud.setShield(c.shield ?? 0);
-    showOwnShield(this, this.cutT !== undefined && this.cutOut === undefined ? 0 : (c.shield ?? 0));
+    this.hud.setShield(Math.max(c.shield ?? 0, c.rage ?? 0));
+    const cut = this.cutT !== undefined && this.cutOut === undefined;
+    showOwnShield(this, cut ? 0 : (c.shield ?? 0));
+    document.body.classList.toggle('raging', c.rage > 0); // (it's red round the edges: not the shield's blue)
+    showOwnRage(this, cut || c.down ? 0 : (c.rage ?? 0));
     const alt = c.alt ?? 0;
     const fizz = c.fizz ?? 0;
     const { min, max } = charge(c.role);
@@ -4357,7 +4365,7 @@ export class Game {
   // a lasso shakes the body, a hit tips it back, and down lays it on its back.
   poseCastAvatar(av, e, c, dt) {
     const F = av.figure;
-    const moves = CAST_MOVES[av.char] ?? CAST_MOVES.groom;
+    const moves = av.char === 'mother' ? dressMother(av, c?.rage ?? 0, dt) : CAST_MOVES[av.char] ?? CAST_MOVES.groom;
     F.locomote(av.speed, av.back > 0.5);
     let shake = 0;
     if (av.toss) {

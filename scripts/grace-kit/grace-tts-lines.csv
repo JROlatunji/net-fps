@@ -102,3 +102,4 @@ hordeRun,hordeRun.mp3,,stress,"Panicked, urgent",A horde is coming while you run
 tipBots,tipBots.mp3,,normal,"Calm, loving","Solo, in the apartment, after start3 (once a game, only to that player)",On your own? Add bot teammates from the pause menu.
 tipSpecial,tipSpecial.mp3,,normal,"Determined, strategic","Your special is charged, the first time (every guest but the Groom and Best Man) (once a game, only to that player)","Your special is ready! Use it now, or keep hitting them to make it bigger."
 tipRevive,tipRevive.mp3,,stress,"Panicked, urgent","Co-op: a teammate goes down, the first time (once a game, only to that player)",Someone’s down! Stand over them and hold the button to get them up.
+start2_mother,start2_mother.mp3,new,normal,"Calm, loving","In the apartment, to whoever plays the Mother of the Groom: their special","Every hit wears your patience thinner. With five or more, let it all out, and nothing can hurt you till you’ve calmed down."
