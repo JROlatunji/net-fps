@@ -42,6 +42,8 @@ export class ChemLab {
       return m;
     };
     this.mark = ring(0xffffff);
+    // (and one wide enough to see round what's in your hands)
+    this.mark.add(new THREE.Mesh(new THREE.RingGeometry(1.45, 1.75, 40).rotateX(-Math.PI / 2), this.mark.material));
     this.mark.add(new THREE.Mesh(new THREE.CircleGeometry(0.22, 16).rotateX(-Math.PI / 2), this.mark.material));
     this.spot = ring(0xff4a2a);
     this.smoke = Array.from({ length: 14 }, () => {
