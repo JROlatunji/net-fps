@@ -38,7 +38,7 @@ import { Lab } from './lab.js';
 import { layMaze } from './labmaze.js';
 import { NameTags } from './nametags.js';
 import { Goo, mood } from './goo.js';
-import { atDoor as chemDoor, switchBy, switches } from './chem.js';
+import { atDoor as chemDoor } from './chem.js';
 import { DIM, SIZE, hangOn } from './ratson.js';
 import { fromDownCam, newShot, stopDownCam, updateDownCam } from './downcam.js';
 import { Maws } from './maws.js';
@@ -47,6 +47,7 @@ import { ACTS as BRIDE_ACTS, WATCHING, backAt, flight, flyAt, frontAt, holdBy } 
 import { LAUNCH, SHOTS, SHOW, TWICE } from './bridecut.js';
 import { moveOf } from './costume-clips.js';
 import { Hold } from './hold.js';
+import { BAR_TRIM } from './bartrim.js';
 import { LAID, followPews } from './pews.js';
 import { recorder } from './record.js'; // BARRECORD: temporary, playtesting only
 import { SkipButton } from './skipscene.js'; // SKIPSCENE: temporary, playtesting only
@@ -1978,7 +1979,7 @@ export class Game {
       // (the angle it's got first: it only leaves that for one that's plainly better)
       for (let i = cut ? 0 : -1; i < 16; i++) {
         const a = i < 0 ? was : ideal + (i / 16) * TAU;
-        for (const slope of i < 0 ? [wasSlope] : [0.4, 0.1]) {
+        for (const slope of i < 0 ? [wasSlope] : this.mapN === LAB ? [0.4, 0.2, 0.1] : [0.4, 0.1]) {
           const [x, y, z] = spot(at, a, slope);
           const len = Math.hypot(x - hx, y - hy, z - hz);
           const got = Math.min(want, rollTo(hx, hy, hz, x, y, z, OBSERVER.clear, trim));
@@ -2032,9 +2033,9 @@ export class Game {
     this.yaw = o.a;
   }
 
-  // What sticks out of the buildings within r of someone (nyc.js trim)
+  // What sticks out of the buildings within r of someone (nyc.js trim), or hangs in the bar
   trimNear(p, r) {
-    return (this.city.userData.trim ?? []).filter((b) => b.min.x < p.x + r && b.max.x > p.x - r && b.min.z < p.z + r && b.max.z > p.z - r && b.min.y < p.y + r);
+    return ((this.mapN === LAB ? BAR_TRIM : this.city.userData.trim) ?? []).filter((b) => b.min.x < p.x + r && b.max.x > p.x - r && b.min.z < p.z + r && b.max.z > p.z - r && b.min.y < p.y + r);
   }
 
   // The TV's name tags: bigger further off, so they can be read across a room,
@@ -2076,7 +2077,7 @@ export class Game {
       d.st === 'leave' ? onTrain(d) : d.st === 'block' && d.run && !d.sf && !d.op ? 'Nobody pushing' : '',
     );
     if (d.boss) this.hud.setObjectiveBar(d.boss[0] / d.boss[1], 'Shub-Dogoth', true, (d.boss[11] ?? 0) / d.boss[1]);
-    else if ((d.cm?.h || d.cm?.a === 4) && !d.br) this.hud.setObjectiveBar(d.cm.f / (d.cm.fl || CHEM.fuse), `${Math.ceil(d.cm.f)}`, d.cm.f < 3); // (how long they've got it for)
+    else if ((d.cm?.h || d.cm?.a > 2) && !d.br) this.hud.setObjectiveBar(d.cm.f / (d.cm.fl || CHEM.fuse), `${Math.ceil(d.cm.f)}`, d.cm.f < 3); // (how long they've got it for)
     else if (d.cart && !empty) this.hud.setObjectiveBar(d.cart[4] / 1000, 'Cake ' + tier + '/7');
     else this.hud.setObjectiveBar(null);
     this.hud.setFade(d.fd > 0 ? clamp01(Math.min((2.5 - d.fd) / 0.7, d.fd / 0.7)) : this.dark(d));
@@ -3826,7 +3827,7 @@ export class Game {
     if (d.boss) this.hud.setObjectiveBar(d.boss[0] / d.boss[1], d.boss[2] ? 'Shub-Dogoth' : 'The Dog Father · Cake ' + tier + '/7', true, (d.boss[11] ?? 0) / d.boss[1]);
     else if (d.br?.k !== undefined) this.hud.setObjectiveBar(d.br.k, '', d.br.k > 0.7);
     else if (d.cm?.a === 0 && d.cm.b > 0 && !d.cm.o) this.hud.setObjectiveBar(d.cm.b, '');
-    else if (d.cm?.h || (d.cm?.a === 4 && !d.br)) this.hud.setObjectiveBar(d.cm.f / (d.cm.fl || CHEM.fuse), `${Math.ceil(d.cm.f)}`, d.cm.f < 3);
+    else if (d.cm?.h || (d.cm?.a > 2 && !d.br)) this.hud.setObjectiveBar(d.cm.f / (d.cm.fl || CHEM.fuse), `${Math.ceil(d.cm.f)}`, d.cm.f < 3);
     else if (d.cart)
       this.hud.setObjectiveBar(d.cart[4] / 1000, 'Cake ' + tier + '/7' + (!d.cart[5] ? ' · Safe' : d.cart[6] ? ' · Rolling' : ''));
     else this.hud.setObjectiveBar(null);
@@ -3919,7 +3920,6 @@ export class Game {
       if (this.cable) return this.hud.chemButton('Throw it at her back', { key: this.touch ? 'Throw' : 'Click', short: 'Throw', carrying: true });
       return this.hud.chemButton(this.frontOf ? 'She’d catch it from here' : br?.sc && !br.th ? 'Throw it over the pews' : 'Throw', { key: this.touch ? 'Throw' : 'Click', off: Boolean(this.frontOf), short: 'Throw', carrying: true });
     }
-    if (m.a === 0 && switchBy(p, switches(m.sw.length || 1)) >= 0) return this.hud.chemButton('Hold to pour', { progress: m.b, short: 'Hold' });
     const act = br ? BRIDE_ACTS[br.a] : null;
     if (act === 'vortex') return holdBy(p) ? this.hud.chemButton(c.gr ? 'Holding on' : 'Hold on', { progress: c.gr ? 1 : 0, short: 'Hold' }) : this.hud.chemButton(null);
     if (act === 'loot' && near({ x: BRIDE.loot[0], y: UP, z: BRIDE.loot[1] }, BRIDE.take)) return this.hud.chemButton('Take the magnet', { short: 'Take' });

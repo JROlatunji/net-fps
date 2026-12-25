@@ -211,13 +211,12 @@ export class ChemLab {
       g.position.set(x, UP, z);
       g.rotation.y = Math.atan2(x - CHEM.stand.x, z - CHEM.stand.z); // (you stand outside it, facing in)
       const on = cm.a === 0 && cm.sw[k];
-      const all = cm.a === 0 && cm.sw.every(Boolean);
       o.k += ((on ? 1 : 0) - o.k) * Math.min(1, dt * 14);
       o.lever.rotation.x = 0.6 - 1.7 * o.k;
       o.lamp.material.color.setHex(on ? 0x6dff5a : cm.a === 0 && Math.sin(time * 6 + k) > 0 ? 0xff3a2a : 0x3a1010);
       o.tank.scale.y = cm.a === 0 ? 1 - 0.8 * cm.b : 0.2 + 0.8 * Math.min(1, cm.p / 9 + 0.5);
       o.blobs.forEach((b, i) => {
-        b.visible = Boolean(all);
+        b.visible = Boolean(on);
         const t = (time * 1.7 + i / 5) % 1;
         b.position.set(0, 0.1, -0.1 - o.long * t);
       });

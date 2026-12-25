@@ -7,14 +7,14 @@
 //   - once you've passed it on you're MUTATED (it's over your head), and if you touch it again it explodes
 //
 // So it takes at least two of you, and who's still clean to carry the next one is what you have to talk about. Get it
-// to the door three or four times and it's melted through. When there's no clean pair left, it wears off, for everybody.
+// to the door four times and it's melted through. It wears off, for everybody, whenever one goes off or gets there.
 // (Claude had four pipes at the door too, and only the mutated could see which was safe. The Groom: “This is supposed to be
 // teaching the player to pass the concoction, not pick an intern (that was last room)”. One thing a room)
 //
 // The state, w.dir.c:
-//   act     mix: all of you at a switch, pouring the next one · ready: it's on the stand · held: somebody's got it · fly: it's in the air
-//   mix     how much of it's in (0 to 1); on: which switches are being held
-//   t       s of that; fuse: s left before it goes off in their hands
+//   act     mix: all of you stood by a switch, pouring the next one · ready: it's on the stand · held: somebody's got it · fly: it's in the air
+//   mix     how much of it's in (0 to 1); on: which switches have somebody by them
+//   t       s of that; fuse: s left before it goes off: a whole one for everybody who picks it up, stopped while it's in the air, and CHEM.floor once it's landed
 //   by      who's got it, or threw it; to: who it's going to; k: how far it's got (0 to 1); long: s it takes
 //   at      where it is: [x, y, z]
 //   poured  how many so far, of need
@@ -30,7 +30,7 @@ import { SWARM, stepSwarm } from './swarm.js';
 import { chat, lastWords } from './goochat.js';
 import { fly, weigh } from './ratrun.js';
 import { packTables, setTables } from './tables.js';
-import { alone, canFinish, legOf, packWalls, section, shutNow, stepWalls } from './walls.js';
+import { alone, legOf, packWalls, section, shutNow, stepWalls } from './walls.js';
 import { guard, over, patch, picker, relay, rescue, settle, starter, stick } from './crew.js';
 
 const up = (p) => !p.c.down;
@@ -122,22 +122,6 @@ function next(w, c) {
 function freshen(w) {
   for (const p of w.players.values()) p.mut = false;
 }
-// Too few left who aren't green to get it there? Then that's that go over (the Groom, Dec 26: “an attempt to start again, not a wipe”): it's gone, and nobody's
-// green, and you make another for the same bar. It used to wear off by itself, which was Claude's, and he didn't want it
-function giveUp(w, c, again, call) {
-  if (canFinish(w) || ![...w.players.values()].some((p) => p.mut)) return false;
-  if (c.act !== 'mix') {
-    w.events.push({ k: 'chemboom', x: c.at?.[0] ?? CHEM.stand.x, y: (c.at?.[1] ?? UP) + 0.6, z: c.at?.[2] ?? CHEM.stand.z, why: 'none' });
-    c.lost = (c.lost ?? 0) + 1;
-    (c.pack = null), (c.next = SWARM.taps);
-    again();
-  }
-  freshen(w);
-  w.events.push({ k: 'cured' });
-  call(w, 'cured1');
-  return true;
-}
-
 // It goes off. why: 'twice' (they'd had it already), 'long', 'down'
 export function boom(w, c, again, x, y, z, why, call) {
   w.events.push({ k: 'chemboom', x, y: y + 1, z, why });
@@ -149,7 +133,8 @@ export function boom(w, c, again, x, y, z, why, call) {
   }
   const h = w.horde;
   for (let i = 0; i < h.used; i++) if (h.on[i] && Math.hypot(h.x[i] - x, h.z[i] - z) < (c.room ? CHEM.blast.r : CHEM.blast.rats)) damageHotdog(h, i, 400, x, z, 1, 6, w.events, null, 'boom', w.time);
-  if (!c.room) (c.pack = null), (c.next = SWARM.taps);
+  // (nobody's green for the next one: you can only not have the same one twice. The Groom)
+  if (!c.room) (c.pack = null), (c.next = SWARM.taps), freshen(w);
   again(true);
   call(w, { twice: 'boomTwice', long: 'boomLong', down: 'boomUnder', burst: 'boomBurst', under: 'boomUnder', left: 'boomLeft' }[why]);
 }
@@ -221,7 +206,6 @@ export function stepChem(w, d, dt, { tell, call, talking }) {
   });
   setTables(w);
   stepWalls(w, c, dt, () => !d.told.has('tab2') && (d.told.add('tab2'), call(w, 'tab2')));
-  if (!c.done && giveUp(w, c, () => next(w, c), call)) return;
   w.gates.chemIn = 0;
   w.gates.lockB = 1;
   w.gates.between = 0;
@@ -249,13 +233,13 @@ export function stepChem(w, d, dt, { tell, call, talking }) {
   presses(w, c);
 
   if (c.act === 'mix') {
-    // everybody on their feet at a switch of their own, and holding it: all of them at once, or nothing comes out
+    // stand by a switch and yours is going in, nothing to press (the Groom); but it only fills up while everybody's at one, on their feet
     const here = all.filter(up);
     const spots = switches(all.length);
     c.on = spots.map(() => 0);
     for (const p of here) {
       const k = switchBy(p.m, spots, c.on);
-      if (k >= 0 && p.c.useHeld && !p.c.held) c.on[k] = 1;
+      if (k >= 0 && !p.c.held) c.on[k] = 1;
     }
     const held = c.on.reduce((a, b) => a + b, 0);
     if (here.length < all.length || held < all.length) return;
@@ -342,7 +326,8 @@ export function stepFlask(w, d, c, dt, { call, next: again, poured }) {
     if (c.mobbed && all.length > 1 && !d.told.has('hang1')) d.told.add('hang1'), call(w, 'hang1'), d.lines.push({ id: 'hang2', at: w.time, stage: d.stage });
     c.fuse -= dt;
     holder.c.vial = Math.max(0.05, c.fuse);
-    if (c.fuse <= 0) return boom(w, c, again, holder.m.x, holder.m.y, holder.m.z, holder.under ? 'under' : 'long', call);
+    // (thrown just in time on their own screen, and it's on its way here? It counts)
+    if (c.fuse <= (c.room ? 0 : -CHEM.late)) return boom(w, c, again, holder.m.x, holder.m.y, holder.m.z, holder.under ? 'under' : 'long', call);
     if (holder.under) return; // (under a pile of rats: ratrun.js)
     // Press, or press and hold, and it goes to whoever you're looking at, or whoever you look at next. (But let go of the button you
     // picked it up with first. It used to want a fresh press at just the right moment, and he held Attack and nothing happened)
@@ -376,7 +361,7 @@ export function stepFlask(w, d, c, dt, { call, next: again, poured }) {
     c.at = c.from.map((v, n) => v + (c.land[n] - v) * c.k);
     c.at[1] += (room.high ?? 1.5) * Math.sin(Math.PI * c.k);
     if (c.k < 1) return;
-    Object.assign(c, { act: 'floor', t: 0, at: [...c.land], fuse: CHEM.floor, holdT: {}, struck: false });
+    Object.assign(c, { act: 'floor', t: 0, at: [...c.land], fuse: CHEM.floor, holdT: {}, struck: false, spare: c.room ? null : c.by });
     w.events.push({ k: 'chemland', x: c.at[0], y: c.at[1], z: c.at[2] });
     if (!d.told.has('floor1')) d.told.add('floor1'), call(w, 'floor1');
   } else if (c.act === 'floor') {
@@ -386,9 +371,11 @@ export function stepFlask(w, d, c, dt, { call, next: again, poured }) {
     if ((c.fuse -= dt) <= 0) return boom(w, c, again, x, y, z, 'left', call);
     // (nothing to press: you've only to get to it. The right one first, if there are two of you there)
     const by = (r, ok) => all.filter((p) => up(p) && !p.c.held && ok(p) && Math.abs(p.m.y - y) < 1.2 && Math.hypot(p.m.x - x, p.m.z - z) < r).sort((o, q) => Math.hypot(o.m.x - x, o.m.z - z) - Math.hypot(q.m.x - x, q.m.z - z))[0];
+    // (it came down at the feet of whoever threw it, up against a table? They've a moment to step back)
+    if (c.spare && !(holder && Math.hypot(holder.m.x - x, holder.m.z - z) < CHEM.touch + 0.2)) c.spare = null;
     const right = by(CHEM.grab, (p) => !p.mut);
     if (right) return take(w, c, right);
-    const wrong = by(CHEM.touch, (p) => p.mut);
+    const wrong = by(CHEM.touch, (p) => p.mut && p.id !== c.spare);
     if (wrong) return boom(w, c, again, wrong.m.x, wrong.m.y, wrong.m.z, 'twice', call);
   } else if (c.act === 'fly') {
     // (at her back)
@@ -399,8 +386,8 @@ export function stepFlask(w, d, c, dt, { call, next: again, poured }) {
   }
 }
 
-// s of it in your hands: less for every one you've poured, and for more of you (not in the bride's room: c.room)
-export const fuseOf = (w, c) => (c.room ? c.room.fuse(c) : Math.min(CHEM.fuse, CHEM.fuses(Math.min(3, c.poured), w.players.size) + CHEM.mercy * (c.lost ?? 0)));
+// s of it in your hands: the same for every bar (the Groom: it's more of them, and more in the way, that make it harder). The bride's room has its own
+export const fuseOf = (w, c) => (c.room ? c.room.fuse(c) : CHEM.fuse);
 function take(w, c, p) {
   c.struck = c.free = c.mobbed = false;
   c.hands = (c.hands ?? 0) + 1;
@@ -470,7 +457,7 @@ function breakers(w, c, dt, call) {
 const ACTS = ['mix', 'ready', 'held', 'fly', 'floor'];
 export function packChem(c) {
   const r = (v) => Math.round(v * 100) / 100;
-  return { a: ACTS.indexOf(c.act), b: c.act === 'mix' ? r(c.mix) : 1, sw: c.on, p: c.poured, n: c.need, h: c.act === 'held' ? c.by : null, f: r(Math.max(0, c.fuse)), fl: c.act === 'held' ? r(c.full ?? CHEM.fuse) : c.act === 'floor' ? CHEM.floor : CHEM.fuse, at: c.at?.map(r) ?? null, o: c.done ? 1 : 0, ...(c.room ? {} : { tb: packTables(c), wl: packWalls(c) }) };
+  return { a: ACTS.indexOf(c.act), b: c.act === 'mix' ? r(c.mix) : 1, sw: c.on, p: c.poured, n: c.need, h: c.act === 'held' ? c.by : null, f: r(Math.max(0, c.fuse)), fl: c.act === 'held' || c.act === 'fly' ? r(c.full ?? CHEM.fuse) : c.act === 'floor' ? CHEM.floor : CHEM.fuse, at: c.at?.map(r) ?? null, o: c.done ? 1 : 0, ...(c.room ? {} : { tb: packTables(c), wl: packWalls(c) }) };
 }
 
 // --- The bots --------------------------------------------------------------------------
@@ -637,12 +624,8 @@ function doJob(w, p, job, input) {
     // (nearly there's as near as it goes by itself: right up to it)
     if (!out.use && Math.hypot(dx, dz) < 3) (out.yaw = Math.atan2(-dx, -dz)), (out.f = 1), (out.s = 0);
   } else if (job.job === 'switch') {
-    // (hold it, unless there's one right on you)
-    const h = w.horde;
-    let near = false;
-    for (let i = 0; i < h.used; i++) if (h.on[i] && Math.hypot(h.x[i] - p.m.x, h.z[i] - p.m.z) < 1.9) near = true;
-    // (or they've all agreed to: five seconds in every eight, together, whatever's biting them)
-    if ((!near || w.time % 8 < 5) && Math.hypot(p.m.x - job.at[0], p.m.z - job.at[2]) < CHEM.by - 0.25) (out.use = true), (out.atk = out.jump = false), (out.f = out.s = 0);
+    // (stand by it, and hit whatever comes near from there)
+    if (Math.hypot(p.m.x - job.at[0], p.m.z - job.at[2]) < CHEM.by - 0.35) (out.jump = false), (out.f = out.s = 0);
   } else if (job.guard && job.guard !== p.id) {
     stick(p, job, out);
   } else if (job.job === 'let') {

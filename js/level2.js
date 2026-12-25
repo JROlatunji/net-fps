@@ -235,8 +235,8 @@ export const CHEM = {
   bars: 20, melt: 2.8, // m off you'd be told you can't throw it at the door; s the last bar takes to go
   fuse: 8, take: 0.08, settle: 0.35, // s: till it goes off; to pick it up; before you can throw one you've just caught
   carry: 5.1, brisk: 5.7, throw: 14, toss: 10, speed: 15, aim: 0.8, // m/s with it in your hands (brisk: in here, with no rats on you: ratrun.js); m it'll go (toss: in here, so nobody gets it over two tables at once), and how fast; rad off you can be looking
-  // a switch each, in a ring round the stand (his: “generate a concoction by all holding down a switch”): m out, how near you stand; s of
-  // all of you holding to make one; and how long bots leave it for somebody real to pick up
+  // a switch each, in a ring round the stand (his; and nothing to hold down, you've only to stand by it): m out, how near you stand; s of
+  // all of you there to make one; and how long bots leave it for somebody real to pick up
   ring: 3.6, by: 1.15, fill: 3, dawdle: 25, shy: 9, shyer: 120,
   // the throw (the Groom, Dec 26: a short one, that goes whether or not anybody's there; and then it's got to be picked up off the floor, “perhaps 4
   // seconds”). lob: m it goes, looking level; at least, at most; and further for every rad you look up; floor: s it lasts there; grab: m from it that it's in your hands, by
@@ -251,10 +251,9 @@ export const CHEM = {
   drunks: (n) => Math.min(16, 9 + n), // (and who's in there already, that first time: drunk.js. They're no trouble)
   need: 4, // (it hurts just as much in the practice: his)
 // (“painfully easy, especially with more than 2 players”, the Groom, once he'd played it: so a lot more of them, that never stop coming
-  // while you're at the taps later on; and a shorter fuse with each one, and the more of you there are, so it has to change hands more)
+  // while you're at the taps later on)
   runs: [null, { slots: 3, every: 1.4 }, { slots: 4, every: 1.1 }, { slots: 5, every: 0.9 }],
-  fuses: (k, n) => (n < 5 ? [8, 8, 7.8, 7.6] : n < 7 ? [8, 7.8, 7.5, 7.3] : [8, 7.3, 7, 6.8])[k], // (longer for a few of you: nobody's spare to hand it to on the way to a wall)
-  mercy: 0.3, // s longer the next one's fuse is, each time one's gone off on the same bar: it's meant to be hard, not a wall
+  late: 0.25, // s over, for a throw that's still on its way from somebody else's machine
   horde: 170, aidEvery: 25, round: 75, // (round: health everybody gets back when a bar melts)
 };
 // The church (bride.js; docs/level-2.md 5 and 6): the last room, high enough for her. The great doors are at the south end, with the font in

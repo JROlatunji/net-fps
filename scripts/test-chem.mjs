@@ -24,10 +24,10 @@ const party = (n, seed = 4) => {
   ticks(w, 0.4);
   return w;
 };
-// everybody at a switch, holding it
+// everybody by a switch (or only some of them), and nothing pressed
 const mix = (w, c, ps, some = ps.length) => {
   const at = switches(ps.length);
-  return ticks(w, CHEM.fill + 1.5, () => (quiet(w), ps.forEach((p, k) => (Object.assign(p.m, { x: at[k][0], y: UP, z: at[k][1], vx: 0, vz: 0 }), (p.c.useHeld = k < some))), c.act !== 'mix'));
+  return ticks(w, CHEM.fill + 1.5, () => (quiet(w), ps.forEach((p, k) => Object.assign(p.m, { x: at[k][0], y: UP, z: at[k][1] + (k < some ? 0 : 6), vx: 0, vz: 0 })), c.act !== 'mix'));
 };
 const quiet = (w) => {
   w.horde.on.fill(0);
@@ -76,6 +76,7 @@ if (!only || only === 'rules') {
     ticks(w, 25);
     assert(sober(w) === 0 && c.act === 'mix', 'nobody comes till you’ve got one');
     assert(!mix(w, c, ps, 3) && c.mix === 0, 'three of the four');
+    assert(c.on.reduce((x, y) => x + y) === 3 && worldEntities(w)['d:0'].cm.sw.filter(Boolean).length === 3, 'and theirs are going in all the same');
     assert(mix(w, c, ps) && c.act === 'ready', 'all four');
     ticks(w, 6);
     assert.equal(sober(w), 0, 'still nobody');
@@ -142,7 +143,7 @@ if (!only || only === 'rules') {
   }
   {
     // across, and once each
-    const { w, c, a, b, get, pass, put } = go();
+    const { w, c, a, b, ps, get, pass, put } = go();
     get(a[0]);
     assert(c.act === 'held' && c.by === a[0].id && a[0].c.vial > 7);
     assert(worldEntities(w)['c:' + a[0].id].vl > 7);
@@ -168,15 +169,70 @@ if (!only || only === 'rules') {
     get(a[0]);
     assert.deepEqual(booms(w), ['twice']);
     assert(w.log.some((e) => e.k === 'hurt' && e.p === a[0].id && e.dmg > 80), 'and it hurts');
-    assert(!a[1].mut && !b[1].mut && a[0].mut, 'a clean pair left: it doesn’t wear off');
-    // thrown, with too few of them left who aren't green to finish it: that go's over, and nobody's hurt, and nobody's green
-    b[0].mut = true;
+    assert(ps.every((p) => !p.mut), 'and once it’s gone off, nobody’s green');
+    // thrown when everybody else is green: nothing happens in the air. It lands, has its four seconds, and then it's the same bar again, and nobody's green
+    ps.forEach((p) => (p.mut = p !== a[1]));
     get(a[1]);
-    const hp = [...w.players.values()].map((p) => p.c.hp);
-    pass(a[1], b[1]);
-    assert.equal(booms(w).at(-1), 'none');
-    assert(c.act === 'mix' && c.poured === 1 && [...w.players.values()].every((p, k) => p.c.hp >= hp[k]), 'the same bar, again');
-    assert([...w.players.values()].every((p) => !p.mut), 'worn off');
+    put(a[1], 12, -190.8, -Math.PI / 2);
+    ticks(w, 0.7, () => (quiet(w), false));
+    a[1].c.atk = true;
+    ticks(w, 0.1);
+    a[1].c.atk = false;
+    assert(c.act === 'fly' && ticks(w, 1.5, () => (quiet(w), c.act === 'floor')) && booms(w).length === 1, 'it lands');
+    assert(!ticks(w, CHEM.floor - 0.3, () => (quiet(w), c.act !== 'floor')) && ticks(w, 0.6, () => (quiet(w), c.act === 'mix')));
+    assert(booms(w).at(-1) === 'left' && c.poured === 1 && ps.every((p) => !p.mut));
+  }
+  {
+    // the clock (the Groom): stopped while it's in the air, however little was left; four seconds once it's down; and a whole eight for whoever
+    // picks it up. The same for every bar, however many of you there are, and however often it's gone off
+    for (const [n, poured, lost] of [[2, 0, 0], [4, 1, 0], [4, 3, 2], [9, 3, 0]]) {
+      const w = party(n);
+      const c = w.dir.c;
+      const [p, o, ...rest] = [...w.players.values()];
+      const put = (q, x, z, yaw = 0) => Object.assign(q.m, { x, y: UP, z, yaw, pitch: 0, vx: 0, vz: 0 });
+      const still = (s, each) => ticks(w, s, () => (quiet(w), (c.next = c.nextB = 99), rest.forEach((q, k) => put(q, 2 + k, -186)), each?.()));
+      Object.assign(c, { poured, lost, act: 'floor', t: 0, fuse: 0.1, at: [8, UP, -190.8], land: [8, UP, -190.8] });
+      put(o, 24, -190.8);
+      put(p, 8, -190.8, -Math.PI / 2);
+      ticks(w, T);
+      assert(c.act === 'held' && c.by === p.id && c.fuse === CHEM.fuse, `${n} of you, bar ${poured}: ${c.fuse}`);
+      still(0.6);
+      c.fuse = 0.5;
+      p.c.atk = true;
+      ticks(w, T);
+      p.c.atk = false;
+      const left = c.fuse;
+      assert(c.act === 'fly' && left > 0.4);
+      const at = w.time;
+      still(1.5, () => c.act !== 'fly' || (assert.equal(c.fuse, left), assert.equal(worldEntities(w)['d:0'].cm.f, Math.round(left * 100) / 100), false));
+      assert(c.act === 'floor' && c.fuse === CHEM.floor && w.time - at > 0.5, 'longer in the air than it had left');
+      still(2);
+      assert(c.act === 'floor' && Math.abs(c.fuse - 2) < 0.1);
+      put(o, c.at[0], c.at[2]);
+      ticks(w, T);
+      assert(c.act === 'held' && c.by === o.id && c.fuse === CHEM.fuse && !booms(w).length, 'all of it again');
+    }
+  }
+  {
+    // the last moment on your own screen counts, though it's a bit late getting here; and at your own feet, you've time to step back
+    const { w, c, a, get, put } = go();
+    get(a[0]);
+    ticks(w, 0.6);
+    put(a[0], 8, -190.8, -Math.PI / 2);
+    c.fuse = 0.01;
+    ticks(w, 0.1);
+    a[0].c.atk = true;
+    ticks(w, T);
+    a[0].c.atk = false;
+    assert(c.act === 'fly' && !booms(w).length, 'just in time');
+    c.land = [a[0].m.x, UP, a[0].m.z];
+    ticks(w, 2, () => (quiet(w), false));
+    assert(c.act === 'floor' && !booms(w).length, 'it’s at your feet');
+    put(a[0], c.at[0] + 3, c.at[2]);
+    ticks(w, 0.1);
+    put(a[0], c.at[0], c.at[2]);
+    ticks(w, 0.1);
+    assert.deepEqual(booms(w), ['twice'], 'but don’t go back to it');
   }
   {
     // you can throw it at nobody: a short way, where you're looking (further, looking up); and it's four seconds to pick it up

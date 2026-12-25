@@ -241,13 +241,15 @@ async function rules() {
     tick(0.2, () => (none(), well(), false));
     assert(c.act === 'mix' && c.walls.every((r) => r.state === 'wait' && !w.gates[r.gate]), 'and wait again');
   }
-  // --- too few left who aren't green: that go's over, nobody's green, and it's the same bar. And a melted bar does the same ---
+  // --- everybody else is green? Nothing goes off in anybody's hands for that; and when it does go off, nobody's green, and it's the same bar ---
   give(ps[0], 3);
   ps[1].mut = ps[2].mut = true;
   const from = c.poured;
   tick(0.1, () => none());
-  assert(c.act === 'mix' && c.poured === from && ps.every((p) => !p.mut && !p.c.down), 'start it again');
-  assert(w.log.some((e) => e.k === 'say' && e.id === 'cured1'));
+  assert(c.act === 'held' && ps[1].mut);
+  c.fuse = 0.01;
+  tick(0.5, () => (none(), well(), false));
+  assert(c.act === 'mix' && c.poured === from && ps.every((p) => !p.mut), 'start it again');
   none();
   well();
 

@@ -28,8 +28,6 @@ export const SHUTS = { only: null, set(rows) { this.only = rows; } }; // (for sc
 export const wallsFor = (poured, n) => (SHUTS.only ?? plan(poured, n)).map((k) => ROWS[k]);
 // This run's, the ones that have opened again as well
 export const shutNow = (w) => (w.dir.c && !w.dir.c.room && !w.dir.c.done ? w.dir.c.walls ?? wallsFor(w.dir.c.poured, w.players.size) : []);
-// How many still to get it over, from z
-const left = (c, z) => (c.walls ?? []).filter((r) => r.state !== 'open' && z > r.z).length;
 
 // How many of the rows are behind you, on the way to the door
 export const legOf = (z, rows) => rows.reduce((n, r) => n + (z < r.z ? 1 : 0), 0);
@@ -43,15 +41,6 @@ export function alone(w, p) {
   if (!all?.length) return false;
   const rows = all.filter((r) => r.state !== 'open');
   return ![...w.players.values()].some((o) => o !== p && !o.c.down && legOf(o.m.z, rows) === legOf(p.m.z, rows) && Math.hypot(o.m.x - p.m.x, o.m.z - p.m.z) < WALL.near);
-}
-
-// Could the ones who aren't green still get it there from here?
-export function canFinish(w) {
-  const { c } = w.dir;
-  const clean = [...w.players.values()].filter((p) => !p.mut).length;
-  if (c.act === 'held') return clean - 1 >= left(c, w.players.get(c.by)?.m.z ?? 0);
-  if (c.act === 'fly' || c.act === 'floor') return clean >= left(c, c.land[2]) + 1;
-  return clean >= Math.min(w.players.size, Math.max(2, (c.walls ?? wallsFor(c.poured, w.players.size)).length + 1));
 }
 
 const DEEP = CHEM.bench.deep / 2 + WALL.lip;

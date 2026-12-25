@@ -13,7 +13,7 @@ export function barLine(m, c, { at, mine, bars, who, under }) {
   if (under) return `Get the rats off ${who}`;
   // (it's on the floor)
   if (m.a === 4) return !c ? 'Somebody has to get to it' : c.mu ? 'Keep off it' : 'Get to it';
-  if (m.a === 0) return `Everybody pull a tap • ${m.sw.reduce((a, b) => a + b, 0)} of ${m.sw.length}`;
+  if (m.a === 0) return `Everybody stand by a tap • ${m.sw.reduce((a, b) => a + b, 0)} of ${m.sw.length}`;
   if (m.a === 1) {
     if (!shut) return 'Pick up the concoction';
     if (!c) return 'Somebody past every robot';

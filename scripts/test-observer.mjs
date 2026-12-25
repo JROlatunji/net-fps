@@ -14,7 +14,8 @@ const out = join(tmpdir(), `observer-${process.pid}.mjs`);
 await build({
   stdin: {
     contents: `export { Game } from './game.js'; export * as THREE from 'three'; export * as sim from './sim.js';
-      export { Bot } from './bot.js'; export { snug } from './geo.js'; export { buildBlock } from './nyc.js';`,
+      export { Bot } from './bot.js'; export { snug } from './geo.js'; export { buildBlock } from './nyc.js';
+      export { BAR_TRIM } from './bartrim.js'; export { CHEM, CHEM_CP, LAB, UP } from './level2.js';`,
     resolveDir: js,
   },
   bundle: true, format: 'esm', platform: 'node', outfile: out, define: { PLAYTEST: 'false' }, logLevel: 'error',
@@ -23,7 +24,7 @@ await build({
 const put = (t, k, v) => { t[k] = v; return true; };
 const ctx = new Proxy({}, { get: (t, k) => (k in t ? t[k] : () => ({ addColorStop() {}, data: [], width: 1 })), set: put });
 globalThis.document = { createElement: () => ({ style: {}, getContext: () => ctx, addEventListener() {} }) };
-const { Game, THREE, sim, Bot, snug, buildBlock } = await import(pathToFileURL(out)).finally(() => rmSync(out, { force: true }));
+const { Game, THREE, sim, Bot, snug, buildBlock, BAR_TRIM, CHEM, CHEM_CP, LAB, UP } = await import(pathToFileURL(out)).finally(() => rmSync(out, { force: true }));
 const { STEP_DT, TICK, addPlayer, applyInput, createWorld, parseInput, tickWorld, worldEntities } = sim;
 const city = buildBlock(new THREE.Scene());
 const { trim } = city.userData;
@@ -83,3 +84,34 @@ film(1, 1, 40, 3);
 film(4, 0, 60, 5);
 film(8, 1, 100, 3);
 film(8, 9, 120, 3); // (eight turns of 10 s, and room for a second go at the busiest)
+
+// Level 2's bar: a low ceiling, with drapes, balloons and a rack of bottles hanging off it, which aren't solid. Four people all over it
+{
+  const w = createWorld({ map: LAB, seed: 3, startCp: CHEM_CP });
+  const g = Object.assign(Object.create(Game.prototype), {
+    city: { userData: { trim: [] } }, mapN: LAB, camera: new THREE.PerspectiveCamera(58, 16 / 9, 0.03, 400), remote: new Map(), dogs: new Map(), time: 0, shake: 0, motion: 1, pos: new THREE.Vector3(), stackNames() {},
+    obs: { id: null, a: 0, goal: 0, slope: 0.4, slopeGoal: 0.4, dist: 5, shot: 0, think: 0, at: new THREE.Vector3(), head: new THREE.Vector3(), cutAt: 0, ahead: new THREE.Vector3(), seen: new Map(), heat: new Map() },
+  });
+  for (let i = 0; i < 4; i++) addPlayer(w, `p${i}`, undefined, ['dj', 'bestman', 'photo', 'ring'][i]);
+  tickWorld(w, TICK);
+  let [frames, close, back] = [0, 0, 0];
+  for (let t = 0; t < 90; t += TICK) {
+    [...w.players.values()].forEach((p, i) => {
+      if (!g.remote.has(p.id)) g.remote.set(p.id, { group: new THREE.Group() });
+      // (round the stand; and then along each of the ways between the tables)
+      const a = t * 0.4 + i * 1.6;
+      const [x, z] = t < 30 ? [CHEM.stand.x + 3.6 * Math.sin(a), CHEM.stand.z + 3.4 * Math.cos(a)] : [13.5 + 11 * Math.sin(a), CHEM.bands[1 + ((i + Math.floor(t / 15)) % 4)]];
+      g.remote.get(p.id).group.position.set(x, UP, z);
+      g.remote.get(p.id).group.rotation.y = a + Math.PI / 2;
+    });
+    g.time += TICK;
+    g.observe(worldEntities(w), TICK);
+    const c = g.camera.position;
+    assert.ok(!snug(c.x, c.y, c.z, 0.1, BAR_TRIM), `the lens is in something in the bar: ${c.toArray().map((n) => n.toFixed(1))} at ${t.toFixed(1)} s`);
+    frames++;
+    back += g.obs.dist;
+    if (g.obs.dist < 1.2) close++;
+  }
+  assert.ok(close < frames * 0.05, `right up against them in ${close} of ${frames} frames`);
+  console.log(`the bar: ${frames} frames, never in the drapes or a balloon, ${(back / frames).toFixed(1)} m back on average`);
+}
