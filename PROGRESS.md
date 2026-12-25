@@ -264,3 +264,4 @@ errors, real frame rate.
 - Dec 25: `PLAYTEST_HATS` is gone. In its place, his rule: Grace says the other side's costumes when every real person's on one side and there are only bots on the other, in all three rooms, and never otherwise.
 - Dec 25: Dr Quench doesn't speak till somebody's stepped off the train (his). Grace still says what you're there for on board.
 - Dec 25: a game with only bots (the TV) got stuck at level 2's front doors: they were waiting for somebody real to go first. `scripts/test-bots-only.mjs` plays the whole of level 2 with nobody else in it, and the end of level 1.
+- Dec 25: "Keep going" presses itself when there are only bots (his), 8 s after the scorecard's settled (`CARD.alone`).

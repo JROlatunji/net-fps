@@ -2,7 +2,8 @@
 // and the end of level 1 (the subway). node scripts/test-bots-only.mjs [how many bots | leave]
 import assert from 'node:assert';
 import { BotTeam } from '../js/bot.js';
-import { createWorld, tickWorld } from '../js/sim.js';
+import { CARD } from '../js/drinks.js';
+import { addPlayer, createWorld, tickWorld } from '../js/sim.js';
 import { MASS } from '../js/horde.js';
 import { LAB } from '../js/level2.js';
 
@@ -28,6 +29,20 @@ if (!only || only === 'leave') {
   let t = 0;
   for (let k = 0; t < 150 && w.dir.stage !== 'demo'; t += DT, k++) bots.step(DT), k % 2 && tickWorld(w, DT * 2);
   assert.equal(w.dir.stage, 'demo', 'onto the train, and off');
+  // and on to level 2, with nobody there to press the button; unless somebody turns up, and then it's theirs to press
+  let card = 0;
+  for (let k = 0; card < 60 && w.dir.stage === 'demo'; card += DT, k++) bots.step(DT), k % 2 && tickWorld(w, DT * 2);
+  assert.equal(w.dir.stage, 'lab', 'level 2, by itself');
+  assert(card > CARD.alone && card < 30, `after a look at the card: ${card}`);
+  console.log(`the scorecard was up for ${card.toFixed(0)} s, and then they went on to level 2`);
+  Object.assign(w.dir, { stage: 'demo', t: 0, on: 1, onT: 0 });
+  addPlayer(w, 'you');
+  for (let k = 0; k < 60 * 60; k++) bots.step(DT), k % 2 && tickWorld(w, DT * 2);
+  assert(w.dir.stage === 'demo' && w.dir.ready, 'it waits for you');
+  w.dir.on = 0;
+  w.players.delete('you');
+  for (let k = 0; k < 60 * 60; k++) bots.step(DT), k % 2 && tickWorld(w, DT * 2);
+  assert.equal(w.dir.stage, 'demo', 'level 2 doesn’t start itself over');
   console.log(`the subway: ${t.toFixed(0)} s after Shub-Dogoth`);
 }
 for (const n of only === 'leave' ? [] : only ? [Number(only)] : [2, 4, 7]) {

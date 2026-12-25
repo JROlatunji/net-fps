@@ -50,7 +50,7 @@ export function packDrinks(world) {
 // Shub-Dogoth's dead: everyone's numbers, and they say who drinks. The best in a
 // column (gold) gives a drink away, to whoever they pick; the worst (red) drinks.
 // Sent in d:0 as `sc`: { r: rows, s: [[from, to]...], o: s since it was settled }.
-export const CARD = { at: 0.5, pick: 7.5, end: 36, bot: 2, load: 25 }; // s into the stage: it's up; givers pick; whoever hasn't picked loses it; (bots take this long)
+export const CARD = { at: 0.5, pick: 7.5, end: 36, bot: 2, load: 25, alone: 8 }; // s into the stage: it's up; givers pick; whoever hasn't picked loses it; (bots take this long)
 // each column: how to read it, and which ends of it count
 export const COLUMNS = [
   { name: 'Hotdogs', of: (p) => p.c.kills, gold: 1, red: 1 },

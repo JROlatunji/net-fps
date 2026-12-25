@@ -422,6 +422,9 @@ export function tickWorld(world, dt) {
   if (world.dir.stage === 'demo') {
     stepCard(world);
     if (world.dir.card && MAP.seed !== LAB && world.dir.t > CARD.at + 0.7) layNext(world);
+    // (nobody real to press Keep going? Then it presses itself, once there's been time to read the card. Not Play again, after level 2)
+    const { on, ready, card, t } = world.dir;
+    if (on && ready && card.at >= 0 && t > card.at + CARD.alone && world.players.size && [...world.players.values()].every((p) => p.bot)) replay(world);
   }
   syncGates(world.gates, boxes());
   const tp = world.dir.teleport;
