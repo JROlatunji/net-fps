@@ -298,3 +298,4 @@ errors, real frame rate.
 - Dec 25: **`/party-game <the job>`** (his): the rules for several agents working on the game at once, as a skill (`.claude/skills/party-game/SKILL.md`).
 - Dec 25: Peer Review (the black gown) is out of the wedding scene, and Interns have its places (his).
 - Dec 25: **the vortex has everybody** (his): guests on their feet go in her mouth, and the ones in the pews hang on flat out in the air, till about half let go. **And you see your own off hand holding on,** for all 13 characters (`js/hold.js`; `js/hanging-on.js`). The Groom, Best Man and Bartender only had a right arm, so theirs is a mirror of it; the DJ's is blocky, like his other one.
+- Dec 25: **the hand that holds on has hold of the real pew** (his: no pew in the animation, and the Groom's was “modelled very poorly”). It's drawn in the room, not over it; the Groom, Best Man and DJ have a hand with joints now. `js/hold.js`.
