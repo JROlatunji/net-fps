@@ -19,7 +19,7 @@
 //   gut     who's inside her (an id); charge: s till the ray; why: what set it off
 //   recipe  the kinds in there, a bit each (GUESTS); lit: the buttons that are
 //   hands   how many have had hold of the punch; takes: how many it takes
-//   b       her: { x, z, yaw, act, t, cd }
+//   b       her: { x, z, yaw, act, t, cd }; mag: what she's got up in the air, to throw at you (fling.js)
 //   pull    how far out the power supply is (0 to 1); got: 1 the magnet, 2 the power supply
 // A player: eaten, they've been eaten (for good, unless they died in there); inside, they're in there now; grip, holding on; loose, s they
 // haven't been, with it blowing
@@ -29,6 +29,7 @@ import { solidAt } from './geo.js';
 import { BREAKER, INTERN, PEER, PSYCHO, RAT, ROBOT, damageHotdog, inCone, removeHotdog, spawnHotdog } from './horde.js';
 import { mayCatch, noFlask, presses, stepFlask } from './chem.js';
 import { looking, sides } from './ward.js';
+import { dodge, eyeing, packFling, stepFling, tidyFling } from './fling.js';
 import { END, LAUNCH, LAUNCH_SAYS, NOISES, SAYS, SHOW } from './bridecut.js';
 
 const up = (p) => !p.c.down;
@@ -165,6 +166,7 @@ export function stepBride(w, d, dt, on) {
   const was = c.t;
   sides(w);
   c.t += dt;
+  tidyFling(w, d, c);
   presses(w, c);
   for (const p of all) p.m.px = p.m.pz = 0;
   // a cable for everybody who's not had their go: somebody leaves, and theirs goes with them; somebody turns up, and there's another
@@ -398,10 +400,11 @@ function belly(w, c, dt) {
     return;
   }
 }
-function stepBelly(w, d, c, dt, all, { call, tell }) {
+function stepBelly(w, d, c, dt, all, on) {
+  const { call } = on;
   const { b } = c;
   guests(w, c, dt, 1);
-  her(w, d, c, dt, call);
+  her(w, d, c, dt, on);
   const who = c.gut ? w.players.get(c.gut) : null;
   if (c.gut && !who) return (c.gut = d.turn = null), openWide(w, d, c, all); // (they've left the game)
   if (who && !up(who)) {
@@ -474,13 +477,14 @@ function botButton(c, p, all) {
 }
 
 // --- It's made: charge it up, and get it into her back ---------------------------------------------
-function stepCarry(w, d, c, dt, all, { call }) {
+function stepCarry(w, d, c, dt, all, on) {
+  const { call } = on;
   const { b } = c;
   guests(w, c, dt, 1);
   if (b.act === 'hit' && (b.t += dt) < 1.6) void 0;
   else {
     if (b.act === 'hit') Object.assign(b, { act: 'idle', t: 0, cd: 1.5 });
-    her(w, d, c, dt, call, c.act === 'fly');
+    her(w, d, c, dt, on, c.act === 'fly');
   }
   // (four pairs of hands, or as many as there are to go round)
   const was = hot(c);
@@ -557,9 +561,14 @@ function idle(w, c, dt) {
   c.b.act = 'idle';
 }
 // By herself: whoever's nearest, as far as her cords let her go
-function her(w, d, c, dt, call, only = false) {
+function her(w, d, c, dt, { call, tell, talking }, only = false) {
   const { b } = c;
   if (attack(w, d, c, dt, call)) return;
+  if (stepFling(w, d, c, dt, hardOf(c), !only, tell, talking)) {
+    const at = eyeing(w, c);
+    if (at) turnTo(b, Math.atan2(at[0] - b.x, at[1] - b.z), dt, K.turn * 0.5);
+    return;
+  }
   b.t += dt;
   b.cd -= dt;
   if (only) return void (b.act = 'lost'); // (it's in the air: she's no idea)
@@ -619,15 +628,16 @@ export const brideNow = (w) => {
 
 // For everyone's screens (with chem.js packChem). a: ACTS; t: s into it; b: her [x, z, yaw, which clip, s in]; k: how near the vortex is to firing (0 to
 // 1), bl: s till it has you off your feet, fl: who it has, [id, s, from x, z]; u: who's inside her; l: which buttons are lit; hd, hn: pairs of hands it's had, and needs; p: how far out her power supply is; g: things
-// got; s: how many want to skip it; in, of: aboard
+// got; mg: what she's got in the air (fling.js); s: how many want to skip it; in, of: aboard
 export const ACTS = ['show', 'hurt', 'vortex', 'ray', 'belly', 'ready', 'held', 'fly', 'open', 'fall', 'loot', 'go', 'launch'];
-export const MOVES = ['idle', 'walk', 'sweep', 'slam', 'hit', 'feed', 'drag', 'lost', 'kneel'];
+export const MOVES = ['idle', 'walk', 'sweep', 'slam', 'hit', 'feed', 'drag', 'lost', 'kneel', 'lift', 'hurl'];
 export function packBride(c) {
   const r = (v) => Math.round(v * 100) / 100;
   const { b } = c;
   return {
     a: ACTS.indexOf(c.act), t: r(c.t), b: [r(b.x), r(b.z), r(b.yaw), Math.max(0, MOVES.indexOf(b.act)), r(b.t)], g: c.got,
     ...(c.act === 'vortex' ? { k: r(Math.min(1, c.t / c.charge)), bl: r(Math.max(0, c.blow - c.t)), fl: Object.entries(c.air).map(([id, f]) => [id, r(f.t), r(f.x), r(f.z)]) } : {}), ...(c.act === 'belly' ? { l: c.lit, n: K.kinds, ...(c.gut ? { u: c.gut } : {}) } : {}), ...(FLASK.includes(c.act) ? { hd: c.hands, hn: c.takes } : {}), ...(c.act === 'open' ? { p: r(c.pull) } : {}), ...(c.act === 'show' ? { s: c.skips ?? 0 } : {}),
+    ...(c.mag?.list.length ? { mg: packFling(c, hardOf(c)) } : {}),
     ...(c.act === 'go' ? { in: c.in ?? 0, of: c.of ?? 0 } : {}),
   };
 }
@@ -656,6 +666,8 @@ export function brideJob(w, p) {
     return { at: foe ? foe.slice(0, 3) : p.inside ? [BELLY.x, UP, BELLY.z] : wait, job: 'fight' };
   };
   if (p.inside) return fight();
+  const away = dodge(c, p);
+  if (away) return { at: away, job: c.by === p.id && c.act === 'held' ? 'carry' : 'flee' };
   const ups = all.filter((o) => up(o) && !o.inside);
   const holder = c.by ? w.players.get(c.by) : null;
   const down = all.find((o) => o.c.down && !o.inside && nearest(ups.filter((q) => q.bot && q !== holder), o.m.x, o.m.z) === p);

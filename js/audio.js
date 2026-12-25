@@ -167,6 +167,11 @@ const EVENTS = {
   wedding: (s, e) => WEDDING[e.what]?.(s),
   bridesweep: (s) => (s.sfx('throw', 1.6, 0, 0.5), s.sfx('sdRear', 0.7, 0, 0.8)),
   brideslam: (s) => (s.sfx('sdLand', 1.6), s.sfx('clang', 1, 0.05, 0.5)),
+  // (fling.js: up it goes, humming; it's got you; and off it comes)
+  levitate: (s) => (s.sfx('thunder', 0.5, 0, 2.2), s.sfx('ready', 0.7, 0.1, 0.4), s.sfx('clang', 0.6, 0.05, 0.5)),
+  maglock: (s, e, mine) => (s.sfx('bell', mine ? 1.5 : 0.7, 0, 2.2), s.sfx('bell', mine ? 1.5 : 0.7, 0.14, 2.9)),
+  fling: (s) => (s.sfx('throw', 1.7, 0, 0.55), s.sfx('swingHeavy', 1.3, 0.05, 0.6)),
+  flung: (s, e) => (e.soft ? s.sfx('clang', 0.7, 0, 0.8) : (s.sfx('crash', 1.5), s.sfx('clang', 1.4, 0.03, 0.55), s.sfx('boxBreak', 1, 0.06))),
   offfeet: (s) => (s.sfx('throw', 1.6, 0, 0.6), s.sfx('swingHeavy', 1.2, 0.1, 0.7)),
   eaten: (s) => (s.sfx('sdEat', 1.5), s.sfx('gulp', 1.4, 0.2), s.sfx('sdSlurp', 1, 0.1, 0.7)),
   spat: (s, e) => (s.sfx('sdGag', 1.6, 0, 0.8), s.sfx('sdSlurp', 1.2, 0.15, 0.6), e.dead ? s.sfx('sdLand', 0.8, 0.5) : s.sfx('ready', 1, 0.4)),
@@ -230,7 +235,7 @@ const MUSIC_GAIN = 0.3; // the music at 100%, under the sounds (the track is mas
 // The music follows the fighting (Jamal, Dec 20): it starts the first time a
 // hotdog attacks, and fades away once nobody has attacked or been hit for a
 // while, then comes back, from where it left off, when the fighting does
-const ATTACKS = new Set(['windup', 'hurt', 'block', 'grab', 'lasso', 'bridesweep', 'brideslam']); // a hotdog attacking
+const ATTACKS = new Set(['windup', 'hurt', 'block', 'grab', 'lasso', 'bridesweep', 'brideslam', 'maglock']); // a hotdog attacking
 const FIGHTING = new Set([...ATTACKS, 'hit', 'kill', 'down']); // ...or being hit
 const CALM = 8; // s with no fighting before the music fades
 const FADE_IN = 1;

@@ -1074,3 +1074,10 @@ button.version::after { content: ' ▾'; opacity: 0.6; }
 .starts div { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 8px; }
 .starts .btn { width: 100%; }
 .starts .btn.on { border-color: #ffd28a; color: #ffd28a; }
+
+/* Level 2's bride: she's got something up in the air, and it's you it's after (levitate.js). The arrow's to where it is, when it's behind you */
+.magnet-warn { position: fixed; inset: 0; pointer-events: none; opacity: 0; box-shadow: inset 0 0 14vh 1vh #a838ffcc; }
+.magnet-warn.locked { box-shadow: inset 0 0 15vh 2vh #f0d8ffcc; }
+.magnet-warn i { position: absolute; inset: calc(50% - 24vh); }
+.magnet-warn i::before { content: ''; position: absolute; left: calc(50% - 3vh); top: 0; border: 3vh solid transparent; border-top: 0; border-bottom: 4vh solid #c878ff; }
+.magnet-warn.locked i::before { border-bottom-color: #fff; }
