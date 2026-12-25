@@ -10,6 +10,7 @@ import { worldBox } from './scenery.js';
 import { trimmings } from './weddingbar.js';
 import { ACTS, GUESTS, MOVES, flight, rayAt, slamAt } from './bride.js';
 import { Vortex } from './vortex.js';
+import { Levitate } from './levitate.js';
 import { Belly } from './belly.js';
 import { BITE, END, LAUNCH, SHOW, herIn, passes } from './bridecut.js';
 import { BREAKER, INTERN, PEER, PSYCHO, RAT, ROBOT } from './horde.js';
@@ -66,6 +67,7 @@ export class Church {
     this.buildHer();
     this.buildCords();
     this.vortex = new Vortex(this);
+    this.levitate = new Levitate(this);
     this.buildWall();
     this.belly = new Belly(this);
     this.rocket = new Rocket(this);
@@ -407,6 +409,7 @@ export class Church {
 
   event(e) {
     const t = this.game.time;
+    this.levitate.event(e);
     if (e.k === 'cableoff') this.gone[e.n] = t;
     if (e.k === 'press' || (e.k === 'chemboom' && e.why === 'bad')) this.pressed = t;
   }
@@ -453,6 +456,7 @@ export class Church {
     this.cords(d, act, T, time);
     this.pull(d, br, act, T, time);
     this.vortex.update(br, act, T, time, dt);
+    this.levitate.update(br, act, time, dt);
     this.wall(act, T);
     // the buttons
     const at = act === 'belly' && !this.game.obs ? looking({ ...this.game.pos, yaw: this.game.yaw }, K.buttons) : 0;
@@ -517,6 +521,9 @@ export class Church {
     if (act === 'belly' && br.u && T < 0.65) return this.pose('Feed', 1.04 + T);
     if (move === 'sweep') return this.pose('Sweep', b[4]);
     if (move === 'slam') return b[4] > 1.45 ? this.pose('Stuck', b[4], true) : this.pose('RingSlam', b[4]);
+    // (the ring up in her hand, and something heavy a long way off the end of it; and then she throws it)
+    if (move === 'lift') return this.pose('RingSlam', 0.3 + 0.24 * Math.min(1, b[4] / 1.1) + 0.03 * Math.sin(time * 5));
+    if (move === 'hurl') return this.pose('RingSlam', 0.57 + 0.45 * b[4]);
     if (move === 'hit') return this.pose('Hit', b[4] * 0.42);
     this.pose({ walk: 'Walk', drag: 'Drag' }[move] ?? 'Idle', time, true);
   }

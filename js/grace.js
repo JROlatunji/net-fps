@@ -203,7 +203,7 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   mag9: ['Grace', 'Finally! Grab the magnet, and get it on that rocket!', 'relieved'],
   mag10: ['Jamal', 'It won’t work without its power supply.'],
   // the church (bride.js, bridecut.js). The wedding: the first time you meet him. He's so glad you came
-  wed1: ['Dr Quench', 'You came! I’d have sent you an invitation, but I didn’t think you’d want one.', 'ecstatic'],
+  wed1: ['Dr Quench', 'You all made it! I’m so pleased. Not everybody does. Now, this is the best bit!', 'ecstatic'],
   wed2: ['Dr Quench', 'Remember this, Jamal? All those years you spent on it, you and the whole team.', 'dreaming'],
   wed3: ['Jamal', 'Hey, that’s my magnet!'],
   wed4: ['Dr Quench', 'It’s her magnet now! Everybody up, please. Here she comes.', 'ecstatic'],
@@ -220,6 +220,11 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   ring5: ['Grace', 'Grab hold! There’s only one of you left to let go, and you know who you are!', 'determined'],
   ray1: ['Grace', 'Nobody let go! It’s going to fire!', 'panicked'],
   ray2: ['Grace', 'She’s already had them! She won’t eat them twice!', 'panicked'],
+  // she's picking things up and throwing them (fling.js). The first one's always the fridge
+  fling1: ['Grace', 'Is that a FRIDGE?!', 'shocked'],
+  fling2: ['Dr Quench', 'It was on our wedding list! I got everything on it myself, in the end.', 'lonely'],
+  fling3: ['Grace', 'Well, she’s about to throw it! When those lines go white, get out of the way!', 'panicked'],
+  fling4: ['Grace', 'She’s not letting go of that one! It’ll come straight back, so don’t stand in between!', 'panicked'],
   // her stomach. He's opened a waiting room in there, and everybody who comes in gets one of these
   belly1: ['Dr Quench', 'Take a number, please! She’ll get to you as soon as she can.', 'ecstatic'],
   belly2: ['Dr Quench', 'Oh good, another one! Do sit down. Those chairs were a pew this morning.', 'ecstatic'],

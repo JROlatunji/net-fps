@@ -74,7 +74,7 @@ He talks to you through the **speakerphones** on the walls, so his voice is thin
 | **2. The chemistry lab** | You walk in | “I had my suit cleaned for yours, you know. I’d booked the day off. It seemed a shame to waste it.” |
 | **3. The operating theatre** | The lamps come on | “If your name comes up, lie down. They all made a fuss at first. You should see them now.” |
 | **4. The high current lab** | Just before the lights go out | “We’ve been practising the first dance in here. Some of them couldn’t get the steps, so we kept going till they could.” |
-| **5. The church** | The wedding | “You came! I’d have sent you an invitation, but I didn’t think you’d want one.” (All of it's in `js/grace.js`: `wed1` to `fly3`) |
+| **5. The church** | The wedding | “You all made it! I’m so pleased. Not everybody does. Now, this is the best bit!” (All of it's in `js/grace.js`: `wed1` to `fly3`) |
 | | From inside her | “I’m all right, everybody! It’s very roomy in here!” · “She hasn’t eaten all day, you know. She gets like this.” |
 | **Launch** | You're in space | “Have a lovely wedding, Jamal. Will you send me a picture?” |
 
@@ -364,6 +364,27 @@ There's **a power cable in her back for each of you**. Every one takes one of th
 - **Somebody leaves, or joins?** A cable goes, or there's one more.
 - **Bots** have a cable and a turn too, but only go in once every real person has. They can't shout, so Grace listens and tells you. On your own, one comes to help.
 - **It gets harder over the whole fight,** however many cables there are: less time to grab hold and less time to choose, more of them at once in the waiting room, worse guests outside.
+
+### What she throws (`js/fling.js`, `js/levitate.js`)
+
+**The Groom's, Dec 25:** she levitates things with the magnet and throws them, and you've got to see it coming and dodge. While something's up, purple field lines go all round it, and back to the ring on her hand. 🔸 The four ways, the things and the numbers are Claude's.
+
+Whenever she isn't using the magnet on you, and there's nobody close enough to hit, up goes something heavy: a fridge off the wedding list, a washing machine, an urn, a helium dewar, some of the organ. **It follows one of you about. Then its lines go white and it stops following:** that's where it's going, and there's a ring on the floor there. If it's you, the edge of your screen goes purple, then white, with an arrow to it if it's behind you.
+
+| | | From |
+|---|---|---|
+| **Throw** | Straight at where you were. From the third stage, at where you'd have got to, so change direction | The start |
+| **Drop** | It hangs over your head, and she lets go of it | The second stage |
+| **Pew** | A whole pew, sideways, all the way down the church. Get out of its lane | The third |
+| **Comes back** | A throw, but it's still got its lines on. A second on the floor, then it goes home to the ring, through whoever's in between | The last |
+
+- **She stands still while she's got something up,** so that's the time to get round behind her with the punch.
+- **It hits her guests too.** Stand in front of them, and move.
+- **Make her sick, or melt a cable, and she drops the lot.** She never has anything up during the vortex.
+- **The first one's always the fridge,** one of them, and it waits till everybody's been told what to do about it.
+- **Bots** dodge most of them, and not straight away.
+
+> **Grace:** “Is that a FRIDGE?!” · **Dr Quench:** “It was on our wedding list! I got everything on it myself, in the end.” · **Grace:** “Well, she’s about to throw it! When those lines go white, get out of the way!” The first that comes back: “She’s not letting go of that one! It’ll come straight back, so don’t stand in between!”
 
 ### Her chest
 
