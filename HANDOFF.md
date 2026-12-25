@@ -137,3 +137,4 @@ already know. Don't look things up about his old workplace: all that matters is 
 - `code-review`: before publishing something as big as a level.
 - `loop`: he often asks for this himself ("/loop until…").
 - `handoff` (`.claude/skills/handoff/SKILL.md`): the next one goes here, in `HANDOFF.md`.
+- `multi-agent` (`.claude/skills/multi-agent/SKILL.md`): `/multi-agent <the job>` when several agents are on the game at once.
