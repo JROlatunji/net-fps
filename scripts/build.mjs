@@ -77,14 +77,14 @@ async function copyStatic() {
   const said = (id) => id in LINES || (id.startsWith('start2_') && id.slice(7) in START2);
   const voices = {};
   // (made again? Then it's a new address, or a browser that's got the old one plays that, with the new words on the screen)
-  const fresh = (path) => '?' + createHash('sha256').update(readFileSync(path)).digest('hex').slice(0, 8);
+  const stamp = (path) => '?' + createHash('sha256').update(readFileSync(path)).digest('hex').slice(0, 8);
   const voiceDir = join(root, 'audio', 'grace');
   mkdirSync(join(out, 'audio', 'grace'), { recursive: true });
   if (existsSync(voiceDir)) {
     for (const file of readdirSync(voiceDir).sort()) {
       const m = file.match(/^(.+)\.(mp3|m4a|wav)$/i);
       if (!m || !said(m[1]) || (voices[m[1]] && !/\.mp3$/i.test(file))) continue; // (an mp3 wins over another format)
-      voices[m[1]] = file + fresh(join(voiceDir, file));
+      voices[m[1]] = file + stamp(join(voiceDir, file));
       copyFileSync(join(voiceDir, file), join(out, 'audio', 'grace', file));
     }
   }
@@ -93,7 +93,7 @@ async function copyStatic() {
   if (existsSync(stand)) for (const file of readdirSync(stand)) {
     const id = file.replace(/\.mp3$/, '');
     if (id === file || !said(id) || voices[id]) continue;
-    voices[id] = 'placeholder-' + file + fresh(join(stand, file));
+    voices[id] = 'placeholder-' + file + stamp(join(stand, file));
     copyFileSync(join(stand, file), join(out, 'audio', 'grace', 'placeholder-' + file));
   }
   writeFileSync(join(out, 'audio', 'grace', 'voices.json'), JSON.stringify(voices) + '\n');
