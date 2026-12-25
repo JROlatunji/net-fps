@@ -663,7 +663,7 @@
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
  "cured1": [
-  "It’s worn off! You can all touch it again.",
+  "That’s too many of you green! It’s worn off, so start again!",
   "af_heart",
   1.12,
   ""
@@ -1237,7 +1237,7 @@
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
  "tab2": [
-  "We can’t climb over with that in our hands! Somebody go first, and we’ll throw it over!",
+  "They’re shutting us in! Somebody get through, and we’ll throw it over!",
   "af_heart",
   1.12,
   ""
@@ -1285,10 +1285,16 @@
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
  "tab5": [
-  "You can still get out round the ends! Pull the leaves out, quick!",
+  "You’re still walking straight out! Shut the gaps behind them, quick!",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "tab7": [
+  "They only move once we’ve picked it up! Be past them before we do!",
+  "af_heart",
+  1.12,
+  ""
  ],
  "tab6": [
   "They’re not going back up! Take them apart, then get to the taps!",

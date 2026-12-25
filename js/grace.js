@@ -182,7 +182,7 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   boomBurst: ['Grace', 'He burst right on top of it! Keep him away from whoever’s carrying it!', 'panicked'],
   break1: ['Grace', 'There are people in him! Don’t let him near whoever’s carrying it!', 'shocked'],
   break2: ['Dr Quench', 'That’s only Tom! He never drinks alone now.', 'dreaming'],
-  cured1: ['Grace', 'It’s worn off! You can all touch it again.', 'relieved'],
+  cured1: ['Grace', 'That’s too many of you green! It’s worn off, so start again!', 'angry'],
   // (he watches it go, on the screens either side of the door)
   pour1: ['Dr Quench', 'You’ve spilt it! Never mind, the next one’s on the house.', 'betrayed'],
   rat1: ['Grace', 'Are those RATS?!', 'shocked'],
@@ -299,7 +299,7 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   horde1: ['Grace', 'There’s a horde heading your way! Keep them off the cake!', 'panicked'],
   // the wedding's bar, once it takes a team (tables.js, ratrun.js). Everybody always leaves his dos early; so he has the gaps closed up, and nobody told him surgeons don't
   tab1: ['Dr Quench', 'Nobody ever stays for dinner! Quick, lay the tables!', 'pleading'],
-  tab2: ['Grace', 'We can’t climb over with that in our hands! Somebody go first, and we’ll throw it over!', 'determined'],
+  tab2: ['Grace', 'They’re shutting us in! Somebody get through, and we’ll throw it over!', 'panicked'],
   tab3: ['Dr Quench', 'People always slip out before the speeches. Close all the gaps this time!', 'betrayed'],
   tab4: ['Grace', 'Then we need somebody behind every table! Spread out, and pass it along!', 'determined'],
   hang1: ['Grace', 'Get those rats off them! They can’t fight back with their hands full!', 'panicked'],
@@ -307,7 +307,8 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   boomUnder: ['Grace', 'Nobody can carry it on their own! Stay with whoever’s got it!', 'panicked'],
   tab1b: ['Grace', 'Why have your waiters got saws?!', 'shocked'],
   tab1c: ['Dr Quench', 'They’re surgeons! Nobody’s ever sent anything back!', 'ecstatic'],
-  tab5: ['Dr Quench', 'You can still get out round the ends! Pull the leaves out, quick!', 'pleading'],
+  tab5: ['Dr Quench', 'You’re still walking straight out! Shut the gaps behind them, quick!', 'pleading'],
+  tab7: ['Grace', 'They only move once we’ve picked it up! Be past them before we do!', 'determined'],
   tab6: ['Grace', 'They’re not going back up! Take them apart, then get to the taps!', 'panicked'],
   gas1: ['Grace', 'He was full of RATS?! Stay out of that gas!', 'shocked'],
   floor1: ['Grace', 'It’s on the floor! Anybody who isn’t green, get to it!', 'panicked'],

@@ -163,10 +163,12 @@ const EVENTS = {
   raton: (s, e, w) => (s.sfx('wienerGo', w.mine ? 1.3 : 0.6, 0, 1.5), w.mine && s.sfx('grab', 0.9, 0, 0.7)),
   under: (s, e, w) => (s.sfx('pinned', w.mine ? 1.1 : 1), s.sfx('wienerIdle', 1.3, 0.15, 1.3), s.sfx('wienerGo', 1.2, 0.3, 1.4)),
   offthem: (s) => s.sfx('free', 1.1),
-  // (his robots: down through the ceiling, three good heaves, and each table slammed home. tables.js LEAF)
-  tables: (s, e) => (e.new ? [0, 0.5, 1].forEach((t) => (s.sfx('boxBreak', 1.3, t, 0.6), s.sfx('sdLand', 1.6, t + 0.5, 1), s.sfx('clang', 1.2, t + 0.52, 0.5), s.sfx('crash', 0.9, t + 0.55, 0.7))) : (s.sfx('boxBreak', 1.2, 0.05, 0.7), s.sfx('sdLand', 1.5, 0.5, 1.1), s.sfx('clang', 1.3, 0.52, 0.6), s.sfx('cartShake', 1.1, 0.95, 0.8), s.sfx('door', 1.2, 1.0, 0.7), s.sfx('cartShake', 1.1, 2, 0.75), s.sfx('door', 0.9, 2.05, 0.65), s.sfx('cartShake', 1.2, 3.05, 0.7),
-    s.sfx('clang', 1.6, 4.15, 0.5), s.sfx('sdLand', 1.1, 4.15, 1.4), s.sfx('boxBreak', 0.6, 4.2, 1.5))),
-  chemtake: (s) => s.sfx('grab', 1.1),
+  // (his robots, and a whole table each)
+  tables: (s) => [0, 0.5, 1].forEach((t) => (s.sfx('boxBreak', 1.3, t, 0.6), s.sfx('sdLand', 1.6, t + 0.5, 1), s.sfx('clang', 1.2, t + 0.52, 0.5), s.sfx('crash', 0.9, t + 0.55, 0.7))),
+  // (a row on its way over; another lot of tables thrown on top; and off it goes again. walls.js)
+  rowgo: (s) => (s.sfx('sdLand', 1.4, 0.15, 1.2), s.sfx('cartShake', 1.3, 0.3, 0.8), s.sfx('door', 1.2, 0.35, 0.65), s.sfx('cartShake', 1.2, 1.1, 0.75)),
+  rowshut: (s) => (s.sfx('clang', 1.7, 0, 0.5), s.sfx('sdLand', 1.3, 0.02, 1.3), s.sfx('crash', 1.2, 0.28, 0.8), s.sfx('boxBreak', 1, 0.3, 0.9)),
+  rowopen: (s) => (s.sfx('crash', 1, 0, 1), s.sfx('cartShake', 1.1, 0.05, 1.3), s.sfx('door', 1.1, 0.1, 1.2)),
   chemland: (s) => (s.sfx('clang', 1.2, 0, 1.6), s.sfx('squirt', 0.9, 0.03, 0.7)),
   chemthrow: (s) => s.sfx('throw', 1.3),
   chemboom: (s) => (s.sfx('bomberBurst', 1.6), s.sfx('hitLight', 1, 0.05), s.sfx('acid', 1.2, 0.15)),

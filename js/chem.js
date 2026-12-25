@@ -29,7 +29,8 @@ import { pourOne } from './drunk.js';
 import { SWARM, stepSwarm } from './swarm.js';
 import { chat, lastWords } from './goochat.js';
 import { fly, weigh } from './ratrun.js';
-import { hands, legOf, longest, packTables, setTables, shutFor, shutNow } from './tables.js';
+import { packTables, setTables } from './tables.js';
+import { alone, canFinish, legOf, packWalls, section, shutNow, stepWalls } from './walls.js';
 import { guard, over, patch, picker, relay, rescue, settle, starter, stick } from './crew.js';
 
 const up = (p) => !p.c.down;
@@ -130,19 +131,28 @@ export function barsFrom(m) {
 export const noFlask = (w) => {
   for (const p of w.players.values()) p.c.vial = 0;
 };
-function next(w, c, call) {
+function next(w, c) {
   noFlask(w);
   Object.assign(c, { act: 'mix', mix: 0, on: [], t: 0, by: null, to: null, at: null, holdT: {} });
-  wearOff(w, call);
 }
-// Not enough left who could still touch it to get it there? It wears off
-export function wearOff(w, call, stuck = false) {
-  const all = [...w.players.values()];
-  if (all.some((p) => p.mut) && (stuck || longest(all) < hands(shutNow(w)))) {
-    for (const p of all) p.mut = false;
-    w.events.push({ k: 'cured' });
-    call(w, 'cured1');
+// Everybody's fresh again
+function freshen(w) {
+  for (const p of w.players.values()) p.mut = false;
+}
+// Too few left who aren't green to get it there? Then that's that go over (the Groom, Dec 26: “an attempt to start again, not a wipe”): it's gone, and nobody's
+// green, and you make another for the same bar. It used to wear off by itself, which was Claude's, and he didn't want it
+function giveUp(w, c, again, call) {
+  if (canFinish(w) || ![...w.players.values()].some((p) => p.mut)) return false;
+  if (c.act !== 'mix') {
+    w.events.push({ k: 'chemboom', x: c.at?.[0] ?? CHEM.stand.x, y: (c.at?.[1] ?? UP) + 0.6, z: c.at?.[2] ?? CHEM.stand.z, why: 'none' });
+    c.lost = (c.lost ?? 0) + 1;
+    (c.pack = null), (c.next = SWARM.taps);
+    again();
   }
+  freshen(w);
+  w.events.push({ k: 'cured' });
+  call(w, 'cured1');
+  return true;
 }
 
 // It goes off. why: 'twice' (they'd had it already), 'long', 'down'
@@ -172,6 +182,7 @@ export function breakBurst(w, e) {
   for (const p of w.players.values()) {
     const r = Math.hypot(p.m.x - e.x, p.m.z - e.z);
     if (!up(p) || r > B.r || Math.abs(p.m.y - e.y) > 2.5) continue;
+    if (w.dir.stage === 'chem' && section(w, p.m.z) !== section(w, e.z)) continue; // (a shut row's in the way: walls.js)
     if (w.dir.c?.act === 'held' && w.dir.c.by === p.id) w.dir.c.struck = true;
     w.hurt(p, Math.round(B.dmg * (1 - (0.5 * r) / B.r)), e.x, e.z, true);
   }
@@ -218,7 +229,6 @@ export function stepChem(w, d, dt, { tell, call, talking }) {
   const all = [...w.players.values()];
   sides(w);
   c.t += dt;
-  c.many = all.length;
   settle(w, c);
   if (!c.done) chat(w, c, talking(w), (id) => call(w, id));
   weigh(w, c.act === 'held' && !c.done ? c.by : null, dt);
@@ -227,8 +237,8 @@ export function stepChem(w, d, dt, { tell, call, talking }) {
     if (p.m.z > WARD.z0 + DZ - 0.4) Object.assign(p.m, { x: byGlass(p.side, 1 + (n % 4) * 0.9), y: UP, z: MEET.z0 + DZ + 2 + (n % 3), vx: 0, vy: 0, vz: 0 });
   });
   setTables(w);
-  // (it's been stood there a while: whoever's still clean can't make it work from where they are)
-  if (c.act === 'ready' && c.t > CHEM.fresh) wearOff(w, call, true);
+  stepWalls(w, c, dt, () => !d.told.has('tab2') && (d.told.add('tab2'), call(w, 'tab2')));
+  if (!c.done && giveUp(w, c, () => next(w, c), call)) return;
   w.gates.chemIn = 0;
   w.gates.lockB = 1;
   w.gates.between = 0;
@@ -276,12 +286,12 @@ export function stepChem(w, d, dt, { tell, call, talking }) {
     w.events.push({ k: 'brewed', x: CHEM.stand.x, y: UP + 1, z: CHEM.stand.z });
     return;
   }
-  stepFlask(w, d, c, dt, { call, next: () => next(w, c, (o, id) => d.lines.push({ id, at: w.time, stage: d.stage })), poured: (holder) => {
+  stepFlask(w, d, c, dt, { call, next: () => next(w, c), poured: (holder) => {
       c.poured++;
       c.lost = 0;
       d.practised = true;
       round(w); // (the drunk ones too, after the first: out cold)
-      holder.mut = true;
+      freshen(w); // (it's a new bar: everybody can have it again)
       w.events.push({ k: 'poured', x: CHEM.door, y: UP + 1.4, z: CHEM.z0 + 0.4, n: c.poured, of: c.need });
       if (c.poured >= c.need) {
         noFlask(w);
@@ -304,10 +314,9 @@ export function stepChem(w, d, dt, { tell, call, talking }) {
       d.lines = d.lines.filter((l) => !/^(hang|break|rat|mut|boom|far|cured|tab|gas|floor|goo\d)/.test(l.id));
       if (said) d.lines.unshift({ id: 'pour' + Math.min(3, c.poured), at: w.time, stage: d.stage });
       // (and he pulls the tables out: tables.js)
-      const more = c.poured < 2 || shutFor(c.poured, all.length).length > shutFor(c.poured - 1, all.length).length;
-      const say = more ? [[], ['tab1', 'tab1b', 'tab1c', 'tab6'], ['tab5', 'tab2'], ['tab3', 'tab4']][c.poured] : [];
+      const say = [[], ['tab1', 'tab1b', 'tab1c', 'tab6'], ['tab5', 'tab7'], ['tab3', 'tab4']][c.poured];
       for (const id of say.length && !d.told.has(say[0]) ? say : c.poured > 1 ? [c.poured < 3 ? 'pour2b' : 'pour3b'] : []) d.told.add(id), d.lines.push({ id, at: w.time, stage: d.stage });
-      return next(w, c, (o, id) => d.lines.push({ id, at: w.time, stage: d.stage }));
+      return next(w, c);
   } });
 }
 
@@ -457,6 +466,10 @@ function breakers(w, c, dt, call) {
   if (about >= B.most(w.players.size, c.poured)) return;
   const p = w.players.get(c.by);
   if (!early && !p) return;
+  // (never in on somebody by themselves: there'd be nowhere to go)
+  if (early ? [...w.players.values()].some((o) => up(o) && alone(w, o)) : alone(w, p)) return;
+  // (nor after the last of you who can have it: they couldn't throw it to anybody)
+  if (!early && ![...w.players.values()].some((o) => o !== p && !o.mut)) return;
   let x;
   let z;
   if (early) {
@@ -483,7 +496,7 @@ function breakers(w, c, dt, call) {
 const ACTS = ['mix', 'ready', 'held', 'fly', 'floor'];
 export function packChem(c) {
   const r = (v) => Math.round(v * 100) / 100;
-  return { a: ACTS.indexOf(c.act), b: c.act === 'mix' ? r(c.mix) : 1, sw: c.on, p: c.poured, n: c.need, h: c.act === 'held' ? c.by : null, f: r(Math.max(0, c.fuse)), fl: c.act === 'held' ? r(c.full ?? CHEM.fuse) : c.act === 'floor' ? CHEM.floor : CHEM.fuse, at: c.at?.map(r) ?? null, o: c.done ? 1 : 0, ...(c.many ? { tb: packTables(c, c.many) } : {}) };
+  return { a: ACTS.indexOf(c.act), b: c.act === 'mix' ? r(c.mix) : 1, sw: c.on, p: c.poured, n: c.need, h: c.act === 'held' ? c.by : null, f: r(Math.max(0, c.fuse)), fl: c.act === 'held' ? r(c.full ?? CHEM.fuse) : c.act === 'floor' ? CHEM.floor : CHEM.fuse, at: c.at?.map(r) ?? null, o: c.done ? 1 : 0, ...(c.room ? {} : { tb: packTables(c), wl: packWalls(c) }) };
 }
 
 // --- The bots --------------------------------------------------------------------------
@@ -546,7 +559,7 @@ export function chemJob(w, p, how = 'together') {
   if (with_) {
     // (whoever's nearest that's got nothing else on; or anybody, if there's nobody it'd be waiting for)
     const free = all.filter((b) => b.bot && b !== holder);
-    const down = [...w.players.values()].find((o) => o.c.down && (nearest(free.filter((b) => !busy.has(b.id)), o.m.x, o.m.z) ?? (c.act === 'mix' ? nearest(free, o.m.x, o.m.z) : null)) === p);
+    const down = [...w.players.values()].find((o) => o.c.down && section(w, o.m.z) === section(w, p.m.z) && (nearest(free.filter((b) => !busy.has(b.id)), o.m.x, o.m.z) ?? (c.act === 'mix' ? nearest(free, o.m.x, o.m.z) : null)) === p);
     if (down) return { at: [down.m.x, down.m.y, down.m.z], job: 'help' };
     if (c.act === 'mix' && c.t < 14) {
       const pack = patch(w, p);
@@ -680,7 +693,7 @@ function doJob(w, p, job, input) {
       // (short, or long, so it comes down by them; or just on ahead)
       if ((to || job.lob) && c.t > CHEM.settle + 0.45) {
         if (to) out.yaw = Math.atan2(p.m.x - to.x, p.m.z - to.z);
-        out.pitch = to ? Math.max(-0.6, Math.min(0.45, (Math.hypot(to.x - p.m.x, to.z - p.m.z) - 0.8 - CHEM.lob[0]) / CHEM.lob[3])) : 0.3;
+        out.pitch = to ? Math.max(-0.6, Math.min(0.45, (Math.max(Math.hypot(to.x - p.m.x, to.z - p.m.z) - 0.8, job.past === undefined ? 0 : (p.m.z - job.past) / Math.max(0.5, (p.m.z - to.z) / Math.hypot(to.x - p.m.x, to.z - p.m.z))) - CHEM.lob[0]) / CHEM.lob[3])) : 0.3;
         out.f = out.s = 0;
         out.atk = w.time % 0.3 < 0.12;
       }

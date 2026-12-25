@@ -162,16 +162,20 @@ if (!only || only === 'rules') {
     b[0].c.atk = false;
     // (him, and the bars)
     assert(w.log.some((e) => e.k === 'poured'), 'one press');
-    assert(c.poured === 1 && b[0].mut && !booms(w).length, 'poured');
+    assert(c.poured === 1 && [...w.players.values()].every((p) => !p.mut) && !booms(w).length, 'poured; and it’s a new bar, so nobody’s green');
+    a[0].mut = true;
     // mutated, and picks it up: bang
     get(a[0]);
     assert.deepEqual(booms(w), ['twice']);
     assert(w.log.some((e) => e.k === 'hurt' && e.p === a[0].id && e.dmg > 80), 'and it hurts');
     assert(!a[1].mut && !b[1].mut && a[0].mut, 'a clean pair left: it doesn’t wear off');
-    // to somebody who's had it: bang; and then there's nobody left, so it wears off
+    // thrown, with too few of them left who aren't green to finish it: that go's over, and nobody's hurt, and nobody's green
+    b[0].mut = true;
     get(a[1]);
-    pass(a[1], b[0]);
-    assert.equal(booms(w).at(-1), 'twice');
+    const hp = [...w.players.values()].map((p) => p.c.hp);
+    pass(a[1], b[1]);
+    assert.equal(booms(w).at(-1), 'none');
+    assert(c.act === 'mix' && c.poured === 1 && [...w.players.values()].every((p, k) => p.c.hp >= hp[k]), 'the same bar, again');
     assert([...w.players.values()].every((p) => !p.mut), 'worn off');
   }
   {

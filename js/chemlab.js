@@ -234,7 +234,7 @@ export class ChemLab {
     this.root.visible = this.fx.visible && eye.z > LABS.z0 - 0.5;
     if (!this.fx.visible) return;
     if (this.root.visible) this.updateSwitches(cm, time, dt);
-    this.leaves.update(cm?.tb ?? 0, dt);
+    this.leaves.update(cm?.tb ?? 0, cm?.wl, dt, time);
     this.gas.update(this.game.director?.hz ?? [], dt, time, eye);
     this.bars.update(cm, time, dt, eye);
     // and then it goes up

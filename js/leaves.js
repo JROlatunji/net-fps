@@ -1,11 +1,13 @@
-// The tables in the wedding's bar pulling out (three.js), for chemlab.js: a robot (movers.js) hauls a leaf out of the end of each row, till they meet in the middle or
-// it's up against the wall, and then it's laid. Which are out, and when they're solid: tables.js.
+// The tables in the wedding's bar (three.js), for chemlab.js: the whole ones, that the robots bring down (movers.js), and the leaves that slide out of the ends of
+// them to shut a row (wallview.js moves those). The rules: tables.js, walls.js.
 
 import * as THREE from 'three';
 import { CHEM, GLASS, UP } from './level2.js';
 import { Bits } from './office.js';
-import { LEAF, LEAVES, ROWS, TABLES } from './tables.js';
+import { LEAVES, TABLES } from './tables.js';
+import { ROWS } from './walls.js';
 import { Movers } from './movers.js';
+import { WallView } from './wallview.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const CLOTH = ['#e9e2d4', '#ddd4c4', '#f0eadf'];
@@ -23,6 +25,7 @@ export class Leaves {
     let seed = 21;
     const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
     for (const [n, x0, x1, from] of LEAVES) this.list.push(this.leaf(room, paint, n, x0, x1, ROWS[n].z, from, rnd));
+    this.walls = new WallView(room, paint, this.list, this.movers);
   }
 
   leaf(room, paint, row, x0, x1, z, from, rnd) {
@@ -59,26 +62,25 @@ export class Leaves {
     g.add(things);
     room.add(g);
     g.visible = false;
-    return { g, things, row, away: from * (x1 - x0 + 0.12), k: 0 };
+    return { g, things, row, x0, x1, from, z, away: from * (x1 - x0 + 0.12), k: 0 };
   }
 
-  // out: which rows (a bit each) are on their way out, or out already
-  update(out, dt) {
-    // (some have to move? In they come. But if you've only just walked in on it, or it's all over, it's as it is)
+  // out: are the tables down (tables.js packTables); walls: how far over each of the rows is (walls.js packWalls)
+  update(out, walls, dt, time) {
+    // (just now? They bring them. But if you've only just walked in on it, or it's a fresh start, it's as it is)
     if (out !== this.was) {
-      const goes = (row) => ((out ^ this.was) & (1 << row)) !== 0;
-      if (this.was === null || !out) this.movers.off();
-      else this.movers.come([...TABLES.flatMap((t, k) => (goes(4 + k) && out & (16 << k) ? t.of.map((n) => ({ table: this.tables[n], n, wait: t.wait })) : [])), ...LEAVES.flatMap((leaf, n) => (goes(leaf[0]) ? [{ leaf, o: this.list[n], out: Boolean(out & (1 << leaf[0])) }] : []))]);
-      TABLES.forEach((t, k) => t.of.forEach((n) => ((this.tables[n].visible = Boolean(out & (16 << k))), (this.tables[n].position.y = 0))));
-      for (const o of this.list) if (this.was === null || !out || !goes(o.row)) o.k = out & (1 << o.row) ? 1 : 0;
+      this.movers.off();
+      for (const g of this.tables) if (g) (g.visible = Boolean(out)), (g.position.y = 0);
+      if (this.was === 0 && out) this.movers.come(TABLES.flatMap((t) => t.of.map((n) => ({ table: this.tables[n], n, wait: t.wait }))));
       this.was = out;
     }
     this.movers.update(dt);
+    this.walls.update(walls, dt, time);
     for (const o of this.list) {
-      o.g.visible = o.k > 0;
+      o.g.visible = o.k > 0.01;
       if (!o.g.visible) continue;
       o.g.position.x = o.away * (1 - o.k);
-      o.laid = Math.max(0, Math.min(1, (o.laid ?? 0) + (o.k === 1 ? dt * 5 : -dt * 9)));
+      o.laid = Math.max(0, Math.min(1, (o.laid ?? 0) + (o.k > 0.99 ? dt * 5 : -dt * 9)));
       o.things.scale.set(1, Math.max(0.001, o.laid * (1.25 - 0.25 * o.laid)), 1);
       o.things.visible = o.laid > 0;
     }

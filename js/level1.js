@@ -27,7 +27,7 @@
 
 import { setGeometry } from './geo.js';
 import { AID, LAB, layLab } from './level2.js';
-import { layLeaves } from './tables.js';
+import { layWalls } from './walls.js';
 
 export const BOXES = [];
 export const DECOR = [];
@@ -1045,7 +1045,7 @@ function growLab() {
   for (const k in LISTS) LISTS[k].length = 0;
   Object.assign(NAV_REGIONS[0], { minX: -12, maxX: 31, minZ: -361, maxZ: 8 });
   layLab({ box, ground, pit, steps });
-  layLeaves(box);
+  layWalls(box);
   PICKUPS.push(...AID);
 }
 

@@ -6,7 +6,7 @@ import { clearLine, rayWall } from './geo.js';
 import { nextStep, pathDist } from './nav.js';
 import { BREAKER, DRUNK, PACKED, CLUNG } from './horde.js';
 import { ON } from './ratrun.js';
-import { ROWS, hands, legOf, shutNow } from './tables.js';
+import { ROWS, hands, legOf, section, shutNow } from './walls.js';
 
 const up = (p) => !p.c.down;
 const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -82,11 +82,12 @@ export function over(w, c, p, rows) {
   const can = [...w.players.values()].filter((o) => o !== p && up(o) && !o.mut);
   const on = can.filter((o) => legOf(o.m.z, rows) > leg);
   const to = on.filter((o) => inReach(p.m, o.m)).sort((a, b) => legOf(b.m.z, rows) - legOf(a.m.z, rows) || b.m.z - a.m.z)[0];
-  if (to) return { at: [p.m.x, UP, p.m.z], to };
+  // (from right up by it, and well over it: or it comes down short)
+  const past = rows[leg].z - 1.7;
+  if (to && p.m.z - past < CHEM.lob[2] - 0.8) return { at: [p.m.x, UP, p.m.z], to, past };
   const next = nearest(on, p.m.x, p.m.z) ?? null;
   const at = [Math.min(CHEM.x1 - 1.2, Math.max(CHEM.x0 + 1.2, next?.m.x ?? laneFor(p, rows, leg + 1))), UP, rows[leg].z + 1.35];
   // (nobody over there in time? Anybody who could, rather than let it go off)
-  // (or over it anyway, and hope: it lasts a bit on the floor, and they can jump)
   const by = c.fuse < 1.3;
   return { at, to: by && !on.length ? can.find((o) => inReach(p.m, o.m)) ?? null : null, lob: by };
 }
@@ -99,7 +100,7 @@ export function picker(w, c, how) {
   const rows = shutNow(w);
   const leg = legOf(z, rows);
   const far = (p) => Math.hypot(p.m.x - x, p.m.z - z) + 3 * Math.abs(legOf(p.m.z, rows) - leg);
-  const can = [...w.players.values()].filter((p) => up(p) && !p.mut && (how !== 'apart' || far(p) < 6)).sort((a, b) => far(a) - far(b));
+  const can = [...w.players.values()].filter((p) => up(p) && !p.mut && section(w, p.m.z) === section(w, z) && (how !== 'apart' || far(p) < 6)).sort((a, b) => far(a) - far(b));
   const real = can.find((p) => !p.bot && far(p) < 5);
   if (real && (c.act === 'fly' || c.fuse > 1.8)) return real;
   const was = can.find((p) => p.id === c.pick && p.bot);
@@ -116,13 +117,14 @@ export function guard(w, c, p, busy, from, rows) {
   // (before it's picked up, every other one goes over with whoever's catching it)
   const posts = c.act === 'ready' ? relay(w, c, rows, from) : [];
   const who = posts.length && k % 2 ? posts[(k >> 1) % posts.length].p : from;
+  if (section(w, who.m.z) !== section(w, p.m.z)) return null; // (cut off from them, for now: see to what's here)
   const a = k * 2.4 + 0.6;
   return { at: [who.m.x + Math.cos(a) * 1.3, who.m.y, who.m.z + Math.sin(a) * 1.3], job: 'fight', guard: who.id };
 }
 
 // The two nearest get them out
 export function rescue(w, p, who) {
-  const near = [...w.players.values()].filter((o) => o.bot && o !== who && up(o)).sort((a, b) => gap(a.m, who.m) - gap(b.m, who.m));
+  const near = [...w.players.values()].filter((o) => o.bot && o !== who && up(o) && section(w, o.m.z) === section(w, who.m.z)).sort((a, b) => gap(a.m, who.m) - gap(b.m, who.m));
   const k = near.indexOf(p);
   if (k < 0 || k > 1) return null;
   const a = Math.atan2(p.m.z - who.m.z, p.m.x - who.m.x) + (k ? 0.5 : 0); // (from whichever side they're coming)
