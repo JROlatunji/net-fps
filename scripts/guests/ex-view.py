@@ -87,10 +87,23 @@ for sign,l in sides:
    face([vert(digit(t,u*width,d),tip) for t,u,d in nail],
         [(66,124),(85,124),(86,111),(82,96),(76,92),(70,96),(65,111)])
    continue
-  n=1+[.28,.34,.18,.24,.23][i]
-  ids=[vert(digit(t,u*width,d),tip) for t,u,d in [(.79,-.64,-.98),(.79,.64,-.98),(n,.43,-.53),(n-.065,-.09,-.61),(n-.012,-.49,-.55)]]
-  face(ids,[(113,50),(126,50),(126,4),(120,12),(113,5)])
-  face([ids[0],ids[1],rows[-1][1],rows[-1][0]],[(113,50),(126,50),(126,54),(113,54)])
+  # A talon: a horn out of the end of the finger, ridged along its back, hooking over towards the palm.
+  # Each ring: how far past the root (cm), towards the palm, half width, half depth.
+  long=[1.38,1.52,1.42,1.18,1.0][i]
+  horn=[]
+  for out,h,w,d in [(-1.1,-.12,1.0,.88),(1.4,-.6,.88,.78),(4.0,-.4,.56,.52)]:  # (not z: digit's using that)
+   horn.append([vert(digit(.9+out*long/length,u*w*width,h+v*d),tip) for u,v in [(0,-1.15),(1,-.1),(.62,.8),(-.62,.8),(-1,-.1)]])
+  point_=vert(digit(.9+6.4*long/length,0,1.5),tip)
+  for j,(A,B) in enumerate(zip(horn,horn[1:])):
+   for k in range(5):
+    m=(k+1)%5
+    x,X=[(120,125),(125,127),(126,127),(127,125),(113,120)][k]
+    y,Y=[58,37,16][j:j+2]
+    face([A[k],A[m],B[m],B[k]],[(x,y),(X,y),(X,Y),(x,Y)])
+  for k in range(5):
+   m=(k+1)%5
+   x,X=[(120,125),(125,127),(126,127),(127,125),(113,120)][k]
+   face([horn[-1][k],horn[-1][m],point_],[(x,16),(X,16),(120,2)])
  if maid:
   if flower:
    strip([cross(0,0,-45,5.4,4.5,sleeve),cross(0,0,-21,4.16,3.46,sleeve),palm[0]],[(6,57)],[125,112,100])
@@ -176,7 +189,7 @@ rest=(21,43,-19,28,25,8,.23)
 wind=(27,39,-11,-4,36,16,.73)
 contact=(13,50,-10,12,60,5,.31)
 follow=(-1,48,-16,21,70,-4,.48)
-cup=(12.1,37,-17,14,13,25,.15)
+cup=(14.6,37,-17,14,13,25,.15)
 if maid or crasher or ring:custom["animate"](key,globals())
 for action,frames in [] if maid or crasher or ring else [('Idle',60),('SlashRight',30),('SlashLeft',30),('SonicScream',33)]:
  clip=b.data.actions.new(action);clip.use_fake_user=True;rig.animation_data.action=clip
@@ -184,7 +197,7 @@ for action,frames in [] if maid or crasher or ring else [('Idle',60),('SlashRigh
   active=action==('SlashLeft' if side<0 else 'SlashRight')
   if action=='Idle':poses=[(i,rest) for i in range(0,61,3)]
   elif action=='SonicScream':
-   poses=[(0,rest),(4,(18,38,-14,20,30,17,.4)),(9,cup),(11,(12,39,-16,15,14,27,.12)),(14,cup),(17,(12.2,37,-16.5,13,13,26,.13)),(20,cup),(23,(12.2,37,-17,13,14,26,.13)),(26,cup),(33,rest)]
+   poses=[(0,rest),(4,(18,38,-14,20,30,17,.4)),(9,cup),(11,(14.5,39,-16,15,14,27,.12)),(14,cup),(17,(14.7,37,-16.5,13,13,26,.13)),(20,cup),(23,(14.7,37,-17,13,14,26,.13)),(26,cup),(33,rest)]
   elif active:poses=[(0,rest),(4,wind),(7,contact),(12,follow),(17,(13,42,-22,47,47,8,.65)),(24,(22,43,-20,29,22,9,.3)),(30,rest)]
   else:poses=[(0,rest),(4,(22,44,-19,29,31,13,.65)),(10,(28,43,-23,31,12,10,.4)),(21,rest),(30,rest)]
   for frame,(x,y,z,lean,tilt,roll,curl) in poses:
@@ -201,8 +214,12 @@ for action,frames in [] if maid or crasher or ring else [('Idle',60),('SlashRigh
    key('Sleeve'+l,q.inverted()@Vector((0,0,-1)).rotation_difference(direction.normalized()))
    for j,n in enumerate(['Index','Middle','Ring','Little','Thumb']):
     jcurl=(.77 if j==4 else .94+j*.08)*curl
-    key(n+l,ry(side*(j-1.5)*2*curl if j<4 else side*(-8+19*curl))@rx(-jcurl*42))
-    key(n+'Tip'+l,rx(-jcurl*57))
+    # a claw: knuckles back and spread, the ends hooked over (less so round her mouth)
+    # (never so far that the talons point away from you: they're what there is to see)
+    hook=.35 if action=='SonicScream' and 4<=frame<=26 else .15 if active and frame in (7,12) else 1 if active and frame==4 else .3
+    fan=side*(j-1.5)*(2*curl-5*hook) if j<4 else side*(-8+19*curl)
+    key(n+l,ry(fan)@rx(-jcurl*42+(13*hook if j<4 else 0)))
+    key(n+'Tip'+l,rx(-jcurl*57-(30 if j<4 else 16)*hook))
  rig.animation_data.action=None
 for p in rig.pose.bones:p.matrix_basis.identity()
 s.frame_start=1;s.frame_end=61

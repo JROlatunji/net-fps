@@ -13,6 +13,7 @@ import { stepDrunk } from './drunk.js';
 import { clearLine, eachBox, groundUnder } from './geo.js';
 import { MAP, ROOMS } from './level1.js';
 import { nextStep } from './nav.js';
+import { RUN, duck, hop, pounce, scurry, spring } from './ratrun.js';
 import { massPool, stepSpecial } from './specials.js';
 
 export const MAX_HORDE = 250; // on screen at once, from Part 2 (hard cap)
@@ -478,7 +479,8 @@ export function rayHotdog(h, ox, oy, oz, dx, dy, dz, range) {
 //   calm: nobody goes for anybody yet (level 2, while Dr Quench talks); or a function of (x, z) saying so, 'still' if
 //     they don't even move
 //   cling: { top: (z) => m, low, x: (x) => [west, east] }, for ones that crawl on the ceiling and the walls: how high up it is, and where they are
-//   racks: there are walls all over the place, so mind what's in between (level 2's second room)
+//   racks: there are walls all over the place, so mind what's in between (level 2's second room, and the bar's tables)
+//   scent: m; the rats go for the carrier, but for anybody nearer them than this (level 2's bar)
 //   split: x of a wall of glass, or none: nobody goes for anybody through it (level 2)
 // }
 export function stepHorde(h, ctx) {
@@ -601,7 +603,9 @@ export function stepHorde(h, ctx) {
         if (ctx.apart && ctx.apart(p) !== ctx.apart({ x: h.x[i], z: h.z[i] })) continue; // (one of them's inside the bride)
         if (ctx.split !== undefined && p.x < ctx.split !== h.x[i] < ctx.split) continue; // (there's glass in the way)
         // (the Breakthrough: whoever's got the concoction, wherever they are)
-        const d = kind === BREAKER && p.id === ctx.carrier ? 0 : Math.hypot(p.x - h.x[i], (p.y - h.y[i]) * 2, p.z - h.z[i]);
+        let d = kind === BREAKER && p.id === ctx.carrier ? 0 : Math.hypot(p.x - h.x[i], (p.y - h.y[i]) * 2, p.z - h.z[i]);
+        // (the rats in the bar too, unless somebody's right by them: swarm.js)
+        if (kind === RAT && ctx.scent && p.id === ctx.carrier) d = Math.min(d, ctx.scent);
         if (d < best) {
           best = d;
           target = p;
@@ -613,6 +617,11 @@ export function stepHorde(h, ctx) {
     const sameLevel = Boolean(target) && Math.abs(target.y - h.y[i]) < 1.2;
     const reachD = best - (tid === 'cart' ? 0.9 : PLAYER_RADIUS) - k.radius + 0.32;
 
+    const run = Boolean(ctx.scent) && kind === RAT; // (the rats in the bar: ratrun.js)
+    if (h.cling[i] && run) {
+      scurry(h, i, target, best, dt);
+      continue;
+    }
     if (h.cling[i]) {
       crawlOver(h, i, ctx, k, target, best);
       continue;
@@ -628,7 +637,7 @@ export function stepHorde(h, ctx) {
     if (target && h.state[i] !== CLIMBING) {
       let gx = target.x;
       let gz = target.z;
-      if (!(sameLevel && best < 4 && clear)) {
+      if (!run && !(sameLevel && best < 4 && clear)) {
         const step = nextStep(tid, h.x[i], h.y[i], h.z[i], target.x, target.y, target.z, ctx.time);
         if (step) {
           gx = step.x;
@@ -722,6 +731,16 @@ export function stepHorde(h, ctx) {
             const a = Math.sin(h.clock * 7 + h.wob[i]) * 0.7;
             [tx, tz] = [tx * Math.cos(a) - tz * Math.sin(a), tx * Math.sin(a) + tz * Math.cos(a)];
           }
+          if (run && (hop(h, i, tx, tz) || pounce(h, i, target, best, ctx.poured))) {
+            if (h.state[i] === WINDING) events.push({ k: 'windup', id: h.id[i], kind, leap: 1 });
+            speed = 0;
+            break;
+          }
+          if (run && best > 1.3 && best < 4) {
+            // (they spread out as they get to you, and come at you from all round)
+            const a = ((h.wob[i] % 2) - 1) * 1.1;
+            [tx, tz] = [tx * Math.cos(a) - tz * Math.sin(a), tx * Math.sin(a) + tz * Math.cos(a)];
+          }
           const unseen = readable && tid !== 'cart' && outOfView(target, h.x[i], h.z[i]);
           if (
             sameLevel && clear && reachD <= k.reach && tid !== 'cart' && !target.friend &&
@@ -749,7 +768,7 @@ export function stepHorde(h, ctx) {
             h.t[i] = k.windup;
             events.push({ k: 'windup', id: h.id[i], kind });
           } else if (
-            leap && h.cd[i] <= 0 && sameLevel && best > leap.near && best < leap.far && typeof target.grab === 'function' && !(h.pois[i] > 0) &&
+            leap && !run && h.cd[i] <= 0 && sameLevel && best > leap.near && best < leap.far && typeof target.grab === 'function' && !(h.pois[i] > 0) &&
             (winding.get(tid) ?? 0) + (started.get(tid) ?? 0) < (kind === PSYCHO ? slots + 1 : 1) && h.clock - (h.leapt?.get(tid) ?? -9) > leap.apart && sees(h, i, target.x, target.y + 1, target.z)
           ) {
             // far off yet, but not too far: down into a crouch, and it jumps you
@@ -768,6 +787,11 @@ export function stepHorde(h, ctx) {
           if (leap && h.aux[i]) {
             if (h.t[i] > 0) break;
             h.aux[i] = 0;
+            if (run) {
+              if (target) spring(h, i, target, best);
+              else h.state[i] = CHASING;
+              break;
+            }
             const far = Math.max(0.5, Math.min(leap.far + 1, best));
             const v = far / leap.time;
             h.state[i] = target ? LEAPING : CHASING;
@@ -790,7 +814,7 @@ export function stepHorde(h, ctx) {
           // (a Frank's pounce: whoever it reaches, once; then it has to pick itself up)
           h.t[i] -= dt;
           const got = !h.aux[i] && players.find((p) => !p.down && Math.abs(p.y - h.y[i]) < 1.3 && Math.hypot(p.x - h.x[i], p.z - h.z[i]) < 1);
-          if (got) got.hurt(Math.round(k.dmg * h.hit) + (leap?.extra ?? 0), h.x[i], h.z[i], kind);
+          if (got) got.hurt(run ? RUN.dmg : Math.round(k.dmg * h.hit) + (leap?.extra ?? 0), h.x[i], h.z[i], kind);
           if (got || h.t[i] <= 0) {
             h.state[i] = RECOVERING;
             h.t[i] = got ? 0.5 : h.aux[i] ? 0.05 : leap?.miss ?? 1;
@@ -847,7 +871,7 @@ export function stepHorde(h, ctx) {
     if (kind === FRANKEN && h.state[i] === LEAPING) continue; // (specials.js leap moves it, over anything)
     // (a slot is held from the wind-up through the recovery)
     const swinging = kind !== DRUNK && h.state[i] === WINDING || (h.state[i] === RECOVERING && !KINDS[kind].special && kind !== BOSS);
-    if (swinging && tid && tid !== 'cart') {
+    if (swinging && tid && tid !== 'cart' && !(run && h.aux[i])) {
       h.winding.set(tid, (h.winding.get(tid) ?? 0) + 1);
       if (readable && h.state[i] === WINDING && outOfView(target, h.x[i], h.z[i])) h.flanking.set(tid, (h.flanking.get(tid) ?? 0) + 1);
     }
@@ -872,6 +896,7 @@ export function stepHorde(h, ctx) {
     h.x[i] += mx * dt;
     h.z[i] += mz * dt;
     fall(h, i, dt);
+    if (run) duck(h, i);
     collide(h, i, (wantClimb > 0.5 || h.state[i] === CHASING) && kind !== WIENER ? 1.3 : 0.5);
   }
 

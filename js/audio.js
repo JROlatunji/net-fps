@@ -31,9 +31,9 @@ const FAR = ['farSiren', 'farHonk', 'farHonk', 'farDog', 'farGroan', 'farBreak']
 const ARMS = {
   groom: ['swing', 'hitBottle'], bestman: ['swing', 'hitBottle'], crasher: ['swing', 'hitBeer'], bartender: ['swing', 'hitBeer'],
   manager: ['swingHeavy', 'hitShield'], caterer: ['swing', 'hitSauce'], dj: ['swing', 'hitMic'], maid: ['swingFlowers', 'hitBouquet'],
-  flower: ['throw', 'hitDaisy'], ring: ['swingSword', 'hitSword'], ex: ['swingClaw', 'hitClaw'], photo: ['', 'hitLight'],
+  flower: ['throw', 'hitDaisy'], ring: ['swingSword', 'hitSword'], ex: ['swingClaw', 'hitClaw'], photo: ['', 'hitLight'], mother: ['swing', 'hitShield'],
 };
-const HIGH = new Set(['maid', 'flower', 'ex', 'photo']); // (whose voice is the higher one)
+const HIGH = new Set(['maid', 'flower', 'ex', 'photo', 'mother']); // (whose voice is the higher one)
 export const SPECIALS = { manager: 'glare', crasher: 'grenade', photo: 'trap', dj: 'bassDrop', caterer: 'squirt', maid: 'bouquet', flower: 'petals', ring: 'vanish', bartender: 'skull', ex: 'scream' };
 
 // The hotdogs' voices: [an attack coming, dying, wandering about]
@@ -92,6 +92,7 @@ const EVENTS = {
     if (e.kind === SHIELD) s.sfx('shieldBreak', 0.5);
     if (THROATS[e.kind]?.[1]) s.sfx(THROATS[e.kind][1], w.mine ? 0.9 : 1, 0.03);
   },
+  tirade: (s) => s.sfx('swingHeavy', 0.55, 0, 0.8), // (what she's shouting, going round: rage.js)
   windup: (s, e) => s.sfx(THROATS[e.kind]?.[0]),
   hurt(s, e, w) {
     if (w.wet && e.dmg <= 6) s.sfx('burn'); // (stood in acid)
@@ -156,6 +157,7 @@ const EVENTS = {
   // the concoction
   brewed: (s) => (s.sfx('acid', 1), s.sfx('ready', 1.2, 0.2), s.sfx('sdGrope', 0.9, 0.4, 1.8)),
   drunksick: (s) => (s.sfx('sdGag', 1.1, 0, 1.35), s.sfx('splat', 1, 0.35, 0.8), s.sfx('sdGag', 0.8, 0.6, 1.5), s.sfx('splat', 0.9, 0.95, 0.9)),
+  ratpack: (s) => (s.sfx('boxBreak', 0.9, 0, 0.8), s.sfx('wienerGo', 1.2, 0.1, 1.25), s.sfx('wienerIdle', 1.2, 0.3, 1.4), s.sfx('wienerGo', 1, 0.45, 1.5)),
   chemtake: (s) => s.sfx('grab', 1.1),
   chemthrow: (s) => s.sfx('throw', 1.3),
   chemboom: (s) => (s.sfx('bomberBurst', 1.6), s.sfx('hitLight', 1, 0.05), s.sfx('acid', 1.2, 0.15)),

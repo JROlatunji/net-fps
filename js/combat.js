@@ -64,6 +64,8 @@ export function specialStats(role, power = charge(role).max) {
       return { ...stats, radius: 10 * size, half: 1.32 * size, freeze: to(1.2, 2.8), knock: 3 * size, damage: to(30, 75) };
     case 'manager':
       return { ...stats, radius: to(5, 8), duration: to(3, 6) }; // (s nothing can hurt anybody near him)
+    case 'mother':
+      return { ...stats, radius: to(2.6, 4), duration: to(4, 7), damage: to(14, 24) }; // (rage.js: s it lasts, and what each lash of it does)
     case 'dj':
       return { ...stats, radius: 8.2 * size, damage: to(100, 170), knock: 6 * size };
     case 'crasher':
@@ -123,6 +125,9 @@ export function createCombat(char) {
     maxHp: profiles[char]?.[0] ?? KIT.hp, cloak: 0,
     vial: 0, // s till level 2's concoction goes off in their hands (chem.js)
     shield: 0, // s left of the Father of the Bride's: nothing hurts
+    rage: 0, // s left of the Mother of the Groom's (rage.js)
+    rageT: 0, // s into it
+    ragePower: 0,
     w: BOTTLE,
     corks: KIT.corks,
     swapT: 0,
@@ -331,6 +336,9 @@ const SHOVE = {
   heavy: { range: 2.6, half: 1.1, max: 6, dmg: 50, stagger: 0.8, knock: 4 },
 };
 
+// The Mother of the Groom's bag, while she's in a rage (rage.js): all the way round, and twice as hard
+const whirl = (a) => ({ ...a, range: 3, half: Math.PI, max: 8, dmg: 2 * a.dmg });
+
 // How fast they swing: the Bartender (faster the drunker) and the Ex (faster the more hurt)
 function pace(c) {
   if (c.role === 'ex') return 1 + 0.6 * (1 - c.hp / c.maxHp);
@@ -338,7 +346,7 @@ function pace(c) {
 }
 
 // A player's hit on hotdog i; true if it's killed
-function deal(world, p, i, dmg, stagger, knock, cause, from = p.m) {
+export function deal(world, p, i, dmg, stagger, knock, cause, from = p.m) {
   const h = world.horde;
   if (!damageHotdog(h, i, dmg, from.x, from.z, stagger, knock, world.events, p.id, cause, world.time)) return false;
   p.c.kills++;
@@ -350,6 +358,7 @@ function deal(world, p, i, dmg, stagger, knock, cause, from = p.m) {
 function swing(world, p, a, cause) {
   const { m } = p;
   if(p.c.role==='manager' && cause!=='push') a = { ...a, ...SHOVE[cause] };
+  if (p.c.rage > 0) a = whirl(a);
   const hits = visibleTargets(world.horde,m,m.yaw,a.range,a.half).slice(0,a.max);
   const dmg = a.dmg;
   for (const i of hits) deal(world, p, i, dmg, a.stagger, a.knock, p.c.role === 'manager' ? 'push' : cause);
@@ -360,6 +369,7 @@ function swing(world, p, a, cause) {
 function chargeHits(world,p,cause,count){
   const m=p.m;
   if (p.c.role === 'ring' && p.c.cloak > 0) return; // (the ring's busy hiding him)
+  if (p.c.rage > 0) return; // (she can't get any angrier)
   if (p.c.role && (cause === 'light' || cause === 'heavy') && count) {
     const was = p.c.fizz;
     const { min, max } = charge(p.c.role);
@@ -425,7 +435,7 @@ export function hurtPlayer(world, p, dmg, fromX, fromZ) {
   const { c } = p;
   if (c.down || c.invincible || ['leave', 'demo'].includes(world.dir?.stage)) return false; // (it's over: nobody dies reading the scorecard)
   // (the Father of the Bride's got them covered. Not from being killed outright: down the hole for good, ward.js)
-  if (c.shield > 0 && dmg < 1e4) {
+  if ((c.shield > 0 || c.rage > 0) && dmg < 1e4) {
     if (dmg > 1) world.events.push({ k: 'shielded', p: p.id, x: p.m.x, y: p.m.y, z: p.m.z });
     return false;
   }
@@ -434,7 +444,7 @@ export function hurtPlayer(world, p, dmg, fromX, fromZ) {
   world.events.push({ k: 'hurt', p: p.id, dmg, x: fromX, z: fromZ });
   if (c.hp <= 0) {
     c.down = 1e-3;
-    c.shield = 0;
+    c.shield = c.rage = 0;
     c.act = NONE;
     c.bq = null;
     world.events.push({ k: 'down', p: p.id });
@@ -486,7 +496,7 @@ function breakFree(world, p) {
 export function packCombat(c) {
   return {
     ...(c.role === 'bartender' ? {drinks:Math.round(c.drinks*100)/100} : {}),
-    hp: Math.ceil(c.hp), maxHp: c.maxHp, cloak: Math.ceil(c.cloak * 10) / 10, ...(c.shield > 0 ? { shield: Math.ceil(c.shield * 10) / 10 } : {}), w: c.w, corks: c.corks,
+    hp: Math.ceil(c.hp), maxHp: c.maxHp, cloak: Math.ceil(c.cloak * 10) / 10, ...(c.shield > 0 ? { shield: Math.ceil(c.shield * 10) / 10 } : {}), ...(c.rage > 0 ? { rage: Math.ceil(c.rage * 10) / 10 } : {}), w: c.w, corks: c.corks,
     act: c.act, actT: Math.round(c.actT * 1000), ch: Math.round(c.charge * 1000),
     sw: Math.round(c.swapT * 1000), down: c.down ? 1 : 0,
     kills: c.kills, swings: c.swings, ...(c.claw ? {claw:c.claw} : {}),
@@ -496,7 +506,7 @@ export function packCombat(c) {
   };
 }
 
-function visibleTargets(h,m,yaw,range,half){
+export function visibleTargets(h,m,yaw,range,half){
  return inCone(h,m.x,m.y,m.z,yaw,range,half,h.used).filter(i=>{
  const dx=h.x[i]-m.x,dz=h.z[i]-m.z,d=Math.hypot(dx,dz);
  return rayWall(m.x,m.y+1,m.z,dx,0,dz,d)>=d;
@@ -547,6 +557,11 @@ function pulse(w,p,m){
    // (the petals blow back whatever's close; and hotdogs near the bouquet scramble for it)
    if (role === 'flower' || role === 'maid') for (const i of visibleTargets(h, m, 0, role === 'maid' ? radius : radius * 0.6, half)) damageHotdog(h, i, 0, m.x, m.z, stagger, knock, w.events, p.id, role, w.time);
    w.events.push({ k:'partyBlast',role,power:q,p:p.id,x:m.x,y:m.y,z:m.z,yaw:0,radius,half,n });
+   return;
+ }
+ if (role === 'mother') {
+   Object.assign(p.c, { rage: duration, rageT: 0, ragePower: q });
+   w.events.push({ k:'partyBlast',role,power:q,p:p.id,x:m.x,y:m.y,z:m.z,yaw:0,radius,half,n:0 });
    return;
  }
  const ids=visibleTargets(h,m,m.yaw??0,radius,half);

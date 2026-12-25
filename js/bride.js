@@ -394,7 +394,7 @@ function stepRay(w, d, c, dt, all) {
   if (a !== null) for (const p of all) {
     if (!up(p) || (a < K.ray.to && Math.atan2(p.m.x - c.b.x, p.m.z - c.b.z) > a + 0.1)) continue;
     p.c.hp = Math.min(p.c.hp, 1);
-    p.c.shield = 0;
+    p.c.shield = p.c.rage = 0;
     p.c.inv = 0;
     w.hurt(p, 9999, GLASS, K.home.z, true);
   }

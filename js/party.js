@@ -16,6 +16,7 @@ export const CHARACTERS = [
   ['ring', 'Ring Bearer'],
   ['bartender', 'Bartender'],
   ['ex', 'Ex-Girlfriend'],
+  ['mother', 'Mother of the Groom'],
   ...(PLAYTEST ? [['playtest', 'Playtest Groom']] : []),
 ];
 export const guestName = (id) => CHARACTERS.find(([c]) => c === guestRole(id))?.[1] ?? 'Player';
@@ -36,7 +37,7 @@ export function freeGuest(want, taken) {
 }
 // Maximum HP and base walking speed in metres per second.
 export const profiles = {
-  maid: [120, 5.2], flower: [115, 5.5], ring: [95, 5], bartender: [140, 4.8], ex: [110, 5.4],
+  maid: [120, 5.2], flower: [115, 5.5], ring: [95, 5], bartender: [140, 4.8], ex: [110, 5.4], mother: [135, 4.9],
 };
 export const roles = {
   maid: ['Blooms', 'Toss'], flower: ['Petals', 'Burst'], ring: ['Magic', 'Hide'],
@@ -48,13 +49,14 @@ export const roles = {
   photo: ['Film', 'Trap'],
   dj: ['Bass', 'Drop'],
   caterer: ['Mustard', 'Squirt'],
+  mother: ['Temper', 'Snap'],
 };
 // Charge a special takes: [least it goes off at, most it holds]. The quick, single-target
 // ones fill slowly, so they need less; the ones that clear a street need more.
 // (Rebalanced Dec 22 from 3 to 10 for everybody; numbers NOT approved.)
 const CHARGE = {
   groom: [3, 10], bestman: [3, 8], manager: [5, 10], crasher: [5, 10], photo: [3, 7], caterer: [3, 8],
-  dj: [5, 12], maid: [3, 6], flower: [3, 6], ring: [4, 7], bartender: [3, 6], ex: [4, 9],
+  dj: [5, 12], maid: [3, 6], flower: [3, 6], ring: [4, 7], bartender: [3, 6], ex: [4, 9], mother: [5, 10],
 };
 export const charge = (id) => {
   const [min, max] = CHARGE[guestRole(id)] ?? CHARGE.groom;

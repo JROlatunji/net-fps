@@ -27,6 +27,8 @@ const icons = {
     '#ed205b', 'M4 4h8C13 10 3 10 4 4Z'],
   ex: ['#a4baff', 'M8 0C7 4 2 6 2 10a6 6 0 0 0 12 0C14 6 9 4 8 0Z',
     '#fff', 'M4 10Q4 8 6 7Q5 11 8 14Q4 14 4 10Z'],
+  mother: ['#ff5a3c', 'M8 0Q9 4 12 5Q12 3 11.5 2Q15 6 14 11Q13 16 8 16Q3 16 2 11Q1 7 5 4Q5 6 6 7Q8 4 8 0Z',
+    '#ffd84a', 'M8 7Q11 10 11 12Q11 15 8 15Q5 15 5 12Q5 11 6 10Q7 11 7 11Q8 10 8 7Z'],
 };
 
 export function chargeIcon(role) {

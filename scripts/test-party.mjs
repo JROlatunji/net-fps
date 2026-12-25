@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { localSession, addPlayer, tickWorld, worldEntities } from '../js/sim.js';
 import { stepCombat, stepFields, POP } from '../js/combat.js';
+import { stepRage } from '../js/rage.js';
 import { spawnHotdog, turnHotdog, damageHotdog, BRUISER, FRANK, FROZEN, packHorde } from '../js/horde.js';
 import { roles, champagne, charge } from '../js/party.js';
 function setup(char) {
@@ -139,6 +140,36 @@ for (const role in roles) {
   assert.equal(near.c.hp, was - 30);
   w.hurt(me, 1e4, 0, 0, true); // (dead's dead)
   assert.ok(me.c.down && !me.c.shield);
+}
+{
+  // the Mother of the Groom's: nothing hurts her till she's calmed down; it goes where she goes, and it hurts, holds up and drags round whatever's in it
+  const { w, p, c, h, add, tick, use, hit } = setup('mother');
+  const step = (s) => {
+    for (let t = 0; t < s - 1e-6; t += 1 / 30) stepRage(w, p, 1 / 30);
+  };
+  use();
+  assert.ok(c.rage > 3 && worldEntities(w)['c:solo'].rage > 3);
+  const was = c.hp;
+  w.hurt(p, 30, 0, 0, true);
+  assert.equal(c.hp, was);
+  const near = add(27.5), far = add(19), behind = add(31);
+  for (const i of [near, far, behind]) h.hp[i] = 500;
+  step(0.6);
+  assert.ok(h.hp[near] < 500 && h.hp[behind] < 500 && h.hp[far] === 500);
+  assert.ok(Math.abs(h.kx[near]) > Math.abs(h.kz[near]), 'round her, not away');
+  const [a, b] = [h.hp[near], h.hp[behind]];
+  tick(60, { sw: 1 });
+  hit(); // (her bag: twice as hard, and all the way round)
+  assert.equal(a - h.hp[near], 100);
+  assert.equal(b - h.hp[behind], 100);
+  assert.equal(c.fizz, 0, 'she can’t get any angrier');
+  p.m.z = 20;
+  step(0.5);
+  assert.ok(h.hp[far] < 500, 'it goes with her');
+  step(9);
+  assert.ok(!c.rage && !worldEntities(w)['c:solo'].rage);
+  w.hurt(p, 30, 0, 0, true);
+  assert.equal(c.hp, was - 30);
 }
 for (const role of ['crasher', 'photo']) {
   const { w, h, c, add, use } = setup(role);
