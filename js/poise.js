@@ -16,3 +16,27 @@ export function poise(f, id, i, wrist, palm, busy) {
   palm.lerp(v.set(0.55, -0.12, 0.6), f.dainty * 0.8).lerp(v.set(-0.55, -0.62, 0.5), f.poise);
   return f.poise;
 }
+
+// How far round the Flower Girl's body has turned in her twirl, rad. Her arms are posed from where she faces: they have to be told
+const [q, up] = [new T.Quaternion(), new T.Vector3(0, 1, 0)];
+const hipsIn = (f, out) => {
+  f.hips.updateWorldMatrix(true, false);
+  f.root.getWorldQuaternion(q).invert();
+  return f.hips.getWorldQuaternion(out).premultiply(q);
+};
+const now = new T.Quaternion();
+export function twirl(f, id) {
+  if (id !== 'flower' || f.move?.name !== 'Special') return 0;
+  hipsIn(f, now).multiply(f.hipsBind);
+  return 2 * Math.atan2(now.y, now.w);
+}
+export function readyTwirl(f, id) {
+  if (id !== 'flower') return;
+  f.hips = f.root.getObjectByName('Hips');
+  f.hipsBind = hipsIn(f, new T.Quaternion()).invert();
+}
+// something she's holding, placed as if she hadn't turned: round with her
+export function carry(o, yaw) {
+  o.position.applyAxisAngle(up, yaw);
+  o.quaternion.premultiply(q.setFromAxisAngle(up, yaw));
+}

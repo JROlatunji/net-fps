@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { castModel } from './cast.js';
-import { poise } from './poise.js';
+import { carry, poise, readyTwirl, twirl } from './poise.js';
 import { equipment } from './props.js';
 import { moneyBurst } from './money.js';
 import { flight, throws } from './party.js';
@@ -139,6 +139,7 @@ export function outfit(f, id) {
     f.root.add(basket);
     f.basket=basket;
   }
+  readyTwirl(f, id);
   const arms = ['R', 'L'].map((side) => {
     const upper = bone('UpperArm.' + side),
       fore = bone('Forearm.' + side),
@@ -216,6 +217,8 @@ export function animateGuest(f, id, c) {
   const gait = running + 0.65 * f.blend.Walk;
   f.root.updateWorldMatrix(true, false);
   inverseRoot.copy(f.root.matrixWorld).invert();
+  const yaw = twirl(f, id); // (from here on, as if she faced forward)
+  if (yaw) inverseRoot.premultiply(local.makeRotationY(-yaw));
   for (const [i, arm] of arms.entries()) {
     const side = i ? 1 : -1;
     // The Father of the Bride's clips have both his arms in them.
@@ -296,7 +299,11 @@ export function animateGuest(f, id, c) {
     const tilt = special ? 0.32 - 1.89 * hit : 0.32 + 1.08 * hit + 1.16 * wind;
     pointBone(bottle, bottleBind, axis.set(-0.09 + 0.26 * sweep, -Math.cos(tilt), Math.sin(tilt)));
   }
-  if(f.basket) position(arms[1].hand,f.basket.position).y-=.065;
+  if(f.basket) {
+    position(arms[1].hand,f.basket.position).y-=.065;
+    f.basket.rotation.set(0,0,0);
+    carry(f.basket,yaw);
+  }
   if (!prop) return;
   if (empty) {
     prop.visible = false;
@@ -313,6 +320,7 @@ export function animateGuest(f, id, c) {
   }
   const angle = id === 'bestman' && special ? -1.56 * hit : id === 'dj' && special ? 2.2 * kick : 1.32 * hit - 0.7 * wind;
   prop.rotation.set(angle, 0, 0.26 - 0.58 * sweep);
+  if (yaw) carry(prop, yaw);
 }
 
 const ring = new T.RingGeometry(0.938, 1, 36);

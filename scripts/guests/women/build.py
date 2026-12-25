@@ -36,7 +36,8 @@ def smooth(a, b, x):
 
 class Mesh:
     def __init__(self):
-        self.V, self.W, self.F, self.UV = [], [], [], []
+        self.V, self.W, self.F, self.UV, self.soft = [], [], [], [], []
+        self.smooth = False
 
     def v(self, p, w):
         self.V.append(tuple(p))
@@ -49,6 +50,7 @@ class Mesh:
     def f(self, ids, uv):
         self.F.append(ids)
         self.UV.append(uv)
+        self.soft.append(self.smooth)
 
     # rows of points, each a list of ids; outward if they go round anticlockwise from above and up.
     # uv(j, i): px for row j, column i (i goes one past the end when closed)
@@ -154,7 +156,7 @@ def torso(m, who):
 
 
 def skin_uv(i, v):
-    return (88.5 + 10 * (i % 4), v)
+    return (90 + 6 * (i % 6), v)
 
 
 def head(m, who):
@@ -168,11 +170,11 @@ def head(m, who):
          (163.8, (0, -9.0), (1.9, -8.2), (4.4, -7.9), (7.3, -5.5), (9.2, -0.8)),    # eyes, set back
          (160.6, (0, -10.2), (1.5, -8.7), (4.7, -8.7), (7.6, -6.2), (9.1, -1.0)),   # cheekbones
          (158.7, (0, -11.5), (1.6, -9.5), (4.4, -8.7), (7.1, -5.9), (8.7, -1.0)),   # the end of her nose
-         (157.6, (0, -9.9), (1.5, -9.4), (4.0, -8.5), (6.7, -5.4), (8.4, -0.8)),    # under it
-         (155.4, (0, -10.7), (1.6, -10.1), (3.6, -8.3), (6.1, -4.9), (7.8, -0.6)),  # lips
-         (153.0, (0, -9.5), (1.6, -9.2), (3.3, -8.0), (5.4, -4.6), (7.2, 0.0)),     # the dip under them
-         (150.7, (0, -10.1), (1.6, -9.6), (3.0, -7.8), (4.8, -4.2), (6.7, 0.8)),    # chin
-         (149.5, (0, -8.6), (1.4, -8.1), (2.5, -6.3), (4.4, -3.0), (6.4, 1.4))]
+         (157.6, (0, -9.8), (1.5, -9.4), (4.0, -8.7), (6.7, -5.4), (8.4, -0.8)),    # under it
+         (155.4, (0, -10.2), (1.6, -9.9), (3.6, -8.6), (5.8, -5.0), (7.4, -0.4)),  # lips
+         (153.0, (0, -9.6), (1.6, -9.3), (3.2, -8.0), (5.0, -4.7), (6.8, 0.4)),     # the dip under them
+         (150.7, (0, -9.8), (1.6, -9.4), (2.8, -7.8), (4.4, -4.4), (6.3, 1.4)),    # chin
+         (149.5, (0, -8.6), (1.4, -8.1), (2.3, -6.3), (3.9, -3.2), (6.0, 2.0))]
     up = {8: (0, 0, 0.5, 1.4, 3.2), 9: (0, 0, 0.6, 1.7, 3.6), 7: (0, 0, 0, 0.3, 1.6)}  # (her jaw climbs towards her ears)
     rows = []
     for q, (z, *pts) in enumerate(F):
@@ -198,53 +200,51 @@ def head(m, who):
             m.tube([((s * 9.4, -1.6, 158.6), 0.02, 0, 'Head'), ((s * 9.7, -1.6, 156), 1.0, 1.0, 'Head'), ((s * 9.7, -1.6, 153.4), 0.02, 0, 'Head')], 3, lambda j, i: flat_uv('metal'))
 
 
-# her hair as one sheet over the skull, eight sides like the others': rows of points down to where each side ends
+# her hair as one sheet over the skull: from the parting round to the back, each a lock from the crown down to its end.
+# The front ones lie on her forehead and temples, so there's no edge standing off her face
+LONG = [[(0, -4.2, 178.4), (0, -8.4, 176.0), (0, -9.7, 173.0)],
+        [(3.8, -3.8, 178.2), (4.9, -8.3, 175.2), (5.0, -9.0, 170.4)],
+        [(6.8, -1.4, 177.0), (8.7, -5.4, 172.8), (8.9, -5.4, 165.6)],
+        [(7.6, 2.6, 176.6), (10.1, 1.4, 172.0), (10.4, -1.8, 162.5), (11.4, -0.2, 154.5), (10.3, -1.6, 146.5), (12.2, -3.4, 138.5), (10.2, -6.6, 129.5)],
+        [(6.2, 7.2, 176.8), (9.0, 8.4, 171.0), (10.0, 8.4, 161.5), (12.0, 8.6, 153.0), (10.8, 7.2, 144.5), (13.0, 7.6, 136.0), (9.4, 8.6, 125.5)],
+        [(0, 9.6, 177.2), (0, 12.2, 171.0), (0, 12.4, 161.5), (0, 14.2, 152.5), (0, 12.8, 143.5), (0, 14.4, 134.0), (0, 13.2, 123.0)]]
+UP = [[(0, -4.2, 178.4), (0, -8.4, 176.0), (0, -9.7, 171.6)],
+      [(3.8, -3.8, 178.2), (4.9, -8.3, 175.2), (5.0, -9.0, 170.6)],
+      [(6.8, -1.4, 177.0), (8.7, -5.4, 172.8), (8.9, -5.3, 165.2)],
+      [(7.6, 2.6, 176.6), (10.0, 1.4, 172.0), (10.0, 0.6, 165.0), (9.4, 1.2, 158.6)],
+      [(6.2, 7.2, 176.8), (9.0, 8.4, 171.0), (9.2, 8.8, 162.0), (6.2, 7.2, 153.6)],
+      [(0, 9.6, 177.2), (0, 12.2, 171.0), (0, 11.8, 162.0), (0, 8.4, 152.6)]]
+
+
 def scalp(m, who):
-    n = 8
-    # round from her face: the hairline, then the sides, then the back
-    ends = {'maid': [172.6, 166.0, 156, 131, 127, 131, 156, 166.0], 'flower': [172.4, 166.0, 156, 132, 129, 132, 156, 166.0], 'ex': [170.5, 171.0, 157, 153.5, 152.5, 153.5, 157, 164.8]}[who]
-    long = who != 'ex'
-    rows = []
-    for j in range(4 if not long else 5):
-        row = []
-        for i in range(n):
-            a = TAU * i / n
-            x, c = math.sin(a), math.cos(a)
-            if i % 2:
-                x, c = math.copysign(0.74, x), math.copysign(0.92, c)
-            face = i in (7, 0, 1)
-            if long:
-                z = [177.4, 172.5, None, None, None][j]
-                if z is None:
-                    z = ends[i] + (0, 0.02, 0.04)[4 - j] if face else [lerp(172.5, ends[i], 0.36), lerp(172.5, ends[i], 0.66), ends[i]][j - 2]
-            else:
-                z = [177.4, 172.5, None, None][j]
-                if z is None:
-                    z = ends[i] + (0, 0.02)[3 - j] if face else [lerp(172.5, ends[i], 0.6), ends[i]][j - 2]
-            w, f, b = (7.2, 7.2, 8.0) if j == 0 else (10.4, 10.7, 11.6)
-            if z < 160 and not face:
-                t = min(1, (160 - z) / 18)
-                w, b = (lerp(10.6, 12.6, t), lerp(11.8, 13.2, t)) if long else (lerp(10.6, 7.4, min(1, t * 2.6)), lerp(11.8, 8.0, min(1, t * 2.6)))
-                if long and j == 4:
-                    w, b = 10.4, 12.0
-            h1, h2 = 1 - smooth(147, 160, z), 1 - smooth(130, 146, z)
-            y = -(f if c > 0 else b) * c + 0.6
-            if i in (2, 6):  # (her temples: forward of her ears, back below them)
-                y = -2.6 if z > 160 else -0.6
-            row.append(m.v((w * x, y, z), {'Head': 1 - h1, 'Hair.1': h1 * (1 - h2), 'Hair.2': h1 * h2} if long and not face else 'Head'))
-        rows.append(row)
-    top = m.v((0, 1.2, 180.2), 'Head')
-    v = lambda j: [5, 11, 24, 36, 47][j]
+    locks = UP if who == 'ex' else LONG
+    deep = max(map(len, locks))
+    cols = [(1, k) for k in range(6)] + [(-1, k) for k in (4, 3, 2, 1)]
+    n = len(cols)
+    put = {}
+    rows = [[] for _ in range(deep)]
+    for i, (s, k) in enumerate(cols):
+        for j in range(deep):
+            q = min(j, len(locks[k]) - 1)
+            if (i, q) not in put:
+                x, y, z = locks[k][q]
+                if who == 'ex' and s < 0 and q == 2 and k in (1, 2):  # (swept across to her right)
+                    z -= (0, 3.0, 3.4)[k]
+                g = 'Head'
+                if who != 'ex' and k >= 3:
+                    h1, h2 = 1 - smooth(146, 161, z), 1 - smooth(129, 145, z)
+                    a, b = ('Hair.1', 'Hair.2') if k == 5 else ('Lock.1' + ('.L' if s > 0 else '.R'), 'Lock.2' + ('.L' if s > 0 else '.R'))
+                    g = {'Head': 1 - h1, a: h1 * (1 - h2), b: h1 * h2}
+                    if k == 4:  # between her back hair and her front
+                        g = {'Head': 1 - h1, a: h1 * 0.5, 'Hair.1': h1 * 0.5 * (1 - h2), 'Hair.2': h1 * 0.5 * h2}
+                put[(i, q)] = m.v((s * x, y, z), g)
+            rows[j].append(put[(i, q)])
+    top = m.v((0, 1.8, 179.6), 'Head')
+    v = [3, 9, 18, 25, 32, 39, 47] if who != 'ex' else [3, 9, 20, 34]
     u = lambda i: 48.5 + 39 * abs((i / n * 2) % 2 - 1)
     for i in range(n):
-        m.f([top, rows[0][i], rows[0][(i + 1) % n]], [(68, 0.6), (u(i), v(0)), (u(i + 1), v(0))])
-    for j in range(len(rows) - 1):
-        for i in range(n):
-            k = (i + 1) % n
-            a, b, c, d = rows[j + 1][i], rows[j + 1][k], rows[j][k], rows[j][i]
-            if abs(m.V[a][2] - m.V[d][2]) < 0.1 and abs(m.V[b][2] - m.V[c][2]) < 0.1:
-                continue
-            m.f([a, b, c, d], [(u(i), v(j + 1)), (u(i + 1), v(j + 1)), (u(i + 1), v(j)), (u(i), v(j))])
+        m.f([top, rows[0][i], rows[0][(i + 1) % n]], [(68, 0.6), (u(i), v[0]), (u(i + 1), v[0])])
+    m.grid(rows[::-1], lambda j, i: (u(i), v[::-1][j]))
 
 
 def hair(m, who):
@@ -257,21 +257,21 @@ def hair(m, who):
     if who != 'ex':
         # as the Groom's concepts have them both: parted in the middle, the front twisted back and tied, waves down her back
         for s, l in ((1, '.L'), (-1, '.R')):
-            a, b = 'Lock.1' + l, 'Lock.2' + l
-            lock([((s * 6.4, -8.8, 170.6), 1.0, 1.0, 'Head'), ((s * 10.2, -3.6, 167.4), 2.0, 1.8, 'Head'), ((s * 10.4, 4.4, 164.6), 2.6, 1.9, 'Head'), ((s * 5.4, 11.6, 163.6), 2.5, 1.9, 'Head'), ((0, 13.2, 163.2), 1.8, 1.6, 'Head')], 4, 4, 34)
-            # a wavy strand out in front of each ear
-            lock([((s * 8.6, -6.4, 165.5), 0.8, 1.2, 'Head'), ((s * 10.6, -5.2, 159), 1.3, 2.0, {'Head': 0.7, a: 0.3}), ((s * 9.2, -5.8, 152.5), 1.2, 1.7, a), ((s * 11.0, -6.6, 146.5), 1.0, 1.4, a), ((s * 9.8, -7.6, 140), 0.02, 0, a)], 3)
-            # and the rest, full behind her neck and onto her shoulders
-            lock([((s * 8.2, 4.0, 160), 2.6, 3.4, 'Head'), ((s * 11.4, 3.6, 151), 3.0, 3.8, {'Head': 0.4, a: 0.6}), ((s * 10.4, 4.4, 143.5), 3.3, 3.6, a), ((s * 12.8, 5.6, 136.5), 2.6, 3.0, {a: 0.6, b: 0.4}), ((s * 11.2, 6.6, 129), 0.02, 0, b)], 4)
-        for p, r in () if who != 'maid' else (((11.6, 1.4, 168.6), 2.0), ((11.8, 4.8, 167.0), 2.4), ((10.4, 8.6, 167.2), 1.9)):
+            a = 'Lock.1' + l
+            # a slim plait back from each temple, lying in the rest
+            path = [(8.6, -5.6, 167.6), (10.0, -2.0, 166.4), (10.5, 2.0, 165.4), (10.2, 6.0, 164.6), (8.2, 9.6, 164.0), (4.2, 12.0, 163.6), (0, 12.9, 163.4)]
+            lock([((s * x, y, z), (0.6, 1.1, 0.8, 1.15, 0.8, 1.1, 0.9)[q], (0.7, 1.35, 1.0, 1.4, 1.0, 1.35, 1.1)[q], 'Head') for q, (x, y, z) in enumerate(path)], 4, 4, 34)
+            # and a wisp loose in front of each ear
+            lock([((s * 9.0, -5.0, 165.0), 0.35, 0.6, 'Head'), ((s * 9.9, -4.7, 159.5), 0.6, 0.95, {'Head': 0.7, a: 0.3}), ((s * 9.2, -4.9, 154), 0.55, 0.9, a), ((s * 9.9, -5.4, 149), 0.02, 0, a)], 3)
+        for p, r in () if who != 'maid' else (((10.6, 0.6, 167.6), 1.7), ((10.8, 4.0, 166.6), 2.1), ((9.6, 7.8, 166.6), 1.6)):
             blossom(m, Vector(p), Vector((0.95, 0.15, 0.25)).normalized(), r, 'white', 'Head')
     if who == 'flower':
         for q in range(9):  # her crown of flowers
             a = TAU * q / 9
             x, c = math.sin(a), math.cos(a)
-            p = Vector((10.6 * x, -(10.9 if c > 0 else 11.8) * c + 0.6, 172.8 + 0.5 * c))
+            p = Vector((10.0 * x, -(9.6 if c > 0 else 12.0) * c, 173.4 + 1.2 * c))
             blossom(m, p, Vector((x, -c, 0.3)).normalized(), 2.9 if q % 2 == 0 else 2.4, ('blue', 'peach', 'lilac', 'sage', 'yellow', 'pink', 'sage', 'lilac', 'yellow')[q], 'Head')
-        m.grid([[m.v((10.9 * r * math.sin(TAU * i / 8), -(11 if math.cos(TAU * i / 8) > 0 else 12) * r * math.cos(TAU * i / 8) + 0.6, z), 'Head') for i in range(8)] for z, r in ((171.6, 1.0), (173.6, 0.96))], lambda j, i: flat_uv('sage'))
+        m.grid([[m.v((10.3 * r * math.sin(TAU * i / 8), -(9.9 if math.cos(TAU * i / 8) > 0 else 12.3) * r * math.cos(TAU * i / 8), z + 1.2 * math.cos(TAU * i / 8)), 'Head') for i in range(8)] for z, r in ((171.6, 1.0), (173.6, 0.96))], lambda j, i: flat_uv('sage'))
     if who == 'ex':
         # a bun that's coming down
         lock([((0.8, 8.4, 171), 2.6, 2.4, 'Head'), ((1.0, 13.0, 172.6), 5.4, 5.0, {'Head': 0.65, 'Hair.1': 0.35}), ((0.8, 17.4, 175), 3.4, 3.2, {'Head': 0.5, 'Hair.1': 0.5})], 6, 2, 30)
@@ -354,16 +354,16 @@ def skirt(m, who):
 
 
 def arms(m, who, B):
-    n = 5
+    n = 6
     at = lambda a, b, k: a + (b - a) * k
     for s, l in ((1, '.L'), (-1, '.R')):
         S, E, H, T = [Vector(B[k + l][0]) for k in ('UpperArm', 'Forearm', 'Hand')] + [Vector(B['Hand' + l][1])]
         sh, up, fo, ha = [k + l for k in ('Shoulder', 'UpperArm', 'Forearm', 'Hand')]
         side = Vector((0, -1, 0)) if s > 0 else Vector((0, 1, 0))
-        rows = [(Vector((s * 10.6, 0.9, 138.2)), 3.9, 3.6, {sh: 0.6, 'Chest': 0.4}), (at(S, E, 0.05), 4.4, 4.4, {up: 0.6, sh: 0.4}), (at(S, E, 0.42), 3.9, 3.9, up),
+        rows = [(Vector((s * 9.4, 0.9, 138.6)), 2.8, 3.0, {sh: 0.6, 'Chest': 0.4}), (S + Vector((-s * 0.3, 0, -0.6)), 4.1, 4.3, {up: 0.5, sh: 0.5}), (at(S, E, 0.2), 4.2, 4.3, up), (at(S, E, 0.5), 3.6, 3.7, up),
                 (E, 3.1, 3.2, {up: 0.5, fo: 0.5}), (at(E, H, 0.32), 3.5, 3.3, fo), (at(E, H, 1.0), 2.2, 2.0, {fo: 0.5, ha: 0.5})]
         rows = [(p, a * KIT[who]['limbs'], b * KIT[who]['limbs'], w) for p, a, b, w in rows]
-        m.tube(rows, n, lambda j, i: skin_uv(i, [1, 4, 13, 22, 12, 28][j]), side=side, close=(False, False))
+        m.tube(rows, n, lambda j, i: skin_uv(i, [1, 4, 8, 13, 22, 12, 28][j]), side=side, close=(False, False))
         # the hand: a slim mitt with its fingers painted on, and a thumb
         d = (T - H).normalized()
         inn = Vector((-s, -0.35, -0.3))
@@ -392,7 +392,7 @@ def arms(m, who, B):
                 blossom(m, at(E, H, 0.93) + o * 2.0, o, 3.0, 'petal', fo)
         if who == 'flower':
             # a ruffle off each strap
-            m.tube([(at(S, E, -0.16) + Vector((-s * 1.8, 0, 1.6)), 4.6, 4.5, {sh: 0.8, 'Chest': 0.2}), (at(S, E, 0.13), 6.4, 6.0, {sh: 0.5, up: 0.5})], 6, lambda j, i: (4 + 9 * i, [89, 127][j]), side=side, close=(False, False))
+            m.tube([(at(S, E, -0.16) + Vector((-s * 1.8, 0, 1.6)), 4.6, 4.5, {sh: 0.8, 'Chest': 0.2}), (at(S, E, 0.12), 5.9, 5.6, {sh: 0.5, up: 0.5})], 6, lambda j, i: (4 + 9 * i, [88.6, 93][j]), side=side, close=(False, False))
         if who == 'ex':
             # straps, one fallen off her shoulder
             path = [(9.4, -11.6, 134), (10.4, -7.0, 141.2), (10.4, 3.4, 142.6), (9.4, 9.8, 133)] if s > 0 else [(10.8, -11.4, 134.4), (20.8, -4.6, 132.4), (20.6, 5.2, 132.4), (10.4, 9.8, 133)]
@@ -414,7 +414,7 @@ def legs(m, who, B):
         # ankle, calf, knee, thigh
         R = [(A + Vector((0, 0, -2.2)), 2.7, 3.3, fo), (at(K, A, 0.86), 2.8, 3.2, sh), (at(K, A, 0.34) + back * 1.0, 4.6, 5.0, sh), (K, 4.0, 4.4, {sh: 0.5, th: 0.5}), (at(T, K, 0.4), 6.8, 7.2, th)]
         R = R[:1] + [(p, a * KIT[who]['limbs'], b * KIT[who]['limbs'], w) for p, a, b, w in R[1:]]
-        m.tube(R, 5, lambda j, i: skin_uv(i, [30, 27, 12, 21, 3][j]), close=(False, False), phase=0.75)
+        m.tube(R, 6, lambda j, i: skin_uv(i, [30, 27, 12, 21, 3][j]), close=(False, False), phase=0.75)
         h = B[fo][0][2] - 7.6
         dx = Bl.x - A.x
         # the foot, four sides: (how far back, sole, top, half width, whose)
@@ -461,10 +461,10 @@ def build(who, out):
     bpy.ops.object.mode_set(mode='OBJECT')
 
     m = Mesh()
-    torso(m, who)
-    head(m, who)
-    hair(m, who)
-    skirt(m, who)
+    for part, soft in ((torso, True), (head, True), (hair, False), (skirt, False)):
+        m.smooth = soft
+        part(m, who)
+    m.smooth = True
     arms(m, who, B)
     legs(m, who, B)
     me = bpy.data.meshes.new(FILES[who])
@@ -474,8 +474,8 @@ def build(who, out):
     ob = bpy.data.objects.new(FILES[who], me)
     sc.collection.objects.link(ob)
     layer = me.uv_layers.new()
-    for poly, uv in zip(me.polygons, m.UV):
-        poly.use_smooth = False  # (flat, like everybody: that's the look)
+    for poly, uv, soft in zip(me.polygons, m.UV, m.soft):
+        poly.use_smooth = soft  # (skin and bodice are shaded across, as the PlayStation did; skirt and hair are flat)
         for i, (x, y) in zip(poly.loop_indices, uv):
             layer.data[i].uv = (x / 128, 1 - y / 128)
     for name in B:

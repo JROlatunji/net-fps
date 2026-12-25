@@ -122,7 +122,7 @@ def paint(who, path):
     brow = rgb(L['brow'])
     arch = {'maid': [(4, 11), (5, 10), (6, 10), (7, 9), (8, 9), (9, 9), (10, 9), (11, 10), (12, 10), (13, 11)],
             'flower': [(4, 10), (5, 10), (6, 9), (7, 9), (8, 9), (9, 9), (10, 9), (11, 10), (12, 10)],
-            'ex': [(3, 12), (4, 11), (5, 11), (6, 10), (7, 10), (8, 9), (9, 9), (10, 8), (11, 8), (12, 9), (13, 9)]}[who]
+            'ex': [(3, 12), (4, 12), (4, 11), (5, 11), (6, 11), (6, 10), (7, 10), (8, 10), (8, 9), (9, 9), (10, 9), (11, 9), (12, 9), (12, 10), (13, 10)]}[who]
     for h, v in arch:
         px(h, v, brow)
     lip = rgb(L['lip'])
@@ -141,21 +141,21 @@ def paint(who, path):
 
     # ---- hair: strokes, like the others' ----
     a, b, c = map(rgb, L['hair'])
-    d.rectangle((48, 0, 87, 47), fill=b)
-    for _ in range(46):
-        x, y, n = rnd.randint(48, 87), rnd.randint(-6, 44), rnd.randint(7, 20)
-        d.line([(x, y), (x + rnd.choice((-1, 0, 0, 1)), y + n)], fill=rnd.choice((a, a, mix(a, b, 0.5), mix(b, c, 0.5))))
-    for _ in range(20):
-        x, y = rnd.randint(48, 87), rnd.choice((rnd.randint(4, 9), rnd.randint(24, 30)))
-        d.line([(x, y), (x, y + rnd.randint(3, 7))], fill=c)
+    # long soft strands: neighbours never far apart in tone, and a sheen round the crown
+    for x in range(48, 88):
+        t = 0.5 + 0.3 * math.sin(x * 1.7) + 0.2 * math.sin(x * 0.6 + 2)
+        for y in range(48):
+            k = t * 0.75 + 0.3 * math.exp(-((y - 14 - 1.5 * math.sin(x * 0.8)) / 4) ** 2) - 0.2 * max(0, (y - 34) / 14)
+            k = round(min(1, max(0, k)) * 5) / 5  # (stepped: no blending)
+            im.putpixel((x, y), mix(mix(a, b, 0.45), b, k * 2) if k < 0.5 else mix(b, c, (k - 0.5) * 1.3))
+    for _ in range(9):
+        x, y = rnd.randint(48, 87), rnd.randint(16, 30)
+        d.line([(x, y), (x, y + rnd.randint(9, 17))], fill=mix(a, b, 0.4))
 
     # ---- skin: plain, with a shaded edge and a knee or elbow ----
     d.rectangle((88, 0, 127, 31), fill=skin)
     for x in range(88, 128, 10):
-        d.line([(x, 0), (x, 31)], fill=tone(skin, -1))
-        d.line([(x + 4, 3), (x + 4, 17)], fill=tone(skin, 1))
-        d.line([(x + 5, 6), (x + 5, 14)], fill=tone(skin, 1))
-        d.line([(x + 3, 21), (x + 6, 21)], fill=tone(skin, -1))
+        d.rectangle((x, 20, x + 9, 22), fill=tone(skin, -0.3))  # (elbows and knees, only just)
     cols = {k: rgb(L[k]) for k in ('skin', 'shoe', 'ribbon', 'nail', 'metal', 'lip', 'trim')}
     cols.update(white=(250, 240, 224), petal=(232, 140, 150), leaf=(104, 130, 70), dark=dark, sole=tone(cols['shoe'], -2),
                 blue=(146, 158, 214), yellow=(240, 212, 128), peach=(240, 190, 152), lilac=(196, 144, 186), sage=(104, 134, 92), pink=(226, 142, 152))
@@ -177,36 +177,30 @@ def paint(who, path):
             p((22, 122), (34, 128), (30, 114), (24, 106), (19, 106))
             shade = tone(cloth, 1)
             p((6, 127), (16, 129), (12, 112), (6, 108))
-            shade = tone(cloth, -2)
+            shade = tone(cloth, -1.4)
             p((70, 138), (76, 128), (72, 112), (67, 118))
-            d.line([B(s * 36, 131, back), B(s * 28, 119, back), B(s * 25, 107, back)], fill=tone(cloth, -2))
+            d.line([B(s * 36, 129, back), B(s * 28, 119, back), B(s * 25, 107, back)], fill=tone(cloth, -0.9))
         if who == 'maid' and not back:
-            for g, z in ((-62, 133), (-50, 129), (-44, 124), (-40, 119)):  # one side over the other, gathered at her left hip
-                d.line([B(g, z, 0), B(-4, z - 11, 0), B(34, 108.6, 0)], fill=tone(cloth, -1))
-            d.line([B(-46, 139, 0), B(-20, 130.4, 0), B(10, 119, 0), B(38, 108.8, 0)], fill=tone(cloth, -2.4))
+            for g, z in ((-56, 131), (-46, 122)):  # one side over the other, gathered at her left hip
+                d.line([B(g, z, 0), B(-4, z - 10, 0), B(30, 109.6, 0)], fill=tone(cloth, -0.6))
+            d.line([B(-46, 139, 0), B(-20, 130.4, 0), B(10, 119, 0), B(38, 108.8, 0)], fill=tone(cloth, -1.3))
             d.line([B(-46, 138, 0), B(-20, 129.4, 0), B(10, 118, 0), B(36, 108.8, 0)], fill=tone(cloth, 1.4))
         if who == 'flower':
-            sprigs(d, rnd, (x0, 62, x0 + 63, 83), 9)
+            sprigs(d, rnd, (x0, 68, x0 + 63, 83), 7)
         n = NECK[who][back]
         pts = [B(s * g, z, back) for s, seq in ((-1, n[::-1]), (1, n)) for g, z in seq]
         d.polygon([B(-90, 150, back), *pts, B(90, 150, back)], fill=skin)
         if not back:
             for s in (-1, 1):
-                d.line([B(s * 7, 141, 0), B(s * 34, 142.6, 0)], fill=tone(skin, -1))
-                d.line([B(s * 10, 142.2, 0), B(s * 30, 143.6, 0)], fill=tone(skin, 1))
-        d.line(pts, fill=trim)
-        if who == 'maid' and not back:  # the lace's scallops
-            for x in range(17, 48, 2):
-                v = next((y for y in range(48, 66) if im.getpixel((x, y)) == trim), None)
-                if v:
-                    d.point((x, v - 1), fill=trim)
+                d.line([B(s * 7, 141.4, 0), B(s * 36, 142.4, 0)], fill=tone(skin, -0.45))
+        d.line(pts, fill=trim if who != 'flower' else tone(cloth, -0.8))
         d.line([(x, y + 1) for x, y in pts], fill=tone(cloth, 1.5))
         if who == 'flower':  # a ruffle under it
-            for x in range(x0 + 10, x0 + 54):
-                v = next((y for y in range(48, 68) if im.getpixel((x, y)) == trim), 49)
-                for q in range(2, 6):
-                    d.point((x, v + q), fill=tone(cloth, 1.4 if x % 4 < 2 else -0.4))
-                d.point((x, v + (7 if x % 4 < 2 else 6)), fill=trim)
+            for x in range(x0 + 8, x0 + 56):
+                v = next((y for y in range(48, 68) if im.getpixel((x, y)) == tone(cloth, -0.8)), 49)
+                for q in range(1, 5):
+                    d.point((x, v + q), fill=tone(cloth, 1.4 if x % 4 < 2 else 0.4))
+                d.point((x, v + 5), fill=tone(cloth, -1))
         d.rectangle((x0, 84, x0 + 63, 87), fill=rib)
         d.line([(x0, 84), (x0 + 63, 84)], fill=tone(rib, 1))
 
@@ -260,21 +254,25 @@ def beauty(who, L, px, half, skin, im):
     half([(0, 2), (8, 2), (9, 8), (0, 9)], tone(skin, 0.7))
     half([(4, 23), (13, 22), (12, 26), (6, 29)], tone(skin, 0.7))
     half([(0, 41), (4, 41), (3, 44), (0, 44)], tone(skin, 0.7))
-    warm = mix(skin, rgb(L['cheek']), 0.5)
-    P(warm, *run(25, 11, 15), *run(26, 10, 16), *run(27, 10, 15), *run(28, 11, 13))
-    lash, white = (46, 26, 26), (250, 242, 232)
+    P(mix(skin, rgb(L['cheek']), 0.2), *run(24, 10, 15), *run(25, 9, 16), *run(26, 8, 16), *run(27, 9, 15), *run(28, 9, 13))
+    P(mix(skin, rgb(L['cheek']), 0.36), *run(25, 11, 14), *run(26, 10, 14))
+    lash, white, pale = (58, 34, 30), (244, 232, 222), (222, 200, 188)
     brow, iris = rgb(L['brow']), rgb(L['iris'])
-    # brows: full, nearly straight, tapering out
-    P(brow, *run(12, 4, 7), *run(11, 5, 12), (13, 12), (14, 12))
-    P(mix(brow, skin, 0.45), (3, 12), (4, 11), *run(10, 8, 11), (15, 13))
-    # eyes: big, the lash line sweeping up at the corner
-    P(tone(skin, -1.2), *run(14, 7, 12), (5, 16), (13, 15))
-    P(lash, *run(15, 7, 11), *run(16, 6, 13), (5, 17), (13, 17), (14, 16), (14, 15), (12, 18))
-    P(white, (6, 17), (7, 17), (11, 17), (12, 17), (6, 18), (7, 18), (11, 18), (7, 19), (11, 19))
-    P(tone(iris, -1.5), (8, 17), (10, 17), (8, 18), (10, 18))
+    # brows: soft, following the bone, tapering out
+    P(brow, *run(12, 5, 7), *run(11, 7, 11), (12, 12))
+    P(mix(brow, skin, 0.5), (4, 12), (5, 11), (6, 11), (8, 12), (9, 12), (12, 11), (13, 12))
+    # eyes: the lid resting on the iris, the lashes heavier outwards
+    P(tone(skin, -0.9), *run(14, 7, 11), (6, 15), (12, 14))
+    P(lash, *run(15, 7, 12), (6, 16), (12, 16), (13, 15))
+    P(mix(lash, skin, 0.4), (5, 17), (14, 14), (13, 16))
+    P(white, (7, 16), (7, 17), (7, 18), (11, 16), (11, 17), (11, 18))
+    P(pale, (6, 17), (6, 18), (12, 17), (12, 18), (7, 19), (11, 19))
+    P(tone(iris, -1.6), *run(16, 8, 10))
+    P(tone(iris, -0.8), (8, 17), (10, 17))
+    P(iris, (8, 18), (10, 18))
     P(tone(iris, 0.8), *run(19, 8, 10))
     P((24, 20, 26), (9, 17), (9, 18))
-    P(tone(skin, -1.2), *run(20, 7, 11), (12, 19), (5, 18))
+    P(tone(skin, -0.8), *run(20, 7, 11))
     for x in (24 + 8, 23 - 9):  # (both glints on the one side)
         im.putpixel((x, 17), (255, 255, 255))
     # nose: a light down it, and the underside
@@ -283,12 +281,13 @@ def beauty(who, L, px, half, skin, im):
     P(tone(skin, -0.6), (3, 28), (3, 27))
     lip = rgb(L['lip'])
     if who == 'maid':  # her smile
-        P(tone(lip, -3), (6, 32), (5, 33), (5, 34), (4, 35))
-        P(tone(lip, -0.6), *run(33, 0, 4), *run(32, 1, 3))
-        P(white, *run(34, 0, 4), *run(35, 0, 3))
-        P(lip, *run(36, 0, 3))
-        P(tone(lip, 1.4), *run(37, 0, 2))
-        P(tone(skin, -0.8), (8, 31), (8, 32), *run(39, 0, 2))
+        P(tone(lip, -1.6), (5, 33), (4, 34), (6, 32))
+        P(tone(lip, -0.4), *run(33, 0, 4), *run(32, 1, 2))
+        P((240, 222, 212), *run(34, 0, 3))
+        P(lip, *run(35, 0, 3))
+        P(tone(lip, 1), *run(36, 0, 1))
+        P(lip, (2, 36))
+        P(tone(skin, -0.5), (7, 31), (8, 32), *run(38, 0, 2))
     else:  # and hers, with her mouth shut
         P(tone(lip, -0.8), *run(33, 0, 3), *run(32, 1, 2))
         P(tone(lip, -3), *run(34, 0, 4), (5, 33))
