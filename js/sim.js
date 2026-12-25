@@ -26,6 +26,7 @@ import { TEST } from './loadout.js';
 import { createDirector, cutscene, onEvent, packDirector, party, restartDirector, stageBounds, stepDirector, summon } from './director.js';
 import { breakBurst, carrying, chemNow } from './chem.js';
 import { brideNow } from './bride.js';
+import { skipScene } from './skipscene.js'; // SKIPSCENE: temporary, playtesting only
 import { CARD, createDrinks, drink, packDrinks, clearScores, give, packCard, stepCard } from './drinks.js';
 
 export const PLAYER = { radius: 0.35, height: 1.75, eye: 1.6, walk: 5.5, sprint: 8.5, jump: 7.2, gravity: 22 };
@@ -184,6 +185,7 @@ export function parseInput(v) {
     atk: Boolean(v?.atk),
     sw: Math.round(num(v?.sw)) | 0,
     replay: Boolean(v?.replay),
+    skip: Boolean(v?.skip), // SKIPSCENE: temporary, playtesting only
     gift: typeof v?.gift === 'string' ? v.gift : null,
     use: Boolean(v?.use),
     rd: Boolean(v?.rd), // the next level's loaded and drawn (layNext)
@@ -383,6 +385,7 @@ export function applyInput(world, id, input) {
   if (!p) return;
   if (world.dir.on) p.rd = input.rd;
   if (input.replay && world.players.keys().next().value === id) replay(world);
+  if (input.skip) world.skipNow = true; // SKIPSCENE: temporary, playtesting only
   if (input.gift) give(world, id, input.gift);
   if (input.gift && p.gifts > 0 && world.players.has(input.gift) && input.gift !== id) {
     p.gifts--;
@@ -406,6 +409,7 @@ export function applyInput(world, id, input) {
 export function tickWorld(world, dt) {
   // (a host that's stuttered can ask for two at the same instant. No time's passed: dividing by it lost monsters' places for good)
   if (!(dt > 0)) return;
+  if (world.skipNow) (world.skipNow = false), skipScene(world, tickWorld); // SKIPSCENE: temporary, playtesting only
   world.time += dt;
   if (world.wipeT > 0 || world.fail > 0) {
     if (world.wipeT > 0) world.wipeT -= dt;
