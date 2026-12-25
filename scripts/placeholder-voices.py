@@ -61,7 +61,8 @@ for i, (who, text, limit) in want.items():
     said = NAME.sub('dʒəmˈɑːl', tts.tokenizer.phonemize(said, lang))
     audio, rate = tts.create(said, voice=voice, speed=speed, lang=lang, is_phonemes=True)
     # (no longer than its subtitle's up for)
-    long = len(audio) / rate / (0.93 if 'asetrate' in fx else 1)
+    pitch = re.search(r'asetrate=24000\*([\d.]+)', fx) # (higher's shorter, too)
+    long = len(audio) / rate / (float(pitch[1]) if pitch else 1)
     hurry = max(1, min(1.35, long / max(0.5, limit)))
     with tempfile.NamedTemporaryFile(suffix='.wav') as tmp:
         sf.write(tmp.name, audio, rate)
