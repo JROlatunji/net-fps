@@ -277,7 +277,7 @@ export const BRIDE = {
   spit: -261.5, catch: 4, // where she spits you out to, if you've died in there; s you get to find a pew, once you've come out the other way
   // the ray: s to line it up; to cross the church; and from how far round one side of her to how far round the other
   ray: { aim: 1.5, over: 2.6, from: -1.75, to: 1.75 },
-  kinds: 3, inside: { most: [3, 5, 7, 9], every: [2.8, 2.1, 1.7, 1.3], }, // in her stomach: how many kinds; how many at once, s between them
+  kinds: 3, inside: { most: [3, 5, 7, 9], every: [2.8, 2.6, 2.3, 2], }, // in her stomach: how many kinds; how many at once, s between them
   charged: 4, fuse: [8, 8, 7.5, 7], rest: (n) => (n > 8 ? 4 : 6), // how many pairs of hands charge it; s of it in yours; s between one cord and the next ring, for n of you
   lone: { fuse: 1.6, turn: 0.35 }, // only one of you left outside: times as long before it goes off, and times as quick as she turns round
   reach: 10, behind: 0.25, // m you can throw it at her back from; how far round you have to be (cos: 0 is right beside her)
