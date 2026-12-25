@@ -1,10 +1,11 @@
 // Can you get through the wedding's bar (js/chem.js) ONLY if you work together? (The Groom, Dec 26: “make cooperation essential to completing the
 // level”. docs/level-2.md: “Teamwork you can't skip… nobody can do it alone”)
-// node scripts/test-together.mjs [how many] [games] [together | passing | apart | all] [skilled | clumsy | both] [just this run: 2 to 4]
+// node scripts/test-together.mjs [how many] [games] [together | passing | apart | all] [skilled | good | clumsy | all] [just this run: 2 to 4]
 //   together  whoever isn't carrying it keeps the rats off whoever is, is there to catch it, and gets people up
 //   passing   they're there to catch it, but nobody looks after anybody: they fight what's nearest to them
 //   apart     nor that. They pull their taps, and they'll throw it to whoever's about
 //   skilled   played by the bots' own brain, which never panics and never misses
+//   good      as good in a fight, but it takes them as long as it takes people: a while to sort out who's going where, and a second to throw it
 //   clumsy    scripts/clumsy.mjs: slow to turn, late to notice, and flailing (but they've a big swing and a special, and sometimes use them)
 // Together has to get through, clumsy or not. The others mustn't, however good they are.
 // (to try numbers out: TUNE='{"SWARM":{"taps":8},"HANG":{"dmg":2},"RUN":{"bite":3},"CHEM":{"round":60},"runs":{"pack":[[0,3],[0,5],[1,6]]}}')
@@ -60,6 +61,8 @@ export function play(n, seed, how, skill, each, only = 0) {
   const runs = [0, 1, 2, 3].map(() => ({ t: 0, hurt: 0, downs: 0, lost: {}, wipes: 0, about: 0, near: 0, carry: 0, under: 0, throws: 0 }));
   let seq = 0;
   let t = 0;
+  let dice = seed * 7717 + 5;
+  const rnd = () => ((dice = (dice * 16807) % 2147483647) % 10000) / 10000;
   // (only: just the one run, from the taps)
   const start = only && (() => (Object.assign(w.dir, { practised: true }), Object.assign(w.dir.c, { poured: only - 1, made: true }), w.horde.on.fill(0), (w.horde.alive = 0)));
   for (; t < LIMIT && !w.dir.c?.done && w.dir.stage !== 'bride' && !(only && w.dir.c?.poured >= only); t += T) {
@@ -74,7 +77,13 @@ export function play(n, seed, how, skill, each, only = 0) {
         applyInput(w, p.id, parseInput({ dt: T, yaw: p.m.yaw }));
         continue;
       }
-      const job = chemJob(w, p, how);
+      let job = chemJob(w, p, how);
+      if (skill !== 'skilled') {
+        // (a while to work out who's going where, and nobody picks it up till they've stopped shouting)
+        const last = (o.sort ??= { act: null });
+        if (last.act !== c.act) (last.act = c.act), (last.go = 1.5 + 5 * rnd()), (last.up = 9 + 9 * rnd());
+        if (c.act === 'ready' && ((job.job === 'catch' && c.t < last.go) || (job.job === 'take' && c.t < last.up))) job = { at: [CHEM.stand.x + 2 * Math.sin(p.id.charCodeAt(1)), p.m.y, CHEM.stand.z - 2], job: 'fight' };
+      }
       const busy = job.job !== 'fight';
       const dogs = bother(w, p, job, packed);
       const goal = job.at;
@@ -101,7 +110,7 @@ export function play(n, seed, how, skill, each, only = 0) {
         input.sw = o.sw ?? 0;
       } else input = brain.input({ me: view[p.id], c: view['c:' + p.id], horde: dogs, d: { ...d, goal }, id: p.id, team: how !== 'together' || job.job === 'carry' || job.job === 'catch' ? [] : team, hunt: true }, T);
       // (it takes them a moment to see who to throw it to)
-      const slow = skill === 'clumsy' && job.job === 'carry' && c.t < 0.9 ? { ...job, to: null, mark: null } : job;
+      const slow = skill !== 'skilled' && job.job === 'carry' && c.t < 0.9 ? { ...job, to: null, mark: null } : job;
       applyInput(w, p.id, parseInput(chemInput(w, p, slow, input)));
     }
     tickWorld(w, T);
@@ -133,7 +142,7 @@ if (process.argv[1].endsWith('test-together.mjs') || process.argv[1].endsWith('t
   const games = Number(process.argv[3]) || 6;
   const hows = ['together', 'passing', 'apart'].filter((h) => !process.argv[4] || process.argv[4] === 'all' || process.argv[4] === h);
   const only = Number(process.argv[6]) || 0;
-  const skills = ['skilled', 'clumsy'].filter((s) => !process.argv[5] || process.argv[5] === 'both' || process.argv[5] === s);
+  const skills = ['skilled', 'good', 'clumsy'].filter((s) => !process.argv[5] || process.argv[5] === 'all' || process.argv[5] === s);
   for (const how of hows) for (const skill of skills) {
     const all = Array.from({ length: games }, (_, k) => play(n, k + 1, how, skill, null, only));
     const through = all.filter((o) => o.done);

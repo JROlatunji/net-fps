@@ -280,6 +280,7 @@ const odd = (w) => Math.abs((w.dir.lock?.[0] ?? 0) - (w.dir.lock?.[1] ?? 0)) > 1
 const upTop = (w) => ![...w.players.values()].some((p) => p.m.y < -1); // (nobody's on the subway stairs)
 const guessing = (w) => !['out', 'pit'].includes(w.dir.q?.act); // (level 2: till you've answered him)
 const throwing = (w) => Boolean(w.dir.c?.mag?.list.length); // (the bride's got something in the air: fling.js)
+const tabled = (w, l) => ['mix', 'ready'].includes(w.dir.c?.act) && w.dir.c.poured === (l.id < 'tab3' ? 2 : 3);
 const STILL = {
   block1: () => true,
   tier1: (w, l) => w.time - l.at < 7,
@@ -301,6 +302,7 @@ const STILL = {
   fling2: throwing, fling3: throwing, fling4: throwing,
   made1b: () => true, out2: (w) => Boolean(w.dir.c?.exit), plan2: (w) => w.dir.c?.pews?.t < 6, // (they come after a long one: 4 s, and nobody ever heard them)
   massDown: (w) => ![...w.players.values()].some((p) => p.sauce && !p.c.down),
+  tab1: tabled, tab2: tabled, tab3: tabled, tab4: tabled, hang2: () => true, // (level 2's bar: after what he says about the last bar)
 };
 // a line once a game: story, and anything a retry doesn't need again
 const tell = (world, id) => {

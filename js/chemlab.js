@@ -10,6 +10,7 @@ import { Goo, mood } from './goo.js';
 import { switches } from './chem.js';
 import { layTheBar } from './weddingbar.js';
 import { Melt } from './melt.js';
+import { Leaves } from './leaves.js';
 
 let seed = 5;
 const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -29,6 +30,7 @@ export class ChemLab {
     this.goo = new Goo(1.05);
     this.fx.add(this.goo.root);
     this.buildSwitches();
+    this.leaves = new Leaves(this.root, this.paint);
     const puff = new THREE.MeshBasicMaterial({ map: lab.puff, color: 0x9dff6a, transparent: true, opacity: 0.4, depthWrite: false });
     this.smoke = Array.from({ length: 14 }, () => {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), puff);
@@ -209,6 +211,7 @@ export class ChemLab {
     this.root.visible = this.fx.visible && eye.z > LABS.z0 - 0.5;
     if (!this.fx.visible) return;
     if (this.root.visible) this.updateSwitches(cm, time, dt);
+    this.leaves.update(cm?.tb ?? 0, dt);
     this.bars.update(cm, time, dt, eye);
     // and then it goes up
     const k = cm?.o ? Math.min(1, (this.gone === undefined ? 9 : Math.max(0, time - this.gone - CHEM.melt)) / 0.9) : 0;

@@ -1169,6 +1169,48 @@
   1.12,
   ""
  ],
+ "tab1": [
+  "Is it because there’s nowhere to sit? I’ll pull some more tables out!",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "tab2": [
+  "We can’t climb over with that in our hands! Somebody go first, and we’ll throw it to you!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "tab3": [
+  "There, that’s every table we’ve got! I knew we’d need them all.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "tab4": [
+  "Then we need somebody behind every one! Spread out, and pass it along!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "hang1": [
+  "Get those rats off them! They can’t fight back with their hands full!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "hang2": [
+  "They only want a cuddle. It was always so cold in that cage.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "boomUnder": [
+  "Nobody can carry it on their own! Stay with whoever’s got it!",
+  "af_heart",
+  1.12,
+  ""
+ ],
  "has3": [
   "They say it’s top hats and veils on the other side!",
   "af_heart",

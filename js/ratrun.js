@@ -18,7 +18,7 @@ export const RUN = {
   up: 8.8, air: 0.78, ahead: 1.2, over: [2.9, 3.5, 4.2], // the hop: m/s up; s in the air; m off a table they take it from; and how far they'll come down
   // the pounce: m off you; s between one lot and the next at the same one of you; s the rest have to join in; how many, by how many you've poured;
   // s crouched, at least and at most; m/s up; s in the air
-  near: 1.7, far: 7, every: 2.6, join: 0.35, most: [0, 5, 8, 11], crouch: [0.28, 0.5], jump: 4.8, time: 0.46,
+  near: 1.7, far: 7, every: 2.4, join: 0.35, most: [0, 5, 8, 13], crouch: [0.28, 0.5], jump: 4.8, time: 0.46,
   bite: 2, lead: 0.7, dmg: 1, // what one does to you from the floor; what one does to you landing on you, however it got there
   ceiling: CHEM.top - 0.42, wall: [UP + 0.7, CHEM.top - 0.7], in: 0.2, // how high they run (under the cloth), and m out from the wall
   run: 8, speed: 8, off: 5.5, // m/s on the floor (the model's notes); and up there; m from you, at most, they come off a wall
@@ -157,13 +157,15 @@ export function grabOn(h, i, p, players, poured) {
   const who = players.map((o) => o.id).sort().indexOf(p.id);
   const all = (h.grabs ??= new Map()); // who → { at, n: when the first of this lot did, and how many have }
   const lot = all.get(p.id);
-  const now = lot && h.clock - lot.at < HANG.wave && h.clock >= lot.at ? lot : { at: h.clock, n: 0 };
-  if (now.n >= HANG.grip[Math.min(3, poured)]) return false;
+  // (only two or three of you? Not so many at once: there's hardly anybody to get them off)
+  const few = Math.max(0, 4 - players.length);
+  const now = lot && h.clock - lot.at < HANG.wave * (few > 1 ? 1.25 : 1) && h.clock >= lot.at ? lot : { at: h.clock, n: 0 };
+  if (now.n >= Math.max(1, HANG.grip[Math.min(3, poured)] - few)) return false;
   const taken = [];
   for (let j = 0; j < h.used; j++) if (h.on[j] && h.cling[j] >= ON && (h.cling[j] - ON) >> 2 === who) taken.push(h.cling[j]);
   if (taken.length >= HANG.most) return false;
-  // (where there's least on them already: 0 left, 1 right, 2 on their back, 3 round their legs)
-  const at = [2, 0, 1, 3].map((s) => [taken.filter((c) => ((c - ON) & 3) === s).length, s]).sort((a, b) => a[0] - b[0])[0][1];
+  // (where there's least on them already: 0 left, 1 right, 2 on their back, 3 round their legs. The first ones where they'll see them)
+  const at = [0, 1, 2, 3].map((s) => [taken.filter((c) => ((c - ON) & 3) === s).length, s]).sort((a, b) => a[0] - b[0])[0][1];
   now.n++;
   all.set(p.id, now);
   h.cling[i] = ON + at + 4 * who;

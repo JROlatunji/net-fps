@@ -6,13 +6,25 @@ import { clearLine, rayWall } from './geo.js';
 import { nextStep, pathDist } from './nav.js';
 import { BREAKER, DRUNK, PACKED, CLUNG } from './horde.js';
 import { ON } from './ratrun.js';
-import { hands, legOf } from './tables.js';
+import { hands, legOf, shutNow } from './tables.js';
 
 const up = (p) => !p.c.down;
 const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const walk = (w, p, at) => pathDist('crew' + p.id, at[0], UP, at[2], p.m.x, p.m.y, p.m.z, w.time); // (one field each: how far it is to them, from anywhere)
 export const inReach = (a, b) => gap(a, b) < CHEM.toss - 0.4 && rayWall(a.x, UP + 1.6, a.z, b.x - a.x, 0, b.z - a.z, 99) >= gap(a, b) - 0.2;
 const nearest = (list, x, z) => list.reduce((a, p) => (!a || Math.hypot(p.m.x - x, p.m.z - z) < Math.hypot(a.m.x - x, a.m.z - z) ? p : a), null);
+
+// Which table everybody's got to, and since when. (Somebody real on their way through doesn't count till they've stopped there: the bots would all
+// change places every time they went over another one)
+export function settle(w, c) {
+  const rows = shutNow(w);
+  const was = (c.legs ??= {});
+  for (const p of w.players.values()) {
+    const leg = legOf(p.m.z, rows);
+    if (was[p.id]?.leg !== leg) was[p.id] = { leg, at: w.time };
+  }
+}
+const at_ = (w, c, p, leg) => c.legs?.[p.id]?.leg === leg && w.time - c.legs[p.id].at > 1.3;
 
 // Could it get there, if somebody on side s went first?
 function enough(clean, s, rows) {
@@ -27,7 +39,7 @@ export function starter(w, c, rows) {
   const by = nearest(real.filter((p) => legOf(p.m.z, rows) === 0), x, z);
   if (by && c.t < CHEM.shy) return by;
   // (somebody real's gone on ahead? Then whoever starts has to be on the side that gets it to them)
-  const on = real.find((p) => legOf(p.m.z, rows) > 0);
+  const on = real.find((p) => legOf(p.m.z, rows) > 0 && at_(w, c, p, legOf(p.m.z, rows)));
   const want = on ? on.side ^ (legOf(on.m.z, rows) & 1) : null;
   const old = w.players.get(c.starter);
   if (old && up(old) && !old.mut && old.bot && (want === null || old.side === want)) return old;
@@ -58,7 +70,7 @@ export function relay(w, c, rows, from) {
     const at = [laneFor(from, rows, leg), UP, rows[leg - 1].z - 1.75];
     const can = all.filter((p) => p.side === side && !taken.has(p.id));
     // (somebody real who's gone and stood there; whoever was going there already; or whichever bot's nearest)
-    const p = can.find((o) => !o.bot && legOf(o.m.z, rows) === leg) ?? can.find((o) => o.id === was[leg] && o.bot) ?? can.filter((o) => o.bot).map((o) => [walk(w, o, at), o]).sort((a, b) => a[0] - b[0])[0]?.[1];
+    const p = can.find((o) => !o.bot && at_(w, c, o, leg)) ?? can.find((o) => o.id === was[leg] && o.bot) ?? can.filter((o) => o.bot).map((o) => [walk(w, o, at), o]).sort((a, b) => a[0] - b[0])[0]?.[1];
     if (!p) break;
     was[leg] = p.id;
     taken.add(p.id);

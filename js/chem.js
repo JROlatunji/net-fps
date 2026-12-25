@@ -28,8 +28,8 @@ import { sides } from './ward.js';
 import { pourOne } from './drunk.js';
 import { SWARM, stepSwarm } from './swarm.js';
 import { weigh } from './ratrun.js';
-import { hands, legOf, longest, setTables, shutNow } from './tables.js';
-import { guard, over, patch, relay, starter, stick } from './crew.js';
+import { hands, legOf, longest, packTables, setTables, shutFor, shutNow } from './tables.js';
+import { guard, over, patch, relay, settle, starter, stick } from './crew.js';
 
 const up = (p) => !p.c.down;
 // Where it's made and what it's for, in this room (c.room: bride.js has its own). goal: where p is taking it; finish: what they can throw it
@@ -139,7 +139,7 @@ function boom(w, c, again, x, y, z, why, call) {
   const h = w.horde;
   for (let i = 0; i < h.used; i++) if (h.on[i] && Math.hypot(h.x[i] - x, h.z[i] - z) < CHEM.blast.r) damageHotdog(h, i, 400, x, z, 1, 6, w.events, null, 'boom', w.time);
   again(true);
-  call(w, { side: 'boomSide', twice: 'boomTwice', long: 'boomLong', down: 'boomLong', burst: 'boomBurst' }[why]);
+  call(w, { side: 'boomSide', twice: 'boomTwice', long: 'boomLong', down: 'boomLong', burst: 'boomBurst', under: 'boomUnder' }[why]);
 }
 
 // Who the Breakthrough's after: whoever's got it, or is about to
@@ -178,6 +178,8 @@ export function stepChem(w, d, dt, { tell, call, talking }) {
   const all = [...w.players.values()];
   sides(w);
   c.t += dt;
+  c.many = all.length;
+  settle(w, c);
   weigh(w, c.act === 'held' && !c.done ? c.by : null);
   // (nobody's left behind)
   all.forEach((p, n) => {
@@ -251,6 +253,9 @@ export function stepChem(w, d, dt, { tell, call, talking }) {
       // (him, and then her)
       call(w, 'pour' + Math.min(3, c.poured));
       if (c.poured > 1) d.lines.push({ id: ['', '', 'pour2b', 'pour3b'][Math.min(3, c.poured)], at: w.time, stage: d.stage });
+      // (and he pulls the tables out: tables.js)
+      const more = shutFor(c.poured, all.length).length > shutFor(c.poured - 1, all.length).length;
+      for (const id of more ? (c.poured < 3 ? ['tab1', 'tab2'] : ['tab3', 'tab4']) : []) if (!d.told.has(id)) d.told.add(id), d.lines.push({ id, at: w.time, stage: d.stage });
       return next(w, c, (o, id) => d.lines.push({ id, at: w.time, stage: d.stage }));
   } });
 }
@@ -288,10 +293,12 @@ export function stepFlask(w, d, c, dt, { call, next: again, poured }) {
     if (!holder) return again();
     c.at = [holder.m.x, holder.m.y + 1.1, holder.m.z];
     if (c.struck) return (c.struck = false), boom(w, c, again, holder.m.x, holder.m.y, holder.m.z, 'burst', call);
-    if (!up(holder)) return boom(w, c, again, holder.m.x, holder.m.y, holder.m.z, 'down', call);
+    if (!up(holder)) return boom(w, c, again, holder.m.x, holder.m.y, holder.m.z, c.mobbed ? 'under' : 'down', call);
+    c.mobbed = holder.hung > 1;
+    if (c.mobbed && all.length > 1 && !d.told.has('hang1')) d.told.add('hang1'), call(w, 'hang1'), d.lines.push({ id: 'hang2', at: w.time, stage: d.stage });
     c.fuse -= dt;
     holder.c.vial = Math.max(0.05, c.fuse);
-    if (c.fuse <= 0) return boom(w, c, again, holder.m.x, holder.m.y, holder.m.z, 'long', call);
+    if (c.fuse <= 0) return boom(w, c, again, holder.m.x, holder.m.y, holder.m.z, holder.under ? 'under' : 'long', call);
     if (holder.under) return; // (under a pile of rats: ratrun.js)
     // Press, or press and hold, and it goes to whoever you're looking at, or whoever you look at next. (But let go of the button you
     // picked it up with first. It used to want a fresh press at just the right moment, and he held Attack and nothing happened)
@@ -333,7 +340,7 @@ export function stepFlask(w, d, c, dt, { call, next: again, poured }) {
 // s of it in your hands: less for every one you've poured, and for more of you (not in the bride's room: c.room)
 export const fuseOf = (w, c) => (c.room ? c.room.fuse(c) : Math.min(CHEM.fuse, CHEM.fuses(Math.min(3, c.poured), w.players.size) + CHEM.mercy * (c.lost ?? 0)));
 function take(w, c, p) {
-  c.struck = c.free = false;
+  c.struck = c.free = c.mobbed = false;
   c.hands = (c.hands ?? 0) + 1;
   Object.assign(c, { act: 'held', t: 0, fuse: fuseOf(w, c), by: p.id, to: null, holdT: {} });
   c.full = p.c.vial = c.fuse;
@@ -362,15 +369,27 @@ function breakers(w, c, dt, call) {
   const B = CHEM.breaker;
   if (c.poured < 2) return;
   c.nextB = (c.nextB ?? B.first) - dt;
-  if (c.nextB > 0 || c.act !== 'held') return;
+  // (on the last one, he's about before you've even picked it up)
+  const early = c.act === 'ready' && c.poured === CHEM.need - 1 && c.t > B.early;
+  if (c.nextB > 0 || !(c.act === 'held' || early)) return;
   const h = w.horde;
   let about = 0;
   for (let i = 0; i < h.used; i++) if (h.on[i] && h.kind[i] === BREAKER) about++;
   if (about >= B.most(w.players.size, c.poured)) return;
   const p = w.players.get(c.by);
-  const z = [...BANDS].reverse().find((b) => b < p.m.z - 9 && b > p.m.z - 20) ?? BANDS.at(-1);
-  const x = p.m.x > (CHEM.x0 + CHEM.x1) / 2 ? p.m.x - 4 : p.m.x + 4;
-  if (Math.hypot(x - p.m.x, z - p.m.z) < 7 || solidAt(x, UP + 0.5, z)) return;
+  if (!early && !p) return;
+  let x;
+  let z;
+  if (early) {
+    // (as far from everybody as he can be)
+    const who = [...w.players.values()].filter(up);
+    [x, z] = BANDS.slice(1).flatMap((b) => [4, 13.5, 23].map((a) => [a, b])).map(([a, b]) => [a, b, Math.min(...who.map((o) => Math.hypot(o.m.x - a, o.m.z - b)))]).sort((o, q) => q[2] - o[2])[0];
+  } else {
+    z = [...BANDS].reverse().find((b) => b < p.m.z - 9 && b > p.m.z - 20) ?? BANDS.at(-1);
+    x = p.m.x > (CHEM.x0 + CHEM.x1) / 2 ? p.m.x - 4 : p.m.x + 4;
+    if (Math.hypot(x - p.m.x, z - p.m.z) < 7) return;
+  }
+  if (solidAt(x, UP + 0.5, z)) return;
   const i = spawnHotdog(h, BREAKER, { kind: 'drop', x, y: UP, z, from: CHEM.top - UP - 0.2, spread: 0 }, true, w.rand);
   if (i < 0) return;
   c.nextB = B.every(c.poured);
@@ -385,7 +404,7 @@ function breakers(w, c, dt, call) {
 const ACTS = ['mix', 'ready', 'held', 'fly'];
 export function packChem(c) {
   const r = (v) => Math.round(v * 100) / 100;
-  return { a: ACTS.indexOf(c.act), b: c.act === 'mix' ? r(c.mix) : 1, sw: c.on, p: c.poured, n: c.need, h: c.act === 'held' ? c.by : null, f: r(Math.max(0, c.fuse)), fl: c.act === 'held' ? r(c.full ?? CHEM.fuse) : CHEM.fuse, at: c.at?.map(r) ?? null, o: c.done ? 1 : 0 };
+  return { a: ACTS.indexOf(c.act), b: c.act === 'mix' ? r(c.mix) : 1, sw: c.on, p: c.poured, n: c.need, h: c.act === 'held' ? c.by : null, f: r(Math.max(0, c.fuse)), fl: c.act === 'held' ? r(c.full ?? CHEM.fuse) : CHEM.fuse, at: c.at?.map(r) ?? null, o: c.done ? 1 : 0, ...(c.many ? { tb: packTables(c, c.many) } : {}) };
 }
 
 // --- The bots --------------------------------------------------------------------------
@@ -401,7 +420,8 @@ function catchAt(w, c, m) {
   // (they've time yet: go on ahead, as far as they'll have got by then and a throw on from there)
   if (c.act !== 'held' || c.fuse > 3.2) {
     const want = toDoor(w, m.x, m.z) - (c.act === 'held' ? Math.max(0, c.fuse - 2) : fuseOf(w, c) - 2) * CHEM.carry * 0.9 - 7;
-    const at = SPOTS.map(([x, z]) => [Math.abs(toDoor(w, x, z) - Math.max(2, want)), x, z]).sort((a, b) => a[0] - b[0])[0];
+    // (and down the same side of the room: it won't go right across it)
+    const at = SPOTS.map(([x, z]) => [Math.abs(toDoor(w, x, z) - Math.max(2, want)) + 0.3 * Math.abs(x - m.x), x, z]).sort((a, b) => a[0] - b[0])[0];
     c.spot = { t: w.time, at: [at[1], UP, at[2]] };
     return c.spot.at;
   }
@@ -479,7 +499,7 @@ export function chemJob(w, p, how = 'together') {
   if (c.act === 'ready' && rows.length) {
     // (somebody real first, if there's anybody it wouldn't blow up; and not till they're all in place)
     const set = posts.every((o) => legOf(o.p.m.z, rows) === o.leg && Math.hypot(o.p.m.x - o.at[0], o.p.m.z - o.at[2]) < 4);
-    if (p === from) return p.bot && (how === 'apart' || (posts.length === rows.length && set) || c.t > 25) ? { at: [stand.x, UP, stand.z - 1.1], job: 'take' } : { at: [stand.x, UP, stand.z - 1.6], job: 'fight', guard: p.id };
+    if (p === from) return p.bot && (how === 'apart' || (posts.length === rows.length && set) || c.t > (all.some((o) => !o.bot) ? 40 : 25)) ? { at: [stand.x, UP, stand.z - 1.1], job: 'take' } : { at: [stand.x, UP, stand.z - 1.6], job: 'fight', guard: p.id };
   } else if (c.act === 'ready') {
     // (somebody real first, if there's anybody it wouldn't blow up)
     const real = clean.some((o) => !o.bot);
@@ -521,7 +541,10 @@ export function chemInput(w, p, job, input) {
   const out = { ...input };
   if (job.job === 'take') {
     out.atk = false;
-    out.use = Math.hypot(p.m.x - roomOf(c).stand.x, p.m.z - roomOf(c).stand.z) < CHEM.reach;
+    const [dx, dz] = [roomOf(c).stand.x - p.m.x, roomOf(c).stand.z - p.m.z];
+    out.use = Math.hypot(dx, dz) < CHEM.reach;
+    // (nearly there's as near as it goes by itself: right up to it)
+    if (!out.use && Math.hypot(dx, dz) < 3) (out.yaw = Math.atan2(-dx, -dz)), (out.f = 1), (out.s = 0);
   } else if (job.job === 'switch') {
     // (hold it, unless there's one right on you)
     const h = w.horde;

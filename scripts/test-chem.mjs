@@ -267,7 +267,7 @@ for (const n of only === 'rules' ? [] : only ? [Number(only)] : [1, 3, 7]) {
       const on = job && Math.hypot(job.at[0] - me.m.x, job.at[2] - me.m.z) > 0.8 ? nextStep('me', me.m.x, me.m.y, me.m.z, ...job.at, w.time) : null;
       const yaw = on ? Math.atan2(me.m.x - on.x, me.m.z - on.z) : me.m.yaw;
       if (Math.hypot(me.m.x - stay[0], me.m.z - stay[1]) > 0.4 || !on) stay = [me.m.x, me.m.z, t]; // (caught on a corner: as bot.js)
-      s.input(chemInput(w, me, job, { f: on ? 1 : 0, s: t - stay[2] > 1 ? Math.sign(Math.sin(t * 2)) : 0, yaw, pitch: 0, dt: 1 / 60, atk: t % 0.5 < 0.1 }));
+      s.input(chemInput(w, me, job, { f: on ? 1 : 0, s: t - stay[2] > 1 ? Math.sign(Math.sin(t * 2)) : 0, yaw, pitch: 0, dt: 1 / 60, atk: t % 0.5 < 0.1, jump: Boolean(on?.climb > 0.5) }));
       me.c.hp = me.c.maxHp;
     }
     bots.step(1 / 60);

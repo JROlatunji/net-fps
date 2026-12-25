@@ -239,7 +239,7 @@ export const CHEM = {
   // all of you holding to make one; and how long bots leave it for somebody real to pick up
   ring: 3.6, by: 1.15, fill: 3, dawdle: 25, shy: 9,
   blast: { r: 4.5, dmg: 95, near: 40 }, // (near: to anybody but whoever's got it, or standing by them would be the worst thing you could do)
-  breaker: { r: 3.4, dmg: 50, first: 2.5, every: (k) => (k < 3 ? 10 : 7), most: (n, k) => (k < 2 ? 0 : k < 3 ? (n < 4 ? 1 : 2) : n < 3 ? 2 : n < 7 ? 3 : 4) }, // the Breakthrough
+  breaker: { r: 3.4, dmg: 50, first: 2.5, early: 7, every: (k) => (k < 3 ? 10 : 7), most: (n, k) => (k < 2 ? 0 : k < 3 ? (n < 4 ? 1 : 2) : n < 3 ? 2 : n < 7 ? 3 : 4) }, // the Breakthrough
   // Four runs of it (the Groom, Dec 25): the first's a practice, with nobody after you; then some; then more; and the last's the worst.
   // By how many you've poured: slots: how many rats go for one of you at once; every: s between one's swings. (How many come, and where: swarm.js)
   drunks: (n) => Math.min(16, 9 + n), // (and who's in there already, that first time: drunk.js. They're no trouble)
@@ -249,7 +249,7 @@ export const CHEM = {
   runs: [null, { slots: 3, every: 1.4 }, { slots: 4, every: 1.1 }, { slots: 5, every: 0.9 }],
   fuses: (k, n) => (n < 3 ? [8, 8, 7.6, 7.2] : n < 5 ? [8, 7.4, 6.6, 5.9] : n < 7 ? [8, 7.1, 6.2, 5.6] : [8, 6.9, 5.9, 5.2])[k],
   mercy: 0.3, // s longer the next one's fuse is, each time one's gone off on the same bar: it's meant to be hard, not a wall
-  horde: 120, aidEvery: 25, round: 75, // (round: health everybody gets back when a bar melts)
+  horde: 170, aidEvery: 25, round: 75, // (round: health everybody gets back when a bar melts)
 };
 // The church (bride.js; docs/level-2.md 5 and 6): the last room, high enough for her. The great doors are at the south end, with the font in
 // front of them and three buttons either side; then the pews, with the aisle up the middle; then the open floor in front of the altar,

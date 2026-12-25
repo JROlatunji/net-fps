@@ -22,15 +22,16 @@ export const SWARM = {
   runs: [null,
     { pack: (n) => 3 * n, gap: 2.5, most: (n) => 2 + 6 * n, still: 0 },
     { pack: (n) => 6 * n, gap: 1.5, most: (n) => 4 + 11 * n, still: 0.15 },
-    { pack: (n) => 2 + (n < 6 ? 7 : 9) * n, gap: 0.8, most: (n) => 6 + 14 * n, still: 0.2 }],
+    { pack: (n) => 3 + 9 * n, gap: 0.7, most: (n) => 8 + 17 * n, still: 0.2 }],
   thin: (n) => (n < 3 ? 4 : n < 4 ? 2 : 1), // times as long a gap, for only a few of you: there's nobody to keep them off whoever's got it
   hp: 70, every: 0.07, wide: 1.7, // s between two of a pack; m across they come down
   near: 6, far: 14, // m from whoever's got it that a pack comes down
-  first: 0.5, // s after it's picked up, the first one
+  first: 0.3, // s after it's picked up, the first one
   taps: 12, // s between two while you're at the taps, so there's time in between for everybody to pull at once
   scent: 2.5, // m: anybody nearer a rat than this, it goes for them instead
-  wait: 0.25, slow: 2.2, // while it's on the stand: how many there are, out of a whole lot; and times as long between packs
-  bait: 7, // m from the stand: they go for anybody nearer than this first
+  wait: 0.25, waits: (n, t) => (1 + 2 * n) * (1 + Math.max(0, t - 9) / 9), slow: 2.2, // while it's on the stand: how many there are, out of a whole lot;
+  // and at most, t s after it was made (it's that many again for every 9 s you're still arguing); and times as long between packs
+  bait: [7, 22], // m from the stand: they go for anybody nearer than this first; till this long after it was made, when it's anybody
 };
 
 // How one pack after another gets to you (h.cling: 0 down onto the floor, 1 along the ceiling, 2 and 3 the walls), a rat at a time round the list. The
@@ -81,7 +82,7 @@ export function stepSwarm(w, c, dt) {
   const mixing = c.act === 'mix';
   const waiting = c.act === 'ready' ? SWARM.wait : 1;
   const whole = Math.round(now.pack(n) * (mixing ? Math.max(n < 4 ? 0 : now.still, c.t > CHEM.dawdle ? 0.4 : 0) : waiting));
-  const most = Math.min(CHEM.horde, Math.round(now.most(n) * waiting));
+  const most = Math.min(c.act === 'ready' ? Math.round(SWARM.waits(n, c.t)) : CHEM.horde, Math.round(now.most(n) * (c.act === 'ready' ? 1 : waiting)));
   const size = Math.min(whole, most - h.alive);
   if (size <= 0 || size < whole / 3 || (mixing && h.alive > whole)) return; // (never a couple by themselves)
   const up = [...w.players.values()].filter((p) => !p.c.down);

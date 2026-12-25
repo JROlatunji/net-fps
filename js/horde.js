@@ -816,7 +816,10 @@ export function stepHorde(h, ctx) {
           // (a Frank's pounce: whoever it reaches, once; then it has to pick itself up)
           h.t[i] -= dt;
           const got = !h.aux[i] && players.find((p) => !p.down && Math.abs(p.y - h.y[i]) < 1.3 && Math.hypot(p.x - h.x[i], p.z - h.z[i]) < 1);
-          if (run && got && grabOn(h, i, got, players, ctx.poured)) break;
+          if (run && got && grabOn(h, i, got, players, ctx.poured)) {
+            events.push({ k: 'raton', p: got.id, x: got.x, y: got.y + 1, z: got.z });
+            break;
+          }
           if (got) got.hurt(run ? RUN.dmg : Math.round(k.dmg * h.hit) + (leap?.extra ?? 0), h.x[i], h.z[i], kind);
           if (got || h.t[i] <= 0) {
             h.state[i] = RECOVERING;

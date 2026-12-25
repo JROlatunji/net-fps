@@ -39,6 +39,8 @@ import { layMaze } from './labmaze.js';
 import { NameTags } from './nametags.js';
 import { Goo, mood } from './goo.js';
 import { aimed, atDoor as chemDoor, barsFrom, switchBy, switches } from './chem.js';
+import { DIM, SIZE, hangOn } from './ratson.js';
+import { barLine } from './barhud.js';
 import { ACTS as BRIDE_ACTS, WATCHING, backAt, flight, flyAt, frontAt, holdBy } from './bride.js';
 import { LAUNCH, SHOTS, SHOW } from './bridecut.js';
 import { followPews } from './pews.js';
@@ -118,7 +120,7 @@ const CAST_DOGS = {
   // (its Swell's as long as the sim's; then its Burst, from the start, and it lies there a while)
   breakthrough: { walk: 'Walk', attack: 'Swell', hit: 1.25, burst: 'Burst', from: 0.1, linger: 4, feet: FEET },
   // (its Pin's two bites a second, so that's its bite)
-  rats: { walk: 'Gallop', attack: 'Pin', hit: 0.25, leap: 'Leap', feet: ['PawFore.L', 'PawFore.R', 'PawRear.L', 'PawRear.R'], quad: true },
+  rats: { walk: 'Gallop', attack: 'Pin', hit: 0.25, hold: 'Pin', leap: 'Leap', feet: ['PawFore.L', 'PawFore.R', 'PawRear.L', 'PawRear.R'], quad: true },
   bruiser: { walk: 'Walk', attack: 'OverheadSlam', hit: 1.0, feet: FEET },
   corndog: { walk: 'Walk', attack: 'Thrust', hit: 0.5, clang: 'Block', feet: FEET },
   // winds up with its Windup loop; once it has someone, the CastReel from the
@@ -673,7 +675,7 @@ export class Game {
     this.dogKinds = Array.from({ length: DOG_KINDS }, (_, kind) => {
       // (the rarer kinds need fewer slots)
       // (Franks and Bruisers, a quarter of the horde since Dec 19, need the most)
-      const n = kind === 0 || kind === BRUISER || kind === INTERN ? MAX_DOGS : kind === PSYCHO || kind === RAT ? 140 : kind === 10 ? 12 : kind === 13 ? 2 : 48;
+      const n = kind === 0 || kind === BRUISER || kind === INTERN ? MAX_DOGS : kind === RAT ? 180 : kind === PSYCHO ? 140 : kind === 10 ? 12 : kind === 13 ? 2 : 48;
       const style = DOG_MODELS[kind];
       const cast = style && CAST_DOGS[style.as ?? style.id] && castModel(style.id);
       if (cast) return this.castKind(kind, CAST_DOGS[style.as ?? style.id], cast, n, style.tint);
@@ -762,6 +764,7 @@ export class Game {
       d.gs = Math.abs(v) > 20 ? 0 : (d.gs ?? 0) + (v - (d.gs ?? 0)) * (1 - Math.exp(-10 * dt));
       d.y = lerp(d.y, y, k);
       d.yaw += Math.atan2(Math.sin(yaw - d.yaw), Math.cos(yaw - d.yaw)) * k;
+      hangOn(this, d); // (a rat, on somebody)
       d.seen = stamp;
     }
     for (const [id, d] of this.dogs) if (d.seen !== stamp) this.dogs.delete(id);
@@ -1129,6 +1132,7 @@ export class Game {
     if (clip === 'attack' && st === HOLDING && s.reel) d.ct = Math.min(d.ct, s.reel);
     const b = c.clips[clip];
     if ((clip === 'attack' || clip === 'crawlclaw') && st === RECOVERING && d.ct >= b.len) d.clip = null; // swung: back to idle
+    if (d.on) return void this.placeCast(kind, i, b, frameAt(b, d.ct, true), d.x, d.y, d.z, d.yaw, -0.5, 0, d.flash, SIZE[d.on], d.on === 'you' ? DIM : null);
     // level 2: along the ceiling, or a wall: its feet to it, whichever way that is
     d.over = lerp(d.over ?? 0, d.cling === 1 ? Math.PI : 0, Math.min(1, dt * 12));
     if (d.cling > 1) {
@@ -3318,6 +3322,13 @@ export class Game {
         case 'chemthrow':
           if (mine(e)) this.tossT = 0;
           break;
+        case 'raton': // (a rat's got hold of you; and enough of them that you're under them)
+        case 'under':
+          if (mine(e)) this.shake = Math.max(this.shake, e.k === 'under' ? 0.6 : 0.2);
+          break;
+        case 'tables':
+          if (!this.obs) this.shake = Math.max(this.shake, 0.25);
+          break;
         case 'chemboom': {
           const near = Math.hypot(e.x - this.pos.x, e.z - this.pos.z);
           if (near < 20) this.shake = Math.max(this.shake, 0.7 * (1 - near / 22));
@@ -3707,7 +3718,7 @@ export class Game {
       const m = d.cm;
       const mineNow = m.h === this.net.myId;
       // (whoever it'd go to, right or wrong: their name lights up. Whether it should is for you to look at)
-      if (mineNow) this.aimedAt = aimed(null, { id: this.net.myId, m: { ...this.pos, yaw: this.yaw } }, [...this.remote.keys()].filter((id) => view[id]).map((id) => ({ id, m: view[id], c: view['c:' + id] ?? {} })))?.id ?? null;
+      if (mineNow) this.aimedAt = aimed(null, { id: this.net.myId, m: { ...this.pos, yaw: this.yaw } }, [...this.remote.keys()].filter((id) => view[id]).map((id) => ({ id, m: view[id], c: view['c:' + id] ?? {} })), d.br ? CHEM.throw : CHEM.toss)?.id ?? null;
       // (the church: the same, but it's for her back)
       const her = d.br && { x: d.br.b[0], z: d.br.b[1], yaw: d.br.b[2] };
       const me = { ...this.pos, yaw: this.yaw };
@@ -3718,7 +3729,7 @@ export class Game {
       this.barsFar = mineNow && !d.br && !this.bars && !this.aimedAt && barsFrom({ ...this.pos, yaw: this.yaw });
       if (this.cable || this.bars) this.aimedAt = null;
       if (d.br) line = this.brideLine(d.br, m, c, mineNow);
-      else line = mineNow ? (this.bars ? 'Melt the bars' : `Throw it to a ${SIDES[1 - c.sd][0]}`) : m.a === 1 ? 'Pick up the concoction' : m.a === 0 ? `Everybody pull a tap • ${m.sw.reduce((a, b) => a + b, 0)} of ${m.sw.length}` : `Get it to the door • ${m.p} of ${m.n}`;
+      else line = barLine(m, c, { at: this.pos, mine: mineNow, bars: this.bars, who: this.net.roster()[m.h]?.name, under: view['c:' + m.h]?.un });
     }
     if (d.st === 'start')
       line = 'Meet the vendor outside';
@@ -3776,7 +3787,7 @@ export class Game {
     // Grace's tips for you, once each: the acid's first burn
     if (c.slow) this.tip('tipAcid');
     if (c.held) prompt = `Mash E to break free · ${c.mash ?? 0}/${KIT.mash}`;
-    else if (c.kd > 0) prompt = 'Knocked down';
+    else if (c.kd > 0) prompt = c.un ? null : 'Knocked down';
     else if (task && task.p < 1 && task.j !== 1 && goal && near({ x: goal[0], y: goal[1], z: goal[2] }, 2))
       prompt = 'Hold E • ' + jobs[task.j][0];
     // (pulling hotdogs off the cart: only for someone who can't take it, so
@@ -3839,6 +3850,7 @@ export class Game {
     const none = !m || m.o || c.down || c.held || (br && WATCHING.has(BRIDE_ACTS[br.a]));
     if (none) return this.hud.chemButton(null);
     if (m.h === this.net.myId) {
+      if (c.un) return this.hud.chemButton(null);
       if (this.bars) return this.hud.chemButton('Melt the bars', { key: this.touch ? 'Melt' : 'Click', short: 'Melt', carrying: true });
       if (this.cable) return this.hud.chemButton('Throw it at her back', { key: this.touch ? 'Throw' : 'Click', short: 'Throw', carrying: true });
       const name = this.aimedAt && this.net.roster()[this.aimedAt]?.name;
@@ -4117,7 +4129,7 @@ export class Game {
   }
 
   syncCamera(dt = 0) {
-    const down = this.combat?.down;
+    const down = this.combat?.down || this.combat?.un; // (un: under a pile of rats)
     this.downT = down ? Math.min(1, this.downT + dt * 2) : 0;
     const eye = lerp(PLAYER.eye, 0.35, ease(this.downT));
     const cam = this.cam;

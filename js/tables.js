@@ -8,8 +8,9 @@
 import { CHEM, UP } from './level2.js';
 
 // The rows with a gap to shut, nearest the taps first: the gate, how far down the room, and the gaps [x from, to]. h: how high a leaf is; lip:
-// how much further it sticks out than the table, either side (less, and nav.js finds no way over two of them: its grid just misses the top)
-export const LEAF = { h: 1, lip: 0.12 };
+// how much further it sticks out than the table, either side (less, and nav.js finds no way over two of them: its grid just misses the top); after,
+// takes: s after a bar melts that they start, and s they take
+export const LEAF = { h: 1, lip: 0.12, after: 1.2, takes: 0.9 };
 export const ROWS = [
   { gate: 'leafA', z: CHEM.benches[0][2], gaps: [[CHEM.x0, CHEM.benches[0][0]], [CHEM.benches[0][1], CHEM.x1]] },
   { gate: 'leafB', z: CHEM.benches[1][2], gaps: [[CHEM.benches[1][1], CHEM.benches[2][0]]] },
@@ -17,12 +18,12 @@ export const ROWS = [
   { gate: 'leafD', z: CHEM.benches[4][2], gaps: [[CHEM.benches[4][1], CHEM.benches[5][0]]] },
 ];
 
-// Which are shut for the run after `poured` bars, with n of you: none for the first two. Then one (two, for four of you or more). And on the last,
-// as many as there are of you to get it over: with up to five of you, everybody has to have it
-const SHUT = [[], [1], [1, 3], [1, 2, 3], [0, 1, 2, 3]];
-const rowsFor = (poured, n) => (poured < 2 ? 0 : poured < 3 ? (n < 2 ? 0 : n < 4 ? 1 : 2) : Math.max(0, Math.min(4, n - 1)));
+// Which are shut for the run after `poured` bars, with n of you (ROWS): none for the first two; then two, and then nearly all of them, so with four of
+// you everybody has to have it. (Not the same ones again: he moves them about. And on the last the bar's own ends are, so whoever starts throws it
+// straight over the bar, and can jump it and look after the next one. Further to go first, and they'd be on their own with it.) Fewer, for fewer of you
+const shut = (poured, n) => (poured < 2 || n < 2 ? [] : poured < 3 ? (n < 3 ? [1] : [1, 3]) : n < 3 ? [1] : n < 4 ? [0, 2] : n < 6 ? [0, 2, 3] : [0, 1, 2, 3]);
 export const SHUTS = { only: null, set(rows) { this.only = rows; } }; // (for scripts/test-together.mjs, to try others)
-export const shutFor = (poured, n) => (SHUTS.only ?? SHUT[rowsFor(poured, n)]).map((k) => ROWS[k]);
+export const shutFor = (poured, n) => (SHUTS.only ?? shut(poured, n)).map((k) => ROWS[k]);
 export const shutNow = (w) => (w.dir.c && !w.dir.c.room && !w.dir.c.done ? shutFor(w.dir.c.poured, w.players.size) : []);
 
 // How many shut rows are behind you, on the way to the door
@@ -34,11 +35,20 @@ export function longest(players) {
   return 2 * Math.min(...clean) + (clean[0] === clean[1] ? 0 : 1);
 }
 
-// Every tick: the gates, as they should be
+// Every tick: the gates, as they should be. (A leaf's not in your way till it's out)
 export function setTables(w) {
+  const { c } = w.dir;
   const rows = shutNow(w);
-  for (const r of ROWS) w.gates[r.gate] = rows.includes(r) ? 1 : 0;
+  const yet = c.act !== 'mix' || c.t > LEAF.after + LEAF.takes;
+  for (const r of ROWS) if (!rows.includes(r) || yet) w.gates[r.gate] = rows.includes(r) ? 1 : 0;
+  if (rows.length && c.act === 'mix' && c.t >= LEAF.after && c.out !== c.poured) {
+    c.out = c.poured;
+    w.events.push({ k: 'tables', x: CHEM.door, y: UP + 1, z: rows.at(-1).z, n: rows.length });
+  }
 }
+// For everyone's screens: which are out, or on their way (a bit each)
+export const packTables = (c, n) => (c.done || c.room || (c.act === 'mix' && c.t < LEAF.after) ? (c.act === 'mix' && c.poured > 1 && !c.done && !c.room ? bits(shutFor(c.poured - 1, n)) : 0) : bits(shutFor(c.poured, n)));
+const bits = (rows) => rows.reduce((a, r) => a | (1 << ROWS.indexOf(r)), 0);
 
 // (level2.js layLab: as solid as the rest of the table)
 export function layLeaves(box) {
