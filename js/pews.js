@@ -13,7 +13,7 @@
 // on their way up: [{ k, j, t }]; swung, how many swings each of you'd had, last time anybody looked; set, which have landed; todo, bits of floor for nav.js to look at again, one a tick
 
 import { BRIDE as K, UP } from './level2.js';
-import { FENCE, FORT, PEW, PEWS, STAND, fence, fencesOf, halfOf, nameOf, planOf, stand } from './pewplan.js';
+import { FENCE, FORT, PEW, PEWS, ROWS_MOST, STAND, fence, halfOf, nameOf, planOf, stand, wallsOf } from './pewplan.js';
 import { INTERN, PEER, PSYCHO, RAT, ROBOT, damageHotdog, inCone, spawnHotdog } from './horde.js';
 import { rayWall, solidAt } from './geo.js';
 import { regate } from './nav.js';
@@ -53,7 +53,7 @@ const full = (lay, hard, k) => [0, 1, 2].reduce((a, j) => a | (guestOf(lay, hard
 
 // lay: which plan to start with (0: the wedding's; or straight into the fight, everybody down and seated)
 export function newPews(lay, hard) {
-  for (const n of [0, 1]) if (STAND.on[PEWS + n]) fence(n, 0);
+  for (let n = 0; n < ROWS_MOST; n++) if (STAND.on[PEWS + n]) fence(n, 0);
   const P = { lay, from: Math.max(0, lay - 1), turns: lay, t: 99, hard, smashed: false, seats: new Uint8Array(PEWS).map((_, k) => full(lay, hard, k)), rise: [], swung: new Map(), set: new Uint8Array(PEWS).fill(1), todo: [], sweep: null, pipes: null, her: [K.home.x, K.home.z] };
   planOf(lay).forEach((at, k) => {
     if (STAND.box[k]) P.todo.push(rect(k));
@@ -104,9 +104,8 @@ export function seatOf(o, j, up, on) {
 // Everybody up, and sat somewhere else. (fort: or across the church, in the way: pewplan.js fortOf)
 export function reseat(w, c, hard, fort = 0) {
   const P = c.pews;
-  P.todo = [...Array(PEWS + 2).keys()].filter((k) => STAND.on[k]).map(rect);
+  P.todo = [...Array(PEWS + ROWS_MOST).keys()].filter((k) => STAND.on[k]).map(rect);
   STAND.on.fill(0);
-  for (const n of [0, 1]) STAND.on[PEWS + n] = 0;
   if (!fort) P.turns++;
   Object.assign(P, { from: P.lay, lay: fort || P.turns, t: 0, hard, smashed: false, rise: [], sweep: null, pipes: null });
   P.set.fill(0);
@@ -149,12 +148,12 @@ export function stepPews(w, c, dt) {
     if (STAND.box[k]) P.todo.push(rect(k));
   }
   // (every one of them down? Then nobody's getting past)
-  if (walled(P) && P.t >= LAID) fencesOf(P.lay).forEach((z, n) => {
+  if (walled(P) && P.t >= LAID) wallsOf(P.lay).forEach(([z, x0, x1], n) => {
     if (STAND.on[PEWS + n]) return;
-    fence(n, 1, z);
+    fence(n, 1, [z, x0, x1]);
     P.todo.push(rect(PEWS + n));
-    for (const p of w.players.values()) if (about(p) && Math.abs(p.m.z - z) < FENCE.deep / 2 + 0.36) p.m.z = z + (p.m.z < z ? -1 : 1) * (FENCE.deep / 2 + 0.42), (p.m.vz = 0), (p.m.y = Math.min(p.m.y, UP + 0.1));
-    w.events.push({ k: 'fence', x: c.b.x, y: UP + 2, z });
+    for (const p of w.players.values()) if (about(p) && p.m.x > x0 - 0.36 && p.m.x < x1 + 0.36 && Math.abs(p.m.z - z) < FENCE.deep / 2 + 0.36) p.m.z = z + (p.m.z < z ? -1 : 1) * (FENCE.deep / 2 + 0.42), (p.m.vz = 0), (p.m.y = Math.min(p.m.y, UP + 0.1));
+    if (n < 2) w.events.push({ k: 'fence', x: c.b.x, y: UP + 2, z });
   });
   const b = P.todo.shift();
   if (b) regate(b);
@@ -295,6 +294,6 @@ export function followPews(br) {
   if (!br?.pw) return;
   const P = unpackPews(br);
   planOf(P.lay).forEach((at, k) => stand(k, settled(P, k), at));
-  const zs = P.t >= LAID ? fencesOf(P.lay) : [];
-  for (const n of [0, 1]) fence(n, zs[n] !== undefined, zs[n]);
+  const zs = P.t >= LAID ? wallsOf(P.lay) : [];
+  for (let n = 0; n < ROWS_MOST; n++) fence(n, zs[n] !== undefined, zs[n]);
 }

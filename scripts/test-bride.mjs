@@ -4,7 +4,9 @@ import { addPlayer, applyInput, createWorld, localSession, parseInput, tickWorld
 import { BotTeam } from '../js/bot.js';
 import { BELLY, BRIDE, BRIDE_CP, CHEM_CP, GLASS, GULP, LAB, LAB_CP, PAD, UP, byGlass, CHEM, inBelly } from '../js/level2.js';
 import { LAID, grip } from '../js/pews.js';
-import { FORT, PEWS, STAND, fencesOf, pewUnder, planOf, sectionOf } from '../js/pewplan.js';
+import { ALONE } from '../js/pour.js';
+import { FORT, PEWS, ROWS_MOST, STAND, fencesOf, pewUnder, planOf, sectionOf, wallsOf, winds } from '../js/pewplan.js';
+import { farTo } from '../js/relayrun.js';
 import { lobTo } from '../js/chem.js';
 import { solidAt } from '../js/geo.js';
 import { nextStep } from '../js/nav.js';
@@ -137,10 +139,14 @@ if (!only || only === 'rules') {
       assert(!ticks(w, 1.5, () => (calm(), put(p, ...BELLY.out), !p.inside)) && c.leave === undefined, 'shut');
       // across go the pews, once in the practice and twice after that; and nobody touches it till they're down, or gets past them when they are
       const zs = fencesOf(c.pews.lay);
-      assert(c.pews.lay >= FORT && zs.length === (n ? 2 : 1), 'the barricades');
-      assert(!get(others[0]) && ticks(w, 8, () => (calm(), home(), c.pews.t >= LAID + 0.1)), 'you’ve time to spread out');
+      assert(c.pews.lay >= FORT && zs.length === (n === 3 ? 4 : n ? 2 : 1) && winds(c.pews.lay) === (n === 3), 'the barricades');
+      // (and it's pouring for just as long: there's no punch on anybody's screen till the last pew's down, and there is then)
+      const told = () => worldEntities(w)['d:0'];
+      assert(!told().cm.at && told().br.l === c.recipe, 'only what it’s coming out of');
+      assert(!get(others[0]) && ticks(w, 8, () => (calm(), home(), assert.equal(Boolean(c.at), c.pews.t >= LAID), c.pews.t >= LAID + 0.1)), 'you’ve time to spread out');
+      assert(told().cm.at && told().br.l === undefined && w.log.some((e) => e.k === 'brewed'), 'and there it is');
       // people don't get over: running jumps, from all along it, and on to the pew and off it again
-      for (const z of zs) for (let x = 0.4; x < 27; x += 1.3) {
+      for (const [z, x0, x1] of wallsOf(c.pews.lay)) for (let x = Math.max(0.4, x0 + 0.4); x < Math.min(27, x1); x += 1.3) {
         const q = others[0];
         put(q, x, z + 2.2);
         for (let t = 0; t < 1.6; t += T / 2) applyInput(w, q.id, parseInput({ f: 1, sprint: true, jump: true, yaw: 0, dt: T / 2 }));
@@ -154,24 +160,36 @@ if (!only || only === 'rules') {
         for (let k = 0.12; k <= 1; k += 0.02) if (pewUnder(x + (lx - x) * k, m.z + (lz - m.z) * k, 0.3) >= 0) assert(1.5 * (1 - k) + 3.4 * Math.sin(Math.PI * k) - 0.35 > 1.6, 'over their heads');
         if (back < 3 && !yaw) assert(lz < z, 'and over it goes');
       }
+      // the last cable: there's a way round one end of each, turn about; and nobody could run it with the punch, however many of you are left
+      if (n === 3) {
+        for (const [k, [z, x0, x1]] of wallsOf(c.pews.lay).entries()) {
+          const x = k % 2 ? x0 - 1.2 : x1 + 1.2;
+          const q = others[0];
+          put(q, x, z + 1.6);
+          for (let t = 0; t < 0.6; t += T / 2) applyInput(w, q.id, parseInput({ f: 1, sprint: true, yaw: 0, dt: T / 2 }));
+          assert(q.m.z < z - 0.5, `round the end: ${k}`);
+        }
+        assert(farTo(c.pews.lay, BRIDE.stand, { x: GLASS, z: zs[3] - 2 }) / CHEM.carry > BRIDE.fuse[3] * BRIDE.two + 1, 'too far to run it');
+      }
       home();
       assert(planOf(c.pews.lay).every((o) => o.length === 3), 'and they’re only pews');
       assert(nextStep('fort' + n, GLASS, UP, -240, GLASS, UP, zs[0] - 3, w.time) !== null, 'though her guests can climb over');
-      const line = others.slice(0, zs.length + 1);
-      const spots = [[10, zs[0] + 1.6], [10, zs[0] - 3.6], [10, (zs[1] ?? 0) - 3.6]];
+      const over = n === 3 ? [zs[1], zs[3]] : zs; // (round one, and over the next)
+      const line = others.slice(0, over.length + 1);
+      const spots = [[14, over[0] + 1.6], [14, over[0] - 3.6], [14, (over[1] ?? 0) - 3.6]];
       const her = c.b;
       assert(get(line[0]));
-      const stay = () => (calm(), (c.fuse = Math.max(c.fuse, 3)), (her.cd = 9), others.forEach((q, k) => put(q, ...(spots[k] && k <= zs.length ? spots[k] : [3, -238.3]), q.m.yaw)));
-      zs.forEach((z, k) => {
+      const stay = () => (calm(), (c.fuse = Math.max(c.fuse, 3)), (her.cd = 9), others.forEach((q, k) => put(q, ...(spots[k] && k <= over.length ? spots[k] : [3, -238.3]), q.m.yaw)));
+      over.forEach((z, k) => {
         const q = line[k];
         assert.equal(c.by, q.id);
-        assert.equal(sectionOf(c.pews.lay, q.m.z), k);
-        if (k) spots[k] = [10, z + 1.6];
+        assert.equal(sectionOf(c.pews.lay, q.m.z), k && n === 3 ? 2 : k);
+        spots[k] = [14, z + 1.6];
         q.c.atk = false;
         ticks(w, 0.6, stay);
         q.m.yaw = q.m.pitch = 0;
         q.c.atk = true;
-        assert(ticks(w, 0.5, () => (stay(), c.act === 'fly')) && sectionOf(c.pews.lay, c.land[2]) === k + 1, 'over it goes');
+        assert(ticks(w, 0.5, () => (stay(), c.act === 'fly')) && sectionOf(c.pews.lay, c.land[2]) === zs.indexOf(z) + 1, 'over it goes');
         q.c.atk = false;
         assert(ticks(w, 2, () => (stay(), c.act === 'held')) && c.by === line[k + 1].id && q.mut, 'and the next one has it');
       });
@@ -181,7 +199,7 @@ if (!only || only === 'rules') {
       ticks(w, 0.6, back);
       last.c.atk = true;
       assert(ticks(w, 0.5, () => (back(), c.act === 'fly')) && ticks(w, 2, () => (calm(), c.poured > n)), 'and into her back');
-      assert(c.pews.lay < FORT && !STAND.on[PEWS] && !STAND.on[PEWS + 1], 'and the way’s clear again');
+      assert(c.pews.lay < FORT && STAND.on.slice(PEWS).every((v) => !v) && STAND.on.length === PEWS + ROWS_MOST, 'and the way’s clear again');
       last.c.atk = false;
       // it's blown the way out open. Nobody's thrown out, she waits, and nothing starts till they've walked
       assert.equal(ps.filter((q) => q.eaten).length, n + 1, 'and once you’ve been in, you’ve been in');
@@ -331,6 +349,16 @@ if (!only || only === 'rules') {
     w.hurt(ps[1], 9999, 0, 0, true);
     ticks(w, 0.1);
     assert(!ps[1].inside && ps[1].eaten && !c.gut && c.act === 'ready' && c.need === 4 && !inBelly(ps[1].m));
+  }
+  // only one of you out there? No pews to wait for, but it's still got to pour
+  {
+    const o = go(2);
+    const c = o.w.dir.c;
+    o.till('vortex'), goIn(o, o.ps[0]);
+    ticks(o.w, GULP + 1, () => (o.calm(), o.home(), o.put(o.ps[0], BELLY.x, BELLY.z), false));
+    assert(o.mix([o.ps[1]]) && c.pews.lay < FORT && !c.at && !o.get(o.ps[1]), 'not yet');
+    ticks(o.w, ALONE, () => (o.calm(), o.home(), false));
+    assert(c.at && o.get(o.ps[1]), 'and now you can');
   }
   // the wrong three: something comes out of the bowl, all the same
   for (const how of ['thrown', 'left']) {

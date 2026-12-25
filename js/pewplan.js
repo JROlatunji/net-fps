@@ -53,20 +53,32 @@ const BACK = [[3.2, -279.6, 2], [7.6, -279.6, 2], [19.4, -279.6, 2], [23.8, -279
 const FORTS = FENCES.flat().map((zs) => (zs.length > 1
   ? [...row(zs[0]), ...row(zs[1]), ...BACK]
   : [...row(zs[0]), ...[[3.4, 6, 1], [23.6, 6, 3], [8.4, 4.4, 0], [18.6, 4.4, 0], [4, -7, 1], [23, -7, 3], [13.5, -4.6, 0]].map(([x, z, t]) => [x, zs[0] + z, t]), ...BACK]));
+// The last cable's are different (the Groom's drawing, Dec 25): four rows from the punch to her, each with a way round one end of it, first the right, then the left. So
+// anybody can run round to be there for it; but it's too far to run with the punch, and that has to be thrown. [z, which side the way round's on, how many pews, how far apart]
+const WINDING = [[-246.6, 1, 5, 4.4], [-251, 0, 5, 4.1], [-255.4, 1, 5, 3.967], [-259.8, 0, 4, 3.967]];
+const ZIGZAG = [...WINDING.flatMap(([z, right, many, apart]) => Array.from({ length: many }, (_, k) => [right ? 1.6 + apart * k : 25.4 - apart * k, z, 0])), [3.2, -279.6, 2]];
+const LAST = FORT + 6; // (and 7: however many of you there are)
+export const ROWS_MOST = 4;
+export const winds = (lay) => lay >= LAST;
 export const fortOf = (stage, many) => FORT + stage * 2 + (many > 1 ? 1 : 0);
 // Where they go across, the one nearest the doors first; none, if it's only a seating plan
-export const fencesOf = (lay) => (lay >= FORT ? FENCES.flat()[lay - FORT] : []);
+export const fencesOf = (lay) => (winds(lay) ? WINDING.map(([z]) => z) : lay >= FORT ? FENCES.flat()[lay - FORT] : []);
+// And how far each of them goes: [z, x0, x1]. (A winding one stops where its last pew does)
+export const wallsOf = (lay) => (winds(lay) ? WINDING.map(([z, right, many, apart]) => {
+  const long = 1.6 + apart * (many - 1) + PEW.long / 2;
+  return right ? [z, CHURCH.x0, long] : [z, 27 - long, CHURCH.x1];
+}) : fencesOf(lay).map((z) => [z, CHURCH.x0, CHURCH.x1]));
 // Which section z is in: 0 at the doors, and one more for every barricade past
 export const sectionOf = (lay, z) => fencesOf(lay).filter((f) => z < f).length;
 // The nth time they've been laid out: 0 is the wedding, and then round and round the rest
 const turnOf = (lay) => (lay ? 1 + ((lay - 1) % (PLANS.length - 1)) : 0);
-export const planOf = (lay) => (lay >= FORT ? FORTS[lay - FORT] : PLANS[turnOf(lay)]);
+export const planOf = (lay) => (winds(lay) ? ZIGZAG : lay >= FORT ? FORTS[lay - FORT] : PLANS[turnOf(lay)]);
 export const nameOf = (lay) => (lay >= FORT ? 'The barricades' : NAMES[turnOf(lay)]);
 export const halfOf = (turn) => (turn % 2 ? [PEW.deep / 2, PEW.long / 2] : [PEW.long / 2, PEW.deep / 2]);
 
 // What's solid just now: geo.js asks on, and the boxes (level2.js makes them) are wherever stand() last put them
-// (the last two are the barricades)
-export const STAND = { on: new Uint8Array(PEWS + 2).fill(1, 0, PEWS), box: [] };
+// (the last four are the barricades)
+export const STAND = { on: new Uint8Array(PEWS + ROWS_MOST).fill(1, 0, PEWS), box: [] };
 export function stand(k, on, [x, z, turn]) {
   STAND.on[k] = on ? 1 : 0;
   const b = STAND.box[k];
@@ -74,11 +86,11 @@ export function stand(k, on, [x, z, turn]) {
   const [hx, hz] = halfOf(turn);
   [b.min.x, b.max.x, b.min.z, b.max.z] = [x - hx, x + hx, z - hz, z + hz];
 }
-// Barricade n (0 or 1) up, across at z; or down
-export function fence(n, on, z = 0) {
+// Barricade n up, across at z from x0 to x1; or down
+export function fence(n, on, [z, x0, x1] = [0, CHURCH.x0, CHURCH.x1]) {
   STAND.on[PEWS + n] = on ? 1 : 0;
   const b = STAND.box[PEWS + n];
-  if (b && on) [b.min.z, b.max.z] = [z - FENCE.deep / 2, z + FENCE.deep / 2];
+  if (b && on) [b.min.x, b.max.x, b.min.z, b.max.z] = [x0, x1, z - FENCE.deep / 2, z + FENCE.deep / 2];
 }
 // The pew under (x, z), if there's one standing there, or -1
 export function pewUnder(x, z, r = 0.15) {

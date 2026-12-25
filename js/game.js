@@ -51,6 +51,7 @@ import { moveOf } from './costume-clips.js';
 import { Hold } from './hold.js';
 import { BAR_TRIM } from './bartrim.js';
 import { LAID, followPews } from './pews.js';
+import { winds } from './pewplan.js';
 import { recorder } from './record.js'; // BARRECORD: temporary, playtesting only
 import { SkipButton } from './skipscene.js'; // SKIPSCENE: temporary, playtesting only
 import { DEATH, EMERGE } from './director.js';
@@ -3920,9 +3921,9 @@ export class Game {
       return `Hit the three costumes inside her • ${lit} of ${br.n}`;
     }
     const [on, of] = br.sc ?? [1, 1];
-    if (act === 'ready' && of > 1 && br.pw[1] < LAID) return `One of you in every section • ${on} of ${of}`;
+    if (act === 'ready' && !m.at) return winds(br.pw[0]) ? 'Run round the pews and get ahead of the punch' : of > 1 ? `One of you in every section • ${on} of ${of}` : 'Wait for the punch to pour';
     if (act === 'ready' && br.sl && !br.bd) return `Pick up the punch before it goes off • ${br.sl}`;
-    if (act === 'ready') return br.bd ? 'That’s gone wrong • Throw it at her, or stand back' : of > 1 && on < of ? `Pick up the punch • Somebody in ${on} of ${of} sections` : 'Pick up the punch';
+    if (act === 'ready') return br.bd ? 'That’s gone wrong • Throw it at her, or stand back' : of > 1 && on < of && !winds(br.pw[0]) ? `Pick up the punch • Somebody in ${on} of ${of} sections` : 'Pick up the punch';
     if (['held', 'fly', 'floor'].includes(act)) {
       if (mineNow) return br.th ? (br.bd ? 'Throw it at her back' : 'Throw it at a cable in her back') : of > 1 ? 'Throw it over the pews' : 'Throw it on ahead';
       if (act === 'held') return br.th ? (br.bd ? 'Keep her looking the other way' : `Melt a cable in her back • ${m.p} of ${m.n}`) : c.mu ? 'Leave it to the others' : 'Be there when it lands';
@@ -3945,7 +3946,7 @@ export class Game {
     if (act === 'vortex') return holdBy(p) ? this.hud.chemButton(c.gr ? 'Holding on' : 'Hold on', { progress: c.gr ? 1 : 0, short: 'Hold' }) : this.hud.chemButton(null);
     if (act === 'loot' && near({ x: BRIDE.loot[0], y: UP, z: BRIDE.loot[1] }, BRIDE.take)) return this.hud.chemButton('Take the magnet', { short: 'Take' });
     const { stand } = br ? BRIDE : CHEM;
-    if (m.a === 1 && near({ x: stand.x, y: UP, z: stand.z }, CHEM.reach)) return c.mu ? this.hud.chemButton(null) : this.hud.chemButton('Pick up', {});
+    if (m.a === 1 && m.at && near({ x: stand.x, y: UP, z: stand.z }, CHEM.reach)) return c.mu ? this.hud.chemButton(null) : this.hud.chemButton('Pick up', {});
     return this.hud.chemButton(null);
   }
 
