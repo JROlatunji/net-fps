@@ -5,7 +5,8 @@
 //   vortex  the ring on her hand drags in everything: guests, flowers, forks, whatever isn't nailed down. A few seconds of that and nobody can stand.
 //           Hold on to a pew. Then one of you lets go, and in they go: you're eaten, and marked. Nobody goes in twice. (The Groom's,
 //           Dec 25, after Destiny's Garden of Salvation)
-//   ray     nobody let go, or somebody who'd been in before did: it fires, all the way across the church, and that's everybody
+//   ray     nobody let go, or she got somebody she'd had before: the magnet quenches, all the way across the church, and that's everybody. (Been in, every one
+//           of you? Then she still breathes in, and has one of you off a pew, so you see why: the Groom, Dec 25)
 //   belly   whoever's in there is in Dr Quench's waiting room with guests in three costumes. They shout which; everybody else hits those
 //           pictures (and all the while the congregation's getting up, pews.js, and she's throwing the church at you, order.js). The right three and the punch is made. They're still in there, till it's gone off in her back (stomach.js)
 //   ready, held, fly, floor   chem.js stepFlask, as in the bar: throw it down, and somebody who hasn't had it picks it up. As it's made she puts the pews right across the
@@ -142,20 +143,9 @@ function openWide(w, d, c, all) {
   const first = !d.told.has('ring3');
   const V = K.vortex;
   if (!c.pews.lay) reseat(w, c, 0); // (they've been through the wedding, and it's a mess. Up they go)
-  Object.assign(c, { weak: null, by: null, to: null, mark: null, at: null, holdT: {}, gut: null, why: null, lit: 0, land: null, bad: false, said: false, air: {}, made: false, exit: 0, leave: undefined, lump: null, blow: first ? V.first[0] : V.blow[hardOf(c)], charge: first ? V.first[1] : V.charge[hardOf(c)] });
+  Object.assign(c, { weak: null, by: null, to: null, mark: null, at: null, holdT: {}, gut: null, why: null, lit: 0, land: null, bad: false, said: false, air: {}, made: false, spent: false, warned: false, exit: 0, leave: undefined, lump: null, blow: first ? V.first[0] : V.blow[hardOf(c)], charge: first ? V.first[1] : V.charge[hardOf(c)] });
   for (const p of all) p.loose = 0;
-  if (!fresh(all).length) return nobodyLeft(w, d, c); // (she's to eat somebody, and she's had you all)
   change(c, 'vortex');
-}
-// Everybody's been in, and she's still hungry: that's the lot of you, and back to the checkpoint, where anybody can go in again (the Groom, Dec 25: you only get
-// so many goes at her)
-function nobodyLeft(w, d, c) {
-  Object.assign(c, { why: 'all', twice: null });
-  d.lines.length = 0;
-  d.wasted = true; // (and she'll say so, next time: ring8)
-  change(c, 'ray');
-  w.events.push({ k: 'wedding', what: 'ray', x: c.b.x, y: UP + 5, z: c.b.z });
-  c.tell = 'ray3';
 }
 // It's stopped: whoever's still in the air comes down where they are
 function letDown(c, all) {
@@ -252,10 +242,7 @@ export function stepBride(w, d, dt, on) {
     return openWide(w, d, c, all);
   }
   if (c.act === 'vortex') return stepVortex(w, d, c, dt, all, on);
-  if (c.act === 'ray') {
-    if (c.tell) call(w, c.tell), (c.tell = null);
-    return stepRay(w, d, c, dt, all);
-  }
+  if (c.act === 'ray') return stepRay(w, c, dt, all);
   if (c.act === 'belly') return stepBelly(w, d, c, dt, all, on);
   if (FLASK.includes(c.act)) return stepCarry(w, d, c, dt, all, on);
 
@@ -306,16 +293,21 @@ function over(w, d, c, all) {
 }
 
 // --- The vortex ------------------------------------------------------------------------------
+const TUG = 1.2; // s after it blows that she has somebody off their pew, when you've all been in. Claude's, NOT approved
+const WARN = 3.6; // s before it goes that you're told nobody has let go. Claude's, NOT approved
 function stepVortex(w, d, c, dt, all, { call, tell }) {
   const { b } = c;
   const left = fresh(all);
-  if (!left.length && !Object.keys(c.air).length) return nobodyLeft(w, d, c); // (the only one who could have has left the game)
   if (b.act !== 'feed') Object.assign(b, { act: 'feed', t: 0 });
   b.t += dt;
   turnTo(b, 0, dt);
   const blown = c.t >= c.blow;
   if (blown && c.t - dt < c.blow) w.events.push({ k: 'wedding', what: 'blow', x: b.x, y: UP + 6, z: b.z });
-  if (!d.told.has('ring3')) for (const id of ['late1', 'late2', 'ring1', 'ring2', 'ring3']) tell(w, id);
+  // Everybody's been in, and she's still hungry: whoever she gets, it's back to the checkpoint, where anybody can go in again (the Groom, Dec 25: you only get
+  // so many goes at her)
+  if (!left.length) {
+    if (c.t > 0.5 && !c.spent) (c.spent = c.said = true), (d.lines.length = 0), call(w, 'ray3');
+  } else if (!d.told.has('ring3')) for (const id of ['late1', 'late2', 'ring1', 'ring2', 'ring3']) tell(w, id);
   else if (c.t > 0.5 && !c.said && c.poured + (c.rings ?? 0) > 0) (c.said = true), call(w, d.wasted ? ((d.wasted = false), 'ring8') : left.length === 1 && all.length > 1 ? 'ring5' : 'ring4');
   // her own guests go first: whoever's on their feet, and then whoever isn't
   tear(w, c, c.t, c.blow);
@@ -333,14 +325,25 @@ function stepVortex(w, d, c, dt, all, { call, tell }) {
     if (blown) h.y[i] = Math.max(h.y[i], UP + 0.4 + (ey - UP - 1.4) * Math.max(0, 1 - l / 16) ** 1.4);
   }
   // (twice: who went in again. They're gone, for everybody to see, and they watch the rest of it from outside: game.js filmBride)
-  const fire = (why, id, who = null) => {
+  const fire = (why, who = null) => {
     c.why = why;
+    if (why === 'all') d.wasted = true; // (and she'll say so, next time: ring8)
     c.twice = who;
     d.lines.length = 0;
     letDown(c, all);
     change(c, 'ray');
     w.events.push({ k: 'wedding', what: 'ray', x: b.x, y: UP + 5, z: b.z });
-    call(w, id);
+    call(w, 'quench1');
+    d.lines.push({ id: 'quench2', at: w.time, stage: d.stage });
+  };
+  const lift = (p) => {
+    p.air = true;
+    p.grip = false;
+    p.c.held = null;
+    c.air[p.id] = { t: 0, x: p.m.x, z: p.m.z };
+    w.events.push({ k: 'offfeet', p: p.id, x: p.m.x, y: p.m.y, z: p.m.z });
+    // (been in already, and nobody on their way who hasn't? Then you're told what's wrong with that before she gets them)
+    if (p.eaten && left.length && !left.some((o) => c.air[o.id])) call(w, 'ray2');
   };
   for (const p of all) {
     const f = c.air[p.id];
@@ -350,7 +353,7 @@ function stepVortex(w, d, c, dt, all, { call, tell }) {
       const [x, y, z] = flyAt(f, k);
       Object.assign(p.m, { x, y, z, vx: 0, vy: 0, vz: 0, px: 0, pz: 0 });
       if (k < 1) continue;
-      if (p.eaten) return fire('twice', 'ray2', p.id);
+      if (p.eaten) return fire(left.length ? 'twice' : 'all', p.id);
       return swallow(w, d, c, p, all);
     }
     p.grip = up(p) && p.c.useHeld && !p.c.held && holdBy(p.m);
@@ -358,10 +361,7 @@ function stepVortex(w, d, c, dt, all, { call, tell }) {
     if (blown) {
       // (a moment to grab at something, and then it's got you)
       if ((p.loose = (p.loose ?? 0) + dt) < 0.4) continue;
-      p.air = true;
-      p.c.held = null;
-      c.air[p.id] = { t: 0, x: p.m.x, z: p.m.z };
-      w.events.push({ k: 'offfeet', p: p.id, x: p.m.x, y: p.m.y, z: p.m.z });
+      lift(p);
       continue;
     }
     const [dx, dz] = [mx - p.m.x, mz + 2 - p.m.z];
@@ -370,7 +370,12 @@ function stepVortex(w, d, c, dt, all, { call, tell }) {
     if (l > 2) Object.assign(p.m, { px: (dx / l) * v, pz: (dz / l) * v });
   }
   for (const id of Object.keys(c.air)) if (!w.players.has(id)) delete c.air[id];
-  if (c.t >= c.charge && !Object.keys(c.air).length) fire('none', 'ray1');
+  if (Object.keys(c.air).length) return;
+  // (all been in, and all hanging on? She has one of you anyway)
+  const could = all.filter(up);
+  if (!left.length && c.t > c.blow + TUG && could.length) return lift(could[Math.floor(w.rand() * could.length)]);
+  if (left.length && c.t > c.charge - WARN && !c.warned) (c.warned = true), call(w, 'ray1');
+  if (c.t >= c.charge) fire(left.length ? 'none' : 'all');
 }
 // In they go, and her mouth shuts
 function swallow(w, d, c, p, all) {
@@ -395,9 +400,8 @@ function swallow(w, d, c, p, all) {
 }
 // How far round her it's got, or null while she's lining it up. (0 is straight down the aisle; + is to its right as she looks at it)
 export const rayAt = (t) => (t < K.ray.aim ? null : K.ray.from + (K.ray.to - K.ray.from) * Math.min(1, (t - K.ray.aim) / K.ray.over));
-export const LATE = 1.6; // s longer she takes to line it up, when there's nobody left
-function stepRay(w, d, c, dt, all) {
-  const a = rayAt(c.t - (c.why === 'all' ? LATE : 0)); // (time to be told what you've done)
+function stepRay(w, c, dt, all) {
+  const a = rayAt(c.t);
   if (a !== null) for (const p of all) {
     if (!up(p) || (a < K.ray.to && Math.atan2(p.m.x - c.b.x, p.m.z - c.b.z) > a + 0.1)) continue;
     p.c.hp = Math.min(p.c.hp, 1);
@@ -405,7 +409,7 @@ function stepRay(w, d, c, dt, all) {
     p.c.inv = 0;
     w.hurt(p, 9999, GLASS, K.home.z, true);
   }
-  if (c.t < K.ray.aim + K.ray.over + 4 + (c.why === 'all' ? LATE : 0)) return;
+  if (c.t < K.ray.aim + K.ray.over + 4) return;
   for (const p of all) p.inside = false;
   change(c, 'hurt'); // (somebody turned up in the middle of it)
 }
@@ -689,7 +693,7 @@ export const brideNow = (w) => {
 };
 
 // For everyone's screens (with chem.js packChem). a: ACTS; t: s into it; b: her [x, z, yaw, which clip, s in]; k: how near the vortex is to firing (0 to
-// 1), bl: s till it has you off your feet, fl: who it has, [id, s, from x, z]; u: who's inside her, and r: which costumes with; cs: which of them has got which on, [id, costume, …]; tw: who went in twice, while she fires; x: the way out of her's open; lv: s into going out of it; l: which buttons are lit; th: it's got as far as the section she's in, bd: it's deformed, sl: s till it goes off where it is; al: there was nobody left for her to eat; lf: how many of you still can go in; sc: how many sections there's somebody in, and how many there are; g: things
+// 1), bl: s till it has you off your feet, fl: who it has, [id, s, from x, z]; u: who's inside her, and r: which costumes with; cs: which of them has got which on, [id, costume, …]; tw: who went in twice, while it quenches; x: the way out of her's open; lv: s into going out of it; l: which buttons are lit; th: it's got as far as the section she's in, bd: it's deformed, sl: s till it goes off where it is; al: there was nobody left for her to eat; lf: how many of you still can go in; sc: how many sections there's somebody in, and how many there are; g: things
 // got; mg: what she's got in the air (fling.js); pw, sw, pp: the pews, and what's coming along the floor (pews.js); fr, fw: the field (field.js); s: how many want to skip it; in, of: aboard
 // (open's not used any more: it was pulling the magnet's power supply out of her. These go by position)
 export const ACTS = ['show', 'hurt', 'vortex', 'ray', 'belly', 'ready', 'held', 'fly', 'open', 'fall', 'loot', 'go', 'launch', 'floor'];

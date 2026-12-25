@@ -212,14 +212,14 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   late2: ['Jamal', 'Yes.'],
   // the fight. She breathes in, and somebody's got to go (the Groom's, Dec 25). (belly.., cut..: he's in there)
   ring1: ['Grace', 'What’s she doing NOW?!', 'shocked'],
-  ring2: ['Jamal', 'She’s still hungry. If nobody goes in, that magnet fires.'],
+  ring2: ['Jamal', 'She’s still hungry. If nobody goes in, that magnet quenches.'],
   ring3: ['Grace', 'Then everybody grab a pew, and hold on! And one of you, let go!', 'panicked'],
   ring4: ['Grace', 'She’s doing it again! Grab hold! Who hasn’t been in yet?', 'panicked'],
   ring5: ['Grace', 'Grab hold! There’s only one of you left to let go, and you know who you are!', 'determined'],
   // (everybody's been in once, and that's your lot: his. ring8's the next time round)
   ring8: ['Grace', 'She only eats anybody once, and last time you ran out of people! Grab hold, and don’t waste them!', 'determined'],
-  ray1: ['Grace', 'Nobody let go! It’s going to fire!', 'panicked'],
-  ray2: ['Grace', 'She’s already had them! It’s got to be somebody else!', 'panicked'],
+  ray1: ['Grace', 'Nobody’s let go! It’s not going to hold!', 'panicked'],
+  ray2: ['Grace', 'Not them! She’s already had them!', 'panicked'],
   ray3: ['Grace', 'She’s had every one of you! There’s nobody left to go in!', 'panicked'],
   // the church joins in (pews.js, order.js): they get up; and the first time she tries each new thing, somebody says what to do about it. He's inside her, listening
   dance1: ['Grace', 'Why are they all getting up?!', 'shocked'],
@@ -360,6 +360,9 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   gooEnd2: ['Concoction', 'Oh, so this is where they went!', 'ecstatic'],
   gooEnd3: ['Concoction', 'Tell him I got as far as the door!', 'ecstatic'],
   gooEnd4: ['Concoction', 'I can see the wedding from here!', 'ecstatic'],
+  // the bride's magnet goes, and that's all of you (bride.js ray; the Groom, Dec 25: it's a quench, and he answers her from in there)
+  quench1: ['Grace', 'Oh no, not the magnet! It’s QUENCHING!', 'panicked'],
+  quench2: ['Dr Quench', 'Oh, it did that at the rehearsal! They all had a nice lie down.', 'dreaming'],
 };
 
 // Who's on the other side, when there's nobody real over there to shout it (level2.js COSTUMES): every three of the six

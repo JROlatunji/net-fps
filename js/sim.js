@@ -23,7 +23,7 @@ import { BOTS, KINDS, BOMBER, MASS, MAX_HORDE, clearHorde, createHorde, damageHo
 import { FRANKEN_MOVES, burst } from './specials.js';
 import { FURY, stepFields, createCombat, hurtPlayer, packCombat, stepCombat } from './combat.js';
 import { TEST } from './loadout.js';
-import { createDirector, cutscene, onEvent, packDirector, party, restartDirector, stageBounds, stepDirector, summon } from './director.js';
+import { lastWords, createDirector, cutscene, onEvent, packDirector, party, restartDirector, stageBounds, stepDirector, summon } from './director.js';
 import { breakBurst, carrying, chemNow } from './chem.js';
 import { SWARM } from './swarm.js';
 import { brideNow } from './bride.js';
@@ -417,6 +417,7 @@ export function tickWorld(world, dt) {
   if (world.wipeT > 0 || world.fail > 0) {
     if (world.wipeT > 0) world.wipeT -= dt;
     if (world.fail > 0) world.fail -= dt;
+    lastWords(world);
     if (world.wipeT <= 0 && world.fail <= 0) {
       world.wipeT = 0;
       world.fail = 0;

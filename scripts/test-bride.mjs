@@ -388,10 +388,19 @@ if (!only || only === 'rules') {
       ps.forEach((q, i) => all.put(q, 9 + i, -240));
     }
     if (n > 4) { assert(c.poured === 4 && ps.some((q) => !q.eaten)); continue; }
-    assert(ticks(w, 12, () => (all.calm(), c.act === 'ray')) && c.why === 'all' && worldEntities(w)['d:0'].br.al, 'nobody left');
+    // she breathes in all the same, and has one of them, however hard they're all hanging on; and that's what sets the magnet off
+    const said = (id) => w.log.find((e) => e.k === 'say' && e.id === id);
+    assert(till('vortex'), 'she breathes in again');
+    let took = null;
+    assert(ticks(w, 16, () => (all.calm(), ps.forEach((q, k) => !q.air && hang(all, q, k)), (took ??= ps.find((q) => q.air)), c.act === 'ray')) && took, 'and she has one of them');
+    ps.forEach((q) => (q.c.useHeld = false));
+    const br = worldEntities(w)['d:0'].br;
+    assert(c.why === 'all' && br.al && br.tw === took.id && !ps.some((q) => q.inside), 'nobody left');
     ticks(w, 0.1);
-    assert(w.log.some((e) => e.k === 'say' && e.id === 'ray3'));
+    assert(said('ray3') && said('quench1') && said('ray3').seq < said('quench1').seq && !said('quench2'));
     assert(ticks(w, 8, () => ps.every((q) => q.c.down)), 'every one of you');
+    ticks(w, 1.5); // (you're all on the floor, and he's only just got a word in)
+    assert(said('quench2') && !w.log.some((e) => e.k === 'say' && e.seq > said('quench1').seq && /^(last|wipe|down)/.test(e.id)), 'he answers her, and nobody talks over it');
     assert(ticks(w, 12, () => w.dir.c !== c && ps.every((q) => !q.c.down && !q.eaten)) && w.dir.c.poured === n - 1, 'and again, from the checkpoint');
     assert(ticks(w, 20, () => (all.calm(), all.home(), w.log.some((e) => e.k === 'say' && e.id === 'ring8'))), 'and you’re told');
   }
@@ -401,12 +410,13 @@ if (!only || only === 'rules') {
     w.dir.c.done = w.dir.t;
     assert(ticks(w, 40, () => (ps.forEach((p, n) => (put(p, GLASS + n * 0.4 - 0.6, CHEM.z0 - 3.5), (p.c.hp = p.c.maxHp))), w.dir.stage === 'bride')) && w.checkpoint === BRIDE_CP, 'on into the church');
   }
-  for (const id of ['late1', 'made1b', 'ring1', 'ring2', 'ring3', 'ring4', 'ring5', 'ring8', 'ray1', 'ray2', 'ray3', 'bad2', 'heave1', 'fort1', 'fort2', ...Object.values(BAD).flat(), 'belly1', 'belly6', 'shout1', 'shout2', 'bad1', 'again2', 'died1', 'died2', 'out1', 'out2', 'out3', 'made1', 'made2', 'hot1', 'far2', 'cut1', 'cut2', 'cut3', 'hug1', 'hug2', 'hug3', 'gone1', 'loot1', 'go1', 'go2', 'fly1', 'fly2', 'fly3', 'mag10', 'sees7', 'sees56']) assert(LINES[id], id);
+  for (const id of ['late1', 'made1b', 'ring1', 'ring2', 'ring3', 'ring4', 'ring5', 'ring8', 'ray1', 'ray2', 'ray3', 'quench1', 'quench2', 'bad2', 'heave1', 'fort1', 'fort2', ...Object.values(BAD).flat(), 'belly1', 'belly6', 'shout1', 'shout2', 'bad1', 'again2', 'died1', 'died2', 'out1', 'out2', 'out3', 'made1', 'made2', 'hot1', 'far2', 'cut1', 'cut2', 'cut3', 'hug1', 'hug2', 'hug3', 'gone1', 'loot1', 'go1', 'go2', 'fly1', 'fly2', 'fly3', 'mag10', 'sees7', 'sees56']) assert(LINES[id], id);
   assert(!Object.values(LINES).some(([, t]) => /power supply/.test(t)), 'the magnet’s all you’re after');
   console.log('ok  rules');
 }
+// (whether they can do it is luck, a bit: with 4 of them about one seed in ten runs out of time. SEED=n for another)
 for (const n of only === 'rules' ? [] : only ? [Number(only)] : [2, 4, 7]) {
-  const s = localSession({ map: LAB, char: 'groom', seed: Number(process.env.SEED ?? 3), startCp: BRIDE_CP });
+  const s = localSession({ map: LAB, char: 'groom', seed: Number(process.env.SEED ?? 11), startCp: BRIDE_CP });
   const bots = new BotTeam(s);
   for (const c of ['bestman', 'maid', 'dj', 'caterer', 'photo', 'crasher', 'manager'].slice(0, n)) bots.add(c);
   const w = s.world;

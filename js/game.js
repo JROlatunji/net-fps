@@ -190,6 +190,12 @@ const TOSS_T = 0.35; // s your arm takes to follow a thrown bottle through
 const ACID_COLORS = ['#eef0a8', '#c9d154', '#a0ad30', '#66731e'];
 const MUSTARD_COLORS = ['#ffe02e', '#ffcc00', '#ffb400', '#f0a000'];
 const FOAM_COLORS = ['#fbf4d8', '#f3e3a1', '#ffffff', '#e9cf78'];
+// The bride's magnet has quenched, and why (bride.js ray)
+const quenchedBy = (br) => {
+  if (BRIDE_ACTS[br?.a] !== 'ray') return undefined;
+  const why = br.al ? 'She’d already eaten every one of you' : br.tw ? 'She ate somebody twice' : 'Nobody let go';
+  return why + ', so the magnet quenched. Back to the checkpoint…';
+};
 const LASTING = 5; // times longer a costumed one's body lies there in level 2's second room, so you can see what it had on
 const MAX_CORPSES = 40; // fallen hotdogs playing their death clip
 const PORTRAIT = 0.42; // (the bride or groom over it: a whole person)
@@ -3223,7 +3229,7 @@ export class Game {
           if (Object.keys(this.net.roster()).length > 1) this.tip(mine(e) || this.combat?.down ? null : 'tipRevive');
           break;
         case 'wipe':
-          if (!this.again) this.hud.setDown(true, this.director?.br?.al ? 'She’s eaten every one of you. Back to the checkpoint…' : this.net.solo ? 'Back to the checkpoint…' : 'Everyone is down. Back to the checkpoint…');
+          if (!this.again) this.hud.setDown(true, quenchedBy(this.director?.br) ?? (this.net.solo ? 'Back to the checkpoint…' : 'Everyone is down. Back to the checkpoint…'));
           break;
         case 'restart':
           this.hud.setDown(false);
