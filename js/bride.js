@@ -7,10 +7,10 @@
 //           Dec 25, after Destiny's Garden of Salvation)
 //   ray     nobody let go, or somebody who'd been in before did: it fires, all the way across the church, and that's everybody
 //   belly   whoever's in there is in Dr Quench's waiting room with three kinds of guest. They shout which; everybody else hits those
-//           pictures. The right three and the punch is made, she's sick, and they're out. Till then there's no way out but dying
+//           pictures. The right three and the punch is made. They're still in there, till it's gone off in her back (stomach.js)
 //   ready, held, fly   chem.js stepFlask, as in the bar, but to anybody. Every pair of hands charges it (the same ones can't twice);
 //           charged, it goes in her back and that's a cable gone. Dropped it? The same three again, and nobody has to go back in
-//   hurt    a breather between one cable and the next time
+//   hurt    a breather between one cable and the next time. The way out of her's open, and it lasts till whoever's in there has used it
 //   open    all of them, one for each of you: she's on her knees with her chest open. Pull the magnet's power supply out of her
 //   fall    her end (a scene) · loot: get the magnet · go: get to the rocket · launch: (a scene) and that's level 2
 //
@@ -30,6 +30,7 @@ import { BREAKER, INTERN, PEER, PSYCHO, RAT, ROBOT, damageHotdog, inCone, remove
 import { mayCatch, noFlask, presses, stepFlask } from './chem.js';
 import { looking, sides } from './ward.js';
 import { dodge, eyeing, packFling, stepFling, tidyFling } from './fling.js';
+import { behindHer, leaving, swallowing } from './stomach.js';
 import { END, LAUNCH, LAUNCH_SAYS, NOISES, SAYS, SHOW } from './bridecut.js';
 
 const up = (p) => !p.c.down;
@@ -130,7 +131,7 @@ function openWide(w, d, c, all) {
   d.turn = null;
   const first = !d.told.has('ring3');
   const V = K.vortex;
-  Object.assign(c, { by: null, to: null, mark: null, at: null, holdT: {}, gut: null, why: null, lit: 0, hands: 0, said: false, air: {}, blow: first ? V.first[0] : V.blow[hardOf(c)], charge: first ? V.first[1] : V.charge[hardOf(c)] });
+  Object.assign(c, { by: null, to: null, mark: null, at: null, holdT: {}, gut: null, why: null, lit: 0, hands: 0, said: false, air: {}, made: false, exit: 0, leave: undefined, lump: null, blow: first ? V.first[0] : V.blow[hardOf(c)], charge: first ? V.first[1] : V.charge[hardOf(c)] });
   for (const p of all) p.loose = 0;
   change(c, 'vortex');
 }
@@ -147,14 +148,17 @@ function letDown(c, all) {
   c.air = {};
 }
 const fresh = (all) => all.filter((p) => !p.eaten);
-// Out of her, one way or the other
+// Out of her: up, if they're dead; and if they aren't, the other way
 function out(w, c, p, dead) {
   p.inside = false;
-  c.gut = null;
-  place(p, GLASS + (dead ? 1.2 : 0), K.spit, Math.PI);
+  c.gut = c.lump = null;
+  c.exit = 0;
+  c.leave = undefined;
+  const [x, z] = dead ? [GLASS + 1.2, K.spit] : behindHer(c.b);
+  place(p, x, z, Math.PI);
   const h = w.horde;
   for (let i = 0; i < h.used; i++) if (h.on[i] && inBelly({ z: h.z[i] })) removeHotdog(h, i);
-  w.events.push({ k: 'spat', p: p.id, x: GLASS, y: UP + 4, z: K.spit - 2, dead: dead ? 1 : 0 });
+  w.events.push(dead ? { k: 'spat', p: p.id, x: GLASS, y: UP + 4, z: K.spit - 2 } : { k: 'passed', p: p.id, x, y: UP + 1.6, z });
 }
 
 export function stepBride(w, d, dt, on) {
@@ -203,7 +207,9 @@ export function stepBride(w, d, dt, on) {
 
   if (c.act === 'hurt') {
     // she's reeling, and everything the magnet had hold of has dropped; and back up the aisle, to do it again
+    const gone = within(w, d, c, dt, on);
     if (b.act === 'hit' && (b.t += dt) < 1.6) return;
+    if (gone && c.poured >= c.need) return opened(w, d, c, all, call); // (that was the last of them, and everybody's out)
     const [dx, dz] = [K.home.x - b.x, K.home.z - b.z];
     const r = Math.hypot(dx, dz);
     if (r > 0.15) {
@@ -212,8 +218,7 @@ export function stepBride(w, d, dt, on) {
       b.z += (dz / r) * Math.min(r, 3.4 * dt);
     } else idle(w, c, dt);
     turnTo(b, 0, dt);
-    if (c.t < K.rest(all.length) || r > 0.15) return;
-    if (c.poured >= c.need) return opened(w, d, c, all, call); // (whoever's was left has gone)
+    if (!gone || c.t < K.rest(all.length) || r > 0.15) return;
     return openWide(w, d, c, all);
   }
   if (c.act === 'vortex') return stepVortex(w, d, c, dt, all, on);
@@ -380,25 +385,30 @@ function stepRay(w, d, c, dt, all) {
 }
 
 // --- Inside her ------------------------------------------------------------------------------
-function belly(w, c, dt) {
-  const h = w.horde;
-  const hard = hardOf(c);
-  const kinds = menu(c.recipe);
-  const about = kinds.map(() => 0);
-  let n = 0;
-  for (let i = 0; i < h.used; i++) if (h.on[i] && inBelly({ z: h.z[i] })) n++, about[kinds.indexOf(GUESTS.indexOf(h.kind[i]))]++;
-  c.nextIn -= dt;
-  if (c.nextIn > 0 || n >= K.inside.most[hard]) return;
-  // (whichever there's fewest of: there's always one of each to see)
-  const k = about.indexOf(Math.min(...about));
+// Whoever's in there, whatever everybody else is up to: what's in there with them, and how they get out. Says if there's nobody (left)
+function within(w, d, c, dt, { call }) {
+  if (!c.gut) return true;
   const who = w.players.get(c.gut);
-  for (let q = 0; q < 12; q++) {
-    const [x, z] = [BELLY.x + (w.rand() * 2 - 1) * (BELLY.w - 1), BELLY.z + (w.rand() * 2 - 1) * (BELLY.d - 1)];
-    if (solidAt(x, UP + 0.5, z) || Math.hypot(who.m.x - x, who.m.z - z) < 3) continue;
-    spawnHotdog(h, GUESTS[kinds[k]], { kind: 'drop', x, y: UP, z, from: BELLY.h - 1.4, spread: 0 }, true, w.rand);
-    c.nextIn = n < 2 ? 0.5 : K.inside.every[hard];
-    return;
+  if (!who) return (c.gut = null), true; // (they've left the game)
+  if (!up(who)) {
+    out(w, c, who, true);
+    if (c.made) return call(w, 'died2'), true; // (they'd done their bit: it counts)
+    // and they've not had their go
+    who.eaten = false;
+    call(w, 'died1');
+    d.turn = null;
+    change(c, 'hurt');
+    return true;
   }
+  if (c.exit) {
+    if (!leaving(w, c, who, dt, () => call(w, 'out3'))) return false;
+    out(w, c, who, false);
+    c.t = Math.min(c.t, K.rest(w.players.size) - K.catch); // (and time to get to a pew)
+    return true;
+  }
+  const hard = hardOf(c);
+  swallowing(w, c, dt, menu(c.recipe).map((n) => GUESTS[n]), K.inside.most[hard], K.inside.every[hard]);
+  return false;
 }
 function stepBelly(w, d, c, dt, all, on) {
   const { call } = on;
@@ -406,18 +416,11 @@ function stepBelly(w, d, c, dt, all, on) {
   guests(w, c, dt, 1);
   her(w, d, c, dt, on);
   const who = c.gut ? w.players.get(c.gut) : null;
-  if (c.gut && !who) return (c.gut = d.turn = null), openWide(w, d, c, all); // (they've left the game)
-  if (who && !up(who)) {
-    // that's them dead. Out they come; and they've not had their go
-    who.eaten = false;
-    out(w, c, who, true);
-    call(w, 'died1');
-    d.turn = null;
-    return change(c, 'hurt');
-  }
-  if (who) {
+  if (c.gut && !who && !c.made) return (c.gut = d.turn = null), openWide(w, d, c, all); // (they've left the game)
+  within(w, d, c, dt, on);
+  if (c.act !== 'belly') return; // (that's them dead)
+  if (c.gut && who) {
     if (c.t < GULP) place(who, BELLY.in[0], BELLY.in[1], 0); // (still on the way down)
-    belly(w, c, dt);
     const say = (t, id) => c.talked < t && c.t >= t && ((c.talked = t), id());
     say(GULP - 0.4, () => call(w, 'belly' + (1 + (c.poured % 6))));
     if (!who.bot) say(GULP + 4.6, () => (call(w, 'shout1'), all.length > 1 && call(w, 'shout2')));
@@ -450,12 +453,10 @@ function stepBelly(w, d, c, dt, all, on) {
     for (const p of all) p.mut = false;
     w.events.push({ k: 'right', x: K.stand.x, y: UP + 1, z: K.stand.z }, { k: 'brewed', x: K.stand.x, y: UP + 1, z: K.stand.z });
     d.lines = d.lines.filter((l) => !/^(shout|sees|belly|bad)/.test(l.id));
-    if (who) {
-      out(w, c, who, false);
-      Object.assign(b, { act: 'hit', t: 0 });
-    }
-    const first = who && !d.told.has('made1');
-    call(w, who ? (d.told.has('made1') ? 'made2' : (d.told.add('made1'), 'made1')) : 'made3');
+    const again = c.made;
+    c.made = true;
+    const first = !again && !d.told.has('made1');
+    call(w, again ? 'made3' : d.told.has('made1') ? 'made2' : (d.told.add('made1'), 'made1'));
     if (first) d.lines.push({ id: 'made1b', at: w.time, stage: d.stage });
     return;
   }
@@ -480,6 +481,7 @@ function botButton(c, p, all) {
 function stepCarry(w, d, c, dt, all, on) {
   const { call } = on;
   const { b } = c;
+  within(w, d, c, dt, on);
   guests(w, c, dt, 1);
   if (b.act === 'hit' && (b.t += dt) < 1.6) void 0;
   else {
@@ -488,7 +490,7 @@ function stepCarry(w, d, c, dt, all, on) {
   }
   // (four pairs of hands, or as many as there are to go round)
   const was = hot(c);
-  c.takes = Math.min(K.charged, Math.max(1, c.hands + all.filter((p) => up(p) && !p.mut && p.id !== c.by && p.id !== c.to).length + (c.act === 'fly' ? 1 : 0)));
+  c.takes = Math.min(K.charged, Math.max(1, c.hands + all.filter((p) => up(p) && !p.inside && !p.mut && p.id !== c.by && p.id !== c.to).length + (c.act === 'fly' ? 1 : 0)));
   if (!was && hot(c) && c.act === 'held') {
     w.events.push({ k: 'charged', x: c.at[0], y: c.at[1], z: c.at[2] });
     if (!d.told.has('hot1')) d.told.add('hot1'), call(w, 'hot1');
@@ -500,8 +502,8 @@ function stepCarry(w, d, c, dt, all, on) {
   };
   stepFlask(w, d, c, dt, {
     call: (o, id) => call(o, /^boom(?!Twice)/.test(id) ? 'again2' : id),
-    // dropped it: the same again, and there's nobody in there to ask
-    next: () => (again(), Object.assign(c, { lit: 0, sure: 0 }), change(c, 'belly')),
+    // dropped it: the same again. (Whoever's in there's still in there; and not on the way down again)
+    next: () => (again(), Object.assign(c, { lit: 0, sure: 0 }), change(c, 'belly'), (c.t = c.talked = GULP + 6)),
     poured: () => {
       again();
       const n = c.poured++;
@@ -510,10 +512,16 @@ function stepCarry(w, d, c, dt, all, on) {
       kill(w);
       d.lines = d.lines.filter((l) => !/^(hot|weak|made|again2)/.test(l.id));
       w.events.push({ k: 'cableoff', n, x: b.x - Math.sin(b.yaw), y: UP + 4.6, z: b.z - Math.cos(b.yaw), left: c.need - c.poured });
-      if (c.poured >= c.need) return opened(w, d, c, all, call);
+      if (c.poured >= c.need && !c.gut) return opened(w, d, c, all, call);
       Object.assign(b, { act: 'hit', t: 0 });
       change(c, 'hurt');
-      if (c.poured <= 3) call(w, 'cut' + c.poured);
+      c.lump = null;
+      if (c.gut) c.exit = 0.01; // (and it's blown the way out open)
+      if (c.gut && !d.told.has('out1')) {
+        d.told.add('out1');
+        call(w, 'out1');
+        d.lines.push({ id: 'out2', at: w.time, stage: d.stage });
+      } else if (c.poured <= 3) call(w, 'cut' + c.poured);
     },
   });
 }
@@ -627,7 +635,7 @@ export const brideNow = (w) => {
 };
 
 // For everyone's screens (with chem.js packChem). a: ACTS; t: s into it; b: her [x, z, yaw, which clip, s in]; k: how near the vortex is to firing (0 to
-// 1), bl: s till it has you off your feet, fl: who it has, [id, s, from x, z]; u: who's inside her; l: which buttons are lit; hd, hn: pairs of hands it's had, and needs; p: how far out her power supply is; g: things
+// 1), bl: s till it has you off your feet, fl: who it has, [id, s, from x, z]; u: who's inside her; x: the way out of her's open; lv: s into going out of it; l: which buttons are lit; hd, hn: pairs of hands it's had, and needs; p: how far out her power supply is; g: things
 // got; mg: what she's got in the air (fling.js); s: how many want to skip it; in, of: aboard
 export const ACTS = ['show', 'hurt', 'vortex', 'ray', 'belly', 'ready', 'held', 'fly', 'open', 'fall', 'loot', 'go', 'launch'];
 export const MOVES = ['idle', 'walk', 'sweep', 'slam', 'hit', 'feed', 'drag', 'lost', 'kneel', 'lift', 'hurl'];
@@ -636,7 +644,7 @@ export function packBride(c) {
   const { b } = c;
   return {
     a: ACTS.indexOf(c.act), t: r(c.t), b: [r(b.x), r(b.z), r(b.yaw), Math.max(0, MOVES.indexOf(b.act)), r(b.t)], g: c.got,
-    ...(c.act === 'vortex' ? { k: r(Math.min(1, c.t / c.charge)), bl: r(Math.max(0, c.blow - c.t)), fl: Object.entries(c.air).map(([id, f]) => [id, r(f.t), r(f.x), r(f.z)]) } : {}), ...(c.act === 'belly' ? { l: c.lit, n: K.kinds, ...(c.gut ? { u: c.gut } : {}) } : {}), ...(FLASK.includes(c.act) ? { hd: c.hands, hn: c.takes } : {}), ...(c.act === 'open' ? { p: r(c.pull) } : {}), ...(c.act === 'show' ? { s: c.skips ?? 0 } : {}),
+    ...(c.act === 'vortex' ? { k: r(Math.min(1, c.t / c.charge)), bl: r(Math.max(0, c.blow - c.t)), fl: Object.entries(c.air).map(([id, f]) => [id, r(f.t), r(f.x), r(f.z)]) } : {}), ...(c.act === 'belly' ? { l: c.lit, n: K.kinds, } : {}), ...(c.gut ? { u: c.gut } : {}), ...(c.exit ? { x: 1 } : {}), ...(c.leave !== undefined ? { lv: r(c.leave) } : {}), ...(FLASK.includes(c.act) ? { hd: c.hands, hn: c.takes } : {}), ...(c.act === 'open' ? { p: r(c.pull) } : {}), ...(c.act === 'show' ? { s: c.skips ?? 0 } : {}),
     ...(c.mag?.list.length ? { mg: packFling(c, hardOf(c)) } : {}),
     ...(c.act === 'go' ? { in: c.in ?? 0, of: c.of ?? 0 } : {}),
   };
@@ -665,7 +673,7 @@ export function brideJob(w, p) {
     }
     return { at: foe ? foe.slice(0, 3) : p.inside ? [BELLY.x, UP, BELLY.z] : wait, job: 'fight' };
   };
-  if (p.inside) return fight();
+  if (p.inside) return c.exit ? { at: [BELLY.out[0], UP, BELLY.out[1]], job: 'go' } : fight();
   const away = dodge(c, p);
   if (away) return { at: away, job: c.by === p.id && c.act === 'held' ? 'carry' : 'flee' };
   const ups = all.filter((o) => up(o) && !o.inside);

@@ -322,7 +322,7 @@ Straight on through the airlock's far doors. Dr Quench has turned the lights off
 
 ## 5. The church: the bride
 
-> **The Groom's design, Dec 25** (`js/bride.js`, `js/church.js`, `js/vortex.js`, `js/belly.js`, `js/bridecut.js`; `&cp=20`). The cutscene and the church he calls perfect. The first fight he didn't like (“the gameplay is not good”); this is the second one, “Swallowed”, which he picked and built up himself. The numbers are Claude's, and nobody's approved them.
+> **The Groom's design, Dec 25** (`js/bride.js`, `js/church.js`, `js/vortex.js`, `js/belly.js`, `js/stomach.js`, `js/gullet.js`, `js/bridecut.js`; `&cp=20`). The cutscene and the church he calls perfect. The first fight he didn't like (“the gameplay is not good”); this is the second one, “Swallowed”, which he picked and built up himself. The numbers are Claude's, and nobody's approved them.
 
 ### The wedding (the cutscene)
 
@@ -350,16 +350,17 @@ There's **a power cable in her back for each of you**. Every one takes one of th
 | **2. Down her throat** | A ride past Dr Quench's signs, all of them bad puns about magnets. Three sets, so everybody reads different ones |
 | **3. The waiting room** | He's opened one in her stomach. You're number 94, and she's digesting number 3. **Three kinds of guest** are in there with you. Shout out which |
 | **4. The punch station** | Everybody outside hits the pictures of those three, and it mixes the punch. The wrong three and it blows up |
-| **5. She's sick** | The moment the punch is made, whoever's inside is spat out. **That's the only way out of there, but dying** |
-| **6. Charge it** | Pass it round, to anybody. Every new pair of hands charges it, four of them, or all of you if there's fewer. **Nobody touches it twice** |
+| **5. Hang on in there** | (the Groom's, Dec 25) Making the punch doesn't get anybody out. Whoever's inside keeps fighting while the others charge it. More guests keep coming, all of them **down her oesophagus**, which hangs out of the ceiling in front of you: it bulges, and drops them |
+| **6. Charge it** | Pass it round, to anybody. Every new pair of hands charges it, four of them, or everybody outside if there's fewer. **Nobody touches it twice** |
 | **7. The cable** | Charged, it goes in her back, and a cable melts |
+| **8. The way out** | (the Groom's) It going off in her back blows the other end open: EXIT, VIA THE COLON, next to the desk. **Nobody's thrown out: they have to walk.** They come out behind her. She doesn't start again till they have, and gives them 4 s to find a pew |
 
 - **Once you've been eaten you've got a magnet over your head,** for the rest of the fight. Get caught again and it fires, so hold on.
 - **You can walk against it till it blows.** After that, holding on is the only thing that works. Two of you let go? She eats whoever gets there first, and drops the other.
 - **It all comes from the hand with the ring on it** (the Groom, Dec 25): the vortex, the field lines and the ray.
-- **You die in there?** She spits you out, it doesn't count, and she does it again.
+- **You die in there?** She spits you out. Before the punch is made it doesn't count, and she does it again; after, it does, and the punch is still good.
 - **The TV never shows the waiting room** while anybody's still outside it. It'd give the answer away.
-- **Drop the punch?** Hit the same three again. Nobody has to go back in for it.
+- **Drop the punch?** Hit the same three again. Nobody else has to go in for it.
 - **All killed?** You start at the next vortex. Melted cables stay melted.
 - **Somebody leaves, or joins?** A cable goes, or there's one more.
 - **Bots** have a cable and a turn too, but only go in once every real person has. They can't shout, so Grace listens and tells you. On your own, one comes to help.
@@ -380,7 +381,7 @@ Whenever she isn't using the magnet on you, and there's nobody close enough to h
 
 - **She stands still while she's got something up,** so that's the time to get round behind her with the punch.
 - **It hits her guests too.** Stand in front of them, and move.
-- **Make her sick, or melt a cable, and she drops the lot.** She never has anything up during the vortex.
+- **Melt a cable, and she drops the lot.** She never has anything up during the vortex.
 - **The first one's always the fridge,** one of them, and it waits till everybody's been told what to do about it.
 - **Bots** dodge most of them, and not straight away.
 

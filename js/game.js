@@ -1667,13 +1667,15 @@ export class Game {
     const church = this.scenery.bride;
     // (or you've been eaten: that's only you)
     const eaten = act === 'belly' && !this.obs && d.br.u === this.net.myId;
+    // (or you're on your way out)
+    const leaving = !this.obs && d?.br?.lv !== undefined && d.br.u === this.net.myId;
     // (or she's got you, and you're on the way)
     const fl = act === 'vortex' && !this.obs ? d.br.fl.find((f) => f[0] === this.net.myId) : null;
     if (!fl) this.flown = undefined;
-    if (!WATCHING.has(act) && !eaten && !fl) return false;
+    if (!WATCHING.has(act) && !eaten && !fl && !leaving) return false;
     if (fl) this.flown = this.flown === undefined || Math.abs(this.flown + dt - fl[1]) > 0.35 ? fl[1] : this.flown + dt;
     const T = church.act === act ? church.T : d.br.t;
-    if (eaten && T >= SWALLOW) return false;
+    if (eaten && !leaving && T >= SWALLOW) return false;
     // (held for a moment, so nobody skips it by accident)
     this.skipping = this.keys.has('Space') || this.pressing ? (this.skipping ?? 0) + dt : 0;
     this.hud.setCinematic(true);
@@ -1696,7 +1698,8 @@ export class Game {
       cam.rotateZ(Math.sin(k * 9) * 0.9 * Math.min(1, k * 4) * (1 - k));
       cam.rotateX(Math.sin(k * 13) * 0.16 * (1 - k));
       fov = 78 + 20 * k;
-    } else if (eaten) fov = church.belly.ride(T, cam, d.cm?.p ?? 0);
+    } else if (leaving) (this.outYaw = Math.PI), (fov = church.belly.out(church.leaving ?? d.br.lv, cam)); // (you come out behind her, looking at her back)
+    else if (eaten) fov = church.belly.ride(T, cam, d.cm?.p ?? 0);
     else if (act === 'launch' && T > LAUNCH.up + 1.4) fov = church.rocket.film(T, cam);
     else {
       if (act === 'fall') church.shots ??= SHOTS.fall([d.br.b[0], d.br.b[1]]);
@@ -1730,7 +1733,8 @@ export class Game {
       document.body.classList.remove('filming');
       if (this.scenery.bride) this.scenery.bride.shots = undefined;
       if (!this.obs) (this.camera.fov = this.baseFov), this.camera.updateProjectionMatrix();
-      if (d?.st !== 'demo') this.yaw = 0, (this.pitch = 0.04);
+      if (d?.st !== 'demo') this.yaw = this.outYaw ?? 0, (this.pitch = 0.04);
+      this.outYaw = undefined;
     }
     const dying = d?.boss?.[3] === MASS.DYING;
     const T = dying || d?.boss?.[3] === MASS.EMERGE ? d.boss[8] : -1;
@@ -3342,7 +3346,11 @@ export class Game {
           break;
         case 'spat':
           this.spew({ x: e.x, y: e.y, z: e.z }, Math.PI, 7, 5, 30);
-          if (e.p === this.net.myId) this.screenFlash(0.7, 1, 0.3, 0.7, 0.6), (this.yaw = e.dead ? this.yaw : Math.PI), (this.pitch = 0);
+          if (e.p === this.net.myId) this.screenFlash(0.7, 1, 0.3, 0.7, 0.6), (this.pitch = 0);
+          break;
+        case 'passed':
+          this.spew({ x: e.x, y: e.y, z: e.z }, 0, 5, 3, 30);
+          if (e.p === this.net.myId) this.screenFlash(0.45, 0.3, 0.15, 0.7, 0.6), (this.yaw = Math.PI), (this.pitch = 0);
           break;
         case 'charged':
           this.spew({ x: e.x, y: e.y, z: e.z }, 0, 2, 2, 14);
@@ -3786,6 +3794,8 @@ export class Game {
   // The concoction's buttons: pour it in, pick it up, throw it, pour it on (chem.js)
   brideLine(br, m, c, mineNow) {
     const act = BRIDE_ACTS[br.a];
+    if (c.st && act !== 'belly') return br.x ? 'The way out’s open, next to the desk' : 'Hang on till they’ve melted a cable';
+    if (act === 'hurt' && br.x) return 'Wait for whoever’s inside her to get out';
     if (act === 'vortex') return this.obs ? 'Hold on, and one of you let go' : !c.gr ? 'Grab hold of a pew' : c.mk || br.bl > 0 ? 'Hold on' : 'One of you has to let go';
     if (act === 'belly') {
       if (c.st) return 'Shout out what’s in here';
@@ -4205,7 +4215,7 @@ export class Game {
       }
       avatar.label.material.depthTest = !ally;
       avatar.label.renderOrder = ally ? 12 : 0;
-      const apart = this.church && act === BRIDE_ACTS.indexOf('belly') && !this.obs && inBelly(e) !== mine; // (inside her, or out: never mind the wall)
+      const apart = this.church && !this.obs && inBelly(e) !== mine; // (inside her, or out: never mind the wall)
       if (apart) for (const echo of avatar.echo ?? []) echo.visible = false;
       avatar.label.visible = !apart && !filming && (ally || Math.hypot(e.x - this.pos.x, e.z - this.pos.z) < 14);
       avatar.group.visible = !(filming && this.cutAt && this.inShot(e, this.cutAt.x, this.cutAt.z, this.cutFrom ?? 0));
