@@ -112,6 +112,11 @@ already know. Don't look things up about his old workplace: all that matters is 
 - Stages after `demo` in `js/level1.js` (`canal` to `boss`) still run with `?cp=3` to `8`, but nothing leads
   to them, and the plan has moved on.
 
+## Before the party: take these out
+
+- **Skip cutscene** (K, or tap; `js/skipscene.js`). The Groom asked for it on Dec 25 for playtesting only. How to remove it is at the top of that file; `grep -rn SKIPSCENE js` finds the rest.
+- The **Playtest Groom** (`PLAYTEST` in `js/party.js`). Turning that off turns the skip off too.
+
 ## Known gaps
 
 - **BUG, live, found Dec 23 and not fixed (the Groom said to leave it for then): Shub-Dogoth can vanish just as the fight
