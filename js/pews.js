@@ -13,7 +13,7 @@
 // on their way up: [{ k, j, t }]; swung, how many swings each of you'd had, last time anybody looked; set, which have landed; todo, bits of floor for nav.js to look at again, one a tick
 
 import { BRIDE as K, UP } from './level2.js';
-import { PEW, PEWS, STAND, halfOf, planOf, stand } from './pewplan.js';
+import { PEW, PEWS, STAND, halfOf, nameOf, planOf, stand } from './pewplan.js';
 import { INTERN, PEER, PSYCHO, RAT, ROBOT, damageHotdog, inCone, spawnHotdog } from './horde.js';
 import { rayWall, solidAt } from './geo.js';
 import { regate } from './nav.js';
@@ -127,6 +127,8 @@ function land(w, P, k) {
 export function stepPews(w, c, dt) {
   const P = c.pews;
   P.t += dt;
+  // (as the first of them land. The first time, it's her name that's up)
+  if (P.lay > 1 && P.t >= AIR.first && P.t - dt < AIR.first) w.events.push({ k: 'title', text: nameOf(P.lay) });
   stepSweeps(w, P, dt);
   const plan = planOf(P.lay);
   for (let k = 0; k < PEWS; k++) {

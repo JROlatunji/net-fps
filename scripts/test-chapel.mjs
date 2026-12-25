@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { addPlayer, applyInput, createWorld, parseInput, tickWorld, worldEntities } from '../js/sim.js';
 import { AID, BRIDE as K, BRIDE_CP, GLASS, LAB, UP } from '../js/level2.js';
-import { NAMES, PEWS, PLANS, STAND, halfOf, planOf } from '../js/pewplan.js';
+import { NAMES, PEWS, PLANS, STAND, halfOf, nameOf, planOf } from '../js/pewplan.js';
 import { AIR, LAID, followPews, getUp, grip, guestOf, landsAt, packPews, reseat, settled } from '../js/pews.js';
 import { PIPES, SWEEP, legsIn, startPipes, startSweep, sweepAt } from '../js/sweeps.js';
 import { PULSE, WALL, inGap, pulse, putUpWall, ringIn, wallAt, wallIn } from '../js/field.js';
@@ -89,6 +89,7 @@ if (!only || only === 'plans') {
       down = now;
       plan.forEach((_, k) => assert.equal(Boolean(STAND.on[k]), P.t >= landsAt(k)));
     });
+    assert(w.log.some((e) => e.k === 'title' && e.text === nameOf(P.lay)), 'and it says which');
     const R = rects(plan);
     for (let x = X0 + 0.3; x < X1 - 0.3; x += 0.45) for (let z = -284; z < -238; z += 0.45) assert.equal(solidAt(x, UP + 1, z) || (Math.abs(x - GLASS) < 1.8 && z < -280), R.some((r) => off(r, x, z) < 1e-3) || (Math.abs(x - GLASS) < 1.8 && z < -280), `${NAMES[1 + ((P.lay - 1) % 4)]} ${x.toFixed(1)} ${z.toFixed(1)}`);
     const way = [[3, -238], [GLASS, -238.5], [24, -238]].map(([x, z], i) => pathDist('a' + n + i, x, UP, z, GLASS, UP, -276.5, w.time + n));

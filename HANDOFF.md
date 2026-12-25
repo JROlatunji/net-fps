@@ -7,6 +7,7 @@ Written 2026-12-25 at 03:51 UTC, for several agents who'll work on it side by si
 ## Where it's got to
 
 - **Level 1 leads into level 2, and level 2 plays from the train to space**: arrival, the rehearsal, the Interns' office, the stores, the bar, the church, the rocket, the scorecard. All live. Bots can finish it on their own (`scripts/test-bots-only.mjs`).
+- **Newest of all: the chapel** (`docs/level-2.md` 5, “The chapel”; Dec 25). He said the fight round “Swallowed” was a big empty room, so the pews move, the guests in them get up, and she sweeps, rolls and sends things at you to jump and dodge. `scripts/test-chapel.mjs`. Nobody real has played it.
 - **Newest, and nobody real has played it:** the bride's fight, “Swallowed” (`docs/level-2.md` 5). The vortex, down her throat, Dr Quench's waiting room, the punch station, a cable each. He called the cutscene and the church “perfect”: leave those alone. All of the fight's numbers (`BRIDE` in `js/level2.js`) are Claude's guesses.
 - **Start anywhere:** `?level=2&cp=10` the train, 21 the rehearsal, 11 the office, 15 the stores, 19 the bar, 20 the church.
 - **Dialogue:** read “The tone” and “What everybody knows” in `docs/level-2.md` before touching a line. What he says is direction, not script.

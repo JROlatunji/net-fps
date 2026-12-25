@@ -488,7 +488,7 @@ export class Church {
     // where she's about to land one; and, with it in your hands or about to be, where it has to come from
     const b = br?.b;
     const move = b && ['hurt', 'belly', 'ready', 'held', 'fly'].includes(act) ? MOVES[b[3]] : '';
-    this.mark.visible = move === 'slam' && b[4] < 0.87;
+    this.mark.visible = (move === 'slam' || move === 'pulse') && b[4] < 0.87;
     this.fan.visible = move === 'sweep' && b[4] < 0.8;
     if (this.mark.visible) {
       const [x, z] = slamAt({ x: b[0], z: b[1], yaw: b[2] });
@@ -760,7 +760,8 @@ export class Church {
     if (this.belly.root.visible) return void out.push(...waiting(br?.r ?? 0, time)); // (you can't see the church from in there)
     if (!br || show < 0) return;
     const act = ACTS[br.a];
-    if (act === 'launch' || act === 'go') return;
+    // (they see you off; but there's nobody to see them, once you're outside)
+    if (act === 'launch' || (act === 'go' && (!this.congregation.on || this.game.camera.position.z < K.z0 - 3))) return;
     const face = (T) => (show > 90 ? 0 : clamp((T - SHOW.turn) / 0.7) * (1 - clamp((T - SHOW.him - 1.5) / 0.8)) + clamp((T - SHOW.up) / 0.7) * (1 - clamp((T - SHOW.grab + 0.8) / 0.8)));
     if (this.congregation.on) out.push(...this.congregation.sat(time));
     else for (const o of SEATS) {

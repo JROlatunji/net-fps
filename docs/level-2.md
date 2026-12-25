@@ -377,7 +377,7 @@ There's **a power cable in her back for each of you**. Every one takes one of th
 
 (Drawn from the game's own numbers: `node scripts/plan-chapel.mjs` if they change.)
 
-**1. It's never the same room twice** (`js/pewplan.js`, `js/pews.js`). There are twenty pews, and they're hers. Every cable you melt, the magnet kicks: all twenty go up in the air, guests and all, and come down in a new seating plan. There are four, round and round. A red mark on the floor fills up where each is about to land.
+**1. It's never the same room twice** (`js/pewplan.js`, `js/pews.js`). There are twenty pews, and they're hers. Every cable you melt, the magnet kicks: all twenty go up in the air, guests and all, and come down in a new seating plan. There are four, round and round, and its name comes up as they land: The aisle, Round tables, Top table, Musical chairs. A red mark on the floor fills up where each is about to land.
 
 - You can hold on to any of them in the vortex, jump up on one, or jump over it. Up on a pew, a ring of field goes by underneath you. A sweep doesn't.
 - **Top table** is the lab's benches over again: long rows across the room, so throw the punch over them.

@@ -44,7 +44,9 @@ export const PLANS = [
   ],
 ];
 // The nth time they've been laid out: 0 is the wedding, and then round and round the rest
-export const planOf = (lay) => PLANS[lay ? 1 + ((lay - 1) % (PLANS.length - 1)) : 0];
+const turnOf = (lay) => (lay ? 1 + ((lay - 1) % (PLANS.length - 1)) : 0);
+export const planOf = (lay) => PLANS[turnOf(lay)];
+export const nameOf = (lay) => NAMES[turnOf(lay)];
 export const halfOf = (turn) => (turn % 2 ? [PEW.deep / 2, PEW.long / 2] : [PEW.long / 2, PEW.deep / 2]);
 
 // What's solid just now: geo.js asks on, and the boxes (level2.js makes them) are wherever stand() last put them
