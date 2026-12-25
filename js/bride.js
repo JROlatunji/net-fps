@@ -426,6 +426,7 @@ function within(w, d, c, dt, { call }) {
     // and they've not had their go
     who.eaten = false;
     call(w, 'died1');
+    d.missed = true; // (he'll tell the next one in: belly5)
     d.turn = null;
     change(c, 'hurt');
     return true;
@@ -453,7 +454,7 @@ function stepBelly(w, d, c, dt, all, on) {
   if (c.gut && who) {
     if (c.t < GULP) place(who, BELLY.in[0], BELLY.in[1], 0); // (still on the way down)
     const say = (t, id) => c.talked < t && c.t >= t && ((c.talked = t), id());
-    say(GULP - 0.4, () => call(w, c.back ? 'belly6' : 'belly' + (1 + c.poured)));
+    say(GULP - 0.4, () => call(w, d.missed && !c.back ? ((d.missed = false), 'belly5') : c.back ? 'belly6' : 'belly' + (1 + c.poured)));
     if (!who.bot) say(GULP + 4.6, () => (call(w, 'shout1'), all.length > 1 && call(w, 'shout2')));
     // (a bot can't shout: she listens for it)
     else say(GULP + 4.6, () => call(w, 'sees' + c.recipe));

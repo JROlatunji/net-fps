@@ -33,13 +33,11 @@ export const LINES = {
   intro2: ['Grace', 'They’re crawling out of the manholes! Get the cake out of here!', 'panicked'],
   reply: ['Jamal', 'Not tonight.'],
   gift: ['Cart guy', 'Three tiers of hotdogs. My wedding gift!'],
-  perfect: ['Grace', 'You had one job, and you did it.', 'relieved'],
   // the block
   block1: ['Grace', 'Push the cake and follow the arrows! Whoever’s pushing can’t fight, so stay close and cover them.', 'determined'],
   cab1: ['Grace', 'That cab just drove into my cake! Get it out of the road!', 'angry'], // a cab hits the cart (now and then)
   tier1: ['Grace', 'They ate the little bride and groom! Keep them off my cake!', 'angry'], // the first piece gone: the couple on top
   jay: ['Cabbie', 'JAYWALKER!'],
-  safe2: ['Grace', 'The laundromat, red door. Go and wash that sauce off.', 'calm'],
   // the cart run and Shub-Dogoth (Dec 21): fired by the director at the
   // points named here; each teaches a rule just before it matters
   sauce1: ['Grace', 'Why is the cart rattling? Keep pushing, the checkpoint’s just ahead.', 'shocked'], // nearing the first sauce checkpoint. (Being Sauced is the cart malfunctioning: the Groom, Dec 22)
@@ -134,7 +132,7 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   wave2: ['Dr Quench', 'The next lot have been at the champagne since this morning. They’re so excited to meet you!', 'ecstatic'],
   wave3: ['Dr Quench', 'Is everybody up? It’s time for the dancing!', 'ecstatic'],
   // (one side's waiting in the airlock through it: first he says so, and then they're in there)
-  swamp1: ['Dr Quench', 'You’re missing the dancing, sat in there! I’ll send some of them in to you.', 'dreaming'],
+  swamp1: ['Dr Quench', 'You’re missing the dancing! Don’t sit there on your own. I’ll send some of them in to you.', 'dreaming'],
   swamp2: ['Grace', 'They’re in the airlock! Whoever’s still choosing, hurry up, or everybody’s dead!', 'panicked'],
   wave4: ['Grace', 'There’s no end to them! Hit a button and get in that airlock!', 'panicked'],
   // the second room (level2.js MAZE): two costumes on both sides, his witnesses. It's dark, and that's for the bride's sake
@@ -177,7 +175,7 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   chem5: ['Grace', 'Why has it got a face?!', 'shocked'],
   chem6: ['Dr Quench', 'Oh, that’s just one of the regulars.', 'dreaming'],
   chem7: ['Dr Quench', 'Get one in for the other side, and they’ll get yours! It’s one each, though. Tom had two.', 'ecstatic'],
-  chem8: ['Grace', 'It’s going to blow! Throw it over to the other side, quick!', 'panicked'],
+  chem8: ['Grace', 'It goes off if you hang on to it! Get it over to the other side, quick!', 'panicked'],
   mut1: ['Grace', 'You’ve gone green! That’s you done, don’t touch it again!', 'shocked'],
   boomSide: ['Dr Quench', 'You don’t get your own side a drink! It’s for the other side!', 'pleading'],
   boomTwice: ['Dr Quench', 'I said one each! Look who’s gone green before you pass it!', 'panicked'],
@@ -197,11 +195,12 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   pour3b: ['Grace', 'Only one left! Everybody back to the taps!', 'determined'],
   melt1: ['Dr Quench', 'But you haven’t touched your drinks! Not one of you!', 'betrayed'],
   melt2: ['Grace', 'You’re through! Everybody out!', 'relieved'],
-  mag7: ['Grace', 'It’s not in here either. How much further?', 'calm'],
-  mag8: ['Jamal', 'That’s the high current lab, through there.'],
   // (the rocket's ready to go: it only wants loading. The power supply's the magnet's)
-  mag9: ['Grace', 'Finally! Grab the magnet, and get it on that rocket!', 'relieved'],
+  mag9: ['Grace', 'It’s not in here either! When we find it, it’s going straight on that rocket!', 'determined'],
   mag10: ['Jamal', 'It won’t work without its power supply.'],
+  // as the first of you goes through the door, and his is the last word: the next doors open, and it's a chapel now (the Groom, Dec 25)
+  mag7: ['Grace', 'How much further?', 'calm'],
+  mag8: ['Jamal', 'That’s the high current lab, through there.'],
   // the church (bride.js, bridecut.js). The wedding: the first time you meet him. He's so glad you came
   wed1: ['Dr Quench', 'You all made it! I’m so pleased. Not everybody does. Now, this is the best bit!', 'ecstatic'],
   wed2: ['Dr Quench', 'Remember this, Jamal? All those years you spent on it, you and the whole team.', 'dreaming'],
@@ -245,7 +244,7 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   belly2: ['Dr Quench', 'Oh good, another one! Do sit down. Those chairs were a pew this morning.', 'ecstatic'],
   belly3: ['Dr Quench', 'There’s a bit of a wait, I’m afraid. They were all here before you.', 'pleading'],
   belly4: ['Dr Quench', 'Is it about the food? Everybody’s in about the food.', 'dreaming'],
-  belly5: ['Dr Quench', 'You’ve just missed somebody! He was here a minute ago, and then he wasn’t.', 'dreaming'],
+  belly5: ['Dr Quench', 'You’ve just missed somebody! They were here a minute ago, and then they weren’t.', 'dreaming'], // (whoever was in there last died in there)
   belly6: ['Dr Quench', 'Have you been here before? No, nobody ever comes back.', 'lonely'],
   shout1: ['Grace', 'Some of them in there are dressed up! What have they got on?! Shout it out!', 'determined'], // (whoever's in there)
   shout2: ['Grace', 'They’re inside her! Listen for what the guests have got on, and hit those three!', 'determined'], // (everybody else)
@@ -255,7 +254,7 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   died2: ['Grace', 'She’s brought them back up! Somebody get them on their feet, and don’t drop that punch!', 'shocked'],
   // it's gone off in her back, and that's opened the other end (stomach.js)
   out1: ['Dr Quench', 'Oh, you can go now! It’s just past the desk. I’m afraid it’s one way only.', 'ecstatic'],
-  out2: ['Grace', 'Don’t think about where it goes, honey! Just go!', 'panicked'],
+  out2: ['Grace', 'Don’t think about where it goes! Just go!', 'panicked'],
   out3: ['Grace', 'Who’s still in there?! The way out’s open, so get out of her!', 'determined'],
   made1: ['Grace', 'That’s the one! Grab the punch and pass it round, it gets stronger every time!', 'relieved'],
   made1b: ['Grace', 'And nobody have it twice! You remember what it does to people!', 'determined'],
@@ -266,7 +265,7 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   far2: ['Grace', 'She’d only catch it! It’s got to go in her back!', 'determined'],
   cut1: ['Dr Quench', 'Did somebody turn the lights down? It’s very romantic.', 'dreaming'],
   cut2: ['Dr Quench', 'Could you keep it down out there? We’ve got people waiting.', 'pleading'],
-  cut3: ['Dr Quench', 'I don’t think she’s enjoying herself. Is it the food?', 'sorry'],
+  cut3: ['Dr Quench', 'She’s gone ever so quiet. Is it time for my speech?', 'dreaming'],
   chest1: ['Grace', 'Her chest’s come open! That’s the magnet’s power supply in there! Everybody grab hold, and pull!', 'shocked'],
   gone1: ['Grace', 'What’s happening to the magnet?!', 'shocked'],
   gone2: ['Jamal', 'It’s quenching.'],
@@ -277,28 +276,6 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   fly1: ['Grace', 'Hold on to something! And hold on to that magnet!', 'determined'],
   fly2: ['Dr Quench', 'Have a lovely wedding, Jamal. Will you send me a picture?', 'lonely'],
   fly3: ['Grace', 'There it is! That’s our cake! Go and get it!', 'relieved'],
-  // Canal St
-  canal1: ['Grace', 'Push the cake along Canal Street. Watch the market roof.', 'determined'],
-  roof1: ['Grace', 'What was that noise?! A giant on the market roof. Take him down!', 'shocked'],
-  roof2: ['Grace', 'He’s down! Back to the cake and keep pushing.', 'relieved'],
-  lift1: ['Grace', 'Subway lift, end of the street. Call it, and hold the button down!', 'determined'],
-  canal4: ['Grace', 'Lift’s here! Meet the cake on the platform.', 'relieved'],
-  safe3: ['Grace', 'The dim sum place across the street. Red door. Catch your breath, then the subway.', 'calm'],
-  // the subway
-  sub1: ['Grace', 'Down to the platform. The train is coming. Probably.', 'determined'],
-  sub4: ['Grace', 'Train! Get off the tracks!', 'panicked'],
-  sub5: ['Grace', 'Push the cake aboard, then fight through to the cab and drive!', 'determined'],
-  train2: ['Grace', 'You’re driving a subway train. Of course you are. Ferry next!', 'relieved'],
-  // the ferry
-  ferry1: ['Grace', 'Dead in the water. Get below deck, west of the cabin, and restart the engines!', 'determined'],
-  ferry2: ['Grace', 'We’re moving! Keep them off the cake.', 'relieved'],
-  ferry3: ['Grace', 'Hit that horn! Top deck, and lean on it!', 'determined'],
-  // Liberty Island
-  island1: ['Grace', "Push the cake up to the fort. Lady Liberty deserves better than this.", 'determined'],
-  stair1: ['Grace', 'See him on the fort balcony? That’s the Dog Father, boss of every hotdog cart in New York. North stairs, shove him off!', 'determined'],
-  boss1: ['Grace', 'He wants our cake for his family. Not tonight. Take him down!', 'determined'],
-  boss2: ['Grace', "The Don called a hit! Get out of the circle!", 'shocked'],
-  done1: ['Grace', 'I asked for one thing.', 'angry'],
   // the first of each kind that has a trick to it
   bomber1: ['Grace', 'See that swollen one? It explodes into acid, even if you kill it. Hit it, then get back!', 'shocked'],
   lasso1: ['Grace', 'That one’s got a lasso! If it grabs somebody, kill it and it’ll let go!', 'shocked'],
@@ -313,15 +290,15 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   wipe1: ['Grace', 'All of you? Really? Back to the checkpoint. Stay together this time.', 'angry'],
   wipe2: ['Grace', 'Everyone down?! Back to the checkpoint, and look after each other.', 'angry'],
   wipe3: ['Grace', 'Honey! Back to the checkpoint. Careful this time.', 'angry'],
+  wipe4: ['Grace', 'Back to the checkpoint. Careful this time.', 'angry'], // (on your own, and you’re not Jamal)
   cakeLow: ['Grace', 'That’s more than half my cake gone! Protect what’s left!', 'angry'], // down to three tiers, once a game
   cakeFail: ['Grace', 'What do you mean they ate the cake?! Back to the checkpoint.', 'angry'],
   horde1: ['Grace', 'There’s a horde heading your way! Keep them off the cake!', 'panicked'],
-  hordeRun: ['Grace', 'There’s a horde heading your way! Get to the red door!', 'panicked'],
   // the wedding's bar, once it takes a team (tables.js, ratrun.js). He's still guessing what's wrong with his party: he's asked if it's too strong
   tab1: ['Dr Quench', 'Is it because there’s nowhere to sit? I’ll pull some more tables out!', 'pleading'],
   tab2: ['Grace', 'We can’t climb over with that in our hands! Somebody go first, and we’ll throw it to you!', 'determined'],
   tab3: ['Dr Quench', 'There, that’s every table we’ve got! I knew we’d need them all.', 'ecstatic'],
-  tab4: ['Grace', 'Then we need somebody behind every one! Spread out, and pass it along!', 'determined'],
+  tab4: ['Grace', 'Then we need somebody behind every table! Spread out, and pass it along!', 'determined'],
   hang1: ['Grace', 'Get those rats off them! They can’t fight back with their hands full!', 'panicked'],
   hang2: ['Dr Quench', 'They only want a cuddle. It was always so cold in that cage.', 'dreaming'],
   boomUnder: ['Grace', 'Nobody can carry it on their own! Stay with whoever’s got it!', 'panicked'],
@@ -351,8 +328,8 @@ export const lineTime = (id) => {
 // The ones that can't wait: she drops whatever she's saying. Everything else
 // waits till she's done, and is only said if it's still so (director.js talk)
 export const RIGHT_NOW = new Set([
-  'walk1', 'cart1', 'intro1', 'intro2', 'reply', 'gift', 'sauced', 'last1', 'wipe1', 'wipe2', 'wipe3', 'cakeFail',
-  'mass0', 'mass1', 'mass1b', 'massPuke', 'massSick', 'massSick2', 'massUp', 'space1', 'sub4', 'boss2', 'done1', 'perfect',
+  'walk1', 'cart1', 'intro1', 'intro2', 'reply', 'gift', 'sauced', 'last1', 'wipe1', 'wipe2', 'wipe3', 'wipe4', 'cakeFail',
+  'mass0', 'mass1', 'mass1b', 'massPuke', 'massSick', 'massSick2', 'massUp', 'space1', 
 ]);
 
 // How each guest's special works, said to each player for their own guest in
@@ -385,10 +362,6 @@ export const TIPS = {
   tipStay: ['Grace', 'The cart won’t push itself. Somebody grab the handle!', 'determined'], // nobody pushing for a while, on the block
 };
 Object.assign(LINES, TIPS);
-
-// The line Grace gives when a detour stops the cake (team.js jobs, by index;
-// the first, the basement breaker, is gone with the power cut)
-export const JOB_LINES = [null, 'roof1', 'lift1', 'sub5', 'ferry1', 'ferry3', 'stair1'];
 
 // Does this line make everyone sip? (Grace says "hotdog")
 export const saysHotdog = (id) => /hotdog/i.test(LINES[id]?.[1] ?? '') && LINES[id]?.[0] === 'Grace';

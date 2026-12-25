@@ -520,28 +520,6 @@
       "again": 1
     },
     {
-      "n": 29,
-      "id": "boss2",
-      "file": "boss2.mp3",
-      "new": false,
-      "mood": "Shocked",
-      "voice": "stress",
-      "when": "The Dog Father calls a hit (any time in the fight)",
-      "text": "The Don called a hit! Get out of the circle!",
-      "again": 1
-    },
-    {
-      "n": 31,
-      "id": "done1",
-      "file": "done1.mp3",
-      "new": false,
-      "mood": "Exasperated",
-      "voice": "stress",
-      "when": "The end, with cake tiers lost",
-      "text": "I asked for one thing.",
-      "again": 1
-    },
-    {
       "n": 50,
       "id": "tipCake",
       "file": "tipCake.mp3",
@@ -633,16 +611,6 @@
       "text": "They ate the little bride and groom! Keep them off my cake!"
     },
     {
-      "n": 9,
-      "id": "safe2",
-      "file": "safe2.mp3",
-      "new": false,
-      "mood": "Calm, loving",
-      "voice": "normal",
-      "when": "After Shub-Dogoth, on the way to the laundromat (past the demo's end)",
-      "text": "The laundromat, red door. Go and wash that sauce off."
-    },
-    {
       "n": 104,
       "id": "sauce1",
       "file": "sauce1.mp3",
@@ -723,26 +691,6 @@
       "text": "It’s sick! Everyone, hit it now!"
     },
     {
-      "n": 27,
-      "id": "stair1",
-      "file": "stair1.mp3",
-      "new": false,
-      "mood": "Determined, strategic",
-      "voice": "normal",
-      "when": "First sight of the Dog Father on the fort (past the demo's end)",
-      "text": "See him on the fort balcony? That’s the Dog Father, boss of every hotdog cart in New York. North stairs, shove him off!"
-    },
-    {
-      "n": 28,
-      "id": "boss1",
-      "file": "boss1.mp3",
-      "new": false,
-      "mood": "Determined, strategic",
-      "voice": "normal",
-      "when": "The Dog Father fight starts (past the demo's end)",
-      "text": "He wants our cake for his family. Not tonight. Take him down!"
-    },
-    {
       "n": 140,
       "id": "shield1",
       "file": "shield1.mp3",
@@ -781,156 +729,6 @@
       "voice": "normal",
       "when": "Nobody has pushed the cart for a while",
       "text": "The cart won’t push itself. Somebody grab the handle!"
-    },
-    {
-      "n": 30,
-      "id": "perfect",
-      "file": "perfect.mp3",
-      "new": false,
-      "mood": "Relieved, triumphant",
-      "voice": "normal",
-      "when": "The end, with all 7 cake tiers",
-      "text": "You had one job, and you did it."
-    },
-    {
-      "n": 10,
-      "id": "canal1",
-      "file": "canal1.mp3",
-      "new": false,
-      "mood": "Determined, strategic",
-      "voice": "normal",
-      "when": "Canal Street starts",
-      "text": "Push the cake along Canal Street. Watch the market roof."
-    },
-    {
-      "n": 11,
-      "id": "roof1",
-      "file": "roof1.mp3",
-      "new": false,
-      "mood": "Shocked",
-      "voice": "stress",
-      "when": "The giant appears on the market roof",
-      "text": "What was that noise?! A giant on the market roof. Take him down!"
-    },
-    {
-      "n": 12,
-      "id": "roof2",
-      "file": "roof2.mp3",
-      "new": false,
-      "mood": "Relieved, triumphant",
-      "voice": "normal",
-      "when": "The giant on the roof is beaten",
-      "text": "He’s down! Back to the cake and keep pushing."
-    },
-    {
-      "n": 13,
-      "id": "lift1",
-      "file": "lift1.mp3",
-      "new": false,
-      "mood": "Determined, strategic",
-      "voice": "normal",
-      "when": "The subway lift detour starts",
-      "text": "Subway lift, end of the street. Call it, and hold the button down!"
-    },
-    {
-      "n": 14,
-      "id": "canal4",
-      "file": "canal4.mp3",
-      "new": false,
-      "mood": "Relieved, triumphant",
-      "voice": "normal",
-      "when": "The lift arrives",
-      "text": "Lift’s here! Meet the cake on the platform."
-    },
-    {
-      "n": 15,
-      "id": "safe3",
-      "file": "safe3.mp3",
-      "new": false,
-      "mood": "Calm, loving",
-      "voice": "normal",
-      "when": "Running to the second safe room (the dim sum place)",
-      "text": "The dim sum place across the street. Red door. Catch your breath, then the subway."
-    },
-    {
-      "n": 16,
-      "id": "sub1",
-      "file": "sub1.mp3",
-      "new": false,
-      "mood": "Determined, strategic",
-      "voice": "normal",
-      "when": "The subway starts",
-      "text": "Down to the platform. The train is coming. Probably."
-    },
-    {
-      "n": 19,
-      "id": "sub4",
-      "file": "sub4.mp3",
-      "new": false,
-      "mood": "Panicked, urgent",
-      "voice": "stress",
-      "when": "The train is about to arrive",
-      "text": "Train! Get off the tracks!"
-    },
-    {
-      "n": 20,
-      "id": "sub5",
-      "file": "sub5.mp3",
-      "new": false,
-      "mood": "Determined, strategic",
-      "voice": "normal",
-      "when": "On the train: push the cake aboard",
-      "text": "Push the cake aboard, then fight through to the cab and drive!"
-    },
-    {
-      "n": 21,
-      "id": "train2",
-      "file": "train2.mp3",
-      "new": false,
-      "mood": "Relieved, triumphant",
-      "voice": "normal",
-      "when": "The train is driven, off to the ferry",
-      "text": "You’re driving a subway train. Of course you are. Ferry next!"
-    },
-    {
-      "n": 22,
-      "id": "ferry1",
-      "file": "ferry1.mp3",
-      "new": false,
-      "mood": "Determined, strategic",
-      "voice": "normal",
-      "when": "The ferry starts: restart the engines",
-      "text": "Dead in the water. Get below deck, west of the cabin, and restart the engines!"
-    },
-    {
-      "n": 23,
-      "id": "ferry2",
-      "file": "ferry2.mp3",
-      "new": false,
-      "mood": "Relieved, triumphant",
-      "voice": "normal",
-      "when": "The engines are running",
-      "text": "We’re moving! Keep them off the cake."
-    },
-    {
-      "n": 24,
-      "id": "ferry3",
-      "file": "ferry3.mp3",
-      "new": false,
-      "mood": "Determined, strategic",
-      "voice": "normal",
-      "when": "The horn detour starts",
-      "text": "Hit that horn! Top deck, and lean on it!"
-    },
-    {
-      "n": 26,
-      "id": "island1",
-      "file": "island1.mp3",
-      "new": false,
-      "mood": "Determined, strategic",
-      "voice": "normal",
-      "when": "Liberty Island starts",
-      "text": "Push the cake up to the fort. Lady Liberty deserves better than this."
     },
     {
       "n": 61,
@@ -983,6 +781,16 @@
       "text": "Honey! Back to the checkpoint. Careful this time."
     },
     {
+      "n": 154,
+      "id": "wipe4",
+      "file": "wipe4.mp3",
+      "new": true,
+      "mood": "Exasperated",
+      "voice": "stress",
+      "when": "Solo, and you’re not Jamal: you go down",
+      "text": "Back to the checkpoint. Careful this time."
+    },
+    {
       "n": 65,
       "id": "cakeFail",
       "file": "cakeFail.mp3",
@@ -1001,16 +809,6 @@
       "voice": "stress",
       "when": "A horde is coming (every 90 s at most, these three take turns)",
       "text": "There’s a horde heading your way! Keep them off the cake!"
-    },
-    {
-      "n": 59,
-      "id": "hordeRun",
-      "file": "hordeRun.mp3",
-      "new": false,
-      "mood": "Panicked, urgent",
-      "voice": "stress",
-      "when": "A horde is coming while you run to a safe room",
-      "text": "There’s a horde heading your way! Get to the red door!"
     },
     {
       "n": 44,

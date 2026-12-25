@@ -1,7 +1,19 @@
 {
+ "cart1": [
+  "The usual?",
+  "am_adam",
+  1.0,
+  ""
+ ],
  "reply": [
   "Not tonight.",
   "am_michael",
+  1.0,
+  ""
+ ],
+ "gift": [
+  "Three tiers of hotdogs. My wedding gift!",
+  "am_adam",
   1.0,
   ""
  ],
@@ -10,6 +22,13 @@
   "af_heart",
   1.12,
   ""
+ ],
+ "jay": [
+  "JAYWALKER!",
+  "am_fenrir",
+  1.1,
+  "",
+  "said right"
  ],
  "sauced": [
   "The cart’s gone haywire! If it sprays sauce on you, you can’t push any more. Somebody clean, take over!",
@@ -117,7 +136,8 @@
   "Jamal, you need to go to space and get back our cake. Take the subway on Canal Street to the launch pad.",
   "af_heart",
   1.12,
-  ""
+  "",
+  "said right"
  ],
  "space3": [
   "The subway’s on Canal Street, look for the green lights. Next stop, space!",
@@ -135,7 +155,8 @@
   "Jamal, get to the subway! Our cake’s in orbit and that rocket won’t wait!",
   "af_heart",
   1.12,
-  ""
+  "",
+  "said right"
  ],
  "space6": [
   "That’s the one! Hop on, it goes straight to the launch pad.",
@@ -159,7 +180,8 @@
   "Jamal! It’s Dr Quench. You’re just in time.",
   "bm_george",
   0.98,
-  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,",
+  "said right"
  ],
  "lab3": [
   "Who’s Dr Quench?",
@@ -201,7 +223,8 @@
   "Remember your interns, Jamal? They didn’t want to come either. They’re much better now.",
   "bm_george",
   0.98,
-  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,",
+  "said right"
  ],
  "lab10": [
   "Those things are your interns?! Get in there and stop him before he does it to anyone else! And find that magnet!",
@@ -303,7 +326,8 @@
   "You know who I picked, don’t you, Jamal? I sent you an email.",
   "bm_george",
   0.98,
-  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,",
+  "said right"
  ],
  "guest3": [
   "I didn’t read it.",
@@ -372,7 +396,7 @@
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
  "swamp1": [
-  "You’re missing the dancing, sat in there! I’ll send some of them in to you.",
+  "You’re missing the dancing! Don’t sit there on your own. I’ll send some of them in to you.",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
@@ -405,7 +429,8 @@
   "I sent you their names, Jamal. You must have seen that one!",
   "bm_george",
   0.98,
-  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,",
+  "said right"
  ],
  "dark4": [
   "I blocked you.",
@@ -477,7 +502,8 @@
   "You’d better stay, Jamal. We’ll get to know each other properly.",
   "bm_george",
   0.98,
-  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,",
+  "said right"
  ],
  "pit1": [
   "What is this place?! Are those people?!",
@@ -495,7 +521,8 @@
   "No magnet in here. Jamal, where did you keep it?",
   "af_heart",
   1.12,
-  ""
+  "",
+  "said right"
  ],
  "mag2": [
   "In the high current lab, right at the back.",
@@ -594,7 +621,7 @@
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
  "chem8": [
-  "It’s going to blow! Throw it over to the other side, quick!",
+  "It goes off if you hang on to it! Get it over to the other side, quick!",
   "af_heart",
   1.12,
   ""
@@ -657,7 +684,8 @@
   "Are those RATS?!",
   "af_heart",
   1.12,
-  ""
+  "",
+  "said right"
  ],
  "rat2": [
   "They were my first customers. They’re very close now.",
@@ -707,20 +735,8 @@
   1.12,
   ""
  ],
- "mag7": [
-  "It’s not in here either. How much further?",
-  "af_heart",
-  1.12,
-  ""
- ],
- "mag8": [
-  "That’s the high current lab, through there.",
-  "am_michael",
-  1.0,
-  ""
- ],
  "mag9": [
-  "Finally! Grab the magnet, and get it on that rocket!",
+  "It’s not in here either! When we find it, it’s going straight on that rocket!",
   "af_heart",
   1.12,
   ""
@@ -731,53 +747,67 @@
   1.0,
   ""
  ],
+ "mag7": [
+  "How much further?",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "mag8": [
+  "That’s the high current lab, through there.",
+  "am_michael",
+  1.0,
+  ""
+ ],
  "wed1": [
   "You all made it! I’m so pleased. Not everybody does. Now, this is the best bit!",
   "bm_george",
   0.98,
-  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+  "asetrate=24000*0.93,aresample=24000,"
  ],
  "wed2": [
   "Remember this, Jamal? All those years you spent on it, you and the whole team.",
   "bm_george",
   0.98,
-  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+  "asetrate=24000*0.93,aresample=24000,",
+  "said right"
  ],
  "wed3": [
   "Hey, that’s my magnet!",
   "am_michael",
   1.0,
-  ""
+  "asetrate=24000*0.93,aresample=24000,"
  ],
  "wed4": [
   "It’s her magnet now! Everybody up, please. Here she comes.",
   "bm_george",
   0.98,
-  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+  "asetrate=24000*0.93,aresample=24000,"
  ],
  "wed5": [
   "Isn’t she lovely? I did the face first.",
   "bm_george",
   0.98,
-  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+  "asetrate=24000*0.93,aresample=24000,"
  ],
  "wed6": [
   "Slowly, darling! You’re meant to walk!",
   "bm_george",
   0.98,
-  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+  "asetrate=24000*0.93,aresample=24000,"
  ],
  "wed7": [
   "Not me, sweetheart! I’m the groom!",
   "bm_george",
   0.98,
-  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+  "asetrate=24000*0.93,aresample=24000,"
  ],
  "late1": [
   "Did she just EAT him?!",
   "af_heart",
   1.12,
-  ""
+  "",
+  "said right"
  ],
  "late2": [
   "Yes.",
@@ -789,7 +819,8 @@
   "What’s she doing NOW?!",
   "af_heart",
   1.12,
-  ""
+  "",
+  "said right"
  ],
  "ring2": [
   "She’s still hungry. If nobody goes in, that magnet fires.",
@@ -819,7 +850,8 @@
   "You’ve all been in, and she’s STILL hungry?! Grab hold! One of you’s going back!",
   "af_heart",
   1.12,
-  ""
+  "",
+  "said right"
  ],
  "ray1": [
   "Nobody let go! It’s going to fire!",
@@ -843,13 +875,13 @@
   "It’s the first dance! They’ve hardly moved all day.",
   "bm_george",
   0.98,
-  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+  "asetrate=24000*0.93,aresample=24000,"
  ],
  "plan1": [
   "Is that the pews? That seating plan took me weeks!",
   "bm_george",
   0.98,
-  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+  "asetrate=24000*0.93,aresample=24000,"
  ],
  "plan2": [
   "Never mind the seating plan! Look up!",
@@ -867,19 +899,21 @@
   "There’s people still SAT on those! Jump!",
   "af_heart",
   1.12,
-  ""
+  "",
+  "said right"
  ],
  "sweep2": [
   "Oh, don’t mind them. They’ve got nowhere else to be.",
   "bm_george",
   0.98,
-  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+  "asetrate=24000*0.93,aresample=24000,"
  ],
  "sweep3": [
   "They’re coming BACK?!",
   "af_heart",
   1.12,
-  ""
+  "",
+  "said right"
  ],
  "pipes1": [
   "She’s pulling the organ off the wall! Jump the pipes!",
@@ -891,13 +925,14 @@
   "I did wonder why it had gone quiet.",
   "bm_george",
   0.98,
-  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+  "asetrate=24000*0.93,aresample=24000,"
  ],
  "wall1": [
   "Nobody can jump THAT! There’s a gap in it, so get to the gap!",
   "af_heart",
   1.12,
-  ""
+  "",
+  "said right"
  ],
  "wall2": [
   "Has it gone?",
@@ -915,13 +950,14 @@
   "Is that a FRIDGE?!",
   "af_heart",
   1.12,
-  ""
+  "",
+  "said right"
  ],
  "fling2": [
   "It was on our wedding list! I got everything on it myself, in the end.",
   "bm_george",
   0.98,
-  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+  "asetrate=24000*0.93,aresample=24000,"
  ],
  "fling3": [
   "Well, she’s about to throw it! When those lines go white, get out of the way!",
@@ -939,37 +975,37 @@
   "Take a number, please! She’ll get to you as soon as she can.",
   "bm_george",
   0.98,
-  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+  "asetrate=24000*0.93,aresample=24000,"
  ],
  "belly2": [
   "Oh good, another one! Do sit down. Those chairs were a pew this morning.",
   "bm_george",
   0.98,
-  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+  "asetrate=24000*0.93,aresample=24000,"
  ],
  "belly3": [
   "There’s a bit of a wait, I’m afraid. They were all here before you.",
   "bm_george",
   0.98,
-  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+  "asetrate=24000*0.93,aresample=24000,"
  ],
  "belly4": [
   "Is it about the food? Everybody’s in about the food.",
   "bm_george",
   0.98,
-  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+  "asetrate=24000*0.93,aresample=24000,"
  ],
  "belly5": [
-  "You’ve just missed somebody! He was here a minute ago, and then he wasn’t.",
+  "You’ve just missed somebody! They were here a minute ago, and then they weren’t.",
   "bm_george",
   0.98,
-  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+  "asetrate=24000*0.93,aresample=24000,"
  ],
  "belly6": [
   "Have you been here before? No, nobody ever comes back.",
   "bm_george",
   0.98,
-  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+  "asetrate=24000*0.93,aresample=24000,"
  ],
  "shout1": [
   "Some of them in there are dressed up! What have they got on?! Shout it out!",
@@ -1011,10 +1047,10 @@
   "Oh, you can go now! It’s just past the desk. I’m afraid it’s one way only.",
   "bm_george",
   0.98,
-  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+  "asetrate=24000*0.93,aresample=24000,"
  ],
  "out2": [
-  "Don’t think about where it goes, honey! Just go!",
+  "Don’t think about where it goes! Just go!",
   "af_heart",
   1.12,
   ""
@@ -1071,19 +1107,19 @@
   "Did somebody turn the lights down? It’s very romantic.",
   "bm_george",
   0.98,
-  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+  "asetrate=24000*0.93,aresample=24000,"
  ],
  "cut2": [
   "Could you keep it down out there? We’ve got people waiting.",
   "bm_george",
   0.98,
-  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+  "asetrate=24000*0.93,aresample=24000,"
  ],
  "cut3": [
-  "I don’t think she’s enjoying herself. Is it the food?",
+  "She’s gone ever so quiet. Is it time for my speech?",
   "bm_george",
   0.98,
-  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+  "asetrate=24000*0.93,aresample=24000,"
  ],
  "chest1": [
   "Her chest’s come open! That’s the magnet’s power supply in there! Everybody grab hold, and pull!",
@@ -1107,7 +1143,8 @@
   "Is THAT where he gets his name?!",
   "af_heart",
   1.12,
-  ""
+  "",
+  "said right"
  ],
  "loot1": [
   "Get the magnet, honey! It’s come off her finger!",
@@ -1137,7 +1174,8 @@
   "Have a lovely wedding, Jamal. Will you send me a picture?",
   "bm_george",
   0.98,
-  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,",
+  "said right"
  ],
  "fly3": [
   "There it is! That’s our cake! Go and get it!",
@@ -1181,6 +1219,12 @@
   1.12,
   ""
  ],
+ "wipe4": [
+  "Back to the checkpoint. Careful this time.",
+  "af_heart",
+  1.12,
+  ""
+ ],
  "tab1": [
   "Is it because there’s nowhere to sit? I’ll pull some more tables out!",
   "bm_george",
@@ -1200,7 +1244,7 @@
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
  "tab4": [
-  "Then we need somebody behind every one! Spread out, and pass it along!",
+  "Then we need somebody behind every table! Spread out, and pass it along!",
   "af_heart",
   1.12,
   ""
