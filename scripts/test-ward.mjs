@@ -459,6 +459,34 @@ if (!only || only === 'rules') {
       q.met[1].k = MEETINGS.length;
       assert(ticks(w, 1, () => q.open[0]) && q.act === 'hunt' && !q.open[1], 'and opens once they’re there');
     }
+    // out of time, from when the doors open: more and more of them for both sides, wherever they are, and one side dead is everybody
+    for (const where of ['maze', 'outside', 'through']) {
+      const w = party(4, { startCp: WARD_CP + 4 });
+      ticks(w, 0.3);
+      const q = w.dir.q;
+      assert(worldEntities(w)['d:0'].q.ck === undefined, 'not while he’s talking');
+      q.calm = false;
+      const ps = [...w.players.values()];
+      ticks(w, 1);
+      assert.equal(worldEntities(w)['d:0'].q.ck, 239, 'four minutes, and everybody can see it');
+      q.met[0].k = MEETINGS.length; // (one side's through)
+      if (where === 'through') q.met[1].k = MEETINGS.length;
+      const [u, z] = cellAt(START);
+      const sit = () => ps.forEach((p, n) => (tank(p), p.side === 0 || where === 'through' ? stay(p, inFrom(p.side, 4 + n), MAZE_AT.z0 + DZ - 3) : stay(p, inFrom(1, u) + n * 0.3, where === 'maze' ? z + DZ : MEET.z0 + OFFICE_Z + 1.5)));
+      const about = [0, 1].map(() => 0);
+      const most = () => [0, 1].forEach((s) => (about[s] = Math.max(about[s], of(w, INTERN, s) + of(w, PSYCHO, s))));
+      q.clock = 239;
+      ticks(w, 12, () => (sit(), most(), false));
+      const first = [...about];
+      ticks(w, 45, () => (sit(), most(), false));
+      assert(q.act === (where === 'through' ? 'hunt' : 'walk') && worldEntities(w)['d:0'].q.ck === 0);
+      assert([0, 1].every((s) => (where === 'through' || about[s] > first[s]) && about[s] >= 20), `${where}: more and more, on both sides: ${first} then ${about}`);
+      if (where === 'through') assert.equal(q.wave.n, 2, 'straight to the last wave');
+      ps.filter((p) => p.side === 1).forEach((p) => ((p.c.hp = 0), (p.c.down = 0.1)));
+      assert(ticks(w, 6, () => (ps.filter((p) => p.side === 0).forEach(tank), w.dir.q !== q)), 'and that’s it for both');
+      ticks(w, 0.5);
+      assert(!(w.dir.q.clock > 1), 'a new clock');
+    }
     // the one in costume gets lost? It comes to you
     {
       const w = party(2, { startCp: WARD_CP + 4 });

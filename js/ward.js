@@ -31,6 +31,7 @@
 // The state, w.dir.q (in pairs: team 0's, team 1's):
 //   act     which of those, and t: how long for
 //   n       which room (HALLS): 0 the office, 1 the stores
+//   clock   in the second room: how long since its doors opened (late)
 //   sd      in the second room: the number its mazes are made of
 //   met     in there, a side: { k: which of the four they're on, on: it's started, t: s since the costumed one died, quiet: s since anything happened }
 //   sets    the costumes on each side; common: the one, or ones, on both (costumes add up: they're bits)
@@ -42,10 +43,10 @@
 //   calm    Dr Quench is still talking, and the inner doors are shut
 
 import {
-  OFFICE_Z, PRACTICE, REHEARSAL, REHEARSAL_CP, AID, BREATH, CLING, COSTUMES, DOORS, DROP_AT, DUCT_Y, FRONT, GLASS, EARLY, HALLS, LOCK, MACHINES, MEET, MEETINGS, PIT, QUARANTINE as Q, SHUTTERS, STRAYS, SWAMP, COSTUMED, LOST, TURN, UP, WARD, WARD_CP, AMBUSH, byGlass, hallOf, inFrom, inWard, cellAt, cellOf, MAZE_AT,
+  OFFICE_Z, PRACTICE, REHEARSAL, REHEARSAL_CP, AID, BREATH, CLING, COSTUMES, DOORS, DROP_AT, DUCT_Y, FRONT, GLASS, EARLY, HALLS, LATE, LOCK, MACHINES, MEET, MEETINGS, PIT, QUARANTINE as Q, SHUTTERS, STRAYS, SWAMP, COSTUMED, LOST, TURN, UP, WARD, WARD_CP, WAVES_2, AMBUSH, byGlass, hallOf, inFrom, inWard, cellAt, cellOf, MAZE_AT,
   sideOf, turnAt, wardSpot,
 } from './level2.js';
-import { EXIT, MAZE, SEG, layMaze, walk } from './labmaze.js';
+import { EXIT, MAZE, SEG, START, layMaze, walk } from './labmaze.js';
 import { pourOne } from './drunk.js';
 import { DRESSED, DRUNK, INTERN, PSYCHO, damageHotdog, inCone, intern, spawnHotdog } from './horde.js';
 
@@ -192,7 +193,8 @@ export function alone(w, p) {
 }
 
 // Once the third wave's on you, a whole side down is the end of it, for both
-export const lost = (w) => w.dir.stage === 'ward' && ['hunt', 'out'].includes(w.dir.q?.act) && w.dir.q.wave.n === 2 && w.dir.q.wave.rest <= 0
+// (and in the stores, once you're out of time, wherever you are)
+export const lost = (w) => w.dir.stage === 'ward' && ((['hunt', 'out'].includes(w.dir.q?.act) && w.dir.q.wave.n === 2 && w.dir.q.wave.rest <= 0) || (w.dir.q?.act === 'walk' && late(w.dir.q) > 0))
   && [0, 1].some((s) => [...w.players.values()].some((p) => p.side === s) && [...w.players.values()].every((p) => p.side !== s || !up(p)));
 
 // In the airlock at the end, with its doors open or shut: nothing gets at you in there (till they've been waiting too long: swamp)
@@ -285,6 +287,7 @@ export function stepWard(w, d, dt, { tell, call, talking }) {
   // (nobody's left outside once it's shut: somebody who's only just joined, or started here)
   if (q.act === 'tell' || (q.act === 'pit' && q.t < Q.drop)) for (const p of w.players.values()) if (p.m.z > WARD.z0 - 0.4 + dz) Object.assign(p.m, { x: byGlass(p.side, 1 + w.rand() * 2.5), y: UP, z: DROP_AT.z + dz + w.rand() - 0.5 });
   q.t += dt;
+  if (q.n === 1 && ['walk', 'hunt'].includes(q.act)) q.clock = (q.clock ?? 0) + dt;
   // (what can wait till she's finished: a while, and if it's still so)
   q.soon = q.soon.filter((l) => w.time - l.at < 9 && l.still());
   if (q.soon.length && !talking(w)) call(w, q.soon[0].id, q.soon.shift().side);
@@ -345,7 +348,7 @@ const why = (w, d, tell) => {
 const cellIn = (p, dz) => cellOf(p.side ? WARD.x[1][1] - p.m.x : p.m.x - WARD.x[0][0], p.m.z - dz);
 
 // All of them at once: down through the ceiling right by you, and the rest from round the corners, both ways
-function ambush(w, s, near, lot) {
+function ambush(w, s, near, lot, quiet = false) {
   const { dz } = HALLS[1];
   const far = walk(SEG.sides[s].on, near);
   const cells = (from, to) => [...far.keys()].filter((k) => far[k] >= from && far[k] <= to);
@@ -359,8 +362,21 @@ function ambush(w, s, near, lot) {
     if (i >= 0) ids.push(w.horde.id[i]);
   });
   const [u, z] = cellAt(near);
-  w.events.push({ k: 'swarm', x: inFrom(s, u), y: UP, z: z + dz, side: s, n: lot.length });
+  if (!quiet) w.events.push({ k: 'swarm', x: inFrom(s, u), y: UP, z: z + dz, side: s, n: lot.length });
   return ids;
+}
+
+// s over the time you get in the stores (less than nothing: s left)
+const late = (q) => (q.n === 1 ? (q.clock ?? 0) - LATE.limit(q.few ?? 1) : -1);
+// Out of time, and not everybody's through: more and more of them, on both sides
+function flood(w, q, s, n, near, after, dt) {
+  const t = late(q);
+  const o = (q.met[s].flood ??= { next: 0 });
+  if ((o.next -= dt) > 0 || after >= LATE.most(n, t)) return;
+  o.next = Math.max(LATE.fastest, LATE.every - t * 0.015);
+  const kind = t > 20 && w.rand() < 0.3 ? PSYCHO : INTERN;
+  if (through(q, s)) send(w, q, s, kind);
+  else ambush(w, s, near < 0 ? START : near, [kind], true); // (still outside the maze? In after you)
 }
 
 // Through before the other side: a few of them, again and again, till they're there too. (A pack, and then a breath)
@@ -379,11 +395,14 @@ function stepWalk(all) {
   const h = w.horde;
   const after = about(w, q);
   const { dz } = HALLS[q.n];
+  const over = late(q) > 0;
+  if (over && !q.rung) (q.rung = true), later(w, q, 'wave3', undefined, () => q.act !== 'out');
   for (const s of here) {
     const o = q.met[s];
     const m = MEETINGS[o.k];
     if (!m) {
-      early(w, q, s, team[s].length, after[s], dt);
+      if (over) flood(w, q, s, team[s].length, -1, after[s], dt);
+      else early(w, q, s, team[s].length, after[s], dt);
       buttons(all, s);
       continue;
     }
@@ -395,6 +414,7 @@ function stepWalk(all) {
       if (k >= 0 && (near < 0 || far[k] < far[near])) near = k;
     }
     const n = team[s].length;
+    if (over) flood(w, q, s, n, near, after[s], dt);
     if (!o.on) {
       if (near < 0) continue;
       if (far[near] > m.at * length) {
@@ -520,13 +540,18 @@ function howWas(w, q) {
 export function waveNow(w) {
   const q = w.dir.q;
   const k = heat(w);
-  const v = q?.act === 'walk' ? AMBUSH : hallOf(w.dir.q).waves[q?.act === 'out' ? 0 : q?.wave.n ?? 0];
+  const v = q?.act === 'walk' ? (late(q) > 0 ? WAVES_2[2] : AMBUSH) : hallOf(w.dir.q).waves[q?.act === 'out' ? 0 : q?.wave.n ?? 0];
   return { slots: Math.max(1, Math.round(v.slots * k)), every: (v.every / Math.sqrt(k)) * (q?.few === 1 ? Q.alone : 1) };
 }
 
 // Wave after wave of them. The next is on its way once both sides have killed the last, or it's taken too long
 function waves({ w, q, dt, team, here, call }) {
   const o = q.wave;
+  // (out of time: straight to the last)
+  if (late(q) > 0 && o.n < 2) {
+    Object.assign(o, { n: 2, rest: 3, left: null });
+    if (!q.rung) (q.rung = true), later(w, q, 'wave3', undefined, () => q.act === 'hunt');
+  }
   const v = hallOf(w.dir.q).waves[o.n];
   const crowd = HALLS[q.n].crowd * heat(w);
   const after = about(w, q);
@@ -781,11 +806,11 @@ function edge(w, dz) {
 }
 
 // For everyone's screens. r: which room; sd: its mazes' number; t: the act (0 to 5), s: s into it; z: whether they've noticed; cs: who's in what, [id, costume,
-// ...]; pk: what each side's hit; op: whose doors are open; w: which wave (-1: between two); m: how many of the four each side's met; n: how many are in the airlock; o: it was them, and that's it
+// ...]; ck: s left, in the second room; pk: what each side's hit; op: whose doors are open; w: which wave (-1: between two); m: how many of the four each side's met; n: how many are in the airlock; o: it was them, and that's it
 export const ACTS = ['sit', 'hunt', 'out', 'pit', 'tell', 'walk'];
 export function packWard(q) {
   return {
-    r: q.n, ...(q.n ? { sd: q.sd } : {}), t: ACTS.indexOf(q.act), s: Math.round(q.t * 10) / 10, z: q.asleep.map(Number), cs: q.dress.flat().flatMap((o) => (o.id ? [o.id, o.fit] : [])),
+    r: q.n, ...(q.n ? { sd: q.sd } : {}), ...(q.n === 1 && !q.calm && ['walk', 'hunt'].includes(q.act) ? { ck: Math.max(0, Math.ceil(-late(q))) } : {}), t: ACTS.indexOf(q.act), s: Math.round(q.t * 10) / 10, z: q.asleep.map(Number), cs: q.dress.flat().flatMap((o) => (o.id ? [o.id, o.fit] : [])),
     pk: q.picks, op: q.open.map(Number), w: q.wave.rest > 0 ? -1 : q.wave.n, m: q.met.map((o) => o.k), n: q.in, o: q.over ? 1 : 0,
   };
 }

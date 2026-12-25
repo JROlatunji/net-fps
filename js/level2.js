@@ -149,6 +149,10 @@ export const STRAYS = { after: 22, plain: (n) => 4 + 3 * n };
 // In the room at the end before the other side (the Groom, Dec 25: “possible for me to just stand by the switches forever with nothing to do”): a few at a
 // time, till they're there too. first, rest: s till the first lot, and after you've killed one; plain: how many, for n of you. Claude's, NOT approved
 export const EARLY = { first: 5, rest: 5, plain: (n) => 3 + 2 * n };
+// The clock (the Groom, Dec 25: “a clock that starts from when you enter the level”): from the doors opening till both sides have picked. Out of time, and
+// they come for both sides, wherever you are, more and more of them, and a whole side down is the end of it for both. limit: s you get, with n of you on
+// the smaller side; most: how many at a time, for n of you, t s over; every, fastest: s between them, to start with and in the end. Claude's, NOT approved
+export const LATE = { limit: (n) => (n < 2 ? 300 : 240), most: (n, t) => Math.min(14 + 8 * n, 5 + 3 * n + t * 0.4), every: 1.2, fastest: 0.25 };
 export const AMBUSH = { slots: 2, every: 1.4 }; // (in a corridor there's nowhere to go)
 const END = MAZE_AT.z0;
 
