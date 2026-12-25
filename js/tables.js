@@ -9,8 +9,8 @@ import { CHEM, UP } from './level2.js';
 
 // The rows with a gap to shut, nearest the taps first: the gate, how far down the room, and the gaps [x from, to]. h: how high a leaf is; lip:
 // how much further it sticks out than the table, either side (less, and nav.js finds no way over two of them: its grid just misses the top); after,
-// takes: s after a bar melts that they start, and s they take
-export const LEAF = { h: 1, lip: 0.12, after: 1.2, takes: 0.9 };
+// late: s after a bar melts that they start, and at the latest, if he's something to say first; takes: s they take
+export const LEAF = { h: 1, lip: 0.12, after: 1.2, late: 10, takes: 0.9 };
 export const ROWS = [
   { gate: 'leafA', z: CHEM.benches[0][2], gaps: [[CHEM.x0, CHEM.benches[0][0]], [CHEM.benches[0][1], CHEM.x1]] },
   { gate: 'leafB', z: CHEM.benches[1][2], gaps: [[CHEM.benches[1][1], CHEM.benches[2][0]]] },
@@ -21,7 +21,7 @@ export const ROWS = [
 // Which are shut for the run after `poured` bars, with n of you (ROWS): none for the first two; then two, and then nearly all of them, so with four of
 // you everybody has to have it. (Not the same ones again: he moves them about. And on the last the bar's own ends are, so whoever starts throws it
 // straight over the bar, and can jump it and look after the next one. Further to go first, and they'd be on their own with it.) Fewer, for fewer of you
-const shut = (poured, n) => (poured < 2 || n < 2 ? [] : poured < 3 ? (n < 3 ? [1] : [1, 3]) : n < 3 ? [1] : n < 4 ? [0, 2] : n < 6 ? [0, 2, 3] : [0, 1, 2, 3]);
+const shut = (poured, n) => (poured < 2 || n < 2 ? [] : poured < 3 ? (n < 3 ? [1] : [1, 3]) : n < 3 ? [1] : n < 4 ? [0, 2] : n < 8 ? [0, 2, 3] : [0, 1, 2, 3]);
 export const SHUTS = { only: null, set(rows) { this.only = rows; } }; // (for scripts/test-together.mjs, to try others)
 export const shutFor = (poured, n) => (SHUTS.only ?? shut(poured, n)).map((k) => ROWS[k]);
 export const shutNow = (w) => (w.dir.c && !w.dir.c.room && !w.dir.c.done ? shutFor(w.dir.c.poured, w.players.size) : []);
@@ -35,20 +35,29 @@ export function longest(players) {
   return 2 * Math.min(...clean) + (clean[0] === clean[1] ? 0 : 1);
 }
 
-// Every tick: the gates, as they should be. (A leaf's not in your way till it's out)
+// Every tick: the gates, as they should be. (He pulls them out as he says so, if he's going to; and one's not in your way till it's out)
+const CUE = { tab1: 2.4, tab3: 0.2 }; // s into what he's saying that they start
+function cue(w, c) {
+  const d = w.dir;
+  const id = c.poured < 3 ? 'tab1' : 'tab3';
+  if (d.talking?.id === id && w.time < d.talkTill) return w.time - d.talkFrom > CUE[id];
+  return !d.lines.some((l) => l.id === id) && c.t > LEAF.after;
+}
 export function setTables(w) {
   const { c } = w.dir;
   const rows = shutNow(w);
-  const yet = c.act !== 'mix' || c.t > LEAF.after + LEAF.takes;
-  for (const r of ROWS) if (!rows.includes(r) || yet) w.gates[r.gate] = rows.includes(r) ? 1 : 0;
-  if (rows.length && c.act === 'mix' && c.t >= LEAF.after && c.out !== c.poured) {
-    c.out = c.poured;
-    w.events.push({ k: 'tables', x: CHEM.door, y: UP + 1, z: rows.at(-1).z, n: rows.length });
+  if (c.slid !== c.poured) {
+    const same = ROWS.every((r) => Boolean(w.gates[r.gate]) === rows.includes(r));
+    if (!same && c.act === 'mix' && c.t < LEAF.late && !cue(w, c)) return;
+    c.slid = c.poured;
+    c.slidAt = same ? -9 : c.t;
+    if (!same && rows.length) w.events.push({ k: 'tables', x: CHEM.door, y: UP + 1, z: rows.at(-1).z, n: rows.length });
   }
+  const out = c.act !== 'mix' || c.t > c.slidAt + LEAF.takes;
+  for (const r of ROWS) if (out || !rows.includes(r)) w.gates[r.gate] = rows.includes(r) ? 1 : 0;
 }
 // For everyone's screens: which are out, or on their way (a bit each)
-export const packTables = (c, n) => (c.done || c.room || (c.act === 'mix' && c.t < LEAF.after) ? (c.act === 'mix' && c.poured > 1 && !c.done && !c.room ? bits(shutFor(c.poured - 1, n)) : 0) : bits(shutFor(c.poured, n)));
-const bits = (rows) => rows.reduce((a, r) => a | (1 << ROWS.indexOf(r)), 0);
+export const packTables = (c, n) => (c.done || c.room || c.slid === undefined ? 0 : shutFor(c.slid, n).reduce((a, r) => a | (1 << ROWS.indexOf(r)), 0));
 
 // (level2.js layLab: as solid as the rest of the table)
 export function layLeaves(box) {

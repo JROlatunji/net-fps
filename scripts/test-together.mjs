@@ -1,6 +1,6 @@
 // Can you get through the wedding's bar (js/chem.js) ONLY if you work together? (The Groom, Dec 26: “make cooperation essential to completing the
 // level”. docs/level-2.md: “Teamwork you can't skip… nobody can do it alone”)
-// node scripts/test-together.mjs [how many] [games] [together | passing | apart | all] [skilled | good | clumsy | all] [just this run: 2 to 4]
+// node scripts/test-together.mjs [rules | check | how many] [games] [together | passing | apart | all] [skilled | good | clumsy | all] [just this run: 2 to 4]
 //   together  whoever isn't carrying it keeps the rats off whoever is, is there to catch it, and gets people up
 //   passing   they're there to catch it, but nobody looks after anybody: they fight what's nearest to them
 //   apart     nor that. They pull their taps, and they'll throw it to whoever's about
@@ -9,17 +9,18 @@
 //   clumsy    scripts/clumsy.mjs: slow to turn, late to notice, and flailing (but they've a big swing and a special, and sometimes use them)
 // Together has to get through, clumsy or not. The others mustn't, however good they are.
 // (to try numbers out: TUNE='{"SWARM":{"taps":8},"HANG":{"dmg":2},"RUN":{"bite":3},"CHEM":{"round":60},"runs":{"pack":[[0,3],[0,5],[1,6]]}}')
-import { addPlayer, applyInput, createWorld, parseInput, tickWorld, worldEntities } from '../js/sim.js';
+import assert from 'node:assert/strict';
+import { addPlayer, applyInput, createWorld, parseInput, stepPlayer, tickWorld, worldEntities } from '../js/sim.js';
 import { Bot } from '../js/bot.js';
-import { CHEM, CHEM_CP, LAB } from '../js/level2.js';
+import { CHEM, CHEM_CP, LAB, UP } from '../js/level2.js';
 import { chemInput, chemJob } from '../js/chem.js';
-import { PACKED } from '../js/horde.js';
-import { nextStep } from '../js/nav.js';
+import { HOLDING, PACKED, RAT, spawnHotdog } from '../js/horde.js';
+import { nextStep, pathDist } from '../js/nav.js';
 import { foes as bother } from '../js/crew.js';
 import { charge } from '../js/party.js';
 import { SWARM } from '../js/swarm.js';
-import { HANG, RUN } from '../js/ratrun.js';
-import { SHUTS } from '../js/tables.js';
+import { HANG, ON, RUN } from '../js/ratrun.js';
+import { SHUTS, hands, longest, shutFor, shutNow } from '../js/tables.js';
 import { Clumsy } from './clumsy.mjs';
 
 const T = 1 / 30;
@@ -137,7 +138,160 @@ export function play(n, seed, how, skill, each, only = 0) {
   return { t, done: Boolean(w.dir.c?.done || w.dir.stage === 'bride' || (only && w.dir.c?.poured >= only)), at: (w.dir.c?.poured ?? 0) + 1, runs };
 }
 
-if (process.argv[1].endsWith('test-together.mjs') || process.argv[1].endsWith('tt.mjs')) {
+// The rules of it: the tables, and rats that hang on
+async function rules() {
+  const w = createWorld({ map: LAB, seed: 4, startCp: CHEM_CP });
+  const T2 = 1 / 60;
+  for (let k = 0; k < 4; k++) addPlayer(w, 'p' + k, undefined, ['groom', 'bestman', 'maid', 'dj'][k]);
+  const ps = [...w.players.values()];
+  const h = w.horde;
+  const tick = (s, each) => {
+    for (let t = 0; t < s; t += T) {
+      tickWorld(w, T);
+      if (each?.()) return true;
+    }
+    return false;
+  };
+  tick(0.2);
+  const c = w.dir.c;
+  const none = () => (h.on.fill(0), (h.alive = 0), (c.next = 99), (c.pack = null), (h.grabs = undefined));
+  // --- the tables: as many shut as there are enough of you for; you can get over them, and there and back, but not with it in your hands ---
+  for (let n = 2; n <= 16; n++) for (const poured of [0, 1, 2, 3]) {
+    const rows = shutFor(poured, n);
+    assert(rows.length + 1 <= Math.max(1, n), `${n} of you, ${rows.length} tables`);
+    assert(poured < 2 ? !rows.length : rows.length, 'none till there’ve been two bars, and then some');
+    const fake = Array.from({ length: n }, (_, k) => ({ side: k % 2 }));
+    assert(longest(fake) >= hands(rows), 'enough of you, a side after a side');
+  }
+  assert.equal(shutFor(3, 4).length + 1, 4, 'four of you: everybody has to have it on the last');
+  for (const poured of [2, 3]) {
+    Object.assign(c, { poured, act: 'ready', t: 0, at: [CHEM.stand.x, UP, CHEM.stand.z] });
+    none();
+    tick(0.1, () => none());
+    const rows = shutNow(w);
+    for (const r of rows) assert.equal(w.gates[r.gate], 1);
+    const there = pathDist('there' + poured, CHEM.stand.x, UP, CHEM.stand.z - 1, CHEM.door, UP, CHEM.z0 + 1.2, w.time);
+    const back = pathDist('back' + poured, CHEM.door, UP, CHEM.z0 + 1.2, CHEM.stand.x, UP, CHEM.stand.z - 1, w.time);
+    assert(there < 90 && back < 90, 'there’s a way over them all, both ways (nav.js)');
+    for (const r of rows) for (const [x0, x1] of r.gaps) for (const cr of [0, 1]) {
+      let s = { x: (x0 + x1) / 2, y: UP, z: r.z + 2.4, vx: 0, vy: 0, vz: 0, g: 1, yaw: 0, pitch: 0, k: 1, h: 0, cr, dr: 1 };
+      for (let t = 0; t < 1.3; t += T2) s = stepPlayer(s, { f: 1, s: 0, yaw: 0, pitch: 0, jump: true, dt: T2 });
+      assert.equal(s.z < r.z - 1, !cr, cr ? 'not with it in your hands' : 'over it goes');
+    }
+  }
+  // (they don't shut on you the moment a bar melts)
+  Object.assign(c, { poured: 2, act: 'mix', t: 0, mix: 0, by: null });
+  for (const r of shutFor(3, 4)) w.gates[r.gate] = 0;
+  tick(0.5, () => none());
+  assert(!shutNow(w).some((r) => w.gates[r.gate]), 'not yet');
+  tick(2.5, () => none());
+  assert(shutNow(w).every((r) => w.gates[r.gate]) && w.log.some((e) => e.k === 'tables'), 'and now');
+
+  // --- a rat that lands on you hangs on ---
+  const put = (p, x, z, yaw = 0) => Object.assign(p.m, { x, y: UP, z, yaw, vx: 0, vy: 0, vz: 0 });
+  const on = (p) => [...h.cling].filter((v, i) => i < h.used && h.on[i] && v >= ON && [...w.players.keys()].sort()[(v - ON) >> 2] === p.id).length;
+  const [a, b] = ps;
+  const others = () => ps.slice(2).forEach((p, k) => put(p, 24 + k, -190));
+  const hold = (p) => Object.assign(c, { act: 'held', by: p.id, fuse: 9, t: 1, poured: 3 });
+  const pile = (p, n) => {
+    none();
+    for (let k = 0; k < n; k++) {
+      const i = spawnHotdog(h, RAT, { kind: 'walk', x: p.m.x, y: UP, z: p.m.z, spread: 0 }, true, w.rand);
+      h.cling[i] = ON + (k % 4) + 4 * [...w.players.keys()].sort().indexOf(p.id);
+      h.state[i] = HOLDING;
+      h.t[i] = 0.9;
+    }
+  };
+  others();
+  put(a, 13.5, -198.8);
+  put(b, 4, -224);
+  none();
+  hold(a);
+  for (let k = 0; k < 12; k++) spawnHotdog(h, RAT, { kind: 'walk', x: 10 + (k % 6) * 1.4, y: UP, z: -196.5 - 5 * (k % 2), spread: 0 }, true, w.rand);
+  assert(tick(6, () => (put(a, 13.5, -198.8), (a.c.hp = 150), (c.fuse = 9), on(a) >= 2)), 'they get hold of whoever’s got it');
+  // each one slows you down
+  const far = (n) => {
+    pile(a, n);
+    put(a, 5, -198.8, -Math.PI / 2);
+    tick(0.07);
+    a.c.hp = 150;
+    const x = a.m.x;
+    for (let k = 0; k < 20; k++) applyInput(w, a.id, parseInput({ f: 1, yaw: -Math.PI / 2, dt: T2 }));
+    return a.m.x - x;
+  };
+  hold(a);
+  const [free, two] = [far(0), far(2)];
+  assert(two < free * 0.85 && two > free * 0.5, `slower with two on you (${two.toFixed(2)} m, and ${free.toFixed(2)})`);
+  // four, and you're under them: no going anywhere, and no throwing it
+  hold(a);
+  assert(far(4) < 0.05 && a.under, 'under them');
+  put(b, 8, -198.8);
+  c.free = true;
+  tick(0.4, () => ((a.c.atk = true), (c.fuse = 9), (a.c.hp = 150), false));
+  assert.equal(c.act, 'held', 'nor throwing it');
+  a.c.atk = false;
+  // and you can't do a thing about it yourself. But somebody else can, in one big swing
+  const swing = (p, at) => {
+    p.m.yaw = Math.atan2(p.m.x - at.m.x, p.m.z - at.m.z);
+    for (let t = 0; t < 1.1; t += T2) {
+      applyInput(w, p.id, parseInput({ yaw: p.m.yaw, atk: t < 0.7, dt: T2 }));
+      if (Math.floor(t * 30) !== Math.floor((t - T2) * 30)) tickWorld(w, T);
+      (c.fuse = 9), (c.next = 99), (a.c.hp = 150);
+    }
+  };
+  pile(a, 4);
+  put(a, 5, -198.8);
+  tick(0.07);
+  swing(a, b);
+  assert(a.under && on(a) >= 4, 'not you, with your hands full');
+  put(b, a.m.x + 1.6, a.m.z);
+  swing(b, a);
+  assert(!a.under && on(a) <= 1, 'but they can');
+  // with your hands free, you can hit them off yourself
+  Object.assign(c, { act: 'ready', by: null, t: 0, at: [CHEM.stand.x, UP, CHEM.stand.z] });
+  a.c.vial = 0;
+  put(b, 4, -224);
+  pile(a, 3);
+  tick(0.07);
+  assert(on(a) === 3 && !a.under);
+  swing(a, b);
+  assert(on(a) === 0, 'with your hands free, off they come');
+  // it's thrown: they're off after whoever's got it now
+  pile(a, 3);
+  put(b, 12, -198.8);
+  hold(b);
+  assert(tick(2.5, () => ((c.fuse = 9), on(a) === 0)), 'it was only ever the drink they were after');
+
+  // --- a bar melts: that's all the rats done, and everybody up again ---
+  none();
+  for (let k = 0; k < 20; k++) spawnHotdog(h, RAT, { kind: 'walk', x: 5 + k, y: UP, z: -215, spread: 0 }, true, w.rand);
+  ps[3].c.down = 2;
+  ps[3].c.hp = 0;
+  ps[2].c.hp = 40;
+  Object.assign(c, { poured: 1, act: 'held', by: b.id, t: 1, fuse: 5, free: true });
+  put(b, CHEM.door, CHEM.z0 + 1.4);
+  b.c.useHeld = true;
+  tick(0.1);
+  b.c.useHeld = false;
+  assert(c.poured === 2 && !rats().length && !ps[3].c.down && ps[3].c.hp > 0 && ps[2].c.hp > 100, 'a fresh start');
+  function rats() {
+    return [...h.kind].filter((k, i) => i < h.used && h.on[i] && k === RAT);
+  }
+  console.log('ok  rules');
+}
+
+if (process.argv[2] === 'rules') await rules();
+else if (process.argv[2] === 'check') {
+  // (what test-*.mjs runs: the short of it)
+  await rules();
+  for (const [n, how, skill, least, most] of [[4, 'together', 'good', 3, 4], [4, 'apart', 'skilled', 0, 1], [8, 'together', 'good', 3, 4], [8, 'apart', 'skilled', 0, 1]]) {
+    const all = [1, 2, 3, 4].map((s) => play(n, s, how, skill));
+    const through = all.filter((o) => o.done).length;
+    console.log(`  ${n} ${skill}, ${how}: ${through} of 4 got through${through ? ` in ${Math.round(all.filter((o) => o.done).reduce((a, o) => a + o.t, 0) / through)} s` : ''}`);
+    assert(through >= least && through <= most, how === 'together' ? 'working together, you get through' : 'and on your own, you don’t');
+  }
+  console.log('ok');
+} else if (process.argv[1].endsWith('test-together.mjs') || process.argv[1].endsWith('tt.mjs')) {
   const n = Number(process.argv[2]) || 4;
   const games = Number(process.argv[3]) || 6;
   const hows = ['together', 'passing', 'apart'].filter((h) => !process.argv[4] || process.argv[4] === 'all' || process.argv[4] === h);

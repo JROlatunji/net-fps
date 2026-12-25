@@ -81,8 +81,10 @@ export function stepSwarm(w, c, dt) {
   // (at the taps: none for a bit after the first one, a small one now and then later on; and don't dawdle)
   const mixing = c.act === 'mix';
   const waiting = c.act === 'ready' ? SWARM.wait : 1;
-  const whole = Math.round(now.pack(n) * (mixing ? Math.max(n < 4 ? 0 : now.still, c.t > CHEM.dawdle ? 0.4 : 0) : waiting));
-  const most = Math.min(c.act === 'ready' ? Math.round(SWARM.waits(n, c.t)) : CHEM.horde, Math.round(now.most(n) * (c.act === 'ready' ? 1 : waiting)));
+  // (it's gone off on this one already? A few less, each time: it's meant to be hard, not a wall)
+  const ease = Math.max(0.5, 1 - 0.1 * (c.lost ?? 0));
+  const whole = Math.round(ease * now.pack(n) * (mixing ? Math.max(n < 4 ? 0 : now.still, c.t > CHEM.dawdle ? 0.4 : 0) : waiting));
+  const most = Math.min(c.act === 'ready' ? Math.round(ease * SWARM.waits(n, c.t)) : CHEM.horde, Math.round(ease * now.most(n) * (c.act === 'ready' ? 1 : waiting)));
   const size = Math.min(whole, most - h.alive);
   if (size <= 0 || size < whole / 3 || (mixing && h.alive > whole)) return; // (never a couple by themselves)
   const up = [...w.players.values()].filter((p) => !p.c.down);

@@ -302,7 +302,7 @@ const STILL = {
   fling2: throwing, fling3: throwing, fling4: throwing,
   made1b: () => true, out2: (w) => Boolean(w.dir.c?.exit), plan2: (w) => w.dir.c?.pews?.t < 6, // (they come after a long one: 4 s, and nobody ever heard them)
   massDown: (w) => ![...w.players.values()].some((p) => p.sauce && !p.c.down),
-  tab1: tabled, tab2: tabled, tab3: tabled, tab4: tabled, hang2: () => true, // (level 2's bar: after what he says about the last bar)
+  tab1: tabled, tab2: tabled, tab3: tabled, tab4: tabled, hang2: (w, l) => w.time - l.at < 6, // (level 2's bar: after what he says about the last bar)
 };
 // a line once a game: story, and anything a retry doesn't need again
 const tell = (world, id) => {

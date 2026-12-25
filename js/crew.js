@@ -6,7 +6,7 @@ import { clearLine, rayWall } from './geo.js';
 import { nextStep, pathDist } from './nav.js';
 import { BREAKER, DRUNK, PACKED, CLUNG } from './horde.js';
 import { ON } from './ratrun.js';
-import { hands, legOf, shutNow } from './tables.js';
+import { ROWS, hands, legOf, shutNow } from './tables.js';
 
 const up = (p) => !p.c.down;
 const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -51,12 +51,12 @@ export function starter(w, c, rows) {
 
 // Where to catch it, over a row: right behind it, down the side of the room it's coming
 const LANES = [5, 2 * GLASS - 5];
-function laneFor(from, rows, leg) {
+function laneFor(from, rows, leg, still = null) {
   // (it has to come round the end of anything that's open, before it gets to that row)
   const row = rows[leg - 1];
   const round = [CHEM.benches[0][2], CHEM.benches[3][2]].some((z) => z > row.z + 0.1 && z < from.m.z && !rows.some((r) => r.z === z));
   const s = Math.abs(from.m.x - GLASS) > 2.5 ? (from.m.x < GLASS ? 0 : 1) : from.side;
-  return round ? LANES[s] : Math.min(CHEM.x1 - 2.5, Math.max(CHEM.x0 + 2.5, from.m.x));
+  return Math.min(CHEM.x1 - 2.5, Math.max(CHEM.x0 + 2.5, still ?? (round ? LANES[s] : from.m.x)));
 }
 // Who's over each table, for `from` to get it to: [{ p, leg, at }]
 export function relay(w, c, rows, from) {
@@ -64,10 +64,15 @@ export function relay(w, c, rows, from) {
   const all = [...w.players.values()].filter((p) => up(p) && !p.mut && p !== from);
   const taken = new Set();
   const out = [];
+  // (while it's on the stand, whoever's going to pick it up is all over the place, keeping the rats off: line up with somebody real who's stood where
+  // they're going to be, or with the stand)
+  const first = legOf(from.m.z, rows) + 1;
+  const there = c.act === 'ready' ? all.find((p) => !p.bot && legOf(p.m.z, rows) > 0 && at_(w, c, p, legOf(p.m.z, rows))) : null;
+  const still = c.act !== 'ready' ? null : there ? there.m.x : rows[0].z === ROWS[0].z ? CHEM.stand.x : null;
   let side = from.side;
-  for (let leg = legOf(from.m.z, rows) + 1; leg <= rows.length; leg++) {
+  for (let leg = first; leg <= rows.length; leg++) {
     side = 1 - side;
-    const at = [laneFor(from, rows, leg), UP, rows[leg - 1].z - 1.75];
+    const at = [laneFor(from, rows, leg, still), UP, rows[leg - 1].z - 1.75];
     const can = all.filter((p) => p.side === side && !taken.has(p.id));
     // (somebody real who's gone and stood there; whoever was going there already; or whichever bot's nearest)
     const p = can.find((o) => !o.bot && at_(w, c, o, leg)) ?? can.find((o) => o.id === was[leg] && o.bot) ?? can.filter((o) => o.bot).map((o) => [walk(w, o, at), o]).sort((a, b) => a[0] - b[0])[0]?.[1];

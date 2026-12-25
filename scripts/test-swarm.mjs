@@ -8,7 +8,7 @@ import { BotTeam } from '../js/bot.js';
 import { CHEM, CHEM_CP, LAB, UP } from '../js/level2.js';
 import { BREAKER, LEAPING, RAT, spawnHotdog } from '../js/horde.js';
 import { SWARM } from '../js/swarm.js';
-import { RUN } from '../js/ratrun.js';
+import { ON, RUN } from '../js/ratrun.js';
 
 if (process.argv[2] === 'rules') {
   // four of them, one with it in their hands, a long way from the rest
@@ -46,8 +46,9 @@ if (process.argv[2] === 'rules') {
   // (they've thrown it: every one of them's off after whoever has it now, though there's nobody nearer than the first)
   spots[0] = [2, -190.8];
   held = 3;
-  go(5);
-  assert(mean(ps[3]) < 3, 'and then whoever’s got it next');
+  go(8); // (some of them were hanging on: they've to let go first, and it's right across the room)
+  const by = rats().filter((i) => Math.hypot(h.x[i] - ps[3].m.x, h.z[i] - ps[3].m.z) < 4).length;
+  assert(by >= rats().length * 0.7, 'and then whoever’s got it next'); // (but for any that had somebody right in front of them)
   // somebody in the way
   spots[1] = [19, -190.8];
   h.on.fill(0), (h.alive = 0);
@@ -84,7 +85,7 @@ if (process.argv[2] === 'rules') {
     for (let k = 0; k < 5; k++) spawnHotdog(h, RAT, { kind: 'cling', on, x, y: UP, z: -220 - k, from: CHEM.top - UP, spread: 0 }, true, w.rand);
     go(0.8);
     assert(rats().every((i) => h.cling[i] === on), 'still up there');
-    assert(go(5, () => rats().every((i) => !h.cling[i])), 'and off it');
+    assert(go(5, () => rats().every((i) => !h.cling[i] || h.cling[i] >= ON)), 'and off it'); // (onto them, some of them)
     go(1);
     assert(rats().every((i) => h.y[i] < UP + 1.5 && Math.hypot(h.x[i] - ps[0].m.x, h.z[i] - ps[0].m.z) < 6), 'at them');
     assert(w.log.some((e) => e.k === 'hurt' && e.p === 'p0'), 'and it hurts');

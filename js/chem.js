@@ -50,6 +50,7 @@ export function enterChem(w, d) {
   for (const p of w.players.values()) (p.mut = p.under = false), (p.c.vial = p.hung = 0);
   d.c = { act: 'mix', mix: 0, on: [], t: 0, fuse: 0, by: null, to: null, k: 0, long: 1, at: null, poured, made: poured > 0, need: CHEM.need, next: 3, aid: {}, was: {}, holdT: {} };
   if (!poured) regulars(w);
+  d.told.add('pounce1'); // (Grace's tip about Franks: they've heard it, and there's enough to say in here)
 }
 
 // Who's in the bar already, the first time only: along the front of it, and round the other tables. They pass out once you've poured one
@@ -137,7 +138,8 @@ function boom(w, c, again, x, y, z, why, call) {
     if (up(p) && r < CHEM.blast.r && Math.abs(p.m.y - y) < 2.5) w.hurt(p, Math.round((r < 0.05 || c.room ? CHEM.blast.dmg : CHEM.blast.near) * (1 - (0.6 * r) / CHEM.blast.r)), x, z, true);
   }
   const h = w.horde;
-  for (let i = 0; i < h.used; i++) if (h.on[i] && Math.hypot(h.x[i] - x, h.z[i] - z) < CHEM.blast.r) damageHotdog(h, i, 400, x, z, 1, 6, w.events, null, 'boom', w.time);
+  for (let i = 0; i < h.used; i++) if (h.on[i] && Math.hypot(h.x[i] - x, h.z[i] - z) < (c.room ? CHEM.blast.r : CHEM.blast.rats)) damageHotdog(h, i, 400, x, z, 1, 6, w.events, null, 'boom', w.time);
+  if (!c.room) (c.pack = null), (c.next = SWARM.taps);
   again(true);
   call(w, { side: 'boomSide', twice: 'boomTwice', long: 'boomLong', down: 'boomLong', burst: 'boomBurst', under: 'boomUnder' }[why]);
 }
@@ -252,10 +254,12 @@ export function stepChem(w, d, dt, { tell, call, talking }) {
       }
       // (him, and then her)
       call(w, 'pour' + Math.min(3, c.poured));
-      if (c.poured > 1) d.lines.push({ id: ['', '', 'pour2b', 'pour3b'][Math.min(3, c.poured)], at: w.time, stage: d.stage });
+      // (never mind whatever else anybody was going to say about the last one)
+      d.lines = d.lines.filter((l) => !/^(hang|break|rat|mut|boom|far|cured)/.test(l.id));
       // (and he pulls the tables out: tables.js)
       const more = shutFor(c.poured, all.length).length > shutFor(c.poured - 1, all.length).length;
-      for (const id of more ? (c.poured < 3 ? ['tab1', 'tab2'] : ['tab3', 'tab4']) : []) if (!d.told.has(id)) d.told.add(id), d.lines.push({ id, at: w.time, stage: d.stage });
+      const say = more ? (c.poured < 3 ? ['tab1', 'tab2'] : ['tab3', 'tab4']) : [];
+      for (const id of say.length && !d.told.has(say[0]) ? say : c.poured > 1 ? [c.poured < 3 ? 'pour2b' : 'pour3b'] : []) d.told.add(id), d.lines.push({ id, at: w.time, stage: d.stage });
       return next(w, c, (o, id) => d.lines.push({ id, at: w.time, stage: d.stage }));
   } });
 }
@@ -498,8 +502,11 @@ export function chemJob(w, p, how = 'together') {
   }
   if (c.act === 'ready' && rows.length) {
     // (somebody real first, if there's anybody it wouldn't blow up; and not till they're all in place)
-    const set = posts.every((o) => legOf(o.p.m.z, rows) === o.leg && Math.hypot(o.p.m.x - o.at[0], o.p.m.z - o.at[2]) < 4);
-    if (p === from) return p.bot && (how === 'apart' || (posts.length === rows.length && set) || c.t > (all.some((o) => !o.bot) ? 40 : 25)) ? { at: [stand.x, UP, stand.z - 1.1], job: 'take' } : { at: [stand.x, UP, stand.z - 1.6], job: 'fight', guard: p.id };
+    const set = posts.every((o) => legOf(o.p.m.z, rows) === o.leg && (!o.p.bot || Math.hypot(o.p.m.x - o.at[0], o.p.m.z - o.at[2]) < 4));
+    // (and never without anybody real, if there's one who still could: they were winning it for him. He'd have to be a long time about it)
+    const yours = clean.some((o) => !o.bot);
+    const with1 = !yours || posts.some((o) => !o.p.bot);
+    if (p === from) return p.bot && (how === 'apart' || (posts.length === rows.length && set && with1) || c.t > (yours ? CHEM.shyer : 25)) ? { at: [stand.x, UP, stand.z - 1.1], job: 'take' } : { at: [stand.x, UP, stand.z - 1.6], job: 'fight', guard: p.id };
   } else if (c.act === 'ready') {
     // (somebody real first, if there's anybody it wouldn't blow up)
     const real = clean.some((o) => !o.bot);
@@ -572,7 +579,10 @@ export function chemInput(w, p, job, input) {
     out.use = Boolean(roomOf(c).at?.(p.m));
     if (out.use) (out.f = 0), (out.s = 0);
     const to = job.mark ?? job.to?.m;
-    if (to && c.t > CHEM.settle) {
+    // (somebody stood in between? It'd go to them: a step to the side, and look again)
+    const hit = to && job.to && !job.mark && aimed(w, { id: p.id, m: { ...p.m, yaw: Math.atan2(p.m.x - to.x, p.m.z - to.z) } }, undefined, roomOf(c).any ? CHEM.throw : CHEM.toss);
+    if (hit && hit.id !== job.to.id && c.fuse > 0.9) (out.yaw = Math.atan2(p.m.x - to.x, p.m.z - to.z)), (out.f = 0), (out.s = p.id.length % 2 ? 1 : -1);
+    else if (to && c.t > CHEM.settle + (roomOf(c).any ? 0 : 0.45)) { // (it takes them a moment, as it would you)
       out.yaw = Math.atan2(p.m.x - to.x, p.m.z - to.z);
       out.f = out.s = 0;
       out.atk = w.time % 0.3 < 0.12; // (a tap)

@@ -237,8 +237,8 @@ export const CHEM = {
   carry: 5.1, throw: 14, toss: 10, speed: 15, aim: 0.8, // m/s with it in your hands; m it'll go (toss: in here, so nobody gets it over two tables at once), and how fast; rad off you can be looking
   // a switch each, in a ring round the stand (his: “generate a concoction by all holding down a switch”): m out, how near you stand; s of
   // all of you holding to make one; and how long bots leave it for somebody real to pick up
-  ring: 3.6, by: 1.15, fill: 3, dawdle: 25, shy: 9,
-  blast: { r: 4.5, dmg: 95, near: 40 }, // (near: to anybody but whoever's got it, or standing by them would be the worst thing you could do)
+  ring: 3.6, by: 1.15, fill: 3, dawdle: 25, shy: 9, shyer: 45,
+  blast: { r: 4.5, rats: 13, dmg: 95, near: 40 }, // (rats: m, for them: they were all over it, and you've to get back to the taps. near: to anybody but whoever's got it, or standing by them would be the worst thing you could do)
   breaker: { r: 3.4, dmg: 50, first: 2.5, early: 7, every: (k) => (k < 3 ? 10 : 7), most: (n, k) => (k < 2 ? 0 : k < 3 ? (n < 4 ? 1 : 2) : n < 3 ? 2 : n < 7 ? 3 : 4) }, // the Breakthrough
   // Four runs of it (the Groom, Dec 25): the first's a practice, with nobody after you; then some; then more; and the last's the worst.
   // By how many you've poured: slots: how many rats go for one of you at once; every: s between one's swings. (How many come, and where: swarm.js)
