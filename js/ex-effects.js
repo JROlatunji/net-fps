@@ -414,7 +414,7 @@ const ON_FACE = [[9, 3, 9, 8], [41, 13, 8, 9], [6, 39, 8, 4]];
 const ON_TORSO = [[33, 20, 17, 15], [7, 44, 11, 11], [54, 50, 12, 11], [28, 68, 8, 5]];
 // the back of the torso, where it isn't the front's drawing mirrored (on the sheet)
 const BACK = [96, 113, 7, 5];
-const ON_BACK = { manager: BACK, crasher: BACK, bestman: BACK, caterer: BACK, dj: BACK, photo: [118, 90, 7, 7], groom: [16, 97, 9, 12], ring: [3, 62, 5, 10], bartender: [3, 62, 5, 10] };
+const ON_BACK = { mother: [116, 102, 6, 5], manager: BACK, crasher: BACK, bestman: BACK, caterer: BACK, dj: BACK, photo: [118, 90, 7, 7], groom: [16, 97, 9, 12], ring: [3, 62, 5, 10], bartender: [3, 62, 5, 10] };
 const skins = new Map(); // a texture → it, sauced
 
 export function saucedSkin(map, id) {

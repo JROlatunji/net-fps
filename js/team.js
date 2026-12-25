@@ -12,6 +12,7 @@ export const roles = {
   bestman: 'Damage',
   caterer: 'Damage',
   dj: 'Control',
+  mother: 'Brawler',
 };
 // The detours that stop the cake: [call-out, where, seconds of holding Use]
 export const jobs = [

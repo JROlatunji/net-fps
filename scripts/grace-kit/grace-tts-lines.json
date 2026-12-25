@@ -1041,6 +1041,16 @@
       "voice": "stress",
       "when": "Co-op: a teammate goes down, the first time (once a game, only to that player)",
       "text": "Someone’s down! Stand over them and hold the button to get them up."
+    },
+    {
+      "n": 153,
+      "id": "start2_mother",
+      "file": "start2_mother.mp3",
+      "new": true,
+      "mood": "Calm, loving",
+      "voice": "normal",
+      "when": "In the apartment, to whoever plays the Mother of the Groom: their special",
+      "text": "Every hit wears your patience thinner. With five or more, let it all out, and nothing can hurt you till you’ve calmed down."
     }
   ]
 }

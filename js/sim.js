@@ -21,6 +21,7 @@ import { boxes, eachBox, groundBase, setGates } from './geo.js';
 import { syncGates } from './nav.js';
 import { BOTS, KINDS, BOMBER, MASS, MAX_HORDE, clearHorde, createHorde, damageHotdog, FRANK, packHorde, stepHorde } from './horde.js';
 import { FRANKEN_MOVES, burst } from './specials.js';
+import { stepRage } from './rage.js';
 import { stepFields, createCombat, hurtPlayer, packCombat, stepCombat } from './combat.js';
 import { TEST } from './loadout.js';
 import { createDirector, cutscene, onEvent, packDirector, party, restartDirector, stageBounds, stepDirector, summon } from './director.js';
@@ -684,6 +685,7 @@ function stepPlayers(world, dt) {
     }
     if (c.cloak > 0) c.cloak = c.down ? 0 : Math.max(0, c.cloak - dt);
     if (c.shield > 0) c.shield = Math.max(0, c.shield - dt);
+    stepRage(world, p, dt);
     if (c.kd > 0) c.kd = Math.max(0, c.kd - dt);
     if (c.slow > 0) c.slow = Math.max(0, c.slow - dt);
     if (c.down) {

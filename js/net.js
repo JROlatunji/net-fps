@@ -38,7 +38,7 @@ const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 
 // --- The lobby store: roster, names, colours, kills -------------------------
 // The wedding party character each player picked (cast.js PLAYER_IDS)
-export const CHARACTER_IDS = ['groom', 'manager', 'crasher', 'photo', 'caterer', 'bestman', 'dj', 'maid', 'flower', 'ring', 'bartender', 'ex', ...(PLAYTEST ? ['playtest'] : [])];
+export const CHARACTER_IDS = ['groom', 'manager', 'crasher', 'photo', 'caterer', 'bestman', 'dj', 'maid', 'flower', 'ring', 'bartender', 'ex', 'mother', ...(PLAYTEST ? ['playtest'] : [])];
 const cleanChar = (v) => (CHARACTER_IDS.includes(v) ? v : 'groom');
 const parsePlayer = (v) => ({ name: cleanName(v?.name), color: Number(v?.color) >>> 0, kills: Math.max(0, num(v?.kills)), char: cleanChar(v?.char) });
 
