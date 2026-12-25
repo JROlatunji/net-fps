@@ -237,9 +237,11 @@ export const CHEM = {
   carry: 5.1, brisk: 5.7, throw: 14, toss: 10, speed: 15, aim: 0.8, // m/s with it in your hands (brisk: in here, with no rats on you: ratrun.js); m it'll go (toss: in here, so nobody gets it over two tables at once), and how fast; rad off you can be looking
   // a switch each, in a ring round the stand (his: “generate a concoction by all holding down a switch”): m out, how near you stand; s of
   // all of you holding to make one; and how long bots leave it for somebody real to pick up
-  ring: 3.6, by: 1.15, fill: 3, dawdle: 25, shy: 9, shyer: 120,
+  ring: 3.6, by: 1.15, fill: 3, dawdle: 25, shy: 9, shyer: 120, fresh: 20,
   blast: { r: 4.5, rats: 13, dmg: 95, near: 40 }, // (rats: m, for them: they were all over it, and you've to get back to the taps. near: to anybody but whoever's got it, or standing by them would be the worst thing you could do)
-  breaker: { r: 3.4, dmg: 50, first: 2.5, early: 7, every: (k) => (k < 3 ? 10 : 7), most: (n, k) => (k < 2 ? 0 : k < 3 ? (n < 4 ? 1 : 2) : n < 3 ? 1 : n < 7 ? 3 : 4) }, // the Breakthrough
+  // (and he's full of rats; and what comes out with them hangs about: the Groom, Dec 26. rats: how many, for n of you; gas: m across/2, s, and a second)
+  burst: { rats: (n) => Math.min(12, 3 + n), out: 2.6, gas: { r: 3.2, t: 8, dps: 10, wait: 0.7 } },
+  breaker: { r: 3.4, dmg: 50, first: 2.5, early: 7, every: (k) => (k < 3 ? 10 : 7), most: (n, k) => (k < 2 ? 0 : k < 3 ? (n < 4 ? 1 : 2) : n < 3 ? 1 : n < 7 ? 2 : 3) }, // the Breakthrough
   // Four runs of it (the Groom, Dec 25): the first's a practice, with nobody after you; then some; then more; and the last's the worst.
   // By how many you've poured: slots: how many rats go for one of you at once; every: s between one's swings. (How many come, and where: swarm.js)
   drunks: (n) => Math.min(16, 9 + n), // (and who's in there already, that first time: drunk.js. They're no trouble)
@@ -441,7 +443,8 @@ export function layLab({ box, ground, pit, steps }) {
   // the chemistry lab
   const K = CHEM;
   across(MEET.z0 - 0.3 + DZ, MEET.z0 + DZ, ['chemIn', 'chemIn']);
-  for (const [a, b, z] of K.benches) solid(a, b, UP, UP + K.bench.h, z - K.bench.deep / 2, z + K.bench.deep / 2);
+  // (all but the bar come and go: tables.js TABLES)
+  for (const [n, [a, b, z]] of K.benches.entries()) box('lab', a, b, UP, UP + K.bench.h, z - K.bench.deep / 2, z + K.bench.deep / 2, n ? { gate: ['', 'tableB', 'tableB', 'tableC', 'tableD', 'tableD'][n] } : {});
   solid(K.stand.x - 1.15, K.stand.x + 1.15, UP, UP + 0.95, K.stand.z - 0.45, K.stand.z + 0.45);
   wall(K.x0, K.door - 1.6, K.z0 - 0.4, K.z0);
   wall(K.door + 1.6, K.x1, K.z0 - 0.4, K.z0);

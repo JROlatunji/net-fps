@@ -396,7 +396,8 @@ export function applyInput(world, id, input) {
   p.skSeen = input.sk; // (the old intro's skip: nothing to skip now)
   p.m.k = ((profiles[p.c.role]?.[1] ?? PLAYER.walk) / PLAYER.walk) * (p.c.slow > 0 ? 0.5 : 1) * (p.c.rage > 0 ? FURY.speed : 1);
   p.m.cr = p.c.vial > 0 ? (world.dir.stage === 'bride' ? 2 : 1) : 0;
-  p.m.dr = world.dir.stage === 'chem' ? p.drag ?? 1 : 1; // (rats on you, and round you: ratrun.js weigh)
+  p.m.dr = world.dir.stage === 'chem' ? (p.drag ?? 1) * (p.m.cr === 1 && !world.dir.c?.poured ? CHEM.carry / CHEM.brisk : 1) : 1; // (no tables in the way in the practice: any quicker, and you'd not need anybody)
+  // (rats on you, and round you: ratrun.js weigh)
   // (pushing the cart: the cart moves you, director.js)
   // (nor for a moment as it blows up on you: director.js stand)
   p.m.h = p.c.down || p.c.held || p.c.kd > 0 || p.c.pushing || p.blown > 0 || p.grip || p.air || cutscene(world) ? 1 : 0;
@@ -594,6 +595,9 @@ function stepHazards(world, dt) {
         if (p.c.down) continue;
         if (Math.hypot(p.m.x - z.x, p.m.z - z.z) <= z.r && Math.abs(p.m.y - z.y) < 2) p.c.dot += z.dps * dt;
       }
+    } else if (z.k === 'gas') {
+      // (out of the Breakthrough, in level 2's bar: chem.js spill. A moment to get out of it first)
+      if (z.t < z.life - z.wait) for (const p of world.players.values()) if (!p.c.down && Math.hypot(p.m.x - z.x, p.m.z - z.z) <= z.r && Math.abs(p.m.y - z.y) < 2) p.c.dot += z.dps * dt;
     } else if (z.k === 'acid') {
       // Shub-Dogoth's flood: burns and slows while you stand in it
       for (const p of world.players.values()) {
@@ -803,7 +807,7 @@ function flushEvents(world) {
 
 // Hazards as numbers: [code, x, y, z (cm), r (cm), t, life (ms)] each. (Code 2
 // was Sizzle's fire, gone on Dec 19, as were the Sniper's lasers.)
-const HZ = { cloud: 1, chili: 3, torch: 4, shock: 5, acid: 6, mustard: 7 };
+const HZ = { cloud: 1, chili: 3, torch: 4, shock: 5, acid: 6, mustard: 7, gas: 8 };
 export const HAZARD_CODES = HZ;
 function packHazards(world) {
   const a = [];

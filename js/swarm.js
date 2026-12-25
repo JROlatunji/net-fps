@@ -21,8 +21,8 @@ import { RAT, spawnHotdog } from './horde.js';
 export const SWARM = {
   runs: [null,
     { pack: (n) => 3 * n, gap: 2.5, most: (n) => 2 + 6 * n, still: 0 },
-    { pack: (n) => 6 * n, gap: 1.5, most: (n) => 4 + 11 * n, still: 0.15 },
-    { pack: (n) => Math.min(3 + 9 * n, 15 + 6 * n), gap: 0.7, most: (n) => Math.min(8 + 17 * n, 36 + 10 * n), still: 0.2 }],
+    { pack: (n) => Math.round(5.2 * n), gap: 1.6, most: (n) => 4 + 10 * n, still: 0.15 },
+    { pack: (n) => Math.min(3 + 9 * n, 15 + 6 * n), gap: 0.85, most: (n) => Math.min(8 + 14 * n, 30 + 9 * n), still: 0.2 }],
   thin: (n) => (n < 3 ? 4 : n < 4 ? 2 : 1), // times as long a gap, for only a few of you: there's nobody to keep them off whoever's got it
   hp: 70, every: 0.07, wide: 1.7, // s between two of a pack; m across they come down
   near: 6, far: 14, // m from whoever's got it that a pack comes down

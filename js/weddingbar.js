@@ -86,8 +86,13 @@ export function trimmings(bits, lit) {
 }
 
 // b: shaded like everything else; lit: glows by itself; flat: lies on the floor; top: the ceiling
-export function layTheBar({ b: bits, lit, flat, root }) {
-  const { b, bow, flowers, candle, flute, bunting, balloon } = trimmings(bits, lit);
+// part(n): what table n's to be made of (CHEM.benches): they come and go (tables.js)
+export function layTheBar({ b: bits, lit: lights, flat, root, part }) {
+  let lit = lights;
+  const all = trimmings(bits, lit);
+  const { flute, bunting, balloon } = all;
+  let { b, bow, flowers, candle } = all;
+  const room = bits;
   seed = 9;
   const top = WARD.top;
   const K = CHEM;
@@ -174,7 +179,10 @@ export function layTheBar({ b: bits, lit, flat, root }) {
     root.add(neon);
     b.box(GLASS - 2.16, GLASS + 2.16, UP + 2.15, UP + 3.29, z + 0.3, z + 0.4, '#2a1a22');
   }
-  for (const [x0, x1, z] of K.benches.slice(1)) {
+  for (const [n, [x0, x1, z]] of K.benches.entries()) {
+    if (!n) continue;
+    ({ b: bits, lit } = part(n));
+    ({ b, bow, flowers, candle } = trimmings(bits, lit));
     const d = K.bench.deep / 2;
     const y = UP + 1.03; // (well clear of the bench's own top: a hair above it, the two flickered through each other)
     for (let x = x0 - 0.06; x < x1; x += 2.5) b.box(x, Math.min(x + 2.5, x1 + 0.06), y - 0.09, y, z - d - 0.05, z + d + 0.05, CLOTH[0]);
@@ -203,6 +211,9 @@ export function layTheBar({ b: bits, lit, flat, root }) {
     for (let x = x0 + 1.4; x < x1; x += 3.1) flowers(x, UP + K.bench.h, z, 1.7);
     for (let x = x0 + 0.2, n = 0; x < x1 - 0.1; x += 0.42, n++) lit.add(new THREE.OctahedronGeometry(0.026, 0).translate(x, UP + K.bench.h - 0.06 - 0.03 * Math.sin(n * 1.3), z + 0.24), n % 3 ? '#ffe2a0' : sideOf(x) ? '#a8d0ff' : '#ff9ab8');
   }
+  // (and back to the room)
+  [bits, lit] = [room, lights];
+  ({ b, bow, flowers, candle } = all);
 
   // --- the ceiling: a marquee. It all comes down to the still, and past that it goes across in long loops ---
   const S0 = K.stand;

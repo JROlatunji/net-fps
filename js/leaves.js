@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { CHEM, GLASS, UP } from './level2.js';
 import { Bits } from './office.js';
-import { LEAF, LEAVES, ROWS } from './tables.js';
+import { LEAF, LEAVES, ROWS, TABLES } from './tables.js';
 import { Movers } from './movers.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -14,7 +14,9 @@ const DEEP = CHEM.bench.deep / 2 - 0.1; // (it has to go away inside the table i
 const TOP = 0.88;
 
 export class Leaves {
-  constructor(room, paint, game) {
+  // tables: the whole ones, three.js groups, by their number in CHEM.benches
+  constructor(room, paint, game, tables) {
+    this.tables = tables;
     this.movers = new Movers(room, game);
     this.was = null;
     this.list = [];
@@ -66,7 +68,8 @@ export class Leaves {
     if (out !== this.was) {
       const goes = (row) => ((out ^ this.was) & (1 << row)) !== 0;
       if (this.was === null || !out) this.movers.off();
-      else this.movers.come(LEAVES.flatMap((leaf, n) => (goes(leaf[0]) ? [{ leaf, o: this.list[n], out: Boolean(out & (1 << leaf[0])) }] : [])));
+      else this.movers.come([...TABLES.flatMap((t, k) => (goes(4 + k) && out & (16 << k) ? t.of.map((n) => ({ table: this.tables[n], n, wait: t.wait })) : [])), ...LEAVES.flatMap((leaf, n) => (goes(leaf[0]) ? [{ leaf, o: this.list[n], out: Boolean(out & (1 << leaf[0])) }] : []))]);
+      TABLES.forEach((t, k) => t.of.forEach((n) => ((this.tables[n].visible = Boolean(out & (16 << k))), (this.tables[n].position.y = 0))));
       for (const o of this.list) if (this.was === null || !out || !goes(o.row)) o.k = out & (1 << o.row) ? 1 : 0;
       this.was = out;
     }

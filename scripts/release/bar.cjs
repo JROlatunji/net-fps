@@ -84,7 +84,7 @@ const { chromium } = require('playwright');
   await tv.evaluate(() => (pile(G, 0), Object.assign(W.dir.c, { poured: 2, act: 'ready', t: 5, at: [13.5, 5, -189.5], by: null }), put(G, 13.5, -199.6), B.forEach((p, k) => put(p, 22 + k, -190))));
   await guest.waitForTimeout(800);
   await guest.evaluate(() => (__game.yaw = 0));
-  assert((await sees()).tables > 0, 'the guest has the tables out');
+  assert(((await sees()).tables & 15) > 0, 'the guest has the tables out');
   await walk(1800, true);
   assert((await sees()).z < -203.5, 'over it, with your hands free');
   await tv.evaluate(() => (put(G, 13.5, -199.6), hold(G)));

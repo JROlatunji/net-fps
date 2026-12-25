@@ -35,7 +35,7 @@ import { champagne, charge, freeGuest, guestName, guestRole } from './party.js';
 const TURN = 8; // rad/s it can turn
 const LEAVE_CART = new Set(['maid', 'flower']); // bot teammates who leave the cart to you (BotTeam.step)
 const MAX_PITCH = Math.PI / 2 - 0.01;
-const HZ_R = { 1: true, 2: true, 4: true, 6: true }; // hazards to step out of (clouds, fire, the torch's circle, acid)
+const HZ_R = { 1: true, 2: true, 4: true, 6: true, 8: true }; // hazards to step out of (clouds, fire, the torch's circle, acid)
 
 export class Bot {
   constructor(opts = {}) {
