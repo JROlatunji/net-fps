@@ -53,7 +53,7 @@ const lift = (all, mode, hard, to) => {
   assert(run(20, () => w.log.some((e) => e.k === 'maglock')));
   assert(!w.dir.lines.some((l) => /^fling/.test(l.id)) && w.dir.told.has('fling3'), 'all said, before it comes');
   assert(run(5, () => !c.mag.list.length));
-  assert(run(20, () => c.mag.list.length), 'and again');
+  assert(run(60, () => c.mag.list.length), 'and again');
 }
 for (const mode of ['throw', 'drop', 'back']) {
   const poured = mode === 'throw' || mode === 'drop' ? 0 : 2;

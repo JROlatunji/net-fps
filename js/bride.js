@@ -47,8 +47,8 @@ export const WATCHING = new Set(['show', 'fall', 'launch']); // scenes: everybod
 export const GUESTS = [INTERN, PSYCHO, RAT, BREAKER, PEER, ROBOT];
 const count = (bits) => GUESTS.filter((_, n) => bits & (1 << n)).length;
 export const menu = (bits) => GUESTS.map((_, n) => n).filter((n) => bits & (1 << n));
-// How far on it is, 0 to 3: the first cable's gentle and the last one isn't, however many there are
-export const hardOf = (c) => Math.min(3, Math.round((3 * c.poured) / Math.max(1, c.need - 1)));
+// How far on it is, 0 to 3: a stage for each cable. The first's a practice, and then it's worse every time (the Groom, Dec 25)
+export const hardOf = (c) => Math.min(3, c.poured);
 // What there is to hold on to: the pews, wherever they are by now, and the posts up the walls. [x0, x1, z0, z1]
 const POSTS = K.posts.flatMap((z) => [[WARD.x[0][0], WARD.x[0][0] + 0.55, z - 0.35, z + 0.35], [WARD.x[1][1] - 0.55, WARD.x[1][1], z - 0.35, z + 0.35]]);
 export const holdBy = (m) => m.y < UP + 1.5 && (pewBy(m, K.vortex.grip) || POSTS.some(([a, b, c, e]) => Math.hypot(m.x - Math.max(a, Math.min(b, m.x)), m.z - Math.max(c, Math.min(e, m.z))) < K.vortex.grip));
@@ -109,13 +109,13 @@ export function enterBride(w, d) {
   d.told.add('mut1'); // (that was the bar)
   const first = !d.told.has('wedding');
   // (all died? Whatever's off her stays off, and so do the marks, but for whoever was still at it)
-  if (d.cut === undefined) for (const p of all) p.eaten = false;
+  if (d.cut === undefined) for (const p of all) p.eaten = p.been = false;
   const again = w.players.get(d.turn);
   if (again) again.eaten = false;
   d.turn = null;
   const poured = d.cut ?? 0;
   d.c = {
-    room: ROOM, act: first ? 'show' : 'hurt', t: 0, mix: 0, on: [], fuse: 0, by: null, to: null, k: 0, long: 1, at: null, got: 0, poured, need: poured + Math.max(1, all.filter((p) => !p.eaten).length), was: {}, holdT: {},
+    room: ROOM, act: first ? 'show' : 'hurt', t: 0, mix: 0, on: [], fuse: 0, by: null, to: null, k: 0, long: 1, at: null, got: 0, poured, need: K.cables, was: {}, holdT: {},
     aid: {}, next: 3, recipe: 0, lit: 0, hitAt: {}, swung: {}, sure: 0, gut: null, charge: 0, blow: 0, air: {}, why: null, hands: 0, takes: K.charged, pull: 0,
     b: { x: K.home.x, z: K.home.z, yaw: 0, act: 'idle', t: 0, cd: 3 },
   };
@@ -140,6 +140,7 @@ function openWide(w, d, c, all) {
   d.turn = null;
   const first = !d.told.has('ring3');
   const V = K.vortex;
+  c.round = goes(d, all);
   if (!c.pews.lay) reseat(w, c, 0); // (they've been through the wedding, and it's a mess. Up they go)
   Object.assign(c, { by: null, to: null, mark: null, at: null, holdT: {}, gut: null, why: null, lit: 0, hands: 0, said: false, air: {}, made: false, exit: 0, leave: undefined, lump: null, blow: first ? V.first[0] : V.blow[hardOf(c)], charge: first ? V.first[1] : V.charge[hardOf(c)] });
   for (const p of all) p.loose = 0;
@@ -158,6 +159,12 @@ function letDown(c, all) {
   c.air = {};
 }
 const fresh = (all) => all.filter((p) => !p.eaten);
+// Everybody's been in, and there's still a cable? Round again, then: anybody but whoever was in there last. Says if it has
+function goes(d, all) {
+  if (fresh(all).length) return false;
+  for (const p of all) p.eaten = all.length > 1 && p.id === d.last;
+  return true;
+}
 // Out of her: up, if they're dead; and if they aren't, the other way
 function out(w, c, p, dead) {
   p.inside = false;
@@ -188,10 +195,9 @@ export function stepBride(w, d, dt, on) {
   stepPews(w, c, dt);
   stepField(w, c, dt);
   wallNews(w, c, tell);
+  if (c.pews.sweep?.back) tell(w, 'sweep3');
   presses(w, c);
   for (const p of all) p.m.px = p.m.pz = 0;
-  // a cable for everybody who's not had their go: somebody leaves, and theirs goes with them; somebody turns up, and there's another
-  if (!['open', 'fall', 'loot', 'go', 'launch'].includes(c.act)) c.need = Math.max(1, c.poured + fresh(all).length + (d.turn ? 1 : 0));
   Object.assign(w.gates, { chemOut: 0, chemIn: 0, lockB: 1, between: 0, hallIn: 1, pews: c.act === 'show' && c.t < SHOW.run ? 1 : 0, apse: ['loot', 'go', 'launch'].includes(c.act) ? 0 : 1 });
   const at = (list, fn) => list.forEach(([t, id]) => was < t && c.t >= t && fn(id));
   const noise = (what, x = b.x, z = b.z) => w.events.push({ k: 'wedding', what, x, y: UP + 3, z });
@@ -308,15 +314,15 @@ function opened(w, d, c, all, call) {
 // --- The vortex ------------------------------------------------------------------------------
 function stepVortex(w, d, c, dt, all, { call, tell }) {
   const { b } = c;
+  if (goes(d, all)) c.round = true; // (the only one who could have has left the game)
   const left = fresh(all);
-  if (!left.length) return letDown(c, all), c.poured >= c.need ? opened(w, d, c, all, call) : undefined;
   if (b.act !== 'feed') Object.assign(b, { act: 'feed', t: 0 });
   b.t += dt;
   turnTo(b, 0, dt);
   const blown = c.t >= c.blow;
   if (blown && c.t - dt < c.blow) w.events.push({ k: 'wedding', what: 'blow', x: b.x, y: UP + 6, z: b.z });
   if (!d.told.has('ring3')) for (const id of ['late1', 'late2', 'ring1', 'ring2', 'ring3']) tell(w, id);
-  else if (c.t > 0.5 && !c.said && c.poured + (c.rings ?? 0) > 0) (c.said = true), call(w, left.length === 1 && all.length > 1 ? 'ring5' : 'ring4');
+  else if (c.t > 0.5 && !c.said && c.poured + (c.rings ?? 0) > 0) (c.said = true), call(w, c.round ? 'ring6' : left.length === 1 && all.length > 1 ? 'ring5' : 'ring4');
   // her own guests go first
   const h = w.horde;
   const [mx, , mz] = K.vortex.hand;
@@ -372,7 +378,9 @@ function stepVortex(w, d, c, dt, all, { call, tell }) {
 function swallow(w, d, c, p, all) {
   letDown(c, all);
   p.eaten = p.inside = true;
-  d.turn = c.gut = p.id;
+  c.back = p.been;
+  p.been = true;
+  d.last = d.turn = c.gut = p.id;
   c.said = false;
   c.rings = (c.rings ?? 0) + 1;
   choose(w, c);
@@ -442,7 +450,7 @@ function stepBelly(w, d, c, dt, all, on) {
   if (c.gut && who) {
     if (c.t < GULP) place(who, BELLY.in[0], BELLY.in[1], 0); // (still on the way down)
     const say = (t, id) => c.talked < t && c.t >= t && ((c.talked = t), id());
-    say(GULP - 0.4, () => call(w, 'belly' + (1 + (c.poured % 6))));
+    say(GULP - 0.4, () => call(w, c.back ? 'belly6' : 'belly' + (1 + c.poured)));
     if (!who.bot) say(GULP + 4.6, () => (call(w, 'shout1'), all.length > 1 && call(w, 'shout2')));
     // (a bot can't shout: she listens for it)
     else say(GULP + 4.6, () => call(w, 'sees' + c.recipe));
@@ -636,15 +644,15 @@ function guests(w, c, dt, k) {
   if (v.big && n > 2 && c.act === 'held' && c.big <= 0) {
     let about = 0;
     for (let i = 0; i < h.used; i++) if (h.on[i] && h.kind[i] === BREAKER) about++;
-    const at = about < v.big && dropAt(w);
+    const at = about < (n < 6 ? Math.min(1, v.big) : v.big) && dropAt(w);
     if (at) (c.big = 12), spawnHotdog(h, BREAKER, at, true, w.rand), w.events.push({ k: 'breaker', x: at.x, y: UP, z: at.z });
   }
   if ((c.next -= dt) > 0) return;
   const room = Math.min(70, Math.round(v.most(n) * k)) - outside(h) - c.pews.rise.length;
   if (room <= 0) return;
   // (a pew at a time. Nobody left sat down? Then they come in through the roof)
-  if (getUp(w, c, room)) return void (c.next = Math.max(0.35, K.rise / n));
-  c.next = Math.max(0.2, K.rise / 3 / n);
+  if (getUp(w, c, room)) return void (c.next = Math.max(0.35, K.rise[hardOf(c)] / n));
+  c.next = Math.max(0.2, K.rise[hardOf(c)] / 3 / n);
   const at = dropAt(w);
   let u = w.rand() * 10;
   if (at) spawnHotdog(h, (u -= v.of[0]) < 0 ? INTERN : (u -= v.of[1]) < 0 ? RAT : PSYCHO, at, true, w.rand);

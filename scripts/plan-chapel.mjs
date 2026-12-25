@@ -35,12 +35,12 @@ const you = (x, y) => `<circle cx="${x}" cy="${y}" r="8" fill="#f4efe6"/>`;
 const pew = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="#8a5634" stroke="#c98a5a"/>`;
 const TRICKS = {
   pulse: ['Rings along the floor', 'JUMP', icon(`${[34, 62, 92].map((r) => `<circle cx="88" cy="26" r="${r}" fill="none" stroke="#a87bff" stroke-width="5" stroke-dasharray="9 4"/>`).join('')}${you(88, 134)}`)],
-  sweep: ['The side pews, straight across', 'JUMP', icon(`${[34, 60, 86, 112].map((y) => pew(24, y, 9, 23)).join('')}${arrow(44, 58, 150, 58, '#e8b27a')}${arrow(44, 112, 150, 112, '#e8b27a')}${you(100, 85)}`)],
+  sweep: ['Pews, wherever most of you are', 'JUMP', icon(`${[34, 60, 86, 112].map((y) => pew(24, y, 9, 23)).join('')}${arrow(44, 58, 150, 58, '#e8b27a')}${arrow(44, 112, 150, 112, '#e8b27a')}${you(100, 85)}`)],
   pipes: ['The organ, rolling down the room', 'JUMP', icon(`<rect x="12" y="52" width="152" height="9" rx="4" fill="#c4b47c"/><rect x="12" y="82" width="152" height="9" rx="4" fill="#c4b47c"/>${arrow(40, 98, 40, 128, '#e8b27a')}${arrow(136, 98, 136, 128, '#e8b27a')}${you(88, 128)}`)],
   wall: ['A wall of field lines', 'FIND THE GAP', icon(`${[[8, 48], [84, 132]].map(([a, b]) => Array.from({ length: Math.floor((b - a) / 8) + 1 }, (_, n) => `<line x1="${a + n * 8}" y1="56" x2="${a + n * 8 + 3}" y2="92" stroke="#a87bff" stroke-width="4"/>`).join('')).join('')}<rect x="54" y="92" width="26" height="50" fill="#5affc0" opacity=".3"/><rect x="138" y="92" width="26" height="50" fill="#5affc0" opacity=".3"/>${you(67, 122)}`)],
   throw: ['A fridge, off the wedding list', 'MOVE', icon(`<rect x="26" y="40" width="20" height="30" rx="2" fill="#e6ebe6"/><ellipse cx="36" cy="55" rx="26" ry="22" fill="none" stroke="#a87bff" stroke-width="3"/>${arrow(56, 68, 104, 108, '#ff5d52')}<circle cx="118" cy="118" r="18" fill="none" stroke="#ff5d52" stroke-width="4"/>${you(150, 78)}`)],
 };
-const NEW = ['Rings, and the fridge', 'The pews. Things over your head', 'The wall. The organ', 'All of it, quicker. And some of it comes back'];
+const NEW = ['A practice. One of each, and hardly any guests', 'More of it, more often. Things over your head', 'Two rings, twice the fridges, pews there and back. The wall. The organ', 'Three rings, three sweeps, and some of the fridges come back'];
 const html = `<style>
 @import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&display=swap');
 *{box-sizing:border-box;margin:0}body{background:#10141b;color:#f4efe6;font:500 25px/1.3 Rajdhani,'DejaVu Sans Condensed',sans-serif;width:1080px;padding:32px 48px 40px}
@@ -56,7 +56,7 @@ ol{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:0;list-styl
 <div class="key"><span><i style="background:#93a09a"></i>her</span><span><i style="background:#8a5634;border-radius:3px"></i>pews</span><span><i style="background:#ff5d52"></i>guests</span><span><i style="background:#5ee08a"></i>the punch</span><span><i style="background:#ffce4a;border-radius:3px"></i>the buttons</span></div></section>
 <section style="--c:#ff5d52"><h2>THE CONGREGATION GETS UP</h2><p>A pew at a time, whoever’s nearest you. Hit one that’s sat down, and they’re all up.</p></section>
 <section style="--c:#a87bff"><h2>AND SHE THROWS THE CHURCH AT YOU</h2><div class="five">${Object.values(TRICKS).map(([say, go, pic]) => `<div>${pic}<b>${go}</b><span>${say}</span></div>`).join('')}</div></section>
-<section style="--c:#8fe3ff;margin:0"><h2>HOW IT BUILDS</h2><ol>${NEW.map((s, n) => `<li><b>${['First cable', 'Then', 'Then', 'The last ones'][n]}</b>${s}</li>`).join('')}</ol></section>`;
+<section style="--c:#8fe3ff;margin:0"><h2>HOW IT BUILDS</h2><ol>${NEW.map((s, n) => `<li><b>${['First cable', 'Second', 'Third', 'The last one'][n]}</b>${s}</li>`).join('')}</ol></section>`;
 if (SERVICE.length !== NEW.length) throw new Error('order.js has changed: so must this');
 const b = await chromium.launch();
 const page = await b.newPage({ viewport: { width: 1080, height: 900 } });

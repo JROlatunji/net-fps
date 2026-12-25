@@ -2,23 +2,25 @@
 // says when, pews.js steps them, js/congregation.js draws them, scripts/test-chapel.mjs checks them.
 //
 //   sweep  the five pews down one side of the church line up end to end along the wall, tip over on their backs, guests and all, and go straight
-//          across to the other side. Later on, they come back
+//          across to the other side. Later on, they come back, and back again. Wherever in the church it'll go through most of you (the Groom, Dec 25: round
+//          the back of her was somewhere she never swept), and it looks again each time it turns round. What's in the way, they go up and over: her too
 //   pipes  the organ's, off the wall behind her and rolling down the church to the doors, one lot after another
 //
 // Jump, or it has your legs. Any pew that's stood in the way hops over it too, just before it gets to you. Her guests don't.
 //
-// The state, on c.pews (P): sweep, { side, t, v, laps, hold, hit, cut }; pipes, { t, v, rows, hold, hit }. hold: Grace is still telling you what to do;
+// The state, on c.pews (P): sweep, { side, t, v, laps, z (the middle of it), hold, hit, cut, back (it's just come back) }; her, where she is; pipes, { t, v, rows, hold, hit }. hold: Grace is still telling you what to do;
 // cut: she's let go of them, [when, how far across]
 
 import { damageHotdog } from './horde.js';
-import { BELLY, UP } from './level2.js';
+import { BELLY, BRIDE as K, UP } from './level2.js';
+import { HEAPS } from './fling.js';
 import { CHURCH, halfOf, planOf } from './pewplan.js';
 
 // All Claude's numbers, NOT approved. (Four of a thing: by how hard it's got, hardOf in bride.js)
 export const SWEEP = {
-  v: [8, 9, 10, 11.5], laps: [1, 1, 2, 2], // m/s; there, or there and back
+  v: [7, 9, 10, 11.5], laps: [1, 1, 2, 3], // m/s; there, or there and back (the Groom's, for the third stage), or and there again
   line: 1.3, turn: 0.9, home: 1.1, // s to line up; at the far side, before it comes back; and to go back where they belong
-  in: 0.9, z: [-258.9, -254.45, -250, -245.55, -241.1], ends: [-261.4, -238.6], // m off the wall it starts; where each of them is, and how much of the church that is
+  in: 0.9, apart: 4.45, half: 11.4, z: [-274.3, -250], aim: 14, shut: 0.55, // m off the wall it starts; from one of them to the next; half of how much of the church that is; where the middle of it can be; m/s it moves over to get you, and how far through lining up it stops
   dmg: 24, clear: 0.5, reach: 0.6, // m off the floor you've got to be; m either side of its middle that gets you
 };
 export const PIPES = {
@@ -31,7 +33,7 @@ const clamp = (v) => Math.max(0, Math.min(1, v));
 export const soft = (v) => v * v * (3 - 2 * v);
 const WIDE = CHURCH.x1 - CHURCH.x0 - 2 * SWEEP.in; // m from one side to the other
 
-export const startSweep = (hard, side, hold = false) => ({ side, t: 0, v: SWEEP.v[hard], laps: SWEEP.laps[hard], hold, hit: [new Set(), new Set()] });
+export const startSweep = (hard, side, hold = false, z = SWEEP.z[1]) => ({ side, z, t: 0, v: SWEEP.v[hard], laps: SWEEP.laps[hard], hold, hit: Array.from({ length: SWEEP.laps[hard] }, () => new Set()) });
 export const startPipes = (hard, hold = false) => ({ t: 0, v: PIPES.v[hard], rows: PIPES.rows[hard], hold, hit: Array.from({ length: PIPES.rows[hard] }, () => new Set()) });
 
 // Where a sweep's got to: { ph: line, go, turn, home, done; k: how far through that; x; dir: which way it's going; lap }
@@ -45,14 +47,47 @@ export function sweepAt(S) {
   t -= SWEEP.line;
   if (t < long) return { ph: 'go', k: t / long, x: from + dir * S.v * t, dir, lap: 0 };
   t -= long;
-  if (S.laps > 1) {
-    if (t < SWEEP.turn) return { ph: 'turn', k: t / SWEEP.turn, x: to, dir, lap: 0 };
+  // (there; and back; and there)
+  for (let lap = 1; lap < S.laps; lap++) {
+    const [a, d] = lap % 2 ? [to, -dir] : [from, dir];
+    if (t < SWEEP.turn) return { ph: 'turn', k: t / SWEEP.turn, x: a, dir: -d, lap: lap - 1 };
     t -= SWEEP.turn;
-    if (t < long) return { ph: 'go', k: t / long, x: to - dir * S.v * t, dir: -dir, lap: 1 };
+    if (t < long) return { ph: 'go', k: t / long, x: a + d * S.v * t, dir: d, lap };
     t -= long;
   }
-  return { ph: t < SWEEP.home ? 'home' : 'done', k: clamp(t / SWEEP.home), x: S.laps > 1 ? from : to, dir: S.laps > 1 ? -dir : dir, lap: S.laps - 1 };
+  const odd = S.laps % 2;
+  return { ph: t < SWEEP.home ? 'home' : 'done', k: clamp(t / SWEEP.home), x: odd ? to : from, dir: odd ? dir : -dir, lap: S.laps - 1 };
 }
+// Where the middle of it wants to be, to go through as many of you as it can. (If that's past her, then with one of them dead in line with her, so it's
+// only the one that has to go over her)
+export function aimAt(w, P) {
+  const who = [...w.players.values()].filter(about).map((p) => p.m.z);
+  const now = P.sweep?.z ?? SWEEP.z[1];
+  if (!who.length) return now;
+  const mid = who.reduce((a, b) => a + b) / who.length;
+  let best = null;
+  const see = (z, neat) => {
+    const near = Math.abs(z - P.her[1]) < SWEEP.half + 2;
+    const s = who.filter((q) => Math.abs(q - z) < SWEEP.half - 0.4).length - (near && !neat ? 0.3 : 0) - 0.01 * Math.abs(z - mid) - 0.01 * Math.abs(z - now);
+    if (z >= SWEEP.z[0] && z <= SWEEP.z[1] && (!best || s > best[0])) best = [s, z];
+  };
+  for (let z = SWEEP.z[0]; z <= SWEEP.z[1]; z += 0.5) see(z, false);
+  see(SWEEP.z[1], false);
+  for (let n = -3; n < 5; n++) see(P.her[1] + n * SWEEP.apart, true);
+  return best[1];
+}
+// How far up one of them is as it goes by, its middle at x, z: over her, and the altar, and the presents down the walls. [x, z, m from its middle that's solid (x, z), how far
+// up, m it takes to get there]
+const LUMPS = [[K.home.x, K.altar - 1, 1.7, 0.5, 1.6, 2.2], ...HEAPS.map(([, x, z]) => [x, z, 0.6, 0.5, 2.1, 1.8])];
+const HER = [1.6, 1.3, 9.6, 4.6];
+const over = (P, x, z) => {
+  const up = (a, b, rx, rz, high, run) => (Math.abs(z - b) < 2.2 + rz ? high * soft(clamp((rx + run - Math.abs(x - a)) / run)) : 0);
+  return Math.max(up(...P.her, ...HER), ...LUMPS.map((o) => up(...o)));
+};
+const LOW = 0.35; // (m up: any higher, and it goes over your head)
+const lineZ = (S, n) => S.z + (n - 2) * SWEEP.apart;
+// Would it go through somebody at x, z, or over them, or nowhere near?
+const through = (P, x, z) => Math.abs(z - P.sweep.z) < SWEEP.half && over(P, x, lineZ(P.sweep, Math.max(0, Math.min(4, Math.round((z - P.sweep.z) / SWEEP.apart) + 2)))) < LOW;
 // Where row n of the pipes is (z), or null: on its way (k: how far, 0 to 1), or gone
 export function pipesAt(G, n) {
   const t = G.t - PIPES.up - n * PIPES.apart;
@@ -74,7 +109,8 @@ export const placeInLine = (P, k) => {
 // Where one of those is: o (pews.js poseOf) has where it belongs in it, and comes back with where it's got to
 export function sweptBy(P, k, o) {
   const a = sweepAt(P.sweep);
-  const [x, z] = [a.x, SWEEP.z[placeInLine(P, k)]];
+  const [x, z] = [a.x, lineZ(P.sweep, placeInLine(P, k))];
+  const high = over(P, a.x, z);
   // (on its back, feet first)
   const facing = (dir) => (dir > 0 ? -Math.PI / 2 : Math.PI / 2);
   const round = (from, to, e) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * e;
@@ -82,15 +118,15 @@ export function sweptBy(P, k, o) {
     const u = a.ph === 'line' ? a.k : 1 - a.k; // (0 where it belongs, 1 in the line)
     const e = soft(clamp(u / 0.75));
     const yaw = facing(a.ph === 'line' ? a.dir : a.dir);
-    o.y = 2.3 * Math.sin(Math.PI * Math.min(1, u / 0.98)) ** 0.8;
+    o.y = 2.3 * Math.sin(Math.PI * Math.min(1, u / 0.98)) ** 0.8 + high * e;
     o.tip = (Math.PI / 2) * soft(clamp((u - 0.45) / 0.45));
     o.yaw = round(o.yaw, yaw, e);
     [o.x, o.z] = [o.x + (x - o.x) * e, o.z + (z - o.z) * e];
     return o;
   }
-  Object.assign(o, { x, z, tip: Math.PI / 2, yaw: facing(a.dir), y: 0 });
+  Object.assign(o, { x, z, tip: Math.PI / 2, yaw: facing(a.dir), y: high });
   // (round it comes, to go back)
-  if (a.ph === 'turn') (o.yaw = facing(a.dir) + Math.PI * soft(a.k)), (o.y = 1.1 * Math.sin(Math.PI * a.k));
+  if (a.ph === 'turn') (o.yaw = facing(a.dir) + Math.PI * soft(a.k)), (o.y = high + 1.1 * Math.sin(Math.PI * a.k));
   return o;
 }
 // How far up a pew that's stood there is, with one of these going under it: x, z, its half widths
@@ -102,7 +138,7 @@ export function hopOf(P, k) {
   let high = 0;
   if (P.sweep) {
     const a = sweepAt(P.sweep);
-    if (a.ph === 'go' && z + hz > SWEEP.ends[0] && z - hz < SWEEP.ends[1]) high = up(a.x - x, hx);
+    if (a.ph === 'go' && z + hz > P.sweep.z - SWEEP.half && z - hz < P.sweep.z + SWEEP.half) high = up(a.x - x, hx);
   }
   if (P.pipes && z + hz > PIPES.z0) for (let n = 0; n < P.pipes.rows; n++) {
     const a = pipesAt(P.pipes, n);
@@ -140,10 +176,13 @@ export function stepSweeps(w, P, dt) {
     const was = sweepAt(S);
     S.t = S.hold ? Math.min(S.t + dt, SWEEP.line - 0.05) : S.t + dt;
     const now = sweepAt(S);
+    // (moving over to get as many of you as it can: up to a moment before it sets off, so you can see where)
+    if (!S.cut && (now.ph === 'line' || now.ph === 'turn') && (S.hold || now.k < SWEEP.shut)) S.z += Math.max(-SWEEP.aim * dt, Math.min(SWEEP.aim * dt, aimAt(w, P) - S.z));
+    S.back = now.ph === 'go' && now.lap === 1 && now.k < 0.3;
     if (now.ph === 'go') {
-      if (was.ph !== 'go') w.events.push({ k: 'sweepgo', x: now.x, y: UP, z: -250 });
-      legs(S.hit[now.lap], 'x', was.ph === 'go' ? was.x : now.x, now.x, (x, z) => z > SWEEP.ends[0] && z < SWEEP.ends[1], SWEEP, now.dir);
-    } else if (was.ph === 'go') w.events.push({ k: 'sweepend', x: now.x, y: UP, z: -250 });
+      if (was.ph !== 'go') w.events.push({ k: 'sweepgo', x: now.x, y: UP, z: S.z });
+      legs(S.hit[now.lap], 'x', was.ph === 'go' ? was.x : now.x, now.x, (x, z) => through(P, x, z), SWEEP, now.dir);
+    } else if (was.ph === 'go') w.events.push({ k: 'sweepend', x: now.x, y: UP, z: S.z });
     if (now.ph === 'done') P.sweep = null;
   }
   const G = P.pipes;
@@ -166,7 +205,7 @@ export function legsIn(P, m) {
   const see = (s, from) => s > -0.05 && (!best || s < best.s) && (best = { s, from });
   if (P.sweep) {
     const a = sweepAt(P.sweep);
-    if (m.z > SWEEP.ends[0] && m.z < SWEEP.ends[1]) {
+    if (through(P, m.x, m.z)) {
       if (a.ph === 'go') see(((m.x - a.x) * a.dir) / P.sweep.v, [m.x - a.dir, m.z]);
       else if (a.ph === 'line') see(SWEEP.line * (1 - a.k) + ((m.x - a.x) * a.dir) / P.sweep.v, [m.x - a.dir, m.z]);
       else if (a.ph === 'turn') see(SWEEP.turn * (1 - a.k) + ((a.x - m.x) * a.dir) / P.sweep.v, [m.x + a.dir, m.z]);

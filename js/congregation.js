@@ -102,7 +102,7 @@ export class Congregation {
     const run = (now, then, held = false) => (then && !held && Math.abs(then.t + dt - now.t) < 0.3 ? then.t + dt : now.t);
     if (last && last.lay !== P.lay) this.was = last;
     P.t = run(P, last?.lay === P.lay ? last : null);
-    if (P.sweep) P.sweep.t = run(P.sweep, last?.sweep?.side === P.sweep.side ? last.sweep : null, P.sweep.hold);
+    if (P.sweep) P.sweep.t = run(P.sweep, last?.sweep?.side === P.sweep.side ? last.sweep : null, P.sweep.hold), last?.sweep && (P.sweep.z = last.sweep.z + (P.sweep.z - last.sweep.z) * Math.min(1, dt * 15));
     if (P.pipes) P.pipes.t = run(P.pipes, last?.pipes, P.pipes.hold);
     for (const q of P.rise) q.t = run(q, last?.rise.find((r) => r.k === q.k && r.j === q.j));
     this.P = P;
@@ -192,7 +192,7 @@ export class Congregation {
   sweeping(P, time, dt) {
     if (!P.sweep) return;
     const a = sweepAt(P.sweep);
-    const { ends } = SWEEP;
+    const ends = [P.sweep.z - SWEEP.half, P.sweep.z + SWEEP.half];
     const [mid, deep] = [(ends[0] + ends[1]) / 2, ends[1] - ends[0]];
     if (a.ph === 'line' || a.ph === 'go' || a.ph === 'turn') {
       const dir = a.ph === 'turn' ? -a.dir : a.dir;

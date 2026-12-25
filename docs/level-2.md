@@ -349,9 +349,20 @@ It plays once. If she kills you all, you start at the fight, with the cables you
 
 ### The fight: somebody has to go in
 
-**The idea in one line:** she'll only eat one of you at a time, everybody has to have a turn, and whoever's in there has to shout out what's in there with them.
+**The idea in one line:** she'll only eat one of you at a time, never the same one twice running, and whoever's in there has to shout out what's in there with them.
 
-There's **a power cable in her back for each of you**. Every one takes one of these rounds:
+There are **four power cables in her back, however many of you there are** (the Groom, Dec 25), so there are four stages, and each is one of the rounds below. The first's a practice, as in every other room.
+
+| Stage | What it's like (the Groom's; the numbers are Claude's 🔸) |
+|---|---|
+| **1. The practice** | Hardly any guests. One of each thing, slowly, with a long time in between: a ring, a fridge, one sweep |
+| **2. One cable gone** | As hard as it was before there were stages |
+| **3. Two gone** | **Two rings, so jump twice. Twice as many fridges. The pews go across and come back.** Guests the whole time. Then the wall and the organ |
+| **4. The last one** | Three rings, three sweeps, more things in the air and some of them come back, the most guests, and the least time in between |
+
+**Who goes in?** Fewer than four of you, and you go round again once everybody's been, but never whoever was in there last. More than four, and some of you never have to. 🔸
+
+Every stage:
 
 | | What happens |
 |---|---|
@@ -373,9 +384,9 @@ There's **a power cable in her back for each of you**. Every one takes one of th
 - **The TV never shows the waiting room** while anybody's still outside it. It'd give the answer away.
 - **Drop the punch?** Hit the same three again. Nobody else has to go in for it.
 - **All killed?** You start at the next vortex. Melted cables stay melted.
-- **Somebody leaves, or joins?** A cable goes, or there's one more.
-- **Bots** have a cable and a turn too, but only go in once every real person has. They can't shout, so Grace listens and tells you. On your own, one comes to help.
-- **It gets harder over the whole fight,** however many cables there are: less time to grab hold and less time to choose, more of them at once in the waiting room, worse guests outside.
+- **Somebody leaves, or joins?** Still four cables.
+- **Bots** have a turn too, but only go in once every real person has. They can't shout, so Grace listens and tells you. On your own, one comes to help.
+- **It gets harder with every cable:** less time to grab hold and less time to choose, more of them at once in the waiting room, worse guests outside.
 
 ### The chapel: everything in the room gets up, or gets thrown
 
@@ -396,14 +407,15 @@ There's **a power cable in her back for each of you**. Every one takes one of th
 
 | | | You | From |
 |---|---|---|---|
-| **Rings** | Her fist comes down, ring and all, and the field goes out along the floor. One; later three, one after another | Jump | The first cable |
-| **Things** | A fridge off the wedding list, a washing machine, a helium dewar. Purple lines all round it, and it follows one of you. **The lines go white and it stops following:** that's where it's going. Later on it's where you'd have got to, so change direction | Move | The first |
+| **Rings** | Her fist comes down, ring and all, and the field goes out along the floor. One; later three, one after another | Jump | The first stage |
+| **Things** | A fridge off the wedding list, a washing machine, a helium dewar. Purple lines all round it, and it follows one of you. **The lines go white and it stops following:** that's where it's going. Later on it's where you'd have got to, so change direction | Move | The first stage |
 | **Over your head** | The same, but it hangs there and she lets go | Move | The second stage |
-| **The pews** | The five down one side line up along the wall, tip over on their backs, guests and all, and go straight across to the other. Later on they come back | Jump | The second |
+| **The pews** | Five of them line up along the wall, **wherever they'll go through the most of you, behind her included** (the Groom, Dec 25), tip over on their backs, guests and all, and go straight across. They follow you till just before they set off, and look again at every turn. From the third stage they come back, and in the last they go over once more | Jump | The second |
 | **The wall** | Field lines from one side of the church to the other, much too high to jump, going down it. There are two gaps, lit up green on the floor. At the end it comes back with the gaps somewhere else, because field lines do | Find a gap | The third |
 | **The organ** | Its pipes, off the wall behind her and rolling down to the doors, in one row, or two, or three | Jump | The third |
 | **Comes back** | A thing that's still got its lines on. A second on the floor, then home to the ring, through whoever's in between | Get out from between | The last |
 
+- **Behind her is no hiding place** (his). The rings, the fridges and the pews all reach it. The pews go up and over her. With most of you round there she doesn't bother with the wall or the organ, which only go the other way.
 - **Never two things to jump at once:** they'd get to you half a jump apart.
 - **One new thing at a time,** and the first time, it waits where you can see it till Grace has said what to do.
 - **It all comes from the ring on her hand,** and she stands still while she starts it: that's the time to get round behind her with the punch.
@@ -423,13 +435,15 @@ What gets said, the first time each comes up:
 >
 > **The fridge.** **Grace:** “Is that a FRIDGE?!” · **Dr Quench:** “It was on our wedding list! I got everything on it myself, in the end.” · **Grace:** “Well, she’s about to throw it! When those lines go white, get out of the way!”
 >
-> **The pews.** **Grace:** “There’s people still SAT on those! Jump!” · **Dr Quench:** “Oh, don’t mind them. They’ve got nowhere else to be.”
+> **The pews.** **Grace:** “There’s people still SAT on those! Jump!” · **Dr Quench:** “Oh, don’t mind them. They’ve got nowhere else to be.” And the first time they turn round: **Grace:** “They’re coming BACK?!”
 >
 > **The second new seating plan.** **Dr Quench:** “Is that the pews? That seating plan took me weeks!” · **Grace:** “Never mind the seating plan! Look up!”
 >
 > **The wall.** **Grace:** “Nobody can jump THAT! There’s a gap in it, so get to the gap!” And the first that comes back: “Has it gone?” · **Jamal:** “No. Field lines always come back.”
 >
 > **The organ.** **Grace:** “She’s pulling the organ off the wall! Jump the pipes!” · **Dr Quench:** “I did wonder why it had gone quiet.”
+>
+> **Everybody's been in, and there's still a cable.** **Grace:** “You’ve all been in, and she’s STILL hungry?! Grab hold! One of you’s going back!”
 >
 > **One that comes back.** **Grace:** “She’s not letting go of that one! It’ll come straight back, so don’t stand in between!”
 

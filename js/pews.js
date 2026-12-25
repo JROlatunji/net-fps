@@ -50,7 +50,7 @@ const full = (lay, hard, k) => [0, 1, 2].reduce((a, j) => a | (guestOf(lay, hard
 
 // lay: which plan to start with (0: the wedding's; or straight into the fight, everybody down and seated)
 export function newPews(lay, hard) {
-  const P = { lay, t: 99, hard, smashed: false, seats: new Uint8Array(PEWS).map((_, k) => full(lay, hard, k)), rise: [], swung: new Map(), set: new Uint8Array(PEWS).fill(1), todo: [], sweep: null, pipes: null };
+  const P = { lay, t: 99, hard, smashed: false, seats: new Uint8Array(PEWS).map((_, k) => full(lay, hard, k)), rise: [], swung: new Map(), set: new Uint8Array(PEWS).fill(1), todo: [], sweep: null, pipes: null, her: [K.home.x, K.home.z] };
   planOf(lay).forEach((at, k) => {
     if (STAND.box[k]) P.todo.push(rect(k));
     stand(k, 1, at);
@@ -127,6 +127,7 @@ function land(w, P, k) {
 export function stepPews(w, c, dt) {
   const P = c.pews;
   P.t += dt;
+  P.her = [c.b.x, c.b.z];
   // (as the first of them land. The first time, it's her name that's up)
   if (P.lay > 1 && P.t >= AIR.first && P.t - dt < AIR.first) w.events.push({ k: 'title', text: nameOf(P.lay) });
   stepSweeps(w, P, dt);
@@ -241,20 +242,20 @@ export function grip(m, taken = []) {
 export const pewBy = (m, r) => STAND.box.some((b, k) => STAND.on[k] && Math.hypot(m.x - Math.max(b.min.x, Math.min(b.max.x, m.x)), m.z - Math.max(b.min.z, Math.min(b.max.z, m.z))) < r);
 
 // --- For everyone's screens ---------------------------------------------------------------------
-// [lay, t, hard, smashed, who's sat (a digit a pew), who's getting up (seat, t, …)]; sw: a sweep [side, t, v, laps, held up]; pp: the pipes [t, v, rows, held up]
+// [lay, t, hard, smashed, who's sat (a digit a pew), who's getting up (seat, t, …)]; sw: a sweep [side, t, v, laps, held up, the middle of it]; pp: the pipes [t, v, rows, held up]
 export function packPews(P) {
   const r = (v) => Math.round(v * 100) / 100;
   return {
     pw: [P.lay, r(Math.min(9, P.t)), P.hard, P.smashed ? 1 : 0, P.seats.join(''), P.rise.flatMap((q) => [q.k * 3 + q.j, r(q.t)])],
-    ...(P.sweep ? { sw: [P.sweep.side, r(P.sweep.t), P.sweep.v, P.sweep.laps, P.sweep.hold ? 1 : 0, ...(P.sweep.cut ?? []).map(r)] } : {}),
+    ...(P.sweep ? { sw: [P.sweep.side, r(P.sweep.t), P.sweep.v, P.sweep.laps, P.sweep.hold ? 1 : 0, r(P.sweep.z), ...(P.sweep.cut ?? []).map(r)] } : {}),
     ...(P.pipes ? { pp: [r(P.pipes.t), P.pipes.v, P.pipes.rows, P.pipes.hold ? 1 : 0] } : {}),
   };
 }
-export function unpackPews({ pw, sw, pp }) {
+export function unpackPews({ pw, sw, pp, b }) {
   const [lay, t, hard, smashed, seats, up] = pw;
   return {
     lay, t, hard, smashed: Boolean(smashed), seats: Uint8Array.from(seats, Number), rise: Array.from({ length: up.length / 2 }, (_, n) => ({ k: Math.floor(up[n * 2] / 3), j: up[n * 2] % 3, t: up[n * 2 + 1] })),
-    sweep: sw ? { side: sw[0], t: sw[1], v: sw[2], laps: sw[3], hold: Boolean(sw[4]), cut: sw.length > 5 ? [sw[5], sw[6]] : null } : null, pipes: pp ? { t: pp[0], v: pp[1], rows: pp[2], hold: Boolean(pp[3]) } : null,
+    sweep: sw ? { side: sw[0], t: sw[1], v: sw[2], laps: sw[3], hold: Boolean(sw[4]), z: sw[5], cut: sw.length > 6 ? [sw[6], sw[7]] : null } : null, her: b ?? [K.home.x, K.home.z], pipes: pp ? { t: pp[0], v: pp[1], rows: pp[2], hold: Boolean(pp[3]) } : null,
   };
 }
 // Somebody else is hosting: the same ones solid here, so you bump into what they say you bump into

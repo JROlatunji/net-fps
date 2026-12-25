@@ -3834,6 +3834,7 @@ export class Game {
     if (c.st && act !== 'belly') return br.x ? 'The way out’s open, next to the desk' : 'Hang on till they’ve melted a cable';
     if (act === 'hurt' && br.pw?.[0] && br.pw[1] < 3) return 'Get out from under the pews';
     if (act === 'hurt' && br.x) return 'Wait for whoever’s inside her to get out';
+    if (act === 'hurt') return `Cables melted • ${m.p ?? 0} of ${m.n ?? 4}`;
     if (act === 'vortex') return this.obs ? 'Hold on, and one of you let go' : !c.gr ? 'Grab hold of a pew' : c.mk || br.bl > 0 ? 'Hold on' : 'One of you has to let go';
     if (act === 'belly') {
       if (c.st) return 'Shout out what’s in here';

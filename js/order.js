@@ -9,17 +9,19 @@
 // been told what to do. One new thing at a time. And never two to jump at once: they'd get to you half a jump apart.
 //
 // The state, c.order: n, how many so far; cd, s till the next; last, what the last was; now, what her hand's busy with, t s into it (null: nothing); lesson, it's being explained;
-// flung, there's something of fling.js's up
+// flung, there's something of fling.js's up; stage, which of the four, and did, what she's done in it so far
 
 import { BRIDE as K, UP } from './level2.js';
 import { dropAll, eyeing, newFling, pickUp, stepFling } from './fling.js';
 import { PULSE, WALL, newField, pulse, putUpWall, wallAt } from './field.js';
 import { LAID } from './pews.js';
-import { PIPES, SWEEP, about, startPipes, startSweep, sweepAt } from './sweeps.js';
+import { PIPES, SWEEP, about, aimAt, startPipes, startSweep, sweepAt } from './sweeps.js';
 
-// What she knows, by how hard it's got (hardOf in bride.js); and s from when her hand's free again to the next. All Claude's, NOT approved
-export const SERVICE = [['pulse', 'throw'], ['sweep', 'pulse', 'throw', 'drop'], ['wall', 'pipes', 'sweep', 'pulse', 'drop', 'throw'], ['back', 'wall', 'pipes', 'sweep', 'pulse', 'drop']];
-export const EVERY = [4.2, 3.4, 2.8, 2.2];
+// What she does in each of the four stages (hardOf in bride.js), and s from when her hand's free again to the next. In this order the first time
+// round, so you get all of it; then it's anybody's guess. The stages are the Groom's (Dec 25): a practice, with one of each and a long time between; then
+// as it was; then two rings, twice as many fridges, and the pews there and back; then worse. The numbers are Claude's, NOT approved
+export const SERVICE = [['pulse', 'throw', 'sweep'], ['sweep', 'pulse', 'throw', 'drop'], ['pulse', 'sweep', 'throw', 'wall', 'pipes', 'drop'], ['sweep', 'back', 'pulse', 'wall', 'throw', 'pipes', 'drop']];
+export const EVERY = [7, 3.4, 2.4, 2];
 const FEW = [1, 1.5, 1.25, 1.1]; // (times that, with only so many of you out there)
 // What gets said the first time (js/grace.js)
 export const TOLD = { pulse: ['pulse1'], throw: ['fling1', 'fling2', 'fling3'], drop: [], back: ['fling4'], sweep: ['sweep1', 'sweep2'], pipes: ['pipes1', 'pipes2'], wall: ['wall1'] };
@@ -36,7 +38,7 @@ const telling = (w, d, what) => d.lines.some((l) => l.id === KEY(what)) || (d.ta
 export function newOrder(c) {
   c.mag = newFling();
   c.field = newField();
-  c.order = { n: 0, cd: 2, last: '', now: null, t: 0, lesson: false, flung: null, side: 0 };
+  c.order = { n: 0, cd: 2, last: '', now: null, t: 0, lesson: false, flung: null, side: 0, stage: 0, did: new Set() };
 }
 
 // Every tick, before anything else of hers: is there still any call for it? (She's been hit, or wants her hand for something else)
@@ -58,13 +60,19 @@ export function tidyOrder(w, d, c) {
 }
 
 // What's next: [what, is it new to them], or null
-function pick(w, d, c, hard, quiet) {
+function pick(w, d, c, hard, quiet, seen) {
   const [o, P, F] = [c.order, c.pews, c.field];
   const legs = P.sweep || P.pipes || F.rings.length;
-  const could = SERVICE[hard].filter((q) => !(LEGS.has(q) && legs) && !(q === 'wall' && F.wall) && (q !== 'sweep' || P.t > LAID + 1));
+  // (the wall and the pipes go from her to the doors: no use, with most of you round the back of her)
+  const front = seen.filter((p) => p.m.z > PIPES.z0).length * 2 > seen.length;
+  const could = SERVICE[hard].filter((q) => !(LEGS.has(q) && legs) && !(q === 'wall' && F.wall) && (front || (q !== 'wall' && q !== 'pipes')) && (q !== 'sweep' || P.t > LAID + 1));
+  if (o.stage !== hard) (o.stage = hard), o.did.clear();
   const news = (q) => TOLD[q].length > 0 && !d.told.has(KEY(q));
-  const fresh = could.find(news);
-  if (fresh && quiet) return [fresh, true];
+  // (a new one waits till nobody's talking: for a bit, and then she gets on with something else)
+  const turn = could.find((q) => !o.did.has(q));
+  if (turn && news(turn) && !quiet && o.cd > -5) return null;
+  const due = could.find((q) => !o.did.has(q) && (!news(q) || quiet));
+  if (due) return [due, news(due)];
   const known = could.filter((q) => !news(q));
   const next = known.filter((q) => q !== o.last);
   const from = next.length ? next : known;
@@ -121,17 +129,18 @@ export function stepOrder(w, d, c, dt, hard, idle, { tell, talking }, at, slam) 
   if (!seen.length) return false;
   // (anybody she can just reach out and hit, she does. For a bit)
   if (o.cd > -4 && seen.some((p) => Math.hypot(p.m.x - b.x, p.m.z - b.z) < K.sweep.r)) return false;
-  const next = pick(w, d, c, hard, !talking(w));
+  const next = pick(w, d, c, hard, !talking(w), seen);
   if (!next) return false;
   const [what, lesson] = next;
   Object.assign(o, { n: o.n + 1, last: what, lesson, t: 0 });
+  o.did.add(what);
   if (FLUNG.has(what)) {
     o.flung = what;
     pickUp(w, c, lesson && what === 'throw' ? 0 : hard, what, seen);
     Object.assign(b, { act: 'lift', t: 0 });
   } else {
     o.now = what;
-    if (what === 'sweep') P.sweep = startSweep(hard, (o.side = 1 - o.side), lesson);
+    if (what === 'sweep') P.sweep = startSweep(hard, (o.side = 1 - o.side), lesson, aimAt(w, P));
     else if (what === 'pipes') P.pipes = startPipes(hard, lesson);
     else if (what === 'wall') putUpWall(w, c, hard, hard > 2, lesson);
     w.events.push({ k: what === 'pulse' ? 'pulseup' : what + 'up', x: b.x, y: UP + 3, z: b.z });
