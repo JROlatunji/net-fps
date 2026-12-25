@@ -149,3 +149,4 @@ first-person claws: `scripts/guests/ex-atlas.py`, then `ex-view.py`. What it too
 - `code-review`: before publishing something as big as a level.
 - `loop`: he often asks for this himself ("/loop until…").
 - `handoff` (`.claude/skills/handoff/SKILL.md`): the next one goes here, in `HANDOFF.md`.
+- `party-game` (`.claude/skills/party-game/SKILL.md`): `/party-game <the job>` when several agents are on the game at once.
