@@ -619,7 +619,7 @@ export class Game {
   // The map's another one (level1.js setMap: a random city, or back to the block): draw that
   remap() {
     if (this.mapN === MAP.n) return;
-    document.getElementById('hud-kills-label').textContent = MAP.seed === LAB ? 'Monsters down' : 'Hotdogs down';
+    document.getElementById('hud-kills-label').textContent = MAP.seed === LAB ? 'Interns down' : 'Hotdogs down';
     this.mapN = MAP.n;
     if (this.scenery === this.block.scenery) this.scenery.root.visible = this.city.visible = false;
     else {
