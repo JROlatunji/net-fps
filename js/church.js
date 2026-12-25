@@ -17,6 +17,7 @@ import { Alarm } from './alarm.js';
 import { Belly } from './belly.js';
 import { waiting } from './waiting.js';
 import { warmUp } from './costume-clips.js';
+import { WhiteWedding, magnetWindow, whiten } from './whitewedding.js';
 import { BITE, END, LAUNCH, SHOW, herIn, passes } from './bridecut.js';
 import { BREAKER, INTERN, PSYCHO, RAT, ROBOT } from './horde.js';
 import { looking } from './ward.js';
@@ -94,7 +95,7 @@ export class Church {
     const [b, lit, flat] = [new Bits(), new Bits(), new Bits()];
     const T = trimmings(b, lit);
     const top = K.top;
-    // the room: tiles to head height and concrete over them, ribs up the walls
+    // the room: tiles to head height and concrete over them
     this.slab('wardfloor', X0, X1, UP - 0.06, UP, K.z0, K.z1);
     this.slab('slab', X0, X1, top, top + 0.1, K.z0, K.z1, 4);
     for (const [a, c] of [[X0 - 0.2, X0], [X1, X1 + 0.2]]) this.slab('tiles', a, c, UP, UP + 2.6, K.z0, K.z1), this.slab('slab', a, c, UP + 2.6, top, K.z0, K.z1, 4);
@@ -102,37 +103,9 @@ export class Church {
     this.slab('slab', GLASS - K.apse, GLASS + K.apse, UP + 10.4, top, K.z0 - 0.2, K.z0, 4);
     for (const [a, c] of [[X0, K.in.x - K.in.w], [K.in.x + K.in.w, X1]]) this.slab('tiles', a, c, UP, UP + 3.1, K.z1, K.z1 + 0.2), this.slab('slab', a, c, UP + 3.1, top, K.z1, K.z1 + 0.2, 4);
     this.slab('slab', K.in.x - K.in.w, K.in.x + K.in.w, UP + K.in.h, top, K.z1, K.z1 + 0.2, 4);
-    for (const [x, s] of [[X0, 1], [X1, -1]]) for (let z = K.z1 - 5; z > K.z0 + 2; z -= 8.2) {
-      b.box(x, x + s * 0.5, UP, top, z - 0.35, z + 0.35, '#4d4a50').box(x, x + s * 0.62, UP, UP + 0.5, z - 0.45, z + 0.45, '#3a383d');
-      // a swag of cloth between one and the next, a lantern on each
-      T.bow(x + s * 0.6, UP + 3.6, z, 0.6, (s * Math.PI) / 2);
-      lit.add(new THREE.OctahedronGeometry(0.16, 0).translate(x + s * 0.7, UP + 2.7, z), '#ffd9a0');
-      for (let k = 0; k < 10; k++) {
-        const [p, q] = [k / 10, (k + 1) / 10].map((t) => V(x + s * 0.4, UP + 5.6 - 1.5 * Math.sin(t * Math.PI), z - 8.2 * t));
-        if (z - 8.2 > K.z0) b.add(new THREE.PlaneGeometry(0.86, 0.9).rotateY((s * Math.PI) / 2).translate((p.x + q.x) / 2, (p.y + q.y) / 2, (p.z + q.z) / 2), k % 2 ? '#e8dcd2' : '#f3ebe2');
-      }
-    }
-    const [cx, z] = [GLASS, K.z0 + 0.1];
-    for (const s of [-1, 1]) for (let k = 0; k < 7; k++) {
-      const [x, h] = [cx + s * (5.2 + k * 0.72), 7.6 - Math.abs(k - 2.2) * 0.7];
-      if (x < X0 + 0.4 || x > X1 - 0.4) continue;
-      b.add(new THREE.CylinderGeometry(0.27, 0.27, h, 8).translate(x, UP + 1.6 + h / 2, z + 0.25), k % 2 ? '#a89a6a' : '#b8a874').add(new THREE.ConeGeometry(0.27, 0.8, 8).rotateX(Math.PI).translate(x, UP + 1.3, z + 0.25), '#8a7d52').box(x - 0.13, x + 0.13, UP + 2.1, UP + 2.4, z + 0.5, z + 0.54, '#17130e');
-    }
-
-    // over it all: paper bells, strings of bulbs, and chandeliers made out of whatever hangs
-    for (const cz of [-243.3, -251, -259.4, -268.3]) {
-      T.bunting(V(X0 + 0.4, UP + 5, cz), V(GLASS, UP + 6.6, cz - 1), 22, 0.9, 0.5);
-      T.bunting(V(GLASS, UP + 6.6, cz - 1), V(X1 - 0.4, UP + 5, cz), 22, 0.9, 0.5);
-      for (const x of [6.4, 20.6]) {
-        b.bar(V(x, top, cz), V(x, UP + 6.2, cz), 0.03, '#39363c').add(new THREE.TorusGeometry(1.1, 0.06, 5, 14).rotateX(Math.PI / 2).translate(x, UP + 6.2, cz), '#8a7a4a');
-        for (let k = 0; k < 9; k++) {
-          const [px, pz] = [x + 1.1 * Math.cos(k * 0.7), cz + 1.1 * Math.sin(k * 0.7)];
-          lit.add(new THREE.ConeGeometry(0.06, 0.24, 5).translate(px, UP + 6.45, pz), '#ffdc9a');
-          T.b.bar(V(px, UP + 6.15, pz), V(px, UP + 5.7 - 0.3 * rnd(), pz), 0.02, '#d8e4e6');
-        }
-      }
-    }
-    for (let k = 0; k < 26; k++) T.balloon(X0 + 1 + rnd() * 26, top - 0.5 - rnd() * 0.5, K.z1 - 2 - rnd() * 42, 0.3 + 0.1 * rnd(), PINKS[k % 4], 1.2);
+    // and what's in it: the lab, dressed for a wedding
+    this.dressed = new WhiteWedding(this, b, lit, T);
+    for (let k = 0; k < 18; k++) T.balloon(X0 + 1 + rnd() * 26, UP + 7.2 - rnd() * 0.8, K.z1 - 2 - rnd() * 42, 0.3 + 0.1 * rnd(), PINKS[k % 4], 1.2);
 
     // the altar: a cloth, candles, and roses by the armful
     for (const s of [-1, 1]) T.flowers(GLASS + s * 5.4, UP, K.altar - 0.8, 6);
@@ -376,27 +349,14 @@ export class Church {
     const T = trimmings(w, wl);
     this.slab('tiles', GLASS - K.apse, GLASS + K.apse, UP, UP + 2.6, K.z0 - 0.2, K.z0, 2.4, this.apse);
     this.slab('slab', GLASS - K.apse, GLASS + K.apse, UP + 2.6, UP + 10.4, K.z0 - 0.2, K.z0, 4, this.apse);
-    // the reactor, for a rose window: a great round door in the end wall, lit from behind, and organ pipes that are its pipes
-    const [cx, cy, z] = [GLASS, UP + 6.4, K.z0 + 0.1];
-    w.add(new THREE.TorusGeometry(3.9, 0.36, 6, 28).translate(cx, cy, z), '#5c5a60').add(new THREE.TorusGeometry(1.35, 0.2, 5, 18).translate(cx, cy, z), '#5c5a60');
-    for (let k = 0; k < 12; k++) {
-      const a = (k / 12) * Math.PI * 2;
-      w.bar(V(cx + 1.35 * Math.cos(a), cy + 1.35 * Math.sin(a), z), V(cx + 3.8 * Math.cos(a), cy + 3.8 * Math.sin(a), z), 0.09, '#4a484e');
-      wl.add(new THREE.RingGeometry(1.4, 3.7, 3, 1, a + 0.05, Math.PI / 6 - 0.1).translate(cx, cy, z - 0.06), ['#d8486a', '#e8a030', '#8a3a9a', '#e8c868'][k % 4]);
-      w.add(new THREE.CylinderGeometry(0.12, 0.12, 0.2, 6).rotateX(Math.PI / 2).translate(cx + 3.9 * Math.cos(a + 0.26), cy + 3.9 * Math.sin(a + 0.26), z + 0.3), '#8a8790');
-    }
-    wl.add(T.heart(1.15).translate(cx, cy, z - 0.02), '#ffdf9a');
-    for (let k = 0; k < 170; k++) {
-      const a = (k / 169) * Math.PI;
-      w.add(new THREE.OctahedronGeometry(0.16 + 0.16 * rnd(), 0).translate(GLASS - 4.6 * Math.cos(a) + (rnd() - 0.5) * 0.5, UP + 8.8 * Math.sin(a) ** 0.6 + (rnd() - 0.5) * 0.4, K.z0 + 1.1 + rnd() * 0.4), k % 6 === 5 ? '#4d6a35' : rnd() < 0.1 ? '#8a6a45' : PINKS[k % 4]);
-    }
+    magnetWindow(w, wl, T);
     const az = K.altar - 1;
     w.box(GLASS - 1.6, GLASS + 1.6, UP, UP + 1.04, az - 0.4, az + 0.4, '#e9e2d4').box(GLASS - 1.7, GLASS + 1.7, UP + 1.04, UP + 1.1, az - 0.46, az + 0.46, '#f0eadf').box(GLASS - 0.4, GLASS + 0.4, UP + 0.2, UP + 1.1, az + 0.4, az + 0.43, '#a3202c');
     for (const x of [-1.3, -0.95, 0.95, 1.3]) T.candle(GLASS + x, UP + 1.1, az);
     this.apse.add(w.mesh(this.paint), wl.mesh(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })));
     this.rubble = Array.from({ length: 46 }, (_, n) => {
       const g = new THREE.BoxGeometry(0.5 + 1.3 * rnd(), 0.4 + 1.1 * rnd(), 0.4 + 0.5 * rnd());
-      const m = new THREE.Mesh(g, this.game.lambert({ color: n % 5 ? [0x6d655c, 0x7d756a, 0x5c5650][n % 3] : [0xd8486a, 0xe8a030][n % 2] }));
+      const m = new THREE.Mesh(g, this.game.lambert({ color: n % 5 ? [0x6d655c, 0x7d756a, 0xdde6ea][n % 3] : [0xb5622e, 0x6ad8f4][n % 2] }));
       m.userData = { x: GLASS + (n % 2 ? 1 : -1) * (3.4 + 0.8 * rnd()), y: UP + rnd() * 9, vx: (n % 2 ? 1 : -1) * 1.6 * rnd(), vz: -1 - 3 * rnd(), vy: 1 + 3 * rnd(), a: rnd() * 6, s: 2 + 5 * rnd() };
       m.visible = false;
       this.root.add(m);
@@ -469,6 +429,7 @@ export class Church {
     this.cords(d, act, T, time);
     this.pull(d, br, act, T, time);
     this.vortex.update(br, act, T, time, dt);
+    this.dressed.update(act, time, dt);
     this.levitate.update(br, act, time, dt);
     this.field2.update(br, act, time, dt);
     this.alarm.update(time);
@@ -854,6 +815,7 @@ export class Church {
       if (show) put(L[0], 0xffd9a4, 90, 26, 6.4, UP + 4.4, -251.3), put(L[1], 0xffd9a4, 90, 26, 20.6, UP + 4.4, -251.3);
     }
     put(L[3], 0xff9a5a, 64 + 12 * Math.sin(time * 2.1), 26, GLASS, UP + 6.4, K.z0 + 3.4);
+    if (!this.outside && eye.z > K.z0 - 1) whiten(L);
     // on whoever it's about: him; her face, soft and pink; and then the rest of her, from underneath
     if (show && T < SHOW.doors) put(L[4], 0xffe8cc, 9, 9, GLASS - 0.9, UP + 2.4, K.altar + 1.9);
     else if (show && T < SHOW.back) put(L[4], 0xffd8cc, 7, 8, GLASS - 1.3, UP + 6.3, K.z1 - 4.6);

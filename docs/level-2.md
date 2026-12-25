@@ -339,6 +339,19 @@ Straight on through the airlock's far doors. Dr Quench has turned the lights off
 
 > **The Groom's design, Dec 25** (`js/bride.js`, `js/church.js`, `js/vortex.js`, `js/belly.js`, `js/stomach.js`, `js/gullet.js`, `js/bridecut.js`, and the ones under “The chapel”; `&cp=20`). The cutscene and the church he calls perfect. The first fight he didn't like (“the gameplay is not good”); this is the second one, “Swallowed”, which he picked and built up himself. The numbers are Claude's, and nobody's approved them.
 
+### What it looks like: a white wedding, in the high current lab
+
+> **The Groom, Dec 25:** it's the high current lab, where magnets used to be tested, and Dr Quench has made it into a church, so the equipment's still there and does for something else. He picked this out of three (`docs/images/level-2/church-concepts/` on the branch `claude/church-concepts`): the white one, **with the magnets and the diagnostic screens from the high voltage one**, LN₂ written on the tanks, and high current power supplies instead of fridges. They say “10 kA” (his), not “10000 A”. Looks only: he's enjoying the gameplay.
+
+| In a church | In here (`js/whitewedding.js`) |
+|---|---|
+| **Columns** | Tanks of LN₂ (77 K) and LHe (4.2 K), a ribbon round each |
+| **Rose window** | The big magnet, end on: its copper windings, and sparks |
+| **Organ** | A wall of diagnostic screens: the field, the temperature, somebody's heartbeat. They go red when she's got the magnet on |
+| **Chandeliers** | Copper field coils, and the gold insides of a very cold fridge, which are really called that |
+| **Side chapels** | High current power supplies, cabled up to a screen |
+| **The roof** | White cloth, and helium lines with ice on. Cold air along the floor |
+
 ### The wedding (the cutscene)
 
 | | You see |
@@ -360,9 +373,9 @@ There are **four power cables in her back, however many of you there are** (the 
 
 | Stage | What it's like (the Groom's; the numbers are Claude's 🔸) |
 |---|---|
-| **1. The practice** | Hardly any guests. One of each thing, slowly, with a long time in between: a ring, a fridge, one sweep |
+| **1. The practice** | Hardly any guests. One of each thing, slowly, with a long time in between: a ring, a power supply, one sweep |
 | **2. One cable gone** | As hard as it was before there were stages |
-| **3. Two gone** | **Two rings, so jump twice. Twice as many fridges. The pews go across and come back.** Guests the whole time. Then the wall and the organ |
+| **3. Two gone** | **Two rings, so jump twice. Twice as many things thrown. The pews go across and come back.** Guests the whole time. Then the wall and the organ |
 | **4. The last one** | Three rings, three sweeps, more things in the air and some of them come back, the most guests, and the least time in between |
 
 **Who goes in?** Fewer than four of you, and you go round again once everybody's been, but never whoever was in there last. More than four, and some of you never have to. 🔸
@@ -427,14 +440,14 @@ Every stage:
 | | | You | From |
 |---|---|---|---|
 | **Rings** | Her fist comes down, ring and all, and the field goes out along the floor. One; later three, one after another | Jump | The first stage |
-| **Things** | A fridge off the wedding list, a washing machine, a helium dewar. Purple lines all round it, and it follows one of you. **The lines go white and it stops following:** that's where it's going. Later on it's where you'd have got to, so change direction | Move | The first stage |
+| **Things** | A high current power supply off the wedding list, a tank of liquid nitrogen. Purple lines all round it, and it follows one of you. **The lines go white and it stops following:** that's where it's going. Later on it's where you'd have got to, so change direction | Move | The first stage |
 | **Over your head** | The same, but it hangs there and she lets go | Move | The second stage |
 | **The pews** | Five of them line up along the wall, **wherever they'll go through the most of you, behind her included** (the Groom, Dec 25), tip over on their backs, guests and all, and go straight across. They follow you till just before they set off, and look again at every turn. From the third stage they come back, and in the last they go over once more | Jump | The second |
 | **The wall** | Field lines from one side of the church to the other, much too high to jump, going down it. There are two gaps, lit up green on the floor. At the end it comes back with the gaps somewhere else, because field lines do | Find a gap | The third |
 | **The organ** | Its pipes, off the wall behind her and rolling down to the doors, in one row, or two, or three | Jump | The third |
 | **Comes back** | A thing that's still got its lines on. A second on the floor, then home to the ring, through whoever's in between | Get out from between | The last |
 
-- **Behind her is no hiding place** (his). The rings, the fridges and the pews all reach it. The pews go up and over her. With most of you round there she doesn't bother with the wall or the organ, which only go the other way.
+- **Behind her is no hiding place** (his). The rings, the things she throws and the pews all reach it. The pews go up and over her. With most of you round there she doesn't bother with the wall or the organ, which only go the other way.
 - **Never two things to jump at once:** they'd get to you half a jump apart.
 - **One new thing at a time,** and the first time, it waits where you can see it till Grace has said what to do.
 - **It all comes from the ring on her hand,** and she stands still while she starts it: that's the time to get round behind her with the punch.
@@ -452,7 +465,7 @@ What gets said, the first time each comes up:
 >
 > **Rings.** **Grace:** “What’s that coming out of her fist?! Jump over it!”
 >
-> **The fridge.** **Grace:** “Is that a FRIDGE?!” · **Dr Quench:** “It was on our wedding list! I got everything on it myself, in the end.” · **Grace:** “Well, she’s about to throw it! When those lines go white, get out of the way!”
+> **The power supply.** **Grace:** “Is she picking up the EQUIPMENT?!” · **Dr Quench:** “Ten kiloamps! It was on our wedding list. I got everything on it myself, in the end.” · **Grace:** “Well, she’s about to throw it! When those lines go white, get out of the way!”
 >
 > **The pews.** **Grace:** “There’s people still SAT on those! Jump!” · **Dr Quench:** “Oh, don’t mind them. They’ve got nowhere else to be.” And the first time they turn round: **Grace:** “They’re coming BACK?!”
 >

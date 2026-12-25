@@ -27,10 +27,10 @@ const F = FLING;
 export const MODES = ['throw', 'drop', 'pew', 'back']; // (there's no pew any more: she sweeps them, sweeps.js. Its number stays its own)
 export const PH = ['up', 'track', 'lock', 'fly', 'stuck', 'back'];
 const [X0, X1] = [WARD.x[0][0], WARD.x[1][1]];
-// What there is to throw, and where it is till she does: [kind, x, z]. The fridge is first, because that's what they're talking about
+// What there is to throw, and where it is till she does: [kind, x, z]. The big power supply's first, because that's what they're talking about
 export const HEAPS = [
-  ['fridge', inFrom(0, 0.95), -267.8], ['urn', inFrom(1, 0.95), -267.8], ['dewar', inFrom(0, 0.95), -270.2], ['washer', inFrom(1, 0.95), -270.2],
-  ['candles', inFrom(0, 0.95), -272.3], ['pipes', inFrom(1, 0.95), -272.3], ['washer', inFrom(0, 0.95), -276.6], ['dewar', inFrom(1, 0.95), -276.6],
+  ['supply', inFrom(0, 0.95), -267.8], ['urn', inFrom(1, 0.95), -267.8], ['dewar', inFrom(0, 0.95), -270.2], ['supplySmall', inFrom(1, 0.95), -270.2],
+  ['candles', inFrom(0, 0.95), -272.3], ['pipes', inFrom(1, 0.95), -272.3], ['supplySmall', inFrom(0, 0.95), -276.6], ['dewar', inFrom(1, 0.95), -276.6],
 ];
 const cage = (v, a, b) => Math.max(a, Math.min(b, v));
 // Where the ring is, near enough, for one that's going home to it
@@ -71,7 +71,7 @@ export function pickUp(w, c, hard, mode, to) {
   const free = HEAPS.map((_, n) => n).filter((n) => !m.list.some((o) => o.n === n));
   const order = to.map((p) => [w.rand(), p]).sort((a, b) => a[0] - b[0]).map((a) => a[1]);
   const many = mode === 'back' ? Math.min(3, F.most[hard] - 1) : F.most[hard] + F.more[hard] * (to.length >> 2);
-  // (the very first's the fridge)
+  // (the very first's the big power supply)
   if (m.id > 1) free.sort(() => w.rand() - 0.5);
   // (not more than anybody could get out of the way of, with only one or two of you)
   free.slice(0, Math.max(1, to.length < 3 ? Math.min(many, to.length + 2) : many)).forEach((n, k) => {

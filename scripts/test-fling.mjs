@@ -45,11 +45,11 @@ const lift = (all, mode, hard, to) => {
   return c.mag.list[0];
 };
 {
-  // the first one: a fridge, one of them, once you've been told; it waits till she's finished; and it's said the once
+  // the first one: a power supply, one of them, once you've been told; it waits till she's finished; and it's said the once
   const { w, c, run } = go();
   for (const id of ['pulse1', 'dance1', 'dance2']) w.dir.told.add(id); // (one new thing at a time: scripts/test-chapel.mjs)
   assert(run(40, () => c.mag?.list.length), 'up it goes');
-  assert(c.mag.list.length === 1 && HEAPS[c.mag.list[0].n][0] === 'fridge' && c.b.act === 'lift');
+  assert(c.mag.list.length === 1 && HEAPS[c.mag.list[0].n][0] === 'supply' && c.b.act === 'lift');
   assert(run(20, () => w.log.some((e) => e.k === 'maglock')));
   assert(!w.dir.lines.some((l) => /^fling/.test(l.id)) && w.dir.told.has('fling3'), 'all said, before it comes');
   assert(run(5, () => !c.mag.list.length));

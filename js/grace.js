@@ -235,9 +235,9 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   wall1: ['Grace', 'Nobody can jump THAT! There’s a gap in it, so get to the gap!', 'panicked'],
   wall2: ['Grace', 'Has it gone?', 'relieved'],
   wall3: ['Jamal', 'No. Field lines always come back.'],
-  // she's picking things up and throwing them (fling.js). The first one's always the fridge
-  fling1: ['Grace', 'Is that a FRIDGE?!', 'shocked'],
-  fling2: ['Dr Quench', 'It was on our wedding list! I got everything on it myself, in the end.', 'lonely'],
+  // she's picking things up and throwing them (fling.js). The first one's always a power supply for the magnets (not THE power supply: that's in her chest)
+  fling1: ['Grace', 'Is she picking up the EQUIPMENT?!', 'shocked'],
+  fling2: ['Dr Quench', 'Ten kiloamps! It was on our wedding list. I got everything on it myself, in the end.', 'lonely'],
   fling3: ['Grace', 'Well, she’s about to throw it! When those lines go white, get out of the way!', 'panicked'],
   fling4: ['Grace', 'She’s not letting go of that one! It’ll come straight back, so don’t stand in between!', 'panicked'],
   // her stomach. He's opened a waiting room in there, and everybody who comes in gets one of these

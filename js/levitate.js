@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { FLING as F, HEAPS, flungAt, handAt, homeTime, unpackFling } from './fling.js';
 import { BRIDE as K, UP } from './level2.js';
 import { Bits } from './office.js';
+import { supplyFront, tankLabel } from './whitewedding.js';
 
 const clamp = (v) => Math.max(0, Math.min(1, v));
 const soft = (v) => v * v * (3 - 2 * v);
@@ -39,17 +40,18 @@ function heavies() {
   const DARK = '#2c2a30';
   const cyl = (r, h, x, y, z, n = 10, r2 = r) => new THREE.CylinderGeometry(r, r2, h, n).translate(x, y, z);
   return {
-    // off the wedding list, with the ribbon still on
-    fridge: one((o) => {
-      o.box(-0.5, 0.5, -1.02, 1.02, -0.42, 0.4, '#e6ebe6').box(-0.5, 0.5, -1.0, 0.32, 0.41, 0.48, '#f6f8f4').box(-0.5, 0.5, 0.36, 1.0, 0.41, 0.48, '#f6f8f4').box(0.34, 0.41, -0.3, 0.24, 0.48, 0.56, STEEL).box(0.34, 0.41, 0.44, 0.8, 0.48, 0.56, STEEL);
-      o.box(-0.52, 0.52, -0.5, -0.36, -0.44, 0.5, '#d8486a').box(-0.27, -0.13, -1.04, 1.04, -0.44, 0.5, '#d8486a').box(-0.45, 0.05, 1.02, 1.2, 0.0, 0.14, '#f07a94').box(-0.27, -0.13, 1.02, 1.26, -0.2, 0.3, '#f07a94');
-      o.box(-0.42, -0.24, 0.6, 0.78, 0.485, 0.5, '#f2d25a').box(0.02, 0.22, 0.5, 0.74, 0.485, 0.5, '#8ac4e0');
+    // what the magnets run off (the Groom, Dec 25: instead of a fridge), with the ribbon still on. The front's whitewedding.js supplyFront
+    supply: one((o) => {
+      o.box(-0.52, 0.52, -1.0, 1.0, -0.42, 0.44, '#cdd8dd').box(-0.56, 0.56, -1.06, -0.92, -0.46, 0.48, '#5a6a72').box(-0.56, 0.56, 0.96, 1.04, -0.46, 0.48, '#eef3f5');
+      for (const [x, c] of [[-0.26, '#b8202c'], [0.26, '#23282c']]) o.add(cyl(0.12, 0.2, x, 1.12, 0), '#c8743a').bar(V(x, 1.2, 0), V(x * 1.5, 1.42, 0.1), 0.08, c);
+      for (const e of [-1, 1]) o.box(e * 0.53 - 0.02, e * 0.53 + 0.02, -0.5, 0.5, -0.12, 0.12, '#8f9fa6');
+      o.box(-0.55, 0.55, 0.0, 0.1, -0.45, 0.455, '#e88aa4');
     }),
-    washer: one((o) => {
-      o.box(-0.52, 0.52, -0.62, 0.62, -0.48, 0.46, '#eceeea').box(-0.5, 0.5, 0.36, 0.58, 0.46, 0.5, '#b8c0c4').add(new THREE.TorusGeometry(0.33, 0.07, 6, 16).translate(0, -0.12, 0.49), STEEL).add(new THREE.CircleGeometry(0.3, 14).translate(0, -0.12, 0.5), '#28364a');
-      o.box(0.2, 0.42, 0.42, 0.52, 0.5, 0.54, '#d8486a').box(-0.54, 0.54, -0.08, 0.06, -0.5, 0.48, '#e8c04a').box(-0.24, 0.24, 0.62, 0.8, -0.1, 0.1, '#e8c04a');
+    supplySmall: one((o) => {
+      o.box(-0.54, 0.54, -0.6, 0.6, -0.48, 0.46, '#cdd8dd').box(-0.58, 0.58, -0.66, -0.54, -0.5, 0.5, '#5a6a72').box(-0.56, 0.56, 0.58, 0.66, -0.5, 0.5, '#eef3f5');
+      for (const [x, c] of [[-0.26, '#b8202c'], [0.26, '#23282c']]) o.add(cyl(0.11, 0.18, x, 0.74, 0), '#c8743a').bar(V(x, 0.8, 0), V(x * 1.6, 1.0, 0.1), 0.07, c);
     }),
-    // his: liquid helium, for a magnet
+    // liquid nitrogen, and it says so
     dewar: one((o) => {
       o.add(cyl(0.44, 1.3, 0, -0.18, 0, 14), '#d4dadc').add(cyl(0.445, 0.24, 0, -0.05, 0, 14), '#3a78c8').add(new THREE.SphereGeometry(0.44, 12, 6, 0, 6.29, 0, 1.57).scale(1, 0.6, 1).translate(0, 0.47, 0), '#c2cacc').add(cyl(0.15, 0.4, 0, 0.86, 0), STEEL).add(cyl(0.26, 0.05, 0, 1.06, 0), '#8f9a9e');
       o.bar(V(0.1, 0.8, 0), V(0.5, 0.95, 0), 0.04, '#c98a4a').add(new THREE.TorusGeometry(0.5, 0.045, 5, 16).rotateX(Math.PI / 2).translate(0, 0.42, 0), DARK).add(new THREE.TorusGeometry(0.47, 0.06, 5, 16).rotateX(Math.PI / 2).translate(0, -0.85, 0), DARK);
@@ -87,6 +89,14 @@ export class Levitate {
     this.game = church.game;
     const { root } = church;
     const paint = this.game.lambert({ vertexColors: true, side: THREE.DoubleSide, emissive: 0x3c3238 });
+    // (what's written on them)
+    const says = { supply: supplyFront(true), supplySmall: supplyFront(false), dewar: tankLabel('n') };
+    for (const k of Object.keys(says)) says[k] = this.game.lambert({ map: says[k], emissive: 0x4a5256, emissiveMap: says[k], side: THREE.DoubleSide });
+    const labels = (kind) => {
+      if (!says[kind]) return [];
+      const geos = kind === 'dewar' ? [0, Math.PI].map((a) => new THREE.CylinderGeometry(0.455, 0.455, 0.62, 6, 1, true, a - 0.75, 1.5).translate(0, -0.1, 0)) : [new THREE.PlaneGeometry(0.96, kind === 'supply' ? 1.7 : 1.08).translate(0, 0, kind === 'supply' ? 0.462 : 0.47)];
+      return geos.map((g) => Object.assign(new THREE.Mesh(g.scale(BIG, BIG, BIG), says[kind]), { frustumCulled: false }));
+    };
     const shape = {};
     for (const [kind, b] of Object.entries(heavies())) shape[kind] = b.mesh(paint).geometry.scale(BIG, BIG, BIG);
     // (one of each, that lies about till she wants it, and comes back after)
@@ -94,6 +104,7 @@ export class Levitate {
       const m = new THREE.Mesh(shape[kind], paint);
       m.geometry.computeBoundingBox();
       m.userData = { x, z, y: UP - m.geometry.boundingBox.min.y + 0.01, yaw: x < K.home.x ? Math.PI / 2 : -Math.PI / 2, back: -9 };
+      m.add(...labels(kind));
       m.frustumCulled = false;
       m.visible = false;
       root.add(m);
@@ -133,7 +144,7 @@ export class Levitate {
     if (e.k !== 'flung') return;
     this.heaps[e.n].userData.back = this.game.time + (e.soft ? 1.5 : 5);
     if (e.soft) return;
-    const pick = { candles: ['#d8b04a', '#f4efe6'], pipes: ['#c4b47c', '#6a4a34'], fridge: ['#f6f8f4', '#d8486a'], washer: ['#eceeea', '#e8c04a'] }[HEAPS[e.n][0]] ?? ['#c9d0d4', '#8f9a9e'];
+    const pick = { candles: ['#d8b04a', '#f4efe6'], pipes: ['#c4b47c', '#6a4a34'], supply: ['#cdd8dd', '#c8743a'], supplySmall: ['#cdd8dd', '#ff4a3a'] }[HEAPS[e.n][0]] ?? ['#c9d0d4', '#8f9a9e'];
     for (let k = 0; k < (e.stuck ? 8 : 22); k++) {
       const i = this.shard++ % SHARDS;
       const o = this.shards[i];
