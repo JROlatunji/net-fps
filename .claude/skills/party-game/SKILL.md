@@ -1,5 +1,5 @@
 ---
-name: multi-agent
+name: party-game
 description: The rules for doing one job on this game while other agents work on it at the same time (own branch, small edits, merging, publishing). Use when the Groom says several or multiple agents are working on the game, or gives you a job as one of them.
 argument-hint: "Your job"
 ---
