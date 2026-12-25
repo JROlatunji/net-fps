@@ -3485,12 +3485,16 @@ export class Game {
           }
           break;
         case 'partyBlast':
+          // (each of her screams is the next of the four: what you hear is what it says)
+          if (e.role === 'ex') {
+            const n = (this.cries ??= new Map()).get(e.p) ?? 0;
+            this.cries.set(e.p, n + 1);
+            e.cry = 'ex' + ((n % 4) + 1);
+          }
           partyEffect(this,e);
           if (e.role === 'ex' && mine(e)) {
             if (this.exView) screamWaves(this,specialStats('ex',e.power).size);
-            const cries = ['I WANT YOU BACK!', 'WHY DID YOU LEAVE?!', 'JAMAL, PLEASE!', 'HOW COULD YOU?!'];
-            this.cryIndex = ((this.cryIndex ?? -1) + 1) % cries.length;
-            this.hud.say('Ex-Girlfriend', cries[this.cryIndex]);
+            this.hud.say('Ex-Girlfriend', LINES[e.cry][1].toUpperCase());
           }
           if(mine(e)&&e.n)this.hud.hitmarker(false);
           break;

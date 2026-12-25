@@ -238,6 +238,11 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   fly1: ['Grace', 'Hold on to something! And hold on to that magnet!', 'determined'],
   fly2: ['Dr Quench', 'Have a lovely wedding, Jamal. Will you send me a picture?', 'lonely'],
   fly3: ['Grace', 'There it is! That’s our cake! Go and get it!', 'relieved'],
+  // the Ex-Girlfriend's scream: one of these, in turn, screamed out loud (audio.js cry) and across the screen (game.js partyBlast)
+  ex1: ['Ex-Girlfriend', 'I want you back!', 'panicked'],
+  ex2: ['Ex-Girlfriend', 'Why did you leave?!', 'panicked'],
+  ex3: ['Ex-Girlfriend', 'Jamal, please!', 'panicked'],
+  ex4: ['Ex-Girlfriend', 'How could you?!', 'panicked'],
   // Canal St
   canal1: ['Grace', 'Push the cake along Canal Street. Watch the market roof.', 'determined'],
   roof1: ['Grace', 'What was that noise?! A giant on the market roof. Take him down!', 'shocked'],
