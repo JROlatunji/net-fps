@@ -106,6 +106,18 @@ already know. Don't look things up about his old workplace: all that matters is 
 - **Not approved, all noted in `PROGRESS.md`:** the numbers for the random cities, the cake's damage and the
   Caterer; the look of the newest hands; the subway's layout.
 
+## The three women (Dec 25; finished, look approved, no branch left open)
+
+The Maid of Honour, the Florist (she was the Flower Girl: only the name players see changed, her id's `flower`) and the Ex.
+What was made and why: `PROGRESS.md`. How: `scripts/guests/women/` (`build.py` makes the models, `check.py` looks for legs through skirts); the Ex's
+first-person claws: `scripts/guests/ex-atlas.py`, then `ex-view.py`. What it took many rounds to learn about models he'll like:
+
+- As few triangles as the men (about 450), every face flat, few colours, hard pixels. Joined up: no head floating on a neck.
+- **Look at it as big as he does**, face on and from the side, in the game's renderer, before you show him. Thumbnails hide everything.
+- His concept sheets are guidance only. Never cut a texture out of one.
+- They're grown women, 19 (the Florist), 25 and 30, and have to look it.
+- Third-person arms are posed in `js/party-view.js` and `js/poise.js`, not by the clips. Change a model: bump its `?v=` in `js/cast.js` and redo its `images/faces/`.
+
 ## What to ignore
 
 - `DESIGN.md`: the drinking rules, the six-level table's Level 1 row, and all of Level 2's plan
