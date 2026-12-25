@@ -283,3 +283,4 @@ errors, real frame rate.
 - Dec 25: the skeleton's gone from the bride's waiting room, and there are guests sat on the chairs (his; `js/waiting.js`). They only sit there. They're always the three kinds that are in there that time, so they can't give a wrong answer.
 - Dec 26: **the rats leap over the tables, leap at you all together, and swarm along the walls and the ceiling** (his; `js/ratrun.js`). Each landing hardly hurts, because there are so many. Numbers Claude's, NOT approved, and nobody real has played it.
 - Dec 25: **the Ex's hands are claws** (his), in first person and on her body: hooked talons, burnt black at the root and bone at the point, in place of red nails (`scripts/guests/ex-view.py`, `ex-atlas.py`; `figures.py` for her body). All three women are curvier too (his), clothed and PG. Look NOT approved yet.
+- Dec 25: the Maid of Honour's and the Ex's necklines are shaded as a V-neck is (his), and cut no lower. The Flower Girl's isn't, on purpose.
