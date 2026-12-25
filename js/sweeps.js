@@ -20,7 +20,7 @@ import { CHURCH, halfOf, planOf } from './pewplan.js';
 export const SWEEP = {
   v: [7, 9, 10, 11.5], laps: [1, 1, 2, 3], // m/s; there, or there and back (the Groom's, for the third stage), or and there again
   line: 1.3, turn: 0.9, home: 1.1, // s to line up; at the far side, before it comes back; and to go back where they belong
-  in: 0.9, apart: 4.45, half: 11.4, z: [-274.3, -250], aim: 9, shut: 0.55, // m off the wall it starts; from one of them to the next; half of how much of the church that is; where the middle of it can be; m/s it moves over to get you, and how far through lining up it stops
+  in: 0.9, apart: 4.45, half: 11.4, z: [-274.3, -250], aim: 14, shut: 0.55, // m off the wall it starts; from one of them to the next; half of how much of the church that is; where the middle of it can be; m/s it moves over to get you, and how far through lining up it stops
   dmg: 24, clear: 0.5, reach: 0.6, // m off the floor you've got to be; m either side of its middle that gets you
 };
 export const PIPES = {
