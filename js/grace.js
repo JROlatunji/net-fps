@@ -426,3 +426,6 @@ Object.assign(LINES, TIPS);
 
 // Does this line make everyone sip? (Grace says "hotdog")
 export const saysHotdog = (id) => /hotdog/i.test(LINES[id]?.[1] ?? '') && LINES[id]?.[0] === 'Grace';
+
+// The pews wind up to the bride, for her last cable (pewplan.js WINDING). Down here because the ids go by position. The words are Claude's, NOT approved
+LINES.fort3 = ['Grace', 'You can run round them this time! The punch won’t last that long, so get ahead of it!', 'panicked'];

@@ -38,7 +38,8 @@ import { packField, ringIn, stepField, wallIn } from './field.js';
 import { facing, newOrder, stepOrder, tidyOrder, wallNews } from './order.js';
 import { AIR, LAID, getUp, grip, landsAt, newPews, packPews, pewBy, reseat, stepPews, tear, walled } from './pews.js';
 import { BAD, chat } from './goochat.js';
-import { PEW, PEWS, fencesOf, fortOf, pewUnder, planOf, sectionOf } from './pewplan.js';
+import { PEW, PEWS, fencesOf, fortOf, pewUnder, planOf, sectionOf, winds } from './pewplan.js';
+import { relay, wayTo } from './relayrun.js';
 import { legsIn } from './sweeps.js';
 import { OTHERS, behindHer, leaving, swallowing } from './stomach.js';
 import { END, END_SAYS, LAUNCH, LAUNCH_SAYS, NOISES, SAYS, SHOW } from './bridecut.js';
@@ -101,7 +102,7 @@ export const BOX = {
 };
 const OVER = PEW.h + 0.95; // m up that's clear of them, and the jar hangs down a bit
 const ROOM = {
-  key: 'church', any: true, stand: K.stand, x0: WARD.x[0][0], bands: K.bands, box: BOX, high: HIGH, fuse: (c) => K.fuse[hardOf(c)] * (c.lone ? K.lone.fuse : 1),
+  key: 'church', any: true, stand: K.stand, x0: WARD.x[0][0], bands: K.bands, box: BOX, high: HIGH, fuse: (c) => K.fuse[hardOf(c)] * (c.lone ? K.lone.fuse : c.pair && winds(c.pews.lay) ? K.two : 1),
   goal: (c) => [c.b.x, UP, c.b.z + 5], finish: (c, m, bot) => (through(c, m) ? backAt(c.b, m, bot ? 9 : undefined) : null), far: (m, c) => through(c, m) && frontAt(c.b, m),
 };
 
@@ -184,6 +185,7 @@ export function stepBride(w, d, dt, on) {
   c.t += dt;
   c.few = all.filter((p) => !p.inside).length;
   c.lone = c.few === 1;
+  c.pair = all.filter((p) => up(p) && !p.inside).length <= 2;
   c.left = fresh(all).length; // (goes left)
   c.spread = !walled(c.pews) ? null : [new Set(all.filter((p) => up(p) && !p.inside && (!p.mut || p.id === c.by)).map((p) => sectionAt(c, p.m))).size, fencesOf(c.pews.lay).length + 1];
   if (c.act !== 'show' && !c.pews.lay) reseat(w, c, 0);
@@ -491,7 +493,7 @@ function stepBelly(w, d, c, dt, all, on) {
   const once = (id) => !d.told.has(id) && d.told.add(id);
   call(w, c.bad ? 'bad1' : once('made1') ? 'made1' : 'made2');
   c.walls = Math.min(hardOf(c) ? 2 : 1, all.filter((p) => !p.inside).length - 1);
-  if (c.walls > 0) reseat(w, c, hardOf(c), fortOf(hardOf(c), c.walls)), next(once('fort1') ? 'fort1' : 'fort2');
+  if (c.walls > 0) reseat(w, c, hardOf(c), fortOf(hardOf(c), c.walls)), next(winds(c.pews.lay) ? 'fort3' : once('fort1') ? 'fort1' : 'fort2');
   if (c.bad && once('bad2')) next('bad2');
   if (!c.bad && once('made1b')) next('made1b');
 }
@@ -734,6 +736,14 @@ function mind(c, p) {
 }
 const nearest = (list, x, z) => list.reduce((a, p) => (!a || Math.hypot(p.m.x - x, p.m.z - z) < Math.hypot(a.m.x - x, a.m.z - z) ? p : a), null);
 export function brideJob(w, p) {
+  const job = jobOf(w, p);
+  const c = w.dir.c;
+  if (!job || p.inside || job.job === 'flee' || !winds(c.pews.lay) || c.pews.t < LAID) return job;
+  // (the last cable: round the ends of the pews)
+  const at = wayTo(c.pews.lay, p.m, job.at);
+  return at === job.at ? job : { ...job, at, job: ['take', 'help'].includes(job.job) ? 'go' : job.job };
+}
+function jobOf(w, p) {
   const c = w.dir.c;
   if (!c) return null;
   const { b } = c;
@@ -759,7 +769,7 @@ export function brideJob(w, p) {
   if (away) return { at: away, job: c.by === p.id && c.act === 'held' ? 'carry' : 'flee' };
   const ups = all.filter((o) => up(o) && !o.inside);
   const holder = c.by ? w.players.get(c.by) : null;
-  const down = all.find((o) => o.c.down && !o.inside && nearest(ups.filter((q) => q.bot && q !== holder && sectionAt(c, q.m) === sectionAt(c, o.m)), o.m.x, o.m.z) === p);
+  const down = all.find((o) => o.c.down && !o.inside && nearest(ups.filter((q) => q.bot && q !== holder && (sectionAt(c, q.m) === sectionAt(c, o.m) || (q.mut && winds(c.pews.lay)))), o.m.x, o.m.z) === p);
   if (down) return { at: [down.m.x, down.m.y, down.m.z], job: 'help' };
   // (round her: at so many m, at so much of an angle from where somebody is)
   const about = (from, r, a) => {
@@ -796,6 +806,10 @@ export function brideJob(w, p) {
 // Getting it to her: somebody in every section, whoever's in the first picks it up, and over it goes
 function passing(w, c, p, ups) {
   const { b } = c;
+  if (winds(c.pews.lay)) {
+    const job = relay(w, c, p, ups);
+    if (job !== undefined) return job;
+  }
   const zs = fencesOf(c.pews.lay);
   const last = zs.length;
   const clean = ups.filter((o) => !o.mut);

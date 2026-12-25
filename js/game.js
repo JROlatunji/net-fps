@@ -50,6 +50,7 @@ import { moveOf } from './costume-clips.js';
 import { Hold } from './hold.js';
 import { BAR_TRIM } from './bartrim.js';
 import { LAID, followPews } from './pews.js';
+import { winds } from './pewplan.js';
 import { recorder } from './record.js'; // BARRECORD: temporary, playtesting only
 import { SkipButton } from './skipscene.js'; // SKIPSCENE: temporary, playtesting only
 import { DEATH, EMERGE } from './director.js';
@@ -3914,9 +3915,10 @@ export class Game {
       return `Hit the three costumes inside her • ${lit} of ${br.n}`;
     }
     const [on, of] = br.sc ?? [1, 1];
+    if (act === 'ready' && of > 1 && br.pw[1] < LAID && winds(br.pw[0])) return 'Run round the pews and get ahead of the punch';
     if (act === 'ready' && of > 1 && br.pw[1] < LAID) return `One of you in every section • ${on} of ${of}`;
     if (act === 'ready' && br.sl && !br.bd) return `Pick up the punch before it goes off • ${br.sl}`;
-    if (act === 'ready') return br.bd ? 'That’s gone wrong • Throw it at her, or stand back' : of > 1 && on < of ? `Pick up the punch • Somebody in ${on} of ${of} sections` : 'Pick up the punch';
+    if (act === 'ready') return br.bd ? 'That’s gone wrong • Throw it at her, or stand back' : of > 1 && on < of && !winds(br.pw[0]) ? `Pick up the punch • Somebody in ${on} of ${of} sections` : 'Pick up the punch';
     if (['held', 'fly', 'floor'].includes(act)) {
       if (mineNow) return br.th ? (br.bd ? 'Throw it at her back' : 'Throw it at a cable in her back') : of > 1 ? 'Throw it over the pews' : 'Throw it on ahead';
       if (act === 'held') return br.th ? (br.bd ? 'Keep her looking the other way' : `Melt a cable in her back • ${m.p} of ${m.n}`) : c.mu ? 'Leave it to the others' : 'Be there when it lands';

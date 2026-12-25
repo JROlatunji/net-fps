@@ -12,7 +12,8 @@ import { dodge } from '../js/fling.js';
 import { ringIn, wallIn } from '../js/field.js';
 import { legsIn } from '../js/sweeps.js';
 import { AIR, LAID, grip, landsAt, walled } from '../js/pews.js';
-import { PEWS, fencesOf, planOf } from '../js/pewplan.js';
+import { PEWS, fencesOf, planOf, winds } from '../js/pewplan.js';
+import { wayTo } from '../js/relayrun.js';
 
 const lerp = (a, b, k) => a + (b - a) * k;
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -327,6 +328,8 @@ export class Party {
         g.pitch = 0;
       }
     }
+    // (the last cable: round the ends of the pews)
+    if (at && !p.inside && !mind.at && winds(c.pews.lay) && c.pews.t >= LAID) at = wayTo(c.pews.lay, p.m, at);
     const { brain } = g;
     brain.yaw = g.yaw;
     const goalAt = at ?? null;
