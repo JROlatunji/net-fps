@@ -68,13 +68,13 @@ function regulars(w) {
 }
 
 // Where it comes down if whoever's got it throws it now (the bar: nobody has to be there). m: them. Never in a wall, or on a table: over it, or short
-// (box: the room it's in, x0 to x1 and z0 to z1: the bride throws hers about as well)
+// (box: the room it's in, x0 to x1 and z0 to z1; and clear, if there's more in the way than that: is it all right from m to x, z?)
 export function lobTo(m, box = CHEM) {
   const [dx, dz] = [-Math.sin(m.yaw), -Math.cos(m.yaw)];
   const [level, least, most, up_] = CHEM.lob;
   const free = (r) => {
     const [x, z] = [m.x + dx * r, m.z + dz * r];
-    return x > box.x0 + 0.5 && x < box.x1 - 0.5 && z > box.z0 + 0.5 && z < box.z1 - 0.5 && ![-0.35, 0, 0.35].some((e) => solidAt(x + dx * e, UP + 0.5, z + dz * e));
+    return x > box.x0 + 0.5 && x < box.x1 - 0.5 && z > box.z0 + 0.5 && z < box.z1 - 0.5 && ![-0.35, 0, 0.35].some((e) => solidAt(x + dx * e, UP + 0.5, z + dz * e)) && (!box.clear || box.clear(m, x, z));
   };
   const want = Math.max(least, Math.min(most, level + (m.pitch ?? 0) * up_));
   for (let k = 0; k <= 60; k++) for (const e of [1, -1]) {

@@ -478,7 +478,7 @@ export function layLab({ box, ground, pit, steps }) {
     return Object.assign(solid(x - hx, x + hx, UP, UP + PEW.h, z - hz, z + hz), { pew, span: CHURCH });
   });
   // (and the two barricades, down)
-  for (let n = 0; n < 2; n++) STAND.box.push(Object.assign(solid(CHURCH.x0, CHURCH.x1, UP, UP + FENCE.h, H.z1 - 9 - n, H.z1 - 8 - n), { pew: CHURCH_PEWS + n, span: CHURCH }));
+  for (let n = 0; n < 2; n++) STAND.box.push(Object.assign(solid(CHURCH.x0, CHURCH.x1, UP, UP + FENCE.h, H.z1 - 9 - n, H.z1 - 8 - n), { pew: CHURCH_PEWS + n, span: CHURCH, people: true }));
   STAND.on.fill(1, 0, CHURCH_PEWS).fill(0, CHURCH_PEWS);
   solid(H.stand.x - 0.45, H.stand.x + 0.45, UP, UP + 0.95, H.stand.z - 0.45, H.stand.z + 0.45);
   // the rocks, the pad, and the cargo bay

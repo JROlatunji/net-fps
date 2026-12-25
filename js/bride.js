@@ -37,7 +37,7 @@ import { packField, ringIn, stepField, wallIn } from './field.js';
 import { facing, newOrder, stepOrder, tidyOrder, wallNews } from './order.js';
 import { AIR, LAID, getUp, grip, landsAt, newPews, packPews, pewBy, reseat, stepPews, tear, walled } from './pews.js';
 import { BAD, chat } from './goochat.js';
-import { PEWS, fencesOf, fortOf, planOf, sectionOf } from './pewplan.js';
+import { PEW, PEWS, fencesOf, fortOf, pewUnder, planOf, sectionOf } from './pewplan.js';
 import { legsIn } from './sweeps.js';
 import { OTHERS, behindHer, leaving, swallowing } from './stomach.js';
 import { END, END_SAYS, LAUNCH, LAUNCH_SAYS, NOISES, SAYS, SHOW } from './bridecut.js';
@@ -89,9 +89,18 @@ export const frontAt = (b, m) => round(b, m) >= K.behind && facingHer(b, m, 14, 
 // Which section somebody's in, 0 at the doors; and is it the one she's in?
 export const sectionAt = (c, m) => (walled(c.pews) ? sectionOf(c.pews.lay, m.z) : 0);
 export const through = (c, m) => sectionAt(c, m) === (walled(c.pews) ? fencesOf(c.pews.lay).length : 0);
-export const BOX = { x0: WARD.x[0][0], x1: WARD.x[1][1], z0: K.z0 + 8, z1: K.z1 }; // where it can be thrown down
+const HIGH = 3.4; // m up it goes on the way
+// Where it can be thrown down: anywhere it gets to without going through a pew, or anybody sat on one (the Groom, Dec 25). What stops you getting over the barricades doesn't stop it
+export const BOX = {
+  x0: WARD.x[0][0], x1: WARD.x[1][1], z0: K.z0 + 8, z1: K.z1,
+  clear: (m, x, z) => {
+    for (let k = 0; k <= 1; k += 0.04) if (1.5 * (1 - k) + HIGH * Math.sin(Math.PI * k) < OVER && pewUnder(m.x + (x - m.x) * k, m.z + (z - m.z) * k, k < 0.12 ? 0.05 : 0.4) >= 0) return false;
+    return true;
+  },
+};
+const OVER = PEW.h + 0.95; // m up that's clear of them, and the jar hangs down a bit
 const ROOM = {
-  key: 'church', any: true, stand: K.stand, x0: WARD.x[0][0], bands: K.bands, box: BOX, high: 3.4, fuse: (c) => K.fuse[hardOf(c)] * (c.lone ? K.lone.fuse : 1),
+  key: 'church', any: true, stand: K.stand, x0: WARD.x[0][0], bands: K.bands, box: BOX, high: HIGH, fuse: (c) => K.fuse[hardOf(c)] * (c.lone ? K.lone.fuse : 1),
   goal: (c) => [c.b.x, UP, c.b.z + 5], finish: (c, m, bot) => (through(c, m) ? backAt(c.b, m, bot ? 9 : undefined) : null), far: (m, c) => through(c, m) && frontAt(c.b, m),
 };
 
@@ -735,7 +744,7 @@ export function brideJob(w, p) {
   const fight = () => {
     let foe = null;
     for (let i = 0; i < h.used; i++) {
-      if (!h.on[i] || inBelly({ z: h.z[i] }) !== Boolean(p.inside)) continue;
+      if (!h.on[i] || inBelly({ z: h.z[i] }) !== Boolean(p.inside) || (!p.inside && sectionAt(c, { z: h.z[i] }) !== sectionAt(c, p.m))) continue; // (they can get over the barricades. You can't)
       const r = Math.hypot(h.x[i] - p.m.x, h.z[i] - p.m.z);
       if (!foe || r < foe[3]) foe = [h.x[i], h.y[i], h.z[i], r];
     }
@@ -746,7 +755,7 @@ export function brideJob(w, p) {
   if (away) return { at: away, job: c.by === p.id && c.act === 'held' ? 'carry' : 'flee' };
   const ups = all.filter((o) => up(o) && !o.inside);
   const holder = c.by ? w.players.get(c.by) : null;
-  const down = all.find((o) => o.c.down && !o.inside && nearest(ups.filter((q) => q.bot && q !== holder), o.m.x, o.m.z) === p);
+  const down = all.find((o) => o.c.down && !o.inside && nearest(ups.filter((q) => q.bot && q !== holder && sectionAt(c, q.m) === sectionAt(c, o.m)), o.m.x, o.m.z) === p);
   if (down) return { at: [down.m.x, down.m.y, down.m.z], job: 'help' };
   // (round her: at so many m, at so much of an angle from where somebody is)
   const about = (from, r, a) => {
