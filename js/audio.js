@@ -159,6 +159,11 @@ const EVENTS = {
   wrong: (s) => (s.sfx('sour', 1.2), s.sfx('nope', 1, 0.2)),
   duct: (s) => (s.sfx('clang', 0.5, 0, 0.6), s.sfx('boxBreak', 0.35, 0.5, 0.7)),
   // the concoction
+  // the bride's punch, going along the pipes and into the jar, higher the fuller it gets (pour.js). e.s: s it takes
+  pouring: (s, e) => {
+    s.sfx('squirt', 1.1, 0, 0.5);
+    for (let t = 0.15; t < 0.9; t += 0.6 / e.s) s.sfx('flood', 0.45, t * e.s, 1 + 1.1 * t);
+  },
   brewed: (s) => (s.sfx('acid', 1), s.sfx('ready', 1.2, 0.2), s.sfx('sdGrope', 0.9, 0.4, 1.8)),
   drunksick: (s) => (s.sfx('sdGag', 1.1, 0, 1.35), s.sfx('splat', 1, 0.35, 0.8), s.sfx('sdGag', 0.8, 0.6, 1.5), s.sfx('splat', 0.9, 0.95, 0.9)),
   ratpack: (s) => (s.sfx('boxBreak', 0.9, 0, 0.8), s.sfx('wienerGo', 1.2, 0.1, 1.25), s.sfx('wienerIdle', 1.2, 0.3, 1.4), s.sfx('wienerGo', 1, 0.45, 1.5)),
