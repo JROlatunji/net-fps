@@ -258,7 +258,7 @@ export function stepChem(w, d, dt, { tell, call, talking }) {
       d.lines = d.lines.filter((l) => !/^(hang|break|rat|mut|boom|far|cured)/.test(l.id));
       // (and he pulls the tables out: tables.js)
       const more = shutFor(c.poured, all.length).length > shutFor(c.poured - 1, all.length).length;
-      const say = more ? (c.poured < 3 ? ['tab1', 'tab2'] : ['tab3', 'tab4']) : [];
+      const say = more ? (c.poured < 3 ? ['tab1', 'tab1b', 'tab1c', 'tab2'] : ['tab3', 'tab4']) : [];
       for (const id of say.length && !d.told.has(say[0]) ? say : c.poured > 1 ? [c.poured < 3 ? 'pour2b' : 'pour3b'] : []) d.told.add(id), d.lines.push({ id, at: w.time, stage: d.stage });
       return next(w, c, (o, id) => d.lines.push({ id, at: w.time, stage: d.stage }));
   } });

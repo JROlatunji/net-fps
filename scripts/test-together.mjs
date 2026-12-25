@@ -20,7 +20,7 @@ import { foes as bother } from '../js/crew.js';
 import { charge } from '../js/party.js';
 import { SWARM } from '../js/swarm.js';
 import { HANG, ON, RUN, WADE, weigh } from '../js/ratrun.js';
-import { SHUTS, hands, longest, shutFor, shutNow } from '../js/tables.js';
+import { LEAF, LEAVES, ROWS, SHUTS, stands, hands, longest, shutFor, shutNow } from '../js/tables.js';
 import { Clumsy } from './clumsy.mjs';
 
 const T = 1 / 30;
@@ -184,7 +184,15 @@ async function rules() {
   for (const r of shutFor(3, 4)) w.gates[r.gate] = 0;
   tick(0.5, () => none());
   assert(!shutNow(w).some((r) => w.gates[r.gate]), 'not yet');
-  tick(2.5, () => none());
+  tick(0.4, () => none());
+  // (stood under one as it comes down? That hurts)
+  const [ux, uz] = stands(LEAVES.find(([n]) => ROWS[n] === shutNow(w)[0]), 0);
+  Object.assign(ps[0].m, { x: ux, z: uz });
+  const hp = ps[0].c.hp;
+  assert(tick(1, () => (none(), ps[0].c.hp < hp)), 'mind out');
+  tick(1, () => none());
+  assert(!shutNow(w).some((r) => w.gates[r.gate]), 'nor while the robots are still hauling them over');
+  tick(LEAF.takes, () => none());
   assert(shutNow(w).every((r) => w.gates[r.gate]) && w.log.some((e) => e.k === 'tables'), 'and now');
 
   // --- a rat that lands on you hangs on ---
