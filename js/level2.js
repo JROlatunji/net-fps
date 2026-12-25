@@ -180,10 +180,6 @@ export const MACHINES = [...NEAR, ...[1.9, 5.8, 9.7, 13.5, 17.3, 21.2, 25.1].fla
 export const TURN = { first: 3.6, spread: 5.5, long: 4 };
 export const turnAt = (n) => QUARANTINE.drop + TURN.first + TURN.spread * ((n * 0.618) % 1);
 
-// STRICTLY TEMPORARY, for the Groom's play testing ONLY (Dec 25): with one person and bots, Grace says what's on the
-// other side. TAKE IT OUT before the party: this line, `HATS` in ward.js, and its reminders in CLAUDE.md and HANDOFF.md.
-export const PLAYTEST_HATS = true;
-
 // Where they can crawl that isn't the floor: how high the ceiling is, how far up a wall they go along it, and the walls
 export const CLING = { top: (z) => (z < MEET.z0 + OFFICE_Z && z > MAZE_AT.z0 + DZ ? UP + MAZE.ceiling : WARD.top) - 0.04, low: UP + 1.75, x: (x) => (x < GLASS ? [WARD.x[0][0] + 0.03, WARD.x[0][1] - 0.03] : [WARD.x[1][0] + 0.03, WARD.x[1][1] - 0.03]) };
 

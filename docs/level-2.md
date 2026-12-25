@@ -126,7 +126,7 @@ Check a new line against this before it goes in.
 >
 > **The stores.** **Jamal,** asked if he saw the names: “I blocked you.” · **Grace:** “Then it’s two of them this time! You’ll only meet them one at a time, so remember what every one of them’s wearing!” One side's through first: “The other side’s still coming. Don’t forget who you saw!” Both are: “Right, who did you see? Find the two you’ve both met, and hit their buttons, quick!” One side's picked: “They’ve hit their two on the other side! Have you got yours?”
 >
-> **TEMPORARY** (play testing, one person with bots): “They say it’s veils, flowers and balloons on the other side!” `PLAYTEST_HATS` in `js/level2.js`: take it out before the party.
+> **Only bots on the other side?** Then there's nobody to shout to you, and it can't be won, so Grace says what they've got: “They say it’s veils, flowers and balloons on the other side!” With somebody real on each side she never does (the Groom's rule, Dec 25).
 
 > **The end of every room: no magnet yet, so further in** (the Groom, Dec 25). Jamal knows where he used to keep it, so everybody's got somewhere to head for:
 >

@@ -41,7 +41,7 @@
 //   calm    Dr Quench is still talking, and the inner doors are shut
 
 import {
-  OFFICE_Z, PRACTICE, REHEARSAL, REHEARSAL_CP, AID, BREATH, CLING, COSTUMES, DOORS, DROP_AT, DUCT_Y, FRONT, GLASS, HALLS, LOCK, MACHINES, MEET, MEETINGS, PIT, PLAYTEST_HATS, QUARANTINE as Q, SHUTTERS, STRAYS, SWAMP, COSTUMED, LOST, TURN, UP, WARD, WARD_CP, AMBUSH, byGlass, hallOf, inFrom, inWard, cellAt, cellOf, MAZE_AT,
+  OFFICE_Z, PRACTICE, REHEARSAL, REHEARSAL_CP, AID, BREATH, CLING, COSTUMES, DOORS, DROP_AT, DUCT_Y, FRONT, GLASS, HALLS, LOCK, MACHINES, MEET, MEETINGS, PIT, QUARANTINE as Q, SHUTTERS, STRAYS, SWAMP, COSTUMED, LOST, TURN, UP, WARD, WARD_CP, AMBUSH, byGlass, hallOf, inFrom, inWard, cellAt, cellOf, MAZE_AT,
   sideOf, turnAt, wardSpot,
 } from './level2.js';
 import { EXIT, MAZE, SEG, layMaze, walk } from './labmaze.js';
@@ -611,11 +611,10 @@ function stepHunt(all) {
     return change(w, q, 'out');
   }
 
-  // nobody real on the other side to ask? They say, on the phone
-  // (HATS: with one person and bots, that's only PLAYTEST_HATS, and it's TEMPORARY: level2.js)
+  // every real person on one side, and only bots on the other? Bots can't shout, so there'd be no way to win it: Grace says what they've got
+  // over there. With somebody real on each side she never does: that's the game (the Groom's rule, Dec 25)
   q.since += dt;
-  const people = team.flat().filter((p) => !p.bot).length;
-  const ask = people > 1 || PLAYTEST_HATS ? here.find((s) => real[s] && !real[1 - s] && !full(q, s)) : undefined;
+  const ask = here.find((s) => real[s] && !real[1 - s] && !full(q, s));
   if (ask !== undefined && q.t > Q.tell && q.since > (q.asked ? Q.nag : 0) && !talking(w) && WHY[q.n].every((id) => d.told.has(id))) {
     q.since = 0;
     q.asked = true;

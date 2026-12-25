@@ -82,7 +82,7 @@ already know. Don't look things up about his old workplace: all that matters is 
 
 ## Waiting on
 
-- **TEMPORARY, TO TAKE OUT: `PLAYTEST_HATS`** (`js/level2.js`): Grace gives away the other side's hats to one person with bots, for his play testing only. See `CLAUDE.md`.
+- **The other side's costumes:** Grace gives them away only when every real person's on one side and the other's all bots, since it can't be won otherwise. With somebody real on each side, never (the Groom's rule, Dec 25; `stepHunt` in `js/ward.js`).
 - **The Level 2 models:** he's having them made by a dedicated modeller, who'll put them on the git. They belong in `models/level-2/`
   (its README says what each one needs). They could turn up on any branch or folder, so `git fetch --all` and look. Then
   `node scripts/check-models.mjs`, look at each one, and copy the good ones to `models/roster/`; `CAST_FILES` in `js/cast.js` loads them.

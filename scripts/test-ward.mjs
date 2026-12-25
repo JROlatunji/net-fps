@@ -2,10 +2,11 @@
 // what, the buttons, the airlock that waits for everybody, the floor, being down, and all of it on your own and with
 // bots. node scripts/test-ward.mjs [rules | bots | how many bots]
 import assert from 'node:assert';
-import { OFFICE_Z, PRACTICE, REHEARSAL, REHEARSAL_CP, CHEM_CP, BUTTONS, CLING, COSTUMES, DOORS, AID, DZ, HALLS, LAB, LOCK, MACHINES, MAZE_AT, MEET, MEETINGS, PIT, PLAYTEST_HATS, QUARANTINE as Q, SHUTTERS, STRAYS, SWAMP, TURN, UP, WARD, WARD_CP, WAVES, byGlass, cellAt, hallOf, inFrom, sideOf } from '../js/level2.js';
+import { OFFICE_Z, PRACTICE, REHEARSAL, REHEARSAL_CP, CHEM_CP, BUTTONS, CLING, COSTUMES, DOORS, AID, DZ, HALLS, LAB, LOCK, MACHINES, MAZE_AT, MEET, MEETINGS, PIT, QUARANTINE as Q, SHUTTERS, STRAYS, SWAMP, TURN, UP, WARD, WARD_CP, WAVES, byGlass, cellAt, hallOf, inFrom, sideOf } from '../js/level2.js';
 import { addPlayer, applyInput, createWorld, localSession, tickWorld, worldEntities } from '../js/sim.js';
 import { CLIMBING, CLUNG, DRESSED, DRUNK, DROP, INTERN, PSYCHO, damageHotdog, packHorde, spawnHotdog } from '../js/horde.js';
 import { facing, wardGoal } from '../js/ward.js';
+import { LINES } from '../js/grace.js';
 import { MAZE, PER_SIDE, SEG, EXIT as OUT_CELL, START, between, makeMaze } from '../js/labmaze.js';
 import { nextStep } from '../js/nav.js';
 import { BotTeam } from '../js/bot.js';
@@ -657,6 +658,36 @@ if (!only || only === 'rules') {
     assert(h.state[i] !== CLIMBING, 'and up');
   }
 
+  // what the other side's got: Grace says, if everybody real's on one side and there are only bots on the other; and never if there's
+  // somebody real on both. In all three rooms, and it goes by who's there now
+  for (const [cp, name] of [[REHEARSAL_CP, 'rehearsal'], [WARD_CP + 1, 'office'], [WARD_CP + 5, 'maze']]) {
+    // (who's a bot: [side, which of the two on it])
+    const party_ = (...bots) => {
+      const w = party(4, { startCp: cp });
+      ticks(w, 0.3);
+      const side = (s) => [...w.players.values()].filter((p) => p.side === s);
+      for (const [s, n] of bots) side(s)[n].bot = true;
+      const heard = (secs) => {
+        const from = w.time;
+        ticks(w, secs, () => ([...w.players.values()].forEach(tank), kill(w, (i) => w.horde.kind[i] === DRUNK), (w.dir.q.wave.rest = 1e6), false));
+        return Object.entries(w.dir.lastSay).filter(([id, t]) => id.startsWith('has') && t >= from).map(([id]) => id);
+      };
+      return { w, side, heard, over: (s) => 'has' + w.dir.q.sets[s].reduce((a, b) => a + b, 0) };
+    };
+    for (const s of [0, 1]) {
+      const g = party_([1 - s, 0], [1 - s, 1]);
+      assert.deepEqual(g.heard(60), [g.over(1 - s)], `${name}: two of you on side ${s}, bots over there`);
+      assert(LINES[g.over(1 - s)], `${name}: and there is such a line`);
+      // somebody real turns up over there: not another word
+      g.side(1 - s)[0].bot = false;
+      ticks(g.w, 0.2);
+      assert.deepEqual(g.heard(45), [], `${name}: they can tell you themselves`);
+    }
+    const one = party_([0, 1], [1, 0], [1, 1]);
+    assert.deepEqual(one.heard(60), [one.over(1)], `${name}: on your own with bots`);
+    assert.deepEqual(party_([0, 0], [1, 0]).heard(60), [], `${name}: one of you each side`);
+  }
+
   // alone: Grace tells you what's on the other side, and yours is the only button
   {
     const s = localSession({ map: LAB, startCp: WARD_CP + 1, char: 'groom' });
@@ -670,8 +701,6 @@ if (!only || only === 'rules') {
     const b = BUTTONS[p.side].find((k) => k.fit === q.common);
     for (let t = 0; t < 6 && q.act === 'hunt'; t += T) kill(w), stay(p, b.x, WARD.z0 + OFFICE_Z + 1.3), idle({ atk: t % 0.5 < 0.1 });
     assert.equal(q.act, 'out');
-    assert(PLAYTEST_HATS, 'the hats are said only while the Groom’s play testing: with it off, take the has* check above out too');
-    console.log('TEMPORARY: Grace is giving away the other side’s hats (PLAYTEST_HATS in js/level2.js). Take it out before the party');
     stay(p, DOORS[p.side], WARD.z0 + OFFICE_Z + 2);
     for (let i = 0; i < 450; i++) idle({ f: i < 150 ? 1 : 0 });
     assert(p.m.z < WARD.z0 + OFFICE_Z - 1 && p.m.z > MEET.z0 + OFFICE_Z && q.over, `in, and shut: ${p.m.z}`);

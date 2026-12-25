@@ -283,6 +283,7 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
 // Who's on the other side, when there's nobody real over there to shout it (level2.js COSTUMES): every three of the six
 const WORN = { 1: 'top hats', 2: 'veils', 4: 'flowers', 8: 'party hats', 16: 'bow ties', 32: 'balloons' };
 const ALL = Object.keys(WORN).map(Number);
+for (const a of ALL) for (const b of ALL) if (a < b) LINES['has' + (a + b)] = ['Grace', `They say it’s ${WORN[a]} and ${WORN[b]} on the other side!`, 'determined']; // (the rehearsal's)
 for (const a of ALL) for (const b of ALL) for (const c of ALL) if (a < b && b < c) LINES['has' + (a + b + c)] = ['Grace', `They say it’s ${WORN[a]}, ${WORN[b]} and ${WORN[c]} on the other side!`, 'determined'];
 // (and every four, for the second room)
 for (const a of ALL) for (const b of ALL) if (a < b) {
