@@ -789,7 +789,7 @@ export class Church {
     // whatever isn't holding on: up out of the pews, over everybody, and into the ring, one after another
     if (act !== 'vortex') return;
     const every = 0.42;
-    this.bone('RingSocket').getWorldPosition(_a);
+    _a.set(...K.vortex.mouth); // (they're to eat, not to wear)
     for (let k = 0; k < 7; k++) {
       const s = this.T - 1.2 - k * every;
       if (s < 0) continue;

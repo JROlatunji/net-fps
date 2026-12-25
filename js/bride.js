@@ -34,7 +34,7 @@ import { looking, sides } from './ward.js';
 import { dodge, packFling } from './fling.js';
 import { packField, ringIn, stepField, wallIn } from './field.js';
 import { facing, newOrder, stepOrder, tidyOrder, wallNews } from './order.js';
-import { AIR, LAID, getUp, grip, landsAt, newPews, packPews, pewBy, reseat, stepPews } from './pews.js';
+import { AIR, LAID, getUp, grip, landsAt, newPews, packPews, pewBy, reseat, stepPews, tear } from './pews.js';
 import { PEWS, planOf } from './pewplan.js';
 import { legsIn } from './sweeps.js';
 import { OTHERS, behindHer, leaving, swallowing } from './stomach.js';
@@ -143,7 +143,7 @@ function openWide(w, d, c, all) {
   const V = K.vortex;
   c.round = goes(d, all);
   if (!c.pews.lay) reseat(w, c, 0); // (they've been through the wedding, and it's a mess. Up they go)
-  Object.assign(c, { by: null, to: null, mark: null, at: null, holdT: {}, gut: null, why: null, lit: 0, hands: 0, said: false, air: {}, made: false, exit: 0, leave: undefined, lump: null, blow: first ? V.first[0] : V.blow[hardOf(c)], charge: first ? V.first[1] : V.charge[hardOf(c)] });
+  Object.assign(c, { weak: null, by: null, to: null, mark: null, at: null, holdT: {}, gut: null, why: null, lit: 0, hands: 0, said: false, air: {}, made: false, exit: 0, leave: undefined, lump: null, blow: first ? V.first[0] : V.blow[hardOf(c)], charge: first ? V.first[1] : V.charge[hardOf(c)] });
   for (const p of all) p.loose = 0;
   change(c, 'vortex');
 }
@@ -324,18 +324,20 @@ function stepVortex(w, d, c, dt, all, { call, tell }) {
   if (blown && c.t - dt < c.blow) w.events.push({ k: 'wedding', what: 'blow', x: b.x, y: UP + 6, z: b.z });
   if (!d.told.has('ring3')) for (const id of ['late1', 'late2', 'ring1', 'ring2', 'ring3']) tell(w, id);
   else if (c.t > 0.5 && !c.said && c.poured + (c.rings ?? 0) > 0) (c.said = true), call(w, c.round ? 'ring6' : left.length === 1 && all.length > 1 ? 'ring5' : 'ring4');
-  // her own guests go first
+  // her own guests go first: whoever's on their feet, and then whoever isn't
+  tear(w, c, c.t, c.blow);
   const h = w.horde;
   const [mx, , mz] = K.vortex.hand;
+  const [ex, ey, ez] = K.vortex.mouth;
   for (let i = 0; i < h.used; i++) {
     if (!h.on[i]) continue;
-    const [dx, dz] = [mx - h.x[i], mz + 1.5 - h.z[i]];
+    const [dx, dz] = [ex - h.x[i], ez + 1.2 - h.z[i]];
     const l = Math.hypot(dx, dz) || 1;
-    if (l < 2.5) { removeHotdog(h, i); continue; }
+    if (l < 1.6 || (l < 2.5 && !blown)) { removeHotdog(h, i); w.events.push({ k: 'gulp', x: ex, y: ey, z: ez }); continue; }
     const v = Math.min(l, (blown ? 15 : 4 + 3 * (c.t / c.blow)) * dt);
     h.x[i] += (dx / l) * v;
     h.z[i] += (dz / l) * v;
-    if (blown) h.y[i] = Math.max(h.y[i], UP + 0.4 + 3.5 * Math.max(0, 1 - l / 16));
+    if (blown) h.y[i] = Math.max(h.y[i], UP + 0.4 + (ey - UP - 1.4) * Math.max(0, 1 - l / 16) ** 1.4);
   }
   const fire = (why, id) => {
     c.why = why;

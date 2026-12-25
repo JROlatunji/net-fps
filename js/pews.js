@@ -192,6 +192,24 @@ function provoke(w, P) {
     w.events.push({ k: 'getup', x: at[0], y: UP, z: at[2] });
   }
 }
+// The magnet's on, and nobody stays sat down (the Groom, Dec 25: all of them, no exceptions). Half of them lose their grip, one after another, and go in her
+// mouth; the rest hang on to the pew till it stops. t: s it's been on; blow: s till it has everybody off their feet
+export function tear(w, c, t, blow) {
+  const P = c.pews;
+  if (!c.weak) {
+    if (t < 0.4 * blow || P.t < LAID) return;
+    const all = [];
+    for (let k = 0; k < PEWS; k++) for (let j = 0; j < 3; j++) if (P.seats[k] & (1 << j) && (guestOf(P.lay, P.hard, k, j)?.kind === RAT || w.rand() < 0.5)) all.push([w.rand(), k, j]);
+    c.weak = all.sort((a, b) => a[0] - b[0]).map(([, k, j], n) => [t + ((blow + 3 - t) * n) / all.length, k, j]);
+  }
+  while (c.weak.length && t >= c.weak[0][0]) {
+    const [, k, j] = c.weak.shift();
+    if (!(P.seats[k] & (1 << j))) continue;
+    P.seats[k] &= ~(1 << j);
+    const [x, y, z] = seatOf(poseOf(P, k), j, 1, 0);
+    w.events.push({ k: 'torn', x, y: UP + y, z });
+  }
+}
 // The next pew gets up: whoever's nearest one of you, and no more of them than there's room for. Says if anybody did
 export function getUp(w, c, room) {
   const P = c.pews;

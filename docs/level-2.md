@@ -393,6 +393,8 @@ Every stage:
 | **Bow tie** | Waltzes round and round, with nobody | Spins into you | Sways to the music |
 | **Balloons** | Long slow hops, legs dangling | Comes down on you | Nearly floats off |
 
+- **It has everybody, no exceptions** (the Groom, Dec 25, with a picture of a man in a gale, flat out in the air with both hands round a lamp post). Any guest on their feet is dragged off backwards and into her mouth. The ones sat down grab the back of their pew, and then they're off their feet too: about half lose their grip, one after another, and go the same way; the rest hang on till it stops (`tear` in `js/pews.js`, `js/hanging-on.js`). 🔸 The half is Claude's.
+- **You see your own hand holding on** (his): your off hand, in your own sleeve, comes up and shuts on the end of the pew, or on the post. When it blows, your arm's pulled out straight, your view goes over to one side and towards her, and every so often your fingers slip and grab again. All thirteen of you have one (`js/hold.js`).
 - **Once you've been eaten you've got a magnet over your head,** for the rest of the fight. Get caught again and it fires, so hold on.
 - **You can walk against it till it blows.** After that, holding on is the only thing that works. Two of you let go? She eats whoever gets there first, and drops the other.
 - **It all comes from the hand with the ring on it** (the Groom, Dec 25): the vortex, the field lines and the ray.
