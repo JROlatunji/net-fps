@@ -2,7 +2,7 @@
 // reach each other directly (a venue's Wi-Fi keeping them apart, a strict router), a TURN relay carries the game between them.
 // PeerJS's own free relays, its default, are gone (Dec 25: their names lead nowhere), so this is ours: Cloudflare's, with logins
 // that last a day, from the little function in relay/worker.js. How to set it up: relay/README.md.
-export const RELAY = ''; // the function's address, https://….workers.dev ('': no relay, direct links only)
+export const RELAY = 'https://party-relay.olatunji-jamal.workers.dev/'; // the function's address ('': no relay, direct links only)
 const STUN = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
 const WAIT = 5000; // ms for a login, before going on without
 
