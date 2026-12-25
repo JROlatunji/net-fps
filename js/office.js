@@ -82,7 +82,7 @@ export function costumeButton(lab, { fit, x, z, nx, nz }, deep = 0) {
 // --- The whiteboards: what the interns were working on, and what he's written over it --------------------------------------
 const INK = { k: '#0c141e', b: '#0b349c', r: '#a80514', g: '#04602a' };
 // [who it's for, lines of it: [ink, size, x, y, words]]
-const BOARDS = [
+export const BOARDS = [
   { title: 'FIELD IN THE BORE', lines: [['k', 27, 20, 74, '∇ × B = μ₀J + μ₀ε₀ ∂E/∂t'], ['b', 27, 20, 112, 'dB = (μ₀I / 4π) dl × r̂ / r²'], ['k', 25, 20, 150, 'B₀ = μ₀NI / 2a = 7.1 T'], ['g', 23, 20, 186, 'F = I L × B  →  hoop stress!!'], ['k', 23, 20, 220, 'U = ½LI² = 1.4 MJ  (don’t drop it)']], draw: 'coil' },
   { title: 'TRANSFER ORBIT', lines: [['k', 27, 20, 74, 'v² = GM (2/r − 1/a)'], ['b', 27, 20, 112, 'Δv = vₑ ln(m₀ / m₁)'], ['k', 25, 20, 150, 'T = 2π √(a³ / GM)'], ['g', 23, 20, 186, 'Δv₁ + Δv₂ = 3.9 km/s'], ['r', 23, 20, 220, 'launch window: TODAY']], draw: 'orbit' },
   { title: 'KEEPING IT COLD', lines: [['k', 27, 20, 74, 'q = −k ∇T'], ['b', 27, 20, 112, 'P = εσA (T⁴ − T₀⁴)'], ['k', 25, 20, 150, 'ρc ∂T/∂t = ∇·(k∇T) + ρₑJ²'], ['g', 23, 20, 186, 'keep below 65 K or it QUENCHES'], ['r', 23, 20, 220, 'MLI: 30 layers, min.']], draw: 'layers' },
@@ -90,8 +90,7 @@ const BOARDS = [
   { title: 'ROTA', lines: [['k', 25, 20, 74, 'Mon  Priya, Tom, Wen'], ['k', 25, 20, 108, 'Tue  Tom, Aroha, Sam'], ['k', 25, 20, 142, 'Wed  Wen, Priya'], ['r', 30, 20, 192, 'ALL OF YOU: SATURDAY'], ['r', 25, 20, 226, 'smart clothes please']], draw: 'cross' },
   { title: 'SEATING PLAN', lines: [['r', 25, 20, 74, 'my side        her side'], ['r', 23, 20, 106, '(everyone)    (everyone)']], draw: 'seats' },
 ];
-function board(n) {
-  const b = BOARDS[n % BOARDS.length];
+export function board(n, b = BOARDS[n % BOARDS.length]) {
   const W = 512;
   const H = 256;
   const map = picture(W, H, (g) => {
@@ -418,20 +417,22 @@ export class Office {
     this.root.add(p);
   }
 
-  buildBoards() {
-    const put = (n, x, y, z, turn, w = 3.5) => {
-      const map = board(n);
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w / 2), new THREE.MeshLambertMaterial({ map, emissive: 0x8f9694, emissiveMap: map }));
+  // One on a wall: number n, or `what` instead
+  hangBoard(n, x, y, z, turn, w = 3.5, what) {
+      const map = board(n, what);
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w / 2), new THREE.MeshLambertMaterial({ map, emissive: 0x8f9694, emissiveMap: map, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
       const frame = new THREE.Mesh(new THREE.BoxGeometry(w + 0.12, w / 2 + 0.12, 0.05), this.game.lambert({ color: 0x9aa3a6 }));
       const g = new THREE.Group();
-      m.position.z = 0.03;
+      m.position.z = 0.07; // (well clear of its frame: any nearer, and the two flicker through each other)
       const tray = new THREE.Mesh(new THREE.BoxGeometry(w * 0.6, 0.04, 0.1), frame.material);
-      tray.position.set(0, -w / 4 - 0.08, 0.06);
+      tray.position.set(0, -w / 4 - 0.1, 0.08);
       g.add(m, frame, tray);
       g.position.set(x, y, z);
       g.rotation.set(0, turn, (rnd() - 0.5) * 0.05);
       this.root.add(g);
-    };
+  }
+  buildBoards() {
+    const put = (...a) => this.hangBoard(...a);
     let n = 0;
     for (const s of [0, 1]) {
       const turn = s ? -Math.PI / 2 : Math.PI / 2;
@@ -443,7 +444,7 @@ export class Office {
   // --- The wall of buttons: over each, the real thing, hung up like a coat ------------------------------------------
   buildButtons() {
     this.buttons = this.hall.buttons.flatMap((row, s) => row.map((o) => {
-      const made = costumeButton(this.lab, o, this.n ? 0 : 0.25);
+      const made = costumeButton(this.lab, o, this.n === 1 ? 0 : 0.25);
       this.root.add(made.g);
       return { s, fit: o.fit, ...made };
     }));

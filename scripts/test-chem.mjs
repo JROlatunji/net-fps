@@ -42,7 +42,7 @@ if (!only || only === 'rules') {
     const [a, b] = [0, 1].map((s) => ps.filter((p) => p.side === s));
     assert(a.length === 2 && b.length === 2, 'two a side');
     const put = (p, x, z, yaw = 0) => Object.assign(p.m, { x, y: UP, z, yaw, vx: 0, vy: 0, vz: 0 });
-    const clear = () => ps.forEach((p, n) => put(p, 2 + n * 3, -186.5));
+    const clear = () => ps.forEach((p, n) => put(p, 2 + n * 3, -224.8));
     const look = (p, o) => (p.m.yaw = Math.atan2(p.m.x - o.m.x, p.m.z - o.m.z));
     clear();
     const get = (p) => {
@@ -55,8 +55,8 @@ if (!only || only === 'rules') {
       p.c.useHeld = false;
     };
     const pass = (p, o) => {
-      put(p, 12, -152.5);
-      put(o, 18, -152.5);
+      put(p, 12, -190.8);
+      put(o, 18, -190.8);
       look(p, o);
       ticks(w, 0.7, () => (quiet(w), false));
       p.c.atk = true;
@@ -182,8 +182,8 @@ if (!only || only === 'rules') {
     const held = (s) => ticks(w, s, () => (quiet(w), (a[0].c.atk = true), (c.fuse = 8), c.act !== 'held'));
     a[0].c.atk = false;
     ticks(w, 0.1);
-    put(a[0], 12, -152.5);
-    put(b[0], 18, -152.5);
+    put(a[0], 12, -190.8);
+    put(b[0], 18, -190.8);
     a[0].m.yaw = Math.PI / 2; // (the wrong way)
     assert(!held(1.5), 'nobody there');
     look(a[0], b[0]);
@@ -213,8 +213,8 @@ if (!only || only === 'rules') {
     c.poured = 2;
     get(a[0]);
     const stand = () => {
-      put(a[0], 13.5, -153.5);
-      [a[1], b[0], b[1]].forEach((p, n) => put(p, 9 + n, -159.8));
+      put(a[0], 13.5, -191.8);
+      [a[1], b[0], b[1]].forEach((p, n) => put(p, 9 + n, -198.1));
       c.fuse = 8;
     };
     assert(ticks(w, 8, () => (clear(), stand(), h.kind.some((k, i) => h.on[i] && k === BREAKER))), 'here he comes');
@@ -224,14 +224,14 @@ if (!only || only === 'rules') {
     assert(!h.on[i] && w.log.some((e) => e.k === 'breakburst'));
     c.poured = 0; // (nobody else, for this)
     // killed? It still goes off, but you've time to get clear
-    const n = spawnHotdog(h, BREAKER, { kind: 'walk', x: 6, y: UP, z: -160.5, spread: 0 }, true, w.rand);
-    put(b[0], 8, -160.5);
+    const n = spawnHotdog(h, BREAKER, { kind: 'walk', x: 6, y: UP, z: -198.8, spread: 0 }, true, w.rand);
+    put(b[0], 8, -198.8);
     assert.equal(damageHotdog(h, n, 9999, 0, 0, 1, 1, w.events, b[0].id, 'heavy', w.time), false);
-    ps.filter((p) => p !== b[0]).forEach((p, k) => put(p, 20 + k, -186));
+    ps.filter((p) => p !== b[0]).forEach((p, k) => put(p, 20 + k, -224.3));
     const kills = b[0].c.kills;
     ticks(w, 1);
     assert(h.on[n], 'swelling');
-    put(b[0], 14, -160.5);
+    put(b[0], 14, -198.8);
     b[0].c.hp = b[0].c.maxHp;
     ticks(w, 0.5);
     assert(!h.on[n] && b[0].c.hp === b[0].c.maxHp && b[0].c.kills === kills + 1, 'gone, and you weren’t there');

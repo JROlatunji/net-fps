@@ -16,17 +16,18 @@ import { pixelTexture } from './ps1.js';
 import { merge, worldBox } from './scenery.js';
 import { CastFigure, castModel } from './cast.js';
 import { Maze } from './maze.js';
+import { Rehearsal } from './rehearsal.js';
 import { MAZE } from './labmaze.js';
 import { fitted } from './props.js';
 import { Office } from './office.js';
 import { ChemLab } from './chemlab.js';
 import { Church } from './church.js';
-import { DRESSED } from './horde.js';
+import { DRESSED, DRUNK } from './horde.js';
 import { LINES, lineTime } from './grace.js';
 import { decorate } from './wedding.js';
 import {
   CAR, DECKS, DOOR, DOORS, EXIT, FRONT, GLASS, sideOf, HOLE, LABS, MEET, PASSAGE, PHONE, RAILS, ROCKET, RUBBLE, SEA, STAIRS,
-  TERRACE, UP, WARD, WINDOW, PIT, DROP_AT, DZ, MAZE_AT, SHUTTERS, AID, BRIDE, CHEM, hallOf, inFrom,
+  OFFICE_Z, PRACTICE, TERRACE, UP, WARD, WINDOW, PIT, DROP_AT, DZ, MAZE_AT, SHUTTERS, AID, BRIDE, CHEM, hallOf, inFrom,
 } from './level2.js';
 
 export const LAB_AIR = [0x28323f, 14, 210]; // the storm: [colour, near, far]
@@ -249,7 +250,7 @@ export class Lab {
     this.buildFire();
     this.buildSteam();
     this.buildCrying();
-    this.halls = [new Office(this), new Maze(this)];
+    this.halls = [new Office(this), new Maze(this), new Rehearsal(this)]; // (as level2.js HALLS)
     this.chem = new ChemLab(this);
     this.bride = new Church(this);
     this.buildRain();
@@ -953,7 +954,7 @@ export class Lab {
       DOORS.forEach((c, s) => (inside[1 + s * 3] = [0xe6f6ea, 13, 9, c, UP + 2.75, -41.4]));
       inside[6] = [0xffa62a, 12, 8, DOORS[0], UP + 2.6, -44.6];
     }
-    if (zone === 3) for (const o of inside) o[5] += dz;
+    if (zone > 1) for (const o of inside) o[5] += dz;
     this.lights.forEach((l, n) => set(l, (indoors ? inside : this.outside)[n]));
   }
   // The office's lamps: never steady, and worse the longer you're in there. Once a door's open the seventh is the
@@ -968,12 +969,12 @@ export class Lab {
     });
     const last = this.lights[6];
     if (this.zone === 2) {
-      const open = q && (q.r || q.o || q.t >= 2 || q.op?.some(Boolean));
-      const color = !open ? 0xff9ab0 : q.r ? 0xffc890 : q.o ? 0x9dffb0 : q.t === 3 ? 0xff3020 : 0xffe2b8;
-      last.position.set(GLASS, UP + 2.7, open ? DROP_AT.z : -62);
+      const open = q && (q.r === 1 || q.o || q.t >= 2 || q.op?.some(Boolean));
+      const color = !open ? 0xff9ab0 : q.r === 1 ? 0xffc890 : q.o ? 0x9dffb0 : q.t === 3 ? 0xff3020 : 0xffe2b8;
+      last.position.set(GLASS, UP + 2.7, (open ? DROP_AT.z : -62) + this.litAt);
       last.color.set(color);
       last.distance = open ? 13 : 17;
-      last.intensity = !open ? last.intensity : q.r ? 12 + 5 * Math.sin(time * 13) * Math.sin(time * 2.1) : q.t === 4 && !q.o ? 9 + 7 * Math.sin(time * 9) * Math.sin(time * 3.1) : q.t === 3 ? (time % 0.5 < 0.25 ? 34 : 8) : 24;
+      last.intensity = !open ? last.intensity : q.r === 1 ? 12 + 5 * Math.sin(time * 13) * Math.sin(time * 2.1) : q.t === 4 && !q.o ? 9 + 7 * Math.sin(time * 9) * Math.sin(time * 3.1) : q.t === 3 ? (time % 0.5 < 0.25 ? 34 : 8) : 24;
     }
   }
   // The second room: he's turned them all off. So: your torch, your side's torches, the bulb over whichever buttons are
@@ -993,7 +994,7 @@ export class Lab {
     // (a torch: a pool of light a bit in front of you)
     put(L[0], 0xfff0d2, 5 * shake, 10, eye.x + ahead.x * 1.4, eye.y - 0.1, eye.z + ahead.z * 1.4);
     put(L[1], 0xffe0b0, 1.5, 5, eye.x, eye.y + 0.3, eye.z);
-    const mates = [...this.game.remote.values()].filter((a) => a.group ?? a.pos).map((a) => (a.group?.position ?? a.pos)).filter((p) => p.z < MEET.z0 && sideOf(p.x) === sideOf(eye.x));
+    const mates = [...this.game.remote.values()].filter((a) => a.group ?? a.pos).map((a) => (a.group?.position ?? a.pos)).filter((p) => p.z < MEET.z0 + OFFICE_Z && sideOf(p.x) === sideOf(eye.x));
     mates.sort((a, b) => a.distanceToSquared(eye) - b.distanceToSquared(eye));
     [2, 3].forEach((n, k) => (mates[k] ? put(L[n], 0xffe6c0, 7, 7, mates[k].x, UP + 1.5, mates[k].z) : (L[n].intensity = 0)));
     const bulbs = this.halls[1].bulbs.filter((o) => o.s === (eye.x < GLASS ? 0 : 1)).sort((a, b) => a.at.distanceToSquared(eye) - b.at.distanceToSquared(eye));
@@ -1027,11 +1028,12 @@ export class Lab {
       this.block(x0 - 0.02, x1 + 0.02, y0, y0 + 0.14, z0 - 0.02, z1 + 0.02, '#1f2a29');
     };
     const [A, B] = W.x;
-    // (the office's own floor is js/office.js)
-    this.box('wardfloor', A[0], B[1], y0 - 0.02, y0, W.z0 - 0.3, W.z0, 2.4);
-    // (and so is the airlock's at the end: it opens)
-    this.box('slab', A[0], B[1], y1, y1 + 0.1, W.z0 - 0.3, W.z1, 3);
-    this.box('slab', MEET.x0, MEET.x1, y1, y1 + 0.1, MEET.z0, W.z0 - 0.3, 3);
+    // (the floors of the rehearsal and the office are js/rehearsal.js and js/office.js; and so are the airlocks', at the end of each)
+    for (const dz of [0, OFFICE_Z]) {
+      this.box('wardfloor', A[0], B[1], y0 - 0.02, y0, W.z0 - 0.3 + dz, W.z0 + dz, 2.4);
+      this.box('slab', A[0], B[1], y1, y1 + 0.1, W.z0 - 0.3 + dz, W.z1 + dz, 3);
+      this.box('slab', MEET.x0, MEET.x1, y1, y1 + 0.1, MEET.z0 + dz, W.z0 - 0.3 + dz, 3);
+    }
     // the passages in
     const half = PASSAGE.w / 2;
     for (const c of DOORS) {
@@ -1057,7 +1059,7 @@ export class Lab {
     wall(A[0], DOORS[0] - half, W.z1, W.z1 + 0.1);
     wall(DOORS[0] + half, DOORS[1] - half, W.z1, W.z1 + 0.1);
     wall(DOORS[1] + half, B[1], W.z1, W.z1 + 0.1);
-    for (const [a, b] of [[LABS.x0, A[0]], [B[1], LABS.x1]]) wall(a, b, W.z0 - 0.3, W.z1);
+    for (const [a, b] of [[LABS.x0, A[0]], [B[1], LABS.x1]]) for (const dz of [0, OFFICE_Z]) wall(a, b, W.z0 - 0.3 + dz, W.z1 + dz);
     // a wall across, with a way through for each side: out of each room, and into the second
     const across = (z0, z1) => {
       let x = A[0];
@@ -1071,38 +1073,40 @@ export class Lab {
       wall(x, B[1], z0, z1);
     };
     across(W.z0 - 0.3, W.z0);
+    across(W.z0 - 0.3 + OFFICE_Z, W.z0 + OFFICE_Z);
     across(W.z0 - 0.3 + DZ, W.z0 + DZ);
     across(MEET.z0 - 0.3, MEET.z0);
+    across(MEET.z0 - 0.3 + OFFICE_Z, MEET.z0 + OFFICE_Z);
     // the second room's shell: the rest of it's js/maze.js
-    for (const [a, b] of [[LABS.x0, A[0]], [B[1], LABS.x1]]) wall(a, b, W.z0 - 0.3 + DZ, MEET.z0 - 0.3);
+    for (const [a, b] of [[LABS.x0, A[0]], [B[1], LABS.x1]]) wall(a, b, W.z0 - 0.3 + DZ, MEET.z0 - 0.3 + OFFICE_Z);
     this.box('wardfloor', A[0], B[1], y0 - 0.02, y0, W.z0 - 0.3 + DZ, W.z0 + DZ, 2.4);
-    this.box('wardfloor', A[0], B[1], y0 - 0.02, y0, MEET.z0 - 0.3, MEET.z0, 2.4);
-    this.box('slab', A[0], B[1], y1, y1 + 0.1, W.z0 - 0.3 + DZ, MEET.z0, 3);
+    for (const dz of [0, OFFICE_Z]) this.box('wardfloor', A[0], B[1], y0 - 0.02, y0, MEET.z0 - 0.3 + dz, MEET.z0 + dz, 2.4);
+    this.box('slab', A[0], B[1], y1, y1 + 0.1, W.z0 - 0.3 + DZ, MEET.z0 + OFFICE_Z, 3);
     // where you meet, at the end of each: an airlock. The second one's far doors go through into the chemistry lab
-    for (const dz of [0, DZ]) {
+    for (const dz of [0, OFFICE_Z, DZ]) {
       const z = MEET.z0 + dz;
-      if (dz) this.box('slab', MEET.x0, MEET.x1, y1, y1 + 0.1, z, W.z0 - 0.3 + dz, 3);
+      if (dz === DZ) this.box('slab', MEET.x0, MEET.x1, y1, y1 + 0.1, z, W.z0 - 0.3 + dz, 3);
       wall(MEET.x0 - 0.1, MEET.x0, z, W.z0 - 0.3 + dz);
       wall(MEET.x1, MEET.x1 + 0.1, z, W.z0 - 0.3 + dz);
     }
     const end = MEET.z0 + DZ;
     across(end - 0.3, end);
 
-    for (const s of [0, 1]) {
+    for (const dz of [0, OFFICE_Z]) for (const s of [0, 1]) {
       const out = W.x[s][s];
       const d = s ? -1 : 1; // (which way's in from the outside wall)
       // strip lights, one hanging by a wire
       [[6.6, -53], [4.4, -64], [7.6, -74.6]].forEach(([u, z], k) => {
         const hang = k === 1 ? 0.5 : 0;
-        this.paint(new THREE.BoxGeometry(2.2, 0.09, 0.3).rotateZ(hang ? 0.4 * d : 0).translate(out + d * u, y1 - 0.12 - hang, z), k === 1 ? '#bfe0d0' : '#f4ead0', false);
-        if (hang) this.bar(V(out + d * (u - 0.8), y1, z), V(out + d * (u - 0.8), y1 - 0.35, z), 0.015, '#222');
+        this.paint(new THREE.BoxGeometry(2.2, 0.09, 0.3).rotateZ(hang ? 0.4 * d : 0).translate(out + d * u, y1 - 0.12 - hang, z + dz), k === 1 ? '#bfe0d0' : '#f4ead0', false);
+        if (hang) this.bar(V(out + d * (u - 0.8), y1, z + dz), V(out + d * (u - 0.8), y1 - 0.35, z + dz), 0.015, '#222');
       });
       // his speakerphone, by the way in
       const px = DOORS[s] + d * (half + 0.5);
-      this.block(px - 0.24, px + 0.24, y0 + 1.25, y0 + 1.95, W.z1 - 0.13, W.z1, '#8a8f90');
-      this.block(px - 0.2, px - 0.06, y0 + 1.33, y0 + 1.87, W.z1 - 0.21, W.z1 - 0.13, '#26292b');
-      this.block(px + 0.05, px + 0.15, y0 + 1.75, y0 + 1.85, W.z1 - 0.17, W.z1 - 0.12, '#ff2a1c', false);
-      for (const e of [-1, 1]) this.paint(new THREE.BoxGeometry(0.2, 0.09, 0.03).rotateZ(e * 0.4).translate(px + e * 0.11, y0 + 1.16, W.z1 - 0.12), '#e4e4de');
+      this.block(px - 0.24, px + 0.24, y0 + 1.25, y0 + 1.95, W.z1 + dz - 0.13, W.z1 + dz, '#8a8f90');
+      this.block(px - 0.2, px - 0.06, y0 + 1.33, y0 + 1.87, W.z1 + dz - 0.21, W.z1 + dz - 0.13, '#26292b');
+      this.block(px + 0.05, px + 0.15, y0 + 1.75, y0 + 1.85, W.z1 + dz - 0.17, W.z1 + dz - 0.12, '#ff2a1c', false);
+      for (const e of [-1, 1]) this.paint(new THREE.BoxGeometry(0.2, 0.09, 0.03).rotateZ(e * 0.4).translate(px + e * 0.11, y0 + 1.16, W.z1 + dz - 0.12), '#e4e4de');
     }
     // claw marks, on the walls and the glass's frame
     const claws = picture(64, 64, (g3) => {
@@ -1111,7 +1115,7 @@ export class Lab {
         g3.fillRect(cx + k * 0.28, 3 + k, 1 + 3 * Math.sin((k / l) * 3.1), 1);
       }
     });
-    for (const [s, z, y, w] of [[0, -59.3, 2.3, 1.8], [0, -76, 1.8, 2.2], [1, -59.6, 2.2, 2], [1, -76.2, 1.8, 2]]) this.sheet(w, w, claws, W.x[s][s] + (s ? -0.03 : 0.03), y0 + y, z, s ? -Math.PI / 2 : Math.PI / 2);
+    for (const [s, z, y, w] of [[0, -59.3, 2.3, 1.8], [0, -76, 1.8, 2.2], [1, -59.6, 2.2, 2], [1, -76.2, 1.8, 2]]) this.sheet(w, w, claws, W.x[s][s] + (s ? -0.03 : 0.03), y0 + y, z + OFFICE_Z, s ? -Math.PI / 2 : Math.PI / 2);
   }
 
   // The doors that move: the two at the front, and the ways out at the far end (gates: level2.js)
@@ -1130,7 +1134,7 @@ export class Lab {
     DOORS.forEach((c, s) => {
       for (const e of [-1, 1]) leaf(['labA', 'labB'][s], c + (e * DOOR.w) / 4, FRONT - DOOR.deep - 0.08, DOOR.w / 2, DOOR.h, e);
       for (const e of [-1, 1]) leaf('lockIn', c + (e * PASSAGE.w) / 4, WARD.z1 + 0.08, PASSAGE.w / 2, DOOR.h, e);
-      for (const [gate, z] of [[['outA', 'outB'][s], WARD.z0], [['outC', 'outD'][s], WARD.z0 + DZ], ['lockB', MEET.z0], ['chemIn', MEET.z0 + DZ]]) for (const e of [-1, 1]) leaf(gate, c + (e * EXIT) / 4, z - 0.15, EXIT / 2, DOOR.h, e);
+      for (const [gate, z] of [[['outE', 'outF'][s], WARD.z0], [['outA', 'outB'][s], WARD.z0 + OFFICE_Z], [['outC', 'outD'][s], WARD.z0 + DZ], ['lockC', MEET.z0], ['lockB', MEET.z0 + OFFICE_Z], ['chemIn', MEET.z0 + DZ]]) for (const e of [-1, 1]) leaf(gate, c + (e * EXIT) / 4, z - 0.15, EXIT / 2, DOOR.h, e);
       // (the shutter at the end of each maze)
       const [u0, u1] = [inFrom(s, 0), inFrom(s, MAZE.w - 0.3)];
       leaf(SHUTTERS[s], (u0 + u1) / 2, MAZE_AT.z0 + DZ + MAZE.thick / 2, MAZE.w - 0.3, MAZE.ceiling, s ? -1 : 1);
@@ -1184,13 +1188,16 @@ export class Lab {
       tv(c + out * (PASSAGE.w / 2 - 0.2), UP + 1.75, -41.6, -out * E, 0.9, 1);
     });
     // the office: over the way out, on the outside wall, and by the way in
-    for (const s of [0, 1]) {
-      tv(DOORS[s], UP + 3.05, WARD.z0 + 0.3, 0, 1.25, 0, 0.12);
-      tv(WARD.x[s][s] + (s ? -0.25 : 0.25), UP + 2.35, -59.2, s ? -E : E, 1.5, 1, 0.1);
-      tv(DOORS[s] + (s ? 2.9 : -2.9), UP + 2.6, WARD.z1 - 0.25, Math.PI, 1.5, 1, 0.12);
+    // (and the same in the rehearsal, before it)
+    for (const dz of [0, OFFICE_Z]) {
+      for (const s of [0, 1]) {
+        tv(DOORS[s], UP + 3.05, WARD.z0 + 0.3 + dz, 0, 1.25, 0, 0.12);
+        tv(WARD.x[s][s] + (s ? -0.25 : 0.25), UP + 2.35, -59.2 + dz, s ? -E : E, 1.5, 1, 0.1);
+        tv(DOORS[s] + (s ? 2.9 : -2.9), UP + 2.6, WARD.z1 - 0.25 + dz, Math.PI, 1.5, 1, 0.12);
+      }
+      // in the airlock at the end of each room; and in the dark, over the way out, and one in the room with the buttons
+      tv(GLASS, UP + 2.05, MEET.z0 + 0.25 + dz, 0, 1.3);
     }
-    // in the airlock at the end of each room; and in the dark, over the way out, and one in the room with the buttons
-    tv(GLASS, UP + 2.05, MEET.z0 + 0.25, 0, 1.3);
     tv(GLASS - 3.4, UP + 2, MEET.z0 + DZ + 0.25, 0, 1.8);
     tv(GLASS + 3.4, UP + 2, MEET.z0 + DZ + 0.25, 0, 1.8, 1);
     for (const s of [0, 1]) {
@@ -1333,7 +1340,7 @@ export class Lab {
     const on = new Map();
     for (let n = 0; n < (q?.cs?.length ?? 0); n += 2) on.set(q.cs[n], q.cs[n + 1]);
     for (const [crowd, i, id, o] of this.game.guests ?? []) {
-      const fit = o.kind === DRESSED ? o.fit ?? on.get(id) ?? 0 : 0; // (o.fit: a body)
+      const fit = o.kind === DRESSED || o.kind === DRUNK ? o.fit ?? on.get(id) ?? 0 : 0; // (o.fit: a body)
       // (not the ones on the other side: the glass is steamed up, and you have to ask. Nor on the TV)
       if (!fit || (!o.shown && (this.game.obs || sideOf(o.x) !== sideOf(this.game.camera.position.x)))) continue;
       const { bones, boneInverses } = crowd.a.skeleton;
@@ -1383,8 +1390,10 @@ export class Lab {
     const cam = this.game.camera;
     const eye = cam.position;
     // in or out: the same lights, the other air
-    const zone = eye.z < WARD.z1 ? (eye.y < UP - 1.5 ? 3 : eye.z < BRIDE.z1 + 0.3 ? 6 : eye.z < CHEM.z1 + 0.1 ? 5 : eye.z < MEET.z0 - 0.15 ? 4 : 2) : eye.z < FRONT - DOOR.deep - 0.3 && eye.y > 0 ? 1 : 0;
-    if (zone !== (this.zone ?? 0)) this.relight(zone, hallOf(d.q).dz);
+    const zone = eye.z < WARD.z1 ? (eye.y < UP - 1.5 ? 3 : eye.z < BRIDE.z1 + 0.3 ? 6 : eye.z < CHEM.z1 + 0.1 ? 5 : eye.z < MEET.z0 + OFFICE_Z - 0.15 ? 4 : 2) : eye.z < FRONT - DOOR.deep - 0.3 && eye.y > 0 ? 1 : 0;
+    // (the rehearsal and the office are lit the same, one behind the other)
+    const dz = zone === 3 ? hallOf(d.q).dz : zone === 2 && eye.z < MEET.z0 - 0.15 ? OFFICE_Z : 0;
+    if (zone !== (this.zone ?? 0) || dz !== (this.litAt ?? 0)) (this.litAt = dz), this.relight(zone, dz);
     this.game.gloom = zone === 4;
     const indoors = zone > 0;
     for (const o of this.slides) {
@@ -1400,7 +1409,11 @@ export class Lab {
     // (in the chemistry lab the second room's behind you, its airlock open: as it was left)
     const q = d.q ?? (d.cm ? BEHIND : undefined);
     const room = q?.r ?? 0;
-    this.halls.forEach((o, n) => o.update(room === n ? q : null, time, dt, zone, n ? zone > 1 && (room === 1 || q?.o) && eye.z < WARD.z0 + 1 && eye.z > CHEM.z1 - 24 : zone >= 1 && d.q !== undefined && eye.z > MEET.z0 - 15));
+    this.halls.forEach((o, n) => o.update(room === n ? q : null, time, dt, zone, [
+      zone > 1 && d.q !== undefined && (room === 0 || q?.o) && eye.z < WARD.z0 + 1 && eye.z > MEET.z0 + OFFICE_Z - 15,
+      zone > 1 && (room === 1 || q?.o) && eye.z < WARD.z0 + OFFICE_Z + 1 && eye.z > CHEM.z1 - 24,
+      zone >= 1 && d.q !== undefined && eye.z > MEET.z0 - 15,
+    ][n]));
     this.party?.(d.q, time, zone);
     // him, and the airlocks
     const talks = this.game.hud?.speaker === 'Dr Quench';

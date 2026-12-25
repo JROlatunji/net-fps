@@ -54,11 +54,13 @@ def ring(c, rx, ry, w, n=8, turn=0.0, tilt=0.0):
     return out
 
 
-def skin(a, b, how):
-    """The band between two rings. how(centre, normal, point) -> uv."""
+def skin(a, b, how, but=()):
+    """The band between two rings. how(centre, normal, point) -> uv. but: the sides to leave out."""
     n = len(a)
     mid_ = sum((pts[i] for i in a + b), V()) / (2 * n)
     for k in range(n):
+        if k in but:
+            continue
         j = (k + 1) % n
         ix = [a[k], a[j], b[j], b[k]]
         p = [pts[i] for i in ix]
@@ -130,17 +132,130 @@ heads = [
     (1.765, -0.225, 0.055, 0.090, 'Head'),
 ]
 prev = neck
+shell = []
 for k, (z, y, rx, ry, w) in enumerate(heads):
     r = ring((0, y, z), rx, ry, w, 8)
+    shell.append((z, r))
     if k == 0:
         cap(r, lambda p: uv_in('face', 1102 + p.x * S, 572), True)
         # the neck runs up inside the jaw
         top = ring((0, -0.235, 1.47), 0.06, 0.055, 'Head', 8)
         skin(neck, top, lambda c, n, p: uv_in('face', 1102 + p.x * 0.6 * S, 560))
     else:
-        skin(prev, r, head_uv)
+        skin(prev, r, head_uv, (6, 7, 0) if k < 4 else ())
     prev = r
 cap(prev, lambda p: uv_in('hair', 1590 + p.x * 260, 400 + p.y * 60))
+
+# --- his mouth: from his chin to his cheekbones, the front of his face is its own patch, with lips, teeth and somewhere behind them.
+# The corners of it, his top lip and his jaw all move (smile, below) -------------------------------------------------
+LINE, CORNER = 1.428, 0.5  # how high the mouth is; how far round his face (0 to 1.5: the middle) its corners are
+LIPS, TEETH, TEETH2 = (108 / 128, 1 - 84 / 128), (116 / 128, 1 - 84 / 128), (124 / 128, 1 - 84 / 128)
+
+
+def on_face(u, z):
+    """A place on the front of his face, u round it (0 to 3) and z up it; which way's out; and whose it'd be without a mouth."""
+    k = max(i for i in range(3) if shell[i][0] <= z + 1e-9)
+    t = (z - shell[k][0]) / (shell[k + 1][0] - shell[k][0])
+    f = min(2, int(u))
+    e = u - f
+    line = lambda r: pts[r[(6, 7, 0, 1)[f]]] * (1 - e) + pts[r[(6, 7, 0, 1)[f + 1]]] * e
+    a, b = line(shell[k][1]), line(shell[k + 1][1])
+    own = {}
+    for q, s in ((shell[k][1], 1 - t), (shell[k + 1][1], t)):
+        for n, v in wts[q[0]].items():
+            own[n] = own.get(n, 0) + v * s
+    p = a * (1 - t) + b * t
+    out = V((p.x, p.y + 0.22, 0)).normalized()
+    return p, out, own
+
+
+def blend(a, b, k):
+    return {n: a.get(n, 0) * (1 - k) + b.get(n, 0) * k for n in {*a, *b} if a.get(n, 0) * (1 - k) + b.get(n, 0) * k > 1e-4}
+
+
+def muzzle_uv(p):
+    x = 102 + ((1102 + p.x * S - 985) / 235 * 46 - 13) / 20 * 26
+    y = 58 + ((1315 - p.z * S - 335) / 265 * 52 - 34) / 15 * 20
+    return (min(127.5, max(102.5, x)) / 128, 1 - min(77.5, max(58.5, y)) / 128)
+
+
+COLS = [0, 0.25, CORNER, 0.76, 1.0, 1.25, 1.5, 1.75, 2.0, 2.24, 3 - CORNER, 2.75, 3]
+grid = []  # rows of points, from his chin up
+for row in range(9):
+    line = []
+    for u in COLS:
+        s = min(1.5, abs(u - 1.5) / (1.5 - CORNER))  # 0 the middle of his mouth, 1 its corners
+        side = 'Corner.R' if u < 1.5 else 'Corner.L'
+        m = LINE - 0.004 * min(1, s) ** 2
+        full = max(0.0, 1 - s ** 2.5)  # how thick his lips are here
+        z = [shell[0][0], 1.392, m - 0.005 - 0.009 * full, m - 0.0004 * full, m + 0.0004 * full, m + 0.005 + 0.006 * full, 1.456, 1.49, shell[3][0]][row]
+        p, out, own = on_face(u, z)
+        push = [0, 0.001, 0.003, 0.0065, 0.0065, 0.003, 0.001, 0, 0][row] * (0.35 + 0.65 * full) if 0 < u < 3 else 0
+        c = min(1, s) ** 1.6 if s <= 1 else max(0.0, 1 - (s - 1) / 0.5)
+        to = {side: 1.0}
+        if row in (3, 4) and s > 0.999 and s < 1.001:
+            w = {side: 0.8, 'Jaw': 0.2}
+        elif row in (0, 8) or u in (0, 3):
+            w = own
+        elif row in (2, 3):
+            w = blend({'Jaw': 1.0}, to, c * (0.9 if row == 3 else 0.65))
+        elif row in (4, 5):
+            w = blend({'LipTop': 1.0}, to, c * (0.9 if row == 4 else 0.7))
+        elif row == 1:
+            w = blend(own, to, 0.2 * c)
+        else:
+            w = blend(blend(own, {'LipTop': 1.0}, 0.4 if row == 6 else 0), to, {6: 0.55, 7: 0.28}[row] * c)
+        line.append(pt(p + out * push, w))
+    grid.append(line)
+c0, c1 = COLS.index(CORNER), COLS.index(3 - CORNER)
+for c in (c0, c1):
+    grid[4][c] = grid[3][c]
+for u in list(range(0, c0)) + list(range(c1 + 1, len(COLS))):
+    grid[4][u] = grid[3][u]
+# (its edges are the edges of the rest of his head, corner for corner, or it comes apart there as he moves)
+HEAD_AT = (6, 7, 0, 1)
+for c, u in enumerate(COLS):
+    grid[0][c], grid[8][c] = (shell[k][1][HEAD_AT[int(u + 0.5)]] for k in (0, 3))
+for row in range(1, 8):
+    z = pts[grid[row][0]].z
+    k = min(range(4), key=lambda i: abs(shell[i][0] - z))
+    grid[row][0], grid[row][-1] = shell[k][1][6], shell[k][1][1]
+for row in range(8):
+    for c in range(len(COLS) - 1):
+        ix = [grid[row][c], grid[row][c + 1], grid[row + 1][c + 1], grid[row + 1][c]]
+        if row == 3:
+            continue  # (that's the way in)
+        lip = row in (2, 4) and c0 <= c < c1
+        keep = [i for n, i in enumerate(ix) if i not in ix[:n]]
+        if len(keep) > 2:
+            face(keep, LIPS if lip else [muzzle_uv(pts[i]) for i in keep])
+# behind them: the roof and the floor of it, back to a dark wall; and two rows of teeth, not all the same
+inside = list(range(c0, c1 + 1))
+def set_back(c, z, deep, w):
+    p, out, _ = on_face(COLS[c], LINE)
+    return pt(V((p.x, p.y, z)) - out * deep, w)
+roof = [set_back(c, LINE + 0.017, 0.016, 'Head') for c in inside]
+back1 = [set_back(c, LINE + 0.012, 0.045, 'Head') for c in inside]
+back0 = [set_back(c, LINE - 0.012, 0.045, 'Jaw') for c in inside]
+floor = [set_back(c, LINE - 0.018, 0.016, 'Jaw') for c in inside]
+for n in range(len(inside) - 1):
+    up, dn = grid[4], grid[3]
+    a, b = inside[n], inside[n + 1]
+    for f in ([up[a], up[b], roof[n + 1], roof[n]], [roof[n], roof[n + 1], back1[n + 1], back1[n]], [back1[n], back1[n + 1], back0[n + 1], back0[n]],
+              [back0[n], back0[n + 1], floor[n + 1], floor[n]], [floor[n], floor[n + 1], dn[b], dn[a]]):
+        keep = [i for q, i in enumerate(f) if i not in f[:q]]
+        face(keep, FLAT['mouth'])
+for bone_, z0, z1, deep, many in (('Head', LINE - 0.0045, LINE + 0.015, 0.009, 9), ('Jaw', LINE - 0.016, LINE - 0.003, 0.012, 9)):
+    # (each row's one piece: apart, they come and go as he moves)
+    last = None
+    for k in range(many + 1):
+        lo, hi = CORNER + 0.06, 3 - CORNER - 0.06
+        p, out, _ = on_face(lo + (hi - lo) * k / many, LINE)
+        q = V((p.x, p.y, 0)) - out * deep
+        pair = [pt(q + V((0, 0, z)), bone_) for z in (z0, z1)]
+        if last:
+            face([last[0], pair[0], pair[1], last[1]], TEETH if k % 2 else TEETH2)
+        last = pair
 # his nose
 a = [pt(p, 'Head') for p in [(0, -0.42, 1.555), (0.027, -0.405, 1.475), (-0.027, -0.405, 1.475), (0, -0.475, 1.482)]]
 for f in ([0, 3, 1], [0, 2, 3], [1, 3, 2]):
@@ -305,6 +420,10 @@ bone('Chest', (0, -0.02, 1.13), (0, -0.09, 1.38), 'Spine')
 bone('Neck', (0, -0.15, 1.40), (0, -0.21, 1.47), 'Chest')
 bone('Head', (0, -0.215, 1.475), (0, -0.23, 1.75), 'Neck')
 bone('Jaw', (0, -0.22, 1.475), (0, -0.34, 1.40), 'Head')
+bone('LipTop', (0, -0.36, 1.45), (0, -0.40, 1.45), 'Head')
+for n, u in (('.L', 3 - CORNER), ('.R', CORNER)):
+    q = on_face(u, LINE)[0]
+    bone('Corner' + n, q, q + V((0, -0.03, 0)), 'Head')
 for n in ('.L', '.R'):
     bone('UpperArm' + n, J['sh' + n], J['el' + n], 'Chest')
     bone('Forearm' + n, J['el' + n], J['wr' + n], 'UpperArm' + n)
@@ -447,6 +566,13 @@ def hips(x=0, y=0, z=0):
     P['Hips'].location = rest['Hips'].to_3x3().inverted() @ V((x, y, z))
 
 
+def face_(smile=0.0, sad=0.0, wide=0.0):
+    """His mouth: the corners up and out and his top lip off his teeth; or the corners down; or his top lip up out of the way of a scream."""
+    for n, s in (('Corner.L', 1), ('Corner.R', -1)):
+        P[n].location = rest[n].to_3x3().inverted() @ V((s * (0.012 * smile - 0.004 * wide), 0.014 * smile, 0.024 * smile - 0.007 * sad + 0.002 * wide))
+    P['LipTop'].location = rest['LipTop'].to_3x3().inverted() @ V((0, 0.003 * smile, 0.0055 * smile + 0.007 * wide))
+
+
 def stand():
     for n in ('.L', '.R'):
         leg(n, J['ank' + n])
@@ -470,7 +596,7 @@ def clip(name, length, step, pose):
                 q.negate()
             b.rotation_quaternion = was[b.name] = q
             b.keyframe_insert('rotation_quaternion', frame=f)
-            if b.name in ('Hips', 'Root'):
+            if b.name in ('Hips', 'Root', 'Corner.L', 'Corner.R', 'LipTop'):
                 b.keyframe_insert('location', frame=f)
             if b.name == 'Phone':
                 b.keyframe_insert('scale', frame=f)
@@ -501,6 +627,7 @@ def idle(t):
     turn('Neck', x=6 + 2 * b)
     turn('Head', x=9 - sob, y=3 * sin(T * t), z=5 * sin(T * t + 0.6))
     turn('Jaw', x=1.5 * sob)
+    face_(sad=0.7 + 0.3 * sob / 3.5)
     stand()
     turn('UpperArm.R', x=3 * b)
     turn('UpperArm.L', x=-2 * b)
@@ -520,6 +647,7 @@ def phone(t):
     turn('Head', x=2 + 4 * sin(T * t * 2) - 3 * sob, y=13 + 3 * sin(T * t), z=-10 + 9 * sin(T * t + 0.5))
     talk = abs(sin(T * t * 9)) * (0.55 + 0.45 * sin(T * t * 3 + 2))
     turn('Jaw', x=4 + 13 * talk)
+    face_(sad=0.8, wide=0.3 * talk)
     stand()
     ear = at('Head', (-0.165, -0.30, 1.50))
     mouth = at('Head', (-0.115, -0.42, 1.40))
@@ -550,6 +678,7 @@ def despair(t):
     turn('Neck', x=8 * k)
     turn('Head', x=9 + 12 * k + 2 * b, z=8 * sin(T * t * 2) * k)
     turn('Jaw', x=8 * k)
+    face_(sad=k, wide=0.3 * k)
     stand()
     for n, s in (('.R', -1), ('.L', 1)):
         down = rest['Hand' + n].translation
@@ -569,6 +698,7 @@ def lever(t):
     turn('Chest', x=(-8 * a + 20 * d) * (1 - e))
     turn('Head', x=9 * (1 - k) + (-16 * a + 14 * d) * (1 - e))
     turn('Jaw', x=14 * k * d)
+    face_(sad=0.5, wide=k * d)
     stand()
     grip_ = V((-0.12, -0.42, 1.62)).lerp(V((-0.12, -0.56, 0.98)), d)
     for n, s in (('.R', -1), ('.L', 1)):
@@ -588,6 +718,7 @@ def trapped(t):
     turn('Neck', x=-20)
     turn('Head', x=-30 - 6 * b, z=10 * sin(T * t))
     turn('Jaw', x=8 + 8 * max(0, sin(T * t * 3)))
+    face_(sad=1, wide=0.3)
     turn('Thigh.L', y=-7, x=3 * b)
     turn('Thigh.R', y=9, x=-3 * b)
     turn('Shin.L', x=6 + 6 * b)
@@ -612,7 +743,8 @@ def welcome(t):
     turn('Chest', x=-7 * k + 2 * b, z=5 * sin(T * t))
     turn('Neck', x=-3 * k)
     turn('Head', x=9 - 14 * k + 2 * b, y=7 * sin(T * t * 2), z=6 * sin(T * t))
-    turn('Jaw', x=3 + 12 * talk_(t, 11))
+    turn('Jaw', x=4 + 8 * talk_(t, 11))
+    face_(smile=1 - 0.12 * talk_(t, 11))
     stand()
     for n, s in (('.R', -1), ('.L', 1)):
         down = rest['Hand' + n].translation
@@ -628,7 +760,8 @@ def show(t):
     turn('Chest', x=3 + 1.5 * b, z=-6)
     turn('Neck', x=2)
     turn('Head', x=2 + 3 * b, y=9, z=-14 + 10 * sin(T * t * 2))
-    turn('Jaw', x=3 + 11 * talk_(t, 11))
+    turn('Jaw', x=4.5 + 8 * talk_(t, 11))
+    face_(smile=0.85 - 0.12 * talk_(t, 11))
     stand()
     p = V((-0.17 + 0.02 * b, -0.60, 1.20 + 0.03 * sin(T * t * 2)))
     reach('.R', p, (-0.9, 0.2, -0.8), 25 * b, p + V((0.02, -0.06, 0.14)))
@@ -644,7 +777,8 @@ def struggle(t):
     turn('Chest', x=-10 + 8 * q, z=12 * s)
     turn('Neck', x=-8)
     turn('Head', x=-16 + 10 * s, z=26 * q, y=12 * s)
-    turn('Jaw', x=30 + 6 * s)
+    turn('Jaw', x=26 + 6 * s)
+    face_(wide=1, sad=0.6)
     for n, a in (('.R', 0.0), ('.L', math.pi)):
         turn('Thigh' + n, x=-28 + 38 * sin(T * t + a))
         turn('Shin' + n, x=36 + 30 * sin(T * t + a + 1.2))

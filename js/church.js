@@ -45,7 +45,7 @@ const SEATS = [];
   });
   // the witnesses, either side of the altar; and somebody on the organ
   for (const e of [-1, 1]) SEATS.push({ kind: PEER, x: GLASS + e * 3.6, y: UP, z: K.altar - 0.4, yaw: Math.PI + e * 0.5, half: 2, fit: 0, t: e, n: 90 + e });
-  SEATS.push({ kind: ROBOT, x: GLASS + 8.6, y: UP, z: K.z0 + 2.2, yaw: 0, half: 3, fit: 0, t: 0, n: 95 }, { kind: ROBOT, x: X0 + 1.6, y: UP, z: -224.5, yaw: Math.PI - 1.2, half: 0, fit: 0, t: 0.7, n: 96 });
+  SEATS.push({ kind: ROBOT, x: GLASS + 8.6, y: UP, z: K.z0 + 2.2, yaw: 0, half: 3, fit: 0, t: 0, n: 95 }, { kind: ROBOT, x: X0 + 1.6, y: UP, z: -262.8, yaw: Math.PI - 1.2, half: 0, fit: 0, t: 0.7, n: 96 });
 }
 
 export class Church {
@@ -101,7 +101,7 @@ export class Church {
     }
 
     // over it all: paper bells, strings of bulbs, and chandeliers made out of whatever hangs
-    for (const cz of [-205, -212.7, -221.1, -230]) {
+    for (const cz of [-243.3, -251, -259.4, -268.3]) {
       T.bunting(V(X0 + 0.4, UP + 5, cz), V(GLASS, UP + 6.6, cz - 1), 22, 0.9, 0.5);
       T.bunting(V(GLASS, UP + 6.6, cz - 1), V(X1 - 0.4, UP + 5, cz), 22, 0.9, 0.5);
       for (const x of [6.4, 20.6]) {
@@ -144,8 +144,8 @@ export class Church {
       const [nx, nz] = [Math.ceil(x1 - x0), Math.ceil(z1 - z0)];
       for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) flat.add(new THREE.PlaneGeometry((x1 - x0) / nx, (z1 - z0) / nz).rotateX(-Math.PI / 2).translate(x0 + ((i + 0.5) * (x1 - x0)) / nx, UP + 0.03, z0 + ((j + 0.5) * (z1 - z0)) / nz), '#7d1822');
     };
-    run(12.2, 14.8, K.altar + 0.6, -204);
-    run(12.2, 14.8, -202, -198.2);
+    run(12.2, 14.8, K.altar + 0.6, -242.3);
+    run(12.2, 14.8, -240.3, -236.5);
     for (let k = 0; k < 520; k++) {
       const [x, pz] = k % 2 ? [GLASS + (rnd() - 0.5) * 5, K.z1 - 1 - rnd() * 40] : [X0 + 0.5 + rnd() * 27, K.z1 - 1 - rnd() * 46];
       flat.add(new THREE.PlaneGeometry(0.12, 0.09).rotateX(-Math.PI / 2).rotateY(rnd() * 6).translate(x, UP + 0.05 + rnd() * 0.01, pz), PINKS[k % 4]);
@@ -247,25 +247,7 @@ export class Church {
       this.her = new CastFigure(her, glow(0.3));
       this.root.add(this.her.root);
       this.bone = (name) => this.her.root.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(name));
-      this.jaw0 = this.bone('Jaw')?.quaternion.clone();
       this.her.root.updateMatrixWorld(true);
-      // her mouth, for when it opens: a hole, a lot of teeth, and no bottom to it
-      const maw = (this.maw = new THREE.Group());
-      const hole = new THREE.Mesh(new THREE.CircleGeometry(0.2, 16).translate(0, -0.2, 0), new THREE.MeshBasicMaterial({ color: 0x1a0406, side: THREE.DoubleSide }));
-      const red = new THREE.Mesh(new THREE.RingGeometry(0.185, 0.25, 16).translate(0, -0.2, -0.004), new THREE.MeshBasicMaterial({ color: 0x8a1a26, side: THREE.DoubleSide }));
-      const teeth = new Bits();
-      for (let k = 0; k < 18; k++) {
-        const a = (k / 18) * Math.PI * 2;
-        teeth.add(new THREE.ConeGeometry(0.026, 0.1, 3).rotateZ(Math.PI / 2 + a).translate(0.165 * Math.cos(a), 0.165 * Math.sin(a) - 0.2, 0.02), '#efe6d0');
-      }
-      maw.add(red, hole, teeth.mesh(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })));
-      const head = this.bone('Head');
-      if (head) {
-        const at = V(0, 5.3, 1.66);
-        head.attach(maw);
-        maw.position.copy(head.worldToLocal(at.clone()));
-        maw.quaternion.copy(head.getWorldQuaternion(new THREE.Quaternion()).invert()).multiply(new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), 0.24));
-      }
       // her face, made up. It splits along the stitches as she roars
       this.her.root.traverse((o) => {
         if (!o.isMesh || !o.isSkinnedMesh) return;
@@ -317,30 +299,6 @@ export class Church {
     if (him) {
       this.him = new CastFigure(him, glow(0.42));
       this.root.add(this.him.root);
-      // he's smiling, for once
-      const head = this.him.root.getObjectByName('Head');
-      this.him.root.updateMatrixWorld(true);
-      const b = new Bits();
-      const at = (k) => [0.058 * k, 0.024 * k * k, -0.03 * k * k]; // (round his face, not out past it)
-      for (let k = -5; k < 5; k++) {
-        const [[x0, y0, z0], [x1, y1, z1]] = [at(k / 5), at((k + 1) / 5)];
-        const w = (q) => 0.034 * (1 - (q / 5) ** 2) + 0.004;
-        const g = new THREE.BufferGeometry();
-        g.setAttribute('position', new THREE.Float32BufferAttribute([x0, y0, z0, x1, y1, z1, x1, y1 - w(k + 1), z1, x0, y0, z0, x1, y1 - w(k + 1), z1, x0, y0 - w(k), z0], 3));
-        b.add(g, k % 2 ? '#f6efdc' : '#e6dcc4');
-      }
-      for (let k = -6; k < 6; k++) {
-        const [[x0, y0, z0], [x1, y1, z1]] = [at(k / 5.4), at((k + 1) / 5.4)];
-        b.bar(V(x0, y0, z0 + 0.002), V(x1, y1, z1 + 0.002), 0.005, '#5a2420');
-        const low = (q) => 0.034 * (1 - Math.min(1, Math.abs(q) / 5.4) ** 2) + 0.004;
-        b.bar(V(x0, y0 - low(k), z0 + 0.002), V(x1, y1 - low(k + 1), z1 + 0.002), 0.004, '#5a2420');
-      }
-      this.smile = b.mesh(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
-      if (head) {
-        head.attach(this.smile);
-        this.smile.position.copy(head.worldToLocal(V(0, 1.396, 0.446)));
-        this.smile.quaternion.copy(head.getWorldQuaternion(new THREE.Quaternion()).invert());
-      }
     }
   }
   // k: how much of the make-up's still on (1 all of it)
@@ -444,10 +402,6 @@ export class Church {
     }
     this.action.time = loop ? t % a.duration : Math.max(0, Math.min(a.duration - 1e-3, t));
     f.mixer.update(0);
-    const j = this.bone('Jaw');
-    const open = j && this.jaw0 ? clamp((2 * Math.acos(Math.min(1, Math.abs(j.quaternion.dot(this.jaw0)))) - 0.12) / 0.75) : 0;
-    this.maw.visible = open > 0.04;
-    this.maw.scale.set(0.55 + 0.75 * open, 0.15 + 2 * open, 1);
   }
 
   update(d, time, dt, eye, gateOn) {
@@ -550,9 +504,6 @@ export class Church {
       this.hisClip = clip;
     }
     f.mixer.update(dt);
-    this.smile.visible = T < SHOW.run + 1.4;
-    const talks = this.game.hud?.speaker === 'Dr Quench';
-    this.smile.scale.set(1, talks ? 1 + 0.9 * Math.abs(Math.sin(time * 11)) : 1, 1);
     const [r, s] = [f.root, T - SHOW.held];
     if (s < 0) return r.position.set(GLASS, UP, K.altar), r.rotation.set(0, 0, 0), r.scale.setScalar(1);
     // in her fist, round the middle; and in he goes, feet last
@@ -562,7 +513,7 @@ export class Church {
     this.bone('FingersB.R').getWorldPosition(_b);
     _a.lerp(_b, 0.55);
     const inn = clamp((T - SHOW.gone + 0.42) / 0.42);
-    if (inn > 0) _a.lerp(this.maw.getWorldPosition(_c), inn);
+    if (inn > 0) _a.lerp(this.bone('Mouth').getWorldPosition(_c), inn);
     r.scale.setScalar(1.15 * (1 - 0.6 * inn));
     r.rotation.set(-2.2 * inn, Math.PI, 0.25 * Math.sin(time * 9));
     r.position.set(_a.x, _a.y - 1.05 * r.scale.x, _a.z);
@@ -663,7 +614,7 @@ export class Church {
     const at = d.cm?.at;
     if (act === 'held' && at && !(br.lo > 0)) to = [V(at[0], at[1] + 0.2, at[2])];
     else if (act === 'fly' && at) to = [V(at[0], at[1] + 0.2, at[2])];
-    else if (act === 'feed' && MOVES[br.b[3]] === 'feed') to = Array.from({ length: 5 }, (_, k) => V(GLASS + [-9, -5, 0, 5, 9][k], UP + 1, -214 + (k % 2) * 7));
+    else if (act === 'feed' && MOVES[br.b[3]] === 'feed') to = Array.from({ length: 5 }, (_, k) => V(GLASS + [-9, -5, 0, 5, 9][k], UP + 1, -252.3 + (k % 2) * 7));
     else if (act === 'show' && T > SHOW.on && T < SHOW.point) to = Array.from({ length: 5 }, (_, k) => V(GLASS + 7 * Math.sin(k * 1.26 + 1), UP + 2 + 3 * (k % 2), this.her.root.position.z + 6 * Math.cos(k * 1.26 + 1)));
     let n = 0;
     const each = Math.floor(FIELD / Math.max(1, to.length)) || 1;
@@ -787,18 +738,18 @@ export class Church {
     const eye = this.game.camera.position;
     const [act, T] = [this.act, this.T];
     const show = act === 'show';
-    const near = [-203, -212, -221, -230, -239].sort((a, b) => Math.abs(a - eye.z) - Math.abs(b - eye.z));
+    const near = [-241.3, -250.3, -259.3, -268.3, -277.3].sort((a, b) => Math.abs(a - eye.z) - Math.abs(b - eye.z));
     if (eye.z < K.z0 - 1) {
-      put(L[0], 0xbfd2ff, 900, 70, GLASS - 7, UP + 15, -264);
-      put(L[1], 0xffe2b0, 60, 40, GLASS + 6, UP + 8, -276);
+      put(L[0], 0xbfd2ff, 900, 70, GLASS - 7, UP + 15, -302.3);
+      put(L[1], 0xffe2b0, 60, 40, GLASS + 6, UP + 8, -314.3);
       put(L[2], 0xfff0d0, 26, 12, GLASS, UP + 2.4, PAD.z);
     } else {
       put(L[0], 0xffd9a4, 50, 22, 6.4, UP + 5, near[0]);
-      if (this.outside) put(L[0], 0xbfd2ff, 900, 70, GLASS - 7, UP + 15, -264); // (the rocket, through the hole)
+      if (this.outside) put(L[0], 0xbfd2ff, 900, 70, GLASS - 7, UP + 15, -302.3); // (the rocket, through the hole)
       put(L[1], 0xffd9a4, 50, 22, 20.6, UP + 5, near[0]);
       put(L[2], 0xffc8a0, 46, 22, GLASS, UP + 5, near[1]);
       // (the wedding: everybody in the pews wants seeing)
-      if (show) put(L[0], 0xffd9a4, 90, 26, 6.4, UP + 4.4, -213), put(L[1], 0xffd9a4, 90, 26, 20.6, UP + 4.4, -213);
+      if (show) put(L[0], 0xffd9a4, 90, 26, 6.4, UP + 4.4, -251.3), put(L[1], 0xffd9a4, 90, 26, 20.6, UP + 4.4, -251.3);
     }
     put(L[3], 0xff9a5a, 64 + 12 * Math.sin(time * 2.1), 26, GLASS, UP + 6.4, K.z0 + 3.4);
     // on whoever it's about: him; her face, soft and pink; and then the rest of her, from underneath

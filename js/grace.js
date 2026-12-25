@@ -106,6 +106,16 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   lock4: ['Dr Quench', 'There’s still somebody outside. Everyone has to come in. That’s the whole point.', 'betrayed'], // some of you are in, and not the rest
   // the front doors shut behind you, both sides even
   ward7: ['Dr Quench', 'Go through and find a seat. We’ll be starting soon.', 'dreaming'], // and the inner doors open
+  // the rehearsal (js/ward.js PRACTICE): what to do, with nobody after you. He's only got one usher: they're the one on both sides
+  reh1: ['Dr Quench', 'Come through! We’re having a little rehearsal first. Some of them are still learning to walk.', 'ecstatic'], // and the inner doors open
+  reh2: ['Dr Quench', 'I could only get one usher, so I’ve put them on both sides of the glass. Can you spot them?', 'pleading'],
+  reh3: ['Grace', 'They’re not even looking at you! You’ve got time. Who’s dressed up on your side?', 'calm'],
+  reh4: ['Grace', 'Shout it out! Whoever’s on both sides, that’s the usher. Then both hit their button, by the way out!', 'determined'],
+  in3: ['Dr Quench', 'Is everybody in? Lovely! So, which one’s my usher?', 'dreaming'],
+  right3: ['Dr Quench', 'That’s the one! You’re ever so good at this.', 'ecstatic'],
+  wrongC: ['Dr Quench', 'No, that one’s only here for the cake. Have another look!', 'ecstatic'], // (and the doors open again)
+  reh5: ['Dr Quench', 'That’s us rehearsed! The rest are through here. They’ve been so excited, I’ve had to lock them in.', 'dreaming'],
+  reh6: ['Grace', 'I don’t like the sound of that. Stay together in there!', 'panicked'],
   // the Interns' office (js/ward.js). Why any of it: there's a groom's side and a bride's side, and she's got no friends of
   // her own (he only just built her, which nobody may say before the reactor hall), so one guest is his best man AND her
   // maid of honour: they're on both sides. He told Jamal who, in an email

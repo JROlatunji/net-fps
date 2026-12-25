@@ -11,6 +11,7 @@
 //          same on both sides of the glass. You can only see your own three properly, so you shout. There's a
 //          button for every costume by the way out. Hit one, ANY one, and your side's door opens, into the airlock
 //          you share. Once both sides have hit one, that's that
+//          (Before all that there's the rehearsal, PRACTICE: the same thing with nobody after you, two a side, and no pit.)
 //   out    everyone in, on their feet, or it won't shut
 //   tell   it's shut. He asks who you said, and only now do you find out
 //   pit    it wasn't them: the airlock's floor opens, and you're in the lab underneath, where he makes them, out of
@@ -40,11 +41,12 @@
 //   calm    Dr Quench is still talking, and the inner doors are shut
 
 import {
-  AID, BREATH, CLING, COSTUMES, DOORS, DROP_AT, DUCT_Y, FRONT, GLASS, HALLS, LOCK, MACHINES, MEET, MEETINGS, PIT, PLAYTEST_HATS, QUARANTINE as Q, SHUTTERS, STRAYS, SWAMP, COSTUMED, LOST, TURN, UP, WARD, WARD_CP, AMBUSH, byGlass, hallOf, inFrom, inWard, cellAt, cellOf, MAZE_AT,
+  OFFICE_Z, PRACTICE, REHEARSAL, REHEARSAL_CP, AID, BREATH, CLING, COSTUMES, DOORS, DROP_AT, DUCT_Y, FRONT, GLASS, HALLS, LOCK, MACHINES, MEET, MEETINGS, PIT, PLAYTEST_HATS, QUARANTINE as Q, SHUTTERS, STRAYS, SWAMP, COSTUMED, LOST, TURN, UP, WARD, WARD_CP, AMBUSH, byGlass, hallOf, inFrom, inWard, cellAt, cellOf, MAZE_AT,
   sideOf, turnAt, wardSpot,
 } from './level2.js';
 import { EXIT, MAZE, SEG, layMaze, walk } from './labmaze.js';
-import { DRESSED, INTERN, PSYCHO, damageHotdog, inCone, intern, spawnHotdog } from './horde.js';
+import { pourOne } from './drunk.js';
+import { DRESSED, DRUNK, INTERN, PSYCHO, damageHotdog, inCone, intern, spawnHotdog } from './horde.js';
 
 // --- Getting in (director.js STAGE_STEP.lab) ---
 // Two front doors, an airlock behind each. They're open once he's finished with
@@ -97,10 +99,11 @@ export function sortTeams(w, d, dt, { once, say, talking }) {
 }
 
 // Put someone in their ward, in by the front door (or for the second room, in the airlock before it)
-export function place(p, n, room = 0) {
+export function place(p, n, room) {
   const at = wardSpot(p.side, n, room);
   Object.assign(p.m, { x: at.x, y: at.y, z: at.z, yaw: at.yaw, vx: 0, vy: 0, vz: 0 });
 }
+export const spotOf = (q) => (q.n === PRACTICE ? 3 : q.n && q.act === 'hunt' ? 2 : q.n); // (level2.js wardSpot)
 // Everyone has a side; whoever hasn't gets the smaller
 export function sides(w) {
   const count = [0, 0];
@@ -139,10 +142,10 @@ function setUp(w, d, n, { at = 0, again = false, restart = false } = {}) {
   const both = all.slice(0, need);
   const sets = [0, 1].map((s) => shuffled([...both, ...all.slice(need + s * own, need + (s + 1) * own)], w.rand));
   d.q = {
-    n, act: [n ? 'walk' : 'sit', 'hunt', 'out', 'tell'][at], met: [0, 1].map(() => ({ k: at ? MEETINGS.length : 0, on: false, t: 0, quiet: 0 })), sd: n ? 1 + Math.floor(w.rand() * 1e6) : 0, t: 0, set: false, sets, common: sum(both), picks: [0, 0], hits: [[], []], swung: {}, sure: 0,
+    n, act: [['sit', 'walk', 'hunt'][n], 'hunt', 'out', 'tell'][at], met: [0, 1].map(() => ({ k: at ? MEETINGS.length : 0, on: false, t: 0, quiet: 0 })), sd: n === 1 ? 1 + Math.floor(w.rand() * 1e6) : 0, t: 0, set: false, sets, common: sum(both), picks: [0, 0], hits: [[], []], swung: {}, sure: 0,
     dress: sets.map((set) => set.map((fit, k) => ({ fit, id: 0, next: 1 + k * Q.apart }))),
     asleep: [!n, !n], wave: { n: 0, t: 0, rest: 0, left: null, every: [0, 0] }, since: 0, in: 0, shut: 0, aid: [], open: [false, false], soon: [], freed: [], right: false,
-    again, calm: !at && !d.told.has(n ? 'dark1' : 'ward7'), restart, over: false,
+    again, calm: !at && !d.told.has(HELLO[n]), restart, over: false,
   };
 }
 const sum = (list) => list.reduce((a, b) => a + b, 0);
@@ -204,7 +207,9 @@ export function wakeWard(w, s) {
   w.events.push({ k: 'turn', side: s, x: inFrom(s, 8), y: UP, z: -60 + HALLS[q.n].dz, n });
 }
 
-const WHY = [['guest1', 'guest2', 'guest3', 'guest4', 'guest5'], ['dark2', 'dark3', 'dark4', 'dark5']]; // what it's all about, in each room
+const HELLO = ['ward7', 'dark1', 'reh1']; // what he says before he lets you in
+const ENDS = [['mag1', 'mag2', 'mag3'], ['mag4', 'mag5', 'mag6'], ['reh5', 'reh6']]; // and what's said once you've got it right
+const WHY = [['guest1', 'guest2', 'guest3', 'guest4', 'guest5'], ['dark2', 'dark3', 'dark4', 'dark5'], ['reh2', 'reh3', 'reh4']]; // what it's all about, in each room
 const killAll = (w) => {
   const h = w.horde;
   for (let i = 0; i < h.used; i++) if (h.on[i]) damageHotdog(h, i, 1e6, h.x[i], h.z[i] + 1, 0, 0, w.events, null, 'door', w.time);
@@ -214,20 +219,19 @@ export function stepWard(w, d, dt, { tell, call, talking }) {
   const q = d.q;
   const h = w.horde;
   const { dz, need } = HALLS[q.n];
-  if (q.n) layMaze(q.sd);
+  if (q.n === 1) layMaze(q.sd);
   // everyone on their own side
   const fresh = sides(w);
   if (!q.placed) {
     q.placed = d.t > 0.12; // (a few times over: starting at a checkpoint puts everyone in one place first)
-    if (q.restart) [...w.players.values()].forEach((p) => place(p, [...w.players.values()].filter((o) => o.side === p.side).indexOf(p), q.n && q.act === 'hunt' ? 2 : q.n));
-    else fresh.concat([...w.players.values()].filter((p) => !inWard(p.m))).forEach((p, n) => place(p, n));
-  } else fresh.forEach((p, n) => place(p, n, q.n));
+    if (q.restart) [...w.players.values()].forEach((p) => place(p, [...w.players.values()].filter((o) => o.side === p.side).indexOf(p), spotOf(q)));
+    else fresh.concat([...w.players.values()].filter((p) => !inWard(p.m))).forEach((p, n) => place(p, n, spotOf(q)));
+  } else fresh.forEach((p, n) => place(p, n, spotOf(q)));
   const G = w.gates;
   G.labA = G.labB = 1;
   // (shut in the airlock till he's done)
-  G.lockIn = q.calm || q.n ? 1 : 0;
-  G.lockB = q.calm || !q.n ? 1 : 0;
-  SHUTTERS.forEach((g, s) => (G[g] = q.n && q.met[s].k >= MEETINGS.length ? 0 : 1));
+  HALLS.forEach((o, n) => (G[o.in] = q.calm || q.n !== n ? 1 : 0));
+  SHUTTERS.forEach((g, s) => (G[g] = q.n === 1 && q.met[s].k >= MEETINGS.length ? 0 : 1));
   G.glass = 1;
   // (ones that start further on: &cp=)
   if (['out', 'tell'].includes(q.act) && !q.picks[0]) {
@@ -235,24 +239,24 @@ export function stepWard(w, d, dt, { tell, call, talking }) {
     q.open = [true, true];
   }
   HALLS.forEach(({ out, floor }, n) => {
-    out.forEach((g, s) => (G[g] = n === q.n && q.open[s] && ['hunt', 'out'].includes(q.act) ? 0 : 1));
+    out.forEach((g, s) => (G[g] = n === q.n && (q.open[s] || q.back) && ['hunt', 'out'].includes(q.act) ? 0 : 1));
     G[floor] = n === q.n && q.act === 'pit' && q.t >= Q.drop ? 0 : 1;
   });
-  G.between = q.over && q.n ? 0 : 1; // (each side keeps to its own half of the airlock)
+  G.between = q.over && q.n === 1 ? 0 : 1; // (each side keeps to its own half of the airlock)
   if (q.over) {
-    const end = q.n ? ['mag4', 'mag5', 'mag6'] : ['mag1', 'mag2', 'mag3'];
+    const end = ENDS[q.n];
     end.forEach((id) => tell(w, id));
-    if (q.n && end.every((id) => d.told.has(id)) && !talking(w)) q.on = true; // (into the chemistry lab: director.js)
-    // no magnet, so further in: on to the next room, through the airlock's other doors. (It's a checkpoint)
-    if (!q.n && end.every((id) => d.told.has(id)) && !talking(w)) {
-      setUp(w, d, 1);
-      d.deaths = 0;
-      Object.assign(d.q, { placed: true });
-      d.hall = 4;
-      w.checkpoint = WARD_CP + 4;
-      for (const { c } of w.players.values()) c.hp = c.maxHp;
-      w.events.push({ k: 'checkpoint', cp: w.checkpoint });
-    }
+    if (!end.every((id) => d.told.has(id)) || talking(w)) return;
+    if (q.n === 1) return void (q.on = true); // (into the chemistry lab: director.js)
+    // further in: on to the next room, through the airlock's other doors. (It's a checkpoint)
+    const next = q.n === PRACTICE ? 0 : 1;
+    setUp(w, d, next);
+    d.deaths = 0;
+    Object.assign(d.q, { placed: true });
+    d.hall = next * 4;
+    w.checkpoint = WARD_CP + next * 4;
+    for (const { c } of w.players.values()) c.hp = c.maxHp;
+    w.events.push({ k: 'checkpoint', cp: w.checkpoint });
     return;
   }
 
@@ -265,10 +269,11 @@ export function stepWard(w, d, dt, { tell, call, talking }) {
     q.set = true;
     if (q.act === 'sit') for (const s of here) for (const [x, z] of HALLS[q.n].seats.slice(0, Q.start(team[s].length))) spawnHotdog(h, INTERN, { kind: 'walk', x: inFrom(s, x), y: UP, z: z + dz, spread: 0, yaw: 0 }, false, w.rand);
     else q.asleep = [false, false];
+    if (q.n === PRACTICE) for (const s of here) HALLS[q.n].seats.slice(0, REHEARSAL.plain + q.dress[s].length).forEach(([x, z], k) => learner(w, q, s, x, z, q.dress[s][k - REHEARSAL.plain]));
   }
 
   // Dr Quench lets you in
-  const hello = q.n ? 'dark1' : 'ward7';
+  const hello = HELLO[q.n];
   if (d.t > 1.5 && q.calm) tell(w, hello);
   if (q.calm && d.told.has(hello) && !talking(w)) { // (they open once he's said so)
     w.events.push({ k: 'labdoor', x: GLASS, y: UP, z: HALLS[q.n].z1 + dz, open: 1 }, { k: 'organ', x: GLASS, y: UP, z: -62 + dz });
@@ -283,6 +288,34 @@ export function stepWard(w, d, dt, { tell, call, talking }) {
   if (q.soon.length && !talking(w)) call(w, q.soon[0].id, q.soon.shift().side);
   const real = [0, 1].map((s) => team[s].some((p) => !p.bot));
   ({ sit: stepSit, walk: stepWalk, hunt: stepHunt, out: stepOut, tell: stepTell, pit: stepPit })[q.act]({ w, d, q, dt, team, here, real, tell, call, talking });
+}
+
+// --- The rehearsal: one of them, learning to walk (drunk.js moves them, and they're never sick). o: which of the dressed-up ones it is
+function learner(w, q, s, x, z, o) {
+  const i = pourOne(w.horde, inFrom(s, x), UP, z + HALLS[q.n].dz, w.rand() * 6, w.rand, REHEARSAL.roam);
+  if (i >= 0 && o) Object.assign(o, { id: w.horde.id[i], next: 0 });
+}
+function rehearse({ w, q, dt, here }) {
+  const h = w.horde;
+  // (they've been, and got it wrong: the doors stay open till you're all back out here)
+  if (q.back && ![...w.players.values()].some((p) => p.m.z < WARD.z0 + 0.6 + HALLS[q.n].dz)) q.back = false;
+  for (const s of here) {
+    // the dressed-up ones are always about: kill one and it's back
+    for (const o of q.dress[s]) {
+      if (h.id.some((id, i) => id === o.id && h.on[i] && i < h.used)) continue;
+      if ((o.gone = (o.gone ?? 0) + dt) < REHEARSAL.back) continue;
+      o.gone = 0;
+      const [x, z] = pick(HALLS[q.n].seats, w.rand);
+      learner(w, q, s, x, z, o);
+    }
+    // and moaning, one after another
+    if ((q.wave.every[s] -= dt) > 0) continue;
+    const [a, b] = REHEARSAL.moan;
+    q.wave.every[s] = a + w.rand() * (b - a);
+    const all = Array.from({ length: h.used }, (_, i) => i).filter((i) => h.on[i] && h.kind[i] === DRUNK && sideOf(h.x[i]) === s);
+    const i = pick(all, w.rand);
+    if (i !== undefined) w.events.push({ k: 'moan', id: h.id[i], x: h.x[i], y: h.y[i], z: h.z[i] });
+  }
 }
 
 const later = (w, q, id, side, still = () => true) => q.soon.push({ id, side, still, at: w.time });
@@ -410,7 +443,7 @@ function aid(w, q, dt) {
   AID.forEach(({ z }, n) => {
     const k = w.pickups[n];
     // (the airlock's goes with its floor)
-    if (z > MEET.z0 && z < WARD.z0 - 0.3 && w.gates[HALLS[0].floor] === 0) return void (k.used = true);
+    if (z > MEET.z0 + OFFICE_Z && z < WARD.z0 - 0.3 + OFFICE_Z && w.gates[HALLS[0].floor] === 0) return void (k.used = true);
     q.aid[n] = k.used ? (q.aid[n] ?? 0) + dt : 0;
     if (q.aid[n] > Q.aid) k.used = false;
   });
@@ -541,9 +574,8 @@ function dress(w, q, dt, here) {
 function stepHunt(all) {
   const { w, d, q, dt, team, here, real, tell, call, talking } = all;
   if (q.act === 'hunt') why(w, d, tell); // (you went for them before he'd finished: the rest of it)
-  waves(all);
-  aid(w, q, dt);
-  dress(w, q, dt, here);
+  if (q.n === PRACTICE) rehearse(all);
+  else waves(all), aid(w, q, dt), dress(w, q, dt, here);
 
   // the buttons
   const { buttons, dz } = HALLS[q.n];
@@ -569,7 +601,7 @@ function stepHunt(all) {
     w.events.push({ k: 'labdoor', x: DOORS[s], y: UP, z: WARD.z0 + dz, open: 1 });
     call(w, 'open1', s);
     const o = 1 - s;
-    if (real[o] && !full(q, o)) later(w, q, q.n ? 'pick2' : 'pick1', o, () => !full(q, o));
+    if (real[o] && !full(q, o)) later(w, q, q.n === 1 ? 'pick2' : 'pick1', o, () => !full(q, o));
   }
   swamp(all);
   airlock(all);
@@ -670,7 +702,7 @@ const botPick = (q, s, real) => {
 // Both sides have picked: into the airlock, every one of you
 function stepOut(all) {
   const { w, q, dt, team, here } = all;
-  press(w, q, dt, team, here, Math.max(0.15, 0.6 - q.t / 60)); // (fewer and fewer: somebody might need carrying)
+  if (q.n !== PRACTICE) press(w, q, dt, team, here, Math.max(0.15, 0.6 - q.t / 60)); // (fewer and fewer: somebody might need carrying)
   aid(w, q, dt);
   airlock(all);
   q.shut = q.in === w.players.size ? q.shut + dt : 0;
@@ -683,14 +715,15 @@ function stepOut(all) {
 
 // It's shut. Who did you say it was?
 function stepTell({ w, q, dt, here, call, talking }) {
-  if (!q.asks) (q.asks = true), (q.soon = []), call(w, q.n ? 'in2' : 'in1');
+  if (!q.asks) (q.asks = true), (q.soon = []), call(w, ['in1', 'in2', 'in3'][q.n]);
   q.since = talking(w) ? 0 : q.since + dt;
   if (q.since < Q.hush && q.t < 9) return;
   q.right = here.every((s) => q.picks[s] === q.common);
   w.events.push({ k: q.right ? 'right' : 'wrong', x: DROP_AT.x, y: UP, z: DROP_AT.z + HALLS[q.n].dz });
-  call(w, q.right ? ['right1', 'right2'][q.n] : ['wrong1', 'wrongB'][q.n]);
+  call(w, q.right ? ['right1', 'right2', 'right3'][q.n] : ['wrong1', 'wrongB', 'wrongC'][q.n]);
   if (q.right) q.over = true;
-  else change(w, q, 'pit');
+  else if (q.n !== PRACTICE) change(w, q, 'pit');
+  else setUp(w, w.dir, PRACTICE, { again: true }), Object.assign(w.dir.q, { placed: true, back: true }); // (nobody minds: back out, and have another go)
 }
 
 // Not them. He's hurt; and then there's no floor
@@ -797,9 +830,9 @@ export function wardGoal(w, p, people) {
   const h = w.horde;
   let far = null;
   if (q.act !== 'sit' || !q.asleep[s]) for (let i = 0; i < h.used; i++) {
-    if (!h.on[i] || (q.act !== 'pit' && sideOf(h.x[i]) !== s)) continue;
+    if (!h.on[i] || (q.act !== 'pit' && sideOf(h.x[i]) !== s) || h.kind[i] === DRUNK) continue;
     const m = Math.hypot(h.x[i] - p.m.x, h.z[i] - p.m.z);
     if (!far || m < far[3]) far = [h.x[i], h.y[i], h.z[i], m];
   }
-  return far ? far.slice(0, 3) : q.n ? [inFrom(s, 4 + 2 * (n % 3)), UP, z0 + 5] : [byGlass(s, 1.3 + (n % 2)), UP, z1 - 3 - (n >> 1) * 1.2];
+  return far ? far.slice(0, 3) : q.n ? [inFrom(s, 4 + 2 * (n % 3)), UP, z0 + (q.n === 1 ? 5 : 13)] : [byGlass(s, 1.3 + (n % 2)), UP, z1 - 3 - (n >> 1) * 1.2];
 }

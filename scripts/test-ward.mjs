@@ -2,9 +2,9 @@
 // what, the buttons, the airlock that waits for everybody, the floor, being down, and all of it on your own and with
 // bots. node scripts/test-ward.mjs [rules | bots | how many bots]
 import assert from 'node:assert';
-import { CHEM_CP, BUTTONS, CLING, COSTUMES, DOORS, AID, DZ, HALLS, LAB, LOCK, MACHINES, MAZE_AT, MEET, MEETINGS, PIT, PLAYTEST_HATS, QUARANTINE as Q, SHUTTERS, STRAYS, SWAMP, TURN, UP, WARD, WARD_CP, WAVES, byGlass, cellAt, hallOf, inFrom, sideOf } from '../js/level2.js';
+import { OFFICE_Z, PRACTICE, REHEARSAL, REHEARSAL_CP, CHEM_CP, BUTTONS, CLING, COSTUMES, DOORS, AID, DZ, HALLS, LAB, LOCK, MACHINES, MAZE_AT, MEET, MEETINGS, PIT, PLAYTEST_HATS, QUARANTINE as Q, SHUTTERS, STRAYS, SWAMP, TURN, UP, WARD, WARD_CP, WAVES, byGlass, cellAt, hallOf, inFrom, sideOf } from '../js/level2.js';
 import { addPlayer, applyInput, createWorld, localSession, tickWorld, worldEntities } from '../js/sim.js';
-import { CLIMBING, CLUNG, DRESSED, DROP, INTERN, PSYCHO, damageHotdog, packHorde, spawnHotdog } from '../js/horde.js';
+import { CLIMBING, CLUNG, DRESSED, DRUNK, DROP, INTERN, PSYCHO, damageHotdog, packHorde, spawnHotdog } from '../js/horde.js';
 import { facing, wardGoal } from '../js/ward.js';
 import { MAZE, PER_SIDE, SEG, EXIT as OUT_CELL, START, between, makeMaze } from '../js/labmaze.js';
 import { nextStep } from '../js/nav.js';
@@ -61,7 +61,7 @@ if (!only || only === 'rules') {
     assert.equal(w.gates.labA + w.gates.labB, 2, 'shut in');
     assert.equal(w.gates.lockIn, 1, 'both ends');
     assert.deepEqual(ids.map((id) => w.players.get(id).side), [0, 0, 0, 1, 1]);
-    assert.equal(w.checkpoint, WARD_CP);
+    assert.equal(w.checkpoint, REHEARSAL_CP);
     assert(ticks(w, 12, () => {
       for (const p of w.players.values()) assert(p.m.z > WARD.z1 && p.m.z < -38, 'in the airlock till he’s done');
       return !w.gates.lockIn;
@@ -92,6 +92,66 @@ if (!only || only === 'rules') {
   const stay = (p, x, z, yaw = 0) => Object.assign(p.m, { x, y: UP, z, vx: 0, vz: 0, yaw });
   const kill = (w, keep = () => false) => { const h = w.horde; for (let i = 0; i < h.used; i++) if (h.on[i] && !keep(i)) damageHotdog(h, i, 1e6, 0, 0, 0, 0, w.events, null, 'door', w.time); };
   const lines = (w) => w.log.filter((e) => e.k === 'say').map((e) => e.id + (e.side ?? ''));
+
+  // the rehearsal: two a side, one on both; nobody comes for you, and nothing you get wrong hurts
+  {
+    const w = party(4, { startCp: REHEARSAL_CP });
+    const h = w.horde;
+    const ps = [...w.players.values()];
+    ticks(w, 0.5);
+    let q = w.dir.q;
+    assert(q.n === PRACTICE && q.sets.every((s) => s.length === 2) && ps.every((p) => p.m.z > WARD.z1 && w.checkpoint === REHEARSAL_CP));
+    assert(ticks(w, 15, () => !w.gates.lockIn), 'in you go');
+    for (const s of [0, 1]) assert.equal(of(w, DRUNK, s), REHEARSAL.plain + 2);
+    const were = Array.from({ length: h.used }, (_, i) => [h.x[i], h.z[i]]);
+    // stood in the thick of them, for as long as you like
+    ps.forEach((p) => (p.c.hp = p.c.maxHp = 100));
+    ticks(w, 45, () => (ps.forEach((p, n) => stay(p, byGlass(p.side, 6 + (n >> 1) * 1.5), -60)), false));
+    assert(ps.every((p) => p.c.hp === 100) && h.alive === 2 * (REHEARSAL.plain + 2), 'not a scratch, and no more of them');
+    assert(were.filter(([x, z], i) => Math.hypot(h.x[i] - x, h.z[i] - z) > 0.6).length > 6, 'and they do wander about');
+    assert(w.log.some((e) => e.k === 'moan') && ['reh1', 'reh2', 'reh3', 'reh4'].every((id) => w.dir.lastSay[id]));
+    assert(!w.log.some((e) => e.k === 'drunksick'), 'nobody’s sick');
+    // kill one that's dressed up, and it's back
+    const o = q.dress[0][0];
+    const id = o.id;
+    damageHotdog(h, slot(h, id), 1e6, 0, 0, 0, 0, w.events, null, 'door', w.time);
+    assert(ticks(w, REHEARSAL.back + 1, () => o.id !== id && slot(h, o.id) >= 0), 'back again');
+    const hit = (s, fit) => {
+      const p = ps.find((k) => k.side === s);
+      const b = BUTTONS[s].find((k) => k.fit === fit);
+      for (let t = 0; t < 1.2 && !(w.dir.q.picks[s] & fit); t += T) {
+        for (let i = 0; i < h.used; i++) if (h.on[i] && Math.hypot(h.x[i] - b.x, h.z[i] - b.z) < 4) h.z[i] += 5;
+        stay(p, b.x, WARD.z0 + 1.4);
+        for (const [k, u] of w.players) applyInput(w, k, { f: 0, s: 0, yaw: 0, pitch: 0, dt: T, atk: u === p && Math.floor(t * 4) % 2 === 0 });
+        tickWorld(w, T);
+      }
+    };
+    const inside = () => ps.forEach((p, n) => stay(p, byGlass(p.side, 1 + n), WARD.z0 - 3));
+    // the wrong one: he lets you off, and lets you out, and they've all swapped clothes
+    hit(0, q.sets[0].find((c) => c !== q.common));
+    hit(1, q.common);
+    assert(ticks(w, 3, () => q.act === 'out') && w.gates.outE === 0 && w.gates.outF === 0);
+    inside();
+    assert(ticks(w, 12, () => w.dir.q !== q) && w.dir.lastSay.wrongC);
+    q = w.dir.q;
+    ticks(w, 1);
+    assert(q.n === PRACTICE && w.gates.floorC === 1 && ps.every((p) => p.c.hp === 100 && p.m.y > UP - 0.1), 'and there’s still a floor');
+    assert(w.gates.outE === 0 && w.gates.outF === 0, 'back out you go');
+    ps.forEach((p, n) => stay(p, byGlass(p.side, 6 + (n >> 1)), -60));
+    ticks(w, 0.3);
+    assert(w.gates.outE === 1 && h.alive === 2 * (REHEARSAL.plain + 2));
+    // the right one: on, to the office
+    hit(0, q.common);
+    hit(1, q.common);
+    assert(ticks(w, 3, () => q.act === 'out'));
+    inside();
+    assert(ticks(w, 12, () => q.over) && w.dir.lastSay.right3);
+    assert(ticks(w, 40, () => w.dir.q !== q) && w.dir.lastSay.reh6);
+    q = w.dir.q;
+    assert(q.n === 0 && q.act === 'sit' && w.checkpoint === WARD_CP && w.gates.lockC === 1 && q.sets.every((s) => s.length === 3), 'three a side, and for real');
+    assert(ticks(w, 15, () => w.gates.lockC === 0) && w.dir.lastSay.ward7 && of(w, INTERN, 0) === Q.start(2));
+    assert(ps.every((p) => p.m.z < WARD.z0 && p.m.z > MEET.z0), 'from where you were');
+  }
 
   // what everybody's wearing: three a side, one of them on both, and never any more than one
   const seen = new Set();
@@ -158,7 +218,7 @@ if (!only || only === 'rules') {
     // down, with a mate standing: they get you up or nobody does. With nobody: you do, in the end
     const [a, a2] = ps.filter((p) => p.side === 0);
     Object.assign(a.c, { down: 1, hp: 0 });
-    ticks(w, 17, () => (tank(a2), stay(a2, 3, -48), false));
+    ticks(w, 17, () => (tank(a2), stay(a2, 3, -48 + OFFICE_Z), false));
     assert(a.c.down, 'waiting for them');
     a.c.down = 14.9;
     Object.assign(a2.c, { down: 1, hp: 0 });
@@ -169,21 +229,21 @@ if (!only || only === 'rules') {
     const hit = (p, fit, secs = 0.6) => {
       const b = BUTTONS[p.side].find((k) => k.fit === fit);
       for (let t = 0; t < secs; t += T) {
-        kill(w, (i) => h.kind[i] === DRESSED && Math.abs(h.z[i] - b.z) > 5);
-        stay(p, b.x, WARD.z0 + 1.4);
+        kill(w, (i) => h.kind[i] === DRESSED && Math.abs(h.z[i] - b.z - OFFICE_Z) > 5);
+        stay(p, b.x, WARD.z0 + OFFICE_Z + 1.4);
         for (const [id, o2] of w.players) applyInput(w, id, { f: 0, s: 0, yaw: 0, pitch: 0, dt: T, atk: o2 === p && Math.floor(t * 4) % 2 === 0 });
         tickWorld(w, T);
       }
     };
     const b1 = ps.find((p) => p.side === 1);
-    assert.equal(facing({ x: BUTTONS[0][2].x, y: UP, z: WARD.z0 + 1.4, yaw: 0 }, 0), COSTUMES[2]);
+    assert.equal(facing({ x: BUTTONS[0][2].x, y: UP, z: WARD.z0 + OFFICE_Z + 1.4, yaw: 0 }, 0), COSTUMES[2]);
     const wrong = q.sets[0].find((c) => c !== q.common);
     hit(a, wrong);
     assert.deepEqual(q.picks, [wrong, 0]);
     assert(w.gates.outA === 0 && w.gates.outB === 1, 'any button opens your door, the wrong one too, and only yours');
     assert(w.dir.lastSay.open1, 'quick, in');
     Object.assign(a2.c, { down: 1, hp: 0 });
-    assert(ticks(w, 15, () => (tank(a), (a2.c.down = Math.min(a2.c.down, 5)), stay(a, 5, -48), stay(a2, 3, -52), w.dir.lastSay.fetch1)), 'it won’t shut on somebody down');
+    assert(ticks(w, 15, () => (tank(a), (a2.c.down = Math.min(a2.c.down, 5)), stay(a, 5, -48 + OFFICE_Z), stay(a2, 3, -52 + OFFICE_Z), w.dir.lastSay.fetch1)), 'it won’t shut on somebody down');
     a2.c.down = 0;
     tank(a2);
     assert(ticks(w, 12, () => w.dir.lastSay.pick1), 'the other side hears about it');
@@ -197,18 +257,18 @@ if (!only || only === 'rules') {
     assert(w.gates.outA === 0 && w.gates.outB === 0, 'open');
     // it waits for every one of you, and for anyone who's down
     // (and nobody gets across to the other half of it)
-    stay(a, byGlass(0, 1), WARD.z0 - 3);
+    stay(a, byGlass(0, 1), WARD.z0 + OFFICE_Z - 3);
     for (let t = 0; t < 2; t += T) {
       for (const [id, o2] of w.players) applyInput(w, id, { f: o2 === a ? 1 : 0, s: 0, yaw: -Math.PI / 2, pitch: 0, dt: T, jump: o2 === a });
       tickWorld(w, T);
     }
     assert(sideOf(a.m.x) === 0 && a.m.x > byGlass(0, 0.7), `up against it: ${a.m.x}`);
-    ps.forEach((p, n) => tank(p) && stay(p, byGlass(p.side, 1 + n), WARD.z0 - 3));
-    stay(a2, 3, -52);
+    ps.forEach((p, n) => tank(p) && stay(p, byGlass(p.side, 1 + n), WARD.z0 + OFFICE_Z - 3));
+    stay(a2, 3, -52 + OFFICE_Z);
     ticks(w, 3, () => (kill(w), false));
     assert(q.act === 'out', 'one still out there');
-    assert(ticks(w, 25, () => (kill(w), stay(a2, 3, -52), w.dir.lastSay.stay1)), 'she says so');
-    stay(a2, 12, WARD.z0 - 3);
+    assert(ticks(w, 25, () => (kill(w), stay(a2, 3, -52 + OFFICE_Z), w.dir.lastSay.stay1)), 'she says so');
+    stay(a2, 12, WARD.z0 + OFFICE_Z - 3);
     Object.assign(a2.c, { down: 1, hp: 0 });
     ticks(w, 3);
     assert(q.act === 'out', 'or on the floor');
@@ -227,7 +287,7 @@ if (!only || only === 'rules') {
     const z = w.dir.q;
     assert(z.n === 1 && z.act === 'walk' && w.checkpoint === WARD_CP + 4 && w.gates.lockB === 1);
     assert.equal(worldEntities(w)['d:0'].q.r, 1);
-    assert(ps.every((p) => p.m.z < WARD.z0 && p.m.z > MEET.z0), 'where you were');
+    assert(ps.every((p) => p.m.z < WARD.z0 + OFFICE_Z && p.m.z > MEET.z0 + OFFICE_Z), 'where you were');
     assert(ticks(w, 15, () => w.gates.lockB === 0), 'he lets you in');
     assert(w.dir.lastSay.dark1);
   }
@@ -244,7 +304,7 @@ if (!only || only === 'rules') {
     const cut = w.dir.lastSay.guest1;
     for (let t = 0; t < 2 && !q.picks[s]; t += T) {
       kill(w);
-      stay(p, b.x, WARD.z0 + 1.4);
+      stay(p, b.x, WARD.z0 + OFFICE_Z + 1.4);
       for (const [id, o] of w.players) applyInput(w, id, { f: 0, s: 0, yaw: 0, pitch: 0, dt: T, atk: o === p && Math.floor(t * 4) % 2 === 0 });
       tickWorld(w, T);
     }
@@ -259,11 +319,11 @@ if (!only || only === 'rules') {
     ticks(w, 0.5);
     const q = w.dir.q;
     const ps = [...w.players.values()];
-    ps.forEach((p) => stay(p, byGlass(p.side, 3), -60));
+    ps.forEach((p) => stay(p, byGlass(p.side, 3), -60 + OFFICE_Z));
     q.picks = [q.common, q.sets[1].find((c) => c !== q.common)]; // (one right and one wrong is wrong)
     q.open = [true, true];
     assert(ticks(w, 3, () => q.act === 'out'), 'the doors are open all the same');
-    ps.forEach((p, n) => stay(p, byGlass(p.side, 0.8 + n), WARD.z0 - 3));
+    ps.forEach((p, n) => stay(p, byGlass(p.side, 0.8 + n), WARD.z0 + OFFICE_Z - 3));
     assert(ticks(w, 2, () => q.act === 'tell') && w.gates.floor === 1, 'shut in');
     assert(ticks(w, 10, () => q.act === 'pit'), 'and it wasn’t them');
     assert.equal(w.horde.alive, 0, 'suddenly quiet');
@@ -307,8 +367,8 @@ if (!only || only === 'rules') {
     // there's health on the way to the second room, just inside it, and with the buttons at the end, on both sides
     for (const s of [0, 1]) {
       const zs = AID.filter((a) => sideOf(a.x) === s).map((a) => a.z);
-      assert(zs.some((z) => z > MEET.z0 && z < WARD.z0), 'in the airlock');
-      assert(zs.some((z) => z < MEET.z0 && z > MEET.z0 - 4), 'inside the maze');
+      assert(zs.some((z) => z > MEET.z0 + OFFICE_Z && z < WARD.z0 + OFFICE_Z), 'in the airlock');
+      assert(zs.some((z) => z < MEET.z0 + OFFICE_Z && z > MEET.z0 + OFFICE_Z - 4), 'inside the maze');
       assert(zs.filter((z) => z < MAZE_AT.z0 + DZ && z > MEET.z0 + DZ).length === 2, 'by the buttons');
     }
     // the mazes: a new pair for every number, the same for everybody with that number, and you can always get to everywhere
@@ -546,7 +606,7 @@ if (!only || only === 'rules') {
     assert(v.dir.lastSay.wrongB && ticks(v, Q.drop + 2, () => vs.every((p) => p.m.y < PIT.y + 0.1)), 'down');
     assert(ticks(v, Q.doom + 6, () => v.dir.q !== g));
     ticks(v, 0.5);
-    assert(v.dir.q.n === 1 && v.dir.q.act === 'walk' && v.checkpoint === WARD_CP + 4 && vs.every((p) => p.m.y > UP - 0.1 && p.m.z < WARD.z0 && p.m.z > MEET.z0), 'back at the start of this one');
+    assert(v.dir.q.n === 1 && v.dir.q.act === 'walk' && v.checkpoint === WARD_CP + 4 && vs.every((p) => p.m.y > UP - 0.1 && p.m.z < WARD.z0 + OFFICE_Z && p.m.z > MEET.z0 + OFFICE_Z), 'back at the start of this one');
   }
 
   // along the ceiling, or a wall, and down on you. You can knock it off a wall
@@ -558,14 +618,14 @@ if (!only || only === 'rules') {
     kill(w);
     w.dir.q.dress.flat().forEach((o) => (o.next = 0));
     const p = [...w.players.values()].find((o) => o.side === 0);
-    stay(p, 9, -70);
-    const go = () => spawnHotdog(h, INTERN, { kind: 'cling', on, x: 6, y: UP, z: -56, spread: 0, from: CLING.top(-56) - UP }, true, w.rand);
+    stay(p, 9, -70 + OFFICE_Z);
+    const go = () => spawnHotdog(h, INTERN, { kind: 'cling', on, x: 6, y: UP, z: -56 + OFFICE_Z, spread: 0, from: CLING.top(-56 + OFFICE_Z) - UP }, true, w.rand);
     const i = go();
-    ticks(w, 0.6, () => (tank(p), stay(p, 9, -70), false));
+    ticks(w, 0.6, () => (tank(p), stay(p, 9, -70 + OFFICE_Z), false));
     assert(h.cling[i] === on && h.y[i] > UP + 1.2 && Math.floor(packHorde(h)[6] / CLUNG) === on, `${name}: ${h.on[i]} ${h.cling[i]} ${h.y[i]} ${packHorde(h)}`);
     if (on > 1) assert(Math.abs(h.x[i] - CLING.x(5)[on - 2]) < 0.01, 'flat against it');
-    assert(ticks(w, 9, () => (tank(p), stay(p, 9, -70), !h.cling[i] && h.state[i] !== CLIMBING && Math.abs(h.y[i] - UP) < 0.05)), 'then it lets go');
-    assert(Math.abs(h.z[i] + 70) < 4, `by you: ${h.z[i]}`);
+    assert(ticks(w, 9, () => (tank(p), stay(p, 9, -70 + OFFICE_Z), !h.cling[i] && h.state[i] !== CLIMBING && Math.abs(h.y[i] - UP) < 0.05)), 'then it lets go');
+    assert(Math.abs(h.z[i] + 70 - OFFICE_Z) < 4, `by you: ${h.z[i]}`);
     const j = go();
     ticks(w, 0.3, () => (tank(p), false));
     damageHotdog(h, j, 5, h.x[j], h.z[j] + 1, 0.3, 0, w.events, p.id, 'light', w.time);
@@ -589,7 +649,7 @@ if (!only || only === 'rules') {
     const w = party(2, { startCp: WARD_CP + 1 });
     const h = w.horde;
     ticks(w, 0.2);
-    const i = spawnHotdog(h, INTERN, { kind: 'drop', x: 6, y: UP, z: -62, spread: 0, from: 3 }, true, w.rand);
+    const i = spawnHotdog(h, INTERN, { kind: 'drop', x: 6, y: UP, z: -62 + OFFICE_Z, spread: 0, from: 3 }, true, w.rand);
     let last = 9;
     ticks(w, DROP.fall + DROP.land - 0.1, () => (assert(h.y[i] <= last + 1e-6 && h.state[i] === CLIMBING), (last = h.y[i]), false));
     assert(Math.abs(h.y[i] - UP) < 0.01);
@@ -608,13 +668,13 @@ if (!only || only === 'rules') {
     const q = w.dir.q;
     assert(w.dir.lastSay['has' + q.sets[1 - p.side].reduce((a, b) => a + b, 0)], 'what’s over there');
     const b = BUTTONS[p.side].find((k) => k.fit === q.common);
-    for (let t = 0; t < 6 && q.act === 'hunt'; t += T) kill(w), stay(p, b.x, WARD.z0 + 1.3), idle({ atk: t % 0.5 < 0.1 });
+    for (let t = 0; t < 6 && q.act === 'hunt'; t += T) kill(w), stay(p, b.x, WARD.z0 + OFFICE_Z + 1.3), idle({ atk: t % 0.5 < 0.1 });
     assert.equal(q.act, 'out');
     assert(PLAYTEST_HATS, 'the hats are said only while the Groom’s play testing: with it off, take the has* check above out too');
     console.log('TEMPORARY: Grace is giving away the other side’s hats (PLAYTEST_HATS in js/level2.js). Take it out before the party');
-    stay(p, DOORS[p.side], WARD.z0 + 2);
+    stay(p, DOORS[p.side], WARD.z0 + OFFICE_Z + 2);
     for (let i = 0; i < 450; i++) idle({ f: i < 150 ? 1 : 0 });
-    assert(p.m.z < WARD.z0 - 1 && p.m.z > MEET.z0 && q.over, `in, and shut: ${p.m.z}`);
+    assert(p.m.z < WARD.z0 + OFFICE_Z - 1 && p.m.z > MEET.z0 + OFFICE_Z && q.over, `in, and shut: ${p.m.z}`);
   }
 }
 
@@ -636,9 +696,11 @@ if (only !== 'rules') for (const n of Number(only) ? [Number(only)] : [3, 7]) {
   let jam = 0; // (up against a pew: over it)
   let [px, pz] = [0, 0];
   let at0 = [0, 0, 0];
+  let learnt = 0; // (the rehearsal)
   let first = 0; // (when the first room was done)
-  for (; t < 900 && !(w.dir.q?.over && w.dir.q.n); t += DT) {
-    if (w.dir.q?.over) first ||= t;
+  for (; t < 900 && !(w.dir.q?.over && w.dir.q.n === 1); t += DT) {
+    if (w.dir.q?.over && w.dir.q.n === PRACTICE) learnt ||= t;
+    if (w.dir.q?.over && !w.dir.q.n) first ||= t;
     jam = Math.hypot(me.m.x - px, me.m.z - pz) < 0.01 ? jam + DT : 0;
     [px, pz] = [me.m.x, me.m.z];
     // (or getting nowhere, being jostled up against it: as bot.js)
@@ -673,7 +735,7 @@ if (only !== 'rules') for (const n of Number(only) ? [Number(only)] : [3, 7]) {
   }
   const q = w.dir.q;
   const down = [...w.players.values()].reduce((a, p) => a + (p.downs ?? 0), 0);
-  console.log(`${n + 1} of you: in after ${began.toFixed(0)} s, done ${(first - began).toFixed(0)} s later, and the second room ${(t - first).toFixed(0)} s after that; ${w.kills} killed, the bots took ${Math.round(hurt / ((t - began) / 60) / n)} each a minute, ${down} went down, ${most} about at most; sides ${[...w.players.values()].map((p) => p.side).join('')}`);
+  console.log(`${n + 1} of you: in after ${began.toFixed(0)} s, rehearsed in ${(learnt - began).toFixed(0)}, the first room done ${(first - learnt).toFixed(0)} s after, and the second room ${(t - first).toFixed(0)} s after that; ${w.kills} killed, the bots took ${Math.round(hurt / ((t - began) / 60) / n)} each a minute, ${down} went down, ${most} about at most; sides ${[...w.players.values()].map((p) => p.side).join('')}`);
   assert(q?.over, 'the bots can do it');
 }
 console.log('ok');

@@ -165,7 +165,7 @@ export function stepBride(w, d, dt, on) {
   }
   if (c.act === 'fall') {
     // (out of the shot, and out of the way)
-    all.forEach((p, n) => place(p, GLASS + (n % 2 ? 1 : -1) * (5 + (n >> 1) * 1), -226, 0));
+    all.forEach((p, n) => place(p, GLASS + (n % 2 ? 1 : -1) * (5 + (n >> 1) * 1), -264.3, 0));
     at([[END.field, 'quench'], [END.walk, 'steps'], [END.wall, 'wall']], (what) => noise(what, GLASS, K.altar));
     at([[1.7, 'gone1'], [3.6, 'gone2'], [END.wall + 1.2, 'gone3']], (id) => call(w, id));
     if (c.t < END.end) return;

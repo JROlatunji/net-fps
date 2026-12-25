@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { picture } from './lab.js';
 import { merge } from './scenery.js';
-import { CAR, DOOR, DOORS, FRONT, GLASS, HOLE, MEET, PASSAGE, STAIRS, UP, WARD, WELCOME, inFrom } from './level2.js';
+import { OFFICE_Z, CAR, DOOR, DOORS, FRONT, GLASS, HOLE, MEET, PASSAGE, STAIRS, UP, WARD, WELCOME, inFrom } from './level2.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 let seed = 11;
@@ -314,23 +314,24 @@ export function decorate(lab) {
   }
 
   // --- the wards ----------------------------------------------------------------------------------
-  for (const s of [0, 1]) {
+  // (the rehearsal's, and the office's behind it)
+  for (const dz of [0, OFFICE_Z]) for (const s of [0, 1]) {
     const out = WARD.x[s][s];
     const d = s ? -1 : 1;
     const X = (x) => inFrom(s, x);
     // from wall to glass, just above your head
-    for (const [z0, z1] of [[-48.4, -49.4], [-55.8, -54.8], [-63, -64], [-71.4, -70.2], [-75.4, -76]]) bunting(V(out + d * 0.2, WARD.top - 0.35, z0), V(GLASS - d * 0.25, WARD.top - 0.35, z1), 26, 0.3, 0.3, true);
+    for (const [z0, z1] of [[-48.4, -49.4], [-55.8, -54.8], [-63, -64], [-71.4, -70.2], [-75.4, -76]]) bunting(V(out + d * 0.2, WARD.top - 0.35, z0 + dz), V(GLASS - d * 0.25, WARD.top - 0.35, z1 + dz), 26, 0.3, 0.3, true);
     // fairy lights round the way out, and balloons that got away
     for (let k = 0; k < 24; k++) {
       const col = PINKS[k % 4];
-      const [x, z] = [X(1 + rnd() * 12), WARD.z1 - 1 - rnd() * 30];
+      const [x, z] = [X(1 + rnd() * 12), WARD.z1 - 1 - rnd() * 30 + dz];
       lab.paint(new THREE.IcosahedronGeometry(0.22, 1).scale(0.92, 1.12, 0.92).translate(x, WARD.top - 0.26, z), col);
       lab.bar(V(x, WARD.top - 1.1, z), V(x, WARD.top - 0.48, z), 0.007, '#cfcac0');
     }
     for (let k = 0; k < 44; k++) {
       const u = -1 + (2 * k) / 43;
       const a = (1 - u) * Math.PI * 0.5;
-      const p = V(DOORS[s] + 1.32 * Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** 0.4, UP + 0.1 + 2.42 * Math.sin(a) ** 0.4, WARD.z0 + 0.16 + rnd() * 0.12);
+      const p = V(DOORS[s] + 1.32 * Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** 0.4, UP + 0.1 + 2.42 * Math.sin(a) ** 0.4, WARD.z0 + 0.16 + rnd() * 0.12 + dz);
       lab.paint(new THREE.IcosahedronGeometry(0.1 + rnd() * 0.07, 0).rotateX(rnd() * 3).translate(p.x, p.y, p.z), k % 3 === 0 ? '#3f5a34' : ['#d9728c', '#efe4d8', '#e8a0b2', '#8a5a40'][Math.floor(rnd() * 4)]);
       if (k % 4 === 0) lab.paint(new THREE.IcosahedronGeometry(0.045, 0).translate(p.x, p.y, p.z + 0.12), '#ffdf9a', false);
     }
@@ -339,11 +340,11 @@ export function decorate(lab) {
       g.fillStyle = '#2b3a42';
       g.fillRect(0, 0, w, h);
       g.fillStyle = '#e6ecec';
-      g.font = '700 34px Arial, sans-serif';
+      g.font = `700 ${dz ? 34 : 30}px Arial, sans-serif`;
       g.textAlign = 'center';
-      g.fillText('INTERNS', w / 2, 43);
+      g.fillText(dz ? 'INTERNS' : 'REHEARSAL', w / 2, 43);
     });
-    for (const [x, z, turn] of [[DOORS[s] + (s ? 2.9 : -2.9), WARD.z1 - 0.06, Math.PI]]) lab.add(new THREE.PlaneGeometry(1.4, 0.35), new THREE.MeshLambertMaterial({ map: plate, emissive: 0x555555, emissiveMap: plate }), x, UP + 1.7, z).rotation.y = turn;
+    for (const [x, z, turn] of [[DOORS[s] + (s ? 2.9 : -2.9), WARD.z1 - 0.06 + dz, Math.PI]]) lab.add(new THREE.PlaneGeometry(1.4, 0.35), new THREE.MeshLambertMaterial({ map: plate, emissive: 0x555555, emissiveMap: plate }), x, UP + 1.7, z).rotation.y = turn;
   }
 
   // --- where you meet ------------------------------------------------------------------------------
@@ -360,7 +361,7 @@ export function decorate(lab) {
   bow(tx, UP + 1.3, tz + 0.57, 0.2);
   flowers(tx + 0.35, UP + 0.86, tz - 0.85);
   const upHere = lab.parts.get('paint').splice(before);
-  bunting(V(MEET.x0 + 0.1, UP + 4, MEET.z0 + 0.4), V(MEET.x1 - 0.1, UP + 4, MEET.z0 + 0.4), 20, 0.5, 0.42, true);
+  for (const dz of [0, OFFICE_Z]) bunting(V(MEET.x0 + 0.1, UP + 4, MEET.z0 + 0.4 + dz), V(MEET.x1 - 0.1, UP + 4, MEET.z0 + 0.4 + dz), 20, 0.5, 0.42, true);
   lab.onTrap = upHere;
 
   return null;

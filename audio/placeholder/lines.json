@@ -239,6 +239,60 @@
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
+ "reh1": [
+  "Come through! We’re having a little rehearsal first. Some of them are still learning to walk.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "reh2": [
+  "I could only get one usher, so I’ve put them on both sides of the glass. Can you spot them?",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "reh3": [
+  "They’re not even looking at you! You’ve got time. Who’s dressed up on your side?",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "reh4": [
+  "Shout it out! Whoever’s on both sides, that’s the usher. Then both hit their button, by the way out!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "in3": [
+  "Is everybody in? Lovely! So, which one’s my usher?",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "right3": [
+  "That’s the one! You’re ever so good at this.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "wrongC": [
+  "No, that one’s only here for the cake. Have another look!",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "reh5": [
+  "That’s us rehearsed! The rest are through here. They’ve been so excited, I’ve had to lock them in.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "reh6": [
+  "I don’t like the sound of that. Stay together in there!",
+  "af_heart",
+  1.12,
+  ""
+ ],
  "guest1": [
   "One side of the room’s mine, and one’s the bride’s. She hasn’t got any friends yet, so my best man’s her maid of honour too!",
   "bm_george",

@@ -57,6 +57,7 @@ He talks to you through the **speakerphones** on the walls, so his voice is thin
 | | You're in, and they've all got their backs to you | “One side of the room’s mine, and one’s the bride’s. She hasn’t got any friends yet, so my best man’s her maid of honour too!” |
 | | Straight after | “You know who I picked, don’t you, Jamal? I sent you an email.” |
 | | Both sides have hit a button, right or wrong | “Ooh, you’ve decided! Come in, all of you, and I’ll tell you if you’re right.” |
+| | (The rehearsal before it is `reh1` to `reh6`, `in3`, `right3` and `wrongC` in `js/grace.js`) | |
 | | The airlock shuts behind the last of you | “There. It’s so much nicer when everybody comes. Now, who did you say it was?” |
 | | It's right | “It was them! You did read it!” |
 | | It's wrong | “Them? You didn’t read it, did you?” |
@@ -172,7 +173,23 @@ You come out of the subway in front of the wrecked building, with the rocket sta
 - **On screen:** `Get the magnet`
 - **Enemies:** a few Interns wandering about outside, to warm up on
 
-### 1. Quarantine: the Interns' office
+### 1. The rehearsal
+
+> **The Groom's, Dec 25** (`js/ward.js` `PRACTICE`, drawn by `js/rehearsal.js`; `&cp=21`): the Interns' encounter is three rooms, and the first's for learning it: “Both teams call out the costumes and figure out which is common, without being in danger”. Then the office, “extremely dangerous”, and then the maze. How it's dressed up is Claude's, NOT approved.
+
+Dr Quench is teaching his guests to walk before the big day. There are footprints on the floor to follow, rails of dressing-up clothes, and a list for them on the whiteboard.
+
+| | |
+|---|---|
+| **They** | Stagger about, moaning. They never go for you |
+| **The costumes** | Two a side, one on both. (Three a side in the office, four in the maze) |
+| **Kill one that's dressed up** | It's back a few seconds later |
+| **The buttons and the airlock** | Exactly as in the next two rooms |
+| **Wrong?** | No floor to fall through: he lets you off, they swap clothes, and the doors open again |
+
+**Why:** he could only get one usher, so they're on both sides of the glass.
+
+### 1a. Quarantine: the Interns' office
 
 > **The Groom's design, Dec 25. In the game** (`js/ward.js`, drawn by `js/office.js`). His older plan for this room is in the git history and in his deck, “Level 2 plan”.
 
@@ -408,7 +425,7 @@ It's ready to go. All it wants is its cargo: you, the magnet and the magnet's po
 
 ### What the game needs first
 - **A second level.** `js/level1.js` is the only one, and the sim, the paths, the drawing and the stages all read it. `setMap` and `growCity` already swap the world on every machine at once, so start there.
-- **Loading behind the scorecard,** with "Keep going" in place of "Play again" once everybody's machine is ready. Half built: see `HANDOFF.md`.
+- **Loading behind the scorecard,** with "Keep going" in place of "Play again" once everybody's machine is ready. Built (Dec 25): `layNext` in `js/sim.js`.
 - **What happens in each stage** goes in `STAGE_STEP` in `js/director.js`.
 
 ### Order

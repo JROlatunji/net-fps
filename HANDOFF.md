@@ -41,29 +41,28 @@ I promised to check first before publishing anything bigger. Level 2 is bigger.
 
 **The plan is `docs/level-2.md`**, with diagrams. It marks what he's agreed to and what's only suggested. He's having it
 built a part at a time, and wants each one right before the next. **Built so far: the arrival and the first room,
-Quarantine** (both his call, Dec 23), at `?level=2` only: nothing in Level 1 leads there yet. `&cp=11` starts solo in Quarantine (12: in the fight, 13: the airlock open, 14: shut in it with the wrong answer; 15 to 18, the same for the second room, the stores).
-**The whole bride phase is built, church to space (`js/bride.js` the rules, `js/bridecut.js` the timing and camera of the scenes, `js/church.js` and `js/rocket.js` what you see, `scripts/test-bride.mjs`, `&cp=20`), straight after the bar, and the Groom hasn't played it yet.** Level 2 now finishes with the scorecard. Level 1 doesn't lead into it.
+Quarantine** (both his call, Dec 23), at `?level=2`, or by finishing Level 1. `&cp=11` starts solo in Quarantine (12: in the fight, 13: the airlock open, 14: shut in it with the wrong answer; 15 to 18, the same for the second room, the stores).
+**The whole bride phase is built, church to space (`js/bride.js` the rules, `js/bridecut.js` the timing and camera of the scenes, `js/church.js` and `js/rocket.js` what you see, `scripts/test-bride.mjs`, `&cp=20`), straight after the bar, and the Groom hasn't played it yet.** Level 2 now finishes with the scorecard.
 
 In short: his old lab has been wrecked by the monsters of Dr Quench, who wasn't invited to the wedding and is holding his
 own. Four rooms, one raid-style trick each, then the bride: the space magnet is her ring and its power supply is her heart.
 Take both and launch. **Space is Level 3, and he's said to ignore it for now.**
 
 **Built already** (the end of Level 1, live): Shub-Dogoth's last burp sends the wedding cake into orbit; Grace sends
-everyone down the Canal Street subway; the train leaves; black; the scorecard. It still ends at "Demo over!" with "Play again".
+everyone down the Canal Street subway; the train leaves; black; the scorecard. Then level 2.
 The subway's sign points to the launch pad, which still fits: the rocket's behind the lab.
 
-**His loading design, half built:** the scorecard on the black screen is what hides the change of
-level. While it's up, New York is thrown out of memory and Level 2 loads; "Keep going" then replaces
-"Play again", and only appears when the drinks are settled and everyone's machine has loaded.
-Today New York's meshes are let go of there (`Game.ride` in `js/game.js`), but the title screen's street
-(about 15 MB, `this.block`), the textures and the models aren't, and nothing loads.
+**Level 1 leads into level 2** (Dec 25, his loading design): the scorecard on the black screen hides the change. A moment after it's up the
+host lays the lab out (`layNext`, `js/sim.js`), everybody's machine does the same from the map's number, draws it in the dark (`Game.ride`) and says so
+(`rd` in its inputs), and once the drinks are settled and they're all there, or 25 s on, the host gets "Keep going". After level 2 it's "Play again", from
+the train, with nothing remembered. The title screen's street, the textures and the models are never let go of.
 
 **How it's built:** its own map, not part of New York's. `js/level2.js` is the layout as plain numbers (map number `LAB`, -2);
 `setMap(LAB)` in `js/level1.js` clears New York out and lays it down, on every machine at once (the number travels in the snapshot,
 `d.map`). `js/lab.js` draws it, in place of `Scenery`. What happens is `STAGE_STEP.lab` in `js/director.js`. Quarantine's rules are
 `js/ward.js` (the Interns' office: which costume is on both sides); one in costume is `DRESSED` in `js/horde.js`. `js/office.js` draws the room, the airlock's floor that opens and the lab under it (its people are `models/level-2/People`), `js/labmaze.js` makes the second room's mazes out of a number and `js/maze.js` draws it (written as if it were where the first is: `DZ` in `js/level2.js` moves it), `js/wedding.js` the decorations. `scripts/test-lab.mjs` and
 `scripts/test-ward.mjs` play them, and
-`scripts/test-people.mjs` says if clumsy people could: **balance on that, and on `scripts/test-skilled.mjs` for good players, never on the bots.** The boxes in `level2.js` are only what's solid; what's drawn is in `lab.js`, so move both.
+`scripts/test-people.mjs` says if clumsy people could: **balance on that, and on `scripts/test-skilled.mjs` for good players, never on the bots.** The first room's the rehearsal (`PRACTICE`, `js/rehearsal.js`), which came last: it's third in `HALLS`, and the office is moved back by `OFFICE_Z` to make room for it. The boxes in `level2.js` are only what's solid; what's drawn is in `lab.js`, so move both.
 
 **How he works on story:** give people a reason for what they do, and don't have anyone surprised by something they
 already know. Don't look things up about his old workplace: all that matters is that he used to work there.

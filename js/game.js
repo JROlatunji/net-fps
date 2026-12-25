@@ -67,7 +67,8 @@ const _airOut = new THREE.Color(AIR_OUT[0]);
 const SKY = { on: 1.6, out: 1.25 };
 const HITSTOP = 0.075; // s, on this player's screen only (the shared sim keeps going)
 const MAX_DOGS = 256; // (of each kind)
-const DOG_KINDS = 22; // Frank … the Chili Dogfather, the practice dummy and Shub-Dogoth, level 2's Intern
+const DOG_KINDS = 22;
+const DRAWN = 5; // frames of the next level before this machine says it's ready for it // Frank … the Chili Dogfather, the practice dummy and Shub-Dogoth, level 2's Intern
 const MAX_CHUNKS = 600;
 const CONFETTI_COLORS = ['#f4efe4', '#f2c6cf', '#d9b547', '#7ad1e8', '#d94a7a'];
 // The hotdog kinds drawn with the Wedding Roster models (cast.js), by kind
@@ -1039,7 +1040,7 @@ export class Game {
     const fierce = MAP.seed && (d.kind === FRANK || d.kind === BURNT);
     if (fierce) this.eyesOf.push([kind, i, d]);
     if (this.gloom && intern(d.kind)) this.eyesOf.push([kind, i, d]); // (level 2's second room)
-    if (d.kind === DRESSED) this.guests.push([kind.cast.crowd, i, id, d]);
+    if (d.kind === DRESSED || d.kind === DRUNK) this.guests.push([kind.cast.crowd, i, id, d]);
     const c = kind.cast;
     const s = c.spec;
     const st = d.state;
@@ -1644,7 +1645,10 @@ export class Game {
       this.gone = gone;
       if (gone && this.scenery !== this.block.scenery) for (const root of [this.scenery.root, this.city]) root.traverse((o) => o.isMesh && o.geometry.dispose());
     }
-    this.scenery.root.visible = !gone;
+    // (the next level, drawn in the dark behind the scorecard, so there's nothing left to load when you go on)
+    const next = gone && MAP.seed === LAB && Boolean(d.sc?.n);
+    this.drawn = next ? (this.drawn ?? 0) + 1 : 0;
+    this.scenery.root.visible = !gone || next;
     return out;
   }
   dark(d) {
@@ -2912,6 +2916,7 @@ export class Game {
         input.replay = true;
         this.replay = false;
       }
+      if (this.drawn > DRAWN) input.rd = true;
       if (this.gift) {
         input.gift = this.gift;
         this.gift = null;
@@ -3533,7 +3538,7 @@ export class Game {
     if (this.giftKey === key) return;
     this.giftKey = key;
     gift.replaceChildren();
-    if ((d.st === 'done' || d.st === 'demo') && this.net.isHost) {
+    if ((d.st === 'done' || (d.st === 'demo' && this.hud.level2)) && this.net.isHost) {
       const replay = document.createElement('button');
       replay.textContent = 'Replay';
       replay.onclick = () => {
@@ -3561,11 +3566,11 @@ export class Game {
   scorecard(d) {
     if (!d || (!d.sc && !this.hud.cardOn)) return;
     const was = this.hud.cardOn;
-    this.hud.level2 = MAP.seed === LAB;
+    this.hud.level2 = MAP.seed === LAB && !d.sc?.n; // (n: level 1's over, and level 2's already there behind the card)
     this.hud.card(d.sc, this.net.myId, this.net.roster(), {
       tv: Boolean(this.obs),
       onGive: (id) => (this.gift = id),
-      onAgain: this.net.isHost ? () => (this.replay = true) : null,
+      onAgain: this.net.isHost && (this.hud.level2 || (d.sc?.g && this.drawn > DRAWN)) ? () => (this.replay = true) : null,
     });
     if (!was) this.releaseInput(), this.sound.sfx('bell');
   }
@@ -3616,7 +3621,7 @@ export class Game {
     if (d.q && !d.q.o) {
       const q = d.q;
       const s = this.pos.x < GLASS ? 0 : 1;
-      if (q.t === 1) line = this.obs || !q.op[s] || (q.r ? !(q.pk[s] & (q.pk[s] - 1)) : !q.pk[s]) ? (q.r ? (q.pk[s] && !this.obs ? 'Hit one more button' : 'Which two costumes did both sides see?') : 'Which costume is on both sides?') : this.pos.z < WARD.z0 - 0.45 + hallOf(q).dz ? 'Waiting for the other side' : 'Everyone into the airlock';
+      if (q.t === 1) line = this.obs || !q.op[s] || (q.r === 1 ? !(q.pk[s] & (q.pk[s] - 1)) : !q.pk[s]) ? (q.r === 1 ? (q.pk[s] && !this.obs ? 'Hit one more button' : 'Which two costumes did both sides see?') : 'Which costume is on both sides?') : this.pos.z < WARD.z0 - 0.45 + hallOf(q).dz ? 'Waiting for the other side' : 'Everyone into the airlock';
       else if (q.t === 2) line = `Everyone into the airlock • ${q.n} of ${Object.keys(this.net.roster()).length}`;
       else if (q.t === 5) line = this.obs ? '' : q.m[s] < 4 ? 'Remember every costume you see' : 'Waiting for the other side';
       else if (q.t > 2) line = '';

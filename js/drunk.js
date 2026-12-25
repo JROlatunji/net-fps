@@ -9,10 +9,11 @@ import { CLIMBING, DRUNK, SHAMBLING, STAGGERED, WINDING, spawnHotdog } from './h
 export const RETCH = { long: 2.5, out: 0.9, r: 1.9, every: 10 }; // s of it, s in when it comes up, m it reaches, s at least till that one's next
 
 // Put one at (x, z), facing yaw: where it'll keep coming back to
-export function pourOne(h, x, y, z, yaw, rand) {
+// roam: it's only learning to walk (ward.js rehearse): never sick, and it goes further, this many m
+export function pourOne(h, x, y, z, yaw, rand, roam = 0) {
   const i = spawnHotdog(h, DRUNK, { kind: 'walk', x, y, z, spread: 0, yaw }, false, rand);
   if (i < 0) return -1;
-  (h.sots ??= new Map()).set(h.id[i], { post: [x, z, yaw], do: 'lean', t: 1 + rand() * 6, sick: 1 + rand() * 5, to: null, on: 0 });
+  (h.sots ??= new Map()).set(h.id[i], { post: [x, z, yaw], do: 'lean', t: 1 + rand() * 6, sick: roam ? Infinity : 1 + rand() * 5, roam, to: null, on: 0 });
   return i;
 }
 
@@ -70,10 +71,10 @@ export function stepDrunk(h, i, { dt, rand, events }) {
     let to = [o.post[0], o.post[1]];
     if (away < 1.2) for (let k = 0; k < 8; k++) {
       const a = rand() * Math.PI * 2;
-      const at = [o.post[0] + Math.sin(a) * (1 + rand() * 2.4), o.post[1] + Math.cos(a) * (1 + rand() * 2.4)];
+      const at = [o.post[0] + Math.sin(a) * (1 + rand() * (o.roam || 2.4)), o.post[1] + Math.cos(a) * (1 + rand() * (o.roam || 2.4))];
       if (!solidAt(at[0], h.y[i] + 0.5, at[1])) { to = at; break; }
     }
-    Object.assign(o, { do: 'go', to, t: 6 });
+    Object.assign(o, { do: 'go', to, t: o.roam ? 8 : 6 });
   }
   if (o.do === 'to') {
     const j = h.id.indexOf(o.on);

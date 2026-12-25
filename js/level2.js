@@ -7,7 +7,7 @@
 //
 //   the train (z 0..4) on a viaduct over the sea → a landing and a walkway
 //   of steel grating → stairs → the terrace, and the lab's front wall with two
-//   doors → an airlock behind each → the office, with glass down the middle → an airlock both
+//   doors → an airlock behind each → the rehearsal, with glass down the middle → an airlock → the office, with glass down the middle → an airlock both
 //   teams share → the stores, a dark corridor each and a room at the end → another airlock,
 //   and that's as far as it goes. The rocket's on its
 //   own rock beyond, out of reach.
@@ -21,6 +21,7 @@ export const LAB_CP = 10; // its checkpoints (level1.js CHECKPOINTS): the train,
 export const WARD_CP = 11; // and Quarantine
 export const CHEM_CP = 19; // the chemistry lab
 export const BRIDE_CP = 20; // and the reactor hall
+export const REHEARSAL_CP = 21; // (the room before the office: it came later, so it's last here)
 
 export const SEA = -6.5; // m: the water. (Under this you're in it: back to the train)
 export const UP = 3.2; // the terrace
@@ -34,7 +35,7 @@ export const DECKS = [
 export const STAIRS = { x0: 4.5, x1: 9, z0: -30, z1: -24, n: 8 };
 export const TERRACE = { x0: -3, x1: 25, z0: -37, z1: -30 };
 export const FRONT = -37; // the lab's front wall
-export const LABS = { x0: -3, x1: 30, z0: -198, roof: 11.4, tower: { x0: 10.5, x1: 26, z0: -52, top: 18.4 } };
+export const LABS = { x0: -3, x1: 30, z0: -236.3, roof: 11.4, tower: { x0: 10.5, x1: 26, z0: -52, top: 18.4 } };
 export const HOLE = { x0: 0, x1: 7.6, top: 9.4 }; // where something came out through the wall
 export const DOORS = [11.6, 15.4]; // (their middles)
 export const DOOR = { w: 1.9, h: 2.5, deep: 1.3 };
@@ -74,12 +75,15 @@ export const byGlass = (s, m) => GLASS + (s ? m : -m); // m m from the glass, on
 export const inWard = (m) => m.z < FRONT - DOOR.deep - 0.75;
 // the nth of team s, in from the front door
 // (room 1: in the airlock before it; 2: at the end of its corridor)
-export const wardSpot = (s, n, room = 0) => (room === 2 ? { x: inFrom(s, 2 + 1.2 * (n % 3)), y: UP, z: MAZE_AT.z0 + DZ - 2 - 1.2 * (Math.floor(n / 3) % 3), yaw: 0 } : room ? { x: byGlass(s, 1.3 + 1.25 * (n % 3)), y: UP, z: -80 - 1.1 * (Math.floor(n / 3) % 3), yaw: 0 } : { x: DOORS[s] + [0, -0.85, 0.85][n % 3], y: UP, z: -44.6 + 1.15 * (Math.floor(n / 3) % 4), yaw: 0 });
+// (3: that; 0: in the airlock before the office)
+export const wardSpot = (s, n, room = 3) => (room === 2 ? { x: inFrom(s, 2 + 1.2 * (n % 3)), y: UP, z: MAZE_AT.z0 + DZ - 2 - 1.2 * (Math.floor(n / 3) % 3), yaw: 0 } : room < 3 ? { x: byGlass(s, 1.3 + 1.25 * (n % 3)), y: UP, z: -80 - 1.1 * (Math.floor(n / 3) % 3) + (room ? OFFICE_Z : 0), yaw: 0 } : { x: DOORS[s] + [0, -0.85, 0.85][n % 3], y: UP, z: -44.6 + 1.15 * (Math.floor(n / 3) % 4), yaw: 0 });
 
 // The second room: its end (the buttons, the airlock, and what's under that) is just like the first one's, DZ further north,
 // and it's all written as if it were in the first one's place. In front of that there's a maze (labmaze.js), from z1 to z0
 export const MAZE_AT = { z0: WARD.z1 - 21, z1: WARD.z1 - 21 + MAZE.rows * MAZE.d };
-export const DZ = MEET.z0 - 0.3 - MAZE_AT.z1;
+// The office is as it's written, but moved back by this: the rehearsal's in the place it was written for, between it and the front doors
+export const OFFICE_Z = MEET.z0 - 0.3 - WARD.z1;
+export const DZ = OFFICE_Z + MEET.z0 - 0.3 - MAZE_AT.z1;
 
 // --- The Interns' office (docs/level-2.md), turned into a chapel: glass down the middle, and the same room either side
 // of it. Desks up on a platform along the outside wall, pews below them, and an aisle by the glass. Everything's
@@ -130,6 +134,14 @@ export const MEETINGS = [
 ];
 // hang about and you're found: s since anything happened, and how many come
 export const BREATH = 0.5; // and when you've killed them all, you get back this much of the health you've lost
+// --- The rehearsal (the Groom, Dec 25: “a tutorial phase… they clumsily walk around moaning… without being in danger”): the first room of
+// three. Nobody's after you, two dressed up a side, and getting it wrong costs nothing. An open floor, with what he's teaching them with
+// round the edge. plain: how many are learning to walk, a side; roam: m each wanders off; back: s till one of the dressed-up ones is
+// there again, if you kill it; moan: s between groans
+export const REHEARSAL = { plain: 5, roam: 3.6, back: 4, moan: [1.1, 2.6] };
+export const RAILS_OF_CLOTHES = [[1.1, -54.5, 3.4], [1.1, -68.5, 3.4]]; // [m in, z, how long]
+export const CHAIRS = [[1, -49.4], [1, -61.5], [1, -74.6], [2.2, -74.9]]; // stacks of them
+const LESSON = [[5, -52.5], [9.4, -55], [5.6, -60], [10, -64], [5, -68], [9.2, -71.5], [7.4, -57.5], [6.8, -65], [11, -59], [4.4, -56.4]]; // where they start
 export const COSTUMED = 2; // times an Intern's health one in costume has in here
 export const LOST = { r: 3.5, after: 10 }; // one in costume that's been further than this from all of you for so long comes in again nearer
 export const STRAYS = { after: 22, plain: (n) => 4 + 3 * n };
@@ -140,13 +152,19 @@ const END = MAZE_AT.z0;
 // many buttons each side hits; own: how many more each side has that the other hasn't; crowd: how many of the plain
 // ones there are, against the first room; gates: its ways out, its airlock's floor, and the wall down the middle of that
 export const HALLS = [
-  { dz: 0, z1: WARD.z1, need: 1, own: 2, crowd: 1, get waves() { return WAVES; }, get heat() { return HEAT; }, hit: 1, out: OUT_GATES, floor: 'floor', buttons: BUTTONS, ducts: DUCTS, vents: VENTS, seats: SEATS, floorAt },
+  { dz: OFFICE_Z, z1: WARD.z1, need: 1, own: 2, crowd: 1, get waves() { return WAVES; }, get heat() { return HEAT; }, hit: 1, in: 'lockC', out: OUT_GATES, floor: 'floor', buttons: BUTTONS, ducts: DUCTS, vents: VENTS, seats: SEATS, floorAt },
   {
-    dz: DZ, z1: MAZE_AT.z1, need: 2, own: 2, crowd: 0.8, get waves() { return WAVES_2; }, get heat() { return HEAT_2; }, hit: 1.1, out: ['outC', 'outD'], floor: 'floorB', buttons: BUTTONS, floorAt: () => 0,
+    dz: DZ, z1: MAZE_AT.z1, need: 2, own: 2, crowd: 0.8, get waves() { return WAVES_2; }, get heat() { return HEAT_2; }, hit: 1.1, in: 'lockB', out: ['outC', 'outD'], floor: 'floorB', buttons: BUTTONS, floorAt: () => 0,
     ducts: [[9, END - 2.6], [2.6, END - 3.2], [9, END - 7.4], [2.6, END - 8]],
     vents: [[0.8, END - 5], [6.2, END - 1.2], [5.6, END - 6]], seats: [],
   },
+  // (and the one before them both, which came last: PRACTICE)
+  {
+    dz: 0, z1: WARD.z1, need: 1, own: 1, crowd: 0, get waves() { return WAVES; }, get heat() { return HEAT; }, hit: 0, in: 'lockIn', out: ['outE', 'outF'], floor: 'floorC', buttons: BUTTONS, floorAt: () => 0,
+    ducts: [], vents: [[0.8, -58.6], [0.8, -72], [6.4, -75.9]], seats: LESSON,
+  },
 ];
+export const PRACTICE = 2;
 // (r first: that's what it's called in what everyone's sent, ward.js packWard, where n is how many are in the airlock. Getting
 // that wrong froze everybody's picture the moment the floor went, Dec 25)
 export const hallOf = (q) => HALLS[q?.r ?? q?.n ?? 0];
@@ -167,7 +185,7 @@ export const turnAt = (n) => QUARANTINE.drop + TURN.first + TURN.spread * ((n * 
 export const PLAYTEST_HATS = true;
 
 // Where they can crawl that isn't the floor: how high the ceiling is, how far up a wall they go along it, and the walls
-export const CLING = { top: (z) => (z < MEET.z0 && z > MAZE_AT.z0 + DZ ? UP + MAZE.ceiling : WARD.top) - 0.04, low: UP + 1.75, x: (x) => (x < GLASS ? [WARD.x[0][0] + 0.03, WARD.x[0][1] - 0.03] : [WARD.x[1][0] + 0.03, WARD.x[1][1] - 0.03]) };
+export const CLING = { top: (z) => (z < MEET.z0 + OFFICE_Z && z > MAZE_AT.z0 + DZ ? UP + MAZE.ceiling : WARD.top) - 0.04, low: UP + 1.75, x: (x) => (x < GLASS ? [WARD.x[0][0] + 0.03, WARD.x[0][1] - 0.03] : [WARD.x[1][0] + 0.03, WARD.x[1][1] - 0.03]) };
 
 // All Claude's numbers, NOT approved.
 // They come in waves (the Groom, Dec 25), the same three on both sides at once, with n of you on a side: plain, psycho: how
@@ -212,11 +230,11 @@ export const QUARANTINE = {
 // way out at the far one, and four long benches across between them, with a way round each: the ends of one, the middle of the
 // next. You can throw over them, but not climb them. All numbers Claude's, NOT approved, but fuse (his, docs/level-2.md)
 export const CHEM = {
-  x0: WARD.x[0][0], x1: WARD.x[1][1], z1: -146.4, z0: -191, top: WARD.top,
-  stand: { x: GLASS, z: -151.2 }, reach: 1.9, door: GLASS,
-  benches: [[3.6, 23.4, -156.4], [-0.6, 10.6, -164.6], [16.4, 27.6, -164.6], [3.6, 23.4, -172.8], [-0.6, 10.6, -181], [16.4, 27.6, -181]], // [x from, to, z]
+  x0: WARD.x[0][0], x1: WARD.x[1][1], z1: -184.7, z0: -229.3, top: WARD.top,
+  stand: { x: GLASS, z: -189.5 }, reach: 1.9, door: GLASS,
+  benches: [[3.6, 23.4, -194.7], [-0.6, 10.6, -202.9], [16.4, 27.6, -202.9], [3.6, 23.4, -211.1], [-0.6, 10.6, -219.3], [16.4, 27.6, -219.3]], // [x from, to, z]
   bench: { deep: 1.3, h: 1.42 },
-  bands: [-152.5, -160.5, -168.7, -176.9, -186], // the ways between them
+  bands: [-190.8, -198.8, -207, -215.2, -224.3], // the ways between them
   bars: 20, melt: 2.8, // m off you'd be told you can't throw it at the door; s the last bar takes to go
   fuse: 8, take: 0.08, settle: 0.35, // s: till it goes off; to pick it up; before you can throw one you've just caught
   carry: 5.1, throw: 14, speed: 15, aim: 0.8, // m/s with it in your hands; m it'll go, and how fast; rad off you can be looking
@@ -241,13 +259,13 @@ export const CHEM = {
 // front of them and three buttons either side; then the pews, with the aisle up the middle; then the open floor in front of the altar,
 // where she is; and behind that the wall she comes down through, and the rocket. All Claude's numbers, NOT approved
 export const BRIDE = {
-  z1: -198, z0: -247, top: UP + 11, in: { x: GLASS, w: 2.6, h: 8.6 },
-  stand: { x: GLASS, z: -203 },
-  rows: [-208.2, -211.2, -214.2, -217.2, -220.2], outer: [1.2, 5.6], inner: [6.2, 10.7], pew: { deep: 0.8, h: 1.15 }, // [m in from the outside wall]: she takes the inner halves with her
-  bands: [-205.6, -209.7, -212.7, -215.7, -218.7],
-  buttons: [0, 1].flatMap((s) => [0, 1, 2].map((k) => ({ fit: 1 << (s * 3 + k), x: inFrom(s, 3 + k * 2.6), z: -198.25, nx: 0, nz: -1 }))),
-  home: { x: GLASS, z: -231.5 }, leash: 5.6, sees: 15, speed: 1.5, haul: 1.9, turn: 1.55, // her: where she stands, how far she'll go from it; m/s by herself, and hauled along by the ring; rad/s
-  altar: -243.6,
+  z1: -236.3, z0: -285.3, top: UP + 11, in: { x: GLASS, w: 2.6, h: 8.6 },
+  stand: { x: GLASS, z: -241.3 },
+  rows: [-246.5, -249.5, -252.5, -255.5, -258.5], outer: [1.2, 5.6], inner: [6.2, 10.7], pew: { deep: 0.8, h: 1.15 }, // [m in from the outside wall]: she takes the inner halves with her
+  bands: [-243.9, -248, -251, -254, -257],
+  buttons: [0, 1].flatMap((s) => [0, 1, 2].map((k) => ({ fit: 1 << (s * 3 + k), x: inFrom(s, 3 + k * 2.6), z: -236.55, nx: 0, nz: -1 }))),
+  home: { x: GLASS, z: -269.8 }, leash: 5.6, sees: 15, speed: 1.5, haul: 1.9, turn: 1.55, // her: where she stands, how far she'll go from it; m/s by herself, and hauled along by the ring; rad/s
+  altar: -281.9,
   // Which guests, by how many cords are gone: how many kinds; how hard the ring drags you while she's feeding (m/s; you walk at 5.5); how long
   // before it finds the drink again once it's changed hands (s); and the fuse
   eats: [2, 3, 3, 4], pull: [0, 2.6, 3.6, 4.4], lost: [2.2, 1.8, 1.5, 1.2], fuse: [8, 8, 7.5, 7],
@@ -257,23 +275,23 @@ export const BRIDE = {
   // who gets up out of the pews: how many at a time for n of you, and out of 10: Interns, rats, psychos; and the Breakthrough
   wave: [{ most: (n) => 2 + 1.6 * n, of: [10, 0, 0], big: 0 }, { most: (n) => 3 + 2 * n, of: [6, 4, 0], big: 0 }, { most: (n) => 3 + 2.6 * n, of: [4, 4, 2], big: 1 }, { most: (n) => 4 + 3.2 * n, of: [2, 4, 4], big: 2 }],
   bad: 24, take: 2.2, aidEvery: 25, tug: 3.2, tugs: 4.4, // dmg of a wrong one; s one of you would take to pull it out, and how near
-  loot: [GLASS + 3.4, -236.6], // where the magnet ends up
+  loot: [GLASS + 3.4, -274.9], // where the magnet ends up
   apse: 4.2, // m either side of the middle: the hole she leaves
 };
 // Outside, behind it: over the rocks to the pad, and the rocket with its cargo bay open
-export const PAD = { x: GLASS, z: -287, x0: 6.5, x1: 20.5, z1: -248, bay: { x0: GLASS - 2.6, x1: GLASS + 2.6, z0: -289.6, z1: -284.4, h: 3.2 }, wait: 25 };
+export const PAD = { x: GLASS, z: -325.3, x0: 6.5, x1: 20.5, z1: -286.3, bay: { x0: GLASS - 2.6, x1: GLASS + 2.6, z0: -327.9, z1: -322.7, h: 3.2 }, wait: 25 };
 export const LOCK = { late: 9, bring: 30, odd: 3, again: 11, force: 60, clear: 30 };
 
 // Health, in each ward: there again every go
-export const AID = [0, 1].flatMap((s) => [{ x: byGlass(s, 1), y: UP, z: -62 }, { x: inFrom(s, 1.4), y: UP + DECK.h, z: -55.4 }, { x: inFrom(s, 1.2), y: UP, z: -76.4 },
+export const AID = [0, 1].flatMap((s) => [{ x: byGlass(s, 1), y: UP, z: -62 + OFFICE_Z }, { x: inFrom(s, 1.4), y: UP + DECK.h, z: -55.4 + OFFICE_Z }, { x: inFrom(s, 1.2), y: UP, z: -76.4 + OFFICE_Z },
   // (and in the second room)
   ...[START, 13, 31, 47, 66, 74].map(cellAt).concat([[0.9, END - 2], [12.6, END - 2]]).map(([u, z]) => ({ x: inFrom(s, u), y: UP, z: z + DZ })),
   // (and in the airlock on the way to it: against the outside wall)
-  { x: s ? MEET.x1 - 0.8 : MEET.x0 + 0.8, y: UP, z: WARD.z0 - 1.1 },
+  { x: s ? MEET.x1 - 0.8 : MEET.x0 + 0.8, y: UP, z: WARD.z0 - 1.1 + OFFICE_Z },
   // (and in the chemistry lab)
-  ...[[1.2, -153], [1.4, -169], [12.4, -187.5]].map(([u, z]) => ({ x: inFrom(s, u), y: UP, z })),
+  ...[[1.2, -191.3], [1.4, -207.3], [12.4, -225.8]].map(([u, z]) => ({ x: inFrom(s, u), y: UP, z })),
   // (and in the reactor hall)
-  ...[[0.7, -205], [0.9, -224], [0.9, -241]].map(([u, z]) => ({ x: inFrom(s, u), y: UP, z }))]);
+  ...[[0.7, -243.3], [0.9, -262.3], [0.9, -279.3]].map(([u, z]) => ({ x: inFrom(s, u), y: UP, z }))]);
 
 // Lay it out. k: level1.js's own ways of making a box, a floor and a pit
 export function layLab({ box, ground, pit, steps }) {
@@ -324,23 +342,28 @@ export function layLab({ box, ground, pit, steps }) {
   const back = FRONT - DOOR.deep;
   // (the airlock at the end of each room: its floor opens, gate 'floor')
   solid(LABS.x0, LABS.x1, UP - 0.5, UP, W.z0 - 0.3, back);
-  solid(LABS.x0, LABS.x1, UP - 0.5, UP, W.z0 - 0.3 + DZ, MEET.z0);
+  solid(LABS.x0, LABS.x1, UP - 0.5, UP, W.z0 - 0.3 + OFFICE_Z, MEET.z0);
+  solid(LABS.x0, LABS.x1, UP - 0.5, UP, W.z0 - 0.3 + DZ, MEET.z0 + OFFICE_Z);
   solid(LABS.x0, LABS.x1, UP - 0.5, UP, LABS.z0, MEET.z0 + DZ); // (the chemistry lab's floor too)
   for (const { dz, floor } of HALLS) {
     solid(LABS.x0, MEET.x0, UP - 0.5, UP, MEET.z0 + dz, W.z0 - 0.3 + dz);
     solid(MEET.x1, LABS.x1, UP - 0.5, UP, MEET.z0 + dz, W.z0 - 0.3 + dz);
     box('lab', MEET.x0, MEET.x1, UP - 0.5, UP, MEET.z0 + dz, W.z0 - 0.3 + dz, { gate: floor });
   }
+  // (what's in the rehearsal room, and then what's in the office, moved back)
   const loose = (s, a, b, y0, y1, z0, z1) => box('lab', Math.min(inFrom(s, a), inFrom(s, b)), Math.max(inFrom(s, a), inFrom(s, b)), y0, y1, z0, z1);
   for (const s of [0, 1]) {
     const D = DECK;
-    loose(s, 0, D.w, UP, UP + D.h, D.z0, D.z1);
-    for (const z of DECK_STEPS.zs) for (const k of [1, 2]) loose(s, D.w, D.w + k * DECK_STEPS.deep, UP, UP + D.h - k * 0.3, z - DECK_STEPS.half, z + DECK_STEPS.half);
-    for (const [a, b, z] of PEWS) loose(s, a, b, UP, UP + 0.5, z - 0.22, z + 0.22);
-    for (const [x, z] of COLUMNS) loose(s, x - 0.35, x + 0.35, UP, W.top, z - 0.35, z + 0.35);
-    for (const [a, b, z] of SCREENS) loose(s, a, b, UP + D.h, UP + D.h + 1.75, z - 0.08, z + 0.08);
+    for (const [u, z, long] of RAILS_OF_CLOTHES) loose(s, u - 0.35, u + 0.35, UP, UP + 1.9, z - long / 2, z + long / 2);
+    for (const [u, z] of CHAIRS) loose(s, u - 0.35, u + 0.35, UP, UP + 1.5, z - 0.35, z + 0.35);
+    const office = (a, b, y0, y1, z0, z1) => loose(s, a, b, y0, y1, z0 + OFFICE_Z, z1 + OFFICE_Z);
+    office(0, D.w, UP, UP + D.h, D.z0, D.z1);
+    for (const z of DECK_STEPS.zs) for (const k of [1, 2]) office(D.w, D.w + k * DECK_STEPS.deep, UP, UP + D.h - k * 0.3, z - DECK_STEPS.half, z + DECK_STEPS.half);
+    for (const [a, b, z] of PEWS) office(a, b, UP, UP + 0.5, z - 0.22, z + 0.22);
+    for (const [x, z] of COLUMNS) office(x - 0.35, x + 0.35, UP, W.top, z - 0.35, z + 0.35);
+    for (const [a, b, z] of SCREENS) office(a, b, UP + D.h, UP + D.h + 1.75, z - 0.08, z + 0.08);
     // (a desk either side of each partition, to get round)
-    for (const [x, z] of DESKS) loose(s, x - 0.75, x + 0.75, UP + D.h, UP + D.h + 0.78, z - 0.4, z + 0.4);
+    for (const [x, z] of DESKS) office(x - 0.75, x + 0.75, UP + D.h, UP + D.h + 0.78, z - 0.4, z + 0.4);
   }
   // the maze: every rack there could be, a low ceiling, and the wall at the end with the shutter in it
   const M = MAZE_AT;
@@ -352,7 +375,7 @@ export function layLab({ box, ground, pit, steps }) {
   }
   // under each airlock: four walls, and his machines
   const U = PIT;
-  for (const { dz } of HALLS) {
+  for (const { dz } of HALLS.slice(0, PRACTICE)) {
     solid(U.x0 - 1, U.x1 + 1, U.y - 0.5, U.y, U.z0 - 1 + dz, U.z1 + 1 + dz);
     for (const [a, b] of [[U.x0 - 1, U.x0], [U.x1, U.x1 + 1]]) solid(a, b, U.y, UP - 0.5, U.z0 - 1 + dz, U.z1 + 1 + dz);
     for (const [a, b] of [[U.z0 - 1, U.z0], [U.z1, U.z1 + 1]]) solid(U.x0, U.x1, U.y, UP - 0.5, a + dz, b + dz);
@@ -393,15 +416,16 @@ export function layLab({ box, ground, pit, steps }) {
     });
     wall(at, W.x[1][1], z0, z1);
   };
-  across(MEET.z0 - 0.3, MEET.z0, ['lockB', 'lockB']);
-  for (const { dz, z1, out } of HALLS) {
+  across(MEET.z0 - 0.3, MEET.z0, ['lockC', 'lockC']);
+  across(MEET.z0 - 0.3 + OFFICE_Z, MEET.z0 + OFFICE_Z, ['lockB', 'lockB']);
+  for (const [n, { dz, z1, out }] of HALLS.entries()) {
     box('lab', W.x[0][1], W.x[1][0], UP, W.top, W.z0 + dz, z1 + dz, { gate: 'glass' });
     across(W.z0 - 0.3 + dz, W.z0 + dz, out);
     // where they meet again
     wall(W.x[0][0], MEET.x0, MEET.z0 + dz, W.z0 - 0.3 + dz);
     wall(MEET.x1, W.x[1][1], MEET.z0 + dz, W.z0 - 0.3 + dz);
     // (nobody crosses over in there: nothing to see, but you can't. The last one's gone once you've got it right)
-    box('lab', GLASS - 0.1, GLASS + 0.1, UP, W.top, MEET.z0 + dz, W.z0 - 0.3 + dz, dz ? { gate: 'between' } : {});
+    box('lab', GLASS - 0.1, GLASS + 0.1, UP, W.top, MEET.z0 + dz, W.z0 - 0.3 + dz, n === 1 ? { gate: 'between' } : {});
   }
   // the chemistry lab
   const K = CHEM;

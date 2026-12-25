@@ -53,7 +53,7 @@ export class Rocket {
     for (let z = BRIDE.z0 - 3; z > PAD.z - 8; z -= 2.6) for (const s of [-1, 1]) for (let k = 0; k < 2; k++) rock(GLASS + s * (8.4 + k * 3.4 + rnd()), UP + 0.2 - k * 1.1, z + rnd(), 1.8 + rnd() * 1.4 + k);
     for (let k = 0; k < 9; k++) rock(GLASS - 11 + k * 2.8, UP - 0.5, PAD.z - 9 - rnd() * 2, 2.4 + rnd());
     // the way to it: lamps, and stripes on the ground
-    for (let z = -251; z > PAD.bay.z1 + 1; z -= 5) for (const s of [-1, 1]) b.box(GLASS + s * 5 - 0.07, GLASS + s * 5 + 0.07, UP, UP + 1.1, z - 0.07, z + 0.07, '#59636c');
+    for (let z = -289.3; z > PAD.bay.z1 + 1; z -= 5) for (const s of [-1, 1]) b.box(GLASS + s * 5 - 0.07, GLASS + s * 5 + 0.07, UP, UP + 1.1, z - 0.07, z + 0.07, '#59636c');
     for (let k = 0; k < 14; k++) b.box(GLASS - 3.5 + k * 0.5, GLASS - 3 + k * 0.5, UP - 0.02, UP + 0.015, PAD.bay.z1 + 0.8, PAD.bay.z1 + 1.3, k % 2 ? '#14171a' : '#d9a81e');
     // the tower, and its arms
     const iron = '#59636c';
@@ -62,7 +62,7 @@ export class Rocket {
     for (let y = 0; y < 40; y += 4) for (const [p, q] of [[[-1.6, -1.6], [1.6, -1.6]], [[1.6, -1.6], [1.6, 1.6]], [[1.6, 1.6], [-1.6, 1.6]], [[-1.6, 1.6], [-1.6, -1.6]]]) b.bar(V(tx + p[0], UP + y, tz + p[1]), V(tx + q[0], UP + y + 4, tz + q[1]), 0.09, '#4b545c').bar(V(tx + p[0], UP + y + 4, tz + p[1]), V(tx + q[0], UP + y + 4, tz + q[1]), 0.12, iron);
     for (const y of [14, 25, 33]) b.box(PAD.x + 3.6, tx - 1.6, UP + y, UP + y + 0.6, tz - 0.6, tz + 0.6, '#8c4a32');
     const lit = new Bits();
-    for (let z = -251; z > PAD.bay.z1 + 1; z -= 5) for (const s of [-1, 1]) lit.add(new THREE.OctahedronGeometry(0.16, 0).translate(GLASS + s * 5, UP + 1.22, z), '#ffd9a0');
+    for (let z = -289.3; z > PAD.bay.z1 + 1; z -= 5) for (const s of [-1, 1]) lit.add(new THREE.OctahedronGeometry(0.16, 0).translate(GLASS + s * 5, UP + 1.22, z), '#ffd9a0');
     lit.add(new THREE.OctahedronGeometry(0.4, 0).translate(tx, UP + 41, tz), '#ff3a24');
     this.ground.add(b.mesh(this.paint), lit.mesh(new THREE.MeshBasicMaterial({ vertexColors: true, fog: false })));
   }

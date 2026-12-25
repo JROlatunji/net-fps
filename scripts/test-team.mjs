@@ -303,13 +303,13 @@ for (let n = 1; n <= 16; n++) {
   assert.equal(p.c.hp, 1);
   assert.ok(!w.horde.on[boss()]);
   assert.equal(w.checkpoint, 2);
-  // the demo ends there: nothing comes after it, and the host can play again
+  // the scorecard, and then the host takes everybody on to level 2
   assert.equal(w.dir.stage, 'demo');
   for (let j = 0; j < 300; j++) tickWorld(w, TICK);
   assert.equal(w.dir.stage, 'demo');
   assert.equal(w.horde.alive, 0);
   applyInput(w, 'p0', parseInput({ replay: true }));
-  assert.equal(w.dir.stage, 'start');
+  assert.equal(w.dir.stage, 'lab');
 }
 // Drive the actual director with scripted player positions and cleared enemies.
 for (const n of [1, 2, 5, 9, 16]) {

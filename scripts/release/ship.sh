@@ -10,6 +10,7 @@ cd "$R"; [ -n "$1" ] || { echo "say what changed"; exit 1; }
 [ -n "$DRY" ] || [ -z "$(git status --porcelain)" ] || { echo "not committed"; exit 1; }
 git fetch -q origin main master gh-pages
 for b in main master; do git merge-base --is-ancestor origin/$b HEAD || { echo "$b has moved on: merge it first"; exit 1; }; done
+node scripts/check-names.mjs || exit 1
 npm run build >/dev/null 2>&1; V=$(cat dist/version.json)
 git worktree add --detach "$W/pages" origin/gh-pages >/dev/null 2>&1
 P=

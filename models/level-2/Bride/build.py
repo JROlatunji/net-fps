@@ -319,16 +319,135 @@ def head_how(k, ix):
 
 HR = [(-0.61, -0.36, 0.10, 0.07, 'Jaw'), (-0.47, -0.25, 0.27, 0.23, 'Jaw'), (-0.30, -0.14, 0.355, 0.35, mix('Head', 'Jaw', 0.3)), (-0.02, -0.03, 0.425, 0.45, 'Head'), (0.24, 0.0, 0.43, 0.47, 'Head'), (0.50, 0.04, 0.37, 0.41, 'Head'), (0.67, 0.08, 0.19, 0.22, 'Head')]
 prev = None
+shell = []
 for z, y, rx, ry, w in HR:
     r = ring((0, y, z), rx, ry, w, 10)
     for i in r:
         pts[i] = hp(*pts[i])
+    shell.append((z, r))
     if prev:
-        skin(r, prev, head_how)
+        # (the front of her, chin to cheekbones, is its own patch: it opens)
+        skin(r, prev, head_how, (8, 9, 0, 1) if len(shell) < 5 else ())
     else:
         cap(r[::-1], uv('face', 0.5, 0.97))
     prev = r
 cap(prev, FLAT['hairs'])
+
+# --- her mouth. Shut, it's the one she was drawn with, and the split runs along it; open, there's no end to it ---------------------
+# (the line of it, s across: 0 the middle, 1 the corners. The picture's lips are here: mouth.py, face.py)
+mouth_z = lambda s: -0.356 + 0.018 * min(1, s) ** 2
+CORNER = 1.24  # how far round her face, 2 being dead ahead
+
+
+def on_face(u, z):
+    """A place on the front of her face, u round it (0 to 4) and z up it, upright round her head's middle; and whose it is."""
+    k = max(i for i in range(3) if shell[i][0] <= z + 1e-9)
+    t = (z - shell[k][0]) / (shell[k + 1][0] - shell[k][0])
+    f = min(3, int(u))
+    e = u - f
+    line = lambda r: un(pts[r[(8, 9, 0, 1, 2)[f]]]) * (1 - e) + un(pts[r[(8, 9, 0, 1, 2)[f + 1]]]) * e
+    own = {}
+    for q, s in ((shell[k][1], 1 - t), (shell[k + 1][1], t)):
+        for n, v in wts[q[0]].items():
+            own[n] = own.get(n, 0) + v * s
+    return line(shell[k][1]) * (1 - t) + line(shell[k + 1][1]) * t, own
+
+
+def blend(a, b, k):
+    return {n: a.get(n, 0) * (1 - k) + b.get(n, 0) * k for n in {*a, *b} if a.get(n, 0) * (1 - k) + b.get(n, 0) * k > 1e-4}
+
+
+def face_uv(p):
+    q = un(p)
+    return uv('face', 0.5 + q.x / 0.90, (0.50 - q.z) / 1.12)
+
+
+COLS = [0, 0.5, 1.0, CORNER, 1.45, 1.7, 2.0, 2.3, 2.55, 4 - CORNER, 3.0, 3.5, 4]
+c0, c1 = COLS.index(CORNER), COLS.index(4 - CORNER)
+HINGE = {'Head': 0.45, 'Jaw': 0.55}  # (the corners of her mouth: half with each, so they tear back as it drops)
+grid = []
+for row in range(9):
+    line = []
+    for u in COLS:
+        s = abs(u - 2) / (2 - CORNER)
+        full = max(0.0, 1 - s ** 2.2)
+        m = mouth_z(s)
+        z = [shell[0][0], -0.49, m - 0.016 - 0.046 * full, m, m, m + 0.014 + 0.036 * full, -0.235, -0.13, shell[3][0]][row]
+        p, own = on_face(u, z)
+        push = [0, 0, 0.004, 0.012, 0.012, 0.004, 0, 0, 0][row] * full
+        out = V((p.x, p.y + 0.1, 0)).normalized()
+        w = own
+        if s <= 1.001 and 2 <= row <= 5:
+            c = min(1, s) ** 3
+            w = blend({'Jaw': 1.0} if row < 4 else {'LipTop': 1.0}, HINGE, c)
+        elif row in (2, 3, 4, 5):
+            w = blend(HINGE, own, min(1, (s - 1) / 0.6))
+        elif row == 6 and s < 1:
+            w = blend(own, {'LipTop': 1.0}, 0.5 * full)
+        line.append(pt(hp(*(p + out * push)), w))
+    grid.append(line)
+for c in range(len(COLS)):
+    if c <= c0 or c >= c1:
+        grid[4][c] = grid[3][c]
+# (its edges are the edges of the rest of her head, corner for corner, or it comes apart there as she moves)
+HEAD_AT = (8, 9, 0, 1, 2)
+for c, u in enumerate(COLS):
+    grid[0][c], grid[8][c] = (shell[k][1][HEAD_AT[int(u + 0.5)]] for k in (0, 3))
+for row in range(1, 8):
+    z = un(pts[grid[row][0]]).z
+    k = min(range(4), key=lambda i: abs(shell[i][0] - z))
+    grid[row][0], grid[row][-1] = shell[k][1][8], shell[k][1][2]
+for row in range(8):
+    if row == 3:
+        continue
+    for c in range(len(COLS) - 1):
+        ix = [grid[row][c], grid[row][c + 1], grid[row + 1][c + 1], grid[row + 1][c]]
+        ix = [i for n, i in enumerate(ix) if i not in ix[:n]]
+        if len(ix) > 2:
+            face(ix, [face_uv(pts[i]) for i in ix])
+# her throat: a roof that stays with her head, a floor that goes with her jaw, and dark at the back
+def within(c, z, deep, w):
+    p, _ = on_face(COLS[c], -0.35)
+    k = 1 - deep / 0.62
+    return pt(hp(p.x * k, p.y + deep, z), w)
+inside = list(range(c0, c1 + 1))
+lips = [[grid[4][c] for c in inside], [grid[3][c] for c in inside]]
+roof = [within(c, -0.27, 0.05, 'Head') for c in inside], [within(c, -0.22, 0.26, 'Head') for c in inside]
+floor = [within(c, -0.45, 0.05, 'Jaw') for c in inside], [within(c, -0.50, 0.24, 'Jaw') for c in inside]
+for n in range(len(inside) - 1):
+    m = n + 1
+    for f, col in (([lips[0][n], lips[0][m], roof[0][m], roof[0][n]], 'red'), ([roof[0][n], roof[0][m], roof[1][m], roof[1][n]], 'red'),
+                   ([lips[1][m], lips[1][n], floor[0][n], floor[0][m]], 'red'), ([floor[0][m], floor[0][n], floor[1][n], floor[1][m]], 'red'),
+                   ([roof[1][n], roof[1][m], floor[1][m], floor[1][n]], 'dark')):
+        keep = [i for q, i in enumerate(f) if i not in f[:q]]
+        face(keep, FLAT[col])
+# (the sides of it, where the corners stretch)
+for e in (0, -1):
+    face([lips[0][e], roof[0][e], floor[0][e]], FLAT['red'])
+    face([roof[0][e], roof[1][e], floor[1][e], floor[0][e]], FLAT['dark'])
+# teeth: needles, far too many, in rows going back
+for bone_, up, rows_ in (('Head', -1, ((0.030, 0.105, 12), (0.095, 0.10, 11), (0.16, 0.08, 9))), ('Jaw', 1, ((0.045, 0.095, 11), (0.11, 0.09, 10), (0.17, 0.07, 8)))):
+    for deep, long, many in rows_:
+        for k in range(many):
+            u = CORNER + 0.10 + (4 - 2 * CORNER - 0.20) * (k + 0.5) / many
+            p, _ = on_face(u, -0.35)
+            q = 1 - deep / 0.62
+            at = V((p.x * q, p.y + deep, -0.275 if up < 0 else -0.445))
+            side = V((p.y, -p.x, 0)).normalized() * (0.30 / many)
+            out = V((p.x, p.y, 0)).normalized() * 0.018
+            ln = long * (0.72 + 0.4 * ((k * 0.618 + deep * 7) % 1))
+            a = [pt(hp(*(at + d)), bone_) for d in (-side - out * 0.4, side - out * 0.4, out)]
+            tip = pt(hp(*(at + V((0, 0.012, up * ln)) + side * 0.5 * ((k * 0.37) % 1 - 0.5))), bone_)
+            for i in range(3):
+                face([a[i], a[(i + 1) % 3], tip], FLAT['rib' if (k + many) % 3 else 'nail'])
+# and her tongue
+last = None
+for y, z, wd, w in ((-0.10, -0.47, 0.09, 'Jaw'), (-0.24, -0.425, 0.085, 'Jaw'), (-0.35, -0.435, 0.05, 'Jaw')):
+    q = [pt(hp(x, y, z + h), w) for x, h in ((-wd, 0), (0, 0.022), (wd, 0))]
+    if last:
+        for i in range(2):
+            face([last[i], last[i + 1], q[i + 1], q[i]], FLAT['rust'])
+    last = q
 # her nose
 q = [pt(hp(*p), 'Head') for p in ((0, -0.46, 0.06), (0.075, -0.45, -0.20), (-0.075, -0.45, -0.20), (0, -0.585, -0.175))]
 for f in ((0, 3, 1), (0, 2, 3), (1, 3, 2)):
@@ -470,6 +589,8 @@ bone('Chest', (0, 0.02, 4.1), (0, -0.15, 5.3), 'Spine')
 bone('Neck', (0, -0.42, 5.46), (0, -0.75, 5.44), 'Chest')
 bone('Head', hp(0, 0.10, -0.20), hp(0, 0.05, 0.6), 'Neck')
 bone('Jaw', hp(0, 0.05, -0.25), hp(0, -0.38, -0.55), 'Head')
+bone('LipTop', hp(0, -0.36, -0.31), hp(0, -0.46, -0.31), 'Head')
+bone('Mouth', hp(0, -0.26, -0.45), hp(0, -0.36, -0.45), 'Head')  # (where what she eats goes: js/church.js)
 bone('Veil.L', hp(0.50, -0.05, 0.0), hp(0.70, -0.1, -1.2), 'Head')
 bone('Veil.R', hp(-0.50, -0.05, 0.0), hp(-0.70, -0.1, -1.2), 'Head')
 bone('Veil.B', (0, 0.62, 5.4), (0, 0.86, 4.2), 'Chest')
@@ -698,6 +819,9 @@ def clip(name, length, step, pose):
     for f in frames:
         clear()
         pose(f / length)
+        # (however far it's open, her top lip comes up off her teeth)
+        gape = min(1.0, 2 * math.acos(min(1.0, abs(P['Jaw'].rotation_quaternion.normalized().w))) / 0.9)
+        P['LipTop'].location = rest['LipTop'].to_3x3().inverted() @ V((0, -0.02 * gape, 0.075 * gape))
         settle()
         for b in P:
             if b.name in ('RingSocket', 'HeartSocket'):
@@ -707,7 +831,7 @@ def clip(name, length, step, pose):
                 q.negate()
             b.rotation_quaternion = was[b.name] = q
             b.keyframe_insert('rotation_quaternion', frame=f)
-            if b.name in ('Hips', 'Root', 'Train', 'Hem'):
+            if b.name in ('Hips', 'Root', 'Train', 'Hem', 'LipTop'):
                 b.keyframe_insert('location', frame=f)
     act.use_fake_user = True
 

@@ -85,7 +85,7 @@ export class ChemLab {
     // broken glass and spills on the floor, green and brown; petals, as everywhere
     for (let n = 0; n < 160; n++) b.add(new THREE.CircleGeometry(0.03 + rnd() * 0.05, 3).rotateX(-Math.PI / 2).rotateY(rnd() * 6).translate(K.x0 + rnd() * 28, UP + 0.015, K.z1 - 1 - rnd() * 43), ['#cfe9df', '#a8c8bc', '#d088a0', '#e8d0d8'][n % 4]);
     // cupboards along the walls, a fume hood or two, a shower nobody got to in time
-    for (const [x, s] of [[K.x0, 1], [K.x1, -1]]) for (const z of [-151, -160.6, -169, -177, -185.6]) {
+    for (const [x, s] of [[K.x0, 1], [K.x1, -1]]) for (const z of [-189.3, -198.9, -207.3, -215.3, -223.9]) {
       b.box(x, x + s * 0.5, UP, UP + 2, z - 1.3, z + 1.3, '#4d6166');
       for (const e of [-0.65, 0.65]) b.box(x + s * 0.5, x + s * 0.53, UP + 0.1, UP + 1.9, z + e - 0.6, z + e + 0.6, '#9db4b0');
       b.box(x, x + s * 0.52, UP + 2, UP + 2.08, z - 1.35, z + 1.35, '#39474b');

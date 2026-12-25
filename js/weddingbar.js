@@ -222,10 +222,10 @@ export function layTheBar({ b: bits, lit, flat, root }) {
     const a = ((k + 0.5) / 20) * Math.PI * 2;
     const [dx, dz] = [Math.sin(a), Math.cos(a)];
     // (out to the walls, or as far as the first bench)
-    const far = Math.min(dx > 0 ? (K.x1 - 0.1 - S0.x) / dx : dx < 0 ? (K.x0 + 0.1 - S0.x) / dx : 99, dz > 0 ? (K.z1 - 0.2 - S0.z) / dz : (-156.9 - S0.z) / dz);
+    const far = Math.min(dx > 0 ? (K.x1 - 0.1 - S0.x) / dx : dx < 0 ? (K.x0 + 0.1 - S0.x) / dx : 99, dz > 0 ? (K.z1 - 0.2 - S0.z) / dz : (-195.2 - S0.z) / dz);
     cloth(V(S0.x + dx * 0.4, top - 0.42 - 0.02 * (k % 2), S0.z + dz * 0.4), V(S0.x + dx * far, top - 0.08 - 0.05 * (k % 2), S0.z + dz * far), 0.16, far * 0.37, 0.14, k % 2 ? '#f3ece0' : dx < 0 ? '#e7a9b8' : '#a9bfdc', 6);
   }
-  for (let z = -157.6, n = 0; z > K.z0 + 0.4; z -= 1.28, n++) for (const [x0, x1] of [[K.x0, 6.4], [6.4, GLASS], [GLASS, 20.6], [20.6, K.x1]]) cloth(V(x0, top - 0.05 - 0.05 * (n % 2), z), V(x1, top - 0.05 - 0.05 * (n % 2), z), 1.42, 1.42, 0.3, n % 2 ? '#efe6d8' : sideOf(x0 + 1) ? '#a9bfdc' : '#e7a9b8');
+  for (let z = -195.9, n = 0; z > K.z0 + 0.4; z -= 1.28, n++) for (const [x0, x1] of [[K.x0, 6.4], [6.4, GLASS], [GLASS, 20.6], [20.6, K.x1]]) cloth(V(x0, top - 0.05 - 0.05 * (n % 2), z), V(x1, top - 0.05 - 0.05 * (n % 2), z), 1.42, 1.42, 0.3, n % 2 ? '#efe6d8' : sideOf(x0 + 1) ? '#a9bfdc' : '#e7a9b8');
 
   // chandeliers: a ring of test tubes and Bunsen burners, all lit
   const chandelier = (x, z) => {
@@ -240,25 +240,25 @@ export function layTheBar({ b: bits, lit, flat, root }) {
   };
   for (const z of K.bands) for (const x of [6.4, 20.6]) chandelier(x, z);
   // bunting, only where you look down the room at it
-  for (const z of [-157.2, -165.4, -173.6, -181.8]) bunting(V(K.x0 + 0.2, top - 0.42, z), V(K.x1 - 0.2, top - 0.42, z), 36, 0.12, 0.4);
+  for (const z of [-195.5, -203.7, -211.9, -220.1]) bunting(V(K.x0 + 0.2, top - 0.42, z), V(K.x1 - 0.2, top - 0.42, z), 36, 0.12, 0.4);
 
   // --- the table for the toast: a tower of flasks, filled from the top, a cake under a bell jar, and somebody to serve it ---
-  const T = { x0: 3.2, x1: 8.2, z0: -149.9, z1: -148.3, y: UP + 0.8 };
+  const T = { x0: 3.2, x1: 8.2, z0: -188.2, z1: -186.6, y: UP + 0.8 };
   b.box(T.x0, T.x1, T.y - 0.03, T.y, T.z0, T.z1, CLOTH[2]);
   for (let x = T.x0; x < T.x1 - 0.01; x += 0.4) for (const z of [T.z0, T.z1]) b.box(x, x + 0.4, UP + 0.12 + 0.08 * rnd(), T.y, z - 0.012, z + 0.012 + 0.012 * Math.sin(x * 9), CLOTH[Math.floor(rnd() * 3)]);
   for (const x of [T.x0, T.x1]) b.box(x - 0.012, x + 0.012, UP + 0.14, T.y, T.z0, T.z1, CLOTH[0]);
   for (let x = T.x0 + 0.5; x < T.x1; x += 1) bow(x, T.y - 0.12, T.z0 - 0.04, 0.17, Math.PI);
   for (let l = 0; l < 5; l++) for (let i = 0; i < 5 - l; i++) for (let j = 0; j < 5 - l; j++) {
-    const [x, y, z] = [4.6 + (i + l / 2) * 0.23, T.y + l * 0.25, -149.55 + (j + l / 2) * 0.23];
+    const [x, y, z] = [4.6 + (i + l / 2) * 0.23, T.y + l * 0.25, -187.85 + (j + l / 2) * 0.23];
     b.add(new THREE.CylinderGeometry(0.05, 0.105, 0.13, 6, 1, true).translate(x, y + 0.065, z), l > 1 || (i + j) % 3 ? '#a6d934' : '#d8c25a').add(new THREE.CylinderGeometry(0.03, 0.05, 0.11, 5, 1, true).translate(x, y + 0.185, z), '#cfe9df');
   }
   for (const [l, r] of [[0, 0.4], [1, 0.29], [2, 0.18]]) {
-    b.add(new THREE.CylinderGeometry(r, r, 0.2, 12).translate(7.3, T.y + 0.13 + l * 0.2, -149.1), '#efe6da').add(new THREE.TorusGeometry(r, 0.02, 4, 14).rotateX(Math.PI / 2).translate(7.3, T.y + 0.05 + l * 0.2, -149.1), PINKS[l % 2 ? 0 : 3]);
-    for (let k = 0; k < 5; k++) b.add(new THREE.OctahedronGeometry(0.03, 0).translate(7.3 + r * Math.cos(k * 1.26 + l), T.y + 0.24 + l * 0.2, -149.1 + r * Math.sin(k * 1.26 + l)), PINKS[k % 4]);
+    b.add(new THREE.CylinderGeometry(r, r, 0.2, 12).translate(7.3, T.y + 0.13 + l * 0.2, -187.4), '#efe6da').add(new THREE.TorusGeometry(r, 0.02, 4, 14).rotateX(Math.PI / 2).translate(7.3, T.y + 0.05 + l * 0.2, -187.4), PINKS[l % 2 ? 0 : 3]);
+    for (let k = 0; k < 5; k++) b.add(new THREE.OctahedronGeometry(0.03, 0).translate(7.3 + r * Math.cos(k * 1.26 + l), T.y + 0.24 + l * 0.2, -187.4 + r * Math.sin(k * 1.26 + l)), PINKS[k % 4]);
   }
   // the skeleton off the biology shelf, in a hat and a bow tie, with a tray
   {
-    const [x, z, y] = [9.15, -149.2, UP];
+    const [x, z, y] = [9.15, -187.5, UP];
     const bone = '#d8cfb4';
     const c = (p, q, r = 0.025) => b.bar(V(x + p[0], y + p[1], z + p[2]), V(x + q[0], y + q[1], z + q[2]), r, bone);
     for (const e of [-1, 1]) {
@@ -308,7 +308,7 @@ export function layTheBar({ b: bits, lit, flat, root }) {
 
   // --- the first customers: the rats' own table, their cage burst from inside, a shot each; and a drinks trolley it's been spilt on ---
   {
-    const [cx, cz, y] = [22.2, -148.6, UP + 0.78];
+    const [cx, cz, y] = [22.2, -186.9, UP + 0.78];
     b.box(cx - 1.6, cx + 1.6, y - 0.06, y, cz - 0.62, cz + 0.62, CLOTH[2]);
     for (let x = cx - 1.6; x < cx + 1.59; x += 0.4) b.box(x, x + 0.4, UP + 0.05, y - 0.02, cz - 0.64, cz - 0.61 - 0.02 * Math.sin(x * 8), CLOTH[Math.floor(rnd() * 3)]);
     for (const e of [-1.6, 1.6]) b.box(cx + e - 0.015, cx + e + 0.015, UP + 0.05, y - 0.02, cz - 0.62, cz + 0.62, CLOTH[0]);
@@ -334,7 +334,7 @@ export function layTheBar({ b: bits, lit, flat, root }) {
   }
   {
     // the trolley: half of it's still a trolley
-    const [x, z] = [18.7, -148.5];
+    const [x, z] = [18.7, -186.8];
     const steel = '#a8b2b4';
     for (const [h, l] of [[0.85, 0.1], [0.32, 0.35]]) {
       b.box(x - 0.6, x + l, UP + h, UP + h + 0.05, z - 0.36, z + 0.36, steel);
@@ -347,7 +347,7 @@ export function layTheBar({ b: bits, lit, flat, root }) {
     cocktail(x - 0.02, UP + 0.9, z - 0.15, 3);
   }
   // where it's been spilt: straight through the tiles, with a bright edge
-  for (const [x, z, r] of [[19.3, -148.6, 0.62], [17.2, -148.9, 0.3], [8.2, -154.4, 0.5], [21.4, -153.4, 0.42], [2, -162, 0.5], [24.8, -167.6, 0.55], [13.2, -171, 0.5], [6, -177.6, 0.45], [16.4, -184.4, 0.5]]) {
+  for (const [x, z, r] of [[19.3, -186.9, 0.62], [17.2, -187.2, 0.3], [8.2, -192.7, 0.5], [21.4, -191.7, 0.42], [2, -200.3, 0.5], [24.8, -205.9, 0.55], [13.2, -209.3, 0.5], [6, -215.9, 0.45], [16.4, -222.7, 0.5]]) {
     const ragged = (q, seedy) => {
       const s = new THREE.Shape();
       for (let k = 0; k < 15; k++) {
@@ -360,7 +360,7 @@ export function layTheBar({ b: bits, lit, flat, root }) {
   }
 
   // --- the walls: curtains from the ceiling down, hers one side and his the other, and both sides' families in frames ---
-  for (const [x, s] of [[K.x0 + 0.05, 1], [K.x1 - 0.05, -1]]) for (const z of [-155.6, -164.8, -173, -181.4]) for (const e of [-1, 1]) for (let k = 0; k < 5; k++) {
+  for (const [x, s] of [[K.x0 + 0.05, 1], [K.x1 - 0.05, -1]]) for (const z of [-193.9, -203.1, -211.3, -219.7]) for (const e of [-1, 1]) for (let k = 0; k < 5; k++) {
     const pz = z + e * (1.95 + k * 0.2);
     const deep = 0.05 + 0.07 * (k % 2);
     b.box(x + s * deep - 0.015, x + s * deep + 0.015, UP + 0.06, top - 0.06, pz - 0.11, pz + 0.11, s > 0 ? (k % 2 ? '#c8687e' : '#e7a9b8') : k % 2 ? '#5f7fae' : '#a9bfdc');
@@ -376,7 +376,7 @@ export function layTheBar({ b: bits, lit, flat, root }) {
   bow(K.door, UP + 3.3, K.z0 + 0.3, 0.5);
 
   // --- the walls: hearts, in red paint, over the tiles; bows on the cupboards; balloons that got away ---
-  for (const [x, s] of [[K.x0 + 0.02, 1], [K.x1 - 0.02, -1]]) for (const z of [-151, -160.6, -169, -177, -185.6]) {
+  for (const [x, s] of [[K.x0 + 0.02, 1], [K.x1 - 0.02, -1]]) for (const z of [-189.3, -198.9, -207.3, -215.3, -223.9]) {
     bow(x + s * 0.55, UP + 1.55, z, 0.34, (s * Math.PI) / 2);
     for (let k = 0; k < 3; k++) b.add(heart(0.18 + 0.2 * rnd()).rotateZ((rnd() - 0.5) * 0.5).rotateY((s * Math.PI) / 2).translate(x, UP + 0.9 + 1.5 * rnd(), z + 2.4 + k * 1.1 + rnd() * 0.4), RED);
     flowers(x + s * 0.28, UP + 2.08, z - 0.8, 1.3);
@@ -397,7 +397,7 @@ export function layTheBar({ b: bits, lit, flat, root }) {
     const color = s ? '#22406e' : '#861f36';
     const go = (u0, u1, z0, z1) => runner(...(s ? [2 * GLASS - u1, 2 * GLASS - u0] : [u0, u1]), z0, z1, color);
     const [B1, B2, B3, B4, B5] = K.bands;
-    go(GLASS - W, GLASS, -149.2, K.z1);
+    go(GLASS - W, GLASS, -187.5, K.z1);
     go(1.5 - W, GLASS, B1 - 1.3 - W, B1 - 1.3 + W);
     go(1.5 - W, 1.5 + W, B2 + W, B1 - 1.3 - W);
     go(1.5 - W, GLASS, B2 - W, B2 + W);
@@ -432,7 +432,7 @@ export function layTheBar({ b: bits, lit, flat, root }) {
   for (const n of faces) maps.set(n, photo(n));
   const prints = new Map(); // each picture → everywhere it's hung
   const blank = picture(8, 8, (g) => ((g.fillStyle = '#cfc4b2'), g.fillRect(0, 0, 8, 8), (g.fillStyle = '#c4b8a4'), g.fillRect(0, 5, 8, 3)));
-  for (const [x, s] of [[K.x0 + 0.04, 1], [K.x1 - 0.04, -1]]) for (const z of [-155.6, -164.8, -173]) for (let k = 0; k < 5; k++) {
+  for (const [x, s] of [[K.x0 + 0.04, 1], [K.x1 - 0.04, -1]]) for (const z of [-193.9, -203.1, -211.3]) for (let k = 0; k < 5; k++) {
     const [w, h] = [[0.72, 0.8], [0.5, 0.56], [0.5, 0.56], [0.42, 0.42], [0.42, 0.42]][k];
     const [dz, y] = [[0, 1.72], [-0.82, 1.98], [0.82, 1.9], [-0.74, 1.34], [0.76, 1.3]][k];
     b.box(x + s * 0.02 - 0.02, x + s * 0.02 + 0.02, UP + y - h / 2 - 0.05, UP + y + h / 2 + 0.05, z + dz - w / 2 - 0.05, z + dz + w / 2 + 0.05, k % 2 ? '#8a6a35' : '#b08a45');
@@ -472,7 +472,7 @@ export function layTheBar({ b: bits, lit, flat, root }) {
   map.generateMipmaps = true;
   map.minFilter = THREE.LinearMipmapLinearFilter;
   map.magFilter = THREE.LinearFilter;
-  const [bx, by, bz] = [19, UP + 1.86, -156.05];
+  const [bx, by, bz] = [19, UP + 1.86, -194.35];
   const board = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 1.44), new THREE.MeshBasicMaterial({ map }));
   board.position.set(bx, by, bz + 0.05);
   root.add(board);

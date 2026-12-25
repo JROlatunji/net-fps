@@ -68,7 +68,7 @@ import { FRANKEN_MOVES, enough, newMass, resetSpecials } from './specials.js';
 import { DRINKING, drink } from './drinks.js';
 import { JOB_LINES, RIGHT_NOW, lineTime, saysHotdog } from './grace.js';
 import { clearLine, eachBox, solidAt } from './geo.js';
-import { DOORS as LAB_DOORS, FRONT as LAB_FRONT, UP as LAB_UP, WANDER, wanderers, WARD_CP, sideOf } from './level2.js';
+import { PRACTICE, REHEARSAL_CP, DOORS as LAB_DOORS, FRONT as LAB_FRONT, UP as LAB_UP, WANDER, wanderers, WARD_CP, sideOf } from './level2.js';
 import { enterChem, packChem, stepChem } from './chem.js';
 import { WATCHING, enterBride, packBride, stepBride } from './bride.js';
 import { enterWard, packWard, sortTeams, stepWard, wakeWard } from './ward.js';
@@ -393,7 +393,7 @@ function enter(world, stage, { restart = false, quiet = false, room = -1, from =
     d.done = false;
     d.esb = 0; // (the Empire State's top stays white: no power cut to come back from)
   }
-  const cp = stage === 'ward' && (d.q?.n ?? (d.hall ?? 0) >> 2) ? WARD_CP + 4 : CP_OF[stage]; // (level 2's second room)
+  const cp = stage === 'ward' ? [WARD_CP, WARD_CP + 4, REHEARSAL_CP][d.q?.n ?? (d.hall ?? 0) >> 2] : CP_OF[stage]; // (level 2's rooms: level2.js HALLS)
   if (cp !== undefined && cp !== world.checkpoint) {
     world.checkpoint = cp;
     // Guests resupply at checkpoints without detouring for ammo crates.
@@ -876,7 +876,7 @@ const STAGE_STEP = {
     // (Grace answers him the moment he's done: they come while she does)
     if (!d.loose && ((d.talking?.id === 'lab9' && w.time >= d.talkTill) || d.talking?.id === 'lab10')) setOff(w);
     // then the two front doors, and an even split (ward.js)
-    if (sortTeams(w, d, dt, { once, say, talking })) enter(w, 'ward');
+    if (sortTeams(w, d, dt, { once, say, talking })) (d.hall = PRACTICE * 4), enter(w, 'ward');
   },
   // The cake's in orbit: along to the subway, down the stairs and onto the train.
   // It goes once everyone's aboard, or METRO.board s after the first of you is;

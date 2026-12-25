@@ -50,7 +50,7 @@ export function packDrinks(world) {
 // Shub-Dogoth's dead: everyone's numbers, and they say who drinks. The best in a
 // column (gold) gives a drink away, to whoever they pick; the worst (red) drinks.
 // Sent in d:0 as `sc`: { r: rows, s: [[from, to]...], o: s since it was settled }.
-export const CARD = { at: 0.5, pick: 7.5, end: 36, bot: 2 }; // s into the stage: it's up; givers pick; whoever hasn't picked loses it; (bots take this long)
+export const CARD = { at: 0.5, pick: 7.5, end: 36, bot: 2, load: 25 }; // s into the stage: it's up; givers pick; whoever hasn't picked loses it; (bots take this long)
 // each column: how to read it, and which ends of it count
 export const COLUMNS = [
   { name: 'Hotdogs', of: (p) => p.c.kills, gold: 1, red: 1 },
@@ -87,6 +87,8 @@ export function scoreRows(world) {
 export function stepCard(world) {
   const d = world.dir;
   if (d.t < CARD.at) return;
+  // (level 2's loading behind it, sim.js layNext: is everybody's machine there? Nobody's holds it up for ever)
+  if (d.on) d.ready = d.t - d.onT > CARD.load || [...world.players.values()].every((p) => p.bot || p.rd);
   // (on your own there's nobody to drink with: it only says it's over)
   d.card ??= { r: scoreRows(world) ?? [], s: [], at: world.players.size < 2 ? d.t : -1 };
   if (d.card.at >= 0 || d.t < CARD.pick) return;
@@ -106,7 +108,8 @@ export function give(world, from, to) {
   card.s.push([from, to]);
   return true;
 }
-export const packCard = ({ card, t }) => (card ? { sc: { r: card.r, s: card.s, p: t >= CARD.pick ? 1 : 0, ...(card.at >= 0 ? { o: 1 } : {}) } } : {});
+// (n: there's another level after this, and g: everybody's ready for it)
+export const packCard = ({ card, t, on, ready }) => (card ? { sc: { r: card.r, s: card.s, p: t >= CARD.pick ? 1 : 0, ...(card.at >= 0 ? { o: 1 } : {}), ...(on ? { n: 1 } : {}), ...(on && ready ? { g: 1 } : {}) } } : {});
 export function clearScores(world) {
   delete world.dir.card;
   world.horde.dealt?.clear();

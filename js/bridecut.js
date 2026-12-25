@@ -46,18 +46,18 @@ const A = (z) => K.altar + z;
 // The shots: [when, camera, looking at, field of view]; a true at the end cuts to it, or else it glides there from the last
 export const SHOTS = {
   show: [
-    [0, [GLASS, UP + 2.1, K.z1 + 4.5], [GLASS, UP + 3, -230], 70, true],
-    [SHOW.turn - 0.1, [GLASS, UP + 2.4, K.z1 - 3.5], [GLASS, UP + 2.8, -230], 70],
+    [0, [GLASS, UP + 2.1, K.z1 + 4.5], [GLASS, UP + 3, -268.3], 70, true],
+    [SHOW.turn - 0.1, [GLASS, UP + 2.4, K.z1 - 3.5], [GLASS, UP + 2.8, -268.3], 70],
     // (every one of them turns round to look at you)
-    [SHOW.turn, [GLASS - 3, UP + 2.7, -205.4], [GLASS - 6.6, UP + 0.8, -209.6], 58, true],
-    [SHOW.turn + 1.4, [GLASS - 3.2, UP + 2.6, -205.8], [GLASS - 6.4, UP + 0.8, -209.8], 52],
-    [SHOW.turn + 1.45, [GLASS, UP + 2, -214], [GLASS, UP + 2.4, A(0)], 62, true],
-    [SHOW.him - 0.2, [GLASS + 0.3, UP + 1.9, -222], [GLASS, UP + 2.2, A(0)], 58],
+    [SHOW.turn, [GLASS - 3, UP + 2.7, -243.7], [GLASS - 6.6, UP + 0.8, -247.9], 58, true],
+    [SHOW.turn + 1.4, [GLASS - 3.2, UP + 2.6, -244.1], [GLASS - 6.4, UP + 0.8, -248.1], 52],
+    [SHOW.turn + 1.45, [GLASS, UP + 2, -252.3], [GLASS, UP + 2.4, A(0)], 62, true],
+    [SHOW.him - 0.2, [GLASS + 0.3, UP + 1.9, -260.3], [GLASS, UP + 2.2, A(0)], 58],
     [SHOW.him - 0.1, [GLASS + 0.55, UP + 1.62, A(3)], [GLASS, UP + 1.42, A(0)], 40, true],
     [SHOW.ring - 0.1, [GLASS + 0.3, UP + 1.6, A(2)], [GLASS, UP + 1.5, A(0)], 36],
     [SHOW.ring, [GLASS + 0.16, UP + 1.82, A(2.4)], [GLASS - 0.05, UP + 1.36, A(0.2)], 36, true],
     [SHOW.up - 1.1, [GLASS + 0.12, UP + 1.8, A(2.1)], [GLASS - 0.05, UP + 1.38, A(0.2)], 34],
-    [SHOW.up - 0.5, [GLASS + 5, UP + 4.6, A(6)], [GLASS, UP + 1.6, -214], 62, true],
+    [SHOW.up - 0.5, [GLASS + 5, UP + 4.6, A(6)], [GLASS, UP + 1.6, -252.3], 62, true],
     [SHOW.doors, [GLASS + 3.6, UP + 4, A(8)], [GLASS, UP + 3, K.z1], 52],
     // her face, and only her face
     [SHOW.doors + 0.8, [GLASS + 0.12, UP + 5.2, DOOR - 4.3], [GLASS, UP + 5.13, DOOR - 0.9], 32, true],
@@ -67,9 +67,9 @@ export const SHOTS = {
     [SHOW.roar + 0.4, [GLASS - 0.6, UP + 3.4, DOOR - 12], [GLASS, UP + 4, DOOR], 46],
     [SHOW.run, [GLASS - 0.4, UP + 2.6, DOOR - 9], [GLASS, UP + 4.6, DOOR], 50],
     // (she's right behind us, all the way up)
-    [SHOW.run + 0.05, [GLASS + 1.7, UP + 1.3, -214], [GLASS, UP + 3.4, DOOR], 66, true],
-    [SHOW.run + 2, [GLASS + 1.9, UP + 1.5, -233], [GLASS, UP + 3.4, -214], 70],
-    [SHOW.grab - 1.1, [GLASS + 2.4, UP + 1.6, A(3)], [GLASS, UP + 3, -228], 66],
+    [SHOW.run + 0.05, [GLASS + 1.7, UP + 1.3, -252.3], [GLASS, UP + 3.4, DOOR], 66, true],
+    [SHOW.run + 2, [GLASS + 1.9, UP + 1.5, -271.3], [GLASS, UP + 3.4, -252.3], 70],
+    [SHOW.grab - 1.1, [GLASS + 2.4, UP + 1.6, A(3)], [GLASS, UP + 3, -266.3], 66],
     [SHOW.grab - 1.05, [GLASS - 0.5, UP + 1.55, A(3)], [GLASS + 0.12, UP + 1.3, A(0)], 46, true],
     [SHOW.grab - 0.1, [GLASS - 0.4, UP + 1.55, A(2.6)], [GLASS + 0.12, UP + 1.3, A(0)], 44],
     [SHOW.grab, [GLASS - 7.4, UP + 2.6, A(3)], [GLASS, UP + 3, A(1.4)], 62, true],
@@ -79,8 +79,8 @@ export const SHOTS = {
     // it comes down on her finger; and there's her face, behind it
     [SHOW.hand + 0.9, [GLASS - 3.1, UP + 4.7, A(10.2)], [GLASS - 0.7, UP + 4.7, A(5.6)], 44, true],
     [SHOW.cords - 0.05, [GLASS - 2.6, UP + 4.7, A(9.6)], [GLASS - 0.8, UP + 4.6, A(6)], 38],
-    [SHOW.cords, [GLASS + 6, UP + 1.6, -231], [GLASS, UP + 6, A(3)], 66, true],
-    [SHOW.point - 0.2, [GLASS + 4, UP + 1.6, -231], [GLASS, UP + 5, A(3)], 62],
+    [SHOW.cords, [GLASS + 6, UP + 1.6, -269.3], [GLASS, UP + 6, A(3)], 66, true],
+    [SHOW.point - 0.2, [GLASS + 4, UP + 1.6, -269.3], [GLASS, UP + 5, A(3)], 62],
     [SHOW.point, [GLASS + 0.9, UP + 1.7, A(11)], [GLASS - 0.3, UP + 4.3, A(3)], 58, true],
     [SHOW.end, [GLASS + 0.5, UP + 1.7, A(12.4)], [GLASS - 0.3, UP + 4.3, A(3)], 60],
   ],

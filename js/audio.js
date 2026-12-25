@@ -160,6 +160,7 @@ const EVENTS = {
   chemboom: (s) => (s.sfx('bomberBurst', 1.6), s.sfx('hitLight', 1, 0.05), s.sfx('acid', 1.2, 0.15)),
   // (splat, and then it hisses and spits all the way down)
   poured: (s) => (s.sfx('splat', 1.5), s.sfx('acid', 1.7, 0.05), s.sfx('flood', 0.8, 0.2), s.sfx('acid', 1.3, 0.75, 0.75), s.sfx('acid', 1.1, 1.5, 0.6), s.sfx('clang', 1, 2.5, 0.7)),
+  moan: (s) => s.sfx('bruiserIdle', 1.3, 0, 0.62 + 0.3 * Math.random()), // (at the rehearsal)
   // the church: the wedding, and everything after it (bride.js, bridecut.js)
   wedding: (s, e) => WEDDING[e.what]?.(s),
   bridesweep: (s) => (s.sfx('throw', 1.6, 0, 0.5), s.sfx('sdRear', 0.7, 0, 0.8)),

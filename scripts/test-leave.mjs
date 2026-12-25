@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { STEP_DT, TICK, addPlayer, applyInput, createWorld, parseInput, replay, tickWorld, worldEntities } from '../js/sim.js';
 import { Bot } from '../js/bot.js';
 import { MASS } from '../js/horde.js';
-import { METRO, aboard, metroSpot, setMap } from '../js/level1.js';
+import { LAB } from '../js/level2.js';
+import { MAP, METRO, aboard, metroSpot, setMap } from '../js/level1.js';
 import { setGates, solidAt, groundUnder } from '../js/geo.js';
 
 const WHO = ['groom', 'bestman', 'manager', 'crasher', 'photo', 'caterer', 'dj', 'maid', 'flower', 'ring', 'bartender', 'ex'];
@@ -66,8 +67,41 @@ assert.equal(w.gates.metroDoors, 1);
 play(w, METRO.gone + 1, []);
 assert.equal(w.dir.stage, 'demo');
 assert.ok(worldEntities(w)['d:0'].sc.r.length === 5);
+// behind the card, New York goes and the lab's laid out; and it waits for everybody's machine
+play(w, 1, []);
+const sc = () => worldEntities(w)['d:0'].sc;
+assert.ok(MAP.seed === LAB && worldEntities(w)['d:0'].map === LAB && sc().n && !sc().g && sc().r.length === 5);
+const say = (ids) => { for (const id of ids) applyInput(w, id, parseInput({ rd: true, dt: 0.02 })); tickWorld(w, TICK); };
+say(['p0', 'p1', 'p2', 'p3']);
+assert.ok(!sc().g, 'not without everybody');
+say(['p4']);
+assert.ok(sc().g, 'ready');
+// Keep going: the train, the first line, everybody as new, and no city left over
+w.kills = 9;
 replay(w);
-assert.equal(w.dir.stage, 'start');
+const same = (a, b) => assert.deepEqual([a.dir.stage, a.checkpoint, a.kills, a.cart, a.gates, a.dir.told.size, a.pickups.length], [b.dir.stage, b.checkpoint, b.kills, b.cart, b.gates, b.dir.told.size, b.pickups.length]);
+const fresh = () => { const f = createWorld({ map: LAB, seed: 3 }); for (let k = 0; k < 5; k++) addPlayer(f, 'p' + k); return f; };
+same(w, fresh());
+assert.ok(w.dir.stage === 'lab' && !sc() && [...w.players.values()].every((p) => p.m.z > 0 && Math.abs(p.m.y) < 0.1 && p.side === undefined), 'on the train');
+heard = play(w, 8, []).map((h) => h[1]);
+assert.ok(heard.includes('lab1'), 'Grace says why you are here: ' + heard);
+// and level 2 again, once that's over: from nothing, not from where you got to
+Object.assign(w.dir, { stage: 'demo', t: 0, cut: 4 });
+w.dir.told.add('wedding');
+Object.assign(w.gates, { apse: 0, pews: 0 });
+for (const p of w.players.values()) p.side = 1;
+play(w, 2, []);
+assert.ok(sc().r && !sc().n, 'nothing after level 2');
+replay(w);
+same(w, fresh());
+assert.ok(w.dir.cut === undefined && [...w.players.values()].every((p) => p.side === undefined));
+// a machine that never says so doesn't hold it up for ever
+w = over(2, 25);
+play(w, 60, [0, 1], () => w.dir.go !== undefined);
+play(w, METRO.gone + 2 + 20, []);
+assert.ok(sc().n && !sc().g);
+play(w, 8, []);
+assert.ok(sc().g);
 
 // nobody goes: told where it is at 15 s, 45 s, and every 30 s after; and it never goes without anybody
 w = over(3, 7);

@@ -22,6 +22,9 @@ const SEND_EVERY = 1000 / 30; // ms between snapshots
 const BACKLOG = 256 * 1024; // bytes queued on a link before snapshots to it are skipped
 const MAX_INPUTS = 8; // inputs a player may spend per tick (a stalled link doesn't fast-forward them)
 const TIMEOUT = 8000; // ms without a word from a player (or the host) before they're gone
+// But not while the level's changing behind the scorecard (sim.js layNext), or just after: drawing all of the next one for the first time
+// can freeze a slow phone, or the host, for longer than that
+const patience = (st, t = 0) => (st === 'demo' || (st === 'lab' && t < 20) ? 60000 : TIMEOUT);
 
 const cleanName = (v, fallback = 'Player') =>
   String(v ?? '').replace(/[^\p{L}\p{N} _.'#-]/gu, '').trim().slice(0, 24) || fallback;
@@ -194,9 +197,12 @@ export async function hostGame({ name, char, observer = false, map = 0, startCp 
   const stopTimer = every(SEND_EVERY, () => {
     const now = performance.now();
     const dt = Math.min((now - last) / 1000, TICK * 3);
+    const began = last;
     last = now;
     for (const p of [...players.values()]) {
-      if (now - p.heard > TIMEOUT) {
+      // (nor for the time we were frozen ourselves: what they sent is waiting to be read)
+      if (now - began > 2000) p.heard += now - began;
+      if (now - p.heard > patience(world.dir.stage, world.dir.t)) {
         drop(p.id);
         continue;
       }
@@ -333,9 +339,14 @@ export async function joinGame({ code, name, char, onStatus = () => {} }) {
   conn.on('data', receive);
   conn.on('close', () => end('Lost the connection to the host.'));
 
+  let woke = performance.now();
   // inputs go out in small batches (about every 33 ms), each a step the host replays in order
   const timer = setInterval(() => {
-    if (performance.now() - heard > TIMEOUT) return end('Lost the connection to the host.');
+    // (the time this page was frozen itself doesn't count: what the host sent is waiting to be read)
+    const now = performance.now();
+    if (now - woke > 2000) heard += now - woke;
+    woke = now;
+    if (now - heard > patience(snap?.e?.['d:0']?.st, 99)) return end('Lost the connection to the host.');
     if (!conn.open) return;
     // (a hidden page draws nothing and has no inputs: an empty batch says it's still here)
     if (!outbox.length && performance.now() - spoke < 1000) return;

@@ -146,11 +146,11 @@ export class Hud {
     const mine = owed.find((o) => o.id === me);
     if (sc.o && !this.owedT) this.owedT = performance.now();
     const view = !sc.r.length ? 'over' : !sc.o ? (!tv && sc.p && left(sc, me) > 0 ? 'give' : 'card') : !owed.length ? 'card' : !tv && mine && performance.now() - this.owedT < 7000 ? 'drink' : 'all';
-    if (!this.changed('card', JSON.stringify([view, sc.s, sc.o, sc.r.length]))) return;
+    if (!this.changed('card', JSON.stringify([view, sc.s, sc.o, sc.r.length, Boolean(onAgain)]))) return;
     el.className = `card-${view}`;
     el.replaceChildren(...this[`${view}View`](sc, me, owed, { onGive }));
-    if (sc.o && view !== 'drink') el.prepend(make('h3', '', [this.level2 ? 'Level 2 finished!' : 'Demo over!']));
-    if (sc.o && onAgain && view !== 'drink') el.append(this.cardButton('again', ['Play again'], onAgain));
+    if (sc.o && view !== 'drink') el.prepend(make('h3', '', [this.level2 ? 'Level 2 finished!' : 'Level 1 finished!']));
+    if (sc.o && onAgain && view !== 'drink') el.append(this.cardButton('again', [this.level2 ? 'Play again' : 'Keep going'], onAgain));
     this.pointCard();
   }
 

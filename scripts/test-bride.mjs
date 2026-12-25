@@ -29,7 +29,7 @@ if (!only || only === 'rules') {
       const h = w.horde;
       for (let i = 0; i < h.used; i++) if (h.on[i]) (h.on[i] = 0), h.alive--;
     };
-    const home = () => ps.forEach((p, k) => put(p, byGlass(p.side, 9 + k), -200));
+    const home = () => ps.forEach((p, k) => put(p, byGlass(p.side, 9 + k), -238.3));
     const till = (act, s = 30) => ticks(w, s, () => (calm(), home(), w.dir.c.act === act));
     const press = (p, fit) => {
       const b = BRIDE.buttons.find((o) => o.fit === fit);
@@ -110,7 +110,7 @@ if (!only || only === 'rules') {
       assert(Math.hypot(one.m.px, one.m.pz) > 1, 'and it’s dragging them in');
       if (n === 0) {
         // from the front? No
-        put(two, 3, -205);
+        put(two, 3, -243.3);
         look(one, her);
         assert(!throwIt(one) && w.log.some((e) => e.k === 'say' && e.id === 'far2'), 'not from there');
         put(two, ...at(6, Math.atan2(one.m.x - her.x, one.m.z - her.z) + Math.PI - 0.4));
@@ -173,7 +173,7 @@ if (!only || only === 'rules') {
       calm();
       c.fuse = 8;
       put(a[0], c.b.x + Math.sin(t) * r, c.b.z + Math.cos(t) * r);
-      ps.slice(1).forEach((p, n) => put(p, 2 + n, -200));
+      ps.slice(1).forEach((p, n) => put(p, 2 + n, -238.3));
       tickWorld(w, T);
       if (k > 90) best = Math.min(best, round(c.b, a[0].m));
     }
@@ -198,7 +198,7 @@ if (!only || only === 'rules') {
       }
       return from - p.m.z;
     };
-    const [free, behind, away] = [slide(GLASS, -205, 0), slide(3.4, -207.3, 0), slide(GLASS, -212, 1)];
+    const [free, behind, away] = [slide(GLASS, -243.3, 0), slide(3.4, -245.6, 0), slide(GLASS, -250.3, 1)];
     console.log(`  two seconds of it: ${free.toFixed(1)} m up the aisle, ${behind.toFixed(1)} behind a pew, ${away.toFixed(1)} walking away`);
     assert(free > 6 && behind < 0.6 && away < 0);
   }

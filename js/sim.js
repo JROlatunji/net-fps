@@ -15,7 +15,7 @@ import { CAPACITY, tierCount } from './team.js';
 
 import { profiles } from './party.js';
 import { BOTTLES, CHECKPOINTS, GATE_NAMES, MAP, PICKUPS, PLAYER_START, SOLID, TEST_SPOT, setMap } from './level1.js';
-import { alone, lost, sheltered, wardCalm, waveNow } from './ward.js';
+import { alone, lost, sheltered, spotOf, wardCalm, waveNow } from './ward.js';
 import { CLING, GLASS, LAB, LAB_CP, QUARANTINE, SEA, wardSpot, hallOf, CHEM } from './level2.js';
 import { boxes, eachBox, groundBase, setGates } from './geo.js';
 import { syncGates } from './nav.js';
@@ -26,7 +26,7 @@ import { TEST } from './loadout.js';
 import { createDirector, cutscene, onEvent, packDirector, party, restartDirector, stageBounds, stepDirector, summon } from './director.js';
 import { breakBurst, carrying, chemNow } from './chem.js';
 import { brideNow } from './bride.js';
-import { createDrinks, drink, packDrinks, clearScores, give, packCard, stepCard } from './drinks.js';
+import { CARD, createDrinks, drink, packDrinks, clearScores, give, packCard, stepCard } from './drinks.js';
 
 export const PLAYER = { radius: 0.35, height: 1.75, eye: 1.6, walk: 5.5, sprint: 8.5, jump: 7.2, gravity: 22 };
 export const STEP_DT = 1 / 60; // co-op inputs are sampled at a fixed rate
@@ -186,6 +186,7 @@ export function parseInput(v) {
     replay: Boolean(v?.replay),
     gift: typeof v?.gift === 'string' ? v.gift : null,
     use: Boolean(v?.use),
+    rd: Boolean(v?.rd), // the next level's loaded and drawn (layNext)
     // a counter (a press is never lost or doubled): sk (the old intro skip, unused)
     sk: Math.round(num(v?.sk)) | 0,
   };
@@ -217,6 +218,7 @@ function random(seed) {
   };
 }
 
+const GATES = () => ({ barriers: 1, canalGate: 1, subwayGate: 1, train: 0, stairwell: 1, plaza: 1, metro: 1, metroDoors: 1, labA: 1, labB: 1, lockIn: 1, outA: 1, outB: 1, outC: 1, outD: 1, lockB: 1, lockC: 1, outE: 1, outF: 1, floorC: 1, endA: 1, endB: 1, floorB: 1, glass: 1, floor: 1, between: 1, chemIn: 1, chemOut: 1, hallIn: 1, pews: 1, apse: 1 });
 // opts.hordeTarget: keep this many alive on the block (the 250-hotdog
 // frame-rate test); opts.startCp: start at that checkpoint (for testing)
 // opts.readable: the readable-horde test (?readable=1; horde.js, FLANK)
@@ -237,7 +239,7 @@ export function createWorld({ seed = 1, hordeTarget = 0, startCp = -1, readable 
     events: [], // this tick's, before they're logged
     log: [], // recent events with sequence numbers, for snapshots
     seq: 0,
-    gates: { barriers: 1, canalGate: 1, subwayGate: 1, train: 0, stairwell: 1, plaza: 1, metro: 1, metroDoors: 1, labA: 1, labB: 1, lockIn: 1, outA: 1, outB: 1, outC: 1, outD: 1, lockB: 1, endA: 1, endB: 1, floorB: 1, glass: 1, floor: 1, between: 1, chemIn: 1, chemOut: 1, hallIn: 1, pews: 1, apse: 1 },
+    gates: GATES(),
     hazards: [],
     bottles: BOTTLES.map(() => 0), // s till each bottle of mustard's there to take
     taxis: [],
@@ -322,9 +324,32 @@ function release(p) {
   p.c.held = null;
 }
 
-// The whole level again, once it's over
+// Level 1's over, the screen's black and the scorecard's up: that's when New York goes and level 2's laid out, here and
+// (the map's number is in the snapshot) on everybody's machine. Each says when it's drawn it (an input's rd), and
+// then the card says Keep going (drinks.js stepCard, hud.js card): the Groom's design
+function layNext(world) {
+  setMap(LAB);
+  clearHorde(world.horde);
+  world.hazards.length = world.taxis.length = 0;
+  world.cart = world.run = null;
+  world.pickups = PICKUPS.map((c) => ({ ...c }));
+  world.bottles = BOTTLES.map(() => 0);
+  world.checkpoint = LAB_CP;
+  Object.assign(world.dir, { on: 1, onT: world.dir.t });
+  let n = 0;
+  const at = CHECKPOINTS[LAB_CP];
+  for (const p of world.players.values()) {
+    const { x, z } = spot(at, n++);
+    p.m = spawnState(x, z, at.y ?? 0, at.yaw ?? 0);
+    p.rd = false;
+  }
+}
+
+// It's over, and the host's pressed the button: on from level 1 to level 2; or level 2 (or the old end of New York) again
 export function replay(world) {
-  if (!['done', 'demo'].includes(world.dir.stage)) return;
+  const { stage } = world.dir;
+  if (!['done', 'demo'].includes(stage)) return;
+  if (stage === 'demo' && MAP.seed !== LAB) layNext(world);
   world.checkpoint = 0;
   for (const player of world.players.values()) {
     player.gifts = 0;
@@ -332,11 +357,19 @@ export function replay(world) {
   }
   world.kills = 0;
   clearScores(world);
-  if (MAP.seed) {
+  if (MAP.seed === LAB) {
+    // (as if you'd just arrived: nothing said, nothing done, every door shut, nobody on a side)
+    clearHorde(world.horde);
+    world.checkpoint = LAB_CP;
+    world.pickups = PICKUPS.map((c) => ({ ...c }));
+    for (const k in world.gates) delete world.gates[k]; // (New York's too)
+    Object.assign(world.gates, GATES());
+    for (const p of world.players.values()) Object.assign(p, { side: undefined, mut: false, skip: false, sauce: 0 });
+    createDirector(world, { startCp: LAB_CP });
+  } else if (MAP.seed) {
     // (another city)
     clearHorde(world.horde);
-    if (MAP.seed === LAB) world.checkpoint = LAB_CP; // (level 2's its own map)
-    else setMap(1 + Math.floor(world.rand() * 1e6));
+    setMap(1 + Math.floor(world.rand() * 1e6));
     world.pickups = PICKUPS.map((c) => ({ ...c }));
     world.bottles = BOTTLES.map(() => 0);
   }
@@ -348,6 +381,7 @@ export function replay(world) {
 export function applyInput(world, id, input) {
   const p = world.players.get(id) ?? addPlayer(world, id);
   if (!p) return;
+  if (world.dir.on) p.rd = input.rd;
   if (input.replay && world.players.keys().next().value === id) replay(world);
   if (input.gift) give(world, id, input.gift);
   if (input.gift && p.gifts > 0 && world.players.has(input.gift) && input.gift !== id) {
@@ -385,7 +419,10 @@ export function tickWorld(world, dt) {
     return;
   }
   stepDirector(world, dt);
-  if (world.dir.stage === 'demo') stepCard(world);
+  if (world.dir.stage === 'demo') {
+    stepCard(world);
+    if (world.dir.card && MAP.seed !== LAB && world.dir.t > CARD.at + 0.7) layNext(world);
+  }
   syncGates(world.gates, boxes());
   const tp = world.dir.teleport;
   if (tp !== -1) {
@@ -465,7 +502,7 @@ export function tickWorld(world, dt) {
           p.m = spawnState(x, z, at.y, at.yaw);
         } else if (world.dir.stage === 'ward') {
           // (back in by their own front door)
-          const at = wardSpot(p.side ?? 0, 0, world.dir.q?.n);
+          const at = wardSpot(p.side ?? 0, 0, world.dir.q ? spotOf(world.dir.q) : undefined);
           p.m = spawnState(at.x, at.z, at.y, at.yaw);
         } else p.m = spawnState(up[0].m.x, up[0].m.z, up[0].m.y, up[0].m.yaw);
       }
