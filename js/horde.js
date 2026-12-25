@@ -478,7 +478,8 @@ export function rayHotdog(h, ox, oy, oz, dx, dy, dz, range) {
 //   calm: nobody goes for anybody yet (level 2, while Dr Quench talks); or a function of (x, z) saying so, 'still' if
 //     they don't even move
 //   cling: { top: (z) => m, low, x: (x) => [west, east] }, for ones that crawl on the ceiling and the walls: how high up it is, and where they are
-//   racks: there are walls all over the place, so mind what's in between (level 2's second room)
+//   racks: there are walls all over the place, so mind what's in between (level 2's second room, and the bar's tables)
+//   scent: m; the rats go for the carrier, but for anybody nearer them than this (level 2's bar)
 //   split: x of a wall of glass, or none: nobody goes for anybody through it (level 2)
 // }
 export function stepHorde(h, ctx) {
@@ -601,7 +602,9 @@ export function stepHorde(h, ctx) {
         if (ctx.apart && ctx.apart(p) !== ctx.apart({ x: h.x[i], z: h.z[i] })) continue; // (one of them's inside the bride)
         if (ctx.split !== undefined && p.x < ctx.split !== h.x[i] < ctx.split) continue; // (there's glass in the way)
         // (the Breakthrough: whoever's got the concoction, wherever they are)
-        const d = kind === BREAKER && p.id === ctx.carrier ? 0 : Math.hypot(p.x - h.x[i], (p.y - h.y[i]) * 2, p.z - h.z[i]);
+        let d = kind === BREAKER && p.id === ctx.carrier ? 0 : Math.hypot(p.x - h.x[i], (p.y - h.y[i]) * 2, p.z - h.z[i]);
+        // (the rats in the bar too, unless somebody's right by them: swarm.js)
+        if (kind === RAT && ctx.scent && p.id === ctx.carrier) d = Math.min(d, ctx.scent);
         if (d < best) {
           best = d;
           target = p;
@@ -720,6 +723,11 @@ export function stepHorde(h, ctx) {
           if (kind === PSYCHO && best > 2) {
             // (all over the place, and still faster than you)
             const a = Math.sin(h.clock * 7 + h.wob[i]) * 0.7;
+            [tx, tz] = [tx * Math.cos(a) - tz * Math.sin(a), tx * Math.sin(a) + tz * Math.cos(a)];
+          }
+          if (kind === RAT && ctx.scent && best > 1.3 && best < 4) {
+            // (they spread out as they get to you, and come at you from all round)
+            const a = ((h.wob[i] % 2) - 1) * 1.1;
             [tx, tz] = [tx * Math.cos(a) - tz * Math.sin(a), tx * Math.sin(a) + tz * Math.cos(a)];
           }
           const unseen = readable && tid !== 'cart' && outOfView(target, h.x[i], h.z[i]);
