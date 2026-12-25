@@ -4,7 +4,7 @@ import { addPlayer, createWorld, localSession, tickWorld, worldEntities } from '
 import { BotTeam } from '../js/bot.js';
 import { CHEM, CHEM_CP, LAB, UP } from '../js/level2.js';
 import { mayCatch, switches } from '../js/chem.js';
-import { BREAKER, DRUNK, damageHotdog, spawnHotdog } from '../js/horde.js';
+import { RAT, BREAKER, DRUNK, damageHotdog, spawnHotdog } from '../js/horde.js';
 
 const T = 1 / 30;
 // (how many there are, not counting the drunk ones)
@@ -238,12 +238,36 @@ if (!only || only === 'rules') {
     put(b[0], 14, -198.8);
     b[0].c.hp = b[0].c.maxHp;
     ticks(w, 0.5);
-    assert(!h.on[n] && b[0].c.hp === b[0].c.maxHp && b[0].c.kills === kills + 1, 'gone, and you weren’t there');
+    assert((!h.on[n] || h.kind[n] !== BREAKER) && b[0].c.hp === b[0].c.maxHp && b[0].c.kills === kills + 1, 'gone, and you weren’t there');
+    // and he was full of rats, and gas: a moment to get out of it, and then it hurts, till it's gone
+    assert([...h.kind].filter((k, i) => h.on[i] && k === RAT).length >= CHEM.burst.rats(4) - 1, 'rats'); // (one may have died already)
+    const gone = () => (w.horde.on.fill(0), (w.horde.alive = 0));
+    const [gas] = w.hazards;
+    assert(gas.k === 'gas');
+    ticks(w, CHEM.burst.gas.wait, () => (gone(), false));
+    put(b[0], gas.x, gas.z);
+    ticks(w, 1, () => (gone(), false));
+    const was = b[0].c.hp;
+    assert(was < b[0].c.maxHp && was > b[0].c.maxHp - 25, `${was}: it hurts in there`);
+    put(b[0], gas.x + CHEM.burst.gas.r + 1, gas.z);
+    ticks(w, 1, () => (gone(), false));
+    assert(b[0].c.hp >= was - 1, 'and not out here');
+    ticks(w, CHEM.burst.gas.t, () => (gone(), false));
+    assert(!w.hazards.length);
   }
   {
     // nobody can carry it there on their own, and two can
     const w = party(4);
     const { pathDist } = await import('../js/nav.js');
+    // (in the practice there are no tables: but it's still too far for one, tables.js)
+    {
+      const far = pathDist('p', CHEM.stand.x, UP, CHEM.stand.z - 1, CHEM.door, UP, CHEM.z0 + 1.1, w.time);
+      console.log(`  in the practice it's ${far.toFixed(0)} m`);
+      assert(far > CHEM.fuse * CHEM.carry && !w.gates.tableB);
+    }
+    Object.assign(w.dir.c, { poured: 1, act: 'ready' });
+    ticks(w, 0.1);
+    assert(w.gates.tableB && w.gates.tableC && w.gates.tableD);
     for (const x of [CHEM.door]) {
       const far = pathDist('t' + x, CHEM.stand.x, UP, CHEM.stand.z - 1, x, UP, CHEM.z0 + 1.1, w.time);
       console.log(`  the door's  ${far.toFixed(0)} m off; one person gets ${(CHEM.fuse * CHEM.carry).toFixed(0)}`);

@@ -327,6 +327,9 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   boomUnder: ['Grace', 'Nobody can carry it on their own! Stay with whoever’s got it!', 'panicked'],
   tab1b: ['Grace', 'Why have your waiters got saws?!', 'shocked'],
   tab1c: ['Dr Quench', 'They’re surgeons! Nobody’s ever sent anything back!', 'ecstatic'],
+  tab5: ['Dr Quench', 'You can still get out round the ends! Pull the leaves out, quick!', 'pleading'],
+  tab6: ['Grace', 'They’re not going back up! Take them apart, then get to the taps!', 'panicked'],
+  gas1: ['Grace', 'He was full of RATS?! Stay out of that gas!', 'shocked'],
 };
 
 // Who's on the other side, when there's nobody real over there to shout it (level2.js COSTUMES): every three of the six

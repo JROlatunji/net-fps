@@ -116,7 +116,7 @@ const CAST_DOGS = {
   // (level 2's Intern: runs or crawls when it's after you, drops out of the ceiling, and falls down dead)
   intern: { walk: 'Walk', sprint: 'Run', attack: 'Claw', hands: ['HighHand.L', 'HighHand.R'], death: 'Death', flinch: 'Hit', crawl: 'Crawl', crawlclaw: 'CrawlClaw', fall: 'Fall', land: 'Land', sit: 'Sit', look: 'Look', feet: FEET },
   peer: { walk: 'Walk', attack: 'Grab', hit: 0.54, feet: ['Hem.L', 'Hem.R'] },
-  robot: { walk: 'Walk', attack: 'Operate', hit: 1, death: 'Death', feet: FEET },
+  robot: { walk: 'Walk', attack: 'Slam', hit: 0.708, death: 'Death', feet: FEET },
   drunk: { idle: 'Sway', walk: 'Stagger', attack: 'Retch', hit: 1, death: 'Death', flinch: 'Hit', feet: FEET },
   psycho: { walk: 'Run', attack: 'Claw', hands: ['HighHand.L', 'HighHand.R'], hit: 0.3, leap: 'Leap', death: 'Death', flinch: 'Hit', crawl: 'Crawl', fall: 'Fall', land: 'Land', sit: 'Sit', look: 'Look', feet: FEET },
   // (its Swell's as long as the sim's; then its Burst, from the start, and it lies there a while)

@@ -36,7 +36,7 @@ const GRAVITY = 22; // (horde.js)
 // How far off somebody is, to a rat that's after the drink: whoever's got it is never far; and while it's on the stand, whoever isn't by it is
 export const drawn = (ctx, p, d) => (p.id === ctx.carrier ? Math.min(d, ctx.scent) : ctx.bait && d > ctx.scent && Math.hypot(p.x - CHEM.stand.x, p.z - CHEM.stand.z) > ctx.bait ? d + 40 : d);
 
-const fly = (h, i, x, z, time, up) => {
+export const fly = (h, i, x, z, time, up) => {
   // (and never out through a wall)
   x = Math.min(CHEM.x1 - 0.5, Math.max(CHEM.x0 + 0.5, x));
   z = Math.min(CHEM.z1 - 0.5, Math.max(CHEM.z0 + 0.5, z));

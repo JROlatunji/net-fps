@@ -14,13 +14,13 @@ import { addPlayer, applyInput, createWorld, parseInput, stepPlayer, tickWorld, 
 import { Bot } from '../js/bot.js';
 import { CHEM, CHEM_CP, LAB, UP } from '../js/level2.js';
 import { chemInput, chemJob } from '../js/chem.js';
-import { HOLDING, PACKED, RAT, spawnHotdog } from '../js/horde.js';
+import { HOLDING, PACKED, RAT, ROBOT, spawnHotdog } from '../js/horde.js';
 import { nextStep, pathDist } from '../js/nav.js';
 import { foes as bother } from '../js/crew.js';
 import { charge } from '../js/party.js';
 import { SWARM } from '../js/swarm.js';
 import { HANG, ON, RUN, WADE, weigh } from '../js/ratrun.js';
-import { LEAF, LEAVES, ROWS, SHUTS, stands, hands, longest, shutFor, shutNow } from '../js/tables.js';
+import { LEAF, LEAVES, ROWS, SHUTS, STAFF, TABLES, stands, hands, longest, shutFor, shutNow } from '../js/tables.js';
 import { Clumsy } from './clumsy.mjs';
 
 const T = 1 / 30;
@@ -29,7 +29,7 @@ const LIMIT = Number(process.env.LIMIT) || 420; // s: past this, they're not get
 if (process.env.TUNE) {
   const { runs = {}, shut, ...rest } = JSON.parse(process.env.TUNE);
   if (shut) SHUTS.set(shut); // (which rows, whatever run it is: tables.js ROWS)
-  for (const [k, v] of Object.entries(rest)) Object.assign({ SWARM, HANG, RUN, CHEM, WADE }[k], v);
+  for (const [k, v] of Object.entries(rest)) Object.assign({ SWARM, HANG, RUN, CHEM, WADE, STAFF }[k], v);
   for (const [k, list] of Object.entries(runs)) list.forEach((v, i) => ((k === 'slots' || k === 'every' ? CHEM.runs : SWARM.runs)[i + 1][k] = Array.isArray(v) ? (x) => v[0] + v[1] * x : v));
 }
 
@@ -163,7 +163,7 @@ async function rules() {
     const fake = Array.from({ length: n }, (_, k) => ({ side: k % 2 }));
     assert(longest(fake) >= hands(rows), 'enough of you, a side after a side');
   }
-  assert.equal(shutFor(3, 4).length + 1, 4, 'four of you: everybody has to have it on the last');
+  assert.equal(shutFor(3, 4).length + 1, 3, 'four of you: three pairs of hands on the last, and one to keep the rats off');
   for (const poured of [2, 3]) {
     Object.assign(c, { poured, act: 'ready', t: 0, at: [CHEM.stand.x, UP, CHEM.stand.z] });
     none();
@@ -194,6 +194,24 @@ async function rules() {
   assert(!shutNow(w).some((r) => w.gates[r.gate]), 'nor while the robots are still hauling them over');
   tick(LEAF.takes, () => none());
   assert(shutNow(w).every((r) => w.gates[r.gate]) && w.log.some((e) => e.k === 'tables'), 'and now');
+
+  tick(STAFF.after + 0.3);
+  const robots = () => [...h.kind].filter((k, i) => i < h.used && h.on[i] && k === ROBOT).length;
+  assert.equal(w.log.filter((e) => e.k === 'staff').length, STAFF.stay(2, 4), 'and some of them stay');
+  // the practice has no tables; then they come down with them, and you're never left inside one
+  none();
+  Object.assign(c, { poured: 0, act: 'mix', t: 0, mix: 0, by: null });
+  tick(0.1);
+  assert(!TABLES.some((r) => w.gates[r.gate]), 'nothing but the bar');
+  Object.assign(ps[0].m, { x: 13.5, z: CHEM.benches[3][2] + 0.1 });
+  Object.assign(ps[1].m, { x: 13.5, z: CHEM.benches[3][2] + 3 });
+  Object.assign(c, { poured: 1, t: 0 });
+  tick(LEAF.after + LEAF.lands + 1.5, () => ((ps[0].c.hp = Math.min(ps[0].c.hp, 150)), false));
+  assert(TABLES.every((r) => w.gates[r.gate]) && Math.abs(ps[0].m.z - CHEM.benches[3][2]) > CHEM.bench.deep / 2, 'down they come');
+  tick(LEAF.look + 0.5);
+  assert.equal(robots(), STAFF.stay(1, 4));
+  assert(tick(20, () => (ps.forEach((p) => (p.c.hp = Math.max(1, p.c.hp))), ps.some((p) => p.c.hp < 100))), 'and come for you');
+  for (const p of ps) (p.c.hp = 150), (p.c.down = 0);
 
   // --- a rat that lands on you hangs on ---
   const put = (p, x, z, yaw = 0) => Object.assign(p.m, { x, y: UP, z, yaw, vx: 0, vy: 0, vz: 0 });

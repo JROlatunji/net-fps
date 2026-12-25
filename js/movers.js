@@ -1,12 +1,14 @@
 // His robots, moving the tables about in the wedding's bar (three.js), for leaves.js: surgeons, every one, as there's nobody else to wait on. One for each
 // leaf that has to go somewhere comes down through the ceiling, gets hold of the end of it, hauls it over in three goes, slams it home, and is off
-// back up where it came from. Not enemies: they've work to do. But mind out from under them (tables.js land). When, and where they stand: tables.js.
+// back up where it came from. After the practice they bring the tables down with them. Mind out from under (tables.js land)! And some of them don't go
+// back: once one's put its table down the host has a real one stood there (horde.js ROBOT), and this one's out of the way. When, and where: tables.js.
 
 import * as THREE from 'three';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { castMaterial, castModel } from './cast.js';
 import { CHEM, UP } from './level2.js';
-import { LEAF, stands } from './tables.js';
+import { ROBOT } from './horde.js';
+import { LEAF, OFF, stands } from './tables.js';
 
 const HIGH = CHEM.top + 0.6; // out of sight, above the cloth
 const HAUL = LEAF.lands + LEAF.grip; // s in that it starts to move
@@ -51,17 +53,18 @@ export class Movers {
       if (old) this.act.crossFadeFrom(old, 0.1, false);
     } };
   }
-  // all: [{ leaf (tables.js LEAVES), o (its table, leaves.js), out: is it going out, or back in }]
+  // all: [{ leaf (tables.js LEAVES), o (its table, leaves.js), out: is it going out, or back in }, or { table (three.js), n: which of CHEM.benches, wait: s }]
   come(all) {
     this.off();
     this.jobs = all.map((job, n) => {
       const fig = (this.pool[n] ??= this.figure());
       if (fig) (fig.name = ''), fig.mixer.stopAllAction(), (fig.act = null);
-      return { ...job, fig, t: 0, n, from: job.o.k, done: 0 };
+      return { ...job, fig, t: -(job.wait ?? 0), from: job.o?.k };
     });
   }
   off() {
     for (const j of this.jobs) if (j.fig) j.fig.root.visible = j.fig.shade.visible = false;
+    for (const j of this.jobs) if (j.table) (j.table.visible = true), (j.table.position.y = 0);
     this.jobs = [];
   }
   // (and it moves the table: o.k, how far out it is)
@@ -70,31 +73,50 @@ export class Movers {
       j.t += dt;
       const { t, fig, o } = j;
       const to = j.out ? 1 : 0;
-      const u = clamp((t - HAUL) / (LEAF.takes - HAUL - 0.1));
-      o.k = j.from + (to - j.from) * heave(u);
-      const [x, z] = stands(j.leaf, o.k);
+      const shuts = j.table ? LEAF.lands : LEAF.takes;
+      const u = j.table ? 0 : clamp((t - HAUL) / (LEAF.takes - HAUL - 0.1));
+      const fall = clamp(t / LEAF.lands) ** 2;
+      let [x, z] = [0, 0];
+      if (j.table) {
+        const [x0, x1, at] = CHEM.benches[j.n];
+        [x, z] = [(x0 + x1) / 2, at - OFF];
+        j.table.visible = t > 0;
+        // (and it bounces, once)
+        j.table.position.y = t < LEAF.lands ? (HIGH - UP) * (1 - fall) : 0.14 * Math.max(0, Math.sin(clamp((t - LEAF.lands) / 0.22) * Math.PI));
+      } else {
+        o.k = j.from + (to - j.from) * heave(u);
+        [x, z] = stands(j.leaf, o.k);
+      }
       const beat = (at) => t >= at && t - dt < at;
-      if (beat(0.02)) this.bits(x, CHEM.top - 0.3, z, 7);
-      if (beat(LEAF.lands)) this.bits(x, UP + 0.2, z, 9), this.jolt(x, z, 0.4);
-      if (beat(LEAF.takes)) this.jolt(x, z, 0.3), j.out && this.bits(x, UP + 1, z + 1, 6);
-      if (!fig) continue;
-      const end = LEAF.takes + STAY;
+      const along = j.table ? [-6, -2, 2, 6].map((d) => x + d).filter((v) => v > CHEM.benches[j.n][0] && v < CHEM.benches[j.n][1]) : [x];
+      if (beat(0.02)) for (const v of along) this.bits(v, CHEM.top - 0.3, z, 7);
+      if (beat(LEAF.lands)) for (const v of along) this.bits(v, UP + 0.2, z + (j.table ? OFF : 0), 9), this.jolt(v, z, j.table ? 0.6 : 0.4);
+      if (!j.table && beat(LEAF.takes)) this.jolt(x, z, 0.3), j.out && this.bits(x, UP + 1, z + 1, 6);
+      if (!fig || j.left) continue;
+      fig.root.visible = fig.shade.visible = t > 0;
+      if (t <= 0) continue;
+      // (the one that's staying is stood there: this one's done)
+      if (t > shuts + 0.2 && [...this.game.dogs.values()].some((d) => d.kind === ROBOT && Math.hypot(d.x - x, d.z - z) < 1.5)) {
+        j.left = true;
+        fig.root.visible = fig.shade.visible = false;
+        continue;
+      }
+      const end = shuts + (j.table ? LEAF.look + 0.5 : STAY);
       const off = clamp((t - end) / GO);
       fig.root.visible = off < 1;
       fig.shade.visible = off < 1;
       if (off >= 1) continue;
-      const fall = clamp(t / LEAF.lands) ** 2;
       const down = clamp(1 - Math.abs(t - LEAF.lands - 0.08) / 0.2) * (t > LEAF.lands - 0.02 ? 1 : 0); // (its legs give, as it lands)
       const crouch = clamp((t - end + 0.22) / 0.2) * (1 - clamp(off * 6));
       const y = off > 0 ? UP + (HIGH - UP) * off ** 2 : HIGH + (UP - HIGH) * fall;
       const pulling = u > 0 && u < 1 && (u * 3) % 1 < 0.72;
-      const way = Math.sign((to - j.from) * -j.leaf[3]); // (which way it's going: 1 east)
+      const way = j.table ? 0 : Math.sign((to - j.from) * -j.leaf[3]); // (which way it's going: 1 east)
       fig.root.position.set(x, y, z);
       fig.root.scale.set(1 + 0.12 * (down + crouch), 1 - 0.24 * (down + 0.7 * crouch), 1 + 0.12 * (down + crouch)).multiplyScalar(BIG);
       // (looking at you over the table, and leaning into it)
       const lean = (fig.lean = (fig.lean ?? 0) + ((pulling ? 1 : 0) - (fig.lean ?? 0)) * Math.min(1, dt * 9));
       fig.root.rotation.set(0.1 * lean, 0.35 * way * lean, -0.16 * way * lean, 'YXZ');
-      if (t >= LEAF.takes - HIT / 1.4 && t < end - 0.1) fig.play('Slam', 1.4, true);
+      if (j.table ? t > LEAF.lands + 0.15 && t < LEAF.lands + 1.2 : t >= LEAF.takes - HIT / 1.4 && t < end - 0.1) fig.play('Slam', 1.4, true);
       else if (u > 0 && u < 1) fig.play('Walk', pulling ? 1.6 * way : 0.15);
       else fig.play('Idle', 1.5);
       fig.held += dt;
@@ -104,7 +126,7 @@ export class Movers {
       fig.shade.scale.setScalar(1.4 - 0.4 * near);
       fig.shade.material.opacity = 0.15 + 0.3 * near;
     }
-    if (this.jobs.length && this.jobs[0].t > LEAF.takes + STAY + GO) this.off();
+    if (this.jobs.length && this.jobs.every((j) => j.t > LEAF.takes + STAY + GO)) this.off();
   }
   bits(x, y, z, n) {
     this.game.burstChunks(x, y, z, 0, 0, n, 2.5);
