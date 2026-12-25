@@ -1342,14 +1342,15 @@ export class Lab {
       return m;
     });
   }
-  updateFits(q) {
+  // everyone: there's no glass (the bride's stomach)
+  updateFits(q, everyone = false) {
     for (const m of this.fits) if (m) m.count = 0;
     const on = new Map();
     for (let n = 0; n < (q?.cs?.length ?? 0); n += 2) on.set(q.cs[n], q.cs[n + 1]);
     for (const [crowd, i, id, o] of this.game.guests ?? []) {
       const fit = o.kind === DRESSED || o.kind === DRUNK ? o.fit ?? on.get(id) ?? 0 : 0; // (o.fit: a body)
       // (not the ones on the other side: the glass is steamed up, and you have to ask. Nor on the TV)
-      if (!fit || (!o.shown && (this.game.obs || sideOf(o.x) !== sideOf(this.game.camera.position.x)))) continue;
+      if (!fit || (!everyone && !o.shown && (this.game.obs || sideOf(o.x) !== sideOf(this.game.camera.position.x)))) continue;
       const { bones, boneInverses } = crowd.a.skeleton;
       for (const m of this.fits) {
         if (!m || !(fit & m.userData.bit) || m.count >= MAX_GUESTS) continue;
@@ -1410,7 +1411,7 @@ export class Lab {
     this.sign.visible = zone === 0;
     this.sea.visible = this.surf.visible = zone < 3 || (zone === 6 && Boolean(this.bride.outside));
     this.updateAid(d.pk, time);
-    this.updateFits(d.q ?? d.br);
+    this.updateFits(d.q ?? d.br, Boolean(d.br));
     this.chem.update(d.cm, time, dt, eye);
     this.game.captives = null;
     this.bride.update(d, time, dt, eye, gateOn);

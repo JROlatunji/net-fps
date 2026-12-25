@@ -24,6 +24,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DEATH } from './director.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { costumeClips } from './costume-clips.js';
 
 export const CAST_FPS = 24;
 
@@ -243,6 +244,7 @@ const MADE = {
   psycho: SITTING,
   intern: {
     ...SITTING,
+    ...costumeClips(sit, ramp), // (in the bride's stomach)
     // propped up, more or less: round and round it goes, and every so often it nearly doesn't come back
     Sway: {
       from: 'Idle',
@@ -545,6 +547,8 @@ export function bakeClip(a, name) {
     const t = Math.min(f / CAST_FPS, len - 1e-4);
     mixer.setTime(made ? t % clip.duration : t);
     scene.updateMatrixWorld(true);
+    // (fresh: the mixer leaves alone whatever hasn't moved since its last frame, so what the pose did to it has to be undone)
+    const was = made?.fresh && bones.map((b) => [b.position.clone(), b.quaternion.clone()]);
     if (made) {
       made.pose(poser(bones), t);
       scene.updateMatrixWorld(true);
@@ -557,6 +561,7 @@ export function bakeClip(a, name) {
       places[(f * J + j) * 3 + 1] = bones[j].matrixWorld.elements[13];
       places[(f * J + j) * 3 + 2] = bones[j].matrixWorld.elements[14];
     }
+    if (was) was.forEach(([p, q], j) => (bones[j].position.copy(p), bones[j].quaternion.copy(q)));
   }
   mixer.stopAllAction();
   const baked = { name, frames, places, joints, n, J, len };

@@ -367,12 +367,24 @@ Every stage:
 | **1. The vortex** | She holds up the hand with the ring on it, and it all goes to it: forks, chairs, presents, guests, round and round. After a few seconds nobody can stay on their feet, so **hold on to a pew** (or a post on the wall). **One of you has to let go.** She catches them and eats them |
 | **Nobody lets go?** | It fires: plasma, bent along the magnet's field lines, out of the ring in loops and swung round the whole church. Nobody can dodge it, and everybody dies |
 | **2. Down her throat** | A ride past Dr Quench's signs, all of them bad puns about magnets. Three sets, so everybody reads different ones |
-| **3. The waiting room** | He's opened one in her stomach. You're number 94, and she's digesting number 3. **Three kinds of guest** are in there with you. Two of each are sat on the chairs, waiting their turn, and never get up; the ones that drop in are the ones that go for you. Shout out which |
-| **4. The punch station** | Everybody outside hits the pictures of those three, and it mixes the punch. The wrong three and it blows up |
+| **3. The waiting room** | He's opened one in her stomach. You're number 94, and she's digesting number 3. **Some of the guests in there are Interns in costume, and three costumes are in there this time** (the Groom, Dec 25: it used to be which kind of enemy). Two in each are sat on the chairs, waiting their turn, and never get up; the ones that drop in go for you. Shout out what they've got on |
+| **4. The punch station** | Everybody outside hits those three costumes, the same six as in the Interns' office, and it mixes the punch. The wrong three and it blows up |
 | **5. Hang on in there** | (the Groom's, Dec 25) Making the punch doesn't get anybody out. Whoever's inside keeps fighting while the others charge it. More guests keep coming, all of them **down her oesophagus**, which hangs out of the ceiling in front of you: it bulges, and drops them |
 | **6. Charge it** | Pass it round, to anybody. Every new pair of hands charges it, four of them, or everybody outside if there's fewer. **Nobody touches it twice** |
 | **7. The cable** | Charged, it goes in her back, a cable melts, and every pew in the place goes up in the air |
 | **8. The way out** | (the Groom's) It going off in her back blows the other end open: EXIT, VIA THE COLON, next to the desk. **Nobody's thrown out: they have to walk.** They come out behind her. She doesn't start again till they have, and gives them 4 s to find a pew |
+
+- **Costumes are the only answer** (his). Plain Interns, red ones, robots and rats fight you, in there and outside, and never count. In the practice there's nobody in there but the costumes; then plain Interns and rats, then red ones, then a robot. Outside, nobody's in costume once the fight's on, or it'd put you wrong. Peer Review and the Breakthrough are only at the wedding now.
+- **Each costume moves its own way,** so you can tell it across the room (`js/costumes.js`, `js/costume-clips.js`; 🔸 Claude's):
+
+| | Comes at you | Hits you | Sat down |
+|---|---|---|---|
+| **Top hat** | Struts, tipping its hat, then charges | Bows, in your face | Tips its hat |
+| **Veil** | Glides, and nothing moves underneath | Throws its arms round you | Cries |
+| **Flowers** | Skips from side to side | Overarm, like the bouquet | Sniffs them |
+| **Party hat** | Does the conga: three steps and a kick | All its arms at once | Claps |
+| **Bow tie** | Waltzes round and round, with nobody | Spins into you | Sways to the music |
+| **Balloons** | Long slow hops, legs dangling | Comes down on you | Nearly floats off |
 
 - **Once you've been eaten you've got a magnet over your head,** for the rest of the fight. Get caught again and it fires, so hold on.
 - **You can walk against it till it blows.** After that, holding on is the only thing that works. Two of you let go? She eats whoever gets there first, and drops the other.

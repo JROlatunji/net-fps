@@ -43,6 +43,7 @@ import { DIM, SIZE, hangOn } from './ratson.js';
 import { barLine } from './barhud.js';
 import { ACTS as BRIDE_ACTS, WATCHING, backAt, flight, flyAt, frontAt, holdBy } from './bride.js';
 import { LAUNCH, SHOTS, SHOW } from './bridecut.js';
+import { moveOf } from './costume-clips.js';
 import { followPews } from './pews.js';
 import { SkipButton } from './skipscene.js'; // SKIPSCENE: temporary, playtesting only
 import { DEATH, EMERGE } from './director.js';
@@ -1066,6 +1067,14 @@ export class Game {
       this.placeCast(kind,i,b,frameAt(b,d.ct ?? 0,LOOPED.has(clip)),d.x,d.y,d.z,d.yaw,-.12,0,.22+d.flash,id===this.giant?1.8:1);
       return;
     }
+    // (in costume, inside the bride: each has its own way of moving, costume-clips.js)
+    const fit = this.wornBy?.get(id);
+    const own = fit && moveOf(d, fit, c.clips);
+    if (own) {
+      if (own.clip !== d.clip) (d.clip = own.clip), (d.ct = own.loop ? id * 0.37 : 0);
+      d.ct += dt * own.rate;
+      return this.placeCast(kind, i, c.clips[own.clip], frameAt(c.clips[own.clip], d.ct, own.loop), d.x, d.y, d.z, d.yaw, 0, 0, d.flash);
+    }
     let clip = 'idle';
     let rate = 1;
     if (st === SHAMBLING || st === CHASING || st === CLIMBING) clip = 'walk';
@@ -1093,7 +1102,7 @@ export class Game {
         rate = Math.min(CAST_MAX_RATE, gs / c.sprintSpeed);
       }
     } else d.mode = undefined;
-    const low = c.clips.crawl && intern(d.kind) && (d.cling || crawls(id, d.kind)); // (never gets up)
+    const low = c.clips.crawl && !fit && intern(d.kind) && (d.cling || crawls(id, d.kind)); // (never gets up)
     if (st === CLIMBING && c.clips.fall) clip = d.fell === 1 ? 'fall' : d.fell === 2 ? 'land' : 'crawl';
     else if (st === LEAPING && c.clips.leap) clip = 'leap';
     else if (low && (clip === 'walk' || clip === 'sprint')) {
@@ -1493,6 +1502,7 @@ export class Game {
     this.corpses.push({
       kind: e.kind,
       ...(e.kind === DRESSED && r === 1 && cs?.includes(e.id) ? { fit: cs[cs.indexOf(e.id) + 1] } : {}),
+      ...(this.wornBy?.has(e.id) ? { fit: this.wornBy.get(e.id), shown: true } : {}),
       x,
       y,
       z,
@@ -2980,6 +2990,9 @@ export class Game {
     this.giant = d?.giant;
     // a client keeps its gates in step with the host's, so prediction collides the same
     this.wardQ = d?.q;
+    // (what each of the ones in the bride's stomach has on, and had on)
+    if (!d?.br) this.wornBy = null;
+    else for (let n = 0; n < (d.br.cs?.length ?? 0); n += 2) (this.wornBy ??= new Map()).set(d.br.cs[n], d.br.cs[n + 1]);
     if (d?.q?.sd) layMaze(d.q.sd); // (level 2's maze: before anybody walks into it)
     if (!net.isHost && d?.g) setGates(Object.fromEntries(GATE_NAMES.map((n, i) => [n, d.g[i]])));
     if (!net.isHost && d?.br) followPews(d.br); // (and the pews in the church)
@@ -3832,9 +3845,9 @@ export class Game {
     if (act === 'hurt') return `Cables melted • ${m.p ?? 0} of ${m.n ?? 4}`;
     if (act === 'vortex') return this.obs ? 'Hold on, and one of you let go' : !c.gr ? 'Grab hold of a pew' : c.mk || br.bl > 0 ? 'Hold on' : 'One of you has to let go';
     if (act === 'belly') {
-      if (c.st) return 'Shout out what’s in here';
+      if (c.st) return 'Shout out the three costumes in here';
       const lit = [0, 1, 2, 3, 4, 5].filter((n) => br.l & (1 << n)).length;
-      return `${br.u ? 'Hit the buttons for what’s inside her' : 'Mix the same punch again'} • ${lit} of ${br.n}`;
+      return `${br.u ? 'Hit the three costumes inside her' : 'Mix the same punch again'} • ${lit} of ${br.n}`;
     }
     if (act === 'ready') return 'Pick up the punch';
     if (act === 'held' || act === 'fly') {

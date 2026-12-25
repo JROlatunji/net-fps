@@ -247,10 +247,10 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   belly4: ['Dr Quench', 'Is it about the food? Everybody’s in about the food.', 'dreaming'],
   belly5: ['Dr Quench', 'You’ve just missed somebody! He was here a minute ago, and then he wasn’t.', 'dreaming'],
   belly6: ['Dr Quench', 'Have you been here before? No, nobody ever comes back.', 'lonely'],
-  shout1: ['Grace', 'What’s in there with you?! There’s three kinds, so shout them out!', 'determined'], // (whoever's in there)
-  shout2: ['Grace', 'They’re inside her! Listen for what’s in there, and hit those three pictures!', 'determined'], // (everybody else)
-  bad1: ['Grace', 'That’s not what’s in there! Ask them again, and hurry up!', 'panicked'],
-  again2: ['Grace', 'It’s gone off! Same three pictures, make another one!', 'determined'],
+  shout1: ['Grace', 'Some of them in there are dressed up! What have they got on?! Shout it out!', 'determined'], // (whoever's in there)
+  shout2: ['Grace', 'They’re inside her! Listen for what the guests have got on, and hit those three!', 'determined'], // (everybody else)
+  bad1: ['Grace', 'That’s not what they’re wearing! Ask again, and hurry up!', 'panicked'],
+  again2: ['Grace', 'It’s gone off! Same three costumes, make another one!', 'determined'],
   died1: ['Grace', 'They didn’t make it! She’s still hungry, and she’s going to do it again!', 'shocked'],
   died2: ['Grace', 'She’s brought them back up! Somebody get them on their feet, and don’t drop that punch!', 'shocked'],
   // it's gone off in her back, and that's opened the other end (stomach.js)
@@ -332,9 +332,8 @@ const WORN = { 1: 'top hats', 2: 'veils', 4: 'flowers', 8: 'party hats', 16: 'bo
 const ALL = Object.keys(WORN).map(Number);
 for (const a of ALL) for (const b of ALL) if (a < b) LINES['has' + (a + b)] = ['Grace', `They say it’s ${WORN[a]} and ${WORN[b]} on the other side!`, 'determined']; // (the rehearsal's)
 for (const a of ALL) for (const b of ALL) for (const c of ALL) if (a < b && b < c) LINES['has' + (a + b + c)] = ['Grace', `They say it’s ${WORN[a]}, ${WORN[b]} and ${WORN[c]} on the other side!`, 'determined'];
-// What's in the bride's stomach, when it's a bot in there and it can't shout (bride.js GUESTS, by their buttons)
-const IN_THERE = { 1: 'Interns', 2: 'the red ones', 4: 'rats', 8: 'that big one that goes bang', 16: 'the one in the black gown', 32: 'the robot' };
-for (const a of ALL) for (const b of ALL) for (const c of ALL) if (a < b && b < c) LINES['sees' + (a + b + c)] = ['Grace', `I can hear them in there! It’s ${IN_THERE[a]}, ${IN_THERE[b]} and ${IN_THERE[c]}!`, 'determined'];
+// Which costumes are in the bride's stomach, when it's a bot in there and it can't shout
+for (const a of ALL) for (const b of ALL) for (const c of ALL) if (a < b && b < c) LINES['sees' + (a + b + c)] = ['Grace', `I can just about hear them! It’s ${WORN[a]}, ${WORN[b]} and ${WORN[c]} in there!`, 'determined'];
 // (and every four, for the second room)
 for (const a of ALL) for (const b of ALL) if (a < b) {
   const [p, q, r, s] = ALL.filter((c) => c !== a && c !== b);

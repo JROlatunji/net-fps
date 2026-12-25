@@ -35,7 +35,7 @@ const roll = (n) => {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
 const WHO = [INTERN, RAT, PSYCHO, PEER, ROBOT];
-// Seat j of pew k: { kind, fit (what they've got on: level2.js COSTUMES) }, or null if nobody took it
+// Seat j of pew k: { kind, fit }, or null if nobody took it. (fit: nobody out here's in costume, once the fight's on. That's only who's inside her: it'd put you wrong)
 export function guestOf(lay, hard, k, j) {
   const n = lay * 97 + k * 3 + j;
   if (roll(n) < 0.14) return null;
@@ -44,7 +44,7 @@ export function guestOf(lay, hard, k, j) {
   const kind = WHO[of.findIndex((v) => (u -= v) < 0)] ?? INTERN;
   // (one that big wants the pew to itself)
   if (kind === ROBOT && j !== 1) return { kind: INTERN, fit: 0 };
-  return { kind, fit: kind === INTERN ? [1, 2, 4, 8, 16, 0, 0][Math.floor(roll(n + 9000) * 7)] : 0 };
+  return { kind, fit: 0 };
 }
 const full = (lay, hard, k) => [0, 1, 2].reduce((a, j) => a | (guestOf(lay, hard, k, j) ? 1 << j : 0), 0);
 

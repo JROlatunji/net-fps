@@ -972,25 +972,25 @@
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
  "shout1": [
-  "What’s in there with you?! There’s three kinds, so shout them out!",
+  "Some of them in there are dressed up! What have they got on?! Shout it out!",
   "af_heart",
   1.12,
   ""
  ],
  "shout2": [
-  "They’re inside her! Listen for what’s in there, and hit those three pictures!",
+  "They’re inside her! Listen for what the guests have got on, and hit those three!",
   "af_heart",
   1.12,
   ""
  ],
  "bad1": [
-  "That’s not what’s in there! Ask them again, and hurry up!",
+  "That’s not what they’re wearing! Ask again, and hurry up!",
   "af_heart",
   1.12,
   ""
  ],
  "again2": [
-  "It’s gone off! Same three pictures, make another one!",
+  "It’s gone off! Same three costumes, make another one!",
   "af_heart",
   1.12,
   ""
@@ -1434,121 +1434,121 @@
   ""
  ],
  "sees7": [
-  "I can hear them in there! It’s Interns, the red ones and rats!",
+  "I can just about hear them! It’s top hats, veils and flowers in there!",
   "af_heart",
   1.12,
   ""
  ],
  "sees11": [
-  "I can hear them in there! It’s Interns, the red ones and that big one that goes bang!",
+  "I can just about hear them! It’s top hats, veils and party hats in there!",
   "af_heart",
   1.12,
   ""
  ],
  "sees19": [
-  "I can hear them in there! It’s Interns, the red ones and the one in the black gown!",
+  "I can just about hear them! It’s top hats, veils and bow ties in there!",
   "af_heart",
   1.12,
   ""
  ],
  "sees35": [
-  "I can hear them in there! It’s Interns, the red ones and the robot!",
+  "I can just about hear them! It’s top hats, veils and balloons in there!",
   "af_heart",
   1.12,
   ""
  ],
  "sees13": [
-  "I can hear them in there! It’s Interns, rats and that big one that goes bang!",
+  "I can just about hear them! It’s top hats, flowers and party hats in there!",
   "af_heart",
   1.12,
   ""
  ],
  "sees21": [
-  "I can hear them in there! It’s Interns, rats and the one in the black gown!",
+  "I can just about hear them! It’s top hats, flowers and bow ties in there!",
   "af_heart",
   1.12,
   ""
  ],
  "sees37": [
-  "I can hear them in there! It’s Interns, rats and the robot!",
+  "I can just about hear them! It’s top hats, flowers and balloons in there!",
   "af_heart",
   1.12,
   ""
  ],
  "sees25": [
-  "I can hear them in there! It’s Interns, that big one that goes bang and the one in the black gown!",
+  "I can just about hear them! It’s top hats, party hats and bow ties in there!",
   "af_heart",
   1.12,
   ""
  ],
  "sees41": [
-  "I can hear them in there! It’s Interns, that big one that goes bang and the robot!",
+  "I can just about hear them! It’s top hats, party hats and balloons in there!",
   "af_heart",
   1.12,
   ""
  ],
  "sees49": [
-  "I can hear them in there! It’s Interns, the one in the black gown and the robot!",
+  "I can just about hear them! It’s top hats, bow ties and balloons in there!",
   "af_heart",
   1.12,
   ""
  ],
  "sees14": [
-  "I can hear them in there! It’s the red ones, rats and that big one that goes bang!",
+  "I can just about hear them! It’s veils, flowers and party hats in there!",
   "af_heart",
   1.12,
   ""
  ],
  "sees22": [
-  "I can hear them in there! It’s the red ones, rats and the one in the black gown!",
+  "I can just about hear them! It’s veils, flowers and bow ties in there!",
   "af_heart",
   1.12,
   ""
  ],
  "sees38": [
-  "I can hear them in there! It’s the red ones, rats and the robot!",
+  "I can just about hear them! It’s veils, flowers and balloons in there!",
   "af_heart",
   1.12,
   ""
  ],
  "sees26": [
-  "I can hear them in there! It’s the red ones, that big one that goes bang and the one in the black gown!",
+  "I can just about hear them! It’s veils, party hats and bow ties in there!",
   "af_heart",
   1.12,
   ""
  ],
  "sees42": [
-  "I can hear them in there! It’s the red ones, that big one that goes bang and the robot!",
+  "I can just about hear them! It’s veils, party hats and balloons in there!",
   "af_heart",
   1.12,
   ""
  ],
  "sees50": [
-  "I can hear them in there! It’s the red ones, the one in the black gown and the robot!",
+  "I can just about hear them! It’s veils, bow ties and balloons in there!",
   "af_heart",
   1.12,
   ""
  ],
  "sees28": [
-  "I can hear them in there! It’s rats, that big one that goes bang and the one in the black gown!",
+  "I can just about hear them! It’s flowers, party hats and bow ties in there!",
   "af_heart",
   1.12,
   ""
  ],
  "sees44": [
-  "I can hear them in there! It’s rats, that big one that goes bang and the robot!",
+  "I can just about hear them! It’s flowers, party hats and balloons in there!",
   "af_heart",
   1.12,
   ""
  ],
  "sees52": [
-  "I can hear them in there! It’s rats, the one in the black gown and the robot!",
+  "I can just about hear them! It’s flowers, bow ties and balloons in there!",
   "af_heart",
   1.12,
   ""
  ],
  "sees56": [
-  "I can hear them in there! It’s that big one that goes bang, the one in the black gown and the robot!",
+  "I can just about hear them! It’s party hats, bow ties and balloons in there!",
   "af_heart",
   1.12,
   ""

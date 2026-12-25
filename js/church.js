@@ -5,10 +5,10 @@
 import * as THREE from 'three';
 import { BRIDE as K, GLASS, GULP, PAD, UP, WARD, inBelly, inFrom } from './level2.js';
 import { Bits, costumeButton } from './office.js';
-import { CastFigure, castModel } from './cast.js';
+import { bakeClip, CastFigure, castModel } from './cast.js';
 import { worldBox } from './scenery.js';
 import { trimmings } from './weddingbar.js';
-import { ACTS, GUESTS, MOVES, flight, rayAt, slamAt } from './bride.js';
+import { ACTS, MOVES, flight, rayAt, slamAt } from './bride.js';
 import { Vortex } from './vortex.js';
 import { Levitate } from './levitate.js';
 import { Congregation } from './congregation.js';
@@ -16,6 +16,7 @@ import { FieldView } from './fieldview.js';
 import { Alarm } from './alarm.js';
 import { Belly } from './belly.js';
 import { waiting } from './waiting.js';
+import { warmUp } from './costume-clips.js';
 import { BITE, END, LAUNCH, SHOW, herIn, passes } from './bridecut.js';
 import { BREAKER, INTERN, PEER, PSYCHO, RAT, ROBOT } from './horde.js';
 import { looking } from './ward.js';
@@ -57,6 +58,8 @@ const SEATS = [];
   for (const e of [-1, 1]) SEATS.push({ kind: PEER, x: GLASS + e * 3.6, y: UP, z: K.altar - 0.4, yaw: Math.PI + e * 0.5, half: 2, fit: 0, t: e, n: 90 + e });
   SEATS.push({ kind: ROBOT, x: GLASS + 8.6, y: UP, z: K.z0 + 2.2, yaw: 0, half: 3, fit: 0, t: 0, n: 95 }, { kind: ROBOT, x: X0 + 1.6, y: UP, z: -262.8, yaw: Math.PI - 1.2, half: 0, fit: 0, t: 0.7, n: 96 });
 }
+
+const BLOWN = [INTERN, PSYCHO, RAT, INTERN, RAT, ROBOT]; // (who goes round and round in the vortex)
 
 export class Church {
   constructor(lab) {
@@ -183,19 +186,12 @@ export class Church {
     this.root.add(flat.mesh(this.game.lambert({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })));
     this.root.add(lit.mesh(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })));
 
-    // a button for each kind of guest, with their picture over it
-    const load = new THREE.TextureLoader();
-    this.buttons = K.buttons.map((o, n) => {
+    // a button for each costume, hung over it, as in the Interns' office
+    this.buttons = K.buttons.map((o) => {
       const made = costumeButton(this.lab, o, 0.05);
-      const map = load.load(`images/guests/${n}.png`);
-      map.colorSpace = THREE.SRGBColorSpace;
-      map.magFilter = map.minFilter = THREE.NearestFilter;
-      map.generateMipmaps = false;
-      for (const c of made.g.children.slice(3)) made.g.remove(c); // (not a costume)
-      const pic = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.24), new THREE.MeshBasicMaterial({ map, fog: false }));
-      pic.position.set(0, 2.36, 0.075);
+      const pic = made.g.children[3];
+      made.back.material.color.set(0x8a3a56); // (veils and balloons are white, and it's bright in here)
       made.g.scale.set(1.25, 1.25, 1);
-      made.g.add(pic);
       this.root.add(made.g);
       return { fit: o.fit, pic, ...made };
     });
@@ -476,6 +472,7 @@ export class Church {
     this.levitate.update(br, act, time, dt);
     this.field2.update(br, act, time, dt);
     this.alarm.update(time);
+    if (br) warmUp(this.game.dogKinds, bakeClip);
     this.wall(act, T);
     // the buttons
     const at = act === 'belly' && !this.game.obs ? looking({ ...this.game.pos, yaw: this.game.yaw }, K.buttons) : 0;
@@ -483,7 +480,7 @@ export class Church {
       const on = act === 'belly' && Boolean(br.l & o.fit);
       o.red.color.set(on ? 0x9dff3a : at === o.fit ? 0xff4a52 : act === 'belly' ? 0xa3202c : 0x4a2226);
       o.cap.position.z = on ? 0.16 : 0.22;
-      o.pic.material.color.setScalar(on ? 1.25 : act === 'belly' ? 0.95 : 0.55);
+      if (o.pic) o.pic.material.emissiveIntensity = on ? 0.9 : act === 'belly' ? 0.5 : 0.15;
     });
     // where she's about to land one; and, with it in your hands or about to be, where it has to come from
     const b = br?.b;
@@ -803,7 +800,7 @@ export class Church {
       const seat = this.congregation.on ? this.congregation.at[(k * 7 + lap * 11) % 20] : SEATS.filter((o) => o.half === 0 && o.x < GLASS === (k % 2 === 0))[(k * 5 + lap * 7 + 2) % 12];
       const [h, a] = [u ** 1.7, 9 * u * u + k];
       const wide = 3.4 * Math.sin(Math.PI * u);
-      out.push({ kind: GUESTS[g], yaw: s * 7 + k, clip: g < 2 ? 'crawl' : 'idle', t: time * 2.5, fit: 0, lean: s * 4, roll: s * 3, size: (g === 2 ? 1.6 : 1) * (1 - 0.6 * h ** 4), glow: 0.3, x: seat.x + (_a.x - seat.x) * h + Math.cos(a) * wide, y: UP + 1 + (_a.y - UP - 1.6) * h + 1.2 * wide * (0.6 + 0.5 * Math.sin(a)), z: seat.z + (_a.z - seat.z) * h });
+      out.push({ kind: BLOWN[g], yaw: s * 7 + k, clip: g < 2 ? 'crawl' : 'idle', t: time * 2.5, fit: 0, lean: s * 4, roll: s * 3, size: (g === 2 ? 1.6 : 1) * (1 - 0.6 * h ** 4), glow: 0.3, x: seat.x + (_a.x - seat.x) * h + Math.cos(a) * wide, y: UP + 1 + (_a.y - UP - 1.6) * h + 1.2 * wide * (0.6 + 0.5 * Math.sin(a)), z: seat.z + (_a.z - seat.z) * h });
     }
   }
 

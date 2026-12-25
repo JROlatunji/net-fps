@@ -7,6 +7,8 @@ import { grip } from '../js/pews.js';
 import { planOf } from '../js/pewplan.js';
 import { hardOf, GUESTS, round, holdBy, hot, menu, rayAt } from '../js/bride.js';
 import { END, LAUNCH, SAYS, SHOW } from '../js/bridecut.js';
+import { DRESSED } from '../js/horde.js';
+import { OTHERS } from '../js/stomach.js';
 import { LINES } from '../js/grace.js';
 
 const T = 1 / 30;
@@ -95,23 +97,29 @@ if (!only || only === 'rules') {
     const c = w.dir.c;
     assert.equal(c.need, 4, 'four cables');
     const seen = [];
+    const had = new Set();
+    const worn = (o) => worldEntities(o)['d:0'].br.cs;
     for (let n = 0; n < 4; n++) {
       assert(till('vortex'), 'the vortex');
       const p = ps[n];
       assert(goIn(all, p) && c.act === 'belly' && c.gut === p.id && inBelly(p.m) && p.eaten && p.inside, 'eaten');
-      assert.equal(menu(c.recipe).length, 3, 'three kinds');
+      assert.equal(menu(c.recipe).length, 3, 'three costumes');
       seen.push(c.recipe);
       // held still on the way down; then the three kinds turn up, and nothing else, and they can't get at anybody outside, nor these at them
       assert(!ticks(w, GULP - 0.5, () => (home(), put(p, BELLY.x, BELLY.z + 2), w.horde.on.some((on, i) => on && inBelly({ z: w.horde.z[i] })))), 'nobody till you’ve landed');
-      const kinds = new Set();
+      const [fits, more] = [new Set(), new Set()];
       ticks(w, 9, () => {
         ps.forEach((q) => q !== p && !q.c.down && ((q.c.hp = q.c.maxHp), put(q, byGlass(q.side, 9), -238.3)));
         p.c.hp = p.c.maxHp;
         put(p, BELLY.x, BELLY.z + 4);
         const h = w.horde;
-        for (let i = 0; i < h.used; i++) if (h.on[i] && inBelly({ z: h.z[i] })) kinds.add(GUESTS.indexOf(h.kind[i])), assert(Math.abs(h.x[i] - BELLY.x) < BELLY.w && Math.abs(h.z[i] - BELLY.z) < BELLY.d, 'and in the room');
+        for (let i = 0; i < h.used; i++) if (h.on[i] && inBelly({ z: h.z[i] })) (h.kind[i] === DRESSED ? fits.add(GUESTS.indexOf(h.wear.get(h.id[i]))) : more.add(h.kind[i])), assert(Math.abs(h.x[i] - BELLY.x) < BELLY.w && Math.abs(h.z[i] - BELLY.z) < BELLY.d, 'and in the room');
       });
-      assert.deepEqual([...kinds].sort(), menu(c.recipe), 'one of each, always');
+      assert.deepEqual([...fits].sort(), menu(c.recipe), 'one in each costume, always');
+      // (and in the practice, nobody else; later on there's others in there too, and they're only there to fight)
+      assert([...more].every((k) => OTHERS[n].includes(k)) && (n || !more.size), `${n}: ${[...more]}`);
+      if (n) more.forEach((k) => had.add(k));
+      assert.deepEqual([...new Set(worn(w).filter((_, k) => k % 2))].sort((a, b) => a - b).filter((f) => !(f & c.recipe)), [], 'everybody’s told who’s got what on');
       if (n === 0) {
         // the wrong three: bang; the one inside's still inside
         const wrong = GUESTS.map((_, i) => 1 << i).filter((f) => !(c.recipe & f));
@@ -174,6 +182,7 @@ if (!only || only === 'rules') {
       else ticks(w, 0.2);
     }
     const [a, b] = [ps.filter((p) => p.side === 0), ps.filter((p) => p.side === 1)];
+    assert(had.size > 1, 'and not only the ones in costume');
     assert(new Set(seen).size > 1, 'not the same three every time');
     // her chest: the more of you, the quicker
     assert.equal(c.act, 'open');
