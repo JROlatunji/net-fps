@@ -1,18 +1,18 @@
 # Handoff: Til Death Do Us Part-y
 
-Written 2026-12-25 at 03:51 UTC, for several agents who'll work on it side by side. Every claim below was true then and may have moved on. Check before acting:
+Written 2026-12-25 at 03:51 UTC (the lines about the bride: 2026-12-25 12:21 UTC), for several agents who'll work on it side by side. Every claim below was true then and may have moved on. Check before acting:
 `git fetch`, the branches and their logs, the live `version.json`, and whatever the Groom has said since.
 **Working at the same time as others: the rules are in `CLAUDE.md`. Read them first.** (The Dec 23 handoff: `git show cd79bab:HANDOFF.md`.)
 
 ## Where it's got to
 
 - **Level 1 leads into level 2, and level 2 plays from the train to space**: arrival, the rehearsal, the Interns' office, the stores, the bar, the church, the rocket, the scorecard. All live. Bots can finish it on their own (`scripts/test-bots-only.mjs`).
-- **Newest of all: the chapel** (`docs/level-2.md` 5, “The chapel”; Dec 25). He said the fight round “Swallowed” was a big empty room, so the pews move, the guests in them get up, and she sweeps, rolls and sends things at you to jump and dodge. `scripts/test-chapel.mjs`. Nobody real has played it.
-- **Newest, and nobody real has played it:** the bride's fight, “Swallowed” (`docs/level-2.md` 5). The vortex, down her throat, Dr Quench's waiting room, the punch station, a cable each. He called the cutscene and the church “perfect”: leave those alone. All of the fight's numbers (`BRIDE` in `js/level2.js`) are Claude's guesses.
+- **Newest of all: the bride's fight** (`docs/level-2.md` 5; Dec 25). Four cables, so four stages, however many are playing, and the first's a practice. The pews move and the guests in them get up; she sweeps the pews wherever most of you are, rolls and throws things, and sends out her field. From inside her you shout out **costumes**; every other enemy's only there to fight. He's called the level “amazing”, before the stages and the costumes went in. Nobody real has played those, and the numbers (`BRIDE` in `js/level2.js`, `SERVICE` in `js/order.js`) are Claude's guesses.
+- The wedding cutscene and the church he called “perfect”: leave them alone unless he asks. (He did, once: Interns instead of Peer Review.) Asked and not answered: whether the Breakthrough should go from the pews too.
 - **Start anywhere:** `?level=2&cp=10` the train, 21 the rehearsal, 11 the office, 15 the stores, 19 the bar, 20 the church.
 - **Dialogue:** read “The tone” and “What everybody knows” in `docs/level-2.md` before touching a line. What he says is direction, not script.
 - **Not started:** the operating theatre and the high current lab. Only when he asks. **Also only when he asks:** the bug under “Known gaps”, taking the old music out of git's history, and making a bots-only game start again after the scorecard.
-- `scripts/test-m1.mjs` fails 4 checks about timing on a slow machine; it did before these changes too.
+- `scripts/test-m1.mjs` takes over 170 s: run it in parts (`ONLY=1,2`). It has failed 4 checks about timing on a slow machine; every part passed on Dec 25.
 
 ## What this is
 
