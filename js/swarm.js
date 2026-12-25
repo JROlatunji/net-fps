@@ -15,7 +15,7 @@ import { pathDist } from './nav.js';
 import { RAT, spawnHotdog } from './horde.js';
 
 // By how many you've poured (none in the practice). All Claude's numbers, NOT approved. pack: rats in one, for n of you; gap: s from the last of one
-// to the first of the next; most: at once; still: a pack's size while you're at the taps, out of a whole one (none, for two of you)
+// to the first of the next; most: at once; still: a pack's size while you're at the taps, out of a whole one (none, for two or three of you)
 export const SWARM = {
   runs: [null,
     { pack: (n) => 3 * n, gap: 2.5, most: (n) => 2 + 6 * n, still: 0 },
@@ -68,7 +68,7 @@ export function stepSwarm(w, c, dt) {
   if ((c.next = Math.max(-1, c.next - dt)) > 0) return;
   // (at the taps: none for a bit after the first one, a small one now and then later on; and don't dawdle)
   const mixing = c.act === 'mix';
-  const whole = Math.round(now.pack(n) * (mixing ? Math.max(n < 3 ? 0 : now.still, c.t > CHEM.dawdle ? 0.4 : 0) : 1));
+  const whole = Math.round(now.pack(n) * (mixing ? Math.max(n < 4 ? 0 : now.still, c.t > CHEM.dawdle ? 0.4 : 0) : 1));
   const most = Math.min(CHEM.horde, Math.round(now.most(n)));
   const size = Math.min(whole, most - h.alive);
   if (size <= 0 || size < whole / 3 || (mixing && h.alive > whole)) return; // (never a couple by themselves)
