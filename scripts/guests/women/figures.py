@@ -170,6 +170,8 @@ def parts(m, who, B, K):
             t = min(j, len(HAIR[k]) - 1)
             if (i, t) not in put:
                 x, y, z = HAIR[k][t]
+                if who == 'flower' and k in (2, 3) and t > 1:  # (swept over to her left: behind her shoulder on the right, and down in front on the left)
+                    x, y, z = (x - 1.6, y + (7.5 if k == 2 else 2.0), z + 3) if q < 0 else (x + 0.4, y - (3.4 if k == 2 else 3.0), z - 4.5)
                 g, l = 'Head', '.L' if q > 0 else '.R'
                 if k >= 2 and who != 'ex':
                     h1, h2 = 1 - smooth(146, 161, z), 1 - smooth(129, 145, z)
@@ -258,9 +260,6 @@ def parts(m, who, B, K):
             for a in range(4):
                 b = (a + 1) % 4
                 m.f([mid_, rim[a], rim[b]], [cell('corsage', 0.5, 0.5), cell('corsage', *uv[a]), cell('corsage', *uv[b])])
-        if who == 'flower':  # the frill off each strap
-            m.tube([(at(S, E, -0.12) + Vector((-q * 2.4, 0, 1.0)), 4.8, 4.8, {sh: 0.8, 'Chest': 0.2}), (at(S, E, 0.1), 6.0, 5.8, {sh: 0.5, ua: 0.5})], 5, lambda j, i: cell('front', 0.02 + 0.10 * (i % 2), 0.02 + 0.10 * j), side=side, close=(False, False))
-
         th, sn, ft, to = [k + l for k in ('Thigh', 'Shin', 'Foot', 'Toe')]
         T, J, A, L = [Vector(B[k][0]) for k in (th, sn, ft, to)]
         bk = Vector((0, 1, 0))

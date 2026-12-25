@@ -79,7 +79,7 @@ const assets = new Map();
 export async function loadCast(base = 'models/roster/') {
   const loader = new GLTFLoader();
   const ids = Object.keys(CAST_FILES);
-  const results = await Promise.allSettled(ids.map((id) => loader.loadAsync(`${base}${CAST_FILES[id]}.glb${['groom', 'bestman', 'firstperson'].includes(id) ? '?v=bottles1' : id === 'exHands' ? '?v=claws1' : id === 'maidHands' ? '?v=rose2' : ['maid','flower','ex'].includes(id) ? '?v=women6' : id === 'ring' ? '?v=pendant1' : ''}`)));
+  const results = await Promise.allSettled(ids.map((id) => loader.loadAsync(`${base}${CAST_FILES[id]}.glb${['groom', 'bestman', 'firstperson'].includes(id) ? '?v=bottles1' : id === 'exHands' ? '?v=claws1' : id === 'maidHands' ? '?v=rose2' : ['maid','flower','ex'].includes(id) ? '?v=women7' : id === 'ring' ? '?v=pendant1' : ''}`)));
   results.forEach((r, n) => {
     if (r.status === 'fulfilled') assets.set(ids[n], prepare(ids[n], r.value));
     else console.warn(`cast: ${ids[n]} not loaded`, r.reason);
