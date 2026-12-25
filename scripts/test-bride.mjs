@@ -230,6 +230,7 @@ if (!only || only === 'rules') {
     else assert(ticks(w, BRIDE.vortex.first[1] + 1, () => (calm(), ps.forEach((q, k) => hang(all, q, k)), w.dir.c.act !== 'vortex')) && ps.every((q) => !q.eaten || q === ps[0]));
     ps.forEach((q) => (q.c.useHeld = false));
     assert(w.dir.c.act === 'ray' && w.dir.c.why === why, why);
+    assert.equal(worldEntities(w)['d:0'].br.tw, why === 'twice' ? 'p0' : undefined, 'and everybody’s told who it was, so they can watch');
     // (one to its left as it starts, two in front, and one round the back of her)
     [[5, -262], [12, -240], [22, -250], [GLASS, -280]].forEach(([x, z], k) => put(ps[k], x, z));
     ticks(w, BRIDE.ray.aim + BRIDE.ray.over * 0.35);

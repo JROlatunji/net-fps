@@ -43,7 +43,7 @@ import { DIM, SIZE, hangOn } from './ratson.js';
 import { Maws } from './maws.js';
 import { barLine } from './barhud.js';
 import { ACTS as BRIDE_ACTS, WATCHING, backAt, flight, flyAt, frontAt, holdBy } from './bride.js';
-import { LAUNCH, SHOTS, SHOW } from './bridecut.js';
+import { LAUNCH, SHOTS, SHOW, TWICE } from './bridecut.js';
 import { moveOf } from './costume-clips.js';
 import { Hold } from './hold.js';
 import { followPews } from './pews.js';
@@ -1702,7 +1702,9 @@ export class Game {
     // (or she's got you, and you're on the way)
     const fl = act === 'vortex' && !this.obs ? d.br.fl.find((f) => f[0] === this.net.myId) : null;
     if (!fl) this.flown = undefined;
-    if (!WATCHING.has(act) && !eaten && !fl && !leaving) return false;
+    // (or you'd been in before, and that's done it: you watch the rest from outside)
+    const again = this.again && (fl || act === 'ray');
+    if (!WATCHING.has(act) && !eaten && !fl && !leaving && !again) return false;
     if (fl) this.flown = this.flown === undefined || Math.abs(this.flown + dt - fl[1]) > 0.35 ? fl[1] : this.flown + dt;
     const T = church.act === act ? church.T : d.br.t;
     if (eaten && !leaving && T >= SWALLOW) return false;
@@ -1715,7 +1717,24 @@ export class Game {
     this.cutOut = undefined;
     const cam = this.camera;
     let fov;
-    if (fl) {
+    if (again && fl) {
+      // along behind you at first; and then round to the side of her, to see you go in
+      const f = { x: fl[2], z: fl[3] };
+      const k = Math.min(1, this.flown / flight(f));
+      const [x, y, z] = flyAt(f, k);
+      const [mx, my, mz] = BRIDE.vortex.mouth;
+      const [dx, dz] = [f.x - mx, f.z - mz];
+      const l = Math.hypot(dx, dz) || 1;
+      const q = ease(clamp01((k - 0.35) / 0.4));
+      const [, [ax, ay, az]] = TWICE()[0];
+      const back = 2.9;
+      cam.position.set(lerp(x + (dx / l) * back, ax, q), lerp(Math.max(UP + 1.5, y + 1.3), ay, q), lerp(z + (dz / l) * back, az, q));
+      cam.position.x = Math.max(WARD.x[0][0] + 0.4, Math.min(WARD.x[1][1] - 0.4, cam.position.x));
+      cam.position.z = Math.min(BRIDE.z1 - 0.5, cam.position.z);
+      cam.lookAt(lerp(x, mx * 0.6 + x * 0.4, q), lerp(y + 0.7, my * 0.6 + y * 0.4 + 0.1, q), lerp(z, mz * 0.6 + z * 0.4, q));
+      fov = lerp(66, TWICE()[0][3], q);
+      this.theirs = null;
+    } else if (fl) {
       // head over heels, up and round and in
       const f = { x: fl[2], z: fl[3] };
       const k = Math.min(1, this.flown / flight(f));
@@ -1733,7 +1752,14 @@ export class Game {
     else if (act === 'launch' && T > LAUNCH.up + 1.4) fov = church.rocket.film(T, cam);
     else {
       if (act === 'fall') church.shots ??= SHOTS.fall([d.br.b[0], d.br.b[1]]);
-      const shots = act === 'fall' ? church.shots : SHOTS[act];
+      if (again && !this.theirs) {
+        // (from close behind one of the others: whoever's most in the middle of them)
+        const at = [...this.remote].filter(([id]) => id !== this.net.myId).map(([, o]) => o.group.position);
+        const far = (p) => at.reduce((n, o) => n + Math.hypot(o.x - p.x, o.z - p.z), 0);
+        const who = at.sort((p, q) => far(p) - far(q))[0];
+        this.theirs = TWICE(who && [who.x, who.z]);
+      }
+      const shots = again ? this.theirs : act === 'fall' ? church.shots : SHOTS[act];
       let n = 0;
       while (n < shots.length - 1 && T >= shots[n + 1][0]) n++;
       const a = shots[n];
@@ -3180,7 +3206,7 @@ export class Game {
           if (Object.keys(this.net.roster()).length > 1) this.tip(mine(e) || this.combat?.down ? null : 'tipRevive');
           break;
         case 'wipe':
-          this.hud.setDown(true, this.net.solo ? 'Back to the checkpoint…' : 'Everyone is down. Back to the checkpoint…');
+          if (!this.again) this.hud.setDown(true, this.net.solo ? 'Back to the checkpoint…' : 'Everyone is down. Back to the checkpoint…');
           break;
         case 'restart':
           this.hud.setDown(false);
@@ -3725,7 +3751,7 @@ export class Game {
     this.hud.setKills(this.net.teamKills());
     this.stats.kills = this.net.teamKills();
     this.stats.hp = c.hp;
-    if (!view['ev:0']?.wipe) this.hud.setDown(!!c.down, c.down ? (c.back ? 'Revive or regroup in ' + c.back + 's' : d.q?.t === 3 ? '' : 'Somebody has to get you up') : '');
+    if (!view['ev:0']?.wipe) this.hud.setDown(!!c.down && !this.again, c.down ? (c.back ? 'Revive or regroup in ' + c.back + 's' : d.q?.t === 3 ? '' : 'Somebody has to get you up') : '');
     if (!d) return;
     this.stats.stage = d.st;
 
@@ -4253,14 +4279,17 @@ export class Game {
     this.sucked = br0?.bl === undefined ? 0 : Math.min(1, br0.t / Math.max(0.1, 0.8 * (br0.t + br0.bl)));
     const [mine, act] = [inBelly(this.pos), view['d:0']?.br?.a];
     const filming = this.cutT !== undefined && this.cutOut === undefined;
+    // (she's got you, and she's had you before? Then you see it from outside, and you're in it: until everybody's back)
+    const me = net.myId;
+    this.again = !this.obs && ((BRIDE_ACTS[act] === 'vortex' && Boolean(this.combat?.mk) && br0.fl.some((f) => f[0] === me)) || (BRIDE_ACTS[act] === 'ray' && br0.tw === me));
     for (const [id, avatar] of this.remote) {
-      if (!view[id]) {
+      if (!view[id] || (id === me && !this.again)) {
         this.removeAvatar(avatar);
         this.remote.delete(id);
       }
     }
     for (const [id, e] of Object.entries(view)) {
-      if (id === net.myId || id.includes(':')) continue; // (combat, horde, events)
+      if ((id === me && !this.again) || id.includes(':')) continue; // (combat, horde, events)
       const info = roster[id];
       let avatar = this.remote.get(id);
       const char = guestRole(info?.char) ?? 'groom';
@@ -4289,7 +4318,8 @@ export class Game {
       const apart = this.church && !this.obs && inBelly(e) !== mine; // (inside her, or out: never mind the wall)
       if (apart) for (const echo of avatar.echo ?? []) echo.visible = false;
       avatar.label.visible = !apart && !filming && (ally || Math.hypot(e.x - this.pos.x, e.z - this.pos.z) < 14);
-      avatar.group.visible = !(filming && this.cutAt && this.inShot(e, this.cutAt.x, this.cutAt.z, this.cutFrom ?? 0));
+      if (id === br0?.tw || id === me) avatar.label.visible = false;
+      avatar.group.visible = id !== br0?.tw && !(filming && this.cutAt && this.inShot(e, this.cutAt.x, this.cutAt.z, this.cutFrom ?? 0));
 
       // The host sees others at its 30 Hz tick; glide between updates
       const k = 1 - Math.exp(-20 * dt);

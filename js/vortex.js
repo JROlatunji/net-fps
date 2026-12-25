@@ -113,6 +113,9 @@ export class Vortex {
     for (const m of [this.iron, this.ropes, this.core, ...this.things]) m.visible = show;
     if (!show) return;
     const full = act === 'vortex' && br.bl === 0;
+    // (watching somebody go in? Then nothing's to fly past the end of your nose)
+    const eye = this.game.again ? this.game.camera.position : null;
+    const clear = (p) => (eye ? clamp((p.distanceTo(eye) - 2.6) / 2) : 1);
     this.iron.count = Math.round(FILINGS * (0.25 + 0.75 * on));
     for (let i = 0; i < this.iron.count; i++) {
       const o = this.bits[i];
@@ -134,7 +137,7 @@ export class Vortex {
     for (let i = 0; i < ROPES; i++) for (let j = 0; j < ROPE; j++) {
       rope(i, (j / ROPE) ** 1.3, _a);
       rope(i, ((j + 1) / ROPE) ** 1.3, _b);
-      n = this.link(this.ropes, n, (0.6 + 1.2 * (1 - j / ROPE)) * (0.8 + 0.4 * Math.sin(time * 9 + i + j)));
+      n = this.link(this.ropes, n, (0.6 + 1.2 * (1 - j / ROPE)) * (0.8 + 0.4 * Math.sin(time * 9 + i + j)) * clear(_a));
     }
     this.ropes.count = n;
     this.ropes.instanceMatrix.needsUpdate = true;
@@ -145,12 +148,13 @@ export class Vortex {
         this.along(o, k, _a);
         const late = i / 7 > on ? 0 : 1; // (a few of them, and then all of them)
         _q.setFromEuler(_e.set(time * o.sx, time * o.sy, o.x));
-        m.setMatrixAt(i, _m.compose(_a, _q, _s.setScalar(late * o.size * Math.min(1, k * 7) * (1 - 0.75 * k ** 4))));
+        m.setMatrixAt(i, _m.compose(_a, _q, _s.setScalar(clear(_a) * late * o.size * Math.min(1, k * 7) * (1 - 0.75 * k ** 4))));
       });
       m.instanceMatrix.needsUpdate = true;
     }
     this.core.position.copy(this.hand);
-    this.core.scale.setScalar(on * (0.9 + 1.1 * (br.k ?? 1) + 0.25 * Math.sin(time * 21)));
+    // (it'd be in front of her mouth, just when there's something to see)
+    this.core.scale.setScalar((eye ? 0.4 : 1) * on * (0.9 + 1.1 * (br.k ?? 1) + 0.25 * Math.sin(time * 21)));
     this.core.rotation.set(time * 5, time * 7, 0);
   }
   // One piece, from _a to _b
