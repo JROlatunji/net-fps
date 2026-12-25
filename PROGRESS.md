@@ -84,7 +84,7 @@ host runs, with one player.
 - Dec 25: the chemistry lab is **the wedding's bar** (his), with **drunk Interns** in it for the practice run (`js/weddingbar.js`, `js/drunk.js`). He turned down a "loving cup" story: don't bring it back.
 - Dec 25: joining a game that's on a TV asks whether you want the voices on your own device too (his); it's in the pause menu as well (`pickVoices` in main.js).
 - Dec 25: fixed monsters losing their places for good on a host that stuttered (`tickWorld` with no time passed).
-- Dec 25: **level 2's soundtrack** is the Groom's *I Had to Make Some Guests* (`audio/i-had-to-make-some-guests.mp3`, `MUSIC_2` in audio.js), by the same rules as Titan Maw: in with the fighting, out when there's none. It loops whole: don't trim it.
+- Dec 25: **level 2's soundtrack** is the Groom's *The Last Door Locked* (`audio/the-last-door-locked.mp3`; it replaced one he'd come to hate, which is deleted; `MUSIC_2` in audio.js), by the same rules as Titan Maw: in with the fighting, out when there's none. It loops whole: don't trim it.
 - Dec 25: **start from any level or phase** (his: “somewhat hidden but not a secret”): the line at the bottom of the main menu (`STARTS` in main.js). It calls the bride's room “The reactor hall”, so as not to give her away.
 - Dec 25: the bar's a lot harder (his: “painfully easy. Especially with more than 2 players”): a shorter fuse with every bar and for more of you (`CHEM.fuses`), more rats, who don't stop while you're at the taps, more Breakthroughs. And **the power supply's the magnet's, never the rocket's** (his).
 - NEXT (the Groom): get Quarantine right, then the rest, room by room: `docs/level-2.md`. Space is Level 3. (Building a new cake on Canal Street is dropped: they go and get this one back.)

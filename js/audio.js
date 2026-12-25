@@ -832,5 +832,5 @@ function unpack(bytes, at, out) {
 // once, when audio is first allowed, and played start to finish, then from
 // the top again; it comes and goes with the fighting (fight, followFight).
 export const MUSIC_URL = 'audio/titan-maw.mp3';
-// and level 2's: his I Had to Make Some Guests (Dec 25), by the same rules. The whole file, as it is: it's made to loop
-export const MUSIC_2 = 'audio/i-had-to-make-some-guests.mp3';
+// and level 2's: his The Last Door Locked (Dec 25), by the same rules. The whole file, as it is: it's made to loop
+export const MUSIC_2 = 'audio/the-last-door-locked.mp3';
