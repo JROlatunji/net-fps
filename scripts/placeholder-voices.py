@@ -36,6 +36,8 @@ IN_PERSON = 'asetrate=24000*0.93,aresample=24000,'
 # What the voice gets wrong left to itself: it spells some words in capitals out (E, A, T), and Jamal comes out as “Jamol”
 CAPS = re.compile(r"\b[A-Z]{2,}\b")
 NAME = re.compile('dʒ[ɐə]mˈ(ɒ|ɑː)l')
+# And one line at a time, in its own sounds: [what it says, what it should]. (“It's a magnet now”, he said: the Groom. It's HER magnet)
+SAY = {'wed4': ('hɜː mˈaɡnɪt', 'hˈɜː mˌaɡnɪt')}
 lines = json.loads(subprocess.check_output(['node', '--input-type=module', '-e', f"""
 import {{ LINES, START2, lineTime }} from 'file://{ROOT}/js/grace.js';
 const all = Object.entries(LINES).map(([id, [who, text]]) => [id, who, text, lineTime(id)]);
@@ -53,13 +55,16 @@ now, tts = {}, None
 for i, (who, text, limit) in want.items():
     voice, lang, speed, fx = WHO[who]
     if MET.match(i): fx = IN_PERSON
-    now[i] = [text, voice, speed, fx] + (['said right'] if CAPS.search(text) or 'Jamal' in text else [])
+    now[i] = [text, voice, speed, fx] + (['said right'] if CAPS.search(text) or 'Jamal' in text else []) + ([SAY[i][1]] if i in SAY else [])
     path = os.path.join(OUT, i + '.mp3')
     if was.get(i) == now[i] and os.path.exists(path):
         continue
     tts = tts or Kokoro(os.path.join(sys.argv[1], 'kokoro-v1.0.int8.onnx'), os.path.join(sys.argv[1], 'voices-v1.0.bin'))
     said = CAPS.sub(lambda m: m[0].lower(), text.replace('\u2019', "'"))
     said = NAME.sub('dʒəmˈɑːl', tts.tokenizer.phonemize(said, lang))
+    if i in SAY:
+        assert SAY[i][0] in said, f'{i}: its words have changed, so SAY needs another look'
+        said = said.replace(*SAY[i])
     audio, rate = tts.create(said, voice=voice, speed=speed, lang=lang, is_phonemes=True)
     # (no longer than its subtitle's up for)
     pitch = re.search(r'asetrate=24000\*([\d.]+)', fx) # (higher's shorter, too)
