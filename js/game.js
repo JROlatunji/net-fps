@@ -40,6 +40,7 @@ import { Goo, mood } from './goo.js';
 import { aimed, atDoor as chemDoor, barsFrom, switchBy, switches } from './chem.js';
 import { ACTS as BRIDE_ACTS, WATCHING, backAt, flight, flyAt, frontAt, holdBy } from './bride.js';
 import { LAUNCH, SHOTS, SHOW } from './bridecut.js';
+import { followPews } from './pews.js';
 import { SkipButton } from './skipscene.js'; // SKIPSCENE: temporary, playtesting only
 import { DEATH, EMERGE } from './director.js';
 import { LINES, START2 } from './grace.js';
@@ -2971,6 +2972,7 @@ export class Game {
     this.wardQ = d?.q;
     if (d?.q?.sd) layMaze(d.q.sd); // (level 2's maze: before anybody walks into it)
     if (!net.isHost && d?.g) setGates(Object.fromEntries(GATE_NAMES.map((n, i) => [n, d.g[i]])));
+    if (!net.isHost && d?.br) followPews(d.br); // (and the pews in the church)
     const me = view[net.myId];
     if (me) this.applyState(me); // predicted here, confirmed by the host
     const c = view[`c:${net.myId}`];
@@ -3337,6 +3339,14 @@ export class Game {
           break;
         }
         case 'skipped': this.sound.stopVoice(); break; // SKIPSCENE: temporary, playtesting only
+        case 'pewland':
+        case 'pulse':
+        case 'sweepgo':
+        case 'pipedown':
+        case 'pipecrash':
+          // (order.js: everything the bride's magnet does to the place)
+          if (!this.obs) this.shake = Math.max(this.shake, { pewland: 0.35, pulse: 0.5, sweepgo: 0.4, pipedown: 0.5, pipecrash: 0.4 }[e.k] * Math.max(0, 1 - Math.hypot(e.x - this.pos.x, e.z - this.pos.z) / 34));
+          break;
         case 'flung':
           if (!this.obs && !e.soft) this.shake = Math.max(this.shake, 0.5 * Math.max(0, 1 - Math.hypot(e.x - this.pos.x, e.z - this.pos.z) / 16));
           break;
@@ -3798,6 +3808,7 @@ export class Game {
   brideLine(br, m, c, mineNow) {
     const act = BRIDE_ACTS[br.a];
     if (c.st && act !== 'belly') return br.x ? 'The way out’s open, next to the desk' : 'Hang on till they’ve melted a cable';
+    if (act === 'hurt' && br.pw?.[0] && br.pw[1] < 3) return 'Get out from under the pews';
     if (act === 'hurt' && br.x) return 'Wait for whoever’s inside her to get out';
     if (act === 'vortex') return this.obs ? 'Hold on, and one of you let go' : !c.gr ? 'Grab hold of a pew' : c.mk || br.bl > 0 ? 'Hold on' : 'One of you has to let go';
     if (act === 'belly') {

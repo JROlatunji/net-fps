@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { addPlayer, applyInput, createWorld, localSession, parseInput, tickWorld, worldEntities } from '../js/sim.js';
 import { BotTeam } from '../js/bot.js';
 import { BELLY, BRIDE, BRIDE_CP, CHEM_CP, GLASS, GULP, LAB, LAB_CP, PAD, UP, byGlass, CHEM, inBelly } from '../js/level2.js';
+import { grip } from '../js/pews.js';
+import { planOf } from '../js/pewplan.js';
 import { GUESTS, round, holdBy, hot, menu, rayAt } from '../js/bride.js';
 import { END, LAUNCH, SAYS, SHOW } from '../js/bridecut.js';
 import { LINES } from '../js/grace.js';
@@ -79,7 +81,8 @@ if (!only || only === 'rules') {
     assert(ticks(q.w, 0.5, () => q.w.dir.c.act === 'vortex'), 'all of you');
   }
   // everybody hangs on to a pew but p, and in they go
-  const hang = ({ put }, q, k) => (put(q, k % 2 ? 4 : 23, BRIDE.rows[(k >> 1) % 5] + 0.8), (q.c.useHeld = true));
+  // (whichever pew that is by now; or a post, while they're all up in the air)
+  const hang = ({ put }, q, k) => (put(q, ...(grip({ x: k % 2 ? 4 : 23, z: BRIDE.rows[(k >> 1) % 5] })?.slice(0, 2) ?? [k % 2 ? 0.4 : 26.6, BRIDE.posts[(k >> 1) % 5]])), (q.c.useHeld = true));
   const goIn = (all, p) => {
     const { w, ps, put, calm } = all;
     const did = ticks(w, 20, () => (calm(), w.dir.c.act !== 'vortex' || void ps.forEach((q, k) => (q !== p ? hang(all, q, k) : !p.air && put(p, GLASS, -255)))));
@@ -241,7 +244,7 @@ if (!only || only === 'rules') {
       for (let q = 0; q < 2; q++) applyInput(w, 'p3', parseInput({ f: 1, yaw: Math.PI, dt: T / 2 }));
     });
     assert(ps[3].m.z > z + 5, 'walk away, for now');
-    assert(!holdBy({ x: 10, y: UP, z: BRIDE.rows[2] }) && holdBy({ x: 4, y: UP, z: BRIDE.rows[2] + 0.8 }) && holdBy({ x: 0.9, y: UP, z: BRIDE.posts[1] }));
+    assert(!holdBy({ x: GLASS, y: UP, z: -264.5 }) && planOf(c.pews.lay).every(([x, z, turn]) => holdBy({ x: x + (turn % 2 ? 0.85 : 0), y: UP, z: z + (turn % 2 ? 0 : 0.85) })) && holdBy({ x: 0.9, y: UP, z: BRIDE.posts[1] }), 'any of them, wherever they are now');
     const hold = () => (calm(), hang(all, ps[0], 0), hang(all, ps[1], 1), hang(all, ps[2], 2));
     assert(ticks(w, 14, () => (hold(), ps[3].air)) && c.t >= c.blow, 'off their feet, at the back of the church');
     // two of you let go: the first one there's the one she eats, and the other comes down

@@ -15,6 +15,7 @@
 // Every number here is Claude's, from the Groom's concept picture. NOT approved.
 
 import { START, MAZE, PER_SIDE, between } from './labmaze.js';
+import { CHURCH, PEW, PLANS, STAND, halfOf } from './pewplan.js';
 
 export const LAB = -2; // the map's number (level1.js MAP.seed; a random city's are above 0)
 export const LAB_CP = 10; // its checkpoints (level1.js CHECKPOINTS): the train,
@@ -275,8 +276,11 @@ export const BRIDE = {
   lone: { fuse: 1.6, turn: 0.35 }, // only one of you left outside: times as long before it goes off, and times as quick as she turns round
   reach: 10, behind: 0.25, // m you can throw it at her back from; how far round you have to be (cos: 0 is right beside her)
   sweep: { r: 4.8, dmg: 24 }, slam: { r: 2.2, dmg: 40 }, again: (hard) => 2.6 - 0.35 * hard, // s between one and the next
-  // who gets up out of the pews: how many at a time for n of you, and out of 10: Interns, rats, psychos; and the Breakthrough
-  wave: [{ most: (n) => 2 + 1.6 * n, of: [10, 0, 0], big: 0 }, { most: (n) => 3 + 2 * n, of: [6, 4, 0], big: 0 }, { most: (n) => 3 + 2.6 * n, of: [4, 4, 2], big: 1 }, { most: (n) => 4 + 3.2 * n, of: [2, 4, 4], big: 2 }],
+  // who gets up out of the pews: how many at a time for n of you, and how many of each there are to one another: Interns, rats, psychos, Peer Review, the Second Opinion; and the
+  // Breakthrough, who comes in through the roof
+  wave: [{ most: (n) => 4 + 2 * n, of: [10, 0, 0, 0, 0], big: 0 }, { most: (n) => 4 + 2.4 * n, of: [6, 3, 0, 1, 0], big: 0 }, { most: (n) => 5 + 2.6 * n, of: [4, 3, 2, 1, 0.5], big: 1 }, { most: (n) => 5 + 3 * n, of: [2, 3, 3, 1, 1], big: 1 }],
+  slots: [2, 2, 3, 3], every: [1.7, 1.55, 1.4, 1.3], // how many of them may have a go at one of you at once, and s between one's goes: there's a lot else to look out for
+  rise: 6.4, // s between one pew getting up and the next, for one of you
   bad: 24, take: 2.2, hint: 20, aidEvery: 25, tug: 3.2, tugs: 4.4, // dmg of a wrong one; s one of you would take to pull it out, and how near
   loot: [GLASS + 3.4, -274.9], // where the magnet ends up
   apse: 4.2, // m either side of the middle: the hole she leaves
@@ -459,10 +463,12 @@ export function layLab({ box, ground, pit, steps }) {
   solid(GLASS - H.apse, GLASS + H.apse, UP + 8, H.top, H.z0 - 1, H.z0);
   box('lab', GLASS - H.apse, GLASS + H.apse, UP, UP + 8, H.z0 - 1, H.z0, { gate: 'apse' });
   box('lab', GLASS - 1.6, GLASS + 1.6, UP, UP + 1.1, H.altar - 1.4, H.altar - 0.6, { gate: 'apse' });
-  for (const s of [0, 1]) for (const z of H.rows) {
-    loose(s, ...H.outer, UP, UP + H.pew.h, z - H.pew.deep / 2, z + H.pew.deep / 2);
-    loose(s, ...H.inner, UP, UP + H.pew.h, z - H.pew.deep / 2, z + H.pew.deep / 2).gate = 'pews';
-  }
+  // the pews: wherever they are just now (pewplan.js)
+  STAND.box = PLANS[0].map(([x, z, turn], pew) => {
+    const [hx, hz] = halfOf(turn);
+    return Object.assign(solid(x - hx, x + hx, UP, UP + PEW.h, z - hz, z + hz), { pew, span: CHURCH });
+  });
+  STAND.on.fill(1);
   solid(H.stand.x - 0.45, H.stand.x + 0.45, UP, UP + 0.95, H.stand.z - 0.45, H.stand.z + 0.45);
   // the rocks, the pad, and the cargo bay
   const P = PAD;

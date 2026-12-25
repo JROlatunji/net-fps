@@ -11,6 +11,9 @@ import { trimmings } from './weddingbar.js';
 import { ACTS, GUESTS, MOVES, flight, rayAt, slamAt } from './bride.js';
 import { Vortex } from './vortex.js';
 import { Levitate } from './levitate.js';
+import { Congregation } from './congregation.js';
+import { FieldView } from './fieldview.js';
+import { Alarm } from './alarm.js';
 import { Belly } from './belly.js';
 import { waiting } from './waiting.js';
 import { BITE, END, LAUNCH, SHOW, herIn, passes } from './bridecut.js';
@@ -68,7 +71,10 @@ export class Church {
     this.buildHer();
     this.buildCords();
     this.vortex = new Vortex(this);
+    this.alarm = new Alarm(this.game);
     this.levitate = new Levitate(this);
+    this.congregation = new Congregation(this);
+    this.field2 = new FieldView(this);
     this.buildWall();
     this.belly = new Belly(this);
     this.rocket = new Rocket(this);
@@ -248,7 +254,8 @@ export class Church {
       this.root.add(m);
       this.pews.push({ m, x: mx, z, side: s ? 1 : -1, when: passes(z), spin: [2 + 4 * rnd(), (rnd() - 0.5) * 5, (s ? -1 : 1) * (3 + 3 * rnd())], out: 2.4 + 2.6 * rnd(), on: 1 + 5 * rnd(), high: 4 + 2.4 * rnd() });
     }
-    this.root.add(still.mesh(this.paint));
+    this.stillPews = still.mesh(this.paint);
+    this.root.add(this.stillPews);
   }
   // Something she's knocked flying, s after: [how far up, how far along (0 to 1)]
   flight(o, s) {
@@ -411,6 +418,8 @@ export class Church {
   event(e) {
     const t = this.game.time;
     this.levitate.event(e);
+    this.congregation.event(e);
+    this.field2.event(e);
     this.belly.event(e);
     if (e.k === 'cableoff') this.gone[e.n] = t;
     if (e.k === 'press' || (e.k === 'chemboom' && e.why === 'bad')) this.pressed = t;
@@ -447,8 +456,12 @@ export class Church {
     this.riding = mine && act === 'belly' && T < GULP;
     this.leaving = mine && br.lv !== undefined ? (this.leaving === undefined || Math.abs(this.leaving + dt - br.lv) > 0.3 ? br.lv : this.leaving + dt) : undefined;
     this.belly.update(inside || this.riding || (act === 'belly' && inBelly(eye)), this.riding, T, time, dt, this.game.hud?.speaker === 'Dr Quench', Boolean(br?.x), this.leaving);
+    this.congregation.update(br, act, time, dt);
     this.guests(br, show, time);
     this.fly(show);
+    // (once the fight's on, they're all congregation.js's)
+    this.stillPews.visible = !this.congregation.on;
+    for (const o of this.pews) o.m.visible = !this.congregation.on;
     this.font.visible = act !== 'show'; // (she'd only trip over it)
     const wide = act === 'show' ? Math.max(clamp((T - 0.05) / 1.1) * (1 - clamp((T - 7) / 1)), clamp((T - SHOW.doors) / 1)) * (1 - clamp((T - SHOW.end + 1.5) / 1)) : 0;
     for (const { g, e } of this.leaves) g.rotation.y = e * 1.75 * soft(wide);
@@ -461,6 +474,8 @@ export class Church {
     this.pull(d, br, act, T, time);
     this.vortex.update(br, act, T, time, dt);
     this.levitate.update(br, act, time, dt);
+    this.field2.update(br, act, time, dt);
+    this.alarm.update(time);
     this.wall(act, T);
     // the buttons
     const at = act === 'belly' && !this.game.obs ? looking({ ...this.game.pos, yaw: this.game.yaw }, K.buttons) : 0;
@@ -528,6 +543,10 @@ export class Church {
     // (the ring up in her hand, and something heavy a long way off the end of it; and then she throws it)
     if (move === 'lift') return this.pose('RingSlam', 0.3 + 0.24 * Math.min(1, b[4] / 1.1) + 0.03 * Math.sin(time * 5));
     if (move === 'hurl') return this.pose('RingSlam', 0.57 + 0.45 * b[4]);
+    // (order.js: up goes her fist, ring and all, and down, and it stays down while it all comes out of it; round with her arm; and her hand up as high as it goes)
+    if (move === 'pulse') return b[4] > 1.3 ? this.pose('Stuck', b[4], true) : this.pose('RingSlam', b[4]);
+    if (move === 'swipe') return this.pose('Sweep', 0.35 + b[4]);
+    if (move === 'raise') return this.pose('Feed', 0.24 + 0.04 * Math.sin(time * 6));
     if (move === 'hit') return this.pose('Hit', b[4] * 0.42);
     this.pose({ walk: 'Walk', drag: 'Drag' }[move] ?? 'Idle', time, true);
   }
@@ -743,7 +762,8 @@ export class Church {
     const act = ACTS[br.a];
     if (act === 'launch' || act === 'go') return;
     const face = (T) => (show > 90 ? 0 : clamp((T - SHOW.turn) / 0.7) * (1 - clamp((T - SHOW.him - 1.5) / 0.8)) + clamp((T - SHOW.up) / 0.7) * (1 - clamp((T - SHOW.grab + 0.8) / 0.8)));
-    for (const o of SEATS) {
+    if (this.congregation.on) out.push(...this.congregation.sat(time));
+    else for (const o of SEATS) {
       const sat = o.kind === INTERN || o.kind === PSYCHO;
       const e = { kind: o.kind, x: o.x, y: o.y, z: o.z, yaw: o.yaw ?? 0, clip: 'idle', t: time + o.t, fit: o.fit, lean: 0, roll: 0 };
       if (o.half === 2 && show > SHOW.grab) continue; // (that's quite enough witnessing)
@@ -779,7 +799,7 @@ export class Church {
       const u = (s % (7 * every)) / 2.6;
       if (u > 1) continue;
       const g = ((k + lap * 7) * 5) % 6;
-      const seat = SEATS.filter((o) => o.half === 0 && o.x < GLASS === (k % 2 === 0))[(k * 5 + lap * 7 + 2) % 12];
+      const seat = this.congregation.on ? this.congregation.at[(k * 7 + lap * 11) % 20] : SEATS.filter((o) => o.half === 0 && o.x < GLASS === (k % 2 === 0))[(k * 5 + lap * 7 + 2) % 12];
       const [h, a] = [u ** 1.7, 9 * u * u + k];
       const wide = 3.4 * Math.sin(Math.PI * u);
       out.push({ kind: GUESTS[g], yaw: s * 7 + k, clip: g < 2 ? 'crawl' : 'idle', t: time * 2.5, fit: 0, lean: s * 4, roll: s * 3, size: (g === 2 ? 1.6 : 1) * (1 - 0.6 * h ** 4), glow: 0.3, x: seat.x + (_a.x - seat.x) * h + Math.cos(a) * wide, y: UP + 1 + (_a.y - UP - 1.6) * h + 1.2 * wide * (0.6 + 0.5 * Math.sin(a)), z: seat.z + (_a.z - seat.z) * h });

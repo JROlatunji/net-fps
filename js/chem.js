@@ -505,12 +505,17 @@ export function chemInput(w, p, job, input) {
   } else if (job.job === 'let') {
     out.use = out.atk = out.jump = false;
   } else if (job.job === 'hold') {
-    out.use = Math.hypot(p.m.x - job.at[0], p.m.z - job.at[2]) < 0.7;
+    const [dx, dz] = [job.at[0] - p.m.x, job.at[2] - p.m.z];
+    const r = Math.hypot(dx, dz);
+    out.use = r < 0.7;
     out.atk = false;
+    // (right up to it: what they call there isn't near enough to get hold of anything)
+    if (r > 0.25 && r < 1.7) (out.yaw = Math.atan2(-dx, -dz)), (out.f = 1), (out.s = 0);
   } else if (job.job === 'help') {
     out.use = Math.hypot(p.m.x - job.at[0], p.m.z - job.at[2]) < 1.9;
   } else if (job.job === 'carry') {
-    out.atk = out.jump = false;
+    out.atk = false;
+    if (!roomOf(c).any) out.jump = false; // (in the church you can: over the pews with it)
     out.sw = p.c.swSeen;
     out.use = Boolean(roomOf(c).at?.(p.m));
     if (out.use) (out.f = 0), (out.s = 0);

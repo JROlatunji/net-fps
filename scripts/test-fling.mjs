@@ -1,9 +1,9 @@
-// What the bride picks up and throws (js/fling.js): each way she does it, that standing still gets you hit and moving gets you out of it, and
+// What the bride picks up and throws (js/fling.js, when js/order.js says): each way she does it, that standing still gets you hit and moving gets you out of it, and
 // when she drops the lot. node scripts/test-fling.mjs
 import assert from 'node:assert/strict';
 import { addPlayer, createWorld, tickWorld, worldEntities } from '../js/sim.js';
 import { BRIDE as K, BRIDE_CP, GLASS, LAB, UP } from '../js/level2.js';
-import { FLING, HEAPS, MODES, PH, dodge, pickUp, unpackFling } from '../js/fling.js';
+import { FLING, HEAPS, PH, dodge, pickUp, unpackFling } from '../js/fling.js';
 import { INTERN, spawnHotdog } from '../js/horde.js';
 import { LINES } from '../js/grace.js';
 
@@ -35,8 +35,10 @@ const go = (n = 3, poured = 0) => {
 };
 const lift = (all, mode, hard, to) => {
   const { w, c } = all;
-  for (const id of ['fling1', 'fling2', 'fling3', 'fling4']) w.dir.told.add(id);
+  for (const id of ['fling1', 'fling2', 'fling3', 'fling4', 'pulse1', 'dance1', 'dance2']) w.dir.told.add(id);
+  Object.assign(c.order, { cd: 99, flung: null, now: null });
   tickWorld(w, T);
+  Object.assign(c.order, { flung: mode, cd: 99 });
   pickUp(w, c, hard, mode, to);
   // (just the one, to look at)
   c.mag.list.length = 1;
@@ -45,8 +47,7 @@ const lift = (all, mode, hard, to) => {
 {
   // the first one: a fridge, one of them, once you've been told; it waits till she's finished; and it's said the once
   const { w, c, run } = go();
-  c.t = FLING.first - 1;
-  assert(!run(0.8, () => c.mag?.list.length), 'not yet');
+  for (const id of ['pulse1', 'dance1', 'dance2']) w.dir.told.add(id); // (one new thing at a time: scripts/test-chapel.mjs)
   assert(run(40, () => c.mag?.list.length), 'up it goes');
   assert(c.mag.list.length === 1 && HEAPS[c.mag.list[0].n][0] === 'fridge' && c.b.act === 'lift');
   assert(run(20, () => w.log.some((e) => e.k === 'maglock')));
@@ -54,7 +55,7 @@ const lift = (all, mode, hard, to) => {
   assert(run(5, () => !c.mag.list.length));
   assert(run(20, () => c.mag.list.length), 'and again');
 }
-for (const mode of MODES) {
+for (const mode of ['throw', 'drop', 'back']) {
   const poured = mode === 'throw' || mode === 'drop' ? 0 : 2;
   const hard = poured ? 3 : 0;
   // stood still: hit, once, and no more than it says. Nobody else is
@@ -63,7 +64,7 @@ for (const mode of MODES) {
   const [x, z] = [GLASS + 5, -262];
   const o = lift(all, mode, hard, [ps[2]]);
   assert(run(12, () => (put(ps[2], x, z), !c.mag.list.length)), mode);
-  const dmg = mode === 'pew' ? FLING.pew.dmg : FLING.dmg;
+  const { dmg } = FLING;
   assert.equal(hurt(ps[2]), mode === 'back' ? 2 * dmg : dmg, mode + ': stood still'); // (and again, as it goes home)
   assert(!hurt(ps[0]) && !hurt(ps[1]), 'nobody else');
   assert.equal(o.hit.size, 1);

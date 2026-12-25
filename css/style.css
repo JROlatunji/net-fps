@@ -1079,8 +1079,9 @@ button.version::after { content: ' ▾'; opacity: 0.6; }
 .magnet-warn { position: fixed; inset: 0; pointer-events: none; opacity: 0; box-shadow: inset 0 0 14vh 1vh #a838ffcc; }
 .magnet-warn.locked { box-shadow: inset 0 0 15vh 2vh #f0d8ffcc; }
 .magnet-warn i { position: absolute; inset: calc(50% - 24vh); }
-.magnet-warn i::before { content: ''; position: absolute; left: calc(50% - 3vh); top: 0; border: 3vh solid transparent; border-top: 0; border-bottom: 4vh solid #c878ff; }
+.magnet-warn i::before { content: ''; position: absolute; left: calc(50% - 4vh); top: 0; border: 4vh solid transparent; border-top: 0; border-bottom: 5.5vh solid #c878ff; filter: drop-shadow(0 0 0.5vh #000); }
 .magnet-warn.locked i::before { border-bottom-color: #fff; }
+.magnet-warn b { position: absolute; left: 0; right: 0; top: calc(50% - 17vh); text-align: center; font: 700 7vh/1 var(--font); color: #fff; text-shadow: 0 0 1.4vh #a838ff, 0 0 0.6vh #a838ff, 0 0.3vh 0.6vh #000; }
 
 /* TEMPORARY, playtesting only: skipping cutscenes (skipscene.js). Take it out before the party */
 .playtest-skip { position: fixed; z-index: 9; top: calc(10px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); padding: 8px 14px; border: 1px dashed #ffd28a; border-radius: 6px; background: #1a1204cc; color: #ffd28a; font: 600 14px/1 var(--font); white-space: nowrap; cursor: pointer; }

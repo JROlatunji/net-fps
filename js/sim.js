@@ -50,7 +50,7 @@ export function stepPlayer(state, input) {
   const dt = input.dt;
   const still = Boolean(state.h);
   const speed = (input.aim ? PLAYER.walk * 0.55 : input.sprint ? PLAYER.sprint : PLAYER.walk) * (state.k || 1);
-  const pace = state.cr ? CHEM.carry : speed; // (cr: level 2's concoction in both hands. No running, and no jumping)
+  const pace = state.cr ? CHEM.carry : speed; // (cr: level 2's concoction in both hands. No running, and no jumping; but 2, in the church, where you've got to be able to)
 
   // At yaw 0 the camera looks down -Z: forward = (-sin, 0, -cos), right = (cos, 0, -sin)
   const sin = Math.sin(input.yaw);
@@ -68,7 +68,7 @@ export function stepPlayer(state, input) {
   s.vx += (wx - s.vx) * blend;
   s.vz += (wz - s.vz) * blend;
 
-  if (input.jump && s.g && !still && !state.cr) {
+  if (input.jump && s.g && !still && state.cr !== 1) {
     s.vy = PLAYER.jump;
     s.g = 0;
   }
@@ -394,7 +394,7 @@ export function applyInput(world, id, input) {
   if (input.jump && world.dir?.c?.act === 'show') p.skip = true; // (seen it)
   p.skSeen = input.sk; // (the old intro's skip: nothing to skip now)
   p.m.k = ((profiles[p.c.role]?.[1] ?? PLAYER.walk) / PLAYER.walk) * (p.c.slow > 0 ? 0.5 : 1);
-  p.m.cr = p.c.vial > 0 ? 1 : 0;
+  p.m.cr = p.c.vial > 0 ? (world.dir.stage === 'bride' ? 2 : 1) : 0;
   // (pushing the cart: the cart moves you, director.js)
   // (nor for a moment as it blows up on you: director.js stand)
   p.m.h = p.c.down || p.c.held || p.c.kd > 0 || p.c.pushing || p.blown > 0 || p.grip || p.air || cutscene(world) ? 1 : 0;

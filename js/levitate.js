@@ -1,5 +1,5 @@
 // What the bride's got up in the air (three.js), for church.js: the fridge and the rest of it, with the magnet's field lines all round it and
-// back to the ring on her hand; where it's going to land; and round the edge of your own screen when it's you it's after. Rules: fling.js
+// back to the ring on her hand; and where it's going to land. Rules: fling.js
 
 import * as THREE from 'three';
 import { FLING as F, HEAPS, flungAt, handAt, homeTime, unpackFling } from './fling.js';
@@ -24,8 +24,8 @@ const TURN = 16; // pieces of a loop
 const TIES = 5; // and lines from it to her hand
 const TIE = 14;
 const SHARDS = 90;
-const BIG = 1.5; // times life size: you've got to see what it is from the far end of a church (not the pew: that's as wide as what it hits)
-const SPAN = { pew: 2.7 }; // m from its middle to its end, if it isn't 1.5
+const BIG = 1.5; // times life size: you've got to see what it is from the far end of a church
+const SPAN = 1.5; // m from its middle to its end
 const FIGHT = new Set(['hurt', 'vortex', 'ray', 'belly', 'ready', 'held', 'fly', 'open']);
 
 // (the middle of each at 0, 0, 0)
@@ -78,12 +78,6 @@ function heavies() {
       }
       o.box(-0.78, 0.78, 0, 0.12, -0.2, 0.2, '#6a4a34').box(-0.78, 0.78, -0.75, -0.63, -0.2, 0.2, '#6a4a34');
     }),
-    pew: one((o) => {
-      const h = F.pew.half;
-      o.box(-h, h, -0.12, 0, -0.34, 0.3, '#7a4a2c').box(-h, h, -0.02, 0.62, -0.38, -0.28, '#8a5634').box(-h, h, 0.62, 0.72, -0.42, -0.24, '#5a3320');
-      for (const x of [-h, -h / 3, h / 3, h]) o.box(x - 0.07, x + 0.07, -0.55, x === h || x === -h ? 0.74 : 0, -0.4, 0.34, '#4a4650'); // (iron, or she couldn't)
-      for (const e of [-1, 1]) for (let k = 0; k < 5; k++) o.add(new THREE.OctahedronGeometry(0.13, 0).translate(e * (h + 0.1), 0.5 + 0.13 * Math.cos(k * 1.3), 0.13 * Math.sin(k * 1.3)), ['#e88aa4', '#f4efe6', '#c8324e'][k % 3]);
-    }),
   };
 }
 
@@ -94,12 +88,12 @@ export class Levitate {
     const { root } = church;
     const paint = this.game.lambert({ vertexColors: true, side: THREE.DoubleSide, emissive: 0x3c3238 });
     const shape = {};
-    for (const [kind, b] of Object.entries(heavies())) shape[kind] = kind === 'pew' ? b.mesh(paint).geometry : b.mesh(paint).geometry.scale(BIG, BIG, BIG);
+    for (const [kind, b] of Object.entries(heavies())) shape[kind] = b.mesh(paint).geometry.scale(BIG, BIG, BIG);
     // (one of each, that lies about till she wants it, and comes back after)
     this.heaps = HEAPS.map(([kind, x, z], n) => {
       const m = new THREE.Mesh(shape[kind], paint);
       m.geometry.computeBoundingBox();
-      m.userData = { x, z, y: UP - m.geometry.boundingBox.min.y + 0.01, yaw: kind === 'pew' ? (n % 2 ? 0.12 : -0.2) : x < K.home.x ? Math.PI / 2 : -Math.PI / 2, back: -9 };
+      m.userData = { x, z, y: UP - m.geometry.boundingBox.min.y + 0.01, yaw: x < K.home.x ? Math.PI / 2 : -Math.PI / 2, back: -9 };
       m.frustumCulled = false;
       m.visible = false;
       root.add(m);
@@ -120,7 +114,7 @@ export class Levitate {
     this.bits = many(new THREE.BoxGeometry(1, 1, 1), this.game.lambert({ color: 0xffffff }), SHARDS);
     this.shards = Array.from({ length: SHARDS }, () => ({ t: 9, p: V(0, -99, 0), v: V(0, 0, 0), s: 0.1, spin: 0 }));
     this.shard = 0;
-    // where it's going: a ring that fills up while it's locked, and for a pew or one that's going home, the way it'll come
+    // where it's going: a ring that fills up while it's locked, and for one that's going home, the way it'll come
     const flat = (geo, opacity) => {
       const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide, fog: false }));
       m.visible = false;
@@ -133,24 +127,19 @@ export class Levitate {
     }));
     this.up = new Map(); // what's in the air, by id: where it's got to on this screen
     this.hand = V(0, 0, 0);
-    this.warn = document.createElement('div');
-    this.warn.className = 'magnet-warn';
-    this.warn.append(document.createElement('i'));
-    document.body.append(this.warn);
   }
 
   event(e) {
     if (e.k !== 'flung') return;
     this.heaps[e.n].userData.back = this.game.time + (e.soft ? 1.5 : 5);
     if (e.soft) return;
-    const pick = { pew: ['#7a4a2c', '#5a3320', '#8a5634'], candles: ['#d8b04a', '#f4efe6'], pipes: ['#c4b47c', '#6a4a34'], fridge: ['#f6f8f4', '#d8486a'], washer: ['#eceeea', '#e8c04a'] }[HEAPS[e.n][0]] ?? ['#c9d0d4', '#8f9a9e'];
-    const wide = SPAN[HEAPS[e.n][0]] ?? 0.6;
+    const pick = { candles: ['#d8b04a', '#f4efe6'], pipes: ['#c4b47c', '#6a4a34'], fridge: ['#f6f8f4', '#d8486a'], washer: ['#eceeea', '#e8c04a'] }[HEAPS[e.n][0]] ?? ['#c9d0d4', '#8f9a9e'];
     for (let k = 0; k < (e.stuck ? 8 : 22); k++) {
       const i = this.shard++ % SHARDS;
       const o = this.shards[i];
       const a = Math.random() * 6.28;
       Object.assign(o, { t: 0, s: 0.08 + 0.2 * Math.random(), spin: 4 + 9 * Math.random() });
-      o.p.set(e.x + (Math.random() * 2 - 1) * wide, Math.max(UP + 0.3, e.y), e.z);
+      o.p.set(e.x + (Math.random() * 2 - 1) * 0.6, Math.max(UP + 0.3, e.y), e.z);
       o.v.set(Math.cos(a) * (2 + 4 * Math.random()), 2.5 + 4 * Math.random(), Math.sin(a) * (2 + 4 * Math.random()));
       this.bits.setColorAt(i, _k.set(pick[k % pick.length]));
     }
@@ -178,14 +167,11 @@ export class Levitate {
     list.forEach((o, k) => {
       const now = this.where(o, br.b, dt);
       const mesh = this.heaps[o.n];
-      const pew = o.kind === 'pew';
       mesh.visible = true;
       mesh.position.copy(now.at);
       const shut = o.ph === 'lock' ? clamp(now.t / o.shut) : o.ph === 'up' || o.ph === 'track' ? 0 : 1; // (the lines, pulled tight)
       if (o.ph === 'lock') mesh.position.add(_a.set(Math.sin(time * 71 + k), Math.sin(time * 83), Math.sin(time * 64)).multiplyScalar(0.05 + 0.07 * shut));
-      // (head over heels; but not a pew, which comes at you sideways, or anybody'd think they could get round it)
       if (o.ph === 'stuck') void 0;
-      else if (pew) mesh.rotation.set(o.ph === 'fly' ? now.t * 1.5 : 0.25 * Math.sin(time * 1.7), (mesh.rotation.y % 3) * Math.exp(-4 * dt), 0.08 * Math.sin(time * 2.1) * (1 - shut));
       else if (o.ph === 'fly' || o.ph === 'back') mesh.rotation.x += 11 * dt, (mesh.rotation.z += 4 * dt);
       else if (o.ph !== 'lock') mesh.rotation.x += 0.7 * dt * clamp(now.t + (o.ph === 'track' ? 1 : 0)), (mesh.rotation.y += 1.1 * dt), (mesh.rotation.z += 0.5 * dt);
       this.field(o, now, mesh.position, shut, time, k);
@@ -198,7 +184,8 @@ export class Levitate {
       m.visible = this.n > 0;
       m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true;
     }
-    this.yours(you, time);
+    // (it's you: over there, and then now)
+    if (you) this.church.alarm.add(you[0].ph === 'track' ? 2 : 0.5, you[1].at.toArray(), { now: you[0].ph !== 'track', word: 'Move!', mine: true });
   }
 
   // Where one is on this screen: with the host's clock, and smoothly in between
@@ -227,7 +214,7 @@ export class Levitate {
     axis.divideScalar(far);
     const side = _e.crossVectors(axis, UPWARD).normalize();
     const over = _f.crossVectors(side, axis);
-    const size = (SPAN[o.kind] ?? 1.5) * (1.3 - 0.25 * shut) * on * (thrown ? 0.75 : 1);
+    const size = SPAN * (1.3 - 0.25 * shut) * on * (thrown ? 0.75 : 1);
     const flash = o.ph === 'lock' ? (time % 0.14 < 0.07 ? 1 : 0.55) : 0;
     const paint = (run) => _k.copy(VIOLET).lerp(PALE, run).lerp(WHITE, flash);
     const fat = (0.9 + 0.5 * shut) * on;
@@ -278,49 +265,24 @@ export class Levitate {
   mark(m, o, now, b, time) {
     const y = UP + 0.06;
     const follow = o.ph === 'up' || o.ph === 'track';
-    const pew = o.mode === 'pew';
     const home = o.ph === 'stuck' || o.ph === 'back';
     const color = follow ? 0xb050ff : o.ph === 'lock' && time % 0.14 < 0.07 ? 0xffffff : 0xff3a5a;
     for (const q of [m.rim, m.fill, m.way]) q.material.color.set(color);
-    m.rim.visible = !pew && !home && o.ph !== 'up';
+    m.rim.visible = !home && o.ph !== 'up';
     m.fill.visible = m.rim.visible && !follow;
     m.rim.position.set(now.aim.x, y, now.aim.z);
     m.fill.position.copy(m.rim.position);
     m.rim.scale.setScalar(F.r * (follow ? 1.15 + 0.08 * Math.sin(time * 8) : 1));
     m.fill.scale.setScalar(F.r * (o.ph === 'lock' ? clamp(now.t / o.shut) : 1));
-    m.way.visible = home || (pew && o.ph !== 'up');
+    m.way.visible = home;
     if (!m.way.visible) return;
-    m.way.material.opacity = follow ? 0.13 : 0.34;
-    if (pew) {
-      const z0 = o.ph === 'fly' ? now.at.z : o.z;
-      m.way.position.set(now.aim.x, y, z0);
-      m.way.rotation.y = 0;
-      m.way.scale.set(F.pew.half * 2, 1, Math.max(0.01, o.bz - z0));
-    } else {
-      const h = handAt({ x: b[0], z: b[1], yaw: b[2] });
-      const gone = o.ph === 'back' ? clamp(now.t / homeTime(o, h)) : 0;
-      const [dx, dz] = [h[0] - o.bx, h[2] - o.bz];
-      m.way.position.set(o.bx + dx * gone, y, o.bz + dz * gone);
-      m.way.rotation.y = Math.atan2(dx, dz);
-      m.way.scale.set(F.body * 2, 1, Math.max(0.01, Math.hypot(dx, dz) * (1 - gone)));
-    }
-  }
-
-  // It's you: purple round the edge of the screen, and an arrow to it if it's behind you; white, and move
-  yours(you, time) {
-    const { style, firstChild: arrow } = this.warn;
-    const on = Boolean(you) && !this.game.filmed;
-    style.opacity = on ? (you[0].ph === 'track' ? 0.55 + 0.2 * Math.sin(time * 9) : 1) : 0;
-    if (!on) return;
-    // (paused, or gone back to the menu: nobody'd be here to take it off)
-    clearTimeout(this.fade);
-    this.fade = setTimeout(() => (style.opacity = 0), 400);
-    this.warn.classList.toggle('locked', you[0].ph !== 'track');
-    const { camera } = this.game;
-    _a.copy(you[1].at).sub(camera.position).applyQuaternion(_q.copy(camera.quaternion).invert());
-    const seen = _a.z < 0 && Math.abs(_a.x) < -_a.z * 1.3;
-    arrow.style.display = seen ? 'none' : '';
-    arrow.style.transform = `rotate(${Math.atan2(_a.x, -_a.z)}rad)`;
+    m.way.material.opacity = 0.34;
+    const h = handAt({ x: b[0], z: b[1], yaw: b[2] });
+    const gone = o.ph === 'back' ? clamp(now.t / homeTime(o, h)) : 0;
+    const [dx, dz] = [h[0] - o.bx, h[2] - o.bz];
+    m.way.position.set(o.bx + dx * gone, y, o.bz + dz * gone);
+    m.way.rotation.y = Math.atan2(dx, dz);
+    m.way.scale.set(F.body * 2, 1, Math.max(0.01, Math.hypot(dx, dz) * (1 - gone)));
   }
 
   smash(dt) {

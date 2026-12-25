@@ -827,6 +827,78 @@
   1.12,
   ""
  ],
+ "dance1": [
+  "Why are they all getting up?!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "dance2": [
+  "It’s the first dance! They’ve hardly moved all day.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "plan1": [
+  "Is that the pews? That seating plan took me weeks!",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "plan2": [
+  "Never mind the seating plan! Look up!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "pulse1": [
+  "What’s that coming out of her fist?! Jump over it!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "sweep1": [
+  "There’s people still SAT on those! Jump!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "sweep2": [
+  "Oh, don’t mind them. They’ve got nowhere else to be.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "pipes1": [
+  "She’s pulling the organ off the wall! Jump the pipes!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "pipes2": [
+  "I did wonder why it had gone quiet.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+ ],
+ "wall1": [
+  "Nobody can jump THAT! There’s a gap in it, so get to the gap!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "wall2": [
+  "Has it gone?",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "wall3": [
+  "No. Field lines always come back.",
+  "am_michael",
+  1.0,
+  ""
+ ],
  "fling1": [
   "Is that a FRIDGE?!",
   "af_heart",
