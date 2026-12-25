@@ -9,7 +9,7 @@ import { lobTo } from '../js/chem.js';
 import { solidAt } from '../js/geo.js';
 import { nextStep } from '../js/nav.js';
 import { BAD } from '../js/goochat.js';
-import { BOX, hardOf, GUESTS, round, holdBy, menu, rayAt } from '../js/bride.js';
+import { BOX, hardOf, GUESTS, round, holdBy, menu, burstAt } from '../js/bride.js';
 import { END, END_SAYS, LAUNCH, SAYS, SHOW } from '../js/bridecut.js';
 import { DRESSED } from '../js/horde.js';
 import { OTHERS } from '../js/stomach.js';
@@ -232,10 +232,12 @@ if (!only || only === 'rules') {
     ps.forEach((q) => (q.c.useHeld = false));
     assert(w.dir.c.act === 'ray' && w.dir.c.why === why, why);
     assert.equal(worldEntities(w)['d:0'].br.tw, why === 'twice' ? 'p0' : undefined, 'and everybody’s told who it was, so they can watch');
-    // (one to its left as it starts, two in front, and one round the back of her)
+    // (one to one side of her, two down the church, and one round the back of her)
     [[5, -262], [12, -240], [22, -250], [GLASS, -280]].forEach(([x, z], k) => put(ps[k], x, z));
-    ticks(w, BRIDE.ray.aim + BRIDE.ray.over * 0.35);
-    assert(rayAt(w.dir.c.t) < 0 && ps[0].c.down && !ps[2].c.down && !ps[3].c.down, 'it comes round');
+    ticks(w, BRIDE.ray.aim - 0.2);
+    assert(burstAt(w.dir.c.t) === null && ps.every((p) => !p.c.down), 'cold: it’s only charging up');
+    ticks(w, 0.2 + BRIDE.ray.over * 0.5);
+    assert(burstAt(w.dir.c.t) > 12 && ps[0].c.down && ps[3].c.down && !ps[1].c.down, 'and then out it goes, whoever’s nearest first');
     assert(ticks(w, BRIDE.ray.aim + BRIDE.ray.over + 0.2, () => ps.every((p) => p.c.down)), 'every one of you');
     assert(ticks(w, 12, () => w.dir.c.act === 'hurt' && ps.every((p) => !p.c.down)), 'again');
     assert(w.dir.c.poured === 1 && w.dir.c.need === 4 && ps.every((p) => !p.eaten), 'and all of you can go in again');

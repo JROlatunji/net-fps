@@ -3430,9 +3430,10 @@ export class Game {
         }
         case 'wedding': {
           const near = this.camera.position.distanceTo(_v.set(e.x, e.y, e.z));
-          const jolt = { roar: 0.7, smash: 0.55, gulp: 0.25, cords: 0.8, wall: 1, quench: 0.35, ringoff: 0.4, cough: 0.4, steps: 0.3, light: 0.5, liftoff: 0.8, ray: 1 }[e.what];
+          const jolt = { roar: 0.7, smash: 0.55, gulp: 0.25, cords: 0.8, wall: 1, quench: 0.35, ringoff: 0.4, cough: 0.4, steps: 0.3, light: 0.5, liftoff: 0.8, ray: 0.2, burst: 1 }[e.what];
           if (jolt) this.shake = Math.max(this.shake, jolt * Math.max(0.25, 1 - near / 60));
           if (e.what === 'cords') this.screenFlash(0.5, 1, 0.8, 0.4, 0.4);
+          if (e.what === 'burst') this.screenFlash(0.6, 1, 0.75, 0.35, 0.5);
           if (e.what === 'blow') this.shake = Math.max(this.shake, 0.7);
           break;
         }

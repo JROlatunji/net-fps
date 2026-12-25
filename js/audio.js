@@ -62,7 +62,9 @@ const WEDDING = {
   cords: (s) => [0, 0.09, 0.17, 0.26].forEach((t) => s.sfx('clang', 1.4, t, 0.6)) || s.sfx('thunder', 1.2, 0.3),
   pull: (s) => (s.sfx('sdRumble', 0.9, 0, 1.6), s.sfx('ready', 0.7, 0.1, 0.4)),
   blow: (s) => (s.sfx('sdRear', 1.6, 0, 0.55), s.sfx('thunder', 1.2, 0.1, 0.6)),
-  ray: (s) => (s.sfx('sdRear', 1.4, 0, 0.6), s.sfx('thunder', 1.6, 1.2, 0.7), s.sfx('bomberBurst', 1.5, 1.25, 0.5), s.sfx('thunder', 1.4, 2.2, 0.6)),
+  // (it quenches. Cold: it hisses, and cracks; and then the heat: burst)
+  ray: (s) => (s.sfx('flood', 1.2, 0, 1.5), s.sfx('acid', 1.2, 0.1, 0.5), s.sfx('sdRumble', 1, 0.5, 1.7), s.sfx('ready', 0.8, 1.5, 0.35)),
+  burst: (s) => (s.sfx('bomberBurst', 1.6, 0, 0.5), s.sfx('thunder', 1.6, 0, 0.7), s.sfx('grenade', 1.2, 0.1, 0.7), s.sfx('thunder', 1.3, 0.7, 0.6)),
   quench: (s) => (s.sfx('flood', 1.4, 0, 1.4), s.sfx('acid', 1.3, 0.1, 0.5), s.sfx('ready', 0.8, 0, 0.25)),
   ringoff: (s) => (s.sfx('clang', 1.5, 0, 0.4), s.sfx('clang', 1, 0.55, 0.5), s.sfx('clang', 0.6, 0.9, 0.6)),
   cough: (s) => (s.sfx('sdRear', 1.4, 0, 0.8), s.sfx('squirt', 1.4, 0.05, 0.6)),

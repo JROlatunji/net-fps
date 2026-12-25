@@ -1,9 +1,8 @@
 // What the magnet on the bride's finger does (three.js), for church.js. The vortex: everything in the church that isn't held down, round and
-// round and up to her hand. And the ray: plasma, bent the way a magnet bends it, out of the ring in loops and back again. Rules: bride.js
+// round and up to her hand. (What it does when it goes is quench.js.) Rules: bride.js
 
 import * as THREE from 'three';
 import { BRIDE as K, GLASS, UP, WARD } from './level2.js';
-import { rayAt } from './bride.js';
 import { Bits } from './office.js';
 
 const clamp = (v) => Math.max(0, Math.min(1, v));
@@ -15,21 +14,16 @@ const UPWARD = V(0, 1, 0);
 const _a = V(0, 0, 0);
 const _b = V(0, 0, 0);
 const _c = V(0, 0, 0);
-const _d = V(0, 0, 0);
 const _s = V(1, 1, 1);
 const _q = new THREE.Quaternion();
 const _e = new THREE.Euler();
 const _m = new THREE.Matrix4();
 const _k = new THREE.Color();
-const WHITE = new THREE.Color(1, 1, 1);
-const BLUE = new THREE.Color(0.2, 0.22, 1);
 const [X0, X1] = [WARD.x[0][0], WARD.x[1][1]];
 
 const FILINGS = 380;
 const ROPES = 7; // field lines, wound round it all
 const ROPE = 18; // pieces of each
-const LOOPS = [[9, -0.6], [9, 0.6], [15, -1.1], [15, 0], [15, 1.1], [22, -0.7], [22, 0.7], [22, 1.5], [30, -1], [30, 0], [30, 1], [38, -0.45], [38, 0.45], [47, -0.8], [47, 0], [47, 0.8]]; // the ray: [how far out, how it's tipped]
-const LOOP = 26;
 
 // What there is flying about in a church with a wedding in it, and most of it metal
 function junk() {
@@ -81,9 +75,6 @@ export class Vortex {
     this.core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.5, 1), glow(0xf0c8ff, 0.7));
     church.root.add(this.core);
     this.core.visible = false;
-    this.plasma = many(new THREE.CylinderGeometry(0.1, 0.1, 1, 5, 1, true), glow(0xffffff), LOOPS.length * LOOP);
-    this.haze = many(new THREE.CylinderGeometry(0.34, 0.34, 1, 6, 1, true), glow(0xffffff, 0.5), LOOPS.length * LOOP);
-    for (const m of [this.plasma, this.haze]) for (let i = 0; i < LOOPS.length * LOOP; i++) m.setColorAt(i, _k.set(0xffffff));
     this.hand = V(...K.vortex.hand);
   }
   // Somewhere to come from: off the floor, off the pews, out of the bunting. every: s it takes
@@ -103,7 +94,6 @@ export class Vortex {
     const hand = this.church.bone?.('RingSocket');
     if (hand && act) hand.getWorldPosition(this.hand);
     this.suck(br, act, T, time);
-    this.fire(br, act, T, time);
   }
 
   suck(br, act, T, time) {
@@ -164,52 +154,5 @@ export class Vortex {
     _q.setFromUnitVectors(UPWARD, _c.divideScalar(long || 1));
     m.setMatrixAt(n, _m.compose(_a.lerp(_b, 0.5), _q, _s.set(thick, long * 1.05, thick)));
     return n + 1;
-  }
-
-  // The ray: the lines of a magnet's field, near enough (r = L sin² θ), with plasma running round them
-  fire(br, act, T, time) {
-    const over = K.ray.aim + K.ray.over;
-    const on = act === 'ray' && T < over + 0.4;
-    this.plasma.visible = this.haze.visible = on;
-    if (!on) return;
-    this.core.visible = true;
-    this.core.position.copy(this.hand);
-    this.core.scale.setScalar(1.6 + 0.5 * Math.sin(time * 30));
-    const yaw = br.b[2] ?? 0;
-    const fired = T >= K.ray.aim;
-    const a0 = yaw + (rayAt(T) ?? K.ray.from + 0.25 * Math.sin(time * 9));
-    // (little ones first, twitching, all round her hand; and then the lot)
-    const grown = fired ? 0.3 + 0.7 * soft(clamp((T - K.ray.aim) / 0.3)) : 0.07 + 0.2 * (T / K.ray.aim) ** 2;
-    const fat = (fired ? 1 : 0.35) * (1 - clamp((T - over) / 0.4));
-    const h = this.hand;
-    const point = ([L, tip], i, t, to) => {
-      const l = L * grown * (1 + 0.05 * Math.sin(time * 11 + i * 2));
-      const r = l * Math.sin(t) ** 2;
-      const [out, across] = [r * Math.sin(t), r * Math.cos(t)];
-      const a = a0 - 0.32 * (out / 43) + 0.03 * Math.sin(time * 17 + t * 6 + i); // (it trails behind, the further out it is)
-      const [s, c] = [Math.sin(a), Math.cos(a)];
-      const wide = across * Math.cos(tip);
-      const y = h.y + (UP + 1.8 - h.y) * Math.min(1, out / 9) + across * Math.sin(tip) * 0.42 + 0.25 * Math.sin(time * 23 + t * 9 + i * 3);
-      return to.set(h.x + s * out + c * wide, Math.max(UP + 0.15, y), h.z + c * out - s * wide);
-    };
-    const eye = this.game.camera.position;
-    let n = 0;
-    LOOPS.forEach((o, i) => {
-      for (let j = 0; j < LOOP; j++) {
-        const [t0, t1] = [(j / LOOP) * Math.PI, ((j + 1) / LOOP) * Math.PI];
-        point(o, i, t0, _a);
-        point(o, i, t1, _b);
-        const near = Math.min(1, 0.15 + _a.distanceTo(eye) / 9); // (not a fat white bar across your own screen)
-        const run = Math.sin((j / LOOP) * 14 - time * 34 + i); // (bright bits, running along it)
-        // (from one end of the magnet to the other: pink to blue)
-        this.haze.setColorAt(n, _k.setRGB(1, 0.12, 0.62).lerp(BLUE, j / LOOP).multiplyScalar(0.8 + 0.5 * Math.max(0, run)));
-        _d.copy(_a);
-        this.link(this.haze, n, near * fat * (1.1 + 0.6 * Math.max(0, run)));
-        _a.copy(_d);
-        this.plasma.setColorAt(n, _k.setRGB(1, 0.35, 0.85).lerp(BLUE, 0.8 * (j / LOOP)).lerp(WHITE, run > 0.3 ? 0.85 : 0.3));
-        n = this.link(this.plasma, n, near * fat * (0.8 + 0.5 * Math.max(0, run)));
-      }
-    });
-    for (const m of [this.haze, this.plasma]) (m.count = n), (m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true);
   }
 }

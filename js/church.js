@@ -9,8 +9,9 @@ import { bakeClip, CastFigure, castModel } from './cast.js';
 import { worldBox } from './scenery.js';
 import { trimmings } from './weddingbar.js';
 import { HerEnd } from './herend.js';
-import { ACTS, MOVES, flight, rayAt, slamAt } from './bride.js';
+import { ACTS, MOVES, flight, slamAt } from './bride.js';
 import { Vortex } from './vortex.js';
+import { Quench } from './quench.js';
 import { Levitate } from './levitate.js';
 import { Congregation } from './congregation.js';
 import { FieldView } from './fieldview.js';
@@ -423,6 +424,7 @@ export class Church {
     this.cords(d, act, T, time);
     this.pull(d, br, act, T, time);
     this.vortex.update(br, act, T, time, dt);
+    (this.quench ??= new Quench(this)).update(act, T, time);
     this.dressed.update(act, time, dt);
     this.levitate.update(br, act, time, dt);
     this.field2.update(br, act, time, dt);
@@ -794,7 +796,12 @@ export class Church {
       const p = this.her?.root.position ?? _a.set(K.home.x, UP, K.home.z);
       // (feeding: you want to see what)
       if (act === 'vortex') put(L[4], 0xc23cff, 60 + 90 * (d.br?.k ?? 0) + 14 * Math.sin(time * 17), 26, GLASS, UP + 6, K.home.z + 5);
-      else if (act === 'ray') put(L[4], 0xd070ff, T > K.ray.aim ? 420 : 40, 40, p.x + 9 * Math.sin(rayAt(T) ?? K.ray.from), UP + 5, p.z + 9 * Math.cos(rayAt(T) ?? K.ray.from));
+      else if (act === 'ray' && this.quench) {
+        const [color, bright, side, dim] = this.quench.light(T);
+        put(L[4], color, bright, 42, p.x, UP + 7, p.z + 5);
+        put(L[0], side, dim, 26, 5, UP + 4, -254);
+        put(L[1], side, dim, 26, 22, UP + 4, -254);
+      }
       else
       put(L[4], show && T < SHOW.on ? 0xffb8a0 : 0xc89aff, show ? (T > SHOW.run && T < SHOW.grab ? 9 : 26) : 30 + 6 * Math.sin(time * 3), 16, p.x, UP + (show ? 1.2 : 3), p.z + (show && T < SHOW.hand ? -4 : 5));
     }

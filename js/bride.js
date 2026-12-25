@@ -398,12 +398,13 @@ function swallow(w, d, c, p, all) {
   for (const id of ['late1', 'late2', 'ring1', 'ring2', 'ring3']) d.told.add(id);
   change(c, 'belly');
 }
-// How far round her it's got, or null while she's lining it up. (0 is straight down the aisle; + is to its right as she looks at it)
-export const rayAt = (t) => (t < K.ray.aim ? null : K.ray.from + (K.ray.to - K.ray.from) * Math.min(1, (t - K.ray.aim) / K.ray.over));
+// The quench (quench.js): how far out from her it's got, in m, or null while it's still charging up. (Cold, and then heat: the Groom's, Dec 25)
+export const burstAt = (t) => (t < K.ray.aim ? null : K.ray.reach * Math.min(1, (t - K.ray.aim) / K.ray.over));
 function stepRay(w, c, dt, all) {
-  const a = rayAt(c.t);
-  if (a !== null) for (const p of all) {
-    if (!up(p) || (a < K.ray.to && Math.atan2(p.m.x - c.b.x, p.m.z - c.b.z) > a + 0.1)) continue;
+  const out = burstAt(c.t);
+  if (out !== null && c.t - dt < K.ray.aim) w.events.push({ k: 'wedding', what: 'burst', x: c.b.x, y: UP + 5, z: c.b.z });
+  if (out !== null) for (const p of all) {
+    if (!up(p) || Math.hypot(p.m.x - c.b.x, p.m.z - c.b.z) > out) continue;
     p.c.hp = Math.min(p.c.hp, 1);
     p.c.shield = p.c.rage = 0;
     p.c.inv = 0;
