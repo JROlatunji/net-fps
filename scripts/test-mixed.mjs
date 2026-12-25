@@ -11,7 +11,7 @@ import { over } from '../js/crew.js';
 import { HOLDING, RAT, spawnHotdog } from '../js/horde.js';
 import { nextStep } from '../js/nav.js';
 import { ON } from '../js/ratrun.js';
-import { legOf, shutNow } from '../js/tables.js';
+import { legOf, shutNow } from '../js/walls.js';
 import { Clumsy } from './clumsy.mjs';
 
 const T = 1 / 30;

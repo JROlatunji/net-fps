@@ -70,7 +70,7 @@ const { chromium } = require('playwright');
   const sees = () => guest.evaluate(() => {
     const e = __game.net.entities();
     const on = [...__game.dogs.values()].filter((d) => d.on);
-    return { under: Boolean(e['c:' + __game.net.myId]?.un), mine: on.filter((d) => d.on === 'you').length, theirs: on.filter((d) => d.on === 'them').length, tables: e['d:0'].cm?.tb, x: __game.pos.x, z: __game.pos.z, says: document.getElementById('hud-objective')?.textContent ?? document.querySelector('[class*=objective]')?.textContent.replace(/\s+/g, ' ').trim() };
+    return { under: Boolean(e['c:' + __game.net.myId]?.un), mine: on.filter((d) => d.on === 'you').length, theirs: on.filter((d) => d.on === 'them').length, waits: e['d:0'].cm?.wl?.filter((k) => k === 0).length, x: __game.pos.x, z: __game.pos.z, says: document.getElementById('hud-objective')?.textContent ?? document.querySelector('[class*=objective]')?.textContent.replace(/\s+/g, ' ').trim() };
   });
   const walk = async (ms, jump) => {
     await guest.keyboard.down('KeyW');
@@ -84,7 +84,7 @@ const { chromium } = require('playwright');
   await tv.evaluate(() => (pile(G, 0), Object.assign(W.dir.c, { poured: 2, act: 'ready', t: 5, at: [13.5, 5, -189.5], by: null }), put(G, 13.5, -199.6), B.forEach((p, k) => put(p, 22 + k, -190))));
   await guest.waitForTimeout(800);
   await guest.evaluate(() => (__game.yaw = 0));
-  assert(((await sees()).tables & 15) > 0, 'the guest has the tables out');
+  assert((await sees()).waits > 0, 'the guest has the robots waiting');
   await walk(1800, true);
   assert((await sees()).z < -203.5, 'over it, with your hands free');
   await tv.evaluate(() => (put(G, 13.5, -199.6), hold(G)));

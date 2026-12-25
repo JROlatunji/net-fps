@@ -4,7 +4,7 @@
 
 import * as THREE from 'three';
 import { BRIDE as K, UP } from './level2.js';
-import { AIR, RISE, guestOf, landsAt, liftsAt, poseOf, seatOf, unpackPews } from './pews.js';
+import { AIR, RISE, guestOf, landsAt, liftsAt, paceOf, poseOf, seatOf, unpackPews } from './pews.js';
 import { PEW, PEWS, halfOf, planOf } from './pewplan.js';
 import { PIPES, SWEEP, legsIn, pipesAt, soft, sweepAt, swept } from './sweeps.js';
 import { INTERN, PEER, PSYCHO, RAT, ROBOT } from './horde.js';
@@ -104,7 +104,7 @@ export class Congregation {
     const last = this.P;
     const run = (now, then, held = false) => (then && !held && Math.abs(then.t + dt - now.t) < 0.3 ? then.t + dt : now.t);
     if (last && last.lay !== P.lay) this.was = last;
-    P.t = run(P, last?.lay === P.lay ? last : null);
+    P.t = run(P, last?.lay === P.lay ? { t: last.t + dt * (paceOf(P.lay) - 1) } : null);
     if (P.sweep) P.sweep.t = run(P.sweep, last?.sweep?.side === P.sweep.side ? last.sweep : null, P.sweep.hold), last?.sweep && (P.sweep.z = last.sweep.z + (P.sweep.z - last.sweep.z) * Math.min(1, dt * 15));
     if (P.pipes) P.pipes.t = run(P.pipes, last?.pipes, P.pipes.hold);
     for (const q of P.rise) q.t = run(q, last?.rise.find((r) => r.k === q.k && r.j === q.j));

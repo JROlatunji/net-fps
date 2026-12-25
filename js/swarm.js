@@ -14,6 +14,7 @@
 import { CHEM, UP } from './level2.js';
 import { solidAt } from './geo.js';
 import { pathDist } from './nav.js';
+import { alone } from './walls.js';
 import { RAT, spawnHotdog } from './horde.js';
 
 // By how many you've poured (none in the practice). All Claude's numbers, NOT approved. pack: rats in one, for n of you; gap: s from the last of one
@@ -85,7 +86,9 @@ export function stepSwarm(w, c, dt) {
   const ease = Math.max(0.5, 1 - (n < 7 ? 0.17 : 0.1) * (c.lost ?? 0)); // (quicker for a few of you)
   const whole = Math.round(ease * now.pack(n) * (mixing ? Math.max(n < 4 ? 0 : now.still, c.t > CHEM.dawdle ? 0.4 : 0) : waiting));
   const most = Math.min(c.act === 'ready' ? Math.round(ease * SWARM.waits(n, c.t)) : CHEM.horde, Math.round(ease * now.most(n) * (c.act === 'ready' ? 1 : waiting)));
-  const size = Math.min(whole, most - h.alive);
+  // (whoever's got it is shut in by themselves? Fewer: there's nobody to help. walls.js)
+  const by = w.players.get(c.act === 'held' ? c.by : null);
+  const size = Math.round(Math.min(whole, most - h.alive) * (by && alone(w, by) ? 0.5 : 1));
   if (size <= 0 || size < whole / 3 || (mixing && h.alive > whole)) return; // (never a couple by themselves)
   const up = [...w.players.values()].filter((p) => !p.c.down);
   const got = c.act === 'held' ? w.players.get(c.by) : c.act === 'fly' ? w.players.get(c.to) : null;

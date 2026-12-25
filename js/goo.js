@@ -65,6 +65,38 @@ function draw(g, how, beat) {
   }
 }
 
+// One that's gone wrong (the Groom, Dec 25: a deviant colour, a deviant face). Whoever's in there, there's more than one of them, and they've not settled whose face it is
+export const WRONG = 0xe0145c;
+const SCAB = new THREE.Color(0x7a12c8);
+const BILE = new THREE.Color(0xe89a10);
+function drawWrong(g, how, beat) {
+  g.clearRect(0, 0, 32, 24);
+  const [K, W, Y, R] = ['#26061c', '#f4e6c8', '#ffd23a', '#7a0f22'];
+  const box = (x, y, w, h, c = K) => ((g.fillStyle = c), g.fillRect(x, y, w, h));
+  const loud = how === 'screaming' || how === 'angry';
+  const jig = loud ? beat % 2 : 0;
+  // three eyes, no two of them the same, and none of them looking where the others are
+  const eye = (x, y, w, h, px, py, iris = K) => (box(x, y, w, h), box(x + 1, y + 1, w - 2, h - 2, W), box(x + px, y + py, 2, 2, iris));
+  if (how === 'asleep') box(2, 9, 9, 1), box(4, 10, 1, 2), box(8, 10, 1, 2);
+  else eye(2, 4 + jig, 10, 9, 2 + ((beat * 3) % 6), 3 + (beat % 3));
+  if (beat % 5 === 0) box(20, 7, 6, 1);
+  else eye(20, 5 - jig, 6, 5, beat % 2 ? 1 : 3, 2, R);
+  if (beat % 7 > 1) eye(14, 0, 5, 5, 2, 1 + (beat % 2), R);
+  else box(14, 3, 5, 1);
+  // (stitches, where one of them stops and the next one starts)
+  for (let k = 0; k < 6; k++) box(12 + (k % 2), 5 + k * 3, 2, 1, Y);
+  // a mouth that goes up one side of its face, with too many teeth; and a little one of its own, talking at the same time
+  const o = how === 'asleep' ? 1 : loud ? 6 : 2 + (beat % 3);
+  for (let k = 0; k < 9; k++) {
+    const y = 19 - Math.floor(k * 0.8);
+    box(3 + k * 2, y - (o >> 1), 2, o + 2);
+    if (o > 1) box(3 + k * 2, y - (o >> 1) + (k % 2 ? 0 : o), 1, 2, W);
+    if (o > 3 && k > 1 && k < 7) box(4 + k * 2, y, 1, 2, R);
+  }
+  const p = beat % 2;
+  box(24, 15, 6, 3 + p), box(25, 16, 4, 1 + p, R), box(25, 15, 1, 1, W), box(28, 15, 1, 1, W);
+}
+
 export class Goo {
   constructor(size = 1) {
     const g = (this.root = new THREE.Group());
@@ -137,23 +169,28 @@ export class Goo {
 
   // how: its mood; left: s till it blows (Infinity: it won't). True when its mood's just changed
   // talks: it's saying something (goochat.js)
-  update(how, left, time, talks = false) {
+  // wrong: it's one of those
+  update(how, left, time, talks = false, wrong = false) {
     const k = left > 8 ? 0 : 1 - left / 8;
-    const beat = Math.floor(time * (how === 'screaming' ? 14 : how === 'worried' ? 5 : 3));
-    const changed = how !== this.how;
+    const beat = Math.floor(time * (how === 'screaming' ? 14 : wrong ? 6 : how === 'worried' ? 5 : 3));
+    const changed = how !== this.how || wrong !== this.wrong;
+    this.wrong = wrong;
     if (changed || beat !== this.beat) {
-      draw(this.g, how, beat);
+      (wrong ? drawWrong : draw)(this.g, how, beat);
       this.map.needsUpdate = true;
       if (changed) this.pop = time;
       this.how = how;
       this.beat = beat;
     }
     // green, then a nasty yellow, then orange; flashing white at the very end
-    const c = this.stuff.color.setHex(GREEN);
+    const c = this.stuff.color.setHex(wrong ? WRONG : GREEN);
+    // (curdled: it can't make its mind up what colour it is, either)
+    if (wrong) c.lerp(SCAB, 0.4 + 0.4 * Math.sin(time * 1.7)).lerp(BILE, 0.3 * Math.max(0, Math.sin(time * 4.3)));
     if (k > 0.4) c.lerp(SICK, Math.min(1, (k - 0.4) / 0.25));
     if (k > 0.65) c.lerp(RAGE, Math.min(1, (k - 0.65) / 0.2));
     if (how === 'screaming' && beat % 2) c.lerp(HOT, 0.6);
-    this.dark.color.copy(c).multiplyScalar(0.6);
+    if (wrong) this.dark.color.copy(BILE).lerp(SCAB, 0.5 + 0.5 * Math.sin(time * 2.6));
+    else this.dark.color.copy(c).multiplyScalar(0.6);
     // it breathes; it swells; it shakes
     const heave = how === 'asleep' ? 0.03 * Math.sin(time * 1.6) : how === 'giggly' ? 0.035 * Math.abs(Math.sin(time * 9)) : 0.02 * Math.sin(time * 4);
     const pop = this.pop !== undefined && time - this.pop < 0.25 ? 0.12 * Math.sin(((time - this.pop) / 0.25) * Math.PI) : 0;
@@ -166,6 +203,18 @@ export class Goo {
     this.body.position.set(shake * Math.sin(time * 71), shake * Math.sin(time * 83) + 0.02 * say, 0);
     this.body.rotation.z = how === 'smug' ? 0.08 * Math.sin(time * 2) : how === 'giggly' ? 0.1 * Math.sin(time * 9) : 0;
     this.turn.rotation.y = how === 'smug' ? 0.12 * Math.sin(time * 0.9) : how === 'worried' ? 0.3 * Math.sin(time * 3.5) : 0;
+    if (wrong) {
+      // one of them wants to go one way, and one the other: it lurches, and stops, and something pushes at the glass from inside
+      const u = time * 1.3;
+      const lurch = Math.sin(u * 2.1) * Math.sin(u * 5.7) + (Math.sin(u * 0.9) > 0.86 ? 0.8 * Math.sin(time * 38) : 0);
+      const push = Math.max(0, Math.sin(time * 2.3)) ** 6;
+      this.body.scale.x *= 1.07 + 0.16 * push;
+      this.body.scale.y *= 0.93 + 0.1 * Math.max(0, Math.sin(time * 2.3 + 2)) ** 6;
+      this.body.rotation.z = 0.2 * lurch;
+      this.body.position.x += 0.03 * lurch;
+      this.turn.rotation.y = 0.35 * Math.sin(u) + 0.12 * Math.sin(time * 9) * push;
+      this.turn.rotation.z = 0.28 + 0.12 * Math.sin(u * 1.4);
+    } else (this.turn.rotation.z = 0), (this.body.rotation.x = 0);
     const boil = 0.5 + 2.6 * k + (how === 'whee' ? 1 : 0);
     this.froth.forEach((o, n) => {
       const t = (time * boil * 0.7 + n / 9) % 1;

@@ -8,8 +8,10 @@
 //   ray     nobody let go, or somebody who'd been in before did: it fires, all the way across the church, and that's everybody
 //   belly   whoever's in there is in Dr Quench's waiting room with guests in three costumes. They shout which; everybody else hits those
 //           pictures (and all the while the congregation's getting up, pews.js, and she's throwing the church at you, order.js). The right three and the punch is made. They're still in there, till it's gone off in her back (stomach.js)
-//   ready, held, fly   chem.js stepFlask, as in the bar, but to anybody. Every pair of hands charges it (the same ones can't twice);
-//           charged, it goes in her back and that's a cable gone. Dropped it? Three new ones, and somebody else has to go in
+//   ready, held, fly, floor   chem.js stepFlask, as in the bar: throw it down, and somebody who hasn't had it picks it up. As it's made she puts the pews right across the
+//           church (pewplan.js fortOf), and nobody gets over those, so there has to be somebody in every section. In her back, and that's a cable gone. Goes off?
+//           Three new costumes, and somebody else has to go in. The wrong three, and what you've made is deformed (bad): it goes off, or she has it and brings up
+//           whoever's in there, and the cable's still on. (All the Groom's, Dec 25)
 //   hurt    a breather between one cable and the next time. The way out of her's open, and it lasts till whoever's in there has used it
 //   fall    all of them, one for each of you: the magnet quenches and comes off her, up comes Dr Quench, and down she goes on him (a scene: herend.js) · loot: get the magnet · go: get to the rocket · launch: (a scene) and that's level 2
 //
@@ -17,30 +19,31 @@
 //   blow    s till it has you off your feet; air: who it has, { id: { t, x, z } }, and where it got them
 //   gut     who's inside her (an id); charge: s till the ray; why: what set it off
 //   recipe  the kinds in there, a bit each (GUESTS); lit: the buttons that are
-//   hands   how many have had hold of the punch; takes: how many it takes
+//   bad     what's been made isn't right; walls: how many barricades there are, this time
 //   b       her: { x, z, yaw, act, t, cd }; order: what she's doing with the magnet (order.js); mag: what she's got up in the air, to throw at you (fling.js);
 //           field: what's coming at you out of the ring (field.js); pews: them, and whoever's sat in them (pews.js)
 //   few     how many of you there are out here; lone, only the one
 //   got     3: you've got the magnet
-// A player: eaten, they've been eaten (for good, unless they died in there); inside, they're in there now; grip, holding on; loose, s they
+// A player: eaten, they've been eaten (for good, whatever happens to them in there); inside, they're in there now; grip, holding on; loose, s they
 // haven't been, with it blowing
 
 import { BELLY, BRIDE as K, CHEM, COSTUMES, GLASS, GULP, PAD, UP, WARD, byGlass, inBelly, inFrom } from './level2.js';
 import { solidAt } from './geo.js';
 import { INTERN, PSYCHO, RAT, damageHotdog, inCone, removeHotdog, spawnHotdog } from './horde.js';
-import { mayCatch, noFlask, presses, stepFlask } from './chem.js';
+import { boom, noFlask, presses, stepFlask } from './chem.js';
 import { looking, sides } from './ward.js';
 import { dodge, packFling } from './fling.js';
 import { packField, ringIn, stepField, wallIn } from './field.js';
 import { facing, newOrder, stepOrder, tidyOrder, wallNews } from './order.js';
-import { AIR, LAID, getUp, grip, landsAt, newPews, packPews, pewBy, reseat, stepPews, tear } from './pews.js';
-import { PEWS, planOf } from './pewplan.js';
+import { AIR, LAID, getUp, grip, landsAt, newPews, packPews, pewBy, reseat, stepPews, tear, walled } from './pews.js';
+import { BAD, chat } from './goochat.js';
+import { PEW, PEWS, fencesOf, fortOf, pewUnder, planOf, sectionOf } from './pewplan.js';
 import { legsIn } from './sweeps.js';
 import { OTHERS, behindHer, leaving, swallowing } from './stomach.js';
 import { END, END_SAYS, LAUNCH, LAUNCH_SAYS, NOISES, SAYS, SHOW } from './bridecut.js';
 
 const up = (p) => !p.c.down;
-export const FLASK = ['ready', 'held', 'fly'];
+export const FLASK = ['ready', 'held', 'fly', 'floor'];
 export const WATCHING = new Set(['show', 'fall', 'launch']); // scenes: everybody's held still, and nothing can hurt them
 // What there is to have on, in the order of the buttons (level2.js BRIDE.buttons: a bit each, and the same bits as the costumes). Three of them are in there
 // with whoever she's eaten. Anybody else in there's only there to fight (the Groom, Dec 25)
@@ -83,22 +86,22 @@ const facingHer = (b, m, r, wide) => {
 export const backAt = (b, m, wide = 0.45) => (round(b, m) < K.behind && facingHer(b, m, K.reach, wide) ? { id: 'back', x: b.x - Math.sin(b.yaw) * 0.8, y: UP + 3.1, z: b.z - Math.cos(b.yaw) * 0.8 } : null);
 export const frontAt = (b, m) => round(b, m) >= K.behind && facingHer(b, m, 14, 0.1);
 
-export const hot = (c) => c.hands >= c.takes;
-const ROOM = {
-  key: 'church', any: true, stand: K.stand, x0: WARD.x[0][0], bands: K.bands, says: (c) => (hot(c) ? 'far2' : 'weak1'), fuse: (c) => K.fuse[hardOf(c)] * (c.lone ? K.lone.fuse : 1),
-  goal: (c) => [c.b.x, UP, c.b.z + 5], finish: (c, m, bot) => (hot(c) ? backAt(c.b, m, bot ? 9 : undefined) : null), far: (m, c) => (hot(c) ? frontAt(c.b, m) : facingHer(c.b, m, 14, 0.1)),
-  // the ring swings it round her, if she's in the way of it: how far, and which way
-  bend: (c, a, z) => {
-    const [dx, dz] = [z.x - a.x, z.z - a.z];
-    const l = Math.hypot(dx, dz) || 1;
-    const along = ((c.b.x - a.x) * dx + (c.b.z - a.z) * dz) / l;
-    if (z.id === 'back' || along < 0.5 || along > l - 0.5) return null;
-    const off = ((c.b.x - a.x) * dz - (c.b.z - a.z) * dx) / l; // (+: she's to the right of it)
-    const far = 3.1 - Math.abs(off);
-    if (far <= 0) return null;
-    const s = off > 0 ? -1 : 1;
-    return [(s * far * dz) / l, (-s * far * dx) / l];
+// Which section somebody's in, 0 at the doors; and is it the one she's in?
+export const sectionAt = (c, m) => (walled(c.pews) ? sectionOf(c.pews.lay, m.z) : 0);
+export const through = (c, m) => sectionAt(c, m) === (walled(c.pews) ? fencesOf(c.pews.lay).length : 0);
+const HIGH = 3.4; // m up it goes on the way
+// Where it can be thrown down: anywhere it gets to without going through a pew, or anybody sat on one (the Groom, Dec 25). What stops you getting over the barricades doesn't stop it
+export const BOX = {
+  x0: WARD.x[0][0], x1: WARD.x[1][1], z0: K.z0 + 8, z1: K.z1,
+  clear: (m, x, z) => {
+    for (let k = 0; k <= 1; k += 0.04) if (1.5 * (1 - k) + HIGH * Math.sin(Math.PI * k) < OVER && pewUnder(m.x + (x - m.x) * k, m.z + (z - m.z) * k, k < 0.12 ? 0.05 : 0.4) >= 0) return false;
+    return true;
   },
+};
+const OVER = PEW.h + 0.95; // m up that's clear of them, and the jar hangs down a bit
+const ROOM = {
+  key: 'church', any: true, stand: K.stand, x0: WARD.x[0][0], bands: K.bands, box: BOX, high: HIGH, fuse: (c) => K.fuse[hardOf(c)] * (c.lone ? K.lone.fuse : 1),
+  goal: (c) => [c.b.x, UP, c.b.z + 5], finish: (c, m, bot) => (through(c, m) ? backAt(c.b, m, bot ? 9 : undefined) : null), far: (m, c) => through(c, m) && frontAt(c.b, m),
 };
 
 export function enterBride(w, d) {
@@ -108,15 +111,13 @@ export function enterBride(w, d) {
   for (const p of all) (p.mut = p.skip = p.inside = p.grip = p.air = false), (p.c.vial = 0);
   d.told.add('mut1'); // (that was the bar)
   const first = !d.told.has('wedding');
-  // (all died? Whatever's off her stays off, and so do the marks, but for whoever was still at it)
-  if (d.cut === undefined || K.rules.marks !== 'round') for (const p of all) p.eaten = p.been = false;
-  const again = w.players.get(d.turn);
-  if (again) again.eaten = false;
+  // (all died? Whatever's off her stays off, and everybody can go in again)
+  for (const p of all) p.eaten = p.been = false;
   d.turn = null;
   const poured = d.cut ?? 0;
   d.c = {
     room: ROOM, act: first ? 'show' : 'hurt', t: 0, mix: 0, on: [], fuse: 0, by: null, to: null, k: 0, long: 1, at: null, got: 0, poured, need: K.cables, was: {}, holdT: {},
-    aid: {}, next: 3, recipe: 0, lit: 0, hitAt: {}, swung: {}, sure: 0, gut: null, charge: 0, blow: 0, air: {}, why: null, hands: 0, takes: K.charged,
+    aid: {}, next: 3, recipe: 0, lit: 0, hitAt: {}, swung: {}, sure: 0, gut: null, charge: 0, blow: 0, air: {}, why: null,
     b: { x: K.home.x, z: K.home.z, yaw: 0, act: 'idle', t: 0, cd: 3 },
   };
   // (seen the wedding? Then it's been a different room for a while)
@@ -140,11 +141,21 @@ function openWide(w, d, c, all) {
   d.turn = null;
   const first = !d.told.has('ring3');
   const V = K.vortex;
-  c.round = goes(d, all);
   if (!c.pews.lay) reseat(w, c, 0); // (they've been through the wedding, and it's a mess. Up they go)
-  Object.assign(c, { weak: null, by: null, to: null, mark: null, at: null, holdT: {}, gut: null, why: null, lit: 0, hands: 0, said: false, air: {}, made: false, exit: 0, leave: undefined, lump: null, blow: first ? V.first[0] : V.blow[hardOf(c)], charge: first ? V.first[1] : V.charge[hardOf(c)] });
+  Object.assign(c, { weak: null, by: null, to: null, mark: null, at: null, holdT: {}, gut: null, why: null, lit: 0, land: null, bad: false, said: false, air: {}, made: false, exit: 0, leave: undefined, lump: null, blow: first ? V.first[0] : V.blow[hardOf(c)], charge: first ? V.first[1] : V.charge[hardOf(c)] });
   for (const p of all) p.loose = 0;
+  if (!fresh(all).length) return nobodyLeft(w, d, c); // (she's to eat somebody, and she's had you all)
   change(c, 'vortex');
+}
+// Everybody's been in, and she's still hungry: that's the lot of you, and back to the checkpoint, where anybody can go in again (the Groom, Dec 25: you only get
+// so many goes at her)
+function nobodyLeft(w, d, c) {
+  Object.assign(c, { why: 'all', twice: null });
+  d.lines.length = 0;
+  d.wasted = true; // (and she'll say so, next time: ring8)
+  change(c, 'ray');
+  w.events.push({ k: 'wedding', what: 'ray', x: c.b.x, y: UP + 5, z: c.b.z });
+  c.tell = 'ray3';
 }
 // It's stopped: whoever's still in the air comes down where they are
 function letDown(c, all) {
@@ -159,12 +170,6 @@ function letDown(c, all) {
   c.air = {};
 }
 const fresh = (all) => all.filter((p) => !p.eaten);
-// Everybody's been in, and there's still a cable? Round again, then: anybody but whoever was in there last. Says if it has
-function goes(d, all) {
-  if (fresh(all).length || K.rules.marks === 'keep') return false; // (keep: nobody left? Then nobody can)
-  for (const p of all) p.eaten = all.length > 1 && p.id === d.last;
-  return true;
-}
 // Out of her: up, if they're dead; and if they aren't, the other way
 function out(w, c, p, dead) {
   p.inside = false;
@@ -189,6 +194,8 @@ export function stepBride(w, d, dt, on) {
   c.t += dt;
   c.few = all.filter((p) => !p.inside).length;
   c.lone = c.few === 1;
+  c.left = fresh(all).length; // (goes left)
+  c.spread = !walled(c.pews) ? null : [new Set(all.filter((p) => up(p) && !p.inside && (!p.mut || p.id === c.by)).map((p) => sectionAt(c, p.m))).size, fencesOf(c.pews.lay).length + 1];
   if (c.act !== 'show' && !c.pews.lay) reseat(w, c, 0);
   c.pews.smashed = !c.pews.lay && c.t >= SHOW.run;
   tidyOrder(w, d, c);
@@ -245,7 +252,10 @@ export function stepBride(w, d, dt, on) {
     return openWide(w, d, c, all);
   }
   if (c.act === 'vortex') return stepVortex(w, d, c, dt, all, on);
-  if (c.act === 'ray') return stepRay(w, d, c, dt, all, was);
+  if (c.act === 'ray') {
+    if (c.tell) call(w, c.tell), (c.tell = null);
+    return stepRay(w, d, c, dt, all);
+  }
   if (c.act === 'belly') return stepBelly(w, d, c, dt, all, on);
   if (FLASK.includes(c.act)) return stepCarry(w, d, c, dt, all, on);
 
@@ -298,15 +308,15 @@ function over(w, d, c, all) {
 // --- The vortex ------------------------------------------------------------------------------
 function stepVortex(w, d, c, dt, all, { call, tell }) {
   const { b } = c;
-  if (goes(d, all)) c.round = true; // (the only one who could have has left the game)
   const left = fresh(all);
+  if (!left.length && !Object.keys(c.air).length) return nobodyLeft(w, d, c); // (the only one who could have has left the game)
   if (b.act !== 'feed') Object.assign(b, { act: 'feed', t: 0 });
   b.t += dt;
   turnTo(b, 0, dt);
   const blown = c.t >= c.blow;
   if (blown && c.t - dt < c.blow) w.events.push({ k: 'wedding', what: 'blow', x: b.x, y: UP + 6, z: b.z });
   if (!d.told.has('ring3')) for (const id of ['late1', 'late2', 'ring1', 'ring2', 'ring3']) tell(w, id);
-  else if (c.t > 0.5 && !c.said && c.poured + (c.rings ?? 0) > 0) (c.said = true), call(w, c.round ? 'ring6' : c.poured && left.length === all.length && K.rules.marks === 'cable' ? 'ring7' : left.length === 1 && all.length > 1 ? 'ring5' : 'ring4');
+  else if (c.t > 0.5 && !c.said && c.poured + (c.rings ?? 0) > 0) (c.said = true), call(w, d.wasted ? ((d.wasted = false), 'ring8') : left.length === 1 && all.length > 1 ? 'ring5' : 'ring4');
   // her own guests go first: whoever's on their feet, and then whoever isn't
   tear(w, c, c.t, c.blow);
   const h = w.horde;
@@ -385,8 +395,9 @@ function swallow(w, d, c, p, all) {
 }
 // How far round her it's got, or null while she's lining it up. (0 is straight down the aisle; + is to its right as she looks at it)
 export const rayAt = (t) => (t < K.ray.aim ? null : K.ray.from + (K.ray.to - K.ray.from) * Math.min(1, (t - K.ray.aim) / K.ray.over));
+export const LATE = 1.6; // s longer she takes to line it up, when there's nobody left
 function stepRay(w, d, c, dt, all) {
-  const a = rayAt(c.t);
+  const a = rayAt(c.t - (c.why === 'all' ? LATE : 0)); // (time to be told what you've done)
   if (a !== null) for (const p of all) {
     if (!up(p) || (a < K.ray.to && Math.atan2(p.m.x - c.b.x, p.m.z - c.b.z) > a + 0.1)) continue;
     p.c.hp = Math.min(p.c.hp, 1);
@@ -394,7 +405,7 @@ function stepRay(w, d, c, dt, all) {
     p.c.inv = 0;
     w.hurt(p, 9999, GLASS, K.home.z, true);
   }
-  if (c.t < K.ray.aim + K.ray.over + 4) return;
+  if (c.t < K.ray.aim + K.ray.over + 4 + (c.why === 'all' ? LATE : 0)) return;
   for (const p of all) p.inside = false;
   change(c, 'hurt'); // (somebody turned up in the middle of it)
 }
@@ -408,8 +419,7 @@ function within(w, d, c, dt, { call }) {
   if (!up(who)) {
     out(w, c, who, true);
     if (c.made) return call(w, 'died2'), true; // (they'd done their bit: it counts)
-    // and they've not had their go
-    who.eaten = false;
+    // (that was their go, all the same: the Groom, Dec 25)
     call(w, 'died1');
     d.missed = true; // (he'll tell the next one in: belly5)
     d.turn = null;
@@ -464,24 +474,21 @@ function stepBelly(w, d, c, dt, all, on) {
     w.events.push({ k: 'press', x: o.x, y: UP, z: o.z });
   }
   if (count(c.lit) < K.kinds || (c.sure += dt) < 0.8) return;
-  if (c.lit === c.recipe) {
-    Object.assign(c, { at: [K.stand.x, UP + 1.1, K.stand.z], holdT: {}, hands: 0 });
-    change(c, 'ready');
-    for (const p of all) p.mut = false;
-    w.events.push({ k: 'right', x: K.stand.x, y: UP + 1, z: K.stand.z }, { k: 'brewed', x: K.stand.x, y: UP + 1, z: K.stand.z });
-    d.lines = d.lines.filter((l) => !/^(shout|sees|belly|bad)/.test(l.id));
-    const again = c.made;
-    c.made = true;
-    const first = !again && !d.told.has('made1');
-    call(w, again ? 'made3' : d.told.has('made1') ? 'made2' : (d.told.add('made1'), 'made1'));
-    if (first) d.lines.push({ id: 'made1b', at: w.time, stage: d.stage });
-    return;
-  }
-  // not those: it goes off in the bowl
-  w.events.push({ k: 'chemboom', x: K.stand.x, y: UP + 1, z: K.stand.z, why: 'bad' }, { k: 'wrong', x: K.stand.x, y: UP, z: K.stand.z });
-  for (const p of all) if (up(p) && !p.inside && Math.hypot(p.m.x - K.stand.x, p.m.z - K.stand.z) < 11) w.hurt(p, K.bad, K.stand.x, K.stand.z, true);
-  Object.assign(c, { lit: 0, sure: 0 });
-  call(w, 'bad1');
+  // the right three, or something that was never meant to be (the Groom, Dec 25). Either way it's in the bowl, and here come the pews
+  c.bad = c.lit !== c.recipe;
+  c.made = !c.bad;
+  Object.assign(c, { at: [K.stand.x, UP + 1.1, K.stand.z], holdT: {}, chat: null });
+  change(c, 'ready');
+  for (const p of all) p.mut = false;
+  w.events.push({ k: c.bad ? 'wrong' : 'right', x: K.stand.x, y: UP + 1, z: K.stand.z }, { k: 'brewed', bad: c.bad ? 1 : 0, x: K.stand.x, y: UP + 1, z: K.stand.z });
+  d.lines = d.lines.filter((l) => !/^(shout|sees|belly|bad)/.test(l.id));
+  const next = (...ids) => ids.forEach((id) => d.lines.push({ id, at: w.time, stage: d.stage }));
+  const once = (id) => !d.told.has(id) && d.told.add(id);
+  call(w, c.bad ? 'bad1' : once('made1') ? 'made1' : 'made2');
+  c.walls = Math.min(hardOf(c) ? 2 : 1, all.filter((p) => !p.inside).length - 1);
+  if (c.walls > 0) reseat(w, c, hardOf(c), fortOf(hardOf(c), c.walls)), next(once('fort1') ? 'fort1' : 'fort2');
+  if (c.bad && once('bad2')) next('bad2');
+  if (!c.bad && once('made1b')) next('made1b');
 }
 // A bot works them out for itself if there's nobody real to; or if you've been at it a good long while, it helps, one at a time
 function botButton(c, p, all) {
@@ -494,7 +501,10 @@ function botButton(c, p, all) {
   return n === undefined ? null : K.buttons[n];
 }
 
-// --- It's made: charge it up, and get it into her back ---------------------------------------------
+
+// How long it'll sit in the bowl
+const sits = (c) => (c.bad ? K.sour : K.sits);
+// --- It's made: down the church with it, and into her back ---------------------------------------------
 function stepCarry(w, d, c, dt, all, on) {
   const { call } = on;
   const { b } = c;
@@ -505,42 +515,50 @@ function stepCarry(w, d, c, dt, all, on) {
     if (b.act === 'hit') Object.assign(b, { act: 'idle', t: 0, cd: 1.5 });
     her(w, d, c, dt, on, c.act === 'fly');
   }
-  // (four pairs of hands, or as many as there are to go round)
-  const was = hot(c);
-  c.takes = Math.min(K.charged, Math.max(1, c.hands + all.filter((p) => up(p) && !p.inside && !p.mut && p.id !== c.by && p.id !== c.to).length + (c.act === 'fly' ? 1 : 0)));
-  if (!was && hot(c) && c.act === 'held') {
-    w.events.push({ k: 'charged', x: c.at[0], y: c.at[1], z: c.at[2] });
-    if (!d.told.has('hot1')) d.told.add('hot1'), call(w, 'hot1');
-  }
+  if (c.bad) chat(w, c, on.talking(w), (id) => call(w, id), BAD);
+  // (nobody touches it till the barricades are down; nor for long, if it's not right: it won't sit there for ever)
+  if (c.act === 'ready' && walled(c.pews) && c.pews.t < LAID) return;
+  if (c.act === 'held' && c.walls > 0 && through(c, { z: c.at?.[2] ?? 0 }) && !d.told.has('hot1')) d.told.add('hot1'), call(w, 'hot1');
   const again = () => {
     noFlask(w);
     for (const p of all) p.mut = false;
-    Object.assign(c, { by: null, to: null, mark: null, at: null, holdT: {}, hands: 0 });
+    Object.assign(c, { by: null, to: null, mark: null, at: null, holdT: {}, land: null });
   };
   // That's that lot gone (the Groom, Dec 25). Whoever's in there's blown out of her, and somebody else goes in, for three new costumes
   const spoilt = () => {
     again();
     d.turn = null;
-    c.made = false;
+    c.made = c.bad = false;
     if (c.gut) c.exit = 0.01;
+    if (walled(c.pews)) reseat(w, c, hardOf(c));
     change(c, 'hurt');
   };
+  const says = (o, id) => call(o, /^boom(?!Twice)/.test(id) ? 'again2' : id);
+  if (c.act === 'ready' && c.t > sits(c)) return boom(w, c, spoilt, K.stand.x, UP, K.stand.z, 'bad', () => says(w, 'boomBad'));
   stepFlask(w, d, c, dt, {
-    call: (o, id) => call(o, /^boom(?!Twice)/.test(id) ? 'again2' : id),
-    // dropped it? Somebody else goes in. (Or, without that rule: the same again, and whoever's in there's still in there)
-    next: () => K.rules.spoil ? spoilt() : (again(), Object.assign(c, { lit: 0, sure: 0 }), change(c, 'belly'), (c.t = c.talked = GULP + 6)),
+    call: says,
+    next: spoilt,
     poured: () => {
+      // (that's not what she wanted at all. Up comes whoever's in there, and the cable's still on)
+      if (c.bad) {
+        const who = c.gut ? w.players.get(c.gut) : null;
+        spoilt();
+        Object.assign(b, { act: 'hit', t: 0 });
+        w.events.push({ k: 'heave', x: b.x, y: UP + 5, z: b.z });
+        d.lines = d.lines.filter((l) => !/^(hot|made|bad|again2|sour)/.test(l.id));
+        if (who?.inside) out(w, c, who, true);
+        return void call(w, 'heave1');
+      }
       again();
       const n = c.poured++;
-      if (K.rules.marks === 'cable') for (const p of all) p.eaten = false;
       d.cut = c.poured;
       d.turn = null;
       kill(w);
-      d.lines = d.lines.filter((l) => !/^(hot|weak|made|again2)/.test(l.id));
+      d.lines = d.lines.filter((l) => !/^(hot|made|again2|fort)/.test(l.id));
       w.events.push({ k: 'cableoff', n, x: b.x - Math.sin(b.yaw), y: UP + 4.6, z: b.z - Math.cos(b.yaw), left: c.need - c.poured });
-      if (c.poured >= c.need && !c.gut) return over(w, d, c, all);
       Object.assign(b, { act: 'hit', t: 0 });
-      if (c.poured < c.need) reseat(w, c, hardOf(c)); // (the magnet kicks, and everybody's sat somewhere else)
+      reseat(w, c, hardOf(c)); // (the magnet kicks, and everybody's sat somewhere else)
+      if (c.poured >= c.need && !c.gut) return over(w, d, c, all);
       change(c, 'hurt');
       c.lump = null;
       if (c.gut) c.exit = 0.01; // (and it's blown the way out open)
@@ -599,6 +617,8 @@ function idle(w, c, dt) {
   c.b.t += dt;
   c.b.act = 'idle';
 }
+// Whoever's got it is the only one in there with her?
+const alone = (w, c) => c.walls > 0 && c.by && [...w.players.values()].every((p) => (p.id === c.by) === (up(p) && !p.inside && through(c, p.m)));
 // By herself: whoever's nearest, as far as her cords let her go
 function her(w, d, c, dt, { call, tell, talking }, only = false) {
   const { b } = c;
@@ -625,7 +645,7 @@ function her(w, d, c, dt, { call, tell, talking }, only = false) {
   const [dx, dz] = [at[0] - b.x, at[1] - b.z];
   const r = Math.hypot(dx, dz);
   // (only one of you out here, and they've got the punch? Nobody's there to keep her looking the other way)
-  const turn = turnTo(b, Math.atan2(dx, dz), dt, c.lone && c.act === 'held' ? K.turn * K.lone.turn : K.turn);
+  const turn = turnTo(b, Math.atan2(dx, dz), dt, (c.lone || alone(w, c)) && c.act === 'held' ? K.turn * K.lone.turn : K.turn);
   b.act = 'idle';
   if (who && b.cd <= 0 && r < K.sweep.r - 0.3 && Math.abs(turn) < 0.5) return swing(b);
   if (r < 2.6 || (who && Math.abs(turn) > 1)) return;
@@ -669,17 +689,17 @@ export const brideNow = (w) => {
 };
 
 // For everyone's screens (with chem.js packChem). a: ACTS; t: s into it; b: her [x, z, yaw, which clip, s in]; k: how near the vortex is to firing (0 to
-// 1), bl: s till it has you off your feet, fl: who it has, [id, s, from x, z]; u: who's inside her, and r: which costumes with; cs: which of them has got which on, [id, costume, …]; tw: who went in twice, while she fires; x: the way out of her's open; lv: s into going out of it; l: which buttons are lit; hd, hn: pairs of hands it's had, and needs; g: things
+// 1), bl: s till it has you off your feet, fl: who it has, [id, s, from x, z]; u: who's inside her, and r: which costumes with; cs: which of them has got which on, [id, costume, …]; tw: who went in twice, while she fires; x: the way out of her's open; lv: s into going out of it; l: which buttons are lit; th: it's got as far as the section she's in, bd: it's deformed, sl: s till it goes off where it is; al: there was nobody left for her to eat; lf: how many of you still can go in; sc: how many sections there's somebody in, and how many there are; g: things
 // got; mg: what she's got in the air (fling.js); pw, sw, pp: the pews, and what's coming along the floor (pews.js); fr, fw: the field (field.js); s: how many want to skip it; in, of: aboard
 // (open's not used any more: it was pulling the magnet's power supply out of her. These go by position)
-export const ACTS = ['show', 'hurt', 'vortex', 'ray', 'belly', 'ready', 'held', 'fly', 'open', 'fall', 'loot', 'go', 'launch'];
+export const ACTS = ['show', 'hurt', 'vortex', 'ray', 'belly', 'ready', 'held', 'fly', 'open', 'fall', 'loot', 'go', 'launch', 'floor'];
 export const MOVES = ['idle', 'walk', 'sweep', 'slam', 'hit', 'feed', 'drag', 'lost', 'kneel', 'lift', 'hurl', 'pulse', 'swipe', 'raise'];
 export function packBride(c) {
   const r = (v) => Math.round(v * 100) / 100;
   const { b } = c;
   return {
     a: ACTS.indexOf(c.act), t: r(c.t), b: [r(b.x), r(b.z), r(b.yaw), Math.max(0, MOVES.indexOf(b.act)), r(b.t)], g: c.got,
-    ...(c.act === 'vortex' ? { k: r(Math.min(1, c.t / c.charge)), bl: r(Math.max(0, c.blow - c.t)), fl: Object.entries(c.air).map(([id, f]) => [id, r(f.t), r(f.x), r(f.z)]) } : {}), ...(c.act === 'belly' ? { l: c.lit, n: K.kinds, } : {}), ...(c.gut ? { u: c.gut, r: c.recipe, cs: c.worn ?? [] } : {}), ...(c.exit ? { x: 1 } : {}), ...(c.act === 'ray' && c.twice ? { tw: c.twice } : {}), ...(c.leave !== undefined ? { lv: r(c.leave) } : {}), ...(FLASK.includes(c.act) ? { hd: c.hands, hn: c.takes } : {}), ...(c.act === 'show' ? { s: c.skips ?? 0 } : {}),
+    ...(c.act === 'vortex' ? { k: r(Math.min(1, c.t / c.charge)), bl: r(Math.max(0, c.blow - c.t)), fl: Object.entries(c.air).map(([id, f]) => [id, r(f.t), r(f.x), r(f.z)]) } : {}), ...(c.act === 'belly' ? { l: c.lit, n: K.kinds, } : {}), ...(c.gut ? { u: c.gut, r: c.recipe, cs: c.worn ?? [] } : {}), ...(c.exit ? { x: 1 } : {}), ...(c.act === 'ray' && c.twice ? { tw: c.twice } : {}), ...(c.leave !== undefined ? { lv: r(c.leave) } : {}), ...(FLASK.includes(c.act) ? { th: c.at && through(c, { z: c.at[2] }) ? 1 : 0, ...(c.bad ? { bd: 1 } : {}), ...(c.act === 'ready' && c.t > sits(c) - 12 ? { sl: Math.ceil(sits(c) - c.t) } : {}) } : {}), lf: c.left ?? 0, ...(c.spread ? { sc: c.spread } : {}), ...(c.act === 'ray' && c.why === 'all' ? { al: 1 } : {}), ...(c.act === 'show' ? { s: c.skips ?? 0 } : {}),
     ...(c.mag?.list.length ? { mg: packFling(c, hardOf(c)) } : {}), ...packPews(c.pews), ...packField(c.field),
     ...(c.act === 'go' ? { in: c.in ?? 0, of: c.of ?? 0 } : {}),
   };
@@ -723,7 +743,7 @@ export function brideJob(w, p) {
   const fight = () => {
     let foe = null;
     for (let i = 0; i < h.used; i++) {
-      if (!h.on[i] || inBelly({ z: h.z[i] }) !== Boolean(p.inside)) continue;
+      if (!h.on[i] || inBelly({ z: h.z[i] }) !== Boolean(p.inside) || (!p.inside && sectionAt(c, { z: h.z[i] }) !== sectionAt(c, p.m))) continue; // (they can get over the barricades. You can't)
       const r = Math.hypot(h.x[i] - p.m.x, h.z[i] - p.m.z);
       if (!foe || r < foe[3]) foe = [h.x[i], h.y[i], h.z[i], r];
     }
@@ -734,7 +754,7 @@ export function brideJob(w, p) {
   if (away) return { at: away, job: c.by === p.id && c.act === 'held' ? 'carry' : 'flee' };
   const ups = all.filter((o) => up(o) && !o.inside);
   const holder = c.by ? w.players.get(c.by) : null;
-  const down = all.find((o) => o.c.down && !o.inside && nearest(ups.filter((q) => q.bot && q !== holder), o.m.x, o.m.z) === p);
+  const down = all.find((o) => o.c.down && !o.inside && nearest(ups.filter((q) => q.bot && q !== holder && sectionAt(c, q.m) === sectionAt(c, o.m)), o.m.x, o.m.z) === p);
   if (down) return { at: [down.m.x, down.m.y, down.m.z], job: 'help' };
   // (round her: at so many m, at so much of an angle from where somebody is)
   const about = (from, r, a) => {
@@ -754,29 +774,9 @@ export function brideJob(w, p) {
     const at = [x, UP, z];
     return { at: p.grip || holdBy(p.m) ? [p.m.x, p.m.y, p.m.z] : at, job: mine && c.act === 'vortex' && c.t > c.blow + 1 + (k % 2) * 0.4 ? 'let' : 'hold' };
   }
-  const clean = ups.filter((o) => !o.mut);
-  if (c.act === 'ready') {
-    const real = clean.some((o) => !o.bot);
-    const mine = nearest(clean.filter((o) => o.bot), K.stand.x, K.stand.z);
-    if (p === mine && (!real || c.t > CHEM.shy)) return { at: [K.stand.x, UP, K.stand.z - 1.1], job: 'take' };
-  }
-  if (holder === p && c.act === 'held') {
-    const far = (o) => Math.hypot(o.m.x - p.m.x, o.m.z - p.m.z);
-    const could = clean.filter((o) => mayCatch(p, o, true) && o !== p && far(o) < CHEM.throw - 0.4 && far(o) > 0.5).sort((x, y) => far(x) - far(y));
-    if (!hot(c)) return { at: could.length ? about(p.m, 9, 0) : [clean.find((o) => o !== p)?.m.x ?? GLASS, UP, clean.find((o) => o !== p)?.m.z ?? K.bands[2]], job: 'carry', to: could.find((o) => !o.bot) ?? could[0] };
-    // it's charged: round the side of her; or if it's about to go, to anybody who can have it
-    const mark = backAt(b, p.m, 9);
-    const behind = could.find((o) => round(b, o.m) < K.behind - 0.1 && Math.hypot(o.m.x - b.x, o.m.z - b.z) < K.reach - 0.5);
-    const way = Math.sin(Math.atan2(p.m.x - b.x, p.m.z - b.z) - b.yaw) >= 0 ? 1 : -1;
-    return { at: about(p.m, 6.5, way * 0.7), job: 'carry', to: mark ? null : behind ?? (c.fuse < 1.8 ? could[0] : null), mark };
-  }
-  const from = c.act === 'fly' ? w.players.get(c.to) : holder;
-  if (from && from !== p) {
-    // one or two up close, to keep her looking the other way; and whoever could have it next, handy
-    const spare = ups.filter((o) => o.bot && o !== from);
-    const k = spare.indexOf(p);
-    if (hot(c) && k < 2) return { at: about(from.m, 3.6, Math.PI + (k ? 0.5 : 0)), job: 'catch' };
-    if (!p.mut) return { at: [from.m.x + (k % 2 ? 4 : -4), UP, Math.min(K.z1 - 2, from.m.z + 1.5 - k * 0.6)], job: 'catch' };
+  if (FLASK.includes(c.act)) {
+    const job = passing(w, c, p, ups);
+    if (job) return job;
   }
   if (c.act === 'belly') {
     const o = botButton(c, p, all);
@@ -787,4 +787,62 @@ export function brideJob(w, p) {
     if (r < K.sweep.r + 0.6) return { at: [p.m.x + ((p.m.x - b.x) / r) * 3, UP, p.m.z + ((p.m.z - b.z) / r) * 3], job: 'flee' };
   }
   return fight();
+}
+// Getting it to her: somebody in every section, whoever's in the first picks it up, and over it goes
+function passing(w, c, p, ups) {
+  const { b } = c;
+  const zs = fencesOf(c.pews.lay);
+  const last = zs.length;
+  const clean = ups.filter((o) => !o.mut);
+  const holder = c.act === 'held' ? w.players.get(c.by) : null;
+  // where to wait in each: by the stand; over a barricade from whoever's throwing; and last, round the side of her
+  const post = (n) => {
+    if (!n) return [K.stand.x, UP, K.stand.z - 1.6];
+    const from = holder && sectionAt(c, holder.m) === n - 1 ? holder.m.x : K.stand.x + (n > 1 ? 5 : 0);
+    return [Math.max(2, Math.min(25, from)), UP, zs[n - 1] - 2.6];
+  };
+  if (c.act === 'ready' && walled(c.pews) && c.pews.t < LAID) {
+    // (they're coming down. Wherever there's nobody real, a bot goes; and the rest where there's fewest)
+    const many = Array.from({ length: last + 1 }, (_, n) => ups.filter((o) => !o.bot && sectionAt(c, o.m) === n).length);
+    const bots = ups.filter((o) => o.bot).sort((x, y) => x.m.z - y.m.z || (x.id < y.id ? -1 : 1)); // (nearest her first)
+    c.posts ??= {};
+    if (c.posts.lay !== c.pews.lay || c.posts.turns !== c.pews.turns) c.posts = { lay: c.pews.lay, turns: c.pews.turns };
+    for (const o of bots) if (c.posts[o.id] === undefined) {
+      const had = many.map((v, n) => v + bots.filter((q) => c.posts[q.id] === n).length);
+      const least = Math.min(...had);
+      c.posts[o.id] = had.lastIndexOf(least);
+    }
+    return { at: post(c.posts[p.id] ?? 0), job: 'catch' };
+  }
+  const mine = sectionAt(c, p.m);
+  if (c.act === 'ready') {
+    const by = clean.filter((o) => sectionAt(c, o.m) === 0);
+    const me = nearest(by.filter((o) => o.bot), K.stand.x, K.stand.z);
+    if (p === me && (!by.some((o) => !o.bot) || c.t > CHEM.shy + 6)) return { at: [K.stand.x, UP, K.stand.z - 1.1], job: 'take' };
+    return p.mut || !mine ? null : { at: post(mine), job: 'catch' };
+  }
+  if (holder === p) {
+    const mark = ROOM.finish(c, p.m, true);
+    if (mine < last) {
+      const far = (o) => Math.hypot(o.m.x - p.m.x, o.m.z - p.m.z);
+      const on = clean.filter((o) => o !== p && sectionAt(c, o.m) === mine + 1).sort((x, y) => (x.bot ? 2 : 0) - (y.bot ? 2 : 0) + far(x) - far(y));
+      const to = on.find((o) => far(o) < CHEM.lob[2] + 0.8);
+      return { at: [Math.max(1, Math.min(26, (on[0] ?? p).m.x)), UP, zs[mine] + 1.35], job: 'carry', to, lob: c.fuse < 0.9 };
+    }
+    // the rest of the way: round the side of her
+    const t = Math.atan2(p.m.x - b.x, p.m.z - b.z);
+    const way = Math.sin(t - b.yaw) >= 0 ? 1 : -1;
+    return { at: [b.x + Math.sin(t + way * 0.7) * 6, UP, b.z + Math.cos(t + way * 0.7) * 6], job: 'carry', mark };
+  }
+  if (c.act === 'floor' || (c.act === 'fly' && c.land)) {
+    const n = sectionAt(c, { z: c.land[2] });
+    const real = clean.some((o) => !o.bot && sectionAt(c, o.m) === n && Math.hypot(o.m.x - c.land[0], o.m.z - c.land[2]) < 5) && (c.act === 'fly' || c.fuse > 1.8);
+    if (!real && nearest(clean.filter((o) => o.bot && sectionAt(c, o.m) === n), c.land[0], c.land[2]) === p) return { at: [c.land[0], UP, c.land[2]], job: 'take' };
+  }
+  // in there with her, and somebody else has got it? Keep her looking the other way
+  if (holder && last && mine === last && sectionAt(c, holder.m) === last) {
+    const t = Math.atan2(holder.m.x - b.x, holder.m.z - b.z) + Math.PI;
+    return { at: [b.x + Math.sin(t) * 4, UP, b.z + Math.cos(t) * 4], job: 'catch' };
+  }
+  return p.mut || !mine ? null : { at: post(mine), job: 'catch' };
 }

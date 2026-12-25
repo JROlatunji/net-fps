@@ -94,11 +94,12 @@ export function groundUnder(x, z, maxY, r = 0) {
   return y;
 }
 
-// Is the point inside a solid box?
+// Is the point inside a solid box? (people: one that only stops people, and you can't see it: over the barricades in the bride's church. What's thrown, what you can
+// see and hit, and her guests, all get by)
 export function solidAt(x, y, z) {
   let hit = false;
   eachBox(x - 1e-3, z - 1e-3, x + 1e-3, z + 1e-3, (b) => {
-    if (y > b.min.y && y < b.max.y) return (hit = true);
+    if (y > b.min.y && y < b.max.y && !b.people) return (hit = true);
     return false;
   });
   return hit || y < groundBase(x, z) - 0.05;
@@ -126,6 +127,7 @@ export function rayWall(ox, oy, oz, dx, dy, dz, range) {
   const minZ = Math.min(oz, oz + dz * range);
   const maxZ = Math.max(oz, oz + dz * range);
   eachBox(minX, minZ, maxX, maxZ, (b) => {
+    if (b.people) return false;
     // slab test
     let t0 = 0;
     let t1 = best;

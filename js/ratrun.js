@@ -11,11 +11,12 @@
 
 import { CHEM, UP } from './level2.js';
 import { clearLine, solidAt } from './geo.js';
+import { alone } from './walls.js';
 import { CHASING, HOLDING, LEAPING, RAT, WINDING } from './horde.js';
 
 // All Claude's numbers, NOT approved
 export const RUN = {
-  up: 8.8, air: 0.78, ahead: 1.2, over: [2.9, 3.5, 4.2], // the hop: m/s up; s in the air; m off a table they take it from; and how far they'll come down
+  up: 8.8, air: 0.78, tall: [10.4, 0.94], ahead: 1.2, over: [2.9, 3.5, 4.2], // the hop: m/s up; s in the air; m off a table they take it from; and how far they'll come down
   // the pounce: m off you; s between one lot and the next at the same one of you; s the rest have to join in; how many, by how many you've poured;
   // s crouched, at least and at most; m/s up; s in the air
   near: 1.7, far: 7, every: 2.4, join: 0.35, most: [0, 5, 8, 13], crouch: [0.28, 0.5], jump: 4.8, time: 0.46,
@@ -26,7 +27,7 @@ export const RUN = {
 // Hanging on. wave: s in which only so many (grip, by how many you've poured) get hold of the same one of you, however many land; most: on one of
 // you; under: this many on whoever's carrying it, and they're under them, till there are only `up`; slow: how fast you go with 0, 1, 2… on you; bite: s between
 // one's bites; stay: s one stays on somebody who hasn't got it, once somebody else has
-export const HANG = { wave: 1.6, grip: [0, 2, 3, 3], most: 5, under: 4, up: 1, slow: [1, 0.74, 0.58, 0.47, 0.4, 0.34], bite: 0.9, dmg: 2, stay: 1.2 };
+export const HANG = { wave: 1.6, grip: [0, 2, 3, 3], most: 5, alone: 2, under: 4, up: 1, slow: [1, 0.74, 0.58, 0.47, 0.4, 0.34], bite: 0.9, dmg: 2, stay: 1.2 };
 // And in the thick of them you're wading (the Groom, Dec 26: “there has to be a slowdown of movement”). near: m; each: how much slower, for every one
 // that near, up to `most` of them; least: never slower than this, for all of it; ease: how quickly it comes on, and wears off (a second)
 export const WADE = { near: 1.7, each: 0.06, most: 5, least: 0.25, ease: [14, 3.5] };
@@ -76,7 +77,9 @@ export function hop(h, i, dx, dz) {
     if (x < CHEM.x0 + 0.5 || x > CHEM.x1 - 0.5 || z < CHEM.z0 + 0.5 || z > CHEM.z1 - 0.5) return false;
     if (solidAt(x, UP + 0.7, z)) continue;
     if (!clearLine(h.x[i], UP + 1.9, h.z[i], x, UP + 1.9, z)) return false; // (a wall)
-    fly(h, i, x, z, RUN.air, RUN.up);
+    // (stacked: a bigger jump. walls.js)
+    const high = solidAt(h.x[i] + dx * RUN.ahead, UP + 1.6, h.z[i] + dz * RUN.ahead);
+    fly(h, i, x, z, high ? RUN.tall[1] : RUN.air, high ? RUN.tall[0] : RUN.up);
     return true;
   }
   return false;
@@ -106,10 +109,11 @@ export function pounce(h, i, to, best, poured) {
 // It's crouched long enough
 export function spring(h, i, to, best) {
   const over = solidAt((h.x[i] + to.x) / 2, UP + 0.7, (h.z[i] + to.z) / 2); // (a table in between)
-  const time = over ? RUN.air : RUN.time;
+  const high = over && solidAt((h.x[i] + to.x) / 2, UP + 1.6, (h.z[i] + to.z) / 2); // (stacked: walls.js)
+  const time = high ? RUN.tall[1] : over ? RUN.air : RUN.time;
   const [x, z] = meet(h, to, time);
   const k = Math.min(1, (RUN.far + 1) / (Math.hypot(x - h.x[i], z - h.z[i]) || 1));
-  fly(h, i, h.x[i] + (x - h.x[i]) * k, h.z[i] + (z - h.z[i]) * k, time, over ? RUN.up : RUN.jump);
+  fly(h, i, h.x[i] + (x - h.x[i]) * k, h.z[i] + (z - h.z[i]) * k, time, high ? RUN.tall[0] : over ? RUN.up : RUN.jump);
 }
 
 // Along the ceiling (cling 1) or a wall (2 west, 3 east), and off it
@@ -166,7 +170,7 @@ export function grabOn(h, i, p, players, poured) {
   if (now.n >= Math.max(1, HANG.grip[Math.min(3, poured)] - few)) return false;
   const taken = [];
   for (let j = 0; j < h.used; j++) if (h.on[j] && h.cling[j] >= ON && (h.cling[j] - ON) >> 2 === who) taken.push(h.cling[j]);
-  if (taken.length >= HANG.most) return false;
+  if (taken.length >= (h.alone?.has(p.id) ? HANG.alone : HANG.most)) return false; // (shut in by themselves: nobody could get them off)
   // (where there's least on them already: 0 left, 1 right, 2 on their back, 3 round their legs. The first ones where they'll see them)
   const at = [0, 1, 2, 3].map((s) => [taken.filter((c) => ((c - ON) & 3) === s).length, s]).sort((a, b) => a[0] - b[0])[0][1];
   now.n++;
@@ -222,6 +226,7 @@ export function hang(h, i, ctx) {
 // How many each of you has on you; and whoever's got the concoction, with too many: under them. (chem.js, every tick)
 export function weigh(w, carrier, dt) {
   const h = w.horde;
+  h.alone = new Set([...w.players.values()].filter((p) => alone(w, p)).map((p) => p.id));
   const ids = [...w.players.keys()].sort();
   const n = new Array(ids.length).fill(0);
   for (let i = 0; i < h.used; i++) if (h.on[i] && h.kind[i] === RAT && h.cling[i] >= ON) n[(h.cling[i] - ON) >> 2]++;

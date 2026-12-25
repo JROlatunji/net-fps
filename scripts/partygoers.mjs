@@ -6,13 +6,13 @@ import { Bot } from '../js/bot.js';
 import { BELLY, BRIDE as K, GLASS, UP, WARD, byGlass, inBelly } from '../js/level2.js';
 import { CHEM } from '../js/level2.js';
 import { CLUNG, PACKED, POISONED, WINDING } from '../js/horde.js';
-import { GUESTS, backAt, holdBy, hot, menu, round } from '../js/bride.js';
+import { GUESTS, backAt, holdBy, menu, sectionAt, through } from '../js/bride.js';
 import { wearing } from '../js/costumes.js';
 import { dodge } from '../js/fling.js';
 import { ringIn, wallIn } from '../js/field.js';
 import { legsIn } from '../js/sweeps.js';
-import { AIR, LAID, grip, landsAt } from '../js/pews.js';
-import { PEWS, planOf } from '../js/pewplan.js';
+import { AIR, LAID, grip, landsAt, walled } from '../js/pews.js';
+import { PEWS, fencesOf, planOf } from '../js/pewplan.js';
 
 const lerp = (a, b, k) => a + (b - a) * k;
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -101,7 +101,17 @@ export class Party {
       // who's picking it up: whoever says they will, once they've said it
       const can = outside.filter(([p]) => !p.mut);
       this.taker = nearest(can.map(([p]) => p), K.stand)?.id;
-      this.takeAt = 1 + r.rnd() * lerp(4, 1.5, this.talk);
+      this.takeAt = (walled(c.pews) ? LAID * 2 : 0) + 1 + r.rnd() * lerp(4, 1.5, this.talk);
+      // who's going where? If they've talked, wherever there's nobody yet; if they haven't, wherever they fancy. And some of them take a while to twig
+      const many = fencesOf(c.pews.lay).length + 1;
+      const said = Array(many).fill(0);
+      for (const [p, g] of [...this.who].sort((x, y) => x[0].m.z - y[0].m.z)) {
+        if (p.inside || !up(p)) continue;
+        const least = said.lastIndexOf(Math.min(...said));
+        g.sect = g.rnd() < this.talk ? least : Math.floor(g.rnd() * many);
+        said[g.sect]++;
+        g.goAt = g.react(2) + g.rnd() * lerp(2.6, 0.8, g.skill);
+      }
     }
     if (c.act === 'held') for (const [p, g] of this.who) if (p.id === c.by) g.settle = g.react(1.4) + g.rnd() * lerp(1.1, 0.2, g.skill), (g.to = null);
     for (const [, g] of this.who) (g.think = Math.min(g.think, g.react()));
@@ -221,18 +231,30 @@ export class Party {
       if (g.task) return { at: [K.buttons[g.task.k].x, UP, K.buttons[g.task.k].z - 1.1], job: 'button', k: g.task.k };
     }
     const clean = !p.mut;
-    if (c.act === 'ready' && this.taker === p.id && clean && c.t > this.takeAt) return { at: [K.stand.x, UP, K.stand.z - 1.1], job: 'take' };
-    if (c.act === 'ready' && c.t > 9 && clean && nearest(mates.concat([[p]]).map(([o]) => o).filter((o) => !o.mut), K.stand) === p) return { at: [K.stand.x, UP, K.stand.z - 1.1], job: 'take' };
-    const from = w.players.get(c.by);
-    if (from && from !== p && ['held', 'fly'].includes(c.act)) {
-      const spare = mates.concat([[p, g]]).filter(([o]) => o !== from && !o.mut).map(([o]) => o).sort((x, y) => (x.id < y.id ? -1 : 1));
-      const j = spare.indexOf(p);
-      const at = c.at ?? [from.m.x, UP, from.m.z];
-      // charged: some of them work out that she wants keeping busy, and the rest that one of them ought to be behind her
-      if (hot(c) && j === 0) return { at: [b.x - Math.sin(b.yaw) * 5.5, UP, b.z - Math.cos(b.yaw) * 5.5], job: 'behind' };
-      if (j >= 0 && j < 2) return { at: [Math.max(1, Math.min(26, at[0] + (j ? 6 : -6))), UP, Math.max(-262, Math.min(K.z1 - 2, at[2] - 1 + j * 2))], job: 'open' };
+    const zs = fencesOf(c.pews.lay);
+    const sect = (m) => sectionAt(c, m);
+    const spot = (k) => (k ? [K.stand.x + (n % 2 ? 4 : -4), UP, zs[k - 1] - 3] : [K.stand.x + (n % 2 ? 1.5 : -1.5), UP, K.stand.z - 1.4]);
+    if (c.act === 'ready' && walled(c.pews) && c.pews.t < LAID && c.t > g.goAt) return { at: spot(g.sect ?? 0), job: 'open' };
+    if (c.act === 'ready') {
+      // (whoever's in there with it; and once it's gone wrong, some of them know better)
+      const by = this.who.map(([o]) => o).filter((o) => up(o) && !o.inside && !o.mut && sect(o.m) === 0);
+      if (nearest(by, K.stand) === p && c.t > this.takeAt && !(c.bad && g.skill < 0.3)) return { at: [K.stand.x, UP, K.stand.z - 1.1], job: 'take' };
+      if (c.bad && sect(p.m) === 0) return { at: [p.m.x < GLASS ? 3 : 24, UP, K.z1 - 3], job: 'keep off' };
+      if (walled(c.pews) && sect(p.m)) return { at: spot(sect(p.m)), job: 'open' };
     }
-    if (c.act === 'ready' && clean) return { at: [K.stand.x + (n % 2 ? 1 : -1) * (4 + (n >> 1) * 2), UP, K.stand.z - 4], job: 'open' };
+    if (c.act === 'floor' || (c.act === 'fly' && c.land)) {
+      const o = { x: c.land[0], z: c.land[2] };
+      const can = this.who.map(([q]) => q).filter((q) => up(q) && !q.inside && !q.mut && sect(q.m) === sect(o));
+      if (clean && sect(p.m) === sect(o) && (nearest(can, o) === p || g.rnd() < 0.2)) return { at: [o.x, UP, o.z], job: 'fetch' };
+      if (!clean && far(p.m, o) < 2.5) return { at: [p.m.x + (p.m.x - o.x) * 2, UP, p.m.z + (p.m.z - o.z) * 2], job: 'keep off' };
+    }
+    const from = w.players.get(c.by);
+    if (from && from !== p && clean && ['held', 'fly', 'floor'].includes(c.act)) {
+      const k = sect(p.m);
+      if (k && k === sect(from.m) + 1) return { at: [Math.max(2, Math.min(25, from.m.x + g.off * 6)), UP, zs[k - 1] - 3], job: 'open' };
+      // (in there with her: keep her busy)
+      if (k && k === zs.length && sect(from.m) === k && g.skill > 0.3) return { at: [b.x + Math.sin(b.yaw) * 4, UP, b.z + Math.cos(b.yaw) * 4], job: 'open' };
+    }
     return { at: this.foe(p, false), job: 'fight' };
   }
   foe(p, inside) {
@@ -280,29 +302,29 @@ export class Party {
     let at = mind.at ?? job.at;
     let [look, press, use] = [null, false, false];
     if (carrying) {
-      // who to? The nearest they can see who hasn't had it (so they think)
-      const mates = this.who.map(([o]) => o).filter((o) => o !== p && up(o) && !o.inside);
-      const forget = lerp(0.05, 0.004, g.skill);
-      const clean = mates.filter((o) => !o.mut || (g.blur ??= new Map()).get(o.id + c.hands) === true || (!g.blur.has(o.id + c.hands) && (g.blur.set(o.id + c.hands, g.rnd() < forget), g.blur.get(o.id + c.hands))));
+      // up to the pews with it, and over, to whoever's there (or just over); and once it's in there with her, round the back
       const t = c.full - c.fuse;
-      const near = clean.filter((o) => far(o.m, p.m) < CHEM.throw - 0.5);
-      if (!hot(c)) {
-        g.to = near.find((o) => o.id === g.to?.id) ?? nearest(near, p.m) ?? null;
-        if (g.to && t > g.settle) (look = g.to.m), (press = true);
-        else at = at ?? (nearest(clean, p.m) ? [nearest(clean, p.m).m.x, UP, nearest(clean, p.m).m.z] : [GLASS, UP, K.bands[2]]);
+      const k = sectionAt(c, p.m);
+      const zs = fencesOf(c.pews.lay);
+      if (!through(c, p.m)) {
+        const to = nearest(this.who.map(([o]) => o).filter((o) => o !== p && up(o) && !o.inside && !o.mut && sectionAt(c, o.m) === k + 1), p.m);
+        const x = to ? to.m.x : p.m.x;
+        at = at ?? [Math.max(1, Math.min(26, x)), UP, zs[k] + 1.4];
+        if (t > g.settle && p.m.z < zs[k] + 3.2 && (to ? far(to.m, p.m) < 9 : c.fuse < 2)) {
+          look = to ? to.m : { x: p.m.x, z: p.m.z - 5 };
+          press = true;
+          // (some of them never work out that looking up makes it go further)
+          g.pitch = to ? Math.max(-0.6, Math.min(0.45, ((far(to.m, p.m) - 0.8 - CHEM.lob[0]) / CHEM.lob[3]) * g.skill ** 0.5)) : 0;
+        }
       } else {
         const { b } = c;
         const mark = backAt(b, p.m, 9);
-        const behind = near.find((o) => round(b, o.m) < K.behind - 0.1 && far(o.m, b) < K.reach - 0.5);
         const a = Math.atan2(p.m.x - b.x, p.m.z - b.z);
         const way = Math.sin(a - b.yaw) >= 0 ? 1 : -1;
         const r = Math.min(far(p.m, b), 7);
         at = at ?? [b.x + Math.sin(a + way * 0.7) * r, UP, b.z + Math.cos(a + way * 0.7) * r];
-        if (t > g.settle) {
-          if (mark) (look = mark), (press = true);
-          else if (behind && g.skill > 0.35) (look = behind.m), (press = true);
-          else if (c.fuse < 1.6 + g.react() && near.length && g.skill > 0.2) (look = nearest(near, p.m).m), (press = true), (g.pitch = 0);
-        }
+        if (t > g.settle && mark) (look = mark), (press = true);
+        g.pitch = 0;
       }
     }
     const { brain } = g;

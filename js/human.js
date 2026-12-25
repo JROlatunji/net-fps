@@ -57,6 +57,7 @@ export class Human {
     this.offT = 0;
     this.keys = [0, 0];
     this.keyT = 0;
+    this.drift = 0; // rad·s to one side of where they're going
     this.click = { on: false, t: 0, n: 0 };
     this.wantT = 0;
     this.idle = 0;
@@ -129,6 +130,8 @@ export class Human {
     } else this.glance = null;
     // (you can't sprint backwards: to run from something, turn round and run)
     if (going && want.sprint && !want.atk && !v.exact && Math.abs(wrap(heading - want.yaw)) > 0.8) look = heading;
+    // (and on keys, straight ahead's the only way that's quite where you mean: so look where you're going, unless you're swinging)
+    else if (going && !this.stick && this.wantT <= 0 && !want.atk && !v.exact && !this.glance) look = heading;
 
     // their view: round to it like a hand on a mouse, a bit off, and more so in a hurry
     if ((this.offT -= dt) <= 0) {
@@ -171,12 +174,15 @@ export class Human {
   feet(heading, exact, dt) {
     const a = wrap(this.yaw - heading); // (to the right's positive)
     if (this.stick || exact) return [Math.cos(a), Math.sin(a)];
-    // (eight ways, and they stay on the ones they're on till it's well off, for as long as a finger takes)
-    this.keyT -= dt;
+    // (eight ways, for as long as a finger takes; and as they drift off to one side, a tap the other way to straighten up)
+    const ease = (e) => clamp(e * 7, -0.5, 0.5);
+    if (this.keyT > 0) this.keyT -= dt;
     const [f, s] = this.keys;
-    const now = f || s ? Math.abs(wrap(Math.atan2(s, f) - a)) : 9;
-    if (now > 0.5 && (this.keyT <= 0 || now > 1.2)) {
-      const e = Math.round(a / (Math.PI / 4)) * (Math.PI / 4);
+    const off = f || s ? wrap(a - Math.atan2(s, f)) : 9;
+    if (off !== 9) this.drift = clamp(this.drift + off * dt, -0.15, 0.15);
+    if (off === 9 || Math.abs(off) > 1.2 || (this.keyT <= 0 && Math.abs(off + ease(this.drift)) > 0.45)) {
+      if (off === 9) this.drift = 0;
+      const e = Math.round((a + ease(this.drift)) / (Math.PI / 4)) * (Math.PI / 4);
       this.keys = [Math.round(Math.cos(e)), Math.round(Math.sin(e))];
       this.keyT = 0.07 + this.rnd() * 0.08;
     }

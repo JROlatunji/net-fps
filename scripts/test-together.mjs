@@ -20,7 +20,8 @@ import { foes as bother } from '../js/crew.js';
 import { charge, roles } from '../js/party.js';
 import { SWARM } from '../js/swarm.js';
 import { HANG, ON, RUN, WADE, weigh } from '../js/ratrun.js';
-import { LEAF, LEAVES, ROWS, SHUTS, STAFF, TABLES, stands, hands, longest, shutFor, shutNow } from '../js/tables.js';
+import { LEAF, STAFF, TABLES } from '../js/tables.js';
+import { SHUTS, WALL, wallsFor } from '../js/walls.js';
 import { Clumsy } from './clumsy.mjs';
 
 const T = 1 / 30;
@@ -30,7 +31,7 @@ const LIMIT = Number(process.env.LIMIT) || 420; // s: past this, they're not get
 if (process.env.TUNE) {
   const { runs = {}, shut, ...rest } = JSON.parse(process.env.TUNE);
   if (shut) SHUTS.set(shut); // (which rows, whatever run it is: tables.js ROWS)
-  for (const [k, v] of Object.entries(rest)) Object.assign({ SWARM, HANG, RUN, CHEM, WADE, STAFF }[k], v);
+  for (const [k, v] of Object.entries(rest)) Object.assign({ SWARM, HANG, RUN, CHEM, WADE, STAFF, WALL }[k], v);
   for (const [k, list] of Object.entries(runs)) list.forEach((v, i) => ((k === 'slots' || k === 'every' ? CHEM.runs : SWARM.runs)[i + 1][k] = Array.isArray(v) ? (x) => v[0] + v[1] * x : v));
 }
 
@@ -156,66 +157,101 @@ async function rules() {
   tick(0.2);
   const c = w.dir.c;
   const none = () => (h.on.fill(0), (h.alive = 0), (c.next = 99), (c.pack = null), (h.grabs = undefined));
-  // --- the tables: as many shut as there are enough of you for; you can get over them, and there and back, but not with it in your hands ---
+  // --- the rows that shut: none in the practice, then more and more; never more than there are of you ---
   for (let n = 2; n <= 16; n++) for (const poured of [0, 1, 2, 3]) {
-    const rows = shutFor(poured, n);
-    assert(rows.length + 1 <= Math.max(1, n), `${n} of you, ${rows.length} tables`);
-    assert(poured < 2 ? !rows.length : rows.length, 'none till there’ve been two bars, and then some');
-    const fake = Array.from({ length: n }, (_, k) => ({ side: k % 2 }));
-    assert(longest(fake) >= hands(rows), 'enough of you');
+    const rows = wallsFor(poured, n);
+    assert(rows.length + 1 <= Math.max(1, n), `${n} of you, ${rows.length} rows`);
+    assert(poured ? rows.length : !rows.length);
   }
-  assert.equal(shutFor(3, 4).length + 1, 3, 'four of you: three pairs of hands on the last, and one to keep the rats off');
-  for (const poured of [2, 3]) {
-    Object.assign(c, { poured, act: 'ready', t: 0, at: [CHEM.stand.x, UP, CHEM.stand.z] });
-    none();
-    tick(0.1, () => none());
-    const rows = shutNow(w);
-    for (const r of rows) assert.equal(w.gates[r.gate], 1);
-    const there = pathDist('there' + poured, CHEM.stand.x, UP, CHEM.stand.z - 1, CHEM.door, UP, CHEM.z0 + 1.2, w.time);
-    const back = pathDist('back' + poured, CHEM.door, UP, CHEM.z0 + 1.2, CHEM.stand.x, UP, CHEM.stand.z - 1, w.time);
-    assert(there < 90 && back < 90, 'there’s a way over them all, both ways (nav.js)');
-    for (const r of rows) for (const [x0, x1] of r.gaps) for (const cr of [0, 1]) {
-      let s = { x: (x0 + x1) / 2, y: UP, z: r.z + 2.4, vx: 0, vy: 0, vz: 0, g: 1, yaw: 0, pitch: 0, k: 1, h: 0, cr, dr: 1 };
-      for (let t = 0; t < 1.3; t += T2) s = stepPlayer(s, { f: 1, s: 0, yaw: 0, pitch: 0, jump: true, dt: T2 });
-      assert.equal(s.z < r.z - 1, !cr, cr ? 'not with it in your hands' : 'over it goes');
-    }
-  }
-  // (they don't shut on you the moment a bar melts)
-  Object.assign(c, { poured: 2, act: 'mix', t: 0, mix: 0, by: null });
-  for (const r of shutFor(3, 4)) w.gates[r.gate] = 0;
-  tick(0.5, () => none());
-  assert(!shutNow(w).some((r) => w.gates[r.gate]), 'not yet');
-  tick(0.4, () => none());
-  // (stood under one as it comes down? That hurts)
-  const [ux, uz] = stands(LEAVES.find(([n]) => ROWS[n] === shutNow(w)[0]), 0);
-  Object.assign(ps[0].m, { x: ux, z: uz });
-  const hp = ps[0].c.hp;
-  assert(tick(1, () => (none(), ps[0].c.hp < hp)), 'mind out');
-  tick(1, () => none());
-  assert(!shutNow(w).some((r) => w.gates[r.gate]), 'nor while the robots are still hauling them over');
-  tick(LEAF.takes, () => none());
-  assert(shutNow(w).every((r) => w.gates[r.gate]) && w.log.some((e) => e.k === 'tables'), 'and now');
-
-  tick(STAFF.after + 0.3);
+  assert.deepEqual([0, 1, 2, 3].map((k) => wallsFor(k, 4).length), [0, 1, 2, 3], 'one, two, three');
+  const put = (p, x, z, yaw = 0) => Object.assign(p.m, { x, y: UP, z, yaw, vx: 0, vy: 0, vz: 0 });
+  const well = () => ps.forEach((p) => ((p.c.hp = 150), (p.c.down = 0)));
   const robots = () => [...h.kind].filter((k, i) => i < h.used && h.on[i] && k === ROBOT).length;
-  assert.equal(w.log.filter((e) => e.k === 'staff').length, STAFF.stay(2, 4), 'and some of them stay');
-  // the practice has no tables; then they come down with them, and you're never left inside one
-  none();
-  Object.assign(c, { poured: 0, act: 'mix', t: 0, mix: 0, by: null });
-  tick(0.1);
+  // the practice has no tables; then the robots come down with them, and you're never left inside one; and some of them stay
   assert(!TABLES.some((r) => w.gates[r.gate]), 'nothing but the bar');
-  Object.assign(ps[0].m, { x: 13.5, z: CHEM.benches[3][2] + 0.1 });
-  Object.assign(ps[1].m, { x: 13.5, z: CHEM.benches[3][2] + 3 });
-  Object.assign(c, { poured: 1, t: 0 });
-  tick(LEAF.after + LEAF.lands + 1.5, () => ((ps[0].c.hp = Math.min(ps[0].c.hp, 150)), false));
+  put(ps[0], 13.5, CHEM.benches[3][2] + 0.1);
+  put(ps[1], 13.5, CHEM.benches[3][2] + 3);
+  none();
+  Object.assign(c, { poured: 1, act: 'mix', t: 0 });
+  tick(LEAF.after + LEAF.lands + 1.5, well);
   assert(TABLES.every((r) => w.gates[r.gate]) && Math.abs(ps[0].m.z - CHEM.benches[3][2]) > CHEM.bench.deep / 2, 'down they come');
-  tick(LEAF.look + 0.5);
+  tick(LEAF.look + 0.5, well);
   assert.equal(robots(), STAFF.stay(1, 4));
   assert(tick(20, () => (ps.forEach((p) => (p.c.hp = Math.max(1, p.c.hp))), ps.some((p) => p.c.hp < 100))), 'and come for you');
-  for (const p of ps) (p.c.hp = 150), (p.c.down = 0);
+  // --- while it's on the stand, they wait: you can walk through. Pick it up, and the first one shuts, just before whoever's got it can get there ---
+  const give = (p, poured) => {
+    none();
+    ps.forEach((o) => (o.mut = false));
+    Object.assign(c, { poured, slid: poured, jobs: null, act: 'mix', t: 0 });
+    tick(0.1, () => none());
+    Object.assign(c, { act: 'ready', t: 0, at: [CHEM.stand.x, UP + 1, CHEM.stand.z] });
+    tick(0.5, () => none());
+    assert(c.walls.every((r) => r.state === 'wait' && !w.gates[r.gate]), 'waiting');
+    Object.assign(c, { act: 'held', by: p.id, t: 1, fuse: 30, free: false });
+  };
+  for (const [n, poured] of [[2, 2], [4, 1], [4, 3]]) {
+    void n;
+    const [a, b, d, e] = ps;
+    give(a, poured);
+    const row = c.walls[0];
+    put(a, CHEM.stand.x, CHEM.stand.z + 1.2);
+    put(b, CHEM.stand.x + 1, CHEM.stand.z + 1.2);
+    [d, e].forEach((p, k) => put(p, 4 + 3 * k, -188));
+    // (one carries it, and one with their hands free sets off a moment later)
+    const [x0, x1] = row.gaps[0];
+    const run = (p, sprint, key) => {
+      const s = nextStep(key + p.id, p.m.x, p.m.y, p.m.z, (x0 + x1) / 2, UP, row.z - 2.5, w.time) ?? { x: (x0 + x1) / 2, z: row.z - 2.5 };
+      applyInput(w, p.id, parseInput({ f: 1, sprint, yaw: Math.atan2(p.m.x - s.x, p.m.z - s.z), dt: T }));
+    };
+    let shutAt = null;
+    tick(9, () => {
+      none();
+      well();
+      c.fuse = 30;
+      run(a, false, 'car');
+      if (c.t > 1.4) run(b, true, 'run');
+      shutAt ??= w.gates[row.gate] ? c.t : null;
+      return c.t > 8;
+    });
+    assert(shutAt && a.m.z > row.z, `it shut in front of them (${shutAt?.toFixed(1)} s)`);
+    assert(b.m.z < row.z, 'and the other one got through');
+    // too high for anybody; and the rats come over it anyway
+    for (const cr of [0, 1]) {
+      let s = { x: (x0 + x1) / 2, y: UP, z: row.z + 2.4, vx: 0, vy: 0, vz: 0, g: 1, yaw: 0, pitch: 0, k: 1, h: 0, cr, dr: 1 };
+      for (let t = 0; t < 1.6; t += T2) s = stepPlayer(s, { f: 1, s: 0, yaw: 0, pitch: 0, sprint: true, jump: true, dt: T2 });
+      assert(s.z > row.z, 'nobody jumps it');
+    }
+    const i = spawnHotdog(h, RAT, { kind: 'walk', x: (x0 + x1) / 2, y: UP, z: row.z + 4, spread: 0 }, true, w.rand);
+    const ids = h.id[i];
+    [a, d, e].forEach((p, k) => put(p, 24 - k, -188));
+    put(b, (x0 + x1) / 2, row.z - 5);
+    c.by = b.id;
+    c.act = 'mixless'; // (nobody's: just so nothing opens)
+    assert(tick(5, () => (well(), !h.on[i] || h.id[i] !== ids || h.z[i] < row.z - 0.5 || h.cling[i] >= ON)), 'but rats do');
+    c.act = 'held';
+    // it lands on the other side: open again, and the next one's going
+    none();
+    Object.assign(c, { act: 'floor', at: [b.m.x, UP, row.z - 3], land: [b.m.x, UP, row.z - 3], fuse: 4, t: 0 });
+    put(b, 24, row.z - 3);
+    tick(0.1, () => none());
+    assert(row.state === 'open' && !w.gates[row.gate], 'open again');
+    if (c.walls[1]) assert(c.walls[1].state === 'going', 'and the next');
+    // it's gone off: they all open, and wait
+    c.fuse = 0.01;
+    tick(0.2, () => (none(), well(), false));
+    assert(c.act === 'mix' && c.walls.every((r) => r.state === 'wait' && !w.gates[r.gate]), 'and wait again');
+  }
+  // --- too few left who aren't green: that go's over, nobody's green, and it's the same bar. And a melted bar does the same ---
+  give(ps[0], 3);
+  ps[1].mut = ps[2].mut = true;
+  const from = c.poured;
+  tick(0.1, () => none());
+  assert(c.act === 'mix' && c.poured === from && ps.every((p) => !p.mut && !p.c.down), 'start it again');
+  assert(w.log.some((e) => e.k === 'say' && e.id === 'cured1'));
+  none();
+  well();
 
   // --- a rat that lands on you hangs on ---
-  const put = (p, x, z, yaw = 0) => Object.assign(p.m, { x, y: UP, z, yaw, vx: 0, vy: 0, vz: 0 });
   const on = (p) => [...h.cling].filter((v, i) => i < h.used && h.on[i] && v >= ON && [...w.players.keys()].sort()[(v - ON) >> 2] === p.id).length;
   const [a, b] = ps;
   const others = () => ps.slice(2).forEach((p, k) => put(p, 24 + k, -190));
