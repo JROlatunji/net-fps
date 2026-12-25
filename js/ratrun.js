@@ -1,0 +1,141 @@
+// How the rats in the wedding's bar get about (the Groom, Dec 26: “leap over the tables and also leap at players en mass, and swarm along the
+// walls and ceilings”). Rules, with no three.js: horde.js stepHorde asks, for each rat, while there's a scent (level 2's bar). swarm.js says
+// where they come from.
+//
+//   hop     straight at you, and over any table in between, instead of round it
+//   pounce  one goes, and everybody near enough goes with it
+//   scurry  along the ceiling, or a wall, till they're near you; and then they throw themselves off it
+
+import { CHEM, UP } from './level2.js';
+import { clearLine, solidAt } from './geo.js';
+import { CHASING, LEAPING, WINDING } from './horde.js';
+
+// All Claude's numbers, NOT approved
+export const RUN = {
+  up: 8.8, air: 0.78, ahead: 1.2, over: [2.9, 3.5, 4.2], // the hop: m/s up; s in the air; m off a table they take it from; and how far they'll come down
+  // the pounce: m off you; s between one lot and the next at the same one of you; s the rest have to join in; how many, by how many you've poured;
+  // s crouched, at least and at most; m/s up; s in the air
+  near: 1.7, far: 7, every: 2.6, join: 0.35, most: [0, 5, 8, 11], crouch: [0.28, 0.5], jump: 4.8, time: 0.46,
+  lead: 0.7, dmg: 3, // what one does to you landing on you, however it got there
+  ceiling: CHEM.top - 0.42, wall: [UP + 0.7, CHEM.top - 0.7], in: 0.2, // how high they run (under the cloth), and m out from the wall
+  speed: 8, off: 5.5, // m/s up there; m from you, at most, they come off a wall
+};
+const GRAVITY = 22; // (horde.js)
+
+const fly = (h, i, x, z, time, up) => {
+  // (and never out through a wall)
+  x = Math.min(CHEM.x1 - 0.5, Math.max(CHEM.x0 + 0.5, x));
+  z = Math.min(CHEM.z1 - 0.5, Math.max(CHEM.z0 + 0.5, z));
+  h.state[i] = LEAPING;
+  h.t[i] = time;
+  h.kx[i] = (x - h.x[i]) / time;
+  h.kz[i] = (z - h.z[i]) / time;
+  h.vy[i] = up;
+  h.aux[i] = 0;
+};
+
+// Which way whoever it's after is going, m/s, from where they were a moment ago
+function going(h, to) {
+  const all = (h.tracks ??= new Map());
+  const o = all.get(to.id);
+  const dt = o ? h.clock - o.at : 9;
+  if (o && dt >= 0 && dt < 0.08) return o;
+  const v = dt > 0 && dt < 0.5 ? [(to.x - o.x) / dt, (to.z - o.z) / dt] : [0, 0];
+  const n = { at: h.clock, x: to.x, z: to.z, v: Math.hypot(...v) < 12 ? v : [0, 0] };
+  all.set(to.id, n);
+  return n;
+}
+// (nearly where they'll be: turn, or stop, and it misses)
+const meet = (h, to, time) => going(h, to).v.map((v, k) => (k ? to.z : to.x) + v * time * RUN.lead);
+
+// Not up into the ceiling: half in it, and horde.js collide would put it out the nearest side, which is outside
+export const duck = (h, i) => {
+  const most = CHEM.top - 0.95;
+  if (h.y[i] > most) (h.y[i] = most), (h.vy[i] = Math.min(0, h.vy[i]));
+};
+
+// A table right in front of it? Over it goes. (dx, dz: which way it's going)
+export function hop(h, i, dx, dz) {
+  if (h.y[i] > UP + 0.3 || !solidAt(h.x[i] + dx * RUN.ahead, UP + 0.7, h.z[i] + dz * RUN.ahead)) return false;
+  for (const far of RUN.over) {
+    const [x, z] = [h.x[i] + dx * far, h.z[i] + dz * far];
+    if (x < CHEM.x0 + 0.5 || x > CHEM.x1 - 0.5 || z < CHEM.z0 + 0.5 || z > CHEM.z1 - 0.5) return false;
+    if (solidAt(x, UP + 0.7, z)) continue;
+    if (!clearLine(h.x[i], UP + 1.9, h.z[i], x, UP + 1.9, z)) return false; // (a wall)
+    fly(h, i, x, z, RUN.air, RUN.up);
+    return true;
+  }
+  return false;
+}
+
+// At whoever it's after, with everybody else who's near enough. to: them; best: m off. True if it's crouching to go
+export function pounce(h, i, to, best, poured) {
+  going(h, to);
+  if (best < RUN.near || best > RUN.far || Math.abs(to.y - h.y[i]) > 1.6) return false;
+  const all = (h.pounces ??= new Map());
+  let go = all.get(to.id);
+  if (!go || h.clock - go.at > RUN.every || h.clock < go.at) {
+    // (not till there's a few of them)
+    let near = 0;
+    for (let j = 0; j < h.used; j++) if (h.on[j] && h.kind[j] === h.kind[i] && h.state[j] === CHASING && !h.cling[j] && Math.hypot(h.x[j] - to.x, h.z[j] - to.z) < RUN.far) near++;
+    if (near < 3) return false;
+    all.set(to.id, (go = { at: h.clock, n: 0 }));
+  }
+  if (h.clock - go.at > RUN.join || go.n >= RUN.most[Math.min(3, poured)]) return false;
+  if (!clearLine(h.x[i], h.y[i] + 1.9, h.z[i], to.x, to.y + 1.9, to.z)) return false;
+  go.n++;
+  h.state[i] = WINDING;
+  h.t[i] = RUN.crouch[0] + (RUN.crouch[1] - RUN.crouch[0]) * (h.wob[i] % 1);
+  h.aux[i] = 1;
+  return true;
+}
+// It's crouched long enough
+export function spring(h, i, to, best) {
+  const over = solidAt((h.x[i] + to.x) / 2, UP + 0.7, (h.z[i] + to.z) / 2); // (a table in between)
+  const time = over ? RUN.air : RUN.time;
+  const [x, z] = meet(h, to, time);
+  const k = Math.min(1, (RUN.far + 1) / (Math.hypot(x - h.x[i], z - h.z[i]) || 1));
+  fly(h, i, h.x[i] + (x - h.x[i]) * k, h.z[i] + (z - h.z[i]) * k, time, over ? RUN.up : RUN.jump);
+}
+
+// Along the ceiling (cling 1) or a wall (2 west, 3 east), and off it
+export function scurry(h, i, to, best, dt) {
+  const on = h.cling[i];
+  h.state[i] = CHASING;
+  h.t[i] -= dt;
+  let off = h.t[i] <= 0;
+  const lane = h.wob[i] % 1;
+  if (to) {
+    going(h, to);
+    const [dx, dz] = [to.x - h.x[i], to.z - h.z[i]];
+    let want;
+    if (on === 1) {
+      const a = Math.sin(h.clock * 3 + h.wob[i]) * 0.5; // (all over the place)
+      const [ux, uz] = [dx / (best || 1), dz / (best || 1)];
+      const [vx, vz] = [ux * Math.cos(a) - uz * Math.sin(a), ux * Math.sin(a) + uz * Math.cos(a)];
+      const s = Math.min(RUN.speed, best * 4) * dt;
+      h.x[i] += vx * s;
+      h.z[i] += vz * s;
+      want = Math.atan2(-vx, -vz);
+      off ||= best < 1 + lane * 2.5;
+    } else {
+      h.z[i] += Math.sign(dz) * Math.min(RUN.speed, Math.abs(dz) * 5) * dt;
+      want = dz > 0 ? Math.PI : 0;
+      off ||= best < 2 + lane * (RUN.off - 2) || Math.abs(dz) < 0.4 + lane * 1.2;
+    }
+    h.yaw[i] += Math.atan2(Math.sin(want - h.yaw[i]), Math.cos(want - h.yaw[i])) * Math.min(1, dt * 10);
+  }
+  const y = on === 1 ? RUN.ceiling : RUN.wall[0] + (RUN.wall[1] - RUN.wall[0]) * lane + 0.2 * Math.sin(h.clock * 4 + h.wob[i]);
+  h.y[i] += Math.max(-4 * dt, Math.min(4 * dt, y - h.y[i]));
+  h.x[i] = on === 1 ? Math.min(CHEM.x1 - 0.5, Math.max(CHEM.x0 + 0.5, h.x[i])) : on === 2 ? CHEM.x0 + RUN.in : CHEM.x1 - RUN.in;
+  h.z[i] = Math.min(CHEM.z1 - 0.5, Math.max(CHEM.z0 + 0.5, h.z[i]));
+  if (!off) return;
+  // off it, at them; as far as it can get before it's on the floor
+  h.cling[i] = 0;
+  if (on > 1) h.x[i] = on === 2 ? CHEM.x0 + 0.5 : CHEM.x1 - 0.5;
+  const up = on === 1 ? 0 : 2.5;
+  const time = (up + Math.sqrt(up * up + 2 * GRAVITY * Math.max(0.1, h.y[i] - UP))) / GRAVITY;
+  const [x, z] = to ? meet(h, to, time) : [h.x[i], h.z[i]];
+  const k = Math.min(1, (on === 1 ? 4 : RUN.off + 1) / (Math.hypot(x - h.x[i], z - h.z[i]) || 1));
+  fly(h, i, h.x[i] + (x - h.x[i]) * k, h.z[i] + (z - h.z[i]) * k, time, up);
+}

@@ -25,6 +25,7 @@ import { stepFields, createCombat, hurtPlayer, packCombat, stepCombat } from './
 import { TEST } from './loadout.js';
 import { createDirector, cutscene, onEvent, packDirector, party, restartDirector, stageBounds, stepDirector, summon } from './director.js';
 import { breakBurst, carrying, chemNow } from './chem.js';
+import { SWARM } from './swarm.js';
 import { brideNow } from './bride.js';
 import { skipScene } from './skipscene.js'; // SKIPSCENE: temporary, playtesting only
 import { CARD, createDrinks, drink, packDrinks, clearScores, give, packCard, stepCard } from './drinks.js';
@@ -479,7 +480,9 @@ export function tickWorld(world, dt) {
     every: world.dir.stage === 'bride' ? brideNow(world).every : world.dir.stage === 'chem' ? chemNow(world).every : world.dir.stage === 'ward' ? (world.dir.q?.act === 'pit' ? QUARANTINE.pitEvery : waveNow(world).every) : undefined,
     cling: world.dir.stage === 'ward' ? CLING : undefined,
     carrier: carrying(world),
-    racks: world.dir.stage === 'ward' && world.dir.q?.n === 1,
+    scent: world.dir.stage === 'chem' ? SWARM.scent : undefined,
+    poured: world.dir.c?.poured ?? 0,
+    racks: (world.dir.stage === 'ward' && world.dir.q?.n === 1) || world.dir.stage === 'chem',
     spawn: (kind, at, aggro) => summon(world, kind, at, aggro),
   });
   stepHazards(world, dt);

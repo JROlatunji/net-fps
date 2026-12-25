@@ -240,16 +240,15 @@ export const CHEM = {
   blast: { r: 4.5, dmg: 95 },
   breaker: { r: 3.4, dmg: 50, first: 2.5, every: (k) => (k < 3 ? 10 : 7), most: (n, k) => (k < 2 ? 0 : k < 3 ? (n < 4 ? 1 : 2) : n < 3 ? 2 : n < 7 ? 3 : 4) }, // the Breakthrough
   // Four runs of it (the Groom, Dec 25): the first's a practice, with nobody after you; then some; then more; and the last's the worst.
-  // By how many you've poured: most: how many rats at a time, for n of you; slots: how many go for one of you at once
+  // By how many you've poured: slots: how many rats go for one of you at once; every: s between one's swings. (How many come, and where: swarm.js)
   drunks: (n) => Math.min(16, 9 + n), // (and who's in there already, that first time: drunk.js. They're no trouble)
   need: 4, // (it hurts just as much in the practice: his)
 // (“painfully easy, especially with more than 2 players”, the Groom, once he'd played it: so a lot more of them, that never stop coming
   // while you're at the taps later on; and a shorter fuse with each one, and the more of you there are, so it has to change hands more)
-  // still: how many of them while you're mixing, out of most
-  runs: [null, { most: (n) => 2 + 3 * n, slots: 3, every: 1.4, still: 0 }, { most: (n) => 4 + 6 * n, slots: 4, every: 1.1, still: 0.2 }, { most: (n) => 5 + 8 * n, slots: 5, every: 0.9, still: 0.3 }],
+  runs: [null, { slots: 3, every: 1.4 }, { slots: 4, every: 1.1 }, { slots: 5, every: 0.9 }],
   fuses: (k, n) => (n < 3 ? [8, 8, 7.6, 7.2] : n < 5 ? [8, 7.4, 6.6, 5.9] : n < 7 ? [8, 7.1, 6.2, 5.6] : [8, 6.9, 5.9, 5.2])[k],
   mercy: 0.3, // s longer the next one's fuse is, each time one's gone off on the same bar: it's meant to be hard, not a wall
-  spawn: (n, k) => Math.max(0.1, 2 / n / (0.7 + 0.5 * k)), horde: 90, aidEvery: 25,
+  horde: 90, aidEvery: 25,
 };
 // The church (bride.js; docs/level-2.md 5 and 6): the last room, high enough for her. The great doors are at the south end, with the font in
 // front of them and three buttons either side; then the pews, with the aisle up the middle; then the open floor in front of the altar,

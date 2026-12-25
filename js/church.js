@@ -12,6 +12,7 @@ import { ACTS, GUESTS, MOVES, flight, rayAt, slamAt } from './bride.js';
 import { Vortex } from './vortex.js';
 import { Levitate } from './levitate.js';
 import { Belly } from './belly.js';
+import { waiting } from './waiting.js';
 import { BITE, END, LAUNCH, SHOW, herIn, passes } from './bridecut.js';
 import { BREAKER, INTERN, PEER, PSYCHO, RAT, ROBOT } from './horde.js';
 import { looking } from './ward.js';
@@ -737,6 +738,7 @@ export class Church {
   // Everybody else who came: sat facing the front, turning round when they should, and in bits when she's been by
   guests(br, show, time) {
     const out = (this.game.extras = []);
+    if (this.belly.root.visible) return void out.push(...waiting(br?.r ?? 0, time)); // (you can't see the church from in there)
     if (!br || show < 0) return;
     const act = ACTS[br.a];
     if (act === 'launch' || act === 'go') return;

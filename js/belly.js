@@ -6,6 +6,7 @@ import { BELLY as B, GULP, UP } from './level2.js';
 import { Bits } from './office.js';
 import { CastFigure, castModel } from './cast.js';
 import { Gullet } from './gullet.js';
+import { APART, ROWS } from './waiting.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const clamp = (v) => Math.max(0, Math.min(1, v));
@@ -100,18 +101,16 @@ export class Belly {
     flesh.add(new THREE.PlaneGeometry(long[1], long[0]).rotateX(-Math.PI / 2).translate(B.x, UP - 0.05, B.z), '#8f2636');
     for (const [i, j, r] of [[3, 12, 1.05], [15, 4, 0.85], [2, 13, 0.6]]) lit.add(new THREE.CircleGeometry(r, 9).rotateX(-Math.PI / 2).translate(x0 + (i + 0.5) * (long[1] / 18), UP + 0.06, z0 + (j + 0.5) * (long[0] / 16)), '#86d62e');
 
-    // the chairs, in rows down either side, bolted together, the way they are; and somebody's been here a while
+    // the chairs, in rows down either side, bolted together, the way they are (who's sat on them: waiting.js)
     const chair = (x, z, turn, color) => {
       const at = (g) => g.rotateY(turn).translate(x, UP, z);
-      b.add(at(new THREE.BoxGeometry(0.5, 0.06, 0.46).translate(0, 0.46, 0)), color).add(at(new THREE.BoxGeometry(0.5, 0.48, 0.05).rotateX(-0.12).translate(0, 0.78, -0.25)), color);
-      for (const e of [-0.2, 0.2]) b.add(at(new THREE.BoxGeometry(0.04, 0.45, 0.4).translate(e, 0.22, 0)), '#5c6166');
+      b.add(at(new THREE.BoxGeometry(0.68, 0.06, 0.52).translate(0, 0.46, 0)), color).add(at(new THREE.BoxGeometry(0.68, 0.48, 0.05).rotateX(-0.12).translate(0, 0.78, -0.25)), color);
+      for (const e of [-0.28, 0.28]) b.add(at(new THREE.BoxGeometry(0.04, 0.45, 0.4).translate(e, 0.22, 0)), '#5c6166');
     };
     const row = (side, z, n) => {
-      for (let k = 0; k < n; k++) chair(B.x + side * (B.w - 0.75), z + k * 0.58, -side * Math.PI / 2, k % 3 === 1 ? '#2f7f86' : '#d9762b');
+      for (let k = 0; k < n; k++) chair(B.x + side * (B.w - 0.75), z + k * APART, -side * Math.PI / 2, k % 3 === 1 ? '#2f7f86' : '#d9762b');
     };
-    row(-1, B.z - 2.6, 5);
-    row(1, B.z - 1.4, 6);
-    this.bones(b, B.x + (B.w - 0.75), B.z - 1.4 + 0.58 * 2, -Math.PI / 2);
+    for (const r of ROWS) row(...r);
     // magazines, a plant that's not well, and the water cooler
     const [tx, tz] = [B.x - B.w + 0.8, B.z + 1.1];
     b.box(tx - 0.4, tx + 0.4, UP + 0.4, UP + 0.45, tz - 0.45, tz + 0.45, '#8a5a36').box(tx - 0.3, tx + 0.3, UP, UP + 0.4, tz - 0.05, tz + 0.05, '#6a3d24');
@@ -155,25 +154,6 @@ export class Belly {
       this.root.add(this.him.root);
     }
   }
-  // Number 2, sat there with a magazine
-  bones(b, x, z, turn) {
-    const C = '#ece4d0';
-    const at = (g) => b.add(g.rotateY(turn).translate(x, UP, z), C);
-    at(new THREE.IcosahedronGeometry(0.15, 1).scale(0.9, 1.05, 1).translate(0, 1.36, 0.02));
-    at(new THREE.BoxGeometry(0.15, 0.08, 0.14).translate(0, 1.21, 0.07));
-    at(new THREE.BoxGeometry(0.05, 0.6, 0.05).translate(0, 0.84, -0.1));
-    for (let k = 0; k < 4; k++) at(new THREE.TorusGeometry(0.17 - 0.015 * k, 0.018, 4, 10).rotateX(Math.PI / 2).translate(0, 1.06 - 0.1 * k, -0.02));
-    at(new THREE.BoxGeometry(0.3, 0.12, 0.16).translate(0, 0.55, -0.05));
-    for (const e of [-1, 1]) {
-      at(new THREE.BoxGeometry(0.05, 0.05, 0.46).translate(e * 0.11, 0.54, 0.2));
-      at(new THREE.BoxGeometry(0.05, 0.5, 0.05).translate(e * 0.11, 0.27, 0.43));
-      at(new THREE.BoxGeometry(0.06, 0.05, 0.2).translate(e * 0.11, 0.03, 0.5));
-      at(new THREE.BoxGeometry(0.04, 0.32, 0.04).rotateX(-0.3).translate(e * 0.22, 0.95, 0.03));
-      at(new THREE.BoxGeometry(0.04, 0.04, 0.32).translate(e * 0.17, 0.82, 0.22));
-    }
-    for (const e of [-1, 1]) b.add(new THREE.BoxGeometry(0.06, 0.06, 0.02).translate(e * 0.055, 1.38, 0.155).rotateY(turn).translate(x, UP, z), '#1c1418').add(new THREE.BoxGeometry(0.2, 0.28, 0.01).rotateY(e * 0.35).rotateX(-0.5).translate(e * 0.09, 0.93, 0.38).rotateY(turn).translate(x, UP, z), '#c8324e');
-  }
-
   // --- Her throat ---
   buildThroat() {
     const [X, Y, Z] = FAR;

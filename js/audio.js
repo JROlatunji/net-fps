@@ -156,6 +156,7 @@ const EVENTS = {
   // the concoction
   brewed: (s) => (s.sfx('acid', 1), s.sfx('ready', 1.2, 0.2), s.sfx('sdGrope', 0.9, 0.4, 1.8)),
   drunksick: (s) => (s.sfx('sdGag', 1.1, 0, 1.35), s.sfx('splat', 1, 0.35, 0.8), s.sfx('sdGag', 0.8, 0.6, 1.5), s.sfx('splat', 0.9, 0.95, 0.9)),
+  ratpack: (s) => (s.sfx('boxBreak', 0.9, 0, 0.8), s.sfx('wienerGo', 1.2, 0.1, 1.25), s.sfx('wienerIdle', 1.2, 0.3, 1.4), s.sfx('wienerGo', 1, 0.45, 1.5)),
   chemtake: (s) => s.sfx('grab', 1.1),
   chemthrow: (s) => s.sfx('throw', 1.3),
   chemboom: (s) => (s.sfx('bomberBurst', 1.6), s.sfx('hitLight', 1, 0.05), s.sfx('acid', 1.2, 0.15)),
