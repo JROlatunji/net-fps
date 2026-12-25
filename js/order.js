@@ -19,7 +19,7 @@ import { PIPES, SWEEP, about, aimAt, startPipes, startSweep, sweepAt } from './s
 
 // What she does in each of the four stages (hardOf in bride.js), and s from when her hand's free again to the next. In this order the first time
 // round, so you get all of it; then it's anybody's guess. The stages are the Groom's (Dec 25): a practice, with one of each and a long time between; then
-// as it was; then two rings, twice as many fridges, and the pews there and back; then worse. The numbers are Claude's, NOT approved
+// as it was; then two rings, twice as many things thrown, and the pews there and back; then worse. The numbers are Claude's, NOT approved
 export const SERVICE = [['pulse', 'throw', 'sweep'], ['sweep', 'pulse', 'throw', 'drop'], ['pulse', 'sweep', 'throw', 'wall', 'pipes', 'drop'], ['sweep', 'back', 'pulse', 'wall', 'throw', 'pipes', 'drop']];
 export const EVERY = [7, 3.4, 2.4, 2];
 const FEW = [1, 1.5, 1.25, 1.1]; // (times that, with only so many of you out there)

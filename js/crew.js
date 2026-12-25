@@ -11,7 +11,7 @@ import { ROWS, hands, legOf, shutNow } from './tables.js';
 const up = (p) => !p.c.down;
 const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const walk = (w, p, at) => pathDist('crew' + p.id, at[0], UP, at[2], p.m.x, p.m.y, p.m.z, w.time); // (one field each: how far it is to them, from anywhere)
-export const inReach = (a, b) => gap(a, b) < CHEM.toss - 0.4 && rayWall(a.x, UP + 1.6, a.z, b.x - a.x, 0, b.z - a.z, 99) >= gap(a, b) - 0.2;
+export const inReach = (a, b) => gap(a, b) < CHEM.lob[2] + 0.6 && rayWall(a.x, UP + 1.6, a.z, b.x - a.x, 0, b.z - a.z, 99) >= gap(a, b) - 0.2;
 const nearest = (list, x, z) => list.reduce((a, p) => (!a || Math.hypot(p.m.x - x, p.m.z - z) < Math.hypot(a.m.x - x, a.m.z - z) ? p : a), null);
 
 // Which table everybody's got to, and since when. (Somebody real on their way through doesn't count till they've stopped there: the bots would all
@@ -72,7 +72,7 @@ export function relay(w, c, rows, from) {
   let side = from.side;
   for (let leg = first; leg <= rows.length; leg++) {
     side = 1 - side;
-    const at = [laneFor(from, rows, leg, still), UP, rows[leg - 1].z - 1.75];
+    const at = [laneFor(from, rows, leg, still), UP, rows[leg - 1].z - 2.4];
     const can = all.filter((p) => p.side === side && !taken.has(p.id));
     // (somebody real who's gone and stood there; whoever was going there already; or whichever bot's nearest)
     const p = can.find((o) => !o.bot && at_(w, c, o, leg)) ?? can.find((o) => o.id === was[leg] && o.bot) ?? can.filter((o) => o.bot).map((o) => [walk(w, o, at), o]).sort((a, b) => a[0] - b[0])[0]?.[1];
@@ -94,7 +94,26 @@ export function over(w, c, p, rows) {
   const next = nearest(on, p.m.x, p.m.z) ?? null;
   const at = [Math.min(CHEM.x1 - 1.2, Math.max(CHEM.x0 + 1.2, next?.m.x ?? laneFor(p, rows, leg + 1))), UP, rows[leg].z + 1.35];
   // (nobody over there in time? Anybody who could, rather than let it go off)
-  return { at, to: c.fuse < 1.1 ? can.find((o) => inReach(p.m, o.m)) ?? null : null };
+  // (or over it anyway, and hope: it lasts a bit on the floor, and they can jump)
+  const by = c.fuse < 1.3;
+  return { at, to: by && !on.length ? can.find((o) => inReach(p.m, o.m)) ?? null : null, lob: by };
+}
+
+// It's been thrown: who's going to pick it up? Somebody real if they're right there and there's time; or the nearest who can. (Every man for himself: only if
+// it's landed by them)
+export function picker(w, c, how) {
+  if (!c.land) return null;
+  const [x, , z] = c.land;
+  const rows = shutNow(w);
+  const leg = legOf(z, rows);
+  const far = (p) => Math.hypot(p.m.x - x, p.m.z - z) + 3 * Math.abs(legOf(p.m.z, rows) - leg);
+  const can = [...w.players.values()].filter((p) => up(p) && !p.mut && p.side !== c.side && (how !== 'apart' || far(p) < 6)).sort((a, b) => far(a) - far(b));
+  const real = can.find((p) => !p.bot && far(p) < 5);
+  if (real && (c.act === 'fly' || c.fuse > 1.8)) return real;
+  const was = can.find((p) => p.id === c.pick && p.bot);
+  const p = was ?? can.find((o) => o.bot) ?? null;
+  c.pick = p?.id;
+  return p;
 }
 
 // Everybody who isn't carrying it or waiting for it: who they're looking after, and where to stand

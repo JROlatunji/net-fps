@@ -7,7 +7,7 @@ import { CHEM, LABS, UP, WARD } from './level2.js';
 import { Bits } from './office.js';
 import { worldBox } from './scenery.js';
 import { Goo, mood } from './goo.js';
-import { switches } from './chem.js';
+import { lobTo, switches } from './chem.js';
 import { layTheBar } from './weddingbar.js';
 import { Melt } from './melt.js';
 import { Leaves } from './leaves.js';
@@ -34,6 +34,18 @@ export class ChemLab {
     this.leaves = new Leaves(this.root, this.paint, this.game, this.parts.map((o) => o?.g));
     this.gas = new Gas(this.fx, lab.puff, this.game);
     const puff = new THREE.MeshBasicMaterial({ map: lab.puff, color: 0x9dff6a, transparent: true, opacity: 0.4, depthWrite: false });
+    // where it'll come down if you throw it now; and round it, once it's on the floor
+    const ring = (color) => {
+      const m = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.78, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.8, depthWrite: false, fog: false }));
+      m.visible = false;
+      this.fx.add(m);
+      return m;
+    };
+    this.mark = ring(0xffffff);
+    // (and one wide enough to see round what's in your hands)
+    this.mark.add(new THREE.Mesh(new THREE.RingGeometry(1.45, 1.75, 40).rotateX(-Math.PI / 2), this.mark.material));
+    this.mark.add(new THREE.Mesh(new THREE.CircleGeometry(0.22, 16).rotateX(-Math.PI / 2), this.mark.material));
+    this.spot = ring(0xff4a2a);
     this.smoke = Array.from({ length: 14 }, () => {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), puff);
       m.visible = false;
@@ -232,14 +244,23 @@ export class ChemLab {
     const at = cm?.at;
     const mine = cm?.h && cm.h === this.game.net?.myId && !this.game.obs;
     this.goo.root.visible = Boolean(at) && !mine;
+    const g = this.game;
+    this.mark.visible = Boolean(mine) && !g.director?.br && !g.bars && !g.combat?.un;
+    if (this.mark.visible) {
+      const [x, , z] = lobTo({ ...g.pos, yaw: g.yaw, pitch: g.pitch });
+      this.mark.position.set(x, UP + 0.09, z);
+      this.mark.scale.setScalar(1 + 0.12 * Math.sin(time * 9));
+    }
+    this.spot.visible = Boolean(at) && cm.a === 4;
+    if (this.spot.visible) this.spot.position.set(at[0], UP + 0.09, at[2]), this.spot.scale.setScalar(1.1 + 2.2 * ((time * (1.2 + (4 - cm.f) * 0.5)) % 1)), (this.spot.material.opacity = 0.9 - 0.8 * ((time * (1.2 + (4 - cm.f) * 0.5)) % 1));
     let hot = 0;
     if (at) {
-      const left = cm.a === 2 ? cm.f : Infinity;
+      const left = cm.a === 2 || cm.a === 4 ? cm.f : Infinity;
       hot = left > 8 ? 0 : 1 - left / 8;
       const how = mood(cm.a, left, Math.hypot(eye.x - at[0], eye.z - at[2]) < 4);
       const g = this.goo.root;
-      if (this.goo.update(how, left, time) && !mine && Math.hypot(eye.x - at[0], eye.z - at[2]) < 16) this.voice(how, 0.5);
-      g.position.lerp(_v.set(at[0], at[1] - (cm.a === 1 ? 0 : 0.35), at[2]), this.seen ? 1 - Math.exp(-22 * dt) : 1);
+      if (this.goo.update(how, left, time, this.game.hud?.speaker === 'Concoction') && !mine && Math.hypot(eye.x - at[0], eye.z - at[2]) < 16) this.voice(how, 0.5);
+      g.position.lerp(_v.set(at[0], at[1] - (cm.a === 1 || cm.a === 4 ? 0 : 0.35), at[2]), this.seen ? 1 - Math.exp(-22 * dt) : 1);
       // (it always looks at you. In the air it's head over heels)
       g.rotation.set(cm.a === 3 ? time * 8 : 0, Math.atan2(eye.x - g.position.x, eye.z - g.position.z), 0);
     }
@@ -263,7 +284,7 @@ export class ChemLab {
   // It's got a voice, too
   voice(how, loud) {
     const [name, rate] = { peek: ['sdGrope', 2], smug: ['sdGloat', 1.9], giggly: ['sdSlurp', 2.1], worried: ['sdGag', 1.9], angry: ['sdRear', 1.7], screaming: ['scream', 1.6], whee: ['sdGloat', 2.4] }[how] ?? [];
-    if (name) this.game.sound.sfx(name, loud, 0, rate);
+    if (name && this.game.hud?.speaker !== 'Concoction') this.game.sound.sfx(name, loud, 0, rate);
   }
 
   // Its light: cold and green, a lamp or two over the benches, and whatever that flask's doing

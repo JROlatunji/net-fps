@@ -136,7 +136,8 @@ export class Goo {
   }
 
   // how: its mood; left: s till it blows (Infinity: it won't). True when its mood's just changed
-  update(how, left, time) {
+  // talks: it's saying something (goochat.js)
+  update(how, left, time, talks = false) {
     const k = left > 8 ? 0 : 1 - left / 8;
     const beat = Math.floor(time * (how === 'screaming' ? 14 : how === 'worried' ? 5 : 3));
     const changed = how !== this.how;
@@ -158,7 +159,11 @@ export class Goo {
     const pop = this.pop !== undefined && time - this.pop < 0.25 ? 0.12 * Math.sin(((time - this.pop) / 0.25) * Math.PI) : 0;
     this.body.scale.set(1 - heave + pop + 0.14 * k * k, 1 + heave + pop + 0.1 * k * k, 1 - heave + pop + 0.14 * k * k);
     const shake = how === 'screaming' ? 0.028 : how === 'angry' ? 0.012 : how === 'worried' ? 0.005 : 0;
-    this.body.position.set(shake * Math.sin(time * 71), shake * Math.sin(time * 83), 0);
+    // (nodding along to itself, and squashing up and down)
+    const say = talks ? Math.abs(Math.sin(time * 13)) * (0.6 + 0.4 * Math.sin(time * 5.1)) : 0;
+    this.body.scale.y *= 1 + 0.13 * say;
+    this.body.scale.x *= 1 - 0.06 * say;
+    this.body.position.set(shake * Math.sin(time * 71), shake * Math.sin(time * 83) + 0.02 * say, 0);
     this.body.rotation.z = how === 'smug' ? 0.08 * Math.sin(time * 2) : how === 'giggly' ? 0.1 * Math.sin(time * 9) : 0;
     this.turn.rotation.y = how === 'smug' ? 0.12 * Math.sin(time * 0.9) : how === 'worried' ? 0.3 * Math.sin(time * 3.5) : 0;
     const boil = 0.5 + 2.6 * k + (how === 'whee' ? 1 : 0);

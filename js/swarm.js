@@ -89,7 +89,7 @@ export function stepSwarm(w, c, dt) {
   if (size <= 0 || size < whole / 3 || (mixing && h.alive > whole)) return; // (never a couple by themselves)
   const up = [...w.players.values()].filter((p) => !p.c.down);
   const got = c.act === 'held' ? w.players.get(c.by) : c.act === 'fly' ? w.players.get(c.to) : null;
-  const p = got ?? (c.act === 'ready' ? { m: { x: CHEM.stand.x, z: CHEM.stand.z - 1.5 } } : up[Math.floor(w.rand() * up.length)]);
+  const p = got ?? (c.act === 'floor' || (c.act === 'fly' && c.land) ? { m: { x: c.land[0], z: c.land[2] } } : c.act === 'ready' ? { m: { x: CHEM.stand.x, z: CHEM.stand.z - 1.5 } } : up[Math.floor(w.rand() * up.length)]);
   const k = (c.packs ?? 0) % WAYS.length;
   const at = p && packAt(w, p, k % 2 === 0);
   if (!at) return;

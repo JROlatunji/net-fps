@@ -51,6 +51,8 @@ function play(n, real, seed, how, limit) {
         const h = w.players.get(c.by);
         if (p.mut || !rows.length || legOf(p.m.z, rows) <= legOf(h.m.z, rows)) job = { at: [h.m.x + 1, UP, h.m.z + 1], job: 'fight', guard: h.id };
       }
+      // (it's on the floor, and it's theirs to pick up)
+      if (how !== 'idle' && (c.act === 'floor' || (c.act === 'fly' && c.land)) && !p.mut && p.side !== c.side && Math.hypot(c.land[0] - p.m.x, c.land[2] - p.m.z) < 7) job = { at: [c.land[0], UP, c.land[2]], job: 'take' };
       const h = w.horde;
       const from = job.guard ? w.players.get(job.guard) : p;
       const foes = [];

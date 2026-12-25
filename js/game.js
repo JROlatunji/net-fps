@@ -38,7 +38,7 @@ import { Lab } from './lab.js';
 import { layMaze } from './labmaze.js';
 import { NameTags } from './nametags.js';
 import { Goo, mood } from './goo.js';
-import { aimed, atDoor as chemDoor, barsFrom, switchBy, switches } from './chem.js';
+import { aimed, atDoor as chemDoor, switchBy, switches } from './chem.js';
 import { DIM, SIZE, hangOn } from './ratson.js';
 import { Maws } from './maws.js';
 import { barLine } from './barhud.js';
@@ -2046,7 +2046,7 @@ export class Game {
       d.st === 'leave' ? onTrain(d) : d.st === 'block' && d.run && !d.sf && !d.op ? 'Nobody pushing' : '',
     );
     if (d.boss) this.hud.setObjectiveBar(d.boss[0] / d.boss[1], 'Shub-Dogoth', true, (d.boss[11] ?? 0) / d.boss[1]);
-    else if (d.cm?.h && !d.br) this.hud.setObjectiveBar(d.cm.f / (d.cm.fl || CHEM.fuse), `${Math.ceil(d.cm.f)}`, d.cm.f < 3); // (how long they've got it for)
+    else if ((d.cm?.h || d.cm?.a === 4) && !d.br) this.hud.setObjectiveBar(d.cm.f / (d.cm.fl || CHEM.fuse), `${Math.ceil(d.cm.f)}`, d.cm.f < 3); // (how long they've got it for)
     else if (d.cart && !empty) this.hud.setObjectiveBar(d.cart[4] / 1000, 'Cake ' + tier + '/7');
     else this.hud.setObjectiveBar(null);
     this.hud.setFade(d.fd > 0 ? clamp01(Math.min((2.5 - d.fd) / 0.7, d.fd / 0.7)) : this.dark(d));
@@ -2414,7 +2414,7 @@ export class Game {
     this.goo.root.visible = Boolean(c.vl);
     if (c.vl) {
       const how = mood(2, c.vl);
-      if (this.goo.update(how, c.vl, this.time)) this.scenery.chem?.voice(how, 0.9);
+      if (this.goo.update(how, c.vl, this.time, this.hud.speaker === 'Concoction')) this.scenery.chem?.voice(how, 0.9);
     }
     if (full || tossing) {
       this.fpOn = false;
@@ -3750,7 +3750,7 @@ export class Game {
       const m = d.cm;
       const mineNow = m.h === this.net.myId;
       // (whoever it'd go to, right or wrong: their name lights up. Whether it should is for you to look at)
-      if (mineNow) this.aimedAt = aimed(null, { id: this.net.myId, m: { ...this.pos, yaw: this.yaw } }, [...this.remote.keys()].filter((id) => view[id]).map((id) => ({ id, m: view[id], c: view['c:' + id] ?? {} })), d.br ? CHEM.throw : CHEM.toss)?.id ?? null;
+      if (mineNow && d.br) this.aimedAt = aimed(null, { id: this.net.myId, m: { ...this.pos, yaw: this.yaw } }, [...this.remote.keys()].filter((id) => view[id]).map((id) => ({ id, m: view[id], c: view['c:' + id] ?? {} })), CHEM.throw)?.id ?? null;
       // (the church: the same, but it's for her back)
       const her = d.br && { x: d.br.b[0], z: d.br.b[1], yaw: d.br.b[2] };
       const me = { ...this.pos, yaw: this.yaw };
@@ -3758,7 +3758,6 @@ export class Game {
       this.cable = mineNow && her && charged ? backAt(her, me) : null;
       this.frontOf = mineNow && her && charged && !this.cable && !this.aimedAt ? frontAt(her, me) : false;
       this.bars = mineNow && !d.br && chemDoor(this.pos);
-      this.barsFar = mineNow && !d.br && !this.bars && !this.aimedAt && barsFrom({ ...this.pos, yaw: this.yaw });
       if (this.cable || this.bars) this.aimedAt = null;
       if (d.br) line = this.brideLine(d.br, m, c, mineNow);
       else line = barLine(m, c, { at: this.pos, mine: mineNow, bars: this.bars, who: this.net.roster()[m.h]?.name, under: view['c:' + m.h]?.un });
@@ -3797,7 +3796,7 @@ export class Game {
     else if (d.br?.k !== undefined) this.hud.setObjectiveBar(d.br.k, '', d.br.k > 0.7);
     else if (d.br && BRIDE_ACTS[d.br.a] === 'open') this.hud.setObjectiveBar(d.br.p, '');
     else if (d.cm?.a === 0 && d.cm.b > 0 && !d.cm.o) this.hud.setObjectiveBar(d.cm.b, '');
-    else if (d.cm?.h) this.hud.setObjectiveBar(d.cm.f / (d.cm.fl || CHEM.fuse), `${Math.ceil(d.cm.f)}`, d.cm.f < 3);
+    else if (d.cm?.h || (d.cm?.a === 4 && !d.br)) this.hud.setObjectiveBar(d.cm.f / (d.cm.fl || CHEM.fuse), `${Math.ceil(d.cm.f)}`, d.cm.f < 3);
     else if (d.cart)
       this.hud.setObjectiveBar(d.cart[4] / 1000, 'Cake ' + tier + '/7' + (!d.cart[5] ? ' · Safe' : d.cart[6] ? ' · Rolling' : ''));
     else this.hud.setObjectiveBar(null);
@@ -3886,8 +3885,9 @@ export class Game {
       if (c.un) return this.hud.chemButton(null);
       if (this.bars) return this.hud.chemButton('Melt the bars', { key: this.touch ? 'Melt' : 'Click', short: 'Melt', carrying: true });
       if (this.cable) return this.hud.chemButton('Throw it at her back', { key: this.touch ? 'Throw' : 'Click', short: 'Throw', carrying: true });
+      if (!br) return this.hud.chemButton('Throw', { key: this.touch ? 'Throw' : 'Click', carrying: true });
       const name = this.aimedAt && this.net.roster()[this.aimedAt]?.name;
-      return this.hud.chemButton(name ? `Throw to ${name}` : this.barsFar ? 'Get closer to melt the bars' : this.frontOf ? 'She’d catch it from here' : 'Look at somebody to throw it', { key: this.touch ? 'Throw' : 'Click', off: !name, short: 'Throw', carrying: true });
+      return this.hud.chemButton(name ? `Throw to ${name}` : this.frontOf ? 'She’d catch it from here' : 'Look at somebody to throw it', { key: this.touch ? 'Throw' : 'Click', off: !name, short: 'Throw', carrying: true });
     }
     if (m.a === 0 && switchBy(p, switches(m.sw.length || 1)) >= 0) return this.hud.chemButton('Hold to pour', { progress: m.b, short: 'Hold' });
     const act = br ? BRIDE_ACTS[br.a] : null;
@@ -3895,6 +3895,7 @@ export class Game {
     if (act === 'open' && Math.hypot(br.b[0] - p.x, br.b[1] - p.z) < BRIDE.tugs) return this.hud.chemButton('Hold to pull', { progress: br.p, short: 'Pull' });
     if (act === 'loot' && near({ x: BRIDE.loot[0], y: UP, z: BRIDE.loot[1] }, BRIDE.take)) return this.hud.chemButton('Take the magnet', { short: 'Take' });
     const { stand } = br ? BRIDE : CHEM;
+    if (m.a === 4 && !br && !c.mu && c.sd !== m.s && near({ x: m.at[0], y: m.at[1], z: m.at[2] }, CHEM.grab)) return this.hud.chemButton('Pick up', {});
     if (m.a === 1 && near({ x: stand.x, y: UP, z: stand.z }, CHEM.reach)) return c.mu ? this.hud.chemButton(null) : this.hud.chemButton('Pick up', {});
     return this.hud.chemButton(null);
   }

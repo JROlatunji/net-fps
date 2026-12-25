@@ -164,6 +164,7 @@ const EVENTS = {
   tables: (s, e) => (e.new ? [0, 0.5, 1].forEach((t) => (s.sfx('boxBreak', 1.3, t, 0.6), s.sfx('sdLand', 1.6, t + 0.5, 1), s.sfx('clang', 1.2, t + 0.52, 0.5), s.sfx('crash', 0.9, t + 0.55, 0.7))) : (s.sfx('boxBreak', 1.2, 0.05, 0.7), s.sfx('sdLand', 1.5, 0.5, 1.1), s.sfx('clang', 1.3, 0.52, 0.6), s.sfx('cartShake', 1.1, 0.95, 0.8), s.sfx('door', 1.2, 1.0, 0.7), s.sfx('cartShake', 1.1, 2, 0.75), s.sfx('door', 0.9, 2.05, 0.65), s.sfx('cartShake', 1.2, 3.05, 0.7),
     s.sfx('clang', 1.6, 4.15, 0.5), s.sfx('sdLand', 1.1, 4.15, 1.4), s.sfx('boxBreak', 0.6, 4.2, 1.5))),
   chemtake: (s) => s.sfx('grab', 1.1),
+  chemland: (s) => (s.sfx('clang', 1.2, 0, 1.6), s.sfx('squirt', 0.9, 0.03, 0.7)),
   chemthrow: (s) => s.sfx('throw', 1.3),
   chemboom: (s) => (s.sfx('bomberBurst', 1.6), s.sfx('hitLight', 1, 0.05), s.sfx('acid', 1.2, 0.15)),
   // (splat, and then it hisses and spits all the way down)

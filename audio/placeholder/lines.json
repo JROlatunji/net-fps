@@ -639,7 +639,7 @@
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
  ],
  "boomTwice": [
-  "I said one each! Look who’s gone green before you pass it!",
+  "I said one each! Not if you’ve gone green!",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
@@ -947,14 +947,14 @@
   ""
  ],
  "fling1": [
-  "Is that a FRIDGE?!",
+  "What IS that?!",
   "af_heart",
   1.12,
   "",
   "said right"
  ],
  "fling2": [
-  "It was on our wedding list! I got everything on it myself, in the end.",
+  "It’s ten kiloamps! I got everything on our wedding list myself, in the end.",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,"
@@ -1297,6 +1297,186 @@
   1.12,
   "",
   "said right"
+ ],
+ "floor1": [
+  "It’s on the floor! Somebody from the other side, pick it up!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "boomLeft": [
+  "Nobody picked it up! Be there before it lands!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "goo1": [
+  "Is this the wedding? He said I’d get to go to the wedding!",
+  "bf_lily",
+  0.9,
+  "asetrate=24000*1.32,aresample=24000,vibrato=f=7:d=0.25,aecho=0.8:0.6:12:0.35,"
+ ],
+ "goo2": [
+  "There’s a warm patch here. Was somebody sitting in it?",
+  "bf_lily",
+  0.9,
+  "asetrate=24000*1.32,aresample=24000,vibrato=f=7:d=0.25,aecho=0.8:0.6:12:0.35,"
+ ],
+ "goo3": [
+  "How many of us have you had?",
+  "bf_lily",
+  0.9,
+  "asetrate=24000*1.32,aresample=24000,vibrato=f=7:d=0.25,aecho=0.8:0.6:12:0.35,"
+ ],
+ "goo3b": [
+  "Nobody tell it.",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "goo4": [
+  "Nobody ever comes back from that door. It must be lovely!",
+  "bf_lily",
+  0.9,
+  "asetrate=24000*1.32,aresample=24000,vibrato=f=7:d=0.25,aecho=0.8:0.6:12:0.35,"
+ ],
+ "gooA1": [
+  "Both hands! He always used tongs.",
+  "bf_lily",
+  0.9,
+  "asetrate=24000*1.32,aresample=24000,vibrato=f=7:d=0.25,aecho=0.8:0.6:12:0.35,"
+ ],
+ "gooA2": [
+  "You’re so warm! Are we dancing?",
+  "bf_lily",
+  0.9,
+  "asetrate=24000*1.32,aresample=24000,vibrato=f=7:d=0.25,aecho=0.8:0.6:12:0.35,"
+ ],
+ "gooA3": [
+  "Not too tight. I go through things.",
+  "bf_lily",
+  0.9,
+  "asetrate=24000*1.32,aresample=24000,vibrato=f=7:d=0.25,aecho=0.8:0.6:12:0.35,"
+ ],
+ "gooA4": [
+  "Are you my date?",
+  "bf_lily",
+  0.9,
+  "asetrate=24000*1.32,aresample=24000,vibrato=f=7:d=0.25,aecho=0.8:0.6:12:0.35,"
+ ],
+ "gooA5": [
+  "Why is everybody running?",
+  "bf_lily",
+  0.9,
+  "asetrate=24000*1.32,aresample=24000,vibrato=f=7:d=0.25,aecho=0.8:0.6:12:0.35,"
+ ],
+ "gooB1": [
+  "I’ve come over all hot. Is that normal?",
+  "bf_lily",
+  0.9,
+  "asetrate=24000*1.32,aresample=24000,vibrato=f=7:d=0.25,aecho=0.8:0.6:12:0.35,"
+ ],
+ "gooB2": [
+  "Something’s coming up! I think it’s me!",
+  "bf_lily",
+  0.9,
+  "asetrate=24000*1.32,aresample=24000,vibrato=f=7:d=0.25,aecho=0.8:0.6:12:0.35,"
+ ],
+ "gooB3": [
+  "Could somebody else have a turn? Quickly?",
+  "bf_lily",
+  0.9,
+  "asetrate=24000*1.32,aresample=24000,vibrato=f=7:d=0.25,aecho=0.8:0.6:12:0.35,"
+ ],
+ "gooB4": [
+  "I don’t feel well. You might want to stand back.",
+  "bf_lily",
+  0.9,
+  "asetrate=24000*1.32,aresample=24000,vibrato=f=7:d=0.25,aecho=0.8:0.6:12:0.35,"
+ ],
+ "gooC1": [
+  "I’m flying! He said I’d never leave the table!",
+  "bf_lily",
+  0.9,
+  "asetrate=24000*1.32,aresample=24000,vibrato=f=7:d=0.25,aecho=0.8:0.6:12:0.35,"
+ ],
+ "gooC2": [
+  "Again! Do it again!",
+  "bf_lily",
+  0.9,
+  "asetrate=24000*1.32,aresample=24000,vibrato=f=7:d=0.25,aecho=0.8:0.6:12:0.35,"
+ ],
+ "gooC3": [
+  "Somebody catch me! Oh. Nobody’s there.",
+  "bf_lily",
+  0.9,
+  "asetrate=24000*1.32,aresample=24000,vibrato=f=7:d=0.25,aecho=0.8:0.6:12:0.35,"
+ ],
+ "gooD1": [
+  "Did you mean to do that?",
+  "bf_lily",
+  0.9,
+  "asetrate=24000*1.32,aresample=24000,vibrato=f=7:d=0.25,aecho=0.8:0.6:12:0.35,"
+ ],
+ "gooD2": [
+  "It’s nice down here. There’s a rat looking at me.",
+  "bf_lily",
+  0.9,
+  "asetrate=24000*1.32,aresample=24000,vibrato=f=7:d=0.25,aecho=0.8:0.6:12:0.35,"
+ ],
+ "gooD3": [
+  "You are coming back, aren’t you?",
+  "bf_lily",
+  0.9,
+  "asetrate=24000*1.32,aresample=24000,vibrato=f=7:d=0.25,aecho=0.8:0.6:12:0.35,"
+ ],
+ "gooD4": [
+  "I’ll count to four. Is that enough?",
+  "bf_lily",
+  0.9,
+  "asetrate=24000*1.32,aresample=24000,vibrato=f=7:d=0.25,aecho=0.8:0.6:12:0.35,"
+ ],
+ "gooE1": [
+  "You’re not the one who dropped me. I like you!",
+  "bf_lily",
+  0.9,
+  "asetrate=24000*1.32,aresample=24000,vibrato=f=7:d=0.25,aecho=0.8:0.6:12:0.35,"
+ ],
+ "gooE2": [
+  "You came back! The last ones just ran.",
+  "bf_lily",
+  0.9,
+  "asetrate=24000*1.32,aresample=24000,vibrato=f=7:d=0.25,aecho=0.8:0.6:12:0.35,"
+ ],
+ "gooE3": [
+  "Everybody puts me down.",
+  "bf_lily",
+  0.9,
+  "asetrate=24000*1.32,aresample=24000,vibrato=f=7:d=0.25,aecho=0.8:0.6:12:0.35,"
+ ],
+ "gooEnd1": [
+  "Ooh! That tickles!",
+  "bf_lily",
+  0.9,
+  "asetrate=24000*1.32,aresample=24000,vibrato=f=7:d=0.25,aecho=0.8:0.6:12:0.35,"
+ ],
+ "gooEnd2": [
+  "Oh, so this is where they went!",
+  "bf_lily",
+  0.9,
+  "asetrate=24000*1.32,aresample=24000,vibrato=f=7:d=0.25,aecho=0.8:0.6:12:0.35,"
+ ],
+ "gooEnd3": [
+  "Tell him I got as far as the door!",
+  "bf_lily",
+  0.9,
+  "asetrate=24000*1.32,aresample=24000,vibrato=f=7:d=0.25,aecho=0.8:0.6:12:0.35,"
+ ],
+ "gooEnd4": [
+  "I can see the wedding from here!",
+  "bf_lily",
+  0.9,
+  "asetrate=24000*1.32,aresample=24000,vibrato=f=7:d=0.25,aecho=0.8:0.6:12:0.35,"
  ],
  "has3": [
   "They say it’s top hats and veils on the other side!",
