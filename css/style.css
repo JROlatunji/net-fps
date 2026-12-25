@@ -592,6 +592,10 @@ body[data-ring='right'] #hud::after { opacity: 1; background: linear-gradient(27
 #hud-down .down-title { font-size: 72px; letter-spacing: 0.25em; color: #ff5a4a; }
 #hud-down .down-text { font-size: 22px; letter-spacing: 0.1em; }
 
+/* a team wipe: the screen switches off, and on again at the checkpoint (js/switchoff.js). Only Grace is left on it */
+body.switched-off { background: #000; }
+body.switched-off #names, body.switched-off #hud > :not(#hud-sub, #hud-call, #hud-drink), body.switched-off .touch-btn:not(.touch-pause) { visibility: hidden; }
+
 /* ---------- Milestone 2: objective, subtitles, drink calls, cards ---------- */
 
 #hud-objective { position: absolute; top: 22px; left: 50%; transform: translateX(-50%); width: min(560px, 60vw); text-align: center; text-shadow: 0 1px 3px #000; }

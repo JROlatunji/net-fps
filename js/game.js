@@ -41,6 +41,7 @@ import { Goo, mood } from './goo.js';
 import { atDoor as chemDoor } from './chem.js';
 import { DIM, SIZE, hangOn } from './ratson.js';
 import { fromDownCam, newShot, stopDownCam, updateDownCam } from './downcam.js';
+import { SwitchOff } from './switchoff.js';
 import { Maws } from './maws.js';
 import { barLine } from './barhud.js';
 import { ACTS as BRIDE_ACTS, WATCHING, backAt, flight, flyAt, frontAt, holdBy } from './bride.js';
@@ -353,6 +354,7 @@ export class Game {
 
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
     this.nameTags = new NameTags();
+    this.switchOff = new SwitchOff(); // (a team wipe, and back to the checkpoint)
     this.renderer.setPixelRatio(1);
     this.ps1 = new Ps1(this.renderer);
 
@@ -509,6 +511,7 @@ export class Game {
     this.bots = null;
     this.obs = null;
     stopDownCam(this);
+    this.switchOff.stop();
     if (this.hud.cardOn) this.hud.shutCard();
     this.hud.setLobby(null);
     document.body.classList.remove('observer');
@@ -2909,6 +2912,7 @@ export class Game {
     }
     const mid = performance.now();
     this.render();
+    this.switchOff.update(this);
     const end = performance.now();
 
     // frame stats (for the F4 panel and the tests)
@@ -3229,9 +3233,11 @@ export class Game {
           if (Object.keys(this.net.roster()).length > 1) this.tip(mine(e) || this.combat?.down ? null : 'tipRevive');
           break;
         case 'wipe':
+          this.switchOff.wipe();
           if (!this.again) this.hud.setDown(true, quenchedBy(this.director?.br) ?? (this.net.solo ? 'Back to the checkpoint…' : 'Everyone is down. Back to the checkpoint…'));
           break;
         case 'restart':
+          this.switchOff.back(this);
           this.hud.setDown(false);
           this.dogs.clear();
           this.chunks.length = 0;
