@@ -203,7 +203,7 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   mag9: ['Grace', 'Finally! Grab the magnet, and get it on that rocket!', 'relieved'],
   mag10: ['Jamal', 'It won’t work without its power supply.'],
   // the church (bride.js, bridecut.js). The wedding: the first time you meet him. He's so glad you came
-  wed1: ['Dr Quench', 'You came! I’d have sent you an invitation, but I didn’t think you’d want one.', 'ecstatic'],
+  wed1: ['Dr Quench', 'You all made it! I’m so pleased. Not everybody does. Now, this is the best bit!', 'ecstatic'],
   wed2: ['Dr Quench', 'Remember this, Jamal? All those years you spent on it, you and the whole team.', 'dreaming'],
   wed3: ['Jamal', 'Hey, that’s my magnet!'],
   wed4: ['Dr Quench', 'It’s her magnet now! Everybody up, please. Here she comes.', 'ecstatic'],

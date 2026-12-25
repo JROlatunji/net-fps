@@ -732,7 +732,7 @@
   ""
  ],
  "wed1": [
-  "You came! I’d have sent you an invitation, but I didn’t think you’d want one.",
+  "You all made it! I’m so pleased. Not everybody does. Now, this is the best bit!",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
