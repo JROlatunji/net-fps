@@ -1,32 +1,40 @@
-// Your own off hand, hanging on, while the bride's magnet has everything else in the church (three.js; the Groom, Dec 25). For game.js: before() and
-// after(), either side of its own updateWeapon. Whichever hand you're looking at, whoever you are:
+// Your own off hand, hanging on, while the bride's magnet has everything else in the church (three.js; the Groom, Dec 25). It's in the room, not stuck on
+// your screen: it has hold of the pew you're holding, wherever that is, and the pew's in front of whatever's behind it. For game.js:
 //
-//   most guests   their own left hand and sleeve, out of their own first-person model: whatever's in it is put away, and it goes where this says
-//   Groom, Best Man, Bartender   only have a right arm, so it's that one's twin, the other way round
-//   DJ            the old hands, like his right one
+//   after()   next to its updateWeapon: is it holding, and the same hand's put away out of your first-person model
+//   view()    at the end of its syncCamera: you're on the end of that arm, so wherever you look, there's your hand on the pew; and off your feet,
+//             you're level with it, over to one side
 //
-// It comes up open, shuts on the rail, and holds. Once it's blowing, your arm's pulled out straight, it shakes, and every so often your fingers slip along
-// the rail and grab it again. The rail's the top of the pew, or the post, whichever you've got.
+// Everybody's is a copy of a left arm with joints in its fingers: their own, if they've got one. The Groom and the Best Man have the Father of the Bride's
+// (the same suit), in their own colour; the DJ has a bare one; the Bartender's is his right, the other way round.
 
 import * as THREE from 'three';
-import { UP } from './level2.js';
-import { pewBy } from './pews.js';
-import { Bits } from './office.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { castMaterial } from './cast.js';
-import { suitSleeve } from './models.js';
-import { equipment } from './props.js';
+import { BRIDE as K, UP, WARD } from './level2.js';
+import { PEW, STAND } from './pewplan.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
-const clamp = (v) => Math.max(0, Math.min(1, v));
+const Q = () => new THREE.Quaternion();
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const ease = (v) => v * v * (3 - 2 * v);
 const FINGERS = ['Index', 'Middle', 'Ring', 'Little'];
-const [_a, _b, _c, _p] = [V(), V(), V(), V()];
-const [_q, _r, _s] = [new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Quaternion()];
-const [_m, _n] = [new THREE.Matrix4(), new THREE.Matrix4()];
-// Where whatever moves with a joint is, on the whole, in that joint's own terms: which way a sleeve goes, or where a fist is. (They're all made differently)
-function heart(root, name) {
-  const at = V();
+const [X0, X1] = [WARD.x[0][0], WARD.x[1][1]];
+const REACH = V(-0.17, -0.27, -0.48); // from your eyes to your hand, once you've got hold (m; -z's where you're looking)
+const BIG = 1.3;
+const NOTHING = 0.0001;
+const _m = new THREE.Matrix4();
+
+// Square: along the fingers, across them (first to little), and out of the back of a left hand
+const frame = (f, lat) => {
+  const a = f.clone().normalize();
+  const b = lat.clone().addScaledVector(a, -lat.dot(a)).normalize();
+  return new THREE.Matrix4().makeBasis(b, a, V().crossVectors(a, b));
+};
+// What moves with a joint, in that joint's own terms: its middle, and its furthest bit from the joint
+function made(root, name) {
+  const [mid, far] = [V(), V()];
+  const p = V();
   let n = 0;
   root.traverse((o) => {
     if (!o.isSkinnedMesh) return;
@@ -36,25 +44,30 @@ function heart(root, name) {
     const to = _m.copy(o.skeleton.boneInverses[j]).multiply(o.bindMatrix).clone();
     for (let i = 0; i < position.count; i++) for (let k = 0; k < 4; k++) {
       if (skinIndex.getComponent(i, k) !== j || skinWeight.getComponent(i, k) < 0.5) continue;
-      at.add(_a.fromBufferAttribute(position, i).applyMatrix4(to));
+      mid.add(p.fromBufferAttribute(position, i).applyMatrix4(to));
+      if (p.length() > far.length()) far.copy(p);
       n++;
     }
   });
-  return n ? at.divideScalar(n) : null;
+  return n ? { mid: mid.divideScalar(n), far } : null;
 }
-
-// Where your knuckles are, which way your fingers point, and which way they go from the first to the little one: in front of your eyes (m, -z ahead)
-const GRIPS = {
-  pew: { at: V(-0.225, -0.085, -0.56), f: V(0.14, 0.5, -0.85), lat: V(-0.96, -0.02, -0.26), arm: V(-0.3, -0.72, 0.62) },
-  post: { at: V(-0.21, -0.02, -0.54), f: V(0.62, 0.2, -0.76), lat: V(-0.08, -0.98, -0.16), arm: V(-0.45, -0.55, 0.7) },
-};
-const frame = (f, lat, to) => {
-  // (square: along the fingers, across them, and out of the back or the palm)
-  _a.copy(f).normalize();
-  _b.copy(lat).addScaledVector(_a, -lat.dot(_a)).normalize();
-  _c.crossVectors(_a, _b);
-  return to.makeBasis(_b, _a, _c.clone());
-};
+// The Father's hand, as brown as the Groom's: only the skin in the picture
+function browner(map) {
+  const { width: w, height: h } = map.image;
+  const c = Object.assign(document.createElement('canvas'), { width: w, height: h });
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(map.image, 0, 0);
+  const d = g.getImageData(0, 0, w, h);
+  for (let i = 0; i < d.data.length; i += 4) {
+    const [r, a, b] = [d.data[i], d.data[i + 1], d.data[i + 2]];
+    if (r < 90 || r - b < 28 || r < a || a < b) continue;
+    d.data[i] = r * 0.84, d.data[i + 1] = a * 0.72, d.data[i + 2] = b * 0.63;
+  }
+  g.putImageData(d, 0, 0);
+  const t = new THREE.CanvasTexture(c);
+  Object.assign(t, { flipY: map.flipY, colorSpace: map.colorSpace, wrapS: map.wrapS, wrapT: map.wrapT, magFilter: THREE.NearestFilter, minFilter: THREE.NearestFilter, generateMipmaps: false });
+  return t;
+}
 
 export class Hold {
   constructor(game) {
@@ -63,209 +76,207 @@ export class Hold {
     this.pull = 0; // and how hard it's blowing
     this.t = 0;
     this.kept = [];
-    this.rigs = new Map();
+    this.arms = new Map();
     this.root = new THREE.Group();
     this.root.visible = false;
-    game.weapon.add(this.root);
-    const mat = game.lambert({ vertexColors: true, emissive: 0x2a1c18 });
-    // what you've got hold of: the end of a pew, and one of the posts up the walls
-    const pew = new Bits();
-    pew.box(-1.5, 0.16, -0.03, 0.03, -0.035, 0.035, '#9a6640').box(-1.5, 0.16, -0.2, -0.03, -0.014, 0.014, '#6a3d24').box(0.16, 0.25, -0.5, 0.055, -0.055, 0.055, '#7a4a2c').box(0.15, 0.26, 0.055, 0.085, -0.065, 0.065, '#9a6640');
-    const post = new Bits();
-    post.box(-0.034, 0.034, -1.2, 1.2, -0.034, 0.034, '#5a5660').box(-0.05, 0.05, 0.2, 0.25, -0.05, 0.05, '#7a7684').box(-0.05, 0.05, -0.4, -0.35, -0.05, 0.05, '#7a7684');
-    this.rails = { pew: pew.mesh(mat), post: post.mesh(mat) };
-    this.root.add(this.rails.pew, this.rails.post);
-    this.layers();
+    game.scene.add(this.root);
   }
-  layers() {
-    this.root.traverse((o) => o.layers.mask = this.game.sleeve.layers.mask);
-  }
-  // Whose left hand that is: { root, wrist, fingers, side: 1 a left hand, -1 a right one the other way round, spare: what's in it }
-  rigOf(role) {
+  own(role) {
     const g = this.game;
-    const own = { ex: g.exView, maid: g.maidView, crasher: g.crasherView, ring: g.ringView, flower: g.flowerView, manager: g.managerView, photo: g.photoView, caterer: g.catererView, mother: g.motherView }[role];
-    const key = own ? role : role === 'bartender' && g.bartenderView ? 'bartender' : (role === 'groom' || role === 'bestman' || !role) && g.fp ? 'groom' : 'dj';
-    if (this.rigs.has(key)) return this.rigs.get(key);
-    let rig;
-    const parts = (root, side) => {
-      const s = side > 0 ? '_L' : '_R';
-      const bone = (n) => root.getObjectByName(n + s);
-      return { root, side, wrist: bone('Wrist'), fingers: FINGERS.map((n) => ['', 'Mid', 'Tip'].map((m) => bone(n + m)).filter(Boolean)), thumb: ['', 'Tip'].map((m) => bone('Thumb' + m)).filter(Boolean), sleeve: bone('Sleeve'), along: heart(root, 'Sleeve' + s) };
-    };
-    if (own) rig = { ...parts(own.root, 1), own: true, spare: ['Mustard', 'Basket'].map((n) => own.root.getObjectByName(n)).filter(Boolean) };
-    else if (key === 'dj') {
-      // (his other hand, and a sleeve)
-      const root = new THREE.Group();
-      const hand = new THREE.Mesh(equipment('empty'), g.bottle.material);
-      const arm = new THREE.Mesh(suitSleeve(), g.bottle.material);
-      arm.scale.set(0.8, 0.8, 0.5);
-      root.add(hand, arm);
-      rig = { root, side: -1, block: { hand, arm } };
-    } else {
-      // (its twin: a copy of the right arm, with nothing in its hand, and only the arm kept)
-      const from = key === 'groom' ? g.fp : g.bartenderView;
-      const root = cloneSkinned(from.a.scene);
-      root.traverse((o) => {
-        if (!o.isSkinnedMesh) return;
-        const lit = key === 'groom' ? {} : { emissive: 0x907655 };
-        o.material = castMaterial(o.material, (m) => g.lambert({ ...m, ...lit, ...(lit.emissive ? { emissiveMap: m.map } : {}) }));
-        o.frustumCulled = false;
-      });
-      // (in the pose its owner stands about in)
-      const mixer = new THREE.AnimationMixer(root);
-      mixer.clipAction(from.a.clips.get('Idle')).play();
-      mixer.update(0);
-      for (const n of key === 'groom' ? ['Bottle', 'UpperArm'] : ['Wine', 'Pour']) root.getObjectByName(n)?.scale.setScalar(0.0001);
-      rig = key === 'groom' ? { root, side: -1, fist: ['BottleHand', 'Sleeve', 'BottleBase', 'BottleCork'].map((n) => [root.getObjectByName(n), heart(root, n) ?? V()]) } : parts(root, -1);
-    }
-    if (!rig.own) {
-      rig.flip = new THREE.Group();
-      rig.flip.scale.x = -1;
-      rig.flip.add(rig.root);
-      this.root.add(rig.flip);
-      this.layers();
-      // (just as it came, to start from every time)
-      if (!rig.block) rig.rest = this.bones(rig).map((b) => [b, b.position.clone(), b.quaternion.clone()]);
-    }
-    this.rigs.set(key, rig);
-    return rig;
+    return { ex: g.exView, maid: g.maidView, crasher: g.crasherView, ring: g.ringView, flower: g.flowerView, manager: g.managerView, photo: g.photoView, caterer: g.catererView, mother: g.motherView }[role];
   }
-  bones(rig) {
-    return rig.fist ? [rig.root] : [rig.wrist, rig.sleeve, ...rig.thumb, ...rig.fingers.flat()].filter(Boolean);
+  armOf(role) {
+    const g = this.game;
+    const formal = !role || role === 'groom' || role === 'bestman';
+    const [key, from, right] = formal ? ['groom', g.managerView] : role === 'dj' ? ['flower', g.flowerView] : role === 'bartender' ? ['bartender', g.bartenderView, true] : [role, this.own(role)];
+    if (!from) return null;
+    if (this.arms.has(key)) return this.arms.get(key);
+    const root = cloneSkinned(from.a.scene);
+    root.traverse((o) => {
+      if (!o.isSkinnedMesh) return;
+      const was = o.material;
+      o.material = castMaterial(was, (m) => {
+        const map = formal && m.map ? browner(m.map) : m.map;
+        return g.lambert({ ...m, map, emissive: 0x4a443e, emissiveMap: map });
+      });
+      o.frustumCulled = false;
+      if (was.name === 'Rage' || o.name === 'Rage' || o.parent?.name === 'Rage') o.visible = false; // (the Mother's other sleeves)
+    });
+    const mixer = new THREE.AnimationMixer(root);
+    mixer.clipAction(from.a.clips.get('Idle')).play();
+    mixer.update(0);
+    const s = right ? '_R' : '_L';
+    const bone = (n) => root.getObjectByName(n);
+    // (only the one arm, and nothing in its hand)
+    for (const n of [right ? 'Wrist_L' : 'Wrist_R', 'Basket', 'Board', 'Camera', 'Mustard', 'Wine', 'Pour']) bone(n)?.scale.setScalar(NOTHING);
+    const flip = new THREE.Group();
+    flip.scale.set(right ? -BIG : BIG, BIG, BIG);
+    flip.add(root);
+    this.root.add(flip);
+    const arm = {
+      flip, root, side: right ? -1 : 1, wrist: bone('Wrist' + s), sleeve: bone('Sleeve' + s), is: made(root, 'Sleeve' + s), thumb: ['Thumb', 'ThumbTip'].map((n) => bone(n + s)).filter(Boolean),
+      fingers: FINGERS.map((n) => ['', 'Mid', 'Tip'].map((m) => bone(n + m + s)).filter(Boolean)),
+    };
+    arm.rest = [arm.wrist, arm.sleeve, ...arm.thumb, ...arm.fingers.flat()].filter(Boolean).map((b) => [b, b.position.clone(), b.quaternion.clone(), b.scale.clone()]);
+    this.arms.set(key, arm);
+    return arm;
   }
 
   // (everything back where the hands' own animation left it: it only sets what it's moved)
   before() {
-    for (const [b, p, q, s] of this.kept) b.position.copy(p), b.quaternion.copy(q), b.scale.copy(s);
+    for (const [b, s] of this.kept) b.scale.copy(s);
     this.kept.length = 0;
   }
   // on: they're holding on; blown: and it's got them off their feet
   after(c, on, blown, dt) {
-    this.k = Math.max(0, Math.min(1, this.k + (on ? dt / 0.34 : -dt / 0.22)));
+    this.k = clamp(this.k + (on ? dt / 0.36 : -dt / 0.24));
     this.pull += ((on && blown ? 1 : 0) - this.pull) * Math.min(1, dt * 5);
-    this.t += dt;
+    this.t = this.k ? this.t + dt : 0;
+    this.role = c.role;
+    this.on = on;
+    if (!this.k) return void (this.grab = null);
+    // (it's one hand: not in two places)
+    const own = this.own(c.role);
+    for (const n of own ? ['Wrist_L', 'Basket'] : []) {
+      const b = own.root.getObjectByName(n);
+      if (b) this.kept.push([b, b.scale.clone()]), b.scale.setScalar(NOTHING);
+    }
+  }
+
+  // What there is to get hold of near your hand: along the top of the back of a pew, as it's drawn; or up the corner of a post
+  // { at, f: which way your fingers go over it, lat: along it, first finger to little one }
+  find(pos, yaw) {
+    const look = V(-Math.sin(yaw), 0, -Math.cos(yaw));
+    const right = V(-look.z, 0, look.x);
+    const near = V(pos.x, 0, pos.z).addScaledVector(look, -REACH.z).addScaledVector(right, REACH.x);
+    const you = V(pos.x, 0, pos.z);
+    const C = this.game.scenery.bride?.congregation;
+    let best = null;
+    STAND.box.forEach((b, k) => {
+      const o = STAND.on[k] && C?.at[k];
+      if (!b || o?.x === undefined || Math.hypot(pos.x - clamp(pos.x, b.min.x, b.max.x), pos.z - clamp(pos.z, b.min.z, b.max.z)) > K.vortex.grip + 0.35) return;
+      const yawed = o.yaw + C.crooked(k);
+      const [s, c] = [Math.sin(yawed), Math.cos(yawed)];
+      const [along, back] = [V(c, 0, -s), V(s, 0, c)];
+      const mid = V(o.x, 0, o.z).addScaledVector(back, 0.28);
+      // (between whoever else has got hold of it)
+      const want = near.clone().sub(mid).dot(along);
+      const a = [-1.95, -0.75, 0.75, 1.95].reduce((p, q) => (Math.abs(q - want) < Math.abs(p - want) ? q : p)) + clamp(want, -0.12, 0.12);
+      const at = mid.clone().addScaledVector(along, a);
+      const r = at.distanceTo(you);
+      if (best && r > best.r) return;
+      const over = back.clone().multiplyScalar(back.dot(look) + 0.35 * back.dot(right) >= 0 ? 1 : -1);
+      // (your knuckles at the far edge of it: it's 20 cm deep)
+      best = { r, at: at.addScaledVector(over, -0.012).setY(UP + o.y + PEW.h + 0.062), f: over.clone().setY(-0.06), lat: V(over.z, 0, -over.x) };
+    });
+    if (best) return best;
+    // a post: your palm on the front of it, and your fingers round the corner
+    const west = pos.x < (X0 + X1) / 2;
+    const z = K.posts.reduce((a, q) => (Math.abs(q - pos.z) < Math.abs(a - pos.z) ? q : a));
+    const f = V(0, 0, west ? 1 : -1);
+    // (or that'd be coming back at you? Then flat across this side of it)
+    if (f.dot(look) < 0) return { at: V(west ? X0 + 0.36 : X1 - 0.36, UP + 1.32, z + f.z * 0.385), f: V(west ? -1 : 1, 0.1, 0), lat: V(0, -1, 0) };
+    return { at: V(west ? X0 + 0.585 : X1 - 0.585, UP + 1.32, z + f.z * 0.27), f, lat: V(0, -1, 0) };
+  }
+
+  view(camera, pos, yaw, motion) {
     this.root.visible = this.k > 0;
-    if (!this.k) return void (this.t = 0);
-    const { pos } = this.game;
-    if (on) this.what = pos.y > UP + 1.5 || pewBy(pos, 1.3) ? 'pew' : 'post';
-    const rig = this.rigOf(c.role ?? 'groom');
-    for (const r of this.rigs.values()) if (r.flip) r.flip.visible = r === rig;
-    const G = GRIPS[this.what ?? 'pew'];
+    if (!this.k) return;
+    if (this.on || !this.grab) this.grab = this.find(pos, yaw);
+    const G = this.grab;
+    const [t, w, m] = [this.t, this.pull, 0.35 + 0.65 * motion];
+    // you, on the end of it
+    const to = V(REACH.x, REACH.y + 0.1 * w + 0.03 * w * Math.sin(t * 5.3), REACH.z - 0.03 * w).applyAxisAngle(V(0, 1, 0), yaw);
+    const eye = G.at.clone().sub(to);
+    eye.x = clamp(eye.x, X0 + 0.35, X1 - 0.35);
+    eye.z = clamp(eye.z, K.z0 + 0.4, K.z1 - 0.4);
+    camera.position.lerp(eye, ease(clamp(this.k / 0.8)));
+    camera.position.y += 0.02 * m * w * Math.sin(t * 8);
+    camera.rotation.z += (0.1 + 0.05 * Math.sin(t * 3.7) + 0.012 * Math.sin(t * 17)) * m * w;
+    camera.rotation.x += 0.015 * m * w * Math.sin(t * 9 + 1);
+    camera.updateMatrixWorld(true);
+    const arm = this.armOf(this.role);
+    for (const o of this.arms.values()) o.flip.visible = o === arm;
+    if (arm) this.pose(arm, G, camera);
+  }
+
+  // Knuckles at G.at, fingers along G.f and shut over the edge, and the arm back to your shoulder. (In the room; a right hand's done in the mirror)
+  pose(arm, G, camera) {
     const [t, w] = [this.t, this.pull];
     const come = ease(clamp(this.k / 0.75));
     // (every couple of seconds it slips, and it grabs again)
     const u = (t % 2.7) / 2.7;
     const slip = w * ease(clamp((u - 0.62) / 0.22)) * (1 - ease(clamp((u - 0.88) / 0.07)));
-    const shut = ease(clamp((this.k - 0.7) / 0.3)) * (1 - 0.42 * slip);
-    const shake = 0.0022 + 0.0045 * w;
-    const f = _p.copy(G.f).clone();
+    const shut = ease(clamp((this.k - 0.66) / 0.34)) * (1 - 0.45 * slip);
+    const { flip, side } = arm;
+    for (const [b, p, q, s] of arm.rest) b.position.copy(p), b.quaternion.copy(q), b.scale.copy(s);
+    // (from down by your side)
+    const from = V(-0.26, -0.45, -0.32).applyMatrix4(camera.matrixWorld);
     const lat = G.lat.clone();
-    const at = G.at.clone();
-    at.x += Math.sin(t * 31) * shake + 0.02 * w;
-    at.y += Math.sin(t * 37 + 1) * shake + 0.035 * w - 0.4 * (1 - come);
-    at.z += -0.05 * w - 0.05 * (1 - come);
-    const rail = this.rails[this.what ?? 'pew'];
-    for (const n of Object.keys(this.rails)) this.rails[n].visible = this.rails[n] === rail;
-    // the rail, lying across the fingers, on the palm side of the knuckles
-    frame(f, lat, _m);
-    const palm = _c.crossVectors(lat, f).normalize().clone();
-    rail.position.copy(at).addScaledVector(palm, 0.042).addScaledVector(_a.copy(f).normalize(), -0.004);
-    if (this.what === 'post') rail.quaternion.setFromUnitVectors(_b.set(0, 1, 0), _c.copy(lat).negate().normalize());
-    else rail.quaternion.setFromRotationMatrix(_n.makeBasis(_a.copy(lat).negate().normalize(), _b.set(0, 1, 0).addScaledVector(_a, -_a.y).normalize().clone(), _c.crossVectors(_a, _b).clone()));
-    at.addScaledVector(_a.copy(lat).normalize(), 0.045 * slip); // (along it)
-    this.pose(rig, at, f, lat, G.arm.clone(), come, shut);
-    if (rig.spare?.length) for (const b of rig.spare) this.keep(b), b.scale.multiplyScalar(Math.max(0.0001, 1 - 2.5 * this.k));
-  }
-  keep(b) {
-    this.kept.push([b, b.position.clone(), b.quaternion.clone(), b.scale.clone()]);
-  }
-
-  // Put its knuckles at `at`, pointing along f, and shut its fingers. (All in front of your eyes: this.root's space)
-  pose(rig, at, f, lat, arm_, come, shut) {
-    if (rig.block) {
-      const { hand, arm } = rig.block;
-      hand.position.set(-at.x, at.y + 0.012, at.z + 0.04);
-      hand.rotation.set(-0.35, 0.2, -0.5);
-      arm.position.copy(hand.position).add(_a.set(0.03, -0.07, 0.08));
-      arm.quaternion.setFromUnitVectors(_b.set(0, 0, 1), _a.set(0.35, -0.75, 0.75).normalize());
-      return;
-    }
-    // (a right hand the other way round: so everything it's after is, too)
-    if (rig.side < 0) (at.x *= -1), (f.x *= -1), (lat.x *= -1), (arm_.x *= -1);
-    const root = rig.own ? this.root.parent : rig.flip;
-    if (rig.rest) for (const [b, p, q] of rig.rest) b.position.copy(p), b.quaternion.copy(q);
-    else for (const b of this.bones(rig)) this.keep(b);
-    root.updateWorldMatrix(true, false);
-    rig.root.updateMatrixWorld(true);
-    const inv = _m.copy(root.matrixWorld).invert().clone();
+    const f = G.f.clone().normalize();
+    const at = G.at.clone().addScaledVector(lat, 0.05 * slip);
+    at.y += 0.13 * Math.sin(Math.PI * come) * (1 - 0.4 * come) + 0.012 * (1 - shut);
+    at.addScaledVector(lat, 0.0015 * w * Math.sin(t * 41));
+    at.lerpVectors(from, at, come);
+    const shoulder = V(-0.24, -0.4, 0.1).applyMatrix4(camera.matrixWorld);
+    // into its own space, where it's the size it was made
+    flip.updateMatrixWorld(true);
+    const inv = flip.matrixWorld.clone().invert();
+    const [goal, elbow] = [at.applyMatrix4(inv), shoulder.applyMatrix4(inv)];
+    if (side < 0) f.x *= -1, lat.x *= -1;
+    arm.root.updateMatrixWorld(true);
     const where = (b) => V().setFromMatrixPosition(b.matrixWorld).applyMatrix4(inv);
-    const spin = new THREE.Quaternion();
-    const turnTo = (f0, lat0) => spin.setFromRotationMatrix(frame(f, lat, new THREE.Matrix4()).multiply(frame(f0, lat0, new THREE.Matrix4()).transpose()));
-    if (rig.fist) {
-      // the Groom's: a fist already, round a bottle. So round the rail, the way the bottle was
-      const [hand, sleeve, base, cork] = rig.fist.map(([b, h]) => h.clone().applyMatrix4(b.matrixWorld).applyMatrix4(inv));
-      f.copy(arm_).negate();
-      turnTo(hand.clone().sub(sleeve), base.clone().sub(cork));
-      const r = rig.root;
-      r.quaternion.premultiply(spin);
-      r.position.sub(hand).applyQuaternion(spin).add(at).add(_a.set(0, 0.036, 0.03)); // (up where you can see it)
-      return;
-    }
-    const [i, m, l] = [rig.fingers[0][0], rig.fingers[1][0], rig.fingers[3][0]].map(where);
-    const wrist = where(rig.wrist);
-    turnTo(m.clone().sub(wrist), l.clone().sub(i));
-    // the wrist, and everything on it
-    const knuckles = i.add(l).multiplyScalar(0.5);
-    const to = at.clone().sub(knuckles.sub(wrist).applyQuaternion(spin));
     const turn = (b, q) => {
-      // (q: in this space; said in its parent's)
-      b.parent.getWorldQuaternion(_q).premultiply(root.getWorldQuaternion(_r).invert());
-      b.quaternion.premultiply(_q).premultiply(q).premultiply(_q.invert());
+      const p = parentQ(b, flip);
+      b.quaternion.premultiply(p).premultiply(q).premultiply(p.invert());
       b.updateMatrixWorld(true);
     };
-    const own = rig.wrist.quaternion.clone();
-    turn(rig.wrist, spin);
-    rig.wrist.quaternion.slerpQuaternions(own, rig.wrist.quaternion.clone(), come);
-    const spot = wrist.lerp(to, come).applyMatrix4(root.matrixWorld);
-    rig.wrist.position.copy(rig.wrist.parent.worldToLocal(spot));
-    rig.wrist.updateMatrixWorld(true);
-    // the arm it's on the end of
-    if (rig.sleeve && rig.along) {
-      const is = rig.along.clone().applyMatrix4(rig.sleeve.matrixWorld).applyMatrix4(inv).sub(where(rig.wrist)).normalize();
-      turn(rig.sleeve, new THREE.Quaternion().slerp(_r.setFromUnitVectors(is, arm_.normalize()).clone(), come));
-    }
-    // and the fingers, round it
-    const F = f.clone().normalize();
-    const palm = new THREE.Vector3().crossVectors(lat, f).normalize().multiplyScalar(rig.side);
-    const axis = new THREE.Vector3().crossVectors(F, palm).normalize();
-    rig.fingers.forEach((chain, n) => {
-      const bends = chain.length > 2 ? [0.75, 1.75] : [1.05];
+    const wrist = where(arm.wrist);
+    const [i, mid, l] = [0, 1, 3].map((n) => where(arm.fingers[n][0]));
+    const now = frame(mid.clone().sub(wrist), l.clone().sub(i));
+    // (the wrist cocked up a bit: the arm comes from below)
+    const palm = V().crossVectors(lat, f).normalize().multiplyScalar(side);
+    const spin = Q().setFromRotationMatrix(frame(f, lat).multiply(now.transpose()));
+    const knuckles = i.add(l).multiplyScalar(0.5).sub(wrist).applyQuaternion(spin);
+    turn(arm.wrist, spin);
+    arm.wrist.position.copy(arm.wrist.parent.worldToLocal(goal.clone().sub(knuckles).applyMatrix4(flip.matrixWorld)));
+    arm.wrist.updateMatrixWorld(true);
+    const F = f;
+    // fingers: along the top, and down the far side
+    const axis = V().crossVectors(F, palm).normalize();
+    arm.fingers.forEach((chain, n) => {
+      const bends = chain.length > 2 ? [0.06, 0.75] : [0.12];
       bends.forEach((a, k) => {
-        const [b, next] = [chain[k], chain[k + 1]];
-        const is = where(next).sub(where(b)).normalize();
-        const bend = a * shut + 0.1 * n * shut * 0.4 - 0.12 * (1 - shut);
-        const want = F.clone().multiplyScalar(Math.cos(bend)).addScaledVector(palm, Math.sin(bend));
-        turn(b, _s.identity().slerp(_r.setFromUnitVectors(is, want).clone(), come).clone());
+        const is = where(chain[k + 1]).sub(where(chain[k])).normalize();
+        const bend = a * shut - 0.25 * (1 - shut) + 0.06 * n * shut;
+        const want = F.clone().multiplyScalar(Math.cos(bend)).addScaledVector(palm, Math.sin(bend)).addScaledVector(lat, 0.07 * (n - 1.5) * (1 - 0.6 * shut)).normalize();
+        turn(chain[k], Q().setFromUnitVectors(is, want));
       });
-      turn(chain.at(-1), new THREE.Quaternion().setFromAxisAngle(axis, 0.75 * shut));
+      turn(chain.at(-1), Q().setFromAxisAngle(axis, (chain.length > 2 ? 0.85 : 1.15) * shut));
     });
-    // (and the thumb, the other way: up from underneath)
-    if (rig.thumb.length > 1) {
-      const is = where(rig.thumb[1]).sub(where(rig.thumb[0])).normalize();
-      const want = palm.clone().multiplyScalar(0.8).addScaledVector(F, 0.35 - 0.3 * shut).addScaledVector(lat, -0.55 + 0.25 * shut).normalize();
-      turn(rig.thumb[0], new THREE.Quaternion().slerp(_r.setFromUnitVectors(is, want).clone(), come));
+    // the thumb, down this side of it
+    if (arm.thumb.length > 1) {
+      const is = where(arm.thumb[1]).sub(where(arm.thumb[0])).normalize();
+      const want = F.clone().multiplyScalar(0.55).addScaledVector(lat, -0.8).addScaledVector(palm, 0.08 + 0.1 * shut).normalize();
+      turn(arm.thumb[0], Q().setFromUnitVectors(is, want));
+    }
+    // and the rest of the arm, all the way back to you: pulled out as long as it has to be
+    if (arm.sleeve && arm.is) {
+      const at0 = where(arm.sleeve);
+      const is = arm.is.mid.clone().applyMatrix4(arm.sleeve.matrixWorld).applyMatrix4(inv).sub(at0).normalize();
+      const want = elbow.sub(at0);
+      const long = want.length();
+      const end = arm.is.far.clone().applyMatrix4(arm.sleeve.matrixWorld).applyMatrix4(inv).sub(at0).length();
+      turn(arm.sleeve, Q().setFromUnitVectors(is, want.normalize()));
+      const a = ['x', 'y', 'z'].reduce((p, q) => (Math.abs(arm.is.mid[q]) > Math.abs(arm.is.mid[p]) ? q : p));
+      arm.sleeve.scale[a] *= clamp(long / end, 1, 2.2);
+      arm.sleeve.updateMatrixWorld(true);
     }
   }
 }
-// What it does to your view, once it's got you off your feet: up, over to one side, and out towards her. b: her [x, z]
-export function flutter(camera, pos, b, k, t, motion) {
-  if (k < 0.01) return;
-  const [dx, dz] = [b[0] - pos.x, b[1] - pos.z];
-  const l = Math.hypot(dx, dz) || 1;
-  const m = k * (0.35 + 0.65 * motion);
-  camera.position.x += (dx / l) * 0.28 * m + 0.03 * m * Math.sin(t * 7);
-  camera.position.z += (dz / l) * 0.28 * m;
-  camera.position.y += (0.16 + 0.07 * Math.sin(t * 5.3)) * m;
-  camera.rotation.z += (0.13 + 0.07 * Math.sin(t * 3.7) + 0.02 * Math.sin(t * 17)) * m;
-  camera.rotation.x += 0.02 * m * Math.sin(t * 9 + 1);
+// Which way a joint's parent is turned, inside `flip` (which may be a mirror: so by going up the tree, not from the world)
+function parentQ(b, flip) {
+  const q = Q();
+  for (let p = b.parent; p && p !== flip; p = p.parent) q.premultiply(p.quaternion);
+  return q;
 }
