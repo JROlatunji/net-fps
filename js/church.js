@@ -18,7 +18,7 @@ import { Belly } from './belly.js';
 import { waiting } from './waiting.js';
 import { warmUp } from './costume-clips.js';
 import { BITE, END, LAUNCH, SHOW, herIn, passes } from './bridecut.js';
-import { BREAKER, INTERN, PEER, PSYCHO, RAT, ROBOT } from './horde.js';
+import { BREAKER, INTERN, PSYCHO, RAT, ROBOT } from './horde.js';
 import { looking } from './ward.js';
 import { Rocket } from './rocket.js';
 
@@ -44,7 +44,7 @@ const YUP = V(0, 1, 0);
 // Who's sat where: [kind, m in, z, yaw, in the half she comes through, what they've got on (level2.js COSTUMES), how high up]
 const SEATS = [];
 {
-  const other = [PSYCHO, RAT, INTERN, BREAKER, INTERN, PEER, INTERN];
+  const other = [PSYCHO, RAT, INTERN, BREAKER, INTERN, INTERN, INTERN];
   let n = 0;
   for (const s of [0, 1]) K.rows.forEach((z, r) => {
     for (const [half, us] of [[0, [1.9, 3.4, 4.9]], [1, [6.9, 8.4, 9.9]]]) us.forEach((u, k) => {
@@ -55,7 +55,7 @@ const SEATS = [];
     });
   });
   // the witnesses, either side of the altar; and somebody on the organ
-  for (const e of [-1, 1]) SEATS.push({ kind: PEER, x: GLASS + e * 3.6, y: UP, z: K.altar - 0.4, yaw: Math.PI + e * 0.5, half: 2, fit: 0, t: e, n: 90 + e });
+  for (const e of [-1, 1]) SEATS.push({ kind: INTERN, x: GLASS + e * 3.6, y: UP, z: K.altar - 0.4, yaw: Math.PI + e * 0.5, half: 2, fit: e < 0 ? 1 : 4, t: e, n: 90 + e });
   SEATS.push({ kind: ROBOT, x: GLASS + 8.6, y: UP, z: K.z0 + 2.2, yaw: 0, half: 3, fit: 0, t: 0, n: 95 }, { kind: ROBOT, x: X0 + 1.6, y: UP, z: -262.8, yaw: Math.PI - 1.2, half: 0, fit: 0, t: 0.7, n: 96 });
 }
 
@@ -762,7 +762,7 @@ export class Church {
     const face = (T) => (show > 90 ? 0 : clamp((T - SHOW.turn) / 0.7) * (1 - clamp((T - SHOW.him - 1.5) / 0.8)) + clamp((T - SHOW.up) / 0.7) * (1 - clamp((T - SHOW.grab + 0.8) / 0.8)));
     if (this.congregation.on) out.push(...this.congregation.sat(time));
     else for (const o of SEATS) {
-      const sat = o.kind === INTERN || o.kind === PSYCHO;
+      const sat = (o.kind === INTERN || o.kind === PSYCHO) && o.half !== 2; // (the witnesses are on their feet)
       const e = { kind: o.kind, x: o.x, y: o.y, z: o.z, yaw: o.yaw ?? 0, clip: 'idle', t: time + o.t, fit: o.fit, lean: 0, roll: 0 };
       if (o.half === 2 && show > SHOW.grab) continue; // (that's quite enough witnessing)
       if (o.half === 3 && act !== 'show') continue;
