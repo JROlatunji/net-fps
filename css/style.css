@@ -476,7 +476,6 @@ kbd {
 .shielded:not(.observer) #hud::before { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 12vmin rgba(111, 211, 255, 0.55); }
 .shield-going #hud::before { animation: shield-going 0.18s steps(2) infinite alternate; }
 @keyframes shield-going { to { opacity: 0.15; } }
-.raging #hud::before { box-shadow: none !important; } /* (the Mother of the Groom: her edges are on fire, js/mother.js) */
 .bar-text { position: absolute; right: 6px; top: -3px; font-size: 14px; }
 
 .weapon-name { font-size: 26px; line-height: 1.1; }

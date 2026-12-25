@@ -65,7 +65,7 @@ export function specialStats(role, power = charge(role).max) {
     case 'manager':
       return { ...stats, radius: to(5, 8), duration: to(3, 6) }; // (s nothing can hurt anybody near him)
     case 'mother':
-      return { ...stats, radius: to(2.6, 4), duration: to(4, 7), damage: to(14, 24) }; // (rage.js: s it lasts, and what each lash of it does)
+      return { ...stats, radius: to(2.6, 4), duration: to(4, 7), damage: to(7, 12) }; // (rage.js: s it lasts, and what each lash of it does)
     case 'dj':
       return { ...stats, radius: 8.2 * size, damage: to(100, 170), knock: 6 * size };
     case 'crasher':
@@ -336,8 +336,9 @@ const SHOVE = {
   heavy: { range: 2.6, half: 1.1, max: 6, dmg: 50, stagger: 0.8, knock: 4 },
 };
 
-// The Mother of the Groom's bag, while she's in a rage (rage.js): all the way round, and twice as hard
-const whirl = (a) => ({ ...a, range: 3, half: Math.PI, max: 8, dmg: 2 * a.dmg });
+// The Mother of the Groom's bag, while she's in a rage (rage.js): all the way round, and harder
+export const FURY = { hurt: 0.5, hit: 1.5, range: 3, max: 5 }; // (hurt: how much of what hits her still hurts)
+const whirl = (a) => ({ ...a, range: FURY.range, half: Math.PI, max: FURY.max, dmg: FURY.hit * a.dmg });
 
 // How fast they swing: the Bartender (faster the drunker) and the Ex (faster the more hurt)
 function pace(c) {
@@ -435,11 +436,12 @@ export function hurtPlayer(world, p, dmg, fromX, fromZ) {
   const { c } = p;
   if (c.down || c.invincible || ['leave', 'demo'].includes(world.dir?.stage)) return false; // (it's over: nobody dies reading the scorecard)
   // (the Father of the Bride's got them covered. Not from being killed outright: down the hole for good, ward.js)
-  if ((c.shield > 0 || c.rage > 0) && dmg < 1e4) {
+  if (c.shield > 0 && dmg < 1e4) {
     if (dmg > 1) world.events.push({ k: 'shielded', p: p.id, x: p.m.x, y: p.m.y, z: p.m.z });
     return false;
   }
   if (!dmg) return false; // (one that won't hurt you: ward.js)
+  if (c.rage > 0 && dmg < 1e4) dmg *= FURY.hurt; // (she's too angry to feel half of it)
   c.hp = Math.max(0, c.hp - dmg);
   world.events.push({ k: 'hurt', p: p.id, dmg, x: fromX, z: fromZ });
   if (c.hp <= 0) {

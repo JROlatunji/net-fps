@@ -510,7 +510,7 @@ export class Game {
     this.leaveSession();
     setMap(0);
     this.remap();
-    document.body.classList.remove('groom', 'raging', 'pop-ready', 'pop-danger');
+    document.body.classList.remove('groom', 'pop-ready', 'pop-danger');
     this.mode = 'attract';
     this.clearEffects();
     this.dogs.clear();
@@ -3665,10 +3665,9 @@ export class Game {
     if (!c) return;
     const d = view['d:0'];
     this.hud.setHealth(Math.ceil(c.hp), c.maxHp ?? KIT.hp, c.invincible);
-    this.hud.setShield(Math.max(c.shield ?? 0, c.rage ?? 0));
+    this.hud.setShield(c.shield ?? 0);
     const cut = this.cutT !== undefined && this.cutOut === undefined;
     showOwnShield(this, cut ? 0 : (c.shield ?? 0));
-    document.body.classList.toggle('raging', c.rage > 0); // (it's red round the edges: not the shield's blue)
     showOwnRage(this, cut || c.down ? 0 : (c.rage ?? 0));
     const alt = c.alt ?? 0;
     const fizz = c.fizz ?? 0;

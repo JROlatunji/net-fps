@@ -368,7 +368,7 @@ export const START2 = {
   crasher: 'Every hit gets you another beer. With five or more, throw the bottle and it blows up.',
   photo: 'Every hit gets you more film. With three or more, throw the roll at their feet and it traps them.',
   caterer: 'Every hit gets you more mustard. With three or more, squirt the hotdogs up close, and one of them will fight for you!',
-  mother: 'Every hit wears your patience thinner. With five or more, let it all out, and nothing can hurt you till you’ve calmed down.',
+  mother: 'Every hit wears your patience thinner. With five or more, let it all out. You’ll hit harder, and hardly feel a thing till you’ve calmed down.',
   dj: 'Every hit turns up the bass. With five or more, drop it, and it knocks back everything around you.',
 };
 

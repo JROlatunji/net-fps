@@ -1,8 +1,9 @@
 // The Mother of the Groom's special, as plain rules (no three.js): she loses her temper. While it
-// lasts (c.rage, s left) nothing can hurt her (combat.js hurtPlayer), her bag hits twice as hard and
-// all the way round, and what she's saying goes round her like a cyclone, wherever she goes: every
+// lasts (c.rage, s left) half of what hits her doesn't hurt, her bag hits harder and all the way round
+// (combat.js FURY), and what she's saying goes round her like a cyclone, wherever she goes: every
 // so often everything in it's hurt, held up a moment and dragged round; and now and then stunned.
-// Every number here's Claude's, NOT approved.
+// Not invulnerable: the Groom, Dec 26.
+// Every number here's Claude's, NOT approved: set so bots playing her in a crowd do as well as the DJ, the best of the rest.
 import { deal, specialStats, visibleTargets } from './combat.js';
 
 export const RAGE = {
