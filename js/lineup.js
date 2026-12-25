@@ -21,7 +21,7 @@ const kits = {
   ring: ['Gleaming sword', 'Slash nearby enemies.', 'Ring of Invisibility', 'Hides you for a few seconds. You can still revive people and push the cart.'],
   bartender: ['Wine smash', 'Bash enemies. Elite kills can drop health.', 'Skull the Bottle', 'Heals you. The drunker you get, the faster you swing and the worse you see.'],
   ex: ['Broken nails', 'Claw faster as you lose health.', 'Sonic Scream', 'Stun and hurt everything in a wide cone ahead.'],
-  mother: ['Handbag', 'Swing a heavy bag at nearby enemies.', 'Losing Her Temper', 'For a few seconds you hit harder, feel half the pain, and everything near you is slowed, stunned and hurt.'],
+  mother: ['Handbag', 'Swing a heavy bag at nearby enemies.', 'Losing Her Temper', 'For a few seconds you run faster and hit twice as hard.'],
 };
 
 // Decorative lights behind the live rig, drawn once for all seven guests.

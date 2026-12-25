@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
-import { localSession, addPlayer, tickWorld, worldEntities } from '../js/sim.js';
-import { stepCombat, stepFields, POP } from '../js/combat.js';
-import { stepRage } from '../js/rage.js';
+import { localSession, addPlayer, applyInput, parseInput, tickWorld, worldEntities } from '../js/sim.js';
+import { FURY, stepCombat, stepFields, POP } from '../js/combat.js';
 import { spawnHotdog, turnHotdog, damageHotdog, BRUISER, FRANK, FROZEN, packHorde } from '../js/horde.js';
 import { roles, champagne, charge } from '../js/party.js';
 function setup(char) {
@@ -142,35 +141,29 @@ for (const role in roles) {
   assert.ok(me.c.down && !me.c.shield);
 }
 {
-  // the Mother of the Groom's: half of what hits her doesn't hurt till she's calmed down; it goes where she goes, and it hurts, holds up and drags round whatever's in it
+  // the Mother of the Groom's: quicker on her feet and a harder bag till she's calmed down, and nothing else
   const { w, p, c, h, add, tick, use, hit } = setup('mother');
-  const step = (s) => {
-    for (let t = 0; t < s - 1e-6; t += 1 / 30) stepRage(w, p, 1 / 30);
-  };
+  const k = () => (applyInput(w, 'solo', parseInput({ dt: 1 / 60, sw: c.swSeen })), p.m.k);
+  const calm = k();
   use();
   assert.ok(c.rage > 3 && worldEntities(w)['c:solo'].rage > 3);
+  assert.ok(Math.abs(k() / calm - FURY.speed) < 1e-9);
   const was = c.hp;
   w.hurt(p, 30, 0, 0, true);
-  assert.equal(c.hp, was - 15);
-  const near = add(27.5), far = add(19), behind = add(31);
-  for (const i of [near, far, behind]) h.hp[i] = 500;
-  step(0.6);
-  assert.ok(h.hp[near] < 500 && h.hp[behind] < 500 && h.hp[far] === 500);
-  assert.ok(Math.abs(h.kx[near]) > Math.abs(h.kz[near]), 'round her, not away');
-  const [a, b] = [h.hp[near], h.hp[behind]];
+  assert.equal(c.hp, was - 30, 'hurt like anybody');
+  Object.assign(p.m, { x: 0, y: 0, z: 29, yaw: 0 });
+  const near = add(27.5), behind = add(31);
+  for (const i of [near, behind]) h.hp[i] = 500;
   tick(60, { sw: 1 });
-  hit(); // (her bag: half as hard again, and all the way round)
-  assert.equal(a - h.hp[near], 75);
-  assert.equal(b - h.hp[behind], 75);
+  assert.equal(h.hp[near], 500, 'the cyclone’s only to look at');
+  hit();
+  assert.equal(h.hp[near], 500 - 50 * FURY.hit);
+  assert.equal(h.hp[behind], 500, 'only what’s in front of her');
   assert.equal(c.fizz, 0, 'she can’t get any angrier');
-  p.m.z = 20;
-  step(0.5);
-  assert.ok(h.hp[far] < 500, 'it goes with her');
-  step(9);
-  c.hp = was;
+  c.hp = 1e4;
+  w.dir.teleport = -1;
+  for (let i = 0; i < 270; i++) tickWorld(w, 1 / 30);
   assert.ok(!c.rage && !worldEntities(w)['c:solo'].rage);
-  w.hurt(p, 30, 0, 0, true);
-  assert.equal(c.hp, was - 30);
 }
 for (const role of ['crasher', 'photo']) {
   const { w, h, c, add, use } = setup(role);

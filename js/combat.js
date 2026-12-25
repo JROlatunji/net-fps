@@ -65,7 +65,7 @@ export function specialStats(role, power = charge(role).max) {
     case 'manager':
       return { ...stats, radius: to(5, 8), duration: to(3, 6) }; // (s nothing can hurt anybody near him)
     case 'mother':
-      return { ...stats, radius: to(2.6, 4), duration: to(4, 7), damage: to(7, 12) }; // (rage.js: s it lasts, and what each lash of it does)
+      return { ...stats, radius: to(1, 1.4), duration: to(4, 7) }; // (FURY, below: s it lasts. It reaches nobody: the radius is only how big it goes up)
     case 'dj':
       return { ...stats, radius: 8.2 * size, damage: to(100, 170), knock: 6 * size };
     case 'crasher':
@@ -125,9 +125,7 @@ export function createCombat(char) {
     maxHp: profiles[char]?.[0] ?? KIT.hp, cloak: 0,
     vial: 0, // s till level 2's concoction goes off in their hands (chem.js)
     shield: 0, // s left of the Father of the Bride's: nothing hurts
-    rage: 0, // s left of the Mother of the Groom's (rage.js)
-    rageT: 0, // s into it
-    ragePower: 0,
+    rage: 0, // s left of the Mother of the Groom's (FURY)
     w: BOTTLE,
     corks: KIT.corks,
     swapT: 0,
@@ -336,9 +334,9 @@ const SHOVE = {
   heavy: { range: 2.6, half: 1.1, max: 6, dmg: 50, stagger: 0.8, knock: 4 },
 };
 
-// The Mother of the Groom's bag, while she's in a rage (rage.js): all the way round, and harder
-export const FURY = { hurt: 0.5, hit: 1.5, range: 3, max: 5 }; // (hurt: how much of what hits her still hurts)
-const whirl = (a) => ({ ...a, range: FURY.range, half: Math.PI, max: FURY.max, dmg: FURY.hit * a.dmg });
+// The Mother of the Groom in a rage: she's quicker on her feet (sim.js), and her bag hits harder. That's all of it (the
+// Groom, Dec 26): she's hurt like anybody else, and the cyclone round her's only to look at (mother.js)
+export const FURY = { hit: 2, speed: 1.4 };
 
 // How fast they swing: the Bartender (faster the drunker) and the Ex (faster the more hurt)
 function pace(c) {
@@ -347,7 +345,7 @@ function pace(c) {
 }
 
 // A player's hit on hotdog i; true if it's killed
-export function deal(world, p, i, dmg, stagger, knock, cause, from = p.m) {
+function deal(world, p, i, dmg, stagger, knock, cause, from = p.m) {
   const h = world.horde;
   if (!damageHotdog(h, i, dmg, from.x, from.z, stagger, knock, world.events, p.id, cause, world.time)) return false;
   p.c.kills++;
@@ -359,9 +357,8 @@ export function deal(world, p, i, dmg, stagger, knock, cause, from = p.m) {
 function swing(world, p, a, cause) {
   const { m } = p;
   if(p.c.role==='manager' && cause!=='push') a = { ...a, ...SHOVE[cause] };
-  if (p.c.rage > 0) a = whirl(a);
   const hits = visibleTargets(world.horde,m,m.yaw,a.range,a.half).slice(0,a.max);
-  const dmg = a.dmg;
+  const dmg = a.dmg * (p.c.rage > 0 ? FURY.hit : 1);
   for (const i of hits) deal(world, p, i, dmg, a.stagger, a.knock, p.c.role === 'manager' ? 'push' : cause);
   world.events.push({ k: 'swing', p: p.id, cause, n: hits.length });
   // (the Father of the Bride's shove hits a crowd: it charges once, however many)
@@ -441,7 +438,6 @@ export function hurtPlayer(world, p, dmg, fromX, fromZ) {
     return false;
   }
   if (!dmg) return false; // (one that won't hurt you: ward.js)
-  if (c.rage > 0 && dmg < 1e4) dmg *= FURY.hurt; // (she's too angry to feel half of it)
   c.hp = Math.max(0, c.hp - dmg);
   world.events.push({ k: 'hurt', p: p.id, dmg, x: fromX, z: fromZ });
   if (c.hp <= 0) {
@@ -508,7 +504,7 @@ export function packCombat(c) {
   };
 }
 
-export function visibleTargets(h,m,yaw,range,half){
+function visibleTargets(h,m,yaw,range,half){
  return inCone(h,m.x,m.y,m.z,yaw,range,half,h.used).filter(i=>{
  const dx=h.x[i]-m.x,dz=h.z[i]-m.z,d=Math.hypot(dx,dz);
  return rayWall(m.x,m.y+1,m.z,dx,0,dz,d)>=d;
@@ -562,7 +558,7 @@ function pulse(w,p,m){
    return;
  }
  if (role === 'mother') {
-   Object.assign(p.c, { rage: duration, rageT: 0, ragePower: q });
+   Object.assign(p.c, { rage: duration });
    w.events.push({ k:'partyBlast',role,power:q,p:p.id,x:m.x,y:m.y,z:m.z,yaw:0,radius,half,n:0 });
    return;
  }

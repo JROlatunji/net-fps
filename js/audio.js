@@ -92,7 +92,6 @@ const EVENTS = {
     if (e.kind === SHIELD) s.sfx('shieldBreak', 0.5);
     if (THROATS[e.kind]?.[1]) s.sfx(THROATS[e.kind][1], w.mine ? 0.9 : 1, 0.03);
   },
-  tirade: (s) => s.sfx('swingHeavy', 0.55, 0, 0.8), // (what she's shouting, going round: rage.js)
   windup: (s, e) => s.sfx(THROATS[e.kind]?.[0]),
   hurt(s, e, w) {
     if (w.wet && e.dmg <= 6) s.sfx('burn'); // (stood in acid)
