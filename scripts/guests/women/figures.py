@@ -111,11 +111,11 @@ def parts(m, who, B, K):
         return dict(sorted(g.items(), key=lambda kv: -kv[1])[:4])
     m.smooth = False
     # in at the waist, close over her hips, and out from the knee
-    body = around([(104.4, 10.2 * waist, 7.4 * waist, 7.6 * waist, 1, trunk), (109.5, 9.7 * waist, 7.2 * waist, 7.2 * waist, 1, trunk), (118.5, 11.8 * waist, 8.8, 8.2, 1, trunk), (128.5, 14.0 * chest, 11.6 * chest, 9.0, 1, trunk),
-                   (138.6, 14.0 * chest, 8.8, 8.6, 1, trunk), (145.4, 5.8, 4.8, 5.8, 0.42, trunk)], {(3, 1), (4, 1), (3, 5), (4, 5)})
+    body = around([(104.4, 10.2 * waist, 7.4 * waist, 7.6 * waist, 1, trunk), (109.5, 9.7 * waist, 7.2 * waist, 7.2 * waist, 1, trunk), (118.0, 11.9 * waist, 8.6, 8.0, 1, trunk), (127.6, 14.2 * chest, 11.6 * K['bust'], 9.0, 1, trunk),
+                   (138.2, 13.7 * chest, 8.8, 8.6, 1, trunk), (145.4, 5.8, 4.8, 5.8, 0.42, trunk)], {(3, 1), (4, 1), (3, 5), (4, 5)})
     W, hem = K['wide'], K['hem']
     around([(hem, W, W * 0.88, W * 0.92, 1, cloth), (lerp(hem, 92, 0.42), lerp(W, 18.2 * hips, 0.62), lerp(W * 0.86, 13.8 * hips, 0.62), lerp(W * 0.9, 15.6 * hips, 0.62), 1, cloth),
-            (92, 17.4 * hips, 12.6 * hips, 15.4 * hips, 1, cloth), (99, 14.8 * hips, 10.6 * hips, 12.4 * hips, 1, cloth), (106.4, 10.7 * waist, 7.9 * waist, 8.1 * waist, 1, cloth)])
+            (91, 17.6 * hips, 12.4 * hips, 16.0 * hips, 1, cloth), (99, 15.2 * hips, 10.4 * hips, 13.0 * hips, 1, cloth), (106.4, 10.7 * waist, 7.9 * waist, 8.1 * waist, 1, cloth)])
 
     # ---- head: five points across her face, and her jaw down into her neck ----
     F = [(173.4, (0, -7.6), (4.2, -5.6), (7.8, -0.4)),    # hairline
@@ -234,11 +234,20 @@ def parts(m, who, B, K):
         m.f(hand[1][::-1] if flip else hand[1], [cell('hand', 0.6, 0.95)] * 4)
         m.tube([(P(2.0, 0.6) + fwd * 2.0, 1.2, 1.1, ha), (P(7.0, 1.8) + fwd * 4.2, 0.02, 0, ha)], 3, lambda j, i: cell('arm', 0.5, 0.95), side=inn, close=(False, False))
         if who == 'ex':  # claws
-            for k in range(4):
-                f = (k - 1.5) * 1.1
-                b_ = P(10.6, 1.4) + fwd * f
-                ids = [m.v(v, ha) for v in (b_ - fwd * 0.6, b_ + fwd * 0.6, b_ + d * (6.4 - 0.7 * abs(k - 1.3)) + inn * 2.2 + fwd * f * 0.35)]
-                m.f(ids, [cell('hand', 0.14, 0.96)] * 3)
+            # (talons: three-sided, spread, hooked over towards her palm; and one on her thumb. Twice life size, or nobody'd see them)
+            talons = [(P(9.6, 1.5) + fwd * (k - 1.5) * 1.6, d + fwd * (k - 1.5) * 0.24, 1 - 0.09 * abs(k - 1.3)) for k in range(4)] + [(P(5.6, 1.5) + fwd * 3.6, d * 0.8 + fwd * 0.6, 0.72)]
+            for root, out, size in talons:
+                out = out.normalized()
+                wide = (fwd - out * fwd.dot(out)).normalized()
+                ring = lambda o, r: [m.v(o + v * r, ha) for v in (-wide, wide, inn * 0.9)]
+                a, b, c = ring(root, 1.35), ring(root + out * 6.0 * size - inn * 1.0, 1.0), m.v(root + out * 12.5 * size + inn * 4.0, ha)
+                away = lambda ids: (Vector(m.V[ids[1]]) - Vector(m.V[ids[0]])).cross(Vector(m.V[ids[2]]) - Vector(m.V[ids[0]])).dot(sum((Vector(m.V[v]) for v in ids), Vector()) / len(ids) - root - out * 4)
+                for k in range(3):
+                    e = (k + 1) % 3
+                    shade = (0.2, 0.8, 0.8)[k]
+                    for ids, uv in (([a[k], a[e], b[e], b[k]], (0.95, 0.95, 0.45, 0.45)), ([b[k], b[e], c], (0.45, 0.45, 0.04))):
+                        uv = [cell('corsage', shade, v) for v in uv]
+                        m.f(*((ids, uv) if away(ids) > 0 else (ids[::-1], uv[::-1])))
         if who == 'maid' and q > 0:  # her corsage: a rose, folded over her wrist
             o = Vector((0.75, -0.6, 0.25)).normalized()
             x = o.cross(d).normalized()

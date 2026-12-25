@@ -400,7 +400,9 @@ def rest(who, L, atlas):
         p.line([(x, 0.52), (x + 0.02, 1)], 0.6, mix(S, (90, 40, 34), 0.35), 0.85, 0.15)
     for x in (0.14, 0.40, 0.64, 0.88):
         p.oval(x, 0.50, 0.06, 0.03, S, 0.45, 0.4)
-        p.oval(x, 0.95, 0.055, 0.05, (236, 160, 156) if who != 'ex' else (226, 44, 66), 0.9, 0.12)
+        p.oval(x, 0.95, 0.055, 0.05, (236, 160, 156) if who != 'ex' else (70, 18, 32), 0.9, 0.12)
+    if who == 'ex':
+        p.area([(0, 0.72), (1, 0.72), (1, 1), (0, 1)], (74, 20, 34), 0.75, 1.6)
     p.done(atlas)
     # the shoe from the side, heel on the left
     c = L['shoe']
@@ -425,6 +427,12 @@ def rest(who, L, atlas):
     for k in range(13):
         a, r = k * 2.4, 0.52 * (1 - k / 14)
         p.oval(math.cos(a) * r, math.sin(a) * r, 0.24 - k * 0.008, 0.2 - k * 0.006, mix(rose, (255, 220, 216) if k % 2 else (150, 60, 84), 0.5 if k % 2 else 0.35), 0.95, 0.12)
+    if who == 'ex':  # (she's got no corsage: her talons are here, root at the bottom, lit side and dark side)
+        p = Part('corsage', (0, 0, 1, 1), (206, 26, 44))
+        p.area([(0, 0.62), (1, 0.55), (1, 1), (0, 1)], (34, 10, 18), 1, 1.6)
+        p.area([(0, 0), (1, 0), (1, 0.13), (0, 0.17)], (255, 232, 204), 1, 1.0)
+        p.area([(0.5, 0), (1, 0), (1, 1), (0.5, 1)], (30, 4, 14), 0.42, 0.2)
+        p.line([(0.16, 0.1), (0.2, 0.6)], 1.4, (255, 150, 140), 0.7, 0.4)
     p.done(atlas)
     for name, col in (('cloth', L['cloth']), ('sole', mix(L['shoe'], (90, 74, 62), 0.6)), ('strap', L['shoe'])):
         Part(name, (0, 0, 1, 1), col).done(atlas)

@@ -117,7 +117,20 @@ for y in [22,44,66]:
 for y in [15,53,89]:
  d.polygon([(93,y),(106,y+7),(99,y+6)],'#430d26')
  d.polygon([(94,y+1),(104,y+6),(99,y+5)],'#e5a07d')
-d.rectangle((114,9,116,39),'#ff6070')
-d.rectangle((114,12,115,22),'#fff3dc')
-d.rectangle((124,0,127,57),'#790627')
+# Her talons, root at the bottom: burnt black, up through blood red to a bone point. The left of it's the lit side.
+for y in range(64):
+ for x in range(112,128):
+  t=1-y/60+rng.uniform(-.035,.035)
+  stops=[(0,(30,10,16)),(.22,(58,8,20)),(.42,(168,12,34)),(.72,(222,34,48)),(.86,(244,150,120)),(1.1,(255,236,206))]
+  c=stops[-1][1]
+  for (a,p),(z,q) in zip(stops,stops[1:]):
+   if t<=z:
+    k=max(0,(t-a)/(z-a));c=[m+(n-m)*k for m,n in zip(p,q)];break
+  side=1.12 if x in (115,116) else 1.0 if x<121 else .72 if x<125 else .5
+  im.putpixel((x,y),tuple(min(255,int(v*side)) for v in c))
+# and the ends of her fingers gone dark with it
+for y in range(4,30):
+ for x in range(64,88):
+  k=max(0,min(.8,(27-y)/17))
+  im.putpixel((x,y),tuple(int(p+(q-p)*k) for p,q in zip(im.getpixel((x,y)),(74,20,34))))
 im.save('additions/ExHands.png')

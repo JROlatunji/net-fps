@@ -15,11 +15,11 @@ import figures, moves, paint
 FILES = {'maid': 'MaidOfHonour', 'flower': 'FlowerGirl', 'ex': 'ExGirlfriend'}
 # All three are grown women (the Groom's): the Flower Girl's 19, the Maid of Honour 25, the Ex 30, and each is built for it.
 # heel: how high her heel's lifted (cm). hem: the skirt's. wide: at the hem. size: all of her.
-# chest, waist, hips, limbs: against the shape in figures.py
+# chest (width), bust (depth), waist, hips, limbs: against the shape in figures.py
 KIT = {
-    'maid': dict(heel=5.0, hem=48, wide=23, size=0.985, chest=1.03, waist=0.98, hips=1.02, limbs=1.0),
-    'flower': dict(heel=3.6, hem=46, wide=23, size=0.97, chest=0.97, waist=0.96, hips=0.98, limbs=0.96),
-    'ex': dict(heel=6.0, hem=54, wide=21.5, size=1.0, chest=1.06, waist=1.02, hips=1.06, limbs=1.03),
+    'maid': dict(heel=5.0, hem=48, wide=23.5, size=0.985, chest=1.02, bust=1.17, waist=0.92, hips=1.09, limbs=1.0),
+    'flower': dict(heel=3.6, hem=46, wide=23, size=0.97, chest=0.97, bust=1.08, waist=0.90, hips=1.03, limbs=0.96),
+    'ex': dict(heel=6.0, hem=54, wide=22.5, size=1.0, chest=1.05, bust=1.24, waist=0.95, hips=1.14, limbs=1.04),
 }
 TAU = math.tau
 
