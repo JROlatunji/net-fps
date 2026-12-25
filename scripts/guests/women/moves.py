@@ -61,10 +61,9 @@ def body(who, clip, t):
         if who == 'maid':  # her weight on one hip, the other knee soft
             P.update(hips=Vector((2.6 + 0.5 * sway, 0, -1.2 + 0.12 * br)), Hips=(0, -5.5 - 0.8 * sway, 5), Spine=(-1.5, 4 + 0.6 * sway, -2), Chest=(-2.5 + 0.9 * br, 4, -4 - 1.5 * sway), Head=(1.5 - 0.6 * br, -5 - 1.5 * sway, 4 + 4 * math.sin(a + 0.8)))
             feet = {1: (Vector((-1.0, 0.5, 0)), 0, 4), -1: (Vector((3.2, -6.5, 0)), 9, 14)}
-        elif who == 'flower':  # rocking on her heels, toes together
-            up = max(0, math.sin(a)) ** 3
-            P.update(hips=Vector((0.9 * sway, 0, -0.4 + 1.9 * up)), Hips=(0, -1.6 * sway, 7 * math.sin(a + 0.5)), Spine=(-1, 1.2 * sway, 0), Chest=(-2 + 0.8 * br, 0.8 * sway, 5 * math.sin(a + 0.2)), Head=(-1 - 0.5 * br, 7 * math.sin(a - 0.4), -4 * math.sin(a)))
-            feet = {s: (Vector((-s * 1.6, 0, 0)), 15 * up, -7) for s in (1, -1)}
+        elif who == 'flower':  # easy: her weight on the other hip, looking about her
+            P.update(hips=Vector((-2.3 + 0.7 * sway, 0, -1.0 + 0.12 * br)), Hips=(0, 4.6 - 0.9 * sway, -5), Spine=(-1.5, -3.4 + 0.7 * sway, 2), Chest=(-2.5 + 0.9 * br, -3, 4 + 2 * sway), Head=(-0.5 - 0.5 * br, 4 + 2 * sway, -3 + 8 * math.sin(a - 0.4)))
+            feet = {-1: (Vector((0.8, 0.5, 0)), 0, 5), 1: (Vector((-2.4, -6, 0)), 7, 13)}
         else:  # weight thrown on one hip, tapping the other foot, glaring
             tap = max(0, math.sin(4 * a)) * (0.4 + 0.6 * (math.sin(a) > 0))
             P.update(hips=Vector((3.0, 0, -1.4 + 0.15 * br)), Hips=(2, -6.5, 8), Spine=(2, 4, -3), Chest=(3 + 1.4 * br, 5, -8 - 2 * sway), Head=(5 - 0.6 * br, 5 + 3 * math.sin(a + 1), 4 + 6 * sway), shrug=(3, 5))
@@ -74,20 +73,20 @@ def body(who, clip, t):
         run = clip == 'Run'
         hold = 0.36 if run else 0.6
         reach = {'maid': (25, 31), 'flower': (24, 32), 'ex': (26, 33)}[who][run]
-        lift = {'maid': (3.5, 9), 'flower': (5, 13), 'ex': (3.5, 9)}[who][run]
+        lift = {'maid': (3.5, 9), 'flower': (4, 10), 'ex': (3.5, 9)}[who][run]
         kick = {'maid': (3, 15), 'flower': (4, 13), 'ex': (3, 13)}[who][run]
-        line = {'maid': 3.1, 'flower': 3.6, 'ex': 2.7}[who]  # (how near one line she puts her feet)
+        line = {'maid': 3.1, 'flower': 3.2, 'ex': 2.7}[who]  # (how near one line she puts her feet)
         for s in (1, -1):
             p = t + (0 if s > 0 else 0.5)
             y, z, pitch = step(p, hold, reach, lift, kick)
-            feet[s] = (Vector((s * (line - 6.8), y - (3 if run else 0), z)), pitch, 3 if who != 'flower' else 0)
+            feet[s] = (Vector((s * (line - 6.8), y - (3 if run else 0), z)), pitch, 3)
         # her left foot's in front at t=0 and under her at hold/2
         over = math.cos(TAU * (t - hold / 2))  # 1: her weight's on her left
         fwd = math.cos(a - (0.1 if run else 0.05) * TAU)  # 1: her left leg's in front
         bob = math.cos(2 * TAU * (t - hold / 2))
-        hip = {'maid': (6.5, 6), 'flower': (4.5, 5), 'ex': (8, 6)}[who][run]
+        hip = {'maid': (6.5, 6), 'flower': (6, 5.5), 'ex': (8, 6)}[who][run]
         turn = {'maid': (8, 10), 'flower': (7, 10), 'ex': (9, 11)}[who][run]
-        rise = {'maid': (1.3, -3.0), 'flower': (1.9, -4.2), 'ex': (1.2, -2.8)}[who][run]
+        rise = {'maid': (1.3, -3.0), 'flower': (1.5, -3.3), 'ex': (1.2, -2.8)}[who][run]
         low = -1.9 if not run else -4.0
         lean = {'maid': (0, 8), 'flower': (0, 6), 'ex': (4, 13)}[who][run]
         P.update(
@@ -96,7 +95,7 @@ def body(who, clip, t):
             Spine=(lean * 0.35 - 1.5, hip * 0.75 * over, turn * 0.9 * fwd),
             Chest=(lean * 0.25 - 1.5 - 1.2 * bob * run, hip * 0.6 * over, turn * 1.0 * fwd),
             Neck=(-lean * 0.4, -hip * 0.1 * over, -turn * 0.4 * fwd),
-            Head=(-lean * 0.45 + (0.8 * bob if who != 'ex' else 3), -hip * 0.35 * over + (2.5 * math.sin(a) if who == 'flower' else 0), -turn * 0.5 * fwd),
+            Head=(-lean * 0.45 + (0.8 * bob if who != 'ex' else 3), -hip * 0.35 * over, -turn * 0.5 * fwd),
             arms=(-30 * fwd if run else -20 * fwd, 55 if run else 12))
         if limp:  # (one shoe: she comes down harder on that side)
             P['hips'].z -= 1.1 * max(0, -over)

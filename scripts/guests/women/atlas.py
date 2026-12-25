@@ -11,7 +11,7 @@ from PIL import Image, ImageDraw
 LOOKS = {
     'maid': dict(skin='eab08e', cloth='d98a93', trim='8d4a5c', hair=('8a5426', 'c98d48', 'efc173'), lip='b83c50', shadow='b46e74',
                  iris='3f7ca6', brow='7c4c26', cheek='e08a7c', shoe='e6d3bd', ribbon='93475b', nail='c94f66', metal='f0c050'),
-    'flower': dict(skin='f0bc9e', cloth='f3e6c6', trim='7f9a5a', hair=('70270f', 'a94921', 'dd7a3c'), lip='c9545c', shadow='cf9078',
+    'flower': dict(skin='f0bc9e', cloth='f3e6c6', trim='7f9a5a', hair=('70270f', 'a94921', 'dd7a3c'), lip='c9545c', shadow='b8765e',
                    iris='4a8c48', brow='7c3518', cheek='e8866e', shoe='b87a5a', ribbon='7f9a5a', nail='e89a96', metal='f0c050'),
     'ex': dict(skin='dd9e7e', cloth='96253c', trim='3a1420', hair=('25110e', '40201b', '74402f'), lip='a01a30', shadow='4a2636',
                iris='7a5426', brow='25110e', cheek='cc7462', shoe='2b1420', ribbon='4e1022', nail='f34059', metal='e0b050'),
@@ -56,7 +56,7 @@ EYE = [(13, '..sssssss..'),
        (19, '..WWIIWW...'),
        (20, '...dddd....')]
 LIPS = {'maid': [(33, 'h:1-3'), (34, 'l:0-6'), (35, 'k:0-5 l:6-6'), (36, 'u:0-4'), (37, 'l:0-3')],
-        'flower': [(33, 'h:0-6 l:7-7'), (34, 'w:0-5 l:6-6'), (35, 'w:0-4 l:5-5'), (36, 'u:0-4'), (37, 'l:0-2')],
+        'flower': [(33, 'h:1-3 l:6-6'), (34, 'l:0-5'), (35, 'w:0-3 k:4-5'), (36, 'u:0-4'), (37, 'l:0-3')],
         'ex': [(33, 'h:1-3'), (34, 'l:0-5'), (35, 'k:0-6'), (36, 'u:0-4 l:5-6'), (37, 'l:0-3')]}
 
 
@@ -83,7 +83,14 @@ def paint(who, path):
     half([(0, 0), (19, 0), (19, 20), (16, 32), (9, 42), (0, 44)], skin)
     half([(0, 3), (13, 3), (15, 8), (12, 12), (0, 10)], tone(skin, 1))      # forehead
     half([(5, 22), (14, 21), (13, 27), (7, 28)], tone(skin, 1))             # cheekbones
-    half([(9, 24), (15, 23), (14, 28), (10, 29)], rgb(L['cheek']))          # and their colour
+    # and their colour: soft at 19 and 25, and by 30 her cheekbones show
+    if who == 'maid':
+        half([(9, 24), (15, 23), (14, 28), (10, 29)], rgb(L['cheek']))
+    elif who == 'flower':
+        half([(10, 25), (15, 23), (14, 26), (11, 27)], mix(skin, rgb(L['cheek']), 0.6))
+    else:
+        half([(11, 25), (17, 22), (16, 27), (10, 34), (9, 31)], tone(skin, -1))
+        half([(11, 24), (16, 22), (15, 25), (12, 26)], rgb(L['cheek']))
     half([(0, 40), (4, 40), (3, 43), (0, 43)], tone(skin, 1))
     for v in range(13, 27):
         px(0, v, tone(skin, 1))
@@ -92,7 +99,7 @@ def paint(who, path):
     for h, v, n in [(0, 27, 2), (1, 27, 1), (0, 29, -2), (1, 29, -1), (2, 29, -2), (3, 28, -1), (0, 39, -1), (1, 39, -1), (2, 39, -1), (0, 32, -1)]:
         px(h, v, tone(skin, n))
     if who == 'flower':
-        for h, v in [(4, 23), (6, 25), (8, 23), (5, 27), (9, 26), (3, 25)]:
+        for h, v in [(4, 24), (7, 25), (9, 23)]:
             px(h, v, tone(skin, -1))
 
     dark = (38, 20, 24)
@@ -105,8 +112,11 @@ def paint(who, path):
                     px(h, v, (52, 28, 38), s)
     for v, row in EYE:
         for n, ch in enumerate(row):
-            if ch != '.' and not (ch == 's' and who == 'flower' and v == 13):
+            if ch != '.':
                 px(4 + n, v, key[ch])
+    if who == 'ex':  # the lines from her nose to her mouth, and under her eyes
+        for h, v in [(6, 30), (7, 31), (7, 32), (8, 33), (5, 22), (6, 22)]:
+            px(h, v, tone(skin, -2), 0)
     for s in (-1, 1):  # one glint each, on the same side: one light
         im.putpixel((24 + 8 if s > 0 else 23 - 9, 17), (255, 255, 255))
     brow = rgb(L['brow'])
@@ -228,7 +238,7 @@ def paint(who, path):
 NECK = {
     'maid': [[(0, 130.5), (14, 133), (30, 135), (40, 138), (46, 143.5), (47, 150)],
              [(0, 134), (24, 135), (42, 139), (47, 150)]],
-    'flower': [[(0, 136.4), (14, 137), (28, 139.4), (37, 143), (40, 150)],
+    'flower': [[(0, 134), (16, 134.8), (32, 137.6), (41, 142), (44, 150)],
                [(0, 139.5), (24, 140.5), (38, 145), (40, 150)]],
     'ex': [[(0, 131), (12, 134), (26, 136), (44, 135.6), (56, 134.8), (90, 134)],
            [(0, 130), (30, 131), (60, 133), (90, 134)]],

@@ -14,11 +14,13 @@ import atlas, moves
 from atlas import flat_uv, fx, fz
 
 FILES = {'maid': 'MaidOfHonour', 'flower': 'FlowerGirl', 'ex': 'ExGirlfriend'}
-# heel: how high her heel's lifted (cm). hem: the skirt's. wide: at the hem. size: all of her
+# All three are grown women (the Groom's): the Flower Girl's 19, the Maid of Honour 25, the Ex 30, and each is built for it.
+# heel: how high her heel's lifted (cm). hem: the skirt's. wide: at the hem. size: all of her.
+# bust (depth), chest, waist, hips, limbs: against the Maid of Honour's
 KIT = {
-    'maid': dict(heel=5.0, hem=37, wide=27, size=1.0, bust=1.0),
-    'flower': dict(heel=1.2, hem=50, wide=30, size=0.955, bust=0.45),
-    'ex': dict(heel=5.5, hem=56, wide=23, size=1.0, bust=1.0),
+    'maid': dict(heel=5.0, hem=37, wide=27, size=1.0, bust=1.0, chest=1.0, waist=1.0, hips=1.0, limbs=1.0),
+    'flower': dict(heel=3.6, hem=44, wide=24.5, size=0.985, bust=0.8, chest=0.96, waist=0.95, hips=0.96, limbs=0.94),
+    'ex': dict(heel=5.5, hem=54, wide=24, size=1.005, bust=1.15, chest=1.03, waist=1.05, hips=1.08, limbs=1.05),
 }
 TAU = math.tau
 
@@ -124,9 +126,9 @@ def dress_u(q, n, back):
 
 
 def torso(m, who):
-    b = KIT[who]['bust']
+    b, C, W = KIT[who]['bust'], KIT[who]['chest'], KIT[who]['waist']
     # height, half width, front, back
-    R = [(103.6, 11.4, 8.2, 8.4), (109, 10.6, 8.0, 7.8), (119, 13.0, 9.6, 8.8), (129.5, 15.0, 10.6 + 1.6 * b, 9.6), (138, 15.6, 9.6, 9.0), (143.6, 9.6, 6.2, 7.0), (146, 5.6, 4.8, 5.4)]
+    R = [(103.6, 11.4 * W, 8.2 * W, 8.4 * W), (109, 10.6 * W, 8.0 * W, 7.8 * W), (119, 13.0 * lerp(W, C, 0.6), 9.6 * lerp(W, C, 0.6), 8.8), (129.5, 15.0 * C, 10.6 * C + 1.6 * b, 9.6 * C), (138, 15.6 * C, 9.6, 9.0), (143.6, 9.6, 6.2, 7.0), (146, 5.6, 4.8, 5.4)]
     n = 8
     rows = []
     for z, w, f, k in R:
@@ -193,7 +195,7 @@ def head(m, who):
 def scalp(m, who):
     n = 8
     # round from her face: the hairline, then the sides, then the back
-    ends = {'maid': [169.5, 164.5, 157, 133, 127, 133, 157, 171.5], 'flower': [167.8, 166.6, 157, 154, 153, 154, 157, 166.6], 'ex': [170.5, 171.0, 157, 153.5, 152.5, 153.5, 157, 164.8]}[who]
+    ends = {'maid': [169.5, 164.5, 157, 133, 127, 133, 157, 171.5], 'flower': [170.6, 164.0, 157, 153.5, 152, 152.5, 157, 171.0], 'ex': [170.5, 171.0, 157, 153.5, 152.5, 153.5, 157, 164.8]}[who]
     long = who == 'maid'
     rows = []
     for j in range(4 if not long else 5):
@@ -252,18 +254,22 @@ def hair(m, who):
             lock([((s * 8.4, -7.0, 169.5), 1.0, 1.4, 'Head'), ((s * 10.6, -4.6, 159), 2.2, 3.4, {'Head': 0.6, a: 0.4}), ((s * 10.0, -5.0, 147), 3.0, 3.4, a), ((s * 10.6, -11.2, 134.5 + low), 2.7, 2.4, b), ((s * 9.6, -13, 124 + low), 0.02, 0, b)], 4)
         bow(m, (0, 12.4, 168), 6.5, 'Head', 'Hair.1', tail=11, back=1)
     if who == 'flower':
-        # two plaits, over the front of her shoulders
-        for s, l in ((1, '.L'), (-1, '.R')):
-            a, b = 'Lock.1' + l, 'Lock.2' + l
-            path = [((s * 7.6, 1.6, 160), 2.0, 2.2, 'Head')]
-            for q in range(5):
-                t = q / 4
-                h = smooth(0.25, 0.75, t)
-                path.append(((s * (10.8 + 0.5 * (-1) ** q), lerp(-0.6, -11.6, smooth(0, 0.8, t)), lerp(154.5, 132, t)), 2.9 if q % 2 == 0 else 1.9, 2.7 if q % 2 == 0 else 1.8, {a: 1 - h, b: h}))
-            lock(path, 4)
-            e = path[-1][0]
-            m.tube([((e[0], e[1], 132.4), 2.3, 2.1, b), ((e[0], e[1] - 0.2, 129.8), 2.3, 2.1, b)], 4, lambda j, i: flat_uv('ribbon'), close=(False, False))
-            lock([((e[0], e[1] - 0.2, 130), 2.0, 1.8, b), ((e[0], e[1] - 0.4, 123), 0.02, 0, b)], 4, 34, 46)
+        # one loose plait, brought round over her left shoulder
+        a, b = 'Lock.1.L', 'Lock.2.L'
+        path = [((0.5, 9.4, 156.5), 3.4, 2.6, 'Head'), ((7.6, 6.4, 152.5), 3.4, 3.0, {'Head': 0.6, a: 0.4})]
+        for q in range(6):
+            t = q / 5
+            h = smooth(0.2, 0.7, t)
+            fat = (3.3 if q % 2 == 0 else 2.4) * lerp(1, 0.75, t)
+            path.append(((10.6 - 1.2 * t, lerp(1.5, -13.0, smooth(0, 0.6, t)), lerp(149, 122, t)), fat, fat * 0.9, {a: 1 - h, b: h}))
+        lock(path, 4)
+        e = path[-1][0]
+        m.tube([((e[0], e[1], e[2] + 0.6), 2.2, 2.0, b), ((e[0], e[1], e[2] - 1.8), 2.2, 2.0, b)], 4, lambda j, i: flat_uv('ribbon'), close=(False, False))
+        lock([((e[0], e[1], e[2] - 1.6), 1.9, 1.7, b), ((e[0], e[1], e[2] - 9), 0.02, 0, b)], 4, 34, 46)
+        # and a strand left out at each side of her face
+        for s, l, low in ((1, '.L', 0), (-1, '.R', -5)):
+            a = 'Lock.1' + l
+            lock([((s * 8.4, -7.2, 169), 0.9, 1.3, 'Head'), ((s * 10.4, -5.4, 159), 1.5, 2.2, {'Head': 0.6, a: 0.4}), ((s * 9.4, -6.0, 150 + low / 2), 1.2, 1.7, a), ((s * 10.2, -7.6, 142 + low), 0.02, 0, a)], 3)
         for q in range(9):  # her crown of flowers
             a = TAU * q / 9
             x, c = math.sin(a), math.cos(a)
@@ -316,7 +322,7 @@ def skirt(m, who):
     n = 12
     ks = [0, 0.3, 0.64, 1] if who != 'ex' else [0, 0.4, 0.72, 1]
     mid = lerp(94, K['hem'], 0.5)
-    puff = 3.6 if who == 'flower' else 1.2
+    puff, P, W = 1.2, K['hips'], K['waist']
     rows = []
     for k in ks[::-1]:
         row = []
@@ -327,9 +333,9 @@ def skirt(m, who):
             t = 105.6 - z
             q = max(0, (t - 12)) / (105.6 - 12 - K['hem'])
             swell = puff * math.sin(math.pi * min(1, q))
-            w = lerp(lerp(11.6, 18.2, smooth(0, 15, t)), K['wide'], q) + swell
-            f = lerp(lerp(8.6, 13.4, smooth(0, 15, t)), K['wide'] * 0.86, q) + swell
-            b = lerp(lerp(8.8, 14.6, smooth(0, 15, t)), K['wide'] * 0.92, q) + swell
+            w = lerp(lerp(11.6 * W, 18.2 * P, smooth(0, 15, t)), K['wide'], q) + swell
+            f = lerp(lerp(8.6 * W, 13.4 * P, smooth(0, 15, t)), K['wide'] * 0.86, q) + swell
+            b = lerp(lerp(8.8 * W, 14.6 * P, smooth(0, 15, t)), K['wide'] * 0.92, q) + swell
             fold = 1 + (0.05 if i % 2 else -0.03) * smooth(0.2, 0.7, k)
             h1, h2 = 1 - smooth(82, 98, z), 1 - smooth(mid - 9, mid + 9, z)
             g = {'Hips': 1 - h1}
@@ -344,12 +350,9 @@ def skirt(m, who):
     kk = ks[::-1]
     # her front and her back, the same picture, meeting at the sides
     m.grid(rows, lambda j, i: (0.5 + 63 * abs((((i / n * 2) + 0.5) % 2) - 1), 88.5 + 39.2 * kk[j]))
-    if who == 'flower':  # a petticoat showing under it
-        lace = [[m.v((m.V[q][0] * dr, m.V[q][1] * dr, m.V[q][2] + dz), m.W[q]) for q in rows[0]] for dz, dr in ((-3.4, 0.93), (5, 0.84))]
-        m.grid(lace, lambda j, i: flat_uv('white'))
     # the sash's bow: behind her, or in front for the Ex
     p = {'maid': (0, 9.6, 105.6), 'flower': (0, 9.8, 105.6), 'ex': (-6.0, -9.4, 104.6)}[who]
-    bow(m, p, {'maid': 9.5, 'flower': 11.5, 'ex': 6.5}[who], 'Hips', {'maid': 'Skirt.4', 'flower': 'Skirt.4', 'ex': 'Skirt.7'}[who], {'maid': 28, 'flower': 22, 'ex': 17}[who], -1 if who == 'ex' else 1)
+    bow(m, p, {'maid': 9.5, 'flower': 7.5, 'ex': 6.5}[who], 'Hips', {'maid': 'Skirt.4', 'flower': 'Skirt.4', 'ex': 'Skirt.7'}[who], {'maid': 28, 'flower': 30, 'ex': 17}[who], -1 if who == 'ex' else 1)
 
 
 def arms(m, who, B):
@@ -361,6 +364,7 @@ def arms(m, who, B):
         side = Vector((0, -1, 0)) if s > 0 else Vector((0, 1, 0))
         rows = [(Vector((s * 10.6, 0.9, 138.2)), 3.9, 3.6, {sh: 0.6, 'Chest': 0.4}), (at(S, E, 0.05), 4.4, 4.4, {up: 0.6, sh: 0.4}), (at(S, E, 0.42), 3.9, 3.9, up),
                 (E, 3.1, 3.2, {up: 0.5, fo: 0.5}), (at(E, H, 0.32), 3.5, 3.3, fo), (at(E, H, 1.0), 2.2, 2.0, {fo: 0.5, ha: 0.5})]
+        rows = [(p, a * KIT[who]['limbs'], b * KIT[who]['limbs'], w) for p, a, b, w in rows]
         m.tube(rows, n, lambda j, i: skin_uv(i, [1, 4, 13, 22, 12, 28][j]), side=side, close=(False, False))
         # the hand: a slim mitt with its fingers painted on, and a thumb
         d = (T - H).normalized()
@@ -391,9 +395,8 @@ def arms(m, who, B):
                 o = Vector((0.75, -0.6, 0.25)).normalized()
                 blossom(m, at(E, H, 0.93) + o * 2.0, o, 3.0, 'petal', fo)
         if who == 'flower':
-            # puffed sleeves with a ribbon round the edge
-            m.tube([(at(S, E, -0.12) + Vector((-s * 1.6, 0, 1.0)), 4.6, 4.4, {sh: 0.8, 'Chest': 0.2}), (at(S, E, 0.12), 7.2, 6.8, {sh: 0.3, up: 0.7}), (at(S, E, 0.34), 4.7, 4.6, up)], 6, lambda j, i: (3 + 10 * i, [92, 105, 119][j]), side=side, close=(False, False))
-            m.tube([(at(S, E, 0.33), 4.9, 4.8, up), (at(S, E, 0.41), 4.7, 4.6, up)], 6, lambda j, i: flat_uv('ribbon'), side=side, close=(False, False))
+            # short sleeves, close to her arm, with a trim
+            m.tube([(at(S, E, -0.12) + Vector((-s * 1.2, 0, 0.8)), 4.5, 4.3, {sh: 0.8, 'Chest': 0.2}), (at(S, E, 0.07), 4.9, 4.8, {sh: 0.4, up: 0.6}), (at(S, E, 0.3), 5.0, 4.9, up)], 6, lambda j, i: (3 + 10 * i, [92, 105, 127][j]), side=side, close=(False, False))
         if who == 'ex':
             # straps, one fallen off her shoulder
             path = [(9.4, -11.6, 134), (10.4, -7.0, 141.2), (10.4, 3.4, 142.6), (9.4, 9.8, 133)] if s > 0 else [(10.8, -11.4, 134.4), (20.8, -4.6, 132.4), (20.6, 5.2, 132.4), (10.4, 9.8, 133)]
@@ -414,6 +417,7 @@ def legs(m, who, B):
         back = Vector((0, 1, 0))
         # ankle, calf, knee, thigh
         R = [(A + Vector((0, 0, -2.2)), 2.7, 3.3, fo), (at(K, A, 0.86), 2.8, 3.2, sh), (at(K, A, 0.34) + back * 1.0, 4.6, 5.0, sh), (K, 4.0, 4.4, {sh: 0.5, th: 0.5}), (at(T, K, 0.4), 6.8, 7.2, th)]
+        R = R[:1] + [(p, a * KIT[who]['limbs'], b * KIT[who]['limbs'], w) for p, a, b, w in R[1:]]
         m.tube(R, 5, lambda j, i: skin_uv(i, [30, 27, 12, 21, 3][j]), close=(False, False), phase=0.75)
         h = B[fo][0][2] - 7.6
         dx = Bl.x - A.x
