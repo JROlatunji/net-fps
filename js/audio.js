@@ -176,6 +176,8 @@ const EVENTS = {
   maglock: (s, e, mine) => (s.sfx('bell', mine ? 1.5 : 0.7, 0, 2.2), s.sfx('bell', mine ? 1.5 : 0.7, 0.14, 2.9)),
   fling: (s) => (s.sfx('throw', 1.7, 0, 0.55), s.sfx('swingHeavy', 1.3, 0.05, 0.6)),
   flung: (s, e) => (e.soft ? s.sfx('clang', 0.7, 0, 0.8) : (s.sfx('crash', 1.5), s.sfx('clang', 1.4, 0.03, 0.55), s.sfx('boxBreak', 1, 0.06))),
+  torn: (s) => s.sfx('throw', 1.3, 0, 0.35),
+  gulp: (s) => s.sfx('throw', 0.7, 0, 0.35),
   offfeet: (s) => (s.sfx('throw', 1.6, 0, 0.6), s.sfx('swingHeavy', 1.2, 0.1, 0.7)),
   eaten: (s) => (s.sfx('sdEat', 1.5), s.sfx('gulp', 1.4, 0.2), s.sfx('sdSlurp', 1, 0.1, 0.7)),
   // the pews (pews.js): all of them up at once, and down one after another; a pew full of them getting up

@@ -24,6 +24,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DEATH } from './director.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { hangingOn } from './hanging-on.js';
 import { costumeClips } from './costume-clips.js';
 
 export const CAST_FPS = 24;
@@ -241,9 +242,10 @@ const SITTING = {
   },
 };
 const MADE = {
-  psycho: SITTING,
+  psycho: { ...SITTING, ...hangingOn },
   intern: {
     ...SITTING,
+    ...hangingOn,
     ...costumeClips(sit, ramp), // (in the bride's stomach)
     // propped up, more or less: round and round it goes, and every so often it nearly doesn't come back
     Sway: {

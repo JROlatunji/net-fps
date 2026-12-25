@@ -45,6 +45,7 @@ import { barLine } from './barhud.js';
 import { ACTS as BRIDE_ACTS, WATCHING, backAt, flight, flyAt, frontAt, holdBy } from './bride.js';
 import { LAUNCH, SHOTS, SHOW } from './bridecut.js';
 import { moveOf } from './costume-clips.js';
+import { Hold, flutter } from './hold.js';
 import { followPews } from './pews.js';
 import { SkipButton } from './skipscene.js'; // SKIPSCENE: temporary, playtesting only
 import { DEATH, EMERGE } from './director.js';
@@ -114,11 +115,11 @@ const FEET = ['Foot.L', 'Foot.R'];
 const CAST_DOGS = {
   frank: { walk: 'Walk', attack: 'Claw', hands: ['Hand.L', 'Hand.R'], feet: FEET },
   // (level 2's Intern: runs or crawls when it's after you, drops out of the ceiling, and falls down dead)
-  intern: { walk: 'Walk', sprint: 'Run', attack: 'Claw', hands: ['HighHand.L', 'HighHand.R'], death: 'Death', flinch: 'Hit', crawl: 'Crawl', crawlclaw: 'CrawlClaw', fall: 'Fall', land: 'Land', sit: 'Sit', look: 'Look', feet: FEET },
+  intern: { walk: 'Walk', sprint: 'Run', attack: 'Claw', hands: ['HighHand.L', 'HighHand.R'], death: 'Death', flinch: 'Hit', crawl: 'Crawl', crawlclaw: 'CrawlClaw', fall: 'Fall', land: 'Land', sit: 'Sit', look: 'Look', grab: 'Grab', cling: 'Cling', feet: FEET },
   peer: { walk: 'Walk', attack: 'Grab', hit: 0.54, feet: ['Hem.L', 'Hem.R'] },
   robot: { walk: 'Walk', attack: 'Operate', hit: 1, death: 'Death', feet: FEET },
   drunk: { idle: 'Sway', walk: 'Stagger', attack: 'Retch', hit: 1, death: 'Death', flinch: 'Hit', feet: FEET },
-  psycho: { walk: 'Run', attack: 'Claw', hands: ['HighHand.L', 'HighHand.R'], hit: 0.3, leap: 'Leap', death: 'Death', flinch: 'Hit', crawl: 'Crawl', fall: 'Fall', land: 'Land', sit: 'Sit', look: 'Look', feet: FEET },
+  psycho: { walk: 'Run', attack: 'Claw', hands: ['HighHand.L', 'HighHand.R'], hit: 0.3, leap: 'Leap', death: 'Death', flinch: 'Hit', crawl: 'Crawl', fall: 'Fall', land: 'Land', sit: 'Sit', look: 'Look', grab: 'Grab', cling: 'Cling', feet: FEET },
   // (its Swell's as long as the sim's; then its Burst, from the start, and it lies there a while)
   breakthrough: { walk: 'Walk', attack: 'Swell', hit: 1.25, burst: 'Burst', from: 0.1, linger: 4, feet: FEET },
   // (its Pin's two bites a second, so that's its bite)
@@ -716,7 +717,7 @@ export class Game {
     const crowd = new CastCrowd(a, n, (o) => this.lambert(o), this.scene);
     crowd.tint = tint;
     const clips = { idle: bakeClip(a, spec.idle ?? 'Idle') };
-    for (const k of ['walk', 'attack', 'wind', 'hold', 'clang', 'summon', 'burst', 'spit', 'devour', 'flinch', 'rear', 'vomit', 'run', 'beg', 'gag', 'sick', 'rise', 'cake', 'dying', 'sour', 'stalk', 'gloat', 'sprint', 'death', 'crawl', 'crawlclaw', 'fall', 'land', 'leap', 'sit', 'look']) if (spec[k]) clips[k] = bakeClip(a, spec[k]);
+    for (const k of ['walk', 'attack', 'wind', 'hold', 'clang', 'summon', 'burst', 'spit', 'devour', 'flinch', 'rear', 'vomit', 'run', 'beg', 'gag', 'sick', 'rise', 'cake', 'dying', 'sour', 'stalk', 'gloat', 'sprint', 'death', 'crawl', 'crawlclaw', 'fall', 'land', 'leap', 'sit', 'look', 'grab', 'cling']) if (spec[k]) clips[k] = bakeClip(a, spec[k]);
     const size = spec.height ? spec.height / a.height : 1;
     const walkSpeed = groundSpeed(clips.walk, spec.feet) * size;
     const crawlSpeed = clips.crawl ? groundSpeed(clips.crawl, spec.hands) * size : 0;
@@ -1068,6 +1069,14 @@ export class Game {
       const b = c.clips[clip];
       this.placeCast(kind,i,b,frameAt(b,d.ct ?? 0,LOOPED.has(clip)),d.x,d.y,d.z,d.yaw,-.12,0,.22+d.flash,id===this.giant?1.8:1);
       return;
+    }
+    // (the bride's magnet has it: off its feet, and backwards all the way to her)
+    if (this.sucked > 0.02 && d.y > UP - 0.5 && !inBelly(d)) {
+      const flail = c.clips.cling ?? c.clips.fall ?? c.clips.idle;
+      d.ct = (d.ct ?? 0) + dt * 1.6;
+      d.clip = null;
+      const k = this.sucked;
+      return this.placeCast(kind, i, flail, frameAt(flail, d.ct, true), d.x, d.y + 0.5 * k, d.z, d.yaw, -1.15 * k + 0.2 * Math.sin(t * 9 + phase), 0.35 * k * Math.sin(t * 7 + phase), d.flash);
     }
     // (in costume, inside the bride: each has its own way of moving, costume-clips.js)
     const fit = this.wornBy?.get(id);
@@ -2354,6 +2363,7 @@ export class Game {
     this.handRot = new THREE.Vector3(...POSE.rest.r);
     this.camera.add(this.weapon);
     this.maws = new Maws(this.camera, WEAPON_LAYER);
+    this.hold = new Hold(this);
   }
 
   // The bottle's pose from this player's combat state (c:<id>)
@@ -3015,7 +3025,11 @@ export class Game {
     }
     this.handleEvents(view['ev:0']);
     this.updateRemotePlayers(view, net.roster(), dt);
-    if (this.combat && !frozen) this.updateWeapon(this.combat, dt);
+    if (this.combat && !frozen) {
+      this.hold.before();
+      this.updateWeapon(this.combat, dt);
+      this.hold.after(this.combat, Boolean(this.combat.gr && !this.combat.down && d?.br?.k !== undefined), this.blowing, dt);
+    }
     if (this.combat && !this.combat.down) this.maws.update([...this.dogs].filter(([, d]) => d.on === 'you').map(([id]) => id), this.fpOn ? this.fpCam : this.camera, Boolean(this.combat.un), dt, this.time);
     else this.maws.hide();
     this.updateProps(view, dt);
@@ -4216,6 +4230,7 @@ export class Game {
       this.yaw + cam.kick[1] + sy,
       ease(this.downT) * 0.7 + cam.roll + cam.kick[2] + sr,
     );
+    if (this.hold?.pull > 0.01 && this.director?.br) flutter(this.camera, this.pos, this.director.br.b, this.hold.pull * this.hold.k, this.time, m);
     const fov = this.baseFov + cam.fov + cam.punch * lerp(CAM.CALM, 1, m);
     if (Math.abs(fov - cam.fovSet) > 0.02) {
       cam.fovSet = fov;
@@ -4233,6 +4248,8 @@ export class Game {
     this.bossFight = view['d:0']?.st === 'franken';
     this.church = view['d:0']?.st === 'bride';
     this.blowing = view['d:0']?.br?.bl === 0;
+    const br0 = view['d:0']?.br;
+    this.sucked = br0?.bl === undefined ? 0 : Math.min(1, br0.t / Math.max(0.1, 0.8 * (br0.t + br0.bl)));
     const [mine, act] = [inBelly(this.pos), view['d:0']?.br?.a];
     const filming = this.cutT !== undefined && this.cutOut === undefined;
     for (const [id, avatar] of this.remote) {

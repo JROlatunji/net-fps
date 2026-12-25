@@ -12,7 +12,7 @@ import { SERVICE, TOLD } from '../js/order.js';
 import { HEAPS, pickUp } from '../js/fling.js';
 import { solidAt } from '../js/geo.js';
 import { pathDist } from '../js/nav.js';
-import { INTERN, spawnHotdog } from '../js/horde.js';
+import { INTERN, PSYCHO, RAT, ROBOT, spawnHotdog } from '../js/horde.js';
 import { LINES } from '../js/grace.js';
 
 const T = 1 / 30;
@@ -163,6 +163,28 @@ if (!only || only === 'seats') {
     const hit = w.log.some((e) => (e.k === 'hit' || e.k === 'kill') && e.by === p.id);
     if (bot || other) assert(P.seats[k] === sat, `${bot ? 'a bot' : 'not that one'}: they stay put`);
     else assert(hit && !P.seats[k] && n + P.rise.length >= 2, `${p.c.role ?? 'the groom'}: hit it, and up they get`);
+  }
+  // the vortex: all of them, no exceptions (the Groom, Dec 25). On their feet? Into her mouth, wherever they were, over whatever's in the way. Sat down? About half
+  // lose their grip and go the same way, and the rest hang on, and are still there after
+  for (const lay of [1, 2, 3, 4]) {
+    const { w, c, P, ps, clear } = go(4, { lay, hard: 3 });
+    clear();
+    const h = w.horde;
+    for (let n = 0; n < 24; n++) spawnHotdog(h, [INTERN, PSYCHO, RAT, ROBOT][n % 4], { kind: 'walk', x: 1 + (n % 8) * 3.6, y: UP, z: -240 - Math.floor(n / 8) * 8 - (n % 3), spread: 0 }, true, w.rand);
+    const count = () => [...P.seats].reduce((a, s) => a + [0, 1, 2].filter((j) => s & (1 << j)).length, 0);
+    const before = count();
+    Object.assign(c, { act: 'vortex', t: 0, blow: 5, charge: 99, weak: null, air: {}, by: null, gut: null });
+    let empty = 0;
+    for (let t = 0; t < 10; t += T) {
+      ps.forEach((p, i) => (Object.assign(p.m, { x: i % 2 ? 0.4 : 26.6, y: UP, z: K.posts[i >> 1], vx: 0, vy: 0, vz: 0 }), (p.c.useHeld = true), (p.c.hp = 1000)));
+      tickWorld(w, T);
+      if (!h.alive && !empty) empty = c.t;
+    }
+    assert(c.act === 'vortex' && empty && empty < 9, `${NAMES[lay]}: ${h.alive} still on their feet`);
+    const after = count();
+    assert(after > before * 0.25 && after < before * 0.7, `${before} sat down, and ${after} hung on`);
+    assert.equal(w.log.filter((e) => e.k === 'torn').length, before - after);
+    for (let k = 0; k < PEWS; k++) for (let j = 0; j < 3; j++) assert(!(P.seats[k] & (1 << j)) || guestOf(P.lay, P.hard, k, j).kind !== RAT, 'rats have got nothing to hold on with');
   }
   // not while they're up in the air, nor while they're being swept
   const { w, c, P } = go(4);

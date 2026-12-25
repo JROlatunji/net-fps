@@ -25,6 +25,7 @@ const FLAT = new THREE.Quaternion();
 const SPARKS = 80;
 // How each kind of them sits on one: m up; m forward of the middle; how big. (Nobody that tall gets to stand at the front)
 const SITS = { [INTERN]: [0.34, 0.05, 1], [PSYCHO]: [0.34, 0.05, 1], [RAT]: [0.52, 0, 1], [PEER]: [-0.6, 0.12, 0.85], [ROBOT]: [0.12, 0.1, 0.75] };
+const MOUTH = K.vortex.mouth;
 // (nobody would put twenty of them down dead straight)
 const crooked = (k, lay) => 0.09 * Math.sin(k * 5.3 + lay * 2.1);
 
@@ -80,6 +81,8 @@ export class Congregation {
     this.bit = 0;
     this.hand = V(0, 0, 0);
     this.at = Array.from({ length: PEWS }, () => ({}));
+    this.hang = new Float32Array(PEWS * 3); // how far each of them's off its seat, with the magnet on (0 to 1)
+    this.torn = []; // and who's lost their grip: { who, x, y, z, t, long, n }
     this.P = null;
     this.was = null; // how they were sat before this
   }
@@ -110,8 +113,11 @@ export class Congregation {
 
   update(br, act, time, dt) {
     const on = Boolean(br?.pw) && br.pw[0] > 0 && act !== 'launch';
+    const seats = this.P?.seats;
+    const lay = this.P?.lay;
     if (br?.pw) this.follow(br, dt);
     else this.P = null;
+    this.pulled(br, act, lay === this.P?.lay ? seats : null, dt);
     this.on = on;
     for (const m of [this.pews, this.pipes, this.rims, this.fills]) m.visible = on;
     this.lines.begin();
@@ -146,6 +152,51 @@ export class Congregation {
     const me = this.game.pos;
     const low = !this.game.obs && me && legsIn(P, me);
     if (low && low.s < 1.7) this.church.alarm.add(low.s, [low.from[0], UP + 0.4, low.from[1]], { now: low.s < 0.5, word: 'Jump!' });
+  }
+
+  // The magnet's on: how hard it's pulling, who's still got hold, and who hasn't
+  pulled(br, act, was, dt) {
+    const on = act === 'vortex' && this.P;
+    this.pull = on ? clamp(br.t / Math.max(0.1, br.t + br.bl)) : 0;
+    for (let q = 0; q < PEWS * 3; q++) {
+      // (each when it can't stand it any more; and all of them by the time it blows)
+      const mine = on && this.pull > 0.28 + 0.5 * ((q * 0.618) % 1);
+      this.hang[q] = clamp(this.hang[q] + (mine ? dt / 0.45 : -dt / 0.5));
+      if (!on || !was) continue;
+      const [k, j] = [Math.floor(q / 3), q % 3];
+      if (!(was[k] & (1 << j)) || this.P.seats[k] & (1 << j) || this.P.rise.some((r) => r.k === k && r.j === j)) continue;
+      const who = guestOf(this.P.lay, this.P.hard, k, j);
+      if (!who || this.at[k].x === undefined) continue;
+      const [x, y, z] = seatOf(this.at[k], j, 1.3, 0);
+      this.torn.push({ who, x, y: UP + y, z, t: 0, long: 0.9 + Math.hypot(x - MOUTH[0], z - MOUTH[2]) / 17, n: q });
+    }
+    for (const o of this.torn) o.t += dt;
+    this.torn = this.torn.filter((o) => o.t < o.long);
+  }
+  // One that's lost its grip, on its way into her mouth: over and over, round and round, and down in one
+  tornAt(o, time) {
+    const u = o.t / o.long;
+    const e = u ** 1.7;
+    const wide = 1.9 * Math.sin(Math.PI * Math.min(1, u * 1.05)) * (1 - 0.4 * u);
+    const a = o.n + 9 * u * u;
+    const sits = o.who.kind === INTERN || o.who.kind === PSYCHO;
+    return { kind: o.who.kind, x: o.x + (MOUTH[0] - o.x) * e + Math.cos(a) * wide, y: o.y + (MOUTH[1] - o.y) * e + 1.5 * Math.sin(Math.PI * u) + Math.sin(a) * wide * 0.6, z: o.z + (MOUTH[2] - o.z) * e, yaw: o.n + 7 * u, lean: -6 * u, roll: 3 * u * Math.sin(o.n), clip: sits ? 'cling' : 'idle', t: time * 2 + o.n, fit: 0, size: (SITS[o.who.kind]?.[2] ?? 1) * (1 - 0.62 * clamp((u - 0.6) / 0.4)) };
+  }
+  // One that's still got hold of its pew. e: how far off its seat it is. Hands on the top of it, feet at her
+  hanging(o, j, who, e, time, n) {
+    const top = seatOf(o, j, PEW.h + 0.05, -0.28);
+    const [hx, hy, hz] = [top[0], UP + top[1] + 0.1 * soft(clamp((e - 0.35) / 0.65)), top[2]];
+    const [dx, dy, dz] = [hx - MOUTH[0], hy - MOUTH[1], hz - MOUTH[2]];
+    const flat = Math.hypot(dx, dz) || 1;
+    const out = soft(clamp((e - 0.35) / 0.65)); // (first it grabs; and then it's off its feet)
+    const wave = out * Math.sin(time * (8 + (n % 5)) + n);
+    const lean = 0.15 + out * (Math.PI / 2 - Math.atan2(dy, flat) + 0.07) + 0.07 * wave;
+    const yaw = Math.atan2(-dx, -dz) + 0.1 * out * Math.sin(time * 3.1 + n * 2);
+    // (from its feet to its hands: up, and as far over as it's leaning, the way it's facing)
+    const long = (1.2 + 1.02 * out) * (who.kind === ROBOT ? 1.15 : 1);
+    const ahead = Math.sin(lean) * long;
+    const sits = who.kind === INTERN || who.kind === PSYCHO;
+    return { kind: who.kind, x: hx + Math.sin(yaw) * ahead, y: hy - Math.cos(lean) * long, z: hz + Math.cos(yaw) * ahead, yaw, lean, roll: 0.16 * wave, clip: sits ? (out > 0.4 ? 'cling' : 'grab') : 'idle', t: time * 1.3 + n * 0.37, fit: 0, size: SITS[who.kind]?.[2] ?? 1 };
   }
 
   put(k, o, P) {
@@ -250,6 +301,7 @@ export class Congregation {
     const { P } = this;
     const out = [];
     if (!this.on || !P) return out;
+    for (const o of this.torn) out.push(this.tornAt(o, time));
     for (let k = 0; k < PEWS; k++) {
       const o = this.at[k];
       if (o.x === undefined) continue;
@@ -262,6 +314,11 @@ export class Congregation {
         if (!up && !((early && !Q.lay ? 7 : Q.seats[k]) & (1 << j))) continue;
         const who = guestOf(Q.lay || 1, Q.hard, k, j);
         if (!who) continue;
+        const off = early || o.fly || up ? 0 : this.hang[k * 3 + j];
+        if (off > 0.02) {
+          out.push(this.hanging(o, j, who, off, time, k * 3 + j));
+          continue;
+        }
         const [y, on, size] = SITS[who.kind] ?? SITS[INTERN];
         const t = up ? clamp(up.t / RISE) : 0;
         const [px, py, pz] = seatOf(o, j, y + 0.45 * soft(clamp(t * 2 - 1)), on + 0.2 * t);
