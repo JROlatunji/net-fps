@@ -253,7 +253,7 @@ export const CHEM = {
 // (“painfully easy, especially with more than 2 players”, the Groom, once he'd played it: so a lot more of them, that never stop coming
   // while you're at the taps later on; and a shorter fuse with each one, and the more of you there are, so it has to change hands more)
   runs: [null, { slots: 3, every: 1.4 }, { slots: 4, every: 1.1 }, { slots: 5, every: 0.9 }],
-  fuses: (k, n) => (n < 3 ? [8, 8, 7.6, 7.2] : n < 5 ? [8, 7.4, 6.6, 5.9] : n < 7 ? [8, 7.3, 6.6, 6.1] : [8, 6.9, 5.9, 5.2])[k],
+  fuses: (k, n) => (n < 3 ? [8, 8, 7.6, 7.2] : n < 5 ? [8, 7.4, 6.6, 5.9] : n < 7 ? [8, 7.3, 6.8, 6.5] : [8, 6.9, 6.3, 5.9])[k],
   mercy: 0.3, // s longer the next one's fuse is, each time one's gone off on the same bar: it's meant to be hard, not a wall
   horde: 170, aidEvery: 25, round: 75, // (round: health everybody gets back when a bar melts)
 };

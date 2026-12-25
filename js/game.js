@@ -3811,8 +3811,8 @@ export class Game {
     if (d.st === 'block' && d.run && !d.sf) meta = !d.op && !c.sauce ? 'Nobody pushing' : '';
     if (c.sauce) meta = (meta ? meta + ' · ' : '') + 'You’re Sauced';
     if (d.br) meta = c.mu ? 'You’ve had the punch • Don’t touch it again' : c.mk && d.br.k !== undefined ? 'You’ve been eaten already' : '';
+    else if (d.cm) meta = c.mu ? 'You’ve gone green • Don’t touch the concoction' : ''; // (no sides in the bar: his, Dec 26)
     else if (c.sd !== undefined) meta = SIDES[c.sd][1];
-    if (c.mu && !d.br) meta = `Mutated ${SIDES[c.sd][0]} • Don’t touch the concoction`;
     if (d.st === 'done') meta = tier + ' of 7 tiers survived' + (this.net.isHost ? ' • Pause to replay' : '');
     if (d.st === 'leave') meta = onTrain(d);
     if (c.gifts && !this.net.solo) meta += (meta ? ' · ' : '') + 'Pause to give a sip';
@@ -4270,6 +4270,7 @@ export class Game {
     // (a cutscene: no names, no silhouettes, and nobody standing in the shot)
     this.bossFight = view['d:0']?.st === 'franken';
     this.church = view['d:0']?.st === 'bride';
+    this.noSides = this.church || view['d:0']?.st === 'chem'; // (the bar too: there's only who's had it)
     this.blowing = view['d:0']?.br?.bl === 0;
     const br0 = view['d:0']?.br;
     this.sucked = br0?.bl === undefined ? 0 : Math.min(1, br0.t / Math.max(0.1, 0.8 * (br0.t + br0.bl)));
@@ -4440,7 +4441,7 @@ export class Game {
       sauceFigure(av.figure.root, av.sauce, av.char);
     }
     // (and level 2, from when the front doors shut: whose side they're on)
-    this.showStatus(av, sauce ? 'tomato' : this.bossFight ? 'clean' : c?.mk && !(c.mu && this.church) ? 'magnet' : this.church && !c?.mu ? null : c?.sd !== undefined ? SIDES[c.sd][0] + (c.mu ? 'Mut' : '') : null);
+    this.showStatus(av, sauce ? 'tomato' : this.bossFight ? 'clean' : c?.mk && !(c.mu && this.church) ? 'magnet' : this.noSides && !c?.mu ? null : c?.sd !== undefined ? SIDES[c.sd][0] + (c.mu ? 'Mut' : '') : null);
   }
 
   // A Wedding Roster teammate (cast.js CastFigure): idle, walk and run by
