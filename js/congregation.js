@@ -154,6 +154,9 @@ export class Congregation {
     if (low && low.s < 1.7) this.church.alarm.add(low.s, [low.from[0], UP + 0.4, low.from[1]], { now: low.s < 0.5, word: 'Jump!' });
   }
 
+  crooked(k) {
+    return crooked(k, this.P?.lay ?? 0);
+  }
   // The magnet's on: how hard it's pulling, who's still got hold, and who hasn't
   pulled(br, act, was, dt) {
     const on = act === 'vortex' && this.P;
@@ -197,6 +200,15 @@ export class Congregation {
     const ahead = Math.sin(lean) * long;
     const sits = who.kind === INTERN || who.kind === PSYCHO;
     return { kind: who.kind, x: hx + Math.sin(yaw) * ahead, y: hy - Math.cos(lean) * long, z: hz + Math.cos(yaw) * ahead, yaw, lean, roll: 0.16 * wave, clip: sits ? (out > 0.4 ? 'cling' : 'grab') : 'idle', t: time * 1.3 + n * 0.37, fit: 0, size: SITS[who.kind]?.[2] ?? 1 };
+  }
+
+  // Is it stretched out right through where you're looking from, while you're hanging on next to it? (Then you'd see nothing else)
+  through(e) {
+    if (!(this.game.hold?.k > 0)) return false;
+    const { x, y, z } = this.game.camera.position;
+    const up = [-Math.sin(e.yaw) * Math.sin(e.lean), Math.cos(e.lean), -Math.cos(e.yaw) * Math.sin(e.lean)]; // (its feet to its head)
+    const a = Math.max(0, Math.min(2.2, (x - e.x) * up[0] + (y - e.y) * up[1] + (z - e.z) * up[2]));
+    return Math.hypot(x - e.x - up[0] * a, y - e.y - up[1] * a, z - e.z - up[2] * a) < 0.75;
   }
 
   put(k, o, P) {
@@ -316,7 +328,8 @@ export class Congregation {
         if (!who) continue;
         const off = early || o.fly || up ? 0 : this.hang[k * 3 + j];
         if (off > 0.02) {
-          out.push(this.hanging(o, j, who, off, time, k * 3 + j));
+          const e = this.hanging(o, j, who, off, time, k * 3 + j);
+          if (!this.through(e)) out.push(e);
           continue;
         }
         const [y, on, size] = SITS[who.kind] ?? SITS[INTERN];

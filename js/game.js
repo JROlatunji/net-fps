@@ -45,7 +45,7 @@ import { barLine } from './barhud.js';
 import { ACTS as BRIDE_ACTS, WATCHING, backAt, flight, flyAt, frontAt, holdBy } from './bride.js';
 import { LAUNCH, SHOTS, SHOW } from './bridecut.js';
 import { moveOf } from './costume-clips.js';
-import { Hold, flutter } from './hold.js';
+import { Hold } from './hold.js';
 import { followPews } from './pews.js';
 import { SkipButton } from './skipscene.js'; // SKIPSCENE: temporary, playtesting only
 import { DEATH, EMERGE } from './director.js';
@@ -4230,7 +4230,7 @@ export class Game {
       this.yaw + cam.kick[1] + sy,
       ease(this.downT) * 0.7 + cam.roll + cam.kick[2] + sr,
     );
-    if (this.hold?.pull > 0.01 && this.director?.br) flutter(this.camera, this.pos, this.director.br.b, this.hold.pull * this.hold.k, this.time, m);
+    this.hold?.view(this.camera, this.pos, this.yaw, m);
     const fov = this.baseFov + cam.fov + cam.punch * lerp(CAM.CALM, 1, m);
     if (Math.abs(fov - cam.fovSet) > 0.02) {
       cam.fovSet = fov;
