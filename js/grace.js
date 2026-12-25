@@ -317,14 +317,16 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   cakeFail: ['Grace', 'What do you mean they ate the cake?! Back to the checkpoint.', 'angry'],
   horde1: ['Grace', 'There’s a horde heading your way! Keep them off the cake!', 'panicked'],
   hordeRun: ['Grace', 'There’s a horde heading your way! Get to the red door!', 'panicked'],
-  // the wedding's bar, once it takes a team (tables.js, ratrun.js). He's still guessing what's wrong with his party: he's asked if it's too strong
-  tab1: ['Dr Quench', 'Is it because there’s nowhere to sit? I’ll pull some more tables out!', 'pleading'],
+  // the wedding's bar, once it takes a team (tables.js, ratrun.js). Everybody always leaves his dos early; so he has the gaps closed up, and nobody told him surgeons don't
+  tab1: ['Dr Quench', 'Nobody ever stays for dinner! Quick, lay the tables!', 'pleading'],
   tab2: ['Grace', 'We can’t climb over with that in our hands! Somebody go first, and we’ll throw it to you!', 'determined'],
-  tab3: ['Dr Quench', 'There, that’s every table we’ve got! I knew we’d need them all.', 'ecstatic'],
+  tab3: ['Dr Quench', 'People always slip out before the speeches. Close all the gaps this time!', 'betrayed'],
   tab4: ['Grace', 'Then we need somebody behind every one! Spread out, and pass it along!', 'determined'],
   hang1: ['Grace', 'Get those rats off them! They can’t fight back with their hands full!', 'panicked'],
   hang2: ['Dr Quench', 'They only want a cuddle. It was always so cold in that cage.', 'dreaming'],
   boomUnder: ['Grace', 'Nobody can carry it on their own! Stay with whoever’s got it!', 'panicked'],
+  tab1b: ['Grace', 'Why have your waiters got saws?!', 'shocked'],
+  tab1c: ['Dr Quench', 'They’re surgeons! Nobody’s ever sent anything back!', 'ecstatic'],
 };
 
 // Who's on the other side, when there's nobody real over there to shout it (level2.js COSTUMES): every three of the six

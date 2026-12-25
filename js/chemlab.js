@@ -30,7 +30,7 @@ export class ChemLab {
     this.goo = new Goo(1.05);
     this.fx.add(this.goo.root);
     this.buildSwitches();
-    this.leaves = new Leaves(this.root, this.paint);
+    this.leaves = new Leaves(this.root, this.paint, this.game);
     const puff = new THREE.MeshBasicMaterial({ map: lab.puff, color: 0x9dff6a, transparent: true, opacity: 0.4, depthWrite: false });
     this.smoke = Array.from({ length: 14 }, () => {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), puff);

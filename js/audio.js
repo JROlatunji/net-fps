@@ -160,7 +160,9 @@ const EVENTS = {
   raton: (s, e, w) => (s.sfx('wienerGo', w.mine ? 1.3 : 0.6, 0, 1.5), w.mine && s.sfx('grab', 0.9, 0, 0.7)),
   under: (s, e, w) => (s.sfx('pinned', w.mine ? 1.1 : 1), s.sfx('wienerIdle', 1.3, 0.15, 1.3), s.sfx('wienerGo', 1.2, 0.3, 1.4)),
   offthem: (s) => s.sfx('free', 1.1),
-  tables: (s) => (s.sfx('door', 1.4, 0, 0.8), s.sfx('cartShake', 1, 0.1, 0.9), s.sfx('clang', 1.3, 0.85, 0.7), s.sfx('boxBreak', 0.6, 0.9, 1.5)),
+  // (his robots: down through the ceiling, three good heaves, and each table slammed home. tables.js LEAF)
+  tables: (s) => (s.sfx('boxBreak', 1.2, 0.05, 0.7), s.sfx('sdLand', 1.5, 0.5, 1.1), s.sfx('clang', 1.3, 0.52, 0.6), s.sfx('cartShake', 1.1, 0.95, 0.8), s.sfx('door', 1.2, 1.0, 0.7), s.sfx('cartShake', 1.1, 2, 0.75), s.sfx('door', 0.9, 2.05, 0.65), s.sfx('cartShake', 1.2, 3.05, 0.7),
+    s.sfx('clang', 1.6, 4.15, 0.5), s.sfx('sdLand', 1.1, 4.15, 1.4), s.sfx('boxBreak', 0.6, 4.2, 1.5)),
   chemtake: (s) => s.sfx('grab', 1.1),
   chemthrow: (s) => s.sfx('throw', 1.3),
   chemboom: (s) => (s.sfx('bomberBurst', 1.6), s.sfx('hitLight', 1, 0.05), s.sfx('acid', 1.2, 0.15)),
