@@ -2,45 +2,46 @@
 updateHandView): Strike winds up to 4 (where a heavy holds), lands on 7, back by 30;
 a special lets go on 9 and is back by 33."""
 if who=='manager':
- # the board in his right fist by its edge, thumb over the front; the other hand
- # comes across to put his weight behind it
- GRIP=(Vector((13.6,2.2,-9)),frame((-1,.12,.18),(0,-1,.05)))
- BRACE=(Vector((-13.8,3.0,-6)),frame((.62,.05,.78),(.1,1,0)))
- EDGE=(four((8,26,16),(8,24,16),(10,26,18),(12,28,18)),(40,58,8),1)
- PUSHING=(four((14,18,10)),(20,20,10),3)
- POINT=(four((4,6,4),(8,8,4),(82,92,54),(84,92,54)),(52,46,40),-5)
- # (low, to the right, and leaning back: any higher and it hid whoever was in front of him)
- rest=(Vector((25,52,-32)),turn(-36,-12,8))
+ # the cheque's strapped along his right forearm; the other hand comes across to put
+ # his weight behind it
+ GRIP=(Vector((4.4,-7,0)),frame((-1,.02,.04),(0,-1,0)))
+ BRACE=(Vector((-17,-3.4,-8)),frame((.42,.05,.9),(.1,1,0)))
+ HOLD=(four((70,86,46)),(34,44,30),-2)
+ PUSHING=(four((8,12,8)),(4,14,8),4)
+ STOP=(four((-4,3,3)),(-6,0,2),6)
+ # (low, to the right, and leaning back: any higher and it hides whoever's in front of him)
+ rest=(Vector((24,55,-29.5)),turn(-34,-14,4))
  away=(Vector((-24,44,-24)),frame((.36,.6,.7),(.5,.7,-.45)))
+ def shield(p,q,f):
+  put('Board',p,q,f);wp=p+q@GRIP[0]
+  arm_(1,wp,q@GRIP[1],wp+q@Vector((30,-3,0)),f);fingers(1,HOLD,f)
  def moves(board,left,brace,shape):
   def pose(f):
-   p,q=track(board,f);put('Board',p,q,f)
-   arm_(1,p+q@GRIP[0],q@GRIP[1],(52,12,-46),f);fingers(1,EDGE,f)
+   p,q=track(board,f);shield(p,q,f)
    lp,lq=track(left,f);k=track(brace,f)
    bp,bq=p+q@BRACE[0],q@BRACE[1]
    arm_(-1,lp.lerp(bp,k),mix(lq,bq,k),(-50,10,-44),f);fingers(-1,track(shape,f),f)
   return pose
  def idle(f):
   w=sin(tau*f/60);v=sin(tau*f/30+.6)
-  p,q=rest;p=p+Vector((.25*w,0,.45*w+.12*v));q=turn(.8*w,.6*v,.7*w)@q
-  put('Board',p,q,f);arm_(1,p+q@GRIP[0],q@GRIP[1],(52,12,-46),f)
-  tap=max(0,sin(tau*f/20))*(1 if 20<=f<=40 else 0)   # (a finger drumming: he's waiting to be paid)
-  e=list(EDGE[0]);fingers(1,(tuple(e),(40,58-10*tap,8+8*tap),1),f)
+  p,q=rest;shield(p+Vector((.25*w,0,.45*w+.12*v)),turn(.8*w,.6*v,.7*w)@q,f)
   lp,lq=away;arm_(-1,lp+Vector((.3*v,0,.5*w)),turn(2*w,0,0)@lq,(-50,10,-44),f)
   fingers(-1,mix(LOOSE,(four((20,26,16),(28,34,20),(36,42,24),(44,48,28)),(6,10,16),2),.5+.5*w),f)
  action('Idle',60,idle)
  action('Strike',30,moves(
-  [(0,rest),(4,(Vector((20,42,-23)),turn(-28,8,9))),(7,(Vector((3,68,-14)),turn(-6,-6,2))),(10,(Vector((4,64,-17)),turn(-8,-10,0))),(16,(Vector((14,54,-23)),turn(-22,-14,4))),(30,rest)],
+  [(0,rest),(4,(Vector((23,44,-25)),turn(-34,6,10))),(7,(Vector((3,70,-17)),turn(-20,-5,2))),(10,(Vector((4,66,-19)),turn(-21,-9,0))),(16,(Vector((14,56,-25)),turn(-27,-14,4))),(30,rest)],
   [(0,away),(4,(Vector((-12,33,-15)),away[1])),(16,(Vector((-20,42,-24)),away[1])),(30,away)],
-  [(0,0),(4,.8),(6,1),(11,1),(17,0),(30,0)],
+  [(0,0),(4,.7),(6,1),(11,1),(17,0),(30,0)],
   [(0,LOOSE),(4,PUSHING),(12,PUSHING),(18,LOOSE)]))
- # his special: the board goes up over everybody's heads, like an umbrella, and the other hand waves them in under it
- over=(Vector((9,50,27)),turn(62,-6,4))
- wave=(Vector((-17,44,-6)),frame((.3,.75,.6),(.6,.2,-.75)))
+ # his special: the cheque goes up over everybody's heads, like an umbrella, and the other
+ # hand comes up flat, that's quite far enough
+ over=(Vector((7,54,31)),turn(-6,58,3))
+ stop=(Vector((-17,50,-15)),frame((.06,.12,1),(.05,1,-.12)))
+ shake=lambda x:(stop[0]+Vector((x,2,0)),turn(-x*4,0,x*3)@stop[1])
  action('Cover',33,moves(
-  [(0,rest),(4,(Vector((22,46,-28)),turn(-30,-10,8))),(9,over),(12,(over[0]+Vector((0,0,-1.2)),over[1])),(20,over),(25,(Vector((36,48,8)),turn(10,-20,14))),(29,(Vector((36,50,-22)),turn(-20,-16,12))),(33,rest)],
-  [(0,away),(9,wave),(13,(wave[0]+Vector((5,-3,-1)),wave[1])),(17,wave),(21,(wave[0]+Vector((5,-3,-1)),wave[1])),(33,away)],
-  [(0,0),(33,0)],[(0,LOOSE),(33,LOOSE)]))
+  [(0,rest),(4,(Vector((25,46,-30)),turn(-32,-6,10))),(9,over),(12,(over[0]+Vector((0,0,-1.4)),over[1])),(21,over),(25,(Vector((33,50,10)),turn(-24,10,10))),(29,(Vector((29,53,-20)),turn(-32,-12,11))),(33,rest)],
+  [(0,away),(5,(Vector((-19,36,-17)),stop[1])),(9,(stop[0]+Vector((0,6,1)),stop[1])),(12,shake(1.5)),(15,shake(-1.5)),(18,shake(1.5)),(21,shake(0)),(33,away)],
+  [(0,0),(33,0)],[(0,LOOSE),(6,STOP),(21,STOP),(33,LOOSE)]))
 
 elif who=='photo':
  # both hands on it: the right round the grip, a finger on the button; the left

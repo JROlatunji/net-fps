@@ -1,4 +1,4 @@
-"""The Venue Manager's, Photographer's and Caterer's first-person hands.
+"""The Father of the Bride's (`manager`), Photographer's and Caterer's first-person hands.
   python scripts/guests/trio-atlas.py manager && blender -b -P scripts/guests/trio.py -- manager
 (or any Python with the bpy package: python scripts/guests/trio.py -- manager)
 Writes additions/<Name>Hands.glb and .blend. As ex-view.py: the camera's at the
@@ -9,7 +9,7 @@ import bpy,os,sys
 from math import sin,cos,pi,tau,radians,exp
 from mathutils import Matrix,Quaternion,Vector
 who=sys.argv[sys.argv.index('--')+1]
-asset={'manager':'ManagerHands','photo':'PhotoHands','caterer':'CatererHands'}[who]
+asset={'manager':'FatherHands','photo':'PhotoHands','caterer':'CatererHands'}[who]
 path=os.path.abspath('additions/'+asset)
 AW,AH=256,128
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -38,6 +38,7 @@ bone('Root',(0,0,0))
 
 # ---------------------------------------------------------------- hands
 WRIST={1:Vector((21,43,-19)),-1:Vector((-21,43,-19))}
+PSX=who=='manager'   # (his are blocky: four-sided fingers, no knuckles or nails: the Groom, Dec 25)
 NAMES=['Index','Middle','Ring','Little']
 def L(s):return '_R' if s>0 else '_L'
 def hand(s):
@@ -48,9 +49,10 @@ def hand(s):
  for z,cx,hw,hd,cy in [(-3,0,2.75,2.05,.1),(0,0,2.8,1.95,.1),(2.4,-.1,3.45,2,.25),(5,0,4.05,1.8,.2),(7.2,.05,4.2,1.5,.05),(8.7,.1,3.95,1.12,0)]:
   rows.append([vert(at(cx+hw*x,cy+hd*y,z),w) for x,y in [(-.62,-1),(.62,-1),(1,-.42),(1,.42),(.6,1),(-.6,1),(-1,.42),(-1,-.42)]])
  u=[13,51,62,60,50,14,4,2,13]
- lathe(rows,u,[104,92,70,48,27,9],(None,(32,14,8)))
+ if PSX:rows=[[r[i] for i in(0,1,3,4,5,7)] for r in(rows[0],rows[3],rows[5])];lathe(rows,[13,51,60,50,14,2,13],[104,48,9],(None,(32,14,8)))
+ else:lathe(rows,u,[104,92,70,48,27,9],(None,(32,14,8)))
  # knuckles
- for x,z,r in [(-3,8.2,1.02),(-1,8.55,1.08),(1.05,8.3,1),(2.95,7.7,.86)]:
+ for x,z,r in [] if PSX else [(-3,8.2,1.02),(-1,8.55,1.08),(1.05,8.3,1),(2.95,7.7,.86)]:
   k=[vert(at(x+r*a,-1.02+.1*b,z+r*c),w) for a,b,c in [(-.95,1,-.9),(.95,1,-.9),(.95,1,.9),(-.95,1,.9)]]+[vert(at(x,-1.78,z),w)]
   U=32+x*7.4
   for a,b in ((0,1),(1,2),(2,3),(3,0)):face([k[a],k[b],k[4]],[(U-3,20),(U+3,20),(U,14)])
@@ -73,11 +75,13 @@ def hand(s):
    else:marks.append((.08,1.04,0))
    if nxt<1:marks.append((nxt-.045,1.03-.09*i,i))
   marks+=[(.88,.8,len(joints)-1),(.97,.62,len(joints)-1),(1.0,.36,len(joints)-1)]
+  if PSX:marks=[(-.13,1.02,-1)]+[(t+.01,1.0-.06*i,i) for i,t in enumerate(joints) if i]+[(1.0,.7,len(joints)-1)]
   for t,r,b in marks:
    R=radius*r
-   rows.append([vert(at(*P(t,R*x,R*y)),w if b<0 else bones[b]) for x,y in [(-.55,.92),(.55,.92),(1,.15),(.72,-.82),(-.72,-.82),(-1,.15)]])
+   rows.append([vert(at(*P(t,R*x,R*y)),w if b<0 else bones[b]) for x,y in ([(-.9,.85),(.9,.85),(.9,-.85),(-.9,-.85)] if PSX else [(-.55,.92),(.55,.92),(1,.15),(.72,-.82),(-.72,-.82),(-1,.15)])])
    vs.append(86-79*max(0,t))
-  lathe(rows,[70,82,88,84,68,64,70],vs,(None,(76,10,3)))
+  lathe(rows,[66,86,88,64,66] if PSX else [70,82,88,84,68,64,70],vs,(None,(76,10,3)))
+  if PSX:return
   # the nail, a little proud of the finger
   r=radius*.84;b=len(joints)-1
   nail=[(.77,-.52,1.0),(.77,.52,1.0),(.9,.6,.98),(1.0,.44,.72),(1.0,-.44,.72),(.9,-.6,.98)]
@@ -88,33 +92,21 @@ def hand(s):
  digit('Thumb',(-2.75,.75,2.3),(-.62,.2,.76),7.6,1.22,(.52,),0,True)
  # the forearm: aimed on its own, from the wrist to an elbow out of sight
  sl='Sleeve'+L(s);bone(sl,w0,w)
- n=10
+ n=6 if PSX else 10
  def ring(z,r,flat=.88,wob=0,dx=0,dy=0):
   return [vert(at(dx+r*(1+wob*sin(3*i+z))*sin(i*tau/n+pi/n+pi),dy-r*flat*(1+wob*cos(2*i+z))*cos(i*tau/n+pi/n+pi)*-1*-1,z),sl) for i in range(n)]
  u=[88+40*i/n for i in range(n+1)]
- skin=[ring(z,r,.8) for z,r in [(-15,3.6),(-6,3.05),(-1.6,2.7),(.4,2.5)]]
- lathe(skin,[2+60*i/n for i in range(n+1)],[126,118,104,96])
+ skin=[ring(z,r,.8) for z,r in ([(-6,3.05),(.4,2.6)] if PSX else [(-15,3.6),(-6,3.05),(-1.6,2.7),(.4,2.5)])]
+ lathe(skin,[2+60*i/n for i in range(n+1)],[118,96] if PSX else [126,118,104,96])
  if who=='manager':
-  cuff=[ring(z,r) for z,r in [(-9,4.45),(-3.1,4.05),(-2.7,3.7),(-3.6,3.0)]];lathe(cuff,u,[29,6,2,29])
-  coat=[ring(z,r,.9,w1) for z,r,w1 in [(-46,8.6,.05),(-30,7.4,.04),(-20,6.5,.03),(-11,5.75,.02),(-5.6,5.3,0),(-5.2,4.9,0),(-7,4.3,0)]];lathe(coat,u,[127,104,82,58,33,31,40])
+  cuff=[ring(z,r) for z,r in [(-9,4.6),(-2.8,4.1),(-3.6,3.0)]];lathe(cuff,u,[29,4,1])
+  coat=[ring(z,r,.9,w1) for z,r,w1 in [(-64,9.4,0),(-24,7,0),(-5.4,5.5,0),(-7,4.3,0)]];lathe(coat,u,[127,86,32,40])
  elif who=='photo':
   cuff=[ring(z,r,.9,w1) for z,r,w1 in [(-10.5,4.7,0),(-9.8,5.15,.01),(-4.4,4.75,.01),(-3.9,4.35,0),(-5.6,3.2,0)]];lathe(cuff,u,[30,28,3,1,28])
   coat=[ring(z,r,.9,w1) for z,r,w1 in [(-46,9,.05),(-33,8.2,.05),(-24,7.5,.06),(-17,7.4,.05),(-12.5,6.4,.03),(-10,5.0,0)]];lathe(coat,u,[127,106,84,62,40,31])
  else:
   cuff=[ring(z,r,.9,w1) for z,r,w1 in [(-13.4,5.6,0),(-13,6.15,.01),(-5.2,5.55,.015),(-4.6,5.15,0),(-6.4,3.3,0)]];lathe(cuff,u,[26,23,3,1,24])
   coat=[ring(z,r,.92,w1) for z,r,w1 in [(-46,9.6,.05),(-32,8.7,.06),(-23,7.7,.05),(-17,7.2,.04),(-12.8,5.9,.0)]];lathe(coat,u,[127,107,80,54,32])
- if who=='manager' and s<0:
-  # his watch, over the cuff
-  strap=[ring(z,r,.9) for z,r in [(-8.4,4.55),(-8.2,4.8),(-6.0,4.65),(-5.8,4.4)]]
-  # (it's on the wrist proper, showing past the sleeve)
-  for row in strap:
-   for i in row:
-    x,y,z=V[i];V[i]=(x,y,z+.026)
-  lathe(strap,[200+28*i/n for i in range(n+1)],[127,122,102,97])
-  f=[[vert(at(r*cos(k*tau/10),-h,-4.5+r*sin(k*tau/10)),sl) for k in range(10)] for r,h in [(2.2,3.7),(2.2,4.75),(1.75,4.95)]]
-  if s<0:f=[r[::-1] for r in f]
-  lathe(f,[229+2.5*k for k in range(11)],[122,119,118],(None,None))
-  face(f[-1],[(241.5-11.5*cos(k*tau/10)*(1),111.5-11.5*sin(k*tau/10)) for k in (range(9,-1,-1) if s<0 else range(10))])
 hand(1);hand(-1)
 
 # ---------------------------------------------------------------- props (built round their own origin)
@@ -136,21 +128,22 @@ def spun(name,o,axis,rows,n,u0,u1,vs,caps=(None,None),turn=0,squash=1):
   [u0+(u1-u0)*i/n for i in range(n+1)],vs,caps)
 
 if who=='manager':
+ # the cheque from behind, as he holds it: a strap round his sleeve, a handle in his fist
  O=Vector((8,46,-8));bone('Board',O,'Root')
- w,h=25,35
- steel=(202,30,254,50)
- box('Board',O,(0,.55,0),(w,.9,h),{'back':(200,52,256,96),'front':(202,8,212,20),'*':steel})
- # a raised rim to hit things with, riveted; the tab, lifting at a corner
- for x in(-w/2,w/2):box('Board',O,(x,.35,0),(1.5,1.9,h+1.4),{'front':(201,29,255,51),'*':steel})
- for z in(-h/2,h/2):box('Board',O,(0,.35,z),(w,1.9,1.5),{'front':(201,29,255,51),'*':steel})
- pw,ph=10.9,15.9
- g=[[vert(O+Vector((x*pw,-.08-(.9 if (x,z)==(1,-1) else .12 if z<0 else 0),z*ph-.5)),'Board') for x in(-1,0,1)] for z in(1,0,-1)]
- for j in range(2):
-  for i in range(2):face([g[j+1][i],g[j+1][i+1],g[j][i+1],g[j][i]],[(128+36*i,116-58*(1-j)),(164+36*i,116-58*(1-j)),(164+36*i,58*j),(128+36*i,58*j)])
- # the clip: a sprung jaw, its two arms, a ring to hang it by
- box('Board',O,(0,-.7,h/2-1.7),(11,1.5,3.4),{'front':(212,5,244,22),'*':(202,2,212,26)},.9)
- box('Board',O,(0,-1.5,h/2+.5),(7.5,.9,2.6),{'front':(214,2,242,10),'*':(202,2,212,26)},.72)
- for x in(-2.4,2.4):spun('Board',O+Vector((x,-1.6,h/2+1.6)),(0,-1,0),[(0,.75),(.5,.6)],6,240,250,[34,38],(None,(250,39,2)))
+ w,h=54,25
+ card=(202,30,254,46)
+ box('Board',O,(0,0,0),(w,1.1,h),{k:card for k in('left','right','top','bottom')})
+ for y in(-.55,.55):
+  p=[vert(O+Vector((x*w/2,y,z*h/2)),'Board') for x,z in((-1,-1),(1,-1),(1,1),(-1,1))]
+  # (behind, its top's the atlas's right, and its left end the atlas's bottom)
+  face(p if y<0 else p[::-1],[(128.1,87.9),(128.1,.1),(167.9,.1),(167.9,87.9)] if y<0 else [(200,60),(256,60),(256,85),(200,85)])
+ def band(x,wide,pts):
+  rows=[[(x-wide/2,y,z),(x+wide/2,y,z)] for y,z in pts];n=len(rows)-1
+  R=[[vert(O+Vector(q),'Board') for q in r] for r in rows]
+  for i,(A,B) in enumerate(zip(R,R[1:])):
+   u,U=202+52*i/n,202+52*(i+1)/n;face([A[0],A[1],B[1],B[0]],[(u,1),(u,27),(U,27),(U,1)])
+ band(15,5.4,[(-.6,-10.4),(-.9,-7.8),(-13.8,-5),(-13.8,5),(-.9,7.8),(-.6,10.4)])
+ band(-5.4,2.9,[(-.6,-10.6),(-.9,-8.4),(-10.6,-6.2),(-10.6,6.2),(-.9,8.4),(-.6,10.6)])
 
 elif who=='photo':
  O=Vector((9,40,-9));bone('Camera',O,'Root')

@@ -122,7 +122,7 @@ export function createCombat(char) {
     hp: profiles[char]?.[0] ?? KIT.hp,
     maxHp: profiles[char]?.[0] ?? KIT.hp, cloak: 0,
     vial: 0, // s till level 2's concoction goes off in their hands (chem.js)
-    shield: 0, // s left of the Venue Manager's: nothing hurts
+    shield: 0, // s left of the Father of the Bride's: nothing hurts
     w: BOTTLE,
     corks: KIT.corks,
     swapT: 0,
@@ -324,7 +324,7 @@ function start(c, act) {
   c.swings++;
 }
 
-// The Venue Manager's shield: it shoves more than it hurts. A quick one only
+// The Father of the Bride's shield: it shoves more than it hurts. A quick one only
 // moves them along; it takes a heavy to stop them hitting.
 const SHOVE = {
   light: { range: 2.4, half: 0.8, max: 3, dmg: 25, stagger: 0, knock: 3 },
@@ -354,7 +354,7 @@ function swing(world, p, a, cause) {
   const dmg = a.dmg;
   for (const i of hits) deal(world, p, i, dmg, a.stagger, a.knock, p.c.role === 'manager' ? 'push' : cause);
   world.events.push({ k: 'swing', p: p.id, cause, n: hits.length });
-  // (the Venue Manager's shove hits a crowd: it charges once, however many)
+  // (the Father of the Bride's shove hits a crowd: it charges once, however many)
   chargeHits(world, p, cause, p.c.role === 'manager' ? Math.min(1, hits.length) : hits.length);
 }
 function chargeHits(world,p,cause,count){
@@ -424,7 +424,7 @@ function fireCork(world, p, input, camera=false) {
 export function hurtPlayer(world, p, dmg, fromX, fromZ) {
   const { c } = p;
   if (c.down || c.invincible || ['leave', 'demo'].includes(world.dir?.stage)) return false; // (it's over: nobody dies reading the scorecard)
-  // (the Venue Manager's got them covered. Not from being killed outright: down the hole for good, ward.js)
+  // (the Father of the Bride's got them covered. Not from being killed outright: down the hole for good, ward.js)
   if (c.shield > 0 && dmg < 1e4) {
     if (dmg > 1) world.events.push({ k: 'shielded', p: p.id, x: p.m.x, y: p.m.y, z: p.m.z });
     return false;
