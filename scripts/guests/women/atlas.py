@@ -80,8 +80,7 @@ def paint(who, path):
         d.polygon([(24 + h, v) for h, v in pts], fill=c)
         d.polygon([(23 - h, v) for h, v in pts], fill=c)
 
-    d.rectangle((0, 0, 47, 47), fill=tone(skin, -1))
-    half([(0, 0), (19, 0), (19, 20), (16, 32), (9, 42), (0, 44)], skin)
+    d.rectangle((0, 0, 47, 47), fill=skin)
     half([(0, 3), (13, 3), (15, 8), (12, 12), (0, 10)], tone(skin, 1))      # forehead
     half([(5, 22), (14, 21), (13, 27), (7, 28)], tone(skin, 1))             # cheekbones
     # and their colour: soft at 19 and 25, and by 30 her cheekbones show
@@ -90,7 +89,7 @@ def paint(who, path):
     elif who == 'flower':
         half([(10, 25), (15, 23), (14, 26), (11, 27)], mix(skin, rgb(L['cheek']), 0.6))
     else:
-        half([(11, 25), (17, 22), (16, 27), (10, 34), (9, 31)], tone(skin, -1))
+        half([(11, 26), (16, 23), (15, 27), (10, 33), (9, 31)], tone(skin, -0.6))
         half([(11, 24), (16, 22), (15, 25), (12, 26)], rgb(L['cheek']))
     half([(0, 40), (4, 40), (3, 43), (0, 43)], tone(skin, 1))
     for v in range(13, 27):
@@ -257,13 +256,12 @@ def beauty(who, L, px, half, skin, im):
     P = lambda c, *at: [px(h, v, c) for h, v in at]
     run = lambda v, a, b: [(h, v) for h in range(a, b + 1)]
     # clean planes: her cheeks and brow lit, her jaw turning away
-    half([(0, 0), (23, 0), (23, 47), (0, 47)], tone(skin, -0.9))
-    half([(0, 0), (20, 0), (20, 26), (17, 34), (11, 43), (0, 47)], skin)
+    half([(0, 0), (23, 0), (23, 47), (0, 47)], skin)  # (the shape of her face does the shading)
     half([(0, 2), (8, 2), (9, 8), (0, 9)], tone(skin, 0.7))
     half([(4, 23), (13, 22), (12, 26), (6, 29)], tone(skin, 0.7))
     half([(0, 41), (4, 41), (3, 44), (0, 44)], tone(skin, 0.7))
     warm = mix(skin, rgb(L['cheek']), 0.5)
-    P(warm, *run(25, 12, 17), *run(26, 11, 17), *run(27, 11, 16), *run(28, 12, 14))
+    P(warm, *run(25, 11, 15), *run(26, 10, 16), *run(27, 10, 15), *run(28, 11, 13))
     lash, white = (46, 26, 26), (250, 242, 232)
     brow, iris = rgb(L['brow']), rgb(L['iris'])
     # brows: full, nearly straight, tapering out

@@ -161,31 +161,38 @@ def head(m, who):
     # a neck with four sides, like everybody's
     neck = [[m.v((sx * w, y + 1.4, z), g) for sx, y in ((-1, -d), (1, -d), (1, d), (-1, d))] for z, w, d, g in ((143.4, 4.9, 4.4, {'Neck': 0.7, 'Chest': 0.3}), (155, 4.6, 4.2, {'Head': 0.6, 'Neck': 0.4}))]
     m.grid(neck, lambda j, i: (90 + 9 * i, [30, 22][j]))
-    # the skull: height, half width, front, back
-    R = [(149.6, 3.3, 8.6, 3.5), (153.6, 6.2, 9.2, 6.5), (160, 8.7, 9.2, 9.2), (166.5, 9.3, 9.6, 10.2), (173.5, 8.6, 8.8, 9.6)]
-    n = 8
+    # her face, in relief: rows down from her hairline, each from the middle out to in front of her ear, (x, y) a point.
+    # A few more triangles than the men's, all here: it's what stops it being a mask
+    F = [(171.8, (0, -8.9), (2.4, -8.6), (4.9, -7.4), (7.3, -4.8), (8.8, -0.6)),    # hairline
+         (167.2, (0, -9.7), (2.2, -9.7), (4.9, -8.8), (7.6, -5.9), (9.3, -0.8)),    # brow
+         (163.8, (0, -9.0), (1.9, -8.2), (4.4, -7.9), (7.3, -5.5), (9.2, -0.8)),    # eyes, set back
+         (160.6, (0, -10.2), (1.5, -8.7), (4.7, -8.7), (7.6, -6.2), (9.1, -1.0)),   # cheekbones
+         (158.7, (0, -11.5), (1.6, -9.5), (4.4, -8.7), (7.1, -5.9), (8.7, -1.0)),   # the end of her nose
+         (157.6, (0, -9.9), (1.5, -9.4), (4.0, -8.5), (6.7, -5.4), (8.4, -0.8)),    # under it
+         (155.4, (0, -10.7), (1.6, -10.1), (3.6, -8.3), (6.1, -4.9), (7.8, -0.6)),  # lips
+         (153.0, (0, -9.5), (1.6, -9.2), (3.3, -8.0), (5.4, -4.6), (7.2, 0.0)),     # the dip under them
+         (150.7, (0, -10.1), (1.6, -9.6), (3.0, -7.8), (4.8, -4.2), (6.7, 0.8)),    # chin
+         (149.5, (0, -8.6), (1.4, -8.1), (2.5, -6.3), (4.4, -3.0), (6.4, 1.4))]
+    up = {8: (0, 0, 0.5, 1.4, 3.2), 9: (0, 0, 0.6, 1.7, 3.6), 7: (0, 0, 0, 0.3, 1.6)}  # (her jaw climbs towards her ears)
     rows = []
-    for j, (z, w, f, k) in enumerate(R):
-        row = []
-        for i in range(n):
-            a = TAU * i / n
-            x, c = math.sin(a), math.cos(a)
-            if i % 2:
-                x, c = math.copysign(0.72, x), math.copysign(0.93, c)
-            zz = z + (0 if j > 1 or c > 0.5 else (4.6, 2.4)[j] * (0.75 if c > -0.5 else 1))
-            row.append(m.v((w * x, -(f if c > 0 else k) * c + 0.6, zz), 'Head'))
-        rows.append(row)
+    for q, (z, *pts) in enumerate(F):
+        lift = up.get(q, (0,) * 5)
+        half = [(x, y + 0.6, z + dz) for (x, y), dz in zip(pts, lift)]
+        rows.append([m.v((-x, y, zz), 'Head') for x, y, zz in half[:0:-1]] + [m.v(c, 'Head') for c in half])
+    rows = rows[::-1]
     face = lambda q: (min(47.6, max(0.4, fx(m.V[q][0]))), min(47.6, max(0.4, fz(m.V[q][2]))))
-    for j in range(len(rows) - 1):
-        for i in range(n):
-            k = (i + 1) % n
-            ids = [rows[j][i], rows[j][k], rows[j + 1][k], rows[j + 1][i]]
-            m.f(ids, [(100 + 6 * (q in (1, 2)), 12 - 6 * (q > 1)) for q in range(4)] if 2 <= i < 6 else [face(q) for q in ids])
-    m.f(rows[0][::-1], [(100 + 2 * (q % 2), 24 + q % 3) for q in range(n)])  # under her chin
-    tip = m.v((0, -10.4, 159.4), 'Head')
-    a, l, r = [m.v(p, 'Head') for p in ((0, -8.9, 163), (1.3, -8.6, 158.5), (-1.3, -8.6, 158.5))]
-    for t in ((a, r, tip), (a, tip, l), (tip, r, l)):
-        m.f(list(t), [face(q) for q in t])
+    for lo, hi in zip(rows, rows[1:]):
+        for i in range(8):
+            ids = [lo[i], lo[i + 1], hi[i + 1], hi[i]]
+            m.f(ids, [face(q) for q in ids])
+    # the rest of her head, mostly under her hair: a side each, the back, and under her chin
+    back = {s_: (m.v((s_ * 6.0, 7.0, 154.4), 'Head'), m.v((s_ * 7.0, 7.4, 169.5), 'Head')) for s_ in (-1, 1)}
+    left = [r[8] for r in rows] + [back[1][1], back[1][0]]
+    right = [r[0] for r in rows] + [back[-1][1], back[-1][0]]
+    m.f(left[::-1], [(104, 8)] * len(left))
+    m.f(right, [(104, 8)] * len(right))
+    m.f([back[1][0], back[-1][0], back[-1][1], back[1][1]], [(104, 8)] * 4)
+    m.f([*rows[0][::-1], back[-1][0], back[1][0]], [(100, 25)] * 11)
     if who != 'flower':  # earrings
         for s in (-1, 1):
             m.tube([((s * 9.4, -1.6, 158.6), 0.02, 0, 'Head'), ((s * 9.7, -1.6, 156), 1.0, 1.0, 'Head'), ((s * 9.7, -1.6, 153.4), 0.02, 0, 'Head')], 3, lambda j, i: flat_uv('metal'))
