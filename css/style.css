@@ -1081,3 +1081,7 @@ button.version::after { content: ' ▾'; opacity: 0.6; }
 .magnet-warn i { position: absolute; inset: calc(50% - 24vh); }
 .magnet-warn i::before { content: ''; position: absolute; left: calc(50% - 3vh); top: 0; border: 3vh solid transparent; border-top: 0; border-bottom: 4vh solid #c878ff; }
 .magnet-warn.locked i::before { border-bottom-color: #fff; }
+
+/* TEMPORARY, playtesting only: skipping cutscenes (skipscene.js). Take it out before the party */
+.playtest-skip { position: fixed; z-index: 9; top: calc(10px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); padding: 8px 14px; border: 1px dashed #ffd28a; border-radius: 6px; background: #1a1204cc; color: #ffd28a; font: 600 14px/1 var(--font); white-space: nowrap; cursor: pointer; }
+.playtest-skip[hidden] { display: none; }
