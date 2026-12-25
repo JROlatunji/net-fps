@@ -5,6 +5,7 @@
 //   - they come in packs, all out of the same bit of ceiling, with a breather in between. Some drop, and some stay up and run along the
 //     ceiling and the walls (ratrun.js, which is how they jump as well)
 //   - with somebody carrying it, a pack comes down between them and the door, and every other one behind them
+//   - till somebody picks it up they're round the stand, and not many of them, so there's time for the rest of you to get where you're going (bait)
 //   - it's the drink they're after (scent: horde.js): they go for whoever's got it, and as soon as it's thrown they turn round and go for whoever's
 //     catching it. Stand in their way and it's you
 //
@@ -20,13 +21,16 @@ import { RAT, spawnHotdog } from './horde.js';
 export const SWARM = {
   runs: [null,
     { pack: (n) => 3 * n, gap: 2.5, most: (n) => 2 + 6 * n, still: 0 },
-    { pack: (n) => 5 * n, gap: 1.5, most: (n) => 4 + 9 * n, still: 0.25 },
-    { pack: (n) => 1 + 6 * n, gap: 0.8, most: (n) => 4 + 11.5 * n, still: 0.3 }],
+    { pack: (n) => 6 * n, gap: 1.5, most: (n) => 4 + 11 * n, still: 0.15 },
+    { pack: (n) => 2 + (n < 6 ? 7 : 9) * n, gap: 0.8, most: (n) => 6 + 14 * n, still: 0.2 }],
   thin: (n) => (n < 3 ? 4 : n < 4 ? 2 : 1), // times as long a gap, for only a few of you: there's nobody to keep them off whoever's got it
-  every: 0.07, wide: 1.7, // s between two of a pack; m across they come down
+  hp: 70, every: 0.07, wide: 1.7, // s between two of a pack; m across they come down
   near: 6, far: 14, // m from whoever's got it that a pack comes down
   first: 0.5, // s after it's picked up, the first one
+  taps: 12, // s between two while you're at the taps, so there's time in between for everybody to pull at once
   scent: 2.5, // m: anybody nearer a rat than this, it goes for them instead
+  wait: 0.25, slow: 2.2, // while it's on the stand: how many there are, out of a whole lot; and times as long between packs
+  bait: 7, // m from the stand: they go for anybody nearer than this first
 };
 
 // How one pack after another gets to you (h.cling: 0 down onto the floor, 1 along the ceiling, 2 and 3 the walls), a rat at a time round the list. The
@@ -66,21 +70,23 @@ export function stepSwarm(w, c, dt) {
     const a = w.rand() * Math.PI * 2;
     const r = Math.sqrt(w.rand()) * SWARM.wide;
     const [u, v] = [x + Math.cos(a) * r, z + Math.sin(a) * r];
-    if (how) spawnHotdog(h, RAT, { kind: 'cling', on: how, x: how === 1 ? u : how === 2 ? CHEM.x0 : CHEM.x1, y: UP, z: v, from: CHEM.top - UP, spread: 0 }, true, w.rand);
-    else spawnHotdog(h, RAT, { kind: 'drop', x: solidAt(u, UP + 0.5, v) ? x : u, y: UP, z: solidAt(u, UP + 0.5, v) ? z : v, from: CHEM.top - UP - 0.2, spread: 0 }, true, w.rand);
-    if (--c.pack.left <= 0) (c.pack = null), (c.next = now.gap * SWARM.thin(n));
+    const i = how ? spawnHotdog(h, RAT, { kind: 'cling', on: how, x: how === 1 ? u : how === 2 ? CHEM.x0 : CHEM.x1, y: UP, z: v, from: CHEM.top - UP, spread: 0 }, true, w.rand)
+      : spawnHotdog(h, RAT, { kind: 'drop', x: solidAt(u, UP + 0.5, v) ? x : u, y: UP, z: solidAt(u, UP + 0.5, v) ? z : v, from: CHEM.top - UP - 0.2, spread: 0 }, true, w.rand);
+    if (i >= 0) h.hp[i] = SWARM.hp;
+    if (--c.pack.left <= 0) (c.pack = null), (c.next = c.act === 'mix' ? SWARM.taps : now.gap * SWARM.thin(n) * (c.act === 'ready' ? SWARM.slow : 1));
     return;
   }
   if ((c.next = Math.max(-1, c.next - dt)) > 0) return;
   // (at the taps: none for a bit after the first one, a small one now and then later on; and don't dawdle)
   const mixing = c.act === 'mix';
-  const whole = Math.round(now.pack(n) * (mixing ? Math.max(n < 4 ? 0 : now.still, c.t > CHEM.dawdle ? 0.4 : 0) : 1));
-  const most = Math.min(CHEM.horde, Math.round(now.most(n)));
+  const waiting = c.act === 'ready' ? SWARM.wait : 1;
+  const whole = Math.round(now.pack(n) * (mixing ? Math.max(n < 4 ? 0 : now.still, c.t > CHEM.dawdle ? 0.4 : 0) : waiting));
+  const most = Math.min(CHEM.horde, Math.round(now.most(n) * waiting));
   const size = Math.min(whole, most - h.alive);
   if (size <= 0 || size < whole / 3 || (mixing && h.alive > whole)) return; // (never a couple by themselves)
   const up = [...w.players.values()].filter((p) => !p.c.down);
   const got = c.act === 'held' ? w.players.get(c.by) : c.act === 'fly' ? w.players.get(c.to) : null;
-  const p = got ?? up[Math.floor(w.rand() * up.length)];
+  const p = got ?? (c.act === 'ready' ? { m: { x: CHEM.stand.x, z: CHEM.stand.z - 1.5 } } : up[Math.floor(w.rand() * up.length)]);
   const k = (c.packs ?? 0) % WAYS.length;
   const at = p && packAt(w, p, k % 2 === 0);
   if (!at) return;

@@ -22,6 +22,7 @@ import { BOTTLE, CORK_GUN, POP, specialStats } from './combat.js';
 import { inBelly, sideOf } from './level2.js';
 import { wardGoal } from './ward.js';
 import { chemInput, chemJob } from './chem.js';
+import { foes } from './crew.js';
 import { brideJob } from './bride.js';
 import { DRUNK, BOSS, CLIMBING, FRANKEN, MASS, CLUNG, PACKED, POISONED, SHIELD, STAGGERED, WINDING } from './horde.js';
 import { BOTTLES, CORNERS, PICKUPS, cartSteer } from './level1.js';
@@ -619,17 +620,12 @@ export class BotTeam {
           dogs = [];
           for (let n = 0; n < all.length; n += PACKED) if (inBelly({ z: all[n + 3] / 100 }) === inBelly(p.m)) for (let k = 0; k < PACKED; k++) dogs.push(all[n + k]);
         }
-        // (the drunk ones aren't doing any harm)
-        if (d.st === 'chem') {
-          const all = dogs;
-          dogs = [];
-          for (let n = 0; n < all.length; n += PACKED) if (all[n + 1] !== DRUNK && all[n + 6] < CLUNG) for (let k = 0; k < PACKED; k++) dogs.push(all[n + k]);
-        }
         job = d.st === 'bride' ? brideJob(world, p) : chemJob(world, p);
         dd = { ...d, goal: job?.at ?? d.goal };
         b.brain.lead = null;
         // (with a job to do, it only fights what's right on it; and with that in its hands, nothing)
-        if (job && job.job !== 'fight') {
+        if (d.st === 'chem') dogs = foes(world, p, job, horde);
+        else if (job && job.job !== 'fight') {
           const near = job.job === 'carry' || job.job === 'take' ? 0 : 1.9;
           dogs = [];
           for (let n = 0; n < horde.length; n += PACKED) if (horde[n + 1] !== DRUNK && horde[n + 6] < CLUNG && Math.hypot(horde[n + 2] / 100 - p.m.x, horde[n + 3] / 100 - p.m.z) < near) for (let k = 0; k < PACKED; k++) dogs.push(horde[n + k]);

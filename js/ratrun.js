@@ -5,10 +5,13 @@
 //   hop     straight at you, and over any table in between, instead of round it
 //   pounce  one goes, and everybody near enough goes with it
 //   scurry  along the ceiling, or a wall, till they're near you; and then they throw themselves off it
+//   hang    one that lands on you hangs on, slows you down and bites (what the model's Pin is for). Hit it and it's off. But you can't hit anything
+//           with the concoction in your hands, so somebody else has to; and with enough of them on whoever's carrying it, they're on the floor
+//           under them till somebody does (the Groom, Dec 26: “make cooperation essential to completing the level”)
 
 import { CHEM, UP } from './level2.js';
 import { clearLine, solidAt } from './geo.js';
-import { CHASING, LEAPING, WINDING } from './horde.js';
+import { CHASING, HOLDING, LEAPING, RAT, WINDING } from './horde.js';
 
 // All Claude's numbers, NOT approved
 export const RUN = {
@@ -16,11 +19,19 @@ export const RUN = {
   // the pounce: m off you; s between one lot and the next at the same one of you; s the rest have to join in; how many, by how many you've poured;
   // s crouched, at least and at most; m/s up; s in the air
   near: 1.7, far: 7, every: 2.6, join: 0.35, most: [0, 5, 8, 11], crouch: [0.28, 0.5], jump: 4.8, time: 0.46,
-  lead: 0.7, dmg: 3, // what one does to you landing on you, however it got there
+  bite: 2, lead: 0.7, dmg: 1, // what one does to you from the floor; what one does to you landing on you, however it got there
   ceiling: CHEM.top - 0.42, wall: [UP + 0.7, CHEM.top - 0.7], in: 0.2, // how high they run (under the cloth), and m out from the wall
-  speed: 8, off: 5.5, // m/s up there; m from you, at most, they come off a wall
+  run: 8, speed: 8, off: 5.5, // m/s on the floor (the model's notes); and up there; m from you, at most, they come off a wall
 };
+// Hanging on. wave: s in which only so many (grip, by how many you've poured) get hold of the same one of you, however many land; most: on one of
+// you; under: this many on whoever's carrying it, and they're under them, till there are only `up`; slow: how much slower, for each; bite: s between
+// one's bites; stay: s one stays on somebody who hasn't got it, once somebody else has
+export const HANG = { wave: 1.6, grip: [0, 2, 3, 3], most: 5, under: 4, up: 1, slow: 0.13, bite: 0.9, dmg: 3, stay: 1.2 };
+export const ON = 4; // (h.cling from here up: on somebody. ON + where on them + 4 × who, in the order of their ids: game.js draws it there)
 const GRAVITY = 22; // (horde.js)
+
+// How far off somebody is, to a rat that's after the drink: whoever's got it is never far; and while it's on the stand, whoever isn't by it is
+export const drawn = (ctx, p, d) => (p.id === ctx.carrier ? Math.min(d, ctx.scent) : ctx.bait && d > ctx.scent && Math.hypot(p.x - CHEM.stand.x, p.z - CHEM.stand.z) > ctx.bait ? d + 40 : d);
 
 const fly = (h, i, x, z, time, up) => {
   // (and never out through a wall)
@@ -138,4 +149,67 @@ export function scurry(h, i, to, best, dt) {
   const [x, z] = to ? meet(h, to, time) : [h.x[i], h.z[i]];
   const k = Math.min(1, (on === 1 ? 4 : RUN.off + 1) / (Math.hypot(x - h.x[i], z - h.z[i]) || 1));
   fly(h, i, h.x[i] + (x - h.x[i]) * k, h.z[i] + (z - h.z[i]) * k, time, up);
+}
+
+// It's landed on somebody: does it get hold of them? players: horde.js's
+export function grabOn(h, i, p, players, poured) {
+  if (typeof p.grab !== 'function') return false;
+  const who = players.map((o) => o.id).sort().indexOf(p.id);
+  const all = (h.grabs ??= new Map()); // who → { at, n: when the first of this lot did, and how many have }
+  const lot = all.get(p.id);
+  const now = lot && h.clock - lot.at < HANG.wave && h.clock >= lot.at ? lot : { at: h.clock, n: 0 };
+  if (now.n >= HANG.grip[Math.min(3, poured)]) return false;
+  const taken = [];
+  for (let j = 0; j < h.used; j++) if (h.on[j] && h.cling[j] >= ON && (h.cling[j] - ON) >> 2 === who) taken.push(h.cling[j]);
+  if (taken.length >= HANG.most) return false;
+  // (where there's least on them already: 0 left, 1 right, 2 on their back, 3 round their legs)
+  const at = [2, 0, 1, 3].map((s) => [taken.filter((c) => ((c - ON) & 3) === s).length, s]).sort((a, b) => a[0] - b[0])[0][1];
+  now.n++;
+  all.set(p.id, now);
+  h.cling[i] = ON + at + 4 * who;
+  h.state[i] = HOLDING;
+  h.t[i] = HANG.bite;
+  h.aux[i] = 0; // (s since it's been anybody's but the carrier)
+  h.kx[i] = h.kz[i] = h.vy[i] = 0;
+  return true;
+}
+const SPOT = [[-0.34, 0.55, 0.04], [0.34, 0.6, 0.02], [0.02, 0.8, 0.3], [0.05, 0.05, -0.3]]; // right, up, back, of them (game.js too)
+export const spotOn = (cling, x, y, z, yaw) => {
+  const [r, up, back] = SPOT[(cling - ON) & 3];
+  return [x + Math.cos(yaw) * r + Math.sin(yaw) * back, y + up, z - Math.sin(yaw) * r + Math.cos(yaw) * back];
+};
+// Still hanging on
+export function hang(h, i, ctx) {
+  const { players, carrier, dt } = ctx;
+  const p = players.find((o) => o.id === players.map((q) => q.id).sort()[(h.cling[i] - ON) >> 2]);
+  // (it's the drink it's after: they've thrown it, and it's off after whoever's got it now)
+  h.aux[i] = carrier && p && carrier !== p.id ? h.aux[i] + dt : 0;
+  if (!p || p.down || h.aux[i] > HANG.stay || h.state[i] !== HOLDING) {
+    h.cling[i] = 0;
+    h.aux[i] = 0;
+    if (p) (h.x[i] = p.x + Math.sin(p.yaw) * 0.8), (h.z[i] = p.z + Math.cos(p.yaw) * 0.8);
+    if (h.state[i] === HOLDING) h.state[i] = CHASING;
+    return;
+  }
+  [h.x[i], h.y[i], h.z[i]] = spotOn(h.cling[i], p.x, p.y, p.z, p.yaw);
+  h.yaw[i] = p.yaw + [Math.PI / 2, -Math.PI / 2, 0, Math.PI][(h.cling[i] - ON) & 3]; // (facing them)
+  if ((h.t[i] -= dt) > 0) return;
+  h.t[i] = HANG.bite;
+  p.hurt(HANG.dmg, h.x[i], h.z[i], RAT);
+}
+// How many each of you has on you; and whoever's got the concoction, with too many: under them. (chem.js, every tick)
+export function weigh(w, carrier) {
+  const h = w.horde;
+  const ids = [...w.players.keys()].sort();
+  const n = new Array(ids.length).fill(0);
+  for (let i = 0; i < h.used; i++) if (h.on[i] && h.kind[i] === RAT && h.cling[i] >= ON) n[(h.cling[i] - ON) >> 2]++;
+  ids.forEach((id, k) => {
+    const p = w.players.get(id);
+    p.hung = p.c.down ? 0 : n[k];
+    const was = p.under;
+    p.under = id === carrier && !p.c.down && p.hung >= (was ? HANG.up + 1 : HANG.under);
+    if (p.under) p.c.kd = Math.max(p.c.kd, 0.12); // (down, and going nowhere)
+    else if (was) p.c.kd = 0;
+    if (p.under !== Boolean(was)) w.events.push({ k: p.under ? 'under' : 'offthem', p: id, x: p.m.x, y: p.m.y, z: p.m.z });
+  });
 }

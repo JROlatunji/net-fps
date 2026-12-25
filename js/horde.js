@@ -13,7 +13,7 @@ import { stepDrunk } from './drunk.js';
 import { clearLine, eachBox, groundUnder } from './geo.js';
 import { MAP, ROOMS } from './level1.js';
 import { nextStep } from './nav.js';
-import { RUN, duck, hop, pounce, scurry, spring } from './ratrun.js';
+import { ON, RUN, drawn, duck, grabOn, hang, hop, pounce, scurry, spring } from './ratrun.js';
 import { massPool, stepSpecial } from './specials.js';
 
 export const MAX_HORDE = 250; // on screen at once, from Part 2 (hard cap)
@@ -480,7 +480,7 @@ export function rayHotdog(h, ox, oy, oz, dx, dy, dz, range) {
 //     they don't even move
 //   cling: { top: (z) => m, low, x: (x) => [west, east] }, for ones that crawl on the ceiling and the walls: how high up it is, and where they are
 //   racks: there are walls all over the place, so mind what's in between (level 2's second room, and the bar's tables)
-//   scent: m; the rats go for the carrier, but for anybody nearer them than this (level 2's bar)
+//   scent: m; the rats go for the carrier, but for anybody nearer them than this (level 2's bar); bait: m from the stand, while it's on that
 //   split: x of a wall of glass, or none: nobody goes for anybody through it (level 2)
 // }
 export function stepHorde(h, ctx) {
@@ -605,7 +605,7 @@ export function stepHorde(h, ctx) {
         // (the Breakthrough: whoever's got the concoction, wherever they are)
         let d = kind === BREAKER && p.id === ctx.carrier ? 0 : Math.hypot(p.x - h.x[i], (p.y - h.y[i]) * 2, p.z - h.z[i]);
         // (the rats in the bar too, unless somebody's right by them: swarm.js)
-        if (kind === RAT && ctx.scent && p.id === ctx.carrier) d = Math.min(d, ctx.scent);
+        if (kind === RAT && ctx.scent) d = drawn(ctx, p, d);
         if (d < best) {
           best = d;
           target = p;
@@ -619,7 +619,8 @@ export function stepHorde(h, ctx) {
 
     const run = Boolean(ctx.scent) && kind === RAT; // (the rats in the bar: ratrun.js)
     if (h.cling[i] && run) {
-      scurry(h, i, target, best, dt);
+      if (h.cling[i] >= ON) hang(h, i, ctx);
+      else scurry(h, i, target, best, dt);
       continue;
     }
     if (h.cling[i]) {
@@ -736,6 +737,7 @@ export function stepHorde(h, ctx) {
             speed = 0;
             break;
           }
+          if (run) speed = RUN.run;
           if (run && best > 1.3 && best < 4) {
             // (they spread out as they get to you, and come at you from all round)
             const a = ((h.wob[i] % 2) - 1) * 1.1;
@@ -805,7 +807,7 @@ export function stepHorde(h, ctx) {
           if (intern(kind) && target && clear && h.t[i] < k.windup * 0.7 && best > 0.9) (speed = THROW), (tx = (target.x - h.x[i]) / best), (tz = (target.z - h.z[i]) / best);
           if (h.t[i] <= 0) {
             // the hit lands if they're still close enough (it lunges a little)
-            if (target && sameLevel && clear && reachD <= k.reach + LUNGE) target.hurt(Math.round(k.dmg * h.hit), h.x[i], h.z[i], kind);
+            if (target && sameLevel && clear && reachD <= k.reach + LUNGE) target.hurt(run ? RUN.bite : Math.round(k.dmg * h.hit), h.x[i], h.z[i], kind);
             h.state[i] = RECOVERING;
             h.t[i] = kind === PSYCHO ? 0.3 : Math.max(0.3, every - k.windup);
           }
@@ -814,6 +816,7 @@ export function stepHorde(h, ctx) {
           // (a Frank's pounce: whoever it reaches, once; then it has to pick itself up)
           h.t[i] -= dt;
           const got = !h.aux[i] && players.find((p) => !p.down && Math.abs(p.y - h.y[i]) < 1.3 && Math.hypot(p.x - h.x[i], p.z - h.z[i]) < 1);
+          if (run && got && grabOn(h, i, got, players, ctx.poured)) break;
           if (got) got.hurt(run ? RUN.dmg : Math.round(k.dmg * h.hit) + (leap?.extra ?? 0), h.x[i], h.z[i], kind);
           if (got || h.t[i] <= 0) {
             h.state[i] = RECOVERING;

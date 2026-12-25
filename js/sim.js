@@ -26,6 +26,7 @@ import { TEST } from './loadout.js';
 import { createDirector, cutscene, onEvent, packDirector, party, restartDirector, stageBounds, stepDirector, summon } from './director.js';
 import { breakBurst, carrying, chemNow } from './chem.js';
 import { SWARM } from './swarm.js';
+import { HANG } from './ratrun.js';
 import { brideNow } from './bride.js';
 import { skipScene } from './skipscene.js'; // SKIPSCENE: temporary, playtesting only
 import { CARD, createDrinks, drink, packDrinks, clearScores, give, packCard, stepCard } from './drinks.js';
@@ -51,7 +52,7 @@ export function stepPlayer(state, input) {
   const dt = input.dt;
   const still = Boolean(state.h);
   const speed = (input.aim ? PLAYER.walk * 0.55 : input.sprint ? PLAYER.sprint : PLAYER.walk) * (state.k || 1);
-  const pace = state.cr ? CHEM.carry : speed; // (cr: level 2's concoction in both hands. No running, and no jumping)
+  const pace = state.cr ? CHEM.carry * state.cr : speed; // (cr: level 2's concoction in both hands. No running, and no jumping)
 
   // At yaw 0 the camera looks down -Z: forward = (-sin, 0, -cos), right = (cos, 0, -sin)
   const sin = Math.sin(input.yaw);
@@ -394,8 +395,8 @@ export function applyInput(world, id, input) {
   }
   if (input.jump && world.dir?.c?.act === 'show') p.skip = true; // (seen it)
   p.skSeen = input.sk; // (the old intro's skip: nothing to skip now)
-  p.m.k = ((profiles[p.c.role]?.[1] ?? PLAYER.walk) / PLAYER.walk) * (p.c.slow > 0 ? 0.5 : 1);
-  p.m.cr = p.c.vial > 0 ? 1 : 0;
+  p.m.k = ((profiles[p.c.role]?.[1] ?? PLAYER.walk) / PLAYER.walk) * (p.c.slow > 0 ? 0.5 : 1) * (1 - HANG.slow * (p.hung ?? 0));
+  p.m.cr = p.c.vial > 0 ? 1 - HANG.slow * (p.hung ?? 0) : 0; // (rats hanging on you: ratrun.js)
   // (pushing the cart: the cart moves you, director.js)
   // (nor for a moment as it blows up on you: director.js stand)
   p.m.h = p.c.down || p.c.held || p.c.kd > 0 || p.c.pushing || p.blown > 0 || p.grip || p.air || cutscene(world) ? 1 : 0;
@@ -482,6 +483,7 @@ export function tickWorld(world, dt) {
     carrier: carrying(world),
     scent: world.dir.stage === 'chem' ? SWARM.scent : undefined,
     poured: world.dir.c?.poured ?? 0,
+    bait: world.dir.stage === 'chem' && world.dir.c?.act === 'ready' ? SWARM.bait : 0, // (it's on the stand: swarm.js)
     racks: (world.dir.stage === 'ward' && world.dir.q?.n === 1) || world.dir.stage === 'chem',
     spawn: (kind, at, aggro) => summon(world, kind, at, aggro),
   });
