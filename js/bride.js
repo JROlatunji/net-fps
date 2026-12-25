@@ -36,8 +36,9 @@ import { looking, sides } from './ward.js';
 import { dodge, packFling } from './fling.js';
 import { packField, ringIn, stepField, wallIn } from './field.js';
 import { facing, newOrder, stepOrder, tidyOrder, wallNews } from './order.js';
-import { AIR, LAID, getUp, grip, landsAt, newPews, packPews, pewBy, reseat, stepPews, tear, walled } from './pews.js';
+import { AIR, LAID, getUp, grip, landsAt, newPews, packPews, paceOf, pewBy, reseat, stepPews, tear, walled } from './pews.js';
 import { BAD, chat } from './goochat.js';
+import { ALONE, JAR, pouredBy } from './pour.js';
 import { PEW, PEWS, fencesOf, fortOf, pewUnder, planOf, sectionOf } from './pewplan.js';
 import { legsIn } from './sweeps.js';
 import { OTHERS, behindHer, leaving, swallowing } from './stomach.js';
@@ -482,16 +483,17 @@ function stepBelly(w, d, c, dt, all, on) {
   // the right three, or something that was never meant to be (the Groom, Dec 25). Either way it's in the bowl, and here come the pews
   c.bad = c.lit !== c.recipe;
   c.made = !c.bad;
-  Object.assign(c, { at: [K.stand.x, UP + 1.1, K.stand.z], holdT: {}, chat: null });
+  Object.assign(c, { at: null, holdT: {}, chat: null }); // (at: once it's all in the jar, pour.js)
   change(c, 'ready');
   for (const p of all) p.mut = false;
-  w.events.push({ k: c.bad ? 'wrong' : 'right', x: K.stand.x, y: UP + 1, z: K.stand.z }, { k: 'brewed', bad: c.bad ? 1 : 0, x: K.stand.x, y: UP + 1, z: K.stand.z });
+  w.events.push({ k: c.bad ? 'wrong' : 'right', x: K.stand.x, y: UP + 1, z: K.stand.z });
   d.lines = d.lines.filter((l) => !/^(shout|sees|belly|bad)/.test(l.id));
   const next = (...ids) => ids.forEach((id) => d.lines.push({ id, at: w.time, stage: d.stage }));
   const once = (id) => !d.told.has(id) && d.told.add(id);
   call(w, c.bad ? 'bad1' : once('made1') ? 'made1' : 'made2');
   c.walls = Math.min(hardOf(c) ? 2 : 1, all.filter((p) => !p.inside).length - 1);
   if (c.walls > 0) reseat(w, c, hardOf(c), fortOf(hardOf(c), c.walls)), next(once('fort1') ? 'fort1' : 'fort2');
+  w.events.push({ k: 'pouring', s: c.walls > 0 ? LAID / paceOf(c.pews.lay) : ALONE, x: K.stand.x, y: UP + 1, z: K.stand.z });
   if (c.bad && once('bad2')) next('bad2');
   if (!c.bad && once('made1b')) next('made1b');
 }
@@ -520,9 +522,13 @@ function stepCarry(w, d, c, dt, all, on) {
     if (b.act === 'hit') Object.assign(b, { act: 'idle', t: 0, cd: 1.5 });
     her(w, d, c, dt, on, c.act === 'fly');
   }
+  // (there's nothing to touch till it's all in the jar, and that's as the last of the barricades comes down; nor for long, if it's not right: it won't sit there for ever)
+  if (c.act === 'ready' && !c.at) {
+    if (pouredBy(c.pews.lay, c.pews.t, c.t) < 1) return;
+    c.at = [K.stand.x, UP + JAR, K.stand.z];
+    w.events.push({ k: 'brewed', bad: c.bad ? 1 : 0, x: K.stand.x, y: UP + 1, z: K.stand.z });
+  }
   if (c.bad) chat(w, c, on.talking(w), (id) => call(w, id), BAD);
-  // (nobody touches it till the barricades are down; nor for long, if it's not right: it won't sit there for ever)
-  if (c.act === 'ready' && walled(c.pews) && c.pews.t < LAID) return;
   if (c.act === 'held' && c.walls > 0 && through(c, { z: c.at?.[2] ?? 0 }) && !d.told.has('hot1')) d.told.add('hot1'), call(w, 'hot1');
   const again = () => {
     noFlask(w);
@@ -694,7 +700,7 @@ export const brideNow = (w) => {
 };
 
 // For everyone's screens (with chem.js packChem). a: ACTS; t: s into it; b: her [x, z, yaw, which clip, s in]; k: how near the vortex is to firing (0 to
-// 1), bl: s till it has you off your feet, fl: who it has, [id, s, from x, z]; u: who's inside her, and r: which costumes with; cs: which of them has got which on, [id, costume, …]; tw: who went in twice, while it quenches; x: the way out of her's open; lv: s into going out of it; l: which buttons are lit; th: it's got as far as the section she's in, bd: it's deformed, sl: s till it goes off where it is; al: there was nobody left for her to eat; lf: how many of you still can go in; sc: how many sections there's somebody in, and how many there are; g: things
+// 1), bl: s till it has you off your feet, fl: who it has, [id, s, from x, z]; u: who's inside her, and r: which costumes with; cs: which of them has got which on, [id, costume, …]; tw: who went in twice, while it quenches; x: the way out of her's open; lv: s into going out of it; l: which buttons are lit (and while it's pouring, which it's coming from); th: it's got as far as the section she's in, bd: it's deformed, sl: s till it goes off where it is; al: there was nobody left for her to eat; lf: how many of you still can go in; sc: how many sections there's somebody in, and how many there are; g: things
 // got; mg: what she's got in the air (fling.js); pw, sw, pp: the pews, and what's coming along the floor (pews.js); fr, fw: the field (field.js); s: how many want to skip it; in, of: aboard
 // (open's not used any more: it was pulling the magnet's power supply out of her. These go by position)
 export const ACTS = ['show', 'hurt', 'vortex', 'ray', 'belly', 'ready', 'held', 'fly', 'open', 'fall', 'loot', 'go', 'launch', 'floor'];
@@ -704,7 +710,7 @@ export function packBride(c) {
   const { b } = c;
   return {
     a: ACTS.indexOf(c.act), t: r(c.t), b: [r(b.x), r(b.z), r(b.yaw), Math.max(0, MOVES.indexOf(b.act)), r(b.t)], g: c.got,
-    ...(c.act === 'vortex' ? { k: r(Math.min(1, c.t / c.charge)), bl: r(Math.max(0, c.blow - c.t)), fl: Object.entries(c.air).map(([id, f]) => [id, r(f.t), r(f.x), r(f.z)]) } : {}), ...(c.act === 'belly' ? { l: c.lit, n: K.kinds, } : {}), ...(c.gut ? { u: c.gut, r: c.recipe, cs: c.worn ?? [] } : {}), ...(c.exit ? { x: 1 } : {}), ...(c.act === 'ray' && c.twice ? { tw: c.twice } : {}), ...(c.leave !== undefined ? { lv: r(c.leave) } : {}), ...(FLASK.includes(c.act) ? { th: c.at && through(c, { z: c.at[2] }) ? 1 : 0, ...(c.bad ? { bd: 1 } : {}), ...(c.act === 'ready' && c.t > sits(c) - 12 ? { sl: Math.ceil(sits(c) - c.t) } : {}) } : {}), lf: c.left ?? 0, ...(c.spread ? { sc: c.spread } : {}), ...(c.act === 'ray' && c.why === 'all' ? { al: 1 } : {}), ...(c.act === 'show' ? { s: c.skips ?? 0 } : {}),
+    ...(c.act === 'vortex' ? { k: r(Math.min(1, c.t / c.charge)), bl: r(Math.max(0, c.blow - c.t)), fl: Object.entries(c.air).map(([id, f]) => [id, r(f.t), r(f.x), r(f.z)]) } : {}), ...(c.act === 'belly' ? { l: c.lit, n: K.kinds, } : {}), ...(c.act === 'ready' && !c.at ? { l: c.lit } : {}), ...(c.gut ? { u: c.gut, r: c.recipe, cs: c.worn ?? [] } : {}), ...(c.exit ? { x: 1 } : {}), ...(c.act === 'ray' && c.twice ? { tw: c.twice } : {}), ...(c.leave !== undefined ? { lv: r(c.leave) } : {}), ...(FLASK.includes(c.act) ? { th: c.at && through(c, { z: c.at[2] }) ? 1 : 0, ...(c.bad ? { bd: 1 } : {}), ...(c.act === 'ready' && c.t > sits(c) - 12 ? { sl: Math.ceil(sits(c) - c.t) } : {}) } : {}), lf: c.left ?? 0, ...(c.spread ? { sc: c.spread } : {}), ...(c.act === 'ray' && c.why === 'all' ? { al: 1 } : {}), ...(c.act === 'show' ? { s: c.skips ?? 0 } : {}),
     ...(c.mag?.list.length ? { mg: packFling(c, hardOf(c)) } : {}), ...packPews(c.pews), ...packField(c.field),
     ...(c.act === 'go' ? { in: c.in ?? 0, of: c.of ?? 0 } : {}),
   };

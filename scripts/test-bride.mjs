@@ -4,6 +4,7 @@ import { addPlayer, applyInput, createWorld, localSession, parseInput, tickWorld
 import { BotTeam } from '../js/bot.js';
 import { BELLY, BRIDE, BRIDE_CP, CHEM_CP, GLASS, GULP, LAB, LAB_CP, PAD, UP, byGlass, CHEM, inBelly } from '../js/level2.js';
 import { LAID, grip } from '../js/pews.js';
+import { ALONE } from '../js/pour.js';
 import { FORT, PEWS, STAND, fencesOf, pewUnder, planOf, sectionOf } from '../js/pewplan.js';
 import { lobTo } from '../js/chem.js';
 import { solidAt } from '../js/geo.js';
@@ -138,7 +139,11 @@ if (!only || only === 'rules') {
       // across go the pews, once in the practice and twice after that; and nobody touches it till they're down, or gets past them when they are
       const zs = fencesOf(c.pews.lay);
       assert(c.pews.lay >= FORT && zs.length === (n ? 2 : 1), 'the barricades');
-      assert(!get(others[0]) && ticks(w, 8, () => (calm(), home(), c.pews.t >= LAID + 0.1)), 'you’ve time to spread out');
+      // (and it's pouring for just as long: there's no punch on anybody's screen till the last pew's down, and there is then)
+      const told = () => worldEntities(w)['d:0'];
+      assert(!told().cm.at && told().br.l === c.recipe, 'only what it’s coming out of');
+      assert(!get(others[0]) && ticks(w, 8, () => (calm(), home(), assert.equal(Boolean(c.at), c.pews.t >= LAID), c.pews.t >= LAID + 0.1)), 'you’ve time to spread out');
+      assert(told().cm.at && told().br.l === undefined && w.log.some((e) => e.k === 'brewed'), 'and there it is');
       // people don't get over: running jumps, from all along it, and on to the pew and off it again
       for (const z of zs) for (let x = 0.4; x < 27; x += 1.3) {
         const q = others[0];
@@ -331,6 +336,16 @@ if (!only || only === 'rules') {
     w.hurt(ps[1], 9999, 0, 0, true);
     ticks(w, 0.1);
     assert(!ps[1].inside && ps[1].eaten && !c.gut && c.act === 'ready' && c.need === 4 && !inBelly(ps[1].m));
+  }
+  // only one of you out there? No pews to wait for, but it's still got to pour
+  {
+    const o = go(2);
+    const c = o.w.dir.c;
+    o.till('vortex'), goIn(o, o.ps[0]);
+    ticks(o.w, GULP + 1, () => (o.calm(), o.home(), o.put(o.ps[0], BELLY.x, BELLY.z), false));
+    assert(o.mix([o.ps[1]]) && c.pews.lay < FORT && !c.at && !o.get(o.ps[1]), 'not yet');
+    ticks(o.w, ALONE, () => (o.calm(), o.home(), false));
+    assert(c.at && o.get(o.ps[1]), 'and now you can');
   }
   // the wrong three: something comes out of the bowl, all the same
   for (const how of ['thrown', 'left']) {
