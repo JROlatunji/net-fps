@@ -16,13 +16,15 @@
 // Bot teammates (BotTeam, below; the pause menu adds them) are the same bot
 // playing a guest in the host's world, for playtesting co-op without other
 // people: they also revive anyone down near them, keep up with the host, and
-// use their guest's special (R) once it's charged.
+// use their guest's special (R) once it's charged. What they notice, and how
+// their hands do what the brain wants, is a person's: js/human.js.
 
 import { BOTTLE, CORK_GUN, POP, specialStats } from './combat.js';
 import { inBelly, sideOf } from './level2.js';
 import { wardGoal } from './ward.js';
 import { chemInput, chemJob } from './chem.js';
 import { foes } from './crew.js';
+import { GRIT, Human, whoHelps } from './human.js';
 import { brideJob, jumps } from './bride.js';
 import { DRUNK, BOSS, CLIMBING, FRANKEN, MASS, CLUNG, PACKED, POISONED, SHIELD, STAGGERED, WINDING } from './horde.js';
 import { BOTTLES, CORNERS, PICKUPS, cartSteer } from './level1.js';
@@ -73,6 +75,7 @@ export class Bot {
     // the hotdogs: the nearest on this level (in sight), how many crowd round
     let near = null;
     let nearD = Infinity;
+    let nearK = Infinity;
     let close = 0;
     let front = 0;
     let crowd = 0;
@@ -118,14 +121,19 @@ export class Bot {
         blastZ += z;
       }
       if (dist > 1.8 && dist < 15 && (!line || dist < line.d) && clearLine(me.x, me.y + 1.2, me.z, x, y + 1, z)) line = { x, y, z, d: dist };
-      if (dist < nearD && (dist < 3 || clearLine(me.x, me.y + 1.2, me.z, x, y + 1, z))) {
+      // (a teammate finishes the one it's on, unless another's a good deal nearer: v.human)
+      const rank = v.human && horde[n] === this.prey ? dist - 0.8 : dist;
+      if (rank < nearK && (dist < 3 || clearLine(me.x, me.y + 1.2, me.z, x, y + 1, z))) {
+        nearK = rank;
         nearD = dist;
-        near = { x, y, z, d: dist, kind };
+        near = { x, y, z, d: dist, kind, id: horde[n] };
       }
       if (dist < 2.6) close++;
       if (dist < 2.6 && (dx * fx + dz * fz) / (dist || 1) > 0.5) front++;
       if (kind === SHIELD && dist < 2.4 && state !== STAGGERED) shield = true;
     }
+
+    this.prey = near?.id;
 
     // a teammate: the nearest player down close by (go and hold E on them),
     // and how far the host is (keep up)
@@ -265,6 +273,7 @@ export class Bot {
     else if (moveTo) look = moveTo;
 
     if (mass?.aim) look = mass.aim;
+    this.aiming = Boolean(mass?.aim || (c.role === 'maid' && this.tossT > 0));
     if (look) {
       const wantYaw = Math.atan2(-(look.x - me.x), -(look.z - me.z));
       const diff = Math.atan2(Math.sin(wantYaw - this.yaw), Math.cos(wantYaw - this.yaw));
@@ -526,11 +535,12 @@ export class BotTeam {
     const p = addPlayer(world, id, undefined, char);
     if (!p) return null;
     p.bot = true;
+    p.grit = GRIT;
     if (host) p.m = spawnState(host.x, host.z, host.y, host.yaw);
     const roster = this.session.roster();
     const name = `Bot · ${guestName(char)}`;
     roster[id] = { name, color: BOT_COLOR, kills: 0, char, bot: 1 };
-    this.bots.set(id, { id, char, name, brain: new Bot({ nav: id, lead: this.session.myId, spread: this.n * 2.4 }) });
+    this.bots.set(id, { id, char, name, brain: new Bot({ nav: id, lead: this.session.myId, spread: this.n * 2.4 }), human: new Human(this.n, char) });
     return id;
   }
 
@@ -573,11 +583,14 @@ export class BotTeam {
     if ((stage !== 'start' && stage !== 'lab') || anyone !== this.people) this.waited = 0;
     this.people = anyone;
     const settling = (this.waited += dt) < SETTLE;
-    if (stage === 'start' && settling) return;
+    // (and they don't all set off on the same beat)
+    this.offT = settling && (stage === 'start' || (stage === 'lab' && !world.dir.loose)) ? 0 : (this.offT ?? 0) + dt;
     const view = worldEntities(world);
     const d = view['d:0'];
     const horde = view['h:0']?.a ?? [];
-    const team = [...world.players.values()].map((p) => ({ id: p.id, x: p.m.x, y: p.m.y, z: p.m.z, down: Boolean(p.c.down), sauce: p.sauce || 0, hp: p.c.hp, maxHp: p.c.maxHp }));
+    const team = [...world.players.values()].map((p) => ({ id: p.id, x: p.m.x, y: p.m.y, z: p.m.z, down: Boolean(p.c.down), sauce: p.sauce || 0, hp: p.c.hp, maxHp: p.c.maxHp, where: stage === 'ward' ? p.side : 0 }));
+    const { leave, now } = whoHelps(team, this.bots, this.helping, dt);
+    this.helping = now;
     // The Maid of Honour and the Flower Girl leave the cart to the rest of
     // you (Jamal, Dec 21: "so I can try pushing the cart"). They take it only
     // once nobody else standing could: everyone else is Sauced, down or one of them.
@@ -588,7 +601,15 @@ export class BotTeam {
     for (const b of this.bots.values()) {
       if (!world.players.has(b.id)) continue;
       // (and level 2: in the train, unless somebody's already set the Interns off)
-      if (stage === 'lab' && settling && !world.dir.loose && world.players.get(b.id).m.z > 0) continue;
+      // (they wait about: js/human.js)
+      const early = this.offT < b.human.late;
+      if ((stage === 'start' && early) || (stage === 'lab' && early && !world.dir.loose && world.players.get(b.id).m.z > 0)) {
+        const { yaw, pitch, sw, sk } = b.brain;
+        const me = view[b.id];
+        const still = { f: 0, s: 0, yaw, pitch, sprint: false, aim: false, jump: false, dt, atk: false, sw, use: false, sk };
+        if (me && !world.players.get(b.id).c.down) applyInput(world, b.id, parseInput(b.human.hands(still, { me, team, id: b.id, calm: true }, dt)));
+        continue;
+      }
       b.brain.lead = lead;
       const noPush = LEAVE_CART.has(b.char) && someoneElse;
       // level 2 (ward.js): each has their own way in and their own job, and nobody follows
@@ -596,6 +617,7 @@ export class BotTeam {
       const p = world.players.get(b.id);
       let [dd, dogs] = [d, horde];
       let mates = team;
+      b.human.watch(horde, p.m, p.c.hp, dt);
       if (d.st === 'ward' || (d.st === 'lab' && world.dir.unlocked && (!anyone || people.some((o) => o.side !== undefined)))) {
         dd = { ...d, goal: wardGoal(world, p, people) ?? d.goal };
         b.brain.lead = null;
@@ -632,10 +654,23 @@ export class BotTeam {
         }
         if (job?.job === 'carry' || job?.job === 'catch') mates = [];
       }
-      const input = b.brain.input({ me: view[b.id], c: view[`c:${b.id}`], horde: dogs, d: dd, id: b.id, team: mates, noPush, hunt: d.st === 'ward' || d.st === 'chem' || d.st === 'bride' }, dt);
+      // (somebody nearer's getting them up)
+      const left = leave.get(b.id);
+      if (left?.size && !job) mates = mates.filter((t) => !left.has(t.id));
+      const c = view[`c:${b.id}`];
+      dogs = b.human.sees(dogs);
+      const input = b.brain.input({ me: view[b.id], c, horde: dogs, d: dd, id: b.id, team: mates, noPush, human: true, hunt: d.st === 'ward' || d.st === 'chem' || d.st === 'bride' }, dt);
       const made = job ? chemInput(world, p, job, input) : input;
       if (d.st === 'bride' && jumps(world, p)) made.jump = true; // (whatever they were in the middle of)
-      applyInput(world, b.id, parseInput(made));
+      if (p.c.down) {
+        applyInput(world, b.id, parseInput(made));
+        continue;
+      }
+      // (throwing something, or pushing the cart; or up close to what they've come for: no fumbling)
+      const exact = Boolean(b.brain.aiming || c?.push || job?.job === 'carry');
+      const at = job && job.job !== 'fight' ? job.at : dd.goal;
+      const careful = Boolean(at) && Math.hypot(at[0] - p.m.x, at[2] - p.m.z) < 2.5;
+      applyInput(world, b.id, parseInput(b.human.hands(made, { me: view[b.id], team, id: b.id, exact, careful, heavy: b.brain.holdHeavy > 0, calm: !dogs.length, held: Boolean(c?.held) }, dt)));
     }
   }
 }
