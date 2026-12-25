@@ -45,6 +45,7 @@ import { Maws } from './maws.js';
 import { barLine } from './barhud.js';
 import { ACTS as BRIDE_ACTS, WATCHING, backAt, flight, flyAt, frontAt, holdBy } from './bride.js';
 import { LAUNCH, SHOTS, SHOW, TWICE } from './bridecut.js';
+import { herNow, twoShot } from './twoshot.js';
 import { moveOf } from './costume-clips.js';
 import { Hold } from './hold.js';
 import { BAR_TRIM } from './bartrim.js';
@@ -1921,6 +1922,13 @@ export class Game {
       }
       o.seen.set(o.id, this.time);
     }
+    // (the bride's fight: them and her, both in every shot)
+    const her = now.c.st ? null : herNow(this, view);
+    if (her && twoShot(this, now.p, her, dt, cut)) {
+      if (!this.watch) this.stackNames(dt);
+      return;
+    }
+    if (o.eye) (o.eye = o.two = null), (cut = true);
     // the middle of them and whoever's with them, and which way the trouble is
     const at = _v.copy(now.p).multiplyScalar(3);
     let n = 3;
@@ -2047,7 +2055,7 @@ export class Game {
     const placed = [];
     const list = [...this.remote.values()].map((av) => ({ av, far: av.group.position.distanceTo(cam.position) })).sort((a, b) => a.far - b.far);
     for (const { av, far } of list) {
-      const size = 1.2 * Math.max(1, Math.min(2.6, far / 5));
+      const size = 1.2 * Math.max(1, Math.min(2.6, far / 5)) * Math.min(1, tan / Math.tan((OBSERVER.fov * Math.PI) / 360)); // (zoomed in, twoshot.js: no bigger on the screen)
       av.label.scale.set(size, size, 1);
       const p = _v.copy(av.group.position).setY(av.group.position.y + 2.4).project(cam);
       if (p.z > 1) continue;
