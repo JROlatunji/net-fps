@@ -1,8 +1,8 @@
 import { PLAYTEST, freeGuest, guestName } from './party.js';
 import { CAPACITY, uniqueName } from './team.js';
 // Co-op by room code, over PeerJS (WebRTC data channels; PeerJS's free cloud
-// server only introduces the browsers, and its TURN relays when a direct link
-// can't be made). Used while NET's public anchor is down (see net.js).
+// server only introduces the browsers; js/relay.js carries the game when a
+// direct link can't be made). Used while NET's public anchor is down (see net.js).
 //
 // The host's page runs the whole world (sim.js), as solo does, and sends it
 // to each player 30 times a second. Players send their inputs; each predicts
@@ -11,6 +11,7 @@ import { CAPACITY, uniqueName } from './team.js';
 // Sessions have the same shape as net.js hostGame / joinGame (see Game.startCoop).
 
 import { Peer } from 'peerjs';
+import { linkConfig } from './relay.js';
 import { TICK, addPlayer, applyInput, createWorld, parseInput, removePlayer, replay, spawnState, stepPlayer, tickWorld, worldEntities } from './sim.js';
 
 const PREFIX = 'tddup-party-city-'; // (the random city's own: a phone on the other version would draw another map) (PeerJS ids are shared by every site that uses its server)
@@ -32,10 +33,11 @@ const cleanChar = (v) => (CHARACTER_IDS.includes(v) ? v : 'groom');
 export const cleanCode = (v) => String(v ?? '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
 const newCode = () => Array.from({ length: 4 }, () => LETTERS[Math.floor(Math.random() * LETTERS.length)]).join('');
 
-function openPeer(id, onStatus) {
+async function openPeer(id, onStatus) {
   onStatus('Connecting…');
+  const config = await linkConfig();
   return new Promise((resolve, reject) => {
-    const peer = new Peer(id, { debug: 1 });
+    const peer = new Peer(id, { debug: 1, config });
     // (only until it's open: later on, an error is a hiccup, and destroying the
     // peer over it would throw everybody out and kill the room's code)
     const fail = (error) => {
@@ -59,6 +61,7 @@ const why = (error) => ({
   'server-error': "Couldn't reach the connection server. Try again in a moment.",
   'socket-error': "Couldn't reach the connection server. Try again in a moment.",
   'browser-incompatible': "This browser can't do co-op (no WebRTC). Try Chrome or Safari.",
+  'negotiation-failed': "Couldn't reach the host's device. Turn off any VPN, or put both on a phone hotspot.",
   timeout: 'Timed out connecting. Try again.',
 }[error?.type] ?? `Couldn't connect (${error?.type ?? error?.message ?? error}).`);
 
@@ -281,7 +284,7 @@ export async function joinGame({ code, name, char, onStatus = () => {} }) {
   };
 
   await new Promise((resolve, reject) => {
-    const timeout = setTimeout(() => fail({ type: 'timeout' }), 20000);
+    const timeout = setTimeout(() => fail({ type: conn.open ? 'timeout' : 'negotiation-failed' }), 20000);
     function fail(error) {
       clearTimeout(timeout);
       peer.destroy();
