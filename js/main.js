@@ -99,7 +99,7 @@ function restoreBots() {
   if (!game.bots) return;
   // (the TV has the room up and waits: they come with the first person in, or when the button's pushed)
   if (session?.observer) game.bots.hold(() => botPicks.chars);
-  else for (const char of botPicks.chars) game.bots.add(char);
+  else for (const char of botPicks.chars) if (char !== guestRole(settings.character)) game.bots.add(char); // (not whoever you are)
 }
 document.getElementById('load-bots').addEventListener('click', () => {
   if (!botPicks.size) return pause(); // (none picked: that's where to)
@@ -114,9 +114,9 @@ function saveBots() {
 // The saved list, before there's a game: the same shape as BotTeam, for showBots
 const botPicks = {
   max: MAX_BOTS,
-  // (one of each, and none of them you, unless this is the TV: you're nobody)
-  get chars() { return Array.isArray(settings.bots) ? [...new Set(settings.bots)].filter((c) => (session?.observer || c !== guestRole(settings.character)) && CHARACTERS.some(([id]) => id === c)).slice(0, MAX_BOTS) : []; },
-  get taken() { return session?.observer ? this.chars : [settings.character, ...this.chars]; },
+  // (one of each, and none of them you, unless this is the TV: you're nobody. Before there's a room it could be either, so anybody)
+  get chars() { return Array.isArray(settings.bots) ? [...new Set(settings.bots)].filter((c) => (!session || session.observer || c !== guestRole(settings.character)) && CHARACTERS.some(([id]) => id === c)).slice(0, MAX_BOTS) : []; },
+  get taken() { return !session || session.observer ? this.chars : [settings.character, ...this.chars]; },
   get size() { return this.chars.length; },
   get full() { return this.size >= MAX_BOTS; },
   list() { return this.chars.map((char, id) => ({ id, char })); },
