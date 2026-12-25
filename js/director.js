@@ -66,7 +66,7 @@ import {
 } from './horde.js';
 import { FRANKEN_MOVES, enough, newMass, resetSpecials } from './specials.js';
 import { DRINKING, drink } from './drinks.js';
-import { JOB_LINES, RIGHT_NOW, lineTime, saysHotdog } from './grace.js';
+import { RIGHT_NOW, lineTime, saysHotdog } from './grace.js';
 import { clearLine, eachBox, solidAt } from './geo.js';
 import { PRACTICE, REHEARSAL_CP, CAR as LAB_CAR, DOORS as LAB_DOORS, FRONT as LAB_FRONT, UP as LAB_UP, WANDER, wanderers, WARD_CP, sideOf } from './level2.js';
 import { enterChem, packChem, stepChem } from './chem.js';
@@ -303,7 +303,7 @@ const STILL = {
   fling2: throwing, fling3: throwing, fling4: throwing,
   made1b: () => true, out2: (w) => Boolean(w.dir.c?.exit), plan2: (w) => w.dir.c?.pews?.t < 6, // (they come after a long one: 4 s, and nobody ever heard them)
   massDown: (w) => ![...w.players.values()].some((p) => p.sauce && !p.c.down),
-  tab1: tabled, tab1b: tabled, tab1c: tabled, tab2: tabled, tab3: tabled, tab4: tabled, tab5: tabled, tab6: (w, l) => tabled(w, l) && alive(w, ROBOT), gas1: (w, l) => w.time - l.at < 6, pour1: () => true, pour2: () => true, pour3: () => true, melt1: () => true, goo3b: (w) => w.dir.c?.act !== 'mix', hang2: (w, l) => w.time - l.at < 6, // (level 2's bar: after what he says about the last bar)
+  tab1: tabled, tab1b: tabled, tab1c: tabled, tab2: tabled, tab3: tabled, tab4: tabled, tab5: tabled, tab6: (w, l) => tabled(w, l) && alive(w, ROBOT), gas1: (w, l) => w.time - l.at < 7, pour1: () => true, pour2: () => true, pour3: () => true, melt1: () => true, goo3b: (w) => w.dir.c?.act !== 'mix', hang2: (w, l) => w.time - l.at < 9, break2: (w, l) => w.time - l.at < 9, cured1: (w) => ![...w.players.values()].some((p) => p.mut), // (level 2's bar: after what he says about the last bar)
 };
 // a line once a game: story, and anything a retry doesn't need again
 const tell = (world, id) => {
@@ -977,9 +977,9 @@ const STAGE_STEP = {
           spawnHotdog(world.horde, FRANK, { kind: 'hole', x: m.x, y: 0, z: m.z, spread: 0.3 }, true, world.rand);
       }
     });
-    beat(8.4, 'intro2', () => say(world, 'intro2'));
+    beat(10.3, 'intro2', () => say(world, 'intro2'));
     beat(10, 'card', () => world.events.push({ k: 'title', text: 'Hotdog Apocalypse' }));
-    if (d.t >= 13) {
+    if (d.t >= 13) { // (she's still saying intro2, which waits for intro1: what's next waits for her)
       enter(world, 'block');
       world.events.push({ k: 'title', text: 'Escort the wedding cake' });
     }
@@ -1031,21 +1031,16 @@ const STAGE_STEP = {
     goSafe(w, 2, 'canal');
   },
   regroup(w, d, dt, up) {
-    // (after a win, once Grace's line about it is done; the laundromat's sooner, since the gate's right by it)
-    if (d.t > (d.room === 2 ? 3 : 4)) once(w, 'safe' + d.room);
     generic(w, d, dt, up);
     const r = ROOMS[d.room];
     if (up.length && up.every((p) => inBox(p, r.box) && !atDoor(p, r, DOOR_R))) seal(w, d);
   },
   canal(w, d, dt, up) {
-    if (d.t > 2 && !d.leg) tell(w, 'canal1');
     if (d.leg === 1 || d.leg === 3) {
       if (detour(w, dt, up, d.leg === 1 ? 1 : 2)) {
         if (d.leg === 1) {
           d.leg = 2;
-          say(w, 'roof2');
         } else {
-          say(w, 'canal4');
           cheers(w);
           goSafe(w, 3, 'subway');
         }
@@ -1060,13 +1055,11 @@ const STAGE_STEP = {
     }
   },
   subway(w, d, dt, up) {
-    if (d.t > 1) tell(w, 'sub1');
     generic(w, d, dt, up);
     if (up.some((p) => near(p, w.cart, 8))) enter(w, 'hold');
   },
   hold(world, d, dt, standing) {
     d.timer = Math.max(0, 90 - d.t);
-    if (d.timer <= 6) once(world, 'sub4');
     generic(world, d, dt, standing, CART_SHARE);
     if (d.timer <= 0) {
       // the train: anything on the track is hit; it's solid from now on
@@ -1088,15 +1081,12 @@ const STAGE_STEP = {
     }
   },
   train(w, d, dt, up) {
-    if (d.t > 1 && !d.leg) once(w, 'sub5');
     if (!d.leg && roll(w, dt, up, -156.3, -79.7)) d.leg = 1;
     if (detour(w, dt, up, 3) && d.leg) {
-      say(w, 'train2');
       ride(w, 'ferry');
     }
   },
   ferry(w, d, dt, up) {
-    if (d.t > 1.5 && !d.leg) once(w, 'ferry1');
     if (d.leg === 1) {
       generic(w, d, dt, up, CART_SHARE);
       d.timer = Math.ceil(20 - (d.t - d.restartAt));
@@ -1108,7 +1098,6 @@ const STAGE_STEP = {
       if (!d.leg) {
         d.leg = 1;
         d.restartAt = d.t;
-        say(w, 'ferry2');
       } else {
         w.events.push({ k: 'horn' });
         killAll(w, 'boom');
@@ -1118,7 +1107,6 @@ const STAGE_STEP = {
     }
   },
   island(w, d, dt, up) {
-    if (d.t > 2) tell(w, 'island1');
     if (!d.leg) {
       generic(w, d, dt, up, CART_SHARE);
       if (roll(w, dt, up, 400, 320)) {
@@ -1147,14 +1135,11 @@ const STAGE_STEP = {
     }
   },
   boss(world, d, dt, standing) {
-    if (d.t > 1) tell(world, 'boss1');
     topUp(world, standing, Math.round(10 * party(world)), 1.5, true, CART_SHARE);
     const i = slotOf(world.horde, d.bossId);
     d.progress = i >= 0 ? world.horde.hp[i] / (d.bossMax ?? KINDS[BOSS].hp) : 0;
   },
-  done(world, d) {
-    if (d.t > 1.5) once(world, tierCount(world.cart.hp) === 7 ? 'perfect' : 'done1');
-  },
+  done() {},
 };
 
 // The champagne in Shub-Dogoth's arena, back out
@@ -1238,8 +1223,6 @@ export function onEvent(world, e) {
     tell(world, 'pounce1');
   } else if (e.k === 'clang') {
     tell(world, 'shield1');
-  } else if (e.k === 'torch') {
-    if (world.time - (d.lastSay.boss2 ?? -99) > 20) say(world, 'boss2');
   } else if (e.k === 'down') {
     // the last one standing gets a warning; otherwise now and then a nudge
     // (with nobody up it's a wipe, and she says so then)
@@ -1247,21 +1230,19 @@ export function onEvent(world, e) {
     for (const p of world.players.values()) if (!p.c.down) up++;
     if (up === 1 && world.players.size > 1) {
       if (world.time - (d.lastSay.last1 ?? -99) > 40) say(world, 'last1');
-    // (not at Shub-Dogoth, where who's down matters more: massDown)
-    } else if (up > 1 && d.stage !== 'franken' && world.rand() < 0.5 && world.time - (d.lastSay.down1 ?? -99) > 60) say(world, 'down1');
+    // (she promised it to Jamal, nobody else. Not at Shub-Dogoth, where who's down matters more: massDown)
+    } else if (up > 1 && e.p === world.groom && d.stage !== 'franken' && world.rand() < 0.5 && world.time - (d.lastSay.down1 ?? -99) > 60) say(world, 'down1');
   } else if (e.k === 'wipe') {
     // (solo: you going down is the wipe)
-    const lines = world.players.size > 1 ? ['wipe1', 'wipe2'] : ['wipe3', 'down1'];
+    const lines = world.players.size > 1 ? ['wipe1', 'wipe2'] : world.groom ? ['wipe3', 'down1'] : ['wipe4', 'wipe4'];
     d.wipeN = (d.wipeN ?? -1) + 1;
     say(world, lines[d.wipeN % 2]);
   }
 }
 
-// "Horde incoming": the alert says so every time; Grace the first time, and
-// in the run to a safe room, where it means don't stop to fight
+// "Horde incoming": the alert says so every time; Grace the first time
 function hordeCall(world, d) {
-  if (d.stage === 'regroup') once(world, 'hordeRun');
-  else tell(world, 'horde1');
+  if (d.stage !== 'regroup') tell(world, 'horde1');
 }
 
 function slotOf(h, id) {
@@ -1659,13 +1640,6 @@ function feed(w, d, dt, up) {
   }
 }
 
-// A detour starts: Grace says what it is and where (the train's and the
-// ferry's engines are in her stage lines, said once the fade has lifted)
-function call(w, a) {
-  const id = JOB_LINES[a.j];
-  if (id && id !== 'sub5' && id !== 'ferry1') say(w, id);
-}
-
 // A detour stops the cake for the whole team: anyone can do it, then everyone
 // regroups at the cake.
 function detour(w, dt, up, j) {
@@ -1675,7 +1649,6 @@ function detour(w, dt, up, j) {
   if (!d.tasks.length) {
     const a = { j, p: 0, at: jobs[j][1] };
     d.tasks.push(a);
-    call(w, a);
     d.clock = 0;
     if (j === 1) {
       const i = spawnHotdog(h, BRUISER, { kind: 'walk', x: -93, y: 5, z: -39, spread: 0 }, true, w.rand);

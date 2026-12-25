@@ -11,7 +11,7 @@ audio/grace, and again for any whose words have changed (lines.json there rememb
 Takes away the ones that aren't needed any more. scripts/build.mjs ships them, and a real
 recording always wins over one of these. Needs node and ffmpeg.
 """
-import json, os, subprocess, sys, tempfile
+import json, os, re, subprocess, sys, tempfile
 import soundfile as sf
 from kokoro_onnx import Kokoro
 
@@ -24,9 +24,17 @@ WHO = {
     'Jamal': ('am_michael', 'en-us', 1.0, ''),
     # an old man on a bad speakerphone, lower than it comes
     'Dr Quench': ('bm_george', 'en-gb', 0.98, 'asetrate=24000*0.93,aresample=24000,' + PHONE + 'aecho=0.8:0.5:28:0.22,'),
+    'Cart guy': ('am_adam', 'en-us', 1.0, ''),
+    'Cabbie': ('am_fenrir', 'en-us', 1.1, ''),
     # the concoction: small, in a jar, and it bubbles
     'Concoction': ('bf_lily', 'en-gb', 0.9, 'asetrate=24000*1.32,aresample=24000,vibrato=f=7:d=0.25,aecho=0.8:0.6:12:0.35,'),
 }
+# He's there himself from the wedding on, and not on a speakerphone (js/audio.js muffles him once he's been eaten)
+MET = re.compile(r'(wed\d|dance2|plan1|sweep2|pipes2|fling2|belly\d|out1|cut\d)$')
+IN_PERSON = 'asetrate=24000*0.93,aresample=24000,'
+# What the voice gets wrong left to itself: it spells some words in capitals out (E, A, T), and Jamal comes out as “Jamol”
+CAPS = re.compile(r"\b[A-Z]{2,}\b")
+NAME = re.compile('dʒ[ɐə]mˈ(ɒ|ɑː)l')
 lines = json.loads(subprocess.check_output(['node', '--input-type=module', '-e', f"""
 import {{ LINES, START2, lineTime }} from 'file://{ROOT}/js/grace.js';
 const all = Object.entries(LINES).map(([id, [who, text]]) => [id, who, text, lineTime(id)]);
@@ -43,14 +51,18 @@ for f in os.listdir(OUT):
 now, tts = {}, None
 for i, (who, text, limit) in want.items():
     voice, lang, speed, fx = WHO[who]
-    now[i] = [text, voice, speed, fx]
+    if MET.match(i): fx = IN_PERSON
+    now[i] = [text, voice, speed, fx] + (['said right'] if CAPS.search(text) or 'Jamal' in text else [])
     path = os.path.join(OUT, i + '.mp3')
     if was.get(i) == now[i] and os.path.exists(path):
         continue
     tts = tts or Kokoro(os.path.join(sys.argv[1], 'kokoro-v1.0.int8.onnx'), os.path.join(sys.argv[1], 'voices-v1.0.bin'))
-    audio, rate = tts.create(text.replace('\u2019', "'"), voice=voice, speed=speed, lang=lang)
+    said = CAPS.sub(lambda m: m[0].lower(), text.replace('\u2019', "'"))
+    said = NAME.sub('dʒəmˈɑːl', tts.tokenizer.phonemize(said, lang))
+    audio, rate = tts.create(said, voice=voice, speed=speed, lang=lang, is_phonemes=True)
     # (no longer than its subtitle's up for)
-    long = len(audio) / rate / (0.93 if 'asetrate' in fx else 1)
+    pitch = re.search(r'asetrate=24000\*([\d.]+)', fx) # (higher's shorter, too)
+    long = len(audio) / rate / (float(pitch[1]) if pitch else 1)
     hurry = max(1, min(1.35, long / max(0.5, limit)))
     with tempfile.NamedTemporaryFile(suffix='.wav') as tmp:
         sf.write(tmp.name, audio, rate)

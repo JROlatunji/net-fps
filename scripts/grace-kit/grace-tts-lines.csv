@@ -50,8 +50,6 @@ massTo0,massTo0.mp3,again,stress,"Panicked, urgent","The safe corner, only heard
 massTo1,massTo1.mp3,again,stress,"Panicked, urgent","The safe corner, only heard playing with bots",Tattoo! Go to the tattoo place!
 massTo2,massTo2.mp3,again,stress,"Panicked, urgent","The safe corner, only heard playing with bots",Karaoke! Go to the karaoke place!
 massTo3,massTo3.mp3,again,stress,"Panicked, urgent","The safe corner, only heard playing with bots",Pizza! Go to the pizza place!
-boss2,boss2.mp3,again,stress,Shocked,The Dog Father calls a hit (any time in the fight),The Don called a hit! Get out of the circle!
-done1,done1.mp3,again,stress,Exasperated,"The end, with cake tiers lost",I asked for one thing.
 tipCake,tipCake.mp3,again,stress,"Panicked, urgent","Hotdogs climb onto the cake, the first time (once a game, only to that player)",They’re climbing the cake! Get right next to it and pull them off!
 start1,start1.mp3,,normal,"Calm, loving","In the apartment, as the game starts","Hi everyone, it’s Grace! Thank you for coming to our wedding. Sorry about the boxes, we only just moved to New York."
 start2,start2.mp3,,normal,"Calm, loving","In the apartment, only heard by the Playtest character","Warm up on the boxes. A quick swing, or hold it for a big one."
@@ -61,7 +59,6 @@ intro1,intro1.mp3,,stress,Shocked,The hotdog cart moves,"Did that hotdog just mo
 intro2,intro2.mp3,,stress,"Panicked, urgent",Hotdogs come up out of the manholes,They’re crawling out of the manholes! Get the cake out of here!
 cab1,cab1.mp3,,stress,Exasperated,A cab drives into the cake,That cab just drove into my cake! Get it out of the road!
 tier1,tier1.mp3,,stress,Exasperated,The hotdogs eat the first piece of the cake,They ate the little bride and groom! Keep them off my cake!
-safe2,safe2.mp3,,normal,"Calm, loving","After Shub-Dogoth, on the way to the laundromat (past the demo's end)","The laundromat, red door. Go and wash that sauce off."
 sauce1,sauce1.mp3,,stress,Shocked,"The cart starts rattling, just before a checkpoint","Why is the cart rattling? Keep pushing, the checkpoint’s just ahead."
 mass0,mass0.mp3,,stress,"Panicked, urgent",The street bubbles before Shub-Dogoth comes up,Why is the street bubbling? Get my cake off there!
 mass1,mass1.mp3,,stress,Shocked,Shub-Dogoth eats the cake,"No. No, no, no! It ate my cake! It ate my whole wedding cake!"
@@ -70,35 +67,18 @@ massMiss,massMiss.mp3,,stress,Exasperated,A mustard bottle misses the pool,"Miss
 massSour,massSour.mp3,,stress,Exasperated,It turns the mustard back to acid,"It turned the pool back to acid! Throw more mustard, and keep it away this time."
 massGreen,massGreen.mp3,,stress,Exasperated,It eats a green hotdog and heals,It ate a green one! That heals it even more!
 massSick,massSick.mp3,,stress,Shocked,It gets sick for the first time,"It’s sick! Everyone, hit it now!"
-stair1,stair1.mp3,,normal,"Determined, strategic",First sight of the Dog Father on the fort (past the demo's end),"See him on the fort balcony? That’s the Dog Father, boss of every hotdog cart in New York. North stairs, shove him off!"
-boss1,boss1.mp3,,normal,"Determined, strategic",The Dog Father fight starts (past the demo's end),He wants our cake for his family. Not tonight. Take him down!
 shield1,shield1.mp3,,normal,"Determined, strategic",The first hit a Corn Dog's shield blocks,You can’t hit through that shield. Get round behind it!
 cakeLow,cakeLow.mp3,,stress,Exasperated,More than half the cake is gone,That’s more than half my cake gone! Protect what’s left!
 tipAcid,tipAcid.mp3,,stress,Shocked,Standing in the acid for the first time,You’re standing in acid! Get up on a car!
 tipStay,tipStay.mp3,,normal,"Determined, strategic",Nobody has pushed the cart for a while,The cart won’t push itself. Somebody grab the handle!
-perfect,perfect.mp3,,normal,"Relieved, triumphant","The end, with all 7 cake tiers","You had one job, and you did it."
-canal1,canal1.mp3,,normal,"Determined, strategic",Canal Street starts,Push the cake along Canal Street. Watch the market roof.
-roof1,roof1.mp3,,stress,Shocked,The giant appears on the market roof,What was that noise?! A giant on the market roof. Take him down!
-roof2,roof2.mp3,,normal,"Relieved, triumphant",The giant on the roof is beaten,He’s down! Back to the cake and keep pushing.
-lift1,lift1.mp3,,normal,"Determined, strategic",The subway lift detour starts,"Subway lift, end of the street. Call it, and hold the button down!"
-canal4,canal4.mp3,,normal,"Relieved, triumphant",The lift arrives,Lift’s here! Meet the cake on the platform.
-safe3,safe3.mp3,,normal,"Calm, loving",Running to the second safe room (the dim sum place),"The dim sum place across the street. Red door. Catch your breath, then the subway."
-sub1,sub1.mp3,,normal,"Determined, strategic",The subway starts,Down to the platform. The train is coming. Probably.
-sub4,sub4.mp3,,stress,"Panicked, urgent",The train is about to arrive,Train! Get off the tracks!
-sub5,sub5.mp3,,normal,"Determined, strategic",On the train: push the cake aboard,"Push the cake aboard, then fight through to the cab and drive!"
-train2,train2.mp3,,normal,"Relieved, triumphant","The train is driven, off to the ferry",You’re driving a subway train. Of course you are. Ferry next!
-ferry1,ferry1.mp3,,normal,"Determined, strategic",The ferry starts: restart the engines,"Dead in the water. Get below deck, west of the cabin, and restart the engines!"
-ferry2,ferry2.mp3,,normal,"Relieved, triumphant",The engines are running,We’re moving! Keep them off the cake.
-ferry3,ferry3.mp3,,normal,"Determined, strategic",The horn detour starts,"Hit that horn! Top deck, and lean on it!"
-island1,island1.mp3,,normal,"Determined, strategic",Liberty Island starts,Push the cake up to the fort. Lady Liberty deserves better than this.
 down1,down1.mp3,,normal,"Calm, loving",A teammate goes down (now and then); solo: you go down,Get up. You promised me a first dance.
 last1,last1.mp3,,stress,"Panicked, urgent",Co-op: only one player is still up,You’re the last one up! Get them back on their feet!
 wipe1,wipe1.mp3,,stress,Exasperated,Co-op: everyone is down (these two take turns),All of you? Really? Back to the checkpoint. Stay together this time.
 wipe2,wipe2.mp3,,stress,Exasperated,Co-op: everyone is down,"Everyone down?! Back to the checkpoint, and look after each other."
 wipe3,wipe3.mp3,,stress,Exasperated,Solo: you go down (takes turns with down1),Honey! Back to the checkpoint. Careful this time.
+wipe4,wipe4.mp3,new,stress,Exasperated,"Solo, and you’re not Jamal: you go down",Back to the checkpoint. Careful this time.
 cakeFail,cakeFail.mp3,,stress,Exasperated,The cake is lost,What do you mean they ate the cake?! Back to the checkpoint.
 horde1,horde1.mp3,,stress,"Panicked, urgent","A horde is coming (every 90 s at most, these three take turns)",There’s a horde heading your way! Keep them off the cake!
-hordeRun,hordeRun.mp3,,stress,"Panicked, urgent",A horde is coming while you run to a safe room,There’s a horde heading your way! Get to the red door!
 tipBots,tipBots.mp3,,normal,"Calm, loving","Solo, in the apartment, after start3 (once a game, only to that player)",On your own? Add bot teammates from the pause menu.
 tipSpecial,tipSpecial.mp3,,normal,"Determined, strategic","Your special is charged, the first time (every guest but the Groom and Best Man) (once a game, only to that player)","Your special is ready! Use it now, or keep hitting them to make it bigger."
 tipRevive,tipRevive.mp3,,stress,"Panicked, urgent","Co-op: a teammate goes down, the first time (once a game, only to that player)",Someone’s down! Stand over them and hold the button to get them up.
