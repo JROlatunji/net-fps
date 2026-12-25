@@ -377,7 +377,7 @@ Every stage:
 | **7. The cable** | Charged, it goes in her back, a cable melts, and every pew in the place goes up in the air |
 | **8. The way out** | (the Groom's) It going off in her back blows the other end open: EXIT, VIA THE COLON, next to the desk. **Nobody's thrown out: they have to walk.** They come out behind her. She doesn't start again till they have, and gives them 4 s to find a pew |
 
-- **Costumes are the only answer** (his). Plain Interns, red ones, robots and rats fight you, in there and outside, and never count. In the practice there's nobody in there but the costumes; then plain Interns and rats, then red ones, then a robot. Outside, nobody's in costume once the fight's on, or it'd put you wrong. Peer Review and the Breakthrough are only at the wedding now.
+- **Costumes are the only answer** (his). Plain Interns, red ones, robots and rats fight you, in there and outside, and never count. In the practice there's nobody in there but the costumes; then plain Interns and rats, then red ones, then a robot. Outside, nobody's in costume once the fight's on, or it'd put you wrong. The Breakthrough's only a guest at the wedding now. Peer Review isn't in the church at all: Interns have its places (his).
 - **Each costume moves its own way,** so you can tell it across the room (`js/costumes.js`, `js/costume-clips.js`; 🔸 Claude's):
 
 | | Comes at you | Hits you | Sat down |
