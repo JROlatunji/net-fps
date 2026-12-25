@@ -68,12 +68,12 @@ function regulars(w) {
 }
 
 // Where it comes down if whoever's got it throws it now (the bar: nobody has to be there). m: them. Never in a wall, or on a table: over it, or short
-export function lobTo(m) {
+export function lobTo(m, at = CHEM) {
   const [dx, dz] = [-Math.sin(m.yaw), -Math.cos(m.yaw)];
   const [level, least, most, up_] = CHEM.lob;
   const free = (r) => {
     const [x, z] = [m.x + dx * r, m.z + dz * r];
-    return x > CHEM.x0 + 0.5 && x < CHEM.x1 - 0.5 && z > CHEM.z0 + 0.5 && z < CHEM.z1 - 0.5 && ![-0.35, 0, 0.35].some((e) => solidAt(x + dx * e, UP + 0.5, z + dz * e));
+    return x > at.x0 + 0.5 && x < at.x1 - 0.5 && z > at.z0 + 0.5 && z < at.z1 - 0.5 && ![-0.35, 0, 0.35].some((e) => solidAt(x + dx * e, UP + 0.5, z + dz * e));
   };
   const want = Math.max(least, Math.min(most, level + (m.pitch ?? 0) * up_));
   for (let k = 0; k <= 60; k++) for (const e of [1, -1]) {
@@ -357,8 +357,8 @@ export function stepFlask(w, d, c, dt, { call, next: again, poured }) {
     if (!holder.press) c.free = true;
     if (!holder.press || !c.free || c.t < CHEM.settle) return;
     if (room.at?.(holder.m)) return poured(holder);
-    if (!c.room) {
-      const land = lobTo(holder.m);
+    if (!c.room || (room.floor?.() && !room.finish(c, holder.m) && !room.far?.(holder.m, c))) {
+      const land = lobTo(holder.m, room.floor ? room.box : CHEM);
       holder.c.vial = 0;
       holder.mut = true; // (it's what it does to you)
       Object.assign(c, { act: 'fly', t: 0, to: null, mark: null, k: 0, long: 0.3 + Math.hypot(land[0] - holder.m.x, land[2] - holder.m.z) / CHEM.speed, side: holder.side, land, from: [holder.m.x, holder.m.y + 1.5, holder.m.z] });
@@ -380,7 +380,7 @@ export function stepFlask(w, d, c, dt, { call, next: again, poured }) {
     Object.assign(c, { act: 'fly', t: 0, to: to.id, mark: to.mark ?? null, k: 0, long: 0.25 + r / CHEM.speed, bend: room.bend?.(c, holder.m, to.m) ?? null, from: [holder.m.x, holder.m.y + 1.5, holder.m.z] });
     w.events.push({ k: 'chemthrow', p: holder.id, to: to.id, x: holder.m.x, y: holder.m.y + 1.5, z: holder.m.z });
     if (!d.told.has('mut1')) d.told.add('mut1'), call(w, 'mut1');
-  } else if (c.act === 'fly' && !c.room) {
+  } else if (c.act === 'fly' && (!c.room || (c.land && !c.mark))) {
     c.k = Math.min(1, c.t / c.long);
     c.at = c.from.map((v, n) => v + (c.land[n] - v) * c.k);
     c.at[1] += 1.5 * Math.sin(Math.PI * c.k);
@@ -395,9 +395,9 @@ export function stepFlask(w, d, c, dt, { call, next: again, poured }) {
     if ((c.fuse -= dt) <= 0) return boom(w, c, again, x, y, z, 'left', call);
     // (nothing to press: you've only to get to it. The right one first, if there are two of you there)
     const by = (r, ok) => all.filter((p) => up(p) && !p.c.held && ok(p) && Math.abs(p.m.y - y) < 1.2 && Math.hypot(p.m.x - x, p.m.z - z) < r).sort((o, q) => Math.hypot(o.m.x - x, o.m.z - z) - Math.hypot(q.m.x - x, q.m.z - z))[0];
-    const right = by(CHEM.grab, (p) => !p.mut && p.side !== c.side);
+    const right = by(CHEM.grab, (p) => !p.mut && (room.any || p.side !== c.side));
     if (right) return take(w, c, right);
-    const wrong = by(CHEM.touch, (p) => p.mut || p.side === c.side);
+    const wrong = by(CHEM.touch, (p) => p.mut || (!room.any && p.side === c.side));
     if (wrong) return boom(w, c, again, wrong.m.x, wrong.m.y, wrong.m.z, wrong.mut ? 'twice' : 'side', call);
   } else if (c.act === 'fly') {
     const to = c.mark ? { m: c.mark, c: {} } : w.players.get(c.to);

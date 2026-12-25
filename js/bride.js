@@ -41,7 +41,7 @@ import { OTHERS, behindHer, leaving, swallowing } from './stomach.js';
 import { END, LAUNCH, LAUNCH_SAYS, NOISES, SAYS, SHOW } from './bridecut.js';
 
 const up = (p) => !p.c.down;
-export const FLASK = ['ready', 'held', 'fly'];
+export const FLASK = ['ready', 'held', 'fly', 'floor'];
 export const WATCHING = new Set(['show', 'fall', 'launch']); // scenes: everybody's held still, and nothing can hurt them
 // What there is to have on, in the order of the buttons (level2.js BRIDE.buttons: a bit each, and the same bits as the costumes). Three of them are in there
 // with whoever she's eaten. Anybody else in there's only there to fight (the Groom, Dec 25)
@@ -86,7 +86,7 @@ export const frontAt = (b, m) => round(b, m) >= K.behind && facingHer(b, m, 14, 
 
 export const hot = (c) => c.hands >= c.takes;
 const ROOM = {
-  key: 'church', any: true, stand: K.stand, x0: WARD.x[0][0], bands: K.bands, says: (c) => (hot(c) ? 'far2' : 'weak1'), fuse: (c) => K.fuse[hardOf(c)] * (c.lone ? K.lone.fuse : 1),
+  key: 'church', any: true, floor: () => K.rules.floor, box: { x0: WARD.x[0][0], x1: WARD.x[1][1], z0: K.z0 + 9, z1: K.z1 }, stand: K.stand, x0: WARD.x[0][0], bands: K.bands, says: (c) => (hot(c) ? 'far2' : 'weak1'), fuse: (c) => K.fuse[hardOf(c)] * (c.lone ? K.lone.fuse : 1),
   goal: (c) => [c.b.x, UP, c.b.z + 5], finish: (c, m, bot) => (hot(c) ? backAt(c.b, m, bot ? 9 : undefined) : null), far: (m, c) => (hot(c) ? frontAt(c.b, m) : facingHer(c.b, m, 14, 0.1)),
   // the ring swings it round her, if she's in the way of it: how far, and which way
   bend: (c, a, z) => {
@@ -110,7 +110,7 @@ export function enterBride(w, d) {
   d.told.add('mut1'); // (that was the bar)
   const first = !d.told.has('wedding');
   // (all died? Whatever's off her stays off, and so do the marks, but for whoever was still at it)
-  if (d.cut === undefined) for (const p of all) p.eaten = p.been = false;
+  if (d.cut === undefined || K.rules.marks !== 'round') for (const p of all) p.eaten = p.been = false;
   const again = w.players.get(d.turn);
   if (again) again.eaten = false;
   d.turn = null;
@@ -162,7 +162,7 @@ function letDown(c, all) {
 const fresh = (all) => all.filter((p) => !p.eaten);
 // Everybody's been in, and there's still a cable? Round again, then: anybody but whoever was in there last. Says if it has
 function goes(d, all) {
-  if (fresh(all).length) return false;
+  if (fresh(all).length || K.rules.marks === 'keep') return false; // (keep: nobody left? Then nobody can)
   for (const p of all) p.eaten = all.length > 1 && p.id === d.last;
   return true;
 }
@@ -524,7 +524,7 @@ function stepCarry(w, d, c, dt, all, on) {
   }
   // (four pairs of hands, or as many as there are to go round)
   const was = hot(c);
-  c.takes = Math.min(K.charged, Math.max(1, c.hands + all.filter((p) => up(p) && !p.inside && !p.mut && p.id !== c.by && p.id !== c.to).length + (c.act === 'fly' ? 1 : 0)));
+  c.takes = Math.min(K.charged, Math.max(1, c.hands + all.filter((p) => up(p) && !p.inside && !p.mut && p.id !== c.by && p.id !== c.to).length + (c.act === 'fly' && c.to ? 1 : 0)));
   if (!was && hot(c) && c.act === 'held') {
     w.events.push({ k: 'charged', x: c.at[0], y: c.at[1], z: c.at[2] });
     if (!d.told.has('hot1')) d.told.add('hot1'), call(w, 'hot1');
@@ -534,13 +534,28 @@ function stepCarry(w, d, c, dt, all, on) {
     for (const p of all) p.mut = false;
     Object.assign(c, { by: null, to: null, mark: null, at: null, holdT: {}, hands: 0 });
   };
+  // (being tried: that's that lot gone. Whoever's in there's blown out of her, and somebody else goes in for the next)
+  const spoilt = () => {
+    again();
+    c.lostHere = (c.lostHere ?? 0) + 1;
+    d.turn = null;
+    c.made = false;
+    if (c.gut) c.exit = 0.01;
+    if (!K.rules.tries || c.lostHere < K.rules.tries) return change(c, 'hurt');
+    Object.assign(c, { why: 'none', twice: null });
+    d.lines.length = 0;
+    change(c, 'ray');
+    w.events.push({ k: 'wedding', what: 'ray', x: b.x, y: UP + 5, z: b.z });
+  };
   stepFlask(w, d, c, dt, {
     call: (o, id) => call(o, /^boom(?!Twice)/.test(id) ? 'again2' : id),
     // dropped it: the same again. (Whoever's in there's still in there; and not on the way down again)
-    next: () => (again(), Object.assign(c, { lit: 0, sure: 0 }), change(c, 'belly'), (c.t = c.talked = GULP + 6)),
+    next: () => K.rules.spoil ? spoilt() : (again(), Object.assign(c, { lit: 0, sure: 0 }), change(c, 'belly'), (c.t = c.talked = GULP + 6)),
     poured: () => {
       again();
       const n = c.poured++;
+      c.lostHere = 0;
+      if (K.rules.marks === 'cable') for (const p of all) p.eaten = false;
       d.cut = c.poured;
       d.turn = null;
       kill(w);
@@ -646,7 +661,7 @@ function guests(w, c, dt, k) {
   const v = K.wave[hardOf(c)];
   const n = w.players.size - (c.gut ? 1 : 0);
   if ((c.next -= dt) > 0) return;
-  const room = Math.min(70, Math.round(v.most(n) * k)) - outside(h) - c.pews.rise.length;
+  const room = Math.min(70, Math.round(v.most(n) * k * K.rules.crowd)) - outside(h) - c.pews.rise.length;
   if (room <= 0) return;
   // (a pew at a time. Nobody left sat down? Then they come in through the roof)
   if (getUp(w, c, room)) return void (c.next = Math.max(0.35, K.rise[hardOf(c)] / n));
@@ -679,7 +694,7 @@ export const brideNow = (w) => {
 // For everyone's screens (with chem.js packChem). a: ACTS; t: s into it; b: her [x, z, yaw, which clip, s in]; k: how near the vortex is to firing (0 to
 // 1), bl: s till it has you off your feet, fl: who it has, [id, s, from x, z]; u: who's inside her, and r: which costumes with; cs: which of them has got which on, [id, costume, …]; tw: who went in twice, while she fires; x: the way out of her's open; lv: s into going out of it; l: which buttons are lit; hd, hn: pairs of hands it's had, and needs; p: how far out her power supply is; g: things
 // got; mg: what she's got in the air (fling.js); pw, sw, pp: the pews, and what's coming along the floor (pews.js); fr, fw: the field (field.js); s: how many want to skip it; in, of: aboard
-export const ACTS = ['show', 'hurt', 'vortex', 'ray', 'belly', 'ready', 'held', 'fly', 'open', 'fall', 'loot', 'go', 'launch'];
+export const ACTS = ['show', 'hurt', 'vortex', 'ray', 'belly', 'ready', 'held', 'fly', 'open', 'fall', 'loot', 'go', 'launch', 'floor'];
 export const MOVES = ['idle', 'walk', 'sweep', 'slam', 'hit', 'feed', 'drag', 'lost', 'kneel', 'lift', 'hurl', 'pulse', 'swipe', 'raise'];
 export function packBride(c) {
   const r = (v) => Math.round(v * 100) / 100;

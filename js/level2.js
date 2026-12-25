@@ -287,6 +287,10 @@ export const BRIDE = {
   wave: [{ most: (n) => 1 + 0.5 * n, of: [10, 0, 0, 0, 0] }, { most: (n) => 4 + 2.4 * n, of: [6.5, 3, 0, 0, 0.5] }, { most: (n) => 6 + 3 * n, of: [4.5, 3, 2, 0, 0.8] }, { most: (n) => 7 + 3 * n, of: [2.5, 3, 3, 0, 1.3] }],
   slots: [1, 2, 3, 3], every: [2.2, 1.55, 1.4, 1.3], // how many of them may have a go at one of you at once, and s between one's goes: there's a lot else to look out for
   rise: [10, 6.4, 3.8, 3.2], // s between one pew getting up and the next, for one of you
+  // Being tried out (the Groom, Dec 25: scripts/try-bride.mjs plays them), and this is how it is now. spoil: the punch goes off, and it's three new costumes, and somebody else
+  // has to go in for them. marks: who can't go in again, 'round' (nobody twice till everybody's been), 'cable' (wiped off with every cable) or 'keep' (never: run out, and it's the ray);
+  // tries: how many can go off before a cable's melted, and then it's the ray; floor: thrown down on the floor for the next of you, as in the bar; crowd: times as many guests
+  rules: { spoil: false, marks: 'round', tries: 0, floor: false, crowd: 1 },
   bad: 24, take: 2.2, hint: 20, aidEvery: 25, tug: 3.2, tugs: 4.4, // dmg of a wrong one; s one of you would take to pull it out, and how near
   loot: [GLASS + 3.4, -274.9], // where the magnet ends up
   apse: 4.2, // m either side of the middle: the hole she leaves
