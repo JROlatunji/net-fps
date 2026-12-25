@@ -27,7 +27,7 @@ WHO = {
     'Cart guy': ('am_adam', 'en-us', 1.0, ''),
     'Cabbie': ('am_fenrir', 'en-us', 1.1, ''),
     # the concoction: small, in a jar, and it bubbles
-    'Deformed concoction': ('bm_george', 'en-gb', 0.82, 'asetrate=24000*0.8,aresample=24000,vibrato=f=4:d=0.6,aecho=0.8:0.8:38|71:0.6|0.45,'),
+    'Deformed concoction': ('bm_george', 'en-gb', 1.08, 'asetrate=24000*0.84,aresample=24000,vibrato=f=4:d=0.6,aecho=0.8:0.8:38|71:0.6|0.45,'),
     'Concoction': ('bf_lily', 'en-gb', 0.9, 'asetrate=24000*1.32,aresample=24000,vibrato=f=7:d=0.25,aecho=0.8:0.6:12:0.35,'),
 }
 # He's there himself from the wedding on, and not on a speakerphone (js/audio.js muffles him once he's been eaten)
