@@ -339,8 +339,10 @@ function stepVortex(w, d, c, dt, all, { call, tell }) {
     h.z[i] += (dz / l) * v;
     if (blown) h.y[i] = Math.max(h.y[i], UP + 0.4 + (ey - UP - 1.4) * Math.max(0, 1 - l / 16) ** 1.4);
   }
-  const fire = (why, id) => {
+  // (twice: who went in again. They're gone, for everybody to see, and they watch the rest of it from outside: game.js filmBride)
+  const fire = (why, id, who = null) => {
     c.why = why;
+    c.twice = who;
     d.lines.length = 0;
     letDown(c, all);
     change(c, 'ray');
@@ -355,7 +357,7 @@ function stepVortex(w, d, c, dt, all, { call, tell }) {
       const [x, y, z] = flyAt(f, k);
       Object.assign(p.m, { x, y, z, vx: 0, vy: 0, vz: 0, px: 0, pz: 0 });
       if (k < 1) continue;
-      if (p.eaten) return fire('twice', 'ray2');
+      if (p.eaten) return fire('twice', 'ray2', p.id);
       return swallow(w, d, c, p, all);
     }
     p.grip = up(p) && p.c.useHeld && !p.c.held && holdBy(p.m);
@@ -675,7 +677,7 @@ export const brideNow = (w) => {
 };
 
 // For everyone's screens (with chem.js packChem). a: ACTS; t: s into it; b: her [x, z, yaw, which clip, s in]; k: how near the vortex is to firing (0 to
-// 1), bl: s till it has you off your feet, fl: who it has, [id, s, from x, z]; u: who's inside her, and r: which costumes with; cs: which of them has got which on, [id, costume, …]; x: the way out of her's open; lv: s into going out of it; l: which buttons are lit; hd, hn: pairs of hands it's had, and needs; p: how far out her power supply is; g: things
+// 1), bl: s till it has you off your feet, fl: who it has, [id, s, from x, z]; u: who's inside her, and r: which costumes with; cs: which of them has got which on, [id, costume, …]; tw: who went in twice, while she fires; x: the way out of her's open; lv: s into going out of it; l: which buttons are lit; hd, hn: pairs of hands it's had, and needs; p: how far out her power supply is; g: things
 // got; mg: what she's got in the air (fling.js); pw, sw, pp: the pews, and what's coming along the floor (pews.js); fr, fw: the field (field.js); s: how many want to skip it; in, of: aboard
 export const ACTS = ['show', 'hurt', 'vortex', 'ray', 'belly', 'ready', 'held', 'fly', 'open', 'fall', 'loot', 'go', 'launch'];
 export const MOVES = ['idle', 'walk', 'sweep', 'slam', 'hit', 'feed', 'drag', 'lost', 'kneel', 'lift', 'hurl', 'pulse', 'swipe', 'raise'];
@@ -684,7 +686,7 @@ export function packBride(c) {
   const { b } = c;
   return {
     a: ACTS.indexOf(c.act), t: r(c.t), b: [r(b.x), r(b.z), r(b.yaw), Math.max(0, MOVES.indexOf(b.act)), r(b.t)], g: c.got,
-    ...(c.act === 'vortex' ? { k: r(Math.min(1, c.t / c.charge)), bl: r(Math.max(0, c.blow - c.t)), fl: Object.entries(c.air).map(([id, f]) => [id, r(f.t), r(f.x), r(f.z)]) } : {}), ...(c.act === 'belly' ? { l: c.lit, n: K.kinds, } : {}), ...(c.gut ? { u: c.gut, r: c.recipe, cs: c.worn ?? [] } : {}), ...(c.exit ? { x: 1 } : {}), ...(c.leave !== undefined ? { lv: r(c.leave) } : {}), ...(FLASK.includes(c.act) ? { hd: c.hands, hn: c.takes } : {}), ...(c.act === 'open' ? { p: r(c.pull) } : {}), ...(c.act === 'show' ? { s: c.skips ?? 0 } : {}),
+    ...(c.act === 'vortex' ? { k: r(Math.min(1, c.t / c.charge)), bl: r(Math.max(0, c.blow - c.t)), fl: Object.entries(c.air).map(([id, f]) => [id, r(f.t), r(f.x), r(f.z)]) } : {}), ...(c.act === 'belly' ? { l: c.lit, n: K.kinds, } : {}), ...(c.gut ? { u: c.gut, r: c.recipe, cs: c.worn ?? [] } : {}), ...(c.exit ? { x: 1 } : {}), ...(c.act === 'ray' && c.twice ? { tw: c.twice } : {}), ...(c.leave !== undefined ? { lv: r(c.leave) } : {}), ...(FLASK.includes(c.act) ? { hd: c.hands, hn: c.takes } : {}), ...(c.act === 'open' ? { p: r(c.pull) } : {}), ...(c.act === 'show' ? { s: c.skips ?? 0 } : {}),
     ...(c.mag?.list.length ? { mg: packFling(c, hardOf(c)) } : {}), ...packPews(c.pews), ...packField(c.field),
     ...(c.act === 'go' ? { in: c.in ?? 0, of: c.of ?? 0 } : {}),
   };

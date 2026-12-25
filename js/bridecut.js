@@ -46,6 +46,20 @@ export const rise = (T) => {
 };
 const A = (z) => K.altar + z;
 // The shots: [when, camera, looking at, field of view]; a true at the end cuts to it, or else it glides there from the last
+// Eaten twice (the Groom, Dec 25: they see it from outside: in they go, and then her blasting everybody, and back to the checkpoint). The shots of her once
+// they're in: her face; and then from close behind one of the others, so you see it get them. Where they are: [x, z]
+export const TWICE = ([x, z] = [GLASS, -252]) => {
+  const [dx, dz] = [x - GLASS, z + 269.8];
+  const l = Math.hypot(dx, dz) || 1;
+  const from = (back, up, side) => [Math.max(1, Math.min(26, x + (dx / l) * back + (dz / l) * side)), UP + up, Math.min(K.z1 - 1, z + (dz / l) * back - (dx / l) * side)];
+  const at = [x + (GLASS - x) * 0.3, UP + 0.7, z + (-269.8 - z) * 0.3];
+  return [
+    [0, [GLASS + 2.5, UP + 5.7, -264.9], [GLASS - 0.1, UP + 5.3, -269], 54, true],
+    [1.35, [GLASS + 3.4, UP + 5, -262.4], [GLASS - 0.8, UP + 6.1, -269], 56],
+    [1.4, from(3.6, 2.5, 1.5), at, 72, true],
+    [8, from(3, 2.3, 1.1), at, 66],
+  ];
+};
 export const SHOTS = {
   show: [
     [0, [GLASS, UP + 2.1, K.z1 + 4.5], [GLASS, UP + 3, -268.3], 70, true],
