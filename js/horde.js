@@ -13,6 +13,7 @@ import { stepDrunk } from './drunk.js';
 import { clearLine, eachBox, groundUnder } from './geo.js';
 import { MAP, ROOMS } from './level1.js';
 import { nextStep } from './nav.js';
+import { steps, wearing } from './costumes.js';
 import { ON, RUN, drawn, duck, grabOn, hang, hop, letGo, pounce, scurry, spring } from './ratrun.js';
 import { massPool, stepSpecial } from './specials.js';
 
@@ -728,6 +729,7 @@ export function stepHorde(h, ctx) {
           }
           speed = fierce && kind === FRANK ? k.run * (0.88 + (h.wob[i] % 0.24)) : intern(kind) && crawls(h.id[i], kind) ? k.run * 1.12 : k.run; // (some quicker than others)
           h.cd[i] -= leap ? dt : 0;
+          if (kind === DRESSED && wearing(h, i)) [speed, tx, tz] = steps(wearing(h, i), tx, tz, best, h.clock + h.wob[i]);
           if (kind === PSYCHO && best > 2) {
             // (all over the place, and still faster than you)
             const a = Math.sin(h.clock * 7 + h.wob[i]) * 0.7;

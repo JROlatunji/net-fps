@@ -6,7 +6,7 @@
 //           Hold on to a pew. Then one of you lets go, and in they go: you're eaten, and marked. Nobody goes in twice. (The Groom's,
 //           Dec 25, after Destiny's Garden of Salvation)
 //   ray     nobody let go, or somebody who'd been in before did: it fires, all the way across the church, and that's everybody
-//   belly   whoever's in there is in Dr Quench's waiting room with three kinds of guest. They shout which; everybody else hits those
+//   belly   whoever's in there is in Dr Quench's waiting room with guests in three costumes. They shout which; everybody else hits those
 //           pictures (and all the while the congregation's getting up, pews.js, and she's throwing the church at you, order.js). The right three and the punch is made. They're still in there, till it's gone off in her back (stomach.js)
 //   ready, held, fly   chem.js stepFlask, as in the bar, but to anybody. Every pair of hands charges it (the same ones can't twice);
 //           charged, it goes in her back and that's a cable gone. Dropped it? The same three again, and nobody has to go back in
@@ -26,9 +26,9 @@
 // A player: eaten, they've been eaten (for good, unless they died in there); inside, they're in there now; grip, holding on; loose, s they
 // haven't been, with it blowing
 
-import { BELLY, BRIDE as K, CHEM, GLASS, GULP, PAD, UP, WARD, byGlass, inBelly, inFrom } from './level2.js';
+import { BELLY, BRIDE as K, CHEM, COSTUMES, GLASS, GULP, PAD, UP, WARD, byGlass, inBelly, inFrom } from './level2.js';
 import { solidAt } from './geo.js';
-import { BREAKER, INTERN, PEER, PSYCHO, RAT, ROBOT, damageHotdog, inCone, removeHotdog, spawnHotdog } from './horde.js';
+import { INTERN, PSYCHO, RAT, damageHotdog, inCone, removeHotdog, spawnHotdog } from './horde.js';
 import { mayCatch, noFlask, presses, stepFlask } from './chem.js';
 import { looking, sides } from './ward.js';
 import { dodge, packFling } from './fling.js';
@@ -37,14 +37,15 @@ import { facing, newOrder, stepOrder, tidyOrder, wallNews } from './order.js';
 import { AIR, LAID, getUp, grip, landsAt, newPews, packPews, pewBy, reseat, stepPews } from './pews.js';
 import { PEWS, planOf } from './pewplan.js';
 import { legsIn } from './sweeps.js';
-import { behindHer, leaving, swallowing } from './stomach.js';
+import { OTHERS, behindHer, leaving, swallowing } from './stomach.js';
 import { END, LAUNCH, LAUNCH_SAYS, NOISES, SAYS, SHOW } from './bridecut.js';
 
 const up = (p) => !p.c.down;
 export const FLASK = ['ready', 'held', 'fly'];
 export const WATCHING = new Set(['show', 'fall', 'launch']); // scenes: everybody's held still, and nothing can hurt them
-// Who there is to eat, in the order of their buttons (level2.js BRIDE.buttons: a bit each)
-export const GUESTS = [INTERN, PSYCHO, RAT, BREAKER, PEER, ROBOT];
+// What there is to have on, in the order of the buttons (level2.js BRIDE.buttons: a bit each, and the same bits as the costumes). Three of them are in there
+// with whoever she's eaten. Anybody else in there's only there to fight (the Groom, Dec 25)
+export const GUESTS = COSTUMES;
 const count = (bits) => GUESTS.filter((_, n) => bits & (1 << n)).length;
 export const menu = (bits) => GUESTS.map((_, n) => n).filter((n) => bits & (1 << n));
 // How far on it is, 0 to 3: a stage for each cable. The first's a practice, and then it's worse every time (the Groom, Dec 25)
@@ -387,7 +388,7 @@ function swallow(w, d, c, p, all) {
   const [x, y, z] = K.vortex.mouth;
   w.events.push({ k: 'eaten', p: p.id, x, y, z });
   place(p, BELLY.in[0], BELLY.in[1], 0);
-  Object.assign(c, { lit: 0, sure: 0, nextIn: GULP + 1, bots: 0, talked: 0 });
+  Object.assign(c, { worn: null, lit: 0, sure: 0, nextIn: GULP + 1, bots: 0, talked: 0 });
   Object.assign(c.b, { act: 'idle', t: 0, cd: 2.5 });
   c.order.cd = 1.6;
   c.next = 0.3; // (and the first of them are up already)
@@ -434,7 +435,7 @@ function within(w, d, c, dt, { call }) {
     return true;
   }
   const hard = hardOf(c);
-  swallowing(w, c, dt, menu(c.recipe).map((n) => GUESTS[n]), K.inside.most[hard], K.inside.every[hard]);
+  swallowing(w, c, dt, menu(c.recipe).map((n) => GUESTS[n]), OTHERS[hard], K.inside.most[hard], K.inside.every[hard]);
   return false;
 }
 function stepBelly(w, d, c, dt, all, on) {
@@ -639,14 +640,6 @@ function guests(w, c, dt, k) {
   const h = w.horde;
   const v = K.wave[hardOf(c)];
   const n = w.players.size - (c.gut ? 1 : 0);
-  c.big = (c.big ?? 9) - dt;
-  // (not with only the two of you: there's nobody spare to keep him off)
-  if (v.big && n > 2 && c.act === 'held' && c.big <= 0) {
-    let about = 0;
-    for (let i = 0; i < h.used; i++) if (h.on[i] && h.kind[i] === BREAKER) about++;
-    const at = about < (n < 6 ? Math.min(1, v.big) : v.big) && dropAt(w);
-    if (at) (c.big = 12), spawnHotdog(h, BREAKER, at, true, w.rand), w.events.push({ k: 'breaker', x: at.x, y: UP, z: at.z });
-  }
   if ((c.next -= dt) > 0) return;
   const room = Math.min(70, Math.round(v.most(n) * k)) - outside(h) - c.pews.rise.length;
   if (room <= 0) return;
@@ -679,7 +672,7 @@ export const brideNow = (w) => {
 };
 
 // For everyone's screens (with chem.js packChem). a: ACTS; t: s into it; b: her [x, z, yaw, which clip, s in]; k: how near the vortex is to firing (0 to
-// 1), bl: s till it has you off your feet, fl: who it has, [id, s, from x, z]; u: who's inside her, and r: what with; x: the way out of her's open; lv: s into going out of it; l: which buttons are lit; hd, hn: pairs of hands it's had, and needs; p: how far out her power supply is; g: things
+// 1), bl: s till it has you off your feet, fl: who it has, [id, s, from x, z]; u: who's inside her, and r: which costumes with; cs: which of them has got which on, [id, costume, …]; x: the way out of her's open; lv: s into going out of it; l: which buttons are lit; hd, hn: pairs of hands it's had, and needs; p: how far out her power supply is; g: things
 // got; mg: what she's got in the air (fling.js); pw, sw, pp: the pews, and what's coming along the floor (pews.js); fr, fw: the field (field.js); s: how many want to skip it; in, of: aboard
 export const ACTS = ['show', 'hurt', 'vortex', 'ray', 'belly', 'ready', 'held', 'fly', 'open', 'fall', 'loot', 'go', 'launch'];
 export const MOVES = ['idle', 'walk', 'sweep', 'slam', 'hit', 'feed', 'drag', 'lost', 'kneel', 'lift', 'hurl', 'pulse', 'swipe', 'raise'];
@@ -688,7 +681,7 @@ export function packBride(c) {
   const { b } = c;
   return {
     a: ACTS.indexOf(c.act), t: r(c.t), b: [r(b.x), r(b.z), r(b.yaw), Math.max(0, MOVES.indexOf(b.act)), r(b.t)], g: c.got,
-    ...(c.act === 'vortex' ? { k: r(Math.min(1, c.t / c.charge)), bl: r(Math.max(0, c.blow - c.t)), fl: Object.entries(c.air).map(([id, f]) => [id, r(f.t), r(f.x), r(f.z)]) } : {}), ...(c.act === 'belly' ? { l: c.lit, n: K.kinds, } : {}), ...(c.gut ? { u: c.gut, r: c.recipe } : {}), ...(c.exit ? { x: 1 } : {}), ...(c.leave !== undefined ? { lv: r(c.leave) } : {}), ...(FLASK.includes(c.act) ? { hd: c.hands, hn: c.takes } : {}), ...(c.act === 'open' ? { p: r(c.pull) } : {}), ...(c.act === 'show' ? { s: c.skips ?? 0 } : {}),
+    ...(c.act === 'vortex' ? { k: r(Math.min(1, c.t / c.charge)), bl: r(Math.max(0, c.blow - c.t)), fl: Object.entries(c.air).map(([id, f]) => [id, r(f.t), r(f.x), r(f.z)]) } : {}), ...(c.act === 'belly' ? { l: c.lit, n: K.kinds, } : {}), ...(c.gut ? { u: c.gut, r: c.recipe, cs: c.worn ?? [] } : {}), ...(c.exit ? { x: 1 } : {}), ...(c.leave !== undefined ? { lv: r(c.leave) } : {}), ...(FLASK.includes(c.act) ? { hd: c.hands, hn: c.takes } : {}), ...(c.act === 'open' ? { p: r(c.pull) } : {}), ...(c.act === 'show' ? { s: c.skips ?? 0 } : {}),
     ...(c.mag?.list.length ? { mg: packFling(c, hardOf(c)) } : {}), ...packPews(c.pews), ...packField(c.field),
     ...(c.act === 'go' ? { in: c.in ?? 0, of: c.of ?? 0 } : {}),
   };
@@ -733,7 +726,7 @@ export function brideJob(w, p) {
     let foe = null;
     for (let i = 0; i < h.used; i++) {
       if (!h.on[i] || inBelly({ z: h.z[i] }) !== Boolean(p.inside)) continue;
-      const r = Math.hypot(h.x[i] - p.m.x, h.z[i] - p.m.z) - (h.kind[i] === BREAKER ? 5 : 0);
+      const r = Math.hypot(h.x[i] - p.m.x, h.z[i] - p.m.z);
       if (!foe || r < foe[3]) foe = [h.x[i], h.y[i], h.z[i], r];
     }
     return { at: foe ? foe.slice(0, 3) : p.inside ? [BELLY.x, UP, BELLY.z] : wait, job: 'fight' };

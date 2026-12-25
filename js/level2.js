@@ -278,7 +278,7 @@ export const BRIDE = {
   sweep: { r: 4.8, dmg: 24 }, slam: { r: 2.2, dmg: 40 }, again: (hard) => [4.2, 2.25, 1.9, 1.5][hard], // s between one and the next
   // who gets up out of the pews: how many at a time for n of you, and how many of each there are to one another: Interns, rats, psychos, Peer Review, the Second Opinion; and the
   // Breakthrough, who comes in through the roof. (By how many cables are gone. The first's a practice: hardly anybody. After that they never let up)
-  wave: [{ most: (n) => 1 + 0.5 * n, of: [10, 0, 0, 0, 0], big: 0 }, { most: (n) => 4 + 2.4 * n, of: [6, 3, 0, 1, 0], big: 0 }, { most: (n) => 6 + 3 * n, of: [4, 3, 2, 1, 0.5], big: 1 }, { most: (n) => 7 + 3 * n, of: [2, 3, 3, 1, 1], big: 2 }],
+  wave: [{ most: (n) => 1 + 0.5 * n, of: [10, 0, 0, 0, 0] }, { most: (n) => 4 + 2.4 * n, of: [6.5, 3, 0, 0, 0.5] }, { most: (n) => 6 + 3 * n, of: [4.5, 3, 2, 0, 0.8] }, { most: (n) => 7 + 3 * n, of: [2.5, 3, 3, 0, 1.3] }],
   slots: [1, 2, 3, 3], every: [2.2, 1.55, 1.4, 1.3], // how many of them may have a go at one of you at once, and s between one's goes: there's a lot else to look out for
   rise: [10, 6.4, 3.8, 3.2], // s between one pew getting up and the next, for one of you
   bad: 24, take: 2.2, hint: 20, aidEvery: 25, tug: 3.2, tugs: 4.4, // dmg of a wrong one; s one of you would take to pull it out, and how near
