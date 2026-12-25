@@ -59,6 +59,7 @@ const SEATS = [];
   SEATS.push({ kind: ROBOT, x: GLASS + 8.6, y: UP, z: K.z0 + 2.2, yaw: 0, half: 3, fit: 0, t: 0, n: 95 }, { kind: ROBOT, x: X0 + 1.6, y: UP, z: -262.8, yaw: Math.PI - 1.2, half: 0, fit: 0, t: 0.7, n: 96 });
 }
 
+import { C as CONCEPT, dress, relight, rose } from './concept.js';
 const BLOWN = [INTERN, PSYCHO, RAT, INTERN, RAT, ROBOT]; // (who goes round and round in the vortex)
 
 export class Church {
@@ -102,6 +103,8 @@ export class Church {
     this.slab('slab', GLASS - K.apse, GLASS + K.apse, UP + 10.4, top, K.z0 - 0.2, K.z0, 4);
     for (const [a, c] of [[X0, K.in.x - K.in.w], [K.in.x + K.in.w, X1]]) this.slab('tiles', a, c, UP, UP + 3.1, K.z1, K.z1 + 0.2), this.slab('slab', a, c, UP + 3.1, top, K.z1, K.z1 + 0.2, 4);
     this.slab('slab', K.in.x - K.in.w, K.in.x + K.in.w, UP + K.in.h, top, K.z1, K.z1 + 0.2, 4);
+    if (CONCEPT) dress(this, b, lit, T);
+    else {
     for (const [x, s] of [[X0, 1], [X1, -1]]) for (let z = K.z1 - 5; z > K.z0 + 2; z -= 8.2) {
       b.box(x, x + s * 0.5, UP, top, z - 0.35, z + 0.35, '#4d4a50').box(x, x + s * 0.62, UP, UP + 0.5, z - 0.45, z + 0.45, '#3a383d');
       // a swag of cloth between one and the next, a lantern on each
@@ -134,6 +137,7 @@ export class Church {
     }
     for (let k = 0; k < 26; k++) T.balloon(X0 + 1 + rnd() * 26, top - 0.5 - rnd() * 0.5, K.z1 - 2 - rnd() * 42, 0.3 + 0.1 * rnd(), PINKS[k % 4], 1.2);
 
+    }
     // the altar: a cloth, candles, and roses by the armful
     for (const s of [-1, 1]) T.flowers(GLASS + s * 5.4, UP, K.altar - 0.8, 6);
     // the great doors: a frame of flowers, as high as she needs
@@ -378,6 +382,8 @@ export class Church {
     this.slab('slab', GLASS - K.apse, GLASS + K.apse, UP + 2.6, UP + 10.4, K.z0 - 0.2, K.z0, 4, this.apse);
     // the reactor, for a rose window: a great round door in the end wall, lit from behind, and organ pipes that are its pipes
     const [cx, cy, z] = [GLASS, UP + 6.4, K.z0 + 0.1];
+    if (CONCEPT) rose(w, wl, T);
+    else {
     w.add(new THREE.TorusGeometry(3.9, 0.36, 6, 28).translate(cx, cy, z), '#5c5a60').add(new THREE.TorusGeometry(1.35, 0.2, 5, 18).translate(cx, cy, z), '#5c5a60');
     for (let k = 0; k < 12; k++) {
       const a = (k / 12) * Math.PI * 2;
@@ -386,6 +392,8 @@ export class Church {
       w.add(new THREE.CylinderGeometry(0.12, 0.12, 0.2, 6).rotateX(Math.PI / 2).translate(cx + 3.9 * Math.cos(a + 0.26), cy + 3.9 * Math.sin(a + 0.26), z + 0.3), '#8a8790');
     }
     wl.add(T.heart(1.15).translate(cx, cy, z - 0.02), '#ffdf9a');
+    }
+    if (!CONCEPT || CONCEPT === 'a')
     for (let k = 0; k < 170; k++) {
       const a = (k / 169) * Math.PI;
       w.add(new THREE.OctahedronGeometry(0.16 + 0.16 * rnd(), 0).translate(GLASS - 4.6 * Math.cos(a) + (rnd() - 0.5) * 0.5, UP + 8.8 * Math.sin(a) ** 0.6 + (rnd() - 0.5) * 0.4, K.z0 + 1.1 + rnd() * 0.4), k % 6 === 5 ? '#4d6a35' : rnd() < 0.1 ? '#8a6a45' : PINKS[k % 4]);
@@ -872,5 +880,6 @@ export class Church {
     else if (act === 'launch' && T > LAUNCH.light) put(L[6], 0xffa040, 260 + 60 * Math.sin(time * 40), 60, PAD.x, UP + 3, PAD.z + 6);
     else if (act === 'open') put(L[6], 0xffb030, 30 + 10 * Math.sin(time * 6), 12, this.her.root.position.x + Math.sin(this.her.root.rotation.y) * 2.4, UP + 2.6, this.her.root.position.z + Math.cos(this.her.root.rotation.y) * 2.4);
     else put(L[6], 0x9dff6a, 8, 7, K.stand.x, UP + 1.6, K.stand.z - 1);
+    if (CONCEPT) relight(L);
   }
 }
