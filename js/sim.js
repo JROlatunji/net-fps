@@ -201,7 +201,7 @@ export function parseInput(v) {
 // an event log the renderer turns into sounds, effects and subtitles.
 // Players' inputs go through applyInput as they arrive; the rest steps in
 // tickWorld at TICK.
-const WIPE_DELAY = 3; // s on the floor before everyone goes back to the checkpoint
+const WIPE_DELAY = 5; // s before everyone goes back to the checkpoint: on the floor, and then a black screen saying so (switchoff.js)
 const EVENT_LOG = 160; // events kept on the host
 const EVENT_SENT = 1; // s of events each snapshot carries (a player misses none unless it drops a second of snapshots)
 const PICKUP = { r: 1, heal: 50 };

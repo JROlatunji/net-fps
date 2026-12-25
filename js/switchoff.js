@@ -1,6 +1,7 @@
 // A team wipe (the Groom, Dec 25: simple, no theme): a slow collapse, then the screen shuts to black like an old TV switching off,
-// and it switches back on at the checkpoint. Each screen does its own, and nothing in the game changes: the host's three seconds on
-// the floor (sim.js WIPE_DELAY) are what they were.
+// a couple of seconds of that with a
+// message on it (his: wiped.js), and it switches back on at the checkpoint. Each screen does its own; how long it all is, is the host's (sim.js
+// WIPE_DELAY: this takes COLLAPSE and OFF of it, and the rest's the message).
 //
 // Camera motion on Calm (Settings), or a device that asks for less of it: it only fades out and in.
 
@@ -18,11 +19,17 @@ export class SwitchOff {
   constructor() {
     this.phase = null; // 'fall', 'off' (and black till they're back), 'on'
     this.el = document.getElementById('game');
+    this.said = Object.assign(document.createElement('div'), { id: 'wiped', className: 'hidden' });
+    this.said.append(document.createElement('b'), document.createElement('span'));
+    document.getElementById('hud').before(this.said);
   }
 
-  // Everybody's down
-  wipe() {
+  // Everybody's down. what, why: the message (why: only if there's something to say)
+  wipe(what, why = '') {
     this.stop();
+    document.body.classList.add('wiped');
+    this.said.firstChild.textContent = what;
+    this.said.lastChild.textContent = why;
     this.phase = 'fall';
     this.t = 0;
     this.last = performance.now();
@@ -45,7 +52,8 @@ export class SwitchOff {
 
   stop() {
     this.phase = null;
-    document.body.classList.remove('switched-off');
+    document.body.classList.remove('switched-off', 'wiped');
+    this.said.classList.add('hidden');
     this.show();
   }
 
@@ -86,6 +94,7 @@ export class SwitchOff {
 
   off(t) {
     const k = clamp(t / OFF);
+    this.said.classList.toggle('hidden', k < 1);
     if (this.calm || k >= 1) return this.show('', '', this.calm ? String(1 - k) : '0');
     const [shut, gone] = [clamp(k / 0.55), clamp((k - 0.55) / 0.45)];
     this.show(`scale(${1 - gone}, ${1 - (1 - LINE) * ease(shut)}) ${this.slump(1)}`, `saturate(0.2) brightness(${0.45 + 2.5 * shut})`);
@@ -93,6 +102,7 @@ export class SwitchOff {
 
   on(t) {
     const k = clamp(t / ON);
+    this.said.classList.add('hidden');
     if (this.calm) return this.show('', '', String(k));
     const [line, open] = [clamp(k / 0.3), clamp((k - 0.3) / 0.7)];
     this.show(`scale(${line}, ${LINE + (1 - LINE) * ease(open)})`, `saturate(${0.3 + 0.7 * open}) brightness(${1 + 1.6 * (1 - open)})`);

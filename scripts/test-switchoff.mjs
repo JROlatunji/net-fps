@@ -8,6 +8,10 @@ import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { root, out } from './build.mjs';
+import { ACTS as BRIDE_ACTS } from '../js/bride.js';
+import { STAGES } from '../js/level1.js';
+import { ACTS as WARD_ACTS } from '../js/ward.js';
+import { CARDS, cardOf, wiped } from '../js/wiped.js';
 
 const { chromium, devices } = createRequire(import.meta.url)('playwright');
 const SHOTS = process.env.SHOTS;
@@ -72,7 +76,10 @@ async function play(name, page) {
   await down(page);
   await until(page, 'fall');
   await until(page, 'off');
-  await page.waitForTimeout(350);
+  await page.waitForFunction(() => window.__game.switchOff.phase !== 'off' || !document.getElementById('wiped').classList.contains('hidden'), null, { polling: 20 });
+  const said = await page.evaluate(() => document.getElementById('wiped').innerText.trim());
+  check(`${name}: and it says so`, said === CARDS[CARD[name]], said);
+  await shoot(page, `${name}-black`);
   check(`${name}: black till they're back`, await page.evaluate(() => window.__game.switchOff.phase !== 'off' || document.getElementById('game').style.opacity === '0'));
   await over(page);
   const log = await page.evaluate(() => window.__log);
@@ -80,7 +87,7 @@ async function play(name, page) {
   check(`${name}: down, off, on again, and done`, order === 'fall off on none', order + ' ' + log.map((e) => e.t.toFixed(1)).join(' '));
   const left = () => page.evaluate(() => {
     const { style } = document.getElementById('game');
-    return document.body.classList.contains('switched-off') || Boolean(style.transform || style.filter || style.opacity);
+    return document.body.matches('.switched-off, .wiped') || !document.getElementById('wiped').classList.contains('hidden') || Boolean(style.transform || style.filter || style.opacity);
   });
   check(`${name}: the picture's as it was`, !(await left()));
   if (SHOTS) {
@@ -92,6 +99,20 @@ async function play(name, page) {
   }
   check(`${name}: no page errors`, !page.errors.length, page.errors.join(' | '));
 }
+
+// Every part of the game has a card, no two the same; and the magnet says why
+const CARD = { laptop: 'franken', phone: 'franken', calm: 'franken', TV: 'block', bar: 'chem', church: 'bride' };
+function cards() {
+  const none = Object.keys(STAGES).filter((st) => !['leave', 'demo', 'done', 'ward'].includes(st) && !CARDS[cardOf({ st })]); // (nothing there can hurt you; the ward's are next)
+  check('a card for every stage', !none.length, none.join());
+  const at = (r, act) => cardOf({ st: 'ward', q: { r, t: WARD_ACTS.indexOf(act) } });
+  const ward = [at(2, 'hunt'), at(0, 'hunt'), at(0, 'pit'), at(1, 'walk'), at(1, 'hunt'), at(1, 'pit')].join(' ');
+  check('and for each of the lab\'s rooms, and the wrong costume', ward === 'rehearsal office pit maze stores pit', ward);
+  const br = (act, more) => wiped({ st: 'bride', br: { a: BRIDE_ACTS.indexOf(act), ...more } }, true).join(' | ');
+  check('the bride, and the three ways her magnet quenches', br('hurt') === CARDS.bride + ' | ' && new Set([br('ray'), br('ray', { al: 1 }), br('ray', { tw: 'a' })]).size === 3 && br('ray').startsWith(CARDS.quench), br('ray', { al: 1 }));
+  check('no two the same', new Set(Object.values(CARDS)).size === Object.keys(CARDS).length);
+}
+cards();
 
 async function laptop() {
   const page = await open('?bot=1&cp=9');
