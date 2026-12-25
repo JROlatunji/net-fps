@@ -464,11 +464,11 @@ if (!only || only === 'rules') {
       const w = party(4, { startCp: WARD_CP + 4 });
       ticks(w, 0.3);
       const q = w.dir.q;
-      assert(worldEntities(w)['d:0'].q.ck === undefined, 'not while he’s talking');
+      assert(!q.clock, 'not while he’s talking');
       q.calm = false;
       const ps = [...w.players.values()];
       ticks(w, 1);
-      assert.equal(worldEntities(w)['d:0'].q.ck, 239, 'four minutes, and everybody can see it');
+      assert(q.clock > 0.9 && q.clock < 1.1, 'from when the doors open');
       q.met[0].k = MEETINGS.length; // (one side's through)
       if (where === 'through') q.met[1].k = MEETINGS.length;
       const [u, z] = cellAt(START);
@@ -479,7 +479,7 @@ if (!only || only === 'rules') {
       ticks(w, 12, () => (sit(), most(), false));
       const first = [...about];
       ticks(w, 45, () => (sit(), most(), false));
-      assert(q.act === (where === 'through' ? 'hunt' : 'walk') && worldEntities(w)['d:0'].q.ck === 0);
+      assert(q.act === (where === 'through' ? 'hunt' : 'walk'));
       assert([0, 1].every((s) => (where === 'through' || about[s] > first[s]) && about[s] >= 20), `${where}: more and more, on both sides: ${first} then ${about}`);
       if (where === 'through') assert.equal(q.wave.n, 2, 'straight to the last wave');
       ps.filter((p) => p.side === 1).forEach((p) => ((p.c.hp = 0), (p.c.down = 0.1)));

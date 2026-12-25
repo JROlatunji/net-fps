@@ -3779,7 +3779,6 @@ export class Game {
       else if (q.t === 2) line = `Everyone into the airlock • ${q.n} of ${Object.keys(this.net.roster()).length}`;
       else if (q.t === 5) line = this.obs ? '' : q.m[s] < 4 ? 'Remember every costume you see' : !q.pk[s] ? 'Which two costumes did both sides see?' : !(q.pk[s] & (q.pk[s] - 1)) ? 'Hit one more button' : 'Waiting for the other side';
       else if (q.t > 2) line = '';
-      if (q.ck !== undefined) meta = Math.floor(q.ck / 60) + ':' + String(q.ck % 60).padStart(2, '0'); // (the stores: how long you've got)
     }
     // the chemistry lab (chem.js packChem)
     this.aimedAt = null;
@@ -3819,7 +3818,7 @@ export class Game {
     if (c.sauce) meta = (meta ? meta + ' · ' : '') + 'You’re Sauced';
     if (d.br) meta = c.mu ? 'You’ve had the punch • Don’t touch it again' : (c.mk && d.br.k !== undefined ? 'You’ve been eaten already • ' : '') + (d.br.lf === undefined || WATCHING.has(BRIDE_ACTS[d.br.a]) || ['loot', 'go'].includes(BRIDE_ACTS[d.br.a]) ? '' : d.br.lf ? `${d.br.lf} of you can still go in` : 'Nobody left to go in');
     else if (d.cm) meta = c.mu ? 'You’ve gone green • Don’t touch the concoction' : ''; // (no sides in the bar: his, Dec 26)
-    else if (c.sd !== undefined) meta = (d.q?.ck !== undefined ? meta + ' • ' : '') + SIDES[c.sd][1];
+    else if (c.sd !== undefined) meta = SIDES[c.sd][1];
     if (d.st === 'done') meta = tier + ' of 7 tiers survived' + (this.net.isHost ? ' • Pause to replay' : '');
     if (d.st === 'leave') meta = onTrain(d);
     if (c.gifts && !this.net.solo) meta += (meta ? ' · ' : '') + 'Pause to give a sip';

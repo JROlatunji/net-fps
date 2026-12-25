@@ -806,11 +806,11 @@ function edge(w, dz) {
 }
 
 // For everyone's screens. r: which room; sd: its mazes' number; t: the act (0 to 5), s: s into it; z: whether they've noticed; cs: who's in what, [id, costume,
-// ...]; ck: s left, in the second room; pk: what each side's hit; op: whose doors are open; w: which wave (-1: between two); m: how many of the four each side's met; n: how many are in the airlock; o: it was them, and that's it
+// ...]; pk: what each side's hit; op: whose doors are open; w: which wave (-1: between two); m: how many of the four each side's met; n: how many are in the airlock; o: it was them, and that's it
 export const ACTS = ['sit', 'hunt', 'out', 'pit', 'tell', 'walk'];
 export function packWard(q) {
   return {
-    r: q.n, ...(q.n ? { sd: q.sd } : {}), ...(q.n === 1 && !q.calm && ['walk', 'hunt'].includes(q.act) ? { ck: Math.max(0, Math.ceil(-late(q))) } : {}), t: ACTS.indexOf(q.act), s: Math.round(q.t * 10) / 10, z: q.asleep.map(Number), cs: q.dress.flat().flatMap((o) => (o.id ? [o.id, o.fit] : [])),
+    r: q.n, ...(q.n ? { sd: q.sd } : {}), t: ACTS.indexOf(q.act), s: Math.round(q.t * 10) / 10, z: q.asleep.map(Number), cs: q.dress.flat().flatMap((o) => (o.id ? [o.id, o.fit] : [])),
     pk: q.picks, op: q.open.map(Number), w: q.wave.rest > 0 ? -1 : q.wave.n, m: q.met.map((o) => o.k), n: q.in, o: q.over ? 1 : 0,
   };
 }
