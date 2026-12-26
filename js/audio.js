@@ -120,6 +120,8 @@ const SPACE = {
 };
 // What comes out of the cart guy (spill.js)
 const SPILL = {
+  mark: (s) => (s.sfx('burn', 0.8, 0, 0.8), s.sfx('burn', 0.6, 1.1, 0.65)),
+  lit: (s) => s.sfx('ready', 1, 0, 0.5),
   swell: (s) => (s.sfx('sdBurp', 1.1, 0, 0.5), s.sfx('gulp', 1.3, 0.3, 0.5), s.sfx('squirt', 0.8, 0.5, 0.45), s.sfx('sdRumble', 0.6, 0.2, 1.5)),
   snap: SPACE.snap,
   howl: (s) => (s.sfx('hurt', 1.2, 0, 0.6), s.sfx('scream', 1.1, 0.15, 0.7), s.sfx('hurt', 0.8, 0.6, 0.45)),

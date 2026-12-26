@@ -12,6 +12,8 @@ export const SPILL = {
   // s into the scene
   oh: 1.1, // what he says; and what she does
   who: 3.2,
+  mark: 1.7, // the cult's mark starts to come up through his apron (the Groom, Dec 26: hotdogmark.js)
+  lit: 4, // and it's done, and it lights up
   swell: 4.2, // his belly
   snaps: [4.6, 5.05, 5.4], // an elbow, the other elbow, his neck
   split: 6,
@@ -70,6 +72,8 @@ export function stepSpill(w, d, { speak }) {
   const beat = (what, x = at.x, z = at.z) => w.events.push({ k: 'spill', what, x, y: 0, z });
   if (hit(S.oh)) speak('burst1');
   if (hit(S.who)) speak('burst2');
+  if (hit(S.mark)) beat('mark');
+  if (hit(S.lit)) beat('lit');
   if (hit(S.swell)) beat('swell');
   for (const t of S.snaps) if (hit(t)) beat('snap');
   if (hit(S.snaps[0] + 0.1)) beat('howl');

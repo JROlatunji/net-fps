@@ -6,6 +6,8 @@ import * as THREE from 'three';
 import { BLOCK_CART } from './level1.js';
 import { bakeClip, groundSpeed } from './cast.js';
 import { Gore } from './gore.js';
+import { hotdogMark } from './hotdogmark.js';
+import { chant } from './chant.js';
 import { SPILL as S, middle, ringOf } from './spill.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -19,6 +21,8 @@ const POOLS = 90;
 const MEAT = ['#c4483c', '#a8302c', '#d86a58', '#8e2024'];
 const MOST = 18; // of them (spill.js)
 const APRON = 0xb23a26;
+const STEPS = 16; // to the mark on him
+const SPARKS = 26;
 
 export class SpillView {
   constructor(scenery) {
@@ -105,6 +109,16 @@ export class SpillView {
     this.belly = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 2), game.lambert({ color: APRON }));
     this.lumps = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.62, 1.5, 2, 6), game.lambert({ color: APRON }), 7);
     this.root.add(this.belly, this.lumps);
+    // the cult's mark, on the front of him: the same as they scratch into people in level 3. (A bit of a ball, so it stretches as he does)
+    this.steps = Array.from({ length: STEPS + 1 }, (_, k) => hotdogMark(k / STEPS, 256));
+    const bent = new THREE.SphereGeometry(1, 14, 8, Math.PI / 2 - 0.95, 1.9, Math.PI / 2 - 0.5, 1).translate(0, 0, -1);
+    const lit = (o) => new THREE.Mesh(bent, new THREE.MeshBasicMaterial({ map: this.steps[0].map, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -8, ...o }));
+    this.mark = lit({});
+    this.wisp = lit({ blending: THREE.AdditiveBlending });
+    this.mark.renderOrder = 3, this.wisp.renderOrder = 4;
+    this.sparks = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.02, 0.02), new THREE.MeshBasicMaterial({ color: 0x9fe6ff, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false }), SPARKS);
+    this.sparks.frustumCulled = false;
+    this.root.add(this.mark, this.wisp, this.sparks);
     // what comes out of it
     const link = new THREE.CapsuleGeometry(0.125, 0.2, 2, 7).toNonIndexed();
     link.computeVertexNormals();
@@ -189,9 +203,11 @@ export class SpillView {
     const full = soft((T - S.swell + 0.4) / 1.9);
     const big = rip < 0 && full > 0.01;
     this.belly.visible = this.lumps.visible = big;
+    let r = 0;
     if (big) {
       const beat = 1 + 0.05 * w(17) * full + 0.04 * w(41);
-      const [r, by, bz] = [mix(0.12, 0.26, full) * beat, mix(1.08, 1.04, full), z + mix(0.02, 0.13, full)];
+      r = mix(0.12, 0.26, full) * beat;
+      const [by, bz] = [mix(1.08, 1.04, full), z + mix(0.02, 0.13, full)];
       this.belly.position.set(x + shiver * w(43), by, bz), this.belly.scale.set(r * 1.02, r * 1.12, r);
       this.belly.material.color.set(APRON).lerp(_k.set(0xd8604a), soft((full - 0.45) / 0.55)); // (stretched)
       this.lumps.material.color.copy(this.belly.material.color);
@@ -203,6 +219,7 @@ export class SpillView {
       }
       this.lumps.instanceMatrix.needsUpdate = true;
     }
+    this.brand(T, time, full, r);
     this.gore.root.position.set(guy.root.position.x, 0, guy.root.position.z + 0.06);
     this.gore.update(T < S.end ? rip : 99, S.gone - S.split, time);
     this.gore.guts.visible = rip > 0.5 && T < S.gone; // (after that they're all off round you)
@@ -211,6 +228,7 @@ export class SpillView {
     this.glow = T < S.end ? 9 * soft(T / 0.4) * (1 - soft((T - S.end + 0.8) / 0.8)) + 14 * Math.exp(-Math.max(0, rip) * 5) * (rip > 0 ? 1 : 0) : 0;
     cartGlow.position.set(x + 1.1, 2.3, z + 2.3);
     cartGlow.color.set(0xffd8b0).lerp(_k.set(0xff5040), rip > 0 ? 0.45 : 0.3 * swell);
+    if (rip < 0) cartGlow.color.lerp(_k.set(0x4fbdea), 0.55 * soft((T - S.mark) / 0.8) * (1 - 0.4 * swell));
     cartGlow.distance = 11;
     if (T > S.gone + 0.8 && T < S.end) {
       // (over all of you, once it's round you)
@@ -219,6 +237,51 @@ export class SpillView {
       cartGlow.distance = 16;
       this.glow *= 7;
     }
+  }
+
+  // The mark, coming up through his apron from the inside, a line at a time; and then it lights up, and goes the way his belly goes
+  brand(T, time, full, r) {
+    const on = T >= S.mark && T < S.split;
+    this.mark.visible = this.wisp.visible = this.sparks.visible = on;
+    // (them, a long way off. It has to be told when it's over, too)
+    if (T < S.end) chant(this.game.sound, 0.35 * soft((T - S.mark) / 1.5) * (1 - soft((T - S.split) / 0.5)), 900, T);
+    if (!on) return;
+    const go = clamp((T - S.mark) / (S.lit - S.mark));
+    const o = this.steps[Math.floor(go * STEPS + 0.001)];
+    for (const m of [this.mark, this.wisp]) if (m.material.map !== o.map) m.material.map = o.map;
+    const flare = T < S.lit ? 0 : Math.exp(-(T - S.lit) * 2);
+    const { camera } = this.game;
+    // on his chest to start with, however he's bent; and then it's on the front of all that
+    const spine = this.bones.get('Spine');
+    this.scenery.castGuy.root.updateMatrixWorld(true);
+    spine.matrixWorld.decompose(_v, _q, _s);
+    _v.add(_w.set(0, 0.17, 0.19).applyQuaternion(_q));
+    const k = soft(full * 1.3);
+    _w.set(this.belly.position.x, this.belly.position.y + 0.06, this.belly.position.z + r * 1.12);
+    _v.lerp(_w, k);
+    _q.slerp(_turn.identity(), k);
+    const wide = mix(0.27, 0.34, k) * (1 + 0.04 * k * Math.sin(time * 17));
+    for (const m of [this.mark, this.wisp]) {
+      m.position.copy(_v), m.quaternion.copy(_q), m.scale.set(wide, wide * 0.82, mix(0.1, r * 1.05, k));
+      m.material.depthTest = k < 0.6; // (what's in there pushes out past it, and it's still on him)
+    }
+    this.mark.material.color.setScalar(1 + 1.6 * flare + 0.25 * soft((T - S.lit) / 0.3) * (1 + Math.sin(time * 21)));
+    // (and it comes off him, like smoke)
+    const rise = (time * 0.7) % 1;
+    this.wisp.position.z += 0.02 + 0.16 * rise, (this.wisp.position.y += 0.1 * rise);
+    this.wisp.material.color.set(0x3aa4d2).multiplyScalar(soft((T - S.lit) / 0.3) * (1 - rise) * Math.min(1, rise * 6) * 0.9);
+    const [tx, ty] = o.tip ? [(o.tip[0] / 256 - 0.5) * wide * 1.6, (0.5 - o.tip[1] / 128) * wide * 0.8] : [0, 0];
+    _w.set(tx, ty, 0.03).applyQuaternion(_q).add(_v);
+    for (let i = 0; i < SPARKS; i++) {
+      const life = 0.25 + 0.3 * some(i, 51);
+      const beat = time / life + some(i, 52);
+      const t = beat % 1;
+      const a = some(i + Math.floor(beat) * 7, 53) * 6.283;
+      const v = (0.08 + 0.22 * some(i, 54)) * t;
+      _s.setScalar(go > 0 && go < 1 ? (1 - t) * (0.6 + some(i, 55)) : 0);
+      this.sparks.setMatrixAt(i, _m.compose(_v.set(_w.x + Math.cos(a) * v, _w.y + Math.sin(a) * v - 0.2 * t * t, _w.z + 0.1 * t), camera.quaternion, _s));
+    }
+    this.sparks.instanceMatrix.needsUpdate = true;
   }
 
   // What was in him
@@ -312,7 +375,7 @@ export class SpillView {
     if (T < S.swell - 0.2) {
       // over your heads at him; and in
       const k = soft(T / (S.swell - 0.4));
-      at([G.x + mix(1.3, 0.55, k), mix(1.75, 1.45, k), G.z + mix(3.4, 2.05, k)], [G.x, mix(1.3, 1.25, k), G.z]);
+      at([G.x + mix(1.3, 0.3, k), mix(1.75, 1.42, k), G.z + mix(3.4, 1.5, k)], [G.x, mix(1.3, 1.24, k), G.z]);
     } else if (T < S.split) {
       const k = clamp((T - S.swell + 0.2) / (S.split - S.swell + 0.2));
       at([G.x - mix(1.15, 0.85, k), mix(0.85, 0.95, k), G.z + mix(1.75, 1.5, k)], [G.x, mix(1.12, 1.24, k), G.z]);
@@ -354,3 +417,4 @@ export class SpillView {
 }
 const RING_AT = 5;
 const [_v, _w, _s, _y, _q, _m, _k, _e] = [V(0, 0, 0), V(0, 0, 0), V(0, 0, 0), V(0, 1, 0), new THREE.Quaternion(), new THREE.Matrix4(), new THREE.Color(), new THREE.Euler()];
+const _turn = new THREE.Quaternion();
