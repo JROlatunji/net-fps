@@ -161,6 +161,7 @@ function startFrom(level, cp) {
   const url = new URL(location.href);
   for (const [k, v] of [['level', level2 ? 2 : null], ['cp', cp < 0 ? null : cp]]) v === null ? url.searchParams.delete(k) : url.searchParams.set(k, v);
   history.replaceState(null, '', url);
+  game.titleTwo = level2; // (and what's behind the menu)
   showStarts();
 }
 function showStarts() {
@@ -179,6 +180,7 @@ function showStarts() {
   }));
 }
 showStarts();
+game.titleTwo = level2 && !BOT;
 
 const nyc = params.has('nyc') && !BOT;
 if (nyc) {

@@ -8,6 +8,7 @@ import { FRANKEN_MOVES } from './specials.js';
 import { assignment, TEAM_COLOR, jobs, tierCount } from './team.js';
 import { buildBlock } from './nyc.js';
 import { Flyby } from './attract.js';
+import { Riot } from './riot.js';
 // The game's renderer and controls (three.js): the scene, the camera, the
 // player's input, the Groom's first-person champagne bottle,
 // the hotdog horde, other players, and every hit's feedback. Level 1 itself
@@ -453,6 +454,7 @@ export class Game {
   // player's inputs and hands back the world.
   startCoop(session) {
     this.leaveSession();
+    this.endRiot();
     this.remap();
     this.mode = 'play';
     this.net = session;
@@ -1592,6 +1594,41 @@ export class Game {
       this.camera.fov = this.baseFov;
       this.camera.updateProjectionMatrix();
     }
+  }
+
+  // The same, for level 2 (riot.js): it's made when it's wanted, and gone again before a game starts. False: not wanted, or it can't be drawn
+  // (titleTwo: main.js, whenever what you'd start from changes)
+  attractRiot(dt) {
+    if (!this.titleTwo || this.showWalkup) return this.endRiot();
+    try {
+      if (!this.riot) {
+        this.dogs.clear();
+        this.clearEffects();
+        this.scenery.root.visible = this.city.visible = this.esb.visible = false;
+        this.riot = new Riot(this);
+      }
+      this.riot.update(dt);
+      return true;
+    } catch (error) {
+      console.warn('level 2 title unavailable', error);
+      this.titleTwo = false;
+      return this.endRiot();
+    }
+  }
+
+  endRiot() {
+    if (!this.riot) return false;
+    this.riot.dispose();
+    this.riot = null;
+    this.dogs.clear();
+    this.clearEffects();
+    this.scenery.root.visible = this.city.visible = true;
+    this.scene.fog.color.set(FOG);
+    this.scene.background.set(FOG);
+    this.scene.fog.near = 8;
+    this.moon.intensity = MOON.on;
+    this.sky.intensity = SKY.on;
+    return false;
   }
 
   updateAttract(dt) {
@@ -2888,8 +2925,11 @@ export class Game {
     }
 
     if (this.ps1Title !== (this.mode === 'attract')) this.resize();
-    this.flyby?.show(this.mode === 'attract' && !this.showWalkup);
-    if (this.mode === 'attract') {
+    const riot = this.mode === 'attract' && this.attractRiot(dt);
+    this.flyby?.show(this.mode === 'attract' && !this.showWalkup && !riot);
+    if (riot) {
+      // (level 2's title screen: all drawn)
+    } else if (this.mode === 'attract') {
       this.city.visible = true;
       this.esb.visible = false;
       this.scene.fog.far = 101;
