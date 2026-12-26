@@ -151,7 +151,11 @@ So being slow costs you something everybody can see, and it never ends the level
 
 ## The jumps
 
-**In 3D, in grey, to look round and to play** (Dec 26): `scripts/jumps/`. `model.js` is where everything is, how it moves and how you jump, `check.cjs` does every jump and every walk with the same controls you'd have, `build.mjs <folder>` makes the page. It isn't in the game, and it hasn't been fitted to the station in the opening. **It's the second go,** made from the video below and aimed at 10 minutes (his); a run with no mistakes is 3:37. Ten sections: the well, the wreckage, the pushers, the drums, the shaft, the masts, the hatches, the garden, the mist, the beams. **The six written up below are the first go**, to be rewritten once he's happy with these.
+**In 3D, in grey, to look round and to play** (Dec 26): `scripts/jumps/`. `model.js` is where everything is, what you do on it (`ROUTE`) and how you jump, `check.cjs` does every jump and every walk with the same controls you'd have, `build.mjs <folder>` makes the page. It isn't in the game, and it hasn't been fitted to the station in the opening.
+
+**It's the third go.** The second was “too much liberty. More literal interpretation please” (his): it had the clip's feel and Claude's own rooms, a Watcher, drifting wreckage and turning sails, and they're all gone. **So the layout follows his clip, beat for beat:** same order, same turns, the wall on the same side, leaps about as long. Eleven stretches: the way in, round the wall, the island, the pushers, the round ones, the shaft, the pillars, the round holes, the green room, the mist, the concrete. Blue light where the clip has red. The look, names and models are to be ours: nothing of theirs goes in.
+
+**Claude's, because the clip doesn't show it, NOT approved:** the handrails; how often the pushers go, and how many; everything in the four places the clip's cut; every size, worked out from how long each jump takes. There's nothing to fight: figures stand where there's somebody in the clip. A run with no mistakes is 4:14, and it's aimed at 10 minutes (his). **The six written up below are the first go**, to be rewritten once he's happy with these.
 
 **His verdict on the first go (Dec 26): “way too easy and doesn't follow the whisper”.** So the six below want redoing. He sent a video of a run to learn from (it isn't in the repo, and mustn't be: study it, don't copy it). What it shows:
 

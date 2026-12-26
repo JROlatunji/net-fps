@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Level 3 jump puzzle</title>
-<meta name="claude:search" content="A rough 3D model of ten jumping sections on the outside of a space station, for a co-op party game, that you can play in first person with keyboard and mouse or by touch. Jump, push, then float on your suit's jets. You can also look round the model, pick a section, or watch somebody run the whole route. Dark spaces with glowing blue edges. Also: greybox, blockout, level layout, platforming, jump test.">
+<meta name="claude:search" content="A rough 3D model of eleven jumping sections in and around a dark space station, for a co-op party game, that you can play in first person with keyboard and mouse or by touch. Jump, push, then float on your suit's jets. You can also look round the model, pick a section, or watch somebody run the whole route. Dark spaces with glowing blue slabs. Also: greybox, blockout, level layout, platforming, jump test.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;700&display=swap">
 <style>
@@ -23,13 +23,13 @@ footer button{background:#24539f;color:#fff}footer button[aria-pressed=true]{bac
 #play{min-width:104px}
 :focus-visible{outline:3px solid var(--rail);outline-offset:2px}aside :focus-visible{outline-color:var(--sea)}
 input[type=range]{flex:1 1 150px;accent-color:var(--rail);height:44px}
-#tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}#tabs button{padding:0;font-weight:700}#tabs button:first-child{grid-column:span 2}
+#tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}#tabs button{padding:0;font-weight:700}
 h2{font-size:27px;line-height:1.05;margin:18px 0 8px}p{margin:0 0 10px}
 dl{margin:14px 0 0}dt{font-weight:700;margin-top:10px}dd{margin:0}
 ul{list-style:none;margin:14px 0 0;padding:0}li{padding:9px 0;border-top:1px solid #cfdcf2}
 .gap{display:flex;justify-content:space-between;gap:10px}.gap b{white-space:nowrap}
 .bar{height:7px;border-radius:4px;background:#d8e4f8;margin-top:5px;overflow:hidden}.bar i{display:block;height:100%;background:var(--sea)}
-small{font-size:14px;color:#3c4f77}#pick{margin-top:14px}
+small{font-size:14px;color:#3c4f77}
 #load{position:absolute;inset:0;display:grid;place-items:center;color:#fff}
 .hud{display:none;color:#fff;text-shadow:0 1px 3px #000c}
 .in .hud{display:block}.in main{display:block}.in #view{height:100%}.in aside,.in footer,.in h1,.in #now{display:none}
@@ -51,7 +51,7 @@ small{font-size:14px;color:#3c4f77}#pick{margin-top:14px}
 <div class="hud" id="stick"><i></i></div><button class="hud" id="hop">Jump</button><button class="hud" id="stop">Stop</button>
 <div id="ask"><div><h2>Play it</h2><dl id="keys"></dl><p><button id="go">Go</button><button id="no">Not now</button></p></div></div></div>
 <footer><button id="try">Play it yourself</button><button id="play">Watch a run</button><button id="orbit" aria-pressed="true">Look round</button><button id="follow" aria-pressed="false">Follow</button><button id="eyes" aria-pressed="false">Their eyes</button><input id="seek" type="range" min="0" max="1000" value="0" aria-label="How far through"></footer>
-<aside><div id="tabs"></div><div id="text"></div><div id="pick"></div><ul id="gaps"></ul></aside>
+<aside><div id="tabs"></div><div id="text"></div><ul id="gaps"></ul></aside>
 </main>
 <script src="three.js"></script><script src="model.js"></script><script src="page.js"></script>
 </body></html>
