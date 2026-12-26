@@ -125,6 +125,8 @@ Eight round hatches in a wall, two rows of four, and a jump up to each. One goes
 
 ### 5. The dark side *(Whisper: the huge dark room)*
 
+![The dark side, and a Watcher](images/level-3/concept/4-the-dark-side.png)
+
 Night. Everything goes black except the lamp on your helmet and the cities underneath you.
 
 - **The way on:** keep the wall on your left, all the way round. Then there's a long jump with nothing under it, towards one small light.
@@ -132,6 +134,8 @@ Night. Everything goes black except the lamp on your helmet and the cities under
 - **Everybody's lamp shows where they are,** so whoever's in front is lighting the way for the rest.
 
 ### 6. The solar arrays *(Whisper: the green room, and its two ways through)*
+
+![Over the sails, or under them](images/level-3/concept/5-the-solar-arrays.png)
 
 The Sun comes up, everything goes gold, and you see how big this place is: huge golden sails, turning slowly, going up and up. The door's at the top.
 
@@ -149,6 +153,10 @@ Both come out at the same door. The people who hate jumping have a way through t
 All new. **What each one does comes out of a raid. What it looks like doesn't:** no Destiny designs, names or symbols.
 
 **The look:** long, thin and completely black, like holes cut in the sky. Out here you can't see them at all, except for the icing. So what comes at you out of the dark is a white face, two white hands, and nothing in between. When the Sun comes up you see the rest. They're never funny. What they believe in is.
+
+![The Kneeler, the Bearer, the Watcher and the Choir](images/level-3/concept/1-the-devoted.png)
+
+![Watching the cake go by](images/level-3/concept/3-watching-the-cake.png)
 
 **You see them long before you fight them.** From the second jump on there are more and more, kneeling along the hull, all facing the same way. They let you walk right past.
 
@@ -185,6 +193,10 @@ From here it's decks: wide, flat, and a few edges to be knocked off. You come ba
 ![The last deck](images/level-3/2-the-three.png)
 
 The end of the station. There's an altar where the magnet's got to go, made of bits of the station and icing. Kneeling round it with their backs to you: the Carver, the Starer and the Choirmaster, three times your height.
+
+![The Carver, the Starer and the Choirmaster, with Jamal to show how big they are](images/level-3/concept/2-the-three.png)
+
+![The last deck](images/level-3/concept/6-the-last-deck.png)
 
 **None of them moves till you hit it, so you choose who's first.** But there's a ring of candles in front of each. Hit one and the other two rings start going out. After 75 seconds the next one gets up, and 75 after that the last. Kill them quickly and you only ever fight one. Take your time and you've got all three.
 
@@ -225,9 +237,11 @@ The tone's in `docs/level-2.md`: people answer each other, Grace says what the p
 | The last deck | **Grace:** “Tell me the magnet doesn’t go there.” · **Jamal:** “It goes there.” |
 | The magnet's in | **Grace:** “Does a magnet even work on cake?” · **Jamal:** “It’s on a metal stand.” |
 
-That last one matters: it's what everybody in the room will be thinking, and it needs an answer before the cake starts moving. (If he likes it, the cake needs a metal stand.)
+That last one matters: it's what everybody in the room will be thinking, and it needs an answer before the cake starts moving. (The cake we've got is already on a gold plate, under its tablecloth.)
 
 ## How it looks
+
+The pictures are concepts (Dec 26, NOT approved): modelled in code and drawn by the game's own PS1 renderer, at the size the game draws (`scripts/concept/level-3/`). They aren't game models: the Kneeler's about 860 triangles, and the crowd needs to be nearer 450.
 
 - **Black, white and gold,** and the blue of the Earth. Yellow only ever means a handrail. Violet's still the magnet.
 - **The space suits go over the guests we've got:** a glass bowl over the head and a pack on the back, so you can still tell who everybody is.
