@@ -533,6 +533,14 @@ if (!only || only === 'rules') {
     assert(ticks(w, 20, () => (all.calm(), all.home(), w.log.some((e) => e.k === 'say' && e.id === 'ring8'))), 'and you’re told');
   }
   {
+    // straight to her end (the level picker's last one)
+    const w = createWorld({ map: LAB, seed: 4, startCp: 22 });
+    for (const id of ['a', 'b']) addPlayer(w, id, undefined, 'groom');
+    ticks(w, 0.3);
+    assert(w.dir.stage === 'bride' && w.dir.c.b.act === 'flail' && w.dir.c.poured === 4 && w.log.some((e) => e.id === 'gone3'), 'thrashing about');
+    assert(ticks(w, THROES.least + 1, () => w.dir.c.act === 'fall') && ticks(w, END.end + 1, () => w.dir.c.act === 'loot'), 'and it goes on from there');
+  }
+  {
     // out of the bar and into the church
     const { w, ps, put } = go(4, { cp: CHEM_CP });
     w.dir.c.done = w.dir.t;

@@ -119,6 +119,7 @@ export function enterBride(w, d) {
   const all = [...w.players.values()];
   for (const p of all) (p.mut = p.skip = p.inside = p.grip = p.air = false), (p.c.vial = 0);
   d.told.add('mut1'); // (that was the bar)
+  if (d.finale) d.told.add('wedding').add('flux4'), (d.cut = K.cables); // (started from her end: level1.js CHECKPOINTS)
   const first = !d.told.has('wedding');
   // (all died? Whatever's off her stays off, and everybody can go in again)
   for (const p of all) p.eaten = p.been = false;
@@ -133,7 +134,7 @@ export function enterBride(w, d) {
     b: { x: K.home.x, z: K.home.z, yaw: 0, act: 'idle', t: 0, cd: 3 },
   };
   // (seen the wedding? Then it's been a different room for a while)
-  d.c.pews = newPews(first ? 0 : 1 + poured, hardOf(d.c));
+  d.c.pews = newPews(first ? 0 : d.finale ? 1 : 1 + poured, hardOf(d.c));
   newOrder(d.c);
 }
 
@@ -327,7 +328,7 @@ export const aboard = (m) => m.x > PAD.bay.x0 - 0.2 && m.x < PAD.bay.x1 + 0.2 &&
 // The last cable's off: she thrashes about, roaring, back to where she started; and there's time for whoever's in there to get out (the Groom, Dec 26)
 function throes(w, d, c, dt, all, on, gone) {
   const { b } = c;
-  if (b.act !== 'flail') Object.assign(b, { act: 'flail', t: 0 }), w.events.push({ k: 'wedding', what: 'roar', x: b.x, y: UP + 5, z: b.z });
+  if (b.act !== 'flail') d.finale && on.call(w, 'gone3'), Object.assign(b, { act: 'flail', t: 0 }), w.events.push({ k: 'wedding', what: 'roar', x: b.x, y: UP + 5, z: b.z });
   const was = b.t;
   b.t += dt;
   if (Math.floor(b.t / 2.2) > Math.floor(was / 2.2)) w.events.push({ k: 'wedding', what: 'roar', x: b.x, y: UP + 5, z: b.z });

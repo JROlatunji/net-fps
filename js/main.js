@@ -151,7 +151,7 @@ const ui = new UI({
 // [what it's called, its checkpoint (level1.js CHECKPOINTS; -1: from the top)]. Nothing here gives away who's at the end of level 2
 const STARTS = [
   { name: 'Level 1 · Broadway', level2: false, from: [['The beginning', -1], ['The cart run', 1], ['Shub-Dogoth', 9]] },
-  { name: 'Level 2 · The lab', level2: true, from: [['The beginning', -1], ['The rehearsal', 21], ['The Interns’ office', 11], ['The stores', 15], ['The bar', 19], ['The reactor hall', 20]] },
+  { name: 'Level 2 · The lab', level2: true, from: [['The beginning', -1], ['The rehearsal', 21], ['The Interns’ office', 11], ['The stores', 15], ['The bar', 19], ['The reactor hall', 20], ['The ending', 22]] },
 ];
 function startFrom(level, cp) {
   level2 = level.level2;
