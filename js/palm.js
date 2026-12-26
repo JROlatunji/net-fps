@@ -13,7 +13,7 @@ const NOTHING = 0.0001;
 // Each finger, first to little: how far each joint of it's bent up out of flat
 // Where it all is, in front of your eyes (m; -z's away): your knuckles; which way your fingers go, and across them; your elbow, down at your side; the magnet
 // from your knuckles, and how big. (From his photo: palm up, and it's right by you, your elbow at your side: not held out in front of you. He's said)
-export const SIT = { at: [-0.29, -0.25, -0.47], f: [0.48, 0.4, -0.72], lat: [0.82, -0.1, 0.52], elbow: [-0.47, -0.64, -0.2], over: [0, 0.255, -0.1], big: 2.1 };
+export const SIT = { at: [-0.29, -0.25, -0.47], f: [0.48, 0.4, -0.72], lat: [0.82, -0.1, 0.52], elbow: [-0.47, -0.64, -0.2], over: [-0.02, 0.165, -0.04], big: 2.1 };
 const OPEN = [[0.62, 0.3, 0.2], [0.3, 0.32, 0.25], [0.2, 0.3, 0.25], [0.12, 0.28, 0.25]];
 
 export class Palm {
