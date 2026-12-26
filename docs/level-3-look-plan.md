@@ -12,7 +12,7 @@ Dec 26, 2026. **The colours and the checkpoints are his; the rest isn't approved
 
 **The horror** (`js/leapshorror.js`, his: more of it): bodies hung up, adrift and sat against things; blood where they've been dragged; Kneelers along the roofs, more the further you get; more of them going up the walls; and the three leaders, a long way off and far too big: the Starer in 3, the Carver over the great wall in 7, and the Choirmaster past the portals in 8, with hundreds of lights round her.
 
-**Live, Dec 26: a first go, and he says it's nowhere near done.** In it: the colours, torn holes for ways in and out, the wall that goes in 3, the chase over the roof in 3, the cult in the machine, the checkpoints. Everything else in the table's still to do: the other bangs, the three leaders' lines, nearly all the sound, and most of the cult.
+**Live, Dec 26: a second go, and he says it's nowhere near done.** In it: the colours, torn holes for ways in and out, the wall that goes in 3, the chase over the roof in 3, the cult in the machine, the checkpoints. Everything else in the table's still to do: the other bangs, the three leaders' lines, nearly all the sound, and most of the cult.
 
 ![A checkpoint](images/level-3/look/checkpoint.jpg)
 
