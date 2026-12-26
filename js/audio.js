@@ -71,6 +71,14 @@ const WEDDING = {
   flop: (s) => (s.sfx('sdFlinch', 1, 0, 0.8), s.sfx('squirt', 0.9, 0.05, 0.5)),
   // (from the outside, when the pump gets going: her stomach)
   gurgle: (s) => (s.sfx('sdBurp', 1.6, 0, 0.55), s.sfx('flood', 1.3, 0.05, 0.7), s.sfx('gulp', 1.5, 0.35, 0.5), s.sfx('squirt', 1.2, 0.1, 0.4)),
+  // (her end: it won't catch; it's dead; and out it all comes)
+  fizz: (s) => (s.sfx('ready', 0.9, 0, 0.35), s.sfx('squirt', 0.7, 0.1, 0.3)),
+  ringdead: (s) => (s.sfx('ready', 1.2, 0, 0.2), s.sfx('sour', 1.1, 0.05, 0.5)),
+  fluxed: (s) => (s.sfx('squirt', 1.8, 0, 0.45), s.sfx('flood', 1.6, 0.02, 1.1), s.sfx('splat', 1.7, 0.15, 0.7), s.sfx('splat', 1.4, 0.5, 0.9), s.sfx('sdBurp', 1, 0.1, 0.5)),
+  // (and the door: it hums, and groans; it's rolling; and it's stopped)
+  pry: (s) => (s.sfx('sdRumble', 1.6, 0, 1.2), s.sfx('ready', 1.2, 0.1, 0.4), s.sfx('thunder', 0.9, 0.5, 1.8), s.sfx('clang', 0.9, 1, 0.4)),
+  hatch: (s) => (s.sfx('sdRumble', 1.9, 0, 0.7), s.sfx('clang', 1.2, 0.2, 0.35), s.sfx('clang', 1, 0.9, 0.3), s.sfx('clang', 0.9, 1.6, 0.3)),
+  wall2: (s) => (s.sfx('sdLand', 1.8, 0, 0.6), s.sfx('crash', 1, 0.03, 0.5)),
   steps: (s) => [0, 0.9, 1.8].forEach((t) => s.sfx('sdLand', 0.8, t, 1.2)),
   wall: (s) => (s.sfx('sdCrash', 1.8), s.sfx('crash', 1.6, 0.1, 0.6), s.sfx('thunder', 1.2, 0.4)),
   bay: (s) => (s.sfx('clang', 1.3, 0.6, 0.5), s.sfx('clang', 1, 1.6, 0.4)),

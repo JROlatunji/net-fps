@@ -21,7 +21,7 @@ import { Belly } from './belly.js';
 import { OutAndAbout } from './outandabout.js';
 import { warmUp } from './costume-clips.js';
 import { WhiteWedding, magnetWindow, whiten } from './whitewedding.js';
-import { BITE, END, LAUNCH, SHOW, herIn, passes } from './bridecut.js';
+import { BITE, END, LAUNCH, PRY, waits, SHOW, herIn, passes } from './bridecut.js';
 import { BREAKER, INTERN, PSYCHO, RAT, ROBOT } from './horde.js';
 import { looking } from './ward.js';
 import { Rocket } from './rocket.js';
@@ -44,6 +44,7 @@ const _q = new THREE.Quaternion();
 const _p = new THREE.Quaternion();
 const _m = new THREE.Matrix4();
 const YUP = V(0, 1, 0);
+const HATCH = [GLASS, UP + 6.2, K.z0 + 0.1]; // (whitewedding.js: the middle of the great magnet)
 
 // Who's sat where: [kind, m in, z, yaw, in the half she comes through, what they've got on (level2.js COSTUMES), how high up]
 const SEATS = [];
@@ -343,13 +344,29 @@ export class Church {
     this.root.add(this.apse);
     const [w, wl] = [new Bits(), new Bits()];
     const T = trimmings(w, wl);
-    this.slab('tiles', GLASS - K.apse, GLASS + K.apse, UP, UP + 2.6, K.z0 - 0.2, K.z0, 2.4, this.apse);
-    this.slab('slab', GLASS - K.apse, GLASS + K.apse, UP + 2.6, UP + 10.4, K.z0 - 0.2, K.z0, 4, this.apse);
-    magnetWindow(w, wl, T);
+    // (the wall; and what's left of it, once the door's gone: a way through, round at the top)
+    this.whole = [this.slab('tiles', GLASS - K.apse, GLASS + K.apse, UP, UP + 2.6, K.z0 - 0.2, K.z0, 2.4, this.apse), this.slab('slab', GLASS - K.apse, GLASS + K.apse, UP + 2.6, UP + 10.4, K.z0 - 0.2, K.z0, 4, this.apse)];
+    const arch = new THREE.Shape([[-K.apse, 0], [-K.apse, 10.4], [K.apse, 10.4], [K.apse, 0]].map(([x, y]) => new THREE.Vector2(x, y)));
+    arch.holes.push(new THREE.Path([[-K.apse + 0.12, 0], ...Array.from({ length: 13 }, (_, n) => { const a = Math.PI - (n / 12) * Math.PI; return [Math.cos(a) * (K.apse - 0.12), 5.6 + Math.sin(a) * 4.1]; }), [K.apse - 0.12, 0]].map(([x, y]) => new THREE.Vector2(x, y))));
+    this.arch = new THREE.Mesh(new THREE.ExtrudeGeometry(arch, { depth: 0.9, bevelEnabled: false }).translate(GLASS, UP, K.z0 - 0.9), this.game.lambert({ color: 0x8d938f, side: THREE.DoubleSide }));
+    this.arch.visible = false;
+    this.root.add(this.arch);
+    // the great round magnet: it's the door to the rocket, and it's stuck
+    const [dw, dl] = [new Bits(), new Bits()];
+    magnetWindow(dw, dl, trimmings(dw, dl));
+    this.hatch = new THREE.Group();
+    const turn = new THREE.Group();
+    turn.add(dw.mesh(this.paint), dl.mesh(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })), new THREE.Mesh(new THREE.CylinderGeometry(4.75, 4.75, 0.5, 32).rotateX(Math.PI / 2).translate(...HATCH).translate(0, 0, -0.26), this.game.lambert({ color: 0x6d7a80 })));
+    for (const m of turn.children) m.position.set(-HATCH[0], -HATCH[1], -HATCH[2]);
+    this.hatch.add(turn);
+    this.hatch.position.set(...HATCH);
+    this.root.add(this.hatch);
     const az = K.altar - 1;
     w.box(GLASS - 1.6, GLASS + 1.6, UP, UP + 1.04, az - 0.4, az + 0.4, '#e9e2d4').box(GLASS - 1.7, GLASS + 1.7, UP + 1.04, UP + 1.1, az - 0.46, az + 0.46, '#f0eadf').box(GLASS - 0.4, GLASS + 0.4, UP + 0.2, UP + 1.1, az + 0.4, az + 0.43, '#a3202c');
     for (const x of [-1.3, -0.95, 0.95, 1.3]) T.candle(GLASS + x, UP + 1.1, az);
-    this.apse.add(w.mesh(this.paint), wl.mesh(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })));
+    this.altar = new THREE.Group();
+    this.root.add(this.altar);
+    this.altar.add(w.mesh(this.paint), wl.mesh(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })));
     this.rubble = Array.from({ length: 46 }, (_, n) => {
       const g = new THREE.BoxGeometry(0.5 + 1.3 * rnd(), 0.4 + 1.1 * rnd(), 0.4 + 0.5 * rnd());
       const m = new THREE.Mesh(g, this.game.lambert({ color: n % 5 ? [0x6d655c, 0x7d756a, 0xdde6ea][n % 3] : [0xb5622e, 0x6ad8f4][n % 2] }));
@@ -437,7 +454,7 @@ export class Church {
     this.field2.update(br, act, time, dt);
     this.alarm.update(time);
     if (br) warmUp(this.game.dogKinds, bakeClip);
-    this.wall(act, T);
+    this.wall(act, br?.dr, time);
     // the buttons
     const at = act === 'belly' && !this.game.obs ? looking({ ...this.game.pos, yaw: this.game.yaw }, K.buttons) : 0;
     this.buttons.forEach((o) => {
@@ -457,7 +474,7 @@ export class Church {
     }
     if (this.fan.visible) this.fan.position.set(b[0], UP + 0.07, b[1]), (this.fan.rotation.y = b[2]);
     this.rocket.update(act, T, time, eye);
-    this.outside = (eye.z < K.z0 - 0.5 && !inBelly(eye)) || ['loot', 'go', 'launch'].includes(act) || (act === 'fall' && T > END.wall);
+    this.outside = (eye.z < K.z0 - 0.5 && !inBelly(eye)) || act === 'launch' || br?.dr > PRY.drop;
   }
 
   herself(br, act, T, time, dt) {
@@ -474,7 +491,7 @@ export class Church {
     }
     const lerp = 1 - Math.exp(-14 * dt);
     if (act === 'fall' || act === 'loot' || act === 'go') {
-      this.end?.her(act === 'fall' ? T : 99, b);
+      this.end?.her(act === 'fall' ? T : 99, b, time);
       return;
     }
     r.position.lerp(_a.set(b[0], UP, b[1]), r.position.distanceTo(_a) > 5 ? 1 : lerp);
@@ -500,6 +517,12 @@ export class Church {
     if (move === 'pulse') return b[4] > 1.3 ? this.pose('Stuck', b[4], true) : this.pose('RingSlam', b[4]);
     if (move === 'swipe') return this.pose('Sweep', 0.35 + b[4]);
     if (move === 'raise') return this.pose('Feed', 0.24 + 0.04 * Math.sin(time * 6));
+    // (nothing's holding her up any more, and she's not having it)
+    if (move === 'flail') {
+      const n = Math.floor(b[4] / 1.1) % 3;
+      r.rotation.y += 0.35 * Math.sin(time * 5.3), (r.position.x += 0.12 * Math.sin(time * 31));
+      return this.pose(['Roar', 'Sweep', 'RingSlam'][n], n ? (b[4] % 1.1) * 1.4 : 0.6 + (b[4] % 1.1) * 1.2);
+    }
     if (move === 'hit') return this.pose('Hit', b[4] * 0.42);
     this.pose({ walk: 'Walk', drag: 'Drag' }[move] ?? 'Idle', time, true);
   }
@@ -563,6 +586,7 @@ export class Church {
     ring.visible = (show && T < SHOW.on) || act === 'loot';
     if (act === 'loot') ring.traverse((o) => o.name === 'Field' && (o.visible = true)); // (and it's come back on by itself, for you)
     this.beam.visible = act === 'loot';
+    if (act === 'go') return; // (somebody's got it: herend.js carry)
     if (ring.visible && !show) ring.position.set(K.loot[0], UP + 0.9 + 0.12 * Math.sin(time * 2), K.loot[1]), ring.scale.setScalar(5), ring.rotation.set(0, time, 0), this.beam.position.set(K.loot[0], UP, K.loot[1]);
     else if (ring.visible) {
       const hand = this.him?.root.getObjectByName(THREE.PropertyBinding.sanitizeNodeName('Hand.R'));
@@ -747,12 +771,27 @@ export class Church {
     }
   }
 
-  wall(act, T) {
-    const s = act === 'fall' ? T - END.wall : ['loot', 'go', 'launch'].includes(act) ? 99 : -1;
+  // The way out. dr: s since somebody held the magnet up to it (bridecut.js PRY)
+  wall(act, dr, time) {
+    const d = act === 'launch' ? 99 : ['loot', 'go'].includes(act) ? dr ?? -1 : -1;
+    const s = d < 0 ? -1 : d - PRY.drop;
     this.apse.visible = s < 0;
+    this.arch.visible = s >= 0;
+    // it shakes; it drops out of the wall; and off it rolls
+    const pull = waits(d < 0 ? undefined : d) * (s < 0 ? 1 : 0);
+    const drop = clamp(s / 0.32) ** 2;
+    const roll = soft(clamp((d - PRY.roll) / (PRY.end - PRY.roll)));
+    const far = 9.1 * roll;
+    this.hatch.position.set(HATCH[0] + far + 0.06 * pull * Math.sin(time * 67), HATCH[1] - 1.25 * drop + 0.05 * pull * Math.sin(time * 71), HATCH[2] + 0.7 * drop);
+    this.hatch.rotation.z = -far / 4.9 + 0.02 * pull * Math.sin(time * 43);
+    this.hatch.visible = act !== 'launch';
+    // (and the altar's out of its way)
+    const aside = soft(clamp(d < 0 ? 0 : d / PRY.drop));
+    this.altar.position.x = -6.4 * aside;
+    this.altar.visible = act !== 'launch';
     this.rubble.forEach((m) => {
       const o = m.userData;
-      m.visible = s >= 0 && act !== 'launch';
+      m.visible = s >= 0 && s < 60 && act !== 'launch';
       if (!m.visible) return;
       const land = (o.vy + Math.sqrt(o.vy * o.vy + 2 * 14 * (o.y - UP - 0.2))) / 14;
       const t = Math.min(s, land);
@@ -819,7 +858,7 @@ export class Church {
     const full = d.br?.th ? 1 : 0.5; // (nearly there, and it shines)
     if (at) put(L[6], d.br?.bd ? 0xff5a9a : full >= 1 ? 0xe8ffb0 : 0x9dff3a, 8 + 34 * full + (d.cm.a === 2 ? 14 * (1 - d.cm.f / 8) * (0.5 + 0.5 * Math.sin(time * (6 + 22 * (1 - d.cm.f / 8)))) : 0), 9 + 5 * full, at[0], at[1] + 0.5, at[2]);
     else if (act === 'launch' && T > LAUNCH.light) put(L[6], 0xffa040, 260 + 60 * Math.sin(time * 40), 60, PAD.x, UP + 3, PAD.z + 6);
-    else if (act === 'fall' && T > END.there) put(L[6], 0xffe0c0, 34, 14, GLASS - 0.6, UP + 3.4, K.altar - 2); // (on her face, and him)
+    else if (act === 'fall' || act === 'loot') put(L[6], 0xffe0c0, 30, 15, K.home.x + 2, UP + 4.4, K.home.z + 8.5); // (on her face, and him)
     else put(L[6], this.pour.bad ? 0xff5a9a : 0x9dff6a, 8 + 17 * this.pour.k, 7 + 4.5 * this.pour.k, K.stand.x, UP + 1.6, K.stand.z - 1 + this.pour.k);
   }
 }

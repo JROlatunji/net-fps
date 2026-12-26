@@ -12,7 +12,7 @@ import { solidAt } from '../js/geo.js';
 import { nextStep } from '../js/nav.js';
 import { BAD } from '../js/goochat.js';
 import { BOX, hardOf, GUESTS, round, holdBy, menu, burstAt } from '../js/bride.js';
-import { END, END_SAYS, LAUNCH, SAYS, SHOW } from '../js/bridecut.js';
+import { END, END_SAYS, LAUNCH, PRY, SAYS, SHOW, THROES } from '../js/bridecut.js';
 import { DRESSED } from '../js/horde.js';
 import { OTHERS } from '../js/stomach.js';
 import { DOC, FILL, LIGHT, atPump, ringAt } from '../js/fluxpump.js';
@@ -228,7 +228,7 @@ if (!only || only === 'rules') {
       assert.equal(ps.filter((q) => q.eaten).length, n + 1, 'and once you’ve been in, you’ve been in');
       assert(c.act === 'hurt' && p.inside && c.guts[0].exit && w.log.some((e) => e.k === 'cableoff'));
       put(p, BELLY.x, BELLY.z);
-      assert(!ticks(w, 16, () => (calm(), home(), put(p, BELLY.x + 1, BELLY.z), c.act !== 'hurt' || !p.inside)) && w.log.some((e) => e.id === 'out3'), 'she waits');
+      assert(!ticks(w, n < 3 ? 16 : THROES.most - 3, () => (calm(), home(), put(p, BELLY.x + 1, BELLY.z), c.act !== 'hurt' || !p.inside)) && (n === 3 || w.log.some((e) => e.id === 'out3')), 'she waits');
       put(p, ...BELLY.out);
       assert(ticks(w, 4, () => (calm(), !p.inside)) && !c.gut && !inBelly(p.m) && Math.hypot(p.m.x - her.x, p.m.z - her.z) < 4 && round(her, p.m) < -0.5, 'out, behind her');
       if (n < 3) assert(!ticks(w, BRIDE.catch - 0.3, () => (calm(), c.act !== 'hurt')), 'time to get to a pew');
@@ -237,16 +237,27 @@ if (!only || only === 'rules') {
     const [a, b] = [ps.filter((p) => p.side === 0), ps.filter((p) => p.side === 1)];
     assert(had.size > 1, 'and not only the ones in costume');
     assert(new Set(seen).size > 1, 'not the same three every time');
-    // that's the last of them: the magnet quenches, with fair warning, and off it comes; and up comes Dr Quench, and down she goes on him
-    assert.equal(c.act, 'fall');
-    const say = (id) => END_SAYS.find(([, q]) => q === id)[0];
-    assert(say('gone2') < END.field && /quench/.test(LINES.gone2[1]), 'told to get back before it blows');
-    assert(END.out < END.him && say('hug1') > END.him && say('hug2') < END.crush, 'out he comes, and he’s time to say so');
-    ps.forEach((p) => (p.c.useHeld = false));
-    assert(ticks(w, END.end + 1, () => c.act === 'loot') && ticks(w, 0.2) === false && w.gates.apse === 0, 'down she comes, and so does the wall');
+    // that's the last of them. She thrashes about till whoever's in there is out; and then her end, and nobody says anything about a quench
+    assert(!/quench/i.test(['gone1', 'gone2', 'gone3', 'end1', 'end2', 'end3', 'hug1', 'hug2', 'hug3', 'loot1', 'go1', 'door1', 'door2', 'door3'].map((id) => LINES[id][1]).join()));
+    assert(w.log.some((e) => e.k === 'say' && /^gone[13]$/.test(e.id)), 'told to get out');
+    assert(ticks(w, THROES.most + 1, () => c.act === 'fall') && ps.every((q) => !q.inside) && Math.hypot(c.b.x - BRIDE.home.x, c.b.z - BRIDE.home.z) < 0.3, 'back where she started');
+    ps.forEach((p) => ((p.c.useHeld = false), (p.eaten = false)));
+    ticks(w, END.spray);
+    assert(!ps.some((p) => p.eaten));
+    assert(ticks(w, 1, () => ps.every((p) => p.eaten)) && w.log.some((e) => e.k === 'fluxed'), 'all over all of you');
+    for (const [t, id] of END_SAYS) assert(LINES[id] && t < END.end, id);
+    assert(ticks(w, END.end + 1, () => c.act === 'loot') && ticks(w, 0.2) === false && w.gates.apse === 1, 'and there’s no way out yet');
+    assert(Math.hypot(BRIDE.loot[0] - BRIDE.home.x, BRIDE.loot[1] - BRIDE.home.z) > 9, 'it’s rolled away from her');
     put(a[0], ...BRIDE.loot);
     a[0].c.useHeld = true;
-    assert(ticks(w, 0.5, () => c.act === 'go') && c.got === 3);
+    assert(ticks(w, 0.5, () => c.act === 'go') && c.got === 3 && worldEntities(w)['d:0'].br.mh === a[0].id, 'and everybody’s told who’s got it');
+    // the door's stuck. Only whoever's got it can do anything about it; and only once they're there
+    const other = ps.find((q) => q !== a[0]);
+    const use = (q, x, z) => (put(q, x, z), (q.c.useHeld = false), ticks(w, 0.1), (q.c.useHeld = true), ticks(w, 0.4), (q.c.useHeld = false));
+    use(other, GLASS, BRIDE.pry.z - 1), use(a[0], GLASS, BRIDE.pry.z + 8);
+    assert(c.pry === undefined && w.gates.apse === 1, 'stuck');
+    use(a[0], GLASS + 2, BRIDE.pry.z - 1);
+    assert(c.pry > 0 && w.gates.apse === 1 && ticks(w, PRY.end, () => w.gates.apse === 0) && Math.abs(c.pry - PRY.clear) < 0.1 && w.log.some((e) => e.id === 'door3'), 'and round it rolls');
     // aboard: all of you, or it waits
     ps.slice(1).forEach((p, k) => put(p, PAD.x - 1 + k, PAD.z));
     put(ps[0], PAD.x, PAD.z1 - 3);

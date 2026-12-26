@@ -49,7 +49,7 @@ import { barLine } from './barhud.js';
 import { ACTS as BRIDE_ACTS, WATCHING, flight, flyAt, hitAt, holdBy } from './bride.js';
 import { atPump } from './fluxpump.js';
 import { FluxLines } from './fluxlines.js';
-import { LAUNCH, SHOTS, SHOW, TWICE } from './bridecut.js';
+import { PRY, LAUNCH, SHOTS, SHOW, TWICE } from './bridecut.js';
 import { herNow, twoShot } from './twoshot.js';
 import { moveOf } from './costume-clips.js';
 import { Hold } from './hold.js';
@@ -2980,6 +2980,8 @@ export class Game {
 
   render() {
     const r = this.renderer;
+    // (whoever's got the bride's magnet, now everybody's where they are)
+    if (this.mode === 'play' && this.lastView?.['d:0']?.br) this.scenery?.bride?.end?.carry(this.lastView['d:0'].br, this.scenery.bride.act);
     // (with something sharp to draw, the screen's own pixels to draw it at: see resize)
     if (this.ps1.sharpOn !== Boolean(this.sharpNow)) this.resize();
     this.ps1.begin();
@@ -3523,6 +3525,9 @@ export class Game {
           this.shake = Math.max(this.shake, 0.35);
           if (this.combat?.st) setTimeout(() => (this.screenFlash(0.5, 0.12, 0.8, 0.9, 0.5), this.hud.fluxed()), 420); // (once it's got to you)
           break;
+        case 'fluxed': // (her end, and that's you covered)
+          if (e.p === this.net.myId) this.hud.fluxed();
+          break;
         case 'heave':
           this.shake = Math.max(this.shake, 0.4);
           for (const yaw of [-0.5, 0, 0.5]) this.spew({ x: e.x, y: e.y, z: e.z }, yaw, 6, 3, 20);
@@ -3890,7 +3895,7 @@ export class Game {
     // stands; the HUD doesn't give away what's coming: Jamal, Dec 22)
     if (d.st === 'block' && d.run && !d.sf) meta = !d.op && !c.sauce ? 'Nobody pushing' : '';
     if (c.sauce) meta = (meta ? meta + ' · ' : '') + 'You’re Sauced';
-    if (d.br) meta = c.mu ? 'You’ve had the punch • Don’t touch it again' : (c.mk && !c.st && d.br.k !== undefined ? 'You’ve been fluxed on • ' : '') + (d.br.lf === undefined || WATCHING.has(BRIDE_ACTS[d.br.a]) || ['loot', 'go'].includes(BRIDE_ACTS[d.br.a]) ? '' : d.br.lf ? `${d.br.lf} of you can still go in` : 'Nobody left to go in');
+    if (d.br) meta = c.mu ? 'You’ve had the punch • Don’t touch it again' : (c.mk && !c.st && d.br.k !== undefined ? 'You’ve been fluxed on • ' : '') + (d.br.lf === undefined || d.cm?.p >= d.cm?.n || WATCHING.has(BRIDE_ACTS[d.br.a]) || ['loot', 'go'].includes(BRIDE_ACTS[d.br.a]) ? '' : d.br.lf ? `${d.br.lf} of you can still go in` : 'Nobody left to go in');
     else if (d.cm) meta = c.mu ? 'You’ve gone green • Don’t touch the concoction' : ''; // (no sides in the bar: his, Dec 26)
     else if (c.sd !== undefined) meta = SIDES[c.sd][1];
     if (d.st === 'done') meta = tier + ' of 7 tiers survived' + (this.net.isHost ? ' • Pause to replay' : '');
@@ -3964,6 +3969,7 @@ export class Game {
     const act = BRIDE_ACTS[br.a];
     if (act === 'ray') return '';
     if (act === 'vortex' && c.st) return 'Smack Dr Quench out of the pump';
+    if (act === 'hurt' && m.p >= m.n) return c.st ? 'Get out of her' : br.us ? 'Get clear • Wait for whoever’s inside her' : 'Get clear of her';
     if (c.st && act !== 'belly') return br.x ? 'The way out’s open, across from the pump' : 'Hang on till they’ve melted a cable';
     if (act === 'hurt' && br.pw?.[0] && br.pw[1] < LAID) return 'Get out from under the pews';
     if (act === 'hurt' && br.x) return 'Wait for whoever’s inside her to get out';
@@ -3984,6 +3990,7 @@ export class Game {
       return c.mu ? 'Don’t touch it' : 'Pick it up';
     }
     if (act === 'loot') return 'Take the magnet';
+    if (act === 'go' && !(br.dr > PRY.clear)) return br.dr !== undefined ? 'Stand back' : br.mh === this.net.myId ? 'Use the magnet on the great round door behind the altar' : 'The way out’s stuck • Stay with the magnet';
     if (act === 'go') return br.in ? `Get on the rocket • ${br.in} of ${br.of}` : 'Get on the rocket';
     return '';
   }
@@ -4000,6 +4007,7 @@ export class Game {
     if (act === 'vortex' && c.st) return atPump({ ...p, yaw: this.yaw }) ? this.hud.chemButton('Smack him out of it', { key: this.touch ? 'Hit' : 'Click', short: 'Smack' }) : this.hud.chemButton(null);
     if (act === 'vortex') return holdBy(p) ? this.hud.chemButton(c.gr ? 'Holding on' : 'Hold on', { progress: c.gr ? 1 : 0, short: 'Hold' }) : this.hud.chemButton(null);
     if (act === 'loot' && near({ x: BRIDE.loot[0], y: UP, z: BRIDE.loot[1] }, BRIDE.take)) return this.hud.chemButton('Take the magnet', { short: 'Take' });
+    if (act === 'go' && br.mh === this.net.myId && br.dr === undefined && Math.abs(p.x - GLASS) < BRIDE.pry.r && p.z < BRIDE.pry.z) return this.hud.chemButton('Use the magnet', { short: 'Use' });
     const { stand } = br ? BRIDE : CHEM;
     if (m.a === 1 && m.at && near({ x: stand.x, y: UP, z: stand.z }, CHEM.reach)) return c.mu ? this.hud.chemButton(null) : this.hud.chemButton('Pick up', {});
     return this.hud.chemButton(null);
@@ -4362,15 +4370,16 @@ export class Game {
     const filming = this.cutT !== undefined && this.cutOut === undefined;
     // (she's got you, and she's had you before? Then you see it from outside, and you're in it: until everybody's back)
     const me = net.myId;
+    const ending = !this.obs && BRIDE_ACTS[act] === 'fall'; // (you're in this one, with everybody else)
     this.again = !this.obs && ((BRIDE_ACTS[act] === 'vortex' && Boolean(this.combat?.mk) && br0.fl.some((f) => f[0] === me)) || (BRIDE_ACTS[act] === 'ray' && br0.tw === me));
     for (const [id, avatar] of this.remote) {
-      if (!view[id] || (id === me && !this.again && !this.watch)) {
+      if (!view[id] || (id === me && !this.again && !this.watch && !ending)) {
         this.removeAvatar(avatar);
         this.remote.delete(id);
       }
     }
     for (const [id, e] of Object.entries(view)) {
-      if ((id === me && !this.again && !this.watch) || id.includes(':')) continue; // (combat, horde, events)
+      if ((id === me && !this.again && !this.watch && !ending) || id.includes(':')) continue; // (combat, horde, events)
       const info = roster[id];
       let avatar = this.remote.get(id);
       const char = guestRole(info?.char) ?? 'groom';

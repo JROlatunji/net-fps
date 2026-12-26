@@ -180,7 +180,7 @@ export class Rocket {
 
   update(act, T, time, eye) {
     const flying = act === 'launch';
-    const near = flying || act === 'loot' || act === 'go' || (act === 'fall' && T > 7) || eye.z < BRIDE.z0 + 2;
+    const near = flying || act === 'loot' || act === 'go' || eye.z < BRIDE.z0 + 2;
     const out = flying && T >= LAUNCH.space;
     this.ground.visible = this.ship.visible = near && !out;
     this.space.visible = out;

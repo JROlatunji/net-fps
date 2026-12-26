@@ -445,16 +445,18 @@
   ""
  ],
  "end1": [
-  "The other side’s still coming. Don’t forget who you saw!",
+  "She’s doing it AGAIN?!",
   "af_heart",
   1.12,
-  ""
+  "",
+  "said right"
  ],
  "end2": [
-  "Right, who did you see? Find the two you’ve both met, and hit their buttons, quick!",
-  "af_heart",
-  1.12,
-  ""
+  "Oh, YES, darling!",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,",
+  "said right"
  ],
  "pick2": [
   "They’ve hit their two on the other side! Have you got yours?",
@@ -1138,34 +1140,35 @@
   "asetrate=24000*0.93,aresample=24000,"
  ],
  "gone1": [
-  "What’s happening to the magnet?!",
+  "That’s all her cables! Whoever’s in there, get OUT of her!",
   "af_heart",
   1.12,
-  ""
+  "",
+  "said right"
  ],
  "gone2": [
-  "It’s quenching. Everybody get back!",
+  "With what? There’s nothing plugged in.",
   "am_michael",
   1.0,
   ""
  ],
  "hug1": [
-  "You’re all still here! Nobody ever stays for the speeches!",
+  "There, there. You were wonderful, darling.",
   "bm_george",
   0.98,
-  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+  "asetrate=24000*0.93,aresample=24000,"
  ],
  "hug2": [
-  "Darling? You’re leaning.",
+  "Oh! Your hands are freezing. All four of them.",
   "bm_george",
   0.98,
-  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+  "asetrate=24000*0.93,aresample=24000,"
  ],
  "hug3": [
-  "You go on ahead! I’ll stop here. She’s never hugged me before.",
+  "You go on ahead! We’ve got the thank you cards to write.",
   "bm_george",
   0.98,
-  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+  "asetrate=24000*0.93,aresample=24000,"
  ],
  "loot1": [
   "Get the magnet, honey! It’s come off her finger!",
@@ -1174,7 +1177,7 @@
   ""
  ],
  "go1": [
-  "That’s the one! The rocket’s right outside, so get yourselves on it!",
+  "You’ve got it! The rocket’s right behind that wall!",
   "af_heart",
   1.12,
   ""
@@ -2178,6 +2181,36 @@
  ],
  "died3": [
   "They didn’t make it, and it’s still going to quench! Somebody else, get in there!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "gone3": [
+  "That’s all her cables! What’s she doing?!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "end3": [
+  "I have never been so glad to be on the phone.",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "door1": [
+  "It won’t open! Is it stuck?!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "door2": [
+  "It’s a magnet. Use the other one.",
+  "am_michael",
+  1.0,
+  ""
+ ],
+ "door3": [
+  "It worked! Everybody on that rocket!",
   "af_heart",
   1.12,
   ""

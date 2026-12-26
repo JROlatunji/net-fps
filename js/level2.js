@@ -293,8 +293,9 @@ export const BRIDE = {
   // His, Dec 25 (tried out first on pretend guests: scripts/try-bride.mjs). crowd: times as many guests as wave says; passing: and times that, while the punch is out (0: nobody new gets up)
   rules: { crowd: 0.35, passing: 0 }, sits: 42, sour: 20, // (sits: s it stays in the bowl before it goes off, or nobody in there with it would be the end of it; sour: and if it's gone wrong)
   bad: 24, take: 2.2, hint: 20, aidEvery: 25, // dmg of a wrong one; and how near you've to be to pick the magnet up
-  loot: [GLASS + 3.4, -274.9], // where the magnet ends up
-  apse: 4.2, // m either side of the middle: the hole she leaves
+  loot: [GLASS - 2.4, -258.6], // where the magnet ends up: it rolls away from her
+  pry: { r: 4.2, z: -278.4 }, // how near the door you've to be to use it: m either side of the middle, and past here
+  apse: 4.2, // m either side of the middle: the way out, behind the great round magnet
 };
 // Outside, behind it: over the rocks to the pad, and the rocket with its cargo bay open
 export const PAD = { x: GLASS, z: -325.3, x0: 6.5, x1: 20.5, z1: -286.3, bay: { x0: GLASS - 2.6, x1: GLASS + 2.6, z0: -327.9, z1: -322.7, h: 3.2 }, wait: 25 };
@@ -470,7 +471,7 @@ export function layLab({ box, ground, pit, steps }) {
   solid(hx0 - 1, hx1 + 1, H.top, H.top + 0.5, H.z0 - 1, H.z1);
   solid(hx0 - 1, hx0, UP, H.top, H.z0 - 1, H.z1);
   solid(hx1, hx1 + 1, UP, H.top, H.z0 - 1, H.z1);
-  // the wall behind the altar, and the bit of it she comes down through
+  // the wall behind the altar, and the way out, in the middle of it
   for (const [a, b] of [[hx0, GLASS - H.apse], [GLASS + H.apse, hx1]]) solid(a, b, UP, H.top, H.z0 - 1, H.z0);
   solid(GLASS - H.apse, GLASS + H.apse, UP + 8, H.top, H.z0 - 1, H.z0);
   box('lab', GLASS - H.apse, GLASS + H.apse, UP, UP + 8, H.z0 - 1, H.z0, { gate: 'apse' });

@@ -39,7 +39,7 @@ const press = (w) => {
   Object.assign(c, { act: 'fall', t: 0, gut: null, from: [14, -269] });
   w.players.get('a').inside = false;
   press(w);
-  assert(c.act === 'loot' && w.gates.apse === 0);
+  assert(c.act === 'loot' && w.gates.apse === 1);
   Object.assign(c, { act: 'launch', t: 0 });
   press(w);
   assert.equal(w.dir.stage, 'demo');

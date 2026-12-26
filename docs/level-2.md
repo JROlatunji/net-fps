@@ -36,7 +36,7 @@ What he's asked for or agreed to is stated plainly. **Everything marked 🔸 is 
 
 **What he used.** The magnet is her wedding ring. (Its power supply used to be her heart, and you pulled it out of her. The Groom took it out, Dec 25: the magnet's all you're after. The 10 kA ones along the walls, that she throws, stay.)
 
-**How it ends.** You take it. The bride falls on him, and you leave him under her, watching the rocket go.
+**How it ends.** You take it. He's got his bride, she's got him, and you leave them to it.
 
 **The rocket** belongs to the institute and has nothing to do with his wedding.
 
@@ -496,14 +496,15 @@ What gets said, the first time each comes up:
 
 ### Her end, and Dr Quench's
 
-(The Groom, Dec 25: no more power supply in her chest. You just pick up the magnet.) The last cable's off, so there's nothing keeping the magnet going. A scene, about 20 seconds (`END` in `js/bridecut.js`, `js/herend.js`):
+**The Groom's own scene (Dec 26).** It used to end with the magnet quenching, and that's how you lose now. The timing's `END` in `js/bridecut.js`, how it looks is `js/herend.js`. The words are Claude's, NOT approved.
 
-1. **It quenches.** Its lines come and go, she looks at her hand, and you're told to get back **before it blows** (his): **Grace:** “What’s happening to the magnet?!” · **Jamal:** “It’s quenching. Everybody get back!” All the helium in it boils off in a cloud, and it comes off her finger and rolls away. (Nobody mentions where Dr Quench gets his name: his, Dec 25.)
-2. **Dr Quench comes running up the aisle to her.** (He's already out by then: Dec 26. She used to bring him up.) She only gets as far as the altar. He's no idea, and it's all gone wonderfully: “You’re all still here! Nobody ever stays for the speeches!”
-3. **She goes down on top of him,** and through the wall. “Darling? You’re leaning.”
-4. **He's under her from then on,** head and arms sticking out at the side you go past: “You go on ahead! I’ll stop here. She’s never hugged me before.” It's from under there he rings you on the way up.
-
-You take the magnet from where it rolled to. How it goes and the words are Claude's, NOT approved.
+1. **The last cable goes, and she thrashes about,** roaring, for a few seconds: longer if somebody's still inside her, so they can get out. After 14 s they're out anyway (🔸). **Grace:** “That’s all her cables! Whoever’s in there, get OUT of her!”
+2. **She tries to do it again.** Up goes the ring; it sputters, and it's dead. **Grace:** “She’s doing it AGAIN?!” · **Jamal:** “With what? There’s nothing plugged in.”
+3. **So flux comes out of her everywhere instead,** all over every one of you, and Dr Quench full in the face. **Dr Quench:** “Oh, YES, darling!” · **Grace:** “I have never been so glad to be on the phone.”
+4. **Down she goes,** her hand hits the floor, and the magnet rolls off her finger and away.
+5. **He walks up to her, gets down on his knees and strokes her cheek, and she strokes him back** with the hand that never had the ring on. They're in love, and you leave them like that. “There, there. You were wonderful, darling.” · “Oh! Your hands are freezing. All four of them.” · “You go on ahead! We’ve got the thank you cards to write.”
+6. **Pick up the magnet,** and it floats over your other hand, for everybody to see.
+7. **It's what gets you out** (his). The great round magnet behind the altar is the door to the rocket, and it's stuck. Whoever's got hers holds it up to it: it drops out of the wall, and rolls aside. (Which door, and how, are Claude's.) **Grace:** “It won’t open! Is it stuck?!” · **Jamal:** “It’s a magnet. Use the other one.”
 
 ### What went before it
 
@@ -513,7 +514,7 @@ Her ring used to drag guests into her mouth, you remembered which, and then the 
 
 It's ready to go. All it wants is its cargo: you and the magnet.
 
-- **Out through the hole she made,** over the rocks, and into the cargo bay.
+- **Out through where the great round magnet was,** over the rocks, and into the cargo bay.
 - It goes when you're all aboard, or 25 seconds after the first of you: anybody left gets pulled in.
 - **The launch:** the bay shuts, it lifts off, the lab gets small, and then it's quiet. Dr Quench rings, from where he is. And there's the cake, going round.
 - Then the scorecard.

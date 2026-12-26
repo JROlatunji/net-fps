@@ -273,14 +273,14 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   cut1: ['Dr Quench', 'Did somebody turn the lights down? It’s very romantic.', 'dreaming'],
   cut2: ['Dr Quench', 'Was that one important? I can never remember.', 'pleading'],
   cut3: ['Dr Quench', 'She’s gone ever so quiet. Is it time for my speech?', 'dreaming'],
-  gone1: ['Grace', 'What’s happening to the magnet?!', 'shocked'],
-  gone2: ['Jamal', 'It’s quenching. Everybody get back!'],
-  // she brings him back up. He's no idea he's been anywhere, and it's gone ever so well; and then she's on top of him, and that's the best bit
-  hug1: ['Dr Quench', 'You’re all still here! Nobody ever stays for the speeches!', 'ecstatic'],
-  hug2: ['Dr Quench', 'Darling? You’re leaning.', 'pleading'],
-  hug3: ['Dr Quench', 'You go on ahead! I’ll stop here. She’s never hugged me before.', 'dreaming'],
+  gone1: ['Grace', 'That’s all her cables! Whoever’s in there, get OUT of her!', 'panicked'],
+  gone2: ['Jamal', 'With what? There’s nothing plugged in.'],
+  // and it's all turned out ever so well
+  hug1: ['Dr Quench', 'There, there. You were wonderful, darling.', 'dreaming'],
+  hug2: ['Dr Quench', 'Oh! Your hands are freezing. All four of them.', 'ecstatic'],
+  hug3: ['Dr Quench', 'You go on ahead! We’ve got the thank you cards to write.', 'dreaming'],
   loot1: ['Grace', 'Get the magnet, honey! It’s come off her finger!', 'determined'],
-  go1: ['Grace', 'That’s the one! The rocket’s right outside, so get yourselves on it!', 'relieved'],
+  go1: ['Grace', 'You’ve got it! The rocket’s right behind that wall!', 'relieved'],
   go2: ['Grace', 'You can’t leave anybody behind! Who’s still out there?', 'determined'],
   fly1: ['Grace', 'Hold on to something! And hold on to that magnet!', 'determined'],
   fly2: ['Dr Quench', 'Have a lovely wedding, Jamal. Will you send me a picture?', 'lonely'],
@@ -465,4 +465,15 @@ Object.assign(LINES, {
   plus1: ['Dr Quench', 'You never said you were bringing a plus one!', 'ecstatic'],
   plus2: ['Grace', 'I said ONE of you! Now you’re BOTH going to get fluxed on!', 'shocked'],
   died3: ['Grace', 'They didn’t make it, and it’s still going to quench! Somebody else, get in there!', 'shocked'],
+});
+
+// Her end (herend.js; the Groom's scene, Dec 26), and the door. The words are Claude's, off his direction
+Object.assign(LINES, {
+  gone3: ['Grace', 'That’s all her cables! What’s she doing?!', 'shocked'],
+  end1: ['Grace', 'She’s doing it AGAIN?!', 'panicked'],
+  end2: ['Dr Quench', 'Oh, YES, darling!', 'ecstatic'],
+  end3: ['Grace', 'I have never been so glad to be on the phone.', 'shocked'],
+  door1: ['Grace', 'It won’t open! Is it stuck?!', 'shocked'],
+  door2: ['Jamal', 'It’s a magnet. Use the other one.'],
+  door3: ['Grace', 'It worked! Everybody on that rocket!', 'relieved'],
 });
