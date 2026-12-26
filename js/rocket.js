@@ -1,16 +1,16 @@
-// The rocket, close to (level 2's end; church.js has it): the rocks behind the church, the pad, the cargo bay you load, the launch, and
-// where it goes. The one you see from the train (lab.js) is this one a long way off. Timed by bridecut.js LAUNCH.
+// The rocket, close to (level 2's end; church.js has it): the rocks behind the church, the pad, the rocket, and where it goes. The room inside it
+// is rocketbay.js, and the launch is liftoff.js. The one you see from the train (lab.js) is this one a long way off.
 
 import * as THREE from 'three';
 import { BRIDE, GLASS, PAD, UP } from './level2.js';
 import { Bits } from './office.js';
 import { castModel } from './cast.js';
-import { LAUNCH, rise } from './bridecut.js';
+import { Bay } from './rocketbay.js';
+import { Liftoff } from './liftoff.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 let seed = 11;
 const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-const clamp = (v) => Math.max(0, Math.min(1, v));
 export const SPACE = V(0, 4000, 0); // where space is
 const EARTH = 150;
 
@@ -27,6 +27,7 @@ export class Rocket {
     this.buildGround(church);
     this.body = this.build();
     this.ship.add(this.body);
+    this.bay = new Bay(church, this.body);
     this.ship.position.set(PAD.x, UP, PAD.z);
     this.buildSpace();
     const puff = (color) => new THREE.MeshBasicMaterial({ map: this.lab.puff, color, transparent: true, opacity: 0.5, depthWrite: false, fog: false });
@@ -35,6 +36,7 @@ export class Rocket {
       this.ground.add(m);
       return m;
     });
+    this.liftoff = new Liftoff(this);
   }
 
   buildGround(church) {
@@ -60,7 +62,13 @@ export class Rocket {
     const [tx, tz] = [PAD.x + 9.5, PAD.z - 3];
     for (const x of [-1.6, 1.6]) for (const z of [-1.6, 1.6]) b.bar(V(tx + x, UP - 1, tz + z), V(tx + x, UP + 40, tz + z), 0.17, iron);
     for (let y = 0; y < 40; y += 4) for (const [p, q] of [[[-1.6, -1.6], [1.6, -1.6]], [[1.6, -1.6], [1.6, 1.6]], [[1.6, 1.6], [-1.6, 1.6]], [[-1.6, 1.6], [-1.6, -1.6]]]) b.bar(V(tx + p[0], UP + y, tz + p[1]), V(tx + q[0], UP + y + 4, tz + q[1]), 0.09, '#4b545c').bar(V(tx + p[0], UP + y + 4, tz + p[1]), V(tx + q[0], UP + y + 4, tz + q[1]), 0.12, iron);
-    for (const y of [14, 25, 33]) b.box(PAD.x + 3.6, tx - 1.6, UP + y, UP + y + 0.6, tz - 0.6, tz + 0.6, '#8c4a32');
+    // (the arms are on hinges, and swing out of its way)
+    this.arms = [14, 25, 33].map((y) => {
+      const m = new Bits().box(PAD.x + 3.6 - tx, -1.6, 0, 0.6, -0.6, 0.6, '#8c4a32').box(PAD.x + 3.45 - tx, PAD.x + 4.1 - tx, -0.35, 0.95, -0.85, 0.85, '#6a3f2f').mesh(this.paint);
+      m.position.set(tx, UP + y, tz);
+      this.ground.add(m);
+      return m;
+    });
     const lit = new Bits();
     for (let z = -289.3; z > PAD.bay.z1 + 1; z -= 5) for (const s of [-1, 1]) lit.add(new THREE.OctahedronGeometry(0.16, 0).translate(GLASS + s * 5, UP + 1.22, z), '#ffd9a0');
     lit.add(new THREE.OctahedronGeometry(0.4, 0).translate(tx, UP + 41, tz), '#ff3a24');
@@ -91,20 +99,19 @@ export class Rocket {
     tube(2.84, 2.84, 31.6, 32.2, red);
     tube(2.8, 1.7, 33, 36.6, white);
     tube(1.7, 0.2, 36.6, 40, red);
-    for (const [x, z] of [[-5.2, -1.6], [5.2, -1.6], [-2.6, -5.2], [2.6, -5.2]]) {
-      tube(1.35, 1.35, 1.6, 14, white, x, z, 10);
-      tube(1.35, 0.12, 14, 17.6, red, x, z, 10);
-      tube(1.39, 1.39, 11, 11.8, black, x, z, 10);
-      tube(1.1, 0.7, 0.2, 1.6, black, x, z, 10);
-    }
-    for (const a of [2.3, 3.98]) b.add(new THREE.BoxGeometry(0.3, 6, 3.4).translate(0, 3.6, 4.4).rotateY(a), red);
-    // inside: a net, straps, and somewhere for what you came for
-    const [z0, z1] = [B.z0 - PAD.z, B.z1 - PAD.z];
-    b.box(-w, w, 0.0, 0.03, z0, z1, '#4d5458').box(-w, w, 0, B.h, z0 - 0.1, z0, '#5a6468').box(-w - 0.1, -w, 0, B.h, z0, z1, '#626d72').box(w, w + 0.1, 0, B.h, z0, z1, '#626d72').box(-w, w, B.h, B.h + 0.1, z0, z1, '#454c50');
-    for (const s of [-1, 1]) for (let k = 0; k < 4; k++) b.box(s * (w - 0.08) - 0.05, s * (w - 0.08) + 0.05, 0.4, 2.2, z0 + 0.8 + k * 1.1, z0 + 1.2 + k * 1.1, '#d9762a');
-    for (let x = -w + 0.3; x < w; x += 0.5) b.bar(V(x, 0.2, z0 + 0.08), V(x + 0.3, 2.7, z0 + 0.08), 0.02, '#c9a56a').bar(V(x + 0.3, 0.2, z0 + 0.08), V(x, 2.7, z0 + 0.08), 0.02, '#c9a56a');
-    b.box(-0.6, 0.6, 0, 0.7, z0 + 0.2, z0 + 1, '#8a6a45').box(-0.65, 0.65, 0.66, 0.74, z0 + 0.15, z0 + 1.05, '#a8804f');
-    lit.box(-1.4, 1.4, B.h - 0.12, B.h - 0.06, -1.2, -0.9, '#fff2d0').box(-1.4, 1.4, B.h - 0.12, B.h - 0.06, 1, 1.3, '#fff2d0');
+    // the boosters: each on its own, for they come off
+    this.boosters = [[-5.2, -1.6], [5.2, -1.6], [-2.6, -5.2], [2.6, -5.2]].map(([x, z]) => {
+      const o = new Bits();
+      const t = (r0, r1, y0, y1, color) => o.add(new THREE.CylinderGeometry(r1, r0, y1 - y0, 10).translate(0, (y0 + y1) / 2, 0), color);
+      t(1.35, 1.35, 1.6, 14, white), t(1.35, 0.12, 14, 17.6, red), t(1.39, 1.39, 11, 11.8, black), t(1.1, 0.7, 0.2, 1.6, black);
+      const m = o.mesh(this.paint);
+      m.position.set(x, 0, z);
+      m.userData.at = [x, z];
+      g.add(m);
+      return m;
+    });
+    // the fins, between them: all of it outside (they used to come through the walls of the bay)
+    for (const a of [2.3, 3.98]) b.add(new THREE.BoxGeometry(0.3, 6, 2.2).translate(0, 3.6, 5.3).rotateY(a), red);
     for (const y of [28, 29.6]) for (const a of [-0.5, 0, 0.5]) lit.add(new THREE.CircleGeometry(0.32, 10).translate(0, y, 2.86).rotateY(a), '#ffe2a0');
     g.add(b.mesh(this.paint), lit.mesh(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })));
     // the bay's door, down from above
@@ -112,12 +119,6 @@ export class Rocket {
     door.add(new THREE.CylinderGeometry(R + 0.02, R + 0.02, B.h, 8, 1, true, -gap - 0.02, gap * 2 + 0.04).translate(0, B.h / 2, 0), white).add(new THREE.CylinderGeometry(R + 0.05, R + 0.05, 0.4, 8, 1, true, -gap - 0.02, gap * 2 + 0.04).translate(0, 0.7, 0), red);
     this.door = door.mesh(this.paint);
     g.add(this.door);
-    // what comes out of the bottom
-    this.fire = [0xfff2c0, 0xffb040, 0xff6a20].map((color, k) => {
-      const m = new THREE.Mesh(new THREE.ConeGeometry(2.6 + k * 0.9, 10 + k * 5, 10, 1, true).rotateX(Math.PI).translate(0, -5 - k * 2.5, 0), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.85 - k * 0.25, depthWrite: false, side: THREE.DoubleSide, fog: false }));
-      g.add(m);
-      return m;
-    });
     return g;
   }
 
@@ -133,7 +134,7 @@ export class Rocket {
     const stars = new THREE.BufferGeometry();
     stars.setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
     s.add(new THREE.Mesh(new THREE.SphereGeometry(345, 12, 8), new THREE.MeshBasicMaterial({ color: 0x04050c, side: THREE.BackSide, fog: false })));
-    s.add(new THREE.Points(stars, new THREE.PointsMaterial({ color: 0xffffff, size: 1.6, sizeAttenuation: false, fog: false })));
+    s.add(new THREE.Points(stars, (this.stars = new THREE.PointsMaterial({ color: 0xffffff, size: 1.6, sizeAttenuation: false, fog: false }))));
     // home: sea, land, cloud, and the edge of the air
     const c = Object.assign(document.createElement('canvas'), { width: 512, height: 256 });
     const g = c.getContext('2d');
@@ -152,13 +153,10 @@ export class Rocket {
     map.magFilter = map.minFilter = THREE.NearestFilter;
     this.earth = new THREE.Mesh(new THREE.SphereGeometry(EARTH, 28, 18), new THREE.MeshBasicMaterial({ map, fog: false }));
     this.earth.position.set(40, -178, -120);
-    const air = new THREE.Mesh(new THREE.SphereGeometry(EARTH + 3, 28, 18), new THREE.MeshBasicMaterial({ color: 0x6ab4ff, transparent: true, opacity: 0.2, side: THREE.BackSide, depthWrite: false, fog: false }));
+    const air = (this.halo = new THREE.Mesh(new THREE.SphereGeometry(EARTH + 3, 28, 18), new THREE.MeshBasicMaterial({ color: 0x6ab4ff, transparent: true, opacity: 0.2, side: THREE.BackSide, depthWrite: false, fog: false })));
     air.position.copy(this.earth.position);
     s.add(this.earth, air);
-    this.little = this.body.clone(true);
-    this.little.scale.setScalar(0.16);
-    s.add(this.little);
-    // and what this has all been about
+    // and what this has all been about: a cake's size, next to a rocket (the Groom, Dec 26)
     const cake = castModel('cake')?.clone(true);
     this.cake = new THREE.Group();
     if (cake) {
@@ -170,7 +168,7 @@ export class Rocket {
       });
       const box = new THREE.Box3().setFromObject(cake);
       const size = box.getSize(V(0, 0, 0));
-      cake.scale.setScalar(3 / Math.max(size.x, size.y, size.z));
+      cake.scale.setScalar(0.6 / Math.max(size.x, size.y, size.z));
       cake.position.copy(box.getCenter(V(0, 0, 0)).multiplyScalar(-cake.scale.x));
       this.cake.add(cake);
     }
@@ -178,60 +176,23 @@ export class Rocket {
     s.visible = false;
   }
 
-  update(act, T, time, eye) {
+  update(act, T, time, eye, dt = 0) {
     const flying = act === 'launch';
     const near = flying || act === 'loot' || act === 'go' || eye.z < BRIDE.z0 + 2;
-    const out = flying && T >= LAUNCH.space;
-    this.ground.visible = this.ship.visible = near && !out;
-    this.space.visible = out;
-    const shut = flying ? clamp((T - LAUNCH.shut) / 1.1) : 0;
-    this.door.position.y = PAD.bay.h * (1 - shut);
-    this.door.visible = shut > 0;
-    const lit = flying && T > LAUNCH.light;
-    const up = flying ? rise(T) : 0;
-    const shake = lit && T < LAUNCH.up + 1 ? 0.05 : 0;
-    this.ship.position.set(PAD.x + shake * Math.sin(time * 61), UP + up, PAD.z + shake * Math.cos(time * 53));
-    this.fire.forEach((m, k) => {
-      m.visible = lit;
-      m.scale.set(1, (0.5 + 0.5 * clamp((T - LAUNCH.light) / 1.4)) * (0.85 + 0.2 * Math.sin(time * (31 + k * 7))), 1);
-    });
-    // steam: a wisp or two till it's lit, and then everywhere
+    this.ground.visible = this.ship.visible = near;
+    this.space.visible = false;
     this.steam.forEach((m, n) => {
-      const wild = lit ? 1 : 0;
-      m.visible = near && !out && (wild || n % 6 === 0);
+      // (a wisp or two, till it's lit)
+      m.visible = near && !flying && n % 6 === 0;
       if (!m.visible) return;
-      const t = (time * (wild ? 0.5 : 0.16) + n / this.steam.length) % 1;
+      const t = (time * 0.16 + n / this.steam.length) % 1;
       const a = n * 2.4;
-      const r = (wild ? 3 + 24 * t * clamp((T - LAUNCH.light) / 2) : 4.4 + 3 * t);
-      m.position.set(PAD.x + Math.cos(a) * r, UP + 0.6 + (wild ? 6 : 3) * t * t + (n % 4), PAD.z + Math.sin(a) * r);
-      m.scale.setScalar((wild ? 3 + 11 * t : 1 + 2.4 * t));
-      m.material.opacity = (wild ? 0.6 : 0.25) * (1 - t);
+      const r = 5.6 + 3 * t;
+      m.position.set(PAD.x + Math.cos(a) * r, UP + 0.6 + 3 * t * t + (n % 4), PAD.z + Math.sin(a) * r);
+      m.scale.setScalar(1 + 2.4 * t);
+      m.material.opacity = 0.25 * (1 - t);
       m.quaternion.copy(this.game.camera.quaternion);
     });
-    if (!out) return;
-    const s = T - LAUNCH.space;
-    this.earth.rotation.y = 0.6 + time * 0.012;
-    this.little.position.set(-9 + s * 0.95, -4.5 + s * 0.5, -17 - s * 1.2);
-    this.little.rotation.set(0.35, 0.4 + s * 0.05, -1.05);
-    this.little.children.at(-1).visible = false;
-    this.cake.position.set(6.4 - s * 0.12, 3.6 - s * 0.1, -20 + s * 0.35);
-    this.cake.rotation.set(0.32 + 0.08 * Math.sin(s * 0.5), s * 0.4, 0.16);
-  }
-
-  // The camera, for the launch, from when it's clear of the tower
-  film(T, cam) {
-    if (T >= LAUNCH.space) {
-      const s = T - LAUNCH.space;
-      const k = clamp((T - LAUNCH.cake + 0.4) / 2.4);
-      const e = k * k * (3 - 2 * k);
-      cam.position.copy(SPACE).add(V(0.5 * Math.sin(s * 0.2), 0.3, 2 - 4 * e));
-      cam.lookAt(SPACE.x + 5.4 * e, SPACE.y - 1 + 3.6 * e, SPACE.z - 20);
-      return 56 - 20 * e;
-    }
-    const y = this.ship.position.y;
-    const k = clamp((T - LAUNCH.up - 2.1) / 3);
-    cam.position.set(PAD.x + 12 - 5 * k, y + 30 + 10 * k, PAD.z + 15 - 6 * k);
-    cam.lookAt(PAD.x - 1, y + 8 - 10 * k, PAD.z - 1);
-    return 66;
+    this.liftoff.update(flying ? T : -1, time, dt);
   }
 }

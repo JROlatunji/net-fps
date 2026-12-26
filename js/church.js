@@ -21,7 +21,7 @@ import { Belly } from './belly.js';
 import { OutAndAbout } from './outandabout.js';
 import { warmUp } from './costume-clips.js';
 import { WhiteWedding, magnetWindow, whiten } from './whitewedding.js';
-import { BITE, END, LAUNCH, PRY, waits, SHOW, herIn, passes } from './bridecut.js';
+import { BITE, END, PRY, waits, SHOW, herIn, passes } from './bridecut.js';
 import { BREAKER, INTERN, PSYCHO, RAT, ROBOT } from './horde.js';
 import { looking } from './ward.js';
 import { Rocket } from './rocket.js';
@@ -473,7 +473,7 @@ export class Church {
       this.mark.position.set(x, UP + 0.07, z);
     }
     if (this.fan.visible) this.fan.position.set(b[0], UP + 0.07, b[1]), (this.fan.rotation.y = b[2]);
-    this.rocket.update(act, T, time, eye);
+    this.rocket.update(act, T, time, eye, dt);
     this.outside = (eye.z < K.z0 - 0.5 && !inBelly(eye)) || act === 'launch' || br?.dr > PRY.drop;
   }
 
@@ -857,7 +857,6 @@ export class Church {
     const at = d.cm?.at;
     const full = d.br?.th ? 1 : 0.5; // (nearly there, and it shines)
     if (at) put(L[6], d.br?.bd ? 0xff5a9a : full >= 1 ? 0xe8ffb0 : 0x9dff3a, 8 + 34 * full + (d.cm.a === 2 ? 14 * (1 - d.cm.f / 8) * (0.5 + 0.5 * Math.sin(time * (6 + 22 * (1 - d.cm.f / 8)))) : 0), 9 + 5 * full, at[0], at[1] + 0.5, at[2]);
-    else if (act === 'launch' && T > LAUNCH.light) put(L[6], 0xffa040, 260 + 60 * Math.sin(time * 40), 60, PAD.x, UP + 3, PAD.z + 6);
     else if (act === 'fall' || act === 'loot') put(L[6], 0xffe0c0, 30, 15, K.home.x + 2, UP + 4.4, K.home.z + 8.5); // (on her face, and him)
     else put(L[6], this.pour.bad ? 0xff5a9a : 0x9dff6a, 8 + 17 * this.pour.k, 7 + 4.5 * this.pour.k, K.stand.x, UP + 1.6, K.stand.z - 1 + this.pour.k);
   }

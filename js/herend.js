@@ -185,19 +185,18 @@ export class HerEnd {
     this.wet = null;
   }
 
-  // Whoever's picked it up: it floats over their other hand, for everybody to see (the Groom, Dec 26). After everybody's been posed. br: as it was sent
+  // Whoever's picked it up: it floats over their other hand, for everybody to see (the Groom, Dec 26), till it's in its cradle on the rocket (rocketbay.js). After everybody's been posed. br: as it was sent
   carry(br, act) {
     const { church } = this;
     const { game } = church;
     const ring = church.ring?.root;
-    if (!ring || !br?.mh || !['go', 'launch'].includes(act)) return void (this.held = false);
+    if (!ring || !br?.mh || act !== 'go') return void (this.held = false);
     const t = game.time;
     ring.visible = true;
     ring.traverse((o) => o.name === 'Field' && (o.visible = true));
     const pull = waits(br.dr);
     const mine = br.mh === game.net?.myId && !game.obs && !game.watch;
     if (mine) {
-      if (act === 'launch') return void (ring.visible = false);
       // (your own: up in front of you, off to that side)
       const cam = game.camera;
       _a.set(-1.15 * Math.min(1, cam.aspect / 1.5), 0.1 + 0.03 * Math.sin(t * 2.2), -1.45 - 0.3 * pull).applyQuaternion(cam.quaternion).add(cam.position);

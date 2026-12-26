@@ -26,7 +26,7 @@ import { DRESSED, DRUNK } from './horde.js';
 import { LINES, lineTime } from './grace.js';
 import { decorate } from './wedding.js';
 import { inBelly, CAR, DECKS, DOOR, DOORS, EXIT, FRONT, GLASS, sideOf, HOLE, LABS, MEET, PASSAGE, PHONE, RAILS, ROCKET, RUBBLE, SEA, STAIRS,
-  OFFICE_Z, PRACTICE, TERRACE, UP, WARD, WINDOW, PIT, DROP_AT, DZ, MAZE_AT, SHUTTERS, AID, BRIDE, CHEM, hallOf, inFrom,
+  OFFICE_Z, PRACTICE, TERRACE, UP, WARD, WINDOW, PIT, DROP_AT, DZ, MAZE_AT, SHUTTERS, AID, BRIDE, CHEM, PAD, hallOf, inFrom,
 } from './level2.js';
 
 export const LAB_AIR = [0x28323f, 14, 210]; // the storm: [colour, near, far]
@@ -1531,7 +1531,7 @@ export class Lab {
       const x = eye.x - 15 + ((((q[0] + (15 - q[1]) * WIND - eye.x) % 30) + 30) % 30);
       const z = eye.z - 15 + ((((q[2] - eye.z) % 30) + 30) % 30);
       const y = eye.y - 5 + q[1];
-      const dry = this.bride.belly.root.visible || y < CAR.h + 0.6 && y > -0.6 && x > CAR.x0 && x < CAR.x1 && z > CAR.z0 - 0.15 && z < CAR.z1 + 0.1 || (z < FRONT - 0.1 && z > BRIDE.z0 - 1 && x > LABS.x0 && x < LABS.x1 && y < (z < LABS.z0 ? BRIDE.top : LABS.roof));
+      const dry = this.bride.belly.root.visible || y < CAR.h + 0.6 && y > -0.6 && x > CAR.x0 && x < CAR.x1 && z > CAR.z0 - 0.15 && z < CAR.z1 + 0.1 || (z < FRONT - 0.1 && z > BRIDE.z0 - 1 && x > LABS.x0 && x < LABS.x1 && y < (z < LABS.z0 ? BRIDE.top : LABS.roof)) || (Math.hypot(x - PAD.x, z - PAD.z) < 4.4 && y > UP - 1); // (and in the rocket)
       const o = n * 6;
       r[o] = x;
       r[o + 1] = dry ? -99 : y;

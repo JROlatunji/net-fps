@@ -84,6 +84,11 @@ const WEDDING = {
   bay: (s) => (s.sfx('clang', 1.3, 0.6, 0.5), s.sfx('clang', 1, 1.6, 0.4)),
   light: (s) => (s.sfx('bomberBurst', 1.5, 0, 0.5), s.sfx('thunder', 1.4, 0.1, 0.8), s.sfx('sdRumble', 1.6, 0.2)),
   liftoff: (s) => (s.sfx('thunder', 1.8, 0, 0.6), s.sfx('sdRumble', 1.8, 0.4, 0.8), s.sfx('thunder', 1.4, 1.8, 0.5), s.sfx('cheers', 1, 1.2)),
+  count: (s) => (s.sfx('bell', 0.9, 0, 0.8), s.sfx('clang', 0.4, 0, 1.4)),
+  arms: (s) => (s.sfx('clang', 1.3, 0, 0.35), s.sfx('clang', 0.9, 0.5, 0.45)),
+  through: (s) => (s.sfx('sdErupt', 1.2, 0, 0.7), s.sfx('cheers', 1.1, 0.4)),
+  boosters: (s) => (s.sfx('bomberBurst', 1.4, 0, 0.6), [0, 0.12, 0.24, 0.36].forEach((t) => s.sfx('clang', 1.1, t, 0.4))),
+  cutoff: (s) => (s.sfx('clang', 0.7, 0, 0.3), s.sfx('flood', 0.4, 0.05, 1.8)),
 };
 const EMERGE = { rumble: 'sdRumble', gulp: 'gulp', peek: 'sdPeek', burst: 'sdErupt', land: 'sdLand', crash: 'sdCrash', eat: 'sdEat', roar: 'sdRoar', block: 'sdBlock' };
 const DYING = { choke: 'sdChoke', blow: 'sdBlow', limp: 'sdLimp', open: 'sdOpen', sink: 'sdSink', grope: 'sdGrope', under: 'sdUnder', burp: 'sdBurp', launch: 'sdBlow', star: 'bell' };
