@@ -71,13 +71,14 @@ import { clearLine, eachBox, solidAt } from './geo.js';
 import { PRACTICE, REHEARSAL_CP, CAR as LAB_CAR, DOORS as LAB_DOORS, FRONT as LAB_FRONT, UP as LAB_UP, WANDER, wanderers, WARD_CP, sideOf } from './level2.js';
 import { enterChem, packChem, stepChem } from './chem.js';
 import { WATCHING, enterBride, packBride, stepBride } from './bride.js';
+import { OPEN, OPEN_NOISES, OPEN_SAYS } from './level3.js';
 import { enterWard, packWard, sortTeams, stepWard, wakeWard } from './ward.js';
 
 // the walk-up's front wall is at z 44.15: out of the building is north of this
 const OUT_FRONT = 44.0;
 const STRAGGLERS = 15; // s the intro waits for the rest once half the party's at the cart (Claude's number, NOT approved)
 const WALK1_READ = 2.6; // s "There he is" stays up before the intro starts
-const CP_OF = { start: 0, block: 1, breaker: 2, canal: 3, subway: 4, hold: 5, ferry: 6, island: 7, boss: 8, franken: 9, lab: 10, ward: 11, chem: 19, bride: 20 };
+const CP_OF = { start: 0, block: 1, breaker: 2, canal: 3, subway: 4, hold: 5, ferry: 6, island: 7, boss: 8, franken: 9, lab: 10, ward: 11, chem: 19, bride: 20, space: 23 };
 // the safe room each section starts in (the block's only after a wipe: the first time, it starts at the cart)
 const ROOM_OF = { start: 0, block: 1, canal: 2, subway: 3, ferry: 4, island: 5 };
 // the walk-up's front door stays open while you're out on the block
@@ -88,7 +89,7 @@ const GATES = {
   block: [0, 0, 1, 0], franken: [0, 1, 1, 0], leave: [0, 0, 1, 0], demo: [0, 0, 1, 0], breaker: [0, 0, 1, 0], canal: [0, 0, 1, 0],
   subway: [0, 0, 0, 0], hold: [0, 0, 0, 0], train: [0, 0, 0, 1],
   ferry: [0, 0, 0, 1], island: [0, 0, 0, 1], boss: [0, 0, 0, 1], done: [0, 0, 0, 1],
-  lab: [0, 0, 0, 0], ward: [0, 0, 0, 0], chem: [0, 0, 0, 0], bride: [0, 0, 0, 0],
+  lab: [0, 0, 0, 0], ward: [0, 0, 0, 0], chem: [0, 0, 0, 0], bride: [0, 0, 0, 0], space: [0, 0, 0, 0],
 };
 const SPECIALS = {
   block: [BOMBER, WIENER], breaker: [BOMBER, WIENER],
@@ -659,7 +660,7 @@ export const DEATH = {
   end: 14.2,
   low: -3.4, // m, all of it under
 };
-export const cutscene = (world) => (world.dir?.stage === 'franken' && [MASS.EMERGE, MASS.DYING].includes(world.horde.mass?.ph)) || (world.dir?.stage === 'leave' && world.dir.go !== undefined) || (world.dir?.stage === 'bride' && WATCHING.has(world.dir.c?.act));
+export const cutscene = (world) => world.dir?.stage === 'space' || (world.dir?.stage === 'franken' && [MASS.EMERGE, MASS.DYING].includes(world.horde.mass?.ph)) || (world.dir?.stage === 'leave' && world.dir.go !== undefined) || (world.dir?.stage === 'bride' && WATCHING.has(world.dir.c?.act));
 const smooth = (a) => a * a * (3 - 2 * a);
 const angle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -868,6 +869,13 @@ const STAGE_STEP = {
       if (was?.undo && w.time < d.talkTill - 1) was.undo();
       speak(w, { id, at: w.time, stage: d.stage });
     } });
+  },
+  // Level 3: the opening scene (level3.js has when, opening.js what you see), and for now that's all there is of it
+  space(w, d, dt) {
+    const at = (list, fn) => list.forEach(([t, what]) => d.t - dt < t && d.t >= t && fn(what));
+    at(OPEN_SAYS, (id) => speak(w, { id, at: w.time, stage: d.stage }));
+    at(OPEN_NOISES, (what) => w.events.push({ k: 'space', what }));
+    if (d.t > OPEN.end) enter(w, 'demo');
   },
   lab(w, d, dt) {
     if (!d.met && d.t > 0.5) {

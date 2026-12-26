@@ -2216,6 +2216,68 @@
   "",
   "said right"
  ],
+ "orb1": [
+  "Nearly there! Somebody grab it!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "orb2": [
+  "You’ve gone straight past it!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "orb3": [
+  "It’ll come round again.",
+  "am_michael",
+  1.0,
+  ""
+ ],
+ "orb4": [
+  "Is that a space station?",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "orb5": [
+  "The cake goes right past the end of it.",
+  "am_michael",
+  1.0,
+  ""
+ ],
+ "orb6": [
+  "Then who are all of THEM?",
+  "af_heart",
+  1.12,
+  "",
+  "said right"
+ ],
+ "orb7": [
+  "Are they eating our CAKE?!",
+  "af_heart",
+  1.12,
+  "",
+  "said right"
+ ],
+ "orb8": [
+  "So where does the magnet have to go?",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "orb9": [
+  "Where they are.",
+  "am_michael",
+  1.0,
+  ""
+ ],
+ "orb10": [
+  "Of course it does.",
+  "af_heart",
+  1.12,
+  ""
+ ],
  "start2_groom": [
   "Honey, every hit shakes up your champagne. Pop the cork at three or more bubbles, but before ten, or the bottle blows up!",
   "af_heart",

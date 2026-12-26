@@ -8,6 +8,7 @@ import { MAX_BOTS } from './bot.js';
 import { recorder } from './record.js'; // BARRECORD: temporary, playtesting only
 import { CHECKPOINTS } from './level1.js';
 import { LAB } from './level2.js';
+import { STATION } from './level3.js';
 import { toast } from './toast.js';
 import { NetDebug } from './netdebug.js';
 import { IS_TOUCH, TouchControls } from './touch.js';
@@ -28,8 +29,9 @@ const READABLE = params.get('readable') === '1';
 // which city: a new one each game (level1.js setMap). ?map=7 for that one, ?map=0 the block laid out by hand
 // (the test bot, the frame-rate test and the checkpoints past the fight are on the block, unless told)
 // (?level=2: the lab, being built: level2.js)
-const pickMap = () => (level2 ? LAB : params.has('map') ? Math.max(0, Math.floor(Number(params.get('map')) || 0)) : BOT || HORDE || (CP >= 2 && CP < 9) ? 0 : 1 + Math.floor(Math.random() * 1e6));
+const pickMap = () => (level3 ? STATION : level2 ? LAB : params.has('map') ? Math.max(0, Math.floor(Number(params.get('map')) || 0)) : BOT || HORDE || (CP >= 2 && CP < 9) ? 0 : 1 + Math.floor(Math.random() * 1e6));
 let level2 = params.get('level') === '2';
+let level3 = params.get('level') === '3'; // (its opening scene: that's all there is so far, level3.js)
 let CP = params.has('cp') ? Math.max(0, Math.min(level2 ? CHECKPOINTS.length - 1 : 9, Number(params.get('cp')) || 0)) : -1;
 
 const SETTINGS_KEY = 'net-shooter-settings';
@@ -152,20 +154,22 @@ const ui = new UI({
 const STARTS = [
   { name: 'Level 1 · Broadway', level2: false, from: [['The beginning', -1], ['The cart run', 1], ['Shub-Dogoth', 9]] },
   { name: 'Level 2 · The lab', level2: true, from: [['The beginning', -1], ['The rehearsal', 21], ['The Interns’ office', 11], ['The stores', 15], ['The bar', 19], ['The reactor hall', 20], ['The ending', 22]] },
+  { name: 'Level 3 · The space station', level2: false, level3: true, from: [['The opening scene', -1]] },
 ];
 function startFrom(level, cp) {
   level2 = level.level2;
+  level3 = Boolean(level.level3);
   CP = cp;
   sound.setLevel(level2);
   // (in the address too, so it's the same if you reload, or send it to somebody)
   const url = new URL(location.href);
-  for (const [k, v] of [['level', level2 ? 2 : null], ['cp', cp < 0 ? null : cp]]) v === null ? url.searchParams.delete(k) : url.searchParams.set(k, v);
+  for (const [k, v] of [['level', level3 ? 3 : level2 ? 2 : null], ['cp', cp < 0 ? null : cp]]) v === null ? url.searchParams.delete(k) : url.searchParams.set(k, v);
   history.replaceState(null, '', url);
   game.titleTwo = level2; // (and what's behind the menu)
   showStarts();
 }
 function showStarts() {
-  const at = STARTS.find((l) => l.level2 === level2);
+  const at = STARTS.find((l) => l.level2 === level2 && Boolean(l.level3) === level3);
   const phase = at.from.find(([, cp]) => cp === CP);
   document.getElementById('eyebrow').textContent = `${level2 ? 'No Quenches Please' : 'Hotdog Apocalypse'} · test build`; // (his, both)
   document.getElementById('start-at').textContent = !phase || CP < 0 ? at.name : `${at.name.split(' · ')[0]} · ${phase[0]}`;

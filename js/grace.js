@@ -477,3 +477,17 @@ Object.assign(LINES, {
   door2: ['Grace', 'There’s a giant magnet in it now! Yours is stronger, isn’t it? Pull it out!', 'determined'],
   door3: ['Grace', 'I said the magnet, not the whole WALL! Go on, everybody on that rocket!', 'shocked'],
 });
+
+// Level 3's opening (level3.js OPEN_SAYS has when). The words are Claude's, NOT approved
+Object.assign(LINES, {
+  orb1: ['Grace', 'Nearly there! Somebody grab it!', 'determined'],
+  orb2: ['Grace', 'You’ve gone straight past it!', 'shocked'],
+  orb3: ['Jamal', 'It’ll come round again.'],
+  orb4: ['Grace', 'Is that a space station?', 'shocked'],
+  orb5: ['Jamal', 'The cake goes right past the end of it.'],
+  orb6: ['Grace', 'Then who are all of THEM?', 'shocked'],
+  orb7: ['Grace', 'Are they eating our CAKE?!', 'angry'],
+  orb8: ['Grace', 'So where does the magnet have to go?', 'calm'],
+  orb9: ['Jamal', 'Where they are.'],
+  orb10: ['Grace', 'Of course it does.', 'calm'],
+});

@@ -155,7 +155,7 @@ export class Hud {
     if (!this.changed('card', JSON.stringify([view, sc.s, sc.o, sc.r.length, Boolean(onAgain)]))) return;
     el.className = `card-${view}`;
     el.replaceChildren(...this[`${view}View`](sc, me, owed, { onGive }));
-    if (sc.o && view !== 'drink') el.prepend(make('h3', '', [this.level2 ? 'Level 2 finished!' : 'Level 1 finished!']));
+    if (sc.o && view !== 'drink') el.prepend(make('h3', '', [this.level3 ? 'That’s level 3 so far!' : this.level2 ? 'Level 2 finished!' : 'Level 1 finished!']));
     if (sc.o && onAgain && view !== 'drink') el.append(this.cardButton('again', [this.level2 ? 'Play again' : 'Keep going'], onAgain));
     this.pointCard();
   }

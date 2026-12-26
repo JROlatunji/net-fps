@@ -46,6 +46,8 @@ import { SwitchOff } from './switchoff.js';
 import { wiped } from './wiped.js';
 import { Maws } from './maws.js';
 import { barLine } from './barhud.js';
+import { STATION } from './level3.js';
+import { Opening } from './opening.js';
 import { ACTS as BRIDE_ACTS, WATCHING, flight, flyAt, hitAt, holdBy } from './bride.js';
 import { atPump } from './fluxpump.js';
 import { FluxLines } from './fluxlines.js';
@@ -637,6 +639,10 @@ export class Game {
     }
     if (MAP.seed === LAB) {
       this.scenery = new Lab(this); // (level 2: its own map, lab.js)
+      this.city = new THREE.Group();
+      this.scene.add(this.city);
+    } else if (MAP.seed === STATION) {
+      this.scenery = new Opening(this); // (level 3: opening.js)
       this.city = new THREE.Group();
       this.scene.add(this.city);
     } else if (MAP.seed) {
@@ -1846,6 +1852,7 @@ export class Game {
 
   cutCamera(d, dt) {
     (this.skipper ??= new SkipButton(this)).update(d); // SKIPSCENE: temporary, playtesting only
+    if (this.scenery.film?.(d, dt)) return; // (level 3's opening: opening.js)
     if (this.filmBride(d, dt)) return;
     if (this.filmed) {
       this.filmed = false;
@@ -3801,7 +3808,8 @@ export class Game {
   scorecard(d) {
     if (!d || (!d.sc && !this.hud.cardOn)) return;
     const was = this.hud.cardOn;
-    this.hud.level2 = MAP.seed === LAB && !d.sc?.n; // (n: level 1's over, and level 2's already there behind the card)
+    this.hud.level3 = MAP.seed === STATION;
+    this.hud.level2 = (MAP.seed === LAB || MAP.seed === STATION) && !d.sc?.n; // (n: level 1's over, and level 2's already there behind the card)
     this.hud.card(d.sc, this.net.myId, this.net.roster(), {
       tv: Boolean(this.obs),
       onGive: (id) => (this.gift = id),
@@ -4041,7 +4049,8 @@ export class Game {
     a.out += (out - a.out) * (out ? 1 - Math.exp(-dt * 4) : ease);
     const city = MAP.seed && d.sec === 1;
     const lab = MAP.seed === LAB;
-    const [c, near, far] = lab ? this.scenery.air() : city ? CITY_AIR : AIR[d.sec] ?? AIR[0];
+    const space = MAP.seed === STATION;
+    const [c, near, far] = lab || space ? this.scenery.air() : city ? CITY_AIR : AIR[d.sec] ?? AIR[0];
     this._airC.set(c).lerp(_airOut, d.sec <= 1 ? a.out : 0);
     a.c.lerp(this._airC, ease);
     a.near += ((d.sec <= 1 ? near + (AIR_OUT[1] - near) * a.out : near) - a.near) * ease;
@@ -4050,12 +4059,12 @@ export class Game {
     this.scene.background.copy(a.c);
     this.scene.fog.near = a.near;
     this.city.visible = d.sec <= 1 && !this.gone;
-    this.esb.visible = !this.city.visible && !lab;
+    this.esb.visible = !this.city.visible && !lab && !space;
     this.scene.fog.far = this.city.visible ? a.far + 43 : a.far;
     a.city = (a.city ?? 0) + ((city ? 1 : 0) - (a.city ?? 0)) * ease;
     this.moon.intensity = lerp(MOON.on + (MOON.out - MOON.on) * a.out, CITY_SKY.moon, a.city);
     this.sky.intensity = lerp(SKY.on + (SKY.out - SKY.on) * a.out, CITY_SKY.sky, a.city);
-    if (lab) {
+    if (lab || space) {
       [this.moon.intensity, this.sky.intensity] = this.scenery.skyLight();
     }
     // the flash light and the screen flash
@@ -4194,7 +4203,7 @@ export class Game {
     s.setLevel(MAP.seed === LAB); // (whose soundtrack)
     s.listen(this.pos.x, this.pos.z, this.yaw);
     if (!d) return;
-    if (d.sec === 6) s.weather();
+    if (d.sec >= 6) s.weather(); // (level 3 borrows its thunder, and the organ)
     const under = d.sec === 6 ? this.pos.z > LAB_CAR.z0 || this.scenery.indoors : d.sec !== 3 && (this.pos.y < -0.5 || INDOORS.has(this.groundHere()));
     s.setScene(d.sec, under, this.scenery.powerOut(d));
     let near = 0;

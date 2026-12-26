@@ -92,6 +92,19 @@ const WEDDING = {
   boosters: (s) => (s.sfx('bomberBurst', 1.4, 0, 0.6), [0, 0.12, 0.24, 0.36].forEach((t) => s.sfx('clang', 1.1, t, 0.4))),
   cutoff: (s) => (s.sfx('clang', 0.7, 0, 0.3), s.sfx('flood', 0.4, 0.05, 1.8)),
 };
+// Level 3's opening (level3.js OPEN_NOISES). There's no air out there: so it's low, and a long way off
+const SPACE = {
+  whoosh: (s) => (s.sfx('flood', 0.8, 0, 0.5), s.sfx('sdRumble', 0.5, 0, 0.6)),
+  reveal: (s) => (s.sfx('sdRumble', 0.8, 0, 0.5), s.sfx('thunder', 0.5, 0.4, 0.35)),
+  choir: (s) => s.sfx('organ', 0.7, 0, 0.95), // (the Bridal Chorus: it's a wedding cake. Over just before one of them looks round)
+  crumbs: (s) => [0, 0.3, 0.7, 1, 1.5].forEach((t, n) => s.sfx('bell', 0.16, t, 2.2 + 0.23 * n)),
+  neck: (s) => [0, 0.5, 0.95, 1.35, 1.7, 2].forEach((t, n) => s.sfx('boxBreak', 0.35 + 0.05 * n, t, 0.6 + 0.05 * n)),
+  seen: (s) => (s.sfx('sour', 1.2, 0, 0.5), s.sfx('thunder', 0.9, 0, 0.5), s.sfx('scream', 0.5, 0.05, 0.35)),
+  dock: (s) => (s.sfx('clang', 0.9, 0, 0.35), s.sfx('sdLand', 0.6, 0.02, 0.6)),
+  doors: (s) => (s.sfx('clang', 1, 0, 0.5), s.sfx('clang', 0.7, 0.5, 0.4)),
+  air: (s) => s.sfx('flood', 0.9, 0, 2),
+  hatch: (s) => (s.sfx('clang', 1.2, 0, 0.3), s.sfx('sdRumble', 0.7, 0.1, 0.8)),
+};
 const EMERGE = { rumble: 'sdRumble', gulp: 'gulp', peek: 'sdPeek', burst: 'sdErupt', land: 'sdLand', crash: 'sdCrash', eat: 'sdEat', roar: 'sdRoar', block: 'sdBlock' };
 const DYING = { choke: 'sdChoke', blow: 'sdBlow', limp: 'sdLimp', open: 'sdOpen', sink: 'sdSink', grope: 'sdGrope', under: 'sdUnder', burp: 'sdBurp', launch: 'sdBlow', star: 'bell' };
 const EVENTS = {
@@ -201,6 +214,7 @@ const EVENTS = {
   moan: (s) => s.sfx('bruiserIdle', 1.3, 0, 0.62 + 0.3 * Math.random()), // (at the rehearsal)
   // the church: the wedding, and everything after it (bride.js, bridecut.js)
   wedding: (s, e) => WEDDING[e.what]?.(s),
+  space: (s, e) => SPACE[e.what]?.(s),
   bridesweep: (s) => (s.sfx('throw', 1.6, 0, 0.5), s.sfx('sdRear', 0.7, 0, 0.8)),
   brideslam: (s) => (s.sfx('sdLand', 1.6), s.sfx('clang', 1, 0.05, 0.5)),
   // (fling.js: up it goes, humming; it's got you; and off it comes)
@@ -292,7 +306,7 @@ const EVENTS = {
   shockwave: (s) => (s.sfx('uiStart', 1.4), s.sfx('grenade', 0.6)),
 };
 // (what's yours to hear in full wherever it was: the scene you're watching, not a place in the street)
-const SCENES = new Set(['wedding', 'emerge', 'cartshake', 'massdie', 'title', 'stage', 'rush', 'peak', 'special', 'checkpoint', 'stand', 'cheers', 'fail', 'wipe', 'clear', 'cartgreen', 'cartdown', 'train', 'depart', 'horn', 'drink', 'blackout', 'shockwave', 'together', 'mad', 'spin', 'stopped', 'glass', 'readynow', 'organ', 'turn', 'labdoor']);
+const SCENES = new Set(['space', 'wedding', 'emerge', 'cartshake', 'massdie', 'title', 'stage', 'rush', 'peak', 'special', 'checkpoint', 'stand', 'cheers', 'fail', 'wipe', 'clear', 'cartgreen', 'cartdown', 'train', 'depart', 'horn', 'drink', 'blackout', 'shockwave', 'together', 'mad', 'spin', 'stopped', 'glass', 'readynow', 'organ', 'turn', 'labdoor']);
 const NOWHERE = new Set(['safe', 'leave', 'barriers']);
 const TAKES_TURNS = { title: ['demo', 'clear', 'fail', 'sdRoar', 'sdBurp', 'crash'] }; // (a title keeps quiet right after one of these)
 const MUSIC_GAIN = 0.3; // the music at 100%, under the sounds (the track is mastered loud)
@@ -857,7 +871,7 @@ export class Sound {
     this.loop('city', street ? (out ? 0.5 : 1) : sec <= 2 ? 0.3 : 0);
     this.loop('indoors', under && !out ? 1 : 0);
     this.loop('subway', sec === 3 ? 1 : 0);
-    this.loop('harbour', sec >= 4 ? 1 : 0);
+    this.loop('harbour', sec >= 4 && sec !== 7 ? 1 : 0); // (7: level 3. There's nothing to hear in space)
     this.loop('rain', sec === 6 ? (under ? 0.6 : 1) : 0);
     // somewhere in the city, now and then
     const t = this.ctx.currentTime;

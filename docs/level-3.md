@@ -1,6 +1,6 @@
 # Level 3: The Space Station
 
-**A plan. Nothing's built.** Jamal asked for it on Dec 25, 2026.
+**A plan, and its opening scene** (`?level=3`, “The opening” below). Nothing else is built. Jamal asked for it on Dec 25, 2026.
 
 **His:** it's in space, a spacewalk on the International Space Station. The first part is HEAVILY inspired by the jumping puzzles in Destiny 2's Whisper of the Worm, with the hard fights at the end. The story is getting the space magnet into position so you can pull the cake out of orbit. None of the monsters from levels 1 and 2: a whole new set, drawn from Destiny 2's raids. **Everything else is Claude's suggestion and hasn't been approved**, every number and line included.
 
@@ -44,6 +44,28 @@ The far end of the station is where it comes closest. So that's where the magnet
 Nobody's in: the crew took one look out of the window and went home.
 
 **They're not angry with you.** They hardly notice you, to begin with. It's only when they work out what the magnet's for.
+
+## The opening
+
+Built (Dec 26, his ask: “come up with the opening cutscene for level 3”). 56 seconds, straight on from level 2's last shot. When each part is: `OPEN` in `js/level3.js`. What you see: `js/opening.js` and `js/devoted.js`. The shots, the words and the sounds are Claude's, NOT approved.
+
+| | What happens | Who says what |
+|---|---|---|
+| **1** | The cake, and the rocket coming up on it. It goes straight past | **Grace:** “Nearly there! Somebody grab it!” |
+| **2** | Inside, everybody's floating, up against the window. Every head follows the cake across it. Then every head turns to Jamal | **Grace:** “You’ve gone straight past it!” · **Jamal:** “It’ll come round again.” |
+| **3** | After the cake, over the edge of the Earth. The Sun comes up behind a space station, with little lights at the far end | **Grace:** “Is that a space station?” · **Jamal:** “The cake goes right past the end of it.” |
+| **4** | On the hull, behind a crowd of Kneelers. They all follow the cake round, reach up, and it comes down into their hands. The Bridal Chorus, out of tune | **Grace:** “Then who are all of THEM?” · “Are they eating our CAKE?!” |
+| **5** | Up close behind one of them. Its head comes right round, a click at a time, and it looks at you | *(Nobody says anything.)* |
+| **6** | The rocket's tied up at one end of the station. The lights are at the other | **Grace:** “So where does the magnet have to go?” |
+| **7** | All of you in the airlock, in glass bowls. The floor opens. There's the Earth, and the hull, and them. One by one they look up | **Jamal:** “Where they are.” · **Grace:** “Of course it does.” |
+
+**What it's for:** by the end you know where the cake goes, why the magnet has to go to the far end, who's in the way, and which way is out.
+
+**Until there's a level after it,** it's only in the picker (“Level 3 · The space station”), it ends on “That's level 3 so far!”, and level 2 doesn't lead on to it.
+
+**It takes the place of** the airlock lines under “Who says what”, and the first sight of them.
+
+To film it, or get stills: `scripts/film-opening.mjs`. To test it: `scripts/test-opening.mjs`.
 
 ## Moving in space
 
@@ -232,11 +254,7 @@ The tone's in `docs/level-2.md`: people answer each other, Grace says what the p
 
 | When | |
 |---|---|
-| In the airlock | **Grace:** “Where does the magnet go?” · **Jamal:** “Right at the end.” · **Grace:** “The end of what?” |
-| The hatch opens | *(Nobody says anything.)* |
 | Both ways look wrong | **Grace:** “Are you sure it’s this way?” · **Jamal:** “No.” |
-| The first of them, kneeling | **Grace:** “What are they all looking at?” · **Jamal:** “Our cake.” |
-| It goes past, and they reach up | **Grace:** “Did they just eat some?!” |
 | The knife | **Grace:** “They’ve got a cake knife. Why have they got a cake knife?!” |
 | The last deck | **Grace:** “Tell me the magnet doesn’t go there.” · **Jamal:** “It goes there.” |
 | The magnet's in | **Grace:** “Does a magnet even work on cake?” · **Jamal:** “It’s on a metal stand.” |

@@ -19,6 +19,7 @@ import { alone, lost, sheltered, spotOf, wardCalm, waveNow } from './ward.js';
 import { inBelly, CLING, GLASS, LAB, LAB_CP, QUARANTINE, SEA, wardSpot, hallOf, CHEM } from './level2.js';
 import { boxes, eachBox, groundBase, setGates } from './geo.js';
 import { syncGates } from './nav.js';
+import { STATION, STATION_CP } from './level3.js';
 import { BOTS, KINDS, BOMBER, MASS, MAX_HORDE, clearHorde, createHorde, damageHotdog, FRANK, packHorde, stepHorde } from './horde.js';
 import { FRANKEN_MOVES, burst } from './specials.js';
 import { FURY, stepFields, createCombat, hurtPlayer, packCombat, stepCombat } from './combat.js';
@@ -229,6 +230,7 @@ const GATES = () => ({ barriers: 1, canalGate: 1, subwayGate: 1, train: 0, stair
 export function createWorld({ seed = 1, hordeTarget = 0, startCp = -1, readable = false, map = 0 } = {}) {
   setMap(map);
   if (map === LAB) startCp = Math.max(startCp, LAB_CP);
+  if (map === STATION) startCp = STATION_CP;
   const world = {
     time: 0,
     rand: random(seed),
@@ -352,7 +354,7 @@ function layNext(world) {
 export function replay(world) {
   const { stage } = world.dir;
   if (!['done', 'demo'].includes(stage)) return;
-  if (stage === 'demo' && MAP.seed !== LAB) layNext(world);
+  if (stage === 'demo' && MAP.seed !== LAB && MAP.seed !== STATION) layNext(world);
   world.checkpoint = 0;
   for (const player of world.players.values()) {
     player.gifts = 0;
@@ -360,7 +362,10 @@ export function replay(world) {
   }
   world.kills = 0;
   clearScores(world);
-  if (MAP.seed === LAB) {
+  if (MAP.seed === STATION) {
+    world.checkpoint = STATION_CP;
+    createDirector(world, { startCp: STATION_CP });
+  } else if (MAP.seed === LAB) {
     // (as if you'd just arrived: nothing said, nothing done, every door shut, nobody on a side)
     clearHorde(world.horde);
     world.checkpoint = LAB_CP;
@@ -429,7 +434,7 @@ export function tickWorld(world, dt) {
   stepDirector(world, dt);
   if (world.dir.stage === 'demo') {
     stepCard(world);
-    if (world.dir.card && MAP.seed !== LAB && world.dir.t > CARD.at + 0.7) layNext(world);
+    if (world.dir.card && MAP.seed !== LAB && MAP.seed !== STATION && world.dir.t > CARD.at + 0.7) layNext(world);
     // (nobody real to press Keep going? Then it presses itself, once there's been time to read the card. Not Play again, after level 2)
     const { on, ready, card, t } = world.dir;
     if (on && ready && card.at >= 0 && t > card.at + CARD.alone && world.players.size && [...world.players.values()].every((p) => p.bot)) replay(world);
@@ -858,6 +863,7 @@ export function worldEntities(world, ids = null) {
 // netcode rate, timed by the inputs, so pausing (no inputs) pauses it.
 export function localSession({ explore = false, name = 'Groom', hordeTarget = 0, seed = 1, startCp = -1, readable = false, char = null, map = 0 } = {}) {
   if (map === LAB) startCp = Math.max(startCp, LAB_CP);
+  if (map === STATION) startCp = STATION_CP;
   const world = createWorld({ seed, hordeTarget: explore ? 0 : hordeTarget, startCp: explore ? 1 : startCp, readable, map });
   if (explore) Object.assign(world.dir, { explore: true, teleport: -1, wait: -1, esb: 1 });
   const myId = 'solo';
