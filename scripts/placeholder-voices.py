@@ -31,7 +31,7 @@ WHO = {
     'Concoction': ('bf_lily', 'en-gb', 0.9, 'asetrate=24000*1.32,aresample=24000,vibrato=f=7:d=0.25,aecho=0.8:0.6:12:0.35,'),
 }
 # He's there himself from the wedding on, and not on a speakerphone (js/audio.js muffles him once he's been eaten)
-MET = re.compile(r'(wed\d|dance2|plan1|sweep2|pipes2|fling2|belly\d|out1|cut\d|quench2)$')
+MET = re.compile(r'(wed\d|dance2|plan1|sweep2|pipes2|fling2|belly\d|out1|cut\d|quench2|flux(2|7|11)|who2|back\d|spat\d|plus1|end2|hug\d)$')
 IN_PERSON = 'asetrate=24000*0.93,aresample=24000,'
 # What the voice gets wrong left to itself: it spells some words in capitals out (E, A, T), and Jamal comes out as “Jamol”
 CAPS = re.compile(r"\b[A-Z]{2,}\b")

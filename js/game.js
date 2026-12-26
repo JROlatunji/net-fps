@@ -8,6 +8,7 @@ import { FRANKEN_MOVES } from './specials.js';
 import { assignment, TEAM_COLOR, jobs, tierCount } from './team.js';
 import { buildBlock } from './nyc.js';
 import { Flyby } from './attract.js';
+import { Riot } from './riot.js';
 // The game's renderer and controls (three.js): the scene, the camera, the
 // player's input, the Groom's first-person champagne bottle,
 // the hotdog horde, other players, and every hit's feedback. Level 1 itself
@@ -45,11 +46,14 @@ import { SwitchOff } from './switchoff.js';
 import { wiped } from './wiped.js';
 import { Maws } from './maws.js';
 import { barLine } from './barhud.js';
-import { ACTS as BRIDE_ACTS, WATCHING, backAt, flight, flyAt, frontAt, holdBy } from './bride.js';
-import { LAUNCH, SHOTS, SHOW, TWICE } from './bridecut.js';
+import { ACTS as BRIDE_ACTS, WATCHING, flight, flyAt, hitAt, holdBy } from './bride.js';
+import { atPump } from './fluxpump.js';
+import { FluxLines } from './fluxlines.js';
+import { PRY, SHOTS, SHOW, TWICE, waits } from './bridecut.js';
 import { herNow, twoShot } from './twoshot.js';
 import { moveOf } from './costume-clips.js';
 import { Hold } from './hold.js';
+import { Palm } from './palm.js';
 import { BAR_TRIM } from './bartrim.js';
 import { LAID, followPews } from './pews.js';
 import { winds } from './pewplan.js';
@@ -425,6 +429,10 @@ export class Game {
   lambert(options) {
     return this.ps1.patch(new THREE.MeshLambertMaterial(options));
   }
+  // One of you, for a scene that puts you where it wants you (rocketbay.js)
+  crewFigure(model) {
+    return new CastFigure(model, (o) => this.lambert(o));
+  }
 
   // ---------- Public API ----------
 
@@ -453,6 +461,7 @@ export class Game {
   // player's inputs and hands back the world.
   startCoop(session) {
     this.leaveSession();
+    this.endRiot();
     this.remap();
     this.mode = 'play';
     this.net = session;
@@ -1088,6 +1097,13 @@ export class Game {
       const k = this.sucked;
       return this.placeCast(kind, i, flail, frameAt(flail, d.ct, true), d.x, d.y + 0.5 * k, d.z, d.yaw, -1.15 * k + 0.2 * Math.sin(t * 9 + phase), 0.35 * k * Math.sin(t * 7 + phase), d.flash);
     }
+    // (inside her, with Dr Quench stuck in the pump: they're all up in the air, going round it. fluxpump.js)
+    if (this.church && inBelly(d) && this.floating) {
+      const flail = c.clips.cling ?? c.clips.fall ?? c.clips.idle;
+      d.ct = (d.ct ?? 0) + dt * 0.45;
+      d.clip = null;
+      return this.placeCast(kind, i, flail, frameAt(flail, d.ct, true), d.x, d.y, d.z, d.yaw, 0.7 * Math.sin(t * 0.7 + phase), 1.1 * Math.sin(t * 0.5 + 1.7 * id), d.flash);
+    }
     // (in costume, inside the bride: each has its own way of moving, costume-clips.js)
     const fit = this.wornBy?.get(id);
     const own = fit && moveOf(d, fit, c.clips);
@@ -1594,6 +1610,41 @@ export class Game {
     }
   }
 
+  // The same, for level 2 (riot.js): it's made when it's wanted, and gone again before a game starts. False: not wanted, or it can't be drawn
+  // (titleTwo: main.js, whenever what you'd start from changes)
+  attractRiot(dt) {
+    if (!this.titleTwo || this.showWalkup) return this.endRiot();
+    try {
+      if (!this.riot) {
+        this.dogs.clear();
+        this.clearEffects();
+        this.scenery.root.visible = this.city.visible = this.esb.visible = false;
+        this.riot = new Riot(this);
+      }
+      this.riot.update(dt);
+      return true;
+    } catch (error) {
+      console.warn('level 2 title unavailable', error);
+      this.titleTwo = false;
+      return this.endRiot();
+    }
+  }
+
+  endRiot() {
+    if (!this.riot) return false;
+    this.riot.dispose();
+    this.riot = null;
+    this.dogs.clear();
+    this.clearEffects();
+    this.scenery.root.visible = this.city.visible = true;
+    this.scene.fog.color.set(FOG);
+    this.scene.background.set(FOG);
+    this.scene.fog.near = 8;
+    this.moon.intensity = MOON.on;
+    this.sky.intensity = SKY.on;
+    return false;
+  }
+
   updateAttract(dt) {
     const h = this.attractHorde;
     // (they shuffle in place: the snapshot shape, made up locally)
@@ -1706,9 +1757,10 @@ export class Game {
     const act = d?.br ? BRIDE_ACTS[d.br.a] : null;
     const church = this.scenery.bride;
     // (or you've been eaten: that's only you)
-    const eaten = act === 'belly' && !this.obs && d.br.u === this.net.myId;
+    const down = this.obs ? null : d?.br?.us?.find(([id]) => id === this.net.myId);
+    const eaten = Boolean(down) && ['vortex', 'belly'].includes(act);
     // (or you're on your way out)
-    const leaving = !this.obs && d?.br?.lv !== undefined && d.br.u === this.net.myId;
+    const leaving = Boolean(down) && down[2] >= 0;
     // (or she's got you, and you're on the way)
     const fl = act === 'vortex' && !this.obs ? d.br.fl.find((f) => f[0] === this.net.myId) : null;
     if (!fl) this.flown = undefined;
@@ -1717,7 +1769,8 @@ export class Game {
     if (!WATCHING.has(act) && !eaten && !fl && !leaving && !again) return false;
     if (fl) this.flown = this.flown === undefined || Math.abs(this.flown + dt - fl[1]) > 0.35 ? fl[1] : this.flown + dt;
     const T = church.act === act ? church.T : d.br.t;
-    if (eaten && !leaving && T >= SWALLOW) return false;
+    const swallowed = church.down ?? down?.[1] ?? 0;
+    if (eaten && !leaving && !fl && swallowed >= SWALLOW) return false;
     // (held for a moment, so nobody skips it by accident)
     this.skipping = this.keys.has('Space') || this.pressing ? (this.skipping ?? 0) + dt : 0;
     this.hud.setCinematic(true);
@@ -1757,9 +1810,9 @@ export class Game {
       cam.rotateZ(Math.sin(k * 9) * 0.9 * Math.min(1, k * 4) * (1 - k));
       cam.rotateX(Math.sin(k * 13) * 0.16 * (1 - k));
       fov = 78 + 20 * k;
-    } else if (leaving) (this.outYaw = Math.PI), (fov = church.belly.out(church.leaving ?? d.br.lv, cam)); // (you come out behind her, looking at her back)
-    else if (eaten) fov = church.belly.ride(T, cam, d.cm?.p ?? 0);
-    else if (act === 'launch' && T > LAUNCH.up + 1.4) fov = church.rocket.film(T, cam);
+    } else if (leaving) (this.outYaw = Math.PI), (fov = church.belly.out(church.leaving ?? down[2], cam)); // (you come out behind her, looking at her back)
+    else if (eaten) fov = church.belly.ride(swallowed, cam, d.cm?.p ?? 0);
+    else if (act === 'launch') fov = church.rocket.liftoff.film(T, cam);
     else {
       if (act === 'fall') church.shots ??= SHOTS.fall([d.br.b[0], d.br.b[1]]);
       if (again && !this.theirs) {
@@ -2408,6 +2461,7 @@ export class Game {
     this.camera.add(this.weapon);
     this.maws = new Maws(this.camera, WEAPON_LAYER);
     this.hold = new Hold(this);
+    this.palm = new Palm(this.hold);
   }
 
   // The bottle's pose from this player's combat state (c:<id>)
@@ -2888,8 +2942,11 @@ export class Game {
     }
 
     if (this.ps1Title !== (this.mode === 'attract')) this.resize();
-    this.flyby?.show(this.mode === 'attract' && !this.showWalkup);
-    if (this.mode === 'attract') {
+    const riot = this.mode === 'attract' && this.attractRiot(dt);
+    this.flyby?.show(this.mode === 'attract' && !this.showWalkup && !riot);
+    if (riot) {
+      // (level 2's title screen: all drawn)
+    } else if (this.mode === 'attract') {
       this.city.visible = true;
       this.esb.visible = false;
       this.scene.fog.far = 101;
@@ -2929,6 +2986,8 @@ export class Game {
 
   render() {
     const r = this.renderer;
+    // (whoever's got the bride's magnet, now everybody's where they are)
+    if (this.mode === 'play' && this.lastView?.['d:0']?.br) this.scenery?.bride?.end?.carry(this.lastView['d:0'].br, this.scenery.bride.act);
     // (with something sharp to draw, the screen's own pixels to draw it at: see resize)
     if (this.ps1.sharpOn !== Boolean(this.sharpNow)) this.resize();
     this.ps1.begin();
@@ -2948,6 +3007,7 @@ export class Game {
     const drinks = this.mode === 'play' && !this.explore && !this.watch && this.combat?.role === 'bartender'
       ? this.combat.drinks ?? 0 : 0;
     this.ps1.end(drinks, this.time, this.camera, this.scene.fog);
+    if (this.mode === 'play') this.scenery?.bride?.belly.tv.draw(this.lastView); // (the screens in the bride's stomach)
     this.nameTags.update(this.remote.values(), this.camera, this.mode === 'play', this.remote.get(this.aimedAt));
   }
 
@@ -3076,6 +3136,7 @@ export class Game {
       this.hold.before();
       this.updateWeapon(this.combat, dt);
       this.hold.after(this.combat, Boolean(this.combat.gr && !this.combat.down && d?.br?.k !== undefined), this.blowing, dt);
+      this.palm.after(this.combat, Boolean(d?.br?.mh && d.br.mh === net.myId && !this.combat.down && BRIDE_ACTS[d.br.a] === 'go'), waits(d?.br?.dr), dt);
     }
     if (this.combat && !this.combat.down) this.maws.update([...this.dogs].filter(([, d]) => d.on === 'you').map(([id]) => id), this.fpOn ? this.fpCam : this.camera, Boolean(this.combat.un), dt, this.time);
     else this.maws.hide();
@@ -3097,6 +3158,7 @@ export class Game {
     this.updateAir(d, dt);
     fromDownCam(this, () => this.updateEars(d));
     this.updateHud(view);
+    this.lastView = view;
     if (this.obs || this.watch) fromDownCam(this, () => this.observe(view, dt));
     else this.syncCamera(dt);
     this.cutCamera(d, dt);
@@ -3432,7 +3494,7 @@ export class Game {
         }
         case 'wedding': {
           const near = this.camera.position.distanceTo(_v.set(e.x, e.y, e.z));
-          const jolt = { roar: 0.7, smash: 0.55, gulp: 0.25, cords: 0.8, wall: 1, quench: 0.35, ringoff: 0.4, cough: 0.4, steps: 0.3, light: 0.5, liftoff: 0.8, ray: 0.2, burst: 1 }[e.what];
+          const jolt = { roar: 0.7, smash: 0.55, gulp: 0.25, cords: 0.8, wall: 1, quench: 0.35, ringoff: 0.4, cough: 0.4, steps: 0.3, light: 0.5, liftoff: 0.8, through: 0.5, boosters: 0.6, ray: 0.2, burst: 1 }[e.what];
           if (jolt) this.shake = Math.max(this.shake, jolt * Math.max(0.25, 1 - near / 60));
           if (e.what === 'cords') this.screenFlash(0.5, 1, 0.8, 0.4, 0.4);
           if (e.what === 'burst') this.screenFlash(0.6, 1, 0.75, 0.35, 0.5);
@@ -3464,6 +3526,11 @@ export class Game {
         case 'passed':
           this.spew({ x: e.x, y: e.y, z: e.z }, 0, 5, 3, 30);
           if (e.p === this.net.myId) this.screenFlash(0.45, 0.3, 0.15, 0.7, 0.6), (this.yaw = Math.PI), (this.pitch = 0);
+          break;
+        case 'flux':
+          // (Dr Quench's out of the pump, and it's all over whoever's in there. Everybody else: she's let go)
+          this.shake = Math.max(this.shake, 0.35);
+          if (this.combat?.st) setTimeout(() => (this.screenFlash(0.5, 0.12, 0.8, 0.9, 0.5), this.hud.fluxed()), 420); // (once it's got to you)
           break;
         case 'heave':
           this.shake = Math.max(this.shake, 0.4);
@@ -3802,11 +3869,10 @@ export class Game {
     if (d.cm && !d.cm.o) {
       const m = d.cm;
       const mineNow = m.h === this.net.myId;
-      // (the church: it's for her back)
+      // (the church: it's for her, whichever way round she is)
       const her = d.br && { x: d.br.b[0], z: d.br.b[1], yaw: d.br.b[2] };
       const me = { ...this.pos, yaw: this.yaw };
-      this.cable = mineNow && her && d.br.th ? backAt(her, me) : null;
-      this.frontOf = mineNow && her && d.br.th && !this.cable ? frontAt(her, me) : false;
+      this.cable = mineNow && her && d.br.th ? hitAt(her, me) : null;
       this.bars = mineNow && !d.br && chemDoor(this.pos);
       if (d.br) line = this.brideLine(d.br, m, c, mineNow);
       else line = barLine(m, c, { at: this.pos, mine: mineNow, bars: this.bars, who: this.net.roster()[m.h]?.name, under: view['c:' + m.h]?.un });
@@ -3833,7 +3899,7 @@ export class Game {
     // stands; the HUD doesn't give away what's coming: Jamal, Dec 22)
     if (d.st === 'block' && d.run && !d.sf) meta = !d.op && !c.sauce ? 'Nobody pushing' : '';
     if (c.sauce) meta = (meta ? meta + ' · ' : '') + 'You’re Sauced';
-    if (d.br) meta = c.mu ? 'You’ve had the punch • Don’t touch it again' : (c.mk && d.br.k !== undefined ? 'You’ve been eaten already • ' : '') + (d.br.lf === undefined || WATCHING.has(BRIDE_ACTS[d.br.a]) || ['loot', 'go'].includes(BRIDE_ACTS[d.br.a]) ? '' : d.br.lf ? `${d.br.lf} of you can still go in` : 'Nobody left to go in');
+    if (d.br) meta = c.mu ? 'You’ve had the punch • Don’t touch it again' : (c.mk && !c.st && d.br.k !== undefined ? 'You’ve been fluxed on • ' : '') + (d.br.lf === undefined || d.cm?.p >= d.cm?.n || WATCHING.has(BRIDE_ACTS[d.br.a]) || ['loot', 'go'].includes(BRIDE_ACTS[d.br.a]) ? '' : d.br.lf ? `${d.br.lf} of you can still go in` : 'Nobody left to go in');
     else if (d.cm) meta = c.mu ? 'You’ve gone green • Don’t touch the concoction' : ''; // (no sides in the bar: his, Dec 26)
     else if (c.sd !== undefined) meta = SIDES[c.sd][1];
     if (d.st === 'done') meta = tier + ' of 7 tiers survived' + (this.net.isHost ? ' • Pause to replay' : '');
@@ -3842,7 +3908,7 @@ export class Game {
     this.hud.setObjective(d.explore || ['leave', 'demo'].includes(d.st) ? '' : SECTION_NAMES[d.sec] ?? '', d.explore ? '' : line, meta);
     this.giftHud(c, d);
     if (d.boss) this.hud.setObjectiveBar(d.boss[0] / d.boss[1], d.boss[2] ? 'Shub-Dogoth' : 'The Dog Father · Cake ' + tier + '/7', true, (d.boss[11] ?? 0) / d.boss[1]);
-    else if (d.br?.k !== undefined) this.hud.setObjectiveBar(d.br.k, '', d.br.k > 0.7);
+    else if (d.br?.k !== undefined) this.hud.setObjectiveBar(d.br.k, 'Quench', d.br.k > 0.7);
     else if (d.cm?.a === 0 && d.cm.b > 0 && !d.cm.o) this.hud.setObjectiveBar(d.cm.b, '');
     else if (d.cm?.h || (d.cm?.a > 2 && !d.br)) this.hud.setObjectiveBar(d.cm.f / (d.cm.fl || CHEM.fuse), `${Math.ceil(d.cm.f)}`, d.cm.f < 3);
     else if (d.cart)
@@ -3881,7 +3947,7 @@ export class Game {
     this.chemButtons(d.cm, c, p, near, view, d.br);
     // she's breathing in, and you're not looking at it: a glow down the side she's on
     let glow = '';
-    if (d.br?.k !== undefined && !this.obs) {
+    if (d.br?.k !== undefined && !this.obs && !c.st) {
       const to = Math.atan2(p.x - d.br.b[0], p.z - d.br.b[1]) - this.yaw;
       const a = Math.atan2(Math.sin(to), Math.cos(to));
       if (Math.abs(a) > 0.75) glow = a > 0 ? 'left' : 'right';
@@ -3905,11 +3971,14 @@ export class Game {
   // The concoction's buttons: pour it in, pick it up, throw it, pour it on (chem.js)
   brideLine(br, m, c, mineNow) {
     const act = BRIDE_ACTS[br.a];
-    if (c.st && act !== 'belly') return br.x ? 'The way out’s open, next to the desk' : 'Hang on till they’ve melted a cable';
+    if (act === 'ray') return '';
+    if (act === 'vortex' && c.st) return 'Smack Dr Quench out of the pump';
+    if (act === 'hurt' && m.p >= m.n) return c.st ? 'Get out of her' : br.us ? 'Get clear • Wait for whoever’s inside her' : 'Get clear of her';
+    if (c.st && act !== 'belly') return br.x ? 'The way out’s open, across from the pump' : 'Hang on till they’ve melted a cable';
     if (act === 'hurt' && br.pw?.[0] && br.pw[1] < LAID) return 'Get out from under the pews';
     if (act === 'hurt' && br.x) return 'Wait for whoever’s inside her to get out';
     if (act === 'hurt') return `Cables melted • ${m.p ?? 0} of ${m.n ?? 4}`;
-    if (act === 'vortex') return this.obs ? 'Hold on, and one of you let go' : !c.gr ? 'Grab hold of a pew' : c.mk || br.bl > 0 ? 'Hold on' : 'One of you has to let go';
+    if (act === 'vortex') return this.obs ? (br.us ? 'Get Dr Quench out of the pump' : 'Hold on, and one of you let go') : !c.gr ? 'Grab hold of a pew' : br.us ? 'Hold on till Dr Quench is out of the pump' : c.mk || br.bl > 0 ? 'Hold on' : 'One of you has to let go';
     if (act === 'belly') {
       if (c.st) return 'Shout out the three costumes in here';
       const lit = [0, 1, 2, 3, 4, 5].filter((n) => br.l & (1 << n)).length;
@@ -3920,11 +3989,12 @@ export class Game {
     if (act === 'ready' && br.sl && !br.bd) return `Pick up the punch before it goes off • ${br.sl}`;
     if (act === 'ready') return br.bd ? 'That’s gone wrong • Throw it at her, or stand back' : of > 1 && on < of && !winds(br.pw[0]) ? `Pick up the punch • Somebody in ${on} of ${of} sections` : 'Pick up the punch';
     if (['held', 'fly', 'floor'].includes(act)) {
-      if (mineNow) return br.th ? (br.bd ? 'Throw it at her back' : 'Throw it at a cable in her back') : of > 1 ? 'Throw it over the pews' : 'Throw it on ahead';
-      if (act === 'held') return br.th ? (br.bd ? 'Keep her looking the other way' : `Melt a cable in her back • ${m.p} of ${m.n}`) : c.mu ? 'Leave it to the others' : 'Be there when it lands';
+      if (mineNow) return br.th ? 'Throw it at her' : of > 1 ? 'Throw it over the pews' : 'Throw it on ahead';
+      if (act === 'held') return br.th ? (br.bd ? 'Keep her busy' : `Get the punch into her • ${m.p} of ${m.n} cables melted`) : c.mu ? 'Leave it to the others' : 'Be there when it lands';
       return c.mu ? 'Don’t touch it' : 'Pick it up';
     }
     if (act === 'loot') return 'Take the magnet';
+    if (act === 'go' && !(br.dr > PRY.clear)) return br.dr !== undefined ? 'Stand back' : br.mh === this.net.myId ? 'Pull the great round magnet out of the wall' : 'There’s no door • Stay with the magnet';
     if (act === 'go') return br.in ? `Get on the rocket • ${br.in} of ${br.of}` : 'Get on the rocket';
     return '';
   }
@@ -3934,12 +4004,14 @@ export class Game {
     if (m.h === this.net.myId) {
       if (c.un) return this.hud.chemButton(null);
       if (this.bars) return this.hud.chemButton('Melt the bars', { key: this.touch ? 'Melt' : 'Click', short: 'Melt', carrying: true });
-      if (this.cable) return this.hud.chemButton('Throw it at her back', { key: this.touch ? 'Throw' : 'Click', short: 'Throw', carrying: true });
-      return this.hud.chemButton(this.frontOf ? 'She’d catch it from here' : br?.sc && !br.th ? 'Throw it over the pews' : 'Throw', { key: this.touch ? 'Throw' : 'Click', off: Boolean(this.frontOf), short: 'Throw', carrying: true });
+      if (this.cable) return this.hud.chemButton('Throw it at her', { key: this.touch ? 'Throw' : 'Click', short: 'Throw', carrying: true });
+      return this.hud.chemButton(br?.sc && !br.th ? 'Throw it over the pews' : 'Throw', { key: this.touch ? 'Throw' : 'Click', short: 'Throw', carrying: true });
     }
     const act = br ? BRIDE_ACTS[br.a] : null;
+    if (act === 'vortex' && c.st) return atPump({ ...p, yaw: this.yaw }) ? this.hud.chemButton('Smack him out of it', { key: this.touch ? 'Hit' : 'Click', short: 'Smack' }) : this.hud.chemButton(null);
     if (act === 'vortex') return holdBy(p) ? this.hud.chemButton(c.gr ? 'Holding on' : 'Hold on', { progress: c.gr ? 1 : 0, short: 'Hold' }) : this.hud.chemButton(null);
     if (act === 'loot' && near({ x: BRIDE.loot[0], y: UP, z: BRIDE.loot[1] }, BRIDE.take)) return this.hud.chemButton('Take the magnet', { short: 'Take' });
+    if (act === 'go' && br.mh === this.net.myId && br.dr === undefined && Math.abs(p.x - GLASS) < BRIDE.pry.r && p.z < BRIDE.pry.z) return this.hud.chemButton('Pull it out', { short: 'Pull' });
     const { stand } = br ? BRIDE : CHEM;
     if (m.a === 1 && m.at && near({ x: stand.x, y: UP, z: stand.z }, CHEM.reach)) return c.mu ? this.hud.chemButton(null) : this.hud.chemButton('Pick up', {});
     return this.hud.chemButton(null);
@@ -4277,6 +4349,7 @@ export class Game {
       ease(this.downT) * 0.7 + cam.roll + cam.kick[2] + sr,
     );
     this.hold?.view(this.camera, this.pos, this.yaw, m);
+    this.palm?.view(this.camera, m);
     const fov = this.baseFov + cam.fov + cam.punch * lerp(CAM.CALM, 1, m);
     if (Math.abs(fov - cam.fovSet) > 0.02) {
       cam.fovSet = fov;
@@ -4296,20 +4369,22 @@ export class Game {
     this.noSides = this.church || view['d:0']?.st === 'chem'; // (the bar too: there's only who's had it)
     this.blowing = view['d:0']?.br?.bl === 0;
     const br0 = view['d:0']?.br;
+    this.floating = br0?.bl !== undefined;
     this.sucked = br0?.bl === undefined ? 0 : Math.min(1, br0.t / Math.max(0.1, 0.8 * (br0.t + br0.bl)));
     const [mine, act] = [inBelly(this.watch?.pos ?? this.pos), view['d:0']?.br?.a];
     const filming = this.cutT !== undefined && this.cutOut === undefined;
     // (she's got you, and she's had you before? Then you see it from outside, and you're in it: until everybody's back)
     const me = net.myId;
+    const ending = !this.obs && BRIDE_ACTS[act] === 'fall'; // (you're in this one, with everybody else)
     this.again = !this.obs && ((BRIDE_ACTS[act] === 'vortex' && Boolean(this.combat?.mk) && br0.fl.some((f) => f[0] === me)) || (BRIDE_ACTS[act] === 'ray' && br0.tw === me));
     for (const [id, avatar] of this.remote) {
-      if (!view[id] || (id === me && !this.again && !this.watch)) {
+      if (!view[id] || (id === me && !this.again && !this.watch && !ending)) {
         this.removeAvatar(avatar);
         this.remote.delete(id);
       }
     }
     for (const [id, e] of Object.entries(view)) {
-      if ((id === me && !this.again && !this.watch) || id.includes(':')) continue; // (combat, horde, events)
+      if ((id === me && !this.again && !this.watch && !ending) || id.includes(':')) continue; // (combat, horde, events)
       const info = roster[id];
       let avatar = this.remote.get(id);
       const char = guestRole(info?.char) ?? 'groom';
@@ -4464,6 +4539,11 @@ export class Game {
       av.sauce = sauce;
       sauceFigure(av.figure.root, av.sauce, av.char);
     }
+    // (been in the bride? Covered in flux, and there's no getting it off: his, Dec 26)
+    const flux = Boolean(c?.mk && this.church) && !sauce;
+    if (av.figure && flux !== Boolean(av.flux)) (av.flux = flux), sauceFigure(av.figure.root, flux, av.char, 'flux');
+    // (and its field lines, round and round them, till they aren't marked any more: his too)
+    if (flux || av.lines) (av.lines ??= new FluxLines(av.group)).update(flux, this.time, (av.char?.length ?? 0) * 1.7);
     // (and level 2, from when the front doors shut: whose side they're on)
     this.showStatus(av, sauce ? 'tomato' : this.bossFight ? 'clean' : c?.mk && !(c.mu && this.church) ? 'magnet' : this.noSides && !c?.mu ? null : c?.sd !== undefined ? SIDES[c.sd][0] + (c.mu ? 'Mut' : '') : null);
   }
@@ -4567,6 +4647,7 @@ export class Game {
   }
 
   removeAvatar(avatar) {
+    avatar.lines?.dispose();
     this.scene.remove(avatar.group);
     // (a roster figure shares its model's geometry and textures: only its materials go)
     avatar.figure?.dispose();
@@ -4623,13 +4704,15 @@ export class Game {
 }
 
 // A Sauced player's figure: its own textures, or those with sauce all over them
-function sauceFigure(root, sauce, char) {
+function sauceFigure(root, sauce, char, of) {
   root.traverse((o) => {
     if (!o.isSkinnedMesh) return;
     for (const m of [o.material].flat()) {
       if (!m.map) continue;
       m.userData.clean ??= m.map;
-      m.map = sauce ? saucedSkin(m.userData.clean, char) : m.userData.clean;
+      m.map = sauce ? saucedSkin(m.userData.clean, char, of) : m.userData.clean;
+      // (flux shines, in the dark)
+      if (of === 'flux' && m.emissive) (m.userData.dim ??= m.emissive.getHex()), m.emissive.setHex(sauce ? 0x4a1470 : m.userData.dim);
     }
   });
 }

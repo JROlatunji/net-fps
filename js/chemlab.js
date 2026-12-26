@@ -245,7 +245,7 @@ export class ChemLab {
     const mine = cm?.h && cm.h === this.game.net?.myId && !this.game.obs;
     this.goo.root.visible = Boolean(at) && !mine;
     const g = this.game;
-    this.mark.visible = Boolean(mine) && !g.bars && !g.cable && !g.frontOf && !g.combat?.un;
+    this.mark.visible = Boolean(mine) && !g.bars && !g.cable && !g.combat?.un;
     if (this.mark.visible) {
       const [x, , z] = lobTo({ ...g.pos, yaw: g.yaw, pitch: g.pitch }, g.director?.br ? BOX : CHEM);
       this.mark.position.set(x, UP + 0.09, z);

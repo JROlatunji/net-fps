@@ -18,10 +18,10 @@ import { FieldView } from './fieldview.js';
 import { Alarm } from './alarm.js';
 import { PourView } from './pourview.js';
 import { Belly } from './belly.js';
-import { waiting } from './waiting.js';
+import { OutAndAbout } from './outandabout.js';
 import { warmUp } from './costume-clips.js';
 import { WhiteWedding, magnetWindow, whiten } from './whitewedding.js';
-import { BITE, END, LAUNCH, SHOW, herIn, passes } from './bridecut.js';
+import { BITE, END, PRY, chargeAt, waits, SHOW, herIn, passes } from './bridecut.js';
 import { BREAKER, INTERN, PSYCHO, RAT, ROBOT } from './horde.js';
 import { looking } from './ward.js';
 import { Rocket } from './rocket.js';
@@ -44,6 +44,7 @@ const _q = new THREE.Quaternion();
 const _p = new THREE.Quaternion();
 const _m = new THREE.Matrix4();
 const YUP = V(0, 1, 0);
+const HATCH = [GLASS, UP + 6.2, K.z0 + 0.1]; // (whitewedding.js: the middle of the great magnet)
 
 // Who's sat where: [kind, m in, z, yaw, in the half she comes through, what they've got on (level2.js COSTUMES), how high up]
 const SEATS = [];
@@ -84,6 +85,7 @@ export class Church {
     this.field2 = new FieldView(this);
     this.buildWall();
     this.belly = new Belly(this);
+    this.about = new OutAndAbout(this);
     this.rocket = new Rocket(this);
     this.root.visible = false;
   }
@@ -342,13 +344,29 @@ export class Church {
     this.root.add(this.apse);
     const [w, wl] = [new Bits(), new Bits()];
     const T = trimmings(w, wl);
-    this.slab('tiles', GLASS - K.apse, GLASS + K.apse, UP, UP + 2.6, K.z0 - 0.2, K.z0, 2.4, this.apse);
-    this.slab('slab', GLASS - K.apse, GLASS + K.apse, UP + 2.6, UP + 10.4, K.z0 - 0.2, K.z0, 4, this.apse);
-    magnetWindow(w, wl, T);
+    // (the wall; and what's left of it, once the door's gone: a way through, round at the top)
+    this.whole = [this.slab('tiles', GLASS - K.apse, GLASS + K.apse, UP, UP + 2.6, K.z0 - 0.2, K.z0, 2.4, this.apse), this.slab('slab', GLASS - K.apse, GLASS + K.apse, UP + 2.6, UP + 10.4, K.z0 - 0.2, K.z0, 4, this.apse)];
+    const arch = new THREE.Shape([[-K.apse, 0], [-K.apse, 10.4], [K.apse, 10.4], [K.apse, 0]].map(([x, y]) => new THREE.Vector2(x, y)));
+    arch.holes.push(new THREE.Path([[-K.apse + 0.12, 0], ...Array.from({ length: 13 }, (_, n) => { const a = Math.PI - (n / 12) * Math.PI; return [Math.cos(a) * (K.apse - 0.12), 5.6 + Math.sin(a) * 4.1]; }), [K.apse - 0.12, 0]].map(([x, y]) => new THREE.Vector2(x, y))));
+    this.arch = new THREE.Mesh(new THREE.ExtrudeGeometry(arch, { depth: 0.9, bevelEnabled: false }).translate(GLASS, UP, K.z0 - 0.9), this.game.lambert({ color: 0x8d938f, side: THREE.DoubleSide }));
+    this.arch.visible = false;
+    this.root.add(this.arch);
+    // the great round magnet: it's the door to the rocket, and it's stuck
+    const [dw, dl] = [new Bits(), new Bits()];
+    magnetWindow(dw, dl, trimmings(dw, dl));
+    this.hatch = new THREE.Group();
+    const turn = new THREE.Group();
+    turn.add(dw.mesh(this.paint), dl.mesh(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })), new THREE.Mesh(new THREE.CylinderGeometry(4.75, 4.75, 0.5, 32).rotateX(Math.PI / 2).translate(...HATCH).translate(0, 0, -0.26), this.game.lambert({ color: 0x6d7a80 })));
+    for (const m of turn.children) m.position.set(-HATCH[0], -HATCH[1], -HATCH[2]);
+    this.hatch.add(turn);
+    this.hatch.position.set(...HATCH);
+    this.root.add(this.hatch);
     const az = K.altar - 1;
     w.box(GLASS - 1.6, GLASS + 1.6, UP, UP + 1.04, az - 0.4, az + 0.4, '#e9e2d4').box(GLASS - 1.7, GLASS + 1.7, UP + 1.04, UP + 1.1, az - 0.46, az + 0.46, '#f0eadf').box(GLASS - 0.4, GLASS + 0.4, UP + 0.2, UP + 1.1, az + 0.4, az + 0.43, '#a3202c');
     for (const x of [-1.3, -0.95, 0.95, 1.3]) T.candle(GLASS + x, UP + 1.1, az);
-    this.apse.add(w.mesh(this.paint), wl.mesh(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })));
+    this.altar = new THREE.Group();
+    this.root.add(this.altar);
+    this.altar.add(w.mesh(this.paint), wl.mesh(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })));
     this.rubble = Array.from({ length: 46 }, (_, n) => {
       const g = new THREE.BoxGeometry(0.5 + 1.3 * rnd(), 0.4 + 1.1 * rnd(), 0.4 + 0.5 * rnd());
       const m = new THREE.Mesh(g, this.game.lambert({ color: n % 5 ? [0x6d655c, 0x7d756a, 0xdde6ea][n % 3] : [0xb5622e, 0x6ad8f4][n % 2] }));
@@ -402,11 +420,14 @@ export class Church {
     else if (br) this.T = Math.abs(this.T + dt - br.t) > 0.35 ? br.t : this.T + dt;
     const T = this.T;
     const show = act === 'show' ? T : act ? 99 : -1; // s into the wedding (over; or not begun)
-    const inside = ['hurt', 'belly', 'ready', 'held', 'fly', 'floor'].includes(act) && inBelly(this.game.obs ? eye : this.game.pos);
-    const mine = Boolean(br?.u) && !this.game.obs && br.u === this.game.net.myId;
-    this.riding = mine && act === 'belly' && T < GULP;
-    this.leaving = mine && br.lv !== undefined ? (this.leaving === undefined || Math.abs(this.leaving + dt - br.lv) > 0.3 ? br.lv : this.leaving + dt) : undefined;
-    this.belly.update(inside || this.riding || (act === 'belly' && inBelly(eye)), this.riding, T, time, dt, this.game.hud?.speaker === 'Dr Quench', Boolean(br?.x), this.leaving);
+    const fight = ['hurt', 'vortex', 'ray', 'belly', 'ready', 'held', 'fly', 'floor'].includes(act);
+    const inside = fight && inBelly(this.game.obs ? eye : this.game.pos);
+    // (are you in there? For how long; and s into going out)
+    const mine = this.game.obs ? null : br?.us?.find(([id]) => id === this.game.net.myId);
+    this.down = !mine ? undefined : this.down === undefined || Math.abs(this.down + dt - mine[1]) > 0.35 ? mine[1] : this.down + dt;
+    this.riding = this.down < GULP;
+    this.leaving = mine && mine[2] >= 0 ? (this.leaving === undefined || Math.abs(this.leaving + dt - mine[2]) > 0.3 ? mine[2] : this.leaving + dt) : undefined;
+    this.belly.update(inside || this.riding || (fight && inBelly(eye)), this.riding, this.down ?? 99, time, dt, br?.hq, d.cm?.p ?? 0, Boolean(br?.x), this.leaving);
     this.congregation.update(br, act, time, dt);
     this.guests(br, show, time);
     this.fly(show);
@@ -419,6 +440,7 @@ export class Church {
     for (const { g, e } of this.leaves) g.rotation.y = e * 1.75 * soft(wide);
     if (this.her) this.herself(br, act, T, time, dt);
     this.himself(act === 'show' ? T : -1, time, dt);
+    this.about.update(fight, br?.hq, time, dt);
     for (const f of [this.worn, this.ring]) f?.mixer.update(dt);
     this.root.updateMatrixWorld();
     this.things(br, act, T, time);
@@ -427,12 +449,12 @@ export class Church {
     this.pull(d, br, act, T, time);
     this.vortex.update(br, act, T, time, dt);
     (this.quench ??= new Quench(this)).update(act, T, time);
-    this.dressed.update(act, time, dt);
+    this.dressed.update(act === 'fall' && chargeAt(T) > 0 ? 'vortex' : act, time, dt); // (it's not meant to be doing that, either)
     this.levitate.update(br, act, time, dt);
     this.field2.update(br, act, time, dt);
     this.alarm.update(time);
     if (br) warmUp(this.game.dogKinds, bakeClip);
-    this.wall(act, T);
+    this.wall(act, br?.dr, time);
     // the buttons
     const at = act === 'belly' && !this.game.obs ? looking({ ...this.game.pos, yaw: this.game.yaw }, K.buttons) : 0;
     this.buttons.forEach((o) => {
@@ -451,8 +473,8 @@ export class Church {
       this.mark.position.set(x, UP + 0.07, z);
     }
     if (this.fan.visible) this.fan.position.set(b[0], UP + 0.07, b[1]), (this.fan.rotation.y = b[2]);
-    this.rocket.update(act, T, time, eye);
-    this.outside = (eye.z < K.z0 - 0.5 && !inBelly(eye)) || ['loot', 'go', 'launch'].includes(act) || (act === 'fall' && T > END.wall);
+    this.rocket.update(act, T, time, eye, dt);
+    this.outside = (eye.z < K.z0 - 0.5 && !inBelly(eye)) || act === 'launch' || br?.dr > PRY.drop;
   }
 
   herself(br, act, T, time, dt) {
@@ -469,7 +491,7 @@ export class Church {
     }
     const lerp = 1 - Math.exp(-14 * dt);
     if (act === 'fall' || act === 'loot' || act === 'go') {
-      this.end?.her(act === 'fall' ? T : 99, b);
+      this.end?.her(act === 'fall' ? T : 99, b, time);
       return;
     }
     r.position.lerp(_a.set(b[0], UP, b[1]), r.position.distanceTo(_a) > 5 ? 1 : lerp);
@@ -479,10 +501,13 @@ export class Church {
     if (act === 'ray') return this.pose('RingSlam', T < K.ray.aim ? 0.3 + 0.3 * (T / K.ray.aim) : 0.6);
     // (her hand up, with the ring on it, and everything going to it. And then whoever she's caught, in her mouth)
     if (act === 'vortex') {
+      // (and shut, on them)
+      const last = Math.min(9, ...(br.us ?? []).map(([, s]) => s));
+      if (last < 0.65) return this.pose('Feed', 1.04 + last);
       const got = Math.max(0, ...br.fl.map(([, t, x, z]) => (t / flight({ x, z }) - K.vortex.caught) / (1 - K.vortex.caught)));
       return this.pose('Feed', 0.24 + (got ? 0.3 + 0.5 * Math.min(1, got) : 0));
     }
-    if (act === 'belly' && br.u && T < 0.65) return this.pose('Feed', 1.04 + T);
+    if (act === 'belly' && br.u && T < 0.65) return this.pose('Feed', 0.24 * (1 - T / 0.65)); // (and down it comes)
     if (move === 'sweep') return this.pose('Sweep', b[4]);
     if (move === 'slam') return b[4] > 1.45 ? this.pose('Stuck', b[4], true) : this.pose('RingSlam', b[4]);
     // (the ring up in her hand, and something heavy a long way off the end of it; and then she throws it)
@@ -492,6 +517,12 @@ export class Church {
     if (move === 'pulse') return b[4] > 1.3 ? this.pose('Stuck', b[4], true) : this.pose('RingSlam', b[4]);
     if (move === 'swipe') return this.pose('Sweep', 0.35 + b[4]);
     if (move === 'raise') return this.pose('Feed', 0.24 + 0.04 * Math.sin(time * 6));
+    // (nothing's holding her up any more, and she's not having it)
+    if (move === 'flail') {
+      const n = Math.floor(b[4] / 1.1) % 3;
+      r.rotation.y += 0.35 * Math.sin(time * 5.3), (r.position.x += 0.12 * Math.sin(time * 31));
+      return this.pose(['Roar', 'Sweep', 'RingSlam'][n], n ? (b[4] % 1.1) * 1.4 : 0.6 + (b[4] % 1.1) * 1.2);
+    }
     if (move === 'hit') return this.pose('Hit', b[4] * 0.42);
     this.pose({ walk: 'Walk', drag: 'Drag' }[move] ?? 'Idle', time, true);
   }
@@ -553,9 +584,10 @@ export class Church {
     // (it's nothing to run on, once the last of her cables is off)
     if (act !== 'fall') worn.traverse((o) => o.name === 'Field' && (o.visible = true));
     ring.visible = (show && T < SHOW.on) || act === 'loot';
-    if (act === 'loot') ring.traverse((o) => o.name === 'Field' && (o.visible = true)); // (and it's come back on by itself, for you)
+    if (act === 'loot') ring.traverse((o) => o.name === 'Field' && (o.visible = false)); // (it's off, and lying there, till somebody has it: herend.js lie)
     this.beam.visible = act === 'loot';
-    if (ring.visible && !show) ring.position.set(K.loot[0], UP + 0.9 + 0.12 * Math.sin(time * 2), K.loot[1]), ring.scale.setScalar(5), ring.rotation.set(0, time, 0), this.beam.position.set(K.loot[0], UP, K.loot[1]);
+    if (act === 'go') return; // (somebody's got it: herend.js carry)
+    if (ring.visible && !show) this.end?.lie(), this.beam.position.set(K.loot[0], UP, K.loot[1]);
     else if (ring.visible) {
       const hand = this.him?.root.getObjectByName(THREE.PropertyBinding.sanitizeNodeName('Hand.R'));
       if (T < SHOW.float && hand) {
@@ -690,7 +722,6 @@ export class Church {
   // Everybody else who came: sat facing the front, turning round when they should, and in bits when she's been by
   guests(br, show, time) {
     const out = (this.game.extras = []);
-    if (this.belly.root.visible) return void out.push(...waiting(br?.r ?? 0, time)); // (you can't see the church from in there)
     if (!br || show < 0) return;
     const act = ACTS[br.a];
     // (they see you off; but there's nobody to see them, once you're outside)
@@ -740,12 +771,27 @@ export class Church {
     }
   }
 
-  wall(act, T) {
-    const s = act === 'fall' ? T - END.wall : ['loot', 'go', 'launch'].includes(act) ? 99 : -1;
+  // The way out. dr: s since somebody held the magnet up to it (bridecut.js PRY)
+  wall(act, dr, time) {
+    const d = act === 'launch' ? 99 : ['loot', 'go'].includes(act) ? dr ?? -1 : -1;
+    const s = d < 0 ? -1 : d - PRY.drop;
     this.apse.visible = s < 0;
+    this.arch.visible = s >= 0;
+    // it shakes; it drops out of the wall; and off it rolls
+    const pull = waits(d < 0 ? undefined : d) * (s < 0 ? 1 : 0);
+    const drop = clamp(s / 0.32) ** 2;
+    const roll = soft(clamp((d - PRY.roll) / (PRY.end - PRY.roll)));
+    const far = 9.1 * roll;
+    this.hatch.position.set(HATCH[0] + far + 0.06 * pull * Math.sin(time * 67), HATCH[1] - 1.25 * drop + 0.05 * pull * Math.sin(time * 71), HATCH[2] + 0.7 * drop);
+    this.hatch.rotation.z = -far / 4.9 + 0.02 * pull * Math.sin(time * 43);
+    this.hatch.visible = act !== 'launch';
+    // (and the altar's out of its way)
+    const aside = soft(clamp(d < 0 ? 0 : d / PRY.drop));
+    this.altar.position.x = -6.4 * aside;
+    this.altar.visible = act !== 'launch';
     this.rubble.forEach((m) => {
       const o = m.userData;
-      m.visible = s >= 0 && act !== 'launch';
+      m.visible = s >= 0 && s < 60 && act !== 'launch';
       if (!m.visible) return;
       const land = (o.vy + Math.sqrt(o.vy * o.vy + 2 * 14 * (o.y - UP - 0.2))) / 14;
       const t = Math.min(s, land);
@@ -776,6 +822,7 @@ export class Church {
     const [act, T] = [this.act, this.T];
     if (inBelly(eye)) return this.belly.light(put, L, eye, time);
     const show = act === 'show';
+    const pulling = act === 'go' ? waits(d.br?.dr) : 0;
     const near = [-241.3, -250.3, -259.3, -268.3, -277.3].sort((a, b) => Math.abs(a - eye.z) - Math.abs(b - eye.z));
     if (eye.z < K.z0 - 1) {
       put(L[0], 0xbfd2ff, 900, 70, GLASS - 7, UP + 15, -302.3);
@@ -798,6 +845,9 @@ export class Church {
       const p = this.her?.root.position ?? _a.set(K.home.x, UP, K.home.z);
       // (feeding: you want to see what)
       if (act === 'vortex') put(L[4], 0xc23cff, 60 + 90 * (d.br?.k ?? 0) + 14 * Math.sin(time * 17), 26, GLASS, UP + 6, K.home.z + 5);
+      else if (act === 'go' && this.ring) put(L[4], pulling ? 0xc23cff : 0xe8d0ff, 5 + 11 * pulling, 5 + 5 * pulling, this.ring.root.position.x, this.ring.root.position.y + 0.5, this.ring.root.position.z + 0.6); // (the magnet, over whoever's hand)
+      else if (act === 'fall' && this.end?.pops.bright > 0.05) put(L[4], 0xff7a20, 9 * this.end.pops.bright, 9, this.end.pops.at.x, this.end.pops.at.y, this.end.pops.at.z + 1.6);
+      else if (act === 'fall' && chargeAt(T) > 0) put(L[4], 0xc23cff, 60 + 90 * chargeAt(T) + 14 * Math.sin(time * 17), 26, GLASS, UP + 6, K.home.z + 5); // (as it is when she does it)
       else if (act === 'ray' && this.quench) {
         const [color, bright, side, dim] = this.quench.light(T);
         put(L[4], color, bright, 42, p.x, UP + 7, p.z + 5);
@@ -805,14 +855,13 @@ export class Church {
         put(L[1], side, dim, 26, 22, UP + 4, -254);
       }
       else
-      put(L[4], show && T < SHOW.on ? 0xffb8a0 : 0xc89aff, show ? (T > SHOW.run && T < SHOW.grab ? 9 : 26) : 30 + 6 * Math.sin(time * 3), 16, p.x, UP + (show ? 1.2 : 3), p.z + (show && T < SHOW.hand ? -4 : 5));
+      put(L[4], show && T < SHOW.on ? 0xffb8a0 : 0xc89aff, show ? (T > SHOW.run && T < SHOW.grab ? 9 : 26) : (act === 'fall' && T > END.fall) || act === 'loot' ? 9 : 30 + 6 * Math.sin(time * 3), 16, p.x, UP + (show ? 1.2 : 3), p.z + (show && T < SHOW.hand ? -4 : 5));
     }
     put(L[5], 0xfff0d8, 24, 13, eye.x < GLASS ? GLASS - 8 : GLASS + 8, UP + 3.4, K.z1 - 3);
     const at = d.cm?.at;
     const full = d.br?.th ? 1 : 0.5; // (nearly there, and it shines)
     if (at) put(L[6], d.br?.bd ? 0xff5a9a : full >= 1 ? 0xe8ffb0 : 0x9dff3a, 8 + 34 * full + (d.cm.a === 2 ? 14 * (1 - d.cm.f / 8) * (0.5 + 0.5 * Math.sin(time * (6 + 22 * (1 - d.cm.f / 8)))) : 0), 9 + 5 * full, at[0], at[1] + 0.5, at[2]);
-    else if (act === 'launch' && T > LAUNCH.light) put(L[6], 0xffa040, 260 + 60 * Math.sin(time * 40), 60, PAD.x, UP + 3, PAD.z + 6);
-    else if (act === 'fall' && T > END.there) put(L[6], 0xffe0c0, 34, 14, GLASS - 0.6, UP + 3.4, K.altar - 2); // (on her face, and him)
+    else if (act === 'fall' || act === 'loot') put(L[6], 0xffe0c0, act === 'fall' && T < END.fall ? 30 : 7, 15, K.home.x + 2.6, UP + 4.6, K.home.z + (act === 'fall' && T < END.fall ? 8.5 : -1.5)); // (on her face, and him)
     else put(L[6], this.pour.bad ? 0xff5a9a : 0x9dff6a, 8 + 17 * this.pour.k, 7 + 4.5 * this.pour.k, K.stand.x, UP + 1.6, K.stand.z - 1 + this.pour.k);
   }
 }

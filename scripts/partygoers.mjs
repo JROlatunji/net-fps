@@ -4,9 +4,10 @@
 // They count as people, so none of the help the game gives a bot. A guess at people, though: nobody's been measured. scripts/try-bride.mjs plays them.
 import { Bot } from '../js/bot.js';
 import { BELLY, BRIDE as K, GLASS, UP, WARD, byGlass, inBelly } from '../js/level2.js';
-import { CHEM } from '../js/level2.js';
+import { CHEM, GULP } from '../js/level2.js';
+import { atPump } from '../js/fluxpump.js';
 import { CLUNG, PACKED, POISONED, WINDING } from '../js/horde.js';
-import { GUESTS, backAt, holdBy, menu, sectionAt, through } from '../js/bride.js';
+import { GUESTS, hitAt, holdBy, menu, sectionAt, through } from '../js/bride.js';
 import { wearing } from '../js/costumes.js';
 import { dodge } from '../js/fling.js';
 import { ringIn, wallIn } from '../js/field.js';
@@ -76,7 +77,7 @@ export class Party {
     const [me0] = this.who;
     const r = me0[1];
     if (c.act === 'ready') this.right = menu(c.recipe); // (it worked: they'll remember that)
-    const key = c.act + (c.act === 'belly' || c.act === 'vortex' ? c.gut ?? '' : '') + (c.by ?? '');
+    const key = c.act + (c.act === 'belly' ? c.gut ?? '' : c.act === 'vortex' ? (this.dead = (this.was && !c.gut ? 1 : 0) + (this.dead ?? 0), (this.was = c.gut), 'd' + this.dead) : '') + (c.by ?? '');
     if (key === this.stage) return;
     this.stage = key;
     const outside = this.who.filter(([p]) => !p.inside && up(p));
@@ -86,9 +87,10 @@ export class Party {
       // who's going? If they've talked about it, one of them; if they haven't, whoever loses their nerve (or their grip) first
       const can = outside.filter(([p]) => !p.eaten);
       const agreed = r.rnd() < this.talk && can.length ? can.reduce((a, o) => (!a || o[0].c.hp + 50 * r.rnd() > a[0].c.hp + 25 ? o : a), null) : null; // (whoever's in the best shape, more or less)
-      const spare = Math.max(1, c.charge - c.blow);
+      const spare = Math.max(1, (c.charge - c.blow - 14) * 0.6);
+      const late = c.t > c.blow ? c.t - c.blow : 0; // (whoever went in first is dead, and it's still going)
       for (const [p, g] of this.who) {
-        g.lets = p.eaten ? (g.rnd() < lerp(0.05, 0.004, g.skill) ? 2 + g.rnd() * 3 : Infinity) : agreed?.[0] === p ? 0.4 + g.react(1.5) + g.rnd() * 2 : 2.5 + g.rnd() * spare * (agreed ? 3 : 1.4);
+        g.lets = late + (p.eaten ? (g.rnd() < lerp(0.05, 0.004, g.skill) ? 2 + g.rnd() * 3 : Infinity) : agreed?.[0] === p ? 0.4 + g.react(1.5) + g.rnd() * 2 : 2.5 + g.rnd() * spare * (agreed ? 3 : 1.4));
         g.holdAt = g.react(2) + g.rnd() * lerp(1.8, 0.4, g.skill); // (s till they've stopped what they were doing)
         g.spot = null;
       }
@@ -185,14 +187,16 @@ export class Party {
     const mates = this.who.filter(([o]) => o !== p && up(o) && !o.inside);
     const n = this.who.findIndex(([o]) => o === p);
     if (['show', 'fall', 'launch', 'ray'].includes(c.act)) return { at: null, job: 'watch' };
-    if (p.inside) return c.exit ? { at: [BELLY.out[0], UP, BELLY.out[1]], job: 'out' } : { at: this.foe(p, true), job: 'fight' };
+    // (stuck in the pump: they find him, once they've had a look round, and hit him)
+    if (p.inside && c.act === 'vortex') return { at: [BELLY.pump[0], UP, BELLY.pump[1] + 2], job: c.guts.find((o) => o.id === p.id).t > GULP + g.react(3) ? 'pump' : 'watch' };
+    if (p.inside) return c.guts.some((o) => o.exit) ? { at: [BELLY.out[0], UP, BELLY.out[1]], job: 'out' } : { at: this.foe(p, true), job: 'fight' };
     if (c.act === 'go') return { at: [GLASS - 1.2 + (n % 3) * 1.2, UP, -326.3], job: 'go' };
     if (c.act === 'loot') return { at: n === 0 ? [K.loot[0], UP, K.loot[1]] : [b.x + 4, UP, K.home.z], job: 'grab' };
     if (c.act === 'open') return { at: [b.x + Math.sin(b.yaw + (n - 2) * 0.3) * 3, UP, b.z + Math.cos(b.yaw + (n - 2) * 0.3) * 3], job: 'grab' };
-    const bracing = c.act === 'vortex' || (c.act === 'hurt' && !c.exit && c.t > K.rest(this.who.length) - 1);
+    const bracing = c.act === 'vortex' || (c.act === 'hurt' && !c.guts.length && c.t > K.rest(this.who.length) - 1);
     if (bracing && (c.act === 'hurt' || c.t > g.holdAt)) {
       if (!g.spot || (c.t % 1 < 0.05 && !holdBy(p.m))) g.spot = grip(p.m, mates.map(([o]) => [o.m.x, o.m.z])) ?? [p.m.x < GLASS ? WARD.x[0][0] + 1 : WARD.x[1][1] - 1, K.posts.reduce((a, z) => (Math.abs(z - p.m.z) < Math.abs(a - p.m.z) ? z : a))];
-      const lets = c.act === 'vortex' && c.t > c.blow + g.lets && !this.who.some(([o]) => o.air);
+      const lets = c.act === 'vortex' && c.t > c.blow + g.lets && !this.who.some(([o]) => o.air || o.inside); // (they can see somebody's gone)
       return { at: p.grip || holdBy(p.m) ? [p.m.x, UP, p.m.z] : [g.spot[0], UP, g.spot[1]], job: lets ? 'let' : 'hold' };
     }
     if (c.act === 'held' && c.by === p.id) return { at: null, job: 'carry' };
@@ -319,7 +323,7 @@ export class Party {
         }
       } else {
         const { b } = c;
-        const mark = backAt(b, p.m, 9);
+        const mark = hitAt(b, p.m, 9);
         const a = Math.atan2(p.m.x - b.x, p.m.z - b.z);
         const way = Math.sin(a - b.yaw) >= 0 ? 1 : -1;
         const r = Math.min(far(p.m, b), 7);
@@ -344,6 +348,7 @@ export class Party {
       if (Math.hypot(p.m.x - bt.x, p.m.z - bt.z) < 2.2) (want = Math.atan2(p.m.x - bt.x, p.m.z - bt.z)), (press = Math.abs(wrap(want - g.yaw)) < 0.2 && now > (g.hitT ?? 0));
       if (press && p.c.act) (g.hitT = now + 1.6), (g.task = null), (g.job = null);
     }
+    if (job.job === 'pump') (want = Math.atan2(p.m.x - BELLY.pump[0], p.m.z - BELLY.pump[1])), (press = atPump(p.m));
     const speed = lerp(3, 7, g.skill);
     g.yaw += Math.max(-speed * dt, Math.min(speed * dt, wrap(want + g.off * (look ? 0.6 : 1) - g.yaw)));
     let f = wx * -Math.sin(g.yaw) + wz * -Math.cos(g.yaw);
@@ -360,7 +365,7 @@ export class Party {
     if (job.job === 'help' || job.job === 'grab') use = !at || Math.hypot(at[0] - p.m.x, at[2] - p.m.z) < 2.6;
     if (use && job.job === 'hold') f = s = 0;
     // (pulled about, right by what they're after: up to it)
-    if (at && !use && !carrying && ['take', 'hold', 'fetch', 'out', 'grab'].includes(job.job)) {
+    if (at && !use && !carrying && ['take', 'hold', 'fetch', 'out', 'grab', 'pump'].includes(job.job)) {
       const r = Math.hypot(at[0] - p.m.x, at[2] - p.m.z);
       if (r > 0.2 && r < 1.8) (f = ((at[0] - p.m.x) * -Math.sin(g.yaw) + (at[2] - p.m.z) * -Math.cos(g.yaw)) / r), (s = ((at[0] - p.m.x) * Math.cos(g.yaw) - (at[2] - p.m.z) * Math.sin(g.yaw)) / r);
     }

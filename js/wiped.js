@@ -30,12 +30,13 @@ export const CARDS = {
   chem: 'Please Drink Responsibly',
   bride: 'Please Remain Seated',
   quench: 'No Quenches Please',
+  fluxed: 'All Guests Have Now Been Fluxed On', // (all of you)
 };
 const SAME = { start: 'block', walkup: 'block', intro: 'block' };
 
 // Which of them. d: the director, as it's sent (director.js packDirector)
 export function cardOf(d) {
-  if (d?.st === 'bride') return BRIDE_ACTS[d.br?.a] === 'ray' ? 'quench' : 'bride';
+  if (d?.st === 'bride') return BRIDE_ACTS[d.br?.a] === 'ray' ? (d.br.al ? 'fluxed' : 'quench') : 'bride';
   if (d?.st === 'ward' && d.q) {
     const act = WARD_ACTS[d.q.t];
     return act === 'pit' ? 'pit' : d.q.r === PRACTICE ? 'rehearsal' : !d.q.r ? 'office' : act === 'walk' ? 'maze' : 'stores';
@@ -46,6 +47,6 @@ export function cardOf(d) {
 // [the card, and why, if the magnet's quenched: it isn't plain to see]
 export function wiped(d, many) {
   const card = cardOf(d);
-  const why = card !== 'quench' ? '' : d.br.al ? 'She’d already eaten every one of you' : d.br.tw ? 'She ate somebody twice' : 'Nobody let go';
+  const why = !['quench', 'fluxed'].includes(card) ? '' : d.br.al ? 'There was nobody left who hadn’t been fluxed on' : d.br.tw ? 'Somebody got fluxed on twice' : d.br.lt ? 'Nobody got Dr Quench out of the pump in time' : 'Nobody let go';
   return [CARDS[card] ?? (many ? 'You all died' : 'You died'), why];
 }

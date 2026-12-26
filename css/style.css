@@ -1099,6 +1099,13 @@ button.version::after { content: ' ▾'; opacity: 0.6; }
 .magnet-warn.locked i::before { border-bottom-color: #fff; }
 .magnet-warn b { position: absolute; left: 0; right: 0; top: calc(50% - 17vh); text-align: center; font: 700 7vh/1 var(--font); color: #fff; text-shadow: 0 0 1.4vh #a838ff, 0 0 0.6vh #a838ff, 0 0.3vh 0.6vh #000; }
 
+/* Flux, all over your face (hud.js fluxed): the bride's stomach */
+.flux-face { position: absolute; inset: 0; overflow: hidden; pointer-events: none; animation: flux-off 3.4s ease-in forwards; }
+.flux-face i { position: absolute; top: -6vh; left: calc(100% * var(--x)); width: calc(1vh * var(--w)); height: calc(10vh + 34vh * var(--s)); margin-left: calc(-0.5vh * var(--w)); border-radius: 0 0 50% 50% / 0 0 calc(2.4vh + 0.4vh * var(--w)) calc(2.4vh + 0.4vh * var(--w)); background: linear-gradient(90deg, #8a24cc, #c23cff 26%, #eaa8ff 36%, #c23cff 48%, #7a1fc0); animation: flux-run 3.4s cubic-bezier(0.3, 0, 0.7, 1) forwards; }
+.flux-face i:nth-child(1) { --x: 0.02; --w: 17; --s: 0.95; } .flux-face i:nth-child(2) { --x: 0.09; --w: 7; --s: 0.5; } .flux-face i:nth-child(3) { --x: 0.15; --w: 11; --s: 0.3; } .flux-face i:nth-child(4) { --x: 0.24; --w: 5; --s: 0.62; } .flux-face i:nth-child(5) { --x: 0.33; --w: 4; --s: 0.25; } .flux-face i:nth-child(6) { --x: 0.63; --w: 4; --s: 0.3; } .flux-face i:nth-child(7) { --x: 0.72; --w: 6; --s: 0.5; } .flux-face i:nth-child(8) { --x: 0.8; --w: 12; --s: 0.35; } .flux-face i:nth-child(9) { --x: 0.89; --w: 8; --s: 0.75; } .flux-face i:nth-child(10) { --x: 0.98; --w: 18; --s: 0.9; }
+@keyframes flux-run { from { transform: translateY(-100%); } 9% { transform: translateY(-45%); } to { transform: none; } }
+@keyframes flux-off { 0%, 60% { opacity: 0.94; } to { opacity: 0; } }
+
 /* TEMPORARY, playtesting only: skipping cutscenes (skipscene.js). Take it out before the party */
 .playtest-skip { position: fixed; z-index: 9; top: calc(10px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); padding: 8px 14px; border: 1px dashed #ffd28a; border-radius: 6px; background: #1a1204cc; color: #ffd28a; font: 600 14px/1 var(--font); white-space: nowrap; cursor: pointer; }
 .playtest-skip[hidden] { display: none; }

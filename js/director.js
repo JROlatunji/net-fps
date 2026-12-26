@@ -208,6 +208,7 @@ export function createDirector(world, { startCp = -1, test = 0 } = {}) {
     d.teleport = TEST_SPOT;
   } else if (startCp >= 0) {
     d.hall = CHECKPOINTS[startCp].room ?? 0; // (level 2: which of Quarantine's rooms)
+    d.finale = Boolean(CHECKPOINTS[startCp].finale);
     enter(world, CHECKPOINTS[startCp].stage, { restart: true });
     d.teleport = startCp;
   } else {

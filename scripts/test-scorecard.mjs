@@ -2,7 +2,8 @@
 // and what a real game played by bots counts. node scripts/test-scorecard.mjs
 import assert from 'node:assert/strict';
 import { STEP_DT, TICK, addPlayer, applyInput, createWorld, parseInput, replay, tickWorld, worldEntities } from '../js/sim.js';
-import { CARD, scoreRows } from '../js/drinks.js';
+import { CARD, columnsOf, scoreRows } from '../js/drinks.js';
+import { LAB } from '../js/level2.js';
 import { Bot } from '../js/bot.js';
 
 const party = (list, bots = []) => {
@@ -92,5 +93,21 @@ assert.ok(sc().o && !sc().s.length);
   const pct = rows.reduce((a, r) => a + r[1][1], 0);
   assert.ok(pct > 96 && pct < 104, `${pct}% of the damage`);
   console.log(rows.map((r) => `${w.players.get(r[0]).char}: ${r[1].join(' ')} gives ${r[2]} drinks ${r[3]}`).join('\n'));
+}
+// level 2: Interns and throws, nothing of New York's (whatever was done to Shub-Dogoth doesn't count), and nobody drinks for not throwing
+{
+  assert.deepEqual(columnsOf(false).map((c) => c.name), ['Hotdogs', 'Shub-Dogoth', 'Revives', 'Downs']);
+  assert.deepEqual(columnsOf(true).map((c) => c.name), ['Interns', 'Throws', 'Revives', 'Downs']);
+  w = createWorld({ map: LAB, seed: 1, startCp: 22 });
+  [9, 5, 1].forEach((kills, i) => { addPlayer(w, 'p' + i, undefined, 'dj').c.kills = kills; });
+  w.horde.dealt = new Map([['p0', 500]]);
+  for (const p of ['p1', 'p1', 'p2']) w.events.push({ k: 'chemthrow', p, x: 0, y: 0, z: 0 });
+  tickWorld(w, TICK);
+  const rows = Object.fromEntries(scoreRows(w).map((r) => [r[0], r.slice(1)]));
+  assert.deepEqual([rows.p0[0], rows.p1[0], rows.p2[0]], [[9, 0, 0, 0], [5, 2, 0, 0], [1, 1, 0, 0]]);
+  assert.deepEqual([rows.p0.slice(1, 3), rows.p1.slice(1, 3), rows.p2.slice(1, 3)], [[1, 0], [1, 0], [0, 1]]);
+  Object.assign(w.dir, { stage: 'demo', t: 0 });
+  replay(w);
+  assert.ok([...w.players.values()].every((p) => p.throws === 0), 'and from nothing the next time');
 }
 console.log('Scorecard passed');

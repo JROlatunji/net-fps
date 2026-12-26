@@ -825,6 +825,7 @@ export const CHECKPOINTS = [
   { x: 13.5, y: 3.2, z: -186.7, yaw: 0, row: -1.2, stage: 'chem' }, // 19: the chemistry lab (chem.js)
   { x: 13.5, y: 3.2, z: -238.7, yaw: 0, row: -1.2, stage: 'bride' }, // 20: the church (bride.js)
   { x: 11.6, y: 3.2, z: -44.6, yaw: 0, row: -1.2, stage: 'ward', room: 8 }, // 21: the rehearsal, before the office
+  { x: 13.5, y: 3.2, z: -254, yaw: 0, row: -1.2, stage: 'bride', finale: true }, // 22: the church, with her last cable just gone: her end, the way out, and the launch
 ];
 export const PLAYER_START = CHECKPOINTS[0];
 // (the 250-hotdog frame-rate test stands here, out on the block)

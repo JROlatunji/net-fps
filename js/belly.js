@@ -1,12 +1,12 @@
-// Inside the bride (three.js), for church.js: down her throat, past Dr Quench's signs, and into his waiting room. Where the room is:
+// Inside the bride (three.js), for church.js: down her throat, past Dr Quench's signs, and into her stomach (pumproom.js). Where that is:
 // level2.js BELLY. The rules: bride.js. The ride down's only for whoever's been eaten; everybody else is still out in the church.
 
 import * as THREE from 'three';
 import { BELLY as B, GULP, UP } from './level2.js';
 import { Bits } from './office.js';
-import { CastFigure, castModel } from './cast.js';
 import { Gullet } from './gullet.js';
-import { APART, ROWS } from './waiting.js';
+import { PumpRoom } from './pumproom.js';
+import { OutsideTv } from './outsidetv.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const clamp = (v) => Math.max(0, Math.min(1, v));
@@ -53,107 +53,13 @@ export class Belly {
     this.down = new THREE.Group();
     church.root.add(this.root, this.down);
     this.meat = this.game.lambert({ vertexColors: true, side: THREE.DoubleSide, emissive: 0x3a0812 });
-    this.buildRoom();
+    this.room = new PumpRoom(this);
+    this.tv = new OutsideTv(this);
     this.buildThroat();
     this.ways = new Gullet(this); // (in and out of it)
     this.root.visible = this.down.visible = false;
   }
 
-  // --- The waiting room ---
-  buildRoom() {
-    const [b, lit, flesh] = [new Bits(), new Bits(), new Bits()];
-    const [x0, x1, z0, z1] = [B.x - B.w, B.x + B.w, B.z - B.d, B.z + B.d];
-    // the walls: her, folded and shiny, bulging in between the ribs. (u along, v up; and which way's in)
-    const reds = ['#a8323e', '#b8434a', '#8f2636', '#c4555a'].map((c) => new THREE.Color(c));
-    const skin = (nu, nv, at) => {
-      const p = (i, j) => at(i / nu, j / nv);
-      for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) {
-        const g = new THREE.BufferGeometry();
-        const q = [p(i, j), p(i + 1, j), p(i + 1, j + 1), p(i, j), p(i + 1, j + 1), p(i, j + 1)];
-        g.setAttribute('position', new THREE.Float32BufferAttribute(q.flatMap((v) => v.toArray()), 3));
-        const c = reds[2].clone().lerp(reds[3], 0.5 + 0.5 * Math.sin(q[0].x * 1.1 + q[0].y * 1.7 + 2 * Math.sin(q[0].z * 0.8)));
-        flesh.add(g, c.multiplyScalar(0.94 + 0.12 * rnd()));
-      }
-    };
-    const fold = (u, v) => 0.13 + 0.13 * Math.sin(u * 5.1 + Math.sin(v * 2.3)) + 0.09 * Math.sin(v * 4.7 + u * 1.7);
-    const long = [z1 - z0, x1 - x0];
-    for (const e of [-1, 1]) {
-      skin(16, 7, (u, v) => V(B.x + e * (B.w - fold(u * long[0], v * B.h) * Math.sin(Math.PI * Math.min(1, 0.12 + v))), UP + v * B.h, z0 + u * long[0]));
-      skin(18, 7, (u, v) => V(x0 + u * long[1], UP + v * B.h, B.z + e * (B.d - fold(u * long[1] + 9, v * B.h) * Math.sin(Math.PI * Math.min(1, 0.12 + v)))));
-    }
-    skin(18, 16, (u, v) => V(x0 + u * long[1], UP + B.h - 0.1 - 0.35 * Math.sin(Math.PI * u) * 0 - fold(u * 9, v * 12) * 1.4 * (Math.hypot(u - 0.5, (B.z - B.d + v * long[0] - B.gullet[1]) / 14) > 0.09 ? 1 : 0.2), z0 + v * long[0]));
-    // ribs, round the side walls and over
-    for (const e of [-1, 1]) for (let k = 0; k < 5; k++) {
-      const z = z0 + 1.3 + k * 2.55;
-      const pts = Array.from({ length: 13 }, (_, n) => {
-        const t = n / 12;
-        return V(B.x + e * (B.w - 0.22 - (B.w - 0.7) * clamp((t - 0.35) / 0.65) ** 1.5), UP + 0.1 + (B.h - 0.75) * Math.sin(Math.min(1, t / 0.75) * Math.PI / 2), z + 0.12 * Math.sin(n));
-      });
-      for (let n = 0; n < 12; n++) b.bar(pts[n], pts[n + 1], 0.14 - 0.06 * (n / 12), '#e6dcc4');
-    }
-    // the floor: surgery lino, and what's coming up through it
-    const tiles = new Bits();
-    for (let i = 0; i < 18; i++) for (let j = 0; j < 16; j++) {
-      const [w, d] = [long[1] / 18, long[0] / 16];
-      if (Math.hypot(i - 3, j - 12) < 2.2 || Math.hypot(i - 15, j - 4) < 1.8) continue;
-      tiles.add(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2).translate(x0 + (i + 0.5) * w, UP + 0.015, z0 + (j + 0.5) * d), (i + j) % 2 ? '#d8d2bc' : '#8fae9c');
-    }
-    flesh.add(new THREE.PlaneGeometry(long[1], long[0]).rotateX(-Math.PI / 2).translate(B.x, UP - 0.05, B.z), '#8f2636');
-    for (const [i, j, r] of [[3, 12, 1.05], [15, 4, 0.85], [2, 13, 0.6]]) lit.add(new THREE.CircleGeometry(r, 9).rotateX(-Math.PI / 2).translate(x0 + (i + 0.5) * (long[1] / 18), UP + 0.06, z0 + (j + 0.5) * (long[0] / 16)), '#86d62e');
-
-    // the chairs, in rows down either side, bolted together, the way they are (who's sat on them: waiting.js)
-    const chair = (x, z, turn, color) => {
-      const at = (g) => g.rotateY(turn).translate(x, UP, z);
-      b.add(at(new THREE.BoxGeometry(0.68, 0.06, 0.52).translate(0, 0.46, 0)), color).add(at(new THREE.BoxGeometry(0.68, 0.48, 0.05).rotateX(-0.12).translate(0, 0.78, -0.25)), color);
-      for (const e of [-0.28, 0.28]) b.add(at(new THREE.BoxGeometry(0.04, 0.45, 0.4).translate(e, 0.22, 0)), '#5c6166');
-    };
-    const row = (side, z, n) => {
-      for (let k = 0; k < n; k++) chair(B.x + side * (B.w - 0.75), z + k * APART, -side * Math.PI / 2, k % 3 === 1 ? '#2f7f86' : '#d9762b');
-    };
-    for (const r of ROWS) row(...r);
-    // magazines, a plant that's not well, and the water cooler
-    const [tx, tz] = [B.x - B.w + 0.8, B.z + 1.1];
-    b.box(tx - 0.4, tx + 0.4, UP + 0.4, UP + 0.45, tz - 0.45, tz + 0.45, '#8a5a36').box(tx - 0.3, tx + 0.3, UP, UP + 0.4, tz - 0.05, tz + 0.05, '#6a3d24');
-    ['#e8c23a', '#c8324e', '#4a7fc4', '#f4efe6'].forEach((c, k) => b.add(new THREE.BoxGeometry(0.24, 0.03, 0.32).rotateY(k * 1.3).translate(tx - 0.12 + 0.09 * k, UP + 0.47 + 0.03 * k, tz + 0.2 * Math.sin(k * 2.1)), c));
-    const [px, pz] = [B.x + B.w - 0.8, B.z + B.d - 0.9];
-    b.add(new THREE.CylinderGeometry(0.28, 0.2, 0.45, 8).translate(px, UP + 0.22, pz), '#b0603a');
-    for (let k = 0; k < 9; k++) b.add(new THREE.ConeGeometry(0.07, 0.95, 4).translate(0, 0.5, 0).rotateZ(0.5 + 0.5 * rnd()).rotateY(k * 0.7).translate(px, UP + 0.4, pz), k % 3 ? '#6a7a3a' : '#8a7a3a');
-    const [cx, cz] = [B.x - B.w + 0.75, B.z - B.d + 0.9];
-    b.box(cx - 0.2, cx + 0.2, UP, UP + 0.95, cz - 0.2, cz + 0.2, '#dfe3e0').box(cx + 0.2, cx + 0.26, UP + 0.72, UP + 0.8, cz - 0.04, cz + 0.04, '#c8324e');
-    lit.add(new THREE.CylinderGeometry(0.19, 0.19, 0.5, 9).translate(cx, UP + 1.22, cz), '#9dff3a');
-
-    // reception
-    const [dx, dz] = B.desk;
-    b.box(dx - 1.6, dx + 1.6, UP, UP + 1.02, dz - 0.35, dz + 0.35, '#7a4a2c').box(dx - 1.7, dx + 1.7, UP + 1.02, UP + 1.1, dz - 0.42, dz + 0.42, '#c9a06a').box(dx - 1.45, dx + 1.45, UP + 0.16, UP + 0.86, dz + 0.35, dz + 0.38, '#8a5a36');
-    b.add(new THREE.SphereGeometry(0.09, 8, 5, 0, 7, 0, 1.6).translate(dx + 0.7, UP + 1.1, dz + 0.2), '#e0b23a').box(dx - 1.3, dx - 0.95, UP + 1.1, UP + 1.24, dz - 0.15, dz + 0.3, '#f4efe6');
-    const basic = (map) => new THREE.MeshBasicMaterial({ map, fog: false });
-    const board = (w, h, map, x, y, z, turn = 0, to = this.root) => {
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), basic(map));
-      m.position.set(x, y, z);
-      m.rotation.y = turn;
-      to.add(m);
-      return m;
-    };
-    board(1.7, 0.42, canvas(340, 84, (g, w, h) => ((g.fillStyle = '#e9dfc6'), g.fillRect(0, 0, w, h), words(g, 'RECEPTION', w / 2, h / 2 + 3, w - 30, h, '#5a2130'))), dx, UP + 0.52, dz + 0.42);
-    // the board over his head, and the ticket machine: it's going to be a while
-    b.box(dx - 1.65, dx + 1.65, UP + 2.85, UP + 3.85, dz - 0.72, dz - 0.5, '#26222a');
-    board(3.1, 0.84, canvas(372, 100, (g, w, h) => {
-      g.fillStyle = '#16070a';
-      g.fillRect(0, 0, w, h);
-      words(g, 'NOW DIGESTING', w * 0.38, h / 2 + 3, w * 0.66, h * 0.72, '#ff5a3a');
-      words(g, '3', w * 0.87, h / 2 + 5, w * 0.2, h * 1.05, '#ffd23a');
-    }), dx, UP + 3.35, dz - 0.46);
-    const [mx, mz] = [dx + 2.75, dz + 0.4];
-    b.box(mx - 0.05, mx + 0.05, UP, UP + 1.2, mz - 0.05, mz + 0.05, '#5c6166').box(mx - 0.24, mx + 0.24, UP + 1.15, UP + 1.75, mz - 0.14, mz + 0.14, '#c8324e');
-    board(0.42, 0.42, canvas(96, 96, (g, w, h) => ((g.fillStyle = '#f4efe6'), g.fillRect(0, 0, w, h), words(g, 'YOU ARE\n94', w / 2, h / 2 + 2, w - 10, h - 6, '#1c1418'))), mx, UP + 1.46, mz + 0.18);
-    this.root.add(b.mesh(this.paint), tiles.mesh(this.paint), flesh.mesh(this.meat), lit.mesh(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })));
-    const him = castModel('quench');
-    if (him) {
-      this.him = new CastFigure(him, (o) => this.game.lambert(o));
-      this.him.root.position.set(dx - 0.1, UP + 0.42, dz - 0.85);
-      this.root.add(this.him.root);
-    }
-  }
   // --- Her throat ---
   buildThroat() {
     const [X, Y, Z] = FAR;
@@ -241,8 +147,8 @@ export class Belly {
     }
     const k = clamp((T - long) / DROP) ** 2;
     // (out of the end of it, and back, so it's right there in front of you when you've landed)
-    cam.position.set(B.in[0], UP + 3.4 + (1.6 - 3.4) * k, B.gullet[1] + (B.in[1] - B.gullet[1]) * clamp((T - long) / DROP));
-    cam.lookAt(B.in[0], UP + 1.6 - 1.4 * (1 - k), B.gullet[1] - 1);
+    cam.position.set(B.in[0], UP + B.lip + (1.6 - B.lip) * k, B.gullet[1] + (B.in[1] - B.gullet[1]) * clamp((T - long) / DROP));
+    cam.lookAt(B.in[0], UP + 1.9 - 1.5 * (1 - k), B.gullet[1] - 2);
     return 78;
   }
 
@@ -254,24 +160,15 @@ export class Belly {
     return this.ways.ride(T, cam);
   }
 
-  // open: the way out is. leaving: s into going out of it, if you are
-  update(on, riding, T, time, dt, talks, open, leaving) {
+  // open: the way out is. leaving: s into going out of it, if you are. (hq, gone: PumpRoom's)
+  update(on, riding, T, time, dt, hq, gone, open, leaving) {
     this.root.visible = on;
     this.open = open;
     this.down.visible = (riding && T < GULP - DROP) || leaving !== undefined;
     this.ways.update(on, open, leaving !== undefined, time, dt);
     if (!on) return;
-    this.meat.emissive.setRGB(0.05 + 0.02 * Math.sin(time * 2.2), 0.008, 0.02);
-    const f = this.him;
-    if (f) {
-      const clip = talks ? 'Welcome' : 'Show';
-      if (this.clip !== clip) {
-        f.mixer.stopAllAction();
-        f.mixer.clipAction(f.a.clips.get(clip)).reset().play();
-        this.clip = clip;
-      }
-      f.mixer.update(dt);
-    }
+    this.room.update(hq, gone, time, dt);
+    this.meat.emissive.setRGB(0.05 + 0.02 * Math.sin(time * 2.2), 0.008, 0.02 + 0.05 * this.room.k);
     if (this.down.visible) this.signs.forEach((g) => g.children.forEach((s) => (s.rotation.z += 0.004 * Math.sin(time * 2.5 + s.userData.n * 2))));
   }
 
@@ -282,15 +179,17 @@ export class Belly {
       for (let n = 2; n < 7; n++) L[n].intensity = 0;
       return;
     }
-    // strip lights over the desk; and her magnet, on the other side of the wall
-    put(L[0], 0xfff2d8, 26, 12, B.desk[0], UP + 3, B.desk[1] + 1.4);
-    put(L[1], 0xffe6cc, 24, 12, B.x, UP + 3.4, B.z + 1.5);
-    put(L[2], 0xc23cff, 20 + 14 * Math.max(0, Math.sin(time * 2.2)), 11, B.x - B.w + 0.8, UP + 2.4, B.z - 0.5);
-    put(L[3], 0xc23cff, 20 + 14 * Math.max(0, Math.sin(time * 2.2 + 1)), 11, B.x + B.w - 0.8, UP + 2.4, B.z - 0.5);
-    put(L[4], 0x9dff3a, 7, 6, B.x - B.w + 2.8, UP + 0.6, B.z + 3.6);
-    // (on what everybody comes down; and on the way out, once there is one)
-    put(L[5], 0xffc0b0, 11, 7, B.gullet[0], UP + 3.2, B.gullet[1] + 2.4);
-    if (this.open) put(L[6], 0x4aff7a, 40 + 14 * Math.sin(time * 6), 9, B.out[0], UP + 1.8, B.out[1] + 1);
-    else put(L[6], 0xffd8b0, 8, 6, B.desk[0], UP + 1.8, B.desk[1] + 0.8);
+    // the magnet, all over everything; and once he's out of it, lamps
+    const k = this.room.k;
+    const [px, pz] = B.pump;
+    put(L[0], k > 0.5 ? 0x9a80ff : 0xffd0a0, 34 - 8 * k, 15, B.x, UP + 6.4, B.z + 2.5);
+    put(L[1], k > 0.5 ? 0xc23cff : 0xffb070, 24 + 22 * k + 5 * k * Math.sin(time * 7), 13, px, UP + 3.4, pz + 3);
+    put(L[2], 0xffc8a0, 20, 10, B.x - 4.6, UP + 3.8, B.z + 1.6);
+    put(L[3], 0xffc8a0, 20, 10, B.x + 4.6, UP + 3.8, B.z + 1.6);
+    put(L[4], 0x9dff3a, 9, 9, B.x, UP + 0.5, B.z + 3);
+    // (on what everybody comes down; on him, in the wheel; and on the way out, once there is one)
+    put(L[5], 0xffe0d0, 12, 8, B.gullet[0], UP + 4.6, B.gullet[1] + 2.4);
+    if (this.open) put(L[6], 0x4aff7a, 40 + 14 * Math.sin(time * 6), 9, B.out[0] + 0.7, UP + 1.8, B.out[1] + 0.7);
+    else put(L[6], 0xffc0b0, 9, 7, B.out[0] + 0.9, UP + 2.4, B.out[1] + 0.9);
   }
 }

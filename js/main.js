@@ -151,7 +151,7 @@ const ui = new UI({
 // [what it's called, its checkpoint (level1.js CHECKPOINTS; -1: from the top)]. Nothing here gives away who's at the end of level 2
 const STARTS = [
   { name: 'Level 1 · Broadway', level2: false, from: [['The beginning', -1], ['The cart run', 1], ['Shub-Dogoth', 9]] },
-  { name: 'Level 2 · The lab', level2: true, from: [['The beginning', -1], ['The rehearsal', 21], ['The Interns’ office', 11], ['The stores', 15], ['The bar', 19], ['The reactor hall', 20]] },
+  { name: 'Level 2 · The lab', level2: true, from: [['The beginning', -1], ['The rehearsal', 21], ['The Interns’ office', 11], ['The stores', 15], ['The bar', 19], ['The reactor hall', 20], ['The ending', 22]] },
 ];
 function startFrom(level, cp) {
   level2 = level.level2;
@@ -161,11 +161,13 @@ function startFrom(level, cp) {
   const url = new URL(location.href);
   for (const [k, v] of [['level', level2 ? 2 : null], ['cp', cp < 0 ? null : cp]]) v === null ? url.searchParams.delete(k) : url.searchParams.set(k, v);
   history.replaceState(null, '', url);
+  game.titleTwo = level2; // (and what's behind the menu)
   showStarts();
 }
 function showStarts() {
   const at = STARTS.find((l) => l.level2 === level2);
   const phase = at.from.find(([, cp]) => cp === CP);
+  document.getElementById('eyebrow').textContent = `${level2 ? 'No Quenches Please' : 'Hotdog Apocalypse'} · test build`; // (his, both)
   document.getElementById('start-at').textContent = !phase || CP < 0 ? at.name : `${at.name.split(' · ')[0]} · ${phase[0]}`;
   document.getElementById('starts').replaceChildren(...STARTS.flatMap((level) => {
     const h = Object.assign(document.createElement('h3'), { textContent: level.name });
@@ -179,6 +181,7 @@ function showStarts() {
   }));
 }
 showStarts();
+game.titleTwo = level2 && !BOT;
 
 const nyc = params.has('nyc') && !BOT;
 if (nyc) {

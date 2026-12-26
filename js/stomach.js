@@ -1,11 +1,12 @@
 // What's going on inside the bride, as rules with no three.js, for bride.js; js/belly.js draws it (the Groom, Dec 25).
 //
 //   in    everything in there comes down her oesophagus, which hangs out of the ceiling where you can see it: it swallows, and then it lets go
-//   out   nobody's thrown out any more, unless they're dead. When the punch goes off in her back, the way out opens, next to the desk; and whoever's in
-//         there has to walk out of it. She doesn't start again till they have
+//         (while Dr Quench is stuck in the pump they never land: fluxpump.js)
+//   out   nobody's thrown out any more, unless they're dead. When the punch goes off in her back, the way out opens; and whoever's in there has to walk
+//         out of it. She doesn't start again till they have
 //
-// The state, on w.dir.c: gut, who's in there; made, the punch has been (so it counts, even if they die in there now); exit, the way out's open; leave, s into
-// going out of it; lump, what's on its way down: { kind, fit: what it's got on, t: s till it lands }; worn, who's in there in costume: [id, what it's got on, …]
+// The state, on w.dir.c: guts, who's in there, and for each of them exit, the way out's open, and leave, s into going out of it; made, the punch has been (so it
+// counts, even if they die in there now); lump, what's on its way down: { kind, fit: what it's got on, t: s till it lands }; worn, who's in there in costume: [id, what it's got on, …]
 
 import { BELLY as B, GLASS, UP, inBelly } from './level2.js';
 import { DRESSED, INTERN, PSYCHO, RAT, ROBOT, spawnHotdog } from './horde.js';
@@ -23,7 +24,7 @@ export function swallowing(w, c, dt, fits, others, most, every) {
   if (c.lump) {
     if ((c.lump.t -= dt) > 0) return;
     const [x, z] = B.gullet;
-    const i = spawnHotdog(h, c.lump.kind, { kind: 'drop', x, y: UP, z, from: B.h + 1.2, spread: 0.5 }, true, w.rand);
+    const i = spawnHotdog(h, c.lump.kind, { kind: 'drop', x, y: UP, z, from: B.lip - 0.4, spread: 0.3 }, true, w.rand);
     if (i >= 0 && c.lump.fit) (h.wear ??= new Map()).set(h.id[i], c.lump.fit);
     c.lump = null;
     return;
@@ -49,17 +50,17 @@ export function swallowing(w, c, dt, fits, others, most, every) {
   w.events.push({ k: 'gullet', x: B.gullet[0], y: UP + 3, z: B.gullet[1] });
 }
 
-// The way out's open, and p's in there. Returns true once they're out of it. nag: say something
-export function leaving(w, c, p, dt, nag) {
-  c.exit += dt;
-  if (c.leave === undefined) {
-    if (Math.floor(c.exit / NAG) > Math.floor((c.exit - dt) / NAG)) nag();
+// The way out's open, and p's in there (g: their bit of guts). Returns true once they're out of it. nag: say something
+export function leaving(w, g, p, dt, nag) {
+  g.exit += dt;
+  if (g.leave === undefined) {
+    if (Math.floor(g.exit / NAG) > Math.floor((g.exit - dt) / NAG)) nag();
     if (Math.hypot(p.m.x - B.out[0], p.m.z - B.out[1]) > 1.15) return false;
-    c.leave = 0;
+    g.leave = 0;
     w.events.push({ k: 'leaving', p: p.id, x: B.out[0], y: UP + 1, z: B.out[1] });
   }
   Object.assign(p.m, { x: B.out[0], y: UP, z: B.out[1], vx: 0, vy: 0, vz: 0 });
-  return (c.leave += dt) >= LEAVE;
+  return (g.leave += dt) >= LEAVE;
 }
 // Where you come out: behind her
 export const behindHer = (b) => [Math.max(2, Math.min(2 * GLASS - 2, b.x - Math.sin(b.yaw) * 2.6)), Math.max(-279.5, b.z - Math.cos(b.yaw) * 2.6)];

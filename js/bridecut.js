@@ -35,15 +35,59 @@ export function herIn(T) {
 // When she gets to z on her way up the aisle: what flies, and when
 export const passes = (z) => SHOW.run + (SHOW.grab - SHOW.run) * clamp((z + 1.4 - DOOR) / (STOP - DOOR)) ** (1 / 1.15);
 
-// Her end: it's out (0); the ring dies; she turns round, and back up to the altar; and through the wall
-// Her end (herend.js): the magnet plays up, and there's time to be told to get back (the Groom, Dec 25); it quenches, comes off her finger and lands; she turns, and gets to the altar; out Dr Quench comes, and lands, and he's up; he looks round at
-// her; and down she goes, on to him, and through the wall
-export const END = { field: 3.3, ring: 4.6, down: 5.4, turn: 6.8, walk: 7.2, there: 9.4, out: 10.5, him: 11.3, up: 12.4, look: 15.2, fall: 15.5, crush: 16.7, wall: 16.75, end: 19.9 };
+// The last cable's gone: she thrashes about for a bit, so whoever's inside can get out (the Groom, Dec 26). s: at least that long, and at most (then they're out anyway)
+export const THROES = { least: 3.6, most: 14 };
+// Her end (herend.js; his scene, Dec 26): she roars; up goes the ring, and it charges up just as it does when she's pulling you all in, purple lines and all (vortex.js), all the way (full); and it peters out, and it's
+// dead; and instead there's bangs all the way down her arm and into her (POPS); what's in her has got to go somewhere, and it's Dr Quench who gets it, nobody else (his); that's all of it; over she goes, flat on her back; the magnet's off her finger, and roll s till it's stopped;
+// Dr Quench sets off to her, he's there, and up he gets on top of her; and she puts her arm round him. (near: he'd got to where he can see)
+export const END = { near: 2.4, raise: 2.4, full: 6, dead: 7.4, spray: 9.6, face: 10.4, empty: 13.3, fall: 13.5, ring: 15.6, roll: 5.2, walk: 19.4, lie: 22.5, back: 24.3, end: 35.9 };
+// The magnet, rolling away: out off the end of her finger, round, and down the church past the pews. [x, z, how far it's come (m)], s after it's off
+const ROAD = (() => {
+  const P = [[K.home.x - 4.6, K.home.z - 5.9], [K.home.x - 6.4, K.home.z - 3], [K.home.x - 4, K.home.z + 5], K.loot];
+  const at = (u) => [0, 1].map((n) => (1 - u) ** 3 * P[0][n] + 3 * (1 - u) ** 2 * u * P[1][n] + 3 * (1 - u) * u * u * P[2][n] + u ** 3 * P[3][n]);
+  let m = 0;
+  return Array.from({ length: 65 }, (_, n) => {
+    const [a, b] = [at(Math.max(0, n - 1) / 64), at(n / 64)];
+    return [...b, (m += Math.hypot(b[0] - a[0], b[1] - a[1]))];
+  });
+})();
+export function rollAt(s) {
+  // (it gets going, and it slows down; and the last second of it's falling over)
+  const k = clamp(s / (END.roll - 0.8));
+  const far = ((k < 0.2 ? k * k * 2.5 : 0.1 + (k - 0.2) - 0.5 * (k - 0.2) ** 2) / 0.58) * ROAD.at(-1)[2];
+  const n = Math.max(1, ROAD.findIndex((p) => p[2] >= far - 1e-6));
+  const [a, b] = [ROAD[n - 1], ROAD[n]];
+  const u = clamp((far - a[2]) / (b[2] - a[2]));
+  return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, far];
+}
+// How charged up it is, 0 to 1
+export function chargeAt(T) {
+  if (T < END.raise || T > END.dead) return 0;
+  if (T < END.full) return (T - END.raise) / (END.full - END.raise);
+  const k = (T - END.full) / (END.dead - END.full);
+  // (it coughs, and nearly gets there again, and then it doesn't)
+  return Math.max(0, (1 - k) ** 0.8 * (0.62 + 0.38 * Math.cos(k * k * 34)) - 0.06 * k);
+}
 // [when, which line]
-export const END_SAYS = [[0.3, 'gone1'], [1.9, 'gone2'], [11.8, 'hug1'], [15.1, 'hug2']];
-// The launch: the bay shuts, they light it, up, through the cloud, and out
-export const LAUNCH = { shut: 0.6, light: 2.6, up: 4.2, cloud: 9.6, space: 11.2, cake: 15.5, end: 22 };
-export const LAUNCH_SAYS = [[3, 'fly1'], [11.8, 'fly2'], [16.4, 'fly3']];
+export const END_SAYS = [[2.8, 'end1'], [6.6, 'gone2'], [10.8, 'end2'], [23.5, 'hug1'], [27.1, 'hug2'], [31.3, 'hug3']];
+// What it does instead of going off (his): little explosions, down her arm from the ring and into her chest, quicker and quicker. [when, how far down (pops.js LINE), how big]
+export const POPS = [
+  [6.3, 0, 0.7], [6.65, 0.4, 0.6], [6.95, 0.9, 0.75], [7.2, 1.3, 0.65], [7.42, 1.7, 0.8], [7.62, 2, 0.7], [7.8, 2.35, 0.8], [7.96, 2.7, 0.75], [8.1, 3, 0.9], [8.24, 3.3, 0.8],
+  [8.4, 3.6, 0.9], [8.54, 3.85, 1], [8.68, 4, 0.9], [8.8, 3.75, 1], [8.92, 4, 1.1], [9.25, 4, 2],
+];
+// [when, what to hear]
+export const END_NOISES = [[0.1, 'roar'], [END.raise, 'pull'], [END.raise + 1.6, 'pull'], [6.1, 'fizz'], ...POPS.slice(0, -1).map(([t]) => [t, 'pop']), [END.dead - 0.1, 'ringdead'], [POPS.at(-1)[0], 'bigpop'], [END.spray, 'gurgle'], [END.spray, 'fluxed'], [END.spray + 1.5, 'fluxed'], [END.spray + 3, 'fluxed'], [END.fall + 1.15, 'flop'], [END.fall + 1.2, 'wall2'], [END.ring, 'ringoff']];
+// The way out (the Groom, Dec 26: “to unjam a door for example”): the rocket's behind the wall, where there used to be a door, and there's a great round magnet in it. Whoever's got her
+// magnet pulls it out, and the wall comes with it. s till it drops out of the wall; till it's rolling; till you can get past; and till it's stopped
+export const PRY = { drop: 2.5, roll: 3.1, clear: 4.3, end: 5.4 };
+// How hard it's pulling, 0 to 1, s into that
+export const waits = (s) => (s === undefined || s > PRY.end ? 0 : Math.min(1, s / 1.2) * (s < PRY.clear ? 1 : Math.max(0, 1 - (s - PRY.clear))));
+// The launch, shot by shot (liftoff.js films it): the bay shuts; you're all inside, and it counts down; they light it; from the ground, and up; past the top of the
+// tower; from out at sea; inside again, holding on; out of the top of the storm; the boosters come off; the engine stops, and nobody weighs anything; and there's the cake
+export const LAUNCH = { shut: 0.6, in: 2.1, light: 6.4, low: 8, up: 8.7, tower: 10.8, far: 13.2, hold: 16.2, cloud: 18.3, off: 21.8, space: 25.2, cake: 30.2, end: 37 };
+export const LAUNCH_SAYS = [[2.3, 'fly1'], [26, 'fly2'], [31.4, 'fly3']];
+export const COUNT = [3.4, 4.4, 5.4]; // a bell and a red lamp, three times, and then they light it
+export const LAUNCH_NOISES = [...COUNT.map((t) => [t, 'count']), [LAUNCH.light, 'light'], [LAUNCH.low + 0.2, 'arms'], [LAUNCH.up, 'liftoff'], [LAUNCH.cloud + 1, 'through'], [LAUNCH.off + 0.9, 'boosters'], [LAUNCH.space, 'cutoff']];
 export const rise = (T) => {
   const t = Math.max(0, T - LAUNCH.up);
   return t * t * 1.9 + t ** 3 * 0.28;
@@ -106,29 +150,46 @@ export const SHOTS = {
     [SHOW.point, [GLASS + 0.9, UP + 1.7, A(11)], [GLASS - 0.3, UP + 4.3, A(3)], 58, true],
     [SHOW.end, [GLASS + 0.5, UP + 1.7, A(12.4)], [GLASS - 0.3, UP + 4.3, A(3)], 60],
   ],
-  fall: (b) => [
-    [0, [b[0] - 3.4, UP + 2.2, b[1] + 8], [b[0] - 0.4, UP + 5.4, b[1]], 60, true],
-    [END.field - 0.1, [b[0] - 3, UP + 2, b[1] + 7.4], [b[0] - 1, UP + 6.4, b[1]], 54],
-    [END.ring - 0.1, [b[0] - 3.4, UP + 2, b[1] + 8.4], [b[0] - 0.8, UP + 5.8, b[1]], 60],
-    [END.down - 0.15, [GLASS + 5.4, UP + 1.2, K.loot[1] + 6.2], [GLASS + 1.6, UP + 1.6, K.loot[1] + 2], 56, true],
-    [END.down + 1, [GLASS + 5, UP + 1.1, K.loot[1] + 4.6], [K.loot[0] - 0.3, UP + 0.9, K.loot[1]], 46],
-    [END.turn + 0.3, [GLASS + 5, UP + 1.2, K.loot[1] + 4.6], [K.loot[0] - 0.8, UP + 1.3, K.loot[1]], 50],
-    // from the side of her: what comes up, and where it goes
-    [END.walk + 0.7, [GLASS + 5, UP + 1.7, A(3.2)], [GLASS - 1.6, UP + 3.6, A(4.6)], 66, true],
-    [END.out - 0.1, [GLASS + 4, UP + 1.7, A(1.6)], [GLASS - 2.8, UP + 3.9, A(1)], 62],
-    [END.him, [GLASS + 2.2, UP + 1.5, A(1.4)], [GLASS - 2.6, UP + 1.3, A(-0.7)], 54],
-    [END.up, [GLASS + 0.8, UP + 1.5, A(0.9)], [GLASS - 2.7, UP + 1.3, A(-0.7)], 46],
-    [END.look - 0.4, [GLASS + 1, UP + 1.5, A(0.8)], [GLASS - 2.7, UP + 1.5, A(-0.6)], 46],
-    [END.look + 0.4, [GLASS + 3.6, UP + 1.5, A(1.4)], [GLASS - 2.7, UP + 2.6, A(0.2)], 62],
-    // down she goes; and there's what's behind the wall
-    [END.crush + 0.1, [GLASS + 2.8, UP + 1.5, A(1.7)], [GLASS - 2.2, UP + 1.1, A(-0.6)], 60],
-    [END.wall + 1.1, [GLASS + 2.4, UP + 1.6, A(3.4)], [GLASS - 1, UP + 1.6, A(-3)], 66],
-    [END.end, [GLASS + 0.6, UP + 2.4, A(8.4)], [GLASS, UP + 8, PAD.z], 60],
-  ],
-  launch: [
-    [0, [GLASS + 0.4, UP + 1.7, PAD.bay.z1 + 7], [GLASS, UP + 1.6, PAD.z], 56, true],
-    [LAUNCH.shut + 1.6, [GLASS + 0.4, UP + 1.8, PAD.bay.z1 + 9], [GLASS, UP + 2.4, PAD.z], 56],
-    [LAUNCH.shut + 1.65, [GLASS + 2.8, UP + 1.2, PAD.z + 27], [GLASS, UP + 15, PAD.z], 74, true],
-    [LAUNCH.up + 1.4, [GLASS + 2.8, UP + 1.2, PAD.z + 27], [GLASS, UP + 20, PAD.z], 74],
-  ],
+  fall: () => {
+    const [x, z] = [K.home.x, K.home.z];
+    const face = z - 4;
+    return [
+      // her, from down by your feet: roaring
+      [0, [x - 2.4, UP + 1.1, z + 8.6], [x, UP + 4.9, z], 58, true],
+      [END.raise - 0.1, [x - 2, UP + 1.2, z + 7], [x - 0.2, UP + 5.2, z], 54],
+      // the ring, up in the air, and all of it building up; and it won't
+      [END.raise, [x + 3.4, UP + 2.2, z + 12.4], [x - 0.6, UP + 4.6, z], 60, true],
+      [END.full, [x + 1.4, UP + 2.8, z + 9.6], [x - 0.9, UP + 6, z + 1], 56],
+      // down her arm it goes, and into her
+      [7.3, [x + 0.6, UP + 3.6, z + 8.2], [x - 1, UP + 6.2, z + 0.8], 50],
+      [8.4, [x + 0.2, UP + 3.6, z + 7.8], [x - 0.5, UP + 5.2, z + 0.4], 48],
+      [END.spray - 0.05, [x + 0.2, UP + 3.4, z + 7.4], [x, UP + 4.5, z], 50],
+      // all of it, at one man
+      [END.spray, [x + 8.4, UP + 4, z + 12.5], [x - 0.6, UP + 2.2, z + 3], 62, true],
+      [END.face - 0.05, [x + 7.6, UP + 3.6, z + 11.6], [x - 0.4, UP + 2.2, z + 3], 60],
+      // and him
+      [END.face, [x + 1.35, UP + 1.75, z + 5.7], [x + 0.4, UP + 1.66, z + 7.4], 42, true],
+      [END.empty, [x + 1.15, UP + 1.75, z + 6.05], [x + 0.4, UP + 1.7, z + 7.4], 34],
+      // over she goes
+      [END.empty + 0.05, [x - 8.4, UP + 2.4, z + 3.4], [x, UP + 2.8, z - 1], 62, true],
+      [END.ring - 0.5, [x - 7.8, UP + 2, z + 2.6], [x, UP + 1.6, z - 2], 60],
+      // from right over her: flat out, and the ring's off
+      [END.ring - 0.45, [x - 1.5, UP + 7.6, face + 1.8], [x - 1.5, UP, face + 0.1], 54, true],
+      [END.ring + 1.2, [x - 1.7, UP + 6.8, face + 2], [x - 1.8, UP, face + 0.4], 54],
+      // and along with it, till it's stopped
+      ...[1.45, 2, 2.6, 3.2, 3.8, 4.4, END.roll - 0.1].map((s, n) => {
+        const [a, b] = rollAt(s);
+        return [END.ring + s, [x - 1.2 + 0.16 * n, UP + 1.5, z + 1.6 + 0.85 * n], [a, UP + 0.5, b], 50 - n, n === 0];
+      }),
+      // the two of them: he goes round, and up
+      [END.ring + END.roll - 0.05, [x + 5.4, UP + 2.8, z + 2.6], [x + 0.8, UP + 1.1, z - 2.6], 54, true],
+      [END.lie + 1.1, [x + 4.8, UP + 2.6, z + 0.6], [x + 0.4, UP + 1.5, z - 2.8], 48],
+      // face to face, from the side
+      [END.lie + 1.15, [x - 2.9, UP + 2.9, z - 2], [x, UP + 1.75, z - 3.1], 46, true],
+      [END.back + 6.6, [x - 2.5, UP + 2.7, z - 2.1], [x, UP + 1.8, z - 3.2], 40],
+      // and up, and away
+      [END.back + 6.65, [x + 0.6, UP + 5.6, z - 1.8], [x + 0.1, UP + 1, z - 2.8], 48, true],
+      [END.end, [x + 0.4, UP + 10, z + 0.4], [x, UP, z - 2.6], 54],
+    ];
+  },
 };

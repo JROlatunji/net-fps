@@ -445,16 +445,18 @@
   ""
  ],
  "end1": [
-  "The other side’s still coming. Don’t forget who you saw!",
+  "She’s doing it AGAIN?!",
   "af_heart",
   1.12,
-  ""
+  "",
+  "said right"
  ],
  "end2": [
-  "Right, who did you see? Find the two you’ve both met, and hit their buttons, quick!",
-  "af_heart",
-  1.12,
-  ""
+  "Oh, YES, darling!",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,",
+  "said right"
  ],
  "pick2": [
   "They’ve hit their two on the other side! Have you got yours?",
@@ -818,49 +820,50 @@
   "said right"
  ],
  "ring2": [
-  "She’s still hungry. If nobody goes in, that magnet quenches.",
+  "She’s running the magnet too hard. It’s going to quench.",
   "am_michael",
   1.0,
   ""
  ],
  "ring3": [
-  "Then everybody grab a pew, and hold on! And one of you, let go!",
+  "How do we stop it?!",
   "af_heart",
   1.12,
   ""
  ],
  "ring4": [
-  "She’s doing it again! Grab hold! Who hasn’t been in yet?",
+  "Grab hold! Who HASN’T been fluxed on yet?!",
   "af_heart",
   1.12,
-  ""
+  "",
+  "said right"
  ],
  "ring5": [
-  "Grab hold! There’s only one of you left to let go, and you know who you are!",
+  "Grab hold! There’s only one of you left who hasn’t been fluxed on, and you know who you are!",
   "af_heart",
   1.12,
   ""
  ],
  "ring8": [
-  "She only eats anybody once, and last time you ran out of people! Grab hold, and don’t waste them!",
+  "Nobody gets fluxed on twice, and last time you ran out of people! Grab hold, and don’t waste them!",
   "af_heart",
   1.12,
   ""
  ],
  "ray1": [
-  "Nobody’s let go! It’s not going to hold!",
+  "Nobody’s let go! That magnet’s not going to hold!",
   "af_heart",
   1.12,
   ""
  ],
  "ray2": [
-  "Not them! She’s already had them!",
+  "Not them! They’ve already been fluxed on!",
   "af_heart",
   1.12,
   ""
  ],
  "ray3": [
-  "She’s had every one of you! There’s nobody left to go in!",
+  "She’s fluxed on every single one of you!",
   "af_heart",
   1.12,
   ""
@@ -972,25 +975,25 @@
   ""
  ],
  "belly1": [
-  "Take a number, please! She’ll get to you as soon as she can.",
+  "Oh good, a visitor! Mind the wheel. I’m in it.",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,"
  ],
  "belly2": [
-  "Oh good, another one! Do sit down. Those chairs were a pew this morning.",
+  "Oh good, another one! I’ve gone in the other way round this time.",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,"
  ],
  "belly3": [
-  "There’s a bit of a wait, I’m afraid. They were all here before you.",
+  "I’d shake your hand, but mine’s gone round the back.",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,"
  ],
  "belly4": [
-  "Is it about the food? Everybody’s in about the food.",
+  "I did try to miss it. It’s ever so magnetic.",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,"
@@ -1045,7 +1048,7 @@
   ""
  ],
  "died1": [
-  "They didn’t make it! She’s still hungry, so it’ll have to be somebody else!",
+  "They didn’t make it! Somebody else has got to go in!",
   "af_heart",
   1.12,
   ""
@@ -1057,16 +1060,17 @@
   ""
  ],
  "out1": [
-  "Oh, you can go now! It’s just past the desk. I’m afraid it’s one way only.",
+  "You can come out now! Mind the step, there’s still flux on it.",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,"
  ],
  "out2": [
-  "Don’t think about where it goes! Just go!",
+  "Don’t ask! Just GO, before she fluxes on you again!",
   "af_heart",
   1.12,
-  ""
+  "",
+  "said right"
  ],
  "out3": [
   "Who’s still in there?! The way out’s open, so get out of her!",
@@ -1075,10 +1079,11 @@
   ""
  ],
  "made1": [
-  "That’s the one! It’s got to go in her back, so get it down there!",
+  "That’s the one! It’s got to go IN her, so get it down there!",
   "af_heart",
   1.12,
-  ""
+  "",
+  "said right"
  ],
  "made1b": [
   "And nobody have it twice! You remember what it does to people!",
@@ -1105,13 +1110,13 @@
   ""
  ],
  "hot1": [
-  "It’s through! Get round behind her, and throw it at one of those cables!",
+  "It’s through! Throw it at her, anywhere you like!",
   "af_heart",
   1.12,
   ""
  ],
  "far2": [
-  "She’d only catch it! It’s got to go in her back!",
+  "Get closer! You’ll never reach her from there!",
   "af_heart",
   1.12,
   ""
@@ -1123,7 +1128,7 @@
   "asetrate=24000*0.93,aresample=24000,"
  ],
  "cut2": [
-  "Could you keep it down out there? We’ve got people waiting.",
+  "Was that one important? I can never remember.",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,"
@@ -1135,34 +1140,35 @@
   "asetrate=24000*0.93,aresample=24000,"
  ],
  "gone1": [
-  "What’s happening to the magnet?!",
+  "That’s all her cables! Whoever’s in there, get OUT of her!",
   "af_heart",
   1.12,
-  ""
+  "",
+  "said right"
  ],
  "gone2": [
-  "It’s quenching. Everybody get back!",
+  "With what? There’s nothing plugged in.",
   "am_michael",
   1.0,
   ""
  ],
  "hug1": [
-  "You’re all still here! Nobody ever stays for the speeches!",
+  "There, there. You were wonderful, darling.",
   "bm_george",
   0.98,
-  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+  "asetrate=24000*0.93,aresample=24000,"
  ],
  "hug2": [
-  "Darling? You’re leaning.",
+  "Oh! Your hands are freezing. All four of them.",
   "bm_george",
   0.98,
-  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+  "asetrate=24000*0.93,aresample=24000,"
  ],
  "hug3": [
-  "You go on ahead! I’ll stop here. She’s never hugged me before.",
+  "You go on ahead! We’ve got the thank you cards to write.",
   "bm_george",
   0.98,
-  "asetrate=24000*0.93,aresample=24000,highpass=f=260,lowpass=f=3600,aecho=0.8:0.5:28:0.22,"
+  "asetrate=24000*0.93,aresample=24000,"
  ],
  "loot1": [
   "Get the magnet, honey! It’s come off her finger!",
@@ -1171,7 +1177,7 @@
   ""
  ],
  "go1": [
-  "That’s the one! The rocket’s right outside, so get yourselves on it!",
+  "You’ve got it! So where’s the rocket?",
   "af_heart",
   1.12,
   ""
@@ -2024,6 +2030,191 @@
   "af_heart",
   1.12,
   ""
+ ],
+ "flux1": [
+  "There’s a flux pump inside her. It must be jammed.",
+  "am_michael",
+  1.0,
+  ""
+ ],
+ "flux2": [
+  "Ah. That might be me! I seem to be stuck inside it.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,"
+ ],
+ "flux3": [
+  "Grab a pew, everybody! And ONE of you, let go!",
+  "af_heart",
+  1.12,
+  "",
+  "said right"
+ ],
+ "flux4": [
+  "Get in there and knock him out of it, before that magnet quenches!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "flux5": [
+  "How much flux is IN there?!",
+  "af_heart",
+  1.12,
+  "",
+  "said right"
+ ],
+ "flux6": [
+  "She’s been saving it up.",
+  "am_michael",
+  1.0,
+  ""
+ ],
+ "flux7": [
+  "Could somebody hurry? The magnet’s making a funny noise.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,"
+ ],
+ "flux8": [
+  "That’s everybody, then.",
+  "am_michael",
+  1.0,
+  ""
+ ],
+ "flux9": [
+  "Did she just FLUX on them?!",
+  "af_heart",
+  1.12,
+  "",
+  "said right"
+ ],
+ "flux10": [
+  "Don’t get it in your mouth.",
+  "am_michael",
+  1.0,
+  ""
+ ],
+ "flux11": [
+  "It’s perfectly natural! Everybody gets fluxed on at weddings.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,"
+ ],
+ "who1": [
+  "Who are all those people in there?!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "who2": [
+  "They made her cables! They really put themselves into it.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,"
+ ],
+ "who3": [
+  "Then that’s what’s going in the punch!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "back1": [
+  "Oh! She wants me back!",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,"
+ ],
+ "back2": [
+  "Coming, darling!",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,"
+ ],
+ "back3": [
+  "Again? She can’t be without me!",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,"
+ ],
+ "back4": [
+  "Save my place! I won’t be long.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,"
+ ],
+ "spat1": [
+  "I’m back! You didn’t have to wait for me.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,"
+ ],
+ "spat2": [
+  "Did anybody save me a seat?",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,"
+ ],
+ "spat3": [
+  "She’s only shy. She’ll warm up.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,"
+ ],
+ "spat4": [
+  "Has everybody met everybody?",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,"
+ ],
+ "plus1": [
+  "You never said you were bringing a plus one!",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,"
+ ],
+ "plus2": [
+  "I said ONE of you! Now you’re BOTH going to get fluxed on!",
+  "af_heart",
+  1.12,
+  "",
+  "said right"
+ ],
+ "died3": [
+  "They didn’t make it, and it’s still going to quench! Somebody else, get in there!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "gone3": [
+  "That’s all her cables! What’s she doing?!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "end3": [
+  "I have never been so glad to be on the phone.",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "door1": [
+  "Behind that wall. There used to be a door.",
+  "am_michael",
+  1.0,
+  ""
+ ],
+ "door2": [
+  "There’s a giant magnet in it now! Yours is stronger, isn’t it? Pull it out!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "door3": [
+  "I said the magnet, not the whole WALL! Go on, everybody on that rocket!",
+  "af_heart",
+  1.12,
+  "",
+  "said right"
  ],
  "start2_groom": [
   "Honey, every hit shakes up your champagne. Pop the cork at three or more bubbles, but before ten, or the bottle blows up!",
