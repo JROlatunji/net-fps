@@ -49,6 +49,11 @@ export const fly = (h, i, x, z, time, up) => {
   h.aux[i] = 0;
 };
 
+// However it's been shoved about, it stays in the bar (its shoulders too)
+export const pen = (h, i) => {
+  if (h.z[i] < CHEM.z1 && h.z[i] > CHEM.z0) h.x[i] = Math.min(CHEM.x1 - 0.25, Math.max(CHEM.x0 + 0.25, h.x[i]));
+};
+
 // Which way whoever it's after is going, m/s, from where they were a moment ago
 function going(h, to) {
   const all = (h.tracks ??= new Map());

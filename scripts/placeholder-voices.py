@@ -39,8 +39,8 @@ NAME = re.compile('dʒ[ɐə]mˈ(ɒ|ɑː)l')
 # And one line at a time, in its own sounds: [what it says, what it should]. (“It's a magnet now”, he said: the Groom. It's HER magnet)
 SAY = {'wed4': ('hɜː mˈaɡnɪt', 'hˈɜː mˌaɡnɪt')}
 lines = json.loads(subprocess.check_output(['node', '--input-type=module', '-e', f"""
-import {{ LINES, START2, lineTime }} from 'file://{ROOT}/js/grace.js';
-const all = Object.entries(LINES).map(([id, [who, text]]) => [id, who, text, lineTime(id)]);
+import {{ LINES, START2, roomFor }} from 'file://{ROOT}/js/grace.js';
+const all = Object.entries(LINES).map(([id, [who, text]]) => [id, who, text, roomFor(id)]);
 for (const [c, text] of Object.entries(START2)) all.push(['start2_' + c, 'Grace', text, 7.5]);
 console.log(JSON.stringify(all));"""], text=True))
 real = {f.rsplit('.', 1)[0] for f in os.listdir(REAL)}

@@ -292,6 +292,7 @@ const tabled = (w, l) => ['mix', 'ready'].includes(w.dir.c?.act) && w.dir.c.pour
 const inHer = (w) => w.dir.c?.act === 'belly'; // (the bride: somebody's in there, and nobody's made the punch yet)
 const brewing = (w) => ['ready', 'held', 'fly', 'floor'].includes(w.dir.c?.act) && w.dir.c.walls > 0; // (and it's made, with pews in the way)
 const after = (id) => (w) => w.dir.lines.some((l) => l.id === id) || w.time - (w.dir.lastSay[id] ?? -99) < 12; // (an answer: nothing without what it answers)
+const INSIDE = new Set(['ward', 'chem', 'bride']); // (Dr Quench's: she knows who he is by then)
 const STILL = {
   block1: () => true,
   tier1: (w, l) => w.time - l.at < 7,
@@ -316,7 +317,7 @@ const STILL = {
   // (the bride's fight: there's a queue of them once Dr Quench is out of the pump, and 4 s in it, most were never heard)
   flux10: inHer, shout1: inHer, shout2: inHer, flux11: inHer, who1: inHer, who2: inHer, who3: inHer, flux5: inHer, flux6: inHer, spat1: inHer, spat2: inHer, spat3: inHer, spat4: inHer,
   dance1: (w, l) => inHer(w) && w.time - l.at < 12, dance2: (w) => inHer(w) && after('dance1')(w), sweep2: after('sweep1'),
-  fort1: brewing, fort2: brewing, fort3: brewing, bad2: (w) => Boolean(w.dir.c?.bad), melt2: () => true,
+  fort1: brewing, fort2: brewing, fort3: brewing, bad2: (w) => Boolean(w.dir.c?.bad), melt2: () => true, cut1: (w) => w.dir.c?.act === 'hurt',
   massDown: (w) => ![...w.players.values()].some((p) => p.sauce && !p.c.down),
   tab1: tabled, tab1b: tabled, tab1c: tabled, tab2: (w, l) => w.time - l.at < 3, tab3: tabled, tab4: tabled, tab5: tabled, tab7: tabled, tab6: (w, l) => tabled(w, l) && alive(w, ROBOT), gas1: (w, l) => w.time - l.at < 7, pour1: () => true, pour2: () => true, pour3: () => true, melt1: () => true, goo3b: (w) => w.dir.c?.act !== 'mix', hang2: (w, l) => w.time - l.at < 9, break2: (w, l) => w.time - l.at < 9, cured1: (w) => ![...w.players.values()].some((p) => p.mut), // (level 2's bar: after what he says about the last bar)
 };
@@ -1263,7 +1264,7 @@ export function onEvent(world, e) {
     } else if (up > 1 && e.p === world.groom && d.stage !== 'franken' && world.rand() < 0.5 && world.time - (d.lastSay.down1 ?? -99) > 60) say(world, 'down1');
   } else if (e.k === 'wipe') {
     // (solo: you going down is the wipe)
-    const lines = world.players.size > 1 ? ['wipe1', 'wipe2'] : world.groom ? ['wipe3', 'down1'] : ['wipe4', 'wipe4'];
+    const lines = world.players.size > 1 ? (INSIDE.has(d.stage) ? ['wipe6', 'wipe7'] : ['wipe1', 'wipe2']) : world.groom ? ['wipe3', 'down1'] : ['wipe4', 'wipe5'];
     d.wipeN = (d.wipeN ?? -1) + 1;
     say(world, lines[d.wipeN % 2]);
   }

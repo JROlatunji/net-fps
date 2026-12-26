@@ -17,6 +17,8 @@
 // calm (idle / loving), panicked (urgent), determined (strategic),
 // angry (exasperated), shocked (surprised), relieved (triumphant).
 
+import { LENGTHS } from './voice-lengths.js';
+
 export const DRAFT = true;
 
 export const MOODS = ['calm', 'panicked', 'determined', 'angry', 'shocked', 'relieved'];
@@ -383,18 +385,25 @@ for (const a of ALL) for (const b of ALL) if (a < b) {
   LINES['has' + (p + q + r + s)] = ['Grace', `They say it’s ${WORN[p]}, ${WORN[q]}, ${WORN[r]} and ${WORN[s]} on the other side!`, 'determined'];
 }
 
-// About how long she takes over a line (s): her high-stress voice is slower
-export const lineTime = (id) => {
+// How long a line's given if nobody's timed it (s): her high-stress voice is slower. (What a placeholder's read to fit: scripts/placeholder-voices.py)
+export const roomFor = (id) => {
   const [, text, mood] = LINES[id] ?? [];
   if (!text) return 0;
   if (id === 'start2') return 7.5; // (each guest's own: START2)
-  return (/^(lab[3467]|guest3|dark4)$/.test(id) ? 0.9 : 0) + 0.4 + text.length * (['panicked', 'shocked', 'angry'].includes(mood) ? 0.077 : 0.062);
+  return (BEAT.test(id) ? 0.9 : 0) + 0.4 + text.length * (['panicked', 'shocked', 'angry'].includes(mood) ? 0.077 : 0.062);
+};
+const BEAT = /^(lab[3467]|guest3|dark4)$/; // (a pause after these is the joke)
+// How long a line takes: as long as its recording does, and a breath, so whoever answers it answers straight away (voice-lengths.js, made by the build)
+export const lineTime = (id) => {
+  const long = LENGTHS[id];
+  if (!long || !LINES[id]) return roomFor(id);
+  return BEAT.test(id) ? Math.max(long + 0.35, roomFor(id)) : long + 0.35;
 };
 
 // The ones that can't wait: she drops whatever she's saying. Everything else
 // waits till she's done, and is only said if it's still so (director.js talk)
 export const RIGHT_NOW = new Set([
-  'walk1', 'cart1', 'intro1', 'intro2', 'reply', 'gift', 'sauced', 'last1', 'wipe1', 'wipe2', 'wipe3', 'wipe4', 'cakeFail',
+  'walk1', 'cart1', 'intro1', 'intro2', 'reply', 'gift', 'sauced', 'last1', 'wipe1', 'wipe2', 'wipe3', 'wipe4', 'wipe5', 'wipe6', 'wipe7', 'cakeFail',
   'mass0', 'mass1', 'mass1b', 'massPuke', 'massSick', 'massSick2', 'massUp', 'space1', 
 ]);
 
@@ -493,4 +502,11 @@ Object.assign(LINES, {
   orb10: ['Grace', 'There’s only one place to dock. Tell me that module’s right next to it.', 'calm'],
   orb11: ['Jamal', 'It’s on the other side.'],
   orb12: ['Grace', 'And a whole hotdog cult in between. How are we meant to get through THAT?', 'calm'],
+});
+
+// More for when you're all down (director.js 'wipe'): on your own and not Jamal, and at Dr Quench's. The words are Claude's, NOT approved
+Object.assign(LINES, {
+  wipe5: ['Grace', 'You’re back on your feet? Good. Have another go.', 'determined'],
+  wipe6: ['Grace', 'All of you?! He’ll think you’re staying!', 'angry'],
+  wipe7: ['Grace', 'Get up, before he finds you all seats!', 'panicked'],
 });

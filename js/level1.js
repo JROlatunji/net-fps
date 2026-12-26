@@ -966,7 +966,7 @@ export const STAGES = {
   start: { objective: 'Meet the vendor for your wedding cake', bounds: [-8, 8, 44, 72], section: 0 },
   walkup: { objective: 'Everyone to the hotdog cart out front', bounds: [-36, 32, -44, 73], section: 0 },
   intro: { objective: 'The usual', bounds: [-36, 32, -44, 73], section: 0 },
-  block: { objective: 'Push the cake up the block: hold E at the cart', bounds: [-36, 32, -44, 73], section: 1 },
+  block: { objective: 'Push the cake up the block', bounds: [-36, 32, -44, 73], section: 1 },
   franken: { objective: 'Beat Shub-Dogoth', bounds: [-36, 46, -64, 73], section: 1 },
   // (the Groom, Dec 22: "For now, end the game after" the fight. The stages after this one are
   // still here, and ?cp=3 and up still start them; nothing leads on to them)

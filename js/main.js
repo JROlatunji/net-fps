@@ -35,7 +35,12 @@ let level3 = params.get('level') === '3'; // (its opening scene: that's all ther
 let CP = params.has('cp') ? Math.max(0, Math.min(level2 ? CHECKPOINTS.length - 1 : 9, Number(params.get('cp')) || 0)) : -1;
 
 const SETTINGS_KEY = 'net-shooter-settings';
-const DEFAULT_SETTINGS = { sensitivity: 1, fov: 80, volume: 60, music: 50, motion: 100, native: false, dither: true, wobble: true, playerName: '', bots: [], character: ['manager', 'crasher', 'photo', 'caterer', 'bestman', 'dj'][Math.floor(Math.random() * 6)] };
+// (who you are till you've picked: anybody but Jamal)
+const anybody = () => {
+  const ids = CHARACTERS.map(([id]) => id).filter((id) => guestRole(id) !== 'groom');
+  return ids[Math.floor(Math.random() * ids.length)];
+};
+const DEFAULT_SETTINGS = { sensitivity: 1, fov: 80, volume: 60, music: 50, motion: 100, native: false, dither: true, wobble: true, playerName: '', bots: [], character: anybody() };
 
 function loadSettings() {
   try {
@@ -171,7 +176,7 @@ function startFrom(level, cp) {
 function showStarts() {
   const at = STARTS.find((l) => l.level2 === level2 && Boolean(l.level3) === level3);
   const phase = at.from.find(([, cp]) => cp === CP);
-  document.getElementById('eyebrow').textContent = `${level2 ? 'No Quenches Please' : 'Hotdog Apocalypse'} · test build`; // (his, both)
+  document.getElementById('eyebrow').textContent = `${level2 ? 'No Quenches Please' : 'Hotdog Apocalypse'}`; // (his, both)
   document.getElementById('start-at').textContent = !phase || CP < 0 ? at.name : `${at.name.split(' · ')[0]} · ${phase[0]}`;
   document.getElementById('starts').replaceChildren(...STARTS.flatMap((level) => {
     const h = Object.assign(document.createElement('h3'), { textContent: level.name });
