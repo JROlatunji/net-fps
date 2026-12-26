@@ -295,10 +295,11 @@ export function stepBride(w, d, dt, on) {
     if (!holder) return (c.mag3 = null), change(c, 'loot');
     // the door's stuck: nobody's going anywhere till whoever's got it holds it up to it
     if (c.pry === undefined) {
-      if (c.t > 5) for (const id of ['door1', 'door2']) tell(w, id);
+      if (c.t > 1) for (const id of ['door1', 'door2']) tell(w, id);
       const at = up(holder) && Math.abs(holder.m.x - GLASS) < K.pry.r && holder.m.z < K.pry.z;
       if (!at || !(holder.press || (holder.bot && c.t > 8))) return;
       c.pry = 0;
+      d.lines.length = 0; // (no need to be told now)
       noise('pry', GLASS, K.z0);
     }
     const pried = c.pry;

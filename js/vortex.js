@@ -1,9 +1,11 @@
 // What the magnet on the bride's finger does (three.js), for church.js. The vortex: everything in the church that isn't held down, round and
-// round and up to her hand. (What it does when it goes is quench.js.) Rules: bride.js
+// round and up to her hand. (What it does when it goes is quench.js.) Rules: bride.js. Twice more, and it's his both times (the Groom, Dec 26): in her end, when
+// she tries it again and it peters out; and when it's yours, and it's the great round one in the wall that's on the other end of it (haul)
 
 import * as THREE from 'three';
 import { BRIDE as K, GLASS, UP, WARD } from './level2.js';
 import { Bits } from './office.js';
+import { END, chargeAt, waits } from './bridecut.js';
 
 const clamp = (v) => Math.max(0, Math.min(1, v));
 const soft = (v) => v * v * (3 - 2 * v);
@@ -94,18 +96,20 @@ export class Vortex {
     const hand = this.church.bone?.('RingSocket');
     if (hand && act) hand.getWorldPosition(this.hand);
     this.suck(br, act, T, time);
+    if (act === 'go' && br.dr !== undefined) this.haul(waits(br.dr), time);
   }
 
   suck(br, act, T, time) {
     // (it goes on a moment after her hand shuts)
-    const on = act === 'vortex' ? soft(clamp(T / (T + (br.bl ?? 0) || 1))) * clamp(T / 0.6) : act === 'belly' && br.u ? clamp(1 - T / 0.5) : 0;
+    const last = act === 'fall' && T > END.raise && T < END.dead;
+    const on = last ? soft(chargeAt(T)) : act === 'vortex' ? soft(clamp(T / (T + (br.bl ?? 0) || 1))) * clamp(T / 0.6) : act === 'belly' && br.u ? clamp(1 - T / 0.5) : 0;
     const show = on > 0.01;
     for (const m of [this.iron, this.ropes, this.core, ...this.things]) m.visible = show;
     if (!show) return;
     const full = act === 'vortex' && br.bl === 0;
     // (watching somebody go in? Then nothing's to fly past the end of your nose)
-    const eye = this.game.again ? this.game.camera.position : null;
-    const clear = (p) => (eye ? clamp((p.distanceTo(eye) - 2.6) / 2) : 1);
+    const eye = this.game.again || last ? this.game.camera.position : null;
+    const clear = (p) => (eye ? clamp((p.distanceTo(eye) - (last ? 5 : 2.6)) / 2) : 1);
     this.iron.count = Math.round(FILINGS * (0.25 + 0.75 * on));
     for (let i = 0; i < this.iron.count; i++) {
       const o = this.bits[i];
@@ -131,7 +135,7 @@ export class Vortex {
     }
     this.ropes.count = n;
     this.ropes.instanceMatrix.needsUpdate = true;
-    this.ropes.material.color.set(br.k > 0.85 && time % 0.18 < 0.09 ? 0xffffff : 0xc060ff);
+    this.ropes.material.color.set((last ? on : br.k) > 0.85 && time % 0.18 < 0.09 ? 0xffffff : 0xc060ff);
     for (const m of this.things) {
       m.userData.list.forEach((o, i) => {
         const k = (time / (o.every * (full ? 0.75 : 1.5)) + o.at) % 1;
@@ -144,8 +148,51 @@ export class Vortex {
     }
     this.core.position.copy(this.hand);
     // (it'd be in front of her mouth, just when there's something to see)
-    this.core.scale.setScalar((eye ? 0.4 : 1) * on * (0.9 + 1.1 * (br.k ?? 1) + 0.25 * Math.sin(time * 21)));
+    this.core.scale.setScalar((eye ? 0.4 : 1) * on * (0.9 + 1.1 * (last ? on : br.k ?? 1) + 0.25 * Math.sin(time * 21)));
     this.core.rotation.set(time * 5, time * 7, 0);
+  }
+  // Yours, and the one in the wall: the same lines, from the magnet over your hand (or whoever's) to all the way round that one, and whatever's loose off the wall
+  // coming back down them. on: how hard, 0 to 1
+  haul(on, time) {
+    const { ring, hatch } = this.church;
+    if (on < 0.01 || !ring) return;
+    const [from, to] = [ring.root.position, hatch.position];
+    const eye = this.game.camera.position;
+    // (in your own hand it starts right in front of you: thin there, or it's all you'd see)
+    const thin = (p) => clamp(0.07 + p.distanceTo(eye) / 8);
+    for (const m of [this.iron, this.ropes]) m.visible = true;
+    let n = 0;
+    const rope = (i, s, at) => {
+      const a = i * ((Math.PI * 2) / ROPES) + s * 5 - time * (3 + 4 * on);
+      const r = 0.1 + 4.7 * s ** 0.8 + 1.3 * Math.sin(Math.PI * s);
+      at.lerpVectors(from, to, s);
+      return at.set(at.x + Math.cos(a) * r, Math.max(UP + 0.1, at.y + Math.sin(a) * r * 0.85), at.z);
+    };
+    // (they reach out to it, and then they've got it)
+    const out = soft(clamp(on * 1.3));
+    for (let i = 0; i < ROPES; i++) for (let j = 0; j < ROPE; j++) {
+      rope(i, out * (j / ROPE) ** 1.2, _a);
+      rope(i, out * ((j + 1) / ROPE) ** 1.2, _b);
+      n = this.link(this.ropes, n, (1.1 + 0.6 * (j / ROPE)) * (0.8 + 0.4 * Math.sin(time * 9 + i + j)) * thin(_a));
+    }
+    this.ropes.count = n;
+    this.ropes.instanceMatrix.needsUpdate = true;
+    this.ropes.material.color.set(on > 0.95 && time % 0.18 < 0.09 ? 0xf0d0ff : 0xc060ff);
+    this.iron.count = Math.round(240 * on);
+    const speck = (o, i, k, at) => {
+      const [a, r] = [i * 2.4 + 5 * k * k, 4.8 * Math.sqrt((i % 37) / 37) * (1 - k) ** 0.7];
+      at.lerpVectors(to, from, k ** 1.6);
+      return at.set(at.x + Math.cos(a) * r, Math.max(UP + 0.1, at.y + Math.sin(a) * r), at.z);
+    };
+    for (let i = 0; i < this.iron.count; i++) {
+      const o = this.bits[i];
+      const k = (time / (o.every * 0.8) + o.at) % 1;
+      speck(o, i, k, _a), speck(o, i, Math.min(1, k + 0.02), _b);
+      _q.setFromUnitVectors(UPWARD, _c.subVectors(_b, _a).normalize());
+      const s = Math.min(1, k * 8) * (1 - 0.6 * k) * thin(_a);
+      this.iron.setMatrixAt(i, _m.compose(_a, _q, _s.set(1.4 * s, (0.4 + 1.1 * k) * s, 1.4 * s)));
+    }
+    this.iron.instanceMatrix.needsUpdate = true;
   }
   // One piece, from _a to _b
   link(m, n, thick) {

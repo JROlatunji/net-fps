@@ -21,7 +21,7 @@ import { Belly } from './belly.js';
 import { OutAndAbout } from './outandabout.js';
 import { warmUp } from './costume-clips.js';
 import { WhiteWedding, magnetWindow, whiten } from './whitewedding.js';
-import { BITE, END, PRY, waits, SHOW, herIn, passes } from './bridecut.js';
+import { BITE, END, PRY, chargeAt, waits, SHOW, herIn, passes } from './bridecut.js';
 import { BREAKER, INTERN, PSYCHO, RAT, ROBOT } from './horde.js';
 import { looking } from './ward.js';
 import { Rocket } from './rocket.js';
@@ -449,7 +449,7 @@ export class Church {
     this.pull(d, br, act, T, time);
     this.vortex.update(br, act, T, time, dt);
     (this.quench ??= new Quench(this)).update(act, T, time);
-    this.dressed.update(this.quench.lame ? 'ray' : act, time, dt); // (it's not meant to be doing that, either)
+    this.dressed.update(act === 'fall' && chargeAt(T) > 0 ? 'vortex' : act, time, dt); // (it's not meant to be doing that, either)
     this.levitate.update(br, act, time, dt);
     this.field2.update(br, act, time, dt);
     this.alarm.update(time);
@@ -822,6 +822,7 @@ export class Church {
     const [act, T] = [this.act, this.T];
     if (inBelly(eye)) return this.belly.light(put, L, eye, time);
     const show = act === 'show';
+    const pulling = act === 'go' ? waits(d.br?.dr) : 0;
     const near = [-241.3, -250.3, -259.3, -268.3, -277.3].sort((a, b) => Math.abs(a - eye.z) - Math.abs(b - eye.z));
     if (eye.z < K.z0 - 1) {
       put(L[0], 0xbfd2ff, 900, 70, GLASS - 7, UP + 15, -302.3);
@@ -844,12 +845,12 @@ export class Church {
       const p = this.her?.root.position ?? _a.set(K.home.x, UP, K.home.z);
       // (feeding: you want to see what)
       if (act === 'vortex') put(L[4], 0xc23cff, 60 + 90 * (d.br?.k ?? 0) + 14 * Math.sin(time * 17), 26, GLASS, UP + 6, K.home.z + 5);
-      else if (act === 'go' && this.ring) put(L[4], 0xe8d0ff, 5, 5, this.ring.root.position.x, this.ring.root.position.y + 0.5, this.ring.root.position.z + 0.6); // (the magnet, over whoever's hand)
-      else if (act === 'ray' || this.quench?.lame) {
+      else if (act === 'go' && this.ring) put(L[4], pulling ? 0xc23cff : 0xe8d0ff, 5 + 11 * pulling, 5 + 5 * pulling, this.ring.root.position.x, this.ring.root.position.y + 0.5, this.ring.root.position.z + 0.6); // (the magnet, over whoever's hand)
+      else if (act === 'fall' && this.end?.pops.bright > 0.05) put(L[4], 0xff7a20, 9 * this.end.pops.bright, 9, this.end.pops.at.x, this.end.pops.at.y, this.end.pops.at.z + 1.6);
+      else if (act === 'fall' && chargeAt(T) > 0) put(L[4], 0xc23cff, 60 + 90 * chargeAt(T) + 14 * Math.sin(time * 17), 26, GLASS, UP + 6, K.home.z + 5); // (as it is when she does it)
+      else if (act === 'ray' && this.quench) {
         const [color, bright, side, dim] = this.quench.light(T);
-        const pops = act === 'fall' ? this.end?.pops : null;
-        if (pops?.bright > 0.05) put(L[4], 0xff7a20, 9 * pops.bright, 9, pops.at.x, pops.at.y, pops.at.z + 1.6);
-        else put(L[4], color, bright, 42, p.x, UP + 7, p.z + 5);
+        put(L[4], color, bright, 42, p.x, UP + 7, p.z + 5);
         put(L[0], side, dim, 26, 5, UP + 4, -254);
         put(L[1], side, dim, 26, 22, UP + 4, -254);
       }

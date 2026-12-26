@@ -1177,7 +1177,7 @@
   ""
  ],
  "go1": [
-  "You’ve got it! The rocket’s right behind that wall!",
+  "You’ve got it! So where’s the rocket?",
   "af_heart",
   1.12,
   ""
@@ -2198,22 +2198,23 @@
   ""
  ],
  "door1": [
-  "It won’t open! Is it stuck?!",
-  "af_heart",
-  1.12,
-  ""
- ],
- "door2": [
-  "It’s a magnet. Use the other one.",
+  "Behind that wall. There used to be a door.",
   "am_michael",
   1.0,
   ""
  ],
- "door3": [
-  "It worked! Everybody on that rocket!",
+ "door2": [
+  "There’s a giant magnet in it now! Yours is stronger, isn’t it? Pull it out!",
   "af_heart",
   1.12,
   ""
+ ],
+ "door3": [
+  "I said the magnet, not the whole WALL! Go on, everybody on that rocket!",
+  "af_heart",
+  1.12,
+  "",
+  "said right"
  ],
  "start2_groom": [
   "Honey, every hit shakes up your champagne. Pop the cork at three or more bubbles, but before ten, or the bottle blows up!",

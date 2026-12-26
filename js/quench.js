@@ -1,13 +1,11 @@
 // The magnet quenches, and that's all of you (three.js), for church.js. The Groom's (Dec 25), and it's what a superconducting magnet does: it charges up cold,
 // and then bursts out as heat. Nothing about it goes in to her hand, and none of it's purple: that's the vortex (vortex.js), and you've got to be able to tell.
 //   cold   the helium boils off: cloud pours off the ring and heaps up round her, frost runs out along the floor, and what was in the air hangs there, blue
-//   (and her end, bridecut.js END: just the same, all the way to where it'd go; and it peters out. chargeAt)
 //   heat   the coil's not a superconductor any more, with all that current in it: red, white, and out it goes, in arcs, over everybody, junk and cloud and all
 // When, and how far out it's got: bride.js burstAt. How it looks is Claude's, NOT approved
 import * as THREE from 'three';
 import { BRIDE as K, UP, WARD } from './level2.js';
 import { burstAt } from './bride.js';
-import { END, chargeAt } from './bridecut.js';
 
 const clamp = (v) => Math.max(0, Math.min(1, v));
 const soft = (v) => v * v * (3 - 2 * v);
@@ -63,9 +61,8 @@ export class Quench {
 
   // What it does to the light: [colour, how bright], over her; and down the sides
   light(T) {
-    const out = this.lame ? null : burstAt(T);
-    const cold = this.lame ? chargeAt(T) : T / K.ray.aim;
-    if (out === null) return [0x9fd4ff, 30 * (this.lame ? Math.min(1, cold * 4) : 1) + 130 * cold ** 2, 0x6fb0ff, 24 + 40 * cold];
+    const out = burstAt(T);
+    if (out === null) return [0x9fd4ff, 30 + 130 * (T / K.ray.aim) ** 2, 0x6fb0ff, 24 + 40 * (T / K.ray.aim)];
     const k = clamp((T - K.ray.aim - K.ray.over) / 1.5);
     return [0xff8a2a, 270 * (1 - 0.8 * k), 0xff2a10, 100 * (1 - 0.5 * k)];
   }
@@ -85,19 +82,14 @@ export class Quench {
   }
 
   update(act, T, time) {
-    const lame = (this.lame = act === 'fall' && T > END.raise && T < END.spray + 0.8);
-    const on = act === 'ray' || lame;
+    const on = act === 'ray';
     this.root.visible = on;
     if (!on) return;
     const { vortex, game } = this.church;
     const h = vortex.hand;
     const eye = game.camera.position;
-    const cold = lame ? chargeAt(T) : clamp(T / K.ray.aim);
-    const far = lame ? null : burstAt(T);
-    // (and how much of the cloud there is: once it's failing it thins out where it is, and whatever was hanging there drops)
-    const flop = lame ? Math.max(0, T - END.full) : 0;
-    const mist = flop ? 1 : cold;
-    const thin = 1 - clamp(flop / 1.9);
+    const cold = clamp(T / K.ray.aim);
+    const far = burstAt(T);
     const gone = far !== null;
     const s = T - K.ray.aim; // since it went
     const after = clamp((s - K.ray.over) / 1.5);
@@ -110,22 +102,21 @@ export class Quench {
     this.coil.scale.setScalar(gone ? 1.5 : 0.95 + 0.2 * red + 0.04 * cold * Math.sin(time * 50));
     if (gone) this.coil.material.color.copy(HOT[1]).lerp(HOT[3], after);
     else this.coil.material.color.set(0x8fd0ff).lerp(WHITE, cold).lerp(HOT[3], red);
-    if (lame) this.coil.scale.multiplyScalar(cold > 0.02 ? 1 : 0.0001);
-    this.core.scale.setScalar(gone ? 0.9 + 3.2 * Math.max(0, 1 - s * 1.6) + 0.5 * (1 - after) : (lame ? Math.min(1, cold * 5) : 1) * 0.4 + 1.2 * cold ** 2);
+    this.core.scale.setScalar(gone ? 0.9 + 3.2 * Math.max(0, 1 - s * 1.6) + 0.5 * (1 - after) : 0.4 + 1.2 * cold ** 2);
     this.core.material.color.set(gone ? 0xffb050 : 0xbfe8ff).lerp(HOT[3], gone ? after : red);
 
     // the cloud: off her hand, down, and heaped up round her. And then blown out over everybody, burning
     this.puffs.forEach((m, i) => {
       const a = R[i] * Math.PI * 2;
       const born = 0.75 * (i / PUFFS);
-      const k = clamp((mist - born) / 0.45);
+      const k = clamp((cold - born) / 0.45);
       let [size, alpha] = [0, 0];
       if (!gone) {
         const fall = soft(clamp(k * 1.5));
-        const out = 0.5 + (1.6 + 6.5 * R[i + 100]) * k * mist;
+        const out = 0.5 + (1.6 + 6.5 * R[i + 100]) * k * cold;
         m.position.set(h.x + Math.cos(a) * out, h.y + (UP + 0.5 + 1.8 * R[i + 200] ** 2 - h.y) * fall * (i % 5 ? 1 : 0.15), h.z + 0.4 + Math.sin(a) * out);
         size = 1.1 + (1.3 + 1.6 * R[i + 300]) * k;
-        alpha = k > 0 ? 0.8 * Math.min(1, k * 5) * thin : 0;
+        alpha = k > 0 ? 0.8 * Math.min(1, k * 5) : 0;
         m.material.color.copy(R[i + 400] < 0.4 ? FROST[0] : WHITE);
       } else {
         const d = 2 + (far * (0.35 + 0.5 * R[i + 100]));
@@ -148,7 +139,7 @@ export class Quench {
     for (let i = 0; i < ICE; i++) {
       const a = R[i + 250] * Math.PI * 2;
       const d = 1.6 + 17 * R[i + 500] ** 0.7;
-      const up = clamp((mist * 20 - d) / 2) * thin * (gone ? 1 - clamp(s / 0.5) : 1);
+      const up = clamp((cold * 20 - d) / 2) * (gone ? 1 - clamp(s / 0.5) : 1);
       const x = h.x + Math.sin(a) * d;
       const z = h.z + Math.cos(a) * d;
       const tall = x < X0 || x > X1 || z < K.z0 ? 0 : (0.25 + 1.2 * R[i + 700] ** 2) * up;
@@ -165,11 +156,11 @@ export class Quench {
         const a = R[j] * Math.PI * 2;
         const shiver = gone ? 0 : 0.05 * cold * Math.sin(time * 60 + j);
         const d = 3 + 5 * R[j + 60] + (gone ? Math.min(26, 17 * s) * (0.6 + 0.6 * R[j + 90]) : 0) + shiver;
-        const y = Math.max(UP + 0.25, UP + 3 + 5.5 * R[j + 120] + (gone ? 5 * s - 9 * s * s : -9 * Math.max(0, flop - 0.9 - 0.4 * R[j + 90]) ** 2));
+        const y = Math.max(UP + 0.25, UP + 3 + 5.5 * R[j + 120] + (gone ? 5 * s - 9 * s * s : 0));
         _p.set(Math.max(X0, Math.min(X1, h.x + Math.cos(a) * d)), y, Math.max(K.z0 + 0.5, Math.min(K.z1 - 0.5, h.z + Math.sin(a) * d)));
         const spin = gone ? s * 5 : 0;
         _q.setFromEuler(_e.set(j + spin, t + spin * 0.7, a));
-        m.setMatrixAt(i, _m.compose(_p, _q, _s.setScalar(clamp((lame ? T - END.raise : T) / 0.3) * (lame ? clamp((END.spray + 0.8 - T) / 0.4) : 1) * clamp((_p.distanceTo(eye) - 1.8) / 1.5))));
+        m.setMatrixAt(i, _m.compose(_p, _q, _s.setScalar(clamp(T / 0.3) * clamp((_p.distanceTo(eye) - 1.8) / 1.5))));
       }
       m.instanceMatrix.needsUpdate = true;
     });
