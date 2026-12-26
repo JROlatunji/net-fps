@@ -37,7 +37,7 @@ What the guides agree on, and what we do with it. (Where they came from, and wha
 
 There's always been something living out here in the dark. Nothing had ever happened to it. Then a wedding cake went past: huge, white, all lit up, round and round the Earth, on time, every time.
 
-**They worship it.** They've come from all over to kneel on the outside of the space station and watch it go by. They've smeared themselves with its icing. Every time it passes, they reach up and take a little.
+**They worship it.** They've come from all over to kneel on the outside of the space station and watch it go by. They're covered in its icing sugar. Every time it passes, they reach up and take a little.
 
 The far end of the station is where it comes closest. So that's where the magnet has to go, and that's where they've put their altar.
 
@@ -152,7 +152,11 @@ Both come out at the same door. The people who hate jumping have a way through t
 
 All new. **What each one does comes out of a raid. What it looks like doesn't:** no Destiny designs, names or symbols.
 
-**The look:** long, thin and completely black, like holes cut in the sky. Out here you can't see them at all, except for the icing. So what comes at you out of the dark is a white face, two white hands, and nothing in between. When the Sun comes up you see the rest. They're never funny. What they believe in is.
+**The look** (the Groom, Dec 26: “not black enough”, then “take inspiration from the Taken”): completely black, no texture and no light on them, like holes cut in the sky. Where a face should be there's one blinding white light. Their edges, hands and feet burn away into pale blue and white, and it streams off them like smoke. What it is, is icing sugar. They're never funny. What they believe in is.
+
+**What's ours and not the Taken's:** the shapes, the sugar, and the bosses. The Carver wears a wedding cake for armour, with the light getting out through the cracks. The Choirmaster's gown has tiers and its crown's a cake with the candles lit. The Starer's wrapped in bridal veil.
+
+**It tells you things, too:** the light's where it's looking. In the Choir, the one that's lit is the one that's singing.
 
 ![The Kneeler, the Bearer, the Watcher and the Choir](images/level-3/concept/1-the-devoted.png)
 
@@ -163,9 +167,9 @@ All new. **What each one does comes out of a raid. What it looks like doesn't:**
 | | What it is | What you do | From |
 |---|---|---|---|
 | **The Kneelers** | The crowd. They get up all at once, and run at you on their hands and feet | Hit them | The Thralls, in King's Fall and Crota's End |
-| **The Watcher** | A ring of white hands round one big eye, drifting about with a beam of light. It's only in the jumps | Don't be seen | The Gorgons, Vault of Glass |
+| **The Watcher** | A ring of hands round one blinding light, drifting about with a beam. It's only in the jumps | Don't be seen | The Gorgons, Vault of Glass |
 | **The Bearer** | A Kneeler carrying a cake knife as long as you are, made of ice | Kill it and **take the knife.** It lasts 20 seconds, then it melts | The Swordbearer, Crota's End |
-| **The Choir** | Five small ones in a row, mouths open. Each lights up in turn, one to five | **Kill them in the order they lit up.** Get it wrong and they start again, and more Kneelers come | The Oracles, Vault of Glass |
+| **The Choir** | Five small ones in a row, hooded, their lights out. Each lights up in turn, one to five | **Kill them in the order they lit up.** Get it wrong and they start again, and more Kneelers come | The Oracles, Vault of Glass |
 | **The Carver** | Wide, with four arms and a hard shell of old icing. Grabs somebody and squeezes | **Only the knife cuts the shell.** One cut at each shoulder, then everybody hit the chest. Hit its arm to make it let go | Crota, and the Tormentors in Root of Nightmares |
 | **The Starer** | Very tall, its face wrapped up in veils. It unwraps them for one person, and doesn't look at anything else | **If it's you, keep it looking.** The rest hit its back, the only soft part. Ten seconds and it gets you, unless a friend takes over by hitting the back of its head | Golgoroth's gaze, King's Fall |
 | **The Choirmaster** | Never touches you. Stands at the back with its arms up, and nothing hurts it while its Choir's alive | **Its Choir, in order,** and then you've got 12 seconds to hit it | The Templar, Vault of Glass |
@@ -241,11 +245,11 @@ That last one matters: it's what everybody in the room will be thinking, and it 
 
 ## How it looks
 
-The pictures are concepts (Dec 26, NOT approved): modelled in code and drawn by the game's own PS1 renderer, at the size the game draws (`scripts/concept/level-3/`). They aren't game models: the Kneeler's about 860 triangles, and the crowd needs to be nearer 450.
+The pictures are concepts (Dec 26, NOT approved): modelled in code and drawn by the game's own PS1 renderer, at the size the game draws (`scripts/concept/level-3/`). They aren't game models: the Kneeler's far more detailed than a crowd can be, and needs to be nearer 450 triangles.
 
 - **Black, white and gold,** and the blue of the Earth. Yellow only ever means a handrail. Violet's still the magnet.
 - **The space suits go over the guests we've got:** a glass bowl over the head and a pack on the back, so you can still tell who everybody is.
-- **The Devoted are black and white and nothing else.** Eyes too. Against space it's only the icing you see; against the gold sails, only the black.
+- **The Devoted are pure black, with cold blue-white light coming off them.** Against space it's the light you see; against the gold sails, the black. How it's done is in `scripts/concept/level-3/creatures.js`: `M.dark`, the ragged `M.shell` round it, and puffs of sugar.
 - **Keep it made up:** no real agencies' badges, and nobody real on board.
 
 ---
