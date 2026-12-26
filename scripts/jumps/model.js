@@ -201,17 +201,26 @@
   // (and the machine, that's a roof already)
   for (let i = 0; i < 10; i++) for (const e of [-1, 1]) B.push({ x0: MACH.at[0] + Math.min(e * i, e * (i + 1)), x1: MACH.at[0] + Math.max(e * i, e * (i + 1)), z0: MACH.at[2] + 10, z1: MACH.at[2] + 90, y0: MACH.at[1] + 10 - i, y1: MACH.at[1] + 11 - i, m: 'cap', slip: [e, 0] });
   const WIRES = DRESS.filter(([what]) => what !== 'can').map(([what, a, b, k]) => { const d = b.map((v, i) => v - a[i]), long = Math.hypot(...d), [x, y, z] = d.map((v) => v / long), n = Math.hypot(z, x, 1 + y) || 1, [qx, qz, qw] = [z / n, -x / n, (1 + y) / n]; return { a, d: [x, y, z], long, k: what === 'sail' ? k + 0.6 : k, side: what === 'sail' ? [1 - 2 * qz * qz, 2 * qz * qw, 2 * qx * qz] : null }; });
-  // Two ways of keeping you off it, for the Groom to choose between (Dec 26). round: the backs above. arrays: solar arrays stood all round the top of everything, higher than you
-  // can get from anywhere near, so there's no top to land on
+  // Two ways of keeping you off it, for the Groom to choose between (Dec 26). round: the backs above. arrays: solar wings, TALL m of them, stood along the edge of every
+  // module that's nearest you, and more of them out on their own on the other side: so it's a canyon of them you're jumping down, open at the top and the bottom
   const BARE = B.length;
   const rounded = (c) => Array.from({ length: 5 }, (_, i) => { const w = c.half * Math.sqrt(1 - (i / 5) ** 2), [u, v] = c.along ? [w, c.long / 2] : [c.long / 2, w]; return { x0: c.x - u, x1: c.x + u, z0: c.z - v, z1: c.z + v, y0: c.y + (i * c.high) / 5, y1: c.y + ((i + 1) * c.high) / 5, m: 'cap' }; });
   const STOOD = ROUTE.flatMap((o) => (o[1] === 'chain' ? o[2] : [o])).filter((o) => o[1] === 'walk' || o[1] === 'jump').map((o) => o[2]).concat(RAILS);
-  function panelled(b) {
-    const far = (p) => Math.hypot(Math.max(b.x0 - p[0], 0, p[0] - b.x1), Math.max(b.z0 - p[2], 0, p[2] - b.z1));
-    const high = Math.min(26, Math.max(4, ...STOOD.filter((p) => far(p) < 24 && p[1] > b.y1 - 6).map((p) => p[1] + 5 - 0.35 * Math.max(0, far(p) - 8) - b.y1)));
-    return { x0: b.x0, x1: b.x1, z0: b.z0, z1: b.z1, y0: b.y1, y1: b.y1 + high, m: 'panel' };
+  const TALL = 44;
+  // the wall along one module: on the side you're on, and a bit past both ends of it. Somewhere else if that's in your way: tries, best first
+  function wings(b) {
+    const [a, d] = [b.x1 - b.x0, b.z1 - b.z0], x = a >= d, near = STOOD.filter((p) => Math.hypot(Math.max(b.x0 - p[0], 0, p[0] - b.x1), Math.max(b.z0 - p[2], 0, p[2] - b.z1)) < 20 && Math.abs(p[1] - b.y1) < 40);
+    if (Math.max(a, d) < 3 || !near.length) return [];
+    const mid = x ? (b.z0 + b.z1) / 2 : (b.x0 + b.x1) / 2, side = near.reduce((s, p) => s + (x ? p[2] : p[0]) - mid, 0) > 0 ? 1 : -1, half = Math.min(a, d) / 2;
+    const at = (c, more) => (x ? { x0: b.x0 - more, x1: b.x1 + more, z0: c - 0.25, z1: c + 0.25 } : { x0: c - 0.25, x1: c + 0.25, z0: b.z0 - more, z1: b.z1 + more });
+    return [[side * (half - 0.25), 4], [side * (half - 0.25), 1.5], [side * (half - 0.25), 0], [0, 0], [-side * (half - 0.25), 0]].map(([c, more]) => ({ ...at(mid + c, more), y0: b.y1, y1: b.y1 + TALL, m: 'panel' }));
   }
-  for (const [what, a, b, k] of DRESS) if (what === 'can') { const x = Math.abs(a[0] - b[0]) > 0.1, e = 0.4 * k, [u, v] = x ? [e, k * 0.8] : [k * 0.8, e]; TOPS.push({ x0: Math.min(a[0], b[0]) - u, x1: Math.max(a[0], b[0]) + u, z0: Math.min(a[2], b[2]) - v, z1: Math.max(a[2], b[2]) + v, y1: a[1] + k * 0.6 }); }
+  // and the ones on their own: a row down each side of a stretch of it, this far out
+  const ROWS = [];
+  for (const [x, z, h, f0, f1, out, u] of [[0, 0, 0, 26, 176, [-31, 27], -14], [-4, -189, 1, 66, 128, [-44, 16], -40], [134.5, -194, 2, 100, 170, [-33, 33], -44]]) for (const o of out) for (let f = f0; f < f1; f += 23) {
+    const [q, e] = WAY[h], p = (k) => [x + q[0] * k + e[0] * o, z + q[1] * k + e[1] * o], [i, j] = [p(f), p(f + 19)], [tx, tz] = [0.25 * Math.abs(q[1]), 0.25 * Math.abs(q[0])], y = u - (h ? 0 : f * 0.17);
+    ROWS.push({ x0: Math.min(i[0], j[0]) - tx, x1: Math.max(i[0], j[0]) + tx, z0: Math.min(i[1], j[1]) - tz, z1: Math.max(i[1], j[1]) + tz, y0: y - TALL * 0.55, y1: y + TALL * 0.75, m: 'panel' });
+  }
   let how_ = 'round';
   // (one that'd be in your way, or in the way of what you're looking at, isn't there: that bit has its round back instead)
   function keep(k) {
@@ -219,7 +228,8 @@
     const line = [];
     if (k === 'arrays') { B.push(...CAPS.flatMap(rounded)); const r = run(); (B.length = BARE); for (let t = 0; t < r.long; t += 0.05) line.push(where(r, t).p); for (const j of r.jumps) for (let i = 1; i < 60; i++) line.push([lerp(j.from[0], j.to[0], i / 60), lerp(j.from[1] + 1.6, j.to[1] + 0.6, i / 60) - 0.9, lerp(j.from[2], j.to[2], i / 60)]); }
     CAPS.forEach((c) => (c.on = true));
-    if (k === 'arrays') TOPS.forEach((b, i) => { const o = panelled(b); if (line.some((p) => p[0] > o.x0 - 0.6 && p[0] < o.x1 + 0.6 && p[2] > o.z0 - 0.6 && p[2] < o.z1 + 0.6 && p[1] + 1.9 > o.y0 && p[1] < o.y1)) return; PANELS.push(o); if (CAPS[i]) CAPS[i].on = false; });
+    const clear = (o, e) => !line.some((p) => p[0] > o.x0 - e && p[0] < o.x1 + e && p[2] > o.z0 - e && p[2] < o.z1 + e && p[1] + 1.9 > o.y0 && p[1] < o.y1);
+    if (k === 'arrays') TOPS.forEach((b) => { const o = wings(b).find((q) => clear(q, 0.6)); if (o) PANELS.push(o); }), PANELS.push(...ROWS.filter((o) => clear(o, 5) && !B.some((b) => b.m === 'hull' && b.x0 < o.x1 && b.x1 > o.x0 && b.z0 < o.z1 && b.z1 > o.z0 && b.y0 < o.y1 && b.y1 > o.y0)));
     B.push(...CAPS.filter((c) => c.on).flatMap(rounded), ...PANELS);
   }
   // (girders and sails: nothing to stand on there either. You bounce off)

@@ -21,7 +21,7 @@ scene.add(sky, sun, sun.target, lamp, lamp.target);
 const mat = (color, o = {}) => new T3.MeshLambertMaterial({ color, ...o });
 const glow = (color) => new T3.MeshBasicMaterial({ color, fog: false });
 const M = {
-  sail: mat('#ffffff', { emissive: '#2a1a04', map: (() => { const c = Object.assign(document.createElement('canvas'), { width: 64, height: 64 }), g = c.getContext('2d'); (g.fillStyle = '#c98a22'), g.fillRect(0, 0, 64, 64), (g.fillStyle = '#f3d088'); for (let i = 0; i < 64; i += 16) g.fillRect(i, 0, 1, 64), g.fillRect(0, i, 64, 1); const t = new T3.CanvasTexture(c); t.colorSpace = T3.SRGBColorSpace; return t; })() }), lit: mat('#f3ecdc', { emissive: '#4a4032' }), black: mat('#4a4f5a'), floor: mat('#b9c4d4'), dome: mat('#7f93b0', { emissive: '#0d3a58' }), moss: mat('#6fae4e'), hedge: mat('#3f7d36'), bed: mat('#c9628f'), lip: mat('#8f9fb8'), glass: mat('#cfe8ff', { transparent: true, opacity: 0.12, depthWrite: false }), post: mat('#a9b5cc'), tile: mat('#6f818e'),
+  sail: mat('#ffffff', { emissive: '#2a1a04', map: (() => { const c = Object.assign(document.createElement('canvas'), { width: 64, height: 64 }), g = c.getContext('2d'); (g.fillStyle = '#c98a22'), g.fillRect(0, 0, 64, 64), (g.fillStyle = '#f3d088'); for (let i = 0; i < 64; i += 16) g.fillRect(i, 0, 1, 64), g.fillRect(0, i, 64, 1); const t = new T3.CanvasTexture(c); t.colorSpace = T3.SRGBColorSpace; return t; })() }), lit: mat('#f3ecdc', { emissive: '#4a4032' }), black: mat('#4a4f5a'), floor: mat('#b9c4d4'), dome: mat('#7f93b0', { emissive: '#0d3a58' }), moss: mat('#6fae4e'), hedge: mat('#3f7d36'), bed: mat('#c9628f'), lip: mat('#8f9fb8'), glass: mat('#cfe8ff', { transparent: true, opacity: 0.12, depthWrite: false }), post: mat('#a9b5cc'), tile: mat('#6f818e'), array: mat('#ffffff', { emissive: '#3a2205', map: (() => { const c = Object.assign(document.createElement('canvas'), { width: 128, height: 128 }), g = c.getContext('2d'); (g.fillStyle = '#a8620f'), g.fillRect(0, 0, 128, 128); for (let x = 0; x < 4; x++) for (let y = 0; y < 4; y++) (g.fillStyle = (x + y) % 2 ? '#d99227' : '#cf851d'), g.fillRect(x * 32 + 2, y * 32 + 2, 28, 28); const t = new T3.CanvasTexture(c); (t.colorSpace = T3.SRGBColorSpace), (t.anisotropy = 8); return t; })() }),
   rail: mat('#ffd21f', { emissive: '#a88200' }), rad: mat('#ff9f7a'), dark: mat('#0d3478'), ice: mat('#6d8494', { emissive: '#14242c' }), ring: new T3.MeshBasicMaterial({ color: '#bfeaf0', fog: false }), cult: new T3.MeshBasicMaterial({ color: '#040507' }), blue: glow('#ffb52e'), white: glow('#fff6df'),
 };
 // walls: from outside you see through them
@@ -68,17 +68,19 @@ function dress() {
   for (const o of [...arrays.children]) arrays.remove(o), o.dispose?.();
   const cells = [], posts = [];
   for (const b of J.PANELS) {
-    const h = b.y1 - b.y0, faces = [[b.x1 - b.x0, 0, (b.x0 + b.x1) / 2, b.z0], [b.x1 - b.x0, 0, (b.x0 + b.x1) / 2, b.z1], [b.z1 - b.z0, Math.PI / 2, b.x0, (b.z0 + b.z1) / 2], [b.z1 - b.z0, Math.PI / 2, b.x1, (b.z0 + b.z1) / 2]];
-    faces.forEach(([w, turn, x, z], k) => {
-      if (w < 1.6 && Math.max(b.x1 - b.x0, b.z1 - b.z0) > 2) return;
-      const n = Math.max(1, Math.round(w / 5)), m = Math.max(1, Math.round(h / 4.5)), [cw, ch] = [w / n, (h - 0.6) / m];
-      for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const u = (i + 0.5) * cw - w / 2; cells.push([x + (turn ? 0 : u), b.y0 + 0.6 + (j + 0.5) * ch, z + (turn ? u : 0), turn, cw - 0.22, ch - 0.22]); }
-      for (let i = 0; i <= n; i++) { const u = i * cw - w / 2; posts.push([x + (turn ? 0 : u), b.y0 + h / 2, z + (turn ? u : 0), h]); }
-    });
+    // (a wing's a mast, with a blanket of cells either side of it)
+    const turn = b.z1 - b.z0 > b.x1 - b.x0 ? Math.PI / 2 : 0, w = turn ? b.z1 - b.z0 : b.x1 - b.x0, h = b.y1 - b.y0, [cx, cz] = [(b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2], put = (u) => [cx + (turn ? 0 : u), cz + (turn ? u : 0)];
+    const n = Math.max(1, Math.round(w / 10)), one = w / n, m = Math.round(h / 4);
+    for (let i = 0; i < n; i++) {
+      const c = (i + 0.5) * one - w / 2, wide = one / 2 - 0.75, [px, pz] = put(c);
+      posts.push([px, b.y0 + h / 2 + 1, pz, h + 3, 0.5]);
+      for (const e of [-1, 1]) for (let j = 0; j < m; j++) { const [x, z] = put(c + e * (0.45 + wide / 2)); cells.push([x, b.y0 + 0.8 + ((j + 0.5) * (h - 0.8)) / m, z, turn, wide, (h - 0.8) / m - 0.12]); }
+      for (const y of [b.y0 + 0.6, b.y1 + 0.2]) cells.push([px, y, pz, turn, one - 0.5, 0.3]);
+    }
   }
-  const d = new T3.Object3D(), a = new T3.InstancedMesh(cube(1, 1, 0.12), M.sail, Math.max(1, cells.length)), p = new T3.InstancedMesh(cube(0.16, 1, 0.16), M.post, Math.max(1, posts.length));
+  const d = new T3.Object3D(), a = new T3.InstancedMesh(cube(1, 1, 0.12), M.array, Math.max(1, cells.length)), p = new T3.InstancedMesh(cube(1, 1, 1), M.post, Math.max(1, posts.length));
   cells.forEach(([x, y, z, t, w, h], i) => { d.position.set(x, y, z), d.rotation.set(0, t, 0), d.scale.set(w, h, 1), d.updateMatrix(), a.setMatrixAt(i, d.matrix); });
-  posts.forEach(([x, y, z, h], i) => { d.position.set(x, y, z), d.rotation.set(0, 0, 0), d.scale.set(1, h, 1), d.updateMatrix(), p.setMatrixAt(i, d.matrix); });
+  posts.forEach(([x, y, z, h, k], i) => { d.position.set(x, y, z), d.rotation.set(0, 0, 0), d.scale.set(k, h, k), d.updateMatrix(), p.setMatrixAt(i, d.matrix); });
   (a.count = cells.length), (p.count = posts.length), (a.frustumCulled = p.frustumCulled = false), arrays.add(a, p), (arrays.visible = cells.length > 0);
   if (them) them.visible = !cells.length;
 }
@@ -191,7 +193,7 @@ scene.add(man);
 const signs = J.SPOT.map((p, i) => { const c = Object.assign(document.createElement('canvas'), { width: 128, height: 128 }), g = c.getContext('2d'); g.fillStyle = '#fff', g.beginPath(), g.arc(64, 64, 60, 0, 7), g.fill(), (g.fillStyle = '#0b1f44'), (g.font = '700 80px system-ui,sans-serif'), (g.textAlign = 'center'), (g.textBaseline = 'middle'), g.fillText(i + 1, 64, 69); const o = new T3.Sprite(new T3.SpriteMaterial({ map: new T3.CanvasTexture(c), sizeAttenuation: false, depthTest: false, fog: false })); o.material.map.colorSpace = T3.SRGBColorSpace, o.position.set(...p), o.scale.setScalar(0.05), scene.add(o); return o; });
 
 const TEXT = [
-  ['The whole route', 'From side to side across the outside of the station, with the Earth underneath. Built from your 48 screenshots and what you said about each.', [['Why not walk on the station?', 'There’s nowhere to land. Choose how, just above, and play both. Round backs: nothing to grip, so you slide off the side and can’t jump from it. Solar arrays: walls of them on top of everything, higher than you can get.'], ['How you jump', 'Jump. Press again in the air for a push. Keep holding it and your suit’s jets lift you, then let you down slowly for 3 seconds.'], ['Falling', 'You’re back at the last yellow handrail.'], ['How long it takes', '']]],
+  ['The whole route', 'From side to side across the outside of the station, with the Earth underneath. Built from your 48 screenshots and what you said about each.', [['Why not walk on the station?', 'There’s nowhere to land. Choose how, just above, and play both. Round backs: nothing to grip, so you slide off the side and can’t jump from it. Solar arrays: a canyon of them, each 44 m tall, so there’s no way over and no way round.'], ['How you jump', 'Jump. Press again in the air for a push. Keep holding it and your suit’s jets lift you, then let you down slowly for 3 seconds.'], ['Falling', 'You’re back at the last yellow handrail.'], ['How long it takes', '']]],
   ['The hole', 'Out through a hole in the station to get away from the cult, and straight on to a jump.', [['The first gap', 'Between two uprights, at a slant. Too far either way and you hit one.'], ['Then', 'The first leap down, across to a narrow shelf on the left.']], '0:00 to 0:27'],
   ['The blocks', 'A corridor there’s barely room for one of you in, then the first blocks. Then a massive leap down, right across to the other side.', [['What’s hard', 'The shelf you’re leaping at has blocks on it too. Look before you jump, and land between them.']], '0:27 to 0:53'],
   ['Out and down', 'Two things sticking out over the abyss, one on the left and one away to the right, each further down than it looks. The second’s hardly there at all.', [['Then', 'Left again, to the corner of the next module.']], '0:53 to 1:32'],
@@ -222,6 +224,7 @@ function lights() {
   const inside = mode !== 'orbit';
   for (const o of hidden) (o.renderOrder = inside ? 0 : 2);
   for (const [k, m] of Object.entries(WALLS)) Object.assign(m, inside ? { transparent: false, opacity: 1, depthWrite: true } : { transparent: true, opacity: k === 'wall' ? 0.07 : 0.14, depthWrite: false }), (m.needsUpdate = true);
+  Object.assign(M.array, { transparent: !inside, opacity: inside ? 1 : 0.22, depthWrite: inside }), (M.array.needsUpdate = true);
   sun.castShadow = !inside;
 }
 function setMode(m) {

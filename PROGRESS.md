@@ -364,3 +364,4 @@ errors, real frame rate.
 - Dec 26: **level 3's jumps, sixth go** (`scripts/jumps/`): the cult's mark is all over the hull and takes anybody who stands on it, which is why you jump (Claude's answer to his question, NOT approved); nothing's shut up inside the station any more, and the check looks for it.
 - Dec 26: **level 3's jumps, seventh go** (`scripts/jumps/`): no hotdog symbols on the station for now (his: design first, looks later); and the machine's platforms are pieces of its slope that swing up level and back down (his).
 - Dec 26: **level 3's jumps, eighth go** (`scripts/jumps/`): nowhere on the station to land but the platforms, two ways for him to choose between, round backs or solar arrays (his). Nothing in the game's changed.
+- Dec 26: **level 3's jumps:** the solar arrays are very high walls now, not fences (his): `wings` and `ROWS` in `scripts/jumps/model.js`.
