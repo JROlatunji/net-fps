@@ -99,6 +99,11 @@ const SPACE = {
   scratch: (s) => [0, 0.21, 0.5, 0.68, 1.05].forEach((t, n) => s.sfx('clang', 0.22 + 0.05 * (n % 2), t, 1.9 + 0.3 * (n % 3))),
   lit: (s) => (s.sfx('burn', 0.9, 0, 0.7), s.sfx('ready', 0.5, 0, 0.4)),
   dock: (s) => (s.sfx('clang', 0.9, 0, 0.35), s.sfx('sdLand', 0.6, 0.02, 0.6)),
+  // (hands and feet on the hull, a lot of them; and whoever they've got, over a radio)
+  hunt: (s) => Array.from({ length: 22 }, (_, n) => s.sfx('boxBreak', 0.2 + 0.012 * n, n * 0.11, 0.7 + 0.25 * Math.sin(n * 5))),
+  caught: (s) => (s.sfx('sdLand', 0.9, 0, 0.7), s.sfx('grab', 0.9, 0.03, 0.7), s.sfx('scream', 0.4, 0.1, 1.3)),
+  lords: (s) => (s.sfx('sdRumble', 1, 0, 0.4), s.sfx('organ', 0.35, 0.1, 0.5)),
+  neck: (s) => [0, 0.5, 0.95, 1.35, 1.7, 2].forEach((t, n) => s.sfx('boxBreak', 0.4 + 0.05 * n, t, 0.6 + 0.05 * n)),
   hush: (s) => s.sfx('sdLand', 1.1, 0, 0.45),
   // (they look up: a tick each, more and more of them)
   wake: (s) => Array.from({ length: 16 }, (_, n) => s.sfx('boxBreak', 0.12 + 0.012 * n, 1.25 * (n / 16) ** 0.7, 1.5 + 0.4 * Math.sin(n * 7))),

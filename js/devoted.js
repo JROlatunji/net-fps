@@ -46,15 +46,17 @@ class Shape {
 }
 
 // Sat back on its heels, its arms out for it
-function body() {
+// (far: the same shape with next to nothing in it, for the ones at the back)
+function body(far = false) {
   const o = new Shape();
-  o.loft([V(0, 0.24, -0.36), V(0, 0.6, -0.26), V(0, 0.98, -0.12), V(0, 1.26, -0.14), V(0, 1.44, -0.17), V(0, 1.62, -0.13)], [[0.25, 0.18], [0.15, 0.12], [0.24, 0.17], [0.29, 0.16], [0.09, 0.08], [0.07, 0.07]], 6, null, null, [0, 0.55, 1, 1, 1, 1]);
+  o.loft([V(0, 0.24, -0.36), V(0, 0.6, -0.26), V(0, 0.98, -0.12), V(0, 1.26, -0.14), V(0, 1.44, -0.17), V(0, 1.62, -0.13)], [[0.25, 0.18], [0.15, 0.12], [0.24, 0.17], [0.29, 0.16], [0.09, 0.08], [0.07, 0.07]], far ? 4 : 6, null, null, [0, 0.55, 1, 1, 1, 1]);
   for (const s of [-1, 1]) {
-    o.loft([V(s * 0.17, 0.36, -0.34), V(s * 0.3, 0.12, 0.34), V(s * 0.24, 0.08, -0.5), V(s * 0.28, 0.05, -0.74)], [0.13, 0.1, 0.08, 0.05], 5, [0, 0, 0.45, 0.9]);
+    o.loft([V(s * 0.17, 0.36, -0.34), V(s * 0.3, 0.12, 0.34), V(s * 0.24, 0.08, -0.5), V(s * 0.28, 0.05, -0.74)], [0.13, 0.1, 0.08, 0.05], far ? 3 : 5, [0, 0, 0.45, 0.9]);
     // (long arms, and too many joints' worth of reach)
     const wrist = V(s * 0.42, 1.72, 0.5);
-    o.loft([V(s * 0.28, 1.32, -0.14), V(s * 0.56, 1.16, 0.14), V(s * 0.5, 1.46, 0.34), wrist], [0.085, 0.07, 0.055, 0.04], 5, [0, 0, 0.25, 0.6], [0, 0.2, 0.6, 1], [1, 1, 1, 1]);
-    for (let k = 0; k < 4; k++) {
+    o.loft([V(s * 0.28, 1.32, -0.14), V(s * 0.56, 1.16, 0.14), V(s * 0.5, 1.46, 0.34), wrist], [0.085, 0.07, 0.055, 0.04], far ? 3 : 5, [0, 0, 0.25, 0.6], [0, 0.2, 0.6, 1], [1, 1, 1, 1]);
+    if (far) o.loft([wrist, wrist.clone().add(V(0, 0.32, 0.04))], [[0.13, 0.03], [0.09, 0.02]], 3, [0.6, 0.9], [1, 1.1], [1, 1]);
+    else for (let k = 0; k < 4; k++) {
       const a = (k - 1.5) * 0.09;
       o.loft([wrist, wrist.clone().add(V(a * 0.9, 0.14, 0.03)), wrist.clone().add(V(a * 1.9, 0.33 - Math.abs(k - 1.5) * 0.04, 0.02 + 0.06 * (k % 2)))], [0.035, 0.024, 0.008], 3, [0.6, 0.8, 1], [1, 1.05, 1.15], [1, 1, 1]);
     }
@@ -72,8 +74,8 @@ function head() {
 }
 const FACE = V(0, 0.33, 0.24); // (its light, from its neck)
 
-const SNAP = 'if (gl_Position.w > 0.) { vec2 g = res * .5; gl_Position.xy = floor(gl_Position.xy / gl_Position.w * g + .5) / g * gl_Position.w; }';
-const NOISE = `
+export const SNAP = 'if (gl_Position.w > 0.) { vec2 g = res * .5; gl_Position.xy = floor(gl_Position.xy / gl_Position.w * g + .5) / g * gl_Position.w; }';
+export const NOISE = `
   float h(vec3 p) { return fract(sin(dot(p, vec3(12.98, 78.23, 37.72))) * 43758.54); }
   float n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
     return mix(mix(mix(h(i), h(i + vec3(1,0,0)), f.x), mix(h(i + vec3(0,1,0)), h(i + vec3(1,1,0)), f.x), f.y), mix(mix(h(i + vec3(0,0,1)), h(i + vec3(1,0,1)), f.x), mix(h(i + vec3(0,1,1)), h(i + vec3(1,1,1)), f.x), f.y), f.z); }
@@ -101,7 +103,7 @@ const VERT = (out) => `
     mat4 m = modelMatrix * instanceMatrix;
     vec3 n = length(q) > .001 ? normalize(mat3(m) * q) : vec3(0., 1., 0.);
     vec4 w = m * vec4(p, 1.);
-    w.xyz += n * ${out};
+    w.xyz += n * length(m[0].xyz) * ${out};
     vec4 v = viewMatrix * w;
     vP = v.xyz; vN = mat3(viewMatrix) * n; vF = fade.x;
     gl_Position = projectionMatrix * v;
@@ -122,7 +124,7 @@ function dots(n, f) {
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
-const flare = () => dots(64, (x, y) => {
+export const flare = () => dots(64, (x, y) => {
   const R = Math.hypot(x, y);
   let v = Math.max(0, 1 - R * 1.9) ** 3 + Math.max(0, 0.05 - Math.abs(y)) * 15 * Math.max(0, 1 - Math.abs(x)) ** 1.3 + Math.max(0, 0.04 - Math.abs(x)) * 9 * Math.max(0, 1 - Math.abs(y) * 1.6);
   if (R < 0.17) v = 1.3;
@@ -138,7 +140,8 @@ export const puff = (k = 0) => dots(32, (x, y) => {
 });
 
 const PUFFS = 5; // each
-const SHELLS = 80; // how many of the nearest have the ragged glow round them,
+const FINE = 40; // how many of the nearest have fingers,
+const SHELLS = 56; // how many of the nearest have the ragged glow round them,
 const SMOKING = 50; // and how many have the smoke coming off them
 export class Devoted {
   // n: how many, at most
@@ -174,16 +177,17 @@ export class Devoted {
         mat4 m = modelViewMatrix * instanceMatrix;
         vec4 c = m * vec4(${FACE.x.toFixed(2)}, ${FACE.y.toFixed(2)}, ${FACE.z.toFixed(2)}, 1.);
         float on = smoothstep(-.12, .35, dot(normalize(mat3(m) * vec3(0., 0., 1.)), normalize(-c.xyz)));
-        c.xy += position.xy * 1.15 * on * (gl_InstanceID == 0 ? blaze * first : blaze); // (first: only the nearest)
-        c.xyz += normalize(-c.xyz) * .12;
+        c.xy += position.xy * 1.15 * length(m[0].xyz) * on * (gl_InstanceID == 0 ? blaze * first : blaze); // (first: only the nearest)
+        c.xyz += normalize(-c.xyz) * .12 * length(m[0].xyz);
         vU = uv; gl_Position = projectionMatrix * c;
       }`, fragmentShader: 'uniform sampler2D map; varying vec2 vU; void main() { gl_FragColor = vec4(texture2D(map, vU).rgb, 1.); }' });
     const sugar = new THREE.ShaderMaterial({ uniforms: { res, time, map: { value: puff() } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: `
       attribute vec4 from; uniform vec2 res; uniform float time; varying vec2 vU; varying float vA;
       void main() {
         float t = fract(time * (.22 + .12 * from.w) + from.w * 7.3);
+        float big = length(instanceMatrix[0].xyz);
         vec4 c = viewMatrix * modelMatrix * instanceMatrix * vec4(from.xyz + vec3(.12 * sin(from.w * 50. + time), t * .85, -.25 * t), 1.);
-        c.xy += position.xy * vec2(.3 + .4 * t, .7 + .7 * t);
+        c.xy += position.xy * vec2(.3 + .4 * t, .7 + .7 * t) * big;
         vU = uv; vA = min(1., t * 5.) * (1. - t); gl_Position = projectionMatrix * c;
       }`, fragmentShader: 'uniform sampler2D map; varying vec2 vU; varying float vA; void main() { gl_FragColor = vec4(vec3(.42, .74, .88) * floor(texture2D(map, vU).b * vA * 6.) / 6., 1.); }' });
     // (who: [how far up its arms are, a number of its own, how far down on its face it is])
@@ -197,14 +201,20 @@ export class Devoted {
     const [b, h] = [body(), head()];
     b.setAttribute('who', who), h.setAttribute('who', who);
     const quad = () => new THREE.InstancedBufferGeometry().copy(new THREE.PlaneGeometry(1, 1));
-    this.bodies = [make(b, dark), make(b, shell)];
-    this.heads = [make(h, dark), make(h, shell), make(quad(), face)];
+    this.bodies = [make(b, dark, Math.min(n, FINE)), make(b, shell, Math.min(n, SHELLS))];
+    // (the rest of them)
+    this.rest = Math.max(1, n - FINE);
+    const l = body(true);
+    this.who2 = new THREE.InstancedBufferAttribute(new Float32Array(this.rest * 3), 3);
+    l.setAttribute('who', this.who2);
+    this.crowd = make(l, dark, this.rest);
+    this.heads = [make(h, dark), make(h, shell, Math.min(n, SHELLS)), make(quad(), face)];
     const from = new Float32Array(n * PUFFS * 4);
     const spots = [[0, 1.5, -0.2], [0.42, 1.9, 0.5], [-0.42, 1.9, 0.5], [0, 1.95, -0.1], [0.26, 0.2, -0.6]];
     for (let i = 0; i < n * PUFFS; i++) from.set([...spots[i % PUFFS], some(i, 5)], i * 4);
-    this.sugar = make(quad().setAttribute('from', new THREE.InstancedBufferAttribute(from, 4)), sugar, n * PUFFS);
+    this.sugar = make(quad().setAttribute('from', new THREE.InstancedBufferAttribute(from, 4)), sugar, Math.min(n, SMOKING) * PUFFS);
     this.heads[2].renderOrder = 6; // (over anything else that glows)
-    for (const m of [...this.bodies, ...this.heads, this.sugar]) m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    for (const m of [...this.bodies, this.crowd, ...this.heads, this.sugar]) m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.list = [];
   }
 
@@ -215,18 +225,22 @@ export class Devoted {
     const n = Math.min(this.n, list.length);
     for (let i = 0; i < n; i++) {
       const o = list[i];
+      const big = _one.setScalar(o.size ?? 1);
       _q.setFromEuler(_e.set(0, o.yaw, o.tilt ?? 0, 'ZYX'));
-      _m.compose(_p.set(o.x, o.y, o.z), _q, _one);
-      for (const b of this.bodies) b.setMatrixAt(i, _m);
-      for (let k = 0; k < PUFFS; k++) this.sugar.setMatrixAt(i * PUFFS + k, _m);
+      _m.compose(_p.set(o.x, o.y, o.z), _q, big);
+      if (i < FINE) this.bodies[0].setMatrixAt(i, _m);
+      else this.crowd.setMatrixAt(i - FINE, _m), this.who2.setXYZ(i - FINE, o.reach ?? 0, o.id ?? 0.5, o.bow ?? 0);
+      if (i < SHELLS) this.bodies[1].setMatrixAt(i, _m);
+      if (i < SMOKING) for (let k = 0; k < PUFFS; k++) this.sugar.setMatrixAt(i * PUFFS + k, _m);
       const bow = o.bow ?? 0;
       _p.copy(NECK).sub(HIP).applyAxisAngle(_x, bow * DOWN).add(HIP);
-      _h.compose(_p.applyMatrix4(_m), o.look, _one);
-      for (const h of this.heads) h.setMatrixAt(i, _h);
+      _h.compose(_p.applyMatrix4(_m), o.look, big);
+      this.heads.forEach((h, k) => (k !== 1 || i < SHELLS) && h.setMatrixAt(i, _h));
       this.who.setXYZ(i, o.reach ?? 0, o.id ?? some(i), bow);
     }
     this.who.needsUpdate = true;
     for (const m of [...this.bodies, ...this.heads]) (m.count = n), (m.instanceMatrix.needsUpdate = true);
+    this.bodies[0].count = Math.min(n, FINE), (this.crowd.count = Math.max(0, n - FINE)), (this.crowd.instanceMatrix.needsUpdate = this.who2.needsUpdate = true);
     this.bodies[1].count = this.heads[1].count = Math.min(n, SHELLS);
     this.sugar.count = Math.min(n, SMOKING) * PUFFS;
     this.sugar.instanceMatrix.needsUpdate = true;
