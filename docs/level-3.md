@@ -153,6 +153,14 @@ So being slow costs you something everybody can see, and it never ends the level
 
 Six, one trick each. They're in the order you'd really go, from the airlock out to the end of the station's long arm, but bigger than life so that sixteen people fit.
 
+**His verdict on that model (Dec 26): “way too easy and doesn't follow the whisper”.** So the six below want redoing. He sent a video of a run to learn from (it isn't in the repo, and mustn't be: study it, don't copy it). What it shows:
+
+- **It's cut.** 6:32 long, but the mission's own clock goes from 38:27 to 25:14: 13 minutes, with 7 of them taken out in four places. Three good players, and somebody dies at least eight times on screen.
+- **The big jumps last 4 to 6 s.** You float, and steer, and see where you're going to miss. Ours last 2 s at most. His: “Destiny 2 jumping has partial levitation”.
+- **Order:** squeeze through a hole → huge dark shaft, ledges round the wall → floating islands, the longest jumps → a slow, black, narrow ledge → ledges under great round knockers → a quiet corridor → a square shaft you go down at a slant → pillars, being shot at → a hall of portholes, one of them right → pitch black pipe → a calm green room → bright mist, and a curved ledge → a leap at a far-off lit doorway → narrow concrete shafts, on beams → the fight.
+- **Big, then tight, then big.** Every huge space is followed by somewhere small, and there are three quiet bits.
+- **Red light is the way on,** and hardly anything else is lit. The next thing to land on is often only a red edge a long way off.
+
 ### 1. The way out *(Whisper: the hole in the floor, and “You Are Alone”)*
 
 The airlock's small, dark and crowded. There's one gap in it to try the puff on, with a floor under it. Then the outer hatch opens, down by your feet, and you drop through on to the top of the station.
