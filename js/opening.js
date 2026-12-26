@@ -30,7 +30,9 @@ const SPINE = 3.2; // m: how fat the long part of it is
 const DECK = { z0: -46, z1: -20, w: 14, mid: -33 }; // the great flat middle of it, where they do it
 const LAB = -74; // the module for experiments
 const CAKE = 3.4; // m
+const WORLD = 600; // m: how big the Earth is, from the middle of it. (It isn't, but from here you'd never know)
 const STREAKS = 120;
+const CRUMBS = 46;
 
 const topAt = (x, r = SPINE) => (Math.abs(x) < r ? Math.sqrt(r ** 2 - x * x) - r : 0);
 // The cult: in rings round the great hotdog on the deck; all along the top of the station either side of it; and on the arms of it. [x, y, z, which way it slopes]
@@ -52,6 +54,7 @@ const OVER = [
   [0, 1.8, 4.2, 21, 0, 0, 2], [2.3, 1.2, 7, -5, 0, -2, -30], [4.3, 1.6, 6.4, -33, 0, 0, -60], [6, 4.4, 5, -56, 0, 1.6, -68.5], [7.5, 7.6, 4.8, -69, 0, 1.9, -68.5],
   [9.1, 4, 6.6, -79.5, 0, 1, -58], [10.6, 0.4, 8.8, -82, 0, -1, -42], [13.8, 0, 7.6, -77.5, 0, -0.8, -38],
 ];
+const ALONG = [[0, 10, 2.4, 17, 0, -1.2, 3], [2.2, 7, 1.5, 7, -0.5, -0.8, -8], [4, 6.2, 3.5, -2.6, 0.4, 0, -20], [6, 4.4, 3.4, -13.5, 0, 0.2, -34]]; // (and the one of them up close)
 function fly(keys, s, at) {
   const n = Math.max(0, Math.min(keys.length - 2, keys.findLastIndex((k) => s >= k[0])));
   const [a, b, c, d] = [keys[Math.max(0, n - 1)], keys[n], keys[n + 1], keys[Math.min(keys.length - 1, n + 2)]];
@@ -91,6 +94,8 @@ export class Opening {
     this.space = R.space;
     this.space.visible = true;
     this.space.position.set(0, 0, 0); // (this one's where we are)
+    R.earth.visible = R.halo.visible = false; // (a bigger one: buildEarth)
+    this.buildEarth(R.earth.material.map);
     this.cake = R.cake;
     this.root.add(this.ship, this.space, this.cake);
     this.inside = new THREE.Group();
@@ -98,8 +103,8 @@ export class Opening {
     this.root.add(this.inside);
     this.buildStation();
     this.buildMarks();
-    this.flock = FLOCK.map((o) => ({ ...o, yaw: Math.PI + (o.id - 0.5) * 0.7, look: new THREE.Quaternion(), reach: 0, bow: 0 }));
-    this.devoted = new Devoted(game, FLOCK.length);
+    this.flock = FLOCK.map((o) => ({ ...o, yaw: o.tilt === 0 && o.z < DECK.z1 && o.z > DECK.z0 ? Math.atan2(-o.x, DECK.mid - o.z) : Math.PI + (o.id - 0.5) * 0.6, look: new THREE.Quaternion(), reach: 0, bow: 0 }));
+    this.devoted = new Devoted(game, FLOCK.length + 1);
     this.root.add(this.devoted.root);
     this.buildFire();
     this.lights = Array.from({ length: 4 }, () => new THREE.PointLight(0xffffff, 0, 10));
@@ -229,6 +234,18 @@ export class Opening {
     this.dawn = new THREE.Group();
     for (const [r, o] of [[44, 0.05], [28, 0.09], [16, 0.18], [9, 0.4], [5, 1]]) this.dawn.add(new THREE.Mesh(new THREE.CircleGeometry(r, 24), new THREE.MeshBasicMaterial({ color: o === 1 ? 0xfffbe8 : 0xffb458, transparent: true, opacity: o, blending: o === 1 ? THREE.NormalBlending : THREE.AdditiveBlending, depthWrite: false, fog: false })));
     this.dawn.children.forEach((m, n) => (m.position.z = n * 0.2));
+    this.rays = new THREE.Mesh(new THREE.PlaneGeometry(150, 150), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, map: picture(128, 128, (c) => {
+      c.translate(64, 64);
+      for (let i = 0; i < 18; i++) {
+        const a = (i / 18) * 6.2832;
+        const wide = i % 2 ? 0.05 : 0.09;
+        const g = c.createRadialGradient(0, 0, 6, 0, 0, i % 2 ? 44 : 63);
+        g.addColorStop(0, '#ffd890a0'), g.addColorStop(1, '#ffb04000');
+        c.fillStyle = g;
+        c.beginPath(), c.moveTo(0, 0), c.lineTo(Math.cos(a - wide) * 64, Math.sin(a - wide) * 64), c.lineTo(Math.cos(a + wide) * 64, Math.sin(a + wide) * 64), c.fill();
+      }
+    }) }));
+    this.dawn.add(this.rays);
     this.root.add(this.dawn);
   }
 
@@ -289,14 +306,36 @@ export class Opening {
     this.marks = new THREE.Mesh(mergeGeometries(all), this.hot);
     // the great one, on the deck
     this.great = new THREE.Mesh(new THREE.PlaneGeometry(17, 8.5).rotateX(-Math.PI / 2).translate(0, 0.07, DECK.mid), this.hot.clone());
+    // round it: circles, and a line out from it to each of them
+    const ring = picture(512, 512, (g) => {
+      g.translate(256, 256);
+      const ell = (k, w, c) => ((g.strokeStyle = c), (g.lineWidth = w), g.beginPath(), g.ellipse(0, 0, 250 * k, 240 * k, 0, 0, 7), g.stroke());
+      for (const k of [0.99, 0.94, 0.66]) ell(k, 8, 'rgba(1,5,12,0.7)'), ell(k, 3.2, '#2f9ccc'), ell(k, 1.2, '#a8e8ff');
+      for (let i = 0; i < 48; i++) {
+        const a = (i / 48) * 6.2832;
+        const [c, d] = i % 4 ? [0.95, 0.985] : [0.67, 0.93];
+        for (const [w, col] of [[6, 'rgba(1,5,12,0.6)'], [2.2, '#2f9ccc']]) (g.strokeStyle = col), (g.lineWidth = w), g.beginPath(), g.moveTo(Math.cos(a) * 250 * c, Math.sin(a) * 240 * c), g.lineTo(Math.cos(a) * 250 * d, Math.sin(a) * 240 * d), g.stroke();
+      }
+    });
+    this.circle = new THREE.Mesh(new THREE.PlaneGeometry(27, 25).rotateX(-Math.PI / 2).translate(0, 0.06, DECK.mid), metal(ring));
+    this.station.add(this.circle);
     // and the one you see them do: a bit more of it every time they scratch
     this.steps = Array.from({ length: 13 }, (_, n) => ({ map: draw(n / 12, 256), tip: this.tip?.slice() }));
     this.fresh = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 2.2), metal(this.steps[0].map));
-    this.panel = new THREE.Mesh(new THREE.PlaneGeometry(26, 14, 8, 6).translate(0, 1, 0), this.hull.clone());
-    this.panel.geometry.attributes.uv.array.forEach((v, i, a) => (a[i] = v * (i % 2 ? 2.8 : 5.2)));
+    this.panel = new THREE.Mesh(new THREE.PlaneGeometry(52, 21, 16, 9).translate(0, 1, 0), this.hull.clone());
+    this.panel.geometry.attributes.uv.array.forEach((v, i, a) => (a[i] = v * (i % 2 ? 4.2 : 10.4)));
     // (and each one's ghost, coming away from it)
     this.haze = new THREE.MeshBasicMaterial({ map: this.hot.map, color: 0x2a86b0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide });
     this.ghosts = new THREE.Mesh(mergeGeometries(MARKS.map((m) => wrap(...m, 1.12))), this.haze);
+    // the light on the module: you can see it from the other end
+    this.beacon = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0xb060ff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, map: picture(64, 64, (g) => {
+      const b = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+      for (const [t, c] of [[0, '#ffffff'], [0.07, '#ffffff'], [0.12, '#ffffff70'], [0.25, '#ffffff2c'], [0.5, '#ffffff0c'], [0.8, '#ffffff00']]) b.addColorStop(t, c);
+      g.fillStyle = b, g.fillRect(0, 0, 64, 64);
+      for (const [w, a] of [[30, '30'], [20, '50'], [10, 'a0']]) (g.fillStyle = '#ffffff' + a), g.fillRect(32 - w, 31, w * 2, 2), g.fillRect(31, 32 - w * 0.6, 2, w * 1.2);
+    }) }));
+    this.beacon.position.set(0, 3.2, LAB + 5.5);
+    this.station.add(this.beacon);
     this.risen = [0.45, 1, 1.7].map((y, n) => {
       const m = new THREE.Mesh(this.great.geometry, this.haze.clone());
       m.userData = { y, n };
@@ -355,7 +394,11 @@ export class Opening {
     });
     this.streaks = new THREE.InstancedMesh(new THREE.BoxGeometry(0.03, 0.03, 1), add({ color: 0xffa040 }), STREAKS);
     this.streaks.frustumCulled = false;
-    this.root.add(this.burning, this.halo, this.streaks);
+    this.crumbs = new THREE.InstancedMesh(new THREE.BoxGeometry(0.17, 0.13, 0.15), new THREE.MeshBasicMaterial({ fog: false }), CRUMBS);
+    this.crumbs.frustumCulled = false;
+    const k = new THREE.Color();
+    for (let i = 0; i < CRUMBS; i++) this.crumbs.setColorAt(i, k.set(['#ffe9c8', '#ff9a40', '#fff4e0', '#ff5a24', '#ffc070'][i % 5]));
+    this.root.add(this.burning, this.halo, this.streaks, this.crumbs);
   }
 
   // Turn somebody's head: y round to their left, x down
@@ -392,17 +435,18 @@ export class Opening {
     this.station.visible = cult;
     this.devoted.root.visible = cult || shot === 'etch';
     this.inside.visible = shot === 'plan';
-    this.dawn.visible = ['near', 'crawl', 'dock'].includes(shot);
+    this.dawn.visible = ['near', 'crawl', 'rise', 'dock'].includes(shot);
+    this.dawn.scale.setScalar(1), (this.rays.visible = false);
     this.fresh.visible = this.panel.visible = shot === 'etch';
-    this.devoted.blaze.value = 1;
+    this.devoted.blaze.value = this.devoted.first.value = 1;
     this.sparks.visible = shot === 'crawl' || shot === 'etch';
-    this.burning.visible = this.halo.visible = this.streaks.visible = shot === 'low';
+    this.burning.visible = this.halo.visible = this.streaks.visible = this.crumbs.visible = shot === 'low';
     if (['rise', 'above', 'faces'].includes(shot)) this.halo.visible = true;
     this.cake.scale.setScalar(CAKE / 0.6);
     // (what's scratched in it glows, in time with them)
     this.beat = ((T - CHANT.from) / (CHANT.beat / 2)) % 1;
     const throb = 0.55 + 0.45 * Math.exp(-3.2 * Math.max(0, this.beat)) * (chantAt(T) > 0 ? 1 : 0);
-    this.hot.color.setScalar(throb * 1.15), this.great.material.color.setScalar(throb * 1.3);
+    this.hot.color.setScalar(throb * 1.15), this.great.material.color.setScalar(throb * 1.3), this.circle.material.color.setScalar(throb * 0.95);
     this.haze.color.set(0x2a86b0).multiplyScalar(throb);
     for (const m of this.risen) {
       const { y, n } = m.userData;
@@ -411,11 +455,14 @@ export class Opening {
       m.scale.set(1 + 0.05 * k, 1, 1 + 0.04 * k);
       m.material.color.set(0x2f96c4).multiplyScalar(throb * (1 - k) * Math.min(1, k * 6) * 0.75);
     }
+    this.beacon.quaternion.copy(this.game.camera.quaternion);
+    this.beacon.scale.setScalar(shot === 'dock' || shot === 'across' ? (5 + 6 * Math.max(0, Math.sin(time * 3.2)) ** 3) * (shot === 'dock' ? 1.6 : mix(1.3, 0.35, soft((s - 3) / 3))) : 2.5);
     this.wisp.visible = shot === 'etch';
     this[shot](s, time, dt, T);
     const loud = chantAt(T);
     chant(this.game.sound, loud, loud < 0.4 ? 500 + 3500 * loud : 9000, T - CHANT.from);
-    roar(this.game.sound, { low: 0.32, plan: 0.12 }[shot] ?? 0, { low: 600, plan: 180 }[shot]);
+    // (the fire; and after that hardly anything, a long way down: but you'd miss it. Till they stop)
+    roar(this.game.sound, T > CHANT.stop ? 0 : { low: 0.34, plan: 0.13 }[shot] ?? 0.1, { low: 600, plan: 170 }[shot] ?? 95);
   }
 
   // How far down on its face one of them is, just going through the motions: down on “hot”, up again by the end of “dog”
@@ -459,27 +506,41 @@ export class Opening {
       this.streaks.setMatrixAt(i, _m.compose(_w, _q, _v.set(1, 1, (0.7 + 2.6 * some(i, 55)) * Math.min(1, t * 6) * (1 - t))));
     }
     this.streaks.instanceMatrix.needsUpdate = true;
-    // (and there you are, coming after it)
-    this.ship.position.set(-46 + s * 1.6, 13 - s * 0.35, -64 + s * 2);
+    // (and bits of it are coming off)
+    for (let i = 0; i < CRUMBS; i++) {
+      const t0 = 1.3 + 4.6 * some(i, 71);
+      const t = s - t0;
+      const a = some(i, 72) * 6.283;
+      if (t < 0) this.crumbs.setMatrixAt(i, _m.makeScale(0, 0, 0));
+      else {
+        _u.set(Math.cos(a) * (0.7 + some(i, 73)) - t * t * 5 - t, some(i, 74) * 2.6 - 1.2 + t * t * 3.6, Math.sin(a) * (0.7 + some(i, 73)) - t * t * 0.7);
+        this.crumbs.setMatrixAt(i, _m.compose(_u, _q.setFromEuler(_e.set(t * 9 + i, t * 7, i)), _w.setScalar((0.5 + some(i, 75)) * (1 + 0.6 * some(i, 76)))));
+      }
+    }
+    this.crumbs.instanceMatrix.needsUpdate = true;
+    // (and there you are, coming after it, once you've seen what's what)
+    const come = soft((s - 2.6) / 4);
+    this.ship.position.set(mix(-150, -52, come), mix(46, 14, come), mix(-120, -66, come));
     this.ship.quaternion.setFromUnitVectors(_y, _v.set(0.86, -0.12, 0.42).normalize());
-    this.earth(24, -168, -46, 0.4 + s * 0.05);
+    this.earth(23, 0.1, 0, 1);
   }
 
   // All of you, round the magnet
   plan(s, time, dt) {
     this.bay.update(time, dt, { shut: true, float: 0.6 });
     const { held, crew } = this.bay;
-    if (held) held.position.set(0.03 * Math.sin(time * 0.6), 1.3 + 0.04 * Math.sin(time * 0.9), 0), held.rotation.set(0.25 * Math.sin(time * 0.4), 0.5 * time, 0.2);
-    const him = crew.find((f) => f.a === castModel('groom'));
-    crew.forEach((f, n) => {
-      // (a horseshoe of them, open to us; and the rest over their heads)
-      const row = n < 8 ? 0 : 1;
-      const of = Math.min(8, crew.length - row * 8);
-      const t = of < 2 ? 0.55 : ((n - row * 8) / (of - 1) - 0.5) * 3.9;
-      const r = 1.55 + row * 0.4;
-      f.root.position.set(Math.sin(t) * r * 1.1, 0.06 + row * 0.85 + 0.08 * some(n, 31) + 0.04 * Math.sin(time * 0.8 + n * 2), -Math.cos(t) * r - 0.1);
-      f.root.rotation.set(0.05 * Math.sin(time * 0.45 + n), -t, 0.06 * Math.sin(time * 0.37 + n));
+    if (held) held.position.set(0.015 * Math.sin(time * 0.6), 1.5 + 0.02 * Math.sin(time * 0.9), -0.25), held.rotation.set(0.05 * Math.sin(time * 0.5), 0.75 * (1 - soft(s / 4.6)) + 0.09 * Math.sin(time * 0.7), 0.12 * Math.sin(time * 0.3));
+    // Jamal's at the back, in the middle; everybody else either side of him, and round; and the rest of you over their heads
+    const him = crew.find((f) => f.a === castModel('groom')) ?? crew[0];
+    crew.filter((f) => f !== him).forEach((f, i) => {
+      const row = i < 8 ? 0 : 1;
+      const e = i % 2 ? 1 : -1;
+      const t = e * (0.72 + 0.44 * ((i % 8) >> 1));
+      const r = 1.72 + row * 0.35;
+      f.root.position.set(Math.sin(t) * r * 1.08, 0.05 + row * 0.85 + 0.08 * some(i, 31) + 0.04 * Math.sin(time * 0.8 + i * 2), -0.25 - Math.cos(t) * r);
+      f.root.rotation.set(0.05 * Math.sin(time * 0.45 + i), -t, 0.06 * Math.sin(time * 0.37 + i));
     });
+    if (him) him.root.position.set(0, 0.02 + 0.02 * Math.sin(time * 0.8), -2.02), him.root.rotation.set(0, 0, 0.02 * Math.sin(time * 0.5));
     for (const f of crew) {
       f.root.updateMatrixWorld(true);
       for (const e of ['L', 'R']) this.bay.turn(f, 'UpperArm' + e, 0.1, e === 'L' ? -0.45 : 0.45);
@@ -489,7 +550,8 @@ export class Opening {
       };
       // (at the magnet; at Jamal, while he's talking; and he's looking at the magnet)
       const his = him && f !== him ? soft((s - 1) / 0.4) : 0;
-      this.nod(f, mix(0.28, 0.02, his), mix(look(0, 0), him ? look(him.root.position.x, him.root.position.z) : 0, his));
+      if (f === him) this.nod(f, mix(0.2, 0.02, soft((s - 3.6) / 0.6)), 0.05 * Math.sin(time * 0.6)); // (at the magnet; and then at you)
+      else this.nod(f, mix(0.2, 0.02, his), mix(look(0, 0), him ? look(him.root.position.x, him.root.position.z) : 0, his));
     }
   }
 
@@ -502,7 +564,7 @@ export class Opening {
     this.ship.rotateY(1.2 + 0.06 * s);
     this.dawn.position.set(-205, 24, -80), this.dawn.rotation.set(0, 1.2, 0);
     this.move(T, _u.set(0, 60, -200).clone(), (o) => this.pray(o, T), () => 0.3);
-    this.earth(-40, -205, -70, 1.2 + s * 0.01);
+    this.earth(58, 0.16, Math.PI / 2, 0.62, [30, 0, 20]);
   }
 
   // Along the outside of it. They're all over it
@@ -511,7 +573,7 @@ export class Opening {
     this.move(T, _u.set(20, 50, -160).clone(), (o) => (o.k % 4 ? this.pray(o, T) : 0.55 + 0.12 * Math.sin(time * 9 + o.id * 40)), (o) => (o.k % 4 ? 0.3 : 0.5 * Math.sin(time * 9 + o.id * 40)));
     // (every fourth one of them's scratching at it)
     this.spark(this.flock.filter((o) => o.k % 4 === 0 && o.z > -22).map((o) => [o.x + Math.sin(o.yaw) * 1.6, o.y + 0.15, o.z + Math.cos(o.yaw) * 1.6]), time);
-    this.earth(-30, -200, -90, 1.4);
+    this.earth(48, 0.12, 0, 0.6);
   }
 
   // One of them, at it: a stroke at a time
@@ -530,16 +592,19 @@ export class Opening {
     const [x, y] = o.tip ? [(o.tip[0] / 256 - 0.5) * 4.4, 1.9 - (o.tip[1] / 128 - 0.5) * 2.2] : [0, 1.9];
     this.spark(n < 12 ? [[x, y, 0.1]] : [], time, 0.9);
     const done = soft((s - 3.05) / 0.5);
-    const base = [[-0.75 + x * 0.42, 0.05, 1.05, Math.PI - 0.12], [2.35, 0, 1.75, Math.PI + 0.45], [-2.7, 0, 1.6, Math.PI - 0.5], [0.95, -0.1, 2.35, Math.PI + 0.1]];
+    this.claw = this.claw === undefined || s < 0.1 ? [x, y] : [mix(this.claw[0], x, Math.min(1, dt * 14)), mix(this.claw[1], y, Math.min(1, dt * 14))];
+    const [hx, hy] = this.claw;
+    const up = Math.max(-1.6, Math.min(1.7, (hy - 2.08) / 0.46)); // (how far it's got to reach)
+    const base = [[hx * 0.86 - 0.42, 0.05, 0.72, Math.PI], [2.35, 0, 1.75, Math.PI + 0.45], [-2.7, 0, 1.6, Math.PI - 0.5], [1.5, -0.1, 2.5, Math.PI + 0.2]];
     this.few ??= base.map((_, k) => ({ id: some(k, 61), look: new THREE.Quaternion() }));
     this.few.forEach((f, k) => {
       const [bx, by, bz, yaw] = base[k];
       // (then down they go, all of them, in front of it)
-      Object.assign(f, { x: bx, y: by, z: bz + done * 0.8, yaw, tilt: 0, bow: k ? mix(this.pray(f, T) * 0.5, 1, done) : done, reach: k ? 0.3 : 0.25 + 0.35 * Math.sin(time * 17) * (n < 12 ? 1 : 0) + (y - 1.9) * 0.5 });
+      Object.assign(f, { x: bx, y: by, z: bz + done * 0.8, yaw, tilt: 0, bow: k ? mix(this.pray(f, T) * 0.5, 1, done) : done, reach: k ? 0.3 : mix(up + 0.1 * Math.sin(time * 31), 0.2, done) });
       f.look.setFromEuler(_e.set(mix(-0.25, 1.2, soft(f.bow)), yaw + (k ? 0 : -x * 0.12), 0.08 * Math.sin(time * 3 + k), 'YXZ'));
     });
     this.devoted.draw(this.few, T);
-    this.earth(60, -190, -120, 2);
+    this.earth(60, 0, 0, 0.6);
   }
 
   // Where the cake is, in each of the shots of it: coming, z from here to there, over them; k: how far through the shot
@@ -559,28 +624,39 @@ export class Opening {
     }, (o) => mix(0.5 + 0.4 * clamp(1 - Math.abs(C.z - o.z) / 70), 0.85 + 0.15 * Math.sin(T * 5.236 + o.id * 2), up), up ? 3.14 : 1.3);
   }
   rise(s, time, dt, T) {
-    this.over((s / (O.above - O.rise)) ** 0.75, -150, -35, 15, 7.4);
+    const k = s / (O.above - O.rise);
+    this.over(k ** 1.15, -92, -40, mix(-7, 9.5, soft(k * 1.5)), mix(9, 8.6, k));
+    // (further off than it looks: so it's bigger than it is)
+    this.cake.scale.setScalar((CAKE / 0.6) * mix(2.9, 1.7, k));
+    this.halo.scale.setScalar(26), this.halo.material.color.setScalar(0.3);
+    // and there's the sun, right behind it
+    _u.copy(this.game.camera.position).sub(HOME);
+    this.dawn.position.copy(this.cake.position).sub(_u).normalize().multiplyScalar(235).add(_u);
+    this.dawn.lookAt(_w.copy(this.game.camera.position));
+    this.dawn.scale.setScalar(mix(1.5, 2.3, soft(k)));
+    this.rays.visible = true, (this.rays.rotation.z = time * 0.05);
     this.worship(T);
-    this.earth(-24, -139, -196, 1.8);
+    this.earth(46, 0.43, 0, 0.7, [0, 0, DECK.mid]);
   }
   above(s, time, dt, T) {
-    this.over(s / (O.faces - O.above), -50, -15, 8.4, 8.4);
+    this.over(s / (O.faces - O.above), -51, -17, 7, 7);
+    this.cake.scale.setScalar((CAKE / 0.6) * 1.35), this.halo.scale.setScalar(13), this.halo.material.color.setScalar(0.2);
     this.worship(T);
-    this.earth(10, -210, DECK.mid - 10, 2.3 + s * 0.02);
+    this.earth(58, 0, 0, 0.6, [0, 0, DECK.mid]);
   }
   faces(s, time, dt, T) {
     this.over(s / (O.dock - O.faces), -36, 34, 8, 12);
     this.worship(T, soft((s - 0.3) / 1));
-    this.earth(16, -139, -196, 2.6);
+    this.earth(46, 0.43, 0, 0.7, [0, 0, DECK.mid]);
   }
 
   dock(s, time, dt, T) {
     const k = soft(s / 3);
-    this.ship.position.set(0, -SPINE, PORT + 1.2 + 40 + mix(11, 0, k));
+    this.ship.position.set(0, -SPINE, PORT + 1.2 + 40 + mix(5.6, 0, k));
     this.ship.quaternion.setFromUnitVectors(_y, _v.set(0, 0, -1));
     this.dawn.position.set(-120, 20, -190), this.dawn.rotation.set(0, 0.5, 0);
     this.move(T, _u.set(0, 80, -60).clone(), (o) => this.pray(o, T), () => 0.4);
-    this.earth(-20, -200, -60, 2.2);
+    this.earth(46, 0.12, 0.5, 0.62);
   }
 
   // Over every one of them; and then they know you're there
@@ -594,14 +670,56 @@ export class Opening {
     const seen = (o) => soft((hush - 0.7 - 0.5 * o.id - clamp((o.z + 66) / 90) * 0.5) / 0.35);
     if (hush < 0) this.move(T, _u.set(0, 80, -60).clone(), (o) => this.pray(o, T), () => 0.4);
     else this.move(T, you, (o) => this.pray(o, CHANT.stop) * (1 - seen(o)) + 0.0, (o) => 0.4 * (1 - seen(o)) - 0.5 * seen(o), 3.14 );
-    if (hush >= 0) for (const o of this.flock) if (seen(o) < 0.5 && hush < 0.7) o.reach = 0.4;
-    this.earth(-20, -200, -40, 2.2);
+    // (they've all looked up; and there's one a lot nearer than you'd thought)
+    const boo = soft((hush - 2.1) / 0.16);
+    if (boo > 0) {
+      const o = (this.boo ??= { id: 0.37, look: new THREE.Quaternion(), tilt: 0.12 });
+      _v.set(0, 0, -1).applyQuaternion(this.game.camera.quaternion);
+      Object.assign(o, { x: you.x + _v.x * 1.95 + 0.06, y: you.y - 1.78 - 2.4 * (1 - boo) + _v.y * 1.95, z: you.z + _v.z * 1.95, yaw: Math.PI, bow: 0, reach: -0.1 + 0.7 * boo });
+      o.look.setFromEuler(_e.set(-0.05 + 0.05 * Math.sin(T * 40), Math.PI - 0.1, -0.35, 'YXZ'));
+      this.devoted.draw([o, ...this.flock], T, you);
+      this.devoted.first.value = mix(1, 0.32 + 5 * soft((hush - 2.6) / 0.5) ** 2, boo);
+    }
+    this.earth(44, 0, 0, 0.62, [0, 0, DECK.mid]);
   }
 
-  earth(x, y, z, turn) {
-    const { earth, halo } = this.rocket;
-    earth.position.set(x, y, z), halo.position.copy(earth.position);
-    earth.rotation.set(0.3, turn, 0.2);
+  // The Earth as it is from up here: too big to see round, and going by underneath
+  buildEarth(from) {
+    const map = from.clone();
+    map.wrapS = map.wrapT = THREE.RepeatWrapping;
+    map.needsUpdate = true;
+    this.ground = map;
+    const cap = (r) => {
+      const g = new THREE.SphereGeometry(r, 80, 30, 0, Math.PI * 2, 0, 0.62);
+      const [p, u] = [g.attributes.position, g.attributes.uv];
+      for (let i = 0; i < p.count; i++) u.setXY(i, p.getX(i) / 620, p.getZ(i) / 310);
+      return g;
+    };
+    this.globe = new THREE.Group();
+    this.globe.add(new THREE.Mesh(cap(WORLD), new THREE.MeshBasicMaterial({ map, fog: false })));
+    // the air: a thin bright line at the edge of it, and thinner further out. (A ring, stood exactly where the edge is from wherever you're looking: rim)
+    const g = new THREE.BufferGeometry();
+    const [p, c, k] = [[], [], new THREE.Color()];
+    const bands = [[0.992, '#cdf2ff', 1], [1.004, '#8fd4ff', 1], [1.012, '#3f94f0', 0.75], [1.026, '#2360c8', 0.5], [1.05, '#143a92', 0.3], [1.085, '#0a1c50', 0.12], [1.14, '#000000', 0]];
+    for (let i = 0; i < 160; i++) for (let n = 0; n + 1 < bands.length; n++) for (const [q, m] of [[0, 0], [1, 0], [0, 1], [0, 1], [1, 0], [1, 1]]) {
+      const a = ((i + q) / 160) * 6.28319;
+      p.push(Math.cos(a) * bands[n + m][0], 0, Math.sin(a) * bands[n + m][0]);
+      k.set(bands[n + m][1]).multiplyScalar(bands[n + m][2]), c.push(k.r, k.g, k.b);
+    }
+    g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)), g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
+    this.rim = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, side: THREE.DoubleSide, depthWrite: false, fog: false, blending: THREE.AdditiveBlending }));
+    this.rim.frustumCulled = false;
+    this.rim.renderOrder = -1;
+    this.root.add(this.rim);
+    this.root.add(this.globe);
+  }
+  // clear: m from here (at) to the ground; tilt: how far the edge of it's lifted, the way you're facing (way: 0 is -Z, a quarter turn is -X); dim: night
+  earth(clear, tilt, way, dim = 1, at = [0, 0, 0]) {
+    _v.set(Math.sin(way) * Math.sin(tilt), Math.cos(tilt), Math.cos(way) * Math.sin(tilt));
+    this.globe.quaternion.setFromUnitVectors(_y, _v);
+    this.globe.position.set(at[0], at[1], at[2]).addScaledVector(_v, -(WORLD + clear));
+    this.ground.offset.set(this.T * 0.0035, -this.T * 0.009);
+    this.globe.children[0].material.color.setRGB(dim * (0.55 + 0.45 * dim), dim * (0.7 + 0.3 * dim), dim);
   }
 
   // sun: [colour, how bright, from x, y, z]; lights: [colour, how bright, how far, x, y, z] each
@@ -640,40 +758,44 @@ export class Opening {
     let fov = 60;
     if (shot === 'low') {
       // the two of them on the top; and back, and back, till you see what they're on, and what's under it
-      const k = soft(s / 5.6);
-      at([mix(1.2, 5.6, k), mix(3, 2.6, k), mix(4.2, 11.2, k)], [mix(0.35, -1.2, k), mix(1.9, -0.7, k), 0], 0.02 + 0.03 * k);
+      // (it never quite stops: out, and round to the side of it)
+      const k = 1 - (1 - clamp(s / 7.4)) ** 2.2;
+      at([mix(1, 7.4, k), mix(2.7, 2.2, k), mix(3.6, 10.6, k)], [mix(0.3, -1.6, k), mix(2, -0.2, k), 0], 0.015 + 0.03 * k);
       const f = 1 + 0.2 * Math.sin(time * 33) + 0.12 * Math.sin(time * 51);
       this.light(0.55, [0xfff1dc, 1.6, -30, 50, 40], [[0xff7a20, 120 * f, 24, 3.4, -3.4, 2], [0xff5010, 60 * f, 24, 1, -4, 4]]);
       fov = mix(40, 56, k);
     } else if (shot === 'plan') {
       const k = s / (O.near - O.plan);
-      at([mix(-1.15, 0.75, soft(k)), mix(1.02, 1.25, k), mix(2.7, 2.45, k)], [0, 1.32, -0.3], 0.008);
+      const go = soft(s / 5);
+      at([mix(1.75, 0.02, go), mix(0.95, 1.56, go), mix(2.75, 1.5, go) - 0.16 * k], [0, mix(1.35, 1.58, go), mix(-0.6, -2, go)], 0.006);
       const f = 0.8 + 0.2 * Math.sin(time * 1.9);
-      this.light(0.45, [0xffffff, 0, 0, 1, 0], [[0xa848ff, 9 * f, 6, 0, 1.3, 0.35], [0xfff0d8, 13, 10, 0, 2.7, 1.4], [0xff9a50, 7, 8, 0, 2, BACK + 0.9]]);
-      fov = 60;
+      this.light(0.45, [0xffffff, 0, 0, 1, 0], [[0xa848ff, 7 * f, 6, 0, 1.4, 0.4], [0xe8ecff, 9, 10, 0.5, 2.6, 0.9], [0xff8a40, 3.5 + 2 * Math.sin(time * 23) * Math.sin(time * 7), 8, 0, 2, BACK + 0.9]]);
+      fov = mix(62, 37, go);
     } else if (shot === 'near') {
       const P = this.ship.position;
       const k = s / (O.crawl - O.near);
-      at([mix(66, 60, k), mix(9, 7, k), P.z - mix(8, 30, k)], [0, mix(-3, -1.5, k), P.z - mix(48, 46, k)], 0.015);
-      this.light(0.42, [0xffd2a0, 1.6, -60, 30, 10], [[0xdfe8ff, 420, 70, P.x + 14, P.y + 16, P.z - 20], [0x4fbdea, 70 * this.hot.color.r, 30, 7, 2, -10]]);
+      at([mix(66, 51.5, k ** 2.2), mix(9, 7, k), P.z - mix(8, 33, k)], [0, mix(-3, -1.5, k), P.z - mix(48, 46, k)], 0.015);
+      this.light(0.2, [0xffc48a, 1.5, -60, 22, 6], [[0xdfe8ff, 520, 44, P.x + 14, P.y + 16, P.z - 20], [0x4fbdea, 90 * this.hot.color.r, 30, 7, 2, -10]]);
       fov = 58;
     } else if (shot === 'crawl') {
       // low, along the side of it, right in among them
       const k = s / (O.etch - O.crawl);
-      at([mix(8.8, 6.2, soft(k)), mix(3.4, 1.9, k), mix(17, -9, k)], [mix(-1.5, 0.4, k), mix(-1.2, -0.6, k), mix(0, -24, k)], 0.01);
-      this.light(0.4, [0xffd2a0, 1.7, -40, 30, -70], [[0x4fbdea, 26 * this.hot.color.r, 20, 7.5, 0.5, mix(8, -14, k)], [0x9db8ff, 50, 26, 7, 6, mix(8, -18, k)]]);
+      cam.up.set(0, 1, 0);
+      cam.position.copy(fly(ALONG, s, 1)).add(HOME);
+      cam.lookAt(fly(ALONG, s, 4).add(HOME));
+      this.light(0.2, [0xffc48a, 1.5, -40, 26, -70], [[0x4fbdea, 34 * this.hot.color.r, 22, 11, 3, mix(8, -20, k)], [0x9db8ff, 50, 26, 7, 6, mix(8, -18, k)]]);
       fov = 64;
     } else if (shot === 'etch') {
       const k = soft(s / 4.2);
-      at([mix(1.7, 0.5, k), mix(2.0, 2.35, k), mix(3.3, 5.4, k)], [mix(0.1, 0, k), mix(2.05, 1.75, k), 0], 0.012);
+      at([mix(3.1, 0.6, k), mix(2.7, 2.3, k), mix(2.5, 5.6, k)], [mix(-0.5, 0, k), mix(2.15, 1.72, k), 0], 0.01);
       const f = this.sparks.visible ? 1 + 0.3 * Math.sin(time * 41) : 1;
-      this.light(0.3, [0xbfd2ff, 0.9, 20, 30, 40], [[0x5fc8f0, (6 + 9 * soft((s - 3) / 0.2)) * f, 11, 0, 2, 1], [0x9db8ff, 14, 14, 3, 4, 5]]);
-      fov = 54;
+      this.light(0.13, [0xbfd2ff, 0.4, 20, 30, 40], [[0x5fc8f0, (7 + 13 * soft((s - 3) / 0.2)) * f, 11, 0, 2, 1], [0x9db8ff, 5, 14, 3, 4, 5]]);
+      fov = cam.aspect < 1.2 ? 66 : 52;
     } else if (shot === 'rise') {
       const k = s / (O.above - O.rise);
-      at([mix(-3.4, -1.6, k), mix(3.1, 2.5, k), mix(-15.5, -19, k)], [mix(0.8, 0, k), mix(2.4, 5.4, soft(k)), -50], 0.012 * k);
-      this.light(0.42, [0xffe2b8, 1.5, 20, 30, -60], [[0xfff0d0, 420, 60, C.x, C.y - 2.5, C.z + 4], [0x4fbdea, 60 * this.great.material.color.r, 24, 0, 1.4, DECK.mid]]);
-      fov = 62;
+      at([mix(-2.6, -0.6, k), mix(2.7, 2.2, k), mix(-15, -18.6, k)], [mix(0.4, 0, k), mix(2.4, 5.2, soft(k)), -50], 0.01 * k);
+      this.light(0.2, [0xffd8a0, 0.5 + 1.6 * soft(k * 1.5), 6, 16, -60], [[0xffe2b0, 160, 50, C.x, C.y - 2.5, C.z + 4], [0x4fbdea, 60 * this.great.material.color.r, 24, 0, 1.4, DECK.mid]]);
+      fov = mix(50, 56, k);
     } else if (shot === 'above') {
       // from right over it, turning
       const k = s / (O.faces - O.above);
@@ -681,17 +803,17 @@ export class Opening {
       cam.up.set(Math.sin(turn), 0, -Math.cos(turn));
       cam.position.set(HOME.x, HOME.y + mix(31, 24, soft(k)), HOME.z + DECK.mid);
       cam.lookAt(HOME.x, HOME.y, HOME.z + DECK.mid);
-      this.light(0.5, [0xffe2b8, 1.3, 30, 40, -60], [[0xfff0d0, 120, 40, C.x, C.y - 2.2, C.z], [0x4fbdea, 110 * this.great.material.color.r, 30, 0, 3, DECK.mid]]);
+      this.light(0.28, [0xffe2b8, 0.8, 30, 40, -60], [[0xffc890, 46, 26, C.x, C.y - 2.6, C.z], [0x4fbdea, 110 * this.great.material.color.r, 30, 0, 3, DECK.mid]]);
       fov = 56;
     } else if (shot === 'faces') {
       const k = s / (O.dock - O.faces);
-      at([mix(-1.5, 1.2, k), mix(2.6, 3.6, k), mix(-22, -18.6, k)], [0, mix(1.6, 0.8, k), DECK.mid - 6], 0.015);
-      this.light(0.42, [0xffe2b8, 1.2, 0, 30, 30], [[0xfff0d0, 420, 60, C.x, C.y - 2.5, C.z - 4], [0x4fbdea, 90 * this.great.material.color.r, 26, 0, 1.6, DECK.mid]]);
+      at([mix(-1.1, 0.8, k), mix(2.1, 6.4, soft(k)), mix(-23.4, -16.5, k)], [0, mix(2, 0.6, k), DECK.mid - 4], 0.012);
+      this.light(0.2, [0xffe2b8, 0.7, 0, 30, 30], [[0xffe2b0, 200, 40, C.x, C.y - 2.5, C.z - 4], [0x4fbdea, 90 * this.great.material.color.r, 26, 0, 1.6, DECK.mid]]);
       fov = 60;
     } else if (shot === 'dock') {
       const k = s / (O.across - O.dock);
-      at([mix(15, 11, soft(k)), mix(6, 5, k), mix(33, 27, soft(k))], [mix(0, -1, k), mix(-2.6, -2, k), mix(17, 2, soft((k - 0.45) / 0.5))], 0.08 * Math.exp(-(((s - 3.1) / 0.22) ** 2)) + 0.004);
-      this.light(0.5, [0xffe9cc, 2.2, 50, 50, 40], [[0x4fbdea, 40, 26, 5, 1, 2], [0xdfe8ff, 120, 30, 9, 4, 24]]);
+      at([mix(8.6, 7.2, soft(k)), mix(-1.4, 6.6, soft((k - 0.35) / 0.6)), mix(23.5, 25, soft(k))], [mix(-1, 0, k), mix(-3.4, -0.4, soft((k - 0.35) / 0.6)), mix(14, -30, soft((k - 0.35) / 0.6))], 0.08 * Math.exp(-(((s - 3.1) / 0.22) ** 2)) + 0.004);
+      this.light(0.2, [0xffc48a, 1.1, -50, 26, -30], [[0x4fbdea, 60, 26, 5, 2, 2], [0xdfe8ff, 90, 24, 9, 3, 24]]);
       fov = 58;
     } else {
       // from your end of it to the other, over all of them; round; and up, and back at them: that's what's in between
@@ -699,15 +821,24 @@ export class Opening {
       cam.position.copy(fly(OVER, s, 1)).add(HOME);
       cam.lookAt(fly(OVER, s, 4).add(HOME));
       const seen = soft((T - CHANT.stop - 0.9) / 0.8);
-      this.light(0.5, [0xffe9cc, 1.9, 40, 50, mix(30, -60, soft((s - 5) / 3))], [[0x4fbdea, 150 * this.great.material.color.r, 30, 0, 2, DECK.mid], [0xb060ff, 16, 12, 0, 3.4, LAB + 3], [0x9fe4ff, 50 * seen, 26, 0, 3, LAB + 12]]);
+      this.light(0.22, [0xffc48a, 1, -50, 30, mix(-30, -90, soft((s - 5) / 3))], [[0x4fbdea, 190 * this.great.material.color.r, 30, 0, 2, DECK.mid], [0xb060ff, 16, 12, 0, 3.4, LAB + 3], [0x9fe4ff, 50 * seen, 26, 0, 3, LAB + 12]]);
       fov = mix(66, 40, soft((T - CHANT.stop + 2.5) / 4.5));
     }
     // (the sky goes with you: it's the same way off wherever you are)
     for (const m of this.space.children.slice(0, 2)) m.position.copy(cam.position).sub(HOME);
+    this.space.children[0].material.color.set(shot === 'low' ? 0x071338 : 0x04050c); // (you're nearly in the air, there)
+    this.globe.visible = this.rim.visible = shot !== 'plan';
+    // the edge of the Earth, from here
+    _v.copy(cam.position).sub(HOME).sub(this.globe.position);
+    const up = _v.length();
+    _v.divideScalar(up);
+    this.rim.quaternion.setFromUnitVectors(_y, _v);
+    this.rim.position.copy(this.globe.position).addScaledVector(_v, (WORLD * WORLD) / up);
+    this.rim.scale.setScalar(WORLD * Math.sqrt(1 - (WORLD / up) ** 2));
     fov = Math.min(100, cam.aspect < 1.2 ? fov * 1.35 : fov);
     if (Math.abs(cam.fov - fov) > 0.05) (cam.fov = fov), cam.updateProjectionMatrix();
     // up out of black, and back into it
-    const dark = Math.max(1 - soft(T / 0.9), T > O.end - 0.25 ? 1 : 0);
+    const dark = Math.max(1 - soft(T / 0.9), T > O.end - 0.3 ? 1 : 0);
     this.cover.visible = dark > 0.005;
     this.cover.material.opacity = dark;
     this.cover.position.copy(cam.position).add(_v.set(0, 0, -0.3).applyQuaternion(cam.quaternion));

@@ -168,13 +168,13 @@ export class Devoted {
         gl_FragColor = vec4(q > t + .22 ? vec3(.16,.5,.66) : q > t + .09 ? vec3(.05,.24,.36) : vec3(.01,.06,.11), 1.);
       }` });
     // turned to face you, wherever you are. (The light only shows from in front)
-    const face = new THREE.ShaderMaterial({ uniforms: { res, map: { value: flare() }, blaze: (this.blaze = { value: 1 }) }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: `
-      uniform float blaze; varying vec2 vU;
+    const face = new THREE.ShaderMaterial({ uniforms: { res, map: { value: flare() }, blaze: (this.blaze = { value: 1 }), first: (this.first = { value: 1 }) }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: `
+      uniform float blaze; uniform float first; varying vec2 vU;
       void main() {
         mat4 m = modelViewMatrix * instanceMatrix;
         vec4 c = m * vec4(${FACE.x.toFixed(2)}, ${FACE.y.toFixed(2)}, ${FACE.z.toFixed(2)}, 1.);
         float on = smoothstep(-.12, .35, dot(normalize(mat3(m) * vec3(0., 0., 1.)), normalize(-c.xyz)));
-        c.xy += position.xy * 1.15 * on * blaze;
+        c.xy += position.xy * 1.15 * on * (gl_InstanceID == 0 ? blaze * first : blaze); // (first: only the nearest)
         c.xyz += normalize(-c.xyz) * .12;
         vU = uv; gl_Position = projectionMatrix * c;
       }`, fragmentShader: 'uniform sampler2D map; varying vec2 vU; void main() { gl_FragColor = vec4(texture2D(map, vU).rgb, 1.); }' });
@@ -203,6 +203,7 @@ export class Devoted {
     const spots = [[0, 1.5, -0.2], [0.42, 1.9, 0.5], [-0.42, 1.9, 0.5], [0, 1.95, -0.1], [0.26, 0.2, -0.6]];
     for (let i = 0; i < n * PUFFS; i++) from.set([...spots[i % PUFFS], some(i, 5)], i * 4);
     this.sugar = make(quad().setAttribute('from', new THREE.InstancedBufferAttribute(from, 4)), sugar, n * PUFFS);
+    this.heads[2].renderOrder = 6; // (over anything else that glows)
     for (const m of [...this.bodies, ...this.heads, this.sugar]) m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.list = [];
   }

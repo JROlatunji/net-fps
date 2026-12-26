@@ -485,9 +485,9 @@ Object.assign(LINES, {
   orb3: ['Grace', 'Then where?', 'determined'],
   orb4: ['Jamal', 'Outside the space station. There’s a module for experiments, and it bolts on to that.'],
   orb5: ['Grace', 'Why are all its lights off?', 'calm'],
-  orb6: ['Grace', 'What are those THINGS?!', 'shocked'],
-  orb7: ['Grace', 'Are they scratching HOTDOGS into it?!', 'shocked'],
-  orb8: ['Grace', 'They’re worshipping our cake!', 'shocked'],
+  orb6: ['Grace', 'What are those THINGS?!', 'shocked'], // (cut: you can see them. It's only here because lines go by position)
+  orb7: ['Grace', 'Is that a hotdog?', 'calm'],
+  orb8: ['Grace', 'They’re worshipping our wedding cake!', 'shocked'],
   orb9: ['Jamal', 'It is made of hotdogs.'],
   orb10: ['Grace', 'There’s only one place to dock. Tell me that module’s right next to it.', 'calm'],
   orb11: ['Jamal', 'It’s on the other side.'],

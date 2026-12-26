@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Level 3's opening scene (js/opening.js), frame by frame in a browser: pictures, or a film of it to look at.
-//   node scripts/film-opening.mjs <folder> [fps, or a list of seconds]    BUILT=1: dist/ is already built. BOTS=3: that many with you
+//   node scripts/film-opening.mjs <folder> [fps, or a list of seconds]    BUILT=1: dist/ is already built. BOTS=3: that many with you. TALL=1: a phone held upright
 import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -23,7 +23,7 @@ const server = createServer((req, res) => {
 });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-background-timer-throttling', '--disable-renderer-backgrounding'] });
-const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
+const page = await (await browser.newContext({ viewport: process.env.TALL ? { width: 390, height: 844 } : { width: 1280, height: 720 } })).newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e.stack ?? e)));
 page.on('console', (m) => (m.type() === 'error' || /shader|THREE/i.test(m.text())) && errors.push(m.text().slice(0, 600)));
