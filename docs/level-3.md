@@ -155,6 +155,17 @@ So being slow costs you something everybody can see, and it never ends the level
 
 **Eighth go: why wouldn't people just jump on to the space station?** (his). They would, so there's nowhere on it to land. **Two ways, on a switch on the page, for him to choose between:** *round backs*, with nothing to grip, so you slide off the side and can't jump from it; or *solar arrays* (his idea). The first try at those “look like little fences” (his), so they're wings 44 m tall now, along the edge of the modules, with more standing on their own on the far side: a canyon of them, open at the top and the bottom. `check.cjs` tries both (`node scripts/jumps/check.cjs arrays`): it lands on every bit of the outside and tries to stay. Pale and flat with an orange edge is the only thing you can stand on.
 
+**He chose the solar arrays** (Dec 26: “Baseline solar panels as the design choice for barriers”). The switch is gone.
+
+**Ninth go: no shortcuts** (his: “ruthlessly vet the design for shortcuts… Be sneaky and creative”). `scripts/jumps/cheat.cjs` plays by the same rules you do and tries to get out of doing it properly: skipping platforms, round, over and under things, being thrown by a block or a bang, standing on scenery, handrails from the wrong side, and about 90,000 flights at random a go. Run it after any change to the layout or the jump. What it found, and what's been done (these fixes are Claude's, NOT approved):
+- **Tapping the jets went a quarter further than holding them.** Once lit, they burn whether you're holding on or not.
+- **You could go out and round the blocks, or over them.** Each has a wall of panels either side of it, with a door, and comes out as far as the wall does.
+- **You could skid along the slope in the machine.** It only takes you down now, and you can't jump off it. The jaws go right across, the shaft's longer, and the bottom's open right up to the jaws.
+- **You could miss out a thin platform by going straight on, or a corridor by going round it.** Walls of panels, with a door only where you're meant to go; and some are further apart.
+- **Handrails could be had from 4 m off, through things.** 2.8 m now.
+
+**For the real game:** nobody's melee can hit an enemy in the jump puzzle, so specials never charge (his, Dec 26). That's what stops the Mother of the Groom's Snap (1.4 times as fast) breaking the jumps. Everybody has to start it with nothing charged, or you could bring one in (Claude's, NOT approved). And it's the same jets for everybody: the guests' own walking speeds mustn't change how far they go in the air.
+
 **Seventh go:** design only for now, not looks (his). **The hotdog symbol itself is good (his), but smeared all over the hull it looked bad, so there are none on the station for now:** don't put them back till he asks. **In the machine, the platforms are the ground** (his): a piece of the slope swings up on its top edge till it's level, stays, and swings back down to being the slope. All of it goes round every 8 s, slabs and all (Claude's), and `check.cjs` sets off at 32 different moments to see there's always a way through.
 
 **Sixth go, his notes on the fifth:** “why would someone only jump onto the blue path instead of crawling over the space station itself? What's the incentive/blocker?”, and platforms shut up inside the station. The second was a bug: `check.cjs` now looks from the edge of every jump to where you land, and nothing's allowed in the way.

@@ -365,3 +365,4 @@ errors, real frame rate.
 - Dec 26: **level 3's jumps, seventh go** (`scripts/jumps/`): no hotdog symbols on the station for now (his: design first, looks later); and the machine's platforms are pieces of its slope that swing up level and back down (his).
 - Dec 26: **level 3's jumps, eighth go** (`scripts/jumps/`): nowhere on the station to land but the platforms, two ways for him to choose between, round backs or solar arrays (his). Nothing in the game's changed.
 - Dec 26: **level 3's jumps:** the solar arrays are very high walls now, not fences (his): `wings` and `ROWS` in `scripts/jumps/model.js`.
+- Dec 26: **level 3's jumps, ninth go:** solar arrays it is (his); and no shortcuts: `scripts/jumps/cheat.cjs` tries to cheat, and can't find a way. Nothing in the game yet.
