@@ -30,7 +30,7 @@ import { DRUNK, BOSS, CLIMBING, FRANKEN, MASS, CLUNG, PACKED, POISONED, SHIELD, 
 import { BOTTLES, CORNERS, PICKUPS, cartSteer } from './level1.js';
 import { nextStep } from './nav.js';
 import { clearLine } from './geo.js';
-import { addPlayer, applyInput, parseInput, removePlayer, spawnState, worldEntities } from './sim.js';
+import { addPlayer, applyInput, parseInput, removePlayer, spawnState, spot, worldEntities } from './sim.js';
 import { CAPACITY } from './team.js';
 import { champagne, charge, freeGuest, guestName, guestRole } from './party.js';
 
@@ -536,7 +536,12 @@ export class BotTeam {
     const p = addPlayer(world, id, undefined, char);
     if (!p) return null;
     p.bot = true;
-    if (host) p.m = spawnState(host.x, host.z, host.y, host.yaw);
+    if (host) {
+      // (beside you, not inside you; unless there's something in between)
+      const { x, z } = spot(host, world.players.size - 1);
+      const clear = clearLine(host.x, host.y + 1, host.z, x, host.y + 1, z);
+      p.m = spawnState(clear ? x : host.x, clear ? z : host.z, host.y, host.yaw);
+    }
     const roster = this.session.roster();
     const name = `Bot · ${guestName(char)}`;
     roster[id] = { name, color: BOT_COLOR, kills: 0, char, bot: 1 };
