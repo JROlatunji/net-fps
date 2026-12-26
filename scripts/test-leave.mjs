@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { STEP_DT, TICK, addPlayer, applyInput, createWorld, parseInput, replay, spawnState, stepPlayer, tickWorld, worldEntities } from '../js/sim.js';
 import { Bot } from '../js/bot.js';
 import { MASS } from '../js/horde.js';
+import { STATION } from '../js/level3.js';
 import { LAB } from '../js/level2.js';
 import { MAP, METRO, aboard, metroSpot, setMap } from '../js/level1.js';
 import { setGates, solidAt, groundUnder } from '../js/geo.js';
@@ -94,15 +95,26 @@ same(w, fresh());
 assert.ok(w.dir.stage === 'lab' && !sc() && [...w.players.values()].every((p) => p.m.z > 0 && Math.abs(p.m.y) < 0.1 && p.side === undefined), 'on the train');
 heard = play(w, 8, []).map((h) => h[1]);
 assert.ok(heard.includes('lab1'), 'Grace says why you are here: ' + heard);
-// and level 2 again, once that's over: from nothing, not from where you got to
+// and on to level 3, once that's over, the same way: from nothing, not from where you got to
 Object.assign(w.dir, { stage: 'demo', t: 0, cut: 4 });
 w.dir.told.add('wedding');
 Object.assign(w.gates, { apse: 0, pews: 0 });
 for (const p of w.players.values()) p.side = 1;
 play(w, 2, []);
-assert.ok(sc().r && !sc().n, 'nothing after level 2');
+assert.ok(MAP.seed === STATION && worldEntities(w)['d:0'].map === STATION && sc().n && !sc().g, 'level 3, behind the card');
+say(['p0', 'p1', 'p2', 'p3', 'p4']);
+assert.ok(sc().g, 'and everybody has it');
 replay(w);
-same(w, fresh());
+const station = createWorld({ map: STATION, seed: 3 });
+for (let k = 0; k < 5; k++) addPlayer(station, 'p' + k);
+same(w, station);
+assert.ok(w.dir.stage === 'space' && !sc(), 'its opening');
+// and there's nothing after that: that one again
+Object.assign(w.dir, { stage: 'demo', t: 0 });
+play(w, 2, []);
+assert.ok(sc().r && !sc().n && MAP.seed === STATION, 'nothing after level 3');
+replay(w);
+assert.equal(w.dir.stage, 'space');
 assert.ok(w.dir.cut === undefined && [...w.players.values()].every((p) => p.side === undefined));
 // a machine that never says so doesn't hold it up for ever
 w = over(2, 25);

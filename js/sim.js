@@ -329,20 +329,23 @@ function release(p) {
   p.c.held = null;
 }
 
-// Level 1's over, the screen's black and the scorecard's up: that's when New York goes and level 2's laid out, here and
+// What comes after this one: level 2 after New York, level 3 after that, and nothing yet after that
+const nextMap = () => (MAP.seed === STATION ? null : MAP.seed === LAB ? [STATION, STATION_CP] : [LAB, LAB_CP]);
+// The level's over, the screen's black and the scorecard's up: that's when it goes and the next one's laid out, here and
 // (the map's number is in the snapshot) on everybody's machine. Each says when it's drawn it (an input's rd), and
 // then the card says Keep going (drinks.js stepCard, hud.js card): the Groom's design
 function layNext(world) {
-  setMap(LAB);
+  const [map, cp] = nextMap();
+  setMap(map);
   clearHorde(world.horde);
   world.hazards.length = world.taxis.length = 0;
   world.cart = world.run = null;
   world.pickups = PICKUPS.map((c) => ({ ...c }));
   world.bottles = BOTTLES.map(() => 0);
-  world.checkpoint = LAB_CP;
+  world.checkpoint = cp;
   Object.assign(world.dir, { on: 1, onT: world.dir.t });
   let n = 0;
-  const at = CHECKPOINTS[LAB_CP];
+  const at = CHECKPOINTS[cp];
   for (const p of world.players.values()) {
     const { x, z } = spot(at, n++);
     p.m = spawnState(x, z, at.y ?? 0, at.yaw ?? 0);
@@ -350,11 +353,11 @@ function layNext(world) {
   }
 }
 
-// It's over, and the host's pressed the button: on from level 1 to level 2; or level 2 (or the old end of New York) again
+// It's over, and the host's pressed the button: on to the next level; or the last one there is (or the old end of New York) again
 export function replay(world) {
   const { stage } = world.dir;
   if (!['done', 'demo'].includes(stage)) return;
-  if (stage === 'demo' && MAP.seed !== LAB && MAP.seed !== STATION) layNext(world);
+  if (stage === 'demo' && !world.dir.on && nextMap()) layNext(world);
   world.checkpoint = 0;
   for (const player of world.players.values()) {
     player.gifts = 0;
@@ -362,18 +365,16 @@ export function replay(world) {
   }
   world.kills = 0;
   clearScores(world);
-  if (MAP.seed === STATION) {
-    world.checkpoint = STATION_CP;
-    createDirector(world, { startCp: STATION_CP });
-  } else if (MAP.seed === LAB) {
+  if (MAP.seed === LAB || MAP.seed === STATION) {
     // (as if you'd just arrived: nothing said, nothing done, every door shut, nobody on a side)
+    const cp = MAP.seed === LAB ? LAB_CP : STATION_CP;
     clearHorde(world.horde);
-    world.checkpoint = LAB_CP;
+    world.checkpoint = cp;
     world.pickups = PICKUPS.map((c) => ({ ...c }));
-    for (const k in world.gates) delete world.gates[k]; // (New York's too)
+    for (const k in world.gates) delete world.gates[k]; // (the last level's too)
     Object.assign(world.gates, GATES());
     for (const p of world.players.values()) Object.assign(p, { side: undefined, mut: false, skip: false, eaten: false, inside: false, grip: false, air: false, sauce: 0 });
-    createDirector(world, { startCp: LAB_CP });
+    createDirector(world, { startCp: cp });
   } else if (MAP.seed) {
     // (another city)
     clearHorde(world.horde);
@@ -434,8 +435,8 @@ export function tickWorld(world, dt) {
   stepDirector(world, dt);
   if (world.dir.stage === 'demo') {
     stepCard(world);
-    if (world.dir.card && MAP.seed !== LAB && MAP.seed !== STATION && world.dir.t > CARD.at + 0.7) layNext(world);
-    // (nobody real to press Keep going? Then it presses itself, once there's been time to read the card. Not Play again, after level 2)
+    if (world.dir.card && !world.dir.on && nextMap() && world.dir.t > CARD.at + 0.7) layNext(world);
+    // (nobody real to press Keep going? Then it presses itself, once there's been time to read the card. Not Play again, after the last one)
     const { on, ready, card, t } = world.dir;
     if (on && ready && card.at >= 0 && t > card.at + CARD.alone && world.players.size && [...world.players.values()].every((p) => p.bot)) replay(world);
   }

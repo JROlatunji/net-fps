@@ -17,6 +17,8 @@ import { DRESSED } from '../js/horde.js';
 import { OTHERS } from '../js/stomach.js';
 import { DOC, FILL, LIGHT, atPump, ringAt } from '../js/fluxpump.js';
 import { LINES } from '../js/grace.js';
+import { MAP } from '../js/level1.js';
+import { STATION, STATION_CP } from '../js/level3.js';
 
 const T = 1 / 30;
 const only = process.argv[2];
@@ -238,7 +240,7 @@ if (!only || only === 'rules') {
     assert(had.size > 1, 'and not only the ones in costume');
     assert(new Set(seen).size > 1, 'not the same three every time');
     // that's the last of them. She thrashes about till whoever's in there is out; and then her end, and nobody says anything about a quench
-    assert(!/quench/i.test(['gone1', 'gone2', 'gone3', 'end1', 'end2', 'end3', 'hug1', 'hug2', 'hug3', 'loot1', 'go1', 'door1', 'door2', 'door3'].map((id) => LINES[id][1]).join()));
+    assert(!/quench/i.test(['gone1', 'gone2', 'gone3', 'spent1', 'spent2', 'end3', 'hug1', 'hug2', 'hug3', 'loot1', 'go1', 'door1', 'door2', 'door3'].map((id) => LINES[id][1]).join()));
     assert(w.log.some((e) => e.k === 'say' && /^gone[13]$/.test(e.id)), 'told to get out');
     assert(ticks(w, THROES.most + 1, () => c.act === 'fall') && ps.every((q) => !q.inside) && Math.hypot(c.b.x - BRIDE.home.x, c.b.z - BRIDE.home.z) < 0.3, 'back where she started');
     ps.forEach((p) => ((p.c.useHeld = false), (p.eaten = true)));
@@ -268,7 +270,7 @@ if (!only || only === 'rules') {
     assert(ticks(w, 20, () => w.dir.card), 'the scorecard');
     applyInput(w, 'p0', parseInput({ replay: true, dt: 0.02 }));
     ticks(w, 0.2);
-    assert(w.dir.stage === 'lab' && w.checkpoint === LAB_CP, 'again? From the train');
+    assert(w.dir.stage === 'space' && w.checkpoint === STATION_CP && MAP.seed === STATION, 'and on to level 3');
   }
   // the ray, whichever way you ask for it: that's everybody, wherever they are. And you're back at the ring, with what's off her still off
   for (const why of ['none', 'twice']) {
