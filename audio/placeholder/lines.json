@@ -818,49 +818,51 @@
   "said right"
  ],
  "ring2": [
-  "She’s still hungry. If nobody goes in, that magnet quenches.",
+  "She’s about to flux.",
   "am_michael",
   1.0,
   ""
  ],
  "ring3": [
-  "Then everybody grab a pew, and hold on! And one of you, let go!",
+  "She’s about to WHAT?!",
   "af_heart",
   1.12,
-  ""
+  "",
+  "said right"
  ],
  "ring4": [
-  "She’s doing it again! Grab hold! Who hasn’t been in yet?",
+  "Grab hold! Who HASN’T been fluxed yet?!",
   "af_heart",
   1.12,
-  ""
+  "",
+  "said right"
  ],
  "ring5": [
-  "Grab hold! There’s only one of you left to let go, and you know who you are!",
+  "Grab hold! There’s only one of you left who hasn’t been fluxed, and you know who you are!",
   "af_heart",
   1.12,
   ""
  ],
  "ring8": [
-  "She only eats anybody once, and last time you ran out of people! Grab hold, and don’t waste them!",
+  "Nobody gets fluxed twice, and last time you ran out of people! Grab hold, and don’t waste them!",
   "af_heart",
   1.12,
   ""
  ],
  "ray1": [
-  "Nobody’s let go! It’s not going to hold!",
+  "Nobody’s let go! She can’t hold much more!",
   "af_heart",
   1.12,
   ""
  ],
  "ray2": [
-  "Not them! She’s already had them!",
+  "Not them! They’re fluxed already!",
   "af_heart",
   1.12,
   ""
  ],
  "ray3": [
-  "She’s had every one of you! There’s nobody left to go in!",
+  "She’s fluxed every single one of you!",
   "af_heart",
   1.12,
   ""
@@ -972,25 +974,25 @@
   ""
  ],
  "belly1": [
-  "Take a number, please! She’ll get to you as soon as she can.",
+  "Oh good, a visitor! Mind the wheel. I’m in it.",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,"
  ],
  "belly2": [
-  "Oh good, another one! Do sit down. Those chairs were a pew this morning.",
+  "Oh good, another one! I’ve gone in the other way round this time.",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,"
  ],
  "belly3": [
-  "There’s a bit of a wait, I’m afraid. They were all here before you.",
+  "I’d shake your hand, but mine’s gone round the back.",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,"
  ],
  "belly4": [
-  "Is it about the food? Everybody’s in about the food.",
+  "I did try to miss it. It’s ever so magnetic.",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,"
@@ -1057,16 +1059,17 @@
   ""
  ],
  "out1": [
-  "Oh, you can go now! It’s just past the desk. I’m afraid it’s one way only.",
+  "You can come out now! Mind the step, it’s a bit fluxy.",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,"
  ],
  "out2": [
-  "Don’t think about where it goes! Just go!",
+  "Don’t ask! Just GO, before she does it again!",
   "af_heart",
   1.12,
-  ""
+  "",
+  "said right"
  ],
  "out3": [
   "Who’s still in there?! The way out’s open, so get out of her!",
@@ -1123,7 +1126,7 @@
   "asetrate=24000*0.93,aresample=24000,"
  ],
  "cut2": [
-  "Could you keep it down out there? We’ve got people waiting.",
+  "Was that one important? I can never remember.",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,"
@@ -2021,6 +2024,161 @@
  ],
  "fort3": [
   "You’ll never get over those! Send somebody round the end, and throw the punch over to them!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "flux1": [
+  "She’s got a pump to get rid of it. It must be stuck.",
+  "am_michael",
+  1.0,
+  ""
+ ],
+ "flux2": [
+  "Is that the big wheel? Only I seem to be in it.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,"
+ ],
+ "flux3": [
+  "Grab a pew, everybody! And ONE of you, let go!",
+  "af_heart",
+  1.12,
+  "",
+  "said right"
+ ],
+ "flux4": [
+  "Get in there and knock him out of it, before she fluxes EVERYWHERE!",
+  "af_heart",
+  1.12,
+  "",
+  "said right"
+ ],
+ "flux5": [
+  "How much flux has she GOT?!",
+  "af_heart",
+  1.12,
+  "",
+  "said right"
+ ],
+ "flux6": [
+  "She’s been saving it up.",
+  "am_michael",
+  1.0,
+  ""
+ ],
+ "flux7": [
+  "Could somebody hurry? I can feel a big one coming.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,"
+ ],
+ "flux8": [
+  "Then we’re fluxed.",
+  "am_michael",
+  1.0,
+  ""
+ ],
+ "flux9": [
+  "Is that all FLUX?!",
+  "af_heart",
+  1.12,
+  "",
+  "said right"
+ ],
+ "flux10": [
+  "Don’t get it in your mouth.",
+  "am_michael",
+  1.0,
+  ""
+ ],
+ "flux11": [
+  "It’s perfectly natural! Everybody fluxes at weddings.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,"
+ ],
+ "who1": [
+  "Who are all those people in there?!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "who2": [
+  "They made her cables! They really put themselves into it.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,"
+ ],
+ "who3": [
+  "Then that’s what’s going in the punch!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "back1": [
+  "Oh! She wants me back!",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,"
+ ],
+ "back2": [
+  "Coming, darling!",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,"
+ ],
+ "back3": [
+  "Again? She can’t be without me!",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,"
+ ],
+ "back4": [
+  "Save my place! I won’t be long.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,"
+ ],
+ "spat1": [
+  "I’m back! You didn’t have to wait for me.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,"
+ ],
+ "spat2": [
+  "Did anybody save me a seat?",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,"
+ ],
+ "spat3": [
+  "She’s only shy. She’ll warm up.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,"
+ ],
+ "spat4": [
+  "Has everybody met everybody?",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,"
+ ],
+ "plus1": [
+  "You never said you were bringing a plus one!",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,"
+ ],
+ "plus2": [
+  "I said ONE of you! Now you’re BOTH fluxed!",
+  "af_heart",
+  1.12,
+  "",
+  "said right"
+ ],
+ "died3": [
+  "They didn’t make it, and she’s still filling up! Somebody else, get in there!",
   "af_heart",
   1.12,
   ""

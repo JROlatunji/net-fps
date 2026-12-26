@@ -73,7 +73,7 @@ export function stepPlayer(state, input) {
     s.vy = PLAYER.jump;
     s.g = 0;
   }
-  s.vy -= PLAYER.gravity * dt;
+  s.vy -= PLAYER.gravity * (s.lg || 1) * dt; // (lg: how much of it there is. The bride's stomach, fluxpump.js)
 
   moveAxis(s, 'x', s.vx * dt);
   moveAxis(s, 'z', s.vz * dt);

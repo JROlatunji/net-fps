@@ -273,9 +273,9 @@ export const BRIDE = {
   home: { x: GLASS, z: -269.8 }, leash: 5.6, sees: 15, speed: 1.5, haul: 1.9, turn: 1.55, // her: where she stands, how far she'll go from it; m/s by herself, and hauled along by the ring; rad/s
   altar: -281.9,
   // The vortex (his, Dec 25): the magnet's on her finger, and everything goes to it. hand, mouth: where they are (her Feed clip, at the start of
-  // it), and she's got you in the one for the last of the way to the other (caught: from how far along). blow: s till nobody can stay on their feet, by how hard it's got; charge:
-  // s till the ray if nobody's gone in (first: the first one, with Grace to listen to); drag: m/s it has you by, before that
-  vortex: { hand: [11.7, UP + 7.76, -268], mouth: [13.46, UP + 5.2, -269], caught: 0.8, blow: [5.5, 5, 4.5, 4], charge: [14, 12.5, 11, 10], first: [12, 25], drag: [0.6, 3.2], grip: 0.95 },
+  // it), and she's got you in the one for the last of the way to the other (caught: from how far along). blow: s till nobody can stay on their feet, by how hard it's got; how long till she's full: fluxpump.js FILL;
+  // drag: m/s it has you by, before that
+  vortex: { hand: [11.7, UP + 7.76, -268], mouth: [13.46, UP + 5.2, -269], caught: 0.8, blow: [5.5, 5, 4.5, 4], drag: [0.6, 3.2], grip: 0.95 },
   spit: -261.5, catch: 4, // where she spits you out to, if you've died in there; s you get to find a pew, once you've come out the other way
   // the quench: s it charges up, cold; s the heat takes to get out as far as reach, and that's everywhere. Claude's, NOT approved
   ray: { aim: 2.6, over: 1.5, reach: 40 },
@@ -299,7 +299,7 @@ export const BRIDE = {
 // Outside, behind it: over the rocks to the pad, and the rocket with its cargo bay open
 export const PAD = { x: GLASS, z: -325.3, x0: 6.5, x1: 20.5, z1: -286.3, bay: { x0: GLASS - 2.6, x1: GLASS + 2.6, z0: -327.9, z1: -322.7, h: 3.2 }, wait: 25 };
 // Her stomach, which Dr Quench has made into a waiting room: a long way off on its own, past the rocket, on the same level. No way out of it
-export const BELLY = { x: GLASS, z: -352, w: 7.2, d: 6.4, h: 6.2, near: -342, desk: [GLASS, -357.2], in: [GLASS, -347.3], gullet: [GLASS, -352], out: [GLASS - 4.2, -357.7] }; // (w, d: from its middle to its walls; in: where you land; gullet: what you all come down; out: the way out, once it's open)
+export const BELLY = { x: GLASS, z: -353, w: 8, d: 8, h: 9.4, near: -342, in: [GLASS, -347.4], pump: [GLASS, -358], gullet: [GLASS, -355.4], lip: 6.35, out: [GLASS - 5.2, -358.2] }; // (w, d: from its middle to its walls; in: where you land; pump: the flux pump, fluxpump.js; gullet: what you all come down, and lip, how high up the end of it is; out: the way out, once it's open)
 export const GULP = 6.8; // s down her throat, on the way in (belly.js)
 export const inBelly = (m) => m.z < BELLY.near;
 export const LOCK = { late: 9, bring: 30, odd: 3, again: 11, force: 60, clear: 30 };
@@ -496,7 +496,7 @@ export function layLab({ box, ground, pit, steps }) {
   solid(B.x1, B.x1 + 0.3, UP, UP + 5, B.z0, B.z1);
   solid(B.x0, B.x1, UP, UP + 5, B.z0 - 0.3, B.z0);
   solid(B.x0, B.x1, UP + B.h, UP + 5, B.z0, B.z1);
-  // her stomach: four walls, a floor and a roof, the desk, and the chairs
+  // her stomach: four walls, a floor and a roof, the corners filled in, and the pump
   const Q = BELLY;
   solid(Q.x - Q.w - 1, Q.x + Q.w + 1, UP - 0.5, UP, Q.z - Q.d - 1, Q.z + Q.d + 1);
   ground('shopfloor', Q.x - Q.w - 1, Q.x + Q.w + 1, Q.z - Q.d - 1, Q.z + Q.d + 1, UP);
@@ -505,5 +505,10 @@ export function layLab({ box, ground, pit, steps }) {
     solid(Q.x + e * (Q.w + 0.5) - 0.5, Q.x + e * (Q.w + 0.5) + 0.5, UP, UP + Q.h, Q.z - Q.d, Q.z + Q.d);
     solid(Q.x - Q.w, Q.x + Q.w, UP, UP + Q.h, Q.z + e * (Q.d + 0.5) - 0.5, Q.z + e * (Q.d + 0.5) + 0.5);
   }
-  solid(Q.desk[0] - 1.6, Q.desk[0] + 1.6, UP, UP + 1.1, Q.desk[1] - 0.4, Q.desk[1] + 0.4);
+  for (let k = 0; k < 4; k++) for (const e of [-1, 1]) for (const f of [-1, 1]) {
+    const [a, b] = [Q.x + e * Q.w, Q.x + e * (Q.w - 3 + 0.75 * k)];
+    const [c, d] = [Q.z + f * (Q.d - 0.75 * k), Q.z + f * (Q.d - 0.75 * (k + 1))];
+    solid(Math.min(a, b), Math.max(a, b), UP, UP + Q.h, Math.min(c, d), Math.max(c, d));
+  }
+  solid(Q.pump[0] - 1.9, Q.pump[0] + 1.9, UP, UP + 4.4, Q.pump[1] - 1.1, Q.pump[1] + 0.9);
 }

@@ -210,17 +210,18 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   wed7: ['Dr Quench', 'Not me, sweetheart! I’m the groom!', 'panicked'],
   late1: ['Grace', 'Did she just EAT him?!', 'shocked'],
   late2: ['Jamal', 'Yes.'],
-  // the fight. She breathes in, and somebody's got to go (the Groom's, Dec 25). (belly.., cut..: he's in there)
+  // the fight. She breathes in, and somebody's got to go (the Groom's, Dec 25), and smack Dr Quench out of the pump (his, Dec 26; the rest of it's at the end). Everybody says
+  // “flux” as if it were something much ruder: Grace is appalled, Jamal means it, and Dr Quench thinks it's lovely (his idea). (belly..: he's in there, in the wheel)
   ring1: ['Grace', 'What’s she doing NOW?!', 'shocked'],
-  ring2: ['Jamal', 'She’s still hungry. If nobody goes in, that magnet quenches.'],
-  ring3: ['Grace', 'Then everybody grab a pew, and hold on! And one of you, let go!', 'panicked'],
-  ring4: ['Grace', 'She’s doing it again! Grab hold! Who hasn’t been in yet?', 'panicked'],
-  ring5: ['Grace', 'Grab hold! There’s only one of you left to let go, and you know who you are!', 'determined'],
+  ring2: ['Jamal', 'She’s about to flux.'],
+  ring3: ['Grace', 'She’s about to WHAT?!', 'shocked'],
+  ring4: ['Grace', 'Grab hold! Who HASN’T been fluxed yet?!', 'panicked'],
+  ring5: ['Grace', 'Grab hold! There’s only one of you left who hasn’t been fluxed, and you know who you are!', 'determined'],
   // (everybody's been in once, and that's your lot: his. ring8's the next time round)
-  ring8: ['Grace', 'She only eats anybody once, and last time you ran out of people! Grab hold, and don’t waste them!', 'determined'],
-  ray1: ['Grace', 'Nobody’s let go! It’s not going to hold!', 'panicked'],
-  ray2: ['Grace', 'Not them! She’s already had them!', 'panicked'],
-  ray3: ['Grace', 'She’s had every one of you! There’s nobody left to go in!', 'panicked'],
+  ring8: ['Grace', 'Nobody gets fluxed twice, and last time you ran out of people! Grab hold, and don’t waste them!', 'determined'],
+  ray1: ['Grace', 'Nobody’s let go! She can’t hold much more!', 'panicked'],
+  ray2: ['Grace', 'Not them! They’re fluxed already!', 'panicked'],
+  ray3: ['Grace', 'She’s fluxed every single one of you!', 'panicked'],
   // the church joins in (pews.js, order.js): they get up; and the first time she tries each new thing, somebody says what to do about it. He's inside her, listening
   dance1: ['Grace', 'Why are they all getting up?!', 'shocked'],
   dance2: ['Dr Quench', 'It’s the first dance! They’ve hardly moved all day.', 'ecstatic'],
@@ -240,11 +241,11 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   fling2: ['Dr Quench', 'It’s ten kiloamps! I got everything on our wedding list myself, in the end.', 'lonely'],
   fling3: ['Grace', 'Well, she’s about to throw it! When those lines go white, get out of the way!', 'panicked'],
   fling4: ['Grace', 'She’s not letting go of that one! It’ll come straight back, so don’t stand in between!', 'panicked'],
-  // her stomach. He's opened a waiting room in there, and everybody who comes in gets one of these
-  belly1: ['Dr Quench', 'Take a number, please! She’ll get to you as soon as she can.', 'ecstatic'],
-  belly2: ['Dr Quench', 'Oh good, another one! Do sit down. Those chairs were a pew this morning.', 'ecstatic'],
-  belly3: ['Dr Quench', 'There’s a bit of a wait, I’m afraid. They were all here before you.', 'pleading'],
-  belly4: ['Dr Quench', 'Is it about the food? Everybody’s in about the food.', 'dreaming'],
+  // her stomach. He's stuck in the pump, and everybody who comes in gets one of these
+  belly1: ['Dr Quench', 'Oh good, a visitor! Mind the wheel. I’m in it.', 'ecstatic'],
+  belly2: ['Dr Quench', 'Oh good, another one! I’ve gone in the other way round this time.', 'ecstatic'],
+  belly3: ['Dr Quench', 'I’d shake your hand, but mine’s gone round the back.', 'pleading'],
+  belly4: ['Dr Quench', 'I did try to miss it. It’s ever so magnetic.', 'dreaming'],
   belly5: ['Dr Quench', 'You’ve just missed somebody! They were here a minute ago, and then they weren’t.', 'dreaming'], // (whoever was in there last died in there)
   belly6: ['Dr Quench', 'Have you been here before? No, nobody ever comes back.', 'lonely'],
   shout1: ['Grace', 'Some of them in there are dressed up! What have they got on?! Shout it out!', 'determined'], // (whoever's in there)
@@ -257,8 +258,8 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   died1: ['Grace', 'They didn’t make it! She’s still hungry, so it’ll have to be somebody else!', 'shocked'],
   died2: ['Grace', 'She’s brought them back up! Somebody get them on their feet, and don’t drop that punch!', 'shocked'],
   // it's gone off in her back, and that's opened the other end (stomach.js)
-  out1: ['Dr Quench', 'Oh, you can go now! It’s just past the desk. I’m afraid it’s one way only.', 'ecstatic'],
-  out2: ['Grace', 'Don’t think about where it goes! Just go!', 'panicked'],
+  out1: ['Dr Quench', 'You can come out now! Mind the step, it’s a bit fluxy.', 'ecstatic'],
+  out2: ['Grace', 'Don’t ask! Just GO, before she does it again!', 'panicked'],
   out3: ['Grace', 'Who’s still in there?! The way out’s open, so get out of her!', 'determined'],
   made1: ['Grace', 'That’s the one! It’s got to go in her back, so get it down there!', 'relieved'],
   made1b: ['Grace', 'And nobody have it twice! You remember what it does to people!', 'determined'],
@@ -269,7 +270,7 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   hot1: ['Grace', 'It’s through! Get round behind her, and throw it at one of those cables!', 'determined'],
   far2: ['Grace', 'She’d only catch it! It’s got to go in her back!', 'determined'],
   cut1: ['Dr Quench', 'Did somebody turn the lights down? It’s very romantic.', 'dreaming'],
-  cut2: ['Dr Quench', 'Could you keep it down out there? We’ve got people waiting.', 'pleading'],
+  cut2: ['Dr Quench', 'Was that one important? I can never remember.', 'pleading'],
   cut3: ['Dr Quench', 'She’s gone ever so quiet. Is it time for my speech?', 'dreaming'],
   gone1: ['Grace', 'What’s happening to the magnet?!', 'shocked'],
   gone2: ['Jamal', 'It’s quenching. Everybody get back!'],
@@ -429,3 +430,38 @@ export const saysHotdog = (id) => /hotdog/i.test(LINES[id]?.[1] ?? '') && LINES[
 
 // The pews wind up to the bride, for her last cable (pewplan.js WINDING). Down here because the ids go by position. The words are Claude's, NOT approved
 LINES.fort3 = ['Grace', 'You’ll never get over those! Send somebody round the end, and throw the punch over to them!', 'panicked'];
+
+// The flux pump (fluxpump.js; the Groom's, Dec 26). Down here because the ids go by position. The words are Claude's, off his direction
+Object.assign(LINES, {
+  // the first time, after ring3
+  flux1: ['Jamal', 'She’s got a pump to get rid of it. It must be stuck.'],
+  flux2: ['Dr Quench', 'Is that the big wheel? Only I seem to be in it.', 'dreaming'],
+  flux3: ['Grace', 'Grab a pew, everybody! And ONE of you, let go!', 'panicked'],
+  flux4: ['Grace', 'Get in there and knock him out of it, before she fluxes EVERYWHERE!', 'panicked'],
+  flux5: ['Grace', 'How much flux has she GOT?!', 'shocked'],
+  flux6: ['Jamal', 'She’s been saving it up.'],
+  flux7: ['Dr Quench', 'Could somebody hurry? I can feel a big one coming.', 'pleading'],
+  flux8: ['Jamal', 'Then we’re fluxed.'],
+  // out he comes, and it goes everywhere
+  flux9: ['Grace', 'Is that all FLUX?!', 'shocked'],
+  flux10: ['Jamal', 'Don’t get it in your mouth.'],
+  flux11: ['Dr Quench', 'It’s perfectly natural! Everybody fluxes at weddings.', 'ecstatic'],
+  // why it's them that goes in the punch
+  who1: ['Grace', 'Who are all those people in there?!', 'shocked'],
+  who2: ['Dr Quench', 'They made her cables! They really put themselves into it.', 'dreaming'],
+  who3: ['Grace', 'Then that’s what’s going in the punch!', 'determined'],
+  // she wants him back
+  back1: ['Dr Quench', 'Oh! She wants me back!', 'ecstatic'],
+  back2: ['Dr Quench', 'Coming, darling!', 'ecstatic'],
+  back3: ['Dr Quench', 'Again? She can’t be without me!', 'dreaming'],
+  back4: ['Dr Quench', 'Save my place! I won’t be long.', 'ecstatic'],
+  // and there he is again
+  spat1: ['Dr Quench', 'I’m back! You didn’t have to wait for me.', 'ecstatic'],
+  spat2: ['Dr Quench', 'Did anybody save me a seat?', 'lonely'],
+  spat3: ['Dr Quench', 'She’s only shy. She’ll warm up.', 'dreaming'],
+  spat4: ['Dr Quench', 'Has everybody met everybody?', 'ecstatic'],
+  // two of you went in; and whoever did is dead, and he's still stuck
+  plus1: ['Dr Quench', 'You never said you were bringing a plus one!', 'ecstatic'],
+  plus2: ['Grace', 'I said ONE of you! Now you’re BOTH fluxed!', 'shocked'],
+  died3: ['Grace', 'They didn’t make it, and she’s still filling up! Somebody else, get in there!', 'shocked'],
+});
