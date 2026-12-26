@@ -26,7 +26,7 @@ const ROPES = 7; // field lines, wound round it all
 const ROPE = 18; // pieces of each
 
 // What there is flying about in a church with a wedding in it, and most of it metal
-function junk() {
+export function junk() {
   const one = (fn) => {
     const b = new Bits();
     fn(b);

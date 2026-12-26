@@ -173,7 +173,7 @@ export class Riot {
     warmUp(g.dogKinds, bakeClip); // (the conga's steps, one a frame)
     const cam = g.camera;
     const at = (t / LOOP) * this.long;
-    // round the lap; or held still, looking down the room, for those who asked for less camera motion (Settings)
+    // round the lap; or held still, looking along her side of the first two rows, for those who asked for less camera motion (Settings)
     if (g.motion > 0) {
       const [x, z] = this.along(at);
       const [ax, az] = this.along(at + AHEAD * 0.9);
@@ -182,8 +182,8 @@ export class Riot {
       if (cam.aspect > 1.2) cam.rotateY(0.15); // (a bit to one side, so the menu isn't on top of the cake)
       cam.rotation.z += Math.sin(t * 0.5) * 0.025 * g.motion;
     } else {
-      cam.position.set(13.5, UP + 2.1, -196.6);
-      cam.lookAt(13.8, UP + 0.9, -206);
+      cam.position.set(16.6, UP + 2.1, -198.3);
+      cam.lookAt(6, UP + 0.9, -199.6);
     }
     const fov = cam.aspect < 1 ? 88 : 68;
     if (cam.fov !== fov) {

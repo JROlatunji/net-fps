@@ -47,6 +47,7 @@ import { wiped } from './wiped.js';
 import { Maws } from './maws.js';
 import { barLine } from './barhud.js';
 import { ACTS as BRIDE_ACTS, WATCHING, backAt, flight, flyAt, frontAt, holdBy } from './bride.js';
+import { atPump } from './fluxpump.js';
 import { LAUNCH, SHOTS, SHOW, TWICE } from './bridecut.js';
 import { herNow, twoShot } from './twoshot.js';
 import { moveOf } from './costume-clips.js';
@@ -1090,6 +1091,13 @@ export class Game {
       const k = this.sucked;
       return this.placeCast(kind, i, flail, frameAt(flail, d.ct, true), d.x, d.y + 0.5 * k, d.z, d.yaw, -1.15 * k + 0.2 * Math.sin(t * 9 + phase), 0.35 * k * Math.sin(t * 7 + phase), d.flash);
     }
+    // (inside her, with Dr Quench stuck in the pump: they're all up in the air, going round it. fluxpump.js)
+    if (this.church && inBelly(d) && this.floating) {
+      const flail = c.clips.cling ?? c.clips.fall ?? c.clips.idle;
+      d.ct = (d.ct ?? 0) + dt * 0.45;
+      d.clip = null;
+      return this.placeCast(kind, i, flail, frameAt(flail, d.ct, true), d.x, d.y, d.z, d.yaw, 0.7 * Math.sin(t * 0.7 + phase), 1.1 * Math.sin(t * 0.5 + 1.7 * id), d.flash);
+    }
     // (in costume, inside the bride: each has its own way of moving, costume-clips.js)
     const fit = this.wornBy?.get(id);
     const own = fit && moveOf(d, fit, c.clips);
@@ -1743,9 +1751,10 @@ export class Game {
     const act = d?.br ? BRIDE_ACTS[d.br.a] : null;
     const church = this.scenery.bride;
     // (or you've been eaten: that's only you)
-    const eaten = act === 'belly' && !this.obs && d.br.u === this.net.myId;
+    const down = this.obs ? null : d?.br?.us?.find(([id]) => id === this.net.myId);
+    const eaten = Boolean(down) && ['vortex', 'belly'].includes(act);
     // (or you're on your way out)
-    const leaving = !this.obs && d?.br?.lv !== undefined && d.br.u === this.net.myId;
+    const leaving = Boolean(down) && down[2] >= 0;
     // (or she's got you, and you're on the way)
     const fl = act === 'vortex' && !this.obs ? d.br.fl.find((f) => f[0] === this.net.myId) : null;
     if (!fl) this.flown = undefined;
@@ -1754,7 +1763,8 @@ export class Game {
     if (!WATCHING.has(act) && !eaten && !fl && !leaving && !again) return false;
     if (fl) this.flown = this.flown === undefined || Math.abs(this.flown + dt - fl[1]) > 0.35 ? fl[1] : this.flown + dt;
     const T = church.act === act ? church.T : d.br.t;
-    if (eaten && !leaving && T >= SWALLOW) return false;
+    const swallowed = church.down ?? down?.[1] ?? 0;
+    if (eaten && !leaving && !fl && swallowed >= SWALLOW) return false;
     // (held for a moment, so nobody skips it by accident)
     this.skipping = this.keys.has('Space') || this.pressing ? (this.skipping ?? 0) + dt : 0;
     this.hud.setCinematic(true);
@@ -1794,8 +1804,8 @@ export class Game {
       cam.rotateZ(Math.sin(k * 9) * 0.9 * Math.min(1, k * 4) * (1 - k));
       cam.rotateX(Math.sin(k * 13) * 0.16 * (1 - k));
       fov = 78 + 20 * k;
-    } else if (leaving) (this.outYaw = Math.PI), (fov = church.belly.out(church.leaving ?? d.br.lv, cam)); // (you come out behind her, looking at her back)
-    else if (eaten) fov = church.belly.ride(T, cam, d.cm?.p ?? 0);
+    } else if (leaving) (this.outYaw = Math.PI), (fov = church.belly.out(church.leaving ?? down[2], cam)); // (you come out behind her, looking at her back)
+    else if (eaten) fov = church.belly.ride(swallowed, cam, d.cm?.p ?? 0);
     else if (act === 'launch' && T > LAUNCH.up + 1.4) fov = church.rocket.film(T, cam);
     else {
       if (act === 'fall') church.shots ??= SHOTS.fall([d.br.b[0], d.br.b[1]]);
@@ -3505,6 +3515,11 @@ export class Game {
           this.spew({ x: e.x, y: e.y, z: e.z }, 0, 5, 3, 30);
           if (e.p === this.net.myId) this.screenFlash(0.45, 0.3, 0.15, 0.7, 0.6), (this.yaw = Math.PI), (this.pitch = 0);
           break;
+        case 'flux':
+          // (Dr Quench's out of the pump, and it's all over whoever's in there. Everybody else: she's let go)
+          this.shake = Math.max(this.shake, 0.35);
+          if (this.combat?.st) this.screenFlash(0.5, 0.12, 0.8, 0.9, 0.5), this.hud.fluxed();
+          break;
         case 'heave':
           this.shake = Math.max(this.shake, 0.4);
           for (const yaw of [-0.5, 0, 0.5]) this.spew({ x: e.x, y: e.y, z: e.z }, yaw, 6, 3, 20);
@@ -3873,7 +3888,7 @@ export class Game {
     // stands; the HUD doesn't give away what's coming: Jamal, Dec 22)
     if (d.st === 'block' && d.run && !d.sf) meta = !d.op && !c.sauce ? 'Nobody pushing' : '';
     if (c.sauce) meta = (meta ? meta + ' · ' : '') + 'You’re Sauced';
-    if (d.br) meta = c.mu ? 'You’ve had the punch • Don’t touch it again' : (c.mk && d.br.k !== undefined ? 'You’ve been eaten already • ' : '') + (d.br.lf === undefined || WATCHING.has(BRIDE_ACTS[d.br.a]) || ['loot', 'go'].includes(BRIDE_ACTS[d.br.a]) ? '' : d.br.lf ? `${d.br.lf} of you can still go in` : 'Nobody left to go in');
+    if (d.br) meta = c.mu ? 'You’ve had the punch • Don’t touch it again' : (c.mk && !c.st && d.br.k !== undefined ? 'You’re fluxed • ' : '') + (d.br.lf === undefined || WATCHING.has(BRIDE_ACTS[d.br.a]) || ['loot', 'go'].includes(BRIDE_ACTS[d.br.a]) ? '' : d.br.lf ? `${d.br.lf} of you can still go in` : 'Nobody left to go in');
     else if (d.cm) meta = c.mu ? 'You’ve gone green • Don’t touch the concoction' : ''; // (no sides in the bar: his, Dec 26)
     else if (c.sd !== undefined) meta = SIDES[c.sd][1];
     if (d.st === 'done') meta = tier + ' of 7 tiers survived' + (this.net.isHost ? ' • Pause to replay' : '');
@@ -3882,7 +3897,7 @@ export class Game {
     this.hud.setObjective(d.explore || ['leave', 'demo'].includes(d.st) ? '' : SECTION_NAMES[d.sec] ?? '', d.explore ? '' : line, meta);
     this.giftHud(c, d);
     if (d.boss) this.hud.setObjectiveBar(d.boss[0] / d.boss[1], d.boss[2] ? 'Shub-Dogoth' : 'The Dog Father · Cake ' + tier + '/7', true, (d.boss[11] ?? 0) / d.boss[1]);
-    else if (d.br?.k !== undefined) this.hud.setObjectiveBar(d.br.k, '', d.br.k > 0.7);
+    else if (d.br?.k !== undefined) this.hud.setObjectiveBar(d.br.k, 'Flux', d.br.k > 0.7);
     else if (d.cm?.a === 0 && d.cm.b > 0 && !d.cm.o) this.hud.setObjectiveBar(d.cm.b, '');
     else if (d.cm?.h || (d.cm?.a > 2 && !d.br)) this.hud.setObjectiveBar(d.cm.f / (d.cm.fl || CHEM.fuse), `${Math.ceil(d.cm.f)}`, d.cm.f < 3);
     else if (d.cart)
@@ -3921,7 +3936,7 @@ export class Game {
     this.chemButtons(d.cm, c, p, near, view, d.br);
     // she's breathing in, and you're not looking at it: a glow down the side she's on
     let glow = '';
-    if (d.br?.k !== undefined && !this.obs) {
+    if (d.br?.k !== undefined && !this.obs && !c.st) {
       const to = Math.atan2(p.x - d.br.b[0], p.z - d.br.b[1]) - this.yaw;
       const a = Math.atan2(Math.sin(to), Math.cos(to));
       if (Math.abs(a) > 0.75) glow = a > 0 ? 'left' : 'right';
@@ -3945,11 +3960,13 @@ export class Game {
   // The concoction's buttons: pour it in, pick it up, throw it, pour it on (chem.js)
   brideLine(br, m, c, mineNow) {
     const act = BRIDE_ACTS[br.a];
-    if (c.st && act !== 'belly') return br.x ? 'The way out’s open, next to the desk' : 'Hang on till they’ve melted a cable';
+    if (act === 'ray') return '';
+    if (act === 'vortex' && c.st) return 'Smack Dr Quench out of the pump';
+    if (c.st && act !== 'belly') return br.x ? 'The way out’s open, across from the pump' : 'Hang on till they’ve melted a cable';
     if (act === 'hurt' && br.pw?.[0] && br.pw[1] < LAID) return 'Get out from under the pews';
     if (act === 'hurt' && br.x) return 'Wait for whoever’s inside her to get out';
     if (act === 'hurt') return `Cables melted • ${m.p ?? 0} of ${m.n ?? 4}`;
-    if (act === 'vortex') return this.obs ? 'Hold on, and one of you let go' : !c.gr ? 'Grab hold of a pew' : c.mk || br.bl > 0 ? 'Hold on' : 'One of you has to let go';
+    if (act === 'vortex') return this.obs ? (br.us ? 'Get Dr Quench out of the pump' : 'Hold on, and one of you let go') : !c.gr ? 'Grab hold of a pew' : br.us ? 'Hold on till Dr Quench is out of the pump' : c.mk || br.bl > 0 ? 'Hold on' : 'One of you has to let go';
     if (act === 'belly') {
       if (c.st) return 'Shout out the three costumes in here';
       const lit = [0, 1, 2, 3, 4, 5].filter((n) => br.l & (1 << n)).length;
@@ -3978,6 +3995,7 @@ export class Game {
       return this.hud.chemButton(this.frontOf ? 'She’d catch it from here' : br?.sc && !br.th ? 'Throw it over the pews' : 'Throw', { key: this.touch ? 'Throw' : 'Click', off: Boolean(this.frontOf), short: 'Throw', carrying: true });
     }
     const act = br ? BRIDE_ACTS[br.a] : null;
+    if (act === 'vortex' && c.st) return atPump({ ...p, yaw: this.yaw }) ? this.hud.chemButton('Smack him out of it', { key: this.touch ? 'Hit' : 'Click', short: 'Smack' }) : this.hud.chemButton(null);
     if (act === 'vortex') return holdBy(p) ? this.hud.chemButton(c.gr ? 'Holding on' : 'Hold on', { progress: c.gr ? 1 : 0, short: 'Hold' }) : this.hud.chemButton(null);
     if (act === 'loot' && near({ x: BRIDE.loot[0], y: UP, z: BRIDE.loot[1] }, BRIDE.take)) return this.hud.chemButton('Take the magnet', { short: 'Take' });
     const { stand } = br ? BRIDE : CHEM;
@@ -4336,6 +4354,7 @@ export class Game {
     this.noSides = this.church || view['d:0']?.st === 'chem'; // (the bar too: there's only who's had it)
     this.blowing = view['d:0']?.br?.bl === 0;
     const br0 = view['d:0']?.br;
+    this.floating = br0?.bl !== undefined;
     this.sucked = br0?.bl === undefined ? 0 : Math.min(1, br0.t / Math.max(0.1, 0.8 * (br0.t + br0.bl)));
     const [mine, act] = [inBelly(this.watch?.pos ?? this.pos), view['d:0']?.br?.a];
     const filming = this.cutT !== undefined && this.cutOut === undefined;
@@ -4504,6 +4523,9 @@ export class Game {
       av.sauce = sauce;
       sauceFigure(av.figure.root, av.sauce, av.char);
     }
+    // (been in the bride? Covered in flux, and there's no getting it off: his, Dec 26)
+    const flux = Boolean(c?.mk && this.church) && !sauce;
+    if (av.figure && flux !== Boolean(av.flux)) (av.flux = flux), sauceFigure(av.figure.root, flux, av.char, 'flux');
     // (and level 2, from when the front doors shut: whose side they're on)
     this.showStatus(av, sauce ? 'tomato' : this.bossFight ? 'clean' : c?.mk && !(c.mu && this.church) ? 'magnet' : this.noSides && !c?.mu ? null : c?.sd !== undefined ? SIDES[c.sd][0] + (c.mu ? 'Mut' : '') : null);
   }
@@ -4663,13 +4685,15 @@ export class Game {
 }
 
 // A Sauced player's figure: its own textures, or those with sauce all over them
-function sauceFigure(root, sauce, char) {
+function sauceFigure(root, sauce, char, of) {
   root.traverse((o) => {
     if (!o.isSkinnedMesh) return;
     for (const m of [o.material].flat()) {
       if (!m.map) continue;
       m.userData.clean ??= m.map;
-      m.map = sauce ? saucedSkin(m.userData.clean, char) : m.userData.clean;
+      m.map = sauce ? saucedSkin(m.userData.clean, char, of) : m.userData.clean;
+      // (flux shines, in the dark)
+      if (of === 'flux' && m.emissive) (m.userData.dim ??= m.emissive.getHex()), m.emissive.setHex(sauce ? 0x4a1470 : m.userData.dim);
     }
   });
 }

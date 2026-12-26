@@ -43,6 +43,12 @@ const glasses = (n, cls) => Array.from({ length: n }, () => {
 });
 
 export class Hud {
+  // The bride's flux, all over your face (game.js), and running down it
+  fluxed() {
+    this.fluxEl?.remove();
+    this.root.append((this.fluxEl = make('div', 'flux-face', Array.from({ length: 10 }, () => make('i')))));
+    setTimeout((e) => e.remove(), 3400, this.fluxEl);
+  }
   constructor() {
     this.root = $('hud');
     this.mode = $('hud-mode');

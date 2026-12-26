@@ -10,7 +10,7 @@ import { canvas, words } from './belly.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const clamp = (v) => Math.max(0, Math.min(1, v));
 const soft = (v) => v * v * (3 - 2 * v);
-const LIP = 3.3; // m off the floor: the end of it
+const LIP = B.lip; // m off the floor: the end of it
 const TOP = B.h + 0.3;
 const [ROWS, ROUND] = [30, 16];
 const FROM = 0.42; // how far along her throat the ride out starts (it's the same one, the other way up)
@@ -64,10 +64,10 @@ export class Gullet {
     });
     const chains = new Bits();
     for (const s of [-1, 1]) {
-      const sx = x + s * 2.45;
-      this.board(1.9, 0.77, map, sx, UP + 3.75, z + s * 0.03);
-      this.board(1.9, 0.77, map, sx, UP + 3.75, z + s * 0.03 - 0.02, Math.PI);
-      for (const e of [-0.8, 0.8]) chains.bar(V(sx + e, UP + 4.1, z), V(sx + e, UP + B.h, z), 0.025, '#c9c3b8');
+      const sx = x + s * 2.9;
+      this.board(1.9, 0.77, map, sx, UP + B.lip + 0.3, z + s * 0.03);
+      this.board(1.9, 0.77, map, sx, UP + B.lip + 0.3, z + s * 0.03 - 0.02, Math.PI);
+      for (const e of [-0.8, 0.8]) chains.bar(V(sx + e, UP + B.lip + 0.65, z), V(sx + e, UP + B.h, z), 0.025, '#c9c3b8');
     }
     // and where it's going to land
     chains.add(new THREE.RingGeometry(1.15, 1.32, 24).rotateX(-Math.PI / 2).translate(x, UP + 0.035, z), '#e8c23a');
@@ -101,10 +101,12 @@ export class Gullet {
 
   // --- Out ---
   buildWayOut() {
-    const [x, z] = [B.out[0], B.z - B.d + 0.48];
+    // (across the corner, facing the middle of the room)
+    const [x, z] = [B.out[0] - 0.72, B.out[1] - 0.72];
     const y = UP + 1.2;
     const g = new THREE.Group();
     g.position.set(x, y, z);
+    g.rotation.y = Math.PI / 4;
     this.root.add(g);
     const flesh = (color) => this.game.lambert({ color, emissive: 0x3a0812, side: THREE.DoubleSide });
     g.add(new THREE.Mesh(new THREE.TorusGeometry(1.22, 0.34, 7, 18), flesh(0xd8626a)));
@@ -144,14 +146,14 @@ export class Gullet {
     });
     this.shut = sign('#7a5a5e', '#1c1216', 'EXIT', 'WHEN SHE’S READY');
     this.open = sign('#ffffff', '#128a3c', 'EXIT', 'VIA THE COLON ↓');
-    this.sign = this.board(2.5, 1.13, this.shut, x, UP + 3.3, z + 0.42);
+    this.sign = this.board(2.5, 1.13, this.shut, 0, 2.2, 0.35, 0, g);
     // and arrows across the floor to it
     this.arrows = Array.from({ length: 5 }, (_, k) => {
       const m = new THREE.Mesh(new THREE.CircleGeometry(0.5, 3).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x00a83c, transparent: true, fog: false, depthWrite: false }));
       const s = (k + 0.7) / 5.6;
-      const [fx, fz] = [B.x - 0.6, B.z + 1.6];
-      m.position.set(fx + (B.out[0] - fx) * s, UP + 0.08, fz + (B.out[1] + 0.6 - fz) * s);
-      m.rotation.y = Math.atan2(-(B.out[1] + 0.6 - fz), B.out[0] - fx); // (its point's along +x)
+      const [fx, fz] = [B.x - 0.4, B.z + 1.2];
+      m.position.set(fx + (B.out[0] - fx) * s, UP + 0.08, fz + (B.out[1] - fz) * s);
+      m.rotation.y = Math.atan2(-(B.out[1] - fz), B.out[0] - fx); // (its point's along +x)
       this.root.add(m);
       return m;
     });

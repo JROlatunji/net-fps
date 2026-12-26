@@ -69,6 +69,8 @@ const WEDDING = {
   ringoff: (s) => (s.sfx('clang', 1.5, 0, 0.4), s.sfx('clang', 1, 0.55, 0.5), s.sfx('clang', 0.6, 0.9, 0.6)),
   cough: (s) => (s.sfx('sdRear', 1.4, 0, 0.8), s.sfx('squirt', 1.4, 0.05, 0.6)),
   flop: (s) => (s.sfx('sdFlinch', 1, 0, 0.8), s.sfx('squirt', 0.9, 0.05, 0.5)),
+  // (from the outside, when the pump gets going: her stomach)
+  gurgle: (s) => (s.sfx('sdBurp', 1.6, 0, 0.55), s.sfx('flood', 1.3, 0.05, 0.7), s.sfx('gulp', 1.5, 0.35, 0.5), s.sfx('squirt', 1.2, 0.1, 0.4)),
   steps: (s) => [0, 0.9, 1.8].forEach((t) => s.sfx('sdLand', 0.8, t, 1.2)),
   wall: (s) => (s.sfx('sdCrash', 1.8), s.sfx('crash', 1.6, 0.1, 0.6), s.sfx('thunder', 1.2, 0.4)),
   bay: (s) => (s.sfx('clang', 1.3, 0.6, 0.5), s.sfx('clang', 1, 1.6, 0.4)),
@@ -214,6 +216,8 @@ const EVENTS = {
   fizzle: (s) => (s.sfx('squirt', 1, 0, 0.5), s.sfx('ready', 0.8, 0.1, 0.3)),
   // (stomach.js: here comes another; there you go; and there you are)
   gullet: (s) => (s.sfx('gulp', 1.5, 0, 0.7), s.sfx('sdSlurp', 0.9, 0.3, 0.6)),
+  // (Dr Quench's out of the pump: a clang, and it goes everywhere)
+  flux: (s) => (s.sfx('clang', 1.6, 0, 0.8), s.sfx('squirt', 1.7, 0.05, 0.5), s.sfx('splat', 1.7, 0.15, 0.7), s.sfx('flood', 1.4, 0.1, 1.1), s.sfx('wienerGo', 0.8, 0.2, 0.5)),
   leaving: (s) => (s.sfx('sdSlurp', 1.5, 0, 0.5), s.sfx('flood', 1, 0.1, 1.2), s.sfx('gulp', 1.2, 0.5, 0.6)),
   passed: (s) => (s.sfx('sdBurp', 1.2, 0, 0.6), s.sfx('splat', 1.6, 0.1), s.sfx('ready', 0.9, 0.5)),
   spat: (s, e) => (s.sfx('sdGag', 1.6, 0, 0.8), s.sfx('sdSlurp', 1.2, 0.15, 0.6), s.sfx('sdLand', 0.8, 0.5)),
@@ -444,8 +448,8 @@ export class Sound {
     const gain = this.ctx.createGain();
     gain.gain.value = VOICE_GAIN;
     // (muted, it still runs, silently: how long it is is how long its words stay up)
-    // (Dr Quench, once she's eaten him: through a good deal of bride, unless you're in there with him)
-    if (id === 'fly2' || (/^(cut\d|belly\d|out1|dance2|plan1|sweep2|pipes2|fling2|quench2)$/.test(id) && !this.swallowed)) {
+    // (Dr Quench, while he's in there: through a good deal of bride, unless you're in there with him)
+    if (id === 'fly2' || (/^(belly\d|flux(2|7)|plus1|quench2)$/.test(id) && !this.swallowed)) {
       const f = this.ctx.createBiquadFilter();
       f.type = 'lowpass';
       f.frequency.value = id === 'fly2' ? 1100 : 620;

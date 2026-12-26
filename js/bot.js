@@ -652,6 +652,7 @@ export class BotTeam {
           for (let n = 0; n < horde.length; n += PACKED) if (horde[n + 1] !== DRUNK && horde[n + 6] < CLUNG && Math.hypot(horde[n + 2] / 100 - p.m.x, horde[n + 3] / 100 - p.m.z) < near) for (let k = 0; k < PACKED; k++) dogs.push(horde[n + k]);
         }
         if (job?.job === 'carry' || job?.job === 'catch') mates = [];
+        if (d.st === 'bride' && ['hold', 'let'].includes(job?.job)) mates = []; // (nobody's any help to anybody till it stops)
       }
       // (somebody nearer's getting them up)
       const left = leave.get(b.id);

@@ -32,10 +32,10 @@ const press = (w) => {
   tickWorld(w, T);
   assert(w.time - t < 0.05 && c.act === 'vortex');
   // down her throat: only as far as the bottom
-  Object.assign(c, { act: 'belly', t: 1, gut: 'a', recipe: 7, nextIn: GULP });
+  Object.assign(c, { act: 'vortex', t: 1, blow: 99, charge: 99, gut: 'a', recipe: 7, nextIn: GULP });
   Object.assign(w.players.get('a'), { inside: true }).m.z = BELLY.in[1];
   press(w);
-  assert(c.act === 'belly' && c.t >= GULP && c.t < GULP + 0.1 && c.nextIn < 1.1 && w.players.get('a').m.z < BELLY.near);
+  assert(c.act === 'vortex' && c.guts[0].t >= GULP && c.guts[0].t < GULP + 0.1 && c.t < 1.2 && w.players.get('a').m.z < BELLY.near);
   Object.assign(c, { act: 'fall', t: 0, gut: null, from: [14, -269] });
   w.players.get('a').inside = false;
   press(w);
