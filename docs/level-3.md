@@ -132,7 +132,7 @@ You run and jump as you always have, with two changes. You learn both in the air
 
 Nobody dies from it. You drift off, your tether goes tight, and two seconds later you're back at a handrail.
 
-- **Yellow handrails are the checkpoints.** There's one every 20 seconds or so. Touch it and you're clipped on, and that's where you come back to. Real ones are yellow too, so it's also how you tell you're going the right way.
+- **The checkpoints are small magnet holsters,** the same as the one on the module for experiments (his, Dec 26; they were yellow handrails, and nobody calls them that any more). There's one every 20 seconds or so. Get to it and the space magnet's plugged in there, and that's what pulls you back if you fall.
 - **It costs you time, and it's on the scorecard:** falls get a column. No health lost while you're jumping.
 - **Fall three times from the same rail** and you come back at the next one, if one of your friends is already there. They've reeled you in.
 - **The door at the end of each section opens once half of you are there.** Twenty seconds later everybody else is pulled in. Nobody waits for ever, and nobody misses the fight.

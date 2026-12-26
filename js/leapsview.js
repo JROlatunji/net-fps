@@ -16,7 +16,7 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 export class Station extends Opening {
   constructor(game) {
     super(game);
-    this.leaps = new (/[?&]look=/.test(location.search) ? dressed(LeapsView) : LeapsView)(game); // (?look=1, 2 or 3: how it might look. leapslook.js)
+    this.leaps = new (/[?&]look=0/.test(location.search) ? LeapsView : dressed(LeapsView))(game); // (how it looks: leapslook.js)
   }
   update(d, dt, time) {
     super.update(d, dt, time);
@@ -24,6 +24,10 @@ export class Station extends Opening {
   }
   react(e) {
     if (e.k === 'leap') this.leaps.react(e);
+  }
+  // (nothing in your hands: there's nothing out here to hit)
+  get bare() {
+    return Boolean(this.leaps.look && this.leaps.root.visible);
   }
   air() {
     return this.leaps.root.visible ? [0x02040a, 900, 4000] : super.air();
@@ -113,7 +117,7 @@ class LeapsView {
     // the drum, and the bit of a ledge round it
     for (const c of J.CYL) this.add(new THREE.CylinderGeometry(c.r, c.r, c.y1 - c.y0, 40), this.mat(SLIP.hull), c.x, (c.y0 + c.y1) / 2, c.z);
     for (const o of J.RING) this.add(new THREE.CylinderGeometry(o.r1, o.r1, 0.3, 40), this.mat(STAND.lit), o.x, o.y - 0.15, o.z);
-    // the ways in, and the handrails
+    // the ways in, and the checkpoints
     for (const [[x, y, z], w, h, way] of J.FRAME) {
       const [a, b] = J.WAY[way][1];
       for (const e of [-1, 1]) this.beam(C.edge, [x + a * e * (w / 2 + 0.06), y, z + b * e * (w / 2 + 0.06)], [x + a * e * (w / 2 + 0.06), y + h, z + b * e * (w / 2 + 0.06)], 0.14);
@@ -246,7 +250,7 @@ class LeapsView {
     if (e.what === 'open') this.say('The door’s open', 2);
     if (!mine && !all) return;
     if (e.yaw !== undefined) (game.yaw = e.yaw), (game.pitch = 0);
-    const words = { rail: 'Handrail', shoved: 'Shoved', blown: 'Boom', hit: 'Hit', wrong: 'Not that one', den: 'Not that one', right: 'That’s the one', brought: 'You’ve been brought along' };
+    const words = { rail: 'Checkpoint', shoved: 'Shoved', blown: 'Boom', hit: 'Hit', wrong: 'Not that one', den: 'Not that one', right: 'That’s the one', brought: 'You’ve been brought along' };
     if (words[e.what]) this.say(words[e.what], e.what === 'right' || e.what === 'brought' ? 2.2 : 1);
   }
 

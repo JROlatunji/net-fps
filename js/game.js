@@ -3022,7 +3022,7 @@ export class Game {
     this.ps1.begin();
     this.camera.layers.set(0);
     r.render(this.scene, this.camera);
-    if (this.mode === 'play' && !this.explore && !this.obs && !this.watch) {
+    if (this.mode === 'play' && !this.explore && !this.obs && !this.watch && !this.scenery?.bare) {
       r.autoClear = false;
       r.clearDepth();
       // A Color background forces a clear on every render, so drop it for the overlay pass
@@ -3192,6 +3192,7 @@ export class Game {
     if (this.obs || this.watch) fromDownCam(this, () => this.observe(view, dt));
     else this.syncCamera(dt);
     this.cutCamera(d, dt);
+    this.scenery.leaps?.reel?.(dt); // (level 3: the magnet's pulling you back to it)
     if (ride && !this.obs) {
       this.camera.position.x += ride;
       this.camera.position.y += 0.012 * Math.sin(this.time * 31) * Math.min(1, Math.abs(ride) / 4);

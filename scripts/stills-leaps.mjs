@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Pictures of level 3's jumps, from inside the game, each from where you'd be stood: node scripts/stills-leaps.mjs <folder> [looks, 1,2,3] [places, by name]    BUILT=1: dist/ is already built. TALL=1: a phone held upright
+// Pictures of level 3's jumps, from inside the game, each from where you'd be stood: node scripts/stills-leaps.mjs <folder> [places, by name]    BUILT=1: dist/ is already built. TALL=1: a phone held upright
 import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -12,9 +12,24 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const PLACES = {
   leap: [[6.1, -19.4, -113.1], [-2.2, -27.5, -130.5], 3, -1],
   machine: [[149.2, -32.8, -177.2], [149.6, -36.6, -160], 3.2, -1],
+  checkpoint: [[3.5, 0.5, -16.6], [3.8, -0.3, -19], 3, -1, 1],
+  narrow: [[23.6, -44.4, -195.6], [27.4, -45.4, -195.5], 3, -1, 3],
+  start: [[0, 1.6, 2], [0, 1.4, -8], 3, -1],
+  behind: [[0, 1.6, -1], [0, 1.2, 9], 3, -1],
+  corridor: [[-7.8, -7.4, -43], [-7.8, -7.8, -60], 3, -1],
+  blocks: [[-7.8, -7.4, -61.5], [-6, -8.4, -78], 3.4, -1],
+  squeeze: [[-3, -44.4, -195.6], [20, -44.8, -196], 3.2, -1],
+  lift: [[89.6, -45.4, -211.6], [104, -44, -200], 3, -1],
+  shafts: [[149, -42, -85], [149.5, -40, -40], 3, -1],
+  tiny: [[146, -41.2, -14.6], [149.6, -52, 12], 3, -1],
+  portals: [[149.5, -53, 41], [149.5, -54, 62], 3, -1],
+  garden: [[243, -30.4, -120], [262, -31, -114], 3, -1],
+  faith: [[311.6, -35.4, -110], [344, -86, -98], 3, -1],
+  staging: [[350, -86.4, -100], [368, -86.8, -98], 3, -1],
+  den: [[230, -30.4, 60], [235, -31, 60], 3, -1],
   bang: [[6.1, -42.4, -167.6], [6.6, -43.2, -186], 3, 0.85],
 };
-const [dir = 'stills', looks = '1,2,3', names = Object.keys(PLACES).join()] = process.argv.slice(2);
+const [dir = 'stills', names = Object.keys(PLACES).join()] = process.argv.slice(2);
 mkdirSync(dir, { recursive: true });
 if (!process.env.BUILT) execFileSync(process.execPath, [join(root, 'scripts', 'build.mjs')], { stdio: 'ignore' });
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm' };
@@ -28,20 +43,20 @@ const server = createServer((req, res) => {
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const errors = [];
-for (const look of looks.split(',')) {
+{
   const page = await (await browser.newContext({ viewport: process.env.TALL ? { width: 390, height: 844 } : { width: 1280, height: 720 } })).newPage();
   page.on('pageerror', (e) => errors.push(String(e.stack ?? e)));
-  page.on('console', (m) => (m.type() === 'error' || /shader|THREE/i.test(m.text())) && errors.push(m.text().slice(0, 1500)));
-  await page.goto(`http://127.0.0.1:${server.address().port}/?level=3&cp=24&look=${look}`);
+  page.on('console', (m) => !/Clock/.test(m.text()) && (m.type() === 'error' || /shader|THREE/i.test(m.text())) && errors.push(m.text().slice(0, 1500)));
+  await page.goto(`http://127.0.0.1:${server.address().port}/?level=3&cp=24`);
   await page.waitForFunction(() => window.__game?.stats.frames > 3, null, { timeout: 60000 });
   await page.evaluate(() => {
-    const g = window.__game;
-    g.startSolo({ map: -3, startCp: 24, char: 'groom', name: 'Jamal' });
-    g.renderer.setAnimationLoop(null);
+    document.querySelector('[data-action="solo"]').click();
   });
+  await page.waitForFunction(() => window.__game.net?.world?.dir.t > 0.5, null, { timeout: 20000 });
+  await page.evaluate(() => window.__game.renderer.setAnimationLoop(null));
   for (const name of names.split(',')) {
-    const [eye, to, T, bang] = PLACES[name];
-    const [shot, calls] = await page.evaluate(([eye, to, T, bang]) => {
+    const [eye, to, T, bang, at = 0] = PLACES[name];
+    const [shot, calls] = await page.evaluate(([eye, to, T, bang, at]) => {
       const g = window.__game;
       document.body.classList.remove('menu');
       const view = g.net.entities();
@@ -51,19 +66,18 @@ for (const look of looks.split(',')) {
       g.camera.position.set(...eye), g.camera.lookAt(...to), g.camera.updateMatrixWorld();
       const L = g.scenery.leaps;
       (L.T = undefined), (L.bangAt = bang);
+      L.points.reach(at, true);
       for (let n = 0; n < 2; n++) g.scenery.update(d, 0, 5 + T);
       g.updateAir(d, 9);
-      g.explore = true; // (nothing in your hands)
-      g.render();
-      g.explore = false;
       g.renderer.info.autoReset = false;
       g.renderer.info.reset(), g.renderer.render(g.scene, g.camera);
       const calls = [g.renderer.info.render.calls, g.renderer.info.render.triangles];
-      g.explore = true, g.render(), (g.explore = false);
+      g.renderer.info.autoReset = true;
+      g.render();
       return [g.renderer.domElement.toDataURL('image/png'), calls];
-    }, [eye, to, T, bang]);
-    writeFileSync(join(dir, `${look}-${name}.png`), Buffer.from(shot.split(',')[1], 'base64'));
-    console.log(look, name, calls.join(' draws, '), 'triangles');
+    }, [eye, to, T, bang, at]);
+    writeFileSync(join(dir, `${name}.png`), Buffer.from(shot.split(',')[1], 'base64'));
+    console.log(name, calls.join(' draws, '), 'triangles');
   }
   await page.close();
 }

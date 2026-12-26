@@ -1,6 +1,6 @@
 // Bots on level 3's jumps: they play it, with the same buttons as you and the same rules (the Groom, Dec 26: “human like and run the puzzles like normal”). They know the way, as somebody
 // would who'd seen it done, and that's all they know: they stand at the edge and look, wait for a gap in what's moving, jump, push and steer. Some are better at it than others.
-// They push too soon, aim off, go when they shouldn't, fall, and start again from their handrail; they don't know which portal's the right one, but they watch who comes back out.
+// They push too soon, aim off, go when they shouldn't, fall, and start again from their checkpoint; they don't know which portal's the right one, but they watch who comes back out.
 import { applyInput, parseInput } from './sim.js';
 import { leaps } from './leaps.js';
 import { stepLeap } from './leapsrun.js';

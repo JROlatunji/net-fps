@@ -1,0 +1,35 @@
+// Level 3's jumps, really being played in a browser, solo: a fall, the pull back, a checkpoint and the wall in 3. node scripts/play-leaps.cjs <address> <folder>
+const { chromium } = require('playwright');
+const [url, dir] = process.argv.slice(2);
+(async () => {
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const p = await (await b.newContext({ viewport: { width: 640, height: 360 } })).newPage();
+  const bad = [];
+  p.on('pageerror', (e) => bad.push(String(e.stack ?? e)));
+  p.on('console', (m) => m.type() === 'error' && bad.push(m.text().slice(0, 300)));
+  await p.goto(url + '?level=3&cp=24');
+  await p.waitForFunction(() => window.__game?.stats.frames > 3, null, { timeout: 60000 });
+  await p.evaluate(() => document.querySelector('[data-action="solo"]').click());
+  await p.waitForFunction(() => window.__game.net?.world?.dir.t > 1.5, null, { timeout: 20000 });
+  const shot = (n) => p.screenshot({ path: `${dir}/play-${n}.png` });
+  const put = (o) => p.evaluate((o) => Object.assign(window.__game.net.world.players.get(window.__game.net.myId).m, { vx: 0, vy: 0, vz: 0, ...o }), o);
+  const wait = (f) => p.waitForFunction(f, null, { timeout: 15000, polling: 30 });
+  await shot('1-start');
+  const f0 = await p.evaluate(() => [window.__game.stats.frames, performance.now()]);
+  await p.waitForTimeout(1200);
+  const f1 = await p.evaluate(() => [window.__game.stats.frames, performance.now()]);
+  await put({ x: 3.8, y: -0.8, z: -20.5, g: 1 });
+  await wait(() => window.__game.scenery.leaps.points.at === 1);
+  await p.waitForTimeout(700), await shot('2-checkpoint');
+  await put({ x: -1, y: -16, z: -33, g: 0 });
+  await wait(() => window.__game.scenery.leaps.points.mine?.t > 0.55);
+  await shot('3-pulled');
+  await wait(() => !window.__game.scenery.leaps.points.mine);
+  await shot('4-back');
+  await p.evaluate(() => (window.__game.net.world.players.get(window.__game.net.myId).lv.rail = 5));
+  await put({ x: 5.95, y: -44, z: -166, g: 1 });
+  await wait(() => window.__game.net.world.dir.lv.bang);
+  await p.waitForTimeout(1500), await shot('5-bang');
+  console.log(`${(((f1[0] - f0[0]) / (f1[1] - f0[1])) * 1000).toFixed(0)} frames a second here, checkpoint ${await p.evaluate(() => window.__game.scenery.leaps.points.at)}, bad`, JSON.stringify(bad));
+  await b.close();
+})();

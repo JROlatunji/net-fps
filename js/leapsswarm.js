@@ -4,7 +4,6 @@ import * as THREE from 'three';
 import { NOISE, SNAP } from './devoted.js';
 
 const VARY = 'uniform float time; varying vec3 vN; varying vec3 vP; varying vec3 vL; varying float vF; varying vec3 vW;';
-const PALE = 'uniform float pale; vec3 dim(vec3 c) { return mix(c, vec3(.8, .9, .95) * dot(c, vec3(.2, .5, .3)) * .6, pale); }';
 const VERT = (out) => `
   attribute vec3 sm; attribute float fade; attribute vec2 who; uniform vec2 res; ${VARY}
   void main() {
@@ -27,15 +26,14 @@ const VERT = (out) => `
 
 export class Swarm {
   // cult: a Cult; air: { uniforms, glsl } of the mist (leapslook.js), so the far ones sink into it
-  // pale: how far their own glow's turned from blue to a dim grey-white (0: as in the opening), so it's never taken for somewhere to land
-  constructor(game, cult, n, air, pale = 0) {
+  constructor(game, cult, n, air) {
     this.n = n;
     this.root = new THREE.Group();
     const { geo, lights } = cult.shape('runner');
     this.who = new THREE.InstancedBufferAttribute(new Float32Array(n * 2), 2);
-    const uniforms = { res: game.ps1.res, time: cult.time, pale: { value: pale }, ...air.uniforms };
+    const uniforms = { res: game.ps1.res, time: cult.time, ...air.uniforms };
     const add = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending };
-    const dark = new THREE.ShaderMaterial({ uniforms, side: THREE.DoubleSide, vertexShader: VERT('0.'), fragmentShader: `${VARY}${PALE}${NOISE}${air.glsl}
+    const dark = new THREE.ShaderMaterial({ uniforms, side: THREE.DoubleSide, vertexShader: VERT('0.'), fragmentShader: `${VARY}${NOISE}${air.glsl}
       vec3 glow(float a) { return a < .34 ? vec3(0.) : a < .5 ? vec3(.006,.06,.13) : a < .66 ? vec3(.04,.25,.42) : a < .86 ? vec3(.1,.42,.6) : vec3(.24,.66,.82); }
       void main() {
         float f = 1. - abs(dot(normalize(vN), normalize(-vP)));
@@ -44,14 +42,14 @@ export class Swarm {
         vec3 g = normalize(cross(dFdx(vP), dFdy(vP)));
         float edge = smoothstep(.55, 1., f) * .8 + (q - .5) * .5;
         float gone = vF * (.62 + .5 * abs(g.y) + .25 * abs(g.x)) + (q - .5) * .95 * min(1., vF * 3.);
-        gl_FragColor = vec4(mist(dim(glow(max(f > .6 ? edge : 0., vF > .01 ? gone : 0.))), vW, .6), 1.);
+        gl_FragColor = vec4(mist(glow(max(f > .6 ? edge : 0., vF > .01 ? gone : 0.)), vW, .6), 1.);
       }` });
-    const shell = new THREE.ShaderMaterial({ uniforms, side: THREE.BackSide, ...add, vertexShader: VERT('(.03 + .1 * fract(sin(dot(floor(position * 9.), vec3(12.9, 78.2, 37.7))) * 43758.5))'), fragmentShader: `${VARY}${PALE}${NOISE}
+    const shell = new THREE.ShaderMaterial({ uniforms, side: THREE.BackSide, ...add, vertexShader: VERT('(.03 + .1 * fract(sin(dot(floor(position * 9.), vec3(12.9, 78.2, 37.7))) * 43758.5))'), fragmentShader: `${VARY}${NOISE}
       void main() {
         float q = drift(vL + 3.);
         float t = .5 + .13 * sin(vL.y * 4. + vL.x * 3.);
         if (q < t) discard;
-        gl_FragColor = vec4(dim(q > t + .22 ? vec3(.16,.5,.66) : q > t + .09 ? vec3(.05,.24,.36) : vec3(.01,.06,.11)), 1.);
+        gl_FragColor = vec4(q > t + .22 ? vec3(.16,.5,.66) : q > t + .09 ? vec3(.05,.24,.36) : vec3(.01,.06,.11), 1.);
       }` });
     const [at] = lights[0];
     // (its light: from in front and from the side, and not from behind. It never gets smaller than you can see)

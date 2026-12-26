@@ -1,9 +1,9 @@
 // Level 3's jumps, played (docs/level-3.md, "In the game"): the rules (leaps.js), by the shared movement (sim.js stepPlayer, so your own machine works it out too), and what only
-// the host decides: handrails, falling, the portals, who's shooting, and the room at the end. No three.js: leapsview.js draws it.
-// Falling costs you nothing but the way back from your last handrail. Nothing here can be hit, so nobody's special fills up, and nobody brings one in (the Groom, Dec 26).
+// the host decides: checkpoints, falling, the portals, who's shooting, and the room at the end. No three.js: leapsview.js draws it.
+// Falling costs you nothing but the way back from your last checkpoint: the space magnet's plugged in there, and pulls you in (the Groom, Dec 26; checkpoints.js). Nothing here can be hit, so nobody's special fills up, and nobody brings one in (the Groom, Dec 26).
 import { leaps } from './leaps.js';
 
-const BACK = 0.9; // s from falling to being back at your handrail
+const BACK = 0.9; // s from falling to being back at your checkpoint
 const DEN = 2.6; // s till the cult has you, through one of the wrong portals
 const HURRY = 90; // s the room waits, once half of you are in it. Then whoever's left is brought along (Claude's, NOT approved)
 const ALL_IN = 2; // s after the last one's in, till the door opens
@@ -78,7 +78,7 @@ function fall(world, p) {
   const L = p.lv;
   if (L.out > 0) return;
   (L.out = BACK), (L.den = 0), L.falls++;
-  world.events.push({ k: 'leap', p: p.id, what: 'fell' });
+  world.events.push({ k: 'leap', p: p.id, what: 'fell', n: L.rail });
 }
 
 // Every tick, on the host
@@ -107,12 +107,14 @@ export function stepLeaps(world, d, dt, { over }) {
       const [x, y, z] = J.RAILS[i];
       if (Math.hypot(m.x - x, m.z - z) >= J.GRAB || Math.abs(m.y - y) >= 1) continue;
       L.rail = i;
-      world.events.push({ k: 'leap', p: p.id, what: 'rail', sec: J.RAILS[i][4] });
+      world.events.push({ k: 'leap', p: p.id, what: 'rail', n: i, sec: J.RAILS[i][4] });
       break;
     }
     const sec = J.RAILS[L.rail][4];
     if (m.y < Math.min(V.low[sec], V.low[sec + 1] ?? 99) - 14) fall(world, p);
   }
+  // the wall across from the thin one in 3 goes, once, as the first of you lands on it (only to look at: leapslook.js)
+  if (!V.bang && all.some(({ m }) => m.g && m.y < -43 && m.y > -45 && Math.abs(m.x - 5.95) < 1.2 && m.z < -160 && m.z > -169)) V.bang = Math.max(0.01, d.t + 0.6);
   shoot(world, d, dt, all);
   room(world, d, dt, all, who);
   // the end of the corridor: where the first of the three fights is going to be
@@ -170,11 +172,11 @@ function room(world, d, dt, all, who) {
     const L = (p.lv ??= fresh());
     (L.rail = J.RAILS.length - 1), (L.out = L.den = 0);
     p.m = at(J.PADS[(n++ * 5 + 2) % J.PADS.length], -Math.PI / 2, p.m);
-    world.events.push({ k: 'leap', p: p.id, what: 'brought', yaw: -Math.PI / 2 });
+    world.events.push({ k: 'leap', p: p.id, what: 'brought', n: J.RAILS.length - 1, yaw: -Math.PI / 2 });
   }
 }
 
 export const packLeaps = (d) => {
   const V = d.lv;
-  return { T: Math.round(d.t * 100) / 100, o: V.open, n: V.n ?? 0, of: V.of ?? 0, ...(V.half > 0 && V.n < V.of ? { l: Math.ceil(V.half) } : {}) };
+  return { T: Math.round(d.t * 100) / 100, o: V.open, ...(V.bang ? { b: Math.round(V.bang * 100) / 100 } : {}), n: V.n ?? 0, of: V.of ?? 0, ...(V.half > 0 && V.n < V.of ? { l: Math.ceil(V.half) } : {}) };
 };

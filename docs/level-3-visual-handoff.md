@@ -24,6 +24,8 @@ His, and it wins over anything below that says otherwise. The plan, the palettes
 - **The Carver, the Choirmaster and the Starer recite poems** in deep, booming voices, with subtitles. Everybody hears them at the same moment. They never drown what you jump by.
 - **One glowing colour means "land here",** and nothing else is ever that colour.
 - **Bangs, chases and poems are the host's to time,** so they're the same for everybody.
+- **They're checkpoints, not handrails.** Each is a small one of the magnet holster on the module for experiments. Get to one and the space magnet's plugged in there, and that's what pulls you back when you fall (`js/checkpoints.js`). Where this page says “handrail” below, or the code says `RAILS`, it's these. So violet means a checkpoint, and nothing's yellow.
+- **The colours are the opening's, everywhere** (`js/leapslook.js`). You can't see your weapon while you're jumping.
 - `leaps.js` isn't touched. No hotdog marks till he asks.
 
 ## What he's said about the look

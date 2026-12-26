@@ -1,33 +1,25 @@
 # Level 3's jumps: how they'll look and sound (the plan)
 
-Dec 26, 2026. **Nothing in here's approved yet.** What he's decided is in [the handoff](level-3-visual-handoff.md), at the top. The rest is Claude's, for him to choose from.
+Dec 26, 2026. **The colours and the checkpoints are his; the rest isn't approved.** What he's decided is in [the handoff](level-3-visual-handoff.md), at the top. The rest is Claude's, for him to choose from.
 
 ## The colours
 
-![Three palettes, three moments](images/level-3/look/0-side-by-side.jpg)
-
-`?level=3&cp=24&look=1` (Drowned), `2` (Furnace) or `3` (Bruise). Made by `js/leapslook.js` and `js/leapsswarm.js`; pictures by `scripts/stills-leaps.mjs`.
-
-| | The station | Land here | Fire |
-|---|---|---|---|
-| **1. Drowned** | Sea green mist | Hot pink-red | Gold |
-| **2. Furnace** (Claude's pick) | Blood red, over a cold blue Earth | Ghost green | Gold |
-| **3. Bruise** | Violet | Orange | White |
-
-**Why 2:** the green stands out most, about twice as much as 1's (9.6 to 1 against 4.5, measured on the first leap; worked out for the two commonest kinds of colour blindness, still 9 or more). The cult's the only cold blue thing on a red station. And it's the least like the Whisper, which is sea green with red ledges, as 1 is. 3's orange is near the yellow of the handrails, and violet's the magnet's.
-
-**What he wants (Dec 26): the intro's colour scheme, universally.** None of the three above, and not a mix of one with the intro's blue (he turned both of those down: looks 4 and 5). So black space, slate hull, orange solar panels, the amber sun, a blue Earth, the neon blue, and the cult exactly as it is there. `?look=6`, waiting for his yes:
+**The intro's colour scheme, universally** (his, Dec 26). Three other palettes were turned down, and so was one of them with only the intro's blue added. Black space, slate hull, orange solar panels, the amber sun, a blue Earth, the neon blue, and the cult exactly as it is in the opening.
 
 ![The jumps in the intro's colours, over the intro](images/level-3/look/0-like-the-intro.jpg)
 
-**Where you land is the neon blue.** The cult's edges are that blue in the intro too, so the ledges are the only big, solid, steady shapes in it. Fire and torn metal are the sun's amber.
+**Where you land is the neon blue.** The cult's edges are that blue too, so the ledges are the only big, solid, steady shapes in it. Fire and torn metal are the sun's amber. The magnet, and so the checkpoints, are violet.
+
+**Live, Dec 26: a first go, and he says it's nowhere near done.** In it: the colours, torn holes for ways in and out, the wall that goes in 3, the chase over the roof in 3, the cult in the machine, the checkpoints. Everything else in the table's still to do: the other bangs, the poems, nearly all the sound, the last door, and most of the cult.
+
+![A checkpoint](images/level-3/look/checkpoint.jpg)
 
 ## Rules for all of it
 
-- **A bang happens once, for everybody, when the first of you gets to a certain handrail.** The host says when. Come later and the hole's already there, still burning.
+- **A bang happens once, for everybody, when the first of you gets to a certain checkpoint.** The host says when. Come later and the hole's already there, still burning.
 - **Every way through is open before anybody can reach it.** Only the last door's really shut till it goes.
-- **Yellow's handrails, white's a warning,** the landing colour's only where you land.
-- **A poem starts at a handrail too,** at least 60 s after the last one, and never with a bang. If you're slow, one comes after 90 s anyway. It drops under the steam, the blinks and the bangs.
+- **Violet's the magnet, so that's the checkpoints; white's a warning,** the landing colour's only where you land.
+- **A poem starts at a checkpoint too,** at least 60 s after the last one, and never with a bang. If you're slow, one comes after 90 s anyway. It drops under the steam, the blinks and the bangs.
 
 ## Section by section
 
@@ -73,5 +65,4 @@ Drafts. One voice each, very low and slow, about 12 to 15 s, in subtitles with w
 
 ## Still to ask him
 
-- Whether you see the bottle in your hand. It's left out of the pictures.
 - Which section to finish first. Claude would do 3: it has the big leaps, a chase and the first bang.

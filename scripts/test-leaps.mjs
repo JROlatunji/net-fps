@@ -98,14 +98,14 @@ while (!round(0.5 + 0.7 * tries)) assert.ok(++tries < 12, 'somebody can get roun
 const me = w.players.get('me');
 assert.equal(me.lv.falls, 0, 'round it without falling');
 assert.equal(got('right', 'me').length, 1, 'through the right portal');
-assert.equal(me.lv.rail, J.RAILS.length - 1, 'every handrail on the way: ' + me.lv.rail);
+assert.equal(me.lv.rail, J.RAILS.length - 1, 'every checkpoint on the way: ' + me.lv.rail);
 assert.ok(me.m.y < -80 && me.m.x < J.DOOR.x0, 'in the room at the bottom');
 assert.ok(worst < 0.3, 'my own machine works out the same as the host (but for being shot at: a few cm): ' + worst + ' at ' + at);
-console.log(`round it in ${w.dir.t.toFixed(0)} s, ${got('rail', 'me').length} handrails; prediction out by ${worst.toFixed(4)} m at most`);
+console.log(`round it in ${w.dir.t.toFixed(0)} s, ${got('rail', 'me').length} checkpoints; prediction out by ${worst.toFixed(4)} m at most`);
 // the other one: falls and comes back, unhurt
-assert.ok(pal().lv.falls > 1 && got('back', 'pal').length > 1, 'falls, and is back at the handrail: ' + JSON.stringify([pal().lv, got('back', 'pal').length, pal().m]));
+assert.ok(pal().lv.falls > 1 && got('back', 'pal').length > 1, 'falls, and is back at the checkpoint: ' + JSON.stringify([pal().lv, got('back', 'pal').length, pal().m]));
 assert.ok(pal().c.hp === pal().c.maxHp && !pal().c.down, 'and it costs nothing');
-// wrong portals: thrown back out; or in with the cult, and then back to the handrail, and handrails still count
+// wrong portals: thrown back out; or in with the cult, and then back to the checkpoint, and checkpoints still count
 {
   const [cult, wrong] = [J.PORTAL.findIndex((o, i) => o.cult && i !== V.way), J.PORTAL.findIndex((o, i) => !o.cult && i !== V.way)];
   const p = pal();
@@ -120,7 +120,7 @@ assert.ok(pal().c.hp === pal().c.maxHp && !pal().c.down, 'and it costs nothing')
   const at = J.RAILS[6];
   Object.assign(p.m, { x: at[0], y: at[1], z: at[2], vx: 0, vy: 0, vz: 0, g: 1 });
   for (let i = 0; i < 4; i++) applyInput(w, 'pal', still()), tick(w);
-  assert.equal(p.lv.rail, 6, 'handrails still count after that');
+  assert.equal(p.lv.rail, 6, 'checkpoints still count after that');
 }
 // the door: not without the other one; and then they're brought along
 assert.equal(w.dir.lv.open, 0);
