@@ -227,13 +227,11 @@ ground('asphalt', -4.5, 4.5, -44, 44);
 ground('sidewalk', -7, -4.5, -44, 44);
 ground('sidewalk', 4.5, 7, -44, 44);
 // police barriers across the street (gate 'barriers': they're knocked flat
-// when the block starts), and the gate onto Canal St: Shub-Dogoth's tentacles,
+// when somebody takes the cart), and the gate onto Canal St: Shub-Dogoth's tentacles,
 // up out of the ground from when it comes till it's dead (the Groom, Dec 22:
 // "Instead of a gate … hotdog tentacles rise from the ground blocking the way";
 // drawn by scenery.js). Till then the street's open.
-// The barriers are 1.4 m: under eye height (1.6), so from the cart you see the
-// hotdogs come up out of the manhole up the street and pile against them in
-// the intro, and over a hotdog's climb (1.3), so they can't get over.
+// The barriers are 1.4 m: under eye height (1.6), so from the cart you see up the street.
 box('barricade', -7, 7, 0, 1.4, 39.5, 40, { gate: 'barriers' });
 box('tentacles', -7, 7, 0, 5, -42, -41, { gate: 'canalGate' });
 
@@ -966,6 +964,9 @@ export const STAGES = {
   start: { objective: 'Meet the vendor for your wedding cake', bounds: [-8, 8, 44, 72], section: 0 },
   walkup: { objective: 'Everyone to the hotdog cart out front', bounds: [-36, 32, -44, 73], section: 0 },
   intro: { objective: 'The usual', bounds: [-36, 32, -44, 73], section: 0 },
+  // (nothing's wrong yet; and then it is: spill.js)
+  stroll: { objective: 'Push the cake up the block: hold E at the cart', bounds: [-36, 32, -44, 73], section: 0 },
+  spill: { objective: '', bounds: [-36, 32, -44, 73], section: 1 },
   block: { objective: 'Push the cake up the block: hold E at the cart', bounds: [-36, 32, -44, 73], section: 1 },
   franken: { objective: 'Beat Shub-Dogoth', bounds: [-36, 46, -64, 73], section: 1 },
   // (the Groom, Dec 22: "For now, end the game after" the fight. The stages after this one are
@@ -991,7 +992,7 @@ STAGES.ward = { objective: 'Get the magnet', bounds: [-12, 34, -190.3, 0], secti
 STAGES.chem = { objective: 'Get the magnet', bounds: [-12, 34, -237.3, -178.3], section: 6 };
 STAGES.bride = { objective: 'Get the magnet', bounds: [-12, 34, -362, -228.3], section: 6 };
 STAGES.space = { objective: '', bounds: [-4, 4, -4, 4], section: 7 }; // level 3 (level3.js)
-export const STAGE_ORDER = ['start', 'walkup', 'intro', 'block', 'franken', 'leave', 'demo', 'breaker', 'regroup', 'canal', 'subway', 'hold', 'train', 'ferry', 'island', 'boss', 'done'];
+export const STAGE_ORDER = ['start', 'walkup', 'intro', 'block', 'franken', 'leave', 'demo', 'breaker', 'regroup', 'canal', 'subway', 'hold', 'train', 'ferry', 'island', 'boss', 'done', 'stroll', 'spill'];
 export const SECTION_NAMES = ['Moving day', 'The block', 'Canal Street', 'Canal St subway', 'Staten Island Ferry', 'Liberty Island', '', '']; // (the lab's: nothing to say that the objective doesn't)
 
 // Everything solid
@@ -1016,7 +1017,7 @@ for (const at of TAXI_LANES) LANES.push({ ax: 'z', at, from: TAXI.z0, to: TAXI.z
 
 const LISTS = { BOXES, DECOR, PITS, GROUNDS, STANDS, CORNERS, BOTTLES, DEBRIS, MANHOLES, LANES, ROOF_WAVES, PICKUPS, block: SPAWNS.block, franken: SPAWNS.franken, lamps: CITY.lamps, arrows: CITY.arrows, fronts: CITY.fronts, streets: CITY.streets, ambush: CITY.ambush, subway: CITY.subway, LINE };
 const THINGS = { CART_RUN, FRANKEN_START, NORTH_END, CART, at: CITY.at, cp2: CHECKPOINTS[2], cp9: CHECKPOINTS[9], region: NAV_REGIONS[0] };
-const BLOCK_STAGES = ['start', 'walkup', 'intro', 'block', 'franken', 'leave', 'demo', 'breaker'];
+const BLOCK_STAGES = ['start', 'walkup', 'intro', 'stroll', 'spill', 'block', 'franken', 'leave', 'demo', 'breaker'];
 const FIXED = {
   lists: Object.fromEntries(Object.entries(LISTS).map(([k, l]) => [k, [...l]])),
   things: Object.fromEntries(Object.entries(THINGS).map(([k, o]) => [k, { ...o }])),

@@ -1855,6 +1855,7 @@ export class Game {
   cutCamera(d, dt) {
     (this.skipper ??= new SkipButton(this)).update(d); // SKIPSCENE: temporary, playtesting only
     if (this.scenery.film?.(d, dt)) return; // (level 3's opening: opening.js)
+    if (this.scenery.spill?.film(d, dt)) return; // (what comes out of the cart guy: spillview.js)
     if (this.filmBride(d, dt)) return;
     if (this.filmed) {
       this.filmed = false;
@@ -2155,7 +2156,7 @@ export class Game {
     this.hud.setObjective(
       empty || ['leave', 'demo'].includes(d.st) ? '' : SECTION_NAMES[d.sec] ?? '',
       empty ? '' : line,
-      d.st === 'leave' ? onTrain(d) : d.st === 'block' && d.run && !d.sf && !d.op ? 'Nobody pushing' : '',
+      d.st === 'leave' ? onTrain(d) : ['block', 'stroll'].includes(d.st) && d.run && !d.sf && !d.op ? 'Nobody pushing' : '',
     );
     if (d.boss) this.hud.setObjectiveBar(d.boss[0] / d.boss[1], 'Shub-Dogoth', true, (d.boss[11] ?? 0) / d.boss[1]);
     else if ((d.cm?.h || d.cm?.a > 2) && !d.br) this.hud.setObjectiveBar(d.cm.f / (d.cm.fl || CHEM.fuse), `${Math.ceil(d.cm.f)}`, d.cm.f < 3); // (how long they've got it for)
@@ -3406,8 +3407,8 @@ export class Game {
         case 'special':
           this.hud.alert(KINDS[e.kind]?.name ?? 'Special', 2.5);
           break;
-        case 'cartgreen':
-          this.shake = Math.max(this.shake, 0.15);
+        case 'spill':
+          this.scenery.spill?.beat(e);
           break;
         case 'blackout':
           this.blackT = 0.8;
@@ -3915,7 +3916,7 @@ export class Game {
     if (d.clingers && !c.down) this.tip('tipCake');
     // the cart run: whether anyone's pushing, and your sauce (Grace calls the
     // stands; the HUD doesn't give away what's coming: Jamal, Dec 22)
-    if (d.st === 'block' && d.run && !d.sf) meta = !d.op && !c.sauce ? 'Nobody pushing' : '';
+    if (['block', 'stroll'].includes(d.st) && d.run && !d.sf) meta = !d.op && !c.sauce ? 'Nobody pushing' : '';
     if (c.sauce) meta = (meta ? meta + ' · ' : '') + 'You’re Sauced';
     if (d.br) meta = c.mu ? 'You’ve had the punch • Don’t touch it again' : (c.mk && !c.st && d.br.k !== undefined ? 'You’ve been fluxed on • ' : '') + (d.br.lf === undefined || d.cm?.p >= d.cm?.n || WATCHING.has(BRIDE_ACTS[d.br.a]) || ['loot', 'go'].includes(BRIDE_ACTS[d.br.a]) ? '' : d.br.lf ? `${d.br.lf} of you can still go in` : 'Nobody left to go in');
     else if (d.cm) meta = c.mu ? 'You’ve gone green • Don’t touch the concoction' : ''; // (no sides in the bar: his, Dec 26)
@@ -3946,7 +3947,7 @@ export class Game {
     const near = (o, r) => Math.hypot(o.x - p.x, o.z - p.z) < r && Math.abs((o.y ?? 0) - p.y) < 1.5;
     let prompt = null;
     // the Use cart button: at the cart, clean, and nobody else pushing it
-    const canPush = !c.down && !c.held && (c.push || (nearCart && d.st === 'block' && !d.sf && !c.sauce && !d.op));
+    const canPush = !c.down && !c.held && (c.push || (nearCart && ['block', 'stroll'].includes(d.st) && !d.sf && !c.sauce && !d.op));
     // Grace's tips for you, once each: the acid's first burn
     if (c.slow) this.tip('tipAcid');
     if (c.held) prompt = `Mash E to break free · ${c.mash ?? 0}/${KIT.mash}`;
@@ -4394,7 +4395,7 @@ export class Game {
     const filming = this.cutT !== undefined && this.cutOut === undefined;
     // (she's got you, and she's had you before? Then you see it from outside, and you're in it: until everybody's back)
     const me = net.myId;
-    const ending = !this.obs && BRIDE_ACTS[act] === 'fall'; // (you're in this one, with everybody else)
+    const ending = !this.obs && (BRIDE_ACTS[act] === 'fall' || view['d:0']?.st === 'spill'); // (you're in this one, with everybody else)
     this.again = !this.obs && ((BRIDE_ACTS[act] === 'vortex' && Boolean(this.combat?.mk) && br0.fl.some((f) => f[0] === me)) || (BRIDE_ACTS[act] === 'ray' && br0.tw === me));
     for (const [id, avatar] of this.remote) {
       if (!view[id] || (id === me && !this.again && !this.watch && !ending)) {

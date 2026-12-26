@@ -18,7 +18,7 @@
   ""
  ],
  "block1": [
-  "Push the cake and follow the arrows! Whoever’s pushing can’t fight, so stay close and cover them.",
+  "Whoever’s pushing can’t fight, so stay close and cover them! And don’t let that cake stop!",
   "af_heart",
   1.12,
   ""
@@ -2300,6 +2300,43 @@
   1.12,
   "",
   "said right"
+ ],
+ "roll1": [
+  "It’s gorgeous! Somebody take the handle and follow the arrows. What a lovely quiet night for it.",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "roll2": [
+  "I’ll walk with you. There’s a lot of me in that cake.",
+  "am_adam",
+  1.0,
+  ""
+ ],
+ "burst1": [
+  "Oh. I think they’re ready.",
+  "am_adam",
+  1.0,
+  ""
+ ],
+ "burst2": [
+  "Who’s ready?",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "burst3": [
+  "Were those INSIDE him?!",
+  "af_heart",
+  1.12,
+  "",
+  "said right"
+ ],
+ "burst4": [
+  "They’re all around you! Get my cake out of there!",
+  "af_heart",
+  1.12,
+  ""
  ],
  "start2_groom": [
   "Honey, every hit shakes up your champagne. Pop the cork at three or more bubbles, but before ten, or the bottle blows up!",

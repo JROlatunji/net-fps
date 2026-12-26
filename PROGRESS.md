@@ -192,8 +192,8 @@ Beyond the brief (the brief has a safe starting area and holdouts only):
   The safe rooms are 0, 1, 3, 4, 6 and 7. A wipe restarts at the last checkpoint.
 - The intro is played, not watched: Grace sends you out for a hotdog, the squad
   walks out the front door to the regular cart guy (no stairs: the
-  apartment is on the ground floor, the Groom's call, Dec 17), he says "The usual?", the cart
-  shakes, the hotdogs come out of it and up the manholes, the power goes.
+  apartment is on the ground floor, the Groom's call, Dec 17), he says "The usual?", you
+  take the cart, and 5 m up the street the hotdogs come out of him (the Groom, Dec 26: a cutscene, `js/spill.js`).
   No cutscene, no window view, no Liberty Island exposition. The yellow ready
   circle went too: stepping out of the apartment starts it.
 
@@ -356,3 +356,4 @@ errors, real frame rate.
 - Dec 26: **three of his notes on level 3's opening:** the magnet's integrated with the module, not bolted on; the rocket docks by a hatch in its side; and turning into a Frank is body horror now, with blood, guts and screaming (`js/gore.js`). 96 s. How it looks and sounds is Claude's, NOT approved.
 - Dec 26: **Grace doesn't tell you off for the wall** (his): once it's out of the way at the end of level 2 she sends you to the rocket (`door3`). The words are Claude's, NOT approved.
 - Dec 26: **level 2 leads into level 3** (his): the station loads behind level 2's scorecard and “Keep going” takes you to the opening, the way New York hands over to the lab (`layNext`, `js/sim.js`). And the stores have their two lines back: the bride's ending had used the same names (`end1`, `end2`), so its are `spent1` and `spent2` now.
+- Dec 26: **no hotdogs in level 1 till the cart's been pushed 5 m** (his): the barriers go down when somebody takes the cart, the street's quiet, and at 5 m there's a body horror cutscene: the cart guy, who's walking with you, splits open, his insides run all round you in links, and they stand up as Franks (14 s; `js/spill.js` when, `js/spillview.js` what you see, `scripts/test-spill.mjs`). That it's him they come out of, the shots, the words (`roll1`, `roll2`, `burst1` to `burst4`, and `block1` changed) and how many (8 to 18, with fewer up the street to make up for it) are Claude's, NOT approved. On `claude/loving-gauss-aknnea` for him to try, not merged.

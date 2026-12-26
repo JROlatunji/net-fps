@@ -118,6 +118,18 @@ const SPACE = {
   wake: (s) => Array.from({ length: 16 }, (_, n) => s.sfx('boxBreak', 0.12 + 0.012 * n, 1.25 * (n / 16) ** 0.7, 1.5 + 0.4 * Math.sin(n * 7))),
   seen: (s) => (s.sfx('scream', 1.2, 0, 0.55), s.sfx('sour', 1.2, 0, 0.6), s.sfx('thunder', 1, 0, 0.6)),
 };
+// What comes out of the cart guy (spill.js)
+const SPILL = {
+  swell: (s) => (s.sfx('sdBurp', 1.1, 0, 0.5), s.sfx('gulp', 1.3, 0.3, 0.5), s.sfx('squirt', 0.8, 0.5, 0.45), s.sfx('sdRumble', 0.6, 0.2, 1.5)),
+  snap: SPACE.snap,
+  howl: (s) => (s.sfx('hurt', 1.2, 0, 0.6), s.sfx('scream', 1.1, 0.15, 0.7), s.sfx('hurt', 0.8, 0.6, 0.45)),
+  rip: SPACE.rip,
+  guts: SPACE.guts,
+  run: (s) => Array.from({ length: 14 }, (_, n) => s.sfx(n % 3 ? 'gulp' : 'splat', 0.35 + 0.02 * n, n * 0.22, 0.6 + 0.12 * (n % 4))),
+  gone: (s) => (s.sfx('sdLimp', 0.9, 0, 1.3), s.sfx('splat', 1.1, 0.25, 0.5)),
+  stand: (s) => (s.sfx('squirt', 0.8, 0, 0.6 + 0.3 * Math.random()), s.sfx('frankIdle', 0.7, 0.05, 0.8 + 0.3 * Math.random())),
+  turn: (s) => (s.sfx('frankGo', 1.4, 0, 0.8), s.sfx('horde', 1, 0.1)),
+};
 const EMERGE = { sign: 'burn', lit: 'ready', rumble: 'sdRumble', gulp: 'gulp', peek: 'sdPeek', burst: 'sdErupt', land: 'sdLand', crash: 'sdCrash', eat: 'sdEat', roar: 'sdRoar', block: 'sdBlock' };
 const DYING = { choke: 'sdChoke', blow: 'sdBlow', limp: 'sdLimp', open: 'sdOpen', sink: 'sdSink', grope: 'sdGrope', under: 'sdUnder', burp: 'sdBurp', launch: 'sdBlow', star: 'bell' };
 const EVENTS = {
@@ -186,8 +198,7 @@ const EVENTS = {
   heal: (s, e, w) => (e.up ? s.sfx('revive') : w.mine && s.sfx('heal')), // (up: back on their feet)
   drink: (s, e, w) => (w.mine || e.p === '*') && s.sfx('drink'),
   // --- the cart ---
-  cartshake: (s) => s.sfx('cartShake'),
-  cartgreen: (s) => s.sfx('cartGreen'),
+  spill: (s, e) => SPILL[e.what]?.(s),
   carthit: (s) => s.sfx('cakeHit'),
   cartcrash: (s) => s.sfx('crash'),
   cartdown: (s) => s.sfx('cakeLost', 1.3),
@@ -319,7 +330,7 @@ const EVENTS = {
   shockwave: (s) => (s.sfx('uiStart', 1.4), s.sfx('grenade', 0.6)),
 };
 // (what's yours to hear in full wherever it was: the scene you're watching, not a place in the street)
-const SCENES = new Set(['space', 'wedding', 'emerge', 'cartshake', 'massdie', 'title', 'stage', 'rush', 'peak', 'special', 'checkpoint', 'stand', 'cheers', 'fail', 'wipe', 'clear', 'cartgreen', 'cartdown', 'train', 'depart', 'horn', 'drink', 'blackout', 'shockwave', 'together', 'mad', 'spin', 'stopped', 'glass', 'readynow', 'organ', 'turn', 'labdoor']);
+const SCENES = new Set(['space', 'wedding', 'emerge', 'spill', 'massdie', 'title', 'stage', 'rush', 'peak', 'special', 'checkpoint', 'stand', 'cheers', 'fail', 'wipe', 'clear', 'cartdown', 'train', 'depart', 'horn', 'drink', 'blackout', 'shockwave', 'together', 'mad', 'spin', 'stopped', 'glass', 'readynow', 'organ', 'turn', 'labdoor']);
 const NOWHERE = new Set(['safe', 'leave', 'barriers']);
 const TAKES_TURNS = { title: ['demo', 'clear', 'fail', 'sdRoar', 'sdBurp', 'crash'] }; // (a title keeps quiet right after one of these)
 const MUSIC_GAIN = 0.3; // the music at 100%, under the sounds (the track is mastered loud)

@@ -32,7 +32,7 @@ export const CARDS = {
   quench: 'No Quenches Please',
   fluxed: 'All Guests Have Now Been Fluxed On', // (all of you)
 };
-const SAME = { start: 'block', walkup: 'block', intro: 'block' };
+const SAME = { start: 'block', walkup: 'block', intro: 'block', stroll: 'block', spill: 'block' };
 
 // Which of them. d: the director, as it's sent (director.js packDirector)
 export function cardOf(d) {

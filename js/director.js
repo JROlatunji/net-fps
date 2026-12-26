@@ -16,7 +16,8 @@ import { jobs, tierCount } from './team.js';
 // objective, 'regroup' sends everyone to the next one; when everyone
 // standing is inside, its door shuts, the horde outside is cleared and the
 // next section waits there. The intro is played: everyone walks out to the
-// regular cart guy's cart, and that's where the hotdogs come from.
+// regular cart guy's cart, somebody takes the handle (that's when the barriers
+// go), and 5 m up the street the hotdogs come out of him (spill.js).
 //
 // The cart run (Jamal's design, Dec 21): someone holds E at the cart's
 // handle to push it and can't swing while they do. Sauce stands along the
@@ -40,7 +41,6 @@ import {
   CORNERS,
   CROSSWALK,
   DUMMIES,
-  MANHOLES,
   ROOF_WAVES,
   ROOMS,
   NORTH_END,
@@ -71,6 +71,7 @@ import { clearLine, eachBox, solidAt } from './geo.js';
 import { PRACTICE, REHEARSAL_CP, CAR as LAB_CAR, DOORS as LAB_DOORS, FRONT as LAB_FRONT, UP as LAB_UP, WANDER, wanderers, WARD_CP, sideOf } from './level2.js';
 import { enterChem, packChem, stepChem } from './chem.js';
 import { WATCHING, enterBride, packBride, stepBride } from './bride.js';
+import { SPILL, guySpot, ringSize, stepSpill } from './spill.js';
 import { OPEN, OPEN_NOISES, OPEN_SAYS } from './level3.js';
 import { enterWard, packWard, sortTeams, stepWard, wakeWard } from './ward.js';
 
@@ -82,10 +83,10 @@ const CP_OF = { start: 0, block: 1, breaker: 2, canal: 3, subway: 4, hold: 5, fe
 // the safe room each section starts in (the block's only after a wipe: the first time, it starts at the cart)
 const ROOM_OF = { start: 0, block: 1, canal: 2, subway: 3, ferry: 4, island: 5 };
 // the walk-up's front door stays open while you're out on the block
-const FRONT_OPEN = new Set(['walkup', 'intro', 'block', 'franken', 'breaker']);
-const STAIRS_SHUT = new Set(['start', 'walkup', 'intro']);
+const FRONT_OPEN = new Set(['walkup', 'intro', 'stroll', 'spill', 'block', 'franken', 'breaker']);
+const STAIRS_SHUT = new Set(['start', 'walkup', 'intro', 'stroll', 'spill']);
 const GATES = {
-  start: [1, 1, 1, 0], intro: [1, 1, 1, 0], walkup: [1, 1, 1, 0],
+  start: [1, 1, 1, 0], intro: [1, 1, 1, 0], walkup: [1, 1, 1, 0], stroll: [1, 1, 1, 0], spill: [0, 1, 1, 0],
   block: [0, 0, 1, 0], franken: [0, 1, 1, 0], leave: [0, 0, 1, 0], demo: [0, 0, 1, 0], breaker: [0, 0, 1, 0], canal: [0, 0, 1, 0],
   subway: [0, 0, 0, 0], hold: [0, 0, 0, 0], train: [0, 0, 0, 1],
   ferry: [0, 0, 0, 1], island: [0, 0, 0, 1], boss: [0, 0, 0, 1], done: [0, 0, 0, 1],
@@ -287,7 +288,7 @@ const guessing = (w) => !['out', 'pit'].includes(w.dir.q?.act); // (level 2: til
 const throwing = (w) => Boolean(w.dir.c?.mag?.list.length); // (the bride's got something in the air: fling.js)
 const tabled = (w, l) => ['mix', 'ready'].includes(w.dir.c?.act) && w.dir.c.poured === ({ tab5: 2, tab7: 2, tab3: 3, tab4: 3 }[l.id] ?? 1);
 const STILL = {
-  block1: () => true,
+  block1: () => true, roll1: (w) => !w.cart?.op, tipStay: (w) => w.dir.stage === 'stroll' && !w.cart?.op,
   tier1: (w, l) => w.time - l.at < 7,
   cakeLow: () => true,
   sauce1: (w) => w.run && w.run.next === 0,
@@ -334,7 +335,7 @@ function cheers(world) {
 function setGates(world, stage) {
   const [b, c, s, t] = GATES[stage];
   // (the boards round Shub-Dogoth's arena stay up until it's there)
-  const plaza = ['start', 'walkup', 'intro', 'block'].includes(stage) ? 1 : 0;
+  const plaza = ['start', 'walkup', 'intro', 'stroll', 'spill', 'block'].includes(stage) ? 1 : 0;
   Object.assign(world.gates, { barriers: b, canalGate: c, subwayGate: s, train: t, plaza });
 }
 
@@ -371,6 +372,7 @@ function enter(world, stage, { restart = false, quiet = false, room = -1, from =
   if (stage === 'start') {
     world.run = null;
     d.told.clear();
+    d.sp = undefined;
   }
   if (stage === 'block' && !restart) {
     // the push starts: the stands this party uses are set, and nobody's Sauced yet
@@ -378,6 +380,7 @@ function enter(world, stage, { restart = false, quiet = false, room = -1, from =
     for (const p of world.players.values()) p.sauce = 0;
   }
   d.go = d.first = undefined;
+  if (stage === 'stroll') d.off = undefined;
   world.gates.metroDoors = stage === 'leave' ? 0 : 1;
   if (stage === 'leave') {
     // (nothing left to fight, and nobody left on the ground)
@@ -413,6 +416,7 @@ function enter(world, stage, { restart = false, quiet = false, room = -1, from =
   }
   // Preserve exact damage across section transfers and safe rooms.
   const park = {
+    stroll: [BLOCK_CART.x, 0, BLOCK_CART.z],
     block: [BLOCK_CART.x, 0, BLOCK_CART.z],
     franken: [CART_RUN.x1, 0, CART_RUN.z1],
     canal: [2, 0, -52],
@@ -423,7 +427,8 @@ function enter(world, stage, { restart = false, quiet = false, room = -1, from =
     boss: [400, 0, 320],
   }[stage];
   if (stage === 'start' || stage === 'breaker') world.cart = null;
-  if (park) world.cart = { ...cart(...park, d.wait < 0), hp };
+  // (the cart carries on from where it was when they came out)
+  if (park && !(d.sp && stage === 'block' && !restart)) world.cart = { ...cart(...park, d.wait < 0), hp };
   // a wipe after the cart reached a sauce stand: back to that stand, not the apartment
   if (stage === 'block' && restart && world.run) world.run.tries = (world.run.tries ?? 0) + 1;
   if (stage === 'block' && restart && world.run?.standBy) {
@@ -445,9 +450,9 @@ function enter(world, stage, { restart = false, quiet = false, room = -1, from =
     clearHorde(world.horde);
   }
   if (stage === 'block' && !restart && !quiet) {
-    world.events.push({ k: 'barriers' });
-    // the block opens: about 40 (28 in the random city) spread over the street, 15 rushing in from the north
-    for (let n = MAP.seed ? 12 : 0; n < 40; n++) {
+    // the block opens: about 40 (28 in the random city) spread over the street, fewer for the ones all round you (spill.js), 15 rushing in from the north
+    const around = world.horde.alive;
+    for (let n = (MAP.seed ? 12 : 0) + around * 2; n < 40; n++) {
       let x;
       let z;
       do {
@@ -457,8 +462,8 @@ function enter(world, stage, { restart = false, quiet = false, room = -1, from =
       } while (solidAt(x, 0.3, z) || solidAt(x - 0.4, 0.3, z - 0.4) || solidAt(x + 0.4, 0.3, z + 0.4)); // (not inside a wreck)
       spawnHotdog(world.horde, pickFrank(world), { kind: 'walk', x, y: 0, z, spread: 0 }, false, world.rand);
     }
-    // (fewer for two or three of you; NOT approved)
-    for (let n = 0; n < Math.min(15, world.players.size * 4); n++) d.queue.push({ kind: pickFrank(world), at: NORTH_END, aggro: true });
+    // (fewer for two or three of you, and for however many are round you already; NOT approved)
+    for (let n = around; n < Math.min(15, world.players.size * 4); n++) d.queue.push({ kind: pickFrank(world), at: NORTH_END, aggro: true });
     d.phase = 'lull';
     d.phaseT = 0;
   }
@@ -662,7 +667,7 @@ export const DEATH = {
   end: 14.2,
   low: -3.4, // m, all of it under
 };
-export const cutscene = (world) => world.dir?.stage === 'space' || (world.dir?.stage === 'franken' && [MASS.EMERGE, MASS.DYING].includes(world.horde.mass?.ph)) || (world.dir?.stage === 'leave' && world.dir.go !== undefined) || (world.dir?.stage === 'bride' && WATCHING.has(world.dir.c?.act));
+export const cutscene = (world) => world.dir?.stage === 'space' || (world.dir?.stage === 'franken' && [MASS.EMERGE, MASS.DYING].includes(world.horde.mass?.ph)) || (world.dir?.stage === 'leave' && world.dir.go !== undefined) || world.dir?.stage === 'spill' || (world.dir?.stage === 'bride' && WATCHING.has(world.dir.c?.act));
 const smooth = (a) => a * a * (3 - 2 * a);
 const angle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -969,36 +974,43 @@ const STAGE_STEP = {
     const there = n > 0 && (n === standing.length || (d.halfT !== null && d.t - d.halfT > STRAGGLERS));
     if (there && d.t - (d.walkT ?? d.t) >= WALK1_READ) enter(world, 'intro');
   },
-  // the intro, played out at the cart: "The usual?", the cart shakes, one
-  // climbs out of it, they come up out of the manholes and pile against the
-  // barriers, which go. (No blackout: the lights stay on, Jamal, Dec 21.)
+  // the intro, played out at the cart: "The usual?", and what he's made you.
+  // Nothing's wrong yet (the Groom, Dec 26: no hotdogs till the cart's been moved)
   intro(world, d) {
-    const beat = (t, id, fn) => {
+    const beat = (t, id) => {
       if (d.t < t || d.said.has(id)) return;
       d.said.add(id);
-      fn();
+      say(world, id);
     };
-    beat(0.4, 'cart1', () => say(world, 'cart1'));
-    beat(1.4, 'reply', () => say(world, 'reply'));
-    beat(2.2, 'shake', () => world.events.push({ k: 'cartshake' }));
-    beat(2.8, 'gift', () => say(world, 'gift'));
-    beat(4.6, 'green', () => {
-      world.events.push({ k: 'cartgreen' });
-      spawnHotdog(world.horde, FRANK, { kind: 'hole', x: BLOCK_CART.x, y: 0, z: BLOCK_CART.z - 1.1, spread: 0 }, true, world.rand);
-    });
-    beat(5.4, 'intro1', () => say(world, 'intro1'));
-    beat(7, 'manholes', () => {
-      for (const m of MANHOLES.slice(0, 3)) {
-        for (let n = 0; n < 4; n++)
-          spawnHotdog(world.horde, FRANK, { kind: 'hole', x: m.x, y: 0, z: m.z, spread: 0.3 }, true, world.rand);
-      }
-    });
-    beat(10.3, 'intro2', () => say(world, 'intro2'));
-    beat(10, 'card', () => world.events.push({ k: 'title', text: 'Hotdog Apocalypse' }));
-    if (d.t >= 13) { // (she's still saying intro2, which waits for intro1: what's next waits for her)
-      enter(world, 'block');
-      world.events.push({ k: 'title', text: 'Escort the wedding cake' });
+    beat(0.4, 'cart1');
+    beat(1.6, 'reply');
+    beat(2.8, 'gift');
+    if (d.t >= 5.8) enter(world, 'stroll');
+  },
+  // a quiet street, and a cart that wants pushing. The barriers go when
+  // somebody takes it; and SPILL.at m on, that's that
+  stroll(w, d, dt, up) {
+    if (d.t > 0.2) once(w, 'roll1');
+    if (d.t > SPILL.wait && !w.cart.op) once(w, 'tipStay');
+    push(w, d, dt, up);
+    if (w.cart.op && !d.off) {
+      d.off = true;
+      w.gates.barriers = 0;
+      w.events.push({ k: 'barriers' });
+      say(w, 'roll2');
     }
+    if (w.run.at < SPILL.at) return;
+    for (const p of w.players.values()) p.c.pushing = false;
+    Object.assign(w.cart, { op: null, moving: false });
+    d.sp = { c: { x: w.cart.x, z: w.cart.z }, at: guySpot(w.cart), n: ringSize(party(w)) };
+    enter(w, 'spill');
+    d.teleport = behind(w.cart, 2.2); // (everybody's in the middle of it, wherever they'd wandered off to)
+  },
+  spill(w, d) {
+    stepSpill(w, d, { speak: (id) => speak(w, { id, at: w.time, stage: d.stage }) });
+    if (d.t < SPILL.end) return;
+    enter(w, 'block');
+    w.events.push({ k: 'title', text: 'Escort the wedding cake' });
   },
   block(w, d, dt, up) {
     if (!w.run?.n) w.run = newRun(w); // (started here: ?cp=1)
@@ -1891,6 +1903,7 @@ export function packDirector(world) {
     leg: d.leg,
     clock: Math.floor(d.clock),
     ...(d.explore ? { explore: true } : {}),
+    ...(d.sp && ['spill', 'block'].includes(d.stage) ? { sp: [d.sp.c.x, d.sp.c.z, d.sp.at.x, d.sp.at.z].map((v) => Math.round(v * 100)).concat(d.sp.n) } : {}), // (what's left of him stays there: spillview.js)
     ...(d.stage === 'lab' && d.lock ? { lk: d.lock } : {}),
     ...(d.stage === 'ward' && d.q ? { q: packWard(d.q) } : {}),
     ...(['chem', 'bride'].includes(d.stage) && d.c ? { cm: packChem(d.c) } : {}),
@@ -1917,7 +1930,7 @@ export function packDirector(world) {
       : 0,
     boss,
     // the cart run: [m pushed, stands reached, stands in all]
-    run: run && d.stage === 'block' ? [Math.round(run.at * 10) / 10, run.next, run.plan.length] : 0,
+    run: run && ['stroll', 'block'].includes(d.stage) ? [Math.round(run.at * 10) / 10, run.next, run.plan.length] : 0,
     op: c?.op ?? 0,
     ph: d.phase,
     goal: goalOf(world),

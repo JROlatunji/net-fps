@@ -41,7 +41,8 @@ for (const char of ['groom','bestman']) {
 const game=localSession({char:'bestman'}),p=game.world.players.get('solo');
 p.c.corks=1;
 Object.assign(p.m,{x:-2,z:42});
-for(let i=0;i<600 && game.world.checkpoint===0;i++)game.input({dt:0.05});
+// (the block starts once the cart’s been pushed 5 m, and what comes of that: spill.js)
+for(let i=0;i<900 && game.world.checkpoint===0;i++)game.input({dt:0.05,f:1,yaw:0,use:true});
 assert.equal(game.world.checkpoint,1);
 assert.equal(p.c.corks,KIT.corks);
 console.log('Removed pickups, health, courage, cart and resupply passed');

@@ -385,8 +385,9 @@ This is the Groom's first year in New York. He's a Kiwi who moved to Manhattan i
 1. Grace, as subtitles: you've had a hotdog every day since we landed, so go get one, and bring Bryce.
 2. The squad walks out of the walk-up, at midnight, to the regular cart guy's hotdog cart, to get a hotdog. No window shot and no Liberty Island exposition.
 3. The cart guy says "The usual?"
-4. **That** is when it starts: the cart shakes and glows green, a zombie hotdog climbs out, the power cuts, and hotdogs rise out of the manholes.
-5. A title card, and the first objective.
+4. Nothing's wrong yet (the Groom, Dec 26: no hotdogs till the cart's been moved). Somebody takes the cart, the barriers go down, and the cart guy walks along with you.
+5. **5 m up the street** is when it starts, and it's a cutscene: he opens up, and the hotdogs spill out of him and all round you (`js/spill.js`).
+6. A title card, and the first objective.
 
 **The route.** Each section runs from one safe house to the next, 3–5 minutes with fighting.
 
