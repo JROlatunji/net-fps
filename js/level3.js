@@ -7,10 +7,19 @@ export function layStation({ box }) {
   box('floor', -4, 4, -1, 0, -4, 4);
 }
 
-// The opening, shot by shot, s in: you come up on the cake; it goes past the window; after it, and there's the space station; over the far end of it, and
-// who's there; one of them looks round; the rocket's tied up; and all of you in the airlock, till the floor opens
-export const OPEN = { miss: 0, window: 7.2, chase: 14.6, over: 23.6, turn: 33.4, dock: 39.2, lock: 44.4, hatch: 50, end: 56.5 };
+// The opening, shot by shot, s in (the Groom's story, Dec 26): the cake's too low, and burning; the plan; up on the space station; along it, and what's all over it;
+// what they've scratched into it; the cake comes over, and down they go; from right above; and up they get, after it; you dock; and over all of them to the far side
+export const OPEN = { low: 0, plan: 6.4, near: 14, crawl: 21.2, etch: 27.2, rise: 31.4, above: 37, faces: 41.4, dock: 45.6, across: 51.4, end: 65 };
+// The cult's chant: from when, the length of one “hot dog”, and when it stops dead
+export const CHANT = { from: 18, beat: 2.4, stop: 62.2 };
+// How loud it is, 0 to 1
+export const chantAt = (T) => {
+  const O = OPEN;
+  if (T < CHANT.from || T > CHANT.stop) return 0;
+  const [a, b, k] = T < O.crawl ? [0, 0.14, (T - CHANT.from) / (O.crawl - CHANT.from)] : T < O.rise ? [0.24, 0.5, (T - O.crawl) / (O.rise - O.crawl)] : T < O.dock ? [0.8, 1, (T - O.rise) / 4] : T < O.across ? [0.22, 0.26, 1] : [0.5, 0.9, (T - O.across) / 7];
+  return a + (b - a) * Math.min(1, k);
+};
 // [when, which line] (grace.js)
-export const OPEN_SAYS = [[1.4, 'orb1'], [8.4, 'orb2'], [11.6, 'orb3'], [17.4, 'orb4'], [20.6, 'orb5'], [25.2, 'orb6'], [29.6, 'orb7'], [40, 'orb8'], [45, 'orb9'], [47.4, 'orb10']];
+export const OPEN_SAYS = [[0.9, 'orb1'], [6.9, 'orb2'], [10.7, 'orb3'], [12.1, 'orb4'], [18.3, 'orb5'], [23.2, 'orb6'], [28, 'orb7'], [32.6, 'orb8'], [35.4, 'orb9'], [45.5, 'orb10'], [50.9, 'orb11'], [56.2, 'orb12']];
 // [when, what to hear] (audio.js SPACE)
-export const OPEN_NOISES = [[5.2, 'whoosh'], [OPEN.chase + 3, 'reveal'], [OPEN.over + 0.2, 'choir'], [OPEN.over + 5.4, 'crumbs'], [OPEN.turn + 1.6, 'neck'], [OPEN.turn + 4.5, 'seen'], [OPEN.dock + 2.9, 'dock'], [OPEN.lock + 0.2, 'doors'], [OPEN.hatch - 1, 'air'], [OPEN.hatch, 'hatch'], [OPEN.hatch + 4.7, 'seen']];
+export const OPEN_NOISES = [[0.05, 'burn'], [3.4, 'burn'], [OPEN.near + 0.1, 'reveal'], [OPEN.crawl + 0.6, 'scratch'], [OPEN.crawl + 3.4, 'scratch'], [OPEN.etch + 0.2, 'scratch'], [OPEN.etch + 1.5, 'scratch'], [OPEN.etch + 2.9, 'lit'], [OPEN.rise + 0.2, 'reveal'], [OPEN.dock + 3, 'dock'], [CHANT.stop, 'hush'], [CHANT.stop + 1.1, 'seen']];

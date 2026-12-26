@@ -2217,66 +2217,79 @@
   "said right"
  ],
  "orb1": [
-  "Nearly there! Somebody grab it!",
+  "Look how low it is! Once more round and it’ll burn up!",
   "af_heart",
   1.12,
   ""
  ],
  "orb2": [
-  "You’ve gone straight past it!",
-  "af_heart",
-  1.12,
+  "The magnet can pull it clear. But not from in here.",
+  "am_michael",
+  1.0,
   ""
  ],
  "orb3": [
-  "It’ll come round again.",
-  "am_michael",
-  1.0,
-  ""
- ],
- "orb4": [
-  "Is that a space station?",
+  "Then where?",
   "af_heart",
   1.12,
   ""
  ],
- "orb5": [
-  "The cake goes right past the end of it.",
+ "orb4": [
+  "Outside the space station. There’s a module for experiments, and it bolts on to that.",
   "am_michael",
   1.0,
   ""
  ],
+ "orb5": [
+  "Why are all its lights off?",
+  "af_heart",
+  1.12,
+  ""
+ ],
  "orb6": [
-  "Then who are all of THEM?",
+  "What are those THINGS?!",
   "af_heart",
   1.12,
   "",
   "said right"
  ],
  "orb7": [
-  "Are they eating our CAKE?!",
+  "Are they scratching HOTDOGS into it?!",
   "af_heart",
   1.12,
   "",
   "said right"
  ],
  "orb8": [
-  "So where does the magnet have to go?",
+  "They’re worshipping our cake!",
   "af_heart",
   1.12,
   ""
  ],
  "orb9": [
-  "Where they are.",
+  "It is made of hotdogs.",
   "am_michael",
   1.0,
   ""
  ],
  "orb10": [
-  "Of course it does.",
+  "There’s only one place to dock. Tell me that module’s right next to it.",
   "af_heart",
   1.12,
   ""
+ ],
+ "orb11": [
+  "It’s on the other side.",
+  "am_michael",
+  1.0,
+  ""
+ ],
+ "orb12": [
+  "And a whole hotdog cult in between. How are we meant to get through THAT?",
+  "af_heart",
+  1.12,
+  "",
+  "said right"
  ],
  "start2_groom": [
   "Honey, every hit shakes up your champagne. Pop the cork at three or more bubbles, but before ten, or the bottle blows up!",

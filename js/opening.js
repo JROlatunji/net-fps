@@ -5,12 +5,14 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { castModel } from './cast.js';
-import { Devoted, puff } from './devoted.js';
+import { chant } from './chant.js';
+import { Devoted } from './devoted.js';
 import { Lab, picture } from './lab.js';
-import { OPEN as O } from './level3.js';
+import { CHANT, OPEN as O, chantAt } from './level3.js';
 import { Bits } from './office.js';
 import { Rocket } from './rocket.js';
-import { BACK, Bay, WINDOW } from './rocketbay.js';
+import { BACK, Bay } from './rocketbay.js';
+import { roar } from './roar.js';
 import { worldBox } from './scenery.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -18,21 +20,50 @@ const clamp = (v) => Math.max(0, Math.min(1, v));
 const soft = (v) => ((v = clamp(v)), v * v * (3 - 2 * v));
 const mix = (a, b, k) => a + (b - a) * k;
 const some = (n, k = 1) => (((Math.sin(n * 127.1 + k * 311.7) * 43758.5453) % 1) + 1) % 1;
-const ORDER = ['miss', 'window', 'chase', 'over', 'turn', 'dock', 'lock'];
-export const shotAt = (T) => ORDER.findLast((s) => T >= O[s]) ?? 'miss';
+const ORDER = ['low', 'plan', 'near', 'crawl', 'etch', 'rise', 'above', 'faces', 'dock', 'across'];
+export const shotAt = (T) => ORDER.findLast((s) => T >= O[s]) ?? 'low';
 
 const HOME = V(0, 4000, 0); // where it all is
-const SPINE = 3.2; // m: how fat the long part of the station is; its top's at 0
-const END = -58; // z where the spine stops, and the deck with the altar on it starts
+// The station, from the port you dock at (+Z) to the module on the far side of it (-Z). The top of all of it's at 0
+const PORT = 14;
+const SPINE = 3.2; // m: how fat the long part of it is
+const DECK = { z0: -46, z1: -20, w: 14, mid: -33 }; // the great flat middle of it, where they do it
+const LAB = -74; // the module for experiments
 const CAKE = 3.4; // m
-const CRUMBS = 150;
-const HATCH = 0.85; // half as wide as the hole in the airlock's floor
-const BELOW = 6.2; // m from there down to the hull
+const STREAKS = 120;
 
-// Everybody kneeling: along the top of the spine, over the arms either side, and round the altar. The first is the one who looks round
-const FLOCK = [[0.5, -36.4], [-1.25, -39.2], [1.5, -40.6], [-0.4, -42.6], [1.0, -45], [-1.6, -46.2], [0.2, -48.4], [1.7, -50.2], [-1.2, -51.6], [0.6, -53.6], [-0.6, -56],
-  ...Array.from({ length: 9 }, (_, n) => [-5.6 + n * 1.4 + 0.5 * some(n, 6), -61.4 - 2.6 * some(n, 7)]), ...[-7, -9.4, -11.8, 7.2, 9.8, 12].map((x, n) => [x, -38 + 0.6 * some(n, 8)])];
-const topAt = (x) => (Math.abs(x) < SPINE ? Math.sqrt(SPINE ** 2 - x * x) - SPINE : 0);
+const topAt = (x, r = SPINE) => (Math.abs(x) < r ? Math.sqrt(r ** 2 - x * x) - r : 0);
+// The cult: in rings round the great hotdog on the deck; all along the top of the station either side of it; and on the arms of it. [x, y, z, which way it slopes]
+const FLOCK = [
+  ...[[8.6, 5.6, 24], [10.6, 7.6, 30], [12.6, 9.6, 36], [13.2, 11.6, 22]].flatMap(([a, b, n], k) => Array.from({ length: n }, (_, i) => {
+    const t = ((i + 0.5 * (k % 2) + 0.3 * some(i, k)) / n) * 6.2832;
+    return [Math.max(-13.4, Math.min(13.4, Math.cos(t) * a)), 0, Math.max(DECK.z0 + 0.7, Math.min(DECK.z1 - 0.7, DECK.mid + Math.sin(t) * b)), 0];
+  })),
+  ...Array.from({ length: 27 }, (_, i) => [(i % 3 - 1) * 1.45 + 0.4 * (some(i, 3) - 0.5), 0, 5 - Math.floor(i / 3) * 2.6 - 1.2 * some(i, 4), 1]),
+  ...Array.from({ length: 15 }, (_, i) => [(i % 3 - 1) * 1.35 + 0.3 * (some(i, 13) - 0.5), 0, -48.6 - Math.floor(i / 3) * 3.6 - some(i, 14), 1]),
+  ...[-13, -10.4, -7.6, 7.4, 10.2, 12.8].map((x, i) => [x, 0, -6 + 0.7 * (some(i, 8) - 0.5), 0]),
+].map(([x, y, z, round], id) => ({ x, z, y: round ? topAt(x) : y, tilt: round ? -x * 0.16 : 0, id: some(id, 9), k: id }));
+// Where they've scratched it: [how fat the tube is, x, z, round it (0 on top), m long, along x?]
+const MARKS = [[SPINE, 0, 1, -0.95, 5, 0], [SPINE, 0, -7.5, -1.05, 6.4, 0], [SPINE, 0, -14.5, -0.9, 4.6, 0], [SPINE, 0, 6.5, 0.95, 4.2, 0], [SPINE, 0, -3, 1.05, 5.6, 0], [SPINE, 0, -12, 1, 6, 0], [SPINE, 0, 8.4, -1.1, 3.4, 0],
+  [2.1, 9.6, -6, 0.75, 5, 1], [2.1, -9.6, -6, 0.75, 5, 1], [2.1, 9.4, -6, -0.8, 4.6, 1], [2.1, -9.4, -6, -0.8, 4.6, 1], [2.7, 0, -51, -1, 4.6, 0], [2.7, 0, -57.5, 1, 5, 0], [2.7, 0, -52, 1.05, 3.8, 0], [2.7, 0, -58, -0.95, 4.4, 0]];
+
+// The last shot of it: [s, where from, looking at], and smooth in between
+const OVER = [
+  [0, 1.8, 4.2, 21, 0, 0, 2], [2.3, 1.2, 7, -5, 0, -2, -30], [4.3, 1.6, 6.4, -33, 0, 0, -60], [6, 4.4, 5, -56, 0, 1.6, -68.5], [7.5, 7.6, 4.8, -69, 0, 1.9, -68.5],
+  [9.1, 4, 6.6, -79.5, 0, 1, -58], [10.6, 0.4, 8.8, -82, 0, -1, -42], [13.8, 0, 7.6, -77.5, 0, -0.8, -38],
+];
+function fly(keys, s, at) {
+  const n = Math.max(0, Math.min(keys.length - 2, keys.findLastIndex((k) => s >= k[0])));
+  const [a, b, c, d] = [keys[Math.max(0, n - 1)], keys[n], keys[n + 1], keys[Math.min(keys.length - 1, n + 2)]];
+  const h = c[0] - b[0];
+  const u = clamp((s - b[0]) / h);
+  const one = (i) => {
+    const m0 = n ? ((c[i] - a[i]) / (c[0] - a[0])) * h : 0;
+    const m1 = d === c ? 0 : ((d[i] - b[i]) / (d[0] - b[0])) * h;
+    return (2 * u ** 3 - 3 * u * u + 1) * b[i] + (u ** 3 - 2 * u * u + u) * m0 + (3 * u * u - 2 * u ** 3) * c[i] + (u ** 3 - u * u) * m1;
+  };
+  return V(one(at), one(at + 1), one(at + 2));
+}
 
 export class Opening {
   constructor(game) {
@@ -59,24 +90,18 @@ export class Opening {
     R.buildSpace();
     this.space = R.space;
     this.space.visible = true;
+    this.space.position.set(0, 0, 0); // (this one's where we are)
     this.cake = R.cake;
     this.root.add(this.ship, this.space, this.cake);
     this.inside = new THREE.Group();
     this.bay = new Bay({ game, paint, slab }, this.inside);
     this.root.add(this.inside);
-    this.buildPane();
     this.buildStation();
-    this.buildLock();
-    this.flock = FLOCK.map(([x, z], n) => ({ x, z, y: topAt(x), yaw: Math.PI + (some(n, 9) - 0.5) * 0.5, tilt: Math.abs(x) < SPINE ? -x * 0.16 : 0, look: new THREE.Quaternion(), reach: 0 }));
+    this.buildMarks();
+    this.flock = FLOCK.map((o) => ({ ...o, yaw: Math.PI + (o.id - 0.5) * 0.7, look: new THREE.Quaternion(), reach: 0, bow: 0 }));
     this.devoted = new Devoted(game, FLOCK.length);
     this.root.add(this.devoted.root);
-    // what comes off the cake as it goes over them
-    this.crumbs = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: puff(1), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }), CRUMBS);
-    this.crumbs.frustumCulled = false;
-    this.bites = new THREE.InstancedMesh(new THREE.BoxGeometry(0.16, 0.12, 0.13), new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false }), 40);
-    this.bites.frustumCulled = false;
-    for (let i = 0; i < 40; i++) this.bites.setColorAt(i, _k.set(['#f4efe6', '#e0a24a', '#f4efe6', '#c8483a'][i % 4]));
-    this.root.add(this.crumbs, this.bites);
+    this.buildFire();
     this.lights = Array.from({ length: 4 }, () => new THREE.PointLight(0xffffff, 0, 10));
     this.sun = new THREE.DirectionalLight(0xfff1dc, 0);
     this.root.add(...this.lights, this.sun, this.sun.target);
@@ -105,46 +130,6 @@ export class Opening {
     return [0, 0.3];
   }
 
-  // What's out of the window: its own little picture, a dozen times a second
-  buildPane() {
-    const c = Object.assign(document.createElement('canvas'), { width: 96, height: 96 });
-    this.view = c.getContext('2d');
-    const map = (this.paneMap = new THREE.CanvasTexture(c));
-    map.colorSpace = THREE.SRGBColorSpace;
-    map.magFilter = map.minFilter = THREE.NearestFilter;
-    map.generateMipmaps = false;
-    this.pane = new THREE.Mesh(new THREE.CircleGeometry(0.58, 16).translate(WINDOW[0], WINDOW[1], BACK + 0.045), new THREE.MeshBasicMaterial({ map, fog: false }));
-    this.inside.add(this.pane);
-  }
-  // at: how far across the cake is (0 one side, 1 the other)
-  paintPane(at, time) {
-    const n = Math.floor(time * 12);
-    if (n === this.paned) return;
-    this.paned = n;
-    const g = this.view;
-    g.fillStyle = '#04050c';
-    g.fillRect(0, 0, 96, 96);
-    g.fillStyle = '#dfe6ff';
-    for (let k = 0; k < 30; k++) g.fillRect((k * 37) % 96, (k * 23) % 70, 1, 1);
-    for (const [r, c] of [[104, '#7cc4ff'], [101, '#2a66a8'], [98, '#1c4a86']]) (g.fillStyle = c), g.beginPath(), g.arc(56, 168, r, 0, 7), g.fill();
-    g.fillStyle = '#4c7f3c', g.fillRect(34, 78, 20, 6), g.fillRect(40, 84, 26, 8);
-    g.fillStyle = '#e8f2ff', g.fillRect(60, 74, 18, 2), g.fillRect(14, 86, 18, 3);
-    if (at < -0.3 || at > 1.3) return void (this.paneMap.needsUpdate = true);
-    g.save();
-    g.translate(at * 96, 44 + 5 * Math.sin(at * 3));
-    g.rotate(-0.5 + at * 1.1);
-    for (const [w, y, h] of [[23, 4, 15], [16, -10, 14], [10, -22, 12]]) {
-      for (let x = -w; x < w; x += 4) (g.fillStyle = ['#d98a3a', '#b8402c', '#e8a850'][Math.abs(x >> 2) % 3]), g.fillRect(x, y, 4, h);
-      g.fillStyle = '#fbf6ec', g.fillRect(-w - 1, y - 2, w * 2 + 2, 5);
-      for (let x = -w; x < w; x += 7) g.fillRect(x, y + 2, 3, 4);
-    }
-    g.fillStyle = '#e8b84a', g.fillRect(-27, 19, 54, 3);
-    g.fillStyle = '#23262c', g.fillRect(-4, -33, 3, 9);
-    g.fillStyle = '#ffffff', g.fillRect(1, -33, 4, 9);
-    g.restore();
-    this.paneMap.needsUpdate = true;
-  }
-
   // --- The space station ---
   buildStation() {
     const g = (this.station = new THREE.Group());
@@ -165,6 +150,7 @@ export class Opening {
       }
     });
     const gold = lam(tile(sail, 1, 1), { side: THREE.DoubleSide, emissive: 0x4a2a06, emissiveMap: sail });
+    this.hull = hull;
     const parts = { hull: [], gold: [] };
     // a tube of it, along z or along x
     const tube = (r, long, x, y, z, across = false) => {
@@ -185,10 +171,13 @@ export class Opening {
     };
     const b = new Bits();
     const lit = new Bits();
-    tube(SPINE, 12 - END, 0, -SPINE, (12 + END) / 2);
-    tube(2.1, 26, 0, -2.1, -38, true);
-    tube(2.3, 20, 0, -3.4, -14, true);
-    tube(1.5, 9, -7.5, -6.6, -14), tube(1.5, 9, 7.5, -6.6, -14);
+    tube(SPINE, PORT - DECK.z1 + 1, 0, -SPINE, (PORT + DECK.z1 - 1) / 2);
+    tube(2.7, DECK.z0 - LAB - 11, 0, -2.7, (DECK.z0 + LAB + 9) / 2);
+    tube(2.1, 30, 0, -2.1, -6, true);
+    tube(1.5, 9, -10.5, -5.4, -6), tube(1.5, 9, 10.5, -5.4, -6);
+    for (const x of [-9, 0, 9]) for (const z of [-42, -33, -24]) b.box(x - 0.5, x + 0.5, -3.2, -0.8, z - 0.5, z + 0.5, '#5f666f');
+    // the port: what you dock on
+    b.add(new THREE.CylinderGeometry(1.9, 2.6, 1.4, 14).rotateX(Math.PI / 2).translate(0, -SPINE, PORT + 0.7), '#8d949c').add(new THREE.TorusGeometry(1.8, 0.18, 6, 16).translate(0, -SPINE, PORT + 1.4), '#d9a81e');
     // girders: the long arm the sails are on, either side
     const girder = (x0, x1, y, z, w) => {
       const h = w / 2;
@@ -200,7 +189,8 @@ export class Opening {
         if (i < n) for (const s of [-h, h]) b.bar(V(x, y + (i % 2 ? -h : h), z + s), V(mix(x0, x1, (i + 1) / n), y + (i % 2 ? h : -h), z + s), 0.06, '#7c828c');
       }
     };
-    girder(-46, 46, -3.2, -27, 2.2);
+    girder(-13, 13, -2.6, DECK.mid - 6, 2), girder(-13, 13, -2.6, DECK.mid + 6, 2);
+    girder(-50, 50, -5.6, -15, 2.2), girder(-50, 50, -5.6, -52, 2.2);
     const panel = (x, y, z, w, l) => {
       for (const s of [-1, 1]) {
         const p = new THREE.PlaneGeometry(w, l, 2, 8).toNonIndexed();
@@ -210,37 +200,30 @@ export class Opening {
       }
       b.bar(V(x, y - l / 2 - 0.6, z), V(x, y + l / 2 + 0.6, z), 0.18, '#a4aab1');
     };
-    for (const x of [-42, -28, 28, 42]) panel(x, 9.6, -27, 4.4, 21), panel(x, -16, -27, 4.4, 21);
+    for (const z of [-15, -52]) for (const x of [-45, -31, 31, 45]) panel(x, 7.4, z, 4.4, 21), panel(x, -18.6, z, 4.4, 21);
     // radiators, white, hung under the middle
-    for (const x of [-15, 15]) for (let k = 0; k < 4; k++) b.box(x - 2.6, x + 2.6, -16.6 + k * 3, -13.8 + k * 3, -27.06, -26.94, k % 2 ? '#dfe4e6' : '#eef1f2');
+    for (const x of [-20, 20]) for (let k = 0; k < 4; k++) b.box(x - 2.6, x + 2.6, -19 + k * 3, -16.2 + k * 3, -15.06, -14.94, k % 2 ? '#dfe4e6' : '#eef1f2');
     // handrails, yellow, all the way along
-    for (let z = 8; z > END + 3; z -= 6) for (const s of [-1, 1]) {
+    for (let z = 10; z > DECK.z1 + 3; z -= 6) for (const s of [-1, 1]) {
       const [x, y] = [s * 2.35, topAt(2.35)];
       b.bar(V(x, y + 0.2, z), V(x, y + 0.2, z - 2.4), 0.05, '#ffc42e');
       for (const q of [0, -2.4]) b.bar(V(x, y - 0.05, z + q), V(x, y + 0.2, z + q), 0.04, '#ffc42e');
     }
-    // the far end: a deck, and what they've put on it
-    b.box(-8, 8, -0.7, 0, END - 13, END, '#8e949c').box(-8, 8, 0, 0.22, END - 13.2, END - 12.9, '#767d87');
-    for (const s of [-1, 1]) b.box(s * 8 - 0.12, s * 8 + 0.12, 0, 0.22, END - 13, END, '#767d87');
-    b.box(-2, 2, 0, 1, END - 11.4, END - 9.4, '#a08c72').box(-1.6, 1.6, 1, 1.5, END - 11.2, END - 9.6, '#efe7da');
-    for (let k = 0; k < 9; k++) {
-      const [x, y] = [-1.8 + k * 0.45, k % 8 ? 1.5 : 1];
-      b.bar(V(x, y, END - 9.8), V(x, y + 0.5, END - 9.8), 0.06, '#f4efe4');
-      lit.add(new THREE.OctahedronGeometry(0.11, 0).scale(1, 1.9, 1).translate(x, y + 0.68, END - 9.8), '#ffb04a');
-    }
-    b.add(new THREE.TorusGeometry(1, 0.14, 5, 14).translate(0, 3.1, END - 10.4), '#a4aab1').bar(V(-0.9, 1.4, END - 10.4), V(-0.8, 2.6, END - 10.4), 0.1, '#a4aab1').bar(V(0.9, 1.4, END - 10.4), V(0.8, 2.6, END - 10.4), 0.1, '#a4aab1');
+    // the deck in the middle
+    const { z0, z1, w } = DECK;
+    b.box(-w, w, -0.8, 0, z0, z1, '#7d838c');
+    for (let x = -w + 0.05; x < w - 1; x += 4) for (let z = z0 + 0.05; z < z1 - 1; z += 3.7) b.box(x + 0.08, x + 3.85, 0, 0.03, z + 0.08, z + 3.55, (Math.round(x + z) & 1) ? '#8d939b' : '#868c95');
+    for (const s of [-1, 1]) b.box(s * w - 0.14, s * w + 0.14, 0, 0.3, z0, z1, '#5f666f');
+    // the module on the far side: a white drum with nobody near it; and an arm, with an empty cradle on the end of it, lit up violet
+    b.add(new THREE.CylinderGeometry(2.4, 2.4, 6, 14).rotateX(Math.PI / 2).translate(0, -2.4, LAB + 6), '#e9edf0');
+    for (const z of [LAB + 3.1, LAB + 8.9]) b.add(new THREE.CylinderGeometry(2.55, 2.55, 0.4, 14).rotateX(Math.PI / 2).translate(0, -2.4, z), '#4a4f63');
+    b.box(-1.5, 1.5, -0.02, 0.35, LAB + 4, LAB + 7.6, '#c9ced4').box(-0.35, 0.35, 0.3, 1.5, LAB + 5.2, LAB + 5.9, '#767d87');
+    for (const s of [-1, 1]) b.box(s * 1.05 - 0.14, s * 1.05 + 0.14, 1.5, 3, LAB + 5.35, LAB + 5.75, '#59636c').box(s * 0.75 - 0.35, s * 0.75 + 0.35, 1.4, 1.62, LAB + 5.3, LAB + 5.8, '#59636c'), lit.box(s * 1.05 - 0.17, s * 1.05 + 0.17, 2.9, 3.1, LAB + 5.3, LAB + 5.8, '#c07aff').box(s * 1.2 - 0.08, s * 1.2 + 0.08, 0.35, 0.5, LAB + 4.2, LAB + 7.4, '#a838ff');
     // windows, and nobody at them
-    for (const [x, z] of [[-6, -14], [5, -14], [9, -38], [-10, -38]]) for (const k of [0, 1.1]) lit.add(new THREE.CircleGeometry(0.3, 8).translate(x + k, -2.2, z + 2.36), '#6f7f94');
+    for (const [x, z] of [[-6, -6], [5, -6], [11, -6], [-12, -6]]) for (const k of [0, 1.1]) b.add(new THREE.CircleGeometry(0.34, 8).translate(x + k, -2, z + 2.16), '#14181f');
     const weld = (list, m) => g.add(new THREE.Mesh(mergeGeometries(list.map((q) => (q.deleteAttribute('normal'), q.computeVertexNormals(), q))), m));
     weld(parts.hull, hull), weld(parts.gold, gold);
     g.add(b.mesh(this.paint), lit.mesh(new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide })));
-    // from a long way off all there is of them is their lights
-    const at = [];
-    for (const [x, z] of FLOCK) at.push(x, topAt(x) + 1.8, z);
-    const far = new THREE.BufferGeometry();
-    far.setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
-    this.glints = new THREE.Points(far, new THREE.PointsMaterial({ color: 0x9fe4ff, size: 1.6, sizeAttenuation: false, transparent: true, fog: false }));
-    g.add(this.glints);
     this.root.add(g);
     // the sun, coming up behind it: rings of it, and no more than a few
     this.dawn = new THREE.Group();
@@ -249,79 +232,121 @@ export class Opening {
     this.root.add(this.dawn);
   }
 
-  // --- The airlock, and the hole in its floor ---
-  buildLock() {
-    const g = (this.lock = new THREE.Group());
-    const [w, h, H] = [2.7, 2.9, HATCH];
-    for (const [x0, x1, z0, z1] of [[-w, w, -w, -H], [-w, w, H, w], [-w, -H, -H, H], [H, w, -H, H]]) this.slab('wardfloor', x0, x1, -0.14, 0, z0, z1, 3, g);
-    this.slab('steel', -w - 0.12, w + 0.12, 0, h, -w - 0.12, -w, 2.4, g);
-    for (const s of [-1, 1]) this.slab('steel', Math.min(s * w, s * (w + 0.12)), Math.max(s * w, s * (w + 0.12)), 0, h, -w, w, 2.4, g);
-    this.slab('steel', -w - 0.12, w + 0.12, 0, h, w, w + 0.12, 2.4, g);
-    this.slab('steel', -w, w, h, h + 0.1, -w, w, 2.4, g);
-    const b = new Bits();
-    // the door you came in by, shut; pipes; and the stripes round the edge of the hatch
-    b.add(new THREE.CylinderGeometry(1.02, 1.02, 0.12, 14).rotateX(Math.PI / 2).translate(0, 1.35, -w + 0.05), '#6b7480').add(new THREE.TorusGeometry(1.04, 0.09, 6, 16).translate(0, 1.35, -w + 0.08), '#aab4ba').add(new THREE.TorusGeometry(0.34, 0.045, 5, 12).translate(0, 1.35, -w + 0.2), '#d9a81e');
-    for (const s of [-1, 1]) b.bar(V(s * (w - 0.14), 0.05, -w + 0.2), V(s * (w - 0.14), h, -w + 0.2), 0.07, '#8a9298').bar(V(s * (w - 0.12), 2.5, -w), V(s * (w - 0.12), 2.5, w), 0.05, '#ffc42e');
-    for (let k = 0; k < 8; k++) for (const s of [-1, 1]) {
-      const [a, c] = [-H - 0.16 + k * 0.2525, -H - 0.16 + (k + 1) * 0.2525];
-      const color = k % 2 ? '#14171a' : '#d9a81e';
-      b.box(a, c, 0.002, 0.02, s > 0 ? H : -H - 0.16, s > 0 ? H + 0.16 : -H, color).box(s > 0 ? H : -H - 0.16, s > 0 ? H + 0.16 : -H, 0.004, 0.022, a, c, color);
+  // --- What they've scratched into it: a hotdog, as if it were something holy. Still hot ---
+  buildMarks() {
+    // (fresh: the metal's glowing. go: 0 to 1, how much of it's been done)
+    const draw = (go = 1, n = 256) => picture(n, n / 2, (g) => {
+      g.scale(n / 256, n / 256);
+      const line = (pts) => {
+        const far = pts.slice(1).reduce((a, p, i) => a + Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]), 0);
+        return { pts, far };
+      };
+      const arc = (cx, cy, rx, ry, a0, a1, k = 14) => line(Array.from({ length: k + 1 }, (_, i) => [cx + Math.cos(mix(a0, a1, i / k)) * rx, cy + Math.sin(mix(a0, a1, i / k)) * ry]));
+      const P = Math.PI;
+      // the bun, over and under; the sausage, out of both ends of it; the mustard; and rays off it
+      const strokes = [arc(128, 58, 74, 32, P, P * 2), line([[54, 58], [60, 62], [196, 62], [202, 58]]), arc(128, 70, 74, 32, 0, P), line([[202, 70], [196, 66], [60, 66], [54, 70]]),
+        arc(48, 64, 13, 12, P * 0.5, P * 1.5, 8), arc(208, 64, 13, 12, P * 1.5, P * 2.5, 8), line([[48, 52], [208, 52]]), line([[48, 76], [208, 76]]),
+        line(Array.from({ length: 11 }, (_, i) => [68 + i * 12, i % 2 ? 56 : 72])), ...[-1, 1].flatMap((s) => [-66, -34, 0, 34, 66].map((x) => line([[128 + x * 0.98, 64 + s * (40 - Math.abs(x) * 0.1)], [128 + x * 1.24, 64 + s * (57 - Math.abs(x) * 0.12)]])))];
+      let left = go * strokes.reduce((a, o) => a + o.far, 0);
+      const run = (wide, color, wobble) => {
+        let ink = left;
+        g.strokeStyle = color, (g.lineWidth = wide), (g.lineCap = g.lineJoin = 'round');
+        strokes.forEach(({ pts }, m) => {
+          g.beginPath();
+          for (let i = 0; i < pts.length; i++) {
+            const [x, y] = [pts[i][0] + wobble * (some(i + m * 17, wide) - 0.5), pts[i][1] + wobble * (some(i + m * 13, wide + 3) - 0.5)];
+            if (!i) g.moveTo(x, y);
+            else if (ink > 0) {
+              const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+              const k = Math.min(1, ink / d);
+              const [px, py] = pts[i - 1];
+              g.lineTo(px + (x - px) * k, py + (y - py) * k), (this.tip = [px + (x - px) * k, py + (y - py) * k]);
+              ink -= d;
+            }
+          }
+          g.stroke();
+        });
+      };
+      run(13, 'rgba(8,6,10,0.85)', 1), run(6.5, '#c23a08', 2), run(4, '#ff8a1e', 3), run(1.8, '#ffe08a', 3);
+    });
+    const metal = (map) => new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+    this.hot = metal(draw());
+    // wrapped round a tube
+    const wrap = (r, x, z, a, long, across) => {
+      const wide = long / 2;
+      const g = new THREE.PlaneGeometry(1, 1, 8, 8);
+      const [p, u] = [g.attributes.position, g.attributes.uv];
+      for (let i = 0; i < p.count; i++) {
+        const t = a + ((u.getY(i) - 0.5) * wide) / r * (a < 0 ? 1 : -1);
+        const o = (u.getX(i) - 0.5) * long;
+        const [q, y] = [Math.sin(t) * r * 1.05, Math.cos(t) * r * 1.05 - r];
+        if (across) p.setXYZ(i, x + o, y, z + q);
+        else p.setXYZ(i, x + q, y, z + o * (a < 0 ? 1 : -1));
+      }
+      return g;
+    };
+    const all = MARKS.map(([r, x, z, a, long, across]) => wrap(r, x, z, a, long, across));
+    this.marks = new THREE.Mesh(mergeGeometries(all), this.hot);
+    // the great one, on the deck
+    this.great = new THREE.Mesh(new THREE.PlaneGeometry(17, 8.5).rotateX(-Math.PI / 2).translate(0, 0.07, DECK.mid), this.hot.clone());
+    // and the one you see them do: a bit more of it every time they scratch
+    this.steps = Array.from({ length: 13 }, (_, n) => ({ map: draw(n / 12, 256), tip: this.tip?.slice() }));
+    this.fresh = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 2.2), metal(this.steps[0].map));
+    this.panel = new THREE.Mesh(new THREE.PlaneGeometry(26, 14, 8, 6).translate(0, 1, 0), this.hull.clone());
+    this.panel.geometry.attributes.uv.array.forEach((v, i, a) => (a[i] = v * (i % 2 ? 2.8 : 5.2)));
+    this.station.add(this.marks, this.great);
+    this.root.add(this.panel, this.fresh);
+    // sparks: where they're at it
+    this.sparks = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.09, 0.09), new THREE.MeshBasicMaterial({ color: 0xffd070, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide }), 180);
+    this.sparks.frustumCulled = false;
+    this.root.add(this.sparks);
+  }
+  // spots: [x, y, z] being scratched at
+  spark(spots, time, size = 1) {
+    const q = this.game.camera.quaternion;
+    for (let i = 0; i < 180; i++) {
+      const at = spots[i % spots.length];
+      const life = 0.35 + 0.4 * some(i, 41);
+      const n = Math.floor(time / life + some(i, 42));
+      const t = (time / life + some(i, 42)) % 1;
+      const on = at && Math.sin(time * 9 + (i % spots.length) * 2) > -0.3;
+      _w.setScalar(on ? size * (1 - t) * (0.6 + some(i, 43)) : 0);
+      const a = some(i + n * 7, 44) * 6.283;
+      const v = (0.5 + 1.5 * some(i + n * 3, 45)) * t * life * 2 * size;
+      if (at) _v.set(at[0] + Math.cos(a) * v, at[1] + (0.6 + Math.sin(a)) * v, at[2] + 0.5 * v * (some(i, 46) - 0.2));
+      this.sparks.setMatrixAt(i, _m.compose(_v, q, _w));
     }
-    g.add(b.mesh(this.paint));
-    this.leaves = [-1, 1].map((s) => {
-      const m = new Bits().box(-H / 2, H / 2, -0.1, -0.02, -H, H, '#59636c').box(-H / 2 + 0.08, H / 2 - 0.08, -0.02, 0, -H + 0.1, H - 0.1, '#77828b').mesh(this.paint);
-      m.userData.s = s;
-      g.add(m);
+    this.sparks.instanceMatrix.needsUpdate = true;
+  }
+
+  // The air it's coming down through: a glow under it, and streaks past it, and bits off it
+  buildFire() {
+    const glow = picture(64, 64, (g) => {
+      const b = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+      for (const [t, c] of [[0, '#fff0c0'], [0.2, '#ffb040'], [0.45, '#c8481088'], [0.7, '#60180840'], [1, '#00000000']]) b.addColorStop(t, c);
+      g.fillStyle = b, g.fillRect(0, 0, 64, 64);
+    });
+    const add = (o) => new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide, ...o });
+    this.burning = new THREE.Group();
+    this.halo = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), add({ map: glow }));
+    // (a bowl of fire, ahead of it and under it)
+    this.bow = [2.5, 2.9, 3.4].map((r, n) => {
+      const g = new THREE.SphereGeometry(r, 12, 6, 0, Math.PI * 2, 0, 1.25);
+      const [p, c] = [g.attributes.position, []];
+      for (let i = 0; i < p.count; i++) {
+        const k = Math.max(0, (p.getY(i) / r - 0.3) / 0.7);
+        c.push(k * [0.9, 0.55, 0.3][n], k * k * [0.5, 0.22, 0.08][n], k ** 3 * [0.2, 0.05, 0.02][n]);
+      }
+      g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
+      const m = new THREE.Mesh(g, add({ vertexColors: true }));
+      this.burning.add(m);
       return m;
     });
-    this.lamp = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.1, 0.2).translate(0, h - 0.08, -w + 0.35), new THREE.MeshBasicMaterial({ color: 0xff3020, fog: false }));
-    g.add(this.lamp);
-    this.root.add(g);
-    this.crew = [];
+    this.streaks = new THREE.InstancedMesh(new THREE.BoxGeometry(0.03, 0.03, 1), add({ color: 0xffa040 }), STREAKS);
+    this.streaks.frustumCulled = false;
+    this.root.add(this.burning, this.halo, this.streaks);
   }
-  // All of you, in what you've got on, with a glass bowl over it and a pack on the back
-  suitUp() {
-    if (this.crew.length) return;
-    const all = Object.values(this.game.net?.roster?.() ?? {}).slice(0, 16);
-    const white = this.game.lambert({ color: 0xe6e8ea });
-    const glass = this.game.lambert({ color: 0x9fd8f5, transparent: true, opacity: 0.26, depthWrite: false });
-    all.forEach((info, n) => {
-      const a = castModel(info?.char) ?? castModel('groom');
-      if (!a) return;
-      const f = this.game.crewFigure(a);
-      f.root.traverse((o) => (o.userData.shared = true));
-      const bones = (f.bones = new Map());
-      f.root.traverse((o) => {
-        if (o.isBone) bones.set(o.name.replace(/\W/g, ''), o);
-        else if (o.name === 'Rage') o.visible = false;
-      });
-      f.was = new Map();
-      // (round the hatch; and from nine, a second row behind)
-      const row = n < 8 ? 0 : 1;
-      const of = Math.min(8, all.length - row * 8);
-      const turn = ((n - row * 8 + (row ? 0.5 : 0)) / of) * Math.PI * 2 + Math.PI + 0.35;
-      const r = 1.5 + row * 0.65;
-      f.root.position.set(Math.max(-2.3, Math.min(2.3, Math.sin(turn) * r)), 0, Math.max(-2.2, Math.min(2.2, Math.cos(turn) * r)));
-      f.root.rotation.y = turn + Math.PI;
-      f.groom = info?.char === 'groom';
-      f.update(0.01);
-      f.root.updateMatrixWorld(true);
-      const head = bones.get('Head')?.getWorldPosition(V(0, 0, 0)).y ?? 1.5;
-      const suit = new THREE.Group();
-      const [bowl, ring] = [new THREE.Mesh(new THREE.IcosahedronGeometry(0.25, 1), glass), new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.035, 4, 9).rotateX(Math.PI / 2), white)];
-      bowl.position.y = head + 0.11, (ring.position.y = head - 0.08);
-      const pack = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.56, 0.2), white);
-      pack.position.set(0, head - 0.36, -0.25);
-      suit.add(bowl, ring, pack);
-      f.root.add(suit);
-      this.lock.add(f.root);
-      this.crew.push(f);
-    });
-  }
-  undress() {
-    for (const f of this.crew) f.root.removeFromParent(), f.dispose();
-    this.crew = [];
-  }
+
   // Turn somebody's head: y round to their left, x down
   nod(f, x, y) {
     const b = f.bones.get('Head');
@@ -340,188 +365,213 @@ export class Opening {
     const on = d.st === 'space';
     this.root.visible = on;
     if (!on) {
-      if (this.on) (this.on = false), this.bay.ashore(), this.undress(), (this.cover.visible = false), (this.T = undefined);
+      if (this.on) (this.on = false), this.bay.ashore(), (this.cover.visible = false), (this.T = undefined);
       return;
     }
     // (its own clock, kept near the host's: snapshots come in steps)
     this.T = this.T === undefined || Math.abs(this.T + dt - d.t) > 0.35 ? d.t : this.T + dt;
-    if (!this.on) (this.on = true), this.bay.board(), this.suitUp();
+    if (!this.on) (this.on = true), this.bay.board();
     const T = this.T;
     const shot = (this.shot = shotAt(T));
     const s = (this.s = T - O[shot]);
-    this.space.visible = shot !== 'window';
-    this.ship.visible = shot === 'miss' || shot === 'dock';
-    this.cake.visible = ['miss', 'chase', 'over', 'turn'].includes(shot);
-    this.station.visible = ['chase', 'over', 'turn', 'dock', 'lock'].includes(shot);
-    this.devoted.root.visible = ['over', 'turn', 'lock'].includes(shot);
-    this.inside.visible = shot === 'window';
-    this.lock.visible = shot === 'lock';
-    this.dawn.visible = shot === 'chase' || shot === 'over' || shot === 'dock';
-    this.crumbs.visible = this.bites.visible = shot === 'over';
-    this.glints.visible = shot === 'chase' || shot === 'dock';
-    this.station.position.set(0, 0, 0), this.station.rotation.set(0, 0, 0), this.station.scale.setScalar(1);
-    this.devoted.root.position.set(0, 0, 0);
-    this.space.position.set(0, 0, 0), this.space.rotation.set(0, 0, 0);
+    const cult = ['near', 'crawl', 'rise', 'above', 'faces', 'dock', 'across'].includes(shot);
+    this.space.visible = shot !== 'plan';
+    this.ship.visible = ['low', 'near', 'dock', 'across'].includes(shot);
+    this.cake.visible = ['low', 'rise', 'above', 'faces'].includes(shot);
+    this.station.visible = cult;
+    this.devoted.root.visible = cult || shot === 'etch';
+    this.inside.visible = shot === 'plan';
+    this.dawn.visible = ['near', 'crawl', 'dock'].includes(shot);
+    this.fresh.visible = this.panel.visible = shot === 'etch';
+    this.devoted.blaze.value = 1;
+    this.sparks.visible = shot === 'crawl' || shot === 'etch';
+    this.burning.visible = this.halo.visible = this.streaks.visible = shot === 'low';
+    if (['rise', 'above', 'faces'].includes(shot)) this.halo.visible = true;
     this.cake.scale.setScalar(CAKE / 0.6);
-    this[shot === 'lock' ? 'room' : shot](s, time, dt);
+    // (what's scratched in it glows, in time with them)
+    this.beat = ((T - CHANT.from) / (CHANT.beat / 2)) % 1;
+    const throb = 0.55 + 0.45 * Math.exp(-3.2 * Math.max(0, this.beat)) * (chantAt(T) > 0 ? 1 : 0);
+    this.hot.color.setScalar(throb * 1.15), this.great.material.color.setScalar(throb * 1.3);
+    this[shot](s, time, dt, T);
+    const loud = chantAt(T);
+    chant(this.game.sound, loud, loud < 0.4 ? 500 + 3500 * loud : 9000, T - CHANT.from);
+    roar(this.game.sound, { low: 0.32, plan: 0.12 }[shot] ?? 0, { low: 600, plan: 180 }[shot]);
   }
 
-  // You come up on it, and go straight past it
-  miss(s, time) {
-    this.cake.position.set(-0.6, 0.6, 0);
-    this.cake.rotation.set(0.3 + 0.1 * Math.sin(s * 0.4), 0.6 + s * 0.22, 0.2 + s * 0.03);
-    _v.set(0.1, 0.07, 1).normalize();
-    const z = -178 + s * 33;
-    this.ship.position.set(3.4 + z * 0.1, -4.4 + z * 0.07, z);
-    this.ship.quaternion.setFromUnitVectors(_y, _v);
-    this.ship.rotateY(0.6 + s * 0.05);
-    this.earth(60, -196, -110, 0.4);
+  // How far down on its face one of them is, just going through the motions: down on “hot”, up again by the end of “dog”
+  pray(o, T) {
+    const t = ((((T - CHANT.from) / CHANT.beat) % 2) + 2) % 2;
+    const late = 0.12 * o.id;
+    return soft((t - late) / 0.3) * (1 - soft((t - 1.05 - late) / 0.5));
+  }
+  // bow(o), reach(o), and to: where it's looking (a Vector3), with how far round its head'll go
+  move(T, to, bow, reach, far = 1.3) {
+    for (const o of this.flock) {
+      o.bow = bow(o), (o.reach = reach(o));
+      _v.copy(to).sub(_w.set(o.x, o.y + 1.6 - o.bow, o.z));
+      const off = Math.atan2(_v.x, _v.z) - o.yaw;
+      const turn = Math.max(-far, Math.min(far, Math.atan2(Math.sin(off), Math.cos(off))));
+      const up = Math.max(-0.4, Math.min(1.2, Math.atan2(_v.y, Math.hypot(_v.x, _v.z))));
+      o.look.setFromEuler(_e.set(mix(-up * 0.85, 1.25, soft(o.bow * 1.2)), o.yaw + turn * (1 - o.bow), 0.05 * Math.sin(T * 1.3 + o.id * 30), 'YXZ'));
+    }
+    this.devoted.draw(this.flock, T, _u.copy(this.game.camera.position).sub(HOME));
   }
 
-  // Every head goes round after it
-  window(s, time, dt) {
-    this.bay.update(time, dt, { shut: true, float: 1 });
-    const at = -0.35 + s / 2.6;
-    this.paintPane(at, time);
-    const gone = soft((s - 4) / 0.5);
-    const groom = this.bay.crew.find((f) => f.a === castModel('groom'));
-    const { held } = this.bay;
-    if (held) held.position.set(0.06 * Math.sin(time * 0.6), 0.8 + 0.04 * Math.sin(time * 0.9), BACK + 0.75), held.rotation.set(1.2, 0.3 * time, 0.2);
-    // (all of you up against it: a side each, and the rest over their heads)
-    this.bay.crew.forEach((f) => {
-      const [e, row] = [f.n % 2 ? 1 : -1, f.n >> 1];
-      const x = e * (0.98 + 0.42 * (row % 3));
-      f.root.position.x += x - f.at[0] * 0.82;
-      f.root.position.z = BACK + 1.25 + 0.62 * (row % 3) + 0.05 * Math.sin(time * 0.5 + f.n);
-      f.root.position.y = 0.1 + 0.14 * some(f.n, 31) + (row > 2 ? 0.75 : 0) + 0.05 * Math.sin(time * 0.8 + f.n * 2);
-      f.root.rotation.set(0.12 * Math.sin(time * 0.45 + f.n), Math.PI - e * 0.55, e * -0.12 + 0.1 * Math.sin(time * 0.37 + f.n));
+  // It's skimming the top of the air, and it's starting to burn
+  low(s, time) {
+    const shake = 0.05;
+    this.cake.position.set(shake * Math.sin(time * 41), shake * Math.sin(time * 53), 0);
+    this.cake.rotation.set(0.28 + 0.05 * Math.sin(time * 2.1), 0.5 + s * 0.16, -0.2 + 0.04 * Math.sin(time * 1.7));
+    this.burning.position.copy(this.cake.position);
+    this.burning.quaternion.setFromUnitVectors(_y, _v.set(0.72, -0.68, 0.1).normalize());
+    this.bow.forEach((m, n) => m.scale.set(1 + 0.05 * Math.sin(time * (31 + n * 7)), 1 + 0.09 * Math.sin(time * (23 + n * 11)), 1 + 0.05 * Math.sin(time * (29 + n * 5))));
+    this.halo.position.copy(this.cake.position).add(_v.set(0.9, -1, -1.2));
+    this.halo.scale.setScalar(13 + 0.8 * Math.sin(time * 19));
+    this.halo.quaternion.copy(this.game.camera.quaternion);
+    this.halo.material.color.setScalar(0.7 + 0.12 * Math.sin(time * 27));
+    // (streaks, back past it)
+    _q.setFromUnitVectors(_z, _v.set(-0.72, 0.5, -0.1).normalize());
+    for (let i = 0; i < STREAKS; i++) {
+      const t = (time * (1.3 + some(i, 51)) + some(i, 52)) % 1;
+      const r = 1.2 + 3.4 * some(i, 53) ** 2;
+      const a = some(i, 54) * 6.283;
+      _w.set(4 - 17 * t, -2.8 + 11.5 * t, -1.6 * t).add(_v.set(Math.cos(a) * r * 0.5, Math.cos(a) * r * 0.7, Math.sin(a) * r));
+      this.streaks.setMatrixAt(i, _m.compose(_w, _q, _v.set(1, 1, (0.7 + 2.6 * some(i, 55)) * Math.min(1, t * 6) * (1 - t))));
+    }
+    this.streaks.instanceMatrix.needsUpdate = true;
+    // (and there you are, coming after it)
+    this.ship.position.set(-46 + s * 1.6, 13 - s * 0.35, -64 + s * 2);
+    this.ship.quaternion.setFromUnitVectors(_y, _v.set(0.86, -0.12, 0.42).normalize());
+    this.earth(24, -168, -46, 0.4 + s * 0.05);
+  }
+
+  // All of you, round the magnet
+  plan(s, time, dt) {
+    this.bay.update(time, dt, { shut: true, float: 0.6 });
+    const { held, crew } = this.bay;
+    if (held) held.position.set(0.03 * Math.sin(time * 0.6), 1.3 + 0.04 * Math.sin(time * 0.9), 0), held.rotation.set(0.25 * Math.sin(time * 0.4), 0.5 * time, 0.2);
+    const him = crew.find((f) => f.a === castModel('groom'));
+    crew.forEach((f, n) => {
+      // (a horseshoe of them, open to us; and the rest over their heads)
+      const row = n < 8 ? 0 : 1;
+      const of = Math.min(8, crew.length - row * 8);
+      const t = of < 2 ? 0.55 : ((n - row * 8) / (of - 1) - 0.5) * 3.9;
+      const r = 1.55 + row * 0.4;
+      f.root.position.set(Math.sin(t) * r * 1.1, 0.06 + row * 0.85 + 0.08 * some(n, 31) + 0.04 * Math.sin(time * 0.8 + n * 2), -Math.cos(t) * r - 0.1);
+      f.root.rotation.set(0.05 * Math.sin(time * 0.45 + n), -t, 0.06 * Math.sin(time * 0.37 + n));
     });
-    for (const f of this.bay.crew) {
+    for (const f of crew) {
       f.root.updateMatrixWorld(true);
-      // (arms down a bit: there's somebody behind you)
-      for (const e of ['L', 'R']) this.bay.turn(f, 'UpperArm' + e, 0.35, e === 'L' ? -0.55 : 0.55);
-      const look = (tx, tz) => {
-        const y = Math.atan2(tx - f.root.position.x, tz - f.root.position.z) - f.root.rotation.y;
-        return Math.max(-1.25, Math.min(1.25, Math.atan2(Math.sin(y), Math.cos(y))));
+      for (const e of ['L', 'R']) this.bay.turn(f, 'UpperArm' + e, 0.1, e === 'L' ? -0.45 : 0.45);
+      const look = (x, z) => {
+        const y = Math.atan2(x - f.root.position.x, z - f.root.position.z) - f.root.rotation.y;
+        return Math.max(-1.1, Math.min(1.1, Math.atan2(Math.sin(y), Math.cos(y))));
       };
-      const after = look((clamp(at) - 0.5) * 6, BACK - 1.6);
-      // and then at whoever was meant to be driving
-      const him = groom && f !== groom ? look(groom.root.position.x, groom.root.position.z) : 0;
-      this.nod(f, -0.05, mix(after, him, gone));
+      // (at the magnet; at Jamal, while he's talking; and he's looking at the magnet)
+      const his = him && f !== him ? soft((s - 1) / 0.4) : 0;
+      this.nod(f, mix(0.28, 0.02, his), mix(look(0, 0), him ? look(him.root.position.x, him.root.position.z) : 0, his));
     }
   }
 
-  // After it, over the edge of the Earth; and there's a space station
-  chase(s, time) {
-    const k = s / (O.over - O.chase);
-    this.cake.rotation.set(0.35, 0.9 + s * 0.3, -0.22 + s * 0.03);
-    this.station.scale.setScalar(0.8);
-    this.station.rotation.set(0.1, 0.55, -0.06);
-    const come = 1 - soft(k * 0.92);
-    this.station.position.set(mix(4, 62, come), mix(5, -14, come), mix(-44, -205, come));
-    // (it's going to go right by the far end: so that's the way it's heading, from here)
-    this.station.updateMatrix();
-    _v.set(0, 9, END - 6).applyMatrix4(this.station.matrix).multiplyScalar(0.5);
-    this.cake.position.set(-2.6, -0.4, -9).lerp(_v, soft(k * 0.98) * 0.9);
-    this.dawn.position.set(34, mix(30, -34, 1 - soft((s - 1.2) / 6)), -232);
-    this.dawn.rotation.set(0, 0, 0);
-    this.glints.material.opacity = clamp((s - 5) / 2) * (0.7 + 0.3 * Math.sin(time * 5));
-    this.earth(-10, -190, -130, 0.9 + s * 0.02);
+  // Up behind the rocket, and there it is, dark
+  near(s, time, dt, T) {
+    const k = s / (O.crawl - O.near);
+    // (from over on the other side of you, so it goes by behind)
+    this.ship.position.set(30, mix(-8, -9.5, k), mix(96, 20, k));
+    this.ship.quaternion.setFromUnitVectors(_y, _v.set(0, 0.02, -1).normalize());
+    this.ship.rotateY(1.2 + 0.06 * s);
+    this.dawn.position.set(-205, 24, -80), this.dawn.rotation.set(0, 1.2, 0);
+    this.move(T, _u.set(0, 60, -200).clone(), (o) => this.pray(o, T), () => 0.3);
+    this.earth(-40, -205, -70, 1.2 + s * 0.01);
   }
 
-  // Where the cake is, going over the end of it, and how close
-  passing(s) {
-    const k = s / (O.turn - O.over);
-    this.cake.position.set(mix(17, -10, k), 9.2 - 5.2 * Math.sin(Math.min(1, k * 1.15) * Math.PI) ** 2, mix(-38, -66, soft(k)));
-    this.cake.rotation.set(0.3, 1.2 + s * 0.35, 0.22 * Math.sin(s * 0.5));
-    return Math.sin(clamp((k - 0.18) / 0.7) * Math.PI);
+  // Along the outside of it. They're all over it
+  crawl(s, time, dt, T) {
+    this.dawn.position.set(-80, 26, -222), this.dawn.rotation.set(0, 0, 0);
+    this.move(T, _u.set(20, 50, -160).clone(), (o) => (o.k % 4 ? this.pray(o, T) : 0.55 + 0.12 * Math.sin(time * 9 + o.id * 40)), (o) => (o.k % 4 ? 0.3 : 0.5 * Math.sin(time * 9 + o.id * 40)));
+    // (every fourth one of them's scratching at it)
+    this.spark(this.flock.filter((o) => o.k % 4 === 0 && o.z > -22).map((o) => [o.x + Math.sin(o.yaw) * 1.6, o.y + 0.15, o.z + Math.cos(o.yaw) * 1.6]), time);
+    this.earth(-30, -200, -90, 1.4);
   }
-  // They follow it round, all together. The first does as he's told (turned: how far round he's looking the other way)
-  watch(near, turned = 0) {
-    this.flock.forEach((o, n) => {
-      _v.copy(this.cake.position).sub(_w.set(o.x, o.y + 1.7, o.z));
-      const yaw = Math.atan2(_v.x, _v.z);
-      const off = Math.atan2(Math.sin(yaw - o.yaw), Math.cos(yaw - o.yaw));
-      const pitch = Math.atan2(_v.y, Math.hypot(_v.x, _v.z));
-      const round = Math.max(-1.3, Math.min(1.3, off)) * (n || !turned ? 1 : 1 - turned) + (n ? 0 : turned * Math.PI);
-      o.look.setFromEuler(_e.set(-pitch * (n ? 1 : 1 - turned) * 0.9 + (n ? 0 : turned * 0.1), o.yaw + round, n ? 0 : 0.2 * Math.sin(turned * Math.PI), 'YXZ'));
-      o.reach = clamp(near * 1.25 - 0.25 * some(n, 12));
+
+  // One of them, at it: a stroke at a time
+  etch(s, time, dt, T) {
+    const n = Math.max(0, Math.min(12, Math.floor(1 + s * 3.7)));
+    const o = this.steps[n];
+    if (this.fresh.material.map !== o.map) this.fresh.material.map = o.map;
+    this.fresh.position.set(0, 1.9, 0.03);
+    this.panel.position.set(0, 1.9, 0);
+    this.fresh.material.color.setScalar(n === 12 ? 1 + 0.9 * Math.exp(-(s - 3) * 2.5) : 0.95);
+    // (where the last of it got to)
+    const [x, y] = o.tip ? [(o.tip[0] / 256 - 0.5) * 4.4, 1.9 - (o.tip[1] / 128 - 0.5) * 2.2] : [0, 1.9];
+    this.spark(n < 12 ? [[x, y, 0.1]] : [], time, 0.9);
+    const done = soft((s - 3.05) / 0.5);
+    const base = [[-0.75 + x * 0.42, 0.05, 1.05, Math.PI - 0.12], [2.35, 0, 1.75, Math.PI + 0.45], [-2.7, 0, 1.6, Math.PI - 0.5], [0.95, -0.1, 2.35, Math.PI + 0.1]];
+    this.few ??= base.map((_, k) => ({ id: some(k, 61), look: new THREE.Quaternion() }));
+    this.few.forEach((f, k) => {
+      const [bx, by, bz, yaw] = base[k];
+      // (then down they go, all of them, in front of it)
+      Object.assign(f, { x: bx, y: by, z: bz + done * 0.8, yaw, tilt: 0, bow: k ? mix(this.pray(f, T) * 0.5, 1, done) : done, reach: k ? 0.3 : 0.25 + 0.35 * Math.sin(time * 17) * (n < 12 ? 1 : 0) + (y - 1.9) * 0.5 });
+      f.look.setFromEuler(_e.set(mix(-0.25, 1.2, soft(f.bow)), yaw + (k ? 0 : -x * 0.12), 0.08 * Math.sin(time * 3 + k), 'YXZ'));
     });
-    this.devoted.draw(this.flock, this.game.time);
-  }
-  over(s, time) {
-    const near = this.passing(s);
-    this.devoted.blaze.value = 1;
-    this.watch(near);
-    this.dawn.position.set(-62, 40, -225);
-    this.dawn.rotation.set(0, 0, 0);
-    this.earth(30, -186, -140, 1.7);
-    // icing sugar, off the cake and down into their hands; and a few bites with it
-    const q = this.game.camera.quaternion;
-    const from = this.cake.position;
-    const land = (n) => this.flock[1 + (n * 7) % (this.flock.length - 7)];
-    const drop = (i, m, big, k0, turn) => {
-      const t0 = 3.4 + 4 * some(i, 21);
-      const t = (s - t0) / (1.6 + some(i, 22));
-      const to = land(i);
-      if (t < 0 || t > 1) return m.setMatrixAt(i, _m.makeScale(0, 0, 0));
-      const k = t * t;
-      _v.set(mix(from.x + (some(i, 23) - 0.5) * 2.6, to.x, k), mix(from.y - 1.2, to.y + 2.1, k), mix(from.z + (some(i, 24) - 0.5) * 2.6, to.z - 0.4, k));
-      _w.setScalar(big * (k0 + some(i, 25)));
-      m.setMatrixAt(i, _m.compose(_v, turn ? _a.setFromEuler(_e.set(t * 7 + i, t * 5, i)) : q, _w));
-    };
-    for (let i = 0; i < CRUMBS; i++) drop(i, this.crumbs, 0.7, 0.5, false);
-    for (let i = 0; i < 40; i++) drop(i, this.bites, 1, 0.5, true);
-    this.crumbs.instanceMatrix.needsUpdate = this.bites.instanceMatrix.needsUpdate = true;
-  }
-  turn(s) {
-    this.passing(O.turn - O.over + s * 0.5);
-    this.cake.position.y += s * 1.5;
-    // (in jerks, as if there's a bone in it)
-    const steps = [0, 0.5, 0.95, 1.35, 1.7, 2].map((t) => soft((s - 1.6 - t) / 0.16));
-    this.watch(0.1, steps.reduce((a, b) => a + b, 0) / steps.length);
-    this.devoted.blaze.value = 1 + 3.4 * clamp((s - 4.5) / 0.9) ** 1.6;
-    this.earth(30, -186, -140, 1.7);
+    this.devoted.draw(this.few, T);
+    this.earth(60, -190, -120, 2);
   }
 
-  // The rocket at one end, and them at the other
-  dock(s, time) {
-    const k = soft(s / 2.9);
-    this.ship.position.set(0, -SPINE, 12.2 + 40 + mix(9, 0, k));
+  // Where the cake is, in each of the shots of it: coming, z from here to there, over them; k: how far through the shot
+  over(k, z0, z1, y0, y1) {
+    this.cake.position.set(mix(2.4, -0.6, k), mix(y0, y1, k), mix(z0, z1, k));
+    this.cake.rotation.set(0.2, 0.6 + this.T * 0.4, 0.12 * Math.sin(this.T * 0.9));
+    this.halo.position.copy(this.cake.position);
+    this.halo.quaternion.copy(this.game.camera.quaternion);
+    this.halo.scale.setScalar(10), this.halo.material.color.setScalar(0.34);
+  }
+  worship(T, up = 0) {
+    const C = this.cake.position;
+    this.move(T, C, (o) => {
+      // (flat on their faces as it goes over them, and a wave of it from one end to the other; and up, reaching after it)
+      const near = 1 - soft((Math.abs(C.z - o.z + 6) - 12) / 16);
+      return Math.max(this.pray(o, T) * (1 - up), near * (1 - up)) * (up ? 1 - up : 1);
+    }, (o) => mix(0.5 + 0.4 * clamp(1 - Math.abs(C.z - o.z) / 70), 0.85 + 0.15 * Math.sin(T * 5.236 + o.id * 2), up), up ? 3.14 : 1.3);
+  }
+  rise(s, time, dt, T) {
+    this.over((s / (O.above - O.rise)) ** 0.75, -150, -35, 15, 7.4);
+    this.worship(T);
+    this.earth(-24, -139, -196, 1.8);
+  }
+  above(s, time, dt, T) {
+    this.over(s / (O.faces - O.above), -50, -15, 8.4, 8.4);
+    this.worship(T);
+    this.earth(10, -210, DECK.mid - 10, 2.3 + s * 0.02);
+  }
+  faces(s, time, dt, T) {
+    this.over(s / (O.dock - O.faces), -36, 34, 8, 12);
+    this.worship(T, soft((s - 0.3) / 1));
+    this.earth(16, -139, -196, 2.6);
+  }
+
+  dock(s, time, dt, T) {
+    const k = soft(s / 3);
+    this.ship.position.set(0, -SPINE, PORT + 1.2 + 40 + mix(11, 0, k));
     this.ship.quaternion.setFromUnitVectors(_y, _v.set(0, 0, -1));
-    this.glints.material.opacity = 0.8 + 0.2 * Math.sin(time * 5);
-    this.dawn.position.set(-118, 26, -200);
-    this.dawn.rotation.set(0, 0.45, 0);
+    this.dawn.position.set(-120, 20, -190), this.dawn.rotation.set(0, 0.5, 0);
+    this.move(T, _u.set(0, 80, -60).clone(), (o) => this.pray(o, T), () => 0.4);
     this.earth(-20, -200, -60, 2.2);
   }
 
-  // Everybody round the hatch; and it opens
-  lockUp(s) {
-    return soft((s - (O.hatch - O.lock)) / 0.9);
-  }
-  room(s, time, dt) {
-    const open = this.lockUp(s);
-    for (const m of this.leaves) m.position.x = m.userData.s * (HATCH / 2 + HATCH * open);
-    const red = s < O.hatch - O.lock - 1 || Math.floor(time * 4) % 2;
-    this.lamp.material.color.set(red ? 0xff3020 : 0x4a1410);
-    for (const f of this.crew) {
-      for (const [b, q] of f.was) b.quaternion.copy(q);
-      f.update(dt);
-      // (at each other; and then at the floor)
-      this.nod(f, mix(0.05, 0.62, soft((s - (O.hatch - O.lock) + 1.1) / 0.5)), 0.25 * Math.sin(time * 0.7 + f.root.position.x * 3) * (1 - open));
-    }
-    // the hull's under you, and so are they. One after another they look up
-    this.station.position.set(-0.4, -BELOW, 45.5);
-    this.devoted.root.position.copy(this.station.position);
-    const t = s - (O.hatch - O.lock);
-    this.flock.forEach((o, n) => {
-      const up = clamp((t - 2.3 - 0.32 * [3, 1, 5, 0, 2, 4][n % 6] - (n > 5 ? 0.6 : 0)) / 0.3);
-      o.look.setFromEuler(_e.set(mix(0.1, -1.25, soft(up)), o.yaw + soft(up) * 2.6 * (n % 2 ? 1 : -1), 0, 'YXZ'));
-      o.reach = 0;
-    });
-    this.devoted.blaze.value = 1;
-    this.devoted.draw(this.flock, time);
-    this.earth(24, -190, 20, 2.9);
+  // Over every one of them; and then they know you're there
+  across(s, time, dt, T) {
+    this.ship.position.set(0, -SPINE, PORT + 41.2);
+    this.ship.quaternion.setFromUnitVectors(_y, _v.set(0, 0, -1));
+    const hush = T - CHANT.stop;
+    this.devoted.blaze.value = 1 + 1.7 * soft((hush - 1) / 1.6);
+    const you = _u.copy(this.game.camera.position).sub(HOME).clone();
+    // (it stops dead, wherever they'd got to. Up they come, one after another; and every one of them's looking at you)
+    const seen = (o) => soft((hush - 0.7 - 0.5 * o.id - clamp((o.z + 66) / 90) * 0.5) / 0.35);
+    if (hush < 0) this.move(T, _u.set(0, 80, -60).clone(), (o) => this.pray(o, T), () => 0.4);
+    else this.move(T, you, (o) => this.pray(o, CHANT.stop) * (1 - seen(o)) + 0.0, (o) => 0.4 * (1 - seen(o)) - 0.5 * seen(o), 3.14 );
+    if (hush >= 0) for (const o of this.flock) if (seen(o) < 0.5 && hush < 0.7) o.reach = 0.4;
+    this.earth(-20, -200, -40, 2.2);
   }
 
   earth(x, y, z, turn) {
@@ -564,63 +614,78 @@ export class Opening {
     };
     const C = this.cake.position;
     let fov = 60;
-    if (shot === 'miss') {
-      const by = Math.exp(-(((s - 5.5) / 0.75) ** 2));
-      at([4.6 - s * 0.14, 1.8, 8.6 - s * 0.1], [0.5 - 0.3 * s * 0.1, 0.5, -2], 0.02 * by);
-      this.light(0.55, [0xfff1dc, 2.6, 60, 50, 60], [[0xffe6c0, 40 * by, 30, 6, 2, 8]]);
-      fov = 58;
-    } else if (shot === 'window') {
-      at([0.35 - 0.05 * s, 1.72 + 0.03 * s, BACK + 4.9 - s * 0.12], [-0.05, 1.6, BACK]);
-      cam.rotateZ(0.07 * Math.sin(s * 0.5 + 0.6) * m);
-      this.light(0.75, [0xffffff, 0, 0, 1, 0], [[0xfff0d8, 17, 12, 0, 2.3, 1], [0x8ac4ff, 13, 9, 0, 2, BACK + 0.9]]);
-      fov = 58;
-    } else if (shot === 'chase') {
-      const k = s / (O.over - O.chase);
-      const P = this.station.position;
-      const see = soft((s - 1.4) / 4);
-      at([0.4, 0.8 + 0.6 * k, 0], [mix(C.x * 0.6, C.x * 1.25, see), mix(C.y, P.y * 0.4 + C.y * 0.6, see), mix(C.z, -50, see)]);
-      this.light(0.5 + 0.3 * k, [0xffe2b8, 1 + 2.4 * soft((s - 2) / 5), -30, 34 * soft((s - 1) / 6), 26], [[0xffe6c0, 30, 26, C.x - 4, C.y + 3, C.z + 7]]);
+    if (shot === 'low') {
+      // the two of them on the top; and back, and back, till you see what they're on, and what's under it
+      const k = soft(s / 5.6);
+      at([mix(1.2, 5.6, k), mix(3, 2.6, k), mix(4.2, 11.2, k)], [mix(0.35, -1.2, k), mix(1.9, -0.7, k), 0], 0.02 + 0.03 * k);
+      const f = 1 + 0.2 * Math.sin(time * 33) + 0.12 * Math.sin(time * 51);
+      this.light(0.55, [0xfff1dc, 1.6, -30, 50, 40], [[0xff7a20, 120 * f, 24, 3.4, -3.4, 2], [0xff5010, 60 * f, 24, 1, -4, 4]]);
+      fov = mix(40, 56, k);
+    } else if (shot === 'plan') {
+      const k = s / (O.near - O.plan);
+      at([mix(-1.15, 0.75, soft(k)), mix(1.02, 1.25, k), mix(2.7, 2.45, k)], [0, 1.32, -0.3], 0.008);
+      const f = 0.8 + 0.2 * Math.sin(time * 1.9);
+      this.light(0.45, [0xffffff, 0, 0, 1, 0], [[0xa848ff, 9 * f, 6, 0, 1.3, 0.35], [0xfff0d8, 13, 10, 0, 2.7, 1.4], [0xff9a50, 7, 8, 0, 2, BACK + 0.9]]);
       fov = 60;
-    } else if (shot === 'over') {
-      const k = s / (O.turn - O.over);
-      at([mix(-2.3, -1.1, soft(k)), mix(2.7, 2.0, soft(k)), mix(-29.5, -33.4, soft(k))], [mix(2.6, 0.2, soft(k)), mix(2.7, 2.6, k), -54]);
-      this.light(0.55, [0xffe2b8, 2.6, -40, 34, -60], [[0xfff0d0, 90, 26, C.x, C.y - 2.6, C.z + 2], [0x9db8ff, 26, 16, -3, 4, -32]]);
+    } else if (shot === 'near') {
+      const P = this.ship.position;
+      const k = s / (O.crawl - O.near);
+      at([mix(66, 60, k), mix(9, 7, k), P.z - mix(8, 30, k)], [0, mix(-3, -1.5, k), P.z - mix(48, 46, k)], 0.015);
+      this.light(0.42, [0xffd2a0, 1.6, -60, 30, 10], [[0xdfe8ff, 420, 70, P.x + 14, P.y + 16, P.z - 20], [0xff8a30, 70 * this.hot.color.r, 30, 7, 2, -10]]);
+      fov = 58;
+    } else if (shot === 'crawl') {
+      // low, along the side of it, right in among them
+      const k = s / (O.etch - O.crawl);
+      at([mix(8.8, 6.2, soft(k)), mix(3.4, 1.9, k), mix(17, -9, k)], [mix(-1.5, 0.4, k), mix(-1.2, -0.6, k), mix(0, -24, k)], 0.01);
+      this.light(0.4, [0xffd2a0, 1.7, -40, 30, -70], [[0xff8a30, 26 * this.hot.color.r, 20, 7.5, 0.5, mix(8, -14, k)], [0x9db8ff, 50, 26, 7, 6, mix(8, -18, k)]]);
+      fov = 64;
+    } else if (shot === 'etch') {
+      const k = soft(s / 4.2);
+      at([mix(1.7, 0.5, k), mix(2.0, 2.35, k), mix(3.3, 5.4, k)], [mix(0.1, 0, k), mix(2.05, 1.75, k), 0], 0.012);
+      const f = this.sparks.visible ? 1 + 0.3 * Math.sin(time * 41) : 1;
+      this.light(0.3, [0xbfd2ff, 0.9, 20, 30, 40], [[0xff9030, (14 + 30 * soft((s - 3) / 0.2)) * f, 11, 0, 2, 1], [0x9db8ff, 14, 14, 3, 4, 5]]);
+      fov = 54;
+    } else if (shot === 'rise') {
+      const k = s / (O.above - O.rise);
+      at([mix(-3.4, -1.6, k), mix(3.1, 2.5, k), mix(-15.5, -19, k)], [mix(0.8, 0, k), mix(2.4, 5.4, soft(k)), -50], 0.012 * k);
+      this.light(0.42, [0xffe2b8, 1.5, 20, 30, -60], [[0xfff0d0, 420, 60, C.x, C.y - 2.5, C.z + 4], [0xff8a30, 60 * this.great.material.color.r, 24, 0, 1.4, DECK.mid]]);
       fov = 62;
-    } else if (shot === 'turn') {
-      const o = this.flock[0];
-      const k = soft(s / 4.4);
-      at([o.x - 0.75 + 0.25 * k, o.y + 2.0 - 0.12 * k, o.z + mix(2.5, 1.62, k)], [o.x + 0.02, o.y + 1.84, o.z], 0.012 * clamp(s - 4.4));
-      this.light(0.5, [0xffe2b8, 2.2, -40, 34, -60], [[0x9db8ff, 16, 12, o.x - 2, o.y + 3, o.z + 3], [0xa8e8ff, 60 * clamp((s - 4.4) / 0.8), 14, o.x, o.y + 2, o.z + 1.2]]);
-      fov = 44;
-    } else if (shot === 'dock') {
-      const k = s / (O.lock - O.dock);
-      at([mix(33, 29, k), mix(17, 15, k), mix(50, 44, k)], [mix(3, 0, k), -4, mix(4, -8, k)], 0.09 * Math.exp(-(((s - 3) / 0.22) ** 2)));
-      this.light(0.6, [0xffe9cc, 3, 50, 60, 40]);
+    } else if (shot === 'above') {
+      // from right over it, turning
+      const k = s / (O.faces - O.above);
+      const turn = mix(-0.25, 0.35, k);
+      cam.up.set(Math.sin(turn), 0, -Math.cos(turn));
+      cam.position.set(HOME.x, HOME.y + mix(31, 24, soft(k)), HOME.z + DECK.mid);
+      cam.lookAt(HOME.x, HOME.y, HOME.z + DECK.mid);
+      this.light(0.5, [0xffe2b8, 1.3, 30, 40, -60], [[0xfff0d0, 300, 40, C.x, C.y - 2.2, C.z], [0xff8a30, 170 * this.great.material.color.r, 30, 0, 3, DECK.mid]]);
+      fov = 56;
+    } else if (shot === 'faces') {
+      const k = s / (O.dock - O.faces);
+      at([mix(-1.5, 1.2, k), mix(2.6, 3.6, k), mix(-22, -18.6, k)], [0, mix(1.6, 0.8, k), DECK.mid - 6], 0.015);
+      this.light(0.42, [0xffe2b8, 1.2, 0, 30, 30], [[0xfff0d0, 420, 60, C.x, C.y - 2.5, C.z - 4], [0xff8a30, 90 * this.great.material.color.r, 26, 0, 1.6, DECK.mid]]);
       fov = 60;
+    } else if (shot === 'dock') {
+      const k = s / (O.across - O.dock);
+      at([mix(15, 11, soft(k)), mix(6, 5, k), mix(33, 27, soft(k))], [mix(0, -1, k), mix(-2.6, -2, k), mix(17, 2, soft((k - 0.45) / 0.5))], 0.08 * Math.exp(-(((s - 3.1) / 0.22) ** 2)) + 0.004);
+      this.light(0.5, [0xffe9cc, 2.2, 50, 50, 40], [[0xff8a30, 40, 26, 5, 1, 2], [0xdfe8ff, 120, 30, 9, 4, 24]]);
+      fov = 58;
     } else {
-      const H = O.hatch - O.lock;
-      const down = soft((s - H - 0.7) / 1.5);
-      const open = this.lockUp(s);
-      if (s < H + 0.9) at([mix(2.0, 1.75, s / H), 2.42, mix(2.45, 2.3, s / H)], [-0.15, 0.75, -0.45], 0.02 * open * (1 - open) * 4);
-      else {
-        // over it; and through it
-        cam.position.set(HOME.x + 0.02, HOME.y + mix(2.3, -0.9, soft((s - H - 0.9) / 3.4)), HOME.z + mix(1.5, 0.35, down));
-        cam.up.set(0, 1, 0);
-        cam.lookAt(HOME.x, HOME.y - 5, HOME.z - 0.55);
-      }
-      this.light(0.5, [0xfff1dc, 1.6 * open, 30, 40, 50], [[0xff4a30, 11 * (1 - 0.6 * open), 9, 0, 2.5, -2.2], [0xfff0d8, 9, 8, 0.6, 2.6, 0.8], [0x9fd8ff, 22 * open, 9, 0, -0.7, 0], [0x9db8ff, 40 * open, 20, 0, -2.5, 3]]);
-      fov = s < H + 0.9 ? 74 : 70;
+      // from your end of it to the other, over all of them; round; and up, and back at them: that's what's in between
+      cam.up.set(0, 1, 0);
+      cam.position.copy(fly(OVER, s, 1)).add(HOME);
+      cam.lookAt(fly(OVER, s, 4).add(HOME));
+      const seen = soft((T - CHANT.stop - 0.9) / 0.8);
+      this.light(0.5, [0xffe9cc, 1.9, 40, 50, mix(30, -60, soft((s - 5) / 3))], [[0xff8a30, 150 * this.great.material.color.r, 30, 0, 2, DECK.mid], [0xb060ff, 16, 12, 0, 3.4, LAB + 3], [0x9fe4ff, 50 * seen, 26, 0, 3, LAB + 12]]);
+      fov = mix(66, 40, soft((T - CHANT.stop + 2.5) / 4.5));
     }
+    // (the sky goes with you: it's the same way off wherever you are)
+    for (const m of this.space.children.slice(0, 2)) m.position.copy(cam.position).sub(HOME);
     fov = Math.min(100, cam.aspect < 1.2 ? fov * 1.35 : fov);
     if (Math.abs(cam.fov - fov) > 0.05) (cam.fov = fov), cam.updateProjectionMatrix();
     // up out of black, and back into it
-    const dark = Math.max(1 - soft(T / 1.1), soft((T - O.end + 0.35) / 0.3), shot === 'dock' ? 1 - soft(s / 0.5) : 0);
+    const dark = Math.max(1 - soft(T / 0.9), T > O.end - 0.25 ? 1 : 0);
     this.cover.visible = dark > 0.005;
     this.cover.material.opacity = dark;
-    // (it's looked at you)
-    const lit = shot === 'turn' ? soft((s - 4.75) / 0.6) : 0;
-    this.cover.material.color.set(lit ? 0xd8f6ff : 0x000000);
-    if (lit) (this.cover.visible = true), (this.cover.material.opacity = lit);
     this.cover.position.copy(cam.position).add(_v.set(0, 0, -0.3).applyQuaternion(cam.quaternion));
     this.cover.quaternion.copy(cam.quaternion);
     // (game.js cutCamera puts your own eyes back after)
@@ -631,4 +696,4 @@ export class Opening {
   }
 }
 const [_a, _b, _c, _d] = [new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Quaternion()];
-const [_v, _w, _y, _e, _m, _k] = [V(0, 0, 0), V(0, 0, 0), V(0, 1, 0), new THREE.Euler(), new THREE.Matrix4(), new THREE.Color()];
+const [_v, _w, _u, _y, _z, _e, _m, _q] = [V(0, 0, 0), V(0, 0, 0), V(0, 0, 0), V(0, 1, 0), V(0, 0, 1), new THREE.Euler(), new THREE.Matrix4(), new THREE.Quaternion()];

@@ -94,16 +94,13 @@ const WEDDING = {
 };
 // Level 3's opening (level3.js OPEN_NOISES). There's no air out there: so it's low, and a long way off
 const SPACE = {
-  whoosh: (s) => (s.sfx('flood', 0.8, 0, 0.5), s.sfx('sdRumble', 0.5, 0, 0.6)),
-  reveal: (s) => (s.sfx('sdRumble', 0.8, 0, 0.5), s.sfx('thunder', 0.5, 0.4, 0.35)),
-  choir: (s) => s.sfx('organ', 0.7, 0, 0.95), // (the Bridal Chorus: it's a wedding cake. Over just before one of them looks round)
-  crumbs: (s) => [0, 0.3, 0.7, 1, 1.5].forEach((t, n) => s.sfx('bell', 0.16, t, 2.2 + 0.23 * n)),
-  neck: (s) => [0, 0.5, 0.95, 1.35, 1.7, 2].forEach((t, n) => s.sfx('boxBreak', 0.35 + 0.05 * n, t, 0.6 + 0.05 * n)),
-  seen: (s) => (s.sfx('sour', 1.2, 0, 0.5), s.sfx('thunder', 0.9, 0, 0.5), s.sfx('scream', 0.5, 0.05, 0.35)),
+  burn: (s) => (s.sfx('flood', 0.9, 0, 0.45), s.sfx('sdRumble', 0.9, 0, 0.7), s.sfx('burn', 0.6, 0.4, 0.6)),
+  reveal: (s) => (s.sfx('sdRumble', 0.9, 0, 0.45), s.sfx('thunder', 0.7, 0.2, 0.35)),
+  scratch: (s) => [0, 0.21, 0.5, 0.68, 1.05].forEach((t, n) => s.sfx('clang', 0.22 + 0.05 * (n % 2), t, 1.9 + 0.3 * (n % 3))),
+  lit: (s) => (s.sfx('burn', 0.9, 0, 0.7), s.sfx('ready', 0.5, 0, 0.4)),
   dock: (s) => (s.sfx('clang', 0.9, 0, 0.35), s.sfx('sdLand', 0.6, 0.02, 0.6)),
-  doors: (s) => (s.sfx('clang', 1, 0, 0.5), s.sfx('clang', 0.7, 0.5, 0.4)),
-  air: (s) => s.sfx('flood', 0.9, 0, 2),
-  hatch: (s) => (s.sfx('clang', 1.2, 0, 0.3), s.sfx('sdRumble', 0.7, 0.1, 0.8)),
+  hush: (s) => s.sfx('sdLand', 1.1, 0, 0.45),
+  seen: (s) => (s.sfx('sour', 1.1, 0, 0.5), s.sfx('thunder', 0.9, 0, 0.5)),
 };
 const EMERGE = { rumble: 'sdRumble', gulp: 'gulp', peek: 'sdPeek', burst: 'sdErupt', land: 'sdLand', crash: 'sdCrash', eat: 'sdEat', roar: 'sdRoar', block: 'sdBlock' };
 const DYING = { choke: 'sdChoke', blow: 'sdBlow', limp: 'sdLimp', open: 'sdOpen', sink: 'sdSink', grope: 'sdGrope', under: 'sdUnder', burp: 'sdBurp', launch: 'sdBlow', star: 'bell' };

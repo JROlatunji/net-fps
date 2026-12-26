@@ -7,7 +7,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { root, out } from './build.mjs';
-import { OPEN, OPEN_NOISES, OPEN_SAYS, STATION } from '../js/level3.js';
+import { CHANT, OPEN, OPEN_NOISES, OPEN_SAYS, STATION, chantAt } from '../js/level3.js';
 import { LINES, lineTime } from '../js/grace.js';
 import { MAP } from '../js/level1.js';
 import { addPlayer, applyInput, createWorld, replay, tickWorld, worldEntities } from '../js/sim.js';
@@ -42,6 +42,7 @@ const input = (o = {}) => ({ f: 1, s: 0, yaw: 0, pitch: 0, sprint: false, aim: f
   check('and when it should be', said.every((e, n) => Math.abs(e.at - OPEN_SAYS[n][0]) < 0.2));
   const over = OPEN_SAYS.filter(([s, id], n) => OPEN_SAYS[n + 1] && s + lineTime(id) > OPEN_SAYS[n + 1][0]);
   check('nobody talks over anybody', !over.length, over.join(' | '));
+  check('the chant comes in, is loudest as it goes over, and stops dead', chantAt(CHANT.from - 1) === 0 && chantAt(OPEN.above) > 0.9 && chantAt(CHANT.stop - 0.1) > 0.7 && chantAt(CHANT.stop + 0.1) === 0);
   check('they all exist', OPEN_SAYS.every(([, id]) => LINES[id]));
   check('every noise is made', all.filter((e) => e.k === 'space').length === OPEN_NOISES.length);
   check('then it is over', w.dir.stage === 'demo' && Math.abs(t - OPEN.end) < 0.3, `${t.toFixed(1)} s`);
@@ -83,7 +84,10 @@ if (!process.env.SIM) {
     await page.evaluate(() => window.__game.startSolo({ map: -3, char: 'dj' }));
     // (a moment in each shot, as it really runs)
     let filmed = 0;
-    for (const t of [0.2, OPEN.window + 1, OPEN.chase + 1, OPEN.over + 5, OPEN.turn + 4, OPEN.dock + 1, OPEN.hatch + 3]) {
+    const shots = Object.entries(OPEN).filter(([k]) => k !== 'end');
+    let most = [0, 0];
+    for (const [, from] of shots) {
+      const t = from + 1.2;
       filmed += await page.evaluate((t) => new Promise((done) => {
         const g = window.__game;
         g.active = true;
@@ -92,8 +96,10 @@ if (!process.env.SIM) {
         const ok = () => g.filmed && document.body.classList.contains('filming') && Math.abs(g.scenery.T - g.net.world.dir.t) < 0.5 && g.camera.position.y > 3900;
         (function look() { g.active = true; g.stats.frames >= to ? done(ok() ? 1 : 0) : requestAnimationFrame(look); })();
       }), t);
+      most = await page.evaluate(([a, b]) => { const g = window.__game; g.renderer.info.autoReset = false; g.renderer.info.reset(); g.render(); const { calls, triangles } = g.renderer.info.render; g.renderer.info.autoReset = true; return [Math.max(a, calls), Math.max(b, triangles)]; }, most);
     }
-    check(`${name}: every shot is filmed`, filmed === 7, `${filmed} of 7`);
+    check(`${name}: not too much to draw`, most[0] < 260 && most[1] < 260000, `${most[0]} calls, ${most[1]} triangles at most`);
+    check(`${name}: every shot is filmed`, filmed === shots.length, `${filmed} of ${shots.length}`);
     const end = await page.evaluate((t) => new Promise((done) => {
       const g = window.__game;
       g.net.world.dir.t = t;

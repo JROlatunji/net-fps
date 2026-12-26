@@ -47,23 +47,28 @@ Nobody's in: the crew took one look out of the window and went home.
 
 ## The opening
 
-Built (Dec 26, his ask: “come up with the opening cutscene for level 3”). 56 seconds, straight on from level 2's last shot. When each part is: `OPEN` in `js/level3.js`. What you see: `js/opening.js` and `js/devoted.js`. The shots, the words and the sounds are Claude's, NOT approved.
+Built twice (Dec 26). The first one was “bad” (his): you missed the cake, and followed it. **This is his story:**
+
+> The magnet has to be installed outside the space station, on the module for experiments, so we can use it to pull the cake out of the dangerous orbit it's in. We fly past the station and see it overrun with alien shadow creatures. They worship the cake as it flies by, etch hotdog symbols into the station, prostrate themselves and chant loudly. We have to dock at the port, but the module's on the other side of the station. Grace laments that we'll have to get there through the cult.
+
+65 seconds. When each part is: `OPEN` in `js/level3.js`. What you see: `js/opening.js` and `js/devoted.js`. The shots, the words and the sounds are Claude's, NOT approved.
 
 | | What happens | Who says what |
 |---|---|---|
-| **1** | The cake, and the rocket coming up on it. It goes straight past | **Grace:** “Nearly there! Somebody grab it!” |
-| **2** | Inside, everybody's floating, up against the window. Every head follows the cake across it. Then every head turns to Jamal | **Grace:** “You’ve gone straight past it!” · **Jamal:** “It’ll come round again.” |
-| **3** | After the cake, over the edge of the Earth. The Sun comes up behind a space station, with little lights at the far end | **Grace:** “Is that a space station?” · **Jamal:** “The cake goes right past the end of it.” |
-| **4** | On the hull, behind a crowd of Kneelers. They all follow the cake round, reach up, and it comes down into their hands. The Bridal Chorus, out of tune | **Grace:** “Then who are all of THEM?” · “Are they eating our CAKE?!” |
-| **5** | Up close behind one of them. Its head comes right round, a click at a time, and it looks at you | *(Nobody says anything.)* |
-| **6** | The rocket's tied up at one end of the station. The lights are at the other | **Grace:** “So where does the magnet have to go?” |
-| **7** | All of you in the airlock, in glass bowls. The floor opens. There's the Earth, and the hull, and them. One by one they look up | **Jamal:** “Where they are.” · **Grace:** “Of course it does.” |
+| **1. Too low** | From the couple on top of it, back: the cake's skimming the air, and it's on fire underneath. The rocket's coming after it | **Grace:** “Look how low it is! Once more round and it’ll burn up!” |
+| **2. The plan** | All of you round the magnet | **Jamal:** “The magnet can pull it clear. But not from in here.” · **Grace:** “Then where?” · **Jamal:** “Outside the space station. There’s a module for experiments, and it bolts on to that.” |
+| **3. Past it** | Side by side with the rocket as the station slides by behind it: dark, and something moving on it | **Grace:** “Why are all its lights off?” |
+| **4. Along it** | In among them, all over the hull, and hotdogs burnt into it everywhere, throbbing in time with the chant | **Grace:** “What are those THINGS?!” |
+| **5. One of them scratching** | A stroke at a time, sparks flying. It's done, it lights up, and they go down on their faces in front of it | **Grace:** “Are they scratching HOTDOGS into it?!” |
+| **6. The cake comes over** | Up over the edge of the Earth, and a whole deck of them flat out. Then from right above: a great hotdog, rings of them round it, and the cake going across. Then from in front, every face turned after it, and arms up | **Grace:** “They’re worshipping our cake!” · **Jamal:** “It is made of hotdogs.” |
+| **7. You dock** | At the port, at this end | **Grace:** “There’s only one place to dock. Tell me that module’s right next to it.” · **Jamal:** “It’s on the other side.” |
+| **8. Over all of them** | One long shot from the port, over the cult, to the module and its empty cradle; round it; and back at everything in between. The chant stops dead. They all look up, at you | **Grace:** “And a whole hotdog cult in between. How are we meant to get through THAT?” |
 
-**What it's for:** by the end you know where the cake goes, why the magnet has to go to the far end, who's in the way, and which way is out.
+**What it changes in the plan below:** they're a cult, and it's the hotdogs in the cake they worship. The magnet goes on the module for experiments, at the far end, and the great flat deck in the middle of the station is theirs. So the last deck and its altar (“The three”) want moving to go with it. Not done yet: that's for him to say.
+
+**The chant** is one word, two beats, and forty-odd voices: `scripts/chant.py` makes `audio/chant.mp3`, `js/chant.js` plays it, and they bow to it (`CHANT` in `js/level3.js`).
 
 **Until there's a level after it,** it's only in the picker (“Level 3 · The space station”), it ends on “That's level 3 so far!”, and level 2 doesn't lead on to it.
-
-**It takes the place of** the airlock lines under “Who says what”, and the first sight of them.
 
 To film it, or get stills: `scripts/film-opening.mjs`. To test it: `scripts/test-opening.mjs`.
 

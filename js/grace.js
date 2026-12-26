@@ -478,16 +478,18 @@ Object.assign(LINES, {
   door3: ['Grace', 'I said the magnet, not the whole WALL! Go on, everybody on that rocket!', 'shocked'],
 });
 
-// Level 3's opening (level3.js OPEN_SAYS has when). The words are Claude's, NOT approved
+// Level 3's opening (level3.js OPEN_SAYS has when). The story's the Groom's (Dec 26); the words are Claude's, NOT approved
 Object.assign(LINES, {
-  orb1: ['Grace', 'Nearly there! Somebody grab it!', 'determined'],
-  orb2: ['Grace', 'You’ve gone straight past it!', 'shocked'],
-  orb3: ['Jamal', 'It’ll come round again.'],
-  orb4: ['Grace', 'Is that a space station?', 'shocked'],
-  orb5: ['Jamal', 'The cake goes right past the end of it.'],
-  orb6: ['Grace', 'Then who are all of THEM?', 'shocked'],
-  orb7: ['Grace', 'Are they eating our CAKE?!', 'angry'],
-  orb8: ['Grace', 'So where does the magnet have to go?', 'calm'],
-  orb9: ['Jamal', 'Where they are.'],
-  orb10: ['Grace', 'Of course it does.', 'calm'],
+  orb1: ['Grace', 'Look how low it is! Once more round and it’ll burn up!', 'panicked'],
+  orb2: ['Jamal', 'The magnet can pull it clear. But not from in here.'],
+  orb3: ['Grace', 'Then where?', 'determined'],
+  orb4: ['Jamal', 'Outside the space station. There’s a module for experiments, and it bolts on to that.'],
+  orb5: ['Grace', 'Why are all its lights off?', 'calm'],
+  orb6: ['Grace', 'What are those THINGS?!', 'shocked'],
+  orb7: ['Grace', 'Are they scratching HOTDOGS into it?!', 'shocked'],
+  orb8: ['Grace', 'They’re worshipping our cake!', 'shocked'],
+  orb9: ['Jamal', 'It is made of hotdogs.'],
+  orb10: ['Grace', 'There’s only one place to dock. Tell me that module’s right next to it.', 'calm'],
+  orb11: ['Jamal', 'It’s on the other side.'],
+  orb12: ['Grace', 'And a whole hotdog cult in between. How are we meant to get through THAT?', 'calm'],
 });

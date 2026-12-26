@@ -59,3 +59,5 @@ FREESOUND, all CC0 1.0 (collected in npm com.mavrodiev.asset-library 1.4.0):
   utsuru: https://freesound.org/people/utsuru/sounds/183450/
 
 Placeholder voices (audio/placeholder): Kokoro-82M, by hexgrad (Apache 2.0), through kokoro-onnx (MIT). Till each line's recorded.
+
+chant.mp3: made here by scripts/chant.py from Kokoro's voices (hexgrad/Kokoro-82M, Apache 2.0).
