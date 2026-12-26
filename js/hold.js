@@ -219,7 +219,7 @@ export class Hold {
     at.y += 0.13 * Math.sin(Math.PI * come) * (1 - 0.4 * come) + 0.012 * (1 - shut);
     at.addScaledVector(lat, 0.0015 * w * Math.sin(t * 41));
     at.lerpVectors(from, at, come);
-    const shoulder = V(-0.24, -0.4, 0.1).applyMatrix4(camera.matrixWorld);
+    const shoulder = (G.elbow ?? V(-0.24, -0.4, 0.1)).clone().applyMatrix4(camera.matrixWorld);
     // into its own space, where it's the size it was made
     flip.updateMatrixWorld(true);
     const inv = flip.matrixWorld.clone().invert();

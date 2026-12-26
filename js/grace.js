@@ -280,7 +280,7 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   hug2: ['Dr Quench', 'Oh! Your hands are freezing. All four of them.', 'ecstatic'],
   hug3: ['Dr Quench', 'You go on ahead! We’ve got the thank you cards to write.', 'dreaming'],
   loot1: ['Grace', 'Get the magnet, honey! It’s come off her finger!', 'determined'],
-  go1: ['Grace', 'You’ve got it! The rocket’s right behind that wall!', 'relieved'],
+  go1: ['Grace', 'You’ve got it! So where’s the rocket?', 'relieved'],
   go2: ['Grace', 'You can’t leave anybody behind! Who’s still out there?', 'determined'],
   fly1: ['Grace', 'Hold on to something! And hold on to that magnet!', 'determined'],
   fly2: ['Dr Quench', 'Have a lovely wedding, Jamal. Will you send me a picture?', 'lonely'],
@@ -472,8 +472,8 @@ Object.assign(LINES, {
   gone3: ['Grace', 'That’s all her cables! What’s she doing?!', 'shocked'],
   end1: ['Grace', 'She’s doing it AGAIN?!', 'panicked'],
   end2: ['Dr Quench', 'Oh, YES, darling!', 'ecstatic'],
-  end3: ['Grace', 'I have never been so glad to be on the phone.', 'shocked'],
-  door1: ['Grace', 'It won’t open! Is it stuck?!', 'shocked'],
-  door2: ['Jamal', 'It’s a magnet. Use the other one.'],
-  door3: ['Grace', 'It worked! Everybody on that rocket!', 'relieved'],
+  end3: ['Grace', 'I have never been so glad to be on the phone.', 'shocked'], // (cut, by the Groom, Dec 26: nobody says it. It's only here because lines go by position)
+  door1: ['Jamal', 'Behind that wall. There used to be a door.'],
+  door2: ['Grace', 'There’s a giant magnet in it now! Yours is stronger, isn’t it? Pull it out!', 'determined'],
+  door3: ['Grace', 'I said the magnet, not the whole WALL! Go on, everybody on that rocket!', 'shocked'],
 });

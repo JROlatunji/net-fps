@@ -37,7 +37,7 @@ export const passes = (z) => SHOW.run + (SHOW.grab - SHOW.run) * clamp((z + 1.4 
 
 // The last cable's gone: she thrashes about for a bit, so whoever's inside can get out (the Groom, Dec 26). s: at least that long, and at most (then they're out anyway)
 export const THROES = { least: 3.6, most: 14 };
-// Her end (herend.js; his scene, Dec 26): she roars; up goes the ring, and it charges up just as it does before it quenches, all the way (full); and it peters out, and it's
+// Her end (herend.js; his scene, Dec 26): she roars; up goes the ring, and it charges up just as it does when she's pulling you all in, purple lines and all (vortex.js), all the way (full); and it peters out, and it's
 // dead; and instead there's bangs all the way down her arm and into her (POPS); what's in her has got to go somewhere, and it's Dr Quench who gets it, nobody else (his); that's all of it; over she goes, flat on her back; the magnet's off her finger, and roll s till it's stopped;
 // Dr Quench sets off to her, he's there, and up he gets on top of her; and she puts her arm round him. (near: he'd got to where he can see)
 export const END = { near: 2.4, raise: 2.4, full: 6, dead: 7.4, spray: 9.6, face: 10.4, empty: 13.3, fall: 13.5, ring: 15.6, roll: 5.2, walk: 19.4, lie: 22.5, back: 24.3, end: 35.9 };
@@ -69,17 +69,17 @@ export function chargeAt(T) {
   return Math.max(0, (1 - k) ** 0.8 * (0.62 + 0.38 * Math.cos(k * k * 34)) - 0.06 * k);
 }
 // [when, which line]
-export const END_SAYS = [[2.8, 'end1'], [6.6, 'gone2'], [10.8, 'end2'], [12.6, 'end3'], [23.5, 'hug1'], [27.1, 'hug2'], [31.3, 'hug3']];
+export const END_SAYS = [[2.8, 'end1'], [6.6, 'gone2'], [10.8, 'end2'], [23.5, 'hug1'], [27.1, 'hug2'], [31.3, 'hug3']];
 // What it does instead of going off (his): little explosions, down her arm from the ring and into her chest, quicker and quicker. [when, how far down (pops.js LINE), how big]
 export const POPS = [
   [6.3, 0, 0.7], [6.65, 0.4, 0.6], [6.95, 0.9, 0.75], [7.2, 1.3, 0.65], [7.42, 1.7, 0.8], [7.62, 2, 0.7], [7.8, 2.35, 0.8], [7.96, 2.7, 0.75], [8.1, 3, 0.9], [8.24, 3.3, 0.8],
   [8.4, 3.6, 0.9], [8.54, 3.85, 1], [8.68, 4, 0.9], [8.8, 3.75, 1], [8.92, 4, 1.1], [9.25, 4, 2],
 ];
 // [when, what to hear]
-export const END_NOISES = [[0.1, 'roar'], [END.raise, 'ray'], [END.raise + 1.7, 'ray'], [6.1, 'fizz'], ...POPS.slice(0, -1).map(([t]) => [t, 'pop']), [END.dead - 0.1, 'ringdead'], [POPS.at(-1)[0], 'bigpop'], [END.spray, 'gurgle'], [END.spray, 'fluxed'], [END.spray + 1.5, 'fluxed'], [END.spray + 3, 'fluxed'], [END.fall + 1.15, 'flop'], [END.fall + 1.2, 'wall2'], [END.ring, 'ringoff']];
-// The way out (the Groom, Dec 26: “to unjam a door for example”): the great round magnet behind the altar is the door to the rocket, and it's stuck. Whoever's got her magnet
-// holds it up to it. s till it drops out of the wall; till it's rolling; till you can get past; and till it's stopped
-export const PRY = { drop: 1.7, roll: 2.3, clear: 3.5, end: 4.6 };
+export const END_NOISES = [[0.1, 'roar'], [END.raise, 'pull'], [END.raise + 1.6, 'pull'], [6.1, 'fizz'], ...POPS.slice(0, -1).map(([t]) => [t, 'pop']), [END.dead - 0.1, 'ringdead'], [POPS.at(-1)[0], 'bigpop'], [END.spray, 'gurgle'], [END.spray, 'fluxed'], [END.spray + 1.5, 'fluxed'], [END.spray + 3, 'fluxed'], [END.fall + 1.15, 'flop'], [END.fall + 1.2, 'wall2'], [END.ring, 'ringoff']];
+// The way out (the Groom, Dec 26: “to unjam a door for example”): the rocket's behind the wall, where there used to be a door, and there's a great round magnet in it. Whoever's got her
+// magnet pulls it out, and the wall comes with it. s till it drops out of the wall; till it's rolling; till you can get past; and till it's stopped
+export const PRY = { drop: 2.5, roll: 3.1, clear: 4.3, end: 5.4 };
 // How hard it's pulling, 0 to 1, s into that
 export const waits = (s) => (s === undefined || s > PRY.end ? 0 : Math.min(1, s / 1.2) * (s < PRY.clear ? 1 : Math.max(0, 1 - (s - PRY.clear))));
 // The launch, shot by shot (liftoff.js films it): the bay shuts; you're all inside, and it counts down; they light it; from the ground, and up; past the top of the

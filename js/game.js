@@ -3994,7 +3994,7 @@ export class Game {
       return c.mu ? 'Don’t touch it' : 'Pick it up';
     }
     if (act === 'loot') return 'Take the magnet';
-    if (act === 'go' && !(br.dr > PRY.clear)) return br.dr !== undefined ? 'Stand back' : br.mh === this.net.myId ? 'Use the magnet on the great round door behind the altar' : 'The way out’s stuck • Stay with the magnet';
+    if (act === 'go' && !(br.dr > PRY.clear)) return br.dr !== undefined ? 'Stand back' : br.mh === this.net.myId ? 'Pull the great round magnet out of the wall' : 'There’s no door • Stay with the magnet';
     if (act === 'go') return br.in ? `Get on the rocket • ${br.in} of ${br.of}` : 'Get on the rocket';
     return '';
   }
@@ -4011,7 +4011,7 @@ export class Game {
     if (act === 'vortex' && c.st) return atPump({ ...p, yaw: this.yaw }) ? this.hud.chemButton('Smack him out of it', { key: this.touch ? 'Hit' : 'Click', short: 'Smack' }) : this.hud.chemButton(null);
     if (act === 'vortex') return holdBy(p) ? this.hud.chemButton(c.gr ? 'Holding on' : 'Hold on', { progress: c.gr ? 1 : 0, short: 'Hold' }) : this.hud.chemButton(null);
     if (act === 'loot' && near({ x: BRIDE.loot[0], y: UP, z: BRIDE.loot[1] }, BRIDE.take)) return this.hud.chemButton('Take the magnet', { short: 'Take' });
-    if (act === 'go' && br.mh === this.net.myId && br.dr === undefined && Math.abs(p.x - GLASS) < BRIDE.pry.r && p.z < BRIDE.pry.z) return this.hud.chemButton('Use the magnet', { short: 'Use' });
+    if (act === 'go' && br.mh === this.net.myId && br.dr === undefined && Math.abs(p.x - GLASS) < BRIDE.pry.r && p.z < BRIDE.pry.z) return this.hud.chemButton('Pull it out', { short: 'Pull' });
     const { stand } = br ? BRIDE : CHEM;
     if (m.a === 1 && m.at && near({ x: stand.x, y: UP, z: stand.z }, CHEM.reach)) return c.mu ? this.hud.chemButton(null) : this.hud.chemButton('Pick up', {});
     return this.hud.chemButton(null);
