@@ -1,0 +1,551 @@
+// How level 3's jumps look (docs/level-3-visual-handoff.md): the same shapes in the same places as leapsview.js, as a station that's being overrun, in the dark. Three goes at the
+// colours, for the Groom to choose from: ?look=1, 2 or 3. Without it you get the plain blocks. Nothing in here is anywhere, or does anything: it's only what you see.
+import * as THREE from 'three';
+import { Cult } from './cultists.js';
+import { NOISE, SNAP } from './devoted.js';
+import { picture } from './lab.js';
+import { Swarm } from './leapsswarm.js';
+import { Spaceman } from './spaceman.js';
+
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const clamp = (v) => Math.max(0, Math.min(1, v));
+const some = (n, k = 1) => (((Math.sin(n * 127.1 + k * 311.7) * 43758.5453) % 1) + 1) % 1;
+
+// low, mid, top: the mist, under you, level with you and over you. sun: what's lighting it up. key: what falls on the hull from there. land: YOU CAN LAND HERE, and nothing
+// else is ever that colour. earth, rim: the Earth, and the edge of it. inner: what's burning inside the station. hot: torn metal, sparks and fire. warn: what's about to hit you
+export const LOOKS = {
+  1: { name: 'Drowned', earth: 0x0c3a4c, rim: 0x9fe8ff, low: 0x07262b, mid: 0x164649, top: 0x010507, sun: 0x8ff5e0, key: 0x9fe0d8, hull: 0x74868a, land: 0xff2f55, inner: 0xbfe88a, hot: 0xffc060, warn: 0xffffff, side: [-0.35, 0.12, -1] },
+  2: { name: 'Furnace', earth: 0x0c2350, rim: 0x5fb4ff, low: 0x2a0504, mid: 0x5a0f09, top: 0x060102, sun: 0xff6a30, key: 0xff9a78, hull: 0x7d7472, land: 0x2bff8c, inner: 0xff3a14, hot: 0xffb040, warn: 0xffffff, side: [-0.35, 0.12, -1] },
+  3: { name: 'Bruise', earth: 0x151c5c, rim: 0x86a8ff, low: 0x130936, mid: 0x34175c, top: 0x03010a, sun: 0xd79aff, key: 0xb8a0ff, hull: 0x7a7890, land: 0xff8412, inner: 0x5f86ff, hot: 0xd8ecff, warn: 0xffffff, side: [-0.35, 0.12, -1] },
+};
+const LAMPS = 12;
+const STAND = new Set(['lit', 'black', 'lip', 'dome']);
+const FLOOR = new Set(['floor', 'moss', 'bed', 'hedge']);
+
+const AIR = `
+  uniform vec3 low; uniform vec3 mid; uniform vec3 high; uniform vec3 sunC; uniform vec3 sunD; uniform float thick;
+  vec3 haze(vec3 v) {
+    vec3 c = mix(low, mid, smoothstep(-.75, .02, v.y));
+    c = mix(c, high, smoothstep(.02, .62, v.y));
+    float s = max(dot(v, sunD), 0.);
+    return c + sunC * (pow(s, 6.) * .12 + pow(s, 40.) * .3);
+  }
+  vec3 mist(vec3 c, vec3 w, float most) {
+    vec3 v = w - cameraPosition; float d = length(v);
+    return mix(c, haze(v / d), (1. - exp(-pow(d / thick, 1.5))) * most);
+  }`;
+
+const VERT = `
+  uniform vec2 res;
+  varying vec3 vW; varying vec3 vN; varying vec3 vS; varying vec3 vH; varying vec3 vO; varying vec4 vT;
+  #ifdef SOLO
+    uniform vec4 uTone;
+  #else
+    attribute vec4 tone;
+  #endif
+  #ifdef MOVES
+    attribute vec3 stir; uniform float time;
+  #endif
+  void main() {
+    #ifdef USE_INSTANCING
+      mat4 m = modelMatrix * instanceMatrix;
+    #else
+      mat4 m = modelMatrix;
+    #endif
+    vec3 k = vec3(length(m[0].xyz), length(m[1].xyz), length(m[2].xyz));
+    vec3 n = mat3(m) * (normal / (k * k));
+    vN = normalize(n); vO = normal;
+    vH = k * .5;
+    #ifdef ROUND
+      vS = vec3(uv, 0.);
+    #else
+      vS = position * k;
+    #endif
+    #ifdef SOLO
+      vT = uTone;
+    #else
+      vT = tone;
+    #endif
+    vec4 w = m * vec4(position, 1.);
+    #ifdef MOVES
+      // (in and out, and never further out than where the wall is)
+      float t = time * stir.y + stir.z * 6.283;
+      w.xyz += normalize(m[1].xyz) * stir.x * (.5 + .5 * clamp(sin(t) * 2.2, -1., 1.));
+    #endif
+    vW = w.xyz;
+    gl_Position = projectionMatrix * viewMatrix * w;
+    ${SNAP}
+  }`;
+// tone.w: 0, the hull; 1, land here; 2, a solar panel; 3, something that'll hit you; 4, a floor; under 0: torn, and how hot
+const FRAG = `
+  uniform sampler2D map; uniform float time; uniform vec3 keyC; uniform vec3 land; uniform vec3 inner; uniform vec3 hot; uniform vec3 warn;
+  uniform vec4 lampP[${LAMPS}]; uniform vec3 lampC[${LAMPS}];
+  varying vec3 vW; varying vec3 vN; varying vec3 vS; varying vec3 vH; varying vec3 vO; varying vec4 vT;
+  ${AIR}
+  float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  void main() {
+    vec3 n = normalize(gl_FrontFacing ? vN : -vN);
+    vec2 q; float e = 9.; vec2 half_ = vec2(9.);
+    #ifdef ROUND
+      q = vS.xy;
+    #else
+      vec3 a = abs(vO), d3 = vH - abs(vS);
+      if (a.y > .5) q = vS.xz, half_ = vH.xz, e = min(d3.x, d3.z);
+      else if (a.x > .5) q = vS.zy, half_ = vH.zy, e = min(d3.z, d3.y);
+      else q = vS.xy, half_ = vH.xy, e = min(d3.x, d3.y);
+    #endif
+    float far = distance(vW, cameraPosition);
+    float kind = floor(vT.w + .02) < 0. ? vT.w : floor(vT.w + .5);
+    vec3 c = vT.rgb, glow = vec3(0.);
+    if (kind > 1.5 && kind < 2.5) {
+      // two blankets of cells with a gap up the middle, in lengths, and some of it torn away
+      bool wide = half_.x > half_.y; vec2 s = wide ? q.yx : q; vec2 hs = wide ? half_.yx : half_;
+      float len = mod(s.y + hs.y, 7.);
+      vec2 cell = floor(vec2(s.x, s.y) / 1.);
+      if (hs.x > 1. && (abs(s.x) < .5 || len < .5 || h2(cell + floor(hs)) > (abs(s.x) > hs.x - 1.6 ? .62 : .93))) discard;
+      vec2 g = abs(fract(s) - .5);
+      c = max(g.x, g.y) > .43 ? vec3(.42, .24, .07) : vec3(.075, .04, .03) * (.7 + .6 * h2(cell));
+    } else {
+      float t = texture2D(map, q / 3.2).r;
+      vec2 cell = floor(q / 1.6);
+      float p = h2(cell);
+      float big = h2(floor(q / vec2(6.4, 4.8)) + 3.);
+      c *= t * (.45 + .4 * p + .45 * big);
+      if (p > .93 && kind < .5) c *= .16;
+      // (light at a few of the windows still)
+      vec2 w = abs(fract(q / 1.6) - .5);
+      #ifndef MOVES
+      if (kind == 0. && p < .028 && w.x < .3 && w.y < .14) glow += inner * .75 * (.6 + .4 * step(.2, fract(time * (.3 + p * 20.) + p * 99.)));
+      #endif
+      if (e < .09 && kind < .5) c *= 1.7;
+    }
+    vec3 light = mix(low * .55 + mid * .12, high + mid * .1, n.y * .5 + .5);
+    light += keyC * max(0., dot(n, normalize(sunD + vec3(0., .25, 0.)))) * .5;
+    for (int i = 0; i < ${LAMPS}; i++) {
+      vec3 l = lampP[i].xyz - vW; float d = length(l);
+      float f = max(0., 1. - d / lampP[i].w);
+      light += lampC[i] * f * f * (.25 + .75 * max(0., dot(n, l / max(d, .01))));
+    }
+    c *= light;
+    float most = 1.;
+    if (kind == 1. || kind == 4.) {
+      // land here: a line round it that gets no thinner however far off it is, light coming in off the edge, and all of it alight from a long way away
+      float w = .11 + far * .007;
+      float in_ = vO.y > .5 ? e : max(0., vH.y - vS.y) * 1.2;
+      if (vO.y > -.5) {
+        float k = kind == 1. ? 1. : .45;
+        float line = 1. - smoothstep(w, w * 1.5, in_);
+        glow += land * k * (line * 1.25 + exp(-in_ * 2.) * .5 + (vO.y > .5 ? .05 + .5 * smoothstep(12., 45., far) : 0.)) * (vO.y > .5 ? 1. : .75);
+        glow += vec3(line * .12 * k);
+      }
+      most = .55;
+    }
+    if (kind == 3.) {
+      float s = step(.5, fract((q.x + q.y) * .45));
+      c = c * .7 + (e < .16 + far * .004 ? warn * .55 : vec3(0.)) + s * .012 * warn;
+      most = .7;
+    }
+    if (kind < 0.) {
+      float k = -kind;
+      glow += hot * (pow(k, 3.) * 1.5 + pow(k, 10.) * 1.5);
+    }
+    gl_FragColor = vec4(mist(c, vW, 1.) + glow * mix(1., exp(-pow(far / thick, 1.5)), kind == 1. ? .35 : .8), 1.);
+  }`;
+
+export const dressed = (LeapsView) => class extends LeapsView {
+  prep() {
+    const { game } = this;
+    const L = (this.look = LOOKS[new URLSearchParams(location.search).get('look')] ?? LOOKS[1]);
+    const C = (v) => ({ value: new THREE.Color(v) });
+    this.clock = { value: 0 };
+    this.air_ = { low: C(L.low), mid: C(L.mid), high: C(L.top), sunC: C(L.sun), sunD: { value: V(...L.side).normalize() }, thick: { value: 95 } };
+    this.lampP = { value: Array.from({ length: LAMPS }, () => new THREE.Vector4(0, -9999, 0, 1)) };
+    this.lampC = { value: Array.from({ length: LAMPS }, () => new THREE.Color(0)) };
+    const map = picture(64, 64, (c) => {
+      const f = (s, ...r) => ((c.fillStyle = s), c.fillRect(...r));
+      f('#c4c4c4', 0, 0, 64, 64);
+      for (let i = 0; i < 900; i++) f(i % 3 ? '#0000000c' : '#ffffff10', some(i, 2) * 64, some(i, 3) * 64, 2, 1 + some(i, 4) * 4);
+      for (let i = 0; i < 64; i += 32) f('#303030', i, 0, 2, 64), f('#303030', 0, i, 64, 2), f('#ffffff', i + 2, 0, 1, 64), f('#ffffff', 0, i + 2, 64, 1);
+      for (const [x, y] of [[5, 5], [28, 5], [5, 28], [28, 28], [37, 37], [60, 37], [37, 60], [60, 60]]) f('#4a4a4a', x, y, 2, 2);
+      f('#6a6a6a', 10, 40, 14, 14), f('#2c2c2c', 12, 43, 10, 2), f('#2c2c2c', 12, 48, 10, 2), f('#8a8a8a', 42, 8, 3, 18), f('#8a8a8a', 48, 8, 3, 18);
+    });
+    map.wrapS = map.wrapT = THREE.RepeatWrapping;
+    (map.minFilter = THREE.NearestMipmapLinearFilter), (map.generateMipmaps = true);
+    this.map = map;
+    this.uni = { res: game.ps1.res, map: { value: map }, time: this.clock, keyC: C(L.key), land: C(L.land), inner: C(L.inner), hot: C(L.hot), warn: C(L.warn), earth: C(L.earth), rim: C(L.rim), lampP: this.lampP, lampC: this.lampC, ...this.air_ };
+    this.stone = (defines, more = {}, o = {}) => { const m = new THREE.ShaderMaterial({ defines, uniforms: { ...this.uni, ...more }, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, ...o }); this.mats.set(m.uuid, m); return m; };
+    this.lamps = [];
+    this.rounds = { p: [], n: [], u: [], t: [] };
+  }
+  lamp(p, color, r, k = 1) {
+    const o = { p, c: new THREE.Color(color).multiplyScalar(k), r, k: 1 };
+    this.lamps.push(o);
+    return o;
+  }
+  // (what the moving things ask for, by the plain blocks' colours)
+  mat(color, o = {}) {
+    const L = this.look;
+    if (o.flat) return super.mat({ 0xffb52e: L.land, 0x59d3e8: L.sun, 0x2f9fb8: L.mid }[color] ?? color, o);
+    const kind = { 0xf2ead6: 1, 0x9fc0d8: 1, 0xe8693f: 3 }[color] ?? 0;
+    const k = 'solo' + kind;
+    if (!this.mats.has(k)) { const c = new THREE.Color(kind === 1 ? 0x8b8f92 : L.hull); this.mats.set(k, this.stone({ SOLO: 1 }, { uTone: { value: new THREE.Vector4(c.r, c.g, c.b, kind) } })); }
+    return this.mats.get(k);
+  }
+  // Something that isn't a box, for good. tone(i): [r, g, b, kind] at each corner of it; long: m, along it and round it
+  round(geo, tone, [u, v] = [1, 1]) {
+    const wall = geo.type === 'CylinderGeometry' ? geo.groups[0].count : 1e9; // (past that it's the ends of it, that are as wide as each other both ways)
+    const g = geo.index ? geo.toNonIndexed() : geo;
+    g.computeVertexNormals();
+    const R = this.rounds;
+    R.p.push(...g.attributes.position.array), R.n.push(...g.attributes.normal.array);
+    for (let i = 0; i < g.attributes.position.count; i++) R.u.push(g.attributes.uv ? g.attributes.uv.getX(i) * (i < wall ? u : u / 3) : 0, g.attributes.uv ? g.attributes.uv.getY(i) * (i < wall ? v : u / 3) : 0), R.t.push(...(typeof tone === 'function' ? tone(i) : tone));
+  }
+
+  still() {
+    this.prep();
+    const { J, look: L } = this;
+    const hull = new THREE.Color(L.hull);
+    const tone = (k, kind = 0) => [hull.r * k, hull.g * k, hull.b * k, kind];
+    const list = [];
+    const put = (m, t) => list.push([m, t]);
+    const box = (b, t) => put(new THREE.Matrix4().compose(V((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2), new THREE.Quaternion(), V(b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0)), t);
+    const beam = (a, b, w, d, t) => { const [p, q] = [V(...a), V(...b)]; put(new THREE.Matrix4().compose(p.clone().lerp(q, 0.5), new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), q.clone().sub(p).normalize()), V(w, p.distanceTo(q), d)), t); };
+    for (const b of J.B) {
+      if (b.m === 'cap' || b.m === 'can') continue;
+      if (b.m === 'glass') continue;
+      const kind = STAND.has(b.m) ? 1 : FLOOR.has(b.m) ? 4 : b.m === 'panel' ? 2 : 0;
+      box(b, tone({ inside: 0.8, blocks: 0.7, post: 0.9, pale: 1.2, rock: 0.5, moss: 0.8 }[b.m] ?? 1, kind));
+      if (kind !== 1) continue;
+      // (the light off it, on whatever it's next to)
+      const long = Math.max(b.x1 - b.x0, b.z1 - b.z0);
+      const n = Math.max(1, Math.round(long / 7));
+      for (let i = 0; i < n; i++) { const k = (i + 0.5) / n; const x = b.x1 - b.x0 > b.z1 - b.z0; this.lamp(V(x ? b.x0 + long * k : (b.x0 + b.x1) / 2, b.y1 + 0.5, x ? (b.z0 + b.z1) / 2 : b.z0 + long * k), L.land, 7.5, 0.75); }
+    }
+    for (const c of J.CAPS) if (c.on) {
+      const g = new THREE.CylinderGeometry(1, 1, c.long, 12, 1, false, -Math.PI / 2, Math.PI).rotateX(-Math.PI / 2).scale(c.half, c.high, 1);
+      if (!c.along) g.rotateY(Math.PI / 2);
+      this.round(g.translate(c.x, c.y, c.z), tone(0.9), [c.half * 3, c.long]);
+    }
+    for (const [what, a, b, k] of J.DRESS) {
+      if (what === 'can') {
+        const [p, q] = [V(...a), V(...b)];
+        const long = p.distanceTo(q);
+        const turn = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), q.clone().sub(p).normalize());
+        const at = p.clone().lerp(q, 0.5);
+        this.round(new THREE.CylinderGeometry(k, k, long, 16).applyQuaternion(turn).translate(...at.toArray()), tone(1), [k * 6.4, long]);
+        // (rings round it)
+        for (let i = 0; i <= Math.round(long / 7); i++) this.round(new THREE.CylinderGeometry(k * 1.03, k * 1.03, 0.45, 16).translate(0, -long / 2 + (i * long) / Math.round(long / 7), 0).applyQuaternion(turn).translate(...at.toArray()), tone(0.45), [k * 6.4, 0.45]);
+      } else if (what === 'girder') {
+        // (four rails, and what's between them: inside where it's solid)
+        const [p, q] = [V(...a), V(...b)];
+        const turn = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), q.clone().sub(p).normalize());
+        const long = p.distanceTo(q), h = k * 0.6;
+        const at = (x, y, z) => V(x, y, z).applyQuaternion(turn).add(p).toArray();
+        for (const x of [-h, h]) for (const z of [-h, h]) beam(at(x, 0, z), at(x, long, z), 0.22, 0.22, tone(0.8));
+        const n = Math.round(long / (k * 2));
+        for (let i = 0; i < n; i++) { const [y0, y1] = [(i * long) / n, ((i + 1) * long) / n]; const s = i % 2 ? 1 : -1; for (const z of [-h, h]) beam(at(-h * s, y0, z), at(h * s, y1, z), 0.13, 0.13, tone(0.6)); for (const x of [-h, h]) beam(at(x, y0, h * s), at(x, y1, -h * s), 0.13, 0.13, tone(0.6)); }
+      } else beam(a, b, 0.5, 0.5, tone(0.8)), beam(a, b, k * 2, 0.12, tone(1, 2));
+    }
+    for (const [[x, y, z], [a, b]] of J.SHAFT) beam([x - a * 7, y - 27, z - b * 7], [x + a * 8, y + 31, z + b * 8], 2.6, 2.6, tone(0.9));
+    for (const c of J.CYL) this.round(new THREE.CylinderGeometry(c.r, c.r, c.y1 - c.y0, 40).translate(c.x, (c.y0 + c.y1) / 2, c.z), tone(1), [105, c.y1 - c.y0]);
+    for (const o of J.RING) this.round(new THREE.CylinderGeometry(o.r1, o.r1, 0.3, 40).translate(o.x, o.y - 0.15, o.z), tone(1, 1), [1, 1]);
+    for (const [x, y, z] of J.RAILS) {
+      const m = new THREE.MeshBasicMaterial({ color: 0xffd21f, fog: false });
+      this.mats.set('rail' + x + z, m);
+      for (const [px, py, w, h] of [[-0.4, 0.49, 0.08, 0.98], [0.4, 0.49, 0.08, 0.98], [0, 0.98, 0.9, 0.1]]) this.add(this.cube, m, x + px, y + py, z).scale.set(w, h, 0.08);
+    }
+    this.machine(tone);
+    this.holes(tone);
+    // all of it, in two goes
+    const g = this.cube.clone();
+    g.setAttribute('tone', new THREE.InstancedBufferAttribute(new Float32Array(list.flatMap(([, t]) => t)), 4));
+    const m = new THREE.InstancedMesh(g, this.stone({}), list.length);
+    list.forEach(([o], i) => m.setMatrixAt(i, o));
+    m.frustumCulled = false;
+    this.root.add(m);
+    this.weld(this.rounds);
+    this.living();
+    this.specks();
+  }
+
+  weld(R) {
+    const g = new THREE.BufferGeometry();
+    for (const [k, v, n] of [['position', R.p, 3], ['normal', R.n, 3], ['uv', R.u, 2], ['tone', R.t, 4]]) g.setAttribute(k, new THREE.Float32BufferAttribute(v, n));
+    const m = this.add(g, (this.torn ??= this.stone({ ROUND: 1 })));
+    m.frustumCulled = false;
+    return m;
+  }
+
+  // The belly of the machine: its walls are slabs, that go back into it and come out again as far as where the wall really is, with something burning behind them
+  machine(tone) {
+    const { J, look: L } = this;
+    const M = J.MACH;
+    const flat = M.half / Math.SQRT2;
+    const [ms, ts, st] = [[], [], []];
+    const back = new THREE.ShaderMaterial({ uniforms: this.uni, vertexShader: 'varying vec3 vW; uniform vec2 res; void main() { vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: `${NOISE.replace('float drift', 'uniform float time; float drift')} varying vec3 vW; uniform vec3 inner; ${AIR} void main() { float q = n3(vW * .35 + vec3(0., 0., time * .5)); gl_FragColor = vec4(mist(inner * (.04 + .9 * q * q * q), vW, 1.), 1.); }`, side: THREE.DoubleSide });
+    this.mats.set('back', back);
+    [[1, 1], [-1, 1], [-1, -1], [1, -1]].forEach(([x, y], k) => {
+      const turn = new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), Math.atan2(y, x) - Math.PI / 2);
+      for (const [a, b] of k === 3 ? [[M.from, M.open[0]], [M.open[1], M.to]] : k === 2 ? [[M.from, M.shut[0]], [M.shut[1], M.to]] : [[M.from, M.to]]) {
+        const at = (u, h, z) => V(u, h, 0).applyQuaternion(turn).add(V(M.at[0], M.at[1], M.at[2] + z));
+        const p = this.add(this.cube, back, ...at(0, flat + 2, (a + b) / 2).toArray());
+        p.quaternion.copy(turn), p.scale.set(flat * 2 + 3, 0.2, b - a);
+        const [nu, nz] = [7, Math.round((b - a) / 2.6)];
+        const [w, l] = [(flat * 2) / nu, (b - a) / nz];
+        for (let i = 0; i < nu; i++) for (let j = 0; j < nz; j++) {
+          const id = i * 31 + j * 7 + k * 101;
+          const deep = k === 2 ? 0.12 : 1.25; // (what you slide down hardly goes back at all: you're on it)
+          ms.push(new THREE.Matrix4().compose(at(-flat + (i + 0.5) * w, flat + 0.8, a + (j + 0.5) * l), turn, V(w - 0.14, 1.6, l - 0.14)));
+          ts.push(...tone(0.55 + 0.6 * some(id, 3)));
+          st.push(deep * some(id, 4), 0.5 + 1.1 * some(id, 5), some(id, 6));
+        }
+      }
+    });
+    const g = this.cube.clone();
+    g.setAttribute('tone', new THREE.InstancedBufferAttribute(new Float32Array(ts), 4));
+    g.setAttribute('stir', new THREE.InstancedBufferAttribute(new Float32Array(st), 3));
+    const m = new THREE.InstancedMesh(g, this.stone({ MOVES: 1 }), ms.length);
+    ms.forEach((o, i) => m.setMatrixAt(i, o));
+    m.frustumCulled = false;
+    this.root.add(m);
+    // where the bottom of it's torn open: metal, bent out the way everything went
+    const out = V(1, -1, 0).normalize();
+    const low = V(M.at[0], M.at[1] - M.half, 0);
+    const side = V(M.at[0] + M.half, M.at[1], 0);
+    const [z0, z1] = [M.at[2] + M.open[0], M.at[2] + M.shut[0]];
+    for (const [p, away] of [[low, V(-1, -1, 0)], [side, V(1, 1, 0)]]) this.shards(Array.from({ length: 40 }, (_, i) => [V(p.x, p.y, z0 + ((z1 - z0) * (i + some(i, 61))) / 40), away.clone().normalize(), V(0, 0, 1)]), out, 2.6, 71);
+    for (const z of [z0, z1]) this.shards(Array.from({ length: 9 }, (_, i) => [low.clone().lerp(side, (i + 0.5) / 9).setZ(z), V(0, 0, z === z0 ? -1 : 1), V(1, 1, 0).normalize()]), out, 2.4, 73);
+    for (const f of [18, 36, 54, 70, 88]) this.lamp(V(M.at[0] - 1, M.at[1] + 5.5, M.at[2] + f), L.inner, 13, 0.85);
+    for (const o of J.FLAP) this.lamp(V((o.x0 + o.x1) / 2, o.y + 0.7, (o.z0 + o.z1) / 2), L.land, 9, 0.9);
+  }
+
+  // Torn metal, round the edge of a hole. at: [a point on the edge, which way's away from the hole, which way the edge goes]; n: which way it's been bent
+  shards(at, n, size, seed) {
+    const hull = new THREE.Color(this.look.hull).multiplyScalar(0.5);
+    at.forEach(([p, away, along], i) => {
+      const s = size * (0.35 + 0.65 * some(i, seed));
+      const w = size * (0.16 + 0.2 * some(i, seed + 1));
+      const lean = 0.6 * (some(i, seed + 2) - 0.5) * s;
+      const mid = p.clone().addScaledVector(away, s * 0.3).addScaledVector(n, s * 0.45).addScaledVector(along, lean * 0.4);
+      const tip = p.clone().addScaledVector(away, s * (0.5 + 0.5 * some(i, seed + 3))).addScaledVector(n, s * 0.8).addScaledVector(along, lean);
+      const [a, b, c, d] = [p.clone().addScaledVector(along, -w), p.clone().addScaledVector(along, w), mid.clone().addScaledVector(along, -w * 0.6), mid.clone().addScaledVector(along, w * 0.7)];
+      const g = new THREE.BufferGeometry().setFromPoints([a, b, d, a, d, c, c, d, tip]);
+      g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1, 0, 1, 1, 1, 0.5, 2], 2));
+      const heat = 0.55 + 0.45 * some(i, seed + 4);
+      const h = [heat, heat * 0.8, 0.25, heat, 0.25, 0.35, 0.35, 0.25, 0.75 * heat];
+      this.round(g, (k) => [hull.r, hull.g, hull.b, -h[k] - 0.001]);
+    });
+  }
+  // A hole blown in the hull, w by h: at p, facing n. What's in it is really there to look into (worked out for each dot of it), though there's nothing behind it
+  hole(p, n, w, h, seed, deep = 9) {
+    const g = new THREE.Group();
+    g.position.copy(p), g.lookAt(p.clone().add(n)), g.updateMatrixWorld(true);
+    const N = 15;
+    const rim = Array.from({ length: N }, (_, i) => { const a = (i / N) * 6.2832; const k = 0.78 + 0.34 * some(i, seed); return V(Math.cos(a) * w * k * 0.5, Math.sin(a) * h * k * 0.5, 0.06); });
+    const s = new THREE.Shape(rim.map((v) => new THREE.Vector2(v.x, v.y)));
+    const m = new THREE.ShaderMaterial({ uniforms: { ...this.uni, size: { value: V(w * 0.62, h * 0.62, deep) } }, side: THREE.DoubleSide, vertexShader: `uniform vec2 res; varying vec3 vL; varying vec3 vE; varying vec3 vW; void main() { vL = position; vE = (inverse(modelMatrix) * vec4(cameraPosition, 1.)).xyz; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; ${SNAP} }`, fragmentShader: `
+      uniform vec3 size; uniform vec3 inner; uniform vec3 hot; uniform float time; varying vec3 vL; varying vec3 vE; varying vec3 vW; ${AIR}
+      void main() {
+        vec3 d = normalize(vL - vE); d.z = min(d.z, -.001);
+        vec3 t = (vec3(d.x > 0. ? size.x : -size.x, d.y > 0. ? size.y : -size.y, -size.z) - vL) / d;
+        float k = min(t.x, min(t.y, t.z)); vec3 p = vL + d * k;
+        vec2 q = k == t.z ? p.xy : k == t.x ? p.zy : p.zx;
+        vec2 g = abs(fract(q / 1.5) - .5);
+        float rib = max(g.x, g.y) > .42 ? .25 : 1.;
+        float lamp = 1. / (.35 + .12 * dot(p - vec3(0., size.y * .5, -size.z * .72), p - vec3(0., size.y * .5, -size.z * .72)));
+        float f = .75 + .25 * step(.3, fract(time * 1.7)) * step(.2, fract(time * .37));
+        vec3 c = inner * rib * lamp * .55 * f;
+        if (k == t.z && abs(p.x) < size.x * .55 && abs(p.y - size.y * .1) < size.y * .4) c += inner * .55 * f;
+        gl_FragColor = vec4(mist(c, vW, .8), 1.);
+      }` });
+    this.mats.set(m.uuid, m);
+    const face = new THREE.Mesh(new THREE.ShapeGeometry(s), m);
+    g.add(face);
+    this.root.add(g);
+    // black, all round it
+    const [cp, cc] = [[], []];
+    for (let i = 0; i < N; i++) {
+      const [a, b] = [rim[i], rim[(i + 1) % N]];
+      const [c, d] = [a, b].map((v, j) => v.clone().multiplyScalar(1.45 + 0.5 * some((i + j) % N, seed + 7)).setZ(0.05));
+      for (const [v, o] of [[a, 0.95], [b, 0.95], [d, 0], [a, 0.95], [d, 0], [c, 0]]) cp.push(v.x, v.y, v.z), cc.push(0, 0, 0, o);
+    }
+    const soot = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(cp, 3)).setAttribute('color', new THREE.Float32BufferAttribute(cc, 4));
+    if (!this.mats.has('soot')) this.mats.set('soot', new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }));
+    g.add(new THREE.Mesh(soot, this.mats.get('soot')));
+    this.shards(rim.map((v, i) => { const q = v.clone().applyMatrix4(g.matrixWorld); const o = v.clone().setZ(0).normalize(); return [q, o.clone().transformDirection(g.matrixWorld), V(-o.y, o.x, 0).transformDirection(g.matrixWorld)]; }), n.clone(), Math.min(w, h) * 0.55, seed + 11);
+    this.lamp(p.clone().addScaledVector(n, 1.2), this.look.inner, Math.max(w, h) * 2.2, 1.1);
+    return g;
+  }
+
+  // Where they are. (For the pictures: the rest of the level's to come)
+  holes() {
+    // the wall across from the thin one in 3: it goes while you're stood there. (Off to the right of where you're jumping to, and nothing out of it goes that way)
+    this.bang = { p: V(10.5, -42.8, -186), n: V(0, 0, 1) };
+    // (nothing there till it goes)
+    const was = this.rounds;
+    this.rounds = { p: [], n: [], u: [], t: [] };
+    const hole = this.hole(this.bang.p.clone().addScaledVector(this.bang.n, 0.02), this.bang.n, 8.4, 7.4, 21, 8.5);
+    this.blown = [hole, this.weld(this.rounds)], (this.blownLamp = this.lamps.at(-1));
+    this.rounds = was;
+    this.hole(V(-13, -29, -124.02), V(0, 0, 1), 4.2, 4.2, 33, 8);
+    this.hole(V(38, -47, -185.98), V(0, 0, 1), 4.4, 3.4, 41, 8);
+  }
+
+  living() {
+    const { game } = this;
+    this.cult = new Cult(game);
+    this.swarm = new Swarm(game, this.cult, 160, { uniforms: this.air_, glsl: AIR });
+    this.root.add(this.swarm.root);
+    this.men = ['#d8482c', '#3a78c8', '#d8a01e'].map((c) => new Spaceman(game, c));
+    for (const m of this.men) this.root.add(m.root);
+    this.fire();
+  }
+
+  // One of them going up: fire, sparks and bits of it, all worked out from how long ago it was, so that it's the same for everybody
+  fire() {
+    const { look: L } = this;
+    const N = (this.sparksN = 160);
+    this.sparks = new THREE.InstancedMesh(new THREE.BoxGeometry(0.05, 0.05, 1), new THREE.MeshBasicMaterial({ color: L.hot, fog: false, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), N);
+    this.bits = new THREE.InstancedMesh(this.cube, this.stone({ SOLO: 1 }, { uTone: { value: new THREE.Vector4(...new THREE.Color(L.hull).multiplyScalar(0.7).toArray(), 0) } }), 46);
+    this.ball = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.ShaderMaterial({ uniforms: { ...this.uni, age: (this.age = { value: 0 }) }, transparent: true, vertexShader: `uniform vec2 res; varying vec3 vN; varying vec3 vP; varying vec3 vL; void main() { vec4 v = viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.); vL = position + instanceMatrix[3].xyz; vP = v.xyz; vN = mat3(viewMatrix) * mat3(modelMatrix * instanceMatrix) * normal; gl_Position = projectionMatrix * v; ${SNAP} }`, fragmentShader: `uniform float time; uniform float age; uniform vec3 hot; uniform vec3 low; varying vec3 vN; varying vec3 vP; varying vec3 vL; ${NOISE}
+      void main() { float f = abs(dot(normalize(vN), normalize(-vP))); float q = drift(vL * .9) * 1.1 + f * .5 - age * .62; if (q < .42) discard;
+        vec3 c = q > .72 ? mix(hot, vec3(1.), .8) * 1.3 : q > .56 ? hot : q > .48 ? hot * vec3(.6, .25, .2) : hot * vec3(.12, .06, .05); gl_FragColor = vec4(c, 1.); }` }), 13);
+    for (const m of [this.sparks, this.bits, this.ball]) (m.frustumCulled = false), (m.userData.moves = true), this.root.add(m), this.mats.set(m.uuid, m.material);
+    this.flashLamp = this.lamp(this.bang.p.clone().addScaledVector(this.bang.n, 3), L.hot, 26, 3);
+  }
+  burst(t) {
+    const { p, n } = this.bang;
+    const on = t >= 0 && t < 6;
+    for (const m of [this.sparks, this.bits, this.ball]) m.visible = on;
+    this.flashLamp.k = on ? Math.exp(-t * 1.6) : 0;
+    if (!on) return;
+    const a = V(0, 1, 0).cross(n).normalize();
+    const b = n.clone().cross(a);
+    const way = (i, wide, k) => { const q = some(i, k) * 6.2832; const r = wide * Math.sqrt(some(i, k + 1)); return n.clone().addScaledVector(a, Math.cos(q) * r).addScaledVector(b, Math.sin(q) * r).normalize(); };
+    const go = (v, drag) => (v * (1 - Math.exp(-drag * t))) / drag;
+    for (let i = 0; i < this.sparksN; i++) {
+      const d = way(i, 1.5, 81);
+      const life = 0.6 + 2 * some(i, 83);
+      const far = go(10 + 24 * some(i, 84), 1.6);
+      _m.compose(p.clone().addScaledVector(d, far).addScaledVector(a, 3 * (some(i, 85) - 0.5)), _q.setFromUnitVectors(_z, d), _s.set(1, 1, t < life ? 0.25 + 1.3 * Math.exp(-t * 1.5) * (1 - t / life) : 0));
+      this.sparks.setMatrixAt(i, _m);
+    }
+    for (let i = 0; i < 46; i++) {
+      const d = way(i, 1.2, 91);
+      const big = 0.25 + 1.1 * some(i, 93) ** 2;
+      _m.compose(p.clone().addScaledVector(d, go(3 + 15 * some(i, 94), 0.9)), _q.setFromEuler(_e.set(t * 3 * some(i, 95) + i, t * 4 * some(i, 96), i)), _s.set(big, 0.1, big * (0.5 + some(i, 97))));
+      this.bits.setMatrixAt(i, _m);
+    }
+    this.age.value = t;
+    for (let i = 0; i < 13; i++) {
+      const d = way(i, 1.1, 101);
+      _m.compose(p.clone().addScaledVector(d, go(1.5 + 7 * some(i, 103), 2)).addScaledVector(a, 3.9 * Math.sin(i * 2.4)).addScaledVector(b, 3.6 * Math.cos(i * 2.4)), _q.identity(), _s.setScalar((0.7 + 1.1 * some(i, 104)) * Math.min(1, t * 7) * (1 + t * 0.35)));
+      this.ball.setMatrixAt(i, _m);
+    }
+    for (const m of [this.sparks, this.bits, this.ball]) m.instanceMatrix.needsUpdate = true;
+  }
+
+  // Bits in the air, all round you, wherever you go: so you can tell how fast you're falling
+  specks() {
+    const N = 420;
+    const p = new Float32Array(N * 3).map((_, i) => some(i, 111) * 44);
+    const m = new THREE.ShaderMaterial({ uniforms: this.uni, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'uniform float time; varying float vA; void main() { vec3 q = position + vec3(.25, .12, .1) * time; q = mod(q - cameraPosition, 44.) - 22.; float d = length(q); vA = smoothstep(22., 10., d) * smoothstep(1.5, 4., d); gl_Position = projectionMatrix * viewMatrix * vec4(q + cameraPosition, 1.); gl_PointSize = d < 7. ? 2. : 1.; }', fragmentShader: 'uniform vec3 sunC; varying float vA; void main() { gl_FragColor = vec4(sunC * vA * .4, 1.); }' });
+    this.mats.set('specks', m);
+    this.add(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(p, 3)), m).removeFromParent();
+    const o = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(p, 3)), m);
+    o.frustumCulled = false;
+    this.root.add(o);
+  }
+
+  // The mist, what's behind it, and the Earth: a long way down, and dark, with a bright edge to it
+  sky() {
+    const g = (this.far = new THREE.Group());
+    this.root.add(g);
+    // (all of it a tenth of the size and right round your head, or it'd be further off than the game draws)
+    const all = { uniforms: this.uni, depthWrite: false, depthTest: false, fog: false };
+    const vert = 'varying vec3 vD; void main() { vec4 w = modelMatrix * vec4(position, 1.); vD = w.xyz - cameraPosition; gl_Position = projectionMatrix * viewMatrix * w; }';
+    const dome = new THREE.ShaderMaterial({ ...all, side: THREE.BackSide, vertexShader: vert, fragmentShader: `varying vec3 vD; ${AIR} ${NOISE.replace('float drift', 'uniform float time; float drift')}
+      void main() { vec3 v = normalize(vD); float q = n3(v * 3.5 + vec3(0., time * .01, 0.)) * .6 + n3(v * 9.) * .4; gl_FragColor = vec4(haze(v) * (.55 + .9 * q), 1.); }` });
+    const world = new THREE.ShaderMaterial({ ...all, vertexShader: `varying vec3 vD; varying vec3 vN; void main() { vec4 w = modelMatrix * vec4(position, 1.); vD = w.xyz - cameraPosition; vN = normalize(position); gl_Position = projectionMatrix * viewMatrix * w; }`, fragmentShader: `varying vec3 vD; varying vec3 vN; uniform vec3 earth; uniform vec3 rim; ${AIR} ${NOISE.replace('float drift', 'uniform float time; float drift')}
+      void main() { float f = 1. - max(0., dot(vN, -normalize(vD))); float q = n3(vN * vec3(26., 26., 60.)) * .6 + n3(vN * vec3(70., 70., 110.)) * .4; vec3 c = earth * .1 + earth * .55 * smoothstep(.5, .72, q); c += rim * (pow(f, 16.) * .95 + pow(f, 5.) * .12); gl_FragColor = vec4(c, 1.); }` });
+    this.mats.set('dome', dome), this.mats.set('world', world);
+    this.add(new THREE.SphereGeometry(900, 32, 24), dome, 0, 0, 0, g).renderOrder = -9;
+    this.globe = this.add(new THREE.SphereGeometry(2400, 96, 60), world, 0, -2600, 0, g);
+    (this.globe.renderOrder = -8), (this.globe.userData.moves = true);
+    const n = 500;
+    const p = new Float32Array(3 * n);
+    for (let i = 0; i < n; i++) { const u = some(i, 21) * 1.1 - 0.1; const a = some(i, 22) * 6.283; const q = Math.sqrt(1 - u * u); p.set([q * Math.cos(a) * 3000, u * 3000, q * Math.sin(a) * 3000], i * 3); }
+    const st = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(p, 3)), new THREE.PointsMaterial({ color: 0x8a94a8, size: 1, sizeAttenuation: false, fog: false, depthWrite: false, depthTest: false }));
+    (st.frustumCulled = false), (st.renderOrder = -8.5);
+    g.add(st);
+    for (const o of g.children) o.frustumCulled = false;
+    g.scale.setScalar(0.1);
+  }
+
+  // Everybody who isn't you. t: s since the bang, for now
+  play(time, bang) {
+    const { swarm: S } = this;
+    S.begin();
+    // (over a round roof: k, how far round it, from the top)
+    const roof = (c, k, z, way, size, id, gait = 0.7) => { const up = V(Math.sin(k), Math.cos(k), 0); S.put(V(c[0] + up.x * c[2], c[1] + up.y * c[3], z), way, up, size, gait, id); };
+    // 3: on the drum by where you land, coming up from underneath; and one of the crew, running along the top of it
+    const run = time * 4;
+    const A = [-11.5, -24, 3.5, 2.8];
+    [[0.45, -139.6], [-0.3, -138.2], [0.75, -137]].forEach(([k, z], i) => roof(A, k, z, V(0, 0, -1), 1, some(i, 5), 1));
+    this.men[0].run(run * 3), this.men[0].root.position.set(-10.9, -21.25, -141.6), (this.men[0].root.rotation.y = 2.9);
+    for (const [i, [a, y, z]] of [[2.2, -29, -133], [1.9, -31.5, -128], [2.5, -27, -140], [1.75, -33, -137]].entries()) S.put(V(-18 + 5 * Math.sin(a), -29 + 5 * Math.cos(a), z), V(-0.2, 1, 0.4), V(Math.sin(a), Math.cos(a), 0), 1, 0.6, some(i, 6));
+    for (const [i, [y, z]] of [[-27.5, -127], [-31.5, -127]].entries()) S.put(V(-9.6 - i * 2.6, y - 0.4, z + 0.02), V(0.3 - i * 0.7, 1, 0), V(0, 0, 1), 1, 0.7, some(i, 8));
+    for (let i = 0; i < 7; i++) { const a = -0.9 + 0.4 * i * some(i, 9); S.put(V(20 + i * 5.2, -45 + 6.5 * Math.cos(a), -178 + 6.5 * Math.sin(a) * -1), V(-1, 0, 0.3), V(0, Math.cos(a), -Math.sin(a)), 1.1, 0.7, some(i, 10)); }
+    // 6: all over the inside of the machine
+    const M = this.J.MACH;
+    const flat = M.half / Math.SQRT2;
+    for (let i = 0; i < 26; i++) {
+      const k = i % 5 === 4 ? 3 : i % 2;
+      const [x, y] = [[1, 1], [-1, 1], 0, [-1, -1]][k];
+      const out = V(x, y, 0).normalize();
+      const side = V(-out.y, out.x, 0);
+      const f = 24 + ((i * 3.3 + time * (0.8 + some(i, 12))) % 84);
+      const u = (some(i, 13) - 0.5) * 9.5;
+      if (k === 3 && f < 46) continue;
+      S.put(V(M.at[0], M.at[1], M.at[2] + f).addScaledVector(out, flat - 0.02).addScaledVector(side, u), V(0, 0, some(i, 14) > 0.3 ? -1 : 1).addScaledVector(side, some(i, 15) - 0.5), out.clone().negate(), 0.95, 0.8, some(i, 16));
+    }
+    const m1 = this.men[1];
+    m1.flail(time);
+    m1.root.position.set(M.at[0] - 0.6, M.at[1] + 5.2, M.at[2] + 25), m1.root.rotation.set(2.5, 0.5, 0.3);
+    [[0.6, 1.2, 26], [-1.9, 0.9, 26.4]].forEach(([x, y, f], i) => S.put(V(M.at[0] + x - 0.8, M.at[1] + 6.4 + y * 0.4, M.at[2] + f), V(0.3, 0.2, -1), V(x > -2 ? -0.5 : 0.7, -0.7, 0).normalize(), 1, 0.9, 0.3 + i * 0.3));
+    // and out of the hole, after him
+    const t = bang;
+    const m2 = this.men[2];
+    m2.root.visible = t >= 0;
+    this.burst(t);
+    for (const o of this.blown) o.visible = t >= 0;
+    this.blownLamp.k = t >= 0 ? 1 : 0;
+    if (t >= 0) {
+      const { p, n } = this.bang;
+      // (off to the right and up a bit: never over to where anybody's jumping)
+      const way = V(0.34, 0.16, 1).normalize();
+      const on = (k) => p.clone().addScaledVector(way, k);
+      const out = 10.5 * (1 - Math.exp(-1.7 * t));
+      m2.flail(time * 1.1), m2.root.position.copy(on(out)).add(_v.set(0, -0.9, 0)), m2.root.rotation.set(0.5, -0.9, 0.5), m2.root.scale.setScalar(1.15);
+      [[1.5, -0.55, -0.5], [2.9, 0.7, 0.25], [4.5, -0.9, 0.3], [6, 0.9, -0.4], [7.6, -0.3, 0.6]].forEach(([k, x, y], i) => out - k > -0.8 && S.put(on(out - k).add(_v.set(x, y - 0.8, 0)), way.clone().add(V(-x * 0.25, 0.25 - y * 0.2, 0)), V(-0.5 + 0.2 * i, 1, -0.2).normalize(), 1.15, 1, some(i, 18)));
+      for (let i = 0; i < 7; i++) { const a = [0.2, 1.1, 2, 2.75, 3.7, 4.6, 5.5][i]; const o = V(Math.cos(a), Math.sin(a), 0); const r = 4.7 + (i % 3) * 0.9; S.put(p.clone().addScaledVector(o, r).addScaledVector(n, 0.05), o.clone().addScaledVector(n, 0.4), n.clone(), 1.1, 1, some(i, 19)); }
+    }
+    S.end();
+  }
+
+  update(d, dt, time) {
+    super.update(d, dt, time);
+    if (!this.root.visible) return;
+    this.far.position.copy(this.game.camera.position);
+    this.globe.position.y = -2600 - this.game.camera.position.y;
+    this.clock.value = time;
+    this.cult.time.value = time;
+    this.play(time, this.bangAt ?? (time % 14) - 5);
+    // the lights that matter most from where you are
+    const eye = this.game.camera.position;
+    for (const o of this.lamps) o.s = o.k > 0.02 ? eye.distanceTo(o.p) - o.r * 1.5 : 1e9;
+    this.lamps.sort((a, b) => a.s - b.s);
+    for (let i = 0; i < LAMPS; i++) { const o = this.lamps[i]; this.lampP.value[i].set(o.p.x, o.p.y, o.p.z, o.r), this.lampC.value[i].copy(o.c).multiplyScalar(o.s < 1e9 ? o.k : 0); }
+  }
+};
+const [_m, _q, _s, _e, _v, _z] = [new THREE.Matrix4(), new THREE.Quaternion(), V(1, 1, 1), new THREE.Euler(), V(0, 0, 0), V(0, 0, 1)];

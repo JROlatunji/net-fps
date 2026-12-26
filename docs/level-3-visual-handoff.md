@@ -12,6 +12,20 @@ Play it: `?level=3&cp=24`, or on the main menu, the line at the bottom: Level 3,
 - You jump, push once in the air, and hold on to float on your suit's jets. Falling only costs you the way back to your last handrail.
 - There are up to 16 of you, on phones, some of you a few drinks in. **If they can't tell what to jump to, the look's wrong,** however good it is.
 
+## Decided since (Dec 26): it's a horror level
+
+His, and it wins over anything below that says otherwise. The plan, the palettes and the poems: [level-3-look-plan.md](level-3-look-plan.md).
+
+- **Scary all the way through:** low light, deep shadow, strong contrast from ethereal, glowing colours. Glimpses at first, swarming by the end, and quiet stretches in between.
+- **The station's being overrun while you cross it.** They crawl all over it, chase down astronauts and drag them away.
+- **No doors.** Every way in or out is a hole blown in the hull, and some go off in front of you. The last door in the staging area's blown open too. A hole's open before anybody can reach it, and torn metal never narrows the way through.
+- **The cult never touches, chases, blocks or notices a player.** Only the three over the tiny hole shoot, as now. In the room behind a wrong portal they turn to look, the light dies, and you're back.
+- **Bangs and debris are only for show.** They never look like a platform, or hide the next jump or a warning.
+- **The Carver, the Choirmaster and the Starer recite poems** in deep, booming voices, with subtitles. Everybody hears them at the same moment. They never drown what you jump by.
+- **One glowing colour means "land here",** and nothing else is ever that colour.
+- **Bangs, chases and poems are the host's to time,** so they're the same for everybody.
+- `leaps.js` isn't touched. No hotdog marks till he asks.
+
 ## What he's said about the look
 
 His words, all on Dec 26. These are directions, not something to quote in the game.

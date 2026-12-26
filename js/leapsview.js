@@ -3,6 +3,7 @@
 // it's worked out from what's drawn, so all of this can be thrown away and done properly: draw the same shapes in the same places, and it plays the same.
 import * as THREE from 'three';
 import { leaps } from './leaps.js';
+import { dressed } from './leapslook.js';
 import { Opening } from './opening.js';
 
 // What each kind of thing is, by its name in leaps.js. The first lot are what you can stand on: nothing else is, so they must never look alike
@@ -15,7 +16,7 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 export class Station extends Opening {
   constructor(game) {
     super(game);
-    this.leaps = new LeapsView(game);
+    this.leaps = new (/[?&]look=/.test(location.search) ? dressed(LeapsView) : LeapsView)(game); // (?look=1, 2 or 3: how it might look. leapslook.js)
   }
   update(d, dt, time) {
     super.update(d, dt, time);
@@ -28,7 +29,7 @@ export class Station extends Opening {
     return this.leaps.root.visible ? [0x02040a, 900, 4000] : super.air();
   }
   skyLight() {
-    return this.leaps.root.visible ? [4.2, 3.4] : super.skyLight();
+    return this.leaps.root.visible ? this.leaps.look ? [2.6, 2.2] : [4.2, 3.4] : super.skyLight();
   }
   dispose() {
     this.leaps.dispose();
