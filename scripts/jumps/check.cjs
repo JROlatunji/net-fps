@@ -7,7 +7,7 @@ const n1 = (p) => p.map((v) => v.toFixed(1)).join();
 for (let way = 0; way < 12; way++) {
   const r = J.run({ way });
   for (const q of r.stuck) ok(false, 'stuck: ' + JSON.stringify(q));
-  const press = (me, to, run, jump, t) => { const l = Math.hypot(to[0] - me.p[0], to[2] - me.p[2]), k = l < 0.12 ? 0 : 1; const what = J.step(me, { x: ((to[0] - me.p[0]) / (l || 1)) * k, z: ((to[2] - me.p[2]) / (l || 1)) * k, run, jump }, t, 1 / 60); return what === 'portal' ? null : what; };
+  const press = (me, to, run, jump, t) => { const l = Math.hypot(to[0] - me.p[0], to[2] - me.p[2]), k = l < 0.12 ? 0 : 1; const what = J.step(me, { x: ((to[0] - me.p[0]) / (l || 1)) * k, z: ((to[2] - me.p[2]) / (l || 1)) * k, run, jump }, t, 1 / 60); return what === 'portal' ? null : what ?? (me.burn > 0 ? 'on the marks' : null); };
   const mine = (s) => way === 3 || s.sec === 8;
   // every jump, with the buttons: the way you'd play it
   for (const j of r.jumps.filter(mine)) {
@@ -32,8 +32,18 @@ for (let way = 0; way < 12; way++) {
   }
 }
 const r = J.run();
+// and you can see where you're going: nothing between your eyes and where you land, from the edge you jump off
+const inside = (b, p, e = 0) => p[0] > b.x0 - e && p[0] < b.x1 + e && p[1] > b.y0 - e && p[1] < b.y1 + e && p[2] > b.z0 - e && p[2] < b.z1 + e;
+for (const j of r.jumps) {
+  const d = [(j.to[0] - j.from[0]) / j.d, (j.to[2] - j.from[2]) / j.d], a = [j.from[0] + d[0] * 0.8, j.from[1] + 1.6, j.from[2] + d[1] * 0.8], b = [j.to[0], j.to[1] + 0.6, j.to[2]], hit = new Set();
+  for (let k = 0; k < 1; k += 0.004) { const p = a.map((v, i) => v + (b[i] - v) * k); for (const o of J.B) if (o.m !== 'glass' && inside(o, p)) hit.add(`${o.m} ${[o.x0, o.x1, o.y0, o.y1, o.z0, o.z1].map((v) => v.toFixed(0))}`); }
+  ok(!hit.size, `can't see where you're going: ${j.name}: ${[...hit].slice(0, 3).join(' | ')}`);
+}
+// and you're never in the middle of something
+for (let t = 0, was = ''; t < r.long; t += 0.1) { const { p, s } = J.where(r, t), o = J.B.find((o) => inside(o, [p[0], p[1] + 1, p[2]])); const n = o ? `${s.sec} ${o.m}` : ''; if (o && n !== was) ok(false, `in the middle of something at ${n1(p)}, section ${n}`); was = n; }
 // what's meant to get you, does: stand still on it, and you're gone
 const doomed = (name, p, secs = 14) => { const me = J.start(p); let gone = false; for (let t = 0; t < secs && !gone; t += 1 / 60) J.step(me, { x: 0, z: 0, jump: false }, t, 1 / 60), (gone = me.p[1] < p[1] - 5); ok(gone, `${name}: you can just stand there`); };
+{ let n = 0; for (const b of J.B.filter((o) => !o.sill && ['hull', 'can', 'blocks'].includes(o.m) && o.x1 - o.x0 > 1 && o.z1 - o.z0 > 1)) { const me = J.start([(b.x0 + b.x1) / 2, b.y1, (b.z0 + b.z1) / 2]); let got = false; for (let t = 0; t < 1.5; t += 1 / 60) got ||= J.step(me, { x: 0, z: 0, jump: false }, t, 1 / 60) !== null; got ||= me.p[1] < b.y1 - 1; const over = J.B.some((o) => o !== b && o.y1 > b.y1 && inside(o, [me.p[0], b.y1 + 0.5, me.p[2]], 0.4)); if (!got && !over) n++, console.log('  ', b.m, [b.x0, b.x1, b.y0, b.y1, b.z0, b.z1].map((v) => v.toFixed(1)).join(), 'ended', n1(me.p)); } ok(!n, `${n} bits of the hull you can stand on for as long as you like`); }
 J.PUSH.forEach((o, i) => doomed(`block ${i}`, [o.c[0] + o.n[0] * 0.6, o.c[1], o.c[2] + o.n[1] * 0.6]));
 J.BLAST.forEach((o, i) => doomed(`shaft ${i}`, [(o.x0 + o.x1) / 2, o.y, (o.z0 + o.z1) / 2]));
 doomed('the slope you leap over', [(J.TILT[0].x0 + J.TILT[0].x1) / 2, J.TILT[0].y - 0.65, (J.TILT[0].z0 + J.TILT[0].z1) / 2]);

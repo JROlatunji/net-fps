@@ -153,6 +153,10 @@ So being slow costs you something everybody can see, and it never ends the level
 
 **In 3D, in grey, to look round and to play** (Dec 26): `scripts/jumps/`. `model.js` is where everything is, what you do on it (`ROUTE`), what moves and how you jump; `check.cjs` does every jump and every walk with the same controls you'd have, and stands still on everything that ought to throw you off; `build.mjs <folder>` makes the page. It isn't in the game, and it hasn't been fitted to the station in the opening.
 
+**Sixth go, his notes on the fifth:** “why would someone only jump onto the blue path instead of crawling over the space station itself? What's the incentive/blocker?”, and platforms shut up inside the station. The second was a bug: `check.cjs` now looks from the edge of every jump to where you land, and nothing's allowed in the way.
+
+**What stops you walking on it (Claude's answer, NOT approved):** the cult's scratched its mark all over the hull, and the opening's shown you what that does to people. Stand on it and it starts on you: 0.8 s, and you're gone. Girders and sails are live. The only clean places are the work platforms the crew bolted on. **So the colours:** ghostly blue is the cult's, and it'll kill you; pale with an orange edge is safe; yellow's a handrail.
+
 **Fifth go, his three notes on the fourth (“a great improvement”):**
 
 - **Side to side, not only forwards:** you line a jump up left and right. The ledges were nearly all on the right; now it's left, right, left nearly all the way.

@@ -1,4 +1,4 @@
-// Level 3's jumps, in grey (docs/level-3.md, "The jumps"): fifth go, from the Groom's own 48 notes on the clip (Dec 26), side to side, and on a space station. Where everything is, how it moves, how you
+// Level 3's jumps, in grey (docs/level-3.md, "The jumps"): sixth go, from the Groom's own 48 notes on the clip (Dec 26), side to side, and on a space station. Where everything is, how it moves, how you
 // jump, and somebody running the whole of it. Plain numbers, no three.js: page.js draws it and lets you play it, check.cjs checks that every jump can be done,
 // with the same step() you play with. Metres. y is where your feet are.
 (function (root) {
@@ -13,7 +13,7 @@
 
   // --- The route, in order. Each stretch is laid out as you walk it: f, how far on; r, how far to the right; u, how high. from(): where it starts, and which way
   // it faces (0: -Z, 1: +X, 2: +Z). What you do goes in ROUTE, next to what you do it on ---
-  const [B, CYL, PUSH, RAILS, CULT, ROUTE, SPOT, TILT, GATE, BLAST, RING, PORTAL, SHAFT, GUN, PADS, RISE, DRESS] = Array.from({ length: 17 }, () => []);
+  const [B, CYL, PUSH, RAILS, CULT, ROUTE, SPOT, TILT, GATE, BLAST, RING, PORTAL, SHAFT, GUN, PADS, RISE, DRESS, FRAME] = Array.from({ length: 18 }, () => []);
   const WAY = [[[0, -1], [1, 0]], [[1, 0], [0, 1]], [[0, 1], [-1, 0]]];
   let [O, H, SEC, UP] = [[0, 0], 0, 1, 0];
   const from = (x, z, h, up = 0) => ((O = [x, z]), (H = h), (UP = up)); // (up: everything after's that much higher)
@@ -23,7 +23,7 @@
   const slab = (f0, f1, r0, r1, u, m = 'lit', th = 0.7) => box(f0, f1, r0, r1, u - th, u, m); // (lit: the cult's light on it, and that's the way on)
   const tunnel = (f0, f1, r0, r1, u, h, m = 'inside') => { slab(f0, f1, r0, r1, u, 'floor', 0.4), box(f0, f1, r0 - 0.4, r0, u, u + h, m), box(f0, f1, r1, r1 + 0.4, u, u + h, m), box(f0, f1, r0 - 0.4, r1 + 0.4, u + h, u + h + 0.4, m); };
   // a wall across, with a hole in it
-  const across = (f, r0, r1, u0, u1, h0, h1, v0, v1, m = 'wall', th = 1) => { box(f, f + th, r0, h0, u0, u1, m), box(f, f + th, h1, r1, u0, u1, m), box(f, f + th, h0, h1, u0, v0, m), box(f, f + th, h0, h1, v1, u1, m); };
+  const across = (f, r0, r1, u0, u1, h0, h1, v0, v1, m = 'wall', th = 1) => { box(f, f + th, r0, h0, u0, u1, m), box(f, f + th, h1, r1, u0, u1, m), (box(f, f + th, h0, h1, u0, v0, m).sill = true), box(f, f + th, h0, h1, v1, u1, m); };
   const rail = (f, r, u, turn = 0) => RAILS.push([...w(f, r, u), [0, -1.5708, 3.1416][H] - turn, SEC]);
   // out of the wall at r, pushing you to the left (side 1) or the right (-1). w: how long a piece of the ledge it sweeps; slow: s to come out
   const pusher = (f, r, u, side, late, o = {}) => { const n = WAY[H][1].map((v) => v * -side); PUSH.push({ c: w(f, r, u), n, a: WAY[H][0], late, w: 2.4, h: 2.4, far: 3.4, every: 4.6, hold: 0.8, slow: 0.12, ...o }); };
@@ -33,7 +33,13 @@
   // a bit of floor that comes up out of a slope, and goes back in: and then so do you
   const rise = (f0, f1, r0, r1, low, high, late) => RISE.push({ ...span(f0, f1, r0, r1), low: low + UP, high: high + UP, late, every: 7.4, stay: 4.4 });
   // the rest of the station, that you never touch: girders, cans, sails. [what, from, to, how big]
-  const girder = (a, b, k = 1.6) => DRESS.push(['girder', w(...a), w(...b), k]), can = (a, b, k) => DRESS.push(['can', w(...a), w(...b), k]), sails = (a, b, k = 7) => DRESS.push(['sail', w(...a), w(...b), k]);
+  const girder = (a, b, k = 1.6) => DRESS.push(['girder', w(...a), w(...b), k]), can = (a, b, k) => {
+    const [p, q] = [w(...a), w(...b)], x = Math.abs(p[0] - q[0]) > 0.1, e = 0.4 * k;
+    DRESS.push(['can', p, q, k]);
+    for (let i = 0; i < 8; i++) { const [y0, y1] = [-k + (i * k) / 4, -k + ((i + 1) * k) / 4], h = Math.sqrt(k * k - Math.min(Math.abs(y0), Math.abs(y1)) ** 2) * 0.97, [u, v] = x ? [e, h] : [h, e]; B.push({ x0: Math.min(p[0], q[0]) - u, x1: Math.max(p[0], q[0]) + u, z0: Math.min(p[2], q[2]) - v, z1: Math.max(p[2], q[2]) + v, y0: p[1] + y0, y1: p[1] + y1, m: 'can' }); }
+  }, sails = (a, b, k = 7) => DRESS.push(['sail', w(...a), w(...b), k]);
+  // a light round a way in, so you can see it is one. [middle of the bottom of it, how wide, how high, which way it's facing]
+  const door = (f, r0, r1, u, h) => FRAME.push([w(f, (r0 + r1) / 2, u), r1 - r0, h, H]);
   const op = (...a) => ROUTE.push([SEC, ...a]);
   const go = (f, r, u, v) => op('walk', w(f, r, u), v), hop = (f, r, u, name) => op('jump', w(f, r, u), name), look = (s, f, r, u) => op('stand', s, w(f, r, u)), drop = (f, r, u) => op('drop', w(f, r, u));
   const slip = (fn, stay = 0) => { const at = ROUTE.length; fn(); ROUTE.push([SEC, 'chain', ROUTE.splice(at), stay]); };
@@ -42,7 +48,9 @@
   // 1. (0:00) Out through a hole in the station, away from the cult. (0:06) Over the first gap, between two uprights: too far either way and you've hit one.
   // (0:21) And the first leap down, over to a shelf on the left
   from(0, 0, 0), sign(22, 0, 9);
-  tunnel(-9, 3, -3, 3, 0, 3.6), box(-9.4, -9, -3.4, 3.4, 0, 4, 'inside'), across(3, -6, 6, -4, 6, -0.6, 0.6, 0, 2.1, 'hull', 0.6), slab(3, 3.6, -0.6, 0.6, 0, 'floor', 0.4), can([-22, 0, 1], [2.9, 0, 1], 5.2);
+  slab(-9, 3, -3, 3, 0, 'floor', 0.4), box(-9.4, -9, -3.4, 3.4, 0, 4, 'inside'), can([-26, 0, 1], [-12.6, 0, 1], 5);
+  for (const e of [-3.4, 3]) { box(-9, 3, e, e + 0.4, -0.4, 0.9, 'inside'), box(-9, 3, e, e + 0.4, 3, 4, 'inside'), box(-9, 3, e + 0.15, e + 0.25, 0.9, 3, 'glass'); for (const f of [-9, -5.2, -1.4, 2.4]) box(f, f + 0.6, e, e + 0.4, 0.9, 3, 'inside'); }
+  box(-9, 3, -3, -1.5, 3.6, 4, 'inside'), box(-9, 3, 1.5, 3, 3.6, 4, 'inside'), box(-9, 3, -1.5, 1.5, 3.75, 3.85, 'glass'), across(3, -5, 5, -3, 5.4, -1.5, 1.5, 0, 3.1, 'hull', 0.6), slab(3, 3.6, -1.5, 1.5, 0, 'floor', 0.4), door(3.65, -1.5, 1.5, 0, 3.1);
   CULT.push(w(-7.8, -1.6, 0), w(-8.2, 0.4, 0), w(-7.6, 1.9, 0));
   slab(3.6, 6.4, -1.1, 1.1, 0, 'floor'), box(11, 12, 2.7, 7, -8, 10, 'hull'), box(11, 12, -4, 0.7, -8, 10, 'hull'), slab(17.6, 26.4, 2.9, 4.5, -0.8), box(16, 28, 4.5, 9, -6, 4, 'hull'), slab(40, 48, -9, -6.6, -9), box(38, 82, -15, -9, -15, -3, 'hull');
   girder([-6, 9, 9], [150, 26, 9]), girder([-30, -24, -18], [120, -24, -18]), sails([10, 26, 9], [10, 60, 16]), sails([60, 34, 9], [60, 70, 16]), sails([20, -26, -18], [20, -62, -10]), sails([80, -26, -18], [80, -62, -10]), can([36, -17, -9], [84, -17, -9], 5), girder([22, 9, 2], [22, 20, 8]);
@@ -51,7 +59,7 @@
   // 2. (0:27) A corridor there's barely room for one of you in. (0:33) The first blocks. (0:45) A massive leap down, right over to the other side, on to a shelf with
   // more of them; (0:50) and past those
   (SEC = 2), sign(88, 0, -2);
-  tunnel(48, 60, -8.3, -7.3, -9, 2.1), box(48, 60, -6.9, -4, -14, -4, 'hull'), box(48, 60, -9, -4, -6.5, -4, 'hull'), slab(60, 78, -9, -7, -9), slab(94, 114, 5.6, 8.2, -21), box(92, 116, 8.2, 14, -28, -14, 'hull'), can([90, 17, -21], [118, 17, -21], 5), girder([104, 14, -16], [104, 25, 8]);
+  door(47.95, -8.3, -7.3, -9, 2.1), tunnel(48, 60, -8.3, -7.3, -9, 2.1), box(48, 60, -6.9, -4, -14, -4, 'hull'), box(48, 60, -9, -4, -6.5, -4, 'hull'), slab(60, 78, -9, -7, -9), slab(94, 114, 5.6, 8.2, -21), box(92, 116, 8.2, 14, -28, -14, 'hull'), can([90, 17, -21], [118, 17, -21], 5), girder([104, 14, -16], [104, 25, 8]);
   pusher(65.5, -9, -9, -1, 0), pusher(72, -9, -9, -1, 2.3), pusher(97.6, 8.2, -21, 1, 1), pusher(103.4, 8.2, -21, 1, 3.2), pusher(109, 8.2, -21, 1, 0.4);
   rail(49.5, -7.8, -9), rail(76.4, -8, -9), rail(112.4, 7.2, -21);
   go(49, -7.8, -9), go(62.4, -7.8, -9);
@@ -68,7 +76,7 @@
   // 4. (1:32) Round the corner. (1:45) A ledge as wide as you are, and a roof on it, so there's no jumping. (1:53) And blocks nearly as long as the time you've got
   from(-4, -189, 1), (SEC = 4), sign(28, -6, -34);
   box(0, 62, 0, 9, -53, -38, 'hull'), slab(0, 57, -1.1, 0, -46, 'black'), box(0, 57, -1.5, 0, -43.95, -43.2, 'blocks'), box(0, 9, -1.5, -1.1, -46.7, -43.2, 'blocks'), slab(57, 63, -4.4, 0, -46);
-  can([-6, 9, -45], [70, 9, -45], 6.5), sails([30, 16, -45], [30, 60, -40]);
+  can([20, 17, -45], [62, 17, -45], 6.5), sails([40, 26, -45], [40, 70, -40]), door(-0.05, -1.1, 0, -46, 2.05);
   pusher(12.4, 0, -46, 1, 0, { h: 2, far: 2.2 }), pusher(17.4, 0, -46, 1, 2.2, { h: 2, far: 2.2 });
   for (const [f, wide, late] of [[25.4, 9, 0], [37.4, 10, 1.4], [49.4, 9, 2.6]]) pusher(f, 0, -46, 1, late, { w: wide, h: 2, far: 2.2, every: 4, hold: 1, slow: 0.55 });
   rail(3, -0.5, -46), rail(31.2, -0.5, -46), rail(60, -0.8, -46);
@@ -90,7 +98,7 @@
   // no floor: the bottom left of it's torn open, and that's the abyss. The bottom right's a slope, and it'll have you out of there. What you stand on comes up out of the
   // slope, and goes back in; and slabs slide down across the way. Then the bottom's shut again, and there's a set of jaws
   (SEC = 6);
-  across(131, -13, 4, -44, -25, -5.5, -4.5, -34.4, -32.3, 'hull', 0.6), slab(131, 139, -5.5, -4.5, -34.4, 'floor', 0.4), box(131.6, 139.4, -5.9, -5.5, -34.4, -32.3, 'inside'), box(131.6, 138, -4.5, -4.1, -34.4, -32.3, 'inside'), box(139, 139.4, -5.5, -4.5, -34.4, -32.3, 'inside'), box(131.6, 139.4, -5.9, -4.1, -32.3, -31.9, 'inside');
+  door(130.95, -5.5, -4.5, -34.4, 2.1), across(131, -13, 4, -44, -25, -5.5, -4.5, -34.4, -32.3, 'hull', 0.6), slab(131, 139, -5.5, -4.5, -34.4, 'floor', 0.4), box(131.6, 139.4, -5.9, -5.5, -34.4, -32.3, 'inside'), box(131.6, 138, -4.5, -4.1, -34.4, -32.3, 'inside'), box(139, 139.4, -5.5, -4.5, -34.4, -32.3, 'inside'), box(131.6, 139.4, -5.9, -4.1, -32.3, -31.9, 'inside');
   go(133, -5, -34.4), go(138.5, -5, -34.4);
   const TURN = w(138.5, -4.5, 0);
   from(TURN[0], TURN[2], 2), sign(50, 0, -22);
@@ -110,7 +118,7 @@
   (SEC = 7), sign(92, 0, -20);
   rail(44, 1.8, -34.4), girder([30, 26, -30], [150, 30, -30]), girder([30, -28, -46], [126, -28, -46]), sails([60, -30, -46], [60, -70, -40]), sails([100, 30, -30], [100, 70, -24]);
   for (const [f, r, u, late] of [[63.5, -7, -35, 0.6], [79.5, 4.6, -34.6, 4.4], [95.5, -6, -34.2, 2.2], [111, 3.4, -33.6, 0]]) { const s = Math.sign(r); slab(f - 1.5, f + 1.5, r - 1.4, r + 1.4, u), SHAFT.push([w(f, r + s * 2.6, u), WAY[H][1].map((v) => v * s)]), BLAST.push({ ...span(f - 1.7, f + 1.7, r - 1.6, r + 1.6), y: u + UP, c: w(f, r + s * 1.2, u + 0.8), n: WAY[H][1].map((v) => v * -s), late, every: 6 }); }
-  across(126, -13, 11, -44, -17, -1.6, -0.5, -32, -29.9, 'hull'), can([133, -9, -31], [133, 9, -31], 8), slab(124.4, 126, -1.8, -0.3, -32, 'black', 0.4), slab(122.4, 126, -6, 4, -23.6, 'black');
+  across(126, -13, 11, -44, -17, -1.6, -0.5, -32, -29.9, 'hull'), can([132.5, -28, -31], [132.5, -16, -31], 6), can([132.5, 14, -31], [132.5, 26, -31], 6), door(125.95, -1.6, -0.5, -32, 2.1), door(139.05, -1.95, -0.15, -32.4, 2.9), slab(124.4, 126, -1.8, -0.3, -32, 'black', 0.4), slab(122.4, 126, -6, 4, -23.6, 'black');
   for (const r of [-4, -1, 2]) GUN.push(w(123.4, r, -23.6)), CULT.push(w(123.4, r, -23.6));
   go(48.4, -0.6, -34.4), look(1.8, 80, 0, -32);
   slip(() => hop(62.7, -6.6, -35, 'To the first shaft'), 2.6), slip(() => (go(64.6, -6.2, -35), hop(78.7, 4.2, -34.6, 'To the second')), 2.6), slip(() => (go(80.6, 3.8, -34.6), hop(94.7, -5.6, -34.2, 'To the third')), 2.6);
@@ -133,7 +141,7 @@
   go(11, 0, -32), go(19, 0, -32), look(2.6, 30, -4, -28), go(26, 9, -32), go(27, 11.45, -32), go(30.4, 11.45, -32), look(0.7, 31.7, 9.1, -33), go(30.55, 9.1, -32), drop(31.7, 9.1, -37), go(47, 9.1, -37);
   // 10. (5:15) Out over the abyss again. (5:17) Round a corner, on a ledge you can hardly get your feet on, (5:30) and on, and on. (5:35) And at the end of it: down there
   (SEC = 10), sign(80, 14, -28);
-  across(48, -14, 24, -46, -27, 8.55, 9.65, -37, -34.95, 'hull'), slab(49, 51.2, 7.8, 10.4, -37, 'floor');
+  across(48, -14, 24, -46, -27, 8.55, 9.65, -37, -34.95, 'hull'), door(49.05, 8.55, 9.65, -37, 2.05), slab(49, 51.2, 7.8, 10.4, -37, 'floor');
   const DRUM = w(64, -2, 0);
   CYL.push({ x: DRUM[0], z: DRUM[2], r: 16.7, y0: -52, y1: -20 }), RING.push({ x: DRUM[0], z: DRUM[2], r0: 16.7, r1: 17.35, y: -37 });
   const round = (d, k = 17.1) => { const q = (d * Math.PI) / 180; return [64 + k * Math.sin(q), -2 + k * Math.cos(q), -37]; };
@@ -172,9 +180,25 @@
   // where you are, from the middle of the bit of wall it comes out of: along it, and out from it
   const off = (o, p) => { const [x, z] = [p[0] - o.c[0], p[2] - o.c[2]]; return [x * o.a[0] + z * o.a[1], x * o.n[0] + z * o.n[1]]; };
 
+  // The cult's scratched its mark all over the outside of the station, and you've seen what that does to people. The only places it isn't are the ones the crew bolted on to
+  // work from. Stand on anything else, and it starts on you: BURN s, and you're gone. (Off it, it lets go of you, more slowly.) The girders and the sails are live: touch one, and that's that
+  const SAFE = new Set(['lit', 'black', 'floor', 'lip', 'moss', 'bed', 'hedge', 'post', 'dome', undefined]), BURN = 0.8;
+  const WIRES = DRESS.filter(([what]) => what !== 'can').map(([what, a, b, k]) => { const d = b.map((v, i) => v - a[i]), long = Math.hypot(...d), [x, y, z] = d.map((v) => v / long), n = Math.hypot(z, x, 1 + y) || 1, [qx, qz, qw] = [z / n, -x / n, (1 + y) / n]; return { a, d: [x, y, z], long, k: what === 'sail' ? k + 0.6 : k, side: what === 'sail' ? [1 - 2 * qz * qz, 2 * qz * qw, 2 * qx * qz] : null }; });
+  function live(p) {
+    for (const o of WIRES) {
+      const e = [p[0] - o.a[0], p[1] + 0.9 - o.a[1], p[2] - o.a[2]], u = e[0] * o.d[0] + e[1] * o.d[1] + e[2] * o.d[2];
+      if (u < (o.side ? 6 : 0) || u > o.long) continue;
+      const f = e.map((v, i) => v - u * o.d[i]);
+      if (!o.side) { if (Math.hypot(...f) < o.k + 0.3) return true; continue; }
+      const v = f[0] * o.side[0] + f[1] * o.side[1] + f[2] * o.side[2];
+      if (Math.abs(v) < o.k && Math.hypot(...f.map((q, i) => q - v * o.side[i])) < 0.7) return true;
+    }
+    return false;
+  }
+
   // --- How you move: one step of it. s: { p, v, on, pushed, fuel, held }; i: { x, z: which way (1 at most), run, jump: held }; open: the last door ---
   const solids = (t, open) => [...B, ...[LIFT, ...RISE].map((o, n) => ({ ...o, y0: moves[n](t) - (n ? 3 : 0.8), y1: moves[n](t), lift: n + 1 })), ...GATE.flatMap((o) => { const k = lifted(o, t); return k > (o.beam ? 0.6 : 0.95) ? [] : [{ ...o, y0: o.y0 + (o.jaws || o.beam ? 0 : k * (o.y1 - o.y0)) }]; }), ...(open ? [] : [DOOR])];
-  const start = (p) => ({ p: p.slice(), v: [0, 0, 0], on: true, ride: 0, pushed: false, fuel: P.fuel, held: false, lit: 0, floating: false });
+  const start = (p) => ({ p: p.slice(), v: [0, 0, 0], on: true, ride: 0, pushed: false, fuel: P.fuel, held: false, lit: 0, floating: false, burn: 0 });
   function step(s, i, t, dt, open = true) {
     const { p, v } = s;
     if (s.ride) p[1] += moves[s.ride - 1](t) - moves[s.ride - 1](t - dt);
@@ -208,7 +232,8 @@
     const land = (y, ride = 0) => ((p[1] = y), (v[1] = 0), (s.on = true), (s.ride = ride), (s.pushed = false), (s.fuel = P.fuel));
     (s.on = false), (s.ride = 0);
     p[1] += v[1] * dt - (was ? 0.05 : 0);
-    for (const b of near) if (hit(b)) { if (v[1] > 0.1) (p[1] = b.y0 - P.tall - 1e-4), (v[1] = 0); else land(b.y1, b.lift ?? 0); }
+    let marked = null;
+    for (const b of near) if (hit(b)) { if (v[1] <= 0.1) marked = marked !== false && !SAFE.has(b.m) && !b.sill; if (v[1] > 0.1) (p[1] = b.y0 - P.tall - 1e-4), (v[1] = 0); else land(b.y1, b.lift ?? 0); }
     // on something that slopes: you slide
     for (const o of TILT) if (over(o, p, o.every ? 0 : 0.45)) { const a = tip(o, t), y = high(o, a, p); if (v[1] <= 0.1 && p[1] <= y + 0.02 && p[1] > y - (was ? 1.2 : 0.7) - (o.slick ? 0.6 : 0)) { land(y); const k = (o.slick ?? 14) * Math.sin(a) ** 2 * dt; (p[0] += o.n[0] * k), (p[2] += o.n[1] * k); } }
     // the drum, and the bit of a ledge round it
@@ -216,6 +241,9 @@
     for (const c of CYL) { const [x, z] = [p[0] - c.x, p[2] - c.z], q = Math.hypot(x, z); if (q < c.r + P.r) (p[0] = c.x + (x / q) * (c.r + P.r)), (p[2] = c.z + (z / q) * (c.r + P.r)); }
     if (was && !s.on) p[1] += 0.05;
     let what = null;
+    s.burn = Math.max(0, s.burn + (s.on && marked ? dt : -0.6 * dt));
+    if (s.burn > BURN) (s.burn = 0), (what = 'marked');
+    if (live(p)) what = 'live';
     PUSH.forEach((o, n) => { const e = push(n, t).out, [a, d] = off(o, p); if (e > 0.02 && Math.abs(a) < o.w / 2 + 0.2 && p[1] < o.c[1] + o.h && p[1] > o.c[1] - 1 && d > -0.5 && d - P.r < o.far * e) { const k = o.far * e + P.r - d; (p[0] += o.n[0] * k), (p[2] += o.n[1] * k), (v[0] = o.n[0] * 11), (v[1] = Math.max(v[1], 1)), (v[2] = o.n[1] * 11), (s.on = false), (what = 'shoved'); } });
     for (const o of BLAST) if (blast(o, t).bang > 0 && over(o, p) && Math.abs(p[1] - o.y) < 2) (v[0] = o.n[0] * 13), (v[1] = 4), (v[2] = o.n[1] * 13), (s.on = false), (what = 'blown');
     PORTAL.forEach((o, n) => { if (Math.hypot(p[0] - o.c[0], p[2] - o.c[2]) < 0.75 && Math.abs(p[1] - o.c[1]) < 1.6) (what = 'portal'), (s.portal = n); });
@@ -305,5 +333,5 @@
     return { segs, jumps, stuck, long: t, starts: Array.from({ length: 11 }, (_, n) => segs.find((s) => s.sec === n + 1)?.t0 ?? 0) };
   }
   const where = (r, t) => { const q = clamp(t, 0, r.long - 1e-4); let [a, b] = [0, r.segs.length - 1]; while (a < b) { const m = (a + b) >> 1; if (q < r.segs[m].t1) b = m; else a = m + 1; } const s = r.segs[a]; return { p: s.pos((q - s.t0) / (s.t1 - s.t0 || 1), q), s }; };
-  root.J = { P, B, CYL, PUSH, push, RAILS, CULT, SPOT, WAY, GOAL, TILT, tip, GATE, lifted, LIFT, lift, BLAST, blast, RING, PORTAL, SHAFT, GUN, PADS, RISE, riser, DRESS, MACH, DOOR, DEN, BEHIND, start, step, solids, how, reach, arc, run, where, lerp, clamp };
+  root.J = { P, B, CYL, PUSH, push, RAILS, CULT, SPOT, WAY, GOAL, TILT, tip, GATE, lifted, LIFT, lift, BLAST, blast, RING, PORTAL, SHAFT, GUN, PADS, RISE, riser, DRESS, FRAME, SAFE, BURN, MACH, DOOR, DEN, BEHIND, start, step, solids, how, reach, arc, run, where, lerp, clamp };
 })(typeof window === 'undefined' ? globalThis : window);
