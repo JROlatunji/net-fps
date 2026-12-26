@@ -71,6 +71,8 @@ const WEDDING = {
   flop: (s) => (s.sfx('sdFlinch', 1, 0, 0.8), s.sfx('squirt', 0.9, 0.05, 0.5)),
   // (from the outside, when the pump gets going: her stomach)
   gurgle: (s) => (s.sfx('sdBurp', 1.6, 0, 0.55), s.sfx('flood', 1.3, 0.05, 0.7), s.sfx('gulp', 1.5, 0.35, 0.5), s.sfx('squirt', 1.2, 0.1, 0.4)),
+  pop: (s) => (s.sfx('grenade', 0.55, 0, 1.5 + 0.5 * Math.random()), s.sfx('boxBreak', 0.5, 0.02, 1.4)),
+  bigpop: (s) => (s.sfx('grenade', 1.3, 0, 0.8), s.sfx('bomberBurst', 1.2, 0.02, 0.8), s.sfx('sdFlinch', 1.2, 0.1, 0.9)),
   // (her end: it won't catch; it's dead; and out it all comes)
   fizz: (s) => (s.sfx('ready', 0.9, 0, 0.35), s.sfx('squirt', 0.7, 0.1, 0.3)),
   ringdead: (s) => (s.sfx('ready', 1.2, 0, 0.2), s.sfx('sour', 1.1, 0.05, 0.5)),

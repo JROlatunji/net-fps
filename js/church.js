@@ -584,10 +584,10 @@ export class Church {
     // (it's nothing to run on, once the last of her cables is off)
     if (act !== 'fall') worn.traverse((o) => o.name === 'Field' && (o.visible = true));
     ring.visible = (show && T < SHOW.on) || act === 'loot';
-    if (act === 'loot') ring.traverse((o) => o.name === 'Field' && (o.visible = true)); // (and it's come back on by itself, for you)
+    if (act === 'loot') ring.traverse((o) => o.name === 'Field' && (o.visible = false)); // (it's off, and lying there, till somebody has it: herend.js lie)
     this.beam.visible = act === 'loot';
     if (act === 'go') return; // (somebody's got it: herend.js carry)
-    if (ring.visible && !show) ring.position.set(K.loot[0], UP + 0.9 + 0.12 * Math.sin(time * 2), K.loot[1]), ring.scale.setScalar(5), ring.rotation.set(0, time, 0), this.beam.position.set(K.loot[0], UP, K.loot[1]);
+    if (ring.visible && !show) this.end?.lie(), this.beam.position.set(K.loot[0], UP, K.loot[1]);
     else if (ring.visible) {
       const hand = this.him?.root.getObjectByName(THREE.PropertyBinding.sanitizeNodeName('Hand.R'));
       if (T < SHOW.float && hand) {
@@ -847,7 +847,9 @@ export class Church {
       else if (act === 'go' && this.ring) put(L[4], 0xe8d0ff, 5, 5, this.ring.root.position.x, this.ring.root.position.y + 0.5, this.ring.root.position.z + 0.6); // (the magnet, over whoever's hand)
       else if (act === 'ray' || this.quench?.lame) {
         const [color, bright, side, dim] = this.quench.light(T);
-        put(L[4], color, bright, 42, p.x, UP + 7, p.z + 5);
+        const pops = act === 'fall' ? this.end?.pops : null;
+        if (pops?.bright > 0.05) put(L[4], 0xff7a20, 9 * pops.bright, 9, pops.at.x, pops.at.y, pops.at.z + 1.6);
+        else put(L[4], color, bright, 42, p.x, UP + 7, p.z + 5);
         put(L[0], side, dim, 26, 5, UP + 4, -254);
         put(L[1], side, dim, 26, 22, UP + 4, -254);
       }

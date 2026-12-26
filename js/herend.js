@@ -1,12 +1,13 @@
 // The bride's end (docs/level-2.md 5, “Her end”), as it looks: the Groom's own scene (Dec 26). She roars and tries to do it again: it charges up just as it does before it
 // quenches (quench.js), and there's nothing plugged in, so it peters out, and flux comes out of her instead, every drop of it, at Dr Quench's face. Over she
-// goes, flat on her back, arms out, and the magnet rolls off her finger. He lies down beside her with his hand on her cheek, and she puts her other arm round him. They're like
+// goes, flat on her back, arms out, and the magnet rolls off her finger. He gets up on her, face to face, with his hand on her cheek, and she puts her other arm round him. They're like
 // that from then on. And then the magnet's yours: it floats over your hand, and it's what opens the way out. church.js runs this; bridecut.js END is when each bit of it is,
 // SHOTS.fall films it, and bride.js has the rules.
 import * as THREE from 'three';
 import { BRIDE as K, GLASS, UP } from './level2.js';
-import { END, chargeAt, waits } from './bridecut.js';
+import { END, POPS, chargeAt, rollAt, waits } from './bridecut.js';
 import { Squirt } from './squirt.js';
+import { Pops } from './pops.js';
 import { saucedSkin } from './ex-effects.js';
 import { waddle } from './outandabout.js';
 
@@ -16,10 +17,24 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const [_a, _b, _c, _d] = [V(0, 0, 0), V(0, 0, 0), V(0, 0, 0), V(0, 0, 0)];
 const [_q, _p, _w] = [new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Quaternion()];
 const { x: HX, z: HZ } = K.home;
-// Where he's stood while she's at it (he wants to see), then where he walks round her, and by her
-export const HIS = { front: [HX + 0.4, HZ + 7.4], round: [HX + 3.4, HZ + 1.6], by: [HX + 1.32, HZ - 2.95] };
+// Where he's stood while she's at it (he wants to see), then where he walks round her, by her, and where his middle is once he's up on her chest
+export const HIS = { front: [HX + 0.4, HZ + 7.4], round: [HX + 3.4, HZ + 1.6], by: [HX + 2.1, HZ - 2.2], on: [HX + 0.06, UP + 1.72, HZ - 2.15] };
+const ROARING = (t) => 1.1 + 0.35 * Math.sin((t - END.spray) * 5.2); // (how far into it she is, while it's all coming out)
+const THRASH = (t) => 0.5 * Math.sin((t - END.spray) * 2.3);
 const FLAT = { back: 2.1, low: 1.8 }; // m: how far back she goes, and how far down (SitUp's on a slab)
 const RY = V(0, 1, 0);
+const ROAD0 = rollAt(0);
+const BIG = 5; // times the size it is in your hand
+const _m = new THREE.Matrix4();
+// How far it is from the middle of the magnet to its rim, and to its side, as big as it is just now
+function measure(ring) {
+  const was = [ring.position.clone(), ring.quaternion.clone()];
+  ring.position.set(0, 0, 0), ring.quaternion.identity(), ring.updateMatrixWorld(true);
+  const box = new THREE.Box3();
+  ring.traverse((o) => o.isMesh && o.name !== 'Field' && o.parent?.name !== 'Field' && box.union(new THREE.Box3().setFromObject(o)));
+  ring.position.copy(was[0]), ring.quaternion.copy(was[1]);
+  return { r: (box.max.x - box.min.x + box.max.y - box.min.y) / 4, half: (box.max.z - box.min.z) / 2 };
+}
 
 // An arm, [forearm, upper arm] and the hand on the end of it: the hand to `to` (or as near as it goes), its elbow bent towards `out`; k, how far of the way there
 const aim = (joint, child, at) => {
@@ -61,6 +76,7 @@ export class HerEnd {
     this.church = church;
     // (her chest's shut: her Death clip was made for when there was something in it to get out)
     this.doors = ['Door.L', 'Door.R'].map((n) => church.bone(n)).filter(Boolean).map((b) => [b, b.quaternion.clone(), b.position.clone()]);
+    this.pops = new Pops(church);
     this.flux = new Squirt(church.root, { n: 900, lasts: END.empty - END.spray, spurts: 10, thick: 1.9, floor: UP + 0.04 });
   }
   shut() {
@@ -79,14 +95,19 @@ export class HerEnd {
     r.position.set(x + (HX - x) * k, UP - FLAT.low * over + bounce, z + (HZ - z) * k - FLAT.back * over);
     r.rotation.set(0, yaw * (1 - k), 0);
     // (the flux building up in her; and it's not stopping there)
-    const swell = soft(clamp((t - END.dead) / (END.spray - END.dead))) * (1 - soft(clamp((t - END.spray - 0.4) / 3)));
+    const swell = soft(clamp((t - 8.4) / (END.spray - 8.4))) * (1 - soft(clamp((t - END.spray - 0.4) / 3)));
     r.scale.set(1 + 0.16 * swell, 1 + 0.03 * swell, 1 + 0.16 * swell);
     if (t < END.raise) church.pose('Roar', 0.3 + t * 0.95);
     // (up goes the ring, as it does when it quenches; and she's shaking it, and it won't)
     else if (t < END.full) church.pose('RingSlam', 0.3 * soft(clamp((t - END.raise) / 0.5)) + 0.3 * clamp((t - END.raise) / (END.full - END.raise)) + 0.012 * Math.sin(t * 47) * chargeAt(t));
-    else if (t < END.dead) church.pose('RingSlam', 0.6 - 0.05 * Math.abs(Math.sin((t - END.full) * 9)));
-    else if (t < END.spray) church.pose('Stuck', 0.4 + (t - END.dead) * 0.6);
-    else if (t < END.fall) church.pose('Roar', 1.1 + 0.35 * Math.sin((t - END.spray) * 5.2)), (r.rotation.y = 0.5 * Math.sin((t - END.spray) * 2.3)), (r.position.x += 0.07 * Math.sin(t * 53));
+    // (her arm still up, and every bang goes through her)
+    else if (t < END.spray) {
+      const [when, , big] = POPS.findLast((p) => p[0] <= t) ?? [-9, 0, 0];
+      const jolt = big * Math.exp(-(t - when) * 11);
+      church.pose('RingSlam', 0.6 - 0.1 * jolt);
+      r.position.x += 0.12 * jolt * Math.sin(t * 61), (r.position.z -= 0.14 * jolt), (r.rotation.y = 0.12 * jolt * Math.sin(when * 40));
+    }
+    else if (t < END.fall) church.pose('Roar', ROARING(t)), (r.rotation.y = THRASH(t)), (r.position.x += 0.07 * Math.sin(t * 53));
     else this.back(t, s, over, time);
     this.shut();
   }
@@ -95,7 +116,9 @@ export class HerEnd {
     const { church } = this;
     const r = church.her.root;
     const all = (this.joints ??= church.her.a.skeleton.bones.map((b) => r.getObjectByName(b.name)).filter(Boolean));
-    church.pose('Roar', 1.1);
+    // (from just how she was: any other bit of it and she's bent double for a moment, forwards)
+    church.pose('Roar', ROARING(END.fall));
+    r.rotation.y = THRASH(END.fall) * (1 - over);
     const was = all.map((b) => [b.quaternion.clone(), b.position.clone()]);
     church.pose('SitUp', 0);
     all.forEach((b, n) => b.quaternion.copy(was[n][0].slerp(b.quaternion, over)) && b.position.copy(was[n][1].lerp(b.position, over)));
@@ -105,9 +128,10 @@ export class HerEnd {
     const flat = new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), -Math.PI / 2);
     for (const [n, up] of [['Spine', 0], ['Chest', 0.06], ['Neck', 0.02]]) lay(church.bone(n), this.rest[n], _q.setFromAxisAngle(V(1, 0, 0), up).multiply(flat).clone(), over);
     // (when he gets there, she turns to look at him)
-    const to = soft(clamp((t - END.lie + 0.9) / 1.3));
-    const turn = new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), -1.15 * to + 0.35 * (1 - to));
-    lay(church.bone('Head'), this.rest.Head, turn.multiply(_q.setFromAxisAngle(V(1, 0, 0), 0.12)).multiply(flat).clone(), over);
+    const to = soft(clamp((t - END.walk - 1.6) / 1)) * (1 - soft(clamp((t - END.lie) / 1.2)));
+    const up = soft(clamp((t - END.lie - 0.2) / 1.2));
+    const turn = new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), -0.9 * to + 0.35 * (1 - to) * (1 - up) - 0.12 * up);
+    lay(church.bone('Head'), this.rest.Head, turn.multiply(_q.setFromAxisAngle(V(1, 0, 0), 0.12 + 0.6 * up)).multiply(flat).clone(), over);
     // her arms: up in the air as she goes, and down after the rest of her
     this.arms ??= [['R', -1], ['L', 1]].map(([n, side]) => [side, ...bones(r, ['Forearm.' + n, 'UpperArm.' + n, 'Hand.' + n])]);
     const { z } = r.position;
@@ -116,10 +140,11 @@ export class HerEnd {
       const at = V(HX + side * (2.2 + 2.1 * down), UP + 0.3 + 3.6 * (1 - down), z - 1.9 - (side < 0 ? 1.5 : 0.7) * down);
       const round = side > 0 ? soft(clamp((t - END.back) / 1.8)) : 0;
       // (and round him: up his back, and down it again)
-      if (round) at.lerp(V(HIS.by[0] + 0.62, UP + 1.22, HIS.by[1] - 1.75), round), (at.y += 1.1 * Math.sin(Math.PI * round));
-      reach([fore, upper], hand, at, clamp(s / 0.6), V(side * round, -0.5 + 0.8 * round, 1 - 1.5 * round));
-      // (her hand on the back of his head, stroking his hair)
-      if (round) aim(hand, church.bone('FingersB.L'), _d.lerpVectors(church.bone('FingersB.L').getWorldPosition(_d), V(HIS.by[0] + 0.02, UP + 1.12, HIS.by[1] - 1.28 + 0.16 * Math.sin(time * 1.4)), round).clone());
+      const rub = 0.16 * Math.sin(time * 1.4);
+      const [mx, my, mz] = HIS.on;
+      if (round) at.lerp(V(mx + 1.15, my + 0.35, mz - 0.35 + rub), round), (at.y += 1.1 * Math.sin(Math.PI * round));
+      reach([fore, upper], hand, at, clamp(s / 0.6), V(side * round, -0.5 + 0.3 * round, 1 - 0.6 * round));
+      if (round) aim(hand, church.bone('FingersB.L'), _d.lerpVectors(church.bone('FingersB.L').getWorldPosition(_d), V(mx + 0.3, my + 0.42, mz - 0.45 + rub), round).clone());
     }
   }
 
@@ -129,10 +154,11 @@ export class HerEnd {
     const t = on ? T : ['loot', 'go'].includes(act) ? 99 : -1;
     this.himself(t, time, dt);
     if (t < 0 && this.wet) this.dry();
-    // in his face, all of it
+    this.pops.update(on ? t : -1);
+    // in his face, all of it: out of her chest
     if (on && t >= END.spray - 0.1 && t < END.empty + 2) {
       const { game } = church;
-      const him = { from: [HX + 0.1, UP + 3.2, HZ + 0.9], to: [HIS.front[0], UP + 1.72, HIS.front[1]], s: 0.62, wide: 0.7 };
+      const him = { from: [HX + 0.1, UP + 4.3, HZ + 0.9], to: [HIS.front[0], UP + 1.72, HIS.front[1]], s: 0.62, wide: 0.7 };
       this.flux.update(t - END.spray, [him], game.camera.position);
     } else this.flux.update(-1, []);
     // the magnet: it tries, and it can't; and off it comes, and rolls away from her
@@ -147,14 +173,36 @@ export class HerEnd {
     ring.traverse((o) => o.name === 'Field' && (o.visible = false));
     if (!off) return void (this.from = null);
     this.from ??= church.bone('RingSocket').getWorldPosition(V(0, 0, 0));
-    const f = this.from;
+    ring.scale.setScalar(BIG);
     const s = T - END.ring;
-    const k = clamp(s / END.roll);
-    const u = soft(k); // (it only just comes off)
-    // (off the end of her finger, a wobble, and round in a bit of a curve)
-    ring.position.set(f.x + (K.loot[0] - f.x) * u - 0.6 * Math.sin(Math.PI * u), UP + 0.9 + Math.max(0, f.y - UP - 0.9) * Math.max(0, 1 - s * 3), f.z + (K.loot[1] - f.z) * u);
-    ring.scale.setScalar(5);
-    ring.rotation.set(0, 1.35 + 0.2 * u, -17 * u);
+    // (it gets going, slows down by itself, and falls over)
+    const [px, pz, far] = rollAt(s);
+    const [[ax, az], [bx, bz]] = [rollAt(Math.min(s, END.roll - 0.85) - 0.02), rollAt(Math.min(s, END.roll - 0.85) + 0.04)];
+    const way = V(bx - ax, 0, bz - az).normalize();
+    const off1 = 1 - clamp(s / 0.4);
+    const p = V(px + (this.from.x - ROAD0[0]) * off1, 0, pz + (this.from.z - ROAD0[1]) * off1);
+    const drop = Math.max(0, this.from.y - UP - 0.5) * Math.max(0, 1 - (s / 0.28) ** 2);
+    const hop = s > 0.28 ? 0.16 * Math.abs(Math.sin((s - 0.28) * 11)) * Math.exp(-(s - 0.28) * 6) : 0;
+    // (over it goes; and round and round on its edge, the way a dropped coin does, till it's flat)
+    const tip = clamp((s - END.roll + 1) / 1);
+    const lean = (Math.PI / 2) * tip ** 2 * (1 - 0.14 * Math.sin(tip * 22) * (1 - tip));
+    const size = this.size ??= measure(ring);
+    // (which way its axle points; and how far round it's gone is just how far it's been)
+    const axle = V(way.z, 0, -way.x);
+    ring.quaternion.setFromRotationMatrix(_m.makeBasis(way.clone().negate(), RY, axle));
+    ring.quaternion.premultiply(_q.setFromAxisAngle(way, -lean));
+    ring.quaternion.multiply(_q.setFromAxisAngle(V(0, 0, 1), far / size.r));
+    ring.position.set(p.x, UP + drop + hop + size.r * Math.cos(lean) + size.half * Math.sin(lean), p.z);
+    // (it lands where it says it does: K.loot, and church.js leaves it lying there)
+    this.lying = ring.quaternion.clone();
+  }
+  // On the floor, till somebody has it
+  lie() {
+    const ring = this.church.ring.root;
+    ring.scale.setScalar(BIG);
+    const size = this.size ??= measure(ring);
+    ring.position.set(K.loot[0], UP + size.half, K.loot[1]);
+    ring.quaternion.copy(this.lying ?? _q.setFromAxisAngle(V(1, 0, 0), Math.PI / 2));
   }
 
   // Dr Quench: come to see what she's up to; and he gets it full in the face; and he couldn't be happier
@@ -192,24 +240,27 @@ export class HerEnd {
     // round her, and to her
     const k = (t - END.walk) / (END.lie - END.walk);
     if (k < 0.55) return void go(HIS.front, HIS.round, k / 0.55);
-    const beside = [HIS.by[0] + 0.25, HIS.by[1] + 0.7];
-    if (k < 1) return void go(HIS.round, beside, (k - 0.55) / 0.45);
-    // down on his side next to her, face to face, up on one elbow; and his other hand on her cheek
-    const low = soft(clamp((t - END.lie) / 1.1));
-    this.side ??= new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(0, 0.92, 0.39), V(0, 0.39, -0.92), V(-1, 0, 0)));
-    r.quaternion.setFromAxisAngle(RY, -Math.PI / 2 - 0.3 * (1 - low)).slerp(this.side, low);
-    r.position.set(beside[0] + (HIS.by[0] - beside[0]) * low, UP + 0.45 * low, beside[1] + (HIS.by[1] + 0.55 - beside[1]) * low);
-    this.limbs ??= bones(r, ['Shin.L', 'Shin.R', 'Thigh.L', 'Spine', 'Head', 'Forearm.L', 'UpperArm.L', 'Hand.L', 'Forearm.R', 'UpperArm.R', 'Hand.R']);
-    const [sl, sr, tl, spine, head, fore, upper, hand, fore2, upper2, hand2] = this.limbs;
-    sl.rotateX(0.7 * low), sr.rotateX(0.35 * low), tl.rotateX(-0.35 * low);
-    spine.rotateZ(0.22 * low), head.rotateZ(0.2 * low);
+    if (k < 1) return void go(HIS.round, HIS.by, (k - 0.55) / 0.45);
+    // a run at it, and up he goes: flat out on top of her, chin to chin, his feet in the air
+    const u = clamp((t - END.lie) / 0.9);
+    const low = soft(u);
+    this.prone ??= new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(-1, 0, 0), V(0, 0.28, -0.96), V(0, -0.96, -0.28)));
+    r.quaternion.setFromAxisAngle(RY, -Math.PI / 2).slerp(this.prone, low);
+    // (his feet are where he's measured from; and there's a bounce in her when he lands)
+    const [mx, my, mz] = HIS.on;
+    const land = u === 1 ? -0.1 * Math.sin((t - END.lie - 0.9) * 9) * Math.exp(-(t - END.lie - 0.9) * 4) : 0;
+    r.position.set(HIS.by[0] + (mx - HIS.by[0]) * low, UP + (my - 0.3 - UP) * low + 0.9 * Math.sin(Math.PI * u) + land, HIS.by[1] + (mz + 1.08 - HIS.by[1]) * low);
+    this.limbs ??= bones(r, ['Shin.L', 'Shin.R', 'Spine', 'Head', 'Forearm.L', 'UpperArm.L', 'Hand.L', 'Forearm.R', 'UpperArm.R', 'Hand.R']);
+    const [sl, sr, spine, head, fore, upper, hand, fore2, upper2, hand2] = this.limbs;
+    const kick = low * (t > END.back ? 1 : clamp((t - END.lie - 0.9) / 1.2));
+    sl.rotateX((1.1 + 0.4 * Math.sin(time * 2.6)) * kick), sr.rotateX((1.1 - 0.4 * Math.sin(time * 2.6)) * kick);
+    spine.rotateX(-0.12 * low), head.rotateX(-0.3 * low);
     r.updateWorldMatrix(true, true);
     const s = 0.5 + 0.5 * Math.sin(time * 1.9);
     const c = church.bone('Head').getWorldPosition(this.cheek ??= V(0, 0, 0));
-    // (up her jaw, and back)
-    reach([fore, upper], hand, V(c.x + 0.4, c.y + 0.12, c.z + 0.2 - 0.14 * s), soft(clamp((t - END.lie - 0.8) / 0.8)), V(0.3, 1, 0.6));
-    head.getWorldPosition(_a);
-    reach([fore2, upper2], hand2, V(_a.x + 0.12, _a.y - 0.12, _a.z - 0.12), low, V(0.2, -1, -0.4));
+    // (one hand up and down her cheek, and the other on her chest, holding him up)
+    reach([fore, upper], hand, V(c.x - 0.44, c.y + 0.2, c.z + 0.2 - 0.18 * s), soft(clamp((t - END.lie - 1) / 0.8)), V(-1, 0.2, 0.4));
+    reach([fore2, upper2], hand2, V(mx + 0.3, my - 0.18, mz - 0.75), low, V(1, 0.1, 0.4));
   }
   // Flux, all over him (and off again, if there's another go at it)
   soak() {

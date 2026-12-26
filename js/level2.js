@@ -293,7 +293,7 @@ export const BRIDE = {
   // His, Dec 25 (tried out first on pretend guests: scripts/try-bride.mjs). crowd: times as many guests as wave says; passing: and times that, while the punch is out (0: nobody new gets up)
   rules: { crowd: 0.35, passing: 0 }, sits: 42, sour: 20, // (sits: s it stays in the bowl before it goes off, or nobody in there with it would be the end of it; sour: and if it's gone wrong)
   bad: 24, take: 2.2, hint: 20, aidEvery: 25, // dmg of a wrong one; and how near you've to be to pick the magnet up
-  loot: [GLASS - 2.4, -258.6], // where the magnet ends up: it rolls away from her
+  loot: [GLASS - 2.4, -260], // where the magnet ends up: it rolls away from her
   pry: { r: 4.2, z: -278.4 }, // how near the door you've to be to use it: m either side of the middle, and past here
   apse: 4.2, // m either side of the middle: the way out, behind the great round magnet
 };

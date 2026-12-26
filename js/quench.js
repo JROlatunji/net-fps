@@ -97,7 +97,7 @@ export class Quench {
     // (and how much of the cloud there is: once it's failing it thins out where it is, and whatever was hanging there drops)
     const flop = lame ? Math.max(0, T - END.full) : 0;
     const mist = flop ? 1 : cold;
-    const thin = 1 - clamp(flop / (END.spray + 0.6 - END.full));
+    const thin = 1 - clamp(flop / 1.9);
     const gone = far !== null;
     const s = T - K.ray.aim; // since it went
     const after = clamp((s - K.ray.over) / 1.5);
