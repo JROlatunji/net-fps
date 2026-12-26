@@ -370,3 +370,4 @@ errors, real frame rate.
 - Dec 26: **level 3's jumps, eleventh go:** no barriers at all, blocks flush with their ledges, distance instead of walls (his), and still no shortcuts. Nothing in the game yet.
 - Dec 26: **level 3's jumps, twelfth go:** the tiny hole's a long leap down on the last of your jets (his), and the page logs how he plays, with an export button (his). Nothing in the game yet.
 - Dec 26: **level 3's jumps, thirteenth go:** from his first log: you can still jump 0.15 s after running off an edge, and the leap at the tiny hole's 27 m. Nothing in the game yet.
+- Dec 26: **level 3's jumps, fourteenth go:** the wall at the leap of faith's higher (his), and handrails still count after a wrong portal. Nothing in the game yet.

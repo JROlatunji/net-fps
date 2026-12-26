@@ -341,7 +341,7 @@ function tick(dt) {
   if (G.den > 0 && (G.den -= dt) <= 0) (G.falls += 1), (G.out = 1), say('They’ve got you', 1.4);
   if (inRoom(m.p)) G.room = G.room < 0 ? 0 : G.room + dt;
   G.open = G.room >= HURRY;
-  J.RAILS.forEach(([x, y, z,, n], i) => { if (m.on && i > G.rail && !G.den && Math.hypot(m.p[0] - x, m.p[2] - z) < J.GRAB && Math.abs(m.p[1] - y) < 1) { G.rail = i; if (n !== G.sec) (G.sec = n), say(TEXT[n][0]); else say('Handrail', 1); } });
+  J.RAILS.forEach(([x, y, z,, n], i) => { if (m.on && i > G.rail && !(G.den > 0) && Math.hypot(m.p[0] - x, m.p[2] - z) < J.GRAB && Math.abs(m.p[1] - y) < 1) { G.rail = i; if (n !== G.sec) (G.sec = n), say(TEXT[n][0]); else say('Handrail', 1); } });
   if (m.p[1] < Math.min(low[G.sec], low[G.sec + 1] ?? 99) - 14) (G.falls += 1), (G.out = 1);
   if (!G.done && Math.hypot(m.p[0] - J.GOAL[0], m.p[2] - J.GOAL[2]) < 3 && m.p[1] < J.GOAL[1] + 2) (G.done = true), say(`That’s it. ${clock(G.t)}, and ${G.falls} ${G.falls === 1 ? 'fall' : 'falls'}`, 60);
   LOG.tick(G, what, i);

@@ -1,7 +1,7 @@
 // What you did, so it can be looked at afterwards (the Groom, Dec 26): where you were, five times a second, and every jump, push, landing, shove and fall. One lot for each go.
 // Kept with the page (its own private store) if it can be, and in this browser either way. Read one with: node scripts/jumps/read-log.cjs <file>
 const LOG = (() => {
-  const LAYOUT = 13; // (put it up whenever anything moves: a log's only any good against the layout it was played on)
+  const LAYOUT = 14; // (put it up whenever anything moves: a log's only any good against the layout it was played on)
   const r1 = (v) => Math.round(v * 10) / 10, at = (p) => p.map(r1), say = (s) => (document.getElementById('logsay').textContent = s);
   let go = null, last = {}, store = null, busy = false, again = false, since = 0, jumps = [];
   const goes = new Map();

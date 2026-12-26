@@ -122,14 +122,14 @@
   from(TURN[0], TURN[2] + 70, 2, -9.2);
   // 7. (3:28) Slanted shafts, that line up as a V, with something small to stand on on each; and it goes off, softly, and so do you. (3:54) A tiny hole, up in the wall,
   // and somebody over it, shooting
-  const FAR = [13, 12];
+  const FAR = [16, 12];
   (SEC = 7), sign(92, 0, -20);
   rail(44, 1.8, -34.4), girder([30, 26, -30], [150, 30, -30]), girder([30, -28, -46], [126, -28, -46]), sails([60, -30, -46], [60, -70, -40]), sails([100, 30, -30], [100, 70, -24]);
-  for (const [f, r, u, late] of [[63.5, -7, -35, 0.6], [79.5, 4.6, -34.6, 4.4], [95.5, -6, -34.2, 2.2], [111, 3.4, -33.6, 0]]) { const s = Math.sign(r); slab(f - 1.5, f + 1.5, r - 1.4, r + 1.4, u), SHAFT.push([w(f, r + s * 2.6, u), WAY[H][1].map((v) => v * s)]), BLAST.push({ ...span(f - 1.7, f + 1.7, r - 1.6, r + 1.6), y: u + UP, c: w(f, r + s * 1.2, u + 0.8), n: WAY[H][1].map((v) => v * -s), late, every: 6 }); }
+  for (const [f, r, u, late] of [[63.5, -7, -35, 0.6], [81, 4.6, -34.6, 4.4], [97, -6, -34.2, 2.2], [114, 3.4, -33.6, 0]]) { const s = Math.sign(r); slab(f - 1.5, f + 1.5, r - 1.4, r + 1.4, u), SHAFT.push([w(f, r + s * 2.6, u), WAY[H][1].map((v) => v * s)]), BLAST.push({ ...span(f - 1.7, f + 1.7, r - 1.6, r + 1.6), y: u + UP, c: w(f, r + s * 1.2, u + 0.8), n: WAY[H][1].map((v) => v * -s), late, every: 6 }); }
   go(48.4, -0.6, -34.4), look(1.8, 80, 0, -32);
-  slip(() => hop(62.7, -6.6, -35, 'To the first shaft'), 2.6), slip(() => (go(64.6, -6.2, -35), hop(78.7, 4.2, -34.6, 'To the second')), 2.6), slip(() => (go(80.6, 3.8, -34.6), hop(94.7, -5.6, -34.2, 'To the third')), 2.6);
-  slip(() => (go(96.6, -5.2, -34.2), hop(110.2, 3, -33.6, 'To the fourth')), 2.6), // (a long way off and a long way down: you get there on the last of your jets, or you don't. The Groom, Dec 26. Everything after's that much further on, and lower)
-  slip(() => (go(112, 2.4, -33.6), from(TURN[0], TURN[2] + 70 + FAR[0], 2, -9.2 - FAR[1]), hop(125.45, -1.05, -32, 'At the tiny hole, a long way down, being shot at'))), go(128.5, -1.05, -32);
+  slip(() => hop(62.7, -6.6, -35, 'To the first shaft'), 2.6), slip(() => (go(64.6, -6.2, -35), hop(80.2, 4.2, -34.6, 'To the second')), 2.6), slip(() => (go(82.1, 3.8, -34.6), hop(96.2, -5.6, -34.2, 'To the third')), 2.6);
+  slip(() => (go(98.1, -5.2, -34.2), hop(113.2, 3, -33.6, 'To the fourth')), 2.6), // (a long way off and a long way down: you get there on the last of your jets, or you don't. The Groom, Dec 26. Everything after's that much further on, and lower)
+  slip(() => (go(115, 2.4, -33.6), from(TURN[0], TURN[2] + 70 + FAR[0], 2, -9.2 - FAR[1]), hop(125.45, -1.05, -32, 'At the tiny hole, a long way down, being shot at'))), go(128.5, -1.05, -32);
   across(126, -13, 11, -44, -9, -1.6, -0.5, -32, -29.9, 'hull'), can([132.5, -28, -31], [132.5, -16, -31], 6), can([132.5, 14, -31], [132.5, 26, -31], 6), door(125.95, -1.6, -0.5, -32, 2.1), door(139.05, -1.95, -0.15, -32.4, 2.9), slab(125, 126, -1.8, -0.3, -32, 'black', 0.4), box(122.8, 126, -6, 4, -16, -15.9, 'pale');
   for (const r of [-4, -1, 2]) GUN.push(w(123.7, r, -15.9)), CULT.push(w(123.7, r, -15.9));
   // 8. (3:56) In, and it's tight. (3:59) Over a chasm; (4:02) and look at that. (4:17) A dozen ways on, and only one of them's the way
@@ -163,7 +163,7 @@
   // 11. Through the door, and a room to wait for everybody in: with a window, so you can watch them jump. Then the door, a corridor, and the first fight
   from(226, -108, 1), (SEC = 11), sign(126, 9, -78);
   slab(115.2, 118, 8.6, 11, -88, 'black', 0.5);
-  box(117, 118, -2, 8.9, -94, -84.4, 'hull'), box(117, 118, 10.7, 12, -94, -84.4, 'hull'), box(117, 118, 16.4, 22, -94, -84.4, 'hull'), box(117, 118, 8.9, 10.7, -94, -88.5, 'hull'), box(117, 118, 8.9, 10.7, -85.4, -84.4, 'hull'), box(117, 118, 12, 16.4, -94, -87.2, 'hull'), box(117, 118, -2, 22, -84.4, -58, 'hull'), box(117.4, 117.6, 12, 16.4, -87.2, -84.4, 'glass');
+  box(117, 118, -2, 8.9, -94, -84.4, 'hull'), box(117, 118, 10.7, 12, -94, -84.4, 'hull'), box(117, 118, 16.4, 22, -94, -84.4, 'hull'), box(117, 118, 8.9, 10.7, -94, -88.5, 'hull'), box(117, 118, 8.9, 10.7, -85.4, -84.4, 'hull'), box(117, 118, 12, 16.4, -94, -87.2, 'hull'), box(117, 118, -2, 22, -84.4, -42, 'hull'), box(117.4, 117.6, 12, 16.4, -87.2, -84.4, 'glass');
   slab(118, 138, 0, 19, -88, 'floor'), box(118, 138, -0.4, 0, -88, -82.6, 'pale'), box(118, 138, 19, 19.4, -88, -82.6, 'pale'), box(118, 138.4, -0.4, 19.4, -82.6, -82.2, 'pale'), box(118, 118.1, 0, 19, -84.4, -82.6, 'pale'), across(138, -0.4, 19.4, -88, -82.6, 7.6, 11.4, -88, -84.6, 'pale', 0.6);
   slab(138, 158, 7.6, 11.4, -88, 'floor'), box(138.6, 158, 7.2, 7.6, -88, -84.6, 'inside'), box(138.6, 158, 11.4, 11.8, -88, -84.6, 'inside'), box(138.6, 158, 7.2, 11.8, -84.6, -84.2, 'inside');
   for (const r of [1.4, 17.6]) box(121, 135, r - 0.5, r + 0.5, -88, -87.5, 'bed');
