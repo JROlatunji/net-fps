@@ -128,7 +128,7 @@ Metres. `y` is up, and it's where feet go. Right-handed, like three.js: facing y
 | File | What |
 |---|---|
 | `js/leaps.js` | The layout, the movement, and what moves. Shared with the Groom's test page. Don't touch it for looks |
-| `js/leapsrun.js` | The host's side: handrails, falling, portals, shooting, bots, the last room |
+| `js/leapsrun.js` | The host's side: handrails, falling, portals, shooting, the last room. (Bots play it for real: `js/leapsbot.js`) |
 | `js/leapsview.js` | **Yours.** `Station` is what the game asks for level 3's scenery (it's the opening, and then this). `LeapsView` draws the blocks: `still()`, `moving()`, `sky()`, `hud()`, `react()` (what just happened to somebody) and `update()` |
 | `js/opening.js` | The opening scene, with a finished station in it, its Earth, its light |
 | `js/ps1.js`, `game.lambert()` | How the game gets its look. Make materials with `game.lambert(...)`, so they go through it |

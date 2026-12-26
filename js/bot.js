@@ -30,6 +30,7 @@ import { DRUNK, BOSS, CLIMBING, FRANKEN, MASS, CLUNG, PACKED, POISONED, SHIELD, 
 import { BOTTLES, CORNERS, PICKUPS, cartSteer } from './level1.js';
 import { nextStep } from './nav.js';
 import { clearLine } from './geo.js';
+import { Leapers } from './leapsbot.js';
 import { addPlayer, applyInput, parseInput, removePlayer, spawnState, spot, worldEntities } from './sim.js';
 import { CAPACITY } from './team.js';
 import { champagne, charge, freeGuest, guestName, guestRole } from './party.js';
@@ -581,7 +582,7 @@ export class BotTeam {
     if (!this.bots.size) return;
     this.makeWay();
     const world = this.world;
-    if (dir.stage === 'leaps') return; // (the host takes them round: leapsrun.js guide)
+    if (dir.stage === 'leaps') return void (this.leapers ??= new Leapers()).step(world, [...this.bots.values()], dt); // (level 3's jumps)
     // (from when there's somebody to wait for; and not once you've gone out without them)
     const people = [...world.players.values()].filter((o) => !this.bots.has(o.id));
     const anyone = people.length > 0;

@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { STATION, LEAPS_CP } from '../js/level3.js';
 import { OPEN } from '../js/level3.js';
 import { leaps } from '../js/leaps.js';
+import { BotTeam } from '../js/bot.js';
 import { addPlayer, applyInput, createWorld, parseInput, stepPlayer, tickWorld, worldEntities } from '../js/sim.js';
 
 const J = leaps();
@@ -136,13 +137,35 @@ assert.equal(w.dir.stage, 'demo', 'down the corridor, and that is it for now');
 for (let i = 0; i < 60 * 3; i++) applyInput(w, 'me', still()), i % 2 && tick(w);
 assert.ok(me.c.hp === me.c.maxHp && w.dir.card, 'and the scorecard, with nobody hurt');
 
-// nothing but bots: they get round it by themselves
-{
+// bots play it, with the same buttons (leapsbot.js): by themselves; and with one of you stood at the start, when they get there, and wait
+for (const alone of [true, false]) {
   const b = createWorld({ seed: 9, map: STATION, startCp: LEAPS_CP });
-  for (let n = 0; n < 15; n++) addPlayer(b, 'bot' + n, undefined, 'groom').bot = true;
-  let [t, most] = [0, 0];
-  for (; t < 420 && b.dir.stage === 'leaps'; t += DT * 2) { const s = performance.now(); tickWorld(b, DT * 2); most = Math.max(most, performance.now() - s); }
-  assert.equal(b.dir.stage, 'demo', 'bots get to the end');
-  console.log(`fifteen bots, by themselves: ${t.toFixed(0)} s, ${most.toFixed(0)} ms the slowest tick`);
+  const roster = {};
+  const team = new BotTeam({ world: b, isHost: true, observer: alone, myId: alone ? null : 'you', roster: () => roster });
+  if (!alone) addPlayer(b, 'you', undefined, 'groom');
+  for (const c of ['bestman', 'dj', 'maid', 'ring', 'ex', 'mother']) team.add(c);
+  const bots = [...b.players.values()].filter((p) => p.bot);
+  assert.equal(bots.length, 6);
+  const moved = new Map();
+  let [t, k, most, jumped] = [0, 0, 0, 0];
+  const end = () => (alone ? b.dir.stage !== 'leaps' : bots.every((p) => p.m.y < -80));
+  for (; t < 900 && !end(); t += DT, k++) {
+    if (!alone) applyInput(b, 'you', still());
+    const n = performance.now();
+    team.step(DT);
+    if (k % 2) tickWorld(b, DT * 2);
+    most = Math.max(most, performance.now() - n);
+    for (const p of bots) {
+      const was = moved.get(p.id);
+      // (never put anywhere: only by falling, or a portal)
+      if (was && !p.m.g && was.g && p.m.vy > 5) jumped++;
+      moved.set(p.id, { g: p.m.g });
+    }
+  }
+  assert.ok(end(), `bots get to the end${alone ? '' : ', with you still at the start'}: ${bots.map((p) => p.lv.rail)}`);
+  const falls = bots.map((p) => p.lv.falls);
+  assert.ok(jumped > 6 * 15 && Math.max(...falls) > 0 && falls.reduce((a, n) => a + n) / 6 < 15, 'and they jump, and fall: ' + falls);
+  if (!alone) assert.ok(b.dir.stage === 'leaps' && !b.dir.lv.open, 'the door waits for you');
+  console.log(`six bots${alone ? '' : ', and you stood at the start'}: ${t.toFixed(0)} s, falls ${falls.join(' ')}, ${most.toFixed(0)} ms at the slowest`);
 }
 console.log('ok');
