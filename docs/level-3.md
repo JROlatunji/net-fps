@@ -41,7 +41,7 @@ There's always been something living out here in the dark. Nothing had ever happ
 
 The far end of the station is where it comes closest. So that's where the magnet has to go, and that's where they've put their altar.
 
-The crew were out on the hull when they came (the opening). Nobody's seen them since.
+The crew were out on the hull when they came (the opening). They're Franks now. So **Franks can be in this level too:** the ones who used to be astronauts.
 
 **They're not angry with you.** They hardly notice you, to begin with. It's only when they work out what the magnet's for.
 
@@ -51,7 +51,7 @@ Built twice (Dec 26). The first one was “bad” (his): you missed the cake, an
 
 > The magnet has to be installed outside the space station, on the module for experiments, so we can use it to pull the cake out of the dangerous orbit it's in. We fly past the station and see it overrun with alien shadow creatures. They worship the cake as it flies by, etch hotdog symbols into the station, prostrate themselves and chant loudly. We have to dock at the port, but the module's on the other side of the station. Grace laments that we'll have to get there through the cult.
 
-90 seconds. When each part is: `OPEN` in `js/level3.js`. What you see: `js/opening.js`; the Kneelers are `js/devoted.js`, the rest of the cult `js/cultists.js`, the astronauts `js/spaceman.js`. **His (Dec 26):** the symbols are ethereal blue; you come up on the cake, you don't start on it; the station's much larger and the cultists smaller; every kind of cultist from the concept pictures is in it; astronauts are attacked; and one of them turns its head right round to look at you. The shots, the words and the sounds are Claude's, NOT approved.
+93 seconds. When each part is: `OPEN` in `js/level3.js`. What you see: `js/opening.js`; the Kneelers are `js/devoted.js`, the rest of the cult `js/cultists.js`, the astronauts `js/spaceman.js`. **His (Dec 26):** the symbols are ethereal blue; you come up on the cake, you don't start on it; the station's much larger and the cultists smaller; every kind of cultist from the concept pictures is in it; astronauts are attacked, and have the hotdog scratched into them, and it turns them into level 1's Franks; and one of them turns its head right round to look at you. The shots, the words and the sounds are Claude's, NOT approved.
 
 | | What happens | Who says what |
 |---|---|---|
@@ -60,13 +60,13 @@ Built twice (Dec 26). The first one was “bad” (his): you missed the cake, an
 | **3. The plan** | All of you round the magnet, and one move in, till Jamal's looking at you through the middle of it | **Jamal:** “The magnet can pull it clear. But not from in here.” · **Grace:** “Then where?” · **Jamal:** “Outside the space station. There’s a module for experiments, and it bolts on to that.” |
 | **4. Past the station** | It slides by behind the rocket, huge and dark, with Watchers' beams going over it. A sail wipes it away | **Grace:** “Why are all its lights off?” |
 | **5. Along it** | In among them, all over the hull, and glowing hotdogs scratched into it everywhere, in time with the chant | *(Nobody says anything.)* |
-| **6. The astronauts** | One's running at you. Another's down, one's come off altogether with a Watcher on him, and there's a Bearer with its knife up. The ones on all fours catch the first, and drag him back the way he came | **Grace:** “Those are the astronauts! What are they DOING to them?!” |
-| **7. The last of them** | Up against the hull, looking round. Hands come up from under him, and he's gone | *(Nobody says anything.)* |
-| **8. One of them scratching** | Its claw on the end of the line, a stroke at a time. It lights up, and they go down on their faces | **Grace:** “Is that a hotdog?” |
+| **6. One of them scratching** | Its claw on the end of the line, a stroke at a time. It lights up, and they go down on their faces | **Grace:** “Is that a hotdog?” |
+| **7. The astronauts** | One's running at you. Another's down, one's come off altogether with a Watcher on him, and there's a Bearer with its knife up. The ones on all fours catch the first, and drag him back the way he came | *(Nobody says anything. His: it's obvious what they're doing.)* |
+| **8. What it's for** | Three of them, held up against the hull. The same hotdog's scratched into the front of each suit. It lights up, the suit swells and bursts, and there's a Frank where he was, with it still glowing on him | *(Nobody says anything.)* |
 | **9. The ones who lead them** | The Choir, lighting up in turn as each sings, and over them the Carver, the Choirmaster and the Starer | *(Nobody says anything.)* |
 | **10. The cake comes up like the Sun** | Behind the three of them. Then from right above; then from in front, every face turned after it, and arms up | **Grace:** “They’re worshipping our wedding cake!” · **Jamal:** “It is made of hotdogs.” |
 | **11. One of them looks round** | From right behind it. Its head comes round, a click at a time, till it's looking at you | *(Nobody says anything.)* |
-| **12. You dock** | At the port; and up, till you can see a violet light at the other end, over all their heads | **Grace:** “There’s only one place to dock. Tell me that module’s right next to it.” · **Jamal:** “It’s on the other side.” |
+| **12. You dock** | At the port, with four Franks stood on the hull waiting; and up, till you can see a violet light at the other end, over all their heads | **Grace:** “There’s only one place to dock. Tell me that module’s right next to it.” · **Jamal:** “It’s on the other side.” |
 | **13. Over all of them** | One long shot, over the cult and between the three, to the empty cradle; round it; and back at everything in between. The chant stops dead. They all look up. And there's one right in front of you | **Grace:** “And a whole hotdog cult in between. How are we meant to get through THAT?” |
 
 ### What was wrong with it, and what was done (Dec 26, his ask: find everything that stops it being a masterpiece)

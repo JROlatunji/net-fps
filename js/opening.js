@@ -22,9 +22,10 @@ const clamp = (v) => Math.max(0, Math.min(1, v));
 const soft = (v) => ((v = clamp(v)), v * v * (3 - 2 * v));
 const mix = (a, b, k) => a + (b - a) * k;
 const some = (n, k = 1) => (((Math.sin(n * 127.1 + k * 311.7) * 43758.5453) % 1) + 1) % 1;
-const ORDER = ['come', 'low', 'plan', 'near', 'crawl', 'attack', 'taken', 'etch', 'lords', 'rise', 'above', 'faces', 'turn', 'dock', 'across'];
+const ORDER = ['come', 'low', 'plan', 'near', 'crawl', 'etch', 'attack', 'taken', 'lords', 'rise', 'above', 'faces', 'turn', 'dock', 'across'];
 export const shotAt = (T) => ORDER.findLast((s) => T >= O[s]) ?? 'come';
 
+const TURNS = 4.2; // s into it, the first of them's a hotdog
 const ONE = [0.5, -21.6]; // where the one who looks round is
 const HOME = V(0, 4000, 0); // where it all is
 // The station, from the port you dock at (+Z) to the module on the far side of it (-Z). The top of all of it's at 0
@@ -61,7 +62,7 @@ const MARKS = [[SPINE, 0, 1, -0.95, 5, 0], [SPINE, 0, -7.5, -1.05, 6.4, 0], [SPI
 
 // The last shot of it: [s, where from, looking at], and smooth in between
 const OVER = [
-  [0, 1.8, 4.2, 21, 0, 0, 2], [2.3, 1.2, 7, -5, 0, -2, -30], [4.3, 2, 7.2, -33, 0.4, 0.6, -60], [5, 2.7, 6.9, -44, 0, 0.8, -66], [6, 4.4, 5, -56, 0, 1.6, -68.5], [7.5, 7.6, 4.8, -69, 0, 1.9, -68.5],
+  [0, 1.1, 1.7, 17.4, 0, 0.3, 6], [2.3, 1.2, 7, -5, 0, -2, -30], [4.3, 2, 7.2, -33, 0.4, 0.6, -60], [5, 2.7, 6.9, -44, 0, 0.8, -66], [6, 4.4, 5, -56, 0, 1.6, -68.5], [7.5, 7.6, 4.8, -69, 0, 1.9, -68.5],
   [9.1, 4, 6.6, -79.5, 0, 1, -58], [10.6, 0.4, 8.8, -82, 0, -1, -42], [13.8, 0, 7.6, -77.5, 0, -0.8, -38],
 ];
 const ALONG = [[0, 8.4, 1, 14, 0, -1.4, 3], [2, 5.4, 0.2, 5.4, -0.4, -0.6, -6], [3.7, 4.6, 2, -3.2, 0.2, 0, -18], [5.6, 2.6, 1.6, -14.5, 0, 0.5, -33]]; // (and in among them)
@@ -459,11 +460,12 @@ export class Opening {
     this.devoted.root.visible = cult || shot === 'etch' || shot === 'taken';
     this.inside.visible = shot === 'plan';
     this.dawn.visible = ['near', 'crawl', 'attack', 'rise', 'dock'].includes(shot);
-    this.last.root.visible = shot === 'taken';
+    for (const m of this.last) m.root.visible = shot === 'taken';
+    for (const f of this.franks) f.root.visible = false;
     this.dawn.scale.setScalar(1), (this.rays.visible = false);
     this.fresh.visible = shot === 'etch', (this.panel.visible = shot === 'etch' || shot === 'taken');
     this.devoted.blaze.value = this.devoted.first.value = 1;
-    this.sparks.visible = shot === 'crawl' || shot === 'etch';
+    this.sparks.visible = shot === 'crawl' || shot === 'etch' || shot === 'taken';
     this.burning.visible = this.halo.visible = this.streaks.visible = this.crumbs.visible = shot === 'low' || shot === 'come';
     if (['rise', 'above', 'faces'].includes(shot)) this.halo.visible = true;
     this.cake.scale.setScalar(CAKE / 0.6);
@@ -517,8 +519,24 @@ export class Opening {
     this.line.frustumCulled = false;
     this.station.add(this.line);
     // the one who's right in front of you
-    this.last = new Spaceman(this.game, '#d8482c');
-    this.root.add(this.last.root);
+    this.last = ['#d8482c', '#3a78c8', '#d8a01e'].map((c) => new Spaceman(this.game, c));
+    // what's scratched on each of them; and what it turns them into: level 1's Franks, with it still on them
+    const chest = (w) => new THREE.Mesh(new THREE.PlaneGeometry(w, w / 2), this.fresh.material.clone());
+    for (const m of this.last) m.mark = chest(0.66), m.mark.position.set(0, 0.33, 0.296), m.body.add(m.mark), this.root.add(m.root);
+    const frank = castModel('frank');
+    this.franks = Array.from({ length: frank ? 4 : 0 }, () => {
+      const f = this.game.crewFigure(frank);
+      f.bones = new Map(), (f.was = new Map());
+      f.root.traverse((o) => ((o.userData.shared = true), o.isBone && f.bones.set(o.name.replace(/\W/g, ''), o)));
+      f.mark = chest(0.56);
+      f.mark.material.map = this.steps[12].map;
+      f.mark.position.set(0, 0.74, 0.3);
+      f.root.add(f.mark);
+      f.root.updateMatrixWorld(true);
+      f.bones.get('Spine')?.attach(f.mark);
+      this.root.add(f.root);
+      return f;
+    });
   }
   lords_(T, time, shot) {
     const { choirmaster: M, carver: K, starer: Z } = this.lord;
@@ -551,6 +569,21 @@ export class Opening {
     });
   }
   // Out on the hull, by the port: four of them, and what's after them
+  // One of the ones they've turned. bent: how far over; up: his head
+  frank(f, dt, x, y, z, yaw, size, bent = 0, head = 0) {
+    for (const [b, q] of f.was) b.quaternion.copy(q);
+    f.root.visible = true;
+    f.root.position.set(x, y, z), f.root.rotation.set(0, yaw, 0), f.root.scale.setScalar(size);
+    f.update(dt);
+    f.root.updateMatrixWorld(true);
+    if (bent) this.bay.turn(f, 'Spine', bent, 0);
+    if (head) this.nod(f, head, 0);
+    f.mark.material.color.setScalar(0.75 + 0.35 * Math.sin(this.game.time * 5.2 + x));
+  }
+  // Four of them stood on the hull by the port, where there used to be astronauts
+  waiting(s, time, dt) {
+    [[-0.95, 11.6, 0.35], [0.7, 10.4, -0.2], [-0.25, 8.9, 0.1], [1.15, 12.3, 0.5]].forEach(([x, z, yaw], n) => this.franks[n] && this.frank(this.franks[n], dt, x, topAt(x), z, yaw + 0.15 * Math.sin(time * 0.6 + n * 2), SMALL * 1.1, 0.12, 0.1 * Math.sin(time * 0.9 + n)));
+  }
   hunt(s, time, on) {
     const [A, B, C, D] = this.men;
     for (const m of this.men) m.root.visible = on;
@@ -728,20 +761,58 @@ export class Opening {
   }
   // The last of them, up against the hull, and there's nowhere left to go
   taken(s, time, dt, T) {
-    const m = this.last;
-    const got = soft((s - 1.15) / 0.3);
-    const gone = soft((s - 1.75) / 0.75);
     this.panel.position.set(0, 1.9, -0.8);
-    m.pose([[mix(0.5, 2.5, got) + 0.25 * Math.sin(time * 14) * got, 0.5, 0.9 - 0.5 * got], [mix(0.6, 2.3, got) + 0.25 * Math.sin(time * 12) * got, 0.5, 1 - 0.5 * got]], [[0.1, 0.1, 0.2], [0.1, 0.1, 0.2]], [0.05 + 0.1 * Math.sin(time * 3), s < 1 ? 0.75 * Math.sin(s * 5.2) : 0.12 * Math.sin(time * 17)]);
-    m.root.position.set(0.04 * Math.sin(time * 19) * got, 0.12 - 2.6 * gone ** 1.4, 1.1 - 0.5 * gone), m.root.rotation.set(-0.25 * got, 0.1 * Math.sin(time * 2), 0.12 * got * Math.sin(time * 9));
-    this.grab ??= [0, 1, 2].map((k) => ({ id: some(k, 91), look: new THREE.Quaternion(), tilt: 0 }));
-    this.grab.forEach((o, k) => {
-      const up = soft((s - 0.75 - 0.18 * k) / 0.4);
-      const [x, y, z] = [[-0.12, 0.42, 0.42], [-0.95, 0.05, 0.85], [0.95, 0.1, 0.8]][k];
-      Object.assign(o, { x: x * (1 - 0.3 * got), y: y - 2.3 * (1 - up) - 2.6 * gone ** 1.4, z, yaw: [0, 0.75, -0.75][k], bow: 0.1 * got, reach: mix(0.9, -0.35, got), size: 1.02 });
-      o.look.setFromEuler(_e.set(0.15, o.yaw * 0.7, 0.2 * Math.sin(time * 5 + k * 2), 'YXZ'));
+    const eye = this.game.camera.position;
+    const spots = [];
+    this.grab ??= Array.from({ length: 7 }, (_, k) => ({ id: some(k, 91), look: new THREE.Quaternion(), tilt: 0 }));
+    const put = (k, o) => {
+      Object.assign(this.grab[k], { bow: 0, size: 1.02 }, o);
+      this.grab[k].look.setFromEuler(_e.set(o.nod ?? 0.1, o.yaw + (o.turn ?? 0), 0.15 * Math.sin(time * 4 + k * 2), 'YXZ'));
+    };
+    this.last.forEach((m, n) => {
+      const x = [0, -1.85, 1.85][n];
+      // (the one in the middle first, and then either side of him)
+      const t = s - [0, 0.45, 0.8][n];
+      const got = soft((s - 0.95) / 0.3);
+      const done = clamp((t - 1.5) / 1.8); // how much of it's on him
+      const swell = soft((t - 3.35) / 0.85);
+      const boom = t - TURNS;
+      const shiver = 0.012 * got + 0.03 * swell;
+      const w = (f, p) => Math.sin(time * f + p + n * 2);
+      m.root.position.set(x + shiver * w(41, 0), 0.12, 1.1 + shiver * w(37, 1)), m.root.rotation.set(-0.12 * swell, 0.05 * w(2, 0), 0);
+      m.pose([[mix(0.5, 0.15, got) + 0.1 * got * w(13, 0), mix(0.4, 1.35, got), mix(0.9, 0.25, got) + 0.15 * got * w(11, 1)], [mix(0.6, 0.15, got) + 0.1 * got * w(12, 2), mix(0.4, 1.35, got), mix(1, 0.25, got) + 0.15 * got * w(14, 3)]], [[0.1 + 0.25 * got * Math.max(0, w(10, 0)), 0.1, 0.2 + 0.4 * got * Math.max(0, w(10, 0))], [0.1 + 0.25 * got * Math.max(0, w(10, 3)), 0.1, 0.2 + 0.4 * got * Math.max(0, w(10, 3))]],
+        [mix(mix(0.05, 0.42, soft((t - 1.4) / 0.4)), -0.5, swell), s < 0.95 ? 0.75 * Math.sin(s * 5.2 + n) : 0.16 * w(16, 0)]);
+      m.burst(boom, swell);
+      const step = Math.floor(done * 12 + 0.001);
+      const o = this.steps[step];
+      m.mark.visible = done > 0 && boom < 0;
+      m.mark.position.z = 0.305 + 0.125 * swell, m.mark.scale.setScalar(1 + 0.25 * swell); // (it stays on the outside of him)
+      if (m.mark.material.map !== o.map) m.mark.material.map = o.map;
+      m.mark.material.color.setScalar(1.15 + 1.5 * swell);
+      const [tx, ty] = o.tip ? [(o.tip[0] / 256 - 0.5) * 0.66, 1.37 - (o.tip[1] / 128 - 0.5) * 0.33] : [0, 1.37];
+      if (done > 0 && done < 1) spots.push([x + tx, ty, 1.42]);
+      if (boom > 0 && boom < 0.5) for (let k = 0; k < 6; k++) spots.push([x + 0.5 * w(50, k * 3), 1.1 + 0.6 * w(47, k), 1.3]);
+      // the one who does it, from in front of him; and who's holding him
+      const come = soft((t - 0.95) / 0.45);
+      const back = soft((t - 3.3) / 0.4); // (it's done: and down on their faces to him)
+      const low = soft((boom - 0.05) / 0.4);
+      put(n, { x: x + tx - 0.44 - 0.3 * back, y: -1.1 - 1.4 * (1 - come) - 0.25 * back, z: 1.94 + 0.25 * back, yaw: Math.PI, reach: mix(1 + (ty - 1.37) / 0.42 + 0.05 * w(33, 0), 0, back), nod: -0.4, bow: 0.9 * low });
+      if (n) put(4 + n, { x: x + (n === 1 ? -1.02 : 1.02), y: 0.02 - 2.1 * (1 - got) - 0.5 * low, z: 0.92, yaw: n === 1 ? 0.9 : -0.9, reach: mix(0.55, 0.1, got) - 0.4 * low, nod: 0.15, bow: 0.95 * low });
+      // and there's no astronaut
+      const f = this.franks[n];
+      if (!f || boom < 0) return;
+      const wake = soft((boom - 0.65 - 0.12 * n) / 0.35);
+      if (n === 0 && boom > 1.25 && !f.moving && !f.struck) (f.struck = true), f.play('Claw', 0.9);
+      if (boom < 0.3) f.struck = false;
+      this.frank(f, dt, x, 0.12, 1.02 + (n ? 0.2 : 1.5) * soft((boom - 1.15) / 0.8), 0, 1 + 0.18 * Math.exp(-boom * 7), mix(0.75, 0.05, wake), mix(0.7, -0.05, wake));
     });
-    this.devoted.draw(this.grab, T);
+    // (either side of the one in the middle)
+    const held = soft((s - 0.75) / 0.4);
+    const off = soft((s - TURNS - 0.1) / 0.5);
+    put(3, { x: -0.98 - 0.1 * off, y: 0.05 - 2.2 * (1 - held) - 0.75 * off, z: 0.88 + 0.2 * off, yaw: 0.85, reach: mix(0.6, 0.12, held) - 0.4 * off, nod: 0.12, bow: 0.95 * off });
+    put(4, { x: 0.98 + 0.1 * off, y: 0.02 - 2.2 * (1 - soft((s - 0.9) / 0.4)) - 0.75 * off, z: 0.88 + 0.2 * off, yaw: -0.85, reach: mix(0.6, 0.08, held) - 0.4 * off, nod: 0.12, bow: 0.95 * off });
+    this.spark(spots, time, 0.55);
+    this.devoted.draw(this.grab, T, _u.copy(eye).sub(HOME));
     this.earth(60, 0, 0, 0.6);
   }
 
@@ -844,6 +915,7 @@ export class Opening {
     this.ship.quaternion.setFromUnitVectors(_y, _v.set(0, 0, -1));
     this.dawn.position.set(-120, 20, -190), this.dawn.rotation.set(0, 0.5, 0);
     this.move(T, _u.set(0, 80, -60).clone(), (o) => this.pray(o, T), () => 0.4);
+    this.waiting(s, time, dt);
     this.earth(46, 0.12, 0.5, 0.62);
   }
 
@@ -852,6 +924,7 @@ export class Opening {
     this.ship.position.set(0, -SPINE, PORT + 1.2 + 40 * SHIP);
     this.ship.quaternion.setFromUnitVectors(_y, _v.set(0, 0, -1));
     const hush = T - CHANT.stop;
+    this.waiting(s, time, dt);
     this.devoted.blaze.value = 1 + 1.7 * soft((hush - 1) / 1.6);
     const you = _u.copy(this.game.camera.position).sub(HOME).clone();
     // (it stops dead, wherever they'd got to. Up they come, one after another; and every one of them's looking at you)
@@ -976,7 +1049,7 @@ export class Opening {
       fov = 58;
     } else if (shot === 'crawl') {
       // low, along the side of it, right in among them
-      const k = s / (O.attack - O.crawl);
+      const k = s / (O.etch - O.crawl);
       cam.up.set(0, 1, 0);
       cam.position.copy(fly(ALONG, s, 1)).add(HOME);
       cam.lookAt(fly(ALONG, s, 4).add(HOME));
@@ -990,10 +1063,15 @@ export class Opening {
       this.light(0.24, [0xffc48a, 1.8, -30, 22, -50], [[0xdfe8ff, 60, 13, 2.4, 4.6, 11], [0x7fd4f4, 40, 10, 3, 2.6, 4], [0x4fbdea, 40 * this.hot.color.r, 16, -4, 1.4, 3]]);
       fov = 50;
     } else if (shot === 'taken') {
-      const k = s / (O.etch - O.taken);
-      at([mix(0.25, 0, k), 1.72, mix(3.1, 2.6, k)], [0, mix(1.62, 1.5, k), 0.8], 0.006 + 0.05 * soft((s - 1.1) / 0.3) * (1 - soft((s - 2.2) / 0.5)));
-      this.light(0.14, [0xbfd2ff, 0.5, 20, 30, 40], [[0xdfe8ff, 11, 7, 1.4, 2.8, 3], [0x5fc8f0, 9 * soft((s - 0.8) / 0.4), 6, 0, 1.3, 0]]);
-      fov = cam.aspect < 1.2 ? 52 : 40;
+      // in, while it's being done to him; and back, for all three of them
+      const go = soft((s - 0.6) / 2.4);
+      const out = soft((s - TURNS + 0.25) / 1.1);
+      const shake = 0.012 * soft((s - 3.3) / 0.7) * (1 - out) + 0.07 * Math.exp(-(((s - TURNS) / 0.14) ** 2));
+      at([mix(mix(0.3, 0.5, go), 0.15, out), mix(mix(1.72, 1.62, go), 1.45, out), mix(mix(3.6, 3.05, go), 5.1, out)], [mix(0, 0.05, go) * (1 - out), mix(1.5, 1.3, out), 1], 0.004 + shake);
+      const lit = clamp((s - 1.5) / 1.8);
+      const boom = Math.exp(-Math.max(0, s - TURNS) * 4) * (s > TURNS ? 1 : 0);
+      this.light(0.2 + 0.5 * boom, [0xbfd2ff, 0.6, 20, 30, 40], [[0xdfe8ff, 11, 9, 1.6, 2.9, 3.4], [0x5fc8f0, 0.9 * lit + 2.6 * soft((s - 3.35) / 0.8) * (1 - out) + 30 * boom, 6, 0.6, 1.2, 2.2], [0xffd0a0, 9 * out, 8, -1.6, 2.4, 3.8]]);
+      fov = cam.aspect < 1.2 ? 62 : 42;
     } else if (shot === 'etch') {
       const k = soft(s / 4.2);
       at([mix(3.1, 0.6, k), mix(2.7, 2.3, k), mix(2.5, 5.6, k)], [mix(-0.5, 0, k), mix(2.15, 1.72, k), 0], 0.01);
@@ -1033,7 +1111,7 @@ export class Opening {
     } else if (shot === 'dock') {
       const k = s / (O.across - O.dock);
       at([mix(8.6, 7.2, soft(k)), mix(-1.4, 6.6, soft((k - 0.35) / 0.6)), mix(23.5, 25, soft(k))], [mix(-1, 0, k), mix(-3.4, -0.4, soft((k - 0.35) / 0.6)), mix(14, -30, soft((k - 0.35) / 0.6))], 0.08 * Math.exp(-(((s - 3.1) / 0.22) ** 2)) + 0.004);
-      this.light(0.2, [0xffc48a, 1.1, -50, 26, -30], [[0x4fbdea, 60, 26, 5, 2, 2], [0xdfe8ff, 90, 24, 9, 3, 24]]);
+      this.light(0.2, [0xffc48a, 1.1, -50, 26, -30], [[0x4fbdea, 60, 26, 5, 2, 2], [0xdfe8ff, 90, 24, 9, 3, 24], [0xffe6cc, 26, 10, 1, 3, 13]]);
       fov = 58;
     } else {
       // from your end of it to the other, over all of them; round; and up, and back at them: that's what's in between
@@ -1041,7 +1119,7 @@ export class Opening {
       cam.position.copy(fly(OVER, s, 1)).add(HOME);
       cam.lookAt(fly(OVER, s, 4).add(HOME));
       const seen = soft((T - CHANT.stop - 0.9) / 0.8);
-      this.light(0.22, [0xffc48a, 1, -50, 30, mix(-30, -90, soft((s - 5) / 3))], [[0x4fbdea, 190 * this.great.material.color.r, 30, 0, 2, DECK.mid], [0xb060ff, 16, 12, 0, 3.4, LAB + 3], [0x9fe4ff, 50 * seen, 26, 0, 3, LAB + 12]]);
+      this.light(0.22, [0xffc48a, 1, -50, 30, mix(-30, -90, soft((s - 5) / 3))], [[0x4fbdea, 190 * this.great.material.color.r, 30, 0, 2, DECK.mid], [0xb060ff, 16, 12, 0, 3.4, LAB + 3], s < 3 ? [0xffe6cc, 34, 12, 2.4, 3, 14.5] : [0x9fe4ff, 50 * seen, 26, 0, 3, LAB + 12]]);
       fov = mix(66, 40, soft((T - CHANT.stop + 2.5) / 4.5));
     }
     // (the sky goes with you: it's the same way off wherever you are)

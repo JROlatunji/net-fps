@@ -20,7 +20,7 @@ export class Spaceman {
     b.box(-0.17, 0.17, 0.27, 0.46, 0.18, 0.27, GREY).box(-0.12, -0.02, 0.36, 0.42, 0.27, 0.285, '#c8503a').box(0.02, 0.12, 0.36, 0.42, 0.27, 0.285, '#4a90c8');
     b.box(-0.25, 0.25, 0.02, 0.66, -0.42, -0.17, WHITE).box(-0.2, 0.2, 0.12, 0.3, -0.44, -0.42, GREY).box(-0.27, 0.27, 0.58, 0.68, -0.4, -0.2, GREY);
     b.add(cyl(0.18, 0.18, 0.07, 9).translate(0, 0.57, 0), GREY);
-    this.body.add(b.mesh(paint));
+    this.body.add((this.torso = b.mesh(paint)));
     // helmet, and what he's looking out of
     this.head = new THREE.Group();
     this.head.position.set(0, 0.76, 0);
@@ -49,6 +49,8 @@ export class Spaceman {
     };
     this.arms = [-1, 1].map((s) => limb(s * 0.32, 0.46, 0.095, 0.29, 0.27, false));
     this.legs = [-1, 1].map((s) => limb(s * 0.125, -0.06, 0.12, 0.4, 0.38, true));
+    // (what comes off when it goes: [the piece, where it was, which way it goes])
+    this.bits = [[this.head, 0.2, 1.5, 0.7], [this.arms[0][0], -1.5, 0.7, 0.5], [this.arms[1][0], 1.6, 0.5, 0.6], [this.legs[0][0], -0.8, -0.5, 0.9], [this.legs[1][0], 0.9, -0.4, 0.8]].map(([o, ...to]) => [o, o.position.clone(), V(...to)]);
   }
 
   // arms, legs: [[lifted forwards, out to the side, elbow or knee], the same for the other one]; head: [down, round]
@@ -59,6 +61,17 @@ export class Spaceman {
       low.rotation.x = bend * k;
     });
     this.head.rotation.set(head[0], head[1], 0);
+  }
+  // It's burst, t s ago: the suit's in pieces, and there's no him. (Under 0: he's still in it. swell: 0 to 1, how near it is)
+  burst(t, swell = 0) {
+    this.torso.visible = t < 0;
+    this.torso.scale.set(1 + 0.28 * swell, 1 + 0.06 * swell, 1 + 0.34 * swell);
+    for (const [o, at, to] of this.bits) {
+      const k = Math.max(0, t);
+      o.position.copy(at).addScaledVector(to, 2.6 * k).add(_v.set(to.x * 0.09 * swell, to.y * 0.03 * swell, 0));
+      if (t >= 0) o.rotation.set(to.y * k * 5, to.x * k * 4, to.z * k * 6);
+      o.visible = t < 1.8;
+    }
   }
   // running for it: t is how far through his stride he is
   run(t, wild = 1) {
@@ -71,3 +84,4 @@ export class Spaceman {
     this.pose([[1.6 + 1.1 * k * w(0, 11), 0.7 + 0.4 * w(1, 8), 0.7 + 0.5 * w(2, 13)], [1.6 + 1.1 * k * w(3, 12), 0.7 + 0.4 * w(4, 9), 0.7 + 0.5 * w(5, 14)]], [[0.3 + 0.8 * k * w(6, 10), 0.2, 0.7 + 0.5 * w(7, 12)], [0.3 + 0.8 * k * w(8, 11), 0.2, 0.7 + 0.5 * w(9, 13)]], [0.3 * w(10, 7), 0.6 * w(11, 6)]);
   }
 }
+const _v = V(0, 0, 0);

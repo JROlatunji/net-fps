@@ -12,7 +12,7 @@ import { GULP } from './level2.js';
 import { MASS } from './horde.js';
 
 export const SKIP_SCENES = PLAYTEST;
-const MOST = 90; // s of it at most, whatever happens
+const MOST = 130; // s of it at most, whatever happens
 const STEP = 1 / 30;
 
 // Which scene everybody's watching, or null

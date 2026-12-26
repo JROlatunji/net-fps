@@ -102,6 +102,10 @@ const SPACE = {
   // (hands and feet on the hull, a lot of them; and whoever they've got, over a radio)
   hunt: (s) => Array.from({ length: 22 }, (_, n) => s.sfx('boxBreak', 0.2 + 0.012 * n, n * 0.11, 0.7 + 0.25 * Math.sin(n * 5))),
   caught: (s) => (s.sfx('sdLand', 0.9, 0, 0.7), s.sfx('grab', 0.9, 0.03, 0.7), s.sfx('scream', 0.4, 0.1, 1.3)),
+  // (the astronauts: it takes; the suit goes; and that's a Frank)
+  swell: (s) => (s.sfx('ready', 0.9, 0, 0.35), s.sfx('sdRumble', 0.8, 0, 0.9), s.sfx('scream', 0.35, 0.15, 1.2)),
+  burst: (s) => (s.sfx('bomberBurst', 1, 0, 0.9), s.sfx('splat', 1.2, 0.03, 0.8), s.sfx('turned', 1, 0.05)),
+  frank: (s) => (s.sfx('frankIdle', 1.3, 0, 0.8), s.sfx('frankGo', 1.4, 0.45, 0.9)),
   lords: (s) => (s.sfx('sdRumble', 1, 0, 0.4), s.sfx('organ', 0.35, 0.1, 0.5)),
   neck: (s) => [0, 0.5, 0.95, 1.35, 1.7, 2].forEach((t, n) => s.sfx('boxBreak', 0.4 + 0.05 * n, t, 0.6 + 0.05 * n)),
   hush: (s) => s.sfx('sdLand', 1.1, 0, 0.45),
