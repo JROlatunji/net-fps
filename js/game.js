@@ -4652,6 +4652,8 @@ function sauceFigure(root, sauce, char, of) {
       if (!m.map) continue;
       m.userData.clean ??= m.map;
       m.map = sauce ? saucedSkin(m.userData.clean, char, of) : m.userData.clean;
+      // (flux shines, in the dark)
+      if (of === 'flux' && m.emissive) (m.userData.dim ??= m.emissive.getHex()), m.emissive.setHex(sauce ? 0x4a1470 : m.userData.dim);
     }
   });
 }

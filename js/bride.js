@@ -150,7 +150,7 @@ function openWide(w, d, c, all) {
   const first = !d.told.has('flux4');
   const V = K.vortex;
   if (!c.pews.lay) reseat(w, c, 0); // (they've been through the wedding, and it's a mess. Up they go)
-  Object.assign(c, { weak: null, by: null, to: null, mark: null, at: null, holdT: {}, guts: [], why: null, lit: 0, land: null, bad: false, said: first, air: {}, made: false, spent: false, warned: false, flo: null, lump: null, plus: false, met: false, hurried: false, blow: first ? FILL.blow : V.blow[hardOf(c)], charge: first ? FILL.first : FILL.every[hardOf(c)] });
+  Object.assign(c, { weak: null, by: null, to: null, mark: null, at: null, holdT: {}, guts: [], why: null, lit: 0, land: null, bad: false, said: first, air: {}, made: false, spent: false, warned: false, flo: null, lump: null, deserted: false, plus: false, met: false, hurried: false, blow: first ? FILL.blow : V.blow[hardOf(c)], charge: first ? FILL.first : FILL.every[hardOf(c)] });
   if (c.doc.at === 'out') c.doc = { at: 'back', t: 0 };
   for (const p of all) p.loose = 0;
   change(c, 'vortex');
@@ -212,7 +212,7 @@ export function stepBride(w, d, dt, on) {
   c.doc.t += dt;
   if (c.doc.at === 'back' && c.doc.t > DOC.back) c.doc = { at: 'in', t: 0 };
   for (const g of c.guts) g.t += dt;
-  if (c.guts.some((g) => !w.players.has(g.id))) (c.guts = c.guts.filter((g) => w.players.has(g.id))), c.guts.length || clearOut(w, c); // (they've left the game)
+  if (c.guts.some((g) => !w.players.has(g.id))) (c.guts = c.guts.filter((g) => w.players.has(g.id))), c.guts.length || ((c.deserted = true), clearOut(w, c)); // (they've left the game)
   Object.assign(w.gates, { chemOut: 0, chemIn: 0, lockB: 1, between: 0, hallIn: 1, pews: c.act === 'show' && c.t < SHOW.run ? 1 : 0, apse: ['loot', 'go', 'launch'].includes(c.act) ? 0 : 1 });
   const at = (list, fn) => list.forEach(([t, id]) => was < t && c.t >= t && fn(id));
   const noise = (what, x = b.x, z = b.z) => w.events.push({ k: 'wedding', what, x, y: UP + 3, z });
@@ -525,7 +525,7 @@ function stepBelly(w, d, c, dt, all, on) {
   const { b } = c;
   guests(w, c, dt, 1);
   her(w, d, c, dt, on);
-  if (!c.guts.length && !c.made) return (d.turn = null), openWide(w, d, c, all); // (they've left the game)
+  if (c.deserted && !c.guts.length && !c.made) return (d.turn = null), openWide(w, d, c, all); // (they've left the game)
   within(w, d, c, dt, on);
   if (c.act !== 'belly') return; // (that's them dead)
   if (c.t > 0.5 && c.t < 3) for (const id of ['dance1', 'dance2']) tell(w, id);
@@ -864,7 +864,8 @@ function jobOf(w, p) {
     const post = K.posts.reduce((a, z) => (Math.abs(z - p.m.z) < Math.abs(a - p.m.z) ? z : a), K.posts[0]);
     const spots = [];
     for (const o of bots.slice(0, k + 1)) spots.push(grip(o.m, spots));
-    const [x, z] = spots[k] ?? [inFrom(s, 1), post]; // (a post, while they're all up in the air)
+    // (nearly out of time, and not there yet? Whatever's nearest, whoever else has got hold of it: nobody's to be sucked in who didn't mean to be)
+    const [x, z] = (c.act === 'vortex' && c.t > c.blow - 2 && grip(p.m)) || (spots[k] ?? [inFrom(s, 1), post]); // (a post, while they're all up in the air)
     const at = [x, UP, z];
     return { at: p.grip || holdBy(p.m) ? [p.m.x, p.m.y, p.m.z] : at, job: mine && c.act === 'vortex' && c.t > c.blow + 1 + (k % 2) * 0.4 ? 'let' : 'hold' };
   }
