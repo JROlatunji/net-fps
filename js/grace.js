@@ -475,7 +475,7 @@ Object.assign(LINES, {
   end3: ['Grace', 'I have never been so glad to be on the phone.', 'shocked'], // (cut, by the Groom, Dec 26: nobody says it. It's only here because lines go by position)
   door1: ['Jamal', 'Behind that wall. There used to be a door.'],
   door2: ['Grace', 'There’s a giant magnet in it now! Yours is stronger, isn’t it? Pull it out!', 'determined'],
-  door3: ['Grace', 'I said the magnet, not the whole WALL! Go on, everybody on that rocket!', 'shocked'],
+  door3: ['Grace', 'There it is! Quick, everybody on the rocket!', 'determined'],
 });
 
 // Level 3's opening (level3.js OPEN_SAYS has when). The story's the Groom's (Dec 26); the words are Claude's, NOT approved
