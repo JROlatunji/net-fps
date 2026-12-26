@@ -336,7 +336,6 @@ function stepVortex(w, d, c, dt, all, { call, tell }) {
     const last = left.length === 1 && all.length > 1;
     if (d.wasted) (d.wasted = false), call(w, 'ring8');
     else call(w, ['back1', 'back2', 'back3', 'back4'][(n - 1) % 4]), add(last ? 'ring5' : 'ring4');
-    if (c.poured === 2 && !d.told.has('flux5')) d.told.add('flux5'), add('flux5', 'flux6');
   }
   // her own guests go first: whoever's on their feet, and then whoever isn't
   tear(w, c, c.t, c.blow);
@@ -470,7 +469,7 @@ function stopped(w, d, c, who, all, call) {
   const people = c.guts.some((g) => !w.players.get(g.id)?.bot);
   const shouts = [...(people ? ['shout1'] : []), ...(people && all.length > 1 ? ['shout2'] : [])];
   const n = (d.outs = (d.outs ?? 0) + 1);
-  const said = first ? ['flux9', 'flux10', ...shouts, 'flux11', 'who1', 'who2', 'who3'] : [...shouts, ['spat1', 'spat2', 'spat3', 'spat4'][(n - 2) % 4]];
+  const said = first ? ['flux9', 'flux10', ...shouts, 'flux11', 'who1', 'who2', 'who3']   : [...(n === 3 ? ['flux5', 'flux6'] : []), ...shouts, ['spat1', 'spat2', 'spat3', 'spat4'][(n - 2) % 4]];
   call(w, said[0]);
   for (const id of said.slice(1)) d.lines.push({ id, at: w.time, stage: d.stage });
   change(c, 'belly');

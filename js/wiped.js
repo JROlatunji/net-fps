@@ -30,7 +30,7 @@ export const CARDS = {
   chem: 'Please Drink Responsibly',
   bride: 'Please Remain Seated',
   quench: 'No Quenches Please',
-  fluxed: 'We Regret to Say We Are Fluxed', // (all of you)
+  fluxed: 'All Guests Have Now Been Fluxed On', // (all of you)
 };
 const SAME = { start: 'block', walkup: 'block', intro: 'block' };
 
@@ -47,6 +47,6 @@ export function cardOf(d) {
 // [the card, and why, if the magnet's quenched: it isn't plain to see]
 export function wiped(d, many) {
   const card = cardOf(d);
-  const why = !['quench', 'fluxed'].includes(card) ? '' : d.br.al ? 'There was nobody left who hadn’t been fluxed' : d.br.tw ? 'Somebody got fluxed twice' : d.br.lt ? 'Nobody got Dr Quench out of the pump in time' : 'Nobody let go';
+  const why = !['quench', 'fluxed'].includes(card) ? '' : d.br.al ? 'There was nobody left who hadn’t been fluxed on' : d.br.tw ? 'Somebody got fluxed on twice' : d.br.lt ? 'Nobody got Dr Quench out of the pump in time' : 'Nobody let go';
   return [CARDS[card] ?? (many ? 'You all died' : 'You died'), why];
 }

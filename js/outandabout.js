@@ -4,6 +4,7 @@
 import { BRIDE as K, UP } from './level2.js';
 import { DOCS, flyAt } from './bride.js';
 import { DOC } from './fluxpump.js';
+import { Squirt } from './squirt.js';
 
 const clamp = (v) => Math.max(0, Math.min(1, v));
 const soft = (v) => v * v * (3 - 2 * v);
@@ -31,6 +32,8 @@ export class OutAndAbout {
   constructor(church) {
     this.church = church;
     this.s = 9;
+    // (and what comes up after him)
+    this.squirt = new Squirt(church.root, { n: 260, lasts: 1.4, spurts: 4, floor: UP + 0.04 });
   }
   play(clip) {
     const { church } = this;
@@ -43,11 +46,13 @@ export class OutAndAbout {
   // on: there's a fight; hq: where he is [DOCS, s of that]
   update(on, hq, time, dt) {
     const f = this.church.him;
-    if (!f || !on || !hq) return;
+    if (!f || !on || !hq) return this.squirt.update(-1, []);
     const at = DOCS[hq[0]];
     if (at !== this.at) (this.at = at), (this.s = hq[1]);
     else this.s = Math.abs(this.s + dt - hq[1]) > 0.35 ? hq[1] : this.s + dt;
     const t = this.s;
+    const [ox, oy, oz] = K.vortex.mouth;
+    this.squirt.update(at === 'out' ? t - UPSTAIRS : -1, [-3, 0.5, 3.5].map((x) => ({ from: [ox, oy, oz + 0.6], to: [ox + x, UP, oz + 9 + Math.abs(x)], s: 1.05 })), this.church.game.camera.position);
     const r = f.root;
     r.visible = at === 'back' || (at === 'out' && t > UPSTAIRS);
     if (!r.visible) return;

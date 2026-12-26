@@ -19,7 +19,6 @@ import { CLIMBING, DROP } from './horde.js';
 export const FILL = { every: [30, 29, 27.5, 26], first: 48, blow: 20 }; // (blow: the first time, s till nobody can stand)
 export const LIGHT = 0.3; // times as heavy as you usually are, in there, till he's out
 export const DOC = { out: 2.6, back: 2.3, spot: [B.x + 3.4, -238.7] }; // s he's in the air, each way; where he comes down: by the buttons
-export const WET = 1.6; // s of it coming out of the pump, all over you
 const REACH = 2.5;
 const RISE = 1.7; // s from the end of her oesophagus into the ring
 

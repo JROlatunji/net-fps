@@ -48,6 +48,7 @@ import { Maws } from './maws.js';
 import { barLine } from './barhud.js';
 import { ACTS as BRIDE_ACTS, WATCHING, backAt, flight, flyAt, frontAt, holdBy } from './bride.js';
 import { atPump } from './fluxpump.js';
+import { FluxLines } from './fluxlines.js';
 import { LAUNCH, SHOTS, SHOW, TWICE } from './bridecut.js';
 import { herNow, twoShot } from './twoshot.js';
 import { moveOf } from './costume-clips.js';
@@ -3518,7 +3519,7 @@ export class Game {
         case 'flux':
           // (Dr Quench's out of the pump, and it's all over whoever's in there. Everybody else: she's let go)
           this.shake = Math.max(this.shake, 0.35);
-          if (this.combat?.st) this.screenFlash(0.5, 0.12, 0.8, 0.9, 0.5), this.hud.fluxed();
+          if (this.combat?.st) setTimeout(() => (this.screenFlash(0.5, 0.12, 0.8, 0.9, 0.5), this.hud.fluxed()), 420); // (once it's got to you)
           break;
         case 'heave':
           this.shake = Math.max(this.shake, 0.4);
@@ -3888,7 +3889,7 @@ export class Game {
     // stands; the HUD doesn't give away what's coming: Jamal, Dec 22)
     if (d.st === 'block' && d.run && !d.sf) meta = !d.op && !c.sauce ? 'Nobody pushing' : '';
     if (c.sauce) meta = (meta ? meta + ' · ' : '') + 'You’re Sauced';
-    if (d.br) meta = c.mu ? 'You’ve had the punch • Don’t touch it again' : (c.mk && !c.st && d.br.k !== undefined ? 'You’re fluxed • ' : '') + (d.br.lf === undefined || WATCHING.has(BRIDE_ACTS[d.br.a]) || ['loot', 'go'].includes(BRIDE_ACTS[d.br.a]) ? '' : d.br.lf ? `${d.br.lf} of you can still go in` : 'Nobody left to go in');
+    if (d.br) meta = c.mu ? 'You’ve had the punch • Don’t touch it again' : (c.mk && !c.st && d.br.k !== undefined ? 'You’ve been fluxed on • ' : '') + (d.br.lf === undefined || WATCHING.has(BRIDE_ACTS[d.br.a]) || ['loot', 'go'].includes(BRIDE_ACTS[d.br.a]) ? '' : d.br.lf ? `${d.br.lf} of you can still go in` : 'Nobody left to go in');
     else if (d.cm) meta = c.mu ? 'You’ve gone green • Don’t touch the concoction' : ''; // (no sides in the bar: his, Dec 26)
     else if (c.sd !== undefined) meta = SIDES[c.sd][1];
     if (d.st === 'done') meta = tier + ' of 7 tiers survived' + (this.net.isHost ? ' • Pause to replay' : '');
@@ -3897,7 +3898,7 @@ export class Game {
     this.hud.setObjective(d.explore || ['leave', 'demo'].includes(d.st) ? '' : SECTION_NAMES[d.sec] ?? '', d.explore ? '' : line, meta);
     this.giftHud(c, d);
     if (d.boss) this.hud.setObjectiveBar(d.boss[0] / d.boss[1], d.boss[2] ? 'Shub-Dogoth' : 'The Dog Father · Cake ' + tier + '/7', true, (d.boss[11] ?? 0) / d.boss[1]);
-    else if (d.br?.k !== undefined) this.hud.setObjectiveBar(d.br.k, 'Flux', d.br.k > 0.7);
+    else if (d.br?.k !== undefined) this.hud.setObjectiveBar(d.br.k, 'Quench', d.br.k > 0.7);
     else if (d.cm?.a === 0 && d.cm.b > 0 && !d.cm.o) this.hud.setObjectiveBar(d.cm.b, '');
     else if (d.cm?.h || (d.cm?.a > 2 && !d.br)) this.hud.setObjectiveBar(d.cm.f / (d.cm.fl || CHEM.fuse), `${Math.ceil(d.cm.f)}`, d.cm.f < 3);
     else if (d.cart)
@@ -4526,6 +4527,8 @@ export class Game {
     // (been in the bride? Covered in flux, and there's no getting it off: his, Dec 26)
     const flux = Boolean(c?.mk && this.church) && !sauce;
     if (av.figure && flux !== Boolean(av.flux)) (av.flux = flux), sauceFigure(av.figure.root, flux, av.char, 'flux');
+    // (and its field lines, round and round them, till they aren't marked any more: his too)
+    if (flux || av.lines) (av.lines ??= new FluxLines(av.group)).update(flux, this.time, (av.char?.length ?? 0) * 1.7);
     // (and level 2, from when the front doors shut: whose side they're on)
     this.showStatus(av, sauce ? 'tomato' : this.bossFight ? 'clean' : c?.mk && !(c.mu && this.church) ? 'magnet' : this.noSides && !c?.mu ? null : c?.sd !== undefined ? SIDES[c.sd][0] + (c.mu ? 'Mut' : '') : null);
   }
@@ -4629,6 +4632,7 @@ export class Game {
   }
 
   removeAvatar(avatar) {
+    avatar.lines?.dispose();
     this.scene.remove(avatar.group);
     // (a roster figure shares its model's geometry and textures: only its materials go)
     avatar.figure?.dispose();

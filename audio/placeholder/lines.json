@@ -818,51 +818,50 @@
   "said right"
  ],
  "ring2": [
-  "She’s about to flux.",
+  "She’s running the magnet too hard. It’s going to quench.",
   "am_michael",
   1.0,
   ""
  ],
  "ring3": [
-  "She’s about to WHAT?!",
+  "How do we stop it?!",
   "af_heart",
   1.12,
-  "",
-  "said right"
+  ""
  ],
  "ring4": [
-  "Grab hold! Who HASN’T been fluxed yet?!",
+  "Grab hold! Who HASN’T been fluxed on yet?!",
   "af_heart",
   1.12,
   "",
   "said right"
  ],
  "ring5": [
-  "Grab hold! There’s only one of you left who hasn’t been fluxed, and you know who you are!",
+  "Grab hold! There’s only one of you left who hasn’t been fluxed on, and you know who you are!",
   "af_heart",
   1.12,
   ""
  ],
  "ring8": [
-  "Nobody gets fluxed twice, and last time you ran out of people! Grab hold, and don’t waste them!",
+  "Nobody gets fluxed on twice, and last time you ran out of people! Grab hold, and don’t waste them!",
   "af_heart",
   1.12,
   ""
  ],
  "ray1": [
-  "Nobody’s let go! She can’t hold much more!",
+  "Nobody’s let go! That magnet’s not going to hold!",
   "af_heart",
   1.12,
   ""
  ],
  "ray2": [
-  "Not them! They’re fluxed already!",
+  "Not them! They’ve already been fluxed on!",
   "af_heart",
   1.12,
   ""
  ],
  "ray3": [
-  "She’s fluxed every single one of you!",
+  "She’s fluxed on every single one of you!",
   "af_heart",
   1.12,
   ""
@@ -1047,7 +1046,7 @@
   ""
  ],
  "died1": [
-  "They didn’t make it! She’s still hungry, so it’ll have to be somebody else!",
+  "They didn’t make it! Somebody else has got to go in!",
   "af_heart",
   1.12,
   ""
@@ -1059,13 +1058,13 @@
   ""
  ],
  "out1": [
-  "You can come out now! Mind the step, it’s a bit fluxy.",
+  "You can come out now! Mind the step, there’s still flux on it.",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,"
  ],
  "out2": [
-  "Don’t ask! Just GO, before she does it again!",
+  "Don’t ask! Just GO, before she fluxes on you again!",
   "af_heart",
   1.12,
   "",
@@ -2029,13 +2028,13 @@
   ""
  ],
  "flux1": [
-  "She’s got a pump to get rid of it. It must be stuck.",
+  "There’s a flux pump inside her. It must be jammed.",
   "am_michael",
   1.0,
   ""
  ],
  "flux2": [
-  "Is that the big wheel? Only I seem to be in it.",
+  "Ah. That might be me! I seem to be stuck inside it.",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,"
@@ -2048,14 +2047,13 @@
   "said right"
  ],
  "flux4": [
-  "Get in there and knock him out of it, before she fluxes EVERYWHERE!",
+  "Get in there and knock him out of it, before that magnet quenches!",
   "af_heart",
   1.12,
-  "",
-  "said right"
+  ""
  ],
  "flux5": [
-  "How much flux has she GOT?!",
+  "How much flux is IN there?!",
   "af_heart",
   1.12,
   "",
@@ -2068,19 +2066,19 @@
   ""
  ],
  "flux7": [
-  "Could somebody hurry? I can feel a big one coming.",
+  "Could somebody hurry? The magnet’s making a funny noise.",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,"
  ],
  "flux8": [
-  "Then we’re fluxed.",
+  "That’s everybody, then.",
   "am_michael",
   1.0,
   ""
  ],
  "flux9": [
-  "Is that all FLUX?!",
+  "Did she just FLUX on them?!",
   "af_heart",
   1.12,
   "",
@@ -2093,7 +2091,7 @@
   ""
  ],
  "flux11": [
-  "It’s perfectly natural! Everybody fluxes at weddings.",
+  "It’s perfectly natural! Everybody gets fluxed on at weddings.",
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,"
@@ -2171,14 +2169,14 @@
   "asetrate=24000*0.93,aresample=24000,"
  ],
  "plus2": [
-  "I said ONE of you! Now you’re BOTH fluxed!",
+  "I said ONE of you! Now you’re BOTH going to get fluxed on!",
   "af_heart",
   1.12,
   "",
   "said right"
  ],
  "died3": [
-  "They didn’t make it, and she’s still filling up! Somebody else, get in there!",
+  "They didn’t make it, and it’s still going to quench! Somebody else, get in there!",
   "af_heart",
   1.12,
   ""
