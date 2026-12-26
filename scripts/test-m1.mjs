@@ -31,7 +31,7 @@ const { chromium, devices } = require('playwright');
 
 const RESULTS = join(root, 'test-results');
 mkdirSync(RESULTS, { recursive: true });
-const PLAY_SECONDS = Number(process.env.PLAY_SECONDS ?? 75);
+const PLAY_SECONDS = Number(process.env.PLAY_SECONDS ?? 100); // (the first of it's quiet: no hotdogs till the cart's gone 5 m, spill.js)
 const PERF_SECONDS = Number(process.env.PERF_SECONDS ?? 20);
 const ONLY = process.env.ONLY?.split(',').map(Number);
 const run = (n) => !ONLY || ONLY.includes(n);
