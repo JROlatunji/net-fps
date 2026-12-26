@@ -33,9 +33,9 @@
   // a piece of the sloping ground, that swings up on its top edge till it's level, and stays; and then it's ground again, and you're sliding. r: where its top edge is;
   // long: how far it sticks out when it's level; side: which way that is (-1: to the left)
   const flap = (f0, f1, r, u, side, late, o = {}) => FLAP.push({ ...span(f0, f1, Math.min(r, r + side * (o.long ?? 3.8)), Math.max(r, r + side * (o.long ?? 3.8))), h: w((f0 + f1) / 2, r, u), y: u + UP, n: WAY[H][1].map((v) => v * side), wide: f1 - f0, long: 3.8, late, every: 8, stay: 4.6, ...o });
-  // a solar wing stood right across the way, with a door in it, just where you're meant to go through: so there's no going round something, or over it. And one with no door
-  const wall = (f, r0, r1, u0, u1, d0, d1, u, h, th = 0.3) => { across(f, r0, r1, u0, u1, d0, d1, u, u + h, 'fin', th), door(f - 0.05, d0, d1, u, h); };
-  const fin = (f, r0, r1, u0, u1) => box(f, f + 0.4, r0, r1, u0, u1, 'fin');
+  // debris netting, strung right across the way, with a door in it (you can see through it: solar panels there hid where you were going, the Groom, Dec 26), just where you're meant to go through: so there's no going round something, or over it. And one with no door
+  const wall = (f, r0, r1, u0, u1, d0, d1, u, h, th = 0.3) => { across(f, r0, r1, u0, u1, d0, d1, u, u + h, 'net', th), door(f - 0.05, d0, d1, u, h); };
+  const fin = (f, r0, r1, u0, u1) => box(f, f + 0.4, r0, r1, u0, u1, 'net');
   // the rest of the station, that you never touch: girders, cans, sails. [what, from, to, how big]
   const girder = (a, b, k = 1.6) => DRESS.push(['girder', w(...a), w(...b), k]), can = (a, b, k) => {
     const [p, q] = [w(...a), w(...b)], x = Math.abs(p[0] - q[0]) > 0.1, e = 0.4 * k;
@@ -105,12 +105,12 @@
   // no floor: the bottom left of it's torn open, and that's the abyss. The bottom right's a slope, and it'll have you out of there. What you stand on comes up out of the
   // slope, and goes back in; and slabs slide down across the way. Then the bottom's shut again, and there's a set of jaws
   (SEC = 6);
-  door(137.95, -5.5, -4.5, -34.4, 2.1), across(138, -18, 5.3, -66, -6, -5.5, -4.5, -34.4, -32.3, 'fin', 0.6), slab(138, 146, -5.5, -4.5, -34.4, 'floor', 0.4), box(138.6, 146.4, -5.9, -5.5, -34.4, -32.3, 'inside'), box(138.6, 145, -4.5, -4.1, -34.4, -32.3, 'inside'), box(146, 146.4, -5.5, -4.5, -34.4, -32.3, 'inside'), box(138.6, 146.4, -5.9, -4.1, -32.3, -31.9, 'inside');
+  door(137.95, -5.5, -4.5, -34.4, 2.1), across(138, -18, 5.3, -66, -6, -5.5, -4.5, -34.4, -32.3, 'net', 0.6), slab(138, 146, -5.5, -4.5, -34.4, 'floor', 0.4), box(138.6, 146.4, -5.9, -5.5, -34.4, -32.3, 'inside'), box(138.6, 145, -4.5, -4.1, -34.4, -32.3, 'inside'), box(146, 146.4, -5.5, -4.5, -34.4, -32.3, 'inside'), box(138.6, 146.4, -5.9, -4.1, -32.3, -31.9, 'inside');
   go(140, -5, -34.4), go(145.5, -5, -34.4);
   const TURN = w(145.5, -4.5, 0);
   from(TURN[0], TURN[2], 2), sign(50, 0, -22);
   const MACH = { at: w(0, 0, -36), from: 10, to: 112, half: 9, open: [32, 101], shut: [97, 101], beams: [], jaws: 101 }; // (half: from the middle of it to a corner)
-  tunnel(0, 10, -0.5, 0.5, -34.4, 2.1), across(9.4, -28, 7.8, -68, -4, -0.5, 0.5, -34.4, -32.3, 'fin', 0.6), slab(10, 11.6, -1, 1, -34.4, 'floor'), slab(97, 112, -1.5, 1.5, -43.6, 'floor'), slab(112, 119, -2.4, 2.4, -43.6);
+  tunnel(0, 10, -0.5, 0.5, -34.4, 2.1), across(9.4, -28, 7.8, -68, -4, -0.5, 0.5, -34.4, -32.3, 'net', 0.6), slab(10, 11.6, -1, 1, -34.4, 'floor'), slab(97, 112, -1.5, 1.5, -43.6, 'floor'), slab(112, 119, -2.4, 2.4, -43.6);
   tilt(10, 97, 0, 9, -36, -1, Math.PI / 4, { slick: 19 }), tilt(101, 112, 0, 9, -36, -1, Math.PI / 4, { slick: 19 }), tilt(10, 32, -9, 0, -36, 1, Math.PI / 4, { slick: 19 }), tilt(101, 112, -9, 0, -36, 1, Math.PI / 4, { slick: 19 });
   // (all of it goes round every 8 s, slabs and all, one after another: so there's always a way on, if you keep going)
   // (the one on the left first; three on the right)
@@ -220,11 +220,13 @@
     const at = (c, more) => (x ? { x0: b.x0 - more, x1: b.x1 + more, z0: c - 0.25, z1: c + 0.25 } : { x0: c - 0.25, x1: c + 0.25, z0: b.z0 - more, z1: b.z1 + more });
     return [[side * (half - 0.25), 4], [side * (half - 0.25), 1.5], [side * (half - 0.25), 0], [0, 0], [-side * (half - 0.25), 0]].map(([c, more]) => ({ ...at(mid + c, more), y0: b.y1, y1: b.y1 + TALL, m: 'panel' }));
   }
-  // and the ones on their own: a row down each side of a stretch of it, this far out
+  // and down each side of a stretch of it, this far out: netting too, with a wing at every join, turned edge on to you, so you can see out
   const ROWS = [];
   for (const [x, z, h, f0, f1, out, u] of [[0, 0, 0, 26, 184, [-31, 27], -14], [-4, -195, 1, 62, 136, [-44, 16], -40], [TURN[0], TURN[2], 2, 120, 190, [-33, 33], -44]]) for (const o of out) for (let f = f0; f < f1; f += 23) {
     const [q, e] = WAY[h], p = (k) => [x + q[0] * k + e[0] * o, z + q[1] * k + e[1] * o], [i, j] = [p(f), p(f + 23)], [tx, tz] = [0.25 * Math.abs(q[1]), 0.25 * Math.abs(q[0])], y = u - (h ? 0 : f * 0.17);
-    ROWS.push({ x0: Math.min(i[0], j[0]) - tx, x1: Math.max(i[0], j[0]) + tx, z0: Math.min(i[1], j[1]) - tz, z1: Math.max(i[1], j[1]) + tz, y0: y - TALL * 0.55, y1: y + TALL * 0.75, m: 'panel' });
+    ROWS.push({ x0: Math.min(i[0], j[0]) - tx, x1: Math.max(i[0], j[0]) + tx, z0: Math.min(i[1], j[1]) - tz, z1: Math.max(i[1], j[1]) + tz, y0: y - TALL * 0.55, y1: y + TALL * 0.75, m: 'net' });
+    const b = ROWS.at(-1), k = Math.sign(o) * 0.5, [m, n] = [[i[0] + e[0] * k, i[1] + e[1] * k], [i[0] + e[0] * k * 23, i[1] + e[1] * k * 23]], [ax, az] = [0.25 * Math.abs(e[1]), 0.25 * Math.abs(e[0])];
+    b.wing = { x0: Math.min(m[0], n[0]) - ax, x1: Math.max(m[0], n[0]) + ax, z0: Math.min(m[1], n[1]) - az, z1: Math.max(m[1], n[1]) + az, y0: b.y0, y1: b.y1, m: 'panel' };
   }
   let how_ = 'round';
   // (one that'd be in your way, or in the way of what you're looking at, isn't there: that bit has its round back instead)
@@ -234,7 +236,7 @@
     if (k === 'arrays') { B.push(...CAPS.flatMap(rounded)); const r = run(); (B.length = BARE); for (let t = 0; t < r.long; t += 0.05) line.push(where(r, t).p); for (const j of r.jumps) for (let i = 1; i < 60; i++) line.push([lerp(j.from[0], j.to[0], i / 60), lerp(j.from[1] + 1.6, j.to[1] + 0.6, i / 60) - 0.9, lerp(j.from[2], j.to[2], i / 60)]); }
     CAPS.forEach((c) => (c.on = true));
     const clear = (o, e) => !line.some((p) => p[0] > o.x0 - e && p[0] < o.x1 + e && p[2] > o.z0 - e && p[2] < o.z1 + e && p[1] + 1.9 > o.y0 && p[1] < o.y1);
-    if (k === 'arrays') TOPS.forEach((b) => { const o = wings(b).find((q) => clear(q, 0.6)); if (o) PANELS.push(o); }), PANELS.push(...ROWS.filter((o) => clear(o, 5) && !B.some((b) => b.m === 'hull' && b.x0 < o.x1 && b.x1 > o.x0 && b.z0 < o.z1 && b.z1 > o.z0 && b.y0 < o.y1 && b.y1 > o.y0)));
+    if (k === 'arrays') TOPS.forEach((b) => { const o = wings(b).find((q) => clear(q, 0.6) && !(q.x1 > MACH.at[0] - 9 && q.x0 < MACH.at[0] + 9 && q.z1 > MACH.at[2] + MACH.from + 0.1 && q.z0 < MACH.at[2] + MACH.to && q.y0 < MACH.at[1] + 10 && q.y1 > MACH.at[1] - 10)); if (o) PANELS.push(o); }), PANELS.push(...ROWS.filter((o) => clear(o, 5) && !B.some((b) => b.m === 'hull' && b.x0 < o.x1 && b.x1 > o.x0 && b.z0 < o.z1 && b.z1 > o.z0 && b.y0 < o.y1 && b.y1 > o.y0))), PANELS.push(...PANELS.filter((o) => o.wing && clear(o.wing, 4)).map((o) => o.wing));
     B.push(...CAPS.filter((c) => c.on).flatMap(rounded), ...PANELS);
   }
   // (girders and sails: nothing to stand on there either. You bounce off)
