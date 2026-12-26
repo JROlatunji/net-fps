@@ -563,7 +563,7 @@ function stepBelly(w, d, c, dt, all, on) {
   const once = (id) => !d.told.has(id) && d.told.add(id);
   call(w, c.bad ? 'bad1' : once('made1') ? 'made1' : 'made2');
   c.walls = Math.min(hardOf(c) ? 2 : 1, all.filter((p) => !p.inside).length - 1);
-  if (c.walls > 0) reseat(w, c, hardOf(c), fortOf(hardOf(c), c.walls)), next(winds(c.pews.lay) ? 'fort3' : once('fort1') ? 'fort1' : 'fort2');
+  if (c.walls > 0) reseat(w, c, hardOf(c), fortOf(hardOf(c), c.walls)), next(...(once('fort1') ? ['fort1', 'fort3'] : ['fort2']));
   w.events.push({ k: 'pouring', s: c.walls > 0 ? LAID / paceOf(c.pews.lay) : ALONE, x: K.stand.x, y: UP + 1, z: K.stand.z });
   if (c.bad && once('bad2')) next('bad2');
   if (!c.bad && once('made1b')) next('made1b');

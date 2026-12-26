@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { addPlayer, applyInput, createWorld, localSession, parseInput, tickWorld, worldEntities } from '../js/sim.js';
 import { BotTeam } from '../js/bot.js';
 import { BELLY, BRIDE, BRIDE_CP, CHEM_CP, GLASS, GULP, LAB, LAB_CP, PAD, UP, byGlass, CHEM, inBelly } from '../js/level2.js';
-import { LAID, grip } from '../js/pews.js';
+import { LAID, grip, reseat } from '../js/pews.js';
 import { ALONE } from '../js/pour.js';
-import { FORT, PEWS, ROWS_MOST, STAND, fencesOf, pewUnder, planOf, sectionOf, wallsOf, winds } from '../js/pewplan.js';
-import { farTo } from '../js/relayrun.js';
+import { FORT, PEWS, ROWS_MOST, STAND, fencesOf, fortOf, pewUnder, planOf, sectionOf, wallsOf, winds } from '../js/pewplan.js';
+import { farTo, wayTo } from '../js/relayrun.js';
 import { lobTo } from '../js/chem.js';
 import { solidAt } from '../js/geo.js';
 import { nextStep } from '../js/nav.js';
@@ -28,6 +28,26 @@ const ticks = (w, s, each) => {
   return false;
 };
 if (!only || only === 'rules') {
+  // never a row that goes right across, whichever cable it is and however many of you there are (the Groom, twice): there's a way round every one, turn about,
+  // and you can walk from the punch to her
+  for (let stage = 0; stage < 4; stage++) for (const many of [1, 2]) {
+    const lay = fortOf(stage, many);
+    const w = createWorld({ map: LAB, seed: 4, startCp: BRIDE_CP });
+    addPlayer(w, 'p', undefined, 'groom');
+    w.dir.told.add('wedding'), ticks(w, 0.1);
+    Object.assign(w.dir.c, { act: 'ready', t: 0, made: true, walls: 2 });
+    reseat(w, w.dir.c, stage, lay);
+    const q = w.players.get('p');
+    ticks(w, LAID * 2 + 0.3, () => ((q.c.hp = 150), Object.assign(q.m, { x: GLASS, z: -240 }), (w.dir.c.order.cd = 9), false));
+    const walls = wallsOf(lay);
+    assert(walls.length >= 2 && walls.every(([, x0, x1], k) => (x0 <= -0.5) !== (x1 >= 27.5) && (!k || (x0 <= -0.5) !== (walls[k - 1][1] <= -0.5))), `a way round every row, turn about: ${lay}`);
+    let s = 0;
+    for (; s < 25 && q.m.z > walls.at(-1)[0] - 2; s += T / 2) {
+      const at = wayTo(lay, q.m, [GLASS, UP, walls.at(-1)[0] - 3]);
+      applyInput(w, 'p', parseInput({ f: 1, sprint: true, yaw: Math.atan2(q.m.x - at[0], q.m.z - at[2]), dt: T / 2 }));
+    }
+    assert(s < 20, `from the punch to her, on foot: ${lay}`);
+  }
   const go = (n = 4, { cp = BRIDE_CP, skip = true } = {}) => {
     const w = createWorld({ map: LAB, seed: 4, startCp: cp });
     for (let i = 0; i < n; i++) addPlayer(w, 'p' + i, undefined, ['groom', 'bestman', 'maid', 'dj'][i % 4]);
@@ -148,9 +168,9 @@ if (!only || only === 'rules') {
       assert(p.inside && inBelly(p.m) && c.gut === p.id && !c.guts[0].exit, 'and they’re still in there');
       // the way out's shut: stood right at it, you go nowhere
       assert(!ticks(w, 1.5, () => (calm(), put(p, ...BELLY.out), !p.inside)) && c.guts[0].leave === undefined, 'shut');
-      // across go the pews, once in the practice and twice after that; and nobody touches it till they're down, or gets past them when they are
+      // across go the pews, two rows in the practice and four after that; and nobody touches it till they're down, or gets past them when they are
       const zs = fencesOf(c.pews.lay);
-      assert(c.pews.lay >= FORT && zs.length === (n === 3 ? 4 : n ? 2 : 1) && winds(c.pews.lay) === (n === 3), 'the barricades');
+      assert(c.pews.lay >= FORT && zs.length === (n ? 4 : 2) && winds(c.pews.lay), 'the barricades');
       // (and it's pouring for just as long: there's no punch on anybody's screen till the last pew's down, and there is then)
       const told = () => worldEntities(w)['d:0'];
       assert(!told().cm.at && told().br.l === c.recipe, 'only what it’s coming out of');
@@ -166,26 +186,17 @@ if (!only || only === 'rules') {
       // but it does, from anywhere you'd throw it, however you're looking, and never through a pew or anybody sat on one
       for (const z of zs) for (let back = 0.9; back < 5; back += 0.7) for (let x = 1; x < 27; x += 2.1) for (const yaw of [-0.6, 0, 0.6]) for (const pitch of [-0.6, 0, 0.3]) {
         const m = { x, y: UP, z: z + back, yaw, pitch };
-        if (solidAt(x, UP + 0.5, m.z)) continue;
+        if ([-0.35, 0, 0.35].some((e) => solidAt(x + e, UP + 0.5, m.z))) continue; // (nobody fits there)
         const [lx, , lz] = lobTo(m, BOX);
         for (let k = 0.12; k <= 1; k += 0.02) if (pewUnder(x + (lx - x) * k, m.z + (lz - m.z) * k, 0.3) >= 0) assert(1.5 * (1 - k) + 3.4 * Math.sin(Math.PI * k) - 0.35 > 1.6, 'over their heads');
         if (back < 3 && !yaw) assert(lz < z, 'and over it goes');
       }
-      // the last cable: there's a way round one end of each, turn about; and nobody could run it with the punch, however many of you are left
-      if (n === 3) {
-        for (const [k, [z, x0, x1]] of wallsOf(c.pews.lay).entries()) {
-          const x = k % 2 ? x0 - 1.2 : x1 + 1.2;
-          const q = others[0];
-          put(q, x, z + 1.6);
-          for (let t = 0; t < 0.6; t += T / 2) applyInput(w, q.id, parseInput({ f: 1, sprint: true, yaw: 0, dt: T / 2 }));
-          assert(q.m.z < z - 0.5, `round the end: ${k}`);
-        }
-        assert(farTo(c.pews.lay, BRIDE.stand, { x: GLASS, z: zs[3] - 2 }) / CHEM.carry > BRIDE.fuse[3] * BRIDE.two + 1, 'too far to run it');
-      }
+      // nobody could run it with the punch, however many of you are left
+      assert(farTo(c.pews.lay, BRIDE.stand, { x: GLASS, z: zs.at(-1) - 4 }) / CHEM.carry > BRIDE.fuse[n] * (n ? BRIDE.two : 1), 'too far to run it');
       home();
       assert(planOf(c.pews.lay).every((o) => o.length === 3), 'and they’re only pews');
       assert(nextStep('fort' + n, GLASS, UP, -240, GLASS, UP, zs[0] - 3, w.time) !== null, 'though her guests can climb over');
-      const over = n === 3 ? [zs[1], zs[3]] : zs; // (round one, and over the next)
+      const over = n ? [zs[1], zs[3]] : zs; // (round one, and over the next)
       const line = others.slice(0, over.length + 1);
       const spots = [[14, over[0] + 1.6], [14, over[0] - 3.6], [14, (over[1] ?? 0) - 3.6]];
       const her = c.b;
@@ -194,7 +205,7 @@ if (!only || only === 'rules') {
       over.forEach((z, k) => {
         const q = line[k];
         assert.equal(c.by, q.id);
-        assert.equal(sectionOf(c.pews.lay, q.m.z), k && n === 3 ? 2 : k);
+        assert.equal(sectionOf(c.pews.lay, q.m.z), k && n ? 2 : k);
         spots[k] = [14, z + 1.6];
         q.c.atk = false;
         ticks(w, 0.6, stay);
