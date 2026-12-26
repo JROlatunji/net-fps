@@ -164,7 +164,7 @@ So being slow costs you something everybody can see, and it never ends the level
 - **You could miss out a thin platform by going straight on, or a corridor by going round it.** Walls of panels, with a door only where you're meant to go; and some are further apart.
 - **Handrails could be had from 4 m off, through things.** 2.8 m now.
 
-**For the real game:** nobody's melee can hit an enemy in the jump puzzle, so specials never charge (his, Dec 26). That's what stops the Mother of the Groom's Snap (1.4 times as fast) breaking the jumps. Everybody has to start it with nothing charged, or you could bring one in (Claude's, NOT approved). And it's the same jets for everybody: the guests' own walking speeds mustn't change how far they go in the air.
+**For the real game:** nobody's melee can hit an enemy in the jump puzzle, so specials never charge (his, Dec 26). That's what stops the Mother of the Groom's Snap (1.4 times as fast) breaking the jumps. Everybody has to start it with nothing charged, or you could bring one in. And it's the same jets for everybody: the guests' own walking speeds mustn't change how far they go in the air. (He approved both, Dec 26.)
 
 **Seventh go:** design only for now, not looks (his). **The hotdog symbol itself is good (his), but smeared all over the hull it looked bad, so there are none on the station for now:** don't put them back till he asks. **In the machine, the platforms are the ground** (his): a piece of the slope swings up on its top edge till it's level, stays, and swings back down to being the slope. All of it goes round every 8 s, slabs and all (Claude's), and `check.cjs` sets off at 32 different moments to see there's always a way through.
 
