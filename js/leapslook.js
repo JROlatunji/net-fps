@@ -17,6 +17,9 @@ export const LOOKS = {
   1: { name: 'Drowned', earth: 0x0c3a4c, rim: 0x9fe8ff, low: 0x07262b, mid: 0x164649, top: 0x010507, sun: 0x8ff5e0, key: 0x9fe0d8, hull: 0x74868a, land: 0xff2f55, inner: 0xbfe88a, hot: 0xffc060, warn: 0xffffff, side: [-0.35, 0.12, -1] },
   2: { name: 'Furnace', earth: 0x0c2350, rim: 0x5fb4ff, low: 0x2a0504, mid: 0x5a0f09, top: 0x060102, sun: 0xff6a30, key: 0xff9a78, hull: 0x7d7472, land: 0x2bff8c, inner: 0xff3a14, hot: 0xffb040, warn: 0xffffff, side: [-0.35, 0.12, -1] },
   3: { name: 'Bruise', earth: 0x151c5c, rim: 0x86a8ff, low: 0x130936, mid: 0x34175c, top: 0x03010a, sun: 0xd79aff, key: 0xb8a0ff, hull: 0x7a7890, land: 0xff8412, inner: 0x5f86ff, hot: 0xd8ecff, warn: 0xffffff, side: [-0.35, 0.12, -1] },
+  // (his, Dec 26: "I like drowned but the same blue neon as in the intro". Two ways of taking that, for him to choose from)
+  4: { name: 'Drowned, blue ledges', earth: 0x0c3a4c, rim: 0x9fe8ff, low: 0x05201f, mid: 0x103b38, top: 0x010507, sun: 0x8ff5e0, key: 0x9fe0d8, hull: 0x74868a, land: 0x16aef6, pale: 0.85, inner: 0xbfe88a, hot: 0xffc060, warn: 0xffffff, side: [-0.35, 0.12, -1] },
+  5: { name: 'Drowned, blue station', earth: 0x0c3a4c, rim: 0x5cc8ff, low: 0x07262b, mid: 0x164649, top: 0x010507, sun: 0x5cc4f0, key: 0x9fe0d8, hull: 0x74868a, land: 0xff2f55, inner: 0x2fa8e8, hot: 0x8fe0ff, warn: 0xffffff, side: [-0.35, 0.12, -1] },
 };
 const LAMPS = 12;
 const STAND = new Set(['lit', 'black', 'lip', 'dome']);
@@ -393,8 +396,9 @@ export const dressed = (LeapsView) => class extends LeapsView {
 
   living() {
     const { game } = this;
+    const { look: L } = this;
     this.cult = new Cult(game);
-    this.swarm = new Swarm(game, this.cult, 160, { uniforms: this.air_, glsl: AIR });
+    this.swarm = new Swarm(game, this.cult, 160, { uniforms: this.air_, glsl: AIR }, L.pale);
     this.root.add(this.swarm.root);
     this.men = ['#d8482c', '#3a78c8', '#d8a01e'].map((c) => new Spaceman(game, c));
     for (const m of this.men) this.root.add(m.root);

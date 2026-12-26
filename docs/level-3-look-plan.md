@@ -16,11 +16,18 @@ Dec 26, 2026. **Nothing in here's approved yet.** What he's decided is in [the h
 
 **Why 2:** the green stands out most, about twice as much as 1's (9.6 to 1 against 4.5, measured on the first leap; worked out for the two commonest kinds of colour blindness, still 9 or more). The cult's the only cold blue thing on a red station. And it's the least like the Whisper, which is sea green with red ledges, as 1 is. 3's orange is near the yellow of the handrails, and violet's the magnet's.
 
+**His pick (Dec 26): Drowned, with the intro's blue neon.** Two ways of taking that, and he's choosing:
+
+![Drowned with the intro's blue, two ways, and the intro](images/level-3/look/0-drowned-with-blue.jpg)
+
+- **A (`?look=4`, Claude's pick):** the ledges are that blue. The cult's edges go from blue to a dim white here, or they'd be the same colour as where you land.
+- **B (`?look=5`):** the station's windows, holes, fire and mist are that blue, and the ledges stay pink-red. The cult keeps its blue.
+
 ## Rules for all of it
 
 - **A bang happens once, for everybody, when the first of you gets to a certain handrail.** The host says when. Come later and the hole's already there, still burning.
 - **Every way through is open before anybody can reach it.** Only the last door's really shut till it goes.
-- **Yellow's handrails, white's a warning,** the green's where you land.
+- **Yellow's handrails, white's a warning,** the landing colour's only where you land.
 - **A poem starts at a handrail too,** at least 60 s after the last one, and never with a bang. If you're slow, one comes after 90 s anyway. It drops under the steam, the blinks and the bangs.
 
 ## Section by section
@@ -32,7 +39,7 @@ Dec 26, 2026. **Nothing in here's approved yet.** What he's decided is in [the h
 | **3. Out and down** | The first chase: tiny, along a roof, against the light | One old one, still glowing | **The first bang:** the wall across from the thin one. One astronaut out, five after him. They drag him back in | |
 | **4. The squeeze** | Nearly black. Only the ledge and the steam. Fingers over the edge of the roof, then gone | The way in | Nothing. You hear one, a long way off | |
 | **5. The lift** | They're going up the shaft next to you, the same way as you, faster. A Watcher's beam goes across a long way off | The far module, torn right open | **The module under the lift,** as it gets to the top. Two astronauts | **The Choirmaster**, at the corner after |
-| **6. The machine** | The walls move with red light behind them. They're all over the ceiling, and drag one past over your head | Way in, way out, and the whole torn side | **A slab of the ceiling,** far end, as the first of you gets in | |
+| **6. The machine** | The walls move with light behind them. They're all over the ceiling, and drag one past over your head | Way in, way out, and the whole torn side | **A slab of the ceiling,** far end, as the first of you gets in | |
 | **7. The shafts** | Up all four shafts, and away from you round the back of them. The three who shoot, as now | The tiny one: the only thing lit in that wall | **The side of the big wall,** away from the tiny hole, before anybody's leapt | |
 | **8. The portals** | Quiet. The biggest view in it, and the whole sky's full of small lights, all still. The full room: they turn, the light dies, you're back | In, and out over the chasm | Nothing | **The Starer**, when the first of you's in front of the portals |
 | **9. The garden** | Calm, soft light, a suit sat on the bench with nobody in it. They're on the outside of the walls: you see the shapes go by | The way in, and the one behind the hedge | Nothing | |
@@ -41,7 +48,7 @@ Dec 26, 2026. **Nothing in here's approved yet.** What he's decided is in [the h
 
 **How many of them:** 3, 5, 12, 2, 20, 30, 40, 100 (lights, far off), 6, 80, everywhere.
 
-**The garden's green too.** So there the grass is grey and moonlit, and only the way on's the green.
+**The garden:** the grass is grey and moonlit, and only the way on's the landing colour.
 
 ## Three poems
 
