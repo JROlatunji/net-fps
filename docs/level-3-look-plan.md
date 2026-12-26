@@ -16,12 +16,11 @@ Dec 26, 2026. **Nothing in here's approved yet.** What he's decided is in [the h
 
 **Why 2:** the green stands out most, about twice as much as 1's (9.6 to 1 against 4.5, measured on the first leap; worked out for the two commonest kinds of colour blindness, still 9 or more). The cult's the only cold blue thing on a red station. And it's the least like the Whisper, which is sea green with red ledges, as 1 is. 3's orange is near the yellow of the handrails, and violet's the magnet's.
 
-**His pick (Dec 26): Drowned, with the intro's blue neon.** Two ways of taking that, and he's choosing:
+**What he wants (Dec 26): the intro's colour scheme, universally.** None of the three above, and not a mix of one with the intro's blue (he turned both of those down: looks 4 and 5). So black space, slate hull, orange solar panels, the amber sun, a blue Earth, the neon blue, and the cult exactly as it is there. `?look=6`, waiting for his yes:
 
-![Drowned with the intro's blue, two ways, and the intro](images/level-3/look/0-drowned-with-blue.jpg)
+![The jumps in the intro's colours, over the intro](images/level-3/look/0-like-the-intro.jpg)
 
-- **A (`?look=4`, Claude's pick):** the ledges are that blue. The cult's edges go from blue to a dim white here, or they'd be the same colour as where you land.
-- **B (`?look=5`):** the station's windows, holes, fire and mist are that blue, and the ledges stay pink-red. The cult keeps its blue.
+**Where you land is the neon blue.** The cult's edges are that blue in the intro too, so the ledges are the only big, solid, steady shapes in it. Fire and torn metal are the sun's amber.
 
 ## Rules for all of it
 

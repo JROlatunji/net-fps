@@ -17,6 +17,9 @@ export const LOOKS = {
   1: { name: 'Drowned', earth: 0x0c3a4c, rim: 0x9fe8ff, low: 0x07262b, mid: 0x164649, top: 0x010507, sun: 0x8ff5e0, key: 0x9fe0d8, hull: 0x74868a, land: 0xff2f55, inner: 0xbfe88a, hot: 0xffc060, warn: 0xffffff, side: [-0.35, 0.12, -1] },
   2: { name: 'Furnace', earth: 0x0c2350, rim: 0x5fb4ff, low: 0x2a0504, mid: 0x5a0f09, top: 0x060102, sun: 0xff6a30, key: 0xff9a78, hull: 0x7d7472, land: 0x2bff8c, inner: 0xff3a14, hot: 0xffb040, warn: 0xffffff, side: [-0.35, 0.12, -1] },
   3: { name: 'Bruise', earth: 0x151c5c, rim: 0x86a8ff, low: 0x130936, mid: 0x34175c, top: 0x03010a, sun: 0xd79aff, key: 0xb8a0ff, hull: 0x7a7890, land: 0xff8412, inner: 0x5f86ff, hot: 0xd8ecff, warn: 0xffffff, side: [-0.35, 0.12, -1] },
+  // The intro's own colours, everywhere (his, Dec 26: “the color scheme to be the same as the intro, universally”): black space, slate hull, orange sails, the amber sun, a blue Earth
+  // and the neon they scratch into it. The numbers are opening.js's and hotdogmark.js's
+  6: { name: 'The intro', fill: 0x3a4260, lamp: 0x4fb4e4, earth: 0x0f2b6c, green: 0x223212, rim: 0x8fd4ff, low: 0x03060f, mid: 0x070c18, top: 0x020308, sun: 0x143a58, key: 0xb4c4ec, hull: 0x9298ac, land: 0x18aef4, inner: 0xff9a34, hot: 0xffb458, warn: 0xffffff, sail: 0x8a3a08, disc: 1, side: [-0.35, 0.12, -1] },
   // (his, Dec 26: "I like drowned but the same blue neon as in the intro". Two ways of taking that, for him to choose from)
   4: { name: 'Drowned, blue ledges', earth: 0x0c3a4c, rim: 0x9fe8ff, low: 0x05201f, mid: 0x103b38, top: 0x010507, sun: 0x8ff5e0, key: 0x9fe0d8, hull: 0x74868a, land: 0x16aef6, pale: 0.85, inner: 0xbfe88a, hot: 0xffc060, warn: 0xffffff, side: [-0.35, 0.12, -1] },
   5: { name: 'Drowned, blue station', earth: 0x0c3a4c, rim: 0x5cc8ff, low: 0x07262b, mid: 0x164649, top: 0x010507, sun: 0x5cc4f0, key: 0x9fe0d8, hull: 0x74868a, land: 0xff2f55, inner: 0x2fa8e8, hot: 0x8fe0ff, warn: 0xffffff, side: [-0.35, 0.12, -1] },
@@ -81,7 +84,7 @@ const VERT = `
   }`;
 // tone.w: 0, the hull; 1, land here; 2, a solar panel; 3, something that'll hit you; 4, a floor; under 0: torn, and how hot
 const FRAG = `
-  uniform sampler2D map; uniform float time; uniform vec3 keyC; uniform vec3 land; uniform vec3 inner; uniform vec3 hot; uniform vec3 warn;
+  uniform sampler2D map; uniform float time; uniform vec3 keyC; uniform vec3 land; uniform vec3 inner; uniform vec3 hot; uniform vec3 warn; uniform vec3 sail; uniform vec3 fill;
   uniform vec4 lampP[${LAMPS}]; uniform vec3 lampC[${LAMPS}];
   varying vec3 vW; varying vec3 vN; varying vec3 vS; varying vec3 vH; varying vec3 vO; varying vec4 vT;
   ${AIR}
@@ -108,6 +111,7 @@ const FRAG = `
       if (hs.x > 1. && (abs(s.x) < .5 || len < .5 || h2(cell + floor(hs)) > (abs(s.x) > hs.x - 1.6 ? .62 : .93))) discard;
       vec2 g = abs(fract(s) - .5);
       c = max(g.x, g.y) > .43 ? vec3(.42, .24, .07) : vec3(.075, .04, .03) * (.7 + .6 * h2(cell));
+      if (sail.r > 0.) c = max(g.x, g.y) > .43 ? sail * .25 : sail * (.8 + .5 * h2(cell)), glow = c * .3;
     } else {
       float t = texture2D(map, q / 3.2).r;
       vec2 cell = floor(q / 1.6);
@@ -118,11 +122,11 @@ const FRAG = `
       // (light at a few of the windows still)
       vec2 w = abs(fract(q / 1.6) - .5);
       #ifndef MOVES
-      if (kind == 0. && p < .028 && w.x < .3 && w.y < .14) glow += inner * .75 * (.6 + .4 * step(.2, fract(time * (.3 + p * 20.) + p * 99.)));
+      if (sail.r == 0. && kind == 0. && p < .028 && w.x < .3 && w.y < .14) glow += inner * .75 * (.6 + .4 * step(.2, fract(time * (.3 + p * 20.) + p * 99.)));
       #endif
       if (e < .09 && kind < .5) c *= 1.7;
     }
-    vec3 light = mix(low * .55 + mid * .12, high + mid * .1, n.y * .5 + .5);
+    vec3 light = mix(low * .55 + mid * .12, high + mid * .1, n.y * .5 + .5) + fill * (.75 + .5 * n.y);
     light += keyC * max(0., dot(n, normalize(sunD + vec3(0., .25, 0.)))) * .5;
     for (int i = 0; i < ${LAMPS}; i++) {
       vec3 l = lampP[i].xyz - vW; float d = length(l);
@@ -175,7 +179,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
     map.wrapS = map.wrapT = THREE.RepeatWrapping;
     (map.minFilter = THREE.NearestMipmapLinearFilter), (map.generateMipmaps = true);
     this.map = map;
-    this.uni = { res: game.ps1.res, map: { value: map }, time: this.clock, keyC: C(L.key), land: C(L.land), inner: C(L.inner), hot: C(L.hot), warn: C(L.warn), earth: C(L.earth), rim: C(L.rim), lampP: this.lampP, lampC: this.lampC, ...this.air_ };
+    this.uni = { res: game.ps1.res, map: { value: map }, time: this.clock, keyC: C(L.key), land: C(L.land), inner: C(L.inner), hot: C(L.hot), warn: C(L.warn), earth: C(L.earth), green: C(L.green ?? L.earth), sail: C(L.sail ?? 0), disc: { value: L.disc ?? 0 }, fill: C(L.fill ?? 0), rim: C(L.rim), lampP: this.lampP, lampC: this.lampC, ...this.air_ };
     this.stone = (defines, more = {}, o = {}) => { const m = new THREE.ShaderMaterial({ defines, uniforms: { ...this.uni, ...more }, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, ...o }); this.mats.set(m.uuid, m); return m; };
     this.lamps = [];
     this.rounds = { p: [], n: [], u: [], t: [] };
@@ -318,7 +322,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
     const [z0, z1] = [M.at[2] + M.open[0], M.at[2] + M.shut[0]];
     for (const [p, away] of [[low, V(-1, -1, 0)], [side, V(1, 1, 0)]]) this.shards(Array.from({ length: 40 }, (_, i) => [V(p.x, p.y, z0 + ((z1 - z0) * (i + some(i, 61))) / 40), away.clone().normalize(), V(0, 0, 1)]), out, 2.6, 71);
     for (const z of [z0, z1]) this.shards(Array.from({ length: 9 }, (_, i) => [low.clone().lerp(side, (i + 0.5) / 9).setZ(z), V(0, 0, z === z0 ? -1 : 1), V(1, 1, 0).normalize()]), out, 2.4, 73);
-    for (const f of [18, 36, 54, 70, 88]) this.lamp(V(M.at[0] - 1, M.at[1] + 5.5, M.at[2] + f), L.inner, 13, 0.85);
+    for (const f of [18, 36, 54, 70, 88]) this.lamp(V(M.at[0] - 1, M.at[1] + 5.5, M.at[2] + f), L.lamp ?? L.inner, 13, 0.85);
     for (const o of J.FLAP) this.lamp(V((o.x0 + o.x1) / 2, o.y + 0.7, (o.z0 + o.z1) / 2), L.land, 9, 0.9);
   }
 
@@ -376,7 +380,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
     if (!this.mats.has('soot')) this.mats.set('soot', new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }));
     g.add(new THREE.Mesh(soot, this.mats.get('soot')));
     this.shards(rim.map((v, i) => { const q = v.clone().applyMatrix4(g.matrixWorld); const o = v.clone().setZ(0).normalize(); return [q, o.clone().transformDirection(g.matrixWorld), V(-o.y, o.x, 0).transformDirection(g.matrixWorld)]; }), n.clone(), Math.min(w, h) * 0.55, seed + 11);
-    this.lamp(p.clone().addScaledVector(n, 1.2), this.look.inner, Math.max(w, h) * 2.2, 1.1);
+    this.lamp(p.clone().addScaledVector(n, 1.2), this.look.inner, Math.max(w, h) * (this.look.lamp ? 1.3 : 2.2), this.look.lamp ? 0.7 : 1.1);
     return g;
   }
 
@@ -415,7 +419,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
       void main() { float f = abs(dot(normalize(vN), normalize(-vP))); float q = drift(vL * .9) * 1.1 + f * .5 - age * .62; if (q < .42) discard;
         vec3 c = q > .72 ? mix(hot, vec3(1.), .8) * 1.3 : q > .56 ? hot : q > .48 ? hot * vec3(.6, .25, .2) : hot * vec3(.12, .06, .05); gl_FragColor = vec4(c, 1.); }` }), 13);
     for (const m of [this.sparks, this.bits, this.ball]) (m.frustumCulled = false), (m.userData.moves = true), this.root.add(m), this.mats.set(m.uuid, m.material);
-    this.flashLamp = this.lamp(this.bang.p.clone().addScaledVector(this.bang.n, 3), L.hot, 26, 3);
+    this.flashLamp = this.lamp(this.bang.p.clone().addScaledVector(this.bang.n, 3), L.hot, L.lamp ? 17 : 26, L.lamp ? 2 : 3);
   }
   burst(t) {
     const { p, n } = this.bang;
@@ -468,10 +472,14 @@ export const dressed = (LeapsView) => class extends LeapsView {
     // (all of it a tenth of the size and right round your head, or it'd be further off than the game draws)
     const all = { uniforms: this.uni, depthWrite: false, depthTest: false, fog: false };
     const vert = 'varying vec3 vD; void main() { vec4 w = modelMatrix * vec4(position, 1.); vD = w.xyz - cameraPosition; gl_Position = projectionMatrix * viewMatrix * w; }';
-    const dome = new THREE.ShaderMaterial({ ...all, side: THREE.BackSide, vertexShader: vert, fragmentShader: `varying vec3 vD; ${AIR} ${NOISE.replace('float drift', 'uniform float time; float drift')}
-      void main() { vec3 v = normalize(vD); float q = n3(v * 3.5 + vec3(0., time * .01, 0.)) * .6 + n3(v * 9.) * .4; gl_FragColor = vec4(haze(v) * (.55 + .9 * q), 1.); }` });
-    const world = new THREE.ShaderMaterial({ ...all, vertexShader: `varying vec3 vD; varying vec3 vN; void main() { vec4 w = modelMatrix * vec4(position, 1.); vD = w.xyz - cameraPosition; vN = normalize(position); gl_Position = projectionMatrix * viewMatrix * w; }`, fragmentShader: `varying vec3 vD; varying vec3 vN; uniform vec3 earth; uniform vec3 rim; ${AIR} ${NOISE.replace('float drift', 'uniform float time; float drift')}
-      void main() { float f = 1. - max(0., dot(vN, -normalize(vD))); float q = n3(vN * vec3(26., 26., 60.)) * .6 + n3(vN * vec3(70., 70., 110.)) * .4; vec3 c = earth * .1 + earth * .55 * smoothstep(.5, .72, q); c += rim * (pow(f, 16.) * .95 + pow(f, 5.) * .12); gl_FragColor = vec4(c, 1.); }` });
+    const dome = new THREE.ShaderMaterial({ ...all, side: THREE.BackSide, vertexShader: vert, fragmentShader: `varying vec3 vD; uniform float disc; ${AIR} ${NOISE.replace('float drift', 'uniform float time; float drift')}
+      void main() { vec3 v = normalize(vD); float q = n3(v * 3.5 + vec3(0., time * .01, 0.)) * .6 + n3(v * 9.) * .4; vec3 c = haze(v) * (.55 + .9 * q);
+        float a = degrees(acos(clamp(dot(v, sunD), -1., 1.)));
+        vec3 amber = vec3(1., .456, .098);
+        if (disc > 0.) c += amber * ((a < 11.3 ? .05 : 0.) + (a < 7.3 ? .09 : 0.) + (a < 4.2 ? .2 : 0.) + (a < 2.4 ? .5 : 0.)), c = a < 1.3 ? vec3(1., .96, .8) : c;
+        gl_FragColor = vec4(c, 1.); }` });
+    const world = new THREE.ShaderMaterial({ ...all, vertexShader: `varying vec3 vD; varying vec3 vN; void main() { vec4 w = modelMatrix * vec4(position, 1.); vD = w.xyz - cameraPosition; vN = normalize(position); gl_Position = projectionMatrix * viewMatrix * w; }`, fragmentShader: `varying vec3 vD; varying vec3 vN; uniform vec3 earth; uniform vec3 green; uniform vec3 rim; uniform float disc; ${AIR} ${NOISE.replace('float drift', 'uniform float time; float drift')}
+      void main() { float f = 1. - max(0., dot(vN, -normalize(vD))); float q = n3(vN * vec3(26., 26., 60.)) * .6 + n3(vN * vec3(70., 70., 110.)) * .4; vec3 c = earth * .1 + earth * .55 * smoothstep(.5, .72, q); if (disc > 0.) c = q > .6 ? green * .55 : earth * (.3 + .5 * q); c += rim * (pow(f, 16.) * .95 + pow(f, 5.) * .12); gl_FragColor = vec4(c, 1.); }` });
     this.mats.set('dome', dome), this.mats.set('world', world);
     this.add(new THREE.SphereGeometry(900, 32, 24), dome, 0, 0, 0, g).renderOrder = -9;
     this.globe = this.add(new THREE.SphereGeometry(2400, 96, 60), world, 0, -2600, 0, g);
