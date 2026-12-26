@@ -408,17 +408,20 @@ function screenSauce(colors) {
 
 const SKIN = 128;
 // (bright, thick, with seeds, basil and lumps in it: thin dark red reads as blood)
-const [EDGE, SAUCE, WET, SHINE, SEED, BASIL, LUMP] = [[178, 34, 12], [240, 58, 22], [255, 106, 46], [255, 226, 180], [255, 214, 110], [70, 150, 40], [255, 136, 70]];
+const SAUCES = [[178, 34, 12], [240, 58, 22], [255, 106, 46], [255, 226, 180]];
+const [SEED, BASIL, LUMP] = [[255, 214, 110], [70, 150, 40], [255, 136, 70]];
 // [x, y, size, drip length] from the region's corner
 const ON_FACE = [[9, 3, 9, 8], [41, 13, 8, 9], [6, 39, 8, 4]];
 const ON_TORSO = [[33, 20, 17, 15], [7, 44, 11, 11], [54, 50, 12, 11], [28, 68, 8, 5]];
 // the back of the torso, where it isn't the front's drawing mirrored (on the sheet)
 const BACK = [96, 113, 7, 5];
 const ON_BACK = { mother: [116, 102, 6, 5], manager: BACK, crasher: BACK, bestman: BACK, caterer: BACK, dj: BACK, photo: [118, 90, 7, 7], groom: [16, 97, 9, 12], ring: [3, 62, 5, 10], bartender: [3, 62, 5, 10] };
-const skins = new Map(); // a texture → it, sauced
+const skins = { sauce: new Map(), flux: new Map() }; // a texture → it, sauced; or covered in flux (the bride's: no seeds in that, and it shines)
+const FLUX = [[108, 24, 168], [194, 60, 255], [226, 130, 255], [255, 236, 255]];
 
-export function saucedSkin(map, id) {
-  if (skins.has(map)) return skins.get(map);
+export function saucedSkin(map, id, of = 'sauce') {
+  if (skins[of].has(map)) return skins[of].get(map);
+  const [EDGE, SAUCE, WET, SHINE] = of === 'flux' ? FLUX : SAUCES;
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = SKIN;
   const g = canvas.getContext('2d');
@@ -481,7 +484,7 @@ export function saucedSkin(map, id) {
       px.data.set([...c, 255], (v * SKIN + u) * 4);
     }
   }
-  for (let n = 0; n < 420; n++) {
+  for (let n = 0; n < (of === 'flux' ? 0 : 420); n++) {
     const [u, v] = [Math.floor(r(2, SKIN - 3)), Math.floor(r(2, SKIN - 3))];
     if (!at(u - 2, v) || !at(u + 3, v) || !at(u, v - 2) || !at(u, v + 3)) continue;
     const [c, wide, high] = [[SEED, 1, 2], [SEED, 2, 1], [LUMP, 2, 2], [BASIL, 2, 1]][n % 4];
@@ -491,7 +494,7 @@ export function saucedSkin(map, id) {
   const texture = map.clone();
   texture.source = new T.Source(canvas);
   texture.needsUpdate = true;
-  skins.set(map, texture);
+  skins[of].set(map, texture);
   return texture;
 }
 

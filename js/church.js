@@ -18,7 +18,7 @@ import { FieldView } from './fieldview.js';
 import { Alarm } from './alarm.js';
 import { PourView } from './pourview.js';
 import { Belly } from './belly.js';
-import { waiting } from './waiting.js';
+import { OutAndAbout } from './outandabout.js';
 import { warmUp } from './costume-clips.js';
 import { WhiteWedding, magnetWindow, whiten } from './whitewedding.js';
 import { BITE, END, LAUNCH, SHOW, herIn, passes } from './bridecut.js';
@@ -84,6 +84,7 @@ export class Church {
     this.field2 = new FieldView(this);
     this.buildWall();
     this.belly = new Belly(this);
+    this.about = new OutAndAbout(this);
     this.rocket = new Rocket(this);
     this.root.visible = false;
   }
@@ -402,11 +403,14 @@ export class Church {
     else if (br) this.T = Math.abs(this.T + dt - br.t) > 0.35 ? br.t : this.T + dt;
     const T = this.T;
     const show = act === 'show' ? T : act ? 99 : -1; // s into the wedding (over; or not begun)
-    const inside = ['hurt', 'belly', 'ready', 'held', 'fly', 'floor'].includes(act) && inBelly(this.game.obs ? eye : this.game.pos);
-    const mine = Boolean(br?.u) && !this.game.obs && br.u === this.game.net.myId;
-    this.riding = mine && act === 'belly' && T < GULP;
-    this.leaving = mine && br.lv !== undefined ? (this.leaving === undefined || Math.abs(this.leaving + dt - br.lv) > 0.3 ? br.lv : this.leaving + dt) : undefined;
-    this.belly.update(inside || this.riding || (act === 'belly' && inBelly(eye)), this.riding, T, time, dt, this.game.hud?.speaker === 'Dr Quench', Boolean(br?.x), this.leaving);
+    const fight = ['hurt', 'vortex', 'ray', 'belly', 'ready', 'held', 'fly', 'floor'].includes(act);
+    const inside = fight && inBelly(this.game.obs ? eye : this.game.pos);
+    // (are you in there? For how long; and s into going out)
+    const mine = this.game.obs ? null : br?.us?.find(([id]) => id === this.game.net.myId);
+    this.down = !mine ? undefined : this.down === undefined || Math.abs(this.down + dt - mine[1]) > 0.35 ? mine[1] : this.down + dt;
+    this.riding = this.down < GULP;
+    this.leaving = mine && mine[2] >= 0 ? (this.leaving === undefined || Math.abs(this.leaving + dt - mine[2]) > 0.3 ? mine[2] : this.leaving + dt) : undefined;
+    this.belly.update(inside || this.riding || (fight && inBelly(eye)), this.riding, this.down ?? 99, time, dt, br?.hq, d.cm?.p ?? 0, Boolean(br?.x), this.leaving);
     this.congregation.update(br, act, time, dt);
     this.guests(br, show, time);
     this.fly(show);
@@ -419,6 +423,7 @@ export class Church {
     for (const { g, e } of this.leaves) g.rotation.y = e * 1.75 * soft(wide);
     if (this.her) this.herself(br, act, T, time, dt);
     this.himself(act === 'show' ? T : -1, time, dt);
+    this.about.update(fight, br?.hq, time, dt);
     for (const f of [this.worn, this.ring]) f?.mixer.update(dt);
     this.root.updateMatrixWorld();
     this.things(br, act, T, time);
@@ -479,10 +484,13 @@ export class Church {
     if (act === 'ray') return this.pose('RingSlam', T < K.ray.aim ? 0.3 + 0.3 * (T / K.ray.aim) : 0.6);
     // (her hand up, with the ring on it, and everything going to it. And then whoever she's caught, in her mouth)
     if (act === 'vortex') {
+      // (and shut, on them)
+      const last = Math.min(9, ...(br.us ?? []).map(([, s]) => s));
+      if (last < 0.65) return this.pose('Feed', 1.04 + last);
       const got = Math.max(0, ...br.fl.map(([, t, x, z]) => (t / flight({ x, z }) - K.vortex.caught) / (1 - K.vortex.caught)));
       return this.pose('Feed', 0.24 + (got ? 0.3 + 0.5 * Math.min(1, got) : 0));
     }
-    if (act === 'belly' && br.u && T < 0.65) return this.pose('Feed', 1.04 + T);
+    if (act === 'belly' && br.u && T < 0.65) return this.pose('Feed', 0.24 * (1 - T / 0.65)); // (and down it comes)
     if (move === 'sweep') return this.pose('Sweep', b[4]);
     if (move === 'slam') return b[4] > 1.45 ? this.pose('Stuck', b[4], true) : this.pose('RingSlam', b[4]);
     // (the ring up in her hand, and something heavy a long way off the end of it; and then she throws it)
@@ -690,7 +698,7 @@ export class Church {
   // Everybody else who came: sat facing the front, turning round when they should, and in bits when she's been by
   guests(br, show, time) {
     const out = (this.game.extras = []);
-    if (this.belly.root.visible) return void out.push(...waiting(br?.r ?? 0, time)); // (you can't see the church from in there)
+    if (this.belly.root.visible) return; // (you can't see the church from in there)
     if (!br || show < 0) return;
     const act = ACTS[br.a];
     // (they see you off; but there's nobody to see them, once you're outside)

@@ -36,7 +36,7 @@ export function herIn(T) {
 export const passes = (z) => SHOW.run + (SHOW.grab - SHOW.run) * clamp((z + 1.4 - DOOR) / (STOP - DOOR)) ** (1 / 1.15);
 
 // Her end: it's out (0); the ring dies; she turns round, and back up to the altar; and through the wall
-// Her end (herend.js): the magnet plays up, and there's time to be told to get back (the Groom, Dec 25); it quenches, comes off her finger and lands; she turns, and gets to the altar; out Dr Quench comes, and lands, and he's up; he looks round at
+// Her end (herend.js): the magnet plays up, and there's time to be told to get back (the Groom, Dec 25); it quenches, comes off her finger and lands; she turns, and gets to the altar; Dr Quench comes running (from out to him), and there he is; he looks round at
 // her; and down she goes, on to him, and through the wall
 export const END = { field: 3.3, ring: 4.6, down: 5.4, turn: 6.8, walk: 7.2, there: 9.4, out: 10.5, him: 11.3, up: 12.4, look: 15.2, fall: 15.5, crush: 16.7, wall: 16.75, end: 19.9 };
 // [when, which line]
@@ -113,7 +113,7 @@ export const SHOTS = {
     [END.down - 0.15, [GLASS + 5.4, UP + 1.2, K.loot[1] + 6.2], [GLASS + 1.6, UP + 1.6, K.loot[1] + 2], 56, true],
     [END.down + 1, [GLASS + 5, UP + 1.1, K.loot[1] + 4.6], [K.loot[0] - 0.3, UP + 0.9, K.loot[1]], 46],
     [END.turn + 0.3, [GLASS + 5, UP + 1.2, K.loot[1] + 4.6], [K.loot[0] - 0.8, UP + 1.3, K.loot[1]], 50],
-    // from the side of her: what comes up, and where it goes
+    // from the side of her: and who's this?
     [END.walk + 0.7, [GLASS + 5, UP + 1.7, A(3.2)], [GLASS - 1.6, UP + 3.6, A(4.6)], 66, true],
     [END.out - 0.1, [GLASS + 4, UP + 1.7, A(1.6)], [GLASS - 2.8, UP + 3.9, A(1)], 62],
     [END.him, [GLASS + 2.2, UP + 1.5, A(1.4)], [GLASS - 2.6, UP + 1.3, A(-0.7)], 54],

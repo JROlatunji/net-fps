@@ -208,6 +208,7 @@ export function stepBride(w, d, dt, on) {
   if (c.pews.sweep?.back) tell(w, 'sweep3');
   presses(w, c);
   for (const p of all) p.m.px = p.m.pz = p.m.lg = 0;
+  if (c.doc.at === 'out' && c.doc.t < DOC.out && c.doc.t + dt >= DOC.out) w.events.push({ k: 'wedding', what: 'flop', x: DOC.spot[0], y: UP + 1, z: DOC.spot[1] });
   c.doc.t += dt;
   if (c.doc.at === 'back' && c.doc.t > DOC.back) c.doc = { at: 'in', t: 0 };
   for (const g of c.guts) g.t += dt;
@@ -266,7 +267,7 @@ export function stepBride(w, d, dt, on) {
   if (c.act === 'fall') {
     // (out of the shot, and out of the way)
     all.forEach((p, n) => place(p, GLASS + (n % 2 ? 1 : -1) * (5 + (n >> 1) * 1), -264.3, 0));
-    at([[END.field, 'quench'], [END.down, 'ringoff'], [END.walk, 'steps'], [END.there + 0.2, 'gulp'], [END.out, 'cough'], [END.him, 'flop'], [END.wall, 'wall']], (what) => noise(what, GLASS, K.altar));
+    at([[END.field, 'quench'], [END.down, 'ringoff'], [END.walk, 'steps'], [END.out, 'steps'], [END.wall, 'wall']], (what) => noise(what, GLASS, K.altar));
     at(END_SAYS, (id) => call(w, id));
     if (c.t < END.end) return;
     return change(c, 'loot');
@@ -457,6 +458,7 @@ function stopped(w, d, c, who, all, call) {
   letDown(c, all);
   land(w, c);
   c.doc = { at: 'out', t: 0 };
+  w.events.push({ k: 'wedding', what: 'gurgle', x: c.b.x, y: UP + 4, z: c.b.z });
   w.events.push({ k: 'flux', p: who.id, x: BELLY.pump[0], y: UP + 2.6, z: BELLY.pump[1] + 1 });
   Object.assign(c, { lit: 0, sure: 0, bots: 0, talked: 0 });
   Object.assign(c.b, { act: 'idle', t: 0, cd: 2.5 });

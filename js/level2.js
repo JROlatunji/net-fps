@@ -298,7 +298,7 @@ export const BRIDE = {
 };
 // Outside, behind it: over the rocks to the pad, and the rocket with its cargo bay open
 export const PAD = { x: GLASS, z: -325.3, x0: 6.5, x1: 20.5, z1: -286.3, bay: { x0: GLASS - 2.6, x1: GLASS + 2.6, z0: -327.9, z1: -322.7, h: 3.2 }, wait: 25 };
-// Her stomach, which Dr Quench has made into a waiting room: a long way off on its own, past the rocket, on the same level. No way out of it
+// Her stomach, built round the flux pump (fluxpump.js): a long way off on its own, past the rocket, so nobody ever sees it from outside
 export const BELLY = { x: GLASS, z: -353, w: 8, d: 8, h: 9.4, near: -342, in: [GLASS, -347.4], pump: [GLASS, -358], gullet: [GLASS, -355.4], lip: 6.35, out: [GLASS - 5.2, -358.2] }; // (w, d: from its middle to its walls; in: where you land; pump: the flux pump, fluxpump.js; gullet: what you all come down, and lip, how high up the end of it is; out: the way out, once it's open)
 export const GULP = 6.8; // s down her throat, on the way in (belly.js)
 export const inBelly = (m) => m.z < BELLY.near;

@@ -1,16 +1,16 @@
 // The bride's end (docs/level-2.md 5, “Her end”), as it looks. With nothing feeding it the magnet quenches: all the helium in it boils off in a cloud, it lets go of her
-// finger and rolls away. She gets as far as the altar, brings Dr Quench back up, and goes down on top of him. He's under her from then on. church.js runs this;
+// finger and rolls away. She gets as far as the altar, Dr Quench runs up to see what's the matter, and she goes down on top of him. He's under her from then on. church.js runs this;
 // bridecut.js END is when each bit of it is, and SHOTS.fall films it.
 import * as THREE from 'three';
 import { BRIDE as K, GLASS, UP } from './level2.js';
 import { END } from './bridecut.js';
+import { waddle } from './outandabout.js';
 
 const clamp = (v) => Math.max(0, Math.min(1, v));
 const soft = (k) => k * k * (3 - 2 * k);
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
-const [_a, _b] = [V(0, 0, 0), V(0, 0, 0)];
 
-// Where she gets to, and which way she's facing (a bit to one side: she falls that way, and there's a way out past her); and where he lands
+// Where she gets to, and which way she's facing (a bit to one side: she falls that way, and there's a way out past her); and where he gets to
 export const AT = { x: GLASS - 2.3, z: K.altar + 2.2, yaw: Math.PI + 0.42 };
 export const HIS = { x: AT.x + Math.sin(AT.yaw) * 3 + 0.9, z: AT.z + Math.cos(AT.yaw) * 3 };
 const OUT = 1.25; // (which way he's facing, under her: out at the side, at you)
@@ -46,8 +46,7 @@ export class HerEnd {
     // (her hand up, to see what's the matter with her ring)
     else if (t < END.turn - 0.3) church.pose('Feed', 0.24 * soft(clamp((t - 0.6) / 0.5)) + 0.014 * Math.sin(t * 40) * clamp(t / END.field));
     else if (t < END.there) church.pose('Walk', t * 0.8, true);
-    else if (t < END.out - 0.35) church.pose('Stuck', t * 2.2, true); // (doubled up)
-    else if (t < END.fall - 0.4) church.pose('Roar', (t - END.out + 0.35) * 0.8);
+    else if (t < END.fall - 0.4) church.pose('Stuck', t * 1.6, true); // (doubled up)
     else church.pose('Death', 0.8 + (t - END.fall + 0.4) * 0.9);
     this.shut();
   }
@@ -108,16 +107,17 @@ export class HerEnd {
     });
   }
 
-  // Dr Quench: out he comes, up he gets; and then he's under her
+  // Dr Quench: up the aisle as fast as he can go; and then he's under her
   himself(t, time, dt) {
     const { church } = this;
     const f = church.him;
-    if (!f || t < END.out) return void (this.mouth = null);
+    if (!f || t < 0) return void (this.was = null);
+    this.was ??= t < 1 ? [f.root.position.x, f.root.position.z] : [HIS.x + 6, HIS.z + 30];
     const r = f.root;
     r.visible = true;
     church.throat.constant = 1e5;
     const under = t >= END.crush;
-    const clip = under ? 'Trapped' : t < END.him ? 'Struggle' : t < END.look ? 'Welcome' : 'Despair';
+    const clip = under ? 'Trapped' : t < END.look ? 'Welcome' : 'Despair';
     if (church.hisClip !== clip) {
       f.mixer.stopAllAction();
       f.mixer.clipAction(f.a.clips.get(clip)).reset().play();
@@ -128,20 +128,19 @@ export class HerEnd {
     r.rotation.order = 'YXZ';
     // (he looks at everybody; and then round, up at her)
     const face = under ? OUT : t < END.look ? 0.9 : AT.yaw - Math.PI;
+    r.rotation.set(0, face, 0);
     if (t < END.him) {
-      this.mouth ??= church.bone('Mouth').getWorldPosition(V(0, 0, 0));
-      const k = clamp((t - END.out) / (END.him - END.out));
-      _a.copy(this.mouth);
-      _b.set(HIS.x, UP + 0.2, HIS.z);
-      r.position.lerpVectors(_a, _b, k);
-      r.position.y = _a.y + (_b.y - _a.y) * k * k + 0.9 * Math.sin(Math.PI * k) - 0.9 * (1 - k);
-      r.rotation.set(-Math.PI / 2 + Math.PI * 2 * k * -1, face, 0);
+      // (round the pews, down the side; and he only sets off once she has)
+      const k = clamp((t - END.walk) / (END.him - END.walk));
+      const [x, z] = this.was;
+      const side = K.home.x + 9;
+      const legs = [[x, z], [side, z - 3], [side - 1, HIS.z + 9], [HIS.x, HIS.z]];
+      const n = Math.min(2, Math.floor(k * 3));
+      const u = k * 3 - n;
+      r.position.set(legs[n][0] + (legs[n + 1][0] - legs[n][0]) * u, UP, legs[n][1] + (legs[n + 1][1] - legs[n][1]) * u);
+      if (k > 0 && k < 1) (r.rotation.y = Math.atan2(legs[n + 1][0] - legs[n][0], legs[n + 1][1] - legs[n][1])), waddle(r, time * 19);
       return;
     }
-    // (flat on his back, and up on his feet)
-    const up = soft(clamp((t - END.him - 0.35) / (END.up - END.him - 0.35)));
     r.position.set(HIS.x, UP, HIS.z);
-    r.rotation.set(under ? 0 : (-Math.PI / 2) * (1 - up), face, 0);
-    if (!under) r.position.y += 0.2 * (1 - up);
   }
 }
