@@ -64,7 +64,7 @@ async function laptop() {
   const page = await open('');
   const first = await now(page);
   check('level 1: the hotdogs in the street', isStreet(first), JSON.stringify(first));
-  for (const part of await page.evaluate(() => [...document.querySelectorAll('#starts div:last-child button')].map((b) => b.textContent))) {
+  for (const part of await page.evaluate(() => [...[...document.querySelectorAll('#starts h3')].find((h) => h.textContent.startsWith('Level 2')).nextElementSibling.querySelectorAll('button')].map((b) => b.textContent))) {
     await from(page, part);
     check(`${part}: the Interns in the bar`, isLab(await now(page)));
   }
