@@ -42,7 +42,10 @@ if (!only || only === 'leave') {
   w.dir.on = 0;
   w.players.delete('you');
   for (let k = 0; k < 60 * 60; k++) bots.step(DT), k % 2 && tickWorld(w, DT * 2);
-  assert.equal(w.dir.stage, 'demo', 'level 2 doesn’t start itself over');
+  assert.equal(w.dir.stage, 'space', 'and level 3, by itself');
+  Object.assign(w.dir, { stage: 'demo', t: 0 });
+  for (let k = 0; k < 60 * 60; k++) bots.step(DT), k % 2 && tickWorld(w, DT * 2);
+  assert.equal(w.dir.stage, 'demo', 'level 3 doesn’t start itself over');
   console.log(`the subway: ${t.toFixed(0)} s after Shub-Dogoth`);
 }
 for (const n of only === 'leave' ? [] : only ? [Number(only)] : [2, 4, 7]) {

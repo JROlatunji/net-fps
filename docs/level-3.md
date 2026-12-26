@@ -101,7 +101,7 @@ Built twice (Dec 26). The first one was “bad” (his): you missed the cake, an
 
 **The chant** is one word, two beats, and forty-odd voices: `scripts/chant.py` makes `audio/chant.mp3`, `js/chant.js` plays it, and they bow to it (`CHANT` in `js/level3.js`).
 
-**Until there's a level after it,** it's only in the picker (“Level 3 · The space station”), it ends on “That's level 3 so far!”, and level 2 doesn't lead on to it.
+**How you get here:** finish level 2, and “Keep going” on its scorecard (his, Dec 26); or straight there from the picker (“Level 3 · The space station”). It ends on “That's level 3 so far!”, until there's more of it.
 
 To film it, or get stills: `scripts/film-opening.mjs`. To test it: `scripts/test-opening.mjs`.
 

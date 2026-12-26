@@ -365,6 +365,9 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   // the bride's magnet goes, and that's all of you (bride.js ray; the Groom, Dec 25: it's a quench, and he answers her from in there)
   quench1: ['Grace', 'Oh no, not the magnet! It’s QUENCHING!', 'panicked'],
   quench2: ['Dr Quench', 'Oh, it did that at the rehearsal! They all had a nice lie down.', 'dreaming'],
+  // Her end (bridecut.js END_SAYS). (Down here because lines go by position: they were end1 and end2, and the stores have those)
+  spent1: ['Grace', 'She’s doing it AGAIN?!', 'panicked'],
+  spent2: ['Dr Quench', 'Oh, YES, darling!', 'ecstatic'],
 };
 
 // Who's on the other side, when there's nobody real over there to shout it (level2.js COSTUMES): every three of the six
@@ -470,8 +473,6 @@ Object.assign(LINES, {
 // Her end (herend.js; the Groom's scene, Dec 26), and the door. The words are Claude's, off his direction
 Object.assign(LINES, {
   gone3: ['Grace', 'That’s all her cables! What’s she doing?!', 'shocked'],
-  end1: ['Grace', 'She’s doing it AGAIN?!', 'panicked'],
-  end2: ['Dr Quench', 'Oh, YES, darling!', 'ecstatic'],
   end3: ['Grace', 'I have never been so glad to be on the phone.', 'shocked'], // (cut, by the Groom, Dec 26: nobody says it. It's only here because lines go by position)
   door1: ['Jamal', 'Behind that wall. There used to be a door.'],
   door2: ['Grace', 'There’s a giant magnet in it now! Yours is stronger, isn’t it? Pull it out!', 'determined'],

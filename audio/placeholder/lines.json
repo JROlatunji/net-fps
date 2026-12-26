@@ -445,18 +445,16 @@
   ""
  ],
  "end1": [
-  "She’s doing it AGAIN?!",
+  "The other side’s still coming. Don’t forget who you saw!",
   "af_heart",
   1.12,
-  "",
-  "said right"
+  ""
  ],
  "end2": [
-  "Oh, YES, darling!",
-  "bm_george",
-  0.98,
-  "asetrate=24000*0.93,aresample=24000,",
-  "said right"
+  "Right, who did you see? Find the two you’ve both met, and hit their buttons, quick!",
+  "af_heart",
+  1.12,
+  ""
  ],
  "pick2": [
   "They’ve hit their two on the other side! Have you got yours?",
@@ -1598,6 +1596,20 @@
   "bm_george",
   0.98,
   "asetrate=24000*0.93,aresample=24000,"
+ ],
+ "spent1": [
+  "She’s doing it AGAIN?!",
+  "af_heart",
+  1.12,
+  "",
+  "said right"
+ ],
+ "spent2": [
+  "Oh, YES, darling!",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,",
+  "said right"
  ],
  "has3": [
   "They say it’s top hats and veils on the other side!",

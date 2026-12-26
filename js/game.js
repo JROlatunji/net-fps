@@ -1746,7 +1746,7 @@ export class Game {
       if (gone && this.scenery !== this.block.scenery) for (const root of [this.scenery.root, this.city]) root.traverse((o) => o.isMesh && o.geometry.dispose());
     }
     // (the next level, drawn in the dark behind the scorecard, so there's nothing left to load when you go on)
-    const next = gone && MAP.seed === LAB && Boolean(d.sc?.n);
+    const next = gone && Boolean(d.sc?.n);
     this.drawn = next ? (this.drawn ?? 0) + 1 : 0;
     this.scenery.root.visible = !gone || next;
     return out;
@@ -3788,7 +3788,7 @@ export class Game {
     if (this.giftKey === key) return;
     this.giftKey = key;
     gift.replaceChildren();
-    if ((d.st === 'done' || (d.st === 'demo' && this.hud.level2)) && this.net.isHost) {
+    if ((d.st === 'done' || (d.st === 'demo' && this.hud.level3)) && this.net.isHost) {
       const replay = document.createElement('button');
       replay.textContent = 'Replay';
       replay.onclick = () => {
@@ -3816,12 +3816,14 @@ export class Game {
   scorecard(d) {
     if (!d || (!d.sc && !this.hud.cardOn)) return;
     const was = this.hud.cardOn;
-    this.hud.level3 = MAP.seed === STATION;
-    this.hud.level2 = (MAP.seed === LAB || MAP.seed === STATION) && !d.sc?.n; // (n: level 1's over, and level 2's already there behind the card)
+    // (which one's over. n: and the next one's already there behind the card)
+    const over = (MAP.seed === STATION ? 3 : MAP.seed === LAB ? 2 : 1) - (d.sc?.n ? 1 : 0);
+    this.hud.level3 = over === 3;
+    this.hud.level2 = over > 1;
     this.hud.card(d.sc, this.net.myId, this.net.roster(), {
       tv: Boolean(this.obs),
       onGive: (id) => (this.gift = id),
-      onAgain: this.net.isHost && (this.hud.level2 || (d.sc?.g && this.drawn > DRAWN)) ? () => (this.replay = true) : null,
+      onAgain: this.net.isHost && (this.hud.level3 || (d.sc?.g && this.drawn > DRAWN)) ? () => (this.replay = true) : null,
     });
     if (!was) this.releaseInput(), this.sound.sfx('bell');
   }

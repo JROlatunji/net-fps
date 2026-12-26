@@ -115,6 +115,23 @@ if (!process.env.SIM) {
       (function look() { g.active = true; (g.filmed && g.net.world.dir.stage === 'space') || performance.now() > by ? done(g.filmed && g.net.world.dir.stage) : requestAnimationFrame(look); })();
     }));
     check(`${name}: and again`, again === 'space', String(again));
+    // the way you really get here: level 2's over, Keep going, and it's this
+    await page.evaluate(() => window.__game.startSolo({ map: -2, char: 'dj', startCp: 22 }));
+    const on = await page.evaluate(() => new Promise((done) => {
+      const g = window.__game;
+      Object.assign(g.net.world.dir, { stage: 'demo', t: 0 });
+      const by = performance.now() + 25000;
+      const card = () => document.getElementById('hud-card');
+      const said = { over: '', filmed: false };
+      (function look() {
+        g.active = true;
+        const b = [...card().querySelectorAll('button')].find((o) => /Keep going/i.test(o.textContent));
+        if (b && !said.over) (said.over = card().textContent), b.click();
+        if (g.filmed && g.net.world.dir.stage === 'space') said.filmed = true;
+        said.filmed || performance.now() > by ? done(said) : requestAnimationFrame(look);
+      })();
+    }));
+    check(`${name}: on to it from level 2`, /Level 2 finished!/i.test(on.over) && on.filmed, JSON.stringify(on));
     // (and nothing's left of it, back in New York)
     await page.evaluate(() => window.__game.startSolo({ map: 7, char: 'dj' }));
     await page.waitForFunction(() => ((window.__game.active = true), window.__game.camera.position.y < 50), null, { timeout: 15000 }).catch(() => {});

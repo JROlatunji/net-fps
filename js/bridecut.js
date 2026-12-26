@@ -69,7 +69,7 @@ export function chargeAt(T) {
   return Math.max(0, (1 - k) ** 0.8 * (0.62 + 0.38 * Math.cos(k * k * 34)) - 0.06 * k);
 }
 // [when, which line]
-export const END_SAYS = [[2.8, 'end1'], [6.6, 'gone2'], [10.8, 'end2'], [23.5, 'hug1'], [27.1, 'hug2'], [31.3, 'hug3']];
+export const END_SAYS = [[2.8, 'spent1'], [6.6, 'gone2'], [10.8, 'spent2'], [23.5, 'hug1'], [27.1, 'hug2'], [31.3, 'hug3']];
 // What it does instead of going off (his): little explosions, down her arm from the ring and into her chest, quicker and quicker. [when, how far down (pops.js LINE), how big]
 export const POPS = [
   [6.3, 0, 0.7], [6.65, 0.4, 0.6], [6.95, 0.9, 0.75], [7.2, 1.3, 0.65], [7.42, 1.7, 0.8], [7.62, 2, 0.7], [7.8, 2.35, 0.8], [7.96, 2.7, 0.75], [8.1, 3, 0.9], [8.24, 3.3, 0.8],
