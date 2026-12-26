@@ -157,6 +157,8 @@ So being slow costs you something everybody can see, and it never ends the level
 
 **He chose the solar arrays** (Dec 26: “Baseline solar panels as the design choice for barriers”). The switch is gone.
 
+**Twelfth go: the leap at the tiny hole, and a log.** The jump at the end of 7, into 8, wasn't hard enough: “much further away and easier to miss, therefore further down so that we reach it near the end of our jets” (his). It's 29 m now and 10 down, 94% of the furthest you can go; push too soon and you can't make it. What to land on is 1.5 m wide. The three shooting are higher up, so you can't land on their ledge, and a hit knocks you about less than half as much (Claude's, NOT approved). The page logs what he does (`scripts/jumps/log.js`): private to him, kept with the page and exported with a button. `read-log.cjs` sums it up. Put `LAYOUT` up whenever anything moves.
+
 **Eleventh go: no barriers at all** (his: “removed as many barriers as possible while still preventing cheating”). The netting and the walls of panels in the ninth and tenth goes are gone, every one, and `cheat.cjs` still can't find a way. What does it instead:
 - **Blocks come out as far as the ledge and no further** (his), so there's nothing to stand on. While one's out, steam blows out of the wall with it, 17 m, so there's no going round, over or under (Claude's, NOT approved). If it gets you, your jets are gone.
 - **Distance, not walls** (his). From the ledge before the small one in 3 to the ledge after it is 43 m, and the furthest you can go is about 32. The next to nothing in 5, and the corner after it, are further off.

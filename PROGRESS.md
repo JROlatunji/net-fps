@@ -368,3 +368,4 @@ errors, real frame rate.
 - Dec 26: **level 3's jumps, ninth go:** solar arrays it is (his); and no shortcuts: `scripts/jumps/cheat.cjs` tries to cheat, and can't find a way. Nothing in the game yet.
 - Dec 26: **level 3's jumps, tenth go:** see-through debris netting wherever a barrier's in the way of the view, and solar panels that look like the real ones, never one big wall (his). Nothing in the game yet.
 - Dec 26: **level 3's jumps, eleventh go:** no barriers at all, blocks flush with their ledges, distance instead of walls (his), and still no shortcuts. Nothing in the game yet.
+- Dec 26: **level 3's jumps, twelfth go:** the tiny hole's a long leap down on the last of your jets (his), and the page logs how he plays, with an export button (his). Nothing in the game yet.

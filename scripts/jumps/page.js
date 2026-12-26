@@ -213,7 +213,7 @@ const TEXT = [
   ['The squeeze', 'A ledge as wide as you are, with a roof on it, so there’s no jumping.', [['The long ones', 'They stay in for about as long as it takes to run past. Go the moment one’s back in, and don’t stop.']], '1:32 to 2:14'],
   ['The lift', 'Left, over a tall slope. Right, on to a lift that doesn’t wait. Left, to next to nothing, and right again.', [['The slope', 'Stand about on it and you slide off.'], ['Off the lift', 'On to next to nothing.']], '2:14 to 2:49'],
   ['The machine', 'A huge square shaft stood on its corner, and its walls never stop moving. There’s no floor: the bottom left of it’s torn open to space.', [['What you stand on', 'Pieces of the slope itself. One swings up on its top edge till it’s level, and stays for a few seconds. Then it shudders, blinks, and swings back down to being the slope, and you slide left into the abyss.'], ['What’s in the way', 'Slabs that slide down across it, with a light on the end. Jump as one’s going back up.'], ['The end of it', 'Down to the bottom, through the jaws, and out.']], '2:49 to 3:28'],
-  ['The slanted shafts', 'From here they line up as a V. There’s one small platform on each.', [['It goes off', 'Every platform does: it glows for a second and a bit, then blows you off.'], ['The way out', 'A tiny hole in the end wall, with three of the cult over it, shooting.']], '3:28 to 3:56'],
+  ['The slanted shafts', 'From here they line up as a V. There’s one small platform on each.', [['It goes off', 'Every platform does: it glows for a second and a bit, then blows you off.'], ['The way out', 'A tiny hole in the end wall, a long way off and a long way down, with three of the cult over it, shooting. You get there on the last of your jets. Push too soon and you won’t.']], '3:28 to 3:56'],
   ['The portals', 'A tight squeeze, a leap over a chasm, and then look at that. A dozen portals, and only one goes anywhere.', [['The wrong ones', 'Some throw you out into the abyss. The others put you in a room full of the cult.'], ['Which one', 'It’s a different one every go.']], '3:56 to 4:45'],
   ['The garden', 'It’s no business being on a space station.', [['The way on', 'There’s a hole, hidden behind the hedge in the far right corner.']], '4:45 to 5:15'],
   ['The leap of faith', 'Round a drum on a ledge you can hardly get your feet on. At the end of it there’s nothing, and a speck of light 51 m down.', [['The speck', 'It’s a door. Jump, push, float, and don’t let go too soon.']], '5:15 to 5:42'],
@@ -288,10 +288,11 @@ function begin(s = 0) {
   const i = s ? J.RAILS.findIndex((r) => r[4] === s) : 0;
   Object.assign(G, { on: true, me: J.start(J.RAILS[i].slice(0, 3)), rail: i, best: i, from: i, t: 0, falls: 0, out: 0, done: false, way: Math.floor(Math.random() * 12), den: 0, room: -1, yaw: J.RAILS[i][3], pitch: 0, sec: J.RAILS[i][4], acc: 0, note: 0, dip: 0 });
   setPlay(false), setMode('mine'), document.body.classList.add('in'), document.body.classList.toggle('touch', touch), say(TEXT[G.sec][0]);
+  LOG.begin(G, touch, R.jumps);
   if (!touch) lock();
 }
 const lock = () => { try { $('c').requestPointerLock?.()?.catch?.(() => {}); } catch {} };
-function end() { G.on = false; document.body.classList.remove('in', 'touch'); document.exitPointerLock?.(); t = R.starts[G.sec - 1] + 0.01; setMode('orbit'), show(G.sec, false); }
+function end() { LOG.end(G), (G.on = false); document.body.classList.remove('in', 'touch'); document.exitPointerLock?.(); t = R.starts[G.sec - 1] + 0.01; setMode('orbit'), show(G.sec, false); }
 function say(text, s = 2.5) { $('say').textContent = text, (G.note = s); }
 $('keys').append(...(touch ? [['Move', 'The ring on the left. Push it all the way to run.'], ['Look', 'Drag anywhere else.'], ['Jump', 'The yellow button. Press it again in the air for a push, and hold it to float.']] : [['Move', 'W A S D or the arrow keys. Hold Shift to run.'], ['Look', 'Move the mouse, or drag if it doesn’t turn.'], ['Jump', 'Space. Press it again in the air for a push, and hold it to float.'], ['Stop', 'Esc gives you your mouse back, and then there’s a Stop button.']]).concat([['What you can stand on', 'Anything flat, with an orange edge. There’s nothing to hold on to on the station itself.'], ['Falling', 'You go back to the last yellow handrail you touched.']]).flatMap(([a, b]) => [el('dt', a), el('dd', b)]));
 $('try').onclick = () => { $('go').textContent = sec > 1 ? `Go, from section ${sec}` : 'Go'; $('ask').classList.add('on'); };
@@ -326,7 +327,7 @@ function tick(dt) {
   let f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) + stick[1], r = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + stick[0];
   const l = Math.hypot(f, r); if (l > 1) (f /= l), (r /= l);
   const [s, c] = [Math.sin(G.yaw), Math.cos(G.yaw)];
-  const what = J.step(m, { x: -s * f + c * r, z: -c * f - s * r, run: Boolean(keys.ShiftLeft || keys.ShiftRight || runs), jump: Boolean(keys.Space || hop) }, G.t, dt, G.open);
+  const i = { x: -s * f + c * r, z: -c * f - s * r, run: Boolean(keys.ShiftLeft || keys.ShiftRight || runs), jump: Boolean(keys.Space || hop) }, what = J.step(m, i, G.t, dt, G.open);
   if (what === 'shoved') say('Shoved', 0.8);
   if (m.slip && G.out <= 0) say('No grip', 0.4);
   if (what === 'stranded') (G.falls += 1), (G.out = 0.8);
@@ -343,6 +344,7 @@ function tick(dt) {
   J.RAILS.forEach(([x, y, z,, n], i) => { if (m.on && i > G.rail && !G.den && Math.hypot(m.p[0] - x, m.p[2] - z) < J.GRAB && Math.abs(m.p[1] - y) < 1) { G.rail = i; if (n !== G.sec) (G.sec = n), say(TEXT[n][0]); else say('Handrail', 1); } });
   if (m.p[1] < Math.min(low[G.sec], low[G.sec + 1] ?? 99) - 14) (G.falls += 1), (G.out = 1);
   if (!G.done && Math.hypot(m.p[0] - J.GOAL[0], m.p[2] - J.GOAL[2]) < 3 && m.p[1] < J.GOAL[1] + 2) (G.done = true), say(`That’s it. ${clock(G.t)}, and ${G.falls} ${G.falls === 1 ? 'fall' : 'falls'}`, 60);
+  LOG.tick(G, what, i);
 }
 
 const size = () => { const { clientWidth: w, clientHeight: h } = $('view'); renderer.setSize(w, h, false), (cam.aspect = w / h), cam.updateProjectionMatrix(); };
@@ -388,7 +390,7 @@ function frame(now) {
   // they shoot, once you're near enough
   const mark = mine ? G.me.p : p, gun = J.GUN[1];
   if (inside && here === 7 && gun[2] - mark[2] < 62 && (shot -= dt) < 0) { shot = 0.9; const o = bolts.find((b) => b.userData.t <= 0), g = J.GUN[Math.floor(Math.random() * 3)]; if (o) o.position.set(g[0], g[1] + 1.9, g[2]), o.userData.v.set(mark[0] - g[0], mark[1] + 1 - g[1] - 1.9, mark[2] - g[2]).setLength(19), (o.userData.t = 4); }
-  for (const o of bolts) { const u = o.userData; if (u.t > 0) { (u.t -= dt), o.position.addScaledVector(u.v, dt); if (mine && G.out <= 0 && o.position.distanceTo(V(mark[0], mark[1] + 0.9, mark[2])) < 0.95) (u.t = 0), (G.me.v[0] += u.v.x * 0.35), (G.me.v[2] += u.v.z * 0.35), (G.me.on = false), say('Hit', 0.7); } if (u.t <= 0) o.position.y = -999; }
+  for (const o of bolts) { const u = o.userData; if (u.t > 0) { (u.t -= dt), o.position.addScaledVector(u.v, dt); if (mine && G.out <= 0 && o.position.distanceTo(V(mark[0], mark[1] + 0.9, mark[2])) < 0.95) (u.t = 0), (G.me.v[0] += u.v.x * 0.15), (G.me.v[2] += u.v.z * 0.15), (G.me.on = false), LOG.hit(G), say('Hit', 0.7); } if (u.t <= 0) o.position.y = -999; }
   man.visible = !mine && mode !== 'eyes', (line.visible = mode === 'orbit'), signs.forEach((o) => (o.visible = mode === 'orbit'));
   if (!mine) {
     man.position.set(...p);
@@ -434,7 +436,7 @@ const room0 = R.segs.find((o) => o.sec === 11 && inRoom(o.pos(1, o.t1))).t0;
 new ResizeObserver(size).observe($('view')), size();
 { const [p, to] = view(0); cam.position.copy(p), orbit.target.copy(to); }
 show(0, false);
-$('load').remove();
+$('load').remove(), LOG.start();
 window.__jumps = { calls: () => renderer.info.render.calls, G, keys, begin, end, set: (o) => { if (o.sec !== undefined) show(o.sec), fly && (cam.position.copy(fly.p), orbit.target.copy(fly.to), (fly = null)); if (o.t !== undefined) t = o.t; if (o.mode) setMode(o.mode); if (o.begin !== undefined) begin(o.begin); }, get R() { return R; } };
 requestAnimationFrame(frame);
 }

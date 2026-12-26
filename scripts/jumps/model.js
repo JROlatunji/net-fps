@@ -122,14 +122,16 @@
   from(TURN[0], TURN[2] + 70, 2, -9.2);
   // 7. (3:28) Slanted shafts, that line up as a V, with something small to stand on on each; and it goes off, softly, and so do you. (3:54) A tiny hole, up in the wall,
   // and somebody over it, shooting
+  const FAR = [15, 12];
   (SEC = 7), sign(92, 0, -20);
   rail(44, 1.8, -34.4), girder([30, 26, -30], [150, 30, -30]), girder([30, -28, -46], [126, -28, -46]), sails([60, -30, -46], [60, -70, -40]), sails([100, 30, -30], [100, 70, -24]);
   for (const [f, r, u, late] of [[63.5, -7, -35, 0.6], [79.5, 4.6, -34.6, 4.4], [95.5, -6, -34.2, 2.2], [111, 3.4, -33.6, 0]]) { const s = Math.sign(r); slab(f - 1.5, f + 1.5, r - 1.4, r + 1.4, u), SHAFT.push([w(f, r + s * 2.6, u), WAY[H][1].map((v) => v * s)]), BLAST.push({ ...span(f - 1.7, f + 1.7, r - 1.6, r + 1.6), y: u + UP, c: w(f, r + s * 1.2, u + 0.8), n: WAY[H][1].map((v) => v * -s), late, every: 6 }); }
-  across(126, -13, 11, -44, -17, -1.6, -0.5, -32, -29.9, 'hull'), can([132.5, -28, -31], [132.5, -16, -31], 6), can([132.5, 14, -31], [132.5, 26, -31], 6), door(125.95, -1.6, -0.5, -32, 2.1), door(139.05, -1.95, -0.15, -32.4, 2.9), slab(124.4, 126, -1.8, -0.3, -32, 'black', 0.4), slab(122.4, 126, -6, 4, -23.6, 'black');
-  for (const r of [-4, -1, 2]) GUN.push(w(123.4, r, -23.6)), CULT.push(w(123.4, r, -23.6));
   go(48.4, -0.6, -34.4), look(1.8, 80, 0, -32);
   slip(() => hop(62.7, -6.6, -35, 'To the first shaft'), 2.6), slip(() => (go(64.6, -6.2, -35), hop(78.7, 4.2, -34.6, 'To the second')), 2.6), slip(() => (go(80.6, 3.8, -34.6), hop(94.7, -5.6, -34.2, 'To the third')), 2.6);
-  slip(() => (go(96.6, -5.2, -34.2), hop(110.2, 3, -33.6, 'To the fourth')), 2.6), slip(() => (go(112, 2.4, -33.6), hop(125.1, -1.05, -32, 'At the tiny hole, being shot at'))), go(128.5, -1.05, -32);
+  slip(() => (go(96.6, -5.2, -34.2), hop(110.2, 3, -33.6, 'To the fourth')), 2.6), // (a long way off and a long way down: you get there on the last of your jets, or you don't. The Groom, Dec 26. Everything after's that much further on, and lower)
+  slip(() => (go(112, 2.4, -33.6), from(TURN[0], TURN[2] + 70 + FAR[0], 2, -9.2 - FAR[1]), hop(125.45, -1.05, -32, 'At the tiny hole, a long way down, being shot at'))), go(128.5, -1.05, -32);
+  across(126, -13, 11, -44, -9, -1.6, -0.5, -32, -29.9, 'hull'), can([132.5, -28, -31], [132.5, -16, -31], 6), can([132.5, 14, -31], [132.5, 26, -31], 6), door(125.95, -1.6, -0.5, -32, 2.1), door(139.05, -1.95, -0.15, -32.4, 2.9), slab(125, 126, -1.8, -0.3, -32, 'black', 0.4), box(122.8, 126, -6, 4, -16, -15.9, 'pale');
+  for (const r of [-4, -1, 2]) GUN.push(w(123.7, r, -15.9)), CULT.push(w(123.7, r, -15.9));
   // 8. (3:56) In, and it's tight. (3:59) Over a chasm; (4:02) and look at that. (4:17) A dozen ways on, and only one of them's the way
   (SEC = 8), sign(160, 0, -17);
   tunnel(127, 139, -1.55, -0.55, -32, 2.1), box(138, 139, -13, -1.95, -44, -17, 'hull'), box(138, 139, -0.15, 11, -44, -17, 'hull'), box(138, 139, -1.95, -0.15, -44, -32.4, 'hull'), box(138, 139, -1.95, -0.15, -29.5, -17, 'hull'), slab(155, 164, -3, 3, -33, 'lit', 1.6);
