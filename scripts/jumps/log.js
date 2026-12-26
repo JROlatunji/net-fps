@@ -1,7 +1,7 @@
 // What you did, so it can be looked at afterwards (the Groom, Dec 26): where you were, five times a second, and every jump, push, landing, shove and fall. One lot for each go.
 // Kept with the page (its own private store) if it can be, and in this browser either way. Read one with: node scripts/jumps/read-log.cjs <file>
 const LOG = (() => {
-  const LAYOUT = 12; // (put it up whenever anything moves: a log's only any good against the layout it was played on)
+  const LAYOUT = 13; // (put it up whenever anything moves: a log's only any good against the layout it was played on)
   const r1 = (v) => Math.round(v * 10) / 10, at = (p) => p.map(r1), say = (s) => (document.getElementById('logsay').textContent = s);
   let go = null, last = {}, store = null, busy = false, again = false, since = 0, jumps = [];
   const goes = new Map();
@@ -32,10 +32,11 @@ const LOG = (() => {
     tick(G, what, i) {
       if (!go) return;
       const m = G.me;
-      if (m !== last.me) (last.me = m), (last.on = m.on), (last.pushed = m.pushed), (last.from = null); // (you've been put somewhere)
+      if (m !== last.me) (last.me = m), (last.on = m.on), (last.up = m.v[1]), (last.pushed = m.pushed), (last.from = null); // (you've been put somewhere)
       else {
         if (last.on && !m.on && i.jump && m.v[1] > 3) (last.from = { p: m.p.slice(), t: G.t, aim: aim(m.p) }), note(G, 'jump', { aim: last.from.aim, look: Math.round((G.yaw * 180) / Math.PI) });
         else if (last.on && !m.on) (last.from ??= { p: m.p.slice(), t: G.t, aim: aim(m.p) }), note(G, 'off', { aim: last.from.aim });
+        else if (!m.on && !m.pushed && i.jump && m.v[1] - last.up > 3) note(G, 'jump', { late: true, aim: last.from?.aim ?? aim(m.p) }); // (just off the edge)
         if (!m.on && m.pushed && !last.pushed && m.lit > 0.3) note(G, 'push', { after: last.from ? r1(G.t - last.from.t) : null, v: r1(m.v[1]) });
         if (m.on && !last.on && last.from) note(G, 'land', { far: r1(Math.hypot(m.p[0] - last.from.p[0], m.p[2] - last.from.p[2])), air: r1(G.t - last.from.t), fuel: r1(last.fuel), aim: last.from.aim }), (last.from = null);
       }
@@ -45,7 +46,7 @@ const LOG = (() => {
       if (G.falls > last.falls) note(G, 'fall', { aim: last.from?.aim ?? null, fuel: r1(m.fuel), pushed: m.pushed, out: last.from ? at(last.from.p) : null, rail: G.rail });
       if (G.rail !== last.rail) note(G, 'rail', { rail: G.rail });
       if (G.done && !last.done) note(G, 'done');
-      Object.assign(last, { on: m.on, pushed: m.pushed, fuel: m.fuel, slip: Boolean(m.slip), what, falls: G.falls, rail: G.rail, done: G.done });
+      Object.assign(last, { up: m.v[1], on: m.on, pushed: m.pushed, fuel: m.fuel, slip: Boolean(m.slip), what, falls: G.falls, rail: G.rail, done: G.done });
       Object.assign(go, { time: r1(G.t), falls: G.falls, done: G.done, to: G.sec });
       // seconds, where, which way you're looking (across, up), then: 1 on something, 2 running, 4 holding jump, 8 jets lit
       if (last.n++ % 12 === 0 && go.track.length < 9000) go.track.push([r1(G.t), ...at(m.p), Math.round((G.yaw * 180) / Math.PI), Math.round((G.pitch * 180) / Math.PI), (m.on ? 1 : 0) + (i.run ? 2 : 0) + (i.jump ? 4 : 0) + (m.floating ? 8 : 0)].join());

@@ -4,7 +4,7 @@
 (function (root) {
   // Jump; press again in the air for a push; and keep hold of it, and your suit's jets hold you up: a bit of a climb to begin with (lift),
   // less and less, till they're only letting you down slowly (sink), and then they've run out
-  const P = { g: 9, jump: 6, push: 4.45, walk: 5.5, run: 8.5, air: 7, float: 5, lift: 0.8, sink: 1.5, fuel: 3.2, r: 0.35, tall: 1.75, step: 0.45 };
+  const P = { g: 9, jump: 6, push: 4.45, walk: 5.5, run: 8.5, air: 7, float: 5, lift: 0.8, sink: 1.5, fuel: 3.2, r: 0.35, tall: 1.75, step: 0.45, grace: 0.15 };
   const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
   const lerp = (a, b, k) => a + (b - a) * k;
   const ease = (v) => ((v = clamp(v)), v * v * (3 - 2 * v));
@@ -111,18 +111,18 @@
   tilt(10, 97, 0, 9, -36, -1, Math.PI / 4, { slick: 19 }), tilt(101, 112, 0, 9, -36, -1, Math.PI / 4, { slick: 19 }), tilt(10, 32, -9, 0, -36, 1, Math.PI / 4, { slick: 19 }), tilt(101, 112, -9, 0, -36, 1, Math.PI / 4, { slick: 19 });
   // (all of it goes round every 8 s, slabs and all, one after another: so there's always a way on, if you keep going)
   // (the one on the left first; three on the right)
-  flap(26, 30, -5.6, -39.4, 1, 0, { long: 3.4 }), flap(44.4, 48.4, 5.8, -39.2, -1, 4.3), flap(61, 65, 4.3, -40.7, -1, 0.7), flap(77.5, 81.5, 6.8, -38.2, -1, 5);
+  flap(26, 30, -5.6, -39.4, 1, 0, { long: 3.4 }), flap(45.8, 49.8, 5.8, -39.2, -1, 4.3), flap(61, 65, 4.3, -40.7, -1, 0.7), flap(75.5, 79.5, 6.8, -38.2, -1, 5);
   for (const [f, late] of [[36, 2.3], [54, 6.7], [70.5, 3]]) gate(f, -7, 9, -45, 16, late, { beam: true, thick: 1.4, every: 8, open: 4.6 }), MACH.beams.push(f + 0.7);
   gate(101, -9.5, 9.5, -45, 19, 1, { jaws: true, thick: 1, open: 2.8 });
   rail(9, 0, -34.4), rail(98.6, 0, -43.6);
   go(11.2, -0.4, -34.4), look(2.4, 40, -3, -38);
-  slip(() => (hop(26.9, -3.9, -39.4, 'Out into it, to the one on the left as it comes level'), go(29.5, -3.3, -39.4)), 0.4), slip(() => hop(45.2, 3.9, -39.2, 'Past the slab, to the right'), 0.8);
-  slip(() => (go(47.9, 3.5, -39.2), hop(61.8, 2.3, -40.7, 'To the next, further down the slope')), 0.8), slip(() => (go(64.5, 2.6, -40.7), hop(78.3, 5, -38.2, 'And up to the last')), 0.8), slip(() => (go(81, 4.4, -38.2), hop(98.2, 0.2, -43.6, 'Left, and down, where the bottom is shut again')));
+  slip(() => (hop(26.9, -3.9, -39.4, 'Out into it, to the one on the left as it comes level'), go(29.5, -3.3, -39.4)), 0.4), slip(() => hop(46.6, 3.9, -39.2, 'Past the slab, to the right'), 0.8);
+  slip(() => (go(49.2, 3.5, -39.2), hop(61.8, 2.3, -40.7, 'To the next, further down the slope')), 0.8), slip(() => (go(64.5, 2.6, -40.7), hop(76.3, 5, -38.2, 'And up to the last')), 0.8), slip(() => (go(79, 4.4, -38.2), hop(98.2, 0.2, -43.6, 'Left, and down, where the bottom is shut again')));
   go(99.6, 0, -43.6), slip(() => go(104, 0, -43.6, 8)), go(110, 0, -43.6);
   from(TURN[0], TURN[2] + 70, 2, -9.2);
   // 7. (3:28) Slanted shafts, that line up as a V, with something small to stand on on each; and it goes off, softly, and so do you. (3:54) A tiny hole, up in the wall,
   // and somebody over it, shooting
-  const FAR = [15, 12];
+  const FAR = [13, 12];
   (SEC = 7), sign(92, 0, -20);
   rail(44, 1.8, -34.4), girder([30, 26, -30], [150, 30, -30]), girder([30, -28, -46], [126, -28, -46]), sails([60, -30, -46], [60, -70, -40]), sails([100, 30, -30], [100, 70, -24]);
   for (const [f, r, u, late] of [[63.5, -7, -35, 0.6], [79.5, 4.6, -34.6, 4.4], [95.5, -6, -34.2, 2.2], [111, 3.4, -33.6, 0]]) { const s = Math.sign(r); slab(f - 1.5, f + 1.5, r - 1.4, r + 1.4, u), SHAFT.push([w(f, r + s * 2.6, u), WAY[H][1].map((v) => v * s)]), BLAST.push({ ...span(f - 1.7, f + 1.7, r - 1.6, r + 1.6), y: u + UP, c: w(f, r + s * 1.2, u + 0.8), n: WAY[H][1].map((v) => v * -s), late, every: 6 }); }
@@ -250,7 +250,9 @@
     if (s.ride) p[1] += lift(t) - lift(t - dt);
     const tap = i.jump && !s.held;
     (s.held = i.jump), (s.floating = false);
-    if (tap && s.on) (v[1] = P.jump), (s.on = false);
+    // (just off the edge, and you'd meant to jump: you have. Or it's your push that goes, and you don't get there: that's what kept happening to the Groom, Dec 26)
+    s.grace = s.on ? P.grace : s.lost ? 0 : Math.max(0, (s.grace ?? 0) - dt);
+    if (tap && (s.on || s.grace > 0)) (v[1] = P.jump), (s.on = false), (s.grace = 0);
     else if (tap && !s.pushed && !s.on) (v[1] = P.push), (s.pushed = true), (s.lit = 0.35);
     s.lit = Math.max(0, s.lit - dt);
     if (!s.on) {
@@ -305,8 +307,8 @@
     if (s.adrift > 3) (s.adrift = 0), (what = 'stranded');
     const n = wire(p);
     if (n) { const l = Math.hypot(n[0], n[2]), [x, z] = l > 0.3 ? [n[0] / l, n[2] / l] : [0.7, 0.7], k = v[0] * x + v[2] * z; if (k < 3) (v[0] += (3 - k) * x), (v[2] += (3 - k) * z); (v[1] = Math.min(v[1], 0)), (s.fuel = 0), (s.pushed = s.lost = true); } // (sideways, never up)
-    PUSH.forEach((o, n) => { const e = push(n, t).out, [a, d] = off(o, p); if (inBlast(o, e, a, d, p[1])) { const k = Math.max(0, d < o.far + P.r && p[1] < o.c[1] + o.h ? o.far * e + P.r - d : 0); (p[0] += o.n[0] * k), (p[2] += o.n[1] * k), (v[0] = o.n[0] * 11), (v[1] = Math.max(v[1], 1)), (v[2] = o.n[1] * 11), (s.on = false), (s.pushed = s.lost = true), (s.fuel = 0), (what = 'shoved'); } });
-    for (const o of BLAST) if (blast(o, t).bang > 0 && over(o, p) && Math.abs(p[1] - o.y) < 2) (v[0] = o.n[0] * 13), (v[1] = 4), (v[2] = o.n[1] * 13), (s.on = false), (what = 'blown');
+    PUSH.forEach((o, n) => { const e = push(n, t).out, [a, d] = off(o, p); if (inBlast(o, e, a, d, p[1])) { const k = Math.max(0, d < o.far + P.r && p[1] < o.c[1] + o.h ? o.far * e + P.r - d : 0); (p[0] += o.n[0] * k), (p[2] += o.n[1] * k), (v[0] = o.n[0] * 11), (v[1] = Math.max(v[1], 1)), (v[2] = o.n[1] * 11), (s.on = false), (s.pushed = s.lost = true), (s.fuel = 0), (s.grace = 0), (what = 'shoved'); } });
+    for (const o of BLAST) if (blast(o, t).bang > 0 && over(o, p) && Math.abs(p[1] - o.y) < 2) (v[0] = o.n[0] * 13), (v[1] = 4), (v[2] = o.n[1] * 13), (s.on = false), (s.grace = 0), (what = 'blown');
     PORTAL.forEach((o, n) => { if (Math.hypot(p[0] - o.c[0], p[2] - o.c[2]) < 0.75 && Math.abs(p[1] - o.c[1]) < 1.6) (what = 'portal'), (s.portal = n); });
     return what;
   }

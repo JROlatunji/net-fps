@@ -35,13 +35,13 @@ function fly(a, b, via, late, t, wait) {
   for (let n = 0; n < 620; n++, t += DT) {
     const to = W[k], dx = to[0] - me.p[0], dz = to[2] - me.p[2], far = hyp(dx, dz);
     if (k < W.length - 1 && far < 1.6) { k++; continue; }
-    const end = k === W.length - 1, near = end && far < 0.3, push = n * DT >= late;
+    const end = k === W.length - 1, near = end && far < 0.3, push = (n - 8) * DT >= late; // (it runs off the edge and jumps at the last moment it can: a metre further)
     // (hold on to the jets till you're over it; then drop)
-    const what = J.step(me, { x: near ? 0 : dx / (far || 1), z: near ? 0 : dz / (far || 1), run: true, jump: n === 0 || (push && !(near && me.p[1] > b[1] + 0.4 && me.pushed)) }, t, DT, false);
+    const what = J.step(me, { x: near ? 0 : dx / (far || 1), z: near ? 0 : dz / (far || 1), run: true, jump: n === 8 || (push && !(near && me.p[1] > b[1] + 0.4 && me.pushed)) }, t, DT, false);
     if (n % 4 === 0) trail.push(me.p.slice()), steps.push({ p: me.p.slice(), t });
     if (what === 'blown' || what === 'shoved' || what === 'stranded') return null;
     if (me.p[1] < fall) return null;
-    if (me.on && n > 3) return { p: me.p, t, trail, steps };
+    if (me.on && n > 11) return { p: me.p, t, trail, steps };
   }
   return null;
 }
@@ -67,15 +67,15 @@ function gremlin(seed, secs) {
     W.sort((x, y) => x[0] - y[0]); const P = [...W.map((w) => [w[1], 0, w[2]]), c];
     local(a, c, 32); if (stuck(a)) continue;
     n++;
-    const me = J.start(a), late = 0.3 + rnd() * 4, pulse = rnd() < 0.3 ? 0.2 + rnd() : 0, run = rnd() < 0.9, wait = rnd() < 0.25 ? rnd() * 5 : 0, again = rnd() < 0.3; const tr = []; let t = 8 + rnd() * 24, w = 0, up = -1, was = true, floor = A.y;
+    const me = J.start(a), late = 0.3 + rnd() * 4, pulse = rnd() < 0.3 ? 0.2 + rnd() : 0, run = rnd() < 0.9, wait = rnd() < 0.25 ? rnd() * 5 : 0, again = rnd() < 0.3; const tr = []; let t = 8 + rnd() * 24, w = 0, up = -1; const edgy = rnd() < 0.5 ? 1 + ((rnd() * 9) | 0) : 0;
     if (A.lift) continue;
     for (let i = 0; i < 900; i++, t += DT) {
       if (i * DT < wait) { J.step(me, { x: 0, z: 0, jump: false }, t, DT, false); if (!me.on && me.p[1] < A.y - 12) break; continue; }
       if (up < 0) up = i; const dt = (i - up) * DT, to = P[w], dx = to[0] - me.p[0], dz = to[2] - me.p[2], far = hyp(dx, dz) || 1; if (w < P.length - 1 && far < 2) w++;
-      const over = w === P.length - 1 && far < 0.3, what = J.step(me, { x: over ? 0 : dx / far, z: over ? 0 : dz / far, run, jump: i === up || (dt > late && (!pulse || (dt / pulse) % 1 < 0.6) && !(over && me.p[1] > c[1] + 0.4 && me.pushed)) || (again && me.lost && i % 20 < 10) }, t, DT, false);
+      const over = w === P.length - 1 && far < 0.3, what = J.step(me, { x: over ? 0 : dx / far, z: over ? 0 : dz / far, run, jump: i === up + edgy || (dt > late + edgy * DT && (!pulse || (dt / pulse) % 1 < 0.6) && !(over && me.p[1] > c[1] + 0.4 && me.pushed)) || (again && me.lost && i % 20 < 10) }, t, DT, false);
       if (i % 3 === 0) tr.push({ p: me.p.slice(), t });
       if (what === 'stranded' || what === 'portal' || me.p[1] < Math.min(A.y, B.y) - 16) break;
-      if (me.on && dt > 0.1) {
+      if (me.on && dt > 0.1 + edgy * DT) {
         const at = spots.filter((s) => on(s, me.p, 0.4)); let msg = null;
         if (!at.length) { if (!J.over(J.LIFT, me.p, 0.4) && !J.TILT.some((o) => J.over(o, me.p, 1)) && !J.RING.some((o) => hyp(me.p[0] - o.x, me.p[2] - o.z) < o.r1 + 1)) msg = `stood somewhere that's nowhere, at ${n1(me.p)}, from section ${A.sec}`; }
         else if (A.last < 0 || at.every((s) => s.last < 0)) for (const s of at) odd[`${spots.indexOf(A)},${spots.indexOf(s)}`] ??= 1; // (by way of somewhere you're not meant to be: added up at the end)
@@ -96,7 +96,7 @@ function get(A, B) {
     if (stuck(c2)) for (const a of [0, 2]) { const [lo, hi] = a ? [A.box.z0, A.box.z1] : [A.box.x0, A.box.x1]; c2[a] = hi - lo < 0.8 ? (lo + hi) / 2 : Math.max(lo + 0.4, Math.min(hi - 0.4, c2[a])); }
     if (stuck(c2)) continue; // (you can't start from inside a wall)
     local(c2, to, 16);
-    for (const V of vias(c2, to)) { const l = way(c2, V, to); for (const late of LATE) if (span(late, to[1] - c2[1]) > l * 0.98) for (const t of T) { const e = fly(c2, to, V, late, t + 8, 0); if (e && on(B, e.p)) return { trail: e.trail, from: c2, to: e.p, late, bend: V.length, t, d: l }; } }
+    for (const V of vias(c2, to)) { const l = way(c2, V, to); for (const late of LATE) if (span(late, to[1] - c2[1]) > l * 0.98 - 1.2) for (const t of T) { const e = fly(c2, to, V, late, t + 8, 0); if (e && on(B, e.p)) return { trail: e.trail, from: c2, to: e.p, late, bend: V.length, t, d: l }; } }
   }
   return null;
 }
