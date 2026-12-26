@@ -167,6 +167,7 @@ function startFrom(level, cp) {
 function showStarts() {
   const at = STARTS.find((l) => l.level2 === level2);
   const phase = at.from.find(([, cp]) => cp === CP);
+  document.getElementById('eyebrow').textContent = `${level2 ? 'No Quenches Please' : 'Hotdog Apocalypse'} · test build`; // (his, both)
   document.getElementById('start-at').textContent = !phase || CP < 0 ? at.name : `${at.name.split(' · ')[0]} · ${phase[0]}`;
   document.getElementById('starts').replaceChildren(...STARTS.flatMap((level) => {
     const h = Object.assign(document.createElement('h3'), { textContent: level.name });
