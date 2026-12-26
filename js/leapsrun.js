@@ -82,7 +82,7 @@ function fall(world, p) {
 }
 
 // Every tick, on the host
-export function stepLeaps(world, d, dt, { over }) {
+export function stepLeaps(world, d, dt, { over, say = () => {} }) {
   const J = leaps();
   const V = d.lv;
   if (!V.begun) (V.begun = true), world.events.push({ k: 'leap', what: 'start', yaw: 0 });
@@ -107,6 +107,9 @@ export function stepLeaps(world, d, dt, { over }) {
       const [x, y, z] = J.RAILS[i];
       if (Math.hypot(m.x - x, m.z - z) >= J.GRAB || Math.abs(m.y - y) >= 1) continue;
       L.rail = i;
+      // (the first of you into each section: Grace, and what Jamal says to that. Everybody hears it. The bots don't set it off if there's anybody real)
+      const at = J.RAILS[i][4];
+      if (at > (V.said ?? 0) && who.includes(p)) (V.said = at), say(`chk${at}`), say(`chk${at}b`);
       world.events.push({ k: 'leap', p: p.id, what: 'rail', n: i, sec: J.RAILS[i][4] });
       break;
     }

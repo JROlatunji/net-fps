@@ -522,3 +522,30 @@ Object.assign(LINES, {
   burst3: ['Grace', 'Were those INSIDE him?!', 'shocked'],
   burst4: ['Grace', 'They’re all around you! Get my cake out of there!', 'panicked'], // they're getting up
 });
+
+// Level 3's jumps: the first of you gets to a checkpoint, and one of them says something about it, and the other one answers (his, Dec 26; leapsrun.js has when: the first one in
+// each section). The words are Claude's, NOT approved
+Object.assign(LINES, {
+  chk1: ['Grace', 'You’ve plugged the magnet in! So if you fall off, it’ll pull you back?', 'relieved'],
+  chk1b: ['Jamal', 'It’s never been tried on people.'],
+  chk2: ['Grace', 'Something just ran over the roof! Was that one of you?', 'panicked'],
+  chk2b: ['Jamal', 'No.'],
+  chk3: ['Grace', 'There’s an astronaut up there! Can’t you help him?', 'panicked'],
+  chk3b: ['Jamal', 'He’s faster than we are.'],
+  chk4: ['Grace', 'How wide is that ledge?', 'calm'],
+  chk4b: ['Jamal', 'You don’t want to know.'],
+  chk5: ['Grace', 'They’re all climbing the same way as you! What’s up there?', 'panicked'],
+  chk5b: ['Jamal', 'Us, in a minute.'],
+  chk6: ['Grace', 'What was that machine for?', 'calm'],
+  chk6b: ['Jamal', 'Not that.'],
+  chk7: ['Grace', 'Is there anybody still alive on that station?', 'shocked'],
+  chk7b: ['Jamal', 'There were more of them a minute ago.'],
+  chk8: ['Grace', 'They were shooting at you! What did you do to them?', 'angry'],
+  chk8b: ['Jamal', 'We jumped.'],
+  chk9: ['Grace', 'Is that a garden? Who’s looking after it?', 'calm'],
+  chk9b: ['Jamal', 'Somebody is. It’s still wet.'],
+  chk10: ['Grace', 'Where’s the next bit? I can’t see a next bit!', 'panicked'],
+  chk10b: ['Jamal', 'Look down.'],
+  chk11: ['Grace', 'You made it! What’s that noise behind the door?', 'relieved'],
+  chk11b: ['Jamal', 'They made it too.'],
+});

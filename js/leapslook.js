@@ -12,10 +12,10 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const clamp = (v) => Math.max(0, Math.min(1, v));
 const some = (n, k = 1) => (((Math.sin(n * 127.1 + k * 311.7) * 43758.5453) % 1) + 1) % 1;
 
-// low, mid, top: the mist, under you, level with you and over you. sun: what's lighting it up. key: what falls on the hull from there. land: YOU CAN LAND HERE, and nothing
+// low, mid, top: the mist, under you, level with you and over you. sun: what's lighting it up. key: what falls on the hull from there. land: the pale metal of what YOU CAN LAND on, and nothing
 // else is ever that colour. earth, rim: the Earth, and the edge of it. inner: what's burning inside the station. hot: torn metal, sparks and fire. warn: what's about to hit you
 // The numbers are opening.js's and hotdogmark.js's
-const LOOK = { fill: 0x3a4260, lamp: 0x4fb4e4, earth: 0x0f2b6c, green: 0x223212, rim: 0x8fd4ff, low: 0x03060f, mid: 0x070c18, top: 0x020308, sun: 0x143a58, key: 0xb4c4ec, hull: 0x9298ac, land: 0x18aef4, inner: 0xff9a34, hot: 0xffb458, warn: 0xffffff, sail: 0x8a3a08, disc: 1, side: [-0.35, 0.12, -1] };
+const LOOK = { fill: 0x3a4260, lamp: 0x4fb4e4, earth: 0x0f2b6c, green: 0x223212, rim: 0x8fd4ff, low: 0x03060f, mid: 0x070c18, top: 0x020308, sun: 0x143a58, key: 0xb4c4ec, hull: 0x9298ac, land: 0xb2c4d8, spill: 0x5f8fc0, inner: 0xff9a34, hot: 0xffb458, warn: 0xffffff, sail: 0x8a3a08, disc: 1, side: [-0.35, 0.12, -1] };
 const LAMPS = 12;
 const STAND = new Set(['lit', 'black', 'lip', 'dome']);
 const FLOOR = new Set(['floor', 'moss', 'bed', 'hedge']);
@@ -81,6 +81,7 @@ const FRAG = `
   varying vec3 vW; varying vec3 vN; varying vec3 vS; varying vec3 vH; varying vec3 vO; varying vec4 vT;
   ${AIR}
   float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h2(i), h2(i + vec2(1., 0.)), f.x), mix(h2(i + vec2(0., 1.)), h2(i + vec2(1., 1.)), f.x), f.y); }
   void main() {
     vec3 n = normalize(gl_FrontFacing ? vN : -vN);
     vec2 q; float e = 9.; vec2 half_ = vec2(9.);
@@ -128,16 +129,21 @@ const FRAG = `
     c *= light;
     float most = 1.;
     if (kind == 1. || kind == 4.) {
-      // land here: a line round it that gets no thinner however far off it is, light coming in off the edge, and all of it alight from a long way away
-      float w = .11 + far * .007;
-      float in_ = vO.y > .5 ? e : max(0., vH.y - vS.y) * 1.2;
-      if (vO.y > -.5) {
-        float k = kind == 1. ? 1. : .45;
-        float line = 1. - smoothstep(w, w * 1.5, in_);
-        glow += land * k * (line * 1.25 + exp(-in_ * 2.) * .5 + (vO.y > .5 ? .05 + .5 * smoothstep(12., 45., far) : 0.)) * (vO.y > .5 ? 1. : .75);
-        glow += vec3(line * .12 * k);
-      }
-      most = .55;
+      // Where you land: nothing on it glows (his, Dec 26: natural lighting). It's paler metal than the rest of the station, worn and dirty, and it's got the light on it: cold, from over
+      // your head, and the Sun's on whichever side of it faces the Sun. So it's how pale it is that you go by, and it's as plain from a long way off
+      vec2 g = vW.xz + vW.y * .37;
+      float grain = texture2D(map, q / 3.2).r;
+      float dirt = n2(g * .6) * .6 + n2(g * 2.3) * .4;
+      float soot = smoothstep(.36, .62, n2(g * .42 + 11.) * .6 + n2(g * 1.4) * .4);
+      float away = smoothstep(8., 30., far);
+      float worn = mix((.25 + .75 * grain) * (.3 + .6 * dirt) * (.42 + .58 * soot), .82, away * .85);
+      vec3 metal = land * worn * (kind == 1. ? 1. : .5);
+      if (vT.g > vT.r * 1.35 || vT.r > vT.g * 1.5) metal = vT.rgb * worn * 1.6; // (grass is grass)
+      float over = max(0., dot(n, normalize(vec3(.25, 1., .3))));
+      float sun = max(0., dot(n, sunD));
+      vec3 on = vec3(.62, .82, 1.) * (.1 + .8 * over) + vec3(1., .5, .16) * sun * .9 + vec3(.05, .12, .3) * max(0., -n.y);
+      c = metal * on + c * .4;
+      most = .6;
     }
     if (kind == 3.) {
       float s = step(.5, fract((q.x + q.y) * .45));
@@ -191,6 +197,42 @@ export const dressed = (LeapsView) => class extends LeapsView {
     if (!this.mats.has(k)) { const c = new THREE.Color(kind === 1 ? 0x8b8f92 : L.hull); this.mats.set(k, this.stone({ SOLO: 1 }, { uTone: { value: new THREE.Vector4(c.r, c.g, c.b, kind) } })); }
     return this.mats.get(k);
   }
+  // Somewhere to land: a piece that's been torn off something. Flat on top and just as high as it is, with its edges bitten in by a hand's width here and there (never out: you can
+  // stand on all of what you see), and rough underneath. Where it's joined on to something there's no gap
+  chunk(b, tone) {
+    const x = b.x1 - b.x0 >= b.z1 - b.z0;
+    const [a0, a1, c0, c1] = x ? [b.x0, b.x1, b.z0, b.z1] : [b.z0, b.z1, b.x0, b.x1];
+    const id = Math.abs(b.x0 * 7.3 + b.z0 * 3.1 + b.y1);
+    const [long, wide] = [a1 - a0, c1 - c0];
+    const n = Math.max(3, Math.round(long / 0.65));
+    const by = Math.min(0.24, wide * 0.13);
+    const at = (a, y, c) => (x ? V(a, y, c) : V(c, y, a));
+    const joined = (a, c) => { const p = at(a, 0, c); return this.J.B.some((o) => o !== b && p.x > o.x0 && p.x < o.x1 && p.z > o.z0 && p.z < o.z1 && o.y1 > b.y1 - 0.35 && o.y0 < b.y1); };
+    const rows = Array.from({ length: n + 1 }, (_, i) => {
+      const q = id + i * 2.7;
+      let a = a0 + (long * i) / n;
+      const e = i === 0 ? -1 : i === n ? 1 : 0;
+      const bite = (k) => by * some(q, k) ** 0.7;
+      const [l, r] = [c0 + (joined(a - e * 0.1, c0 - 0.12) ? 0 : bite(221)), c1 - (joined(a - e * 0.1, c1 + 0.12) ? 0 : bite(222))];
+      const end = e && !joined(a + e * 0.12, (c0 + c1) / 2);
+      const [al, ar] = [a - e * (end ? bite(223) : 0), a - e * (end ? bite(224) : 0)];
+      const deep = 0.3 + (0.25 + 0.3 * Math.min(2.5, wide)) * some(q, 225) * (e ? 0.4 : 1);
+      const [il, ir] = [0.08 + 0.26 * some(q, 226), 0.08 + 0.26 * some(q, 227)].map((v) => v * wide);
+      return [at(al, b.y1, l), at(ar, b.y1, r), at(al - e * 0.15, b.y1 - deep, l + il), at(ar - e * 0.15, b.y1 - deep * (0.6 + 0.6 * some(q, 228)), r - ir)];
+    });
+    const face = (p, q, r, s, flat) => {
+      const g = new THREE.BufferGeometry().setFromPoints([p, q, r, p, r, s]);
+      g.setAttribute('uv', new THREE.Float32BufferAttribute([p, q, r, p, r, s].flatMap((v) => (flat ? [v.x, v.z] : [v.x + v.z, v.y - b.y1])), 2));
+      this.round(g, tone);
+    };
+    const up = (p, q, r, s, flat) => (V(0, 0, 0).crossVectors(q.clone().sub(p), r.clone().sub(p)).y > 0 ? face(p, q, r, s, flat) : face(p, s, r, q, flat));
+    for (let i = 0; i < n; i++) {
+      const [p, q] = [rows[i], rows[i + 1]];
+      up(p[0], p[1], q[1], q[0], true);
+      face(p[2], q[2], q[3], p[3], true), face(p[0], q[0], q[2], p[2]), face(p[1], p[3], q[3], q[1]);
+    }
+    for (const e of [rows[0], rows[n]]) face(e[0], e[2], e[3], e[1]);
+  }
   // Something that isn't a box, for good. tone(i): [r, g, b, kind] at each corner of it; long: m, along it and round it
   round(geo, tone, [u, v] = [1, 1]) {
     const wall = geo.type === 'CylinderGeometry' ? geo.groups[0].count : 1e9; // (past that it's the ends of it, that are as wide as each other both ways)
@@ -210,18 +252,38 @@ export const dressed = (LeapsView) => class extends LeapsView {
     const put = (m, t) => list.push([m, t]);
     const box = (b, t) => put(new THREE.Matrix4().compose(V((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2), new THREE.Quaternion(), V(b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0)), t);
     const beam = (a, b, w, d, t) => { const [p, q] = [V(...a), V(...b)]; put(new THREE.Matrix4().compose(p.clone().lerp(q, 0.5), new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), q.clone().sub(p).normalize()), V(w, p.distanceTo(q), d)), t); };
+    // What's hanging off the underneath of somewhere you can land, so it's a piece of something and not a tile: ribs, plates, and what's left of what it was joined to.
+    // (all of it lower than your feet by a good way and hardly wider than it is, so there's nothing there to think you can stand on)
+    const wreck = (b, id) => {
+      const [w, d] = [b.x1 - b.x0, b.z1 - b.z0];
+      const n = Math.min(26, Math.max(5, Math.round((w * d) / 1.6)));
+      for (let i = 0; i < n; i++) {
+        const q = id * 13 + i;
+        const [u, v] = [some(q, 201), some(q, 202)];
+        const rim = i % 3 === 0; // (along the edges of it, torn)
+        const x = b.x0 + w * (rim && w <= d ? Math.round(u) : u);
+        const z = b.z0 + d * (rim && w > d ? Math.round(v) : v);
+        const long = (0.35 + 1.1 * some(q, 203)) * (rim ? 0.8 : 1);
+        const thin = 0.07 + 0.12 * some(q, 204);
+        const top = b.y1 - 0.24 - 0.1 * some(q, 205);
+        const lean = 0.3 * (some(q, 206) - 0.5);
+        beam([x, top, z], [x + lean, top - long, z + 0.3 * (some(q, 207) - 0.5)], rim ? 0.3 + 0.35 * some(q, 208) : thin * 2, thin, tone(0.35 + 0.4 * some(q, 209)));
+      }
+    };
     for (const b of J.B) {
       if (b.m === 'cap' || b.m === 'can') continue;
       if (b.m === 'glass') { this.add(this.cube, super.mat(0x9fd4e8, { flat: 1, see: 0.025 }), (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2).scale.set(b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0); continue; }
       const kind = STAND.has(b.m) ? 1 : FLOOR.has(b.m) ? 4 : b.m === 'panel' ? 2 : 0;
-      box(b, tone({ inside: 0.8, blocks: 0.7, post: 0.9, pale: 1.2, rock: 0.5, moss: 0.8 }[b.m] ?? 1, kind));
-      const green = { moss: [0.16, 0.26, 0.1], hedge: [0.08, 0.17, 0.06], bed: [0.16, 0.09, 0.05] }[b.m];
+      if (kind === 1) this.chunk(b, tone(1, 1));
+      else box(b, tone({ inside: 0.8, blocks: 0.7, post: 0.9, pale: 1.2, rock: 0.5, moss: 0.8 }[b.m] ?? 1, kind));
+      const green = kind !== 1 && { moss: [0.16, 0.26, 0.1], hedge: [0.08, 0.17, 0.06], bed: [0.16, 0.09, 0.05] }[b.m];
       if (green) list.at(-1)[1] = [...green, kind];
       if (kind !== 1) continue;
+      wreck(b, list.length);
       // (the light off it, on whatever it's next to)
       const long = Math.max(b.x1 - b.x0, b.z1 - b.z0);
       const n = Math.max(1, Math.round(long / 7));
-      for (let i = 0; i < n; i++) { const k = (i + 0.5) / n; const x = b.x1 - b.x0 > b.z1 - b.z0; this.lamp(V(x ? b.x0 + long * k : (b.x0 + b.x1) / 2, b.y1 + 0.5, x ? (b.z0 + b.z1) / 2 : b.z0 + long * k), L.land, 7.5, 0.75); }
+      for (let i = 0; i < n; i++) { const k = (i + 0.5) / n; const x = b.x1 - b.x0 > b.z1 - b.z0; this.lamp(V(x ? b.x0 + long * k : (b.x0 + b.x1) / 2, b.y1 + 0.5, x ? (b.z0 + b.z1) / 2 : b.z0 + long * k), L.spill, 6, 0.4); }
     }
     for (const c of J.CAPS) if (c.on) {
       const g = new THREE.CylinderGeometry(1, 1, c.long, 12, 1, false, -Math.PI / 2, Math.PI).rotateX(-Math.PI / 2).scale(c.half, c.high, 1);
@@ -315,7 +377,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
     for (const [p, away] of [[low, V(-1, -1, 0)], [side, V(1, 1, 0)]]) this.shards(Array.from({ length: 40 }, (_, i) => [V(p.x, p.y, z0 + ((z1 - z0) * (i + some(i, 61))) / 40), away.clone().normalize(), V(0, 0, 1)]), out, 2.6, 71);
     for (const z of [z0, z1]) this.shards(Array.from({ length: 9 }, (_, i) => [low.clone().lerp(side, (i + 0.5) / 9).setZ(z), V(0, 0, z === z0 ? -1 : 1), V(1, 1, 0).normalize()]), out, 2.4, 73);
     for (const f of [18, 36, 54, 70, 88]) this.lamp(V(M.at[0] - 1, M.at[1] + 5.5, M.at[2] + f), L.lamp, 13, 0.85);
-    for (const o of J.FLAP) this.lamp(V((o.x0 + o.x1) / 2, o.y + 0.7, (o.z0 + o.z1) / 2), L.land, 9, 0.9);
+    for (const o of J.FLAP) this.lamp(V((o.x0 + o.x1) / 2, o.y + 0.7, (o.z0 + o.z1) / 2), L.spill, 8, 0.45);
   }
 
   // Torn metal, round the edge of a hole. at: [a point on the edge, which way's away from the hole, which way the edge goes]; n: which way it's been bent
@@ -477,6 +539,17 @@ export const dressed = (LeapsView) => class extends LeapsView {
     this.root.add(o);
   }
 
+  moving() {
+    super.moving();
+    // (the machine's: it's their own light that goes on when they're level, and blinks before they go)
+    const c = new THREE.Color(0x8b8f92);
+    for (const f of this.flaps) {
+      const slab = f.k.children[0];
+      f.glow = { value: new THREE.Vector4(c.r, c.g, c.b, 1) };
+      slab.material = this.stone({ SOLO: 1 }, { uTone: f.glow });
+    }
+  }
+
   // The mist, what's behind it, and the Earth: a long way down, and dark, with a bright edge to it
   sky() {
     const g = (this.far = new THREE.Group());
@@ -585,6 +658,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
   update(d, dt, time) {
     super.update(d, dt, time);
     if (!this.root.visible) return;
+    for (const f of this.flaps) (f.glow.value.w = f.lit.visible ? 1 : 0), (f.lit.visible = false);
     this.far.position.copy(this.game.camera.position);
     this.globe.position.y = -2600 - this.game.camera.position.y;
     this.points.update(time, dt), this.points.spot(this.points.at, this.pointLamp.p);

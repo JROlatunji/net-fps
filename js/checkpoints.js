@@ -2,6 +2,7 @@
 // it, and that's what pulls you back when you fall. Yours is on your own screen: whichever you got to last. When and where you come back is leapsrun.js; this is only what you see and hear.
 import * as THREE from 'three';
 import { castModel } from './cast.js';
+import { Lines } from './fieldlines.js';
 import { picture } from './lab.js';
 import { Bits } from './office.js';
 
@@ -67,14 +68,10 @@ export class Checkpoints {
     this.halo = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), glow({ color: VIOLET, map }));
     this.halo.frustumCulled = false, (this.halo.userData.moves = true); // (moves: leapsview.js leaves it alone)
     this.root.add(this.halo);
-    // what it's got hold of you by: one for each of whoever's being pulled in
-    const line = glow({ color: 0xb45cff, opacity: 0.8, depthTest: false });
-    this.lines = Array.from({ length: 16 }, () => {
-      const m = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1, 5).rotateX(Math.PI / 2).translate(0, 0, 0.5), line);
-      m.visible = m.frustumCulled = false, (m.userData.moves = true);
-      this.root.add(m);
-      return { m, t: 9 };
-    });
+    // its field: the lines the bride's magnet has round it in level 2 (his, Dec 26; fieldlines.js), and what it's got hold of you by: up to 8 of you at once
+    this.field = new Lines(this.root, game, 900);
+    for (const m of this.field.both) m.userData.moves = true;
+    this.lines = Array.from({ length: 8 }, () => ({ t: 9 }));
     this.color();
   }
   // where the magnet goes, on one of them
@@ -118,10 +115,40 @@ export class Checkpoints {
     const pulling = this.lines.some((o) => o.t < PULL) ? 1 : 0;
     this.halo.material.depthTest = !pulling; // (you can see what's got you, whatever's in the way)
     this.halo.scale.setScalar(1.3 + 0.15 * Math.sin(time * 3.2) + 3.2 * flash + 3 * pulling);
-    for (const o of this.lines) {
+    this.field.begin();
+    this.knot(this.held.position, 0.42 + 0.5 * flash + 0.35 * pulling, time, Math.max(flash, 0.5 * pulling), k);
+    for (const [n, o] of this.lines.entries()) {
       o.t += dt;
-      const to = o.t < PULL ? (o.who ? o.who() : this.mine && _v.copy(camera.position).add(_s.set(0, -0.5, 0))) : null;
-      if ((o.m.visible = Boolean(to))) this.spot(o.n, o.m.position), o.m.lookAt(to.x, to.y, to.z), o.m.scale.set(1, 1, Math.min(FAR, o.m.position.distanceTo(_c3.set(to.x, to.y, to.z))));
+      const to = o.t < PULL ? (o.who ? o.who() : this.mine && _w.copy(camera.position).add(_s.set(0, -0.7, 0))) : null;
+      if (to && this.spot(o.n, _v).distanceTo(_c3.set(to.x, to.y + (o.who ? 1 : 0), to.z)) < FAR) this.tie(_v, _c3, time, n, o.who ? 2 : 4);
+    }
+    this.field.end();
+  }
+  // Loops of it, out of the top of the magnet and in again at the bottom, going round and round (fieldview.js knot)
+  knot(at, size, time, white, on) {
+    for (let i = 0; i < 9; i++) {
+      const spin = (i / 9) * Math.PI * 2 + time * 3;
+      const r = size * on * (i % 2 ? 1 : 0.65);
+      const spot = (t, to) => { const out = 0.06 + r * Math.sin(t) ** 1.4; return to.set(at.x + out * Math.cos(spin), at.y + Math.cos(t) * r * 1.3, at.z + out * Math.sin(spin)); };
+      for (let j = 0; j < 10; j++) this.field.link(spot((j / 10) * Math.PI, _a), spot(((j + 1) / 10) * Math.PI, _b), 0.55, Lines.shade(0.5 + 0.5 * Math.sin(j - time * 20 + i), white * 0.8));
+    }
+  }
+  // And from it to somebody: strands of it, winding round each other all the way there
+  tie(from, to, time, k, strands) {
+    _x.subVectors(to, from);
+    const long = _x.length();
+    _x.divideScalar(long || 1);
+    _y.set(0, 1, 0).cross(_x);
+    if (_y.lengthSq() < 0.01) _y.set(1, 0, 0);
+    _y.normalize(), _z.crossVectors(_x, _y);
+    const many = 34;
+    for (let i = 0; i < strands; i++) {
+      const spot = (t, out) => {
+        const a = t * long * 0.9 - time * 9 + (i / strands) * Math.PI * 2 + k;
+        const r = 0.75 * Math.sin(Math.PI * t) ** 0.6;
+        return out.copy(from).addScaledVector(_x, t * long).addScaledVector(_y, Math.cos(a) * r).addScaledVector(_z, Math.sin(a) * r);
+      };
+      for (let j = 0; j < many; j++) this.field.link(spot(j / many, _a), spot((j + 1) / many, _b), 1.3 * (1 - 0.78 * (j / many) ** 1.5), Lines.shade(0.5 + 0.5 * Math.sin(j * 1.2 - time * 15 + i), 0.15));
     }
   }
   // After the camera's where you are: and you're on your way back to it
@@ -139,8 +166,9 @@ export class Checkpoints {
     camera.updateMatrixWorld();
   }
   dispose() {
-    for (const m of this.mats) m.dispose();
+    for (const m of [...this.mats, ...this.field.both.map((q) => q.material)]) m.dispose();
     this.map.dispose();
   }
 }
+const [_a, _b, _w, _x, _y, _z] = Array.from({ length: 6 }, () => V(0, 0, 0));
 const [_m, _q, _v, _s, _c, _c3] = [new THREE.Matrix4(), new THREE.Quaternion(), V(0, 0, 0), V(1, 1, 1), new THREE.Color(), V(0, 0, 0)];

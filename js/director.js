@@ -901,7 +901,7 @@ const STAGE_STEP = {
   },
   // The jumps (leapsrun.js). After them there's nothing yet: the first of the three fights goes here
   leaps(w, d, dt) {
-    stepLeaps(w, d, dt, { over: () => enter(w, 'demo') });
+    stepLeaps(w, d, dt, { over: () => enter(w, 'demo'), say: (id) => say(w, id) });
   },
   lab(w, d, dt) {
     if (!d.met && d.t > 0.5) {

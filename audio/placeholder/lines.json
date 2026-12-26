@@ -2356,6 +2356,138 @@
   1.12,
   ""
  ],
+ "chk1": [
+  "You’ve plugged the magnet in! So if you fall off, it’ll pull you back?",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "chk1b": [
+  "It’s never been tried on people.",
+  "am_michael",
+  1.0,
+  ""
+ ],
+ "chk2": [
+  "Something just ran over the roof! Was that one of you?",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "chk2b": [
+  "No.",
+  "am_michael",
+  1.0,
+  ""
+ ],
+ "chk3": [
+  "There’s an astronaut up there! Can’t you help him?",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "chk3b": [
+  "He’s faster than we are.",
+  "am_michael",
+  1.0,
+  ""
+ ],
+ "chk4": [
+  "How wide is that ledge?",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "chk4b": [
+  "You don’t want to know.",
+  "am_michael",
+  1.0,
+  ""
+ ],
+ "chk5": [
+  "They’re all climbing the same way as you! What’s up there?",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "chk5b": [
+  "Us, in a minute.",
+  "am_michael",
+  1.0,
+  ""
+ ],
+ "chk6": [
+  "What was that machine for?",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "chk6b": [
+  "Not that.",
+  "am_michael",
+  1.0,
+  ""
+ ],
+ "chk7": [
+  "Is there anybody still alive on that station?",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "chk7b": [
+  "There were more of them a minute ago.",
+  "am_michael",
+  1.0,
+  ""
+ ],
+ "chk8": [
+  "They were shooting at you! What did you do to them?",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "chk8b": [
+  "We jumped.",
+  "am_michael",
+  1.0,
+  ""
+ ],
+ "chk9": [
+  "Is that a garden? Who’s looking after it?",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "chk9b": [
+  "Somebody is. It’s still wet.",
+  "am_michael",
+  1.0,
+  ""
+ ],
+ "chk10": [
+  "Where’s the next bit? I can’t see a next bit!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "chk10b": [
+  "Look down.",
+  "am_michael",
+  1.0,
+  ""
+ ],
+ "chk11": [
+  "You made it! What’s that noise behind the door?",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "chk11b": [
+  "They made it too.",
+  "am_michael",
+  1.0,
+  ""
+ ],
  "start2_groom": [
   "Honey, every hit shakes up your champagne. Pop the cork at three or more bubbles, but before ten, or the bottle blows up!",
   "af_heart",
