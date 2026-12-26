@@ -334,19 +334,15 @@ export function stepFlask(w, d, c, dt, { call, next: again, poured }) {
     if (!holder.press) c.free = true;
     if (!holder.press || !c.free || c.t < CHEM.settle) return;
     if (room.at?.(holder.m)) return poured(holder);
-    // (the church: at what it's for, if that's what you're looking at; and if she'd only catch it, it's still in your hands)
+    // (the church: at her, if that's what you're looking at)
     const mark = room.finish(c, holder.m);
-    if (!mark && !(c.room && room.far(holder.m, c))) {
+    if (!mark) {
       const land = lobTo(holder.m, room.box);
       holder.c.vial = 0;
       holder.mut = true; // (it's what it does to you)
       Object.assign(c, { act: 'fly', t: 0, to: null, mark: null, k: 0, long: 0.3 + Math.hypot(land[0] - holder.m.x, land[2] - holder.m.z) / CHEM.speed, land, from: [holder.m.x, holder.m.y + 1.5, holder.m.z] });
       w.events.push({ k: 'chemthrow', p: holder.id, x: holder.m.x, y: holder.m.y + 1.5, z: holder.m.z });
       if (!d.told.has('mut1')) d.told.add('mut1'), call(w, 'mut1');
-      return;
-    }
-    if (!mark) {
-      if (w.time - (c.farT ?? -9) > 5) (c.farT = w.time), call(w, 'far2');
       return;
     }
     const to = { id: mark.id, m: mark };

@@ -1077,10 +1077,11 @@
   ""
  ],
  "made1": [
-  "That’s the one! It’s got to go in her back, so get it down there!",
+  "That’s the one! It’s got to go IN her, so get it down there!",
   "af_heart",
   1.12,
-  ""
+  "",
+  "said right"
  ],
  "made1b": [
   "And nobody have it twice! You remember what it does to people!",
@@ -1107,13 +1108,13 @@
   ""
  ],
  "hot1": [
-  "It’s through! Get round behind her, and throw it at one of those cables!",
+  "It’s through! Throw it at her, anywhere you like!",
   "af_heart",
   1.12,
   ""
  ],
  "far2": [
-  "She’d only catch it! It’s got to go in her back!",
+  "Get closer! You’ll never reach her from there!",
   "af_heart",
   1.12,
   ""

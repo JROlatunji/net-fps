@@ -46,7 +46,7 @@ import { SwitchOff } from './switchoff.js';
 import { wiped } from './wiped.js';
 import { Maws } from './maws.js';
 import { barLine } from './barhud.js';
-import { ACTS as BRIDE_ACTS, WATCHING, backAt, flight, flyAt, frontAt, holdBy } from './bride.js';
+import { ACTS as BRIDE_ACTS, WATCHING, flight, flyAt, hitAt, holdBy } from './bride.js';
 import { atPump } from './fluxpump.js';
 import { FluxLines } from './fluxlines.js';
 import { LAUNCH, SHOTS, SHOW, TWICE } from './bridecut.js';
@@ -2999,6 +2999,7 @@ export class Game {
     const drinks = this.mode === 'play' && !this.explore && !this.watch && this.combat?.role === 'bartender'
       ? this.combat.drinks ?? 0 : 0;
     this.ps1.end(drinks, this.time, this.camera, this.scene.fog);
+    if (this.mode === 'play') this.scenery?.bride?.belly.tv.draw(this.lastView); // (the screens in the bride's stomach)
     this.nameTags.update(this.remote.values(), this.camera, this.mode === 'play', this.remote.get(this.aimedAt));
   }
 
@@ -3148,6 +3149,7 @@ export class Game {
     this.updateAir(d, dt);
     fromDownCam(this, () => this.updateEars(d));
     this.updateHud(view);
+    this.lastView = view;
     if (this.obs || this.watch) fromDownCam(this, () => this.observe(view, dt));
     else this.syncCamera(dt);
     this.cutCamera(d, dt);
@@ -3858,11 +3860,10 @@ export class Game {
     if (d.cm && !d.cm.o) {
       const m = d.cm;
       const mineNow = m.h === this.net.myId;
-      // (the church: it's for her back)
+      // (the church: it's for her, whichever way round she is)
       const her = d.br && { x: d.br.b[0], z: d.br.b[1], yaw: d.br.b[2] };
       const me = { ...this.pos, yaw: this.yaw };
-      this.cable = mineNow && her && d.br.th ? backAt(her, me) : null;
-      this.frontOf = mineNow && her && d.br.th && !this.cable ? frontAt(her, me) : false;
+      this.cable = mineNow && her && d.br.th ? hitAt(her, me) : null;
       this.bars = mineNow && !d.br && chemDoor(this.pos);
       if (d.br) line = this.brideLine(d.br, m, c, mineNow);
       else line = barLine(m, c, { at: this.pos, mine: mineNow, bars: this.bars, who: this.net.roster()[m.h]?.name, under: view['c:' + m.h]?.un });
@@ -3978,8 +3979,8 @@ export class Game {
     if (act === 'ready' && br.sl && !br.bd) return `Pick up the punch before it goes off • ${br.sl}`;
     if (act === 'ready') return br.bd ? 'That’s gone wrong • Throw it at her, or stand back' : of > 1 && on < of && !winds(br.pw[0]) ? `Pick up the punch • Somebody in ${on} of ${of} sections` : 'Pick up the punch';
     if (['held', 'fly', 'floor'].includes(act)) {
-      if (mineNow) return br.th ? (br.bd ? 'Throw it at her back' : 'Throw it at a cable in her back') : of > 1 ? 'Throw it over the pews' : 'Throw it on ahead';
-      if (act === 'held') return br.th ? (br.bd ? 'Keep her looking the other way' : `Melt a cable in her back • ${m.p} of ${m.n}`) : c.mu ? 'Leave it to the others' : 'Be there when it lands';
+      if (mineNow) return br.th ? 'Throw it at her' : of > 1 ? 'Throw it over the pews' : 'Throw it on ahead';
+      if (act === 'held') return br.th ? (br.bd ? 'Keep her busy' : `Get the punch into her • ${m.p} of ${m.n} cables melted`) : c.mu ? 'Leave it to the others' : 'Be there when it lands';
       return c.mu ? 'Don’t touch it' : 'Pick it up';
     }
     if (act === 'loot') return 'Take the magnet';
@@ -3992,8 +3993,8 @@ export class Game {
     if (m.h === this.net.myId) {
       if (c.un) return this.hud.chemButton(null);
       if (this.bars) return this.hud.chemButton('Melt the bars', { key: this.touch ? 'Melt' : 'Click', short: 'Melt', carrying: true });
-      if (this.cable) return this.hud.chemButton('Throw it at her back', { key: this.touch ? 'Throw' : 'Click', short: 'Throw', carrying: true });
-      return this.hud.chemButton(this.frontOf ? 'She’d catch it from here' : br?.sc && !br.th ? 'Throw it over the pews' : 'Throw', { key: this.touch ? 'Throw' : 'Click', off: Boolean(this.frontOf), short: 'Throw', carrying: true });
+      if (this.cable) return this.hud.chemButton('Throw it at her', { key: this.touch ? 'Throw' : 'Click', short: 'Throw', carrying: true });
+      return this.hud.chemButton(br?.sc && !br.th ? 'Throw it over the pews' : 'Throw', { key: this.touch ? 'Throw' : 'Click', short: 'Throw', carrying: true });
     }
     const act = br ? BRIDE_ACTS[br.a] : null;
     if (act === 'vortex' && c.st) return atPump({ ...p, yaw: this.yaw }) ? this.hud.chemButton('Smack him out of it', { key: this.touch ? 'Hit' : 'Click', short: 'Smack' }) : this.hud.chemButton(null);

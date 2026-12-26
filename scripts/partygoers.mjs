@@ -7,7 +7,7 @@ import { BELLY, BRIDE as K, GLASS, UP, WARD, byGlass, inBelly } from '../js/leve
 import { CHEM, GULP } from '../js/level2.js';
 import { atPump } from '../js/fluxpump.js';
 import { CLUNG, PACKED, POISONED, WINDING } from '../js/horde.js';
-import { GUESTS, backAt, holdBy, menu, sectionAt, through } from '../js/bride.js';
+import { GUESTS, hitAt, holdBy, menu, sectionAt, through } from '../js/bride.js';
 import { wearing } from '../js/costumes.js';
 import { dodge } from '../js/fling.js';
 import { ringIn, wallIn } from '../js/field.js';
@@ -323,7 +323,7 @@ export class Party {
         }
       } else {
         const { b } = c;
-        const mark = backAt(b, p.m, 9);
+        const mark = hitAt(b, p.m, 9);
         const a = Math.atan2(p.m.x - b.x, p.m.z - b.z);
         const way = Math.sin(a - b.yaw) >= 0 ? 1 : -1;
         const r = Math.min(far(p.m, b), 7);

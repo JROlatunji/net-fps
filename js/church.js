@@ -698,7 +698,6 @@ export class Church {
   // Everybody else who came: sat facing the front, turning round when they should, and in bits when she's been by
   guests(br, show, time) {
     const out = (this.game.extras = []);
-    if (this.belly.root.visible) return; // (you can't see the church from in there)
     if (!br || show < 0) return;
     const act = ACTS[br.a];
     // (they see you off; but there's nobody to see them, once you're outside)

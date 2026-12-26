@@ -87,9 +87,12 @@ const facingHer = (b, m, r, wide) => {
   const l = Math.hypot(dx, dz);
   return l < r && (l < 1.5 || Math.acos(Math.max(-1, Math.min(1, (-dx * Math.sin(m.yaw) - dz * Math.cos(m.yaw)) / l))) - Math.atan2(1.5, l) < wide);
 };
-// Behind her, near enough, and looking at her? Then that's where it's going
-export const backAt = (b, m, wide = 0.45) => (round(b, m) < K.behind && facingHer(b, m, K.reach, wide) ? { id: 'back', x: b.x - Math.sin(b.yaw) * 0.8, y: UP + 3.1, z: b.z - Math.cos(b.yaw) * 0.8 } : null);
-export const frontAt = (b, m) => round(b, m) >= K.behind && facingHer(b, m, 14, 0.1);
+// Near enough, and looking at her? Then that's where it's going: her front, her back or the side of her, whichever's yours (the Groom, Dec 26: it had to be her back)
+export const hitAt = (b, m, wide = 0.45) => {
+  if (!facingHer(b, m, K.reach, wide)) return null;
+  const l = Math.hypot(m.x - b.x, m.z - b.z) || 1;
+  return { id: 'her', x: b.x + ((m.x - b.x) / l) * 0.8, y: UP + 3.1, z: b.z + ((m.z - b.z) / l) * 0.8 };
+};
 
 // Which section somebody's in, 0 at the doors; and is it the one she's in?
 export const sectionAt = (c, m) => (walled(c.pews) ? sectionOf(c.pews.lay, m.z) : 0);
@@ -106,7 +109,7 @@ export const BOX = {
 const OVER = PEW.h + 0.95; // m up that's clear of them, and the jar hangs down a bit
 const ROOM = {
   key: 'church', any: true, stand: K.stand, x0: WARD.x[0][0], bands: K.bands, box: BOX, high: HIGH, fuse: (c) => K.fuse[hardOf(c)] * (c.lone ? K.lone.fuse : c.pair && winds(c.pews.lay) ? K.two : 1),
-  goal: (c) => [c.b.x, UP, c.b.z + 5], finish: (c, m, bot) => (through(c, m) ? backAt(c.b, m, bot ? 9 : undefined) : null), far: (m, c) => through(c, m) && frontAt(c.b, m),
+  goal: (c) => [c.b.x, UP, c.b.z + 5], finish: (c, m, bot) => (through(c, m) ? hitAt(c.b, m, bot ? 9 : undefined) : null),
 };
 
 export function enterBride(w, d) {

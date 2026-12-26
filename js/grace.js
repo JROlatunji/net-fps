@@ -262,14 +262,14 @@ space1: ['Grace', 'Our cake! Oh no, it’s in space now!', 'shocked'], // its la
   out1: ['Dr Quench', 'You can come out now! Mind the step, there’s still flux on it.', 'ecstatic'],
   out2: ['Grace', 'Don’t ask! Just GO, before she fluxes on you again!', 'panicked'],
   out3: ['Grace', 'Who’s still in there?! The way out’s open, so get out of her!', 'determined'],
-  made1: ['Grace', 'That’s the one! It’s got to go in her back, so get it down there!', 'relieved'],
+  made1: ['Grace', 'That’s the one! It’s got to go IN her, so get it down there!', 'relieved'],
   made1b: ['Grace', 'And nobody have it twice! You remember what it does to people!', 'determined'],
   made2: ['Grace', 'That’s it! They’re still in there, so get that punch moving!', 'determined'],
   // as it's made, across go the pews
   fort1: ['Grace', 'She’s blocking the way with the pews! Spread out, one of you in every section, quick!', 'panicked'],
   fort2: ['Grace', 'Here come the pews! Somebody in every section!', 'determined'],
-  hot1: ['Grace', 'It’s through! Get round behind her, and throw it at one of those cables!', 'determined'],
-  far2: ['Grace', 'She’d only catch it! It’s got to go in her back!', 'determined'],
+  hot1: ['Grace', 'It’s through! Throw it at her, anywhere you like!', 'determined'],
+  far2: ['Grace', 'Get closer! You’ll never reach her from there!', 'determined'], // (not said: it used to have to go in her back. It's here for its place)
   cut1: ['Dr Quench', 'Did somebody turn the lights down? It’s very romantic.', 'dreaming'],
   cut2: ['Dr Quench', 'Was that one important? I can never remember.', 'pleading'],
   cut3: ['Dr Quench', 'She’s gone ever so quiet. Is it time for my speech?', 'dreaming'],

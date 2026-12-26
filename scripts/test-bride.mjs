@@ -217,10 +217,11 @@ if (!only || only === 'rules') {
       });
       const last = line.at(-1);
       last.c.atk = false;
-      const back = () => (calm(), (c.fuse = 7), (her.cd = 9), put(last, her.x - Math.sin(her.yaw) * 6, her.z - Math.cos(her.yaw) * 6), look(last, her), false);
+      const turn = [0, Math.PI / 2, Math.PI, -Math.PI / 2][n]; // (her front, one side, her back and the other: anywhere on her will do. His, Dec 26)
+      const back = () => (calm(), (c.fuse = 7), (her.cd = 9), put(last, her.x + Math.sin(her.yaw + turn) * 6, her.z + Math.cos(her.yaw + turn) * 6), look(last, her), false);
       ticks(w, 0.6, back);
       last.c.atk = true;
-      assert(ticks(w, 0.5, () => (back(), c.act === 'fly')) && ticks(w, 2, () => (calm(), c.poured > n)), 'and into her back');
+      assert(ticks(w, 0.5, () => (back(), c.act === 'fly')) && ticks(w, 2, () => (calm(), c.poured > n)), 'and into her, from any side');
       assert(c.pews.lay < FORT && STAND.on.slice(PEWS).every((v) => !v) && STAND.on.length === PEWS + ROWS_MOST, 'and the way’s clear again');
       last.c.atk = false;
       // it's blown the way out open. Nobody's thrown out, she waits, and nothing starts till they've walked

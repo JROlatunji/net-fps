@@ -283,7 +283,7 @@ export const BRIDE = {
   fuse: [8, 8, 7.5, 7], rest: (n) => (n > 8 ? 4 : 6), // s of it in your hands; s between one cord and the next ring, for n of you
   two: 1.25, // times as long, with only two of you outside and on your feet for a long way round and one throw. Claude's, NOT approved
   lone: { fuse: 1.6, turn: 0.35 }, // only one of you left outside: times as long before it goes off, and times as quick as she turns round
-  reach: 10, behind: 0.25, // m you can throw it at her back from; how far round you have to be (cos: 0 is right beside her)
+  reach: 10, // m you can throw it at her from
   sweep: { r: 4.8, dmg: 24 }, slam: { r: 2.2, dmg: 40 }, again: (hard) => [4.2, 2.25, 1.9, 1.5][hard], // s between one and the next
   // who gets up out of the pews: how many at a time for n of you, and how many of each there are to one another: Interns, rats, psychos, Peer Review, the Second Opinion; and the
   // Breakthrough, who comes in through the roof. (By how many cables are gone. The first's a practice: hardly anybody. After that they never let up)

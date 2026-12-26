@@ -6,6 +6,7 @@ import { BELLY as B, GULP, UP } from './level2.js';
 import { Bits } from './office.js';
 import { Gullet } from './gullet.js';
 import { PumpRoom } from './pumproom.js';
+import { OutsideTv } from './outsidetv.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const clamp = (v) => Math.max(0, Math.min(1, v));
@@ -53,6 +54,7 @@ export class Belly {
     church.root.add(this.root, this.down);
     this.meat = this.game.lambert({ vertexColors: true, side: THREE.DoubleSide, emissive: 0x3a0812 });
     this.room = new PumpRoom(this);
+    this.tv = new OutsideTv(this);
     this.buildThroat();
     this.ways = new Gullet(this); // (in and out of it)
     this.root.visible = this.down.visible = false;
