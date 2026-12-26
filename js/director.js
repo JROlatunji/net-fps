@@ -231,10 +231,11 @@ export function restartDirector(world, cp) {
 const speak = (world, l) => {
   const d = world.dir;
   world.events.push({ k: 'say', id: l.id, ...(l.side !== undefined ? { side: l.side } : {}), ...(RIGHT_NOW.has(l.id) || l.cut ? { cut: 1 } : {}) });
+  if (l.also) world.events.push({ k: 'say', id: l.also }), (d.lastSay[l.also] = world.time); // (the same moment, to everybody it isn't for: game.js)
   d.lastSay[l.id] = world.time;
   d.talking = l;
   d.talkFrom = world.time;
-  d.talkTill = world.time + lineTime(l.id);
+  d.talkTill = world.time + Math.max(lineTime(l.id), l.also ? lineTime(l.also) : 0);
   if (saysHotdog(l.id)) drink(world, null, 'sip', 'hotdog');
 };
 const talking = (world) => world.time < (world.dir.talkTill ?? 0) || world.dir.lines.length > 0;
@@ -251,12 +252,14 @@ const say = (world, id, undo = null) => {
   }
   // (the concoction can be talked over, unless it's its last words: goochat.js)
   if (!talking(world) || (!d.lines.length && /^goo(?!End)/.test(d.talking?.id) && !/^goo/.test(id))) return speak(world, { ...l, cut: world.time < (d.talkTill ?? 0) });
-  d.lines.push(l);
+  // (what matters now goes ahead of what's only a remark: bride.js stopped)
+  const n = d.lines.findIndex((o) => o.idle);
+  d.lines.splice(n < 0 ? d.lines.length : n, 0, l);
 };
 // Each tick: the next thing waiting, once she's free
 function talk(world) {
   const d = world.dir;
-  const stale = (l) => l.stage !== d.stage || world.time - l.at > (STILL[l.id] ? 25 : 4) || (STILL[l.id] && !STILL[l.id](world, l));
+  const stale = (l) => l.stage !== d.stage || world.time - l.at > (l.keep ?? (STILL[l.id] ? 25 : 4)) || (STILL[l.id] && !STILL[l.id](world, l));
   d.lines = d.lines.filter((l) => {
     if (!stale(l)) return true;
     l.undo?.();
@@ -286,6 +289,9 @@ const upTop = (w) => ![...w.players.values()].some((p) => p.m.y < -1); // (nobod
 const guessing = (w) => !['out', 'pit'].includes(w.dir.q?.act); // (level 2: till you've answered him)
 const throwing = (w) => Boolean(w.dir.c?.mag?.list.length); // (the bride's got something in the air: fling.js)
 const tabled = (w, l) => ['mix', 'ready'].includes(w.dir.c?.act) && w.dir.c.poured === ({ tab5: 2, tab7: 2, tab3: 3, tab4: 3 }[l.id] ?? 1);
+const inHer = (w) => w.dir.c?.act === 'belly'; // (the bride: somebody's in there, and nobody's made the punch yet)
+const brewing = (w) => ['ready', 'held', 'fly', 'floor'].includes(w.dir.c?.act) && w.dir.c.walls > 0; // (and it's made, with pews in the way)
+const after = (id) => (w) => w.dir.lines.some((l) => l.id === id) || w.time - (w.dir.lastSay[id] ?? -99) < 12; // (an answer: nothing without what it answers)
 const STILL = {
   block1: () => true,
   tier1: (w, l) => w.time - l.at < 7,
@@ -306,7 +312,11 @@ const STILL = {
   massHungry: phased(MASS.HUNGRY), massLow: () => true, massAlone: () => true,
   quench2: (w) => w.dir.c?.act === 'ray',
   fling2: throwing, fling3: throwing, fling4: throwing,
-  made1b: () => true, out2: (w) => Boolean(w.dir.c?.exit), plan2: (w) => w.dir.c?.pews?.t < 6, // (they come after a long one: 4 s, and nobody ever heard them)
+  made1b: () => true, out2: (w) => Boolean(w.dir.c?.guts?.some((g) => g.exit)), plan2: (w) => w.dir.c?.pews?.t < 6, // (they come after a long one: 4 s, and nobody ever heard them)
+  // (the bride's fight: there's a queue of them once Dr Quench is out of the pump, and 4 s in it, most were never heard)
+  flux10: inHer, shout1: inHer, shout2: inHer, flux11: inHer, who1: inHer, who2: inHer, who3: inHer, flux5: inHer, flux6: inHer, spat1: inHer, spat2: inHer, spat3: inHer, spat4: inHer,
+  dance1: (w, l) => inHer(w) && w.time - l.at < 12, dance2: (w) => inHer(w) && after('dance1')(w), sweep2: after('sweep1'),
+  fort1: brewing, fort2: brewing, fort3: brewing, bad2: (w) => Boolean(w.dir.c?.bad), melt2: () => true,
   massDown: (w) => ![...w.players.values()].some((p) => p.sauce && !p.c.down),
   tab1: tabled, tab1b: tabled, tab1c: tabled, tab2: (w, l) => w.time - l.at < 3, tab3: tabled, tab4: tabled, tab5: tabled, tab7: tabled, tab6: (w, l) => tabled(w, l) && alive(w, ROBOT), gas1: (w, l) => w.time - l.at < 7, pour1: () => true, pour2: () => true, pour3: () => true, melt1: () => true, goo3b: (w) => w.dir.c?.act !== 'mix', hang2: (w, l) => w.time - l.at < 9, break2: (w, l) => w.time - l.at < 9, cured1: (w) => ![...w.players.values()].some((p) => p.mut), // (level 2's bar: after what he says about the last bar)
 };

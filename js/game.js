@@ -3736,7 +3736,7 @@ export class Game {
             if (this.exView) screamWaves(this,specialStats('ex',e.power).size);
             const cries = ['I WANT YOU BACK!', 'WHY DID YOU LEAVE?!', 'JAMAL, PLEASE!', 'HOW COULD YOU?!'];
             this.cryIndex = ((this.cryIndex ?? -1) + 1) % cries.length;
-            this.hud.say('Ex-Girlfriend', cries[this.cryIndex]);
+            if (!this.hud.talking) this.hud.say('Ex-Girlfriend', cries[this.cryIndex]); // (it'd hang up on Grace)
           }
           if(mine(e)&&e.n)this.hud.hitmarker(false);
           break;

@@ -506,11 +506,11 @@ function stopped(w, d, c, who, all, call) {
   const first = !d.told.has('flux9');
   for (const id of ['late1', 'late2', 'ring1', 'ring2', 'ring3', 'flux1', 'flux2', 'flux3', 'flux4', 'flux9']) d.told.add(id);
   const people = c.guts.some((g) => !w.players.get(g.id)?.bot);
-  const shouts = [...(people ? ['shout1'] : []), ...(people && all.length > 1 ? ['shout2'] : [])];
+  const shouts = people ? ['shout1'] : []; // (and shout2 with it, for everybody who isn't in there)
   const n = (d.outs = (d.outs ?? 0) + 1);
   const said = first ? ['flux9', 'flux10', ...shouts, 'flux11', 'who1', 'who2', 'who3']   : [...(n === 3 ? ['flux5', 'flux6'] : []), ...shouts, ['spat1', 'spat2', 'spat3', 'spat4'][(n - 2) % 4]];
   call(w, said[0]);
-  for (const id of said.slice(1)) d.lines.push({ id, at: w.time, stage: d.stage });
+  for (const id of said.slice(1)) d.lines.push({ id, at: w.time, stage: d.stage, ...(id === 'shout1' && all.length > 1 ? { also: 'shout2' } : {}), ...(/^(flux11|who|spat)/.test(id) ? { idle: true, keep: 45 } : {}) });
   change(c, 'belly');
 }
 // The quench (quench.js): how far out from her it's got, in m, or null while it's still charging up. (Cold, and then heat: the Groom's, Dec 25)
@@ -602,7 +602,7 @@ function stepBelly(w, d, c, dt, all, on) {
   const once = (id) => !d.told.has(id) && d.told.add(id);
   call(w, c.bad ? 'bad1' : once('made1') ? 'made1' : 'made2');
   c.walls = Math.min(hardOf(c) ? 2 : 1, all.filter((p) => !p.inside).length - 1);
-  if (c.walls > 0) reseat(w, c, hardOf(c), fortOf(hardOf(c), c.walls)), next(...(once('fort1') ? ['fort1', 'fort3'] : ['fort2']));
+  if (c.walls > 0) reseat(w, c, hardOf(c), fortOf(hardOf(c), c.walls)), next(...(once('fort1') ? ['fort1', ...(!c.bad && once('made1b') ? ['made1b'] : []), 'fort3'] : ['fort2']));
   w.events.push({ k: 'pouring', s: c.walls > 0 ? LAID / paceOf(c.pews.lay) : ALONE, x: K.stand.x, y: UP + 1, z: K.stand.z });
   if (c.bad && once('bad2')) next('bad2');
   if (!c.bad && once('made1b')) next('made1b');

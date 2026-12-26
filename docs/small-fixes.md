@@ -1,6 +1,6 @@
 # Small things worth fixing
 
-Found on Dec 26, going through `main` at `7eaa29a`: the code read, the tests run, simulated games logged, and the game looked at in a browser. **Nothing here is built, and nothing changes how the game plays.** Every suggestion and every new word is Claude's, NOT approved.
+Found on Dec 26, going through `main` at `7eaa29a`: the code read, the tests run, simulated games logged, and the game looked at in a browser. **The first five are built (Dec 26; `scripts/test-said.mjs`); nothing else here is, and nothing changes how the game plays.** Every suggestion and every new word is Claude's, NOT approved.
 
 **Seen** means it was made to happen. **Read** means it's plain in the code but wasn't watched happening. Sizes: S is a line or a few, M is up to an hour or so of care and testing.
 
