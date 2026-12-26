@@ -36,7 +36,7 @@ const cube = (w, h, d) => new T3.BoxGeometry(w, h, d);
 const bar = (a, b, r, m = M.post) => { const o = add(new T3.CylinderGeometry(r, r, a.distanceTo(b), 8), m); o.position.lerpVectors(a, b, 0.5), o.quaternion.setFromUnitVectors(V(0, 1, 0), b.clone().sub(a).normalize()); return o; };
 const edges = (w, d, m, to, y = 0) => { for (const [a, b, x, z] of [[w, 0.09, 0, d / 2], [w, 0.09, 0, -d / 2], [0.09, d, w / 2, 0], [0.09, d, -w / 2, 0]]) add(cube(a, 0.09, b), m, x, y - 0.04, z, to); };
 for (const b of J.B) {
-  if (b.m === 'can') continue; // (drawn round: DRESS)
+  if (['can', 'cap', 'panel'].includes(b.m)) continue; // (drawn round: DRESS)
   const o = add(b.m === 'hull' ? metres(cube(b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0)) : cube(b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0), M[b.m], (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2);
   if (WALLS[b.m]) hidden.push(o);
   if (Math.max(b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0) < 30) small.push(o);
@@ -58,20 +58,43 @@ for (const [what, a, b, k] of J.DRESS) {
   else if (what === 'girder') { const n = Math.max(2, Math.round(long / (k * 2))), parts = []; for (const x of [-1, 1]) for (const z of [-1, 1]) parts.push([x * k, 0, z * k, 0.16, long, 0.16, 0, 0]); for (let i = 0; i < n; i++) for (const e of [-1, 1]) { const y = -long / 2 + ((i + 0.5) * long) / n, h = Math.hypot(2 * k, long / n), t = Math.atan2(2 * k, long / n) * (i % 2 ? 1 : -1); parts.push([0, y, e * k, 0.1, h, 0.1, 0, t], [e * k, y, 0, 0.1, h, 0.1, t, 0]); } const m = new T3.InstancedMesh(cube(1, 1, 1), M.post, parts.length), d = new T3.Object3D(); parts.forEach(([x, y, z, a1, b1, c1, rx, rz], i) => { d.position.set(x, y, z), d.scale.set(a1, b1, c1), d.rotation.set(rx, 0, rz), d.updateMatrix(), m.setMatrixAt(i, d.matrix); }); m.frustumCulled = false, g.add(m); }
   else { add(cube(0.5, long, 0.5), M.post, 0, 0, 0, g); const h = (long - 8) / 4, m = new T3.InstancedMesh(new T3.BoxGeometry(1, 1, 0.12), M.sail, 8), d = new T3.Object3D(); for (let i = 0; i < 8; i++) d.position.set((i % 2 ? 1 : -1) * (k / 2 + 0.6), -long / 2 + 7 + ((i >> 1) + 0.5) * h, 0), d.scale.set(k, h - 0.6, 1), d.updateMatrix(), m.setMatrixAt(i, d.matrix); (m.frustumCulled = false), g.add(m); }
 }
+// round backs on everything you're not to stand on
+for (const c of J.CAPS) { const g = new T3.CylinderGeometry(1, 1, c.long, 20, 1, false, -Math.PI / 2, Math.PI).rotateX(-Math.PI / 2), u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, (u.getX(i) * c.half * 3) / 8, (u.getY(i) * c.long) / 8); const o = add(g, WALLS[c.m], c.x, c.y, c.z); o.scale.set(c.half, c.high, 1), (o.rotation.y = c.along ? 0 : Math.PI / 2), hidden.push(o), (o.userData.cap = c); }
+const caps = hidden.filter((o) => o.userData.cap);
+// or solar arrays, stood all round the tops of it. (Which: keep)
+const arrays = new T3.Group(); scene.add(arrays);
+function dress() {
+  for (const o of caps) o.visible = o.userData.cap.on;
+  for (const o of [...arrays.children]) arrays.remove(o), o.dispose?.();
+  const cells = [], posts = [];
+  for (const b of J.PANELS) {
+    const h = b.y1 - b.y0, faces = [[b.x1 - b.x0, 0, (b.x0 + b.x1) / 2, b.z0], [b.x1 - b.x0, 0, (b.x0 + b.x1) / 2, b.z1], [b.z1 - b.z0, Math.PI / 2, b.x0, (b.z0 + b.z1) / 2], [b.z1 - b.z0, Math.PI / 2, b.x1, (b.z0 + b.z1) / 2]];
+    faces.forEach(([w, turn, x, z], k) => {
+      if (w < 1.6 && Math.max(b.x1 - b.x0, b.z1 - b.z0) > 2) return;
+      const n = Math.max(1, Math.round(w / 5)), m = Math.max(1, Math.round(h / 4.5)), [cw, ch] = [w / n, (h - 0.6) / m];
+      for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const u = (i + 0.5) * cw - w / 2; cells.push([x + (turn ? 0 : u), b.y0 + 0.6 + (j + 0.5) * ch, z + (turn ? u : 0), turn, cw - 0.22, ch - 0.22]); }
+      for (let i = 0; i <= n; i++) { const u = i * cw - w / 2; posts.push([x + (turn ? 0 : u), b.y0 + h / 2, z + (turn ? u : 0), h]); }
+    });
+  }
+  const d = new T3.Object3D(), a = new T3.InstancedMesh(cube(1, 1, 0.12), M.sail, Math.max(1, cells.length)), p = new T3.InstancedMesh(cube(0.16, 1, 0.16), M.post, Math.max(1, posts.length));
+  cells.forEach(([x, y, z, t, w, h], i) => { d.position.set(x, y, z), d.rotation.set(0, t, 0), d.scale.set(w, h, 1), d.updateMatrix(), a.setMatrixAt(i, d.matrix); });
+  posts.forEach(([x, y, z, h], i) => { d.position.set(x, y, z), d.rotation.set(0, 0, 0), d.scale.set(1, h, 1), d.updateMatrix(), p.setMatrixAt(i, d.matrix); });
+  (a.count = cells.length), (p.count = posts.length), (a.frustumCulled = p.frustumCulled = false), arrays.add(a, p), (arrays.visible = cells.length > 0);
+  if (them) them.visible = !cells.length;
+}
+let them = null;
 // a light round each way in
 for (const [p, wide, high, h] of J.FRAME) { const g = new T3.Group(); g.position.set(...p), g.rotation.y = h === 1 ? Math.PI / 2 : 0, scene.add(g); for (const e of [-1, 1]) add(cube(0.16, high + 0.16, 0.16), M.blue, e * (wide / 2 + 0.08), high / 2, 0, g); add(cube(wide + 0.32, 0.16, 0.16), M.blue, 0, high + 0.08, 0, g); }
 // the cult, on top of it all. (No marks on the hull, for now: the Groom, Dec 26, design first)
 {
   const kneel = [], d = new T3.Object3D(); let i = 0;
   const top = (x, y, z) => { const q = Math.sin(++i * 127.1) * 43758.5, n = q - Math.floor(q); if (n > 0.5 && !J.RAILS.some((k) => Math.hypot(k[0] - x, k[1] - y, k[2] - z) < 4)) kneel.push([x, y, z, n * 6.283]); };
-  for (const b of J.B) if (b.m === 'hull') for (let x = b.x0 + 2; x < b.x1 - 1; x += 5.5) for (let z = b.z0 + 2; z < b.z1 - 1; z += 4) top(x, b.y1, z);
+  for (const c of J.CAPS) if (c.half > 1.5) for (let u = -c.long / 2 + 2; u < c.long / 2 - 1; u += 4) top(c.x + (c.along ? 0 : u), c.y + c.high, c.z + (c.along ? u : 0));
   for (const [what, a, b, k] of J.DRESS) if (what === 'can') { const [p, q] = [V(...a), V(...b)], long = p.distanceTo(q); for (let u = 2.5; u < long; u += 5) { const o = p.clone().lerp(q, u / long); top(o.x, o.y + k, o.z); } }
   const [body, face] = [new T3.InstancedMesh(new T3.ConeGeometry(0.42, 1.15, 7).translate(0, 0.57, 0), M.cult, kneel.length), new T3.InstancedMesh(new T3.SphereGeometry(0.15, 8, 6).translate(0, 1.15, 0.22), M.white, kneel.length)];
   kneel.forEach(([x, y, z, yaw], k) => { d.position.set(x, y, z), d.rotation.set(0, yaw, 0), d.scale.setScalar(1.15), d.updateMatrix(), body.setMatrixAt(k, d.matrix), face.setMatrixAt(k, d.matrix); });
-  body.frustumCulled = face.frustumCulled = false, scene.add(body, face);
+  body.frustumCulled = face.frustumCulled = false, (them = new T3.Group()), them.add(body, face), scene.add(them);
 }
-// what it looks like when one's got hold of you
-const veil = el('div', '', 'hud'); veil.style.cssText = 'position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 130px 50px #2fb0ff;opacity:0', $('view').append(veil);
 // the machine: a square shaft on its corner, and every bit of its walls is on the move. In its own frame: z is on, x is left, y is up from the middle of it
 const mach = new T3.Group(), MC = J.MACH, slabs = [];
 {
@@ -168,7 +191,7 @@ scene.add(man);
 const signs = J.SPOT.map((p, i) => { const c = Object.assign(document.createElement('canvas'), { width: 128, height: 128 }), g = c.getContext('2d'); g.fillStyle = '#fff', g.beginPath(), g.arc(64, 64, 60, 0, 7), g.fill(), (g.fillStyle = '#0b1f44'), (g.font = '700 80px system-ui,sans-serif'), (g.textAlign = 'center'), (g.textBaseline = 'middle'), g.fillText(i + 1, 64, 69); const o = new T3.Sprite(new T3.SpriteMaterial({ map: new T3.CanvasTexture(c), sizeAttenuation: false, depthTest: false, fog: false })); o.material.map.colorSpace = T3.SRGBColorSpace, o.position.set(...p), o.scale.setScalar(0.05), scene.add(o); return o; });
 
 const TEXT = [
-  ['The whole route', 'From side to side across the outside of the station, with the Earth underneath. Built from your 48 screenshots and what you said about each.', [['Why not walk on the station?', 'The hull’s the cult’s. Stand on it and you’ve under a second to get off. The girders and solar panels are live. The pale platforms with orange edges are what the crew bolted on to work from, and they’re safe.'], ['How you jump', 'Jump. Press again in the air for a push. Keep holding it and your suit’s jets lift you, then let you down slowly for 3 seconds.'], ['Falling', 'You’re back at the last yellow handrail.'], ['How long it takes', '']]],
+  ['The whole route', 'From side to side across the outside of the station, with the Earth underneath. Built from your 48 screenshots and what you said about each.', [['Why not walk on the station?', 'There’s nowhere to land. Choose how, just above, and play both. Round backs: nothing to grip, so you slide off the side and can’t jump from it. Solar arrays: walls of them on top of everything, higher than you can get.'], ['How you jump', 'Jump. Press again in the air for a push. Keep holding it and your suit’s jets lift you, then let you down slowly for 3 seconds.'], ['Falling', 'You’re back at the last yellow handrail.'], ['How long it takes', '']]],
   ['The hole', 'Out through a hole in the station to get away from the cult, and straight on to a jump.', [['The first gap', 'Between two uprights, at a slant. Too far either way and you hit one.'], ['Then', 'The first leap down, across to a narrow shelf on the left.']], '0:00 to 0:27'],
   ['The blocks', 'A corridor there’s barely room for one of you in, then the first blocks. Then a massive leap down, right across to the other side.', [['What’s hard', 'The shelf you’re leaping at has blocks on it too. Look before you jump, and land between them.']], '0:27 to 0:53'],
   ['Out and down', 'Two things sticking out over the abyss, one on the left and one away to the right, each further down than it looks. The second’s hardly there at all.', [['Then', 'Left again, to the corner of the next module.']], '0:53 to 1:32'],
@@ -222,6 +245,7 @@ function show(n, move = true) {
     li.append(row, b, el('small', `${num(j.T)} seconds in the air${j.dy > 0.4 ? `, ${num(j.dy)} m up` : j.dy < -0.4 ? `, ${num(-j.dy)} m down` : ''}. ${j.float ? 'Push and float' : j.push ? 'Needs the push' : 'Just a jump'}. ${pc}% of the furthest you can go.`));
     return li;
   }));
+  $('keep').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.value === J.kept));
   if (move) {
     t = n ? R.starts[n - 1] + 0.01 : 0;
     const [p, to] = view(n);
@@ -235,6 +259,8 @@ const view = (n) => {
   return [h.normalize().multiplyScalar(l * (n ? 0.85 : 0.95) * Math.max(1, 1.35 / Math.max(0.5, cam.aspect))).add(to), to];
 };
 TEXT.forEach((x, i) => { const b = el('button', i ? String(i) : 'All'); b.setAttribute('aria-label', x[0]); b.onclick = () => show(i); $('tabs').append(b); });
+const choose = (k) => { J.keep(k), dress(), plan(), show(sec, false); try { localStorage.setItem('keep', k); } catch {} };
+$('keep').querySelectorAll('button').forEach((b) => (b.onclick = () => choose(b.value)));
 for (const m of ['orbit', 'follow', 'eyes']) $(m).onclick = () => setMode(m);
 const setPlay = (v) => ((playing = v), ($('play').textContent = v ? 'Pause' : 'Watch a run'));
 $('play').onclick = () => { if (!playing && t >= R.long - 0.1) t = 0; if (!playing && mode === 'orbit') setMode('follow'); setPlay(!playing); };
@@ -254,7 +280,7 @@ function begin(s = 0) {
 const lock = () => { try { $('c').requestPointerLock?.()?.catch?.(() => {}); } catch {} };
 function end() { G.on = false; document.body.classList.remove('in', 'touch'); document.exitPointerLock?.(); t = R.starts[G.sec - 1] + 0.01; setMode('orbit'), show(G.sec, false); }
 function say(text, s = 2.5) { $('say').textContent = text, (G.note = s); }
-$('keys').append(...(touch ? [['Move', 'The ring on the left. Push it all the way to run.'], ['Look', 'Drag anywhere else.'], ['Jump', 'The yellow button. Press it again in the air for a push, and hold it to float.']] : [['Move', 'W A S D or the arrow keys. Hold Shift to run.'], ['Look', 'Move the mouse, or drag if it doesn’t turn.'], ['Jump', 'Space. Press it again in the air for a push, and hold it to float.'], ['Stop', 'Esc gives you your mouse back, and then there’s a Stop button.']]).concat([['Keep off the hull', 'It’s the cult’s. Stand on it for a second and they’ve got you. The pale platforms with orange edges are safe.'], ['Falling', 'You go back to the last yellow handrail you touched.']]).flatMap(([a, b]) => [el('dt', a), el('dd', b)]));
+$('keys').append(...(touch ? [['Move', 'The ring on the left. Push it all the way to run.'], ['Look', 'Drag anywhere else.'], ['Jump', 'The yellow button. Press it again in the air for a push, and hold it to float.']] : [['Move', 'W A S D or the arrow keys. Hold Shift to run.'], ['Look', 'Move the mouse, or drag if it doesn’t turn.'], ['Jump', 'Space. Press it again in the air for a push, and hold it to float.'], ['Stop', 'Esc gives you your mouse back, and then there’s a Stop button.']]).concat([['What you can stand on', 'Anything flat, with an orange edge. There’s nothing to hold on to on the station itself.'], ['Falling', 'You go back to the last yellow handrail you touched.']]).flatMap(([a, b]) => [el('dt', a), el('dd', b)]));
 $('try').onclick = () => { $('go').textContent = sec > 1 ? `Go, from section ${sec}` : 'Go'; $('ask').classList.add('on'); };
 $('go').onclick = () => { $('ask').classList.remove('on'), begin(sec); };
 $('no').onclick = () => $('ask').classList.remove('on');
@@ -289,8 +315,8 @@ function tick(dt) {
   const [s, c] = [Math.sin(G.yaw), Math.cos(G.yaw)];
   const what = J.step(m, { x: -s * f + c * r, z: -c * f - s * r, run: Boolean(keys.ShiftLeft || keys.ShiftRight || runs), jump: Boolean(keys.Space || hop) }, G.t, dt, G.open);
   if (what === 'shoved') say('Shoved', 0.8);
-  if (what === 'marked' || what === 'live') (G.falls += 1), (G.out = 1.2), say(what === 'live' ? 'That was live' : 'They’ve got you', 1.6);
-  else if (m.burn > 0.05 && m.on && G.out <= 0) say('Get off the hull!', 0.3);
+  if (m.slip && G.out <= 0) say('No grip', 0.4);
+  if (what === 'stranded') (G.falls += 1), (G.out = 0.8);
   if (what === 'blown') say('Boom', 0.8);
   if (what === 'portal') {
     const n = m.portal, o = J.PORTAL[n];
@@ -342,7 +368,6 @@ function frame(now) {
   rings.forEach((o, i) => o.material.color.setHSL(0.5 + 0.02 * Math.sin(q + i), 0.6, 0.36 + 0.1 * Math.sin(q * 2 + i * 1.7)));
   if (mine && G.den > 0) den.forEach((o, i) => { const k = 1 + 4 * (G.den / 2.6); o.position.set(J.DEN[0] + k * Math.cos(i * 0.7), J.DEN[1], J.DEN[2] + k * Math.sin(i * 0.7)); });
   goal.rotation.y = now / 1500;
-  (veil.style.opacity = mine ? (G.out > 0 ? 0.8 : Math.min(1, G.me.burn / J.BURN)) : 0);
   const { p, s } = J.where(R, t);
   const inside = mode !== 'orbit', here = mine ? G.sec : s.sec;
   slide.position.y = (DOOR.y0 + DOOR.y1) / 2 + (waiting(mine ? G.room : t - room0) ? 3.3 : 0);
@@ -390,12 +415,13 @@ function frame(now) {
   renderer.render(scene, cam);
   requestAnimationFrame(frame);
 }
+{ let k = 'round'; try { k = localStorage.getItem('keep') === 'arrays' ? 'arrays' : 'round'; } catch {} J.keep(k), dress(); }
 plan(), lights();
 const room0 = R.segs.find((o) => o.sec === 11 && inRoom(o.pos(1, o.t1))).t0;
 new ResizeObserver(size).observe($('view')), size();
 { const [p, to] = view(0); cam.position.copy(p), orbit.target.copy(to); }
 show(0, false);
 $('load').remove();
-window.__jumps = { calls: () => renderer.info.render.calls, G, keys, begin, end, set: (o) => { if (o.sec !== undefined) show(o.sec), fly && (cam.position.copy(fly.p), orbit.target.copy(fly.to), (fly = null)); if (o.t !== undefined) t = o.t; if (o.mode) setMode(o.mode); if (o.begin !== undefined) begin(o.begin); }, get R() { return R; } };
+window.__jumps = { calls: () => renderer.info.render.calls, G, keys, begin, end, choose, set: (o) => { if (o.sec !== undefined) show(o.sec), fly && (cam.position.copy(fly.p), orbit.target.copy(fly.to), (fly = null)); if (o.t !== undefined) t = o.t; if (o.mode) setMode(o.mode); if (o.begin !== undefined) begin(o.begin); }, get R() { return R; } };
 requestAnimationFrame(frame);
 }

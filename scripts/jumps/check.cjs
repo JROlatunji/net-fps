@@ -1,13 +1,14 @@
 // Can the whole of it be done? node scripts/jumps/check.cjs
 require('./model.js');
 const { J } = globalThis;
+if (process.argv[2] === 'arrays') J.keep('arrays'), console.log(`${J.PANELS.length} arrays, ${J.CAPS.filter((c) => c.on).length} round backs left`);
 let bad = 0;
 const ok = (yes, what) => yes || (bad++, bad < 60 && console.log('BAD', what));
 const n1 = (p) => p.map((v) => v.toFixed(1)).join();
 for (let way = 0; way < 12; way++) {
   const r = J.run({ way });
   for (const q of r.stuck) ok(false, 'stuck: ' + JSON.stringify(q));
-  const press = (me, to, run, jump, t) => { const l = Math.hypot(to[0] - me.p[0], to[2] - me.p[2]), k = l < 0.12 ? 0 : 1; const what = J.step(me, { x: ((to[0] - me.p[0]) / (l || 1)) * k, z: ((to[2] - me.p[2]) / (l || 1)) * k, run, jump }, t, 1 / 60); return what === 'portal' ? null : what ?? (me.burn > 0 ? 'on the marks' : null); };
+  const press = (me, to, run, jump, t) => { const l = Math.hypot(to[0] - me.p[0], to[2] - me.p[2]), k = l < 0.12 ? 0 : 1; const what = J.step(me, { x: ((to[0] - me.p[0]) / (l || 1)) * k, z: ((to[2] - me.p[2]) / (l || 1)) * k, run, jump }, t, 1 / 60); return what === 'portal' ? null : what ?? (me.slip ? 'slipping' : null); };
   const mine = (s) => way === 3 || s.sec === 8;
   // every jump, with the buttons: the way you'd play it
   for (const j of r.jumps.filter(mine)) {
@@ -43,9 +44,23 @@ for (const j of r.jumps) {
 }
 // and you're never in the middle of something
 for (let t = 0, was = ''; t < r.long; t += 0.1) { const { p, s } = J.where(r, t), o = J.B.find((o) => inside(o, [p[0], p[1] + 1, p[2]])); const n = o ? `${s.sec} ${o.m}` : ''; if (o && n !== was) ok(false, `in the middle of something at ${n1(p)}, section ${n}`); was = n; }
+// and the arrays are higher than you can get, from anywhere you ever stand (4.2 m's more than the best you can do straight up)
+for (const j of r.segs.filter((s) => ['walk', 'wait'].includes(s.kind))) { const p = j.pos(0, j.t0); for (const b of J.PANELS) if (Math.hypot(Math.max(b.x0 - p[0], 0, p[0] - b.x1), Math.max(b.z0 - p[2], 0, p[2] - b.z1)) < 8 && b.y1 > p[1] - 3) ok(b.y1 > p[1] + 4.2, `you can get on top of the array at ${n1([b.x0, b.y1, b.z0])} from ${n1(p)}`); }
 // what's meant to get you, does: stand still on it, and you're gone
 const doomed = (name, p, secs = 14) => { const me = J.start(p); let gone = false; for (let t = 0; t < secs && !gone; t += 1 / 60) J.step(me, { x: 0, z: 0, jump: false }, t, 1 / 60), (gone = me.p[1] < p[1] - 5); ok(gone, `${name}: you can just stand there`); };
-{ let n = 0; for (const b of J.B.filter((o) => !o.sill && ['hull', 'can', 'blocks'].includes(o.m) && o.x1 - o.x0 > 1 && o.z1 - o.z0 > 1)) { const me = J.start([(b.x0 + b.x1) / 2, b.y1, (b.z0 + b.z1) / 2]); let got = false; for (let t = 0; t < 1.5; t += 1 / 60) got ||= J.step(me, { x: 0, z: 0, jump: false }, t, 1 / 60) !== null; got ||= me.p[1] < b.y1 - 1; const over = J.B.some((o) => o !== b && o.y1 > b.y1 && inside(o, [me.p[0], b.y1 + 0.5, me.p[2]], 0.4)); if (!got && !over) n++, console.log('  ', b.m, [b.x0, b.x1, b.y0, b.y1, b.z0, b.z1].map((v) => v.toFixed(1)).join(), 'ended', n1(me.p)); } ok(!n, `${n} bits of the hull you can stand on for as long as you like`); }
+// nothing but a platform's any good to stand on: land anywhere on the outside of it, try to stay, try to jump, and you still go
+{
+  let n = 0;
+  for (const b of J.B.filter((o) => !o.sill && ['hull', 'can', 'blocks', 'cap', 'inside', 'panel'].includes(o.m))) for (const [u, v] of [[0.5, 0.5], [0.5, 0.2], [0.15, 0.5], [0.85, 0.8]]) {
+    const p = [b.x0 + (b.x1 - b.x0) * u, b.y1 + 0.05, b.z0 + (b.z1 - b.z0) * v];
+    if (J.B.some((o) => o !== b && o.y1 > p[1] && inside(o, [p[0], p[1] + 0.9, p[2]], 0.5))) continue; // (there's something there)
+    const me = J.start(p); (me.on = false), (me.pushed = true), (me.fuel = 0.3); // (you've jumped, and pushed, to get here)
+    let best = p[1], t = 0;
+    for (let gone = null; t < 7 && me.p[1] > p[1] - 3 && !me.on && !gone; t += 1 / 60) gone = J.step(me, { x: Math.sign(p[0] - me.p[0]), z: Math.sign(p[2] - me.p[2]), run: true, jump: Math.floor(t * 4) % 2 === 0 }, t, 1 / 60), (best = Math.max(best, me.p[1]));
+    if ((t >= 7 && !me.on) || (b.m !== 'panel' && best > p[1] + 1.2)) n++, n < 40 && console.log('  ', b.m, n1([b.x0, b.y1, b.z0]), n1([b.x1, b.y0, b.z1]), 'at', n1(p), 'ended', n1(me.p), 'got up', (best - p[1]).toFixed(1));
+  }
+  ok(!n, `${n} places on the outside of it that you can stay on`);
+}
 J.PUSH.forEach((o, i) => doomed(`block ${i}`, [o.c[0] + o.n[0] * 0.6, o.c[1], o.c[2] + o.n[1] * 0.6]));
 J.BLAST.forEach((o, i) => doomed(`shaft ${i}`, [(o.x0 + o.x1) / 2, o.y, (o.z0 + o.z1) / 2]));
 doomed('the slope you leap over', [(J.TILT[0].x0 + J.TILT[0].x1) / 2, J.TILT[0].y - 0.65, (J.TILT[0].z0 + J.TILT[0].z1) / 2]);

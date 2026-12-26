@@ -13,7 +13,7 @@
 
   // --- The route, in order. Each stretch is laid out as you walk it: f, how far on; r, how far to the right; u, how high. from(): where it starts, and which way
   // it faces (0: -Z, 1: +X, 2: +Z). What you do goes in ROUTE, next to what you do it on ---
-  const [B, CYL, PUSH, RAILS, CULT, ROUTE, SPOT, TILT, GATE, BLAST, RING, PORTAL, SHAFT, GUN, PADS, FLAP, DRESS, FRAME] = Array.from({ length: 18 }, () => []);
+  const [B, CYL, PUSH, RAILS, CULT, ROUTE, SPOT, TILT, GATE, BLAST, RING, PORTAL, SHAFT, GUN, PADS, FLAP, DRESS, FRAME, CAPS] = Array.from({ length: 19 }, () => []);
   const WAY = [[[0, -1], [1, 0]], [[1, 0], [0, 1]], [[0, 1], [-1, 0]]];
   let [O, H, SEC, UP] = [[0, 0], 0, 1, 0];
   const from = (x, z, h, up = 0) => ((O = [x, z]), (H = h), (UP = up)); // (up: everything after's that much higher)
@@ -51,7 +51,7 @@
   from(0, 0, 0), sign(22, 0, 9);
   slab(-9, 3, -3, 3, 0, 'floor', 0.4), box(-9.4, -9, -3.4, 3.4, 0, 4, 'inside'), can([-26, 0, 1], [-12.6, 0, 1], 5);
   for (const e of [-3.4, 3]) { box(-9, 3, e, e + 0.4, -0.4, 0.9, 'inside'), box(-9, 3, e, e + 0.4, 3, 4, 'inside'), box(-9, 3, e + 0.15, e + 0.25, 0.9, 3, 'glass'); for (const f of [-9, -5.2, -1.4, 2.4]) box(f, f + 0.6, e, e + 0.4, 0.9, 3, 'inside'); }
-  box(-9, 3, -3, -1.5, 3.6, 4, 'inside'), box(-9, 3, 1.5, 3, 3.6, 4, 'inside'), box(-9, 3, -1.5, 1.5, 3.75, 3.85, 'glass'), across(3, -5, 5, -3, 5.4, -1.5, 1.5, 0, 3.1, 'hull', 0.6), slab(3, 3.6, -1.5, 1.5, 0, 'floor', 0.4), door(3.65, -1.5, 1.5, 0, 3.1);
+  box(-9, 3, -3, -1.5, 3.6, 4, 'inside'), box(-9, 3, 1.5, 3, 3.6, 4, 'inside'), box(-9, 3, -1.5, 1.5, 3.6, 4, 'inside'), box(-9, 3, -3.4, 3.4, 4, 4.3, 'hull'), across(3, -5, 5, -3, 4.3, -1.5, 1.5, 0, 3.1, 'hull', 0.6), slab(3, 3.6, -1.5, 1.5, 0, 'floor', 0.4), door(3.65, -1.5, 1.5, 0, 3.1);
   CULT.push(w(-7.8, -1.6, 0), w(-8.2, 0.4, 0), w(-7.6, 1.9, 0));
   slab(3.6, 6.4, -1.1, 1.1, 0, 'floor'), box(11, 12, 2.7, 7, -8, 10, 'hull'), box(11, 12, -4, 0.7, -8, 10, 'hull'), slab(17.6, 26.4, 2.9, 4.5, -0.8), box(16, 28, 4.5, 9, -6, 4, 'hull'), slab(40, 48, -9, -6.6, -9), box(38, 82, -15, -9, -15, -3, 'hull');
   girder([-6, 9, 9], [150, 26, 9]), girder([-30, -24, -18], [120, -24, -18]), sails([10, 26, 9], [10, 60, 16]), sails([60, 34, 9], [60, 70, 16]), sails([20, -26, -18], [20, -62, -10]), sails([80, -26, -18], [80, -62, -10]), can([36, -17, -9], [84, -17, -9], 5), girder([22, 9, 2], [22, 20, 8]);
@@ -187,24 +187,57 @@
   // where you are, from the middle of the bit of wall it comes out of: along it, and out from it
   const off = (o, p) => { const [x, z] = [p[0] - o.c[0], p[2] - o.c[2]]; return [x * o.a[0] + z * o.a[1], x * o.n[0] + z * o.n[1]]; };
 
-  // The hull's the cult's. The only places that aren't are the ones the crew bolted on to work from. Stand on anything else, and it starts on you: BURN s, and you're gone. (Off it, it lets go of you, more slowly.) The girders and the sails are live: touch one, and that's that
-  const SAFE = new Set(['lit', 'black', 'floor', 'lip', 'moss', 'bed', 'hedge', 'post', 'dome', undefined]), BURN = 0.8;
+  // Why you jump, and don't just walk on the station: the platforms are the only flat things on it. Everything else has a round back, and there's nothing to grip: land on it and
+  // you slide off the side, and you can't jump from it. So you can see, before you try, what you can stand on. (The Groom, Dec 26: "why wouldn't they try to do that?")
+  const SAFE = new Set(['lit', 'black', 'floor', 'lip', 'moss', 'bed', 'hedge', 'post', 'dome', undefined]);
+  const TOPS = [], PANELS = []; // (what's on top of each bit of it, for either way of keeping you off)
+  for (const b of B.slice()) {
+    const [a, d] = [b.x1 - b.x0, b.z1 - b.z0], half = Math.min(a, d) / 2, [cx, cz] = [(b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2];
+    if (!['hull', 'blocks', 'inside'].includes(b.m) || b.sill || half < 0.3 || B.some((o) => o !== b && o.m !== 'cap' && o.y1 > b.y1 + 0.02 && o.y0 < b.y1 + 0.3 && cx > o.x0 && cx < o.x1 && cz > o.z0 && cz < o.z1)) continue;
+    const high = Math.min(half * 0.8, 3.5), long = a >= d;
+    TOPS.push(b);
+    CAPS.push({ x: cx, z: cz, y: b.y1, half, high, long: Math.max(a, d), along: long ? 0 : 2, m: b.m });
+  }
+  // (and the machine, that's a roof already)
+  for (let i = 0; i < 10; i++) for (const e of [-1, 1]) B.push({ x0: MACH.at[0] + Math.min(e * i, e * (i + 1)), x1: MACH.at[0] + Math.max(e * i, e * (i + 1)), z0: MACH.at[2] + 10, z1: MACH.at[2] + 90, y0: MACH.at[1] + 10 - i, y1: MACH.at[1] + 11 - i, m: 'cap', slip: [e, 0] });
   const WIRES = DRESS.filter(([what]) => what !== 'can').map(([what, a, b, k]) => { const d = b.map((v, i) => v - a[i]), long = Math.hypot(...d), [x, y, z] = d.map((v) => v / long), n = Math.hypot(z, x, 1 + y) || 1, [qx, qz, qw] = [z / n, -x / n, (1 + y) / n]; return { a, d: [x, y, z], long, k: what === 'sail' ? k + 0.6 : k, side: what === 'sail' ? [1 - 2 * qz * qz, 2 * qz * qw, 2 * qx * qz] : null }; });
-  function live(p) {
+  // Two ways of keeping you off it, for the Groom to choose between (Dec 26). round: the backs above. arrays: solar arrays stood all round the top of everything, higher than you
+  // can get from anywhere near, so there's no top to land on
+  const BARE = B.length;
+  const rounded = (c) => Array.from({ length: 5 }, (_, i) => { const w = c.half * Math.sqrt(1 - (i / 5) ** 2), [u, v] = c.along ? [w, c.long / 2] : [c.long / 2, w]; return { x0: c.x - u, x1: c.x + u, z0: c.z - v, z1: c.z + v, y0: c.y + (i * c.high) / 5, y1: c.y + ((i + 1) * c.high) / 5, m: 'cap' }; });
+  const STOOD = ROUTE.flatMap((o) => (o[1] === 'chain' ? o[2] : [o])).filter((o) => o[1] === 'walk' || o[1] === 'jump').map((o) => o[2]).concat(RAILS);
+  function panelled(b) {
+    const far = (p) => Math.hypot(Math.max(b.x0 - p[0], 0, p[0] - b.x1), Math.max(b.z0 - p[2], 0, p[2] - b.z1));
+    const high = Math.min(26, Math.max(4, ...STOOD.filter((p) => far(p) < 24 && p[1] > b.y1 - 6).map((p) => p[1] + 5 - 0.35 * Math.max(0, far(p) - 8) - b.y1)));
+    return { x0: b.x0, x1: b.x1, z0: b.z0, z1: b.z1, y0: b.y1, y1: b.y1 + high, m: 'panel' };
+  }
+  for (const [what, a, b, k] of DRESS) if (what === 'can') { const x = Math.abs(a[0] - b[0]) > 0.1, e = 0.4 * k, [u, v] = x ? [e, k * 0.8] : [k * 0.8, e]; TOPS.push({ x0: Math.min(a[0], b[0]) - u, x1: Math.max(a[0], b[0]) + u, z0: Math.min(a[2], b[2]) - v, z1: Math.max(a[2], b[2]) + v, y1: a[1] + k * 0.6 }); }
+  let how_ = 'round';
+  // (one that'd be in your way, or in the way of what you're looking at, isn't there: that bit has its round back instead)
+  function keep(k) {
+    (how_ = k), (B.length = BARE), (PANELS.length = 0);
+    const line = [];
+    if (k === 'arrays') { B.push(...CAPS.flatMap(rounded)); const r = run(); (B.length = BARE); for (let t = 0; t < r.long; t += 0.05) line.push(where(r, t).p); for (const j of r.jumps) for (let i = 1; i < 60; i++) line.push([lerp(j.from[0], j.to[0], i / 60), lerp(j.from[1] + 1.6, j.to[1] + 0.6, i / 60) - 0.9, lerp(j.from[2], j.to[2], i / 60)]); }
+    CAPS.forEach((c) => (c.on = true));
+    if (k === 'arrays') TOPS.forEach((b, i) => { const o = panelled(b); if (line.some((p) => p[0] > o.x0 - 0.6 && p[0] < o.x1 + 0.6 && p[2] > o.z0 - 0.6 && p[2] < o.z1 + 0.6 && p[1] + 1.9 > o.y0 && p[1] < o.y1)) return; PANELS.push(o); if (CAPS[i]) CAPS[i].on = false; });
+    B.push(...CAPS.filter((c) => c.on).flatMap(rounded), ...PANELS);
+  }
+  // (girders and sails: nothing to stand on there either. You bounce off)
+  function wire(p) {
     for (const o of WIRES) {
       const e = [p[0] - o.a[0], p[1] + 0.9 - o.a[1], p[2] - o.a[2]], u = e[0] * o.d[0] + e[1] * o.d[1] + e[2] * o.d[2];
       if (u < (o.side ? 6 : 0) || u > o.long) continue;
-      const f = e.map((v, i) => v - u * o.d[i]);
-      if (!o.side) { if (Math.hypot(...f) < o.k + 0.3) return true; continue; }
-      const v = f[0] * o.side[0] + f[1] * o.side[1] + f[2] * o.side[2];
-      if (Math.abs(v) < o.k && Math.hypot(...f.map((q, i) => q - v * o.side[i])) < 0.7) return true;
+      const f = e.map((v, i) => v - u * o.d[i]), l = Math.hypot(...f) || 1;
+      if (!o.side) { if (l < o.k + 0.3) return f.map((v) => v / l); continue; }
+      const v = f[0] * o.side[0] + f[1] * o.side[1] + f[2] * o.side[2], g = f.map((q, i) => q - v * o.side[i]), n = Math.hypot(...g) || 1;
+      if (Math.abs(v) < o.k && n < 0.7) return g.map((q) => q / n);
     }
-    return false;
+    return null;
   }
 
   // --- How you move: one step of it. s: { p, v, on, pushed, fuel, held }; i: { x, z: which way (1 at most), run, jump: held }; open: the last door ---
   const solids = (t, open) => [...B, { ...LIFT, y0: lift(t) - 0.8, y1: lift(t), lift: 1 }, ...GATE.flatMap((o) => { const k = lifted(o, t); return k > (o.beam ? 0.6 : 0.95) ? [] : [{ ...o, y0: o.y0 + (o.jaws || o.beam ? 0 : k * (o.y1 - o.y0)) }]; }), ...(open ? [] : [DOOR])];
-  const start = (p) => ({ p: p.slice(), v: [0, 0, 0], on: true, ride: 0, pushed: false, fuel: P.fuel, held: false, lit: 0, floating: false, burn: 0 });
+  const start = (p) => ({ p: p.slice(), v: [0, 0, 0], on: true, ride: 0, pushed: false, fuel: P.fuel, held: false, lit: 0, floating: false, slip: null, lost: false, adrift: 0 });
   function step(s, i, t, dt, open = true) {
     const { p, v } = s;
     if (s.ride) p[1] += lift(t) - lift(t - dt);
@@ -220,7 +253,10 @@
     }
     const top = s.on ? (i.run ? P.run : P.walk) : s.pushed ? P.float : Math.max(P.walk, Math.min(P.air, Math.hypot(v[0], v[2])));
     const [wx, wz] = [i.x * top, i.z * top];
-    const k = Math.min(1, ((s.on ? 60 : 18) * dt) / (Math.hypot(wx - v[0], wz - v[2]) || 1));
+    const k = s.slip ? 0 : Math.min(1, ((s.on ? 60 : s.lost ? 2.5 : 18) * dt) / (Math.hypot(wx - v[0], wz - v[2]) || 1));
+    if (s.slip) (v[0] += s.slip[0] * 11 * dt), (v[2] += s.slip[1] * 11 * dt), (s.pushed = true), (s.fuel = 0), (s.lost = true); // (nothing to push off, and you're tumbling)
+    else if (s.on) s.lost = false;
+    s.slip = null;
     (v[0] += (wx - v[0]) * k), (v[2] += (wz - v[2]) * k);
     const near = solids(t, open).filter((b) => b.x0 < p[0] + 2 && b.x1 > p[0] - 2 && b.z0 < p[2] + 2 && b.z1 > p[2] - 2 && b.y0 < p[1] + 4 && b.y1 > p[1] - 3);
     const hit = (b) => p[0] + P.r > b.x0 && p[0] - P.r < b.x1 && p[2] + P.r > b.z0 && p[2] - P.r < b.z1 && p[1] + P.tall > b.y0 && p[1] < b.y1 - 1e-4;
@@ -229,7 +265,7 @@
     for (const a of [0, 2]) {
       p[a] += v[a] * dt;
       for (const b of near) if (hit(b)) {
-        if (b.y1 - p[1] <= P.step && v[1] <= 0.1) { p[1] = b.y1; continue; }
+        if (b.y1 - p[1] <= P.step && v[1] <= 0.1 && (SAFE.has(b.m) || b.sill)) { p[1] = b.y1; continue; }
         const [lo, hi] = a ? [b.z0, b.z1] : [b.x0, b.x1];
         (p[a] = v[a] > 0 ? lo - P.r - 1e-4 : hi + P.r + 1e-4), (v[a] = 0);
       }
@@ -239,7 +275,7 @@
     (s.on = false), (s.ride = 0);
     p[1] += v[1] * dt - (was ? 0.05 : 0);
     let marked = null;
-    for (const b of near) if (hit(b)) { if (v[1] <= 0.1) marked = marked !== false && !SAFE.has(b.m) && !b.sill; if (v[1] > 0.1) (p[1] = b.y0 - P.tall - 1e-4), (v[1] = 0); else land(b.y1, b.lift ?? 0); }
+    for (const b of near) if (hit(b) && (v[1] > 0.1 || SAFE.has(b.m) || b.y1 - p[1] < 0.9)) { if (v[1] <= 0.1) marked = SAFE.has(b.m) || b.sill ? false : (marked ?? b); if (v[1] > 0.1) (p[1] = b.y0 - P.tall - 1e-4), (v[1] = 0); else land(b.y1, b.lift ?? 0); }
     // on something that slopes: you slide
     for (const o of TILT) if (over(o, p, o.every ? 0 : 0.45)) { const a = tip(o, t), y = high(o, a, p); if (v[1] <= 0.1 && p[1] <= y + 0.02 && p[1] > y - (was ? 1.2 : 0.7) - (o.slick ? 0.6 : 0)) { land(y); const k = (o.slick ?? 14) * Math.sin(a) ** 2 * dt; (p[0] += o.n[0] * k), (p[2] += o.n[1] * k); } }
     // and the bits of it that swing up level
@@ -249,9 +285,15 @@
     for (const c of CYL) { const [x, z] = [p[0] - c.x, p[2] - c.z], q = Math.hypot(x, z); if (q < c.r + P.r) (p[0] = c.x + (x / q) * (c.r + P.r)), (p[2] = c.z + (z / q) * (c.r + P.r)); }
     if (was && !s.on) p[1] += 0.05;
     let what = null;
-    s.burn = Math.max(0, s.burn + (s.on && marked ? dt : -0.6 * dt));
-    if (s.burn > BURN) (s.burn = 0), (what = 'marked');
-    if (live(p)) what = 'live';
+    if (s.on && marked) {
+      const b = marked, e = [p[0] - b.x0, b.x1 - p[0], p[2] - b.z0, b.z1 - p[2]], n = e.indexOf(Math.min(...e));
+      (s.on = false), (s.slip = b.slip ?? [[-1, 0], [1, 0], [0, -1], [0, 1]][n]);
+    }
+    // (down between two of them, and nowhere to slide to: you're reeled in)
+    s.adrift = s.on ? 0 : s.adrift + (s.lost ? dt : 0);
+    if (s.adrift > 3) (s.adrift = 0), (what = 'stranded');
+    const n = wire(p);
+    if (n) { const l = Math.hypot(n[0], n[2]), [x, z] = l > 0.3 ? [n[0] / l, n[2] / l] : [0.7, 0.7], k = v[0] * x + v[2] * z; if (k < 3) (v[0] += (3 - k) * x), (v[2] += (3 - k) * z); (v[1] = Math.min(v[1], 0)), (s.fuel = 0), (s.pushed = s.lost = true); } // (sideways, never up)
     PUSH.forEach((o, n) => { const e = push(n, t).out, [a, d] = off(o, p); if (e > 0.02 && Math.abs(a) < o.w / 2 + 0.2 && p[1] < o.c[1] + o.h && p[1] > o.c[1] - 1 && d > -0.5 && d - P.r < o.far * e) { const k = o.far * e + P.r - d; (p[0] += o.n[0] * k), (p[2] += o.n[1] * k), (v[0] = o.n[0] * 11), (v[1] = Math.max(v[1], 1)), (v[2] = o.n[1] * 11), (s.on = false), (what = 'shoved'); } });
     for (const o of BLAST) if (blast(o, t).bang > 0 && over(o, p) && Math.abs(p[1] - o.y) < 2) (v[0] = o.n[0] * 13), (v[1] = 4), (v[2] = o.n[1] * 13), (s.on = false), (what = 'blown');
     PORTAL.forEach((o, n) => { if (Math.hypot(p[0] - o.c[0], p[2] - o.c[2]) < 0.75 && Math.abs(p[1] - o.c[1]) < 1.6) (what = 'portal'), (s.portal = n); });
@@ -341,5 +383,6 @@
     return { segs, jumps, stuck, long: t, starts: Array.from({ length: 11 }, (_, n) => segs.find((s) => s.sec === n + 1)?.t0 ?? 0) };
   }
   const where = (r, t) => { const q = clamp(t, 0, r.long - 1e-4); let [a, b] = [0, r.segs.length - 1]; while (a < b) { const m = (a + b) >> 1; if (q < r.segs[m].t1) b = m; else a = m + 1; } const s = r.segs[a]; return { p: s.pos((q - s.t0) / (s.t1 - s.t0 || 1), q), s }; };
-  root.J = { P, B, CYL, PUSH, push, RAILS, CULT, SPOT, WAY, GOAL, TILT, tip, GATE, lifted, LIFT, lift, BLAST, blast, RING, PORTAL, SHAFT, GUN, PADS, FLAP, flapped, DRESS, FRAME, SAFE, BURN, MACH, DOOR, DEN, BEHIND, start, step, solids, how, reach, arc, run, where, lerp, clamp };
+  keep('round');
+  root.J = { keep, get kept() { return how_; }, PANELS, P, B, CYL, PUSH, push, RAILS, CULT, SPOT, WAY, GOAL, TILT, tip, GATE, lifted, LIFT, lift, BLAST, blast, RING, PORTAL, SHAFT, GUN, PADS, FLAP, flapped, DRESS, FRAME, CAPS, SAFE, MACH, DOOR, DEN, BEHIND, start, step, solids, how, reach, arc, run, where, lerp, clamp };
 })(typeof window === 'undefined' ? globalThis : window);
