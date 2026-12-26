@@ -136,6 +136,7 @@ export class Goo {
     lemon.add(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.022, 12).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xf2c91e })), new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.078, 0.028, 12).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfff27a })));
     lemon.position.set(0.18, 0.7, 0.03);
     this.body.add(brolly, lemon);
+    this.garnish = [brolly, lemon]; // (pourview.js drops them in last)
     // it's boiling over: froth round the neck, bubbles going up inside, and some that get out
     this.froth = Array.from({ length: 9 }, (_, n) => {
       const o = add(new THREE.IcosahedronGeometry(0.055, 0), n % 3 ? this.stuff : this.dark, 0.67);

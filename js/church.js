@@ -9,12 +9,14 @@ import { bakeClip, CastFigure, castModel } from './cast.js';
 import { worldBox } from './scenery.js';
 import { trimmings } from './weddingbar.js';
 import { HerEnd } from './herend.js';
-import { ACTS, MOVES, flight, rayAt, slamAt } from './bride.js';
+import { ACTS, MOVES, flight, slamAt } from './bride.js';
 import { Vortex } from './vortex.js';
+import { Quench } from './quench.js';
 import { Levitate } from './levitate.js';
 import { Congregation } from './congregation.js';
 import { FieldView } from './fieldview.js';
 import { Alarm } from './alarm.js';
+import { PourView } from './pourview.js';
 import { Belly } from './belly.js';
 import { waiting } from './waiting.js';
 import { warmUp } from './costume-clips.js';
@@ -131,19 +133,19 @@ export class Church {
     TF.flowers(S.x - 0.92, UP + 0.9, S.z + 0.2, 1.1), TF.flowers(S.x + 0.92, UP + 0.9, S.z + 0.2, 1.1);
     f.add(new THREE.CylinderGeometry(0.2, 0.27, 0.1, 10).translate(S.x, UP + 0.95, S.z), '#dfe9ea').add(new THREE.CylinderGeometry(0.5, 0.2, 0.32, 12, 1, true).translate(S.x, UP + 1.14, S.z), '#dfe9ea').add(new THREE.TorusGeometry(0.5, 0.035, 5, 18).rotateX(Math.PI / 2).translate(S.x, UP + 1.3, S.z), '#ffffff');
     f.bar(V(S.x + 0.1, UP + 1.15, S.z), V(S.x + 0.62, UP + 1.62, S.z - 0.1), 0.025, '#c9ced0');
-    fl.add(new THREE.CircleGeometry(0.46, 14).rotateX(-Math.PI / 2).translate(S.x, UP + 1.25, S.z), '#8fdc2e');
+    // (ice in it, to stand the jar on: the punch comes down the pipes, pourview.js)
+    for (let k = 0; k < 22; k++) f.add(new THREE.BoxGeometry(0.15, 0.13, 0.15).rotateY(k * 1.3).rotateX(k * 0.7).translate(S.x + Math.cos(k * 2.4) * 0.085 * Math.sqrt(k), UP + 1.17, S.z + Math.sin(k * 2.4) * 0.085 * Math.sqrt(k)), k % 3 ? '#cfe8f4' : '#f2fbff');
     for (const e of [-1, 1]) for (let k = 0; k < 6; k++) {
       const [x, z, y] = [S.x + e * (0.66 + 0.15 * (k % 3)), S.z - 0.32 + 0.17 * (k > 2 ? 1 : 0), UP + 0.9];
       f.add(new THREE.CylinderGeometry(0.055, 0.04, 0.12, 7, 1, true).translate(x, y + 0.06, z), '#dfe9ea');
       if (k % 2) fl.add(new THREE.CircleGeometry(0.05, 7).rotateX(-Math.PI / 2).translate(x, y + 0.09, z), '#8fdc2e');
     }
     f.add(new THREE.CylinderGeometry(0.42, 0.2, 0.6, 10).translate(S.x, UP + 3.3, S.z), '#8a8f90');
-    for (const o of K.buttons) f.bar(V(o.x, UP + 3.1, K.z1 - 0.12), V(o.x, UP + 3.85, K.z1 - 0.16), 0.06, '#7a8a5a');
-    for (const s of [-1, 1]) f.bar(V(S.x + s * (K.in.w + 0.7), UP + 3.85, K.z1 - 0.16), V(S.x + s * 11.2, UP + 3.85, K.z1 - 0.16), 0.08, '#7a8a5a').bar(V(S.x + s * (K.in.w + 0.7), UP + 3.85, K.z1 - 0.16), V(S.x + s * 0.2, UP + 3.6, S.z), 0.08, '#7a8a5a');
 
     this.font = new THREE.Group();
     this.font.add(f.mesh(this.paint), fl.mesh(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })));
     this.root.add(this.font);
+    this.pour = new PourView(this.root, this.paint);
 
     // the aisle, in lengths, and petals all over
     const run = (x0, x1, z0, z1) => {
@@ -412,6 +414,7 @@ export class Church {
     this.stillPews.visible = !this.congregation.on;
     for (const o of this.pews) o.m.visible = !this.congregation.on;
     this.font.visible = act !== 'show'; // (she'd only trip over it)
+    this.pour.update(br, d.cm, act, time, dt, eye);
     const wide = act === 'show' ? Math.max(clamp((T - 0.05) / 1.1) * (1 - clamp((T - 7) / 1)), clamp((T - SHOW.doors) / 1)) * (1 - clamp((T - SHOW.end + 1.5) / 1)) : 0;
     for (const { g, e } of this.leaves) g.rotation.y = e * 1.75 * soft(wide);
     if (this.her) this.herself(br, act, T, time, dt);
@@ -423,6 +426,7 @@ export class Church {
     this.cords(d, act, T, time);
     this.pull(d, br, act, T, time);
     this.vortex.update(br, act, T, time, dt);
+    (this.quench ??= new Quench(this)).update(act, T, time);
     this.dressed.update(act, time, dt);
     this.levitate.update(br, act, time, dt);
     this.field2.update(br, act, time, dt);
@@ -432,7 +436,7 @@ export class Church {
     // the buttons
     const at = act === 'belly' && !this.game.obs ? looking({ ...this.game.pos, yaw: this.game.yaw }, K.buttons) : 0;
     this.buttons.forEach((o) => {
-      const on = act === 'belly' && Boolean(br.l & o.fit);
+      const on = Boolean(br?.l & o.fit); // (and while what's behind it is on its way to the jar)
       o.red.color.set(on ? 0x9dff3a : at === o.fit ? 0xff4a52 : act === 'belly' ? 0xa3202c : 0x4a2226);
       o.cap.position.z = on ? 0.16 : 0.22;
       if (o.pic) o.pic.material.emissiveIntensity = on ? 0.9 : act === 'belly' ? 0.5 : 0.15;
@@ -794,7 +798,12 @@ export class Church {
       const p = this.her?.root.position ?? _a.set(K.home.x, UP, K.home.z);
       // (feeding: you want to see what)
       if (act === 'vortex') put(L[4], 0xc23cff, 60 + 90 * (d.br?.k ?? 0) + 14 * Math.sin(time * 17), 26, GLASS, UP + 6, K.home.z + 5);
-      else if (act === 'ray') put(L[4], 0xd070ff, T > K.ray.aim ? 420 : 40, 40, p.x + 9 * Math.sin(rayAt(T) ?? K.ray.from), UP + 5, p.z + 9 * Math.cos(rayAt(T) ?? K.ray.from));
+      else if (act === 'ray' && this.quench) {
+        const [color, bright, side, dim] = this.quench.light(T);
+        put(L[4], color, bright, 42, p.x, UP + 7, p.z + 5);
+        put(L[0], side, dim, 26, 5, UP + 4, -254);
+        put(L[1], side, dim, 26, 22, UP + 4, -254);
+      }
       else
       put(L[4], show && T < SHOW.on ? 0xffb8a0 : 0xc89aff, show ? (T > SHOW.run && T < SHOW.grab ? 9 : 26) : 30 + 6 * Math.sin(time * 3), 16, p.x, UP + (show ? 1.2 : 3), p.z + (show && T < SHOW.hand ? -4 : 5));
     }
@@ -804,6 +813,6 @@ export class Church {
     if (at) put(L[6], d.br?.bd ? 0xff5a9a : full >= 1 ? 0xe8ffb0 : 0x9dff3a, 8 + 34 * full + (d.cm.a === 2 ? 14 * (1 - d.cm.f / 8) * (0.5 + 0.5 * Math.sin(time * (6 + 22 * (1 - d.cm.f / 8)))) : 0), 9 + 5 * full, at[0], at[1] + 0.5, at[2]);
     else if (act === 'launch' && T > LAUNCH.light) put(L[6], 0xffa040, 260 + 60 * Math.sin(time * 40), 60, PAD.x, UP + 3, PAD.z + 6);
     else if (act === 'fall' && T > END.there) put(L[6], 0xffe0c0, 34, 14, GLASS - 0.6, UP + 3.4, K.altar - 2); // (on her face, and him)
-    else put(L[6], 0x9dff6a, 8, 7, K.stand.x, UP + 1.6, K.stand.z - 1);
+    else put(L[6], this.pour.bad ? 0xff5a9a : 0x9dff6a, 8 + 17 * this.pour.k, 7 + 4.5 * this.pour.k, K.stand.x, UP + 1.6, K.stand.z - 1 + this.pour.k);
   }
 }

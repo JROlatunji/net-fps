@@ -1,0 +1,51 @@
+// What the black screen says after a team wipe (switchoff.js), by where you were and what did it. The Groom, Dec 25: one of its own for
+// every part of the game, “such as ‘No Quenches Please’”. So they're all what a wedding's little printed cards say, with something badly
+// wrong: polite, short, and about what's just happened to you. The quench one's his; the rest are Claude's.
+
+import { ACTS as BRIDE_ACTS } from './bride.js';
+import { PRACTICE } from './level2.js';
+import { ACTS as WARD_ACTS } from './ward.js';
+
+export const CARDS = {
+  // level 1
+  block: 'Cake Will Be Served Without You',
+  franken: 'Please Do Not Feed the Shub-Dogoth',
+  // (its later sections, which nothing leads on to for now)
+  breaker: 'Please Do Not Touch the Lights',
+  canal: 'Please Use the Crosswalk',
+  subway: 'Stand Clear of the Closing Buns',
+  hold: 'Please Wait for the Next Train',
+  train: 'This Train Is Out of Service',
+  ferry: 'No Swimming Before the Ceremony',
+  island: 'The Island Is Closed for a Private Event',
+  boss: 'The Father Does Not Give His Blessing',
+  regroup: 'Please Find Your Seats', // (between them)
+  // level 2
+  lab: 'Latecomers Will Not Be Seated',
+  rehearsal: 'This Was Only the Rehearsal',
+  office: 'Please Do Not Disturb the Interns',
+  maze: 'Please Stay With Your Party',
+  stores: 'All Costumes Must Be Returned',
+  pit: 'Please Observe the Dress Code', // (the wrong costume: the floor opened)
+  chem: 'Please Drink Responsibly',
+  bride: 'Please Remain Seated',
+  quench: 'No Quenches Please',
+};
+const SAME = { start: 'block', walkup: 'block', intro: 'block' };
+
+// Which of them. d: the director, as it's sent (director.js packDirector)
+export function cardOf(d) {
+  if (d?.st === 'bride') return BRIDE_ACTS[d.br?.a] === 'ray' ? 'quench' : 'bride';
+  if (d?.st === 'ward' && d.q) {
+    const act = WARD_ACTS[d.q.t];
+    return act === 'pit' ? 'pit' : d.q.r === PRACTICE ? 'rehearsal' : !d.q.r ? 'office' : act === 'walk' ? 'maze' : 'stores';
+  }
+  return SAME[d?.st] ?? d?.st;
+}
+
+// [the card, and why, if the magnet's quenched: it isn't plain to see]
+export function wiped(d, many) {
+  const card = cardOf(d);
+  const why = card !== 'quench' ? '' : d.br.al ? 'She’d already eaten every one of you' : d.br.tw ? 'She ate somebody twice' : 'Nobody let go';
+  return [CARDS[card] ?? (many ? 'You all died' : 'You died'), why];
+}

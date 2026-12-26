@@ -59,8 +59,8 @@ export const TWICE = ([x, z] = [GLASS, -252]) => {
   const at = [x + (GLASS - x) * 0.3, UP + 0.7, z + (-269.8 - z) * 0.3];
   return [
     [0, [GLASS + 2.5, UP + 5.7, -264.9], [GLASS - 0.1, UP + 5.3, -269], 54, true],
-    [1.35, [GLASS + 3.4, UP + 5, -262.4], [GLASS - 0.8, UP + 6.1, -269], 56],
-    [1.4, from(3.6, 2.5, 1.5), at, 72, true],
+    [K.ray.aim - 0.55, [GLASS + 3.4, UP + 5, -262.4], [GLASS - 0.8, UP + 6.1, -269], 56],
+    [K.ray.aim - 0.5, from(3.6, 2.5, 1.5), at, 72, true],
     [8, from(3, 2.3, 1.1), at, 66],
   ];
 };

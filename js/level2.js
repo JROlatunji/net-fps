@@ -15,7 +15,7 @@
 // Every number here is Claude's, from the Groom's concept picture. NOT approved.
 
 import { START, MAZE, PER_SIDE, between } from './labmaze.js';
-import { CHURCH, FENCE, PEW, PEWS as CHURCH_PEWS, PLANS, STAND, halfOf } from './pewplan.js';
+import { CHURCH, FENCE, PEW, PEWS as CHURCH_PEWS, PLANS, ROWS_MOST, STAND, halfOf } from './pewplan.js';
 
 export const LAB = -2; // the map's number (level1.js MAP.seed; a random city's are above 0)
 export const LAB_CP = 10; // its checkpoints (level1.js CHECKPOINTS): the train,
@@ -277,10 +277,11 @@ export const BRIDE = {
   // s till the ray if nobody's gone in (first: the first one, with Grace to listen to); drag: m/s it has you by, before that
   vortex: { hand: [11.7, UP + 7.76, -268], mouth: [13.46, UP + 5.2, -269], caught: 0.8, blow: [5.5, 5, 4.5, 4], charge: [14, 12.5, 11, 10], first: [12, 25], drag: [0.6, 3.2], grip: 0.95 },
   spit: -261.5, catch: 4, // where she spits you out to, if you've died in there; s you get to find a pew, once you've come out the other way
-  // the ray: s to line it up; to cross the church; and from how far round one side of her to how far round the other
-  ray: { aim: 1.5, over: 2.6, from: -1.75, to: 1.75 },
+  // the quench: s it charges up, cold; s the heat takes to get out as far as reach, and that's everywhere. Claude's, NOT approved
+  ray: { aim: 2.6, over: 1.5, reach: 40 },
   kinds: 3, inside: { most: [3, 5, 7, 9], every: [2.8, 2.1, 1.7, 1.3], }, // in her stomach: how many kinds; how many at once, s between them
   fuse: [8, 8, 7.5, 7], rest: (n) => (n > 8 ? 4 : 6), // s of it in your hands; s between one cord and the next ring, for n of you
+  two: 1.25, // times as long, with only two of you outside and on your feet for the last cable: it's a long way round for one throw. Claude's, NOT approved
   lone: { fuse: 1.6, turn: 0.35 }, // only one of you left outside: times as long before it goes off, and times as quick as she turns round
   reach: 10, behind: 0.25, // m you can throw it at her back from; how far round you have to be (cos: 0 is right beside her)
   sweep: { r: 4.8, dmg: 24 }, slam: { r: 2.2, dmg: 40 }, again: (hard) => [4.2, 2.25, 1.9, 1.5][hard], // s between one and the next
@@ -479,8 +480,8 @@ export function layLab({ box, ground, pit, steps }) {
     const [hx, hz] = halfOf(turn);
     return Object.assign(solid(x - hx, x + hx, UP, UP + PEW.h, z - hz, z + hz), { pew, span: CHURCH });
   });
-  // (and the two barricades, down)
-  for (let n = 0; n < 2; n++) STAND.box.push(Object.assign(solid(CHURCH.x0, CHURCH.x1, UP, UP + FENCE.h, H.z1 - 9 - n, H.z1 - 8 - n), { pew: CHURCH_PEWS + n, span: CHURCH, people: true }));
+  // (and the barricades, down)
+  for (let n = 0; n < ROWS_MOST; n++) STAND.box.push(Object.assign(solid(CHURCH.x0, CHURCH.x1, UP, UP + FENCE.h, H.z1 - 9 - n, H.z1 - 8 - n), { pew: CHURCH_PEWS + n, span: CHURCH, people: true }));
   STAND.on.fill(1, 0, CHURCH_PEWS).fill(0, CHURCH_PEWS);
   solid(H.stand.x - 0.45, H.stand.x + 0.45, UP, UP + 0.95, H.stand.z - 0.45, H.stand.z + 0.45);
   // the rocks, the pad, and the cargo bay

@@ -486,7 +486,7 @@ for (const n of [1, 2, 5, 9, 16]) {
   assert.equal(w.cart.hp, 1000, 'a whole cake after losing it');
   w.cart.hp = 400;
   for (const p of all) p.c.hp = 0, (p.c.down = 0.01);
-  for (let i = 0; i < 5 / TICK; i++) tickWorld(w, TICK);
+  for (let i = 0; i < 6 / TICK; i++) tickWorld(w, TICK); // (a wipe takes 5: sim.js WIPE_DELAY)
   assert.equal(w.cart.hp, 1000, 'and after a wipe');
   console.log(`The cake: gone in ${t.toFixed(0)} s undefended, whole again at a checkpoint`);
 }

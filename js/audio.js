@@ -62,7 +62,9 @@ const WEDDING = {
   cords: (s) => [0, 0.09, 0.17, 0.26].forEach((t) => s.sfx('clang', 1.4, t, 0.6)) || s.sfx('thunder', 1.2, 0.3),
   pull: (s) => (s.sfx('sdRumble', 0.9, 0, 1.6), s.sfx('ready', 0.7, 0.1, 0.4)),
   blow: (s) => (s.sfx('sdRear', 1.6, 0, 0.55), s.sfx('thunder', 1.2, 0.1, 0.6)),
-  ray: (s) => (s.sfx('sdRear', 1.4, 0, 0.6), s.sfx('thunder', 1.6, 1.2, 0.7), s.sfx('bomberBurst', 1.5, 1.25, 0.5), s.sfx('thunder', 1.4, 2.2, 0.6)),
+  // (it quenches. Cold: it hisses, and cracks; and then the heat: burst)
+  ray: (s) => (s.sfx('flood', 1.2, 0, 1.5), s.sfx('acid', 1.2, 0.1, 0.5), s.sfx('sdRumble', 1, 0.5, 1.7), s.sfx('ready', 0.8, 1.5, 0.35)),
+  burst: (s) => (s.sfx('bomberBurst', 1.6, 0, 0.5), s.sfx('thunder', 1.6, 0, 0.7), s.sfx('grenade', 1.2, 0.1, 0.7), s.sfx('thunder', 1.3, 0.7, 0.6)),
   quench: (s) => (s.sfx('flood', 1.4, 0, 1.4), s.sfx('acid', 1.3, 0.1, 0.5), s.sfx('ready', 0.8, 0, 0.25)),
   ringoff: (s) => (s.sfx('clang', 1.5, 0, 0.4), s.sfx('clang', 1, 0.55, 0.5), s.sfx('clang', 0.6, 0.9, 0.6)),
   cough: (s) => (s.sfx('sdRear', 1.4, 0, 0.8), s.sfx('squirt', 1.4, 0.05, 0.6)),
@@ -157,6 +159,11 @@ const EVENTS = {
   wrong: (s) => (s.sfx('sour', 1.2), s.sfx('nope', 1, 0.2)),
   duct: (s) => (s.sfx('clang', 0.5, 0, 0.6), s.sfx('boxBreak', 0.35, 0.5, 0.7)),
   // the concoction
+  // the bride's punch, going along the pipes and into the jar, higher the fuller it gets (pour.js). e.s: s it takes
+  pouring: (s, e) => {
+    s.sfx('squirt', 1.1, 0, 0.5);
+    for (let t = 0.15; t < 0.9; t += 0.6 / e.s) s.sfx('flood', 0.45, t * e.s, 1 + 1.1 * t);
+  },
   brewed: (s) => (s.sfx('acid', 1), s.sfx('ready', 1.2, 0.2), s.sfx('sdGrope', 0.9, 0.4, 1.8)),
   drunksick: (s) => (s.sfx('sdGag', 1.1, 0, 1.35), s.sfx('splat', 1, 0.35, 0.8), s.sfx('sdGag', 0.8, 0.6, 1.5), s.sfx('splat', 0.9, 0.95, 0.9)),
   ratpack: (s) => (s.sfx('boxBreak', 0.9, 0, 0.8), s.sfx('wienerGo', 1.2, 0.1, 1.25), s.sfx('wienerIdle', 1.2, 0.3, 1.4), s.sfx('wienerGo', 1, 0.45, 1.5)),
@@ -438,7 +445,7 @@ export class Sound {
     gain.gain.value = VOICE_GAIN;
     // (muted, it still runs, silently: how long it is is how long its words stay up)
     // (Dr Quench, once she's eaten him: through a good deal of bride, unless you're in there with him)
-    if (id === 'fly2' || (/^(cut\d|belly\d|out1|dance2|plan1|sweep2|pipes2|fling2)$/.test(id) && !this.swallowed)) {
+    if (id === 'fly2' || (/^(cut\d|belly\d|out1|dance2|plan1|sweep2|pipes2|fling2|quench2)$/.test(id) && !this.swallowed)) {
       const f = this.ctx.createBiquadFilter();
       f.type = 'lowpass';
       f.frequency.value = id === 'fly2' ? 1100 : 620;

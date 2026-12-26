@@ -263,6 +263,8 @@ function talk(world) {
   if (world.time < (d.talkTill ?? 0) + 0.3 || !d.lines.length) return;
   speak(world, d.lines.shift());
 }
+// (the bride's magnet has got everybody: there's still his answer to come, while you're all on the floor. sim.js)
+export const lastWords = (world) => quenched(world) && talk(world);
 const alive = (world, kind) => {
   const h = world.horde;
   for (let i = 0; i < h.used; i++) if (h.on[i] && h.kind[i] === kind) return true;
@@ -300,6 +302,7 @@ const STILL = {
   space2: (w) => w.dir.go === undefined, space3: upTop, space4: upTop, space5: upTop, space6: (w) => w.dir.go === undefined, space7: (w) => w.dir.go === undefined,
   massRally: phased(MASS.BRAWL), massEyes: phased(MASS.BRAWL), massTrick: phased(MASS.BRAWL),
   massHungry: phased(MASS.HUNGRY), massLow: () => true, massAlone: () => true,
+  quench2: (w) => w.dir.c?.act === 'ray',
   fling2: throwing, fling3: throwing, fling4: throwing,
   made1b: () => true, out2: (w) => Boolean(w.dir.c?.exit), plan2: (w) => w.dir.c?.pews?.t < 6, // (they come after a long one: 4 s, and nobody ever heard them)
   massDown: (w) => ![...w.players.values()].some((p) => p.sauce && !p.c.down),
@@ -1147,6 +1150,7 @@ function restock(w) {
   for (const k of w.pickups) if (k.fight) k.used = false;
 }
 
+const quenched = (w) => w.dir.stage === 'bride' && w.dir.c?.act === 'ray';
 // Things that happen because of an event (kills, the boss's moves)
 export function onEvent(world, e) {
   if ((e.k === 'hit' || e.k === 'kill') && e.by) {
@@ -1223,6 +1227,8 @@ export function onEvent(world, e) {
     tell(world, 'pounce1');
   } else if (e.k === 'clang') {
     tell(world, 'shield1');
+  } else if (quenched(world) && (e.k === 'down' || e.k === 'wipe')) {
+    // (the bride's magnet has got all of you, and that's what they're talking about)
   } else if (e.k === 'down') {
     // the last one standing gets a warning; otherwise now and then a nudge
     // (with nobody up it's a wipe, and she says so then)

@@ -41,6 +41,8 @@ import { Goo, mood } from './goo.js';
 import { atDoor as chemDoor } from './chem.js';
 import { DIM, SIZE, hangOn } from './ratson.js';
 import { fromDownCam, newShot, stopDownCam, updateDownCam } from './downcam.js';
+import { SwitchOff } from './switchoff.js';
+import { wiped } from './wiped.js';
 import { Maws } from './maws.js';
 import { barLine } from './barhud.js';
 import { ACTS as BRIDE_ACTS, WATCHING, backAt, flight, flyAt, frontAt, holdBy } from './bride.js';
@@ -50,6 +52,7 @@ import { moveOf } from './costume-clips.js';
 import { Hold } from './hold.js';
 import { BAR_TRIM } from './bartrim.js';
 import { LAID, followPews } from './pews.js';
+import { winds } from './pewplan.js';
 import { recorder } from './record.js'; // BARRECORD: temporary, playtesting only
 import { SkipButton } from './skipscene.js'; // SKIPSCENE: temporary, playtesting only
 import { DEATH, EMERGE } from './director.js';
@@ -347,6 +350,7 @@ export class Game {
 
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
     this.nameTags = new NameTags();
+    this.switchOff = new SwitchOff(); // (a team wipe, and back to the checkpoint)
     this.renderer.setPixelRatio(1);
     this.ps1 = new Ps1(this.renderer);
 
@@ -503,6 +507,7 @@ export class Game {
     this.bots = null;
     this.obs = null;
     stopDownCam(this);
+    this.switchOff.stop();
     if (this.hud.cardOn) this.hud.shutCard();
     this.hud.setLobby(null);
     document.body.classList.remove('observer');
@@ -613,7 +618,7 @@ export class Game {
   // The map's another one (level1.js setMap: a random city, or back to the block): draw that
   remap() {
     if (this.mapN === MAP.n) return;
-    document.getElementById('hud-kills-label').textContent = MAP.seed === LAB ? 'Monsters down' : 'Hotdogs down';
+    document.getElementById('hud-kills-label').textContent = MAP.seed === LAB ? 'Interns down' : 'Hotdogs down';
     this.mapN = MAP.n;
     if (this.scenery === this.block.scenery) this.scenery.root.visible = this.city.visible = false;
     else {
@@ -2903,6 +2908,7 @@ export class Game {
     }
     const mid = performance.now();
     this.render();
+    this.switchOff.update(this);
     const end = performance.now();
 
     // frame stats (for the F4 panel and the tests)
@@ -3223,9 +3229,11 @@ export class Game {
           if (Object.keys(this.net.roster()).length > 1) this.tip(mine(e) || this.combat?.down ? null : 'tipRevive');
           break;
         case 'wipe':
-          if (!this.again) this.hud.setDown(true, this.director?.br?.al ? 'She’s eaten every one of you. Back to the checkpoint…' : this.net.solo ? 'Back to the checkpoint…' : 'Everyone is down. Back to the checkpoint…');
+          this.switchOff.wipe(...wiped(this.director, Object.keys(this.net.entities()).filter((id) => id.startsWith('c:')).length > 1));
+          if (!this.again) this.hud.setDown(true);
           break;
         case 'restart':
+          this.switchOff.back(this);
           this.hud.setDown(false);
           this.dogs.clear();
           this.chunks.length = 0;
@@ -3424,9 +3432,10 @@ export class Game {
         }
         case 'wedding': {
           const near = this.camera.position.distanceTo(_v.set(e.x, e.y, e.z));
-          const jolt = { roar: 0.7, smash: 0.55, gulp: 0.25, cords: 0.8, wall: 1, quench: 0.35, ringoff: 0.4, cough: 0.4, steps: 0.3, light: 0.5, liftoff: 0.8, ray: 1 }[e.what];
+          const jolt = { roar: 0.7, smash: 0.55, gulp: 0.25, cords: 0.8, wall: 1, quench: 0.35, ringoff: 0.4, cough: 0.4, steps: 0.3, light: 0.5, liftoff: 0.8, ray: 0.2, burst: 1 }[e.what];
           if (jolt) this.shake = Math.max(this.shake, jolt * Math.max(0.25, 1 - near / 60));
           if (e.what === 'cords') this.screenFlash(0.5, 1, 0.8, 0.4, 0.4);
+          if (e.what === 'burst') this.screenFlash(0.6, 1, 0.75, 0.35, 0.5);
           if (e.what === 'blow') this.shake = Math.max(this.shake, 0.7);
           break;
         }
@@ -3907,9 +3916,9 @@ export class Game {
       return `Hit the three costumes inside her • ${lit} of ${br.n}`;
     }
     const [on, of] = br.sc ?? [1, 1];
-    if (act === 'ready' && of > 1 && br.pw[1] < LAID) return `One of you in every section • ${on} of ${of}`;
+    if (act === 'ready' && !m.at) return winds(br.pw[0]) ? 'Run round the pews and get ahead of the punch' : of > 1 ? `One of you in every section • ${on} of ${of}` : 'Wait for the punch to pour';
     if (act === 'ready' && br.sl && !br.bd) return `Pick up the punch before it goes off • ${br.sl}`;
-    if (act === 'ready') return br.bd ? 'That’s gone wrong • Throw it at her, or stand back' : of > 1 && on < of ? `Pick up the punch • Somebody in ${on} of ${of} sections` : 'Pick up the punch';
+    if (act === 'ready') return br.bd ? 'That’s gone wrong • Throw it at her, or stand back' : of > 1 && on < of && !winds(br.pw[0]) ? `Pick up the punch • Somebody in ${on} of ${of} sections` : 'Pick up the punch';
     if (['held', 'fly', 'floor'].includes(act)) {
       if (mineNow) return br.th ? (br.bd ? 'Throw it at her back' : 'Throw it at a cable in her back') : of > 1 ? 'Throw it over the pews' : 'Throw it on ahead';
       if (act === 'held') return br.th ? (br.bd ? 'Keep her looking the other way' : `Melt a cable in her back • ${m.p} of ${m.n}`) : c.mu ? 'Leave it to the others' : 'Be there when it lands';
@@ -3932,7 +3941,7 @@ export class Game {
     if (act === 'vortex') return holdBy(p) ? this.hud.chemButton(c.gr ? 'Holding on' : 'Hold on', { progress: c.gr ? 1 : 0, short: 'Hold' }) : this.hud.chemButton(null);
     if (act === 'loot' && near({ x: BRIDE.loot[0], y: UP, z: BRIDE.loot[1] }, BRIDE.take)) return this.hud.chemButton('Take the magnet', { short: 'Take' });
     const { stand } = br ? BRIDE : CHEM;
-    if (m.a === 1 && near({ x: stand.x, y: UP, z: stand.z }, CHEM.reach)) return c.mu ? this.hud.chemButton(null) : this.hud.chemButton('Pick up', {});
+    if (m.a === 1 && m.at && near({ x: stand.x, y: UP, z: stand.z }, CHEM.reach)) return c.mu ? this.hud.chemButton(null) : this.hud.chemButton('Pick up', {});
     return this.hud.chemButton(null);
   }
 

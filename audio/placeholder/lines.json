@@ -776,7 +776,8 @@
   "It’s her magnet now! Everybody up, please. Here she comes.",
   "bm_george",
   0.98,
-  "asetrate=24000*0.93,aresample=24000,"
+  "asetrate=24000*0.93,aresample=24000,",
+  "hˈɜː mˌaɡnɪt"
  ],
  "wed5": [
   "Isn’t she lovely? I did the face first.",
@@ -817,7 +818,7 @@
   "said right"
  ],
  "ring2": [
-  "She’s still hungry. If nobody goes in, that magnet fires.",
+  "She’s still hungry. If nobody goes in, that magnet quenches.",
   "am_michael",
   1.0,
   ""
@@ -847,13 +848,13 @@
   ""
  ],
  "ray1": [
-  "Nobody let go! It’s going to fire!",
+  "Nobody’s let go! It’s not going to hold!",
   "af_heart",
   1.12,
   ""
  ],
  "ray2": [
-  "She’s already had them! It’s got to be somebody else!",
+  "Not them! She’s already had them!",
   "af_heart",
   1.12,
   ""
@@ -1579,6 +1580,19 @@
   0.9,
   "asetrate=24000*1.32,aresample=24000,vibrato=f=7:d=0.25,aecho=0.8:0.6:12:0.35,"
  ],
+ "quench1": [
+  "Oh no, not the magnet! It’s QUENCHING!",
+  "af_heart",
+  1.12,
+  "",
+  "said right"
+ ],
+ "quench2": [
+  "Oh, it did that at the rehearsal! They all had a nice lie down.",
+  "bm_george",
+  0.98,
+  "asetrate=24000*0.93,aresample=24000,"
+ ],
  "has3": [
   "They say it’s top hats and veils on the other side!",
   "af_heart",
@@ -2001,6 +2015,12 @@
  ],
  "tipPop": [
   "You can pop the cork now! Or keep swinging for a bigger one, but too many bubbles and it blows up in your hand.",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "fort3": [
+  "You’ll never get over those! Send somebody round the end, and throw the punch over to them!",
   "af_heart",
   1.12,
   ""
