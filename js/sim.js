@@ -109,7 +109,7 @@ function moveAxis(s, axis, delta) {
     // the edge of a pit, from inside it: a small step, or a wall
     const base = Math.max(groundBase(s.x - r, s.z - r), groundBase(s.x + r, s.z - r), groundBase(s.x - r, s.z + r), groundBase(s.x + r, s.z + r));
     if (base > s.y + 1e-3) {
-      if (base - s.y <= STEP_UP && s.g) s.y = base;
+      if (base - s.y <= STEP_UP && (s.g || s.vy <= 0)) s.y = base; // (falling too, like the steps below: or going down some stairs, the lip behind you stops you dead)
       else {
         s[axis] -= delta;
         if (axis === 'x') s.vx = 0;

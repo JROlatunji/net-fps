@@ -1,7 +1,7 @@
 // After Shub-Dogoth: the cake goes into orbit, and everyone takes the subway to the
 // launch pad (js/director.js leave, js/level1.js METRO). node scripts/test-leave.mjs
 import assert from 'node:assert/strict';
-import { STEP_DT, TICK, addPlayer, applyInput, createWorld, parseInput, replay, tickWorld, worldEntities } from '../js/sim.js';
+import { STEP_DT, TICK, addPlayer, applyInput, createWorld, parseInput, replay, spawnState, stepPlayer, tickWorld, worldEntities } from '../js/sim.js';
 import { Bot } from '../js/bot.js';
 import { MASS } from '../js/horde.js';
 import { LAB } from '../js/level2.js';
@@ -53,6 +53,15 @@ for (const n of [7, 9, 12, 20, 22, 25, 31, 4242]) {
   }
   assert.ok(Math.abs(y(0, -59, 1)) < 0.03, 'the street over the platform holds');
   assert.equal(y(18.9, -65, -3), METRO.y);
+  // straight in under the sign and back out, however fast the screen: the lip of the stairs doesn't hold you
+  for (const dt of [1 / 30, 1 / 60, 1 / 144]) for (const f of [1, -1]) {
+    const from = metroSpot(mid, G.z1 + (f > 0 ? 2 : -11));
+    let s = { ...spawnState(from.x, from.z, 0, 0), y: f > 0 ? 0 : METRO.y };
+    const past = metroSpot(mid, G.z1 - 2 * f).z;
+    let t = 0;
+    while ((s.z - past) * f > 0 && t < 5) (s = stepPlayer(s, parseInput({ f, dt }))), (t += dt);
+    assert.ok(t < (f > 0 ? 1.2 : 3), `city ${n}: ${f > 0 ? 'down' : 'up'} the stairs at ${Math.round(1 / dt)} a second takes ${t.toFixed(1)} s`);
+  }
   ways.add(metroSpot(1, 0).x > metroSpot(0, 0).x);
 }
 assert.equal(ways.size, 2);
