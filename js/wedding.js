@@ -361,7 +361,7 @@ export function decorate(lab) {
   bow(tx, UP + 1.3, tz + 0.57, 0.2);
   flowers(tx + 0.35, UP + 0.86, tz - 0.85);
   const upHere = lab.parts.get('paint').splice(before);
-  for (const dz of [0, OFFICE_Z]) bunting(V(MEET.x0 + 0.1, UP + 4, MEET.z0 + 0.4 + dz), V(MEET.x1 - 0.1, UP + 4, MEET.z0 + 0.4 + dz), 20, 0.5, 0.42, true);
+  for (const dz of [0, OFFICE_Z]) bunting(V(MEET.x0 + 0.1, UP + 4.1, MEET.z0 + 0.4 + dz), V(MEET.x1 - 0.1, UP + 4.1, MEET.z0 + 0.4 + dz), 20, 0.22, 0.42, true); // (clear of the sign on the wall behind it: maze.js)
   lab.onTrap = upHere;
 
   return null;

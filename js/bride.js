@@ -691,7 +691,7 @@ function stepCarry(w, d, c, dt, all, on) {
       } else if (c.poured < c.need && !d.told.has('plan1')) {
         d.told.add('plan1');
         call(w, 'plan1');
-        d.lines.push({ id: 'plan2', at: w.time, stage: d.stage });
+        d.lines.push({ id: 'plan2', at: w.time, stage: d.stage }, { id: 'cut1', at: w.time, stage: d.stage, idle: true });
       } else if (c.poured <= 4) call(w, 'cut' + (c.poured - 1));
     },
   });

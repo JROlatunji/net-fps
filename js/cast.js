@@ -53,7 +53,7 @@ export const CAST_FILES = {
   bomber: 'SauerkrautBomber',
   // the Groom's own first-person arm, bottle (Last-Call-First-Person.zip)
   firstperson: 'FirstPerson',
-  exHands: 'ExHands', maidHands: 'MaidHands', crasherHands: 'CrasherHands', ringHands: 'RingHands', flowerHands: 'FlowerHands', bartenderHands: 'BartenderHands', managerHands: 'FatherHands', photoHands: 'PhotoHands', catererHands: 'CatererHands', motherHands: 'MotherHands',
+  exHands: 'ExHands', maidHands: 'MaidHands', crasherHands: 'CrasherHands', ringHands: 'RingHands', flowerHands: 'FlowerHands', bartenderHands: 'BartenderHands', managerHands: 'FatherHands', photoHands: 'PhotoHands', catererHands: 'CatererHands', motherHands: 'MotherHands', djHands: 'DJHands',
   // the regular cart guy and his hotdog cart (The-Walk-Up.zip)
   cartguy: 'CartGuy',
   hotdogcart: 'HotdogCart',

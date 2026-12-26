@@ -1,6 +1,6 @@
 # Small things worth fixing
 
-Found on Dec 26, going through `main` at `7eaa29a`: the code read, the tests run, simulated games logged, and the game looked at in a browser. **The first five are built (Dec 26; `scripts/test-said.mjs`); nothing else here is, and nothing changes how the game plays.** Every suggestion and every new word is Claude's, NOT approved.
+Found on Dec 26, going through `main` at `7eaa29a`: the code read, the tests run, simulated games logged, and the game looked at in a browser. **It's all built (Dec 26), but for #13, which the Groom said to leave as it is.** None of it changes how the game plays. This is what was found; every suggestion and every new word is Claude's, NOT approved.
 
 **Seen** means it was made to happen. **Read** means it's plain in the code but wasn't watched happening. Sizes: S is a line or a few, M is up to an hour or so of care and testing.
 
@@ -32,7 +32,7 @@ The lines #1 loses, from three logged games: `shout2`, `flux11`, `who1` to `who3
 
 | # | Now | Problem | Suggestion | |
 |---|---|---|---|---|
-| 13 | “Call: Grace (Wife)” | You're on your way to the wedding, and she's still owed a first dance | “Grace (Fiancée)”, or only “Grace”. It came in with the panel he sent a concept for on Dec 20, so it may be his | Seen, S |
+| 13 | “Call: Grace (Wife)” **(stays: the Groom)** | You're on your way to the wedding, and she's still owed a first dance | “Grace (Fiancée)”, or only “Grace”. It came in with the panel he sent a concept for on Dec 20, so it may be his | Seen, S |
 | 14 | “Lassoed · mash E”, “Pinned · mash E” | The prompt under it says “Mash Attack”, and a phone has no E | “mash Attack” in both | Read, S |
 | 15 | “Push the cake up the block: hold E at the cart” | On a phone it's a Use cart button | “Push the cake up the block”. The button's already there | Seen, S |
 | 16 | “Everybody stand by a tap • 3 of 4” | If somebody's down it can't fill, and nothing says so | “Get Bryce up first”, with whoever it is | Read, S |
@@ -56,11 +56,11 @@ The lines #1 loses, from three logged games: `shout2`, `flux11`, `who1` to `who3
 |---|---|---|---|
 | 25 | Grace's “the cart won’t push itself” comes by frames, not seconds: more than twice as soon on a 144 Hz screen | Count real time in `updateHud` (`stayT`, and `blackT` with it) | Read, S |
 | 26 | A new guest starts as one of the same six characters, so with a crowd a lot of them get moved off who they were shown | Pick from everybody but Jamal (`DEFAULT_SETTINGS`, `js/main.js`) | Read, S |
-| 27 | The message with the link to the game has no picture | There's one already, `docs/social-preview.png`: ship it, and add `og:image` to `index.html` | Read, S |
+| 27 | The message with the link to the game has no picture | A picture of the title screen, `images/share.jpg`, and `og:image` in `index.html`. (`docs/social-preview.png` is of something else, from before the game) | Read, S |
 
-## Tests that fail on `main`
+## Tests that failed on `main`
 
-Two do, and `ship.sh` let them by.
+Two did, and `ship.sh` let them by. Both pass now.
 
 - `test-swarm`: #9.
 - `test-switchoff`: level 3 has no card for a wipe. Nobody can die in it yet. Add `space` to `CARDS` in `js/wiped.js`: “Please Return Your Helmets”, say.

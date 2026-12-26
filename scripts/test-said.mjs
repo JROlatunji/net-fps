@@ -1,8 +1,11 @@
 // What's waiting to be said gets said, with people who take their time over it (in level 2's bar and the bride's fight a lot of it never was: 4 s in the
 // queue, and it was dropped); and your bots start beside you, not inside you. node scripts/test-said.mjs
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { addPlayer, createWorld, localSession, tickWorld } from '../js/sim.js';
-import { BELLY, BRIDE, BRIDE_CP, GLASS, GULP, LAB, UP } from '../js/level2.js';
+import { BELLY, BRIDE, BRIDE_CP, CHEM, CHEM_CP, GLASS, GULP, LAB, UP } from '../js/level2.js';
+import { lineTime } from '../js/grace.js';
+import { FILE, lengths, text } from './voice-lengths.mjs';
 import { grip } from '../js/pews.js';
 import { BotTeam } from '../js/bot.js';
 
@@ -65,6 +68,24 @@ for (const opts of [{ map: 7 }, { map: 123 }, { map: LAB }, { map: LAB, startCp:
   assert.equal(all.length, 8);
   all.forEach((a, i) => all.forEach((b, j) => j < i && assert(Math.hypot(a.x - b.x, a.z - b.z) > 0.4, `one inside another: ${JSON.stringify(opts)} ${i} ${j}`)));
   for (const m of all) assert(Math.hypot(m.x - all[0].x, m.z - all[0].z) < 5 && Math.abs(m.y - all[0].y) < 0.1);
+}
+// everybody takes turns by how long the recordings are, and what's written down is what they are
+assert(readFileSync(FILE, 'utf8') === text(), 'js/voice-lengths.js is out of date: npm run build, and commit it');
+assert(Math.abs(lineTime('lab10') - lengths().lab10 - 0.35) < 0.01 && lineTime('lab7') >= 1.4, 'straight on to the answer, but for the pauses that are the joke');
+// leaving the bar: it's not in here, it's at the back, how much further, through there
+{
+  const w = createWorld({ map: LAB, seed: 4, startCp: CHEM_CP });
+  const ps = [0, 1].map((k) => addPlayer(w, 'p' + k, undefined, ['groom', 'maid'][k]));
+  tickWorld(w, T);
+  w.dir.c.done = w.dir.t;
+  const said = [];
+  for (let k = 0; k < 40 / T && w.dir.stage === 'chem'; k++) {
+    // (straight out of the door, as fast as you like)
+    ps.forEach((p, n) => Object.assign(p.m, { x: CHEM.door + n * 0.6, y: UP, z: CHEM.z0 - 3.5, vx: 0, vz: 0 }));
+    tickWorld(w, T);
+    for (const e of w.log) if (e.k === 'say' && !said.includes(e.id)) said.push(e.id);
+  }
+  assert.deepEqual(said.filter((id) => /^mag/.test(id)), ['mag9', 'mag10', 'mag7', 'mag8']);
 }
 console.log('Everybody gets to finish, and nobody starts inside anybody');
 process.exit(); // (the bots' session keeps a timer)

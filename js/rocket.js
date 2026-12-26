@@ -33,6 +33,7 @@ export class Rocket {
     const puff = (color) => new THREE.MeshBasicMaterial({ map: this.lab.puff, color, transparent: true, opacity: 0.5, depthWrite: false, fog: false });
     this.steam = Array.from({ length: 60 }, (_, n) => {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), puff(n % 3 ? 0xe8e4e0 : 0xffd2a0));
+      m.visible = false; // (till there's somewhere for it to be: update)
       this.ground.add(m);
       return m;
     });

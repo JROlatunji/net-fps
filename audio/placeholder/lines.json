@@ -2301,6 +2301,24 @@
   "",
   "said right"
  ],
+ "wipe5": [
+  "You’re back on your feet? Good. Have another go.",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "wipe6": [
+  "All of you?! He’ll think you’re staying!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "wipe7": [
+  "Get up, before he finds you all seats!",
+  "af_heart",
+  1.12,
+  ""
+ ],
  "roll1": [
   "It’s gorgeous! Somebody take the handle and follow the arrows. What a lovely quiet night for it.",
   "af_heart",
