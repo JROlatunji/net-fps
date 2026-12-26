@@ -8,6 +8,7 @@ import { castModel } from './cast.js';
 import { chant } from './chant.js';
 import { Cult } from './cultists.js';
 import { Devoted } from './devoted.js';
+import { hotdogMark } from './hotdogmark.js';
 import { Lab, picture } from './lab.js';
 import { CHANT, OPEN as O, chantAt } from './level3.js';
 import { Bits } from './office.js';
@@ -274,41 +275,11 @@ export class Opening {
 
   // --- What they've scratched into it: a hotdog, as if it were something holy ---
   buildMarks() {
-    // (in the same ghostly blue as they are: the Groom, Dec 26. go: 0 to 1, how much of it's been done)
-    const draw = (go = 1, n = 256) => picture(n, n / 2, (g) => {
-      g.scale(n / 256, n / 256);
-      const line = (pts) => {
-        const far = pts.slice(1).reduce((a, p, i) => a + Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]), 0);
-        return { pts, far };
-      };
-      const arc = (cx, cy, rx, ry, a0, a1, k = 14) => line(Array.from({ length: k + 1 }, (_, i) => [cx + Math.cos(mix(a0, a1, i / k)) * rx, cy + Math.sin(mix(a0, a1, i / k)) * ry]));
-      const P = Math.PI;
-      // the bun, over and under; the sausage, out of both ends of it; the mustard; and rays off it
-      const strokes = [arc(128, 58, 74, 32, P, P * 2), line([[54, 58], [60, 62], [196, 62], [202, 58]]), arc(128, 70, 74, 32, 0, P), line([[202, 70], [196, 66], [60, 66], [54, 70]]),
-        arc(48, 64, 13, 12, P * 0.5, P * 1.5, 8), arc(208, 64, 13, 12, P * 1.5, P * 2.5, 8), line([[48, 52], [208, 52]]), line([[48, 76], [208, 76]]),
-        line(Array.from({ length: 11 }, (_, i) => [68 + i * 12, i % 2 ? 56 : 72])), ...[-1, 1].flatMap((s) => [-66, -34, 0, 34, 66].map((x) => line([[128 + x * 0.98, 64 + s * (40 - Math.abs(x) * 0.1)], [128 + x * 1.24, 64 + s * (57 - Math.abs(x) * 0.12)]])))];
-      let left = go * strokes.reduce((a, o) => a + o.far, 0);
-      const run = (wide, color, wobble) => {
-        let ink = left;
-        g.strokeStyle = color, (g.lineWidth = wide), (g.lineCap = g.lineJoin = 'round');
-        strokes.forEach(({ pts }, m) => {
-          g.beginPath();
-          for (let i = 0; i < pts.length; i++) {
-            const [x, y] = [pts[i][0] + wobble * (some(i + m * 17, wide) - 0.5), pts[i][1] + wobble * (some(i + m * 13, wide + 3) - 0.5)];
-            if (!i) g.moveTo(x, y);
-            else if (ink > 0) {
-              const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
-              const k = Math.min(1, ink / d);
-              const [px, py] = pts[i - 1];
-              g.lineTo(px + (x - px) * k, py + (y - py) * k), (this.tip = [px + (x - px) * k, py + (y - py) * k]);
-              ink -= d;
-            }
-          }
-          g.stroke();
-        });
-      };
-      run(17, 'rgba(1,5,12,0.42)', 1), run(12, 'rgba(1,5,12,0.75)', 1), run(7, 'rgba(20,120,180,0.85)', 4), run(4.2, 'rgba(66,190,240,1)', 3), run(1.9, '#b4f0ff', 4);
-    });
+    const draw = (go = 1, n = 256) => {
+      const o = hotdogMark(go, n);
+      this.tip = o.tip;
+      return o.map;
+    };
     const metal = (map) => new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
     this.hot = metal(draw());
     // wrapped round a tube

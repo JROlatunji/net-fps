@@ -629,14 +629,16 @@ function pickSpawn(world, list, standing) {
 // camera and the splashes are in game.js.
 export const EMERGE = {
   pool: 4.6, // m
-  open: 1.9, // the pool's this wide by, under the cart
-  peek: 2.7, // its top comes up
-  burst: 4.2, // the rest of it, and the cart and the cake go flying
-  crash: 6.2, // the cart comes down, somewhere up Canal Street
-  eat: 6.5, // the cake comes down in its mouth
-  roar: 7.9,
-  block: 8.4, // its tentacles come up across Canal Street
-  end: 10.8,
+  lit: 2.6, // first there's the cult's mark, burnt into the street a line at a time (the Groom, Dec 26; hotdogmark.js), and it's done and lights up
+  sign: 3.6, // and the pool starts to open, in the middle of it
+  open: 5.5, // the pool's this wide by, under the cart
+  peek: 6.3, // its top comes up
+  burst: 7.8, // the rest of it, and the cart and the cake go flying
+  crash: 9.8, // the cart comes down, somewhere up Canal Street
+  eat: 10.1, // the cake comes down in its mouth
+  roar: 11.5,
+  block: 12, // its tentacles come up across Canal Street
+  end: 14.4,
   under: -6, // m, out of sight
   low: -2, // m, peeking
   dogs: [[-5.5, 3], [5.8, 2], [-7, -1], [7.4, -1.5], [-3.6, 6.5], [4.4, 6.2], [-8.5, 3.5], [8.8, 3.5]],
@@ -674,13 +676,15 @@ function emerge(w, d, dt) {
   const T = m.t;
   const hit = (t) => before < t && T >= t;
   const beat = (what, x = at.x, z = at.z) => w.events.push({ k: 'emerge', what, x, y: 0, z });
-  if (before === 0) {
+  if (before === 0) beat('sign');
+  if (hit(E.lit)) beat('lit');
+  if (hit(E.sign)) {
     w.hazards.push({ k: 'acid', flood: true, x: at.x, y: 0, z: at.z, r: 0.2, t: 600, life: 600, dps: 0, slow: 0 });
     beat('rumble');
   }
   const pool = w.hazards.find((z) => z.flood);
-  if (pool) pool.r = E.pool * smooth(Math.min(1, 0.05 + T / E.open));
-  if (T > 0.7) tell(w, 'mass0');
+  if (pool) pool.r = E.pool * smooth(Math.min(1, 0.05 + (T - E.sign) / (E.open - E.sign)));
+  if (T > E.sign + 0.7) tell(w, 'mass0');
   const i = slotOf(h, d.bossId);
   for (let j = 0; j < h.used; j++) {
     if (!h.on[j] || j === i) continue;
@@ -689,7 +693,7 @@ function emerge(w, d, dt) {
     const far = Math.hypot(dx, dz) || 1;
     h.yaw[j] = Math.atan2(-dx, -dz);
     h.state[j] = CHASING;
-    if (T < 0.8) continue;
+    if (T < E.sign + 0.8) continue;
     const step = Math.min(far, 2.7 * dt);
     h.x[j] += (dx / far) * step;
     h.z[j] += (dz / far) * step;

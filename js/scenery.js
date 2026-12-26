@@ -786,7 +786,7 @@ export class Scenery {
     const on = 1.01 - (this.cake.showTiers ? 0.7 * 0.48 : 0);
     const up = smooth(clamp01((T - E.peek) / 0.6));
     if (T < E.burst) {
-      const shake = 0.35 * clamp01(T / E.peek) + 0.65 * up;
+      const shake = 0.35 * clamp01((T - E.lit) / (E.peek - E.lit)) + 0.65 * up;
       cart.rotation.x = Math.sin(T * 23) * 0.05 * shake + 0.16 * up * Math.sin(T * 5);
       cart.rotation.z = Math.sin(T * 31) * 0.05 * shake - 0.2 * up;
       cart.position.set(x, 1.25 * up + Math.abs(Math.sin(T * 27)) * 0.06 * shake, z);

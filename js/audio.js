@@ -113,7 +113,7 @@ const SPACE = {
   wake: (s) => Array.from({ length: 16 }, (_, n) => s.sfx('boxBreak', 0.12 + 0.012 * n, 1.25 * (n / 16) ** 0.7, 1.5 + 0.4 * Math.sin(n * 7))),
   seen: (s) => (s.sfx('scream', 1.2, 0, 0.55), s.sfx('sour', 1.2, 0, 0.6), s.sfx('thunder', 1, 0, 0.6)),
 };
-const EMERGE = { rumble: 'sdRumble', gulp: 'gulp', peek: 'sdPeek', burst: 'sdErupt', land: 'sdLand', crash: 'sdCrash', eat: 'sdEat', roar: 'sdRoar', block: 'sdBlock' };
+const EMERGE = { sign: 'burn', lit: 'ready', rumble: 'sdRumble', gulp: 'gulp', peek: 'sdPeek', burst: 'sdErupt', land: 'sdLand', crash: 'sdCrash', eat: 'sdEat', roar: 'sdRoar', block: 'sdBlock' };
 const DYING = { choke: 'sdChoke', blow: 'sdBlow', limp: 'sdLimp', open: 'sdOpen', sink: 'sdSink', grope: 'sdGrope', under: 'sdUnder', burp: 'sdBurp', launch: 'sdBlow', star: 'bell' };
 const EVENTS = {
   // --- fighting ---
