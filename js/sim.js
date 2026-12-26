@@ -20,6 +20,7 @@ import { inBelly, CLING, GLASS, LAB, LAB_CP, QUARANTINE, SEA, wardSpot, hallOf, 
 import { boxes, eachBox, groundBase, setGates } from './geo.js';
 import { syncGates } from './nav.js';
 import { STATION, STATION_CP } from './level3.js';
+import { afterLeap, readyLeap, stepLeap } from './leapsrun.js';
 import { BOTS, KINDS, BOMBER, MASS, MAX_HORDE, clearHorde, createHorde, damageHotdog, FRANK, packHorde, stepHorde } from './horde.js';
 import { FRANKEN_MOVES, burst } from './specials.js';
 import { FURY, stepFields, createCombat, hurtPlayer, packCombat, stepCombat } from './combat.js';
@@ -49,6 +50,7 @@ export function spawnState(x = PLAYER_START.x, z = PLAYER_START.z, y = PLAYER_ST
 //   input: { f, s (-1..1), yaw, pitch, sprint, aim, jump (booleans), dt }
 //   (aim: blocking or charging a heavy, which slows you to 55%, as net-fps's aiming did)
 export function stepPlayer(state, input) {
+  if (state.lp) return stepLeap(state, input); // (level 3's jumps: another way of moving altogether)
   const dt = input.dt;
   const still = Boolean(state.h);
   const speed = (input.aim ? PLAYER.walk * 0.55 : input.sprint ? PLAYER.sprint : PLAYER.walk) * (state.k || 1);
@@ -230,7 +232,7 @@ const GATES = () => ({ barriers: 1, canalGate: 1, subwayGate: 1, train: 0, stair
 export function createWorld({ seed = 1, hordeTarget = 0, startCp = -1, readable = false, map = 0 } = {}) {
   setMap(map);
   if (map === LAB) startCp = Math.max(startCp, LAB_CP);
-  if (map === STATION) startCp = STATION_CP;
+  if (map === STATION) startCp = Math.max(startCp, STATION_CP);
   const world = {
     time: 0,
     rand: random(seed),
@@ -409,7 +411,9 @@ export function applyInput(world, id, input) {
   p.m.h = p.c.down || p.c.held || p.c.kd > 0 || p.c.pushing || p.blown > 0 || p.grip || p.air || cutscene(world) ? 1 : 0;
   // (pushing: where they steer the cart, director.js push)
   if (p.c.pushing) p.c.pushIn = { f: input.f, s: input.s, yaw: input.yaw };
+  if (world.dir.stage === 'leaps') readyLeap(world, p);
   p.m = stepPlayer(p.m, input);
+  if (p.m.lp) afterLeap(world, p);
   if (!cutscene(world)) stepCombat(world, p, input);
   flushEvents(world);
 }
@@ -728,7 +732,7 @@ function stepPlayers(world, dt) {
       if (c.down) continue;
     }
     // into the water (or out of the world): back to the checkpoint, a little hurt
-    if (m.y < -2.5 && ((m.x > 300 && groundBase(m.x,m.z) < -3.5) || m.y < (MAP.seed === LAB ? SEA - 0.8 : -12))) {
+    if (m.y < -2.5 && !m.lp && ((m.x > 300 && groundBase(m.x,m.z) < -3.5) || m.y < (MAP.seed === LAB ? SEA - 0.8 : -12))) {
       const at = CHECKPOINTS[world.checkpoint];
       Object.assign(m, spawnState(at.x, at.z, at.y ?? 0, at.yaw ?? 0));
       world.events.push({ k: 'splash', p: p.id });
@@ -864,7 +868,7 @@ export function worldEntities(world, ids = null) {
 // netcode rate, timed by the inputs, so pausing (no inputs) pauses it.
 export function localSession({ explore = false, name = 'Groom', hordeTarget = 0, seed = 1, startCp = -1, readable = false, char = null, map = 0 } = {}) {
   if (map === LAB) startCp = Math.max(startCp, LAB_CP);
-  if (map === STATION) startCp = STATION_CP;
+  if (map === STATION) startCp = Math.max(startCp, STATION_CP);
   const world = createWorld({ seed, hordeTarget: explore ? 0 : hordeTarget, startCp: explore ? 1 : startCp, readable, map });
   if (explore) Object.assign(world.dir, { explore: true, teleport: -1, wait: -1, esb: 1 });
   const myId = 'solo';

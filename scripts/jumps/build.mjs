@@ -6,4 +6,5 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const out = process.argv[2];
 buildSync({ entryPoints: [join(here, 'lib.js')], bundle: true, format: 'iife', globalName: 'THREE', minify: true, legalComments: 'inline', outfile: join(out, 'three.js') });
-for (const f of ['index.html', 'model.js', 'log.js', 'page.js']) copyFileSync(join(here, f), join(out, f));
+buildSync({ entryPoints: [join(here, 'model-page.js')], bundle: true, format: 'iife', outfile: join(out, 'model.js') });
+for (const f of ['index.html', 'log.js', 'page.js']) copyFileSync(join(here, f), join(out, f));

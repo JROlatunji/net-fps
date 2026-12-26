@@ -47,7 +47,7 @@ import { wiped } from './wiped.js';
 import { Maws } from './maws.js';
 import { barLine } from './barhud.js';
 import { STATION } from './level3.js';
-import { Opening } from './opening.js';
+import { Station } from './leapsview.js';
 import { ACTS as BRIDE_ACTS, WATCHING, flight, flyAt, hitAt, holdBy } from './bride.js';
 import { atPump } from './fluxpump.js';
 import { FluxLines } from './fluxlines.js';
@@ -644,7 +644,7 @@ export class Game {
       this.city = new THREE.Group();
       this.scene.add(this.city);
     } else if (MAP.seed === STATION) {
-      this.scenery = new Opening(this); // (level 3: opening.js)
+      this.scenery = new Station(this); // (level 3: opening.js, and then the jumps: leapsview.js)
       this.city = new THREE.Group();
       this.scene.add(this.city);
     } else if (MAP.seed) {
@@ -3146,6 +3146,7 @@ export class Game {
     if (!net.isHost && d?.br) followPews(d.br); // (and the pews in the church)
     const me = view[net.myId];
     if (me) this.applyState(me); // predicted here, confirmed by the host
+    this.leaper = me?.lp ? me : null; // (level 3's jumps: leapsview.js)
     const c = view[`c:${net.myId}`];
     if (c) this.combat = c;
     updateDownCam(this, view, performance.now() / 1000);

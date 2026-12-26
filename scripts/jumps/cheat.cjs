@@ -2,10 +2,10 @@
 // miss something out: from every place you can stand to every other further on that's anywhere near, round corners in the air, over things, under them, letting yourself drop and
 // pushing late; past every block without going in front of it; and handrails you can touch from the wrong side of something. Prints each, and fails if there are any.
 const { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
-require('./model.js');
+require('./model.cjs');
 const { J } = globalThis;
 const which = isMainThread ? process.argv[2] ?? 'arrays' : workerData.which;
-J.keep(which);
+J.keep(which), (J.root.sift = true);
 const r = J.run(), DT = 1 / 60, ALL = J.B.slice();
 const hyp = Math.hypot, n1 = (p) => p.map((v) => v.toFixed(1)).join();
 // --- everywhere you can stand: [name, box, when the proper way first and last stands on it] ---

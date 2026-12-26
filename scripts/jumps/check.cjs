@@ -1,5 +1,5 @@
 // Can the whole of it be done? node scripts/jumps/check.cjs
-require('./model.js');
+require('./model.cjs');
 const { J } = globalThis;
 if (process.argv[2] === 'arrays') J.keep('arrays'), console.log(`${J.PANELS.length} arrays, ${J.CAPS.filter((c) => c.on).length} round backs left`);
 let bad = 0;

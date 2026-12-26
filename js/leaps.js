@@ -1,7 +1,12 @@
-// Level 3's jumps, in grey (docs/level-3.md, "The jumps"): sixth go, from the Groom's own 48 notes on the clip (Dec 26), side to side, and on a space station. Where everything is, how it moves, how you
-// jump, and somebody running the whole of it. Plain numbers, no three.js: page.js draws it and lets you play it, check.cjs checks that every jump can be done,
-// with the same step() you play with. Metres. y is where your feet are.
-(function (root) {
+// Level 3's jumps (docs/level-3.md, "The jumps"), worked out with the Groom on Dec 26, 2026: where everything is, how it moves, how you jump, and somebody running the
+// whole of it. Plain numbers, no three.js. This is the only copy: the game plays by it (sim.js, leapsrun.js; leapsview.js draws it), and so do the page he tried it on and
+// what checks it: scripts/jumps (check.cjs: every jump can be done. cheat.cjs: nothing can be missed out. Run both after any change). Metres. y is where your feet are.
+// Laying it out takes a moment, so it's done the first time anybody asks: leaps().
+let made = null;
+export const leaps = () => (made ??= lay());
+function lay() {
+
+  const root = {}; // (sift: cheat.cjs takes boxes away to go faster)
   // Jump; press again in the air for a push; and keep hold of it, and your suit's jets hold you up: a bit of a climb to begin with (lift),
   // less and less, till they're only letting you down slowly (sink), and then they've run out
   const P = { g: 9, jump: 6, push: 4.45, walk: 5.5, run: 8.5, air: 7, float: 5, lift: 0.8, sink: 1.5, fuel: 3.2, r: 0.35, tall: 1.75, step: 0.45, grace: 0.15 };
@@ -219,7 +224,7 @@
   let how_ = 'round';
   // (one that'd be in your way, or in the way of what you're looking at, isn't there: that bit has its round back instead)
   function keep(k) {
-    (how_ = k), (B.length = BARE), (PANELS.length = 0);
+    (how_ = k), (B.length = BARE), (PANELS.length = 0), GRID.clear();
     const line = [];
     if (k === 'arrays') { B.push(...CAPS.flatMap(rounded)); const r = run(); (B.length = BARE); for (let t = 0; t < r.long; t += 0.05) line.push(where(r, t).p); for (const j of r.jumps) for (let i = 1; i < 60; i++) line.push([lerp(j.from[0], j.to[0], i / 60), lerp(j.from[1] + 1.6, j.to[1] + 0.6, i / 60) - 0.9, lerp(j.from[2], j.to[2], i / 60)]); }
     CAPS.forEach((c) => (c.on = true));
@@ -243,7 +248,14 @@
   }
 
   // --- How you move: one step of it. s: { p, v, on, pushed, fuel, held }; i: { x, z: which way (1 at most), run, jump: held }; open: the last door ---
-  const solids = (t, open) => [...B, { ...LIFT, y0: lift(t) - 0.8, y1: lift(t), lift: 1 }, ...GATE.flatMap((o) => { const k = lifted(o, t); return k > (o.beam ? 0.6 : 0.95) ? [] : [{ ...o, y0: o.y0 + (o.jaws || o.beam ? 0 : k * (o.y1 - o.y0)) }]; }), ...(open ? [] : [DOOR])];
+  // (what stands still, by where it is: asked for by everybody, sixty times a second)
+  const CELL = 8, GRID = new Map(), key = (i, k) => i * 10007 + k;
+  function around(p) {
+    const k = key(Math.floor(p[0] / CELL), Math.floor(p[2] / CELL)); let list = GRID.get(k);
+    if (!list) { const [x, z] = [Math.floor(p[0] / CELL) * CELL, Math.floor(p[2] / CELL) * CELL]; GRID.set(k, (list = B.filter((b) => b.x0 < x + CELL + 2 && b.x1 > x - 2 && b.z0 < z + CELL + 2 && b.z1 > z - 2))); }
+    return list;
+  }
+  const solids = (t, open, from = B) => [...from, { ...LIFT, y0: lift(t) - 0.8, y1: lift(t), lift: 1 }, ...GATE.flatMap((o) => { const k = lifted(o, t); return k > (o.beam ? 0.6 : 0.95) ? [] : [{ ...o, y0: o.y0 + (o.jaws || o.beam ? 0 : k * (o.y1 - o.y0)) }]; }), ...(open ? [] : [DOOR])];
   const start = (p) => ({ p: p.slice(), v: [0, 0, 0], on: true, ride: 0, pushed: false, fuel: P.fuel, held: false, lit: 0, floating: false, slip: null, lost: false, adrift: 0 });
   function step(s, i, t, dt, open = true) {
     const { p, v } = s;
@@ -269,7 +281,7 @@
     if (s.slick) { const q = v[0] * s.slip[0] + v[2] * s.slip[1]; (v[0] = s.slip[0] * q), (v[2] = s.slip[1] * q); } // (no skating along the slope: down it's the only way it goes)
     s.slip = s.slick = null;
     (v[0] += (wx - v[0]) * k), (v[2] += (wz - v[2]) * k);
-    const near = solids(t, open).filter((b) => b.x0 < p[0] + 2 && b.x1 > p[0] - 2 && b.z0 < p[2] + 2 && b.z1 > p[2] - 2 && b.y0 < p[1] + 4 && b.y1 > p[1] - 3);
+    const near = solids(t, open, root.sift ? B : around(p)).filter((b) => b.x0 < p[0] + 2 && b.x1 > p[0] - 2 && b.z0 < p[2] + 2 && b.z1 > p[2] - 2 && b.y0 < p[1] + 4 && b.y1 > p[1] - 3);
     const hit = (b) => p[0] + P.r > b.x0 && p[0] - P.r < b.x1 && p[2] + P.r > b.z0 && p[2] - P.r < b.z1 && p[1] + P.tall > b.y0 && p[1] < b.y1 - 1e-4;
     // (a gate that's come down on you: out, whichever side's nearer)
     for (const b of near) if (b.along !== undefined && hit(b)) { const [lo, hi] = b.along ? [b.z0, b.z1] : [b.x0, b.x1], a = b.along; p[a] = p[a] < (lo + hi) / 2 ? lo - P.r - 1e-3 : hi + P.r + 1e-3; }
@@ -398,5 +410,5 @@
   const where = (r, t) => { const q = clamp(t, 0, r.long - 1e-4); let [a, b] = [0, r.segs.length - 1]; while (a < b) { const m = (a + b) >> 1; if (q < r.segs[m].t1) b = m; else a = m + 1; } const s = r.segs[a]; return { p: s.pos((q - s.t0) / (s.t1 - s.t0 || 1), q), s }; };
   keep('arrays');
   const GRAB = 2.8; // how near a handrail you've to be, m
-  root.J = { off, GRAB, over, keep, get kept() { return how_; }, PANELS, P, B, CYL, PUSH, push, RAILS, CULT, SPOT, WAY, GOAL, TILT, tip, GATE, lifted, LIFT, lift, BLAST, blast, RING, PORTAL, SHAFT, GUN, PADS, FLAP, flapped, DRESS, FRAME, CAPS, SAFE, MACH, DOOR, DEN, BEHIND, start, step, solids, how, reach, arc, run, where, lerp, clamp };
-})(typeof window === 'undefined' ? globalThis : window);
+  return { root, off, GRAB, over, keep, get kept() { return how_; }, PANELS, P, B, CYL, PUSH, push, RAILS, CULT, SPOT, WAY, GOAL, TILT, tip, GATE, lifted, LIFT, lift, BLAST, blast, RING, PORTAL, SHAFT, GUN, PADS, FLAP, flapped, DRESS, FRAME, CAPS, SAFE, MACH, DOOR, DEN, BEHIND, start, step, solids, how, reach, arc, run, where, lerp, clamp };
+}

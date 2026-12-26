@@ -826,6 +826,7 @@ export const CHECKPOINTS = [
   { x: 11.6, y: 3.2, z: -44.6, yaw: 0, row: -1.2, stage: 'ward', room: 8 }, // 21: the rehearsal, before the office
   { x: 13.5, y: 3.2, z: -254, yaw: 0, row: -1.2, stage: 'bride', finale: true }, // 22: the church, with her last cable just gone: her end, the way out, and the launch
   { x: 0, y: 0, z: 1.5, yaw: 0, row: 1.2, stage: 'space' }, // 23: level 3, its opening scene (level3.js STATION_CP)
+  { x: 0, y: 0, z: 1.5, yaw: 0, row: 1.2, stage: 'leaps' }, // 24: and the jumps (level3.js LEAPS_CP)
 ];
 export const PLAYER_START = CHECKPOINTS[0];
 // (the 250-hotdog frame-rate test stands here, out on the block)
@@ -992,6 +993,7 @@ STAGES.ward = { objective: 'Get the magnet', bounds: [-12, 34, -190.3, 0], secti
 STAGES.chem = { objective: 'Get the magnet', bounds: [-12, 34, -237.3, -178.3], section: 6 };
 STAGES.bride = { objective: 'Get the magnet', bounds: [-12, 34, -362, -228.3], section: 6 };
 STAGES.space = { objective: '', bounds: [-4, 4, -4, 4], section: 7 }; // level 3 (level3.js)
+STAGES.leaps = { objective: 'Get to the far side of the station', bounds: [-4, 4, -4, 4], section: 7 }; // (leapsrun.js)
 export const STAGE_ORDER = ['start', 'walkup', 'intro', 'block', 'franken', 'leave', 'demo', 'breaker', 'regroup', 'canal', 'subway', 'hold', 'train', 'ferry', 'island', 'boss', 'done', 'stroll', 'spill'];
 export const SECTION_NAMES = ['Moving day', 'The block', 'Canal Street', 'Canal St subway', 'Staten Island Ferry', 'Liberty Island', '', '']; // (the lab's: nothing to say that the objective doesn't)
 

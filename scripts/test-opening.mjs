@@ -45,14 +45,15 @@ const input = (o = {}) => ({ f: 1, s: 0, yaw: 0, pitch: 0, sprint: false, aim: f
   check('the chant comes in, is loudest as it goes over, and stops dead', chantAt(CHANT.from - 1) === 0 && chantAt(OPEN.above) > 0.9 && chantAt(CHANT.stop - 0.1) > 0.7 && chantAt(CHANT.stop + 0.1) === 0);
   check('they all exist', OPEN_SAYS.every(([, id]) => LINES[id]));
   check('every noise is made', all.filter((e) => e.k === 'space').length === OPEN_NOISES.length);
-  check('then it is over', w.dir.stage === 'demo' && Math.abs(t - OPEN.end) < 0.3, `${t.toFixed(1)} s`);
+  check('then it is over, and on to the jumps', w.dir.stage === 'leaps' && Math.abs(t - OPEN.end) < 0.3, `${t.toFixed(1)} s`);
+  Object.assign(w.dir, { stage: 'demo', t: 0 }); // (the jumps are test-leaps.mjs's)
   run(() => w.dir.card?.at >= 0);
   check('still level 3 behind the card, not the lab', MAP.seed === STATION);
   replay(w);
   check('again: from the top', MAP.seed === STATION && w.dir.stage === 'space' && w.dir.t < 0.1);
   w.skipNow = true;
   tickWorld(w, 1 / 30);
-  check('skipping it goes to the end', w.dir.stage === 'demo');
+  check('skipping it goes to the jumps', w.dir.stage === 'leaps');
   check('it all goes out to everybody', worldEntities(w)['d:0'].map === STATION);
 }
 if (!process.env.SIM) {

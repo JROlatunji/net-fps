@@ -31,8 +31,8 @@ const READABLE = params.get('readable') === '1';
 // (?level=2: the lab, being built: level2.js)
 const pickMap = () => (level3 ? STATION : level2 ? LAB : params.has('map') ? Math.max(0, Math.floor(Number(params.get('map')) || 0)) : BOT || HORDE || (CP >= 2 && CP < 9) ? 0 : 1 + Math.floor(Math.random() * 1e6));
 let level2 = params.get('level') === '2';
-let level3 = params.get('level') === '3'; // (its opening scene: that's all there is so far, level3.js)
-let CP = params.has('cp') ? Math.max(0, Math.min(level2 ? CHECKPOINTS.length - 1 : 9, Number(params.get('cp')) || 0)) : -1;
+let level3 = params.get('level') === '3'; // (level3.js)
+let CP = params.has('cp') ? Math.max(0, Math.min(level2 || level3 ? CHECKPOINTS.length - 1 : 9, Number(params.get('cp')) || 0)) : -1;
 
 const SETTINGS_KEY = 'net-shooter-settings';
 // (who you are till you've picked: anybody but Jamal)
@@ -159,7 +159,7 @@ const ui = new UI({
 const STARTS = [
   { name: 'Level 1 · Broadway', level2: false, from: [['The beginning', -1], ['The cart run', 1], ['Shub-Dogoth', 9]] },
   { name: 'Level 2 · The lab', level2: true, from: [['The beginning', -1], ['The rehearsal', 21], ['The Interns’ office', 11], ['The stores', 15], ['The bar', 19], ['The reactor hall', 20], ['The ending', 22]] },
-  { name: 'Level 3 · The space station', level2: false, level3: true, from: [['The opening scene', -1]] },
+  { name: 'Level 3 · The space station', level2: false, level3: true, from: [['The opening scene', -1], ['The jumps', 24]] },
 ];
 function startFrom(level, cp) {
   level2 = level.level2;

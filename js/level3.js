@@ -1,7 +1,8 @@
-// Level 3 (the space station, docs/level-3.md) as plain numbers, no three.js in it. So far only its opening scene: opening.js draws and films it.
-// Its own map (level1.js setMap(STATION)): there's nothing on it yet but a floor to stand on.
+// Level 3 (the space station, docs/level-3.md) as plain numbers, no three.js in it. Its opening scene (opening.js draws and films it), and then
+// the jumps, which have their own layout and their own way of moving: leaps.js, leapsrun.js. So this map (level1.js setMap(STATION)) is only a floor to stand on for the scene.
 export const STATION = -3; // the map's number (level 2's is -2)
-export const STATION_CP = 23; // its checkpoint (level1.js CHECKPOINTS)
+export const STATION_CP = 23; // its checkpoints (level1.js CHECKPOINTS): the opening scene,
+export const LEAPS_CP = 24; // and the jumps
 
 export function layStation({ box }) {
   box('floor', -4, 4, -1, 0, -4, 4);
