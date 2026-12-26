@@ -116,15 +116,17 @@ You run and jump as you always have, with two changes. You learn both in the air
 
 **Why you don't float off:** your suit's jets hold you down on the station. No free flying in every direction: it makes people sick, it needs buttons a phone hasn't got, and nobody can fight like that.
 
+**Your suit half holds you up** (his, Dec 26: “their space suits are a good enough explanation as to why they can semi levitate”). Press again in the air for the push, and **keep holding it to float**: the jets lift you a little, less and less, then let you down slowly, till they run out. You get it all back when you land. Slower along, the longer you float, so you can see you're going to miss, and steer.
+
 | | Now | In space |
 |---|---|---|
 | Gravity | 22 | 9 |
-| Jump | 7.2 (1.2 m high) | 6 (2 m high, 3.1 m with the puff) |
-| In the air | 0.65 s | 1.3 s, or 2 s with the puff |
-| Furthest you'd get, walking | 3.6 m | 7.3 m, or 11 m with the puff |
-| Furthest, sprinting | 5.6 m | 11.3 m, or 17 m with the puff |
+| Jump | 7.2 (1.2 m high) | 6 (2 m high, 3.1 m with the push, a bit more with the jets) |
+| Along, in the air | what you ran at | 7 m/s at most, and 5 once you've pushed |
+| Jets | | 3.2 s of them |
+| Furthest you'd get, on the flat | 5.6 m | 25 m, and about 5 s in the air |
 
-**How far apart things are:** easy gaps 5 m, ordinary ones 7 to 8 m, and nothing on the main route over 10 m. So the slowest guest can do every one of them, with room to spare. Secrets can be further. These are worked out on paper: they get changed as soon as somebody's played it.
+**How far apart things are:** 13 to 23 m on the big ones, between 60 and 93% of the furthest you can go. The numbers, and the step that uses them, are `P` and `step()` in `scripts/jumps/model.js`. Claude's, NOT approved, and none of it's in the game yet.
 
 ### Falling
 
@@ -149,15 +151,13 @@ So being slow costs you something everybody can see, and it never ends the level
 
 ## The jumps
 
-**In 3D, in grey, to look round** (Dec 26): `scripts/jumps/`. `model.js` is where everything is and how it moves, `check.cjs` checks that somebody walking can do every jump in it, `build.mjs <folder>` makes the page. It isn't in the game, and it's laid out on its own: it hasn't been fitted to the station in the opening yet. Somebody who knows the way does it in 81 s.
+**In 3D, in grey, to look round and to play** (Dec 26): `scripts/jumps/`. `model.js` is where everything is, how it moves and how you jump, `check.cjs` does every jump and every walk with the same controls you'd have, `build.mjs <folder>` makes the page. It isn't in the game, and it hasn't been fitted to the station in the opening. **It's the second go,** made from the video below and aimed at 10 minutes (his); a run with no mistakes is 3:37. Ten sections: the well, the wreckage, the pushers, the drums, the shaft, the masts, the hatches, the garden, the mist, the beams. **The six written up below are the first go**, to be rewritten once he's happy with these.
 
-Six, one trick each. They're in the order you'd really go, from the airlock out to the end of the station's long arm, but bigger than life so that sixteen people fit.
-
-**His verdict on that model (Dec 26): “way too easy and doesn't follow the whisper”.** So the six below want redoing. He sent a video of a run to learn from (it isn't in the repo, and mustn't be: study it, don't copy it). What it shows:
+**His verdict on the first go (Dec 26): “way too easy and doesn't follow the whisper”.** So the six below want redoing. He sent a video of a run to learn from (it isn't in the repo, and mustn't be: study it, don't copy it). What it shows:
 
 - **It's cut.** 6:32 long, but the mission's own clock goes from 38:27 to 25:14: 13 minutes, with 7 of them taken out in four places. Three good players, and somebody dies at least eight times on screen.
 - **The big jumps last 4 to 6 s.** You float, and steer, and see where you're going to miss. Ours last 2 s at most. His: “Destiny 2 jumping has partial levitation”.
-- **Order:** squeeze through a hole → huge dark shaft, ledges round the wall → floating islands, the longest jumps → a slow, black, narrow ledge → ledges under great round knockers → a quiet corridor → a square shaft you go down at a slant → pillars, being shot at → a hall of portholes, one of them right → pitch black pipe → a calm green room → bright mist, and a curved ledge → a leap at a far-off lit doorway → narrow concrete shafts, on beams → the fight.
+- **Order:** squeeze through a hole → huge dark shaft, ledges round the wall → floating islands, the longest jumps → a slow, black, narrow ledge, waiting for pushers (his) → ledges under great round knockers → a quiet corridor → a square shaft you go down at a slant → pillars, being shot at → a hall of portholes, one of them right → pitch black pipe → a calm green room → bright mist, and a curved ledge → a leap at a far-off lit doorway → narrow concrete shafts, on beams → the fight.
 - **Big, then tight, then big.** Every huge space is followed by somewhere small, and there are three quiet bits.
 - **Red light is the way on,** and hardly anything else is lit. The next thing to land on is often only a red edge a long way off.
 
