@@ -149,6 +149,8 @@ So being slow costs you something everybody can see, and it never ends the level
 
 ## The jumps
 
+**In 3D, in grey, to look round** (Dec 26): `scripts/jumps/`. `model.js` is where everything is and how it moves, `check.cjs` checks that somebody walking can do every jump in it, `build.mjs <folder>` makes the page. It isn't in the game, and it's laid out on its own: it hasn't been fitted to the station in the opening yet. Somebody who knows the way does it in 81 s.
+
 Six, one trick each. They're in the order you'd really go, from the airlock out to the end of the station's long arm, but bigger than life so that sixteen people fit.
 
 ### 1. The way out *(Whisper: the hole in the floor, and “You Are Alone”)*
