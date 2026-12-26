@@ -37,13 +37,22 @@ export const passes = (z) => SHOW.run + (SHOW.grab - SHOW.run) * clamp((z + 1.4 
 
 // The last cable's gone: she thrashes about for a bit, so whoever's inside can get out (the Groom, Dec 26). s: at least that long, and at most (then they're out anyway)
 export const THROES = { least: 3.6, most: 14 };
-// Her end (herend.js; his scene, Dec 26): she roars; up goes the ring; it's dead, and what's in her has got to go somewhere; out it comes; that's all of it; down she goes;
-// the magnet's off her finger, and roll s till it's stopped; Dr Quench sets off to her, he's there, and down on his knees; and she strokes him back. (near: he'd got to where he can see)
-export const END = { near: 2.4, raise: 2.4, dead: 5.6, spray: 6.7, face: 7.7, all: 9.9, empty: 11.4, fall: 11.6, ring: 13.6, roll: 2.6, walk: 14.6, kneel: 17.4, back: 19.4, end: 29.5 };
+// Her end (herend.js; his scene, Dec 26): she roars; up goes the ring, and it charges up just as it does before it quenches, all the way (full); and it peters out, and it's
+// dead; what's in her has got to go somewhere, and it's Dr Quench who gets it, nobody else (his); that's all of it; over she goes, flat on her back; the magnet's off her finger, and roll s till it's stopped;
+// Dr Quench sets off to her, he's there, and lies down beside her; and she puts her arm round him. (near: he'd got to where he can see)
+export const END = { near: 2.4, raise: 2.4, full: 6, dead: 7.9, spray: 8.9, face: 9.7, empty: 12.6, fall: 12.8, ring: 14.9, roll: 3.4, walk: 18.2, lie: 21.2, back: 23, end: 34.6 };
+// How charged up it is, 0 to 1
+export function chargeAt(T) {
+  if (T < END.raise || T > END.dead) return 0;
+  if (T < END.full) return (T - END.raise) / (END.full - END.raise);
+  const k = (T - END.full) / (END.dead - END.full);
+  // (it coughs, and nearly gets there again, and then it doesn't)
+  return Math.max(0, (1 - k) ** 0.8 * (0.62 + 0.38 * Math.cos(k * k * 34)) - 0.06 * k);
+}
 // [when, which line]
-export const END_SAYS = [[2.7, 'end1'], [4.3, 'gone2'], [8.1, 'end2'], [10, 'end3'], [18.4, 'hug1'], [22, 'hug2'], [25.8, 'hug3']];
+export const END_SAYS = [[2.8, 'end1'], [6.7, 'gone2'], [10.1, 'end2'], [11.9, 'end3'], [22.2, 'hug1'], [25.8, 'hug2'], [30, 'hug3']];
 // [when, what to hear]
-export const END_NOISES = [[0.1, 'roar'], [END.raise, 'pull'], [3.6, 'fizz'], [4.4, 'fizz'], [5, 'fizz'], [END.dead, 'ringdead'], [END.dead + 0.2, 'gurgle'], [END.spray, 'fluxed'], [END.spray + 1.5, 'fluxed'], [END.spray + 3, 'fluxed'], [END.fall + 1.2, 'flop'], [END.fall + 1.3, 'wall2'], [END.ring, 'ringoff']];
+export const END_NOISES = [[0.1, 'roar'], [END.raise, 'ray'], [END.raise + 1.7, 'ray'], [6.1, 'fizz'], [6.7, 'fizz'], [7.3, 'fizz'], [END.dead - 0.1, 'ringdead'], [END.dead + 0.2, 'gurgle'], [END.spray, 'fluxed'], [END.spray + 1.5, 'fluxed'], [END.spray + 3, 'fluxed'], [END.fall + 1.15, 'flop'], [END.fall + 1.2, 'wall2'], [END.ring, 'ringoff']];
 // The way out (the Groom, Dec 26: “to unjam a door for example”): the great round magnet behind the altar is the door to the rocket, and it's stuck. Whoever's got her magnet
 // holds it up to it. s till it drops out of the wall; till it's rolling; till you can get past; and till it's stopped
 export const PRY = { drop: 1.7, roll: 2.3, clear: 3.5, end: 4.6 };
@@ -119,36 +128,40 @@ export const SHOTS = {
   ],
   fall: () => {
     const [x, z] = [K.home.x, K.home.z];
+    const face = z - 4;
     return [
       // her, from down by your feet: roaring
       [0, [x - 2.4, UP + 1.1, z + 8.6], [x, UP + 4.9, z], 58, true],
       [END.raise - 0.1, [x - 2, UP + 1.2, z + 7], [x - 0.2, UP + 5.2, z], 54],
-      // the ring, up in the air; and it won't
-      [END.raise, [x + 2.6, UP + 3.6, z + 7.4], [x - 1.5, UP + 6.2, z + 1], 52, true],
-      [END.dead - 0.2, [x + 1.2, UP + 4.6, z + 6.2], [x - 1.7, UP + 7, z + 1.4], 40],
+      // the ring, up in the air, and all of it building up; and it won't
+      [END.raise, [x + 3.4, UP + 2.2, z + 12.4], [x - 0.6, UP + 4.6, z], 60, true],
+      [END.full, [x + 1.4, UP + 2.8, z + 9.6], [x - 0.9, UP + 6, z + 1], 56],
+      [END.dead - 0.1, [x + 1, UP + 3.1, z + 9], [x - 1, UP + 6.1, z + 1], 52],
       [END.dead, [x + 0.3, UP + 1.5, z + 9.6], [x, UP + 3.4, z], 56, true],
       [END.spray - 0.05, [x + 0.2, UP + 1.5, z + 8.4], [x, UP + 3.4, z], 50],
-      // everywhere
-      [END.spray, [x + 9.4, UP + 6.4, z + 12.5], [x - 0.6, UP + 2.4, z + 3], 62, true],
-      [END.face - 0.05, [x + 8.6, UP + 5.8, z + 11.6], [x - 0.4, UP + 2.4, z + 3], 60],
+      // all of it, at one man
+      [END.spray, [x + 8.4, UP + 4, z + 12.5], [x - 0.6, UP + 2.2, z + 3], 62, true],
+      [END.face - 0.05, [x + 7.6, UP + 3.6, z + 11.6], [x - 0.4, UP + 2.2, z + 3], 60],
       // and him
       [END.face, [x + 1.35, UP + 1.75, z + 5.7], [x + 0.4, UP + 1.66, z + 7.4], 42, true],
-      [END.all - 0.05, [x + 1.2, UP + 1.75, z + 5.95], [x + 0.4, UP + 1.7, z + 7.4], 36],
-      // and all of you
-      [END.all, [x - 1.4, UP + 2, z + 8], [x + 1, UP + 1.2, z + 12.8], 62, true],
-      [END.empty, [x - 1.1, UP + 1.9, z + 8.5], [x + 1, UP + 1.25, z + 12.8], 56],
-      // down she goes
-      [END.empty + 0.05, [x - 9, UP + 2.6, z + 8.4], [x, UP + 3, z + 1.6], 56, true],
-      [END.ring - 0.35, [x - 7.6, UP + 1.6, z + 9], [x - 0.6, UP + 0.9, z + 4], 50],
-      [END.ring - 0.3, [x + 0.7, UP + 0.9, z + 10.6], [x - 2.2, UP + 0.6, z + 5.8], 50, true],
-      [END.ring + END.roll - 0.8, [x + 1.4, UP + 1.4, z + 11.6], [K.loot[0], UP + 0.7, K.loot[1] - 0.8], 54],
+      [END.empty, [x + 1.15, UP + 1.75, z + 6.05], [x + 0.4, UP + 1.7, z + 7.4], 34],
+      // over she goes
+      [END.empty + 0.05, [x - 8.4, UP + 2.4, z + 3.4], [x, UP + 2.8, z - 1], 62, true],
+      [END.ring - 0.5, [x - 7.8, UP + 2, z + 2.6], [x, UP + 1.6, z - 2], 60],
+      // from right over her: flat out, and the ring's off
+      [END.ring - 0.45, [x - 1.5, UP + 7.6, face + 1.8], [x - 1.5, UP, face + 0.1], 54, true],
+      [END.ring + 1.2, [x - 1.7, UP + 6.8, face + 2], [x - 1.8, UP, face + 0.4], 54],
+      [END.ring + 1.25, [x - 0.4, UP + 1.7, z + 6], [x - 3.6, UP + 0.8, z], 58, true],
+      [END.ring + END.roll - 0.2, [x - 0.1, UP + 1.8, z + 7.2], [K.loot[0], UP + 0.7, K.loot[1] - 0.6], 54],
       // the two of them
-      [END.ring + END.roll - 0.3, [x + 5.6, UP + 1.9, z + 10], [x + 0.9, UP + 1, z + 5], 46, true],
-      [END.kneel + 0.6, [x + 4.2, UP + 1.6, z + 8.4], [x + 0.9, UP + 1.05, z + 5], 40],
-      [END.back + 1.4, [x + 2.9, UP + 1.5, z + 8.3], [x + 1.1, UP + 1.05, z + 4.8], 42, true],
-      [END.back + 5.4, [x + 2, UP + 1.6, z + 8.5], [x + 1, UP + 1.05, z + 4.8], 40],
-      [END.back + 5.5, [x + 0.4, UP + 2, z + 10.6], [x + 0.6, UP + 1.05, z + 4.8], 44, true],
-      [END.end, [x - 1.2, UP + 4.6, z + 14], [x, UP + 1, z + 4], 54],
+      [END.ring + END.roll - 0.15, [x + 5.2, UP + 2.6, z + 2.4], [x + 0.7, UP + 0.9, face + 1], 52, true],
+      [END.lie + 0.9, [x + 4.6, UP + 2.4, z - 0.6], [x + 0.7, UP + 0.9, face + 0.2], 46],
+      // over his shoulder: his hand on her cheek
+      [END.lie + 0.95, [x + 2.45, UP + 2.2, face + 1.4], [x + 0.6, UP + 1.25, face], 50, true],
+      [END.back + 6.6, [x + 2.25, UP + 1.95, face + 1.45], [x + 0.6, UP + 1.25, face], 45],
+      // and up, and away
+      [END.back + 6.65, [x + 3, UP + 4.6, face + 1.8], [x + 0.8, UP + 0.4, face + 0.1], 48, true],
+      [END.end, [x + 2.4, UP + 8.8, face + 3.6], [x + 0.2, UP, face + 0.9], 54],
     ];
   },
 };

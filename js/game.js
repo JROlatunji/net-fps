@@ -49,10 +49,11 @@ import { barLine } from './barhud.js';
 import { ACTS as BRIDE_ACTS, WATCHING, flight, flyAt, hitAt, holdBy } from './bride.js';
 import { atPump } from './fluxpump.js';
 import { FluxLines } from './fluxlines.js';
-import { PRY, SHOTS, SHOW, TWICE } from './bridecut.js';
+import { PRY, SHOTS, SHOW, TWICE, waits } from './bridecut.js';
 import { herNow, twoShot } from './twoshot.js';
 import { moveOf } from './costume-clips.js';
 import { Hold } from './hold.js';
+import { Palm } from './palm.js';
 import { BAR_TRIM } from './bartrim.js';
 import { LAID, followPews } from './pews.js';
 import { winds } from './pewplan.js';
@@ -2460,6 +2461,7 @@ export class Game {
     this.camera.add(this.weapon);
     this.maws = new Maws(this.camera, WEAPON_LAYER);
     this.hold = new Hold(this);
+    this.palm = new Palm(this.hold);
   }
 
   // The bottle's pose from this player's combat state (c:<id>)
@@ -3134,6 +3136,7 @@ export class Game {
       this.hold.before();
       this.updateWeapon(this.combat, dt);
       this.hold.after(this.combat, Boolean(this.combat.gr && !this.combat.down && d?.br?.k !== undefined), this.blowing, dt);
+      this.palm.after(this.combat, Boolean(d?.br?.mh && d.br.mh === net.myId && !this.combat.down && BRIDE_ACTS[d.br.a] === 'go'), waits(d?.br?.dr), dt);
     }
     if (this.combat && !this.combat.down) this.maws.update([...this.dogs].filter(([, d]) => d.on === 'you').map(([id]) => id), this.fpOn ? this.fpCam : this.camera, Boolean(this.combat.un), dt, this.time);
     else this.maws.hide();
@@ -3528,9 +3531,6 @@ export class Game {
           // (Dr Quench's out of the pump, and it's all over whoever's in there. Everybody else: she's let go)
           this.shake = Math.max(this.shake, 0.35);
           if (this.combat?.st) setTimeout(() => (this.screenFlash(0.5, 0.12, 0.8, 0.9, 0.5), this.hud.fluxed()), 420); // (once it's got to you)
-          break;
-        case 'fluxed': // (her end, and that's you covered)
-          if (e.p === this.net.myId) this.hud.fluxed();
           break;
         case 'heave':
           this.shake = Math.max(this.shake, 0.4);
@@ -4349,6 +4349,7 @@ export class Game {
       ease(this.downT) * 0.7 + cam.roll + cam.kick[2] + sr,
     );
     this.hold?.view(this.camera, this.pos, this.yaw, m);
+    this.palm?.view(this.camera, m);
     const fov = this.baseFov + cam.fov + cam.punch * lerp(CAM.CALM, 1, m);
     if (Math.abs(fov - cam.fovSet) > 0.02) {
       cam.fovSet = fov;

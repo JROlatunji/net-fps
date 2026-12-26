@@ -200,6 +200,7 @@ export class Hold {
     if (arm) this.pose(arm, G, camera);
   }
 
+  // (G.open: they're not shut on anything, and it's palm.js that's asking)
   // Knuckles at G.at, fingers along G.f and shut over the edge, and the arm back to your shoulder. (In the room; a right hand's done in the mirror)
   pose(arm, G, camera) {
     const [t, w] = [this.t, this.pull];
@@ -245,14 +246,14 @@ export class Hold {
     // fingers: along the top, and down the far side
     const axis = V().crossVectors(F, palm).normalize();
     arm.fingers.forEach((chain, n) => {
-      const bends = chain.length > 2 ? [0.06, 0.75] : [0.12];
+      const bends = G.open ? G.open[n].slice(0, chain.length - 1) : chain.length > 2 ? [0.06, 0.75] : [0.12];
       bends.forEach((a, k) => {
         const is = where(chain[k + 1]).sub(where(chain[k])).normalize();
-        const bend = a * shut - 0.25 * (1 - shut) + 0.06 * n * shut;
-        const want = F.clone().multiplyScalar(Math.cos(bend)).addScaledVector(palm, Math.sin(bend)).addScaledVector(lat, 0.07 * (n - 1.5) * (1 - 0.6 * shut)).normalize();
+        const bend = G.open ? a + (k ? G.open[n][0] : 0) : a * shut - 0.25 * (1 - shut) + 0.06 * n * shut;
+        const want = F.clone().multiplyScalar(Math.cos(bend)).addScaledVector(palm, Math.sin(bend)).addScaledVector(lat, (G.open ? 0.17 : 0.07 * (1 - 0.6 * shut)) * (n - 1.5)).normalize();
         turn(chain[k], Q().setFromUnitVectors(is, want));
       });
-      turn(chain.at(-1), Q().setFromAxisAngle(axis, (chain.length > 2 ? 0.85 : 1.15) * shut));
+      turn(chain.at(-1), Q().setFromAxisAngle(axis, G.open ? G.open[n][2] : (chain.length > 2 ? 0.85 : 1.15) * shut));
     });
     // the thumb, down this side of it
     if (arm.thumb.length > 1) {

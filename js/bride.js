@@ -274,9 +274,8 @@ export function stepBride(w, d, dt, on) {
     all.forEach((p, n) => place(p, GLASS - 0.9 + (n % 4) * 1.35, K.home.z + 12.4 + (n >> 2) * 1.2, 0));
     at(END_NOISES, (what) => noise(what, K.home.x, K.home.z + 3));
     at(END_SAYS, (id) => call(w, id));
-    if (was < END.spray + 0.6 && c.t >= END.spray + 0.6) for (const p of all) (p.eaten = true), w.events.push({ k: 'fluxed', p: p.id, x: p.m.x, y: UP + 1.5, z: p.m.z });
+    for (const p of all) p.eaten = false; // (it's only Dr Quench who's got it on him now: the Groom)
     if (c.t < END.end) return;
-    for (const p of all) p.eaten = true;
     return change(c, 'loot');
   }
   if (c.act === 'loot') {

@@ -499,11 +499,11 @@ What gets said, the first time each comes up:
 **The Groom's own scene (Dec 26).** It used to end with the magnet quenching, and that's how you lose now. The timing's `END` in `js/bridecut.js`, how it looks is `js/herend.js`. The words are Claude's, NOT approved.
 
 1. **The last cable goes, and she thrashes about,** roaring, for a few seconds: longer if somebody's still inside her, so they can get out. After 14 s they're out anyway (🔸). **Grace:** “That’s all her cables! Whoever’s in there, get OUT of her!”
-2. **She tries to do it again.** Up goes the ring; it sputters, and it's dead. **Grace:** “She’s doing it AGAIN?!” · **Jamal:** “With what? There’s nothing plugged in.”
-3. **So flux comes out of her everywhere instead,** all over every one of you, and Dr Quench full in the face. **Dr Quench:** “Oh, YES, darling!” · **Grace:** “I have never been so glad to be on the phone.”
-4. **Down she goes,** her hand hits the floor, and the magnet rolls off her finger and away.
-5. **He walks up to her, gets down on his knees and strokes her cheek, and she strokes him back** with the hand that never had the ring on. They're in love, and you leave them like that. “There, there. You were wonderful, darling.” · “Oh! Your hands are freezing. All four of them.” · “You go on ahead! We’ve got the thank you cards to write.”
-6. **Pick up the magnet,** and it floats over your other hand, for everybody to see.
+2. **She tries to do it again.** Up goes the ring, and it charges up exactly as it does before it quenches: the same white glow, cloud and frost, and everything in the air. And instead of going off it coughs, peters out, and everything drops (`chargeAt`). **Grace:** “She’s doing it AGAIN?!” · **Jamal:** “With what? There’s nothing plugged in.”
+3. **So flux comes out of her instead, all of it, at Dr Quench's face.** Nobody else gets any (his), and anybody who'd been fluxed on in the fight is clean again. **Dr Quench:** “Oh, YES, darling!” · **Grace:** “I have never been so glad to be on the phone.”
+4. **Over she goes, backwards,** flat out with her arms flung wide (his, from a photo), and the magnet rolls off her finger and away.
+5. **He lies down beside her, face to face, with his hand on her cheek** (his, from a photo), and she turns to look at him and strokes his hair with the hand that never had the ring on. They're in love, and you leave them like that. “There, there. You were wonderful, darling.” · “Oh! Your hands are freezing. All four of them.” · “You go on ahead! We’ve got the thank you cards to write.”
+6. **Pick up the magnet,** and it floats over your other hand, for everybody to see. Your own view has your real hand under it, palm up, first finger raised (his, from a photo): `js/palm.js`, on hold.js's arms.
 7. **It's what gets you out** (his). The great round magnet behind the altar is the door to the rocket, and it's stuck. Whoever's got hers holds it up to it: it drops out of the wall, and rolls aside. (Which door, and how, are Claude's.) **Grace:** “It won’t open! Is it stuck?!” · **Jamal:** “It’s a magnet. Use the other one.”
 
 ### What went before it

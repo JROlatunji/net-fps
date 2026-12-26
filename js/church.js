@@ -449,7 +449,7 @@ export class Church {
     this.pull(d, br, act, T, time);
     this.vortex.update(br, act, T, time, dt);
     (this.quench ??= new Quench(this)).update(act, T, time);
-    this.dressed.update(act, time, dt);
+    this.dressed.update(this.quench.lame ? 'ray' : act, time, dt); // (it's not meant to be doing that, either)
     this.levitate.update(br, act, time, dt);
     this.field2.update(br, act, time, dt);
     this.alarm.update(time);
@@ -844,20 +844,21 @@ export class Church {
       const p = this.her?.root.position ?? _a.set(K.home.x, UP, K.home.z);
       // (feeding: you want to see what)
       if (act === 'vortex') put(L[4], 0xc23cff, 60 + 90 * (d.br?.k ?? 0) + 14 * Math.sin(time * 17), 26, GLASS, UP + 6, K.home.z + 5);
-      else if (act === 'ray' && this.quench) {
+      else if (act === 'go' && this.ring) put(L[4], 0xe8d0ff, 5, 5, this.ring.root.position.x, this.ring.root.position.y + 0.5, this.ring.root.position.z + 0.6); // (the magnet, over whoever's hand)
+      else if (act === 'ray' || this.quench?.lame) {
         const [color, bright, side, dim] = this.quench.light(T);
         put(L[4], color, bright, 42, p.x, UP + 7, p.z + 5);
         put(L[0], side, dim, 26, 5, UP + 4, -254);
         put(L[1], side, dim, 26, 22, UP + 4, -254);
       }
       else
-      put(L[4], show && T < SHOW.on ? 0xffb8a0 : 0xc89aff, show ? (T > SHOW.run && T < SHOW.grab ? 9 : 26) : 30 + 6 * Math.sin(time * 3), 16, p.x, UP + (show ? 1.2 : 3), p.z + (show && T < SHOW.hand ? -4 : 5));
+      put(L[4], show && T < SHOW.on ? 0xffb8a0 : 0xc89aff, show ? (T > SHOW.run && T < SHOW.grab ? 9 : 26) : (act === 'fall' && T > END.fall) || act === 'loot' ? 9 : 30 + 6 * Math.sin(time * 3), 16, p.x, UP + (show ? 1.2 : 3), p.z + (show && T < SHOW.hand ? -4 : 5));
     }
     put(L[5], 0xfff0d8, 24, 13, eye.x < GLASS ? GLASS - 8 : GLASS + 8, UP + 3.4, K.z1 - 3);
     const at = d.cm?.at;
     const full = d.br?.th ? 1 : 0.5; // (nearly there, and it shines)
     if (at) put(L[6], d.br?.bd ? 0xff5a9a : full >= 1 ? 0xe8ffb0 : 0x9dff3a, 8 + 34 * full + (d.cm.a === 2 ? 14 * (1 - d.cm.f / 8) * (0.5 + 0.5 * Math.sin(time * (6 + 22 * (1 - d.cm.f / 8)))) : 0), 9 + 5 * full, at[0], at[1] + 0.5, at[2]);
-    else if (act === 'fall' || act === 'loot') put(L[6], 0xffe0c0, 30, 15, K.home.x + 2, UP + 4.4, K.home.z + 8.5); // (on her face, and him)
+    else if (act === 'fall' || act === 'loot') put(L[6], 0xffe0c0, act === 'fall' && T < END.fall ? 30 : 7, 15, K.home.x + 2.6, UP + 4.6, K.home.z + (act === 'fall' && T < END.fall ? 8.5 : -1.5)); // (on her face, and him)
     else put(L[6], this.pour.bad ? 0xff5a9a : 0x9dff6a, 8 + 17 * this.pour.k, 7 + 4.5 * this.pour.k, K.stand.x, UP + 1.6, K.stand.z - 1 + this.pour.k);
   }
 }

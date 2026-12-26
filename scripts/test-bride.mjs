@@ -241,10 +241,9 @@ if (!only || only === 'rules') {
     assert(!/quench/i.test(['gone1', 'gone2', 'gone3', 'end1', 'end2', 'end3', 'hug1', 'hug2', 'hug3', 'loot1', 'go1', 'door1', 'door2', 'door3'].map((id) => LINES[id][1]).join()));
     assert(w.log.some((e) => e.k === 'say' && /^gone[13]$/.test(e.id)), 'told to get out');
     assert(ticks(w, THROES.most + 1, () => c.act === 'fall') && ps.every((q) => !q.inside) && Math.hypot(c.b.x - BRIDE.home.x, c.b.z - BRIDE.home.z) < 0.3, 'back where she started');
-    ps.forEach((p) => ((p.c.useHeld = false), (p.eaten = false)));
-    ticks(w, END.spray);
-    assert(!ps.some((p) => p.eaten));
-    assert(ticks(w, 1, () => ps.every((p) => p.eaten)) && w.log.some((e) => e.k === 'fluxed'), 'all over all of you');
+    ps.forEach((p) => ((p.c.useHeld = false), (p.eaten = true)));
+    ticks(w, END.empty);
+    assert(!ps.some((p) => p.eaten) && !w.log.some((e) => e.k === 'fluxed'), 'it’s Dr Quench who gets it, and nobody else');
     for (const [t, id] of END_SAYS) assert(LINES[id] && t < END.end, id);
     assert(ticks(w, END.end + 1, () => c.act === 'loot') && ticks(w, 0.2) === false && w.gates.apse === 1, 'and there’s no way out yet');
     assert(Math.hypot(BRIDE.loot[0] - BRIDE.home.x, BRIDE.loot[1] - BRIDE.home.z) > 9, 'it’s rolled away from her');
