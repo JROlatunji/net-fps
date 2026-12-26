@@ -21,54 +21,75 @@ scene.add(sky, sun, sun.target, lamp, lamp.target);
 const mat = (color, o = {}) => new T3.MeshLambertMaterial({ color, ...o });
 const glow = (color) => new T3.MeshBasicMaterial({ color, fog: false });
 const M = {
-  lit: mat('#5fb8e0', { emissive: '#1c86c4' }), black: mat('#2b3444'), floor: mat('#b9c4d4'), dome: mat('#7f93b0', { emissive: '#0d3a58' }), moss: mat('#6fae4e'), post: mat('#a9b5cc'), drum: mat('#9fb4c8'),
+  lit: mat('#5fb8e0', { emissive: '#1c86c4' }), black: mat('#2b3444'), floor: mat('#b9c4d4'), dome: mat('#7f93b0', { emissive: '#0d3a58' }), moss: mat('#6fae4e'), hedge: mat('#3f7d36'), bed: mat('#c9628f'), lip: mat('#8f9fb8'), glass: mat('#cfe8ff', { transparent: true, opacity: 0.12, depthWrite: false }), post: mat('#a9b5cc'), drum: mat('#9fb4c8'),
   rail: mat('#ffd21f', { emissive: '#a88200' }), rad: mat('#ff9f7a'), dark: mat('#0d3478'), ice: mat('#6d8494', { emissive: '#14242c' }), ring: new T3.MeshBasicMaterial({ color: '#bfeaf0', fog: false }), cult: new T3.MeshBasicMaterial({ color: '#040507' }), blue: glow('#38c8ff'), white: glow('#fff6df'),
 };
 // walls: from outside you see through them
 const WALLS = Object.fromEntries([['wall', '#56657c'], ['inside', '#8fa1ac'], ['blocks', '#8496a0'], ['pale', '#e6ece8'], ['concrete', '#8d9094'], ['rock', '#5a5f78'], ['green', '#7d9c94'], ['cliff', '#8fb4c4']].map(([k, c]) => [k, (M[k] = mat(c))]));
-const hidden = [];
+const hidden = [], small = []; // (small: not worth drawing from a long way off)
 const add = (g, m, x = 0, y = 0, z = 0, to = scene) => { const o = new T3.Mesh(g, m); o.position.set(x, y, z), (o.castShadow = o.receiveShadow = !Object.values(WALLS).includes(m) && !m.isMeshBasicMaterial), to.add(o); return o; };
 const cube = (w, h, d) => new T3.BoxGeometry(w, h, d);
 const bar = (a, b, r, m = M.post) => { const o = add(new T3.CylinderGeometry(r, r, a.distanceTo(b), 8), m); o.position.lerpVectors(a, b, 0.5), o.quaternion.setFromUnitVectors(V(0, 1, 0), b.clone().sub(a).normalize()); return o; };
 const edges = (w, d, m, to, y = 0) => { for (const [a, b, x, z] of [[w, 0.09, 0, d / 2], [w, 0.09, 0, -d / 2], [0.09, d, w / 2, 0], [0.09, d, -w / 2, 0]]) add(cube(a, 0.09, b), m, x, y - 0.04, z, to); };
 for (const b of J.B) {
-  if (b.m === 'dome') continue;
   const o = add(cube(b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0), M[b.m], (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2);
   if (WALLS[b.m]) hidden.push(o);
-  if (b.m === 'lit') { const g = new T3.Group(); g.position.set(o.position.x, b.y1, o.position.z), scene.add(g), edges(b.x1 - b.x0, b.z1 - b.z0, M.blue, g); }
+  if (Math.max(b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0) < 30) small.push(o);
+  if (b.m === 'lit') { const g = new T3.Group(); g.position.set(o.position.x, b.y1, o.position.z), scene.add(g), small.push(g), edges(b.x1 - b.x0, b.z1 - b.z0, M.blue, g); }
 }
-const [DOWN, FWD] = [Math.PI / 2, (h) => V(J.WAY[h][0][0], 0, J.WAY[h][0][1])], SIDE = (h) => V(J.WAY[h][1][0], 0, J.WAY[h][1][1]);
-// the round ones you go over the top of: flat enough on top to stand on
-for (const [x, , z, y, r] of J.DOMES) add(new T3.SphereGeometry(r, 32, 20), M.dome, x, y - r * 0.92, z).scale.y = 0.92;
-for (const c of J.CYL) hidden.push(add(new T3.CylinderGeometry(c.r, c.r, c.y1 - c.y0, 64), M.cliff, c.x, (c.y0 + c.y1) / 2, c.z));
+for (const c of J.CYL) hidden.push(add(new T3.CylinderGeometry(c.r, c.r, c.y1 - c.y0, 90), M.cliff, c.x, (c.y0 + c.y1) / 2, c.z));
 for (const [x, y, z] of J.RAILS) { const g = new T3.Group(); for (const e of [-0.4, 0.4]) add(cube(0.08, 0.95, 0.08), M.rail, e, 0.48, 0, g); add(cube(0.9, 0.1, 0.1), M.rail, 0, 0.98, 0, g); g.position.set(x, y, z), scene.add(g); }
-// the cult, where there's somebody to fight in the clip. They only stand there
-for (const [x, y, z] of J.CULT) { const g = new T3.Group(); add(new T3.ConeGeometry(0.5, 1.9, 7), M.cult, 0, 0.95, 0, g), add(new T3.IcosahedronGeometry(0.26, 0), M.cult, 0, 1.95, 0, g), add(new T3.SphereGeometry(0.13, 8, 8), M.white, 0, 1.95, 0, g).scale.setScalar(2.1), g.position.set(x, y, z), scene.add(g); }
-for (const o of J.TUBES) {
-  const [x, y, z] = o.p;
-  if (o.square) {
-    // the shaft: stood on its corner
-    for (let k = 0; k < 4; k++) { const g = new T3.Group(); g.position.set(x, y - 2, z), scene.add(g); const m = add(cube(o.long, 1, o.square * 2).translate(0, -o.square, 0), M.blocks, 0, 0, 0, g); hidden.push(m), g.rotation.x = Math.PI / 4 + (k * Math.PI) / 2; for (let i = 0; i < 9; i++) hidden.push(add(cube(3 + ((i * 7 + k * 3) % 5) * 2.4, 1 + ((i * 5 + k) % 3), 1.6 + ((i * 3 + k) % 4)), M.blocks, -30 + i * 7.4, -o.square + 0.8, -13 + ((i * 11 + k * 5) % 27), g)); }
-    // light coming in at the side of it
-    const g = add(cube(12, 0.1, 9), M.blue, x + 3, y + 7, z - 9.6); g.rotation.x = Math.PI / 4;
-    const l = new T3.PointLight('#5fd0ff', 70, 40, 1.3); l.position.set(x + 4, y + 4, z - 6), scene.add(l);
-    continue;
-  }
-  const out = SIDE(o.h).multiplyScalar(-o.side), g = new T3.Group();
-  g.position.set(x, y, z), g.lookAt(x + out.x, y, z + out.z), scene.add(g);
-  add(new T3.TorusGeometry(o.shut ? 1.9 : 1.75, o.shut ? 0.35 : 0.16, 10, 36), o.shut ? M.ice : M.ring, 0, 0, 0.25, g), add(new T3.TorusGeometry(o.shut ? 1.3 : 2.1, 0.1, 8, 36), M.ring, 0, 0, 0.35, g);
-  if (o.shut) add(new T3.CircleGeometry(1.8, 32), M.ice, 0, 0, 0.2, g);
-  else { const l = new T3.PointLight('#c8fff4', 40, 26, 1.3); l.position.set(x + out.x * 1.5, y, z + out.z * 1.5), scene.add(l); add(new T3.CylinderGeometry(1.5, 1.5, 6, 28, 1, true).rotateX(DOWN), new T3.MeshBasicMaterial({ color: '#79b9b0', side: T3.BackSide }), 0, 0, -3, g); }
-}
+// the cult: behind you at the start, and up over the tiny hole
+const figure = (x, y, z, to = scene) => { const g = new T3.Group(); add(new T3.ConeGeometry(0.5, 1.9, 7), M.cult, 0, 0.95, 0, g), add(new T3.IcosahedronGeometry(0.26, 0), M.cult, 0, 1.95, 0, g), add(new T3.SphereGeometry(0.24, 8, 8), M.white, 0, 1.95, 0, g).scale.setScalar(1.15), g.position.set(x, y, z), to.add(g); return g; };
+for (const p of J.CULT) figure(...p);
+const den = Array.from({ length: 9 }, (_, i) => figure(J.DEN[0] + 5 * Math.cos(i * 0.7), J.DEN[1], J.DEN[2] + 5 * Math.sin(i * 0.7)));
+const lampAt = (p, c, i, d) => { const l = new T3.PointLight(c, i, d, 1.2); l.position.set(...p), scene.add(l); return l; };
 // what comes out of the wall
-const pushers = J.PUSH.map((o) => { const g = new T3.Group(); g.position.set(o.c[0], o.c[1], o.c[2]), g.lookAt(o.c[0] + o.n[0], o.c[1], o.c[2] + o.n[1]), scene.add(g); const k = add(o.ball ? new T3.SphereGeometry(o.h / 2, 24, 16) : cube(o.w, o.h, 1), M.rad, 0, o.h / 2 - (o.ball ? 0.2 : 0), 0, g); return { o, k, puff: add(new T3.SphereGeometry(o.ball ? 1.2 : 0.6, 10, 8), mat('#ffffff', { transparent: true, opacity: 0.7, emissive: '#667788' }), 0, o.h / 2, 0.4, g) }; });
-// the V, with the light behind it
-{ const [a, h] = [(f, r, u) => V(189 + f, u, 57 + r), 7]; for (const [p, q] of [[a(204, 9, -40), a(204, 34, 30)], [a(204, 9, -40), a(204, -8, 30)]]) hidden.push(bar(p, q, 1.8, M.wall)); add(cube(0.2, 26, 18), glow('#49a8d8'), 189 + 205.6, 14, 57 + 13); const l = new T3.PointLight('#5fc8ff', 220, 110, 1.1); l.position.set(189 + 190, 16, 57 + 8), scene.add(l); }
-// lights: the green room, the slot, the shaft at the end, and the fight
-for (const [f, r, u, c, i, d] of [[493, 122, 9, '#a8e0d4', 70, 40], [493, 104, 2, '#a8e0d4', 24, 24], [493, 138, -4.6, '#ffffff', 14, 16], [493, 155, -4.6, '#ffffff', 14, 16]]) { const l = new T3.PointLight(c, i, d, 1.2); l.position.set(f, u, r), scene.add(l); }
-for (const [p, c, i] of [[[502.3, -5.6, 247], '#ffc27a', 16], [[506, -8, 281], '#e8eeff', 26], [[498, -10, 300], '#e8eeff', 20], [[502, -14, 318], '#5fd0ff', 26]]) { const l = new T3.PointLight(c, i, 26, 1.2); l.position.set(...p), scene.add(l); }
-add(cube(0.12, 4.4, 0.12), M.white, 503.35, -6.6, 243), add(cube(0.12, 4.4, 0.12), M.white, 501.45, -6.6, 243);
-const goal = add(new T3.TorusGeometry(1.1, 0.12, 8, 30), M.blue, J.GOAL[0], J.GOAL[1] + 1.3, J.GOAL[2] + 3.4);
+const pushers = J.PUSH.map((o) => { const g = new T3.Group(); g.position.set(...o.c), g.lookAt(o.c[0] + o.n[0], o.c[1], o.c[2] + o.n[1]), scene.add(g); return { o, k: add(cube(o.w, o.h, 1), M.rad, 0, o.h / 2, 0, g), puff: add(cube(o.w * 0.9, 0.5, 0.3), mat('#ffffff', { transparent: true, opacity: 0.75, emissive: '#8899aa' }), 0, o.h * 0.6, 0.3, g) }; });
+// the lift; the floors that tip; the gates
+const lift = new T3.Group(), L = J.LIFT; add(cube(L.x1 - L.x0, 0.8, L.z1 - L.z0), M.dome, 0, -0.4, 0, lift), edges(L.x1 - L.x0, L.z1 - L.z0, M.blue, lift), lift.position.set((L.x0 + L.x1) / 2, 0, (L.z0 + L.z1) / 2), scene.add(lift);
+const plates = J.TILT.map((o) => { const g = new T3.Group(), long = o.n[0] ? o.z1 - o.z0 : o.x1 - o.x0; g.position.set(o.n[0] ? o.h[0] : (o.x0 + o.x1) / 2, o.y, o.n[0] ? (o.z0 + o.z1) / 2 : o.h[2]), g.rotation.y = Math.atan2(o.n[0], o.n[1]), scene.add(g); const k = new T3.Group(); g.add(k), add(cube(long, 0.25, o.wide), o.every ? M.rad : M.lit, 0, -0.13, o.wide / 2, k); for (let i = 0; i < 5; i++) add(cube(0.12, 0.05, o.wide), M.dark, -long / 2 + (long * (i + 0.5)) / 5, 0.01, o.wide / 2, k); return k; });
+const gates = J.GATE.map((o) => { const [x, y, z] = [(o.x0 + o.x1) / 2, o.y0, (o.z0 + o.z1) / 2], h = o.y1 - o.y0, d = [o.x1 - o.x0, o.z1 - o.z0]; const half = (up) => { const g = new T3.Group(); g.position.set(x, y, z), scene.add(g); const t = o.jaws ? h / 2 : h; add(cube(d[0], t, d[1]), M.rad, 0, up ? h - t / 2 : t / 2, 0, g); if (o.jaws) for (let i = 0; i < 6; i++) add(new T3.ConeGeometry(0.3, 0.7, 4), M.white, -d[0] / 2 + (d[0] * (i + 0.5)) / 6, up ? h / 2 : h / 2, 0, g).rotation.x = up ? Math.PI : 0; return g; }; return { o, h, up: half(true), low: o.jaws ? half(false) : null }; });
+// the shafts, leaning in, and what goes off on them
+for (const [[x, y, z], [a, b]] of J.SHAFT) hidden.push(bar(V(x - a * 16, y - 62, z - b * 16), V(x + a * 13, y + 50, z + b * 13), 1.9, M.wall));
+const blasts = J.BLAST.map((o) => add(new T3.SphereGeometry(1, 20, 14), new T3.MeshBasicMaterial({ color: '#dff6ff', transparent: true, depthWrite: false, fog: false }), ...o.c));
+{ const p = J.BLAST[3].c; add(cube(30, 50, 0.3), glow('#3b8fc0'), p[0], p[1] + 10, p[2] + 60); scene.children.at(-1).visible = false; lampAt([p[0] - 4, p[1] + 14, p[2] - 20], '#5fc8ff', 300, 110); }
+// the bit of a ledge round the drum
+for (const o of J.RING) { const g = new T3.RingGeometry(o.r0, o.r1, 90, 1).rotateX(-Math.PI / 2); add(g, M.lit, o.x, o.y, o.z), add(new T3.CylinderGeometry(o.r1, o.r1, 0.5, 90, 1, true), M.blue, o.x, o.y - 0.25, o.z).castShadow = false; }
+// the view: the Earth, bits of the station floating off, and a great shaft of light; and the dozen of them
+const SKY = new T3.Group(); scene.add(SKY);
+{
+  const at = J.WAY[2], o = J.PORTAL[2].e;
+  const c = document.createElement('canvas'), g = c.getContext('2d'); (c.width = 512), (c.height = 256);
+  const sea = g.createLinearGradient(0, 0, 0, 256); sea.addColorStop(0, '#bfeaff'), sea.addColorStop(0.3, '#2f8fe0'), sea.addColorStop(1, '#0d3f9a'), (g.fillStyle = sea), g.fillRect(0, 0, 512, 256);
+  for (let i = 0; i < 150; i++) { const q = Math.sin(i * 91.7) * 999, z = Math.sin(i * 37.1) * 999, x = (q - Math.floor(q)) * 512, y = (z - Math.floor(z)) * 256; (g.fillStyle = i < 50 ? '#3f8f5c' : '#ffffffb0'), g.beginPath(), g.ellipse(x, y, 8 + (i % 7) * 6, 3 + (i % 5) * 3, i, 0, 7), g.fill(); }
+  const tex = new T3.CanvasTexture(c); tex.colorSpace = T3.SRGBColorSpace;
+  add(new T3.SphereGeometry(330, 64, 40), new T3.MeshBasicMaterial({ map: tex, fog: false }), o[0] - 60, o[1] - 250, o[2] + 520, SKY), add(new T3.SphereGeometry(340, 64, 40), new T3.MeshBasicMaterial({ color: '#7fd0ff', transparent: true, opacity: 0.16, side: T3.BackSide, fog: false }), o[0] - 60, o[1] - 250, o[2] + 520, SKY);
+  const ray = add(new T3.ConeGeometry(60, 260, 30, 1, true), new T3.MeshBasicMaterial({ color: '#7fdcff', transparent: true, opacity: 0.1, side: T3.DoubleSide, depthWrite: false, fog: false }), o[0] + 70, o[1] + 60, o[2] + 130, SKY); ray.rotation.z = -0.6;
+  for (let i = 0; i < 26; i++) { const a = i * 2.4, d = 45 + ((i * 37) % 90), m = add(new T3.DodecahedronGeometry(3 + (i % 5) * 2, 0), mat('#4d6690', { emissive: '#14233f' }), o[0] + Math.cos(a) * d, o[1] - 30 + ((i * 53) % 80), o[2] + 50 + Math.abs(Math.sin(a)) * d, SKY); m.scale.y = 1.6 + (i % 3), (m.rotation.z = 0.3 * Math.sin(i)); }
+}
+const rings = J.PORTAL.map((o) => { const g = new T3.Group(); g.position.set(o.c[0], o.c[1] + 1.35, o.c[2]), g.lookAt(o.i[0], o.c[1] + 1.35, o.i[2]), scene.add(g), add(new T3.TorusGeometry(1.5, 0.16, 10, 40), M.ring, 0, 0, 0, g), add(new T3.TorusGeometry(1.85, 0.3, 8, 40), M.ice, 0, 0, -0.1, g); return add(new T3.CircleGeometry(1.42, 36), new T3.MeshBasicMaterial({ color: '#2f9fb8', side: T3.DoubleSide, fog: false }), 0, 0, -0.05, g); });
+// the garden, and what's behind you as you come in
+{ const [x, y, z] = [J.BEHIND[0] - 0.8, J.BEHIND[1], J.BEHIND[2]]; for (const [f, r, h] of [[15, -8, 6], [33, 2, 8], [25, -10, 7], [23, 9.5, 6], [16, 9, 5]]) { const X = x + f, Z = z + r; bar(V(X, y, Z), V(X + 0.4, y + h, Z), 0.28, M.hedge); for (let i = 0; i < 4; i++) add(new T3.IcosahedronGeometry(1.7, 1), M.moss, X + 1.3 * Math.cos(i * 1.7), y + h + 0.5 * i - 0.6, Z + 1.3 * Math.sin(i * 1.7)); } add(new T3.CylinderGeometry(3, 3, 0.08, 40), glow('#5fd0e8'), x + 26, y + 0.03, z - 0.5).visible = false; lampAt([x + 24, y + 12, z], '#fff1c8', 120, 44); }
+// the door, a long way down: a speck. And the room behind it
+const G2 = J.GOAL, DOOR = J.DOOR; const inRoom = (p) => p[1] < -80 && p[0] < DOOR.x0 && p[0] > DOOR.x0 - 21;
+for (const z of [-0.95, 0.95]) add(cube(0.14, 2.6, 0.14), M.white, DOOR.x0 - 21.2, -86.7, (DOOR.z0 + DOOR.z1) / 2 + 0.3 + z);
+const speck = add(new T3.PlaneGeometry(1.7, 2.5), new T3.MeshBasicMaterial({ color: '#fff0c4', fog: false, side: T3.DoubleSide }), DOOR.x0 - 21.25, -86.75, (DOOR.z0 + DOOR.z1) / 2 + 0.3); speck.rotation.y = Math.PI / 2;
+lampAt([DOOR.x0 - 22.5, -86, (DOOR.z0 + DOOR.z1) / 2], '#ffe2a8', 14, 22), lampAt([DOOR.x0 - 10, -84, (DOOR.z0 + DOOR.z1) / 2], '#eaf2ff', 22, 30), lampAt([DOOR.x0 + 12, -85.4, (DOOR.z0 + DOOR.z1) / 2], '#5fc8ff', 40, 20);
+const slide = add(cube(DOOR.x1 - DOOR.x0, DOOR.y1 - DOOR.y0, DOOR.z1 - DOOR.z0), M.rad, (DOOR.x0 + DOOR.x1) / 2, (DOOR.y0 + DOOR.y1) / 2, (DOOR.z0 + DOOR.z1) / 2);
+const GUEST = ['#e23b2e', '#3a78c8', '#d8a01e', '#3a9a5a', '#c04fb0', '#f07a2a', '#5fb8c8', '#8a5fd0', '#e08aa8', '#7a8a30', '#b03a4a', '#2f5fa0', '#c8b060', '#50a088', '#a06a40', '#d0d4da'];
+const pads = J.PADS.map(([x, y, z], i) => { add(new T3.TorusGeometry(0.75, 0.07, 6, 28).rotateX(Math.PI / 2), M.ring, x, y + 0.04, z); const g = new T3.Group(); add(new T3.CapsuleGeometry(0.3, 0.75, 4, 10), mat(GUEST[i], { emissive: '#181818' }), 0, 0.72, 0, g), add(new T3.SphereGeometry(0.3, 14, 10), mat('#ffffff', { emissive: '#30343c' }), 0, 1.5, 0, g), g.position.set(x, y, z), (g.visible = false), scene.add(g); return g; });
+const boardC = Object.assign(document.createElement('canvas'), { width: 512, height: 128 }), boardT = new T3.CanvasTexture(boardC); boardT.colorSpace = T3.SRGBColorSpace;
+{ const o = add(new T3.PlaneGeometry(5.6, 1.4), new T3.MeshBasicMaterial({ map: boardT, fog: false }), DOOR.x0 - 0.15, -83.7, (DOOR.z0 + DOOR.z1) / 2); o.rotation.y = -Math.PI / 2; }
+let wrote = '';
+const board = (text) => { if (text === wrote) return; wrote = text; const g = boardC.getContext('2d'); (g.fillStyle = '#06122b'), g.fillRect(0, 0, 512, 128), (g.fillStyle = '#ffd21f'), (g.font = '700 50px system-ui,sans-serif'), (g.textAlign = 'center'), (g.textBaseline = 'middle'), g.fillText(text, 256, 66, 490), (boardT.needsUpdate = true); };
+// how many are in, s after you got there; and how long till the door goes. (In the game it's half of you, and then 20 s. It's hurried along here)
+const FULL = 6, HURRY = 7;
+function waiting(s) { const n = s < 0 ? 0 : Math.min(FULL, 1 + Math.floor(s / 1.1)); pads.forEach((o, i) => (o.visible = i > 0 && i < n)); const left = Math.ceil(HURRY - s); board(s < 0 ? 'Wait here' : left > 0 ? (n < FULL ? `${n} of ${FULL} here` : `Door opens in ${left}`) : 'Go'); return s >= HURRY; }
+const goal = add(new T3.TorusGeometry(1.1, 0.12, 8, 30), M.blue, G2[0] + 3.4, G2[1] + 1.3, G2[2]); goal.rotation.y = Math.PI / 2;
+// what they shoot
+const bolts = Array.from({ length: 12 }, () => { const o = add(new T3.SphereGeometry(0.22, 10, 8), M.white, 0, -999, 0); o.userData = { v: V(0, 0, 0), t: 0 }; return o; });
+let shot = 0;
 // whoever's running it
 const man = new T3.Group();
 add(new T3.CapsuleGeometry(0.3, 0.75, 4, 10), mat('#e23b2e', { emissive: '#3a0c08' }), 0, 0.72, 0, man), add(new T3.SphereGeometry(0.3, 14, 10), mat('#ffffff', { emissive: '#30343c' }), 0, 1.5, 0, man), add(cube(0.4, 0.55, 0.22), mat('#ffffff'), 0, 0.95, -0.34, man), add(cube(0.3, 0.18, 0.2), M.dark, 0, 1.52, 0.18, man);
@@ -77,27 +98,30 @@ scene.add(man);
 const signs = J.SPOT.map((p, i) => { const c = Object.assign(document.createElement('canvas'), { width: 128, height: 128 }), g = c.getContext('2d'); g.fillStyle = '#fff', g.beginPath(), g.arc(64, 64, 60, 0, 7), g.fill(), (g.fillStyle = '#0b1f44'), (g.font = '700 80px system-ui,sans-serif'), (g.textAlign = 'center'), (g.textBaseline = 'middle'), g.fillText(i + 1, 64, 69); const o = new T3.Sprite(new T3.SpriteMaterial({ map: new T3.CanvasTexture(c), sizeAttenuation: false, depthTest: false, fog: false })); o.material.map.colorSpace = T3.SRGBColorSpace, o.position.set(...p), o.scale.setScalar(0.05), scene.add(o); return o; });
 
 const TEXT = [
-  ['The whole route', 'Your clip, beat for beat: the same order, the same turns, the wall on the same side. The bright slabs are the way on, where the clip has red light.', [['How you jump', 'Jump. Press again in the air for a push. Keep holding it and your suit’s jets lift you, then let you down slowly for 3 seconds.'], ['Falling', 'You’re back at the last yellow handrail. Those are mine: you never see where you’d come back to in the clip.'], ['How long it takes', ''], ['Not in it', 'Anything to fight. The black figures stand where there’s somebody in the clip.']]],
-  ['The way in', 'Through the hole, left round a pillar, and out on to a black shelf over a drop.', [['The way on', 'A lit slab on the right-hand wall. Then a tunnel past the end of it, and a ledge up to the corner.']], '0:00 to 0:39'],
-  ['Round the wall', 'Off the corner, to the right, without seeing where to. Then two of the longest leaps, always with the wall on your right.', [['At the end', 'A ledge that sticks straight out, with somebody on it. Then up on to a great block.']], '0:39 to 1:07'],
-  ['The island', 'Off the wall altogether, out to one leaning rock, up it, and over to the corner of the next wall.', [], '1:07 to 1:20'],
-  ['The pushers', 'A thin black ledge. You wait, pressed against the wall, for what comes out of it.', [['The way on', 'A puff of frost a second before each one goes. Cross when it’s gone back in.']], '1:20 to 2:12'],
-  ['The round ones', 'Across to the other wall, so it’s on your left now. Under a round one, up over the top of the next, and along to a square block.', [['Then you wait', 'Till the wall lets you on to the little block, and off it again.']], '2:12 to 2:48'],
-  ['The shaft', 'A quiet corridor, then a huge square shaft stood on its corner, with light pouring in at the side.', [['The way on', 'Out and down to a dark ledge, a lit strip, and all the way to a hole at the far end.']], '2:48 to 3:14'],
-  ['The pillars', 'Left, right, left, right, from pillar to pillar, being shot at.', [['The end of it', 'Down to a small slab, the next, and a leap into a thin slot in the end wall.']], '3:14 to 4:01'],
-  ['The round holes', 'A hall with round holes all over both walls. Only one goes anywhere.', [['The way on', 'Over to the right, along underneath them, over the top of a round one, up a step, and up into the one that’s wide open.']], '4:01 to 4:38'],
-  ['The green room', 'A black pipe, then somewhere green and calm. Down a crack in the floor, and through white rooms and a crawlway.', [['Nothing happens', 'It’s the rest in the middle.']], '4:38 to 5:17'],
-  ['The mist', 'Out into bright mist with the wall on your left. Round the belly of a great drum, under the next, and the longest leap there is, at a slot with a light in it.', [], '5:17 to 5:42'],
-  ['The concrete', 'A crack, a room, and a tall narrow shaft. You go down it by a thin ledge on the left, a block on the right, and a block on the left.', [['The end', 'A hole with light in it, and the first fight.']], '5:42 to 6:12'],
+  ['The whole route', 'Built from your 48 screenshots and what you said about each. The blue is the way on.', [['How you jump', 'Jump. Press again in the air for a push. Keep holding it and your suit’s jets lift you, then let you down slowly for 3 seconds.'], ['Falling', 'You’re back at the last yellow handrail.'], ['How long it takes', '']]],
+  ['The hole', 'Out through a hole in the station to get away from the cult, and straight on to a jump.', [['The first gap', 'Between two uprights. Too far either way and you hit one.'], ['Then', 'The first leap down, to a narrow shelf.']], '0:00 to 0:27'],
+  ['The blocks', 'A corridor there’s barely room for one of you in, then the first blocks. Then a massive leap down.', [['What’s hard', 'The shelf you’re leaping at has blocks on it too. Look before you jump, and land between them.']], '0:27 to 0:53'],
+  ['Out and down', 'Two things sticking out over the abyss, each further out and further down than it looks. The second’s hardly there at all.', [['Then', 'Back in to the corner of the next wall.']], '0:53 to 1:32'],
+  ['The squeeze', 'A ledge as wide as you are, with a roof on it, so there’s no jumping.', [['The long ones', 'They stay in for about as long as it takes to run past. Go the moment one’s back in, and don’t stop.']], '1:32 to 2:14'],
+  ['The lift', 'Across to the other wall, over a tall slope, and on to a lift that doesn’t wait.', [['The slope', 'Stand about on it and you slide off.'], ['Off the lift', 'On to next to nothing.']], '2:14 to 2:49'],
+  ['The machine', 'Round a corner and into its belly. Gates drop, jaws snap shut, and the floor tips you out to the left.', [['The way on', 'Wait for a gate to open while the floor behind it’s flat. Then run.']], '2:49 to 3:28'],
+  ['The slanted shafts', 'From here they line up as a V. There’s one small platform on each.', [['It goes off', 'Every platform does: it glows for a second and a bit, then blows you off.'], ['The way out', 'A tiny hole in the end wall, with three of the cult over it, shooting.']], '3:28 to 3:56'],
+  ['The portals', 'A tight squeeze, a leap over a chasm, and then look at that. A dozen portals, and only one goes anywhere.', [['The wrong ones', 'Some throw you out into the abyss. The others put you in a room full of the cult.'], ['Which one', 'It’s a different one every go.']], '3:56 to 4:45'],
+  ['The garden', 'It’s no business being on a space station.', [['The way on', 'There’s a hole, hidden behind the hedge in the far right corner.']], '4:45 to 5:15'],
+  ['The leap of faith', 'Round a drum on a ledge you can hardly get your feet on. At the end of it there’s nothing, and a speck of light 51 m down.', [['The speck', 'It’s a door. Jump, push, float, and don’t let go too soon.']], '5:15 to 5:42'],
+  ['The staging area', 'Through the door, and everybody waits here for the rest. The window looks back up at the leap, so you can watch your friends do it.', [['The door', 'Once half of you are in, it opens 20 seconds later, and anybody still out there is pulled in. Here it’s hurried along, with five stand-ins.'], ['After it', 'A plain corridor to the first of the three fights.']]],
 ];
+const way0 = 3;
 let [mode, sec, t, playing, fly, R, line] = ['orbit', 0, 0, false, null];
-const path = new T3.MeshBasicMaterial({ color: '#ffd21f' });
+const path = new T3.MeshBasicMaterial({ color: '#ffd21f' }), low = [];
 function plan() {
-  R = J.run();
-  if (line) scene.remove(line), line.geometry.dispose();
-  const pts = [];
-  for (let q = 0; q < R.long; q += 0.15) { const p = V(...J.where(R, q).p).add(V(0, 0.25, 0)); if (!pts.length || pts.at(-1).distanceTo(p) > 0.5) pts.push(p); }
-  line = new T3.Mesh(new T3.TubeGeometry(new T3.CatmullRomCurve3(pts), pts.length * 2, 0.14, 5), path), scene.add(line);
+  R = J.run({ way: way0 });
+  if (line) scene.remove(line);
+  line = new T3.Group();
+  let pts = [];
+  const lay = () => { if (pts.length > 1) line.add(new T3.Mesh(new T3.TubeGeometry(new T3.CatmullRomCurve3(pts), pts.length * 2, 0.12, 5), path)); pts = []; };
+  for (let q = 0; q < R.long; q += 0.12) { const { p: a, s } = J.where(R, q), p = V(...a).add(V(0, 0.25, 0)), d = pts.length ? pts.at(-1).distanceTo(p) : 9; low[s.sec] = Math.min(low[s.sec] ?? 99, a[1]); if (d > 9 && pts.length) lay(); if (!pts.length || d > 0.4) pts.push(p); }
+  lay(), scene.add(line);
 }
 const press = (id, on) => $(id).setAttribute('aria-pressed', on);
 // from outside it's a model: pale, and you can see through the walls. From inside it's dark
@@ -137,7 +161,7 @@ function show(n, move = true) {
 const view = (n) => {
   const b = new T3.Box3(), [a, z] = n ? [R.starts[n - 1], R.starts[n] ?? R.long] : [0, R.long];
   for (let q = a; q < z; q += 0.5) b.expandByPoint(V(...J.where(R, q).p));
-  const to = b.getCenter(V(0, 0, 0)), l = b.getSize(V(0, 0, 0)).length(), h = n ? new T3.Vector3(...[[-0.75, 0.6, 0.45], [-0.35, 0.55, -0.8], [-0.35, 0.55, -0.8], [0.8, 0.6, 0.2], [-0.8, 0.6, 0.35], [-0.35, 0.7, 0.75], [-0.5, 0.65, 0.8], [-0.6, 0.6, -0.65], [0.8, 0.7, 0.2], [-0.8, 0.6, 0.2], [-0.8, 0.6, 0.3]][n - 1]) : V(-0.25, 0.8, 0.75);
+  const to = b.getCenter(V(0, 0, 0)), l = b.getSize(V(0, 0, 0)).length(), h = n ? new T3.Vector3(...[[-0.8, 0.55, 0.35], [-0.8, 0.5, 0.3], [-0.8, 0.5, 0.3], [-0.35, 0.45, -0.8], [0.3, 0.5, 0.8], [0.85, 0.35, -0.2], [0.55, 0.45, -0.75], [0.4, 0.6, -0.75], [-0.6, 0.7, 0.5], [-0.35, 0.45, 0.85], [-0.8, 0.5, 0.5]][n - 1]) : V(-0.7, 0.75, 0.35);
   return [h.normalize().multiplyScalar(l * (n ? 0.85 : 0.95) * Math.max(1, 1.35 / Math.max(0.5, cam.aspect))).add(to), to];
 };
 TEXT.forEach((x, i) => { const b = el('button', i ? String(i) : 'All'); b.setAttribute('aria-label', x[0]); b.onclick = () => show(i); $('tabs').append(b); });
@@ -153,7 +177,7 @@ const keys = {}, G = { on: false };
 let stick = [0, 0], hop = false, runs = false;
 function begin(s = 0) {
   const i = s ? J.RAILS.findIndex((r) => r[4] === s) : 0;
-  Object.assign(G, { on: true, me: J.start(J.RAILS[i].slice(0, 3)), rail: i, best: i, from: i, t: 0, falls: 0, out: 0, done: false, yaw: J.RAILS[i][3], pitch: 0, sec: J.RAILS[i][4], acc: 0, note: 0, dip: 0 });
+  Object.assign(G, { on: true, me: J.start(J.RAILS[i].slice(0, 3)), rail: i, best: i, from: i, t: 0, falls: 0, out: 0, done: false, way: Math.floor(Math.random() * 12), den: 0, room: -1, yaw: J.RAILS[i][3], pitch: 0, sec: J.RAILS[i][4], acc: 0, note: 0, dip: 0 });
   setPlay(false), setMode('mine'), document.body.classList.add('in'), document.body.classList.toggle('touch', touch), say(TEXT[G.sec][0]);
   if (!touch) lock();
 }
@@ -193,15 +217,26 @@ function tick(dt) {
   let f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) + stick[1], r = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + stick[0];
   const l = Math.hypot(f, r); if (l > 1) (f /= l), (r /= l);
   const [s, c] = [Math.sin(G.yaw), Math.cos(G.yaw)];
-  J.step(m, { x: -s * f + c * r, z: -c * f - s * r, run: Boolean(keys.ShiftLeft || keys.ShiftRight || runs), jump: Boolean(keys.Space || hop) }, G.t, dt);
-  J.RAILS.forEach(([x, y, z,, n], i) => { if (m.on && i > G.rail && Math.hypot(m.p[0] - x, m.p[2] - z) < 4 && Math.abs(m.p[1] - y) < 1) { G.rail = i; if (n !== G.sec) (G.sec = n), say(TEXT[n][0]); else say('Handrail', 1); } });
-  if (m.p[1] < J.RAILS[G.rail][1] - 26) (G.falls += 1), (G.out = 1);
+  const what = J.step(m, { x: -s * f + c * r, z: -c * f - s * r, run: Boolean(keys.ShiftLeft || keys.ShiftRight || runs), jump: Boolean(keys.Space || hop) }, G.t, dt, G.open);
+  if (what === 'shoved') say('Shoved', 0.8);
+  if (what === 'blown') say('Boom', 0.8);
+  if (what === 'portal') {
+    const n = m.portal, o = J.PORTAL[n];
+    if (n === G.way) (G.me = J.start(J.BEHIND)), (G.yaw = -1.5708), (G.pitch = 0), say('That’s the one', 2);
+    else if (o.cult) (G.me = J.start(J.DEN)), (G.den = 2.6), say('Not that one', 2);
+    else (m.v = [o.n[0] * 24, 7, o.n[1] * 24]), (m.on = false), (m.pushed = true), (m.fuel = 0), say('Not that one', 1.5);
+  }
+  if (G.den > 0 && (G.den -= dt) <= 0) (G.falls += 1), (G.out = 1), say('They’ve got you', 1.4);
+  if (inRoom(m.p)) G.room = G.room < 0 ? 0 : G.room + dt;
+  G.open = G.room >= HURRY;
+  J.RAILS.forEach(([x, y, z,, n], i) => { if (m.on && i > G.rail && !G.den && Math.hypot(m.p[0] - x, m.p[2] - z) < 4 && Math.abs(m.p[1] - y) < 1) { G.rail = i; if (n !== G.sec) (G.sec = n), say(TEXT[n][0]); else say('Handrail', 1); } });
+  if (m.p[1] < Math.min(low[G.sec], low[G.sec + 1] ?? 99) - 14) (G.falls += 1), (G.out = 1);
   if (!G.done && Math.hypot(m.p[0] - J.GOAL[0], m.p[2] - J.GOAL[2]) < 3 && m.p[1] < J.GOAL[1] + 2) (G.done = true), say(`That’s it. ${clock(G.t)}, and ${G.falls} ${G.falls === 1 ? 'fall' : 'falls'}`, 60);
 }
 
 const size = () => { const { clientWidth: w, clientHeight: h } = $('view'); renderer.setSize(w, h, false), (cam.aspect = w / h), cam.updateProjectionMatrix(); };
 // what it's like inside each: [the dark, how far you can see, how light it is]
-const AIR = [null, ['#030913', 130, 0.2], ['#17303a', 130, 0.5], ['#1b3740', 150, 0.55], ['#05080e', 70, 0.13], ['#173039', 120, 0.45], ['#0a1016', 110, 0.4], ['#0d1c28', 170, 0.45], ['#0c1822', 120, 0.45], ['#050d0c', 60, 0.35], ['#8fc4d6', 120, 1.8], ['#0b0d10', 80, 0.4]].map((o) => o && [new T3.Color(o[0]), o[1], o[2]]);
+const AIR = [null, ['#040a18', 150, 0.24], ['#0a1a26', 150, 0.34], ['#143340', 170, 0.55], ['#04070d', 80, 0.16], ['#143040', 150, 0.5], ['#05090c', 70, 0.22], ['#0b1f33', 180, 0.5], ['#0a2a4a', 420, 0.75], ['#9fd0d8', 90, 1.1], ['#0e2f42', 190, 0.6], ['#0c1420', 170, 0.4]].map((o) => o && [new T3.Color(o[0]), o[1], o[2]]);
 const SEA = new T3.Color('#1d5fc4'), air = [SEA.clone(), 9000, 2.1];
 let snap = false;
 let [yaw, pitch, was, idle] = [Math.PI, 0, performance.now(), 0];
@@ -213,10 +248,22 @@ function frame(now) {
   if (playing && (t += dt) >= R.long) (t = R.long), setPlay(false);
   idle = playing ? 0 : idle + dt;
   const q = mine ? G.t : playing || calm ? t : t + (mode === 'orbit' ? idle : 0);
-  pushers.forEach(({ o, k, puff }, i) => { const { frost, out } = J.push(i, q), l = o.far * out; if (o.ball) k.position.z = -o.h / 2 + 0.25 + l; else (k.scale.z = 0.25 + l), (k.position.z = l / 2); puff.visible = frost; });
+  pushers.forEach(({ o, k, puff }, i) => { const { frost, out } = J.push(i, q), l = o.far * out; (k.scale.z = 0.25 + l), (k.position.z = l / 2), (puff.visible = frost); });
+  lift.position.y = J.lift(q);
+  J.TILT.forEach((o, i) => (plates[i].rotation.x = J.tip(o, q)));
+  for (const { o, h, up, low: down } of gates) { const k = J.lifted(o, q); up.position.y = o.y0 + k * (o.jaws ? h * 0.42 : h * 0.96); if (down) down.position.y = o.y0 - k * h * 0.56; }
+  J.BLAST.forEach((o, i) => { const { warn, bang } = J.blast(o, q), b = blasts[i]; (b.visible = warn > 0 || bang > 0), b.scale.setScalar(bang > 0 ? 1 + 2.4 * (1 - bang) : 0.15 + 0.5 * warn), (b.material.opacity = bang > 0 ? bang : 0.35 + 0.5 * warn * Math.abs(Math.sin(q * 14))); });
+  rings.forEach((o, i) => o.material.color.setHSL(0.5 + 0.02 * Math.sin(q + i), 0.6, 0.36 + 0.1 * Math.sin(q * 2 + i * 1.7)));
+  if (mine && G.den > 0) den.forEach((o, i) => { const k = 1 + 4 * (G.den / 2.6); o.position.set(J.DEN[0] + k * Math.cos(i * 0.7), J.DEN[1], J.DEN[2] + k * Math.sin(i * 0.7)); });
   goal.rotation.y = now / 1500;
   const { p, s } = J.where(R, t);
   const inside = mode !== 'orbit', here = mine ? G.sec : s.sec;
+  slide.position.y = (DOOR.y0 + DOOR.y1) / 2 + (waiting(mine ? G.room : t - room0) ? 3.3 : 0);
+  SKY.visible = inside && here === 8, (speck.visible = !inside || here === 10);
+  // they shoot, once you're near enough
+  const mark = mine ? G.me.p : p, gun = J.GUN[1];
+  if (inside && here === 7 && gun[2] - mark[2] < 62 && (shot -= dt) < 0) { shot = 0.9; const o = bolts.find((b) => b.userData.t <= 0), g = J.GUN[Math.floor(Math.random() * 3)]; if (o) o.position.set(g[0], g[1] + 1.9, g[2]), o.userData.v.set(mark[0] - g[0], mark[1] + 1 - g[1] - 1.9, mark[2] - g[2]).setLength(19), (o.userData.t = 4); }
+  for (const o of bolts) { const u = o.userData; if (u.t > 0) { (u.t -= dt), o.position.addScaledVector(u.v, dt); if (mine && G.out <= 0 && o.position.distanceTo(V(mark[0], mark[1] + 0.9, mark[2])) < 0.95) (u.t = 0), (G.me.v[0] += u.v.x * 0.35), (G.me.v[2] += u.v.z * 0.35), (G.me.on = false), say('Hit', 0.7); } if (u.t <= 0) o.position.y = -999; }
   man.visible = !mine && mode !== 'eyes', (line.visible = mode === 'orbit'), signs.forEach((o) => (o.visible = mode === 'orbit'));
   if (!mine) {
     man.position.set(...p);
@@ -245,20 +292,22 @@ function frame(now) {
   snap = false;
   air[0].lerp(c, k), (air[1] += (far - air[1]) * k), (air[2] += (up - air[2]) * k);
   scene.background.copy(air[0]), scene.fog.color.copy(air[0]), (scene.fog.far = air[1]), (scene.fog.near = inside ? 4 : 5000), (sky.intensity = air[2]), (sun.intensity = inside ? air[2] * 0.6 : 2);
-  lamp.intensity = inside && here !== 10 ? 15 : 0;
+  lamp.intensity = inside && here !== 9 ? 15 : 0;
   if (inside) { const f = V(0, 0, -1).applyQuaternion(cam.quaternion); if (mode === 'follow') lamp.position.copy(at).y += 1.7, lamp.target.position.set(at.x + Math.sin(yaw) * 9, at.y + 0.4, at.z + Math.cos(yaw) * 9); else lamp.position.copy(cam.position), lamp.target.position.copy(cam.position).addScaledVector(f, 10); }
   const mid = mode === 'orbit' ? orbit.target : cam.position; sun.target.position.copy(mid), sun.position.copy(mid).add(V(-50, 95, 62));
   if (playing && s.sec !== sec) show(s.sec, false);
   $('seek').value = Math.round((1000 * t) / R.long);
   $('now').textContent = mode === 'orbit' ? 'Drag to turn it, pinch or scroll to zoom.' : `${s.sec}. ${TEXT[s.sec][0]}`;
+  for (const o of small) o.visible = !inside || o.position.distanceTo(cam.position) < Math.min(air[1], 160) + 15;
   renderer.render(scene, cam);
   requestAnimationFrame(frame);
 }
 plan(), lights();
+const room0 = R.segs.find((o) => o.sec === 11 && inRoom(o.pos(1, o.t1))).t0;
 new ResizeObserver(size).observe($('view')), size();
 { const [p, to] = view(0); cam.position.copy(p), orbit.target.copy(to); }
 show(0, false);
 $('load').remove();
-window.__jumps = { G, keys, begin, end, set: (o) => { if (o.sec !== undefined) show(o.sec), fly && (cam.position.copy(fly.p), orbit.target.copy(fly.to), (fly = null)); if (o.t !== undefined) t = o.t; if (o.mode) setMode(o.mode); if (o.begin !== undefined) begin(o.begin); }, get R() { return R; } };
+window.__jumps = { calls: () => renderer.info.render.calls, G, keys, begin, end, set: (o) => { if (o.sec !== undefined) show(o.sec), fly && (cam.position.copy(fly.p), orbit.target.copy(fly.to), (fly = null)); if (o.t !== undefined) t = o.t; if (o.mode) setMode(o.mode); if (o.begin !== undefined) begin(o.begin); }, get R() { return R; } };
 requestAnimationFrame(frame);
 }

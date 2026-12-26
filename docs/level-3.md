@@ -151,11 +151,35 @@ So being slow costs you something everybody can see, and it never ends the level
 
 ## The jumps
 
-**In 3D, in grey, to look round and to play** (Dec 26): `scripts/jumps/`. `model.js` is where everything is, what you do on it (`ROUTE`) and how you jump, `check.cjs` does every jump and every walk with the same controls you'd have, `build.mjs <folder>` makes the page. It isn't in the game, and it hasn't been fitted to the station in the opening.
+**In 3D, in grey, to look round and to play** (Dec 26): `scripts/jumps/`. `model.js` is where everything is, what you do on it (`ROUTE`), what moves and how you jump; `check.cjs` does every jump and every walk with the same controls you'd have, and stands still on everything that ought to throw you off; `build.mjs <folder>` makes the page. It isn't in the game, and it hasn't been fitted to the station in the opening.
 
-**It's the third go.** The second was “too much liberty. More literal interpretation please” (his): it had the clip's feel and Claude's own rooms, a Watcher, drifting wreckage and turning sails, and they're all gone. **So the layout follows his clip, beat for beat:** same order, same turns, the wall on the same side, leaps about as long. Eleven stretches: the way in, round the wall, the island, the pushers, the round ones, the shaft, the pillars, the round holes, the green room, the mist, the concrete. Blue light where the clip has red. The look, names and models are to be ours: nothing of theirs goes in.
+**It's the fourth go, and it's built from his notes** (48 screenshots of the clip, each with what matters about it; the third had been guessed from the video, and missed most of this). **What he said, in order:**
 
-**Claude's, because the clip doesn't show it, NOT approved:** the handrails; how often the pushers go, and how many; everything in the four places the clip's cut; every size, worked out from how long each jump takes. There's nothing to fight: figures stand where there's somebody in the clip. A run with no mistakes is 4:14, and it's aimed at 10 minutes (his). **The six written up below are the first go**, to be rewritten once he's happy with these.
+| In the clip | What has to be there |
+|---|---|
+| 0:00 | Out through a hole in the station into space, to get away from the cult |
+| 0:06 | A jump over an abyss to a narrow ledge, between uprights: too far left or right and you miss |
+| 0:21 | The first leap down, to a narrow shelf |
+| 0:27 | A creepy corridor, barely room for one, never two |
+| 0:33 | The first blocks that push you off |
+| 0:45 | A massive leap down. Where you land matters: miss, and it's space; land by a block, and it's got you |
+| 0:53, 1:07 | Out and down to a thing sticking out; then a very narrow one, further out and further down |
+| 1:14 | Across to the next ledge |
+| 1:32 to 2:10 | Round a corner: barely wide enough, with a ceiling so you can't jump. Short blocks, then very long ones, about as long as you've got to run past them, so you barely make it |
+| 2:14 to 2:20 | Over a chasm to a narrow ledge, and over something tall and slanted that you slide off |
+| 2:27 to 2:39 | A lift that runs by itself: time it, ride it up, and jump to a tiny ledge |
+| 2:49 | Another narrow corridor, that turns right |
+| 2:56 to 3:15 | Inside a machine: close walls and ceiling, jaws, gates that drop, and a floor that comes up to let you by and then tips you left into the abyss |
+| 3:28 to 3:46 | Slanted shafts that look like a V, a small platform on each, and soft explosions on every one |
+| 3:54 | A tiny hole, easy to miss, with the cult shooting from a ledge over it |
+| 3:56 to 4:05 | Tight inside; a leap over a chasm; then breathtaking scenery, and about a dozen portals |
+| 4:37 | Trial and error: the wrong ones throw you into the abyss, or it's a room full of the cult |
+| 4:45 to 5:09 | A garden that's out of place on a space station; a hidden hole; a narrow corridor again |
+| 5:15 to 5:30 | Out over the abyss, on an EXTREMELY narrow ledge that goes on and on |
+| 5:35 | A leap of faith, to a door that's a speck of light way down there |
+| after it | A staging area to wait for everybody, then a plain corridor to the first of the three fights |
+
+**Claude's, NOT approved:** every size and timing; the handrails; which portals do which (it's a different right one every go); and in the staging area, the window that looks back up at the leap, a mark on the floor for each of you, and the board over the door (half of you in, then 20 seconds: the rule under “Falling”). A run with no mistakes is 3:09, and it's aimed at 10 minutes (his). **The six written up below are the first go**, to be rewritten once he's happy with this.
 
 **His verdict on the first go (Dec 26): “way too easy and doesn't follow the whisper”.** So the six below want redoing. He sent a video of a run to learn from (it isn't in the repo, and mustn't be: study it, don't copy it). What it shows:
 
