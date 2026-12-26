@@ -3,7 +3,7 @@ import { pixelTexture } from '../../../js/ps1.js';
 export const V=(x,y,z)=>new THREE.Vector3(x,y,z);
 let seed=7;export const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
 export const reseed=(n)=>{seed=n};
-let P;const M={};
+let P;export const M={};
 export function init(ps1){
   P=ps1;
   const lam=(o)=>P.patch(new THREE.MeshLambertMaterial({flatShading:true,side:THREE.DoubleSide,...o}));
@@ -23,29 +23,35 @@ export function init(ps1){
     float h(vec3 p){return fract(sin(dot(p,vec3(12.98,78.23,37.72)))*43758.54);}
     float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
     float smoke(vec3 p){return n3(p*vec3(5.,2.4,5.))*.65+n3(p*vec3(13.,6.,13.))*.35;}
-    vec3 glow(float a){return a<.34?vec3(0.):a<.5?vec3(.006,.06,.13):a<.66?vec3(.04,.25,.42):a<.82?vec3(.25,.62,.78):vec3(.82,.97,1.);}`;
+    vec3 glow(float a){return a<.34?vec3(0.):a<.5?vec3(.006,.06,.13):a<.66?vec3(.04,.25,.42):a<.86?vec3(.1,.42,.6):vec3(.24,.66,.82);}`;
   const res=P.res;
   M.dark=new THREE.ShaderMaterial({uniforms:{res},side:THREE.DoubleSide,vertexShader:VERT('0.'),fragmentShader:NOISE+`
-    void main(){float f=1.-abs(dot(normalize(vN),normalize(-vP)));float q=smoke(vW);vec3 g=normalize(cross(dFdx(vP),dFdy(vP)));
+    void main(){float f=1.-abs(dot(normalize(vN),normalize(-vP)));float q=smoke(vW);if(q<(vF-.35)*.78)discard;vec3 g=normalize(cross(dFdx(vP),dFdy(vP)));
       float edge=smoothstep(.55,1.,f)*.8+(q-.5)*.5;float body=vF*(.62+.5*abs(g.y)+.25*abs(g.x))+(q-.5)*.95*min(1.,vF*3.);
       gl_FragColor=vec4(glow(max(f>.6?edge:0.,vF>.01?body:0.)),1.);}`});
   M.shell=new THREE.ShaderMaterial({uniforms:{res},side:THREE.BackSide,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,vertexShader:VERT('(.02+.09*n3b(position))').replace('void main','float n3b(vec3 p){return fract(sin(dot(floor(p*9.),vec3(12.9,78.2,37.7)))*43758.5);}\n    void main'),fragmentShader:NOISE+`
-    void main(){float q=smoke(vW+vec3(3.));float t=.5+.13*sin(vW.y*4.+vW.x*3.);if(q<t)discard;gl_FragColor=vec4(q>t+.2?vec3(.42,.78,.9):q>t+.09?vec3(.05,.24,.36):vec3(.01,.06,.11),1.);}`});
+    void main(){float q=smoke(vW+vec3(3.));float t=.5+.13*sin(vW.y*4.+vW.x*3.);if(q<t)discard;gl_FragColor=vec4(q>t+.22?vec3(.16,.5,.66):q>t+.09?vec3(.05,.24,.36):vec3(.01,.06,.11),1.);}`});
   // the light where a face ought to be, and the sugar coming off them
   const px=(n,f)=>pixelTexture(n,(c)=>{const d=c.createImageData(n,n);for(let y=0;y<n;y++)for(let x=0;x<n;x++){const v=f((x+.5)/n*2-1,(y+.5)/n*2-1);const k=(y*n+x)*4;[d.data[k],d.data[k+1],d.data[k+2],d.data[k+3]]=v}c.putImageData(d,0,0)});
   const flare=(warm)=>px(64,(x,y)=>{const R=Math.hypot(x,y);let v=Math.max(0,1-R*1.9)**3+Math.max(0,.05-Math.abs(y))*15*Math.max(0,1-Math.abs(x))**1.3+Math.max(0,.04-Math.abs(x))*9*Math.max(0,1-Math.abs(y)*1.6);if(R<.17)v=1.3;v=Math.floor(v*7)/7;return warm?[255*Math.min(1,v*1.6),200*Math.min(1,v*1.2),110*v,255]:[Math.min(255,255*v*v*1.15),Math.min(255,245*v*1.05),Math.min(255,300*v),255]});
   const spr=(map,o={})=>new THREE.SpriteMaterial({map,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,fog:false,...o});
   M.flare=spr(flare(false));M.dim=spr(M.flare.map,{opacity:.4,color:0x2f7fa6});
   M.sugar=[0,1,2,3].map(k=>{const a=rnd()*50;const g=(x,y)=>{const t=(v)=>Math.sin(v);return .5+.25*t(x*7+a+2.4*t(y*3+a))+.25*t(y*9-x*5+a*1.7+2*t(x*4))};return spr(px(32,(x,y)=>{const q=g(x+.35*Math.sin(y*3+k),y*.8);const e=1-Math.hypot(x*1.25,y);let v=Math.max(0,e*1.5)*Math.max(0,q-.28)*1.7;v=Math.floor(Math.min(1,v)*4)/4;return [150*v,215*v,240*v,255]}),{opacity:.62})});
-  M.ice=lam({map:icing,emissive:0x3a4a55});
-  M.crack=lam({map:crack,emissive:0x343434,emissiveMap:crack});
-  M.veil=lam({map:veil,alphaTest:.5,emissive:0x2c2a30});
+  // (the altar's real icing and candles)
+  M.icing=lam({map:icing,emissive:0x3a4a55});M.wax=lam({color:0xf4efe4,emissive:0x3a3630});
+  // everything they wear: not there, quite. You see through it; it's brightest edge on, it drifts, and it's full of holes. `veins`: the armour, brighter along the cracks
+  const ether=(o={})=>new THREE.ShaderMaterial({uniforms:{res,map:{value:o.veins?crack:null},lift:{value:o.lift??0}},side:THREE.DoubleSide,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+    vertexShader:VERT('0.').replace('varying vec3 vN;','varying vec3 vN;varying vec2 vU;').replace('vF=fade;','vF=fade;vU=uv;'),fragmentShader:`uniform sampler2D map;uniform float lift;varying vec2 vU;`+NOISE+`
+    void main(){float f=1.-abs(dot(normalize(vN),normalize(-vP)));float q=smoke(vW*.8+vec3(7.));float a=.2+lift+f*.42+(q-.5)*1.15;
+      ${o.veins?'vec3 c=texture2D(map,vU).rgb;if(c.r<c.b*.9)a+=.42;':''}
+      ${o.fray?'a-=pow(1.-vU.y,1.6)*(.35+q*.9);':''}
+      if(a<.2)discard;gl_FragColor=vec4(a<.36?vec3(.004,.03,.055):a<.52?vec3(.012,.085,.14):a<.7?vec3(.035,.2,.3):a<.88?vec3(.08,.36,.5):vec3(.2,.6,.74),1.);}`});
+  M.ice=ether({lift:.12});M.crack=ether({veins:true,lift:.1});M.veil=ether({lift:.2,fray:true});M.ghost=ether({lift:.3});
   M.pit=P.patch(new THREE.MeshBasicMaterial({color:0x000000,side:THREE.DoubleSide}));
-  M.blade=lam({color:0xa9dcf2,emissive:0x2d5a72,transparent:true,opacity:.86});
-  M.bladeEdge=lam({color:0xf2fcff,emissive:0x6b9fb5});
+  M.blade=lam({color:0x5fb4d6,emissive:0x123848,transparent:true,opacity:.42,depthWrite:false});
+  M.bladeEdge=lam({color:0x9fe6ff,emissive:0x4fb4d8,transparent:true,opacity:.95});
   M.glow=P.patch(new THREE.MeshBasicMaterial({color:0xfff3d6,side:THREE.DoubleSide}));
   M.flame=P.patch(new THREE.MeshBasicMaterial({color:0xffa53a}));
-  M.wax=lam({color:0xf4efe4,emissive:0x3a3630});
   M.faces=[0,1,2,3].map(k=>{const f=face(k);return lam({map:f,emissive:0x4a4850,emissiveMap:f})});
   // singing: lit up from inside
   M.sung=P.patch(new THREE.MeshBasicMaterial({side:THREE.DoubleSide,map:pixelTexture(64,(c)=>{c.drawImage(M.faces[2].map.image,0,0);const d=c.getImageData(0,0,64,64);for(let i=0;i<d.data.length;i+=4){const v=d.data[i];const q=v<60?[255,236,150]:v<140?[255,176,70]:[v*.62,v*.5,v*.42];[d.data[i],d.data[i+1],d.data[i+2]]=q}c.putImageData(d,0,0)})}));
@@ -140,7 +146,7 @@ function runner0(k=2){return group(
 export function knife(l=1.9){const g=new THREE.Group();const sh=new THREE.Shape();sh.moveTo(-.07,0);sh.lineTo(-.15,.12);sh.lineTo(-.19,l*.75);sh.lineTo(-.12,l*.92);sh.lineTo(.02,l);sh.lineTo(.1,l*.9);sh.lineTo(.12,.12);sh.lineTo(.07,0);
   const b=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:.035,bevelEnabled:false}),M.blade);b.position.z=-.017;g.add(b);
   const e=new THREE.Shape();e.moveTo(-.15,.12);e.lineTo(-.19,l*.75);e.lineTo(-.12,l*.92);e.lineTo(.02,l);e.lineTo(-.05,l*.88);e.lineTo(-.12,l*.73);e.lineTo(-.09,.16);const em=new THREE.Mesh(new THREE.ExtrudeGeometry(e,{depth:.05,bevelEnabled:false}),M.bladeEdge);em.position.z=-.025;g.add(em);
-  g.add(loft([V(0,-.55,0),V(0,-.48,0),V(0,-.3,0),V(0,-.1,0),V(0,.02,0)],[.03,.065,.04,.06,.1],6,M.wax));
+  g.add(loft([V(0,-.55,0),V(0,-.48,0),V(0,-.3,0),V(0,-.1,0),V(0,.02,0)],[.03,.065,.04,.06,.1],6,M.dark));
   for(const s of [-1,1]){g.add(loft([V(0,-.02,.04),V(s*.17,.09,.06),V(s*.2,-.06,.06),V(0,-.02,.05)],[[.02,.02],[.06,.02],[.06,.02],[.02,.02]],4,M.ice));g.add(loft([V(0,-.03,.05),V(s*.09,-.26,.08),V(s*.07,-.44,.06)],[[.02,.01],[.045,.01],[.05,.01]],4,M.ice))}return g}
 function bearer0(){const g=group(
     leg(V(-.16,1.02,-.05),V(-.27,.56,.16),V(-.3,.07,-.06),.1),leg(V(.16,1.02,-.05),V(.3,.55,-.02),V(.36,.07,-.32),.1),
@@ -184,14 +190,14 @@ function starer0(open=true){const g=group(
   g.add(fl(-.3,-1,1.1,.7),fl(.3,1,2.2,.55),fl(.25,.8,-.2,.3),fl(-.25,-.75,3.4,.4));
   g.add(arm(V(-.48,4.05,-.05),V(-.85,3.1,.12),V(-.62,2.15,.42),.125,.62,{curl:.5,palm:V(.6,0,.6)}),arm(V(.48,4.05,-.05),V(1.25,3.9,.2),V(.98,4.85,.1),.125,.62,{curl:1,palm:V(-1,.1,.1)}));
   return g}
-const candle=(h,r=.05)=>{const g=group(loft([V(0,0,0),V(0,h,0)],[r,r*.9],5,M.wax));const f=new THREE.Mesh(new THREE.OctahedronGeometry(r*1.25,0),M.flame);f.scale.y=2;f.position.y=h+r*2.2;const i=new THREE.Mesh(new THREE.OctahedronGeometry(r*.7,0),M.glow);i.scale.y=1.8;i.position.set(0,h+r*1.8,r*.8);g.add(f,i);return g};
+const candle=(h,r=.05,ghost=false)=>{const g=group(loft([V(0,0,0),V(0,h,0)],[r,r*.9],5,ghost?M.ghost:M.wax));if(ghost){const f=light(r*9);f.position.y=h+r*2;g.add(f);return g}const f=new THREE.Mesh(new THREE.OctahedronGeometry(r*1.25,0),M.flame);f.scale.y=2;f.position.y=h+r*2.2;const i=new THREE.Mesh(new THREE.OctahedronGeometry(r*.7,0),M.glow);i.scale.y=1.8;i.position.set(0,h+r*1.8,r*.8);g.add(f,i);return g};
 export {candle};
 function choirmaster0(){const g=group(
     loft([V(0,0,0),V(0,.7,0),V(0,1.7,0),V(0,2.7,0),V(0,3.5,0),V(0,3.8,0)],[1.15,.92,.62,.46,.58,.2],10,M.dark,{rough:.07,fade:[.75,.12,0,0,0,0]}),
     drips(V(0,3.9,0),.3,.8,.34,15,M.ice,.7,.95),drips(V(0,2.72,0),.44,.58,.2,14,M.ice,1.1),drips(V(0,1.4,0),.68,.84,.2,18,M.ice,1),beads(V(0,.07,0),1.16,18,.09),beads(V(0,1.42,0),.71,14,.065),
     loft([V(0,3.8,0),V(0,4.1,.06)],[.12,.1],5,M.dark),put(head(2,.7),0,4.42,.12,-.25));
   // a ring of cake and candles for a crown
-  const c=new THREE.Group();c.position.set(0,4.8,-.12);c.rotation.x=-.25;c.add(loft([V(0,0,0),V(0,.2,0)],[.36,.38],9,M.crack),drips(V(0,.24,0),.34,.42,.1,8,M.ice,.8));for(let k=0;k<7;k++){const a=k/7*6.283;const q=candle(.34,.036);q.position.set(Math.cos(a)*.29,.22,Math.sin(a)*.29);c.add(q)}g.add(c);const l=new THREE.PointLight(0xffa850,3,5);l.position.set(0,5.4,.7);g.add(l);
+  const c=new THREE.Group();c.position.set(0,4.8,-.12);c.rotation.x=-.25;c.add(loft([V(0,0,0),V(0,.2,0)],[.36,.38],9,M.crack),drips(V(0,.24,0),.34,.42,.1,8,M.ice,.8));for(let k=0;k<7;k++){const a=k/7*6.283;const q=candle(.34,.036,true);q.position.set(Math.cos(a)*.29,.22,Math.sin(a)*.29);c.add(q)}g.add(c);const l=new THREE.PointLight(0x9fe4ff,2,5);l.position.set(0,5.4,.7);g.add(l);
   g.add(arm(V(-.52,3.5,0),V(-1.25,3.75,.25),V(-1.45,4.85,.5),.125,.62,{curl:.3,spread:1,palm:V(.4,0,1)}),arm(V(.52,3.5,0),V(1.3,3.55,.3),V(1.6,4.6,.6),.125,.62,{curl:.3,spread:1,palm:V(-.4,0,1)}));
   return g}
 export const tris=(o)=>{let n=0;o.traverse(m=>{if(m.isMesh&&!m.material.blending!==1&&m.geometry.attributes.position)n+=(m.geometry.index?m.geometry.index.count:m.geometry.attributes.position.count)/3});return Math.round(n)};

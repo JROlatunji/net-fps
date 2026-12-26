@@ -152,9 +152,9 @@ Both come out at the same door. The people who hate jumping have a way through t
 
 All new. **What each one does comes out of a raid. What it looks like doesn't:** no Destiny designs, names or symbols.
 
-**The look** (the Groom, Dec 26: “not black enough”, then “take inspiration from the Taken”): completely black, no texture and no light on them, like holes cut in the sky. Where a face should be there's one blinding white light. Their edges, hands and feet burn away into pale blue and white, and it streams off them like smoke. What it is, is icing sugar. They're never funny. What they believe in is.
+**The look** (the Groom, Dec 26: “not black enough”, “take inspiration from the Taken”, and nothing white on them, ethereal instead): completely black, no texture and no light on them, like holes cut in the sky. Where a face should be there's one blinding white light. Nothing else on them is white, or solid: their edges, hands and feet come apart into pale blue, whatever they're wearing you can see through, and it all streams off them like smoke. What it is, is icing sugar. They're never funny. What they believe in is.
 
-**What's ours and not the Taken's:** the shapes, the sugar, and the bosses. The Carver wears a wedding cake for armour, with the light getting out through the cracks. The Choirmaster's gown has tiers and its crown's a cake with the candles lit. The Starer's wrapped in bridal veil.
+**What's ours and not the Taken's:** the shapes, the sugar, and the bosses. The Carver wears the ghost of a wedding cake for armour, brightest along the cracks. The Choirmaster's gown has tiers, and its crown's the ghost of a cake with cold flames on it. The Starer's wrapped in bridal veil that frays away to nothing. **The knife has to stand out from all of it,** or nobody can find it: held up in front of the Carver's armour it disappears, so it needs its own colour or a mark over it. To decide when it's in the game.
 
 **It tells you things, too:** the light's where it's looking. In the Choir, the one that's lit is the one that's singing.
 
@@ -170,7 +170,7 @@ All new. **What each one does comes out of a raid. What it looks like doesn't:**
 | **The Watcher** | A ring of hands round one blinding light, drifting about with a beam. It's only in the jumps | Don't be seen | The Gorgons, Vault of Glass |
 | **The Bearer** | A Kneeler carrying a cake knife as long as you are, made of ice | Kill it and **take the knife.** It lasts 20 seconds, then it melts | The Swordbearer, Crota's End |
 | **The Choir** | Five small ones in a row, hooded, their lights out. Each lights up in turn, one to five | **Kill them in the order they lit up.** Get it wrong and they start again, and more Kneelers come | The Oracles, Vault of Glass |
-| **The Carver** | Wide, with four arms and a hard shell of old icing. Grabs somebody and squeezes | **Only the knife cuts the shell.** One cut at each shoulder, then everybody hit the chest. Hit its arm to make it let go | Crota, and the Tormentors in Root of Nightmares |
+| **The Carver** | Wide, with four arms and a hard shell, the ghost of old icing. Grabs somebody and squeezes | **Only the knife cuts the shell.** One cut at each shoulder, then everybody hit the chest. Hit its arm to make it let go | Crota, and the Tormentors in Root of Nightmares |
 | **The Starer** | Very tall, its face wrapped up in veils. It unwraps them for one person, and doesn't look at anything else | **If it's you, keep it looking.** The rest hit its back, the only soft part. Ten seconds and it gets you, unless a friend takes over by hitting the back of its head | Golgoroth's gaze, King's Fall |
 | **The Choirmaster** | Never touches you. Stands at the back with its arms up, and nothing hurts it while its Choir's alive | **Its Choir, in order,** and then you've got 12 seconds to hit it | The Templar, Vault of Glass |
 

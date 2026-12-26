@@ -97,13 +97,13 @@ export const scenes={
    scene.add(new THREE.HemisphereLight(0x7f9ae0,0x2a1a14,.8));const k=new THREE.DirectionalLight(0xffe2b8,2.2);k.position.set(-6,7,9);k.intensity=2.9;scene.add(k);const f=new THREE.DirectionalLight(0x7aa0ff,1.6);f.position.set(6,5,-9);scene.add(f);
    earth(scene,-60,-640,-560,600);
    scene.add(box(26,.6,24,S.panelM,0,-.3,-12,3));for(const x of [-13,13])scene.add(box(.3,.35,24,S.grey,x,.1,-12));
-   const al=new THREE.Group();al.add(box(4,1,2.2,S.foil,0,.5,0,1.5),box(3,.5,1.7,S.panelM,0,1.25,0,1.5));al.add(C.drips(V(0,1.62,0),1.5,1.72,.5,12,undefined,1,.66));for(let i=0;i<9;i++){const c=C.candle(.3+.3*rnd(),.07);c.position.set(-1.7+i*.425,1.0+(Math.abs(i-4)<4?.55:0),.95);al.add(c)}
+   const al=new THREE.Group();al.add(box(4,1,2.2,S.foil,0,.5,0,1.5),box(3,.5,1.7,S.panelM,0,1.25,0,1.5));al.add(C.drips(V(0,1.62,0),1.5,1.72,.5,12,C.M.icing,1,.66));for(let i=0;i<9;i++){const c=C.candle(.3+.3*rnd(),.07);c.position.set(-1.7+i*.425,1.0+(Math.abs(i-4)<4?.55:0),.95);al.add(c)}
    const ring=new THREE.Mesh(new THREE.TorusGeometry(.85,.12,5,14),S.foil);ring.position.set(0,3,0);al.add(ring);for(const x of [-.75,.75])al.add(loft([V(x*1.3,1.4,0),V(x,2.6,0)],[.09,.07],4,S.foil));al.position.set(-1.3,0,-20);scene.add(al);const lg=new THREE.PointLight(0xffa850,60,14);lg.position.set(-1.3,2.6,-17.9);scene.add(lg);
    scene.add(at(C.carver(),-6,0,-14.2,.4),at(C.starer(),2.9,0,-15.4,-.15),at(C.choirmaster(),8.4,0,-17.4,-.4));
    const cc=(x,z,on)=>{for(let i=0;i<10;i++){const a=i/10*6.283;const c=C.candle(.28,.06);c.position.set(x+Math.cos(a)*2,0,z+Math.sin(a)*1.7);if(on)scene.add(c)}};cc(8.4,-17.4,true);
    for(let i=0;i<5;i++)scene.add(at(C.chorister(i===2,i),5+i*1.25,0,-13+.25*Math.abs(i-2),-.35));
    let i=0;for(const [x,z,r] of [[-3.1,-7.6,.35],[1.7,-9.2,-.1],[-7.4,-8.6,.6],[4.2,-7.4,-.35]])scene.add(at(C.runner(i++%2?1:2),x,0,z,r));
-   scene.add(at(await guest('Jamal','Idle',.4),.35,0,-10.9,Math.PI));const b=await guest('BestMan','Run',.3);scene.add(at(b,-3.7,0,-10.4,Math.PI*.95));const kn=C.knife(1.7);kn.position.set(-3.35,1.5,-10.95);kn.rotation.set(-.5,.2,.55);scene.add(kn);scene.add(at(await guest('MaidOfHonour','Strike',.4),2.6,0,-10.6,Math.PI*.8));
+   scene.add(at(await guest('Jamal','Idle',.4),.35,0,-10.9,Math.PI));const b=await guest('BestMan','Run',.3);scene.add(at(b,-3.7,0,-10.4,Math.PI*.95));const kn=C.knife(1.7);kn.position.set(-3.35,1.5,-10.95);kn.rotation.set(-.15,.2,-.6);scene.add(kn);scene.add(at(await guest('MaidOfHonour','Strike',.4),2.6,0,-10.6,Math.PI*.8));
    const ck=await cake(4.2);ck.position.set(-4,12.6,-46);ck.rotation.set(.35,.4,.25);scene.add(ck);const cl=new THREE.PointLight(0xfff0d0,300,60);cl.position.set(-2,13,-34);scene.add(cl);
    cam.fov=58;cam.updateProjectionMatrix();cam.position.set(-.4,2.5,-2.2);cam.lookAt(1,3.3,-16)}},
 };
