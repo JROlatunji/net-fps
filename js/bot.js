@@ -30,12 +30,13 @@ import { DRUNK, BOSS, CLIMBING, FRANKEN, MASS, CLUNG, PACKED, POISONED, SHIELD, 
 import { BOTTLES, CORNERS, PICKUPS, cartSteer } from './level1.js';
 import { nextStep } from './nav.js';
 import { clearLine } from './geo.js';
-import { addPlayer, applyInput, parseInput, removePlayer, spawnState, worldEntities } from './sim.js';
+import { addPlayer, applyInput, parseInput, removePlayer, spawnState, spot, worldEntities } from './sim.js';
 import { CAPACITY } from './team.js';
 import { champagne, charge, freeGuest, guestName, guestRole } from './party.js';
 
 const TURN = 8; // rad/s it can turn
 const LEAVE_CART = new Set(['maid', 'flower']); // bot teammates who leave the cart to you (BotTeam.step)
+const FIRST_PUSH = 20; // s
 const MAX_PITCH = Math.PI / 2 - 0.01;
 const HZ_R = { 1: true, 2: true, 4: true, 6: true, 8: true }; // hazards to step out of (clouds, fire, the torch's circle, acid)
 
@@ -209,7 +210,7 @@ export class Bot {
     // (v.noPush: a bot that leaves the cart to you: BotTeam.step)
     // (nobody to cover it: it lets go and fights whatever's come close)
     const cover = !(v.team?.length > 1) && nearD < (c.push ? 4 : 6) && clearLine(me.x, me.y + 1, me.z, near.x, near.y + 1, near.z); // (not one through a wall)
-    if (d.st === 'block' && !d.sf && cartAt && !c.sauce && !v.noPush && !cover && (c.push || (!d.op && Math.hypot(cartAt.x - me.x, cartAt.z - me.z) < 2.4))) out.use = true;
+    if ((d.st === 'block' || d.st === 'stroll') && !d.sf && cartAt && !c.sauce && !v.noPush && !cover && (c.push || (!d.op && Math.hypot(cartAt.x - me.x, cartAt.z - me.z) < 2.4))) out.use = true;
     if (c.push && cartAt && !v.noPush && !cover) {
       // pushing: up the clear sidewalk, and across when there's a gap in the cabs
       this.yaw = 0;
@@ -535,7 +536,12 @@ export class BotTeam {
     const p = addPlayer(world, id, undefined, char);
     if (!p) return null;
     p.bot = true;
-    if (host) p.m = spawnState(host.x, host.z, host.y, host.yaw);
+    if (host) {
+      // (beside you, not inside you; unless there's something in between)
+      const { x, z } = spot(host, world.players.size - 1);
+      const clear = clearLine(host.x, host.y + 1, host.z, x, host.y + 1, z);
+      p.m = spawnState(clear ? x : host.x, clear ? z : host.z, host.y, host.yaw);
+    }
     const roster = this.session.roster();
     const name = `Bot · ${guestName(char)}`;
     roster[id] = { name, color: BOT_COLOR, kills: 0, char, bot: 1 };
@@ -610,7 +616,8 @@ export class BotTeam {
         continue;
       }
       b.brain.lead = lead;
-      const noPush = LEAVE_CART.has(b.char) && someoneElse;
+      // (the first push of the night's for somebody real, if there's anybody: for a while)
+      const noPush = (LEAVE_CART.has(b.char) && someoneElse) || (stage === 'stroll' && anyone && world.dir.t < FIRST_PUSH);
       // level 2 (ward.js): each has their own way in and their own job, and nobody follows
       // anybody through the glass. They only see what's on their side.
       const p = world.players.get(b.id);

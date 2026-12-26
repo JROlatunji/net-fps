@@ -139,7 +139,6 @@ first-person claws: `scripts/guests/ex-atlas.py`, then `ex-view.py`. What it too
   bots without sauce stand still. Seen twice out of two in a browser: a TV hosting (`?map=25&cp=9`) with seven bots (groom, dj,
   photo, maid, bestman, caterer, flower). The cause isn't known; the test games in node don't show it. Look first at hits on it as
   the cutscene ends with a missing `from` (`damageHotdog`: knockback is NaN then even when `knock` is 0).
-- The DJ is the only one left with the old blocky first-person hands.
 - Sauced players often come last for damage to Shub-Dogoth on the scorecard, because their job is luring. He
   knows; if it feels unfair, swap that red for something else.
 - With 2 players one person can owe 6 drinks in a run.

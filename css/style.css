@@ -913,6 +913,7 @@ body.touch-playing #hud-down .down-title { font-size: 48px; }
 .groom .corks i:not(.on) path + path { fill:#374054; }
 .groom.pop-danger .corks .on path:first-child { fill:var(--fizz); }
 .groom.touch-playing .hud-top-right { display:none; }
+body:not(.touch-playing) .hud-bottom-right { padding:6px 12px; margin:-6px -12px; border-radius:10px; background:#090e1999; } /* (over a white cuff, too) */
 .groom.touch-playing .hud-bottom-right { top:12px; padding:6px 10px; border-radius:10px; background:#090e19ad; }
 .groom.touch-playing .hud-bottom-right .weapon-name { font-size:16px; }
 .groom .touch-btn { background:#0d122299; font-weight:700; }

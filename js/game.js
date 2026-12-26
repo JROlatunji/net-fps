@@ -1705,20 +1705,25 @@ export class Game {
         spin: Math.random() * 6,
         size: 0.7 + Math.random() * 1.4,
         color: gore ? this.goreFrom + Math.floor(Math.random() * GORE.length) : Math.floor(Math.random() * this.confettiFrom),
-        floor: y < -1 ? PIT.y + 0.045 : undefined, // (down in level 2's biolab)
       });
     }
   }
 
-  // Acid thrown up all round out of a pool: from a ring r m wide, up at v m/s
-  splash(x, z, r, count, v, from = this.acidFrom) {
+  // What a bit of something that's come from height y comes to rest on: the street, or New York's subway; or the lab's floor, or the one under it
+  floorBy(y) {
+    const lab = MAP.seed === LAB;
+    return (y < -1 ? (lab ? PIT.y : METRO.y) : lab && y > UP - 0.1 ? UP : 0) + 0.045;
+  }
+
+  // Acid thrown up all round out of a pool: from a ring r m wide, up at v m/s, off a floor at height y
+  splash(x, z, r, count, v, from = this.acidFrom, y = 0) {
     for (let n = 0; n < count; n++) {
       if (this.chunks.length >= MAX_CHUNKS) this.chunks.shift();
       const a = Math.random() * Math.PI * 2;
       const d = r * Math.sqrt(Math.random());
       this.chunks.push({
         x: x + Math.cos(a) * d,
-        y: 0.1,
+        y: y + 0.1,
         z: z + Math.sin(a) * d,
         vx: Math.cos(a) * v * 0.35 * Math.random(),
         vy: v * (0.5 + Math.random() * 0.6),
@@ -1855,6 +1860,7 @@ export class Game {
   cutCamera(d, dt) {
     (this.skipper ??= new SkipButton(this)).update(d); // SKIPSCENE: temporary, playtesting only
     if (this.scenery.film?.(d, dt)) return; // (level 3's opening: opening.js)
+    if (this.scenery.spill?.film(d, dt)) return; // (what comes out of the cart guy: spillview.js)
     if (this.filmBride(d, dt)) return;
     if (this.filmed) {
       this.filmed = false;
@@ -2151,11 +2157,11 @@ export class Game {
     this.hud.setKills(this.net.teamKills());
     if (!d) return;
     const tier = d.cart ? tierCount(d.cart[4]) : 0;
-    const line = d.br ? this.brideLine(d.br, d.cm ?? {}, {}, false) : d.cm && !d.cm.o ? barLine(d.cm, null, { who: this.net.roster()[d.cm.h]?.name, under: view['c:' + d.cm.h]?.un }) : d.st === 'start' ? 'Meet the vendor outside' : (d.sf ? 'Leave ' + ROOMS[d.rm]?.name + ' • ' : '') + (STAGES[d.st]?.objective ?? '').split(':')[0]; // (not which button)
+    const line = d.br ? this.brideLine(d.br, d.cm ?? {}, {}, false) : d.cm && !d.cm.o ? barLine(d.cm, null, { who: this.net.roster()[d.cm.h]?.name, under: view['c:' + d.cm.h]?.un, down: this.whoDown(view) }) : d.st === 'start' ? 'Meet the vendor outside' : (d.sf ? 'Leave ' + ROOMS[d.rm]?.name + ' • ' : '') + (STAGES[d.st]?.objective ?? '').split(':')[0]; // (not which button)
     this.hud.setObjective(
       empty || ['leave', 'demo'].includes(d.st) ? '' : SECTION_NAMES[d.sec] ?? '',
       empty ? '' : line,
-      d.st === 'leave' ? onTrain(d) : d.st === 'block' && d.run && !d.sf && !d.op ? 'Nobody pushing' : '',
+      d.st === 'leave' ? onTrain(d) : ['block', 'stroll'].includes(d.st) && d.run && !d.sf && !d.op ? 'Nobody pushing' : '',
     );
     if (d.boss) this.hud.setObjectiveBar(d.boss[0] / d.boss[1], 'Shub-Dogoth', true, (d.boss[11] ?? 0) / d.boss[1]);
     else if ((d.cm?.h || d.cm?.a > 2) && !d.br) this.hud.setObjectiveBar(d.cm.f / (d.cm.fl || CHEM.fuse), `${Math.ceil(d.cm.f)}`, d.cm.f < 3); // (how long they've got it for)
@@ -2163,6 +2169,13 @@ export class Game {
     else this.hud.setObjectiveBar(null);
     this.hud.setFade(d.fd > 0 ? clamp01(Math.min((2.5 - d.fd) / 0.7, d.fd / 0.7)) : this.dark(d));
     this.giftHud({}, d);
+  }
+
+  // The name of somebody who's down, but not you
+  whoDown(view) {
+    const roster = this.net.roster();
+    const id = Object.keys(roster).find((o) => o !== this.net.myId && view['c:' + o]?.down);
+    return id && roster[id].name?.replace('Bot · ', '');
   }
 
   // Which way round (x, z) to film it dying from: room to stand back, nobody in
@@ -2330,7 +2343,7 @@ export class Game {
       c.x += c.vx * dt;
       c.y += c.vy * dt;
       c.z += c.vz * dt;
-      const floor = c.floor ?? 0.045;
+      const floor = (c.floor ??= this.floorBy(c.y));
       if (c.y < floor) {
         c.y = floor;
         c.vy *= -0.25;
@@ -2455,9 +2468,10 @@ export class Game {
     this.photoView = hands('photoHands',0xa89d92);
     this.catererView = hands('catererHands',0xa89d92);
     this.motherView = hands('motherHands',0xa89d92);
+    this.djView = hands('djHands',0xa89d92);
     this.basketGrip = this.flowerView ? basketGrip(this.flowerView) : null;
     if (this.ringView) this.ringMagic = ringMagic(this.ringView);
-    if (this.fp || this.exView || this.maidView || this.crasherView || this.ringView || this.flowerView || this.bartenderView || this.managerView || this.photoView || this.catererView || this.motherView) {
+    if (this.fp || this.exView || this.maidView || this.crasherView || this.ringView || this.flowerView || this.bartenderView || this.managerView || this.photoView || this.catererView || this.motherView || this.djView) {
       this.fpHolder = new THREE.Group();
       if (this.fp) this.fpHolder.add(this.fp.root);
       this.fpHolder.visible = false;
@@ -2565,14 +2579,14 @@ export class Game {
       c.role === 'maid' ? this.maidView : c.role === 'crasher' ? this.crasherView :
       c.role === 'ring' ? this.ringView : c.role === 'flower' ? this.flowerView :
       c.role === 'bartender' ? this.bartenderView : c.role === 'manager' ? this.managerView :
-      c.role === 'photo' ? this.photoView : c.role === 'caterer' ? this.catererView : c.role === 'mother' ? this.motherView : null;
+      c.role === 'photo' ? this.photoView : c.role === 'caterer' ? this.catererView : c.role === 'mother' ? this.motherView : c.role === 'dj' ? this.djView : null;
     if (this.exView) this.exView.root.visible = handView === this.exView;
     if (this.maidView) this.maidView.root.visible = handView === this.maidView;
     if (this.crasherView) this.crasherView.root.visible = handView === this.crasherView;
     if (this.ringView) this.ringView.root.visible = handView === this.ringView;
     if (this.flowerView) this.flowerView.root.visible = handView === this.flowerView;
     if (this.bartenderView) this.bartenderView.root.visible = handView === this.bartenderView;
-    for (const view of [this.managerView, this.photoView, this.catererView, this.motherView]) if (view) view.root.visible = handView === view;
+    for (const view of [this.managerView, this.photoView, this.catererView, this.motherView, this.djView]) if (view) view.root.visible = handView === view;
     this.fpOn = groomView || Boolean(handView);
     if (handView) {
       this.leftClaw.visible = this.sleeve.visible = this.upperSleeve.visible = this.bottle.visible = false;
@@ -2691,7 +2705,7 @@ export class Game {
   updateHandView(c, dt, rig) {
     const mad = rig === this.motherView && dressHands(rig, c.rage ?? 0);
     const idle = mad ? 'RageIdle' : 'Idle';
-    const special = rig === this.motherView ? 'Rage' : rig === this.managerView ? 'Cover' : rig === this.photoView ? 'FilmToss' : rig === this.catererView ? 'Squirt' : rig === this.bartenderView ? 'Drink' : rig === this.flowerView ? 'PetalHeal' : rig === this.ringView ? 'Hide' : rig === this.exView ? 'SonicScream' : 'Toss';
+    const special = rig === this.motherView ? 'Rage' : rig === this.managerView ? 'Cover' : rig === this.photoView ? 'FilmToss' : rig === this.catererView ? 'Squirt' : rig === this.djView ? 'BassDrop' : rig === this.bartenderView ? 'Drink' : rig === this.flowerView ? 'PetalHeal' : rig === this.ringView ? 'Hide' : rig === this.exView ? 'SonicScream' : 'Toss';
     const strike = c.act === LIGHT || c.act === HEAVY || c.act === PUSH;
     const clip = left => mad ? 'RageStrike' : rig !== this.exView ? 'Strike' : left ? 'SlashLeft' : 'SlashRight';
     const t = c.actT / 1000;
@@ -3172,7 +3186,7 @@ export class Game {
     this.esbLights(d);
     this.updateAir(d, dt);
     fromDownCam(this, () => this.updateEars(d));
-    this.updateHud(view);
+    this.updateHud(view, dt);
     this.lastView = view;
     if (this.obs || this.watch) fromDownCam(this, () => this.observe(view, dt));
     else this.syncCamera(dt);
@@ -3406,8 +3420,8 @@ export class Game {
         case 'special':
           this.hud.alert(KINDS[e.kind]?.name ?? 'Special', 2.5);
           break;
-        case 'cartgreen':
-          this.shake = Math.max(this.shake, 0.15);
+        case 'spill':
+          this.scenery.spill?.beat(e);
           break;
         case 'blackout':
           this.blackT = 0.8;
@@ -3450,12 +3464,12 @@ export class Game {
           break;
         case 'lasso':
           if (mine(e)) {
-            this.hud.alert('Lassoed · mash E', 2);
+            this.hud.alert('Lassoed · mash Attack', 2);
           }
           break;
         case 'pin':
           if (mine(e)) {
-            this.hud.alert('Pinned · mash E', 2);
+            this.hud.alert('Pinned · mash Attack', 2);
           }
           break;
         case 'knocked':
@@ -3504,7 +3518,7 @@ export class Game {
           const to = this.dogs.get(e.to);
           if (to) setTimeout(() => (to.slimed = 9), 260);
           this.sickOn(e.x - Math.sin(d?.yaw ?? 0) * 1.05, e.y, e.z - Math.cos(d?.yaw ?? 0) * 1.05);
-          this.splash(e.x - Math.sin(d?.yaw ?? 0) * 0.95, e.z - Math.cos(d?.yaw ?? 0) * 0.95, 0.4, 16, 2);
+          this.splash(e.x - Math.sin(d?.yaw ?? 0) * 0.95, e.z - Math.cos(d?.yaw ?? 0) * 0.95, 0.4, 16, 2, this.acidFrom, e.y);
           break;
         }
         case 'wedding': {
@@ -3736,7 +3750,7 @@ export class Game {
             if (this.exView) screamWaves(this,specialStats('ex',e.power).size);
             const cries = ['I WANT YOU BACK!', 'WHY DID YOU LEAVE?!', 'JAMAL, PLEASE!', 'HOW COULD YOU?!'];
             this.cryIndex = ((this.cryIndex ?? -1) + 1) % cries.length;
-            this.hud.say('Ex-Girlfriend', cries[this.cryIndex]);
+            if (!this.hud.talking) this.hud.say('Ex-Girlfriend', cries[this.cryIndex]); // (it'd hang up on Grace)
           }
           if(mine(e)&&e.n)this.hud.hitmarker(false);
           break;
@@ -3828,7 +3842,7 @@ export class Game {
     if (!was) this.releaseInput(), this.sound.sfx('bell');
   }
 
-  updateHud(view) {
+  updateHud(view, dt) {
     this.scorecard(view['d:0']);
     if (this.obs) return this.observerHud(view);
     const c = this.combat;
@@ -3893,7 +3907,7 @@ export class Game {
       this.cable = mineNow && her && d.br.th ? hitAt(her, me) : null;
       this.bars = mineNow && !d.br && chemDoor(this.pos);
       if (d.br) line = this.brideLine(d.br, m, c, mineNow);
-      else line = barLine(m, c, { at: this.pos, mine: mineNow, bars: this.bars, who: this.net.roster()[m.h]?.name, under: view['c:' + m.h]?.un });
+      else line = barLine(m, c, { at: this.pos, mine: mineNow, bars: this.bars, who: this.net.roster()[m.h]?.name, under: view['c:' + m.h]?.un, down: this.whoDown(view) });
     }
     if (d.st === 'start')
       line = 'Meet the vendor outside';
@@ -3909,13 +3923,12 @@ export class Game {
     if (d.cart && !d.cart[6] && ['block', 'island', 'canal'].includes(d.st) && !d.tasks.length && !d.sf) meta = 'Stay within 6 m';
     // Grace's tips: the cake waiting for someone next to it (a few seconds),
     // hotdogs on it
-    const frame = 1 / 60;
-    this.stayT = meta === 'Stay within 6 m' && d.cart[5] && !c.down ? this.stayT + frame : 0;
+    this.stayT = meta === 'Stay within 6 m' && d.cart[5] && !c.down ? this.stayT + dt : 0;
     if (this.stayT > 6 && d.st === 'block') this.tip('tipStay'); // (elsewhere it only needs someone close, and the HUD says so)
     if (d.clingers && !c.down) this.tip('tipCake');
     // the cart run: whether anyone's pushing, and your sauce (Grace calls the
     // stands; the HUD doesn't give away what's coming: Jamal, Dec 22)
-    if (d.st === 'block' && d.run && !d.sf) meta = !d.op && !c.sauce ? 'Nobody pushing' : '';
+    if (['block', 'stroll'].includes(d.st) && d.run && !d.sf) meta = !d.op && !c.sauce ? 'Nobody pushing' : '';
     if (c.sauce) meta = (meta ? meta + ' · ' : '') + 'You’re Sauced';
     if (d.br) meta = c.mu ? 'You’ve had the punch • Don’t touch it again' : (c.mk && !c.st && d.br.k !== undefined ? 'You’ve been fluxed on • ' : '') + (d.br.lf === undefined || d.cm?.p >= d.cm?.n || WATCHING.has(BRIDE_ACTS[d.br.a]) || ['loot', 'go'].includes(BRIDE_ACTS[d.br.a]) ? '' : d.br.lf ? `${d.br.lf} of you can still go in` : 'Nobody left to go in');
     else if (d.cm) meta = c.mu ? 'You’ve gone green • Don’t touch the concoction' : ''; // (no sides in the bar: his, Dec 26)
@@ -3936,7 +3949,7 @@ export class Game {
     this.hud.setDrinks(mine[0], mine[1]);
     this.hud.setCheers(DRINKING ? d.ch : 0);
     // the fade at the two rides (2.5 s: in, hold, out), or the lights going out at the cart
-    if (this.blackT > 0) this.blackT -= 1 / 60;
+    if (this.blackT > 0) this.blackT -= dt;
     this.hud.setFade(
       d.fd > 0 ? clamp01(Math.min((2.5 - d.fd) / 0.7, d.fd / 0.7)) : this.blackT > 0 ? 0.85 * clamp01(this.blackT / 0.4) : this.dark(d),
     );
@@ -3946,7 +3959,7 @@ export class Game {
     const near = (o, r) => Math.hypot(o.x - p.x, o.z - p.z) < r && Math.abs((o.y ?? 0) - p.y) < 1.5;
     let prompt = null;
     // the Use cart button: at the cart, clean, and nobody else pushing it
-    const canPush = !c.down && !c.held && (c.push || (nearCart && d.st === 'block' && !d.sf && !c.sauce && !d.op));
+    const canPush = !c.down && !c.held && (c.push || (nearCart && ['block', 'stroll'].includes(d.st) && !d.sf && !c.sauce && !d.op));
     // Grace's tips for you, once each: the acid's first burn
     if (c.slow) this.tip('tipAcid');
     if (c.held) prompt = `Mash E to break free · ${c.mash ?? 0}/${KIT.mash}`;
@@ -4394,7 +4407,7 @@ export class Game {
     const filming = this.cutT !== undefined && this.cutOut === undefined;
     // (she's got you, and she's had you before? Then you see it from outside, and you're in it: until everybody's back)
     const me = net.myId;
-    const ending = !this.obs && BRIDE_ACTS[act] === 'fall'; // (you're in this one, with everybody else)
+    const ending = !this.obs && (BRIDE_ACTS[act] === 'fall' || view['d:0']?.st === 'spill'); // (you're in this one, with everybody else)
     this.again = !this.obs && ((BRIDE_ACTS[act] === 'vortex' && Boolean(this.combat?.mk) && br0.fl.some((f) => f[0] === me)) || (BRIDE_ACTS[act] === 'ray' && br0.tw === me));
     for (const [id, avatar] of this.remote) {
       if (!view[id] || (id === me && !this.again && !this.watch && !ending)) {

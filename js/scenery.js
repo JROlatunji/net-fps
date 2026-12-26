@@ -5,8 +5,8 @@ import { TEAM_COLOR, tierCount } from './team.js';
 // level1.js drawn by its kind, the floors, the decor (the statue, the far
 // skyline), the lamps for the section you're in, and what the director moves
 // around: the cart, the taxis, the train and the gates, hazards (the
-// acid pools, the Don’s hits, the slam), health pickups, the regular cart guy and his cart out front (the intro: it
-// shakes, then glows green), the safe rooms' red doors and the objective
+// acid pools, the Don’s hits, the slam), health pickups, the regular cart guy and his cart out front (and what
+// happens to him: spillview.js), the safe rooms' red doors and the objective
 // marker. Static boxes are
 // merged per material, so the whole level is a few dozen draw calls.
 
@@ -15,6 +15,7 @@ import { BLOCK_CART, BOTTLES, BOXES, CITY, DECOR, GROUNDS, MAP, METRO, PICKUPS, 
 import * as models from './models.js';
 import { DEATH, EMERGE } from './director.js';
 import { BURNT, MASS } from './horde.js';
+import { SpillView } from './spillview.js';
 import { CAST_FPS, CastActor, bakeClip, castModel, groundSpeed } from './cast.js';
 
 // kind → how it's drawn: a texture (t, tiled every s metres) or a colour (c)
@@ -367,9 +368,9 @@ export class Scenery {
     this.cake = weddingCake();
     this.cake.visible = false;
     this.scene.add(this.cake);
-    // The family's delivery crate stays behind after the outbreak.
+    // The family's delivery crate, up out of the cart's way
     this.crate = new THREE.Mesh(fitted('crates', 0.85, 0.66, 0.72), this.painted);
-    this.crate.position.set(BLOCK_CART.x, 0, BLOCK_CART.z - 1.14);
+    this.crate.position.set(BLOCK_CART.x - 2.75, 0, BLOCK_CART.z - 1);
     this.crate.visible = false;
     this.scene.add(this.crate);
   }
@@ -405,9 +406,9 @@ export class Scenery {
   // The Walk-Up's models (cast.js, Dec 19): the cart guy beside his cart out
   // front, both facing the street you walk up from, as the models' notes
   // place them, and the same cart for the escort later. (The old box cart and
-  // cart guy went on Dec 19.) The green light it gives off once it's turned.
+  // cart guy went on Dec 19.) The light's the one on him in spillview.js.
   buildCart() {
-    this.cartGlow = new THREE.PointLight(0x7aff3a, 0, 7, 2);
+    this.cartGlow = new THREE.PointLight(0xffd8b0, 0, 11, 2);
     this.cartGlow.position.set(BLOCK_CART.x, 1.6, BLOCK_CART.z);
     this.scene.add(this.cartGlow);
     const guy = castModel('cartguy');
@@ -425,16 +426,14 @@ export class Scenery {
       this.castEscort.root.visible = false;
       this.scene.add(this.castEscort.root);
     }
+    this.spill = new SpillView(this);
     this.castT = 0;
     this.castLast = null;
   }
 
-  // The Walk-Up's cart guy and cart through the intro (cast.js), on the
-  // intro's own beats (director.js): "The usual?" from its start (he serves:
-  // TheUsual), the cart shakes at 2.2 s (he jumps back: Startle), its Outbreak
-  // from 4.2 s so its green band lights as the first one climbs out (4.6 s),
-  // held green after, and he runs off up the street at 4.8 s (Walk, paced to
-  // his 5 m/s, vaulting the barriers)
+  // The Walk-Up's cart guy and cart through the intro (cast.js): "The usual?"
+  // from its start (he serves: TheUsual). Once the cart's yours to push he's
+  // spillview.js's: he walks along with you, and then what happens to him
   updateCastIntro(d, time) {
     const dt = this.castLast === null ? 0 : Math.max(0, Math.min(0.1, time - this.castLast));
     this.castLast = time;
@@ -448,41 +447,24 @@ export class Scenery {
       if (actor.name !== name) actor.play(name, from, rate, loop);
       else if (loop) actor.current.action.timeScale = rate;
     };
-    if (guy) {
-      const run = intro ? Math.max(0, t - 4.8) : 0;
-      guy.root.visible = d.sec <= 1 && (before || (intro && t < 8));
-      if (before || !intro) want(guy, 'Idle', 0, 1, true);
-      else if (t < 2.2) want(guy, 'TheUsual', t);
-      else if (t < 4.8) {
-        if (guy.name !== 'Startle' && guy.name !== 'Idle') guy.play('Startle', t - 2.2);
-      } else want(guy, 'Walk', 0, Math.min(4, 5 / this.castGuyStep), true);
-      const gz = BLOCK_CART.z - run * 5 - (d.explore ? 1.65 : 0);
-      // (he vaults the police barriers, z 39.5..40 and 1.4 m tall, on his way)
-      const over = d.explore ? 0 : Math.max(0, 1 - ((gz - 39.75) / 0.9) ** 2);
-      const back = intro && t > 2.2 ? 0.6 : 0;
-      guy.root.position.set(BLOCK_CART.x - 1.54 - back, over * 1.55, gz);
-      guy.root.rotation.y = d.explore ? 1.1 : run > 0 ? Math.PI : 0;
+    const his = this.spill.update(d, dt, time);
+    if (guy && !his) {
+      guy.root.visible = d.sec <= 1 && (before || intro);
+      if (intro && !this.served) (this.served = true), guy.play('TheUsual', t);
+      else if (!intro) (this.served = false), want(guy, 'Idle', 0, 1, true);
+      guy.root.position.set(BLOCK_CART.x - 1.54, 0, BLOCK_CART.z - (d.explore ? 1.65 : 0));
+      guy.root.rotation.set(0, d.explore ? 1.1 : 0, 0);
+      guy.root.scale.setScalar(1);
     }
     if (cart) {
       cart.root.visible = !d.cart && d.sec <= 1 && !AFTER.has(d.st);
       cart.root.position.set(BLOCK_CART.x, BLOCK_CART.y, BLOCK_CART.z);
-      cart.root.rotation.set(0, 0, 0);
-      if (before || (intro && t < 4.2)) {
-        want(cart, 'Idle', 0, 1, true);
-        if (intro && t >= 2.2) {
-          // it shakes before the outbreak, harder as it goes
-          const k = Math.min(1, (t - 2.2) / 2);
-          cart.root.position.x += Math.sin(time * 41) * 0.05 * k;
-          cart.root.position.y += Math.abs(Math.sin(time * 33)) * 0.06 * k;
-          cart.root.rotation.z = Math.sin(time * 27) * 0.04 * k;
-        }
-      } else if (intro && t < 6.2) want(cart, 'Outbreak', t - 4.2);
-      else if (cart.name !== 'Outbreak' || cart.current.hold === null) cart.hold('Outbreak', cart.a.clips.get('Outbreak').duration);
+      want(cart, 'Idle', 0, 1, true);
     }
     // the clips in stiff 24 fps steps
     this.castT += dt;
     if (this.castT >= 1 / CAST_FPS) {
-      guy?.update(this.castT);
+      if (!his) guy?.update(this.castT);
       cart?.update(this.castT);
       this.castEscort?.update(this.castT);
       this.castT = 0;
@@ -492,9 +474,7 @@ export class Scenery {
   // The cart out front, and its guy: d.st and d.t tell where the intro is
   updateBlockCart(d, time) {
     this.updateCastIntro(d, time);
-    const before = d.explore || d.st === 'start' || d.st === 'walkup';
-    const green = !before && !(d.st === 'intro' && (d.t ?? 0) < 4.6);
-    this.cartGlow.intensity = green && d.sec <= 1 ? 4 + Math.sin(time * 5) * 1.5 : 0;
+    this.cartGlow.intensity = this.spill.glow;
   }
 
   // Acid, the Sauerkraut Bomber's and Shub-Dogoth's (the Groom, Dec 22: "a bubbling acid pool on
@@ -1065,7 +1045,7 @@ export class Scenery {
       e.root.visible = true;
       e.root.position.set(x, c[1] / 100, z);
       e.root.rotation.x = 0;
-      e.root.rotation.y = c[3] / 100 + Math.PI / 2; // (its +X along the way it rolls)
+      e.root.rotation.y = this.spill.swing(d, dt) ?? c[3] / 100 + Math.PI / 2; // (its +X along the way it rolls)
       // malfunctioning (ex-effects.js): it judders on its wheels, then bucks as it blows
       const jolt = this.cartRattle ?? 0;
       e.root.position.x += Math.sin(time * 71) * 0.035 * jolt;
@@ -1084,7 +1064,6 @@ export class Scenery {
     }
 
     this.crate.visible = d.sec <= 1 && !d.explore && d.st !== 'start';
-    this.crate.rotation.z = d.st === 'intro' && d.t > 2.2 && d.t < 5 ? Math.sin(time * 38) * 0.08 : 0;
     this.cake.visible = !!c || (d.st === 'intro' && d.t > 2.7);
     if (this.cake.visible) {
       const root = (c ? this.castEscort : this.castCart)?.root;
@@ -1097,6 +1076,8 @@ export class Scenery {
       this.cake.position.set(c ? c[0] / 100 : BLOCK_CART.x, (c ? c[1] / 100 : 0) + lift, c ? c[2] / 100 : BLOCK_CART.z);
       if (this.cake.showTiers) this.cake.showTiers(count, finale, time);
       else this.cake.geometry.setDrawRange(0, this.cake.ends[count]);
+      if (d.st === 'intro') this.cake.scale.setScalar((this.cake.showTiers ? 0.48 : 1) * smooth(clamp01((d.t - 2.7) / 0.35))); // (ta-da)
+      else if (d.st === 'stroll') this.cake.scale.setScalar(this.cake.showTiers ? 0.48 : 1);
     } else this.castCart?.root.getObjectByName('Canopy')?.scale.setScalar(1);
     this.flingCart(d);
     this.launchCake(d);
@@ -1179,7 +1160,7 @@ export class Scenery {
     // the objective marker, floating over the goal
     const g = d.goal;
     // (not over Shub-Dogoth's eyes while they're giving it away: phase 1, rearing; nor in its cutscenes, 5 and 6)
-    this.marker.visible = !d.explore && Boolean(g) && d.st !== 'intro' && !(d.st === 'franken' && [1, 5, 6].includes(d.boss?.[3]));
+    this.marker.visible = !d.explore && Boolean(g) && d.st !== 'intro' && d.st !== 'spill' && !(d.st === 'franken' && [1, 5, 6].includes(d.boss?.[3]));
     this.beam.visible = this.marker.visible && d.st !== 'start' && Math.hypot(g[0] - this.game.pos.x, g[2] - this.game.pos.z) > (d.st === 'franken' ? 16 : 5); // (not through the middle of a boss you're fighting)
     if (this.marker.visible && c && g[0] === c[0] / 100 && !this.beam.visible) this.marker.visible = false;
     if (this.marker.visible) {

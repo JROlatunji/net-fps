@@ -120,7 +120,7 @@ else {
   console.log(`  buried, with bots 2.5 to 6 m off: out in ${Math.min(...out).toFixed(1)} to ${Math.max(...out).toFixed(1)} s`);
   assert(Math.max(...out) < 5, 'they get you out, whatever else they were doing');
   assert(games(4, 1, 3, 'starts') >= 2, 'you and three bots');
-  assert(games(4, 1, 3, 'ahead') >= 1, 'and wherever you go');
+  assert(games(4, 1, 6, 'ahead') >= 3, 'and wherever you go');
   assert(games(8, 1, 2, 'starts') >= 2, 'you and seven');
   assert(games(8, 1, 2, 'idle', 240) === 0, 'they don’t win it for you');
   console.log('ok');

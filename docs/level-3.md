@@ -39,7 +39,7 @@ What the guides agree on, and what we do with it. (Where they came from, and wha
 
 **Then the cake went up.** It's made of hotdogs, it's the biggest there's ever been, and there it is, all lit up, going round and round the Earth. They've come from all over to kneel on the outside of the space station and watch it go by. They're covered in its icing sugar. Every time it passes, they reach up and take a little.
 
-🔸 **Still open:** why the cult was in New York, and whether you ever find out in the game that the Franks were people. Nobody says it in the opening: you see it done, and you can work it out. **In level 1 there's one sign of it** (his, Dec 26): the same mark burns itself into the street under the cart, and Shub-Dogoth comes up through the middle of it. So the cult summoned that too. Nobody mentions it.
+🔸 **Still open:** why the cult was in New York, and whether you ever find out in the game that the Franks were people. Nobody says it in the opening: you see it done, and you can work it out. **In level 1 there are two signs of it** (his, Dec 26): the mark comes up on the cart guy, just before the hotdogs come out of him (`js/spill.js`), and it burns itself into the street under the cart, and Shub-Dogoth comes up through the middle of it. So the cult did that to him, and summoned that too. Nobody mentions either.
 
 The far end of the station is where it comes closest. So that's where the magnet has to go, and that's where they've put their altar.
 

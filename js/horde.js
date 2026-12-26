@@ -14,7 +14,7 @@ import { clearLine, eachBox, groundUnder } from './geo.js';
 import { MAP, ROOMS } from './level1.js';
 import { nextStep } from './nav.js';
 import { steps, wearing } from './costumes.js';
-import { ON, RUN, drawn, duck, grabOn, hang, hop, letGo, pounce, scurry, spring } from './ratrun.js';
+import { ON, RUN, drawn, duck, grabOn, hang, hop, letGo, pen, pounce, scurry, spring } from './ratrun.js';
 import { massPool, stepSpecial } from './specials.js';
 
 export const MAX_HORDE = 250; // on screen at once, from Part 2 (hard cap)
@@ -910,6 +910,7 @@ export function stepHorde(h, ctx) {
   }
 
   separate(h, players);
+  if (ctx.scent) for (let i = 0; i < h.used; i++) if (h.on[i] && h.kind[i] === RAT) pen(h, i);
 }
 
 // Along the ceiling, or a wall, till it's over whoever it's after (or level with them): then it lets go, and comes down on them

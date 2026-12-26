@@ -1,6 +1,7 @@
 """The Father of the Bride's (`manager`), Photographer's and Caterer's first-person hands.
   python scripts/guests/trio-atlas.py manager && blender -b -P scripts/guests/trio.py -- manager
 (or any Python with the bpy package: python scripts/guests/trio.py -- manager)
+And the Wedding DJ's (`dj`: dj-generate.sh).
 Writes additions/<Name>Hands.glb and .blend. As ex-view.py: the camera's at the
 origin looking down Blender +Y, in cm. A hand's own space: wrist at the origin,
 fingers up +Z, palm facing +Y, thumb to the inside; the left is its mirror.
@@ -9,7 +10,7 @@ import bpy,os,sys
 from math import sin,cos,pi,tau,radians,exp
 from mathutils import Matrix,Quaternion,Vector
 who=sys.argv[sys.argv.index('--')+1]
-asset={'manager':'FatherHands','photo':'PhotoHands','caterer':'CatererHands'}[who]
+asset={'manager':'FatherHands','photo':'PhotoHands','caterer':'CatererHands','dj':'DJHands'}[who]
 path=os.path.abspath('additions/'+asset)
 AW,AH=256,128
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -96,14 +97,21 @@ def hand(s):
  def ring(z,r,flat=.88,wob=0,dx=0,dy=0):
   return [vert(at(dx+r*(1+wob*sin(3*i+z))*sin(i*tau/n+pi/n+pi),dy-r*flat*(1+wob*cos(2*i+z))*cos(i*tau/n+pi/n+pi)*-1*-1,z),sl) for i in range(n)]
  u=[88+40*i/n for i in range(n+1)]
- skin=[ring(z,r,.8) for z,r in ([(-6,3.05),(.4,2.6)] if PSX else [(-15,3.6),(-6,3.05),(-1.6,2.7),(.4,2.5)])]
- lathe(skin,[2+60*i/n for i in range(n+1)],[118,96] if PSX else [126,118,104,96])
+ # (the DJ's in a T-shirt: his arm's bare, all the way up)
+ if who=='dj':lathe([ring(z,r,f) for z,r,f in [(-50,6.2,.9),(-30,5.6,.9),(-19,4.9,.88),(-9,3.6,.82),(-2,2.75,.8),(.4,2.5,.8)]],[2+60*i/n for i in range(n+1)],[127,123,118,111,102,94])
+ else:
+  skin=[ring(z,r,.8) for z,r in ([(-6,3.05),(.4,2.6)] if PSX else [(-15,3.6),(-6,3.05),(-1.6,2.7),(.4,2.5)])]
+  lathe(skin,[2+60*i/n for i in range(n+1)],[118,96] if PSX else [126,118,104,96])
  if who=='manager':
   cuff=[ring(z,r) for z,r in [(-9,4.6),(-2.8,4.1),(-3.6,3.0)]];lathe(cuff,u,[29,4,1])
   coat=[ring(z,r,.9,w1) for z,r,w1 in [(-64,9.4,0),(-24,7,0),(-5.4,5.5,0),(-7,4.3,0)]];lathe(coat,u,[127,86,32,40])
  elif who=='photo':
   cuff=[ring(z,r,.9,w1) for z,r,w1 in [(-10.5,4.7,0),(-9.8,5.15,.01),(-4.4,4.75,.01),(-3.9,4.35,0),(-5.6,3.2,0)]];lathe(cuff,u,[30,28,3,1,28])
   coat=[ring(z,r,.9,w1) for z,r,w1 in [(-46,9,.05),(-33,8.2,.05),(-24,7.5,.06),(-17,7.4,.05),(-12.5,6.4,.03),(-10,5.0,0)]];lathe(coat,u,[127,106,84,62,40,31])
+ elif who=='dj':
+  # festival wristbands: two on one arm, one on the other
+  for z,r,v in ([(-5.2,3.5,0),(-8.3,4.0,10)] if s<0 else [(-6.6,3.7,20)]):
+   lathe([ring(z-1.15,r+.12,.84),ring(z-1.05,r+.3,.84),ring(z+1.05,r+.05,.84),ring(z+1.15,r-.15,.84)],u,[v+9,v+8,v+1,v])
  else:
   cuff=[ring(z,r,.9,w1) for z,r,w1 in [(-13.4,5.6,0),(-13,6.15,.01),(-5.2,5.55,.015),(-4.6,5.15,0),(-6.4,3.3,0)]];lathe(cuff,u,[26,23,3,1,24])
   coat=[ring(z,r,.92,w1) for z,r,w1 in [(-46,9.6,.05),(-32,8.7,.06),(-23,7.7,.05),(-17,7.2,.04),(-12.8,5.9,.0)]];lathe(coat,u,[127,107,80,54,32])
@@ -182,6 +190,22 @@ elif who=='photo':
  spun('Reel',R-Vector((4.1,0,0)),(1,0,0),[(0,.9),(8.2,.9)],6,202,214,[98,108],((214,104,3),(214,104,3)))
  film=[[vert(R+Vector((x,y,z)),'Reel') for x in(-2.2,2.2)] for y,z in[(3.1,.4),(4.4,-2.6),(3.6,-5.8),(5.2,-8.6)]]
  for A,B2,v in zip(film,film[1:],(0,1,2)):face([A[0],A[1],B2[1],B2[0]],[(200+9*v,112),(200+9*v,127),(209+9*v,127),(209+9*v,112)])
+
+elif who=='dj':
+ # his microphone, in his fist (the grip along the hand's own -X), and a bit of its cable
+ O=WRIST[1]+Vector((0,2.35,8.2));bone('Mic',O,'Root')
+ spun('Mic',O,(-1,0,0),[(-9.2,1.5),(-8.6,1.95),(-5,2.0),(4.6,2.35),(5.0,2.75),(5.8,2.75),(6.2,2.4),(8.4,2.75),(9.0,3.35),(10.0,3.35)],8,128,192,[96,92,84,58,54,50,46,38,34,30],((198,114,8),None),turn=pi/8)
+ spun('Mic',O,(-1,0,0),[(10.0,3.1),(11.2,4.2),(13.4,4.9),(14.7,5.05),(15.9,5.05),(17.4,4.7),(19.4,3.3),(20.2,1.4)],10,192,256,[62,54,42,36,28,20,8,1],(None,(224,32,6)))
+ box('Mic',O,(-1.5,-2.25,0),(4.6,.7,1.7),{'*':(200,98,212,104),'front':(214,98,230,108)})
+ # (the cable, on a joint of its own, so it hangs down out of sight whichever way up he's got it)
+ C=O+Vector((8.8,0,0));bone('Cable',C,'Root')
+ pts=[(0,0,1.2),(0,0,-1.5),(.6,-.3,-7),(2.2,-1,-16),(4.6,-2.4,-34),(8,-5,-110)]
+ rows=[]
+ for k,p in enumerate(pts):
+  a=Vector(pts[min(k+1,len(pts)-1)])-Vector(pts[max(k-1,0)]);a.normalize()
+  e=a.cross(Vector((0,1,0))).normalized();g=a.cross(e)
+  rows.append([vert(C+Vector(p)+(e*cos(i*tau/5)+g*sin(i*tau/5))*(.95 if k<2 else .6),'Cable') for i in range(5)])
+ lathe(rows,[232,236,240,244,248,252],[98,102,108,114,120,127])
 
 else:
  # the tomato bottle, by the neck (its grip along the hand's own -X)

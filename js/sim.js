@@ -263,7 +263,7 @@ export function createWorld({ seed = 1, hordeTarget = 0, startCp = -1, readable 
 }
 
 // A spot for the nth player at a checkpoint: side by side across its facing
-function spot(at, n) {
+export function spot(at, n) {
   const side = [0, 1.2, -1.2, 2.1, -2.1, 0.6, -0.6, -1.65][n % 8];
   const back = Math.floor(n / 8) * (at.row ?? (at === CHECKPOINTS[2] ? 0.5 : 1.2));
   const x = at.x + Math.cos(at.yaw ?? 0) * side + Math.sin(at.yaw ?? 0) * back;

@@ -83,12 +83,12 @@ export class Hold {
   }
   own(role) {
     const g = this.game;
-    return { ex: g.exView, maid: g.maidView, crasher: g.crasherView, ring: g.ringView, flower: g.flowerView, manager: g.managerView, photo: g.photoView, caterer: g.catererView, mother: g.motherView }[role];
+    return { ex: g.exView, maid: g.maidView, crasher: g.crasherView, ring: g.ringView, flower: g.flowerView, manager: g.managerView, photo: g.photoView, caterer: g.catererView, mother: g.motherView, dj: g.djView }[role];
   }
   armOf(role) {
     const g = this.game;
     const formal = !role || role === 'groom' || role === 'bestman';
-    const [key, from, right] = formal ? ['groom', g.managerView] : role === 'dj' ? ['flower', g.flowerView] : role === 'bartender' ? ['bartender', g.bartenderView, true] : [role, this.own(role)];
+    const [key, from, right] = formal ? ['groom', g.managerView] : role === 'bartender' ? ['bartender', g.bartenderView, true] : [role, this.own(role)];
     if (!from) return null;
     if (this.arms.has(key)) return this.arms.get(key);
     const root = cloneSkinned(from.a.scene);
@@ -108,7 +108,7 @@ export class Hold {
     const s = right ? '_R' : '_L';
     const bone = (n) => root.getObjectByName(n);
     // (only the one arm, and nothing in its hand)
-    for (const n of [right ? 'Wrist_L' : 'Wrist_R', 'Basket', 'Board', 'Camera', 'Mustard', 'Wine', 'Pour']) bone(n)?.scale.setScalar(NOTHING);
+    for (const n of [right ? 'Wrist_L' : 'Wrist_R', 'Basket', 'Board', 'Camera', 'Mustard', 'Mic', 'Cable', 'Wine', 'Pour']) bone(n)?.scale.setScalar(NOTHING);
     const flip = new THREE.Group();
     flip.scale.set(right ? -BIG : BIG, BIG, BIG);
     flip.add(root);

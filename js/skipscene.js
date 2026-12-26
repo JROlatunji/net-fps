@@ -21,6 +21,7 @@ function sceneOf(w) {
   if (d?.stage === 'franken' && [MASS.EMERGE, MASS.DYING].includes(w.horde.mass?.ph)) return 'mass' + w.horde.mass.ph;
   if (d?.stage === 'leave' && d.go !== undefined) return 'train';
   if (d?.stage === 'space') return 'space';
+  if (d?.stage === 'spill') return 'spill';
   if (d?.stage === 'bride' && WATCHING.has(d.c?.act)) return d.c.act;
   return null;
 }
@@ -71,7 +72,7 @@ export class SkipButton {
     const act = d?.st === 'bride' && d.br ? ACTS[d.br.a] : null;
     const { obs, net, time } = this.game;
     const on = SKIP_SCENES && time > (this.wait ?? 0) && (!obs || Boolean(net?.world)) && (
-      d?.st === 'space' || WATCHING.has(act) || d?.br?.us?.some(([id, t]) => id === net?.myId && t < GULP) || (d?.st === 'leave' && d.go !== undefined) || (d?.st === 'franken' && [MASS.EMERGE, MASS.DYING].includes(d.boss?.[3])));
+      d?.st === 'space' || d?.st === 'spill' || WATCHING.has(act) || d?.br?.us?.some(([id, t]) => id === net?.myId && t < GULP) || (d?.st === 'leave' && d.go !== undefined) || (d?.st === 'franken' && [MASS.EMERGE, MASS.DYING].includes(d.boss?.[3])));
     if (this.el.hidden === on) this.el.hidden = !on;
     clearTimeout(this.gone); // (gone back to the menu in the middle of one: nobody'd be here to hide it)
     if (!on) return;

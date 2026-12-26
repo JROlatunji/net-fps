@@ -25,7 +25,7 @@ def roster(name):
  return Image.open(io.BytesIO(raw[at:at+v['byteLength']])).convert('RGB')
 
 # --- skin: the back of the hand and wrist (0..63), a finger (64..87), a nail under it
-skin={'manager':(212,152,120),'photo':(214,146,110),'caterer':(236,170,138)}[who]
+skin={'manager':(212,152,120),'photo':(214,146,110),'caterer':(236,170,138),'dj':(208,136,98)}[who]
 def hand(x,y):
  v=8-abs(32-x)*.72                                     # round
  v-=17*math.exp(-((y-17)/5.5)**2)*(.55+.45*math.cos((x-9)*.42)) # between the knuckles
@@ -50,7 +50,7 @@ if who=='caterer': # an oven burn, and a plaster on the knuckle
 noise((64,0,88,90),skin,lambda x,y:9-abs(76-x)*2.3-(16 if y%26<2 else 0)+(9 if y%26 in (4,5,6) else 0)-(10 if y<9 else 0),3)
 for y in (25,51,77):
  d.line((69,y,83,y),fill=tint(skin,-46));d.line((70,y+2,82,y+2),fill=tint(skin,-24))
-nail={'manager':'#e8c2ac','photo':'#e6b79c','caterer':'#f0c4ae'}[who]
+nail={'manager':'#e8c2ac','photo':'#e6b79c','caterer':'#f0c4ae','dj':'#e3b08c'}[who]
 d.rectangle((64,90,87,127),fill=tint(skin,-18))
 d.rounded_rectangle((66,92,85,126),5,fill=nail)
 d.rectangle((67,93,84,97),fill='#fff3e6')
@@ -150,6 +150,29 @@ elif who=='photo':
  for x in range(201,228,5):d.rectangle((x,113,x+2,115),fill='#e9dcc0');d.rectangle((x,124,x+2,126),fill='#e9dcc0');d.rectangle((x,117,x+3,122),fill='#7b5a32')
  d.rectangle((228,96,255,127),fill='#ffffff');d.rectangle((228,120,255,127),fill='#ffd21f');d.rectangle((228,120,240,127),fill='#d8362b')
  im.save('additions/PhotoHands.png')
+
+elif who=='dj':
+ # --- his arm: no cuff to be in the shade of, so it's lit all the way up, with the hair on it
+ noise((0,90,64,128),skin,lambda x,y:8-abs(32-x)*.62-(y-90)*.16,3)
+ for _ in range(46):
+  x,y=rng.randrange(3,60),rng.randrange(98,127);d.line((x,y,x+1,y+1),fill=tint(skin,-24))
+ # --- wristbands: a gold VIP one, a neon one, a purple one (his T-shirt's purple)
+ def band(y0,base,ink):
+  noise((88,y0,128,y0+10),rgb(base),lambda x,y:-(26 if y in(y0,y0+9) else 0)+(18 if y==y0+1 else 0),4)
+  for x in range(90,128,6):
+   d.line((x,y0+3,x+2,y0+5),fill=ink);d.line((x+2,y0+5,x,y0+7),fill=ink) # (a zigzag: it's the same whichever arm it's on)
+ band(0,'#e0aa3e','#3a2208');band(10,'#3fe0b4','#0f6a58');band(20,'#8a52a8','#f4d9ff')
+ # --- the microphone: a black barrel, gold at the collar, a lit switch; and its steel mesh
+ noise((128,0,192,96),(38,38,48),lambda x,y:30*math.cos((x-146)*.13)-(5 if y%9==0 else 0),3)
+ noise((128,46,192,58),(212,160,54),lambda x,y:38*math.cos((x-146)*.13)-(30 if y in(46,57) else 0),4)
+ noise((128,28,192,38),(120,126,140),lambda x,y:36*math.cos((x-146)*.13)-(30 if y in(28,37) else 0),4)
+ for y in(66,70,74,78,82):d.line((128,y,191,y),fill='#191922')
+ noise((192,0,256,64),(150,158,174),lambda x,y:34*math.cos((x-214)*.1)+16*math.cos((y-14)*.09)-(46 if (x+y)%4==0 or (x-y)%4==0 else 0),4)
+ d.rectangle((192,28,255,36),fill='#23242c');d.line((192,29,255,29),fill='#5a5e6c')
+ noise((192,96,232,128),(32,32,40),lambda x,y:0,3)
+ d.rectangle((214,98,230,108),fill='#12131a');d.rectangle((216,100,228,106),fill='#77ffd6');d.rectangle((216,100,220,106),fill='#d9fff4')
+ noise((232,96,256,128),(30,30,36),lambda x,y:22*math.cos((x-238)*.35)+(10 if y%4==0 else 0),3)
+ im.save('additions/DJHands.png')
 
 else:
  # --- chef's whites: the cuff turned back, a line of piping, knotted buttons

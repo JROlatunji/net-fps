@@ -21,6 +21,8 @@ import { readFileSync, writeFileSync, copyFileSync, mkdirSync, readdirSync, rmSy
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { write as timeVoices } from './voice-lengths.mjs';
+
 export const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const out = join(root, 'dist');
 const leaf = join(root, 'node_modules', '@net-mesh', 'browser', 'dist');
@@ -66,6 +68,8 @@ async function copyStatic() {
   // Dr Quench on level 2's screens (js/lab.js), cut from the Groom's concept picture
   mkdirSync(join(out, 'images', 'quench'), { recursive: true });
   for (const file of readdirSync(join(root, 'images', 'quench'))) copyFileSync(join(root, 'images', 'quench', file), join(out, 'images', 'quench', file));
+  // what a link to the game shows, in a message (index.html og:image)
+  copyFileSync(join(root, 'images', 'share.jpg'), join(out, 'images', 'share.jpg'));
   // The guests' faces, for the scorecard (js/hud.js card)
   mkdirSync(join(out, 'images', 'faces'), { recursive: true });
   for (const file of readdirSync(join(root, 'images', 'faces'))) copyFileSync(join(root, 'images', 'faces', file), join(out, 'images', 'faces', file));
@@ -127,6 +131,7 @@ const options = (dev) => ({
 // Rebuilds on every change to the code or the styles (the page itself is
 // copied on each rebuild; dev.mjs serves it straight from the source)
 export async function watch() {
+  timeVoices();
   rmSync(out, { recursive: true, force: true });
   const ctx = await context(options(true));
   await ctx.watch();
@@ -134,6 +139,7 @@ export async function watch() {
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  timeVoices(); // (before it's bundled)
   rmSync(out, { recursive: true, force: true });
   await build(options(false));
 }

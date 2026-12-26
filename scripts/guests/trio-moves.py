@@ -78,6 +78,51 @@ elif who=='photo':
   camera(p,q,0,f,right=r,rs=track([(0,HOLD),(7,HOLD),(9,OPEN),(16,LOOSE),(26,ON(0))],f),reel=1 if 2<f<9 else .0001,k=k)
  action('FilmToss',33,toss)
 
+elif who=='dj':
+ # the microphone's his club. The other hand keeps the beat; and for the drop, he drops it, and yanks it back up by the cable
+ def club(x,y,z,a,r):return (Vector((x,y,z)),RY(a)@RX(-r))
+ OFF=HOME['Mic'][0]-HOME['Wrist_R'][0]
+ def held(h):return h[0]+h[1]@OFF,h[1]
+ rest=club(21,45,-18,108,108)
+ beat=(Vector((-23,46,-22)),frame((.34,.55,.76),(.55,.62,-.45)))
+ up=(Vector((-15,50,-9)),frame((.05,.18,1),(.1,1,-.18)))
+ FLAT=(four((-6,2,2)),(-16,-4,2),7)
+ GRAB=(four((52,66,40),(54,68,42),(56,68,42),(58,66,40)),(20,34,28),0)
+ def pose_(right,left,rs,ls,f,mic=None):
+  arm_(1,right[0],right[1],(47,10,-46),f);fingers(1,rs,f)
+  p,q=mic or held(right);put('Mic',p,q,f)
+  # (it swings a bit behind)
+  tail=q@Vector((1,0,0));put('Cable',p+q@Vector((8.8,0,0)),turn(0,10*tail.y,-14*tail.x),f)
+  arm_(-1,left[0],left[1],(-46,10,-46),f);fingers(-1,ls,f)
+ def idle(f):
+  # (four to the bar, all on the one spot)
+  w=sin(tau*f/60);b=abs(sin(tau*f/60))**.6;v=sin(tau*f/30)
+  pose_((rest[0]+Vector((.3*w,0,.5*w)),RY(1.6*w)@rest[1]),(beat[0]+Vector((.2*w,.3*b,1.5*b)),turn(0,5*b,2*w)@beat[1]),FIST,mix(LOOSE,(four((26,34,20),(32,40,24),(38,46,28),(44,50,30)),(10,16,20),2),.5+.5*v),f)
+ action('Idle',60,idle)
+ def strike(f):
+  r=track([(0,rest),(4,club(26,37,-5,142,104)),(7,club(11,57,-14,52,96)),(11,club(-6,51,-21,14,86)),(16,club(6,43,-27,40,84)),(23,club(22,42,-20,98,102)),(30,rest)],f)
+  l=track([(0,beat),(4,(beat[0]+Vector((3,-3,2)),beat[1])),(8,(beat[0]+Vector((-7,-4,-7)),turn(-10,-8,0)@beat[1])),(17,(beat[0]+Vector((-7,-4,-7)),turn(-10,-8,0)@beat[1])),(28,beat),(30,beat)],f)
+  pose_(r,l,FIST,LOOSE,f)
+ action('Strike',30,strike)
+ # out at arm's length, and he lets go on 7: it's gone by 14
+ out=(Vector((8,58,3)),RY(72)@RX(-104))
+ wait=(Vector((12,55,-3)),RY(60)@RX(-84))
+ yank=(Vector((17,47,6)),RY(96)@RX(-102))
+ def drop(f):
+  r=track([(0,rest),(5,out),(9,(out[0]+Vector((.6,0,2.4)),out[1])),(17,wait),(20,(wait[0]+Vector((0,-2,-7)),wait[1])),(24,yank),(33,rest)],f)
+  l=track([(0,beat),(6,up),(8,(up[0]+Vector((0,3,3)),up[1])),(12,up),(16,(up[0]+Vector((0,2,2.4)),up[1])),(20,up),(31,beat),(33,beat)],f)
+  rs=track([(0,FIST),(5,FIST),(7,FLAT),(15,OPEN),(19,GRAB),(22,OPEN),(25,FIST),(33,FIST)],f)
+  mic=None
+  if 6<f<25:
+   p,q=held(out)
+   if f<=16:t=(f-6)/30;mic=(p+Vector((0,2*t,-700*t*t)),RY(-260*t)@q)
+   else:
+    # (back up it comes, a bit higher than his hand, and down into it)
+    to,tq=held(yank);k=min(1,max(0,(f-17)/7))
+    mic=(Vector((to.x+3*(1-k),to.y+2*(1-k),to.z-72*(1-k)**1.6+9*sin(pi*k)*k)),RY(200*(1-k))@tq)
+  pose_(r,l,rs,track([(0,LOOSE),(6,FLAT),(20,FLAT),(30,LOOSE)],f),f,mic)
+ action('BassDrop',33,drop)
+
 else:
  # the glass bottle by its neck for clubbing; mustard in the left, held back till
  # it's wanted

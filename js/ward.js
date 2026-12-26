@@ -596,7 +596,7 @@ function buttons({ w, q, team, real }, s) {
     if (fit) hit(q, s, fit, w.time), (q.swung[p.id] = p.c.swings);
     // (a bot goes along with the other side; or if there's nobody real to do it, it works it out)
     const b = p.bot && q.act === 'hunt' && !real[s] && up(p) ? botPick(q, s, real) : null;
-    if (b?.fit && Math.hypot(b.x - p.m.x, b.z + dz - p.m.z) < 1.5) hit(q, s, b.fit, w.time);
+    if (b?.fit && Math.hypot(b.x - p.m.x, b.z + dz - p.m.z) < 1.8) hit(q, s, b.fit, w.time);
   }
   if (q.picks[s] === was) return;
   const off = was & ~q.picks[s];
