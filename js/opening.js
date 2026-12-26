@@ -232,9 +232,9 @@ export class Opening {
     this.root.add(this.dawn);
   }
 
-  // --- What they've scratched into it: a hotdog, as if it were something holy. Still hot ---
+  // --- What they've scratched into it: a hotdog, as if it were something holy ---
   buildMarks() {
-    // (fresh: the metal's glowing. go: 0 to 1, how much of it's been done)
+    // (in the same ghostly blue as they are: the Groom, Dec 26. go: 0 to 1, how much of it's been done)
     const draw = (go = 1, n = 256) => picture(n, n / 2, (g) => {
       g.scale(n / 256, n / 256);
       const line = (pts) => {
@@ -267,19 +267,19 @@ export class Opening {
           g.stroke();
         });
       };
-      run(13, 'rgba(8,6,10,0.85)', 1), run(6.5, '#c23a08', 2), run(4, '#ff8a1e', 3), run(1.8, '#ffe08a', 3);
+      run(17, 'rgba(1,5,12,0.42)', 1), run(12, 'rgba(1,5,12,0.75)', 1), run(7, 'rgba(20,120,180,0.85)', 4), run(4.2, 'rgba(66,190,240,1)', 3), run(1.9, '#b4f0ff', 4);
     });
     const metal = (map) => new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
     this.hot = metal(draw());
     // wrapped round a tube
-    const wrap = (r, x, z, a, long, across) => {
+    const wrap = (r, x, z, a, long, across, off = 1.05) => {
       const wide = long / 2;
       const g = new THREE.PlaneGeometry(1, 1, 8, 8);
       const [p, u] = [g.attributes.position, g.attributes.uv];
       for (let i = 0; i < p.count; i++) {
         const t = a + ((u.getY(i) - 0.5) * wide) / r * (a < 0 ? 1 : -1);
         const o = (u.getX(i) - 0.5) * long;
-        const [q, y] = [Math.sin(t) * r * 1.05, Math.cos(t) * r * 1.05 - r];
+        const [q, y] = [Math.sin(t) * r * off, Math.cos(t) * r * off - r];
         if (across) p.setXYZ(i, x + o, y, z + q);
         else p.setXYZ(i, x + q, y, z + o * (a < 0 ? 1 : -1));
       }
@@ -294,10 +294,21 @@ export class Opening {
     this.fresh = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 2.2), metal(this.steps[0].map));
     this.panel = new THREE.Mesh(new THREE.PlaneGeometry(26, 14, 8, 6).translate(0, 1, 0), this.hull.clone());
     this.panel.geometry.attributes.uv.array.forEach((v, i, a) => (a[i] = v * (i % 2 ? 2.8 : 5.2)));
-    this.station.add(this.marks, this.great);
+    // (and each one's ghost, coming away from it)
+    this.haze = new THREE.MeshBasicMaterial({ map: this.hot.map, color: 0x2a86b0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide });
+    this.ghosts = new THREE.Mesh(mergeGeometries(MARKS.map((m) => wrap(...m, 1.12))), this.haze);
+    this.risen = [0.45, 1, 1.7].map((y, n) => {
+      const m = new THREE.Mesh(this.great.geometry, this.haze.clone());
+      m.userData = { y, n };
+      this.station.add(m);
+      return m;
+    });
+    this.wisp = new THREE.Mesh(this.fresh.geometry, this.haze.clone());
+    this.root.add(this.wisp);
+    this.station.add(this.marks, this.great, this.ghosts);
     this.root.add(this.panel, this.fresh);
     // sparks: where they're at it
-    this.sparks = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.09, 0.09), new THREE.MeshBasicMaterial({ color: 0xffd070, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide }), 180);
+    this.sparks = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.09, 0.09), new THREE.MeshBasicMaterial({ color: 0x9fe6ff, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide }), 180);
     this.sparks.frustumCulled = false;
     this.root.add(this.sparks);
   }
@@ -392,6 +403,15 @@ export class Opening {
     this.beat = ((T - CHANT.from) / (CHANT.beat / 2)) % 1;
     const throb = 0.55 + 0.45 * Math.exp(-3.2 * Math.max(0, this.beat)) * (chantAt(T) > 0 ? 1 : 0);
     this.hot.color.setScalar(throb * 1.15), this.great.material.color.setScalar(throb * 1.3);
+    this.haze.color.set(0x2a86b0).multiplyScalar(throb);
+    for (const m of this.risen) {
+      const { y, n } = m.userData;
+      const k = (time * 0.22 + n / 3) % 1;
+      m.position.set(0.12 * Math.sin(time * 0.8 + n), 0.15 + k * 2.2, (-k * 0.04) * DECK.mid + 0.1 * Math.cos(time * 0.7 + n));
+      m.scale.set(1 + 0.05 * k, 1, 1 + 0.04 * k);
+      m.material.color.set(0x2f96c4).multiplyScalar(throb * (1 - k) * Math.min(1, k * 6) * 0.75);
+    }
+    this.wisp.visible = shot === 'etch';
     this[shot](s, time, dt, T);
     const loud = chantAt(T);
     chant(this.game.sound, loud, loud < 0.4 ? 500 + 3500 * loud : 9000, T - CHANT.from);
@@ -500,6 +520,10 @@ export class Opening {
     const o = this.steps[n];
     if (this.fresh.material.map !== o.map) this.fresh.material.map = o.map;
     this.fresh.position.set(0, 1.9, 0.03);
+    if (this.wisp.material.map !== o.map) this.wisp.material.map = o.map;
+    const out = (time * 0.6) % 1;
+    this.wisp.position.set(0.03 * Math.sin(time * 3), 1.9 + 0.1 * out, 0.06 + 0.5 * out), this.wisp.scale.setScalar(1 + 0.05 * out);
+    this.wisp.material.color.set(0x3aa4d2).multiplyScalar((1 - out) * 0.8);
     this.panel.position.set(0, 1.9, 0);
     this.fresh.material.color.setScalar(n === 12 ? 1 + 0.9 * Math.exp(-(s - 3) * 2.5) : 0.95);
     // (where the last of it got to)
@@ -631,24 +655,24 @@ export class Opening {
       const P = this.ship.position;
       const k = s / (O.crawl - O.near);
       at([mix(66, 60, k), mix(9, 7, k), P.z - mix(8, 30, k)], [0, mix(-3, -1.5, k), P.z - mix(48, 46, k)], 0.015);
-      this.light(0.42, [0xffd2a0, 1.6, -60, 30, 10], [[0xdfe8ff, 420, 70, P.x + 14, P.y + 16, P.z - 20], [0xff8a30, 70 * this.hot.color.r, 30, 7, 2, -10]]);
+      this.light(0.42, [0xffd2a0, 1.6, -60, 30, 10], [[0xdfe8ff, 420, 70, P.x + 14, P.y + 16, P.z - 20], [0x4fbdea, 70 * this.hot.color.r, 30, 7, 2, -10]]);
       fov = 58;
     } else if (shot === 'crawl') {
       // low, along the side of it, right in among them
       const k = s / (O.etch - O.crawl);
       at([mix(8.8, 6.2, soft(k)), mix(3.4, 1.9, k), mix(17, -9, k)], [mix(-1.5, 0.4, k), mix(-1.2, -0.6, k), mix(0, -24, k)], 0.01);
-      this.light(0.4, [0xffd2a0, 1.7, -40, 30, -70], [[0xff8a30, 26 * this.hot.color.r, 20, 7.5, 0.5, mix(8, -14, k)], [0x9db8ff, 50, 26, 7, 6, mix(8, -18, k)]]);
+      this.light(0.4, [0xffd2a0, 1.7, -40, 30, -70], [[0x4fbdea, 26 * this.hot.color.r, 20, 7.5, 0.5, mix(8, -14, k)], [0x9db8ff, 50, 26, 7, 6, mix(8, -18, k)]]);
       fov = 64;
     } else if (shot === 'etch') {
       const k = soft(s / 4.2);
       at([mix(1.7, 0.5, k), mix(2.0, 2.35, k), mix(3.3, 5.4, k)], [mix(0.1, 0, k), mix(2.05, 1.75, k), 0], 0.012);
       const f = this.sparks.visible ? 1 + 0.3 * Math.sin(time * 41) : 1;
-      this.light(0.3, [0xbfd2ff, 0.9, 20, 30, 40], [[0xff9030, (14 + 30 * soft((s - 3) / 0.2)) * f, 11, 0, 2, 1], [0x9db8ff, 14, 14, 3, 4, 5]]);
+      this.light(0.3, [0xbfd2ff, 0.9, 20, 30, 40], [[0x5fc8f0, (6 + 9 * soft((s - 3) / 0.2)) * f, 11, 0, 2, 1], [0x9db8ff, 14, 14, 3, 4, 5]]);
       fov = 54;
     } else if (shot === 'rise') {
       const k = s / (O.above - O.rise);
       at([mix(-3.4, -1.6, k), mix(3.1, 2.5, k), mix(-15.5, -19, k)], [mix(0.8, 0, k), mix(2.4, 5.4, soft(k)), -50], 0.012 * k);
-      this.light(0.42, [0xffe2b8, 1.5, 20, 30, -60], [[0xfff0d0, 420, 60, C.x, C.y - 2.5, C.z + 4], [0xff8a30, 60 * this.great.material.color.r, 24, 0, 1.4, DECK.mid]]);
+      this.light(0.42, [0xffe2b8, 1.5, 20, 30, -60], [[0xfff0d0, 420, 60, C.x, C.y - 2.5, C.z + 4], [0x4fbdea, 60 * this.great.material.color.r, 24, 0, 1.4, DECK.mid]]);
       fov = 62;
     } else if (shot === 'above') {
       // from right over it, turning
@@ -657,17 +681,17 @@ export class Opening {
       cam.up.set(Math.sin(turn), 0, -Math.cos(turn));
       cam.position.set(HOME.x, HOME.y + mix(31, 24, soft(k)), HOME.z + DECK.mid);
       cam.lookAt(HOME.x, HOME.y, HOME.z + DECK.mid);
-      this.light(0.5, [0xffe2b8, 1.3, 30, 40, -60], [[0xfff0d0, 300, 40, C.x, C.y - 2.2, C.z], [0xff8a30, 170 * this.great.material.color.r, 30, 0, 3, DECK.mid]]);
+      this.light(0.5, [0xffe2b8, 1.3, 30, 40, -60], [[0xfff0d0, 120, 40, C.x, C.y - 2.2, C.z], [0x4fbdea, 110 * this.great.material.color.r, 30, 0, 3, DECK.mid]]);
       fov = 56;
     } else if (shot === 'faces') {
       const k = s / (O.dock - O.faces);
       at([mix(-1.5, 1.2, k), mix(2.6, 3.6, k), mix(-22, -18.6, k)], [0, mix(1.6, 0.8, k), DECK.mid - 6], 0.015);
-      this.light(0.42, [0xffe2b8, 1.2, 0, 30, 30], [[0xfff0d0, 420, 60, C.x, C.y - 2.5, C.z - 4], [0xff8a30, 90 * this.great.material.color.r, 26, 0, 1.6, DECK.mid]]);
+      this.light(0.42, [0xffe2b8, 1.2, 0, 30, 30], [[0xfff0d0, 420, 60, C.x, C.y - 2.5, C.z - 4], [0x4fbdea, 90 * this.great.material.color.r, 26, 0, 1.6, DECK.mid]]);
       fov = 60;
     } else if (shot === 'dock') {
       const k = s / (O.across - O.dock);
       at([mix(15, 11, soft(k)), mix(6, 5, k), mix(33, 27, soft(k))], [mix(0, -1, k), mix(-2.6, -2, k), mix(17, 2, soft((k - 0.45) / 0.5))], 0.08 * Math.exp(-(((s - 3.1) / 0.22) ** 2)) + 0.004);
-      this.light(0.5, [0xffe9cc, 2.2, 50, 50, 40], [[0xff8a30, 40, 26, 5, 1, 2], [0xdfe8ff, 120, 30, 9, 4, 24]]);
+      this.light(0.5, [0xffe9cc, 2.2, 50, 50, 40], [[0x4fbdea, 40, 26, 5, 1, 2], [0xdfe8ff, 120, 30, 9, 4, 24]]);
       fov = 58;
     } else {
       // from your end of it to the other, over all of them; round; and up, and back at them: that's what's in between
@@ -675,7 +699,7 @@ export class Opening {
       cam.position.copy(fly(OVER, s, 1)).add(HOME);
       cam.lookAt(fly(OVER, s, 4).add(HOME));
       const seen = soft((T - CHANT.stop - 0.9) / 0.8);
-      this.light(0.5, [0xffe9cc, 1.9, 40, 50, mix(30, -60, soft((s - 5) / 3))], [[0xff8a30, 150 * this.great.material.color.r, 30, 0, 2, DECK.mid], [0xb060ff, 16, 12, 0, 3.4, LAB + 3], [0x9fe4ff, 50 * seen, 26, 0, 3, LAB + 12]]);
+      this.light(0.5, [0xffe9cc, 1.9, 40, 50, mix(30, -60, soft((s - 5) / 3))], [[0x4fbdea, 150 * this.great.material.color.r, 30, 0, 2, DECK.mid], [0xb060ff, 16, 12, 0, 3.4, LAB + 3], [0x9fe4ff, 50 * seen, 26, 0, 3, LAB + 12]]);
       fov = mix(66, 40, soft((T - CHANT.stop + 2.5) / 4.5));
     }
     // (the sky goes with you: it's the same way off wherever you are)
