@@ -35,9 +35,11 @@ What the guides agree on, and what we do with it. (Where they came from, and wha
 
 ## The story
 
-There's always been something living out here in the dark. Nothing had ever happened to it. Then a wedding cake went past: huge, white, all lit up, round and round the Earth, on time, every time.
+**It explains level 1** (the Groom, Dec 26: “This explains why there were franks on earth too”). The Franks in New York were people. The cult scratches a hotdog into somebody, and that's what they turn into. It had been to New York before you ever got to the cart.
 
-**They worship it.** They've come from all over to kneel on the outside of the space station and watch it go by. They're covered in its icing sugar. Every time it passes, they reach up and take a little.
+**Then the cake went up.** It's made of hotdogs, it's the biggest there's ever been, and there it is, all lit up, going round and round the Earth. They've come from all over to kneel on the outside of the space station and watch it go by. They're covered in its icing sugar. Every time it passes, they reach up and take a little.
+
+🔸 **Still open:** why the cult was in New York, and whether you ever find out in the game that the Franks were people. Nobody says it in the opening: you see it done, and you can work it out. Nothing in level 1 has been changed to match.
 
 The far end of the station is where it comes closest. So that's where the magnet has to go, and that's where they've put their altar.
 
