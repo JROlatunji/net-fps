@@ -101,13 +101,20 @@ if (!process.env.SIM) {
     }
     check(`${name}: not too much to draw`, most[0] < 260 && most[1] < 260000, `${most[0]} calls, ${most[1]} triangles at most`);
     check(`${name}: every shot is filmed`, filmed === shots.length, `${filmed} of ${shots.length}`);
-    const end = await page.evaluate((t) => new Promise((done) => {
+    const jumps = await page.evaluate((t) => new Promise((done) => {
       const g = window.__game;
       g.net.world.dir.t = t;
       const by = performance.now() + 15000;
+      (function look() { g.active = true; (g.scenery.leaps?.root.visible && !g.filmed) || performance.now() > by ? done({ stage: g.net.world.dir.stage, filming: document.body.classList.contains('filming'), drawn: g.scenery.leaps?.root.visible, me: Boolean(g.leaper) }) : requestAnimationFrame(look); })();
+    }), OPEN.end - 0.3);
+    check(`${name}: and then the jumps, through your own eyes`, jumps.stage === 'leaps' && jumps.drawn && jumps.me && !jumps.filming, JSON.stringify(jumps));
+    const end = await page.evaluate(() => new Promise((done) => {
+      const g = window.__game;
+      Object.assign(g.net.world.dir, { stage: 'demo', t: 0 }); // (as if you'd got round them)
+      const by = performance.now() + 15000;
       const text = () => document.getElementById('hud-card').textContent.match(/That’s level 3 so far!/i)?.[0];
       (function look() { g.active = true; text() || performance.now() > by ? done({ filming: document.body.classList.contains('filming'), cover: g.scenery.cover?.visible, stage: g.net.world.dir.stage, text: text() }) : requestAnimationFrame(look); })();
-    }), OPEN.end - 0.3);
+    }));
     check(`${name}: and then the end of it`, end.stage === 'demo' && !end.filming && !end.cover && Boolean(end.text), JSON.stringify(end));
     const again = await page.evaluate(() => new Promise((done) => {
       const g = window.__game;
