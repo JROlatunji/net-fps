@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { applyInput, parseInput, addPlayer, createWorld, tickWorld, worldEntities, TICK } from '../js/sim.js';
-import { stepDirector, onEvent, cutscene, restartDirector } from '../js/director.js';
+import { EMERGE, stepDirector, onEvent, cutscene, restartDirector } from '../js/director.js';
 import { DRINKING } from '../js/drinks.js';
 import { BOTTLES, CHECKPOINTS, ROOMS, cartSteer } from '../js/level1.js';
 import { jobs, tierCount, assignment } from '../js/team.js';
@@ -281,7 +281,7 @@ for (let n = 1; n <= 16; n++) {
     if (t > 1) assert.ok(Math.hypot(p.m.vx, p.m.vz) < 0.01);
     tickWorld(w, TICK);
   }
-  assert.ok(t > 10 && t < 11.5, 'cutscene ran ' + t);
+  assert.ok(t > EMERGE.end - 0.8 && t < EMERGE.end + 0.7, 'cutscene ran ' + t);
   assert.equal(w.cart, null); // (thrown away, and the cake eaten)
   assert.equal(w.horde.alive, 1);
   assert.equal(w.horde.y[boss()], 0);

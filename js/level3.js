@@ -10,9 +10,9 @@ export function layStation({ box }) {
 // The opening, shot by shot, s in (the Groom's story, Dec 26): after the rocket, on past it, to the cake; it's too low, and burning; the plan; up on the space
 // station; along it, and what's all over it; what they've scratched into it; they're after the astronauts; and it's scratched into them, and they're hotdogs; the ones who lead
 // them; the cake comes up, and down they go; from right above; up they get, after it; one of them looks round; you dock; and over all of them to the far side
-export const OPEN = { come: 0, low: 7, plan: 12.6, near: 20.2, crawl: 27.4, etch: 32.8, attack: 37, taken: 42.6, lords: 49, rise: 54, above: 59.8, faces: 64, turn: 67.2, dock: 73, across: 79, end: 93.2 };
+export const OPEN = { come: 0, low: 7, plan: 12.6, near: 20.2, crawl: 27.4, etch: 32.8, attack: 37, taken: 42.6, lords: 51.6, rise: 56.6, above: 62.4, faces: 66.6, turn: 69.8, dock: 75.6, across: 81.6, end: 95.8 };
 // The cult's chant: from when, the length of one “hot dog”, and when it stops dead
-export const CHANT = { from: 24.2, beat: 2.4, stop: 89.8 };
+export const CHANT = { from: 24.2, beat: 2.4, stop: 92.4 };
 // How loud it is, 0 to 1
 export const chantAt = (T) => {
   const O = OPEN;
@@ -24,6 +24,6 @@ export const chantAt = (T) => {
   return a + (b - a) * Math.min(1, (T - t0) / ((steps[n + 1]?.[0] ?? T + 1) - t0));
 };
 // [when, which line] (grace.js)
-export const OPEN_SAYS = [[8.2, 'orb1'], [13.1, 'orb2'], [16.9, 'orb3'], [18.3, 'orb4'], [24.5, 'orb5'], [35.3, 'orb7'], [55.6, 'orb8'], [58.9, 'orb9'], [73.1, 'orb10'], [78.5, 'orb11'], [83.8, 'orb12']];
+export const OPEN_SAYS = [[8.2, 'orb1'], [13.1, 'orb2'], [16.9, 'orb3'], [18.3, 'orb4'], [24.5, 'orb5'], [35.3, 'orb7'], [58.2, 'orb8'], [61.5, 'orb9'], [75.7, 'orb10'], [81.1, 'orb11'], [86.4, 'orb12']];
 // [when, what to hear] (audio.js SPACE)
-export const OPEN_NOISES = [[5.4, 'burn'], [8.8, 'burn'], [OPEN.near + 0.1, 'reveal'], [OPEN.crawl + 0.6, 'scratch'], [OPEN.crawl + 3.4, 'scratch'], [OPEN.attack + 0.1, 'hunt'], [OPEN.attack + 2.5, 'caught'], [OPEN.taken + 0.95, 'caught'], [OPEN.taken + 1.5, 'scratch'], [OPEN.taken + 2.4, 'scratch'], [OPEN.taken + 3.35, 'swell'], [OPEN.taken + 4.2, 'burst'], [OPEN.taken + 4.65, 'burst'], [OPEN.taken + 5, 'burst'], [OPEN.taken + 5.5, 'frank'], [OPEN.etch + 0.2, 'scratch'], [OPEN.etch + 1.5, 'scratch'], [OPEN.etch + 2.9, 'lit'], [OPEN.lords + 0.1, 'lords'], [OPEN.rise + 0.2, 'reveal'], [OPEN.turn + 1.3, 'neck'], [OPEN.turn + 4.6, 'lit'], [OPEN.dock + 3, 'dock'], [CHANT.stop, 'hush'], [CHANT.stop + 1, 'wake'], [CHANT.stop + 2.13, 'seen']];
+export const OPEN_NOISES = [[5.4, 'burn'], [8.8, 'burn'], [OPEN.near + 0.1, 'reveal'], [OPEN.crawl + 0.6, 'scratch'], [OPEN.crawl + 3.4, 'scratch'], [OPEN.attack + 0.1, 'hunt'], [OPEN.attack + 2.5, 'caught'], [OPEN.taken + 0.95, 'caught'], [OPEN.taken + 1.5, 'scratch'], [OPEN.taken + 2.4, 'scratch'], [OPEN.taken + 3.35, 'swell'], [OPEN.taken + 3.55, 'snap'], [OPEN.taken + 4, 'snap'], [OPEN.taken + 4.05, 'howl'], [OPEN.taken + 4.35, 'snap'], [OPEN.taken + 4.7, 'rip'], [OPEN.taken + 5.15, 'howl'], [OPEN.taken + 5.2, 'guts'], [OPEN.taken + 5.65, 'rip'], [OPEN.taken + 6.1, 'howl'], [OPEN.taken + 6.7, 'burst'], [OPEN.taken + 7.15, 'burst'], [OPEN.taken + 7.5, 'burst'], [OPEN.taken + 8, 'frank'], [OPEN.etch + 0.2, 'scratch'], [OPEN.etch + 1.5, 'scratch'], [OPEN.etch + 2.9, 'lit'], [OPEN.lords + 0.1, 'lords'], [OPEN.rise + 0.2, 'reveal'], [OPEN.turn + 1.3, 'neck'], [OPEN.turn + 4.6, 'lit'], [OPEN.dock + 3, 'dock'], [CHANT.stop, 'hush'], [CHANT.stop + 1, 'wake'], [CHANT.stop + 2.13, 'seen']];

@@ -104,7 +104,12 @@ const SPACE = {
   caught: (s) => (s.sfx('sdLand', 0.9, 0, 0.7), s.sfx('grab', 0.9, 0.03, 0.7), s.sfx('scream', 0.4, 0.1, 1.3)),
   // (the astronauts: it takes; the suit goes; and that's a Frank)
   swell: (s) => (s.sfx('ready', 0.9, 0, 0.35), s.sfx('sdRumble', 0.8, 0, 0.9), s.sfx('scream', 0.35, 0.15, 1.2)),
-  burst: (s) => (s.sfx('bomberBurst', 1, 0, 0.9), s.sfx('splat', 1.2, 0.03, 0.8), s.sfx('turned', 1, 0.05)),
+  // (bones; the three of them, over the radio; the suit, and what's in it; and out it comes)
+  snap: (s) => (s.sfx('boxBreak', 1.1, 0, 1.5), s.sfx('boxBreak', 0.8, 0.03, 0.8), s.sfx('squirt', 0.5, 0.02, 0.8)),
+  howl: (s) => (s.sfx('scream', 1.3, 0, 0.95), s.sfx('scream', 1, 0.28, 1.2), s.sfx('hurtHigh', 1, 0.1, 0.7), s.sfx('hurt', 1, 0.5, 0.6)),
+  rip: (s) => (s.sfx('splat', 1.5, 0, 0.6), s.sfx('squirt', 1.3, 0.02, 0.5), s.sfx('boxBreak', 0.9, 0, 0.6), s.sfx('sdRear', 0.7, 0.05, 0.9)),
+  guts: (s) => [0, 0.16, 0.3, 0.42, 0.6, 0.85].forEach((t, n) => (s.sfx('splat', 1, t, 0.7 + 0.12 * (n % 3)), s.sfx('gulp', 0.7, t + 0.05, 0.5 + 0.1 * (n % 2)))),
+  burst: (s) => (s.sfx('bomberBurst', 1, 0, 0.9), s.sfx('squirt', 1.4, 0.02, 0.45), s.sfx('splat', 1.2, 0.03, 0.8), s.sfx('turned', 1, 0.05)),
   frank: (s) => (s.sfx('frankIdle', 1.3, 0, 0.8), s.sfx('frankGo', 1.4, 0.45, 0.9)),
   lords: (s) => (s.sfx('sdRumble', 1, 0, 0.4), s.sfx('organ', 0.35, 0.1, 0.5)),
   neck: (s) => [0, 0.5, 0.95, 1.35, 1.7, 2].forEach((t, n) => s.sfx('boxBreak', 0.4 + 0.05 * n, t, 0.6 + 0.05 * n)),
