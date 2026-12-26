@@ -288,7 +288,7 @@ export class HerEnd {
     if (mine) {
       // (your own: over your palm. palm.js)
       ring.position.copy(game.palm.over);
-      ring.scale.setScalar(game.palm.sit.big);
+      ring.scale.setScalar(game.palm.big);
       ring.visible = game.palm.k > 0.3;
     } else {
       const av = game.remote.get(br.mh);
