@@ -32,6 +32,8 @@ for (let way = 0; way < 12; way++) {
   }
 }
 const r = J.run();
+// whenever you turn up, there's a way through everything that moves
+for (let delay = 0; delay < 24; delay += 0.75) for (const q of J.run({ delay }).stuck) ok(false, `setting off ${delay} s later, stuck: ${JSON.stringify(q)}`);
 // and you can see where you're going: nothing between your eyes and where you land, from the edge you jump off
 const inside = (b, p, e = 0) => p[0] > b.x0 - e && p[0] < b.x1 + e && p[1] > b.y0 - e && p[1] < b.y1 + e && p[2] > b.z0 - e && p[2] < b.z1 + e;
 for (const j of r.jumps) {
@@ -47,7 +49,7 @@ const doomed = (name, p, secs = 14) => { const me = J.start(p); let gone = false
 J.PUSH.forEach((o, i) => doomed(`block ${i}`, [o.c[0] + o.n[0] * 0.6, o.c[1], o.c[2] + o.n[1] * 0.6]));
 J.BLAST.forEach((o, i) => doomed(`shaft ${i}`, [(o.x0 + o.x1) / 2, o.y, (o.z0 + o.z1) / 2]));
 doomed('the slope you leap over', [(J.TILT[0].x0 + J.TILT[0].x1) / 2, J.TILT[0].y - 0.65, (J.TILT[0].z0 + J.TILT[0].z1) / 2]);
-J.RISE.forEach((o, i) => doomed(`machine block ${i}`, [(o.x0 + o.x1) / 2, o.high + 0.05, (o.z0 + o.z1) / 2]));
+J.FLAP.forEach((o, i) => doomed(`machine floor ${i}`, [o.h[0] + o.n[0] * 1.5, o.y + 0.05, o.h[2] + o.n[1] * 1.5]));
 for (let n = 1; n < 12; n++) ok(J.RAILS.some((q) => q[4] === n), `section ${n} has no handrail to start at`);
 // and you can stand at every handrail
 J.RAILS.forEach((q, i) => { const me = J.start(q.slice(0, 3)); for (let n = 0; n < 700; n++) J.step(me, { x: 0, z: 0, jump: false }, n / 60, 1 / 60); ok(me.on && Math.hypot(...me.p.map((v, k) => v - q[k])) < 0.2, `handrail ${i} (${q[4]}): ends up at ${n1(me.p)}, from ${n1(q.slice(0, 3))}`); });
