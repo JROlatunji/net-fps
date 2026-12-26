@@ -1,6 +1,6 @@
 # Level 3: The Space Station
 
-**A plan, and its opening scene** (`?level=3`, “The opening” below). Nothing else is built. Jamal asked for it on Dec 25, 2026.
+**Built: its opening scene** (`?level=3`, “The opening” below), **and the jumps** (`?level=3&cp=24`, “The jumps”), in plain blocks with no textures. How they'll look is for somebody else to work out with him: [the handoff](level-3-visual-handoff.md). The fights are still a plan. Jamal asked for it on Dec 25, 2026.
 
 **His:** it's in space, a spacewalk on the International Space Station. The first part is HEAVILY inspired by the jumping puzzles in Destiny 2's Whisper of the Worm, with the hard fights at the end. The story is getting the space magnet into position so you can pull the cake out of orbit. None of the monsters from levels 1 and 2: a whole new set, drawn from Destiny 2's raids. **Everything else is Claude's suggestion and hasn't been approved**, every number and line included.
 
@@ -163,6 +163,12 @@ So being slow costs you something everybody can see, and it never ends the level
 
 **Twelfth go: the leap at the tiny hole, and a log.** The jump at the end of 7, into 8, wasn't hard enough: “much further away and easier to miss, therefore further down so that we reach it near the end of our jets” (his). It's 29 m now and 10 down, 94% of the furthest you can go; push too soon and you can't make it. What to land on is 1.5 m wide. The three shooting are higher up, so you can't land on their ledge, and a hit knocks you about less than half as much (Claude's, NOT approved). The page logs what he does (`scripts/jumps/log.js`): private to him, kept with the page and exported with a button. `read-log.cjs` sums it up. Put `LAYOUT` up whenever anything moves.
 
+**In the game (Dec 26, his: “I'm good with it, let's build it into the game”).** After the opening, everybody's in the hole. `js/leaps.js` is the layout and how you move, and the only copy: his page and the checks use it too. `js/leapsrun.js` is the host's side, `js/leapsview.js` the plain blocks. After the last corridor it's the scorecard, till there's a fight there. **Claude's, NOT approved:**
+- **Bots don't play it.** They go round it without a slip, one behind the other, so you can see the way, and wait for you in the room at the end.
+- **Nobody's left behind:** the last door opens 2 s after you're all in. Once half of you are, it waits 90 s, and then whoever's left is brought along. (Bots don't count.)
+- After one of you gets to the end of the corridor, everybody else has 6 s.
+- The words on the screen (“Handrail”, “Shoved”, “Not that one”), and “Get to the far side of the station”.
+
 **Eleventh go: no barriers at all** (his: “removed as many barriers as possible while still preventing cheating”). The netting and the walls of panels in the ninth and tenth goes are gone, every one, and `cheat.cjs` still can't find a way. What does it instead:
 - **Blocks come out as far as the ledge and no further** (his), so there's nothing to stand on. While one's out, steam blows out of the wall with it, 17 m, so there's no going round, over or under (Claude's, NOT approved). If it gets you, your jets are gone.
 - **Distance, not walls** (his). From the ledge before the small one in 3 to the ledge after it is 43 m, and the furthest you can go is about 32. The next to nothing in 5, and the corner after it, are further off.
@@ -221,7 +227,7 @@ So being slow costs you something everybody can see, and it never ends the level
 
 **Claude's, NOT approved:** every size and timing; the handrails; which portals do which (it's a different right one every go); and in the staging area, the window that looks back up at the leap, a mark on the floor for each of you, and the board over the door (half of you in, then 20 seconds: the rule under “Falling”). A run with no mistakes is 3:23, and it's aimed at 10 minutes (his). **The six written up below are the first go**, to be rewritten once he's happy with this.
 
-**His verdict on the first go (Dec 26): “way too easy and doesn't follow the whisper”.** So the six below want redoing. He sent a video of a run to learn from (it isn't in the repo, and mustn't be: study it, don't copy it). What it shows:
+**His verdict on the first go (Dec 26): “way too easy and doesn't follow the whisper”.** So the six below want redoing. He sent a video of a run to learn from (the video isn't in the repo. 27 stills from it are, for the visual design, because he asked: `images/level-3/whisper/`. Study them, don't copy them). What it shows:
 
 - **It's cut.** 6:32 long, but the mission's own clock goes from 38:27 to 25:14: 13 minutes, with 7 of them taken out in four places. Three good players, and somebody dies at least eight times on screen.
 - **The big jumps last 4 to 6 s.** You float, and steer, and see where you're going to miss. Ours last 2 s at most. His: “Destiny 2 jumping has partial levitation”.
