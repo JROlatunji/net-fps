@@ -5,6 +5,7 @@ import { Checkpoints } from './checkpoints.js';
 import { Cult } from './cultists.js';
 import { NOISE, SNAP } from './devoted.js';
 import { picture } from './lab.js';
+import { Horror } from './leapshorror.js';
 import { Swarm } from './leapsswarm.js';
 import { Spaceman } from './spaceman.js';
 
@@ -15,8 +16,8 @@ const some = (n, k = 1) => (((Math.sin(n * 127.1 + k * 311.7) * 43758.5453) % 1)
 // low, mid, top: the mist, under you, level with you and over you. sun: what's lighting it up. key: what falls on the hull from there. land: the pale metal of what YOU CAN LAND on, and nothing
 // else is ever that colour. earth, rim: the Earth, and the edge of it. inner: what's burning inside the station. hot: torn metal, sparks and fire. warn: what's about to hit you
 // The numbers are opening.js's and hotdogmark.js's
-const LOOK = { fill: 0x3a4260, lamp: 0x4fb4e4, earth: 0x0f2b6c, green: 0x223212, rim: 0x8fd4ff, low: 0x03060f, mid: 0x070c18, top: 0x020308, sun: 0x143a58, key: 0xb4c4ec, hull: 0x9298ac, land: 0xb2c4d8, spill: 0x5f8fc0, inner: 0xff9a34, hot: 0xffb458, warn: 0xffffff, sail: 0x8a3a08, disc: 1, side: [-0.35, 0.12, -1] };
-const LAMPS = 12;
+const LOOK = { fill: 0x1d2338, lamp: 0x2a9ad8, earth: 0x0f2b6c, green: 0x223212, rim: 0x8fd4ff, low: 0x03060f, mid: 0x081a2c, top: 0x020308, sun: 0x1c5f8c, key: 0xb4c4ec, hull: 0x9298ac, neon: 0x18aef4, inner: 0xff9a34, hot: 0xffb458, warn: 0xffffff, sail: 0x8a3a08, disc: 1, side: [-0.35, 0.12, -1] };
+const LAMPS = 14;
 const STAND = new Set(['lit', 'black', 'lip', 'dome']);
 const FLOOR = new Set(['floor', 'moss', 'bed', 'hedge']);
 
@@ -76,7 +77,7 @@ const VERT = `
   }`;
 // tone.w: 0, the hull; 1, land here; 2, a solar panel; 3, something that'll hit you; 4, a floor; under 0: torn, and how hot
 const FRAG = `
-  uniform sampler2D map; uniform float time; uniform vec3 keyC; uniform vec3 land; uniform vec3 inner; uniform vec3 hot; uniform vec3 warn; uniform vec3 sail; uniform vec3 fill;
+  uniform sampler2D map; uniform float time; uniform vec3 keyC; uniform vec3 neon; uniform vec3 inner; uniform vec3 hot; uniform vec3 warn; uniform vec3 sail; uniform vec3 fill;
   uniform vec4 lampP[${LAMPS}]; uniform vec3 lampC[${LAMPS}];
   varying vec3 vW; varying vec3 vN; varying vec3 vS; varying vec3 vH; varying vec3 vO; varying vec4 vT;
   ${AIR}
@@ -120,34 +121,40 @@ const FRAG = `
       if (e < .09 && kind < .5) c *= 1.7;
     }
     vec3 light = mix(low * .55 + mid * .12, high + mid * .1, n.y * .5 + .5) + fill * (.75 + .5 * n.y);
-    light += keyC * max(0., dot(n, normalize(sunD + vec3(0., .25, 0.)))) * .5;
+    vec3 shine = vec3(0.), eyeward = normalize(cameraPosition - vW);
+    light += keyC * max(0., dot(n, normalize(sunD + vec3(0., .25, 0.)))) * .22;
     for (int i = 0; i < ${LAMPS}; i++) {
       vec3 l = lampP[i].xyz - vW; float d = length(l);
+      if (d > lampP[i].w) continue;
       float f = max(0., 1. - d / lampP[i].w);
-      light += lampC[i] * f * f * (.25 + .75 * max(0., dot(n, l / max(d, .01))));
+      l /= max(d, .01);
+      light += lampC[i] * f * f * (.25 + .75 * max(0., dot(n, l)));
+      float s = max(0., dot(n, normalize(l + eyeward)));
+      shine += lampC[i] * f * s * s * s * s * s * s * s * s * s * s;
     }
+    if (kind == 0. || kind < 0.) light *= .72; // (the rest of it's darker than where you land, whatever's shining on it)
+    if (kind == 1. || kind == 4.) light /= 1. + dot(light, vec3(.2, .5, .3)) * .9, shine /= 1. + shine.b;
     c *= light;
     float most = 1.;
     if (kind == 1. || kind == 4.) {
-      // Where you land: nothing on it glows (his, Dec 26: natural lighting). It's paler metal than the rest of the station, worn and dirty, and it's got the light on it: cold, from over
-      // your head, and the Sun's on whichever side of it faces the Sun. So it's how pale it is that you go by, and it's as plain from a long way off
+      // Where you land: metal, paler than the rest of the station and just as dirty. It doesn't glow. What light there is on it is the candles' (leapshorror.js), and it's wet, so it shines
+      // in it. From a long way off there's more of that than there ought to be, or you'd never find it
       vec2 g = vW.xz + vW.y * .37;
       float grain = texture2D(map, q / 3.2).r;
-      float dirt = n2(g * .6) * .6 + n2(g * 2.3) * .4;
-      float soot = smoothstep(.36, .62, n2(g * .42 + 11.) * .6 + n2(g * 1.4) * .4);
-      float away = smoothstep(8., 30., far);
-      float worn = mix((.25 + .75 * grain) * (.3 + .6 * dirt) * (.42 + .58 * soot), .82, away * .85);
-      vec3 metal = land * worn * (kind == 1. ? 1. : .5);
-      if (vT.g > vT.r * 1.35 || vT.r > vT.g * 1.5) metal = vT.rgb * worn * 1.6; // (grass is grass)
-      float over = max(0., dot(n, normalize(vec3(.25, 1., .3))));
-      float sun = max(0., dot(n, sunD));
-      vec3 on = vec3(.62, .82, 1.) * (.1 + .8 * over) + vec3(1., .5, .16) * sun * .9 + vec3(.05, .12, .3) * max(0., -n.y);
-      c = metal * on + c * .4;
+      float pool = smoothstep(.25, .75, n2(g * .45) * .65 + n2(g * 1.6) * .35);
+      float away = smoothstep(14., 40., far);
+      c *= kind == 1. ? 2.1 : 1.25;
+      c += neon * grain * away * (.12 + .5 * pool) * (vO.y > .5 ? 1. : .45) * (kind == 1. ? 1. : .3);
+      c += shine * (kind == 1. ? .8 : .4) * (.3 + .7 * grain) * smoothstep(.3, .7, n2(g * 2.1));
       most = .6;
     }
+    // (a body: nothing but the light that's on it, and a bit, so you can tell what it is)
+    if (kind == 5.) c = vT.rgb * (light * 1.5 + .06);
     if (kind == 3.) {
-      float s = step(.5, fract((q.x + q.y) * .45));
-      c = c * .7 + (e < .16 + far * .004 ? warn * .55 : vec3(0.)) + s * .012 * warn;
+      // (what's about to hit you: scraped bare and hot along its edges, from doing it. The hotter it is the nearer the edge, and it's ragged)
+      float rag = n2(q * 3.1) * .22;
+      float k = 1. - smoothstep(.05, .34 + far * .006, e + rag - .1);
+      c = c * 1.1 + hot * k * k * k * .9 + hot * .5 * step(.86, n2(q * 1.7 + 4.)) * k;
       most = .7;
     }
     if (kind < 0.) {
@@ -177,7 +184,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
     map.wrapS = map.wrapT = THREE.RepeatWrapping;
     (map.minFilter = THREE.NearestMipmapLinearFilter), (map.generateMipmaps = true);
     this.map = map;
-    this.uni = { res: game.ps1.res, map: { value: map }, time: this.clock, keyC: C(L.key), land: C(L.land), inner: C(L.inner), hot: C(L.hot), warn: C(L.warn), earth: C(L.earth), green: C(L.green), sail: C(L.sail), disc: { value: L.disc }, fill: C(L.fill), rim: C(L.rim), lampP: this.lampP, lampC: this.lampC, ...this.air_ };
+    this.uni = { res: game.ps1.res, map: { value: map }, time: this.clock, keyC: C(L.key), neon: C(L.neon), inner: C(L.inner), hot: C(L.hot), warn: C(L.warn), earth: C(L.earth), green: C(L.green), sail: C(L.sail), disc: { value: L.disc }, fill: C(L.fill), rim: C(L.rim), lampP: this.lampP, lampC: this.lampC, ...this.air_ };
     this.stone = (defines, more = {}, o = {}) => { const m = new THREE.ShaderMaterial({ defines, uniforms: { ...this.uni, ...more }, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, ...o }); this.mats.set(m.uuid, m); return m; };
     this.lamps = [];
     this.rounds = { p: [], n: [], u: [], t: [] };
@@ -190,8 +197,8 @@ export const dressed = (LeapsView) => class extends LeapsView {
   // (what the moving things ask for, by the plain blocks' colours)
   mat(color, o = {}) {
     const L = this.look;
-    if (color === 0xffffff && o.see === 0.1) return super.mat(0xdff2ff, { flat: 1, see: 0.045 }); // (the steam: plain to see, and you can still see past it)
-    if (o.flat) return super.mat({ 0xffb52e: L.land, 0x59d3e8: 0xffffff, 0x2f9fb8: L.lamp }[color] ?? color, o);
+    if (color === 0xffffff && o.see === 0.1) return this.steam(); // (plain to see, and you can still see past it)
+    if (o.flat) return super.mat({ 0xffb52e: L.neon, 0x59d3e8: 0x9fe6ff, 0x2f9fb8: 0x0c4a78 }[color] ?? color, o);
     const kind = { 0xf2ead6: 1, 0x9fc0d8: 1, 0xe8693f: 3 }[color] ?? 0;
     const k = 'solo' + kind;
     if (!this.mats.has(k)) { const c = new THREE.Color(kind === 1 ? 0x8b8f92 : L.hull); this.mats.set(k, this.stone({ SOLO: 1 }, { uTone: { value: new THREE.Vector4(c.r, c.g, c.b, kind) } })); }
@@ -272,7 +279,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
     };
     for (const b of J.B) {
       if (b.m === 'cap' || b.m === 'can') continue;
-      if (b.m === 'glass') { this.add(this.cube, super.mat(0x9fd4e8, { flat: 1, see: 0.025 }), (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2).scale.set(b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0); continue; }
+      if (b.m === 'glass') { this.add(this.cube, super.mat(0x0c3450, { flat: 1, see: 0.22 }), (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2).scale.set(b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0); continue; }
       const kind = STAND.has(b.m) ? 1 : FLOOR.has(b.m) ? 4 : b.m === 'panel' ? 2 : 0;
       if (kind === 1) this.chunk(b, tone(1, 1));
       else box(b, tone({ inside: 0.8, blocks: 0.7, post: 0.9, pale: 1.2, rock: 0.5, moss: 0.8 }[b.m] ?? 1, kind));
@@ -280,10 +287,6 @@ export const dressed = (LeapsView) => class extends LeapsView {
       if (green) list.at(-1)[1] = [...green, kind];
       if (kind !== 1) continue;
       wreck(b, list.length);
-      // (the light off it, on whatever it's next to)
-      const long = Math.max(b.x1 - b.x0, b.z1 - b.z0);
-      const n = Math.max(1, Math.round(long / 7));
-      for (let i = 0; i < n; i++) { const k = (i + 0.5) / n; const x = b.x1 - b.x0 > b.z1 - b.z0; this.lamp(V(x ? b.x0 + long * k : (b.x0 + b.x1) / 2, b.y1 + 0.5, x ? (b.z0 + b.z1) / 2 : b.z0 + long * k), L.spill, 6, 0.4); }
     }
     for (const c of J.CAPS) if (c.on) {
       const g = new THREE.CylinderGeometry(1, 1, c.long, 12, 1, false, -Math.PI / 2, Math.PI).rotateX(-Math.PI / 2).scale(c.half, c.high, 1);
@@ -314,7 +317,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
     for (const c of J.CYL) this.round(new THREE.CylinderGeometry(c.r, c.r, c.y1 - c.y0, 40).translate(c.x, (c.y0 + c.y1) / 2, c.z), tone(1), [105, c.y1 - c.y0]);
     for (const o of J.RING) this.round(new THREE.CylinderGeometry(o.r1, o.r1, 0.3, 40).translate(o.x, o.y - 0.15, o.z), tone(1, 1), [1, 1]);
     this.points = new Checkpoints(this.game, this.root, J.RAILS);
-    this.pointLamp = this.lamp(this.points.spot(0), 0xa838ff, 5, 0.9);
+    this.pointLamp = this.lamp(this.points.spot(0), 0xa838ff, 5, 1.6);
     this.machine(tone);
     this.holes(tone);
     // all of it, in two goes
@@ -325,7 +328,10 @@ export const dressed = (LeapsView) => class extends LeapsView {
     m.frustumCulled = false;
     this.root.add(m);
     this.weld(this.rounds);
+    // (somewhere nice: the only soft light there is)
+    for (const [x, z] of [[247, -126], [259, -113]]) this.lamp(V(x, -24, z), 0xa8d8c0, 17, 1.1);
     this.living();
+    this.horror = new Horror(this);
     this.specks();
   }
 
@@ -343,7 +349,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
     const M = J.MACH;
     const flat = M.half / Math.SQRT2;
     const [ms, ts, st] = [[], [], []];
-    const back = new THREE.ShaderMaterial({ uniforms: this.uni, vertexShader: 'varying vec3 vW; uniform vec2 res; void main() { vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: `${NOISE.replace('float drift', 'uniform float time; float drift')} varying vec3 vW; uniform vec3 inner; ${AIR} void main() { float q = n3(vW * .35 + vec3(0., 0., time * .5)); gl_FragColor = vec4(mist(inner * (.04 + .9 * q * q * q), vW, 1.), 1.); }`, side: THREE.DoubleSide });
+    const back = new THREE.ShaderMaterial({ uniforms: this.uni, vertexShader: 'varying vec3 vW; uniform vec2 res; void main() { vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: `${NOISE.replace('float drift', 'uniform float time; float drift')} varying vec3 vW; uniform vec3 neon; ${AIR} void main() { float q = n3(vW * .35 + vec3(0., 0., time * .5)); gl_FragColor = vec4(mist(neon * (.05 + 1.3 * q * q * q), vW, 1.), 1.); }`, side: THREE.DoubleSide });
     this.mats.set('back', back);
     [[1, 1], [-1, 1], [-1, -1], [1, -1]].forEach(([x, y], k) => {
       const turn = new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), Math.atan2(y, x) - Math.PI / 2);
@@ -376,8 +382,8 @@ export const dressed = (LeapsView) => class extends LeapsView {
     const [z0, z1] = [M.at[2] + M.open[0], M.at[2] + M.shut[0]];
     for (const [p, away] of [[low, V(-1, -1, 0)], [side, V(1, 1, 0)]]) this.shards(Array.from({ length: 40 }, (_, i) => [V(p.x, p.y, z0 + ((z1 - z0) * (i + some(i, 61))) / 40), away.clone().normalize(), V(0, 0, 1)]), out, 2.6, 71);
     for (const z of [z0, z1]) this.shards(Array.from({ length: 9 }, (_, i) => [low.clone().lerp(side, (i + 0.5) / 9).setZ(z), V(0, 0, z === z0 ? -1 : 1), V(1, 1, 0).normalize()]), out, 2.4, 73);
-    for (const f of [18, 36, 54, 70, 88]) this.lamp(V(M.at[0] - 1, M.at[1] + 5.5, M.at[2] + f), L.lamp, 13, 0.85);
-    for (const o of J.FLAP) this.lamp(V((o.x0 + o.x1) / 2, o.y + 0.7, (o.z0 + o.z1) / 2), L.spill, 8, 0.45);
+    for (const f of [18, 36, 54, 70, 88]) this.lamp(V(M.at[0] - 1, M.at[1] + 5.5, M.at[2] + f), L.lamp, 12, 0.55);
+    this.under = J.FLAP.map((o) => Object.assign(this.lamp(V((o.x0 + o.x1) / 2, o.y + 1.1, (o.z0 + o.z1) / 2), L.neon, 8.5, 3), { first: 60 })); // (what comes out from behind it when it swings up)
   }
 
   // Torn metal, round the edge of a hole. at: [a point on the edge, which way's away from the hole, which way the edge goes]; n: which way it's been bent
@@ -467,7 +473,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
   living() {
     const { game } = this;
     this.cult = new Cult(game);
-    this.swarm = new Swarm(game, this.cult, 160, { uniforms: this.air_, glsl: AIR });
+    this.swarm = new Swarm(game, this.cult, 200, { uniforms: this.air_, glsl: AIR });
     this.root.add(this.swarm.root);
     this.men = ['#d8482c', '#3a78c8', '#d8a01e'].map((c) => new Spaceman(game, c));
     for (const m of this.men) this.root.add(m.root);
@@ -495,10 +501,10 @@ export const dressed = (LeapsView) => class extends LeapsView {
     for (const m of [this.sparks, this.bits, this.ball]) (m.frustumCulled = false), (m.userData.moves = true), this.root.add(m), this.mats.set(m.uuid, m.material);
     this.flashLamp = this.lamp(this.bang.p.clone().addScaledVector(this.bang.n, 3), L.hot, 17, 2);
   }
-  burst(t) {
-    const { p, n } = this.bang;
+  burst(t, { p, n } = this.bang) {
     const on = t >= 0 && t < 6;
     for (const m of [this.sparks, this.bits, this.ball]) m.visible = on;
+    this.flashLamp.p.copy(p).addScaledVector(n, 3);
     this.flashLamp.k = on ? Math.exp(-t * 1.6) : 0;
     if (!on) return;
     const a = V(0, 1, 0).cross(n).normalize();
@@ -539,8 +545,33 @@ export const dressed = (LeapsView) => class extends LeapsView {
     this.root.add(o);
   }
 
+  // What blows out with a block: torn into streaks, going out as fast as it does. All of where it is, is where it gets you
+  steam() {
+    if (!this.mats.has('steam')) this.mats.set('steam', new THREE.ShaderMaterial({ uniforms: this.uni, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: `uniform vec2 res; varying vec3 vL; varying vec3 vK; void main() { vK = vec3(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz), length(modelMatrix[2].xyz)); vL = position; gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.); ${SNAP} }`, fragmentShader: `uniform float time; varying vec3 vL; varying vec3 vK; ${NOISE}
+      void main() {
+        vec3 p = vL * vK; float out_ = vL.z + .5;
+        float q = n3(vec3(p.x * 1.4, p.y * 1.4, p.z * .32 - time * 9.)) * .65 + n3(vec3(p.x * 4., p.y * 4., p.z * .9 - time * 17.)) * .35;
+        float a = smoothstep(.36, .8, q) * (1. - out_ * .75) + .025;
+        a = floor(a * 7. + .5) / 7.;
+        gl_FragColor = vec4(vec3(.3, .48, .6) * a * a * .5 + vec3(.008, .014, .02), 1.);
+      }` }));
+    return this.mats.get('steam');
+  }
   moving() {
     super.moving();
+    // (the last way out isn't a door: it's more of the wall, till it goes)
+    const D = this.J.DOOR;
+    this.door.material = this.mat(0x111111);
+    const was = this.rounds;
+    this.rounds = { p: [], n: [], u: [], t: [] };
+    const [cy, cz] = [(D.y0 + D.y1) / 2, (D.z0 + D.z1) / 2];
+    const at = [];
+    for (const e of [-1, 1]) for (let i = 0; i < 8; i++) at.push([V(D.x1 + 0.1, D.y0 + ((D.y1 - D.y0) * (i + 0.5)) / 8, e < 0 ? D.z0 - 0.04 : D.z1 + 0.04), V(0, 0, e), V(0, 1, 0)]), at.push([V(D.x0 - 0.62, D.y0 + ((D.y1 - D.y0) * (i + 0.3)) / 8, e < 0 ? D.z0 - 0.04 : D.z1 + 0.04), V(0, 0, e), V(0, 1, 0)]);
+    for (let i = 0; i < 9; i++) at.push([V(D.x0 - 0.62, D.y1 + 0.04, D.z0 + ((D.z1 - D.z0) * (i + 0.5)) / 9), V(0, 1, 0), V(0, 0, 1)]);
+    this.shards(at, V(-1, 0, 0), 0.9, 331);
+    this.wayOut = { hole: this.weld(this.rounds), at: { p: V(D.x0, cy, cz), n: V(1, 0, 0) }, t: 99 };
+    this.rounds = was;
+    this.wayOut.hole.userData.moves = true;
     // (the machine's: it's their own light that goes on when they're level, and blinks before they go)
     const c = new THREE.Color(0x8b8f92);
     for (const f of this.flaps) {
@@ -620,7 +651,10 @@ export const dressed = (LeapsView) => class extends LeapsView {
     const t = bang;
     const m2 = this.men[2];
     m2.root.visible = t >= 0 && t < 5;
-    this.burst(t);
+    // (and the last of the walls between you and the rest of it: that one goes away from you)
+    const W = this.wayOut;
+    if (W.t < 5) this.burst(W.t, W.at);
+    else this.burst(t);
     for (const o of this.blown) o.visible = t >= 0;
     this.blownLamp.k = t >= 0 ? 1 : 0;
     if (t >= 0) {
@@ -634,6 +668,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
       [[1.5, -0.55, -0.5], [2.9, 0.7, 0.25], [4.5, -0.9, 0.3], [6, 0.9, -0.4], [7.6, -0.3, 0.6]].forEach(([k, x, y], i) => t < 5 && out - k > -0.8 && S.put(on(out - k).add(_v.set(x, y - 0.8, 0)), way.clone().add(V(-x * 0.25, 0.25 - y * 0.2, 0)), V(-0.5 + 0.2 * i, 1, -0.2).normalize(), 1.15, 1, some(i, 18)));
       for (let i = 0; i < 7; i++) { const a = [0.2, 1.1, 2, 2.75, 3.7, 4.6, 5.5][i]; const o = V(Math.cos(a), Math.sin(a), 0); const r = 4.7 + (i % 3) * 0.9; S.put(p.clone().addScaledVector(o, r).addScaledVector(n, 0.05), o.clone().addScaledVector(n, 0.4), n.clone(), 1.1, 1, some(i, 19)); }
     }
+    this.horror.crawl(time, S);
     S.end();
   }
 
@@ -651,7 +686,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
     if (this.root.visible) this.points.reel(dt);
   }
   dispose() {
-    this.points.dispose(), this.swarm.dispose();
+    this.points.dispose(), this.swarm.dispose(), this.horror.dispose();
     super.dispose();
   }
 
@@ -659,8 +694,15 @@ export const dressed = (LeapsView) => class extends LeapsView {
     super.update(d, dt, time);
     if (!this.root.visible) return;
     for (const f of this.flaps) (f.glow.value.w = f.lit.visible ? 1 : 0), (f.lit.visible = false);
+    this.flaps.forEach((f, i) => (this.under[i].k = f.glow.value.w ? 1 : 0.08));
     this.far.position.copy(this.game.camera.position);
     this.globe.position.y = -2600 - this.game.camera.position.y;
+    const W = this.wayOut;
+    if (!d.lp?.o) W.t = -1;
+    else if (W.t < 0) (W.t = 0), this.game.sound.sfx('grenade', 1.2, 0, 0.5), this.game.sound.sfx('thunder', 0.8, 0.05, 0.6);
+    else W.t += dt;
+    this.door.visible = W.t < 0, (W.hole.visible = W.t >= 0);
+    this.horror.update(this.T ?? time, time, dt);
     this.points.update(time, dt), this.points.spot(this.points.at, this.pointLamp.p);
     this.clock.value = time;
     this.cult.time.value = time;
@@ -675,7 +717,10 @@ export const dressed = (LeapsView) => class extends LeapsView {
 
     // the lights that matter most from where you are
     const eye = this.game.camera.position;
-    for (const o of this.lamps) o.s = o.k > 0.02 ? eye.distanceTo(o.p) - o.r * 1.5 : 1e9;
+    for (const o of this.lamps) {
+      if (o.burn) o.k = 0.82 + 0.12 * Math.sin(time * 7 + o.burn) + 0.1 * Math.sin(time * 17.3 + o.burn * 3) * Math.sin(time * 1.9 + o.burn);
+      o.s = o.k > 0.02 ? eye.distanceTo(o.p) - o.r * 1.5 - (o.first ?? 0) : 1e9;
+    }
     this.lamps.sort((a, b) => a.s - b.s);
     for (let i = 0; i < LAMPS; i++) { const o = this.lamps[i]; this.lampP.value[i].set(o.p.x, o.p.y, o.p.z, o.r), this.lampC.value[i].copy(o.c).multiplyScalar(o.s < 1e9 ? o.k : 0); }
   }

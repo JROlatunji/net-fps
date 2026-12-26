@@ -8,9 +8,11 @@ Dec 26, 2026. **The colours and the checkpoints are his; the rest isn't approved
 
 ![The jumps in the intro's colours, over the intro](images/level-3/look/0-like-the-intro.jpg)
 
-**Where you land doesn't glow** (his, Dec 26, after seeing it in neon blue, and then as broken pieces with blue light on them). It's natural light on paler, worn metal: cold from overhead, amber on the side that faces the Sun. They're ragged pieces of the station, not tiles. So “land here” is the pale metal, and nothing else out there's as pale. The neon blue's the cult's alone. Fire and torn metal are the sun's amber. The magnet, and so the checkpoints, are violet.
+**Light, not things that glow** (his, Dec 26: glowing ledges were artificial, but plain natural light lost the neon. Thread the needle). So the neon's all from **the cult's candles**, burning cold blue, stood about wherever you can land. The metal's dark, wet and torn, and it's only lit by them. So “land here” is candlelight. Fire and torn metal are the sun's amber. The magnet, and so the checkpoints, are violet.
 
-**Live, Dec 26: a first go, and he says it's nowhere near done.** In it: the colours, torn holes for ways in and out, the wall that goes in 3, the chase over the roof in 3, the cult in the machine, the checkpoints. Everything else in the table's still to do: the other bangs, the three leaders' lines, nearly all the sound, the last door, and most of the cult.
+**The horror** (`js/leapshorror.js`, his: more of it): bodies hung up, adrift and sat against things; blood where they've been dragged; Kneelers along the roofs, more the further you get; more of them going up the walls; and the three leaders, a long way off and far too big: the Starer in 3, the Carver over the great wall in 7, and the Choirmaster past the portals in 8, with hundreds of lights round her.
+
+**Live, Dec 26: a first go, and he says it's nowhere near done.** In it: the colours, torn holes for ways in and out, the wall that goes in 3, the chase over the roof in 3, the cult in the machine, the checkpoints. Everything else in the table's still to do: the other bangs, the three leaders' lines, nearly all the sound, and most of the cult.
 
 ![A checkpoint](images/level-3/look/checkpoint.jpg)
 
@@ -18,7 +20,7 @@ Dec 26, 2026. **The colours and the checkpoints are his; the rest isn't approved
 
 - **A bang happens once, for everybody, when the first of you gets to a certain checkpoint.** The host says when. Come later and the hole's already there, still burning.
 - **Every way through is open before anybody can reach it.** Only the last door's really shut till it goes.
-- **Violet's the magnet, so that's the checkpoints; white's a warning,** the pale metal's only where you land.
+- **Violet's the magnet, so that's the checkpoints; white's a warning,** the candles are only where you can land.
 - **A poem starts at a checkpoint too,** at least 60 s after the last one, and never with a bang. If you're slow, one comes after 90 s anyway. It drops under the steam, the blinks and the bangs.
 
 ## Section by section
@@ -39,24 +41,24 @@ Dec 26, 2026. **The colours and the checkpoints are his; the rest isn't approved
 
 **How many of them:** 3, 5, 12, 2, 20, 30, 40, 100 (lights, far off), 6, 80, everywhere.
 
-**The garden:** the grass is grey and moonlit, and only the way on's the pale metal.
+**The garden:** the grass is grey and moonlit, and only the way on's got candles.
 
 ## What the three say
 
-**One cryptic line at a time, not a verse** (his, Dec 26: like what's spoken in the Whisper). The first drafts, four rhyming lines each, are gone. Old, patient, very low and slow, and never explaining. Take the feeling from the Whisper, and none of its words or its ways of putting things. Drafts, NOT approved:
+**One cryptic line at a time, not a verse, and it's all about hotdogs** (his, Dec 26: like what's spoken in the Whisper). Old, patient, very low and slow, and never explaining. **“The bread closes over all of us in the end” is the only one of the first lot he liked: match that.** It never says “hotdog”: it says bread, skin, water, smoke, links, salt, and means you. Take the feeling from the Whisper, and none of its words. Drafts, NOT approved, but for the first:
 
 | | |
 |---|---|
-| **The Carver** | “Every feast is a door, and something always comes in hungry.” |
-| | “We cut away what you were, and what is left says thank you.” |
-| | “The bread closes over all of us in the end.” |
-| **The Choirmaster** | “The song was here before the mouths were.” |
-| | “Listen long enough and you will hear your own voice in us, singing.” |
-| | “Silence is only the breath we take before your name.” |
-| **The Starer** | “What you promised at the altar, the altar remembers.” |
-| | “I have watched you fall so many times, and once you do not stop.” |
-| | “The light you are running to has teeth behind it.” |
-| **All three,** as the last door goes | “Be seated, for the cake is already cut.” |
+| **The Carver** | “The bread closes over all of us in the end.” *(his pick)* |
+| | “The skin is a promise, and every promise splits.” |
+| | “We were all loose meat once, before something kind gave us a shape.” |
+| **The Choirmaster** | “The water is already warm, and nobody remembers climbing in.” |
+| | “Link by link, the living are tied to the dead.” |
+| | “Hush now, and hear the fat begin to sing.” |
+| **The Starer** | “I have seen what we are made of, and it was everyone.” |
+| | “A yellow line is drawn down every one of us, and none of us drew it.” |
+| | “All things turn slowly under the lamp, until they are chosen.” |
+| **All three,** as the last wall goes | “Open, soft bread, for the whole world is coming to lie down in you.” |
 
 They're short, so there can be one about every 45 s, and never over Grace and Jamal.
 

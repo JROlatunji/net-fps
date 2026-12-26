@@ -33,7 +33,7 @@ export class Station extends Opening {
     return this.leaps.root.visible ? [0x02040a, 900, 4000] : super.air();
   }
   skyLight() {
-    return this.leaps.root.visible ? this.leaps.look ? [2.6, 2.2] : [4.2, 3.4] : super.skyLight();
+    return this.leaps.root.visible ? this.leaps.look ? [1.7, 1.3] : [4.2, 3.4] : super.skyLight();
   }
   dispose() {
     this.leaps.dispose();
@@ -247,7 +247,7 @@ class LeapsView {
       const b = this.bolts.find((o) => o.t <= 0) ?? this.bolts[0];
       b.m.position.set(...e.from), b.v.set(...e.v), (b.t = 4);
     }
-    if (e.what === 'open') this.say('The door’s open', 2);
+    if (e.what === 'open') this.say('The way’s open', 2);
     if (!mine && !all) return;
     if (e.yaw !== undefined) (game.yaw = e.yaw), (game.pitch = 0);
     const words = { rail: 'Checkpoint', shoved: 'Shoved', blown: 'Boom', hit: 'Hit', wrong: 'Not that one', den: 'Not that one', right: 'That’s the one', brought: 'You’ve been brought along' };
@@ -308,7 +308,7 @@ class LeapsView {
     if (time > (this.till ?? 0)) {
       const { n, of, l, o } = d.lp ?? {};
       const down = me && me.y < -80;
-      const text = down && !o && of > 1 && n < of ? `${n} of ${of} here${l ? `. The door opens in ${l}` : ''}` : '';
+      const text = down && !o && of > 1 && n < of ? `${n} of ${of} here${l ? `. It goes in ${l}` : ''}` : '';
       if (this.word.textContent !== text) this.word.textContent = text;
     }
   }
