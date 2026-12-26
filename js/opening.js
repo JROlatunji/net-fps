@@ -8,6 +8,8 @@ import { castModel } from './cast.js';
 import { chant } from './chant.js';
 import { Cult } from './cultists.js';
 import { Devoted } from './devoted.js';
+import { Gore } from './gore.js';
+import { hotdogMark } from './hotdogmark.js';
 import { Lab, picture } from './lab.js';
 import { CHANT, OPEN as O, chantAt } from './level3.js';
 import { Bits } from './office.js';
@@ -25,7 +27,8 @@ const some = (n, k = 1) => (((Math.sin(n * 127.1 + k * 311.7) * 43758.5453) % 1)
 const ORDER = ['come', 'low', 'plan', 'near', 'crawl', 'etch', 'attack', 'taken', 'lords', 'rise', 'above', 'faces', 'turn', 'dock', 'across'];
 export const shotAt = (T) => ORDER.findLast((s) => T >= O[s]) ?? 'come';
 
-const TURNS = 4.2; // s into it, the first of them's a hotdog
+const SPLITS = 4.7; // s into it, the first of them's suit splits;
+const TURNS = 6.7; // and there's nothing left of him, and he's a hotdog
 const ONE = [0.5, -21.6]; // where the one who looks round is
 const HOME = V(0, 4000, 0); // where it all is
 // The station, from the port you dock at (+Z) to the module on the far side of it (-Z). The top of all of it's at 0
@@ -35,6 +38,7 @@ const DECK = { z0: -46, z1: -20, w: 14, mid: -33 }; // the great flat middle of 
 const LAB = -74; // the module for experiments
 const SMALL = 0.5; // how big they all are, on it: so it's twice the size (the Groom, Dec 26: “the space station much larger and the cultists smaller”)
 const SHIP = 0.62; // and the rocket, next to it
+const HATCH = 20; // m up the rocket (before that): the door in its side
 const CAKE = 3.4; // m
 const WORLD = 600; // m: how big the Earth is, from the middle of it. (It isn't, but from here you'd never know)
 const STREAKS = 120;
@@ -62,7 +66,7 @@ const MARKS = [[SPINE, 0, 1, -0.95, 5, 0], [SPINE, 0, -7.5, -1.05, 6.4, 0], [SPI
 
 // The last shot of it: [s, where from, looking at], and smooth in between
 const OVER = [
-  [0, 1.1, 1.7, 17.4, 0, 0.3, 6], [2.3, 1.2, 7, -5, 0, -2, -30], [4.3, 2, 7.2, -33, 0.4, 0.6, -60], [5, 2.7, 6.9, -44, 0, 0.8, -66], [6, 4.4, 5, -56, 0, 1.6, -68.5], [7.5, 7.6, 4.8, -69, 0, 1.9, -68.5],
+  [0, 3.3, 2.1, 17.6, 0.2, 0.2, 7], [2.3, 1.2, 7, -5, 0, -2, -30], [4.3, 2, 7.2, -33, 0.4, 0.6, -60], [5, 2.7, 6.9, -44, 0, 0.8, -66], [6, 4.4, 5, -56, 0, 1.6, -68.5], [7.5, 7.6, 4.8, -69, 0, 1.9, -68.5],
   [9.1, 4, 6.6, -79.5, 0, 1, -58], [10.6, 0.4, 8.8, -82, 0, -1, -42], [13.8, 0, 7.6, -77.5, 0, -0.8, -38],
 ];
 const ALONG = [[0, 8.4, 1, 14, 0, -1.4, 3], [2, 5.4, 0.2, 5.4, -0.4, -0.6, -6], [3.7, 4.6, 2, -3.2, 0.2, 0, -18], [5.6, 2.6, 1.6, -14.5, 0, 0.5, -33]]; // (and in among them)
@@ -103,6 +107,8 @@ export class Opening {
     const R = (this.rocket = Object.assign(Object.create(Rocket.prototype), { game, lab, paint, space: new THREE.Group() }));
     this.ship = new THREE.Group().add(R.build());
     for (const b of R.boosters) b.visible = false;
+    // (the hatch in the side of it: what it docks by. HATCH up it, and out along its own X)
+    this.ship.add(new Bits().add(new THREE.CylinderGeometry(2.7, 3.1, 1.6, 14).rotateZ(-Math.PI / 2).translate(4.1, HATCH, 0), '#8d949c').add(new THREE.TorusGeometry(2.5, 0.28, 6, 16).rotateY(Math.PI / 2).translate(4.95, HATCH, 0), '#d9a81e').mesh(paint));
     R.buildSpace();
     this.space = R.space;
     this.space.visible = true;
@@ -274,41 +280,11 @@ export class Opening {
 
   // --- What they've scratched into it: a hotdog, as if it were something holy ---
   buildMarks() {
-    // (in the same ghostly blue as they are: the Groom, Dec 26. go: 0 to 1, how much of it's been done)
-    const draw = (go = 1, n = 256) => picture(n, n / 2, (g) => {
-      g.scale(n / 256, n / 256);
-      const line = (pts) => {
-        const far = pts.slice(1).reduce((a, p, i) => a + Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]), 0);
-        return { pts, far };
-      };
-      const arc = (cx, cy, rx, ry, a0, a1, k = 14) => line(Array.from({ length: k + 1 }, (_, i) => [cx + Math.cos(mix(a0, a1, i / k)) * rx, cy + Math.sin(mix(a0, a1, i / k)) * ry]));
-      const P = Math.PI;
-      // the bun, over and under; the sausage, out of both ends of it; the mustard; and rays off it
-      const strokes = [arc(128, 58, 74, 32, P, P * 2), line([[54, 58], [60, 62], [196, 62], [202, 58]]), arc(128, 70, 74, 32, 0, P), line([[202, 70], [196, 66], [60, 66], [54, 70]]),
-        arc(48, 64, 13, 12, P * 0.5, P * 1.5, 8), arc(208, 64, 13, 12, P * 1.5, P * 2.5, 8), line([[48, 52], [208, 52]]), line([[48, 76], [208, 76]]),
-        line(Array.from({ length: 11 }, (_, i) => [68 + i * 12, i % 2 ? 56 : 72])), ...[-1, 1].flatMap((s) => [-66, -34, 0, 34, 66].map((x) => line([[128 + x * 0.98, 64 + s * (40 - Math.abs(x) * 0.1)], [128 + x * 1.24, 64 + s * (57 - Math.abs(x) * 0.12)]])))];
-      let left = go * strokes.reduce((a, o) => a + o.far, 0);
-      const run = (wide, color, wobble) => {
-        let ink = left;
-        g.strokeStyle = color, (g.lineWidth = wide), (g.lineCap = g.lineJoin = 'round');
-        strokes.forEach(({ pts }, m) => {
-          g.beginPath();
-          for (let i = 0; i < pts.length; i++) {
-            const [x, y] = [pts[i][0] + wobble * (some(i + m * 17, wide) - 0.5), pts[i][1] + wobble * (some(i + m * 13, wide + 3) - 0.5)];
-            if (!i) g.moveTo(x, y);
-            else if (ink > 0) {
-              const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
-              const k = Math.min(1, ink / d);
-              const [px, py] = pts[i - 1];
-              g.lineTo(px + (x - px) * k, py + (y - py) * k), (this.tip = [px + (x - px) * k, py + (y - py) * k]);
-              ink -= d;
-            }
-          }
-          g.stroke();
-        });
-      };
-      run(17, 'rgba(1,5,12,0.42)', 1), run(12, 'rgba(1,5,12,0.75)', 1), run(7, 'rgba(20,120,180,0.85)', 4), run(4.2, 'rgba(66,190,240,1)', 3), run(1.9, '#b4f0ff', 4);
-    });
+    const draw = (go = 1, n = 256) => {
+      const o = hotdogMark(go, n);
+      this.tip = o.tip;
+      return o.map;
+    };
     const metal = (map) => new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
     this.hot = metal(draw());
     // wrapped round a tube
@@ -522,7 +498,7 @@ export class Opening {
     this.last = ['#d8482c', '#3a78c8', '#d8a01e'].map((c) => new Spaceman(this.game, c));
     // what's scratched on each of them; and what it turns them into: level 1's Franks, with it still on them
     const chest = (w) => new THREE.Mesh(new THREE.PlaneGeometry(w, w / 2), this.fresh.material.clone());
-    for (const m of this.last) m.mark = chest(0.66), m.mark.position.set(0, 0.33, 0.296), m.body.add(m.mark), this.root.add(m.root);
+    for (const m of this.last) m.mark = chest(0.66), m.mark.position.set(0, 0.33, 0.296), m.body.add(m.mark), this.root.add(m.root), m.root.add((m.gore = new Gore(this.game, this.last.indexOf(m))).root);
     const frank = castModel('frank');
     this.franks = Array.from({ length: frank ? 4 : 0 }, () => {
       const f = this.game.crewFigure(frank);
@@ -777,21 +753,31 @@ export class Opening {
       const done = clamp((t - 1.5) / 1.8); // how much of it's on him
       const swell = soft((t - 3.35) / 0.85);
       const boom = t - TURNS;
+      const rip = t - SPLITS;
       const shiver = 0.012 * got + 0.03 * swell;
       const w = (f, p) => Math.sin(time * f + p + n * 2);
       m.root.position.set(x + shiver * w(41, 0), 0.12, 1.1 + shiver * w(37, 1)), m.root.rotation.set(-0.12 * swell, 0.05 * w(2, 0), 0);
-      m.pose([[mix(0.5, 0.15, got) + 0.1 * got * w(13, 0), mix(0.4, 1.35, got), mix(0.9, 0.25, got) + 0.15 * got * w(11, 1)], [mix(0.6, 0.15, got) + 0.1 * got * w(12, 2), mix(0.4, 1.35, got), mix(1, 0.25, got) + 0.15 * got * w(14, 3)]], [[0.1 + 0.25 * got * Math.max(0, w(10, 0)), 0.1, 0.2 + 0.4 * got * Math.max(0, w(10, 0))], [0.1 + 0.25 * got * Math.max(0, w(10, 3)), 0.1, 0.2 + 0.4 * got * Math.max(0, w(10, 3))]],
-        [mix(mix(0.05, 0.42, soft((t - 1.4) / 0.4)), -0.5, swell), s < 0.95 ? 0.75 * Math.sin(s * 5.2 + n) : 0.16 * w(16, 0)]);
-      m.burst(boom, swell);
+      // (one after another they go the wrong way: this elbow, that knee, the other elbow, and his neck)
+      const snap = (a) => soft((t - a) / 0.07);
+      const [e1, k1, e2, neck, k2] = [snap(3.55), snap(4.0), snap(4.35), snap(5.1), snap(5.5)];
+      const kick = 0.35 * got * (1 - 0.4 * swell);
+      m.pose([[mix(0.5, 0.15, got) + 0.12 * got * w(13, 0), mix(0.4, 1.35, got) + 0.25 * e1, mix(mix(0.9, 0.25, got) + 0.15 * got * w(11, 1), -2.0 + 0.2 * w(19, 0), e1)], [mix(0.6, 0.15, got) + 0.12 * got * w(12, 2), mix(0.4, 1.35, got) + 0.25 * e2, mix(mix(1, 0.25, got) + 0.15 * got * w(14, 3), -2.2 + 0.2 * w(21, 0), e2)]],
+        [[0.1 + kick * Math.max(0, w(11, 0)), 0.1 + 0.35 * k1, mix(0.2 + kick * Math.max(0, w(11, 0)), -1.5, k1)], [0.1 + kick * Math.max(0, w(11, 3)), 0.1 + 0.3 * k2, mix(0.2 + kick * Math.max(0, w(11, 3)), -1.7, k2)]],
+        [mix(mix(0.05, 0.42, soft((t - 1.4) / 0.4)), -0.6, swell) + 0.12 * swell * w(29, 0), (s < 0.95 ? 0.75 * Math.sin(s * 5.2 + n) : 0.16 * w(16, 0) * (1 + 2 * swell)) + 2.5 * neck]);
+      // (it fills up, in there)
+      const full = soft((rip + 0.75) / 0.5);
+      m.visor.material.color.set(0xffb52e).lerp(_red, full), m.visor.material.emissive.set(0x6a3c06).lerp(_dark, full);
+      m.burst(boom, swell * (rip < 0 ? 1 : 0.5));
+      m.torso.visible = rip < 0;
+      m.gore.update(rip, TURNS - SPLITS, time);
       const step = Math.floor(done * 12 + 0.001);
       const o = this.steps[step];
-      m.mark.visible = done > 0 && boom < 0;
+      m.mark.visible = done > 0 && rip < 0;
       m.mark.position.z = 0.305 + 0.125 * swell, m.mark.scale.setScalar(1 + 0.25 * swell); // (it stays on the outside of him)
       if (m.mark.material.map !== o.map) m.mark.material.map = o.map;
       m.mark.material.color.setScalar(1.15 + 1.5 * swell);
       const [tx, ty] = o.tip ? [(o.tip[0] / 256 - 0.5) * 0.66, 1.37 - (o.tip[1] / 128 - 0.5) * 0.33] : [0, 1.37];
       if (done > 0 && done < 1) spots.push([x + tx, ty, 1.42]);
-      if (boom > 0 && boom < 0.5) for (let k = 0; k < 6; k++) spots.push([x + 0.5 * w(50, k * 3), 1.1 + 0.6 * w(47, k), 1.3]);
       // the one who does it, from in front of him; and who's holding him
       const come = soft((t - 0.95) / 0.45);
       const back = soft((t - 3.3) / 0.4); // (it's done: and down on their faces to him)
@@ -800,11 +786,25 @@ export class Opening {
       if (n) put(4 + n, { x: x + (n === 1 ? -1.02 : 1.02), y: 0.02 - 2.1 * (1 - got) - 0.5 * low, z: 0.92, yaw: n === 1 ? 0.9 : -0.9, reach: mix(0.55, 0.1, got) - 0.4 * low, nod: 0.15, bow: 0.95 * low });
       // and there's no astronaut
       const f = this.franks[n];
-      if (!f || boom < 0) return;
+      if (!f || rip < 0.45) return;
+      const color = (k) => f.root.traverse((o) => o.isSkinnedMesh && [o.material].flat().forEach((q) => q.color.setRGB(1, k, k)));
+      if (boom < 0) {
+        // (in there, and pushing: a bit more of it every time)
+        const k = [0.5, 0.95, 1.35, 1.7].reduce((a, q) => a + 0.25 * soft((rip - q) / 0.14), 0);
+        const size = mix(0.3, 0.86, k) * (1 + 0.03 * w(31, 0));
+        color(0.35);
+        this.frank(f, dt, x + 0.03 * w(27, 1), 0.12 + (1 - size) * 1.05, 1.02 + 0.16 * k, 0.12 * w(9, 0), size, 0.25 * w(7, 0), -0.35 * k + 0.2 * w(17, 0));
+        f.root.scale.x *= 0.72 + 0.28 * k;
+        f.mark.visible = false;
+        f.struck = false;
+        return;
+      }
+      // and there's no astronaut
+      f.mark.visible = true;
+      color(mix(0.35, 0.62, soft(boom / 2)));
       const wake = soft((boom - 0.65 - 0.12 * n) / 0.35);
       if (n === 0 && boom > 1.25 && !f.moving && !f.struck) (f.struck = true), f.play('Claw', 0.9);
-      if (boom < 0.3) f.struck = false;
-      this.frank(f, dt, x, 0.12, 1.02 + (n ? 0.2 : 1.5) * soft((boom - 1.15) / 0.8), 0, 1 + 0.18 * Math.exp(-boom * 7), mix(0.75, 0.05, wake), mix(0.7, -0.05, wake));
+      this.frank(f, dt, x, 0.12, 1.02 + (n ? 0.2 : 1.5) * soft((boom - 1.15) / 0.8), 0, 1 + 0.22 * Math.exp(-boom * 7), mix(0.75, 0.05, wake), mix(0.7, -0.05, wake));
     });
     // (either side of the one in the middle)
     const held = soft((s - 0.75) / 0.4);
@@ -909,10 +909,14 @@ export class Opening {
     this.earth(46, 0.4, 0, 0.7, [0, 0, DECK.mid]);
   }
 
+  // Alongside, stood up, with its side to the port. off: m still to go
+  berth(off) {
+    this.ship.position.set(0, -SPINE - HATCH * SHIP, PORT + 1.5 + 5 * SHIP + off);
+    this.ship.rotation.set(0, Math.PI / 2, 0);
+  }
   dock(s, time, dt, T) {
     const k = soft(s / 3);
-    this.ship.position.set(0, -SPINE, PORT + 1.2 + 40 * SHIP + mix(5.6, 0, k));
-    this.ship.quaternion.setFromUnitVectors(_y, _v.set(0, 0, -1));
+    this.berth(mix(5.6, 0, k));
     this.dawn.position.set(-120, 20, -190), this.dawn.rotation.set(0, 0.5, 0);
     this.move(T, _u.set(0, 80, -60).clone(), (o) => this.pray(o, T), () => 0.4);
     this.waiting(s, time, dt);
@@ -921,8 +925,7 @@ export class Opening {
 
   // Over every one of them; and then they know you're there
   across(s, time, dt, T) {
-    this.ship.position.set(0, -SPINE, PORT + 1.2 + 40 * SHIP);
-    this.ship.quaternion.setFromUnitVectors(_y, _v.set(0, 0, -1));
+    this.berth(0);
     const hush = T - CHANT.stop;
     this.waiting(s, time, dt);
     this.devoted.blaze.value = 1 + 1.7 * soft((hush - 1) / 1.6);
@@ -1066,11 +1069,13 @@ export class Opening {
       // in, while it's being done to him; and back, for all three of them
       const go = soft((s - 0.6) / 2.4);
       const out = soft((s - TURNS + 0.25) / 1.1);
-      const shake = 0.012 * soft((s - 3.3) / 0.7) * (1 - out) + 0.07 * Math.exp(-(((s - TURNS) / 0.14) ** 2));
-      at([mix(mix(0.3, 0.5, go), 0.15, out), mix(mix(1.72, 1.62, go), 1.45, out), mix(mix(3.6, 3.05, go), 5.1, out)], [mix(0, 0.05, go) * (1 - out), mix(1.5, 1.3, out), 1], 0.004 + shake);
+      const jolt = [3.55, 4, 4.35, SPLITS, SPLITS + 0.5, SPLITS + 0.95, TURNS].reduce((a, q) => a + Math.exp(-(((s - q) / 0.1) ** 2)), 0);
+      const shake = 0.008 * soft((s - 3.3) / 0.7) * (1 - out) + 0.035 * jolt;
+      const near = soft((s - 3.3) / 1.6) * (1 - out);
+      at([mix(mix(0.3, 0.5, go), 0.15, out), mix(mix(1.72, 1.62, go), 1.45, out), mix(mix(3.6, 3.05, go), 5.1, out) + 0.1 * near], [mix(0, 0.05, go) * (1 - out), mix(1.5, 1.3, out) - 0.18 * near, 1], 0.004 + shake);
       const lit = clamp((s - 1.5) / 1.8);
       const boom = Math.exp(-Math.max(0, s - TURNS) * 4) * (s > TURNS ? 1 : 0);
-      this.light(0.2 + 0.5 * boom, [0xbfd2ff, 0.6, 20, 30, 40], [[0xdfe8ff, 11, 9, 1.6, 2.9, 3.4], [0x5fc8f0, 0.9 * lit + 2.6 * soft((s - 3.35) / 0.8) * (1 - out) + 30 * boom, 6, 0.6, 1.2, 2.2], [0xffd0a0, 9 * out, 8, -1.6, 2.4, 3.8]]);
+      this.light(0.24 + 0.2 * boom, [0xbfd2ff, 0.6, 20, 30, 40], [[0xdfe8ff, 11, 9, 1.6, 2.9, 3.4], [0x5fc8f0, 0.9 * lit + 2.6 * soft((s - 3.35) / 0.8) * (1 - soft((s - SPLITS) / 0.2)) + 8 * boom, 6, 0.6, 1.2, 2.2], [0xffd8b8, 9 * soft((s - SPLITS) / 0.4), 8, -1.6, 2.4, 3.8]]);
       fov = cam.aspect < 1.2 ? 62 : 42;
     } else if (shot === 'etch') {
       const k = soft(s / 4.2);
@@ -1110,7 +1115,7 @@ export class Opening {
       fov = 44;
     } else if (shot === 'dock') {
       const k = s / (O.across - O.dock);
-      at([mix(8.6, 7.2, soft(k)), mix(-1.4, 6.6, soft((k - 0.35) / 0.6)), mix(23.5, 25, soft(k))], [mix(-1, 0, k), mix(-3.4, -0.4, soft((k - 0.35) / 0.6)), mix(14, -30, soft((k - 0.35) / 0.6))], 0.08 * Math.exp(-(((s - 3.1) / 0.22) ** 2)) + 0.004);
+      at([mix(17, 7.4, soft((k - 0.3) / 0.65)), mix(-0.5, 6.4, soft((k - 0.35) / 0.6)), mix(27, 25, soft(k))], [mix(1, 0, k), mix(-3, -0.4, soft((k - 0.35) / 0.6)), mix(15.5, -30, soft((k - 0.4) / 0.55))], 0.08 * Math.exp(-(((s - 3.1) / 0.22) ** 2)) + 0.004);
       this.light(0.2, [0xffc48a, 1.1, -50, 26, -30], [[0x4fbdea, 60, 26, 5, 2, 2], [0xdfe8ff, 90, 24, 9, 3, 24], [0xffe6cc, 26, 10, 1, 3, 13]]);
       fov = 58;
     } else {
@@ -1149,4 +1154,5 @@ export class Opening {
   }
 }
 const [_a, _b, _c, _d] = [new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Quaternion()];
+const [_red, _dark] = [new THREE.Color(0x7a0508), new THREE.Color(0x2c0204)];
 const [_v, _w, _u, _y, _z, _e, _m, _q] = [V(0, 0, 0), V(0, 0, 0), V(0, 0, 0), V(0, 1, 0), V(0, 0, 1), new THREE.Euler(), new THREE.Matrix4(), new THREE.Quaternion()];

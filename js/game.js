@@ -62,6 +62,7 @@ import { winds } from './pewplan.js';
 import { recorder } from './record.js'; // BARRECORD: temporary, playtesting only
 import { SkipButton } from './skipscene.js'; // SKIPSCENE: temporary, playtesting only
 import { DEATH, EMERGE } from './director.js';
+import { StreetMark } from './hotdogmark.js';
 import { LINES, START2 } from './grace.js';
 import { DRINKING, WHY } from './drinks.js';
 import { specialStats, ATTACKS, CORK_GUN, FIZZ, HEAVY, KIT, LIGHT, POP, PUSH } from './combat.js';
@@ -514,6 +515,7 @@ export class Game {
   leaveSession() {
     if (!this.net) return;
     this.net = null;
+    this.streetMark?.hide();
     this.bot = null;
     this.bots = null;
     this.obs = null;
@@ -1867,6 +1869,7 @@ export class Game {
     this.hud.setCinematic(T >= 0);
     this.weapon.visible = T < 0; // (your own arm's out of shot)
     if (T < 0) {
+      this.streetMark?.hide();
       if (this.cutT === undefined) return;
       // back to your own eyes
       this.cutOut = Math.max(0, (this.cutOut ?? 0.7) - dt);
@@ -1882,6 +1885,7 @@ export class Game {
     const boss = dying ? [...this.dogs.values()].find((o) => o.kind === FRANKEN) : null;
     const { x, z } = boss ?? (dying ? (this.cutAt ?? FRANKEN_START) : FRANKEN_START);
     this.cutAt = { x, z };
+    if (!dying) (this.streetMark ??= new StreetMark(this)).update(this.cutT, x, z);
     if (this.cutFrom === undefined) this.cutFrom = dying ? this.cutSide(x, z) : 0;
     const shots = dying ? [
       [0, [-1, 1.7, 5.4], [0, 1.5, 0]],
@@ -1900,7 +1904,11 @@ export class Game {
       [DEATH.end, [-3, 0.6, 11], [19, 60, -52]],
     ] : [
       // [s, camera, looking at] from the pool
-      [0, [-3.4, 1.7, 9.4], [0.2, 0.9, 0]],
+      // (down at the street, as it's burnt into it; up over all of it; and down again as it opens)
+      [0, [-3.6, 0.7, 3.9], [-2.2, 0.1, 0]],
+      [EMERGE.lit - 0.6, [-0.9, 3.4, 6.1], [0, 0, 0.5]],
+      [EMERGE.sign - 0.1, [-0.7, 3.6, 5.7], [0, 0, 0.5]],
+      [EMERGE.sign + 1, [-3.4, 1.7, 9.4], [0.2, 0.9, 0]],
       [EMERGE.peek - 0.1, [-2.6, 1.1, 6.8], [0, 0.9, 0]],
       [EMERGE.burst - 0.1, [-2, 0.7, 6], [0, 1.5, 0]],
       // up after the cart and the cake, and down again with the cake

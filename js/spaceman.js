@@ -31,6 +31,7 @@ export class Spaceman {
     // (what's coming, in it)
     const shine = new THREE.Mesh(new THREE.PlaneGeometry(0.07, 0.05), new THREE.MeshBasicMaterial({ color: 0xfff4d0, fog: false }));
     shine.position.set(-0.08, 0.07, 0.262), (shine.rotation.y = -0.3);
+    this.visor = visor;
     this.head.add(visor, shine);
     this.body.add(this.head);
     const limb = (x, y, r, a, c, foot) => {
