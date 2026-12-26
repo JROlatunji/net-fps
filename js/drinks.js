@@ -6,6 +6,9 @@
 //   the boss's signature attack (the torch throw) lands: a shot
 //   a Cheers break after each objective: everyone drinks
 
+import { MAP } from './level1.js';
+import { LAB } from './level2.js';
+
 // Off for now (the Groom, Dec 20): sips, shots, the Cheers break's drink, the
 // HUD tally and the sips a fast detour earns are all switched off until the
 // main loop is settled. Set DRINKING back to true to restore every one of them.
@@ -54,10 +57,13 @@ export const CARD = { at: 0.5, pick: 7.5, end: 36, bot: 2, load: 25, alone: 8 };
 // each column: how to read it, and which ends of it count
 export const COLUMNS = [
   { name: 'Hotdogs', of: (p) => p.c.kills, gold: 1, red: 1 },
-  { name: 'Shub-Dogoth', of: (p, w) => w.horde.dealt?.get(p.id) ?? 0, gold: 1, red: 1 },
+  { name: 'Shub-Dogoth', of: (p, w) => w.horde.dealt?.get(p.id) ?? 0, gold: 1, red: 1, share: 1 }, // (share: shown as a % of everybody's)
   { name: 'Revives', of: (p) => p.ups ?? 0, gold: 1 },
   { name: 'Downs', of: (p) => p.downs ?? 0, red: 1, low: 1 }, // (low: the fewer the better)
 ];
+// Level 2 has no hotdogs and no Shub-Dogoth: it's Interns, and throws of the concoction (sim.js flushEvents)
+const COLUMNS2 = [{ ...COLUMNS[0], name: 'Interns' }, { name: 'Throws', of: (p) => p.throws ?? 0, gold: 1 }, ...COLUMNS.slice(2)];
+export const columnsOf = (level2) => (level2 ? COLUMNS2 : COLUMNS);
 // Who's at one end of a column: everyone tied there; and from 10 players, whoever's
 // next too, if that makes two. Nobody, when they're all the same.
 function ends(values, high, n) {
@@ -68,20 +74,20 @@ function ends(values, high, n) {
   const next = sorted.length > 2 ? at(sorted[1]) : [];
   return n >= 10 && first.length + next.length <= 2 ? [...first, ...next] : first;
 }
-// rows: [id, [hotdogs, % of the damage to Shub-Dogoth, revives, downs], gives, drinks, gold columns, red columns]
+// rows: [id, [a number for each column], gives, drinks, gold columns, red columns]
 export function scoreRows(world) {
   const all = [...world.players.values()];
   if (all.length < 2) return null; // (nobody to drink with)
   const people = all.filter((p) => !p.bot);
   const on = people.length > 1 ? people : all; // (bots don't drink; but on your own with them you see how it goes)
-  const cols = COLUMNS.map((c) => on.map((p) => c.of(p, world)));
+  const columns = columnsOf(MAP.seed === LAB);
+  const cols = columns.map((c) => on.map((p) => c.of(p, world)));
   const rows = on.map((p) => [p.id, [], 0, 0, [], []]);
-  COLUMNS.forEach((c, k) => {
+  columns.forEach((c, k) => {
     if (c.gold) for (const i of ends(cols[k], !c.low, on.length)) if (cols[k][i] > 0) rows[i][2]++, rows[i][4].push(k);
     if (c.red) for (const i of ends(cols[k], Boolean(c.low), on.length)) rows[i][3]++, rows[i][5].push(k);
   });
-  const dealt = cols[1].reduce((a, b) => a + b, 0) || 1;
-  rows.forEach((r, i) => (r[1] = cols.map((c, k) => (k === 1 ? Math.round((100 * c[i]) / dealt) : c[i]))));
+  rows.forEach((r, i) => (r[1] = cols.map((c, k) => (columns[k].share ? Math.round((100 * c[i]) / (c.reduce((a, b) => a + b, 0) || 1)) : c[i]))));
   return rows.sort((a, b) => b[2] - b[3] - (a[2] - a[3]) || b[1][0] - a[1][0]);
 }
 export function stepCard(world) {
@@ -113,5 +119,5 @@ export const packCard = ({ card, t, on, ready }) => (card ? { sc: { r: card.r, s
 export function clearScores(world) {
   delete world.dir.card;
   world.horde.dealt?.clear();
-  for (const p of world.players.values()) p.ups = p.downs = 0;
+  for (const p of world.players.values()) p.ups = p.downs = p.throws = 0;
 }

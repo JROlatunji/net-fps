@@ -1,5 +1,5 @@
 import { chargeIcon } from './charge-icons.js';
-import { COLUMNS, DRINKING, left } from './drinks.js';
+import { DRINKING, columnsOf, left } from './drinks.js';
 import { guestRole } from './party.js';
 import { MOODS } from './grace.js';
 // The in-game HUD (markup in index.html, styles in css/style.css): health,
@@ -180,12 +180,13 @@ export class Hud {
 
   cardView(sc, me) {
     const table = make('div', 'sc-table');
+    const columns = columnsOf(this.level2);
     table.style.setProperty('--n', sc.r.length + 0.7);
-    table.append(make('div', 'sc-row sc-head', [make('i'), make('span'), ...COLUMNS.map((c) => make('span', '', [c.name])), make('span')]));
+    table.append(make('div', 'sc-row sc-head', [make('i'), make('span'), ...columns.map((c) => make('span', '', [c.name])), make('span')]));
     for (const [id, vals, gives, drinks, gold, red] of sc.r) {
       const row = make('div', `sc-row${gives > drinks ? ' gives' : drinks > gives ? ' drinks' : ''}${id === me ? ' me' : ''}`);
       row.append(this.guestFace(id), make('span', 'sc-name', [this.nameOf(id)]));
-      vals.forEach((v, k) => row.append(make('span', '', [make('b', gold.includes(k) ? 'gold' : red.includes(k) ? 'red' : '', [k === 1 ? `${v}%` : String(v)])])));
+      vals.forEach((v, k) => row.append(make('span', '', [make('b', gold.includes(k) ? 'gold' : red.includes(k) ? 'red' : '', [columns[k].share ? `${v}%` : String(v)])])));
       row.append(make('span', 'sc-out', [...(gives ? [make('em', 'gold', ['Give', ...glasses(gives, 'gold')])] : []), ...(drinks ? [make('em', 'red', ['Drink', ...glasses(drinks, 'red')])] : [])]));
       table.append(row);
     }
