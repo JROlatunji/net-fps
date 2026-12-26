@@ -515,7 +515,7 @@ It's ready to go. All it wants is its cargo: you and the magnet.
 
 - **Out through the hole she made,** over the rocks, and into the cargo bay.
 - It goes when you're all aboard, or 25 seconds after the first of you: anybody left gets pulled in.
-- **The launch:** the bay shuts, it lifts off, the lab gets small, and then it's quiet. Dr Quench rings, from where he is. And there's the cake, going round.
+- **The launch** (37 s; again from scratch on Dec 26, since he found the first one “very underwhelming”): the bay shuts on all of you; inside, red lamps and three bells; the engines light; up, from the ground; past the top of the tower; from out at sea; inside, holding on; out of the top of the storm into the sunrise; the boosters come off; and the engine stops. It's quiet, everybody floats, the magnet too, and Dr Quench rings, from where he is. And there's the cake, going round. The shots are Claude's, NOT approved.
 - Then the scorecard.
 
 ---

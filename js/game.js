@@ -49,7 +49,7 @@ import { barLine } from './barhud.js';
 import { ACTS as BRIDE_ACTS, WATCHING, flight, flyAt, hitAt, holdBy } from './bride.js';
 import { atPump } from './fluxpump.js';
 import { FluxLines } from './fluxlines.js';
-import { LAUNCH, SHOTS, SHOW, TWICE } from './bridecut.js';
+import { SHOTS, SHOW, TWICE } from './bridecut.js';
 import { herNow, twoShot } from './twoshot.js';
 import { moveOf } from './costume-clips.js';
 import { Hold } from './hold.js';
@@ -427,6 +427,10 @@ export class Game {
   // A material with the PS1 snapping and warping
   lambert(options) {
     return this.ps1.patch(new THREE.MeshLambertMaterial(options));
+  }
+  // One of you, for a scene that puts you where it wants you (rocketbay.js)
+  crewFigure(model) {
+    return new CastFigure(model, (o) => this.lambert(o));
   }
 
   // ---------- Public API ----------
@@ -1807,7 +1811,7 @@ export class Game {
       fov = 78 + 20 * k;
     } else if (leaving) (this.outYaw = Math.PI), (fov = church.belly.out(church.leaving ?? down[2], cam)); // (you come out behind her, looking at her back)
     else if (eaten) fov = church.belly.ride(swallowed, cam, d.cm?.p ?? 0);
-    else if (act === 'launch' && T > LAUNCH.up + 1.4) fov = church.rocket.film(T, cam);
+    else if (act === 'launch') fov = church.rocket.liftoff.film(T, cam);
     else {
       if (act === 'fall') church.shots ??= SHOTS.fall([d.br.b[0], d.br.b[1]]);
       if (again && !this.theirs) {
@@ -3485,7 +3489,7 @@ export class Game {
         }
         case 'wedding': {
           const near = this.camera.position.distanceTo(_v.set(e.x, e.y, e.z));
-          const jolt = { roar: 0.7, smash: 0.55, gulp: 0.25, cords: 0.8, wall: 1, quench: 0.35, ringoff: 0.4, cough: 0.4, steps: 0.3, light: 0.5, liftoff: 0.8, ray: 0.2, burst: 1 }[e.what];
+          const jolt = { roar: 0.7, smash: 0.55, gulp: 0.25, cords: 0.8, wall: 1, quench: 0.35, ringoff: 0.4, cough: 0.4, steps: 0.3, light: 0.5, liftoff: 0.8, through: 0.5, boosters: 0.6, ray: 0.2, burst: 1 }[e.what];
           if (jolt) this.shake = Math.max(this.shake, jolt * Math.max(0.25, 1 - near / 60));
           if (e.what === 'cords') this.screenFlash(0.5, 1, 0.8, 0.4, 0.4);
           if (e.what === 'burst') this.screenFlash(0.6, 1, 0.75, 0.35, 0.5);

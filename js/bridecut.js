@@ -41,9 +41,12 @@ export const passes = (z) => SHOW.run + (SHOW.grab - SHOW.run) * clamp((z + 1.4 
 export const END = { field: 3.3, ring: 4.6, down: 5.4, turn: 6.8, walk: 7.2, there: 9.4, out: 10.5, him: 11.3, up: 12.4, look: 15.2, fall: 15.5, crush: 16.7, wall: 16.75, end: 19.9 };
 // [when, which line]
 export const END_SAYS = [[0.3, 'gone1'], [1.9, 'gone2'], [11.8, 'hug1'], [15.1, 'hug2']];
-// The launch: the bay shuts, they light it, up, through the cloud, and out
-export const LAUNCH = { shut: 0.6, light: 2.6, up: 4.2, cloud: 9.6, space: 11.2, cake: 15.5, end: 22 };
-export const LAUNCH_SAYS = [[3, 'fly1'], [11.8, 'fly2'], [16.4, 'fly3']];
+// The launch, shot by shot (liftoff.js films it): the bay shuts; you're all inside, and it counts down; they light it; from the ground, and up; past the top of the
+// tower; from out at sea; inside again, holding on; out of the top of the storm; the boosters come off; the engine stops, and nobody weighs anything; and there's the cake
+export const LAUNCH = { shut: 0.6, in: 2.1, light: 6.4, low: 8, up: 8.7, tower: 10.8, far: 13.2, hold: 16.2, cloud: 18.3, off: 21.8, space: 25.2, cake: 30.2, end: 37 };
+export const LAUNCH_SAYS = [[2.3, 'fly1'], [26, 'fly2'], [31.4, 'fly3']];
+export const COUNT = [3.4, 4.4, 5.4]; // a bell and a red lamp, three times, and then they light it
+export const LAUNCH_NOISES = [...COUNT.map((t) => [t, 'count']), [LAUNCH.light, 'light'], [LAUNCH.low + 0.2, 'arms'], [LAUNCH.up, 'liftoff'], [LAUNCH.cloud + 1, 'through'], [LAUNCH.off + 0.9, 'boosters'], [LAUNCH.space, 'cutoff']];
 export const rise = (T) => {
   const t = Math.max(0, T - LAUNCH.up);
   return t * t * 1.9 + t ** 3 * 0.28;
@@ -124,11 +127,5 @@ export const SHOTS = {
     [END.crush + 0.1, [GLASS + 2.8, UP + 1.5, A(1.7)], [GLASS - 2.2, UP + 1.1, A(-0.6)], 60],
     [END.wall + 1.1, [GLASS + 2.4, UP + 1.6, A(3.4)], [GLASS - 1, UP + 1.6, A(-3)], 66],
     [END.end, [GLASS + 0.6, UP + 2.4, A(8.4)], [GLASS, UP + 8, PAD.z], 60],
-  ],
-  launch: [
-    [0, [GLASS + 0.4, UP + 1.7, PAD.bay.z1 + 7], [GLASS, UP + 1.6, PAD.z], 56, true],
-    [LAUNCH.shut + 1.6, [GLASS + 0.4, UP + 1.8, PAD.bay.z1 + 9], [GLASS, UP + 2.4, PAD.z], 56],
-    [LAUNCH.shut + 1.65, [GLASS + 2.8, UP + 1.2, PAD.z + 27], [GLASS, UP + 15, PAD.z], 74, true],
-    [LAUNCH.up + 1.4, [GLASS + 2.8, UP + 1.2, PAD.z + 27], [GLASS, UP + 20, PAD.z], 74],
   ],
 };

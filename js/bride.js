@@ -45,7 +45,7 @@ import { relay, wayTo } from './relayrun.js';
 import { legsIn } from './sweeps.js';
 import { OTHERS, behindHer, leaving, swallowing } from './stomach.js';
 import { DOC, FILL, LIGHT, float, land, smacked } from './fluxpump.js';
-import { END, END_SAYS, LAUNCH, LAUNCH_SAYS, NOISES, SAYS, SHOW } from './bridecut.js';
+import { END, END_SAYS, LAUNCH, LAUNCH_NOISES, LAUNCH_SAYS, NOISES, SAYS, SHOW } from './bridecut.js';
 
 const up = (p) => !p.c.down;
 export const FLASK = ['ready', 'held', 'fly', 'floor'];
@@ -298,7 +298,7 @@ export function stepBride(w, d, dt, on) {
   if (c.act === 'launch') {
     all.forEach((p, n) => place(p, PAD.x - 1.5 + (n % 4), PAD.z - 1.4 + (n >> 2) * 0.9));
     at(LAUNCH_SAYS, (id) => call(w, id));
-    at([[LAUNCH.light, 'light'], [LAUNCH.up, 'liftoff']], (what) => noise(what, PAD.x, PAD.z));
+    at(LAUNCH_NOISES, (what) => noise(what, PAD.x, PAD.z));
     if (c.t > LAUNCH.end) on.over();
   }
 }
