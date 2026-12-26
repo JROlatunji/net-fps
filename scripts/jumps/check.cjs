@@ -36,7 +36,8 @@ const r = J.run();
 const doomed = (name, p, secs = 14) => { const me = J.start(p); let gone = false; for (let t = 0; t < secs && !gone; t += 1 / 60) J.step(me, { x: 0, z: 0, jump: false }, t, 1 / 60), (gone = me.p[1] < p[1] - 5); ok(gone, `${name}: you can just stand there`); };
 J.PUSH.forEach((o, i) => doomed(`block ${i}`, [o.c[0] + o.n[0] * 0.6, o.c[1], o.c[2] + o.n[1] * 0.6]));
 J.BLAST.forEach((o, i) => doomed(`shaft ${i}`, [(o.x0 + o.x1) / 2, o.y, (o.z0 + o.z1) / 2]));
-J.TILT.forEach((o, i) => doomed(`slope ${i}`, [(o.x0 + o.x1) / 2, o.every ? o.y : o.y - 0.65, (o.z0 + o.z1) / 2]));
+doomed('the slope you leap over', [(J.TILT[0].x0 + J.TILT[0].x1) / 2, J.TILT[0].y - 0.65, (J.TILT[0].z0 + J.TILT[0].z1) / 2]);
+J.RISE.forEach((o, i) => doomed(`machine block ${i}`, [(o.x0 + o.x1) / 2, o.high + 0.05, (o.z0 + o.z1) / 2]));
 for (let n = 1; n < 12; n++) ok(J.RAILS.some((q) => q[4] === n), `section ${n} has no handrail to start at`);
 // and you can stand at every handrail
 J.RAILS.forEach((q, i) => { const me = J.start(q.slice(0, 3)); for (let n = 0; n < 700; n++) J.step(me, { x: 0, z: 0, jump: false }, n / 60, 1 / 60); ok(me.on && Math.hypot(...me.p.map((v, k) => v - q[k])) < 0.2, `handrail ${i} (${q[4]}): ends up at ${n1(me.p)}, from ${n1(q.slice(0, 3))}`); });

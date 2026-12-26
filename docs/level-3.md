@@ -153,7 +153,13 @@ So being slow costs you something everybody can see, and it never ends the level
 
 **In 3D, in grey, to look round and to play** (Dec 26): `scripts/jumps/`. `model.js` is where everything is, what you do on it (`ROUTE`), what moves and how you jump; `check.cjs` does every jump and every walk with the same controls you'd have, and stands still on everything that ought to throw you off; `build.mjs <folder>` makes the page. It isn't in the game, and it hasn't been fitted to the station in the opening.
 
-**It's the fourth go, and it's built from his notes** (48 screenshots of the clip, each with what matters about it; the third had been guessed from the video, and missed most of this). **What he said, in order:**
+**Fifth go, his three notes on the fourth (“a great improvement”):**
+
+- **Side to side, not only forwards:** you line a jump up left and right. The ledges were nearly all on the right; now it's left, right, left nearly all the way.
+- **On the space station:** no walls that go up for ever. Modules, girders and sails, stars over you, and the Earth underneath. (Its own layout still: not the station in the opening.)
+- **The machine “misses the brief in almost every way”:** so it's the clip's now. A great square shaft stood on its corner, its walls all slabs that never stop moving; the bottom left torn open to the abyss; the bottom right a slope that has you out of there; what you stand on pushes up out of the slope and sinks back in; slabs slide down across the way.
+
+**The fourth was built from his notes** (48 screenshots of the clip, each with what matters about it; the third had been guessed from the video, and missed most of this). **What he said, in order:**
 
 | In the clip | What has to be there |
 |---|---|
@@ -179,7 +185,7 @@ So being slow costs you something everybody can see, and it never ends the level
 | 5:35 | A leap of faith, to a door that's a speck of light way down there |
 | after it | A staging area to wait for everybody, then a plain corridor to the first of the three fights |
 
-**Claude's, NOT approved:** every size and timing; the handrails; which portals do which (it's a different right one every go); and in the staging area, the window that looks back up at the leap, a mark on the floor for each of you, and the board over the door (half of you in, then 20 seconds: the rule under “Falling”). A run with no mistakes is 3:09, and it's aimed at 10 minutes (his). **The six written up below are the first go**, to be rewritten once he's happy with this.
+**Claude's, NOT approved:** every size and timing; the handrails; which portals do which (it's a different right one every go); and in the staging area, the window that looks back up at the leap, a mark on the floor for each of you, and the board over the door (half of you in, then 20 seconds: the rule under “Falling”). A run with no mistakes is 3:23, and it's aimed at 10 minutes (his). **The six written up below are the first go**, to be rewritten once he's happy with this.
 
 **His verdict on the first go (Dec 26): “way too easy and doesn't follow the whisper”.** So the six below want redoing. He sent a video of a run to learn from (it isn't in the repo, and mustn't be: study it, don't copy it). What it shows:
 
