@@ -18,22 +18,30 @@ for (const g of r.segs) if (['walk', 'wait', 'ride'].includes(g.kind)) for (let 
 const near = (A, B) => hyp(Math.max(A.box.x0 - B.box.x1, B.box.x0 - A.box.x1, 0), Math.max(A.box.z0 - B.box.z1, B.box.z0 - A.box.z1, 0));
 const jumped = (a, b) => r.jumps.filter((j) => j.t >= a - 0.05 && j.t < b - 0.05);
 const low = []; for (const g of r.segs) low[g.sec] = Math.min(low[g.sec] ?? 99, g.pos(0, g.t0)[1], g.pos(1, g.t1)[1]);
+// getting past a block that's out: from before it to past it, and it never touched you. (While it's in, you may as well walk)
+function past(a, tr, end) {
+  for (let k = 0; k < J.PUSH.length; k++) {
+    const o = J.PUSH[k], u0 = J.off(o, a)[0], [u1, d1] = J.off(o, end); if (!(u0 < -o.w / 2 && u0 > -30 && u1 > o.w / 2) || Math.abs(d1) > 30 || Math.abs(a[1] - o.c[1]) > 16) continue;
+    for (let i = 1; i < tr.length; i++) { const [p, q] = [J.off(o, tr[i - 1].p)[0], J.off(o, tr[i].p)[0]]; if (p < 0 && q >= 0 && J.push(k, tr[i].t).out > 0.85) return { k, at: tr[i].p, d: J.off(o, tr[i].p)[1] }; }
+  }
+  return null;
+}
 // --- one go at it. from a to b, by way of via (and via2), pushing when you're `late` s into it. Where you came down, or null ---
 function fly(a, b, via, late, t, wait) {
   const me = J.start(a), W = [...via, b], fall = Math.min(a[1], b[1]) - 13;
   let k = 0, d0 = [W[0][0] - a[0], W[0][2] - a[2]], l = hyp(...d0) || 1;
   me.v = [(d0[0] / l) * J.P.air, 0, (d0[1] / l) * J.P.air];
-  const trail = [];
+  const trail = [], steps = [];
   for (let n = 0; n < 620; n++, t += DT) {
     const to = W[k], dx = to[0] - me.p[0], dz = to[2] - me.p[2], far = hyp(dx, dz);
     if (k < W.length - 1 && far < 1.6) { k++; continue; }
     const end = k === W.length - 1, near = end && far < 0.3, push = n * DT >= late;
     // (hold on to the jets till you're over it; then drop)
     const what = J.step(me, { x: near ? 0 : dx / (far || 1), z: near ? 0 : dz / (far || 1), run: true, jump: n === 0 || (push && !(near && me.p[1] > b[1] + 0.4 && me.pushed)) }, t, DT, false);
-    if (n % 4 === 0) trail.push(me.p.slice());
+    if (n % 4 === 0) trail.push(me.p.slice()), steps.push({ p: me.p.slice(), t });
     if (what === 'blown' || what === 'shoved' || what === 'stranded') return null;
     if (me.p[1] < fall) return null;
-    if (me.on && n > 3) return { p: me.p, t, trail };
+    if (me.on && n > 3) return { p: me.p, t, trail, steps };
   }
   return null;
 }
@@ -46,7 +54,7 @@ const mids = (s) => { const b = s.box, m = [(b.x0 + b.x1) / 2, s.y, (b.z0 + b.z1
 function local(a, b, pad) { const [x0, x1, z0, z1] = [Math.min(a[0], b[0]) - pad, Math.max(a[0], b[0]) + pad, Math.min(a[2], b[2]) - pad, Math.max(a[2], b[2]) + pad]; J.B.length = 0; for (const o of ALL) if (o.x0 < x1 && o.x1 > x0 && o.z0 < z1 && o.z1 > z0) J.B.push(o); }
 const vias = (a, b) => { const d = [b[0] - a[0], b[2] - a[2]], l = hyp(...d) || 1, n = [-d[1] / l, d[0] / l], at = (k, o) => [a[0] + d[0] * k + n[0] * o, 0, a[2] + d[1] * k + n[1] * o]; return [[], ...[4, -4, 8, -8, 13, -13].map((o) => [at(0.5, o)]), ...[4, -4, 8, -8].map((o) => [at(0.15, o), at(0.85, o)]), [at(0.2, 5)], [at(0.2, -5)], [at(0.8, 5)], [at(0.8, -5)]]; };
 const way = (a, V, b) => { let l = 0, q = a; for (const p of [...V, b]) (l += hyp(p[0] - q[0], p[2] - q[2])), (q = p); return l; };
-const stuck = (p) => ALL.some((b) => p[0] + J.P.r > b.x0 && p[0] - J.P.r < b.x1 && p[2] + J.P.r > b.z0 && p[2] - J.P.r < b.z1 && p[1] + J.P.tall > b.y0 && p[1] + 0.05 < b.y1);
+const stuck = (p) => [...ALL, J.DOOR].some((b) => p[0] + J.P.r > b.x0 && p[0] - J.P.r < b.x1 && p[2] + J.P.r > b.z0 && p[2] - J.P.r < b.z1 && p[1] + J.P.tall > b.y0 && p[1] + 0.05 < b.y1);
 // the gremlin: anything at all, at random, from anywhere to anywhere, `secs` of it. The same number always does the same things
 function gremlin(seed, secs) {
   let q = seed * 7919 + 1; const rnd = () => ((q = (Math.imul(q, 1664525) + 1013904223) >>> 0) / 2 ** 32), pick = (a) => a[(rnd() * a.length) | 0];
@@ -54,23 +62,25 @@ function gremlin(seed, secs) {
   while (Date.now() < end) {
     const A = rnd() < 0.2 && rest.length ? pick(rest) : pick(from), b = A.box, a = [J.lerp(b.x0 + 0.1, b.x1 - 0.1, rnd()), A.y, J.lerp(b.z0 + 0.1, b.z1 - 0.1, rnd())];
     const on2 = spots.filter((s) => s !== A && (s.last < 0 || s.first > A.last) && near(A, s) < 50 && s.y < A.y + 6); if (!on2.length) continue;
-    const B = pick(on2), c = edge(B, a), l = hyp(c[0] - a[0], c[2] - a[2]) || 1, W = [];
+    const same = Math.max(b.x1 - b.x0, b.z1 - b.z0) > 12 && rnd() < 0.35, B = same ? A : pick(on2), c = same ? [J.lerp(b.x0 + 0.2, b.x1 - 0.2, rnd()), A.y, J.lerp(b.z0 + 0.2, b.z1 - 0.2, rnd())] : edge(B, a), l = hyp(c[0] - a[0], c[2] - a[2]) || 1, W = [];
     for (let i = (rnd() * 4) | 0; i > 0; i--) { const u = rnd(), o = (rnd() - 0.5) * 30; W.push([u, a[0] + (c[0] - a[0]) * u - ((c[2] - a[2]) / l) * o, a[2] + (c[2] - a[2]) * u + ((c[0] - a[0]) / l) * o]); }
     W.sort((x, y) => x[0] - y[0]); const P = [...W.map((w) => [w[1], 0, w[2]]), c];
     local(a, c, 32); if (stuck(a)) continue;
     n++;
-    const me = J.start(a), late = 0.3 + rnd() * 4, pulse = rnd() < 0.3 ? 0.2 + rnd() : 0, run = rnd() < 0.9, wait = rnd() < 0.25 ? rnd() * 5 : 0, again = rnd() < 0.3; let t = 8 + rnd() * 24, w = 0, up = -1, was = true, floor = A.y;
+    const me = J.start(a), late = 0.3 + rnd() * 4, pulse = rnd() < 0.3 ? 0.2 + rnd() : 0, run = rnd() < 0.9, wait = rnd() < 0.25 ? rnd() * 5 : 0, again = rnd() < 0.3; const tr = []; let t = 8 + rnd() * 24, w = 0, up = -1, was = true, floor = A.y;
     if (A.lift) continue;
     for (let i = 0; i < 900; i++, t += DT) {
       if (i * DT < wait) { J.step(me, { x: 0, z: 0, jump: false }, t, DT, false); if (!me.on && me.p[1] < A.y - 12) break; continue; }
       if (up < 0) up = i; const dt = (i - up) * DT, to = P[w], dx = to[0] - me.p[0], dz = to[2] - me.p[2], far = hyp(dx, dz) || 1; if (w < P.length - 1 && far < 2) w++;
       const over = w === P.length - 1 && far < 0.3, what = J.step(me, { x: over ? 0 : dx / far, z: over ? 0 : dz / far, run, jump: i === up || (dt > late && (!pulse || (dt / pulse) % 1 < 0.6) && !(over && me.p[1] > c[1] + 0.4 && me.pushed)) || (again && me.lost && i % 20 < 10) }, t, DT, false);
+      if (i % 3 === 0) tr.push({ p: me.p.slice(), t });
       if (what === 'stranded' || what === 'portal' || me.p[1] < Math.min(A.y, B.y) - 16) break;
       if (me.on && dt > 0.1) {
         const at = spots.filter((s) => on(s, me.p, 0.4)); let msg = null;
         if (!at.length) { if (!J.over(J.LIFT, me.p, 0.4) && !J.TILT.some((o) => J.over(o, me.p, 1)) && !J.RING.some((o) => hyp(me.p[0] - o.x, me.p[2] - o.z) < o.r1 + 1)) msg = `stood somewhere that's nowhere, at ${n1(me.p)}, from section ${A.sec}`; }
         else if (A.last < 0 || at.every((s) => s.last < 0)) for (const s of at) odd[`${spots.indexOf(A)},${spots.indexOf(s)}`] ??= 1; // (by way of somewhere you're not meant to be: added up at the end)
         else if (at.every((s) => s.last >= 0 && s.first > A.last)) { const B2 = at.sort((x, y) => x.first - y.first)[0], sk = jumped(A.last, B2.first); if (sk.length > 1) msg = `from “${r.jumps.filter((j) => j.t < A.last).at(-1)?.name ?? 'the start'}” (${A.sec}) to “${sk.at(-1).name}” (${B2.sec}), missing out ${sk.length - 1}`; }
+        if (A.last >= 0 && at.some((s) => s.last >= 0)) { const g = past(a, tr, me.p); if (g) seen[`got past block ${g.k + 1} while it was out`] ??= `${n1(a)} by ${n1(g.at)} to ${n1(me.p)}, ${g.d.toFixed(1)} m out`; }
         if (msg) seen[msg] ??= `${n1(a)} to ${n1(me.p)}, push at ${late.toFixed(1)}, ${W.length} bends`;
         if (i > up + 6) break;
       }
@@ -113,7 +123,7 @@ if (!isMainThread) {
       const { a, b, k } = m.past, o = J.PUSH[k]; let found = null;
       local(a, b, 22);
       const out = (q, d) => [q[0] + o.n[0] * d, 0, q[2] + o.n[1] * d];
-      for (const d of [0, 3, 5, 7, 9, 12]) for (const late of [0.68, 1.1]) for (const t of [0, 1.1, 2.3, 3.4]) { if (found) break; const e = fly(a, b, d ? [out(a, d), out(b, d)] : [], late, t + 8, 0); if (!e || hyp(e.p[0] - b[0], e.p[2] - b[2]) > 1.6 || Math.abs(e.p[1] - b[1]) > 0.5) continue; const hit = e.trail.some((p) => { const [x, z] = [p[0] - o.c[0], p[2] - o.c[2]], u = x * o.a[0] + z * o.a[1], v = x * o.n[0] + z * o.n[1]; return Math.abs(u) < o.w / 2 + 0.2 && v < o.far + 0.3 && p[1] < o.c[1] + o.h; }); if (!hit) found = { d, late, top: Math.max(...e.trail.map((p) => p[1])) - a[1] }; }
+      for (const d of [0, 2, 3, 5, 7, 9, 12, 14, 16]) for (const late of [0.1, 0.4, 0.68, 1.1, 1.6]) for (let t = 0; t < o.every && !found; t += 0.3) { const e = fly(a, b, d ? [out(a, d), out(b, d)] : [], late, t + 8, 0); if (!e || Math.abs(e.p[1] - b[1]) > 0.5 || !spots.some((s) => s.last >= 0 && on(s, e.p))) continue; const g = past(a, e.steps, e.p); if (g) found = { d, late, top: g.at[1] - a[1] }; }
       parentPort.postMessage({ i: m.i, e: found });
     }
   });
@@ -129,7 +139,7 @@ if (!isMainThread) {
     else jobs.push({ pair: [i, j], odd: true });
   }));
   // the blocks: from just before each to just after it
-  J.PUSH.forEach((o, k) => { const at = (u) => { const p = [o.c[0] + o.a[0] * u + o.n[0] * 0.9, o.c[1], o.c[2] + o.a[1] * u + o.n[1] * 0.9]; const s = spots.find((q) => on(q, p)); return s ? p : null; }; const w = o.w / 2 + 0.7, [p, q] = [at(-w), at(w)]; if (p && q) jobs.push({ past: { a: p, b: q, k }, name: `past block ${k + 1} without going in front of it, at ${n1(o.c)}` }); });
+  J.PUSH.forEach((o, k) => { const at = (u) => { const p = [o.c[0] + o.a[0] * u + o.n[0] * 0.9, o.c[1], o.c[2] + o.a[1] * u + o.n[1] * 0.9]; const s = spots.find((q) => on(q, p)); return s ? p : null; }; const w = o.w / 2 + 0.7, [p, q] = [at(-w), at(w)]; if (p && q) jobs.push({ past: { a: p, b: q, k }, name: `past block ${k + 1} while it's out, at ${n1(o.c)}` }); });
   // and thrown by each of them, at everything further on
   const rides = [...J.PUSH.map((o, i) => ({ a: [o.c[0] + o.n[0] * 0.7, o.c[1], o.c[2] + o.n[1] * 0.7], out: [...o.n, 16.5], t: o.late, name: `block ${i + 1}` })), ...J.BLAST.map((o, i) => ({ a: [(o.x0 + o.x1) / 2, o.y, (o.z0 + o.z1) / 2], out: [...o.n, 1], t: o.late + 1, name: `the bang on shaft ${i + 1}` }))];
   for (const o of rides) { const at = spots.find((s) => s.last >= 0 && on(s, o.a)); let t0 = 1e9; for (const g of r.segs) if (g.kind !== 'jump') for (let q = 0; q <= 1; q += 0.05) { const p = g.pos(q, g.t0 + q * (g.t1 - g.t0)); if (hyp(p[0] - o.a[0], p[2] - o.a[2]) < 1.6 && Math.abs(p[1] - o.a[1]) < 1) t0 = Math.min(t0, g.t0); } if (!at || t0 > 1e8) { console.log('(nobody stands in front of', o.name + ')'); continue; }

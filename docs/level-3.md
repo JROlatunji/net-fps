@@ -157,6 +157,13 @@ So being slow costs you something everybody can see, and it never ends the level
 
 **He chose the solar arrays** (Dec 26: “Baseline solar panels as the design choice for barriers”). The switch is gone.
 
+**Eleventh go: no barriers at all** (his: “removed as many barriers as possible while still preventing cheating”). The netting and the walls of panels in the ninth and tenth goes are gone, every one, and `cheat.cjs` still can't find a way. What does it instead:
+- **Blocks come out as far as the ledge and no further** (his), so there's nothing to stand on. While one's out, steam blows out of the wall with it, 17 m, so there's no going round, over or under (Claude's, NOT approved). If it gets you, your jets are gone.
+- **Distance, not walls** (his). From the ledge before the small one in 3 to the ledge after it is 43 m, and the furthest you can go is about 32. The next to nothing in 5, and the corner after it, are further off.
+- The corridor in 2 goes through a module that's too wide to get round, and the machine has an end wall with a door in it.
+- **Two bugs in the jump, that'd have been in the game too:** hit your head on a low ceiling and it put you out of the far end of it, 43 m on; and you got a free push off anything round. Both gone.
+- Five solar wings are left, on top of the biggest modules, to look at.
+
 **Tenth go: not solar panels everywhere** (his: in some places the trouble is you can't see through them). Anything across the way, and down both sides of the open stretches, is **debris netting** now: steel mesh on a frame, for catching space junk (Claude's, NOT approved). It stops you just the same, and you can see where you're going. Down the sides there's a wing at every join, turned edge on (his idea). Solar panels only stand along the station itself, and **they're never one big wall** (his): dark cells, an orange edge, a lattice mast down the middle of every pair, and gaps, like his photo of the real ones. The gaps are all too small to get through.
 
 **Ninth go: no shortcuts** (his: “ruthlessly vet the design for shortcuts… Be sneaky and creative”). `scripts/jumps/cheat.cjs` plays by the same rules you do and tries to get out of doing it properly: skipping platforms, round, over and under things, being thrown by a block or a bang, standing on scenery, handrails from the wrong side, and about 90,000 flights at random a go. Run it after any change to the layout or the jump. What it found, and what's been done (these fixes are Claude's, NOT approved):

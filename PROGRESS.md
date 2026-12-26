@@ -367,3 +367,4 @@ errors, real frame rate.
 - Dec 26: **level 3's jumps:** the solar arrays are very high walls now, not fences (his): `wings` and `ROWS` in `scripts/jumps/model.js`.
 - Dec 26: **level 3's jumps, ninth go:** solar arrays it is (his); and no shortcuts: `scripts/jumps/cheat.cjs` tries to cheat, and can't find a way. Nothing in the game yet.
 - Dec 26: **level 3's jumps, tenth go:** see-through debris netting wherever a barrier's in the way of the view, and solar panels that look like the real ones, never one big wall (his). Nothing in the game yet.
+- Dec 26: **level 3's jumps, eleventh go:** no barriers at all, blocks flush with their ledges, distance instead of walls (his), and still no shortcuts. Nothing in the game yet.
