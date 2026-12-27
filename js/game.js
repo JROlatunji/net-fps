@@ -57,6 +57,7 @@ import { atPump } from './fluxpump.js';
 import { FluxLines } from './fluxlines.js';
 import { PRY, SHOTS, SHOW, TWICE, waits } from './bridecut.js';
 import { herNow, twoShot } from './twoshot.js';
+import { leapShot, outOfEyes } from './leapscam.js';
 import { moveOf } from './costume-clips.js';
 import { Hold } from './hold.js';
 import { Palm } from './palm.js';
@@ -2006,13 +2007,20 @@ export class Game {
       }
       o.seen.set(o.id, this.time);
     }
+    // (level 3's jumps: a camera of their own, and through their eyes where there's no room for one)
+    if (view['d:0']?.st === 'leaps') {
+      // (the magnet's got them: haulshot.js)
+      if (haulShot(this, now, { rollTo, clearLine }, dt)) outOfEyes(this);
+      else leapShot(this, view, now, list, dt);
+      if (!this.watch) this.stackNames(dt);
+      return;
+    }
     // (the bride's fight: them and her, both in every shot)
     const her = now.c.st ? null : herNow(this, view);
     if (her && twoShot(this, now.p, her, dt, cut)) {
       if (!this.watch) this.stackNames(dt);
       return;
     }
-    if (haulShot(this, now, { rollTo, clearLine }, dt)) return void (this.watch || this.stackNames(dt)); // (level 3)
     if (o.eye) (o.eye = o.two = null), (cut = true);
     // the middle of them and whoever's with them, and which way the trouble is
     const at = _v.copy(now.p).multiplyScalar(3);
