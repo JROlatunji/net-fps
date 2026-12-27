@@ -2356,18 +2356,6 @@
   1.12,
   ""
  ],
- "chk1": [
-  "You’ve plugged the magnet in! So if you fall off, it’ll pull you back?",
-  "af_heart",
-  1.12,
-  ""
- ],
- "chk1b": [
-  "It’s never been tried on people.",
-  "am_michael",
-  1.0,
-  ""
- ],
  "chk2": [
   "Something just ran over the roof! Was that one of you?",
   "af_heart",
@@ -2508,18 +2496,6 @@
  ],
  "suitup4": [
   "Round the outside. They only ever look up.",
-  "am_michael",
-  1.0,
-  ""
- ],
- "suitup5": [
-  "And if somebody falls?",
-  "af_heart",
-  1.12,
-  ""
- ],
- "suitup6": [
-  "That’s what the magnet’s for.",
   "am_michael",
   1.0,
   ""

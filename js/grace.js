@@ -524,10 +524,8 @@ Object.assign(LINES, {
 });
 
 // Level 3's jumps: the first of you gets to a checkpoint, and one of them says something about it, and the other one answers (his, Dec 26; leapsrun.js has when: the first one in
-// each section). The words are Claude's, NOT approved
+// each section). Never about the checkpoints, or what happens if you fall: that's a spoiler (his, Dec 27). The words are Claude's, NOT approved
 Object.assign(LINES, {
-  chk1: ['Grace', 'You’ve plugged the magnet in! So if you fall off, it’ll pull you back?', 'relieved'],
-  chk1b: ['Jamal', 'It’s never been tried on people.'],
   chk2: ['Grace', 'Something just ran over the roof! Was that one of you?', 'panicked'],
   chk2b: ['Jamal', 'No.'],
   chk3: ['Grace', 'There’s an astronaut up there! Can’t you help him?', 'panicked'],
@@ -556,8 +554,6 @@ Object.assign(LINES, {
   suitup2: ['Jamal', 'That’s them. All the way to the other end.'],
   suitup3: ['Grace', 'Then how are you getting past them?!', 'panicked'],
   suitup4: ['Jamal', 'Round the outside. They only ever look up.'],
-  suitup5: ['Grace', 'And if somebody falls?', 'calm'],
-  suitup6: ['Jamal', 'That’s what the magnet’s for.'],
   suitup7: ['Grace', 'What was THAT?!', 'shocked'],
   suitup8: ['Jamal', 'The way out.'],
 });
