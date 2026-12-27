@@ -2,7 +2,7 @@ import { chargeIcon } from './charge-icons.js';
 import { DRINKING, columnsOf, left } from './drinks.js';
 import { guestRole } from './party.js';
 import { MOODS } from './grace.js';
-import { cultist, dressCult, loadCult, undressCult } from './cultcall.js';
+import { cultist, dressCult, loadCult, nameOf, undressCult } from './cultcall.js';
 // The in-game HUD (markup in index.html, styles in css/style.css): health,
 // the weapon and its corks, the kill counter, the crosshair's
 // hit flash, the "Horde incoming" warning, the E prompt, the hurt flash and
@@ -126,13 +126,14 @@ export class Hud {
   say(who, text, mood, key, cut = false) {
     if (who === 'Grace') return this.grace(text, mood, key, cut);
     this.hangUp(); // (her call closes while someone else talks; a line of hers that's waiting still comes)
+    const called = cultist(who) ? nameOf(who) : who; // (their whole name's on the panel, and not down here: the Groom)
     const ms = Math.max(3000, text.length * 65);
     this.sayTill = performance.now() + ms;
-    this.subtitle(`${who}:`, text, true, ms);
+    this.subtitle(`${called}:`, text, true, ms);
     if (cultist(who)) this.cultCall(who, ms);
     // (somebody slow: their words stay up till they've finished them)
     const till = this.sayTill;
-    if (key) Promise.resolve(this.voice?.(key)).then((s) => s * 1000 > ms && this.sayTill === till && !this.$sub.classList.contains('hidden') && ((this.sayTill = till + s * 1000 - ms), this.subtitle(`${who}:`, text, true, s * 1000), cultist(who) && this.cultCall(who, s * 1000, true)));
+    if (key) Promise.resolve(this.voice?.(key)).then((s) => s * 1000 > ms && this.sayTill === till && !this.$sub.classList.contains('hidden') && ((this.sayTill = till + s * 1000 - ms), this.subtitle(`${called}:`, text, true, s * 1000), cultist(who) && this.cultCall(who, s * 1000, true)));
   }
 
   // One of the three who lead the cult: Grace's panel, but it's no phone call (cultcall.js). more: it's up already, and stays till they've finished

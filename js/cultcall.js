@@ -3,8 +3,8 @@
 const THREE_OF_THEM = { Vurst: 'vurst', Ghrill: 'ghrill', 'Fûtlong': 'futlong' };
 const picture = (id) => `images/cult/${id}.jpg`;
 
-// (always by their whole name, the Groom's rule: “Vurst, Hand of the Closing Bun, the Last and the Vurst”. The panel has a line for each part of it)
-const nameOf = (who) => who.split(',')[0];
+// (the panel has their whole name, every time, a line for each part of it: “Vurst, Hand of the Closing Bun, the Last and the Vurst”. The subtitle's just “Vurst”. Both the Groom's)
+export const nameOf = (who) => who.split(',')[0];
 export const cultist = (who) => THREE_OF_THEM[nameOf(who)];
 
 // (loaded up front, so nobody opens on a blank frame)

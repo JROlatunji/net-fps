@@ -564,7 +564,7 @@ Object.assign(LINES, {
 });
 
 // Level 3's jumps: the three who lead the cult, and the wedding vows gone wrong (vows.js has when). The words and the names are the Groom's to have chosen (Dec 27), six in all, and only the
-// first is answered: don't add to them. Whoever it is has their whole name, every time (his, Dec 27)
+// first is answered: don't add to them. Whoever it is has their whole name, every time, on their portrait and not in the subtitle (his, Dec 27)
 Object.assign(LINES, {
   w_dear: ['Vurst, Hand of the Closing Bun, the Last and the Vurst', 'Dearly beloved, we are ground together here today.'],
   w_who: ['Grace', 'Jamal, who was THAT?', 'panicked'],
