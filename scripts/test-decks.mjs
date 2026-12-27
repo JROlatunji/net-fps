@@ -58,7 +58,7 @@ const TESTS = {
     (w.dir.lv.lock = false), (w.dir.lv.hatch = 0.01), (w.dir.lv.said = 99), (w.dir.lv.vow = 5), (w.dir.lv.calm = true);
     const there = (i) => ((P(i).lv.rail = J.RAILS.length - 1), Object.assign(P(i).m, { lp: 1, x: J.HUB.x + i, y: -88, z: J.HUB.z, vx: 0, vy: 0, vz: 0, g: 1 }));
     // (not till the last of you's in; and then it's the scene that says how far you've got)
-    there(0), there(1), run(6);
+    run(0.1), there(0), there(1), run(6);
     assert.equal(w.dir.stage, 'leaps');
     there(2);
     for (let n = 0; n < 60 && w.dir.stage === 'leaps'; n++) run(0.5);
