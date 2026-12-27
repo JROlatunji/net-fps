@@ -9,7 +9,7 @@ for (const [id, kit] of Object.entries(ABILITIES)) {
   assert.equal(kit.length, 4, id);
   for (const name of [attack, special]) assert.ok(name.length <= 20, `${id}: "${name}" is too long`);
   for (const text of [does, then]) {
-    assert.ok(text.length <= 130 && /[.]$/.test(text), `${id}: "${text}"`);
+    assert.ok(text.length <= 130 && /[.?]$/.test(text), `${id}: "${text}"`);
     assert.ok(!/undefined|NaN/.test(text), `${id}: "${text}"`);
   }
   assert.ok(roles[id][1].length <= 7, `${id}: "${roles[id][1]}" won't fit on the button`);
@@ -18,8 +18,8 @@ for (const [id, kit] of Object.entries(ABILITIES)) {
   assert.equal(notYet({ role: id, fizz: min - 1 }), '1 more hit first');
   assert.equal(notYet({ role: id, fizz: 0 }), `${min} more hits first`);
 }
-assert.equal(readyText('bartender', false), 'Press R · Drink the Wine');
-assert.equal(readyText('bartender', true), 'Ready · Drink the Wine');
+assert.equal(readyText('bartender', false), 'Press R · Drink on the Job');
+assert.equal(readyText('bartender', true), 'Ready · Drink on the Job');
 const wine = roles.bartender;
 assert.equal(meterText({ role: 'bartender', drinks: 1 }, wine, false, false, false), 'Tipsy · Wine'); // (not a drink that isn't ready)
 assert.equal(meterText({ role: 'bartender', drinks: 1 }, wine, true, false, false), 'Tipsy · R · Drink');
