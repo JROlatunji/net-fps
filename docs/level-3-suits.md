@@ -1,6 +1,6 @@
 # Level 3's space suits: one each
 
-The Groom asked for it (Dec 27): everybody's suit is their own, so the others can tell who's who out there, and so is the colour of their smoke. **His:** Jamal's is the USA's flag and Bryce's is New Zealand's; the rest are puns, or about who they are. The puns, the patterns and the colours are Claude's, NOT approved.
+The Groom asked for it (Dec 27): everybody's suit is their own, so the others can tell who's who out there, and so is the colour of their smoke. **His:** Jamal's is the USA's flag and Bryce's is New Zealand's; the rest are puns, or about who they are. The puns, the patterns and the colours are Claude’s, and he loves them (Dec 27).
 
 ![Everybody, front and back](images/level-3/suits.jpg)
 

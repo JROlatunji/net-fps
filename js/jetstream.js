@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { NOISE, SNAP } from './devoted.js';
 
-// By who they are, since there's only ever one of each: so it's the same on every machine, and it stays yours. (None of them white, which is what's about to hit you, or the cult's pale blue)
+// (The colours: he loves them, Dec 27.) By who they are, since there's only ever one of each: so it's the same on every machine, and it stays yours. (None of them white, which is what's about to hit you, or the cult's pale blue)
 export const JET = {
   groom: 0x2f6bff, bestman: 0x1f9e4a, maid: 0xff3fa4, flower: 0xff9d8a, ring: 0xff960a, bartender: 0x12d6b0, ex: 0xff2230,
   manager: 0xb4bcc8, crasher: 0xb6f01c, photo: 0x6a2bff, caterer: 0xffd21f, dj: 0xe22cff, mother: 0xc4a6ff,
