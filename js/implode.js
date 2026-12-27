@@ -200,7 +200,7 @@ export class Implosions {
     const s = (HURT + SHUT) * o.slow;
     const t = clamp((o.age - HURT * o.slow) / (SHUT * o.slow));
     const a = (u.age.value = o.age / o.slow);
-    u.bow.value.w = soft(a / 0.1) * ((0.5 + 0.5 * Math.exp(-7 * Math.max(0, a - 0.1))) * (o.kind === 'runner' ? 0.62 * (1 - 0.95 * soft((a - 0.15) / 0.3)) : 1) + 0.08 * Math.sin(a * 27)); // (the ones on all fours are knocked up off their hands, and come down again: their eye stays where you can see it)
+    u.bow.value.w = soft(a / 0.1) * ((0.5 + 0.5 * Math.exp(-7 * Math.max(0, a - 0.1))) * (o.kind === 'runner' ? 0.62 * (1 - 0.95 * soft((a - 0.15) / 0.3)) : 1) + 0.08 * Math.sin(a * 27) * (1 - soft(t / 0.6))); // (the ones on all fours are knocked up off their hands, and come down again: their eye stays where you can see it)
     const gone = (1 - Math.exp(-5 * o.age)) / 5;
     u.pose.value.copy(o.from).premultiply(_m.makeTranslation(o.v.x * gone, o.v.y * gone, o.v.z * gone));
     u.t.value = t;
