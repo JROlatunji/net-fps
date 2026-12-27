@@ -8,6 +8,7 @@ import { NOISE, SNAP } from './devoted.js';
 import { picture } from './lab.js';
 import { Flybys } from './flybys.js';
 import { WARM } from './homeward.js';
+import { Garden, inGarden } from './garden.js';
 import { Flyer } from './flying.js';
 import { CHASING, CLIMBING, CULTIST, STAGGERED, WINDING } from './horde.js';
 import { POURED, Pours } from './pours.js';
@@ -88,7 +89,7 @@ const VERT = `
     gl_Position = projectionMatrix * viewMatrix * w;
     ${SNAP}
   }`;
-// tone.w: 0, the hull; 1, land here; 2, a solar panel; 3, something that'll hit you; 4, a floor; under 0: torn, and how hot
+// tone.w: 0, the hull; 1, land here; 2, a solar panel; 3, something that'll hit you; 4, a floor; 5, a body; 6, a garden; under 0: torn, and how hot
 const FRAG = (cut) => `
   ${cut}
   uniform sampler2D map; uniform float time; uniform vec3 keyC; uniform vec3 neon; uniform vec3 inner; uniform vec3 hot; uniform vec3 warn; uniform vec3 sail; uniform vec3 fill;
@@ -125,6 +126,9 @@ const FRAG = (cut) => `
       vec2 g = abs(fract(s) - .5);
       c = max(g.x, g.y) > .43 ? vec3(.42, .24, .07) : vec3(.075, .04, .03) * (.7 + .6 * h2(cell));
       if (sail.r > 0.) c = max(g.x, g.y) > .43 ? sail * .25 : sail * (.8 + .5 * h2(cell)), glow = c * .3;
+    } else if (kind > 5.5) {
+      // (something growing, or what it's growing in)
+      c *= .35 + .75 * n2(vW.xz * 1.1 + vW.y * 2.) + .55 * n2(vW.xz * 6.3 + vW.y * 5.);
     } else {
       float t = texture2D(map, q / 3.2).r;
       vec2 cell = floor(q / 1.6);
@@ -304,13 +308,14 @@ export const dressed = (LeapsView) => class extends LeapsView {
     for (const b of J.B) {
       if (b.m === 'cap' || b.m === 'can') continue;
       if (b.m === 'glass') { this.add(this.cube, super.mat(0x0c3450, { flat: 1, see: 0.09 }), (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2).scale.set(b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0); continue; }
-      const kind = STAND.has(b.m) ? 1 : FLOOR.has(b.m) ? 4 : b.m === 'panel' ? 2 : 0;
+      if (b.m === 'bed' && inGarden(b)) continue; // (earth: garden.js)
+      const kind = inGarden(b) ? 6 : STAND.has(b.m) ? 1 : FLOOR.has(b.m) ? 4 : b.m === 'panel' ? 2 : 0;
       // (the airlock's ours, and it's been looked after)
       const ours = b.z1 > -3.05 && b.z0 < 20.5 && Math.abs(b.x0) < 3.5 && Math.abs(b.x1) < 3.5 && b.y1 > -3 && b.y1 < 7.1;
       if (ours) { box(b, tone(kind === 4 ? 0.8 : 1.5, 0)); continue; }
       if (kind === 1) this.chunk(b, tone(1, 1));
       else box(b, tone({ inside: 0.8, blocks: 0.7, post: 0.9, pale: 1.2, rock: 0.5, moss: 0.8 }[b.m] ?? 1, kind));
-      const green = kind !== 1 && { moss: [0.16, 0.26, 0.1], hedge: [0.08, 0.17, 0.06], bed: [0.16, 0.09, 0.05] }[b.m];
+      const green = kind !== 1 && { moss: [0.075, 0.095, 0.055], hedge: [0.08, 0.17, 0.06], bed: [0.16, 0.09, 0.05] }[b.m];
       if (green) list.at(-1)[1] = [...green, kind];
       if (kind !== 1) continue;
       wreck(b, list.length);
@@ -365,6 +370,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
     this.airlock = new Airlock(this);
     this.horror = new Horror(this);
     this.flybys = new Flybys(this);
+    this.garden = new Garden(this);
     this.specks();
   }
 
@@ -836,13 +842,14 @@ export const dressed = (LeapsView) => class extends LeapsView {
   dispose() {
     suitHands(this.game, false);
     this.jet?.keep(null);
-    this.rends.dispose(), this.airlock.dispose(), this.points.dispose(), this.swarm.dispose(), this.horror.dispose(), this.flybys.dispose();
+    this.rends.dispose(), this.airlock.dispose(), this.points.dispose(), this.swarm.dispose(), this.horror.dispose(), this.flybys.dispose(), this.garden.dispose();
     super.dispose();
   }
 
   update(d, dt, time) {
     super.update(d, dt, time);
     if (!this.root.visible) return this.jet?.keep(null), void suitHands(this.game, false);
+    this.garden.update(time, dt);
     this.rams.update(this.game.leaper?.T !== undefined && !this.game.obs ? this.game.leaper.T + this.game.stepAcc : this.T);
     for (const f of this.flaps) (f.glow.value.w = f.lit.visible ? 1 : 0), (f.lit.visible = false);
     this.flaps.forEach((f, i) => (this.under[i].k = f.glow.value.w ? 1 : 0.08));
