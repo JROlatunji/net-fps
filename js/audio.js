@@ -358,6 +358,7 @@ const CALM_GAIN = 0.4; // on level 2 it never stops (the Groom, Dec 27): this is
 // the build in voices.json (scripts/build.mjs). No file, no sound.
 const VOICES = 'audio/grace/';
 const VOICE_GAIN = 1.1;
+const CULT = new Set(['w_dear', 'w_thick', 'w_speak', 'w_v', 'w_g', 'w_all']); // the three who lead it (vows.js): the music gets out of their way
 const LIMIT_BACK = 0.65; // (undoes the gain a browser's compressor adds by itself)
 
 export class Sound {
@@ -375,6 +376,7 @@ export class Sound {
     this.started = false; // a hotdog has attacked
     this.lastFight = -Infinity;
     this.nonstop = false; // level 2: it's always on, and the fighting only turns it up and down (game.js updateEars)
+    this.always = false; // level 3, once it's started: it's on, and as loud as in a fight (levelsong.js)
     this.loud = 0; // how loud it's going, or on its way to: 1 in a fight, CALM_GAIN on level 2 when there isn't one, 0 off
     this.fadeEnd = 0; // when a fade-out finishes (0: not fading out)
     this.takes = new Map(); // name → [AudioBuffer, gain] of each take
@@ -532,7 +534,7 @@ export class Sound {
     src.onended = () => {
       if (this.speaking === src) this.speaking = null;
     };
-    this.under(buffer.duration);
+    this.under(buffer.duration, CULT.has(id));
     return buffer.duration;
   }
 
@@ -567,9 +569,9 @@ export class Sound {
       });
   }
 
-  // Which level's music it is: level2, or not. (Only ever the one that's wanted is fetched: they're 4 MB each)
-  setLevel(level2) {
-    const song = level2 ? MUSIC_2 : MUSIC_URL;
+  // Which level's music it is: 1, 2 or 3. (Only ever the one that's wanted is fetched: they're 4 MB each)
+  setLevel(level) {
+    const song = [MUSIC_URL, MUSIC_2, MUSIC_3][level - 1];
     if (song === this.song) return;
     this.song = song;
     // the last one goes, and this one starts from its beginning, with the first attack
@@ -601,9 +603,10 @@ export class Sound {
     const t = this.ctx.currentTime;
     const g = this.musicOut.gain;
     const fighting = this.started && t - this.lastFight < CALM;
-    const loud = fighting ? 1 : this.nonstop ? CALM_GAIN : 0;
+    const loud = fighting || this.always ? 1 : this.nonstop ? CALM_GAIN : 0;
     if (loud && loud !== this.loud) {
       if (!this.music) {
+        if (this.always) return; // (levelsong.js starts it)
         const src = this.ctx.createBufferSource();
         src.buffer = this.track;
         src.loop = true; // the whole file, round and round
@@ -635,14 +638,14 @@ export class Sound {
     }
   }
 
-  // Everything else dips while Grace talks (s; 0: she's cut off)
-  under(time) {
+  // Everything else dips while Grace talks (s; 0: she's cut off). The music more, where it's always on; and for the cult (deep) it all but goes
+  under(time, deep) {
     if (!this.dip) return;
     const t = this.ctx.currentTime;
-    for (const [g, low] of [[this.dip.gain, 0.6], [this.musicDip.gain, 0.45]]) {
+    for (const [g, low, down = 0.06, up = 0.25] of [[this.dip.gain, 0.6], deep ? [this.musicDip.gain, 0.08, 0.15, 0.7] : [this.musicDip.gain, this.always ? 0.3 : 0.45]]) {
       g.cancelScheduledValues(t);
-      if (time) g.setTargetAtTime(low, t, 0.06);
-      g.setTargetAtTime(1, t + time, 0.25);
+      if (time) g.setTargetAtTime(low, t, down);
+      g.setTargetAtTime(1, t + time, up);
     }
   }
 
@@ -973,5 +976,7 @@ function unpack(bytes, at, out) {
 export const MUSIC_URL = 'audio/titan-maw.mp3';
 // and level 2's: his The Last Door Locked (Dec 25), but it never stops: the fighting turns it up and down (CALM_GAIN). The file's as it is, and LOOP_2 goes round it
 export const MUSIC_2 = 'audio/the-last-door-locked.mp3';
+// and level 3's: his Beneath the Iron Mantle (Dec 27), but once it starts it never stops (levelsong.js), and Ghrill keeps time to it (answersview.js)
+export const MUSIC_3 = 'audio/beneath-the-iron-mantle.mp3';
 // What goes round of it (s): from its first hit, 82 bars at 125 beats a minute. After that the file's a tail and 2 s of silence, which he wanted skipped (Dec 27)
 const LOOP_2 = { at: 0.1795, long: 157.44 };

@@ -1,7 +1,7 @@
 // Level 3's jumps, played (docs/level-3.md, "In the game"): the rules (leaps.js), by the shared movement (sim.js stepPlayer, so your own machine works it out too), and what only
 // the host decides: checkpoints, falling, the portals, who's shooting, and the room at the end. No three.js: leapsview.js draws it.
 // Falling costs you nothing but the way back from your last checkpoint: the space magnet's plugged in there, and pulls you in (the Groom, Dec 26; checkpoints.js). The cult come up over the ledges at you now and then (creepers.js), and the ways through get blown open in front of you (breaches.js).
-import { letsBy, packAnswers, stepAnswers } from './answers.js';
+import { letsBy } from './answers.js';
 import { stepBreaches } from './breaches.js';
 import { hurtPlayer } from './combat.js';
 import { stepCreepers, stirred } from './creepers.js';
@@ -29,7 +29,7 @@ export function stepLeap(state, input) {
   const s = { p: [state.x, state.y, state.z], v: [state.vx, state.vy, state.vz], on: Boolean(state.g), ride: state.ri ?? 0, pushed: Boolean(state.ju), fuel: state.fu ?? J.P.fuel, held: Boolean(state.jh), lit: 0, floating: false, slip: state.sx || state.sz ? [state.sx, state.sz] : null, slick: Boolean(state.sk), lost: Boolean(state.lo), burn: Boolean(state.bu), adrift: state.ad ?? 0, grace: state.gr ?? 0 };
   const T = (state.T ?? 0) + input.dt;
   const what = input.dt > 0 ? J.step(s, { x, z, run: Boolean(input.sprint), jump: Boolean(input.jump) && !state.h, k: state.k }, T, input.dt, Boolean(state.od), Boolean(state.hd)) : null;
-  // (shut, till he's led all of them: answers.js. You're kept out on the ledge in front of it)
+  // (shut, till she's led all of them: answers.js. You're kept out on the ledge in front of it)
   if (what === 'portal' && !letsBy(T)) { const { n } = J.PORTAL[s.portal]; (s.v[0] = n[0] * 2), (s.v[2] = n[1] * 2); }
   return {
     ...state, x: s.p[0], y: s.p[1], z: s.p[2], vx: s.v[0], vy: s.v[1], vz: s.v[2], g: s.on ? 1 : 0, yaw: input.yaw, pitch: input.pitch, T,
@@ -172,7 +172,6 @@ export function stepLeaps(world, d, dt, { over, say = () => {}, speak = () => {}
   // (nobody goes down here: the last of it's gone, and the magnet has you back, good as new)
   if (!V.calm) stepCreepers(world, V, dt, all, (p, dmg, from) => (p.c.hp - dmg <= 0 && !p.c.invincible && !(p.c.shield > 0) ? (fall(world, p), false) : hurtPlayer(world, p, dmg, from.x, from.z)));
   shoot(world, d, dt, all);
-  stepAnswers(V, d.t, who);
   stepVows(V, world.time, who, { say, quiet });
   room(world, d, dt, all, who, { say, quiet });
   // the end of the corridor: where the first of the three fights is going to be
@@ -228,5 +227,5 @@ function room(world, d, dt, all, who, talk) {
 
 export const packLeaps = (d) => {
   const V = d.lv;
-  return { T: Math.round(d.t * 100) / 100, g: V.seed, c: packAnswers(V), ...(V.lock ? { k: 1 } : {}), ...(V.hatch ? { h: Math.round(V.hatch * 100) / 100 } : {}), o: V.open, ...(V.rends?.some(Boolean) ? { r: V.rends.map((t) => Math.round(t * 100) / 100) } : {}), ...(V.bang ? { b: Math.round(V.bang * 100) / 100 } : {}), n: V.n ?? 0, of: V.of ?? 0 };
+  return { T: Math.round(d.t * 100) / 100, g: V.seed, c: V.way, ...(V.lock ? { k: 1 } : {}), ...(V.hatch ? { h: Math.round(V.hatch * 100) / 100 } : {}), o: V.open, ...(V.rends?.some(Boolean) ? { r: V.rends.map((t) => Math.round(t * 100) / 100) } : {}), ...(V.bang ? { b: Math.round(V.bang * 100) / 100 } : {}), n: V.n ?? 0, of: V.of ?? 0 };
 };
