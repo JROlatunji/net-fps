@@ -60,6 +60,19 @@ export class Checkpoints {
       o.scale.multiplyScalar(k), o.position.sub(box.getCenter(V(0, 0, 0)).multiplyScalar(k));
       this.held.add(o);
     }
+    // Their numbers, while he's choosing which to cut (his, Dec 27). TAKE THIS OUT once he has
+    this.numbers = rails.map(([x, y, z], i) => {
+      const map = picture(64, 64, (g) => {
+        g.fillStyle = '#12041e', g.beginPath(), g.arc(32, 32, 31, 0, 7), g.fill();
+        g.strokeStyle = '#c060ff', (g.lineWidth = 4), g.beginPath(), g.arc(32, 32, 28, 0, 7), g.stroke();
+        g.fillStyle = '#ffffff', (g.font = 'bold 38px sans-serif'), (g.textAlign = 'center'), (g.textBaseline = 'middle'), g.fillText(i + 1, 32, 35);
+      });
+      const m = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, fog: false }));
+      this.mats.push(m.material, map);
+      m.position.set(x, y + 1.75, z), m.scale.setScalar(0.6);
+      this.root.add(m);
+      return m;
+    });
     const map = (this.map = picture(32, 32, (g) => {
       const b = g.createRadialGradient(16, 16, 0, 16, 16, 16);
       for (const [t, c] of [[0, '#ffffff'], [0.15, '#c4c4c4'], [0.45, '#383838'], [1, '#000000']]) b.addColorStop(t, c);
@@ -110,6 +123,8 @@ export class Checkpoints {
   update(time, dt) {
     const { camera } = this.game;
     this.t += dt;
+    // (as big as you can read from the ledge before; and out of your way, once you're stood at it)
+    for (const m of this.numbers) { const d = m.position.distanceTo(camera.position); m.visible = d < 70 && d > 1.1, m.scale.setScalar(Math.max(0.45, d * 0.075)); }
     const k = soft(this.t / PLUG);
     this.spot(this.at, this.held.position).y += 0.55 * (1 - k) + 0.012 * Math.sin(time * 2.2);
     this.held.rotation.y = (this.rails[this.at]?.[3] ?? 0) + 2.4 * (1 - k);

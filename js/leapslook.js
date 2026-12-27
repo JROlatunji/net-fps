@@ -104,10 +104,10 @@ const FRAG = (cut) => `
     float far = distance(vW, cameraPosition);
     float kind = floor(vT.w + .02) < 0. ? vT.w : floor(vT.w + .5);
     vec3 c = vT.rgb, glow = vec3(0.);
-    float hot_, scorched = 9.;
+    float scorched = 9.;
     #ifndef MOVES
       // (torn right out of the wall: rends.js)
-      if (kind == 0.) { scorched = rend(vW, hot_); if (scorched < 0.) discard; }
+      if (kind == 0.) { scorched = rend(vW); if (scorched < 0.) discard; }
     #endif
     if (kind > 1.5 && kind < 2.5) {
       // two blankets of cells with a gap up the middle, in lengths, and some of it torn away
@@ -424,7 +424,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
       g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1, 0, 1, 1, 1, 0.5, 2], 2));
       const heat = some(Math.floor(i / 3), seed + 4) > 0.68 ? 0.45 + 0.35 * some(i, seed + 5) : 0;
       const h = [heat, heat * 0.8, 0.25, heat, 0.25, 0.35, 0.35, 0.25, 0.75 * heat];
-      this.round(g, (k) => [hull.r, hull.g, hull.b, -h[k] - 0.001]);
+      this.round(g, (k) => [hull.r, hull.g, hull.b, -h[k] - 0.04]);
     });
   }
   // A hole blown in the hull, w by h: at p, facing n. What's in it is really there to look into (worked out for each dot of it), though there's nothing behind it
@@ -457,13 +457,13 @@ export const dressed = (LeapsView) => class extends LeapsView {
     const [cp, cc] = [[], []];
     for (let i = 0; i < N; i++) {
       const [a, b] = [rim[i], rim[(i + 1) % N]];
-      const [c, d] = [a, b].map((v, j) => v.clone().multiplyScalar(1.45 + 0.5 * some((i + j) % N, seed + 7)).setZ(0.05));
+      const [c, d] = [a, b].map((v, j) => v.clone().multiplyScalar(1.12 + 0.25 * some((i + j) % N, seed + 7)).setZ(0.05));
       for (const [v, o] of [[a, 0.95], [b, 0.95], [d, 0], [a, 0.95], [d, 0], [c, 0]]) cp.push(v.x, v.y, v.z), cc.push(0, 0, 0, o);
     }
     const soot = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(cp, 3)).setAttribute('color', new THREE.Float32BufferAttribute(cc, 4));
     if (!this.mats.has('soot')) this.mats.set('soot', new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }));
     g.add(new THREE.Mesh(soot, this.mats.get('soot')));
-    this.shards(rim.map((v, i) => { const q = v.clone().applyMatrix4(g.matrixWorld); const o = v.clone().setZ(0).normalize(); return [q, o.clone().transformDirection(g.matrixWorld), V(-o.y, o.x, 0).transformDirection(g.matrixWorld)]; }), n.clone(), Math.min(w, h) * 0.55, seed + 11);
+    this.shards(rim.map((v, i) => { const q = v.clone().applyMatrix4(g.matrixWorld); const o = v.clone().setZ(0).normalize(); return [q, o.clone().transformDirection(g.matrixWorld), V(-o.y, o.x, 0).transformDirection(g.matrixWorld)]; }), n.clone(), Math.min(w, h) * 0.26, seed + 11);
     this.lamp(p.clone().addScaledVector(n, 1.2), this.look.inner, Math.max(w, h) * 1.3, 0.7);
     return g;
   }
@@ -478,7 +478,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
     const hole = this.hole(this.bang.p.clone().addScaledVector(this.bang.n, 0.02), this.bang.n, 12, 10, 21, 11);
     this.blown = [hole, this.weld(this.rounds)], (this.blownLamp = this.lamps.at(-1));
     this.rounds = was;
-    this.hole(V(-13, -29, -124.02), V(0, 0, 1), 4.2, 4.2, 33, 8);
+    this.hole(V(-18, -29, -123.98), V(0, 0, 1), 3.6, 3.6, 33, 8); // (in the middle of the end of it)
     this.hole(V(38, -47, -185.98), V(0, 0, 1), 4.4, 3.4, 41, 8);
     // Every way in and out: torn (rends.js). The first and the last aren't there till they go
     const hull = new THREE.Color(this.look.hull);
