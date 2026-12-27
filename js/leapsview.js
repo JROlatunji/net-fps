@@ -249,7 +249,7 @@ class LeapsView {
     if (e.what === 'open') this.say('The way’s open', 2);
     if (!mine && !all) return;
     if (e.yaw !== undefined) (game.yaw = e.yaw), (game.pitch = 0);
-    const words = { rail: 'Checkpoint', shoved: 'Shoved', blown: 'Boom', hit: 'Hit', wrong: 'Not that one', den: 'Not that one', right: 'That’s the one' };
+    const words = { rail: 'Checkpoint', shoved: 'Shoved', blown: 'Boom', hit: 'Hit', wrong: 'Not that one', shut: 'Not yet', den: 'Not that one', right: 'That’s the one' };
     if (words[e.what]) this.say(words[e.what], e.what === 'right' ? 2.2 : 1);
   }
 

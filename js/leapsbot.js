@@ -1,7 +1,8 @@
 // Bots on level 3's jumps: they play it, with the same buttons as you and the same rules (the Groom, Dec 26: “human like and run the puzzles like normal”). They know the way, as somebody
 // would who'd seen it done, and that's all they know: they stand at the edge and look, wait for a gap in what's moving, jump, push and steer. Some are better at it than others.
-// They push too soon, aim off, go when they shouldn't, fall, and start again from their checkpoint; they don't know which portal's the right one, but they watch who comes back out.
+// They push too soon, aim off, go when they shouldn't, fall, and start again from their checkpoint; they don't know which portal's the right one, but they watch who comes back out, and most of them can tell which one doesn't answer (answers.js).
 import { applyInput, parseInput } from './sim.js';
+import { ROUND, singing } from './answers.js';
 import { garden } from './garden.js';
 import { leaps } from './leaps.js';
 import { stepLeap } from './leapsrun.js';
@@ -200,9 +201,16 @@ export class Leapers {
   // About to start on something: whether to go yet, and how well it's going to do it
   decide(world, c, o, m, steady, lead, mine, dt) {
     const V = world.dir.lv;
+    if (o.what === 'edge' && !V.found) {
+      // (it's yours to work out: they hang back till one of you's had a go, or they've stood there long enough. And they listen to a whole round of it first)
+      if (lead < 99 && !V.had && (c.hung ?? 0) < PATIENCE) return (c.hung = (c.hung ?? 0) + dt), false;
+      const T = world.dir.t;
+      c.heard ??= Math.ceil(T / ROUND);
+      if (singing(T).n < c.heard || (singing(T).n === c.heard && !singing(T).open)) return false;
+    }
     if (o.what === 'edge' && (c.guess === undefined || (V.tried.has(c.guess) && !(V.found && c.guess === V.way)))) {
       const left = leaps().PORTAL.map((_, k) => k).filter((k) => !V.tried.has(k));
-      c.guess = V.found || !left.length ? V.way : left[Math.floor(Math.random() * left.length)];
+      c.guess = V.found || !left.length || Math.random() < 0.35 + 0.55 * c.good ? V.way : left[Math.floor(Math.random() * left.length)];
     }
     // (a long way in front of everybody: it stops and looks back)
     if (steady && o.sec > lead + AHEAD && (c.stood ?? 0) < PATIENCE && o.sec < 11) return (c.stood = (c.stood ?? 0) + dt), false;

@@ -41,6 +41,8 @@ What the guides agree on, and what we do with it. (Where they came from, and wha
 
 🔸 **Still open:** why the cult was in New York, and whether you ever find out in the game that the Franks were people. Nobody says it in the opening: you see it done, and you can work it out. **In level 1 there are two signs of it** (his, Dec 26): the mark comes up on the cart guy, just before the hotdogs come out of him (`js/spill.js`), and it burns itself into the street under the cart, and Shub-Dogoth comes up through the middle of it. So the cult did that to him, and summoned that too. Nobody mentions either.
 
+**They come from the garden** (the Groom, Dec 27): the other world through the right portal, in section 8 of the jumps. It's their home, not somewhere they've never been.
+
 The far end of the station is where it comes closest. So that's where the magnet has to go, and that's where they've put their altar.
 
 The crew were out on the hull when they came (the opening). They're Franks now. So **Franks can be in this level too:** the ones who used to be astronauts.
@@ -169,6 +171,13 @@ So being slow costs you something everybody can see, and it never ends the level
 - **Nobody's left behind:** the last door opens 2 s after you're all in. Once half of you are, it waits 90 s, and then whoever's left is brought along. (Bots don't count.)
 - After one of you gets to the end of the corridor, everybody else has 6 s.
 - The words on the screen (“Handrail”, “Shoved”, “Not that one”), and “Get to the far side of the station”.
+
+**Which portal it is** (Dec 27; the Groom asked for a puzzle that's interesting, natural and quick. All of it's Claude's, NOT approved till he's played it). `js/answers.js`, `js/answersview.js`:
+- **Ghrill leads the cult's responses.** The portals light up and sing in pairs, one either side of him, from the middle outwards, the lower six and then the upper six. **One never answers, and he bows to it:** it's where they come from. He can give orders to the rest, but not to that. It's the way on.
+- **They only let you through once he's done** (3.5 s of every 8). If not, guessing is about as quick as watching: a wrong one at the bottom has you back on your feet in a second. While they're shut you wait on the ledge in front.
+- **After two whole rounds he turns to it, and his light's on it.** The same as soon as anybody's been through.
+- **It works without sound.** With it, the music drops away while he bows. The music plays for as long as you're in front of them, in step with the level's clock. A round is one phrase of it: 8 s, Titan Maw at 120 beats a minute. **He's changing the music:** put the new one in `SONGS` (`answersview.js`), and `ROUND` and `BEAT` (`answers.js`) to match.
+- **Bots** wait till one of you has had a go, or 40 s, listen to a whole round, and don't always get it right.
 
 **Eleventh go: no barriers at all** (his: “removed as many barriers as possible while still preventing cheating”). The netting and the walls of panels in the ninth and tenth goes are gone, every one, and `cheat.cjs` still can't find a way. What does it instead:
 - **Blocks come out as far as the ledge and no further** (his), so there's nothing to stand on. While one's out, steam blows out of the wall with it, 17 m, so there's no going round, over or under (Claude's, NOT approved). If it gets you, your jets are gone.
