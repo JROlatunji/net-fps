@@ -282,13 +282,6 @@ def surgeon(x=31, y=20, says='flat'):
     return draw
 
 
-def kneeler(x=31, y=44, s=1):
-    def draw(p):
-        p.p([(x, y - 20 * s), (x + 7 * s, y - 8 * s), (x + 10 * s, y), (x - 9 * s, y), (x - 6 * s, y - 10 * s)], '#020208'); p.e(x, y - 19 * s, 4 * s, 5 * s, '#020208'); p.e(x, y - 19 * s, 2 * s, 2 * s, '#ffffff')
-        p.l((x - 9 * s, y, x - 6 * s, y - 10 * s), '#7fd0ff'); p.l((x + 10 * s, y, x + 7 * s, y - 8 * s), '#7fd0ff')
-    return draw
-
-
 def magnet(p, x, y, r=7):
     p.e(x, y, r, r, '#c87a3a'); p.e(x, y, r - 2, r - 2, '#e8a860'); p.e(x, y, r - 4, r - 4, '#8a4ae8')
     p.arc(x, y, r + 3, r + 3, 200, 340, '#b48aff'); p.arc(x, y, r + 3, r + 3, 20, 160, '#b48aff')
@@ -700,29 +693,13 @@ def _(p):
 
 
 # === Level 3: space ===========================================================================
-@photo('space')  # the cake, coming in hot, and loving it
+# (one for all of it, for now: the Groom, Dec 27. It isn't finished)
+@photo('cultist')  # one of the cult, with its pride and joy, who'd like to go home
 def _(p):
-    space(p); p.p([(20, 14), (58, 0), (46, 38)], '#ff6a1e'); p.p([(20, 17), (50, 6), (42, 33)], GOLD); p.put(cake(31, 36, 3, .85), 20, -6, -1); shades(p, 23, 22)
-
-
-@photo('devoted')  # the cult, and what it's all about
-def _(p):
-    space(p, False); [p.l((31, 14, round(31 + math.cos(a) * 60), round(14 + math.sin(a) * 60)), '#2a3a6a', 3) for a in [k * .52 for k in range(12)]]; p.put(dog(31, 28, 25, 9, 'happy', 'smirk')); p.d.ellipse((22, 0, 40, 5), outline=GOLD, width=2); [p.put(kneeler(x, 45, .8)) for x in (9, 31, 53)]
-
-
-@photo('jumps')  # one small step for a frank
-def _(p):
-    space(p); p.put(dog(31, 40, 27, 9, 'pop', 'o', ((10, 12), (52, 30))), -20); p.d.ellipse((17, 3, 49, 33), outline='#dff4ff', width=2); p.l((22, 10, 27, 6), WHITE, 2); p.l((38, 40, 48, 44, 60, 38), WHITE)
-
-
-@photo('faith')  # don't look down. It looked down
-def _(p):
-    space(p); p.r(0, 0, 13, 13, '#6a747e'); p.r(0, 13, 13, 14, '#7fd0ff'); p.put(dog(33, 40, 25, 9, 'tiny', 'yell', ((14, 9), (53, 9)))); [p.l((x, 2, x, 12), WHITE) for x in (26, 33, 41)]
-
-
-@photo('far')  # the far side: the cult's photographer has got one of you
-def _(p):
-    space(p, False); p.put(kneeler(31, 58, 1.9)); p.e(31, 22, 7, 7, '#ffffff'); p.r(17, 29, 45, 44, '#23252e'); p.r(20, 25, 28, 29, '#23252e'); p.e(31, 37, 6, 6, '#8a96a2'); p.e(31, 37, 4, 4, '#1a2a4a'); p.px(WHITE, (29, 35)); [p.l((23, 27, round(23 + math.cos(a) * 12), round(27 + math.sin(a) * 12)), '#fff6c8') for a in (3.4, 4, 4.6, 5.2)]
+    space(p); p.e(31, 19, 20, 21, '#1c3a6a'); p.p([(31, 1), (44, 13), (50, 30), (56, H), (6, H), (12, 30), (18, 13)], '#020208')
+    p.l((6, H, 12, 30, 18, 13, 31, 1, 44, 13, 50, 30, 56, H), '#7fd0ff'); p.e(31, 14, 8, 9, '#bfe4ff'); p.e(31, 14, 6, 7, '#ffffff')
+    p.put(dog(31, 40, 24, 8, 'pop', 'flat', (), (0, -1)), 62, 0, 4); p.l((13, 32, 22, 44, 34, 43), '#020208', 5); p.l((49, 32, 44, 43, 36, 43), '#020208', 5); p.l((12, 34, 21, 45), '#7fd0ff'); p.l((50, 34, 45, 44), '#7fd0ff')
+    heart(p, 51, 9); heart(p, 10, 14)
 
 
 # --------------------------------------------------------------------------------------------

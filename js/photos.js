@@ -10,5 +10,5 @@ export const PHOTOS = [
   'officepit', 'maze', 'buttons', 'storesout', 'storestell', 'storespit', 'mix1', 'mix2', 'mix3', 'mix4',
   'ready', 'held', 'hot', 'fly', 'floor', 'melted', 'wedding', 'hurt', 'vortex', 'pump',
   'ray', 'belly', 'gullet', 'punch', 'bad', 'carried', 'thrown', 'jilted', 'fall', 'loot',
-  'go', 'rocket', 'space', 'devoted', 'jumps', 'faith', 'far',
+  'go', 'rocket', 'cultist',
 ];
