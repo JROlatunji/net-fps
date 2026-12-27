@@ -164,15 +164,24 @@ function lay() {
   CYL.push({ x: DRUM[0], z: DRUM[2], r: 16.7, y0: -52, y1: -20 }), RING.push({ x: DRUM[0], z: DRUM[2], r0: 16.7, r1: 17.35, y: -37 });
   const round = (d, k = 17.1) => { const q = (d * Math.PI) / 180; return [64 + k * Math.sin(q), -2 + k * Math.cos(q), -37]; };
   slab(76.4, 82, 8, 11.6, -37, 'black');
-  girder([64, -2, -52], [140, 6, -76], 2.4), girder([50, -14, -40], [150, -40, -60]), sails([90, -30, -48], [90, -30, -8]), sails([110, -36, -52], [110, -36, -12]), can([124, 40, -84], [160, 40, -84], 7), girder([64, -2, -20], [64, -2, 20], 2.4), sails([64, 0, 18], [64, 40, 18]);
+  girder([64, -2, -52], [112, 3, -67], 2.4), girder([50, -14, -40], [150, -40, -60]), sails([90, -30, -48], [90, -30, -8]), sails([110, -36, -52], [110, -36, -12]), girder([64, -2, -20], [64, -2, 20], 2.4), sails([64, 0, 18], [64, 40, 18]);
   rail(50.2, 9.9, -37, -0.4);
   go(50, 9.2, -37), look(1.2, 60, 14, -37);
   for (let d = -50; d <= 46; d += 4) go(...round(d), 4);
-  go(78, 9.8, -37), go(81.6, 9.8, -37), look(3.2, 113, 21.8, -86), hop(112.2, 21.8, -88, 'The leap of faith');
+  go(78, 9.8, -37), go(81.6, 9.8, -37), look(3.2, 113, 21.8, -86), hop(110.7, 21.8, -88, 'The leap of faith');
   // 11. Through the door, and a room to wait for everybody in: with a window, so you can watch them jump. Then the door, a corridor, and the first fight
   from(226, -108, 1), (SEC = 11), sign(126, 9, -78);
-  slab(115.2, 118, 8.6, 11, -88, 'black', 0.5);
-  box(117, 118, -2, 8.9, -94, -84.4, 'hull'), box(117, 118, 10.7, 12, -94, -84.4, 'hull'), box(117, 118, 16.4, 22, -94, -84.4, 'hull'), box(117, 118, 8.9, 10.7, -94, -88.5, 'hull'), box(117, 118, 8.9, 10.7, -85.4, -84.4, 'hull'), box(117, 118, 12, 16.4, -94, -87.2, 'hull'), box(117, 118, -2, 22, -84.4, -42, 'hull'), box(117.4, 117.6, 12, 16.4, -87.2, -84.4, 'glass');
+  slab(112.4, 117, 7.2, 12.4, -88, 'black', 0.5), slab(117, 118, 8.3, 11.3, -88, 'floor', 0.5); // (somewhere to land, outside a round door like the one you left by: his, Dec 27)
+  // The end of a great round module, lying on its side (the Groom, Dec 27: it was a wall, and out of place), with the way in near the bottom of it. As high as the wall was: come in too
+  // high and you hit the face of it, and drop on to the ledge. In slices, with a way through for the door and the window; leapslook.js draws it round
+  const HUB = { x0: 343, x1: 392, y: -68, z: -98, r: 26 };
+  const GAPS = [[8.3, 11.3, -88.5, -84.9], [12, 16.4, -87.2, -84.4]], CUTS = [...new Set([...Array.from({ length: 27 }, (_, i) => -94 + 2 * i), ...GAPS.flatMap((g) => [g[2], g[3]])])].sort((a, b) => a - b);
+  for (let i = 0; i < CUTS.length - 1; i++) {
+    const [u0, u1] = [CUTS[i], CUTS[i + 1]], half = Math.sqrt(HUB.r ** 2 - ((u0 + u1) / 2 - HUB.y) ** 2), here = GAPS.filter((g) => g[2] < u1 && g[3] > u0);
+    let r = 10 - half;
+    for (const g of [...here, [10 + half]]) (box(117, 118, r, g[0], u0, u1, 'hull').disc = true), (r = g[1]);
+  }
+  box(117.4, 117.6, 12, 16.4, -87.2, -84.4, 'glass');
   slab(118, 138, 0, 19, -88, 'floor'), box(118, 138, -0.4, 0, -88, -82.6, 'pale'), box(118, 138, 19, 19.4, -88, -82.6, 'pale'), box(118, 138.4, -0.4, 19.4, -82.6, -82.2, 'pale'), box(118, 118.1, 0, 19, -84.4, -82.6, 'pale'), across(138, -0.4, 19.4, -88, -82.6, 7.6, 11.4, -88, -84.6, 'pale', 0.6);
   slab(138, 158, 7.6, 11.4, -88, 'floor'), box(138.6, 158, 7.2, 7.6, -88, -84.6, 'inside'), box(138.6, 158, 11.4, 11.8, -88, -84.6, 'inside'), box(138.6, 158, 7.2, 11.8, -84.6, -84.2, 'inside');
   for (const r of [1.4, 17.6]) box(121, 135, r - 0.5, r + 0.5, -88, -87.5, 'bed');
@@ -418,5 +427,5 @@ function lay() {
   const where = (r, t) => { const q = clamp(t, 0, r.long - 1e-4); let [a, b] = [0, r.segs.length - 1]; while (a < b) { const m = (a + b) >> 1; if (q < r.segs[m].t1) b = m; else a = m + 1; } const s = r.segs[a]; return { p: s.pos((q - s.t0) / (s.t1 - s.t0 || 1), q), s }; };
   keep('arrays');
   const GRAB = 2.8; // how near a handrail you've to be, m
-  return { root, ROUTE, off, GRAB, over, keep, get kept() { return how_; }, PANELS, P, B, CYL, PUSH, push, RAILS, CULT, SPOT, WAY, GOAL, TILT, tip, GATE, lifted, LIFT, lift, BLAST, blast, RING, PORTAL, SHAFT, GUN, PADS, FLAP, flapped, DRESS, FRAME, CAPS, SAFE, MACH, DOOR, HATCH, SWITCH, DEN, BEHIND, start, step, solids, how, reach, arc, run, where, lerp, clamp };
+  return { root, ROUTE, off, GRAB, over, keep, get kept() { return how_; }, PANELS, P, B, CYL, PUSH, push, RAILS, CULT, SPOT, WAY, GOAL, TILT, tip, GATE, lifted, LIFT, lift, BLAST, blast, RING, PORTAL, SHAFT, GUN, PADS, HUB, FLAP, flapped, DRESS, FRAME, CAPS, SAFE, MACH, DOOR, HATCH, SWITCH, DEN, BEHIND, start, step, solids, how, reach, arc, run, where, lerp, clamp };
 }

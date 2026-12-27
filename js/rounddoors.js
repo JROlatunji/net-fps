@@ -34,7 +34,7 @@ const [STEEL, PALE, DARK, YELLOW] = ['#8d949c', '#cfd5da', '#23282e', '#e8a81c']
 // Yellow and black, all the way round
 const stripes = (b, r0, r1, z, n = 24) => { for (let i = 0; i < n; i++) b.add(new THREE.RingGeometry(r0, r1, 2, 1, (i / n) * 6.2832, 6.2832 / n).translate(0, 0, z), i % 2 ? DARK : YELLOW); };
 // One you can't see through. It faces +Z
-function leaf(r, paint) {
+export function leaf(r, paint) {
   const b = new Bits();
   b.add(new THREE.CylinderGeometry(r, r, 0.2, 28).rotateX(Math.PI / 2), PALE).add(new THREE.CylinderGeometry(r * 0.72, r * 0.72, 0.26, 24).rotateX(Math.PI / 2), STEEL);
   for (const s of [1, -1]) {

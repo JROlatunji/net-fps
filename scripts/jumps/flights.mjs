@@ -18,7 +18,7 @@ const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const unit = (a) => { const l = Math.hypot(...a) || 1; return a.map((v) => v / l); };
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const any = () => { const u = rnd() * 2 - 1; const a = rnd() * 6.283; const q = Math.sqrt(1 - u * u); return [q * Math.cos(a), u, q * Math.sin(a)]; };
-const solids = [...J.B.filter((b) => b.m !== 'cap').map((b) => [b.x0, b.x1, b.y0, b.y1, b.z0, b.z1]), ...parts, [-12, -4.5, -30, 26, 12, 20], ...J.CYL.map((c) => [c.x - c.r, c.x + c.r, c.y0, c.y1, c.z - c.r, c.z + c.r]), [J.MACH.at[0] - 11, J.MACH.at[0] + 11, J.MACH.at[1] - 11, J.MACH.at[1] + 11, J.MACH.at[2] + 8, J.MACH.at[2] + 114]];
+const solids = [...J.B.filter((b) => b.m !== 'cap').map((b) => [b.x0, b.x1, b.y0, b.y1, b.z0, b.z1]), ...parts, [-12, -4.5, -30, 26, 12, 20], [J.HUB.x0, J.HUB.x1, J.HUB.y - J.HUB.r, J.HUB.y + J.HUB.r, J.HUB.z - J.HUB.r, J.HUB.z + J.HUB.r], ...J.CYL.map((c) => [c.x - c.r, c.x + c.r, c.y0, c.y1, c.z - c.r, c.z + c.r]), [J.MACH.at[0] - 11, J.MACH.at[0] + 11, J.MACH.at[1] - 11, J.MACH.at[1] + 11, J.MACH.at[2] + 8, J.MACH.at[2] + 114]];
 const hits = (p, r) => solids.some((b) => p[0] > b[0] - r && p[0] < b[1] + r && p[1] > b[2] - r && p[1] < b[3] + r && p[2] > b[4] - r && p[2] < b[5] + r);
 // (all of it, and whoever's hanging off it)
 const clear = (p) => [[0, 0, 0], [FAT, 0, 0], [-FAT, 0, 0], [0, 0, FAT], [0, 0, -FAT], [0, -FAT, 0]].every((o) => safe(p[0] + o[0], p[1] + o[1], p[2] + o[2]));

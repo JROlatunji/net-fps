@@ -8,6 +8,7 @@ import { Cult } from './cultists.js';
 import { NOISE, SNAP } from './devoted.js';
 import { picture } from './lab.js';
 import { Flybys } from './flybys.js';
+import { Hub } from './hub.js';
 import { Otherworld, otherworldly } from './otherworld.js';
 import { roar } from './roar.js';
 import { Flyer } from './flying.js';
@@ -305,7 +306,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
       }
     };
     for (const b of J.B.flatMap(cut)) {
-      if (b.m === 'cap' || b.m === 'can') continue;
+      if (b.m === 'cap' || b.m === 'can' || b.disc) continue; // (disc: hub.js)
       if (b.m === 'glass') { this.add(this.cube, super.mat(0x0c3450, { flat: 1, see: 0.09 }), (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2).scale.set(b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0); continue; }
       const other = otherworldly(b); // (through the portal: otherworld.js)
       if (other === 'gone') continue;
@@ -357,6 +358,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
     this.pointLamp = this.lamp(this.points.spot(0), 0xa838ff, 5, 1.6);
     this.machine(tone);
     this.holes(tone);
+    this.hub = new Hub(this, tone);
     // all of it, in two goes
     const g = this.cube.clone();
     g.setAttribute('tone', new THREE.InstancedBufferAttribute(new Float32Array(list.flatMap(([, t]) => t)), 4));
@@ -625,7 +627,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
     // (and all the rest: breaches.js has when. But for where the portal comes out: that isn't the station, and nothing's going to blow up)
     for (const o of this.rends.list) {
       if (o.first || o.last) continue;
-      if (Math.abs(o.at[0] - 242) < 0.5) { o.still = true; continue; }
+      if (o.door || Math.abs(o.at[0] - 242) < 0.5) { o.still = true; continue; } // (nor the round door at the bottom of the leap: hub.js)
       o.plug = this.add(this.cube, this.mat(0x111111), ...o.mid.clone().addScaledVector(o.dir, -0.27).toArray());
       o.plug.scale.set(o.dir.x ? 0.5 : o.w + 0.04, o.h + 0.04, o.dir.x ? o.w + 0.04 : 0.5), (o.plug.userData.moves = true);
       o.plug.updateMatrix(), (o.plug.matrixAutoUpdate = true);
@@ -862,6 +864,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
   update(d, dt, time) {
     super.update(d, dt, time);
     if (!this.root.visible) return this.jet?.keep(null), void suitHands(this.game, false);
+    { const k = this.rends.list.findIndex((o) => o.door); const when = d.lp?.r?.[k]; this.hub.update(when ? Math.max(0, (this.T ?? 0) - when) : -1); }
     this.rams.update(this.game.leaper?.T !== undefined && !this.game.obs ? this.game.leaper.T + this.game.stepAcc : this.T);
     for (const f of this.flaps) (f.glow.value.w = f.lit.visible ? 1 : 0), (f.lit.visible = false);
     this.flaps.forEach((f, i) => (this.under[i].k = f.glow.value.w ? 1 : 0.08));

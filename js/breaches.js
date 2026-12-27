@@ -16,7 +16,7 @@ export function ways(J) {
     { at: [-7.8, -9, -60], w: 1, h: 2.1, n: [0, -1] }, // out of the corridor in 2
     { at: [M.at[0], -34.4, M.at[2] + 10], w: 1, h: 2.1, n: [0, 1] }, // into the machine
     { at: [242, -32, -120], w: 2.4, h: 2.8, n: [1, 0] }, // into the garden
-    { at: [343, -88, -98.2], w: 1.8, h: 2.6, n: [-1, 0] }, // the bottom of the leap of faith
+    { at: [343, -88, -98.2], w: 3, h: 3.1, n: [-1, 0], door: true }, // the bottom of the leap of faith: a round door, that rolls open (hub.js)
     { at: [D.x0 - 0.1, D.y0, (D.z0 + D.z1) / 2], w: D.z1 - D.z0, h: D.y1 - D.y0, n: [-1, 0], last: true }, // and the last one, that isn't there till it goes
   );
   return list;
