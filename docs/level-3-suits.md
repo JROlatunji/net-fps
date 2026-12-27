@@ -39,5 +39,5 @@ Nobody's smoke is white (that's what's about to hit you), pale blue (the cult's)
 
 - `images/suits/<who>.png`: one 256 × 256 picture each, drawn by `scripts/suits.py`. Where each part of the suit is on it: `PARTS` at the top of that, and in `js/spacesuit.js`. They have to match.
 - `js/spacesuit.js` puts it on: the shape's still made to measure, and your own sleeves and gloves match.
-- `JET` and `JET2` in `js/jetstream.js` are the smoke, the flames and the gauge.
+- `JET` and `JET2` in `js/jetstream.js` are the smoke and the flames. The jump bar's only ever one colour, `JET`'s (his, Dec 27).
 - Everybody, front and back: `node scripts/stills-suits.mjs <folder>`.

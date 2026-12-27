@@ -69,6 +69,7 @@ try {
   assert.equal(got.friend, 'ff3fa4', 'in their own colour');
   assert.ok(got.puffs > 20, 'and there is smoke');
   assert.ok(got.fill && got.fill !== 'rgb(127, 220, 255)', "what's left in yours is your colour");
+  assert.ok(/^rgb\(/.test(got.fill), 'and only ever the one colour');
   console.log('ok: jets');
 } finally {
   await browser.close();
