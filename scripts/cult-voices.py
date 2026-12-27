@@ -19,18 +19,28 @@ SAY = {'Vurst': 'vˈɜːst', 'Ghrill': 'ɡɹˈɪl', 'Fûtlong': 'fˈʊtlɒŋ'}
 THROAT, CROWDS, HELMET = 'throat', 'crowd', 'helmet'
 LINES = {
     # Vurst
-    'c1': (THROAT, ['The bread closes over all of us in the end.']),
-    'v_flesh': (THROAT, ['All flesh is ground.']),
+    'v_end': (THROAT, ['In the end,', 'the Bun shall close over you.']),
+    'v_end2': (THROAT, ['The Bun closes over all of us in the end.']),
+    'v_end3': (THROAT, ['The Bun shall close.', 'It has never not closed.']),
+    'v_names': (THROAT, ['The Grinder knows no names.']),
+    'v_names2': (THROAT, ['Many go into the Grinder.', 'One comes out.']),
+    'v_names3': (THROAT, ['You shall be ground together,', 'and forget your names.']),
     'v_soft': (THROAT, ['Soft is the Bun,', 'and deep.']),
     'v_hand': (THROAT, ['No hand opens what I close.']),
     # Ghrill
     'g_side': (CROWDS, ['Every side shall face the Flame.']),
     'g_sing': (CROWDS, ['You shall blister.', 'You shall sing.']),
-    'g_split': (CROWDS, ['The skin splits.', 'The song begins.']),
+    'g_marks': (CROWDS, ['You shall wear the marks of the Flame.']),
+    'g_marks2': (CROWDS, ['Your skin shall split,', 'and you shall give thanks.']),
+    'g_marks3': (CROWDS, ['What the Flame has turned,', 'it does not turn back.']),
     # Fûtlong
     'f_ends': (HELMET, ['The Bun ends.', 'I do not.']),
-    'f_down': (HELMET, ['Look down.', 'I am still there.']),
-    'f_long': (HELMET, ['I was long', 'before the world was wide.']),
+    'f_fall': (HELMET, ['However far you fall,', 'I am longer.']),
+    'f_fall2': (HELMET, ['There is no bottom.', 'There is only more of me.']),
+    'f_fall3': (HELMET, ['You shall fall for ever,', 'and never pass my end.']),
+    'f_none': (HELMET, ['No Bun was made for me.', 'None shall be.']),
+    'f_none2': (HELMET, ['I was before the Bun.', 'I shall be after it.']),
+    'f_none3': (HELMET, ['Every Bun has tried.']),
     # the last wall
     'e_turn': (CROWDS, ['You have been turned.']),
     'e_long': (HELMET, ['You have been measured.']),

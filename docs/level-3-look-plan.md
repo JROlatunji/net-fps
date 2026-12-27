@@ -47,21 +47,21 @@ Dec 26, 2026. **The colours and the checkpoints are his; the rest isn't approved
 
 **Their names and their voices are settled** (his, Dec 27), after Destiny 2's “Xol, Will of the Thousands, Worm God”: **the Carver is Vurst,** Hand of the Closing Bun (his); **the Choirmaster is Ghrill,** Voice of the Splitting Skin; **the Starer is Fûtlong,** Whom No Bun Can Hold. The last part, “Hot God”, he hasn't mentioned either way. `scripts/cult-voices.py` makes the voices: don't change how they sound.
 
-**The words are to be like Xol's in the Whisper** (his). What Xol says is four things, a few words each: a verdict, or what's going to happen to you. “You shall…”, or a flat fact. Hardly any words, a capital on the one that matters, and nobody answers. Take that, and none of its sentences. **Turned down by him, so don't go back to them:** anything that needs explaining (lamps, warm water, sausages nobody's heard of), and little stories with a punchline, them being hurt or chatty, and Grace and Jamal joking back. “The bread closes over all of us in the end” is the one he likes.
+**The words are to be like Xol's in the Whisper** (his). What Xol says is four things, a few words each: a verdict, or what's going to happen to you. “You shall…”, or a flat fact. Hardly any words, a capital on the one that matters, and nobody answers. Take that, and none of its sentences. **Turned down by him, so don't go back to them:** anything that needs explaining (lamps, warm water, sausages nobody's heard of), and little stories with a punchline, them being hurt or chatty, and Grace and Jamal joking back. Say the Bun or the Flame, not bread, or pass sentence.
 
-A third go, Claude's, NOT approved but for the first. Each speaks where you can see it, or nearly. (This is instead of “Who speaks”, above.)
+**His** below are kept by him (Dec 27). The rest are Claude's, NOT approved: in place of five he wanted changed, with two more goes at each in `LINES`, `scripts/cult-voices.py`; and the last wall, which he hasn't said anything about. Each speaks where you can see it, or nearly. (This is instead of “Who speaks”, above.)
 
 | Where | |
 |---|---|
-| **2,** the first big jumps | **Vurst:** “The bread closes over all of us in the end.” *(his pick)* |
-| **3,** with the Starer in front of the Sun | **Fûtlong:** “The Bun ends. I do not.” |
-| **4,** the squeeze | **Vurst:** “All flesh is ground.” |
-| **5,** off the lift | **Ghrill:** “Every side shall face the Flame.” |
-| **7,** the leap at the tiny hole, with the Carver over it | **Vurst:** “Soft is the Bun, and deep.” |
-| **8,** the portals, with the Choirmaster past them | **Ghrill:** “You shall blister. You shall sing.” |
-| **10,** before the leap | **Fûtlong:** “Look down. I am still there.” |
+| **2,** the first big jumps | **Vurst:** “In the end, the Bun shall close over you.” |
+| **3,** with the Starer in front of the Sun | **Fûtlong:** “The Bun ends. I do not.” *(his)* |
+| **4,** the squeeze | **Vurst:** “The Grinder knows no names.” |
+| **5,** off the lift | **Ghrill:** “Every side shall face the Flame.” *(his)* |
+| **7,** the leap at the tiny hole, with the Carver over it | **Vurst:** “Soft is the Bun, and deep.” *(his)* |
+| **8,** the portals, with the Choirmaster past them | **Ghrill:** “You shall blister. You shall sing.” *(his)* |
+| **10,** before the leap | **Fûtlong:** “However far you fall, I am longer.” |
 | **11,** as the last wall goes | **Ghrill:** “You have been turned.” · **Fûtlong:** “You have been measured.” · **Vurst:** “The Bun is open.” · **All three:** “You shall be one with everything.” |
-| Spare | **Vurst:** “No hand opens what I close.” · **Ghrill:** “The skin splits. The song begins.” · **Fûtlong:** “I was long before the world was wide.” |
+| Spare | **Vurst:** “No hand opens what I close.” *(his)* · **Ghrill:** “You shall wear the marks of the Flame.” · **Fûtlong:** “No Bun was made for me. None shall be.” |
 
 None of it's in the game yet.
 
