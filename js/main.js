@@ -170,13 +170,13 @@ function startFrom(level, cp) {
   const url = new URL(location.href);
   for (const [k, v] of [['level', level3 ? 3 : level2 ? 2 : null], ['cp', cp < 0 ? null : cp]]) v === null ? url.searchParams.delete(k) : url.searchParams.set(k, v);
   history.replaceState(null, '', url);
-  game.titleTwo = level2; // (and what's behind the menu)
   showStarts();
 }
 function showStarts() {
   const at = STARTS.find((l) => l.level2 === level2 && Boolean(l.level3) === level3);
   const phase = at.from.find(([, cp]) => cp === CP);
-  document.getElementById('eyebrow').textContent = `${level2 ? 'No Quenches Please' : 'Hotdog Apocalypse'}`; // (his, both)
+  game.titleLevel = BOT ? 1 : level3 ? 3 : level2 ? 2 : 1;
+  document.getElementById('eyebrow').textContent = level3 ? 'All Hail the Cake' : level2 ? 'No Quenches Please' : 'Hotdog Apocalypse';
   document.getElementById('start-at').textContent = !phase || CP < 0 ? at.name : `${at.name.split(' · ')[0]} · ${phase[0]}`;
   document.getElementById('starts').replaceChildren(...STARTS.flatMap((level) => {
     const h = Object.assign(document.createElement('h3'), { textContent: level.name });
@@ -190,7 +190,6 @@ function showStarts() {
   }));
 }
 showStarts();
-game.titleTwo = level2 && !BOT;
 
 const nyc = params.has('nyc') && !BOT;
 if (nyc) {

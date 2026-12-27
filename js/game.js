@@ -10,6 +10,7 @@ import { FRANKEN_MOVES } from './specials.js';
 import { assignment, TEAM_COLOR, jobs, tierCount } from './team.js';
 import { buildBlock } from './nyc.js';
 import { Flyby } from './attract.js';
+import { Orbit } from './orbit.js';
 import { Riot } from './riot.js';
 // The game's renderer and controls (three.js): the scene, the camera, the
 // player's input, the Groom's first-person champagne bottle,
@@ -470,7 +471,7 @@ export class Game {
   // player's inputs and hands back the world.
   startCoop(session) {
     this.leaveSession();
-    this.endRiot();
+    this.endBackdrop();
     this.remap();
     this.mode = 'play';
     this.net = session;
@@ -1625,30 +1626,32 @@ export class Game {
     }
   }
 
-  // The same, for level 2 (riot.js): it's made when it's wanted, and gone again before a game starts. False: not wanted, or it can't be drawn
-  // (titleTwo: main.js, whenever what you'd start from changes)
-  attractRiot(dt) {
-    if (!this.titleTwo || this.showWalkup) return this.endRiot();
+  // Only build the selected backdrop. The street stays ready for level 1 and as a fallback.
+  attractLevel(dt) {
+    const Scene = this.titleLevel === 3 ? Orbit : this.titleLevel === 2 ? Riot : null;
+    if (!Scene || this.showWalkup) return this.endBackdrop();
     try {
-      if (!this.riot) {
+      if (!(this.backdrop instanceof Scene)) {
+        this.endBackdrop();
         this.dogs.clear();
         this.clearEffects();
         this.scenery.root.visible = this.city.visible = this.esb.visible = false;
-        this.riot = new Riot(this);
+        this.backdrop = new Scene(this);
       }
-      this.riot.update(dt);
+      this.backdrop.update(dt);
       return true;
     } catch (error) {
-      console.warn('level 2 title unavailable', error);
-      this.titleTwo = false;
-      return this.endRiot();
+      console.warn(`level ${this.titleLevel} title unavailable`, error);
+      this.titleLevel = 1;
+      this.scenery.root.visible = true;
+      return this.endBackdrop();
     }
   }
 
-  endRiot() {
-    if (!this.riot) return false;
-    this.riot.dispose();
-    this.riot = null;
+  endBackdrop() {
+    if (!this.backdrop) return false;
+    this.backdrop.dispose();
+    this.backdrop = null;
     this.dogs.clear();
     this.clearEffects();
     this.scenery.root.visible = this.city.visible = true;
@@ -2989,10 +2992,10 @@ export class Game {
     }
 
     if (this.ps1Title !== (this.mode === 'attract')) this.resize();
-    const riot = this.mode === 'attract' && this.attractRiot(dt);
-    this.flyby?.show(this.mode === 'attract' && !this.showWalkup && !riot);
-    if (riot) {
-      // (level 2's title screen: all drawn)
+    const backdrop = this.mode === 'attract' && this.attractLevel(dt);
+    this.flyby?.show(this.mode === 'attract' && !this.showWalkup && !backdrop);
+    if (backdrop) {
+      // (level 2 or 3: all drawn)
     } else if (this.mode === 'attract') {
       this.city.visible = true;
       this.esb.visible = false;

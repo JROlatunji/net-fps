@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// What's behind the main menu (js/attract.js, js/riot.js), in a browser: the hotdogs' street for level 1, and the Interns wrecking the bar for
-// any part of level 2; swapping between them, starting a game from each, and coming back. NODE_PATH as for test-m1.mjs. SHOTS=<folder>: pictures.
+// What's behind the main menu (js/attract.js, js/riot.js, js/orbit.js), in a browser: the hotdogs' street for level 1, the Interns for level 2,
+// the station for level 3; swapping between them, starting a game from each, and coming back. NODE_PATH as for test-m1.mjs. SHOTS=<folder>: pictures.
 import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
@@ -46,10 +46,11 @@ const frames = (page, n) => page.evaluate((n) => new Promise((done) => {
 const now = (page) => page.evaluate(() => {
   const g = window.__game;
   const kinds = new Set([...g.dogs.values()].map((d) => d.kind));
-  return { riot: Boolean(g.riot), street: g.block.scenery.root.visible, fly: g.flyby?.group.visible, interns: [...kinds].some((k) => k >= 14), dogs: [...kinds].some((k) => k < 14), n: g.dogs.size, children: g.scene.children.length };
+  return { orbit: Boolean(g.backdrop?.station?.visible && g.backdrop.cake.children.length && g.backdrop.devoted.root.visible), riot: Boolean(g.backdrop?.bar), street: g.block.scenery.root.visible, fly: g.flyby?.group.visible, interns: [...kinds].some((k) => k >= 14), dogs: [...kinds].some((k) => k < 14), n: g.dogs.size, children: g.scene.children.length };
 });
 const isLab = (o) => o.riot && !o.street && !o.fly && o.interns && !o.dogs;
-const isStreet = (o) => !o.riot && o.street && o.fly && !o.interns && o.dogs;
+const isSpace = (o) => o.orbit && !o.street && !o.fly && !o.n;
+const isStreet = (o) => !o.orbit && !o.riot && o.street && o.fly && !o.interns && o.dogs;
 const from = async (page, name) => {
   await page.evaluate((name) => {
     document.getElementById('start-at').click();
@@ -69,29 +70,45 @@ async function laptop() {
     check(`${part}: the Interns in the bar`, isLab(await now(page)));
   }
   // all the way round, and nothing goes wrong
-  for (let s = 0; s < 46; s += 4) await page.evaluate((s) => (window.__game.riot.t = s), s), await frames(page, 3);
+  for (let s = 0; s < 46; s += 4) await page.evaluate((s) => (window.__game.backdrop.t = s), s), await frames(page, 3);
   check('a whole lap of it', isLab(await now(page)));
   await shot(page, 'laptop');
+  for (const part of ['The opening scene', 'The jumps', 'The first deck', 'The second deck', 'The altar']) {
+    await from(page, part);
+    check(`${part}: the station`, isSpace(await now(page)));
+  }
+  check('level 3 menu heading', await page.locator('#eyebrow').textContent() === 'All Hail the Cake');
+  await shot(page, 'orbit');
+  const eye = () => page.evaluate(() => window.__game.camera.position.toArray().join());
+  const start = await eye();
+  for (let s = 0; s < 42; s += 5) {
+    await page.evaluate((s) => (window.__game.backdrop.T = s), s);
+    await frames(page, 2);
+    await shot(page, 'orbit-' + s);
+  }
+  check('the camera moves around the station', start !== await eye() && isSpace(await now(page)));
   await from(page, 'Shub-Dogoth');
   const back = await now(page);
   check('back to level 1: the street again, and nothing left behind', isStreet(back) && back.children <= first.children, JSON.stringify(back));
   await shot(page, 'street');
   check('no errors', !page.errors.length, page.errors.join('; '));
+  await page.context().close();
 }
 
-async function playing() {
-  const page = await open('?level=2');
-  check('?level=2: the Interns from the start', isLab(await now(page)));
+async function playing(level) {
+  const page = await open('?level=' + level, { viewport: { width: 640, height: 360 } });
+  const matches = level === 3 ? isSpace : isLab;
+  check(`?level=${level}: the right backdrop from the start`, matches(await now(page)));
   for (const n of [1, 2]) {
     await page.evaluate(() => document.querySelector('[data-action="solo"]').click());
     await page.waitForFunction(() => window.__game.mode === 'play', null, { timeout: 60000 });
     await page.evaluate(() => window.__game.setActive(true));
     await frames(page, 6);
-    const o = await page.evaluate(() => { const g = window.__game; return { riot: Boolean(g.riot), lab: g.scenery !== g.block.scenery, street: g.block.scenery.root.visible, worn: Boolean(g.wornBy) }; });
-    check(`game ${n}: level 2, and the title's gone`, !o.riot && o.lab && !o.street && !o.worn, JSON.stringify(o));
+    const o = await page.evaluate(() => { const g = window.__game; return { backdrop: Boolean(g.backdrop), level: g.scenery === g.block.scenery ? 1 : g.scenery.station ? 3 : 2, street: g.block.scenery.root.visible, worn: Boolean(g.wornBy) }; });
+    check(`game ${n}: level ${level}, and the title's gone`, !o.backdrop && o.level === level && !o.street && !o.worn, JSON.stringify(o));
     await page.evaluate(() => document.querySelector('[data-action="quit"]').click());
     await frames(page, 6);
-    check(`quit ${n}: back to the Interns`, isLab(await now(page)));
+    check(`quit ${n}: back to level ${level}’s title`, matches(await now(page)));
   }
   // and level 1 from there
   await from(page, 'The cart run');
@@ -102,6 +119,7 @@ async function playing() {
   await frames(page, 6);
   check('and its game’s got its street', await page.evaluate(() => window.__game.scenery.root.visible && window.__game.city.visible));
   check('no errors', !page.errors.length, page.errors.join('; '));
+  await page.context().close();
 }
 
 async function phone() {
@@ -117,10 +135,19 @@ async function phone() {
   await frames(page, 10);
   check('Camera motion at 0: it stays still, and they don’t', a === (await eye()) && isLab(await now(page)));
   await shot(page, 'calm');
+  await from(page, 'The jumps');
+  const b = await eye();
+  await frames(page, 8);
+  check('level 3 with camera motion off', b === (await eye()) && isSpace(await now(page)));
+  await shot(page, 'space-phone');
+  await from(page, 'The bar');
+  check('level 3 back to level 2', isLab(await now(page)));
   check('no errors', !page.errors.length, page.errors.join('; '));
+  await page.context().close();
 }
 
-await Promise.all([laptop(), playing(), phone()]);
+await Promise.all([laptop(), phone()]);
+await Promise.all([playing(2), playing(3)]);
 await browser.close();
 server.close();
 console.log(bad ? `${bad} BAD` : 'all ok');

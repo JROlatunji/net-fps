@@ -34,7 +34,7 @@ const HOME = V(0, 4000, 0); // where it all is
 // The station, from the port you dock at (+Z) to the module on the far side of it (-Z). The top of all of it's at 0
 const PORT = 14;
 const SPINE = 3.2; // m: how fat the long part of it is
-const DECK = { z0: -46, z1: -20, w: 14, mid: -33 }; // the great flat middle of it, where they do it
+export const DECK = { z0: -46, z1: -20, w: 14, mid: -33 }; // the great flat middle of it, where they do it
 const LAB = -74; // the module for experiments
 const SMALL = 0.5; // how big they all are, on it: so it's twice the size (the Groom, Dec 26: “the space station much larger and the cultists smaller”)
 const SHIP = 0.62; // and the rocket, next to it
@@ -86,11 +86,11 @@ function fly(keys, s, at) {
 }
 
 export class Opening {
-  constructor(game) {
+  constructor(game, { title = false } = {}) {
     this.game = game;
     this.root = new THREE.Group();
     this.root.position.copy(HOME);
-    game.scene.add(this.root);
+    if (!title) game.scene.add(this.root);
     // (what game.js asks a Scenery for)
     this.gated = new Map();
     this.wave = null;
@@ -105,10 +105,15 @@ export class Opening {
     this.slab = slab;
     // the rocket, on its own, with nothing it was stood on
     const R = (this.rocket = Object.assign(Object.create(Rocket.prototype), { game, lab, paint, space: new THREE.Group() }));
-    this.ship = new THREE.Group().add(R.build());
-    for (const b of R.boosters) b.visible = false;
-    // (the hatch in the side of it: what it docks by. HATCH up it, and out along its own X)
-    this.ship.add(new Bits().add(new THREE.CylinderGeometry(2.7, 3.1, 1.6, 14).rotateZ(-Math.PI / 2).translate(4.1, HATCH, 0), '#8d949c').add(new THREE.TorusGeometry(2.5, 0.28, 6, 16).rotateY(Math.PI / 2).translate(4.95, HATCH, 0), '#d9a81e').mesh(paint));
+    if (!title) {
+      this.ship = new THREE.Group().add(R.build());
+      for (const b of R.boosters) b.visible = false;
+      // (the hatch in the side of it: what it docks by. HATCH up it, and out along its own X)
+      this.ship.add(new Bits().add(new THREE.CylinderGeometry(2.7, 3.1, 1.6, 14).rotateZ(-Math.PI / 2).translate(4.1, HATCH, 0), '#8d949c').add(new THREE.TorusGeometry(2.5, 0.28, 6, 16).rotateY(Math.PI / 2).translate(4.95, HATCH, 0), '#d9a81e').mesh(paint));
+      this.inside = new THREE.Group();
+      this.bay = new Bay({ game, paint, slab }, this.inside);
+      this.root.add(this.ship, this.inside);
+    }
     R.buildSpace();
     this.space = R.space;
     this.space.visible = true;
@@ -116,20 +121,18 @@ export class Opening {
     R.earth.visible = R.halo.visible = false; // (a bigger one: buildEarth)
     this.buildEarth(R.earth.material.map);
     this.cake = R.cake;
-    this.root.add(this.ship, this.space, this.cake);
-    this.inside = new THREE.Group();
-    this.bay = new Bay({ game, paint, slab }, this.inside);
-    this.root.add(this.inside);
+    this.root.add(this.space, this.cake);
     this.buildStation();
     this.buildMarks();
     this.flock = FLOCK.map((o) => ({ ...o, yaw: o.tilt === 0 && o.z < DECK.z1 && o.z > DECK.z0 ? Math.atan2(-o.x, DECK.mid - o.z) : Math.PI + (o.id - 0.5) * 0.6, look: new THREE.Quaternion(), reach: 0, bow: 0, size: SMALL * (0.92 + 0.16 * some(o.k, 17)) }));
     this.devoted = new Devoted(game, FLOCK.length + 1);
-    this.buildLords();
+    if (!title) this.buildLords();
     this.root.add(this.devoted.root);
     this.buildFire();
     this.lights = Array.from({ length: 4 }, () => new THREE.PointLight(0xffffff, 0, 10));
     this.sun = new THREE.DirectionalLight(0xfff1dc, 0);
     this.root.add(...this.lights, this.sun, this.sun.target);
+    if (title) return;
     // in and out of the dark
     this.cover = new THREE.Mesh(new THREE.PlaneGeometry(4, 4), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0, depthTest: false, depthWrite: false, fog: false }));
     this.cover.renderOrder = 99;
@@ -139,7 +142,7 @@ export class Opening {
   }
 
   dispose() {
-    this.cover.removeFromParent();
+    this.cover?.removeFromParent();
     this.lab.dispose();
   }
   powerOut() {
@@ -999,6 +1002,16 @@ export class Opening {
     this.globe.children[0].material.color.setRGB(dim * (0.55 + 0.45 * dim), dim * (0.7 + 0.3 * dim), dim);
   }
 
+  horizon(cam) {
+    // the edge of the Earth, from here
+    _v.copy(cam.position).sub(HOME).sub(this.globe.position);
+    const up = _v.length();
+    _v.divideScalar(up);
+    this.rim.quaternion.setFromUnitVectors(_y, _v);
+    this.rim.position.copy(this.globe.position).addScaledVector(_v, (WORLD * WORLD) / up);
+    this.rim.scale.setScalar(WORLD * Math.sqrt(1 - (WORLD / up) ** 2));
+  }
+
   // sun: [colour, how bright, from x, y, z]; lights: [colour, how bright, how far, x, y, z] each
   light(sky, sun, lights = []) {
     const { scene, moon } = this.game;
@@ -1144,13 +1157,7 @@ export class Opening {
     for (const m of this.space.children.slice(0, 2)) m.position.copy(cam.position).sub(HOME);
     this.space.children[0].material.color.set(shot === 'low' || shot === 'come' ? 0x071338 : 0x04050c); // (you're nearly in the air, there)
     this.globe.visible = this.rim.visible = shot !== 'plan';
-    // the edge of the Earth, from here
-    _v.copy(cam.position).sub(HOME).sub(this.globe.position);
-    const up = _v.length();
-    _v.divideScalar(up);
-    this.rim.quaternion.setFromUnitVectors(_y, _v);
-    this.rim.position.copy(this.globe.position).addScaledVector(_v, (WORLD * WORLD) / up);
-    this.rim.scale.setScalar(WORLD * Math.sqrt(1 - (WORLD / up) ** 2));
+    this.horizon(cam);
     fov = Math.min(100, cam.aspect < 1.2 ? fov * 1.35 : fov);
     if (Math.abs(cam.fov - fov) > 0.05) (cam.fov = fov), cam.updateProjectionMatrix();
     // up out of black; and at the end of it, into the light in the last one's face. (leapslook.js comes out of that, in the airlock)
