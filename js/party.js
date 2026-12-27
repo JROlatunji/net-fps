@@ -40,16 +40,16 @@ export const profiles = {
   maid: [120, 5.2], flower: [115, 5.5], ring: [95, 5], bartender: [140, 4.8], ex: [110, 5.4], mother: [135, 4.9],
 };
 export const roles = {
-  maid: ['Flowers', 'Toss'], flower: ['Petals', 'Heal'], ring: ['Magic', 'Hide'],
+  maid: ['Flowers', 'Heal'], flower: ['Petals', 'Heal'], ring: ['Magic', 'Hide'],
   bartender: ['Wine', 'Drink'], ex: ['Tears', 'Scream'],
   groom: ['Bubbles', 'Pop'],
   bestman: ['Bubbles', 'Pop'],
-  manager: ['Cover', 'Shield'],
+  manager: ['Shield', 'Shield'],
   crasher: ['Beer', 'Throw'],
   photo: ['Film', 'Trap'],
   dj: ['Bass', 'Drop'],
   caterer: ['Mustard', 'Squirt'],
-  mother: ['Temper', 'Snap'],
+  mother: ['Temper', 'Rage'],
 };
 // Charge a special takes: [least it goes off at, most it holds]. The quick, single-target
 // ones fill slowly, so they need less; the ones that clear a street need more.

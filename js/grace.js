@@ -416,7 +416,7 @@ export const START2 = {
   maid: 'Every hit adds a flower to your bouquet. With three or more, throw it, and it heals everyone near where it lands.',
   flower: 'Every hit gets you another petal. With three or more, throw them in the air and they heal everyone around you.',
   ring: 'Every hit powers up your ring. With four or more, it turns you invisible. Use it to get somebody up, or to push the cart.',
-  bartender: 'Every hit fills up your wine bottle. With three or more, drink it to heal yourself. Just don’t overdo it.',
+  bartender: 'Every hit fills up your wine bottle. With three or more, drink it to heal yourself. You’ll swing faster, too. You just won’t see straight!',
   ex: 'Every hit brings you closer to tears. With four or more, let out a scream, and everything in front of you freezes.',
   manager: 'Every hit charges your shield. With five or more, put it up, and nothing can hurt anyone near you for a few seconds.',
   crasher: 'Every hit gets you another beer. With five or more, throw the bottle and it blows up.',

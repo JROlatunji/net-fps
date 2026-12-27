@@ -1,6 +1,6 @@
 import { scratch, screamWaves, bouquetImpact, beerImpact, wineHeal, swordImpact, ringMagic, RATTLE, sauceBurst, BURST, brokenBottle, bottleBurst, saucedSkin, statusIcon, isPicture } from './ex-effects.js';
 import { guestRole, roles, champagne, charge } from './party.js';
-import { meterText, notYet, specialName } from './abilities.js';
+import { meterText, notYet, readyText } from './abilities.js';
 import { bladeGlow, clawPose, partyPose, outfit, animateGuest, partyEffect, updateFields } from './party-view.js';
 import { showShield, showOwnShield } from './money.js';
 import { PhotoView } from './photoview.js';
@@ -3799,7 +3799,7 @@ export class Game {
           break;
         case 'fizzready':
           if (mine(e)) {
-            this.hud.alert(specialName(this.combat?.role)+' ready'+(this.touch?'':' · R'), 1.5);
+            this.hud.alert(readyText(this.combat?.role, this.touch), 1.5);
             this.tip(champagne(this.combat?.role) ? 'tipPop' : 'tipSpecial');
           }
           break;
