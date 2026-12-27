@@ -372,8 +372,8 @@ From here it's decks: wide, flat, and a few edges to be knocked off. You come ba
 
 | | Who | How it fires | What it's for |
 |---|---|---|---|
-| **Plasma auto rifle** | The Groom, the Best Man, the Crasher, the Bartender, the Mother of the Groom, the Father of the Bride, the Caterer | Hold to fire: 9 a second, 13 each, a bit wild, weaker further off (22 m at most) | The crowd, up close |
-| **Pulse rifle** | The Maid of Honour, the Flower Girl, the Ring Bearer, the Photographer, the DJ, the Ex | A press fires three, close together: 21 each, steady, as hard at 45 m as at 4 | The Choir on the ledges, the Watchers |
+| **Plasma auto rifle** | The Groom, the Best Man, the Wedding Crasher, the Bartender, the Mother of the Groom, the Father of the Bride, the Caterer | Hold to fire: 9 a second, 13 each, a bit wild, weaker further off (22 m at most) | The crowd, up close |
+| **Pulse rifle** | The Maid of Honour, the Florist, the Ring Bearer, the Photographer, the Wedding DJ, the Ex-Girlfriend | A press fires three, close together: 21 each, steady, as hard at 45 m as at 4 | The Choir on the ledges, the Watchers |
 
 - **Specials (R) are as they were,** and hitting things fills them, a bit at a time.
 - **A shot that's nearly on one of them is on it:** they're a bit wider and taller to a rifle than they are, which is mostly for phones.
