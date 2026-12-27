@@ -18,29 +18,12 @@ SAY = {"'Ghrill": 'grill', 'Ghrill': 'grill', 'Fûtlong': 'foot-long', 'Fût': '
 
 THROAT, CROWDS, HELMET = 'throat', 'crowd', 'helmet'
 LINES = {
-    # Vurst
-    'v_soft': (THROAT, ['Soft is the Bun,', 'and deep.']),
-    'v_hand': (THROAT, ['No hand opens what I close.']),
-    'v_last': (THROAT, ['The last', 'shall be Vurst.']),
-    'v_crust': (THROAT, ['Ashes to ashes.', 'Crust to crust.']),
-    'v_made': (THROAT, ['You have made your Bun.', 'Now lie in it.']),
-    'v_come': (THROAT, ['The Vurst', 'is yet to come.']),
-    'p_v': (THROAT, ['The good went in. The bad went in.', 'They came out in a single Skin.', 'The Bun shall close on last and first.', 'You knew the bad.', 'Now taste the Vurst.']),
-    # Ghrill
-    'g_side': (CROWDS, ['Every side shall face the Flame.']),
-    'g_sing': (CROWDS, ['You shall blister.', 'You shall sing.']),
-    'g_wages': (CROWDS, ['The wages of Skin', 'is death.']),
-    'g_well': (CROWDS, ['Well done, good and faithful servant.', 'Well done.']),
-    'g_rare': (CROWDS, ['You came in rare.', 'You shall leave well done.']),
-    'p_g': (CROWDS, ['You came in cold. Lie down. Lie still.', 'None leaves unmarked who meets the Ghrill.', 'First you shall blister. Then you shall spit.', 'You shall be thankful when you split.']),
-    # Fûtlong
-    'f_ends': (HELMET, ['The Bun ends.', 'I do not.']),
-    'f_grave': (HELMET, ['You have one Fût', 'in the grave.']),
-    'f_short': (HELMET, ['Life is short.', 'I am not.']),
-    'f_inch': (HELMET, ['Give him an inch.', 'I shall take a Fût.']),
-    'p_f': (HELMET, ['Short is your life, and short the Bun.', 'I shall go on when both are done.', 'One Fût is in the grave, my friend.', 'You will not live to see the end.']),
-    # the last wall (after g_well, f_short and v_come)
-    'e_one': ('all', ['You shall be one', 'with everything.']),
+    'w_dear': (THROAT, ['Dearly beloved,', 'we are ground together here today.']),
+    'w_thick': (HELMET, ['In thickness,', 'and in length.']),
+    'w_speak': (CROWDS, ['Speak now,', 'or for ever hold your grease.']),
+    'w_v': (THROAT, ['For better,', 'for Vurst.']),
+    'w_g': (CROWDS, ["'Ghrill death do us part."]),
+    'w_all': ('all', ['The two shall become Bun.']),
     # their names, to hear them said
     'n_v': (THROAT, ['Vurst.', 'Hand of the Closing Bun.', 'The Last and the Vurst.']),
     'n_g': (CROWDS, ['Ghrill.', 'Voice of the Splitting Skin.', 'The Oldest Flame.']),

@@ -47,21 +47,18 @@ Dec 26, 2026. **The colours and the checkpoints are his; the rest isn't approved
 
 **Their names and their voices are settled** (his, Dec 27), after Destiny 2's “Xol, Will of the Thousands, Worm God”: **the Carver is Vurst,** Hand of the Closing Bun (his); **the Choirmaster is Ghrill,** Voice of the Splitting Skin; **the Starer is Fûtlong,** Whom No Bun Can Hold. **Never “Hot God”** (his). A third part for each, Claude's, NOT approved: “the Last and the Vurst”, “the Oldest Flame”, “the Fût in Every Grave”. `scripts/cult-voices.py` makes the voices: don't change how they sound.
 
-**The words are to be like Xol's in the Whisper** (his). What Xol says is four things, a few words each: a verdict, or what's going to happen to you. “You shall…”, or a flat fact. Hardly any words, a capital on the one that matters, and nobody answers. Take that, and none of its sentences. **Turned down by him, so don't go back to them:** anything that needs explaining (lamps, warm water, sausages nobody's heard of), and little stories with a punchline, them being hurt or chatty, and Grace and Jamal joking back. Say the Bun or the Flame, not bread, or pass sentence. Puns on their names, hotdogs and sausages (his, Dec 27), **and not on weddings: he didn't ask for that.**
+**About six spoken lines in the whole level, and no more** (his, Dec 27), and they're the wedding vows, gone wrong. He'd told me he hadn't asked for weddings, then read them and liked them better than anything else. Short, slow, like Xol's in the Whisper, and nobody answers. **If one needs explaining, it's out** (“As long as you both shall live. And longer.” was; so were lamps, warm water, and sausages nobody's heard of).
 
-**His** below are kept by him (Dec 27). The rest are Claude's, NOT approved. The poems and the spares are in `LINES`, `scripts/cult-voices.py`. Each speaks where you can see it, or nearly. (This is instead of “Who speaks”, above.)
+| Where | | |
+|---|---|---|
+| **2,** the first big jumps | **Vurst:** “Dearly beloved, we are ground together here today.” | Claude's, NOT approved |
+| **3,** with the Starer in front of the Sun | **Fûtlong:** “In thickness, and in length.” | Claude's, NOT approved |
+| **5,** off the lift | **Ghrill:** “Speak now, or for ever hold your grease.” | Claude's, NOT approved |
+| **7,** the leap at the tiny hole, with the Carver over it | **Vurst:** “For better, for Vurst.” | **His** |
+| **8,** the portals, with the Choirmaster past them | **Ghrill:** “'Ghrill death do us part.” | **His** |
+| **11,** as the last wall goes | **All three:** “The two shall become Bun.” | **His** |
 
-| Where | |
-|---|---|
-| **2,** the first big jumps | **Vurst:** “The last shall be Vurst.” |
-| **3,** with the Starer in front of the Sun | **Fûtlong:** “The Bun ends. I do not.” *(his)* |
-| **4,** the squeeze | **Vurst:** “Ashes to ashes. Crust to crust.” |
-| **5,** off the lift | **Ghrill:** “Every side shall face the Flame.” *(his)* |
-| **7,** the leap at the tiny hole, with the Carver over it | **Vurst:** “Soft is the Bun, and deep.” *(his)* |
-| **8,** the portals, with the Choirmaster past them | **Ghrill:** “You shall blister. You shall sing.” *(his)* |
-| **10,** before the leap | **Fûtlong:** “You have one Fût in the grave.” |
-| **11,** as the last wall goes | **Ghrill:** “Well done, good and faithful servant. Well done.” · **Fûtlong:** “Life is short. I am not.” · **Vurst:** “The Vurst is yet to come.” · **All three:** “You shall be one with everything.” |
-| Spare | **Vurst:** “No hand opens what I close.” *(his)* · “You have made your Bun. Now lie in it.” · **Ghrill:** “The wages of Skin is death.” · “You came in rare. You shall leave well done.” · **Fûtlong:** “Give him an inch. I shall take a Fût.” |
+(This is instead of “Who speaks”, above. Where each one goes, and who says it, is Claude's.)
 
 Names for the rest of the cult, Claude's, NOT approved: all of them, the Wurstshippers; the Kneelers, Underdogs; the ones on all fours, Downward Dogs; the Bearer, the Coldcutter; the Watcher, the Dogwatch; the Choir, the Choirizo; the astronauts once they've turned, Frankonauts.
 
