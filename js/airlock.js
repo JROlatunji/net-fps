@@ -55,8 +55,8 @@ export class Airlock {
       box(...x(0.3, 0.24), 2.98, 3.04, -2.9, 19.9, orange);
     }
     // the pit: a line to jump from, somewhere to come down on the other side, and mats all over the bottom of it
-    for (let i = 0; i < 12; i++) box(-3 + i * 0.5, -2.5 + i * 0.5, 0.001, 0.012, 14.02, 14.3, i % 2 ? dark : orange), box(-3 + i * 0.5, -2.5 + i * 0.5, 0.001, 0.012, 2.7, 2.98, i % 2 ? dark : orange);
-    for (let a = 0; a < 3; a++) for (let b = 0; b < 5; b++) if (!(a === 2 && b === 4)) box(-2.9 + a * 1.97, -1.03 + a * 1.97, -2.8, -2.72, 3.1 + b * 2.17, 5.17 + b * 2.17, (a + b) % 2 ? [0.1, 0.2, 0.42] : [0.13, 0.25, 0.5]);
+    for (let i = 0; i < 12; i++) box(-3 + i * 0.5, -2.5 + i * 0.5, 0.001, 0.012, 14.02, 14.3, i % 2 ? dark : orange), box(-3 + i * 0.5, -2.5 + i * 0.5, 0.001, 0.012, 1.4, 1.68, i % 2 ? dark : orange);
+    for (let a = 0; a < 3; a++) for (let b = 0; b < 5; b++) box(-2.9 + a * 1.97, -1.03 + a * 1.97, -6.2, -6.12, 1.8 + b * 2.43, 4.13 + b * 2.43, (a + b) % 2 ? [0.1, 0.2, 0.42] : [0.13, 0.25, 0.5]);
     // round the way you came in
     box(-3.05, -2.88, 0, 2.7, 14.9, 15.1, steel), box(-3.05, -2.88, 0, 2.7, 16.9, 17.1, steel), box(-3.05, -2.88, 2.5, 2.7, 14.9, 17.1, steel);
     // the way into the station: shut, and staying shut

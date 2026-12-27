@@ -65,8 +65,8 @@ const press = (to, run, jump) => {
   const now = w.players.get('me').m;
   if (Math.hypot(now.x - m.x, now.z - m.z) < 2) { const e = Math.hypot(mine.x - now.x, mine.y - now.y, mine.z - now.z); if (e > worst) (worst = e), (at = w.dir.t); }
   else mine = { ...now };
-  // (the other one runs straight off the end of it. In the airlock that's only the pit, and it does no harm)
-  { const q = w.players.get('pal'); if (q.m.g && q.m.y < -2.5 && q.m.z > 2.9 && q.m.z < 4) assert.ok(q.c.hp === q.c.maxHp && !(q.lv.out > 0)), (pits = true), Object.assign(q.m, { y: 0, z: 0 }); }
+  // (the other one runs straight off the end of it. In the airlock that's only the pit: it does no harm)
+  { const q = w.players.get('pal'); if (q.m.g && q.m.y < -6 && q.m.z > 1.6 && q.m.z < 14) assert.ok(q.c.hp === q.c.maxHp && !(q.lv.out > 0)), (pits = true), Object.assign(q.m, { y: 0, z: 0 }); }
   applyInput(w, 'pal', still({ f: 1, sprint: true }));
   if (k++ % 2) tick(w), (rends = V.rends), along().list.forEach((o, n) => (reached[n] ??= Math.hypot(now.x - o.at[0], now.z - o.at[2]) < 1.2 && Math.abs(now.y - o.at[1]) < 2.5 ? w.dir.t : undefined));
 };
@@ -119,6 +119,30 @@ assert.ok(me.m.y < -80 && me.m.x < J.DOOR.x0, 'in the room at the bottom');
 assert.ok(worst < 0.3, 'my own machine works out the same as the host (but for being shot at: a few cm): ' + worst + ' at ' + at);
 console.log(`round it in ${w.dir.t.toFixed(0)} s, ${got('rail', 'me').length} checkpoints; prediction out by ${worst.toFixed(4)} m at most`);
 assert.ok(pits, 'into the pit in the airlock, and no harm done');
+// it's how you learn: there's no way out of the pit but the stairs, back to where you started, and no way over it but your jets, whatever you try
+{
+  let [seed, high, far] = [77, -99, 99];
+  const rnd = () => ((seed = (seed * 48271) % 2147483647), seed / 2147483647);
+  for (let n = 0; n < 3000; n++) {
+    const low = n % 2 === 0; // from the bottom of it, with everything you've got; or from the start, or any of the stairs, with everything but your jets
+    const x = rnd() * 5 - 2.5;
+    const me = J.start(low ? [x, -6.2, 2.5 + rnd() * 9.8] : n % 4 === 1 ? [x, 0, 14.4 + rnd() * 5] : [x, (-6.2 * Math.min(14, Math.floor((x + 3) / 0.38) + 1)) / 14, 13 + rnd() * 0.9]);
+    const [ax, at, hold] = [rnd() * 2 - 1, Math.floor(rnd() * 70), Math.floor(rnd() * 70)];
+    for (let k = 0; k < 420; k++) {
+      const jump = low ? (k > at && k < at + 3) || (k > at + 3 + hold && k < at + 260) : k > at && k < at + 30;
+      J.step(me, { x: Math.abs(ax) > 0.6 ? ax : 0, z: -1, run: true, jump }, k / 60, 1 / 60);
+      if (!low && me.pushed) break; // (that's your jets)
+      if (low) (high = Math.max(high, me.p[1])), assert.ok(me.p[1] < -1, 'nobody gets out of the pit: ' + me.p);
+      else (far = me.p[1] > -0.1 ? Math.min(far, me.p[2]) : far), assert.ok(!(me.on && me.p[1] > -0.1 && me.p[2] < 1.9), 'nor over it without jets: ' + me.p);
+    }
+  }
+  // and up the stairs, on foot
+  const me = J.start([2.8, -6.2, 12.4]);
+  const go = (x, z) => { for (let k = 0; k < 300 && Math.hypot(x - me.p[0], z - me.p[2]) > 0.15; k++) { const l = Math.hypot(x - me.p[0], z - me.p[2]); J.step(me, { x: (x - me.p[0]) / l, z: (z - me.p[2]) / l, run: false, jump: false }, k / 60, 1 / 60); } };
+  go(2.6, 13.45), go(-2.6, 13.45), go(-2.6, 15);
+  assert.ok(me.on && Math.abs(me.p[1]) < 0.01 && me.p[2] > 14.7, 'up the stairs: ' + me.p);
+  console.log(`the pit: as high as ${high.toFixed(1)} m from the bottom of it, and as near as ${(far - 1.7).toFixed(1)} m to the other side without jets`);
+}
 // the other one: falls and comes back, unhurt
 assert.ok(pal().lv.falls > 1 && got('back', 'pal').length > 1, 'falls, and is back at the checkpoint: ' + JSON.stringify([pal().lv, got('back', 'pal').length, pal().m]));
 assert.ok(pal().c.hp === pal().c.maxHp && !pal().c.down, 'and it costs nothing');

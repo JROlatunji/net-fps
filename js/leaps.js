@@ -54,18 +54,20 @@ function lay() {
   // 1. (0:00) Out through a hole in the hull. (0:06) Over the first gap, between two uprights: too far either way and you've hit one.
   // (0:21) And the first leap down, over to a shelf on the left
   from(0, 0, 0), sign(22, 0, 9);
-  // The rocket's airlock (the Groom, Dec 26): and the first jump of all's in it, over a pit you can't come to any harm in. Too far without your jets (11 m); too deep to jump out of without
-  // them (2.8); and there are stairs, back to where you started
-  slab(-20, -14, -3, 3, 0, 'floor', 0.4), slab(-14, -3, -3, 3, -2.8, 'floor', 0.4), slab(-3, 3, -3, 3, 0, 'floor', 0.4), can([-40, 0, 1], [-25, 0, 1], 5);
-  box(-20, -14, -3, 3, -3.2, -0.4, 'inside'), box(-3, 3, -3, 3, -3.2, -0.4, 'inside'), box(-20.4, -20, -3.4, 3.4, -3.2, 7, 'inside');
-  for (let i = 0; i < 6; i++) box(-14 + 0.4 * i, -13.6 + 0.4 * i, 1.4, 3, -2.8, -0.4 * (i + 1), 'floor');
-  for (const e of [-3.4, 3]) { box(-20, 3, e, e + 0.4, -3.2, 0.9, 'inside'), box(-20, 3, e, e + 0.4, 3, 7, 'inside'), box(-20, 3, e + 0.15, e + 0.25, 0.9, 3, 'glass'); for (const f of [-20, -16.5, -12.7, -8.9, -5.1, -1.3, 2.4]) box(f, f + 0.6, e, e + 0.4, 0.9, 3, 'inside'); }
+  // The rocket's airlock (the Groom, Dec 26): and the first jump of all's in it, over a pit you can't come to any harm in. It's how you learn, so there's no way over but to jump and use
+  // your jets (his, Dec 27): too far without them (12.3 m: 11 could just be done, at a run, jumping late), and nearly twice as deep as you can get up with them (3.4). The stairs are on the side you start from,
+  // and only there (his): from the bottom, along under the edge you jump from, and up on to it
+  const PIT = -6.2;
+  slab(-20, -14, -3, 3, 0, 'floor', 0.4), slab(-14, -1.7, -3, 3, PIT, 'floor', 0.4), slab(-1.7, 3, -3, 3, 0, 'floor', 0.4), can([-40, 0, 1], [-25, 0, 1], 5);
+  box(-20, -14, -3, 3, PIT - 0.4, -0.4, 'inside'), box(-1.7, 3, -3, 3, PIT - 0.4, -0.4, 'inside'), box(-20.4, -20, -3.4, 3.4, PIT - 0.4, 7, 'inside');
+  for (let i = 0; i < 13; i++) box(-14, -12.9, -3 + 0.38 * i, -2.62 + 0.38 * i, PIT, (PIT * (i + 1)) / 14, 'floor'); // (and room at the foot of them to turn on to them)
+  for (const e of [-3.4, 3]) { box(-20, 3, e, e + 0.4, PIT - 0.4, 0.9, 'inside'), box(-20, 3, e, e + 0.4, 3, 7, 'inside'), box(-20, 3, e + 0.15, e + 0.25, 0.9, 3, 'glass'); for (const f of [-20, -16.5, -12.7, -8.9, -5.1, -1.3, 2.4]) box(f, f + 0.6, e, e + 0.4, 0.9, 3, 'inside'); }
   box(-20, 3, -3, 3, 6.6, 7, 'inside'), box(-20.4, 3, -3.4, 3.4, 7, 7.3, 'hull');
   across(3, -5, 5, -3, 7.3, -1.5, 1.5, 0, 3.1, 'hull', 0.6), slab(3, 3.6, -1.5, 1.5, 0, 'floor', 0.4), door(3.65, -1.5, 1.5, 0, 3.1);
   slab(3.6, 6.4, -1.1, 1.1, 0, 'floor'), box(11, 12, 2.7, 7, -8, 10, 'hull'), box(11, 12, -4, 0.7, -8, 10, 'hull'), slab(17.6, 26.4, 2.9, 4.5, -0.8), box(16, 28, 4.5, 9, -6, 4, 'hull'), slab(40, 48, -9, -6.6, -9), box(38, 82, -15, -9, -15, -3, 'hull');
   girder([-6, 9, 9], [150, 26, 9]), girder([-30, -24, -18], [120, -24, -18]), sails([10, 26, 9], [10, 60, 16]), sails([60, 34, 9], [60, 70, 16]), sails([20, -26, -18], [20, -62, -10]), sails([80, -26, -18], [80, -62, -10]), can([36, -17, -9], [84, -17, -9], 5), girder([22, 9, 2], [22, 20, 8]);
   rail(-15, 0, 0); // (the Groom, Dec 27: 11 of them, out of 23)
-  look(0.8, -3, 0, 1), go(-14.5, -0.3, 0), hop(-1.6, -0.4, 0, 'Over the pit, in the airlock: it can do you no harm'), look(0.6, 3, 0, 1), go(5.9, 0.2, 0), look(0.8, 18, 3.6, 0), hop(18.6, 3.7, -0.8, 'Over the first gap, between the uprights'), go(25.8, 3.5, -0.8), look(1.2, 42, -7.6, -8), hop(41, -7.6, -9, 'The first leap down, over to the left'), go(45, -7.8, -9);
+  look(0.8, -3, 0, 1), go(-14.5, -0.3, 0), hop(-0.4, -0.4, 0, 'Over the pit, in the airlock: it can do you no harm'), look(0.6, 3, 0, 1), go(5.9, 0.2, 0), look(0.8, 18, 3.6, 0), hop(18.6, 3.7, -0.8, 'Over the first gap, between the uprights'), go(25.8, 3.5, -0.8), look(1.2, 42, -7.6, -8), hop(41, -7.6, -9, 'The first leap down, over to the left'), go(45, -7.8, -9);
   // 2. (0:27) A corridor there's barely room for one of you in. (0:33) The first blocks. (0:45) A massive leap down, right over to the other side, on to a shelf with
   // more of them; (0:50) and past those
   (SEC = 2), sign(88, 0, -2);

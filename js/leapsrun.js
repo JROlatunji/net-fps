@@ -34,6 +34,7 @@ export function stepLeap(state, input) {
 }
 
 const at = ([x, y, z], yaw = 0, m = {}) => ({ x, y, z, vx: 0, vy: 0, vz: 0, g: 1, yaw, pitch: 0, k: 1, h: 0, lp: 1, T: m.T ?? 0, od: m.od ?? 0 });
+const inPit = (m) => m.y < -0.3 && m.y > -7 && m.z > 1.2 && m.z < 14.5 && Math.abs(m.x) < 3.2;
 const inRoom = (J, m) => m.y < -80 && m.x < J.DOOR.x0 && m.x > J.DOOR.x0 - 21;
 const fresh = () => ({ rail: 0, out: 0, den: 0, falls: 0 });
 
@@ -129,7 +130,7 @@ export function stepLeaps(world, d, dt, { over, say = () => {}, speak = () => {}
     }
     const sec = J.RAILS[L.rail][4];
     // (in the pit, to begin with: you've the stairs. A bot's put back, or it'd stand there)
-    if (p.bot && m.g && m.y < -1 && m.y > -3 && m.z > 2.5 && Math.abs(m.x) < 3) fall(world, p);
+    if (p.bot && m.g && inPit(m)) fall(world, p);
     if (m.y < Math.min(V.low[sec], V.low[sec + 1] ?? 99) - 14) fall(world, p);
   }
   // the wall across from the thin one in 3 goes, once, as the first of you lands on it (only to look at: leapslook.js)
