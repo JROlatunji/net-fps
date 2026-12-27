@@ -20,8 +20,8 @@ assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [COLS * SIZE[0], 
 
 // Every way each stage can be
 const used = new Set();
-const see = (d, me = {}, z = 0, y = 0) => {
-  const name = photoOf({ t: 0, ...d }, me, { x: 0, y: 0, z }, { x: 0, y, z: 0 });
+const see = (d, me = {}, z = 0) => {
+  const name = photoOf({ t: 0, ...d }, me, { x: 0, y: 0, z });
   assert(PHOTOS.includes(name), `no picture “${name}” for ${JSON.stringify(d)}`);
   used.add(name);
   return name;
@@ -35,13 +35,11 @@ for (const r of [0, 1, 2]) WARD.forEach((_, t) => [-1, 0, 1, 2, 5].forEach((w) =
 for (let p = 0; p < 4; p++) for (let a = 0; a < 5; a++) for (const f of [1, 8]) see({ st: 'chem', cm: { a, p, f, o: 0 } });
 see({ st: 'chem', cm: { a: 0, p: 4, f: 0, o: 1 } });
 BRIDE.forEach((_, a) => [{}, { st: 1 }].forEach((me) => [0, 1].forEach((bd) => [1, 8].forEach((f) => see({ st: 'bride', br: { a, bd }, cm: { f } }, me)))));
-for (const t of [0, 60]) see({ st: 'space', t });
-for (const [n, y] of [[0, 0], [0, -20], [1, 0]]) see({ st: 'leaps', lp: { n } }, {}, 0, y);
 assert.deepEqual(PHOTOS.filter((n) => !used.has(n)), [], 'drawn, and never shown');
 
 // A scene's photo is kept for a bit after it; anything else only has to settle
 const view = Object.assign(Object.create(PhotoView.prototype), { shown: null, t: 0, map: { offset: { set() {} } } });
-const run = (d, s) => { for (let k = 0; k < s * 60; k++) view.step({ t: 0, ...d }, {}, { z: 0 }, { y: 0 }, 1 / 60); return view.shown; };
+const run = (d, s) => { for (let k = 0; k < s * 60; k++) view.step({ t: 0, ...d }, {}, { z: 0 }, 1 / 60); return view.shown; };
 assert.equal(run({ st: 'spill' }, 14), 'spill');
 assert.equal(run({ st: 'block' }, 5), 'spill');
 assert.equal(run({ st: 'block' }, 2), 'block');

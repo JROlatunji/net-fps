@@ -2594,7 +2594,7 @@ export class Game {
       this.leftClaw.visible = this.sleeve.visible = this.upperSleeve.visible = this.bottle.visible = false;
       this.props[1].visible = this.props[2].visible = false;
       this.updateHandView(c, dt, handView);
-      if (handView === this.photoView) this.photoScreen.step(this.lastView?.['d:0'], c, this.pos, this.vel, dt);
+      if (handView === this.photoView) this.photoScreen.step(this.lastView?.['d:0'], c, this.pos, dt);
       if (handView === this.ringView) this.ringMagic(c.cloak, c.act === POP ? c.actT / 1000 : 0, this.time);
       return;
     }

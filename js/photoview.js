@@ -9,10 +9,9 @@ import { MASS } from './horde.js';
 import { ACTS as WARD_ACTS } from './ward.js';
 import { ACTS as BRIDE_ACTS } from './bride.js';
 import { CAR as LAB_CAR } from './level2.js';
-import { OPEN } from './level3.js';
 import { tierCount } from './team.js';
 
-const SCENES = new Set(['spill', 'emerge', 'burp', 'wedding', 'fall', 'space', 'devoted']);
+const SCENES = new Set(['spill', 'emerge', 'burp', 'wedding', 'fall']);
 const KEEP = 6; // s the photo of a scene stays up, after it
 const SETTLE = 0.6; // s something's been going on before there's a photo of it (the cart's let go of and picked up again, over and over)
 const HOT = 3.1; // s left, and the concoction's lost its temper (goo.js mood)
@@ -47,8 +46,8 @@ const church = (b, c, inside) => {
   return { ready: 'punch', held: 'carried', fly: 'thrown', floor: 'jilted', open: 'hurt' }[act] ?? act;
 };
 
-// Which it is. d: how the game's going (director.js packDirector); me: you (sim.js, your c:); pos, vel: where you are, and how fast you're going
-export function photoOf(d, me, pos, vel) {
+// Which it is. d: how the game's going (director.js packDirector); me: you (sim.js, your c:); pos: where you are
+export function photoOf(d, me, pos) {
   switch (d.st) {
     case 'block':
       return d.cart && tierCount(d.cart[4]) <= 3 ? 'cakehurt' : d.op ? 'push' : 'block';
@@ -65,10 +64,8 @@ export function photoOf(d, me, pos, vel) {
     case 'bride':
       return d.br ? church(d.br, d.cm, me?.st) : 'wedding';
     case 'space':
-      return d.t < OPEN.near ? 'space' : 'devoted';
-    // (nobody's anything in their hands on the jumps, so far)
     case 'leaps':
-      return d.lp?.n ? 'far' : vel.y < -9 ? 'faith' : 'jumps';
+      return 'cultist'; // (one for all of level 3 till it's done: the Groom, Dec 27. Nobody's anything in their hands there yet)
     default:
       return d.st; // (level 1's other stages: each has one by its own name)
   }
@@ -109,9 +106,9 @@ export class PhotoView {
   }
 
   // Each frame
-  step(d, me, pos, vel, dt) {
+  step(d, me, pos, dt) {
     if (!d || !this.map) return;
-    const now = photoOf(d, me, pos, vel);
+    const now = photoOf(d, me, pos);
     this.t = now === this.shown ? 0 : this.t + dt;
     if (now === this.shown || (this.shown && this.t < (SCENES.has(this.shown) ? KEEP : SETTLE))) return;
     const n = PHOTOS.indexOf(now);
