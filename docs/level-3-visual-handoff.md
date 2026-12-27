@@ -14,7 +14,7 @@ Play it: `?level=3&cp=24`, or on the main menu, the line at the bottom: Level 3,
 
 ## Decided since (Dec 26): it's a horror level
 
-His, and it wins over anything below that says otherwise. The plan, the palettes and the poems: [level-3-look-plan.md](level-3-look-plan.md).
+His, and it wins over anything below that says otherwise. The plan, the palettes and the poems: [level-3-look-plan.md](level-3-look-plan.md). Ideas for the body horror, for him to pick from (none built): [level-3-body-horror.md](level-3-body-horror.md).
 
 - **Scary all the way through:** low light, deep shadow, strong contrast from ethereal, glowing colours. Glimpses at first, swarming by the end, and quiet stretches in between.
 - **The station's being overrun while you cross it.** They crawl all over it, chase down astronauts and drag them away.
