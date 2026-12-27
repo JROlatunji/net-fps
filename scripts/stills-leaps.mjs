@@ -137,7 +137,7 @@ const errors = [];
   await page.evaluate(() => window.__game.renderer.setAnimationLoop(null));
   for (const name of names.split(',')) {
     const [eye, to, T, bang, was = 0, lock, more] = PLACES[name];
-    const at = more ? was : [0, 0, 1, 1, 1, 2, 3, 3, 3, 3, 4, 4, 4, 5, 5, 6, 6, 7, 7, 8, 9, 9, 10][was]; // (there were 23 of them)
+    const at = more ? was : [0, 0, 1, 1, 1, 2, 3, 3, 3, 3, 4, 4, 4, 5, 5, 6, 6, 7, 7, 7, 8, 8, 9][was]; // (there were 23 of them)
     const [shot, calls] = await page.evaluate(([eye, to, T, bang, at, lock, more]) => {
       const g = window.__game;
       if (to === 'near') {

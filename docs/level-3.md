@@ -133,7 +133,7 @@ You run and jump as you always have, with two changes. You learn both in the air
 
 Nobody dies from it. The magnet has you back at your last checkpoint a second later, with all your health.
 
-- **The checkpoints are small magnet holsters,** the same as the one on the module for experiments (his, Dec 26; they were yellow handrails, and nobody calls them that any more). There are 11 (he cut 12 of the 23, Dec 27). Get to it and the space magnet's plugged in there, and that's what pulls you back if you fall. **Everybody has their own** (his, Dec 27): you only see yours, nobody else's getting further does anything for you, and nobody's brought along to the last room. (After 90 s its door goes without them.)
+- **The checkpoints are small magnet holsters,** the same as the one on the module for experiments (his, Dec 26; they were yellow handrails, and nobody calls them that any more). There are 10 (he cut 13 of the 23, Dec 27). Get to it and the space magnet's plugged in there, and that's what pulls you back if you fall. **Everybody has their own** (his, Dec 27): you only see yours, nobody else's getting further does anything for you, and nobody's brought along to the last room. (After 90 s its door goes without them.)
 - **It costs you time, and it's on the scorecard:** falls get a column. No health lost while you're jumping.
 - **Fall three times from the same rail** and you come back at the next one, if one of your friends is already there. They've reeled you in.
 - **The door at the end of each section opens once half of you are there.** Twenty seconds later everybody else is pulled in. Nobody waits for ever, and nobody misses the fight.

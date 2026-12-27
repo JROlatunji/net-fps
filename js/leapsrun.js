@@ -128,7 +128,7 @@ export function stepLeaps(world, d, dt, { over, say = () => {}, speak = () => {}
       if (Math.hypot(m.x - x, m.z - z) >= J.GRAB || Math.abs(m.y - y) >= 1) continue;
       L.rail = i;
       // (the first of you to each of them: Grace, and what Jamal says to that. Everybody hears it. The bots don't set it off if there's anybody real)
-      const at = i + 1;
+      const at = i < 8 ? i + 1 : i + 2; // (9's said without one: below)
       if (at > (V.said ?? 0) && who.includes(p)) (V.said = at), say(`chk${at}`), say(`chk${at}b`);
       world.events.push({ k: 'leap', p: p.id, what: 'rail', n: i, sec: J.RAILS[i][4] });
       break;
@@ -138,6 +138,8 @@ export function stepLeaps(world, d, dt, { over, say = () => {}, speak = () => {}
     if (p.bot && m.g && inPit(m)) fall(world, p);
     if (m.y < Math.min(V.low[sec], V.low[sec + 1] ?? 99) - 14) fall(world, p);
   }
+  // down the hidden hole, and back on the station: the first of you
+  if ((V.said ?? 0) < 9 && who.some(({ m }) => m.g && m.x > 261 && m.x < 278 && Math.abs(m.z + 110.9) < 0.6 && m.y < -36 && m.y > -38)) (V.said = 9), say('chk9'), say('chk9b');
   // the wall across from the thin one in 3 goes, once, as the first of you lands on it (only to look at: leapslook.js)
   if (!V.bang && all.some(({ m }) => m.g && m.y < -43 && m.y > -45 && Math.abs(m.x - 5.95) < 1.2 && m.z < -160 && m.z > -169)) V.bang = Math.max(0.01, d.t + 0.6);
   // the switch for the door out: a hit, or Use, from anybody who's got to it (his, Dec 27). It's yours to do: a bot only does it if there's nobody real, or you've left them stood there

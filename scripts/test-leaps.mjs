@@ -129,6 +129,7 @@ while (!round(0.5 + 0.7 * tries)) assert.ok(++tries < 12, 'somebody can get roun
 const me = w.players.get('me');
 assert.equal(me.lv.falls, 0, 'round it without falling');
 assert.equal(got('right', 'me').length, 1, 'through the right portal');
+assert.deepEqual(events.filter((e) => e.k === 'say' && /^chk\d+$/.test(e.id)).map((e) => e.id), ['chk2', 'chk3', 'chk4', 'chk5', 'chk6', 'chk7', 'chk8', 'chk9', 'chk10', 'chk11'], 'something said at each, in order');
 assert.equal(me.lv.rail, J.RAILS.length - 1, 'every checkpoint on the way: ' + me.lv.rail);
 assert.ok(me.m.y < -80 && me.m.x < J.DOOR.x0, 'in the room at the bottom');
 assert.ok(worst < 0.3, 'my own machine works out the same as the host (but for being shot at: a few cm): ' + worst + ' at ' + at);

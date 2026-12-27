@@ -66,7 +66,7 @@ function lay() {
   across(3, -5, 5, -3, 7.3, -1.5, 1.5, 0, 3.1, 'hull', 0.6), slab(3, 3.6, -1.5, 1.5, 0, 'floor', 0.4), door(3.65, -1.5, 1.5, 0, 3.1);
   slab(3.6, 6.4, -1.1, 1.1, 0, 'floor'), box(11, 12, 2.7, 7, -8, 10, 'hull'), box(11, 12, -4, 0.7, -8, 10, 'hull'), slab(17.6, 26.4, 2.9, 4.5, -0.8), box(16, 28, 4.5, 9, -6, 4, 'hull'), slab(40, 48, -9, -6.6, -9), box(38, 82, -15, -9, -15, -3, 'hull');
   girder([-6, 9, 9], [150, 26, 9]), girder([-30, -24, -18], [120, -24, -18]), sails([10, 26, 9], [10, 60, 16]), sails([60, 34, 9], [60, 70, 16]), sails([20, -26, -18], [20, -62, -10]), sails([80, -26, -18], [80, -62, -10]), can([36, -17, -9], [84, -17, -9], 5), girder([22, 9, 2], [22, 20, 8]);
-  rail(-15, 0, 0); // (the Groom, Dec 27: 11 of them, out of 23)
+  rail(-15, 0, 0); // (the Groom, Dec 27: 10 of them, out of 23)
   look(0.8, -3, 0, 1), go(-14.5, -0.3, 0), hop(-0.4, -0.4, 0, 'Over the pit, in the airlock: it can do you no harm'), look(0.6, 3, 0, 1), go(5.9, 0.2, 0), look(0.8, 18, 3.6, 0), hop(18.6, 3.7, -0.8, 'Over the first gap, between the uprights'), go(25.8, 3.5, -0.8), look(1.2, 42, -7.6, -8), hop(41, -7.6, -9, 'The first leap down, over to the left'), go(45, -7.8, -9);
   // 2. (0:27) A corridor there's barely room for one of you in. (0:33) The first blocks. (0:45) A massive leap down, right over to the other side, on to a shelf with
   // more of them; (0:50) and past those
@@ -156,7 +156,6 @@ function lay() {
   box(11.6, 12, -12.4, -1.2, -32, -16, 'green'), box(11.6, 12, 1.2, 12.4, -32, -16, 'green'), box(11.6, 12, -1.2, 1.2, -29.2, -16, 'green'), box(12, 36, -12.4, -12, -32, -16, 'green'), box(12, 36, 12, 12.4, -32, -16, 'green'), box(36, 36.4, -12.4, 12.4, -32, -16, 'green');
   box(28.2, 29.4, 5.4, 10.9, -32, -29.4, 'hedge'), box(28.2, 36, 5, 5.8, -32, -29.4, 'hedge'), box(18, 22, -9, -5, -32, -31.5, 'bed'), box(17, 20, 4, 8, -32, -31.5, 'bed'), box(26, 32, -8, -3, -32, -31.4, 'bed');
   slab(31, 48, 8.55, 9.65, -37, 'floor', 0.4), box(30.6, 31, 8.1, 10.1, -37.4, -32.7, 'inside'), box(31, 48, 8.15, 8.55, -37, -34.95, 'inside'), box(31, 48, 9.65, 10.05, -37, -34.95, 'inside'), box(32.4, 48, 8.15, 10.05, -34.95, -34.5, 'inside'), box(31, 32.4, 8, 8.4, -34.95, -32, 'inside'), box(31, 32.4, 9.8, 10.2, -34.95, -32, 'inside'), box(32.4, 32.8, 8, 10.2, -34.95, -32.7, 'inside');
-  rail(34.4, 9.1, -37);
   go(11, 0, -32), go(19, 0, -32), look(2.6, 30, -4, -28), go(26, 9, -32), go(27, 11.45, -32), go(30.4, 11.45, -32), look(0.7, 31.7, 9.1, -33), go(30.55, 9.1, -32), drop(31.7, 9.1, -37), go(47, 9.1, -37);
   // 10. (5:15) Out over the abyss again. (5:17) Round a corner, on a ledge you can hardly get your feet on, (5:30) and on, and on. (5:35) And at the end of it: down there
   (SEC = 10), sign(80, 14, -28);
