@@ -66,8 +66,8 @@ for (const name of what.split(',')) {
       for (let i = 0; i < 1500; i++) { Object.assign(p.m, m); g.active = true; g.updatePlay(1 / 30), (g.time += 1 / 30); if ([...g.dogs.values()].some((q) => q.kind === 22)) break; }
     });
   }
-  const end = real ? 290 : 0;
-  const shots = real ? end : Math.round((2.9 + (/carver|starer|choirmaster/.test(name) ? 0.7 : 0)) * FPS);
+  const end = real ? 330 : 0;
+  const shots = real ? end : Math.round((3 + (/carver|starer|choirmaster/.test(name) ? 0.7 : 0)) * FPS);
   for (let i = 0; i < shots; i++) {
     const r = await page.evaluate(([name, i, FPS, hit, real]) => {
       const g = window.__game;
@@ -81,7 +81,7 @@ for (const name of what.split(',')) {
           w.players.get(g.net.myId).c.hp = 100;
           return { hit: true, j, shot: g.renderer.domElement.toDataURL('image/png') };
         }
-        const over = hit !== null && i - hit > (name === 'play' ? 1.7 : 1.35 * 4) * FPS;
+        const over = hit !== null && i - hit > (name === 'play' ? 2 : 1.75 * 4) * FPS;
         if (name === 'side') {
           // (from the side: where it happened)
           const o = L.ends.all.find((q) => q.on);
@@ -120,7 +120,7 @@ for (const name of what.split(',')) {
       g.dogs.clear();
       g.scenery.update({ ...window.__d, t: T, lp: { ...window.__d.lp, T, k: undefined, r: L.rends.list.map(() => T - 99) } }, 0, T);
       E.cult.time.value = T;
-      const o = E.go(name, pose, { gait: name === 'runner' ? 0.3 : 0, id: 0.37, at: Math.max(0, t - before) });
+      const o = E.go(name, pose, { gait: name === 'runner' ? 0.3 : 0, id: 0.37, v: new Vec(0.3, 0.3, -2.4 * Math.sqrt(size * S.far)), at: Math.max(0, t - before) });
       o.u.froze.value = 40;
       window.__spec.o = o;
       L.endLamps[0].k = t < before ? 0 : o.k, L.endLamps[0].p.copy(o.at);

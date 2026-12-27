@@ -1,12 +1,14 @@
 // How one of the cult dies (the Groom, Dec 27): it goes into its own eye. All of it, as black as it was and the same light round the edge of it, is drawn into the white light it's got for a
-// face, the nearest of it first and its hands and feet last; that's all there is left; it flashes; and it's gone. (Not a black hole: that was the first go, and he turned it down)
+// face, the nearest of it first and its hands and feet last; that's all there is left; it flashes; and it's gone.
+// And it's alive while that happens (his, too): the blow knocks it back and bends it over, its arms fly out, and then it's clawing at its own face and kicking, all the way in. (Not a black hole: that was the first go, and he turned it down)
 // Any of them, whatever they're made of (cultists.js, and the Kneelers in devoted.js): the bigger it is the longer it takes. leapslook.js has the only ones there are to kill, so far.
 // All of it's worked out from how long ago it was. How long, how big and the noise of it are Claude's, NOT approved.
 import * as THREE from 'three';
 import { NECK, NOISE, SNAP, FACE, body, head } from './devoted.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
-export const SHUT = 0.72; // s from when it's killed till there's only its eye left, for the ones on all fours
+export const HURT = 0.24; // s that it only takes the blow, before it starts to go in, for the ones on all fours
+export const SHUT = 0.86; // s from then till there's only its eye left
 export const FLASH = 0.34; // s, and most of it's in the first third
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const clamp = (v) => Math.max(0, Math.min(1, v));
@@ -25,9 +27,42 @@ const PULL = `
     d = d * cos(a) + cross(axis, d) * sin(a) + axis * dot(axis, d) * (1. - cos(a));
     return eye + d * (1. - k);
   }`;
+// What it does about it. age: s since it was hit (slower, the bigger it is); base: what it bends about; stem: from there to its eye; bow: which way it's bent, and how far
+const REACT = `
+  uniform float age; uniform vec3 base; uniform vec3 stem; uniform vec4 bow;
+  vec3 rot(vec3 d, vec3 x, float a) { return d * cos(a) + cross(x, d) * sin(a) + x * dot(x, d) * (1. - cos(a)); }
+  // (at: whatever it's fixed to, that it bends with)
+  float bent(vec3 at) { return bow.w * clamp(dot(at - base, stem) / dot(stem, stem), 0., 1.); }`;
+// (an arm: flung wide by it, and then both hands to its own face, and shaking. A leg: kicking. A knife: dropped)
+const LIMBS = `
+  attribute vec4 limb; attribute vec3 tip;
+  void alive(inout vec3 p, inout vec3 n) {
+    vec3 at = p;
+    if (limb.w > .5) {
+      at = limb.xyz;
+      vec3 d = p - at, a = tip - at;
+      float l = min(1.3, length(d) / length(a)), seed = at.x * 31. + at.y * 17. + at.z * 7., side = at.x < 0. ? -1. : 1.;
+      if (limb.w < 1.5) {
+        vec3 e = normalize(base + stem - at), x = cross(normalize(a), e);
+        float s = length(x), r = atan(s, dot(normalize(a), e)); x = s > .05 ? x / s : vec3(1., 0., 0.);
+        r *= (.8 * smoothstep(.17, .42, age) - .55 * smoothstep(0., .08, age) * (1. - smoothstep(.13, .34, age))) * (.75 + .25 * min(l, 1.));
+        d = rot(d, x, r); n = rot(n, x, r);
+        x = normalize(vec3(.5, .6 * side, .6)); r = smoothstep(.02, .2, age) * (.2 + .2 * min(1., age)) * l * sin(age * 23. + seed);
+        d = rot(d, x, r); n = rot(n, x, r);
+      } else if (limb.w < 2.5) {
+        float r = smoothstep(0., .1, age) * l * (.42 * sin(age * 19. + seed) - .12);
+        d = rot(d, vec3(1., 0., 0.), r); n = rot(n, vec3(1., 0., 0.), r);
+      } else {
+        d = rot(d, normalize(vec3(.3, .2, 1.)), -4.5 * age * age); d += vec3(.7 * age, -1.1 * age * age, .5 * age);
+      }
+      p = at + d;
+    }
+    float r = bent(at);
+    p = base + rot(p - base, bow.xyz, r); n = rot(n, bow.xyz, r);
+  }`;
 const VERT = (out) => `
   attribute vec3 sm; attribute float fade; uniform mat4 pose; uniform vec2 gait; uniform float froze;
-  varying vec3 vN; varying vec3 vP; varying vec3 vL; varying float vF; varying vec2 vU; ${PULL}
+  varying vec3 vN; varying vec3 vP; varying vec3 vL; varying float vF; varying vec2 vU; ${PULL} ${REACT} ${LIMBS}
   void main() {
     vec3 p = position;
     // (on all fours: how its legs were, when it was hit. leapsswarm.js)
@@ -36,7 +71,9 @@ const VERT = (out) => `
     p.z += low * .42 * sin(ph);
     p.y += low * .3 * max(0., cos(ph));
     vL = p + gait.y * 9.; vU = uv;
-    vec3 n = length(sm) > .0001 ? normalize(mat3(pose) * sm) : normalize(mat3(pose) * normal);
+    vec3 n = length(sm) > .0001 ? sm : normal;
+    alive(p, n);
+    n = normalize(mat3(pose) * n);
     vec4 w = pose * vec4(p, 1.);
     w.xyz += n * length(pose[0].xyz) * ${out};
     float k; w.xyz = drawn(w.xyz, k);
@@ -45,6 +82,9 @@ const VERT = (out) => `
     gl_Position = projectionMatrix * v;
     ${SNAP}
   }`;
+// What each of them bends about, when it's hit: its hips, or its hem
+const BASE = { runner: [0, 0.92, -0.6], kneeler: [0, 0.36, -0.3], bearer: [0, 1.02, -0.05], watcher: [0, 0, -0.5], chorister: [0, 0, 0], carver: [0, 1.75, 0], starer: [0, 2.5, 0], choirmaster: [0, 0.4, 0] };
+
 // A Kneeler, in one piece, made of the same as the rest of them (devoted.js draws them all in one go, and its head separately)
 function kneeler() {
   const parts = [body(), head().translate(...NECK)].map((o) => {
@@ -53,6 +93,10 @@ function kneeler() {
     const n = position.count;
     g.setAttribute('position', position), g.setAttribute('sm', sm);
     g.setAttribute('fade', new THREE.Float32BufferAttribute(Float32Array.from({ length: n }, (_, i) => fade.getX(i)), 1));
+    // (its arms, by what goes up when it reaches)
+    const arm = (i) => (fade.getY(i) > 0 ? Math.sign(position.getX(i)) : 0);
+    g.setAttribute('limb', new THREE.Float32BufferAttribute(Array.from({ length: n }, (_, i) => [arm(i) * 0.28, 1.32, -0.14, Math.abs(arm(i))]).flat(), 4));
+    g.setAttribute('tip', new THREE.Float32BufferAttribute(Array.from({ length: n }, (_, i) => [arm(i) * 0.42, 1.72, 0.5]).flat(), 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(n * 2), 2));
     g.computeVertexNormals();
     return g;
@@ -94,7 +138,7 @@ export class Implosions {
   make(kind) {
     const S = this.shape(kind);
     const { cult, add } = this;
-    const u = { res: cult.res, time: cult.time, t: { value: 0 }, pose: { value: new THREE.Matrix4() }, eye: { value: V(0, -9999, 0) }, axis: { value: V(0, 1, 0) }, far: { value: 1 }, gait: { value: new THREE.Vector2() }, froze: { value: 0 }, full: { value: 1 }, wide: { value: 1 }, flash: { value: -1 }, map: { value: cult.flare } };
+    const u = { res: cult.res, time: cult.time, t: { value: 0 }, pose: { value: new THREE.Matrix4() }, eye: { value: V(0, -9999, 0) }, axis: { value: V(0, 1, 0) }, far: { value: 1 }, gait: { value: new THREE.Vector2() }, froze: { value: 0 }, full: { value: 1 }, age: { value: 0 }, base: { value: V(...BASE[kind]) }, stem: { value: S.eye.clone().sub(V(...BASE[kind])) }, bow: { value: new THREE.Vector4(-1, 0, 0, 0) }, wide: { value: 1 }, flash: { value: -1 }, map: { value: cult.flare } };
     const root = new THREE.Group();
     const put = (geo, material, order) => {
       const m = new THREE.Mesh(geo, material);
@@ -111,9 +155,9 @@ export class Implosions {
     });
     // its eye: it takes the rest of it in, and it's all that's left. (Any other lights it had go in as well)
     const lights = put(S.lights, mat(add, `
-      attribute vec3 at; attribute vec3 big; uniform mat4 pose; uniform float full; varying vec2 vU; varying float vA; ${PULL}
+      attribute vec3 at; attribute vec3 big; uniform mat4 pose; uniform float full; varying vec2 vU; varying float vA; ${PULL} ${REACT}
       void main() {
-        float k; vec4 w = pose * vec4(at, 1.);
+        float k; vec4 w = pose * vec4(base + rot(at - base, bow.xyz, bent(at)), 1.);
         // (you only ever saw it from in front. Now it burns through whatever's left of its head, wherever you are)
         float on = max(smoothstep(-.35, .3, dot(normalize(mat3(pose) * vec3(0., 0., 1.)), normalize(cameraPosition - w.xyz))), smoothstep(.0, .16, t));
         w.xyz = drawn(w.xyz, k);
@@ -132,7 +176,7 @@ export class Implosions {
     return o;
   }
 
-  // One of them's killed. pose: a Matrix4, just how it was; gait, id: as the swarm had it; v: which way it was going, m/s
+  // One of them's killed. pose: a Matrix4, just how it was; gait, id: as the swarm had it; v: which way it's knocked, m/s
   // Gives you { at, k: how bright it is (for a light), age, slow }
   go(kind, pose, { gait = 0, id = 0.5, v = null, at = 0 } = {}) {
     const o = this.all.find((q) => q.kind === kind && !q.on) ?? this.make(kind);
@@ -140,8 +184,11 @@ export class Implosions {
     const size = pose.getMaxScaleOnAxis();
     const far = S.far * size;
     Object.assign(o, { on: true, warm: 0, age: at, from: pose.clone(), far, slow: Math.max(0.9, Math.min(1.9, Math.sqrt(far / 1.35))), k: 0 });
-    o.mid = S.eye.clone().applyMatrix4(pose), o.v.set(0, 0, 0);
+    o.v.set(0, 0, 0);
     if (v) o.v.copy(v);
+    // (bent over the way it was knocked: hit in the face, its head goes up and back)
+    const { x, y, z } = _p.set(-1, 0, 0).multiplyScalar(0.35).add(_n.copy(u.stem.value).normalize().cross(_w.copy(o.v).setY(0).normalize().transformDirection(_m.copy(pose).invert()))).normalize();
+    u.bow.value.set(x, y, z, 0);
     u.far.value = S.reach * size, (u.wide.value = Math.max(S.big * size * 3, far * 2.5)), u.gait.value.set(gait, id), (u.froze.value = this.cult.time.value);
     u.axis.value.set(0, 0, 1).transformDirection(pose);
     this.set(o);
@@ -150,15 +197,18 @@ export class Implosions {
 
   set(o) {
     const { u } = o;
-    const s = SHUT * o.slow;
-    const t = o.age / s;
+    const s = (HURT + SHUT) * o.slow;
+    const t = clamp((o.age - HURT * o.slow) / (SHUT * o.slow));
+    const a = (u.age.value = o.age / o.slow);
+    u.bow.value.w = soft(a / 0.1) * ((0.5 + 0.5 * Math.exp(-7 * Math.max(0, a - 0.1))) * (o.kind === 'runner' ? 0.62 * (1 - 0.95 * soft((a - 0.15) / 0.3)) : 1) + 0.08 * Math.sin(a * 27)); // (the ones on all fours are knocked up off their hands, and come down again: their eye stays where you can see it)
     const gone = (1 - Math.exp(-5 * o.age)) / 5;
-    o.at.copy(o.mid).addScaledVector(o.v, gone);
     u.pose.value.copy(o.from).premultiply(_m.makeTranslation(o.v.x * gone, o.v.y * gone, o.v.z * gone));
-    u.t.value = Math.min(1, t);
+    u.t.value = t;
+    _n.copy(u.bow.value);
+    o.at.copy(u.stem.value).applyAxisAngle(_n, u.bow.value.w).add(u.base.value).applyMatrix4(u.pose.value);
     // (it swells as it all goes in, and shakes; and it draws itself in, before it goes)
     u.eye.value.copy(o.at);
-    u.full.value = (1 + 0.45 * soft((t - 0.1) / 0.7) + 0.07 * Math.sin(o.age * 75) * soft(t * 2)) * (1 - 0.45 * soft((t - 0.86) / 0.14));
+    u.full.value = (1 + 0.5 * Math.exp(-9 * a) * soft(a / 0.04) + 0.45 * soft((t - 0.1) / 0.7) + 0.07 * Math.sin(o.age * 75) * soft(t * 2)) * (1 - 0.45 * soft((t - 0.86) / 0.14));
     const f = (o.age - s) / (FLASH * Math.sqrt(o.slow));
     u.flash.value = clamp(f);
     for (const m of o.flesh) m.visible = t < 1;
@@ -184,7 +234,7 @@ export class Implosions {
 // The noise of it: all of it drawn in, higher and louder till it's cut off; and one small, bright knock. t: when, by ctx's clock; slow: as go() has it
 export function gulp(ctx, out, t, level, slow = 1) {
   if (level < 0.01) return;
-  const shut = t + SHUT * slow;
+  const shut = t + (HURT + SHUT) * slow;
   const node = (type, f0, f1, peak, end = shut, start = t) => {
     const o = Object.assign(ctx.createOscillator(), { type });
     const g = ctx.createGain();
@@ -205,4 +255,4 @@ export function gulp(ctx, out, t, level, slow = 1) {
   }
 }
 const _m = new THREE.Matrix4();
-const _p = V(0, 0, 0);
+const [_p, _n, _w] = [V(0, 0, 0), V(0, 0, 0), V(0, 0, 0)];
