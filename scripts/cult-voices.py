@@ -13,43 +13,38 @@ KEEP = os.path.join(OUT, '.tts')
 CROWD = ['am_adam', 'bm_george', 'bf_emma', 'am_onyx', 'bm_daniel']
 # who reads for each of them, and how fast (before it's slowed down): the first's the one you follow
 READS = {'throat': [('am_onyx', 0.9)], 'crowd': [('bm_lewis', 0.9)] + [(v, 0.9) for v in CROWD], 'helmet': [('bm_daniel', 0.86)]}
-# what it gets wrong left to itself (names, in its own sounds)
-SAY = {'Vurst': 'vˈɜːst', 'Ghrill': 'ɡɹˈɪl', 'Fûtlong': 'fˈʊtlɒŋ'}
+# how to say their names
+SAY = {"'Ghrill": 'grill', 'Ghrill': 'grill', 'Fûtlong': 'foot-long', 'Fût': 'foot'}
 
 THROAT, CROWDS, HELMET = 'throat', 'crowd', 'helmet'
 LINES = {
     # Vurst
-    'v_end': (THROAT, ['In the end,', 'the Bun shall close over you.']),
-    'v_end2': (THROAT, ['The Bun closes over all of us in the end.']),
-    'v_end3': (THROAT, ['The Bun shall close.', 'It has never not closed.']),
-    'v_names': (THROAT, ['The Grinder knows no names.']),
-    'v_names2': (THROAT, ['Many go into the Grinder.', 'One comes out.']),
-    'v_names3': (THROAT, ['You shall be ground together,', 'and forget your names.']),
     'v_soft': (THROAT, ['Soft is the Bun,', 'and deep.']),
     'v_hand': (THROAT, ['No hand opens what I close.']),
+    'v_last': (THROAT, ['The last', 'shall be Vurst.']),
+    'v_crust': (THROAT, ['Ashes to ashes.', 'Crust to crust.']),
+    'v_made': (THROAT, ['You have made your Bun.', 'Now lie in it.']),
+    'v_come': (THROAT, ['The Vurst', 'is yet to come.']),
+    'p_v': (THROAT, ['The good went in. The bad went in.', 'They came out in a single Skin.', 'The Bun shall close on last and first.', 'You knew the bad.', 'Now taste the Vurst.']),
     # Ghrill
     'g_side': (CROWDS, ['Every side shall face the Flame.']),
     'g_sing': (CROWDS, ['You shall blister.', 'You shall sing.']),
-    'g_marks': (CROWDS, ['You shall wear the marks of the Flame.']),
-    'g_marks2': (CROWDS, ['Your skin shall split,', 'and you shall give thanks.']),
-    'g_marks3': (CROWDS, ['What the Flame has turned,', 'it does not turn back.']),
+    'g_wages': (CROWDS, ['The wages of Skin', 'is death.']),
+    'g_well': (CROWDS, ['Well done, good and faithful servant.', 'Well done.']),
+    'g_rare': (CROWDS, ['You came in rare.', 'You shall leave well done.']),
+    'p_g': (CROWDS, ['You came in cold. Lie down. Lie still.', 'None leaves unmarked who meets the Ghrill.', 'First you shall blister. Then you shall spit.', 'You shall be thankful when you split.']),
     # Fûtlong
     'f_ends': (HELMET, ['The Bun ends.', 'I do not.']),
-    'f_fall': (HELMET, ['However far you fall,', 'I am longer.']),
-    'f_fall2': (HELMET, ['There is no bottom.', 'There is only more of me.']),
-    'f_fall3': (HELMET, ['You shall fall for ever,', 'and never pass my end.']),
-    'f_none': (HELMET, ['No Bun was made for me.', 'None shall be.']),
-    'f_none2': (HELMET, ['I was before the Bun.', 'I shall be after it.']),
-    'f_none3': (HELMET, ['Every Bun has tried.']),
-    # the last wall
-    'e_turn': (CROWDS, ['You have been turned.']),
-    'e_long': (HELMET, ['You have been measured.']),
-    'e_open': (THROAT, ['The Bun is open.']),
+    'f_grave': (HELMET, ['You have one Fût', 'in the grave.']),
+    'f_short': (HELMET, ['Life is short.', 'I am not.']),
+    'f_inch': (HELMET, ['Give him an inch.', 'I shall take a Fût.']),
+    'p_f': (HELMET, ['Short is your life, and short the Bun.', 'I shall go on when both are done.', 'One Fût is in the grave, my friend.', 'You will not live to see the end.']),
+    # the last wall (after g_well, f_short and v_come)
     'e_one': ('all', ['You shall be one', 'with everything.']),
     # their names, to hear them said
-    'n_v': (THROAT, ['Vurst.', 'Hand of the Closing Bun.', 'Hot God.']),
-    'n_g': (CROWDS, ['Ghrill.', 'Voice of the Splitting Skin.', 'Hot God.']),
-    'n_f': (HELMET, ['Fûtlong.', 'Whom No Bun Can Hold.', 'Hot God.']),
+    'n_v': (THROAT, ['Vurst.', 'Hand of the Closing Bun.', 'The Last and the Vurst.']),
+    'n_g': (CROWDS, ['Ghrill.', 'Voice of the Splitting Skin.', 'The Oldest Flame.']),
+    'n_f': (HELMET, ['Fûtlong.', 'Whom No Bun Can Hold.', 'The Fût in Every Grave.']),
 }
 READS |= {'all': READS['throat'] + READS['crowd']}
 
@@ -68,10 +63,9 @@ def start():
 def read(job):
     text, voice, speed = job
     lang = 'en-gb' if voice[0] == 'b' else 'en-us'
+    for name, word in SAY.items():
+        text = text.replace(name, word)
     said = tts.tokenizer.phonemize(text, lang)
-    for name, sounds in SAY.items():
-        if text.startswith(name):
-            said = sounds + '.'
     x, _ = tts.create(said, voice=voice, speed=speed, lang=lang, is_phonemes=True)
     x = np.squeeze(x)
     loud = np.where(np.abs(x) > 0.01)[0]
