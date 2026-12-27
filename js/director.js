@@ -296,6 +296,7 @@ const brewing = (w) => ['ready', 'held', 'fly', 'floor'].includes(w.dir.c?.act) 
 const after = (id) => (w) => w.dir.lines.some((l) => l.id === id) || w.time - (w.dir.lastSay[id] ?? -99) < 12; // (an answer: nothing without what it answers)
 const INSIDE = new Set(['ward', 'chem', 'bride']); // (Dr Quench's: she knows who he is by then)
 const STILL = {
+  w_who: after('w_dear'), w_who_b: after('w_who'), // (level 3: vows.js)
   block1: () => true, roll1: (w) => !w.cart?.op, tipStay: (w) => w.dir.stage === 'stroll' && !w.cart?.op,
   tier1: (w, l) => w.time - l.at < 7,
   cakeLow: () => true,
@@ -901,7 +902,7 @@ const STAGE_STEP = {
   },
   // The jumps (leapsrun.js). After them there's nothing yet: the first of the three fights goes here
   leaps(w, d, dt) {
-    stepLeaps(w, d, dt, { over: () => enter(w, 'demo'), say: (id) => say(w, id), speak: (id) => speak(w, { id, at: w.time, stage: d.stage }) });
+    stepLeaps(w, d, dt, { over: () => enter(w, 'demo'), say: (id) => say(w, id), quiet: () => !talking(w), speak: (id) => speak(w, { id, at: w.time, stage: d.stage }) });
   },
   lab(w, d, dt) {
     if (!d.met && d.t > 0.5) {

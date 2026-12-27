@@ -45,22 +45,28 @@ Dec 26, 2026. **The colours and the checkpoints are his; the rest isn't approved
 
 ## What the three say
 
-**One cryptic line at a time, not a verse, and it's all about hotdogs** (his, Dec 26: like what's spoken in the Whisper). Old, patient, very low and slow, and never explaining. **“The bread closes over all of us in the end” is the only one of the first lot he liked: match that.** It never says “hotdog”: it says bread, skin, water, smoke, links, salt, and means you. Take the feeling from the Whisper, and none of its words. Drafts, NOT approved, but for the first:
+**Their names and their voices are settled** (his, Dec 27), after Destiny 2's “Xol, Will of the Thousands, Worm God”: **the Carver is Vurst,** Hand of the Closing Bun (his); **the Choirmaster is Ghrill,** Voice of the Splitting Skin; **the Starer is Fûtlong,** Whom No Bun Can Hold. **Never “Hot God”** (his). A third part for each, Claude's, NOT approved: “the Last and the Vurst”, “the Oldest Flame”, “the Fût in Every Grave”. `scripts/cult-voices.py` makes the voices: don't change how they sound.
 
-| | |
-|---|---|
-| **The Carver** | “The bread closes over all of us in the end.” *(his pick)* |
-| | “The skin is a promise, and every promise splits.” |
-| | “We were all loose meat once, before something kind gave us a shape.” |
-| **The Choirmaster** | “The water is already warm, and nobody remembers climbing in.” |
-| | “Link by link, the living are tied to the dead.” |
-| | “Hush now, and hear the fat begin to sing.” |
-| **The Starer** | “I have seen what we are made of, and it was everyone.” |
-| | “A yellow line is drawn down every one of us, and none of us drew it.” |
-| | “All things turn slowly under the lamp, until they are chosen.” |
-| **All three,** as the last wall goes | “Open, soft bread, for the whole world is coming to lie down in you.” |
+**About six spoken lines in the whole level, and no more** (his, Dec 27), and they're the wedding vows, gone wrong. He'd told me he hadn't asked for weddings, then read them and liked them better than anything else. Short, slow, like Xol's in the Whisper. **If one needs explaining, it's out** (“As long as you both shall live. And longer.” was; so were lamps, warm water, and sausages nobody's heard of).
 
-They're short, so there can be one about every 45 s, and never over Grace and Jamal.
+**The six are done** (his, Dec 27: “we call it there”). **In the game** (`js/vows.js`; he said to publish, having seen where they go). Section numbers are the ones above:
+
+| When (the first of you, once, for everybody) | Who | What | Why there |
+|---|---|---|---|
+| **1.** Your first landing outside, about z -12, once Grace and Jamal have finished about the bang | **Vurst** | “Dearly beloved, we are ground together here today.” | Nobody's in sight, so it could be anybody |
+| **2.** The ledge before the massive leap down to 3, about (6, -21, -110) | **Fûtlong** | “In thickness, and in length.” | It's dead ahead, 100 m off, in front of the Sun |
+| **5.** Off the lift, on the platform with nothing round it, about (103, -33, -200) | **Ghrill** | “Speak now, or for ever hold your grease.” | The longest quiet stretch. Still nobody to see |
+| **7.** The platform on the last shaft, about (146, -42, -18) | **Vurst** | “For better, for Vurst.” | It's stood on the wall over the tiny hole you're about to jump for |
+| **8.** In front of the portals, after `chk8b` | **Ghrill** | “'Ghrill death do us part.” | It's right there with its arms up, and you're stood choosing |
+| **11.** Everybody's in the last room | **Fûtlong** (not all three: his) | “The two shall become Bun.” | Then the wall goes. The door waits till it's been said |
+
+(This is instead of “Who speaks”, above.) One never talks over Grace or Jamal: it waits. If you fall and come back, it doesn't say it again.
+
+**Grace answers the first one, and nobody answers the rest** (his, Dec 27; he cut the other two replies). After “Dearly beloved…”: **Grace:** “Jamal, who was THAT?” · **Jamal:** “Not our priest.”
+
+Names for the rest of the cult, Claude's, NOT approved: all of them, the Wurstshippers; the Kneelers, Underdogs; the ones on all fours, Downward Dogs; the Bearer, the Coldcutter; the Watcher, the Dogwatch; the Choir, the Choirizo; the astronauts once they've turned, Frankonauts.
+
+None of it's in the game yet.
 
 ## Still to ask him
 

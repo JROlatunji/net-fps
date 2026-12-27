@@ -127,7 +127,9 @@ export class Hud {
     const ms = Math.max(3000, text.length * 65);
     this.sayTill = performance.now() + ms;
     this.subtitle(`${who}:`, text, true, ms);
-    if (key) this.voice?.(key);
+    // (somebody slow: their words stay up till they've finished them)
+    const till = this.sayTill;
+    if (key) Promise.resolve(this.voice?.(key)).then((s) => s * 1000 > ms && this.sayTill === till && !this.$sub.classList.contains('hidden') && ((this.sayTill = till + s * 1000 - ms), this.subtitle(`${who}:`, text, true, s * 1000)));
   }
 
   // --- The scorecard: Shub-Dogoth's dead, and who drinks (drinks.js) ---
