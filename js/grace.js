@@ -405,7 +405,7 @@ export const lineTime = (id) => {
 // waits till she's done, and is only said if it's still so (director.js talk)
 export const RIGHT_NOW = new Set([
   'walk1', 'cart1', 'intro1', 'intro2', 'reply', 'gift', 'roll2', 'burst1', 'burst2', 'burst3', 'burst4', 'sauced', 'last1', 'wipe1', 'wipe2', 'wipe3', 'wipe4', 'wipe5', 'wipe6', 'wipe7', 'cakeFail',
-  'mass0', 'mass1', 'mass1b', 'massPuke', 'massSick', 'massSick2', 'massUp', 'space1', 
+  'mass0', 'mass1', 'mass1b', 'massPuke', 'massSick', 'massSick2', 'massUp', 'space1', 'tick4', 'tick3', 'tick2', 'tick1', 'tick0', 'burnt', // (the cake's five minutes: decks.js CLOCK)
 ]);
 
 // How each guest's special works, said to each player for their own guest in

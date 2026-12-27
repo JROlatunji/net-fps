@@ -11,6 +11,7 @@ import { ACTS, CLOCK } from './decks.js';
 import { BEARER, CHASING, CLIMBING, KNEELER, RECOVERING, SHAMBLING, SINGER, STAGGERED, WATCHER, WINDING } from './horde.js';
 import { F } from './finale.js';
 import { armour } from './ascend.js';
+import { rifleSound } from './riflesound.js';
 import { Implosions, gulp } from './implode.js';
 
 import { Jetstream } from './jetstream.js';
@@ -62,6 +63,7 @@ export class DecksView {
     const beam = this.keep(new THREE.BoxGeometry(1, 1, 1).translate(0, 0, -0.5));
     this.bolts = Array.from({ length: 48 }, () => { const m = new THREE.Mesh(beam, this.keep(new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }))); m.visible = false, (m.frustumCulled = false), (m.renderOrder = 6), (m.t = 9), this.root.add(m); return m; });
     this.nextBolt = 0;
+    this.muzzle = Object.assign(this.lamp(V(0, -9999, 0), 0xffffff, 7, 1), { k: 0 }); // (the light off the end of yours as it fires)
     this.shards();
     this.aid();
     if (cake) (this.cake = cake.clone(true)), (this.cake.visible = false), this.root.add(this.cake), this.cake.traverse((o) => (o.visible = true)), (this.cake.visible = false);
@@ -606,26 +608,45 @@ export class DecksView {
     this.screen(d, k, act, time);
   }
 
-  // One of the rifles' shots (rifles.js): cyan for the auto rifle, violet for the pulse rifle. Yours comes out of the end of yours
+  // One of the rifles' shots (rifles.js), in the shooter's own colour: a streak from the end of the rifle that runs out to wherever it went, a thin white core in it, and a flash and sparks
+  // where it hit. Yours comes out of the end of yours, and lights up round you for a moment; everybody else's out of theirs (battlesuit.js). And it's heard (riflesound.js)
   shot(e, mine) {
     const { game } = this;
     const cam = game.camera;
-    const from = mine ? V(0.24, -0.25, -0.95).applyQuaternion(cam.quaternion).add(cam.position) : V(...e.from);
+    const who = mine ? null : game.remote.get(e.p);
+    const fp = mine ? game.rifle?.guns?.[e.g] : null;
+    const gun = mine ? fp : who?.suit?.gun;
+    const from = gun?.root?.visible ? gun.root.localToWorld(_p.copy(gun.tip)).clone() : mine ? V(0.2, -0.22, -0.95).applyQuaternion(cam.quaternion).add(cam.position) : V(...e.from);
     const to = V(...e.to);
-    const color = e.g === 2 ? 0xc488ff : 0x7ff6ff;
-    const m = this.bolts[(this.nextBolt = (this.nextBolt + 1) % this.bolts.length)];
-    (m.t = 0), (m.life = e.g === 2 ? 0.12 : 0.06), (m.w = e.g === 2 ? 0.05 : 0.035), m.material.color.set(color);
-    m.position.copy(from), m.lookAt(to), m.scale.set(m.w, m.w, Math.max(0.1, from.distanceTo(to))), (m.visible = true);
-    if (e.hit) this.burst(to, color, e.g === 2 ? 6 : 3, 2.5, 0.06);
-    const near = mine ? 1 : clamp(1 - from.distanceTo(cam.position) / 40) ** 1.5;
-    const jet = this.L.jet;
-    if (near > 0.03 && jet?.ready) e.g === 2 ? (jet.thump?.(0.45 * near, 380, 90, 0.1), jet.blast?.(0.35 * near, 0.18, 7200, 1500)) : jet.blast?.(0.3 * near, 0.07, 4800, 900);
+    const color = gun?.look?.glow ?? (e.g === 2 ? 0xc488ff : 0x7ff6ff);
+    const pulse = e.g === 2;
+    for (const [w, life, k, c] of [[pulse ? 0.07 : 0.05, pulse ? 0.16 : 0.09, 1, color], [pulse ? 0.022 : 0.016, pulse ? 0.12 : 0.07, 1, 0xffffff]]) {
+      const m = this.bolts[(this.nextBolt = (this.nextBolt + 1) % this.bolts.length)];
+      (m.t = 0), (m.life = life), (m.w = w), (m.k = k), m.material.color.set(c);
+      (m.from = from.clone()), (m.to = to), (m.long = from.distanceTo(to)), (m.seg = pulse ? 9 : 5), (m.speed = pulse ? 260 : 320);
+      m.position.copy(from), m.lookAt(to), m.scale.set(w, w, 0.01), (m.visible = true);
+    }
+    if (e.hit) this.burst(to, color, pulse ? 9 : 5, 3.2, 0.07), this.burst(to, 0xffffff, 2, 1.5, 0.05);
+    if (mine) (this.muzzle.k = 1), this.muzzle.p.copy(from), this.muzzle.c.set(color);
+    const near = mine ? 1 : clamp(1 - from.distanceTo(cam.position) / 45) ** 1.5;
+    const sound = rifleSound(game.sound);
+    sound.shot(e.g, mine ? 0.9 : 0.55 * near);
+    if (mine && e.hit) sound.hit(false, e.crit);
   }
 
   // The last deck's one big fight (finale.js): each Watcher's beam, and everything that's been sung at you, on its way
   finale(k, time, dt) {
     const { game } = this;
-    for (const m of this.bolts) if (m.visible && (m.t += dt) > m.life) m.visible = false; else if (m.visible) m.material.opacity = 1 - m.t / m.life;
+    // (each shot's streak: its head runs out to where it went, the rest of it behind)
+    for (const m of this.bolts) {
+      if (!m.visible) continue;
+      if ((m.t += dt) > m.life + m.long / m.speed) { m.visible = false; continue; }
+      const head = Math.min(m.long, m.t * m.speed);
+      const tail = Math.max(0, head - m.seg);
+      m.position.copy(m.from).lerp(m.to, m.long ? tail / m.long : 0), m.scale.set(m.w, m.w, Math.max(0.05, head - tail));
+      m.material.opacity = head < m.long ? 1 : Math.max(0, 1 - (m.t - m.long / m.speed) / m.life);
+    }
+    this.muzzle.k = Math.max(0, this.muzzle.k - dt * 14);
     for (const [id, who, aim, tilt, on] of k.wa ?? []) {
       const g = game.dogs.get(id);
       const m = this.gazes.find((q) => !q.visible);

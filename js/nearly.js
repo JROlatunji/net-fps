@@ -35,6 +35,17 @@ const WAY = [
   [NEAR.armed, 4.7, -2.7, -59.8, 1.75, -2.85, -60.05], [NEAR.end, 4.3, -2.68, -59.95, 1.7, -2.88, -60.1],
 ];
 const ANGEL = V(9, 3.3, -60); // (where it comes to, outside the window)
+// (a soft round light, bright in the middle, with a ring at the edge of it: each burst that changes you)
+let soft_ = null;
+function halo() {
+  const c = Object.assign(document.createElement('canvas'), { width: 128, height: 128 });
+  const g = c.getContext('2d');
+  const r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  for (const [at, a] of [[0, 1], [0.18, 0.85], [0.45, 0.28], [0.72, 0.1], [0.82, 0.32], [0.88, 0.08], [1, 0]]) r.addColorStop(at, `rgba(255,255,255,${a})`);
+  (g.fillStyle = r), g.fillRect(0, 0, 128, 128);
+  for (let k = 0; k < 6; k++) { g.save(), g.translate(64, 64), g.rotate((k / 6) * Math.PI), (g.fillStyle = 'rgba(255,255,255,0.35)'), g.fillRect(-64, -1.5, 128, 3), g.restore(); } // (and rays)
+  return new THREE.CanvasTexture(c);
+}
 
 export class Nearly {
   constructor(station) {
@@ -186,7 +197,7 @@ export class Nearly {
     });
   }
   burst() {
-    const b = new THREE.Mesh(this.keep(new THREE.CircleGeometry(1, 20)), this.keep(new THREE.MeshBasicMaterial({ color: 0xfff4d6, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })));
+    const b = new THREE.Mesh(this.keep(new THREE.PlaneGeometry(2.4, 2.4)), this.keep(new THREE.MeshBasicMaterial({ color: 0xfff4d6, map: (soft_ ??= halo()), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })));
     b.visible = false;
     this.root.add(b), this.bursts.push(b);
     return b;
@@ -268,15 +279,15 @@ export class Nearly {
       const at = NEAR.burst + 0.45 * (f.n % 8) + 0.1 * (f.n >> 3);
       const b = (f.burst ??= this.burst());
       const since = T - at;
-      b.visible = since > -0.25 && since < 0.9;
+      b.visible = since > -0.25 && since < 1.5;
       if (b.visible) {
         f.root.updateMatrixWorld(true);
         b.position.set(f.root.position.x, f.root.position.y + 0.45, f.root.position.z);
         b.quaternion.copy(this.game.camera.quaternion);
-        b.scale.setScalar(0.15 + 1.1 * soft((since + 0.25) / 0.35) * (1 - soft((since - 0.3) / 0.6)));
-        b.material.opacity = since < 0 ? 0.5 : 1 - soft(since / 0.9);
+        b.scale.setScalar(0.15 + 1.1 * soft((since + 0.25) / 0.35) * (1 - 0.6 * soft((since - 0.3) / 1.1)));
+        b.material.opacity = since < 0 ? 0.5 : 1 - soft(since / 1.5);
       }
-      armour(f.suit, soft(since / 0.25), time);
+      armour(f.suit, since / 1.3, time); // (from the feet up, over a second and a bit: battlesuit.js)
     }
   }
 

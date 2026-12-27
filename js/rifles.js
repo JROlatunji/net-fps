@@ -10,10 +10,13 @@ import { charge } from './party.js';
 
 export const AUTO = 1;
 export const PULSE = 2;
+// (Dec 27, when he'd played it: “the gunplay is dogshit”. So they hit harder: the crowd goes down in four from the auto rifle, or one burst from the pulse rifle, as the bottle took two swings;
+// a hit high up, in the head, does half again; and each hit knocks them back, so you can see it land)
 export const RIFLE = {
-  [AUTO]: { cause: 'spray', every: 0.11, dmg: 13, range: 22, far: 0.6, spread: 0.035, pad: 0.3, knock: 0.15, stagger: 0.05, fizz: 0.2 },
-  [PULSE]: { cause: 'cork', every: 0.5, burst: 3, gap: 0.07, dmg: 21, range: 45, far: 1, spread: 0.008, pad: 0.2, knock: 0.3, stagger: 0.15, fizz: 0.34 },
+  [AUTO]: { cause: 'spray', every: 0.1, dmg: 26, range: 30, far: 0.7, spread: 0.028, pad: 0.3, knock: 0.35, stagger: 0.09, fizz: 0.12 },
+  [PULSE]: { cause: 'cork', every: 0.42, burst: 3, gap: 0.06, dmg: 36, range: 50, far: 1, spread: 0.006, pad: 0.22, knock: 0.7, stagger: 0.28, fizz: 0.26 },
 };
+export const HEAD = { from: 0.78, by: 1.5 }; // (how far up them it has to be, and how much more it does)
 const PULSED = new Set(['maid', 'flower', 'ring', 'photo', 'dj', 'ex']);
 export const gunOf = (role) => (PULSED.has(role) ? PULSE : AUTO);
 const EYE = 1.6;
@@ -51,9 +54,10 @@ function fire(world, p, input, A) {
   const hit = aimed(h, ox, oy, oz, dx, dy, dz, wall, A.pad);
   const t = hit ? hit.t : wall;
   c.shots = (c.shots ?? 0) + 1;
-  world.events.push({ k: 'deck', what: 'shot', p: p.id, g: c.gun, from: [r2(ox), r2(oy - 0.25), r2(oz)], to: [r2(ox + dx * t), r2(oy + dy * t), r2(oz + dz * t)], hit: hit ? 1 : 0 });
+  const crit = hit && oy + dy * t > h.y[hit.i] + KINDS[h.kind[hit.i]].height * HEAD.from;
+  world.events.push({ k: 'deck', what: 'shot', p: p.id, g: c.gun, from: [r2(ox), r2(oy - 0.25), r2(oz)], to: [r2(ox + dx * t), r2(oy + dy * t), r2(oz + dz * t)], hit: hit ? 1 : 0, ...(crit ? { crit: 1 } : {}) });
   if (!hit) return;
-  const dmg = A.dmg * (1 - (1 - A.far) * (t / A.range));
+  const dmg = A.dmg * (1 - (1 - A.far) * (t / A.range)) * (crit ? HEAD.by : 1);
   // (it's aimed, so it counts for whatever a hit has to be aimed to count for; but the auto rifle's spray doesn't set the Choir off: lords.js guard)
   const was = h.hp[hit.i];
   if (damageHotdog(h, hit.i, dmg, m.x, m.z, A.stagger, A.knock, world.events, p.id, A.cause, world.time)) (c.kills++, world.kills++);

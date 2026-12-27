@@ -505,7 +505,7 @@ export function packCombat(c) {
     hp: Math.ceil(c.hp), maxHp: c.maxHp, cloak: Math.ceil(c.cloak * 10) / 10, ...(c.shield > 0 ? { shield: Math.ceil(c.shield * 10) / 10 } : {}), ...(c.rage > 0 ? { rage: Math.ceil(c.rage * 10) / 10 } : {}), w: c.w, corks: c.corks,
     act: c.act, actT: Math.round(c.actT * 1000), ch: Math.round(c.charge * 1000),
     sw: Math.round(c.swapT * 1000), down: c.down ? 1 : 0,
-    kills: c.kills, swings: c.swings, ...(c.claw ? {claw:c.claw} : {}), ...(c.gun ? { gun: c.gun, shots: c.shots ?? 0 } : {}),
+    kills: c.kills, swings: c.swings, ...(c.claw ? {claw:c.claw} : {}), ...(c.gun ? { gun: c.gun, shots: c.shots ?? 0, gb: c.burst > 0 ? c.burst : 0 } : {}),
     held: c.held ? (c.held.kind === 'lasso' ? 1 : 2) : 0, mash: c.held ? c.held.mash : 0, hid: c.held ? c.held.id : 0,
     kd: c.kd > 0 ? 1 : 0, ...(c.mus === 1 ? { mus: 1 } : {}),
     alt: c.alt, pops: c.pops, bq: packBouquet(c), ...(c.invincible ? { invincible: 1 } : {}), groom: c.groom ? 1 : 0, role:c.role, fizz: c.fizz, field:c.field?{...c.field}:null,

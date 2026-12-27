@@ -3,6 +3,7 @@
 // Everybody's is their own (his, Dec 27; docs/level-3-suits.md): a picture each, images/suits/<who>.png, drawn by scripts/suits.py. The shape's nobody's: only the picture's different.
 import * as THREE from 'three';
 import { PLAYER_IDS } from './cast.js';
+import { battleUp } from './battlesuit.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 // Where each part of it is on the picture: x, y, w, h (scripts/suits.py PARTS has to match)
@@ -24,10 +25,10 @@ function picture(char) {
 const cloths = (game, char, glow) => { const map = picture(char); return game.lambert({ map, emissive: glow, emissiveMap: map, side: THREE.DoubleSide }); };
 const UNDER = /^(Root|Hips|Spine|Chest|Neck|Shoulder|UpperArm|Forearm|Hand|Thigh|Shin|Foot|Toe|Skirt|Hem|Apron|Strap|Veil)/;
 const FINGERS = /^(Wrist|Index|Middle|Ring|Little|Thumb|BottleHand)/;
-const clean = (n) => n.replace(/\W/g, '');
+export const clean = (n) => n.replace(/\W/g, '');
 
 // Shapes, each corner of them on up to two bones
-class Cloth {
+export class Cloth {
   constructor() {
     Object.assign(this, { p: [], c: [], i: [], w: [] });
   }
@@ -70,7 +71,7 @@ class Cloth {
   }
 }
 // Which bone each corner of it's mostly on, and what's left if some of it isn't drawn; gloved: what to do with each three corners of what's under a glove
-function sort(mesh, hide, gloved) {
+export function sort(mesh, hide, gloved) {
   const { geometry: g, skeleton } = mesh;
   const names = skeleton.bones.map((b) => clean(b.name));
   const [si, sw] = [g.attributes.skinIndex, g.attributes.skinWeight];
@@ -161,7 +162,9 @@ function measure(list) {
   const low = hat.y - big * 0.8;
   cloth.tube([[V(0, low - 0.045 * s, 0), big * 0.66, big * 0.66, METAL, B('Neck'), B(chest), 0.3], [V(0, low - 0.01 * s, 0), big * 0.72, big * 0.72, TRIM, B('Neck'), B(chest), 0.3], [V(0, low + 0.02 * s, 0), big * 0.68, big * 0.68, METAL, B('Neck'), B(chest), 0.3]], X, Z, 12, false);
   const jets = [-1, 1].map((e) => V(e * 0.12 * s, y - 0.34 * s, back - 0.09 * s));
-  return { body: cloth.geometry(), lefts: lefts.map((l) => l.left), hat, big, jets, chest };
+  // (and where everything is, for the armour the cake's magic puts over it: battlesuit.js)
+  const frame = { J, B, s, chest, mid, top, hips, spine, neck, head, shoulder, wide, front, back, hat, big, names };
+  return { body: cloth.geometry(), lefts: lefts.map((l) => l.left), hat, big, jets, chest, frame };
 }
 
 let glass = null;
@@ -172,7 +175,7 @@ export function suitUp(figure, game, char) {
   if (!list.length || !list[0].skeleton.bones.some((b) => clean(b.name) === 'ThighL')) return null;
   const key = list[0].geometry.uuid;
   if (!sizes.has(key)) sizes.set(key, measure(list));
-  const { body, lefts, hat: at, big, jets, chest } = sizes.get(key);
+  const { body, lefts, hat: at, big, jets, chest, frame } = sizes.get(key);
   const [mesh] = list;
   const suit = new THREE.SkinnedMesh(body, cloths(game, char, 0x4a4a4a));
   suit.userData.suit = suit.userData.shared = true;
@@ -196,7 +199,10 @@ export function suitUp(figure, game, char) {
   // (and where the jets come out: flying.js)
   const c = mesh.skeleton.bones.findIndex((b) => clean(b.name) === chest);
   const vents = jets.map((p) => { const g = new THREE.Group(); _c.copy(mesh.skeleton.boneInverses[c]).multiply(new THREE.Matrix4().makeTranslation(p)).decompose(g.position, g.quaternion, g.scale); mesh.skeleton.bones[c].add(g); return g; });
-  return { jets: vents, hat, home: hat.position.clone(), up: V(0, 1, 0).transformDirection(_m), k: _m.getMaxScaleOnAxis(), body: suit }; // (body: ascend.js lights it up)
+  const out = { jets: vents, hat, home: hat.position.clone(), up: V(0, 1, 0).transformDirection(_m), k: _m.getMaxScaleOnAxis(), body: suit }; // (body: ascend.js lights it up)
+  // (and the armour, and the rifle, for when the cake's magic changes you: battlesuit.js. Not there till then)
+  battleUp(out, { figure, game, char, list, lefts, frame, key });
+  return out;
 }
 const _m = new THREE.Matrix4();
 const _c = new THREE.Matrix4();

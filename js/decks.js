@@ -39,14 +39,16 @@ const real = (world) => { const all = [...world.players.values()]; const some = 
 // (on your own, or with only bots, the Choir's three and not five)
 const singers = (world) => ([...world.players.values()].filter((p) => !p.bot).length > 1 ? 5 : 3);
 
+// There's only the one fight now (the Groom, Dec 27: “why is the fight split into three still? … I told you to combine them”): the big deck. The first two stay in the code, and out of the game
+export const FINAL = 2;
 export function enterDecks(world, d) {
-  d.deck ??= d.hall ?? 0;
+  d.deck = d.hall = FINAL;
   d.sky ??= CLOCK.long;
   // (back for another go at the same one: fewer of the crowd each time, down to a bit over half. As on level 1's street)
   d.goes = d.dk?.n === d.deck ? (d.goes ?? 0) + 1 : 0;
   lay(world, d, d.deck);
 }
-export const deckCp = (d) => DECKS_CP + (d.deck ?? d.hall ?? 0);
+export const deckCp = () => DECKS_CP; // (the one fight is the first checkpoint's)
 
 // One of the decks, ready for you: shut at the far end, and whoever's on it with their backs to you
 function lay(world, d, n) {
@@ -59,7 +61,7 @@ function lay(world, d, n) {
   const ease = Math.max(0.55, 1 - 0.15 * (d.goes ?? 0));
   const V = (d.dk = { n, ease, act: 'in', t: 0, first: -1, lords: [], choir: null, knife: null, noKnife: 0, out: new Map(), come: Math.round(CROWD[n].come(many) * ease), late: Math.round(CROWD[n].late(many) * ease), next: 0, over: 0, cake: -1, bearers: 0, due: [], cakeIn: D.cake[0] });
   IN.forEach((g, k) => (world.gates[g] = k < n ? 1 : 0));
-  OUT.forEach((g, k) => (world.gates[g] = k < n ? 0 : 1));
+  OUT.forEach((g, k) => (world.gates[g] = k < n && n !== FINAL ? 0 : 1)); // (and nothing back there now)
   world.gates[ROOM.gate] = n ? 0 : 1; // (it goes in a moment: stepDecks)
   const o = DECKS[n];
   // the ones who are praying: rows of them, some way in

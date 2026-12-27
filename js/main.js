@@ -159,7 +159,7 @@ const ui = new UI({
 const STARTS = [
   { name: 'Level 1 · Broadway', level2: false, from: [['The beginning', -1], ['The cart run', 1], ['Shub-Dogoth', 9]] },
   { name: 'Level 2 · The lab', level2: true, from: [['The beginning', -1], ['The rehearsal', 21], ['The Interns’ office', 11], ['The stores', 15], ['The bar', 19], ['The reactor hall', 20], ['The ending', 22]] },
-  { name: 'Level 3 · The space station', level2: false, level3: true, from: [['The opening scene', -1], ['The jumps', 24], ['The first deck', 25], ['The second deck', 26], ['The altar', 27]] },
+  { name: 'Level 3 · The space station', level2: false, level3: true, from: [['The opening scene', -1], ['The jumps', 24], ['The final fight', 25]] },
 ];
 function startFrom(level, cp) {
   level2 = level.level2;

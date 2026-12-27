@@ -352,6 +352,28 @@ His, Dec 27: people didn't know what they'd just done, or where it had got them.
 
 To film it: `NEAR=1 scripts/film-opening.mjs`.
 
+## After he'd played it (Dec 27): one fight, real armour, better guns
+
+**His (Dec 27, on the live game):** “why is the fight split into three still? There's three stages on the menu. I told you to combine them.” “You didn't make any voices, why not?” “Jamal doesn't visually transform at all, you made no new meshes or animations, and the gunplay is dogshit.”
+
+**One fight.** The menu has one place for it now, **The final fight** (`?level=3&cp=25`, and 26 and 27 go to the same place). After the cake's scene you're straight on to the big deck, in the way on to it, with the way back shut: no first door, no first or second deck. It's the one fight under the five minutes, and it's longer and builds: the crowd from the first second, the Choir at 18 s, the Watchers at 34 s, the first of the three at 48 s and the next every 38 s, and 18 s holding them off the altar. Run out of time, and you start the fight again. Decks 1 and 2 are still in the code, and out of the game. Four clumsy people take about 2½ to 3¾ minutes, first time; two, about the same; eight, about 2. Good bots: about 3½.
+
+**Armour you can see** (`js/battlesuit.js`): plate armour made to measure over everybody's suit, on their own bones, so it moves with them: a breastplate with their mark on it, shoulders three deep, bands round the middle, a belt, plates down the legs, knees, greaves, armoured hands, a gold ring and a crest over the helmet, and wings of light off the pack. **Jamal's is the flag:** navy plates, red and white shoulders with stars on, red and white stripes down the legs, a white star on his chest. Everybody else's is their own colour, with the angel's gold. In the scene it comes on from the feet up, with light at the edge of it, as the burst hits each of you. What you were holding goes.
+
+**A rifle each, made of what you were holding** (`js/riflemesh.js`): Jamal's is the champagne bottle, green glass with gold foil round the barrel and the cork for a muzzle (the Best Man's and the Crasher's too, in their colours); everybody else's is in their own colours. You see your own in your armoured hands; everybody else's is in front of them, where they can fire it, and their shots come out of the end of it.
+
+**Gunplay** (`js/rifles.js`, `js/rifleview.js`, `js/riflesound.js`, the shots in `js/decksview.js`):
+- **It hits harder:** the crowd goes down in four from the auto rifle, or one burst from the pulse rifle. A hit high up, in the head, does half again, and ticks higher. Each hit knocks them back.
+- **Nothing freezes:** each hit used to hold your screen still for a moment, as a swing does, ten times a second. Not with a rifle (a kill still does, a little).
+- **In your hands:** it sways behind where you look and bobs as you walk; each shot kicks it back and up, a little to one side, kicks the camera, and opens the crosshair out. The end of it flares, and lights up round you. The pulse rifle's three lights go out through a burst.
+- **Out there:** a streak runs from the end of the rifle to wherever it went, with a white core, and it flashes and sparks where it hits.
+- **Sounds of its own,** made on the spot: a crack, a zap and a thump, with a tail of the room; a tick for each hit of yours and a ring for a kill.
+- Plasma auto rifle: 10 a second, 26 each, weaker further off (30 m at most). Pulse rifle: three at a press, 36 each, as hard at 50 m as at 4.
+
+**Not checked:** none of it has been seen in a browser (there's none on the machine it was built on). The armour and the rifles were drawn in rough test pictures without the suits' own pictures on them, and every rule was run in node.
+
+**Claude's, NOT approved:** all of it.
+
 ## The cake's magic, and its five minutes
 
 **His (Dec 27):** “Change the cut scene into the final fight. Our party has almost made it, but the cake is only 5 minutes from crashing out of orbit (a time limit for the end fight). The worship of the cake from the cultists twinkles and accumulates and the cake transcends into an angelic being. It flares angelic bright light, and poetically instructs the players to rescue it and bestows transformational transcendental space-magic upon the party. Each is levitated in surprise and bursts of light transform each player character into space armour with an in-theme gun.” And the five minutes are for **all three decks** (his pick).
@@ -368,7 +390,7 @@ To film it: `NEAR=1 scripts/film-opening.mjs`.
 
 From here it's decks: wide, flat, and a few edges to be knocked off. You come back at the rail as before, but in a fight it costs you 20 health.
 
-**The rule on all three:** the way on's shut till everything on the deck's dead.
+**There's one fight now** (his, Dec 27: “I told you to combine them”): the big deck, below, and nothing before it. Decks 1 and 2 are still in the code. **The rule on all three, when there were three:** the way on's shut till everything on the deck's dead.
 
 **Everything the last fight does, you've met by then.** Nobody has to learn anything in the middle of it.
 
@@ -392,7 +414,7 @@ From here it's decks: wide, flat, and a few edges to be knocked off. You come ba
 - **The auto rifle doesn't set the Choir off** on deck 2: spraying the row only hurts the one that's next. The pulse rifle still does, as a swing would.
 - The shell, the back of the Starer's head and the rest of decks 1 and 2 work as before; a shot counts as an aimed hit.
 - **How hard, with rifles** (`scripts/test-decks-people.mjs`, the test players shooting at whatever's in front of them): four clumsy people get through all three decks in about 6 minutes, starting again twice (it was about 10 with bottles); eight get through the last deck in about 4, two in about 6. Good bots: about 7 minutes for all three. The rules: `rifles` in `scripts/test-decks.mjs`.
-- **Not yet:** everybody else still looks as if they're holding their bottle; there's no sound of its own for either (they're made on the spot, as the Choir's are).
+- **Since (Dec 27, after he'd played it):** everybody else holds theirs, each has sounds of its own, and the numbers are new: “After he'd played it”, above.
 
 ### The last deck: one big fight
 

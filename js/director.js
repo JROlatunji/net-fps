@@ -923,7 +923,7 @@ const STAGE_STEP = {
     stepDecks(w, d, dt, {
       over: () => enter(w, 'demo'), tell: (id) => tell(w, id), remind: (id) => once(w, id),
       // (the cake's burnt up: back to the first door, with everything there as it was, and five minutes again. decks.js CLOCK)
-      again: () => (Object.assign(d, { deck: 0, hall: 0, slain: [], worn: {}, goes: 0, sky: undefined, burnt: undefined, dk: null }), enter(w, 'decks'), (d.teleport = CP_OF.decks)),
+      again: () => (Object.assign(d, { deck: 2, hall: 2, slain: [], worn: {}, goes: 0, sky: undefined, burnt: undefined, dk: null }), enter(w, 'decks'), (d.teleport = CP_OF.decks)),
     });
   },
   lab(w, d, dt) {

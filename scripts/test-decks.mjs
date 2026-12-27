@@ -2,7 +2,8 @@
 // (How hard they are on people: scripts/test-decks-people.mjs. What they look like: scripts/stills-decks.mjs)
 import assert from 'node:assert/strict';
 import { BotTeam } from '../js/bot.js';
-import { ALTAR, COVER, DECKS, DECKS_CP, DECK_GATES, NOOKS, PERCHES, ROOM } from '../js/deckplan.js';
+import { ALTAR, COVER, DECKS, DECKS_CP, DECK_GATES, NOOKS, PERCHES, WAYS } from '../js/deckplan.js';
+import { CHECKPOINTS } from '../js/level1.js';
 import { F, sees } from '../js/finale.js';
 import { ACTS, CLOCK, D } from '../js/decks.js';
 import { restartDirector } from '../js/director.js';
@@ -77,12 +78,19 @@ const TESTS = {
     assert.equal(w.dir.stage, 'nearly'), assert.ok(Math.abs(P(1).m.z - was) < 0.01, 'stood still');
     assert.deepEqual(events.slice(from).filter((e) => e.k === 'say').map((e) => e.id), NEAR_SAYS.map(([, id]) => id));
     run(2);
-    assert.equal(w.dir.stage, 'decks'), assert.equal(w.checkpoint, DECKS_CP), assert.equal(w.dir.dk.act, 'in');
-    for (const i of [0, 1, 2]) assert.ok(P(i).m.lp === 2 && P(i).m.g && P(i).m.z < ROOM.z1 && P(i).m.z > ROOM.z0 && Math.abs(P(i).m.x) < ROOM.x1, 'stood in the room before it');
-    // (the way on goes; and you can walk out through it, and nowhere else)
-    run(2), assert.equal(w.gates[ROOM.gate], 0);
-    run(4, (id) => ({ f: 1, sprint: true, yaw: { p0: 0, p1: Math.PI, p2: Math.PI / 2 }[id] }));
-    assert.ok(P(0).m.z < ROOM.z0 - 3, 'out'), assert.ok(P(1).m.z < ROOM.z1 && P(1).m.g, 'the back wall'), assert.ok(P(2).m.x > ROOM.x0 && P(2).m.g, 'the side');
+    assert.equal(w.dir.stage, 'decks'), assert.equal(w.checkpoint, DECKS_CP), assert.equal(w.dir.dk.act, 'in'), assert.equal(w.dir.dk.n, 2, 'straight to the one fight');
+    for (const i of [0, 1, 2]) assert.ok(P(i).m.lp === 2 && P(i).m.g && P(i).m.z > DECKS[2].z1 && P(i).m.z < WAYS[2][1] && Math.abs(P(i).m.x) < 2.2, 'stood in the way on to it');
+    // (straight on to it; and nothing back the way you came)
+    run(3, (id) => ({ f: 1, sprint: true, yaw: { p0: 0, p1: Math.PI, p2: 0 }[id] }));
+    assert.ok(P(0).m.z < DECKS[2].z1 - 1, 'on to it'), assert.ok(P(1).m.z < WAYS[2][1] + 0.5 && P(1).m.g, 'shut behind you');
+  },
+  // one fight, not three (the Groom, Dec 27): wherever you start on it, it's the big deck, and the checkpoint's the same
+  one() {
+    for (const cp of [DECKS_CP, DECKS_CP + 1, DECKS_CP + 2]) {
+      const { w, run, V } = game(cp);
+      run(0.2), assert.ok(V().n === 2 && V().plain && w.checkpoint === DECKS_CP, 'cp ' + cp);
+      assert.ok(CHECKPOINTS[cp].z < DECKS[1].z0, 'not on the old decks');
+    }
   },
   // start a game at the first deck, and it's the scene first; everybody down after that, and it isn't
   scene() {
@@ -96,7 +104,7 @@ const TESTS = {
   // the suit: up as high as on the jumps, and your own machine makes the same of it as the host
   suit() {
     const { w, run, P, start, put } = game(DECKS_CP, ['groom']);
-    start(), put(0, 0, -118);
+    start(), put(0, 0, -200);
     let mine = JSON.parse(JSON.stringify(worldEntities(w).p0));
     let [top, worst] = [0, 0];
     for (let n = 0; n < 400; n++) {
@@ -113,111 +121,14 @@ const TESTS = {
     const { w, run, P, start, put, V, got } = game(DECKS_CP);
     start(), (P(1).c.invincible = false);
     const { hp } = P(1).c;
-    put(1, 16, -118), run(4);
-    assert.ok(got('fell').length === 1 && got('back').length === 1), assert.ok(Math.abs(P(1).m.x) < 13 && P(1).m.g), assert.equal(P(1).c.hp, hp - D.fall);
+    put(1, 23, -200), run(4);
+    assert.ok(got('fell').length === 1 && got('back').length === 1), assert.ok(Math.abs(P(1).m.x) < 20 && P(1).m.g), assert.equal(P(1).c.hp, hp - D.fall);
     void V, void w;
-  },
-  // the door's shut behind you once it's begun, and in front till they're all dead; and whoever's hung back is fetched
-  doors() {
-    const { w, run, P, put, V, got } = game(DECKS_CP);
-    run(0.3), put(0, 0, -110);
-    run(D.gather + 1);
-    assert.ok(ACTS.includes(V().act) && V().act === 'fight' && got('fetched').length === 2, 'fetched');
-    assert.ok(w.gates.deckIn1 && w.gates.deckOut1);
-    for (const p of w.players.values()) assert.ok(p.m.z < -106), (p.c.invincible = true);
-  },
-  // the knife's all that'll do it, at both shoulders, and then anything will
-  carver() {
-    const { w, run, start, lord, hit, V, got, P } = game(DECKS_CP);
-    start();
-    const L = lord('carver');
-    assert.ok(!L.up), hit(0, L, BACK), assert.ok(L.up, 'hit it, and it gets up');
-    run(1.6);
-    const { hp } = L;
-    for (const d of [FRONT, BACK, LEFT, RIGHT]) hit(0, L, d);
-    assert.ok(!L.cuts && L.hp === hp && got('clang').length >= 0);
-    V().knife = { by: 'p0', left: 20 };
-    hit(1, L, LEFT), hit(0, L, LEFT, 2, 'dj'), hit(0, L, LEFT, 9), assert.equal(L.cuts, 0, 'only whoever has it, up close, with a swing');
-    hit(0, L, LEFT), hit(0, L, LEFT);
-    assert.ok(L.cuts === 1 || L.cuts === 2, 'one shoulder');
-    hit(0, L, RIGHT), assert.equal(L.cuts, 3);
-    hit(1, L, BACK), run(0.1), assert.ok(L.hp < hp, 'and now anybody can');
-    void w, void P;
-  },
-  // it grabs somebody, and lets go if it's hit, or if they fight their way out of it
-  grab() {
-    for (const how of ['hit', 'mash']) {
-      const { run, start, lord, hit, put, P, at, got } = game(DECKS_CP);
-      start();
-      const L = lord('carver');
-      hit(0, L, FRONT), run(1.5), (L.grab = 0);
-      const [x, z, yaw] = at(L);
-      put(0, x - Math.sin(yaw) * 2, z - Math.cos(yaw) * 2), put(1, -11, -109), put(2, 11, -109);
-      for (let k = 0; k < 40 && !L.held; k++) run(0.1); // (it might be halfway through something else)
-      assert.ok(got('grab').length && P(0).c.held?.id === L.id, 'got them');
-      if (how === 'hit') for (let k = 0; k < 4; k++) hit(1, L, BACK);
-      else run(2.5, (id, n) => ({ use: id === 'p0' && n % 12 < 6 }));
-      run(0.2), assert.ok(!P(0).c.held, how);
-    }
-  },
-  // somebody with a knife: kill it, pick the knife up, and it melts. There's another along if you waste it
-  bearer() {
-    const { w, run, start, V, put, got, lord, hit } = game(DECKS_CP);
-    start(), hit(0, lord('carver'), BACK), (lord('carver').t = 1e9);
-    V().noKnife = 9, run(2.5);
-    const h = w.horde;
-    const i = [...h.kind].findIndex((k, n) => k === BEARER && h.on[n]);
-    assert.ok(i >= 0 && got('bearer').length === 1);
-    (h.x[i] = 3), (h.z[i] = -118), (h.y[i] = 0);
-    damageHotdog(h, i, 1e6, 3, -116, 0, 0, w.events, 'p1', 'heavy', w.time), run(0.1);
-    assert.ok(V().knife && V().knife.by === undefined);
-    put(2, V().knife.x, V().knife.z), run(0.2), assert.equal(V().knife.by, 'p2');
-    run(T.knife.lasts), assert.ok(!V().knife && got('melt').length === 1);
-    V().noKnife = 0, run(T.knife.next + 0.5), assert.equal(got('bearer').length, 2);
-  },
-  // the Choir: in the order they lit up. Get it wrong and they're all back, and more of the rest come
-  choir() {
-    const { w, run, start, V, got, put, P } = game(DECKS_CP + 1);
-    start(), run(4.5);
-    const c = V().choir;
-    assert.equal(c.row.length, 5), run(T.choir.first + 5 * T.choir.each + 0.5);
-    assert.deepEqual(got('sing').map((e) => e.n), c.order, 'they light up in order');
-    const blow = (k, cause = 'heavy') => { const o = c.row[k]; put(0, o.x, o.z + 1.5), damageHotdog(w.horde, slotOf(w.horde, o.id), 100, o.x, o.z + 1.5, 0, 0, w.events, 'p0', cause, w.time), run(T.choir.deaf + 0.1); };
-    blow(c.order[1], 'dj'), assert.equal(got('wrong').length, 0, 'a special doesn’t count, either way');
-    blow(c.order[0]), assert.equal(c.next, 1);
-    const was = c.order.slice();
-    blow(was[3]), assert.ok(got('wrong').length === 1 && c.next === 0 && c.row.every((o) => o.id) && V().extra > 0);
-    run(6);
-    for (let k = 0; k < 5; k++) blow(c.order[k]);
-    assert.ok(c.done && got('hush').length === 1);
-    run(3.6), assert.ok(V().lords[0].up, 'and then the Starer gets up');
-    void P;
-  },
-  // on your own, or with only bots, there are three of them
-  alone() {
-    const { start, run, V } = game(DECKS_CP + 1, ['groom']);
-    start(), run(4.5), assert.equal(V().choir.row.length, 3);
-  },
-  // the Starer: only its back; jump and hit it, and it looks at you instead; or it's got whoever it's looking at
-  starer() {
-    const { run, start, lord, hit, put, at, P, got } = game(DECKS_CP + 1);
-    start();
-    const L = lord('starer');
-    hit(0, L, FRONT), run(1.6);
-    const { hp } = L;
-    hit(0, L, FRONT), run(0.1), assert.equal(L.hp, hp, 'not from in front');
-    L.look = 'p0', (L.sw = 0), hit(1, L, BACK), run(0.05), assert.ok(L.hp < hp && L.look === 'p0', 'its back');
-    (L.sw = 0), hit(1, L, BACK, 1.5, 'heavy', 1.2), assert.equal(L.look, 'p1', 'jump, and it’s looking at you');
-    P(1).c.invincible = false;
-    const back = () => { const [x, z] = at(L); put(1, x, Math.min(-145, z + 6)); };
-    for (let k = 0; k < T.starer.stare * 2 + 2 && !P(1).c.down; k++) back(), run(0.5);
-    assert.ok(P(1).c.down && got('got').length === 1, 'too long');
-    run(0.2), assert.notEqual(L.look, 'p1');
   },
   // the three: none of them up till it's hit, and then the others' candles go. Start again, and the dead stay dead
   // the last deck's one big fight (finale.js): nothing to work out. The three get up by themselves, one after another, and any hit on one that's up hurts it
   three() {
-    const { w, run, start, lord, hit, V, got, put } = game(DECKS_CP + 2);
+    const { w, run, start, lord, hit, V, got, put } = game(DECKS_CP);
     start(), assert.ok(V().plain);
     const L = lord('carver');
     hit(0, L, BACK), run(0.2), assert.ok(!L.up && !got('up').length, 'not till they’re ready');
@@ -238,7 +149,7 @@ const TESTS = {
     w.horde.hp[slotOf(w.horde, last.id)] = Math.round(last.max / 2), run(0.1);
     for (const p of w.players.values()) (p.c.invincible = false), (p.c.hp = 1), w.hurt(p, 50, 0, 0, true);
     run(6);
-    assert.ok(w.dir.deck === 2 && w.checkpoint === DECKS_CP + 2 && V().lords.filter((o) => o.dead).length === 2, 'the same deck, and they’re still dead');
+    assert.ok(w.dir.deck === 2 && w.checkpoint === DECKS_CP && V().lords.filter((o) => o.dead).length === 2, 'the same deck, and they’re still dead');
     for (const p of w.players.values()) p.c.invincible = true;
     [...w.players.keys()].forEach((_, i) => put(i, i * 1.5 - 1.5, DECKS[2].z1 - 3)), run(2), assert.equal(V().act, 'fight');
     for (let n = 0; n < 120 && !V().lords.some((o) => o.up && !o.dead); n++) run(0.5);
@@ -247,7 +158,7 @@ const TESTS = {
   },
   // the Choir up on the ledges, the Watchers, and what's sung at you: get behind something, and none of it gets you
   ledges() {
-    const { w, run, start, V, put, P, got } = game(DECKS_CP + 2, ['groom']);
+    const { w, run, start, V, put, P, got } = game(DECKS_CP, ['groom']);
     start();
     Object.assign(V(), { bossIn: 1e9, watchIn: 1e9 });
     run(F.sing.from - V().t + 3);
@@ -289,7 +200,7 @@ const TESTS = {
   },
   // no Bearers, and no knife, on the last deck (his, Dec 27: it didn't fit): only the crowd, all the way through, and at the end
   knife() {
-    const { w, run, start, V, got } = game(DECKS_CP + 2);
+    const { w, run, start, V, got } = game(DECKS_CP);
     start();
     Object.assign(V(), { singIn: 1e9, watchIn: 1e9, bossIn: 1e9, next: 0 }), run(120);
     let bearers = 0;
@@ -298,7 +209,7 @@ const TESTS = {
   },
   // the cake's five minutes (decks.js CLOCK): over all three decks, on through a deck you have to start again; and once it's gone, back to the first door with five minutes again
   clock() {
-    const { w, run, V, events, got } = game(DECKS_CP + 1);
+    const { w, run, V, events, got } = game(DECKS_CP);
     run(0.2);
     assert.ok(Math.abs(w.dir.sky - CLOCK.long) < 1, 'five minutes');
     w.dir.slain = ['carver'];
@@ -307,11 +218,11 @@ const TESTS = {
     w.dir.sky = 0.5, run(1);
     assert.ok(got('burnt').length === 1 && w.horde.alive === 0, 'gone');
     run(CLOCK.after + 1);
-    assert.ok(w.dir.deck === 0 && V().n === 0 && w.checkpoint === DECKS_CP && !w.dir.slain.length && Math.abs(w.dir.sky - CLOCK.long) < 2, 'back to the first door');
+    assert.ok(w.dir.deck === 2 && V().n === 2 && w.checkpoint === DECKS_CP && !w.dir.slain.length && Math.abs(w.dir.sky - CLOCK.long) < 2, 'back to the first door');
   },
   // the rifles (rifles.js): on the decks, and nowhere else on level 3. The auto rifle while it's held, the pulse rifle three at a press; and they hit what they're aimed at
   rifles() {
-    const { w, run, start, V, put, P, got, events } = game(DECKS_CP + 2, ['groom', 'dj']);
+    const { w, run, start, V, put, P, got, events } = game(DECKS_CP, ['groom', 'dj']);
     start();
     Object.assign(V(), { singIn: 1e9, watchIn: 1e9, bossIn: 1e9, next: 1e9 });
     run(0.1);
@@ -332,7 +243,7 @@ const TESTS = {
   },
   // the cake goes over, and nobody does anything but look; then the altar, and the magnet takes a while to come on, while they all come at once: only while somebody's there
   end() {
-    const { w, run, start, V, put, P, got } = game(DECKS_CP + 2);
+    const { w, run, start, V, put, P, got } = game(DECKS_CP);
     start();
     Object.assign(V(), { singIn: 0, watchIn: 1e9, bossIn: 1e9, t: F.sing.from }), run(4);
     const id = [...V().sing.keys()][0];

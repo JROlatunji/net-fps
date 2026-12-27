@@ -104,8 +104,8 @@ export const KINDS = [
   { name: 'Carver', hp: 420, run: 0, reach: 0, dmg: 0, windup: 1, radius: 0.85, height: 2.8, boss: true, own: true },
   { name: 'Starer', hp: 420, run: 0, reach: 0, dmg: 0, windup: 1, radius: 0.55, height: 3.4, boss: true, own: true },
   // (the last deck's one big fight: finale.js moves them. NOT approved)
-  { name: 'Watcher', hp: 160, run: 0, reach: 0, dmg: 0, windup: 1, radius: 0.75, height: 1.7, boss: true, own: true },
-  { name: 'Chorister', hp: 110, run: 0, reach: 0, dmg: 0, windup: 1, radius: 0.5, height: 2, boss: true, own: true },
+  { name: 'Watcher', hp: 300, run: 0, reach: 0, dmg: 0, windup: 1, radius: 0.75, height: 1.7, boss: true, own: true },
+  { name: 'Chorister', hp: 170, run: 0, reach: 0, dmg: 0, windup: 1, radius: 0.5, height: 2, boss: true, own: true },
 ];
 // In the random city they're quicker and nastier (Jamal, Dec 23: "scarier, faster
 // and more aggressive"; every number Claude's, NOT approved). You sprint at 8.5

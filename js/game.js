@@ -74,6 +74,7 @@ import { LINES, START2 } from './grace.js';
 import { DRINKING, WHY } from './drinks.js';
 import { specialStats, ATTACKS, CORK_GUN, FIZZ, HEAVY, KIT, LIGHT, POP, PUSH } from './combat.js';
 import { RifleView } from './rifleview.js';
+import { rifleSound } from './riflesound.js';
 import { Ps1, pixelTexture } from './ps1.js';
 import * as models from './models.js';
 import { Bot, BotTeam } from './bot.js';
@@ -2519,7 +2520,15 @@ export class Game {
     // (level 3's decks: a rifle, in place of whatever's in hand. rifleview.js)
     if (c.gun || this.rifle?.on) {
       this.rifle ??= new RifleView(this.weapon, WEAPON_LAYER);
-      if (this.rifle.show(c, dt, this.time, this.cam?.bob ?? 0)) return void (this.fpOn = Boolean(this.fpCam));
+      if (!c.gun && this.crossEl) this.crossEl.style.transform = '';
+      if (this.rifle.show(c, dt, this.time, this.cam?.bob ?? 0, this.camera)) {
+        // (and each shot kicks the camera up a little, and a little to one side; the pulse rifle's harder)
+        const n = Math.min(2, this.rifle.fired);
+        const cross = (this.crossEl ??= document.getElementById('crosshair'));
+        if (cross) cross.style.transform = `scale(${(1 + 0.9 * this.rifle.bloom).toFixed(3)})`;
+        if (n) c.gun === 2 ? this.kick(0.016 * n, (Math.random() - 0.5) * 0.004, (Math.random() - 0.5) * 0.006) : this.kick(0.0065 * n, (Math.random() - 0.5) * 0.006, (Math.random() - 0.5) * 0.008);
+        return void (this.fpOn = Boolean(this.fpCam));
+      }
     }
     // (a bottle of mustard, in place of whatever's in hand)
     if (!this.mustard) {
@@ -3314,7 +3323,7 @@ export class Game {
           this.burstChunks(e.x, e.y, e.z, e.dx, e.dz, e.cause === 'heavy' ? 4 : 2, 2);
           if (mine(e)) {
             this.hud.hitmarker(false);
-            this.hitstop = HITSTOP;
+            if (!this.combat?.gun) this.hitstop = HITSTOP; // (not with a rifle: at ten hits a second, everything would stand still most of the time. rifles.js)
             if (e.cause === 'heavy') this.shake = Math.max(this.shake, 0.18);
           }
           break;
@@ -3323,7 +3332,8 @@ export class Game {
           if (!devotee(e.kind)) this.burstChunks(e.x, e.y, e.z, e.dx, e.dz, 14, e.cause === 'heavy' ? 5 : 3); // (there's nothing left of them to fly about: implode.js)
           if (mine(e)) {
             this.hud.hitmarker(true);
-            this.hitstop = HITSTOP;
+            if (this.combat?.gun) rifleSound(this.sound).hit(true); // (with a rifle: it rings. riflesound.js)
+            this.hitstop = this.combat?.gun ? 0.03 : HITSTOP;
             if (e.cause === 'heavy') this.shake = Math.max(this.shake, 0.22);
           }
           break;
