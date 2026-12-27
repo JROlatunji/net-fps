@@ -61,7 +61,7 @@ export function stepCreepers(world, V, dt, all, bite) {
     const n = V.nests[k];
     if (!here.length) return;
     if (!n) return void (V.nests[k] = { cool: FIRST });
-    const raid = V.raid && V.raid.gone === undefined && facing((o.x0 + o.x1) / 2, o.y, (o.z0 + o.z1) / 2) ? V.raid : null;
+    const raid = V.raid && !(V.raid.hold > 0) && V.raid.gone === undefined && facing((o.x0 + o.x1) / 2, o.y, (o.z0 + o.z1) / 2) ? V.raid : null;
     if (raid && n.cool > MANY.every) n.cool = MANY.every;
     const now = [...V.crew.values()].filter((c) => c.o === o).length;
     if ((n.cool -= dt) > 0 || (raid ? raid.left <= 0 || now >= Math.min(MANY.most, MANY.some + here.length) : V.crew.size >= MOST || now >= (here.length > 2 ? 2 : 1))) return;

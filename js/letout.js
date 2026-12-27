@@ -16,9 +16,10 @@ const here = (p) => p.m.z > 38 && p.m.z < 72 && p.m.x > 122 && p.m.x < 175 && p.
 export const raiding = (V, y, z) => Boolean(V.raid) && y > -56 && y < -45 && z > 38 && z < 54;
 
 // Somebody's been through a wrong one
-export function letOut(world, V, all) {
+// many: how many, if it isn't by how many of you there are; hold: s before they come, at most
+export function letOut(world, V, all, many, hold = 0) {
   if (V.raid) return void (V.raid.gone === undefined && (V.raid.left += AGAIN));
-  V.raid = { left: Math.min(FEW[2], FEW[0] + FEW[1] * Math.max(1, all.filter((p) => !p.bot && p.lv?.rail === 7).length)), t: 0, empty: 0, out: 0 };
+  V.raid = { left: many ?? Math.min(FEW[2], FEW[0] + FEW[1] * Math.max(1, all.filter((p) => !p.bot && p.lv?.rail === 7).length)), hold, t: 0, empty: 0, out: 0 };
   world.events.push({ k: 'leap', what: 'letout' });
 }
 
@@ -26,6 +27,7 @@ export function letOut(world, V, all) {
 export function stepLetOut(world, V, T, dt, all) {
   const R = V.raid;
   if (!R) return;
+  if (R.hold > 0) return void (R.hold -= dt);
   R.out = [...(V.crew ?? new Map()).values()].filter((c) => c.raid).length;
   if (R.gone === undefined) {
     R.t += dt;
@@ -44,4 +46,4 @@ export function stepLetOut(world, V, T, dt, all) {
   world.events.push({ k: 'leap', what: 'moved' });
 }
 
-export const packLetOut = (V) => (V.raid ? { x: V.raid.left + V.raid.out } : {});
+export const packLetOut = (V) => (V.raid ? { x: V.raid.hold > 0 ? -1 : V.raid.left + V.raid.out } : {}); // (-1: they're not up yet)

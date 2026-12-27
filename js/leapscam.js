@@ -200,7 +200,9 @@ export function leapShot(game, view, now, list, dt) {
   // (only just gone out, and it's no good after all? They'll be in and out of it: it stays in there longer this time)
   const inside = () => ((L.stay = L.since < 1.5 && !cut ? SHOT.stay * 2 : SHOT.stay), (L.eyes = true), (L.since = L.blind = L.good = 0), (L.cutAt = game.time), (cut = true));
 
-  if (cut) {
+  if (m.pl) {
+    if (cut || !L.eyes) inside(); // (down the shaft: there's no room for anything else. plunge.js)
+  } else if (cut) {
     const s = best(hit, head, feet, L.head, null, then, others);
     s ? go(s) : inside();
   } else if (L.eyes) {
@@ -310,5 +312,6 @@ function elsewhere(game) {
   const all = game.scenery?.leaps;
   if (!all?.other || !all.hull) return;
   const away = all.other.here(game.camera.position);
-  (all.hull.visible = !away), (all.other.root.visible = away);
+  const down = all.plunge.here(game.camera.position);
+  (all.hull.visible = !away && !down), (all.other.root.visible = away), (all.plunge.root.visible = down);
 }

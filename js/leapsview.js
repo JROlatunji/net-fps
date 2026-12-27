@@ -321,7 +321,7 @@ class LeapsView {
       const { n, of, o, k: lock_ } = d.lp ?? {};
       const down = me && inRoom(J, me);
       // (the first jump of all: how your jets work)
-      const learn = me && !lock_ && me.z > 1.4 && me.y > -7 ? (me.y < -1 ? 'No harm done. The stairs are behind you' : me.g ? 'Jump, and jump again in the air. Then hold it, to float' : me.ju ? 'Hold it…' : 'Again!') : '';
+      const learn = me && !lock_ && !me.pl && me.z > 1.4 && me.y > -7 ? (me.y < -1 ? 'No harm done. The stairs are behind you' : me.g ? 'Jump, and jump again in the air. Then hold it, to float' : me.ju ? 'Hold it…' : 'Again!') : '';
       const shut = me && !lock_ && !d.lp?.h && me.g && me.z <= 1.4 && me.z > -3.2 && me.y > -1 ? 'Hit the switch to open the door' : '';
       const { x: left } = d.lp ?? {}; // (somebody's let the cult out: letout.js)
       const loose = left > 0 && me && facing(me.x, me.y, me.z) ? `The cult’s been let out. ${left} left` : '';
