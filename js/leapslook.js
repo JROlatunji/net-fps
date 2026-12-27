@@ -894,7 +894,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
     this.fly(d, dt, time);
     this.hear(d, time);
     const down = lock === undefined ? 1 : Math.max(0, Math.min(1, (lock - LOCK.turn - 0.1) / 0.55));
-    const visor = this.game.obs ? 0 : down;
+    const visor = this.game.obs ? (this.game.obs.eyes ? 1 : 0) : down; // (the TV: only through somebody's eyes, leapscam.js)
     if (this.visorAt !== visor) (this.visorAt = visor), (this.visor.style.transform = `translateY(${-110 * (1 - visor) ** 2}%)`);
     const away = (this.elsewhere = this.other.update(time, dt));
     this.hull.visible = !away, (this.husk.visible = !this.other.root.visible);

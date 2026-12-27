@@ -54,6 +54,7 @@ import { atPump } from './fluxpump.js';
 import { FluxLines } from './fluxlines.js';
 import { PRY, SHOTS, SHOW, TWICE, waits } from './bridecut.js';
 import { herNow, twoShot } from './twoshot.js';
+import { leapShot } from './leapscam.js';
 import { moveOf } from './costume-clips.js';
 import { Hold } from './hold.js';
 import { Palm } from './palm.js';
@@ -2001,6 +2002,12 @@ export class Game {
         }
       }
       o.seen.set(o.id, this.time);
+    }
+    // (level 3's jumps: a camera of their own, and through their eyes where there's no room for one)
+    if (view['d:0']?.st === 'leaps') {
+      leapShot(this, view, now, list, dt);
+      if (!this.watch) this.stackNames(dt);
+      return;
     }
     // (the bride's fight: them and her, both in every shot)
     const her = now.c.st ? null : herNow(this, view);
