@@ -45,22 +45,30 @@ Dec 26, 2026. **The colours and the checkpoints are his; the rest isn't approved
 
 ## What the three say
 
-**One cryptic line at a time, not a verse, and it's all about hotdogs** (his, Dec 26: like what's spoken in the Whisper). Old, patient, very low and slow, and never explaining. **“The bread closes over all of us in the end” is the only one of the first lot he liked: match that.** It never says “hotdog”: it says bread, skin, water, smoke, links, salt, and means you. Take the feeling from the Whisper, and none of its words. Drafts, NOT approved, but for the first:
+**One cryptic line at a time, not a verse, and it's all about hotdogs** (his, Dec 26: like what's spoken in the Whisper). Old, patient, very low and slow, and never explaining. “The bread closes over all of us in the end” is the only one of the first lot he liked.
 
-| | |
+**They have names, like Destiny 2's** (his, Dec 27: “Xol, Will of the Thousands, Worm God”): a short name, a title, and what kind of god. **The Carver is Vurst, Hand of the Closing Bun** (his). A first go at the rest was turned down, and why is the rule for all of them now: **you get it in a second.** No lamps (he asked what they had to do with hotdogs), no warm water, and no sausage you'd have to look up.
+
+Everything else here is a second go, Claude's, NOT approved. Each is telling you about its own life, and means every word; it's never a threat (the tone, `docs/level-2.md`). Each speaks where you can see it stood.
+
+| | | |
+|---|---|---|
+| **The Carver** | **Vurst**, Hand of the Closing Bun, Hot God | Thinks it's tucking everybody in |
+| **The Choirmaster** | **Ghrill**, Voice of the Splitting Skin, Hot God. *(Or Mustaar, the King in Yellow)* | Thinks they sing because they're happy |
+| **The Starer** | **Fûtlong**, Whom No Bun Can Hold, Hot God. *(Or Unyun, Bringer of Tears)* | Has never fitted in anything |
+
+| Where | |
 |---|---|
-| **The Carver** | “The bread closes over all of us in the end.” *(his pick)* |
-| | “The skin is a promise, and every promise splits.” |
-| | “We were all loose meat once, before something kind gave us a shape.” |
-| **The Choirmaster** | “The water is already warm, and nobody remembers climbing in.” |
-| | “Link by link, the living are tied to the dead.” |
-| | “Hush now, and hear the fat begin to sing.” |
-| **The Starer** | “I have seen what we are made of, and it was everyone.” |
-| | “A yellow line is drawn down every one of us, and none of us drew it.” |
-| | “All things turn slowly under the lamp, until they are chosen.” |
-| **All three,** as the last wall goes | “Open, soft bread, for the whole world is coming to lie down in you.” |
+| **3,** as you come out and see the Starer in front of the Sun | **Vurst:** “The bread closes over all of us in the end.” · **Fûtlong:** “It has never closed over me.” · **Grace:** “Are they talking about BUNS?” · **Jamal:** “Yes.” |
+| **4,** the squeeze | **Vurst:** “Everybody asks what is in us. Nobody ever asks who.” |
+| **5,** off the lift | **Ghrill:** “You are cold. Everybody is, to begin with.” |
+| **7,** the leap at the tiny hole, with the Carver on the wall over it | **Vurst:** “I have opened a bun for you already. I think it is your size.” |
+| **8,** the portals, with the Choirmaster past them | **Ghrill:** “They lie down for me in a row, and after a while, they sing.” |
+| **9,** the garden | **Vurst:** “There were four of us, once. We do not speak of the red one.” · **Grace:** “Do they mean ketchup?” · **Jamal:** “Don’t say it.” |
+| **10,** before the leap | **Fûtlong:** “There is no bun for me. I have looked.” |
+| **11,** as the last wall goes | **Ghrill:** “The coals are hot.” · **Vurst:** “The bun is open.” · **Fûtlong:** “Is there room for me?” · **All three:** “Make us one. With everything.” · **Grace:** “Did they just ORDER?” · **Jamal:** “With everything.” |
 
-They're short, so there can be one about every 45 s, and never over Grace and Jamal.
+(This is instead of “Who speaks”, above.) The spare lines, the other two gods' lines, and the voices: `LINES` and `READS` in `scripts/cult-voices.py`, which makes them. None of it's in the game.
 
 ## Still to ask him
 
