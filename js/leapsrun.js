@@ -13,7 +13,6 @@ import { lastVow, stepVows } from './vows.js';
 
 const BACK = 0.9; // s from falling to being back at your checkpoint
 const DEN = 2.6; // s till the cult has you, through one of the wrong portals
-const HURRY = 90; // s the room waits, once half of you are in it. Then the door goes without the rest (Claude's, NOT approved)
 const ALL_IN = 2; // s after the last one's in, till the door opens
 const THROUGH = 6; // s from the first of you getting to the end of the corridor, till it's over
 const SHOT = { every: 0.9, far: 62, v: 19, r: 0.95, push: 0.15, life: 4 };
@@ -44,7 +43,8 @@ const REACH = 2.4; // m from it that you can hit it from
 const PATIENT = 40; // s they'd wait for one of you to do it (Claude's, NOT approved)
 const hatched = (d) => Boolean(d.lv?.hatch) && d.t >= d.lv.hatch + ROLLS;
 const inPit = (m) => m.y < -0.3 && m.y > -7 && m.z > 1.2 && m.z < 14.5 && Math.abs(m.x) < 3.2;
-const inRoom = (J, m) => m.y < -80 && m.x < J.DOOR.x0 && m.x > J.DOOR.x0 - 21;
+// (in the last room, inside its round wall: not falling past it. leapsview.js too)
+export const inRoom = (J, m) => m.y < -80 && m.y > -90 && m.x < J.DOOR.x0 && Math.hypot(m.x - J.HUB.x, m.z - J.HUB.z) < J.HUB.r;
 const fresh = () => ({ rail: 0, out: 0, den: 0, falls: 0 });
 
 export function enterLeaps(world, d) {
@@ -57,7 +57,7 @@ export function enterLeaps(world, d) {
   const low = [];
   const run = J.run({ way });
   for (const g of run.segs) low[g.sec] = Math.min(low[g.sec] ?? 99, g.pos(0, g.t0)[1], g.pos(1, g.t1)[1]);
-  d.lv = { way, seed, low, half: -1, all: -1, open: 0, end: -1, shot: 0, bolts: [], begun: false, tried: new Set(), lock: true }; // (lock: you're all in the airlock, getting ready: level3.js LOCK)
+  d.lv = { way, seed, low, all: -1, open: 0, end: -1, shot: 0, bolts: [], begun: false, tried: new Set(), lock: true }; // (lock: you're all in the airlock, getting ready: level3.js LOCK)
   for (const p of world.players.values()) p.lv = fresh();
 }
 
@@ -211,18 +211,16 @@ function shoot(world, d, dt, all) {
   V.bolts = V.bolts.filter((b) => b.t > 0);
 }
 
-// The room at the bottom: the door opens once you're all in it, or once whoever's there has waited long enough. Nobody's brought along to it: everybody gets to their own checkpoints, or
-// doesn't (the Groom, Dec 27)
+// The room at the bottom: the door opens once you're all in it, however long that takes: no timer (the Groom, Dec 27). Nobody's brought along to it: everybody gets to their own
+// checkpoints (his too)
 function room(world, d, dt, all, who, talk) {
   const J = leaps();
   const V = d.lv;
   if (V.open || !who.length) return;
   const here = who.filter((p) => inRoom(J, p.m)).length;
   (V.n = here), (V.of = who.length);
-  V.half = here * 2 >= who.length ? (V.half < 0 ? HURRY : V.half - dt) : -1;
   V.all = here === who.length ? (V.all < 0 ? ALL_IN : V.all - dt) : -1;
-  const late = V.half <= 0 && V.half > -1;
-  if (!V.ready && !(late && here < who.length) && !(V.all <= 0 && V.all > -1)) return;
+  if (!V.ready && !(V.all <= 0 && V.all > -1)) return;
   if (!lastVow(V, world.time, talk)) return; // (Fûtlong has the last word, and then it goes: vows.js)
   V.open = 1;
   world.events.push({ k: 'leap', what: 'open' });
@@ -230,5 +228,5 @@ function room(world, d, dt, all, who, talk) {
 
 export const packLeaps = (d) => {
   const V = d.lv;
-  return { T: Math.round(d.t * 100) / 100, g: V.seed, c: packAnswers(V), ...(V.lock ? { k: 1 } : {}), ...(V.hatch ? { h: Math.round(V.hatch * 100) / 100 } : {}), o: V.open, ...(V.rends?.some(Boolean) ? { r: V.rends.map((t) => Math.round(t * 100) / 100) } : {}), ...(V.bang ? { b: Math.round(V.bang * 100) / 100 } : {}), n: V.n ?? 0, of: V.of ?? 0, ...(V.half > 0 && V.n < V.of ? { l: Math.ceil(V.half) } : {}) };
+  return { T: Math.round(d.t * 100) / 100, g: V.seed, c: packAnswers(V), ...(V.lock ? { k: 1 } : {}), ...(V.hatch ? { h: Math.round(V.hatch * 100) / 100 } : {}), o: V.open, ...(V.rends?.some(Boolean) ? { r: V.rends.map((t) => Math.round(t * 100) / 100) } : {}), ...(V.bang ? { b: Math.round(V.bang * 100) / 100 } : {}), n: V.n ?? 0, of: V.of ?? 0 };
 };

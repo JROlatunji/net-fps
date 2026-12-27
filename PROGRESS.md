@@ -408,3 +408,4 @@ errors, real frame rate.
 - Dec 27: **your jump bar on level 3 is only ever one colour** (his): Jamal’s is blue and the Caterer’s is mustard; their two jets still have two.
 - Dec 27: **level 2's music never stops** (his): it plays and loops from the train to the scorecard, and the fighting turns it up and down where it used to turn it on and off, at the same speeds. How far down is Claude's: 40% (`CALM_GAIN`, `js/audio.js`), NOT approved. Levels 1 and 3 are as they were.
 - Dec 27: **level 2's music skips the silence at the end of the file** when it goes round (his): back to the first hit after 82 bars, on the beat (`LOOP_2`, `js/audio.js`). The file isn't trimmed. Another song there? Change `LOOP_2` too.
+- Dec 27: **the last door on level 3's jumps waits for everybody: no 90 s timer** (his). And “0 of 4 here” doesn't flash up any more while the magnet's pulling you back: it's only for whoever's in that room (`inRoom`, `js/leapsrun.js`).
