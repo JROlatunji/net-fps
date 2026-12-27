@@ -45,30 +45,25 @@ Dec 26, 2026. **The colours and the checkpoints are his; the rest isn't approved
 
 ## What the three say
 
-**One cryptic line at a time, not a verse, and it's all about hotdogs** (his, Dec 26: like what's spoken in the Whisper). Old, patient, very low and slow, and never explaining. “The bread closes over all of us in the end” is the only one of the first lot he liked.
+**Their names and their voices are settled** (his, Dec 27), after Destiny 2's “Xol, Will of the Thousands, Worm God”: **the Carver is Vurst,** Hand of the Closing Bun (his); **the Choirmaster is Ghrill,** Voice of the Splitting Skin; **the Starer is Fûtlong,** Whom No Bun Can Hold. The last part, “Hot God”, he hasn't mentioned either way. `scripts/cult-voices.py` makes the voices: don't change how they sound.
 
-**They have names, like Destiny 2's** (his, Dec 27: “Xol, Will of the Thousands, Worm God”): a short name, a title, and what kind of god. **The Carver is Vurst, Hand of the Closing Bun** (his). A first go at the rest was turned down, and why is the rule for all of them now: **you get it in a second.** No lamps (he asked what they had to do with hotdogs), no warm water, and no sausage you'd have to look up.
+**The words are to be like Xol's in the Whisper** (his). What Xol says is four things, a few words each: a verdict, or what's going to happen to you. “You shall…”, or a flat fact. Hardly any words, a capital on the one that matters, and nobody answers. Take that, and none of its sentences. **Turned down by him, so don't go back to them:** anything that needs explaining (lamps, warm water, sausages nobody's heard of), and little stories with a punchline, them being hurt or chatty, and Grace and Jamal joking back. “The bread closes over all of us in the end” is the one he likes.
 
-Everything else here is a second go, Claude's, NOT approved. Each is telling you about its own life, and means every word; it's never a threat (the tone, `docs/level-2.md`). Each speaks where you can see it stood.
-
-| | | |
-|---|---|---|
-| **The Carver** | **Vurst**, Hand of the Closing Bun, Hot God | Thinks it's tucking everybody in |
-| **The Choirmaster** | **Ghrill**, Voice of the Splitting Skin, Hot God. *(Or Mustaar, the King in Yellow)* | Thinks they sing because they're happy |
-| **The Starer** | **Fûtlong**, Whom No Bun Can Hold, Hot God. *(Or Unyun, Bringer of Tears)* | Has never fitted in anything |
+A third go, Claude's, NOT approved but for the first. Each speaks where you can see it, or nearly. (This is instead of “Who speaks”, above.)
 
 | Where | |
 |---|---|
-| **3,** as you come out and see the Starer in front of the Sun | **Vurst:** “The bread closes over all of us in the end.” · **Fûtlong:** “It has never closed over me.” · **Grace:** “Are they talking about BUNS?” · **Jamal:** “Yes.” |
-| **4,** the squeeze | **Vurst:** “Everybody asks what is in us. Nobody ever asks who.” |
-| **5,** off the lift | **Ghrill:** “You are cold. Everybody is, to begin with.” |
-| **7,** the leap at the tiny hole, with the Carver on the wall over it | **Vurst:** “I have opened a bun for you already. I think it is your size.” |
-| **8,** the portals, with the Choirmaster past them | **Ghrill:** “They lie down for me in a row, and after a while, they sing.” |
-| **9,** the garden | **Vurst:** “There were four of us, once. We do not speak of the red one.” · **Grace:** “Do they mean ketchup?” · **Jamal:** “Don’t say it.” |
-| **10,** before the leap | **Fûtlong:** “There is no bun for me. I have looked.” |
-| **11,** as the last wall goes | **Ghrill:** “The coals are hot.” · **Vurst:** “The bun is open.” · **Fûtlong:** “Is there room for me?” · **All three:** “Make us one. With everything.” · **Grace:** “Did they just ORDER?” · **Jamal:** “With everything.” |
+| **2,** the first big jumps | **Vurst:** “The bread closes over all of us in the end.” *(his pick)* |
+| **3,** with the Starer in front of the Sun | **Fûtlong:** “The Bun ends. I do not.” |
+| **4,** the squeeze | **Vurst:** “All flesh is ground.” |
+| **5,** off the lift | **Ghrill:** “Every side shall face the Flame.” |
+| **7,** the leap at the tiny hole, with the Carver over it | **Vurst:** “Soft is the Bun, and deep.” |
+| **8,** the portals, with the Choirmaster past them | **Ghrill:** “You shall blister. You shall sing.” |
+| **10,** before the leap | **Fûtlong:** “Look down. I am still there.” |
+| **11,** as the last wall goes | **Ghrill:** “You have been turned.” · **Fûtlong:** “You have been measured.” · **Vurst:** “The Bun is open.” · **All three:** “You shall be one with everything.” |
+| Spare | **Vurst:** “No hand opens what I close.” · **Ghrill:** “The skin splits. The song begins.” · **Fûtlong:** “I was long before the world was wide.” |
 
-(This is instead of “Who speaks”, above.) The spare lines, the other two gods' lines, and the voices: `LINES` and `READS` in `scripts/cult-voices.py`, which makes them. None of it's in the game.
+None of it's in the game yet.
 
 ## Still to ask him
 
