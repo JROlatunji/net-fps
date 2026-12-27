@@ -543,6 +543,7 @@ export class Game {
     this.remap();
     document.body.classList.remove('groom', 'pop-ready', 'pop-danger');
     this.mode = 'attract';
+    this.sound.nonstop = false; // (level 2's music, back at the menu)
     this.clearEffects();
     this.dogs.clear();
     this.hud.setDown(false);
@@ -4245,6 +4246,7 @@ export class Game {
     s.setLevel(MAP.seed === LAB); // (whose soundtrack)
     s.listen(this.pos.x, this.pos.z, this.yaw);
     if (!d) return;
+    s.nonstop = MAP.seed === LAB; // (level 2's never stops)
     if (d.sec >= 6) s.weather(); // (level 3 borrows its thunder, and the organ)
     const under = d.sec === 6 ? this.pos.z > LAB_CAR.z0 || this.scenery.indoors : d.sec !== 3 && (this.pos.y < -0.5 || INDOORS.has(this.groundHere()));
     s.setScene(d.sec, under, this.scenery.powerOut(d));
