@@ -5,6 +5,7 @@ import { stepBreaches } from './breaches.js';
 import { hurtPlayer } from './combat.js';
 import { stepCreepers, stirred } from './creepers.js';
 import { clearHorde } from './horde.js';
+import { layGarden } from './garden.js';
 import { leaps } from './leaps.js';
 import { LOCK, LOCK_NOISES, LOCK_SAYS } from './level3.js';
 
@@ -46,11 +47,13 @@ export function enterLeaps(world, d) {
   const J = leaps();
   clearHorde(world.horde);
   const way = Math.floor(world.rand() * J.PORTAL.length);
+  const seed = 1 + Math.floor(world.rand() * 1e6); // (what's through it, and where the hole is: garden.js. New every go)
+  layGarden(seed);
   // (how low you'd be in each stretch of it, if you were doing it right)
   const low = [];
   const run = J.run({ way });
   for (const g of run.segs) low[g.sec] = Math.min(low[g.sec] ?? 99, g.pos(0, g.t0)[1], g.pos(1, g.t1)[1]);
-  d.lv = { way, low, half: -1, all: -1, open: 0, end: -1, shot: 0, bolts: [], begun: false, tried: new Set(), lock: true }; // (lock: you're all in the airlock, getting ready: level3.js LOCK)
+  d.lv = { way, seed, low, half: -1, all: -1, open: 0, end: -1, shot: 0, bolts: [], begun: false, tried: new Set(), lock: true }; // (lock: you're all in the airlock, getting ready: level3.js LOCK)
   for (const p of world.players.values()) p.lv = fresh();
 }
 
@@ -139,7 +142,7 @@ export function stepLeaps(world, d, dt, { over, say = () => {}, speak = () => {}
     if (m.y < Math.min(V.low[sec], V.low[sec + 1] ?? 99) - 14) fall(world, p);
   }
   // down the hidden hole, and back on the station: the first of you
-  if ((V.said ?? 0) < 9 && who.some(({ m }) => m.g && m.x > 261 && m.x < 278 && Math.abs(m.z + 110.9) < 0.6 && m.y < -36 && m.y > -38)) (V.said = 9), say('chk9'), say('chk9b');
+  if ((V.said ?? 0) < 9 && who.some(({ m }) => m.g && m.x > 241 && m.x < 278 && m.z > -133 && m.z < -107 && m.y < -36 && m.y > -38)) (V.said = 9), say('chk9'), say('chk9b');
   // the wall across from the thin one in 3 goes, once, as the first of you lands on it (only to look at: leapslook.js)
   if (!V.bang && all.some(({ m }) => m.g && m.y < -43 && m.y > -45 && Math.abs(m.x - 5.95) < 1.2 && m.z < -160 && m.z > -169)) V.bang = Math.max(0.01, d.t + 0.6);
   // the switch for the door out: a hit, or Use, from anybody who's got to it (his, Dec 27). It's yours to do: a bot only does it if there's nobody real, or you've left them stood there
@@ -212,5 +215,5 @@ function room(world, d, dt, all, who) {
 
 export const packLeaps = (d) => {
   const V = d.lv;
-  return { T: Math.round(d.t * 100) / 100, ...(V.lock ? { k: 1 } : {}), ...(V.hatch ? { h: Math.round(V.hatch * 100) / 100 } : {}), o: V.open, ...(V.rends?.some(Boolean) ? { r: V.rends.map((t) => Math.round(t * 100) / 100) } : {}), ...(V.bang ? { b: Math.round(V.bang * 100) / 100 } : {}), n: V.n ?? 0, of: V.of ?? 0, ...(V.half > 0 && V.n < V.of ? { l: Math.ceil(V.half) } : {}) };
+  return { T: Math.round(d.t * 100) / 100, g: V.seed, ...(V.lock ? { k: 1 } : {}), ...(V.hatch ? { h: Math.round(V.hatch * 100) / 100 } : {}), o: V.open, ...(V.rends?.some(Boolean) ? { r: V.rends.map((t) => Math.round(t * 100) / 100) } : {}), ...(V.bang ? { b: Math.round(V.bang * 100) / 100 } : {}), n: V.n ?? 0, of: V.of ?? 0, ...(V.half > 0 && V.n < V.of ? { l: Math.ceil(V.half) } : {}) };
 };

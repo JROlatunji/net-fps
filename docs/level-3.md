@@ -173,6 +173,7 @@ So being slow costs you something everybody can see, and it never ends the level
 **Eleventh go: no barriers at all** (his: “removed as many barriers as possible while still preventing cheating”). The netting and the walls of panels in the ninth and tenth goes are gone, every one, and `cheat.cjs` still can't find a way. What does it instead:
 - **Blocks come out as far as the ledge and no further** (his), so there's nothing to stand on. While one's out, steam blows out of the wall with it, 17 m, so there's no going round, over or under (Claude's, NOT approved). If it gets you, your jets are gone.
 - **Distance, not walls** (his). From the ledge before the small one in 3 to the ledge after it is 43 m, and the furthest you can go is about 32. The next to nothing in 5, and the corner after it, are further off.
+- **The little ledges in 3 and 5 stand on a module, with a neck coming up out of it** (his, Dec 27). They were on the end of an arm out to the side, just under your feet, and people kept trying to walk along it. Never join two things up with something you can't walk on.
 - The corridor in 2 goes through a module that's too wide to get round, and the machine has an end wall with a door in it.
 - **Two bugs in the jump, that'd have been in the game too:** hit your head on a low ceiling and it put you out of the far end of it, 43 m on; and you got a free push off anything round. Both gone.
 - Five solar wings are left, on top of the biggest modules, to look at.
@@ -221,7 +222,7 @@ So being slow costs you something everybody can see, and it never ends the level
 | 3:54 | A tiny hole, easy to miss, with the cult shooting from a ledge over it |
 | 3:56 to 4:05 | Tight inside; a leap over a chasm; then breathtaking scenery, and about a dozen portals |
 | 4:37 | Trial and error: the wrong ones throw you into the abyss, or it's a room full of the cult |
-| 4:45 to 5:09 | A garden that's out of place on a space station; a hidden hole; a narrow corridor again |
+| 4:45 to 5:09 | A garden that's out of place on a space station; a hidden hole; a narrow corridor again. In the game it's laid out new every go, hole and all (his, Dec 27): `js/garden.js` |
 | 5:15 to 5:30 | Out over the abyss, on an EXTREMELY narrow ledge that goes on and on |
 | 5:35 | A leap of faith, to a door that's a speck of light way down there |
 | after it | A staging area to wait for everybody, then a plain corridor to the first of the three fights |

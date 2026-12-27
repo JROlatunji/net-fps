@@ -6,6 +6,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { root, out } from './build.mjs';
+import { layGarden } from '../js/garden.js';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 // [where your eyes are, what you're looking at, the clock everything moves by, s since the bang]
@@ -84,15 +85,19 @@ const PLACES = {
   ram4: [[15.3, -44.4, -195.8], [21, -45, -195], 1.2, -1, 10],
   ram5: [[15.3, -44.4, -195.8], [21, -45, -195], 2.3, -1, 10],
   ram6: [[15.3, -44.4, -195.8], [21, -45, -195], 3, -1, 10],
+  // (what goes off on the shafts: waiting, building up, about to, and after; and stood on it. They go at 6.6, and every 6 s)
+  puff0: [[150.6, -42.2, -73.5], [155.4, -43.4, -66], 4, -1, 15],
+  puff1: [[150.6, -42.2, -73.5], [155.4, -43.4, -66], 5.75, -1, 15],
+  puff2: [[150.6, -42.2, -73.5], [155.4, -43.4, -66], 6.4, -1, 15],
+  puff3: [[150.6, -42.2, -73.5], [155.4, -43.4, -66], 6.66, -1, 15],
+  puff4: [[150.6, -42.2, -73.5], [155.4, -43.4, -66], 6.8, -1, 15],
+  puff5: [[150.6, -42.2, -73.5], [155.4, -43.4, -66], 7.15, -1, 15],
+  puffon1: [[154.6, -42.6, -66], [156.7, -43.3, -66], 6.3, -1, 15],
+  puffon2: [[154.2, -42.6, -66], [156.7, -43.3, -66], 6.68, -1, 15],
   // (through the portal)
   world0: [[231.4, -30.4, -120], [242, -30.2, -120], 40, -1, 7, undefined, { ago: 99 }],
   world1: [[241.2, -30.4, -120], [254, -27, -120.4], 40, -1, 7, undefined, { ago: 99 }],
   world2: [[246.4, -30.4, -125], [254.4, -26.4, -119.2], 44, -1, 7, undefined, { ago: 99 }],
-  world3: [[250, -30.4, -117.6], [259, -30, -111], 48, -1, 7, undefined, { ago: 99 }],
-  world4: [[257, -30.4, -108.6], [260.5, -31, -108.9], 50, -1, 7, undefined, { ago: 99 }],
-  world5: [[260.3, -30.4, -108.7], [261.8, -32.1, -111.2], 50, -1, 7, undefined, { ago: 99 }],
-  world6: [[264.6, -30.4, -121], [250, -26, -122], 52, -1, 7, undefined, { ago: 99 }],
-  world7: [[261.7, -35.4, -110.9], [270, -35.8, -110.9], 52, -1, 7, undefined, { ago: 99 }],
   // (the leap of faith: from the ledge; on the way down; nearly there; and down on it)
   faith1: [[311.5, -35.4, -110], [345.8, -76, -98.4], 40, -1, 8, undefined, { ago: -1 }],
   faith2: [[320, -50, -106], [345.8, -80, -98.4], 40, -1, 8, undefined, { ago: -1 }],
@@ -112,6 +117,13 @@ const PLACES = {
   blocks: [[-7.8, -7.4, -61.5], [-6, -8.4, -78], 3.4, -1],
   squeeze: [[-3, -44.4, -195.6], [20, -44.8, -196], 3.2, -1],
   lift: [[89.6, -45.4, -211.6], [104, -44, -200], 3, -1],
+  // (the two little ledges: from where you jump, from nearer, and stood on them)
+  thin1: [[-6.3, -28.1, -140.8], [5.95, -44, -163], 3, -1],
+  thin2: [[-3, -39.5, -156], [6, -46, -165], 3, -1],
+  thin3: [[5.95, -42.4, -161.6], [6.6, -45, -166], 3, -1],
+  tiny1: [[104.4, -32.4, -200.5], [118, -34.2, -209.4], 3, -1],
+  tiny2: [[111, -31, -204], [118, -36, -210], 3, -1],
+  tiny3: [[117.5, -32.4, -208.7], [118.2, -35, -212], 3, -1],
   shafts: [[149, -42, -85], [149.5, -40, -40], 3, -1],
   tiny: [[146, -41.2, -14.6], [149.6, -52, 12], 3, -1],
   portals: [[149.5, -53, 41], [149.5, -54, 62], 3, -1],
@@ -121,6 +133,16 @@ const PLACES = {
   den: [[230, -30.4, 60], [235, -31, 60], 3, -1],
   bang: [[6.1, -42.4, -167.6], [6.6, -43.2, -186], 3, 0.85],
 };
+// (what's through the portal is new every go, garden.js: these are three of them. a: from the pool, towards the way in; b: at it; c: over the hole; d: from the air; e: at the bottom)
+for (const g of [11, 12, 13]) {
+  const { at: [x, z], gap, way, path } = layGarden(g);
+  const [px, pz] = path.at(-2);
+  const [dx, dz] = path.at(-1);
+  const more = { ago: 99, g };
+  const put = (k, eye, to) => (PLACES[`g${g}${k}`] = [eye, to, 50, -1, 7, undefined, more]);
+  put('a', [px + (254 - px) * 0.3, -30.4, pz + (-120 - pz) * 0.3], [dx, -31, dz]), put('b', [dx - gap.n[0] * 0.6, -30.4, dz - gap.n[1] * 0.6], [way[0] + gap.n[0], -31, way[1] + gap.n[1]]);
+  put('c', [way[0], -30.4, way[1]], [x, -32.1, z]), put('d', [254, -12, -119], [x + (254 - x) * 0.3, -32, z + (-120 - z) * 0.3]), put('e', [x, -35.4, z], [x + 0.2, -35.8, -110.9 + (Math.abs(z + 110.9) < 1 ? 0 : 0.01)]);
+}
 const [dir = 'stills', names = Object.keys(PLACES).join()] = process.argv.slice(2);
 mkdirSync(dir, { recursive: true });
 if (!process.env.BUILT) execFileSync(process.execPath, [join(root, 'scripts', 'build.mjs')], { stdio: 'ignore' });
@@ -165,7 +187,7 @@ const errors = [];
       }
       document.body.classList.remove('menu');
       const view = g.net.entities();
-      const d = { ...view['d:0'], t: T, lp: { ...view['d:0'].lp, T, h: more?.open ? T - more.open : undefined, r: g.scenery.leaps.rends.list.map((o, i, l) => { const far = (q) => Math.hypot(q.at[0] - to[0], q.at[1] - to[1], q.at[2] - to[2]); const it = l.every((q) => far(q) >= far(o)); return it && more ? (more.ago < 0 ? 0 : T - more.ago) : T - 99; }), k: lock === undefined ? undefined : 1 } };
+      const d = { ...view['d:0'], t: T, lp: { ...view['d:0'].lp, T, ...(more?.g ? { g: more.g } : {}), h: more?.open ? T - more.open : undefined, r: g.scenery.leaps.rends.list.map((o, i, l) => { const far = (q) => Math.hypot(q.at[0] - to[0], q.at[1] - to[1], q.at[2] - to[2]); const it = l.every((q) => far(q) >= far(o)); return it && more ? (more.ago < 0 ? 0 : T - more.ago) : T - 99; }), k: lock === undefined ? undefined : 1 } };
       if (lock === undefined) g.hud.setCinematic(false), document.body.classList.remove('filming');
       g.leaper = null;
       g.time = 5 + T;

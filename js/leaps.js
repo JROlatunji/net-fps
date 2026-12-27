@@ -83,8 +83,9 @@ function lay() {
   go(113.6, 6.2, -21);
   // 3. (0:53) Out, down, and back over to the left: a thing sticking out. (1:07) Way out to the right, way down, and hardly any of it. (1:14) And left again, to the corner
   (SEC = 3), sign(150, 0, -22);
-  slab(129, 132.6, -8, -2, -30), slab(132.6, 141.4, -7.4, -5.6, -29.7, 'lit', 1), box(127, 143, -15, -8, -35, -24, 'hull'), slab(161, 168, 5.4, 6.5, -44, 'lit', 0.6), box(163.6, 165, 6.5, 30, -45, -44.4, 'post'), slab(184, 197, -8, -4, -46);
-  can([124, -18, -29], [146, -18, -29], 5), girder([134, -15, -26], [134, -24, -18]), girder([164.3, 30, -44.7], [164.3, 30, 2]), girder([120, -24, -18], [184, -24, -40]), sails([161, 32, -44], [161, 66, -40]), sails([160, -26, -32], [160, -58, -28]);
+  slab(129, 132.6, -8, -2, -30), slab(132.6, 141.4, -7.4, -5.6, -29.7, 'lit', 1), box(127, 143, -15, -8, -35, -24, 'hull'), slab(161, 168, 5.4, 6.5, -44, 'lit', 0.6), box(163.9, 164.9, 5.65, 6.25, -48, -44.6, 'post'), slab(184, 197, -8, -4, -46);
+  // (what holds up the little ones, here and in 5, is a module right under them, and a neck up out of it. Not an arm out to the side: that looked like a way across. The Groom, Dec 27)
+  can([158, 5.95, -50.5], [171, 5.95, -50.5], 3), can([124, -18, -29], [146, -18, -29], 5), girder([134, -15, -26], [134, -24, -18]), girder([164.3, 30, -44.7], [164.3, 30, 2]), girder([120, -24, -18], [184, -24, -40]), sails([161, 32, -44], [161, 66, -40]), sails([160, -26, -32], [160, -58, -28]);
   rail(139.6, -6.4, -29.7), rail(186, -5, -46);
   look(1.4, 130, -4, -29), hop(130.2, -3.4, -30, 'Out and down, back over to the left'), go(131.8, -6.4, -30), go(141, -6.3, -29.7), look(1.6, 163, 6, -43), hop(161.9, 5.95, -44, 'Way out and way down, to the thin one'), go(167.6, 5.95, -44), look(1, 186, -6, -45), hop(185.4, -5.7, -46, 'Left again, to the corner'), go(195.6, -5.8, -46);
   // 4. (1:32) Round the corner. (1:45) A ledge as wide as you are, and a roof on it, so there's no jumping. (1:53) And blocks nearly as long as the time you've got
@@ -99,8 +100,8 @@ function lay() {
   // 5. (2:14) Across, to the left. (2:20) Over something tall, that slopes: stand about on it and you're off. (2:27) A lift, over on the right: land on it, and up.
   // (2:39) Off that, left, on to next to nothing
   (SEC = 5), sign(92, -9, -28);
-  box(73, 96, -25, -18, -54, -39, 'hull'), slab(75, 94, -18, -16, -47), box(104.4, 110.6, -3, 3, -54, -28, 'hull'), slab(121, 122.6, -15, -13.4, -34, 'lit', 0.5), box(121.4, 122.2, -30, -15, -34.6, -34.1, 'post'), slab(138, 145, -6.4, -3.4, -34.4);
-  can([70, -29, -46], [96, -29, -46], 6), girder([60, -34, -36], [150, -34, -36]), girder([107.5, 3, -40], [107.5, 14, -45]), sails([84, -36, -36], [84, -76, -30]), sails([124, -36, -36], [124, -76, -30]);
+  box(73, 96, -25, -18, -54, -39, 'hull'), slab(75, 94, -18, -16, -47), box(104.4, 110.6, -3, 3, -54, -28, 'hull'), slab(121, 122.6, -15, -13.4, -34, 'lit', 0.5), box(121.45, 122.15, -14.55, -13.85, -38.5, -34.5, 'post'), slab(138, 145, -6.4, -3.4, -34.4);
+  can([116, -14.2, -40.6], [127.6, -14.2, -40.6], 2.6), can([70, -29, -46], [96, -29, -46], 6), girder([60, -34, -36], [150, -34, -36]), girder([107.5, 3, -40], [107.5, 14, -45]), sails([84, -36, -36], [84, -76, -30]), sails([124, -36, -36], [124, -76, -30]);
 
   tilt(80.6, 84.6, -18, -15.6, -43.7, 1, 0.5);
   for (let i = 0; i < 6; i++) box(80.8, 84.4, -18 + 0.4 * i, -17.6 + 0.4 * i, -47, -44 - 0.546 * 0.4 * (i + 1), 'dome');
@@ -263,9 +264,12 @@ function lay() {
   // --- How you move: one step of it. s: { p, v, on, pushed, fuel, held }; i: { x, z: which way (1 at most), run, jump: held }; open: the last door ---
   // (what stands still, by where it is: asked for by everybody, sixty times a second)
   const CELL = 8, GRID = new Map(), key = (i, k) => i * 10007 + k;
+  // (the garden, that's somewhere else every go: garden.js. B's left as it is: what's worked out from it once, and kept, mustn't change. less, more: what's not there, and what is instead)
+  let dug = null;
+  const dig = (less, more) => { const gone = new Set(less); (dug = [...B.filter((b) => !gone.has(b)), ...more]), GRID.clear(); };
   function around(p) {
     const k = key(Math.floor(p[0] / CELL), Math.floor(p[2] / CELL)); let list = GRID.get(k);
-    if (!list) { const [x, z] = [Math.floor(p[0] / CELL) * CELL, Math.floor(p[2] / CELL) * CELL]; GRID.set(k, (list = B.filter((b) => b.x0 < x + CELL + 2 && b.x1 > x - 2 && b.z0 < z + CELL + 2 && b.z1 > z - 2))); }
+    if (!list) { const [x, z] = [Math.floor(p[0] / CELL) * CELL, Math.floor(p[2] / CELL) * CELL]; GRID.set(k, (list = (dug ?? B).filter((b) => b.x0 < x + CELL + 2 && b.x1 > x - 2 && b.z0 < z + CELL + 2 && b.z1 > z - 2))); }
     return list;
   }
   // (the round door out of the airlock: solid till somebody's hit the switch by it. The Groom, Dec 27)
@@ -305,7 +309,7 @@ function lay() {
     for (const a of [0, 2]) {
       p[a] += v[a] * dt;
       for (const b of near) if (hit(b)) {
-        if (b.y1 - p[1] <= P.step && v[1] <= 0.1 && (SAFE.has(b.m) || b.sill)) { p[1] = b.y1; continue; }
+        if (b.y1 - p[1] <= P.step && v[1] <= 0.1 && (SAFE.has(b.m) || b.sill) && !(b.sheer && !s.on)) { p[1] = b.y1; continue; } // (sheer: round the hole in the garden. You're over it, you're in it: at a walk you used to be up the far side before you'd dropped as far as your knees)
         const [lo, hi] = a ? [b.z0, b.z1] : [b.x0, b.x1];
         // (only if you've just walked into it. If it's your head that's in it, or your feet, that's not a way of being put out of the far end of it: 43 m, Dec 26)
         if ((v[a] > 0 ? p[a] + P.r - lo : hi - p[a] + P.r) > Math.abs(v[a] * dt) + 0.3) continue;
@@ -375,7 +379,7 @@ function lay() {
   }
 
   // --- Somebody running it: start to finish, never falling, by the same clock. way: which of the portals it is ---
-  function run({ way = 3, delay = 0 } = {}) {
+  function run({ way = 3, delay = 0, route = ROUTE } = {}) { // (route: garden.js has its own)
     let [segs, jumps] = [[], []];
     let [t, here] = [delay, [0, 0, 16]]; // (delay: setting off later. Only for checking)
     const stuck = [];
@@ -421,11 +425,11 @@ function lay() {
         stuck.push([sec, 'no way through', here]);
       },
     };
-    for (const [sec, what, ...a] of ROUTE) can[what](sec, ...a);
+    for (const [sec, what, ...a] of route) can[what](sec, ...a);
     return { segs, jumps, stuck, long: t, starts: Array.from({ length: 11 }, (_, n) => segs.find((s) => s.sec === n + 1)?.t0 ?? 0) };
   }
   const where = (r, t) => { const q = clamp(t, 0, r.long - 1e-4); let [a, b] = [0, r.segs.length - 1]; while (a < b) { const m = (a + b) >> 1; if (q < r.segs[m].t1) b = m; else a = m + 1; } const s = r.segs[a]; return { p: s.pos((q - s.t0) / (s.t1 - s.t0 || 1), q), s }; };
   keep('arrays');
   const GRAB = 2.8; // how near a handrail you've to be, m
-  return { root, ROUTE, off, GRAB, over, keep, get kept() { return how_; }, PANELS, P, B, CYL, PUSH, push, RAILS, CULT, SPOT, WAY, GOAL, TILT, tip, GATE, lifted, LIFT, lift, BLAST, blast, RING, PORTAL, SHAFT, GUN, PADS, HUB, FLAP, flapped, DRESS, FRAME, CAPS, SAFE, MACH, DOOR, HATCH, SWITCH, DEN, BEHIND, start, step, solids, how, reach, arc, run, where, lerp, clamp };
+  return { root, ROUTE, dig, off, GRAB, over, keep, get kept() { return how_; }, PANELS, P, B, CYL, PUSH, push, RAILS, CULT, SPOT, WAY, GOAL, TILT, tip, GATE, lifted, LIFT, lift, BLAST, blast, RING, PORTAL, SHAFT, GUN, PADS, HUB, FLAP, flapped, DRESS, FRAME, CAPS, SAFE, MACH, DOOR, HATCH, SWITCH, DEN, BEHIND, start, step, solids, how, reach, arc, run, where, lerp, clamp };
 }
