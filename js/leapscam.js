@@ -280,9 +280,15 @@ export function leapShot(game, view, now, list, dt) {
   if (cam.fov !== fov) (cam.fov = fov), cam.updateProjectionMatrix();
   game.pos.copy(now.p);
   o.cutAt = L.cutAt;
-  o.eyes = L.eyes;
+  (o.eyes = L.eyes), (o.dist = L.eyes ? 0 : L.back), (o.eye = null);
   tell(game, L.eyes ? game.remote.get(now.id)?.name : '');
   if (cut) elsewhere(game);
+}
+
+// Somebody else's got the camera (haulshot.js): no helmet, and no name. And it's a cut, when it comes back
+export function outOfEyes(game) {
+  if (game.obs.lp) game.obs.lp.last = -99;
+  if (game.obs.eyes) (game.obs.eyes = false), tell(game);
 }
 
 // Whose eyes they are: there's nobody in the picture for their name to be over

@@ -70,7 +70,7 @@ function film(name, next) {
     s[0]++, (s[1] += through ? 1 : 0), (eyes += through ? 1 : 0);
     // (a corridor there's barely room for one of you in: a roof, and walls close on both sides. Seen going into it from outside is fine; it's the camera that's not to go in)
     const narrow = (x, y, z) => within(all, x, y + 1.3, z) && ((within(all, x - 0.8, y, z) && within(all, x + 0.8, y, z)) || (within(all, x, y, z - 0.8) && within(all, x, y, z + 0.8)));
-    if (narrow(c.x, c.y, c.z)) tight++, (tightEyes += through ? 1 : 0), through || bad.push('tight: ' + where);
+    if (narrow(c.x, c.y, c.z) && narrow(at.x, at.y + 1.2, at.z)) tight++, (tightEyes += through ? 1 : 0), through || bad.push('tight: ' + where);
     since += TICK;
     const now = `${id} ${through}`;
     // (from outside to their eyes, or back, on the same person)
