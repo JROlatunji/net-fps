@@ -87,6 +87,7 @@ export function around(p, T, lp = {}) {
     for (const b of boxes) if (x > b.x0 - r && x < b.x1 + r && y > b.y0 - r && y < b.y1 + r && z > b.z0 - r && z < b.z1 + r) return true;
     if (belly && shell(x, y, z, r)) return true;
     for (const c of J.CYL) if (y > c.y0 - r && y < c.y1 + r && Math.hypot(x - c.x, z - c.z) < c.r + r) return true;
+    { const h = J.HUB; const q = Math.hypot(x - h.x, z - h.z); if (y > h.y0 - r && y < h.y1 + r && q < h.r + r && q > h.r - h.thick - r && !(x < h.x && Math.abs(z - h.gap[0]) < h.gap[1] - r && y > h.gap[2] && y < h.gap[3])) return true; } // (the round module: a shell)
     for (const c of J.RING) if (y > c.y - 0.3 - r && y < c.y + r && Math.hypot(x - c.x, z - c.z) < c.r1 + r) return true;
     for (const { o, a, h, long, wide } of slabs) {
       const [dx, dy, dz] = [x - h[0], y - h[1], z - h[2]];
