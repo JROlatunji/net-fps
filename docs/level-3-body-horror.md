@@ -32,7 +32,7 @@ Dec 27, 2026. The Groom asked for as many as possible. **They're all Claude's, n
 | **15. The tiny hole** | Its edge has healed. It's scarred over, and puckered | S |
 | **16. The wrong portals (8)** | Every one you go through by mistake gives you back a bit wrong, for five seconds: your arm bends the other way, or you've two left hands. Only to look at | M |
 | **17. The room full of them** | They're round somebody, and he's nearly done. He looks up as well | M |
-| **18. The garden (9)** | ~~It's being fed. What's growing in the beds is fingers, in rows, and somebody's been watering them~~ **Turned down by him:** fingers standing up in rows look like something else. A new brief's coming from him | S |
+| **18. The garden (9)** | ~~It's being fed. What's growing in the beds is fingers, in rows, and somebody's been watering them~~ **Turned down by him:** fingers standing up in rows look like something else. It isn't a garden any more: it's a slice of another world, and nothing in it's frightening (`js/otherworld.js`). So 19 is out too, and 20 | S |
 | **19. The suit on the bench** | Sat up, tidy, hands in its lap, and zipped open all the way round. Clean inside. The only one that isn't frightening, till you see it's been *folded* | S |
 | **20. The hole behind the hedge** | Soft. The walls give a bit, and close up behind you (only what you see: nothing's in your way) | M |
 | **21. The drum (10)** | It's got a pulse. Slow at first, and quicker the further round the ledge you get | S |
