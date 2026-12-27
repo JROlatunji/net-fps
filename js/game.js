@@ -33,7 +33,9 @@ import { ALT_NAMES, TEST as LOADOUT } from './loadout.js';
 import {
   BREAKER, BRUISER, BURNT, CHASING, DRUNK, RAT, CLIMBING, DUMMY, FRANK, FRANKEN, FROZEN, HOLDING, INTERN, KINDS, LEAPING, DRESSED, PSYCHO, CLUNG, MASS, PACKED, POISONED, RECOVERING, SHAMBLING, STAGGERED, STILL, WINDING, crawls, createHorde, intern, kindsNow, spawnHotdog,
 } from './horde.js';
-import { clearLine, gateOn, setGates, rayWall, rollTo, snug } from './geo.js';
+import { gateOn, setGates, rayWall } from './geo.js';
+import { roomFor } from './tvroom.js';
+import { haulShot } from './haulshot.js';
 import { Scenery } from './scenery.js';
 import { GULP as SWALLOW, inBelly, BRIDE, CHEM, GLASS, LAB, PIT, UP, WARD, hallOf, CAR as LAB_CAR, sideOf } from './level2.js';
 import { Lab } from './lab.js';
@@ -1948,6 +1950,7 @@ export class Game {
   // someone for a while, prefers whoever hasn't been on lately, and films from
   // behind them with what they're fighting ahead, wherever the walls leave room.
   observe(view, dt) {
+    const { clearLine, rayWall, rollTo, snug } = roomFor(this);
     const o = this.obs;
     const cam = this.camera;
     const fov = this.cutT === undefined ? OBSERVER.fov : this.baseFov;
@@ -2008,6 +2011,7 @@ export class Game {
       if (!this.watch) this.stackNames(dt);
       return;
     }
+    if (haulShot(this, now, { rollTo, clearLine }, dt)) return void (this.watch || this.stackNames(dt)); // (level 3)
     if (o.eye) (o.eye = o.two = null), (cut = true);
     // the middle of them and whoever's with them, and which way the trouble is
     const at = _v.copy(now.p).multiplyScalar(3);

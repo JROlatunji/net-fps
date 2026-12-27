@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { Airlock } from './airlock.js';
 import { cut } from './rounddoors.js';
-import { Checkpoints } from './checkpoints.js';
+import { Checkpoints, FAR, PULL } from './checkpoints.js';
 import { Cult } from './cultists.js';
 import { NOISE, SNAP } from './devoted.js';
 import { picture } from './lab.js';
@@ -11,6 +11,7 @@ import { Flybys } from './flybys.js';
 import { Otherworld, otherworldly } from './otherworld.js';
 import { roar } from './roar.js';
 import { Flyer } from './flying.js';
+import { Haul } from './hauled.js';
 import { CHASING, CLIMBING, CULTIST, STAGGERED, WINDING } from './horde.js';
 import { POURED, Pours } from './pours.js';
 import { Jets } from './jets.js';
@@ -770,6 +771,10 @@ export const dressed = (LeapsView) => class extends LeapsView {
     }
     this.jet.keep(ids);
   }
+  // Whoever the magnet's got (hauled.js)
+  haul(dt) {
+    for (const [id, o] of this.game.remote) if (o.haul && !o.haul.update(this.game.lastView?.[id] ?? o.haul.to, dt)) o.haul = null;
+  }
   // Off the ground: what everybody looks like (flying.js), and what yours feel like from in there
   fly(d, dt, time) {
     const { game } = this;
@@ -778,7 +783,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
     for (const [id, o] of game.remote) {
       const m = game.lastView?.[id];
       if (!o.flyer || !m) continue;
-      o.flyer.update(m, dt, time);
+      o.flyer.update(o.haul ? { lp: 1, g: 0 } : m, dt, time); // (hauled: their jets are out)
       if (o.flyer.lit > 0.05 && n < 3) this.glows[n].p.copy(o.group.position), (this.glows[n++].k = Math.min(1, o.flyer.lit));
     }
     const me = game.obs ? null : game.leaper;
@@ -841,8 +846,14 @@ export const dressed = (LeapsView) => class extends LeapsView {
     const mine = e.p !== undefined && e.p === game.net?.myId && !game.obs;
     if (e.what === 'start') P.reach(0, true), (this.plugged = false);
     if (e.what === 'rail' && (mine || (game.obs && e.n > P.at))) P.reach(e.n);
-    // (only your own: where anybody else's has got to is their business)
-    if (e.what === 'fell' && (mine || game.obs)) P.fell(e.n, mine ? null : () => game.lastView?.[e.p]);
+    // (only your own checkpoints: where anybody else has got to is their business. But being pulled back to it, everybody sees: hauled.js)
+    if (e.what === 'fell' && mine) P.fell(e.n, null);
+    else if (e.what === 'fell') {
+      const av = game.remote.get(e.p);
+      const to = this.J.RAILS[e.n];
+      // (too far to be anything but a blur? They're just there)
+      if (av && to && av.group.position.distanceTo(P.spot(e.n)) < FAR) (av.haul = new Haul(av, to, PULL)), P.fell(e.n, () => (game.remote.get(e.p) === av ? av.haul?.chest : null));
+    }
     const hear = (n, l, w, r) => (game.sound.place?.(e.x, e.z), game.sound.sfx(n, l * Math.max(0, 1 - _v.set(e.x, e.y, e.z).distanceTo(game.camera.position) / 30), w, r), game.sound.place?.(null));
     if (e.what === 'creep') hear('clang', 0.45, 0, 0.8), hear('clang', 0.3, 0.35, 1.1), hear('clang', 0.35, 0.7, 0.95);
     if (e.what === 'rear') hear('sdRumble', 0.6, 0, 1.9);
@@ -891,6 +902,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
     if (lock !== undefined && lock < LOCK.plug + 0.6) (this.plugged = false), this.points.lift();
     this.points.held.visible = this.points.halo.visible = lock === undefined || lock >= LOCK.plug; // (somebody's carrying it, till then)
     this.suits();
+    this.haul(dt);
     this.fly(d, dt, time);
     this.hear(d, time);
     const down = lock === undefined ? 1 : Math.max(0, Math.min(1, (lock - LOCK.turn - 0.1) / 0.55));

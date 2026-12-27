@@ -22,7 +22,7 @@ function flame(uni) {
 // av: one of the others (game.js remote), just put into a suit; suit: what suitUp gave back, with where the jets are
 export class Flyer {
   constructor(av, suit, uni) {
-    Object.assign(this, { av, k: 0, push: 0, fall: 0, float: 0, lean: 0, t: 0, was: new Map() });
+    Object.assign(this, { av, haul: 0, k: 0, push: 0, fall: 0, float: 0, lean: 0, t: 0, was: new Map() });
     const F = (this.F = av.figure);
     this.bones = {};
     F.root.traverse((o) => { if (o.isBone) this.bones[clean(o.name)] ??= o; });
@@ -73,7 +73,23 @@ export class Flyer {
     _q.setFromAxisAngle(axis, a);
     b.quaternion.premultiply(_p).premultiply(_q).premultiply(_p.invert());
   }
+  // the magnet's got them by the chest (hauled.js): bent back round it, with their head, arms and legs left behind
+  dragged(k, t) {
+    this.F.root.updateWorldMatrix(true, true);
+    this.turn('Neck', X, -0.45 * k);
+    for (const [e, s] of [['L', 1], ['R', -1]]) {
+      const flap = Math.sin(t * 27 + s * 1.3);
+      this.turn('Thigh' + e, X, k * (0.35 + 0.16 * s + 0.12 * flap));
+      this.turn('Shin' + e, X, k * (0.6 - 0.2 * s + 0.2 * flap));
+      this.turn('Foot' + e, X, 0.5 * k);
+      const arm = this.bones['UpperArm' + e];
+      const side = Math.sign(arm ? this.F.root.worldToLocal(arm.getWorldPosition(_v)).x : s) || s;
+      this.turn('UpperArm' + e, Z, side * k * (0.7 + 0.15 * flap));
+      this.turn('UpperArm' + e, X, k * (0.9 + 0.15 * flap));
+    }
+  }
   pose() {
+    if (this.haul > 0.02) return this.dragged(this.haul, this.t);
     const { k, push, float, fall, lean, t } = this;
     if (k < 0.02) return;
     this.F.root.updateWorldMatrix(true, true);
