@@ -66,7 +66,8 @@ export function play(n, seed, how, limit, cp = 25) {
     tickWorld(w, DT);
     for (const e of w.log) if (e.seq > seq) {
       seq = e.seq;
-      if (e.k === 'wipe') out.wipes++;
+      if (e.k === 'wipe') out.wipes++, (out.when ??= []).push('wipe ' + Math.round(t));
+      if (e.k === 'deck' && ['dead', 'up', 'plug'].includes(e.what)) (out.when ??= []).push(e.what + ' ' + (e.who ?? '') + ' ' + Math.round(t));
       if (e.k === 'down') out.downs++;
       if (e.k === 'hurt') (out.hurt += e.dmg ?? 0), (out.by ??= {}), (out.by[e.dmg] = (out.by[e.dmg] ?? 0) + e.dmg);
       if (e.k === 'deck' && ['wrong', 'got'].includes(e.what)) out[e.what]++;

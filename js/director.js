@@ -300,6 +300,8 @@ const STILL = {
   // (level 3's decks: decks.js)
   ...Object.fromEntries(['dk1', 'dk2', 'dk3', 'dk4', 'dk11', 'dk12', 'dk14', 'dk16', 'dk17', 'dk20', 'dk22', 'dk29', 'dk30', 'dk31', 'dk7'].map((id) => [id, (w) => w.dir.stage === 'decks'])),
   ...Object.fromEntries(['dk1', 'dk2', 'dk3', 'dk11', 'dk20', 'dk25', 'dk30'].map((id) => [id + 'b', (w) => after(id)(w)])),
+  ...Object.fromEntries(['fb1', 'fb2', 'fb3', 'fb4', 'fb5', 'fb6', 'fb7', 'fb8'].map((id) => [id, (w) => w.dir.stage === 'decks'])), // (and its one big fight: finale.js)
+  ...Object.fromEntries(['fb1', 'fb2', 'fb3', 'fb5'].map((id) => [id + 'b', (w) => after(id)(w)])),
   w_who: after('w_dear'), w_who_b: after('w_who'), // (level 3: vows.js)
   block1: () => true, roll1: (w) => !w.cart?.op, tipStay: (w) => w.dir.stage === 'stroll' && !w.cart?.op,
   tier1: (w, l) => w.time - l.at < 7,

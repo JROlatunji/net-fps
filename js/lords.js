@@ -4,8 +4,9 @@
 //   the Carver: only the cult's own knife cuts its shell. One cut at each shoulder (hit it from its left, and from its right), and then everybody. It grabs people: hit it till it lets go
 //   the Starer: looks at one of you, and only its back's soft. Too long, and it's got you: so somebody jumps up, hits the back of its head, and it looks at them instead
 //   the Choirmaster: nothing touches it while its Choir's alive. Kill them in the order they lit up, and you've 12 s
-import { CARVER, CARVER2, CHASING, CHORISTER, HOLDING, KINDS, MASTER, RECOVERING, STARER, STARER2, STAGGERED, WINDING, removeHotdog, spawnHotdog } from './horde.js';
+import { CARVER, CARVER2, CHASING, CHORISTER, HOLDING, KINDS, MASTER, RECOVERING, SINGER, STARER, STARER2, STAGGERED, WATCHER, WINDING, removeHotdog, spawnHotdog } from './horde.js';
 import { ALTAR, DECKS } from './deckplan.js';
+import { F, burn, keepOut, sees, volley } from './finale.js';
 
 export const KIND = { carver: [CARVER, CARVER2], starer: [STARER, STARER2], master: [MASTER, MASTER] };
 export const T = {
@@ -51,6 +52,16 @@ export function guard(world, V, id, dmg, by, cause) {
   if (cause === 'gone') return dmg; // (ours: decks.js)
   const p = world.players.get(by);
   if (V.act === 'on' || !p) return 0;
+  // (the last deck's one big fight: no shell, no back, no Choir in the way. Anything you hit, you hurt. finale.js)
+  if (V.plain) {
+    const kind = world.horde.kind[slotOf(world.horde, id)];
+    if (kind === WATCHER || kind === SINGER) return dmg;
+    const L = V.lords.find((o) => o.id === id);
+    if (!L || L.dead) return 0;
+    if (!L.up) return 0; // (they get up when they're good and ready: finale.js)
+    if (L.held && by !== L.held && (L.arm -= dmg) <= 0) letGo(world, V, L, by);
+    return dmg;
+  }
   const no = (what = 'clang') => (world.time - (V.clang?.get(id + by) ?? -9) > 0.12 && ((V.clang ??= new Map()).set(id + by, world.time), beat(world, what, { id, p: by })), 0);
   const c = V.choir;
   const n = c ? c.row.findIndex((o) => o.id === id) : -1;
@@ -182,7 +193,7 @@ export function stepLords(world, V, dt, n) {
       continue;
     }
     if (L.do === 'rise') { if (L.t <= 0) L.do = 'walk'; continue; }
-    ({ carver, starer, master })[L.what](world, V, L, i, dt, all, n);
+    (V.plain ? { carver, starer: stares, master: sings } : { carver, starer, master })[L.what](world, V, L, i, dt, all, n);
   }
 }
 const away = (h, i, p) => Math.hypot(p.m.x - h.x[i], p.m.z - h.z[i]);
@@ -205,6 +216,7 @@ function walk(h, i, V, x, z, speed, dt) {
     const [ax, az] = [h.x[i] - ALTAR.x, h.z[i] - ALTAR.z];
     const [w, e] = [ALTAR.w + 1.4, ALTAR.d + 1.4];
     if (Math.abs(ax) < w && Math.abs(az) < e) w - Math.abs(ax) < e - Math.abs(az) ? (h.x[i] = ALTAR.x + Math.sign(ax || 1) * w) : (h.z[i] = ALTAR.z + e);
+    if (V.plain) keepOut(h, i); // (and round everything else out there, and never into the nooks)
   }
 }
 const facing = (h, i, p) => { const d = away(h, i, p) || 1; return ((p.m.x - h.x[i]) * -Math.sin(h.yaw[i]) + (p.m.z - h.z[i]) * -Math.cos(h.yaw[i])) / d; };
@@ -321,6 +333,62 @@ function master(world, V, L, i, dt, all, n) {
   if (p) turn(h, i, p.m.x, p.m.z, 1.5, dt);
   if (V.choir?.done) (L.open = T.master.open), (V.choir = null), beat(world, 'open', { id: L.id }), V.opened?.();
   else if (!V.choir && L.t <= 0) assemble(world, V, DECKS[V.n].choir, n), beat(world, 'choir', { id: L.id });
+}
+
+// The last deck's Fûtlong (finale.js): it looks at whoever it can see, and once it's been looking for long enough, it burns. Get behind something, and it cools off you.
+// Up close, it swings, as before
+function stares(world, V, L, i, dt, all) {
+  const h = world.horde;
+  const S = T.starer;
+  const s = L.small;
+  const eye = [h.x[i], KINDS[h.kind[i]].height * 0.88, h.z[i]];
+  const can = (o) => o && !(o.c.cloak > 0) && away(h, i, o) < F.stare.range && sees(...eye, o);
+  let p = all.find((o) => o.id === L.look);
+  if (!can(p)) {
+    p = null;
+    L.gaze = Math.max(0, L.gaze - F.stare.fade * dt);
+    if (L.gaze <= 0) {
+      const q = all.filter(can).sort((a, b) => away(h, i, a) - away(h, i, b))[0];
+      if (q && q.id !== L.look) beat(world, 'look', { id: L.id, p: q.id });
+      L.look = q?.id ?? null;
+    }
+  } else L.gaze = Math.min(F.stare.lock + 1, L.gaze + dt);
+  if (p && L.gaze >= F.stare.lock) burn(world, p, F.stare.burn * dt, eye, L);
+  if (L.do === 'wind') {
+    h.state[i] = WINDING;
+    if (L.t > 0) return;
+    swipe(world, h, i, all, S.reach[s], 0.9, S.dmg[s], 5), beat(world, 'slam', { id: L.id, soft: 1 });
+    return void ((L.do = 'rest'), (L.t = S.rest));
+  }
+  if (L.do === 'rest' && L.t <= 0) L.do = 'walk';
+  h.state[i] = L.do === 'rest' ? RECOVERING : CHASING;
+  const q = nearest(h, i, all);
+  if (!q) return;
+  const off = turn(h, i, q.m.x, q.m.z, S.turn[s], dt);
+  const d = away(h, i, q);
+  if (L.do === 'walk' && d < S.reach[s] * 0.85 && off < 0.5) return void ((L.do = 'wind'), (L.t = S.wind), beat(world, 'wind', { id: L.id }));
+  if (d > S.near && L.do === 'walk') walk(h, i, V, q.m.x, q.m.z, S.run[s], dt);
+}
+// And Ghrill (finale.js): she keeps her distance, and sings at you, three at a time. Catch her, and there's nothing to stop you
+function sings(world, V, L, i, dt, all) {
+  const h = world.horde;
+  const p = nearest(h, i, all);
+  const eye = [h.x[i], 4.3, h.z[i]];
+  if (L.do === 'wind') {
+    h.state[i] = WINDING;
+    if (p) turn(h, i, p.m.x, p.m.z, 2, dt);
+    if (L.t > 0) return;
+    const q = all.filter((o) => sees(...eye, o)).sort((a, b) => away(h, i, a) - away(h, i, b))[0];
+    if (q) volley(world, V, eye, q);
+    return void ((L.do = 'walk'), (L.t = F.volley.every));
+  }
+  h.state[i] = CHASING;
+  if (!p) return;
+  turn(h, i, p.m.x, p.m.z, 1.5, dt);
+  const d = away(h, i, p);
+  if (d < F.volley.keep - 2) walk(h, i, V, 2 * h.x[i] - p.m.x, 2 * h.z[i] - p.m.z, 1.7, dt);
+  else if (d > F.volley.keep + 5) walk(h, i, V, p.m.x, p.m.z, 1.9, dt);
+  if (L.t <= 0 && all.some((o) => sees(...eye, o))) (L.do = 'wind'), (L.t = F.volley.wind), beat(world, 'wind', { id: L.id });
 }
 
 // One of the three's dead

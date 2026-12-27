@@ -54,6 +54,8 @@ export const STARER = 28;
 export const MASTER = 29;
 export const CARVER2 = 30; // and a small one of two of them, to learn on
 export const STARER2 = 31;
+export const WATCHER = 32; // and on the last deck's one big fight (finale.js): a ring of hands round a light, drifting about, with a beam that hurts;
+export const SINGER = 33; // and one of the Choir, up on a ledge, singing at you
 export const devotee = (kind) => kind >= CULTIST; // (any of the cult: there's nothing wet in them, and they go into their own eye. implode.js)
 export const intern = (kind) => kind === INTERN || kind === DRESSED || kind === PSYCHO;
 export const crawls = (id, kind) => kind !== PSYCHO && id % 5 < 2; // (some of them never get up off the floor, and they're quicker)
@@ -101,6 +103,9 @@ export const KINDS = [
   { name: 'Ghrill', hp: 850, run: 0, reach: 0, dmg: 0, windup: 1, radius: 1.2, height: 5, boss: true, own: true },
   { name: 'Carver', hp: 420, run: 0, reach: 0, dmg: 0, windup: 1, radius: 0.85, height: 2.8, boss: true, own: true },
   { name: 'Starer', hp: 420, run: 0, reach: 0, dmg: 0, windup: 1, radius: 0.55, height: 3.4, boss: true, own: true },
+  // (the last deck's one big fight: finale.js moves them. NOT approved)
+  { name: 'Watcher', hp: 160, run: 0, reach: 0, dmg: 0, windup: 1, radius: 0.75, height: 1.7, boss: true, own: true },
+  { name: 'Chorister', hp: 110, run: 0, reach: 0, dmg: 0, windup: 1, radius: 0.5, height: 2, boss: true, own: true },
 ];
 // In the random city they're quicker and nastier (Jamal, Dec 23: "scarier, faster
 // and more aggressive"; every number Claude's, NOT approved). You sprint at 8.5
@@ -210,6 +215,7 @@ export function clearHorde(h) {
   h.homes.clear();
   h.respawn.length = 0;
   h.rules = null;
+  h.boost = null;
 }
 
 // Protect every safehouse even when its doors are open or the checkpoint
@@ -297,6 +303,7 @@ export function damageHotdog(h, i, dmg, fromX, fromZ, stagger, knock, events, by
   if (!h.on[i]) return false;
   if (h.id[i] === h.balcony) return false;
   if (h.side[i] && by && cause !== 'ally') return false; // (it's on your side)
+  if (h.boost && by) dmg *= h.boost(by, cause); // (level 3's last deck: the cake knife, in your hand. finale.js)
   if (KINDS[h.kind[i]].own && h.rules && !((dmg = h.rules(h.id[i], dmg, by, cause)) > 0)) return false; // (level 3's decks: lords.js guard)
   if (by && h.feeble?.has(by)) dmg *= BOTS.hit;
   if (h.cling[i]) (h.cling[i] = 0), (h.vy[i] = 0); // (knocked off the wall)

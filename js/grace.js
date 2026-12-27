@@ -637,6 +637,19 @@ Object.assign(LINES, {
   dk30: ['Grace', 'Does a magnet even work on cake?', 'calm'], // it's on
   dk30b: ['Jamal', 'It’s on a metal stand.'],
   dk31: ['Grace', 'Jamal? They’ve all turned round.', 'calm'],
+  // (the last deck's one big fight: finale.js. The words are Claude's, NOT approved)
+  fb1: ['Grace', 'They’re all getting up. Every last one of them.', 'panicked'], // it's started
+  fb1b: ['Jamal', 'Not the big three.'],
+  fb2: ['Grace', 'There are some up on the ledges at the back! Are they singing at you?!', 'shocked'], // the Choir
+  fb2b: ['Jamal', 'Badly.'],
+  fb3: ['Grace', 'What are those floating hands? They’ve got a beam on you! Get behind something!', 'panicked'], // the Watchers
+  fb3b: ['Jamal', 'Everything’s behind something.'],
+  fb4: ['Grace', 'One of the big ones is getting up!', 'panicked'], // the first of the three
+  fb5: ['Grace', 'It’s on the altar! Why isn’t it on?', 'panicked'], // the magnet, coming on
+  fb5b: ['Jamal', 'It’s warming up.'],
+  fb6: ['Grace', 'They’re coming up over every edge at once! Keep them off that altar!', 'panicked'],
+  fb7: ['Grace', 'It’s nearly there! Just a few more seconds!', 'determined'],
+  fb8: ['Grace', 'Don’t let the tall one see you! Its stare’s burning!', 'panicked'], // Fûtlong
 });
 
 // Level 3, between the jumps and the decks (level3.js NEAR_SAYS has when): you've done it, and you're nearly there. What it says is the Groom's; the words are Claude's, NOT approved

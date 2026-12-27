@@ -6,9 +6,10 @@ import * as THREE from 'three';
 import { anteroom } from './anteroom.js';
 import { Checkpoints } from './checkpoints.js';
 import { Devoted } from './devoted.js';
-import { ALTAR, DECKS, DECK_AID, IN, OUT, ROOM, WAYS } from './deckplan.js';
+import { ALTAR, DECKS, DECK_AID, IN, OUT, ROOM, STANDS, WAYS } from './deckplan.js';
 import { ACTS } from './decks.js';
-import { BEARER, CHASING, CLIMBING, KNEELER, RECOVERING, SHAMBLING, STAGGERED, WINDING } from './horde.js';
+import { BEARER, CHASING, CLIMBING, KNEELER, RECOVERING, SHAMBLING, SINGER, STAGGERED, WATCHER, WINDING } from './horde.js';
+import { F } from './finale.js';
 import { Implosions, gulp } from './implode.js';
 
 import { Jetstream } from './jetstream.js';
@@ -53,6 +54,9 @@ export class DecksView {
     this.eyeLamps = [0, 1, 2].map(() => Object.assign(this.lamp(V(0, -9999, 0), 0xbfeaff, 12, 1.2), { k: 0 }));
     this.blade();
     this.beams();
+    this.hymns = Array.from({ length: 24 }, () => this.sprite(0xbfeaff, 6)); // (what the Choir and Ghrill sing at you, on the last deck: finale.js)
+    this.hymnLamps = [0, 1].map(() => Object.assign(this.lamp(V(0, -9999, 0), 0x9fe0ff, 7, 1.6), { k: 0 }));
+    this.sung = new Map();
     this.shards();
     this.aid();
     if (cake) (this.cake = cake.clone(true)), (this.cake.visible = false), this.root.add(this.cake), this.cake.traverse((o) => (o.visible = true)), (this.cake.visible = false);
@@ -133,6 +137,13 @@ export class DecksView {
       for (const z of [z0 - 0.08, z1 + 0.08]) box(-W - 0.7, W + 0.7, 3.4, 4.1, z - 0.2, z + 0.2, tone(0.4));
       void i;
     });
+    // what's been dragged out on to the last deck to hide behind (finale.js): bits of the station, each with a pale edge round the top so you can see how high it is
+    for (const [x0, x1, z0, z1, h] of STANDS) {
+      const id = x0 * 13 + z0 * 7;
+      box(x0, x1, 0, h - 0.1, z0, z1, tone(0.5 + 0.25 * some(id, 1)));
+      box(x0 - 0.06, x1 + 0.06, h - 0.1, h, z0 - 0.06, z1 + 0.06, tone(1.4));
+      for (const z of [z0 + 0.25, z1 - 0.25]) box(x0 - 0.03, x1 + 0.03, h * 0.45, h * 0.45 + 0.12, z - 0.03, z + 0.03, tone(0.35));
+    }
     // the module for experiments, behind the altar: where the magnet goes. Tall, and round
     const end = DECKS[2].z0;
     can([0, -26, end - 11], [0, 22, end - 11], 8.5, 1), can([-26, 3, end - 11], [26, 3, end - 11], 3.4, 0.8);
@@ -215,7 +226,7 @@ export class DecksView {
   beams() {
     const g = this.keep(new THREE.CylinderGeometry(1, 0.12, 1, 14, 1, true).rotateX(-Math.PI / 2).translate(0, 0, 0.5));
     const see = (vert, frag, side = THREE.DoubleSide) => this.keep(new THREE.ShaderMaterial({ uniforms: { time: this.L.clock, k: { value: 0 } }, transparent: true, depthWrite: false, side, blending: THREE.AdditiveBlending, vertexShader: `varying vec3 vL; varying vec3 vN; varying vec3 vP; void main() { vL = position; vec4 v = modelViewMatrix * vec4(position, 1.); vP = v.xyz; vN = normalMatrix * normal; gl_Position = projectionMatrix * v; } ${vert}`, fragmentShader: `uniform float time; uniform float k; varying vec3 vL; varying vec3 vN; varying vec3 vP; void main() { ${frag} }` }));
-    this.gazes = [0, 1].map(() => { const m = new THREE.Mesh(g, see('', 'float a = (.1 + .5 * k) * (.55 + .45 * sin(vL.z * 26. - time * (6. + 16. * k))) * (1. - .55 * vL.z); a = floor(a * 7.) / 7.; gl_FragColor = vec4(mix(vec3(.2, .6, .85), vec3(1.), k * k) * a, 1.);')); m.visible = false, (m.frustumCulled = false), (m.renderOrder = 4), this.root.add(m); return m; });
+    this.gazes = [0, 1, 2, 3, 4, 5].map(() => { const m = new THREE.Mesh(g, see('', 'float a = (.1 + .5 * k) * (.55 + .45 * sin(vL.z * 26. - time * (6. + 16. * k))) * (1. - .55 * vL.z); a = floor(a * 7.) / 7.; gl_FragColor = vec4(mix(vec3(.2, .6, .85), vec3(1.), k * k) * a, 1.);')); m.visible = false, (m.frustumCulled = false), (m.renderOrder = 4), this.root.add(m); return m; });
     this.bubble = new THREE.Mesh(this.keep(new THREE.IcosahedronGeometry(1, 3)), see('', 'float f = 1. - abs(dot(normalize(vN), normalize(-vP))); float a = pow(f, 2.5) * .55 + .12 * step(.93, sin(vL.y * 24. + time * 2.)); a += k * .7 * f; a = floor(a * 7.) / 7.; gl_FragColor = vec4(vec3(.16, .5, .68) * a, 1.);', THREE.FrontSide));
     (this.bubble.visible = false), (this.bubble.renderOrder = 4), this.root.add(this.bubble);
   }
@@ -344,6 +355,22 @@ export class DecksView {
         this.stand(o, at, 1.12, dt, { lean: wind ? -0.38 : g.state === RECOVERING ? 0.5 : over && g.state === SHAMBLING ? -0.35 : 0.12 - 0.5 * g.flash, arms: wind ? 0.55 : 0, roll: g.state === CHASING ? 0.09 * Math.sin(time * 9 + id) : 0, y: g.state === CHASING ? 0.06 * Math.abs(Math.sin(time * 9 + id)) : 0 });
         continue;
       }
+      if (g.kind === WATCHER) {
+        // (a ring of hands round a light, hanging there: brighter once its beam's on you)
+        const a = (k.wa ?? []).find((q) => q[0] === id);
+        const o = this.body('watcher', id);
+        this.stand(o, g, 0.85, dt, { eye: a?.[4] ? 2.4 : 1.1, roll: 0.12 * Math.sin(time * 1.3 + id), lean: -0.4 * (a?.[3] ?? 0) });
+        if (a?.[4]) this.lightAt(2, g.x, g.y + 0.85, g.z, 1.4);
+        continue;
+      }
+      if (g.kind === SINGER) {
+        // (up on a ledge: its light comes on as it draws breath)
+        const wind = g.state === WINDING;
+        const o = this.body('chorister', id);
+        this.stand(o, g, 1.05 + 0.1 * (wind ? 1 : 0), dt, { eye: wind ? 2.6 : 0.5, lean: wind ? -0.2 : 0.08, y: 0.03 * Math.sin(time * 2 + id) });
+        if (wind) this.lightAt(0, g.x, g.y + 1.9, g.z, 1.6);
+        continue;
+      }
       const L = lords.get(id);
       if (!L) {
         // one of the Choir: its light's on when it's singing
@@ -382,24 +409,24 @@ export class DecksView {
     const [sin, cos] = [Math.sin(g.yaw), Math.cos(g.yaw)];
     if (L.what === 'carver') {
       // (its shell's gone, once both shoulders are cut)
-      o.keys.forEach((name, i) => (name === 'ice' || name === 'crack') && (o.root.children[i].visible = L.cuts < 3));
+      o.keys.forEach((name, i) => (name === 'ice' || name === 'crack') && (o.root.children[i].visible = L.cuts < 3 || Boolean(k.pl))); // (in the one big fight it keeps it on: it's only how it looks)
       if (L.up && L.cuts < 3 && k.kn) for (const s of [1, 2]) if (!(L.cuts & s)) { const e = s === 2 ? 1 : -1; this.mark(_v.set(g.x + cos * e * 1.25 * size, 3.75 * size + y, g.z - sin * e * 1.25 * size), (1.5 + 0.35 * Math.sin(time * 9)) * (0.6 + 0.6 * size)); }
     }
     if (L.what === 'starer' && L.up && L.who && !over) {
       const face = _w.set(g.x - sin * 0.6 * size, 5.15 * size + y, g.z - cos * 0.6 * size);
       const to = this.where(L.who);
-      const hot = clamp(L.gaze / RULES.starer.stare);
+      const hot = clamp(L.gaze / (k.pl ? F.stare.lock : RULES.starer.stare));
       const m = this.gazes.find((q) => !q.visible);
       if (to && m) {
         (m.visible = true), (m.material.uniforms.k.value = hot);
         m.position.copy(face), m.lookAt(to.x, to.y + 1.2, to.z), m.scale.set(0.5 + 0.35 * hot, 0.5 + 0.35 * hot, face.distanceTo(_u.set(to.x, to.y + 1.2, to.z)));
       }
-      if (L.gaze > RULES.starer.late && L.who !== me && this.crowd > 1) this.mark(_v.set(g.x + sin * 0.55 * size, 5.1 * size + y, g.z + cos * 0.55 * size), (1.6 + 0.6 * Math.sin(time * 14)) * (0.5 + 0.6 * size));
+      if (!k.pl && L.gaze > RULES.starer.late && L.who !== me && this.crowd > 1) this.mark(_v.set(g.x + sin * 0.55 * size, 5.1 * size + y, g.z + cos * 0.55 * size), (1.6 + 0.6 * Math.sin(time * 14)) * (0.5 + 0.6 * size));
       if (L.who === me) this.looked = L;
     }
     if (L.what === 'master') {
       const B = this.bubble;
-      B.visible = L.up && !L.open;
+      B.visible = L.up && !L.open && !k.pl;
       B.position.set(g.x, 2.7, g.z), B.scale.set(2.2, 3.4, 2.2);
       B.material.uniforms.k.value *= Math.exp(-6 * dt);
     }
@@ -489,6 +516,14 @@ export class DecksView {
       case 'turned': this.hear('sdFlinch', 0.8, 0, 0.4); break;
       case 'lost': this.killed(e); break;
       case 'clear': this.hear('ready', 0.7, 0.4, 0.8); break;
+      // (the last deck's one big fight: finale.js)
+      case 'note': this.sung.set(e.b, { from: V(...e.from), v: V(...e.v), at: game.time }), this.hear('bell', 0.5, 0, 0.6 + 0.2 * ((e.b ?? 0) % 3), { x: e.from[0], z: e.from[2] }); break;
+      case 'broke': this.sung.delete(e.b), this.burst(V(e.x, e.y, e.z), 0x9fe0ff, 10, 3, 0.1); break;
+      case 'sang': { const b = this.sung.get(e.b); if (b) this.burst(_p.copy(b.from).addScaledVector(b.v, game.time - b.at).clone(), 0xbfeaff, 14, 3, 0.1), this.sung.delete(e.b); if (mine) (game.shake = Math.max(game.shake ?? 0, 0.3)), this.hear('sdFlinch', 0.5, 0, 1.4); break; }
+      case 'perch': this.hear('bell', 0.6, 0, 0.5, e); break;
+      case 'watcher': this.hear('sdRumble', 0.6, 0, 1.4, e); break;
+      case 'beam': if (mine) this.hear('sdFlinch', 0.7, 0, 1.6); break;
+      case 'charged': this.hear('thunder', 1, 0, 0.45), this.hear('sdRumble', 1, 0.1, 0.5), (this.plugged = game.time); break;
     }
   }
 
@@ -528,9 +563,9 @@ export class DecksView {
     // (the magnet's in the room with you, till you're on the first deck)
     const rail = k.n === 0 && act === 'in' ? 4 : k.n;
     if (this.n !== rail) P.reach(rail, this.n === undefined), (this.n = rail);
-    if (act !== 'on' && P.at === 3) P.reach(rail, true);
+    if (act !== 'on' && act !== 'hold' && P.at === 3) P.reach(rail, true);
     P.update(time, dt), P.spot(P.at, this.pointLamp.p);
-    const plugged = act === 'on' ? soft((k.t - 0.5) / 1.5) : 0;
+    const plugged = act === 'on' ? soft((k.t - 0.5) / 1.5) : act === 'hold' ? (0.15 + 0.45 * (k.hd ?? 0)) * (0.75 + 0.25 * Math.sin(time * (4 + 14 * (k.hd ?? 0)))) : 0; // (coming on: finale.js)
     (this.pointLamp.r = 9 + 26 * plugged), (this.pointLamp.k = 1 + 2 * plugged + 0.3 * plugged * Math.sin(time * 9));
     if (plugged) P.held.scale.setScalar(1 + 1.6 * plugged), P.halo.scale.multiplyScalar(1 + 5 * plugged);
     else P.held.scale.setScalar(1);
@@ -540,6 +575,7 @@ export class DecksView {
     for (const o of this.eyeLamps) o.k = 0;
     this.bubble.visible = false;
     this.cultists(d, k, time, dt);
+    this.finale(k, time, dt);
     this.ends.update(dt);
     // (there are a lot of them in here, and most go off right in front of you: up close they don't flash, or it'd be all you ever saw)
     for (const o of this.ends.all) if (o.on) { const near = o.at.distanceTo(eye); if (near < 5) (o.flash.visible = o.flash.visible && near > 3.5), (o.u.full.value *= Math.max(0.12, (near / 5) ** 2)); }
@@ -557,6 +593,38 @@ export class DecksView {
     lamps.sort((a, b) => a.s - b.s);
     for (let i = 0; i < LAMPS; i++) { const o = lamps[i]; L.lampP.value[i].set(o.p.x, o.p.y, o.p.z, o.r), L.lampC.value[i].copy(o.c).multiplyScalar(o.s < 1e9 ? o.k : 0); }
     this.screen(d, k, act, time);
+  }
+
+  // The last deck's one big fight (finale.js): each Watcher's beam, and everything that's been sung at you, on its way
+  finale(k, time, dt) {
+    const { game } = this;
+    for (const [id, who, aim, tilt, on] of k.wa ?? []) {
+      const g = game.dogs.get(id);
+      const m = this.gazes.find((q) => !q.visible);
+      if (!g || !m) continue;
+      const eye = _w.set(g.x, g.y + 0.85, g.z);
+      const to = on && who ? this.where(who) : null;
+      if (to) _u.set(to.x, to.y + 1.1, to.z);
+      else _u.set(eye.x - Math.sin(aim) * Math.cos(tilt) * 18, eye.y + Math.sin(tilt) * 18, eye.z - Math.cos(aim) * Math.cos(tilt) * 18);
+      (m.visible = true), (m.material.uniforms.k.value = on ? 0.9 : 0.25);
+      m.position.copy(eye), m.lookAt(_u), m.scale.set(on ? 0.45 : 0.3, on ? 0.45 : 0.3, eye.distanceTo(_u));
+      if (to && who === this.me) this.burnt = 1;
+    }
+    const live = new Set((k.nt ?? []).map((q) => q[0]));
+    for (const id of this.sung.keys()) if (!live.has(id)) this.sung.delete(id);
+    const all = [];
+    for (const [id, x, y, z] of k.nt ?? []) {
+      const b = this.sung.get(id);
+      // (where it'll be by now, if we saw it go; or where the host last said)
+      all.push(b ? _p.copy(b.from).addScaledVector(b.v, game.time - b.at).clone() : V(x, y, z));
+    }
+    this.hymns.forEach((o, i) => {
+      const p = all[i];
+      o.visible = Boolean(p);
+      if (p) o.position.copy(p), o.scale.setScalar(1 + 0.25 * Math.sin(time * 31 + i)), (o.material.opacity = 0.95);
+    });
+    this.hymnLamps.forEach((l, i) => ((l.k = all[i] ? 1 : 0), all[i] && l.p.copy(all[i])));
+    void dt;
   }
 
   rest(d, k, act, time, dt, gateOn, all) {
@@ -639,13 +707,15 @@ export class DecksView {
       if (b.name.textContent !== name) b.name.textContent = name;
       b.fill.style.width = `${100 * o.hp}%`;
       // (dull while there's no hurting it)
-      b.fill.style.opacity = (o.what === 'carver' && o.cuts < 3) || (o.what === 'master' && !o.open) ? 0.4 : 1;
+      b.fill.style.opacity = !k.pl && ((o.what === 'carver' && o.cuts < 3) || (o.what === 'master' && !o.open)) ? 0.4 : 1;
     });
     if (this.jets.hidden !== !me) this.jets.hidden = !me;
     if (me) (this.fill.style.width = `${me.g ? 100 : me.ju ? (100 * Math.max(0, me.fu ?? 0)) / this.L.J.P.fuel : 100}%`), this.L.own && (this.fill.style.background = `#${this.L.own.getHexString()}`);
     this.visor.style.display = game.obs ? 'none' : '';
     const S = this.looked;
-    this.stare.style.opacity = S ? 0.15 + 0.75 * clamp(S.gaze / RULES.starer.stare) * (0.8 + 0.2 * Math.sin(time * 12)) : 0;
+    const burnt = this.burnt ? 0.5 : 0; // (a Watcher's beam's on you)
+    this.burnt = 0;
+    this.stare.style.opacity = S ? 0.15 + 0.75 * clamp(S.gaze / (k.pl ? F.stare.lock : RULES.starer.stare)) * (0.8 + 0.2 * Math.sin(time * 12)) : burnt * (0.8 + 0.2 * Math.sin(time * 12));
   }
   reel(dt) {
     if (this.on) this.points.reel(dt);
@@ -660,6 +730,6 @@ export class DecksView {
     for (const o of this.own) o.dispose();
   }
 }
-const [_v, _w, _u, _n, _y] = [V(), V(), V(), V(), V(0, 1, 0)];
+const [_v, _w, _u, _n, _y, _p] = [V(), V(), V(), V(), V(0, 1, 0), V()];
 const [_m, _q, _e, _s, _c] = [new THREE.Matrix4(), new THREE.Quaternion(), new THREE.Euler(), V(1, 1, 1), new THREE.Color()];
 

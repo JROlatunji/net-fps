@@ -364,29 +364,43 @@ From here it's decks: wide, flat, and a few edges to be knocked off. You come ba
 |---|---|---|---|
 | **1** | Kneelers, then a Bearer, then a small Carver | 60 s | The knife |
 | **2** | Kneelers, a Choir, then a small Starer | 90 s | The order, and being looked at |
-| **3** | The three | 4 min | |
+| **3** | Everything, in one big fight: the crowd, the Choir, Watchers, and the three | 4 to 5 min | |
 
-### The three
+### The last deck: one big fight
 
-![The last deck](images/level-3/2-the-three.png)
+**His (Dec 27):** the end of the Whisper, “but not as three stages but as one final big battle”, and “just a straight up tactical fun fight against varied enemy types”, with none of the coordination the other fights have. **Built** (`?level=3&cp=27`): `js/finale.js`, with `COVER`, `NOOKS` and `PERCHES` in `js/deckplan.js`. It replaced the three knelt at the altar with candles going out round the others. **Everything below is Claude's, NOT approved:** the layout, the order, every number and every line.
 
-The end of the station. There's an altar where the magnet's got to go, made of bits of the station and icing. Kneeling round it with their backs to you: the Carver, the Starer and the Choirmaster, three times your height.
+**What the Whisper's end is like** (from the guides, below): you drop into one big room and it's on. The small ones first; then three big bosses with a lot of health and no tricks, all at once or one at a time; then a giant whose shield goes when you kill the casters round the edges. The bosses can't follow you into the corridors down the sides, and the open middle's where you die. We take the feel and none of the stages.
 
-![The Carver, the Starer and the Choirmaster, with Jamal to show how big they are](images/level-3/concept/2-the-three.png)
+**The deck:** the same size, edges and altar, with things to hide behind: seven bits of the station dragged out on to it, low ones (you can see and jump over them) and tall ones. A nook down each side, with a way in too narrow for the three, and a wall at the back so the ledges can't see in. Two ledges at the back, 2.2 m up, that the suit's jump gets you on to.
 
-![The last deck](images/level-3/concept/6-the-last-deck.png)
+**Who's on it:**
 
-**None of them moves till you hit it, so you choose who's first.** But there's a ring of candles in front of each. Hit one and the other two rings start going out. After 75 seconds the next one gets up, and 75 after that the last. Kill them quickly and you only ever fight one. Take your time and you've got all three.
+| | What it does | What you do |
+|---|---|---|
+| **The Kneelers** | Keep coming over the edges the whole time. Fewer while one of the three's up | Hit them |
+| **The Bearers** | One every 40 s, if there isn't one and nobody's got the knife | Kill it, and **the knife's yours, if you want it:** anything you hit with it, you hurt two and a half times as much. It's never needed |
+| **The Choir** | From 30 s in, up on the ledges, singing at whoever they can see: a wailing note that breaks on whatever's in the way | Get behind something, or jump up and hit them |
+| **The Watchers** | New down here. From 60 s in, drifting in over the edge: its beam comes round after whoever it can see, and burns once it's on you | Break its line of sight, or knock it down |
+| **Vurst** | Swings, and grabs | Hit it anywhere. Hit it to make it let go of a friend |
+| **Fûtlong** | Swings up close; and looks at whoever it can see. Look long enough and it burns, and the edges of your view go white | Get behind something, and it cools off you |
+| **Ghrill** | Keeps her distance, and sings three at once at you | Catch her: nothing stops you hurting her |
 
-- **Kneelers keep coming** till the last of the three is dead, with a Bearer among them whenever the Carver's up and nobody's got the knife.
-- **Any one of them's fine. It's the mix:** you're being stared at, you're holding the knife, and somebody's shouting the order.
-- **The cake still goes past.** Six seconds with all three looking up is worth waiting for.
-- **The order matters,** and people will argue about it. That's the point.
-- **Everybody down?** You start this deck again. Any of the three you've killed stay dead.
+**How it goes:** it never stops building. The crowd from the first second; the Choir at 30 s; the Watchers at 60 s; and at 70 s the first of the three gets up. Nobody chooses which, and hitting one that's still knelt does nothing. The next is a minute after that, dead or not, or 8 s after you've killed all that are up, if that's sooner. So a quick team only ever fights one, and a slow one has two. **The cake still goes over** (35 s in, and every 85 s), and everything stops for six seconds.
 
-**Then** the altar's empty. The magnet goes in, and it's on. Every one that's left, all the way back along the station, turns round and looks at you.
+**Then:** all three dead, and everything else goes the way they all do. The magnet goes on the altar, and takes 20 s to come on, but only while one of you's within 6 m of it. Everything they've got comes up over the edges at once (8, and 3 more for each of you). Then it's on, and every one that's left turns round and looks at you.
+
+**Everybody down?** You start this deck again, with fewer of them, as before. The ones you've killed stay dead, **and what you'd done to the one that was up, it's still got.** The first gets up 35 s in, not 70.
+
+**Grace and Jamal** (`fb1` to `fb8` in `js/grace.js`, after `dk31`): when it starts, at the Choir, at the Watchers, at the first of the three and at Fûtlong, and while the magnet's coming on. `dk20`, `dk23`, `dk25`, `dk29` to `dk31` are still said. No placeholder voices for the new ones yet: `scripts/placeholder-voices.py` wants Kokoro, which isn't on the machine it was built on.
+
+**How hard it is,** by `scripts/test-decks-people.mjs` (`CP=27`): four clumsy people get through in about 8½ minutes, starting again three times; eight in about 6, starting again once or twice; two in about 11, starting again five times. One all by themselves, with no bots, can't. Hitting whatever's nearest doesn't get four through. Good bots: about three minutes, without starting again. Set by how many there are (`F` in `js/finale.js`), his rule. The rules: `three`, `ledges`, `knife` and `end` in `scripts/test-decks.mjs`. Pictures: `battle`, `ledge`, `watchers`, `nook` and `hold` in `scripts/stills-decks.mjs`.
+
+**What the earlier fights teach** (the knife, the Choir in order, being stared at) isn't needed on this one any more. Decks 1 and 2 are as they were.
 
 ### In the game (Dec 27: he asked for the three rooms and the bosses, as planned)
+
+**The last deck isn't this any more:** it's the one big fight, above. What's here is still how decks 1 and 2 work.
 
 ![The three, the knife, and the marks on Vurst’s shoulders](images/level-3/decks/the-three.jpg)
 

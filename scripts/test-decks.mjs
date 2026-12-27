@@ -2,11 +2,12 @@
 // (How hard they are on people: scripts/test-decks-people.mjs. What they look like: scripts/stills-decks.mjs)
 import assert from 'node:assert/strict';
 import { BotTeam } from '../js/bot.js';
-import { ALTAR, DECKS, DECKS_CP, DECK_GATES, ROOM } from '../js/deckplan.js';
+import { ALTAR, COVER, DECKS, DECKS_CP, DECK_GATES, NOOKS, PERCHES, ROOM } from '../js/deckplan.js';
+import { F, sees } from '../js/finale.js';
 import { ACTS, D } from '../js/decks.js';
 import { restartDirector } from '../js/director.js';
 import { LINES } from '../js/grace.js';
-import { BEARER, KINDS, KNEELER, damageHotdog } from '../js/horde.js';
+import { BEARER, KINDS, KNEELER, damageHotdog, inCone, removeHotdog } from '../js/horde.js';
 import { LEAPS_CP, NEAR, NEAR_SAYS, STATION } from '../js/level3.js';
 import { GATE_NAMES } from '../js/level1.js';
 import { leaps } from '../js/leaps.js';
@@ -213,49 +214,114 @@ const TESTS = {
     run(0.2), assert.notEqual(L.look, 'p1');
   },
   // the three: none of them up till it's hit, and then the others' candles go. Start again, and the dead stay dead
+  // the last deck's one big fight (finale.js): nothing to work out. The three get up by themselves, one after another, and any hit on one that's up hurts it
   three() {
-    const { w, run, start, lord, hit, V, got } = game(DECKS_CP + 2);
-    start(), run(10), assert.ok(V().lords.every((L) => !L.up) && w.horde.alive === 3, 'nobody moves');
-    hit(0, lord('carver'), BACK), run(0.2);
-    assert.deepEqual(V().due.map((q) => Math.round(q.left / 10)), [7, 15]);
-    const second = V().due[0].L;
-    V().due[0].left = 0.1, run(0.3), assert.ok(second.up && V().due.length === 1);
+    const { w, run, start, lord, hit, V, got, put } = game(DECKS_CP + 2);
+    start(), assert.ok(V().plain);
     const L = lord('carver');
-    L.cuts = 3, (w.horde.hp[slotOf(w.horde, L.id)] = 5), hit(1, L, BACK), run(0.1);
-    assert.ok(L.dead && w.dir.slain.join() === 'carver');
+    hit(0, L, BACK), run(0.2), assert.ok(!L.up && !got('up').length, 'not till they’re ready');
+    Object.assign(V(), { singIn: 1e9, watchIn: 1e9, bearerIn: 1e9 });
+    run(F.boss.first - V().t + 0.5);
+    const first = V().lords.filter((o) => o.up);
+    assert.equal(first.length, 1, 'the first of them');
+    run(F.boss.every - 2), assert.equal(V().lords.filter((o) => o.up).length, 1);
+    run(3), assert.equal(V().lords.filter((o) => o.up).length, 2, 'and the next, whether or not the first’s dead');
+    // (no shell, no back, no Choir: from the front, with nothing in your hand, it all counts)
+    for (const o of V().lords.filter((q) => q.up)) { const was = w.horde.hp[slotOf(w.horde, o.id)]; hit(1, o, FRONT), run(0.05); assert.ok(w.horde.hp[slotOf(w.horde, o.id)] < was, o.what); }
+    assert.ok(!V().choir, 'no Choir to kill in order');
+    // (and once those two are dead, the last isn't long)
+    for (const o of V().lords.filter((q) => q.up)) { (w.horde.hp[slotOf(w.horde, o.id)] = 5), hit(1, o, FRONT), run(0.05); }
+    run(F.boss.after + 0.5), assert.ok(V().lords.some((o) => o.up && !o.dead), 'the last one');
+    // (everybody down: the same deck again, with the dead ones still dead, and what you'd done to the last one still done to it)
+    const last = V().lords.find((o) => o.up && !o.dead);
+    w.horde.hp[slotOf(w.horde, last.id)] = Math.round(last.max / 2), run(0.1);
     for (const p of w.players.values()) (p.c.invincible = false), (p.c.hp = 1), w.hurt(p, 50, 0, 0, true);
     run(6);
-    assert.ok(w.dir.deck === 2 && w.checkpoint === DECKS_CP + 2 && V().lords.find((o) => o.what === 'carver').dead && V().lords.filter((o) => !o.dead && !o.up).length === 2, 'the same deck, and he’s still dead');
-    void got;
+    assert.ok(w.dir.deck === 2 && w.checkpoint === DECKS_CP + 2 && V().lords.filter((o) => o.dead).length === 2, 'the same deck, and they’re still dead');
+    for (const p of w.players.values()) p.c.invincible = true;
+    [...w.players.keys()].forEach((_, i) => put(i, i * 1.5 - 1.5, DECKS[2].z1 - 3)), run(2), assert.equal(V().act, 'fight');
+    for (let n = 0; n < 120 && !V().lords.some((o) => o.up && !o.dead); n++) run(0.5);
+    const back = V().lords.find((o) => o.up && !o.dead);
+    assert.ok(back && back.what === last.what && back.hp <= back.max * 0.51, 'and it’s still hurt');
   },
-  // Ghrill: not while there's a Choir, and then for 12 s
-  master() {
-    const { w, run, start, lord, hit, V, got } = game(DECKS_CP + 2);
+  // the Choir up on the ledges, the Watchers, and what's sung at you: get behind something, and none of it gets you
+  ledges() {
+    const { w, run, start, V, put, P, got } = game(DECKS_CP + 2, ['groom']);
     start();
-    const L = lord('master');
-    hit(0, L, FRONT), run(3.6), assert.ok(V().choir);
-    const { hp } = L;
-    hit(0, L, BACK), run(0.05), assert.equal(L.hp, hp);
-    for (let k = 0; k < V().choir?.order.length; ) { const c = V().choir; const o = c.row[c.order[c.next]]; const n = c.next; damageHotdog(w.horde, slotOf(w.horde, o.id), 100, o.x, o.z + 1, 0, 0, w.events, 'p0', 'heavy', w.time), run(0.1); if (!V().choir || V().choir !== c) break; assert.equal(c.next, n + 1); k = c.next; }
-    assert.ok(L.open > 11 && got('open').length === 1);
-    hit(0, L, FRONT), run(0.05), assert.ok(L.hp < hp);
-    run(T.master.open), assert.ok(!L.open && got('shut').length === 1);
-    run(T.master.wait + 0.5), assert.ok(V().choir, 'and there’s another Choir');
+    Object.assign(V(), { bossIn: 1e9, bearerIn: 1e9, watchIn: 1e9 });
+    run(F.sing.from - V().t + 3);
+    const sing = [...V().sing.keys()].map((id) => slotOf(w.horde, id)).filter((i) => i >= 0);
+    assert.ok(sing.length >= 1 && sing.every((i) => PERCHES.some((o) => w.horde.x[i] > o.x0 && w.horde.x[i] < o.x1 && Math.abs(w.horde.y[i] - o.top) < 0.01)), 'up on the ledges');
+    // (out in the open, in front of them: it gets you)
+    P(0).c.invincible = false;
+    put(0, 0, -201), run(5);
+    assert.ok(got('note').length > 0 && got('sang').length > 0 && P(0).c.hp < P(0).c.maxHp, 'sung at');
+    // (in one of the nooks, round the corner from the way in: none of it does)
+    const eyes = sing.map((i) => [w.horde.x[i], w.horde.y[i] + F.note.mouth, w.horde.z[i]]);
+    const hide = NOOKS.map((o) => [o.e * 18.5, o.z1 - 1]).find(([x, z]) => (put(0, x, z), eyes.every((e) => !sees(...e, P(0)))));
+    assert.ok(hide, 'somewhere to hide');
+    put(0, ...hide), (P(0).c.hp = P(0).c.maxHp), (V().notes.length = 0), run(0.5);
+    const was = P(0).c.hp;
+    for (let k = 0; k < 20; k++) put(0, ...hide), run(0.25);
+    assert.equal(P(0).c.hp, was, 'safe behind it');
+    // (and you can get at them: jump, and hit)
+    const i = sing[0];
+    const o = PERCHES.find((q) => w.horde.x[i] > q.x0 && w.horde.x[i] < q.x1);
+    put(0, o.x0 < 0 ? o.x1 + 0.45 : o.x0 - 0.45, w.horde.z[i], 0.6);
+    P(0).m.yaw = Math.atan2(-(w.horde.x[i] - P(0).m.x), -(w.horde.z[i] - P(0).m.z));
+    assert.ok(inCone(w.horde, P(0).m.x, P(0).m.y, P(0).m.z, P(0).m.yaw, 2.2, 0.6, 9).includes(i), 'in reach, off the ground');
+    // the Watchers: its beam comes round, and burns; behind something, it doesn't
+    V().watchIn = 0, (V().singIn = 1e9);
+    for (const id of V().sing.keys()) { const j = slotOf(w.horde, id); if (j >= 0) removeHotdog(w.horde, j); }
+    run(F.watch.from - V().t + 0.1);
+    put(0, 0, -201), (P(0).c.hp = P(0).c.maxHp), run(12);
+    assert.ok(got('watcher').length === 1 && got('beam').length > 0 && P(0).c.hp < P(0).c.maxHp, 'burnt');
+    const [w0, w1, wz0, wz1] = COVER[2];
+    const [id] = V().watch.keys();
+    const j = slotOf(w.horde, id);
+    // (with the cover between you and it)
+    Object.assign(V().watch.get(id), { to: { x: (w0 + w1) / 2, z: wz0 - 6 }, roam: 1e9 });
+    (w.horde.x[j] = (w0 + w1) / 2), (w.horde.z[j] = wz0 - 6), put(0, (w0 + w1) / 2, wz1 + 0.6), (P(0).c.hp = P(0).c.maxHp), run(0.3);
+    const hp = P(0).c.hp;
+    for (let k = 0; k < 16; k++) put(0, (w0 + w1) / 2, wz1 + 0.6), run(0.25);
+    assert.equal(P(0).c.hp, hp, 'behind it');
   },
-  // the cake goes over, and nobody does anything but look; then the altar, and that's the end of it
+  // the knife: anybody's to pick up, and anything you hit with it, you hurt more
+  knife() {
+    const { w, run, start, V, hit, P, lord } = game(DECKS_CP + 2);
+    start();
+    Object.assign(V(), { singIn: 1e9, watchIn: 1e9, bearerIn: 1e9, bossIn: 0 }), run(0.5);
+    const L = V().lords.find((o) => o.up);
+    const i = slotOf(w.horde, L.id);
+    const hp = w.horde.hp[i];
+    hit(0, L, FRONT), run(0.05);
+    const plain = hp - w.horde.hp[i];
+    V().knife = { by: 'p0', left: 20 };
+    hit(0, L, FRONT), run(0.05);
+    assert.ok(Math.abs(hp - plain - w.horde.hp[i] - plain * F.knife.mult) < 1, 'harder with it');
+    void P, lord;
+  },
+  // the cake goes over, and nobody does anything but look; then the altar, and the magnet takes a while to come on, while they all come at once: only while somebody's there
   end() {
-    const { w, run, start, lord, hit, V, put, P, got } = game(DECKS_CP + 2);
-    start(), hit(0, lord('starer'), FRONT), run(2);
-    const L = lord('starer');
+    const { w, run, start, V, put, P, got } = game(DECKS_CP + 2);
+    start();
+    Object.assign(V(), { singIn: 0, watchIn: 1e9, bearerIn: 1e9, bossIn: 1e9, t: F.sing.from }), run(4);
+    const id = [...V().sing.keys()][0];
     V().cakeIn = 0, run(D.look[0] + 0.5);
-    const { gaze } = L;
-    run(3), assert.ok(V().over && L.gaze === gaze, 'they’ve all stopped');
-    run(8), assert.ok(!V().over && L.gaze !== gaze);
-    for (const o of V().lords) (o.up = true), (o.cuts = 3), (o.open = 9);
-    for (const o of V().lords) { const i = slotOf(w.horde, o.id); w.horde.hp[i] = 5; hit(1, o, BACK); }
+    const was = V().sing.get(id).t;
+    run(3), assert.ok(V().over && V().sing.get(id).t === was && !V().notes.length, 'they’ve all stopped');
+    run(8), assert.ok(!V().over);
+    for (const o of V().lords) (o.up = true);
+    for (const o of V().lords) { const i = slotOf(w.horde, o.id); w.horde.hp[i] = 5; damageHotdog(w.horde, i, 100, w.horde.x[i], w.horde.z[i] + 2, 0, 0, w.events, 'p0', 'heavy', w.time); }
     [...w.players.keys()].forEach((_, i) => put(i, 0, -190)), run(0.3);
-    assert.equal(V().act, 'altar'), put(0, ALTAR.x, ALTAR.z + ALTAR.d + 1), run(0.2);
-    assert.ok(V().act === 'on' && got('plug').length === 1);
+    assert.ok(V().act === 'altar' && !V().sing.size && w.horde.alive === 0, 'all gone'), put(0, ALTAR.x, ALTAR.z + ALTAR.d + 1), run(0.2);
+    assert.ok(V().act === 'hold' && got('plug').length === 1);
+    run(5), assert.ok(got('climb').length > 3, 'and up they all come');
+    const k = V().charge;
+    [...w.players.keys()].forEach((_, i) => put(i, 0, -188)), run(3), assert.ok(Math.abs(V().charge - k) < 0.3, 'nobody there');
+    put(0, ALTAR.x, ALTAR.z + ALTAR.d + 1);
+    for (let n = 0; n < 80 && V().act === 'hold'; n++) put(0, ALTAR.x, ALTAR.z + ALTAR.d + 1), run(0.25);
+    assert.ok(V().act === 'on' && got('charged').length === 1);
     const hp = P(1).c.hp;
     run(D.end + 0.5), assert.equal(w.dir.stage, 'demo'), assert.equal(P(1).c.hp, hp);
   },

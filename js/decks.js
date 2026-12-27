@@ -2,14 +2,16 @@
 // deckplan.js is where everything is, lords.js what the three who lead the cult do, decksbot.js how bots play it, decksview.js what you see.
 //   1: Kneelers, then a Bearer (kill it, and take its knife), then a small Carver
 //   2: Kneelers, the Choir (in the order they lit up), then a small Starer
-//   3: the three of them, knelt at the altar. None moves till it's hit: but then the candles round the others start going out. Then the magnet goes on the altar
+//   3: one big fight, with none of the puzzles (the Groom, Dec 27; finale.js): the crowd, the Choir on the ledges, the Watchers, and the three getting up one after another, each a
+//      plain big fight. Then the magnet goes on the altar, and you hold them off it while it comes on. (It used to be the three knelt there, with candles going out round the others)
 // Everybody down, and you start that deck again; any of the three you've killed stay dead. Over the edge, and the magnet has you back, 20 health down.
 // The rules are the plan's, that the Groom asked for (Dec 27); how many, how fast and how hard are Claude's, NOT approved.
 import { BEARER, CHASING, KINDS, KNEELER, clearHorde, removeHotdog, spawnHotdog } from './horde.js';
 import { ALTAR, DECKS, DECKS_CP, IN, LOST, OUT, ROOM, onDeck } from './deckplan.js';
 import { T, assemble, choirKill, disperse, drop, guard, kneel, lit, lordKill, packLords, slotOf, standing, stepChoir, stepLords, sung, wake } from './lords.js';
+import { clearFinale, finaleWoke, layFinale, packFinale, startHold, stepFinale, stepHold } from './finale.js';
 
-export const ACTS = ['in', 'fight', 'clear', 'altar', 'on'];
+export const ACTS = ['in', 'fight', 'clear', 'altar', 'on', 'hold']; // (hold: the last deck's magnet's on the altar, and coming on. finale.js)
 export const D = {
   gather: 8, // s from the first of you on to a deck, till it starts and the rest are fetched
   back: 0.9, fall: 20, // s till you're back; health it costs
@@ -55,7 +57,7 @@ function lay(world, d, n) {
   world.gates[ROOM.gate] = n ? 0 : 1; // (it goes in a moment: stepDecks)
   const o = DECKS[n];
   // the ones who are praying: rows of them, some way in
-  const pray = Math.round(CROWD[n].pray(many) * ease);
+  const pray = n === 2 ? layFinale(world, V, many, d) : Math.round(CROWD[n].pray(many) * ease);
   const wide = 7;
   for (let k = 0; k < pray; k++) {
     const row = Math.floor(k / wide);
@@ -63,6 +65,7 @@ function lay(world, d, n) {
     crawl(world, { kind: 'walk', x: ((k % wide) - (of - 1) / 2) * 3 + (row % 2 ? 0.8 : 0), y: 0, z: o.z1 - 10.5 - row * 2.6, yaw: 0, spread: 0.3 }, KNEELER);
   }
   for (const l of o.lords) if (n < 2 || !d.slain.includes(l[0])) kneel(world, V, l, many * ease);
+  if (V.plain) for (const L of V.lords) L.cuts = 3; // (no shell on it, in the one big fight)
   if (n === 2) for (const what of d.slain) V.lords.push({ what, small: 0, id: -1, home: o.lords.find((l) => l[0] === what).slice(1, 3), hp: 0, max: 1, up: true, dead: true, cuts: 3, gaze: 0, open: 0, do: 'walk' });
   h.rules = (id, dmg, by, cause) => guard(world, V, id, dmg, by, cause);
 }
@@ -116,6 +119,11 @@ export function stepDecks(world, d, dt, talk) {
     if (V.first >= 0 && (V.hit || (all && (near || V.t - V.first > (V.n < 2 ? 6 : 1.5))) || V.t - V.first > D.gather)) begin(world, V, talk);
     return;
   }
+  if (V.act === 'hold') {
+    edges(world, V), knife(world, V, dt, up, many, talk);
+    if (stepHold(world, V, dt, up, talk, climb)) switchOn(world, V, null);
+    return;
+  }
   if (V.act === 'on') {
     if (V.t > 0.8) tell('dk30'), tell('dk30b');
     if (V.t > 3.4 && !V.turned) (V.turned = true), beat(world, 'turned');
@@ -151,14 +159,19 @@ export function stepDecks(world, d, dt, talk) {
     // the magnet goes in: whoever gets there first
     if (V.t > 1.5) tell('dk29');
     const by = up.find((p) => Math.hypot(Math.max(0, Math.abs(p.m.x - ALTAR.x) - ALTAR.w), Math.max(0, Math.abs(p.m.z - ALTAR.z) - ALTAR.d)) < D.plug - 1.2 && (!p.bot || who.includes(p) || V.t > D.lone));
-    if (by) {
-      (V.act = 'on'), (V.t = 0), (V.knife = null);
-      clearHorde(h);
-      // (every one that's left. They're all round the edge)
-      for (let k = 0; k < 22; k++) { const a = (k / 22) * Math.PI * 2; crawl(world, { kind: 'walk', x: Math.sin(a) * (o.x1 - 1.6), y: 0, z: (o.z0 + o.z1) / 2 + Math.cos(a) * ((o.z1 - o.z0) / 2 - 1.6), yaw: 0, spread: 0 }, KNEELER); }
-      beat(world, 'plug', { p: by.id });
-    }
+    if (by && V.plain) startHold(world, V), beat(world, 'plug', { p: by.id }); // (and it takes a while to come on: finale.js)
+    else if (by) switchOn(world, V, by);
   }
+}
+// The magnet's on: and every one that's left, all round the edge, turns round and looks at you
+function switchOn(world, V, by) {
+  const o = DECKS[V.n];
+  clearFinale(world, V);
+  (V.act = 'on'), (V.t = 0), (V.knife = null);
+  clearHorde(world.horde);
+  for (let k = 0; k < 22; k++) { const a = (k / 22) * Math.PI * 2; crawl(world, { kind: 'walk', x: Math.sin(a) * (o.x1 - 1.6), y: 0, z: (o.z0 + o.z1) / 2 + Math.cos(a) * ((o.z1 - o.z0) / 2 - 1.6), yaw: 0, spread: 0 }, KNEELER); }
+  for (const p of world.players.values()) if (p.c.down) raise(world, p);
+  beat(world, by ? 'plug' : 'charged', by ? { p: by.id } : {});
 }
 const near_ = (h, p) => { let d = 99; for (let i = 0; i < h.used; i++) if (h.on[i]) d = Math.min(d, Math.hypot(h.x[i] - p.m.x, h.z[i] - p.m.z)); return d; };
 
@@ -175,6 +188,7 @@ function begin(world, V, { tell, remind }) {
   for (let i = 0; i < h.used; i++) if (h.on[i] && h.kind[i] === KNEELER) (h.aggro[i] = 1), (h.state[i] = CHASING), (h.yaw[i] += world.rand() - 0.5);
   beat(world, 'begin', { n: V.n });
   V.woke = (L) => {
+    if (V.plain) return finaleWoke(V, L, tell);
     if (V.n === 2) {
       if (!V.due.length && !V.lit) {
         // (the first of them: the other two's candles start to go)
@@ -193,8 +207,21 @@ function begin(world, V, { tell, remind }) {
   V.angry = () => { tell('dk13'); V.extra = (V.extra ?? 0) + 2 + Math.ceil(world.players.size / 2); };
 }
 
-function fight(world, d, V, dt, many, up, { tell }) {
+function fight(world, d, V, dt, many, up, talk) {
+  const { tell } = talk;
   const h = world.horde;
+  if (V.plain) {
+    if (V.t > 1.5) tell('fb1'), tell('fb1b');
+    stepFinale(world, V, dt, many, up, talk, { climb, wake });
+    if (V.lords.every((L) => L.dead)) {
+      clearFinale(world, V);
+      (V.act = 'altar'), (V.t = 0), (V.over = 0), (V.cake = -1), (V.knife = null);
+      vanish(world);
+      for (const p of world.players.values()) if (p.c.down) raise(world, p);
+      beat(world, 'altar');
+    }
+    return;
+  }
   const [lord] = V.lords;
   let kneelers = 0;
   let bearers = 0;
@@ -360,6 +387,7 @@ export function packDecks(d) {
     ...(V.due.length ? { du: V.due.map((q) => [q.L.id, Math.round((100 * q.left) / q.of)]) } : {}),
     ...(V.cake >= 0 ? { ck: Math.round(V.cake * 100) / 100 } : {}),
     ...(V.out.size ? { ou: [...V.out.keys()] } : {}),
+    ...packFinale(V),
   };
 }
 

@@ -1,7 +1,7 @@
 // How the bots play level 3's decks (decks.js): what each of them's doing, and where to stand to do it. bot.js does the walking and the hitting. They know the rules, and they don't do
 // it all for you: with somebody real there, they leave the Choir, the knife and who to wake to you for a bit first. (How long, and how good they are, is Claude's: NOT approved)
-import { BEARER, CLIMBING, KNEELER, PACKED } from './horde.js';
-import { ALTAR, DECKS } from './deckplan.js';
+import { BEARER, CLIMBING, KNEELER, PACKED, SINGER, WATCHER } from './horde.js';
+import { ALTAR, DECKS, PERCHES } from './deckplan.js';
 import { D } from './decks.js';
 import { T, slotOf, sung } from './lords.js';
 
@@ -46,6 +46,58 @@ export function deckJob(world, p, horde) {
   const starer = lords.find(({ L }) => L.what === 'starer' && L.up);
   const master = lords.find(({ L }) => L.what === 'master' && L.up);
   const wide = (q) => (q.L.small ? 1.6 : 2.3);
+
+  // The last deck's one big fight (finale.js): no puzzles, so they share it out. Every third goes for the Choir up on the ledges, every third for the Watchers, and the rest for
+  // whichever of the three is up; and anybody who's been grabbed gets helped first. Somebody picks up the knife if it's near. Whatever's left, it's the crowd
+  if (V.plain) {
+    const of = (kind) => { const out = []; for (let i = 0; i < h.used; i++) if (h.on[i] && h.kind[i] === kind) out.push(i); return out.sort((a, b) => far(p, h.x[a], h.z[a]) - far(p, h.x[b], h.z[b])); };
+    const near = (r) => see(r);
+    if (V.act === 'hold') {
+      // (round the altar, facing out, and anything that comes near it)
+      const a = ((mine + 0.5) / Math.max(1, bots.length)) * Math.PI * 1.4 - Math.PI * 0.7;
+      const [x, z] = [ALTAR.x + Math.sin(a) * 4.6, ALTAR.z + ALTAR.d + Math.cos(a) * 3.4];
+      let best = null;
+      for (let i = 0; i < h.used; i++) {
+        if (!h.on[i] || !(h.kind[i] === KNEELER || h.kind[i] === BEARER) || h.state[i] === CLIMBING || h.y[i] < -0.5) continue;
+        const d = Math.hypot(h.x[i] - ALTAR.x, h.z[i] - ALTAR.z);
+        if (d < 11 && (!best || far(p, h.x[i], h.z[i]) < best.d)) best = { i, d: far(p, h.x[i], h.z[i]) };
+      }
+      if (best) return { job: 'fight', at: [h.x[best.i], 0, h.z[best.i]], dogs: near(14) };
+      return go('hold', x, z, { dogs: near(5) });
+    }
+    const flat = (q) => {
+      const [x, z] = pos(q);
+      const a = Math.atan2(p.m.x - x, p.m.z - z) + ((mine % 3) - 1) * 0.35;
+      const there = far(p, x, z) < wide(q) + 1.1;
+      return { job: 'hit', at: [x + Math.sin(a) * wide(q) * 0.9, 0, z + Math.cos(a) * wide(q) * 0.9], id: q.L.id, dogs: there ? see(1.4, q.L.id) : see(1.6), hit: there ? [x, z] : null };
+    };
+    if (carver?.L.held) return flat(carver);
+    if (K && K.by === undefined && far(p, K.x, K.z) < 12 && closest(K.x, K.z) === p) return go('fetch', K.x, K.z, { dogs: see(1.3) });
+    const singer = (i) => {
+      // (stood just under it, jumping up at it)
+      const o = PERCHES.find((q) => h.x[i] > q.x0 - 0.1 && h.x[i] < q.x1 + 0.1 && h.z[i] > q.z0 - 0.1 && h.z[i] < q.z1 + 0.1) ?? PERCHES[0];
+      const x = o.x0 < 0 ? o.x1 + 0.45 : o.x0 - 0.45;
+      const there = far(p, x, h.z[i]) < 1.3;
+      return { job: 'choir', at: [x, 0, h.z[i]], id: h.id[i], dogs: there ? see(0, h.id[i]) : see(1.2), hop: there, hit: there ? [h.x[i], h.z[i]] : null };
+    };
+    const watcher = (i) => {
+      const there = far(p, h.x[i], h.z[i]) < 2.1;
+      const a = Math.atan2(p.m.x - h.x[i], p.m.z - h.z[i]);
+      const at = [Math.max(o.x0 + 1.5, Math.min(o.x1 - 1.5, h.x[i] + Math.sin(a) * 1.3)), 0, Math.max(o.z0 + 1.5, Math.min(o.z1 - 1.5, h.z[i] + Math.cos(a) * 1.3))];
+      return { job: 'watcher', at, id: h.id[i], dogs: there ? see(0, h.id[i]) : see(1.4), hit: there ? [h.x[i], h.z[i]] : null };
+    };
+    // (not one that's still drifting in from out over the edge)
+    const [sing, watch] = [of(SINGER).filter((i) => h.y[i] > 1.5), of(WATCHER).filter((i) => h.x[i] > o.x0 + 1 && h.x[i] < o.x1 - 1)];
+    const up = lords.filter(({ L }) => L.up).sort((a, b) => far(p, h.x[a.i], h.z[a.i]) - far(p, h.x[b.i], h.z[b.i]));
+    const order = [[sing, singer], [watch, watcher], [up, flat]];
+    const first = ((mine % 3) + 3) % 3;
+    for (const k of [first, ...[0, 1, 2].filter((n) => n !== first)]) {
+      const [list, job] = order[k];
+      // (the crowd's right on top of you: that first)
+      if (see(2.4).length > 2 * PACKED && k !== 2) break;
+      if (list.length) return job(list[0]);
+    }
+  }
 
   // it's looking at me: stay in front of it, and give it ground
   if (starer?.L.look === p.id && all.length > 1) {
@@ -105,13 +157,13 @@ export function deckJob(world, p, horde) {
     if (carver?.L.cuts === 3) return strike(carver);
   }
   // nobody's hit any of them yet: they leave it to you
-  if (V.n === 2 && !V.lit) {
+  if (V.n === 2 && !V.lit && !V.plain) {
     if (real.length && V.t < D.lone) return go('wait', ((mine % 4) - 1.5) * 2.2, o.z1 - 8 - Math.floor(mine / 4) * 1.5);
     const q = lords.find(({ L }) => L.what === 'master') ?? lords[0];
     if (q) return strike(q);
   }
   // (none of the three up, for now? On to the next, before its candles go. Somebody real gets to say which, for a while)
-  if (V.n === 2 && !lords.some(({ L }) => L.up) && lords.length && see(6).length <= PACKED) {
+  if (V.n === 2 && !V.plain && !lords.some(({ L }) => L.up) && lords.length && see(6).length <= PACKED) {
     V.lull = V.lullAt === lords.length ? V.lull : ((V.lullAt = lords.length), world.time);
     if (world.time - V.lull > (real.length ? D.lone : 6)) return strike(lords[0]);
   }
