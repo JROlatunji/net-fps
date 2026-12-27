@@ -260,9 +260,11 @@ function lay() {
     if (!list) { const [x, z] = [Math.floor(p[0] / CELL) * CELL, Math.floor(p[2] / CELL) * CELL]; GRID.set(k, (list = B.filter((b) => b.x0 < x + CELL + 2 && b.x1 > x - 2 && b.z0 < z + CELL + 2 && b.z1 > z - 2))); }
     return list;
   }
-  const solids = (t, open, from = B) => [...from, { ...LIFT, y0: lift(t) - 0.8, y1: lift(t), lift: 1 }, ...GATE.flatMap((o) => { const k = lifted(o, t); return k > (o.beam ? 0.6 : 0.95) ? [] : [{ ...o, y0: o.y0 + (o.jaws || o.beam ? 0 : k * (o.y1 - o.y0)) }]; }), ...(open ? [] : [DOOR])];
+  // (the round door out of the airlock: solid till somebody's hit the switch by it. The Groom, Dec 27)
+  const HATCH = { x0: -1.5, x1: 1.5, y0: 0, y1: 3.1, z0: -3.6, z1: -3, m: 'hull' }, SWITCH = [2.3, 1.35, -2.8];
+  const solids = (t, open, from = B, hatch = true) => [...(hatch ? [] : [HATCH]), ...from, { ...LIFT, y0: lift(t) - 0.8, y1: lift(t), lift: 1 }, ...GATE.flatMap((o) => { const k = lifted(o, t); return k > (o.beam ? 0.6 : 0.95) ? [] : [{ ...o, y0: o.y0 + (o.jaws || o.beam ? 0 : k * (o.y1 - o.y0)) }]; }), ...(open ? [] : [DOOR])];
   const start = (p) => ({ p: p.slice(), v: [0, 0, 0], on: true, ride: 0, pushed: false, fuel: P.fuel, held: false, lit: 0, floating: false, slip: null, lost: false, adrift: 0 });
-  function step(s, i, t, dt, open = true) {
+  function step(s, i, t, dt, open = true, hatch = true) {
     const { p, v } = s;
     if (s.ride) p[1] += lift(t) - lift(t - dt);
     const tap = i.jump && !s.held, left = s.on || s.grace > 0;
@@ -288,7 +290,7 @@ function lay() {
     if (s.slick) { const q = v[0] * s.slip[0] + v[2] * s.slip[1]; (v[0] = s.slip[0] * q), (v[2] = s.slip[1] * q); } // (no skating along the slope: down it's the only way it goes)
     s.slip = s.slick = null;
     (v[0] += (wx - v[0]) * k), (v[2] += (wz - v[2]) * k);
-    const near = solids(t, open, root.sift ? B : around(p)).filter((b) => b.x0 < p[0] + 2 && b.x1 > p[0] - 2 && b.z0 < p[2] + 2 && b.z1 > p[2] - 2 && b.y0 < p[1] + 4 && b.y1 > p[1] - 3);
+    const near = solids(t, open, root.sift ? B : around(p), hatch).filter((b) => b.x0 < p[0] + 2 && b.x1 > p[0] - 2 && b.z0 < p[2] + 2 && b.z1 > p[2] - 2 && b.y0 < p[1] + 4 && b.y1 > p[1] - 3);
     const hit = (b) => p[0] + P.r > b.x0 && p[0] - P.r < b.x1 && p[2] + P.r > b.z0 && p[2] - P.r < b.z1 && p[1] + P.tall > b.y0 && p[1] < b.y1 - 1e-4;
     // (a gate that's come down on you: out, whichever side's nearer)
     for (const b of near) if (b.along !== undefined && hit(b)) { const [lo, hi] = b.along ? [b.z0, b.z1] : [b.x0, b.x1], a = b.along; p[a] = p[a] < (lo + hi) / 2 ? lo - P.r - 1e-3 : hi + P.r + 1e-3; }
@@ -417,5 +419,5 @@ function lay() {
   const where = (r, t) => { const q = clamp(t, 0, r.long - 1e-4); let [a, b] = [0, r.segs.length - 1]; while (a < b) { const m = (a + b) >> 1; if (q < r.segs[m].t1) b = m; else a = m + 1; } const s = r.segs[a]; return { p: s.pos((q - s.t0) / (s.t1 - s.t0 || 1), q), s }; };
   keep('arrays');
   const GRAB = 2.8; // how near a handrail you've to be, m
-  return { root, ROUTE, off, GRAB, over, keep, get kept() { return how_; }, PANELS, P, B, CYL, PUSH, push, RAILS, CULT, SPOT, WAY, GOAL, TILT, tip, GATE, lifted, LIFT, lift, BLAST, blast, RING, PORTAL, SHAFT, GUN, PADS, FLAP, flapped, DRESS, FRAME, CAPS, SAFE, MACH, DOOR, DEN, BEHIND, start, step, solids, how, reach, arc, run, where, lerp, clamp };
+  return { root, ROUTE, off, GRAB, over, keep, get kept() { return how_; }, PANELS, P, B, CYL, PUSH, push, RAILS, CULT, SPOT, WAY, GOAL, TILT, tip, GATE, lifted, LIFT, lift, BLAST, blast, RING, PORTAL, SHAFT, GUN, PADS, FLAP, flapped, DRESS, FRAME, CAPS, SAFE, MACH, DOOR, HATCH, SWITCH, DEN, BEHIND, start, step, solids, how, reach, arc, run, where, lerp, clamp };
 }

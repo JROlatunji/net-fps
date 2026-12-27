@@ -11,11 +11,26 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 // [where your eyes are, what you're looking at, the clock everything moves by, s since the bang]
 const PLACES = {
   // (in the airlock, before: the camera's its own. The last one's how far into it: level3.js LOCK)
-  lock1: [[0, 1.6, 2], [0, 1.4, 8], 1, -1, 0, 1],
-  lock2: [[0, 1.6, 2], [0, 1.4, 8], 7, -1, 0, 7],
-  lock4: [[0, 1.6, 2], [0, 1.4, 8], 13.6, -1, 0, 13.6],
-  lock6: [[0, 1.6, 17.2], [0, 1.2, -6], 19.6, -1, 0, 19.6],
-  lock7: [[0, 1.6, 17.2], [0, 1.2, -6], 21.2, -1, 0, 21.2],
+  lock0: [[0, 1.6, 17.2], [0, 1.6, 8], 0.25, -1, 0, 0.25],
+  lock1: [[0, 1.6, 17.2], [0, 1.6, 8], 0.7, -1, 0, 0.7],
+  lock1b: [[0, 1.6, 17.2], [0, 1.6, 8], 1.2, -1, 0, 1.2],
+  lock2: [[0, 1.6, 17.2], [0, 1.6, 8], 2.5, -1, 0, 2.5],
+  lock3: [[0, 1.6, 17.2], [0, 1.6, 8], 4, -1, 0, 4],
+  lock4: [[0, 1.6, 17.2], [0, 1.6, 8], 6, -1, 0, 6],
+  lock4b: [[0, 1.6, 17.2], [0, 1.6, 8], 8, -1, 0, 8],
+  lock4c: [[0, 1.6, 17.2], [0, 1.6, 8], 9.6, -1, 0, 9.6],
+  lock4d: [[0, 1.6, 17.2], [0, 1.6, 8], 10.6, -1, 0, 10.6],
+  lock5: [[0, 1.6, 17.2], [0, 1.6, 8], 14.5, -1, 0, 14.5],
+  lock5a: [[0, 1.6, 17.2], [0, 1.6, 8], 18.8, -1, 0, 18.8],
+  lock5b: [[0, 1.6, 17.2], [0, 1.6, 8], 20.6, -1, 0, 20.6],
+  lock5c: [[0, 1.6, 17.2], [0, 1.6, 8], 21.4, -1, 0, 21.4],
+  // (and once it's you: the last of it's s since somebody hit the switch)
+  hall1: [[0, 1.6, 17.2], [-6, 1.9, 17.4], 26, -1],
+  hall2: [[1.6, 1.6, 14.8], [-8, 1.8, 13], 31.2, -1],
+  hall3: [[-1.6, 1.7, 17.9], [-8, 2.2, 17], 47.5, -1],
+  door1: [[0.4, 1.6, 1], [0.5, 1.5, -4], 40, -1],
+  door2: [[0.4, 1.6, 1], [0.5, 1.5, -4], 40, -1, 0, undefined, { ago: 99, open: 0.9 }],
+  door3: [[0.4, 1.6, 1], [0.5, 1.5, -4], 40, -1, 0, undefined, { ago: 99, open: 3 }],
   pit3: [[1.6, -4.6, 6.5], [0, -3.4, 14], 40, -1],
   pit2: [[0.8, -4.6, 12.5], [0, -1.2, 3], 40, -1],
   pit: [[-0.6, 1.6, 15.2], [0.2, -0.4, 4], 40, -1],
@@ -52,6 +67,10 @@ const PLACES = {
   flyb: [[1.2, 1.6, -44.6], [1.6, 1.2, -41], 40, -1, 0, undefined, { ago: 99, fly: [[0.2, 0.3, -40.5, 'float'], [2.4, 1, -41.5, 'push'], [4.6, 0.2, -41, 'fall']] }],
   // (what shoves you: waiting, about to, and out)
   slab: [[148.5, -36.5, -162], [148.5, -38, -145], 6.2, -1],
+  jaws2: [[148.5, -41.8, -113], [148.5, -37.5, -98], 5.72, -1],
+  jaws3: [[148.5, -41.8, -113], [148.5, -37.5, -98], 5.82, -1],
+  slab2: [[148.5, -36.5, -162], [148.5, -38, -145], 1.5, -1],
+  slab3: [[150.5, -37.6, -156], [147, -39, -147], 6.2, -1],
   jaws: [[148.5, -41.8, -104], [148.5, -41.5, -98], 4.2, -1],
   ram1: [[-6.9, -7.4, -61.9], [-9, -7.9, -66], 1, -1],
   ram2: [[-6.9, -7.4, -61.9], [-9, -7.9, -66], 3.05, -1],
@@ -124,7 +143,7 @@ const errors = [];
       }
       document.body.classList.remove('menu');
       const view = g.net.entities();
-      const d = { ...view['d:0'], t: T, lp: { ...view['d:0'].lp, T, r: g.scenery.leaps.rends.list.map((o, i, l) => { const far = (q) => Math.hypot(q.at[0] - to[0], q.at[1] - to[1], q.at[2] - to[2]); const it = l.every((q) => far(q) >= far(o)); return it && more ? (more.ago < 0 ? 0 : T - more.ago) : T - 99; }), k: lock === undefined ? undefined : 1 } };
+      const d = { ...view['d:0'], t: T, lp: { ...view['d:0'].lp, T, h: more?.open ? T - more.open : undefined, r: g.scenery.leaps.rends.list.map((o, i, l) => { const far = (q) => Math.hypot(q.at[0] - to[0], q.at[1] - to[1], q.at[2] - to[2]); const it = l.every((q) => far(q) >= far(o)); return it && more ? (more.ago < 0 ? 0 : T - more.ago) : T - 99; }), k: lock === undefined ? undefined : 1 } };
       if (lock === undefined) g.hud.setCinematic(false), document.body.classList.remove('filming');
       g.leaper = null;
       g.time = 5 + T;
@@ -138,7 +157,7 @@ const errors = [];
       (more?.fly ?? []).forEach(([x, y, z, how], i) => { const o = g.createAvatar(['bestman', 'maid', 'dj'][i]); o.group.position.set(x, y, z), (o.group.rotation.y = 0.6), g.remote.set('pal' + i, o), (g.lastView ??= {}), (g.lastView['pal' + i] = { lp: 1, g: 0, x, y, z, ju: how === 'push' ? 1 : 0, fl: how === 'float' ? 1 : 0, bu: 0 }), (o.speed = 5); });
       for (let n = 0; n < 2; n++) g.scenery.update(d, 0, 5 + T);
       (more?.fly ?? []).forEach(([, y, , how], i) => { const o = g.remote.get('pal' + i); const f = o.flyer; if (!f) return void console.error('no flyer'); for (let n = 0; n < 12; n++) { if (how === 'fall') f.y = y + 0.7 * (12 - n), (o.group.position.y = y + 0.7 * (11 - n)); if (how === 'push') f.push = 0.9; f.update(g.lastView['pal' + i], 0.05, 5 + T + n * 0.05); } o.figure.update(0.04), o.group.updateMatrixWorld(true); });
-      if (lock !== undefined) for (let n = 0; n < 2; n++) (g.camera.fov = 80), g.scenery.film(d), g.scenery.update(d, 0.02, 5 + T), g.scenery.film(d);
+      if (lock !== undefined) for (let n = 0; n < 3; n++) (g.camera.fov = 80), g.camera.position.set(...eye), g.camera.up.set(0, 1, 0), g.camera.lookAt(...to), g.scenery.film(d), n < 2 && g.scenery.update(d, 0.02, 5 + T);
       else g.camera.fov = 80;
       g.camera.updateProjectionMatrix();
       g.updateAir(d, 9);

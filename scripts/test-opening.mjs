@@ -132,7 +132,7 @@ if (!process.env.SIM) {
       g.net.world.dir.t = t;
       const by = performance.now() + 15000;
       // (in the airlock first. All of that's in test-leaps.mjs)
-      (function look() { g.active = true; const D = g.net.world.dir; if (D.lv?.lock && D.t > 0.6 && D.t < 18) D.t = 18; (g.scenery.leaps?.root.visible && !g.filmed && !g.net.world.dir.lv?.lock) || performance.now() > by ? done({ stage: g.net.world.dir.stage, filming: document.body.classList.contains('filming'), drawn: g.scenery.leaps?.root.visible, me: Boolean(g.leaper) }) : requestAnimationFrame(look); })();
+      (function look() { g.active = true; const D = g.net.world.dir; if (D.lv?.lock && D.t > 0.6 && D.t < 22) D.t = 22; (g.scenery.leaps?.root.visible && !g.filmed && !g.net.world.dir.lv?.lock) || performance.now() > by ? done({ stage: g.net.world.dir.stage, filming: document.body.classList.contains('filming'), drawn: g.scenery.leaps?.root.visible, me: Boolean(g.leaper) }) : requestAnimationFrame(look); })();
     }), OPEN.end - 0.3);
     check(`${name}: and then the jumps, through your own eyes`, jumps.stage === 'leaps' && jumps.drawn && jumps.me && !jumps.filming, JSON.stringify(jumps));
     const end = await page.evaluate(() => new Promise((done) => {

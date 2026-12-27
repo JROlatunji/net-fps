@@ -164,6 +164,7 @@ export class Leapers {
       const moved = c.at && Math.hypot(m.x - c.at[0], m.z - c.at[2]) > 4;
       c.at = at(m);
       if (L && (L.out > 0 || L.den > 0)) (c.k = -1), (c.fell = true);
+      else if (!V.hatch && m.g && m.y > -1 && m.z < 0.7 && m.z > -3.2 && (c.ph ?? 0) === 0) (c.t = 0), (c.look = J.SWITCH); // (at the door out, till somebody's opened it)
       else if (c.wait > 0 && m.g) c.wait -= dt;
       else {
         if (c.k < 0 || c.lost || moved) {

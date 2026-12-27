@@ -167,3 +167,42 @@ export class Rams {
     }
   }
 }
+
+// And the machine's slabs and jaws (his, Dec 27: jagged too): the same sort of thing, torn on every side of it, with teeth along the edge that comes at you. w, h, d: how big what's solid
+// is, and it's never outside that; lead: which way it bites, [x, y]; tooth: m long, at most. In the middle of itself
+export function bite(look, w, h, d, id, lead, tooth = 0.7) {
+  const hull = new THREE.Color(look.look.hull);
+  const tone = (k, kind = 3) => [hull.r * k, hull.g * k, hull.b * k, kind];
+  const [p, u, t] = [[], [], []];
+  const tri = (a, b, c, q) => { for (const v of [a, b, c]) p.push(v.x, v.y, v.z), u.push(v.x + v.z, v.y), t.push(...q); };
+  const [nx, ny] = [Math.max(4, Math.round(w / 1.05)), Math.max(4, Math.round(h / 1.05))];
+  // where each corner of the plates is: the same from both sides at the edges of it, so there's no seeing in
+  const at = (i, j, side) => {
+    const q = id * 131 + i * 17 + j * 29;
+    const [l, r, b, a] = [i === 0, i === nx, j === 0, j === ny];
+    const edge = l || r || b || a;
+    let [x, y] = [-w / 2 + (w * i) / nx, -h / 2 + (h * j) / ny];
+    if (!edge) return V(x + (0.75 * (some(q + side * 7, 71) - 0.5) * w) / nx, y + (0.75 * (some(q + side * 7, 72) - 0.5) * h) / ny, 0);
+    const inn = (front, k) => (front ? (k % 2 ? 0.03 + 0.08 * some(q, 73) : tooth * (0.46 + 0.54 * some(q, 74))) : 0.04 + 0.3 * some(q, 75));
+    if (l || r) x += (l ? 1 : -1) * inn(lead[0] === (r ? 1 : -1), j);
+    else x += (0.5 * (some(q, 76) - 0.5) * w) / nx;
+    if (b || a) y += (b ? 1 : -1) * inn(lead[1] === (a ? 1 : -1), i);
+    else y += (0.5 * (some(q, 77) - 0.5) * h) / ny;
+    return V(x, y, 0);
+  };
+  const deep = Math.min(0.26, d * 0.28);
+  for (const side of [-1, 1]) for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) {
+    const q = id * 311 + i * 37 + j * 19 + (side > 0 ? 5000 : 0);
+    const down = some(q, 81) * deep;
+    const c = [at(i, j, side), at(i + 1, j, side), at(i + 1, j + 1, side), at(i, j + 1, side)].map((v, k) => v.setZ(side * (d / 2 - Math.min(deep, Math.max(0, down + 0.16 * (some(q + k, 82) - 0.4))))));
+    const [f, g] = [some(q, 83) > 0.86 ? tone(0.22) : tone(0.5 + 0.6 * some(q, 84), some(q, 85) > 0.75 ? -0.04 : 3), tone(0.4 + 0.6 * some(q, 86), some(q, 87) > 0.7 ? -0.04 : 3)];
+    if (some(q, 88) > 0.5) tri(c[0], c[1], c[2], f), tri(c[0], c[2], c[3], g);
+    else tri(c[0], c[1], c[3], f), tri(c[1], c[2], c[3], g);
+    // (its broken edges, back into the middle; and round the outside that's all the side of it there is)
+    for (let k = 0; k < 4; k++) { const [a, b] = [c[k], c[(k + 1) % 4]]; const [e, m] = [a.clone().setZ(0), b.clone().setZ(0)]; tri(a, e, b, tone(0.55, -0.04)), tri(b, e, m, tone(0.3, -0.04)); }
+  }
+  const g = new THREE.BufferGeometry();
+  for (const [k, v, n] of [['position', p, 3], ['uv', u, 2], ['tone', t, 4]]) g.setAttribute(k, new THREE.Float32BufferAttribute(v, n));
+  g.computeVertexNormals();
+  return g;
+}
