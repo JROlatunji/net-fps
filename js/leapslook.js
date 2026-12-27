@@ -10,6 +10,7 @@ import { picture } from './lab.js';
 import { Flybys } from './flybys.js';
 import { Hub } from './hub.js';
 import { garden, layGarden } from './garden.js';
+import { Answers } from './answersview.js';
 import { Otherworld, otherworldly } from './otherworld.js';
 import { roar } from './roar.js';
 import { Flyer } from './flying.js';
@@ -951,6 +952,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
     this.hull.visible = !away, (this.husk.visible = !this.other.root.visible);
     if (away) roar(this.game.sound, 0, 90);
     else this.horror.update(this.T ?? time, time, dt);
+    (this.answers ??= new Answers(this)).update(this.T ?? time, d, away, this.horror.lords[2]); // (which of the portals it is)
     this.points.update(time, dt), this.points.spot(this.points.at, this.pointLamp.p);
     this.clock.value = time;
     this.cult.time.value = time;

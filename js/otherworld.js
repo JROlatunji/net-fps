@@ -392,7 +392,7 @@ export class Otherworld {
   // Where you come in: low and dark, and all you can see of anything is the far end of it
   cave() {
     const N = 11;
-    const [x0, x1] = [229.7, 242.6];
+    const [x0, x1] = [229.7, 242.15];
     const ring = (i, out = 0) => {
       const x = mix(x0, x1, i / 12);
       return Array.from({ length: N + 1 }, (_, k) => {
@@ -405,6 +405,21 @@ export class Otherworld {
     const dark = (k, i) => { const v = (0.45 + 0.7 * some(i * 5 + k, 75)) * (0.35 + 0.65 * (i / 12)); return [0.13 * v, 0.15 * v, 0.26 * v, 0]; };
     for (let i = 0; i < 12; i++) { const [a, b] = [ring(i), ring(i + 1)]; for (let k = 0; k < N; k++) this.tri(a[k], b[k], a[k + 1], dark(k, i)), this.tri(b[k], b[k + 1], a[k + 1], dark(k, i + 3)); const f = (p, l) => V(p.x, Y + 0.004, -120 + l * 1.35); const g = [0.05, 0.12, 0.16, 0.05 * i * 0.2]; this.tri(f(a[0], 1), f(b[0], 1), f(a[0], -1), g), this.tri(f(b[0], 1), f(b[0], -1), f(a[0], -1), g); }
     { const a = ring(0); for (let k = 0; k < N; k++) this.tri(a[k], a[k + 1], V(x0, Y + 1.2, -120), [0.02, 0.05, 0.08, 0]); }
+    // It's a hill with a hole in it, not a pipe (the Groom, Dec 27: it looked naked from outside): a thick skin of rock over the whole length of it, down into the ground, and all the way
+    // round the mouth, with boulders let into it
+    const skin = Array.from({ length: 13 }, (_, i) => ring(i).map((p, k) => {
+      const [y, z] = [p.y - Y, p.z + 120];
+      const thick = i === 12 ? 0.75 + 0.35 * some(k, 121) : 1 + 0.9 * some(i * 17 + k, 122);
+      const l = Math.hypot(y * 0.6, z) || 1;
+      return V(p.x - (i === 12 ? 0.1 * some(k, 123) : 0), k === 0 || k === N ? Y - 4 : p.y + (y * 0.6 / l) * thick, p.z + (z / l) * thick);
+    }));
+    const crag = (a, b, c, id) => { const q = 0.7 + 0.6 * some(id, 124); const up = Math.abs(b.clone().sub(a).cross(c.clone().sub(a)).normalize().y); this.tri(a, b, c, up > 0.5 && some(id, 125) < 0.7 ? [0.06 * q, 0.3 * q, 0.3 * q, 0.12] : [0.2 * q, 0.22 * q, 0.34 * q, 0]); };
+    for (let i = 0; i < 12; i++) for (let k = 0; k < N; k++) { const [a, b] = [skin[i], skin[i + 1]]; crag(a[k], a[k + 1], b[k], i * 40 + k * 2), crag(b[k], a[k + 1], b[k + 1], i * 40 + k * 2 + 1); }
+    { const [a, b] = [ring(12), skin[12]]; for (let k = 0; k < N; k++) crag(a[k], b[k], a[k + 1], 600 + k * 2), crag(a[k + 1], b[k], b[k + 1], 601 + k * 2); }
+    // (big ones along it; and smaller, close together, round the mouth: never as far in as where you walk)
+    const by = (x, a, r, size, id) => { const e = 1 / (Math.abs(Math.cos(a)) ** 3.4 + Math.abs(Math.sin(a)) ** 3.4) ** (1 / 3.4); this.rock(V(x, Y + Math.sin(a) * (e * 2.8 + r), -120 + Math.cos(a) * (e * 1.3 + r)), size, id, 0.75); };
+    for (let i = 0; i < 44; i++) { const r = 0.8 + 0.8 * some(i, 126); by(mix(230.5, 240.6, (i + some(i, 127)) / 44), mix(0, Math.PI, some(i, 128)), 0.55 + r * 0.75, V(r, r * 0.85, r), i + 700); }
+    for (let i = 0; i < 17; i++) { const r = 0.42 + 0.3 * some(i, 129); by(X0 + 0.4 - 1.12 * r - 0.1 * some(i, 130), mix(0.04, Math.PI - 0.04, i / 16), r * 1.12, V(r, r, r), i + 800); }
     // crystals in the walls of it, a few, lit; and more the nearer you are to the way out
     for (let i = 0; i < 26; i++) { const t = some(i, 76) ** 0.6; const s = i % 2 ? 1 : -1; const y = 0.1 + 2.3 * some(i, 77); this.shard(V(mix(231, 241.8, t), Y + y, -120 + s * 1.27), V(0.3 * (some(i, 78) - 0.5), 0.35 * (some(i, 79) - 0.4), -s).normalize(), 0.12 + 0.1 * some(i, 80), 0.035, [0.25, 0.8, 0.95, 0.75]); }
     // the outside of it: rock, right up either side and over
