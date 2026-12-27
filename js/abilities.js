@@ -28,8 +28,9 @@ export const ABILITIES = {
     'Get Well Bouquet', 'Throw it to heal everyone near where it lands. Enemies stop to fight over it. Look up to throw it further.'],
   flower: ['Oops-a-Daisy', 'Throw a flower. It hits one enemy, even a long way off. Completely by accident.',
     'Bloomin’ Better', 'A faceful of petals heals you and everyone around you, and blows enemies back.'],
-  ring: ['Something Sharp', 'Slash whoever’s in front of you. Who gave him a sword?',
-    'Now You See Me', `Hides you, and only you, for up to ${most('ring')} seconds. You can still get people up and push the cart.`],
+  // (he's Frodo: the Groom, Dec 27)
+  ring: ['Sting Operation', 'Slash whoever’s in front of you. The sword’s glowing blue, which is never good news.',
+    'Hobbit of Vanishing', `One ring to hide you, and only you, for up to ${most('ring')} seconds. You can still get people up, or share the load and push the cart.`],
   bartender: ['Corked', 'Hit whoever’s in front of you with the wine. With you here, Bruisers and Corn Dogs can tip you in health.',
     'Drink on the Job', 'Heals you. The drunker you get, the faster you swing and the worse you see.'],
   ex: ['Claws Out', 'Scratch whoever’s in front of you. The more you’re hurt, the faster you go. She’s been hurt before.',

@@ -40,7 +40,7 @@ export const profiles = {
   maid: [120, 5.2], flower: [115, 5.5], ring: [95, 5], bartender: [140, 4.8], ex: [110, 5.4], mother: [135, 4.9],
 };
 export const roles = {
-  maid: ['Flowers', 'Heal'], flower: ['Petals', 'Heal'], ring: ['Magic', 'Hide'],
+  maid: ['Flowers', 'Heal'], flower: ['Petals', 'Heal'], ring: ['Precious', 'Hide'],
   bartender: ['Wine', 'Drink'], ex: ['Tears', 'Scream'],
   groom: ['Bubbles', 'Pop'],
   bestman: ['Bubbles', 'Pop'],
