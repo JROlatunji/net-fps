@@ -1,9 +1,10 @@
 // Level 3's checkpoints (the Groom, Dec 26): a small one of the holster that's on the module for experiments (opening.js buildStation). Get to one and the space magnet's plugged into
 // it, and that's what pulls you back when you fall. Yours is only on your own screen, whichever you got to last: everybody has their
-// own, and nobody else's does anything for you (his, Dec 27). When and where you come back is leapsrun.js; this is only what you see and hear.
+// own, and nobody else's does anything for you (his, Dec 27). But you see everybody being pulled back, to theirs (his too; hauled.js). When and where you come back is leapsrun.js; this is only what you see and hear.
 import * as THREE from 'three';
 import { castModel } from './cast.js';
 import { Lines } from './fieldlines.js';
+import { along } from './hauled.js';
 import { picture } from './lab.js';
 import { Bits } from './office.js';
 
@@ -11,8 +12,8 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const SIZE = 0.36; // of the one on the module
 const HIGH = 2.3 * SIZE; // m up it, where the magnet goes
 const PLUG = 0.55; // s it takes to go in
-const PULL = 0.9; // s it takes to pull you back (leapsrun.js BACK)
-const FAR = 150; // m: further than that you're just there
+export const PULL = 0.9; // s it takes to pull you back (leapsrun.js BACK)
+export const FAR = 150; // m: further than that you're just there
 const VIOLET = 0xa838ff;
 const soft = (v) => ((v = Math.max(0, Math.min(1, v))), v * v * (3 - 2 * v));
 
@@ -70,7 +71,7 @@ export class Checkpoints {
     this.halo.frustumCulled = false, (this.halo.userData.moves = true); // (moves: leapsview.js leaves it alone)
     this.root.add(this.halo);
     // its field: the lines the bride's magnet has round it in level 2 (his, Dec 26; fieldlines.js), and what it's got hold of you by: up to 8 of you at once
-    this.field = new Lines(this.root, game, 900);
+    this.field = new Lines(this.root, game, 1400);
     for (const m of this.field.both) m.userData.moves = true;
     this.lines = Array.from({ length: 8 }, () => ({ t: 9 }));
     this.color();
@@ -97,7 +98,7 @@ export class Checkpoints {
   lift() {
     this.t = 0;
   }
-  // Somebody's fallen. who: gives back where they are now, or null for you
+  // Somebody's fallen. who: gives back where it's got them by, now, or null for you
   fell(n, who) {
     const o = this.lines.find((q) => q.t > PULL) ?? this.lines[0];
     Object.assign(o, { t: 0, n: n ?? this.at, who });
@@ -117,15 +118,22 @@ export class Checkpoints {
     this.halo.position.copy(this.held.position);
     this.halo.quaternion.copy(camera.quaternion);
     const flash = this.t > PLUG ? Math.exp(-(this.t - PLUG) * 3.5) : 0;
-    const pulling = this.lines.some((o) => o.t < PULL) ? 1 : 0;
-    this.halo.material.depthTest = !pulling; // (you can see what's got you, whatever's in the way)
+    const pulling = this.lines.some((o) => o.t < PULL && o.n === this.at) ? 1 : 0;
+    this.halo.material.depthTest = !this.mine; // (you can see what's got you, whatever's in the way)
     this.halo.scale.setScalar(1.3 + 0.15 * Math.sin(time * 3.2) + 3.2 * flash + 3 * pulling);
     this.field.begin();
     if (this.held.visible) this.knot(this.held.position, 0.42 + 0.5 * flash + 0.35 * pulling, time, Math.max(flash, 0.5 * pulling), k);
     for (const [n, o] of this.lines.entries()) {
       o.t += dt;
+      // (somebody else's: the magnet's in that one too, for as long as it's got them)
+      const theirs = Boolean(o.who) && o.t < PULL && o.n !== this.at;
+      if (theirs && !o.held) this.root.add((o.held = this.held.clone(true)));
+      if (o.held && (o.held.visible = theirs)) this.spot(o.n, o.held.position), (o.held.rotation.y = this.rails[o.n]?.[3] ?? 0);
       const to = o.t < PULL ? (o.who ? o.who() : this.mine && _w.copy(camera.position).add(_s.set(0, -0.7, 0))) : null;
-      if (to && this.spot(o.n, _v).distanceTo(_c3.set(to.x, to.y + (o.who ? 1 : 0), to.z)) < FAR) this.tie(_v, _c3, time, n, o.who ? 2 : 4);
+      if (to && this.spot(o.n, _v).distanceTo(_c3.set(to.x, to.y, to.z)) < FAR) {
+        this.tie(_v, _c3, time, n, o.who ? 3 : 4);
+        if (o.n !== this.at) this.knot(_v, 0.8, time, 0.5, soft(o.t / 0.12) * soft((PULL - o.t) / 0.15)); // (theirs, going off: it's not the one yours is in)
+      }
     }
     this.field.end();
   }
@@ -164,7 +172,7 @@ export class Checkpoints {
     const { camera } = this.game;
     const to = this.spot(o.n, _v);
     if (o.from.distanceTo(to) > FAR) return;
-    const k = Math.min(1, o.t / PULL) ** 2.4;
+    const k = along(o.t / PULL);
     camera.position.copy(o.from).lerp(_s.copy(to).setY(to.y - HIGH + 1.6), k * 0.985);
     _m.lookAt(camera.position, to, camera.up);
     camera.quaternion.copy(o.turn).slerp(_q.setFromRotationMatrix(_m), soft(o.t / 0.3));
