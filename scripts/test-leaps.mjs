@@ -197,6 +197,8 @@ assert.ok(pal().c.hp === pal().c.maxHp && !pal().c.down, 'and it costs nothing')
   when(6);
   into(wrong);
   assert.ok(got('wrong', 'pal').length && Math.hypot(p.m.vx, p.m.vz) > 15, 'thrown back out');
+  assert.ok(V.raid && got('letout').length === 1, 'and the cult is out');
+  V.raid = null, applyInput(w, 'pal', still()); // (that's further down)
   into(cult);
   assert.ok(got('den', 'pal').length && Math.hypot(p.m.x - J.DEN[0], p.m.z - J.DEN[2]) < 1, 'in with them');
   const n = p.lv.falls;
@@ -259,6 +261,40 @@ for (const alone of [true, false]) {
   assert.ok(jumped > 6 * 15 && Math.max(...falls) > 0 && falls.reduce((a, n) => a + n) / 6 < 15, 'and they jump, and fall: ' + falls);
   if (!alone) assert.ok(b.dir.stage === 'leaps' && !b.dir.lv.open, 'the door waits for you');
   console.log(`six bots${alone ? '' : ', and you stood at the start'}: ${t.toFixed(0)} s, falls ${falls.join(' ')}, ${most.toFixed(0)} ms at the slowest`);
+}
+// a wrong portal, and what it costs (letout.js): the cult's out, every portal's shut (home too) till they're dead, they can take you back a checkpoint, falling off doesn't make you better,
+// and then home's another one
+for (const fights of [true, false]) {
+  const { CULTIST, damageHotdog } = await import('../js/horde.js');
+  const c = createWorld({ seed: 5, map: STATION, startCp: LEAPS_CP });
+  addPlayer(c, 'me', undefined, 'mother');
+  const p = c.players.get('me');
+  const V = c.dir.lv;
+  const [heard, there] = [[], () => [...c.horde.on].map((v, i) => (v && c.horde.kind[i] === CULTIST ? i : -1)).filter((i) => i >= 0)];
+  let last = 0;
+  const run = (s, each = () => {}) => { for (let i = 0; i < s * 60; i++) applyInput(c, 'me', still()), i % 2 && (tickWorld(c, DT * 2), each(), c.log.forEach((e) => e.seq > last && ((last = e.seq), e.k === 'leap' && heard.push(e)))); };
+  run(0.2), (V.lock = false), (V.hatch = 0.01), (V.said = 99), (V.vow = 5);
+  c.dir.t = 20 * ROUND + 6;
+  const way = V.way;
+  const into = (i) => (Object.assign(p.m, { x: J.PORTAL[i].c[0], y: J.PORTAL[i].c[1], z: J.PORTAL[i].c[2], vx: 0, vy: 0, vz: 0, g: 0 }), applyInput(c, 'me', still()));
+  const stand = () => { if (!(p.lv.out > 0 || p.lv.den > 0) && p.lv.rail === 7) Object.assign(p.m, { x: 148.5, y: -54.2, z: 46, vx: 0, vy: 0, vz: 0, g: 1 }); };
+  p.lv = { rail: 7, out: 0, den: 0, falls: 0 }, run(0.1, stand);
+  into(J.PORTAL.findIndex((o, i) => i !== way && !o.cult)), run(0.1);
+  assert.ok(V.raid && worldEntities(c)['d:0'].lp.x > 0 && p.m.rd === 1, 'let out, and everybody knows');
+  into(way), run(0.1), assert.ok(!V.found, 'home is shut too');
+  if (fights) {
+    // falling off's no way to get better
+    (p.c.hp = 40), (p.lv.out = 0.01), run(0.1), assert.ok(p.c.hp <= 40, 'no better for falling');
+    let most = 0;
+    run(25, () => { stand(), (p.c.hp = p.c.maxHp), (most = Math.max(most, there().length)); for (const i of there()) if (Math.abs(c.horde.y[i] + 54.2) < 0.01 && c.horde.on[i]) damageHotdog(c.horde, i, 999, p.m.x, p.m.z, 0.5, 6, c.events, 'me', 'heavy', c.time); });
+    assert.ok(!heard.some((e) => e.what === 'taken') && most > 0);
+  } else {
+    let well = 0;
+    run(40, () => { stand(); if (!well && p.lv.rail === 6 && !(p.lv.out > 0)) well = p.c.hp; });
+    assert.ok(p.lv.rail === 6 && heard.some((e) => e.what === 'taken') && !p.c.down && well > p.c.maxHp * 0.9, 'they get you, and it is back to the one before');
+  }
+  assert.ok(!V.raid && V.way !== way && !worldEntities(c)['d:0'].lp.x && heard.some((e) => e.what === 'moved'), 'and home is another one: ' + JSON.stringify(V.raid));
+  assert.ok(!there().some((i) => V.crew.get(c.horde.id[i])?.raid));
 }
 // the Choir over the tiny hole: who's next is known before they sing; what they sing gets you if you stand there, once each; and it breaks on what you're stood on
 {

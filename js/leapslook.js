@@ -902,6 +902,8 @@ export const dressed = (LeapsView) => class extends LeapsView {
     const { game, points: P } = this;
     const mine = e.p !== undefined && e.p === game.net?.myId && !game.obs;
     if (e.what === 'start') P.reach(0, true), (this.plugged = false);
+    if (e.what === 'taken' && mine) P.reach(e.n, true); // (letout.js)
+    if (e.what === 'letout') { const o = this.points.spot(7).distanceTo(game.camera.position) < 60 ? 1 : 0.25; game.sound.sfx('sdRoar', 0.8 * o, 0, 0.7), game.sound.sfx('thunder', 0.7 * o, 0.1, 0.6); }
     if (e.what === 'rail' && (mine || (game.obs && e.n > P.at))) P.reach(e.n);
     // (only your own checkpoints: where anybody else has got to is their business. But being pulled back to it, everybody sees: hauled.js)
     if (e.what === 'fell' && mine) P.fell(e.n, null);

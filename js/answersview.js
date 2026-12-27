@@ -36,7 +36,7 @@ export class Answers {
     const song = levelSong(sound, clock, here, away); // (all the way through the level, not only here: levelsong.js)
     // (a machine that can't keep up: she's still on the beat, but the portals go by the clock, or they'd look open when they're shut)
     const T = (this.T = Math.abs(song - clock) < FAR ? song : clock);
-    const at = singing(T);
+    const at = d.lp?.x === undefined ? singing(T) : { ...singing(T), b: -1, open: false }; // (they've been let out, and she isn't leading anybody: letout.js)
     const beat = singing(song).k;
     this.rings.forEach((o, i) => {
       const lit = at.b >= 0 && i !== way && PAIRS[at.b].includes(i) ? 1 - 0.75 * ease(at.k * 1.2) : 0;
@@ -44,12 +44,12 @@ export class Answers {
       o.rim.color.lerpColors(from[0], LIT[0], lit), o.in.color.lerpColors(from[1], LIT[1], lit), (o.in.opacity = from[2] + (LIT[2] - from[2]) * lit);
     });
     // (she never stops keeping time; it's smaller while they're open)
-    if (lord && !away && z > 5 && z < 80) lord.sway.value = (this.arms = at.open ? -0.1 + 0.6 * stroke(beat) : -0.7 + 1.9 * stroke(beat));
+    if (lord && !away && z > 5 && z < 80) lord.sway.value = (this.arms = at.open ? -0.1 + 0.6 * stroke(beat) : d.lp?.x !== undefined ? 0.5 + 0.7 * stroke(beat) : -0.7 + 1.9 * stroke(beat));
     if (!here || way < 0) return void (this.cue = undefined);
     // the next ones to sing, booked a little ahead, so they're dead on it and not on whichever frame comes next
     const { ctx } = sound ?? {};
     const soon = T + 0.15 + late(ctx);
-    const next = singing(soon);
+    const next = d.lp?.x === undefined ? singing(soon) : { n: -1, b: -1 };
     const cue = next.n * 10 + next.b;
     if (cue === this.cue) return;
     const first = this.cue === undefined;

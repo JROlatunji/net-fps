@@ -8,6 +8,7 @@ import { stepCreepers, stirred } from './creepers.js';
 import { clearHorde } from './horde.js';
 import { layGarden } from './garden.js';
 import { leaps } from './leaps.js';
+import { BITE, letOut, packLetOut, raiding, stepLetOut } from './letout.js';
 import { LOCK, LOCK_NOISES, LOCK_SAYS } from './level3.js';
 import { stepTease } from './teases.js';
 import { lastVow, stepVows } from './vows.js';
@@ -17,6 +18,7 @@ const DEN = 2.6; // s till the cult has you, through one of the wrong portals
 const ALL_IN = 2; // s after the last one's in, till the door opens
 const THROUGH = 6; // s from the first of you getting to the end of the corridor, till it's over
 export const SHOT = { every: 0.9, far: 62, v: 19, r: 0.95, push: 0.15, life: 4 };
+const thrown = ({ n }, vx, vz) => vx * n[0] + vz * n[1] > 2.5; // (on your way back out of one)
 const DID = [null, 'shoved', 'blown', 'stranded', 'portal'];
 
 // One step of it. All of it's in the state, as plain numbers, so that it's the same on your own machine as on the host's. lp: 1, in here; T: the clock everything moves by; od: the last door's open; hd: the first one is;
@@ -31,14 +33,14 @@ export function stepLeap(state, input) {
   const T = (state.T ?? 0) + input.dt;
   const what = input.dt > 0 ? J.step(s, { x, z, run: Boolean(input.sprint), jump: Boolean(input.jump) && !state.h, k: state.k }, T, input.dt, Boolean(state.od), Boolean(state.hd)) : null;
   // (shut, till she's led all of them: answers.js. You're kept out on the ledge in front of it)
-  if (what === 'portal' && !letsBy(T)) { const { n } = J.PORTAL[s.portal]; (s.v[0] = n[0] * 2), (s.v[2] = n[1] * 2); }
+  if (what === 'portal' && (state.rd || !letsBy(T)) && !thrown(J.PORTAL[s.portal], s.v[0], s.v[2])) { const { n } = J.PORTAL[s.portal]; (s.v[0] = n[0] * 2), (s.v[2] = n[1] * 2); }
   return {
     ...state, x: s.p[0], y: s.p[1], z: s.p[2], vx: s.v[0], vy: s.v[1], vz: s.v[2], g: s.on ? 1 : 0, yaw: input.yaw, pitch: input.pitch, T,
     ri: s.ride ? 1 : 0, ju: s.pushed ? 1 : 0, fu: s.fuel, jh: s.held ? 1 : 0, bu: s.burn ? 1 : 0, fl: s.floating ? 1 : 0, lo: s.lost ? 1 : 0, gr: s.grace, ad: s.adrift, sx: s.slip?.[0] ?? 0, sz: s.slip?.[1] ?? 0, sk: s.slick ? 1 : 0, wh: Math.max(0, DID.indexOf(what)), po: what === 'portal' ? s.portal : -1,
   };
 }
 
-const at = ([x, y, z], yaw = 0, m = {}) => ({ x, y, z, vx: 0, vy: 0, vz: 0, g: 1, yaw, pitch: 0, k: 1, h: 0, lp: 1, T: m.T ?? 0, od: m.od ?? 0, hd: m.hd ?? 0 });
+const at = ([x, y, z], yaw = 0, m = {}) => ({ x, y, z, vx: 0, vy: 0, vz: 0, g: 1, yaw, pitch: 0, k: 1, h: 0, lp: 1, T: m.T ?? 0, od: m.od ?? 0, hd: m.hd ?? 0, rd: m.rd ?? 0 });
 const ROLLS = 0.95; // s from the switch till you can get through
 const REACH = 2.4; // m from it that you can hit it from
 const PATIENT = 40; // s they'd wait for one of you to do it (Claude's, NOT approved)
@@ -69,6 +71,7 @@ export function readyLeap(world, p) {
   if (m.T === undefined || Math.abs(m.T - world.dir.t) > 0.12) m.T = world.dir.t;
   m.od = world.dir.lv?.open ?? 0;
   m.hd = hatched(world.dir) ? 1 : 0;
+  m.rd = world.dir.lv?.raid ? 1 : 0; // (the portals are all shut: letout.js)
   if (p.lv?.den > 0) m.h = 1; // (in with the cult: you don't get to go anywhere near them)
 }
 
@@ -83,8 +86,8 @@ export function afterLeap(world, p) {
   const tell = (what, more = {}) => world.events.push({ k: 'leap', p: p.id, what, ...more });
   if (what === 'stranded') return fall(world, p);
   if (what === 'portal') {
-    if (!p.bot) d.lv.had = true; // (one of you's had a go: leapsbot.js)
-    if (!letsBy(m.T)) { // (shut: stepLeap, above)
+    if (thrown(J.PORTAL[m.po], m.vx, m.vz)) return;
+    if (m.rd || !letsBy(m.T)) { // (shut: stepLeap, above)
       if (!(L.said > world.time)) tell('shut');
       L.said = world.time + 0.6;
       return;
@@ -97,6 +100,7 @@ export function afterLeap(world, p) {
     return;
   }
   const o = J.PORTAL[m.po];
+  if (m.po !== d.lv.way) letOut(world, d.lv, [...world.players.values()]);
   if (m.po === d.lv.way) (p.m = at(J.BEHIND, -Math.PI / 2, m)), (d.lv.found = true), tell('right', { yaw: -Math.PI / 2 });
   else if (o.cult) (p.m = at(J.DEN, m.yaw, m)), (L.den = DEN), tell('den');
   else Object.assign(m, { vx: o.n[0] * 24, vy: 7, vz: o.n[1] * 24, g: 0, ju: 1, fu: 0, gr: 0 }), tell('wrong');
@@ -131,7 +135,7 @@ export function stepLeaps(world, d, dt, { over, say = () => {}, speak = () => {}
       if ((L.out -= dt) > 0) continue;
       const [x, y, z, yaw] = J.RAILS[L.rail];
       p.m = at([x, y, z], yaw, m);
-      p.c.hp = p.c.maxHp;
+      if (!raiding(V, y, z)) p.c.hp = p.c.maxHp; // (or you'd jump off for it)
       world.events.push({ k: 'leap', p: p.id, what: 'back', yaw });
       stepTease(world, V, p, { quiet, tease }); // (again? Grace has noticed)
       continue;
@@ -173,7 +177,15 @@ export function stepLeaps(world, d, dt, { over, say = () => {}, speak = () => {}
   }
   stepBreaches(V, d.t, all, (k, o) => stirred(V, o.at));
   // (nobody goes down here: the last of it's gone, and the magnet has you back, good as new)
-  if (!V.calm) stepCreepers(world, V, dt, all, (p, dmg, from) => (p.c.hp - dmg <= 0 && !p.c.invincible && !(p.c.shield > 0) ? (fall(world, p), false) : hurtPlayer(world, p, dmg, from.x, from.z)));
+  stepLetOut(world, V, d.t, dt, all);
+  if (!V.calm || V.raid) stepCreepers(world, V, dt, all, (p, dmg, from) => {
+    const raid = raiding(V, p.m.y, p.m.z);
+    if (raid) dmg = Math.round(dmg * BITE);
+    if (p.c.hp - dmg > 0 || p.c.invincible || p.c.shield > 0) return hurtPlayer(world, p, dmg, from.x, from.z);
+    // (they've got you, and it's back to the checkpoint before: letout.js)
+    if (raid && p.lv.rail === 7) (p.lv.rail = 6), world.events.push({ k: 'leap', p: p.id, what: 'taken', n: 6 });
+    return fall(world, p), false;
+  });
   shoot(world, d, dt, all);
   stepVows(V, world.time, who, { say, quiet });
   room(world, d, dt, all, who, { say, quiet });
@@ -245,5 +257,5 @@ function room(world, d, dt, all, who, talk) {
 
 export const packLeaps = (d) => {
   const V = d.lv;
-  return { T: Math.round(d.t * 100) / 100, g: V.seed, c: V.way, ...(V.lock ? { k: 1 } : {}), ...(V.hatch ? { h: Math.round(V.hatch * 100) / 100 } : {}), o: V.open, ...(V.rends?.some(Boolean) ? { r: V.rends.map((t) => Math.round(t * 100) / 100) } : {}), ...(V.bang ? { b: Math.round(V.bang * 100) / 100 } : {}), n: V.n ?? 0, of: V.of ?? 0 };
+  return { T: Math.round(d.t * 100) / 100, g: V.seed, c: V.way, ...packLetOut(V), ...(V.lock ? { k: 1 } : {}), ...(V.hatch ? { h: Math.round(V.hatch * 100) / 100 } : {}), o: V.open, ...(V.rends?.some(Boolean) ? { r: V.rends.map((t) => Math.round(t * 100) / 100) } : {}), ...(V.bang ? { b: Math.round(V.bang * 100) / 100 } : {}), n: V.n ?? 0, of: V.of ?? 0 };
 };

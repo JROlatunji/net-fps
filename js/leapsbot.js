@@ -2,7 +2,8 @@
 // would who'd seen it done, and that's all they know: they stand at the edge and look, wait for a gap in what's moving, jump, push and steer. Some are better at it than others.
 // They push too soon, aim off, go when they shouldn't, fall, and start again from their checkpoint; they don't know which portal's the right one, but they watch who comes back out, and most of them can tell which one doesn't answer (answers.js).
 import { applyInput, parseInput } from './sim.js';
-import { ROUND, singing } from './answers.js';
+import { ROUND, facing, singing } from './answers.js';
+import { CLIMBING, CULTIST } from './horde.js';
 import { garden } from './garden.js';
 import { leaps } from './leaps.js';
 import { stepLeap } from './leapsrun.js';
@@ -195,19 +196,34 @@ export class Leapers {
       const to = o && jumps(o) ? goal(o, c) : c.look;
       const tilt = to ? Math.atan2(to[1] - m.y - 1.2, Math.max(3, Math.hypot(to[0] - m.x, to[2] - m.z))) : 0;
       c.pitch += (Math.max(-1, Math.min(0.5, tilt)) - c.pitch) * Math.min(1, dt * 5);
-      applyInput(world, id, parseInput(hands(i, c.yaw, dt, c.pitch)));
+      const mad = V.raid && m.g && facing(m.x, m.y, m.z) ? this.fight(world, c, m) : null;
+      applyInput(world, id, parseInput({ ...hands(mad ?? i, c.yaw, dt, mad ? -0.35 : c.pitch), ...(mad ? { atk: mad.atk } : {}) }));
     });
+  }
+  // The cult's been let out on the platform it's on (letout.js): at the nearest of them
+  fight(world, c, m) {
+    const { horde: h } = world;
+    let [best, d] = [-1, 1e9];
+    for (let i = 0; i < h.used; i++) if (h.on[i] && h.kind[i] === CULTIST && h.state[i] !== CLIMBING && Math.abs(h.y[i] - m.y) < 1) { const e = Math.hypot(h.x[i] - m.x, h.z[i] - m.z); if (e < d) (d = e), (best = i); }
+    if (best < 0) return { x: 0, z: 0, run: false, jump: false, atk: false };
+    const [x, z] = [(h.x[best] - m.x) / (d || 1), (h.z[best] - m.z) / (d || 1)];
+    c.yaw = Math.atan2(-x, -z);
+    return { x: d > 1.5 ? x * 0.7 : 0, z: d > 1.5 ? z * 0.7 : 0, run: false, jump: false, atk: d < 2.4 && Math.floor(world.time * 6) % 2 === 0 };
   }
   // About to start on something: whether to go yet, and how well it's going to do it
   decide(world, c, o, m, steady, lead, mine, dt) {
     const V = world.dir.lv;
     if (o.what === 'edge' && !V.found) {
-      // (it's yours to work out: they hang back till one of you's had a go, or they've stood there long enough. And they listen to a whole round of it first)
-      if (lead < 99 && !V.had && (c.hung ?? 0) < PATIENCE) return (c.hung = (c.hung ?? 0) + dt), false;
+      // (it's yours to work out, and getting it wrong costs everybody: with any of you there, they wait till one of you's been through. If you're nowhere near, they've stood there long enough
+      // after a bit, and listen to a whole round of it first)
+      if (lead < 99 && (lead >= 8 || (c.hung ?? 0) < PATIENCE)) return (c.hung = (c.hung ?? 0) + dt), false;
       const T = world.dir.t;
+      if (V.raid) return (c.heard = undefined), false;
       c.heard ??= Math.ceil(T / ROUND);
       if (singing(T).n < c.heard || (singing(T).n === c.heard && !singing(T).open)) return false;
     }
+    if (o.what === 'edge' && V.raid) return false; // (shut)
+    if (c.moves !== V.moves) (c.moves = V.moves), (c.guess = undefined); // (it's another one now: letout.js)
     if (o.what === 'edge' && (c.guess === undefined || (V.tried.has(c.guess) && !(V.found && c.guess === V.way)))) {
       const left = leaps().PORTAL.map((_, k) => k).filter((k) => !V.tried.has(k));
       c.guess = V.found || !left.length || Math.random() < 0.35 + 0.55 * c.good ? V.way : left[Math.floor(Math.random() * left.length)];
