@@ -215,7 +215,6 @@ export function clearHorde(h) {
   h.homes.clear();
   h.respawn.length = 0;
   h.rules = null;
-  h.boost = null;
 }
 
 // Protect every safehouse even when its doors are open or the checkpoint
@@ -303,7 +302,6 @@ export function damageHotdog(h, i, dmg, fromX, fromZ, stagger, knock, events, by
   if (!h.on[i]) return false;
   if (h.id[i] === h.balcony) return false;
   if (h.side[i] && by && cause !== 'ally') return false; // (it's on your side)
-  if (h.boost && by) dmg *= h.boost(by, cause); // (level 3's last deck: the cake knife, in your hand. finale.js)
   if (KINDS[h.kind[i]].own && h.rules && !((dmg = h.rules(h.id[i], dmg, by, cause)) > 0)) return false; // (level 3's decks: lords.js guard)
   if (by && h.feeble?.has(by)) dmg *= BOTS.hit;
   if (h.cling[i]) (h.cling[i] = 0), (h.vy[i] = 0); // (knocked off the wall)

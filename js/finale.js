@@ -1,10 +1,10 @@
 // Level 3's last deck, as one big fight (the Groom, Dec 27: like the end of the Whisper, “but not as three stages but as one final big battle”, and “a straight up tactical fun
 // fight against varied enemy types”, with none of the other fights' puzzles). The host's side; no three.js. decks.js says when, lords.js moves the three, decksview.js draws it.
 // It never stops building: the crowd from the start; the Choir up on the ledges at the back, singing at you; the Watchers, drifting in with a beam that hurts; and the three, one after
-// another, each a plain big fight now: no shell, no gaze to hand over, no Choir to kill in order. A Bearer every so often, and its knife's yours to use on anything. Then the magnet goes
+// another, each a plain big fight now: no shell, no gaze to hand over, no Choir to kill in order. No Bearers, and no knife: it didn't fit (his, Dec 27). Then the magnet goes
 // on the altar and takes a while to come on, while everything that's left comes up over the edges at once. Hide behind what's out there; the nooks are too narrow for the three.
 // What happens is his ask, and the plan he said to build; every number is Claude's, NOT approved.
-import { BEARER, CHASING, KINDS, KNEELER, RECOVERING, SINGER, WATCHER, WINDING, removeHotdog, spawnHotdog } from './horde.js';
+import { CHASING, KINDS, KNEELER, RECOVERING, SINGER, WATCHER, WINDING, removeHotdog, spawnHotdog } from './horde.js';
 import { ALTAR, DECKS, NOOKS, PERCHES, STANDS } from './deckplan.js';
 import { rayWall } from './geo.js';
 
@@ -13,14 +13,11 @@ export const F = {
   sing: { from: 30, most: (n) => Math.min(4, 1 + Math.ceil(n / 2)), again: 18, every: [2.2, 3.2], wind: 0.7, rise: 1 }, // s in; how many at once; s till another; s between, and to draw breath; to get up
   watch: { from: 60, most: (n) => Math.min(3, 1 + Math.floor(n / 3)), again: 25, y: 1.15, speed: 1.6, turn: 0.95, range: 26, lock: 0.12, dps: 5, roam: [6, 9], keep: 7 }, // m up; m/s; rad/s; m; rad; health a second; s; m off you
   boss: { first: 70, again: 35, every: 60, after: 8, hp: 1.8 }, // s in till the first gets up (and when you've had to start again); s till the next; and s after you've killed all that are up, if that's sooner; times the health they'd have had
-  bearer: { from: 15, every: 40 }, // s
-  knife: { mult: 2.5 }, // times as hard, with it in your hand
   note: { v: 11, r: 0.6, life: 3, dmg: 6, mouth: 1.7 }, // m/s, m, s, health, m up it comes from
   volley: { every: 3.4, wind: 0.9, spread: 0.2, dmg: 10, keep: 11 }, // Ghrill's: s, s, rad between the three of them, each; m off you she likes to be
   stare: { lock: 1.6, burn: 5, range: 30, fade: 2 }, // Fûtlong's: s of looking at you before it burns; health a second; m; how fast it cools off you
   hold: { long: 20, near: 6, wave: (n) => 8 + 3 * n, every: 0.25, end: 4 }, // s for the magnet to come on; m from the altar somebody's got to be; how many come at once, s between each, and s from the end they stop
 };
-const AIMED = new Set(['light', 'heavy', 'camera', 'push', 'cork', 'pop']);
 const r1 = (v) => Math.round(v * 10) / 10;
 const r2 = (v) => Math.round(v * 100) / 100;
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -52,9 +49,7 @@ export function keepOut(h, i) {
 
 // Ready, as the deck's laid out: who's knelt there, and when everything's due
 export function layFinale(world, V, many, d) {
-  Object.assign(V, { plain: true, worn: (d.worn ??= {}), sung: 0, notes: [], watch: new Map(), sing: new Map(), singIn: 0, watchIn: 0, bearerIn: F.bearer.from, bossIn: d.goes ? F.boss.again : F.boss.first, lastUp: -1, bossT: 0 });
-  // (the cake knife, in your hand: anything you hit with it, it hurts more)
-  world.horde.boost = (by, cause) => (V.knife?.by === by && AIMED.has(cause) ? F.knife.mult : 1);
+  Object.assign(V, { plain: true, worn: (d.worn ??= {}), sung: 0, notes: [], watch: new Map(), sing: new Map(), singIn: 0, watchIn: 0, bossIn: d.goes ? F.boss.again : F.boss.first, lastUp: -1, bossT: 0 });
   return Math.round(F.crowd.pray(many) * V.ease);
 }
 
@@ -79,17 +74,11 @@ export function stepFinale(world, V, dt, many, up, { tell }, { climb, wake }) {
   const awake = lords.filter((L) => L.up).length;
   // the crowd: never-ending, fewer while the three are up
   let crowd = 0;
-  let bearers = 0;
-  for (let i = 0; i < h.used; i++) if (h.on[i]) h.kind[i] === KNEELER ? crowd++ : h.kind[i] === BEARER && bearers++;
+  for (let i = 0; i < h.used; i++) if (h.on[i] && h.kind[i] === KNEELER) crowd++;
   const most = (F.crowd.most(many) - F.crowd.less * many * Math.max(0, awake - 0.5)) * V.ease;
   if ((V.next -= dt) <= 0 && !still) {
     V.next = F.crowd.every;
     for (let k = 0; k < Math.ceil(many / 2) && crowd < most; k++) if (climb(world, V, KNEELER, up) >= 0) crowd++;
-  }
-  // a Bearer, now and then, while nobody's got its knife
-  if (!still && (V.bearerIn -= dt) <= 0) {
-    V.bearerIn = F.bearer.every;
-    if (!bearers && !V.knife && climb(world, V, BEARER, up) >= 0) (V.bearers = (V.bearers ?? 0) + 1), beat(world, 'bearer');
   }
   // the Choir, up on the ledges
   if (t > F.sing.from && !still && V.sing.size < F.sing.most(many) - awake && (V.singIn -= dt) <= 0) {
@@ -287,7 +276,7 @@ export function stepHold(world, V, dt, up, { tell }, climb) {
   if (V.charge > F.hold.long - 6) tell('fb7');
   if (V.wave > 0 && V.charge < F.hold.long - F.hold.end && (V.waveIn -= dt) <= 0) {
     V.waveIn = F.hold.every;
-    if (climb(world, V, V.wave % 9 === 4 ? BEARER : KNEELER, up) >= 0) V.wave--;
+    if (climb(world, V, KNEELER, up) >= 0) V.wave--;
   }
   stepSingers(world, V, dt, up), stepWatchers(world, V, dt, up), stepNotes(world, V, dt, up);
   return V.charge >= F.hold.long;

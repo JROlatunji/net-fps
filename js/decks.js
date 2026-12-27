@@ -368,7 +368,7 @@ export function deckEvent(world, e, { tell }) {
   if (choirKill(world, V, e.id)) return;
   const L = lordKill(world, V, e.id);
   if (L) { if (V.n === 2) world.dir.slain.push(L.what); return; }
-  if (e.kind === BEARER && !V.knife && onDeck(V.n, e.x, e.z, -1)) {
+  if (e.kind === BEARER && !V.knife && !V.plain && onDeck(V.n, e.x, e.z, -1)) { // (no knife in the last deck's one big fight: finale.js)
     const o = DECKS[V.n];
     V.knife = { x: Math.max(o.x0 + 1, Math.min(o.x1 - 1, e.x)), z: Math.max(o.z0 + 1, Math.min(o.z1 - 1, e.z)), left: T.knife.lies };
     beat(world, 'dropped', { x: V.knife.x, z: V.knife.z });

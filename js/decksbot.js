@@ -48,7 +48,7 @@ export function deckJob(world, p, horde) {
   const wide = (q) => (q.L.small ? 1.6 : 2.3);
 
   // The last deck's one big fight (finale.js): no puzzles, so they share it out. Every third goes for the Choir up on the ledges, every third for the Watchers, and the rest for
-  // whichever of the three is up; and anybody who's been grabbed gets helped first. Somebody picks up the knife if it's near. Whatever's left, it's the crowd
+  // whichever of the three is up; and anybody who's been grabbed gets helped first. Whatever's left, it's the crowd
   if (V.plain) {
     const of = (kind) => { const out = []; for (let i = 0; i < h.used; i++) if (h.on[i] && h.kind[i] === kind) out.push(i); return out.sort((a, b) => far(p, h.x[a], h.z[a]) - far(p, h.x[b], h.z[b])); };
     const near = (r) => see(r);
@@ -72,7 +72,6 @@ export function deckJob(world, p, horde) {
       return { job: 'hit', at: [x + Math.sin(a) * wide(q) * 0.9, 0, z + Math.cos(a) * wide(q) * 0.9], id: q.L.id, dogs: there ? see(1.4, q.L.id) : see(1.6), hit: there ? [x, z] : null };
     };
     if (carver?.L.held) return flat(carver);
-    if (K && K.by === undefined && far(p, K.x, K.z) < 12 && closest(K.x, K.z) === p) return go('fetch', K.x, K.z, { dogs: see(1.3) });
     const singer = (i) => {
       // (stood just under it, jumping up at it)
       const o = PERCHES.find((q) => h.x[i] > q.x0 - 0.1 && h.x[i] < q.x1 + 0.1 && h.z[i] > q.z0 - 0.1 && h.z[i] < q.z1 + 0.1) ?? PERCHES[0];

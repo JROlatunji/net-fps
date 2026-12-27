@@ -379,7 +379,6 @@ From here it's decks: wide, flat, and a few edges to be knocked off. You come ba
 | | What it does | What you do |
 |---|---|---|
 | **The Kneelers** | Keep coming over the edges the whole time. Fewer while one of the three's up | Hit them |
-| **The Bearers** | One every 40 s, if there isn't one and nobody's got the knife | Kill it, and **the knife's yours, if you want it:** anything you hit with it, you hurt two and a half times as much. It's never needed |
 | **The Choir** | From 30 s in, up on the ledges, singing at whoever they can see: a wailing note that breaks on whatever's in the way | Get behind something, or jump up and hit them |
 | **The Watchers** | New down here. From 60 s in, drifting in over the edge: its beam comes round after whoever it can see, and burns once it's on you | Break its line of sight, or knock it down |
 | **Vurst** | Swings, and grabs | Hit it anywhere. Hit it to make it let go of a friend |
@@ -388,13 +387,15 @@ From here it's decks: wide, flat, and a few edges to be knocked off. You come ba
 
 **How it goes:** it never stops building. The crowd from the first second; the Choir at 30 s; the Watchers at 60 s; and at 70 s the first of the three gets up. Nobody chooses which, and hitting one that's still knelt does nothing. The next is a minute after that, dead or not, or 8 s after you've killed all that are up, if that's sooner. So a quick team only ever fights one, and a slow one has two. **The cake still goes over** (35 s in, and every 85 s), and everything stops for six seconds.
 
-**Then:** all three dead, and everything else goes the way they all do. The magnet goes on the altar, and takes 20 s to come on, but only while one of you's within 6 m of it. Everything they've got comes up over the edges at once (8, and 3 more for each of you). Then it's on, and every one that's left turns round and looks at you.
+**Then:** all three dead, and everything else goes the way they all do. The magnet goes on the altar, and takes 20 s to come on, but only while one of you's within 6 m of it. Everything they've got comes up over the edges at once (8, and 3 more for each of you).
+
+**No Bearers, and no knife, on this deck** (his, Dec 27: “The knife is thematically out of place”). They're still on deck 1. Then it's on, and every one that's left turns round and looks at you.
 
 **Everybody down?** You start this deck again, with fewer of them, as before. The ones you've killed stay dead, **and what you'd done to the one that was up, it's still got.** The first gets up 35 s in, not 70.
 
 **Grace and Jamal** (`fb1` to `fb8` in `js/grace.js`, after `dk31`): when it starts, at the Choir, at the Watchers, at the first of the three and at Fûtlong, and while the magnet's coming on. `dk20`, `dk23`, `dk25`, `dk29` to `dk31` are still said. No placeholder voices for the new ones yet: `scripts/placeholder-voices.py` wants Kokoro, which isn't on the machine it was built on.
 
-**How hard it is,** by `scripts/test-decks-people.mjs` (`CP=27`): four clumsy people get through in about 8½ minutes, starting again three times; eight in about 6, starting again once or twice; two in about 11, starting again five times. One all by themselves, with no bots, can't. Hitting whatever's nearest doesn't get four through. Good bots: about three minutes, without starting again. Set by how many there are (`F` in `js/finale.js`), his rule. The rules: `three`, `ledges`, `knife` and `end` in `scripts/test-decks.mjs`. Pictures: `battle`, `ledge`, `watchers`, `nook` and `hold` in `scripts/stills-decks.mjs`.
+**How hard it is,** by `scripts/test-decks-people.mjs` (`CP=27`): four clumsy people get through in about 8½ minutes, starting again three times; eight in about 6, starting again once or twice; two in about 12, starting again six times. One all by themselves, with no bots, can't. Hitting whatever's nearest doesn't get four through. Good bots: about three minutes, without starting again. Set by how many there are (`F` in `js/finale.js`), his rule. The rules: `three`, `ledges`, `knife` (that there isn't one) and `end` in `scripts/test-decks.mjs`. Pictures: `battle`, `ledge`, `watchers`, `nook` and `hold` in `scripts/stills-decks.mjs`.
 
 **What the earlier fights teach** (the knife, the Choir in order, being stared at) isn't needed on this one any more. Decks 1 and 2 are as they were.
 

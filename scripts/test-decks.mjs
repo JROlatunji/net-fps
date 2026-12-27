@@ -220,7 +220,7 @@ const TESTS = {
     start(), assert.ok(V().plain);
     const L = lord('carver');
     hit(0, L, BACK), run(0.2), assert.ok(!L.up && !got('up').length, 'not till they’re ready');
-    Object.assign(V(), { singIn: 1e9, watchIn: 1e9, bearerIn: 1e9 });
+    Object.assign(V(), { singIn: 1e9, watchIn: 1e9 });
     run(F.boss.first - V().t + 0.5);
     const first = V().lords.filter((o) => o.up);
     assert.equal(first.length, 1, 'the first of them');
@@ -248,7 +248,7 @@ const TESTS = {
   ledges() {
     const { w, run, start, V, put, P, got } = game(DECKS_CP + 2, ['groom']);
     start();
-    Object.assign(V(), { bossIn: 1e9, bearerIn: 1e9, watchIn: 1e9 });
+    Object.assign(V(), { bossIn: 1e9, watchIn: 1e9 });
     run(F.sing.from - V().t + 3);
     const sing = [...V().sing.keys()].map((id) => slotOf(w.horde, id)).filter((i) => i >= 0);
     assert.ok(sing.length >= 1 && sing.every((i) => PERCHES.some((o) => w.horde.x[i] > o.x0 && w.horde.x[i] < o.x1 && Math.abs(w.horde.y[i] - o.top) < 0.01)), 'up on the ledges');
@@ -286,26 +286,20 @@ const TESTS = {
     for (let k = 0; k < 16; k++) put(0, (w0 + w1) / 2, wz1 + 0.6), run(0.25);
     assert.equal(P(0).c.hp, hp, 'behind it');
   },
-  // the knife: anybody's to pick up, and anything you hit with it, you hurt more
+  // no Bearers, and no knife, on the last deck (his, Dec 27: it didn't fit): only the crowd, all the way through, and at the end
   knife() {
-    const { w, run, start, V, hit, P, lord } = game(DECKS_CP + 2);
+    const { w, run, start, V, got } = game(DECKS_CP + 2);
     start();
-    Object.assign(V(), { singIn: 1e9, watchIn: 1e9, bearerIn: 1e9, bossIn: 0 }), run(0.5);
-    const L = V().lords.find((o) => o.up);
-    const i = slotOf(w.horde, L.id);
-    const hp = w.horde.hp[i];
-    hit(0, L, FRONT), run(0.05);
-    const plain = hp - w.horde.hp[i];
-    V().knife = { by: 'p0', left: 20 };
-    hit(0, L, FRONT), run(0.05);
-    assert.ok(Math.abs(hp - plain - w.horde.hp[i] - plain * F.knife.mult) < 1, 'harder with it');
-    void P, lord;
+    Object.assign(V(), { singIn: 1e9, watchIn: 1e9, bossIn: 1e9, next: 0 }), run(120);
+    let bearers = 0;
+    for (let i = 0; i < w.horde.used; i++) if (w.horde.on[i] && w.horde.kind[i] === BEARER) bearers++;
+    assert.ok(!bearers && !got('bearer').length && !V().knife && got('climb').length >= 3, 'only the crowd');
   },
   // the cake goes over, and nobody does anything but look; then the altar, and the magnet takes a while to come on, while they all come at once: only while somebody's there
   end() {
     const { w, run, start, V, put, P, got } = game(DECKS_CP + 2);
     start();
-    Object.assign(V(), { singIn: 0, watchIn: 1e9, bearerIn: 1e9, bossIn: 1e9, t: F.sing.from }), run(4);
+    Object.assign(V(), { singIn: 0, watchIn: 1e9, bossIn: 1e9, t: F.sing.from }), run(4);
     const id = [...V().sing.keys()][0];
     V().cakeIn = 0, run(D.look[0] + 0.5);
     const was = V().sing.get(id).t;
