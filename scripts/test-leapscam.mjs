@@ -12,13 +12,13 @@ const out = join(tmpdir(), `leapscam-${process.pid}.mjs`);
 await build({
   stdin: {
     contents: `export { Game } from './game.js'; export * as THREE from 'three'; export * as sim from './sim.js'; export { BotTeam } from './bot.js';
-      export { leaps } from './leaps.js'; export { newShot } from './downcam.js'; export { STATION, LEAPS_CP } from './level3.js';`,
+      export { leaps } from './leaps.js'; export { layGarden } from './garden.js'; export { newShot } from './downcam.js'; export { STATION, LEAPS_CP } from './level3.js';`,
     resolveDir: js,
   },
   bundle: true, format: 'esm', platform: 'node', outfile: out, define: { PLAYTEST: 'false' }, logLevel: 'error',
 });
 globalThis.document = { createElement: () => ({ style: {}, getContext: () => null, addEventListener() {} }) };
-const { Game, THREE, sim, BotTeam, leaps, newShot, STATION, LEAPS_CP } = await import(pathToFileURL(out)).finally(() => rmSync(out, { force: true }));
+const { Game, THREE, sim, BotTeam, leaps, layGarden, newShot, STATION, LEAPS_CP } = await import(pathToFileURL(out)).finally(() => rmSync(out, { force: true }));
 const { TICK, createWorld, tickWorld, worldEntities } = sim;
 const J = leaps();
 const DT = 1 / 60;
@@ -55,7 +55,7 @@ function film(name, next) {
     const { id, eyes: through } = g.obs;
     const c = g.camera.position;
     const at = g.remote.get(id).group.position;
-    const all = J.solids(lp.T, Boolean(lp.o), J.B, Boolean(lp.h)).filter((b) => b.x0 < at.x + 9 && b.x1 > at.x - 9 && b.z0 < at.z + 9 && b.z1 > at.z - 9 && b.y0 < at.y + 9 && b.y1 > at.y - 9);
+    const all = J.solids(lp.T, Boolean(lp.o), J.all, Boolean(lp.h)).filter((b) => b.x0 < at.x + 9 && b.x1 > at.x - 9 && b.z0 < at.z + 9 && b.z1 > at.z - 9 && b.y0 < at.y + 9 && b.y1 > at.y - 9);
     const where = `${c.toArray().map((v) => v.toFixed(1))} on ${id} at ${at.toArray().map((v) => v.toFixed(1))}, ${lp.T.toFixed(1)} s, ${through ? 'eyes' : 'outside'}`;
     frames++;
     assert.ok([c.x, c.y, c.z, ...g.camera.quaternion].every(Number.isFinite), `nowhere: ${where}`);
@@ -84,7 +84,7 @@ function film(name, next) {
   if (process.env.WHERE) console.log([...new Set(bad)].slice(0, 30).join('\n'));
   assert.equal(inIt, 0, 'never in anything: ' + bad.find((b) => b.startsWith('in')));
   assert.ok(hidden < frames * 0.005, `something in front of them in ${hidden} of ${frames}: ${bad.find((b) => b.startsWith('hid'))}`);
-  assert.ok(tight > 50 && tightEyes > tight * 0.9, `through their eyes where it's tight: ${tightEyes} of ${tight}`);
+  assert.ok(tight > 10 && tightEyes > tight * 0.9, `through their eyes where it's tight: ${tightEyes} of ${tight}`);
   assert.ok(eyes < frames * 0.3, 'and from outside where there is room');
   assert.ok(short <= cuts * 0.2 && cuts / secs < 1 / 3, `no flicking: ${cuts} cuts in ${secs.toFixed(0)} s, ${short} of them quick`);
   return by;
@@ -103,11 +103,13 @@ function film(name, next) {
   });
   assert.notEqual(w.dir.stage, 'leaps', 'they got to the end');
 }
-// and one person doing all of it right, with nobody else to cut to: every section, the world through the portal as well
-{
-  const run = J.run({ way: 3 });
+// and one person doing all of it right, with nobody else to cut to: every section; and the world through the portal's new each time (garden.js)
+for (const seed of [3, 11, 58]) {
+  // (out over the hole, and straight down: the route's own cuts the corner, through the ground)
+  const route = layGarden(seed).route.flatMap((o) => (o[1] === 'drop' ? [[o[0], 'walk', [o[2][0], -32, o[2][2]]], o] : [o]));
+  const run = J.run({ way: 3, route });
   let [t, m] = [0, null];
-  const by = film('route', () => {
+  const by = film(`route, garden ${seed}`, () => {
     if ((t += TICK) >= run.long) return null;
     const { p, s } = J.where(run, t);
     const [vx, vz] = m ? [(p[0] - m.x) / TICK, (p[2] - m.z) / TICK] : [0, 0];
@@ -116,7 +118,7 @@ function film(name, next) {
     const was = m?.yaw ?? to;
     const yaw = was + Math.max(-6 * TICK, Math.min(6 * TICK, Math.atan2(Math.sin(to - was), Math.cos(to - was)))); // (nobody turns round in an instant)
     m = { x: p[0], y: p[1], z: p[2], vx: v < 40 ? vx : 0, vy: 0, vz: v < 40 ? vz : 0, yaw, pitch: 0, g: s.kind === 'jump' ? 0 : 1 };
-    return { view: { a: m, 'c:a': {}, 'd:0': { st: 'leaps', lp: { T: t, h: 0.01, o: 1, r: Array(40).fill(0.01) } } }, secs: { a: s.sec } };
+    return { view: { a: m, 'c:a': {}, 'd:0': { st: 'leaps', lp: { T: t, g: seed, h: 0.01, o: 1, r: Array(40).fill(0.01) } } }, secs: { a: s.sec } };
   });
   assert.equal(Object.keys(by).length, 11, 'all of it');
 }

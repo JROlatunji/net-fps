@@ -1,6 +1,7 @@
 // The TV's camera (game.js observe) on level 3's jumps. The station's not in geo.js: it's leaps.js's, so the ordinary camera went straight through all of it. This one knows what's there,
 // moving parts and all. It's third person wherever there's a good angle to be had; and where there isn't, or it'd have to go into something, you see it through their own eyes (the Groom, Dec 27).
 import { ways } from './breaches.js';
+import { garden } from './garden.js';
 import { leaps } from './leaps.js';
 
 // NOT approved. fov: from outside, and from their eyes; back: m, the most and the least, and nearer than that isn't a shot; clear: m the lens keeps from everything; open: how much
@@ -21,17 +22,18 @@ const ease = (rate, dt) => 1 - Math.exp(-rate * dt);
 let kept = null;
 const CELL = 12;
 function still() {
-  if (kept) return kept;
+  const of = garden();
+  if (kept?.of === of) return kept; // (another go, another garden)
   const J = leaps();
   const cells = new Map();
-  for (const b of J.B) for (let i = Math.floor((b.x0 - NEAR) / CELL); i <= Math.floor((b.x1 + NEAR) / CELL); i++) for (let k = Math.floor((b.z0 - NEAR) / CELL); k <= Math.floor((b.z1 + NEAR) / CELL); k++) {
+  for (const b of J.all) for (let i = Math.floor((b.x0 - NEAR) / CELL); i <= Math.floor((b.x1 + NEAR) / CELL); i++) for (let k = Math.floor((b.z0 - NEAR) / CELL); k <= Math.floor((b.z1 + NEAR) / CELL); k++) {
     const id = `${i},${k}`;
     if (!cells.has(id)) cells.set(id, []);
     cells.get(id).push(b);
   }
   const rods = J.DRESS.filter(([what]) => what !== 'can').map(([what, a, b, k]) => rod(a, b, what === 'sail' ? k : k * 0.6, what === 'sail' ? 0.06 : k * 0.6));
   for (const [[x, y, z], [a, b]] of J.SHAFT) rods.push(rod([x - a * 7, y - 27, z - b * 7], [x + a * 8, y + 31, z + b * 8], 1.3, 1.3)); // (as leapsview.js draws them)
-  return (kept = { J, cells, rods, doors: ways(J) });
+  return (kept = { of, J, cells, rods, doors: ways(J) });
 }
 // (the way three.js stands a box up along a line: leapsview.js beam)
 function rod(a, b, u, v) {
