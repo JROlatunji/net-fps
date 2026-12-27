@@ -170,21 +170,22 @@ assert.ok(pits, 'into the pit in the airlock, and no harm done');
 // the other one: falls and comes back, unhurt
 assert.ok(pal().lv.falls > 1 && got('back', 'pal').length > 1, 'falls, and is back at the checkpoint: ' + JSON.stringify([pal().lv, got('back', 'pal').length, pal().m]));
 assert.ok(pal().c.hp === pal().c.maxHp && !pal().c.down, 'and it costs nothing');
-// what he leads: every portal but one answers, once each, and everybody's told which it is; and it's all in step with ROUND
+// what she leads: every portal but one answers, once each, and everybody's told which it is; and it's all on the beat
 {
   const all = PAIRS.flat();
   assert.deepEqual([...all].sort((a, b) => a - b), J.PORTAL.map((_, i) => i), 'every one of them, once');
-  for (const [a, b] of PAIRS) assert.ok(J.PORTAL[a].c[1] === J.PORTAL[b].c[1] && Math.abs(J.PORTAL[a].c[0] + J.PORTAL[b].c[0] - 297) < 0.01 && Math.abs(J.PORTAL[a].c[2] - J.PORTAL[b].c[2]) < 0.01, 'one either side of him');
+  for (const [a, b] of PAIRS) assert.ok(J.PORTAL[a].c[1] === J.PORTAL[b].c[1] && Math.abs(J.PORTAL[a].c[0] + J.PORTAL[b].c[0] - 297) < 0.01 && Math.abs(J.PORTAL[a].c[2] - J.PORTAL[b].c[2]) < 0.01, 'one either side of her');
   for (let i = 0; i < 6; i++) assert.equal(singing(5 * ROUND + (i + 0.5) * BEAT).b, i);
   assert.ok(!letsBy(5 * ROUND + 2) && letsBy(5 * ROUND + 6) && singing(5 * ROUND + 6).open);
-  assert.ok(V.sung >= 0 && worldEntities(w)['d:0'].lp.c[0] === V.way, 'heard, and in the snapshot');
+  assert.equal(worldEntities(w)['d:0'].lp.c, V.way, 'in the snapshot');
+  assert.ok(Math.abs((BEAT * 150) / 60 - 2) < 1e-9 && Math.abs(ROUND / 1.6 - 6) < 1e-9, 'two beats of the song to a pair, and six bars to a round');
 }
 // wrong portals: thrown back out; or in with the cult, and then back to the checkpoint, and checkpoints still count
 {
   const [cult, wrong] = [J.PORTAL.findIndex((o, i) => o.cult && i !== V.way), J.PORTAL.findIndex((o, i) => !o.cult && i !== V.way)];
   const p = pal();
   const into = (i) => { p.lv.out = 0; const o = J.PORTAL[i]; Object.assign(p.m, { x: o.c[0], y: o.c[1], z: o.c[2], vx: 0, vy: 0, vz: 0, g: 0 }); applyInput(w, 'pal', still()); hear(w); };
-  // shut, while he's leading them: you stay out on the ledge, and it isn't counted as a go. (There and back, whichever it is)
+  // shut, while she's leading them: you stay out on the ledge, and it isn't counted as a go. (There and back, whichever it is)
   const when = (u) => { w.dir.t = (Math.floor(w.dir.t / ROUND) + 1) * ROUND + u; p.m.T = w.dir.t; };
   for (const i of [wrong, cult, V.way]) {
     when(1), into(i);

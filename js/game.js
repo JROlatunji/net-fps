@@ -543,7 +543,7 @@ export class Game {
     this.remap();
     document.body.classList.remove('groom', 'pop-ready', 'pop-danger');
     this.mode = 'attract';
-    this.sound.nonstop = false; // (level 2's music, back at the menu)
+    this.sound.nonstop = this.sound.always = false; // (level 2's music, back at the menu)
     this.clearEffects();
     this.dogs.clear();
     this.hud.setDown(false);
@@ -4243,10 +4243,11 @@ export class Game {
   // and one of the nearest, to groan. Then everything that keeps going.
   updateEars(d) {
     const s = this.sound;
-    s.setLevel(MAP.seed === LAB); // (whose soundtrack)
+    s.setLevel(MAP.seed === LAB ? 2 : MAP.seed === STATION ? 3 : 1); // (whose soundtrack)
     s.listen(this.pos.x, this.pos.z, this.yaw);
     if (!d) return;
     s.nonstop = MAP.seed === LAB; // (level 2's never stops)
+    if (MAP.seed !== STATION || d.st === 'space') s.always = false; // (nor level 3's, from when it starts: levelsong.js)
     if (d.sec >= 6) s.weather(); // (level 3 borrows its thunder, and the organ)
     const under = d.sec === 6 ? this.pos.z > LAB_CAR.z0 || this.scenery.indoors : d.sec !== 3 && (this.pos.y < -0.5 || INDOORS.has(this.groundHere()));
     s.setScene(d.sec, under, this.scenery.powerOut(d));
