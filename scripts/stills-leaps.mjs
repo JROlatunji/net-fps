@@ -10,6 +10,16 @@ import { root, out } from './build.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 // [where your eyes are, what you're looking at, the clock everything moves by, s since the bang]
 const PLACES = {
+  // (in the airlock, before: the camera's its own. The last one's how far into it: level3.js LOCK)
+  lock1: [[0, 1.6, 2], [0, 1.4, 8], 2, -1, 0, 2],
+  lock2: [[0, 1.6, 2], [0, 1.4, 8], 7, -1, 0, 7],
+  lock3: [[0, 1.6, 2], [0, 1.4, 8], 11.35, -1, 0, 11.35],
+  lock4: [[0, 1.6, 2], [0, 1.4, 8], 13.6, -1, 0, 13.6],
+  lock5: [[0, 1.6, 2], [0, 1.4, 8], 16.4, -1, 0, 16.4],
+  lock6: [[0, 1.6, 3], [0, 1.5, -6], 20.6, -1, 0, 20.6],
+  lock7: [[0, 1.6, 3], [0, 1.3, -6], 22.75, -1, 0, 22.75],
+  rocket: [[3.7, 0.8, -24], [-3, 1, 3], 3, -1],
+  hall: [[3.6, 0.8, -20], [-7.6, -8, -42], 3, -1],
   leap: [[6.1, -19.4, -113.1], [-2.2, -27.5, -130.5], 3, -1],
   machine: [[149.2, -32.8, -177.2], [149.6, -36.6, -160], 3.2, -1],
   checkpoint: [[3.5, 0.5, -16.6], [3.8, -0.3, -19], 3, -1, 1],
@@ -53,15 +63,17 @@ const errors = [];
   await page.evaluate(() => {
     document.querySelector('[data-action="solo"]').click();
   });
+  await page.evaluate(() => { const b = window.__game.bots; for (const c of ['maid', 'bestman', 'mother', 'dj', 'flower']) b?.add(c); });
   await page.waitForFunction(() => window.__game.net?.world?.dir.t > 0.5, null, { timeout: 20000 });
   await page.evaluate(() => window.__game.renderer.setAnimationLoop(null));
   for (const name of names.split(',')) {
-    const [eye, to, T, bang, at = 0] = PLACES[name];
-    const [shot, calls] = await page.evaluate(([eye, to, T, bang, at]) => {
+    const [eye, to, T, bang, at = 0, lock] = PLACES[name];
+    const [shot, calls] = await page.evaluate(([eye, to, T, bang, at, lock]) => {
       const g = window.__game;
       document.body.classList.remove('menu');
       const view = g.net.entities();
-      const d = { ...view['d:0'], t: T, lp: { ...view['d:0'].lp, T } };
+      const d = { ...view['d:0'], t: T, lp: { ...view['d:0'].lp, T, k: lock === undefined ? undefined : 1 } };
+      if (lock === undefined) g.hud.setCinematic(false), document.body.classList.remove('filming');
       g.leaper = null;
       g.time = 5 + T;
       g.camera.position.set(...eye), g.camera.lookAt(...to), g.camera.updateMatrixWorld();
@@ -69,6 +81,9 @@ const errors = [];
       (L.T = undefined), (L.bangAt = bang);
       L.points.reach(at, true);
       for (let n = 0; n < 2; n++) g.scenery.update(d, 0, 5 + T);
+      if (lock !== undefined) for (let n = 0; n < 2; n++) (g.camera.fov = 80), g.scenery.film(d), g.scenery.update(d, 0.02, 5 + T), g.scenery.film(d);
+      else g.camera.fov = 80;
+      g.camera.updateProjectionMatrix();
       g.updateAir(d, 9);
       g.renderer.info.autoReset = false;
       g.renderer.info.reset(), g.renderer.render(g.scene, g.camera);
@@ -76,7 +91,7 @@ const errors = [];
       g.renderer.info.autoReset = true;
       g.render();
       return [g.renderer.domElement.toDataURL('image/png'), calls];
-    }, [eye, to, T, bang, at]);
+    }, [eye, to, T, bang, at, lock]);
     writeFileSync(join(dir, `${name}.png`), Buffer.from(shot.split(',')[1], 'base64'));
     console.log(name, calls.join(' draws, '), 'triangles');
   }

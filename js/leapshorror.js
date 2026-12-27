@@ -1,10 +1,12 @@
 // What's frightening about level 3's jumps (leapslook.js puts it in): the cult's candles, that are all the light there is where you land; what's left of the astronauts; and the
-// cult, along every roof and up every wall, and the three who lead them, a long way off and far too big. Only to look at. None of it's anywhere, and none of them minds you (the Groom).
+// cult, along every roof and up every wall, and the three who lead them, a long way off and far too big. Only to look at. None of it's anywhere, and there's nowhere you
+// can get to where any of the cult is (the Groom: you can't interact with them. outofreach.js).
 // Light, not things that glow: the neon's the flames, and the metal's only lit by them (his, Dec 26). Everything here is Claude's, NOT approved.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Devoted } from './devoted.js';
 import { picture } from './lab.js';
+import { outOfReach } from './outofreach.js';
 import { roar } from './roar.js';
 import { Spaceman } from './spaceman.js';
 
@@ -13,30 +15,9 @@ const UP = V(0, 1, 0);
 const some = (n, k = 1) => (((Math.sin(n * 127.1 + k * 311.7) * 43758.5453) % 1) + 1) % 1;
 const mod = (a, n) => ((a % n) + n) % n;
 
-// Up walls and over things: [from, to, what they're holding on to is under this way, how many, m/s, s between lots (0: they never stop coming), how big]
-const CLIMBS = [
-  // 1 and 2: only ever one, over your head, and gone
-  [[4.46, 2.75, -15], [4.46, 3, -29], [-1, 0, 0], 1, 8, 13, 0.9],
-  [[-8.96, -5.4, -61], [-8.96, -5.2, -79], [1, 0, 0], 1, 8, 17, 0.95],
-  [[8.16, -16.6, -93], [8.16, -16.9, -116], [-1, 0, 0], 2, 8, 15, 0.95],
-  // 5: up the lift's shaft, either side of you, the same way you're going
-  [[101.1, -54, -198.04], [101.1, -28.5, -198.04], [0, 0, -1], 4, 1.9, 0, 1],
-  [[105.9, -54, -198.04], [105.9, -28.5, -198.04], [0, 0, -1], 4, 2.3, 0, 1],
-  [[70, -42.2, -212.96], [91, -41.6, -212.96], [0, 0, 1], 2, 7, 14, 1],
-  // 7: across the great wall, all round the only way in
-  [[139, -64, 12.46], [141.5, -31, 12.46], [0, 0, -1], 5, 1.6, 0, 1.15],
-  [[158.5, -64, 12.46], [157, -31, 12.46], [0, 0, -1], 5, 1.9, 0, 1.15],
-  [[144.6, -46, 12.46], [145.4, -31, 12.46], [0, 0, -1], 3, 1.3, 0, 1.15],
-  // 10: down to where you're going, before you
-  [[342.96, -43, -106], [342.96, -82, -104], [-1, 0, 0], 7, 2.6, 0, 1.2],
-  [[342.96, -43, -91], [342.96, -82, -92.5], [-1, 0, 0], 7, 2.2, 0, 1.2],
-  // 11: over your heads, in the room where you wait
-  [[346, -82.64, -106], [362, -82.64, -91], [0, -1, 0], 4, 1.1, 0, 1],
-  [[362, -82.64, -105], [346, -82.64, -94], [0, -1, 0], 3, 0.8, 0, 1],
-];
 // What's left of them: [where, which way round (x, y, z), 0: hung up by the feet; 1: adrift; 2: sat against something]
 const BODIES = [
-  [[-2.62, 0.05, -1.9], [0, 0.9, 0], 2], [[-4.4, -3.2, -44.6], [0, 0.4, 0.2], 0], [[-10, -13.5, -92], [0.6, 1, 2.2], 1], [[13.5, -6.5, -72], [2, 0.3, 0.8], 1],
+  [[-4.4, -3.2, -44.6], [0, 0.4, 0.2], 0], [[-10, -13.5, -92], [0.6, 1, 2.2], 1], [[13.5, -6.5, -72], [2, 0.3, 0.8], 1],
   [[-1.2, -23, -147], [1.4, 2, 0.3], 1], [[-7.6, -29.95, -132.2], [0, 1.57, 0], 2], [[14.5, -39, -160], [0.4, 0.2, 2.6], 1], [[20, -44.6, -200.5], [2.8, 0.5, 0.4], 1], [[43, -45.4, -201], [0.3, 2.5, 1.5], 1],
   [[90.8, -43.6, -212.6], [0, 0.3, 0], 0], [[126, -31, -212], [1, 1, 1], 1], [[151.5, -28.6, -150], [0, 1, 0.1], 0], [[146.6, -28.8, -128], [0, 2.4, -0.1], 0],
   [[149.8, -47, -58], [2.2, 0.6, 1.2], 1], [[159.5, -40, -24], [0.3, 0.2, 0.7], 1], [[153.3, -44.5, 11.6], [0, 3.1, 0], 0], [[145.4, -45, 11.6], [0, 3.1, 0.1], 0],
@@ -44,7 +25,7 @@ const BODIES = [
 ];
 // Where one of them's been dragged: [middle of it, which way out of the wall, how long, how high, how far round]
 const SMEARS = [
-  [[0.4, 0.012, 0.6], [0, 1, 0], 5.4, 1.3, 1.6], [[4.47, 0.5, -21], [-1, 0, 0], 4.6, 1.4, 0.05], [[-6.1, -7.4, -47.96], [0, 0, 1], 2.6, 1.5, -0.4], [[-8.97, -7.6, -69], [1, 0, 0], 4.5, 1.3, -0.08], [[8.17, -19.4, -106.2], [-1, 0, 0], 3.6, 1.3, 0.12],
+  [[4.47, 0.5, -21], [-1, 0, 0], 4.6, 1.4, 0.05], [[-6.1, -7.4, -47.96], [0, 0, 1], 2.6, 1.5, -0.4], [[-8.97, -7.6, -69], [1, 0, 0], 4.5, 1.3, -0.08], [[8.17, -19.4, -106.2], [-1, 0, 0], 3.6, 1.3, 0.12],
   [[-6.6, -29.985, -131], [0, 1, 0], 3, 1, 0.3], [[-7.97, -28.3, -131], [1, 0, 0], 2.6, 1.9, 0.5], [[56.3, -45.985, -197.4], [0, 1, 0], 3, 1, 1.4], [[78, -45.4, -212.97], [0, 0, 1], 5, 1.5, 0.05], [[148.97, -33.1, -196.5], [-1, 0, 0], 3, 1.1, 0.1],
   [[148.5, -43.585, -92], [0, 1, 0], 6, 1.3, 1.5], [[149.5, -50.2, 12.46], [0, 0, -1], 4, 2.6, 1.5], [[149.6, -54.185, 47], [0, 1, 0], 6, 1.6, 1.2], [[270, -35.7, -111.42], [0, 0, 1], 4, 0.9, 0.05], [[342.96, -86.1, -100.4], [-1, 0, 0], 2.4, 1.6, 0.6],
   [[356, -87.985, -98.6], [0, 1, 0], 9, 1.7, 0.1],
@@ -60,8 +41,9 @@ export class Horror {
     this.bodies();
     this.smears();
     this.kneelers();
-    // the three of them: over the drum in 3, on top of the great wall in 7, and out past the portals in 8, with her arms up
-    this.lords = [['starer', [41, -38.6, -178], 0, 3.4], ['carver', [149.5, -29.9, 15], Math.PI, 2.6], ['choirmaster', [149.5, -78, 122], Math.PI, 9]].map(([kind, at, yaw, size]) => {
+    this.crawlers();
+    // the three of them: stood on the end of the station with the Sun behind them in 3, on top of the great wall in 7, and out past the portals in 8, with her arms up
+    this.lords = [['starer', [-36, -20.6, -209], 0, 3.6], ['carver', [149.5, -29.9, 15], Math.PI, 2.6], ['choirmaster', [149.5, -78, 122], Math.PI, 9]].map(([kind, at, yaw, size]) => {
       const o = look.cult.add(kind, size, root);
       o.root.position.set(...at), (o.root.rotation.y = yaw);
       return Object.assign(o, { yaw });
@@ -83,7 +65,7 @@ export class Horror {
     const [wax, flames, halos] = [[], [], []];
     let id = 0;
     for (const b of J.B) {
-      if (!['lit', 'black', 'floor', 'lip'].includes(b.m) || b.y1 - b.y0 > 3) continue;
+      if (!['lit', 'black', 'floor', 'lip'].includes(b.m) || b.y1 - b.y0 > 3 || (b.y1 === 0 && b.z1 > -3.5)) continue; // (not in our own airlock)
       const [w, d] = [b.x1 - b.x0, b.z1 - b.z0];
       const near = line.filter((p) => Math.abs(p[1] - b.y1) < 1 && p[0] > b.x0 - 1 && p[0] < b.x1 + 1 && p[2] > b.z0 - 1 && p[2] < b.z1 + 1);
       const inn = Math.min(0.55, Math.min(w, d) * 0.25); // (well in from the edge: that's bitten)
@@ -250,21 +232,20 @@ export class Horror {
   kneelers() {
     const { J } = this;
     this.flock = [];
-    J.CAPS.filter((c) => c.on && c.m === 'hull' && c.long > 11 && c.half > 1.5).forEach((c, k) => {
-      const many = Math.min(1, 0.22 + 0.16 * k);
-      for (let i = 0.8, id = k * 100; i < c.long - 0.8; i += 1.35, id++) {
-        if (some(id, 51) > many) continue;
-        const o = c.along ? 0 : 1;
+    const { safe, parts } = outOfReach();
+    const roofs = [...J.CAPS.filter((c) => c.on && c.m === 'hull' && c.long > 11 && c.half > 1.5), ...parts.slice(1).map(roof)];
+    roofs.forEach((c, k) => {
+      for (let i = 0.8, id = k * 100; i < c.long - 0.8; i += 1.3, id++) {
         const t = i - c.long / 2;
         const u = (some(id, 52) - 0.5) * c.half * 0.8;
         const y = c.y + c.high * Math.sqrt(1 - (u / c.half) ** 2) - 0.05;
         const [x, z] = c.along ? [c.x + u, c.z + t] : [c.x + t, c.z + u];
-        if (k === 2 && z > -145 && z < -126) continue; // (the one that's being run along)
-        this.flock.push({ x, y, z, id: some(id, 53), tilt: 0, yaw: (o ? -Math.PI / 2 : z < 0 && x < 60 ? 0 : Math.PI) + (some(id, 54) - 0.5) * 0.5, look: new THREE.Quaternion(), reach: 0, bow: 0, size: 1.05 });
+        // (hardly any to begin with, and packed by the end)
+        if (some(id, 51) > 0.15 + 0.95 * this.along(x, y, z) || !safe(x, y, z, 0)) continue;
+        this.flock.push({ x, y, z, id: some(id, 53), tilt: 0, yaw: this.face(x, z) + (some(id, 54) - 0.5) * 0.5, look: new THREE.Quaternion(), reach: 0, bow: 0, size: 1.15 });
       }
     });
-    // (the drum in 10: round the rim of it)
-    for (const c of J.CYL) for (let i = 0; i < 22; i++) { const a = (i / 22) * 6.283; this.flock.push({ x: c.x + Math.cos(a) * (c.r - 0.9), y: c.y1, z: c.z + Math.sin(a) * (c.r - 0.9), id: some(i, 55), tilt: 0, yaw: Math.PI / 2 - a, look: new THREE.Quaternion(), reach: 0, bow: 0, size: 1.05 }); }
+    for (const c of J.CYL) for (let i = 0; i < 22; i++) { const a = (i / 22) * 6.283; const [x, z] = [c.x + Math.cos(a) * (c.r - 0.9), c.z + Math.sin(a) * (c.r - 0.9)]; if (safe(x, c.y1, z, 0)) this.flock.push({ x, y: c.y1, z, id: some(i, 55), tilt: 0, yaw: Math.PI / 2 - a, look: new THREE.Quaternion(), reach: 0, bow: 0, size: 1.05 }); }
     this.devoted = new Devoted(this.game, this.flock.length);
     this.root.add(this.devoted.root);
   }
@@ -279,32 +260,70 @@ export class Horror {
     this.root.add(this.keep(this.eyes));
   }
 
+  // How far round somewhere is, 0 to 1; and which way's back along the way you came, from there
+  along(x, y, z) {
+    const { line } = outOfReach();
+    let [n, best] = [0, 1e9];
+    for (let i = 0; i < line.length; i += 3) { const d = (line[i][0] - x) ** 2 + (line[i][1] - y) ** 2 + (line[i][2] - z) ** 2; if (d < best) (best = d), (n = i); }
+    this.off = Math.sqrt(best);
+    return n / line.length;
+  }
+  face(x, z) {
+    const { line } = outOfReach();
+    let [n, best] = [0, 1e9];
+    for (let i = 0; i < line.length; i += 3) { const d = (line[i][0] - x) ** 2 + (line[i][2] - z) ** 2; if (d < best) (best = d), (n = i); }
+    const p = line[Math.max(0, n - 12)];
+    return Math.atan2(p[0] - x, p[2] - z);
+  }
+  // All over everything there is that you can't get to: up and down, and along, and underneath
+  crawlers() {
+    const { J } = this;
+    const { safe, parts } = outOfReach();
+    const faces = []; // [corner, one way along it, the other, which way out of it]
+    const block = (x0, x1, y0, y1, z0, z1) => {
+      const [w, h, d] = [x1 - x0, y1 - y0, z1 - z0];
+      faces.push([V(x0, y0, z1), V(w, 0, 0), V(0, h, 0), V(0, 0, 1)], [V(x0, y0, z0), V(w, 0, 0), V(0, h, 0), V(0, 0, -1)], [V(x1, y0, z0), V(0, 0, d), V(0, h, 0), V(1, 0, 0)], [V(x0, y0, z0), V(0, 0, d), V(0, h, 0), V(-1, 0, 0)], [V(x0, y0, z0), V(w, 0, 0), V(0, 0, d), V(0, -1, 0)]);
+    };
+    for (const o of parts) block(...o);
+    for (const b of J.B) if (b.m === 'hull' && b.x1 - b.x0 + b.z1 - b.z0 > 8) block(b.x0, b.x1, b.y0, b.y1, b.z0, b.z1);
+    for (const o of J.PANELS) block(o.x0, o.x1, o.y0, o.y1, o.z0, o.z1);
+    for (const [what, a, b, k] of J.DRESS) if (what === 'sail') {
+      const [p, q] = [V(...a), V(...b)];
+      const d = q.clone().sub(p);
+      const t = new THREE.Quaternion().setFromUnitVectors(UP, d.clone().normalize());
+      const [x, n] = [V(1, 0, 0).applyQuaternion(t), V(0, 0, 1).applyQuaternion(t)];
+      for (const e of [-1, 1]) faces.push([p.clone().addScaledVector(x, -k).addScaledVector(n, 0.06 * e), x.clone().multiplyScalar(2 * k), d, n.clone().multiplyScalar(e)]);
+    }
+    this.spots = [];
+    const size = faces.map((f) => f[1].length() * f[2].length());
+    const all = size.reduce((a, b) => a + b, 0);
+    for (let i = 0; i < 2600 && this.spots.length < 260; i++) {
+      let r = some(i, 71) * all;
+      const [o, u, v, n] = faces[size.findIndex((q) => (r -= q) <= 0)] ?? faces[0];
+      const p = o.clone().addScaledVector(u, 0.06 + 0.88 * some(i, 72)).addScaledVector(v, 0.06 + 0.88 * some(i, 73));
+      const a = this.along(p.x, p.y, p.z);
+      if (this.off > 58 || some(i, 74) > 0.1 + 1.1 * a) continue;
+      // (up and down mostly; as far as there's room to)
+      const w = v.clone().normalize().multiplyScalar(some(i, 75) > 0.3 ? 1 : 0.25).addScaledVector(u.clone().normalize(), some(i, 76) - 0.5).normalize();
+      let long = 1.2 + 4.5 * some(i, 77);
+      const inside = (q) => { const e = q.clone().sub(o); const [x, y] = [e.dot(u) / u.lengthSq(), e.dot(v) / v.lengthSq()]; return x > 0.02 && x < 0.98 && y > 0.02 && y < 0.98; };
+      const ok = () => [-1, -0.5, 0, 0.5, 1].every((k) => { const q = p.clone().addScaledVector(w, k * long); return inside(q) && safe(q.x, q.y, q.z); });
+      if (!ok() && !((long = 1), ok())) continue;
+      this.spots.push({ p, w, n: n.clone(), long, v: (0.5 + 1.3 * some(i, 78)) / long, at: some(i, 79) * 6.283, id: some(i, 80), size: 1.05 + 0.25 * some(i, 81), hold: some(i, 82) > 0.45 });
+    }
+  }
   // T: the clock everybody shares. swarm: leapsswarm.js, in the middle of being told who's where
   crawl(T, swarm) {
     const eye = this.game.camera.position;
-    CLIMBS.forEach(([a, b, up, n, v, rest, size], k) => {
-      _a.set(...a), _b.set(...b);
-      if (eye.distanceTo(_a) > 95 && eye.distanceTo(_b) > 95) return;
-      const long = _a.distanceTo(_b);
-      _n.set(...up), _w.copy(_b).sub(_a).normalize();
-      _x.crossVectors(_n, _w);
-      for (let i = 0; i < n; i++) {
-        const id = some(k * 10 + i, 71);
-        const at = rest ? mod(T + k * 3.7, rest) * v - i * 2.2 : mod(T * v * (0.8 + 0.4 * id) + (i / n) * long + id * 3, long);
-        if (at < 0 || at > long) continue;
-        const wide = rest ? 0.35 : 1.1;
-        swarm.put(_v.copy(_a).addScaledVector(_w, at).addScaledVector(_x, Math.sin(at * 0.7 + id * 20) * wide), _s.copy(_w).addScaledVector(_x, 0.5 * Math.cos(at * 0.7 + id * 20)), _n, size, rest ? 1 : 0.8, id);
-      }
-    });
-    // round the drum in 10, over your head and under your feet
-    const c = this.J.CYL[0];
-    if (Math.hypot(eye.x - c.x, eye.z - c.z) < 75) for (let i = 0; i < 26; i++) {
-      const id = some(i, 72);
-      const way = i % 2 ? 1 : -1;
-      const a = (i / 26) * 6.283 + way * T * (0.05 + 0.06 * id);
-      const y = i % 3 ? -33 + 9 * id : -48 + 7 * id;
-      _n.set(Math.cos(a), 0, Math.sin(a));
-      swarm.put(_v.set(c.x + _n.x * (c.r + 0.02), y + 0.8 * Math.sin(T * 0.5 + i), c.z + _n.z * (c.r + 0.02)), _s.set(-_n.z * way, 0.35 * Math.sin(i), _n.x * way), _n, 1.1, 0.8, id);
+    let left = 120; // (a phone's got to draw them)
+    for (const o of this.spots) {
+      if (eye.distanceToSquared(o.p) > 90 * 90 || left-- <= 0) continue;
+      // (off, and stop, and off again. Some of them never seem to stop)
+      const t = T * o.v + o.at;
+      const go = o.hold ? t + 0.95 * Math.sin(2 * t) / 2 : t;
+      const s = Math.sin(go);
+      const c = Math.cos(go);
+      swarm.put(_v.copy(o.p).addScaledVector(o.w, s * o.long), _s.copy(o.w).multiplyScalar(c < 0 ? -1 : 1), o.n, o.size, o.hold ? Math.abs(Math.cos(t)) * 0.9 : 0.8, o.id);
     }
   }
 
@@ -335,8 +354,10 @@ export class Horror {
       o.reach = 0.5 * Math.max(0, -s);
       o.look.setFromEuler(_e.set(0.1 + o.bow, o.yaw + 0.25 * Math.sin(T * 0.3 + o.id * 30) * (1 - o.bow), 0.12 * Math.sin(o.id * 60), 'YXZ'));
     }
-    this.devoted.root.visible = near.length > 0;
-    if (near.length) this.devoted.draw(near, T, eye);
+    // (or all the ones inside, while you're looking in at them: airlock.js)
+    const who = this.look.airlock.shot === 'peek' ? this.look.airlock.packed(T) : near;
+    this.devoted.root.visible = who.length > 0;
+    if (who.length) this.devoted.draw(who, T, eye);
     for (const [i, o] of this.lords.entries()) {
       const d = Math.hypot(o.root.position.x - eye.x, o.root.position.z - eye.z);
       o.root.visible = d < 150;
@@ -357,5 +378,7 @@ export class Horror {
     for (const o of this.mine) o.geometry?.dispose(), o.dispose?.();
   }
 }
-const [_a, _b, _n, _w, _x, _v, _s] = Array.from({ length: 7 }, () => V(0, 0, 0));
+const [_v, _s] = [V(0, 0, 0), V(0, 0, 0)];
+// (the round top of one of the pieces you can't get to, as leaps.js has its own)
+export const roof = ([x0, x1, , y1, z0, z1, z]) => { const [w, d] = [x1 - x0, z1 - z0]; const half = Math.min(w, d) / 2; return { x: (x0 + x1) / 2, z: (z0 + z1) / 2, y: y1, half, high: Math.min(half * 0.8, 3.5), long: Math.max(w, d), along: z ? 2 : 0, m: 'hull' }; };
 const [_q, _m, _e] = [new THREE.Quaternion(), new THREE.Matrix4(), new THREE.Euler()];

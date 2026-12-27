@@ -3022,7 +3022,7 @@ export class Game {
     this.ps1.begin();
     this.camera.layers.set(0);
     r.render(this.scene, this.camera);
-    if (this.mode === 'play' && !this.explore && !this.obs && !this.watch && !this.scenery?.bare) {
+    if (this.mode === 'play' && !this.explore && !this.obs && !this.watch) {
       r.autoClear = false;
       r.clearDepth();
       // A Color background forces a clear on every render, so drop it for the overlay pass

@@ -680,7 +680,7 @@ export const DEATH = {
   end: 14.2,
   low: -3.4, // m, all of it under
 };
-export const cutscene = (world) => world.dir?.stage === 'space' || (world.dir?.stage === 'franken' && [MASS.EMERGE, MASS.DYING].includes(world.horde.mass?.ph)) || (world.dir?.stage === 'leave' && world.dir.go !== undefined) || world.dir?.stage === 'spill' || (world.dir?.stage === 'bride' && WATCHING.has(world.dir.c?.act));
+export const cutscene = (world) => world.dir?.stage === 'space' || (world.dir?.stage === 'leaps' && Boolean(world.dir.lv?.lock)) || (world.dir?.stage === 'franken' && [MASS.EMERGE, MASS.DYING].includes(world.horde.mass?.ph)) || (world.dir?.stage === 'leave' && world.dir.go !== undefined) || world.dir?.stage === 'spill' || (world.dir?.stage === 'bride' && WATCHING.has(world.dir.c?.act));
 const smooth = (a) => a * a * (3 - 2 * a);
 const angle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -901,7 +901,7 @@ const STAGE_STEP = {
   },
   // The jumps (leapsrun.js). After them there's nothing yet: the first of the three fights goes here
   leaps(w, d, dt) {
-    stepLeaps(w, d, dt, { over: () => enter(w, 'demo'), say: (id) => say(w, id) });
+    stepLeaps(w, d, dt, { over: () => enter(w, 'demo'), say: (id) => say(w, id), speak: (id) => speak(w, { id, at: w.time, stage: d.stage }) });
   },
   lab(w, d, dt) {
     if (!d.met && d.t > 0.5) {

@@ -10,7 +10,7 @@ Dec 26, 2026. **The colours and the checkpoints are his; the rest isn't approved
 
 **Light, not things that glow** (his, Dec 26: glowing ledges were artificial, but plain natural light lost the neon. Thread the needle). So the neon's all from **the cult's candles**, burning cold blue, stood about wherever you can land. The metal's dark, wet and torn, and it's only lit by them. So “land here” is candlelight. Fire and torn metal are the sun's amber. The magnet, and so the checkpoints, are violet.
 
-**The horror** (`js/leapshorror.js`, his: more of it): bodies hung up, adrift and sat against things; blood where they've been dragged; Kneelers along the roofs, more the further you get; more of them going up the walls; and the three leaders, a long way off and far too big: the Starer in 3, the Carver over the great wall in 7, and the Choirmaster past the portals in 8, with hundreds of lights round her.
+**The horror** (`js/leapshorror.js`, his: more of it): bodies hung up, adrift and sat against things; blood where they've been dragged; Kneelers along the roofs, more the further you get, and more of them crawling, **all of it where you can never get to** (`js/outofreach.js`), on great extra pieces of the station either side; and the three leaders, a long way off and far too big: the Starer in 3, the Carver over the great wall in 7, and the Choirmaster past the portals in 8, with hundreds of lights round her.
 
 **Live, Dec 26: a second go, and he says it's nowhere near done.** In it: the colours, torn holes for ways in and out, the wall that goes in 3, the chase over the roof in 3, the cult in the machine, the checkpoints. Everything else in the table's still to do: the other bangs, the three leaders' lines, nearly all the sound, and most of the cult.
 
@@ -27,7 +27,7 @@ Dec 26, 2026. **The colours and the checkpoints are his; the rest isn't approved
 
 | | What you see | Holes | What goes bang | Who speaks |
 |---|---|---|---|---|
-| **1. The hole** | Emergency light. Three of them behind you, at something on the floor, not looking up. Then nothing under you but the Earth | The way out, already blown | Nothing. Quiet | |
+| **1. The airlock** | Ours, warm and lit, with everybody getting suited up. Through the porthole: the inside of the station, packed. The way out slides open, and there's nothing under you but the Earth | The hatch: it's the rocket's, so it's a real one | Nothing. Quiet | |
 | **2. The blocks** | One light, far off, that goes out. In the corridor, something goes over the roof. An astronaut's glove, drifting | Both ends of the corridor | Nothing | **The Carver**, at the end, before the big emptiness |
 | **3. Out and down** | The first chase: tiny, along a roof, against the light | One old one, still glowing | **The first bang:** the wall across from the thin one. One astronaut out, five after him. They drag him back in | |
 | **4. The squeeze** | Nearly black. Only the ledge and the steam. Fingers over the edge of the roof, then gone | The way in | Nothing. You hear one, a long way off | |

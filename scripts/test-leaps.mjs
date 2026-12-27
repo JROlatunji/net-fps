@@ -2,7 +2,7 @@
 // goes through the wrong portals and gets left behind; the bots; and what each machine works out for itself against what the host says. (Whether every jump can be done, and
 // whether anything can be missed out: scripts/jumps/check.cjs and cheat.cjs)
 import assert from 'node:assert/strict';
-import { STATION, LEAPS_CP } from '../js/level3.js';
+import { STATION, LEAPS_CP, LOCK, LOCK_SAYS } from '../js/level3.js';
 import { OPEN } from '../js/level3.js';
 import { leaps } from '../js/leaps.js';
 import { BotTeam } from '../js/bot.js';
@@ -26,6 +26,15 @@ const got = (what, p) => events.filter((e) => e.k === 'leap' && e.what === what 
   for (let n = 0; n < 30; n++) applyInput(w, 'a', still()), applyInput(w, 'a', still()), tickWorld(w, DT * 2);
   assert.ok(w.dir.stage === 'leaps' && w.checkpoint === LEAPS_CP && w.players.get('a').m.lp === 1, 'after the opening, the jumps');
   assert.ok(Math.abs(w.players.get('a').m.y) < 0.1, 'standing in the way in');
+  // in the airlock: nobody goes anywhere till the hatch is open, and then everybody can
+  const { x, z } = w.players.get('a').m;
+  assert.ok(w.dir.lv.lock && worldEntities(w)['d:0'].lp.k === 1, 'getting ready');
+  const said = [];
+  for (let n = 0; n < 60 * (LOCK.end - 1.5); n++) applyInput(w, 'a', still({ f: 1, jump: n % 40 === 0 })), n % 2 && (tickWorld(w, DT * 2), said.push(...w.log.filter((e) => e.k === 'say').map((e) => e.id)));
+  assert.ok(Math.hypot(w.players.get('a').m.x - x, w.players.get('a').m.z - z) < 0.05, 'held till it opens');
+  for (let n = 0; n < 60 * 3; n++) applyInput(w, 'a', still({ f: 1 })), n % 2 && (tickWorld(w, DT * 2), said.push(...w.log.filter((e) => e.k === 'say').map((e) => e.id)));
+  assert.ok(!w.dir.lv.lock && w.players.get('a').m.z < z - 2, 'and out');
+  assert.deepEqual([...new Set(said)].filter((id) => /^suitup/.test(id)), LOCK_SAYS.map(([, id]) => id), 'all of it said');
 }
 
 // all the way round. (off: how long you wait before you start: the driver's not as nimble as you are, so it has a few goes at when)
@@ -37,6 +46,7 @@ addPlayer(w, 'me', undefined, 'mother');
 addPlayer(w, 'pal', undefined, 'groom');
 w.players.get('me').c.fizz = 10;
 V = w.dir.lv;
+V.lock = false; // (straight out of the airlock)
 pal = () => w.players.get('pal');
 let mine = null; // what my own machine makes of it, from the last thing the host said
 worst = 0;

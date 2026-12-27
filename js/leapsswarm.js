@@ -81,6 +81,8 @@ export class Swarm {
   // One of them: where it is, which way it's going, what's up (what it's holding on to is under it), how big, how hard it's running, and a number of its own
   put(at, way, up, size = 1, gait = 0.6, id = 0.5) {
     if (this.count >= this.n) return;
+    // (nowhere anybody can get to, ever: outofreach.js)
+    if (this.safe && !this.safe(at.x, at.y, at.z)) return void (this.kept = (this.kept ?? 0) + 1);
     _z.copy(way).addScaledVector(up, -way.dot(up)).normalize();
     _x.crossVectors(up, _z);
     _m.makeBasis(_x, up, _z).scale(_s.setScalar(size)).setPosition(at);

@@ -2488,6 +2488,54 @@
   1.0,
   ""
  ],
+ "suitup1": [
+  "Can’t you just go through the inside?",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "suitup2": [
+  "That’s them. All the way to the other end.",
+  "am_michael",
+  1.0,
+  ""
+ ],
+ "suitup3": [
+  "Then how are you getting past them?!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "suitup4": [
+  "Round the outside. They only ever look up.",
+  "am_michael",
+  1.0,
+  ""
+ ],
+ "suitup5": [
+  "And if somebody falls?",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "suitup6": [
+  "That’s what the magnet’s for.",
+  "am_michael",
+  1.0,
+  ""
+ ],
+ "suitup7": [
+  "Whatever you do, don’t look down!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "suitup8": [
+  "There isn’t a down.",
+  "am_michael",
+  1.0,
+  ""
+ ],
  "start2_groom": [
   "Honey, every hit shakes up your champagne. Pop the cork at three or more bubbles, but before ten, or the bottle blows up!",
   "af_heart",

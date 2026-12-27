@@ -2,6 +2,7 @@
 // the host decides: checkpoints, falling, the portals, who's shooting, and the room at the end. No three.js: leapsview.js draws it.
 // Falling costs you nothing but the way back from your last checkpoint: the space magnet's plugged in there, and pulls you in (the Groom, Dec 26; checkpoints.js). Nothing here can be hit, so nobody's special fills up, and nobody brings one in (the Groom, Dec 26).
 import { leaps } from './leaps.js';
+import { LOCK, LOCK_NOISES, LOCK_SAYS } from './level3.js';
 
 const BACK = 0.9; // s from falling to being back at your checkpoint
 const DEN = 2.6; // s till the cult has you, through one of the wrong portals
@@ -39,7 +40,7 @@ export function enterLeaps(world, d) {
   const low = [];
   const run = J.run({ way });
   for (const g of run.segs) low[g.sec] = Math.min(low[g.sec] ?? 99, g.pos(0, g.t0)[1], g.pos(1, g.t1)[1]);
-  d.lv = { way, low, half: -1, all: -1, open: 0, end: -1, shot: 0, bolts: [], begun: false, tried: new Set() };
+  d.lv = { way, low, half: -1, all: -1, open: 0, end: -1, shot: 0, bolts: [], begun: false, tried: new Set(), lock: true }; // (lock: you're all in the airlock, getting ready: level3.js LOCK)
   for (const p of world.players.values()) p.lv = fresh();
 }
 
@@ -49,6 +50,7 @@ export function readyLeap(world, p) {
   if (!m.lp) Object.assign(m, { lp: 1, g: 0 });
   if (m.T === undefined || Math.abs(m.T - world.dir.t) > 0.12) m.T = world.dir.t;
   m.od = world.dir.lv?.open ?? 0;
+  if (p.lv?.den > 0) m.h = 1; // (in with the cult: you don't get to go anywhere near them)
   p.c.fizz = 0;
 }
 
@@ -82,10 +84,16 @@ function fall(world, p) {
 }
 
 // Every tick, on the host
-export function stepLeaps(world, d, dt, { over, say = () => {} }) {
+export function stepLeaps(world, d, dt, { over, say = () => {}, speak = () => {} }) {
   const J = leaps();
   const V = d.lv;
   if (!V.begun) (V.begun = true), world.events.push({ k: 'leap', what: 'start', yaw: 0 });
+  if (V.lock) {
+    const at = (list, fn) => list.forEach(([t, what]) => d.t - dt < t && d.t >= t && fn(what));
+    at(LOCK_SAYS, speak), at(LOCK_NOISES, (what) => world.events.push({ k: 'space', what }));
+    V.lock = d.t < LOCK.end;
+    return;
+  }
   const all = [...world.players.values()];
   const real = all.filter((p) => !p.bot);
   const who = real.length ? real : all;
@@ -181,5 +189,5 @@ function room(world, d, dt, all, who) {
 
 export const packLeaps = (d) => {
   const V = d.lv;
-  return { T: Math.round(d.t * 100) / 100, o: V.open, ...(V.bang ? { b: Math.round(V.bang * 100) / 100 } : {}), n: V.n ?? 0, of: V.of ?? 0, ...(V.half > 0 && V.n < V.of ? { l: Math.ceil(V.half) } : {}) };
+  return { T: Math.round(d.t * 100) / 100, ...(V.lock ? { k: 1 } : {}), o: V.open, ...(V.bang ? { b: Math.round(V.bang * 100) / 100 } : {}), n: V.n ?? 0, of: V.of ?? 0, ...(V.half > 0 && V.n < V.of ? { l: Math.ceil(V.half) } : {}) };
 };

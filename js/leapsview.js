@@ -22,12 +22,11 @@ export class Station extends Opening {
     super.update(d, dt, time);
     this.leaps.update(d, dt, time);
   }
+  film(d, dt) {
+    return this.leaps.film?.(d, dt) || super.film(d, dt);
+  }
   react(e) {
     if (e.k === 'leap') this.leaps.react(e);
-  }
-  // (nothing in your hands: there's nothing out here to hit)
-  get bare() {
-    return Boolean(this.leaps.look && this.leaps.root.visible);
   }
   air() {
     return this.leaps.root.visible ? [0x02040a, 900, 4000] : super.air();

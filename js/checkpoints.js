@@ -84,13 +84,17 @@ export class Checkpoints {
     this.lights.instanceColor.needsUpdate = true;
   }
   // You've got to one: in it goes
-  reach(n, quietly = false) {
-    if (!(n >= 0) || (n === this.at && !quietly)) return;
+  reach(n, quietly = false, again = false) {
+    if (!(n >= 0) || (n === this.at && !quietly && !again)) return;
     (this.at = n), (this.t = quietly ? 9 : 0);
     this.color();
     if (quietly) return;
     const { sound } = this.game;
     sound.sfx('clang', 0.8, PLUG * 0.8, 0.6), sound.sfx('ready', 0.6, PLUG, 0.6);
+  }
+  // (it's not in yet: held up over it)
+  lift() {
+    this.t = 0;
   }
   // Somebody's fallen. who: gives back where they are now, or null for you
   fell(n, who) {
@@ -116,7 +120,7 @@ export class Checkpoints {
     this.halo.material.depthTest = !pulling; // (you can see what's got you, whatever's in the way)
     this.halo.scale.setScalar(1.3 + 0.15 * Math.sin(time * 3.2) + 3.2 * flash + 3 * pulling);
     this.field.begin();
-    this.knot(this.held.position, 0.42 + 0.5 * flash + 0.35 * pulling, time, Math.max(flash, 0.5 * pulling), k);
+    if (this.held.visible) this.knot(this.held.position, 0.42 + 0.5 * flash + 0.35 * pulling, time, Math.max(flash, 0.5 * pulling), k);
     for (const [n, o] of this.lines.entries()) {
       o.t += dt;
       const to = o.t < PULL ? (o.who ? o.who() : this.mine && _w.copy(camera.position).add(_s.set(0, -0.7, 0))) : null;
