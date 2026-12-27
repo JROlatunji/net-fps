@@ -159,6 +159,7 @@ export class Airlock {
     }
     for (const f of this.crew) {
       for (const [b, q] of f.was) b.quaternion.copy(q);
+      f.was.clear();
       f.update(dt);
       let [x, z, yaw] = f.at;
       if (!f.n) yaw = shot === 'seal' ? 0 : Math.PI + 0.15;

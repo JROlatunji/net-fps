@@ -2,6 +2,7 @@ import { scratch, screamWaves, bouquetImpact, beerImpact, wineHeal, swordImpact,
 import { guestRole, roles, champagne, charge } from './party.js';
 import { bladeGlow, clawPose, partyPose, outfit, animateGuest, partyEffect, updateFields } from './party-view.js';
 import { showShield, showOwnShield } from './money.js';
+import { PhotoView } from './photoview.js';
 import { dressMother, dressHands, showOwnRage } from './mother.js';
 import { equipment } from './props.js';
 import { FRANKEN_MOVES } from './specials.js';
@@ -2466,6 +2467,7 @@ export class Game {
     this.flowerView = hands('flowerHands',0xa49081);
     this.managerView = hands('managerHands',0xa89d92);
     this.photoView = hands('photoHands',0xa89d92);
+    this.photoScreen = this.photoView && new PhotoView(this.photoView); // (what's on the back of the camera)
     this.catererView = hands('catererHands',0xa89d92);
     this.motherView = hands('motherHands',0xa89d92);
     this.djView = hands('djHands',0xa89d92);
@@ -2592,6 +2594,7 @@ export class Game {
       this.leftClaw.visible = this.sleeve.visible = this.upperSleeve.visible = this.bottle.visible = false;
       this.props[1].visible = this.props[2].visible = false;
       this.updateHandView(c, dt, handView);
+      if (handView === this.photoView) this.photoScreen.step(this.lastView?.['d:0'], c, this.pos, dt);
       if (handView === this.ringView) this.ringMagic(c.cloak, c.act === POP ? c.actT / 1000 : 0, this.time);
       return;
     }

@@ -405,8 +405,7 @@ export class Opening {
     const b = f.bones.get('Head');
     if (!b) return;
     f.root.updateMatrixWorld(true);
-    if (!f.was.has(b)) f.was.set(b, new THREE.Quaternion());
-    f.was.get(b).copy(b.quaternion);
+    if (!f.was.has(b)) f.was.set(b, b.quaternion.clone()); // (as in rocketbay.js turn)
     b.parent.getWorldQuaternion(_a);
     f.root.getWorldQuaternion(_b);
     _c.copy(_b).multiply(_d.setFromEuler(_e.set(x, y, 0, 'YXZ'))).multiply(_b.invert());
@@ -548,6 +547,7 @@ export class Opening {
   // One of the ones they've turned. bent: how far over; up: his head
   frank(f, dt, x, y, z, yaw, size, bent = 0, head = 0) {
     for (const [b, q] of f.was) b.quaternion.copy(q);
+    f.was.clear();
     f.root.visible = true;
     f.root.position.set(x, y, z), f.root.rotation.set(0, yaw, 0), f.root.scale.setScalar(size);
     f.update(dt);

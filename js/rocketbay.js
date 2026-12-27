@@ -151,6 +151,7 @@ export class Bay {
       const j = shake * 0.022;
       // (as their clip has them, and not as we left them)
       for (const [b, q] of f.was) b.quaternion.copy(q);
+      f.was.clear();
       f.update(dt);
       const up = float * (0.42 + 0.2 * Math.sin(w) + 0.13 * Math.sin(time * 0.8 + w));
       f.root.position.set(x * (1 - 0.18 * float) + j * Math.sin(time * 53 + w), 0.03 + up - 0.05 * shake + j * Math.sin(time * 71 + w), z + j * Math.sin(time * 61 + w));
@@ -169,8 +170,8 @@ export class Bay {
   turn(f, name, x, z) {
     const b = f.bones.get(name);
     if (!b) return;
-    if (!f.was.has(b)) f.was.set(b, new THREE.Quaternion());
-    f.was.get(b).copy(b.quaternion);
+    // (the first turn of the frame only: a second one would keep the first's, and round and round it'd go)
+    if (!f.was.has(b)) f.was.set(b, b.quaternion.clone());
     b.parent.getWorldQuaternion(_p);
     f.root.getWorldQuaternion(_r);
     _q.copy(_r).multiply(_e.setFromEuler(_u.set(x, 0, z))).multiply(_r.invert());

@@ -55,6 +55,7 @@ function sort(mesh, hide, gloved) {
     if (t.filter((v) => hide.test(names[main[v]])).length < 2) keep.push(...t);
     else gloved?.(t, names[main[t[0]]]);
   }
+  if (keep.length === list.length) return { left: g, main, names }; // (none of it's under a suit: the Photographer's screen, say)
   const left = new THREE.BufferGeometry();
   for (const [k, a] of Object.entries(g.attributes)) left.setAttribute(k, a);
   left.setIndex(keep), (left.boundingSphere = g.boundingSphere);
