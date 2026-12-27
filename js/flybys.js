@@ -101,7 +101,9 @@ export class Flybys {
       void main() { float f = abs(dot(normalize(vN), normalize(-vP))); float q = drift(vL * .7) * 1.1 + f * .5 - vA * .62; if (q < .42) discard;
         gl_FragColor = vec4(q > .72 ? mix(hot, vec3(1.), .8) * 1.3 : q > .56 ? hot : q > .48 ? hot * vec3(.6, .25, .2) : hot * vec3(.1, .05, .045), 1.); }` })), MOST * PUFFS * 2);
     this.lamps = Array.from({ length: 3 }, () => Object.assign(look.lamp(V(0, -9999, 0), L.hot, 30, 2.6), { k: 0, first: 34 }));
-    this.places = FLIGHTS.map((o, k) => ({ at: V(...o.at), fly: o.fly.map((f) => ({ p: V(f[0], f[1], f[2]), d: V(f[3], f[4], f[5]), n: V(f[6], f[7], f[8]), hits: Boolean(f[9]) })), late: ((k * 5.3) % EVERY) + 1.3 * some(k, 1) }));
+    this.places = FLIGHTS.map((o, k) => ({ at: V(...o.at), fly: o.fly.filter((f, i, all) => !(f[0] > 322 && Math.abs(f[2] + 98) < 40) || all.every((q) => q[0] > 322)).map((f) => ({ p: V(f[0], f[1], f[2]), d: V(f[3], f[4], f[5]), n: V(f[6], f[7], f[8]), hits: Boolean(f[9]) })), late: ((k * 5.3) % EVERY) + 1.3 * some(k, 1) }));
+    // (none of them into the end of the leap of faith, or in front of it: there's a speck of light down there, and nothing's to get in the way of it. hub.js)
+    this.places = this.places.filter((o) => !o.fly.every((f) => f.p.x > 322));
     this.heard = new Map();
   }
 

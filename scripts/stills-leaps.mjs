@@ -99,7 +99,11 @@ const PLACES = {
   world1: [[241.2, -30.4, -120], [254, -27, -120.4], 40, -1, 7, undefined, { ago: 99 }],
   world2: [[246.4, -30.4, -125], [254.4, -26.4, -119.2], 44, -1, 7, undefined, { ago: 99 }],
   // (the leap of faith: from the ledge; on the way down; nearly there; and down on it)
-  faith1: [[311.5, -35.4, -110], [345.8, -76, -98.4], 40, -1, 8, undefined, { ago: -1 }],
+  faith1: [[311.5, -35.4, -110], [345.8, -76, -98.4], 46, -1, 8, undefined, { ago: -1 }],
+  // (the module, from off to the side: all of it)
+  tower: [[322, -58, -66], [356, -64, -98], 46, -1, 8, undefined, { ago: -1 }],
+  room: [[350, -86.2, -98.2], [364, -86.6, -97], 46, -1, 8, undefined, { ago: 99 }],
+  faith0: [[281, -35.4, -110], [300, -40, -112], 46, -1, 8, undefined, { ago: -1 }],
   faith2: [[320, -50, -106], [345.8, -80, -98.4], 40, -1, 8, undefined, { ago: -1 }],
   faith3: [[336.8, -72, -101], [345.8, -84, -98.4], 40, -1, 8, undefined, { ago: 0.9 }],
   faith4: [[338.8, -83.4, -101.5], [346.2, -87, -98], 40, -1, 8, undefined, { ago: -1 }],
