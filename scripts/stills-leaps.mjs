@@ -12,20 +12,25 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const PLACES = {
   // (in the airlock, before: the camera's its own. The last one's how far into it: level3.js LOCK)
   lock0: [[0, 1.6, 17.2], [0, 1.6, 8], 0.25, -1, 0, 0.25],
-  lock1: [[0, 1.6, 17.2], [0, 1.6, 8], 0.9, -1, 0, 0.9],
+  lock1: [[0, 1.6, 17.2], [0, 1.6, 8], 0.7, -1, 0, 0.7],
+  lock1b: [[0, 1.6, 17.2], [0, 1.6, 8], 1.2, -1, 0, 1.2],
   lock2: [[0, 1.6, 17.2], [0, 1.6, 8], 2.5, -1, 0, 2.5],
   lock3: [[0, 1.6, 17.2], [0, 1.6, 8], 4, -1, 0, 4],
   lock4: [[0, 1.6, 17.2], [0, 1.6, 8], 6, -1, 0, 6],
   lock4b: [[0, 1.6, 17.2], [0, 1.6, 8], 8, -1, 0, 8],
   lock4c: [[0, 1.6, 17.2], [0, 1.6, 8], 9.6, -1, 0, 9.6],
   lock4d: [[0, 1.6, 17.2], [0, 1.6, 8], 10.6, -1, 0, 10.6],
-  lock4e: [[0, 1.6, 17.2], [0, 1.6, 8], 11.3, -1, 0, 11.3],
   lock5: [[0, 1.6, 17.2], [0, 1.6, 8], 14.5, -1, 0, 14.5],
-  lock5b: [[0, 1.6, 17.2], [0, 1.6, 8], 16.7, -1, 0, 16.7],
-  lock5c: [[0, 1.6, 17.2], [0, 1.6, 8], 17.6, -1, 0, 17.6],
-  lock5d: [[0, 1.6, 17.2], [0, 1.6, 8], 19, -1, 0, 19],
-  lock6: [[0, 1.6, 17.2], [0, 1.2, -6], 21, -1, 0, 21],
-  lock7: [[0, 1.6, 17.2], [0, 1.2, -6], 22.7, -1, 0, 22.7],
+  lock5a: [[0, 1.6, 17.2], [0, 1.6, 8], 18.8, -1, 0, 18.8],
+  lock5b: [[0, 1.6, 17.2], [0, 1.6, 8], 20.6, -1, 0, 20.6],
+  lock5c: [[0, 1.6, 17.2], [0, 1.6, 8], 21.4, -1, 0, 21.4],
+  // (and once it's you: the last of it's s since somebody hit the switch)
+  hall1: [[0, 1.6, 17.2], [-6, 1.9, 17.4], 26, -1],
+  hall2: [[1.6, 1.6, 14.8], [-8, 1.8, 13], 31.2, -1],
+  hall3: [[-1.6, 1.7, 17.9], [-8, 2.2, 17], 47.5, -1],
+  door1: [[0.4, 1.6, 1], [0.5, 1.5, -4], 40, -1],
+  door2: [[0.4, 1.6, 1], [0.5, 1.5, -4], 40, -1, 0, undefined, { ago: 99, open: 0.9 }],
+  door3: [[0.4, 1.6, 1], [0.5, 1.5, -4], 40, -1, 0, undefined, { ago: 99, open: 3 }],
   pit3: [[1.6, -4.6, 6.5], [0, -3.4, 14], 40, -1],
   pit2: [[0.8, -4.6, 12.5], [0, -1.2, 3], 40, -1],
   pit: [[-0.6, 1.6, 15.2], [0.2, -0.4, 4], 40, -1],
@@ -138,7 +143,7 @@ const errors = [];
       }
       document.body.classList.remove('menu');
       const view = g.net.entities();
-      const d = { ...view['d:0'], t: T, lp: { ...view['d:0'].lp, T, r: g.scenery.leaps.rends.list.map((o, i, l) => { const far = (q) => Math.hypot(q.at[0] - to[0], q.at[1] - to[1], q.at[2] - to[2]); const it = l.every((q) => far(q) >= far(o)); return it && more ? (more.ago < 0 ? 0 : T - more.ago) : T - 99; }), k: lock === undefined ? undefined : 1 } };
+      const d = { ...view['d:0'], t: T, lp: { ...view['d:0'].lp, T, h: more?.open ? T - more.open : undefined, r: g.scenery.leaps.rends.list.map((o, i, l) => { const far = (q) => Math.hypot(q.at[0] - to[0], q.at[1] - to[1], q.at[2] - to[2]); const it = l.every((q) => far(q) >= far(o)); return it && more ? (more.ago < 0 ? 0 : T - more.ago) : T - 99; }), k: lock === undefined ? undefined : 1 } };
       if (lock === undefined) g.hud.setCinematic(false), document.body.classList.remove('filming');
       g.leaper = null;
       g.time = 5 + T;

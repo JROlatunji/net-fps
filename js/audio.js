@@ -120,7 +120,8 @@ const SPACE = {
   hush: (s) => s.sfx('sdLand', 1.1, 0, 0.45),
   // (it's at the window; and the shutter comes down on it)
   bang: (s) => (s.sfx('sdLand', 1, 0, 0.8), s.sfx('clang', 0.5, 0.02, 0.7), s.sfx('frankGo', 1, 0, 0.9)),
-  shutter: (s) => (s.sfx('clang', 1.1, 0, 0.45), s.sfx('sdLand', 0.8, 0.02, 0.6)),
+  // (the switch, and the door out rolling back, and all the air going with it)
+  switch: (s) => (s.sfx('clang', 0.7, 0, 1.4), s.sfx('ready', 0.4, 0.05, 1.2), s.sfx('sdRumble', 0.7, 0.25, 1.3), s.sfx('flood', 1, 0.4, 1.5), s.sfx('squirt', 0.6, 0.4, 0.5), s.sfx('clang', 1, 1.35, 0.45)),
   // (they look up: a tick each, more and more of them)
   wake: (s) => Array.from({ length: 16 }, (_, n) => s.sfx('boxBreak', 0.12 + 0.012 * n, 1.25 * (n / 16) ** 0.7, 1.5 + 0.4 * Math.sin(n * 7))),
   seen: (s) => (s.sfx('scream', 1.2, 0, 0.55), s.sfx('sour', 1.2, 0, 0.6), s.sfx('thunder', 1, 0, 0.6)),

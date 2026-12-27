@@ -951,6 +951,7 @@ export class Opening {
   lend(to) {
     if (this.lent === to) return;
     this.lent = to;
+    for (const m of this.last) m.gore.glass = to ? 1.62 : undefined;
     for (const o of [this.sparks, this.devoted.root, ...this.last.map((m) => m.root), ...this.franks.map((f) => f.root)]) (to ?? this.root).add(o), (o.visible = true);
   }
   again(s, time, dt) {
