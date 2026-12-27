@@ -558,6 +558,6 @@ Object.assign(LINES, {
   suitup4: ['Jamal', 'Round the outside. They only ever look up.'],
   suitup5: ['Grace', 'And if somebody falls?', 'calm'],
   suitup6: ['Jamal', 'That’s what the magnet’s for.'],
-  suitup7: ['Grace', 'Whatever you do, don’t look down!', 'panicked'],
-  suitup8: ['Jamal', 'There isn’t a down.'],
+  suitup7: ['Grace', 'What was THAT?!', 'shocked'],
+  suitup8: ['Jamal', 'The way out.'],
 });

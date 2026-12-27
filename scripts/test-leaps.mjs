@@ -62,13 +62,15 @@ const press = (to, run, jump) => {
   const now = w.players.get('me').m;
   if (Math.hypot(now.x - m.x, now.z - m.z) < 2) { const e = Math.hypot(mine.x - now.x, mine.y - now.y, mine.z - now.z); if (e > worst) (worst = e), (at = w.dir.t); }
   else mine = { ...now };
-  // (the other one runs straight off the end of it)
+  // (the other one runs straight off the end of it. In the airlock that's only the pit, and it does no harm)
+  { const q = w.players.get('pal'); if (q.m.g && q.m.y < -2.5 && q.m.z > 2.9 && q.m.z < 4) assert.ok(q.c.hp === q.c.maxHp && !(q.lv.out > 0)), (pits = true), Object.assign(q.m, { y: 0, z: 0 }); }
   applyInput(w, 'pal', still({ f: 1, sprint: true }));
   if (k++ % 2) tick(w);
 };
 for (let n = 0; n < 6; n++) press(null, false, false);
 assert.equal(w.players.get('me').c.fizz, 0, 'nobody brings a special in');
-w.players.get('pal').m.x = 0; // (or there's a doorpost in the way)
+Object.assign(w.players.get('pal').m, { x: 0, z: 0 }); // (over the pit already)
+// // (or there's a doorpost in the way)
 const r = J.run({ way: V.way, delay: w.dir.t + off });
 assert.ok(!r.stuck.length);
 for (const g of r.segs) {
@@ -103,6 +105,7 @@ for (const g of r.segs) {
 }
 return !w.players.get('me').lv.falls;
 }
+let pits = false;
 let tries = 0;
 while (!round(0.5 + 0.7 * tries)) assert.ok(++tries < 12, 'somebody can get round it');
 const me = w.players.get('me');
@@ -112,6 +115,7 @@ assert.equal(me.lv.rail, J.RAILS.length - 1, 'every checkpoint on the way: ' + m
 assert.ok(me.m.y < -80 && me.m.x < J.DOOR.x0, 'in the room at the bottom');
 assert.ok(worst < 0.3, 'my own machine works out the same as the host (but for being shot at: a few cm): ' + worst + ' at ' + at);
 console.log(`round it in ${w.dir.t.toFixed(0)} s, ${got('rail', 'me').length} checkpoints; prediction out by ${worst.toFixed(4)} m at most`);
+assert.ok(pits, 'into the pit in the airlock, and no harm done');
 // the other one: falls and comes back, unhurt
 assert.ok(pal().lv.falls > 1 && got('back', 'pal').length > 1, 'falls, and is back at the checkpoint: ' + JSON.stringify([pal().lv, got('back', 'pal').length, pal().m]));
 assert.ok(pal().c.hp === pal().c.maxHp && !pal().c.down, 'and it costs nothing');

@@ -51,17 +51,21 @@ function lay() {
   const slip = (fn, stay = 0) => { const at = ROUTE.length; fn(); ROUTE.push([SEC, 'chain', ROUTE.splice(at), stay]); };
   const sign = (f, r, u) => SPOT.push(w(f, r, u));
 
-  // 1. (0:00) Out through a hole in the station, away from the cult. (0:06) Over the first gap, between two uprights: too far either way and you've hit one.
+  // 1. (0:00) Out through a hole in the hull. (0:06) Over the first gap, between two uprights: too far either way and you've hit one.
   // (0:21) And the first leap down, over to a shelf on the left
   from(0, 0, 0), sign(22, 0, 9);
-  slab(-9, 3, -3, 3, 0, 'floor', 0.4), box(-9.4, -9, -3.4, 3.4, 0, 4, 'inside'), can([-26, 0, 1], [-12.6, 0, 1], 5);
-  for (const e of [-3.4, 3]) { box(-9, 3, e, e + 0.4, -0.4, 0.9, 'inside'), box(-9, 3, e, e + 0.4, 3, 4, 'inside'), box(-9, 3, e + 0.15, e + 0.25, 0.9, 3, 'glass'); for (const f of [-9, -5.2, -1.4, 2.4]) box(f, f + 0.6, e, e + 0.4, 0.9, 3, 'inside'); }
-  box(-9, 3, -3, -1.5, 3.6, 4, 'inside'), box(-9, 3, 1.5, 3, 3.6, 4, 'inside'), box(-9, 3, -1.5, 1.5, 3.6, 4, 'inside'), box(-9, 3, -3.4, 3.4, 4, 4.3, 'hull'), across(3, -5, 5, -3, 4.3, -1.5, 1.5, 0, 3.1, 'hull', 0.6), slab(3, 3.6, -1.5, 1.5, 0, 'floor', 0.4), door(3.65, -1.5, 1.5, 0, 3.1);
-  CULT.push(w(-7.8, -1.6, 0), w(-8.2, 0.4, 0), w(-7.6, 1.9, 0));
+  // The rocket's airlock (the Groom, Dec 26): and the first jump of all's in it, over a pit you can't come to any harm in. Too far without your jets (11 m); too deep to jump out of without
+  // them (2.8); and there are stairs, back to where you started
+  slab(-20, -14, -3, 3, 0, 'floor', 0.4), slab(-14, -3, -3, 3, -2.8, 'floor', 0.4), slab(-3, 3, -3, 3, 0, 'floor', 0.4), can([-40, 0, 1], [-25, 0, 1], 5);
+  box(-20, -14, -3, 3, -3.2, -0.4, 'inside'), box(-3, 3, -3, 3, -3.2, -0.4, 'inside'), box(-20.4, -20, -3.4, 3.4, -3.2, 7, 'inside');
+  for (let i = 0; i < 6; i++) box(-14 + 0.4 * i, -13.6 + 0.4 * i, 1.4, 3, -2.8, -0.4 * (i + 1), 'floor');
+  for (const e of [-3.4, 3]) { box(-20, 3, e, e + 0.4, -3.2, 0.9, 'inside'), box(-20, 3, e, e + 0.4, 3, 7, 'inside'), box(-20, 3, e + 0.15, e + 0.25, 0.9, 3, 'glass'); for (const f of [-20, -16.5, -12.7, -8.9, -5.1, -1.3, 2.4]) box(f, f + 0.6, e, e + 0.4, 0.9, 3, 'inside'); }
+  box(-20, 3, -3, 3, 6.6, 7, 'inside'), box(-20.4, 3, -3.4, 3.4, 7, 7.3, 'hull');
+  across(3, -5, 5, -3, 7.3, -1.5, 1.5, 0, 3.1, 'hull', 0.6), slab(3, 3.6, -1.5, 1.5, 0, 'floor', 0.4), door(3.65, -1.5, 1.5, 0, 3.1);
   slab(3.6, 6.4, -1.1, 1.1, 0, 'floor'), box(11, 12, 2.7, 7, -8, 10, 'hull'), box(11, 12, -4, 0.7, -8, 10, 'hull'), slab(17.6, 26.4, 2.9, 4.5, -0.8), box(16, 28, 4.5, 9, -6, 4, 'hull'), slab(40, 48, -9, -6.6, -9), box(38, 82, -15, -9, -15, -3, 'hull');
   girder([-6, 9, 9], [150, 26, 9]), girder([-30, -24, -18], [120, -24, -18]), sails([10, 26, 9], [10, 60, 16]), sails([60, 34, 9], [60, 70, 16]), sails([20, -26, -18], [20, -62, -10]), sails([80, -26, -18], [80, -62, -10]), can([36, -17, -9], [84, -17, -9], 5), girder([22, 9, 2], [22, 20, 8]);
-  rail(-3, 0, 0), rail(19, 3.8, -0.8);
-  look(0.8, 3, 0, 1), go(5.9, 0.2, 0), look(0.8, 18, 3.6, 0), hop(18.6, 3.7, -0.8, 'Over the first gap, between the uprights'), go(25.8, 3.5, -0.8), look(1.2, 42, -7.6, -8), hop(41, -7.6, -9, 'The first leap down, over to the left'), go(45, -7.8, -9);
+  rail(-15, 0, 0), rail(19, 3.8, -0.8);
+  look(0.8, -3, 0, 1), go(-14.5, -0.3, 0), hop(-1.6, -0.4, 0, 'Over the pit, in the airlock: it can do you no harm'), look(0.6, 3, 0, 1), go(5.9, 0.2, 0), look(0.8, 18, 3.6, 0), hop(18.6, 3.7, -0.8, 'Over the first gap, between the uprights'), go(25.8, 3.5, -0.8), look(1.2, 42, -7.6, -8), hop(41, -7.6, -9, 'The first leap down, over to the left'), go(45, -7.8, -9);
   // 2. (0:27) A corridor there's barely room for one of you in. (0:33) The first blocks. (0:45) A massive leap down, right over to the other side, on to a shelf with
   // more of them; (0:50) and past those
   (SEC = 2), sign(88, 0, -2);
@@ -360,7 +364,7 @@ function lay() {
   // --- Somebody running it: start to finish, never falling, by the same clock. way: which of the portals it is ---
   function run({ way = 3, delay = 0 } = {}) {
     let [segs, jumps] = [[], []];
-    let [t, here] = [delay, [0, 0, 1]]; // (delay: setting off later. Only for checking)
+    let [t, here] = [delay, [0, 0, 16]]; // (delay: setting off later. Only for checking)
     const stuck = [];
     const add = (sec, dur, kind, pos, more = {}) => segs.push({ t0: t, t1: (t += dur), kind, pos, sec, ...more });
     const hurt = (p, q) => PUSH.some((o, i) => { const [a, d] = off(o, p), e = push(i, q).out; return e > 0.02 && (inBlast(o, e, a, d, p[1], 0.3) || (Math.abs(a) < o.w / 2 + 0.45 && Math.abs(p[1] - o.c[1]) < o.h + 0.6 && d < o.far + 0.5 && d > -1)); })

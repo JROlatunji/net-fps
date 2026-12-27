@@ -27,7 +27,7 @@ Dec 26, 2026. **The colours and the checkpoints are his; the rest isn't approved
 
 | | What you see | Holes | What goes bang | Who speaks |
 |---|---|---|---|---|
-| **1. The airlock** | Ours, warm and lit, with everybody getting suited up. Through the porthole: the inside of the station, packed. The way out slides open, and there's nothing under you but the Earth | The hatch: it's the rocket's, so it's a real one | Nothing. Quiet | |
+| **1. The airlock** | Ours, warm and lit, with everybody getting suited up. Through the porthole: the inside of the station, packed. Then the far wall goes, and it's your first go with the jets: over a pit, that does no harm. Out through the rend, and there's nothing under you but the Earth | The far wall | **The far wall,** at the end of the scene | |
 | **2. The blocks** | One light, far off, that goes out. In the corridor, something goes over the roof. An astronaut's glove, drifting | Both ends of the corridor | Nothing | **The Carver**, at the end, before the big emptiness |
 | **3. Out and down** | The first chase: tiny, along a roof, against the light | One old one, still glowing | **The first bang:** the wall across from the thin one. One astronaut out, five after him. They drag him back in | |
 | **4. The squeeze** | Nearly black. Only the ledge and the steam. Fingers over the edge of the roof, then gone | The way in | Nothing. You hear one, a long way off | |

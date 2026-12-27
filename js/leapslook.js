@@ -6,8 +6,10 @@ import { Checkpoints } from './checkpoints.js';
 import { Cult } from './cultists.js';
 import { NOISE, SNAP } from './devoted.js';
 import { picture } from './lab.js';
+import { Jets } from './jets.js';
 import { LOCK } from './level3.js';
 import { Horror, roof } from './leapshorror.js';
+import { Rends } from './rends.js';
 import { Swarm } from './leapsswarm.js';
 import { outOfReach } from './outofreach.js';
 import { suitHands, suitUp } from './spacesuit.js';
@@ -80,7 +82,8 @@ const VERT = `
     ${SNAP}
   }`;
 // tone.w: 0, the hull; 1, land here; 2, a solar panel; 3, something that'll hit you; 4, a floor; under 0: torn, and how hot
-const FRAG = `
+const FRAG = (cut) => `
+  ${cut}
   uniform sampler2D map; uniform float time; uniform vec3 keyC; uniform vec3 neon; uniform vec3 inner; uniform vec3 hot; uniform vec3 warn; uniform vec3 sail; uniform vec3 fill;
   uniform vec4 lampP[${LAMPS}]; uniform vec3 lampC[${LAMPS}];
   varying vec3 vW; varying vec3 vN; varying vec3 vS; varying vec3 vH; varying vec3 vO; varying vec4 vT;
@@ -101,6 +104,11 @@ const FRAG = `
     float far = distance(vW, cameraPosition);
     float kind = floor(vT.w + .02) < 0. ? vT.w : floor(vT.w + .5);
     vec3 c = vT.rgb, glow = vec3(0.);
+    float hot_, scorched = 9.;
+    #ifndef MOVES
+      // (torn right out of the wall: rends.js)
+      if (kind == 0.) { scorched = rend(vW, hot_); if (scorched < 0.) discard; }
+    #endif
     if (kind > 1.5 && kind < 2.5) {
       // two blankets of cells with a gap up the middle, in lengths, and some of it torn away
       bool wide = half_.x > half_.y; vec2 s = wide ? q.yx : q; vec2 hs = wide ? half_.yx : half_;
@@ -117,6 +125,7 @@ const FRAG = `
       float big = h2(floor(q / vec2(6.4, 4.8)) + 3.);
       c *= t * (.45 + .4 * p + .45 * big);
       if (p > .93 && kind < .5) c *= .16;
+      if (scorched < 1.6) c *= .16 + .84 * smoothstep(.05, 1.1, scorched + .7 * (n2(q * 2.3) - .5));
       // (light at a few of the windows still)
       vec2 w = abs(fract(q / 1.6) - .5);
       #ifndef MOVES
@@ -162,6 +171,7 @@ const FRAG = `
       most = .7;
     }
     if (kind < 0.) {
+      c = c * 1.5 + shine * .35; // (bare metal)
       float k = -kind;
       glow += hot * (pow(k, 3.) * 1.5 + pow(k, 10.) * 1.5);
     }
@@ -189,7 +199,9 @@ export const dressed = (LeapsView) => class extends LeapsView {
     (map.minFilter = THREE.NearestMipmapLinearFilter), (map.generateMipmaps = true);
     this.map = map;
     this.uni = { res: game.ps1.res, map: { value: map }, time: this.clock, keyC: C(L.key), neon: C(L.neon), inner: C(L.inner), hot: C(L.hot), warn: C(L.warn), earth: C(L.earth), green: C(L.green), sail: C(L.sail), disc: { value: L.disc }, fill: C(L.fill), rim: C(L.rim), lampP: this.lampP, lampC: this.lampC, ...this.air_ };
-    this.stone = (defines, more = {}, o = {}) => { const m = new THREE.ShaderMaterial({ defines, uniforms: { ...this.uni, ...more }, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, ...o }); this.mats.set(m.uuid, m); return m; };
+    this.rends = new Rends(this, this.J);
+    Object.assign(this.uni, this.rends.uniforms);
+    this.stone = (defines, more = {}, o = {}) => { const m = new THREE.ShaderMaterial({ defines, uniforms: { ...this.uni, ...more }, vertexShader: VERT, fragmentShader: FRAG(this.rends.glsl), side: THREE.DoubleSide, ...o }); this.mats.set(m.uuid, m); return m; };
     this.lamps = [];
     this.rounds = { p: [], n: [], u: [], t: [] };
   }
@@ -286,7 +298,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
       if (b.m === 'glass') { this.add(this.cube, super.mat(0x0c3450, { flat: 1, see: 0.09 }), (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2).scale.set(b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0); continue; }
       const kind = STAND.has(b.m) ? 1 : FLOOR.has(b.m) ? 4 : b.m === 'panel' ? 2 : 0;
       // (the airlock's ours, and it's been looked after)
-      const ours = b.z1 > -3.3 && b.z0 < 9.5 && Math.abs(b.x0) < 3.5 && Math.abs(b.x1) < 3.5 && b.y1 > -0.5 && b.y1 < 4.2;
+      const ours = b.z1 > -3.05 && b.z0 < 20.5 && Math.abs(b.x0) < 3.5 && Math.abs(b.x1) < 3.5 && b.y1 > -3 && b.y1 < 7.1;
       if (ours) { box(b, tone(kind === 4 ? 0.8 : 1.5, 0)); continue; }
       if (kind === 1) this.chunk(b, tone(1, 1));
       else box(b, tone({ inside: 0.8, blocks: 0.7, post: 0.9, pale: 1.2, rock: 0.5, moss: 0.8 }[b.m] ?? 1, kind));
@@ -400,7 +412,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
 
   // Torn metal, round the edge of a hole. at: [a point on the edge, which way's away from the hole, which way the edge goes]; n: which way it's been bent
   shards(at, n, size, seed) {
-    const hull = new THREE.Color(this.look.hull).multiplyScalar(0.5);
+    const hull = new THREE.Color(this.look.hull).multiplyScalar(0.85);
     at.forEach(([p, away, along], i) => {
       const s = size * (0.35 + 0.65 * some(i, seed));
       const w = size * (0.16 + 0.2 * some(i, seed + 1));
@@ -410,7 +422,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
       const [a, b, c, d] = [p.clone().addScaledVector(along, -w), p.clone().addScaledVector(along, w), mid.clone().addScaledVector(along, -w * 0.6), mid.clone().addScaledVector(along, w * 0.7)];
       const g = new THREE.BufferGeometry().setFromPoints([a, b, d, a, d, c, c, d, tip]);
       g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1, 0, 1, 1, 1, 0.5, 2], 2));
-      const heat = 0.55 + 0.45 * some(i, seed + 4);
+      const heat = some(Math.floor(i / 3), seed + 4) > 0.68 ? 0.45 + 0.35 * some(i, seed + 5) : 0;
       const h = [heat, heat * 0.8, 0.25, heat, 0.25, 0.35, 0.35, 0.25, 0.75 * heat];
       this.round(g, (k) => [hull.r, hull.g, hull.b, -h[k] - 0.001]);
     });
@@ -420,7 +432,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
     const g = new THREE.Group();
     g.position.copy(p), g.lookAt(p.clone().add(n)), g.updateMatrixWorld(true);
     const N = 15;
-    const rim = Array.from({ length: N }, (_, i) => { const a = (i / N) * 6.2832; const k = 0.78 + 0.34 * some(i, seed); return V(Math.cos(a) * w * k * 0.5, Math.sin(a) * h * k * 0.5, 0.06); });
+    const rim = Array.from({ length: N }, (_, i) => { const a = (i / N) * 6.2832; const k = 0.62 + 0.42 * some(i, seed) + (some(i, seed + 3) > 0.72 ? 0.55 : 0); return V(Math.cos(a) * w * k * 0.5, Math.sin(a) * h * k * 0.5, 0.06); });
     const s = new THREE.Shape(rim.map((v) => new THREE.Vector2(v.x, v.y)));
     const m = new THREE.ShaderMaterial({ uniforms: { ...this.uni, size: { value: V(w * 0.62, h * 0.62, deep) } }, side: THREE.DoubleSide, vertexShader: `uniform vec2 res; varying vec3 vL; varying vec3 vE; varying vec3 vW; void main() { vL = position; vE = (inverse(modelMatrix) * vec4(cameraPosition, 1.)).xyz; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; ${SNAP} }`, fragmentShader: `
       uniform vec3 size; uniform vec3 inner; uniform vec3 hot; uniform float time; varying vec3 vL; varying vec3 vE; varying vec3 vW; ${AIR}
@@ -468,18 +480,14 @@ export const dressed = (LeapsView) => class extends LeapsView {
     this.rounds = was;
     this.hole(V(-13, -29, -124.02), V(0, 0, 1), 4.2, 4.2, 33, 8);
     this.hole(V(38, -47, -185.98), V(0, 0, 1), 4.4, 3.4, 41, 8);
-    // Every way in and out: not a door, but a hole something's gone through. What's bent goes away from the way through, never into it
-    this.J.FRAME.forEach(([[x, y, z], w, h, way], k) => {
-      if (!k) return; // (the airlock's: that one's a hatch. airlock.js)
-      const [[fx, fz], [ax, az]] = this.J.WAY[way];
-      const s = [0, 5, 6].includes(k) ? 1 : -1; // (the ones you come out of, and the ones you go in at: it's all blown out)
-      const n = V(fx * s, 0, fz * s);
-      const at = [];
-      for (const e of [-1, 1]) for (let i = 0; i < 7; i++) at.push([V(x + ax * e * (w / 2 + 0.05), y + (h * (i + 0.5)) / 7, z + az * e * (w / 2 + 0.05)), V(ax * e, 0, az * e), V(0, 1, 0)]);
-      const top = Math.max(4, Math.round(w * 3));
-      for (let i = 0; i < top; i++) { const u = ((i + 0.5) / top - 0.5) * w; at.push([V(x + ax * u, y + h + 0.05, z + az * u), V(0, 1, 0), V(ax, 0, az)]); }
-      this.shards(at, n, 0.85, 131 + k * 9);
-      this.lamp(V(x, y + h * 0.7, z).addScaledVector(n, 0.8), this.look.inner, 6, 0.8);
+    // Every way in and out: torn (rends.js). The first and the last aren't there till they go
+    const hull = new THREE.Color(this.look.hull);
+    this.rends.list.forEach((o, k) => {
+      const mine = this.rounds;
+      if (o.first || o.last) this.rounds = { p: [], n: [], u: [], t: [] };
+      this.rends.build(o, k, (g, t) => this.round(g, t), hull);
+      if (o.first || o.last) (o.mesh = this.weld(this.rounds)), (o.mesh.userData.moves = true), (this.rounds = mine);
+      o.lamp = this.lamp(o.mid.clone().addScaledVector(o.dir, 0.9), this.look.inner, 5, 0.5);
     });
   }
 
@@ -493,7 +501,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
     for (const m of this.men) this.root.add(m.root);
     // the ones who don't go anywhere: over the tiny hole, and in the room behind some of the portals
     const { CULT, DEN } = this.J;
-    this.stood = [...CULT.slice(3).map((p) => [p, 'bearer']), ...Array.from({ length: 9 }, (_, i) => [[DEN[0] + 4.6 * Math.cos(i * 0.7), DEN[1], DEN[2] + 4.6 * Math.sin(i * 0.7)], i % 3 ? 'chorister' : 'bearer'])].map(([p, kind], i) => {
+    this.stood = [...CULT.map((p) => [p, 'bearer']), ...Array.from({ length: 9 }, (_, i) => [[DEN[0] + 4.6 * Math.cos(i * 0.7), DEN[1], DEN[2] + 4.6 * Math.sin(i * 0.7)], i % 3 ? 'chorister' : 'bearer'])].map(([p, kind], i) => {
       const o = this.cult.add(kind, i < 3 ? 1.15 : 0.95, this.root);
       o.root.position.set(...p);
       o.root.rotation.y = Math.PI;
@@ -576,16 +584,11 @@ export const dressed = (LeapsView) => class extends LeapsView {
     // (the last way out isn't a door: it's more of the wall, till it goes)
     const D = this.J.DOOR;
     this.door.material = this.mat(0x111111);
-    const was = this.rounds;
-    this.rounds = { p: [], n: [], u: [], t: [] };
-    const [cy, cz] = [(D.y0 + D.y1) / 2, (D.z0 + D.z1) / 2];
-    const at = [];
-    for (const e of [-1, 1]) for (let i = 0; i < 8; i++) at.push([V(D.x1 + 0.1, D.y0 + ((D.y1 - D.y0) * (i + 0.5)) / 8, e < 0 ? D.z0 - 0.04 : D.z1 + 0.04), V(0, 0, e), V(0, 1, 0)]), at.push([V(D.x0 - 0.62, D.y0 + ((D.y1 - D.y0) * (i + 0.3)) / 8, e < 0 ? D.z0 - 0.04 : D.z1 + 0.04), V(0, 0, e), V(0, 1, 0)]);
-    for (let i = 0; i < 9; i++) at.push([V(D.x0 - 0.62, D.y1 + 0.04, D.z0 + ((D.z1 - D.z0) * (i + 0.5)) / 9), V(0, 1, 0), V(0, 0, 1)]);
-    this.shards(at, V(-1, 0, 0), 0.9, 331);
-    this.wayOut = { hole: this.weld(this.rounds), at: { p: V(D.x0, cy, cz), n: V(1, 0, 0) }, t: 99 };
-    this.rounds = was;
-    this.wayOut.hole.userData.moves = true;
+    const [first, last] = [this.rends.list.find((o) => o.first), this.rends.list.find((o) => o.last)];
+    this.wayOut = { rend: last, at: { p: V(D.x0, (D.y0 + D.y1) / 2, (D.z0 + D.z1) / 2), n: V(1, 0, 0) }, t: 99 };
+    // (and the first of all: what's in the way till it goes. airlock.js)
+    this.wayIn = { rend: first, at: { p: first.mid.clone(), n: first.dir.clone() }, t: -1, plug: this.add(this.cube, this.mat(0x111111), 0, 1.55, -3.3) };
+    this.wayIn.plug.scale.set(3.02, 3.12, 0.6), (this.wayIn.plug.userData.moves = true);
     // (the machine's: it's their own light that goes on when they're level, and blinks before they go)
     const c = new THREE.Color(0x8b8f92);
     for (const f of this.flaps) {
@@ -661,7 +664,8 @@ export const dressed = (LeapsView) => class extends LeapsView {
     m2.root.visible = t >= 0 && t < 5;
     // (and the last of the walls between you and the rest of it: that one goes away from you)
     const W = this.wayOut;
-    if (W.t < 5) this.burst(W.t, W.at);
+    if (this.wayIn.t >= 0 && this.wayIn.t < 5) this.burst(this.wayIn.t, this.wayIn.at);
+    else if (W.t >= 0 && W.t < 5) this.burst(W.t, W.at);
     else this.burst(t);
     for (const o of this.blown) o.visible = t >= 0;
     this.blownLamp.k = t >= 0 ? 1 : 0;
@@ -686,6 +690,22 @@ export const dressed = (LeapsView) => class extends LeapsView {
     this.visor = document.createElement('div');
     this.visor.style.cssText = 'position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse 72% 88% at 50% 50%,transparent 74%,#0a182855 84%,#050b14cc 94%,#02040a 100%),linear-gradient(115deg,transparent 12%,#bfe4ff12 16%,#bfe4ff08 21%,transparent 24%)';
     this.el.prepend(this.visor);
+  }
+  // Everybody's jets: yours, and whoever's near you
+  hear(d, time) {
+    const { game } = this;
+    this.jet ??= new Jets(game.sound);
+    const all = game.lastView ?? {};
+    const eye = game.camera.position;
+    const ids = new Set();
+    for (const [id, m] of Object.entries(all)) {
+      if (!m?.lp || id.includes(':')) continue;
+      const me = id === game.net?.myId && !game.obs;
+      const p = me ? game.leaper ?? m : m;
+      const level = me ? 0.6 : 0.4 * Math.max(0, 1 - Math.hypot(p.x - eye.x, p.y - eye.y, p.z - eye.z) / 32) ** 1.5;
+      ids.add(id), this.jet.update(id, p, Math.max(0, p.fu ?? this.J.P.fuel) / this.J.P.fuel, d.lp?.k ? 0 : level, time);
+    }
+    this.jet.keep(ids);
   }
   // Everybody you can see has got theirs on
   suits() {
@@ -736,13 +756,14 @@ export const dressed = (LeapsView) => class extends LeapsView {
   }
   dispose() {
     suitHands(this.game, false);
-    this.airlock.dispose(), this.points.dispose(), this.swarm.dispose(), this.horror.dispose();
+    this.jet?.keep(null);
+    this.rends.dispose(), this.airlock.dispose(), this.points.dispose(), this.swarm.dispose(), this.horror.dispose();
     super.dispose();
   }
 
   update(d, dt, time) {
     super.update(d, dt, time);
-    if (!this.root.visible) return void suitHands(this.game, false);
+    if (!this.root.visible) return this.jet?.keep(null), void suitHands(this.game, false);
     for (const f of this.flaps) (f.glow.value.w = f.lit.visible ? 1 : 0), (f.lit.visible = false);
     this.flaps.forEach((f, i) => (this.under[i].k = f.glow.value.w ? 1 : 0.08));
     this.far.position.copy(this.game.camera.position);
@@ -751,7 +772,13 @@ export const dressed = (LeapsView) => class extends LeapsView {
     if (!d.lp?.o) W.t = -1;
     else if (W.t < 0) (W.t = 0), this.game.sound.sfx('grenade', 1.2, 0, 0.5), this.game.sound.sfx('thunder', 0.8, 0.05, 0.6);
     else W.t += dt;
-    this.door.visible = W.t < 0, (W.hole.visible = W.t >= 0);
+    this.door.visible = W.t < 0;
+    // the first: when the airlock goes
+    const F = this.wayIn;
+    F.t = d.lp?.k ? this.T - LOCK.open : this.T - LOCK.open > 8 ? 99 : this.T - LOCK.open;
+    if (!d.lp?.k && F.t < 0) F.t = 99;
+    F.plug.visible = F.t < 0;
+    for (const o of [W, F]) (o.rend.mesh.visible = o.t >= 0), (o.rend.lamp.off = o.t < 0), (this.rends.uniforms.rendP.value[this.rends.list.indexOf(o.rend)].w = o.t >= 0 ? 1 : 0);
     // (how it starts: in the airlock)
     const lock = d.lp?.k ? this.T : undefined;
     this.lockT = lock;
@@ -760,6 +787,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
     if (lock !== undefined && lock < LOCK.plug + 0.6) (this.plugged = false), this.points.lift();
     this.points.held.visible = this.points.halo.visible = lock === undefined || lock >= LOCK.plug; // (somebody's carrying it, till then)
     this.suits();
+    this.hear(d, time);
     const down = lock === undefined ? 1 : Math.max(0, Math.min(1, (lock - LOCK.hall - 0.15) / 0.55));
     const visor = this.game.obs ? 0 : down;
     if (this.visorAt !== visor) (this.visorAt = visor), (this.visor.style.transform = `translateY(${-110 * (1 - visor) ** 2}%)`);

@@ -122,6 +122,8 @@ export function stepLeaps(world, d, dt, { over, say = () => {}, speak = () => {}
       break;
     }
     const sec = J.RAILS[L.rail][4];
+    // (in the pit, to begin with: you've the stairs. A bot's put back, or it'd stand there)
+    if (p.bot && m.g && m.y < -1 && m.y > -3 && m.z > 2.5 && Math.abs(m.x) < 3) fall(world, p);
     if (m.y < Math.min(V.low[sec], V.low[sec + 1] ?? 99) - 14) fall(world, p);
   }
   // the wall across from the thin one in 3 goes, once, as the first of you lands on it (only to look at: leapslook.js)

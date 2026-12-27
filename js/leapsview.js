@@ -305,9 +305,11 @@ class LeapsView {
     if (this.jets.hidden !== !me) this.jets.hidden = !me;
     if (me) this.fill.style.width = `${me.g ? 100 : me.ju ? (100 * Math.max(0, me.fu)) / J.P.fuel : 100}%`;
     if (time > (this.till ?? 0)) {
-      const { n, of, l, o } = d.lp ?? {};
+      const { n, of, l, o, k: lock_ } = d.lp ?? {};
       const down = me && me.y < -80;
-      const text = down && !o && of > 1 && n < of ? `${n} of ${of} here${l ? `. It goes in ${l}` : ''}` : '';
+      // (the first jump of all: how your jets work)
+      const learn = me && !lock_ && me.z > 2.7 && me.y > -4 ? (me.y < -1 ? 'No harm done. The stairs are behind you' : me.g ? 'Jump, and jump again in the air. Then hold it, to float' : me.ju ? 'Hold it…' : 'Again!') : '';
+      const text = learn || (down && !o && of > 1 && n < of ? `${n} of ${of} here${l ? `. It goes in ${l}` : ''}` : '');
       if (this.word.textContent !== text) this.word.textContent = text;
     }
   }

@@ -34,8 +34,9 @@ const input = (o = {}) => ({ f: 1, s: 0, yaw: 0, pitch: 0, sprint: false, aim: f
   };
   run(() => w.dir.t > 5);
   const at = { ...w.players.get('a').m };
+  run(() => w.dir.stage !== 'space' || w.dir.t > OPEN.end - 0.2);
+  check('nobody goes anywhere while it is on', w.dir.stage === 'space' && Math.hypot(at.x - w.players.get('a').m.x, at.z - w.players.get('a').m.z) < 0.01);
   run(() => w.dir.stage !== 'space');
-  check('nobody goes anywhere while it is on', Math.hypot(at.x - w.players.get('a').m.x, at.z - w.players.get('a').m.z) < 0.01);
   const all = [...seen.values()];
   const said = all.filter((e) => e.k === 'say');
   check('every line is said, once and in order', said.map((e) => e.id).join() === OPEN_SAYS.map(([, id]) => id).join(), said.map((e) => e.id).join(' '));

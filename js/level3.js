@@ -30,8 +30,8 @@ export const OPEN_SAYS = [[8.2, 'orb1'], [13.1, 'orb2'], [16.9, 'orb3'], [18.3, 
 export const OPEN_NOISES = [[5.4, 'burn'], [8.8, 'burn'], [OPEN.near + 0.1, 'reveal'], [OPEN.crawl + 0.6, 'scratch'], [OPEN.crawl + 3.4, 'scratch'], [OPEN.attack + 0.1, 'hunt'], [OPEN.attack + 2.5, 'caught'], [OPEN.taken + 0.95, 'caught'], [OPEN.taken + 1.5, 'scratch'], [OPEN.taken + 2.4, 'scratch'], [OPEN.taken + 3.35, 'swell'], [OPEN.taken + 3.55, 'snap'], [OPEN.taken + 4, 'snap'], [OPEN.taken + 4.05, 'howl'], [OPEN.taken + 4.35, 'snap'], [OPEN.taken + 4.7, 'rip'], [OPEN.taken + 5.15, 'howl'], [OPEN.taken + 5.2, 'guts'], [OPEN.taken + 5.65, 'rip'], [OPEN.taken + 6.1, 'howl'], [OPEN.taken + 6.7, 'burst'], [OPEN.taken + 7.15, 'burst'], [OPEN.taken + 7.5, 'burst'], [OPEN.taken + 8, 'frank'], [OPEN.etch + 0.2, 'scratch'], [OPEN.etch + 1.5, 'scratch'], [OPEN.etch + 2.9, 'lit'], [OPEN.lords + 0.1, 'lords'], [OPEN.rise + 0.2, 'reveal'], [OPEN.turn + 1.3, 'neck'], [OPEN.turn + 4.6, 'lit'], [OPEN.dock + 3, 'dock'], [CHANT.stop, 'hush'], [CHANT.stop + 1, 'wake'], [CHANT.stop + 2.13, 'seen']];
 
 // And how the jumps start, on from there (the Groom, Dec 26): in the rocket's airlock. s in: a look through the porthole at who's in the station; helmets on; the magnet into the first
-// of its holders; out of your own eyes, while the air goes; the way out opens; and off you go. (airlock.js draws it, leapsrun.js runs it)
-export const LOCK = { peek: 3.4, suit: 10.4, plug: 15.2, hall: 18.6, open: 22, end: 23.6 };
-export const LOCK_SAYS = [[0.8, 'suitup1'], [4.9, 'suitup2'], [7.9, 'suitup3'], [10.7, 'suitup4'], [14, 'suitup5'], [15.8, 'suitup6'], [21.6, 'suitup7'], [23.2, 'suitup8']];
+// of its holders; out of your own eyes, while the air goes; and the far wall goes, all by itself; and off you go. (airlock.js draws it, leapsrun.js runs it)
+export const LOCK = { peek: 3.4, suit: 10.4, plug: 15.2, hall: 18.6, open: 20.6, end: 23.4 };
+export const LOCK_SAYS = [[0.8, 'suitup1'], [4.9, 'suitup2'], [7.9, 'suitup3'], [10.7, 'suitup4'], [14, 'suitup5'], [15.8, 'suitup6'], [21.5, 'suitup7'], [22.9, 'suitup8']];
 // (audio.js SPACE)
-export const LOCK_NOISES = [[1, 'shut'], [LOCK.peek, 'reveal'], ...Array.from({ length: 6 }, (_, n) => [LOCK.suit + 1.05 + n * 0.42, 'helmet']), [LOCK.hall + 0.5, 'air'], [LOCK.open, 'shut']];
+export const LOCK_NOISES = [[1, 'shut'], [LOCK.peek, 'reveal'], ...Array.from({ length: 6 }, (_, n) => [LOCK.suit + 1.05 + n * 0.42, 'helmet']), [LOCK.hall + 0.5, 'air'], [LOCK.open, 'gone']];

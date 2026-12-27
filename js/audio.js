@@ -100,6 +100,7 @@ const SPACE = {
   lit: (s) => (s.sfx('burn', 0.9, 0, 0.7), s.sfx('ready', 0.5, 0, 0.4)),
   shut: (s) => (s.sfx('clang', 0.8, 0, 0.4), s.sfx('sdLand', 0.5, 0.03, 0.7)),
   helmet: (s) => (s.sfx('clang', 0.35, 0, 1.3), s.sfx('squirt', 0.25, 0.05, 1.6)),
+  gone: (s) => (s.sfx('grenade', 1.3, 0, 0.5), s.sfx('thunder', 1, 0.04, 0.6), s.sfx('boxBreak', 1.1, 0.02, 0.5), s.sfx('flood', 1, 0.1, 1.5), s.sfx('squirt', 0.7, 0.1, 0.5)),
   air: (s) => (s.sfx('flood', 0.8, 0, 1.6), s.sfx('squirt', 0.7, 0, 0.6), s.sfx('flood', 0.6, 1.4, 1.3)),
   dock: (s) => (s.sfx('clang', 0.9, 0, 0.35), s.sfx('sdLand', 0.6, 0.02, 0.6)),
   // (hands and feet on the hull, a lot of them; and whoever they've got, over a radio)

@@ -65,7 +65,7 @@ export class Horror {
     const [wax, flames, halos] = [[], [], []];
     let id = 0;
     for (const b of J.B) {
-      if (!['lit', 'black', 'floor', 'lip'].includes(b.m) || b.y1 - b.y0 > 3 || (b.y1 === 0 && b.z1 > -3.5)) continue; // (not in our own airlock)
+      if (!['lit', 'black', 'floor', 'lip'].includes(b.m) || b.y1 - b.y0 > 3 || (b.z1 > -3.7 && b.z1 < 21 && b.x0 > -3.5 && b.x1 < 3.5)) continue; // (not in our own airlock)
       const [w, d] = [b.x1 - b.x0, b.z1 - b.z0];
       const near = line.filter((p) => Math.abs(p[1] - b.y1) < 1 && p[0] > b.x0 - 1 && p[0] < b.x1 + 1 && p[2] > b.z0 - 1 && p[2] < b.z1 + 1);
       const inn = Math.min(0.55, Math.min(w, d) * 0.25); // (well in from the edge: that's bitten)
