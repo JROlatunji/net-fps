@@ -13,6 +13,7 @@ import { POURED, Pours } from './pours.js';
 import { Jets } from './jets.js';
 import { LOCK } from './level3.js';
 import { Horror, roof } from './leapshorror.js';
+import { Rams } from './rams.js';
 import { Rends } from './rends.js';
 import { Swarm } from './leapsswarm.js';
 import { outOfReach } from './outofreach.js';
@@ -168,10 +169,11 @@ const FRAG = (cut) => `
     // (a body: nothing but the light that's on it, and a bit, so you can tell what it is)
     if (kind == 5.) c = vT.rgb * (light * 1.5 + .06);
     if (kind == 3.) {
-      // (what's about to hit you: scraped bare and hot along its edges, from doing it. The hotter it is the nearer the edge, and it's ragged)
-      float rag = n2(q * 3.1) * .22;
-      float k = 1. - smoothstep(.05, .34 + far * .006, e + rag - .1);
-      c = c * 1.1 + hot * k * k * k * .9 + hot * .5 * step(.86, n2(q * 1.7 + 4.)) * k;
+      // (what's about to hit you)
+      // (no border to it: cracks, all over, with the cult's own light in them. The Groom, Dec 27)
+      float m = n2(q * .9 + 3.) * .65 + n2(q * 2.7) * .35;
+      float k = 1. - smoothstep(.0, .035 + far * .0015, abs(m - .5));
+      c = c * (.75 + .6 * n2(q * 1.9)) * mix(.35, 1., smoothstep(.02, .3, e + n2(q * 3.1) * .3 - .12)) + (neon * 1.1 + vec3(.25)) * k * (.55 + .45 * sin(time * 5. + m * 40. + q.x));
       most = .7;
     }
     if (kind < 0.) {
@@ -577,18 +579,21 @@ export const dressed = (LeapsView) => class extends LeapsView {
 
   // What blows out with a block: torn into streaks, going out as fast as it does. All of where it is, is where it gets you
   steam() {
-    if (!this.mats.has('steam')) this.mats.set('steam', new THREE.ShaderMaterial({ uniforms: this.uni, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: `uniform vec2 res; varying vec3 vL; varying vec3 vK; void main() { vK = vec3(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz), length(modelMatrix[2].xyz)); vL = position; gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.); ${SNAP} }`, fragmentShader: `uniform float time; varying vec3 vL; varying vec3 vK; ${NOISE}
+    if (!this.mats.has('steam')) this.mats.set('steam', new THREE.ShaderMaterial({ uniforms: this.uni, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: `uniform vec2 res; varying vec3 vL; varying vec3 vK; void main() { vK = vec3(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz), length(modelMatrix[2].xyz)); vL = position; gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.); ${SNAP} }`, fragmentShader: `uniform float time; uniform vec3 neon; varying vec3 vL; varying vec3 vK; ${NOISE}
       void main() {
         vec3 p = vL * vK; float out_ = vL.z + .5;
         float q = n3(vec3(p.x * 1.4, p.y * 1.4, p.z * .32 - time * 9.)) * .65 + n3(vec3(p.x * 4., p.y * 4., p.z * .9 - time * 17.)) * .35;
         float a = smoothstep(.36, .8, q) * (1. - out_ * .75) + .025;
+        // (the same as what's in the candles, and in the cult; and with no edges to it)
+        a *= smoothstep(.5, .28, abs(vL.y) + (q - .5) * .4) * smoothstep(1., .7, out_ + (q - .5) * .5);
         a = floor(a * 7. + .5) / 7.;
-        gl_FragColor = vec4(vec3(.3, .48, .6) * a * a * .5 + vec3(.008, .014, .02), 1.);
+        gl_FragColor = vec4(neon * a * (.3 + .6 * a) + vec3(.25, .5, .6) * step(.7, a) * a * .5, 1.);
       }` }));
     return this.mats.get('steam');
   }
   moving() {
     super.moving();
+    this.rams = new Rams(this, this.pushers);
     // (the last way out isn't a door: it's more of the wall, till it goes)
     const D = this.J.DOOR;
     this.door.material = this.mat(0x111111);
@@ -832,6 +837,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
   update(d, dt, time) {
     super.update(d, dt, time);
     if (!this.root.visible) return this.jet?.keep(null), void suitHands(this.game, false);
+    this.rams.update(this.game.leaper?.T !== undefined && !this.game.obs ? this.game.leaper.T + this.game.stepAcc : this.T);
     for (const f of this.flaps) (f.glow.value.w = f.lit.visible ? 1 : 0), (f.lit.visible = false);
     this.flaps.forEach((f, i) => (this.under[i].k = f.glow.value.w ? 1 : 0.08));
     this.far.position.copy(this.game.camera.position);
