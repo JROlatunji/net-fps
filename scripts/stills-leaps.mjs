@@ -11,20 +11,26 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 // [where your eyes are, what you're looking at, the clock everything moves by, s since the bang]
 const PLACES = {
   // (in the airlock, before: the camera's its own. The last one's how far into it: level3.js LOCK)
-  in1: [[0, 1.6, 17.2], [0, 1.6, 8], 0.05, -1, 0, 0.05],
-  in2: [[0, 1.6, 17.2], [0, 1.6, 8], 0.35, -1, 0, 0.35],
-  in3: [[0, 1.6, 17.2], [0, 1.6, 8], 0.8, -1, 0, 0.8],
-  in4: [[0, 1.6, 17.2], [0, 1.6, 8], 2, -1, 0, 2],
-  mag1: [[0, 1.6, 17.2], [0, 1.6, 8], 15.9, -1, 0, 15.9],
-  mag2: [[0, 1.6, 17.2], [0, 1.6, 8], 17.2, -1, 0, 17.2],
-  mag3: [[0, 1.6, 17.2], [0, 1.6, 8], 17.8, -1, 0, 17.8],
-  mag4: [[0, 1.6, 17.2], [0, 1.6, 8], 18.2, -1, 0, 18.2],
-  mag5: [[0, 1.6, 17.2], [0, 1.6, 8], 18.55, -1, 0, 18.55],
-  lock1: [[0, 1.6, 2], [0, 1.4, 8], 1, -1, 0, 1],
-  lock2: [[0, 1.6, 2], [0, 1.4, 8], 7, -1, 0, 7],
-  lock4: [[0, 1.6, 2], [0, 1.4, 8], 13.6, -1, 0, 13.6],
-  lock6: [[0, 1.6, 17.2], [0, 1.2, -6], 19.6, -1, 0, 19.6],
-  lock7: [[0, 1.6, 17.2], [0, 1.2, -6], 21.2, -1, 0, 21.2],
+  lock0: [[0, 1.6, 17.2], [0, 1.6, 8], 0.25, -1, 0, 0.25],
+  lock1: [[0, 1.6, 17.2], [0, 1.6, 8], 0.7, -1, 0, 0.7],
+  lock1b: [[0, 1.6, 17.2], [0, 1.6, 8], 1.2, -1, 0, 1.2],
+  lock2: [[0, 1.6, 17.2], [0, 1.6, 8], 2.5, -1, 0, 2.5],
+  lock3: [[0, 1.6, 17.2], [0, 1.6, 8], 4, -1, 0, 4],
+  lock4: [[0, 1.6, 17.2], [0, 1.6, 8], 6, -1, 0, 6],
+  lock4b: [[0, 1.6, 17.2], [0, 1.6, 8], 8, -1, 0, 8],
+  lock4c: [[0, 1.6, 17.2], [0, 1.6, 8], 9.6, -1, 0, 9.6],
+  lock4d: [[0, 1.6, 17.2], [0, 1.6, 8], 10.6, -1, 0, 10.6],
+  lock5: [[0, 1.6, 17.2], [0, 1.6, 8], 14.5, -1, 0, 14.5],
+  lock5a: [[0, 1.6, 17.2], [0, 1.6, 8], 18.8, -1, 0, 18.8],
+  lock5b: [[0, 1.6, 17.2], [0, 1.6, 8], 20.6, -1, 0, 20.6],
+  lock5c: [[0, 1.6, 17.2], [0, 1.6, 8], 21.4, -1, 0, 21.4],
+  // (and once it's you: the last of it's s since somebody hit the switch)
+  hall1: [[0, 1.6, 17.2], [-6, 1.9, 17.4], 26, -1],
+  hall2: [[1.6, 1.6, 14.8], [-8, 1.8, 13], 31.2, -1],
+  hall3: [[-1.6, 1.7, 17.9], [-8, 2.2, 17], 47.5, -1],
+  door1: [[0.4, 1.6, 1], [0.5, 1.5, -4], 40, -1],
+  door2: [[0.4, 1.6, 1], [0.5, 1.5, -4], 40, -1, 0, undefined, { ago: 99, open: 0.9 }],
+  door3: [[0.4, 1.6, 1], [0.5, 1.5, -4], 40, -1, 0, undefined, { ago: 99, open: 3 }],
   pit3: [[1.6, -4.6, 6.5], [0, -3.4, 14], 40, -1],
   pit2: [[0.8, -4.6, 12.5], [0, -1.2, 3], 40, -1],
   pit: [[-0.6, 1.6, 15.2], [0.2, -0.4, 4], 40, -1],
@@ -146,7 +152,7 @@ const errors = [];
       }
       document.body.classList.remove('menu');
       const view = g.net.entities();
-      const d = { ...view['d:0'], t: T, lp: { ...view['d:0'].lp, T, r: g.scenery.leaps.rends.list.map((o, i, l) => { const far = (q) => Math.hypot(q.at[0] - to[0], q.at[1] - to[1], q.at[2] - to[2]); const it = l.every((q) => far(q) >= far(o)); return it && more ? (more.ago < 0 ? 0 : T - more.ago) : T - 99; }), k: lock === undefined ? undefined : 1 } };
+      const d = { ...view['d:0'], t: T, lp: { ...view['d:0'].lp, T, h: more?.open ? T - more.open : undefined, r: g.scenery.leaps.rends.list.map((o, i, l) => { const far = (q) => Math.hypot(q.at[0] - to[0], q.at[1] - to[1], q.at[2] - to[2]); const it = l.every((q) => far(q) >= far(o)); return it && more ? (more.ago < 0 ? 0 : T - more.ago) : T - 99; }), k: lock === undefined ? undefined : 1 } };
       if (lock === undefined) g.hud.setCinematic(false), document.body.classList.remove('filming');
       g.leaper = null;
       g.time = 5 + T;

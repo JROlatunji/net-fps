@@ -354,8 +354,7 @@ export class Horror {
       o.reach = 0.5 * Math.max(0, -s);
       o.look.setFromEuler(_e.set(0.1 + o.bow, o.yaw + 0.25 * Math.sin(T * 0.3 + o.id * 30) * (1 - o.bow), 0.12 * Math.sin(o.id * 60), 'YXZ'));
     }
-    // (or all the ones inside, while you're looking in at them: airlock.js)
-    const who = this.look.airlock.shot === 'peek' ? this.look.airlock.packed(T) : near;
+    const who = near;
     this.devoted.root.visible = who.length > 0;
     if (who.length) this.devoted.draw(who, T, eye);
     for (const [i, o] of this.lords.entries()) {

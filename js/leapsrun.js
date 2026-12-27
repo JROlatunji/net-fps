@@ -16,7 +16,7 @@ const THROUGH = 6; // s from the first of you getting to the end of the corridor
 const SHOT = { every: 0.9, far: 62, v: 19, r: 0.95, push: 0.15, life: 4 };
 const DID = [null, 'shoved', 'blown', 'stranded', 'portal'];
 
-// One step of it. All of it's in the state, as plain numbers, so that it's the same on your own machine as on the host's. lp: 1, in here; T: the clock everything moves by; od: the last door's open;
+// One step of it. All of it's in the state, as plain numbers, so that it's the same on your own machine as on the host's. lp: 1, in here; T: the clock everything moves by; od: the last door's open; hd: the first one is;
 // ju: you've pushed; fu: what's left in your jets; jh: holding jump; bu: they're lit; fl: they're holding you up; lo: tumbling; gr: s you can still jump for; ri: on the lift; ad: s stuck; sx, sz, sk: sliding, which way; wh, po: what's happened to you
 export function stepLeap(state, input) {
   const J = leaps();
@@ -26,14 +26,18 @@ export function stepLeap(state, input) {
   if (l > 0) (x /= l), (z /= l);
   const s = { p: [state.x, state.y, state.z], v: [state.vx, state.vy, state.vz], on: Boolean(state.g), ride: state.ri ?? 0, pushed: Boolean(state.ju), fuel: state.fu ?? J.P.fuel, held: Boolean(state.jh), lit: 0, floating: false, slip: state.sx || state.sz ? [state.sx, state.sz] : null, slick: Boolean(state.sk), lost: Boolean(state.lo), burn: Boolean(state.bu), adrift: state.ad ?? 0, grace: state.gr ?? 0 };
   const T = (state.T ?? 0) + input.dt;
-  const what = input.dt > 0 ? J.step(s, { x, z, run: Boolean(input.sprint), jump: Boolean(input.jump) && !state.h, k: state.k }, T, input.dt, Boolean(state.od)) : null;
+  const what = input.dt > 0 ? J.step(s, { x, z, run: Boolean(input.sprint), jump: Boolean(input.jump) && !state.h, k: state.k }, T, input.dt, Boolean(state.od), Boolean(state.hd)) : null;
   return {
     ...state, x: s.p[0], y: s.p[1], z: s.p[2], vx: s.v[0], vy: s.v[1], vz: s.v[2], g: s.on ? 1 : 0, yaw: input.yaw, pitch: input.pitch, T,
     ri: s.ride ? 1 : 0, ju: s.pushed ? 1 : 0, fu: s.fuel, jh: s.held ? 1 : 0, bu: s.burn ? 1 : 0, fl: s.floating ? 1 : 0, lo: s.lost ? 1 : 0, gr: s.grace, ad: s.adrift, sx: s.slip?.[0] ?? 0, sz: s.slip?.[1] ?? 0, sk: s.slick ? 1 : 0, wh: Math.max(0, DID.indexOf(what)), po: what === 'portal' ? s.portal : -1,
   };
 }
 
-const at = ([x, y, z], yaw = 0, m = {}) => ({ x, y, z, vx: 0, vy: 0, vz: 0, g: 1, yaw, pitch: 0, k: 1, h: 0, lp: 1, T: m.T ?? 0, od: m.od ?? 0 });
+const at = ([x, y, z], yaw = 0, m = {}) => ({ x, y, z, vx: 0, vy: 0, vz: 0, g: 1, yaw, pitch: 0, k: 1, h: 0, lp: 1, T: m.T ?? 0, od: m.od ?? 0, hd: m.hd ?? 0 });
+const ROLLS = 0.95; // s from the switch till you can get through
+const REACH = 2.4; // m from it that you can hit it from
+const PATIENT = 40; // s they'd wait for one of you to do it (Claude's, NOT approved)
+const hatched = (d) => Boolean(d.lv?.hatch) && d.t >= d.lv.hatch + ROLLS;
 const inPit = (m) => m.y < -0.3 && m.y > -7 && m.z > 1.2 && m.z < 14.5 && Math.abs(m.x) < 3.2;
 const inRoom = (J, m) => m.y < -80 && m.x < J.DOOR.x0 && m.x > J.DOOR.x0 - 21;
 const fresh = () => ({ rail: 0, out: 0, den: 0, falls: 0 });
@@ -56,6 +60,7 @@ export function readyLeap(world, p) {
   if (!m.lp) Object.assign(m, { lp: 1, g: 0 }), (p.c.fizz = 0); // (nobody brings a special in: his, Dec 26. There's the cult to fill it up on)
   if (m.T === undefined || Math.abs(m.T - world.dir.t) > 0.12) m.T = world.dir.t;
   m.od = world.dir.lv?.open ?? 0;
+  m.hd = hatched(world.dir) ? 1 : 0;
   if (p.lv?.den > 0) m.h = 1; // (in with the cult: you don't get to go anywhere near them)
 }
 
@@ -135,6 +140,17 @@ export function stepLeaps(world, d, dt, { over, say = () => {}, speak = () => {}
   }
   // the wall across from the thin one in 3 goes, once, as the first of you lands on it (only to look at: leapslook.js)
   if (!V.bang && all.some(({ m }) => m.g && m.y < -43 && m.y > -45 && Math.abs(m.x - 5.95) < 1.2 && m.z < -160 && m.z > -169)) V.bang = Math.max(0.01, d.t + 0.6);
+  // the switch for the door out: a hit, or Use, from anybody who's got to it (his, Dec 27). It's yours to do: a bot only does it if there's nobody real, or you've left them stood there
+  for (const p of all) {
+    const press = Boolean(p.c.atk || p.c.useHeld);
+    const tap = press && !p.lv.press;
+    p.lv.press = press;
+    if (V.hatch || p.lv.out > 0 || !p.m.g || Math.hypot(p.m.x - J.SWITCH[0], p.m.z - J.SWITCH[2]) > REACH + (p.bot ? 2 : 0) || p.m.y < -0.5) continue;
+    if (p.bot) V.wait = (V.wait ?? 0) + dt / all.filter((o) => o.bot).length;
+    if (p.bot ? real.length && V.wait < PATIENT : !tap) continue;
+    V.hatch = Math.max(0.01, d.t);
+    world.events.push({ k: 'space', what: 'switch' }), say('suitup7'), say('suitup8');
+  }
   stepBreaches(V, d.t, all, (k, o) => stirred(V, o.at));
   // (nobody goes down here: the last of it's gone, and the magnet has you back, good as new)
   if (!V.calm) stepCreepers(world, V, dt, all, (p, dmg, from) => (p.c.hp - dmg <= 0 && !p.c.invincible && !(p.c.shield > 0) ? (fall(world, p), false) : hurtPlayer(world, p, dmg, from.x, from.z)));
@@ -194,5 +210,5 @@ function room(world, d, dt, all, who) {
 
 export const packLeaps = (d) => {
   const V = d.lv;
-  return { T: Math.round(d.t * 100) / 100, ...(V.lock ? { k: 1 } : {}), o: V.open, ...(V.rends?.some(Boolean) ? { r: V.rends.map((t) => Math.round(t * 100) / 100) } : {}), ...(V.bang ? { b: Math.round(V.bang * 100) / 100 } : {}), n: V.n ?? 0, of: V.of ?? 0, ...(V.half > 0 && V.n < V.of ? { l: Math.ceil(V.half) } : {}) };
+  return { T: Math.round(d.t * 100) / 100, ...(V.lock ? { k: 1 } : {}), ...(V.hatch ? { h: Math.round(V.hatch * 100) / 100 } : {}), o: V.open, ...(V.rends?.some(Boolean) ? { r: V.rends.map((t) => Math.round(t * 100) / 100) } : {}), ...(V.bang ? { b: Math.round(V.bang * 100) / 100 } : {}), n: V.n ?? 0, of: V.of ?? 0, ...(V.half > 0 && V.n < V.of ? { l: Math.ceil(V.half) } : {}) };
 };

@@ -64,7 +64,7 @@ export function outOfReach() {
     const [l, w, h] = [9 + 10 * some(i, 5), 3 + 2.5 * some(i, 6), 3 + 2.5 * some(i, 7)];
     const z = some(i, 8) > 0.5 ? 1 : 0;
     const o = [cx - (z ? w : l), cx + (z ? w : l), cy - h, cy + h, cz - (z ? l : w), cz + (z ? l : w), z];
-    if (near(o, 5) || (o[0] < 4 && o[1] > -14 && o[4] < 30 && o[5] > -8)) continue; // (or where the rocket is: airlock.js)
+    if (near(o, 5) || (o[0] < 14 && o[1] > -14 && o[4] < 30 && o[5] > -8)) continue; // (or where the rocket is: airlock.js)
     // (all of it out of reach; and not through anything that's really there, nor in front of the sun)
     let ok = true;
     for (const x of [o[0], cx, o[1]]) for (const y of [o[2], cy, o[3]]) for (const q of [o[4], cz, o[5]]) ok &&= safe(x, y, q);

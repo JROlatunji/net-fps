@@ -118,11 +118,11 @@ export class Gore {
       const v = (0.5 + 2 * some(i, 23)) * (b === 3 ? 1.25 : 0.8);
       const y = 1.15 + 0.4 * (some(i, 24) - 0.5) + (0.9 + 1.8 * some(i, 25)) * life - 2.4 * life * life;
       const size = life > 0 ? (0.014 + 0.036 * some(i, 26) ** 2) * (y > 0.02 ? 1 : 1.6) : 0;
-      _v.set(Math.cos(a) * v * life * 0.9, Math.max(0.015, y), 0.25 + (0.3 + Math.sin(a)) * v * life * 0.7);
+      _v.set(Math.cos(a) * v * life * 0.9, Math.max(0.015, y), Math.min(this.glass ?? 99, 0.25 + (0.3 + Math.sin(a)) * v * life * 0.7)); // (glass: how far in front of him there's a window. It stops at that)
       this.drops.setMatrixAt(i, _m.compose(_v, _q.identity(), _s.set(size, y > 0.02 ? size * (1 + 1.5 * some(i, 27)) : size * 0.2, size)));
     }
     this.drops.instanceMatrix.needsUpdate = true;
-    this.wall.visible = t > 0.05;
+    this.wall.visible = t > 0.05 && this.glass === undefined; // (no wall behind him, then)
     this.wall.scale.setScalar(0.6 * soft((t - 0.05) / 0.08) + 0.75 * soft((t - off) / 0.08));
     if (this.seed % 2) this.wall.scale.x *= -1;
   }

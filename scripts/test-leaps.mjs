@@ -33,9 +33,24 @@ const got = (what, p) => events.filter((e) => e.k === 'leap' && e.what === what 
   const said = [];
   for (let n = 0; n < 60 * (LOCK.end - 1.5); n++) applyInput(w, 'a', still({ f: 1, jump: n % 40 === 0 })), n % 2 && (tickWorld(w, DT * 2), said.push(...w.log.filter((e) => e.k === 'say').map((e) => e.id)));
   assert.ok(Math.hypot(w.players.get('a').m.x - x, w.players.get('a').m.z - z) < 0.05, 'held till it opens');
+  // the door out: shut, whatever you do to it, till somebody hits the switch (the Groom, Dec 27)
+  const p = w.players.get('a');
+  const run = (n, o) => { for (let k = 0; k < n; k++) applyInput(w, 'a', still(typeof o === 'function' ? o(k) : o)), k % 2 && (tickWorld(w, DT * 2), said.push(...w.log.filter((e) => e.k === 'say').map((e) => e.id))); };
+  run(120, {});
+  const over = () => Object.assign(p.m, { x: 0, y: 0, z: 0.5, vx: 0, vy: 0, vz: 0, g: 1 });
+  over(), run(240, (k) => ({ f: 1, sprint: true, jump: k % 50 < 25 }));
+  assert.ok(p.m.z > -3 && !w.dir.lv.hatch, 'the door out is shut: ' + p.m.z);
+  Object.assign(p.m, { x: 0, y: 0, z: 8 }), run(30, (k) => ({ atk: k % 10 < 5 }));
+  assert.ok(!w.dir.lv.hatch, 'and you have to be at the switch');
+  over(), (p.m.x = 1.8), (p.m.z = -1.5), run(30, (k) => ({ atk: k > 10 && k < 16 }));
+  assert.ok(w.dir.lv.hatch > 0 && worldEntities(w)['d:0'].lp.h > 0, 'hit it, and it goes');
+  assert.ok(!p.m.hd, 'not at once');
+  run(60, {}), assert.ok(p.m.hd, 'and then you can get through');
+  over(), run(60, { f: 1 }), assert.ok(p.m.z < -3.6, 'out: ' + p.m.z);
+  Object.assign(p.m, { x, y: 0, z, vx: 0, vy: 0, vz: 0, g: 1 });
   for (let n = 0; n < 60 * 3; n++) applyInput(w, 'a', still({ f: 1 })), n % 2 && (tickWorld(w, DT * 2), said.push(...w.log.filter((e) => e.k === 'say').map((e) => e.id)));
   assert.ok(!w.dir.lv.lock && w.players.get('a').m.z < z - 2, 'and out');
-  assert.deepEqual([...new Set(said)].filter((id) => /^suitup/.test(id)), LOCK_SAYS.map(([, id]) => id), 'all of it said');
+  assert.deepEqual([...new Set(said)].filter((id) => /^suitup[^78]/.test(id)), LOCK_SAYS.map(([, id]) => id), 'all of it said');
 }
 
 // all the way round. (off: how long you wait before you start: the driver's not as nimble as you are, so it has a few goes at when)
@@ -47,7 +62,7 @@ addPlayer(w, 'me', undefined, 'mother');
 addPlayer(w, 'pal', undefined, 'groom');
 w.players.get('me').c.fizz = 10;
 V = w.dir.lv;
-V.lock = false; // (straight out of the airlock)
+V.lock = false, (V.hatch = 0.01); // (straight out of the airlock, and the door's open)
 V.calm = true; // (and nobody comes for you: that's further down)
 reached = [];
 pal = () => w.players.get('pal');

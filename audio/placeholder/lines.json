@@ -2489,25 +2489,25 @@
   ""
  ],
  "suitup1": [
-  "Can’t you just go through the inside?",
-  "af_heart",
-  1.12,
-  ""
- ],
- "suitup2": [
-  "That’s them. All the way to the other end.",
+  "We’ll go through the inside. It’s straight ahead.",
   "am_michael",
   1.0,
   ""
  ],
- "suitup3": [
-  "Then how are you getting past them?!",
+ "suitup2": [
+  "Look, there’s still some of the crew left!",
   "af_heart",
   1.12,
   ""
  ],
+ "suitup3": [
+  "Not any more.",
+  "am_michael",
+  1.0,
+  ""
+ ],
  "suitup4": [
-  "Round the outside. They only ever look up.",
+  "Round the outside. Helmets on.",
   "am_michael",
   1.0,
   ""
@@ -2525,16 +2525,21 @@
   ""
  ],
  "suitup7": [
-  "What was THAT?!",
+  "That’s a long way down.",
   "af_heart",
   1.12,
-  "",
-  "said right"
+  ""
  ],
  "suitup8": [
-  "The way out.",
+  "It’s all the way down.",
   "am_michael",
   1.0,
+  ""
+ ],
+ "suitup9": [
+  "Then which way do we go?!",
+  "af_heart",
+  1.12,
   ""
  ],
  "start2_groom": [

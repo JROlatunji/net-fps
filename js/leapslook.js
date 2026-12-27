@@ -2,12 +2,12 @@
 // colours (the Groom, Dec 26: the same colour scheme as the intro, universally). Nothing in here is anywhere, or does anything: it's only what you see. (?look=0: the plain blocks)
 import * as THREE from 'three';
 import { Airlock } from './airlock.js';
+import { cut } from './rounddoors.js';
 import { Checkpoints } from './checkpoints.js';
 import { Cult } from './cultists.js';
 import { NOISE, SNAP } from './devoted.js';
 import { picture } from './lab.js';
 import { Flybys } from './flybys.js';
-import { WARM } from './homeward.js';
 import { Otherworld, otherworldly } from './otherworld.js';
 import { roar } from './roar.js';
 import { Flyer } from './flying.js';
@@ -304,7 +304,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
         beam([x, top, z], [x + lean, top - long, z + 0.3 * (some(q, 207) - 0.5)], rim ? 0.3 + 0.35 * some(q, 208) : thin * 2, thin, tone(0.35 + 0.4 * some(q, 209)));
       }
     };
-    for (const b of J.B) {
+    for (const b of J.B.flatMap(cut)) {
       if (b.m === 'cap' || b.m === 'can') continue;
       if (b.m === 'glass') { this.add(this.cube, super.mat(0x0c3450, { flat: 1, see: 0.09 }), (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2).scale.set(b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0); continue; }
       const other = otherworldly(b); // (through the portal: otherworld.js)
@@ -321,7 +321,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
       if (kind !== 1) continue;
       wreck(b, list.length);
     }
-    Airlock.fit((x0, x1, y0, y1, z0, z1, c) => box({ x0, x1, y0, y1, z0, z1 }, [...c, 0]), (...a) => this.round(...a));
+    Airlock.fit((x0, x1, y0, y1, z0, z1, c) => box({ x0, x1, y0, y1, z0, z1 }, [...c, 0]), (...a) => this.round(...a), tone(1.5));
     // (and the rest of it, that you can't get to)
     const { parts } = outOfReach();
     for (const [x0, x1, y0, y1, z0, z1] of parts) box({ x0, x1, y0, y1, z0, z1 }, tone(0.95));
@@ -620,9 +620,8 @@ export const dressed = (LeapsView) => class extends LeapsView {
     this.door.material = this.mat(0x111111);
     const [first, last] = [this.rends.list.find((o) => o.first), this.rends.list.find((o) => o.last)];
     this.wayOut = { rend: last, at: { p: V(D.x0, (D.y0 + D.y1) / 2, (D.z0 + D.z1) / 2), n: V(1, 0, 0) }, t: 99 };
-    // (and the first of all: what's in the way till it goes. airlock.js)
-    this.wayIn = { rend: first, at: { p: first.mid.clone(), n: first.dir.clone() }, t: -1, plug: this.add(this.cube, this.mat(0x111111), 0, 1.55, -3.3) };
-    this.wayIn.plug.scale.set(3.02, 3.12, 0.6), (this.wayIn.plug.userData.moves = true);
+    // (the first of all of them's a round door, that opens: rounddoors.js. So there's no hole torn there, ever)
+    first.t = -1;
     // (and all the rest: breaches.js has when. But for where the portal comes out: that isn't the station, and nothing's going to blow up)
     for (const o of this.rends.list) {
       if (o.first || o.last) continue;
@@ -709,8 +708,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
     // (and the last of the walls between you and the rest of it: that one goes away from you)
     const W = this.wayOut;
     const last = this.rends.list.reduce((a, o) => (o.boom && o.t >= 0 && o.t < Math.min(5, a?.t ?? 9) && !(t >= 0 && t < o.t) ? o : a), null);
-    if (this.wayIn.t >= 0 && this.wayIn.t < 5) this.burst(this.wayIn.t, this.wayIn.at);
-    else if (last) this.burst(last.t, last.boom);
+    if (last) this.burst(last.t, last.boom);
     else if (W.t >= 0 && W.t < 5) this.burst(W.t, W.at);
     else this.burst(t);
     for (const o of this.blown) o.visible = t >= 0;
@@ -730,7 +728,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
     this.rends.list.forEach((o, k) => o.t >= 0 && o.t < POURED && o.mid.distanceTo(this.game.camera.position) < 90 && this.pours.put(k, o.t, S));
     for (const [id, d] of this.game.dogs) if (d.kind === CULTIST) this.creeper(S, id, d, time);
     this.horror.crawl(time, S);
-    if (this.lockT === undefined || this.lockT > LOCK.hall) this.flybys.update(time, time, S);
+    if (this.lockT === undefined || this.lockT > LOCK.end) this.flybys.update(time, time, S);
     S.end();
   }
 
@@ -816,15 +814,15 @@ export const dressed = (LeapsView) => class extends LeapsView {
   // The camera, for the start of it (game.js cutCamera): true while it's on
   film(d) {
     const T = this.lockT;
-    this.jets.style.visibility = T !== undefined && T < LOCK.hall ? 'hidden' : '';
-    if (d?.st !== 'leaps' || T === undefined || T >= LOCK.hall || !this.airlock.shot) return this.dark(0);
+    this.jets.style.visibility = T !== undefined && T < LOCK.end ? 'hidden' : '';
+    if (d?.st !== 'leaps' || T === undefined || T >= LOCK.end || !this.airlock.shot) return this.dark(0);
     const { game } = this;
     game.hud.setCinematic(true);
     document.body.classList.add('filming');
     for (const o of game.remote.values()) o.group.visible = false;
     game.weapon.visible = false;
     this.airlock.film(game.camera, T, game.time, game.baseFov);
-    this.dark(1 - soft(T / 0.5)); // (out of the light in the window you came in by: homeward.js)
+    this.dark(1 - soft(T / 0.7)); // (out of the light in its face: opening.js)
     (game.filmed = true), (game.cutT = T), (game.cutOut = undefined);
     (game.cutPos = game.camera.position.clone()), (game.cutQuat = game.camera.quaternion.clone());
     return true;
@@ -832,7 +830,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
   dark(k) {
     const { cover } = this.game.scenery ?? {};
     if (cover && this.root.visible) {
-      cover.visible = k > 0.01, cover.material.color.set(WARM), (cover.material.opacity = Math.min(1, k));
+      cover.visible = k > 0.01, cover.material.color.set(0xffffff), (cover.material.opacity = Math.min(1, k));
       cover.position.copy(this.game.camera.position).add(new THREE.Vector3(0, 0, -0.3).applyQuaternion(this.game.camera.quaternion)), cover.quaternion.copy(this.game.camera.quaternion);
     }
     return false;
@@ -874,12 +872,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
     else if (W.t < 0) (W.t = 0), this.game.sound.sfx('grenade', 1.2, 0, 0.5), this.game.sound.sfx('thunder', 0.8, 0.05, 0.6);
     else W.t += dt;
     this.door.visible = W.t < 0;
-    // the first: when the airlock goes
-    const F = this.wayIn;
-    F.t = d.lp?.k ? this.T - LOCK.open : this.T - LOCK.open > 8 ? 99 : this.T - LOCK.open;
-    if (!d.lp?.k && F.t < 0) F.t = 99;
-    F.plug.visible = F.t < 0;
-    (W.rend.t = W.t), (F.rend.t = F.t);
+    W.rend.t = W.t;
     this.rends.list.forEach((o, k) => {
       if (o.plug) {
         const when = d.lp?.r?.[k];
@@ -893,14 +886,14 @@ export const dressed = (LeapsView) => class extends LeapsView {
     // (how it starts: in the airlock)
     const lock = d.lp?.k ? this.T : undefined;
     this.lockT = lock;
-    this.airlock.update(lock, time, dt);
+    this.airlock.update(lock, time, dt, this.T, d.lp?.h ? this.T - d.lp.h : -1);
     if (lock !== undefined && lock >= LOCK.plug + 0.6 && !this.plugged) (this.plugged = true), this.points.reach(0, false, true);
     if (lock !== undefined && lock < LOCK.plug + 0.6) (this.plugged = false), this.points.lift();
     this.points.held.visible = this.points.halo.visible = lock === undefined || lock >= LOCK.plug; // (somebody's carrying it, till then)
     this.suits();
     this.fly(d, dt, time);
     this.hear(d, time);
-    const down = lock === undefined ? 1 : Math.max(0, Math.min(1, (lock - LOCK.hall - 0.15) / 0.55));
+    const down = lock === undefined ? 1 : Math.max(0, Math.min(1, (lock - LOCK.turn - 0.1) / 0.55));
     const visor = this.game.obs ? 0 : down;
     if (this.visorAt !== visor) (this.visorAt = visor), (this.visor.style.transform = `translateY(${-110 * (1 - visor) ** 2}%)`);
     const away = (this.elsewhere = this.other.update(time, dt));

@@ -309,7 +309,8 @@ class LeapsView {
       const down = me && me.y < -80;
       // (the first jump of all: how your jets work)
       const learn = me && !lock_ && me.z > 1.4 && me.y > -7 ? (me.y < -1 ? 'No harm done. The stairs are behind you' : me.g ? 'Jump, and jump again in the air. Then hold it, to float' : me.ju ? 'Hold it…' : 'Again!') : '';
-      const text = learn || (down && !o && of > 1 && n < of ? `${n} of ${of} here${l ? `. It goes in ${l}` : ''}` : '');
+      const shut = me && !lock_ && !d.lp?.h && me.g && me.z <= 1.4 && me.z > -3.2 && me.y > -1 ? 'Hit the switch to open the door' : '';
+      const text = shut || learn || (down && !o && of > 1 && n < of ? `${n} of ${of} here${l ? `. It goes in ${l}` : ''}` : '');
       if (this.word.textContent !== text) this.word.textContent = text;
     }
   }

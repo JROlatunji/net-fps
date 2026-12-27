@@ -552,12 +552,13 @@ Object.assign(LINES, {
 
 // Level 3, in the airlock, before the jumps (level3.js LOCK_SAYS has when): why you're going round the outside. The story's the Groom's to say yes to; the words are Claude's, NOT approved
 Object.assign(LINES, {
-  suitup1: ['Grace', 'Can’t you just go through the inside?', 'calm'],
-  suitup2: ['Jamal', 'That’s them. All the way to the other end.'],
-  suitup3: ['Grace', 'Then how are you getting past them?!', 'panicked'],
-  suitup4: ['Jamal', 'Round the outside. They only ever look up.'],
+  suitup1: ['Jamal', 'We’ll go through the inside. It’s straight ahead.'],
+  suitup2: ['Grace', 'Look, there’s still some of the crew left!', 'relieved'],
+  suitup3: ['Jamal', 'Not any more.'],
+  suitup4: ['Jamal', 'Round the outside. Helmets on.'],
   suitup5: ['Grace', 'And if somebody falls?', 'calm'],
   suitup6: ['Jamal', 'That’s what the magnet’s for.'],
-  suitup7: ['Grace', 'What was THAT?!', 'shocked'],
-  suitup8: ['Jamal', 'The way out.'],
+  suitup7: ['Grace', 'That’s a long way down.', 'calm'], // (the door out's open)
+  suitup8: ['Jamal', 'It’s all the way down.'],
+  suitup9: ['Grace', 'Then which way do we go?!', 'panicked'], // (said after suitup3)
 });
