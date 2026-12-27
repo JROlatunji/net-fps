@@ -1,5 +1,6 @@
 import { scratch, screamWaves, bouquetImpact, beerImpact, wineHeal, swordImpact, ringMagic, RATTLE, sauceBurst, BURST, brokenBottle, bottleBurst, saucedSkin, statusIcon, isPicture } from './ex-effects.js';
 import { guestRole, roles, champagne, charge } from './party.js';
+import { meterText, notYet, specialName } from './abilities.js';
 import { bladeGlow, clawPose, partyPose, outfit, animateGuest, partyEffect, updateFields } from './party-view.js';
 import { showShield, showOwnShield } from './money.js';
 import { PhotoView } from './photoview.js';
@@ -3798,13 +3799,13 @@ export class Game {
           break;
         case 'fizzready':
           if (mine(e)) {
-            this.hud.alert((roles[this.combat?.role]?.[1]??'Special')+' ready'+(this.touch?'':' · R'), 1.5);
+            this.hud.alert(specialName(this.combat?.role)+' ready'+(this.touch?'':' · R'), 1.5);
             this.tip(champagne(this.combat?.role) ? 'tipPop' : 'tipSpecial');
           }
           break;
         case 'nope':
           if (!mine(e)) break;
-          if (e.what === 'bubbles') this.hud.alert(`Hit enemies to build ${charge(this.combat?.role).min} ${roles[this.combat?.role]?.[0]??'charge'}`, 1.2);
+          if (e.what === 'bubbles') this.hud.alert(notYet(this.combat), 1.5);
           else if (e.what === 'corks') this.hud.alert('Out of corks · hit hotdogs for bubbles', 1.5);
           else if (e.what === 'confetti') this.hud.alert('Out of confetti · it reloads', 1.2);
           break;
@@ -3882,7 +3883,7 @@ export class Game {
     document.body.classList.toggle('pop-ready', !!c.role && ready);
     document.body.classList.toggle('pop-danger', !!c.role && danger);
     if (c.role) {
-      const status = c.drinks > 0 ? ['','Tipsy','Buzzed','Drunk','Wasted'][Math.ceil(c.drinks)]+' · '+label : c.cloak > 0 ? 'Hidden '+c.cloak.toFixed(1)+'s' : c.sw ? 'New bottle' : danger ? 'Pop now!' : ready && !this.touch ? 'R · '+label : meter;
+      const status = meterText(c, [meter, label], ready, danger, this.touch);
       this.hud.setWeapon(0, fizz, max, null, `${status}  ${fizz}/${max}`, c.role);
     } else if (alt === 1) this.hud.setWeapon(c.w, c.pops ?? 0, LOADOUT.confetti.charges, ALT_NAMES[1]);
     else if (alt === 2) this.hud.setWeapon(c.w, c.bq ? 0 : 1, 1, ALT_NAMES[2]);

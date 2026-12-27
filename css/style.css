@@ -1004,6 +1004,7 @@ body:not(.touch-playing) .hud-bottom-right { padding:6px 12px; margin:-6px -12px
  .lineup .eyebrow{font-size:10px;margin:0}
  .lineup h3{font-size:22px}
  .lineup .move{padding:10px;align-content:start}
+ .lineup .move small{padding-right:16px}
  .lineup .move strong{font-size:16px;padding:0}
  .lineup .move span{font-size:13px}
  .lineup footer{gap:8px}
