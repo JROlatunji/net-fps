@@ -1,7 +1,7 @@
 // The cult, on what you jump to on level 3 (the Groom, Dec 27: they can get at you after all, but they come third: it's the station that's trying to kill you). One or two at a time climb
 // up over the edge of a ledge that's big enough, and come for whoever's on it. They rear up first; jump, and they've missed. It hurts a bit and shoves you, and after two goes they've had
 // enough. Hit them, or knock them off. They can't leave their ledge, so you can always just go. All of the numbers are Claude's, NOT approved. No three.js: leapslook.js draws them.
-import { CHASING, CLIMBING, CULTIST, KINDS, RECOVERING, STAGGERED, WINDING, removeHotdog, spawnHotdog } from './horde.js';
+import { CHASING, CHOIR, CLIMBING, CULTIST, KINDS, RECOVERING, STAGGERED, WINDING, removeHotdog, spawnHotdog } from './horde.js';
 import { facing } from './answers.js';
 import { leaps } from './leaps.js';
 
@@ -15,6 +15,7 @@ const GOES = 2; // at you, and then it's off
 const MOST = 6;
 const MANY = { some: 2, most: 10, every: 0.5, off: 2.2 }; // when somebody's let them out (letout.js): that many at once, and one more for each of you there, up to that; s between them; m from you they come up
 const SHOVE = 2.6; // m/s
+const NOTE = { v: 10, r: 0.6, life: 1.7, mouth: 1.75, push: 0.3, rest: [1.3, 2.4] }; // what one of the Choir sings at you: m/s, m, s, m up it comes from; how much of that you get; s till it does it again
 const G = 18;
 const rand = (w, a, b) => a + (b - a) * w.rand();
 
@@ -64,11 +65,11 @@ export function stepCreepers(world, V, dt, all, bite) {
     const raid = V.raid && !(V.raid.hold > 0) && V.raid.gone === undefined && facing((o.x0 + o.x1) / 2, o.y, (o.z0 + o.z1) / 2) ? V.raid : null;
     if (raid && n.cool > MANY.every) n.cool = MANY.every;
     const now = [...V.crew.values()].filter((c) => c.o === o).length;
-    if ((n.cool -= dt) > 0 || (raid ? raid.left <= 0 || now >= Math.min(MANY.most, MANY.some + here.length) : V.crew.size >= MOST || now >= (here.length > 2 ? 2 : 1))) return;
+    if ((n.cool -= dt) > 0 || (raid ? raid.left <= 0 || now >= Math.min(MANY.most, (raid.big ? 1 : MANY.some) + here.length) : V.crew.size >= MOST || now >= (here.length > 2 ? 2 : 1))) return;
     const ups = o.ups.filter((u) => here.every((p) => { const d = Math.hypot(p.m.x - u.x, p.m.z - u.z); return d > (raid ? MANY.off : 3.2); }) && here.some((p) => Math.hypot(p.m.x - u.x, p.m.z - u.z) < 13) && (raid || !J.RAILS.some((r) => Math.abs(r[1] - o.y) < 1 && Math.hypot(r[0] - u.x, r[2] - u.z) < ROUND)));
     if (!ups.length) return void (n.cool = raid ? 0.3 : 1.5);
     const u = ups[Math.floor(world.rand() * ups.length)];
-    const i = spawnHotdog(h, CULTIST, { kind: 'walk', x: u.x + u.nx * 0.12, z: u.z + u.nz * 0.12, y: o.y - LOW, yaw: Math.atan2(u.nx, u.nz), spread: 0 }, true, world.rand);
+    const i = spawnHotdog(h, raid?.choir ? CHOIR : CULTIST, { kind: 'walk', x: u.x + u.nx * 0.12, z: u.z + u.nz * 0.12, y: o.y - LOW, yaw: Math.atan2(u.nx, u.nz), spread: 0 }, true, world.rand);
     n.cool = raid ? MANY.every : rand(world, ...EVERY);
     if (i < 0) return;
     if (raid) raid.left--;
@@ -78,12 +79,12 @@ export function stepCreepers(world, V, dt, all, bite) {
   });
   const seen = new Set();
   for (let i = 0; i < h.used; i++) {
-    if (!h.on[i] || h.kind[i] !== CULTIST) continue;
+    if (!h.on[i] || (h.kind[i] !== CULTIST && h.kind[i] !== CHOIR)) continue;
     const c = V.crew.get(h.id[i]);
     if (!c) { removeHotdog(h, i); continue; }
     seen.add(h.id[i]);
     const { o } = c;
-    const K = KINDS[CULTIST];
+    const K = KINDS[h.kind[i]];
     if (h.frozen[i] > 0) { h.frozen[i] = Math.max(0, h.frozen[i] - dt); continue; }
     // knocked back; and off the edge, if that's where it was going
     (h.x[i] += h.kx[i] * dt), (h.z[i] += h.kz[i] * dt);
@@ -111,6 +112,7 @@ export function stepCreepers(world, V, dt, all, bite) {
     const near = live.filter((p) => on(o, p.m) && !(p.lv?.let > 0)).map((p) => ({ p, d: Math.hypot(p.m.x - h.x[i], p.m.z - h.z[i]) })).sort((a, b) => a.d - b.d)[0];
     if (h.state[i] === WINDING) {
       if (h.t[i] > 0) continue;
+      if (h.kind[i] === CHOIR) { (h.state[i] = RECOVERING), (h.t[i] = rand(world, ...NOTE.rest)), near && sing(world, V, h, i, near.p.m); continue; }
       (h.state[i] = RECOVERING), (h.t[i] = 1.3), c.goes++;
       for (const p of live) {
         const [x, z] = [p.m.x - h.x[i], p.m.z - h.z[i]];
@@ -145,4 +147,28 @@ export function stepCreepers(world, V, dt, all, bite) {
     h.yaw[i] = Math.atan2(-x, -z);
   }
   for (const id of V.crew.keys()) if (!seen.has(id)) V.crew.delete(id);
+  // what's been sung, on its way: it goes for where you were, so you can get out of it
+  if (!V.notes?.length) return;
+  for (const b of V.notes) {
+    b.t -= dt;
+    for (let k = 0; k < 3; k++) b.p[k] += b.v[k] * dt;
+    for (const p of live) {
+      if (b.t <= 0 || p.lv?.let > 0 || Math.hypot(b.p[0] - p.m.x, (b.p[1] - p.m.y - 0.9) * 0.7, b.p[2] - p.m.z) >= NOTE.r) continue;
+      b.t = 0;
+      if (bite(p, KINDS[CHOIR].dmg, { x: b.p[0], z: b.p[2] })) (p.m.vx += b.v[0] * NOTE.push), (p.m.vz += b.v[2] * NOTE.push);
+      world.events.push({ k: 'leap', p: p.id, what: 'hit', b: b.id });
+    }
+  }
+  V.notes = V.notes.filter((b) => b.t > 0);
+}
+
+// One of the Choir, at somebody. (hymns.js draws it, the same as the three over the tiny hole)
+function sing(world, V, h, i, m) {
+  const p = [h.x[i], h.y[i] + NOTE.mouth, h.z[i]];
+  const v = [m.x - p[0], m.y + 0.9 - p[1], m.z - p[2]];
+  const l = Math.hypot(...v) || 1;
+  const b = { p, v: v.map((q) => (q / l) * NOTE.v), t: NOTE.life, id: (V.sung = (V.sung ?? 0) + 1) };
+  (V.notes ??= []).push(b);
+  const two = (q) => Math.round(q * 100) / 100;
+  world.events.push({ k: 'leap', what: 'bolt', b: b.id, g: -1, n: -1, s: 0, l: NOTE.life, from: p.map(two), v: b.v.map(two) });
 }

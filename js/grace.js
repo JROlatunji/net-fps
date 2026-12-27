@@ -575,6 +575,14 @@ Object.assign(LINES, {
   w_g: ['Ghrill', '’Ghrill death do us part.'],
   w_all: ['Fûtlong', 'The two shall become Bun.'],
 });
+// Stood on Ghrill's palm, through one of the wrong portals (palmed.js): one of these, to you and nobody else. New ones are the Groom's to have asked for (Dec 27); the words are Claude's, NOT approved
+Object.assign(LINES, {
+  w_palm1: ['Ghrill', 'What is a hand, little one, but a bun that has not closed?'],
+  w_palm2: ['Ghrill', 'I have warmed my palm for you. Nothing should be eaten cold.'],
+  w_palm3: ['Ghrill', 'Every skin splits. Lie still, and listen for yours.'],
+  w_palm4: ['Ghrill', 'The bun is long. The night is longer. And you are so very short.'],
+  w_palm5: ['Ghrill', 'Nobody asks what is in you. That is how you know it is love.'],
+});
 
 // Level 3's jumps: the magnet's pulled you back to the same place too many times (teases.js has when, and who hears it). Being snarky about it is the Groom's (Dec 27); the words are Claude's,
 // NOT approved. They come in any order, to anybody, so each has to work by itself. No “hotdog” in any of them, or everybody drinks

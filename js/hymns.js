@@ -175,14 +175,14 @@ export class Hymns {
   sing(e) {
     const from = V(...e.from);
     const v = V(...e.v);
-    const ends = landing(this.look.J, e.from, e.v);
+    const ends = e.l ?? landing(this.look.J, e.from, e.v);
     if (this.all.length >= MANY) this.all.shift();
     this.all.push({ id: e.b, from, v, d: v.clone().normalize(), p: from.clone(), age: 0, ends, lands: ends < SHOT.life, seed: some(e.b ?? 1, 9), dead: -1, was: 1e9, past: false });
     const S = this.singers[e.g];
     if (S) (S.kick = 1), (S.of = 0), (S.k = 0), (S.yaw = Math.atan2(v.x, v.z));
     const next = this.singers[e.n];
     if (next) (next.t = 0), (next.of = e.s);
-    this.voice(NOTES[e.g] ?? NOTES[0], from, 0.5);
+    this.voice(NOTES[e.g] ?? NOTES[(e.b ?? 0) % 3], from, 0.5);
   }
   // It's got somebody
   hit(id, me) {

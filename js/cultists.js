@@ -581,8 +581,25 @@ function choirmaster0() {
   return g;
 }
 
-const MAKE = { runner: () => runner0(2), bearer: bearer0, watcher: () => watcher0(false), chorister: () => chorister0(true), carver: carver0, starer: () => starer0(true), choirmaster: choirmaster0 };
-const SMOKE = { runner: 7, bearer: 10, watcher: 12, chorister: 5, carver: 26, starer: 22, choirmaster: 24 };
+// Ghrill's own hand, held out flat for somebody to stand on (palmed.js): 1 is from the middle of her palm to the edge of it. Fingers away from her, up and over; she's off along +z
+function palm0() {
+  const g = group(loft([V(0, -0.75, 0.1), V(0, -0.42, 0.04), V(0, -0.12, 0), V(0, -0.015, 0)], [0.5, 0.86, 1.04, 0.98], 12, M.dark, { rough: 0.03, fade: [0, 0.1, 0.3, 0.42] }));
+  const F = { fade: [0.35, 0.3, 0.5, 0.72, 1], rough: 0.04 };
+  for (let i = 0; i < 4; i++) {
+    const x = (i - 1.5) * 0.47;
+    const l = i === 1 || i === 2 ? 1.12 : 0.94;
+    g.add(loft([V(x, -0.22, -0.72), V(x * 1.14, -0.08, -1.3 * l), V(x * 1.2, 0.42, -1.86 * l), V(x * 1.14, 1.05, -1.98 * l), V(x * 0.98, 1.6, -1.66 * l)], [0.25, 0.22, 0.2, 0.16, 0.05], 7, M.dark, F));
+  }
+  g.add(loft([V(0.75, -0.25, 0.35), V(1.32, -0.1, 0.12), V(1.68, 0.35, -0.2), V(1.72, 0.85, -0.42), V(1.5, 1.25, -0.55)], [0.3, 0.26, 0.21, 0.16, 0.05], 7, M.dark, F));
+  // the wrist, and the arm it's on, going off down into the dark
+  g.add(loft([V(0, -0.35, 0.6), V(0, -0.5, 1.6), V(0.1, -1.5, 3.4), V(0.4, -4, 6.5), V(1, -9, 10)], [0.66, 0.5, 0.56, 0.8, 1.2], 9, M.dark, { rough: 0.05, fade: [0.3, 0.1, 0, 0, 0] }));
+  // the lines in it
+  for (const l of [[[-0.8, -0.35], [-0.35, -0.5], [0.2, -0.42], [0.72, -0.62]], [[-0.85, 0], [-0.3, -0.12], [0.25, 0.02], [0.6, 0.22]], [[0.5, -0.32], [0.12, 0.05], [0.05, 0.5], [0.16, 0.88]]]) g.add(loft(l.map(([x, z]) => V(x, -0.008, z)), [0.008, 0.022, 0.022, 0.006], 4, M.ice));
+  return g;
+}
+
+const MAKE = { palm: palm0, runner: () => runner0(2), bearer: bearer0, watcher: () => watcher0(false), chorister: () => chorister0(true), carver: carver0, starer: () => starer0(true), choirmaster: choirmaster0 };
+const SMOKE = { palm: 20, runner: 7, bearer: 10, watcher: 12, chorister: 5, carver: 26, starer: 22, choirmaster: 24 };
 
 const VERT = (out) => `
   attribute vec3 sm; attribute float fade; uniform vec2 res; uniform float time; uniform float gait; uniform float sway;

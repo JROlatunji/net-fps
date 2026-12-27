@@ -9,7 +9,7 @@
 //
 // Where a sound is: one with a place is quieter, duller and more echoey the
 // further off it is, and comes from its side. Your own are in your head.
-import { MASS, FRANK, BRUISER, SHIELD, LASSO, WIENER, BOMBER, BOSS, DRESSED, PSYCHO, BREAKER, DRUNK, RAT, BURNT, CULTIST, DUMMY, FRANKEN, INTERN } from './horde.js';
+import { MASS, FRANK, BRUISER, SHIELD, LASSO, WIENER, BOMBER, BOSS, DRESSED, PSYCHO, BREAKER, DRUNK, RAT, BURNT, CHOIR, CULTIST, DUMMY, FRANKEN, INTERN } from './horde.js';
 
 const PACK = 'audio/sounds.bin';
 const OTHERS = 0.55; // somebody else's blows, next to yours
@@ -158,7 +158,7 @@ const EVENTS = {
     if (e.kind === FRANKEN) return; // (it has a scene of its own to die in)
     if (e.kind === DUMMY) return s.sfx('boxBreak');
     if (e.cause === 'light' || e.cause === 'heavy' || e.cause === 'camera') s.sfx(ARMS[w.role]?.[1] ?? 'hitBottle', 0.8);
-    if (e.kind === CULTIST) return; // (nothing wet in them: implode.js)
+    if (e.kind === CULTIST || e.kind === CHOIR) return; // (nothing wet in them: implode.js)
     s.sfx(e.kind === BRUISER || e.kind === BOSS ? 'killBig' : 'kill');
     if (e.kind === SHIELD) s.sfx('shieldBreak', 0.5);
     if (THROATS[e.kind]?.[1]) s.sfx(THROATS[e.kind][1], w.mine ? 0.9 : 1, 0.03);
@@ -358,7 +358,7 @@ const CALM_GAIN = 0.4; // on level 2 it never stops (the Groom, Dec 27): this is
 // the build in voices.json (scripts/build.mjs). No file, no sound.
 const VOICES = 'audio/grace/';
 const VOICE_GAIN = 1.1;
-const CULT = new Set(['w_dear', 'w_thick', 'w_speak', 'w_v', 'w_g', 'w_all']); // the three who lead it (vows.js): the music gets out of their way
+const CULT = new Set(['w_dear', 'w_thick', 'w_speak', 'w_v', 'w_g', 'w_all', 'w_palm1', 'w_palm2', 'w_palm3', 'w_palm4', 'w_palm5']); // the three who lead it (vows.js, palmed.js): the music gets out of their way
 const LIMIT_BACK = 0.65; // (undoes the gain a browser's compressor adds by itself)
 
 export class Sound {

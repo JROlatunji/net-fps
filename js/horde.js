@@ -45,6 +45,7 @@ export const DRUNK = 19; // an Intern that's had too much to do anybody any harm
 export const PEER = 20; // Peer Review and the Second Opinion: guests at the wedding (church.js draws them), and they'll fight you in her stomach
 export const ROBOT = 21;
 export const CULTIST = 22; // one of the cult, on level 3's jumps (creepers.js moves it, and leapslook.js draws it)
+export const CHOIR = 23; // and one who sings at you, once somebody's let them out (letout.js, creepers.js)
 export const intern = (kind) => kind === INTERN || kind === DRESSED || kind === PSYCHO;
 export const crawls = (id, kind) => kind !== PSYCHO && id % 5 < 2; // (some of them never get up off the floor, and they're quicker)
 export const SAUCE_PULL = 12; // m: in Shub-Dogoth's fight, a Sauced player draws Franks from this close
@@ -81,6 +82,7 @@ export const KINDS = [
   { name: 'Peer Review', hp: 140, run: 3.4, reach: 1.7, dmg: 14, windup: 0.85, radius: 0.4, height: 2.6 },
   { name: 'The Second Opinion', hp: 260, run: 3, reach: 2.1, dmg: 18, windup: 1, radius: 0.9, height: 3 },
   { name: 'Devotee', hp: 60, run: 4.3, reach: 1.6, dmg: 8, windup: 0.6, radius: 0.45, height: 1.3 },
+  { name: 'Chorister', hp: 60, run: 2.4, reach: 7, dmg: 6, windup: 1.1, radius: 0.45, height: 2 },
 ];
 // In the random city they're quicker and nastier (Jamal, Dec 23: "scarier, faster
 // and more aggressive"; every number Claude's, NOT approved). You sprint at 8.5

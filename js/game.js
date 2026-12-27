@@ -32,7 +32,7 @@ import { PLAYER, STEP_DT, localSession } from './sim.js';
 import { CITY, CORNERS, FRANKEN_START, GATE_NAMES, GROUNDS, MAP, METRO, PLAYER_START, ROOMS, ROUTES, SECTION_NAMES, STAGES, metroSpot, setMap } from './level1.js';
 import { ALT_NAMES, TEST as LOADOUT } from './loadout.js';
 import {
-  BREAKER, BRUISER, BURNT, CHASING, CULTIST, DRUNK, RAT, CLIMBING, DUMMY, FRANK, FRANKEN, FROZEN, HOLDING, INTERN, KINDS, LEAPING, DRESSED, PSYCHO, CLUNG, MASS, PACKED, POISONED, RECOVERING, SHAMBLING, STAGGERED, STILL, WINDING, crawls, createHorde, intern, kindsNow, spawnHotdog,
+  BREAKER, BRUISER, BURNT, CHASING, CHOIR, CULTIST, DRUNK, RAT, CLIMBING, DUMMY, FRANK, FRANKEN, FROZEN, HOLDING, INTERN, KINDS, LEAPING, DRESSED, PSYCHO, CLUNG, MASS, PACKED, POISONED, RECOVERING, SHAMBLING, STAGGERED, STILL, WINDING, crawls, createHorde, intern, kindsNow, spawnHotdog,
 } from './horde.js';
 import { gateOn, setGates, rayWall } from './geo.js';
 import { roomFor } from './tvroom.js';
@@ -3311,7 +3311,7 @@ export class Game {
           break;
         case 'kill':
           if (e.kind !== FRANKEN) this.dropDog(e); // (it has a scene of its own to die in: drawMass)
-          if (e.kind !== CULTIST) this.burstChunks(e.x, e.y, e.z, e.dx, e.dz, 14, e.cause === 'heavy' ? 5 : 3); // (there's nothing left of them to fly about: implode.js)
+          if (e.kind !== CULTIST && e.kind !== CHOIR) this.burstChunks(e.x, e.y, e.z, e.dx, e.dz, 14, e.cause === 'heavy' ? 5 : 3); // (there's nothing left of them to fly about: implode.js)
           if (mine(e)) {
             this.hud.hitmarker(true);
             this.hitstop = HITSTOP;

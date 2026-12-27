@@ -2,8 +2,7 @@
 // textures”), and it's somebody else's job: docs/level-3-visual-handoff.md. Everything here is only what you see. What's solid, what moves and when is leaps.js, and none of
 // it's worked out from what's drawn, so all of this can be thrown away and done properly: draw the same shapes in the same places, and it plays the same.
 import * as THREE from 'three';
-import { CULTIST } from './horde.js';
-import { facing } from './answers.js';
+import { CHOIR, CULTIST } from './horde.js';
 import { leaps } from './leaps.js';
 import { dressed } from './leapslook.js';
 import { inRoom } from './leapsrun.js';
@@ -30,7 +29,7 @@ export class Station extends Opening {
   }
   react(e) {
     if (e.k === 'leap') this.leaps.react(e);
-    if (e.k === 'kill' && e.kind === CULTIST) this.leaps.killed?.(e);
+    if (e.k === 'kill' && (e.kind === CULTIST || e.kind === CHOIR)) this.leaps.killed?.(e);
   }
   air() {
     return this.leaps.root.visible ? [0x02040a, 900, 4000] : super.air();
@@ -260,9 +259,7 @@ class LeapsView {
     if (e.what === 'open') this.say('The way’s open', 2);
     if (!mine && !all) return;
     if (e.yaw !== undefined) (game.yaw = e.yaw), (game.pitch = 0);
-    const words = { rail: 'Checkpoint', shoved: 'Shoved', blown: 'Boom', hit: 'Hit', wrong: 'Not that one', shut: 'Not yet', den: 'Not that one', right: 'That’s the one', taken: 'They got you', moved: 'It’s a different one now' };
-    if (e.what === 'moved' && !(game.leaper && facing(game.leaper.x, game.leaper.y, game.leaper.z))) return; // (only if you're stood there)
-    if (words[e.what]) this.say(words[e.what], { right: 2.2, taken: 2.2, moved: 3 }[e.what] ?? 1);
+    if (e.what === 'rail') this.say('Checkpoint', 1);
   }
 
   update(d, dt, time) {
@@ -323,9 +320,7 @@ class LeapsView {
       // (the first jump of all: how your jets work)
       const learn = me && !lock_ && !me.pl && me.z > 1.4 && me.y > -7 ? (me.y < -1 ? 'No harm done. The stairs are behind you' : me.g ? 'Jump, and jump again in the air. Then hold it, to float' : me.ju ? 'Hold it…' : 'Again!') : '';
       const shut = me && !lock_ && !d.lp?.h && me.g && me.z <= 1.4 && me.z > -3.2 && me.y > -1 ? 'Hit the switch to open the door' : '';
-      const { x: left } = d.lp ?? {}; // (somebody's let the cult out: letout.js)
-      const loose = left > 0 && me && facing(me.x, me.y, me.z) ? `The cult’s been let out. ${left} left` : '';
-      const text = shut || learn || loose || (down && !o && of > 1 && n < of ? `${n} of ${of} here` : '');
+      const text = shut || learn || (down && !o && of > 1 && n < of ? `${n} of ${of} here` : '');
       if (this.word.textContent !== text) this.word.textContent = text;
     }
   }

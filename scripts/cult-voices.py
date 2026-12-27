@@ -24,6 +24,12 @@ LINES = {
     'w_v': (THROAT, ['For better,', 'for Vurst.']),
     'w_g': (CROWDS, ["'Ghrill death do us part."]),
     'w_all': (HELMET, ['The two', 'shall become Bun.']),
+    # on her palm, through one of the wrong portals (js/palmed.js)
+    'w_palm1': (CROWDS, ['What is a hand, little one,', 'but a bun that has not closed?']),
+    'w_palm2': (CROWDS, ['I have warmed my palm for you.', 'Nothing should be eaten cold.']),
+    'w_palm3': (CROWDS, ['Every skin splits.', 'Lie still, and listen for yours.']),
+    'w_palm4': (CROWDS, ['The bun is long.', 'The night is longer.', 'And you are so very short.']),
+    'w_palm5': (CROWDS, ['Nobody asks what is in you.', 'That is how you know it is love.']),
     # their names, to hear them said
     'n_v': (THROAT, ['Vurst.', 'Hand of the Closing Bun.', 'The Last and the Vurst.']),
     'n_g': (CROWDS, ['Ghrill.', 'Voice of the Splitting Skin.', 'The Oldest Flame.']),

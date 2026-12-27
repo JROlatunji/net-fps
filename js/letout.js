@@ -17,9 +17,10 @@ export const raiding = (V, y, z) => Boolean(V.raid) && y > -56 && y < -45 && z >
 
 // Somebody's been through a wrong one
 // many: how many, if it isn't by how many of you there are; hold: s before they come, at most
-export function letOut(world, V, all, many, hold = 0) {
+// (big: there are so many that fewer of them are up at once) choir: they're the ones who sing at you (creepers.js)
+export function letOut(world, V, all, many, hold = 0, choir = false) {
   if (V.raid) return void (V.raid.gone === undefined && (V.raid.left += AGAIN));
-  V.raid = { left: many ?? Math.min(FEW[2], FEW[0] + FEW[1] * Math.max(1, all.filter((p) => !p.bot && p.lv?.rail === 7).length)), hold, t: 0, empty: 0, out: 0 };
+  V.raid = { left: many ?? Math.min(FEW[2], FEW[0] + FEW[1] * Math.max(1, all.filter((p) => !p.bot && p.lv?.rail === 7).length)), hold, choir, big: many !== undefined, t: 0, empty: 0, out: 0 };
   world.events.push({ k: 'leap', what: 'letout' });
 }
 
