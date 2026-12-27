@@ -2542,6 +2542,19 @@
   1.12,
   ""
  ],
+ "w_who": [
+  "Jamal, who was THAT?",
+  "af_heart",
+  1.12,
+  "",
+  "said right"
+ ],
+ "w_who_b": [
+  "Not our priest.",
+  "am_michael",
+  1.0,
+  ""
+ ],
  "start2_groom": [
   "Honey, every hit shakes up your champagne. Pop the cork at three or more bubbles, but before ten, or the bottle blows up!",
   "af_heart",

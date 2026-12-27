@@ -562,3 +562,16 @@ Object.assign(LINES, {
   suitup8: ['Jamal', 'It’s all the way down.'],
   suitup9: ['Grace', 'Then which way do we go?!', 'panicked'], // (said after suitup3)
 });
+
+// Level 3's jumps: the three who lead the cult, and the wedding vows gone wrong (vows.js has when). The words and the names are the Groom's to have chosen (Dec 27), six in all, and only the
+// first is answered: don't add to them. Whoever it is has their whole name the first time
+Object.assign(LINES, {
+  w_dear: ['Vurst, Hand of the Closing Bun, the Last and the Vurst', 'Dearly beloved, we are ground together here today.'],
+  w_who: ['Grace', 'Jamal, who was THAT?', 'panicked'],
+  w_who_b: ['Jamal', 'Not our priest.'],
+  w_thick: ['Fûtlong, Whom No Bun Can Hold, the Fût in Every Grave', 'In thickness, and in length.'],
+  w_speak: ['Ghrill, Voice of the Splitting Skin, the Oldest Flame', 'Speak now, or for ever hold your grease.'],
+  w_v: ['Vurst', 'For better, for Vurst.'],
+  w_g: ['Ghrill', '’Ghrill death do us part.'],
+  w_all: ['Fûtlong', 'The two shall become Bun.'],
+});

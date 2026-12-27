@@ -135,6 +135,9 @@ assert.equal(me.lv.rail, J.RAILS.length - 1, 'every checkpoint on the way: ' + m
 assert.ok(me.m.y < -80 && me.m.x < J.DOOR.x0, 'in the room at the bottom');
 assert.ok(worst < 0.3, 'my own machine works out the same as the host (but for being shot at: a few cm): ' + worst + ' at ' + at);
 console.log(`round it in ${w.dir.t.toFixed(0)} s, ${got('rail', 'me').length} checkpoints; prediction out by ${worst.toFixed(4)} m at most`);
+// the three who lead the cult: each said once, in order, and only the first of them answered (vows.js); and nobody talks over them
+const vows = () => events.filter((e) => e.k === 'say' && /^w_/.test(e.id)).map((e) => e.id);
+assert.deepEqual(vows(), ['w_dear', 'w_who', 'w_who_b', 'w_thick', 'w_speak', 'w_v', 'w_g'], 'the vows');
 assert.ok(pits, 'into the pit in the airlock, and no harm done');
 // it's how you learn: there's no way out of the pit but the stairs, back to where you started, and no way over it but your jets, whatever you try
 {
@@ -186,6 +189,7 @@ assert.ok(worldEntities(w)['d:0'].lp.l > 0 && worldEntities(w)['d:0'].lp.n === 1
 const was = pal().lv.rail;
 for (let i = 0; i < 60 * 95 && !w.dir.lv.open; i++) applyInput(w, 'me', still()), applyInput(w, 'pal', still()), i % 2 && tick(w);
 assert.ok(w.dir.lv.open && pal().m.y > -80 && pal().lv.rail === was, 'it goes, and nobody is moved');
+assert.equal(vows().at(-1), 'w_all', 'once the last word has been said');
 Object.assign(pal().m, { x: me.m.x, y: me.m.y, z: me.m.z + 1, g: 1 });
 for (let i = 0; i < 60 * 30 && w.dir.stage === 'leaps'; i++) for (const id of ['me', 'pal']) {
   const { m } = w.players.get(id);
