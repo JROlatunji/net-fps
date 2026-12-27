@@ -66,7 +66,7 @@ for (const name of what.split(',')) {
       for (let i = 0; i < 1500; i++) { Object.assign(p.m, m); g.active = true; g.updatePlay(1 / 30), (g.time += 1 / 30); if ([...g.dogs.values()].some((q) => q.kind === 22)) break; }
     });
   }
-  const end = real ? 330 : 0;
+  const end = real ? 380 : 0;
   const shots = real ? end : Math.round((3 + (/carver|starer|choirmaster/.test(name) ? 0.7 : 0)) * FPS);
   for (let i = 0; i < shots; i++) {
     const r = await page.evaluate(([name, i, FPS, hit, real]) => {
@@ -81,7 +81,7 @@ for (const name of what.split(',')) {
           w.players.get(g.net.myId).c.hp = 100;
           return { hit: true, j, shot: g.renderer.domElement.toDataURL('image/png') };
         }
-        const over = hit !== null && i - hit > (name === 'play' ? 2 : 1.75 * 4) * FPS;
+        const over = hit !== null && i - hit > (name === 'play' ? 2.5 : 2.2 * 4) * FPS;
         if (name === 'side') {
           // (from the side: where it happened)
           const o = L.ends.all.find((q) => q.on);
