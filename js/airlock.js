@@ -2,6 +2,7 @@
 // station; and out. level3.js LOCK has when. The room's the first one in leaps.js, so this is only what's in it. It's ours: nobody from the cult's ever in here with you.
 import * as THREE from 'three';
 import { castModel } from './cast.js';
+import { FOV, IN } from './homeward.js';
 import { LOCK as L } from './level3.js';
 import { Bits } from './office.js';
 import { Bay } from './rocketbay.js';
@@ -69,8 +70,8 @@ export class Airlock {
     // the rocket itself, stood outside the window you came in by, and what joins you to it
     const tube = (g, t) => round(g, [...t, 0], [22, g.parameters?.height ?? 4]);
     tube(new THREE.CylinderGeometry(3.4, 3.4, 40, 18).translate(-8.2, -4, 16), [2.6, 2.65, 2.75]);
-    tube(new THREE.ConeGeometry(3.4, 8, 18).translate(-8.2, 20, 16), [2.2, 0.6, 0.1]);
-    tube(new THREE.CylinderGeometry(3.46, 3.46, 1.6, 18).translate(-8.2, 9, 16), [2.2, 0.6, 0.1]), tube(new THREE.CylinderGeometry(3.46, 3.46, 1, 18).translate(-8.2, -14, 16), [2.2, 0.6, 0.1]);
+    tube(new THREE.ConeGeometry(3.4, 8, 18).translate(-8.2, 20, 16), [1.7, 0.3, 0.34]);
+    tube(new THREE.CylinderGeometry(3.46, 3.46, 1.6, 18).translate(-8.2, 5.8, 16), [0.16, 0.18, 0.2]), tube(new THREE.CylinderGeometry(3.46, 3.46, 1, 18).translate(-8.2, 1.9, 16), [1.7, 0.3, 0.34]), tube(new THREE.CylinderGeometry(3.46, 3.46, 2, 18).translate(-8.2, -7.6, 16), [0.16, 0.18, 0.2]); // (as it is in the opening: rocket.js)
     tube(new THREE.CylinderGeometry(1.9, 3.1, 4, 14).translate(-8.2, -26, 16), [0.2, 0.21, 0.23]);
     tube(new THREE.CylinderGeometry(1.45, 1.45, 1.9, 12).rotateZ(Math.PI / 2).translate(-4.1, 1.35, 16), [0.6, 0.62, 0.66]);
   }
@@ -164,6 +165,7 @@ export class Airlock {
       let [x, z, yaw] = f.at;
       if (!f.n) yaw = shot === 'seal' ? 0 : Math.PI + 0.15;
       if (shot === 'suit' || shot === 'plug') { z -= f.n ? 0.2 : 1.4; if (f.n) yaw = Math.PI + (x > 0 ? 0.3 : -0.3); }
+      if (shot === 'plug') z = Math.max(z, 18.2); // (it's nearly your own eyes: they're behind you)
       f.root.position.set(x, 0.01, z), f.root.rotation.set(0, yaw, 0);
       f.root.updateMatrixWorld(true);
       // (one after another: over their heads, and down)
@@ -193,12 +195,14 @@ export class Airlock {
   }
 
   // The camera, till you're looking out of your own eyes
-  film(cam, T, time) {
+  film(cam, T, time, eyes = 80) {
+    const mine = this.shot === 'plug' ? [cam.position.clone(), cam.quaternion.clone()] : null; // (where your own eyes are)
     const tall = cam.aspect < 1.2;
     let [p, to, fov] = [null, null, 60];
     if (this.shot === 'seal') {
-      const k = soft(T / L.peek);
-      (p = [mix(2.4, 1.5, k), mix(3.4, 1.95, k), mix(6.2, 12.6, k)]), (to = [mix(-0.6, 0, k), mix(0.6, 1.35, k), mix(14.5, 19.4, k)]), (fov = tall ? 78 : 58);
+      // (in through the glass, still going, on from the opening)
+      const k = 1 - (1 - clamp(T / L.peek)) ** 4;
+      (p = IN.at.map((v, i) => mix(v, IN.stop[i], k))), (to = IN.to.map((v, i) => mix(v, IN.then[i], soft(T / L.peek)))), (fov = FOV[tall ? 1 : 0]);
     } else if (this.shot === 'peek') {
       const k = clamp((T - L.peek) / (L.suit - L.peek));
       const j = 0.004 * Math.sin(time * 2.3);
@@ -208,11 +212,14 @@ export class Airlock {
       const k = soft((s - 1.2) / 2.6);
       (p = [mix(0.35, -1.9, k), mix(1.72, 2, k), mix(15.95, 13.5, k)]), (to = [mix(0.1, 0.25, k), mix(1.62, 1.3, k), mix(17.4, 16.6, k)]), (fov = tall ? mix(52, 84, k) : mix(42, 62, k));
     } else {
-      // the magnet, into the first of its holders
+      // the magnet, into the first of its holders: from your side of it, with where you're going behind it
       const k = soft((T - L.plug) / (L.hall - L.plug));
-      (p = [mix(0.95, 0.55, k), mix(1.3, 1.12, k), mix(13.75, 13.95, k)]), (to = [0, mix(1, 0.85, k), 15]), (fov = tall ? 58 : 46);
+      (p = [mix(-0.75, -0.5, k), mix(1.3, 1.4, k), mix(16.35, 16.5, k)]), (to = [0, mix(1, 1.05, k), 15]), (fov = tall ? 58 : 46);
     }
     cam.up.set(0, 1, 0), cam.position.set(...p), cam.lookAt(...to);
+    // (and back, and it's you that's looking)
+    const you = mine ? soft((T - L.hall + 1.3) / 1.3) : 0;
+    if (you > 0) cam.position.lerp(mine[0], you), cam.quaternion.slerp(mine[1], you), (fov = mix(fov, eyes, you));
     if (Math.abs(cam.fov - fov) > 0.05) (cam.fov = fov), cam.updateProjectionMatrix();
   }
   dispose() {

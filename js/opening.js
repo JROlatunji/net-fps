@@ -9,6 +9,7 @@ import { chant } from './chant.js';
 import { Cult } from './cultists.js';
 import { Devoted } from './devoted.js';
 import { Gore } from './gore.js';
+import { FOV, HOMEWARD, LitWindow, WARM } from './homeward.js';
 import { hotdogMark } from './hotdogmark.js';
 import { Lab, picture } from './lab.js';
 import { CHANT, OPEN as O, chantAt } from './level3.js';
@@ -24,7 +25,7 @@ const clamp = (v) => Math.max(0, Math.min(1, v));
 const soft = (v) => ((v = clamp(v)), v * v * (3 - 2 * v));
 const mix = (a, b, k) => a + (b - a) * k;
 const some = (n, k = 1) => (((Math.sin(n * 127.1 + k * 311.7) * 43758.5453) % 1) + 1) % 1;
-const ORDER = ['come', 'low', 'plan', 'near', 'crawl', 'etch', 'attack', 'taken', 'lords', 'rise', 'above', 'faces', 'turn', 'dock', 'across'];
+const ORDER = ['come', 'low', 'plan', 'near', 'crawl', 'etch', 'attack', 'taken', 'lords', 'rise', 'above', 'faces', 'turn', 'dock', 'across', 'home'];
 export const shotAt = (T) => ORDER.findLast((s) => T >= O[s]) ?? 'come';
 
 const SPLITS = 4.7; // s into it, the first of them's suit splits;
@@ -69,6 +70,7 @@ const OVER = [
   [0, 3.3, 2.1, 17.6, 0.2, 0.2, 7], [2.3, 1.2, 7, -5, 0, -2, -30], [4.3, 2, 7.2, -33, 0.4, 0.6, -60], [5, 2.7, 6.9, -44, 0, 0.8, -66], [6, 4.4, 5, -56, 0, 1.6, -68.5], [7.5, 7.6, 4.8, -69, 0, 1.9, -68.5],
   [9.1, 4, 6.6, -79.5, 0, 1, -58], [10.6, 0.4, 8.8, -82, 0, -1, -42], [13.8, 0, 7.6, -77.5, 0, -0.8, -38],
 ];
+const HOME_RUN = HOMEWARD(O.end - O.home); // (and all the way back)
 const ALONG = [[0, 8.4, 1, 14, 0, -1.4, 3], [2, 5.4, 0.2, 5.4, -0.4, -0.6, -6], [3.7, 4.6, 2, -3.2, 0.2, 0, -18], [5.6, 2.6, 1.6, -14.5, 0, 0.5, -33]]; // (and in among them)
 // From behind the rocket, on past it, and all the way to the cake
 const COME = [[0, -196, 72, -120, -120, 30, -100], [2.4, -170, 64, -98, -60, 14, -50], [4.6, -84, 30, -40, 0, 0, 0], [6.2, -20, 9, 2, 0, 1, 0], [7.4, 1, 3.1, 7.2, 0, 1.6, 0]];
@@ -258,6 +260,8 @@ export class Opening {
     const weld = (list, m) => g.add(new THREE.Mesh(mergeGeometries(list.map((q) => (q.deleteAttribute('normal'), q.computeVertexNormals(), q))), m));
     weld(parts.hull, hull), weld(parts.gold, gold);
     g.add(b.mesh(this.paint), lit.mesh(new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide })));
+    this.window = new LitWindow(this.paint);
+    g.add(this.window.root);
     this.root.add(g);
     // the sun, coming up behind it: rings of it, and no more than a few
     this.dawn = new THREE.Group();
@@ -426,9 +430,9 @@ export class Opening {
     const T = this.T;
     const shot = (this.shot = shotAt(T));
     const s = (this.s = T - O[shot]);
-    const cult = ['near', 'crawl', 'attack', 'lords', 'rise', 'above', 'faces', 'turn', 'dock', 'across'].includes(shot);
+    const cult = ['near', 'crawl', 'attack', 'lords', 'rise', 'above', 'faces', 'turn', 'dock', 'across', 'home'].includes(shot);
     this.space.visible = shot !== 'plan';
-    this.ship.visible = ['come', 'low', 'near', 'dock', 'across'].includes(shot);
+    this.ship.visible = ['come', 'low', 'near', 'dock', 'across', 'home'].includes(shot);
     this.ship.scale.setScalar(cult ? SHIP : 1);
     this.cake.visible = ['come', 'low', 'rise', 'above', 'faces'].includes(shot);
     this.station.visible = cult;
@@ -459,6 +463,7 @@ export class Opening {
     this.beacon.quaternion.copy(this.game.camera.quaternion);
     this.beacon.scale.setScalar(shot === 'dock' || shot === 'across' ? (5 + 6 * Math.max(0, Math.sin(time * 3.2)) ** 3) * (shot === 'dock' ? 1.6 : mix(1.3, 0.35, soft((s - 3) / 3))) : 2.5);
     this.wisp.visible = shot === 'etch';
+    if (cult) this.window.update(T - O.dock - 3.5);
     if (cult) this.lords_(T, time, shot), this.hunt(s, time, shot === 'attack');
     this[shot](s, time, dt, T);
     const loud = chantAt(T);
@@ -540,7 +545,7 @@ export class Opening {
       o.root.lookAt(_w.copy(_v).add(HOME));
       o.root.rotateZ(time * 0.3);
       o.beam.visible = o.root.position.distanceTo(eye) > 15 || shot === 'attack'; // (not across the front of everything)
-      o.root.visible = shot !== 'above' && !(shot === 'across' && this.s > 9);
+      o.root.visible = shot !== 'above' && !(shot === 'across' && this.s > 9) && shot !== 'home';
     });
   }
   // Out on the hull, by the port: four of them, and what's after them
@@ -947,6 +952,15 @@ export class Opening {
     this.earth(44, 0, 0, 0.62, [0, 0, DECK.mid]);
   }
 
+  // And back, over all of them, to the rocket. They watch you go
+  home(s, time, dt, T) {
+    this.berth(0);
+    this.waiting(s, time, dt);
+    this.devoted.blaze.value = 2.7;
+    this.move(T, _u.copy(this.game.camera.position).sub(HOME).clone(), () => 0, () => -0.1, 3.14);
+    this.earth(44, 0, 0, 0.62, [0, 0, DECK.mid]);
+  }
+
   // The Earth as it is from up here: too big to see round, and going by underneath
   buildEarth(from) {
     const map = from.clone();
@@ -1118,6 +1132,12 @@ export class Opening {
       at([mix(17, 7.4, soft((k - 0.3) / 0.65)), mix(-0.5, 6.4, soft((k - 0.35) / 0.6)), mix(27, 25, soft(k))], [mix(1, 0, k), mix(-3, -0.4, soft((k - 0.35) / 0.6)), mix(15.5, -30, soft((k - 0.4) / 0.55))], 0.08 * Math.exp(-(((s - 3.1) / 0.22) ** 2)) + 0.004);
       this.light(0.2, [0xffc48a, 1.1, -50, 26, -30], [[0x4fbdea, 60, 26, 5, 2, 2], [0xdfe8ff, 90, 24, 9, 3, 24], [0xffe6cc, 26, 10, 1, 3, 13]]);
       fov = 58;
+    } else if (shot === 'home') {
+      cam.up.set(0, 1, 0);
+      cam.position.copy(fly(HOME_RUN, s, 1)).add(HOME);
+      cam.lookAt(fly(HOME_RUN, s, 4).add(HOME));
+      this.light(0.22, [0xffc48a, 1, -50, 30, -30], [[0x4fbdea, 190 * this.great.material.color.r, 30, 0, 2, DECK.mid], [0xffd8a0, 26, 9, 5.4, -2.4, 10.5], [0xffe6cc, 34, 12, 2.4, 3, 14.5]]);
+      fov = mix(40, FOV[0], soft(s / 1.6));
     } else {
       // from your end of it to the other, over all of them; round; and up, and back at them: that's what's in between
       cam.up.set(0, 1, 0);
@@ -1138,10 +1158,12 @@ export class Opening {
     this.rim.quaternion.setFromUnitVectors(_y, _v);
     this.rim.position.copy(this.globe.position).addScaledVector(_v, (WORLD * WORLD) / up);
     this.rim.scale.setScalar(WORLD * Math.sqrt(1 - (WORLD / up) ** 2));
-    fov = Math.min(100, cam.aspect < 1.2 ? fov * 1.35 : fov);
+    fov = Math.min(100, cam.aspect < 1.2 ? (shot === 'home' ? mix(fov * 1.35, FOV[1], soft(s / 1.6)) : fov * 1.35) : fov);
     if (Math.abs(cam.fov - fov) > 0.05) (cam.fov = fov), cam.updateProjectionMatrix();
-    // up out of black, and back into it
-    const dark = Math.max(1 - soft(T / 1.6), T > O.end - 0.3 ? 1 : 0);
+    // up out of black; out of the light in the last one's face; and into the light in the window, which airlock.js comes out of
+    const [white, warm] = [shot === 'home' ? 1 - soft(s / 0.45) : soft((T - O.home + 0.2) / 0.15), soft((T - O.end + 0.22) / 0.2)];
+    const dark = Math.max(1 - soft(T / 1.6), white, warm);
+    this.cover.material.color.set(warm > 0 ? WARM : white > 0 ? 0xffffff : 0x000000);
     this.cover.visible = dark > 0.005;
     this.cover.material.opacity = dark;
     this.cover.position.copy(cam.position).add(_v.set(0, 0, -0.3).applyQuaternion(cam.quaternion));
