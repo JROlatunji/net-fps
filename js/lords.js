@@ -17,7 +17,7 @@ export const T = {
   master: { open: 12, wait: 1.6 },
 };
 // The hits you aim at one of them. Anything else (a special, a push) would get the wrong one of the Choir by mistake, or the shell from across the deck
-const AIMED = new Set(['light', 'heavy', 'camera', 'push', 'cork']);
+const AIMED = new Set(['light', 'heavy', 'camera', 'push', 'cork', 'spray']); // (spray: level 3's auto rifle, rifles.js)
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const r2 = (v) => Math.round(v * 100) / 100;
 
@@ -66,6 +66,7 @@ export function guard(world, V, id, dmg, by, cause) {
   const c = V.choir;
   const n = c ? c.row.findIndex((o) => o.id === id) : -1;
   if (n >= 0) {
+    if (cause === 'spray') return n === c.order[c.next] ? dmg : 0; // (the auto rifle's all over the place: only the right one counts, and the rest don't mind)
     if (!AIMED.has(cause)) return 0;
     if (n === c.order[c.next]) return dmg;
     if (c.deaf <= 0) wrong(world, V, by);

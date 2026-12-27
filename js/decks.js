@@ -10,6 +10,7 @@ import { BEARER, CHASING, KINDS, KNEELER, clearHorde, removeHotdog, spawnHotdog 
 import { ALTAR, DECKS, DECKS_CP, IN, LOST, OUT, ROOM, onDeck } from './deckplan.js';
 import { T, assemble, choirKill, disperse, drop, guard, kneel, lit, lordKill, packLords, slotOf, standing, stepChoir, stepLords, sung, wake } from './lords.js';
 import { clearFinale, finaleWoke, layFinale, packFinale, startHold, stepFinale, stepHold } from './finale.js';
+import { gunOf } from './rifles.js';
 
 export const ACTS = ['in', 'fight', 'clear', 'altar', 'on', 'hold']; // (hold: the last deck's magnet's on the altar, and coming on. finale.js)
 export const D = {
@@ -83,6 +84,7 @@ const raise = (world, p) => {
 
 // Before each step of yours (sim.js applyInput)
 export function readyDeck(world, p) {
+  p.c.gun = gunOf(p.c.role); // (a rifle in your hands, out here: rifles.js)
   if (p.m.lp !== 2) Object.assign(p.m, { lp: 2, ju: 0, bu: 0, jh: 0 }), delete p.m.fu;
 }
 

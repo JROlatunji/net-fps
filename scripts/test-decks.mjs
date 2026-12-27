@@ -7,7 +7,8 @@ import { F, sees } from '../js/finale.js';
 import { ACTS, D } from '../js/decks.js';
 import { restartDirector } from '../js/director.js';
 import { LINES } from '../js/grace.js';
-import { BEARER, KINDS, KNEELER, damageHotdog, inCone, removeHotdog } from '../js/horde.js';
+import { BEARER, KINDS, KNEELER, damageHotdog, inCone, removeHotdog, spawnHotdog } from '../js/horde.js';
+import { AUTO, PULSE } from '../js/rifles.js';
 import { LEAPS_CP, NEAR, NEAR_SAYS, STATION } from '../js/level3.js';
 import { GATE_NAMES } from '../js/level1.js';
 import { leaps } from '../js/leaps.js';
@@ -294,6 +295,27 @@ const TESTS = {
     let bearers = 0;
     for (let i = 0; i < w.horde.used; i++) if (w.horde.on[i] && w.horde.kind[i] === BEARER) bearers++;
     assert.ok(!bearers && !got('bearer').length && !V().knife && got('climb').length >= 3, 'only the crowd');
+  },
+  // the rifles (rifles.js): on the decks, and nowhere else on level 3. The auto rifle while it's held, the pulse rifle three at a press; and they hit what they're aimed at
+  rifles() {
+    const { w, run, start, V, put, P, got, events } = game(DECKS_CP + 2, ['groom', 'dj']);
+    start();
+    Object.assign(V(), { singIn: 1e9, watchIn: 1e9, bossIn: 1e9, next: 1e9 });
+    run(0.1);
+    assert.ok(P(0).c.gun === AUTO && P(1).c.gun === PULSE, 'one each');
+    const i = spawnHotdog(w.horde, KNEELER, { kind: 'walk', x: 0, y: 0, z: -194, yaw: 0, spread: 0 }, true, w.rand);
+    w.horde.state[i] = 1, (w.horde.frozen[i] = 99);
+    put(0, 0, -188), put(1, 3, -186);
+    const shots = () => events.filter((e) => e.k === 'deck' && e.what === 'shot' && e.p === 'p0').length;
+    run(1, (id) => (id === 'p0' ? { atk: true, yaw: 0, pitch: -0.05 } : {}));
+    assert.ok(shots() >= 7 && !w.horde.on[i], 'held down, and it’s dead');
+    const was = events.filter((e) => e.k === 'deck' && e.what === 'shot' && e.p === 'p1').length;
+    run(0.4, (id, n) => (id === 'p1' ? { atk: n < 2 } : {}));
+    assert.equal(events.filter((e) => e.k === 'deck' && e.what === 'shot' && e.p === 'p1').length - was, 3, 'three at a press');
+    void got;
+    // (and on the jumps, it's the bottle)
+    const J = game(LEAPS_CP, ['groom']);
+    J.run(2), assert.ok(!J.P(0).c.gun);
   },
   // the cake goes over, and nobody does anything but look; then the altar, and the magnet takes a while to come on, while they all come at once: only while somebody's there
   end() {

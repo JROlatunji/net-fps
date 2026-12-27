@@ -366,6 +366,22 @@ From here it's decks: wide, flat, and a few edges to be knocked off. You come ba
 | **2** | Kneelers, a Choir, then a small Starer | 90 s | The order, and being looked at |
 | **3** | Everything, in one big fight: the crowd, the Choir, Watchers, and the three | 4 to 5 min | |
 
+### Rifles, on the decks
+
+**His (Dec 27):** plasma auto rifles and pulse rifles, “Level 3 only”, “and not the jumping section”. **Built:** from the room before the first deck to the altar, everybody's bottle is put away and they've got a rifle; the attack button fires it. On the jumps it's the bottle, as before. `js/rifles.js` the rules, `js/rifleview.js` what's in your hands, the shots in `js/decksview.js`. **Claude's, NOT approved:** who has which, the look and every number.
+
+| | Who | How it fires | What it's for |
+|---|---|---|---|
+| **Plasma auto rifle** | The Groom, the Best Man, the Crasher, the Bartender, the Mother of the Groom, the Father of the Bride, the Caterer | Hold to fire: 9 a second, 13 each, a bit wild, weaker further off (22 m at most) | The crowd, up close |
+| **Pulse rifle** | The Maid of Honour, the Flower Girl, the Ring Bearer, the Photographer, the DJ, the Ex | A press fires three, close together: 21 each, steady, as hard at 45 m as at 4 | The Choir on the ledges, the Watchers |
+
+- **Specials (R) are as they were,** and hitting things fills them, a bit at a time.
+- **A shot that's nearly on one of them is on it:** they're a bit wider and taller to a rifle than they are, which is mostly for phones.
+- **The auto rifle doesn't set the Choir off** on deck 2: spraying the row only hurts the one that's next. The pulse rifle still does, as a swing would.
+- The shell, the back of the Starer's head and the rest of decks 1 and 2 work as before; a shot counts as an aimed hit.
+- **How hard, with rifles** (`scripts/test-decks-people.mjs`, the test players shooting at whatever's in front of them): four clumsy people get through all three decks in about 6 minutes, starting again twice (it was about 10 with bottles); eight get through the last deck in about 4, two in about 6. Good bots: about 7 minutes for all three. The rules: `rifles` in `scripts/test-decks.mjs`.
+- **Not yet:** everybody else still looks as if they're holding their bottle; there's no sound of its own for either (they're made on the spot, as the Choir's are).
+
 ### The last deck: one big fight
 
 **His (Dec 27):** the end of the Whisper, “but not as three stages but as one final big battle”, and “just a straight up tactical fun fight against varied enemy types”, with none of the coordination the other fights have. **Built** (`?level=3&cp=27`): `js/finale.js`, with `COVER`, `NOOKS` and `PERCHES` in `js/deckplan.js`. It replaced the three knelt at the altar with candles going out round the others. **Everything below is Claude's, NOT approved:** the layout, the order, every number and every line.

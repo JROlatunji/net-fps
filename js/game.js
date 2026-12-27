@@ -73,6 +73,7 @@ import { StreetMark } from './hotdogmark.js';
 import { LINES, START2 } from './grace.js';
 import { DRINKING, WHY } from './drinks.js';
 import { specialStats, ATTACKS, CORK_GUN, FIZZ, HEAVY, KIT, LIGHT, POP, PUSH } from './combat.js';
+import { RifleView } from './rifleview.js';
 import { Ps1, pixelTexture } from './ps1.js';
 import * as models from './models.js';
 import { Bot, BotTeam } from './bot.js';
@@ -2515,6 +2516,11 @@ export class Game {
 
   // The bottle's pose from this player's combat state (c:<id>)
   updateWeapon(c, dt) {
+    // (level 3's decks: a rifle, in place of whatever's in hand. rifleview.js)
+    if (c.gun || this.rifle?.on) {
+      this.rifle ??= new RifleView(this.weapon, WEAPON_LAYER);
+      if (this.rifle.show(c, dt, this.time, this.cam?.bob ?? 0)) return void (this.fpOn = Boolean(this.fpCam));
+    }
     // (a bottle of mustard, in place of whatever's in hand)
     if (!this.mustard) {
       this.mustard = this.squeezy();

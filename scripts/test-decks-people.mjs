@@ -10,6 +10,7 @@ import { deckJob } from '../js/decksbot.js';
 import { T as RULES, slotOf } from '../js/lords.js';
 import { addPlayer, applyInput, createWorld, tickWorld } from '../js/sim.js';
 import { Clumsy } from './clumsy.mjs';
+import { RIFLE as GUNS } from '../js/rifles.js';
 
 if (process.env.TUNE) {
   const t = JSON.parse(process.env.TUNE);
@@ -56,8 +57,26 @@ export function play(n, seed, how, limit, cp = 25) {
         if (down && Math.hypot(down.m.x - p.m.x, down.m.z - p.m.z) < 1.8) { applyInput(w, p.id, { ...c.input(p.m, [], null, DT), use: true, atk: false }); continue; }
       }
       const input = c.input(p.m, hit ? foes.filter((f) => Math.hypot(f.x - p.m.x, f.z - p.m.z) < 1.2) : foes, goal, DT, { hit, rush: ['cut', 'fetch', 'hop', 'stared', 'on', 'plug'].includes(mind.job?.job) });
+      // (level 3's rifles: rifles.js. They pull the trigger at whatever's nearest in front of them, aiming a bit off, as they swing a bottle anywhere else; the pulse rifle a press at a time)
+      if (p.c.gun) {
+        const A = GUNS[p.c.gun];
+        let best = null;
+        for (let i = 0; i < h.used; i++) {
+          if (!h.on[i] || h.state[i] === CLIMBING || h.y[i] < -1) continue;
+          const L = V.lords.find((o) => o.id === h.id[i]);
+          if (L && (!L.up || L.dead)) continue;
+          const d = Math.hypot(h.x[i] - p.m.x, h.z[i] - p.m.z);
+          const off = Math.abs(Math.atan2(Math.sin(Math.atan2(-(h.x[i] - p.m.x), -(h.z[i] - p.m.z)) - input.yaw), Math.cos(Math.atan2(-(h.x[i] - p.m.x), -(h.z[i] - p.m.z)) - input.yaw)));
+          if (d < A.range * 0.7 && off < 0.5 && (!best || d < best.d)) best = { i, d };
+        }
+        if (best) {
+          const i = best.i;
+          input.pitch = Math.atan2(h.y[i] + KINDS[h.kind[i]].height * 0.55 - (p.m.y + 1.6), Math.max(0.5, best.d)) + (c.rnd() - 0.5) * 0.12;
+          input.atk = p.c.gun === 1 ? c.held < 0.4 : c.held < 0.1;
+        } else input.atk = false;
+      }
       // (big enough to hit from further off than a button is; and mashing, if they're held)
-      if (hit && Math.hypot(hit.x - p.m.x, hit.z - p.m.z) < 4) input.atk = c.held < 0.1;
+      if (!p.c.gun && hit && Math.hypot(hit.x - p.m.x, hit.z - p.m.z) < 4) input.atk = c.held < 0.1;
       if (p.c.held) input.use = c.held < 0.2;
       if (jump) input.jump = p.m.g ? c.held < 0.25 : p.m.vy > 0;
       if (jump) input.f = 0;

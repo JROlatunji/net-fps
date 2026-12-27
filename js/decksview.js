@@ -57,6 +57,10 @@ export class DecksView {
     this.hymns = Array.from({ length: 24 }, () => this.sprite(0xbfeaff, 6)); // (what the Choir and Ghrill sing at you, on the last deck: finale.js)
     this.hymnLamps = [0, 1].map(() => Object.assign(this.lamp(V(0, -9999, 0), 0x9fe0ff, 7, 1.6), { k: 0 }));
     this.sung = new Map();
+    // (and the rifles' shots, out here: rifles.js. A line of light from the end of it to wherever it went, gone in a moment)
+    const beam = this.keep(new THREE.BoxGeometry(1, 1, 1).translate(0, 0, -0.5));
+    this.bolts = Array.from({ length: 48 }, () => { const m = new THREE.Mesh(beam, this.keep(new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }))); m.visible = false, (m.frustumCulled = false), (m.renderOrder = 6), (m.t = 9), this.root.add(m); return m; });
+    this.nextBolt = 0;
     this.shards();
     this.aid();
     if (cake) (this.cake = cake.clone(true)), (this.cake.visible = false), this.root.add(this.cake), this.cake.traverse((o) => (o.visible = true)), (this.cake.visible = false);
@@ -524,6 +528,7 @@ export class DecksView {
       case 'watcher': this.hear('sdRumble', 0.6, 0, 1.4, e); break;
       case 'beam': if (mine) this.hear('sdFlinch', 0.7, 0, 1.6); break;
       case 'charged': this.hear('thunder', 1, 0, 0.45), this.hear('sdRumble', 1, 0.1, 0.5), (this.plugged = game.time); break;
+      case 'shot': this.shot(e, mine); break;
     }
   }
 
@@ -595,9 +600,26 @@ export class DecksView {
     this.screen(d, k, act, time);
   }
 
+  // One of the rifles' shots (rifles.js): cyan for the auto rifle, violet for the pulse rifle. Yours comes out of the end of yours
+  shot(e, mine) {
+    const { game } = this;
+    const cam = game.camera;
+    const from = mine ? V(0.24, -0.25, -0.95).applyQuaternion(cam.quaternion).add(cam.position) : V(...e.from);
+    const to = V(...e.to);
+    const color = e.g === 2 ? 0xc488ff : 0x7ff6ff;
+    const m = this.bolts[(this.nextBolt = (this.nextBolt + 1) % this.bolts.length)];
+    (m.t = 0), (m.life = e.g === 2 ? 0.12 : 0.06), (m.w = e.g === 2 ? 0.05 : 0.035), m.material.color.set(color);
+    m.position.copy(from), m.lookAt(to), m.scale.set(m.w, m.w, Math.max(0.1, from.distanceTo(to))), (m.visible = true);
+    if (e.hit) this.burst(to, color, e.g === 2 ? 6 : 3, 2.5, 0.06);
+    const near = mine ? 1 : clamp(1 - from.distanceTo(cam.position) / 40) ** 1.5;
+    const jet = this.L.jet;
+    if (near > 0.03 && jet?.ready) e.g === 2 ? (jet.thump?.(0.45 * near, 380, 90, 0.1), jet.blast?.(0.35 * near, 0.18, 7200, 1500)) : jet.blast?.(0.3 * near, 0.07, 4800, 900);
+  }
+
   // The last deck's one big fight (finale.js): each Watcher's beam, and everything that's been sung at you, on its way
   finale(k, time, dt) {
     const { game } = this;
+    for (const m of this.bolts) if (m.visible && (m.t += dt) > m.life) m.visible = false; else if (m.visible) m.material.opacity = 1 - m.t / m.life;
     for (const [id, who, aim, tilt, on] of k.wa ?? []) {
       const g = game.dogs.get(id);
       const m = this.gazes.find((q) => !q.visible);
