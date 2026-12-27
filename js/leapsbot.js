@@ -2,6 +2,7 @@
 // would who'd seen it done, and that's all they know: they stand at the edge and look, wait for a gap in what's moving, jump, push and steer. Some are better at it than others.
 // They push too soon, aim off, go when they shouldn't, fall, and start again from their checkpoint; they don't know which portal's the right one, but they watch who comes back out.
 import { applyInput, parseInput } from './sim.js';
+import { garden } from './garden.js';
 import { leaps } from './leaps.js';
 import { stepLeap } from './leapsrun.js';
 
@@ -15,9 +16,10 @@ const mix = (a, b, k) => a + (b - a) * k;
 const at = (m) => [m.x, m.y, m.z];
 
 // The way round, one thing at a time. g: which lot it's in, that have to be done all in one go; stay: s to be all right where you end up
-let list = null;
+let [list, of] = [null, null];
 function route() {
-  if (list) return list;
+  if (list && of === garden()) return list;
+  of = garden(); // (another go, another garden)
   list = [];
   let g = 0;
   const put = ([sec, what, ...a], first, stay) => {
@@ -29,7 +31,7 @@ function route() {
     else if (what === 'room') Object.assign(o, { s: a[0], look: a[1] });
     list.push(o);
   };
-  for (const [sec, what, ...a] of leaps().ROUTE) {
+  for (const [sec, what, ...a] of of.route) {
     g++;
     if (what === 'chain') a[0].forEach((o, i) => put(o, i === 0, Math.max(0.3, a[1] ?? 0)));
     else if (what === 'portal') for (const w of ['edge', 'peer', 'in', 'through']) put([sec, w], w === 'edge', 0.3), g++;

@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { STATION, LEAPS_CP, LOCK, LOCK_SAYS } from '../js/level3.js';
 import { OPEN } from '../js/level3.js';
+import { garden } from '../js/garden.js';
 import { leaps } from '../js/leaps.js';
 import { along } from '../js/breaches.js';
 import { BotTeam } from '../js/bot.js';
@@ -89,7 +90,7 @@ for (let n = 0; n < 6; n++) press(null, false, false);
 assert.equal(w.players.get('me').c.fizz, 0, 'nobody brings a special in');
 Object.assign(w.players.get('pal').m, { x: 0, z: 0 }); // (over the pit already)
 // // (or there's a doorpost in the way)
-const r = J.run({ way: V.way, delay: w.dir.t + off });
+const r = J.run({ way: V.way, delay: w.dir.t + off, route: garden().route });
 assert.ok(!r.stuck.length);
 for (const g of r.segs) {
   if (w.players.get('me').lv?.falls) return false;
