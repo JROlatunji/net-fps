@@ -47,7 +47,7 @@ class Shape {
 
 // Sat back on its heels, its arms out for it
 // (far: the same shape with next to nothing in it, for the ones at the back)
-function body(far = false) {
+export function body(far = false) {
   const o = new Shape();
   o.loft([V(0, 0.24, -0.36), V(0, 0.6, -0.26), V(0, 0.98, -0.12), V(0, 1.26, -0.14), V(0, 1.44, -0.17), V(0, 1.62, -0.13)], [[0.25, 0.18], [0.15, 0.12], [0.24, 0.17], [0.29, 0.16], [0.09, 0.08], [0.07, 0.07]], far ? 4 : 6, null, null, [0, 0.55, 1, 1, 1, 1]);
   for (const s of [-1, 1]) {
@@ -64,7 +64,7 @@ function body(far = false) {
   return o.geometry();
 }
 // Its head: a black hood, and where the light is there's nothing. (About its neck)
-function head() {
+export function head() {
   const s = 0.46;
   const at = (x, y, z) => V(x * s, y * s + 0.32, z * s + 0.04);
   const o = new Shape();
@@ -72,7 +72,7 @@ function head() {
   for (const x of [-1, 1]) o.loft([at(x * 0.3, -0.52, 0.1), at(x * 0.42, -0.05, 0.3), at(x * 0.2, 0.42, 0.26)], [0.06, 0.1, 0.03].map((r) => r * s), 4);
   return o.geometry();
 }
-const FACE = V(0, 0.33, 0.24); // (its light, from its neck)
+export const FACE = V(0, 0.33, 0.24); // (its light, from its neck)
 
 export const SNAP = 'if (gl_Position.w > 0.) { vec2 g = res * .5; gl_Position.xy = floor(gl_Position.xy / gl_Position.w * g + .5) / g * gl_Position.w; }';
 export const NOISE = `

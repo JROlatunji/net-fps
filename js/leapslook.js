@@ -15,6 +15,7 @@ import { Otherworld, otherworldly } from './otherworld.js';
 import { roar } from './roar.js';
 import { Flyer } from './flying.js';
 import { Haul } from './hauled.js';
+import { Implosions, gulp } from './implode.js';
 import { CHASING, CLIMBING, CULTIST, STAGGERED, WINDING } from './horde.js';
 import { POURED, Pours } from './pours.js';
 import { Jets } from './jets.js';
@@ -533,6 +534,8 @@ export const dressed = (LeapsView) => class extends LeapsView {
     this.swarm = new Swarm(game, this.cult, 230, { uniforms: this.air_, glsl: AIR });
     this.swarm.safe = outOfReach().safe;
     this.root.add(this.swarm.root);
+    this.ends = new Implosions(this.cult, this.root, 2);
+    this.endLamps = [0, 1].map(() => Object.assign(this.lamp(V(0, -9999, 0), 0x9fe0ff, 9, 2), { k: 0 }));
     this.men = ['#d8482c', '#3a78c8', '#d8a01e'].map((c) => new Spaceman(game, c));
     for (const m of this.men) this.root.add(m.root);
     // the ones who don't go anywhere: over the tiny hole, and in the room behind some of the portals
@@ -684,7 +687,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
 
   // Everybody who isn't you. t: s since the bang, for now
   // time: the clock everybody shares; bang: s since the wall in 3 went (under 0: it hasn't)
-  play(time, bang) {
+  play(time, bang, dt = 0) {
     const { swarm: S } = this;
     S.begin();
     // 3: one of the crew, and what's after him
@@ -738,20 +741,40 @@ export const dressed = (LeapsView) => class extends LeapsView {
     }
     // out of whatever's just gone; and the ones that are after you
     this.rends.list.forEach((o, k) => o.t >= 0 && o.t < POURED && o.mid.distanceTo(this.game.camera.position) < 90 && this.pours.put(k, o.t, S));
-    for (const [id, d] of this.game.dogs) if (d.kind === CULTIST) this.creeper(S, id, d, time);
+    for (const [id, d] of this.game.dogs) if (d.kind === CULTIST && !(this.game.time - this.lost?.get(id) < 2)) this.creeper(S, id, d, time);
     this.horror.crawl(time, S);
+    this.ends.update(dt);
+    const lit = this.ends.all.filter((o) => o.on);
+    this.endLamps.forEach((l, i) => ((l.k = lit[i]?.k ?? 0), lit[i] && l.p.copy(lit[i].at)));
     if (this.lockT === undefined || this.lockT > LOCK.end) this.flybys.update(time, time, S);
     S.end();
   }
 
   // One of them that's come for you (creepers.js)
   creeper(S, id, d, time) {
+    (this.seen ??= new Map()).set(id, d); // (for killed: by the time you hear about it, it's not in game.dogs)
+    if (this.seen.size > 24) this.seen.delete(this.seen.keys().next().value);
     const f = _w.set(-Math.sin(d.yaw), 0, -Math.cos(d.yaw));
     const at = _v.set(d.x, d.y + 0.02, d.z);
     const k = (d.rear = (d.rear ?? 0) + ((d.state === WINDING ? 1 : 0) - (d.rear ?? 0)) * 0.3);
     d.flash = Math.max(0, d.flash - 0.08);
     if (d.state === CLIMBING) S.put(at, _u.set(0, 1, 0), _n.copy(f).negate(), 1.2, 1, some(id, 5), true);
     else S.put(at, _u.copy(f).add(_n.set(0, 0.9 * k, 0)), _n.set(0, 1, 0).addScaledVector(f, -0.9 * k - 0.6 * d.flash).normalize(), 1.2 + 0.15 * k, d.state === CHASING ? 1 : k > 0.3 ? 0.5 + 0.5 * Math.sin(time * 30) : d.state === STAGGERED ? 0.9 : 0.1, some(id, 5), true);
+  }
+
+  // One of them's dead: hit, or over the edge (implode.js)
+  killed(e) {
+    const { game } = this;
+    const d = game.dogs.get(e.id) ?? this.seen?.get(e.id);
+    (this.lost ??= new Map()).set(e.id, game.time); // (it can still be in what the host sends for a moment)
+    game.dogs.delete(e.id);
+    const o = { x: e.x, y: e.y, z: e.z, yaw: 0, state: STAGGERED, ...d, flash: 0 };
+    let how = null;
+    this.creeper({ put: (at, way, up, size, gait, id) => (how = [this.swarm.pose(at, way, up, size).clone(), gait, id]) }, e.id, o, this.clock.value);
+    const v = e.what === 'lost' ? V(0, -9, 0) : V((e.dx ?? 0) * 1.6, 0.5, (e.dz ?? 0) * 1.6);
+    const it = this.ends.go('runner', how[0], { gait: how[1], id: how[2], v });
+    const near = clamp(1 - it.at.distanceTo(game.camera.position) / 32);
+    if (this.jet?.ready) gulp(this.jet.ready, this.jet.out(this.jet.ready), this.jet.ready.currentTime + 0.01, 0.9 * near, it.slow);
   }
 
   hud() {
@@ -888,6 +911,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
     }
     const hear = (n, l, w, r) => (game.sound.place?.(e.x, e.z), game.sound.sfx(n, l * Math.max(0, 1 - _v.set(e.x, e.y, e.z).distanceTo(game.camera.position) / 30), w, r), game.sound.place?.(null));
     if (e.what === 'creep') hear('clang', 0.45, 0, 0.8), hear('clang', 0.3, 0.35, 1.1), hear('clang', 0.35, 0.7, 0.95);
+    if (e.what === 'lost') this.killed(e);
     if (e.what === 'rear') hear('sdRumble', 0.6, 0, 1.9);
     if (e.what === 'back' && mine) P.back();
   }
@@ -898,7 +922,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
   dispose() {
     suitHands(this.game, false);
     this.jet?.keep(null), this.stream?.dispose();
-    this.rends.dispose(), this.airlock.dispose(), this.points.dispose(), this.swarm.dispose(), this.horror.dispose(), this.flybys.dispose(), this.other.dispose();
+    this.rends.dispose(), this.airlock.dispose(), this.points.dispose(), this.swarm.dispose(), this.ends.dispose(), this.horror.dispose(), this.flybys.dispose(), this.other.dispose();
     super.dispose();
   }
 
@@ -955,7 +979,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
     this.cult.time.value = time;
     if (d.lp?.b && !this.heard && this.T - d.lp.b < 1 && this.T >= d.lp.b) (this.heard = true), this.game.sound.sfx('grenade', 1, 0, 0.5), this.game.sound.sfx('thunder', 0.7, 0.05, 0.6);
     if (!d.lp?.b) this.heard = false;
-    if (!away) this.play(this.T ?? time, this.bangAt ?? (d.lp?.b ? (this.T ?? 0) - d.lp.b : -1));
+    if (!away) this.play(this.T ?? time, this.bangAt ?? (d.lp?.b ? (this.T ?? 0) - d.lp.b : -1), dt);
     const { x, z } = this.game.camera.position;
     for (const o of this.stood) {
       o.root.visible = Math.hypot(o.root.position.x - x, o.root.position.z - z) < 75;

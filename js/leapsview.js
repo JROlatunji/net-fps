@@ -2,6 +2,7 @@
 // textures”), and it's somebody else's job: docs/level-3-visual-handoff.md. Everything here is only what you see. What's solid, what moves and when is leaps.js, and none of
 // it's worked out from what's drawn, so all of this can be thrown away and done properly: draw the same shapes in the same places, and it plays the same.
 import * as THREE from 'three';
+import { CULTIST } from './horde.js';
 import { leaps } from './leaps.js';
 import { dressed } from './leapslook.js';
 import { Opening } from './opening.js';
@@ -27,6 +28,7 @@ export class Station extends Opening {
   }
   react(e) {
     if (e.k === 'leap') this.leaps.react(e);
+    if (e.k === 'kill' && e.kind === CULTIST) this.leaps.killed?.(e);
   }
   air() {
     return this.leaps.root.visible ? [0x02040a, 900, 4000] : super.air();
