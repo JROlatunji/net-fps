@@ -15,6 +15,7 @@ import { Flyer } from './flying.js';
 import { CHASING, CLIMBING, CULTIST, STAGGERED, WINDING } from './horde.js';
 import { POURED, Pours } from './pours.js';
 import { Jets } from './jets.js';
+import { Puffs } from './puffs.js';
 import { Jetstream, jetOf } from './jetstream.js';
 import { LOCK } from './level3.js';
 import { Horror, roof } from './leapshorror.js';
@@ -617,6 +618,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
   moving() {
     super.moving();
     this.rams = new Rams(this, this.pushers);
+    this.puffs = new Puffs(this, this.blasts); // (what goes off on the shafts)
     // (and the machine's slabs and jaws. rams.js)
     const jag = (m, id, lead, tooth) => { const { x, y, z } = m.scale; (m.geometry = bite(this, x, y, z, id, lead, tooth)), (m.material = this.torn), m.scale.setScalar(1); };
     this.beams.forEach(({ k }, i) => jag(k.children[0], 3 + i, [1, 0]));
@@ -889,7 +891,8 @@ export const dressed = (LeapsView) => class extends LeapsView {
   update(d, dt, time) {
     super.update(d, dt, time);
     if (!this.root.visible) return this.jet?.keep(null), void suitHands(this.game, false);
-    this.rams.update(this.game.leaper?.T !== undefined && !this.game.obs ? this.game.leaper.T + this.game.stepAcc : this.T);
+    const clock = this.game.leaper?.T !== undefined && !this.game.obs ? this.game.leaper.T + this.game.stepAcc : this.T;
+    this.rams.update(clock), this.puffs.update(clock, this.jet);
     for (const f of this.flaps) (f.glow.value.w = f.lit.visible ? 1 : 0), (f.lit.visible = false);
     this.flaps.forEach((f, i) => (this.under[i].k = f.glow.value.w ? 1 : 0.08));
     this.far.position.copy(this.game.camera.position);
