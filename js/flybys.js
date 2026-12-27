@@ -1,8 +1,8 @@
-// Bits of the station, torn off it, going past you and into it (the Groom, Dec 27): with the cult all over them, blowing holes in them, and hotdogs pouring out. All the way round the
+// Bits of the station, torn off it, going past you and into it (the Groom, Dec 27): with the cult all over them, blowing holes in them, and the hotdogs who were in there pouring out. All the way round the
 // jumps, and near you, and one every few seconds; and there's nowhere you can go that's near one of them, or whoever's on it (flights.js: worked out beforehand). Only to look at and to
 // listen to: it's all worked out from the clock everybody shares, so everybody sees the same one hit at the same moment. How often, how fast and how it looks are Claude's, NOT approved.
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { bakeClip, CAST_FPS, CastCrowd, castModel, frameAt } from './cast.js';
 import { NOISE, SNAP } from './devoted.js';
 import { FLIGHTS } from './flights.js';
 
@@ -24,16 +24,9 @@ const BITS = 26;
 const SPARKS = 34;
 const PUFFS = 11;
 
-// A hotdog, as big as you are. (They were somebody)
-function hotdog() {
-  const part = (g, r, gr, b) => { const q = g.index ? g.toNonIndexed() : g; q.deleteAttribute('uv'); q.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: q.attributes.position.count }, () => [r, gr, b]).flat(), 3)); return q; };
-  const bun = (s) => part(new THREE.CapsuleGeometry(0.2, 0.95, 2, 7).scale(0.72, 1, 1).translate(s * 0.17, 0, -0.05), 0.72, 0.4, 0.13);
-  const list = [part(new THREE.CapsuleGeometry(0.19, 1.42, 3, 8).translate(0, 0, 0.13), 0.68, 0.07, 0.035), bun(-1), bun(1)];
-  for (let i = 0; i < 9; i++) list.push(part(new THREE.BoxGeometry(0.15, 0.09, 0.06).rotateZ(i % 2 ? 0.8 : -0.8).translate(0, -0.62 + i * 0.155, 0.325), 1, 0.7, 0.02));
-  const g = mergeGeometries(list);
-  g.computeVertexNormals();
-  return g;
-}
+// Who comes out: Franks, and only Franks (his, Dec 27: the enemies, not food, and none of the others), alive and kicking. [model, walk, what else it does, how many in 30, m up its middle is]
+const WHO = [['frank', 'Walk', 'Claw', 30, 0.9]];
+const KIND = WHO.flatMap(([, , , n], k) => Array(n).fill(k));
 
 // Half of a module: a drum, bands round it, a hatch, a stub of a solar wing, and where it's come apart, torn. end: which half
 function half(end) {
@@ -92,7 +85,13 @@ export class Flybys {
     const many = (g, m, n) => { const o = new THREE.InstancedMesh(g, m, n); (o.frustumCulled = false), (o.count = 0); o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); look.root.add(o), mine.push(o); return o; };
     const own = (m) => (mine.push(m), m);
     this.halves = [-1, 1].map((e) => many(half(e), look.stone({ ROUND: 1 }), MOST));
-    this.dogs = many(hotdog(), own(this.game.lambert({ vertexColors: true, emissive: 0x2a1408 })), MOST * DOGS);
+    this.dogs = WHO.map(([id, walk, act, n, mid]) => {
+      const a = castModel(id);
+      if (!a) return null;
+      const crowd = new CastCrowd(a, n * MOST, (o) => this.game.lambert({ ...o, emissive: 0x7a7068, emissiveMap: o.map ?? null }), look.root);
+      for (const m of crowd.meshes) (m.userData.shared = true), (m.userData.moves = true);
+      return { crowd, mid, n: 0, clips: [bakeClip(a, walk), act && bakeClip(a, act)].filter(Boolean) };
+    });
     this.bits = many(look.cube, look.stone({ SOLO: 1 }, { uTone: { value: new THREE.Vector4(0.3, 0.32, 0.36, 5) } }), MOST * BITS);
     this.sparks = many(new THREE.BoxGeometry(0.07, 0.07, 1), own(new THREE.MeshBasicMaterial({ color: L.hot, fog: false, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })), MOST * SPARKS);
     const ball = new THREE.IcosahedronGeometry(1, 1);
@@ -125,11 +124,13 @@ export class Flybys {
       if (far < NEAR && e.t < LAST) on.push(Object.assign(e, { far }));
     });
     on.sort((a, b) => a.far - b.far);
-    const at = { h: 0, d: 0, b: 0, s: 0, p: 0 };
+    for (const o of this.dogs) if (o) o.n = 0;
+    const at = { h: 0, b: 0, s: 0, p: 0 };
     const flash = [];
     for (const e of on.slice(0, MOST)) this.one(e, T, at, flash, swarm);
     for (const h of this.halves) (h.count = at.h), (h.instanceMatrix.needsUpdate = true);
-    for (const [m, n] of [[this.dogs, at.d], [this.bits, at.b], [this.sparks, at.s], [this.puffs, at.p]]) (m.count = n), (m.instanceMatrix.needsUpdate = true);
+    for (const [m, n] of [[this.bits, at.b], [this.sparks, at.s], [this.puffs, at.p]]) (m.count = n), (m.instanceMatrix.needsUpdate = true);
+    for (const o of this.dogs) o?.crowd.finish(o.n);
     this.ages.needsUpdate = true;
     this.lamps.forEach((l, i) => ((l.k = flash[i]?.k ?? 0), flash[i] && l.p.copy(flash[i].p)));
     this.hear(on);
@@ -178,6 +179,8 @@ export class Flybys {
     }
     // hotdogs, out of the holes in it: a few, and then a lot, and then all the rest of them
     for (let i = 0; i < DOGS; i++) {
+      const who = this.dogs[KIND[(i * 7) % DOGS]];
+      if (!who) continue;
       const n = i < 5 ? 0 : i < 13 ? 1 : 2;
       const go = holes[n] + 1.1 * some(id + i, 31) * (n < 2 ? 1 : 0.35);
       const u = t - go;
@@ -188,8 +191,13 @@ export class Flybys {
       const fast = (n === 2 ? 5 + 9 * some(id + i, 35) : 2.5 + 4 * some(id + i, 35));
       const slow = (1 - Math.exp(-0.45 * u)) / 0.45;
       _p.addScaledVector(_d, 1.4 + fast * slow).addScaledVector(v, (n === 2 && f.hits ? 0 : 0.72) * slow).y -= 0.12 * u * u;
-      _q.setFromAxisAngle(_y.set(some(id + i, 36) - 0.5, some(id + i, 37) - 0.5, some(id + i, 38) - 0.5).normalize(), u * (1.5 + 4 * some(id + i, 39)));
-      this.dogs.setMatrixAt(at.d++, _m.compose(_p, _q, _s.setScalar((1.25 + 0.55 * some(id + i, 40)) * clamp(u * 9) * clamp((LAST - t) / 0.7) * this.shy(_p))));
+      _q.setFromAxisAngle(_y.set(some(id + i, 36) - 0.5, some(id + i, 37) - 0.5, some(id + i, 38) - 0.5).normalize(), some(id + i, 41) * 6 + u * (0.7 + 2 * some(id + i, 39)));
+      const big = (1.4 + 0.3 * some(id + i, 40)) * clamp(u * 9) * clamp((LAST - t) / 0.7) * this.shy(_p);
+      if (big < 0.02) continue;
+      // (about its middle, not its feet; and running on nothing, or having a go at whatever's nearest)
+      _m.compose(_p.add(_n.set(0, -who.mid * big, 0).applyQuaternion(_q)), _q, _s.setScalar(big));
+      const clip = who.clips[some(id + i, 42) > 0.6 ? who.clips.length - 1 : 0];
+      who.crowd.set(who.n++, _m, clip, frameAt(clip, u * (1.5 + some(id + i, 43)) + i / CAST_FPS, true), 0);
     }
     // each of the bangs: fire, sparks and bits. The last one's the big one
     holes.forEach((when, n) => {
@@ -249,7 +257,8 @@ export class Flybys {
     if (this.heard.size > 60) for (const id of [...this.heard.keys()].slice(0, 30)) this.heard.delete(id);
   }
   dispose() {
-    for (const o of this.mine) o.isInstancedMesh ? o.dispose() : o.dispose?.();
+    for (const o of this.mine) o.dispose?.();
+    for (const o of this.dogs) o?.crowd.texture?.dispose(), o?.crowd.meshes.forEach((m) => (m.dispose(), m.material.dispose()));
   }
 }
 const [_at, _v, _p, _c, _d, _x, _n, _s, _axis, _y] = Array.from({ length: 10 }, () => V(0, 0, 0));
