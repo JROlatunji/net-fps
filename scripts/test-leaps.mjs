@@ -6,6 +6,8 @@ import { STATION, LEAPS_CP, LOCK, LOCK_SAYS } from '../js/level3.js';
 import { OPEN } from '../js/level3.js';
 import { garden } from '../js/garden.js';
 import { leaps } from '../js/leaps.js';
+import { behind } from '../js/leapsrun.js';
+import { SHAFT, inShaft } from '../js/plunge.js';
 import { BEAT, PAIRS, ROUND, letsBy, singing } from '../js/answers.js';
 import { along } from '../js/breaches.js';
 import { BotTeam } from '../js/bot.js';
@@ -183,7 +185,7 @@ assert.ok(pal().c.hp === pal().c.maxHp && !pal().c.down, 'and it costs nothing')
 }
 // wrong portals: thrown back out; or in with the cult, and then back to the checkpoint, and checkpoints still count
 {
-  const [cult, wrong] = [J.PORTAL.findIndex((o, i) => o.cult && i !== V.way), J.PORTAL.findIndex((o, i) => !o.cult && i !== V.way)];
+  const [cult, wrong] = ['ring', 'palm'].map((k) => J.PORTAL.findIndex((o, i) => i !== V.way && behind(V, i) === k));
   const p = pal();
   const into = (i) => { p.lv.out = 0; const o = J.PORTAL[i]; Object.assign(p.m, { x: o.c[0], y: o.c[1], z: o.c[2], vx: 0, vy: 0, vz: 0, g: 0 }); applyInput(w, 'pal', still()); hear(w); };
   // shut, while she's leading them: you stay out on the ledge, and it isn't counted as a go. (There and back, whichever it is)
@@ -192,16 +194,17 @@ assert.ok(pal().c.hp === pal().c.maxHp && !pal().c.down, 'and it costs nothing')
     when(1), into(i);
     assert.ok(Math.hypot(p.m.x - J.PORTAL[i].c[0], p.m.z - J.PORTAL[i].c[2]) < 1 && Math.hypot(p.m.vx, p.m.vz) < 3, 'shut: ' + i);
   }
-  assert.equal(got('right', 'pal').length + got('wrong', 'pal').length + got('den', 'pal').length, 0);
+  assert.equal(['right', 'palm', 'plunge', 'ring'].flatMap((k) => got(k, 'pal')).length, 0);
   assert.ok(got('shut', 'pal').length, 'and it says so');
   when(6);
   into(wrong);
-  assert.ok(got('wrong', 'pal').length && Math.hypot(p.m.vx, p.m.vz) > 15, 'thrown back out');
+  assert.ok(got('palm', 'pal').length && p.m.pm, 'in her hand');
+  Object.assign(p.m, { pm: 0 });
+  assert.ok(V.raid && got('letout').length === 1, 'and the cult is out');
+  V.raid = null, applyInput(w, 'pal', still()); // (that's further down)
   into(cult);
-  assert.ok(got('den', 'pal').length && Math.hypot(p.m.x - J.DEN[0], p.m.z - J.DEN[2]) < 1, 'in with them');
-  const n = p.lv.falls;
-  for (let i = 0; i < 60 * 5; i++) applyInput(w, 'me', still()), applyInput(w, 'pal', still()), i % 2 && tick(w);
-  assert.equal(p.lv.falls, n + 1);
+  assert.ok(got('ring', 'pal').length && p.m.vd, 'in the middle of their marks');
+  Object.assign(p.m, { vd: 0 }), (V.raid = null);
   const at = J.RAILS[8];
   Object.assign(p.m, { x: at[0], y: at[1], z: at[2], vx: 0, vy: 0, vz: 0, g: 1 });
   for (let i = 0; i < 4; i++) applyInput(w, 'pal', still()), tick(w);
@@ -259,6 +262,151 @@ for (const alone of [true, false]) {
   assert.ok(jumped > 6 * 15 && Math.max(...falls) > 0 && falls.reduce((a, n) => a + n) / 6 < 15, 'and they jump, and fall: ' + falls);
   if (!alone) assert.ok(b.dir.stage === 'leaps' && !b.dir.lv.open, 'the door waits for you');
   console.log(`six bots${alone ? '' : ', and you stood at the start'}: ${t.toFixed(0)} s, falls ${falls.join(' ')}, ${most.toFixed(0)} ms at the slowest`);
+}
+// a wrong portal, and what it costs (letout.js): the cult's out, every portal's shut (home too) till they're dead, they can take you back a checkpoint, falling off doesn't make you better,
+// and then home's another one
+for (const fights of [true, false]) {
+  const { CULTIST, damageHotdog } = await import('../js/horde.js');
+  const c = createWorld({ seed: 5, map: STATION, startCp: LEAPS_CP });
+  addPlayer(c, 'me', undefined, 'mother');
+  const p = c.players.get('me');
+  const V = c.dir.lv;
+  const [heard, there] = [[], () => [...c.horde.on].map((v, i) => (v && c.horde.kind[i] === CULTIST ? i : -1)).filter((i) => i >= 0)];
+  let last = 0;
+  const run = (s, each = () => {}) => { for (let i = 0; i < s * 60; i++) applyInput(c, 'me', still()), i % 2 && (tickWorld(c, DT * 2), each(), c.log.forEach((e) => e.seq > last && ((last = e.seq), e.k === 'leap' && heard.push(e)))); };
+  run(0.2), (V.lock = false), (V.hatch = 0.01), (V.said = 99), (V.vow = 5);
+  c.dir.t = 20 * ROUND + 6;
+  const way = V.way;
+  const into = (i) => (Object.assign(p.m, { x: J.PORTAL[i].c[0], y: J.PORTAL[i].c[1], z: J.PORTAL[i].c[2], vx: 0, vy: 0, vz: 0, g: 0 }), applyInput(c, 'me', still()));
+  const stand = () => { if (!(p.lv.out > 0 || p.lv.den > 0) && p.lv.rail === 7) Object.assign(p.m, { x: 148.5, y: -54.2, z: 46, vx: 0, vy: 0, vz: 0, g: 1 }); };
+  p.lv = { rail: 7, out: 0, den: 0, falls: 0 }, run(0.1, stand);
+  into(J.PORTAL.findIndex((o, i) => i !== way && behind(V, i) === 'fall')), run(0.1);
+  assert.ok(V.raid && worldEntities(c)['d:0'].lp.x === -1, 'let out');
+  (p.m.pl = 0), (V.raid.hold = 0), stand(), run(0.1);
+  assert.ok(V.raid && worldEntities(c)['d:0'].lp.x > 0 && p.m.rd === 1, 'let out, and everybody knows');
+  into(way), run(0.1), assert.ok(!V.found, 'home is shut too');
+  if (fights) {
+    // falling off's no way to get better
+    (p.c.hp = 40), (p.lv.out = 0.01), run(0.1), assert.ok(p.c.hp <= 40, 'no better for falling');
+    let most = 0;
+    run(25, () => { stand(), (p.c.hp = p.c.maxHp), (most = Math.max(most, there().length)); for (const i of there()) if (Math.abs(c.horde.y[i] + 54.2) < 0.01 && c.horde.on[i]) damageHotdog(c.horde, i, 999, p.m.x, p.m.z, 0.5, 6, c.events, 'me', 'heavy', c.time); });
+    assert.ok(!heard.some((e) => e.what === 'taken') && most > 0);
+  } else {
+    let well = 0;
+    run(40, () => { stand(); if (!well && p.lv.rail === 6 && !(p.lv.out > 0)) well = p.c.hp; });
+    assert.ok(p.lv.rail === 6 && heard.some((e) => e.what === 'taken') && !p.c.down && well > p.c.maxHp * 0.9, 'they get you, and it is back to the one before');
+  }
+  assert.ok(!V.raid && V.way !== way && !worldEntities(c)['d:0'].lp.x && heard.some((e) => e.what === 'moved'), 'and home is another one: ' + JSON.stringify(V.raid));
+  assert.ok(!there().some((i) => V.crew.get(c.horde.id[i])?.raid));
+}
+// the first of the wrong ones (plunge.js): all the way down, whatever you press, with nowhere to land; out of the one you went in by, on to the platform; and ten of them, once you're there
+{
+  const { CULTIST } = await import('../js/horde.js');
+  const took = [];
+  for (let n = 0; n < 12; n++) {
+    const c = createWorld({ seed: 5 + n, map: STATION, startCp: LEAPS_CP });
+    addPlayer(c, 'me', undefined, 'mother');
+    const p = c.players.get('me');
+    const V = c.dir.lv;
+    let worst = 0;
+    let mine = null;
+    const step = (i, k) => {
+      const q = still(i);
+      if (k % 12 === 0 || !mine) mine = JSON.parse(JSON.stringify(worldEntities(c).me));
+      const was = p.m.pl;
+      (mine = stepPlayer(mine, q)), applyInput(c, 'me', q), k % 2 && tickWorld(c, DT * 2);
+      if (was && p.m.pl) worst = Math.max(worst, Math.hypot(mine.x - p.m.x, mine.y - p.m.y, mine.z - p.m.z));
+      else mine = null;
+    };
+    for (let k = 0; k < 12; k++) step({}, k);
+    (V.lock = false), (V.hatch = 0.01), (V.said = 99), (V.vow = 5), (c.dir.t = 20 * ROUND + 6);
+    p.lv = { rail: 7, out: 0, den: 0, falls: 0 };
+    // (each of the twelve, with home and what's behind it put wherever makes it one of these)
+    (V.way = (n + 1) % 12), (V.seed = 300 - (n % 3)), assert.equal(behind(V, n), 'fall');
+    Object.assign(p.m, { x: J.PORTAL[n].c[0], y: J.PORTAL[n].c[1], z: J.PORTAL[n].c[2], vx: 0, vy: 0, vz: 0, g: 0, T: c.dir.t });
+    step({}, 0);
+    assert.ok(p.m.pl && V.raid.left === 10 && worldEntities(c)['d:0'].lp.x === -1, 'in at the top, and the portals are shut');
+    let t = 0;
+    for (let k = 0; p.m.pl && t < 20; k++, t += DT) step({ f: 1, sprint: true, jump: k % 40 < 20, yaw: k / 90 }, k), p.m.pl && assert.ok(!p.m.g && inShaft(p.m.x, p.m.y, p.m.z) && !(p.lv.out > 0), 'falling: ' + [p.m.x, p.m.y, p.m.z]);
+    took.push(t);
+    assert.ok(![...c.horde.on].some((v, i) => v && c.horde.kind[i] === CULTIST && V.crew.get(c.horde.id[i])?.raid), 'they wait for you');
+    for (let k = 0; !p.m.g && k < 300; k++) step({}, k);
+    assert.ok(p.m.g && Math.abs(p.m.y + 54.2) < 0.01 && Math.hypot(p.m.x - 148.5, p.m.z - 46) < 1.5 && p.lv.falls === 0, `out of ${n}, and on to the platform: ` + [p.m.x, p.m.y, p.m.z]);
+    for (let k = 0; k < 60 * 3; k++) step({}, k);
+    assert.ok(worldEntities(c)['d:0'].lp.x === 10 && V.raid.out >= 2, 'and there they are');
+    assert.ok(worst < 0.05, 'my own machine falls the same: ' + worst);
+  }
+  console.log(`the fall: ${took[0].toFixed(1)} s, ${SHAFT.y1 - SHAFT.y0} m, and on to the platform out of all twelve`);
+}
+// the last of them (ringed.js): nowhere to go, till it lets you out over the platform; and ten Franks come down with you, on to it, and can be fought
+{
+  const { FRANK, damageHotdog } = await import('../js/horde.js');
+  const { LASTS, inVoid } = await import('../js/ringed.js');
+  const c = createWorld({ seed: 5, map: STATION, startCp: LEAPS_CP });
+  addPlayer(c, 'me', undefined, 'mother');
+  const p = c.players.get('me');
+  const V = c.dir.lv;
+  const run = (n, i = {}, each = () => {}) => { for (let k = 0; k < n; k++) applyInput(c, 'me', still(typeof i === 'function' ? i(k) : i)), k % 2 && tickWorld(c, DT * 2), each(); };
+  const franks = () => [...c.horde.on].map((v, i) => (v && c.horde.kind[i] === FRANK ? i : -1)).filter((i) => i >= 0);
+  run(12), (V.lock = false), (V.hatch = 0.01), (V.said = 99), (V.vow = 5), (c.dir.t = 20 * ROUND + 6);
+  p.lv = { rail: 7, out: 0, den: 0, falls: 0 };
+  const n = J.PORTAL.findIndex((o, i) => i !== V.way && behind(V, i) === 'ring');
+  Object.assign(p.m, { x: J.PORTAL[n].c[0], y: J.PORTAL[n].c[1], z: J.PORTAL[n].c[2], vx: 0, vy: 0, vz: 0, g: 0, T: c.dir.t });
+  run(1), assert.ok(p.m.vd && V.raid.who === 'franks');
+  run(Math.floor((LASTS - 0.2) * 60), (k) => ({ f: 1, sprint: true, jump: k % 40 < 20, yaw: k / 50 }), () => assert.ok(p.m.vd && inVoid(p.m.x, p.m.y, p.m.z) && !franks().length, 'nowhere to go'));
+  let high = 0;
+  run(40, {}, () => { for (const i of franks()) high = Math.max(high, c.horde.y[i] + 54.2); });
+  assert.ok(!p.m.vd && franks().length === 10 && high > 8, `ten of them, coming down: ${franks().length} ${high}`);
+  run(150, {}, () => (p.c.hp = p.c.maxHp));
+  assert.ok(p.lv.falls === 0 && franks().every((i) => Math.abs(c.horde.y[i] + 54.2) < 0.01), 'and all of you on the platform');
+  let hurt = 0;
+  run(60 * 6, {}, () => { if (p.c.hp < p.c.maxHp) hurt++; p.c.hp = p.c.maxHp; if (!(p.lv.out > 0)) Object.assign(p.m, { x: 148.5, y: -54.2, z: 46, vx: 0, vz: 0 }); });
+  assert.ok(hurt > 3, 'they go for you');
+  for (const i of franks()) damageHotdog(c.horde, i, 999, p.m.x, p.m.z, 0.5, 6, c.events, 'me', 'heavy', c.time);
+  run(60 * 11);
+  assert.ok(!V.raid && !franks().length, 'and once they are dead, the portals are open again');
+}
+// the second of them (palmed.js): in her hand, with no getting off it; she says something to you, a different one every time; and then you're back, and it's the Choir
+{
+  const { CHOIR } = await import('../js/horde.js');
+  const { PALM, WORDS } = await import('../js/palmed.js');
+  const { LINES, lineTime } = await import('../js/grace.js');
+  assert.ok(WORDS.every((id) => LINES[id]?.[0].startsWith('Ghrill,') && lineTime(id) > 5), 'all of them read out');
+  const c = createWorld({ seed: 5, map: STATION, startCp: LEAPS_CP });
+  addPlayer(c, 'me', undefined, 'mother');
+  const p = c.players.get('me');
+  const V = c.dir.lv;
+  const said = [];
+  let last = 0;
+  let [worst, mine, hits] = [0, null, 0];
+  const step = (i, k) => {
+    const q = still(i);
+    if (k % 12 === 0 || !mine) mine = JSON.parse(JSON.stringify(worldEntities(c).me));
+    const was = p.m.pm;
+    (mine = stepPlayer(mine, q)), applyInput(c, 'me', q), k % 2 && tickWorld(c, DT * 2);
+    if (was && p.m.pm) worst = Math.max(worst, Math.hypot(mine.x - p.m.x, mine.y - p.m.y, mine.z - p.m.z));
+    else mine = null;
+    c.log.forEach((e) => { if (e.seq > last) { last = e.seq; if (e.k === 'say' && WORDS.includes(e.id)) said.push([e.id, e.to]); if (e.k === 'leap' && e.what === 'hit') hits++; } });
+  };
+  for (let k = 0; k < 12; k++) step({}, k);
+  (V.lock = false), (V.hatch = 0.01), (V.said = 99), (V.vow = 5);
+  for (let go = 0; go < 5; go++) {
+    (c.dir.t = (Math.ceil(c.dir.t / ROUND) + 1) * ROUND + 6), (V.raid = null);
+    for (let i = 0; i < c.horde.used; i++) c.horde.on[i] = 0;
+    p.lv = { rail: 7, out: 0, den: 0, falls: 0 }, (p.c.hp = p.c.maxHp);
+    const n = J.PORTAL.findIndex((o, i) => i !== V.way && behind(V, i) === 'palm');
+    p.m = { ...p.m, pm: 0, pl: 0, x: J.PORTAL[n].c[0], y: J.PORTAL[n].c[1], z: J.PORTAL[n].c[2], vx: 0, vy: 0, vz: 0, g: 0, T: c.dir.t, rd: 0 };
+    step({}, 0);
+    assert.ok(p.m.pm && V.raid.who === 'choir', 'in her hand');
+    let t = 0;
+    for (let k = 0; p.m.pm && t < 20; k++, t += DT) step({ f: 1, sprint: true, jump: k % 50 < 25, yaw: k / 70 }, k), p.m.pm && assert.ok(Math.hypot(p.m.x - PALM.x, p.m.z - PALM.z) < PALM.r + 0.01 && p.m.y >= PALM.y, 'no getting off it');
+    assert.ok(t > 6 && t < 13 && said.length === go + 1 && said[go][1] === 'me', `she says one, to you: ${t} ${JSON.stringify(said)}`);
+    assert.ok(p.m.g && Math.abs(p.m.y + 54.2) < 0.01 && p.lv.falls === 0, 'and back on the platform');
+    for (let k = 0; k < 60 * 6; k++) (p.c.hp = p.c.maxHp), step({}, k);
+    assert.ok([...c.horde.on].some((v, i) => v && c.horde.kind[i] === CHOIR), 'with the Choir');
+  }
+  assert.equal(new Set(said.map(([id]) => id)).size, 5, 'never the same one again till they have all been said');
+  assert.ok(hits > 8 && worst < 0.05, 'they sing, and it gets you if you stand there: ' + [hits, worst]);
 }
 // the Choir over the tiny hole: who's next is known before they sing; what they sing gets you if you stand there, once each; and it breaks on what you're stood on
 {

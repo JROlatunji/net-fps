@@ -6,6 +6,8 @@ The Groom loves level 2's dialogue as of Dec 25: “Remember this tone throughou
 
 **What he says is direction, not script** (Dec 25: “another example of you taking something I said verbatim instead of in general”). When he describes a line, a mood or a sound (“mwahahaha”), work out what he's after and write it fresh, in that character's voice. Never paste his words in. And every line gets read out by a voice: no written-out laughs, groans or noises.
 
+**No little explainer texts on the screen** (Dec 27: “annoying as fuck”). Don't caption what's just happened, count things down or tell people what to do (“Not that one”, “The cult's been let out. 8 left”). Show it, or let them work it out.
+
 ## Other agents are working on this too
 
 Several at once, since Dec 26. `main` is what everybody shares, and it's what's live.

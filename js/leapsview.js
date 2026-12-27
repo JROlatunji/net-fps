@@ -2,7 +2,7 @@
 // textures”), and it's somebody else's job: docs/level-3-visual-handoff.md. Everything here is only what you see. What's solid, what moves and when is leaps.js, and none of
 // it's worked out from what's drawn, so all of this can be thrown away and done properly: draw the same shapes in the same places, and it plays the same.
 import * as THREE from 'three';
-import { CULTIST, devotee } from './horde.js';
+import { CHOIR, CULTIST, devotee } from './horde.js';
 import { leaps } from './leaps.js';
 import { DecksView } from './decksview.js';
 import { dressed } from './leapslook.js';
@@ -33,7 +33,7 @@ export class Station extends Opening {
   }
   react(e) {
     if (e.k === 'leap') this.leaps.react(e);
-    if (e.k === 'kill' && e.kind === CULTIST) this.leaps.killed?.(e);
+    if (e.k === 'kill' && (e.kind === CULTIST || e.kind === CHOIR)) this.leaps.killed?.(e);
     else if (e.k === 'kill' && devotee(e.kind)) this.decks?.killed(e);
     if (e.k === 'deck') this.decks?.react(e);
   }
@@ -266,8 +266,7 @@ class LeapsView {
     if (e.what === 'open') this.say('The way’s open', 2);
     if (!mine && !all) return;
     if (e.yaw !== undefined) (game.yaw = e.yaw), (game.pitch = 0);
-    const words = { rail: 'Checkpoint', shoved: 'Shoved', blown: 'Boom', hit: 'Hit', wrong: 'Not that one', shut: 'Not yet', den: 'Not that one', right: 'That’s the one' };
-    if (words[e.what]) this.say(words[e.what], e.what === 'right' ? 2.2 : 1);
+    if (e.what === 'rail') this.say('Checkpoint', 1);
   }
 
   update(d, dt, time) {
@@ -326,7 +325,7 @@ class LeapsView {
       const { n, of, o, k: lock_ } = d.lp ?? {};
       const down = me && inRoom(J, me);
       // (the first jump of all: how your jets work)
-      const learn = me && !lock_ && me.z > 1.4 && me.y > -7 ? (me.y < -1 ? 'No harm done. The stairs are behind you' : me.g ? 'Jump, and jump again in the air. Then hold it, to float' : me.ju ? 'Hold it…' : 'Again!') : '';
+      const learn = me && !lock_ && Math.abs(me.x) < 6 && me.z < 22 && me.z > 1.4 && me.y > -7 ? (me.y < -1 ? 'No harm done. The stairs are behind you' : me.g ? 'Jump, and jump again in the air. Then hold it, to float' : me.ju ? 'Hold it…' : 'Again!') : '';
       const shut = me && !lock_ && !d.lp?.h && me.g && me.z <= 1.4 && me.z > -3.2 && me.y > -1 ? 'Hit the switch to open the door' : '';
       const text = shut || learn || (down && !o && of > 1 && n < of ? `${n} of ${of} here` : '');
       if (this.word.textContent !== text) this.word.textContent = text;

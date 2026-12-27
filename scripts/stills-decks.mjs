@@ -78,8 +78,8 @@ await Promise.all([...groups].map(async ([cp, list]) => {
         me: g.net.myId, bot: [...W.players.keys()].find((id) => id !== g.net.myId), put,
         tick: (s) => step(s),
         at: (L, x, z) => { const i = idx(L.id); (h.x[i] = x), (h.z[i] = z); },
-        clear: () => { for (let i = 0; i < h.used; i++) if (h.on[i] && h.kind[i] === 23) (h.on[i] = 0), h.alive--; },
-        bearer: (x, z) => { const i = [...h.kind].findIndex((k, n) => k === 23 && h.on[n]); (h.kind[i] = 24), (h.x[i] = x), (h.z[i] = z), (h.hp[i] = 200); },
+        clear: () => { for (let i = 0; i < h.used; i++) if (h.on[i] && h.kind[i] === 24) (h.on[i] = 0), h.alive--; },
+        bearer: (x, z) => { const i = [...h.kind].findIndex((k, n) => k === 24 && h.on[n]); (h.kind[i] = 25), (h.x[i] = x), (h.z[i] = z), (h.hp[i] = 200); },
       };
       new Function('V', 'w', prep)(V, w);
       put(g.net.myId, at[0], at[2]);

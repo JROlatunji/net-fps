@@ -8,20 +8,32 @@ import { stepCreepers, stirred } from './creepers.js';
 import { clearHorde } from './horde.js';
 import { layGarden } from './garden.js';
 import { leaps } from './leaps.js';
+import { BITE, letOut, packLetOut, raiding, stepLetOut } from './letout.js';
+import { BURST, CHOIR_COME, SPEAKS, WORDS, palmed, stepPalmed } from './palmed.js';
+import { COME, SHAFT, plunge, spat, stepPlunge } from './plunge.js';
 import { LOCK, LOCK_NOISES, LOCK_SAYS } from './level3.js';
+import { FRANKS, LASTS, dropped, ringed, stepRinged } from './ringed.js';
 import { stepTease } from './teases.js';
 import { lastVow, stepVows } from './vows.js';
 
 const BACK = 0.9; // s from falling to being back at your checkpoint
-const DEN = 2.6; // s till the cult has you, through one of the wrong portals
 const ALL_IN = 2; // s after the last one's in, till the door opens
 const THROUGH = 6; // s from the first of you getting to the end of the corridor, till it's over
 export const SHOT = { every: 0.9, far: 62, v: 19, r: 0.95, push: 0.15, life: 4 };
+const thrown = ({ n }, vx, vz) => vx * n[0] + vz * n[1] > 2.5; // (on your way back out of one)
+// What's behind a wrong one: one of three things, and all three are the Groom's (Dec 27). plunge.js, palmed.js, ringed.js
+// Which is where is different every go. ?wrong=fall (or palm, or ring) in the address: they're all that one, and you start in front of them, to try it
+const WRONG = ['fall', 'palm', 'ring'];
+const TRY = WRONG.find((k) => k === new URLSearchParams(globalThis.location?.search ?? '').get('wrong'));
+export const behind = (V, po) => TRY ?? WRONG[(po + V.seed) % 3];
 const DID = [null, 'shoved', 'blown', 'stranded', 'portal'];
 
 // One step of it. All of it's in the state, as plain numbers, so that it's the same on your own machine as on the host's. lp: 1, in here; T: the clock everything moves by; od: the last door's open; hd: the first one is;
 // ju: you've pushed; fu: what's left in your jets; jh: holding jump; bu: they're lit; fl: they're holding you up; lo: tumbling; gr: s you can still jump for; ri: on the lift; ad: s stuck; sx, sz, sk: sliding, which way; wh, po: what's happened to you
 export function stepLeap(state, input) {
+  if (state.pl) return stepPlunge(state, input); // (down the shaft: plunge.js)
+  if (state.pm) return stepPalmed(state, input); // (in her hand: palmed.js)
+  if (state.vd) return stepRinged(state, input); // (in the middle of their marks: ringed.js)
   const J = leaps();
   const [sin, cos] = [Math.sin(input.yaw), Math.cos(input.yaw)];
   let [x, z] = state.h ? [0, 0] : [-sin * input.f + cos * input.s, -cos * input.f - sin * input.s];
@@ -31,14 +43,14 @@ export function stepLeap(state, input) {
   const T = (state.T ?? 0) + input.dt;
   const what = input.dt > 0 ? J.step(s, { x, z, run: Boolean(input.sprint), jump: Boolean(input.jump) && !state.h, k: state.k }, T, input.dt, Boolean(state.od), Boolean(state.hd)) : null;
   // (shut, till she's led all of them: answers.js. You're kept out on the ledge in front of it)
-  if (what === 'portal' && !letsBy(T)) { const { n } = J.PORTAL[s.portal]; (s.v[0] = n[0] * 2), (s.v[2] = n[1] * 2); }
+  if (what === 'portal' && (state.rd || !letsBy(T)) && !thrown(J.PORTAL[s.portal], s.v[0], s.v[2])) { const { n } = J.PORTAL[s.portal]; (s.v[0] = n[0] * 2), (s.v[2] = n[1] * 2); }
   return {
     ...state, x: s.p[0], y: s.p[1], z: s.p[2], vx: s.v[0], vy: s.v[1], vz: s.v[2], g: s.on ? 1 : 0, yaw: input.yaw, pitch: input.pitch, T,
     ri: s.ride ? 1 : 0, ju: s.pushed ? 1 : 0, fu: s.fuel, jh: s.held ? 1 : 0, bu: s.burn ? 1 : 0, fl: s.floating ? 1 : 0, lo: s.lost ? 1 : 0, gr: s.grace, ad: s.adrift, sx: s.slip?.[0] ?? 0, sz: s.slip?.[1] ?? 0, sk: s.slick ? 1 : 0, wh: Math.max(0, DID.indexOf(what)), po: what === 'portal' ? s.portal : -1,
   };
 }
 
-const at = ([x, y, z], yaw = 0, m = {}) => ({ x, y, z, vx: 0, vy: 0, vz: 0, g: 1, yaw, pitch: 0, k: 1, h: 0, lp: 1, T: m.T ?? 0, od: m.od ?? 0, hd: m.hd ?? 0 });
+const at = ([x, y, z], yaw = 0, m = {}) => ({ x, y, z, vx: 0, vy: 0, vz: 0, g: 1, yaw, pitch: 0, k: 1, h: 0, lp: 1, T: m.T ?? 0, od: m.od ?? 0, hd: m.hd ?? 0, rd: m.rd ?? 0 });
 const ROLLS = 0.95; // s from the switch till you can get through
 const REACH = 2.4; // m from it that you can hit it from
 const PATIENT = 40; // s they'd wait for one of you to do it (Claude's, NOT approved)
@@ -46,7 +58,7 @@ const hatched = (d) => Boolean(d.lv?.hatch) && d.t >= d.lv.hatch + ROLLS;
 const inPit = (m) => m.y < -0.3 && m.y > -7 && m.z > 1.2 && m.z < 14.5 && Math.abs(m.x) < 3.2;
 // (in the last room, inside its round wall: not falling past it. leapsview.js too)
 export const inRoom = (J, m) => m.y < -80 && m.y > -90 && m.x < J.DOOR.x0 && Math.hypot(m.x - J.HUB.x, m.z - J.HUB.z) < J.HUB.r;
-const fresh = () => ({ rail: 0, out: 0, den: 0, falls: 0 });
+const fresh = () => ({ rail: 0, out: 0, den: 0, falls: 0, down: -1 }); // (down: the portal you're falling from)
 
 export function enterLeaps(world, d) {
   const J = leaps();
@@ -69,7 +81,7 @@ export function readyLeap(world, p) {
   if (m.T === undefined || Math.abs(m.T - world.dir.t) > 0.12) m.T = world.dir.t;
   m.od = world.dir.lv?.open ?? 0;
   m.hd = hatched(world.dir) ? 1 : 0;
-  if (p.lv?.den > 0) m.h = 1; // (in with the cult: you don't get to go anywhere near them)
+  m.rd = world.dir.lv?.raid ? 1 : 0; // (the portals are all shut: letout.js)
 }
 
 // And after it: what's happened to you
@@ -83,8 +95,8 @@ export function afterLeap(world, p) {
   const tell = (what, more = {}) => world.events.push({ k: 'leap', p: p.id, what, ...more });
   if (what === 'stranded') return fall(world, p);
   if (what === 'portal') {
-    if (!p.bot) d.lv.had = true; // (one of you's had a go: leapsbot.js)
-    if (!letsBy(m.T)) { // (shut: stepLeap, above)
+    if (thrown(J.PORTAL[m.po], m.vx, m.vz)) return;
+    if (m.rd || !letsBy(m.T)) { // (shut: stepLeap, above)
       if (!(L.said > world.time)) tell('shut');
       L.said = world.time + 0.6;
       return;
@@ -96,10 +108,21 @@ export function afterLeap(world, p) {
     L.said = world.time + 0.6;
     return;
   }
-  const o = J.PORTAL[m.po];
+  const kind = m.po === d.lv.way ? 'home' : behind(d.lv, m.po);
+  const all = [...world.players.values()];
+  if (kind === 'fall') letOut(world, d.lv, all, COME, (SHAFT.y1 - SHAFT.y0) / 10); // (they wait for you)
+  else if (kind === 'palm') letOut(world, d.lv, all, CHOIR_COME(Math.max(1, all.filter((q) => !q.bot && q.lv?.rail === 7).length)), 20, 'choir');
+  else if (kind === 'ring') letOut(world, d.lv, all, FRANKS, 20, 'franks');
   if (m.po === d.lv.way) (p.m = at(J.BEHIND, -Math.PI / 2, m)), (d.lv.found = true), tell('right', { yaw: -Math.PI / 2 });
-  else if (o.cult) (p.m = at(J.DEN, m.yaw, m)), (L.den = DEN), tell('den');
-  else Object.assign(m, { vx: o.n[0] * 24, vy: 7, vz: o.n[1] * 24, g: 0, ju: 1, fu: 0, gr: 0 }), tell('wrong');
+  else if (kind === 'fall') (L.down = m.po), (p.m = plunge(m, all.indexOf(p))), tell('plunge');
+  else if (kind === 'palm') (L.words = words(world, d.lv)), (p.m = palmed(m, L.words, all.indexOf(p))), tell('palm', { yaw: Math.PI });
+  else (p.m = ringed(m)), tell('ring');
+}
+
+// What she says to you: not one that's been said, till they all have
+function words(world, V) {
+  if (!V.words?.length) V.words = [...WORDS];
+  return V.words.splice(Math.floor(world.rand() * V.words.length), 1)[0];
 }
 
 function fall(world, p) {
@@ -107,6 +130,12 @@ function fall(world, p) {
   if (L.out > 0) return;
   (L.out = BACK), (L.den = 0), L.falls++;
   world.events.push({ k: 'leap', p: p.id, what: 'fell', n: L.rail });
+}
+
+// (?wrong=: straight there)
+function tryIt(world, V, J) {
+  (V.hatch = 0.01), (V.said = 99), (V.vow = 5), (V.face = 0.4);
+  for (const p of world.players.values()) (p.lv = { ...fresh(), rail: 7 }), (p.m = at(J.RAILS[7], Math.PI, p.m)), world.events.push({ k: 'leap', p: p.id, what: 'rail', n: 7, sec: 8, yaw: Math.PI });
 }
 
 // Every tick, on the host
@@ -119,9 +148,11 @@ export function stepLeaps(world, d, dt, { over, say = () => {}, speak = () => {}
     at(LOCK_SAYS, speak), at(LOCK_NOISES, (what) => world.events.push({ k: 'space', what }));
     V.lock = d.t < LOCK.end;
     if (!V.lock) (V.said = 1), say('chk1'), say('chk1b'); // (the first checkpoint's in there with you)
+    if (!V.lock && TRY) tryIt(world, V, J);
     return;
   }
   const all = [...world.players.values()];
+  if (V.face > 0 && (V.face -= dt) <= 0) for (const p of all) world.events.push({ k: 'leap', p: p.id, what: 'back', yaw: Math.PI }); // (tryIt: once the airlock's camera has let go)
   const real = all.filter((p) => !p.bot);
   const who = real.length ? real : all;
   for (const p of all) {
@@ -131,13 +162,33 @@ export function stepLeaps(world, d, dt, { over, say = () => {}, speak = () => {}
       if ((L.out -= dt) > 0) continue;
       const [x, y, z, yaw] = J.RAILS[L.rail];
       p.m = at([x, y, z], yaw, m);
-      p.c.hp = p.c.maxHp;
+      if (!raiding(V, y, z)) p.c.hp = p.c.maxHp; // (or you'd jump off for it)
       world.events.push({ k: 'leap', p: p.id, what: 'back', yaw });
       stepTease(world, V, p, { quiet, tease }); // (again? Grace has noticed)
       continue;
     }
-    if (L.den > 0) {
-      if ((L.den -= dt) <= 0) fall(world, p);
+    // (all the way down: and out you come)
+    if (m.pl) {
+      if (m.y > SHAFT.y0) continue;
+      p.m = spat(m, L.down), (L.down = -1);
+      if (V.raid) V.raid.hold = 0;
+      world.events.push({ k: 'leap', p: p.id, what: 'spat', yaw: p.m.yaw });
+      continue;
+    }
+    // (in her hand, till she's said it: and then it all goes)
+    if (m.pm) {
+      if (L.words && m.pt >= SPEAKS) tease(L.words, p.id), (L.words = null);
+      if (m.pt < m.pe) continue;
+      p.m = at(BURST, Math.PI, m);
+      if (V.raid) V.raid.hold = 0;
+      world.events.push({ k: 'leap', p: p.id, what: 'burst', yaw: Math.PI });
+      continue;
+    }
+    if (m.vd) {
+      if (m.vt < LASTS) continue;
+      p.m = dropped(m, all.indexOf(p));
+      if (V.raid) V.raid.hold = 0;
+      world.events.push({ k: 'leap', p: p.id, what: 'dropped', yaw: Math.PI });
       continue;
     }
     if (m.g) for (let i = J.RAILS.length - 1; i > L.rail; i--) {
@@ -173,7 +224,15 @@ export function stepLeaps(world, d, dt, { over, say = () => {}, speak = () => {}
   }
   stepBreaches(V, d.t, all, (k, o) => stirred(V, o.at));
   // (nobody goes down here: the last of it's gone, and the magnet has you back, good as new)
-  if (!V.calm) stepCreepers(world, V, dt, all, (p, dmg, from) => (p.c.hp - dmg <= 0 && !p.c.invincible && !(p.c.shield > 0) ? (fall(world, p), false) : hurtPlayer(world, p, dmg, from.x, from.z)));
+  stepLetOut(world, V, d.t, dt, all);
+  if (!V.calm || V.raid) stepCreepers(world, V, dt, all, (p, dmg, from) => {
+    const raid = raiding(V, p.m.y, p.m.z);
+    if (raid) dmg = Math.round(dmg * BITE);
+    if (p.c.hp - dmg > 0 || p.c.invincible || p.c.shield > 0) return hurtPlayer(world, p, dmg, from.x, from.z);
+    // (they've got you, and it's back to the checkpoint before: letout.js)
+    if (raid && p.lv.rail === 7) (p.lv.rail = 6), world.events.push({ k: 'leap', p: p.id, what: 'taken', n: 6 });
+    return fall(world, p), false;
+  });
   shoot(world, d, dt, all);
   stepVows(V, world.time, who, { say, quiet });
   room(world, d, dt, all, who, { say, quiet });
@@ -245,5 +304,5 @@ function room(world, d, dt, all, who, talk) {
 
 export const packLeaps = (d) => {
   const V = d.lv;
-  return { T: Math.round(d.t * 100) / 100, g: V.seed, c: V.way, ...(V.lock ? { k: 1 } : {}), ...(V.hatch ? { h: Math.round(V.hatch * 100) / 100 } : {}), o: V.open, ...(V.rends?.some(Boolean) ? { r: V.rends.map((t) => Math.round(t * 100) / 100) } : {}), ...(V.bang ? { b: Math.round(V.bang * 100) / 100 } : {}), n: V.n ?? 0, of: V.of ?? 0 };
+  return { T: Math.round(d.t * 100) / 100, g: V.seed, c: V.way, ...packLetOut(V), ...(V.lock ? { k: 1 } : {}), ...(V.hatch ? { h: Math.round(V.hatch * 100) / 100 } : {}), o: V.open, ...(V.rends?.some(Boolean) ? { r: V.rends.map((t) => Math.round(t * 100) / 100) } : {}), ...(V.bang ? { b: Math.round(V.bang * 100) / 100 } : {}), n: V.n ?? 0, of: V.of ?? 0 };
 };

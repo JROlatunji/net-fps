@@ -246,7 +246,7 @@ export class DecksView {
     this.bottles = DECK_AID.map(({ x, z }) => { const g = new THREE.Group(); const f = new THREE.Mesh(disc, glow); f.position.y = 0.05; g.add(new THREE.Mesh(geo, mat), f), g.position.set(x, 0, z), this.root.add(g); return g; });
   }
 
-  // --- What's on the screen: how much of each of them's left, your jets, and what there is to do about it, in as few words as it takes ---
+  // --- What's on the screen: how much of each of them's left, and your jets. No words: he's had the explaining taken off this level's screen (the Groom, Dec 27), and it's Grace, the amber marks and the light that tell you what to do ---
   hud() {
     const make = (css, to, tag = 'div') => { const e = document.createElement(tag); e.style.cssText = css; to.append(e); return e; };
     this.el = make('position:fixed;inset:0;pointer-events:none;z-index:5;color:#fff;text-align:center;text-shadow:0 1px 3px #000c', document.body);
@@ -263,13 +263,8 @@ export class DecksView {
     this.jets = make('position:absolute;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));width:min(240px,34vw);height:12px;transform:translateX(-50%);border:2px solid #fff;border-radius:7px;overflow:hidden', this.el);
     this.jets.setAttribute('aria-label', 'Jets left');
     this.fill = make('display:block;height:100%;width:100%;background:#7fdcff', this.jets, 'i');
-    this.word = make('position:absolute;left:0;right:0;top:27%;font-weight:700;font-size:clamp(18px,2.6vw,28px);padding:0 16px', this.el);
-    this.word.setAttribute('role', 'status');
     // (it's looking at you: how long you've got)
     this.stare = make('position:absolute;inset:0;z-index:-1;opacity:0;box-shadow:inset 0 0 120px 40px #bfeaff', this.el);
-  }
-  say(text, s = 1.5) {
-    (this.said = text), (this.till = this.game.time + s);
   }
 
   // --- One of them that's more than one of a crowd: a body of its own ---
@@ -456,13 +451,13 @@ export class DecksView {
     switch (e.what) {
       case 'fell': if (mine) P.fell(e.n, null); else P.fell(e.n, () => this.where(e.p)); break;
       case 'back': if (mine) P.back(), (game.yaw = 0), (game.pitch = 0); break;
-      case 'fetched': if (mine) (game.yaw = 0), this.say('Pulled in', 1.2); break;
+      case 'fetched': if (mine) (game.yaw = 0); break;
       case 'begin': this.hear('clang', 1.1, 0, 0.45), this.hear('sdRumble', 0.8, 0.15, 1.3); break;
       case 'climb': this.hear('clang', 0.35, 0, 0.8, e), this.hear('clang', 0.25, 0.35, 1.05, e); break;
       case 'bearer': this.hear('clang', 0.8, 0.2, 1.5), this.hear('clang', 0.5, 0.5, 1.9); break;
       case 'dropped': this.hear('clang', 1, 0, 2, e), this.burst(V(e.x, 1, e.z), AMBER, 14, 3, 0.09); break;
-      case 'knife': this.hear('ready', 0.8, 0, 1.3); if (mine) this.say('You’ve got the knife', 1.6); break;
-      case 'melt': if (mine) this.say('It’s melted'); break;
+      case 'knife': this.hear('ready', 0.8, 0, 1.3); break;
+      case 'melt': if (mine) this.hear('boxBreak', 0.5, 0, 1.6); break;
       case 'up': this.hear('sdRoar', 0.8, 0, 0.8, at), this.hear('sdRumble', 1, 0, 0.7, at), shake(0.5); break;
       case 'slam': this.hear('thunder', e.soft ? 0.4 : 0.8, 0, 0.8, at), shake(e.soft ? 0.15 : 0.45); if (at) this.burst(V(at.x - Math.sin(g.yaw) * 2, 0.2, at.z - Math.cos(g.yaw) * 2), 0x4aa8d0, 12, 4, 0.12); break;
       case 'wind': case 'reach': this.hear('sdFlinch', 0.6, 0, e.what === 'reach' ? 0.7 : 0.5, at); break;
@@ -472,20 +467,19 @@ export class DecksView {
         this.hear('clang', mine ? 0.6 : 0.3, 0, 1.4, at);
         if (at && mine) this.burst(V((at.x + game.pos.x) / 2, 1.5, (at.z + game.pos.z) / 2), 0x9fe0ff, 5, 2.5, 0.06);
         if (L?.what === 'master') this.bubble.material.uniforms.k.value = 1;
-        if (mine) this.say(e.what === 'same' ? 'The other shoulder' : L?.what === 'carver' ? 'It needs the knife' : L?.what === 'starer' ? 'Hit it from behind' : 'Not while it’s got a Choir', 1);
         break;
       case 'cut': case 'bare':
         this.hear('boxBreak', 1, 0, 0.7, at), this.hear('clang', 0.8, 0.05, 0.7, at), shake(0.3);
         if (at) this.burst(V(at.x, 2.4, at.z), 0x9fe8ff, e.what === 'bare' ? 50 : 24, 5, 0.22);
-        if (e.what === 'bare') this.hear('grenade', 0.7, 0.05, 0.7, at), this.say('Its shell’s off! Hit it!', 1.8);
+        if (e.what === 'bare') this.hear('grenade', 0.7, 0.05, 0.7, at);
         break;
       case 'took': this.hear('ready', 0.7, 0, 0.7); break;
       case 'got': this.hear('thunder', 1, 0, 1.4, at); break;
       case 'sing': for (const [r, l] of [[1, 0.9], [2, 0.3], [0.5, 0.4]]) this.hear('bell', l, 0, r * 0.75 * 2 ** (NOTES[e.n % 5] / 12), e); break;
       case 'right': this.hear('ready', 0.5, 0, 0.8 + 0.12 * e.n); break;
-      case 'wrong': this.hear('organ', 0.7, 0, 0.7), this.hear('sour', 0.7, 0.05, 0.8); this.say(mine ? 'Wrong one' : 'They’re starting again'); break;
+      case 'wrong': this.hear('organ', 0.7, 0, 0.7), this.hear('sour', 0.7, 0.05, 0.8); break;
       case 'hush': this.hear('bell', 0.6, 0, 0.4, e); break;
-      case 'open': this.hear('sdFlinch', 1, 0, 0.45, at), this.say('Now! Hit it!', 1.8); break;
+      case 'open': this.hear('sdFlinch', 1, 0, 0.45, at); break;
       case 'shut': this.hear('organ', 0.7, 0, 0.9); break;
       case 'dead': this.hear('sdRoar', 1, 0, e.small ? 0.9 : 0.55, at), this.hear('thunder', 0.8, 0.9, 0.6), shake(0.7); break;
       case 'cake': this.hear('sdRumble', 0.7, 0.4, 0.5); break;
@@ -648,15 +642,6 @@ export class DecksView {
     this.visor.style.display = game.obs ? 'none' : '';
     const S = this.looked;
     this.stare.style.opacity = S ? 0.15 + 0.75 * clamp(S.gaze / RULES.starer.stare) * (0.8 + 0.2 * Math.sin(time * 12)) : 0;
-    const K = k.kn;
-    let text = time < (this.till ?? 0) ? this.said : '';
-    if (!text && me && c && !c.down && !c.held) {
-      if (K?.[0] === this.me) text = `Cut each shoulder · ${Math.ceil(K[1])}`;
-      else if (S) text = this.crowd > 1 ? 'It’s looking at you. Don’t let it look away' : 'It’s looking at you';
-      else if (this.crowd === 1 && lords.some((o) => o.what === 'starer' && !o.who)) text = 'It’s looking away! Hit its back!';
-      else if (act === 'altar') text = '';
-    }
-    if (this.word.textContent !== text) this.word.textContent = text;
   }
   reel(dt) {
     if (this.on) this.points.reel(dt);

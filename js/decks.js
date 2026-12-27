@@ -92,11 +92,11 @@ export function deckFace(world, x, z) {
   return p ? Math.atan2(-(p.m.x - x), -(p.m.z - z)) : 0;
 }
 
-// Every tick. say: somebody says something; tell: only once a game; over: that's the end of it
+// Every tick. tell: somebody says something, once a game; remind: and again if you've had to start the deck again; over: that's the end of it
 export function stepDecks(world, d, dt, talk) {
   const V = d.dk;
   if (!V) return;
-  const { say, tell, over } = talk;
+  const { tell, over } = talk;
   const h = world.horde;
   const many = Math.max(1, world.players.size);
   const o = DECKS[V.n];
@@ -161,7 +161,7 @@ export function stepDecks(world, d, dt, talk) {
 const near_ = (h, p) => { let d = 99; for (let i = 0; i < h.used; i++) if (h.on[i]) d = Math.min(d, Math.hypot(h.x[i] - p.m.x, h.z[i] - p.m.z)); return d; };
 
 // Everybody's on it: the door shuts behind you, and up they get, all at once
-function begin(world, V, { tell, say }) {
+function begin(world, V, { tell, remind }) {
   const h = world.horde;
   (V.act = 'fight'), (V.t = 0), (V.next = 2);
   world.gates[IN[V.n]] = 1;
@@ -182,11 +182,11 @@ function begin(world, V, { tell, say }) {
       }
       V.due = V.due.filter((q) => q.L !== L);
     }
-    if (L.what === 'starer') tell('dk14');
+    if (L.what === 'starer') remind(standing(world, V).length > 1 ? 'dk14' : 'dk16');
   };
   V.grabbed = () => tell('dk5');
   V.tooLong = () => tell('dk15');
-  V.sang = () => tell('dk12');
+  V.sang = () => remind('dk12');
   V.opened = () => tell('dk24');
   V.angry = () => { tell('dk13'); V.extra = (V.extra ?? 0) + 2 + Math.ceil(world.players.size / 2); };
 }
@@ -276,14 +276,14 @@ function bring(world, V, up) {
 }
 
 // The knife: on the floor, or in somebody's hand, and melting
-function knife(world, V, dt, up, many, { tell }) {
+function knife(world, V, dt, up, many, { tell, remind }) {
   const K = V.knife;
   const h = world.horde;
   let bearer = false;
   for (let i = 0; i < h.used; i++) if (h.on[i] && h.kind[i] === BEARER) bearer = true;
   if (bearer && V.bearers && seen(h)) tell('dk2'), tell('dk2b');
   const carver = V.lords.find((L) => L.what === 'carver' && L.up && !L.dead);
-  if (carver && carver.cuts < 3 && V.t > 1) (V.shelled = (V.shelled ?? 0) + dt) > 3 && (tell('dk3'), tell('dk3b'), tell('dk4'));
+  if (carver && carver.cuts < 3 && V.t > 1) (V.shelled = (V.shelled ?? 0) + dt) > 3 && (tell('dk3'), tell('dk3b'), remind('dk4'));
   if (K) {
     K.left -= dt;
     const p = world.players.get(K.by);

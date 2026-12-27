@@ -1,7 +1,7 @@
 // Can clumsy people (clumsy.mjs) get through level 3's decks, and only if they do what each of them wants?
 // node scripts/test-decks-people.mjs [how many] [games] [play | mash]     CP=25, 26 or 27: from which deck
 // play: they know what's wanted, a bit late, get it wrong now and then, and get each other up. mash: they hit whatever's nearest, and that mustn't be enough.
-// (to try numbers out: TUNE='{"kinds":{"23":{"dmg":12}},"T":{"starer":{"stare":8}}}')
+// (to try numbers out: TUNE='{"kinds":{"24":{"dmg":12}},"T":{"starer":{"stare":8}}}')
 import { fileURLToPath } from 'node:url';
 import { KINDS, BEARER, CLIMBING, KNEELER, packHorde } from '../js/horde.js';
 import { STATION } from '../js/level3.js';

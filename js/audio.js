@@ -358,7 +358,7 @@ const CALM_GAIN = 0.4; // on level 2 it never stops (the Groom, Dec 27): this is
 // the build in voices.json (scripts/build.mjs). No file, no sound.
 const VOICES = 'audio/grace/';
 const VOICE_GAIN = 1.1;
-const CULT = new Set(['w_dear', 'w_thick', 'w_speak', 'w_v', 'w_g', 'w_all']); // the three who lead it (vows.js): the music gets out of their way
+const CULT = new Set(['w_dear', 'w_thick', 'w_speak', 'w_v', 'w_g', 'w_all', 'w_palm1', 'w_palm2', 'w_palm3', 'w_palm4', 'w_palm5']); // the three who lead it (vows.js, palmed.js): the music gets out of their way
 const LIMIT_BACK = 0.65; // (undoes the gain a browser's compressor adds by itself)
 
 export class Sound {

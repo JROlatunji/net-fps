@@ -575,6 +575,14 @@ Object.assign(LINES, {
   w_g: ['Ghrill, Voice of the Splitting Skin, the Oldest Flame', '’Ghrill death do us part.'],
   w_all: ['Fûtlong, Whom No Bun Can Hold, the Fût in Every Grave', 'The two shall become Bun.'],
 });
+// Stood on Ghrill's palm, through one of the wrong portals (palmed.js): one of these, to you and nobody else. New ones are the Groom's to have asked for (Dec 27); the words are Claude's, NOT approved
+Object.assign(LINES, {
+  w_palm1: ['Ghrill, Voice of the Splitting Skin, the Oldest Flame', 'What is a hand, little one, but a bun that has not closed?'],
+  w_palm2: ['Ghrill, Voice of the Splitting Skin, the Oldest Flame', 'I have warmed my palm for you. Nothing should be eaten cold.'],
+  w_palm3: ['Ghrill, Voice of the Splitting Skin, the Oldest Flame', 'Every skin splits. Lie still, and listen for yours.'],
+  w_palm4: ['Ghrill, Voice of the Splitting Skin, the Oldest Flame', 'The bun is long. The night is longer. And you are so very short.'],
+  w_palm5: ['Ghrill, Voice of the Splitting Skin, the Oldest Flame', 'Nobody asks what is in you. That is how you know it is love.'],
+});
 
 // Level 3's jumps: the magnet's pulled you back to the same place too many times (teases.js has when, and who hears it). Being snarky about it is the Groom's (Dec 27); the words are Claude's,
 // NOT approved. They come in any order, to anybody, so each has to work by itself. No “hotdog” in any of them, or everybody drinks
@@ -615,6 +623,7 @@ Object.assign(LINES, {
   dk13: ['Grace', 'Not that one! Now they’re starting again, and they’ve called for more!', 'angry'],
   dk14: ['Grace', 'It’s only got eyes for one of you! Whoever it is, keep it looking! Everybody else, get behind it!', 'panicked'], // Fûtlong, or the small one
   dk15: ['Grace', 'It’s been staring far too long! Somebody jump up and hit the back of its head!', 'panicked'],
+  dk16: ['Grace', 'It’s only got eyes for you! Wait till it looks away, and get it in the back!', 'panicked'], // (and there's nobody else to do it)
   dk17: ['Grace', 'The next door’s open! That has to be the module!', 'relieved'], // the second deck's done
   dk20: ['Grace', 'Tell me the magnet doesn’t go on that altar.', 'calm'], // the last one
   dk20b: ['Jamal', 'It goes on that altar.'],

@@ -298,7 +298,7 @@ const after = (id) => (w) => w.dir.lines.some((l) => l.id === id) || w.time - (w
 const INSIDE = new Set(['ward', 'chem', 'bride']); // (Dr Quench's: she knows who he is by then)
 const STILL = {
   // (level 3's decks: decks.js)
-  ...Object.fromEntries(['dk1', 'dk2', 'dk3', 'dk4', 'dk11', 'dk12', 'dk14', 'dk17', 'dk20', 'dk22', 'dk29', 'dk30', 'dk31', 'dk7'].map((id) => [id, (w) => w.dir.stage === 'decks'])),
+  ...Object.fromEntries(['dk1', 'dk2', 'dk3', 'dk4', 'dk11', 'dk12', 'dk14', 'dk16', 'dk17', 'dk20', 'dk22', 'dk29', 'dk30', 'dk31', 'dk7'].map((id) => [id, (w) => w.dir.stage === 'decks'])),
   ...Object.fromEntries(['dk1', 'dk2', 'dk3', 'dk11', 'dk20', 'dk25', 'dk30'].map((id) => [id + 'b', (w) => after(id)(w)])),
   w_who: after('w_dear'), w_who_b: after('w_who'), // (level 3: vows.js)
   block1: () => true, roll1: (w) => !w.cart?.op, tipStay: (w) => w.dir.stage === 'stroll' && !w.cart?.op,
@@ -910,7 +910,7 @@ const STAGE_STEP = {
     stepLeaps(w, d, dt, { over: () => (enter(w, 'decks'), (d.teleport = CP_OF.decks)), say: (id) => say(w, id), quiet: () => !talking(w), speak: (id) => speak(w, { id, at: w.time, stage: d.stage }), tease: (id, to) => speak(w, { id, to, at: w.time, stage: d.stage }) });
   },
   decks(w, d, dt) {
-    stepDecks(w, d, dt, { over: () => enter(w, 'demo'), say: (id) => say(w, id), tell: (id) => tell(w, id) });
+    stepDecks(w, d, dt, { over: () => enter(w, 'demo'), tell: (id) => tell(w, id), remind: (id) => once(w, id) });
   },
   lab(w, d, dt) {
     if (!d.met && d.t > 0.5) {
