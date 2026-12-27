@@ -11,6 +11,7 @@ import { along } from '../js/breaches.js';
 import { BotTeam } from '../js/bot.js';
 import { addPlayer, applyInput, createWorld, parseInput, stepPlayer, tickWorld, worldEntities } from '../js/sim.js';
 
+import { inRoom } from '../js/leapsrun.js';
 const J = leaps();
 const DT = 1 / 60;
 const still = (o = {}) => parseInput({ f: 0, s: 0, yaw: 0, pitch: 0, sprint: false, jump: false, dt: DT, ...o });
@@ -170,21 +171,22 @@ assert.ok(pits, 'into the pit in the airlock, and no harm done');
 // the other one: falls and comes back, unhurt
 assert.ok(pal().lv.falls > 1 && got('back', 'pal').length > 1, 'falls, and is back at the checkpoint: ' + JSON.stringify([pal().lv, got('back', 'pal').length, pal().m]));
 assert.ok(pal().c.hp === pal().c.maxHp && !pal().c.down, 'and it costs nothing');
-// what he leads: every portal but one answers, once each, and everybody's told which it is; and it's all in step with ROUND
+// what she leads: every portal but one answers, once each, and everybody's told which it is; and it's all on the beat
 {
   const all = PAIRS.flat();
   assert.deepEqual([...all].sort((a, b) => a - b), J.PORTAL.map((_, i) => i), 'every one of them, once');
-  for (const [a, b] of PAIRS) assert.ok(J.PORTAL[a].c[1] === J.PORTAL[b].c[1] && Math.abs(J.PORTAL[a].c[0] + J.PORTAL[b].c[0] - 297) < 0.01 && Math.abs(J.PORTAL[a].c[2] - J.PORTAL[b].c[2]) < 0.01, 'one either side of him');
+  for (const [a, b] of PAIRS) assert.ok(J.PORTAL[a].c[1] === J.PORTAL[b].c[1] && Math.abs(J.PORTAL[a].c[0] + J.PORTAL[b].c[0] - 297) < 0.01 && Math.abs(J.PORTAL[a].c[2] - J.PORTAL[b].c[2]) < 0.01, 'one either side of her');
   for (let i = 0; i < 6; i++) assert.equal(singing(5 * ROUND + (i + 0.5) * BEAT).b, i);
   assert.ok(!letsBy(5 * ROUND + 2) && letsBy(5 * ROUND + 6) && singing(5 * ROUND + 6).open);
-  assert.ok(V.sung >= 0 && worldEntities(w)['d:0'].lp.c[0] === V.way, 'heard, and in the snapshot');
+  assert.equal(worldEntities(w)['d:0'].lp.c, V.way, 'in the snapshot');
+  assert.ok(Math.abs((BEAT * 150) / 60 - 2) < 1e-9 && Math.abs(ROUND / 1.6 - 6) < 1e-9, 'two beats of the song to a pair, and six bars to a round');
 }
 // wrong portals: thrown back out; or in with the cult, and then back to the checkpoint, and checkpoints still count
 {
   const [cult, wrong] = [J.PORTAL.findIndex((o, i) => o.cult && i !== V.way), J.PORTAL.findIndex((o, i) => !o.cult && i !== V.way)];
   const p = pal();
   const into = (i) => { p.lv.out = 0; const o = J.PORTAL[i]; Object.assign(p.m, { x: o.c[0], y: o.c[1], z: o.c[2], vx: 0, vy: 0, vz: 0, g: 0 }); applyInput(w, 'pal', still()); hear(w); };
-  // shut, while he's leading them: you stay out on the ledge, and it isn't counted as a go. (There and back, whichever it is)
+  // shut, while she's leading them: you stay out on the ledge, and it isn't counted as a go. (There and back, whichever it is)
   const when = (u) => { w.dir.t = (Math.floor(w.dir.t / ROUND) + 1) * ROUND + u; p.m.T = w.dir.t; };
   for (const i of [wrong, cult, V.way]) {
     when(1), into(i);
@@ -205,12 +207,16 @@ assert.ok(pal().c.hp === pal().c.maxHp && !pal().c.down, 'and it costs nothing')
   for (let i = 0; i < 4; i++) applyInput(w, 'pal', still()), tick(w);
   assert.equal(p.lv.rail, 8, 'checkpoints still count after that');
 }
-// the door: not without the other one; and then without them. Nobody's brought along to a checkpoint they haven't got to
+// the door: not without the other one, however long they take (no timer: the Groom, Dec 27). Nobody's brought along to a checkpoint they haven't got to
 assert.equal(w.dir.lv.open, 0);
-assert.ok(worldEntities(w)['d:0'].lp.l > 0 && worldEntities(w)['d:0'].lp.n === 1, 'it says how long it waits');
+assert.ok(worldEntities(w)['d:0'].lp.n === 1 && worldEntities(w)['d:0'].lp.of === 2, 'it says how many are there');
+assert.ok(inRoom(J, me.m) && !inRoom(J, { ...me.m, y: -95 }) && J.RAILS.slice(0, -1).every(([x, , z]) => !inRoom(J, { x, y: -85, z })), 'and falling past it is not being there');
 const was = pal().lv.rail;
-for (let i = 0; i < 60 * 95 && !w.dir.lv.open; i++) applyInput(w, 'me', still()), applyInput(w, 'pal', still()), i % 2 && tick(w);
-assert.ok(w.dir.lv.open && pal().m.y > -80 && pal().lv.rail === was, 'it goes, and nobody is moved');
+for (let i = 0; i < 60 * 200; i++) applyInput(w, 'me', still()), applyInput(w, 'pal', still()), i % 2 && tick(w);
+assert.ok(!w.dir.lv.open && pal().m.y > -80 && pal().lv.rail === was, 'it waits, and nobody is moved');
+Object.assign(pal().m, { x: me.m.x, y: me.m.y, z: me.m.z + 1, vx: 0, vy: 0, vz: 0, g: 1 });
+for (let i = 0; i < 60 * 30 && !w.dir.lv.open; i++) applyInput(w, 'me', still()), applyInput(w, 'pal', still()), i % 2 && tick(w);
+assert.ok(w.dir.lv.open, 'and it goes once they are both in');
 assert.equal(vows().at(-1), 'w_all', 'once the last word has been said');
 Object.assign(pal().m, { x: me.m.x, y: me.m.y, z: me.m.z + 1, g: 1 });
 for (let i = 0; i < 60 * 30 && w.dir.stage === 'leaps'; i++) for (const id of ['me', 'pal']) {

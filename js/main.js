@@ -65,7 +65,7 @@ await loadCast().catch((error) => console.warn('cast: models not loaded', error)
 const canvas = document.getElementById('game');
 const hud = new Hud();
 const sound = new Sound();
-if (level2) sound.setLevel(true); // (level 2's soundtrack, so it isn't level 1's that's fetched)
+if (level2 || level3) sound.setLevel(level3 ? 3 : 2); // (that level's soundtrack, so it isn't level 1's that's fetched)
 for (const e of ['click', 'touchend', 'keydown']) addEventListener(e, () => sound.unlock(), true); // (the first of them lets the page make a sound)
 const game = new Game(canvas, hud, sound);
 // Phone controls on touch screens (js/touch.js): no mouse to capture, so a
@@ -165,7 +165,7 @@ function startFrom(level, cp) {
   level2 = level.level2;
   level3 = Boolean(level.level3);
   CP = cp;
-  sound.setLevel(level2);
+  sound.setLevel(level3 ? 3 : level2 ? 2 : 1);
   // (in the address too, so it's the same if you reload, or send it to somebody)
   const url = new URL(location.href);
   for (const [k, v] of [['level', level3 ? 3 : level2 ? 2 : null], ['cp', cp < 0 ? null : cp]]) v === null ? url.searchParams.delete(k) : url.searchParams.set(k, v);

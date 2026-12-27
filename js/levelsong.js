@@ -1,0 +1,49 @@
+// Level 3's music (the Groom, Dec 27): it starts as Jamal says which way you're going (“Round the outside”), and plays round and round from then on, whether anybody's fighting or not. It
+// fades for whoever's talking, and nearly right away for the three who lead the cult (audio.js under).
+// It's started by the level's clock, on the beat of it, and goes round in a whole number of bars. So it's the same bar for everybody, and by the time you get to Ghrill she and it are together
+// already (answersview.js).
+import { LOCK_SAYS } from './level3.js';
+import { MUSIC_3 } from './audio.js';
+
+// Another song? Put it in here, and make BEAT (answers.js) a whole number of its beats. at: s into the file, as the browser plays it, that the first bar starts; bar: s; long: s of it to go
+// round, a whole number of bars
+const SONGS = { [MUSIC_3]: { at: 0.05, bar: 1.6, long: 166.4 } }; // (Beneath the Iron Mantle: 150 beats a minute. 104 bars: after that the file dies away to nothing)
+const SAYS = LOCK_SAYS.find(([, id]) => id === 'suitup4')[0];
+const APART = 0.12; // s it can be from the clock, in front of Ghrill, before it's put back
+const round = (s, of) => ((s % of) + of) % of;
+const apart = (s, of) => round(s + of / 2, of) - of / 2;
+// s from a sound being played to you hearing it: a lot, on wireless headphones
+export const late = (ctx) => Math.min(0.4, ctx?.outputLatency || ctx?.baseLatency || 0);
+
+// Every frame. T: the level's clock; strict: it matters that it's in step. Says what the time is by the song, as you're hearing it: or the clock's, if there isn't one
+export function levelSong(sound, T, strict) {
+  if (!sound) return T;
+  sound.always = T >= SAYS;
+  const { ctx } = sound;
+  const song = SONGS[sound.song];
+  if (!sound.always || !song || !ctx || ctx.state !== 'running' || !sound.musicOut || !(sound.musicLevel > 0) || typeof sound.track?.getChannelData !== 'function') return T;
+  const t = ctx.currentTime;
+  // (the first bar line on the clock once he's started saying it)
+  const first = Math.ceil((SAYS + song.at) / song.bar) * song.bar;
+  let from = round(T + late(ctx) - first, song.long);
+  const A = sound.levelSong;
+  if (A && A.src === sound.music) {
+    const by = apart(t - late(ctx) - A.t0 - T, song.bar);
+    if (Math.abs(by) < APART || !strict || T === A.T) A.off = 0; // (and not while it's paused)
+    else A.off ||= t;
+    A.T = T;
+    // (put right once it's stayed wrong for a bit, by as little as it takes, and not over and over on a machine that can't keep up)
+    if (!A.off || t - A.off < 0.6 || t - A.set < 6) return T + by;
+    from = round(t - A.t0 - A.first - by, song.long);
+  }
+  const src = Object.assign(ctx.createBufferSource(), { buffer: sound.track, loop: true, loopStart: song.at, loopEnd: song.at + song.long });
+  const up = ctx.createGain();
+  up.gain.setValueAtTime(0, t), up.gain.linearRampToValueAtTime(1, t + 0.06);
+  src.connect(up).connect(sound.musicOut);
+  src.onended = () => up.disconnect();
+  src.start(t, song.at + from);
+  sound.music?.stop(t + 0.04);
+  // (t0: when the clock would have been at 0, by it)
+  (sound.music = src), (sound.musicT0 = t - song.at - from), (sound.levelSong = { src, t0: t - from - first, first, set: t, off: 0, T });
+  return T;
+}
