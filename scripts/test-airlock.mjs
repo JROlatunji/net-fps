@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// From level 3's opening into the airlock, and from there into your own eyes (js/homeward.js), as it really runs: no black, no cut, and either side of the glass is the same place.
-//   node scripts/test-homeward.mjs     BUILT=1: dist/ is already built
+// From level 3's opening into the airlock (js/airlock.js), as it really runs: out of the white, the Franks through the window, the shutter, round to the right, and it's you.
+//   node scripts/test-airlock.mjs     BUILT=1: dist/ is already built
 import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
 import { existsSync, readFileSync } from 'node:fs';
@@ -33,7 +33,7 @@ await Promise.all([['a laptop', { viewport: { width: 640, height: 360 } }], ['a 
   await page.goto(`http://127.0.0.1:${server.address().port}/?level=3`);
   await page.waitForFunction(() => window.__game?.stats.frames > 5, null, { timeout: 60000 });
   await page.evaluate(() => window.__game.startSolo({ map: -3, char: 'dj' }));
-  // every frame of it, from one time to another: where the camera was, and what was over it
+  // every frame of it, from one time to another
   const watch = (stage, from, till) => page.evaluate(([stage, from, till]) => new Promise((done) => {
     const g = window.__game;
     const frames = [];
@@ -41,27 +41,26 @@ await Promise.all([['a laptop', { viewport: { width: 640, height: 360 } }], ['a 
     if (g.net.world.dir.stage === stage) g.net.world.dir.t = from;
     (function look() {
       g.active = true;
-      const { cover } = g.scenery;
+      const { cover, leaps } = g.scenery;
       const d = g.net.world.dir;
-      const q = g.camera.quaternion;
-      frames.push({ st: g.director?.st, t: d.t, film: g.scenery.leaps.lockT ?? g.scenery.T, p: g.camera.position.toArray(), q: [q.x, q.y, q.z, q.w], fov: g.camera.fov, on: cover.visible ? cover.material.opacity : 0, c: cover.material.color.getHex() });
+      const e = g.camera.matrixWorld.elements;
+      const A = leaps.airlock;
+      frames.push({ st: g.director?.st, t: leaps.lockT, shot: A.shot, p: g.camera.position.toArray(), way: [-e[8], -e[10]], on: cover.visible ? cover.material.opacity : 0, c: cover.material.color.getHex(), side: A.side.position.z, shutter: A.shutter.position.y, lent: Boolean(g.scenery.lent), franks: g.scenery.franks.filter((f) => f.root.visible && f.root.parent === A.inside).length, home: g.scenery.last.every((m) => m.root.parent === g.scenery.root) });
       (d.stage === 'leaps' && d.t > till) || performance.now() > by ? done(frames.slice(2)) : requestAnimationFrame(look);
     })();
   }), [stage, from, till]);
-  const a = await watch('space', OPEN.home + 0.6, 1.2);
-  const [n] = [a.findIndex((f) => f.st === 'leaps')];
-  check(`${name}: it goes straight on into the airlock`, n > 5 && a.length > n + 3, `${n} frames, and ${a.length - n}`);
-  check(`${name}: with nothing black in between`, a.every((f) => f.on < 0.05 || f.c !== 0));
-  // (the glass, from one side and from the other. The opening's at half the size: homeward.js)
-  const [x, y, z] = a[n - 1].p;
-  const glass = [3.4 + (x - 3.4) * 2, 1.95 + (y - 4000 + 3.2) * 2, 20 + (z - 13.5) * 2];
-  const far = Math.hypot(...glass.map((v, i) => v - a[n].p[i]));
-  const turn = (f, h) => (2 * Math.acos(Math.min(1, Math.abs(f.q.reduce((s, v, i) => s + v * h.q[i], 0)))) * 180) / Math.PI;
-  check(`${name}: in at the window you came to, looking the same way`, far < 1.6 && turn(a[n - 1], a[n]) < 9 && Math.abs(a[n - 1].fov - a[n].fov) < 1, `${far.toFixed(2)} m, ${turn(a[n - 1], a[n]).toFixed(1)} degrees`);
-  const b = await watch('leaps', LOCK.hall - 1.4, LOCK.hall + 0.9);
-  check(`${name}: and into your own eyes, with nothing over them`, b.every((f) => f.on < 0.02));
-  const jump = b.slice(1).reduce((m, f, i) => { const s = Math.max(1 / 30, f.t - b[i].t); return f.t < b[i].t ? m : [Math.max(m[0], Math.hypot(...f.p.map((v, k) => v - b[i].p[k])) / s), Math.max(m[1], turn(f, b[i]) / s)]; }, [0, 0]);
-  check(`${name}: in one move`, jump[0] < 6 && jump[1] < 120, `${jump[0].toFixed(1)} m/s, ${jump[1].toFixed(0)} degrees/s at most, ${b.length} frames`);
+  const a = await watch('space', OPEN.end - 0.5, 2.6);
+  const n = a.findIndex((f) => f.st === 'leaps');
+  check(`${name}: out of the white, straight into the airlock`, n > 3 && a[n].shot === 'seal' && a[n].on > 0.8 && a.every((f) => f.on < 0.05 || f.c === 0xffffff), `${n} frames, and ${a.length - n}`);
+  const [first, last] = [a[n], a.at(-1)];
+  check(`${name}: the rocket's door shuts behind you`, first.side < 16.5 && Math.abs(last.side - 17.95) < 0.01 && last.on < 0.01 && last.way[0] > 0.8, `${first.side.toFixed(1)}, ${last.side.toFixed(1)}`);
+  const b = await watch('leaps', LOCK.bang - 0.6, LOCK.shut + 0.6);
+  check(`${name}: straight ahead, through the window, they're Franks`, b.some((f) => f.shot === 'ahead' && f.franks === 3 && f.way[0] < -0.9 && f.shutter > 4));
+  check(`${name}: and the shutter comes down, and it's all put back`, Math.abs(b.at(-1).shutter - 1.95) < 0.01 && !b.at(-1).lent && b.at(-1).home);
+  const c = await watch('leaps', LOCK.turn + 0.1, LOCK.hall + 0.9);
+  const jump = c.slice(1).reduce((m, f, i) => Math.max(m, Math.hypot(...f.p.map((v, k) => v - c[i].p[k]))), 0);
+  check(`${name}: out of your own eyes, round to the right, to the gap`, c[0].way[0] < -0.9 && c.at(-1).way[1] < -0.95 && c.every((f) => f.way[1] < 0.1), `${c.length} frames`);
+  check(`${name}: and it's you, with nothing in between`, jump < 0.1 && c.every((f) => f.on < 0.02) && c.at(-1).shot === null, `${jump.toFixed(2)} m`);
   check(`${name}: no errors`, !errors.length, errors.slice(0, 2).join(' | '));
 }));
 await browser.close();

@@ -7,7 +7,6 @@ import { Cult } from './cultists.js';
 import { NOISE, SNAP } from './devoted.js';
 import { picture } from './lab.js';
 import { Flybys } from './flybys.js';
-import { WARM } from './homeward.js';
 import { Flyer } from './flying.js';
 import { CHASING, CLIMBING, CULTIST, STAGGERED, WINDING } from './horde.js';
 import { POURED, Pours } from './pours.js';
@@ -799,7 +798,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
     for (const o of game.remote.values()) o.group.visible = false;
     game.weapon.visible = false;
     this.airlock.film(game.camera, T, game.time, game.baseFov);
-    this.dark(1 - soft(T / 0.5)); // (out of the light in the window you came in by: homeward.js)
+    this.dark(1 - soft(T / 0.7)); // (out of the light in its face: opening.js)
     (game.filmed = true), (game.cutT = T), (game.cutOut = undefined);
     (game.cutPos = game.camera.position.clone()), (game.cutQuat = game.camera.quaternion.clone());
     return true;
@@ -807,7 +806,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
   dark(k) {
     const { cover } = this.game.scenery ?? {};
     if (cover && this.root.visible) {
-      cover.visible = k > 0.01, cover.material.color.set(WARM), (cover.material.opacity = Math.min(1, k));
+      cover.visible = k > 0.01, cover.material.color.set(0xffffff), (cover.material.opacity = Math.min(1, k));
       cover.position.copy(this.game.camera.position).add(new THREE.Vector3(0, 0, -0.3).applyQuaternion(this.game.camera.quaternion)), cover.quaternion.copy(this.game.camera.quaternion);
     }
     return false;
@@ -874,7 +873,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
     this.suits();
     this.fly(d, dt, time);
     this.hear(d, time);
-    const down = lock === undefined ? 1 : Math.max(0, Math.min(1, (lock - LOCK.hall - 0.15) / 0.55));
+    const down = lock === undefined ? 1 : Math.max(0, Math.min(1, (lock - LOCK.turn - 0.1) / 0.55));
     const visor = this.game.obs ? 0 : down;
     if (this.visorAt !== visor) (this.visorAt = visor), (this.visor.style.transform = `translateY(${-110 * (1 - visor) ** 2}%)`);
     this.horror.update(this.T ?? time, time, dt);

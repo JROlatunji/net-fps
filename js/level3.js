@@ -10,8 +10,8 @@ export function layStation({ box }) {
 
 // The opening, shot by shot, s in (the Groom's story, Dec 26): after the rocket, on past it, to the cake; it's too low, and burning; the plan; up on the space
 // station; along it, and what's all over it; what they've scratched into it; they're after the astronauts; and it's scratched into them, and they're hotdogs; the ones who lead
-// them; the cake comes up, and down they go; from right above; up they get, after it; one of them looks round; you dock; over all of them to the far side; and home again, and in at the airlock's window (homeward.js)
-export const OPEN = { come: 0, low: 7, plan: 12.6, near: 20.2, crawl: 27.4, etch: 32.8, attack: 37, taken: 42.6, lords: 51.6, rise: 56.6, above: 62.4, faces: 66.6, turn: 69.8, dock: 75.6, across: 81.6, home: 95.8, end: 100 };
+// them; the cake comes up, and down they go; from right above; up they get, after it; one of them looks round; you dock; and over all of them to the far side
+export const OPEN = { come: 0, low: 7, plan: 12.6, near: 20.2, crawl: 27.4, etch: 32.8, attack: 37, taken: 42.6, lords: 51.6, rise: 56.6, above: 62.4, faces: 66.6, turn: 69.8, dock: 75.6, across: 81.6, end: 95.8 };
 // The cult's chant: from when, the length of one “hot dog”, and when it stops dead
 export const CHANT = { from: 24.2, beat: 2.4, stop: 92.4 };
 // How loud it is, 0 to 1
@@ -27,11 +27,13 @@ export const chantAt = (T) => {
 // [when, which line] (grace.js)
 export const OPEN_SAYS = [[8.2, 'orb1'], [13.1, 'orb2'], [16.9, 'orb3'], [18.3, 'orb4'], [24.5, 'orb5'], [35.3, 'orb7'], [58.2, 'orb8'], [61.5, 'orb9'], [75.7, 'orb10'], [81.1, 'orb11'], [86.4, 'orb12']];
 // [when, what to hear] (audio.js SPACE)
-export const OPEN_NOISES = [[5.4, 'burn'], [8.8, 'burn'], [OPEN.near + 0.1, 'reveal'], [OPEN.crawl + 0.6, 'scratch'], [OPEN.crawl + 3.4, 'scratch'], [OPEN.attack + 0.1, 'hunt'], [OPEN.attack + 2.5, 'caught'], [OPEN.taken + 0.95, 'caught'], [OPEN.taken + 1.5, 'scratch'], [OPEN.taken + 2.4, 'scratch'], [OPEN.taken + 3.35, 'swell'], [OPEN.taken + 3.55, 'snap'], [OPEN.taken + 4, 'snap'], [OPEN.taken + 4.05, 'howl'], [OPEN.taken + 4.35, 'snap'], [OPEN.taken + 4.7, 'rip'], [OPEN.taken + 5.15, 'howl'], [OPEN.taken + 5.2, 'guts'], [OPEN.taken + 5.65, 'rip'], [OPEN.taken + 6.1, 'howl'], [OPEN.taken + 6.7, 'burst'], [OPEN.taken + 7.15, 'burst'], [OPEN.taken + 7.5, 'burst'], [OPEN.taken + 8, 'frank'], [OPEN.etch + 0.2, 'scratch'], [OPEN.etch + 1.5, 'scratch'], [OPEN.etch + 2.9, 'lit'], [OPEN.lords + 0.1, 'lords'], [OPEN.rise + 0.2, 'reveal'], [OPEN.turn + 1.3, 'neck'], [OPEN.turn + 4.6, 'lit'], [OPEN.dock + 3, 'dock'], [CHANT.stop, 'hush'], [CHANT.stop + 1, 'wake'], [CHANT.stop + 2.13, 'seen'], [OPEN.dock + 3.5, 'lamps'], [OPEN.home + 0.1, 'home']];
+export const OPEN_NOISES = [[5.4, 'burn'], [8.8, 'burn'], [OPEN.near + 0.1, 'reveal'], [OPEN.crawl + 0.6, 'scratch'], [OPEN.crawl + 3.4, 'scratch'], [OPEN.attack + 0.1, 'hunt'], [OPEN.attack + 2.5, 'caught'], [OPEN.taken + 0.95, 'caught'], [OPEN.taken + 1.5, 'scratch'], [OPEN.taken + 2.4, 'scratch'], [OPEN.taken + 3.35, 'swell'], [OPEN.taken + 3.55, 'snap'], [OPEN.taken + 4, 'snap'], [OPEN.taken + 4.05, 'howl'], [OPEN.taken + 4.35, 'snap'], [OPEN.taken + 4.7, 'rip'], [OPEN.taken + 5.15, 'howl'], [OPEN.taken + 5.2, 'guts'], [OPEN.taken + 5.65, 'rip'], [OPEN.taken + 6.1, 'howl'], [OPEN.taken + 6.7, 'burst'], [OPEN.taken + 7.15, 'burst'], [OPEN.taken + 7.5, 'burst'], [OPEN.taken + 8, 'frank'], [OPEN.etch + 0.2, 'scratch'], [OPEN.etch + 1.5, 'scratch'], [OPEN.etch + 2.9, 'lit'], [OPEN.lords + 0.1, 'lords'], [OPEN.rise + 0.2, 'reveal'], [OPEN.turn + 1.3, 'neck'], [OPEN.turn + 4.6, 'lit'], [OPEN.dock + 3, 'dock'], [CHANT.stop, 'hush'], [CHANT.stop + 1, 'wake'], [CHANT.stop + 2.13, 'seen']];
 
-// And how the jumps start, on from there (the Groom, Dec 26): in the rocket's airlock. s in: a look through the porthole at who's in the station; helmets on; the magnet into the first
-// of its holders; out of your own eyes, while the air goes; and the far wall goes, all by itself; and off you go. (airlock.js draws it, leapsrun.js runs it)
-export const LOCK = { peek: 3.4, suit: 10.4, plug: 15.2, hall: 18.6, open: 20.6, end: 23.4 };
-export const LOCK_SAYS = [[0.8, 'suitup1'], [4.9, 'suitup2'], [7.9, 'suitup3'], [10.7, 'suitup4'], [14, 'suitup5'], [15.8, 'suitup6'], [21.5, 'suitup7'], [22.9, 'suitup8']];
-// (audio.js SPACE)
-export const LOCK_NOISES = [[1, 'shut'], [LOCK.peek, 'reveal'], ...Array.from({ length: 6 }, (_, n) => [LOCK.suit + 1.05 + n * 0.42, 'helmet']), [LOCK.hall + 0.5, 'air'], [LOCK.open, 'gone']];
+// And how the jumps start, straight on from there (the Groom, Dec 27), in the airlock. s in: out of the white, and the rocket's door shuts behind you; straight ahead, up to the window
+// into the station, and it's still going on in there, and there's a Frank; the shutter comes down on it; helmets on; out of your own eyes, and round to the right, to the gap; the magnet
+// into the first of its holders; the air goes; and the far wall goes, all by itself; and off you go. (airlock.js draws it, leapsrun.js runs it)
+export const LOCK = { ahead: 3, bang: 10.45, shut: 10.9, suit: 11.7, turn: 16.4, plug: 18.2, hall: 20.2, open: 22, end: 24.8 };
+export const LOCK_SAYS = [[0.7, 'suitup1'], [4.6, 'suitup2'], [11.4, 'suitup3'], [12.7, 'suitup9'], [14.3, 'suitup4'], [17, 'suitup5'], [18.8, 'suitup6'], [22.9, 'suitup7'], [24.3, 'suitup8']];
+// (audio.js SPACE. What's in there is through the glass)
+const IN = LOCK.ahead - 1; // (when it started, in there: opening.js taken)
+export const LOCK_NOISES = [[1.5, 'shut'], [LOCK.ahead + 0.1, 'reveal'], [IN + 1.6, 'scratch'], [IN + 3.55, 'snap'], [IN + 4, 'snap'], [IN + 4.05, 'howl'], [IN + 4.7, 'rip'], [IN + 5.2, 'guts'], [IN + 6.7, 'burst'], [IN + 7.15, 'burst'], [LOCK.bang, 'bang'], [LOCK.shut, 'shutter'], ...Array.from({ length: 6 }, (_, n) => [LOCK.suit + 0.95 + n * 0.42, 'helmet']), [LOCK.turn + 0.2, 'helmet'], [LOCK.hall + 0.5, 'air'], [LOCK.open, 'gone']];
