@@ -1,31 +1,12 @@
 // The ways in and out of the station on level 3's jumps, torn (the Groom, Dec 26: what's solid can be square; what you see has to be a rend). Each one's a ragged gash cut out of the wall itself,
 // wider than the way through, that runs off into cracks; and down inside it, layer after layer of bent hull, as far as the way through. leapslook.js cuts the wall by the same numbers.
 import * as THREE from 'three';
+import { ways } from './breaches.js';
 
 export const AROUND = 64; // corners to each of them
 const THIN = 1; // m: a wall that's thinner than that, round the way through, is only broken off short
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const some = (n, k = 1) => (((Math.sin(n * 127.1 + k * 311.7) * 43758.5453) % 1) + 1) % 1;
-
-// [middle of the bottom of it, how wide, how high, which way it was blown out (level)]: the ones leaps.js puts a light round, and the ones it doesn't
-export function ways(J) {
-  const list = J.FRAME.map(([[x, y, z], w, h, way], i) => {
-    const s = [0, 5, 6].includes(i) ? 1 : -1; // (the ones you come out of, and the ones you go in at)
-    const [f] = J.WAY[way];
-    const n = [f[0] * s, f[1] * s];
-    return { at: [x - n[0] * 0.05, y, z - n[1] * 0.05], w, h, n, first: i === 0 };
-  });
-  const D = J.DOOR;
-  const M = J.MACH;
-  list.push(
-    { at: [-7.8, -9, -60], w: 1, h: 2.1, n: [0, -1] }, // out of the corridor in 2
-    { at: [M.at[0], -34.4, M.at[2] + 10], w: 1, h: 2.1, n: [0, 1] }, // into the machine
-    { at: [242, -32, -120], w: 2.4, h: 2.8, n: [1, 0] }, // into the garden
-    { at: [343, -88, -98.2], w: 1.8, h: 2.6, n: [-1, 0] }, // the bottom of the leap of faith
-    { at: [D.x0 - 0.1, D.y0, (D.z0 + D.z1) / 2], w: D.z1 - D.z0, h: D.y1 - D.y0, n: [-1, 0], last: true }, // and the last one, that isn't there till it goes
-  );
-  return list;
-}
 
 const WALL = new Set(['hull', 'inside', 'blocks', 'wall', 'pale', 'green', 'rock']);
 export class Rends {
@@ -72,7 +53,7 @@ export class Rends {
     (map.minFilter = map.magFilter = THREE.NearestFilter), (map.needsUpdate = true);
     this.uniforms = {
       rendR: { value: map },
-      rendP: { value: this.list.map((o) => new THREE.Vector4(o.mid.x, o.mid.y, o.mid.z, o.last || o.first ? 0 : 1)) }, // (w: whether it's there)
+      rendP: { value: this.list.map((o) => new THREE.Vector4(o.mid.x, o.mid.y, o.mid.z, 0)) }, // (w: whether it's gone yet)
       rendN: { value: this.list.map((o) => o.dir.clone()) },
     };
     // (in the wall's own shader. Gives back how far it is from the edge of the nearest one: under 0, and there's no wall there. hole: how wide it is, that far in)

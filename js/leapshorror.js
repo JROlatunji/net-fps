@@ -315,7 +315,7 @@ export class Horror {
   // T: the clock everybody shares. swarm: leapsswarm.js, in the middle of being told who's where
   crawl(T, swarm) {
     const eye = this.game.camera.position;
-    let left = 120; // (a phone's got to draw them)
+    let left = 100; // (a phone's got to draw them)
     for (const o of this.spots) {
       if (eye.distanceToSquared(o.p) > 90 * 90 || left-- <= 0) continue;
       // (off, and stop, and off again. Some of them never seem to stop)

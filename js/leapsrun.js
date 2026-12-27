@@ -1,12 +1,16 @@
 // Level 3's jumps, played (docs/level-3.md, "In the game"): the rules (leaps.js), by the shared movement (sim.js stepPlayer, so your own machine works it out too), and what only
 // the host decides: checkpoints, falling, the portals, who's shooting, and the room at the end. No three.js: leapsview.js draws it.
-// Falling costs you nothing but the way back from your last checkpoint: the space magnet's plugged in there, and pulls you in (the Groom, Dec 26; checkpoints.js). Nothing here can be hit, so nobody's special fills up, and nobody brings one in (the Groom, Dec 26).
+// Falling costs you nothing but the way back from your last checkpoint: the space magnet's plugged in there, and pulls you in (the Groom, Dec 26; checkpoints.js). The cult come up over the ledges at you now and then (creepers.js), and the ways through get blown open in front of you (breaches.js).
+import { stepBreaches } from './breaches.js';
+import { hurtPlayer } from './combat.js';
+import { stepCreepers, stirred } from './creepers.js';
+import { clearHorde } from './horde.js';
 import { leaps } from './leaps.js';
 import { LOCK, LOCK_NOISES, LOCK_SAYS } from './level3.js';
 
 const BACK = 0.9; // s from falling to being back at your checkpoint
 const DEN = 2.6; // s till the cult has you, through one of the wrong portals
-const HURRY = 90; // s the room waits, once half of you are in it. Then whoever's left is brought along (Claude's, NOT approved)
+const HURRY = 90; // s the room waits, once half of you are in it. Then the door goes without the rest (Claude's, NOT approved)
 const ALL_IN = 2; // s after the last one's in, till the door opens
 const THROUGH = 6; // s from the first of you getting to the end of the corridor, till it's over
 const SHOT = { every: 0.9, far: 62, v: 19, r: 0.95, push: 0.15, life: 4 };
@@ -22,7 +26,7 @@ export function stepLeap(state, input) {
   if (l > 0) (x /= l), (z /= l);
   const s = { p: [state.x, state.y, state.z], v: [state.vx, state.vy, state.vz], on: Boolean(state.g), ride: state.ri ?? 0, pushed: Boolean(state.ju), fuel: state.fu ?? J.P.fuel, held: Boolean(state.jh), lit: 0, floating: false, slip: state.sx || state.sz ? [state.sx, state.sz] : null, slick: Boolean(state.sk), lost: Boolean(state.lo), burn: Boolean(state.bu), adrift: state.ad ?? 0, grace: state.gr ?? 0 };
   const T = (state.T ?? 0) + input.dt;
-  const what = input.dt > 0 ? J.step(s, { x, z, run: Boolean(input.sprint), jump: Boolean(input.jump) && !state.h }, T, input.dt, Boolean(state.od)) : null;
+  const what = input.dt > 0 ? J.step(s, { x, z, run: Boolean(input.sprint), jump: Boolean(input.jump) && !state.h, k: state.k }, T, input.dt, Boolean(state.od)) : null;
   return {
     ...state, x: s.p[0], y: s.p[1], z: s.p[2], vx: s.v[0], vy: s.v[1], vz: s.v[2], g: s.on ? 1 : 0, yaw: input.yaw, pitch: input.pitch, T,
     ri: s.ride ? 1 : 0, ju: s.pushed ? 1 : 0, fu: s.fuel, jh: s.held ? 1 : 0, bu: s.burn ? 1 : 0, fl: s.floating ? 1 : 0, lo: s.lost ? 1 : 0, gr: s.grace, ad: s.adrift, sx: s.slip?.[0] ?? 0, sz: s.slip?.[1] ?? 0, sk: s.slick ? 1 : 0, wh: Math.max(0, DID.indexOf(what)), po: what === 'portal' ? s.portal : -1,
@@ -35,6 +39,7 @@ const fresh = () => ({ rail: 0, out: 0, den: 0, falls: 0 });
 
 export function enterLeaps(world, d) {
   const J = leaps();
+  clearHorde(world.horde);
   const way = Math.floor(world.rand() * J.PORTAL.length);
   // (how low you'd be in each stretch of it, if you were doing it right)
   const low = [];
@@ -47,11 +52,10 @@ export function enterLeaps(world, d) {
 // Before each step of yours (sim.js applyInput): the clock, kept near everybody else's, and the door
 export function readyLeap(world, p) {
   const { m } = p;
-  if (!m.lp) Object.assign(m, { lp: 1, g: 0 });
+  if (!m.lp) Object.assign(m, { lp: 1, g: 0 }), (p.c.fizz = 0); // (nobody brings a special in: his, Dec 26. There's the cult to fill it up on)
   if (m.T === undefined || Math.abs(m.T - world.dir.t) > 0.12) m.T = world.dir.t;
   m.od = world.dir.lv?.open ?? 0;
   if (p.lv?.den > 0) m.h = 1; // (in with the cult: you don't get to go anywhere near them)
-  p.c.fizz = 0;
 }
 
 // And after it: what's happened to you
@@ -92,6 +96,7 @@ export function stepLeaps(world, d, dt, { over, say = () => {}, speak = () => {}
     const at = (list, fn) => list.forEach(([t, what]) => d.t - dt < t && d.t >= t && fn(what));
     at(LOCK_SAYS, speak), at(LOCK_NOISES, (what) => world.events.push({ k: 'space', what }));
     V.lock = d.t < LOCK.end;
+    if (!V.lock) (V.said = 1), say('chk1'), say('chk1b'); // (the first checkpoint's in there with you)
     return;
   }
   const all = [...world.players.values()];
@@ -104,6 +109,7 @@ export function stepLeaps(world, d, dt, { over, say = () => {}, speak = () => {}
       if ((L.out -= dt) > 0) continue;
       const [x, y, z, yaw] = J.RAILS[L.rail];
       p.m = at([x, y, z], yaw, m);
+      p.c.hp = p.c.maxHp;
       world.events.push({ k: 'leap', p: p.id, what: 'back', yaw });
       continue;
     }
@@ -115,8 +121,8 @@ export function stepLeaps(world, d, dt, { over, say = () => {}, speak = () => {}
       const [x, y, z] = J.RAILS[i];
       if (Math.hypot(m.x - x, m.z - z) >= J.GRAB || Math.abs(m.y - y) >= 1) continue;
       L.rail = i;
-      // (the first of you into each section: Grace, and what Jamal says to that. Everybody hears it. The bots don't set it off if there's anybody real)
-      const at = J.RAILS[i][4];
+      // (the first of you to each of them: Grace, and what Jamal says to that. Everybody hears it. The bots don't set it off if there's anybody real)
+      const at = i + 1;
       if (at > (V.said ?? 0) && who.includes(p)) (V.said = at), say(`chk${at}`), say(`chk${at}b`);
       world.events.push({ k: 'leap', p: p.id, what: 'rail', n: i, sec: J.RAILS[i][4] });
       break;
@@ -128,11 +134,14 @@ export function stepLeaps(world, d, dt, { over, say = () => {}, speak = () => {}
   }
   // the wall across from the thin one in 3 goes, once, as the first of you lands on it (only to look at: leapslook.js)
   if (!V.bang && all.some(({ m }) => m.g && m.y < -43 && m.y > -45 && Math.abs(m.x - 5.95) < 1.2 && m.z < -160 && m.z > -169)) V.bang = Math.max(0.01, d.t + 0.6);
+  stepBreaches(V, d.t, all, (k, o) => stirred(V, o.at));
+  // (nobody goes down here: the last of it's gone, and the magnet has you back, good as new)
+  if (!V.calm) stepCreepers(world, V, dt, all, (p, dmg, from) => (p.c.hp - dmg <= 0 && !p.c.invincible && !(p.c.shield > 0) ? (fall(world, p), false) : hurtPlayer(world, p, dmg, from.x, from.z)));
   shoot(world, d, dt, all);
   room(world, d, dt, all, who);
   // the end of the corridor: where the first of the three fights is going to be
   if (V.end < 0 && who.some(({ m }) => m.y < -80 && Math.hypot(m.x - J.GOAL[0], m.z - J.GOAL[2]) < 3)) V.end = THROUGH;
-  if (V.end >= 0 && ((V.end -= dt) <= 0 || who.every(({ m }) => m.y < -80 && m.x > J.DOOR.x1 + 6))) over();
+  if (V.end >= 0 && ((V.end -= dt) <= 0 || who.every(({ m }) => m.y < -80 && m.x > J.DOOR.x1 + 6))) clearHorde(world.horde), over();
 }
 
 // The three over the tiny hole
@@ -166,7 +175,8 @@ function shoot(world, d, dt, all) {
   V.bolts = V.bolts.filter((b) => b.t > 0);
 }
 
-// The room at the bottom: the door opens once you're all in it. Nobody gets left behind for good
+// The room at the bottom: the door opens once you're all in it, or once whoever's there has waited long enough. Nobody's brought along to it: everybody gets to their own checkpoints, or
+// doesn't (the Groom, Dec 27)
 function room(world, d, dt, all, who) {
   const J = leaps();
   const V = d.lv;
@@ -179,17 +189,9 @@ function room(world, d, dt, all, who) {
   if (!(late && here < who.length) && !(V.all <= 0 && V.all > -1)) return;
   V.open = 1;
   world.events.push({ k: 'leap', what: 'open' });
-  let n = 0;
-  for (const p of all) {
-    if (inRoom(J, p.m)) continue;
-    const L = (p.lv ??= fresh());
-    (L.rail = J.RAILS.length - 1), (L.out = L.den = 0);
-    p.m = at(J.PADS[(n++ * 5 + 2) % J.PADS.length], -Math.PI / 2, p.m);
-    world.events.push({ k: 'leap', p: p.id, what: 'brought', n: J.RAILS.length - 1, yaw: -Math.PI / 2 });
-  }
 }
 
 export const packLeaps = (d) => {
   const V = d.lv;
-  return { T: Math.round(d.t * 100) / 100, ...(V.lock ? { k: 1 } : {}), o: V.open, ...(V.bang ? { b: Math.round(V.bang * 100) / 100 } : {}), n: V.n ?? 0, of: V.of ?? 0, ...(V.half > 0 && V.n < V.of ? { l: Math.ceil(V.half) } : {}) };
+  return { T: Math.round(d.t * 100) / 100, ...(V.lock ? { k: 1 } : {}), o: V.open, ...(V.rends?.some(Boolean) ? { r: V.rends.map((t) => Math.round(t * 100) / 100) } : {}), ...(V.bang ? { b: Math.round(V.bang * 100) / 100 } : {}), n: V.n ?? 0, of: V.of ?? 0, ...(V.half > 0 && V.n < V.of ? { l: Math.ceil(V.half) } : {}) };
 };

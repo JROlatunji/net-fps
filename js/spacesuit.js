@@ -125,7 +125,8 @@ function measure(list) {
   big = Math.min(big, 0.34 * s);
   const low = hat.y - big * 0.8;
   cloth.tube([[V(0, low - 0.045 * s, 0), big * 0.66, big * 0.66, METAL, B('Neck'), B(chest), 0.3], [V(0, low - 0.01 * s, 0), big * 0.72, big * 0.72, ORANGE, B('Neck'), B(chest), 0.3], [V(0, low + 0.02 * s, 0), big * 0.68, big * 0.68, METAL, B('Neck'), B(chest), 0.3]], X, Z, 12, false);
-  return { body: cloth.geometry(), lefts: lefts.map((l) => l.left), hat, big };
+  const jets = [-1, 1].map((e) => V(e * 0.12 * s, y - 0.34 * s, back - 0.09 * s));
+  return { body: cloth.geometry(), lefts: lefts.map((l) => l.left), hat, big, jets, chest };
 }
 
 let glass = null;
@@ -136,7 +137,7 @@ export function suitUp(figure, game) {
   if (!list.length || !list[0].skeleton.bones.some((b) => clean(b.name) === 'ThighL')) return null;
   const key = list[0].geometry.uuid;
   if (!sizes.has(key)) sizes.set(key, measure(list));
-  const { body, lefts, hat: at, big } = sizes.get(key);
+  const { body, lefts, hat: at, big, jets, chest } = sizes.get(key);
   const [mesh] = list;
   const suit = new THREE.SkinnedMesh(body, game.lambert({ vertexColors: true, emissive: 0x161c24, side: THREE.DoubleSide }));
   suit.userData.suit = suit.userData.shared = true;
@@ -157,9 +158,13 @@ export function suitUp(figure, game) {
   _m.copy(mesh.skeleton.boneInverses[n]);
   hat.position.copy(at).applyMatrix4(_m), hat.quaternion.setFromRotationMatrix(_m), hat.scale.setScalar(big * _m.getMaxScaleOnAxis());
   head.add(hat);
-  return { hat, home: hat.position.clone(), up: V(0, 1, 0).transformDirection(_m), k: _m.getMaxScaleOnAxis() };
+  // (and where the jets come out: flying.js)
+  const c = mesh.skeleton.bones.findIndex((b) => clean(b.name) === chest);
+  const vents = jets.map((p) => { const g = new THREE.Group(); _c.copy(mesh.skeleton.boneInverses[c]).multiply(new THREE.Matrix4().makeTranslation(p)).decompose(g.position, g.quaternion, g.scale); mesh.skeleton.bones[c].add(g); return g; });
+  return { jets: vents, hat, home: hat.position.clone(), up: V(0, 1, 0).transformDirection(_m), k: _m.getMaxScaleOnAxis() };
 }
 const _m = new THREE.Matrix4();
+const _c = new THREE.Matrix4();
 
 // Your own two hands. on: into it, or out of it again
 export function suitHands(game, on) {

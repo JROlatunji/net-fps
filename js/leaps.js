@@ -64,7 +64,7 @@ function lay() {
   across(3, -5, 5, -3, 7.3, -1.5, 1.5, 0, 3.1, 'hull', 0.6), slab(3, 3.6, -1.5, 1.5, 0, 'floor', 0.4), door(3.65, -1.5, 1.5, 0, 3.1);
   slab(3.6, 6.4, -1.1, 1.1, 0, 'floor'), box(11, 12, 2.7, 7, -8, 10, 'hull'), box(11, 12, -4, 0.7, -8, 10, 'hull'), slab(17.6, 26.4, 2.9, 4.5, -0.8), box(16, 28, 4.5, 9, -6, 4, 'hull'), slab(40, 48, -9, -6.6, -9), box(38, 82, -15, -9, -15, -3, 'hull');
   girder([-6, 9, 9], [150, 26, 9]), girder([-30, -24, -18], [120, -24, -18]), sails([10, 26, 9], [10, 60, 16]), sails([60, 34, 9], [60, 70, 16]), sails([20, -26, -18], [20, -62, -10]), sails([80, -26, -18], [80, -62, -10]), can([36, -17, -9], [84, -17, -9], 5), girder([22, 9, 2], [22, 20, 8]);
-  rail(-15, 0, 0), rail(19, 3.8, -0.8);
+  rail(-15, 0, 0); // (the Groom, Dec 27: 11 of them, out of 23)
   look(0.8, -3, 0, 1), go(-14.5, -0.3, 0), hop(-1.6, -0.4, 0, 'Over the pit, in the airlock: it can do you no harm'), look(0.6, 3, 0, 1), go(5.9, 0.2, 0), look(0.8, 18, 3.6, 0), hop(18.6, 3.7, -0.8, 'Over the first gap, between the uprights'), go(25.8, 3.5, -0.8), look(1.2, 42, -7.6, -8), hop(41, -7.6, -9, 'The first leap down, over to the left'), go(45, -7.8, -9);
   // 2. (0:27) A corridor there's barely room for one of you in. (0:33) The first blocks. (0:45) A massive leap down, right over to the other side, on to a shelf with
   // more of them; (0:50) and past those
@@ -73,7 +73,7 @@ function lay() {
   const RAM = { h: 3, far: 2, slow: 0.3 };
   for (const [f, late] of [[65.5, 0], [72, 2.3]]) { pusher(f, -9, -9, -1, late, RAM); }
   for (const [f, late] of [[97.6, 1], [103.4, 3.2], [109, 0.4]]) { pusher(f, 8.2, -21, 1, late, { ...RAM, far: 2.6, up: 9 }); }
-  rail(49.5, -7.8, -9), rail(76.4, -8, -9), rail(112.4, 7.2, -21);
+  rail(49.5, -7.8, -9);
   go(49, -7.8, -9), go(62.4, -7.8, -9);
   for (const f of [68.7, 75.4]) slip(() => go(f, -7.9, -9));
   go(77.5, -7.6, -9), look(1.6, 98, 6.8, -20), slip(() => hop(95, 6.6, -21, 'The massive leap, right across, down between the blocks'), 0.5);
@@ -91,7 +91,6 @@ function lay() {
   can([20, 17, -45], [62, 17, -45], 6.5), sails([40, 26, -45], [40, 70, -40]), door(-0.05, -1.1, 0, -46, 2.05);
   for (const [f, late] of [[12.4, 0], [17.4, 2.2]]) { pusher(f, 0, -46, 1, late, { h: 2, far: 1.1, slow: 0.3 }); }
   for (const [f, wide, late] of [[25.4, 9, 0], [37.4, 10, 1.4], [49.4, 9, 2.6]]) { pusher(f, 0, -46, 1, late, { w: wide, h: 2, far: 1.1, every: 4, hold: 1, slow: 0.55 }); }
-  rail(3, -0.5, -46), rail(31.2, -0.5, -46), rail(58.6, -0.8, -46);
   go(5, -0.55, -46), go(10.4, -0.55, -46);
   for (const f of [14.9, 19.8]) slip(() => go(f, -0.55, -46));
   for (const f of [31.2, 43.6, 55.4]) slip(() => go(f, -0.55, -46, 8.2));
@@ -104,7 +103,7 @@ function lay() {
   tilt(80.6, 84.6, -18, -15.6, -43.7, 1, 0.5);
   for (let i = 0; i < 6; i++) box(80.8, 84.4, -18 + 0.4 * i, -17.6 + 0.4 * i, -47, -44 - 0.546 * 0.4 * (i + 1), 'dome');
   const LIFT = { ...span(106, 109, -6, -3.1), low: -47.4, high: -34, every: 11, hold: 2.8, move: 2.7 };
-  rail(76, -17.4, -47), rail(89, -17.4, -47), rail(139.4, -4, -34.4);
+  rail(76, -17.4, -47);
   go(60.1, -3.8, -46), look(1.3, 76, -16, -46), hop(75.9, -16.8, -47, 'Across, to the ledge on the left'), go(78.6, -17, -47), look(0.5, 82, -17, -44), hop(82.2, -17, -44.25, 'Up on to the slope'), hop(87, -17, -47, 'And off it, before it has you off'), go(93.6, -16.6, -47), look(1, 107, -5, -46);
   op('lift', w(106.9, -5.1, -47.4), 'Right, on to the lift, while it is down'), go(108.4, -5.5, -34), look(0.4, 122, -14, -34), hop(121.8, -14.2, -34, 'Left, on to next to nothing'), look(0.6, 139, -5, -34), hop(138.8, -5.3, -34.4, 'Right, to the corner');
   // 6. (2:49) Another corridor, (2:52) and it turns right. (2:56) The belly of a machine. It's a great square shaft, stood on its corner, and the walls of it are never still. There's
@@ -123,7 +122,7 @@ function lay() {
   flap(26, 30, -5.6, -39.4, 1, 0, { long: 3.4 }), flap(45.8, 49.8, 5.8, -39.2, -1, 4.3), flap(61, 65, 4.3, -40.7, -1, 0.7), flap(75.5, 79.5, 6.8, -38.2, -1, 5);
   for (const [f, late] of [[36, 2.3], [54, 6.7], [70.5, 3]]) gate(f, -7, 9, -45, 16, late, { beam: true, thick: 1.4, every: 8, open: 4.6 }), MACH.beams.push(f + 0.7);
   gate(101, -9.5, 9.5, -45, 19, 1, { jaws: true, thick: 1, open: 2.8 });
-  rail(9, 0, -34.4), rail(98.6, 0, -43.6);
+  rail(9, 0, -34.4);
   go(11.2, -0.4, -34.4), look(2.4, 40, -3, -38);
   slip(() => (hop(26.9, -3.9, -39.4, 'Out into it, to the one on the left as it comes level'), go(29.5, -3.3, -39.4)), 0.4), slip(() => hop(46.6, 3.9, -39.2, 'Past the slab, to the right'), 0.8);
   slip(() => (go(49.2, 3.5, -39.2), hop(61.8, 2.3, -40.7, 'To the next, further down the slope')), 0.8), slip(() => (go(64.5, 2.6, -40.7), hop(76.3, 5, -38.2, 'And up to the last')), 0.8), slip(() => (go(79, 4.4, -38.2), hop(98.2, 0.2, -43.6, 'Left, and down, where the bottom is shut again')));
@@ -146,7 +145,7 @@ function lay() {
   tunnel(127, 139, -1.55, -0.55, -32, 2.1), box(138, 139, -13, -1.95, -44, -17, 'hull'), box(138, 139, -0.15, 11, -44, -17, 'hull'), box(138, 139, -1.95, -0.15, -44, -32.4, 'hull'), box(138, 139, -1.95, -0.15, -29.5, -17, 'hull'), slab(155, 164, -3, 3, -33, 'lit', 1.6);
   const MID = [159.5, 0];
   for (const [u, far, list] of [[-35, 18.5, [-58, -35, -12, 12, 35, 58]], [-31.4, 20.5, [-72, -48, -24, 24, 48, 72]]]) for (const d of list) { const q = (d * Math.PI) / 180, at = (k) => [MID[0] + k * Math.cos(q), MID[1] + k * Math.sin(q)], [f, r] = at(far); slab(f - 1.3, f + 1.3, r - 1.3, r + 1.3, u, 'lip', 0.5); const c = w(...at(far + 0.7), u), i = w(...at(far - 0.7), u), e = w(...at(2.6), -33); PORTAL.push({ c, i, e, n: [(i[0] - c[0]) / 1.4, (i[2] - c[2]) / 1.4], cult: PORTAL.length % 3 === 1 }); }
-  rail(129, -1.05, -32), rail(157, 1.6, -33);
+  rail(157, 1.6, -33);
   go(137, -1.05, -32), go(138.6, -1.05, -32), look(0.5, 154, 0, -33), hop(155.9, -0.6, -33, 'Over the chasm'), go(159.5, 0, -33), look(3.4, 190, 6, -20), op('portal');
   // 9. (4:45) A garden, that's no business being here. (5:01) Behind the hedge in the corner of it, a hole. (5:09) Down that, and it's tight again
   from(230, -120, 1), (SEC = 9), sign(24, 0, -14);
@@ -155,7 +154,7 @@ function lay() {
   box(11.6, 12, -12.4, -1.2, -32, -16, 'green'), box(11.6, 12, 1.2, 12.4, -32, -16, 'green'), box(11.6, 12, -1.2, 1.2, -29.2, -16, 'green'), box(12, 36, -12.4, -12, -32, -16, 'green'), box(12, 36, 12, 12.4, -32, -16, 'green'), box(36, 36.4, -12.4, 12.4, -32, -16, 'green');
   box(28.2, 29.4, 5.4, 10.9, -32, -29.4, 'hedge'), box(28.2, 36, 5, 5.8, -32, -29.4, 'hedge'), box(18, 22, -9, -5, -32, -31.5, 'bed'), box(17, 20, 4, 8, -32, -31.5, 'bed'), box(26, 32, -8, -3, -32, -31.4, 'bed');
   slab(31, 48, 8.55, 9.65, -37, 'floor', 0.4), box(30.6, 31, 8.1, 10.1, -37.4, -32.7, 'inside'), box(31, 48, 8.15, 8.55, -37, -34.95, 'inside'), box(31, 48, 9.65, 10.05, -37, -34.95, 'inside'), box(32.4, 48, 8.15, 10.05, -34.95, -34.5, 'inside'), box(31, 32.4, 8, 8.4, -34.95, -32, 'inside'), box(31, 32.4, 9.8, 10.2, -34.95, -32, 'inside'), box(32.4, 32.8, 8, 10.2, -34.95, -32.7, 'inside');
-  rail(14, 2, -32), rail(34.4, 9.1, -37);
+  rail(34.4, 9.1, -37);
   go(11, 0, -32), go(19, 0, -32), look(2.6, 30, -4, -28), go(26, 9, -32), go(27, 11.45, -32), go(30.4, 11.45, -32), look(0.7, 31.7, 9.1, -33), go(30.55, 9.1, -32), drop(31.7, 9.1, -37), go(47, 9.1, -37);
   // 10. (5:15) Out over the abyss again. (5:17) Round a corner, on a ledge you can hardly get your feet on, (5:30) and on, and on. (5:35) And at the end of it: down there
   (SEC = 10), sign(80, 14, -28);
@@ -165,7 +164,7 @@ function lay() {
   const round = (d, k = 17.1) => { const q = (d * Math.PI) / 180; return [64 + k * Math.sin(q), -2 + k * Math.cos(q), -37]; };
   slab(76.4, 82, 8, 11.6, -37, 'black');
   girder([64, -2, -52], [140, 6, -76], 2.4), girder([50, -14, -40], [150, -40, -60]), sails([90, -30, -48], [90, -30, -8]), sails([110, -36, -52], [110, -36, -12]), can([124, 40, -84], [160, 40, -84], 7), girder([64, -2, -20], [64, -2, 20], 2.4), sails([64, 0, 18], [64, 40, 18]);
-  rail(50.2, 9.9, -37, -0.4), rail(78.6, 11, -37);
+  rail(50.2, 9.9, -37, -0.4);
   go(50, 9.2, -37), look(1.2, 60, 14, -37);
   for (let d = -50; d <= 46; d += 4) go(...round(d), 4);
   go(78, 9.8, -37), go(81.6, 9.8, -37), look(3.2, 113, 21.8, -86), hop(112.2, 21.8, -88, 'The leap of faith');
@@ -264,7 +263,7 @@ function lay() {
   function step(s, i, t, dt, open = true) {
     const { p, v } = s;
     if (s.ride) p[1] += lift(t) - lift(t - dt);
-    const tap = i.jump && !s.held;
+    const tap = i.jump && !s.held, left = s.on || s.grace > 0;
     (s.held = i.jump), (s.floating = false);
     // (just off the edge, and you'd meant to jump: you have. Or it's your push that goes, and you don't get there: that's what kept happening to the Groom, Dec 26)
     s.grace = s.on ? P.grace : s.lost ? 0 : Math.max(0, (s.grace ?? 0) - dt);
@@ -277,7 +276,9 @@ function lay() {
       if (s.burn) s.fuel = Math.max(0, s.fuel - dt); // (lit, they burn whether you're holding on or not: or tapping it got you a third further than holding it, Dec 26)
       v[1] = Math.max(v[1], -30);
     }
-    const top = s.on ? (i.run ? P.run : P.walk) : s.pushed ? P.float : Math.max(P.walk, Math.min(P.air, Math.hypot(v[0], v[2])));
+    // (whoever's quicker on their feet is only quicker on their feet: off the ground everybody's the same, and leaves it no faster. i.k; the Groom, Dec 27)
+    if (!s.on && i.k > 1 && left && !s.lost) { const q = Math.hypot(v[0], v[2]); if (q > P.run) (v[0] *= P.run / q), (v[2] *= P.run / q); }
+    const top = s.on ? (i.run ? P.run : P.walk) * Math.max(1, i.k ?? 1) : s.pushed ? P.float : Math.max(P.walk, Math.min(P.air, Math.hypot(v[0], v[2])));
     const [wx, wz] = [i.x * top, i.z * top];
     const k = s.slip ? 0 : Math.min(1, ((s.on ? 60 : s.lost ? 2.5 : 18) * dt) / (Math.hypot(wx - v[0], wz - v[2]) || 1));
     if (s.slip) (v[0] += s.slip[0] * 11 * dt), (v[2] += s.slip[1] * 11 * dt), (s.pushed = true), (s.fuel = 0), (s.lost = true); // (nothing to push off, and you're tumbling)

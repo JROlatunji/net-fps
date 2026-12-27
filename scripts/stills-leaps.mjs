@@ -29,6 +29,25 @@ const PLACES = {
   tear6: [[142.6, -32.8, -200.6], [147, -33.6, -200], 40, -1],
   tear8: [[149, -52.4, 30.4], [149.6, -52.4, 24], 40, -1],
   tear10: [[281.8, -35.6, -109.4], [277, -36.2, -111], 40, -1],
+  // (something going past, or into something, near you. The third one's when)
+  fly1: [[4.2, 0.8, -25], 'near', 'before'],
+  fly2: [[3.6, 0.8, -26], 'near', 'hit'],
+  fly3: [[56, -44.4, -198], 'near', 'before'],
+  fly4: [[2, -42.4, -166], 'near', 'hit'],
+  fly5: [[147, -41.6, -84], 'near', 'before'],
+  fly6: [[149, -52, 46], 'near', 'hit'],
+  fly7: [[-6.3, -28.1, -140.4], 'near', 'before'],
+  fly8: [[309, -35.4, -109.4], 'near', 'hit'],
+  // (one of the ways through, that long after it's gone. The last thing: { ago, dogs: [x, y, z, yaw, state] of whoever's after you, fly: [x, y, z, how] of your friends })
+  shut: [[-6, -44.2, -186.5], [-4.5, -44.9, -195.6], 40, -1, 3, undefined, { ago: -1 }],
+  boom1: [[-6, -44.2, -186.5], [-4.5, -44.9, -195.6], 40, -1, 3, undefined, { ago: 0.25 }],
+  boom2: [[-6, -44.2, -186.5], [-4.5, -44.9, -195.6], 40, -1, 3, undefined, { ago: 1.3 }],
+  boom3: [[-6, -44.2, -186.5], [-4.5, -44.4, -195.6], 40, -1, 3, undefined, { ago: 2.4 }],
+  boom4: [[150, -51.4, 3], [149.6, -52, 13], 40, -1, 6, undefined, { ago: 1.6 }],
+  boom5: [[-7.8, -7.4, -52], [-7.8, -7.8, -60], 40, -1, 2, undefined, { ago: 0.9 }],
+  come: [[-6, -44.4, -185], [-6, -45.6, -191], 40, -1, 3, undefined, { ago: 99, dogs: [[-5.2, -46, -189.6, 3.1, 3], [-7.2, -46, -191.5, 3.1, 2], [-8.1, -47.3, -188.6, -1.57, 0]] }],
+  fly_: [[4, 1.4, -36], [1.5, 1.2, -42], 40, -1, 0, undefined, { ago: 99, fly: [[0.2, 0.3, -40.5, 'float'], [2.4, 1, -41.5, 'push'], [4.6, 0.2, -41, 'fall']] }],
+  flyb: [[1.2, 1.6, -44.6], [1.6, 1.2, -41], 40, -1, 0, undefined, { ago: 99, fly: [[0.2, 0.3, -40.5, 'float'], [2.4, 1, -41.5, 'push'], [4.6, 0.2, -41, 'fall']] }],
   rocket: [[3.7, 0.8, -24], [-3, 1, 3], 3, -1],
   hall: [[3.6, 0.8, -20], [-7.6, -8, -42], 3, -1],
   leap: [[6.1, -19.4, -113.1], [-2.2, -27.5, -130.5], 3, -1],
@@ -78,12 +97,23 @@ const errors = [];
   await page.waitForFunction(() => window.__game.net?.world?.dir.t > 0.5, null, { timeout: 20000 });
   await page.evaluate(() => window.__game.renderer.setAnimationLoop(null));
   for (const name of names.split(',')) {
-    const [eye, to, T, bang, at = 0, lock] = PLACES[name];
-    const [shot, calls] = await page.evaluate(([eye, to, T, bang, at, lock]) => {
+    const [eye, to, T, bang, was = 0, lock, more] = PLACES[name];
+    const at = more ? was : [0, 0, 1, 1, 1, 2, 3, 3, 3, 3, 4, 4, 4, 5, 5, 6, 6, 7, 7, 8, 9, 9, 10][was]; // (there were 23 of them)
+    const [shot, calls] = await page.evaluate(([eye, to, T, bang, at, lock, more]) => {
       const g = window.__game;
+      if (to === 'near') {
+        // when the nearest thing to here is just about to, or just has
+        const F = g.scenery.leaps.flybys;
+        const when = T === 'hit' ? 0.55 : -0.9;
+        let best = null;
+        for (let t = 30; t < 160; t += 0.2) F.places.forEach((o, k) => { const e = F.now(o, k, t); const p = F.path(e.f, Math.min(e.t, 6.59), e.f.p.clone()); const d = Math.hypot(p.x - eye[0], p.y - eye[1], p.z - eye[2]); if (Math.abs(e.t - 6.59 - when) < 0.11 && e.f.hits === (T === 'hit') | T !== 'hit' && (!best || d < best.d)) best = { d, t, p: p.toArray() }; });
+        (T = best.t), (to = best.p), (bang = -1);
+        const up = Math.hypot(to[0] - eye[0], to[2] - eye[2]);
+        to[1] = eye[1] + Math.max(-up * 0.7, Math.min(up * 0.55, to[1] - eye[1])); // (you wouldn't be looking straight up)
+      }
       document.body.classList.remove('menu');
       const view = g.net.entities();
-      const d = { ...view['d:0'], t: T, lp: { ...view['d:0'].lp, T, k: lock === undefined ? undefined : 1 } };
+      const d = { ...view['d:0'], t: T, lp: { ...view['d:0'].lp, T, r: g.scenery.leaps.rends.list.map((o, i, l) => { const far = (q) => Math.hypot(q.at[0] - to[0], q.at[1] - to[1], q.at[2] - to[2]); const it = l.every((q) => far(q) >= far(o)); return it && more ? (more.ago < 0 ? 0 : T - more.ago) : T - 99; }), k: lock === undefined ? undefined : 1 } };
       if (lock === undefined) g.hud.setCinematic(false), document.body.classList.remove('filming');
       g.leaper = null;
       g.time = 5 + T;
@@ -91,7 +121,12 @@ const errors = [];
       const L = g.scenery.leaps;
       (L.T = undefined), (L.bangAt = bang);
       L.points.reach(at, true);
+      const CULTIST = 22;
+      g.dogs.clear(), (more?.dogs ?? []).forEach(([x, y, z, yaw, state], i) => g.dogs.set(9000 + i, { x, y, z, yaw, state, kind: CULTIST, flash: 0, rear: state === 3 ? 1 : 0 }));
+      for (const [id, o] of [...g.remote]) if (id.startsWith('pal')) g.removeAvatar(o), g.remote.delete(id);
+      (more?.fly ?? []).forEach(([x, y, z, how], i) => { const o = g.createAvatar(['bestman', 'maid', 'dj'][i]); o.group.position.set(x, y, z), (o.group.rotation.y = 0.6), g.remote.set('pal' + i, o), (g.lastView ??= {}), (g.lastView['pal' + i] = { lp: 1, g: 0, x, y, z, ju: how === 'push' ? 1 : 0, fl: how === 'float' ? 1 : 0, bu: 0 }), (o.speed = 5); });
       for (let n = 0; n < 2; n++) g.scenery.update(d, 0, 5 + T);
+      (more?.fly ?? []).forEach(([, y, , how], i) => { const o = g.remote.get('pal' + i); const f = o.flyer; if (!f) return void console.error('no flyer'); for (let n = 0; n < 12; n++) { if (how === 'fall') f.y = y + 0.7 * (12 - n), (o.group.position.y = y + 0.7 * (11 - n)); if (how === 'push') f.push = 0.9; f.update(g.lastView['pal' + i], 0.05, 5 + T + n * 0.05); } o.figure.update(0.04), o.group.updateMatrixWorld(true); });
       if (lock !== undefined) for (let n = 0; n < 2; n++) (g.camera.fov = 80), g.scenery.film(d), g.scenery.update(d, 0.02, 5 + T), g.scenery.film(d);
       else g.camera.fov = 80;
       g.camera.updateProjectionMatrix();
@@ -102,7 +137,7 @@ const errors = [];
       g.renderer.info.autoReset = true;
       g.render();
       return [g.renderer.domElement.toDataURL('image/png'), calls];
-    }, [eye, to, T, bang, at, lock]);
+    }, [eye, to, T, bang, at, lock, more]);
     writeFileSync(join(dir, `${name}.png`), Buffer.from(shot.split(',')[1], 'base64'));
     console.log(name, calls.join(' draws, '), 'triangles');
   }

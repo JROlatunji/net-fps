@@ -1,5 +1,5 @@
-// The cult, crawling over the station in level 3's jumps: the ones on their hands and feet (cultists.js), any number of them drawn in three goes, any way up. Only something
-// to look at: none of them's anywhere as far as the game's concerned, and none of them ever does anything to anybody (the Groom, Dec 26).
+// The cult, crawling over the station in level 3's jumps: the ones on their hands and feet (cultists.js), any number of them drawn in three goes, any way up. Nearly all of
+// them only to look at; the ones that come for you are creepers.js.
 import * as THREE from 'three';
 import { NOISE, SNAP } from './devoted.js';
 
@@ -79,10 +79,10 @@ export class Swarm {
     this.count = 0;
   }
   // One of them: where it is, which way it's going, what's up (what it's holding on to is under it), how big, how hard it's running, and a number of its own
-  put(at, way, up, size = 1, gait = 0.6, id = 0.5) {
+  put(at, way, up, size = 1, gait = 0.6, id = 0.5, near = false) {
     if (this.count >= this.n) return;
-    // (nowhere anybody can get to, ever: outofreach.js)
-    if (this.safe && !this.safe(at.x, at.y, at.z)) return void (this.kept = (this.kept ?? 0) + 1);
+    // (the ones there's no hitting stay where nobody can get to: outofreach.js. near: it's one that can be hit, or it's gone before you could)
+    if (!near && this.safe && !this.safe(at.x, at.y, at.z)) return void (this.kept = (this.kept ?? 0) + 1);
     _z.copy(way).addScaledVector(up, -way.dot(up)).normalize();
     _x.crossVectors(up, _z);
     _m.makeBasis(_x, up, _z).scale(_s.setScalar(size)).setPosition(at);

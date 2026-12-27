@@ -41,7 +41,7 @@ export function outOfReach() {
   const seen = new Map();
   // low: how far under p the bottom of it is
   const safe = (x, y, z, low = 1) => {
-    const k = `${Math.round(x)},${Math.round(y)},${Math.round(z)},${low > 2 ? 1 : 0}`;
+    const k = `${Math.round(x)},${Math.round(y)},${Math.round(z)},${low}`;
     if (seen.has(k)) return seen.get(k);
     const p = [x, y - low - TALL - ROOM, z];
     const ok = !from(S, p, false) && !from(R, p, true);

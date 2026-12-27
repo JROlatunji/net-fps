@@ -30,4 +30,13 @@ for (let n = 0; n < goes; n++) {
   }
 }
 for (const [x0, x1, y0, y1, z0, z1] of parts.slice(1)) for (const x of [x0, x1]) for (const y of [y0, y1]) for (const z of [z0, z1]) assert.ok(safe(x, y, z), 'a piece of the station you could get to, that is not really there');
+// and the bits of the station that go past (flybys.js), with the cult all over them: the whole way, from as far off as you see them
+const { FLIGHTS } = await import('../js/flights.js');
+let flown = 0;
+for (const { at, fly } of FLIGHTS) for (const [x, y, z, a, b, c, , , , hits] of fly) for (let s = hits ? 0 : -95; s < 112; s += 3) {
+  flown++;
+  for (const [i, j, k] of [[0, 0, 0], [3.5, 0, 0], [-3.5, 0, 0], [0, 0, 3.5], [0, 0, -3.5], [0, -3.5, 0]]) assert.ok(safe(x + a * s + i, y + b * s + j, z + c * s + k, 0), `one of them goes where you could get to it, near ${at}: run scripts/jumps/flights.mjs again`);
+}
+assert.ok(FLIGHTS.length > 20 && FLIGHTS.every((o) => o.fly.length), 'something to see all the way round');
+console.log(`ok: ${flown} places along the way of what flies past, and none you could get to`);
 console.log(`ok: ${goes} goes, ${steps} steps, nobody got near one (luck ${luck})`);

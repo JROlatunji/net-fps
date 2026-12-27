@@ -6,6 +6,10 @@ import { Checkpoints } from './checkpoints.js';
 import { Cult } from './cultists.js';
 import { NOISE, SNAP } from './devoted.js';
 import { picture } from './lab.js';
+import { Flybys } from './flybys.js';
+import { Flyer } from './flying.js';
+import { CHASING, CLIMBING, CULTIST, STAGGERED, WINDING } from './horde.js';
+import { POURED, Pours } from './pours.js';
 import { Jets } from './jets.js';
 import { LOCK } from './level3.js';
 import { Horror, roof } from './leapshorror.js';
@@ -356,6 +360,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
     this.living();
     this.airlock = new Airlock(this);
     this.horror = new Horror(this);
+    this.flybys = new Flybys(this);
     this.specks();
   }
 
@@ -480,13 +485,14 @@ export const dressed = (LeapsView) => class extends LeapsView {
     this.rounds = was;
     this.hole(V(-18, -29, -123.98), V(0, 0, 1), 3.6, 3.6, 33, 8); // (in the middle of the end of it)
     this.hole(V(38, -47, -185.98), V(0, 0, 1), 4.4, 3.4, 41, 8);
-    // Every way in and out: torn (rends.js). The first and the last aren't there till they go
+    // Every way in and out: torn (rends.js). None of them's there till it goes: till then it's more of the wall
     const hull = new THREE.Color(this.look.hull);
     this.rends.list.forEach((o, k) => {
       const mine = this.rounds;
-      if (o.first || o.last) this.rounds = { p: [], n: [], u: [], t: [] };
+      this.rounds = { p: [], n: [], u: [], t: [] };
       this.rends.build(o, k, (g, t) => this.round(g, t), hull);
-      if (o.first || o.last) (o.mesh = this.weld(this.rounds)), (o.mesh.userData.moves = true), (this.rounds = mine);
+      (o.mesh = this.weld(this.rounds)), (o.mesh.userData.moves = true), (this.rounds = mine);
+      o.seen = o.mid.clone();
       o.lamp = this.lamp(o.mid.clone().addScaledVector(o.dir, 0.9), this.look.inner, 5, 0.5);
     });
   }
@@ -523,10 +529,12 @@ export const dressed = (LeapsView) => class extends LeapsView {
     for (const m of [this.sparks, this.bits, this.ball]) (m.frustumCulled = false), (m.userData.moves = true), this.root.add(m), this.mats.set(m.uuid, m.material);
     this.flashLamp = this.lamp(this.bang.p.clone().addScaledVector(this.bang.n, 3), L.hot, 17, 2);
   }
-  burst(t, { p, n } = this.bang) {
+  burst(t, { p, n, k = 1 } = this.bang) {
     const on = t >= 0 && t < 6;
     for (const m of [this.sparks, this.bits, this.ball]) m.visible = on;
-    this.flashLamp.p.copy(p).addScaledVector(n, 3);
+    // (k: how big. The fire's gone sooner out of a small one: you've got to be able to see through it)
+    const put = (m, i) => (k !== 1 && (_v.setFromMatrixPosition(_m).sub(p).multiplyScalar(k).add(p), _m.scale(_s.setScalar(k)).setPosition(_v)), m.setMatrixAt(i, _m));
+    this.flashLamp.p.copy(p).addScaledVector(n, 3 * k);
     this.flashLamp.k = on ? Math.exp(-t * 1.6) : 0;
     if (!on) return;
     const a = V(0, 1, 0).cross(n).normalize();
@@ -538,19 +546,19 @@ export const dressed = (LeapsView) => class extends LeapsView {
       const life = 0.6 + 2 * some(i, 83);
       const far = go(10 + 24 * some(i, 84), 1.6);
       _m.compose(p.clone().addScaledVector(d, far).addScaledVector(a, 3 * (some(i, 85) - 0.5)), _q.setFromUnitVectors(_z, d), _s.set(1, 1, t < life ? 0.25 + 1.3 * Math.exp(-t * 1.5) * (1 - t / life) : 0));
-      this.sparks.setMatrixAt(i, _m);
+      put(this.sparks, i);
     }
     for (let i = 0; i < 46; i++) {
       const d = way(i, 1.2, 91);
       const big = 0.25 + 1.1 * some(i, 93) ** 2;
       _m.compose(p.clone().addScaledVector(d, go(3 + 15 * some(i, 94), 0.9)), _q.setFromEuler(_e.set(t * 3 * some(i, 95) + i, t * 4 * some(i, 96), i)), _s.set(big, 0.1, big * (0.5 + some(i, 97))));
-      this.bits.setMatrixAt(i, _m);
+      put(this.bits, i);
     }
-    this.age.value = t;
+    this.age.value = t / k ** 1.4;
     for (let i = 0; i < 13; i++) {
       const d = way(i, 1.1, 101);
       _m.compose(p.clone().addScaledVector(d, go(1.5 + 7 * some(i, 103), 2)).addScaledVector(a, 5.4 * Math.sin(i * 2.4)).addScaledVector(b, 4.8 * Math.cos(i * 2.4)), _q.identity(), _s.setScalar((0.7 + 1.1 * some(i, 104)) * Math.min(1, t * 7) * (1 + t * 0.35)));
-      this.ball.setMatrixAt(i, _m);
+      put(this.ball, i);
     }
     for (const m of [this.sparks, this.bits, this.ball]) m.instanceMatrix.needsUpdate = true;
   }
@@ -589,6 +597,15 @@ export const dressed = (LeapsView) => class extends LeapsView {
     // (and the first of all: what's in the way till it goes. airlock.js)
     this.wayIn = { rend: first, at: { p: first.mid.clone(), n: first.dir.clone() }, t: -1, plug: this.add(this.cube, this.mat(0x111111), 0, 1.55, -3.3) };
     this.wayIn.plug.scale.set(3.02, 3.12, 0.6), (this.wayIn.plug.userData.moves = true);
+    // (and all the rest: breaches.js has when)
+    for (const o of this.rends.list) {
+      if (o.first || o.last) continue;
+      o.plug = this.add(this.cube, this.mat(0x111111), ...o.mid.clone().addScaledVector(o.dir, -0.27).toArray());
+      o.plug.scale.set(o.dir.x ? 0.5 : o.w + 0.04, o.h + 0.04, o.dir.x ? o.w + 0.04 : 0.5), (o.plug.userData.moves = true);
+      o.plug.updateMatrix(), (o.plug.matrixAutoUpdate = true);
+      o.boom = { p: o.mid.clone(), n: o.dir.clone(), k: 0.62 };
+    }
+    this.pours = new Pours(this.rends.list, this.J);
     // (the machine's: it's their own light that goes on when they're level, and blinks before they go)
     const c = new THREE.Color(0x8b8f92);
     for (const f of this.flaps) {
@@ -664,7 +681,9 @@ export const dressed = (LeapsView) => class extends LeapsView {
     m2.root.visible = t >= 0 && t < 5;
     // (and the last of the walls between you and the rest of it: that one goes away from you)
     const W = this.wayOut;
+    const last = this.rends.list.reduce((a, o) => (o.boom && o.t >= 0 && o.t < Math.min(5, a?.t ?? 9) && !(t >= 0 && t < o.t) ? o : a), null);
     if (this.wayIn.t >= 0 && this.wayIn.t < 5) this.burst(this.wayIn.t, this.wayIn.at);
+    else if (last) this.burst(last.t, last.boom);
     else if (W.t >= 0 && W.t < 5) this.burst(W.t, W.at);
     else this.burst(t);
     for (const o of this.blown) o.visible = t >= 0;
@@ -680,8 +699,22 @@ export const dressed = (LeapsView) => class extends LeapsView {
       [[1.5, -0.55, -0.5], [2.9, 0.7, 0.25], [4.5, -0.9, 0.3], [6, 0.9, -0.4], [7.6, -0.3, 0.6]].forEach(([k, x, y], i) => t < 5 && out - k > -0.8 && S.put(on(out - k).add(_v.set(x, y - 0.8, 0)), way.clone().add(V(-x * 0.25, 0.25 - y * 0.2, 0)), V(-0.5 + 0.2 * i, 1, -0.2).normalize(), 1.15, 1, some(i, 18)));
       for (let i = 0; i < 7; i++) { const a = [0.2, 1.1, 2, 2.75, 3.7, 4.6, 5.5][i]; const o = V(Math.cos(a), Math.sin(a), 0); const r = 6.3 + (i % 3) * 0.9; S.put(p.clone().addScaledVector(o, r).addScaledVector(n, 0.05), o.clone().addScaledVector(n, 0.4), n.clone(), 1.1, 1, some(i, 19)); }
     }
+    // out of whatever's just gone; and the ones that are after you
+    this.rends.list.forEach((o, k) => o.t >= 0 && o.t < POURED && o.mid.distanceTo(this.game.camera.position) < 90 && this.pours.put(k, o.t, S));
+    for (const [id, d] of this.game.dogs) if (d.kind === CULTIST) this.creeper(S, id, d, time);
     this.horror.crawl(time, S);
+    if (this.lockT === undefined || this.lockT > LOCK.hall) this.flybys.update(time, time, S);
     S.end();
+  }
+
+  // One of them that's come for you (creepers.js)
+  creeper(S, id, d, time) {
+    const f = _w.set(-Math.sin(d.yaw), 0, -Math.cos(d.yaw));
+    const at = _v.set(d.x, d.y + 0.02, d.z);
+    const k = (d.rear = (d.rear ?? 0) + ((d.state === WINDING ? 1 : 0) - (d.rear ?? 0)) * 0.3);
+    d.flash = Math.max(0, d.flash - 0.08);
+    if (d.state === CLIMBING) S.put(at, _u.set(0, 1, 0), _n.copy(f).negate(), 1.2, 1, some(id, 5), true);
+    else S.put(at, _u.copy(f).add(_n.set(0, 0.9 * k, 0)), _n.set(0, 1, 0).addScaledVector(f, -0.9 * k - 0.6 * d.flash).normalize(), 1.2 + 0.15 * k, d.state === CHASING ? 1 : k > 0.3 ? 0.5 + 0.5 * Math.sin(time * 30) : d.state === STAGGERED ? 0.9 : 0.1, some(id, 5), true);
   }
 
   hud() {
@@ -702,15 +735,46 @@ export const dressed = (LeapsView) => class extends LeapsView {
       if (!m?.lp || id.includes(':')) continue;
       const me = id === game.net?.myId && !game.obs;
       const p = me ? game.leaper ?? m : m;
-      const level = me ? 0.6 : 0.4 * Math.max(0, 1 - Math.hypot(p.x - eye.x, p.y - eye.y, p.z - eye.z) / 32) ** 1.5;
+      const level = me ? 0.85 : 0.55 * Math.max(0, 1 - Math.hypot(p.x - eye.x, p.y - eye.y, p.z - eye.z) / 32) ** 1.5;
       ids.add(id), this.jet.update(id, p, Math.max(0, p.fu ?? this.J.P.fuel) / this.J.P.fuel, d.lp?.k ? 0 : level, time);
     }
     this.jet.keep(ids);
+  }
+  // Off the ground: what everybody looks like (flying.js), and what yours feel like from in there
+  fly(d, dt, time) {
+    const { game } = this;
+    this.glows ??= Array.from({ length: 3 }, () => Object.assign(this.lamp(V(0, -9999, 0), this.look.neon, 7, 1.5), { k: 0 }));
+    let n = 1;
+    for (const [id, o] of game.remote) {
+      const m = game.lastView?.[id];
+      if (!o.flyer || !m) continue;
+      o.flyer.update(m, dt, time);
+      if (o.flyer.lit > 0.05 && n < 3) this.glows[n].p.copy(o.group.position), (this.glows[n++].k = Math.min(1, o.flyer.lit));
+    }
+    const me = game.obs ? null : game.leaper;
+    const lit = me && !me.g && !d.lp?.k;
+    if (lit && me.ju && !this.pushed) (this.kicked = 1), (game.shake = Math.max(game.shake ?? 0, 0.2));
+    this.pushed = Boolean(me?.ju);
+    this.kicked = (this.kicked ?? 0) * Math.exp(-3 * dt);
+    if (lit && me.fl) game.shake = Math.max(game.shake ?? 0, 0.045);
+    this.glows[0].p.copy(game.camera.position).y -= 1.5;
+    this.glows[0].k = lit ? Math.max(this.kicked, me.fl ? 0.55 + 0.15 * Math.sin(time * 40) : 0) : 0;
+    for (; n < 3; n++) this.glows[n].k = 0;
+  }
+  // One of the ways through goes
+  boom(o) {
+    const { sound, camera } = this.game;
+    const near = clamp(1 - o.mid.distanceTo(camera.position) / 70);
+    sound.place?.(o.mid.x, o.mid.z);
+    sound.sfx('grenade', 1.2 * near, 0, 0.5), sound.sfx('thunder', 0.9 * near, 0.04, 0.6), sound.sfx('boxBreak', 0.7 * near, 0.08, 0.5), sound.sfx('clang', 0.6 * near, 0.3, 0.35);
+    sound.place?.(null);
+    if (!this.game.obs) this.game.shake = Math.max(this.game.shake ?? 0, 0.32 * near ** 2);
   }
   // Everybody you can see has got theirs on
   suits() {
     for (const o of this.game.remote.values()) if (o.figure && !o.suit) {
       o.suit = suitUp(o.figure, this.game) ?? 1;
+      if (o.suit.jets) o.flyer = new Flyer(o, o.suit, this.uni);
       // (their outline, through walls: made again, round the suit)
       for (const e of o.echo ?? []) e.removeFromParent();
       o.echo = null;
@@ -746,8 +810,12 @@ export const dressed = (LeapsView) => class extends LeapsView {
     const { game, points: P } = this;
     const mine = e.p !== undefined && e.p === game.net?.myId && !game.obs;
     if (e.what === 'start') P.reach(0, true), (this.plugged = false);
-    if ((e.what === 'rail' || e.what === 'brought') && (mine || (game.obs && e.n > P.at))) P.reach(e.n);
-    if (e.what === 'fell') P.fell(e.n, mine ? null : () => game.lastView?.[e.p]);
+    if (e.what === 'rail' && (mine || (game.obs && e.n > P.at))) P.reach(e.n);
+    // (only your own: where anybody else's has got to is their business)
+    if (e.what === 'fell' && (mine || game.obs)) P.fell(e.n, mine ? null : () => game.lastView?.[e.p]);
+    const hear = (n, l, w, r) => (game.sound.place?.(e.x, e.z), game.sound.sfx(n, l * Math.max(0, 1 - _v.set(e.x, e.y, e.z).distanceTo(game.camera.position) / 30), w, r), game.sound.place?.(null));
+    if (e.what === 'creep') hear('clang', 0.45, 0, 0.8), hear('clang', 0.3, 0.35, 1.1), hear('clang', 0.35, 0.7, 0.95);
+    if (e.what === 'rear') hear('sdRumble', 0.6, 0, 1.9);
     if (e.what === 'back' && mine) P.back();
   }
   // (once the camera's where you are: game.js)
@@ -757,7 +825,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
   dispose() {
     suitHands(this.game, false);
     this.jet?.keep(null);
-    this.rends.dispose(), this.airlock.dispose(), this.points.dispose(), this.swarm.dispose(), this.horror.dispose();
+    this.rends.dispose(), this.airlock.dispose(), this.points.dispose(), this.swarm.dispose(), this.horror.dispose(), this.flybys.dispose();
     super.dispose();
   }
 
@@ -778,7 +846,16 @@ export const dressed = (LeapsView) => class extends LeapsView {
     F.t = d.lp?.k ? this.T - LOCK.open : this.T - LOCK.open > 8 ? 99 : this.T - LOCK.open;
     if (!d.lp?.k && F.t < 0) F.t = 99;
     F.plug.visible = F.t < 0;
-    for (const o of [W, F]) (o.rend.mesh.visible = o.t >= 0), (o.rend.lamp.off = o.t < 0), (this.rends.uniforms.rendP.value[this.rends.list.indexOf(o.rend)].w = o.t >= 0 ? 1 : 0);
+    (W.rend.t = W.t), (F.rend.t = F.t);
+    this.rends.list.forEach((o, k) => {
+      if (o.plug) {
+        const when = d.lp?.r?.[k];
+        const was = o.t;
+        (o.t = when ? Math.max(0, (this.T ?? 0) - when) : -1), (o.plug.visible = o.t < 0);
+        if (was === -1 && o.t >= 0 && o.t < 1.5) this.boom(o);
+      }
+      (o.mesh.visible = o.t >= 0 && o.mid.distanceTo(this.game.camera.position) < 120), (o.lamp.off = o.t < 0), (this.rends.uniforms.rendP.value[k].w = o.t >= 0 ? 1 : 0);
+    });
     // (how it starts: in the airlock)
     const lock = d.lp?.k ? this.T : undefined;
     this.lockT = lock;
@@ -787,6 +864,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
     if (lock !== undefined && lock < LOCK.plug + 0.6) (this.plugged = false), this.points.lift();
     this.points.held.visible = this.points.halo.visible = lock === undefined || lock >= LOCK.plug; // (somebody's carrying it, till then)
     this.suits();
+    this.fly(d, dt, time);
     this.hear(d, time);
     const down = lock === undefined ? 1 : Math.max(0, Math.min(1, (lock - LOCK.hall - 0.15) / 0.55));
     const visor = this.game.obs ? 0 : down;
@@ -814,4 +892,5 @@ export const dressed = (LeapsView) => class extends LeapsView {
     for (let i = 0; i < LAMPS; i++) { const o = this.lamps[i]; this.lampP.value[i].set(o.p.x, o.p.y, o.p.z, o.r), this.lampC.value[i].copy(o.c).multiplyScalar(o.s < 1e9 ? o.k : 0); }
   }
 };
+const [_w, _u, _n] = [V(0, 0, 0), V(0, 0, 0), V(0, 0, 0)];
 const [_m, _q, _s, _e, _v, _z] = [new THREE.Matrix4(), new THREE.Quaternion(), V(1, 1, 1), new THREE.Euler(), V(0, 0, 0), V(0, 0, 1)];

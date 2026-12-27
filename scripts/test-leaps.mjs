@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { STATION, LEAPS_CP, LOCK, LOCK_SAYS } from '../js/level3.js';
 import { OPEN } from '../js/level3.js';
 import { leaps } from '../js/leaps.js';
+import { along } from '../js/breaches.js';
 import { BotTeam } from '../js/bot.js';
 import { addPlayer, applyInput, createWorld, parseInput, stepPlayer, tickWorld, worldEntities } from '../js/sim.js';
 
@@ -38,7 +39,7 @@ const got = (what, p) => events.filter((e) => e.k === 'leap' && e.what === what 
 }
 
 // all the way round. (off: how long you wait before you start: the driver's not as nimble as you are, so it has a few goes at when)
-let w, V, pal, worst, at;
+let w, V, pal, worst, at, rends, reached;
 function round(off) {
 events.length = seq = 0;
 w = createWorld({ seed: 5, map: STATION, startCp: LEAPS_CP });
@@ -47,6 +48,8 @@ addPlayer(w, 'pal', undefined, 'groom');
 w.players.get('me').c.fizz = 10;
 V = w.dir.lv;
 V.lock = false; // (straight out of the airlock)
+V.calm = true; // (and nobody comes for you: that's further down)
+reached = [];
 pal = () => w.players.get('pal');
 let mine = null; // what my own machine makes of it, from the last thing the host said
 worst = 0;
@@ -65,7 +68,7 @@ const press = (to, run, jump) => {
   // (the other one runs straight off the end of it. In the airlock that's only the pit, and it does no harm)
   { const q = w.players.get('pal'); if (q.m.g && q.m.y < -2.5 && q.m.z > 2.9 && q.m.z < 4) assert.ok(q.c.hp === q.c.maxHp && !(q.lv.out > 0)), (pits = true), Object.assign(q.m, { y: 0, z: 0 }); }
   applyInput(w, 'pal', still({ f: 1, sprint: true }));
-  if (k++ % 2) tick(w);
+  if (k++ % 2) tick(w), (rends = V.rends), along().list.forEach((o, n) => (reached[n] ??= Math.hypot(now.x - o.at[0], now.z - o.at[2]) < 1.2 && Math.abs(now.y - o.at[1]) < 2.5 ? w.dir.t : undefined));
 };
 for (let n = 0; n < 6; n++) press(null, false, false);
 assert.equal(w.players.get('me').c.fizz, 0, 'nobody brings a special in');
@@ -131,16 +134,18 @@ assert.ok(pal().c.hp === pal().c.maxHp && !pal().c.down, 'and it costs nothing')
   const n = p.lv.falls;
   for (let i = 0; i < 60 * 5; i++) applyInput(w, 'me', still()), applyInput(w, 'pal', still()), i % 2 && tick(w);
   assert.equal(p.lv.falls, n + 1);
-  const at = J.RAILS[6];
+  const at = J.RAILS[8];
   Object.assign(p.m, { x: at[0], y: at[1], z: at[2], vx: 0, vy: 0, vz: 0, g: 1 });
   for (let i = 0; i < 4; i++) applyInput(w, 'pal', still()), tick(w);
-  assert.equal(p.lv.rail, 6, 'checkpoints still count after that');
+  assert.equal(p.lv.rail, 8, 'checkpoints still count after that');
 }
-// the door: not without the other one; and then they're brought along
+// the door: not without the other one; and then without them. Nobody's brought along to a checkpoint they haven't got to
 assert.equal(w.dir.lv.open, 0);
 assert.ok(worldEntities(w)['d:0'].lp.l > 0 && worldEntities(w)['d:0'].lp.n === 1, 'it says how long it waits');
+const was = pal().lv.rail;
 for (let i = 0; i < 60 * 95 && !w.dir.lv.open; i++) applyInput(w, 'me', still()), applyInput(w, 'pal', still()), i % 2 && tick(w);
-assert.ok(w.dir.lv.open && got('brought', 'pal').length === 1 && pal().m.y < -80, 'brought along');
+assert.ok(w.dir.lv.open && pal().m.y > -80 && pal().lv.rail === was, 'it goes, and nobody is moved');
+Object.assign(pal().m, { x: me.m.x, y: me.m.y, z: me.m.z + 1, g: 1 });
 for (let i = 0; i < 60 * 30 && w.dir.stage === 'leaps'; i++) for (const id of ['me', 'pal']) {
   const { m } = w.players.get(id);
   const to = m.x < J.DOOR.x0 - 1 ? [J.DOOR.x0, 0, (J.DOOR.z0 + J.DOOR.z1) / 2] : J.GOAL;
@@ -181,5 +186,60 @@ for (const alone of [true, false]) {
   assert.ok(jumped > 6 * 15 && Math.max(...falls) > 0 && falls.reduce((a, n) => a + n) / 6 < 15, 'and they jump, and fall: ' + falls);
   if (!alone) assert.ok(b.dir.stage === 'leaps' && !b.dir.lv.open, 'the door waits for you');
   console.log(`six bots${alone ? '' : ', and you stood at the start'}: ${t.toFixed(0)} s, falls ${falls.join(' ')}, ${most.toFixed(0)} ms at the slowest`);
+}
+// every way through is blown, by whoever's getting to it, and well before they're there
+{
+  const { list } = along();
+  const went = rends;
+  list.forEach((o, k) => { if (!o.first && !o.last) assert.ok(went[k] > 0 && reached[k] - went[k] > 0.7, `way through ${k}: open ${(reached[k] - went[k]).toFixed(1)} s before anybody's at it`); });
+  console.log('ways through open', list.map((o, k) => (o.first || o.last ? '' : (reached[k] - went[k]).toFixed(1))).filter(Boolean).join(' '), 's before you are');
+}
+// the cult: up over the edge, at you, a bite and a shove, and off again; they can be hit, and knocked off; and nobody ever goes down
+{
+  const { CULTIST } = await import('../js/horde.js');
+  const { perches } = await import('../js/creepers.js');
+  const c = createWorld({ seed: 5, map: STATION, startCp: LEAPS_CP });
+  addPlayer(c, 'me', undefined, 'mother');
+  const p = c.players.get('me');
+  const { events } = c;
+  const o = perches().find((q) => q.x1 - q.x0 > 15 && q.y < -40);
+  const stand = (x = (o.x0 + o.x1) / 2) => Object.assign(p.m, { x, y: o.y, z: (o.z0 + o.z1) / 2, vx: 0, vy: 0, vz: 0, g: 1 });
+  const run = (s, each = () => {}) => { for (let i = 0; i < s * 60; i++) applyInput(c, 'me', still()), i % 2 && (tickWorld(c, DT * 2), each()); };
+  while (c.dir.lv.lock) run(1);
+  stand(), (p.lv.rail = 4);
+  let [up, low, bitten, most] = [0, 1e9, 0, 0];
+  run(60, () => { const n = c.horde.on.reduce((a, v, i) => a + (v && c.horde.kind[i] === CULTIST ? 1 : 0), 0); (most = Math.max(most, n)), (up += n ? 1 : 0), (low = Math.min(low, p.c.hp)); if (p.m.y < o.y - 0.5 && !p.lv.out) bitten++; });
+  assert.ok(up > 60 && low < p.c.maxHp && low > 0, `they come, and it hurts: ${up} ${low}`);
+  assert.ok(most <= 2, 'one at a time, for one of you: ' + most);
+  // nearly gone: the magnet has you back, and good as new
+  let falls = p.lv.falls;
+  for (let i = 0; i < 60 && p.lv.falls === falls; i++) stand(), (p.c.hp = 3), run(1);
+  run(2);
+  assert.ok(p.lv.falls > falls && !p.c.down && c.dir.stage === 'leaps', 'and nobody goes down');
+  // hit one, and it's hit; knock it off, and it's gone
+  stand();
+  const { damageHotdog } = await import('../js/horde.js');
+  let i = -1;
+  for (let n = 0; n < 40 && i < 0; n++) stand(), run(0.5), (i = [...c.horde.on].findIndex((v, k) => v && c.horde.kind[k] === CULTIST && c.horde.y[k] === o.y));
+  assert.ok(i >= 0);
+  damageHotdog(c.horde, i, 10, c.horde.x[i], c.horde.z[i] - 1, 0.5, 6, c.events, 'me', 'heavy', c.time);
+  const id = c.horde.id[i];
+  run(4);
+  assert.ok(![...c.horde.id].some((v, k) => v === id && c.horde.on[k]), 'over the edge with it');
+  // quicker on her feet in a temper, and not a bit quicker, or further, off them
+  const go = (rage) => {
+    (p.lv.out = 0), Object.assign(p.m, { x: -6, y: -46, z: -184.6, vx: 0, vy: 0, vz: 0, g: 1 }), (c.dir.lv.calm = true), (p.c.rage = rage);
+    let [walk, air] = [0, 0];
+    for (let n = 0; n < 80; n++) {
+      p.c.rage = rage;
+      applyInput(c, 'me', still({ f: 1, sprint: true, yaw: 0, jump: n > 40 && n < 44 }));
+      const v = Math.hypot(p.m.vx, p.m.vz);
+      if (p.m.g) { if (n < 41) walk = Math.max(walk, v); } else air = Math.max(air, v);
+    }
+    return [walk, air];
+  };
+  const [[a, b], [e, f]] = [go(0), go(5)];
+  assert.ok(e > a * 1.2 && b > 5 && f <= b + 0.01, `quicker on foot (${a.toFixed(1)} to ${e.toFixed(1)}), and the same in the air (${b.toFixed(1)}, ${f.toFixed(1)})`);
+  console.log(`the cult: down to ${low} health in a minute of standing about; in a temper ${a.toFixed(1)} to ${e.toFixed(1)} m/s on foot, ${b.toFixed(1)} and ${f.toFixed(1)} off it`);
 }
 console.log('ok');
