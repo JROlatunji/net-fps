@@ -816,6 +816,9 @@ button, a, input, label { touch-action: manipulation; } /* (no zoom on a double 
 .touch-btn.down { background: rgba(255, 255, 255, 0.35); }
 .touch-attack { width: 92px; height: 92px; right: calc(118px + env(safe-area-inset-right)); bottom: 24px; font-size: 16px; border-color: rgba(255, 120, 90, 0.8); }
 .touch-jump { width: 66px; height: 66px; right: calc(30px + env(safe-area-inset-right)); bottom: 30px; }
+/* (level 3's jumps, and nowhere else: those two swap sizes, each staying where it is. leapsview.js thumbs) */
+body.leaping .touch-attack { width: 66px; height: 66px; right: calc(131px + env(safe-area-inset-right)); bottom: 37px; font-size: 13px; }
+body.leaping .touch-jump { width: 92px; height: 92px; right: calc(17px + env(safe-area-inset-right)); bottom: 12px; font-size: 16px; }
 .touch-swap { width: 58px; height: 58px; right: calc(30px + env(safe-area-inset-right)); bottom: 124px; }
 .touch-use { width: 58px; height: 58px; right: calc(98px + env(safe-area-inset-right)); bottom: 140px; }
 /* (top left, under the health bar that phones show there and clear of the objective at the top centre) */
