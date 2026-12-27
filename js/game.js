@@ -2952,7 +2952,8 @@ export class Game {
       side = m.s;
       sprint = sprint || m.sprint;
     }
-    const attacking = this.mouseDown || Boolean(held?.atk);
+    // (with the concoction in your hands the mouse doesn't throw it: E does. The Groom, Dec 27. A phone's Attack button still does)
+    const attacking = (this.mouseDown && !(this.combat?.vl > 0)) || Boolean(held?.atk);
     const interact = this.combat?.role && this.groomUse && attacking;
     // Keep swinging while powering the breaker or driving the train.
     const atk = attacking;
@@ -4059,9 +4060,9 @@ export class Game {
     if (none) return this.hud.chemButton(null);
     if (m.h === this.net.myId) {
       if (c.un) return this.hud.chemButton(null);
-      if (this.bars) return this.hud.chemButton('Melt the bars', { key: this.touch ? 'Melt' : 'Click', short: 'Melt', carrying: true });
-      if (this.cable) return this.hud.chemButton('Throw it at her', { key: this.touch ? 'Throw' : 'Click', short: 'Throw', carrying: true });
-      return this.hud.chemButton(br?.sc && !br.th ? 'Throw it over the pews' : 'Throw', { key: this.touch ? 'Throw' : 'Click', short: 'Throw', carrying: true });
+      if (this.bars) return this.hud.chemButton('Melt the bars', { key: this.touch ? 'Melt' : 'E', short: 'Melt', carrying: true });
+      if (this.cable) return this.hud.chemButton('Throw it at her', { key: this.touch ? 'Throw' : 'E', short: 'Throw', carrying: true });
+      return this.hud.chemButton(br?.sc && !br.th ? 'Throw it over the pews' : 'Throw', { key: this.touch ? 'Throw' : 'E', short: 'Throw', carrying: true });
     }
     const act = br ? BRIDE_ACTS[br.a] : null;
     if (act === 'vortex' && c.st) return atPump({ ...p, yaw: this.yaw }) ? this.hud.chemButton('Smack him out of it', { key: this.touch ? 'Hit' : 'Click', short: 'Smack' }) : this.hud.chemButton(null);

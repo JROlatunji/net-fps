@@ -144,18 +144,15 @@ export const carrying = (w) => {
   const c = ['chem', 'bride'].includes(w.dir.stage) ? w.dir.c : null;
   return c?.act === 'held' ? c.by : c?.act === 'fly' ? (c.mark ? c.by : c.to) : null;
 };
-// It's burst (specials.js breaker): everybody near, them and you, and the concoction with whoever's got it
+// It's burst (specials.js breaker): everybody near, them and you. Not the concoction: it doesn't set that off (the Groom, Dec 27)
 export function breakBurst(w, e) {
   const B = CHEM.breaker;
   for (const p of w.players.values()) {
     const r = Math.hypot(p.m.x - e.x, p.m.z - e.z);
     if (!up(p) || r > B.r || Math.abs(p.m.y - e.y) > 2.5) continue;
     if (w.dir.stage === 'chem' && section(w, p.m.z) !== section(w, e.z)) continue; // (a shut row's in the way: walls.js)
-    if (w.dir.c?.act === 'held' && w.dir.c.by === p.id) w.dir.c.struck = true;
     w.hurt(p, Math.round(B.dmg * (1 - (0.5 * r) / B.r)), e.x, e.z, true);
   }
-  // (or it's on the floor, right by him)
-  if (w.dir.c?.act === 'floor' && Math.hypot(w.dir.c.at[0] - e.x, w.dir.c.at[2] - e.z) < B.r) w.dir.c.struck = true;
   const h = w.horde;
   for (let i = 0; i < h.used; i++) if (h.on[i] && h.kind[i] !== BREAKER && Math.hypot(h.x[i] - e.x, h.z[i] - e.z) < B.r) damageHotdog(h, i, 400, e.x, e.z, 1, 6, w.events, e.by, 'boom', w.time);
   const by = e.by && w.players.get(e.by);

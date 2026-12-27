@@ -290,7 +290,7 @@ if (!only || only === 'rules') {
     assert.deepEqual(booms(w), ['long']);
   }
   {
-    // the Breakthrough: it goes for whoever's got it, past anybody nearer; and it takes the concoction with it
+    // the Breakthrough: it goes for whoever's got it, past anybody nearer; but it doesn't set the concoction off (the Groom, Dec 27)
     const { w, c, a, b, ps, get, put } = go();
     const h = w.horde;
     const clear = () => {
@@ -306,9 +306,12 @@ if (!only || only === 'rules') {
     };
     assert(ticks(w, 8, () => (clear(), stand(), h.kind.some((k, i) => h.on[i] && k === BREAKER))), 'here he comes');
     const i = [...h.kind].findIndex((k, n) => h.on[n] && k === BREAKER);
-    assert(ticks(w, 25, () => (clear(), stand(), booms(w).length)), 'and it’s after them, not you');
-    assert.equal(booms(w)[0], 'burst');
+    assert(ticks(w, 25, () => (clear(), stand(), w.log.some((e) => e.k === 'breakburst'))), 'and it’s after them, not you');
+    ticks(w, 0.2, () => (clear(), stand(), false));
     assert(!h.on[i] && w.log.some((e) => e.k === 'breakburst'));
+    assert.deepEqual(booms(w), [], 'and the concoction didn’t go with him');
+    assert.equal(c.act, 'held');
+    assert.equal(c.by, a[0].id);
     c.poured = 0; // (nobody else, for this)
     // killed? It still goes off, but you've time to get clear
     const n = spawnHotdog(h, BREAKER, { kind: 'walk', x: 6, y: UP, z: -198.8, spread: 0 }, true, w.rand);
