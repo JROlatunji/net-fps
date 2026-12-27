@@ -1,9 +1,8 @@
-// The altar encounter. One arena and one orbital clock, including retries.
+// The altar encounter. One arena, from the entrance to the magnet.
 import { CHASING, KINDS, KNEELER, clearHorde, removeHotdog, spawnHotdog } from './horde.js';
 import { ALTAR, DECKS, DECKS_CP, IN, LOST, OUT, ROOM, onDeck } from './deckplan.js';
 import { guard, kneel, lordKill, packLords, standing, stepLords, wake } from './lords.js';
 import { clearFinale, finaleWoke, layFinale, packFinale, startHold, stepFinale, stepHold } from './finale.js';
-import { gunOf } from './rifles.js';
 
 export const ACTS = ['in', 'fight', 'clear', 'altar', 'on', 'hold']; // (hold: the last deck's magnet's on the altar, and coming on. finale.js)
 export const D = {
@@ -14,12 +13,10 @@ export const D = {
   end: 13, // s of the magnet being on, till it's over
 };
 export const DECK_PACE = { slots: 2, every: 1.5 };
-export const CLOCK = { long: 300, calls: [[240, 'tick4'], [180, 'tick3'], [120, 'tick2'], [60, 'tick1'], [30, 'tick0']], after: 6 }; // how many of the crowd can go for one of you at once, and s from one of its swings to the next
 const beat = (world, what, more = {}) => world.events.push({ k: 'deck', what, ...more });
 const real = (world) => { const all = [...world.players.values()]; const some = all.filter((p) => !p.bot); return some.length ? some : all; };
 export function enterDecks(world, d) {
   d.deck = 0;
-  d.sky ??= CLOCK.long;
   // (back for another go at the same one: fewer of the crowd each time, down to a bit over half. As on level 1's street)
   d.goes = d.dk?.n === d.deck ? (d.goes ?? 0) + 1 : 0;
   lay(world, d, d.deck);
@@ -66,7 +63,6 @@ const raise = (world, p) => {
 
 // Before each step of yours (sim.js applyInput)
 export function readyDeck(world, p) {
-  p.c.gun = gunOf(p.c.role); // (a rifle in your hands, out here: rifles.js)
   if (p.m.lp !== 2) Object.assign(p.m, { lp: 2, ju: 0, bu: 0, jh: 0 }), delete p.m.fu;
 }
 
@@ -89,32 +85,19 @@ export function stepDecks(world, d, dt, talk) {
   const many = Math.max(1, world.players.size);
   const o = DECKS[V.n];
   V.t += dt;
-  // (the cake's five minutes)
-  if (d.sky !== undefined && V.act !== 'on') {
-    if (d.burnt !== undefined) return void ((d.burnt -= dt) <= 0 && talk.again?.());
-    const was = d.sky;
-    d.sky -= dt;
-    for (const [s, id] of CLOCK.calls) if (was > s && d.sky <= s) talk.remind(id);
-    if (d.sky <= 0) {
-      (d.burnt = CLOCK.after), (d.sky = 0);
-      clearFinale(world, V), clearHorde(h);
-      beat(world, 'burnt'), talk.remind('burnt'), talk.remind('burntb');
-      return;
-    }
-  }
   falls(world, V, dt);
-  // The new suit recovers after a few seconds behind cover.
+  // Recover between attacks while taking cover.
   for (const { c } of world.players.values()) {
-    if (c.hp < c.lastArmourHp) c.recoverAt = world.time + 4;
+    if (c.hp < c.lastDeckHp) c.recoverAt = world.time + 4;
     if (!c.down && world.time >= c.recoverAt) c.hp = Math.min(c.maxHp, c.hp + 8 * dt);
-    c.lastArmourHp = c.hp;
+    c.lastDeckHp = c.hp;
   }
   const up = standing(world, V);
   const who = real(world);
 
   if (V.act === 'in') {
     if (V.t > ROOM.opens) world.gates[ROOM.gate] = 0;
-    if (V.t > 2 && d.sky > 270) tell('dk20'), tell('dk20b');
+    if (V.t > 2) tell('dk20'), tell('dk20b');
     const on = who.filter((p) => !p.c.down && onDeck(V.n, p.m.x, p.m.z));
     if (on.length && V.first < 0) V.first = V.t;
     const all = who.every((p) => p.c.down || on.includes(p));
@@ -254,7 +237,6 @@ export function packDecks(d) {
   const V = d.dk;
   return {
     n: V.n, a: ACTS.indexOf(V.act), t: Math.round(V.t * 100) / 100, L: packLords(V),
-    ...(d.sky !== undefined ? { cl: Math.round(d.sky * 10) / 10 } : {}), ...(d.burnt !== undefined ? { bt: 1 } : {}),
     ...(V.cake >= 0 ? { ck: Math.round(V.cake * 100) / 100 } : {}),
     ...(V.out.size ? { ou: [...V.out.keys()] } : {}),
     ...packFinale(V),

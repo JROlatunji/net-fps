@@ -2,7 +2,7 @@
 
 **Built: its opening scene** (`?level=3`, “The opening” below), **and the jumps** (`?level=3&cp=24`, “The jumps”), in plain blocks with no textures. How they'll look is for somebody else to work out with him: [the handoff](level-3-visual-handoff.md). **The altar** (`?level=3&cp=25`) is the only stage after the jumps.
 
-**Current finale** — Worship lifts the cake into angelic form. It gives the party armour and rifles, starting with Jamal. The five-minute clock starts as control returns. Take cover along the sides or jet to the ledges. Kneelers keep coming as the Choir and Watchers join in. Fight Vurst, Fûtlong and Ghrill in order. Each can wake while the previous boss is still alive. Once all three fall, reach the altar and survive the 20-second charge. A team wipe costs time and preserves boss damage. Running out of time resets the fight.
+**Current finale** — After the flyby, the party enters the altar room in their usual suits with their original weapons. Take cover along the sides or jet to the ledges. Kneelers keep coming as the Choir and Watchers join in. Fight Vurst, Fûtlong and Ghrill in order. Each can wake while the previous boss is still alive. Once all three fall, reach the altar and survive the 20-second charge. A team wipe preserves boss damage. There is no overall time limit.
 
 The design notes below still describe earlier versions. The three-deck route, knives, puzzle mechanics and checkpoints 26 and 27 have been retired. For the current timings and encounter rules see `js/decks.js`, `js/finale.js` and `js/lords.js`.
 
@@ -356,18 +356,6 @@ His, Dec 27: people didn't know what they'd just done, or where it had got them.
 
 To film it: `NEAR=1 scripts/film-opening.mjs`.
 
-## The cake's magic, and its five minutes
-
-**His (Dec 27):** “Change the cut scene into the final fight. Our party has almost made it, but the cake is only 5 minutes from crashing out of orbit (a time limit for the end fight). The worship of the cake from the cultists twinkles and accumulates and the cake transcends into an angelic being. It flares angelic bright light, and poetically instructs the players to rescue it and bestows transformational transcendental space-magic upon the party. Each is levitated in surprise and bursts of light transform each player character into space armour with an in-theme gun.” And the five minutes are for **all three decks** (his pick).
-
-**Built:** the scene after the jumps (“How far you've got”) goes on, 61 s in all (`NEAR` in `js/level3.js`, `js/nearly.js`): you're one door away, as before; then their worship of it twinkles up off the deck and into the cake, it comes down to your window and becomes an angel (wings of light, a ring, rays, a glare), speaks, and gives you its magic. You're all lifted off the floor, arms out, and a burst of light at each of you, one after another, leaves you in gold-lit armour (`js/ascend.js`) with a rifle (“Rifles, on the decks”, below). The lines are `asc1` to `asc7b` in `js/grace.js`; the cake speaks as “The Cake”.
-
-**The five minutes** (`CLOCK` in `js/decks.js`): from the room before the first deck to the magnet going on, over all three. Go down on a deck and you start that deck again, and the time goes on. Grace says how long's left at four, three, two and one minute, and thirty seconds (`tick4` to `tick0`), and a thin line of fire across the top of the screen goes down with it, with no words on it. Run out, and it's burnt up: six seconds, and you're back at the first door with everything there as it was and five minutes again (`burnt`, `burntb`).
-
-**Easier, so it's done in five minutes:** the last deck's three get up sooner (20 s in, then every 30 s) and have half the health, the Choir come at 15 s and the Watchers at 30, and the magnet takes 12 s. Four clumsy people get through all three decks in about 3½ minutes, first time; two in about 3½; eight in about 3. Good bots: under 3.
-
-**Claude's, NOT approved:** the angel's look and words, everybody's lines, the armour's look, the bar, the numbers, and that running out sends you back to the first door rather than ending the game.
-
 ## The fights
 
 From here it's decks: wide, flat, and a few edges to be knocked off. You come back at the rail as before, but in a fight it costs you 20 health.
@@ -381,22 +369,6 @@ From here it's decks: wide, flat, and a few edges to be knocked off. You come ba
 | **1** | Kneelers, then a Bearer, then a small Carver | 60 s | The knife |
 | **2** | Kneelers, a Choir, then a small Starer | 90 s | The order, and being looked at |
 | **3** | Everything, in one big fight: the crowd, the Choir, Watchers, and the three | 4 to 5 min | |
-
-### Rifles, on the decks
-
-**His (Dec 27):** plasma auto rifles and pulse rifles, “Level 3 only”, “and not the jumping section”. **Built:** from the room before the first deck to the altar, everybody's bottle is put away and they've got a rifle; the attack button fires it. On the jumps it's the bottle, as before. `js/rifles.js` the rules, `js/rifleview.js` what's in your hands, the shots in `js/decksview.js`. **Claude's, NOT approved:** who has which, the look and every number.
-
-| | Who | How it fires | What it's for |
-|---|---|---|---|
-| **Plasma auto rifle** | The Groom, the Best Man, the Wedding Crasher, the Bartender, the Mother of the Groom, the Father of the Bride, the Caterer | Hold to fire: 9 a second, 13 each, a bit wild, weaker further off (22 m at most) | The crowd, up close |
-| **Pulse rifle** | The Maid of Honour, the Florist, the Ring Bearer, the Photographer, the Wedding DJ, the Ex-Girlfriend | A press fires three, close together: 21 each, steady, as hard at 45 m as at 4 | The Choir on the ledges, the Watchers |
-
-- **Specials (R) are as they were,** and hitting things fills them, a bit at a time.
-- **A shot that's nearly on one of them is on it:** they're a bit wider and taller to a rifle than they are, which is mostly for phones.
-- **The auto rifle doesn't set the Choir off** on deck 2: spraying the row only hurts the one that's next. The pulse rifle still does, as a swing would.
-- The shell, the back of the Starer's head and the rest of decks 1 and 2 work as before; a shot counts as an aimed hit.
-- **How hard, with rifles** (`scripts/test-decks-people.mjs`, the test players shooting at whatever's in front of them): four clumsy people get through all three decks in about 6 minutes, starting again twice (it was about 10 with bottles); eight get through the last deck in about 4, two in about 6. Good bots: about 7 minutes for all three. The rules: `rifles` in `scripts/test-decks.mjs`.
-- **Not yet:** everybody else still looks as if they're holding their bottle; there's no sound of its own for either (they're made on the spot, as the Choir's are).
 
 ### The last deck: one big fight
 

@@ -73,7 +73,6 @@ import { StreetMark } from './hotdogmark.js';
 import { LINES, START2 } from './grace.js';
 import { DRINKING, WHY } from './drinks.js';
 import { specialStats, ATTACKS, CORK_GUN, FIZZ, HEAVY, KIT, LIGHT, POP, PUSH } from './combat.js';
-import { RifleView } from './rifleview.js';
 import { Ps1, pixelTexture } from './ps1.js';
 import * as models from './models.js';
 import { Bot, BotTeam } from './bot.js';
@@ -2516,11 +2515,6 @@ export class Game {
 
   // The bottle's pose from this player's combat state (c:<id>)
   updateWeapon(c, dt) {
-    // (level 3's decks: a rifle, in place of whatever's in hand. rifleview.js)
-    if (c.gun || this.rifle?.on) {
-      this.rifle ??= new RifleView(this.weapon, WEAPON_LAYER);
-      if (this.rifle.show(c, dt, this.time, this.cam?.bob ?? 0)) return void (this.fpOn = Boolean(this.fpCam));
-    }
     // (a bottle of mustard, in place of whatever's in hand)
     if (!this.mustard) {
       this.mustard = this.squeezy();
@@ -3314,7 +3308,7 @@ export class Game {
           this.burstChunks(e.x, e.y, e.z, e.dx, e.dz, e.cause === 'heavy' ? 4 : 2, 2);
           if (mine(e)) {
             this.hud.hitmarker(false);
-            if (!this.combat?.gun) this.hitstop = HITSTOP;
+            this.hitstop = HITSTOP;
             if (e.cause === 'heavy') this.shake = Math.max(this.shake, 0.18);
           }
           break;
@@ -3323,7 +3317,7 @@ export class Game {
           if (!devotee(e.kind)) this.burstChunks(e.x, e.y, e.z, e.dx, e.dz, 14, e.cause === 'heavy' ? 5 : 3); // (there's nothing left of them to fly about: implode.js)
           if (mine(e)) {
             this.hud.hitmarker(true);
-            this.hitstop = this.combat?.gun ? 0.016 : HITSTOP;
+            this.hitstop = HITSTOP;
             if (e.cause === 'heavy') this.shake = Math.max(this.shake, 0.22);
           }
           break;

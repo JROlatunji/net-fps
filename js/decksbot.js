@@ -1,6 +1,4 @@
-import { CLIMBING, KINDS, KNEELER, PACKED, SINGER, WATCHER } from './horde.js';
-import { RIFLE } from './rifles.js';
-import { rayWall } from './geo.js';
+import { CLIMBING, KNEELER, PACKED, SINGER, WATCHER } from './horde.js';
 import { ALTAR, DECKS, PERCHES } from './deckplan.js';
 import { D } from './decks.js';
 import { slotOf } from './lords.js';
@@ -81,7 +79,7 @@ export function deckJob(world, p, horde) {
     const [sing, watch] = [of(SINGER).filter((i) => h.y[i] > 1.5), of(WATCHER).filter((i) => h.x[i] > o.x0 + 1 && h.x[i] < o.x1 - 1)];
     const up = lords.filter(({ L }) => L.up).sort((a, b) => far(p, h.x[a.i], h.z[a.i]) - far(p, h.x[b.i], h.z[b.i]));
     const order = [[sing, singer], [watch, watcher], [up, flat]];
-    const first = ((mine % 3) + 3) % 3;
+    const first = up.length && (mine % 2 === 0 || bots.length < 3) ? 2 : (mine + 3) % 3;
     for (const k of [first, ...[0, 1, 2].filter((n) => n !== first)]) {
       const [list, job] = order[k];
       // (the crowd's right on top of you: that first)
@@ -102,42 +100,19 @@ export function deckJob(world, p, horde) {
   return go('wait', x, z);
 }
 
-// On the first input the sim has yet to issue the rifle.
-export function deckHands(world, p, job, input) {
-  return p.c.gun ? gunHands(world, p, job, input) : input;
-}
 
-// With a rifle (rifles.js): at whatever it's come for, or the nearest of them in front of it that it can see; and the trigger, once it's on it and near enough
-function gunHands(world, p, job, input) {
-  const made = { ...input, atk: false, jump: input.jump && !job.hop };
-  const h = world.horde;
-  const V = world.dir.dk;
+// What its hands do about it, over what bot.js would: up and at the back of its head; at something big, from a bit further off than bot.js likes
+export function deckHands(world, p, job, input) {
+  const made = { ...input };
+  if (!job.hit) return made;
   const { m } = p;
-  const A = RIFLE[p.c.gun];
-  const asleep = new Set((V?.lords ?? []).filter((L) => !L.up || L.dead).map((L) => L.id));
-  const at = (i) => [h.x[i], h.y[i] + KINDS[h.kind[i]].height * 0.55, h.z[i]];
-  const clear = (i) => { const [x, y, z] = at(i); const [dx, dy, dz] = [x - m.x, y - m.y - 1.6, z - m.z]; const d = Math.hypot(dx, dy, dz); return rayWall(m.x, m.y + 1.6, m.z, dx, dy, dz, d) >= d - 0.3; };
-  let i = job.id ? slotOf(h, job.id) : -1;
-  if (i < 0 || !clear(i)) {
-    i = -1;
-    let best = 1e9;
-    for (let n = 0; n < h.used; n++) {
-      if (!h.on[n] || h.state[n] === CLIMBING || h.side[n] || asleep.has(h.id[n]) || h.y[n] < -1) continue;
-      const d = Math.hypot(h.x[n] - m.x, h.z[n] - m.z);
-      const off = Math.abs(wrap(Math.atan2(-(h.x[n] - m.x), -(h.z[n] - m.z)) - input.yaw));
-      const score = d + off * 6;
-      if (d < A.range * 0.8 && score < best && clear(n)) (best = score), (i = n);
-    }
-  }
-  if (i < 0) return made;
-  const [x, y, z] = at(i);
-  const d = Math.hypot(x - m.x, z - m.z);
-  const want = Math.atan2(-(x - m.x), -(z - m.z));
-  const near = Math.abs(wrap(want - input.yaw)) < 0.35;
-  made.yaw = near ? want : input.yaw + Math.max(-0.25, Math.min(0.25, wrap(want - input.yaw)));
-  made.pitch = Math.atan2(y - (m.y + 1.6), Math.max(0.5, d));
-  const beat = Math.floor((world.time * 5 + (p.id.length % 3)) % 2) === 0;
-  made.atk = near && d < A.range * 0.8 && (p.c.gun === RIFLE_AUTO ? true : beat);
+  const want = Math.atan2(-(job.hit[0] - m.x), -(job.hit[1] - m.z));
+  const near = Math.abs(wrap(want - input.yaw)) < 0.5;
+  made.yaw = near ? want : input.yaw + Math.max(-0.2, Math.min(0.2, wrap(want - input.yaw)));
+  const beat = Math.floor((world.time * 6 + (p.id.length % 3)) % 2) === 0;
+  if (job.hop) {
+    (made.f = made.s = 0), (made.jump = m.g ? beat : m.vy > 0);
+    made.atk = near && m.y > 0.36 && beat;
+  } else made.atk = near && beat;
   return made;
 }
-const RIFLE_AUTO = 1;

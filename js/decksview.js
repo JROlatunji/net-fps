@@ -5,10 +5,9 @@ import { anteroom } from './anteroom.js';
 import { Checkpoints } from './checkpoints.js';
 import { Devoted } from './devoted.js';
 import { ALTAR, DECKS, DECK_AID, IN, OUT, ROOM, STANDS, WAYS } from './deckplan.js';
-import { ACTS, CLOCK } from './decks.js';
+import { ACTS } from './decks.js';
 import { CHASING, CLIMBING, KNEELER, SHAMBLING, SINGER, STAGGERED, WATCHER, WINDING } from './horde.js';
 import { F } from './finale.js';
-import { armour } from './ascend.js';
 import { Implosions, gulp } from './implode.js';
 
 import { Jetstream } from './jetstream.js';
@@ -69,10 +68,6 @@ export class DecksView {
       glow.add(skull);
     }
     this.sung = new Map();
-    // (and the rifles' shots, out here: rifles.js. A line of light from the end of it to wherever it went, gone in a moment)
-    const beam = this.keep(new THREE.BoxGeometry(1, 1, 1).translate(0, 0, 0.5));
-    this.bolts = Array.from({ length: 48 }, () => { const m = new THREE.Mesh(beam, this.keep(new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }))); m.visible = false, (m.frustumCulled = false), (m.renderOrder = 6), (m.t = 9), this.root.add(m); return m; });
-    this.nextBolt = 0;
     this.shards();
     this.aid();
     if (cake) (this.cake = cake.clone(true)), (this.cake.visible = false), this.root.add(this.cake), this.cake.traverse((o) => (o.visible = true)), (this.cake.visible = false);
@@ -275,10 +270,7 @@ export class DecksView {
     this.jets = make('position:absolute;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));width:min(240px,34vw);height:12px;transform:translateX(-50%);border:2px solid #fff;border-radius:7px;overflow:hidden', this.el);
     this.jets.setAttribute('aria-label', 'Jets left');
     this.fill = make('display:block;height:100%;width:100%;background:#7fdcff', this.jets, 'i');
-    // the cake's five minutes (decks.js CLOCK): a thin line of fire across the top, with no words on it, going down, and faster the less there is (no words: his, for the portals)
-    this.sky = make('position:absolute;left:50%;top:calc(30px + env(safe-area-inset-top));transform:translateX(-50%);width:min(420px,40vw);height:5px;border-radius:3px;background:#0007;overflow:hidden', this.el);
-    this.skyFill = make('display:block;height:100%;width:100%;background:linear-gradient(90deg,#ff5a1a,#ffb347,#fff0c0)', this.sky, 'i');
-    this.timer = make("position:absolute;top:calc(32px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);font:bold 15px monospace;color:#ffe2a5;background:#071023c9;padding:1px 9px",this.el);
+    this.charge = make("position:absolute;top:calc(32px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);font:bold 15px monospace;color:#ffe2a5;background:#071023c9;padding:1px 9px",this.el);
     // (it's looking at you: how long you've got)
     this.stare = make('position:absolute;inset:0;z-index:-1;opacity:0;box-shadow:inset 0 0 120px 40px #bfeaff', this.el);
   }
@@ -471,8 +463,6 @@ export class DecksView {
       case 'watcher': this.hear('sdRumble', 0.6, 0, 1.4, e); break;
       case 'beam': if (mine) this.hear('sdFlinch', 0.7, 0, 1.6); break;
       case 'charged': this.hear('thunder', 1, 0, 0.45), this.hear('sdRumble', 1, 0.1, 0.5), (this.plugged = game.time); break;
-      case 'shot': this.shot(e, mine); break;
-      case 'burnt': this.hear('thunder', 1, 0, 0.35), this.hear('sdRumble', 1, 0.2, 0.4), (game.shake = Math.max(game.shake ?? 0, 0.6)); break;
     }
   }
 
@@ -530,9 +520,7 @@ export class DecksView {
     this.endLamps.forEach((l, i) => ((l.k = lit[i]?.k ?? 0), lit[i] && l.p.copy(lit[i].at)));
     this.rest(d, k, act, time, dt, gateOn, all);
 
-    // everybody's suits, and their jets; and since the cake's magic, armour (ascend.js)
     L.suits(), L.fly(d, dt, time), L.hear(d, time);
-    for (const [id, o] of game.remote) armour(o.suit, 1, time, game.lastView?.[id]?.pitch, game.lastView?.['c:' + id]?.shots);
     const lamps = [...this.lamps, ...(L.glows ?? [])];
     for (const o of lamps) {
       if (o.burn) o.k = 0.82 + 0.12 * Math.sin(time * 7 + o.burn) + 0.1 * Math.sin(time * 17.3 + o.burn * 3) * Math.sin(time * 1.9 + o.burn);
@@ -543,29 +531,9 @@ export class DecksView {
     this.screen(d, k, act, time);
   }
 
-  // One of the rifles' shots (rifles.js): cyan for the auto rifle, violet for the pulse rifle. Yours comes out of the end of yours
-  shot(e, mine) {
-    const { game } = this;
-    const cam = game.camera;
-    const muzzle = game.remote.get(e.p)?.suit?.gear?.flash;
-    const from = mine ? V(0.2, -0.25, e.g === 2 ? -1.16 : -1).applyQuaternion(cam.quaternion).add(cam.position)
-      : muzzle ? muzzle.getWorldPosition(V()) : V(...e.from);
-    const to = V(...e.to);
-    const color = e.g === 2 ? 0xc488ff : 0x7ff6ff;
-    const m = this.bolts[(this.nextBolt = (this.nextBolt + 1) % this.bolts.length)];
-    (m.t = 0), (m.life = e.g === 2 ? 0.12 : 0.06), (m.w = e.g === 2 ? 0.05 : 0.035), m.material.color.set(color);
-    m.position.copy(from), m.lookAt(to), m.scale.set(m.w, m.w, Math.max(0.1, from.distanceTo(to))), (m.visible = true);
-    if (e.hit) this.burst(to, color, e.g === 2 ? 6 : 3, 2.5, 0.06);
-    const near = mine ? 1 : clamp(1 - from.distanceTo(cam.position) / 40) ** 1.5;
-    const jet = this.L.jet;
-    if (near > 0.03 && jet?.ready) jet.thump(0.55 * near, e.g === 2 ? 670 : 245, 52, 0.13);
-    if (near > 0.03 && jet?.ready) e.g === 2 ? (jet.thump?.(0.45 * near, 380, 90, 0.1), jet.blast?.(0.35 * near, 0.18, 7200, 1500)) : jet.blast?.(0.52 * near, 0.09, 6500, 700);
-  }
-
   // The last deck's one big fight (finale.js): each Watcher's beam, and everything that's been sung at you, on its way
   finale(k, time, dt) {
     const { game } = this;
-    for (const m of this.bolts) if (m.visible && (m.t += dt) > m.life) m.visible = false; else if (m.visible) m.material.opacity = 1 - m.t / m.life;
     for (const [id, who, aim, tilt, on] of k.wa ?? []) {
       const g = game.dogs.get(id);
       const m = this.gazes.find((q) => !q.visible);
@@ -659,13 +627,9 @@ export class DecksView {
     this.visor.style.display = game.obs ? 'none' : '';
     const S = this.looked;
     // (the cake's time: going down, and flickering once there's under a minute of it; and orange all over, once it's gone)
-    const left = k.cl === undefined ? null : k.cl / CLOCK.long;
-    this.sky.style.display = left === null || act === 'on' ? 'none' : '';
-    this.timer.style.display = this.sky.style.display;
-    const sec = Math.ceil(k.cl ?? 0);
-    this.timer.textContent = Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2,"0") + (act === "hold" ? "  ◆ " + Math.floor(k.hd * 100) + "%" : "");
-    if (left !== null) (this.skyFill.style.width = `${100 * left}%`), (this.skyFill.style.opacity = k.cl < 60 ? 0.6 + 0.4 * Math.sin(time * (k.cl < 30 ? 18 : 9)) : 1);
-    const burnt = k.bt ? 0.9 : this.burnt ? 0.5 : 0; // (a Watcher's beam's on you)
+    this.charge.style.display = act === "hold" ? "" : "none";
+    this.charge.textContent = Math.floor((k.hd ?? 0) * 100) + "%";
+    const burnt = this.burnt ? 0.5 : 0; // (a Watcher's beam's on you)
     this.burnt = 0;
     this.stare.style.opacity = S ? 0.15 + 0.75 * clamp(S.gaze / F.stare.lock) * (0.8 + 0.2 * Math.sin(time * 12)) : burnt * (0.8 + 0.2 * Math.sin(time * 12));
   }

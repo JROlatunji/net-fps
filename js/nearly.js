@@ -1,8 +1,6 @@
 // Between the jumps and the fights (the Groom, Dec 27: nobody could tell what they'd just done, or where it had got them). The opening's own station (opening.js), the cult all over it and the
 // cake going by; the camera goes after the cake, round the side, to a window, and it's you in there; and along a bit, and there's the module for experiments, right next door to you.
-// Then the cake (the Groom, Dec 27): their worship of it twinkles and builds up, and it becomes an angel. It flares, asks you to save it, and gives you its magic: you're all lifted up in
-// surprise, and bursts of light turn each of you into armour, with a rifle (rifles.js). Five minutes, and it falls out of the sky (decks.js CLOCK).
-// Then you're in that room (anteroom.js). level3.js NEAR has when, and who says what. The camera, what's in the room, and what the angel looks like are Claude's, NOT approved
+// Then you're in that room (anteroom.js). level3.js NEAR has when, and who says what. The camera, and what's in the room, are Claude's, NOT approved
 import * as THREE from 'three';
 import { castModel } from './cast.js';
 import { chant } from './chant.js';
@@ -13,7 +11,6 @@ import { CAKE, DECK, HOME, LAB, fly } from './opening.js';
 import { Bay } from './rocketbay.js';
 import { leaf } from './rounddoors.js';
 import { suitUp } from './spacesuit.js';
-import { armour } from './ascend.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const clamp = (v) => Math.max(0, Math.min(1, v));
@@ -28,13 +25,8 @@ const YOU = 0.5; // how big you are, on it (opening.js SMALL)
 // [s, where the camera is, what it's looking at]
 const WAY = [
   [0, -4.4, 3.2, -14, 0, 1.4, -34], [2.6, -2, 4.6, -24, 0.4, 3, -50], [5.2, 7.6, 4.4, -41, 2, -0.6, -60], [NEAR.window, 8.6, -1.2, -56, 2, -2.8, -59.4],
-  [9.4, 6.9, -2.5, -58.9, 2, -2.9, -59.6], [NEAR.along, 6.3, -2.6, -59.3, 2, -2.9, -59.8], [14.6, 11, -0.5, -60.4, 0.6, -1.7, -63.2], [16.4, 11.6, 0.1, -61.2, 0.4, -1.4, -64],
-  // (back out, to the cake coming down to the window as it all builds up; round it, as it changes, and in close while it speaks; then through the window to you)
-  [NEAR.glow, 13.5, 2.4, -55, 4, 1, -46], [20.5, 15, 1, -52, 9, 2.6, -60], [NEAR.rise, 15.8, 0.4, -55.5, 9, 3.2, -60], [NEAR.speak, 20.6, 3.9, -56.4, 9, 3.65, -60],
-  [36, 19, 3.5, -58.6, 9, 3.65, -60], [41.5, 7.6, -2.2, -58.2, 2, -2.6, -59.8], [NEAR.lift, 6.8, -2.4, -58.9, 2, -2.6, -59.9], [NEAR.burst, 5.8, -2.5, -59.3, 1.8, -2.7, -60],
-  [NEAR.armed, 4.7, -2.7, -59.8, 1.75, -2.85, -60.05], [NEAR.end, 4.3, -2.68, -59.95, 1.7, -2.88, -60.1],
+  [9.4, 6.9, -2.5, -58.9, 2, -2.9, -59.6], [NEAR.along, 6.3, -2.6, -59.3, 2, -2.9, -59.8], [14.6, 11, -0.5, -60.4, 0.6, -1.7, -63.2], [NEAR.end, 11.6, 0.1, -61.2, 0.4, -1.4, -64],
 ];
-const ANGEL = V(9, 3.3, -60); // (where it comes to, outside the window)
 
 export class Nearly {
   constructor(station) {
@@ -68,100 +60,6 @@ export class Nearly {
     const H = HOME;
     const plane = (nx, ny, nz, at) => new THREE.Plane(V(nx, ny, nz), -at);
     this.hole = [plane(-1, 0, 0, -(H.x + 1)), plane(0, 1, 0, H.y + W.y1), plane(0, -1, 0, -(H.y + W.y0)), plane(0, 0, 1, H.z + W.z1), plane(0, 0, -1, -(H.z + W.z0))];
-    this.angel_();
-  }
-  // What the cake becomes (the Groom, Dec 27: “transcends into an angelic being”): wings of light, a ring over it, rays, and a glare. And what goes up into it: their worship, a mote at a time
-  angel_() {
-    const add = (color) => this.keep(new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
-    const A = (this.angel = new THREE.Group());
-    A.visible = false;
-    this.wings = [];
-    const plume = new THREE.Shape();
-    plume.moveTo(0, 0);
-    plume.bezierCurveTo(.32, .42, .8, .18, 1, .38);
-    plume.bezierCurveTo(.8, -.17, .43, -.34, 0, 0);
-    const feather = this.keep(new THREE.ShapeGeometry(plume));
-    for (const e of [-1, 1]) for (let k = 0; k < 6; k++) {
-      const m = new THREE.Mesh(feather, add(0xfff1d0));
-      m.userData = { e, k };
-      this.wings.push(m), A.add(m);
-    }
-    this.ring = new THREE.Mesh(this.keep(new THREE.TorusGeometry(1.6, 0.09, 6, 40)), add(0xffe7a8));
-    this.ring.rotation.x = Math.PI / 2;
-    this.rays = Array.from({ length: 14 }, (_, n) => { const m = new THREE.Mesh(this.keep(new THREE.PlaneGeometry(0.22, 1).translate(0, 0.5, 0)), add(0xfff6e0)); m.userData.n = n; A.add(m); return m; });
-    this.glare = new THREE.Mesh(this.keep(new THREE.CircleGeometry(1, 24)), add(0xffffff));
-    A.add(this.ring, this.glare);
-    this.root.add(A);
-    // their worship, going up: motes that leave the deck and go into it
-    const n = (this.motes = 360);
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage));
-    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage));
-    this.twinkle = new THREE.Points(this.keep(g), this.keep(new THREE.PointsMaterial({ size: 0.28, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })));
-    this.twinkle.frustumCulled = false;
-    this.twinkle.visible = false;
-    this.root.add(this.twinkle);
-    // and the light that each of you comes out of, changed
-    this.bursts = [];
-  }
-  // T: s into the scene. k: how much of an angel it is
-  becoming(T, time) {
-    const S = this.station;
-    const build = soft((T - NEAR.glow) / (NEAR.rise - NEAR.glow));
-    const k = soft((T - NEAR.rise) / 2.4);
-    const flare = Math.exp(-2.2 * Math.max(0, T - NEAR.rise - 2)) * (T > NEAR.rise + 2 ? 1 : soft((T - NEAR.rise) / 2));
-    // (down out of the sky to the window, as it all builds up; and still, once it's an angel)
-    if (T > NEAR.glow) {
-      const from = (this.from ??= S.cake.position.clone());
-      S.cake.position.lerpVectors(from, ANGEL, soft((T - NEAR.glow) / 5));
-      S.cake.position.y += 0.15 * Math.sin(time * 1.3);
-      S.cake.rotation.set(0.1 * (1 - k), 0.6 + T * 0.4 * (1 - 0.7 * k), 0.12 * Math.sin(T * 0.9) * (1 - k));
-      S.halo.position.copy(S.cake.position), S.halo.scale.setScalar(10 + 22 * build + 30 * flare), S.halo.material.color.setScalar(0.14 + 0.18 * build + 0.85 * flare);
-    } else this.from = null;
-    const A = this.angel;
-    A.visible = k > 0;
-    this.twinkle.visible = build > 0 && T < NEAR.speak + 4;
-    const C = S.cake.position;
-    if (this.twinkle.visible) {
-      const P = this.twinkle.geometry.attributes.position;
-      const Q = this.twinkle.geometry.attributes.color;
-      for (let i = 0; i < this.motes; i++) {
-        // (more of them, and faster, the longer it goes on)
-        const life = 2.6 - 1.2 * build;
-        const u = ((time / life + some(i, 3)) % 1);
-        const on = some(i, 4) < 0.15 + 0.85 * build ? 1 : 0;
-        const [x, z] = [(some(i, 5) - 0.5) * DECK.w * 1.6, mix(DECK.z0, DECK.z1, some(i, 6))];
-        const swirl = (1 - u) * 1.4;
-        P.setXYZ(i, mix(x, C.x, u * u) + Math.sin(u * 9 + i) * swirl, mix(0.3, C.y, u) + Math.sin(u * 3.14) * 3, mix(z, C.z, u * u) + Math.cos(u * 9 + i) * swirl);
-        const tw = on * (0.45 + 0.55 * Math.max(0, Math.sin(time * 17 + i * 1.7))) * Math.min(1, u * 5) * (1 - u * 0.4);
-        Q.setXYZ(i, mix(0.45, 1, u) * tw, mix(0.85, 0.92, u) * tw, mix(1, 0.6, u) * tw);
-      }
-      P.needsUpdate = Q.needsUpdate = true;
-    }
-    if (!A.visible) return k;
-    A.position.copy(C);
-    const cam = this.game.camera;
-    // wings, opening out from behind it; and slowly beating
-    for (const m of this.wings) {
-      const { e, k: n } = m.userData;
-      const open = k * (0.6 + 0.4 * soft((T - NEAR.rise - 1.5) / 1.5));
-      m.position.set(e * .6, 0.6 - n * 0.12, -0.6);
-      m.rotation.set(0, e < 0 ? Math.PI : 0, (0.69 - n * 0.23) * open + 0.08 * Math.sin(time * 1.6 + n) * open);
-      m.scale.set((6.6 - n * .55) * open, 1 + .82 * open, 1);
-      m.material.opacity = (0.89 - n * 0.065) * k * (0.85 + 0.15 * Math.sin(time * 4 + n));
-    }
-    this.ring.position.set(0, 3.2, 0), this.ring.scale.setScalar(0.6 + 0.6 * k), (this.ring.material.opacity = 0.9 * k), (this.ring.rotation.z = time * 0.6);
-    for (const m of this.rays) {
-      const { n } = m.userData;
-      m.quaternion.copy(cam.quaternion).multiply(_q.setFromAxisAngle(_z, (n / this.rays.length) * 6.2832 + time * 0.15));
-      m.scale.set(1, (5 + 4 * some(n, 7) + 3 * Math.sin(time * 1.3 + n)) * k * (1 + 1.5 * flare), 1);
-      m.material.opacity = (0.16 + 0.12 * Math.sin(time * 2 + n)) * k + 0.4 * flare;
-    }
-    this.glare.quaternion.copy(cam.quaternion), this.glare.scale.setScalar(2.4 + 9 * flare), (this.glare.material.opacity = 0.35 * k + 0.85 * flare);
-    // (and it brightens as it speaks)
-    const says = T > NEAR.speak && T < NEAR.lift + 2 ? 0.12 * Math.max(0, Math.sin(time * 7)) : 0;
-    this.glare.material.opacity += says;
-    return k;
   }
   keep(o) {
     this.own.push(o);
@@ -185,15 +83,9 @@ export class Nearly {
       f.at = [1.75 - 0.75 * row + 0.12 * (some(n, 6) - 0.5), -60.05 + ((n % 8) - (wide - 1) / 2) * gap + 0.3 * row];
       f.root.position.set(f.at[0], R.y0, f.at[1]), f.root.scale.setScalar(YOU);
       f.update(0.01);
-      f.suit = suitUp(f, this.game, info?.char);
+      suitUp(f, this.game, info?.char);
       this.root.add(f.root), this.crew.push(f);
     });
-  }
-  burst() {
-    const b = new THREE.Mesh(this.keep(new THREE.CircleGeometry(1, 20)), this.keep(new THREE.MeshBasicMaterial({ color: 0xfff4d6, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })));
-    b.visible = false;
-    this.root.add(b), this.bursts.push(b);
-    return b;
   }
   // Clear of it, with everything as it was
   leave() {
@@ -203,10 +95,6 @@ export class Nearly {
     this.cut(null);
     for (const f of this.crew) f.root.removeFromParent(), f.dispose();
     this.crew = [];
-    for (const b of this.bursts) b.removeFromParent();
-    this.bursts = [];
-    this.angel.visible = this.twinkle.visible = false;
-    this.from = null;
     this.wake = 0.7; // (up out of black, into the room)
   }
   cut(planes) {
@@ -241,8 +129,7 @@ export class Nearly {
     S.beacon.quaternion.copy(this.game.camera.quaternion), S.beacon.scale.setScalar((2.5 + 3 * found) * (1 + 0.4 * found * Math.max(0, Math.sin(time * 3.2)) ** 3));
     // the cake, over all of them, and on ahead of you to the far end
     S.over(clamp(T / 7), -24, -120, 9, 15), S.cake.scale.setScalar(CAKE / 0.6);
-    this.k = this.becoming(T, time);
-    S.worship(T, soft((T - 1) / 1.5) * (1 - soft((T - NEAR.glow) / 2)) + soft((T - NEAR.glow) / 2) * 0.85);
+    S.worship(T, soft((T - 1) / 1.5));
     S.lords_(T, time, 'nearly'), S.hunt(0, time, false);
     S.earth(46, 0.3, 0, 0.66, [0, 0, DECK.mid]);
     this.people(T, dt, time);
@@ -261,26 +148,6 @@ export class Nearly {
       f.root.updateMatrixWorld(true);
       const up = !f.jamal ? soft((T - NEAR.window - 0.3 - 0.9 * some(f.n, 7)) / 0.3) * (1 - soft((T - NEAR.along + 0.6 - 0.8 * some(f.n, 8)) / 0.4)) : 0;
       if (up > 0) for (const [name, s] of [['L', 1], ['R', -1]]) if (s > 0 || f.n % 3) Bay.prototype.turn.call(this, f, 'UpperArm' + name, -2.6 * up, s * (0.3 + 0.16 * Math.sin(time * 9 + f.n * 2)) * up);
-      // (everybody round to the window, once it's out there; and then up off the floor, every one of you, arms out in surprise)
-      const look = soft((T - NEAR.glow - 1 - 0.6 * some(f.n, 9)) / 0.8);
-      if (look > 0) f.root.rotation.y = mix(f.root.rotation.y, Math.PI / 2 + .47 * soft((T - NEAR.burst) / 3), look);
-      const lift = soft((T - NEAR.lift - 0.4 * some(f.n, 10)) / 1.6);
-      f.root.position.y = R.y0 + lift * (0.32 + 0.03 * Math.sin(time * 2 + f.n));
-      f.root.rotation.z = lift * 0.08 * Math.sin(time * 0.9 + f.n);
-      if (lift > 0) for (const [name, s] of [['L', 1], ['R', -1]]) Bay.prototype.turn.call(this, f, 'UpperArm' + name, -1.1 * lift, s * 1.1 * lift);
-      // the light that changes you: one at a time, and then you're in armour
-      const at = NEAR.burst + 0.32 * f.n;
-      const b = (f.burst ??= this.burst());
-      const since = T - at;
-      b.visible = since > -0.25 && since < 0.9;
-      if (b.visible) {
-        f.root.updateMatrixWorld(true);
-        b.position.set(f.root.position.x, f.root.position.y + 0.45, f.root.position.z);
-        b.quaternion.copy(this.game.camera.quaternion);
-        b.scale.setScalar(0.15 + 1.1 * soft((since + 0.25) / 0.35) * (1 - soft((since - 0.3) / 0.6)));
-        b.material.opacity = since < 0 ? 0.5 : 1 - soft(since / 0.9);
-      }
-      armour(f.suit, soft(since / 0.25), time, 0.45 * (1 - soft(since / 2)) - 0.08);
     }
   }
 
@@ -307,22 +174,10 @@ export class Nearly {
     const near = soft((T - 5) / 2.5);
     if (cam.aspect < 1.2) cam.position.x += 4.5 * near;
     cam.lookAt(fly(WAY, T, 4).add(HOME));
-    // Face the lens at the reveal, including the first frame after a seek.
-    this.angel.quaternion.copy(cam.quaternion);
-    this.glare.quaternion.identity();
-    this.rays.forEach((m,i) => m.rotation.set(0, 0, i * Math.PI * 2 / this.rays.length + game.time * .15));
-    const hero = this.crew[0];
-    if (hero && T > NEAR.armed - 1) {
-      const k = soft((T - NEAR.armed + 1) / 1.6);
-      const aim = hero.root.position.clone().add(V(0,.63,0)).add(HOME);
-      cam.position.lerp(aim.clone().add(V(1.45,.1,.62)),k);
-      cam.lookAt(fly(WAY,T,4).add(HOME).lerp(aim,k));
-    }
     const along = soft((T - NEAR.along) / 2.2);
     const C = S.cake.position;
-    const holy = soft((T - NEAR.glow) / 4);
-    S.light(0.24 + 0.3 * holy, [0xffc48a, 1.1, 50, 26, -30], [
-      holy > 0 ? [0xfff0d0, 60 * holy + 40 * (this.k ?? 0), 34, ANGEL.x, ANGEL.y, ANGEL.z] : near < 0.5 ? [0x4fbdea, 170 * S.great.material.color.r, 30, 0, 2, DECK.mid] : [0xffe6bc, 9, 7, 0.9, -2, -59.6],
+    S.light(0.24, [0xffc48a, 1.1, 50, 26, -30], [
+      near < 0.5 ? [0x4fbdea, 170 * S.great.material.color.r, 30, 0, 2, DECK.mid] : [0xffe6bc, 9, 7, 0.9, -2, -59.6],
       near < 0.5 ? [0xffe2b0, 200, 40, C.x, C.y - 2.5, C.z] : [0xb060ff, 6 + 24 * along, 13, 3.6, 1.6, LAB + 6],
       [0xffe6bc, 5 * near, 5, 1.6, -1.9, -61.6],
       [0xdfe8ff, 34 * near, 18, 9, 3, -61],
@@ -353,6 +208,3 @@ export class Nearly {
     for (const o of this.own) o.dispose();
   }
 }
-
-const _q = new THREE.Quaternion();
-const _z = V(0, 0, 1);

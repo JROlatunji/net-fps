@@ -302,8 +302,6 @@ const STILL = {
   ...Object.fromEntries(['dk1', 'dk2', 'dk3', 'dk11', 'dk20', 'dk25', 'dk30'].map((id) => [id + 'b', (w) => after(id)(w)])),
   ...Object.fromEntries(['fb1', 'fb2', 'fb3', 'fb4', 'fb5', 'fb6', 'fb7', 'fb8'].map((id) => [id, (w) => w.dir.stage === 'decks'])), // (and its one big fight: finale.js)
   ...Object.fromEntries(['fb1', 'fb2', 'fb3', 'fb5'].map((id) => [id + 'b', (w) => after(id)(w)])),
-  ...Object.fromEntries(['tick4', 'tick3', 'tick2', 'tick1', 'tick0', 'burnt'].map((id) => [id, (w) => w.dir.stage === 'decks'])), // (the cake's five minutes: decks.js CLOCK)
-  burntb: after('burnt'), asc1b: after('asc1'), asc4b: after('asc4'), asc7b: after('asc7'),
   w_who: after('w_dear'), w_who_b: after('w_who'), // (level 3: vows.js)
   block1: () => true, roll1: (w) => !w.cart?.op, tipStay: (w) => w.dir.stage === 'stroll' && !w.cart?.op,
   tier1: (w, l) => w.time - l.at < 7,
@@ -909,7 +907,7 @@ const STAGE_STEP = {
     at(OPEN_NOISES, (what) => w.events.push({ k: 'space', what }));
     if (d.t > OPEN.end) enter(w, 'leaps'), (d.teleport = CP_OF.leaps);
   },
-  // The jumps (leapsrun.js), how far that's got you (nearly.js), and then the three fights (decks.js)
+  // The jumps (leapsrun.js), how far that's got you (nearly.js), and then the altar (decks.js)
   leaps(w, d, dt) {
     stepLeaps(w, d, dt, { over: () => (enter(w, 'nearly'), (d.teleport = CP_OF.nearly)), say: (id) => say(w, id), quiet: () => !talking(w), speak: (id) => speak(w, { id, at: w.time, stage: d.stage }), tease: (id, to) => speak(w, { id, to, at: w.time, stage: d.stage }) });
   },
@@ -920,11 +918,7 @@ const STAGE_STEP = {
     if (d.t > NEAR.end) enter(w, 'decks');
   },
   decks(w, d, dt) {
-    stepDecks(w, d, dt, {
-      over: () => enter(w, 'demo'), tell: (id) => tell(w, id), remind: (id) => once(w, id),
-      // (the cake's burnt up: back to the first door, with everything there as it was, and five minutes again. decks.js CLOCK)
-      again: () => (Object.assign(d, { deck: 0, hall: 0, slain: [], worn: {}, goes: 0, sky: undefined, burnt: undefined, dk: null }), enter(w, 'decks'), (d.teleport = CP_OF.decks)),
-    });
+    stepDecks(w, d, dt, { over: () => enter(w, 'demo'), tell: (id) => tell(w, id), remind: (id) => once(w, id) });
   },
   lab(w, d, dt) {
     if (!d.met && d.t > 0.5) {

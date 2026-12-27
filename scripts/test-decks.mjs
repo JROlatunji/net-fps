@@ -4,11 +4,10 @@ import assert from 'node:assert/strict';
 import { BotTeam } from '../js/bot.js';
 import { ALTAR, COVER, DECKS, DECKS_CP, DECK_GATES, NOOKS, PERCHES, ROOM } from '../js/deckplan.js';
 import { F, sees } from '../js/finale.js';
-import { ACTS, CLOCK, D } from '../js/decks.js';
+import { ACTS, D } from '../js/decks.js';
 import { restartDirector } from '../js/director.js';
 import { LINES } from '../js/grace.js';
 import { BEARER, KINDS, KNEELER, damageHotdog, inCone, removeHotdog, spawnHotdog } from '../js/horde.js';
-import { AUTO, PULSE } from '../js/rifles.js';
 import { LEAPS_CP, NEAR, NEAR_SAYS, STATION } from '../js/level3.js';
 import { GATE_NAMES } from '../js/level1.js';
 import { leaps } from '../js/leaps.js';
@@ -207,36 +206,19 @@ const TESTS = {
     for (let i = 0; i < w.horde.used; i++) if (w.horde.on[i] && w.horde.kind[i] === BEARER) bearers++;
     assert.ok(!bearers && !got('bearer').length && !V().knife && got('climb').length >= 3, 'only the crowd');
   },
-  // the cake's five minutes (decks.js CLOCK): through the hold, on through a deck you have to start again; and once it's gone, back to the first door with five minutes again
-  clock() {
-    const { w, run, V, events, got } = game(DECKS_CP);
-    run(0.2);
-    assert.ok(Math.abs(w.dir.sky - CLOCK.long) < 1, 'five minutes');
-    w.dir.slain = ['carver'];
-    w.dir.sky = 32, run(3);
-    assert.ok(events.some((e) => e.k === 'say' && e.id === 'tick0'), 'thirty seconds');
-    w.dir.sky = 0.5, run(1);
-    assert.ok(got('burnt').length === 1 && w.horde.alive === 0, 'gone');
-    run(CLOCK.after + 1);
-    assert.ok(w.dir.deck === 0 && V().n === 0 && w.checkpoint === DECKS_CP && !w.dir.slain.length && Math.abs(w.dir.sky - CLOCK.long) < 2, 'back to the first door');
-  },
-  // the rifles (rifles.js): on the decks, and nowhere else on level 3. The auto rifle while it's held, the pulse rifle three at a press; and they hit what they're aimed at
-  rifles() {
-    const { w, run, start, V, put, P, got, events } = game(DECKS_CP, ['groom', 'dj']);
+  melee() {
+    const { w, run, start, V, put, P, events } = game(DECKS_CP, ['groom', 'dj']);
     start();
     Object.assign(V(), { singIn: 1e9, watchIn: 1e9, bossIn: 1e9, next: 1e9 });
     run(0.1);
-    assert.ok(P(0).c.gun === AUTO && P(1).c.gun === PULSE, 'one each');
+    assert.ok(!P(0).c.gun && !P(1).c.gun);
     const i = spawnHotdog(w.horde, KNEELER, { kind: 'walk', x: 0, y: 0, z: -194, yaw: 0, spread: 0 }, true, w.rand);
     w.horde.state[i] = 1, (w.horde.frozen[i] = 99);
-    put(0, 0, -188), put(1, 3, -186);
+    put(0, 0, -192.5), put(1, 3, -186);
     const shots = () => events.filter((e) => e.k === 'deck' && e.what === 'shot' && e.p === 'p0').length;
     run(1, (id) => (id === 'p0' ? { atk: true, yaw: 0, pitch: -0.05 } : {}));
-    assert.ok(shots() >= 7 && !w.horde.on[i], 'held down, and it’s dead');
-    const was = events.filter((e) => e.k === 'deck' && e.what === 'shot' && e.p === 'p1').length;
-    run(0.4, (id, n) => (id === 'p1' ? { atk: n < 2 } : {}));
-    assert.equal(events.filter((e) => e.k === 'deck' && e.what === 'shot' && e.p === 'p1').length - was, 3, 'three at a press');
-    void got;
+    assert.equal(shots(), 0);
+    assert.ok(!w.horde.on[i] || w.horde.hp[i] < KINDS[KNEELER].hp, 'bottle hits at close range');
     // (and on the jumps, it's the bottle)
     const J = game(LEAPS_CP, ['groom']);
     J.run(2), assert.ok(!J.P(0).c.gun);
@@ -273,7 +255,7 @@ const TESTS = {
     const team = new BotTeam({ myId: 'tv', observer: true, world: w, roster: () => roster });
     for (const c of ['groom', 'bestman', 'maid', 'dj', 'photo']) team.add(c);
     let t = 0;
-    for (; t < CLOCK.long && w.dir.stage !== 'demo'; t += DT * 2) {
+    for (; t < 300 && w.dir.stage !== 'demo'; t += DT * 2) {
       team.step(DT), team.step(DT), tickWorld(w, DT * 2);
       const sent = JSON.stringify(worldEntities(w)['d:0'].dk ?? {});
       assert.ok(!/null|NaN/.test(sent), sent);
