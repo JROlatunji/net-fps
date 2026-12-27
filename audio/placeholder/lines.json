@@ -2826,6 +2826,78 @@
   "",
   "said right"
  ],
+ "fb1": [
+  "They’re all getting up. Every last one of them.",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "fb1b": [
+  "Not the big three.",
+  "am_michael",
+  1.0,
+  ""
+ ],
+ "fb2": [
+  "There are some up on the ledges at the back! Are they singing at you?!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "fb2b": [
+  "Badly.",
+  "am_michael",
+  1.0,
+  ""
+ ],
+ "fb3": [
+  "What are those floating hands? They’ve got a beam on you! Get behind something!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "fb3b": [
+  "Everything’s behind something.",
+  "am_michael",
+  1.0,
+  ""
+ ],
+ "fb4": [
+  "One of the big ones is getting up!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "fb5": [
+  "It’s on the altar! Why isn’t it on?",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "fb5b": [
+  "It’s warming up.",
+  "am_michael",
+  1.0,
+  ""
+ ],
+ "fb6": [
+  "They’re coming up over every edge at once! Keep them off that altar!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "fb7": [
+  "It’s nearly there! Just a few more seconds!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "fb8": [
+  "Don’t let the tall one see you! Its stare’s burning!",
+  "af_heart",
+  1.12,
+  ""
+ ],
  "near1": [
   "You did it! You got all the way round the outside!",
   "af_heart",
@@ -2839,9 +2911,119 @@
   ""
  ],
  "near3": [
-  "Three doors.",
+  "It’s full of guests.",
   "am_michael",
   1.0,
+  ""
+ ],
+ "asc1": [
+  "Look at the cake! It’s glowing! What are they doing to it?",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "asc1b": [
+  "Praying harder.",
+  "am_michael",
+  1.0,
+  ""
+ ],
+ "asc2": [
+  "Children of the long table, I was made to be shared. They would keep me whole.",
+  "bf_emma",
+  1.02,
+  "aecho=0.85:0.65:78|165|260:0.32|0.22|0.12,"
+ ],
+ "asc3": [
+  "Five minutes more, and the sky lets go of me. I fall, and I burn.",
+  "bf_emma",
+  1.02,
+  "aecho=0.85:0.65:78|165|260:0.32|0.22|0.12,"
+ ],
+ "asc4": [
+  "Jamal. The wedding cake is talking to us.",
+  "af_heart",
+  1.12,
+  "",
+  "said right"
+ ],
+ "asc4b": [
+  "It’s a very good cake.",
+  "am_michael",
+  1.0,
+  ""
+ ],
+ "asc5": [
+  "Wear my light. Let it sing in your hands. Please, bring me home.",
+  "bf_emma",
+  1.02,
+  "aecho=0.85:0.65:78|165|260:0.32|0.22|0.12,"
+ ],
+ "asc6": [
+  "Jamal, your feet! You’re floating!",
+  "af_heart",
+  1.12,
+  "",
+  "said right"
+ ],
+ "asc7": [
+  "My bottle’s a rifle.",
+  "am_michael",
+  1.0,
+  ""
+ ],
+ "asc7b": [
+  "Then use it! You heard it: five minutes!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "tick4": [
+  "Four minutes! It’s getting lower!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "tick3": [
+  "Three minutes left! Keep going!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "tick2": [
+  "Two minutes! I can see it burning!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "tick1": [
+  "One minute! It’s coming apart!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "tick0": [
+  "Thirty seconds! Get that magnet on!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "burnt": [
+  "It’s gone into the air. It’s on fire. We’ve lost it.",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "burntb": [
+  "Again. From the first door.",
+  "am_michael",
+  1.0,
+  ""
+ ],
+ "ascParty": [
+  "So am I. Can you put us down?",
+  "am_adam",
+  1.05,
   ""
  ],
  "start2_groom": [

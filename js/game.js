@@ -3314,7 +3314,7 @@ export class Game {
           this.burstChunks(e.x, e.y, e.z, e.dx, e.dz, e.cause === 'heavy' ? 4 : 2, 2);
           if (mine(e)) {
             this.hud.hitmarker(false);
-            this.hitstop = HITSTOP;
+            if (!this.combat?.gun) this.hitstop = HITSTOP;
             if (e.cause === 'heavy') this.shake = Math.max(this.shake, 0.18);
           }
           break;
@@ -3323,7 +3323,7 @@ export class Game {
           if (!devotee(e.kind)) this.burstChunks(e.x, e.y, e.z, e.dx, e.dz, 14, e.cause === 'heavy' ? 5 : 3); // (there's nothing left of them to fly about: implode.js)
           if (mine(e)) {
             this.hud.hitmarker(true);
-            this.hitstop = HITSTOP;
+            this.hitstop = this.combat?.gun ? 0.016 : HITSTOP;
             if (e.cause === 'heavy') this.shake = Math.max(this.shake, 0.22);
           }
           break;

@@ -1,7 +1,7 @@
 // Level 3's guns (the Groom, Dec 27: “giving characters plasma auto rifles and pulse rifles”, on level 3 only and not on the jumps). On the decks, from the room before the first of
 // them to the altar, everybody's bottle is put away and they've got a rifle: the attack button fires it. Specials (R) are as they were, and hits fill them up as hits always have.
 //   The plasma auto rifle: hold to fire. Quick, a bit wild, and it falls off with distance. For the crowd, up close.
-//   The pulse rifle: a press fires three, close together. Steady, and as hard at forty metres as at four. For the Choir on the ledges, and the Watchers.
+//   The pulse rifle: a press fires three, holding repeats the burst, close together. Steady, and as hard at forty metres as at four. For the Choir on the ledges, and the Watchers.
 // Who has which goes by who you are: the ones who'd be in the thick of it get the auto rifle, the rest the pulse rifle. Every number, and who has which, is Claude's, NOT approved.
 // The host's side, no three.js: decksview.js draws what goes past, rifleview.js what's in your hands.
 import { KINDS, CLIMBING, damageHotdog } from './horde.js';
@@ -11,16 +11,16 @@ import { charge } from './party.js';
 export const AUTO = 1;
 export const PULSE = 2;
 export const RIFLE = {
-  [AUTO]: { cause: 'spray', every: 0.11, dmg: 13, range: 22, far: 0.6, spread: 0.035, pad: 0.3, knock: 0.15, stagger: 0.05, fizz: 0.2 },
-  [PULSE]: { cause: 'cork', every: 0.5, burst: 3, gap: 0.07, dmg: 21, range: 45, far: 1, spread: 0.008, pad: 0.2, knock: 0.3, stagger: 0.15, fizz: 0.34 },
+  [AUTO]: { cause: 'spray', every: 0.095, dmg: 28, range: 38, far: 0.72, spread: 0.018, pad: 0.3, knock: 0.15, stagger: 0.05, fizz: 0.2 },
+  [PULSE]: { cause: 'cork', every: 0.41, burst: 3, gap: 0.075, dmg: 39, range: 45, far: 1, spread: 0.008, pad: 0.2, knock: 0.3, stagger: 0.15, fizz: 0.34 },
 };
 const PULSED = new Set(['maid', 'flower', 'ring', 'photo', 'dj', 'ex']);
 export const gunOf = (role) => (PULSED.has(role) ? PULSE : AUTO);
 const EYE = 1.6;
 const r2 = (v) => Math.round(v * 100) / 100;
 
-// The attack button, with a rifle in your hands (combat.js stepCombat). ready: nothing else under way (a special); pressed: it's only just gone down
-export function stepGun(world, p, input, ready, pressed) {
+// The attack button, with a rifle in your hands (combat.js stepCombat). ready: nothing else under way (a special)
+export function stepGun(world, p, input, ready) {
   const c = p.c;
   const A = RIFLE[c.gun];
   c.gunT = (c.gunT ?? 0) - input.dt;
@@ -36,7 +36,7 @@ export function stepGun(world, p, input, ready, pressed) {
     return;
   }
   c.gunT = Math.max(0, c.gunT);
-  if (pressed && c.gunT <= 0) fire(world, p, input, A), (c.burst = A.burst - 1), (c.burstT = A.gap), (c.gunT = A.every);
+  if (input.atk && c.gunT <= 0) fire(world, p, input, A), (c.burst = A.burst - 1), (c.burstT = A.gap), (c.gunT = A.every);
 }
 
 // One shot: along your view, a little off it, till it hits something or a wall
@@ -54,7 +54,6 @@ function fire(world, p, input, A) {
   world.events.push({ k: 'deck', what: 'shot', p: p.id, g: c.gun, from: [r2(ox), r2(oy - 0.25), r2(oz)], to: [r2(ox + dx * t), r2(oy + dy * t), r2(oz + dz * t)], hit: hit ? 1 : 0 });
   if (!hit) return;
   const dmg = A.dmg * (1 - (1 - A.far) * (t / A.range));
-  // (it's aimed, so it counts for whatever a hit has to be aimed to count for; but the auto rifle's spray doesn't set the Choir off: lords.js guard)
   const was = h.hp[hit.i];
   if (damageHotdog(h, hit.i, dmg, m.x, m.z, A.stagger, A.knock, world.events, p.id, A.cause, world.time)) (c.kills++, world.kills++);
   if (!h.on[hit.i] || h.hp[hit.i] < was) fill(world, p, A.fizz);
@@ -70,7 +69,7 @@ function aimed(h, ox, oy, oz, dx, dy, dz, range, pad) {
     const [cx, cz] = [h.x[i] - ox, h.z[i] - oz];
     const along = flat > 1e-6 ? (cx * dx + cz * dz) / flat : 0;
     const off = Math.hypot(cx - dx * along, cz - dz * along);
-    if (off > r) continue;
+    if (along < 0 || off > r) continue;
     const t = Math.max(0, along - Math.sqrt(Math.max(0, r * r - off * off)) / Math.sqrt(Math.max(flat, 1e-6)));
     if (t > range || (best && t > best.t)) continue;
     const y = oy + dy * t;

@@ -1,6 +1,10 @@
 # Level 3: The Space Station
 
-**Built: its opening scene** (`?level=3`, “The opening” below), **and the jumps** (`?level=3&cp=24`, “The jumps”), in plain blocks with no textures. How they'll look is for somebody else to work out with him: [the handoff](level-3-visual-handoff.md). **And the three fights** (`?level=3&cp=25`, 26 and 27; “In the game” under “The fights”), as far as the magnet being on. Jamal asked for it on Dec 25, 2026.
+**Built: its opening scene** (`?level=3`, “The opening” below), **and the jumps** (`?level=3&cp=24`, “The jumps”), in plain blocks with no textures. How they'll look is for somebody else to work out with him: [the handoff](level-3-visual-handoff.md). **The altar** (`?level=3&cp=25`) is the only stage after the jumps.
+
+**Current finale** — Worship lifts the cake into angelic form. It gives the party armour and rifles, starting with Jamal. The five-minute clock starts as control returns. Take cover along the sides or jet to the ledges. Kneelers keep coming as the Choir and Watchers join in. Fight Vurst, Fûtlong and Ghrill in order. Each can wake while the previous boss is still alive. Once all three fall, reach the altar and survive the 20-second charge. A team wipe costs time and preserves boss damage. Running out of time resets the fight.
+
+The design notes below still describe earlier versions. The three-deck route, knives, puzzle mechanics and checkpoints 26 and 27 have been retired. For the current timings and encounter rules see `js/decks.js`, `js/finale.js` and `js/lords.js`.
 
 **His:** it's in space, a spacewalk on the International Space Station. The first part is HEAVILY inspired by the jumping puzzles in Destiny 2's Whisper of the Worm, with the hard fights at the end. The story is getting the space magnet into position so you can pull the cake out of orbit. None of the monsters from levels 1 and 2: a whole new set, drawn from Destiny 2's raids. **Everything else is Claude's suggestion and hasn't been approved**, every number and line included.
 

@@ -3,7 +3,7 @@
 // whether anything can be missed out: scripts/jumps/check.cjs and cheat.cjs)
 import assert from 'node:assert/strict';
 import { STATION, LEAPS_CP, LOCK, LOCK_SAYS } from '../js/level3.js';
-import { OPEN } from '../js/level3.js';
+import { OPEN, NEAR } from '../js/level3.js';
 import { garden } from '../js/garden.js';
 import { leaps } from '../js/leaps.js';
 import { behind } from '../js/leapsrun.js';
@@ -221,7 +221,7 @@ Object.assign(pal().m, { x: me.m.x, y: me.m.y, z: me.m.z + 1, vx: 0, vy: 0, vz: 
 for (let i = 0; i < 60 * 30 && w.dir.stage === 'leaps'; i++) applyInput(w, 'me', still()), applyInput(w, 'pal', still()), i % 2 && tick(w);
 assert.equal(w.dir.stage, 'nearly', 'and on it goes once they are both in: the scene that says how far you have got (nearly.js)');
 assert.equal(vows().at(-1), 'w_all', 'once the last word has been said');
-for (let i = 0; i < 60 * 30 && w.dir.stage === 'nearly'; i++) applyInput(w, 'me', still()), applyInput(w, 'pal', still()), i % 2 && tick(w);
+for (let i = 0; i < 60 * (NEAR.end + 1) && w.dir.stage === 'nearly'; i++) applyInput(w, 'me', still()), applyInput(w, 'pal', still()), i % 2 && tick(w);
 assert.equal(w.dir.stage, 'decks', 'and on to the fights (test-decks.mjs)');
 for (let i = 0; i < 60 * 3; i++) applyInput(w, 'me', still()), i % 2 && tick(w);
 assert.ok(me.c.hp === me.c.maxHp && w.players.get('me').m.lp === 2 && w.dir.dk.act === 'in', 'stood in the room before the first of them, with nobody hurt');

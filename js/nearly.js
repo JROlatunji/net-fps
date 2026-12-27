@@ -30,8 +30,8 @@ const WAY = [
   [0, -4.4, 3.2, -14, 0, 1.4, -34], [2.6, -2, 4.6, -24, 0.4, 3, -50], [5.2, 7.6, 4.4, -41, 2, -0.6, -60], [NEAR.window, 8.6, -1.2, -56, 2, -2.8, -59.4],
   [9.4, 6.9, -2.5, -58.9, 2, -2.9, -59.6], [NEAR.along, 6.3, -2.6, -59.3, 2, -2.9, -59.8], [14.6, 11, -0.5, -60.4, 0.6, -1.7, -63.2], [16.4, 11.6, 0.1, -61.2, 0.4, -1.4, -64],
   // (back out, to the cake coming down to the window as it all builds up; round it, as it changes, and in close while it speaks; then through the window to you)
-  [NEAR.glow, 13.5, 2.4, -55, 4, 1, -46], [20.5, 15, 1, -52, 9, 2.6, -60], [NEAR.rise, 15.8, 0.4, -55.5, 9, 3.2, -60], [NEAR.speak, 14.6, -0.6, -57.4, 9, 3.4, -60],
-  [36, 13.2, -1.1, -58.6, 9, 3.4, -60], [41.5, 7.6, -2.2, -58.2, 2, -2.6, -59.8], [NEAR.lift, 6.8, -2.4, -58.9, 2, -2.6, -59.9], [NEAR.burst, 5.8, -2.5, -59.3, 1.8, -2.7, -60],
+  [NEAR.glow, 13.5, 2.4, -55, 4, 1, -46], [20.5, 15, 1, -52, 9, 2.6, -60], [NEAR.rise, 15.8, 0.4, -55.5, 9, 3.2, -60], [NEAR.speak, 20.6, 3.9, -56.4, 9, 3.65, -60],
+  [36, 19, 3.5, -58.6, 9, 3.65, -60], [41.5, 7.6, -2.2, -58.2, 2, -2.6, -59.8], [NEAR.lift, 6.8, -2.4, -58.9, 2, -2.6, -59.9], [NEAR.burst, 5.8, -2.5, -59.3, 1.8, -2.7, -60],
   [NEAR.armed, 4.7, -2.7, -59.8, 1.75, -2.85, -60.05], [NEAR.end, 4.3, -2.68, -59.95, 1.7, -2.88, -60.1],
 ];
 const ANGEL = V(9, 3.3, -60); // (where it comes to, outside the window)
@@ -76,7 +76,11 @@ export class Nearly {
     const A = (this.angel = new THREE.Group());
     A.visible = false;
     this.wings = [];
-    const feather = this.keep(new THREE.PlaneGeometry(1, 0.32).translate(0.5, 0, 0));
+    const plume = new THREE.Shape();
+    plume.moveTo(0, 0);
+    plume.bezierCurveTo(.32, .42, .8, .18, 1, .38);
+    plume.bezierCurveTo(.8, -.17, .43, -.34, 0, 0);
+    const feather = this.keep(new THREE.ShapeGeometry(plume));
     for (const e of [-1, 1]) for (let k = 0; k < 6; k++) {
       const m = new THREE.Mesh(feather, add(0xfff1d0));
       m.userData = { e, k };
@@ -112,7 +116,7 @@ export class Nearly {
       S.cake.position.lerpVectors(from, ANGEL, soft((T - NEAR.glow) / 5));
       S.cake.position.y += 0.15 * Math.sin(time * 1.3);
       S.cake.rotation.set(0.1 * (1 - k), 0.6 + T * 0.4 * (1 - 0.7 * k), 0.12 * Math.sin(T * 0.9) * (1 - k));
-      S.halo.position.copy(S.cake.position), S.halo.scale.setScalar(10 + 22 * build + 30 * flare), S.halo.material.color.setScalar(0.34 + 0.5 * build + 0.6 * flare);
+      S.halo.position.copy(S.cake.position), S.halo.scale.setScalar(10 + 22 * build + 30 * flare), S.halo.material.color.setScalar(0.14 + 0.18 * build + 0.85 * flare);
     } else this.from = null;
     const A = this.angel;
     A.visible = k > 0;
@@ -141,10 +145,10 @@ export class Nearly {
     for (const m of this.wings) {
       const { e, k: n } = m.userData;
       const open = k * (0.6 + 0.4 * soft((T - NEAR.rise - 1.5) / 1.5));
-      m.position.set(0, 0.6 - n * 0.05, -0.6);
-      m.rotation.set(0, e < 0 ? Math.PI : 0, (0.95 - n * 0.32) * open + 0.08 * Math.sin(time * 1.6 + n) * open);
-      m.scale.set((2.6 + n * 0.55) * open * 2.2, 1 + 0.5 * open, 1);
-      m.material.opacity = (0.55 - n * 0.05) * k * (0.85 + 0.15 * Math.sin(time * 4 + n));
+      m.position.set(e * .6, 0.6 - n * 0.12, -0.6);
+      m.rotation.set(0, e < 0 ? Math.PI : 0, (0.69 - n * 0.23) * open + 0.08 * Math.sin(time * 1.6 + n) * open);
+      m.scale.set((6.6 - n * .55) * open, 1 + .82 * open, 1);
+      m.material.opacity = (0.89 - n * 0.065) * k * (0.85 + 0.15 * Math.sin(time * 4 + n));
     }
     this.ring.position.set(0, 3.2, 0), this.ring.scale.setScalar(0.6 + 0.6 * k), (this.ring.material.opacity = 0.9 * k), (this.ring.rotation.z = time * 0.6);
     for (const m of this.rays) {
@@ -259,13 +263,13 @@ export class Nearly {
       if (up > 0) for (const [name, s] of [['L', 1], ['R', -1]]) if (s > 0 || f.n % 3) Bay.prototype.turn.call(this, f, 'UpperArm' + name, -2.6 * up, s * (0.3 + 0.16 * Math.sin(time * 9 + f.n * 2)) * up);
       // (everybody round to the window, once it's out there; and then up off the floor, every one of you, arms out in surprise)
       const look = soft((T - NEAR.glow - 1 - 0.6 * some(f.n, 9)) / 0.8);
-      if (look > 0) f.root.rotation.y = mix(f.root.rotation.y, Math.PI / 2, look);
+      if (look > 0) f.root.rotation.y = mix(f.root.rotation.y, Math.PI / 2 + .47 * soft((T - NEAR.burst) / 3), look);
       const lift = soft((T - NEAR.lift - 0.4 * some(f.n, 10)) / 1.6);
       f.root.position.y = R.y0 + lift * (0.32 + 0.03 * Math.sin(time * 2 + f.n));
       f.root.rotation.z = lift * 0.08 * Math.sin(time * 0.9 + f.n);
       if (lift > 0) for (const [name, s] of [['L', 1], ['R', -1]]) Bay.prototype.turn.call(this, f, 'UpperArm' + name, -1.1 * lift, s * 1.1 * lift);
       // the light that changes you: one at a time, and then you're in armour
-      const at = NEAR.burst + 0.45 * (f.n % 8) + 0.1 * (f.n >> 3);
+      const at = NEAR.burst + 0.32 * f.n;
       const b = (f.burst ??= this.burst());
       const since = T - at;
       b.visible = since > -0.25 && since < 0.9;
@@ -276,7 +280,7 @@ export class Nearly {
         b.scale.setScalar(0.15 + 1.1 * soft((since + 0.25) / 0.35) * (1 - soft((since - 0.3) / 0.6)));
         b.material.opacity = since < 0 ? 0.5 : 1 - soft(since / 0.9);
       }
-      armour(f.suit, soft(since / 0.25), time);
+      armour(f.suit, soft(since / 0.25), time, 0.45 * (1 - soft(since / 2)) - 0.08);
     }
   }
 
@@ -303,6 +307,17 @@ export class Nearly {
     const near = soft((T - 5) / 2.5);
     if (cam.aspect < 1.2) cam.position.x += 4.5 * near;
     cam.lookAt(fly(WAY, T, 4).add(HOME));
+    // Face the lens at the reveal, including the first frame after a seek.
+    this.angel.quaternion.copy(cam.quaternion);
+    this.glare.quaternion.identity();
+    this.rays.forEach((m,i) => m.rotation.set(0, 0, i * Math.PI * 2 / this.rays.length + game.time * .15));
+    const hero = this.crew[0];
+    if (hero && T > NEAR.armed - 1) {
+      const k = soft((T - NEAR.armed + 1) / 1.6);
+      const aim = hero.root.position.clone().add(V(0,.63,0)).add(HOME);
+      cam.position.lerp(aim.clone().add(V(1.45,.1,.62)),k);
+      cam.lookAt(fly(WAY,T,4).add(HOME).lerp(aim,k));
+    }
     const along = soft((T - NEAR.along) / 2.2);
     const C = S.cake.position;
     const holy = soft((T - NEAR.glow) / 4);

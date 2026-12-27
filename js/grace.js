@@ -656,18 +656,18 @@ Object.assign(LINES, {
 Object.assign(LINES, {
   near1: ['Grace', 'You did it! You got all the way round the outside!', 'relieved'],
   near2: ['Grace', 'And there’s the experimental module! You’re one door away!', 'relieved'],
-  near3: ['Jamal', 'Three doors.'],
+  near3: ['Jamal', 'It’s full of guests.'],
 });
 // (level 3: what happens to the cake before the fights, and to you. level3.js NEAR_SAYS, nearly.js. The Groom's story, Dec 27; the words are Claude's, NOT approved)
 Object.assign(LINES, {
   asc1: ['Grace', 'Look at the cake! It’s glowing! What are they doing to it?', 'shocked'],
   asc1b: ['Jamal', 'Praying harder.'],
-  asc2: ['The Cake', 'Small ones of the long table, hear me. I was baked to be shared, and they would keep me for ever.'],
+  asc2: ['The Cake', 'Children of the long table, I was made to be shared. They would keep me whole.'],
   asc3: ['The Cake', 'Five minutes more, and the sky lets go of me. I fall, and I burn.'],
   asc4: ['Grace', 'Jamal. The wedding cake is talking to us.', 'calm'],
   asc4b: ['Jamal', 'It’s a very good cake.'],
-  asc5: ['The Cake', 'Take this, all of you: what I am, for what you were. Break their song, and bring me home.'],
-  asc6: ['Grace', 'You’re floating! All of you! And you’re all lit up!', 'shocked'],
+  asc5: ['The Cake', 'Wear my light. Let it sing in your hands. Please, bring me home.'],
+  asc6: ['Grace', 'Jamal, your feet! You’re floating!', 'shocked'],
   asc7: ['Jamal', 'My bottle’s a rifle.'],
   asc7b: ['Grace', 'Then use it! You heard it: five minutes!', 'determined'],
   // (and the five minutes, on the decks: decks.js)
@@ -678,4 +678,5 @@ Object.assign(LINES, {
   tick0: ['Grace', 'Thirty seconds! Get that magnet on!', 'panicked'],
   burnt: ['Grace', 'It’s gone into the air. It’s on fire. We’ve lost it.', 'calm'],
   burntb: ['Jamal', 'Again. From the first door.'],
+  ascParty: ['Best man', 'So am I. Can you put us down?'],
 });

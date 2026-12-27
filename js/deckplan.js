@@ -1,26 +1,22 @@
-// Level 3's three decks (docs/level-3.md, “The fights”) as plain numbers, with no three.js in them and nothing imported: after the jumps, and laid out on the ordinary map, so
-// everything that works anywhere else (the horde, finding the way, bots, specials) works here. You go from +Z to -Z. Each is flat, with an edge all the way round it that you can be
-// knocked off, and a short way through a module between one and the next. Sizes are Claude's, NOT approved. decks.js is what happens, decksview.js what you see.
-export const DECKS_CP = 25; // their checkpoints (level1.js CHECKPOINTS): this one, and the two after it
+// One approach, one arena. The rail is the return point for anyone knocked overboard.
+export const DECKS_CP = 25; // their checkpoints (level1.js CHECKPOINTS): the altar
 export const VOID = -60; // m: there's no ground out here. You're long gone by then
 export const LOST = -7; // m down that the magnet's got you
 // x0..x1, z0..z1: where you can stand; rail: where the magnet's plugged in, and you come back to; lords: where they're knelt (which way: at the far end, their backs to you)
 export const DECKS = [
-  { x0: -13, x1: 13, z0: -132, z1: -106, rail: [4.5, 0, -108.6], lords: [['carver', 0, -126.5, 1]] },
-  { x0: -15, x1: 15, z0: -172, z1: -142, rail: [5, 0, -144.6], lords: [['starer', 0, -166, 1]], choir: [-7, 7, -160] },
-  { x0: -20, x1: 20, z0: -220, z1: -182, rail: [5.5, 0, -184.8], lords: [['carver', -13, -201, 0], ['starer', 0, -206, 0], ['master', 13, -202, 0]], choir: [6.5, 18.5, -196] },
+  { x0: -20, x1: 20, z0: -220, z1: -182, rail: [5.5, 0, -184.8], lords: [['carver', -13, -201, 0], ['starer', 0, -206, 0], ['master', 13, -202, 0]] },
 ];
 export const ALTAR = { x: 0, z: -215.5, w: 3.2, d: 1.5, h: 1 }; // (half as wide, half as deep, how high)
 const WAY = 2.2; // half the width of the ways between
-export const WAYS = [[-106, -94], [-142, -132], [-182, -172]]; // [z0, z1] of the way in to each
+export const WAYS = [[-182, -170]]; // [z0, z1] of the way in to each
 const TALL = 3.4;
-// Which gates are where: in to each (shut behind you, once it's started), and out of it (shut till it's all dead)
+// Only deckIn1 and deckRoom have geometry. Keep previous gate indices stable in snapshots.
 export const IN = ['deckIn1', 'deckIn2', 'deckIn3'];
 export const OUT = ['deckOut1', 'deckOut2'];
 export const DECK_GATES = [...IN, ...OUT, 'deckRoom'];
 // The room you're all in before the first of them (the Groom, Dec 27): just like the one at the bottom of the leap of faith (leaps.js, section 11), but none of the jumps are here. The way on's
 // blown open a moment after you've come to in it. Drawn by anteroom.js. rail: the magnet's holder, as it was in there
-export const ROOM = { x0: -7.4, x1: 7.4, z0: -93.4, z1: -76.4, high: 5.4, door: 1.9, gate: 'deckRoom', opens: 1.6, rail: [0, 0, -78.9] };
+export const ROOM = { x0: -7.4, x1: 7.4, z0: -169.4, z1: -152.4, high: 5.4, door: 1.9, gate: 'deckRoom', opens: 1.6, rail: [0, 0, -154.9] };
 // The last deck's one big fight (the Groom, Dec 27: “a straight up tactical fun fight”, no puzzles; finale.js): what's been dragged out on to it to hide behind, low (you can see and
 // jump over) and tall; two nooks along the sides, with a way in too narrow for the three; and two ledges at the back the Choir sing from, that the suit gets you up on to.
 // [x0, x1, z0, z1, how high]. Where they are and how big is Claude's, NOT approved
@@ -37,7 +33,7 @@ export const STANDS = [
   ...PERCHES.map(({ x0, x1, z0, z1, top }) => [x0, x1, z0, z1, top]),
 ];
 export const DECK_BOUNDS = [-32, 32, -232, -70];
-export const DECK_AID = [[-10.5, -119], [10.5, -119], [-12.5, -157], [12.5, -150], [-17.5, -190], [17.5, -188], [-17.5, -213], [17.5, -213]].map(([x, z]) => ({ x, y: 0, z }));
+export const DECK_AID = [[-17.5, -190], [17.5, -188], [-17.5, -213], [17.5, -213]].map(([x, z]) => ({ x, y: 0, z }));
 
 export function layDecks({ box, pit }) {
   pit(-90, 90, -290, -60, VOID);
@@ -57,7 +53,7 @@ export function layDecks({ box, pit }) {
     const side = (a, b) => (e < 0 ? [-b, -a] : [a, b]);
     box('deckwall', ...side(x1, x1 + 0.4), 0, high, front, z1 + 0.4);
     box('deckwall', ...side(door, x1), 0, high, front, z0);
-    box('deckbench', ...side(6, 7), 0, 0.5, -90.9, -78.9);
+    box('deckbench', ...side(6, 7), 0, 0.5, -166.9, -154.9);
   }
   box('deckwall', -door, door, TALL, high, front, z0);
   box('deckwall', x0, x1, 0, high, z1, z1 + 0.4);

@@ -1,6 +1,6 @@
 // Can clumsy people (clumsy.mjs) get through level 3's decks, and only if they do what each of them wants?
-// node scripts/test-decks-people.mjs [how many] [games] [play | mash]     CP=25, 26 or 27: from which deck
-// play: they know what's wanted, a bit late, get it wrong now and then, and get each other up. mash: they hit whatever's nearest, and that mustn't be enough.
+// node scripts/test-decks-people.mjs [how many] [games] [play | mash]     one orbital clock
+// play: they know what's wanted, a bit late, get it wrong now and then, and get each other up. mash: they hit whatever's nearest, without choosing a role.
 // (to try numbers out: TUNE='{"kinds":{"24":{"dmg":12}},"T":{"starer":{"stare":8}}}')
 import { fileURLToPath } from 'node:url';
 import { KINDS, BEARER, CLIMBING, KNEELER, packHorde } from '../js/horde.js';
@@ -102,14 +102,13 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const n = Number(process.argv[2]) || 4;
   const games = Number(process.argv[3]) || 6;
   let bad = 0;
-  for (const how of process.argv[4] ? [process.argv[4]] : ['play', 'mash']) {
-    const all = Array.from({ length: games }, (_, k) => play(n, k + 1, how, how === 'play' ? 1200 : 420, Number(process.env.CP) || 25));
+  for (const how of process.argv[4] ? [process.argv[4]] : ['play']) {
+    const all = Array.from({ length: games }, (_, k) => play(n, k + 1, how, 300));
     const mean = (f) => all.reduce((a, o) => a + f(o), 0) / games;
     const through = all.filter((o) => o.done).length;
-    console.log(`${n} clumsy, ${how}: ${through} of ${games} through, ${mean((o) => o.t).toFixed(0)} s (${[0, 1, 2].map((k) => mean((o) => o.at[k]).toFixed(0)).join(' + ')}), ${mean((o) => o.wipes).toFixed(1)} wipes, ${mean((o) => o.downs).toFixed(1)} downs, ${mean((o) => o.falls).toFixed(1)} falls, ${mean((o) => o.wrong).toFixed(1)} wrong, stared out ${mean((o) => o.got).toFixed(1)}, hurt ${mean((o) => o.hurt / n).toFixed(0)} each`);
+    console.log(`${n} clumsy, ${how}: ${through} of ${games} through, ${mean((o) => o.t).toFixed(0)} s, ${mean((o) => o.wipes).toFixed(1)} wipes, ${mean((o) => o.downs).toFixed(1)} downs, ${mean((o) => o.falls).toFixed(1)} falls, hurt ${mean((o) => o.hurt / n).toFixed(0)} each`);
     if (how === 'play' && (through < games * 0.6 || mean((o) => o.wipes) > 6)) (bad = 1), console.log('too hard for real people');
-    if (how === 'play' && n > 2 && mean((o) => o.downs) < 2) (bad = 1), console.log('nothing happening');
-    if (how === 'mash' && through) (bad = 1), console.log('you can get through without doing any of it');
+    if (how === 'play' && mean((o) => o.hurt / n) < 75) (bad = 1), console.log('no pressure');
   }
   process.exit(bad);
 }

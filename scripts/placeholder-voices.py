@@ -20,6 +20,8 @@ OUT, REAL = os.path.join(ROOT, 'audio', 'placeholder'), os.path.join(ROOT, 'audi
 # who: (Kokoro's voice, its language, speed, what's done to it after)
 PHONE = 'highpass=f=260,lowpass=f=3600,'
 WHO = {
+    'The Cake': ('bf_emma', 'en-gb', 1.02, 'aecho=0.85:0.65:78|165|260:0.32|0.22|0.12,'),
+    'Best man': ('am_adam', 'en-us', 1.05, ''),
     'Grace': ('af_heart', 'en-us', 1.12, ''),
     'Jamal': ('am_michael', 'en-us', 1.0, ''),
     # an old man on a bad speakerphone, lower than it comes

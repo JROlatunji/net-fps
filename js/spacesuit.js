@@ -161,7 +161,32 @@ function measure(list) {
   const low = hat.y - big * 0.8;
   cloth.tube([[V(0, low - 0.045 * s, 0), big * 0.66, big * 0.66, METAL, B('Neck'), B(chest), 0.3], [V(0, low - 0.01 * s, 0), big * 0.72, big * 0.72, TRIM, B('Neck'), B(chest), 0.3], [V(0, low + 0.02 * s, 0), big * 0.68, big * 0.68, METAL, B('Neck'), B(chest), 0.3]], X, Z, 12, false);
   const jets = [-1, 1].map((e) => V(e * 0.12 * s, y - 0.34 * s, back - 0.09 * s));
-  return { body: cloth.geometry(), lefts: lefts.map((l) => l.left), hat, big, jets, chest };
+  // Rigid pieces weighted to this character's joints, sharing the original bind pose.
+  const shell = new Cloth(), edge = new Cloth();
+  const plate = (layer, joint, p, w, h, d, tilt = 0) => {
+    const g = new THREE.DodecahedronGeometry(1).scale(w*s, h*s, d*s).rotateZ(tilt).translate(p.x, p.y, p.z);
+    layer.add(g, METAL, B(joint));
+  };
+  for (const side of ['L', 'R']) {
+    const e = side === 'L' ? 1 : -1;
+    const arm = 'UpperArm' + side, fore = 'Forearm' + side, shin = 'Shin' + side;
+    const cap = J(arm).add(V(e * 0.04, 0.015, 0).multiplyScalar(s));
+    plate(shell, arm, cap, .19, .16, .2, e * .3);
+    plate(edge, arm, cap.clone().add(V(0,.045*s,0)), .205, .045, .21, e * .3);
+    plate(shell, fore, J(fore).lerp(J('Hand'+side), .55), .115, .155, .115);
+    plate(shell, shin, J(shin).lerp(J('Foot'+side), .29), .14, .255, .155);
+    plate(edge, shin, J(shin).add(V(0,0,.115*s)), .084, .105, .05);
+    for (let j = 0; j < 3; j++) {
+      // Swept pinions on the backplate.
+      const p = V(e*(.21+j*.058)*s, shoulder.y+(.1-j*.08)*s, -.22*s);
+      plate(shell, chest, p, .055, .255, .06, -e*(.4+j*.18));
+      plate(edge, chest, p.add(V(0,0,-.046*s)), .02, .24, .025, -e*(.4+j*.18));
+    }
+    plate(shell, chest, V(e*.13*s,mid,front), .124,.215,.08,-e*.32);
+    plate(edge, chest, V(e*.104*s,mid,front+.067*s), .026,.15,.028,-e*.55);
+  }
+  edge.add(new THREE.TorusGeometry(.215*s,.011*s,5,24).rotateX(1.32).translate(0,head.y+.31*s,0), METAL, B('Head'));
+  return { shell: shell.geometry(), edge: edge.geometry(), body: cloth.geometry(), lefts: lefts.map((l) => l.left), hat, big, jets, chest };
 }
 
 let glass = null;
@@ -196,7 +221,9 @@ export function suitUp(figure, game, char) {
   // (and where the jets come out: flying.js)
   const c = mesh.skeleton.bones.findIndex((b) => clean(b.name) === chest);
   const vents = jets.map((p) => { const g = new THREE.Group(); _c.copy(mesh.skeleton.boneInverses[c]).multiply(new THREE.Matrix4().makeTranslation(p)).decompose(g.position, g.quaternion, g.scale); mesh.skeleton.bones[c].add(g); return g; });
-  return { jets: vents, hat, home: hat.position.clone(), up: V(0, 1, 0).transformDirection(_m), k: _m.getMaxScaleOnAxis(), body: suit }; // (body: ascend.js lights it up)
+  const kit = sizes.get(key);
+  kit.unarmed ??= list.map((m) => sort(m, /^(Bottle|Flail|Tip|Speech|Camera|Flash|Mixer|Speaker|Tray|Grenade|Bag|Cheque|Cable|Coil|Lead)/).left);
+  return { kit, list, char, figure, jets: vents, hat, home: hat.position.clone(), up: V(0, 1, 0).transformDirection(_m), k: _m.getMaxScaleOnAxis(), body: suit }; // (body: ascend.js lights it up)
 }
 const _m = new THREE.Matrix4();
 const _c = new THREE.Matrix4();

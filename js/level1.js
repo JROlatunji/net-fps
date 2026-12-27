@@ -828,9 +828,7 @@ export const CHECKPOINTS = [
   { x: 13.5, y: 3.2, z: -254, yaw: 0, row: -1.2, stage: 'bride', finale: true }, // 22: the church, with her last cable just gone: her end, the way out, and the launch
   { x: 0, y: 0, z: 1.5, yaw: 0, row: 1.2, stage: 'space' }, // 23: level 3, its opening scene (level3.js STATION_CP)
   { x: 0, y: 0, z: 17.2, yaw: 0, row: 1.2, stage: 'leaps' }, // 24: and the jumps (level3.js LEAPS_CP)
-  { x: 0, y: 0, z: -81.5, yaw: 0, row: 1.2, stage: 'decks', room: 0, first: 'nearly' }, // 25: and the fights: the room before the first deck (start a game here, and it's the scene before it first: nearly.js), (deckplan.js DECKS_CP),
-  { x: 0, y: 0, z: -135, yaw: 0, row: 1.2, stage: 'decks', room: 1 }, // 26: the second,
-  { x: 0, y: 0, z: -175, yaw: 0, row: 1.2, stage: 'decks', room: 2 }, // 27: and the three
+  { x: 0, y: 0, z: -157.5, yaw: 0, row: 1.2, stage: 'decks', room: 0, first: 'nearly' }, // 25: the altar
 ];
 export const PLAYER_START = CHECKPOINTS[0];
 // (the 250-hotdog frame-rate test stands here, out on the block)
@@ -999,7 +997,7 @@ STAGES.bride = { objective: 'Get the magnet', bounds: [-12, 34, -362, -228.3], s
 STAGES.space = { objective: '', bounds: [-4, 4, -4, 4], section: 7 }; // level 3 (level3.js)
 STAGES.leaps = { objective: 'Get to the far side of the station', bounds: [-4, 4, -4, 4], section: 7 }; // (leapsrun.js)
 STAGES.nearly = { objective: '', bounds: DECK_BOUNDS, section: 7 }; // (between the two: level3.js NEAR)
-STAGES.decks = { objective: 'Get the magnet to the module', bounds: DECK_BOUNDS, section: 7 }; // (decks.js)
+STAGES.decks = { objective: 'Bring the cake home', bounds: DECK_BOUNDS, section: 7 }; // (decks.js)
 export const STAGE_ORDER = ['start', 'walkup', 'intro', 'block', 'franken', 'leave', 'demo', 'breaker', 'regroup', 'canal', 'subway', 'hold', 'train', 'ferry', 'island', 'boss', 'done', 'stroll', 'spill'];
 export const SECTION_NAMES = ['Moving day', 'The block', 'Canal Street', 'Canal St subway', 'Staten Island Ferry', 'Liberty Island', '', '']; // (the lab's: nothing to say that the objective doesn't)
 

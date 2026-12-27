@@ -11,35 +11,21 @@ import { root, out } from './build.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const up = (what, more = '') => `V.act = 'in'; V.hit = true; w.tick(3); const L = V.lords.find((o) => o.what === '${what}'); if (L) Object.assign(L, { up: true, do: 'walk', t: 0, grab: 99 }); ${more}`;
 const PLACES = {
-  room: [25, [0, 0, -77.4], [0, 1.6, -94], '', 0.3],
-  same: [25, [-1.8, 0, -79.9], [0.2, 1.2, -97.9], '', 0.3], // (as stills-leaps.mjs staging)
-  behind: [25, [0, 0, -91.5], [0, 1.6, -76], '', 0.3],
-  out: [25, [0, 0, -82], [0, 1.4, -100], '', 3],
-  shell: [25, [2, 0, -120], [0, 6, -90], '', 0.3],
-  way: [25, [0, 0, -96], [0, 1.4, -120], '', 1.5],
-  deck1: [25, [2, 0, -107.5], [0, 1, -124], '', 1.5],
-  crowd: [25, [0, 0, -112], [0, 0.8, -124], 'V.hit = true;', 1.6],
-  bearer: [25, [3, 0, -113], [0, 1, -122], `V.act = 'in'; V.hit = true; w.tick(3); w.bearer(1, -117.5);`, 0.5],
-  knife: [25, [2, 0, -114], [0, 1, -121], up('carver', `V.knife = { x: 0.6, z: -118, left: 18 }; w.at(L, -1, -122.5);`), 0.5],
-  held: [25, [2.4, 0, -117], [0, 2, -122], up('carver', `V.knife = { by: w.me, left: 18 }; w.at(L, 0, -122); L.cuts = 1;`), 0.4],
-  deck2: [26, [1, 0, -143.5], [0, 1.4, -160], '', 1.5],
-  choir: [26, [0, 0, -150], [0, 1.4, -160], `V.act = 'in'; V.hit = true; w.clear(); w.tick(6.4);`, 0.3],
-  starer: [26, [0, 0, -155], [0, 2.4, -162], up('starer', `w.clear(); w.at(L, 0, -161); L.look = w.me; L.gaze = 7;`), 0.3],
-  back: [26, [1.2, 0, -166], [0, 2.4, -160], up('starer', `w.clear(); w.at(L, 0, -161); L.look = w.bot; L.gaze = 7; w.put(w.bot, 0, -155);`), 0.3],
-  deck3: [27, [0, 0, -183.5], [0, 2.6, -206], '', 1.5],
-  vurst: [27, [-8, 0, -193], [-12, 2.6, -201], up('carver', `V.knife = { by: w.bot, left: 18 }; w.at(L, -12, -200); w.put(w.bot, -9, -198);`), 0.4],
-  futlong: [27, [0, 0, -196], [0, 3.4, -204], up('starer', `w.at(L, 0, -203); L.look = w.me; L.gaze = 11;`), 0.3],
-  ghrill: [27, [11, 0, -189], [12.5, 2.4, -202], up('master', `w.tick(5.2);`), 0.2],
+  room: [25, [0, 0, -157.5], [0, 1.6, -171], "", 0.3],
+  arena: [25, [0, 0, -183.5], [0, 2.6, -206], '', 1.5],
+  vurst: [25, [-8, 0, -193], [-12, 2.6, -201], up('carver', `w.at(L, -12, -200); w.put(w.bot, -9, -198);`), 0.4],
+  futlong: [25, [0, 0, -196], [0, 3.4, -204], up('starer', `w.at(L, 0, -203); L.look = w.me; L.gaze = 11;`), 0.3],
+  ghrill: [25, [11, 0, -189], [12.5, 2.4, -202], up('master', `w.tick(5.2);`), 0.2],
   // (the last deck's one big fight: finale.js)
-  battle: [27, [0, 0, -186], [0, 1.8, -205], `V.act = 'in'; V.hit = true; w.tick(2); V.t = 57; V.singIn = V.watchIn = 0; w.tick(4); V.bossIn = 0; w.tick(2.5);`, 0.3],
-  ledge: [27, [-9, 0, -199], [-17.5, 3.2, -207.6], `V.act = 'in'; V.hit = true; w.tick(2); V.t = 31; V.singIn = 0; w.tick(4); w.clear();`, 0.3],
-  watchers: [27, [3, 0, -192], [-2, 1.6, -203], `V.act = 'in'; V.hit = true; w.tick(2); V.t = 61; V.watchIn = 0; w.tick(7); w.clear();`, 0.3],
-  nook: [27, [-18.4, 0, -193.6], [-10, 2, -200], `V.act = 'in'; V.hit = true; w.tick(2); w.clear();`, 0.3],
-  hold: [27, [0, 0, -211.5], [4, 1.2, -196], `V.lords.forEach((L) => (L.dead = true)); w.clear(); V.act = 'altar'; V.t = 0; w.put(w.me, 0, -212.8); w.tick(0.5); w.put(w.me, 0, -211.5); w.tick(6);`, 0.3],
-  cake: [27, [0, 0, -187], [0, 12, -206], up('master', `V.cake = 4.4;`), 0.3],
-  altar: [27, [0, 0, -208], [0, 1.6, -216], `V.lords.forEach((L) => (L.dead = true)); w.clear(); V.act = 'altar'; V.t = 0;`, 0.6],
-  on: [27, [0, 0, -212.8], [0, 1.6, -216], `V.lords.forEach((L) => (L.dead = true)); w.clear(); V.act = 'altar'; V.t = 0; w.put(w.me, 0, -212.8);`, 3],
-  turned: [27, [0, 0, -211], [6, 1, -190], `V.lords.forEach((L) => (L.dead = true)); w.clear(); V.act = 'altar'; V.t = 0; w.put(w.me, 0, -212.8); w.tick(6);`, 0.4],
+  battle: [25, [0, 0, -186], [0, 1.8, -205], `V.act = 'in'; V.hit = true; w.tick(2); V.t = 57; V.singIn = V.watchIn = 0; w.tick(4); V.bossIn = 0; w.tick(2.5);`, 0.3],
+  ledge: [25, [-9, 0, -199], [-17.5, 3.2, -207.6], `V.act = 'in'; V.hit = true; w.tick(2); V.t = 31; V.singIn = 0; w.tick(4); w.clear();`, 0.3],
+  watchers: [25, [3, 0, -192], [-2, 1.6, -203], `V.act = 'in'; V.hit = true; w.tick(2); V.t = 61; V.watchIn = 0; w.tick(7); w.clear();`, 0.3],
+  nook: [25, [-18.4, 0, -193.6], [-10, 2, -200], `V.act = 'in'; V.hit = true; w.tick(2); w.clear();`, 0.3],
+  hold: [25, [0, 0, -211.5], [4, 1.2, -196], `V.lords.forEach((L) => (L.dead = true)); w.clear(); V.act = 'altar'; V.t = 0; w.put(w.me, 0, -212.8); w.tick(0.5); w.put(w.me, 0, -211.5); w.tick(6);`, 0.3],
+  cake: [25, [0, 0, -187], [0, 12, -206], up('master', `V.cake = 4.4;`), 0.3],
+  altar: [25, [0, 0, -208], [0, 1.6, -216], `V.lords.forEach((L) => (L.dead = true)); w.clear(); V.act = 'altar'; V.t = 0;`, 0.6],
+  on: [25, [0, 0, -212.8], [0, 1.6, -216], `V.lords.forEach((L) => (L.dead = true)); w.clear(); V.act = 'altar'; V.t = 0; w.put(w.me, 0, -212.8);`, 3],
+  turned: [25, [0, 0, -211], [6, 1, -190], `V.lords.forEach((L) => (L.dead = true)); w.clear(); V.act = 'altar'; V.t = 0; w.put(w.me, 0, -212.8); w.tick(6);`, 0.4],
 };
 const [dir = 'stills', names = Object.keys(PLACES).join()] = process.argv.slice(2);
 mkdirSync(dir, { recursive: true });
@@ -87,7 +73,6 @@ await Promise.all([...groups].map(async ([cp, list]) => {
         tick: (s) => step(s),
         at: (L, x, z) => { const i = idx(L.id); (h.x[i] = x), (h.z[i] = z); },
         clear: () => { for (let i = 0; i < h.used; i++) if (h.on[i] && h.kind[i] === 24) (h.on[i] = 0), h.alive--; },
-        bearer: (x, z) => { const i = [...h.kind].findIndex((k, n) => k === 24 && h.on[n]); (h.kind[i] = 25), (h.x[i] = x), (h.z[i] = z), (h.hp[i] = 200); },
       };
       new Function('V', 'w', prep)(V, w);
       put(g.net.myId, at[0], at[2]);

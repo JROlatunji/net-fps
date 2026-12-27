@@ -6,7 +6,7 @@ import { ROOM } from './deckplan.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const TURN = Math.PI / 2;
-const AT = V(98.2, 88, 272.9); // (from there to here: (x, y, z) is at (z + 98.2, y + 88, 272.9 - x))
+const AT = V(98.2, 88, 196.9); // (from there to here: (x, y, z) is at (z + 98.2, y + 88, 196.9 - x))
 const inside = (p) => p.x > 348 && p.x < 366.4 && p.y > -88.6 && p.y < -82 && p.z > -106 && p.z < -90;
 const [_m, _v, _e] = [new THREE.Matrix4(), V(0, 0, 0), new THREE.Euler()];
 

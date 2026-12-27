@@ -141,7 +141,14 @@ export function outfit(f, id) {
     f.basket=basket;
   }
   readyTwirl(f, id);
-  const arms = ['R', 'L'].map((side) => {
+  const arms = rifleArms(f);
+  const bottle = id === 'groom' ? bone('Bottle') : null;
+  f.guest = { arms, prop, hidden, camera: bone('Camera'), bottle, bottleBind: bottle?.quaternion.clone() };
+}
+
+function rifleArms(f) {
+  const bone = (n) => f.root.getObjectByName(T.PropertyBinding.sanitizeNodeName(n));
+  return ['R', 'L'].map((side) => {
     const upper = bone('UpperArm.' + side),
       fore = bone('Forearm.' + side),
       hand = bone('Hand.' + side);
@@ -155,8 +162,24 @@ export function outfit(f, id) {
       bind: [upper, fore, hand].map((b) => b.quaternion.clone()),
     };
   });
-  const bottle = id === 'groom' ? bone('Bottle') : null;
-  f.guest = { arms, prop, hidden, camera: bone('Camera'), bottle, bottleBind: bottle?.quaternion.clone() };
+}
+
+// Aim in model space so the same grip works for the miniature cast in the window.
+export function holdRifle(f, gun, pitch, kick) {
+  const arms = f.guest?.arms ?? (f.rifleArms ??= rifleArms(f));
+  if (f.guest?.prop) f.guest.prop.visible = false;
+  if (f.basket) f.basket.visible = false;
+  f.root.updateWorldMatrix(true, false);
+  inverseRoot.copy(f.root.matrixWorld).invert();
+  position(arms[0].upper, shoulder);
+  gun.position.set(-.105, shoulder.y - .115, .32 - .055 * kick);
+  gun.rotation.set(-pitch - kick * .1, Math.PI, 0, 'YXZ');
+  for (const [i, arm] of arms.entries()) {
+    position(arm.upper, shoulder);
+    wrist.set(0, -.085, i ? -.155 : .11).applyQuaternion(gun.quaternion).add(gun.position).sub(shoulder);
+    palm.set(i ? -.6 : .1, .18, 1);
+    reach(arm, i ? 1 : -1);
+  }
 }
 
 // Work in model space so an avatar turning, falling or riding the ferry
