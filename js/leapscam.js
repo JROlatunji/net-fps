@@ -235,11 +235,12 @@ export function leapShot(game, view, now, list, dt) {
     };
     // it'd be on top of them, or in something: somewhere else, if there's anywhere; and if there isn't, their own eyes
     const fits = frame();
-    const poor = thinks && !cut && (room(hit, eye, L.a) < SHOT.open[1] || faces(others, eye));
+    const space = thinks && !cut ? room(hit, eye, L.a) : 16;
+    const poor = space < SHOT.open[1] || (thinks && !cut && faces(others, eye));
     const seen = gets(hit, eye, [x, y + 0.9, z], 0.04);
     L.blind = seen ? 0 : L.blind + dt;
     if (cut || (thinks && !poor)) L.poor = 0;
-    else if (poor) L.poor++;
+    else if (poor) L.poor += space < SHOT.open[1] - 1 ? 2 : 1; // (right in a corridor: at once)
     if (!fits || L.blind > SHOT.blind || L.poor > 1) {
       const s = game.time - L.cutAt > SHOT.again ? best(hit, head, feet, L.head, null, then, others, true) : null;
       s ? go(s) : inside();
@@ -257,7 +258,11 @@ export function leapShot(game, view, now, list, dt) {
     L.pitch = cut ? pitch : L.pitch + (pitch - L.pitch) * k(12);
     L.walk = (cut ? 0 : L.walk) + (m.g ? v : 0) * dt * 1.9;
     L.bob = (cut ? 0 : L.bob) + ((m.g ? Math.min(1, v / 5.5) : 0) - (cut ? 0 : L.bob)) * k(8);
-    cam.position.set(x, y + EYE - 0.03 * L.bob * game.motion * Math.cos(L.walk * 2), z);
+    // (the lift going by can catch the top of their head: from lower down, till it's gone)
+    let up = EYE;
+    while (up > 0.5 && hit(x, y + up, z, 0.06)) up -= 0.1;
+    if (up <= 0.5) up = EYE;
+    cam.position.set(x, y + up - 0.03 * L.bob * game.motion * Math.cos(L.walk * 2), z);
     cam.rotation.set(L.pitch + sy, L.yaw + sx, 0, 'YXZ');
     fov = SHOT.fov[1];
     // (they're not in their own way; nor is anybody who's all but stood in the same place, or it's the inside of their helmet)
