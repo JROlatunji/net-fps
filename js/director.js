@@ -213,7 +213,7 @@ export function createDirector(world, { startCp = -1, test = 0 } = {}) {
   } else if (startCp >= 0) {
     d.hall = CHECKPOINTS[startCp].room ?? 0; // (level 2: which of Quarantine's rooms)
     d.finale = Boolean(CHECKPOINTS[startCp].finale);
-    enter(world, CHECKPOINTS[startCp].stage, { restart: true });
+    enter(world, CHECKPOINTS[startCp].first ?? CHECKPOINTS[startCp].stage, { restart: true }); // (first: a scene before it, that you don't get again after a wipe)
     d.teleport = startCp;
   } else {
     enter(world, 'start');

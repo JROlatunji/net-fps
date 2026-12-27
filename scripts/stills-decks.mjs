@@ -64,7 +64,7 @@ await Promise.all([...groups].map(async ([cp, list]) => {
     await page.waitForFunction(() => window.__game?.stats.frames > 3, null, { timeout: 60000 });
     await page.evaluate(() => { document.querySelector('[data-action="solo"]').click(); });
     await page.evaluate(() => { const b = window.__game.bots; for (const c of ['maid', 'bestman', 'dj']) b?.add(c); });
-    await page.waitForFunction(() => window.__game.net?.world?.dir.dk?.t > 0.2, null, { timeout: 60000 });
+    await page.waitForFunction(() => { const d = window.__game.net?.world?.dir; if (d?.stage === 'nearly') d.t = 99; return d?.dk?.t > 0.2; }, null, { timeout: 60000 });
     await page.evaluate(([at, to, prep, run]) => {
       const g = window.__game;
       const W = g.net.world;

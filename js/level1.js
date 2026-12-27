@@ -828,7 +828,7 @@ export const CHECKPOINTS = [
   { x: 13.5, y: 3.2, z: -254, yaw: 0, row: -1.2, stage: 'bride', finale: true }, // 22: the church, with her last cable just gone: her end, the way out, and the launch
   { x: 0, y: 0, z: 1.5, yaw: 0, row: 1.2, stage: 'space' }, // 23: level 3, its opening scene (level3.js STATION_CP)
   { x: 0, y: 0, z: 17.2, yaw: 0, row: 1.2, stage: 'leaps' }, // 24: and the jumps (level3.js LEAPS_CP)
-  { x: 0, y: 0, z: -81.5, yaw: 0, row: 1.2, stage: 'decks', room: 0 }, // 25: and the fights: the room before the first deck (deckplan.js DECKS_CP),
+  { x: 0, y: 0, z: -81.5, yaw: 0, row: 1.2, stage: 'decks', room: 0, first: 'nearly' }, // 25: and the fights: the room before the first deck (start a game here, and it's the scene before it first: nearly.js), (deckplan.js DECKS_CP),
   { x: 0, y: 0, z: -135, yaw: 0, row: 1.2, stage: 'decks', room: 1 }, // 26: the second,
   { x: 0, y: 0, z: -175, yaw: 0, row: 1.2, stage: 'decks', room: 2 }, // 27: and the three
 ];

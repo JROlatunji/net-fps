@@ -74,7 +74,7 @@ export class Nearly {
       const a = castModel(info?.char) ?? castModel('groom');
       if (!a) return;
       const f = this.game.crewFigure(a);
-      f.bones = new Map(), (f.was = new Map()), (f.n = n);
+      f.bones = new Map(), (f.was = new Map()), (f.n = n), (f.jamal = info?.char === 'groom');
       f.root.traverse((o) => ((o.userData.shared = true), o.isBone ? f.bones.set(o.name.replace(/\W/g, ''), o) : o.name === 'Rage' && (o.visible = false)));
       // (two rows of them, as many as there are, and the ones behind in the gaps)
       const row = n >> 3;
@@ -144,9 +144,9 @@ export class Nearly {
       f.was.clear();
       f.update(dt);
       const round = soft((T - NEAR.along - 0.2 - 0.5 * some(f.n, 3)) / 0.6);
-      f.root.rotation.set(0, f.n ? mix(Math.PI / 2 + 0.5 * (some(f.n, 5) - 0.5), 2.7, round) : 2.35, 0);
+      f.root.rotation.set(0, !f.jamal ? mix(Math.PI / 2 + 0.5 * (some(f.n, 5) - 0.5), 2.7, round) : 2.35, 0);
       f.root.updateMatrixWorld(true);
-      const up = f.n ? soft((T - NEAR.window - 0.3 - 0.9 * some(f.n, 7)) / 0.3) * (1 - soft((T - NEAR.along + 0.6 - 0.8 * some(f.n, 8)) / 0.4)) : 0;
+      const up = !f.jamal ? soft((T - NEAR.window - 0.3 - 0.9 * some(f.n, 7)) / 0.3) * (1 - soft((T - NEAR.along + 0.6 - 0.8 * some(f.n, 8)) / 0.4)) : 0;
       if (up > 0) for (const [name, s] of [['L', 1], ['R', -1]]) if (s > 0 || f.n % 3) Bay.prototype.turn.call(this, f, 'UpperArm' + name, -2.6 * up, s * (0.3 + 0.16 * Math.sin(time * 9 + f.n * 2)) * up);
     }
   }

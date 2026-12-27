@@ -348,7 +348,7 @@ His, Dec 27: people didn't know what they'd just done, or where it had got them.
 | A window: it's all of you, arms up. All but Jamal, who's looking at the door | **Grace:** “You did it! You got all the way round the outside!” |
 | Along a bit, and there's the module, right next door, with the violet light on it | **Grace:** “And there’s the experimental module! You’re one door away!” · **Jamal:** “Three doors.” |
 
-**Then you're in a room just like the one you were in, and it's a new one** (his): there's only that and the fights, and nothing of the jumps. `ROOM` in `js/deckplan.js` is what's solid; `js/anteroom.js` draws the other room again, so change that one and this one's the same. The way on's blown open 1.6 s after you're in it. It's `&cp=25`, and where you start the first deck again.
+**Then you're in a room just like the one you were in, and it's a new one** (his): there's only that and the fights, and nothing of the jumps. `ROOM` in `js/deckplan.js` is what's solid; `js/anteroom.js` draws the other room again, so change that one and this one's the same. The way on's blown open 1.6 s after you're in it. Start a game at the first deck (`&cp=25`, or from the menu) and you get the scene first (his, so he can see it); it's in this room you start again after you've all gone down, without it.
 
 To film it: `NEAR=1 scripts/film-opening.mjs`.
 

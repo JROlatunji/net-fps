@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { BotTeam } from '../js/bot.js';
 import { ALTAR, DECKS, DECKS_CP, DECK_GATES, ROOM } from '../js/deckplan.js';
 import { ACTS, D } from '../js/decks.js';
+import { restartDirector } from '../js/director.js';
 import { LINES } from '../js/grace.js';
 import { BEARER, KINDS, KNEELER, damageHotdog } from '../js/horde.js';
 import { LEAPS_CP, NEAR, NEAR_SAYS, STATION } from '../js/level3.js';
@@ -14,8 +15,11 @@ import { addPlayer, applyInput, createWorld, parseInput, stepPlayer, tickWorld, 
 
 const DT = 1 / 60;
 const still = (o = {}) => parseInput({ f: 0, s: 0, yaw: 0, pitch: 0, dt: DT, ...o });
+// (past the scene you start the first of them with: nearly.js)
+const past = (w) => w.dir.stage === 'nearly' && ((w.dir.t = NEAR.end), tickWorld(w, DT));
 const game = (cp, who = ['groom', 'maid', 'dj']) => {
   const w = createWorld({ seed: 4, map: STATION, startCp: cp });
+  past(w);
   who.forEach((c, i) => addPlayer(w, 'p' + i, undefined, c));
   const events = [];
   let seq = 0;
@@ -77,6 +81,15 @@ const TESTS = {
     run(2), assert.equal(w.gates[ROOM.gate], 0);
     run(4, (id) => ({ f: 1, sprint: true, yaw: { p0: 0, p1: Math.PI, p2: Math.PI / 2 }[id] }));
     assert.ok(P(0).m.z < ROOM.z0 - 3, 'out'), assert.ok(P(1).m.z < ROOM.z1 && P(1).m.g, 'the back wall'), assert.ok(P(2).m.x > ROOM.x0 && P(2).m.g, 'the side');
+  },
+  // start a game at the first deck, and it's the scene first; everybody down after that, and it isn't
+  scene() {
+    const w = createWorld({ seed: 4, map: STATION, startCp: DECKS_CP });
+    addPlayer(w, 'p0', undefined, 'groom');
+    const on = (s) => { for (let n = 0; n < s * 30; n++) applyInput(w, 'p0', still()), applyInput(w, 'p0', still()), tickWorld(w, DT * 2); };
+    on(1), assert.equal(w.dir.stage, 'nearly');
+    on(NEAR.end), assert.ok(w.dir.stage === 'decks' && w.dir.dk.act === 'in' && w.checkpoint === DECKS_CP);
+    restartDirector(w, w.checkpoint), assert.equal(w.dir.stage, 'decks');
   },
   // the suit: up as high as on the jumps, and your own machine makes the same of it as the host
   suit() {
@@ -249,6 +262,7 @@ const TESTS = {
   // bots, on their own: all three decks
   bots() {
     const w = createWorld({ seed: 2, map: STATION, startCp: DECKS_CP });
+    past(w);
     const roster = {};
     const team = new BotTeam({ myId: 'tv', observer: true, world: w, roster: () => roster });
     for (const c of ['groom', 'bestman', 'maid', 'dj', 'photo']) team.add(c);
