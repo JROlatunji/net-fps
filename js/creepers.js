@@ -86,7 +86,8 @@ export function stepCreepers(world, V, dt, all, bite) {
     if (c.fall === undefined && h.state[i] !== CLIMBING && edge) (c.fall = 0), (h.state[i] = STAGGERED);
     if (c.fall !== undefined) {
       (c.fall += dt), (h.y[i] -= G * c.fall * dt), (h.yaw[i] += 5 * dt), (h.t[i] = 1);
-      if (c.fall > 2.2) removeHotdog(h, i);
+      // (and it goes the way they all do, before it's out of sight: implode.js)
+      if (c.fall > 0.7) world.events.push({ k: 'leap', what: 'lost', id: h.id[i], x: Math.round(h.x[i] * 10) / 10, y: Math.round(h.y[i] * 10) / 10, z: Math.round(h.z[i] * 10) / 10 }), removeHotdog(h, i);
       continue;
     }
     h.t[i] -= dt;

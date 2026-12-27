@@ -185,6 +185,7 @@ function arm(a, b, c, r, hs, o = {}) {
   const g = new THREE.Group();
   const mid = (p, q, t) => p.clone().lerp(q, t);
   g.add(loft([a, mid(a, b, 0.5), b, mid(b, c, 0.35), c], [r * 1.15, r * 0.85, r * 0.95, r * 0.8, r * 0.55], 5, M.dark, { rough: 0.12, fade: [0, 0, 0, 0.22, 0.6] }));
+  g.userData.limb = [a, c, 1]; // (what it hangs from, where it ends, and that it's an arm: implode.js)
   const d = c.clone().sub(b).normalize();
   const h = hand(hs, o.curl ?? 0.5, o.spread ?? 0.6);
   h.position.copy(c);
@@ -217,6 +218,7 @@ const leg = (a, b, c, r, d = V(0, 0, 1)) => {
       { fade: [0.6, 0.85] },
     ),
   );
+  g.userData.limb = [a, c, 2];
   return g;
 };
 const put = (o, x, y, z, rx = 0, ry = 0, rz = 0) => {
@@ -307,6 +309,7 @@ function knife(l = 1.9) {
       ),
     );
   }
+  g.userData.limb = [V(0, 0, 0), V(0, l, 0), 3];
   return g;
 }
 function bearer0() {
@@ -688,6 +691,12 @@ export class Cult {
       const sm = q.attributes.sm;
       if (sm) for (let i = 0; i < n; i++) sm.setXYZ(i, ..._v.fromBufferAttribute(sm, i).applyMatrix3(turn));
       else q.setAttribute('sm', new THREE.Float32BufferAttribute(new Float32Array(n * 3), 3));
+      // (which arm or leg it's part of, if it is)
+      let p = o;
+      while (p && !p.userData.limb) p = p.parent;
+      const [from, tip] = p ? p.userData.limb.slice(0, 2).map((v) => v.clone().applyMatrix4(p.matrixWorld)) : [V(0, 0, 0), V(0, 0, 0)];
+      q.setAttribute('limb', new THREE.Float32BufferAttribute(Array.from({ length: n }, () => [from.x, from.y, from.z, p?.userData.limb[2] ?? 0]).flat(), 4));
+      q.setAttribute('tip', new THREE.Float32BufferAttribute(Array.from({ length: n }, () => [tip.x, tip.y, tip.z]).flat(), 3));
       if (!q.attributes.fade) q.setAttribute('fade', new THREE.Float32BufferAttribute(new Float32Array(n), 1));
       if (!q.attributes.uv) q.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(n * 2), 2));
       const k = o.material.name === 'wax' ? 'ghost' : o.material.name;

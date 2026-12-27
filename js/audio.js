@@ -9,7 +9,7 @@
 //
 // Where a sound is: one with a place is quieter, duller and more echoey the
 // further off it is, and comes from its side. Your own are in your head.
-import { MASS, FRANK, BRUISER, SHIELD, LASSO, WIENER, BOMBER, BOSS, DRESSED, PSYCHO, BREAKER, DRUNK, RAT, BURNT, DUMMY, FRANKEN, INTERN } from './horde.js';
+import { MASS, FRANK, BRUISER, SHIELD, LASSO, WIENER, BOMBER, BOSS, DRESSED, PSYCHO, BREAKER, DRUNK, RAT, BURNT, CULTIST, DUMMY, FRANKEN, INTERN } from './horde.js';
 
 const PACK = 'audio/sounds.bin';
 const OTHERS = 0.55; // somebody else's blows, next to yours
@@ -158,6 +158,7 @@ const EVENTS = {
     if (e.kind === FRANKEN) return; // (it has a scene of its own to die in)
     if (e.kind === DUMMY) return s.sfx('boxBreak');
     if (e.cause === 'light' || e.cause === 'heavy' || e.cause === 'camera') s.sfx(ARMS[w.role]?.[1] ?? 'hitBottle', 0.8);
+    if (e.kind === CULTIST) return; // (nothing wet in them: implode.js)
     s.sfx(e.kind === BRUISER || e.kind === BOSS ? 'killBig' : 'kill');
     if (e.kind === SHIELD) s.sfx('shieldBreak', 0.5);
     if (THROATS[e.kind]?.[1]) s.sfx(THROATS[e.kind][1], w.mine ? 0.9 : 1, 0.03);
@@ -609,6 +610,7 @@ export class Sound {
         const src = this.ctx.createBufferSource();
         src.buffer = this.track;
         src.loop = true; // the whole file, round and round
+        if (this.song === MUSIC_2) Object.assign(src, { loopStart: LOOP_2.at, loopEnd: LOOP_2.at + LOOP_2.long }); // (or round its silence)
         src.connect(this.musicOut);
         src.start(t, this.musicFrom);
         this.musicT0 = t - this.musicFrom;
@@ -630,7 +632,9 @@ export class Sound {
       this.music.disconnect();
       this.music = null;
       this.fadeEnd = 0;
-      this.musicFrom = (t - this.musicT0) % this.track.duration;
+      const { at, long } = this.song === MUSIC_2 ? LOOP_2 : { at: 0, long: this.track.duration };
+      const got = t - this.musicT0;
+      this.musicFrom = got < at ? got : at + ((got - at) % long);
     }
   }
 
@@ -970,7 +974,9 @@ function unpack(bytes, at, out) {
 // once, when audio is first allowed, and played start to finish, then from
 // the top again; it comes and goes with the fighting (fight, followFight).
 export const MUSIC_URL = 'audio/titan-maw.mp3';
-// and level 2's: his The Last Door Locked (Dec 25), but it never stops: the fighting turns it up and down (CALM_GAIN). The whole file, as it is: it's made to loop
+// and level 2's: his The Last Door Locked (Dec 25), but it never stops: the fighting turns it up and down (CALM_GAIN). The file's as it is, and LOOP_2 goes round it
 export const MUSIC_2 = 'audio/the-last-door-locked.mp3';
 // and level 3's: his Beneath the Iron Mantle (Dec 27), but once it starts it never stops (levelsong.js), and Ghrill keeps time to it (answersview.js)
 export const MUSIC_3 = 'audio/beneath-the-iron-mantle.mp3';
+// What goes round of it (s): from its first hit, 82 bars at 125 beats a minute. After that the file's a tail and 2 s of silence, which he wanted skipped (Dec 27)
+const LOOP_2 = { at: 0.1795, long: 157.44 };

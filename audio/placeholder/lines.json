@@ -2580,13 +2580,13 @@
   ""
  ],
  "start2_ring": [
-  "Every hit powers up your ring. With four or more, it turns you invisible. Use it to get somebody up, or to push the cart.",
+  "Every hit powers up your ring. With four or more, it turns you invisible. They can’t chase what they can’t see, so go and get somebody up!",
   "af_heart",
   1.12,
   ""
  ],
  "start2_bartender": [
-  "Every hit fills up your wine bottle. With three or more, drink it to heal yourself. Just don’t overdo it.",
+  "Every hit fills up your wine bottle. With three or more, drink it to heal yourself. You’ll swing faster, too. You just won’t see straight!",
   "af_heart",
   1.12,
   ""

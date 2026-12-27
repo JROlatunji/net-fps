@@ -7,7 +7,7 @@ import { MUSIC_3 } from './audio.js';
 
 // Another song? Put it in here, and make BEAT (answers.js) a whole number of its beats. at: s into the file, as the browser plays it, that the first bar starts; bar: s; long: s of it to go
 // round, a whole number of bars
-const SONGS = { [MUSIC_3]: { at: 0.05, bar: 1.6, long: 172.8 } }; // (Beneath the Iron Mantle: 150 beats a minute. 108 bars; what's left of the file's the last of it dying away)
+const SONGS = { [MUSIC_3]: { at: 0.05, bar: 1.6, long: 166.4 } }; // (Beneath the Iron Mantle: 150 beats a minute. 104 bars: after that the file dies away to nothing)
 const SAYS = LOCK_SAYS.find(([, id]) => id === 'suitup4')[0];
 const APART = 0.12; // s it can be from the clock, in front of Ghrill, before it's put back
 const round = (s, of) => ((s % of) + of) % of;
