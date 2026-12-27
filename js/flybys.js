@@ -141,7 +141,7 @@ export class Flybys {
     return clamp((p.distanceTo(this.game.camera.position) - 3) / 5);
   }
 
-  one({ t, id, f }, T, at, flash, swarm) {
+  one({ t, id, f, far }, T, at, flash, swarm) {
     // (one that hits something, hits it. One that doesn't, they blow in two, as it's nearest)
     const end = f.hits ? HIT : HIT - 0.4 + 0.8 * some(id, 2);
     const holes = [end * (0.5 + 0.1 * some(id, 3)), end * (0.74 + 0.08 * some(id, 4)), end]; // when each of the bangs is
@@ -179,6 +179,7 @@ export class Flybys {
     }
     // hotdogs, out of the holes in it: a few, and then a lot, and then all the rest of them
     for (let i = 0; i < DOGS; i++) {
+      if (far > 46 && i % 2) continue; // (a long way off, half of them's plenty: a phone's got to draw them)
       const who = this.dogs[KIND[(i * 7) % DOGS]];
       if (!who) continue;
       const n = i < 5 ? 0 : i < 13 ? 1 : 2;
