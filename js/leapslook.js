@@ -535,7 +535,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
     this.swarm.safe = outOfReach().safe;
     this.root.add(this.swarm.root);
     this.ends = new Implosions(this.cult, this.root, 2);
-    this.endLamps = [0, 1].map(() => Object.assign(this.lamp(V(0, -9999, 0), 0x9fe0ff, 9, 2), { k: 0 }));
+    this.endLamps = [0, 1].map(() => Object.assign(this.lamp(V(0, -9999, 0), 0x9fe0ff, 14, 2), { k: 0 }));
     this.men = ['#d8482c', '#3a78c8', '#d8a01e'].map((c) => new Spaceman(game, c));
     for (const m of this.men) this.root.add(m.root);
     // the ones who don't go anywhere: over the tiny hole, and in the room behind some of the portals

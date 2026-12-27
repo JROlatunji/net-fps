@@ -7,9 +7,9 @@ import * as THREE from 'three';
 import { NECK, NOISE, SNAP, FACE, body, head } from './devoted.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
-export const HURT = 0.24; // s that it only takes the blow, before it starts to go in, for the ones on all fours
-export const SHUT = 0.86; // s from then till there's only its eye left
-export const FLASH = 0.34; // s, and most of it's in the first third
+export const HURT = 0.44; // s that it only takes the blow, before it starts to go in, for the ones on all fours
+export const SHUT = 0.78; // s from then till there's only its eye left
+export const FLASH = 0.46; // s, and most of it's in the first third
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const clamp = (v) => Math.max(0, Math.min(1, v));
 const soft = (v) => ((v = clamp(v)), v * v * (3 - 2 * v));
@@ -20,7 +20,7 @@ const PULL = `
   vec3 drawn(vec3 w, out float k) {
     vec3 d = w - eye;
     float r = min(1., length(d) / far);
-    k = clamp((t - .04 - .42 * r) / (.5 + .03 * r), 0., 1.);
+    k = clamp((t - .1 - .42 * r) / (.46 + .02 * r), 0., 1.);
     k = k * k * (1.6 - .6 * k);
     // (wrung a bit, as it goes)
     float a = 1.5 * k * k;
@@ -47,10 +47,10 @@ const LIMBS = `
         float s = length(x), r = atan(s, dot(normalize(a), e)); x = s > .05 ? x / s : vec3(1., 0., 0.);
         r *= (.8 * smoothstep(.17, .42, age) - .55 * smoothstep(0., .08, age) * (1. - smoothstep(.13, .34, age))) * (.75 + .25 * min(l, 1.));
         d = rot(d, x, r); n = rot(n, x, r);
-        x = normalize(vec3(.5, .6 * side, .6)); r = smoothstep(.02, .2, age) * (.2 + .2 * min(1., age)) * l * sin(age * 23. + seed);
+        x = normalize(vec3(.5, .6 * side, .6)); r = smoothstep(.02, .2, age) * (.62 + .3 * min(1., age)) * l * (.7 * sin(age * 21. + seed) + .3 * sin(age * 34. + seed * 2.));
         d = rot(d, x, r); n = rot(n, x, r);
       } else if (limb.w < 2.5) {
-        float r = smoothstep(0., .1, age) * l * (.42 * sin(age * 19. + seed) - .12);
+        float r = smoothstep(0., .1, age) * l * (.85 * sin(age * 18. + seed) - .15);
         d = rot(d, vec3(1., 0., 0.), r); n = rot(n, vec3(1., 0., 0.), r);
       } else {
         d = rot(d, normalize(vec3(.3, .2, 1.)), -4.5 * age * age); d += vec3(.7 * age, -1.1 * age * age, .5 * age);
@@ -167,7 +167,7 @@ export class Implosions {
       }`, 'uniform sampler2D map; varying vec2 vU; varying float vA; void main() { gl_FragColor = vec4(texture2D(map, vU).rgb * vA, 1.); }'), 5);
     // and the flash. flash: 0 to 1
     const flash = put(this.quad, mat(add, `uniform float flash; uniform float wide; varying vec2 vU; ${PULL}
-      void main() { vec4 c = viewMatrix * vec4(eye, 1.); c.xy += position.xy * wide * pow(max(0., 1. - flash), 1.6); c.xyz += normalize(-c.xyz) * min(.4, -c.z * .3); vU = uv; gl_Position = projectionMatrix * c; }`,
+      void main() { vec4 c = viewMatrix * vec4(eye, 1.); float near = min(wide * .4, -c.z * .6); c.xyz *= 1. + near / c.z; c.xy += position.xy * wide * (1. + near / (c.z - near)) * pow(max(0., 1. - flash), 1.3); vU = uv; gl_Position = projectionMatrix * c; }`,
       `uniform sampler2D map; uniform float flash; varying vec2 vU;
       void main() { vec2 p = vU * 2. - 1.; float r = length(p); gl_FragColor = vec4(texture2D(map, vU).rgb * (2.4 - 1.2 * flash) + vec3(.2, .55, .75) * pow(max(0., 1. - r), 2.) * (1. - flash), 1.); }`), 7);
     const o = { kind, S, u, root, flesh, lights, flash, on: false, warm: 0, at: V(0, 0, 0), v: V(0, 0, 0) };
@@ -188,8 +188,9 @@ export class Implosions {
     if (v) o.v.copy(v);
     // (bent over the way it was knocked: hit in the face, its head goes up and back)
     const { x, y, z } = _p.set(-1, 0, 0).multiplyScalar(0.35).add(_n.copy(u.stem.value).normalize().cross(_w.copy(o.v).setY(0).normalize().transformDirection(_m.copy(pose).invert()))).normalize();
-    u.bow.value.set(x, y, z, 0);
-    u.far.value = S.reach * size, (u.wide.value = Math.max(S.big * size * 3, far * 2.5)), u.gait.value.set(gait, id), (u.froze.value = this.cult.time.value);
+    o.bow = V(x, y, z);
+    o.side = V(0, 0, 0).copy(u.stem.value).normalize().cross(o.bow).normalize();
+    u.far.value = S.reach * size, (u.wide.value = Math.max(S.big * size * 5.5, far * 5)), u.gait.value.set(gait, id), (u.froze.value = this.cult.time.value);
     u.axis.value.set(0, 0, 1).transformDirection(pose);
     this.set(o);
     return o;
@@ -200,11 +201,13 @@ export class Implosions {
     const s = (HURT + SHUT) * o.slow;
     const t = clamp((o.age - HURT * o.slow) / (SHUT * o.slow));
     const a = (u.age.value = o.age / o.slow);
-    u.bow.value.w = soft(a / 0.1) * ((0.5 + 0.5 * Math.exp(-7 * Math.max(0, a - 0.1))) * (o.kind === 'runner' ? 0.62 * (1 - 0.95 * soft((a - 0.15) / 0.3)) : 1) + 0.08 * Math.sin(a * 27) * (1 - soft(t / 0.6))); // (the ones on all fours are knocked up off their hands, and come down again: their eye stays where you can see it)
+    u.bow.value.w = soft(a / 0.1) * ((0.5 + 0.5 * Math.exp(-7 * Math.max(0, a - 0.1))) * (o.kind === 'runner' ? 0.62 * (1 - 0.95 * soft((a - 0.15) / 0.3)) : 1) + 0.2 * Math.sin(a * 24) * (1 - soft(t / 0.6))); // (the ones on all fours are knocked up off their hands, and come down again: their eye stays where you can see it)
     const gone = (1 - Math.exp(-5 * o.age)) / 5;
     u.pose.value.copy(o.from).premultiply(_m.makeTranslation(o.v.x * gone, o.v.y * gone, o.v.z * gone));
+    // (and from side to side with it, wrenching at whatever's got it)
+    _n.copy(o.bow).addScaledVector(o.side, 0.85 * soft((a - 0.08) / 0.12) * Math.sin(a * 15 + 0.6) * (1 - soft(t / 0.7))).normalize();
+    u.bow.value.set(_n.x, _n.y, _n.z, u.bow.value.w);
     u.t.value = t;
-    _n.copy(u.bow.value);
     o.at.copy(u.stem.value).applyAxisAngle(_n, u.bow.value.w).add(u.base.value).applyMatrix4(u.pose.value);
     // (it swells as it all goes in, and shakes; and it draws itself in, before it goes)
     u.eye.value.copy(o.at);
@@ -213,7 +216,7 @@ export class Implosions {
     u.flash.value = clamp(f);
     for (const m of o.flesh) m.visible = t < 1;
     o.lights.visible = t < 1, (o.flash.visible = f >= 0 && f < 1);
-    o.k = f >= 0 ? 2.6 * (1 - clamp(f)) ** 2 : 0.3 + 0.5 * soft(t);
+    o.k = f >= 0 ? 5 * (1 - clamp(f)) ** 2 : 0.3 + 0.5 * soft(t);
     o.root.visible = o.on = f < 1;
   }
 
