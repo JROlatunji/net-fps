@@ -3,7 +3,7 @@
 // They push too soon, aim off, go when they shouldn't, fall, and start again from their checkpoint; they don't know which portal's the right one, but they watch who comes back out, and most of them can tell which one doesn't answer (answers.js).
 import { applyInput, parseInput } from './sim.js';
 import { ROUND, facing, singing } from './answers.js';
-import { CHOIR, CLIMBING, CULTIST } from './horde.js';
+import { CHOIR, CLIMBING, CULTIST, FRANK } from './horde.js';
 import { garden } from './garden.js';
 import { leaps } from './leaps.js';
 import { stepLeap } from './leapsrun.js';
@@ -167,7 +167,7 @@ export class Leapers {
       let i = { x: 0, z: 0, run: false, jump: false };
       const moved = c.at && Math.hypot(m.x - c.at[0], m.z - c.at[2]) > 4;
       c.at = at(m);
-      if (L && (L.out > 0 || L.den > 0 || m.pl || m.pm)) (c.k = -1), (c.fell = true);
+      if (L && (L.out > 0 || L.den > 0 || m.pl || m.pm || m.vd)) (c.k = -1), (c.fell = true);
       else if (!V.hatch && m.g && m.y > -1 && m.z < 0.7 && m.z > -3.2 && (c.ph ?? 0) === 0) (c.t = 0), (c.look = J.SWITCH); // (at the door out, till somebody's opened it)
       else if (c.wait > 0 && m.g) c.wait -= dt;
       else {
@@ -204,7 +204,7 @@ export class Leapers {
   fight(world, c, m) {
     const { horde: h } = world;
     let [best, d] = [-1, 1e9];
-    for (let i = 0; i < h.used; i++) if (h.on[i] && (h.kind[i] === CULTIST || h.kind[i] === CHOIR) && h.state[i] !== CLIMBING && Math.abs(h.y[i] - m.y) < 1) { const e = Math.hypot(h.x[i] - m.x, h.z[i] - m.z); if (e < d) (d = e), (best = i); }
+    for (let i = 0; i < h.used; i++) if (h.on[i] && (h.kind[i] === CULTIST || h.kind[i] === CHOIR || h.kind[i] === FRANK) && h.state[i] !== CLIMBING && Math.abs(h.y[i] - m.y) < 1) { const e = Math.hypot(h.x[i] - m.x, h.z[i] - m.z); if (e < d) (d = e), (best = i); }
     if (best < 0) return { x: 0, z: 0, run: false, jump: false, atk: false };
     const [x, z] = [(h.x[best] - m.x) / (d || 1), (h.z[best] - m.z) / (d || 1)];
     c.yaw = Math.atan2(-x, -z);

@@ -318,7 +318,7 @@ class LeapsView {
       const { n, of, o, k: lock_ } = d.lp ?? {};
       const down = me && inRoom(J, me);
       // (the first jump of all: how your jets work)
-      const learn = me && !lock_ && !me.pl && me.z > 1.4 && me.y > -7 ? (me.y < -1 ? 'No harm done. The stairs are behind you' : me.g ? 'Jump, and jump again in the air. Then hold it, to float' : me.ju ? 'Hold it…' : 'Again!') : '';
+      const learn = me && !lock_ && Math.abs(me.x) < 6 && me.z < 22 && me.z > 1.4 && me.y > -7 ? (me.y < -1 ? 'No harm done. The stairs are behind you' : me.g ? 'Jump, and jump again in the air. Then hold it, to float' : me.ju ? 'Hold it…' : 'Again!') : '';
       const shut = me && !lock_ && !d.lp?.h && me.g && me.z <= 1.4 && me.z > -3.2 && me.y > -1 ? 'Hit the switch to open the door' : '';
       const text = shut || learn || (down && !o && of > 1 && n < of ? `${n} of ${of} here` : '');
       if (this.word.textContent !== text) this.word.textContent = text;

@@ -12,18 +12,18 @@ import { BITE, letOut, packLetOut, raiding, stepLetOut } from './letout.js';
 import { BURST, CHOIR_COME, SPEAKS, WORDS, palmed, stepPalmed } from './palmed.js';
 import { COME, SHAFT, plunge, spat, stepPlunge } from './plunge.js';
 import { LOCK, LOCK_NOISES, LOCK_SAYS } from './level3.js';
+import { FRANKS, LASTS, dropped, ringed, stepRinged } from './ringed.js';
 import { stepTease } from './teases.js';
 import { lastVow, stepVows } from './vows.js';
 
 const BACK = 0.9; // s from falling to being back at your checkpoint
-const DEN = 2.6; // s till the cult has you, through one of the wrong portals
 const ALL_IN = 2; // s after the last one's in, till the door opens
 const THROUGH = 6; // s from the first of you getting to the end of the corridor, till it's over
 export const SHOT = { every: 0.9, far: 62, v: 19, r: 0.95, push: 0.15, life: 4 };
 const thrown = ({ n }, vx, vz) => vx * n[0] + vz * n[1] > 2.5; // (on your way back out of one)
-// What's behind a wrong one. There are to be three of them (the Groom, Dec 27), and he's said what two of them are: fall, and palm. The other's what there was before, till he does.
-// Which is where is different every go. ?wrong=fall (or palm) in the address: they're all that one, and you start in front of them, to try it
-const WRONG = ['fall', 'palm', 'den'];
+// What's behind a wrong one: one of three things, and all three are the Groom's (Dec 27). plunge.js, palmed.js, ringed.js
+// Which is where is different every go. ?wrong=fall (or palm, or ring) in the address: they're all that one, and you start in front of them, to try it
+const WRONG = ['fall', 'palm', 'ring'];
 const TRY = WRONG.find((k) => k === new URLSearchParams(globalThis.location?.search ?? '').get('wrong'));
 export const behind = (V, po) => TRY ?? WRONG[(po + V.seed) % 3];
 const DID = [null, 'shoved', 'blown', 'stranded', 'portal'];
@@ -33,6 +33,7 @@ const DID = [null, 'shoved', 'blown', 'stranded', 'portal'];
 export function stepLeap(state, input) {
   if (state.pl) return stepPlunge(state, input); // (down the shaft: plunge.js)
   if (state.pm) return stepPalmed(state, input); // (in her hand: palmed.js)
+  if (state.vd) return stepRinged(state, input); // (in the middle of their marks: ringed.js)
   const J = leaps();
   const [sin, cos] = [Math.sin(input.yaw), Math.cos(input.yaw)];
   let [x, z] = state.h ? [0, 0] : [-sin * input.f + cos * input.s, -cos * input.f - sin * input.s];
@@ -81,7 +82,6 @@ export function readyLeap(world, p) {
   m.od = world.dir.lv?.open ?? 0;
   m.hd = hatched(world.dir) ? 1 : 0;
   m.rd = world.dir.lv?.raid ? 1 : 0; // (the portals are all shut: letout.js)
-  if (p.lv?.den > 0) m.h = 1; // (in with the cult: you don't get to go anywhere near them)
 }
 
 // And after it: what's happened to you
@@ -111,12 +111,12 @@ export function afterLeap(world, p) {
   const kind = m.po === d.lv.way ? 'home' : behind(d.lv, m.po);
   const all = [...world.players.values()];
   if (kind === 'fall') letOut(world, d.lv, all, COME, (SHAFT.y1 - SHAFT.y0) / 10); // (they wait for you)
-  else if (kind === 'palm') letOut(world, d.lv, all, CHOIR_COME(Math.max(1, all.filter((q) => !q.bot && q.lv?.rail === 7).length)), 20, true);
-  else if (kind !== 'home') letOut(world, d.lv, all);
+  else if (kind === 'palm') letOut(world, d.lv, all, CHOIR_COME(Math.max(1, all.filter((q) => !q.bot && q.lv?.rail === 7).length)), 20, 'choir');
+  else if (kind === 'ring') letOut(world, d.lv, all, FRANKS, 20, 'franks');
   if (m.po === d.lv.way) (p.m = at(J.BEHIND, -Math.PI / 2, m)), (d.lv.found = true), tell('right', { yaw: -Math.PI / 2 });
   else if (kind === 'fall') (L.down = m.po), (p.m = plunge(m, all.indexOf(p))), tell('plunge');
   else if (kind === 'palm') (L.words = words(world, d.lv)), (p.m = palmed(m, L.words, all.indexOf(p))), tell('palm', { yaw: Math.PI });
-  else (p.m = at(J.DEN, m.yaw, m)), (L.den = DEN), tell('den');
+  else (p.m = ringed(m)), tell('ring');
 }
 
 // What she says to you: not one that's been said, till they all have
@@ -184,8 +184,11 @@ export function stepLeaps(world, d, dt, { over, say = () => {}, speak = () => {}
       world.events.push({ k: 'leap', p: p.id, what: 'burst', yaw: Math.PI });
       continue;
     }
-    if (L.den > 0) {
-      if ((L.den -= dt) <= 0) fall(world, p);
+    if (m.vd) {
+      if (m.vt < LASTS) continue;
+      p.m = dropped(m, all.indexOf(p));
+      if (V.raid) V.raid.hold = 0;
+      world.events.push({ k: 'leap', p: p.id, what: 'dropped', yaw: Math.PI });
       continue;
     }
     if (m.g) for (let i = J.RAILS.length - 1; i > L.rail; i--) {

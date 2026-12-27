@@ -36,7 +36,7 @@ His, and it wins over anything below that says otherwise. The plan, the palettes
 - **The first jump of all is in the airlock** (his): over a pit that does you no harm, and it has to be done with your jets (his, Dec 27: “It’s a tutorial!!”): too wide without them, and 6.2 m deep, when you can get up 3.4. The stairs back up are on the side you start from, and only there. A hint on the screen. The way out's a round door with a switch by it (his, Dec 27: it was a rend). (So `leaps.js` did change, at the start of section 1, because he asked; both checks were run after.)
 - **The jets make a noise** (his): `js/jets.js`.
 - **It starts in the rocket's airlock,** straight on from the end of the opening (his, Dec 27). **Its three doors are round** (his; `js/rounddoors.js`): the rocket's, that rolls shut behind you; the station's, straight ahead, with pandemonium through its window for as long as you're in there (his; `js/pandemonium.js`); and the one out into space, to the right, over the gap. **That one doesn't blow up: you open it, with a switch** (his). It's solid till then (`HATCH` in `js/leaps.js`, `hatch` in `js/leapsrun.js`), and the bots leave it to you for 40 s. The words are Claude's.
-- Otherwise `leaps.js` isn't touched. No hotdog marks till he asks.
+- Otherwise `leaps.js` isn't touched. No hotdog marks till he asks. (He has, for one place, Dec 27: through a wrong portal, `js/ringedview.js`.)
 
 ## What he's said about the look
 

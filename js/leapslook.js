@@ -19,6 +19,7 @@ import { Implosions, gulp } from './implode.js';
 import { CHASING, CHOIR, CLIMBING, CULTIST, STAGGERED, WINDING } from './horde.js';
 import { ChoirMob, Palmed } from './palmedview.js';
 import { Plunge } from './plungeview.js';
+import { Ringed } from './ringedview.js';
 import { POURED, Pours } from './pours.js';
 import { Jets } from './jets.js';
 import { Puffs } from './puffs.js';
@@ -398,6 +399,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
     this.airGlsl = AIR;
     this.plunge = new Plunge(this);
     this.palmed = new Palmed(this);
+    this.ringed = new Ringed(this);
     this.choir = new ChoirMob(this);
     this.specks();
   }
@@ -794,7 +796,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
     // (everything that isn't there while you're through the portal: all of it, but that and your own checkpoint)
     this.hull = new THREE.Group();
     this.hull.userData.moves = true;
-    for (const o of [...this.root.children]) if (![this.other.root, this.points.root, this.shaft, this.plunge.root, this.palmed.root, this.palmed.shards].includes(o)) this.hull.add(o);
+    for (const o of [...this.root.children]) if (![this.other.root, this.points.root, this.shaft, this.plunge.root, this.palmed.root, this.palmed.shards, this.ringed.root, this.ringed.over].includes(o)) this.hull.add(o);
     this.root.add(this.hull);
     super.hud();
     // (the edge of your own helmet)
@@ -913,7 +915,8 @@ export const dressed = (LeapsView) => class extends LeapsView {
     const { game, points: P } = this;
     const mine = e.p !== undefined && e.p === game.net?.myId && !game.obs;
     if (e.what === 'start') P.reach(0, true), (this.plugged = false);
-    this.plunge.react(e, mine), this.palmed.react(e, mine);
+    this.plunge.react(e, mine), this.palmed.react(e, mine), this.ringed.react(e, mine);
+    if (e.what === 'landed') { const near = Math.max(0, 1 - Math.hypot(e.x - game.camera.position.x, e.y - game.camera.position.y, e.z - game.camera.position.z) / 30); game.sound.sfx('sdLand', 0.6 * near, 0, 1.2), game.sound.sfx('splat', 0.4 * near, 0.02, 0.9); }
     if (e.what === 'taken' && mine) P.reach(e.n, true); // (letout.js)
     if (e.what === 'letout') { const o = this.points.spot(7).distanceTo(game.camera.position) < 60 ? 1 : 0.25; game.sound.sfx('sdRoar', 0.8 * o, 0, 0.7), game.sound.sfx('thunder', 0.7 * o, 0.1, 0.6); }
     if (e.what === 'rail' && (mine || (game.obs && e.n > P.at))) P.reach(e.n);
@@ -991,8 +994,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
     if (d.lp?.g) layGarden(d.lp.g);
     if (this.other.of !== garden()) this.dig(), this.other.plant();
     const away = (this.elsewhere = this.other.update(time, dt));
-    const [fell, held] = [this.plunge.update(time, dt), this.palmed.update(time, dt)]; // (through one of the wrong ones: plungeview.js, palmedview.js)
-    const falling = fell || held;
+    const falling = [this.plunge, this.palmed, this.ringed].map((o) => o.update(time, dt)).some(Boolean); // (through one of the wrong ones: plungeview.js, palmedview.js, ringedview.js)
     this.hull.visible = !away && !falling, (this.husk.visible = !this.other.root.visible && !falling);
     if (away) roar(this.game.sound, 0, 90);
     else if (falling); // (there's nobody but them)
