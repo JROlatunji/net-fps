@@ -11,6 +11,7 @@ import { along } from '../js/breaches.js';
 import { BotTeam } from '../js/bot.js';
 import { addPlayer, applyInput, createWorld, parseInput, stepPlayer, tickWorld, worldEntities } from '../js/sim.js';
 
+import { inRoom } from '../js/leapsrun.js';
 const J = leaps();
 const DT = 1 / 60;
 const still = (o = {}) => parseInput({ f: 0, s: 0, yaw: 0, pitch: 0, sprint: false, jump: false, dt: DT, ...o });
@@ -205,12 +206,16 @@ assert.ok(pal().c.hp === pal().c.maxHp && !pal().c.down, 'and it costs nothing')
   for (let i = 0; i < 4; i++) applyInput(w, 'pal', still()), tick(w);
   assert.equal(p.lv.rail, 8, 'checkpoints still count after that');
 }
-// the door: not without the other one; and then without them. Nobody's brought along to a checkpoint they haven't got to
+// the door: not without the other one, however long they take (no timer: the Groom, Dec 27). Nobody's brought along to a checkpoint they haven't got to
 assert.equal(w.dir.lv.open, 0);
-assert.ok(worldEntities(w)['d:0'].lp.l > 0 && worldEntities(w)['d:0'].lp.n === 1, 'it says how long it waits');
+assert.ok(worldEntities(w)['d:0'].lp.n === 1 && worldEntities(w)['d:0'].lp.of === 2, 'it says how many are there');
+assert.ok(inRoom(J, me.m) && !inRoom(J, { ...me.m, y: -95 }) && J.RAILS.slice(0, -1).every(([x, , z]) => !inRoom(J, { x, y: -85, z })), 'and falling past it is not being there');
 const was = pal().lv.rail;
-for (let i = 0; i < 60 * 95 && !w.dir.lv.open; i++) applyInput(w, 'me', still()), applyInput(w, 'pal', still()), i % 2 && tick(w);
-assert.ok(w.dir.lv.open && pal().m.y > -80 && pal().lv.rail === was, 'it goes, and nobody is moved');
+for (let i = 0; i < 60 * 200; i++) applyInput(w, 'me', still()), applyInput(w, 'pal', still()), i % 2 && tick(w);
+assert.ok(!w.dir.lv.open && pal().m.y > -80 && pal().lv.rail === was, 'it waits, and nobody is moved');
+Object.assign(pal().m, { x: me.m.x, y: me.m.y, z: me.m.z + 1, vx: 0, vy: 0, vz: 0, g: 1 });
+for (let i = 0; i < 60 * 30 && !w.dir.lv.open; i++) applyInput(w, 'me', still()), applyInput(w, 'pal', still()), i % 2 && tick(w);
+assert.ok(w.dir.lv.open, 'and it goes once they are both in');
 assert.equal(vows().at(-1), 'w_all', 'once the last word has been said');
 Object.assign(pal().m, { x: me.m.x, y: me.m.y, z: me.m.z + 1, g: 1 });
 for (let i = 0; i < 60 * 30 && w.dir.stage === 'leaps'; i++) for (const id of ['me', 'pal']) {
