@@ -1,14 +1,17 @@
 // Everybody's own colour of jet on level 3's jumps, and the smoke it leaves behind (the Groom, Dec 27). What each colour is, and how the smoke looks, is Claude's, NOT approved.
+// They go with everybody's suits (docs/level-3-suits.md).
 // The smoke's one lot of flat puffs, all drawn in one go: each is written down once, when it comes out, and the graphics card works out the rest. It's only ever something to look at.
 import * as THREE from 'three';
 import { NOISE, SNAP } from './devoted.js';
 
 // By who they are, since there's only ever one of each: so it's the same on every machine, and it stays yours. (None of them white, which is what's about to hit you, or the cult's pale blue)
 export const JET = {
-  groom: 0x2f6bff, bestman: 0xff7a12, maid: 0xff3fa4, flower: 0xffd21f, ring: 0x35e04a, bartender: 0x12d6b0, ex: 0xff2230,
-  manager: 0xb4bcc8, crasher: 0xb6f01c, photo: 0x8d45ff, caterer: 0xffa98c, dj: 0xe22cff, mother: 0xb79cff,
+  groom: 0x2f6bff, bestman: 0x1f9e4a, maid: 0xff3fa4, flower: 0xff9d8a, ring: 0xff960a, bartender: 0x12d6b0, ex: 0xff2230,
+  manager: 0xb4bcc8, crasher: 0xb6f01c, photo: 0x6a2bff, caterer: 0xffd21f, dj: 0xe22cff, mother: 0xc4a6ff,
 };
-export const jetOf = (char) => JET[char] ?? JET.groom;
+// and what comes out of the other jet, for the two who've got two: the flag's red, and ketchup
+export const JET2 = { groom: 0xff2a3a, caterer: 0xe8321e };
+export const jetOf = (char, i = 0) => (i && JET2[char]) || (JET[char] ?? (i ? JET2.groom : JET.groom));
 
 export const CLOCK = { value: 0 }; // s: what the smoke and the flames go by (one for good: people outlast a level)
 const MOST = 900; // puffs at once: past that, the oldest go
@@ -38,7 +41,7 @@ export class Jetstream {
         float a = (1. - r * r) * (.1 + 1.6 * q) * (1. - vA) * vN; if (a < .13) discard;
         a = min(.6, ceil(a * 5.) / 5. * .6);
         float lit = floor((.5 + .32 * vU.y + .4 * (q - .5)) * 5. + .5) / 5.;
-        vec3 smoke = mix(vec3(.46, .5, .58), vC, max(.24, 1. - 9. * dot(vC, vec3(.33)))) * (.3 + .95 * lit);
+        vec3 smoke = mix(vec3(.46, .5, .58), vC, max(.5, 1. - 9. * dot(vC, vec3(.33)))) * (.3 + .95 * lit);
         gl_FragColor = vec4(mix(smoke, vC * (.55 + lit), exp(-vA * 6.)), a); }` });
     this.mesh = new THREE.Mesh(g, this.material);
     (this.mesh.frustumCulled = false), (this.mesh.renderOrder = 3), (this.mesh.userData.moves = true);
@@ -68,11 +71,12 @@ export class Jetstream {
     was.copy(at);
   }
   // A push: a ring of it, blown out below them; and landing, or running dry, a smaller one
-  ring(at, color, n, wide, big, down = 1.5) {
+  // (other: every second one of them's this colour)
+  ring(at, color, n, wide, big, down = 1.5, other = color) {
     for (let i = 0; i < n; i++) {
       const a = ((i + Math.random() * 0.6) / n) * Math.PI * 2;
       _v.set(Math.cos(a) * wide, -down * (0.5 + Math.random()), Math.sin(a) * wide);
-      this.puff(_p.copy(at).addScaledVector(_v, 0.03), _v, color, big * (0.8 + 0.5 * Math.random()), 1.1 + 0.7 * Math.random());
+      this.puff(_p.copy(at).addScaledVector(_v, 0.03), _v, i % 2 ? other : color, big * (0.8 + 0.5 * Math.random()), 1.1 + 0.7 * Math.random());
     }
   }
   near(p, eye) {

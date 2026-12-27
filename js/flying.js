@@ -29,8 +29,9 @@ export class Flyer {
     this.bones = {};
     F.root.traverse((o) => { if (o.isBone) this.bones[clean(o.name)] ??= o; });
     this.color = new THREE.Color(jetOf(av.char));
-    const { geo, out, core } = flame(uni, jetOf(av.char));
-    this.jets = suit.jets.map((j) => {
+    this.color2 = new THREE.Color(jetOf(av.char, 1)); // (the other jet's: jetstream.js JET2)
+    this.jets = suit.jets.map((j, i) => {
+      const { geo, out, core } = flame(uni, jetOf(av.char, i));
       const g = new THREE.Group();
       for (const [m, w] of [[out, 1], [core, 0.34]]) { const o = new THREE.Mesh(geo, m); o.scale.set(w, w === 1 ? 1 : 0.7, w), (o.userData.shared = o.userData.suit = true), (o.frustumCulled = false), (o.renderOrder = 4); g.add(o); }
       g.visible = false;
@@ -88,21 +89,21 @@ export class Flyer {
     this.left = left;
   }
   smoke(on, left, dt, cough, eye) {
-    const { stream: S, av, color } = this;
+    const { stream: S, av, color, color2 } = this;
     const p = av.group.position;
     if (!S || av.body.visible === false || (eye && !S.near(p, eye))) return void this.jets.forEach((g) => (g.trail = {}));
-    if (this.landed) S.ring(_at.copy(p).setY(p.y + 0.1), color, 8, 2.6, 0.16, -0.25);
+    if (this.landed) S.ring(_at.copy(p).setY(p.y + 0.1), color, 8, 2.6, 0.16, -0.25, color2);
     this.landed = false;
     if (on < 0.05 && !this.smoking) return;
     this.smoking = on > 0.05;
     const dry = left <= 0.001 && this.left > 0.001 && !this.g;
-    for (const g of this.jets) {
+    for (const [i, g] of this.jets.entries()) {
       g.getWorldPosition(_at);
       _out.set(0, -1, 0).applyQuaternion(g.getWorldQuaternion(_q));
-      S.trail(g.trail, _at, _out, cough ? SOOT : color, on, dt);
+      S.trail(g.trail, _at, _out, cough ? SOOT : i ? color2 : color, on, dt);
       if (dry) S.ring(_at, SOOT, 4, 0.7, 0.2, 0.8);
     }
-    if (this.since <= dt) S.ring(_at.copy(p).setY(p.y + 0.5), color, 12, 3.4, 0.22, 2.2);
+    if (this.since <= dt) S.ring(_at.copy(p).setY(p.y + 0.5), color, 12, 3.4, 0.22, 2.2, color2);
   }
   // turned about one of the figure's own axes, whichever way the bone's lying
   turn(name, axis, a) {
