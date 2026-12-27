@@ -1,27 +1,34 @@
 // What's through the right portal, on level 3's jumps (leaps.js, section 9): a slice of another world (the Groom, Dec 27: not part of the station; beautiful and ethereal, with motes of
 // light, and in the middle of it a great shadow crystal of a hotdog. Awe; and the hole you've got to find well hidden, and still findable). How it looks is Claude's, NOT approved.
 // You step out into a cave, and its mouth's the first you see of it. While you're in there the station isn't (`elsewhere`), and it's back as you drop down the hole.
-// What shows you the way: every mote of light there is comes down out of the crystal, sooner or later, and goes the same way, over behind the rocks in the corner, and down.
-// What's solid is still leaps.js's: the flat ground, three mounds, a wall of rock in the corner, and the edge of it, that you can't see till you're nearly touching it.
+// What shows you the way: every mote of light there is comes down out of the crystal, sooner or later, and goes the same way, over behind the rocks, and down.
+// It's laid out new every go (his, Dec 27): what's solid is garden.js's: the flat ground, three mounds, rocks against one of the edges with the hole behind them, and the edge of it, that you can't see till you're nearly touching it.
 import * as THREE from 'three';
 import { NOISE, SNAP } from './devoted.js';
+import { MID as MIDDLE, POOL, WIDE, X0, X1, Y, Z0, Z1, garden } from './garden.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const UP = V(0, 1, 0);
-const some = (n, k = 1) => (((Math.sin(n * 127.1 + k * 311.7) * 43758.5453) % 1) + 1) % 1;
+let salt = 0; // (a different number, a different garden)
+const some = (n, k = 1) => (((Math.sin((n + salt) * 127.1 + k * 311.7) * 43758.5453) % 1) + 1) % 1;
 const clamp = (v) => Math.max(0, Math.min(1, v));
 const soft = (v) => ((v = clamp(v)), v * v * (3 - 2 * v));
 const mix = (a, b, k) => a + (b - a) * k;
 
-const [X0, X1, Z0, Z1, Y] = [242, 266, -132, -108, -32];
-const MID = V(254, Y, -120);
-const HOLE = [261, 262.4, -111.6, -110.2];
+const MID = V(MIDDLE[0], Y, MIDDLE[1]);
 const HIGH = 9.4; // m up, the middle of the crystal: well over anybody's head, however they jump
 const LONG = 5; // m, from the middle of it to the end
 const TILT = 0.3;
-const POOL = 3.3;
 // how the motes go: up round the crystal, over the pool, round the end of the rocks and down
-const WAY = [[254, -25, -120], [255.6, -28.6, -117.2], [256.6, -30.3, -112.4], [257.4, -30.7, -109], [260, -30.6, -108.7], [261.4, -31.2, -110], [261.7, -32.4, -110.9], [261.7, -36.6, -110.9]];
+const WAYS = 8;
+function flow(G) {
+  // (from over the pool, the shortest way there is to the way in)
+  const path = [...G.path];
+  const [x, z] = path.at(-1);
+  const [px, pz] = path.length > 2 ? path.at(-2) : [mix(MID.x, x, 0.7), mix(MID.z, z, 0.7)];
+  const [hx, hz] = G.at;
+  return [[MID.x, -25, MID.z], [mix(MID.x, px, 0.4), -28.6, mix(MID.z, pz, 0.4)], [mix(px, x, 0.35), -30.3, mix(pz, z, 0.35)], [x, -30.7, z], [...G.way].toSpliced(1, 0, -30.6), [mix(G.way[0], hx, 0.7), -31.2, mix(G.way[1], hz, 0.7)], [hx, -32.4, hz], [hx, -36.6, hz]].map((p) => V(...p));
+}
 
 // What this part of leaps.js is: 'gone', it's drawn here; 'husk', the outside of it, for when you're somewhere else; 'shaft', the way down; or it's nothing to do with here
 export function otherworldly(b) {
@@ -98,7 +105,8 @@ export class Otherworld {
     const crys = { value: V(MID.x, Y + HIGH, MID.z) };
     this.axis = { value: V(a / LONG, Math.sin(TILT), 0) };
     this.uni = { res: look.uni.res, time: clock, crys, axis: this.axis, near: (this.nearer = { value: 0 }) };
-    this.world(), this.sky(), this.pool(), this.crystal(), this.motes(), this.edge(), this.down();
+    this.uni.hole = { value: new THREE.Vector2() };
+    this.sky(), this.pool(), this.crystal(), this.motes(), this.edge(), this.down(), this.plant();
     this.since = 0;
   }
   own(o) {
@@ -233,11 +241,19 @@ export class Otherworld {
     return b.y1 + 0.02 * Math.sin(x * 5 + z * 4) - (b.y1 - b.y0 + 0.1) * soft((out + 0.16 + rag) / 0.55);
   }
 
-  world() {
-    const J = this.look.J;
-    const mine = J.B.filter((b) => otherworldly(b) === 'gone');
-    const beds = mine.filter((b) => b.m === 'bed');
-    const rocks = mine.filter((b) => b.m === 'hedge');
+  // Whatever garden it is this time (garden.js): everything in it that isn't the same every go
+  plant() {
+    const G = (this.of = garden());
+    this.uni.hole.value.set(...G.at);
+    this.way.value = flow(G);
+    this.glow.position.set(G.at[0], Y - 0.45, G.at[1]);
+    this.P = [], (this.T = []), (this.W = []);
+    salt = G.seed % 9973;
+    this.world(G);
+    salt = 0;
+  }
+  world(G) {
+    const { beds, rocks, hole: H } = G;
     // the ground, near and far. (The hole's cut out of it in the shader)
     const N = 58;
     const at = (i, j) => { const w = (k) => { const u = (k / N) * 2 - 1; return Math.abs(u) < 0.62 ? (u / 0.62) * 13.5 : Math.sign(u) * (13.5 + ((Math.abs(u) - 0.62) / 0.38) ** 1.4 * 34); }; const [x, z] = [MID.x + w(i), MID.z + w(j)]; return V(x, this.hill(x, z), z); };
@@ -254,38 +270,44 @@ export class Otherworld {
       for (let i = 0; i < n; i++) { const [x, z] = [mix(b.x0 + 0.2, b.x1 - 0.2, some(i + k * 300, 24)), mix(b.z0 + 0.2, b.z1 - 0.2, some(i + k * 300, 25))]; this.flower(V(x, this.high(b, x, z) - 0.02, z), 0.24 + 0.3 * some(i, 26), i + k * 300); }
       for (let i = 0; i < 5; i++) this.fern(V(mix(b.x0, b.x1, some(i + k * 9, 27)), Y + 0.35, mix(b.z0, b.z1, some(i + k * 9, 28))), 0.7, i + k * 9, [0.1, 0.55, 0.6]);
     });
-    this.grass(mine);
-    this.thicket(rocks);
+    this.grass([...beds, ...rocks], H);
+    this.thicket(rocks, G.gap);
     this.rim();
-    this.cave();
     // the shadow of it, coming up through the ground: more of them, and bigger, the nearer you are to the way on
     for (let i = 0; i < 30; i++) {
       const t = i / 30;
       const [a, r] = [some(i, 29) * 6.283, 0.7 * some(i, 30)];
-      const p = t < 0.55 ? [mix(255.6, 257, t / 0.55), mix(-116, -110.4, t / 0.55)] : [mix(259.9, 263.6, some(i, 31)), mix(-113.4, -108.7, some(i, 32))];
+      const [door, from] = [G.path.at(-1), G.path.length > 2 ? G.path.at(-2) : [MID.x, MID.z]];
+      const p = t < 0.55 ? [mix(from[0], door[0], 0.45 + 0.4 * (t / 0.55)), mix(from[1], door[1], 0.45 + 0.4 * (t / 0.55))] : [mix(H.x0 - 1.1, H.x1 + 1.2, some(i, 31)), mix(H.z0 - 1.6, H.z1 + 1.5, some(i, 32))];
       const [x, z] = [p[0] + Math.cos(a) * r, p[1] + Math.sin(a) * r];
-      if (x > HOLE[0] - 0.25 && x < HOLE[1] + 0.25 && z > HOLE[2] - 0.25 && z < HOLE[3] + 0.25) continue;
-      if (Math.abs(z + 108.5) < 0.35) continue;
+      if (x > H.x0 - 0.25 && x < H.x1 + 0.25 && z > H.z0 - 0.25 && z < H.z1 + 0.25) continue;
+      if (x < X0 + 0.2 || x > X1 - 0.2 || z < Z0 + 0.2 || z > Z1 - 0.2 || Math.hypot(x - MID.x, z - MID.z) < POOL + 0.2) continue;
+      if ([...beds, ...rocks].some((b) => x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1) || Math.abs((x - G.way[0]) * G.gap.n[1] - (z - G.way[1]) * G.gap.n[0]) < 0.35) continue;
       for (let k = 0; k < 3; k++) this.shard(V(x + 0.1 * k, Y - 0.05, z + 0.06 * k), V(some(i + k, 33) - 0.5, 1.3, some(i + k, 34) - 0.5).normalize(), (0.13 + 0.42 * t) * (0.6 + 0.6 * some(i * 3 + k, 35)), 0.035 + 0.04 * t, [0.03, 0.09, 0.14, 0.25]);
     }
     // all over the way down: you'd walk right past it
-    const [hx, hz] = [(HOLE[0] + HOLE[1]) / 2, (HOLE[2] + HOLE[3]) / 2];
-    for (let i = 0; i < 11; i++) { const a = (i / 11) * 6.283; const e = 0.92 / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))); this.fern(V(hx + Math.cos(a) * e, Y - 0.04, hz + Math.sin(a) * e), 0.72 + 0.2 * some(i, 36), i * 3.1, [0.06, 0.32, 0.38], 6); }
+    const [hx, hz] = G.at;
+    const big = WIDE / 1.4;
+    for (let i = 0; i < 11; i++) { const a = (i / 11) * 6.283; const e = (0.92 * big) / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))); this.fern(V(hx + Math.cos(a) * e, Y - 0.04, hz + Math.sin(a) * e), (0.72 + 0.2 * some(i, 36)) * big, i * 3.1, [0.06, 0.32, 0.38], 6); }
+
+    salt = 0;
+    this.cave();
 
     const g = new THREE.BufferGeometry();
     for (const [k, v, n] of [['position', this.P, 3], ['tone', this.T, 4], ['sway', this.W, 1]]) g.setAttribute(k, new THREE.Float32BufferAttribute(v, n));
     g.computeVertexNormals();
     this.count = this.P.length / 9;
     this.P = this.T = this.W = null;
-    this.mesh(g, new THREE.ShaderMaterial({
+    if (this.ground) return this.ground.geometry.dispose(), void (this.ground.geometry = g);
+    this.ground = this.mesh(g, new THREE.ShaderMaterial({
       uniforms: this.uni, side: THREE.DoubleSide,
       vertexShader: `uniform vec2 res; uniform float time; attribute vec4 tone; attribute float sway; varying vec3 vW; varying vec3 vN; varying vec4 vT;
         void main() { vec4 w = modelMatrix * vec4(position, 1.); w.xyz += sway * vec3(sin(time * .8 + w.x * .5 + w.y * .35), .25 * sin(time * 1.3 + w.x), cos(time * .67 + w.z * .5 + w.y * .3)); vW = w.xyz; vN = normal; vT = tone; gl_Position = projectionMatrix * viewMatrix * w; ${SNAP} }`,
-      fragmentShader: `uniform float time; uniform vec3 crys; varying vec3 vW; varying vec3 vN; varying vec4 vT; ${NOISE} ${BLAZE}
+      fragmentShader: `uniform float time; uniform vec3 crys; uniform vec2 hole; varying vec3 vW; varying vec3 vN; varying vec4 vT; ${NOISE} ${BLAZE}
         void main() {
           vec3 to = vW - cameraPosition; float far = length(to); to /= far;
-          vec2 hole = abs(vW.xz - vec2(${((HOLE[0] + HOLE[1]) / 2).toFixed(2)}, ${((HOLE[2] + HOLE[3]) / 2).toFixed(2)}));
-          if (vW.y < ${(Y + 0.012).toFixed(3)} && vW.y > ${(Y - 0.2).toFixed(2)} && max(hole.x, hole.y) < .7 - .16 * n3(vW * 5.)) discard;
+          vec2 in_ = abs(vW.xz - hole);
+          if (vW.y < ${(Y + 0.012).toFixed(3)} && vW.y > ${(Y - 0.2).toFixed(2)} && max(in_.x, in_.y) < ${(WIDE / 2).toFixed(2)} - .16 * n3(vW * 5.)) discard;
           vec3 n = normalize(gl_FrontFacing ? vN : -vN);
           vec3 c = vT.rgb * (.6 + .5 * n3(vW * 1.7) + .35 * n3(vW * 7.));
           float d = distance(vW, crys);
@@ -298,8 +320,7 @@ export class Otherworld {
         }`,
     }));
   }
-  grass(all) {
-    const J = all.filter((b) => b.m !== 'moss');
+  grass(J, H) {
     const inside = (x, z, e) => J.some((b) => x > b.x0 - e && x < b.x1 + e && z > b.z0 - e && z < b.z1 + e);
     for (let id = 0; id < 2500; id++) {
       const away = id > 1950; // (and some of it out past the edge)
@@ -307,7 +328,7 @@ export class Otherworld {
       if (away && x > X0 - 0.3 && x < X1 && z > Z0 && z < Z1) continue;
       if (x < X0 + 0.1 && Math.abs(z + 120) < 3) continue;
       if (inside(x, z, 0.1) || Math.hypot(x - MID.x, z - MID.z) < POOL + 0.1) continue;
-      if (x > HOLE[0] - 0.1 && x < HOLE[1] + 0.1 && z > HOLE[2] - 0.1 && z < HOLE[3] + 0.1) continue;
+      if (x > H.x0 - 0.1 && x < H.x1 + 0.1 && z > H.z0 - 0.1 && z < H.z1 + 0.1) continue;
       const wild = away ? 1 : Math.max(inside(x, z, 0.6) ? 0.8 : 0, clamp(1 - Math.min(x - X0, X1 - x, z - Z0, Z1 - z) / 2), some(Math.floor(x / 2.4) * 7 + Math.floor(z / 2.4) * 13, 43) > 0.7 ? 0.6 : 0);
       const y = away ? this.hill(x, z) : Y - 0.02;
       for (let k = 0; k < 4 + 3 * wild; k++) {
@@ -324,10 +345,10 @@ export class Otherworld {
         this.tri(o.clone().add(s), o.clone().sub(s), tip, root, root, t, 0, 0, h * 0.14);
       }
     }
-    for (let i = 0; i < 150; i++) { const [x, z] = [mix(X0 + 0.4, X1 - 0.4, some(i, 50)), mix(Z0 + 0.4, Z1 - 0.4, some(i, 51))]; if (!inside(x, z, 0.1) && Math.hypot(x - MID.x, z - MID.z) > POOL + 0.2 && Math.abs(z + 120) > 0.8) this.flower(V(x, Y - 0.02, z), 0.2 + 0.2 * some(i, 52), i + 900); }
+    for (let i = 0; i < 150; i++) { const [x, z] = [mix(X0 + 0.4, X1 - 0.4, some(i, 50)), mix(Z0 + 0.4, Z1 - 0.4, some(i, 51))]; if (!inside(x, z, 0.1) && !(x > H.x0 && x < H.x1 && z > H.z0 && z < H.z1) && Math.hypot(x - MID.x, z - MID.z) > POOL + 0.2 && Math.abs(z + 120) > 0.8) this.flower(V(x, Y - 0.02, z), 0.2 + 0.2 * some(i, 52), i + 900); }
   }
-  // The rocks in the corner: exactly as big as what's solid, and nobody'd think there was anything behind them
-  thicket(list) {
+  // The rocks: exactly as big as what's solid, and nobody'd think there was anything behind them
+  thicket(list, { at: [gx, gz], n: [nx, nz] }) {
     list.forEach((b, k) => {
       const [w, h, d] = [b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0];
       const n = V(Math.max(2, Math.round(w / 0.55)), 5, Math.max(2, Math.round(d / 0.55)));
@@ -342,9 +363,12 @@ export class Otherworld {
       for (let i = 0; i < Math.round(round * 5); i++) { let s = ((i + 0.6 * some(i, 61)) / Math.round(round * 5)) * round; const p = s < w ? [b.x0 + s, b.z0 - 0.08] : (s -= w) < d ? [b.x1 + 0.08, b.z0 + s] : (s -= d) < w ? [b.x1 - s, b.z1 + 0.08] : [b.x0 - 0.08, b.z1 - (s - w)]; this.strand(V(p[0], b.y1 + 0.04, p[1]), 0.6 + 1.7 * some(i + k * 80, 62), i + 7000 + k * 200, some(i, 63) > 0.7 ? [0.85, 0.6, 0.95] : [0.3, 0.85, 0.9], 0.11); }
     });
     // and right across the gap at the end of it, from a bough: you go through them
-    const [z0, z1] = [-109.25, -107.7];
-    this.tube([V(258.7, Y + 2.5, z0 - 0.6), V(258.7, Y + 3.05, (z0 + z1) / 2), V(258.6, Y + 2.9, z1 + 0.4)], [0.16, 0.13, 0.12], [0.42, 0.42, 0.56, 0.05], 5);
-    for (let i = 0; i < 17; i++) this.strand(V(258.45 + 0.5 * some(i, 64), Y + 2.95, mix(z0, z1, i / 16)), 2 + 0.75 * some(i, 65), i + 9000, i % 3 ? [0.3, 0.85, 0.9] : [0.85, 0.6, 0.95], 0.12);
+    const [ax, az] = [Math.abs(nz), Math.abs(nx)]; // (across it)
+    const over = (t, k = 0) => [gx + ax * t + nx * k, gz + az * t + nz * k];
+    const bough = (t, y) => { const [x, z] = over(t); return V(x, Y + y, z); };
+    const e = ax * (gx - MID.x) + az * (gz - MID.z) > 0 ? 1 : -1; // (which way the edge is)
+    this.tube([bough(-1.3 * e, 2.5), bough(0.07 * e, 3.05), bough(1.25 * e, 2.9)], [0.16, 0.13, 0.12], [0.42, 0.42, 0.56, 0.05], 5);
+    for (let i = 0; i < 17; i++) { const [x, z] = over(e * mix(-0.7, 0.85, i / 16), 0.5 * some(i, 64) - 0.25); this.strand(V(x, Y + 2.95, z), 2 + 0.75 * some(i, 65), i + 9000, i % 3 ? [0.3, 0.85, 0.9] : [0.85, 0.6, 0.95], 0.12); }
   }
   // The edge of it: rocks and great trees, and in between them it goes on for ever
   rim() {
@@ -358,7 +382,7 @@ export class Otherworld {
       this.rock(V(x + a * out, Y + size.y * 0.25, z + b * out), size, i + 1, 0.75);
       if (some(i, 69) > 0.45) this.fern(V(x + a * 0.1, Y, z + b * 0.1), 0.75, i, [0.1, 0.5, 0.58]);
     });
-    for (const [x, z, high, id, tone] of [[238.4, -129.5, 13, 1, [0.95, 0.66, 0.92]], [247.5, -137, 15, 2, [0.4, 0.88, 0.98]], [262.5, -136, 12, 3, [0.92, 0.62, 0.95]], [270, -127, 14, 4, [0.5, 0.92, 0.96]], [270.5, -109.5, 13, 5, [0.98, 0.7, 0.9]], [250.5, -103.2, 14, 6, [0.45, 0.9, 1]], [238.8, -109.6, 12.5, 7, [0.96, 0.74, 0.86]]]) this.tree(V(x, this.hill(x, z) - 0.2, z), high, id, tone);
+    for (const [x, z, high, id, tone] of [[238.4, -129.5, 13, 1, [0.95, 0.66, 0.92]], [247.5, -137, 15, 2, [0.4, 0.88, 0.98]], [262.5, -136, 12, 3, [0.92, 0.62, 0.95]], [270, -127, 14, 4, [0.5, 0.92, 0.96]], [270.5, -109.5, 13, 5, [0.98, 0.7, 0.9]], [250.5, -103.2, 14, 6, [0.45, 0.9, 1]], [238.8, -109.6, 12.5, 7, [0.96, 0.74, 0.86]]]) { const [u, v] = [2.4 * (some(id, 115) * 2 - 1), 2.4 * (some(id, 116) * 2 - 1)]; const p = z < Z0 - 2 || z > Z1 + 2 ? [x + u, z] : x > X1 ? [x, z + v] : [x - Math.abs(u) / 2, z]; this.tree(V(p[0], this.hill(...p) - 0.2, p[1]), high * (0.88 + 0.24 * some(id, 117)), id, tone); }
     // islands, that don't come down; and the light runs off them
     [[284, -13, -128, 4.5], [291, -21, -112, 3], [277, -9, -146, 3.4], [259, -12, -158, 4], [246, -14, -84, 4.2], [270, -8, -88, 3]].forEach(([x, y, z, r], i) => {
       this.rock(V(x, y - r * 0.5, z), V(r, r * 0.95, r * 0.9), i + 80, 0, [0.2, 0.21, 0.36]), this.rock(V(x, y + 0.1, z), V(r * 1.15, r * 0.28, r * 1.05), i + 90, 1);
@@ -508,9 +532,9 @@ export class Otherworld {
     }
     const g = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(pos, 3)).setAttribute('id', new THREE.BufferAttribute(id, 4));
     const m = new THREE.Points(g, this.own(new THREE.ShaderMaterial({
-      uniforms: { ...this.uni, way: { value: WAY.map((p) => V(...p)) }, more: (this.more = { value: 0.4 }) }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-      vertexShader: `uniform float time; uniform vec2 res; uniform vec3 way[${WAY.length}]; uniform float more; uniform vec3 crys; attribute vec4 id; varying float vA; varying vec3 vC;
-        vec3 along(float t) { float f = t * ${(WAY.length - 1).toFixed(1)}; int i = min(int(f), ${WAY.length - 2}); f -= float(i); vec3 a = way[max(i - 1, 0)], b = way[i], c = way[i + 1], d = way[min(i + 2, ${WAY.length - 1})]; return .5 * (2. * b + (c - a) * f + (2. * a - 5. * b + 4. * c - d) * f * f + (3. * b - a - 3. * c + d) * f * f * f); }
+      uniforms: { ...this.uni, way: (this.way = { value: Array.from({ length: WAYS }, () => V(0, 0, 0)) }), more: (this.more = { value: 0.4 }) }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      vertexShader: `uniform float time; uniform vec2 res; uniform vec3 way[${WAYS}]; uniform float more; uniform vec3 crys; attribute vec4 id; varying float vA; varying vec3 vC;
+        vec3 along(float t) { float f = t * ${(WAYS - 1).toFixed(1)}; int i = min(int(f), ${WAYS - 2}); f -= float(i); vec3 a = way[max(i - 1, 0)], b = way[i], c = way[i + 1], d = way[min(i + 2, ${WAYS - 1})]; return .5 * (2. * b + (c - a) * f + (2. * a - 5. * b + 4. * c - d) * f * f + (3. * b - a - 3. * c + d) * f * f * f); }
         void main() {
           vec3 p = position; float a = 1.;
           if (id.y < .5) { p += vec3(sin(time * .31 + id.x * 40.), .6 * sin(time * .43 + id.z * 30.), cos(time * .27 + id.w * 50.)) * (.5 + id.x); }
@@ -547,9 +571,7 @@ export class Otherworld {
 
   // The way down: rock to begin with, and a light at the bottom of it that comes and goes
   down() {
-    const [x, z] = [(HOLE[0] + HOLE[1]) / 2, (HOLE[2] + HOLE[3]) / 2];
-    const m = this.mesh(new THREE.PlaneGeometry(1.34, 1.34).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ uniforms: this.uni, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: 'varying vec2 vU; void main() { vU = uv * 2. - 1.; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'uniform float time; varying vec2 vU; void main() { float a = max(0., 1. - length(vU)); gl_FragColor = vec4(vec3(.25, .8, 1.) * a * (.62 + .3 * sin(time * 1.1)), 1.); }' }), 2);
-    m.position.set(x, Y - 0.45, z);
+    this.glow = this.mesh(new THREE.PlaneGeometry(WIDE - 0.06, WIDE - 0.06).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ uniforms: this.uni, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: 'varying vec2 vU; void main() { vU = uv * 2. - 1.; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'uniform float time; varying vec2 vU; void main() { float a = max(0., 1. - length(vU)); gl_FragColor = vec4(vec3(.25, .8, 1.) * a * (.62 + .3 * sin(time * 1.1)), 1.); }' }), 2);
   }
 
   // Are you in it? (Once you're down the hole you're back on the station, though you can still see up out of it)
@@ -560,7 +582,7 @@ export class Otherworld {
     const eye = this.game.camera.position;
     const on = this.here(eye);
     // (from the bottom of it, only if you're looking up: both of them at once is a lot to draw)
-    const see = on || (eye.x > 259 && eye.x < 263.5 && eye.y < -33 && eye.y > -39 && eye.z > -114 && eye.z < -108 && (eye.y > -34.6 || _d.set(0, 0, -1).applyQuaternion(this.game.camera.quaternion).y > 0.12));
+    const see = on || (Math.abs(eye.x - this.of.at[0]) < 2.4 && eye.y < -33 && eye.y > -39 && Math.abs(eye.z - this.of.at[1]) < 2.8 && (eye.y > -34.6 || _d.set(0, 0, -1).applyQuaternion(this.game.camera.quaternion).y > 0.12));
     if (this.root.visible !== see) this.root.visible = see;
     if (on !== this.on) (this.on = on), (this.since = 0);
     this.sound(on, dt);
