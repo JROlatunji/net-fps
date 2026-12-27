@@ -8,7 +8,7 @@ import { OUT, leaf } from './rounddoors.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const some = (n, k = 1) => (((Math.sin(n * 127.1 + k * 311.7) * 43758.5453) % 1) + 1) % 1;
-const DOOR = V(342.6, -88 + OUT.y, -98.2); // (where all of it comes from)
+const DOOR = V(345.4, -88 + OUT.y, -98.2); // (where all of it comes from)
 const [HIGH, WIDE] = [40, 0.36]; // m up the face it goes, and how fast it spreads: the slope of each side
 
 export class Hub {
@@ -55,7 +55,7 @@ export class Hub {
     const f = frame.mesh(paint);
     f.position.set(0, 0, 0.52), this.door.add(f);
     look.root.add(this.door), this.door.traverse((o) => (o.userData.moves = true));
-    for (const e of [-1, 1]) for (const [from, to] of [[338.9, -88.4], [341, -88.4]]) { const [p, q] = [V(from, to, DOOR.z + e * 2.1), V(x0 + 0.2, to - (x0 - from) * 0.75, DOOR.z + e * 2.1)]; look.round(new THREE.CylinderGeometry(0.11, 0.11, p.distanceTo(q), 6).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), q.clone().sub(p).normalize())).translate((p.x + q.x) / 2, (p.y + q.y) / 2, p.z), tone(0.7)); }
+    for (const e of [-1, 1]) for (const [from, to] of [[341.7, -88.4], [343.8, -88.4]]) { const [p, q] = [V(from, to, DOOR.z + e * 2.1), V(x0 + 0.2, to - (x0 - from) * 0.75, DOOR.z + e * 2.1)]; look.round(new THREE.CylinderGeometry(0.11, 0.11, p.distanceTo(q), 6).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), q.clone().sub(p).normalize())).translate((p.x + q.x) / 2, (p.y + q.y) / 2, p.z), tone(0.7)); }
 
     // --- The light ---
     const uni = (this.uni = { time: look.uni.time, neon: look.uni.neon, door: { value: DOOR }, near: { value: 1 } }); // (near: less of it, the nearer you are: by then you can see the door)
