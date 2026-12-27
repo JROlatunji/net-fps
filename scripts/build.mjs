@@ -65,6 +65,9 @@ async function copyStatic() {
   for (const file of readdirSync(join(root, 'images', 'guests'))) copyFileSync(join(root, 'images', 'guests', file), join(out, 'images', 'guests', file));
   mkdirSync(join(out, 'images', 'wedding'), { recursive: true });
   for (const file of readdirSync(join(root, 'images', 'wedding'))) copyFileSync(join(root, 'images', 'wedding', file), join(out, 'images', 'wedding', file));
+  // the pictures on the Photographer's camera (js/photoview.js)
+  mkdirSync(join(out, 'images', 'photos'), { recursive: true });
+  copyFileSync(join(root, 'images', 'photos', 'camera.png'), join(out, 'images', 'photos', 'camera.png'));
   // Dr Quench on level 2's screens (js/lab.js), cut from the Groom's concept picture
   mkdirSync(join(out, 'images', 'quench'), { recursive: true });
   for (const file of readdirSync(join(root, 'images', 'quench'))) copyFileSync(join(root, 'images', 'quench', file), join(out, 'images', 'quench', file));
