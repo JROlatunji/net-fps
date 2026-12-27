@@ -1,9 +1,27 @@
 // Spacesuits for everybody (the Groom, Dec 26): made to measure on each guest's own bones, so they do whatever their owner does. What was under it (dresses, tails, veils) isn't drawn,
 // and their head and whatever they're holding still are, so you can tell who everybody is. And on your own hands too, round whatever you've got in them. Level 3 only.
+// Everybody's is their own (his, Dec 27; docs/level-3-suits.md): a picture each, images/suits/<who>.png, drawn by scripts/suits.py. The shape's nobody's: only the picture's different.
 import * as THREE from 'three';
+import { PLAYER_IDS } from './cast.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
-const [WHITE, SOFT, DARK, ORANGE, METAL, GLOVE, BLACK] = ['#e6eaee', '#c9d0d8', '#454d58', '#d9682a', '#a9b2bb', '#7c8792', '#20252c'].map((c) => new THREE.Color(c));
+// Where each part of it is on the picture: x, y, w, h (scripts/suits.py PARTS has to match)
+const PARTS = { body: [0, 0, 256, 72], armL: [0, 72, 64, 64], armR: [64, 72, 64, 64], legL: [128, 72, 64, 64], legR: [192, 72, 64, 64], back: [0, 136, 96, 120], side: [96, 136, 24, 120], top: [120, 136, 96, 24], box: [120, 160, 64, 40] };
+// a colour: [how far across the picture, how far up it]
+const on = (part, u, v) => { const [x, y, w, h] = PARTS[part]; return [(x + u * w) / 256, 1 - (y + v * h) / 256]; };
+const [METAL, TRIM, DARK, GLOVE, BOOT, SOLE] = [0, 1, 2, 3, 4, 5].map((i) => [(124 + i * 8) / 256, 1 - 212 / 256]);
+const pictures = new Map();
+function picture(char) {
+  const who = PLAYER_IDS.includes(char) ? char : 'groom'; // (as createAvatar has it)
+  if (!pictures.has(who)) {
+    const map = new THREE.TextureLoader().load(`images/suits/${who}.png`);
+    (map.magFilter = map.minFilter = THREE.NearestFilter), (map.generateMipmaps = false), (map.colorSpace = THREE.SRGBColorSpace), (map.wrapS = THREE.RepeatWrapping);
+    pictures.set(who, map);
+  }
+  return pictures.get(who);
+}
+// (the light in it's its own colour, so that you can tell whose it is in the dark)
+const cloths = (game, char, glow) => { const map = picture(char); return game.lambert({ map, emissive: glow, emissiveMap: map, side: THREE.DoubleSide }); };
 const UNDER = /^(Root|Hips|Spine|Chest|Neck|Shoulder|UpperArm|Forearm|Hand|Thigh|Shin|Foot|Toe|Skirt|Hem|Apron|Strap|Veil)/;
 const FINGERS = /^(Wrist|Index|Middle|Ring|Little|Thumb|BottleHand)/;
 const clean = (n) => n.replace(/\W/g, '');
@@ -14,17 +32,19 @@ class Cloth {
     Object.assign(this, { p: [], c: [], i: [], w: [] });
   }
   tri(...vs) {
-    for (const [v, col, a, b = a, k = 1] of vs) this.p.push(v.x, v.y, v.z), this.c.push(col.r, col.g, col.b), this.i.push(a, b, 0, 0), this.w.push(k, 1 - k, 0, 0);
+    for (const [v, col, a, b = a, k = 1] of vs) this.p.push(v.x, v.y, v.z), this.c.push(...col), this.i.push(a, b, 0, 0), this.w.push(k, 1 - k, 0, 0);
   }
-  // rings: [middle, how wide, how deep, colour from here to the next, bone, other bone, how much of the first]; x, z: which way across and deep are
-  tube(rings, x, z, n = 9, ends = true) {
+  // rings: [middle, how wide, how deep, colour from here to the next (or how far down its part of the picture it is), bone, other bone, how much of the first]; x, z: which way across and deep are
+  // part: which part of the picture goes round it; from: how far round it starts
+  tube(rings, x, z, n = 9, ends = true, part = null, from = 1) {
     const at = rings.map(([m, a, b]) => Array.from({ length: n }, (_, k) => m.clone().addScaledVector(x, Math.cos((k / n) * 6.2832) * a).addScaledVector(z, Math.sin((k / n) * 6.2832) * b)));
-    const on = (i, v, c) => [v, c, rings[i][4], rings[i][5], rings[i][6] ?? 1];
+    const hue = (i, k, c) => (typeof c === 'number' ? on(part, from - k / n, typeof rings[i][3] === 'number' ? rings[i][3] : c) : c);
+    const at1 = (i, v, c) => [v, c, rings[i][4], rings[i][5], rings[i][6] ?? 1];
     for (let i = 0; i + 1 < rings.length; i++) for (let k = 0; k < n; k++) {
-      const [q, c] = [(k + 1) % n, rings[i][3]];
-      this.tri(on(i, at[i][k], c), on(i + 1, at[i + 1][k], c), on(i, at[i][q], c)), this.tri(on(i, at[i][q], c), on(i + 1, at[i + 1][k], c), on(i + 1, at[i + 1][q], c));
+      const [q, c, l] = [(k + 1) % n, rings[i][3], k + 1];
+      this.tri(at1(i, at[i][k], hue(i, k, c)), at1(i + 1, at[i + 1][k], hue(i + 1, k, c)), at1(i, at[i][q], hue(i, l, c))), this.tri(at1(i, at[i][q], hue(i, l, c)), at1(i + 1, at[i + 1][k], hue(i + 1, k, c)), at1(i + 1, at[i + 1][q], hue(i + 1, l, c)));
     }
-    if (ends) for (const i of [0, rings.length - 1]) for (let k = 0; k < n; k++) this.tri(on(i, rings[i][0], rings[i][3]), on(i, at[i][k], rings[i][3]), on(i, at[i][(k + 1) % n], rings[i][3]));
+    if (ends) for (const i of [0, rings.length - 1]) for (let k = 0; k < n; k++) this.tri(at1(i, rings[i][0], hue(i, k + 0.5, rings[i][3])), at1(i, at[i][k], hue(i, k, rings[i][3])), at1(i, at[i][(k + 1) % n], hue(i, k + 1, rings[i][3])));
   }
   add(geo, col, bone) {
     const g = geo.index ? geo.toNonIndexed() : geo;
@@ -34,9 +54,16 @@ class Cloth {
   box(x0, x1, y0, y1, z0, z1, col, bone) {
     this.add(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), col, bone);
   }
+  // a flat piece of the picture, w by h, in small enough bits that it doesn't bend. turn: which way it faces (0: forwards)
+  sheet(part, w, h, turn, x, y, z, bone) {
+    const g = new THREE.PlaneGeometry(w, h, 4, 4).rotateY(turn).translate(x, y, z).toNonIndexed();
+    const { position: p, uv } = g.attributes;
+    const at = (i) => [V(0, 0, 0).fromBufferAttribute(p, i), on(part, uv.getX(i), 1 - uv.getY(i)), bone];
+    for (let i = 0; i < p.count; i += 3) this.tri(at(i), at(i + 1), at(i + 2));
+  }
   geometry() {
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)), g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)), g.setAttribute('uv', new THREE.Float32BufferAttribute(this.c, 2));
     g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(this.i, 4)), g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(this.w, 4));
     g.computeVertexNormals();
     return g;
@@ -66,7 +93,7 @@ const glove = (cloth, mesh, by) => (t) => {
   const { position: p, normal: n, skinIndex: si, skinWeight: sw } = mesh.geometry.attributes;
   for (const i of t) {
     const v = V(0, 0, 0).fromBufferAttribute(p, i).addScaledVector(V(0, 0, 0).fromBufferAttribute(n, i), by);
-    cloth.p.push(v.x, v.y, v.z), cloth.c.push(GLOVE.r, GLOVE.g, GLOVE.b);
+    cloth.p.push(v.x, v.y, v.z), cloth.c.push(...GLOVE);
     for (let k = 0; k < 4; k++) cloth.i.push(si.getComponent(i, k)), cloth.w.push(sw.getComponent(i, k));
   }
 };
@@ -93,30 +120,38 @@ function measure(list) {
   const wide = (y, least) => { let w = 0; for (let i = 0; i < pos.count; i++) if (/^(Hips|Spine|Chest)$/.test(names[main[i]]) && Math.abs(pos.getY(i) - y) < 0.09 * s) w = Math.max(w, Math.abs(pos.getX(i))); return Math.min(least * 1.6, Math.max(least, w * 1.04)); };
   const ring = (y, w, d, col, a, b, k) => { const x = wide(y, w * s); return [V(0, y, 0), x, Math.max(d * s, x * 0.72), col, B(a), B(b ?? a), k]; };
   const mid = (spine.y + shoulder.y) / 2;
-  cloth.tube([ring(hips.y - 0.09 * s, 0.15, 0.12, WHITE, 'Hips'), ring(hips.y + 0.01, 0.19, 0.15, WHITE, 'Hips'), ring(spine.y - 0.03 * s, 0.185, 0.15, DARK, 'Hips', 'Spine', 0.5), ring(spine.y + 0.02 * s, 0.185, 0.15, WHITE, 'Spine', 'Hips', 0.7),
-    ring(mid, 0.2, 0.16, WHITE, chest, 'Spine', 0.6), ring(shoulder.y - 0.06 * s, 0.215, 0.165, WHITE, chest), ring(shoulder.y + 0.035 * s, 0.17, 0.13, SOFT, chest), [V(0, neck.y + 0.02 * s, 0), 0.115 * s, 0.115 * s, SOFT, B(chest), B('Neck'), 0.6]], X, Z, 10);
+  // (how far down the picture: from the neck to the hips. The middle of the front, a quarter of the way round, is the middle of the picture)
+  const [top, low0] = [shoulder.y + 0.035 * s, hips.y - 0.09 * s];
+  const body = (y, w, d, ...on) => ring(y, w, d, Math.max(0, Math.min(1, (top - y) / (top - low0))), ...on);
+  cloth.tube([body(low0, 0.15, 0.12, 'Hips'), body(hips.y + 0.01, 0.19, 0.15, 'Hips'), body(spine.y - 0.03 * s, 0.185, 0.15, 'Hips', 'Spine', 0.5), body(spine.y + 0.02 * s, 0.185, 0.15, 'Spine', 'Hips', 0.7),
+    body(mid, 0.2, 0.16, chest, 'Spine', 0.6), body(shoulder.y - 0.06 * s, 0.215, 0.165, chest), ring(top, 0.17, 0.13, 0, chest), [V(0, neck.y + 0.02 * s, 0), 0.115 * s, 0.115 * s, 0, B(chest), B('Neck'), 0.6]], X, Z, 10, true, 'body', 0.75);
   // what's on the front of it, and a pipe to it either side
   const front = wide(mid, 0.2 * s) * 0.8 + 0.005;
   cloth.box(-0.1 * s, 0.1 * s, mid - 0.04 * s, mid + 0.09 * s, front - 0.05 * s, front + 0.045 * s, METAL, B(chest));
-  for (const [x, c] of [[-0.06, ORANGE], [0, DARK], [0.06, new THREE.Color('#3f8fd0')]]) cloth.box((x - 0.02) * s, (x + 0.02) * s, mid + 0.03 * s, mid + 0.065 * s, front + 0.045 * s, front + 0.055 * s, c, B(chest));
+  cloth.sheet('box', 0.2 * s, 0.13 * s, 0, 0, mid + 0.025 * s, front + 0.047 * s, B(chest));
   for (const e of [-1, 1]) cloth.add(new THREE.TorusGeometry(0.075 * s, 0.016 * s, 4, 6, Math.PI).rotateZ((e * Math.PI) / 2).translate(e * 0.1 * s, mid + 0.02 * s, front - 0.01), DARK, B(chest));
   for (const e of ['L', 'R']) {
     // (from here to there, as far along as t: [how far, how fat, colour, bone, other bone, how much])
-    const limb = (a, b, list, n) => { const d = b.clone().sub(a).normalize(); const x = V(0, 0, 0).crossVectors(d, Math.abs(d.z) > 0.9 ? Y : Z).normalize(); const z = V(0, 0, 0).crossVectors(x, d); cloth.tube(list.map(([t, r, col, p, q, k]) => [a.clone().lerp(b, t), r * s, r * s, col, B(p + e), B((q ?? p) + e), k]), x, z, n); };
+    const limb = (a, b, list, n, part) => { const d = b.clone().sub(a).normalize(); const x = V(0, 0, 0).crossVectors(d, Math.abs(d.z) > 0.9 ? Y : Z).normalize(); const z = V(0, 0, 0).crossVectors(x, d); cloth.tube(list.map(([t, r, col, p, q, k]) => [a.clone().lerp(b, t), r * s, r * s, col, B(p + e), B((q ?? p) + e), k]), x, z, n, true, part + e); };
+    // (down the top half of the picture of it, and then the bottom half)
+    const [hi, lo] = [(t) => Math.max(0, t) / 2, (t) => 0.5 + Math.min(1, t) / 2];
     const [u, f, h] = ['UpperArm', 'Forearm', 'Hand'].map((n) => J(n + e));
-    limb(u, f, [[-0.16, 0.05, WHITE, 'UpperArm'], [0, 0.092, WHITE, 'UpperArm'], [0.3, 0.09, ORANGE, 'UpperArm'], [0.45, 0.088, WHITE, 'UpperArm'], [0.84, 0.078, DARK, 'UpperArm', 'Forearm', 0.8], [1, 0.086, DARK, 'UpperArm', 'Forearm', 0.5], [1.1, 0.074, DARK, 'Forearm']], 8);
-    limb(f, h, [[0.02, 0.078, WHITE, 'Forearm', 'UpperArm', 0.7], [0.3, 0.079, WHITE, 'Forearm'], [0.74, 0.066, METAL, 'Forearm'], [0.8, 0.077, METAL, 'Forearm'], [0.95, 0.077, METAL, 'Forearm', 'Hand', 0.6], [1.02, 0.058, METAL, 'Hand']], 8);
+    limb(u, f, [[-0.16, 0.05, hi(-0.16), 'UpperArm'], [0, 0.092, hi(0), 'UpperArm'], [0.3, 0.09, hi(0.3), 'UpperArm'], [0.45, 0.088, hi(0.45), 'UpperArm'], [0.84, 0.078, hi(0.84), 'UpperArm', 'Forearm', 0.8], [1, 0.086, hi(1), 'UpperArm', 'Forearm', 0.5], [1.1, 0.074, hi(1.1), 'Forearm']], 8, 'arm');
+    limb(f, h, [[0.02, 0.078, lo(0.02), 'Forearm', 'UpperArm', 0.7], [0.3, 0.079, lo(0.3), 'Forearm'], [0.73, 0.066, lo(0.73), 'Forearm'], [0.74, 0.066, METAL, 'Forearm'], [0.8, 0.077, METAL, 'Forearm'], [0.95, 0.077, METAL, 'Forearm', 'Hand', 0.6], [1.02, 0.058, METAL, 'Hand']], 8, 'arm');
     const [t, k, b] = ['Thigh', 'Shin', 'Foot'].map((n) => J(n + e));
-    limb(t, k, [[-0.06, 0.1, WHITE, 'Thigh'], [0.14, 0.112, WHITE, 'Thigh'], [0.5, 0.104, SOFT, 'Thigh'], [0.58, 0.104, WHITE, 'Thigh'], [0.88, 0.092, DARK, 'Thigh', 'Shin', 0.7], [1, 0.1, DARK, 'Thigh', 'Shin', 0.5], [1.09, 0.088, DARK, 'Shin']], 8);
-    limb(k, b, [[0.03, 0.092, WHITE, 'Shin'], [0.4, 0.094, WHITE, 'Shin'], [0.6, 0.088, ORANGE, 'Shin'], [0.68, 0.088, WHITE, 'Shin'], [0.88, 0.085, BLACK, 'Shin', 'Foot', 0.5], [1.05, 0.088, BLACK, 'Foot']], 8);
-    cloth.box(b.x - 0.08 * s, b.x + 0.08 * s, 0, b.y * 0.62, b.z - 0.105 * s, b.z + 0.11 * s, DARK, B('Foot' + e)), cloth.box(b.x - 0.076 * s, b.x + 0.076 * s, 0, b.y * 0.45, b.z + 0.11 * s, b.z + 0.215 * s, DARK, B('Foot' + e));
-    cloth.box(b.x - 0.088 * s, b.x + 0.088 * s, -0.004, 0.022 * s, b.z - 0.112 * s, b.z + 0.222 * s, BLACK, B('Foot' + e));
+    limb(t, k, [[-0.06, 0.1, hi(-0.06), 'Thigh'], [0.14, 0.112, hi(0.14), 'Thigh'], [0.5, 0.104, hi(0.5), 'Thigh'], [0.58, 0.104, hi(0.58), 'Thigh'], [0.88, 0.092, hi(0.88), 'Thigh', 'Shin', 0.7], [1, 0.1, hi(1), 'Thigh', 'Shin', 0.5], [1.09, 0.088, hi(1.09), 'Shin']], 8, 'leg');
+    limb(k, b, [[0.03, 0.092, lo(0.03), 'Shin'], [0.4, 0.094, lo(0.4), 'Shin'], [0.6, 0.088, lo(0.6), 'Shin'], [0.68, 0.088, lo(0.68), 'Shin'], [0.87, 0.085, lo(0.87), 'Shin', 'Foot', 0.5], [0.88, 0.085, BOOT, 'Shin', 'Foot', 0.5], [1.05, 0.088, BOOT, 'Foot']], 8, 'leg');
+    cloth.box(b.x - 0.08 * s, b.x + 0.08 * s, 0, b.y * 0.62, b.z - 0.105 * s, b.z + 0.11 * s, BOOT, B('Foot' + e)), cloth.box(b.x - 0.076 * s, b.x + 0.076 * s, 0, b.y * 0.45, b.z + 0.11 * s, b.z + 0.215 * s, BOOT, B('Foot' + e));
+    cloth.box(b.x - 0.088 * s, b.x + 0.088 * s, -0.004, 0.022 * s, b.z - 0.112 * s, b.z + 0.222 * s, SOLE, B('Foot' + e));
   }
   // the pack
   const back = -wide(mid, 0.2 * s) * 0.68;
   const y = mid + 0.02 * s;
   const pack = (x0, x1, y0, y1, z0, z1, c) => cloth.box(x0 * s, x1 * s, y + y0 * s, y + y1 * s, back + z0 * s, back + z1 * s, c, B(chest));
-  pack(-0.2, 0.2, -0.24, 0.27, -0.19, 0.03, WHITE), pack(-0.14, 0.14, -0.1, 0.12, -0.21, -0.19, METAL), pack(-0.22, 0.22, 0.22, 0.29, -0.18, 0.02, SOFT), pack(-0.222, -0.2, -0.18, 0.18, -0.15, -0.03, ORANGE), pack(0.2, 0.222, -0.18, 0.18, -0.15, -0.03, ORANGE);
+  pack(-0.2, 0.2, -0.24, 0.27, -0.19, 0.03, DARK), pack(-0.22, 0.22, 0.22, 0.29, -0.18, 0.02, TRIM);
+  // (what's behind you when you're running after them: the biggest picture there is of whose it is)
+  cloth.sheet('back', 0.4 * s, 0.46 * s, Math.PI, 0, y - 0.01 * s, back - 0.194 * s, B(chest)), cloth.sheet('top', 0.43 * s, 0.066 * s, Math.PI, 0, y + 0.255 * s, back - 0.184 * s, B(chest));
+  for (const e of [-1, 1]) cloth.sheet('side', 0.21 * s, 0.46 * s, (e * Math.PI) / 2, e * 0.204 * s, y - 0.01 * s, back - 0.085 * s, B(chest));
   for (const e of [-1, 1]) cloth.add(new THREE.CylinderGeometry(0.045 * s, 0.07 * s, 0.11 * s, 6).translate(e * 0.12 * s, y - 0.29 * s, back - 0.09 * s), DARK, B(chest));
   // the bowl: big enough for whatever's on their head
   const hat = head.clone().add(V(0, 0.115 * s, 0.01));
@@ -124,7 +159,7 @@ function measure(list) {
   for (let i = 0; i < pos.count; i++) if (/^(Head|Hair|Brow)/.test(names[main[i]]) && pos.getY(i) > head.y - 0.02) big = Math.max(big, V(0, 0, 0).fromBufferAttribute(pos, i).distanceTo(hat) + 0.025);
   big = Math.min(big, 0.34 * s);
   const low = hat.y - big * 0.8;
-  cloth.tube([[V(0, low - 0.045 * s, 0), big * 0.66, big * 0.66, METAL, B('Neck'), B(chest), 0.3], [V(0, low - 0.01 * s, 0), big * 0.72, big * 0.72, ORANGE, B('Neck'), B(chest), 0.3], [V(0, low + 0.02 * s, 0), big * 0.68, big * 0.68, METAL, B('Neck'), B(chest), 0.3]], X, Z, 12, false);
+  cloth.tube([[V(0, low - 0.045 * s, 0), big * 0.66, big * 0.66, METAL, B('Neck'), B(chest), 0.3], [V(0, low - 0.01 * s, 0), big * 0.72, big * 0.72, TRIM, B('Neck'), B(chest), 0.3], [V(0, low + 0.02 * s, 0), big * 0.68, big * 0.68, METAL, B('Neck'), B(chest), 0.3]], X, Z, 12, false);
   const jets = [-1, 1].map((e) => V(e * 0.12 * s, y - 0.34 * s, back - 0.09 * s));
   return { body: cloth.geometry(), lefts: lefts.map((l) => l.left), hat, big, jets, chest };
 }
@@ -132,14 +167,14 @@ function measure(list) {
 let glass = null;
 const sizes = new Map(); // (each guest's, once: by what they're made of)
 // Into it. Gives back { hat, home, up }, for putting the helmet on (airlock.js)
-export function suitUp(figure, game) {
+export function suitUp(figure, game, char) {
   const list = skins(figure.root).filter((o) => o.name !== 'Rage');
   if (!list.length || !list[0].skeleton.bones.some((b) => clean(b.name) === 'ThighL')) return null;
   const key = list[0].geometry.uuid;
   if (!sizes.has(key)) sizes.set(key, measure(list));
   const { body, lefts, hat: at, big, jets, chest } = sizes.get(key);
   const [mesh] = list;
-  const suit = new THREE.SkinnedMesh(body, game.lambert({ vertexColors: true, emissive: 0x161c24, side: THREE.DoubleSide }));
+  const suit = new THREE.SkinnedMesh(body, cloths(game, char, 0x4a4a4a));
   suit.userData.suit = suit.userData.shared = true;
   suit.frustumCulled = false;
   mesh.parent.add(suit);
@@ -173,6 +208,7 @@ export function suitHands(game, on) {
   const views = [game.fp, ...['ex', 'maid', 'crasher', 'ring', 'flower', 'bartender', 'manager', 'photo', 'caterer', 'mother', 'dj'].map((n) => game[n + 'View'])].filter(Boolean);
   for (const v of views) {
     v.suit ??= sleeves(v, game);
+    for (const { suit } of v.suit) if (suit && on) suit.material.map = suit.material.emissiveMap = picture(game.combat?.role); // (two of them have the same hands)
     for (const { mesh, was, left, suit } of v.suit) (mesh.geometry = on ? left : was), suit && (suit.visible = on);
   }
 }
@@ -204,11 +240,11 @@ function sleeves(view, game) {
       const q = (t) => { const v = a.clone().addScaledVector(d, t); const k = Math.max(0, Math.min(1, (t - from) / (to - from))) * 0.8; return d.y ? V(v.x + (end.x - v.x) * k, v.y, v.z + (end.z - v.z) * k) : v; };
       const R = (t, w, col) => [q(t), r * w, r * w, col, b];
       const L = to - from;
-      const list = [R(from - 0.006, 0.86, METAL), R(from, 1.12, METAL), R(from + 0.022, 1.12, ORANGE), R(from + 0.03, 1.04, WHITE)];
-      for (let i = 0; i < 7; i++) list.push(R(from + 0.045 + (L - 0.05) * ((i + 0.5) / 7), i % 2 ? 1.02 : 1.17 + 0.03 * i, i === 2 ? ORANGE : i % 2 ? SOFT : WHITE));
-      cloth.tube(list, x, z, 10);
+      const list = [R(from - 0.006, 0.86, METAL), R(from, 1.12, METAL), R(from + 0.022, 1.12, TRIM), R(from + 0.03, 1.04, 1)];
+      for (let i = 0; i < 7; i++) list.push(R(from + 0.045 + (L - 0.05) * ((i + 0.5) / 7), i % 2 ? 1.02 : 1.17 + 0.03 * i, 1 - i / 7));
+      cloth.tube(list, x, z, 10, true, /R$/.test(name) ? 'armR' : 'armL');
     });
-    const suit = new THREE.SkinnedMesh(cloth.geometry(), game.lambert({ vertexColors: true, emissive: 0x2c343e, side: THREE.DoubleSide }));
+    const suit = new THREE.SkinnedMesh(cloth.geometry(), cloths(game, game.combat?.role, 0x3a3a3a));
     suit.userData.suit = true, (suit.frustumCulled = false), (suit.name = 'Suit' + n);
     mesh.add(suit);
     suit.bind(mesh.skeleton, mesh.bindMatrix);

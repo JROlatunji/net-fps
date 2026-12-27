@@ -819,14 +819,14 @@ export const dressed = (LeapsView) => class extends LeapsView {
   mine(me, dt) {
     const { game, stream: S } = this;
     const hue = game.obs ? null : jetOf(game.combat?.role);
-    if (hue !== null && this.hue !== hue) (this.hue = hue), (this.own = new THREE.Color(hue)), this.glows[0].c.copy(this.own).multiplyScalar(1.5), (this.fill.style.background = `#${this.own.getHexString()}`);
+    if (hue !== null && this.hue !== hue) (this.hue = hue), (this.own = new THREE.Color(hue)), (this.own2 = new THREE.Color(jetOf(game.combat?.role, 1))), this.glows[0].c.copy(this.own).multiplyScalar(1.5), (this.fill.style.background = this.own2.equals(this.own) ? `#${this.own.getHexString()}` : `linear-gradient(90deg, #${this.own.getHexString()} 50%, #${this.own2.getHexString()} 50%)`);
     const on = me ? Math.max(this.kicked > 0.12 ? this.kicked * 1.6 : 0, me.fl ? 0.8 : me.bu ? 0.4 : 0) : 0;
     if (on <= 0.05) return void (this.vents = null);
     this.vents ??= [{}, {}];
     const [sin, cos] = [Math.sin(me.yaw), Math.cos(me.yaw)];
     _v.set(0, -1, 0);
-    this.vents.forEach((o, i) => { const e = (i ? 1 : -1) * 0.14; S.trail(o, _w.copy(game.camera.position).add(_u.set(sin * 0.4 + cos * e, -0.75, cos * 0.4 - sin * e)), _v, this.own, on, dt); });
-    if (this.puffed === false) (this.puffed = true), S.ring(_w.copy(game.camera.position).setY(_w.y - 1.2), this.own, 10, 3.4, 0.22, 2.2);
+    this.vents.forEach((o, i) => { const e = (i ? 1 : -1) * 0.14; S.trail(o, _w.copy(game.camera.position).add(_u.set(sin * 0.4 + cos * e, -0.75, cos * 0.4 - sin * e)), _v, i ? this.own2 : this.own, on, dt); });
+    if (this.puffed === false) (this.puffed = true), S.ring(_w.copy(game.camera.position).setY(_w.y - 1.2), this.own, 10, 3.4, 0.22, 2.2, this.own2);
   }
   // One of the ways through goes
   boom(o) {
@@ -840,7 +840,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
   // Everybody you can see has got theirs on
   suits() {
     for (const o of this.game.remote.values()) if (o.figure && !o.suit) {
-      o.suit = suitUp(o.figure, this.game) ?? 1;
+      o.suit = suitUp(o.figure, this.game, o.char) ?? 1;
       if (o.suit.jets) o.flyer = new Flyer(o, o.suit, this.uni, this.stream);
       // (their outline, through walls: made again, round the suit)
       for (const e of o.echo ?? []) e.removeFromParent();

@@ -88,7 +88,7 @@ export class Airlock {
       const row = (n - 1) >> 1;
       f.at = n ? [side * (1.05 + 0.55 * (row % 2) + 0.2 * some(n, 6)), 17.1 - row * 0.62, side * -0.35 + 0.3 * (some(n, 7) - 0.5)] : [0.1, 18.75, 0];
       f.update(0.01);
-      f.suit = suitUp(f, this.game);
+      f.suit = suitUp(f, this.game, info?.char);
       this.root.add(f.root), this.crew.push(f);
     });
   }
