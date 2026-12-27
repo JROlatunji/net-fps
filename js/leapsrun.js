@@ -134,7 +134,7 @@ function fall(world, p) {
 
 // (?wrong=: straight there)
 function tryIt(world, V, J) {
-  (V.hatch = 0.01), (V.said = 99), (V.vow = 5);
+  (V.hatch = 0.01), (V.said = 99), (V.vow = 5), (V.face = 0.4);
   for (const p of world.players.values()) (p.lv = { ...fresh(), rail: 7 }), (p.m = at(J.RAILS[7], Math.PI, p.m)), world.events.push({ k: 'leap', p: p.id, what: 'rail', n: 7, sec: 8, yaw: Math.PI });
 }
 
@@ -152,6 +152,7 @@ export function stepLeaps(world, d, dt, { over, say = () => {}, speak = () => {}
     return;
   }
   const all = [...world.players.values()];
+  if (V.face > 0 && (V.face -= dt) <= 0) for (const p of all) world.events.push({ k: 'leap', p: p.id, what: 'back', yaw: Math.PI }); // (tryIt: once the airlock's camera has let go)
   const real = all.filter((p) => !p.bot);
   const who = real.length ? real : all;
   for (const p of all) {

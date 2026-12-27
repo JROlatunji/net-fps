@@ -68,6 +68,9 @@ async function copyStatic() {
   // the pictures on the Photographer's camera (js/photoview.js)
   mkdirSync(join(out, 'images', 'photos'), { recursive: true });
   copyFileSync(join(root, 'images', 'photos', 'camera.png'), join(out, 'images', 'photos', 'camera.png'));
+  // the three who lead the cult, when they speak (js/cultcall.js)
+  mkdirSync(join(out, 'images', 'cult'), { recursive: true });
+  for (const file of readdirSync(join(root, 'images', 'cult'))) copyFileSync(join(root, 'images', 'cult', file), join(out, 'images', 'cult', file));
   // Dr Quench on level 2's screens (js/lab.js), cut from the Groom's concept picture
   mkdirSync(join(out, 'images', 'quench'), { recursive: true });
   for (const file of readdirSync(join(root, 'images', 'quench'))) copyFileSync(join(root, 'images', 'quench', file), join(out, 'images', 'quench', file));
@@ -114,7 +117,7 @@ async function copyStatic() {
   }
 }
 
-const entries = ['js/main.js', 'css/style.css'];
+const entries = ['js/main.js', 'css/style.css', 'css/cultcall.css'];
 const options = (dev) => ({
   absWorkingDir: root,
   entryPoints: entries,

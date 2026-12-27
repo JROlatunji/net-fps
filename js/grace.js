@@ -564,24 +564,24 @@ Object.assign(LINES, {
 });
 
 // Level 3's jumps: the three who lead the cult, and the wedding vows gone wrong (vows.js has when). The words and the names are the Groom's to have chosen (Dec 27), six in all, and only the
-// first is answered: don't add to them. Whoever it is has their whole name the first time
+// first is answered: don't add to them. Whoever it is has their whole name, every time, on their portrait and not in the subtitle (his, Dec 27)
 Object.assign(LINES, {
   w_dear: ['Vurst, Hand of the Closing Bun, the Last and the Vurst', 'Dearly beloved, we are ground together here today.'],
   w_who: ['Grace', 'Jamal, who was THAT?', 'panicked'],
   w_who_b: ['Jamal', 'Not our priest.'],
   w_thick: ['Fûtlong, Whom No Bun Can Hold, the Fût in Every Grave', 'In thickness, and in length.'],
   w_speak: ['Ghrill, Voice of the Splitting Skin, the Oldest Flame', 'Speak now, or for ever hold your grease.'],
-  w_v: ['Vurst', 'For better, for Vurst.'],
-  w_g: ['Ghrill', '’Ghrill death do us part.'],
-  w_all: ['Fûtlong', 'The two shall become Bun.'],
+  w_v: ['Vurst, Hand of the Closing Bun, the Last and the Vurst', 'For better, for Vurst.'],
+  w_g: ['Ghrill, Voice of the Splitting Skin, the Oldest Flame', '’Ghrill death do us part.'],
+  w_all: ['Fûtlong, Whom No Bun Can Hold, the Fût in Every Grave', 'The two shall become Bun.'],
 });
 // Stood on Ghrill's palm, through one of the wrong portals (palmed.js): one of these, to you and nobody else. New ones are the Groom's to have asked for (Dec 27); the words are Claude's, NOT approved
 Object.assign(LINES, {
-  w_palm1: ['Ghrill', 'What is a hand, little one, but a bun that has not closed?'],
-  w_palm2: ['Ghrill', 'I have warmed my palm for you. Nothing should be eaten cold.'],
-  w_palm3: ['Ghrill', 'Every skin splits. Lie still, and listen for yours.'],
-  w_palm4: ['Ghrill', 'The bun is long. The night is longer. And you are so very short.'],
-  w_palm5: ['Ghrill', 'Nobody asks what is in you. That is how you know it is love.'],
+  w_palm1: ['Ghrill, Voice of the Splitting Skin, the Oldest Flame', 'What is a hand, little one, but a bun that has not closed?'],
+  w_palm2: ['Ghrill, Voice of the Splitting Skin, the Oldest Flame', 'I have warmed my palm for you. Nothing should be eaten cold.'],
+  w_palm3: ['Ghrill, Voice of the Splitting Skin, the Oldest Flame', 'Every skin splits. Lie still, and listen for yours.'],
+  w_palm4: ['Ghrill, Voice of the Splitting Skin, the Oldest Flame', 'The bun is long. The night is longer. And you are so very short.'],
+  w_palm5: ['Ghrill, Voice of the Splitting Skin, the Oldest Flame', 'Nobody asks what is in you. That is how you know it is love.'],
 });
 
 // Level 3's jumps: the magnet's pulled you back to the same place too many times (teases.js has when, and who hears it). Being snarky about it is the Groom's (Dec 27); the words are Claude's,

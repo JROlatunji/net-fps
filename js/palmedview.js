@@ -11,7 +11,11 @@ const ease = (v) => ((v = clamp(v)), v * v * (3 - 2 * v));
 const some = (n, k = 1) => (((Math.sin(n * 127.1 + k * 311.7) * 43758.5453) % 1) + 1) % 1;
 const BIG = 58; // times as big as you'd make her: 300 m of her
 // where her eye is, from the middle of her palm: to begin with; and at the end of it
-const [FAR, NEAR] = [V(34, 118, 250), V(0, 1.75, 4.2)];
+const [FAR, NEAR] = [V(22, 74, 96), V(0, 1.75, 4.2)];
+// her left arm: where it's on her; and how long each half of it is, and how thick, once she's that big
+const SHOULDER = V(0.52, 3.5, 0).multiplyScalar(BIG);
+const [UPPER, FORE] = [[66, 7.2], [64, 5]];
+const HAND = 6;
 const SHARDS = 170;
 const BITS = 2.1; // s, till the last of them's past you
 
@@ -23,9 +27,12 @@ export class Palmed {
     this.root.visible = false;
     look.root.add(this.root);
     const own = (m) => (look.mats.set(m.uuid, m), m);
-    this.hand = look.cult.add('palm', 4.1, this.root);
-    this.hand.root.position.set(PALM.x, PALM.y, PALM.z), (this.hand.root.rotation.y = -1.95); // (her fingers up beside you, and her thumb in front)
-    this.her = look.cult.add('choirmaster', BIG, this.root);
+    this.hand = look.cult.add('palm', HAND, this.root);
+    this.hand.root.position.set(PALM.x, PALM.y, PALM.z), (this.hand.root.rotation.y = -1.95); // (it's her left: across in front of her, with her fingers up on one side of you, and her arm on the other)
+    this.her = look.cult.add('holder', BIG, this.root);
+    this.arm = [0, 1].map(() => look.cult.add('limb', 1, this.root));
+    this.hand.root.updateMatrixWorld(true);
+    this.wrist = V(0, -0.5, 1.72).applyMatrix4(this.hand.root.matrixWorld);
     this.face = this.her.eyes[0].position.clone().multiplyScalar(BIG);
     // (the same light, but it's going to be all you can see: so it's round, and not in squares)
     const map = look.cult.flare.clone();
@@ -52,7 +59,7 @@ export class Palmed {
   react(e, mine) {
     const { sound } = this.game;
     if (!mine) return;
-    if (e.what === 'palm') (this.game.pitch = 0.1), (this.look.plunge.flash = 1), sound.sfx('flood', 0.8, 0, 0.5), sound.sfx('sdRumble', 1, 0.1, 0.45);
+    if (e.what === 'palm') (this.game.pitch = 0.3), (this.look.plunge.flash = 1), sound.sfx('flood', 0.8, 0, 0.5), sound.sfx('sdRumble', 1, 0.1, 0.45);
     if (e.what === 'burst') {
       (this.gone = 0), (this.look.plunge.flash = 1), (this.game.shake = 0.6);
       sound.sfx('grenade', 1.3, 0, 0.45), sound.sfx('thunder', 1, 0.02, 0.6), sound.sfx('boxBreak', 1.1, 0, 0.6), sound.sfx('boxBreak', 0.9, 0.08, 1.4), sound.sfx('clang', 0.7, 0.05, 1.7), sound.sfx('flood', 0.8, 0.05, 1.3);
@@ -80,12 +87,28 @@ export class Palmed {
     root.rotation.set(0.12 + 0.5 * s, Math.PI, 0.06 * Math.sin(time * 0.4) * (1 - k), 'YXZ');
     root.position.copy(at).sub(_b.copy(this.face).applyEuler(root.rotation));
     sway.value = 0.35 * Math.sin(time * 0.8);
+    this.reach(root);
     // (brighter, the nearer she gets, till it's all there is)
     this.her.eyes[0].scale.setScalar(this.her.eyes[0].userData.size * (1 + 0.04 * Math.sin(time * 7) + 1.6 * k ** 8));
     if (k > 0.94) this.look.plunge.flash = Math.max(this.look.plunge.flash, (k - 0.94) / 0.06);
     game.shake = Math.max(game.shake ?? 0, 0.3 * ease((k - 0.55) * 2.2));
     roar(game.sound, 0.25 + 0.75 * k * k, 90 + 260 * k * k);
     return true;
+  }
+  // Her arm, from her shoulder to your wrist of it: two halves, and the elbow wherever it has to be for that, down and out to the side
+  reach(root) {
+    const from = _a.copy(SHOULDER).applyEuler(root.rotation).add(root.position);
+    const to = _b.copy(this.wrist);
+    const d = Math.min(from.distanceTo(to), (UPPER[0] + FORE[0]) * 0.995);
+    const way = _w.copy(to).sub(from).normalize();
+    const along = (d * d + UPPER[0] ** 2 - FORE[0] ** 2) / (2 * d);
+    const off = Math.sqrt(Math.max(0, UPPER[0] ** 2 - along * along));
+    _o.set(-0.75, -0.65, 0.1).addScaledVector(way, -_o.dot(way)).normalize();
+    const elbow = _l.copy(from).addScaledVector(way, along).addScaledVector(_o, off);
+    for (const [o, p, q, r] of [[this.arm[0], from, elbow, UPPER[1]], [this.arm[1], elbow, to, FORE[1]]]) {
+      const long = p.distanceTo(q);
+      o.root.position.copy(p), o.root.quaternion.setFromUnitVectors(UP, _d.copy(q).sub(p).divideScalar(long)), o.root.scale.set(r, long, r);
+    }
   }
   pieces(dt, eye) {
     if (this.gone > BITS) return void (this.shards.visible = false);
@@ -103,6 +126,8 @@ export class Palmed {
     this.shards.instanceMatrix.needsUpdate = true;
   }
 }
+const UP = V(0, 1, 0);
+const [_w, _o, _l, _d] = [V(0, 0, 0), V(0, 0, 0), V(0, 0, 0), V(0, 0, 0)];
 const [_a, _b, _q, _r, _e, _m, _c] = [V(0, 0, 0), V(0, 0, 0), new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Euler(), new THREE.Matrix4(), new THREE.Color()];
 
 // The Choir, when it's them who've been let out (creepers.js): one figure each, that draws it in, and throws it at you

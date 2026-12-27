@@ -343,7 +343,7 @@ for (const fights of [true, false]) {
   const { CHOIR } = await import('../js/horde.js');
   const { PALM, WORDS } = await import('../js/palmed.js');
   const { LINES, lineTime } = await import('../js/grace.js');
-  assert.ok(WORDS.every((id) => LINES[id]?.[0] === 'Ghrill' && lineTime(id) > 5), 'all of them read out');
+  assert.ok(WORDS.every((id) => LINES[id]?.[0].startsWith('Ghrill,') && lineTime(id) > 5), 'all of them read out');
   const c = createWorld({ seed: 5, map: STATION, startCp: LEAPS_CP });
   addPlayer(c, 'me', undefined, 'mother');
   const p = c.players.get('me');

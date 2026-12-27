@@ -64,6 +64,8 @@ Dec 26, 2026. **The colours and the checkpoints are his; the rest isn't approved
 
 **Grace answers the first one, and nobody answers the rest** (his, Dec 27; he cut the other two replies). After “Dearly beloved…”: **Grace:** “Jamal, who was THAT?” · **Jamal:** “Not our priest.”
 
+**While one speaks, their portrait's up** (his, Dec 27), in Grace's panel, top right, facing in. **None of them's on a phone** (his): they come through on cosmic, ethereal frequencies, so it's a signal breaking in: Vurst's rings, Ghrill's strings, Fûtlong's one flat line. The portraits are his, `images/cult/`; the blue round Fûtlong's head is an ethereal glow, not something he's unwrapping (his). **Their whole name, every time one speaks, on the portrait and not in the subtitle** (his): that's just “Vurst:”. How the panel looks and moves is Claude's, NOT approved. `js/cultcall.js`, `css/cultcall.css`.
+
 Names for the rest of the cult, Claude's, NOT approved: all of them, the Wurstshippers; the Kneelers, Underdogs; the ones on all fours, Downward Dogs; the Bearer, the Coldcutter; the Watcher, the Dogwatch; the Choir, the Choirizo; the astronauts once they've turned, Frankonauts.
 
 None of it's in the game yet.
