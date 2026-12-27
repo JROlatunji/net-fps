@@ -2826,6 +2826,24 @@
   "",
   "said right"
  ],
+ "near1": [
+  "You did it! You got all the way round the outside!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "near2": [
+  "And there’s the experimental module! You’re one door away!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "near3": [
+  "Three doors.",
+  "am_michael",
+  1.0,
+  ""
+ ],
  "start2_groom": [
   "Honey, every hit shakes up your champagne. Pop the cork at three or more bubbles, but before ten, or the bottle blows up!",
   "af_heart",

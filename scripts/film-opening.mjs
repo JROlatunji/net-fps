@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 // Level 3's opening scene (js/opening.js), frame by frame in a browser: pictures, or a film of it to look at.
-//   node scripts/film-opening.mjs <folder> [fps, or a list of seconds]    BUILT=1: dist/ is already built. BOTS=3: that many with you. TALL=1: a phone held upright
+//   node scripts/film-opening.mjs <folder> [fps, or a list of seconds]    BUILT=1: dist/ is already built. BOTS=3: that many with you. TALL=1: a phone held upright.
+//   NEAR=1: the one between the jumps and the fights instead (js/nearly.js)
 import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { root, out } from './build.mjs';
-import { OPEN } from '../js/level3.js';
+import { NEAR, OPEN } from '../js/level3.js';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const [dir = 'opening', how = '2'] = process.argv.slice(2);
@@ -37,13 +38,13 @@ await page.evaluate((bots) => {
   g.renderer.setAnimationLoop(null);
 }, Number(process.env.BOTS ?? 3));
 const fps = how.includes(',') ? 0 : Number(how);
-const times = fps ? Array.from({ length: Math.floor(OPEN.end * fps) }, (_, n) => n / fps) : how.split(',').map(Number);
+const times = fps ? Array.from({ length: Math.floor((process.env.NEAR ? NEAR.end : OPEN.end) * fps) }, (_, n) => n / fps) : how.split(',').map(Number);
 const only = (process.env.PART ?? '0/1').split('/').map(Number); // (PART=2/4: the third quarter of it, for doing several at once)
 const from = Math.floor((times.length * only[0]) / only[1]);
 const to = Math.floor((times.length * (only[0] + 1)) / only[1]);
 for (let n = from; n < to; n++) {
   const t = times[n];
-  const shot = await page.evaluate(([t, dt]) => {
+  const shot = await page.evaluate(([t, dt, near]) => {
     const g = window.__game;
     const w = g.net.world;
     w.dir.t = t;
@@ -51,14 +52,15 @@ for (let n = from; n < to; n++) {
 
     g.time = t;
     g.scenery.T = undefined;
+    if (g.scenery.nearly) g.scenery.nearly.T = undefined;
     const view = g.net.entities();
-    const d = { ...view['d:0'], t };
+    const d = { ...view['d:0'], t, ...(near ? { st: 'nearly' } : {}) };
     g.scenery.update(d, dt, t);
     g.updateAir(d, 0.001);
     g.scenery.film(d, dt);
     g.render();
     return g.renderer.domElement.toDataURL('image/png');
-  }, [t, fps ? 1 / fps : 0.05]);
+  }, [t, fps ? 1 / fps : 0.05, Boolean(process.env.NEAR)]);
   writeFileSync(join(dir, `${String(n).padStart(5, '0')}.png`), Buffer.from(shot.split(',')[1], 'base64'));
 }
 for (const e of [...new Set(errors)].slice(0, 8)) console.log('ERR', e);

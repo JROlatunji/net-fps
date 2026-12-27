@@ -6,7 +6,7 @@
 // Everybody down, and you start that deck again; any of the three you've killed stay dead. Over the edge, and the magnet has you back, 20 health down.
 // The rules are the plan's, that the Groom asked for (Dec 27); how many, how fast and how hard are Claude's, NOT approved.
 import { BEARER, CHASING, KINDS, KNEELER, clearHorde, removeHotdog, spawnHotdog } from './horde.js';
-import { ALTAR, DECKS, DECKS_CP, IN, LOST, OUT, onDeck } from './deckplan.js';
+import { ALTAR, DECKS, DECKS_CP, IN, LOST, OUT, ROOM, onDeck } from './deckplan.js';
 import { T, assemble, choirKill, disperse, drop, guard, kneel, lit, lordKill, packLords, slotOf, standing, stepChoir, stepLords, sung, wake } from './lords.js';
 
 export const ACTS = ['in', 'fight', 'clear', 'altar', 'on'];
@@ -52,6 +52,7 @@ function lay(world, d, n) {
   const V = (d.dk = { n, ease, act: 'in', t: 0, first: -1, lords: [], choir: null, knife: null, noKnife: 0, out: new Map(), come: Math.round(CROWD[n].come(many) * ease), late: Math.round(CROWD[n].late(many) * ease), next: 0, over: 0, cake: -1, bearers: 0, due: [], cakeIn: D.cake[0] });
   IN.forEach((g, k) => (world.gates[g] = k < n ? 1 : 0));
   OUT.forEach((g, k) => (world.gates[g] = k < n ? 0 : 1));
+  world.gates[ROOM.gate] = n ? 0 : 1; // (it goes in a moment: stepDecks)
   const o = DECKS[n];
   // the ones who are praying: rows of them, some way in
   const pray = Math.round(CROWD[n].pray(many) * ease);
@@ -106,7 +107,8 @@ export function stepDecks(world, d, dt, talk) {
   const who = real(world);
 
   if (V.act === 'in') {
-    if (V.t > 1.2) V.n === 0 ? (tell('dk1'), tell('dk1b')) : V.n === 2 && (tell('dk20'), tell('dk20b'));
+    if (V.t > ROOM.opens) world.gates[ROOM.gate] = 0;
+    if (V.t > (V.n ? 1.2 : ROOM.opens + 1.4)) V.n === 0 ? (tell('dk1'), tell('dk1b')) : V.n === 2 && (tell('dk20'), tell('dk20b'));
     const on = who.filter((p) => !p.c.down && onDeck(V.n, p.m.x, p.m.z));
     if (on.length && V.first < 0) V.first = V.t;
     const near = V.n < 2 && on.some((p) => near_(h, p) < D.near);

@@ -224,7 +224,7 @@ export class Horror {
       return g.applyMatrix4(_m).translate(...at);
     });
     const o = new THREE.Mesh(mergeGeometries(list), this.keep(new THREE.MeshBasicMaterial({ map, color: 0x8a7474, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, opacity: 0.85, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })));
-    o.frustumCulled = false, (o.renderOrder = 1);
+    o.frustumCulled = false, (o.renderOrder = 1), (this.blood = o); // (anteroom.js)
     this.root.add(this.keep(o));
   }
 

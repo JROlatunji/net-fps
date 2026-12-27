@@ -169,8 +169,7 @@ So being slow costs you something everybody can see, and it never ends the level
 
 **In the game (Dec 26, his: “I'm good with it, let's build it into the game”).** After the opening, everybody's in the hole. `js/leaps.js` is the layout and how you move, and the only copy: his page and the checks use it too. `js/leapsrun.js` is the host's side, `js/leapsview.js` the plain blocks. After the last corridor it's the scorecard, till there's a fight there. **Claude's, NOT approved:**
 - **Bots play it** like anybody (his: “human like and run the puzzles like normal”): the same buttons and rules, `js/leapsbot.js`. They know the way, but not which portal's right. They look before they jump, wait for gaps, get it wrong now and then, fall, and have another go: about five minutes, and one to five falls each. More than two sections in front of the first of you, they stop and wait a bit (40 s in all). How good they are is Claude's.
-- **Nobody's left behind:** the last door opens 2 s after you're all in, and not before: no timer (his, Dec 27). (Bots don't count.)
-- After one of you gets to the end of the corridor, everybody else has 6 s.
+- **Nobody's left behind:** once you're all in the room at the bottom, Fûtlong has his last word, and it's “How far you've got” (below). Not before, and no timer (his, Dec 27). (Bots don't count.) The door in there never opens.
 - The words on the screen (“Handrail”, “Shoved”, “Not that one”), and “Get to the far side of the station”.
 
 **Which portal it is** (Dec 27; the Groom asked for a puzzle that's interesting, natural and quick; the details are Claude's, NOT approved). `js/answers.js`, `js/answersview.js`:
@@ -339,6 +338,20 @@ All new. **What each one does comes out of a raid. What it looks like doesn't:**
 
 **On your own, or with only bots:** the Starer looks away by itself every so often, and the Choir lights up three and not five.
 
+## How far you've got
+
+His, Dec 27: people didn't know what they'd just done, or where it had got them. So, once you're all in the room at the bottom of the jumps, there's a scene (19 s, `js/nearly.js`; when is `NEAR` in `js/level3.js`). His: the opening's own station with the cult worshipping on it; to a window, with all of you in it, one module away from the module for experiments; and Grace says you've done it, and you're almost there. The camera, the window and the words are Claude's, NOT approved.
+
+| What happens | Who says what |
+|---|---|
+| Over all of them, as the cake goes by, and after it, round the side | *(Nobody says anything.)* |
+| A window: it's all of you, arms up. All but Jamal, who's looking at the door | **Grace:** “You did it! You got all the way round the outside!” |
+| Along a bit, and there's the module, right next door, with the violet light on it | **Grace:** “And there’s the experimental module! You’re one door away!” · **Jamal:** “Three doors.” |
+
+**Then you're in a room just like the one you were in, and it's a new one** (his): there's only that and the fights, and nothing of the jumps. `ROOM` in `js/deckplan.js` is what's solid; `js/anteroom.js` draws the other room again, so change that one and this one's the same. The way on's blown open 1.6 s after you're in it. It's `&cp=25`, and where you start the first deck again.
+
+To film it: `NEAR=1 scripts/film-opening.mjs`.
+
 ## The fights
 
 From here it's decks: wide, flat, and a few edges to be knocked off. You come back at the rail as before, but in a fight it costs you 20 health.
@@ -377,7 +390,7 @@ The end of the station. There's an altar where the magnet's got to go, made of b
 
 ![The three, the knife, and the marks on Vurst’s shoulders](images/level-3/decks/the-three.jpg)
 
-`js/deckplan.js` is where everything is, `js/decks.js` what happens, `js/lords.js` what the three and the Choir do, `js/decksbot.js` how bots play it, `js/decksview.js` what you see. It's on straight after the jumps. **Everything here that isn't in the plan above is Claude's, NOT approved:**
+`js/deckplan.js` is where everything is, `js/decks.js` what happens, `js/lords.js` what the three and the Choir do, `js/decksbot.js` how bots play it, `js/decksview.js` what you see. It's on after the jumps, and the scene that says how far they've got you. **Everything here that isn't in the plan above is Claude's, NOT approved:**
 
 - **The suit works as it does on the jumps:** the same jump, push and jets.
 - **Everybody has to be on a deck, or 8 s go by,** and the door shuts behind you and fetches whoever's hung back. They're all praying till then. Hit one, and they get up.

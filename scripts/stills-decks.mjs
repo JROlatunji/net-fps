@@ -11,6 +11,11 @@ import { root, out } from './build.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const up = (what, more = '') => `V.act = 'in'; V.hit = true; w.tick(3); const L = V.lords.find((o) => o.what === '${what}'); if (L) Object.assign(L, { up: true, do: 'walk', t: 0, grab: 99 }); ${more}`;
 const PLACES = {
+  room: [25, [0, 0, -77.4], [0, 1.6, -94], '', 0.3],
+  same: [25, [-1.8, 0, -79.9], [0.2, 1.2, -97.9], '', 0.3], // (as stills-leaps.mjs staging)
+  behind: [25, [0, 0, -91.5], [0, 1.6, -76], '', 0.3],
+  out: [25, [0, 0, -82], [0, 1.4, -100], '', 3],
+  shell: [25, [2, 0, -120], [0, 6, -90], '', 0.3],
   way: [25, [0, 0, -96], [0, 1.4, -120], '', 1.5],
   deck1: [25, [2, 0, -107.5], [0, 1, -124], '', 1.5],
   crowd: [25, [0, 0, -112], [0, 0.8, -124], 'V.hit = true;', 1.6],

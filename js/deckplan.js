@@ -17,12 +17,15 @@ const TALL = 3.4;
 // Which gates are where: in to each (shut behind you, once it's started), and out of it (shut till it's all dead)
 export const IN = ['deckIn1', 'deckIn2', 'deckIn3'];
 export const OUT = ['deckOut1', 'deckOut2'];
-export const DECK_GATES = [...IN, ...OUT];
-export const DECK_BOUNDS = [-32, 32, -232, -90];
+export const DECK_GATES = [...IN, ...OUT, 'deckRoom'];
+// The room you're all in before the first of them (the Groom, Dec 27): just like the one at the bottom of the leap of faith (leaps.js, section 11), but none of the jumps are here. The way on's
+// blown open a moment after you've come to in it. Drawn by anteroom.js. rail: the magnet's holder, as it was in there
+export const ROOM = { x0: -7.4, x1: 7.4, z0: -93.4, z1: -76.4, high: 5.4, door: 1.9, gate: 'deckRoom', opens: 1.6, rail: [0, 0, -78.9] };
+export const DECK_BOUNDS = [-32, 32, -232, -70];
 export const DECK_AID = [[-10.5, -119], [10.5, -119], [-12.5, -157], [12.5, -150], [-17.5, -190], [17.5, -188], [-17.5, -213], [17.5, -213]].map(([x, z]) => ({ x, y: 0, z }));
 
 export function layDecks({ box, pit }) {
-  pit(-90, 90, -290, -92.5, VOID);
+  pit(-90, 90, -290, -60, VOID);
   for (const { x0, x1, z0, z1 } of DECKS) box('deck', x0, x1, -1, 0, z0, z1);
   WAYS.forEach(([z0, z1], i) => {
     box('deckway', -WAY, WAY, -1, 0, z0, z1);
@@ -31,7 +34,20 @@ export function layDecks({ box, pit }) {
     box('deckgate', -WAY, WAY, 0, TALL, z0, z0 + 0.4, { gate: IN[i] });
     if (i) box('deckgate', -WAY, WAY, 0, TALL, z1 - 0.4, z1, { gate: OUT[i - 1] });
   });
-  box('deckwall', -WAY - 0.4, WAY + 0.4, -1, TALL + 0.4, WAYS[0][1], WAYS[0][1] + 0.4);
+  // the room: its floor, its walls, the way out, and a long bench down each side
+  const { x0, x1, z0, z1, high, door, gate } = ROOM;
+  const front = z0 - 0.6;
+  box('deck', x0 - 0.4, x1 + 0.4, -1, 0, front, z1 + 0.4);
+  for (const e of [-1, 1]) {
+    const side = (a, b) => (e < 0 ? [-b, -a] : [a, b]);
+    box('deckwall', ...side(x1, x1 + 0.4), 0, high, front, z1 + 0.4);
+    box('deckwall', ...side(door, x1), 0, high, front, z0);
+    box('deckbench', ...side(6, 7), 0, 0.5, -90.9, -78.9);
+  }
+  box('deckwall', -door, door, TALL, high, front, z0);
+  box('deckwall', x0, x1, 0, high, z1, z1 + 0.4);
+  box('deckwall', x0 - 0.4, x1 + 0.4, high, high + 0.4, front, z1 + 0.4);
+  box('deckgate', -door, door, 0, TALL, front + 0.1, z0 - 0.1, { gate });
   box('altar', ALTAR.x - ALTAR.w, ALTAR.x + ALTAR.w, 0, ALTAR.h, ALTAR.z - ALTAR.d, ALTAR.z + ALTAR.d);
 }
 

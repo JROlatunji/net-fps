@@ -7,6 +7,7 @@ import { leaps } from './leaps.js';
 import { DecksView } from './decksview.js';
 import { dressed } from './leapslook.js';
 import { inRoom } from './leapsrun.js';
+import { Nearly } from './nearly.js';
 import { Opening } from './opening.js';
 
 // What each kind of thing is, by its name in leaps.js. The first lot are what you can stand on: nothing else is, so they must never look alike
@@ -24,12 +25,15 @@ export class Station extends Opening {
   update(d, dt, time, posOf, dogs, gateOn) {
     super.update(d, dt, time);
     this.leaps.update(d, dt, time);
-    // (the fights after them: made as the last door opens, so nobody has to wait for it)
-    if (!this.decks && this.leaps.look && (d.st === 'decks' || d.lp?.o)) this.decks = new DecksView(this.game, this.leaps, this.cake);
+    // (how far you've got, between them and the fights: nearly.js)
+    if (d.st === 'nearly') this.nearly ??= new Nearly(this);
+    this.nearly?.update(d, dt, time);
+    // (the fights after them: made while that's still black, so nobody has to wait for it)
+    if (!this.decks && this.leaps.look && (d.st === 'decks' || d.st === 'nearly')) this.decks = new DecksView(this.game, this.leaps, this.cake);
     this.decks?.update(d, dt, time, gateOn);
   }
   film(d, dt) {
-    return this.leaps.film?.(d, dt) || super.film(d, dt);
+    return this.nearly?.film(d) || this.leaps.film?.(d, dt) || super.film(d, dt);
   }
   react(e) {
     if (e.k === 'leap') this.leaps.react(e);
@@ -44,6 +48,7 @@ export class Station extends Opening {
     return this.leaps.root.visible || this.decks?.on ? this.leaps.look ? [1.7, 1.3] : [4.2, 3.4] : super.skyLight();
   }
   dispose() {
+    this.nearly?.dispose();
     this.decks?.dispose();
     this.leaps.dispose();
     super.dispose();

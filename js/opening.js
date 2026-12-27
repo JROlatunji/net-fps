@@ -30,16 +30,16 @@ export const shotAt = (T) => ORDER.findLast((s) => T >= O[s]) ?? 'come';
 const SPLITS = 4.7; // s into it, the first of them's suit splits;
 const TURNS = 6.7; // and there's nothing left of him, and he's a hotdog
 const ONE = [0.5, -21.6]; // where the one who looks round is
-const HOME = V(0, 4000, 0); // where it all is
+export const HOME = V(0, 4000, 0); // where it all is
 // The station, from the port you dock at (+Z) to the module on the far side of it (-Z). The top of all of it's at 0
 const PORT = 14;
 const SPINE = 3.2; // m: how fat the long part of it is
 export const DECK = { z0: -46, z1: -20, w: 14, mid: -33 }; // the great flat middle of it, where they do it
-const LAB = -74; // the module for experiments
+export const LAB = -74; // the module for experiments
 const SMALL = 0.5; // how big they all are, on it: so it's twice the size (the Groom, Dec 26: “the space station much larger and the cultists smaller”)
 const SHIP = 0.62; // and the rocket, next to it
 const HATCH = 20; // m up the rocket (before that): the door in its side
-const CAKE = 3.4; // m
+export const CAKE = 3.4; // m
 const WORLD = 600; // m: how big the Earth is, from the middle of it. (It isn't, but from here you'd never know)
 const STREAKS = 120;
 const CRUMBS = 46;
@@ -72,7 +72,7 @@ const OVER = [
 const ALONG = [[0, 8.4, 1, 14, 0, -1.4, 3], [2, 5.4, 0.2, 5.4, -0.4, -0.6, -6], [3.7, 4.6, 2, -3.2, 0.2, 0, -18], [5.6, 2.6, 1.6, -14.5, 0, 0.5, -33]]; // (and in among them)
 // From behind the rocket, on past it, and all the way to the cake
 const COME = [[0, -196, 72, -120, -120, 30, -100], [2.4, -170, 64, -98, -60, 14, -50], [4.6, -84, 30, -40, 0, 0, 0], [6.2, -20, 9, 2, 0, 1, 0], [7.4, 1, 3.1, 7.2, 0, 1.6, 0]];
-function fly(keys, s, at) {
+export function fly(keys, s, at) {
   const n = Math.max(0, Math.min(keys.length - 2, keys.findLastIndex((k) => s >= k[0])));
   const [a, b, c, d] = [keys[Math.max(0, n - 1)], keys[n], keys[n + 1], keys[Math.min(keys.length - 1, n + 2)]];
   const h = c[0] - b[0];

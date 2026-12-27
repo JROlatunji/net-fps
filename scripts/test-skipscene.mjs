@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { addPlayer, applyInput, createWorld, parseInput, tickWorld } from '../js/sim.js';
 import { BELLY, BRIDE_CP, GULP, LAB } from '../js/level2.js';
 import { MASS } from '../js/horde.js';
+import { STATION } from '../js/level3.js';
 
 const T = 1 / 30;
 const make = (map, cp) => {
@@ -59,5 +60,16 @@ const press = (w) => {
   w.dir.go = w.dir.t;
   press(w);
   assert.equal(w.dir.stage, 'demo');
+}
+{
+  // level 3: how far you've got, between the jumps and the fights
+  const w = make(STATION, 24);
+  press(w); // (the airlock)
+  Object.assign(w.dir.lv, { said: 99, vow: 5 });
+  for (const p of w.players.values()) (p.lv.rail = 9), Object.assign(p.m, { x: 358, y: -88, z: -98, vx: 0, vy: 0, vz: 0, g: 1 });
+  for (let k = 0; k < 1200 && w.dir.stage === 'leaps'; k++) for (const id of w.players.keys()) applyInput(w, id, parseInput({ dt: T })), id === 'b' && tickWorld(w, T);
+  assert.equal(w.dir.stage, 'nearly');
+  press(w);
+  assert(w.dir.stage === 'decks' && w.dir.dk.act === 'in' && [...w.players.values()].every((p) => p.m.y > -1 && p.m.z < -76));
 }
 console.log('ok  skipping scenes (TEMPORARY)');

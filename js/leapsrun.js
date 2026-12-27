@@ -18,7 +18,6 @@ import { lastVow, stepVows } from './vows.js';
 
 const BACK = 0.9; // s from falling to being back at your checkpoint
 const ALL_IN = 2; // s after the last one's in, till the door opens
-const THROUGH = 6; // s from the first of you getting to the end of the corridor, till it's over
 export const SHOT = { every: 0.9, far: 62, v: 19, r: 0.95, push: 0.15, life: 4 };
 const thrown = ({ n }, vx, vz) => vx * n[0] + vz * n[1] > 2.5; // (on your way back out of one)
 // What's behind a wrong one: one of three things, and all three are the Groom's (Dec 27). plunge.js, palmed.js, ringed.js
@@ -70,7 +69,7 @@ export function enterLeaps(world, d) {
   const low = [];
   const run = J.run({ way });
   for (const g of run.segs) low[g.sec] = Math.min(low[g.sec] ?? 99, g.pos(0, g.t0)[1], g.pos(1, g.t1)[1]);
-  d.lv = { way, seed, low, all: -1, open: 0, end: -1, shot: 0, bolts: [], begun: false, tried: new Set(), lock: true }; // (lock: you're all in the airlock, getting ready: level3.js LOCK)
+  d.lv = { way, seed, low, all: -1, open: 0, shot: 0, bolts: [], begun: false, tried: new Set(), lock: true }; // (lock: you're all in the airlock, getting ready: level3.js LOCK)
   for (const p of world.players.values()) p.lv = fresh();
 }
 
@@ -138,7 +137,7 @@ function tryIt(world, V, J) {
   for (const p of world.players.values()) (p.lv = { ...fresh(), rail: 7 }), (p.m = at(J.RAILS[7], Math.PI, p.m)), world.events.push({ k: 'leap', p: p.id, what: 'rail', n: 7, sec: 8, yaw: Math.PI });
 }
 
-// Every tick, on the host
+// Every tick, on the host. over: you're all there, and that's the end of the jumps
 export function stepLeaps(world, d, dt, { over, say = () => {}, speak = () => {}, quiet = () => true, tease = () => {} }) {
   const J = leaps();
   const V = d.lv;
@@ -235,10 +234,7 @@ export function stepLeaps(world, d, dt, { over, say = () => {}, speak = () => {}
   });
   shoot(world, d, dt, all);
   stepVows(V, world.time, who, { say, quiet });
-  room(world, d, dt, all, who, { say, quiet });
-  // the end of the corridor: where the first of the three fights is going to be
-  if (V.end < 0 && who.some(({ m }) => m.y < -80 && Math.hypot(m.x - J.GOAL[0], m.z - J.GOAL[2]) < 3)) V.end = THROUGH;
-  if (V.end >= 0 && ((V.end -= dt) <= 0 || who.every(({ m }) => m.y < -80 && m.x > J.DOOR.x1 + 6))) clearHorde(world.horde), over();
+  room(world, d, dt, all, who, { say, quiet, over });
 }
 
 // How long one of theirs has got: till it runs out, or lands on one of the little platforms on the shafts. (hymns.js too: the same sum, so it breaks where it stops)
@@ -287,7 +283,8 @@ function shoot(world, d, dt, all) {
   V.bolts = V.bolts.filter((b) => b.t > 0);
 }
 
-// The room at the bottom: the door opens once you're all in it, however long that takes: no timer (the Groom, Dec 27). Nobody's brought along to it: everybody gets to their own
+// The room at the bottom: once you're all in it, however long that takes (no timer: the Groom, Dec 27), it's the scene that says how far you've got (nearly.js), and the door in here never
+// opens: the way on's in the next one like it (anteroom.js). Nobody's brought along to it: everybody gets to their own
 // checkpoints (his too)
 function room(world, d, dt, all, who, talk) {
   const J = leaps();
@@ -298,8 +295,7 @@ function room(world, d, dt, all, who, talk) {
   V.all = here === who.length ? (V.all < 0 ? ALL_IN : V.all - dt) : -1;
   if (!V.ready && !(V.all <= 0 && V.all > -1)) return;
   if (!lastVow(V, world.time, talk)) return; // (Fûtlong has the last word, and then it goes: vows.js)
-  V.open = 1;
-  world.events.push({ k: 'leap', what: 'open' });
+  clearHorde(world.horde), talk.over();
 }
 
 export const packLeaps = (d) => {

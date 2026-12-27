@@ -2,11 +2,11 @@
 // (How hard they are on people: scripts/test-decks-people.mjs. What they look like: scripts/stills-decks.mjs)
 import assert from 'node:assert/strict';
 import { BotTeam } from '../js/bot.js';
-import { ALTAR, DECKS, DECKS_CP, DECK_GATES } from '../js/deckplan.js';
+import { ALTAR, DECKS, DECKS_CP, DECK_GATES, ROOM } from '../js/deckplan.js';
 import { ACTS, D } from '../js/decks.js';
 import { LINES } from '../js/grace.js';
 import { BEARER, KINDS, KNEELER, damageHotdog } from '../js/horde.js';
-import { LEAPS_CP, STATION } from '../js/level3.js';
+import { LEAPS_CP, NEAR, NEAR_SAYS, STATION } from '../js/level3.js';
 import { GATE_NAMES } from '../js/level1.js';
 import { leaps } from '../js/leaps.js';
 import { T, slotOf } from '../js/lords.js';
@@ -42,22 +42,41 @@ const game = (cp, who = ['groom', 'maid', 'dj']) => {
 const [FRONT, BACK, LEFT, RIGHT] = [0, Math.PI, Math.PI / 2, -Math.PI / 2];
 
 const TESTS = {
-  // every line there is comes last (they go by position), and nobody says “hotdog”; and the gates are all sent
+  // every line there is comes together (they go by position), and nobody says “hotdog”; and the gates are all sent
   lines() {
     const ids = Object.keys(LINES).filter((id) => /^dk\d/.test(id));
-    assert.deepEqual(Object.keys(LINES).slice(-ids.length), ids);
+    const from = Object.keys(LINES).indexOf(ids[0]);
+    assert.deepEqual(Object.keys(LINES).slice(from, from + ids.length), ids);
+    for (const [, id] of NEAR_SAYS) assert.ok(!/hotdog/i.test(LINES[id][1]), id);
     for (const id of ids) assert.ok(!/hotdog/i.test(LINES[id][1]), id);
     for (const g of DECK_GATES) assert.ok(GATE_NAMES.includes(g));
   },
   // on from the jumps
   after() {
-    const { w, run, P } = game(LEAPS_CP);
+    const { w, run, P, events } = game(LEAPS_CP);
     const J = leaps();
-    (w.dir.lv.lock = false), (w.dir.lv.hatch = 0.01), (w.dir.lv.open = 1), (w.dir.lv.calm = true);
-    for (const i of [0, 1, 2]) Object.assign(P(i).m, { lp: 1, x: J.GOAL[0] - 1, y: J.GOAL[1], z: J.GOAL[2] });
-    run(8);
-    assert.equal(w.dir.stage, 'decks'), assert.equal(w.checkpoint, DECKS_CP);
-    for (const i of [0, 1, 2]) assert.ok(P(i).m.lp === 2 && P(i).m.g && P(i).m.z < -94 && P(i).m.z > -106, 'stood in the way in');
+    (w.dir.lv.lock = false), (w.dir.lv.hatch = 0.01), (w.dir.lv.said = 99), (w.dir.lv.vow = 5), (w.dir.lv.calm = true);
+    const there = (i) => ((P(i).lv.rail = J.RAILS.length - 1), Object.assign(P(i).m, { lp: 1, x: J.HUB.x + i, y: -88, z: J.HUB.z, vx: 0, vy: 0, vz: 0, g: 1 }));
+    // (not till the last of you's in; and then it's the scene that says how far you've got)
+    there(0), there(1), run(6);
+    assert.equal(w.dir.stage, 'leaps');
+    there(2);
+    for (let n = 0; n < 60 && w.dir.stage === 'leaps'; n++) run(0.5);
+    assert.equal(w.dir.stage, 'nearly');
+    // (nobody can go anywhere, or be hurt, and everything's said, in order)
+    const from = events.length;
+    run(1);
+    const was = P(1).m.z;
+    run(NEAR.end - 2, () => ({ f: 1, atk: true }));
+    assert.equal(w.dir.stage, 'nearly'), assert.ok(Math.abs(P(1).m.z - was) < 0.01, 'stood still');
+    assert.deepEqual(events.slice(from).filter((e) => e.k === 'say').map((e) => e.id), NEAR_SAYS.map(([, id]) => id));
+    run(2);
+    assert.equal(w.dir.stage, 'decks'), assert.equal(w.checkpoint, DECKS_CP), assert.equal(w.dir.dk.act, 'in');
+    for (const i of [0, 1, 2]) assert.ok(P(i).m.lp === 2 && P(i).m.g && P(i).m.z < ROOM.z1 && P(i).m.z > ROOM.z0 && Math.abs(P(i).m.x) < ROOM.x1, 'stood in the room before it');
+    // (the way on goes; and you can walk out through it, and nowhere else)
+    run(2), assert.equal(w.gates[ROOM.gate], 0);
+    run(4, (id) => ({ f: 1, sprint: true, yaw: { p0: 0, p1: Math.PI, p2: Math.PI / 2 }[id] }));
+    assert.ok(P(0).m.z < ROOM.z0 - 3, 'out'), assert.ok(P(1).m.z < ROOM.z1 && P(1).m.g, 'the back wall'), assert.ok(P(2).m.x > ROOM.x0 && P(2).m.g, 'the side');
   },
   // the suit: up as high as on the jumps, and your own machine makes the same of it as the host
   suit() {

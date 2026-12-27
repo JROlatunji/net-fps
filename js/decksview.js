@@ -3,9 +3,10 @@
 // One colour's new, and it means one thing: amber is “hit this”, and nothing else out here's ever amber. The knife, whichever shoulder still needs cutting, and the back of a head that
 // somebody ought to be hitting. The plan said the knife had to stand out from all that pale blue. All of how it looks is Claude's, NOT approved
 import * as THREE from 'three';
+import { anteroom } from './anteroom.js';
 import { Checkpoints } from './checkpoints.js';
 import { Devoted } from './devoted.js';
-import { ALTAR, DECKS, DECK_AID, IN, OUT, WAYS } from './deckplan.js';
+import { ALTAR, DECKS, DECK_AID, IN, OUT, ROOM, WAYS } from './deckplan.js';
 import { ACTS } from './decks.js';
 import { BEARER, CHASING, CLIMBING, KNEELER, RECOVERING, SHAMBLING, STAGGERED, WINDING } from './horde.js';
 import { Implosions, gulp } from './implode.js';
@@ -36,7 +37,7 @@ export class DecksView {
     game.scene.add(this.root);
     this.still();
     this.candles();
-    this.points = new Checkpoints(game, this.root, [...DECKS.map((o) => [...o.rail, 0]), [ALTAR.x, ALTAR.h, ALTAR.z, 0]]);
+    this.points = new Checkpoints(game, this.root, [...DECKS.map((o) => [...o.rail, 0]), [ALTAR.x, ALTAR.h, ALTAR.z, 0], [...ROOM.rail, 0]]);
     this.pointLamp = this.lamp(V(0, -9999, 0), 0xa838ff, 9, 1.8);
     const { cult } = L;
     this.swarm = new Swarm(game, cult, 110, { uniforms: L.air_, glsl: L.airGlsl });
@@ -132,7 +133,6 @@ export class DecksView {
       for (const z of [z0 - 0.08, z1 + 0.08]) box(-W - 0.7, W + 0.7, 3.4, 4.1, z - 0.2, z + 0.2, tone(0.4));
       void i;
     });
-    box(-2.6, 2.6, -1, 3.8, WAYS[0][1], WAYS[0][1] + 0.4, tone(0.7));
     // the module for experiments, behind the altar: where the magnet goes. Tall, and round
     const end = DECKS[2].z0;
     can([0, -26, end - 11], [0, 22, end - 11], 8.5, 1), can([-26, 3, end - 11], [26, 3, end - 11], 3.4, 0.8);
@@ -165,6 +165,8 @@ export class DecksView {
       for (let k = 0; k < 6; k++) all.push([new THREE.Matrix4().compose(V(0, 0.29 + k * 0.57, (z0 + z1) / 2 + 0.05 * (k % 2 ? 1 : -1)), turn, V(4.4, 0.54, 0.4)), tone(k % 2 ? 0.5 : 0.75)]);
       return { gate, z: (z0 + z1) / 2, m: mesh(all), shut: true };
     });
+    // (and the room before all of it)
+    this.doors.push(anteroom(L, this.root, this.stone, this.lamps, (o) => this.keep(o)));
     for (const o of DECKS) for (const x of [o.x0 + 1, o.x1 - 1]) for (const z of [o.z0 + 1, (o.z0 + o.z1) / 2, o.z1 - 1]) this.lamp(V(x, 1.4, z), L.look.neon, 11, 1.7).burn = x + z * 3;
     this.altarLamp = this.lamp(V(0, 2.4, ALTAR.z + 1.6), L.look.neon, 13, 2.2);
   }
@@ -498,7 +500,7 @@ export class DecksView {
     this.root.visible = on, (this.el.hidden = !on);
     L.stream ??= new Jetstream(L.root, L.uni);
     (on ? this.root : L.hull ?? L.root).add(L.far), (on ? this.root : L.root).add(L.stream.mesh);
-    if (on) (L.visorAt = undefined), this.points.reach(this.n ?? 0, true);
+    if (on) (L.visorAt = undefined), (this.n = undefined);
     if (!on) this.poses.clear(), this.lost.clear(), (this.plugged = null);
   }
 
@@ -523,8 +525,10 @@ export class DecksView {
     for (const c of ['earth', 'green', 'rim']) L.uni[c].value.set(L.look[c]);
     L.far.visible = true, L.far.position.copy(eye), (L.globe.position.y = -2600 - eye.y);
 
-    if (this.n !== k.n) (this.n = k.n), P.reach(k.n);
-    if (act !== 'on' && P.at === 3) P.reach(k.n, true);
+    // (the magnet's in the room with you, till you're on the first deck)
+    const rail = k.n === 0 && act === 'in' ? 4 : k.n;
+    if (this.n !== rail) P.reach(rail, this.n === undefined), (this.n = rail);
+    if (act !== 'on' && P.at === 3) P.reach(rail, true);
     P.update(time, dt), P.spot(P.at, this.pointLamp.p);
     const plugged = act === 'on' ? soft((k.t - 0.5) / 1.5) : 0;
     (this.pointLamp.r = 9 + 26 * plugged), (this.pointLamp.k = 1 + 2 * plugged + 0.3 * plugged * Math.sin(time * 9));

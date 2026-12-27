@@ -218,19 +218,13 @@ const was = pal().lv.rail;
 for (let i = 0; i < 60 * 200; i++) applyInput(w, 'me', still()), applyInput(w, 'pal', still()), i % 2 && tick(w);
 assert.ok(!w.dir.lv.open && pal().m.y > -80 && pal().lv.rail === was, 'it waits, and nobody is moved');
 Object.assign(pal().m, { x: me.m.x, y: me.m.y, z: me.m.z + 1, vx: 0, vy: 0, vz: 0, g: 1 });
-for (let i = 0; i < 60 * 30 && !w.dir.lv.open; i++) applyInput(w, 'me', still()), applyInput(w, 'pal', still()), i % 2 && tick(w);
-assert.ok(w.dir.lv.open, 'and it goes once they are both in');
+for (let i = 0; i < 60 * 30 && w.dir.stage === 'leaps'; i++) applyInput(w, 'me', still()), applyInput(w, 'pal', still()), i % 2 && tick(w);
+assert.equal(w.dir.stage, 'nearly', 'and on it goes once they are both in: the scene that says how far you have got (nearly.js)');
 assert.equal(vows().at(-1), 'w_all', 'once the last word has been said');
-Object.assign(pal().m, { x: me.m.x, y: me.m.y, z: me.m.z + 1, g: 1 });
-for (let i = 0; i < 60 * 30 && w.dir.stage === 'leaps'; i++) for (const id of ['me', 'pal']) {
-  const { m } = w.players.get(id);
-  const to = m.x < J.DOOR.x0 - 1 ? [J.DOOR.x0, 0, (J.DOOR.z0 + J.DOOR.z1) / 2] : J.GOAL;
-  applyInput(w, id, still({ f: 1, yaw: Math.atan2(-(to[0] - m.x), -(to[2] - m.z)) }));
-  if (id === 'pal' && i % 2) tick(w);
-}
-assert.equal(w.dir.stage, 'decks', 'down the corridor, and on to the fights (test-decks.mjs)');
+for (let i = 0; i < 60 * 30 && w.dir.stage === 'nearly'; i++) applyInput(w, 'me', still()), applyInput(w, 'pal', still()), i % 2 && tick(w);
+assert.equal(w.dir.stage, 'decks', 'and on to the fights (test-decks.mjs)');
 for (let i = 0; i < 60 * 3; i++) applyInput(w, 'me', still()), i % 2 && tick(w);
-assert.ok(me.c.hp === me.c.maxHp && w.players.get('me').m.lp === 2 && w.dir.dk.act === 'in', 'stood in the way in to the first of them, with nobody hurt');
+assert.ok(me.c.hp === me.c.maxHp && w.players.get('me').m.lp === 2 && w.dir.dk.act === 'in', 'stood in the room before the first of them, with nobody hurt');
 
 // bots play it, with the same buttons (leapsbot.js): by themselves; and with one of you stood at the start, when they get there, and wait
 for (const alone of [true, false]) {

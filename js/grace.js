@@ -638,3 +638,10 @@ Object.assign(LINES, {
   dk30b: ['Jamal', 'It’s on a metal stand.'],
   dk31: ['Grace', 'Jamal? They’ve all turned round.', 'calm'],
 });
+
+// Level 3, between the jumps and the decks (level3.js NEAR_SAYS has when): you've done it, and you're nearly there. What it says is the Groom's; the words are Claude's, NOT approved
+Object.assign(LINES, {
+  near1: ['Grace', 'You did it! You got all the way round the outside!', 'relieved'],
+  near2: ['Grace', 'And there’s the experimental module! You’re one door away!', 'relieved'],
+  near3: ['Jamal', 'Three doors.'],
+});
