@@ -10,18 +10,19 @@ const most = (id) => Math.round(specialStats(id).duration); // (s, with the mete
 const bottle = (id, name, does) => [name, does,
   'Pop Goes the Bubbly', `Blasts back everything in front of you. Go past ${charge(id).max} bubbles and it blows up in your hand: ${FIZZ.replaceTime} seconds with no bottle.`];
 
-// [attack, what it does, special, what it does]. Keep each to about 130 letters: phones are small
+// [attack, what it does, special, what it does]. Keep each to about 130 letters: phones are small.
+// They're for the whole game, so nothing that's only in one level (the cart, the acid)
 export const ABILITIES = {
   groom: bottle('groom', 'Bottle Service', 'Serve whoever’s in front of you a bottle, thick end first.'),
   bestman: bottle('bestman', 'A Toast to Your Face', 'Raise a bottle to whoever’s in front of you. Then bring it down.'),
   manager: ['Bounced Cheque', 'Shoves a crowd back, but barely hurts them. A heavy stuns them too, like the bill did him.',
     'Covered by Dad', `He’s paid for everything else. Nothing can hurt you, or anyone near you, for up to ${most('manager')} seconds.`],
   crasher: ['BYO Bottle', 'Wasn’t invited, brought his own. Hit whoever’s in front of you with it.',
-    'Explosive Round', 'Throw everyone a beer. It blows up whatever’s near where it lands. Look up to throw it further.'],
-  photo: ['Say Cheese', 'Shoot a ring of light. It hits one enemy, even one hiding at the back of the group shot.',
+    'Explosive Round', 'Drinks are on them. Throw a beer and it blows up everything near where it lands. Look up to throw it further.'],
+  photo: ['Say Cheese', 'Shoot a ring of light. It hits one enemy, even a long way off. Nobody blinks.',
     'Caught on Film', `Throw a roll at their feet. It holds and hurts everything near it for up to ${most('photo')} seconds. No retakes.`],
   caterer: ['Sauce Boss', 'Hit whoever’s in front of you with the sauce. Bottle included.',
-    'Keen as Mustard', 'Squirts everything close in front of you. The toughest it can turn fights for you, and acid turns to mustard.'],
+    'Keen as Mustard', 'Squirts everything close in front of you. It hurts, and it can make one of them change sides and fight for you.'],
   dj: ['Mic Check, One Two', 'One: the microphone. Two: whoever’s in front of you.',
     'Drop the Bass', 'Hurts everything around you and knocks it back, behind you too. No requests.'],
   maid: ['Bouquet Bash', 'Hit whoever’s in front of you with the flowers. She’s caught enough of them.',
@@ -30,8 +31,8 @@ export const ABILITIES = {
     'Bloomin’ Better', 'A faceful of petals heals you and everyone around you, and blows enemies back.'],
   // (he's Frodo: the Groom, Dec 27)
   ring: ['Sting Operation', 'Slash whoever’s in front of you. The sword’s glowing blue, which is never good news.',
-    'Hobbit of Vanishing', `One ring to hide you, and only you, for up to ${most('ring')} seconds. You can still get people up, or share the load and push the cart.`],
-  bartender: ['Corked', 'Hit whoever’s in front of you with the wine. With you here, Bruisers and Corn Dogs can tip you in health.',
+    'Hobbit of Vanishing', `One ring to hide you, and only you, for up to ${most('ring')} seconds. Enemies lose you, so go and get somebody up.`],
+  bartender: ['Corked', 'Hit whoever’s in front of you with the wine. The biggest hotdogs sometimes tip in health.',
     'Drink on the Job', 'Heals you. The drunker you get, the faster you swing and the worse you see.'],
   ex: ['Claws Out', 'Scratch whoever’s in front of you. The more you’re hurt, the faster you go. She’s been hurt before.',
     'Frosty Reception', 'Scream, and everything in front of you freezes and gets hurt. She’s fine. Honestly.'],

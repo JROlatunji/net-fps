@@ -10,6 +10,7 @@ for (const [id, kit] of Object.entries(ABILITIES)) {
   for (const name of [attack, special]) assert.ok(name.length <= 20, `${id}: "${name}" is too long`);
   for (const text of [does, then]) {
     assert.ok(text.length <= 130 && /[.?]$/.test(text), `${id}: "${text}"`);
+    assert.ok(!/\b(cart|cake|acid|bruisers?|corn dogs?|interns?|bride)\b/i.test(text), `${id}: only in one level: "${text}"`);
     assert.ok(!/undefined|NaN/.test(text), `${id}: "${text}"`);
   }
   assert.ok(roles[id][1].length <= 7, `${id}: "${roles[id][1]}" won't fit on the button`);
