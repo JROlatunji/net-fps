@@ -309,4 +309,51 @@ for (const alone of [true, false]) {
   assert.ok(e > a * 1.2 && b > 5 && f <= b + 0.01, `quicker on foot (${a.toFixed(1)} to ${e.toFixed(1)}), and the same in the air (${b.toFixed(1)}, ${f.toFixed(1)})`);
   console.log(`the cult: down to ${low} health in a minute of standing about; in a temper ${a.toFixed(1)} to ${e.toFixed(1)} m/s on foot, ${b.toFixed(1)} and ${f.toFixed(1)} off it`);
 }
+// the machine's ceiling: from everything you can stand on in there, whichever way you go with your jets, your head stays under what you can see of it (and a slab that shuts on you doesn't
+// put you out on top); and what goes off on the slanted shafts is the end of you, wherever you steer and whatever you press
+{
+  const M = J.MACH;
+  let r = 1;
+  const rnd = () => (r = (r * 48271) % 2147483647) / 2147483647;
+  const from = [...J.FLAP.map((o) => [(o.x0 + o.x1) / 2, o.y, (o.z0 + o.z1) / 2, o]), ...[[10.8, 1.6], [99, -7.6], [106, -7.6]].map(([f, y]) => [M.at[0], M.at[1] + y, M.at[2] + f])];
+  let [touched, high] = [0, -9];
+  for (let k = 0; k < 6000; k++) {
+    const [x, y, z, o] = from[k % from.length];
+    let t = o ? o.late + 8 + rnd() * 3 : rnd() * 40;
+    const s = J.start([x + rnd() * 2 - 1, y + 0.01, z + rnd() * 2 - 1]);
+    const [jump, push] = [rnd() * 0.4, 0.6 + rnd() * 1.2];
+    let [d, turn] = [rnd() * 6.283, 0.3 + rnd() * 2];
+    for (let a = 0; a < 6 && s.p[1] > -60; a += DT) {
+      if (a > turn) (turn += 0.3 + rnd() * 2), (d = rnd() * 6.283);
+      J.step(s, { x: Math.cos(d), z: Math.sin(d), run: true, jump: (a > jump && a < jump + 0.1) || a > push }, (t += DT), DT);
+      const [px, py, pz] = s.p.map((q, i) => q - M.at[i]);
+      if (Math.abs(px) > M.half || pz < M.from || pz > M.to) continue;
+      const up = Math.abs(px) + py + J.P.tall - M.half;
+      high = Math.max(high, up);
+      if (up > -J.P.r - 0.01) touched++;
+    }
+  }
+  assert.ok(touched > 100 && high < 0.05, `under the ceiling: ${touched} at it, ${high.toFixed(2)} m past it at most`);
+  // (in the way of a slab, all the way up it, as it shuts)
+  for (const o of J.GATE) for (let k = 0; k < 40; k++) {
+    const s = J.start([M.at[0] + rnd() * 8 - 4, M.at[1] - 4 + rnd() * 6, (o.z0 + o.z1) / 2]);
+    (s.on = false), (s.pushed = true);
+    const y = s.p[1];
+    for (let a = 0; a < 1; a += DT) J.step(s, { x: 0, z: 0, run: false, jump: true }, o.late + 8 * o.every + o.open - 0.1 + a, DT), assert.ok(s.p[1] < y + 2, 'nobody on top of a slab');
+  }
+  for (let k = 0; k < 2400; k++) {
+    const o = J.BLAST[k % 4];
+    const to = J.BLAST[k % 3 ? Math.min(3, (k % 4) + 1) : k % 4];
+    const s = J.start([o.x0 + rnd() * (o.x1 - o.x0), o.y + 0.01, o.z0 + rnd() * (o.z1 - o.z0)]);
+    let [t, hit] = [o.late + 3 * o.every - DT, false];
+    const push = rnd() * 2.5;
+    for (let a = 0; a < 8 && s.p[1] > o.y - 25; a += DT) {
+      const e = [(to.x0 + to.x1) / 2 - s.p[0], (to.z0 + to.z1) / 2 - s.p[2]], l = Math.hypot(...e) || 1;
+      hit = J.step(s, { x: hit ? e[0] / l : 0, z: hit ? e[1] / l : 0, run: true, jump: hit && a > push }, (t += DT), DT) === 'blown' || hit;
+      assert.ok(!hit || !s.on, 'no way back from one');
+    }
+    assert.ok(hit);
+  }
+  console.log(`the machine's ceiling: ${touched} times at it, never through it; the shafts: 2400 thrown, none back`);
+}
 console.log('ok');

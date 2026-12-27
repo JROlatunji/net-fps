@@ -227,7 +227,7 @@ So being slow costs you something everybody can see, and it never ends the level
 | 2:27 to 2:39 | A lift that runs by itself: time it, ride it up, and jump to a tiny ledge |
 | 2:49 | Another narrow corridor, that turns right |
 | 2:56 to 3:15 | Inside a machine: close walls and ceiling, jaws, gates that drop, and a floor that comes up to let you by and then tips you left into the abyss |
-| 3:28 to 3:46 | Slanted shafts that look like a V, a small platform on each, and soft explosions on every one |
+| 3:28 to 3:46 | Slanted shafts that look like a V, a small platform on each, and soft explosions on every one. Get caught in one and it's into the abyss: no getting back (his, Dec 27) |
 | 3:54 | A tiny hole, easy to miss, with the cult shooting from a ledge over it |
 | 3:56 to 4:05 | Tight inside; a leap over a chasm; then breathtaking scenery, and about a dozen portals |
 | 4:37 | Trial and error: the wrong ones throw you into the abyss, or it's a room full of the cult |

@@ -318,11 +318,15 @@ function lay() {
     (s.on = false), (s.ride = 0);
     p[1] += v[1] * dt - (was ? 0.05 : 0);
     let marked = null;
-    for (const b of near) if (hit(b) && (v[1] > 0.1 || SAFE.has(b.m) || b.y1 - p[1] < 0.9)) { if (v[1] <= 0.1) marked = SAFE.has(b.m) || b.sill ? false : (marked ?? b); if (v[1] > 0.1) (p[1] = b.y0 - P.tall - 1e-4), (v[1] = 0); else land(b.y1, b.lift ?? 0); }
+    // (one of the machine's slabs, shut on you in the air: you're put out of it, next time round. It used to stand you on top of it, out through the ceiling)
+    for (const b of near) if (hit(b) && (v[1] > 0.1 || (SAFE.has(b.m) && b.along === undefined) || b.y1 - p[1] < 0.9)) { if (v[1] <= 0.1) marked = SAFE.has(b.m) || b.sill ? false : (marked ?? b); if (v[1] > 0.1) (p[1] = b.y0 - P.tall - 1e-4), (v[1] = 0); else land(b.y1, b.lift ?? 0); }
     // on something that slopes: you slide
     for (const o of TILT) if (over(o, p, o.every ? 0 : 0.45)) { const a = tip(o, t), y = high(o, a, p); if (v[1] <= 0.1 && p[1] <= y + 0.02 && p[1] > y - (was ? 1.2 : 0.7) - (o.slick ? 0.6 : 0)) { if (o.slick) (p[1] = y), (v[1] = 0), (s.on = false), (s.slip = o.n), (s.lost = s.slick = s.pushed = true), (s.fuel = 0); else land(y); const k = (o.slick ? 12 : 14) * Math.sin(a) ** 2 * dt; (p[0] += o.n[0] * k), (p[2] += o.n[1] * k); } } // (slick: you can't jump off it, or you'd hop all the way along)
     // and the bits of it that swing up level
     for (const o of FLAP) { const a = flapped(o, t); if (!onto(o, a, p)) continue; const y = o.y - Math.tan(a) * clamp(along(o, p), 0, o.long); if (v[1] <= 0.1 && p[1] <= y + 0.02 && p[1] > y - (was ? 1.2 : 0.7)) { if (a > 0.4) (p[1] = y), (v[1] = 0), (s.on = false), (s.slip = o.n), (s.lost = s.slick = s.pushed = true), (s.fuel = 0); else land(y); const k = 19 * Math.sin(a) ** 2 * dt; (p[0] += o.n[0] * k), (p[2] += o.n[1] * k); } }
+    // the machine's ceiling: the two slopes of it you can see. You hit your head and stay under it; steer on, and you slide along it. (The Groom, Dec 27: you could jet up through it. The
+    // blocks over it, above, are only its roof from outside, up to 2 m higher)
+    { const x = p[0] - MACH.at[0], f = p[2] - MACH.at[2], q = x < 0 ? -1 : 1, up = Math.abs(x) + P.r + p[1] + P.tall - MACH.at[1] - MACH.half; if (up > 0 && up < 3 && Math.abs(x) < MACH.half && f > MACH.from && f < MACH.to) (p[0] -= (q * up) / 2), (p[1] -= up / 2), (v[1] = Math.min(v[1], 0)), v[0] * q > 0 && (v[0] = 0); }
     // the drum, and the bit of a ledge round it
     for (const o of RING) { const q = Math.hypot(p[0] - o.x, p[2] - o.z); if (v[1] <= 0.1 && q < o.r1 + 0.2 && p[1] <= o.y && p[1] > o.y - 0.5) land(o.y); }
     for (const c of CYL) { const [x, z] = [p[0] - c.x, p[2] - c.z], q = Math.hypot(x, z); if (q < c.r + P.r) (p[0] = c.x + (x / q) * (c.r + P.r)), (p[2] = c.z + (z / q) * (c.r + P.r)); }
@@ -340,7 +344,7 @@ function lay() {
     const n = wire(p);
     if (n) { const l = Math.hypot(n[0], n[2]), [x, z] = l > 0.3 ? [n[0] / l, n[2] / l] : [0.7, 0.7], k = v[0] * x + v[2] * z; if (k < 3) (v[0] += (3 - k) * x), (v[2] += (3 - k) * z); (v[1] = Math.min(v[1], 0)), (s.fuel = 0), (s.pushed = s.lost = true); } // (sideways, never up)
     PUSH.forEach((o, n) => { const e = push(n, t).out, [a, d] = off(o, p); if (inBlast(o, e, a, d, p[1])) { const k = Math.max(0, d < o.far + P.r && p[1] < o.c[1] + o.h ? o.far * e + P.r - d : 0); (p[0] += o.n[0] * k), (p[2] += o.n[1] * k), (v[0] = o.n[0] * 11), (v[1] = Math.max(v[1], 1)), (v[2] = o.n[1] * 11), (s.on = false), (s.pushed = s.lost = true), (s.fuel = 0), (s.grace = 0), (what = 'shoved'); } });
-    for (const o of BLAST) if (blast(o, t).bang > 0 && over(o, p) && Math.abs(p[1] - o.y) < 2) (v[0] = o.n[0] * 13), (v[1] = 4), (v[2] = o.n[1] * 13), (s.on = false), (s.grace = 0), (what = 'blown');
+    for (const o of BLAST) if (blast(o, t).bang > 0 && over(o, p) && Math.abs(p[1] - o.y) < 2) (v[0] = o.n[0] * 24), (v[1] = 4), (v[2] = o.n[1] * 24), (s.on = false), (s.pushed = s.lost = true), (s.fuel = 0), (s.grace = 0), (what = 'blown'); // (and that's you gone, as with what comes out of the walls: no push left, and no jets. The Groom, Dec 27)
     PORTAL.forEach((o, n) => { if (Math.hypot(p[0] - o.c[0], p[2] - o.c[2]) < 0.75 && Math.abs(p[1] - o.c[1]) < 1.6) (what = 'portal'), (s.portal = n); });
     return what;
   }
