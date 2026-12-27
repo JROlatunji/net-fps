@@ -47,7 +47,7 @@ Dec 26, 2026. **The colours and the checkpoints are his; the rest isn't approved
 
 **Their names and their voices are settled** (his, Dec 27), after Destiny 2's “Xol, Will of the Thousands, Worm God”: **the Carver is Vurst,** Hand of the Closing Bun (his); **the Choirmaster is Ghrill,** Voice of the Splitting Skin; **the Starer is Fûtlong,** Whom No Bun Can Hold. **Never “Hot God”** (his). A third part for each, Claude's, NOT approved: “the Last and the Vurst”, “the Oldest Flame”, “the Fût in Every Grave”. `scripts/cult-voices.py` makes the voices: don't change how they sound.
 
-**About six spoken lines in the whole level, and no more** (his, Dec 27), and they're the wedding vows, gone wrong. He'd told me he hadn't asked for weddings, then read them and liked them better than anything else. Short, slow, like Xol's in the Whisper, and nobody answers. **If one needs explaining, it's out** (“As long as you both shall live. And longer.” was; so were lamps, warm water, and sausages nobody's heard of).
+**About six spoken lines in the whole level, and no more** (his, Dec 27), and they're the wedding vows, gone wrong. He'd told me he hadn't asked for weddings, then read them and liked them better than anything else. Short, slow, like Xol's in the Whisper. **If one needs explaining, it's out** (“As long as you both shall live. And longer.” was; so were lamps, warm water, and sausages nobody's heard of).
 
 **The six are done** (his, Dec 27: “we call it there”). **Where they go is Claude's, NOT approved.** Section numbers are the ones above:
 
@@ -61,6 +61,14 @@ Dec 26, 2026. **The colours and the checkpoints are his; the rest isn't approved
 | **11.** Everybody's in the last room | **Fûtlong** (not all three: his) | “The two shall become Bun.” | Then the wall goes. `ALL_IN` in `js/leapsrun.js` wants to be about 6 s, not 2, so it's finished |
 
 (This is instead of “Who speaks”, above.) One never talks over Grace or Jamal: it waits. If you fall and come back, it doesn't say it again.
+
+**Grace answers, but not every time** (his, Dec 27). Three of the six, Claude's words, NOT approved:
+
+| After | |
+|---|---|
+| “Dearly beloved…” | **Grace:** “Jamal, who was THAT?” · **Jamal:** “Not our priest.” |
+| “Speak now…” | **Grace:** “I’ll speak now! Give us our cake back!” (Nobody answers her) |
+| “'Ghrill death do us part.” | **Grace:** “Jamal, do NOT say ‘I do’.” · **Jamal:** “I wasn’t going to.” |
 
 Names for the rest of the cult, Claude's, NOT approved: all of them, the Wurstshippers; the Kneelers, Underdogs; the ones on all fours, Downward Dogs; the Bearer, the Coldcutter; the Watcher, the Dogwatch; the Choir, the Choirizo; the astronauts once they've turned, Frankonauts.
 
