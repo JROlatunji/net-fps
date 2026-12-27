@@ -319,7 +319,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
       // (the airlock's ours, and it's been looked after)
       const ours = b.z1 > -3.05 && b.z0 < 20.5 && Math.abs(b.x0) < 3.5 && Math.abs(b.x1) < 3.5 && b.y1 > -3 && b.y1 < 7.1;
       if (ours) { box(b, tone(kind === 4 ? 0.8 : 1.5, 0)); continue; }
-      if (kind === 1) this.chunk(b, tone(1, 1));
+      if (kind === 1) this.chunk(b, b.m === 'black' && b.y1 === -88 ? tone(0.8, 4) : tone(1, 1)); // (the bottom of the leap: dark, but for the lamp. hub.js)
       else box(b, tone({ inside: 0.8, blocks: 0.7, post: 0.9, pale: 1.2, rock: 0.5, moss: 0.8 }[b.m] ?? 1, kind));
       const green = kind !== 1 && { bed: [0.16, 0.09, 0.05] }[b.m];
       if (green) list.at(-1)[1] = [...green, kind];
@@ -906,6 +906,8 @@ export const dressed = (LeapsView) => class extends LeapsView {
     if (!this.root.visible) return this.jet?.keep(null), void suitHands(this.game, false);
     { const k = this.rends.list.findIndex((o) => o.door); const when = d.lp?.r?.[k]; this.hub.update(when ? Math.max(0, (this.T ?? 0) - when) : -1); }
     const clock = this.game.leaper?.T !== undefined && !this.game.obs ? this.game.leaper.T + this.game.stepAcc : this.T;
+    // (it's night down there by the time you get to the leap of faith: all there is to see is one small light)
+    { const n = clamp((this.game.camera.position.x - 279) / 22); const k = 1 - 0.9 * n * n * (3 - 2 * n); for (const c of ['earth', 'green', 'rim']) this.uni[c].value.set(this.look[c]).multiplyScalar(k); }
     this.rams.update(clock), this.puffs.update(clock, this.jet);
     for (const f of this.flaps) (f.glow.value.w = f.lit.visible ? 1 : 0), (f.lit.visible = false);
     this.flaps.forEach((f, i) => (this.under[i].k = f.glow.value.w ? 1 : 0.08));
