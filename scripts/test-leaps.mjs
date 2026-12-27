@@ -260,6 +260,33 @@ for (const alone of [true, false]) {
   if (!alone) assert.ok(b.dir.stage === 'leaps' && !b.dir.lv.open, 'the door waits for you');
   console.log(`six bots${alone ? '' : ', and you stood at the start'}: ${t.toFixed(0)} s, falls ${falls.join(' ')}, ${most.toFixed(0)} ms at the slowest`);
 }
+// the Choir over the tiny hole: who's next is known before they sing; what they sing gets you if you stand there, once each; and it breaks on what you're stood on
+{
+  const { SHOT, landing } = await import('../js/leapsrun.js');
+  const c = createWorld({ seed: 5, map: STATION, startCp: LEAPS_CP });
+  addPlayer(c, 'me', undefined, 'mother');
+  const p = c.players.get('me');
+  const heard = [];
+  let last = 0;
+  const run = (s, each = () => {}) => { for (let i = 0; i < s * 60; i++) applyInput(c, 'me', still()), i % 2 && (tickWorld(c, DT * 2), each(), c.log.forEach((e) => e.seq > last && ((last = e.seq), e.k === 'leap' && heard.push(e)))); };
+  while (c.dir.lv.lock) run(1);
+  p.lv.rail = J.RAILS.findLastIndex((r) => r[4] <= 7); // (or being this far down is falling)
+  const o = J.BLAST[3];
+  const x = (o.x0 + o.x1) / 2;
+  const z = (o.z0 + o.z1) / 2;
+  run(20, () => Object.assign(p.m, { x, y: o.y, z, vx: 0, vy: 0, vz: 0, g: 1 }));
+  const sung = heard.filter((e) => e.what === 'bolt');
+  const hits = heard.filter((e) => e.what === 'hit');
+  assert.ok(sung.length > 15 && sung.length < 25 && new Set(sung.map((e) => e.g)).size === 3, 'all three of them sing: ' + sung.length);
+  assert.ok(sung.slice(1).every((e, i) => e.g === sung[i].n && e.b === sung[i].b + 1), 'and whoever was getting ready to');
+  assert.ok(hits.length > 10 && new Set(hits.map((e) => e.b)).size === hits.length && hits.every((e) => sung.some((q) => q.b === e.b)), 'and each gets you once: ' + hits.length);
+  // (at your feet, it's the platform that stops it; past the edge of it, nothing does)
+  const from = [J.GUN[1][0], J.GUN[1][1] + 1.9, J.GUN[1][2]];
+  const at = (q) => { const v = q.map((n, i) => n - from[i]); const l = Math.hypot(...v); return [v.map((n) => (n / l) * SHOT.v), l / SHOT.v]; };
+  const [v, t] = at([x, o.y, z]);
+  assert.ok(Math.abs(landing(J, from, v) - t) < 1e-6 && landing(J, from, at([o.x1 + 3, o.y, z])[0]) === SHOT.life);
+  console.log(`the Choir: ${sung.length} sung in 20 s, ${hits.length} got you`);
+}
 // every way through is blown, by whoever's getting to it, and well before they're there
 {
   const { list } = along();

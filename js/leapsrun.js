@@ -15,7 +15,7 @@ const BACK = 0.9; // s from falling to being back at your checkpoint
 const DEN = 2.6; // s till the cult has you, through one of the wrong portals
 const ALL_IN = 2; // s after the last one's in, till the door opens
 const THROUGH = 6; // s from the first of you getting to the end of the corridor, till it's over
-const SHOT = { every: 0.9, far: 62, v: 19, r: 0.95, push: 0.15, life: 4 };
+export const SHOT = { every: 0.9, far: 62, v: 19, r: 0.95, push: 0.15, life: 4 };
 const DID = [null, 'shoved', 'blown', 'stranded', 'portal'];
 
 // One step of it. All of it's in the state, as plain numbers, so that it's the same on your own machine as on the host's. lp: 1, in here; T: the clock everything moves by; od: the last door's open; hd: the first one is;
@@ -179,7 +179,17 @@ export function stepLeaps(world, d, dt, { over, say = () => {}, speak = () => {}
   if (V.end >= 0 && ((V.end -= dt) <= 0 || who.every(({ m }) => m.y < -80 && m.x > J.DOOR.x1 + 6))) clearHorde(world.horde), over();
 }
 
-// The three over the tiny hole
+// How long one of theirs has got: till it runs out, or lands on one of the little platforms on the shafts. (hymns.js too: the same sum, so it breaks where it stops)
+export function landing(J, p, v) {
+  let t = SHOT.life;
+  for (const o of J.BLAST) {
+    const at = (o.y - p[1]) / v[1];
+    if (at > 0 && at < t && J.over(o, [p[0] + v[0] * at, o.y, p[2] + v[2] * at], -0.15)) t = at;
+  }
+  return t;
+}
+
+// The three over the tiny hole: the Choir (the Groom, Dec 27)
 function shoot(world, d, dt, all) {
   const J = leaps();
   const V = d.lv;
@@ -188,13 +198,18 @@ function shoot(world, d, dt, all) {
   if (near.length && (V.shot -= dt) <= 0) {
     V.shot = SHOT.every / Math.min(3, near.length);
     const { m } = near[Math.floor(world.rand() * near.length)];
-    const g = J.GUN[Math.floor(world.rand() * J.GUN.length)];
+    // (who's next is settled now, so you can see them getting ready to)
+    const pick = () => Math.floor(world.rand() * J.GUN.length);
+    const n = V.gun ?? pick();
+    V.gun = pick();
+    const g = J.GUN[n];
     const p = [g[0], g[1] + 1.9, g[2]];
     const v = [m.x - p[0], m.y + 1 - p[1], m.z - p[2]];
     const l = Math.hypot(...v) || 1;
-    const b = { p, v: v.map((q) => (q / l) * SHOT.v), t: SHOT.life };
+    const b = { p, v: v.map((q) => (q / l) * SHOT.v), t: 0, id: (V.sung = (V.sung ?? 0) + 1) };
+    b.t = landing(J, p, b.v);
     V.bolts.push(b);
-    world.events.push({ k: 'leap', what: 'bolt', from: p.map((q) => Math.round(q * 100) / 100), v: b.v.map((q) => Math.round(q * 100) / 100) });
+    world.events.push({ k: 'leap', what: 'bolt', b: b.id, g: n, n: V.gun, s: Math.round(V.shot * 100) / 100, from: p.map((q) => Math.round(q * 100) / 100), v: b.v.map((q) => Math.round(q * 100) / 100) });
   }
   for (const b of V.bolts) {
     b.t -= dt;
@@ -204,7 +219,7 @@ function shoot(world, d, dt, all) {
       if (b.t <= 0 || Math.hypot(b.p[0] - m.x, b.p[1] - m.y - 0.9, b.p[2] - m.z) >= SHOT.r) continue;
       b.t = 0;
       (m.vx += b.v[0] * SHOT.push), (m.vz += b.v[2] * SHOT.push), (m.g = 0);
-      world.events.push({ k: 'leap', p: p.id, what: 'hit' });
+      world.events.push({ k: 'leap', p: p.id, what: 'hit', b: b.id });
     }
   }
   V.bolts = V.bolts.filter((b) => b.t > 0);

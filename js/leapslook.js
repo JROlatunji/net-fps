@@ -20,6 +20,7 @@ import { CHASING, CLIMBING, CULTIST, STAGGERED, WINDING } from './horde.js';
 import { POURED, Pours } from './pours.js';
 import { Jets } from './jets.js';
 import { Puffs } from './puffs.js';
+import { Hymns } from './hymns.js';
 import { Jetstream, jetOf } from './jetstream.js';
 import { LOCK } from './level3.js';
 import { Horror, roof } from './leapshorror.js';
@@ -540,8 +541,8 @@ export const dressed = (LeapsView) => class extends LeapsView {
     for (const m of this.men) this.root.add(m.root);
     // the ones who don't go anywhere: over the tiny hole, and in the room behind some of the portals
     const { CULT, DEN } = this.J;
-    this.stood = [...CULT.map((p) => [p, 'bearer']), ...Array.from({ length: 9 }, (_, i) => [[DEN[0] + 4.6 * Math.cos(i * 0.7), DEN[1], DEN[2] + 4.6 * Math.sin(i * 0.7)], i % 3 ? 'chorister' : 'bearer'])].map(([p, kind], i) => {
-      const o = this.cult.add(kind, i < 3 ? 1.15 : 0.95, this.root);
+    this.stood = [...CULT.map((p) => [p, 'chorister']), ...Array.from({ length: 9 }, (_, i) => [[DEN[0] + 4.6 * Math.cos(i * 0.7), DEN[1], DEN[2] + 4.6 * Math.sin(i * 0.7)], i % 3 ? 'chorister' : 'bearer'])].map(([p, kind], i) => {
+      const o = this.cult.add(kind, i < 3 ? 1.55 : 0.95, this.root);
       o.root.position.set(...p);
       o.root.rotation.y = Math.PI;
       o.den = i > 2;
@@ -626,6 +627,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
     super.moving();
     this.rams = new Rams(this, this.pushers);
     this.puffs = new Puffs(this, this.blasts); // (what goes off on the shafts)
+    this.hymns = new Hymns(this, this.bolts); // (and what the Choir over the tiny hole sing at you there)
     // (and the machine's slabs and jaws. rams.js)
     const jag = (m, id, lead, tooth) => { const { x, y, z } = m.scale; (m.geometry = bite(this, x, y, z, id, lead, tooth)), (m.material = this.torn), m.scale.setScalar(1); };
     this.beams.forEach(({ k }, i) => jag(k.children[0], 3 + i, [1, 0]));
@@ -910,6 +912,8 @@ export const dressed = (LeapsView) => class extends LeapsView {
       if (av && to && av.group.position.distanceTo(P.spot(e.n)) < FAR) (av.haul = new Haul(av, to, PULL)), P.fell(e.n, () => (game.remote.get(e.p) === av ? av.haul?.chest : null));
     }
     const hear = (n, l, w, r) => (game.sound.place?.(e.x, e.z), game.sound.sfx(n, l * Math.max(0, 1 - _v.set(e.x, e.y, e.z).distanceTo(game.camera.position) / 30), w, r), game.sound.place?.(null));
+    if (e.what === 'bolt') this.hymns.sing(e);
+    if (e.what === 'hit') this.hymns.hit(e.b, mine);
     if (e.what === 'creep') hear('clang', 0.45, 0, 0.8), hear('clang', 0.3, 0.35, 1.1), hear('clang', 0.35, 0.7, 0.95);
     if (e.what === 'lost') this.killed(e);
     if (e.what === 'rear') hear('sdRumble', 0.6, 0, 1.9);
@@ -934,7 +938,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
     // (it's night down there by the time you get to the leap of faith: all there is to see is one small light)
     { const n = clamp((this.game.camera.position.x - 279) / 22); const k = 1 - 0.9 * n * n * (3 - 2 * n); for (const c of ['earth', 'green', 'rim']) this.uni[c].value.set(this.look[c]).multiplyScalar(k); }
     { const M = this.J.MACH; const near = Math.hypot(this.game.camera.position.x - M.at[0], this.game.camera.position.z - M.at[2] - 60) < 170; for (const { k } of this.beams) k.visible = near; for (const { up, low } of this.gates) (up.visible = near), low && (low.visible = near); }
-    this.rams.update(clock), this.puffs.update(clock, this.jet);
+    this.rams.update(clock), this.puffs.update(clock, this.jet), this.hymns.update(dt, time, this.stood);
     for (const f of this.flaps) (f.glow.value.w = f.lit.visible ? 1 : 0), (f.lit.visible = false);
     this.flaps.forEach((f, i) => (this.under[i].k = f.glow.value.w ? 1 : 0.08));
     this.far.position.copy(this.game.camera.position);
