@@ -1,5 +1,6 @@
 // Level 3's music (the Groom, Dec 27): it starts as Jamal says which way you're going (“Round the outside”), and plays round and round from then on, whether anybody's fighting or not. It
 // fades for whoever's talking, and nearly right away for the three who lead the cult (audio.js under).
+// Through the portal it fades right out, for that place's own music (his; otherworld.js), and it's back as you leave. It's still going, silently, so it comes back on the beat.
 // It's started by the level's clock, on the beat of it, and goes round in a whole number of bars. So it's the same bar for everybody, and by the time you get to Ghrill she and it are together
 // already (answersview.js).
 import { LOCK_SAYS } from './level3.js';
@@ -15,8 +16,8 @@ const apart = (s, of) => round(s + of / 2, of) - of / 2;
 // s from a sound being played to you hearing it: a lot, on wireless headphones
 export const late = (ctx) => Math.min(0.4, ctx?.outputLatency || ctx?.baseLatency || 0);
 
-// Every frame. T: the level's clock; strict: it matters that it's in step. Says what the time is by the song, as you're hearing it: or the clock's, if there isn't one
-export function levelSong(sound, T, strict) {
+// Every frame. T: the level's clock; strict: it matters that it's in step; away: you're through the portal. Says what the time is by the song, as you're hearing it: or the clock's, if there isn't one
+export function levelSong(sound, T, strict, away) {
   if (!sound) return T;
   sound.always = T >= SAYS;
   const { ctx } = sound;
@@ -28,6 +29,10 @@ export function levelSong(sound, T, strict) {
   let from = round(T + late(ctx) - first, song.long);
   const A = sound.levelSong;
   if (A && A.src === sound.music) {
+    if (A.away !== away) {
+      A.away = away;
+      A.up.gain.cancelScheduledValues(t), A.up.gain.setValueAtTime(A.up.gain.value, t), A.up.gain.setTargetAtTime(away ? 0 : 1, t, away ? 0.35 : 0.8);
+    }
     const by = apart(t - late(ctx) - A.t0 - T, song.bar);
     if (Math.abs(by) < APART || !strict || T === A.T) A.off = 0; // (and not while it's paused)
     else A.off ||= t;
@@ -38,12 +43,12 @@ export function levelSong(sound, T, strict) {
   }
   const src = Object.assign(ctx.createBufferSource(), { buffer: sound.track, loop: true, loopStart: song.at, loopEnd: song.at + song.long });
   const up = ctx.createGain();
-  up.gain.setValueAtTime(0, t), up.gain.linearRampToValueAtTime(1, t + 0.06);
+  up.gain.setValueAtTime(0, t), up.gain.linearRampToValueAtTime(away ? 0 : 1, t + 0.06);
   src.connect(up).connect(sound.musicOut);
   src.onended = () => up.disconnect();
   src.start(t, song.at + from);
   sound.music?.stop(t + 0.04);
   // (t0: when the clock would have been at 0, by it)
-  (sound.music = src), (sound.musicT0 = t - song.at - from), (sound.levelSong = { src, t0: t - from - first, first, set: t, off: 0, T });
+  (sound.music = src), (sound.musicT0 = t - song.at - from), (sound.levelSong = { src, up, away, t0: t - from - first, first, set: t, off: 0, T });
   return T;
 }

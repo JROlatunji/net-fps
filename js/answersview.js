@@ -33,7 +33,7 @@ export class Answers {
     const { x, y, z } = camera.position;
     const way = d.lp?.c ?? -1;
     const here = !away && facing(x, y - 1.5, z);
-    const song = levelSong(sound, clock, here); // (all the way through the level, not only here: levelsong.js)
+    const song = levelSong(sound, clock, here, away); // (all the way through the level, not only here: levelsong.js)
     // (a machine that can't keep up: she's still on the beat, but the portals go by the clock, or they'd look open when they're shut)
     const T = (this.T = Math.abs(song - clock) < FAR ? song : clock);
     const at = singing(T);
