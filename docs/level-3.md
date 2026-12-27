@@ -135,7 +135,7 @@ You run and jump as you always have, with two changes. You learn both in the air
 
 Nobody dies from it. The magnet has you back at your last checkpoint a second later, with all your health.
 
-- **The checkpoints are small magnet holsters,** the same as the one on the module for experiments (his, Dec 26; they were yellow handrails, and nobody calls them that any more). There are 10 (he cut 13 of the 23, Dec 27). Get to it and the space magnet's plugged in there, and that's what pulls you back if you fall. **Everybody has their own** (his, Dec 27): you only see yours, nobody else's getting further does anything for you, and nobody's brought along to the last room. (After 90 s its door goes without them.)
+- **The checkpoints are small magnet holsters,** the same as the one on the module for experiments (his, Dec 26; they were yellow handrails, and nobody calls them that any more). There are 10 (he cut 13 of the 23, Dec 27). Get to it and the space magnet's plugged in there, and that's what pulls you back if you fall. **Everybody has their own** (his, Dec 27): you only see yours, nobody else's getting further does anything for you, and nobody's brought along to the last room. (Its door waits for all of them.)
 - **It costs you time, and it's on the scorecard:** falls get a column. No health lost while you're jumping.
 - **Fall three times from the same rail** and you come back at the next one, if one of your friends is already there. They've reeled you in.
 - **The door at the end of each section opens once half of you are there.** Twenty seconds later everybody else is pulled in. Nobody waits for ever, and nobody misses the fight.
@@ -168,7 +168,7 @@ So being slow costs you something everybody can see, and it never ends the level
 
 **In the game (Dec 26, his: “I'm good with it, let's build it into the game”).** After the opening, everybody's in the hole. `js/leaps.js` is the layout and how you move, and the only copy: his page and the checks use it too. `js/leapsrun.js` is the host's side, `js/leapsview.js` the plain blocks. After the last corridor it's the scorecard, till there's a fight there. **Claude's, NOT approved:**
 - **Bots play it** like anybody (his: “human like and run the puzzles like normal”): the same buttons and rules, `js/leapsbot.js`. They know the way, but not which portal's right. They look before they jump, wait for gaps, get it wrong now and then, fall, and have another go: about five minutes, and one to five falls each. More than two sections in front of the first of you, they stop and wait a bit (40 s in all). How good they are is Claude's.
-- **Nobody's left behind:** the last door opens 2 s after you're all in. Once half of you are, it waits 90 s, and then whoever's left is brought along. (Bots don't count.)
+- **Nobody's left behind:** the last door opens 2 s after you're all in, and not before: no timer (his, Dec 27). (Bots don't count.)
 - After one of you gets to the end of the corridor, everybody else has 6 s.
 - The words on the screen (“Handrail”, “Shoved”, “Not that one”), and “Get to the far side of the station”.
 
