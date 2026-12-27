@@ -10,6 +10,7 @@ import { root, out } from './build.mjs';
 import { CHANT, OPEN, OPEN_NOISES, OPEN_SAYS, STATION, chantAt } from '../js/level3.js';
 import { LINES, lineTime } from '../js/grace.js';
 import { MAP } from '../js/level1.js';
+import { PLAYER_IDS } from '../js/cast.js';
 import { addPlayer, applyInput, createWorld, replay, tickWorld, worldEntities } from '../js/sim.js';
 
 let bad = 0;
@@ -100,6 +101,30 @@ if (!process.env.SIM) {
       most = await page.evaluate(([a, b]) => { const g = window.__game; g.renderer.info.autoReset = false; g.renderer.info.reset(); g.render(); const { calls, triangles } = g.renderer.info.render; g.renderer.info.autoReset = true; return [Math.max(a, calls), Math.max(b, triangles)]; }, most);
     }
     check(`${name}: not too much to draw`, most[0] < 260 && most[1] < 260000, `${most[0]} calls, ${most[1]} triangles at most`);
+    // (round the magnet: nobody's arms going round and round. Most any arm turns in 1/30 s, degrees.
+    // Everybody there is: the Groom's clip moves his arms, which hid it)
+    const flail = await page.evaluate(([from, ids]) => {
+      const g = window.__game;
+      const { bay } = g.scenery;
+      const { net } = bay.game;
+      const { roster } = net;
+      bay.ashore();
+      net.roster = () => Object.fromEntries(ids.map((char) => [char, { char }]));
+      bay.board();
+      net.roster = roster;
+      const { crew } = bay;
+      const arms = crew.flatMap((f) => ['L', 'R'].map((e) => f.bones.get('UpperArm' + e))).filter(Boolean);
+      let was = null;
+      let most = 0;
+      for (let n = 0; n < 60; n++) {
+        g.scenery.update({ ...g.net.entities()['d:0'], st: 'space', t: from + 1 + n / 30 }, 1 / 30, from + 1 + n / 30);
+        if (was) arms.forEach((b, i) => (most = Math.max(most, (was[i].angleTo(b.quaternion) * 180) / Math.PI)));
+        was = arms.map((b) => b.quaternion.clone());
+      }
+      bay.ashore(), bay.board(); // (whoever's really here)
+      return { arms: arms.length, most };
+    }, [OPEN.plan, PLAYER_IDS]);
+    check(`${name}: nobody's arms flail`, flail.arms === 2 * PLAYER_IDS.length && flail.most < 5, JSON.stringify(flail));
     check(`${name}: every shot is filmed`, filmed === shots.length, `${filmed} of ${shots.length}`);
     const jumps = await page.evaluate((t) => new Promise((done) => {
       const g = window.__game;
