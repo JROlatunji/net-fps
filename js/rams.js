@@ -7,6 +7,7 @@ import { NOISE, SNAP } from './devoted.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const some = (n, k = 1) => (((Math.sin(n * 127.1 + k * 311.7) * 43758.5453) % 1) + 1) % 1;
 const clamp = (v) => Math.max(0, Math.min(1, v));
+const SEEN = 130; // m
 const PROUD = 0.27; // m it sticks out of the wall while it's waiting
 
 export class Rams {
@@ -35,7 +36,7 @@ export class Rams {
       licks.frustumCulled = false;
       const lamp = look.lamp(V(...o.c).add(V(o.n[0] * 1.2, o.h * 0.6, o.n[1] * 1.2)), look.look.neon, 5 + o.w * 0.35, 1.7);
       lamp.k = 0;
-      return { o, ram, licks, e, lamp };
+      return { o, g, ram, licks, e, lamp };
     });
   }
 
@@ -154,7 +155,10 @@ export class Rams {
 
   // T: the clock everything moves by
   update(T) {
-    for (const [i, { o, ram, licks, e, lamp }] of this.list.entries()) {
+    const eye = this.look.game.camera.position;
+    for (const [i, { o, g, ram, licks, e, lamp }] of this.list.entries()) {
+      // (from the other end of the station there's nothing of it to see, and a phone's got enough to draw)
+      if (!(g.visible = Math.hypot(o.c[0] - eye.x, o.c[1] - eye.y, o.c[2] - eye.z) < SEEN)) { lamp.k = 0; continue; }
       const { frost, out } = this.look.J.push(i, T);
       const p = (((T - o.late) % o.every) + o.every) % o.every;
       const go = o.every - o.hold - 0.6;

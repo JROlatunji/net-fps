@@ -165,32 +165,29 @@ function lay() {
   CYL.push({ x: DRUM[0], z: DRUM[2], r: 16.7, y0: -52, y1: -20 }), RING.push({ x: DRUM[0], z: DRUM[2], r0: 16.7, r1: 17.35, y: -37 });
   const round = (d, k = 17.1) => { const q = (d * Math.PI) / 180; return [64 + k * Math.sin(q), -2 + k * Math.cos(q), -37]; };
   slab(76.4, 82, 8, 11.6, -37, 'black');
-  girder([64, -2, -52], [114.8, 3, -67], 2.4), girder([50, -14, -40], [150, -40, -60]), sails([90, -30, -48], [90, -30, -8]), sails([110, -36, -52], [110, -36, -12]), girder([64, -2, -20], [64, -2, 20], 2.4), sails([64, 0, 18], [64, 40, 18]);
+  girder([64, -2, -52], [121.2, 11.8, -62], 2.4), girder([50, -14, -40], [150, -40, -60]), sails([90, -30, -48], [90, -30, -8]), sails([110, -36, -52], [110, -36, -12]), girder([64, -2, -20], [64, -2, 20], 2.4), sails([64, 0, 18], [64, 40, 18]);
   rail(50.2, 9.9, -37, -0.4);
   go(50, 9.2, -37), look(1.2, 60, 14, -37);
   for (let d = -50; d <= 46; d += 4) go(...round(d), 4);
   go(78, 9.8, -37), go(81.6, 9.8, -37), look(3.2, 113, 21.8, -86), hop(112.2, 21.8, -88, 'The leap of faith');
   // 11. Through the door, and a room to wait for everybody in: with a window, so you can watch them jump. Then the door, a corridor, and the first fight
   from(228.8, -108, 1), (SEC = 11), sign(126, 9, -78);
-  slab(112.4, 117, 7.2, 12.4, -88, 'black', 0.5), slab(117, 118, 8.3, 11.3, -88, 'floor', 0.5); // (somewhere to land, outside a round door like the one you left by: his, Dec 27)
-  // The end of a great round module, lying on its side (the Groom, Dec 27: it was a wall, and out of place), with the way in near the bottom of it. As high as the wall was: come in too
-  // high and you hit the face of it, and drop on to the ledge. In slices, with a way through for the door and the window; leapslook.js draws it round
-  const HUB = { x0: 345.8, x1: 394.8, y: -68, z: -98, r: 26 };
-  const GAPS = [[8.3, 11.3, -88.5, -84.9], [12, 16.4, -87.2, -84.4]], CUTS = [...new Set([...Array.from({ length: 27 }, (_, i) => -94 + 2 * i), ...GAPS.flatMap((g) => [g[2], g[3]])])].sort((a, b) => a - b);
-  for (let i = 0; i < CUTS.length - 1; i++) {
-    const [u0, u1] = [CUTS[i], CUTS[i + 1]], half = Math.sqrt(HUB.r ** 2 - ((u0 + u1) / 2 - HUB.y) ** 2), here = GAPS.filter((g) => g[2] < u1 && g[3] > u0);
-    let r = 10 - half;
-    for (const g of [...here, [10 + half]]) (box(117, 118, r, g[0], u0, u1, 'hull').disc = true), (r = g[1]);
-  }
-  box(117.4, 117.6, 12, 16.4, -87.2, -84.4, 'glass');
-  slab(118, 138, 0, 19, -88, 'floor'), box(118, 138, -0.4, 0, -88, -82.6, 'pale'), box(118, 138, 19, 19.4, -88, -82.6, 'pale'), box(118, 138.4, -0.4, 19.4, -82.6, -82.2, 'pale'), box(118, 118.1, 0, 19, -84.4, -82.6, 'pale'), across(138, -0.4, 19.4, -88, -82.6, 7.6, 11.4, -88, -84.6, 'pale', 0.6);
-  slab(138, 158, 7.6, 11.4, -88, 'floor'), box(138.6, 158, 7.2, 7.6, -88, -84.6, 'inside'), box(138.6, 158, 11.4, 11.8, -88, -84.6, 'inside'), box(138.6, 158, 7.2, 11.8, -84.6, -84.2, 'inside');
-  for (const r of [1.4, 17.6]) box(121, 135, r - 0.5, r + 0.5, -88, -87.5, 'bed');
-  const DOOR = { ...span(138.1, 138.5, 7.6, 11.4), y0: -88, y1: -84.6 };
-  for (let i = 0; i < 16; i++) PADS.push(w(123 + 3.2 * (i % 4), 3.8 + 3.8 * (i >> 2), -88));
-  rail(122, 10, -88);
-  go(124, 9.8, -88), look(2, 117, 14, -86), go(132, 9.5, -88), op('room', 7, w(140, 9.5, -86)), go(154, 9.5, -88), look(1.5, 170, 9.5, -87);
-  const GOAL = w(153, 9.5, -88);
+  slab(112.4, 117.4, 7.2, 12.4, -88, 'black', 0.5), slab(117.4, 120.5, 8.3, 11.3, -88, 'floor', 0.5); // (somewhere to land, outside a round door like the one you left by: his, Dec 27)
+  // A tall round module, stood on its end (his drawing, Dec 27: about 2¾ times as high as it's wide; it had been a wall, and then far too big a one on its side). The ledge you leap from
+  // is out in front of the top of it, and the door's near the bottom. Come in too high and you hit it, and drop on to the platform. It's a shell (step, below): hub.js draws it, and
+  // everything else in here is inside it. gap: [z, half as wide, how high], where the door is
+  const HUB = { x: 357.8, z: -98.2, r: 12, y0: -96, y1: -30, thick: 1.2, gap: [-98.2, 1.5, -88.6, -84.9] };
+  const front = (r0, r1, u0, u1) => box(120.1, 120.5, r0, r1, u0, u1, 'pale');
+  box(117.4, 120.5, 7.9, 8.3, -88, -84.9, 'inside'), box(117.4, 120.5, 11.3, 11.7, -88, -84.9, 'inside'), box(117.4, 120.5, 7.9, 11.7, -84.9, -84.5, 'inside');
+  front(2, 8.3, -88, -82.6), front(8.3, 11.3, -84.9, -82.6), front(11.3, 13.7, -88, -82.6), front(13.7, 16.4, -88, -87.2), front(13.7, 16.4, -84.4, -82.6), front(16.4, 17.6, -88, -82.6), box(120.2, 120.3, 13.7, 16.4, -87.2, -84.4, 'glass');
+  slab(120.5, 137.5, 2.4, 17.2, -88, 'floor'), box(120.5, 137.5, 2, 2.4, -88, -82.6, 'pale'), box(120.5, 137.5, 17.2, 17.6, -88, -82.6, 'pale'), box(120.1, 137.9, 2, 17.6, -82.6, -82.2, 'pale'), across(137.5, 2, 17.6, -88, -82.6, 7.9, 11.7, -88, -84.6, 'pale', 0.6);
+  slab(137.5, 157.5, 7.9, 11.7, -88, 'floor'), box(138.1, 157.5, 7.5, 7.9, -88, -84.6, 'inside'), box(138.1, 157.5, 11.7, 12.1, -88, -84.6, 'inside'), box(138.1, 157.5, 7.5, 12.1, -84.6, -84.2, 'inside');
+  for (const r of [3.3, 16.3]) box(123, 135, r - 0.5, r + 0.5, -88, -87.5, 'bed');
+  const DOOR = { ...span(137.6, 138, 7.9, 11.7), y0: -88, y1: -84.6 };
+  for (let i = 0; i < 16; i++) PADS.push(w(124.2 + 3.2 * (i % 4), 5.3 + 3 * (i >> 2), -88));
+  rail(123, 9.8, -88);
+  go(119, 9.8, -88), go(125, 9.8, -88), look(2, 117, 14, -86), go(132, 9.8, -88), op('room', 7, w(139.5, 9.8, -86)), go(153.5, 9.8, -88), look(1.5, 170, 9.8, -87);
+  const GOAL = w(152.5, 9.8, -88);
   // (where one of the wrong ones puts you)
   from(230, 60, 1), tunnel(-6, 6, -6, 6, -32, 4, 'rock'), box(-6.4, -6, -6.4, 6.4, -32, -28, 'rock'), box(6, 6.4, -6.4, 6.4, -32, -28, 'rock');
   const DEN = w(0, 0, -32), BEHIND = [230.8, -32, -120];
@@ -329,6 +326,8 @@ function lay() {
     // the drum, and the bit of a ledge round it
     for (const o of RING) { const q = Math.hypot(p[0] - o.x, p[2] - o.z); if (v[1] <= 0.1 && q < o.r1 + 0.2 && p[1] <= o.y && p[1] > o.y - 0.5) land(o.y); }
     for (const c of CYL) { const [x, z] = [p[0] - c.x, p[2] - c.z], q = Math.hypot(x, z); if (q < c.r + P.r) (p[0] = c.x + (x / q) * (c.r + P.r)), (p[2] = c.z + (z / q) * (c.r + P.r)); }
+    // the tall round module at the bottom of the leap: round on the outside, and nothing to it on the inside (what's in there has walls of its own)
+    { const { x: hx, z: hz, r, y0, y1, thick, gap } = HUB, [x, z] = [p[0] - hx, p[2] - hz], q = Math.hypot(x, z); if (q < r + P.r && q > r - thick && p[1] < y1 && p[1] + P.tall > y0 && !(x < 0 && Math.abs(p[2] - gap[0]) < gap[1] && p[1] > gap[2] && p[1] + P.tall < gap[3] + 0.05)) (p[0] = hx + (x / q) * (r + P.r)), (p[2] = hz + (z / q) * (r + P.r)); }
     if (was && !s.on) p[1] += 0.05;
     let what = null;
     if (s.on && marked) {

@@ -310,7 +310,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
       }
     };
     for (const b of J.B.flatMap(cut)) {
-      if (b.m === 'cap' || b.m === 'can' || b.disc) continue; // (disc: hub.js)
+      if (b.m === 'cap' || b.m === 'can') continue;
       if (b.m === 'glass') { this.add(this.cube, super.mat(0x0c3450, { flat: 1, see: 0.09 }), (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2).scale.set(b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0); continue; }
       const other = otherworldly(b); // (through the portal: otherworld.js)
       if (other === 'gone') continue;
@@ -908,6 +908,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
     const clock = this.game.leaper?.T !== undefined && !this.game.obs ? this.game.leaper.T + this.game.stepAcc : this.T;
     // (it's night down there by the time you get to the leap of faith: all there is to see is one small light)
     { const n = clamp((this.game.camera.position.x - 279) / 22); const k = 1 - 0.9 * n * n * (3 - 2 * n); for (const c of ['earth', 'green', 'rim']) this.uni[c].value.set(this.look[c]).multiplyScalar(k); }
+    { const M = this.J.MACH; const near = Math.hypot(this.game.camera.position.x - M.at[0], this.game.camera.position.z - M.at[2] - 60) < 170; for (const { k } of this.beams) k.visible = near; for (const { up, low } of this.gates) (up.visible = near), low && (low.visible = near); }
     this.rams.update(clock), this.puffs.update(clock, this.jet);
     for (const f of this.flaps) (f.glow.value.w = f.lit.visible ? 1 : 0), (f.lit.visible = false);
     this.flaps.forEach((f, i) => (this.under[i].k = f.glow.value.w ? 1 : 0.08));
