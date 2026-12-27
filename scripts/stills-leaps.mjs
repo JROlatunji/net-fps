@@ -65,6 +65,12 @@ const PLACES = {
   come: [[-6, -44.4, -185], [-6, -45.6, -191], 40, -1, 3, undefined, { ago: 99, dogs: [[-5.2, -46, -189.6, 3.1, 3], [-7.2, -46, -191.5, 3.1, 2], [-8.1, -47.3, -188.6, -1.57, 0]] }],
   fly_: [[4, 1.4, -36], [1.5, 1.2, -42], 40, -1, 0, undefined, { ago: 99, fly: [[0.2, 0.3, -40.5, 'float'], [2.4, 1, -41.5, 'push'], [4.6, 0.2, -41, 'fall']] }],
   flyb: [[1.2, 1.6, -44.6], [1.6, 1.2, -41], 40, -1, 0, undefined, { ago: 99, fly: [[0.2, 0.3, -40.5, 'float'], [2.4, 1, -41.5, 'push'], [4.6, 0.2, -41, 'fall']] }],
+  // (everybody's jets: their colours, their smoke, and every way they move)
+  jets1: [[4, 1.8, -34], [1.5, 1.2, -42], 40, -1, 0, undefined, { ago: 99, fly: [[-1.6, 1.6, -41, 'across'], [1, 1.2, -41.5, 'push'], [3.4, 0.8, -41, 'float'], [5.6, 1.4, -42, 'cough']] }],
+  jets2: [[1.2, 1.6, -46.6], [1.6, 1.2, -41], 40, -1, 0, undefined, { ago: 99, fly: [[-1.6, 1.6, -41, 'across'], [1, 1.2, -41.5, 'push'], [3.4, 0.8, -41, 'float'], [5.6, 1.4, -42, 'land']] }],
+  jets3: [[0.4, 1.6, 2.4], [0, 1.2, -5], 40, -1, 0, undefined, { ago: 99, open: 3, fly: [[-1.4, 0, -1.6, 'land'], [0.2, 0.7, -2.4, 'tuck'], [1.8, 1.2, -3, 'push']] }],
+  jets4: [[3.4, 1.2, -1.2], [0, 0.9, -1.2], 40, -1, 0, undefined, { ago: 99, fly: [[0.4, 0, 0.4, 'land'], [0.4, 0.2, -0.8, 'tuck'], [0.4, 0.5, -2.2, 'push']] }],
+  jets5: [[8, 1.2, -40], [2, 1, -41], 40, -1, 0, undefined, { ago: 99, fly: [[2.6, 0.6, -38.8, 'fall'], [2.6, 0.6, -41, 'float'], [2.6, 0.4, -43, 'cough']] }],
   // (what shoves you: waiting, about to, and out)
   slab: [[148.5, -36.5, -162], [148.5, -38, -145], 6.2, -1],
   jaws2: [[148.5, -41.8, -113], [148.5, -37.5, -98], 5.72, -1],
@@ -78,6 +84,15 @@ const PLACES = {
   ram4: [[15.3, -44.4, -195.8], [21, -45, -195], 1.2, -1, 10],
   ram5: [[15.3, -44.4, -195.8], [21, -45, -195], 2.3, -1, 10],
   ram6: [[15.3, -44.4, -195.8], [21, -45, -195], 3, -1, 10],
+  // (what goes off on the shafts: waiting, building up, about to, and after; and stood on it. They go at 6.6, and every 6 s)
+  puff0: [[150.6, -42.2, -73.5], [155.4, -43.4, -66], 4, -1, 15],
+  puff1: [[150.6, -42.2, -73.5], [155.4, -43.4, -66], 5.75, -1, 15],
+  puff2: [[150.6, -42.2, -73.5], [155.4, -43.4, -66], 6.4, -1, 15],
+  puff3: [[150.6, -42.2, -73.5], [155.4, -43.4, -66], 6.66, -1, 15],
+  puff4: [[150.6, -42.2, -73.5], [155.4, -43.4, -66], 6.8, -1, 15],
+  puff5: [[150.6, -42.2, -73.5], [155.4, -43.4, -66], 7.15, -1, 15],
+  puffon1: [[154.6, -42.6, -66], [156.7, -43.3, -66], 6.3, -1, 15],
+  puffon2: [[154.2, -42.6, -66], [156.7, -43.3, -66], 6.68, -1, 15],
   // (through the portal)
   world0: [[231.4, -30.4, -120], [242, -30.2, -120], 40, -1, 7, undefined, { ago: 99 }],
   world1: [[241.2, -30.4, -120], [254, -27, -120.4], 40, -1, 7, undefined, { ago: 99 }],
@@ -99,6 +114,13 @@ const PLACES = {
   blocks: [[-7.8, -7.4, -61.5], [-6, -8.4, -78], 3.4, -1],
   squeeze: [[-3, -44.4, -195.6], [20, -44.8, -196], 3.2, -1],
   lift: [[89.6, -45.4, -211.6], [104, -44, -200], 3, -1],
+  // (the two little ledges: from where you jump, from nearer, and stood on them)
+  thin1: [[-6.3, -28.1, -140.8], [5.95, -44, -163], 3, -1],
+  thin2: [[-3, -39.5, -156], [6, -46, -165], 3, -1],
+  thin3: [[5.95, -42.4, -161.6], [6.6, -45, -166], 3, -1],
+  tiny1: [[104.4, -32.4, -200.5], [118, -34.2, -209.4], 3, -1],
+  tiny2: [[111, -31, -204], [118, -36, -210], 3, -1],
+  tiny3: [[117.5, -32.4, -208.7], [118.2, -35, -212], 3, -1],
   shafts: [[149, -42, -85], [149.5, -40, -40], 3, -1],
   tiny: [[146, -41.2, -14.6], [149.6, -52, 12], 3, -1],
   portals: [[149.5, -53, 41], [149.5, -54, 62], 3, -1],
@@ -163,9 +185,24 @@ const errors = [];
       const CULTIST = 22;
       g.dogs.clear(), (more?.dogs ?? []).forEach(([x, y, z, yaw, state], i) => g.dogs.set(9000 + i, { x, y, z, yaw, state, kind: CULTIST, flash: 0, rear: state === 3 ? 1 : 0 }));
       for (const [id, o] of [...g.remote]) if (id.startsWith('pal')) g.removeAvatar(o), g.remote.delete(id);
-      (more?.fly ?? []).forEach(([x, y, z, how], i) => { const o = g.createAvatar(['bestman', 'maid', 'dj'][i]); o.group.position.set(x, y, z), (o.group.rotation.y = 0.6), g.remote.set('pal' + i, o), (g.lastView ??= {}), (g.lastView['pal' + i] = { lp: 1, g: 0, x, y, z, ju: how === 'push' ? 1 : 0, fl: how === 'float' ? 1 : 0, bu: 0 }), (o.speed = 5); });
+      (more?.fly ?? []).forEach(([x, y, z, how], i) => { const o = g.createAvatar(['bestman', 'maid', 'dj', 'ring'][i]); o.group.position.set(x, y, z), (o.group.rotation.y = 0.6), g.remote.set('pal' + i, o), (g.lastView ??= {}), (g.lastView['pal' + i] = { lp: 1, g: 0, x, y, z, ju: 0, fl: 0, bu: 0 }), (o.speed = 5); });
       for (let n = 0; n < 2; n++) g.scenery.update(d, 0, 5 + T);
-      (more?.fly ?? []).forEach(([, y, , how], i) => { const o = g.remote.get('pal' + i); const f = o.flyer; if (!f) return void console.error('no flyer'); for (let n = 0; n < 12; n++) { if (how === 'fall') f.y = y + 0.7 * (12 - n), (o.group.position.y = y + 0.7 * (11 - n)); if (how === 'push') f.push = 0.9; f.update(g.lastView['pal' + i], 0.05, 5 + T + n * 0.05); } o.figure.update(0.04), o.group.updateMatrixWorld(true); });
+      // (the last second and a half of it: how each of them got to where they are)
+      for (let n = 50; n >= 0 && more?.fly; n--) {
+        const ago = n * 0.03;
+        more.fly.forEach(([x, y, z, how], i) => {
+          const o = g.remote.get('pal' + i);
+          if (!o.flyer) return void (n || console.error('THREE: no flyer'));
+          const m = g.lastView['pal' + i];
+          const v = { float: [-1, 0.4, -4.5], across: [-4.5, 0.5, -1.5], cough: [1, -0.8, -4.5], push: [-1, 4, -3], tuck: [-1, 4, -3], fall: [0, -14, -1], land: [0, -9, -2] }[how];
+          const kick = { push: 0.27, tuck: 0.06 }[how];
+          const down = how === 'land' && ago < 0.07;
+          o.group.position.set(x - v[0] * (down ? 0 : ago), down ? y : y - v[1] * ago, z - v[2] * (down ? 0 : ago));
+          Object.assign(m, { g: down ? 1 : 0, ju: kick === undefined || ago <= kick ? 1 : 0, fl: ['float', 'across', 'cough'].includes(how) ? 1 : 0 });
+          o.flyer.update(m, 0.03, 5 + T - ago, how === 'cough' ? 0.05 : 0.8, g.camera.position), o.figure.update(0.03), o.group.updateMatrixWorld(true);
+        });
+        L.stream.update(0.03);
+      }
       if (lock !== undefined) for (let n = 0; n < 3; n++) (g.camera.fov = 80), g.camera.position.set(...eye), g.camera.up.set(0, 1, 0), g.camera.lookAt(...to), g.scenery.film(d), n < 2 && g.scenery.update(d, 0.02, 5 + T);
       else g.camera.fov = 80;
       g.camera.updateProjectionMatrix();

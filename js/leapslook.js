@@ -14,6 +14,8 @@ import { Flyer } from './flying.js';
 import { CHASING, CLIMBING, CULTIST, STAGGERED, WINDING } from './horde.js';
 import { POURED, Pours } from './pours.js';
 import { Jets } from './jets.js';
+import { Puffs } from './puffs.js';
+import { Jetstream, jetOf } from './jetstream.js';
 import { LOCK } from './level3.js';
 import { Horror, roof } from './leapshorror.js';
 import { bite, Rams } from './rams.js';
@@ -611,6 +613,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
   moving() {
     super.moving();
     this.rams = new Rams(this, this.pushers);
+    this.puffs = new Puffs(this, this.blasts); // (what goes off on the shafts)
     // (and the machine's slabs and jaws. rams.js)
     const jag = (m, id, lead, tooth) => { const { x, y, z } = m.scale; (m.geometry = bite(this, x, y, z, id, lead, tooth)), (m.material = this.torn), m.scale.setScalar(1); };
     this.beams.forEach(({ k }, i) => jag(k.children[0], 3 + i, [1, 0]));
@@ -775,21 +778,42 @@ export const dressed = (LeapsView) => class extends LeapsView {
     const { game } = this;
     this.glows ??= Array.from({ length: 3 }, () => Object.assign(this.lamp(V(0, -9999, 0), this.look.neon, 7, 1.5), { k: 0 }));
     let n = 1;
+    const eye = game.camera.position;
+    const left = (m) => Math.max(0, m.fu ?? this.J.P.fuel) / this.J.P.fuel;
+    const near = [];
     for (const [id, o] of game.remote) {
       const m = game.lastView?.[id];
       if (!o.flyer || !m) continue;
-      o.flyer.update(m, dt, time);
-      if (o.flyer.lit > 0.05 && n < 3) this.glows[n].p.copy(o.group.position), (this.glows[n++].k = Math.min(1, o.flyer.lit));
+      o.flyer.stream = this.stream; // (they can outlast a level)
+      o.flyer.update(m, dt, time, left(m), eye);
+      if (o.flyer.lit > 0.05) near.push([o.group.position.distanceToSquared(eye), o]);
     }
+    // (there are only lights for the nearest two)
+    for (const [, o] of near.sort((a, b) => a[0] - b[0]).slice(0, 2)) this.glows[n].p.copy(o.group.position), this.glows[n].c.copy(o.flyer.color).multiplyScalar(1.5), (this.glows[n++].k = Math.min(1, o.flyer.lit));
     const me = game.obs ? null : game.leaper;
     const lit = me && !me.g && !d.lp?.k;
-    if (lit && me.ju && !this.pushed) (this.kicked = 1), (game.shake = Math.max(game.shake ?? 0, 0.2));
+    if (lit && me.ju && !this.pushed) (this.kicked = 1), (this.puffed = false), (game.shake = Math.max(game.shake ?? 0, 0.2));
     this.pushed = Boolean(me?.ju);
     this.kicked = (this.kicked ?? 0) * Math.exp(-3 * dt);
     if (lit && me.fl) game.shake = Math.max(game.shake ?? 0, 0.045);
     this.glows[0].p.copy(game.camera.position).y -= 1.5;
     this.glows[0].k = lit ? Math.max(this.kicked, me.fl ? 0.55 + 0.15 * Math.sin(time * 40) : 0) : 0;
     for (; n < 3; n++) this.glows[n].k = 0;
+    this.mine(lit ? me : null, dt);
+    this.stream.update(dt);
+  }
+  // Yours, from in there: your colour, on what's under you and on what's left of them, and your own smoke behind you
+  mine(me, dt) {
+    const { game, stream: S } = this;
+    const hue = game.obs ? null : jetOf(game.combat?.role);
+    if (hue !== null && this.hue !== hue) (this.hue = hue), (this.own = new THREE.Color(hue)), this.glows[0].c.copy(this.own).multiplyScalar(1.5), (this.fill.style.background = `#${this.own.getHexString()}`);
+    const on = me ? Math.max(this.kicked > 0.12 ? this.kicked * 1.6 : 0, me.fl ? 0.8 : me.bu ? 0.4 : 0) : 0;
+    if (on <= 0.05) return void (this.vents = null);
+    this.vents ??= [{}, {}];
+    const [sin, cos] = [Math.sin(me.yaw), Math.cos(me.yaw)];
+    _v.set(0, -1, 0);
+    this.vents.forEach((o, i) => { const e = (i ? 1 : -1) * 0.14; S.trail(o, _w.copy(game.camera.position).add(_u.set(sin * 0.4 + cos * e, -0.75, cos * 0.4 - sin * e)), _v, this.own, on, dt); });
+    if (this.puffed === false) (this.puffed = true), S.ring(_w.copy(game.camera.position).setY(_w.y - 1.2), this.own, 10, 3.4, 0.22, 2.2);
   }
   // One of the ways through goes
   boom(o) {
@@ -804,7 +828,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
   suits() {
     for (const o of this.game.remote.values()) if (o.figure && !o.suit) {
       o.suit = suitUp(o.figure, this.game) ?? 1;
-      if (o.suit.jets) o.flyer = new Flyer(o, o.suit, this.uni);
+      if (o.suit.jets) o.flyer = new Flyer(o, o.suit, this.uni, this.stream);
       // (their outline, through walls: made again, round the suit)
       for (const e of o.echo ?? []) e.removeFromParent();
       o.echo = null;
@@ -854,7 +878,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
   }
   dispose() {
     suitHands(this.game, false);
-    this.jet?.keep(null);
+    this.jet?.keep(null), this.stream?.dispose();
     this.rends.dispose(), this.airlock.dispose(), this.points.dispose(), this.swarm.dispose(), this.horror.dispose(), this.flybys.dispose(), this.other.dispose();
     super.dispose();
   }
@@ -862,7 +886,8 @@ export const dressed = (LeapsView) => class extends LeapsView {
   update(d, dt, time) {
     super.update(d, dt, time);
     if (!this.root.visible) return this.jet?.keep(null), void suitHands(this.game, false);
-    this.rams.update(this.game.leaper?.T !== undefined && !this.game.obs ? this.game.leaper.T + this.game.stepAcc : this.T);
+    const clock = this.game.leaper?.T !== undefined && !this.game.obs ? this.game.leaper.T + this.game.stepAcc : this.T;
+    this.rams.update(clock), this.puffs.update(clock, this.jet);
     for (const f of this.flaps) (f.glow.value.w = f.lit.visible ? 1 : 0), (f.lit.visible = false);
     this.flaps.forEach((f, i) => (this.under[i].k = f.glow.value.w ? 1 : 0.08));
     this.far.position.copy(this.game.camera.position);
@@ -890,6 +915,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
     if (lock !== undefined && lock >= LOCK.plug + 0.6 && !this.plugged) (this.plugged = true), this.points.reach(0, false, true);
     if (lock !== undefined && lock < LOCK.plug + 0.6) (this.plugged = false), this.points.lift();
     this.points.held.visible = this.points.halo.visible = lock === undefined || lock >= LOCK.plug; // (somebody's carrying it, till then)
+    this.stream ??= new Jetstream(this.root, this.uni);
     this.suits();
     this.fly(d, dt, time);
     this.hear(d, time);
