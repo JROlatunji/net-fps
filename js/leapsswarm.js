@@ -78,14 +78,17 @@ export class Swarm {
   begin() {
     this.count = 0;
   }
+  pose(at, way, up, size) {
+    _z.copy(way).addScaledVector(up, -way.dot(up)).normalize();
+    _x.crossVectors(up, _z);
+    return _m.makeBasis(_x, up, _z).scale(_s.setScalar(size)).setPosition(at);
+  }
   // One of them: where it is, which way it's going, what's up (what it's holding on to is under it), how big, how hard it's running, and a number of its own
   put(at, way, up, size = 1, gait = 0.6, id = 0.5, near = false) {
     if (this.count >= this.n) return;
     // (the ones there's no hitting stay where nobody can get to: outofreach.js. near: it's one that can be hit, or it's gone before you could)
     if (!near && this.safe && !this.safe(at.x, at.y, at.z)) return void (this.kept = (this.kept ?? 0) + 1);
-    _z.copy(way).addScaledVector(up, -way.dot(up)).normalize();
-    _x.crossVectors(up, _z);
-    _m.makeBasis(_x, up, _z).scale(_s.setScalar(size)).setPosition(at);
+    this.pose(at, way, up, size);
     this.who.setXY(this.count, gait, id);
     for (const p of this.parts) p.setMatrixAt(this.count, _m);
     this.count++;
