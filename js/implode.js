@@ -2,7 +2,7 @@
 // face, the nearest of it first and its hands and feet last; that's all there is left; it flashes; and it's gone.
 // And it's alive while that happens (his, too): the blow knocks it back and bends it over, its arms fly out, and then it's clawing at its own face and kicking, all the way in. (Not a black hole: that was the first go, and he turned it down)
 // Any of them, whatever they're made of (cultists.js, and the Kneelers in devoted.js): the bigger it is the longer it takes. leapslook.js has the only ones there are to kill, so far.
-// All of it's worked out from how long ago it was. How long, how big and the noise of it are Claude's, NOT approved.
+// All of it's worked out from how long ago it was. (He's seen it, and said to publish: Dec 27)
 import * as THREE from 'three';
 import { NECK, NOISE, SNAP, FACE, body, head } from './devoted.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
