@@ -83,8 +83,9 @@ function lay() {
   go(113.6, 6.2, -21);
   // 3. (0:53) Out, down, and back over to the left: a thing sticking out. (1:07) Way out to the right, way down, and hardly any of it. (1:14) And left again, to the corner
   (SEC = 3), sign(150, 0, -22);
-  slab(129, 132.6, -8, -2, -30), slab(132.6, 141.4, -7.4, -5.6, -29.7, 'lit', 1), box(127, 143, -15, -8, -35, -24, 'hull'), slab(161, 168, 5.4, 6.5, -44, 'lit', 0.6), box(163.6, 165, 6.5, 30, -45, -44.4, 'post'), slab(184, 197, -8, -4, -46);
-  can([124, -18, -29], [146, -18, -29], 5), girder([134, -15, -26], [134, -24, -18]), girder([164.3, 30, -44.7], [164.3, 30, 2]), girder([120, -24, -18], [184, -24, -40]), sails([161, 32, -44], [161, 66, -40]), sails([160, -26, -32], [160, -58, -28]);
+  slab(129, 132.6, -8, -2, -30), slab(132.6, 141.4, -7.4, -5.6, -29.7, 'lit', 1), box(127, 143, -15, -8, -35, -24, 'hull'), slab(161, 168, 5.4, 6.5, -44, 'lit', 0.6), box(163.9, 164.9, 5.65, 6.25, -48, -44.6, 'post'), slab(184, 197, -8, -4, -46);
+  // (what holds up the little ones, here and in 5, is a module right under them, and a neck up out of it. Not an arm out to the side: that looked like a way across. The Groom, Dec 27)
+  can([158, 5.95, -50.5], [171, 5.95, -50.5], 3), can([124, -18, -29], [146, -18, -29], 5), girder([134, -15, -26], [134, -24, -18]), girder([164.3, 30, -44.7], [164.3, 30, 2]), girder([120, -24, -18], [184, -24, -40]), sails([161, 32, -44], [161, 66, -40]), sails([160, -26, -32], [160, -58, -28]);
   rail(139.6, -6.4, -29.7), rail(186, -5, -46);
   look(1.4, 130, -4, -29), hop(130.2, -3.4, -30, 'Out and down, back over to the left'), go(131.8, -6.4, -30), go(141, -6.3, -29.7), look(1.6, 163, 6, -43), hop(161.9, 5.95, -44, 'Way out and way down, to the thin one'), go(167.6, 5.95, -44), look(1, 186, -6, -45), hop(185.4, -5.7, -46, 'Left again, to the corner'), go(195.6, -5.8, -46);
   // 4. (1:32) Round the corner. (1:45) A ledge as wide as you are, and a roof on it, so there's no jumping. (1:53) And blocks nearly as long as the time you've got
@@ -99,8 +100,8 @@ function lay() {
   // 5. (2:14) Across, to the left. (2:20) Over something tall, that slopes: stand about on it and you're off. (2:27) A lift, over on the right: land on it, and up.
   // (2:39) Off that, left, on to next to nothing
   (SEC = 5), sign(92, -9, -28);
-  box(73, 96, -25, -18, -54, -39, 'hull'), slab(75, 94, -18, -16, -47), box(104.4, 110.6, -3, 3, -54, -28, 'hull'), slab(121, 122.6, -15, -13.4, -34, 'lit', 0.5), box(121.4, 122.2, -30, -15, -34.6, -34.1, 'post'), slab(138, 145, -6.4, -3.4, -34.4);
-  can([70, -29, -46], [96, -29, -46], 6), girder([60, -34, -36], [150, -34, -36]), girder([107.5, 3, -40], [107.5, 14, -45]), sails([84, -36, -36], [84, -76, -30]), sails([124, -36, -36], [124, -76, -30]);
+  box(73, 96, -25, -18, -54, -39, 'hull'), slab(75, 94, -18, -16, -47), box(104.4, 110.6, -3, 3, -54, -28, 'hull'), slab(121, 122.6, -15, -13.4, -34, 'lit', 0.5), box(121.45, 122.15, -14.55, -13.85, -38.5, -34.5, 'post'), slab(138, 145, -6.4, -3.4, -34.4);
+  can([116, -14.2, -40.6], [127.6, -14.2, -40.6], 2.6), can([70, -29, -46], [96, -29, -46], 6), girder([60, -34, -36], [150, -34, -36]), girder([107.5, 3, -40], [107.5, 14, -45]), sails([84, -36, -36], [84, -76, -30]), sails([124, -36, -36], [124, -76, -30]);
 
   tilt(80.6, 84.6, -18, -15.6, -43.7, 1, 0.5);
   for (let i = 0; i < 6; i++) box(80.8, 84.4, -18 + 0.4 * i, -17.6 + 0.4 * i, -47, -44 - 0.546 * 0.4 * (i + 1), 'dome');

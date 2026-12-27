@@ -114,7 +114,7 @@ Metres. `y` is up, and it's where feet go. Right-handed, like three.js: facing y
 | The lift | 1 | `J.lift(T)`: how high | Stands 2.8 s, moves for 2.7 |
 | The machine's platforms | 4 | `J.flapped(o, T)`: the angle. 0 is level, an eighth of a turn is slope | Level 4.6 s in every 8. Blinks for the last 0.9 |
 | The machine's slabs and jaws | 3 and 1 | `J.lifted(o, T)`: 1 is out of the way | They come down in 0.18 s |
-| The bangs on the shafts | 4 | `J.blast(o, T)`: `warn`, `bang` | Warning 1.4 s, then a quarter of a second. Every 6 s |
+| The bangs on the shafts | 4 | `J.blast(o, T)`: `warn`, `bang`. Drawn by `js/puffs.js` | Warning 1.4 s, then a quarter of a second. Every 6 s |
 | Shots | up to 12 | The `leap` event, `what: 'bolt'` | 19 m/s |
 | The last door | 1 | `d.lp.o` | Once |
 
