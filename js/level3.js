@@ -32,6 +32,6 @@ export const OPEN_NOISES = [[5.4, 'burn'], [8.8, 'burn'], [OPEN.near + 0.1, 'rev
 // And how the jumps start, on from there (the Groom, Dec 26): in the rocket's airlock. s in: a look through the porthole at who's in the station; helmets on; the magnet into the first
 // of its holders; out of your own eyes, while the air goes; and the far wall goes, all by itself; and off you go. (airlock.js draws it, leapsrun.js runs it)
 export const LOCK = { peek: 3.4, suit: 10.4, plug: 15.2, hall: 18.6, open: 20.6, end: 23.4 };
-export const LOCK_SAYS = [[0.8, 'suitup1'], [4.9, 'suitup2'], [7.9, 'suitup3'], [10.7, 'suitup4'], [21.5, 'suitup7'], [22.9, 'suitup8']];
+export const LOCK_SAYS = [[0.8, 'suitup1'], [4.9, 'suitup2'], [7.9, 'suitup3'], [10.7, 'suitup4'], [14, 'suitup5'], [15.8, 'suitup6'], [21.5, 'suitup7'], [22.9, 'suitup8']];
 // (audio.js SPACE)
 export const LOCK_NOISES = [[1, 'shut'], [LOCK.peek, 'reveal'], ...Array.from({ length: 6 }, (_, n) => [LOCK.suit + 1.05 + n * 0.42, 'helmet']), [LOCK.hall + 0.5, 'air'], [LOCK.open, 'gone']];

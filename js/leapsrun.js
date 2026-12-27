@@ -96,6 +96,7 @@ export function stepLeaps(world, d, dt, { over, say = () => {}, speak = () => {}
     const at = (list, fn) => list.forEach(([t, what]) => d.t - dt < t && d.t >= t && fn(what));
     at(LOCK_SAYS, speak), at(LOCK_NOISES, (what) => world.events.push({ k: 'space', what }));
     V.lock = d.t < LOCK.end;
+    if (!V.lock) (V.said = 1), say('chk1'), say('chk1b'); // (the first checkpoint's in there with you)
     return;
   }
   const all = [...world.players.values()];
