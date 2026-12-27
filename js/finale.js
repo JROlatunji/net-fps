@@ -10,13 +10,13 @@ import { rayWall } from './geo.js';
 
 export const F = {
   crowd: { most: (n) => 1 + 0.9 * n, every: 3.5, pray: (n) => 2 + 1.4 * n, less: 1.6 }, // at once; s between a few more; knelt there when you come in; and fewer, for each of the three that's up
-  sing: { from: 30, most: (n) => Math.min(4, 1 + Math.ceil(n / 2)), again: 18, every: [2.2, 3.2], wind: 0.7, rise: 1 }, // s in; how many at once; s till another; s between, and to draw breath; to get up
-  watch: { from: 60, most: (n) => Math.min(3, 1 + Math.floor(n / 3)), again: 25, y: 1.15, speed: 1.6, turn: 0.95, range: 26, lock: 0.12, dps: 5, roam: [6, 9], keep: 7 }, // m up; m/s; rad/s; m; rad; health a second; s; m off you
-  boss: { first: 70, again: 35, every: 60, after: 8, hp: 1.8 }, // s in till the first gets up (and when you've had to start again); s till the next; and s after you've killed all that are up, if that's sooner; times the health they'd have had
+  sing: { from: 15, most: (n) => Math.min(4, 1 + Math.ceil(n / 2)), again: 18, every: [2.2, 3.2], wind: 0.7, rise: 1 }, // s in; how many at once; s till another; s between, and to draw breath; to get up
+  watch: { from: 30, most: (n) => Math.min(3, 1 + Math.floor(n / 3)), again: 25, y: 1.15, speed: 1.6, turn: 0.95, range: 26, lock: 0.12, dps: 5, roam: [6, 9], keep: 7 }, // m up; m/s; rad/s; m; rad; health a second; s; m off you
+  boss: { first: 20, again: 10, every: 30, after: 4, hp: 0.9 }, // s in till the first gets up (and when you've had to start again); s till the next; and s after you've killed all that are up, if that's sooner; times the health they'd have had
   note: { v: 11, r: 0.6, life: 3, dmg: 6, mouth: 1.7 }, // m/s, m, s, health, m up it comes from
   volley: { every: 3.4, wind: 0.9, spread: 0.2, dmg: 10, keep: 11 }, // Ghrill's: s, s, rad between the three of them, each; m off you she likes to be
   stare: { lock: 1.6, burn: 5, range: 30, fade: 2 }, // Fûtlong's: s of looking at you before it burns; health a second; m; how fast it cools off you
-  hold: { long: 20, near: 6, wave: (n) => 8 + 3 * n, every: 0.25, end: 4 }, // s for the magnet to come on; m from the altar somebody's got to be; how many come at once, s between each, and s from the end they stop
+  hold: { long: 12, near: 6, wave: (n) => 5 + 2 * n, every: 0.25, end: 4 }, // s for the magnet to come on; m from the altar somebody's got to be; how many come at once, s between each, and s from the end they stop
 };
 const r1 = (v) => Math.round(v * 10) / 10;
 const r2 = (v) => Math.round(v * 100) / 100;

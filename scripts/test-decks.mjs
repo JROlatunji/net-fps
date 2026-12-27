@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { BotTeam } from '../js/bot.js';
 import { ALTAR, COVER, DECKS, DECKS_CP, DECK_GATES, NOOKS, PERCHES, ROOM } from '../js/deckplan.js';
 import { F, sees } from '../js/finale.js';
-import { ACTS, D } from '../js/decks.js';
+import { ACTS, CLOCK, D } from '../js/decks.js';
 import { restartDirector } from '../js/director.js';
 import { LINES } from '../js/grace.js';
 import { BEARER, KINDS, KNEELER, damageHotdog, inCone, removeHotdog, spawnHotdog } from '../js/horde.js';
@@ -295,6 +295,19 @@ const TESTS = {
     let bearers = 0;
     for (let i = 0; i < w.horde.used; i++) if (w.horde.on[i] && w.horde.kind[i] === BEARER) bearers++;
     assert.ok(!bearers && !got('bearer').length && !V().knife && got('climb').length >= 3, 'only the crowd');
+  },
+  // the cake's five minutes (decks.js CLOCK): over all three decks, on through a deck you have to start again; and once it's gone, back to the first door with five minutes again
+  clock() {
+    const { w, run, V, events, got } = game(DECKS_CP + 1);
+    run(0.2);
+    assert.ok(Math.abs(w.dir.sky - CLOCK.long) < 1, 'five minutes');
+    w.dir.slain = ['carver'];
+    w.dir.sky = 32, run(3);
+    assert.ok(events.some((e) => e.k === 'say' && e.id === 'tick0'), 'thirty seconds');
+    w.dir.sky = 0.5, run(1);
+    assert.ok(got('burnt').length === 1 && w.horde.alive === 0, 'gone');
+    run(CLOCK.after + 1);
+    assert.ok(w.dir.deck === 0 && V().n === 0 && w.checkpoint === DECKS_CP && !w.dir.slain.length && Math.abs(w.dir.sky - CLOCK.long) < 2, 'back to the first door');
   },
   // the rifles (rifles.js): on the decks, and nowhere else on level 3. The auto rifle while it's held, the pulse rifle three at a press; and they hit what they're aimed at
   rifles() {

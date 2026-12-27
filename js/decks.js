@@ -29,7 +29,11 @@ const CROWD = [
   { pray: (n) => 2 + 1.6 * n, come: (n) => 2 + 1.5 * n, late: (n) => 1 + 1.4 * n, most: (n) => 2 + 1.6 * n },
   { pray: () => 0, come: () => 1e9, late: () => 1e9, most: (n) => 1 + 1.2 * n },
 ];
-export const DECK_PACE = { slots: 2, every: 1.5 }; // how many of the crowd can go for one of you at once, and s from one of its swings to the next
+export const DECK_PACE = { slots: 2, every: 1.5 };
+// The cake's five minutes (the Groom, Dec 27: “the cake is only 5 minutes from crashing out of orbit”), from the scene before the first deck (nearly.js) to the magnet going on, over all three.
+// Go down on a deck and you start that deck again, and the time goes on. Run out of it, and the cake's gone: back to the first door, with five minutes again.
+// [s left, who says so]; and s from it burning up to you being back at the first door. The numbers are Claude's, NOT approved
+export const CLOCK = { long: 300, calls: [[240, 'tick4'], [180, 'tick3'], [120, 'tick2'], [60, 'tick1'], [30, 'tick0']], after: 6 }; // how many of the crowd can go for one of you at once, and s from one of its swings to the next
 const beat = (world, what, more = {}) => world.events.push({ k: 'deck', what, ...more });
 const real = (world) => { const all = [...world.players.values()]; const some = all.filter((p) => !p.bot); return some.length ? some : all; };
 // (on your own, or with only bots, the Choir's three and not five)
@@ -37,6 +41,7 @@ const singers = (world) => ([...world.players.values()].filter((p) => !p.bot).le
 
 export function enterDecks(world, d) {
   d.deck ??= d.hall ?? 0;
+  d.sky ??= CLOCK.long;
   // (back for another go at the same one: fewer of the crowd each time, down to a bit over half. As on level 1's street)
   d.goes = d.dk?.n === d.deck ? (d.goes ?? 0) + 1 : 0;
   lay(world, d, d.deck);
@@ -107,6 +112,19 @@ export function stepDecks(world, d, dt, talk) {
   const many = Math.max(1, world.players.size);
   const o = DECKS[V.n];
   V.t += dt;
+  // (the cake's five minutes)
+  if (d.sky !== undefined && V.act !== 'on') {
+    if (d.burnt !== undefined) return void ((d.burnt -= dt) <= 0 && talk.again?.());
+    const was = d.sky;
+    d.sky -= dt;
+    for (const [s, id] of CLOCK.calls) if (was > s && d.sky <= s) talk.remind(id);
+    if (d.sky <= 0) {
+      (d.burnt = CLOCK.after), (d.sky = 0);
+      clearFinale(world, V), clearHorde(h), (V.knife = null), drop(world, V);
+      beat(world, 'burnt'), talk.remind('burnt'), talk.remind('burntb');
+      return;
+    }
+  }
   falls(world, V, dt);
   const up = standing(world, V);
   const who = real(world);
@@ -384,6 +402,7 @@ export function packDecks(d) {
   const c = V.choir;
   return {
     n: V.n, a: ACTS.indexOf(V.act), t: Math.round(V.t * 100) / 100, L: packLords(V),
+    ...(d.sky !== undefined ? { cl: Math.round(d.sky * 10) / 10 } : {}), ...(d.burnt !== undefined ? { bt: 1 } : {}),
     ...(K ? { kn: K.by !== undefined ? [K.by, r1(K.left)] : [0, r1(K.left), r1(K.x), r1(K.z)] } : {}),
     ...(c && !c.done ? { ch: { r: c.row.map((o) => o.id), l: lit(c), n: c.next, s: sung(c) ? 1 : 0 } } : {}),
     ...(V.due.length ? { du: V.due.map((q) => [q.L.id, Math.round((100 * q.left) / q.of)]) } : {}),

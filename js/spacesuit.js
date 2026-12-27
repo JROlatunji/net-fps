@@ -196,7 +196,7 @@ export function suitUp(figure, game, char) {
   // (and where the jets come out: flying.js)
   const c = mesh.skeleton.bones.findIndex((b) => clean(b.name) === chest);
   const vents = jets.map((p) => { const g = new THREE.Group(); _c.copy(mesh.skeleton.boneInverses[c]).multiply(new THREE.Matrix4().makeTranslation(p)).decompose(g.position, g.quaternion, g.scale); mesh.skeleton.bones[c].add(g); return g; });
-  return { jets: vents, hat, home: hat.position.clone(), up: V(0, 1, 0).transformDirection(_m), k: _m.getMaxScaleOnAxis() };
+  return { jets: vents, hat, home: hat.position.clone(), up: V(0, 1, 0).transformDirection(_m), k: _m.getMaxScaleOnAxis(), body: suit }; // (body: ascend.js lights it up)
 }
 const _m = new THREE.Matrix4();
 const _c = new THREE.Matrix4();

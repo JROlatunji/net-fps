@@ -658,3 +658,24 @@ Object.assign(LINES, {
   near2: ['Grace', 'And there’s the experimental module! You’re one door away!', 'relieved'],
   near3: ['Jamal', 'Three doors.'],
 });
+// (level 3: what happens to the cake before the fights, and to you. level3.js NEAR_SAYS, nearly.js. The Groom's story, Dec 27; the words are Claude's, NOT approved)
+Object.assign(LINES, {
+  asc1: ['Grace', 'Look at the cake! It’s glowing! What are they doing to it?', 'shocked'],
+  asc1b: ['Jamal', 'Praying harder.'],
+  asc2: ['The Cake', 'Small ones of the long table, hear me. I was baked to be shared, and they would keep me for ever.'],
+  asc3: ['The Cake', 'Five minutes more, and the sky lets go of me. I fall, and I burn.'],
+  asc4: ['Grace', 'Jamal. The wedding cake is talking to us.', 'calm'],
+  asc4b: ['Jamal', 'It’s a very good cake.'],
+  asc5: ['The Cake', 'Take this, all of you: what I am, for what you were. Break their song, and bring me home.'],
+  asc6: ['Grace', 'You’re floating! All of you! And you’re all lit up!', 'shocked'],
+  asc7: ['Jamal', 'My bottle’s a rifle.'],
+  asc7b: ['Grace', 'Then use it! You heard it: five minutes!', 'determined'],
+  // (and the five minutes, on the decks: decks.js)
+  tick4: ['Grace', 'Four minutes! It’s getting lower!', 'determined'],
+  tick3: ['Grace', 'Three minutes left! Keep going!', 'determined'],
+  tick2: ['Grace', 'Two minutes! I can see it burning!', 'panicked'],
+  tick1: ['Grace', 'One minute! It’s coming apart!', 'panicked'],
+  tick0: ['Grace', 'Thirty seconds! Get that magnet on!', 'panicked'],
+  burnt: ['Grace', 'It’s gone into the air. It’s on fire. We’ve lost it.', 'calm'],
+  burntb: ['Jamal', 'Again. From the first door.'],
+});

@@ -86,6 +86,7 @@ export function play(n, seed, how, limit, cp = 25) {
     for (const e of w.log) if (e.seq > seq) {
       seq = e.seq;
       if (e.k === 'wipe') out.wipes++, (out.when ??= []).push('wipe ' + Math.round(t));
+      if (e.k === 'deck' && e.what === 'burnt') out.burnt = (out.burnt ?? 0) + 1;
       if (e.k === 'deck' && ['dead', 'up', 'plug'].includes(e.what)) (out.when ??= []).push(e.what + ' ' + (e.who ?? '') + ' ' + Math.round(t));
       if (e.k === 'down') out.downs++;
       if (e.k === 'hurt') (out.hurt += e.dmg ?? 0), (out.by ??= {}), (out.by[e.dmg] = (out.by[e.dmg] ?? 0) + e.dmg);

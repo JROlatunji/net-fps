@@ -37,9 +37,11 @@ export const OPEN_NOISES = [[5.4, 'burn'], [8.8, 'burn'], [OPEN.near + 0.1, 'rev
 export const LOCK = { ahead: 3, bang: 10.45, suit: 11.7, plug: 17, turn: 20.4, end: 22.6 };
 // Once you're all in the room at the bottom of the jumps: how far you've got (the Groom, Dec 27, so nobody's lost). The cult and the cake, from over them; round the side, to a window, and it's you
 // in there; and along a bit, to the module for experiments, right next door. Then you're in that room, and it's the decks. s in: at the window; along; and it's over (nearly.js has the camera)
-export const NEAR = { window: 7.6, along: 12.2, end: 18.6 };
-export const NEAR_SAYS = [[6.6, 'near1'], [12.3, 'near2'], [16.1, 'near3']];
-export const NEAR_NOISES = [[0.3, 'reveal'], [13.4, 'lit']];
+// And then the cake (the Groom, Dec 27): their worship of it twinkles and builds, and it becomes an angel; it flares, asks you to save it, and gives you its magic. You're all lifted up, and bursts of
+// light turn you into armour, with a rifle each. Five minutes, and it falls out of the sky. s in: it starts to build; it changes; it speaks; you're lifted; the light; you look at what you've got
+export const NEAR = { window: 7.6, along: 12.2, glow: 17.4, rise: 23, speak: 26, lift: 44.5, burst: 48, armed: 54.5, end: 61 };
+export const NEAR_SAYS = [[6.6, 'near1'], [12.3, 'near2'], [16.1, 'near3'], [18.8, 'asc1'], [24, 'asc1b'], [26.5, 'asc2'], [33.4, 'asc3'], [38.2, 'asc4'], [41.5, 'asc4b'], [43.8, 'asc5'], [50.2, 'asc6'], [55, 'asc7'], [57, 'asc7b']];
+export const NEAR_NOISES = [[0.3, 'reveal'], [13.4, 'lit'], [23.2, 'reveal'], [25, 'lit'], [44.5, 'swell'], [48, 'lit'], [49, 'lit'], [50, 'lit']];
 export const LOCK_SAYS = [[0.7, 'suitup1'], [4.6, 'suitup2'], [11, 'suitup3'], [12.4, 'suitup9'], [14, 'suitup4'], [16.6, 'suitup5'], [18.2, 'suitup6']];
 // (audio.js SPACE. What's in there is through the glass)
 const IN = LOCK.ahead - 1; // (when it started, in there: opening.js taken)

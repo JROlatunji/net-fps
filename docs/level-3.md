@@ -352,6 +352,18 @@ His, Dec 27: people didn't know what they'd just done, or where it had got them.
 
 To film it: `NEAR=1 scripts/film-opening.mjs`.
 
+## The cake's magic, and its five minutes
+
+**His (Dec 27):** “Change the cut scene into the final fight. Our party has almost made it, but the cake is only 5 minutes from crashing out of orbit (a time limit for the end fight). The worship of the cake from the cultists twinkles and accumulates and the cake transcends into an angelic being. It flares angelic bright light, and poetically instructs the players to rescue it and bestows transformational transcendental space-magic upon the party. Each is levitated in surprise and bursts of light transform each player character into space armour with an in-theme gun.” And the five minutes are for **all three decks** (his pick).
+
+**Built:** the scene after the jumps (“How far you've got”) goes on, 61 s in all (`NEAR` in `js/level3.js`, `js/nearly.js`): you're one door away, as before; then their worship of it twinkles up off the deck and into the cake, it comes down to your window and becomes an angel (wings of light, a ring, rays, a glare), speaks, and gives you its magic. You're all lifted off the floor, arms out, and a burst of light at each of you, one after another, leaves you in gold-lit armour (`js/ascend.js`) with a rifle (“Rifles, on the decks”, below). The lines are `asc1` to `asc7b` in `js/grace.js`; the cake speaks as “The Cake”.
+
+**The five minutes** (`CLOCK` in `js/decks.js`): from the room before the first deck to the magnet going on, over all three. Go down on a deck and you start that deck again, and the time goes on. Grace says how long's left at four, three, two and one minute, and thirty seconds (`tick4` to `tick0`), and a thin line of fire across the top of the screen goes down with it, with no words on it. Run out, and it's burnt up: six seconds, and you're back at the first door with everything there as it was and five minutes again (`burnt`, `burntb`).
+
+**Easier, so it's done in five minutes:** the last deck's three get up sooner (20 s in, then every 30 s) and have half the health, the Choir come at 15 s and the Watchers at 30, and the magnet takes 12 s. Four clumsy people get through all three decks in about 3½ minutes, first time; two in about 3½; eight in about 3. Good bots: under 3.
+
+**Claude's, NOT approved:** the angel's look and words, everybody's lines, the armour's look, the bar, the numbers, and that running out sends you back to the first door rather than ending the game.
+
 ## The fights
 
 From here it's decks: wide, flat, and a few edges to be knocked off. You come back at the rail as before, but in a fight it costs you 20 health.

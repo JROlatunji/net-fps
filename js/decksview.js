@@ -7,9 +7,10 @@ import { anteroom } from './anteroom.js';
 import { Checkpoints } from './checkpoints.js';
 import { Devoted } from './devoted.js';
 import { ALTAR, DECKS, DECK_AID, IN, OUT, ROOM, STANDS, WAYS } from './deckplan.js';
-import { ACTS } from './decks.js';
+import { ACTS, CLOCK } from './decks.js';
 import { BEARER, CHASING, CLIMBING, KNEELER, RECOVERING, SHAMBLING, SINGER, STAGGERED, WATCHER, WINDING } from './horde.js';
 import { F } from './finale.js';
+import { armour } from './ascend.js';
 import { Implosions, gulp } from './implode.js';
 
 import { Jetstream } from './jetstream.js';
@@ -280,6 +281,9 @@ export class DecksView {
     this.jets = make('position:absolute;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));width:min(240px,34vw);height:12px;transform:translateX(-50%);border:2px solid #fff;border-radius:7px;overflow:hidden', this.el);
     this.jets.setAttribute('aria-label', 'Jets left');
     this.fill = make('display:block;height:100%;width:100%;background:#7fdcff', this.jets, 'i');
+    // the cake's five minutes (decks.js CLOCK): a thin line of fire across the top, with no words on it, going down, and faster the less there is (no words: his, for the portals)
+    this.sky = make('position:absolute;left:50%;top:calc(30px + env(safe-area-inset-top));transform:translateX(-50%);width:min(420px,40vw);height:5px;border-radius:3px;background:#0007;overflow:hidden', this.el);
+    this.skyFill = make('display:block;height:100%;width:100%;background:linear-gradient(90deg,#ff5a1a,#ffb347,#fff0c0)', this.sky, 'i');
     // (it's looking at you: how long you've got)
     this.stare = make('position:absolute;inset:0;z-index:-1;opacity:0;box-shadow:inset 0 0 120px 40px #bfeaff', this.el);
   }
@@ -529,6 +533,7 @@ export class DecksView {
       case 'beam': if (mine) this.hear('sdFlinch', 0.7, 0, 1.6); break;
       case 'charged': this.hear('thunder', 1, 0, 0.45), this.hear('sdRumble', 1, 0.1, 0.5), (this.plugged = game.time); break;
       case 'shot': this.shot(e, mine); break;
+      case 'burnt': this.hear('thunder', 1, 0, 0.35), this.hear('sdRumble', 1, 0.2, 0.4), (game.shake = Math.max(game.shake ?? 0, 0.6)); break;
     }
   }
 
@@ -588,8 +593,9 @@ export class DecksView {
     this.endLamps.forEach((l, i) => ((l.k = lit[i]?.k ?? 0), lit[i] && l.p.copy(lit[i].at)));
     this.rest(d, k, act, time, dt, gateOn, all);
 
-    // everybody's suits, and their jets
+    // everybody's suits, and their jets; and since the cake's magic, armour (ascend.js)
     L.suits(), L.fly(d, dt, time), L.hear(d, time);
+    for (const o of game.remote.values()) armour(o.suit, 1, time);
     const lamps = [...this.lamps, ...(L.glows ?? [])];
     for (const o of lamps) {
       if (o.burn) o.k = 0.82 + 0.12 * Math.sin(time * 7 + o.burn) + 0.1 * Math.sin(time * 17.3 + o.burn * 3) * Math.sin(time * 1.9 + o.burn);
@@ -735,7 +741,11 @@ export class DecksView {
     if (me) (this.fill.style.width = `${me.g ? 100 : me.ju ? (100 * Math.max(0, me.fu ?? 0)) / this.L.J.P.fuel : 100}%`), this.L.own && (this.fill.style.background = `#${this.L.own.getHexString()}`);
     this.visor.style.display = game.obs ? 'none' : '';
     const S = this.looked;
-    const burnt = this.burnt ? 0.5 : 0; // (a Watcher's beam's on you)
+    // (the cake's time: going down, and flickering once there's under a minute of it; and orange all over, once it's gone)
+    const left = k.cl === undefined ? null : k.cl / CLOCK.long;
+    this.sky.style.display = left === null || act === 'on' ? 'none' : '';
+    if (left !== null) (this.skyFill.style.width = `${100 * left}%`), (this.skyFill.style.opacity = k.cl < 60 ? 0.6 + 0.4 * Math.sin(time * (k.cl < 30 ? 18 : 9)) : 1);
+    const burnt = k.bt ? 0.9 : this.burnt ? 0.5 : 0; // (a Watcher's beam's on you)
     this.burnt = 0;
     this.stare.style.opacity = S ? 0.15 + 0.75 * clamp(S.gaze / (k.pl ? F.stare.lock : RULES.starer.stare)) * (0.8 + 0.2 * Math.sin(time * 12)) : burnt * (0.8 + 0.2 * Math.sin(time * 12));
   }
