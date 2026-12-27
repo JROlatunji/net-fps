@@ -13,7 +13,7 @@ import { POURED, Pours } from './pours.js';
 import { Jets } from './jets.js';
 import { LOCK } from './level3.js';
 import { Horror, roof } from './leapshorror.js';
-import { Rams } from './rams.js';
+import { bite, Rams } from './rams.js';
 import { Rends } from './rends.js';
 import { Swarm } from './leapsswarm.js';
 import { outOfReach } from './outofreach.js';
@@ -594,6 +594,10 @@ export const dressed = (LeapsView) => class extends LeapsView {
   moving() {
     super.moving();
     this.rams = new Rams(this, this.pushers);
+    // (and the machine's slabs and jaws. rams.js)
+    const jag = (m, id, lead, tooth) => { const { x, y, z } = m.scale; (m.geometry = bite(this, x, y, z, id, lead, tooth)), (m.material = this.torn), m.scale.setScalar(1); };
+    this.beams.forEach(({ k }, i) => jag(k.children[0], 3 + i, [1, 0]));
+    this.gates.forEach(({ up, low }, i) => (jag(up, 11 + i, [0, -1], 1.9), low && jag(low, 21 + i, [0, 1], 1.9)));
     // (the last way out isn't a door: it's more of the wall, till it goes)
     const D = this.J.DOOR;
     this.door.material = this.mat(0x111111);
