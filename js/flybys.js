@@ -24,8 +24,8 @@ const BITS = 26;
 const SPARKS = 34;
 const PUFFS = 11;
 
-// Who comes out: the hotdogs you've been fighting (his, Dec 27: he'd meant them, and not food), alive and kicking. [model, walk, what else it does, how many in 30, m up its middle is]
-const WHO = [['frank', 'Walk', 'Claw', 17, 0.9], ['bruiser', 'Walk', 'OverheadSlam', 3, 1.2], ['corndog', 'Walk', 'Thrust', 3, 0.95], ['lasso', 'Walk', 'CastReel', 2, 0.9], ['wiener', 'Gallop', 'Leap', 3, 0.4], ['bomber', 'Walk', null, 2, 0.9]]; // (the Bomber's other one is going off)
+// Who comes out: Franks, and only Franks (his, Dec 27: the enemies, not food, and none of the others), alive and kicking. [model, walk, what else it does, how many in 30, m up its middle is]
+const WHO = [['frank', 'Walk', 'Claw', 30, 0.9]];
 const KIND = WHO.flatMap(([, , , n], k) => Array(n).fill(k));
 
 // Half of a module: a drum, bands round it, a hatch, a stub of a solar wing, and where it's come apart, torn. end: which half
@@ -179,7 +179,7 @@ export class Flybys {
     }
     // hotdogs, out of the holes in it: a few, and then a lot, and then all the rest of them
     for (let i = 0; i < DOGS; i++) {
-      const who = this.dogs[KIND[(i * 7) % DOGS]]; // (some of each, out of every hole)
+      const who = this.dogs[KIND[(i * 7) % DOGS]];
       if (!who) continue;
       const n = i < 5 ? 0 : i < 13 ? 1 : 2;
       const go = holes[n] + 1.1 * some(id + i, 31) * (n < 2 ? 1 : 0.35);
