@@ -7,6 +7,7 @@ import { stepCreepers, stirred } from './creepers.js';
 import { clearHorde } from './horde.js';
 import { leaps } from './leaps.js';
 import { LOCK, LOCK_NOISES, LOCK_SAYS } from './level3.js';
+import { lastVow, stepVows } from './vows.js';
 
 const BACK = 0.9; // s from falling to being back at your checkpoint
 const DEN = 2.6; // s till the cult has you, through one of the wrong portals
@@ -94,7 +95,7 @@ function fall(world, p) {
 }
 
 // Every tick, on the host
-export function stepLeaps(world, d, dt, { over, say = () => {}, speak = () => {} }) {
+export function stepLeaps(world, d, dt, { over, say = () => {}, speak = () => {}, quiet = () => true }) {
   const J = leaps();
   const V = d.lv;
   if (!V.begun) (V.begun = true), world.events.push({ k: 'leap', what: 'start', yaw: 0 });
@@ -155,7 +156,8 @@ export function stepLeaps(world, d, dt, { over, say = () => {}, speak = () => {}
   // (nobody goes down here: the last of it's gone, and the magnet has you back, good as new)
   if (!V.calm) stepCreepers(world, V, dt, all, (p, dmg, from) => (p.c.hp - dmg <= 0 && !p.c.invincible && !(p.c.shield > 0) ? (fall(world, p), false) : hurtPlayer(world, p, dmg, from.x, from.z)));
   shoot(world, d, dt, all);
-  room(world, d, dt, all, who);
+  stepVows(V, world.time, who, { say, quiet });
+  room(world, d, dt, all, who, { say, quiet });
   // the end of the corridor: where the first of the three fights is going to be
   if (V.end < 0 && who.some(({ m }) => m.y < -80 && Math.hypot(m.x - J.GOAL[0], m.z - J.GOAL[2]) < 3)) V.end = THROUGH;
   if (V.end >= 0 && ((V.end -= dt) <= 0 || who.every(({ m }) => m.y < -80 && m.x > J.DOOR.x1 + 6))) clearHorde(world.horde), over();
@@ -194,7 +196,7 @@ function shoot(world, d, dt, all) {
 
 // The room at the bottom: the door opens once you're all in it, or once whoever's there has waited long enough. Nobody's brought along to it: everybody gets to their own checkpoints, or
 // doesn't (the Groom, Dec 27)
-function room(world, d, dt, all, who) {
+function room(world, d, dt, all, who, talk) {
   const J = leaps();
   const V = d.lv;
   if (V.open || !who.length) return;
@@ -203,7 +205,8 @@ function room(world, d, dt, all, who) {
   V.half = here * 2 >= who.length ? (V.half < 0 ? HURRY : V.half - dt) : -1;
   V.all = here === who.length ? (V.all < 0 ? ALL_IN : V.all - dt) : -1;
   const late = V.half <= 0 && V.half > -1;
-  if (!(late && here < who.length) && !(V.all <= 0 && V.all > -1)) return;
+  if (!V.ready && !(late && here < who.length) && !(V.all <= 0 && V.all > -1)) return;
+  if (!lastVow(V, world.time, talk)) return; // (Fûtlong has the last word, and then it goes: vows.js)
   V.open = 1;
   world.events.push({ k: 'leap', what: 'open' });
 }

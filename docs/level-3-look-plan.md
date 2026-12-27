@@ -49,7 +49,7 @@ Dec 26, 2026. **The colours and the checkpoints are his; the rest isn't approved
 
 **About six spoken lines in the whole level, and no more** (his, Dec 27), and they're the wedding vows, gone wrong. He'd told me he hadn't asked for weddings, then read them and liked them better than anything else. Short, slow, like Xol's in the Whisper. **If one needs explaining, it's out** (“As long as you both shall live. And longer.” was; so were lamps, warm water, and sausages nobody's heard of).
 
-**The six are done** (his, Dec 27: “we call it there”). **Where they go is Claude's, NOT approved.** Section numbers are the ones above:
+**The six are done** (his, Dec 27: “we call it there”). **In the game** (`js/vows.js`; he said to publish, having seen where they go). Section numbers are the ones above:
 
 | When (the first of you, once, for everybody) | Who | What | Why there |
 |---|---|---|---|
@@ -58,7 +58,7 @@ Dec 26, 2026. **The colours and the checkpoints are his; the rest isn't approved
 | **5.** Off the lift, on the platform with nothing round it, about (103, -33, -200) | **Ghrill** | “Speak now, or for ever hold your grease.” | The longest quiet stretch. Still nobody to see |
 | **7.** The platform on the last shaft, about (146, -42, -18) | **Vurst** | “For better, for Vurst.” | It's stood on the wall over the tiny hole you're about to jump for |
 | **8.** In front of the portals, after `chk8b` | **Ghrill** | “'Ghrill death do us part.” | It's right there with its arms up, and you're stood choosing |
-| **11.** Everybody's in the last room | **Fûtlong** (not all three: his) | “The two shall become Bun.” | Then the wall goes. `ALL_IN` in `js/leapsrun.js` wants to be about 6 s, not 2, so it's finished |
+| **11.** Everybody's in the last room | **Fûtlong** (not all three: his) | “The two shall become Bun.” | Then the wall goes. The door waits till it's been said |
 
 (This is instead of “Who speaks”, above.) One never talks over Grace or Jamal: it waits. If you fall and come back, it doesn't say it again.
 
