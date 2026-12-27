@@ -1,28 +1,11 @@
 import * as T from 'three';
 import { PLAYER } from './sim.js';
 import { roles as types } from './team.js';
-import { profiles, guestRole, champagne, charge, flight, roles, throws } from './party.js';
+import { profiles, guestRole, champagne, flight, throws } from './party.js';
+import { ABILITIES, chargeText } from './abilities.js';
 import { KIT, LIGHT, POP, ATTACKS } from './combat.js';
 import { partyEffect, updateFields } from './party-view.js';
 import { showShield } from './money.js';
-
-// The panel: their attack and their special
-const POP_TEXT = 'Spray a wide cone that throws enemies back. Overfill the bottle and it blows up in your hand.';
-const kits = {
-  groom: ['Bottle smash', 'Swing the heavy end through nearby enemies.', 'Champagne Pop', POP_TEXT],
-  bestman: ['Bottle smash', 'Swing the heavy end through nearby enemies.', 'Champagne Pop', POP_TEXT],
-  manager: ['Cheque shove', 'A quick shove moves them along. A heavy one stuns the lot.', 'Fully Covered', 'Nothing can hurt you, or anyone near you, for a few seconds.'],
-  crasher: ['Bottle swing', 'Swing a beer bottle at close range.', 'Beer grenade', 'Blast everything around where it lands.'],
-  photo: ['Light rings', 'Shoot a ring of light at a distant target.', 'Film trap', 'Throw a reel that traps and damages enemies on the ground.'],
-  caterer: ['Tomato strike', 'Club enemies with a sauce bottle.', 'Mustard squirt', 'Spray everything close. The toughest one changes sides, and acid turns to mustard.'],
-  dj: ['Mic strike', 'Smack nearby enemies with the microphone.', 'Bass Drop', 'Knock enemies away in every direction.'],
-  maid: ['Bouquet swing', 'Strike with a bridal bouquet.', 'Bouquet Toss', 'Heals everyone where it lands. Hotdogs stop to scramble for it.'],
-  flower: ['Daisy throw', 'Throw a flower at a distant enemy.', 'Petal Burst', 'Heals everyone around you and blows hotdogs back.'],
-  ring: ['Gleaming sword', 'Slash nearby enemies.', 'Ring of Invisibility', 'Hides you for a few seconds. You can still revive people and push the cart.'],
-  bartender: ['Wine smash', 'Bash enemies. Elite kills can drop health.', 'Skull the Bottle', 'Heals you. The drunker you get, the faster you swing and the worse you see.'],
-  ex: ['Broken nails', 'Claw faster as you lose health.', 'Sonic Scream', 'Stun and hurt everything in a wide cone ahead.'],
-  mother: ['Handbag', 'Swing a heavy bag at nearby enemies.', 'Losing Her Temper', 'For a few seconds you run faster and hit twice as hard.'],
-};
 
 // Decorative lights behind the live rig, drawn once for all seven guests.
 function backdrop() {
@@ -134,7 +117,7 @@ export class Lineup {
   }
   select(id) {
     this.id = this.labels.has(id) ? guestRole(id) : 'groom';
-    const kit = kits[this.id];
+    const kit = ABILITIES[this.id];
     const [hp, speed] = profiles[this.id] ?? [KIT.hp, PLAYER.walk];
     this.panel.querySelector('.eyebrow').textContent = id === 'playtest' ? 'INVINCIBLE' : `${types[this.id]} · ${hp} HP · ${speed} m/s`;
     this.panel.querySelector('h3').textContent = this.labels.get(id) ?? this.labels.get(this.id);
@@ -143,8 +126,7 @@ export class Lineup {
       b.querySelector('span').textContent = kit[i * 2 + 1];
       b.setAttribute('aria-label', 'Preview ' + kit[i * 2] + '. ' + kit[i * 2 + 1]);
     });
-    const { min, max } = charge(this.id);
-    this.buttons[1].querySelector('small').textContent = `Special · ${min} to ${max} ${roles[this.id][0]}`;
+    this.buttons[1].querySelector('small').textContent = chargeText(this.id);
     this.angle = 0;
     this.rotate(22);
     this.play(null);
