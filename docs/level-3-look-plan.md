@@ -49,16 +49,18 @@ Dec 26, 2026. **The colours and the checkpoints are his; the rest isn't approved
 
 **About six spoken lines in the whole level, and no more** (his, Dec 27), and they're the wedding vows, gone wrong. He'd told me he hadn't asked for weddings, then read them and liked them better than anything else. Short, slow, like Xol's in the Whisper, and nobody answers. **If one needs explaining, it's out** (“As long as you both shall live. And longer.” was; so were lamps, warm water, and sausages nobody's heard of).
 
-| Where | | |
-|---|---|---|
-| **2,** the first big jumps | **Vurst:** “Dearly beloved, we are ground together here today.” | Claude's, NOT approved |
-| **3,** with the Starer in front of the Sun | **Fûtlong:** “In thickness, and in length.” | Claude's, NOT approved |
-| **5,** off the lift | **Ghrill:** “Speak now, or for ever hold your grease.” | Claude's, NOT approved |
-| **7,** the leap at the tiny hole, with the Carver over it | **Vurst:** “For better, for Vurst.” | **His** |
-| **8,** the portals, with the Choirmaster past them | **Ghrill:** “'Ghrill death do us part.” | **His** |
-| **11,** as the last wall goes | **All three:** “The two shall become Bun.” | **His** |
+**The six are done** (his, Dec 27: “we call it there”). **Where they go is Claude's, NOT approved.** Section numbers are the ones above:
 
-(This is instead of “Who speaks”, above. Where each one goes, and who says it, is Claude's.)
+| When (the first of you, once, for everybody) | Who | What | Why there |
+|---|---|---|---|
+| **1.** Your first landing outside, about z -12, once Grace and Jamal have finished about the bang | **Vurst** | “Dearly beloved, we are ground together here today.” | Nobody's in sight, so it could be anybody |
+| **2.** The ledge before the massive leap down to 3, about (6, -21, -110) | **Fûtlong** | “In thickness, and in length.” | It's dead ahead, 100 m off, in front of the Sun |
+| **5.** Off the lift, on the platform with nothing round it, about (103, -33, -200) | **Ghrill** | “Speak now, or for ever hold your grease.” | The longest quiet stretch. Still nobody to see |
+| **7.** The platform on the last shaft, about (146, -42, -18) | **Vurst** | “For better, for Vurst.” | It's stood on the wall over the tiny hole you're about to jump for |
+| **8.** In front of the portals, after `chk8b` | **Ghrill** | “'Ghrill death do us part.” | It's right there with its arms up, and you're stood choosing |
+| **11.** Everybody's in the last room | **Fûtlong** (not all three: his) | “The two shall become Bun.” | Then the wall goes. `ALL_IN` in `js/leapsrun.js` wants to be about 6 s, not 2, so it's finished |
+
+(This is instead of “Who speaks”, above.) One never talks over Grace or Jamal: it waits. If you fall and come back, it doesn't say it again.
 
 Names for the rest of the cult, Claude's, NOT approved: all of them, the Wurstshippers; the Kneelers, Underdogs; the ones on all fours, Downward Dogs; the Bearer, the Coldcutter; the Watcher, the Dogwatch; the Choir, the Choirizo; the astronauts once they've turned, Frankonauts.
 

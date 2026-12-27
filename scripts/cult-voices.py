@@ -23,7 +23,7 @@ LINES = {
     'w_speak': (CROWDS, ['Speak now,', 'or for ever hold your grease.']),
     'w_v': (THROAT, ['For better,', 'for Vurst.']),
     'w_g': (CROWDS, ["'Ghrill death do us part."]),
-    'w_all': ('all', ['The two shall become Bun.']),
+    'w_all': (HELMET, ['The two', 'shall become Bun.']),
     # their names, to hear them said
     'n_v': (THROAT, ['Vurst.', 'Hand of the Closing Bun.', 'The Last and the Vurst.']),
     'n_g': (CROWDS, ['Ghrill.', 'Voice of the Splitting Skin.', 'The Oldest Flame.']),
