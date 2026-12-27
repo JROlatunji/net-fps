@@ -14,7 +14,7 @@ Play it: `?level=3&cp=24`, or on the main menu, the line at the bottom: Level 3,
 
 ## Decided since (Dec 26): it's a horror level
 
-His, and it wins over anything below that says otherwise. The plan, the palettes and the poems: [level-3-look-plan.md](level-3-look-plan.md).
+His, and it wins over anything below that says otherwise. The plan, the palettes and the poems: [level-3-look-plan.md](level-3-look-plan.md). Ideas for the body horror, for him to pick from (none built): [level-3-body-horror.md](level-3-body-horror.md).
 
 - **Scary all the way through:** low light, deep shadow, strong contrast from ethereal, glowing colours. Glimpses at first, swarming by the end, and quiet stretches in between.
 - **The station's being overrun while you cross it.** They crawl all over it, chase down astronauts and drag them away.
@@ -23,6 +23,7 @@ His, and it wins over anything below that says otherwise. The plan, the palettes
 - **Every tear in the hull's made by an explosion, as you get to it, and the cult pour out of it, over the wall and out of sight** (his, Dec 27). When: `js/breaches.js` (the host; always open a second or more before anybody's there). Who comes out: `js/pours.js`.
 - **Bits of the station fly past all the time, being torn apart by the cult with hotdogs spilling out (**Franks, the enemies: never food, and none of the other kinds**), and crash into things near you** (his, Dec 27). `js/flybys.js`; where: `js/flights.js`, made by `scripts/jumps/flights.mjs`. Run that again if `leaps.js` moves.
 - **Nothing that moves is a neat block with a border round it** (his, Dec 27). What shoves you is a lump of the ship's insides jammed in a torn hole (`js/rams.js`): blue light leaks out all round it for a second, and then it goes. What blows out with it is that same ethereal blue, never white steam. The machine's slabs and jaws are torn too (his; `bite` in the same file), with that light in the cracks, and the jaws have teeth.
+- **What's through the right portal isn't the station: it's a slice of another world** (his, Dec 27; it was a garden). Beautiful and ethereal, motes of light twinkling, a great **shadow crystal of a hotdog** in the middle; players should be awed, and the hole well hidden but still findable. `js/otherworld.js`. The station's hidden while you're in it (`elsewhere` in `js/leapslook.js`). **What gives the hole away:** the motes stream from the crystal, round behind the rocks, and down it, and there are more of them the longer you take; and small shadow crystals grow bigger the nearer you get. No cult, no blood, no bangs in there: it's the one place that isn't frightening. This hotdog's his; still no hotdog marks anywhere else on the jumps.
 - **Jets sound like a rocket on your back** (his, Dec 27: they were “tinny”): nearly all of it under 600 Hz. `js/jets.js`. What everybody does in the air, and the flames: `js/flying.js`.
 - **Bangs and debris are only for show.** They never look like a platform, or hide the next jump or a warning.
 - **The Carver, the Choirmaster and the Starer speak** in deep, booming voices, with subtitles: one cryptic line at a time, about hotdogs, not a verse. Everybody hears them at the same moment. They never drown what you jump by.

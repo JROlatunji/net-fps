@@ -8,6 +8,8 @@ import { Cult } from './cultists.js';
 import { NOISE, SNAP } from './devoted.js';
 import { picture } from './lab.js';
 import { Flybys } from './flybys.js';
+import { Otherworld, otherworldly } from './otherworld.js';
+import { roar } from './roar.js';
 import { Flyer } from './flying.js';
 import { CHASING, CLIMBING, CULTIST, STAGGERED, WINDING } from './horde.js';
 import { POURED, Pours } from './pours.js';
@@ -88,7 +90,7 @@ const VERT = `
     gl_Position = projectionMatrix * viewMatrix * w;
     ${SNAP}
   }`;
-// tone.w: 0, the hull; 1, land here; 2, a solar panel; 3, something that'll hit you; 4, a floor; under 0: torn, and how hot
+// tone.w: 0, the hull; 1, land here; 2, a solar panel; 3, something that'll hit you; 4, a floor; 5, a body; under 0: torn, and how hot
 const FRAG = (cut) => `
   ${cut}
   uniform sampler2D map; uniform float time; uniform vec3 keyC; uniform vec3 neon; uniform vec3 inner; uniform vec3 hot; uniform vec3 warn; uniform vec3 sail; uniform vec3 fill;
@@ -280,6 +282,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
     const hull = new THREE.Color(L.hull);
     const tone = (k, kind = 0) => [hull.r * k, hull.g * k, hull.b * k, kind];
     const list = [];
+    const [husk, shaft] = [[], []];
     const put = (m, t) => list.push([m, t]);
     const box = (b, t) => put(new THREE.Matrix4().compose(V((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2), new THREE.Quaternion(), V(b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0)), t);
     const beam = (a, b, w, d, t) => { const [p, q] = [V(...a), V(...b)]; put(new THREE.Matrix4().compose(p.clone().lerp(q, 0.5), new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), q.clone().sub(p).normalize()), V(w, p.distanceTo(q), d)), t); };
@@ -304,13 +307,16 @@ export const dressed = (LeapsView) => class extends LeapsView {
     for (const b of J.B.flatMap(cut)) {
       if (b.m === 'cap' || b.m === 'can') continue;
       if (b.m === 'glass') { this.add(this.cube, super.mat(0x0c3450, { flat: 1, see: 0.09 }), (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2).scale.set(b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0); continue; }
+      const other = otherworldly(b); // (through the portal: otherworld.js)
+      if (other === 'gone') continue;
+      if (other) { (other === 'husk' ? husk : shaft).push([b, tone(0.6, 0)]); continue; }
       const kind = STAND.has(b.m) ? 1 : FLOOR.has(b.m) ? 4 : b.m === 'panel' ? 2 : 0;
       // (the airlock's ours, and it's been looked after)
       const ours = b.z1 > -3.05 && b.z0 < 20.5 && Math.abs(b.x0) < 3.5 && Math.abs(b.x1) < 3.5 && b.y1 > -3 && b.y1 < 7.1;
       if (ours) { box(b, tone(kind === 4 ? 0.8 : 1.5, 0)); continue; }
       if (kind === 1) this.chunk(b, tone(1, 1));
       else box(b, tone({ inside: 0.8, blocks: 0.7, post: 0.9, pale: 1.2, rock: 0.5, moss: 0.8 }[b.m] ?? 1, kind));
-      const green = kind !== 1 && { moss: [0.16, 0.26, 0.1], hedge: [0.08, 0.17, 0.06], bed: [0.16, 0.09, 0.05] }[b.m];
+      const green = kind !== 1 && { bed: [0.16, 0.09, 0.05] }[b.m];
       if (green) list.at(-1)[1] = [...green, kind];
       if (kind !== 1) continue;
       wreck(b, list.length);
@@ -359,12 +365,21 @@ export const dressed = (LeapsView) => class extends LeapsView {
     m.frustumCulled = false;
     this.root.add(m);
     this.weld(this.rounds);
-    // (somewhere nice: the only soft light there is)
-    for (const [x, z] of [[247, -126], [259, -113]]) this.lamp(V(x, -24, z), 0xa8d8c0, 17, 1.1);
+    // (the outside of the place you go to through the portal, and the way down out of it)
+    [this.husk, this.shaft] = [husk, shaft].map((l) => {
+      const h = this.cube.clone();
+      h.setAttribute('tone', new THREE.InstancedBufferAttribute(new Float32Array(l.flatMap(([, t]) => t)), 4));
+      const o = new THREE.InstancedMesh(h, m.material, l.length);
+      l.forEach(([b], i) => o.setMatrixAt(i, new THREE.Matrix4().compose(V((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2), new THREE.Quaternion(), V(b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0))));
+      o.frustumCulled = false;
+      this.root.add(o);
+      return o;
+    });
     this.living();
     this.airlock = new Airlock(this);
     this.horror = new Horror(this);
     this.flybys = new Flybys(this);
+    this.other = new Otherworld(this);
     this.specks();
   }
 
@@ -607,9 +622,10 @@ export const dressed = (LeapsView) => class extends LeapsView {
     this.wayOut = { rend: last, at: { p: V(D.x0, (D.y0 + D.y1) / 2, (D.z0 + D.z1) / 2), n: V(1, 0, 0) }, t: 99 };
     // (the first of all of them's a round door, that opens: rounddoors.js. So there's no hole torn there, ever)
     first.t = -1;
-    // (and all the rest: breaches.js has when)
+    // (and all the rest: breaches.js has when. But for where the portal comes out: that isn't the station, and nothing's going to blow up)
     for (const o of this.rends.list) {
       if (o.first || o.last) continue;
+      if (Math.abs(o.at[0] - 242) < 0.5) { o.still = true; continue; }
       o.plug = this.add(this.cube, this.mat(0x111111), ...o.mid.clone().addScaledVector(o.dir, -0.27).toArray());
       o.plug.scale.set(o.dir.x ? 0.5 : o.w + 0.04, o.h + 0.04, o.dir.x ? o.w + 0.04 : 0.5), (o.plug.userData.moves = true);
       o.plug.updateMatrix(), (o.plug.matrixAutoUpdate = true);
@@ -727,6 +743,11 @@ export const dressed = (LeapsView) => class extends LeapsView {
   }
 
   hud() {
+    // (everything that isn't there while you're through the portal: all of it, but that and your own checkpoint)
+    this.hull = new THREE.Group();
+    this.hull.userData.moves = true;
+    for (const o of [...this.root.children]) if (![this.other.root, this.points.root, this.shaft].includes(o)) this.hull.add(o);
+    this.root.add(this.hull);
     super.hud();
     // (the edge of your own helmet)
     this.visor = document.createElement('div');
@@ -834,7 +855,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
   dispose() {
     suitHands(this.game, false);
     this.jet?.keep(null);
-    this.rends.dispose(), this.airlock.dispose(), this.points.dispose(), this.swarm.dispose(), this.horror.dispose(), this.flybys.dispose();
+    this.rends.dispose(), this.airlock.dispose(), this.points.dispose(), this.swarm.dispose(), this.horror.dispose(), this.flybys.dispose(), this.other.dispose();
     super.dispose();
   }
 
@@ -859,6 +880,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
         (o.t = when ? Math.max(0, (this.T ?? 0) - when) : -1), (o.plug.visible = o.t < 0);
         if (was === -1 && o.t >= 0 && o.t < 1.5) this.boom(o);
       }
+      if (o.still) return void ((o.mesh.visible = false), (o.lamp.off = true));
       (o.mesh.visible = o.t >= 0 && o.mid.distanceTo(this.game.camera.position) < 120), (o.lamp.off = o.t < 0), (this.rends.uniforms.rendP.value[k].w = o.t >= 0 ? 1 : 0);
     });
     // (how it starts: in the airlock)
@@ -874,13 +896,16 @@ export const dressed = (LeapsView) => class extends LeapsView {
     const down = lock === undefined ? 1 : Math.max(0, Math.min(1, (lock - LOCK.turn - 0.1) / 0.55));
     const visor = this.game.obs ? 0 : down;
     if (this.visorAt !== visor) (this.visorAt = visor), (this.visor.style.transform = `translateY(${-110 * (1 - visor) ** 2}%)`);
-    this.horror.update(this.T ?? time, time, dt);
+    const away = (this.elsewhere = this.other.update(time, dt));
+    this.hull.visible = !away, (this.husk.visible = !this.other.root.visible);
+    if (away) roar(this.game.sound, 0, 90);
+    else this.horror.update(this.T ?? time, time, dt);
     this.points.update(time, dt), this.points.spot(this.points.at, this.pointLamp.p);
     this.clock.value = time;
     this.cult.time.value = time;
     if (d.lp?.b && !this.heard && this.T - d.lp.b < 1 && this.T >= d.lp.b) (this.heard = true), this.game.sound.sfx('grenade', 1, 0, 0.5), this.game.sound.sfx('thunder', 0.7, 0.05, 0.6);
     if (!d.lp?.b) this.heard = false;
-    this.play(this.T ?? time, this.bangAt ?? (d.lp?.b ? (this.T ?? 0) - d.lp.b : -1));
+    if (!away) this.play(this.T ?? time, this.bangAt ?? (d.lp?.b ? (this.T ?? 0) - d.lp.b : -1));
     const { x, z } = this.game.camera.position;
     for (const o of this.stood) {
       o.root.visible = Math.hypot(o.root.position.x - x, o.root.position.z - z) < 75;
