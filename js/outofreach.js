@@ -68,7 +68,7 @@ export function outOfReach() {
     // (all of it out of reach; and not through anything that's really there, nor in front of the sun)
     let ok = true;
     for (const x of [o[0], cx, o[1]]) for (const y of [o[2], cy, o[3]]) for (const q of [o[4], cz, o[5]]) ok &&= safe(x, y, q);
-    ok &&= !(o[1] > J.HUB.x0 - 6 && Math.hypot(cy - J.HUB.y, cz - J.HUB.z) < J.HUB.r + 16);
+    ok &&= Math.hypot(cx - J.HUB.x, cz - J.HUB.z) > J.HUB.r + 46; // (nothing lit anywhere near the bottom of the leap: hub.js)
     ok &&= !J.B.some((b) => b.x0 < o[1] + 2 && b.x1 > o[0] - 2 && b.y0 < o[3] + 2 && b.y1 > o[2] - 2 && b.z0 < o[5] + 2 && b.z1 > o[4] - 2);
     if (ok) parts.push(o);
   }

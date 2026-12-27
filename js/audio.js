@@ -353,6 +353,7 @@ const FIGHTING = new Set([...ATTACKS, 'hit', 'kill', 'down']); // ...or being hi
 const CALM = 8; // s with no fighting before the music fades
 const FADE_IN = 1;
 const FADE_OUT = 4;
+const CALM_GAIN = 0.4; // on level 2 it never stops (the Groom, Dec 27): this is how loud it is, of what it is in a fight, when there isn't one
 // Grace's recordings: audio/grace/<line id>.mp3 (or .m4a, .wav), listed by
 // the build in voices.json (scripts/build.mjs). No file, no sound.
 const VOICES = 'audio/grace/';
@@ -373,6 +374,8 @@ export class Sound {
     this.musicT0 = 0; // when the track's start would have played (context time)
     this.started = false; // a hotdog has attacked
     this.lastFight = -Infinity;
+    this.nonstop = false; // level 2: it's always on, and the fighting only turns it up and down (game.js updateEars)
+    this.loud = 0; // how loud it's going, or on its way to: 1 in a fight, CALM_GAIN on level 2 when there isn't one, 0 off
     this.fadeEnd = 0; // when a fade-out finishes (0: not fading out)
     this.takes = new Map(); // name → [AudioBuffer, gain] of each take
     this.last = new Map(); // name → { take, t, n }: the last one played
@@ -474,7 +477,12 @@ export class Sound {
   setMusicVolume(level) {
     this.musicLevel = level;
     if (!this.musicOut) return;
-    if (this.music && !this.fadeEnd) this.musicOut.gain.setTargetAtTime(level * MUSIC_GAIN, this.ctx.currentTime, 0.1);
+    if (this.music && !this.fadeEnd) {
+      const [g, t] = [this.musicOut.gain, this.ctx.currentTime];
+      g.cancelScheduledValues(t); // (it may be on its way up or down)
+      g.setValueAtTime(g.value, t);
+      g.setTargetAtTime(level * MUSIC_GAIN * this.loud, t, 0.1);
+    }
     this.loadMusic();
   }
 
@@ -572,7 +580,7 @@ export class Sound {
       this.musicOut.gain.cancelScheduledValues(this.ctx.currentTime);
       this.musicOut.gain.value = 0;
     }
-    Object.assign(this, { track: null, fadeEnd: 0, musicFrom: 0, started: false });
+    Object.assign(this, { track: null, fadeEnd: 0, loud: 0, musicFrom: 0, started: false });
     this.loadMusic();
   }
 
@@ -586,13 +594,15 @@ export class Sound {
 
   // Four times a second (from unlock on, menus and pauses too): fade the
   // music in while there's fighting, out once it's been calm for CALM s, and
-  // stop it when it's out, keeping its place in the track for next time
+  // stop it when it's out, keeping its place in the track for next time. On
+  // level 2 it goes down to CALM_GAIN instead, at the same speed, and never stops
   followFight() {
     if (!this.musicOut || typeof this.track?.getChannelData !== 'function') return;
     const t = this.ctx.currentTime;
     const g = this.musicOut.gain;
     const fighting = this.started && t - this.lastFight < CALM;
-    if (fighting && (!this.music || this.fadeEnd)) {
+    const loud = fighting ? 1 : this.nonstop ? CALM_GAIN : 0;
+    if (loud && loud !== this.loud) {
       if (!this.music) {
         const src = this.ctx.createBufferSource();
         src.buffer = this.track;
@@ -605,8 +615,10 @@ export class Sound {
       this.fadeEnd = 0;
       g.cancelScheduledValues(t);
       g.setValueAtTime(g.value, t);
-      g.linearRampToValueAtTime(this.musicLevel * MUSIC_GAIN, t + FADE_IN);
-    } else if (!fighting && this.music && !this.fadeEnd) {
+      g.linearRampToValueAtTime(this.musicLevel * MUSIC_GAIN * loud, t + (loud > this.loud ? FADE_IN : FADE_OUT));
+      this.loud = loud;
+    } else if (!loud && this.music && !this.fadeEnd) {
+      this.loud = 0;
       this.fadeEnd = t + FADE_OUT;
       g.cancelScheduledValues(t);
       g.setValueAtTime(g.value, t);
@@ -956,5 +968,5 @@ function unpack(bytes, at, out) {
 // once, when audio is first allowed, and played start to finish, then from
 // the top again; it comes and goes with the fighting (fight, followFight).
 export const MUSIC_URL = 'audio/titan-maw.mp3';
-// and level 2's: his The Last Door Locked (Dec 25), by the same rules. The whole file, as it is: it's made to loop
+// and level 2's: his The Last Door Locked (Dec 25), but it never stops: the fighting turns it up and down (CALM_GAIN). The whole file, as it is: it's made to loop
 export const MUSIC_2 = 'audio/the-last-door-locked.mp3';
