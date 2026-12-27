@@ -118,6 +118,9 @@ const SPACE = {
   lords: (s) => (s.sfx('sdRumble', 1, 0, 0.4), s.sfx('organ', 0.35, 0.1, 0.5)),
   neck: (s) => [0, 0.5, 0.95, 1.35, 1.7, 2].forEach((t, n) => s.sfx('boxBreak', 0.4 + 0.05 * n, t, 0.6 + 0.05 * n)),
   hush: (s) => s.sfx('sdLand', 1.1, 0, 0.45),
+  // (the lights come on in the airlock; and back you go, over the lot of them)
+  lamps: (s) => [0, 0.35, 0.7].forEach((t) => s.sfx('ready', 0.25, t, 1.5)),
+  home: (s) => (s.sfx('flood', 0.7, 0, 0.5), s.sfx('flood', 0.5, 1.2, 0.8)),
   // (they look up: a tick each, more and more of them)
   wake: (s) => Array.from({ length: 16 }, (_, n) => s.sfx('boxBreak', 0.12 + 0.012 * n, 1.25 * (n / 16) ** 0.7, 1.5 + 0.4 * Math.sin(n * 7))),
   seen: (s) => (s.sfx('scream', 1.2, 0, 0.55), s.sfx('sour', 1.2, 0, 0.6), s.sfx('thunder', 1, 0, 0.6)),

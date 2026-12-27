@@ -11,6 +11,15 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 // [where your eyes are, what you're looking at, the clock everything moves by, s since the bang]
 const PLACES = {
   // (in the airlock, before: the camera's its own. The last one's how far into it: level3.js LOCK)
+  in1: [[0, 1.6, 17.2], [0, 1.6, 8], 0.05, -1, 0, 0.05],
+  in2: [[0, 1.6, 17.2], [0, 1.6, 8], 0.35, -1, 0, 0.35],
+  in3: [[0, 1.6, 17.2], [0, 1.6, 8], 0.8, -1, 0, 0.8],
+  in4: [[0, 1.6, 17.2], [0, 1.6, 8], 2, -1, 0, 2],
+  mag1: [[0, 1.6, 17.2], [0, 1.6, 8], 15.9, -1, 0, 15.9],
+  mag2: [[0, 1.6, 17.2], [0, 1.6, 8], 17.2, -1, 0, 17.2],
+  mag3: [[0, 1.6, 17.2], [0, 1.6, 8], 17.8, -1, 0, 17.8],
+  mag4: [[0, 1.6, 17.2], [0, 1.6, 8], 18.2, -1, 0, 18.2],
+  mag5: [[0, 1.6, 17.2], [0, 1.6, 8], 18.55, -1, 0, 18.55],
   lock1: [[0, 1.6, 2], [0, 1.4, 8], 1, -1, 0, 1],
   lock2: [[0, 1.6, 2], [0, 1.4, 8], 7, -1, 0, 7],
   lock4: [[0, 1.6, 2], [0, 1.4, 8], 13.6, -1, 0, 13.6],
@@ -142,7 +151,7 @@ const errors = [];
       (more?.fly ?? []).forEach(([x, y, z, how], i) => { const o = g.createAvatar(['bestman', 'maid', 'dj'][i]); o.group.position.set(x, y, z), (o.group.rotation.y = 0.6), g.remote.set('pal' + i, o), (g.lastView ??= {}), (g.lastView['pal' + i] = { lp: 1, g: 0, x, y, z, ju: how === 'push' ? 1 : 0, fl: how === 'float' ? 1 : 0, bu: 0 }), (o.speed = 5); });
       for (let n = 0; n < 2; n++) g.scenery.update(d, 0, 5 + T);
       (more?.fly ?? []).forEach(([, y, , how], i) => { const o = g.remote.get('pal' + i); const f = o.flyer; if (!f) return void console.error('no flyer'); for (let n = 0; n < 12; n++) { if (how === 'fall') f.y = y + 0.7 * (12 - n), (o.group.position.y = y + 0.7 * (11 - n)); if (how === 'push') f.push = 0.9; f.update(g.lastView['pal' + i], 0.05, 5 + T + n * 0.05); } o.figure.update(0.04), o.group.updateMatrixWorld(true); });
-      if (lock !== undefined) for (let n = 0; n < 2; n++) (g.camera.fov = 80), g.scenery.film(d), g.scenery.update(d, 0.02, 5 + T), g.scenery.film(d);
+      if (lock !== undefined) for (let n = 0; n < 3; n++) (g.camera.fov = 80), g.camera.position.set(...eye), g.camera.up.set(0, 1, 0), g.camera.lookAt(...to), g.scenery.film(d), n < 2 && g.scenery.update(d, 0.02, 5 + T);
       else g.camera.fov = 80;
       g.camera.updateProjectionMatrix();
       g.updateAir(d, 9);

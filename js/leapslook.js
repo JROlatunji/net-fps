@@ -7,6 +7,7 @@ import { Cult } from './cultists.js';
 import { NOISE, SNAP } from './devoted.js';
 import { picture } from './lab.js';
 import { Flybys } from './flybys.js';
+import { WARM } from './homeward.js';
 import { Flyer } from './flying.js';
 import { CHASING, CLIMBING, CULTIST, STAGGERED, WINDING } from './horde.js';
 import { POURED, Pours } from './pours.js';
@@ -22,6 +23,7 @@ import { Spaceman } from './spaceman.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const clamp = (v) => Math.max(0, Math.min(1, v));
+const soft = (v) => ((v = clamp(v)), v * v * (3 - 2 * v));
 const some = (n, k = 1) => (((Math.sin(n * 127.1 + k * 311.7) * 43758.5453) % 1) + 1) % 1;
 
 // low, mid, top: the mist, under you, level with you and over you. sun: what's lighting it up. key: what falls on the hull from there. land: the pale metal of what YOU CAN LAND on, and nothing
@@ -800,8 +802,8 @@ export const dressed = (LeapsView) => class extends LeapsView {
     document.body.classList.add('filming');
     for (const o of game.remote.values()) o.group.visible = false;
     game.weapon.visible = false;
-    this.airlock.film(game.camera, T, game.time);
-    this.dark(Math.max(1 - T / 0.8, 1 - Math.abs(T - LOCK.hall) / 0.18));
+    this.airlock.film(game.camera, T, game.time, game.baseFov);
+    this.dark(1 - soft(T / 0.5)); // (out of the light in the window you came in by: homeward.js)
     (game.filmed = true), (game.cutT = T), (game.cutOut = undefined);
     (game.cutPos = game.camera.position.clone()), (game.cutQuat = game.camera.quaternion.clone());
     return true;
@@ -809,7 +811,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
   dark(k) {
     const { cover } = this.game.scenery ?? {};
     if (cover && this.root.visible) {
-      cover.visible = k > 0.01, (cover.material.opacity = Math.min(1, k));
+      cover.visible = k > 0.01, cover.material.color.set(WARM), (cover.material.opacity = Math.min(1, k));
       cover.position.copy(this.game.camera.position).add(new THREE.Vector3(0, 0, -0.3).applyQuaternion(this.game.camera.quaternion)), cover.quaternion.copy(this.game.camera.quaternion);
     }
     return false;
