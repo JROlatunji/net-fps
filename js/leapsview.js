@@ -239,6 +239,13 @@ class LeapsView {
     this.till = this.game.time + s;
   }
 
+  // On a phone, Jump's the big button and Attack's the small one while you're jumping, and only then (the Groom, Dec 27): from being let out of the airlock till you've landed the last
+  // leap, in the room at the bottom. Nowhere else in the game (css/style.css, body.leaping)
+  thumbs(me, d) {
+    this.landed = Boolean(me && me.y < -80 && (me.g || this.landed));
+    document.body.classList.toggle('leaping', Boolean(me && !d.lp?.k && !this.landed));
+  }
+
   // From the host (leapsrun.js)
   react(e) {
     const { game } = this;
@@ -260,11 +267,12 @@ class LeapsView {
     if (this.root.visible !== on) this.root.visible = on;
     // (gone back to the menu in the middle of it: nobody'd be here to hide it)
     clearTimeout(this.gone);
-    if (on) this.gone = setTimeout(() => (this.el.hidden = true), 600);
+    if (on) this.gone = setTimeout(() => ((this.el.hidden = true), this.thumbs(null, d)), 600);
     if (this.el.hidden === on) this.el.hidden = !on;
-    if (!on) return void (this.T = undefined);
+    if (!on) return this.thumbs(null, d), void (this.T = undefined);
     const { J, game } = this;
     const me = game.obs ? null : game.leaper;
+    this.thumbs(me, d);
     // (the clock you're being pushed about by, if you're in it; or the host's)
     const host = d.lp?.T ?? d.t;
     this.T = this.T === undefined || Math.abs(this.T + dt - host) > 0.4 ? host : this.T + dt;
@@ -319,6 +327,7 @@ class LeapsView {
 
   dispose() {
     clearTimeout(this.gone);
+    this.thumbs(null);
     this.el.remove();
     this.root.removeFromParent();
     this.root.traverse((o) => o.geometry?.dispose());
