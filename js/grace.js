@@ -575,3 +575,24 @@ Object.assign(LINES, {
   w_g: ['Ghrill', '’Ghrill death do us part.'],
   w_all: ['Fûtlong', 'The two shall become Bun.'],
 });
+
+// Level 3's jumps: the magnet's pulled you back to the same place too many times (teases.js has when, and who hears it). Being snarky about it is the Groom's (Dec 27); the words are Claude's,
+// NOT approved. They come in any order, to anybody, so each has to work by itself. No “hotdog” in any of them, or everybody drinks
+Object.assign(LINES, {
+  fell1: ['Grace', 'Is it the jumping you’re struggling with, or the landing?', 'calm'],
+  fell2: ['Grace', 'Good news, the magnet works. You can stop testing it.', 'relieved'],
+  fell3: ['Grace', 'Take your time. The cake’s only falling out of the sky.', 'angry'],
+  fell4: ['Grace', 'Would it help if I stopped watching?', 'calm'],
+  fell5: ['Grace', 'Have you tried the other way, where you don’t fall off?', 'determined'],
+  fell6: ['Grace', 'That magnet’s supposed to be for the cake, you know.', 'angry'],
+  fell7: ['Grace', 'You’re wearing a jetpack. I just want to check you know that.', 'calm'],
+  fell8: ['Grace', 'That one was closer! It wasn’t, but I’m trying to be supportive.', 'relieved'],
+  fell9: ['Grace', 'I’m moving you to a table nearer the back.', 'angry'],
+  fell10: ['Grace', 'I can see you’re giving it everything. Is there any more?', 'determined'],
+  fell11: ['Grace', 'Do you want me to ask the cult how they do it?', 'calm'],
+  fell12: ['Grace', 'The gap isn’t getting any wider. I’ve been watching it.', 'determined'],
+  fell13: ['Grace', 'I’m having the step up to the altar taken out. Just for you.', 'calm'],
+  fell14: ['Grace', 'I’d tell you what you’re doing wrong, but the cake’s only got one lap left.', 'angry'],
+  fell15: ['Grace', 'I’m still marrying you. I just needed to say it out loud.', 'calm'], // (these two, only to Jamal)
+  fell16: ['Grace', 'Please don’t carry me over the doorstep.', 'panicked'],
+});

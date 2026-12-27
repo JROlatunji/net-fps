@@ -232,7 +232,7 @@ export function restartDirector(world, cp) {
 // off or goes stale unsaid can come up again: `undo` forgets it was ever said.
 const speak = (world, l) => {
   const d = world.dir;
-  world.events.push({ k: 'say', id: l.id, ...(l.side !== undefined ? { side: l.side } : {}), ...(RIGHT_NOW.has(l.id) || l.cut ? { cut: 1 } : {}) });
+  world.events.push({ k: 'say', id: l.id, ...(l.side !== undefined ? { side: l.side } : {}), ...(l.to !== undefined ? { to: l.to } : {}), ...(RIGHT_NOW.has(l.id) || l.cut ? { cut: 1 } : {}) });
   if (l.also) world.events.push({ k: 'say', id: l.also }), (d.lastSay[l.also] = world.time); // (the same moment, to everybody it isn't for: game.js)
   d.lastSay[l.id] = world.time;
   d.talking = l;
@@ -252,8 +252,8 @@ const say = (world, id, undo = null) => {
     if (was && was.undo && STILL[was.id] && world.time < d.talkTill - 1) d.lines.unshift({ ...was, at: world.time });
     return speak(world, l);
   }
-  // (the concoction can be talked over, unless it's its last words: goochat.js)
-  if (!talking(world) || (!d.lines.length && /^goo(?!End)/.test(d.talking?.id) && !/^goo/.test(id))) return speak(world, { ...l, cut: world.time < (d.talkTill ?? 0) });
+  // (the concoction can be talked over, unless it's its last words: goochat.js. And so can Grace, when it's only to whoever keeps falling: teases.js)
+  if (!talking(world) || (!d.lines.length && ((/^goo(?!End)/.test(d.talking?.id) && !/^goo/.test(id)) || d.talking?.to !== undefined))) return speak(world, { ...l, cut: world.time < (d.talkTill ?? 0) });
   // (what matters now goes ahead of what's only a remark: bride.js stopped)
   const n = d.lines.findIndex((o) => o.idle);
   d.lines.splice(n < 0 ? d.lines.length : n, 0, l);
@@ -902,7 +902,7 @@ const STAGE_STEP = {
   },
   // The jumps (leapsrun.js). After them there's nothing yet: the first of the three fights goes here
   leaps(w, d, dt) {
-    stepLeaps(w, d, dt, { over: () => enter(w, 'demo'), say: (id) => say(w, id), quiet: () => !talking(w), speak: (id) => speak(w, { id, at: w.time, stage: d.stage }) });
+    stepLeaps(w, d, dt, { over: () => enter(w, 'demo'), say: (id) => say(w, id), quiet: () => !talking(w), speak: (id) => speak(w, { id, at: w.time, stage: d.stage }), tease: (id, to) => speak(w, { id, to, at: w.time, stage: d.stage }) });
   },
   lab(w, d, dt) {
     if (!d.met && d.t > 0.5) {

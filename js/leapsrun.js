@@ -9,6 +9,7 @@ import { clearHorde } from './horde.js';
 import { layGarden } from './garden.js';
 import { leaps } from './leaps.js';
 import { LOCK, LOCK_NOISES, LOCK_SAYS } from './level3.js';
+import { stepTease } from './teases.js';
 import { lastVow, stepVows } from './vows.js';
 
 const BACK = 0.9; // s from falling to being back at your checkpoint
@@ -109,7 +110,7 @@ function fall(world, p) {
 }
 
 // Every tick, on the host
-export function stepLeaps(world, d, dt, { over, say = () => {}, speak = () => {}, quiet = () => true }) {
+export function stepLeaps(world, d, dt, { over, say = () => {}, speak = () => {}, quiet = () => true, tease = () => {} }) {
   const J = leaps();
   const V = d.lv;
   if (!V.begun) (V.begun = true), world.events.push({ k: 'leap', what: 'start', yaw: 0 });
@@ -132,6 +133,7 @@ export function stepLeaps(world, d, dt, { over, say = () => {}, speak = () => {}
       p.m = at([x, y, z], yaw, m);
       p.c.hp = p.c.maxHp;
       world.events.push({ k: 'leap', p: p.id, what: 'back', yaw });
+      stepTease(world, V, p, { quiet, tease }); // (again? Grace has noticed)
       continue;
     }
     if (L.den > 0) {
@@ -142,6 +144,7 @@ export function stepLeaps(world, d, dt, { over, say = () => {}, speak = () => {}
       const [x, y, z] = J.RAILS[i];
       if (Math.hypot(m.x - x, m.z - z) >= J.GRAB || Math.abs(m.y - y) >= 1) continue;
       L.rail = i;
+      (L.back = 0), (L.tease = undefined); // (teases.js)
       // (the first of you to each of them: Grace, and what Jamal says to that. Everybody hears it. The bots don't set it off if there's anybody real)
       const at = i < 8 ? i + 1 : i + 2; // (9's said without one: below)
       if (at > (V.said ?? 0) && who.includes(p)) (V.said = at), say(`chk${at}`), say(`chk${at}b`);

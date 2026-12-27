@@ -3367,6 +3367,7 @@ export class Game {
           const line = LINES[e.id];
           if (/^(shout|sees)/.test(e.id) && (e.id === 'shout1') !== (!this.obs && Boolean(this.combat?.st))) break; // (whoever's inside her hears one thing, and everybody else another)
           if (e.side !== undefined && !this.obs && e.side !== sideOf(this.pos.x)) break; // (Grace, to the other team)
+          if (e.to !== undefined && !this.obs && e.to !== this.net.myId) break; // (to one of you: teases.js)
           if (line) {
             let text = line[1];
             let key = e.id;
