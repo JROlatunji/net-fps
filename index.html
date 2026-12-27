@@ -19,7 +19,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
-  <link rel="stylesheet" href="css/style.css?v=5d7ab99ff2be">
+  <link rel="stylesheet" href="css/style.css?v=8f12605d1433">
 </head>
 <body>
   <canvas id="game"></canvas>
@@ -137,7 +137,7 @@
         </div>
         <div class="loadout" aria-live="polite">
           <div class="guest-title"><span class="eyebrow"></span><h3></h3></div>
-          <button class="move" data-move="attack"><small>Attack</small><strong></strong><span></span></button>
+          <button class="move" data-move="attack"><small>Attack · hold for a heavy</small><strong></strong><span></span></button>
           <button class="move" data-move="special"><small>Special</small><strong></strong><span></span></button>
         </div>
         <footer>
@@ -343,7 +343,7 @@
           <div><span>Sprint</span><span><kbd>Stick all the way forward</kbd></span></div>
           <div><span>Look</span><span><kbd>Drag on the right</kbd></span></div>
           <div><span>Light / heavy</span><span><kbd>Tap / hold Attack</kbd></span></div>
-          <div><span>Special</span><span>Tap above Attack</span></div>
+          <div><span>Special</span><span>The button above Jump</span></div>
           <div><span>Pull hotdogs off · break free</span><span>Hold or tap Attack</span></div>
           <div><span>Pause</span><span>Two fingers on look area</span></div>
           <div><span>Groom &amp; Best Man · overfilled bottle</span><span>Bottle bursts · 5 s without one</span></div>
@@ -412,7 +412,7 @@
 
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <script>(()=>{const v='79e3da7406b3';fetch('version.json?t='+Date.now(),{cache:'no-store'}).then((r)=>r.json()).then(({v:now})=>{const u=new URL(location.href);if(now&&now!==v&&u.searchParams.get('b')!==now){u.searchParams.set('b',now);location.replace(u)}}).catch(()=>{})})()</script>
-  <script type="module" src="js/main.js?v=e68b28440a00"></script>
+  <script>(()=>{const v='249dfb87a633';fetch('version.json?t='+Date.now(),{cache:'no-store'}).then((r)=>r.json()).then(({v:now})=>{const u=new URL(location.href);if(now&&now!==v&&u.searchParams.get('b')!==now){u.searchParams.set('b',now);location.replace(u)}}).catch(()=>{})})()</script>
+  <script type="module" src="js/main.js?v=58a649138e9a"></script>
 </body>
 </html>
