@@ -2,6 +2,7 @@ import { chargeIcon } from './charge-icons.js';
 import { DRINKING, columnsOf, left } from './drinks.js';
 import { guestRole } from './party.js';
 import { MOODS } from './grace.js';
+import { cultist, dressCult, loadCult, undressCult } from './cultcall.js';
 // The in-game HUD (markup in index.html, styles in css/style.css): health,
 // the weapon and its corks, the kill counter, the crosshair's
 // hit flash, the "Horde incoming" warning, the E prompt, the hurt flash and
@@ -87,6 +88,7 @@ export class Hud {
     this.clockTimer = null;
     // (her six portraits, loaded up front so a call never opens on a blank frame)
     this.faces = MOODS.map((m) => Object.assign(new Image(), { src: face(m) }));
+    this.cultFaces = loadCult();
     this.drinkTimer = null;
     this.drinkQueue = [];
     // (the Drinks tally in the corner is hidden while drinking is switched off)
@@ -127,9 +129,20 @@ export class Hud {
     const ms = Math.max(3000, text.length * 65);
     this.sayTill = performance.now() + ms;
     this.subtitle(`${who}:`, text, true, ms);
+    if (cultist(who)) this.cultCall(who, ms);
     // (somebody slow: their words stay up till they've finished them)
     const till = this.sayTill;
-    if (key) Promise.resolve(this.voice?.(key)).then((s) => s * 1000 > ms && this.sayTill === till && !this.$sub.classList.contains('hidden') && ((this.sayTill = till + s * 1000 - ms), this.subtitle(`${who}:`, text, true, s * 1000)));
+    if (key) Promise.resolve(this.voice?.(key)).then((s) => s * 1000 > ms && this.sayTill === till && !this.$sub.classList.contains('hidden') && ((this.sayTill = till + s * 1000 - ms), this.subtitle(`${who}:`, text, true, s * 1000), cultist(who) && this.cultCall(who, s * 1000, true)));
+  }
+
+  // One of the three who lead the cult: Grace's panel, but it's no phone call (cultcall.js). more: it's up already, and stays till they've finished
+  cultCall(who, ms, more = false) {
+    if (!more) {
+      dressCult(this.$call, this.$callImg, this.$callTag, who);
+      this.showCall();
+    }
+    clearTimeout(this.callTimer);
+    this.callTimer = setTimeout(() => this.$call.classList.remove('on'), ms);
   }
 
   // --- The scorecard: Shub-Dogoth's dead, and who drinks (drinks.js) ---
@@ -300,31 +313,17 @@ export class Hud {
     if (this.callNext) this.waitForCall(now);
     const [tag, tone] = TAGS[mood];
     const c = this.$call;
+    undressCult(c);
     c.dataset.mood = mood;
     this.$callImg.src = face(mood);
     this.$callTag.textContent = `[Comms: ${tag}]`;
     this.$callTag.className = `call-tag ${tone}`;
-    // (where it sits: top right; on a phone or in a small window smaller, below
-    // whatever is up there (the objective, the hotdog count, a phone's meter),
-    // so it covers none of them)
-    const compact = document.body.classList.contains('touch-playing') || matchMedia(COMPACT).matches;
-    c.classList.toggle('compact', compact);
-    if (compact) {
-      let below = 0;
-      for (const e of [this.$section.parentElement, ...document.querySelectorAll('.hud-top-right, .hud-bottom-right')]) {
-        const r = e?.getBoundingClientRect?.();
-        if (r && r.height > 0 && r.top < innerHeight / 3) below = Math.max(below, r.bottom);
-      }
-      c.style.top = `${Math.round(below + 8)}px`;
-    } else c.style.top = '';
     this.subtitle('Grace (via cell):', `“${text}”`, false, ms);
     this.callT0 ||= now;
     this.tick();
     clearInterval(this.clockTimer);
     this.clockTimer = setInterval(() => this.tick(), 1000);
-    c.classList.remove('hidden');
-    void c.offsetWidth;
-    c.classList.add('on');
+    this.showCall();
     clearTimeout(this.callTimer);
     this.callTimer = setTimeout(() => this.hangUp(), ms);
     // her recording, if there is one: the call stays up until she's finished
@@ -340,6 +339,27 @@ export class Hud {
       clearTimeout(this.subTimer);
       this.subTimer = setTimeout(() => this.$sub.classList.add('hidden'), left);
     });
+  }
+
+  // The panel, up, and where it goes
+  showCall() {
+    const c = this.$call;
+    // (where it sits: top right; on a phone or in a small window smaller, below
+    // whatever is up there (the objective, the hotdog count, a phone's meter),
+    // so it covers none of them)
+    const compact = document.body.classList.contains('touch-playing') || matchMedia(COMPACT).matches;
+    c.classList.toggle('compact', compact);
+    if (compact) {
+      let below = 0;
+      for (const e of [this.$section.parentElement, ...document.querySelectorAll('.hud-top-right, .hud-bottom-right')]) {
+        const r = e?.getBoundingClientRect?.();
+        if (r && r.height > 0 && r.top < innerHeight / 3) below = Math.max(below, r.bottom);
+      }
+      c.style.top = `${Math.round(below + 8)}px`;
+    } else c.style.top = '';
+    c.classList.remove('hidden');
+    void c.offsetWidth;
+    c.classList.add('on');
   }
 
   // Is she in the middle of something?

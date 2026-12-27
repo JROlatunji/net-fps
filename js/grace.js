@@ -564,16 +564,16 @@ Object.assign(LINES, {
 });
 
 // Level 3's jumps: the three who lead the cult, and the wedding vows gone wrong (vows.js has when). The words and the names are the Groom's to have chosen (Dec 27), six in all, and only the
-// first is answered: don't add to them. Whoever it is has their whole name the first time
+// first is answered: don't add to them. Whoever it is has their whole name, every time (his, Dec 27)
 Object.assign(LINES, {
   w_dear: ['Vurst, Hand of the Closing Bun, the Last and the Vurst', 'Dearly beloved, we are ground together here today.'],
   w_who: ['Grace', 'Jamal, who was THAT?', 'panicked'],
   w_who_b: ['Jamal', 'Not our priest.'],
   w_thick: ['Fûtlong, Whom No Bun Can Hold, the Fût in Every Grave', 'In thickness, and in length.'],
   w_speak: ['Ghrill, Voice of the Splitting Skin, the Oldest Flame', 'Speak now, or for ever hold your grease.'],
-  w_v: ['Vurst', 'For better, for Vurst.'],
-  w_g: ['Ghrill', '’Ghrill death do us part.'],
-  w_all: ['Fûtlong', 'The two shall become Bun.'],
+  w_v: ['Vurst, Hand of the Closing Bun, the Last and the Vurst', 'For better, for Vurst.'],
+  w_g: ['Ghrill, Voice of the Splitting Skin, the Oldest Flame', '’Ghrill death do us part.'],
+  w_all: ['Fûtlong, Whom No Bun Can Hold, the Fût in Every Grave', 'The two shall become Bun.'],
 });
 
 // Level 3's jumps: the magnet's pulled you back to the same place too many times (teases.js has when, and who hears it). Being snarky about it is the Groom's (Dec 27); the words are Claude's,
