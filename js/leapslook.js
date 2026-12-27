@@ -838,11 +838,11 @@ export const dressed = (LeapsView) => class extends LeapsView {
     this.mine(lit ? me : null, dt);
     this.stream.update(dt);
   }
-  // Yours, from in there: your colour, on what's under you and on what's left of them, and your own smoke behind you
+  // Yours, from in there: your colour, on what's under you and on what's left of them (only ever the one colour on that, even if you've two jets: his), and your own smoke behind you
   mine(me, dt) {
     const { game, stream: S } = this;
     const hue = game.obs ? null : jetOf(game.combat?.role);
-    if (hue !== null && this.hue !== hue) (this.hue = hue), (this.own = new THREE.Color(hue)), (this.own2 = new THREE.Color(jetOf(game.combat?.role, 1))), this.glows[0].c.copy(this.own).multiplyScalar(1.5), (this.fill.style.background = this.own2.equals(this.own) ? `#${this.own.getHexString()}` : `linear-gradient(90deg, #${this.own.getHexString()} 50%, #${this.own2.getHexString()} 50%)`);
+    if (hue !== null && this.hue !== hue) (this.hue = hue), (this.own = new THREE.Color(hue)), (this.own2 = new THREE.Color(jetOf(game.combat?.role, 1))), this.glows[0].c.copy(this.own).multiplyScalar(1.5), (this.fill.style.background = `#${this.own.getHexString()}`);
     const on = me ? Math.max(this.kicked > 0.12 ? this.kicked * 1.6 : 0, me.fl ? 0.8 : me.bu ? 0.4 : 0) : 0;
     if (on <= 0.05) return void (this.vents = null);
     this.vents ??= [{}, {}];
