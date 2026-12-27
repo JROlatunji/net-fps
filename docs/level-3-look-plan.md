@@ -62,13 +62,7 @@ Dec 26, 2026. **The colours and the checkpoints are his; the rest isn't approved
 
 (This is instead of “Who speaks”, above.) One never talks over Grace or Jamal: it waits. If you fall and come back, it doesn't say it again.
 
-**Grace answers, but not every time** (his, Dec 27). Three of the six, Claude's words, NOT approved:
-
-| After | |
-|---|---|
-| “Dearly beloved…” | **Grace:** “Jamal, who was THAT?” · **Jamal:** “Not our priest.” |
-| “Speak now…” | **Grace:** “I’ll speak now! Give us our cake back!” (Nobody answers her) |
-| “'Ghrill death do us part.” | **Grace:** “Jamal, do NOT say ‘I do’.” · **Jamal:** “I wasn’t going to.” |
+**Grace answers the first one, and nobody answers the rest** (his, Dec 27; he cut the other two replies). After “Dearly beloved…”: **Grace:** “Jamal, who was THAT?” · **Jamal:** “Not our priest.”
 
 Names for the rest of the cult, Claude's, NOT approved: all of them, the Wurstshippers; the Kneelers, Underdogs; the ones on all fours, Downward Dogs; the Bearer, the Coldcutter; the Watcher, the Dogwatch; the Choir, the Choirizo; the astronauts once they've turned, Frankonauts.
 
