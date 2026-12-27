@@ -8,6 +8,7 @@ import { Cult } from './cultists.js';
 import { NOISE, SNAP } from './devoted.js';
 import { picture } from './lab.js';
 import { Flybys } from './flybys.js';
+import { garden, layGarden } from './garden.js';
 import { Otherworld, otherworldly } from './otherworld.js';
 import { roar } from './roar.js';
 import { Flyer } from './flying.js';
@@ -369,7 +370,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
     this.root.add(m);
     this.weld(this.rounds);
     // (the outside of the place you go to through the portal, and the way down out of it)
-    [this.husk, this.shaft] = [husk, shaft].map((l) => {
+    const lump = (l) => {
       const h = this.cube.clone();
       h.setAttribute('tone', new THREE.InstancedBufferAttribute(new Float32Array(l.flatMap(([, t]) => t)), 4));
       const o = new THREE.InstancedMesh(h, m.material, l.length);
@@ -377,7 +378,11 @@ export const dressed = (LeapsView) => class extends LeapsView {
       o.frustumCulled = false;
       this.root.add(o);
       return o;
-    });
+    };
+    this.husk = lump(husk);
+    // (the way down's somewhere else every go: garden.js. The ones in J.B are the first there was)
+    this.dig = () => { const old = this.shaft; this.shaft = lump(garden().shaft.map((b) => [b, shaft[0][1]])); if (old) old.removeFromParent(), old.geometry.dispose(), old.dispose(); };
+    this.dig();
     this.living();
     this.airlock = new Airlock(this);
     this.horror = new Horror(this);
@@ -934,6 +939,8 @@ export const dressed = (LeapsView) => class extends LeapsView {
     const down = lock === undefined ? 1 : Math.max(0, Math.min(1, (lock - LOCK.turn - 0.1) / 0.55));
     const visor = this.game.obs ? 0 : down;
     if (this.visorAt !== visor) (this.visorAt = visor), (this.visor.style.transform = `translateY(${-110 * (1 - visor) ** 2}%)`);
+    if (d.lp?.g) layGarden(d.lp.g);
+    if (this.other.of !== garden()) this.dig(), this.other.plant();
     const away = (this.elsewhere = this.other.update(time, dt));
     this.hull.visible = !away, (this.husk.visible = !this.other.root.visible);
     if (away) roar(this.game.sound, 0, 90);

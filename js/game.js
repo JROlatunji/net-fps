@@ -39,6 +39,7 @@ import { haulShot } from './haulshot.js';
 import { Scenery } from './scenery.js';
 import { GULP as SWALLOW, inBelly, BRIDE, CHEM, GLASS, LAB, PIT, UP, WARD, hallOf, CAR as LAB_CAR, sideOf } from './level2.js';
 import { Lab } from './lab.js';
+import { layGarden } from './garden.js';
 import { layMaze } from './labmaze.js';
 import { NameTags } from './nametags.js';
 import { Goo, mood } from './goo.js';
@@ -3149,6 +3150,7 @@ export class Game {
     if (!d?.br) this.wornBy = null;
     else for (let n = 0; n < (d.br.cs?.length ?? 0); n += 2) (this.wornBy ??= new Map()).set(d.br.cs[n], d.br.cs[n + 1]);
     if (d?.q?.sd) layMaze(d.q.sd); // (level 2's maze: before anybody walks into it)
+    if (d?.lp?.g) layGarden(d.lp.g); // (and level 3's garden)
     if (!net.isHost && d?.g) setGates(Object.fromEntries(GATE_NAMES.map((n, i) => [n, d.g[i]])));
     if (!net.isHost && d?.br) followPews(d.br); // (and the pews in the church)
     const me = view[net.myId];

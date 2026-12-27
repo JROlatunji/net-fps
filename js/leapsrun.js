@@ -5,6 +5,7 @@ import { stepBreaches } from './breaches.js';
 import { hurtPlayer } from './combat.js';
 import { stepCreepers, stirred } from './creepers.js';
 import { clearHorde } from './horde.js';
+import { layGarden } from './garden.js';
 import { leaps } from './leaps.js';
 import { LOCK, LOCK_NOISES, LOCK_SAYS } from './level3.js';
 import { lastVow, stepVows } from './vows.js';
@@ -47,11 +48,13 @@ export function enterLeaps(world, d) {
   const J = leaps();
   clearHorde(world.horde);
   const way = Math.floor(world.rand() * J.PORTAL.length);
+  const seed = 1 + Math.floor(world.rand() * 1e6); // (what's through it, and where the hole is: garden.js. New every go)
+  layGarden(seed);
   // (how low you'd be in each stretch of it, if you were doing it right)
   const low = [];
   const run = J.run({ way });
   for (const g of run.segs) low[g.sec] = Math.min(low[g.sec] ?? 99, g.pos(0, g.t0)[1], g.pos(1, g.t1)[1]);
-  d.lv = { way, low, half: -1, all: -1, open: 0, end: -1, shot: 0, bolts: [], begun: false, tried: new Set(), lock: true }; // (lock: you're all in the airlock, getting ready: level3.js LOCK)
+  d.lv = { way, seed, low, half: -1, all: -1, open: 0, end: -1, shot: 0, bolts: [], begun: false, tried: new Set(), lock: true }; // (lock: you're all in the airlock, getting ready: level3.js LOCK)
   for (const p of world.players.values()) p.lv = fresh();
 }
 
@@ -213,5 +216,5 @@ function room(world, d, dt, all, who, talk) {
 
 export const packLeaps = (d) => {
   const V = d.lv;
-  return { T: Math.round(d.t * 100) / 100, ...(V.lock ? { k: 1 } : {}), ...(V.hatch ? { h: Math.round(V.hatch * 100) / 100 } : {}), o: V.open, ...(V.rends?.some(Boolean) ? { r: V.rends.map((t) => Math.round(t * 100) / 100) } : {}), ...(V.bang ? { b: Math.round(V.bang * 100) / 100 } : {}), n: V.n ?? 0, of: V.of ?? 0, ...(V.half > 0 && V.n < V.of ? { l: Math.ceil(V.half) } : {}) };
+  return { T: Math.round(d.t * 100) / 100, g: V.seed, ...(V.lock ? { k: 1 } : {}), ...(V.hatch ? { h: Math.round(V.hatch * 100) / 100 } : {}), o: V.open, ...(V.rends?.some(Boolean) ? { r: V.rends.map((t) => Math.round(t * 100) / 100) } : {}), ...(V.bang ? { b: Math.round(V.bang * 100) / 100 } : {}), n: V.n ?? 0, of: V.of ?? 0, ...(V.half > 0 && V.n < V.of ? { l: Math.ceil(V.half) } : {}) };
 };
