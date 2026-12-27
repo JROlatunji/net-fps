@@ -13,6 +13,7 @@ Written 2026-12-25 at 03:51 UTC (the lines about the bride: 2026-12-25 16:45 UTC
 - **Start anywhere:** `?level=2&cp=10` the train, 21 the rehearsal, 11 the office, 15 the stores, 19 the bar, 20 the church, 22 the ending (her last cable's just gone).
 - **Dialogue:** read “The tone” and “What everybody knows” in `docs/level-2.md` before touching a line. What he says is direction, not script.
 - **Not started:** the operating theatre and the high current lab. Only when he asks. **Also only when he asks:** the bug under “Known gaps”, taking the old music out of git's history, and making a bots-only game start again after the scorecard.
+- **Level 3's three fights are built** (Dec 27; `?level=3&cp=25`, 26, 27; docs/level-3.md, “The fights”, “In the game”), after the jumps and as far as the magnet being on. Nobody real has played them: the numbers, the words and the look are Claude's.
 - `scripts/test-m1.mjs` takes over 170 s: run it in parts (`ONLY=1,2`). It has failed 4 checks about timing on a slow machine; every part passed on Dec 25.
 
 ## What this is

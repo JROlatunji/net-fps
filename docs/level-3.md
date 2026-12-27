@@ -1,6 +1,6 @@
 # Level 3: The Space Station
 
-**Built: its opening scene** (`?level=3`, “The opening” below), **and the jumps** (`?level=3&cp=24`, “The jumps”), in plain blocks with no textures. How they'll look is for somebody else to work out with him: [the handoff](level-3-visual-handoff.md). The fights are still a plan. Jamal asked for it on Dec 25, 2026.
+**Built: its opening scene** (`?level=3`, “The opening” below), **and the jumps** (`?level=3&cp=24`, “The jumps”), in plain blocks with no textures. How they'll look is for somebody else to work out with him: [the handoff](level-3-visual-handoff.md). **And the three fights** (`?level=3&cp=25`, 26 and 27; “In the game” under “The fights”), as far as the magnet being on. Jamal asked for it on Dec 25, 2026.
 
 **His:** it's in space, a spacewalk on the International Space Station. The first part is HEAVILY inspired by the jumping puzzles in Destiny 2's Whisper of the Worm, with the hard fights at the end. The story is getting the space magnet into position so you can pull the cake out of orbit. None of the monsters from levels 1 and 2: a whole new set, drawn from Destiny 2's raids. **Everything else is Claude's suggestion and hasn't been approved**, every number and line included.
 
@@ -367,6 +367,26 @@ The end of the station. There's an altar where the magnet's got to go, made of b
 - **Everybody down?** You start this deck again. Any of the three you've killed stay dead.
 
 **Then** the altar's empty. The magnet goes in, and it's on. Every one that's left, all the way back along the station, turns round and looks at you.
+
+### In the game (Dec 27: he asked for the three rooms and the bosses, as planned)
+
+![The three, the knife, and the marks on Vurst’s shoulders](images/level-3/decks/the-three.jpg)
+
+`js/deckplan.js` is where everything is, `js/decks.js` what happens, `js/lords.js` what the three and the Choir do, `js/decksbot.js` how bots play it, `js/decksview.js` what you see. It's on straight after the jumps. **Everything here that isn't in the plan above is Claude's, NOT approved:**
+
+- **The suit works as it does on the jumps:** the same jump, push and jets.
+- **Everybody has to be on a deck, or 8 s go by,** and the door shuts behind you and fetches whoever's hung back. They're all praying till then. Hit one, and they get up.
+- **Amber means “hit this”,** and nothing else out there's that colour: the knife, whichever shoulder still wants cutting, and the back of a head. That's how the knife stands out from all the blue.
+- **The Carver (Vurst):** hit it from its left and from its right for the two shoulders. It has you till six presses of E, or till a friend's hit it enough. The knife lies 20 s on the floor and lasts 20 s in your hand, and there's another Bearer 3 s after it's gone.
+- **The Starer (Fûtlong):** 14 s and it's got you (ten in the plan: it was too quick for four clumsy people to do anything about). Any hit on its back hurts it. **A hit while you're off the ground is the back of its head,** and it looks at you instead.
+- **The Choirmaster (Ghrill):** each of the Choir has a place and a note, always the same, so you can hum it. Only a swing or a shot counts: a special can't hit the wrong one by mistake. Nobody's done anything for 9 s, and they sing what's left again.
+- **The cake goes over** on the second deck and the last: 35 s in, and every 85 s. All of them stop and look for six seconds, and the candles stop too.
+- **Start a deck again and there are fewer of them,** 15% fewer each time, down to 55%, and the bosses have that much less health. As on level 1's street.
+- **The three don't speak in here.** He's said six lines in the whole level, and they've had them. It's only Grace and Jamal (`dk1` to `dk31` in `js/grace.js`): what's in the way, and how to get past it.
+- **Get to the altar** and the magnet's on. Everybody who's left turns round and looks at you, and then it's the scorecard: the second part isn't planned yet.
+- **Not in it:** the altar's still at the far end of the last deck, against the module for experiments, and not in the middle of the station; and how much cake's left isn't counted.
+
+**How hard it is,** by `scripts/test-decks-people.mjs`: four clumsy people get through in about ten minutes, starting again two or three times; eight start again once. Hitting whatever's nearest never gets anybody through. Good bots do it in two to four minutes without starting again. One clumsy person all by themselves, with no bots, mostly can't. The rules: `scripts/test-decks.mjs`. Pictures: `scripts/stills-decks.mjs`.
 
 ### How hard
 

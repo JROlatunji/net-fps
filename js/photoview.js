@@ -65,6 +65,7 @@ export function photoOf(d, me, pos) {
       return d.br ? church(d.br, d.cm, me?.st) : 'wedding';
     case 'space':
     case 'leaps':
+    case 'decks':
       return 'cultist'; // (one for all of level 3 till it's done: the Groom, Dec 27. Nobody's anything in their hands there yet)
     default:
       return d.st; // (level 1's other stages: each has one by its own name)

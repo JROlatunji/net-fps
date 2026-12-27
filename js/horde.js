@@ -45,6 +45,15 @@ export const DRUNK = 19; // an Intern that's had too much to do anybody any harm
 export const PEER = 20; // Peer Review and the Second Opinion: guests at the wedding (church.js draws them), and they'll fight you in her stomach
 export const ROBOT = 21;
 export const CULTIST = 22; // one of the cult, on level 3's jumps (creepers.js moves it, and leapslook.js draws it)
+export const KNEELER = 23; // the rest of the cult, on level 3's decks (decks.js): the ones on all fours, that run at you like anything else in the horde does;
+export const BEARER = 24; // one with a cake knife;
+export const CHORISTER = 25; // and from here on they're moved by lords.js, and it says what a hit does to them (`own`): one of the Choir,
+export const CARVER = 26; // the three who lead them,
+export const STARER = 27;
+export const MASTER = 28;
+export const CARVER2 = 29; // and a small one of two of them, to learn on
+export const STARER2 = 30;
+export const devotee = (kind) => kind >= CULTIST; // (any of the cult: there's nothing wet in them, and they go into their own eye. implode.js)
 export const intern = (kind) => kind === INTERN || kind === DRESSED || kind === PSYCHO;
 export const crawls = (id, kind) => kind !== PSYCHO && id % 5 < 2; // (some of them never get up off the floor, and they're quicker)
 export const SAUCE_PULL = 12; // m: in Shub-Dogoth's fight, a Sauced player draws Franks from this close
@@ -81,6 +90,15 @@ export const KINDS = [
   { name: 'Peer Review', hp: 140, run: 3.4, reach: 1.7, dmg: 14, windup: 0.85, radius: 0.4, height: 2.6 },
   { name: 'The Second Opinion', hp: 260, run: 3, reach: 2.1, dmg: 18, windup: 1, radius: 0.9, height: 3 },
   { name: 'Devotee', hp: 60, run: 4.3, reach: 1.6, dmg: 8, windup: 0.6, radius: 0.45, height: 1.3 },
+  // (level 3's decks. The hp of the three is for each of you: lords.js kneel. NOT approved, any of it)
+  { name: 'Kneeler', hp: 100, run: 6.4, reach: 1.45, dmg: 9, windup: 0.45, radius: 0.42, height: 1.4 },
+  { name: 'Bearer', hp: 200, run: 4.4, reach: 2.3, dmg: 20, windup: 0.95, radius: 0.45, height: 2.3 },
+  { name: 'Chorister', hp: 90, run: 0, reach: 0, dmg: 0, windup: 1, radius: 0.5, height: 2, boss: true, own: true },
+  { name: 'Vurst', hp: 850, run: 0, reach: 0, dmg: 0, windup: 1, radius: 1.3, height: 4.6, boss: true, own: true },
+  { name: 'Fûtlong', hp: 800, run: 0, reach: 0, dmg: 0, windup: 1, radius: 0.85, height: 5.8, boss: true, own: true },
+  { name: 'Ghrill', hp: 850, run: 0, reach: 0, dmg: 0, windup: 1, radius: 1.2, height: 5, boss: true, own: true },
+  { name: 'Carver', hp: 420, run: 0, reach: 0, dmg: 0, windup: 1, radius: 0.85, height: 2.8, boss: true, own: true },
+  { name: 'Starer', hp: 420, run: 0, reach: 0, dmg: 0, windup: 1, radius: 0.55, height: 3.4, boss: true, own: true },
 ];
 // In the random city they're quicker and nastier (Jamal, Dec 23: "scarier, faster
 // and more aggressive"; every number Claude's, NOT approved). You sprint at 8.5
@@ -189,6 +207,7 @@ export function clearHorde(h) {
   h.alive = 0;
   h.homes.clear();
   h.respawn.length = 0;
+  h.rules = null;
 }
 
 // Protect every safehouse even when its doors are open or the checkpoint
@@ -276,6 +295,7 @@ export function damageHotdog(h, i, dmg, fromX, fromZ, stagger, knock, events, by
   if (!h.on[i]) return false;
   if (h.id[i] === h.balcony) return false;
   if (h.side[i] && by && cause !== 'ally') return false; // (it's on your side)
+  if (KINDS[h.kind[i]].own && h.rules && !((dmg = h.rules(h.id[i], dmg, by, cause)) > 0)) return false; // (level 3's decks: lords.js guard)
   if (by && h.feeble?.has(by)) dmg *= BOTS.hit;
   if (h.cling[i]) (h.cling[i] = 0), (h.vy[i] = 0); // (knocked off the wall)
   let dx = h.x[i] - fromX;
@@ -409,7 +429,7 @@ export function damageHotdog(h, i, dmg, fromX, fromZ, stagger, knock, events, by
 // for player `by`, yellow all over, for `lasts` s, then keels over. One at a
 // time each: a new one, and the last keels over. (Its numbers: NOT approved.)
 export const TURNED = { hp: 2, hurt: 5, see: 22, draw: 4 }; // (hp, hurt: times its own; draw: m off the rest turn on it)
-const CAN_TURN = [BRUISER, SHIELD, FRANK, INTERN]; // (the toughest first)
+const CAN_TURN = [BRUISER, SHIELD, FRANK, INTERN, KNEELER]; // (the toughest first)
 export function turnHotdog(h, slots, by, events, time, lasts) {
   const i = slots.filter((n) => h.on[n] && !h.side[n] && CAN_TURN.includes(h.kind[n]) && h.id[n] !== h.giant).sort((a, b) => CAN_TURN.indexOf(h.kind[a]) - CAN_TURN.indexOf(h.kind[b]))[0];
   if (i === undefined) return -1;
@@ -528,6 +548,7 @@ export function stepHorde(h, ctx) {
       continue;
     }
 
+    if (k.own) continue; // (lords.js moves it)
     if (h.pois[i] > 0) h.pois[i] = Math.max(0, h.pois[i] - dt);
     if (h.side[i] && (h.pois[i] <= 0 || h.soak[i] !== 2)) {
       if (h.pois[i] <= 0) {
@@ -694,7 +715,7 @@ export function stepHorde(h, ctx) {
         case SHAMBLING:
           if (calm === 'still') {
             // (at the ceremony, facing the front)
-            h.yaw[i] = 0;
+            h.yaw[i] = ctx.face?.(h.x[i], h.z[i]) ?? 0;
             speed = 0;
             break;
           }

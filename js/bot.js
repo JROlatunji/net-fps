@@ -31,6 +31,7 @@ import { BOTTLES, CORNERS, PICKUPS, cartSteer } from './level1.js';
 import { nextStep } from './nav.js';
 import { clearLine } from './geo.js';
 import { Leapers } from './leapsbot.js';
+import { deckHands, deckJob } from './decksbot.js';
 import { addPlayer, applyInput, parseInput, removePlayer, spawnState, spot, worldEntities } from './sim.js';
 import { CAPACITY } from './team.js';
 import { champagne, charge, freeGuest, guestName, guestRole } from './party.js';
@@ -664,21 +665,27 @@ export class BotTeam {
         if (job?.job === 'carry' || job?.job === 'catch') mates = [];
         if (d.st === 'bride' && ['hold', 'let'].includes(job?.job)) mates = []; // (nobody's any help to anybody till it stops)
       }
+      // (level 3's decks: decksbot.js)
+      if (d.st === 'decks') {
+        job = deckJob(world, p, horde);
+        (dd = { ...d, goal: job.at }), (dogs = job.dogs), (b.brain.lead = null);
+        if (job.alone) mates = [];
+      }
       // (somebody nearer's getting them up)
       const left = leave.get(b.id);
       if (left?.size && !job) mates = mates.filter((t) => !left.has(t.id));
       const c = view[`c:${b.id}`];
       dogs = b.human.sees(dogs);
       b.job = job && `${job.job}${job.to ? ' to ' + job.to.id : ''}${job.guard ? ' guard ' + job.guard : ''}`; // BARRECORD: temporary, playtesting only
-      const input = b.brain.input({ me: view[b.id], c, horde: dogs, d: dd, id: b.id, team: mates, noPush, human: true, hunt: d.st === 'ward' || d.st === 'chem' || d.st === 'bride' }, dt);
-      const made = job ? chemInput(world, p, job, input) : input;
+      const input = b.brain.input({ me: view[b.id], c, horde: dogs, d: dd, id: b.id, team: mates, noPush, human: true, hunt: d.st === 'ward' || d.st === 'chem' || d.st === 'bride' || d.st === 'decks' }, dt);
+      const made = d.st === 'decks' ? deckHands(world, p, job, input) : job ? chemInput(world, p, job, input) : input;
       if (d.st === 'bride' && jumps(world, p)) made.jump = true; // (whatever they were in the middle of)
       if (p.c.down) {
         applyInput(world, b.id, parseInput({ ...made, yaw: b.human.yaw ?? made.yaw, pitch: b.human.pitch }));
         continue;
       }
       // (throwing something, or pushing the cart; or up close to what they've come for: no fumbling)
-      const exact = Boolean(b.brain.aiming || c?.push || job?.job === 'carry');
+      const exact = Boolean(b.brain.aiming || c?.push || job?.job === 'carry' || job?.hop);
       const at = job && job.job !== 'fight' ? job.at : dd.goal;
       const careful = Boolean(at) && Math.hypot(at[0] - p.m.x, at[2] - p.m.z) < 2.5;
       applyInput(world, b.id, parseInput(b.human.hands(made, { me: view[b.id], team, id: b.id, exact, careful, heavy: b.brain.holdHeavy > 0, calm: !dogs.length, held: Boolean(c?.held) }, dt)));

@@ -29,6 +29,7 @@ import { setGeometry } from './geo.js';
 import { AID, LAB, layLab } from './level2.js';
 import { layWalls } from './walls.js';
 import { STATION, layStation } from './level3.js';
+import { DECK_AID, DECK_BOUNDS, DECK_GATES } from './deckplan.js';
 
 export const BOXES = [];
 export const DECOR = [];
@@ -827,6 +828,9 @@ export const CHECKPOINTS = [
   { x: 13.5, y: 3.2, z: -254, yaw: 0, row: -1.2, stage: 'bride', finale: true }, // 22: the church, with her last cable just gone: her end, the way out, and the launch
   { x: 0, y: 0, z: 1.5, yaw: 0, row: 1.2, stage: 'space' }, // 23: level 3, its opening scene (level3.js STATION_CP)
   { x: 0, y: 0, z: 17.2, yaw: 0, row: 1.2, stage: 'leaps' }, // 24: and the jumps (level3.js LEAPS_CP)
+  { x: 0, y: 0, z: -97, yaw: 0, row: 1.2, stage: 'decks', room: 0 }, // 25: and the fights: the first deck (deckplan.js DECKS_CP),
+  { x: 0, y: 0, z: -135, yaw: 0, row: 1.2, stage: 'decks', room: 1 }, // 26: the second,
+  { x: 0, y: 0, z: -175, yaw: 0, row: 1.2, stage: 'decks', room: 2 }, // 27: and the three
 ];
 export const PLAYER_START = CHECKPOINTS[0];
 // (the 250-hotdog frame-rate test stands here, out on the block)
@@ -852,7 +856,7 @@ export const ROOMS = [
   { gate: 'door5', cp: 7, name: 'the ticket booth', box: { x0: 396.3, x1: 403.7, y0: -0.5, y1: 3.2, z0: 366.3, z1: 371.7 }, doors: [P(400, 0, 366.15)], in: P(400, 0, 367.5), out: P(400, 0, 364.6) },
 ];
 // Every gate, in the order the snapshot sends them (sim.js)
-export const GATE_NAMES = [...new Set(['barriers', 'canalGate', 'subwayGate', 'train', 'stairwell', 'metro', 'metroDoors', 'labA', 'labB', 'lockIn', 'outA', 'outB', 'outC', 'outD', 'lockB', 'lockC', 'outE', 'outF', 'floorC', 'endA', 'endB', 'glass', 'floor', 'floorB', 'between', 'chemIn', 'chemOut', 'hallIn', 'pews', 'apse', ...ROOMS.map((r) => r.gate), ...STAND_GATES, 'plaza', 'leafA', 'leafB', 'leafC', 'leafD', 'tableB', 'tableC', 'tableD'])];
+export const GATE_NAMES = [...new Set(['barriers', 'canalGate', 'subwayGate', 'train', 'stairwell', 'metro', 'metroDoors', 'labA', 'labB', 'lockIn', 'outA', 'outB', 'outC', 'outD', 'lockB', 'lockC', 'outE', 'outF', 'floorC', 'endA', 'endB', 'glass', 'floor', 'floorB', 'between', 'chemIn', 'chemOut', 'hallIn', 'pews', 'apse', ...ROOMS.map((r) => r.gate), ...STAND_GATES, 'plaza', 'leafA', 'leafB', 'leafC', 'leafD', 'tableB', 'tableC', 'tableD', ...DECK_GATES])];
 
 // Where hotdogs come from, by stage. A 'hole' spawn climbs up out of the
 // ground or over a ledge (manholes, windows, the hull, the sea wall);
@@ -994,6 +998,7 @@ STAGES.chem = { objective: 'Get the magnet', bounds: [-12, 34, -237.3, -178.3], 
 STAGES.bride = { objective: 'Get the magnet', bounds: [-12, 34, -362, -228.3], section: 6 };
 STAGES.space = { objective: '', bounds: [-4, 4, -4, 4], section: 7 }; // level 3 (level3.js)
 STAGES.leaps = { objective: 'Get to the far side of the station', bounds: [-4, 4, -4, 4], section: 7 }; // (leapsrun.js)
+STAGES.decks = { objective: 'Get the magnet to the module', bounds: DECK_BOUNDS, section: 7 }; // (decks.js)
 export const STAGE_ORDER = ['start', 'walkup', 'intro', 'block', 'franken', 'leave', 'demo', 'breaker', 'regroup', 'canal', 'subway', 'hold', 'train', 'ferry', 'island', 'boss', 'done', 'stroll', 'spill'];
 export const SECTION_NAMES = ['Moving day', 'The block', 'Canal Street', 'Canal St subway', 'Staten Island Ferry', 'Liberty Island', '', '']; // (the lab's: nothing to say that the objective doesn't)
 
@@ -1060,8 +1065,9 @@ function growLab() {
 // Level 3: the same again, and there's hardly any of it yet
 function growStation() {
   for (const k in LISTS) LISTS[k].length = 0;
-  Object.assign(NAV_REGIONS[0], { minX: -5, maxX: 5, minZ: -5, maxZ: 5 });
-  layStation({ box });
+  Object.assign(NAV_REGIONS[0], { minX: -22, maxX: 22, minZ: -222, maxZ: -92 });
+  layStation({ box, pit });
+  PICKUPS.push(...DECK_AID);
 }
 
 const HALF = 7; // m from the middle of a street to the buildings

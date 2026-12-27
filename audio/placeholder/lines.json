@@ -2651,6 +2651,175 @@
   1.12,
   ""
  ],
+ "dk1": [
+  "Are they praying? Can’t you just creep past them?",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "dk1b": [
+  "The door’s shut.",
+  "am_michael",
+  1.0,
+  ""
+ ],
+ "dk2": [
+  "That one’s got a cake knife! Who brings a cake knife to space?!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "dk2b": [
+  "They knew there was cake.",
+  "am_michael",
+  1.0,
+  ""
+ ],
+ "dk3": [
+  "You’re not even scratching that big one! What’s it wearing?",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "dk3b": [
+  "Icing.",
+  "am_michael",
+  1.0,
+  ""
+ ],
+ "dk4": [
+  "Then get that knife off them and use it! One cut on each shoulder!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "dk5": [
+  "It’s grabbed somebody! Hit it till it lets go!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "dk7": [
+  "The door’s open! Go, before any more of them climb up!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "dk11": [
+  "They’re lighting up one at a time. What is that?",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "dk11b": [
+  "A hymn.",
+  "am_michael",
+  1.0,
+  ""
+ ],
+ "dk12": [
+  "Then stop it! Kill them in the order they lit up, and shout it out so nobody forgets!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "dk13": [
+  "Not that one! Now they’re starting again, and they’ve called for more!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "dk14": [
+  "It’s only got eyes for one of you! Whoever it is, keep it looking! Everybody else, get behind it!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "dk15": [
+  "It’s been staring far too long! Somebody jump up and hit the back of its head!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "dk17": [
+  "The next door’s open! That has to be the module!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "dk20": [
+  "Tell me the magnet doesn’t go on that altar.",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "dk20b": [
+  "It goes on that altar.",
+  "am_michael",
+  1.0,
+  ""
+ ],
+ "dk21": [
+  "They haven’t heard you come in. Which one do you want first?",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "dk22": [
+  "The candles round the other two are going out! Be quick, before they get up as well!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "dk23": [
+  "There’s another one getting up!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "dk24": [
+  "It’s got no choir left! Everybody hit it!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "dk25": [
+  "The cake’s going over! They’ve all stopped to look!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "dk25b": [
+  "I haven’t.",
+  "am_michael",
+  1.0,
+  ""
+ ],
+ "dk29": [
+  "That’s all three! Get the magnet on there!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "dk30": [
+  "Does a magnet even work on cake?",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "dk30b": [
+  "It’s on a metal stand.",
+  "am_michael",
+  1.0,
+  ""
+ ],
+ "dk31": [
+  "Jamal? They’ve all turned round.",
+  "af_heart",
+  1.12,
+  "",
+  "said right"
+ ],
  "start2_groom": [
   "Honey, every hit shakes up your champagne. Pop the cork at three or more bubbles, but before ten, or the bottle blows up!",
   "af_heart",

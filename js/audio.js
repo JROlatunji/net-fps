@@ -9,7 +9,7 @@
 //
 // Where a sound is: one with a place is quieter, duller and more echoey the
 // further off it is, and comes from its side. Your own are in your head.
-import { MASS, FRANK, BRUISER, SHIELD, LASSO, WIENER, BOMBER, BOSS, DRESSED, PSYCHO, BREAKER, DRUNK, RAT, BURNT, CULTIST, DUMMY, FRANKEN, INTERN } from './horde.js';
+import { MASS, FRANK, BRUISER, SHIELD, LASSO, WIENER, BOMBER, BOSS, DRESSED, PSYCHO, BREAKER, DRUNK, RAT, BURNT, DUMMY, devotee, FRANKEN, INTERN } from './horde.js';
 
 const PACK = 'audio/sounds.bin';
 const OTHERS = 0.55; // somebody else's blows, next to yours
@@ -158,7 +158,7 @@ const EVENTS = {
     if (e.kind === FRANKEN) return; // (it has a scene of its own to die in)
     if (e.kind === DUMMY) return s.sfx('boxBreak');
     if (e.cause === 'light' || e.cause === 'heavy' || e.cause === 'camera') s.sfx(ARMS[w.role]?.[1] ?? 'hitBottle', 0.8);
-    if (e.kind === CULTIST) return; // (nothing wet in them: implode.js)
+    if (devotee(e.kind)) return; // (nothing wet in them: implode.js)
     s.sfx(e.kind === BRUISER || e.kind === BOSS ? 'killBig' : 'kill');
     if (e.kind === SHIELD) s.sfx('shieldBreak', 0.5);
     if (THROATS[e.kind]?.[1]) s.sfx(THROATS[e.kind][1], w.mine ? 0.9 : 1, 0.03);

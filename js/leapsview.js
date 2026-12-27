@@ -2,8 +2,9 @@
 // textures”), and it's somebody else's job: docs/level-3-visual-handoff.md. Everything here is only what you see. What's solid, what moves and when is leaps.js, and none of
 // it's worked out from what's drawn, so all of this can be thrown away and done properly: draw the same shapes in the same places, and it plays the same.
 import * as THREE from 'three';
-import { CULTIST } from './horde.js';
+import { CULTIST, devotee } from './horde.js';
 import { leaps } from './leaps.js';
+import { DecksView } from './decksview.js';
 import { dressed } from './leapslook.js';
 import { inRoom } from './leapsrun.js';
 import { Opening } from './opening.js';
@@ -20,9 +21,12 @@ export class Station extends Opening {
     super(game);
     this.leaps = new (/[?&]look=0/.test(location.search) ? LeapsView : dressed(LeapsView))(game); // (how it looks: leapslook.js)
   }
-  update(d, dt, time) {
+  update(d, dt, time, posOf, dogs, gateOn) {
     super.update(d, dt, time);
     this.leaps.update(d, dt, time);
+    // (the fights after them: made as the last door opens, so nobody has to wait for it)
+    if (!this.decks && this.leaps.look && (d.st === 'decks' || d.lp?.o)) this.decks = new DecksView(this.game, this.leaps, this.cake);
+    this.decks?.update(d, dt, time, gateOn);
   }
   film(d, dt) {
     return this.leaps.film?.(d, dt) || super.film(d, dt);
@@ -30,14 +34,17 @@ export class Station extends Opening {
   react(e) {
     if (e.k === 'leap') this.leaps.react(e);
     if (e.k === 'kill' && e.kind === CULTIST) this.leaps.killed?.(e);
+    else if (e.k === 'kill' && devotee(e.kind)) this.decks?.killed(e);
+    if (e.k === 'deck') this.decks?.react(e);
   }
   air() {
-    return this.leaps.root.visible ? [0x02040a, 900, 4000] : super.air();
+    return this.leaps.root.visible || this.decks?.on ? [0x02040a, 900, 4000] : super.air();
   }
   skyLight() {
-    return this.leaps.root.visible ? this.leaps.look ? [1.7, 1.3] : [4.2, 3.4] : super.skyLight();
+    return this.leaps.root.visible || this.decks?.on ? this.leaps.look ? [1.7, 1.3] : [4.2, 3.4] : super.skyLight();
   }
   dispose() {
+    this.decks?.dispose();
     this.leaps.dispose();
     super.dispose();
   }

@@ -21,6 +21,9 @@ import { boxes, eachBox, groundBase, setGates } from './geo.js';
 import { syncGates } from './nav.js';
 import { STATION, STATION_CP } from './level3.js';
 import { afterLeap, readyLeap, stepLeap } from './leapsrun.js';
+import { leaps } from './leaps.js';
+import { suitLanded, suitUpwards } from './deckplan.js';
+import { DECK_PACE, deckCalm, deckFace, readyDeck } from './decks.js';
 import { BOTS, KINDS, BOMBER, MASS, MAX_HORDE, clearHorde, createHorde, damageHotdog, FRANK, packHorde, stepHorde } from './horde.js';
 import { FRANKEN_MOVES, burst } from './specials.js';
 import { FURY, stepFields, createCombat, hurtPlayer, packCombat, stepCombat } from './combat.js';
@@ -50,10 +53,11 @@ export function spawnState(x = PLAYER_START.x, z = PLAYER_START.z, y = PLAYER_ST
 //   input: { f, s (-1..1), yaw, pitch, sprint, aim, jump (booleans), dt }
 //   (aim: blocking or charging a heavy, which slows you to 55%, as net-fps's aiming did)
 export function stepPlayer(state, input) {
-  if (state.lp) return stepLeap(state, input); // (level 3's jumps: another way of moving altogether)
+  if (state.lp === 1) return stepLeap(state, input); // (level 3's jumps: another way of moving altogether)
   const dt = input.dt;
   const still = Boolean(state.h);
-  const speed = (input.aim ? PLAYER.walk * 0.55 : input.sprint ? PLAYER.sprint : PLAYER.walk) * (state.k || 1);
+  const suit = state.lp === 2 ? leaps().P : null; // (level 3's decks: the same suit, on the ordinary map. deckplan.js)
+  const speed = suit && !state.g ? (state.ju ? suit.float : suit.air) : (input.aim ? PLAYER.walk * 0.55 : input.sprint ? PLAYER.sprint : PLAYER.walk) * (state.k || 1);
   const pace = (state.cr === 1 ? CHEM.brisk : state.cr ? CHEM.carry : speed) * (state.dr || 1); // (cr: level 2's concoction in both hands. No running, and no jumping; but 2, in the church, where you've got to be able to. dr: how much slower for the rats hanging on you)
 
   // At yaw 0 the camera looks down -Z: forward = (-sin, 0, -cos), right = (cos, 0, -sin)
@@ -68,15 +72,16 @@ export function stepPlayer(state, input) {
   }
 
   const s = { ...state, yaw: input.yaw, pitch: input.pitch };
-  const blend = 1 - Math.exp(-(s.g ? 14 : 2.5) * dt);
+  const blend = 1 - Math.exp(-(s.g ? 14 : suit && len > 0 ? 3.2 : suit ? 0.9 : 2.5) * dt);
   s.vx += (wx - s.vx) * blend;
   s.vz += (wz - s.vz) * blend;
 
-  if (input.jump && s.g && !still && state.cr !== 1) {
+  if (suit) suitUpwards(s, input, dt, suit, still);
+  else if (input.jump && s.g && !still && state.cr !== 1) {
     s.vy = PLAYER.jump;
     s.g = 0;
   }
-  s.vy -= PLAYER.gravity * (s.lg || 1) * dt; // (lg: how much of it there is. The bride's stomach, fluxpump.js)
+  if (!suit) s.vy -= PLAYER.gravity * (s.lg || 1) * dt; // (lg: how much of it there is. The bride's stomach, fluxpump.js)
 
   moveAxis(s, 'x', s.vx * dt);
   moveAxis(s, 'z', s.vz * dt);
@@ -87,6 +92,7 @@ export function stepPlayer(state, input) {
     if (Math.abs(s.z - z) > Math.abs(s.pz * dt) * 0.5) moveAxis(s, 'x', s.px * dt);
   }
   moveAxis(s, 'y', s.vy * dt);
+  if (suit) suitLanded(s, suit);
   return s;
 }
 
@@ -412,6 +418,7 @@ export function applyInput(world, id, input) {
   // (pushing: where they steer the cart, director.js push)
   if (p.c.pushing) p.c.pushIn = { f: input.f, s: input.s, yaw: input.yaw };
   if (world.dir.stage === 'leaps') readyLeap(world, p);
+  if (world.dir.stage === 'decks') readyDeck(world, p);
   p.m = stepPlayer(p.m, input);
   if (p.m.lp) afterLeap(world, p);
   if (!cutscene(world)) stepCombat(world, p, input);
@@ -486,11 +493,12 @@ export function tickWorld(world, dt) {
     hazards: world.hazards,
     rand: world.rand,
     bounds: stageBounds(world),
-    calm: world.dir.stage === 'lab' ? !world.dir.loose : world.dir.stage === 'ward' && wardCalm(world.dir.q),
+    face: world.dir.stage === 'decks' ? (x, z) => deckFace(world, x, z) : undefined,
+    calm: world.dir.stage === 'decks' ? deckCalm(world) : world.dir.stage === 'lab' ? !world.dir.loose : world.dir.stage === 'ward' && wardCalm(world.dir.q),
     split: world.dir.stage === 'ward' && world.dir.q?.act !== 'pit' ? GLASS : undefined,
     apart: world.dir.stage === 'bride' ? inBelly : undefined,
-    slots: world.dir.stage === 'bride' ? brideNow(world).slots : world.dir.stage === 'chem' ? chemNow(world).slots : world.dir.stage === 'ward' ? (world.dir.q?.act === 'pit' ? QUARANTINE.pitSlots : waveNow(world).slots) : undefined,
-    every: world.dir.stage === 'bride' ? brideNow(world).every : world.dir.stage === 'chem' ? chemNow(world).every : world.dir.stage === 'ward' ? (world.dir.q?.act === 'pit' ? QUARANTINE.pitEvery : waveNow(world).every) : undefined,
+    slots: world.dir.stage === 'decks' ? DECK_PACE.slots : world.dir.stage === 'bride' ? brideNow(world).slots : world.dir.stage === 'chem' ? chemNow(world).slots : world.dir.stage === 'ward' ? (world.dir.q?.act === 'pit' ? QUARANTINE.pitSlots : waveNow(world).slots) : undefined,
+    every: world.dir.stage === 'decks' ? DECK_PACE.every : world.dir.stage === 'bride' ? brideNow(world).every : world.dir.stage === 'chem' ? chemNow(world).every : world.dir.stage === 'ward' ? (world.dir.q?.act === 'pit' ? QUARANTINE.pitEvery : waveNow(world).every) : undefined,
     cling: world.dir.stage === 'ward' ? CLING : undefined,
     carrier: carrying(world),
     scent: world.dir.stage === 'chem' ? SWARM.scent : undefined,
@@ -531,7 +539,7 @@ export function tickWorld(world, dt) {
           p.m = spawnState(at.x, at.z, at.y, at.yaw);
         } else {
           // (not by whoever's inside the bride)
-          const by = up.find((q) => !q.inside)?.m ?? (up[0].inside ? CHECKPOINTS[world.checkpoint] : up[0].m);
+          const by = up.find((q) => !q.inside && !(q.m.y < -0.5 && q.m.lp === 2))?.m ?? (up[0].inside ? CHECKPOINTS[world.checkpoint] : up[0].m);
           p.m = spawnState(by.x, by.z, by.y, by.yaw);
         }
       }

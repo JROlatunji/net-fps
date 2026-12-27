@@ -1,11 +1,13 @@
 // Level 3 (the space station, docs/level-3.md) as plain numbers, no three.js in it. Its opening scene (opening.js draws and films it), and then
 // the jumps, which have their own layout and their own way of moving: leaps.js, leapsrun.js. So this map (level1.js setMap(STATION)) is only a floor to stand on for the scene.
+import { layDecks } from './deckplan.js';
 export const STATION = -3; // the map's number (level 2's is -2)
 export const STATION_CP = 23; // its checkpoints (level1.js CHECKPOINTS): the opening scene,
 export const LEAPS_CP = 24; // and the jumps
 
-export function layStation({ box }) {
+export function layStation({ box, pit }) {
   box('floor', -4, 4, -1, 0, -4, 4);
+  layDecks({ box, pit }); // (and the fights after the jumps: decks.js)
 }
 
 // The opening, shot by shot, s in (the Groom's story, Dec 26): after the rocket, on past it, to the cake; it's too low, and burning; the plan; up on the space

@@ -225,9 +225,9 @@ for (let i = 0; i < 60 * 30 && w.dir.stage === 'leaps'; i++) for (const id of ['
   applyInput(w, id, still({ f: 1, yaw: Math.atan2(-(to[0] - m.x), -(to[2] - m.z)) }));
   if (id === 'pal' && i % 2) tick(w);
 }
-assert.equal(w.dir.stage, 'demo', 'down the corridor, and that is it for now');
+assert.equal(w.dir.stage, 'decks', 'down the corridor, and on to the fights (test-decks.mjs)');
 for (let i = 0; i < 60 * 3; i++) applyInput(w, 'me', still()), i % 2 && tick(w);
-assert.ok(me.c.hp === me.c.maxHp && w.dir.card, 'and the scorecard, with nobody hurt');
+assert.ok(me.c.hp === me.c.maxHp && w.players.get('me').m.lp === 2 && w.dir.dk.act === 'in', 'stood in the way in to the first of them, with nobody hurt');
 
 // bots play it, with the same buttons (leapsbot.js): by themselves; and with one of you stood at the start, when they get there, and wait
 for (const alone of [true, false]) {

@@ -596,3 +596,36 @@ Object.assign(LINES, {
   fell15: ['Grace', 'I’m still marrying you. I just needed to say it out loud.', 'calm'], // (these two, only to Jamal)
   fell16: ['Grace', 'Please don’t carry me over the doorstep.', 'panicked'],
 });
+
+// Level 3's decks (decks.js has when). The three who lead the cult have said all they're going to, on the jumps (his: six in the whole level), so it's only these two. What each has to tell
+// you is how to win, so it's plain. The words are Claude's, NOT approved. No “hotdog” in any of them, or everybody drinks
+Object.assign(LINES, {
+  dk1: ['Grace', 'Are they praying? Can’t you just creep past them?', 'calm'], // the first deck
+  dk1b: ['Jamal', 'The door’s shut.'],
+  dk2: ['Grace', 'That one’s got a cake knife! Who brings a cake knife to space?!', 'shocked'], // the first Bearer
+  dk2b: ['Jamal', 'They knew there was cake.'],
+  dk3: ['Grace', 'You’re not even scratching that big one! What’s it wearing?', 'panicked'], // Vurst, or the small one
+  dk3b: ['Jamal', 'Icing.'],
+  dk4: ['Grace', 'Then get that knife off them and use it! One cut on each shoulder!', 'determined'],
+  dk5: ['Grace', 'It’s grabbed somebody! Hit it till it lets go!', 'panicked'],
+  dk7: ['Grace', 'The door’s open! Go, before any more of them climb up!', 'determined'], // the first deck's done
+  dk11: ['Grace', 'They’re lighting up one at a time. What is that?', 'calm'], // the Choir
+  dk11b: ['Jamal', 'A hymn.'],
+  dk12: ['Grace', 'Then stop it! Kill them in the order they lit up, and shout it out so nobody forgets!', 'determined'],
+  dk13: ['Grace', 'Not that one! Now they’re starting again, and they’ve called for more!', 'angry'],
+  dk14: ['Grace', 'It’s only got eyes for one of you! Whoever it is, keep it looking! Everybody else, get behind it!', 'panicked'], // Fûtlong, or the small one
+  dk15: ['Grace', 'It’s been staring far too long! Somebody jump up and hit the back of its head!', 'panicked'],
+  dk17: ['Grace', 'The next door’s open! That has to be the module!', 'relieved'], // the second deck's done
+  dk20: ['Grace', 'Tell me the magnet doesn’t go on that altar.', 'calm'], // the last one
+  dk20b: ['Jamal', 'It goes on that altar.'],
+  dk21: ['Grace', 'They haven’t heard you come in. Which one do you want first?', 'calm'],
+  dk22: ['Grace', 'The candles round the other two are going out! Be quick, before they get up as well!', 'panicked'],
+  dk23: ['Grace', 'There’s another one getting up!', 'panicked'],
+  dk24: ['Grace', 'It’s got no choir left! Everybody hit it!', 'determined'], // Ghrill
+  dk25: ['Grace', 'The cake’s going over! They’ve all stopped to look!', 'shocked'],
+  dk25b: ['Jamal', 'I haven’t.'],
+  dk29: ['Grace', 'That’s all three! Get the magnet on there!', 'relieved'],
+  dk30: ['Grace', 'Does a magnet even work on cake?', 'calm'], // it's on
+  dk30b: ['Jamal', 'It’s on a metal stand.'],
+  dk31: ['Grace', 'Jamal? They’ve all turned round.', 'calm'],
+});

@@ -32,6 +32,7 @@ export const CARDS = {
   quench: 'No Quenches Please',
   // level 3 (only its opening, so far)
   space: 'Please Return Your Helmets',
+  decks: 'Please Kneel for the Ceremony',
   fluxed: 'All Guests Have Now Been Fluxed On', // (all of you)
 };
 const SAME = { start: 'block', walkup: 'block', intro: 'block', stroll: 'block', spill: 'block' };

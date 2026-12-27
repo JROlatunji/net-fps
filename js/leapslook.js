@@ -202,6 +202,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
     const L = (this.look = LOOK);
     const C = (v) => ({ value: new THREE.Color(v) });
     this.clock = { value: 0 };
+    this.airGlsl = AIR; // (decksview.js)
     this.air_ = { low: C(L.low), mid: C(L.mid), high: C(L.top), sunC: C(L.sun), sunD: { value: V(...L.side).normalize() }, thick: { value: 95 } };
     this.lampP = { value: Array.from({ length: LAMPS }, () => new THREE.Vector4(0, -9999, 0, 1)) };
     this.lampC = { value: Array.from({ length: LAMPS }, () => new THREE.Color(0)) };
@@ -932,7 +933,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
 
   update(d, dt, time) {
     super.update(d, dt, time);
-    if (!this.root.visible) return this.jet?.keep(null), void suitHands(this.game, false);
+    if (!this.root.visible) return d.st === 'decks' ? undefined : (this.jet?.keep(null), void suitHands(this.game, false)); // (the decks have the same suits: decksview.js)
     { const k = this.rends.list.findIndex((o) => o.door); const when = d.lp?.r?.[k]; this.hub.update(when ? Math.max(0, (this.T ?? 0) - when) : -1); }
     const clock = this.game.leaper?.T !== undefined && !this.game.obs ? this.game.leaper.T + this.game.stepAcc : this.T;
     // (it's night down there by the time you get to the leap of faith: all there is to see is one small light)
