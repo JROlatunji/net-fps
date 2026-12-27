@@ -607,6 +607,7 @@ export class Sound {
         const src = this.ctx.createBufferSource();
         src.buffer = this.track;
         src.loop = true; // the whole file, round and round
+        if (this.song === MUSIC_2) Object.assign(src, { loopStart: LOOP_2.at, loopEnd: LOOP_2.at + LOOP_2.long }); // (or round its silence)
         src.connect(this.musicOut);
         src.start(t, this.musicFrom);
         this.musicT0 = t - this.musicFrom;
@@ -628,7 +629,9 @@ export class Sound {
       this.music.disconnect();
       this.music = null;
       this.fadeEnd = 0;
-      this.musicFrom = (t - this.musicT0) % this.track.duration;
+      const { at, long } = this.song === MUSIC_2 ? LOOP_2 : { at: 0, long: this.track.duration };
+      const got = t - this.musicT0;
+      this.musicFrom = got < at ? got : at + ((got - at) % long);
     }
   }
 
@@ -968,5 +971,7 @@ function unpack(bytes, at, out) {
 // once, when audio is first allowed, and played start to finish, then from
 // the top again; it comes and goes with the fighting (fight, followFight).
 export const MUSIC_URL = 'audio/titan-maw.mp3';
-// and level 2's: his The Last Door Locked (Dec 25), but it never stops: the fighting turns it up and down (CALM_GAIN). The whole file, as it is: it's made to loop
+// and level 2's: his The Last Door Locked (Dec 25), but it never stops: the fighting turns it up and down (CALM_GAIN). The file's as it is, and LOOP_2 goes round it
 export const MUSIC_2 = 'audio/the-last-door-locked.mp3';
+// What goes round of it (s): from its first hit, 82 bars at 125 beats a minute. After that the file's a tail and 2 s of silence, which he wanted skipped (Dec 27)
+const LOOP_2 = { at: 0.1795, long: 157.44 };
