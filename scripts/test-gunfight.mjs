@@ -8,7 +8,9 @@ import { GLUTTON, KNEELER, PALLBEARER, SINGER, SPACER, USHER, damageHotdog } fro
 import { P, add, addPair, addSinger, doing, dropDome, lightOf, shield, slot } from '../js/foes.js';
 import { T } from '../js/gunfight.js';
 import { wakeBoss } from '../js/bosses.js';
-import { CRATES, HILL, PLUG, Z } from '../js/tiers.js';
+import { openHole } from '../js/holes.js';
+import { clearLine, rayWall, solidAt } from '../js/geo.js';
+import { CRATES, HILL, HOLES, PLUG, TIERS, Z } from '../js/tiers.js';
 import { addPlayer, applyInput, createWorld, parseInput, tickWorld, worldEntities } from '../js/sim.js';
 
 const DT = 1 / 60;
@@ -209,6 +211,29 @@ const TESTS = {
     g.at(0, 26, 6, 40), (g.w.players.get('p0').edge = null), g.at(1, 0, 2, 30), g.run(0.1), g.at(0, 21, 2, 40), g.run(0.3), g.at(0, 24.5, 2, 40), g.run(2.5);
     const { c, m } = g.P(0);
     assert.ok(c.down), near(m.y, 2, 0.2, 'on the tier you went off');
+  },
+  // the tears down the sides: they keep on coming till whoever's holding it open is dead, and you can't do that from the middle
+  holes() {
+    game(); // (so it's laid out)
+    for (const [n, o] of HOLES.entries()) {
+      const [x, y, z] = o.stand;
+      assert.ok(!solidAt(x, y + 1, z) && !solidAt(o.spot[0], y + 1, o.spot[2]), `room to stand, ${n}`);
+      assert.ok(clearLine(o.spot[0], y + 1.6, o.spot[2], x, y + 2, z), `you can get at him, ${n}`);
+      const [, , z0, z1] = TIERS[n < 2 ? 0 : 1];
+      for (let a = -9; a <= 9; a += 3) for (let b = z0 + 1; b < z1 - 5; b += 2) { const v = [x - a, 0.4, z - Z(b)]; const d = Math.hypot(...v); assert.ok(rayWall(a, y + 1.6, Z(b), ...v.map((q) => q / d), d) < d - 0.45, `but not from the Aisle, ${n}: ${a}, ${b}`); }
+      const g = game(['groom', 'maid'], n < 2 ? 'bottom' : 'middle');
+      g.at(0, 0, y, z0 + 3), g.at(1, 2, y, z0 + 3);
+      openHole(g.w, g.V, n), g.run(9);
+      const out = () => [...g.V.f.all.values()].filter((f) => f.from === n + 1);
+      const f = g.V.f.all.get(g.V.holes.get(n).id);
+      assert.ok(out().length > 2, `they come, ${n}: ${out().length}`), assert.equal(f.do, 'hold');
+      assert.ok(JSON.stringify(worldEntities(g.w)).includes(`"ho":${1 << n}`), 'and everybody can see it');
+      damageHotdog(g.h, g.i(f), 1e5, x, z + 1, 0, 0, g.w.events, 'p0', 'gun', g.w.time), damageHotdog(g.h, g.i(f), 1e5, x, z + 1, 0, 0, g.w.events, 'p0', 'gun', g.w.time);
+      g.run(0.1), assert.equal(g.V.holes.size, 0, 'he goes, and it shuts'), assert.equal(g.what('shut').length, 1);
+      assert.ok(out().every((q) => ['trip', 'reel'].includes(q.do)), 'and over they all go');
+      const had = out().length;
+      g.run(8), assert.ok(out().length <= had, 'and that was the last of them');
+    }
   },
   // and bots get all the way through it, with nothing in what's sent that shouldn't be
   bots() {

@@ -64,7 +64,7 @@ export const total = (scores) => {
 };
 
 // What there is to tell somebody about, and how much of a thing it is
-const TELL = { third: 1, glass: 1, shell: 0.5, pull: 1.5, widow: 1, jam: 1, smash: 0.7, plug: 1, charged: 2, gluttonous: 0.6, cork: 0.7, mustard: 0.7, goo: 0.6, flat: 0.8, vanish: 0.8, tug: 0.4, hat: 0.2, couple: 1, dome: 0.5, up: 1 };
+const TELL = { third: 1, glass: 1, shell: 0.5, pull: 1.5, widow: 1, jam: 1, smash: 0.7, plug: 1, charged: 2, gluttonous: 0.6, cork: 0.7, mustard: 0.7, goo: 0.6, flat: 0.8, vanish: 0.8, tug: 0.4, hat: 0.2, couple: 1, dome: 0.5, up: 1, shut: 1 };
 const EVERY = 0.2;
 const CELL = 4;
 const cell = (x, z) => Math.floor(x / CELL) + ',' + Math.floor(z / CELL);

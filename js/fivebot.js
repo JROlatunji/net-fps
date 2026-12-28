@@ -2,7 +2,7 @@
 // how: 'smart' does what each of them wants (docs/level-3-gunfight.md, “The quick way”); 'nearest' shoots whatever's nearest, lids and glass and all.
 import { CHASING, CLIMBING, COUPLE, GLUTTON, KINDS, KNEELER, PALLBEARER, SINGER, SPACER, USHER, WATCHER } from './horde.js';
 import { clearLine, rayWall } from './geo.js';
-import { HILL, PLUG, SPOTS, Z } from './tiers.js';
+import { HILL, HOLES, PLUG, SPOTS, Z, edge } from './tiers.js';
 import { lightOf, shield, slot } from './foes.js';
 
 const flat = (p, x, z) => Math.hypot(p.m.x - x, p.m.z - z);
@@ -27,7 +27,7 @@ export function target(world, V, p, how = 'smart') {
     let score = d;
     if (how === 'smart') {
       if (k === SINGER) score = f?.do === 'sing' ? 4 : d * 0.6;
-      else if (k === USHER) score -= f?.led ? 9 : 3;
+      else if (k === USHER) score -= f?.hold ? 26 : f?.led ? 9 : 3;
       else if (k === WATCHER) score -= 30;
       else if (k === SPACER) score -= f?.do === 'tug' ? 40 : f?.do === 'panic' || f?.do === 'stuck' ? -14 : 0;
       else if (k === GLUTTON) { let n = 0; for (let j = 0; j < h.used; j++) if (h.on[j] && j !== i && Math.hypot(h.x[j] - h.x[i], h.z[j] - h.z[i]) < 3.6) n++; score += d < 3.4 ? 20 : n ? -5 - 3 * n : d < 7 ? -4 : 9; }
@@ -78,6 +78,10 @@ export function place(world, V, p, mine, of, how = 'smart') {
   }
   if (L?.what === 'futlong') return { job: 'boss', at: [((mine % 5) - 2) * 4 + 3 * sway, 4, Z(46.6)] };
   if (how === 'smart') {
+    // (one of them down each side that's still open, or two if there are plenty; and the rest hold the Aisle)
+    const holes = [...(V.holes?.keys() ?? [])].filter((n) => Math.abs(HOLES[n].stand[1] - m.y) < 3);
+    const n = of === 1 ? holes[0] : holes.find((q) => mine % 4 === q % 2 + 1 || (of < 3 && mine === q % 2));
+    if (n !== undefined && c.hp > c.maxHp * 0.4) return { job: 'round', at: HOLES[n].spot, exact: true, run: true };
     const dome = [...V.f.all.values()].find((f) => f.kind === WATCHER && f.dome > 0);
     if (dome && (mine % 2 === 0 || of < 3) && (c.hp > c.maxHp * 0.6 || (domeAt(dome, m) && c.hp > c.maxHp * 0.25))) return { job: 'dome', at: [dome.at[0] + 0.9, dome.at[1], dome.at[2] + 0.9], exact: true, run: true };
   }
@@ -99,7 +103,9 @@ function near(world, V, p, mine, how) {
   const lid = how === 'smart' && h.kind[i] === PALLBEARER;
   const turn = lid ? (mine % 2 ? 1 : -1) * 0.9 : 0.35 * Math.sin(world.time * 0.8 + mine * 1.7);
   const off = lid ? 4.5 : best.d < 6 ? 8 : 10;
-  return { job: 'fight', at: [Math.max(-26, Math.min(26, h.x[i] + Math.sin(a + turn) * off)), h.y[i], Math.max(Z(58), Math.min(Z(1.5), h.z[i] + Math.cos(a + turn) * off))] };
+  const at = [Math.max(-26, Math.min(26, h.x[i] + Math.sin(a + turn) * off)), h.y[i], Math.max(Z(58), Math.min(Z(1.5), h.z[i] + Math.cos(a + turn) * off))];
+  // (nothing there to stand on: go to it, then)
+  return { job: 'fight', at: edge(...at) ? [h.x[i], h.y[i], h.z[i]] : at };
 }
 // (in it already: see it through)
 const domeAt = (f, m) => Math.hypot(m.x - f.at[0], m.z - f.at[2]) < f.R;

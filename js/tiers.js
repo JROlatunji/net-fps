@@ -33,6 +33,21 @@ export const PLUG = { x: 0, y: 4, z: Z(58.7) }; // where the magnet goes
 export const HILL = { x: 0, z: Z(54), rx: 7, rz: 5, y: 3 }; // the ring you've got to be in
 export const inRing = (m) => m.y > HILL.y && ((m.x - HILL.x) / HILL.rx) ** 2 + ((m.z - HILL.z) / HILL.rz) ** 2 < 1;
 export const RIFTS = [[-19, 2, Z(41.5)], [19, 2, Z(41.5)], [-13, 4, Z(55.5)], [13, 4, Z(55.5)]]; // [x, y, z]: where the ones who shoot come out
+// Where they keep coming from, down the sides (holes.js): the tear, who's holding it open and which way he's looking, and somewhere to shoot him from. (The Gallery's are round the corner from its doors: you've got to be in there.) The bottom tier's two, and then the middle one's
+export const HOLES = [
+  { rift: [-21.75, 0, Z(14.3)], stand: [-22.5, 0, Z(14.3)], yaw: Math.PI / 2, spot: [-25.9, 0, Z(16.4)] },
+  { rift: [31.2, 0, Z(18.3)], stand: [31.2, 0, Z(17)], yaw: Math.PI, spot: [31, 0, Z(10.4)] },
+  { rift: [-21.75, 2, Z(35.8)], stand: [-22.5, 2, Z(35.8)], yaw: Math.PI / 2, spot: [-25.9, 2, Z(33.4)] },
+  { rift: [31.2, 2, Z(22.9)], stand: [31.2, 2, Z(24.2)], yaw: 0, spot: [31, 2, Z(29.4)] },
+];
+export const SCREENS = [[29.5, 29.8, 12.4, 19, 0], [29.5, 29.8, 22.2, 27.6, 2]]; // up the near side of the Boom, so he can't be got at from the deck: [x0, x1, z0, z1, y]
+// Rails, now that there's a reason to be out there: along the outside of the Boom, and both sides of the ways on to it. (Not where it's snapped: you can still jump those.) [x0, x1, z0, z1, y]
+export const RAILS = [
+  ...BOOM.bits.map(([z0, z1, y]) => [BOOM.x1 - 0.15, BOOM.x1, z0, z1, y]),
+  ...BOOM.ways.flatMap(([x0, x1, z0, z1, y]) => [[Math.max(x0, y === 0 ? 28 : y === 2 ? 22 : 15), x1, z0, z0 + 0.15, y], [Math.max(x0, y === 0 ? 28 : y === 2 ? 22 : 15), x1, z1 - 0.15, z1, y]]),
+  // (and the near side of it, where there's neither a way nor a screen)
+  [29.5, 29.65, 7, 8.5, 0], [29.5, 29.65, 12, 12.4, 0], [29.5, 29.65, 27.6, 28, 2], [29.5, 29.65, 30.8, 34, 2], [29.5, 29.65, 37.2, 46.4, 4], [29.5, 29.65, 49.2, 50, 4],
+];
 export const DOMES = [[0, 2, Z(28)], [-6.5, 4, Z(51.5)], [6.5, 4, Z(51.5)]]; // where a Watcher's dome comes down: the Aisle, and either side of the hill
 export const STARTS = [[0, 0, Z(2)], [-13, 2, Z(26)], [0, 4, Z(48.5)]]; // where you're put if you've got to go again: the way in, the middle tier, the hill
 export const FIVE_BOUNDS = [-46, 46, Z(70), -70];
@@ -64,6 +79,8 @@ export function layTiers({ box }) {
   // the Boom, and the ways off it
   for (const [z0, z1, y] of BOOM.bits) box('deck', BOOM.x0, BOOM.x1, y - 1, y, Z(z1), Z(z0));
   for (const [x0, x1, z0, z1, y] of BOOM.ways) box('deck', x0, x1, y - 0.5, y, Z(z1), Z(z0));
+  for (const [x0, x1, z0, z1, y] of SCREENS) box('deckwall', x0, x1, y, y + TALL, Z(z1), Z(z0));
+  for (const [x0, x1, z0, z1, y] of RAILS) box('deckwall', x0, x1, y, y + LOW, Z(z1), Z(z0));
   for (const [x0, x1, z0, z1, y] of WRECKS) box('deck', x0, x1, y - 0.7, y, Z(z1), Z(z0));
   box('deckwall', MODULE.x0, MODULE.x1, 0, MODULE.high, Z(MODULE.z1), Z(MODULE.z0));
 }

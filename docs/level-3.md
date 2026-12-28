@@ -421,6 +421,14 @@ From here it's decks: wide, flat, and a few edges to be knocked off. You come ba
 
 **The rules:** `scripts/test-gunfight.mjs`. **Whether people could:** `scripts/test-gunfight-people.mjs` (pretend ones: it's for comparing numbers). **Pictures, and whether the page breaks:** `scripts/stills-gunfight.mjs`.
 
+**The climb, redesigned (Dec 28, his: “redesign the climb with more enemies and reasons to use the sides”).** `js/holes.js`; it isn't in the locked plan. How it's done is Claude's, NOT approved.
+- **A tear on each side of the first two tiers,** one in the Gallery and one on the Boom. They keep coming out of it for as long as one of the cult's stood in it, holding it open. He can't be hit from the Aisle, so somebody's got to go round.
+- **Kill him and it slams,** on whichever Frank was half way out, and everybody who'd come out of it falls over. A tier isn't done till both are shut, or time's up on it (80 s, 85 s).
+- **On your own there's only one a tier,** and it's slower.
+- **How you know:** blue light out of the Gallery's doors, the tear showing over the top of its screen on the Boom, and a lot of Franks. Nobody says so.
+- **About a third more of them** otherwise, Pallbearers straight down the Aisle, and Franks during Vurst and Fûtlong, who don't look out for them: he knocks them flying, and he cooks them.
+- **Rails along the Boom,** now there's a reason to be on it. The gaps are still gaps.
+
 **Where it isn't quite the plan:**
 - A dome's glass does give way in the end if you stand outside and shoot it, after most of a minute. Without that, a team that never worked it out could never win.
 - Vurst's light, while he's stuck, is through the cracks in his back: his head's in the wall.

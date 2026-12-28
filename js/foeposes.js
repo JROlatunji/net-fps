@@ -52,6 +52,16 @@ function usher(P, R, o) {
       R.legs.forEach(([up, low, s]) => (P.turn(up, (s > 0 ? -0.28 : 0.2) * k), P.turn(low, 0.12)));
       return;
     }
+    case 'hold': {
+      // (his back to it, both arms out to the edges of it, leaning on it to keep it from shutting)
+      const s = sin(o.time * 1.9 + o.id * 9);
+      const jolt = 0.04 * shake(o.time);
+      P.turn(HIPS, 0.1, 0.06 * s), P.turn(CHEST, -0.3 + 0.05 * s, jolt), P.turn(HEAD, -0.12, 0.25 * sin(o.time * 0.7 + o.id * 5), jolt);
+      R.arms.forEach((_, n) => arm(P, R, n, -0.25 + jolt, 1.55 + 0.1 * s * (n ? 1 : -1), 0.12));
+      R.legs.forEach(([up, low, side]) => (P.turn(up, -0.2, 0, side * 0.3), P.turn(low, 0.4)));
+      P.at.y -= 0.1;
+      return;
+    }
     case 'dodge': {
       const u = ramp(o.t, 0, 0.12) * (1 - ramp(o.t, 0.3, 0.42));
       P.at.y = -0.3 * u, P.turn(HIPS, 0.1, 0, 0.42 * u * o.way), P.turn(CHEST, 0.3 * u, 0.4 * u * o.way, 0.2 * u * o.way), P.turn(HEAD, 0, 0, -0.5 * u * o.way);

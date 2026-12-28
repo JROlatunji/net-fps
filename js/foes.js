@@ -27,7 +27,7 @@ export const P = {
   mustard: 6, goo: { r: 2.1, t: 5, dps: 70 }, cork: { r: 3.4, dmg: 150 },
 };
 // What one of them's doing. (By position: they travel in the snapshot. Add to the end)
-export const DOING = ['go', 'out', 'wind', 'hit', 'rest', 'trip', 'grope', 'panic', 'tug', 'stuck', 'duck', 'aim', 'fire', 'dodge', 'lob', 'open', 'bash', 'swell', 'sing', 'reel', 'rush', 'mad', 'charge', 'jam', 'skid', 'stare', 'shut', 'gone', 'come', 'rise'];
+export const DOING = ['go', 'out', 'wind', 'hit', 'rest', 'trip', 'grope', 'panic', 'tug', 'stuck', 'duck', 'aim', 'fire', 'dodge', 'lob', 'open', 'bash', 'swell', 'sing', 'reel', 'rush', 'mad', 'charge', 'jam', 'skid', 'stare', 'shut', 'gone', 'come', 'rise', 'hold'];
 export const FLAG = { hat: 1, back: 2, shell: 4, lid: 8, aside: 16, ally: 32, mad: 64, her: 128, led: 256 };
 export const NAMED = { [SPACER]: 'frank', [USHER]: 'usher', [PALLBEARER]: 'pallbearer', [GLUTTON]: 'glutton', [SINGER]: 'soloist', [WATCHER]: 'watcher', [COUPLE]: 'couple' };
 // Whose gun does what (guns.js ARMS): mustard, the concoction, and pink champagne
@@ -133,7 +133,7 @@ export function guard(world, V, id, dmg, by, cause) {
   if (f.kind === SPACER && crit && f.hat && h.hp[i] > dmg * 0.5) return offHat(world, V, f), dmg * 0.5;
   if (f.kind === PALLBEARER && cause === 'cast' && f.lid) (f.aside = P.pall.aside), f.do !== 'reel' && doing(f, 'reel', 0.7), say(world, 'aside', { id });
   if (f.kind === SINGER && crit && f.do === 'sing') doing(f, 'reel', P.sing.lose), (f.cd = rnd(world, P.sing.rest)), say(world, 'flat', { id });
-  if (f.kind === USHER && cause === 'gun' && !['dodge', 'reel', 'out', 'fire'].includes(f.do) && (f.dodged ?? -9) < world.time - P.usher.dodge[2]) f.jump = true;
+  if (f.kind === USHER && cause === 'gun' && !['dodge', 'reel', 'out', 'fire', 'hold'].includes(f.do) && !f.hold && (f.dodged ?? -9) < world.time - P.usher.dodge[2]) f.jump = true;
   f.sore = world.time;
   return dmg;
 }
@@ -358,6 +358,7 @@ export function stepFoes(world, V, dt, up) {
       if (h.y[i] < -5) { say(world, 'lost', { id: f.id, kind: f.kind, x: r1(h.x[i]), y: r1(h.y[i]), z: r1(h.z[i]), over: 1 }), F.all.delete(f.id), removeHotdog(h, i); (V.over_ = (V.over_ ?? 0) + 1); if (f.kind === USHER) killed(world, V, { id: f.id }); continue; }
     }
     if (f.do === 'out') { if (f.t <= 0) doing(f, 'go'); continue; }
+    if (f.hold && f.do !== 'reel') { if (f.do !== 'hold') doing(f, 'hold'); continue; } // (holes.js)
     if (f.do === 'reel') { if (f.t <= 0) doing(f, f.kind === COUPLE && f.mad ? 'mad' : 'go', f.mad ? 0 : 0), (f.cd = Math.max(f.cd, 0.4)); continue; }
     const q = f.kind === WATCHER ? null : prey(world, V, f, i, up);
     ({ [SPACER]: frank, [USHER]: usher, [PALLBEARER]: pall, [GLUTTON]: glut, [SINGER]: sing, [WATCHER]: watch, [COUPLE]: pair })[f.kind](world, V, f, i, dt, q, up);

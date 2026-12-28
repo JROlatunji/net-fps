@@ -42,6 +42,15 @@ Then two it had never seen while it was being put together:
 
 **So: trust it for big differences, not small ones.** Under about 8 points is nothing. It's weak on being sniped, on bullet sponges, on anything that's funny or looks good, and on the Boom, because bots never jump a gap.
 
+## What it's said
+
+| | Fun | Tension | Room | Being clever | Left on the clock |
+|---|---|---|---|---|---|
+| Dec 28, as it was | 70 ±3 | 41 | 88 | 59 | 64 s |
+| Dec 28, the climb redesigned (`js/holes.js`) | 79 ±3 | 46 | 100 | 100 | 45 s |
+
+Four ordinary ones, ten games each. (A tear slamming shut was added to the list of big moments for the second. The bots were taught to go round, too, so some of “Being clever” is that.)
+
 ## Making it better
 
 He scores a fight out of ten just after he's played it, and it goes here. With five or six of those, `BANDS` can be set by what he likes, in place of what Claude thinks he will.

@@ -3,14 +3,14 @@
 //   Vurst     charges. He goes through anything low; but a wall, or a tall crate, and he's stuck in it, with his light showing
 //   Fûtlong   looks. It's a burning lane that swings across the tier. While his eye's open you can shoot it, and enough of that shuts it
 //   Ghrill    sings, and the magnet runs down. She's in a cake dome. In, break it, hit her; at half she's gone, and back on the other side with another
-import { CARVER, CHASING, KNEELER, MASTER, STARER, removeHotdog, spawnHotdog } from './horde.js';
+import { CARVER, CHASING, KNEELER, SPACER, damageHotdog, MASTER, STARER, removeHotdog, spawnHotdog } from './horde.js';
 import { clearLine, eachBox } from './geo.js';
 import { COVER_GATES, CRATES, FLIGHTS, HILL, SMASHED, TIERS, Z } from './tiers.js';
 import { doing, ouch, dropDome, domeOver, face, fire, rnd, say, slot, wrap } from './foes.js';
 
 export const B = {
   vurst: { third: 225, wind: [1, 0.82, 0.66], run: [13, 14.5, 16], jam: [4.4, 3.9, 3.4], walk: 3, rest: [1.1, 0.8, 0.6], dmg: 30, shove: 11, r: 1.15 },
-  futlong: { third: 185, wind: 0.8, long: [3.5, 3.1, 2.8], wide: [0.62, 0.75, 0.9], lane: 0.075, dps: 34, range: 62, rest: [1.9, 1.5, 1.2], shut: 1.8, kick: [3.4, 0.55, 20, 8] },
+  futlong: { third: 185, wind: 0.8, long: [3.5, 3.1, 2.8], wide: [0.62, 0.75, 0.9], lane: 0.075, dps: 34, them: 210, range: 62, rest: [1.9, 1.5, 1.2], shut: 1.8, kick: [3.4, 0.55, 20, 8] },
   ghrill: { half: 330, dome: 4.9, side: 10.4, z: 50.6, every: 3.1, dmg: 8, v: 10, reel: 2.4, gone: 1.7, hush: 1.1 },
 };
 const KIND = { vurst: CARVER, futlong: STARER, ghrill: MASTER };
@@ -105,6 +105,13 @@ function vurst(world, V, L, i, dt, q) {
     const go = C.run[s] * dt;
     const [x, z] = [h.x[i] + dx * go, h.z[i] + dz * go];
     for (const p of world.players.values()) if (!p.c.down && !L.hits.has(p.id) && p.m.y < 2.2 && Math.hypot(p.m.x - x, p.m.z - z) < 1.75) L.hits.add(p.id), knock(world, h, i, p, C.dmg, C.shove);
+    // (or any of his own who are in the way)
+    for (const f of [...V.f.all.values()]) {
+      const n = f.kind === SPACER && !['out', 'stuck'].includes(f.do) ? slot(h, f.id) : -1;
+      if (n < 0 || L.hits.has(f.id) || h.y[n] > 2.4 || Math.hypot(h.x[n] - x, h.z[n] - z) > 1.9) continue;
+      const side = (h.x[n] - x) * -dz + (h.z[n] - z) * dx > 0 ? 1 : -1;
+      L.hits.add(f.id), (f.kx = dx * 9 - dz * side * 10), (f.kz = dz * 9 + dx * side * 10), (h.vy[n] = 6), doing(f, 'trip', 1.7), say(world, 'trip', { id: f.id });
+    }
     // what's he run into?
     const at = [x + dx * 0.9, z + dz * 0.9];
     let into = null;
@@ -157,6 +164,14 @@ function futlong(world, V, L, i, dt, q, up) {
       const o = (L.sore ??= {});
       o[p.id] = (o[p.id] ?? 0) + C.dps * dt;
       if (o[p.id] >= 4) ouch(world, p, Math.floor(o[p.id]), eye[0], eye[2], true), (o[p.id] = 0);
+    }
+    // (and he doesn't look out for his own)
+    for (const f of [...V.f.all.values()]) {
+      const n = f.kind === SPACER ? slot(h, f.id) : -1;
+      if (n < 0) continue;
+      const [x, z] = [h.x[n] - h.x[i], h.z[n] - h.z[i]];
+      const d = Math.hypot(x, z);
+      if (d < C.range && Math.abs(wrap(Math.atan2(-x, -z) - L.aim)) < C.lane + 0.5 / Math.max(1, d) && clearLine(...eye, h.x[n], h.y[n] + 1.1, h.z[n])) damageHotdog(h, n, C.them * dt, h.x[i], h.z[i], 0, 0, world.events, null, 'boom', world.time);
     }
     kick();
     if (L.t <= 0) doing(L, 'rest', C.rest[s]);

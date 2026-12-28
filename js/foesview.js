@@ -378,6 +378,7 @@ export class FoesView {
       case 'hat': this.hear('bell', 0.5, 0, 1.9, at); return true;
       case 'tug': this.hear('sdSlurp', 0.8, 0, 1.4, at), this.hear('frankIdle', 0.9, 0.1, 1.2, at); return true;
       case 'rift': this.hear('sdRumble', 0.6, 0, 1.3, e), this.hear('sdFlinch', 0.4, 0.1, 0.6, e), this.crumble(V(e.x, e.y + 1.2, e.z), [0x9fe0ff, 0x0a1a28], 16, 4, 0.14); return false;
+      case 'shut': this.hear('clang', 1.4, 0, 0.45, e), this.hear('sdFlinch', 0.8, 0, 0.6, e), this.crumble(V(e.x, e.y + 1.3, e.z), [0x9fe0ff, 0xffffff, 0x0a1a28], 40, 7, 0.16), this.ring(V(e.x, e.y + 0.2, e.z), 0x9fe0ff, 3.4, 0.5), shake(0.35); return true;
       case 'perch': this.hear('bell', 0.7, 0, 0.5, e); return true;
       case 'pull': (this.pulled = this.t), this.hear('thunder', 1, 0, 0.6), this.hear('ready', 1.2, 0, 0.3), (game.shake = Math.max(game.shake ?? 0, 0.5)); return false;
       case 'swept': this.lost.add(e.id), this.swept(e); return true;
