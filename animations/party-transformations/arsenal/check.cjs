@@ -21,6 +21,7 @@ async function main() {
     const code = require('esbuild').buildSync({
       stdin: { contents: source, resolveDir: process.cwd() },
       bundle: true,
+      loader: { '.bin': 'binary' },
       write: false,
     }).outputFiles[0].text;
     await page.setContent(fs.readFileSync('layout.html', 'utf8'));

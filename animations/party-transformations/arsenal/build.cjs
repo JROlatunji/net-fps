@@ -3,6 +3,7 @@ process.chdir(__dirname);
 const src = require('esbuild').buildSync({
   entryPoints: ['lab.js'],
   bundle: true,
+  loader: { '.bin': 'binary' },
   minify: true,
   write: false,
   legalComments: 'inline',
@@ -16,5 +17,24 @@ fs.writeFileSync(
   'Wedding-Arsenal.html',
   fs
     .readFileSync('layout.html', 'utf8')
-    .replace('/* code */', () => '/*'+fs.readFileSync('../../../node_modules/three/LICENSE','utf8')+'*/const portraits=' + JSON.stringify(portraits) + ';' + src),
+    .replace(
+      '</html>',
+      () =>
+        '<template id="sound-credits">' +
+        fs
+          .readFileSync('../../../audio/CREDITS.txt', 'utf8')
+          .replaceAll('&', '&amp;')
+          .replaceAll('<', '&lt;') +
+        '</template></html>',
+    )
+    .replace(
+      '/* code */',
+      () =>
+        '/*' +
+        fs.readFileSync('../../../node_modules/three/LICENSE', 'utf8') +
+        '*/const portraits=' +
+        JSON.stringify(portraits) +
+        ';' +
+        src,
+    ),
 );

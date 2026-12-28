@@ -1,7 +1,7 @@
 // Wedding Arsenal range. All positions and hit points are in station coordinates.
 // The viewmodel follows a separate camera-relative transform, so recoil never moves a target.
 import * as T from 'three';
-import { Implosions, gulp } from '../../../js/implode.js';
+import { Implosions } from '../../../js/implode.js';
 const V = (...a) => new T.Vector3(...a),
   { sin, cos, PI, exp, min, max, abs } = Math;
 const clamp = (x, l = 0, h = 1) => min(h, max(l, x));
@@ -99,49 +99,12 @@ function reactions(swarm) {
   }
   return state;
 }
-// Impact audio has a short, pitched crack and a separate filtered debris tail.
-// Melee casts sweep upwards, then the contact sound drops into a bass thump.
-function sound(ctx, kind) {
-  if (!ctx) return;
-  const [f, to, length, vol, hz] = {
-    cast: [83, 740, 0.29, 0.16, 1500],
-    slam: [170, 37, 0.44, 0.38, 700],
-    crit: [2350, 1340, 0.18, 0.105, 6200],
-    body: [245, 85, 0.113, 0.14, 2200],
-    break: [740, 108, 0.3, 0.2, 4200],
-    gun: [158, 52, 0.103, 0.14, 1400],
-  }[kind];
-  const t = ctx.currentTime,
-    o = ctx.createOscillator(),
-    g = ctx.createGain(),
-    src = ctx.createBufferSource(),
-    filter = ctx.createBiquadFilter();
-  const buf = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * length), ctx.sampleRate),
-    a = buf.getChannelData(0);
-  for (let j = 0; j < a.length; j++) a[j] = 2 * Math.random() - 1;
-  src.buffer = buf;
-  filter.type = 'bandpass';
-  filter.frequency.setValueAtTime(hz, t);
-  filter.frequency.exponentialRampToValueAtTime(kind === 'cast' ? 6000 : hz * 0.21, t + length);
-  src.connect(filter).connect(g);
-  o.connect(g);
-  g.connect(ctx.destination);
-  o.frequency.setValueAtTime(f, t);
-  o.frequency.exponentialRampToValueAtTime(to, t + length);
-  g.gain.setValueAtTime(0.001, t);
-  g.gain.linearRampToValueAtTime(vol, t + (kind === 'cast' ? 0.12 : 0.004));
-  g.gain.exponentialRampToValueAtTime(0.0001, t + length);
-  src.start(t);
-  o.start(t);
-  o.stop(t + length);
-}
-
 export function combat({ arena, swarm, cult, cam, canvas, scene }) {
   station(arena);
   // Use the game's runner death, including its own light anchor, limb motion and flash.
   const deaths = new Implosions(cult, arena);
-  let deathBus,
-    lastGulp = -10;
+  let nextClaw = 0,
+    nextBreath = 0;
   const state = reactions(swarm),
     view = new T.Group();
   scene.add(view);
@@ -229,9 +192,9 @@ export function combat({ arena, swarm, cult, cam, canvas, scene }) {
   function reset() {
     fx.length = 0;
     for (const o of deaths.all) o.root.visible = o.on = false;
-    deathBus?.disconnect();
-    deathBus = null;
-    lastGulp = -10;
+    audio?.reset();
+    nextClaw = t + 0.31;
+    nextBreath = t + 0.84;
     cast = shot = last = -10;
     kills = 0;
     shake = kick = side = 0;
@@ -320,7 +283,7 @@ export function combat({ arena, swarm, cult, cam, canvas, scene }) {
     combo = now - cast < 1.68 ? (combo + 1) % 3 : 0;
     cast = now;
     landed = false;
-    sound(audio, 'cast');
+    audio?.cast(combo);
   }
   function damage(e, point, n, crit, magic) {
     if (e.hp <= 0) return;
@@ -339,15 +302,7 @@ export function combat({ arena, swarm, cult, cam, canvas, scene }) {
         v: V(e.side * e.power * 1.7, 0.44 * e.power, -e.vel),
       });
       e.baseY = e.death.from.elements[13];
-      // Simultaneous kills share the rising gulp and closing pop to avoid clipping.
-      if (audio && t - lastGulp > 0.17) {
-        if (!deathBus) {
-          deathBus = audio.createGain();
-          deathBus.connect(audio.destination);
-        }
-        gulp(audio, deathBus, audio.currentTime, 0.19, e.death.slow);
-        lastGulp = t;
-      }
+      audio?.death(e.point, cam, e.death.slow);
       kills++;
     }
     last = t;
@@ -357,7 +312,7 @@ export function combat({ arena, swarm, cult, cam, canvas, scene }) {
     flash.position.z += 0.46;
     flash.color.set(crit ? '#ffe28a' : color);
     flash.intensity = dead ? 8 : 3;
-    if (!magic) sound(audio, dead ? 'break' : crit ? 'crit' : 'body');
+    if (!magic) audio?.impact(point, cam, dead, crit);
   }
   // Ray test in world space. Resolve front to back, including the offset face.
   // Each shotgun pellet gets its own direction. Misses terminate on the deck or a wall.
@@ -370,7 +325,7 @@ export function combat({ arena, swarm, cult, cam, canvas, scene }) {
     kick = min(1.8, kick + (heavy ? 1.55 : 0.84));
     side += (Math.random() - 0.5) * 0.9;
     shake += heavy ? 0.44 : 0.12;
-    sound(audio, 'gun');
+
     const ray = new T.Raycaster(),
       count = scatter ? (index === 3 ? 5 : 7) : 1;
     const candidates = runners.filter((e) => e.hp > 0).sort((a, b) => b.z - a.z);
@@ -405,12 +360,14 @@ export function combat({ arena, swarm, cult, cam, canvas, scene }) {
       }
       const point = ray.ray.at(dist, V());
       fx.push({ start: t, p: point, color, trail: true, miss: !target });
+      if (!target && !j && dist < 32) audio?.miss(point, cam);
       if (target)
         damage(target, point, Math.round((scatter ? 24 : heavy ? 105 : 39) * (crit ? 1.65 : 1)), crit, false);
     }
   }
   // Wind up, lunge on the contact frame, then let the gauntlet and camera settle separately.
-  function update(now, dt, index, tint, reloading) {
+  function update(now, dt, index, tint, reloading, mix) {
+    audio = mix;
     t = now;
     color = tint;
     const u = t - cast,
@@ -434,16 +391,21 @@ export function combat({ arena, swarm, cult, cam, canvas, scene }) {
     player.addScaledVector(velocity, dt);
     player.x = clamp(player.x, -5.35, 5.35);
     player.z = clamp(player.z, -3, 3);
+    if (air > 0 && !hop) audio?.move('jet');
     if (air || hop) {
       air -= dt * 15;
       hop += dt * air;
       if (hop <= 0) {
         hop = air = 0;
+        audio?.move('land');
         shake = 0.56;
       }
     }
     walk = damp(walk, min(1, velocity.length() / 4) * (hop ? 0 : 1), 10, dt);
+    // Grounded footfalls follow the camera bob. No boot noise in mid-air.
+    const before = foot;
     foot += dt * velocity.length() * 2.65;
+    if (!hop && walk > 0.21 && Math.floor(before / PI) !== Math.floor(foot / PI)) audio?.move('step');
     cam.position.set(player.x, hop + 0.038 * walk * sin(foot * 2), player.z - 0.44 * attack);
     cam.rotation.set(
       pitch + 0.018 * kick + 0.011 * shake * sin(t * 147),
@@ -545,6 +507,20 @@ export function combat({ arena, swarm, cult, cam, canvas, scene }) {
         }
       }
     }
+    // Sample one close runner per cue instead of stacking 21 simultaneous voices.
+    if (audio && (t >= nextClaw || t >= nextBreath)) {
+      const near = runners.filter((e) => e.hp > 0 && e.point.distanceTo(cam.position) < 7);
+      if (t >= nextClaw) {
+        if (near.length)
+          audio.nearby(near[Math.floor(seed(t) * near.length) % near.length].point, cam, false);
+        nextClaw = t + 0.19 + 0.17 * seed(t);
+      }
+      if (t >= nextBreath) {
+        if (near.length)
+          audio.nearby(near[Math.floor(seed(t + 2) * near.length) % near.length].point, cam, true);
+        nextBreath = t + 1.47 + seed(t);
+      }
+    }
     state.needsUpdate = true;
     shadow.instanceMatrix.needsUpdate = true;
     swarm.end();
@@ -553,7 +529,7 @@ export function combat({ arena, swarm, cult, cam, canvas, scene }) {
     if (!landed && u >= 0.217 && u < 0.72) {
       landed = true;
       shake = 1;
-      sound(audio, 'slam');
+
       const ray = new T.Raycaster();
       ray.setFromCamera(aim, cam);
       const targets = runners
@@ -564,6 +540,7 @@ export function combat({ arena, swarm, cult, cam, canvas, scene }) {
             (combo === 2 || ray.ray.distanceToPoint(e.point) < [1.94, 3.24][combo]),
         )
         .sort((a, b) => a.point.distanceTo(cam.position) - b.point.distanceTo(cam.position));
+      audio?.slam(combo, targets.length);
       for (const e of targets.slice(0, [3, 6, 13][combo])) damage(e, e.point, 140 + combo * 40, false, true);
     }
   }

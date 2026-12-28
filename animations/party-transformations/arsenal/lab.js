@@ -1,5 +1,6 @@
+import { createMix } from './mix.js';
 import { combat } from './combat.js';
-import { rig, foley, duration } from './reload.js';
+import { rig, duration } from './reload.js';
 import * as T from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -700,28 +701,18 @@ for (let j = 0; j < 10; j++) {
   g.scale.set(0.35 + 0.19 * sin(j * 6), 0.034, 0.035);
   g.rotation.z = (j * PI) / 10;
 }
-function shotSound() {
-  if (!audio) return;
-  let a = audio.currentTime;
-  for (let j = 0; j < 3; j++) {
-    const osc = audio.createOscillator(),
-      env = audio.createGain(),
-      n = a + j * 0.008;
-    osc.type = ['sine', 'triangle', 'sawtooth'][j];
-    const freq = 235 + i * 19;
-    osc.frequency.setValueAtTime(freq * [1, 2, 4][j], n);
-    osc.frequency.exponentialRampToValueAtTime(54 + j * 39, n + 0.115);
-    env.gain.setValueAtTime(0.16 / (j + 1), n);
-    env.gain.exponentialRampToValueAtTime(0.0001, n + 0.21);
-    osc.connect(env).connect(audio.destination);
-    osc.start(n);
-    osc.stop(n + 0.23);
-  }
-}
+// A single user-unlocked mixer serves the inspector and the range.
 function unlock() {
-  if (!audio && window.AudioContext) audio = new AudioContext();
-  audio?.resume();
+  if (!audio && window.AudioContext) {
+    audio = createMix(new AudioContext());
+    audio.volume(Number($('#volume').value) / 100);
+  }
+  if (audio?.ctx.state === 'suspended') audio.ctx.resume();
 }
+$('#volume').oninput = () => {
+  unlock();
+  audio?.volume(Number($('#volume').value) / 100);
+};
 function reload() {
   if (reloadAt >= 0 || fps.busy(t)) return;
   reloadAt = t;
@@ -776,7 +767,10 @@ function mode(r) {
   held = false;
 }
 $('#inspect').onclick = () => mode(false);
-$('#range').onclick = () => mode(true);
+$('#range').onclick = () => {
+  unlock();
+  mode(true);
+};
 $('#prev').onclick = () => choose(i - 1);
 $('#next').onclick = () => choose(i + 1);
 $('#reload').onclick = () => {
@@ -830,6 +824,7 @@ window.onblur =
       drag = null;
     };
 window.onkeydown = (e) => {
+  if (e.target === $('#volume') && e.code.startsWith('Arrow')) return;
   if (e.code === 'Space') e.preventDefault();
   if (e.repeat) return;
   if (e.code === 'Space') fire();
@@ -853,7 +848,7 @@ function shoot() {
   // Carry sub-frame time across automatic shots without banking idle time.
   const interval = pulse > 1 && !burst ? 0.29 : 1 / data[i][5];
   due = (held && t - due < 0.04 ? due : t) + interval;
-  shotSound();
+  audio?.shot(i, ammo, burst);
   if (range) fps.shoot(t, i, item.colors[4], audio);
 }
 choose(0);
@@ -872,13 +867,13 @@ function frame(now) {
   const cycle = duration[i];
   if (reloadAt >= 0) {
     const progress = (t - reloadAt) / cycle;
-    foley(audio, i, progress, progress - dt / cycle);
+    audio?.reload(i, progress, progress - dt / cycle);
     if (progress >= 1) {
       ammo = data[i][4];
       reloadAt = -5;
     }
   }
-  if (range) fps.update(t, dt, i, item.colors[4], reloadAt >= 0);
+  if (range) fps.update(t, dt, i, item.colors[4], reloadAt >= 0, audio);
   if (reloadAt < 0 && !fps.busy(t) && (held || burst) && t >= due) {
     if (ammo) shoot();
     else reload();

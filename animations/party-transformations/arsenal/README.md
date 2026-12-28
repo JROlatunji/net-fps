@@ -7,6 +7,15 @@ Choose a character along the bottom or use the left and right arrow keys. All 13
 - **Inspect** lets you drag to rotate and scroll to zoom.
 - **Firing range** puts all 14 weapons against the game's Kneelers. [Watch Royal Vows in the range](Combat-showcase.mp4). The test has no player damage or mission progression.
 
+## Stereo sound
+
+[Listen to all 14 weapons](Weapon-sampler.mp3) in roster order, 1.5 seconds per weapon. Start the range or fire to enable browser audio. The SFX slider controls the entire lab mix. The combat, reload and implosion clips include the new stereo mix.
+
+- [mix.js](mix.js) routes the weapon, movement, nearby enemy and impact cues through stereo panning, deck reflections, short room decay and peak protection. Pass the game’s effects input as the second argument to `createMix` for integration.
+- [soundbank.py](soundbank.py) layers original synthesis with the game’s existing effects from `audio/sounds.bin`. See [credits and licences](../../../audio/CREDITS.txt). The checked-in [bank](arsenal.bin) has 39 cues and 99 takes. To regenerate, run `python3 soundbank.py` with NumPy and SciPy installed, then `node build.cjs`. The normal HTML build uses the checked-in bank.
+- Run `node sound-check.cjs` with Playwright and Chromium to check the stereo output. An optional directory argument writes raw interleaved 48 kHz stereo float32 previews. The checks cover the three video timelines and all weapon reports.
+- [Integration prompt](../Integration-prompt.md) describes the animation and audio handoff.
+
 ## Range controls
 
 | Action | Input |
@@ -64,4 +73,4 @@ Edit the Three.js models, decals, effects and firing logic in [lab.js](lab.js) o
 
 Use **Firing range** to see both gauntlets and **Inspect** to watch the mechanism unobstructed. Press **R** or select **Reload** even with a full magazine to replay it. The button fills as the reload progresses. Firing resumes when the weapon settles.
 
-[reload.js](reload.js) builds the hand joints and moving parts, drives their poses from the reload clock and generates contact sounds with Web Audio. Each weapon has its own duration, from 1.38 to 2.21 seconds. The rifles share a magazine exchange, the scatterguns take two shells, the burner and DJ weapon take drums, and Last Call swings out its cylinder for a speedloader. Royal Vows adds a cork pop and Home Fire cycles its lever.
+[reload.js](reload.js) builds the hand joints and moving parts, drives their poses from the reload clock. [mix.js](mix.js) triggers the corresponding Web Audio contacts. Each weapon has its own duration, from 1.38 to 2.21 seconds. The rifles share a magazine exchange, the scatterguns take two shells, the burner and DJ weapon take drums, and Last Call swings out its cylinder for a speedloader. Royal Vows adds a cork pop and Home Fire cycles its lever.

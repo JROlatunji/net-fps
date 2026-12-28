@@ -436,3 +436,4 @@ errors, real frame rate.
 - Dec 28: Rebuilt Wedding Arsenal reloads with articulated gauntlets, magazine and shell exchanges, a revolver speedloader, timed contact sounds and a first-person preview. Checked all 14 weapons in both modes in Chromium.
 - Dec 28: Added manual aim, movement, focus, hit reactions, impact effects and a three-strike magical melee combo to the standalone arsenal. Included the FPS preview and Chromium checks.
 - Dec 28: Restored the original eye implosion, final flash and sound for firearm and melee deaths in the standalone arsenal. Added a close-up and a Chromium regression check for the death sequence.
+- Dec 28: Added the Wedding Arsenal stereo mix, 39 cues with 99 takes, a weapon sampler, remixed previews, Chromium sound checks and an updated integration prompt on the animation branch.
