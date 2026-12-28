@@ -7,7 +7,7 @@ import { Z } from './tiers.js';
 // s in: the cake; all of you, at the doors; they go; one of them looks round; so have the rest; here they come; and you're down; the hotdog; what it does; the cake; all the way to her; she's right across the sun, and that's when she lights up; what's on you is a cake; and up
 export const A = { burn: 0, shut: 4.2, doors: 5.8, bang: 6.7, look: 11.5, all: 14.1, rush: 16.8, hit: 18.8, mark: 21, change: 25, glow: 34.6, near: 37, eclipse: 44, turn: 51, lift: 54, end: 57.2 };
 // [when, which line] (grace.js)
-export const AMBUSH_SAYS = [[8, 'amb4'], [45.1, 'amb8']]; // (only these: the Groom had the rest of what Grace and Jamal said taken out, Dec 28. Don't add any)
+export const AMBUSH_SAYS = [[0.8, 'amb1'], [8, 'amb4'], [45.1, 'amb8']]; // (only these: the Groom had the rest of what Grace and Jamal said taken out, Dec 28. Don't add any)
 // [when, what to hear] (audio.js SPACE)
 export const AMBUSH_NOISES = [[0.1, 'burn'], [2.4, 'burn'], [A.bang, 'switch'], [A.bang + 0.05, 'reveal'], [A.look + 0.1, 'hush'], [A.look + 0.55, 'neck'], [A.all - 0.4, 'wake'], [A.rush - 0.15, 'seen'], [A.rush + 0.2, 'hunt'], [A.hit + 0.35, 'caught'], [A.hit + 0.5, 'allscream'],
   [A.mark + 0.5, 'scratch'], [A.mark + 1.5, 'scratch'], [A.mark + 2.5, 'scratch'], [A.mark + 1.2, 'allscream'], [A.mark + 3.6, 'lit'],

@@ -664,4 +664,5 @@ Object.assign(LINES, {
 Object.assign(LINES, {
   amb4: ['Grace', 'There’s the module, right at the top! Run for it!', 'determined'], // (they're out of the doors)
   amb8: ['The cake', 'I cannot rise but by the hands I raise.'], // (to be saved, she has to save them)
+  amb1: ['Grace', 'It’s burning up! Five minutes, and there won’t be any cake!', 'panicked'], // (the first thing in it. He had this one put back)
 });

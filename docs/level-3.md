@@ -432,7 +432,7 @@ From here it's decks: wide, flat, and a few edges to be knocked off. You come ba
 
 | | What happens | Who says what |
 |---|---|---|
-| **1. The cake** | On fire, and coming down past you |  |
+| **1. The cake** | On fire, and coming down past you | **Grace:** “It’s burning up! Five minutes, and there won’t be any cake!” |
 | **2. The doors** | All of you, up against them, and shut |  |
 | **3. Out** | They fly open. After you, and up over your heads: three tiers of them on their knees, the module at the top, lit up violet, and 5:00 on it | **Grace:** “There’s the module, right at the top! Run for it!” |
 | **4. One looks round** | The chant and the music stop dead. Its head comes round, a click at a time; and then all of theirs do |  |
