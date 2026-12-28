@@ -449,3 +449,4 @@ errors, real frame rate.
 - Dec 28: **no wedding organ in the scene before level 3's last fight** (his): it was under the cake lighting up (`js/audio.js` angel, bloom).
 - Dec 28: **she goes across the sun from left to right, on past it, and glows herself** (his), and there are no chimes when she lights up. `js/ambushview.js` cakeAt, aura.
 - Dec 28: **four more lines for Grace** before and in the transformation into level 3's last fight (what each is for is his; the words are Claude's, NOT approved): `amb9` to `amb12`.
+- Dec 28: **a “fun” number for level 3's last fight, from pretend people playing it** (his, before the level's redesigned): `scripts/fun.mjs`, and `docs/fun.md` for what it can and can't tell. It's about 70 out of 100 now, and Tension's the worst of it. What counts as good is Claude's guess, NOT approved: his own scores go in `docs/fun.md`.
