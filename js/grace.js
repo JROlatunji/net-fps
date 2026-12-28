@@ -663,11 +663,12 @@ Object.assign(LINES, {
 // There was more, and he had it out. Jamal says nothing in it
 Object.assign(LINES, {
   amb4: ['Grace', 'There’s the module, right at the top! Run for it!', 'determined'], // (they're out of the doors)
-  amb8: ['The cake', 'I cannot rise but by the hands I raise.'], // (to be saved, she has to save them)
+  amb8: ['The cake', 'I was made to be divided. You were not.'], // (over the sun. Both of hers are as the Groom chose them, word for word: don't change them)
   amb1: ['Grace', 'It’s burning up! Five minutes, and there won’t be any cake!', 'panicked'], // (the first thing in it. He had this one put back)
   // (these four: what each is for is his, Dec 28)
   amb9: ['Grace', 'No, no, no! Get out of there!', 'panicked'], // they've all looked round
   amb10: ['Grace', 'Jamal? Can you hear me? Jamal, talk to me!', 'panicked'], // it's spreading
   amb11: ['Grace', 'Somebody help them! Please!', 'panicked'], // (and somebody does)
   amb12: ['Grace', 'Wow, look at you! I always knew marrying you was my destiny!', 'relieved'], // (as you transform)
+  amb13: ['The cake', 'I cannot rise but by the hands I raise.'], // (the other half of it, as you see the cake on you: she can't be saved unless there's somebody to do it)
 });
