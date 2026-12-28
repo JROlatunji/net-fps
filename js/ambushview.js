@@ -37,7 +37,6 @@ const SUN = V(-0.35, 0.12, -1).normalize();
 const LEFT = (() => { const [a, e] = [0.58, 0.24]; return V(-Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)).multiplyScalar(313).add(V(FX, 1.5, FZ)); })();
 const ACROSS = (() => { const g = LEFT.clone().sub(V(FX, 1.5, FZ)).normalize(); return SUN.clone().addScaledVector(g, -SUN.dot(g)).normalize(); })();
 const OVER = LEFT.clone().addScaledVector(ACROSS, 70);
-const HERS = 3.6; // s from the song starting till she's said the second half of it
 const HEART = 4; // m up her, that it's behind
 const seat = (off) => OVER.clone().setY(OVER.y + HEART).addScaledVector(SUN, -off);
 const FAR = [94, 64]; // m from her, when it happens, and at the end
@@ -210,8 +209,8 @@ export class Ambush {
     const loud = T < A.look ? mix(0.12, 0.8, soft((T - A.shut) / (A.bang - A.shut + 1.5))) * (burn ? 0 : 1) : 0;
     chant(game.sound, loud, T < A.bang ? 700 : 9000, T - CHANT.from);
     if (T < A.eclipse) levelSong(game.sound, 1000 + time, false, T > A.look);
-    // and the fight's, from the top, as you see what's on you (it's there and waiting by then: game.js updateEars). She's talking as it does: so it's under her, but not far, and up as she's done
-    if (T >= SONG) { if (!this.sung) (this.sung = true), this.ease(SONG + 0.1 + HERS - T); fightSong(game.sound, T - SONG); }
+    // and the fight's, from the top, as you see what's on you (it's there and waiting by then: game.js updateEars). The end of what she said doesn't hold it down
+    if (T >= SONG) { if (!this.sung) (this.sung = true), game.sound.under?.(0); fightSong(game.sound, T - SONG); }
     else this.sung = false;
     this.pad(T > A.near + 2 ? (0.05 + 0.05 * this.bloom(T)) * (0.25 * soft((T - A.near - 2) / 3) + 0.75 * soft((T - A.eclipse) / 0.8)) * (1 - soft((T - SONG + 0.4) / 0.8)) : 0);
   }
@@ -499,13 +498,6 @@ export class Ambush {
     (this.wave.visible = r > 0), this.wave.position.set(this.lie.x, 0, this.lie.z), this.wave.scale.set(r, 5 + 0.1 * r, r), (this.wave.material.opacity = 0.85 * clamp(1 - (r - 20) / 50));
   }
 
-  // The music, under what she's saying as it starts: not so far down as for anybody else (audio.js under), or you'd miss it coming in. s: till she's finished
-  ease(s) {
-    const { ctx, musicDip } = this.game.sound ?? {};
-    if (!musicDip) return;
-    const [g, t] = [musicDip.gain, ctx.currentTime];
-    g.cancelScheduledValues(t), g.setTargetAtTime(0.6, t, 0.02), g.setTargetAtTime(1, t + Math.max(0, s), 0.4);
-  }
   // A chord, held: hers
   pad(level) {
     const { sound } = this.game;
