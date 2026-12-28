@@ -28,8 +28,7 @@ WHO = {
     'Cabbie': ('am_fenrir', 'en-us', 1.1, ''),
     # the concoction: small, in a jar, and it bubbles
     'Deformed concoction': ('bm_george', 'en-gb', 1.08, 'asetrate=24000*0.84,aresample=24000,vibrato=f=4:d=0.6,aecho=0.8:0.8:38|71:0.6|0.45,'),
-    # the wedding cake, just the once (js/ambush.js): a long way off, and all round you
-    'The cake': ('bf_isabella', 'en-gb', 0.8, 'aecho=0.8:0.75:70|130|210|340:0.4|0.32|0.24|0.16,'),
+    # (the wedding cake's: scripts/cake-voice.py)
     'Concoction': ('bf_lily', 'en-gb', 0.9, 'asetrate=24000*1.32,aresample=24000,vibrato=f=7:d=0.25,aecho=0.8:0.6:12:0.35,'),
 }
 # He's there himself from the wedding on, and not on a speakerphone (js/audio.js muffles him once he's been eaten)

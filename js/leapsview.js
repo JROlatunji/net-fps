@@ -35,6 +35,7 @@ export class Station extends Opening {
     // (how you get from the jumps to the last fight, on that: ambushview.js)
     if (d.st === 'ambush' && this.decks?.tiers) this.ambush ??= new Ambush(this);
     this.ambush?.update(d, dt, time);
+    this.game.ps1.fine = d.st === 'ambush' || (d.st === 'nearly' && Boolean(this.nearly?.given?.on)); // (finemark.js)
   }
   film(d, dt) {
     return this.ambush?.film(d) || this.nearly?.film(d) || this.decks?.tiers?.film(d, dt) || this.leaps.film?.(d, dt) || super.film(d, dt);
@@ -53,6 +54,7 @@ export class Station extends Opening {
     return this.leaps.root.visible || this.decks?.on ? this.leaps.look ? [1.7, 1.3] : [4.2, 3.4] : super.skyLight();
   }
   dispose() {
+    this.game.ps1.fine = false;
     this.ambush?.dispose();
     this.nearly?.dispose();
     this.decks?.dispose();

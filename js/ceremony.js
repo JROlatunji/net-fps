@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { castModel } from './cast.js';
 import { DEEP, Forge, GOLD, RUBBER, SATIN, TRIM, forged } from './forge.js';
+import { CakeRings } from './finemark.js';
 import { Arming, REVEAL } from './arming.js';
 import { ARMING, ARMS, DRESSING } from './guns.js';
 import { outfit } from './party-view.js';
@@ -142,12 +143,41 @@ export class Ceremony {
     this.root.updateMatrixWorld(true);
     this.magic(t);
     this.sound(t);
+    this.cakes(t, T);
     if (T > LONG) this.cast[0].arm.close(this.game.camera, T - LONG, V().copy(P).add(HOME)), this.cast[0].arm.show(T - LONG);
     void dt, time;
+  }
+  // And hers, round all of it (the Groom, Dec 28: the wrong portal's rings of hotdogs, only cakes): in on you, as your suit goes; and again, as the last of the armour's on; and then in on what you're holding, till it's
+  // a gun. (Ours, not theirs. finemark.js)
+  cakes(t, T) {
+    this.rings ??= new CakeRings(this.game, this.root);
+    const dim = s(0, 0.3, T);
+    const go = (rings, c, from, to, u, o, more = {}) => {
+      const v = u - to;
+      const near = s(from, to, u);
+      // (all the way in, and off it goes)
+      const out = v > 0 ? 1 - exp(-5 * v) : 0;
+      rings.update({ c, r: [o.wide, o.tight + (v > 0 ? out * o.fling : 0)], near, size: o.size.map((q) => q * (1 + 0.9 * out)), tall: o.tall, k: dim * s(from, from + 0.5, u) * (v > 0 ? exp(-4.2 * v) : 0.75 + 0.25 * near), hot: 0.85 + 0.35 * near + 0.8 * bell(v / 0.12), turn: 0.8 * u + 0.55 * max(0, u - from) ** 2, over: 0.02, close: o.close ?? 1.6, ...more });
+    };
+    const you = { wide: 2.5, tight: 0.74, size: [0.62, 0.36], tall: 2.5, fling: 2.2, close: 2.6 };
+    const mid = _v.set(0, 1.05 + this.floorLift, 0).clone();
+    if (T < LONG + 0.15) {
+      if (t < 3.05) go(this.rings, mid, 0.15, 2.22, t, you);
+      else go(this.rings, mid, 3.05, 4.52, t, you);
+    } else go(this.rings, this.cast[0].arm.at.clone(), LONG + 0.2, LONG + REVEAL, T, { wide: 1.05, tight: 0.3, size: [0.27, 0.15], tall: 0.9, fling: 1.5, close: 1.4 });
+    // (one each, for everybody else)
+    this.others ??= this.cast.slice(1, 9).map(() => new CakeRings(this.game, this.root, 1, 10));
+    this.others.forEach((r, n) => {
+      const o = this.cast[n + 1];
+      if (!o) return r.hide();
+      if (T < LONG + 0.15) go(r, o.spot.clone().setY(1.05 + this.floorLift), o.own < 3.05 ? 0.3 : 3.05, o.own < 3.05 ? 2.22 : 4.52, o.own, { ...you, wide: 1.5, tight: 0.7, size: [0.42, 0.3], fling: 1 });
+      else go(r, o.arm.at.clone().add(o.spot), LONG + 0.3, LONG + REVEAL + o.late * 0.6, T, { wide: 0.9, tight: 0.3, size: [0.2, 0.13], tall: 0.3, fling: 0.8 });
+    });
   }
   leave() {
     if (!this.on) return;
     (this.on = false), (this.root.visible = false), (this.last = undefined);
+    this.rings?.hide(), this.others?.forEach((o) => o.hide());
     this.station.sun.target.position.set(0, 0, 0);
     for (const o of this.cast ?? []) o.arm.dispose(), o.f.root.removeFromParent(), o.f.dispose();
     for (const o of this.discs ?? []) o.removeFromParent();
@@ -360,7 +390,7 @@ export class Ceremony {
   dispose() {
     this.leave();
     this.root.removeFromParent();
-    this.halos.dispose(), this.flecks.dispose();
+    this.halos.dispose(), this.flecks.dispose(), this.rings?.dispose(), this.others?.forEach((o) => o.dispose());
     for (const o of this.own) o.dispose();
   }
 }

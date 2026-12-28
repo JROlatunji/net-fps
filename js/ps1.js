@@ -16,12 +16,16 @@
 // One thing can be let off all that (level 2's sign, `sharp`): it's drawn at the screen's own pixels as the frame's scaled up. In the
 // low-res frame it only leaves a mark, no alpha, wherever it isn't behind something.
 //
+// And whatever's on the FINE layer (finemark.js: the marks in ambushview.js and ceremony.js) isn't in that frame at all: it's drawn over it once it's scaled up, at the screen's own pixels, and goes
+// by the frame's own depth, so what's in front of it still is. Only while `fine` is on.
+//
 // patch(material) adds the snapping and warping to any built-in material;
 // begin() / end() wrap the frame's render passes.
 
 import * as THREE from 'three';
 
 export const PS1_HEIGHT = 240;
+export const FINE = 7; // (a layer)
 
 const QUAD_VERT = /* glsl */ `
 varying vec2 vUv;
@@ -128,6 +132,7 @@ export class Ps1 {
     this.quadScene = new THREE.Scene();
     this.quadScene.add(this.quad);
     this.quadCamera = new THREE.Camera();
+    this.fineU = { depth: { value: null }, size: { value: new THREE.Vector2(1, 1) }, clip: { value: new THREE.Vector2(0.03, 400) } };
   }
 
   set dither(on) {
@@ -154,6 +159,28 @@ export class Ps1 {
     else [w, h] = [along(short, width, height), short];
     this.target.setSize(w, h);
     this.res.value.set(w, h);
+  }
+
+  // Is there anything on the FINE layer to draw? (While there is, how far off everything is gets kept, for it to go by)
+  get fine() {
+    return Boolean(this.fine_);
+  }
+  set fine(on) {
+    if (this.fine === Boolean(on)) return;
+    this.fine_ = Boolean(on);
+    const t = this.target;
+    t.dispose(), t.depthTexture?.dispose();
+    t.depthTexture = on ? Object.assign(new THREE.DepthTexture(t.width, t.height, THREE.UnsignedInt248Type), { format: THREE.DepthStencilFormat }) : null;
+    this.fineU.depth.value = t.depthTexture;
+  }
+  drawFine(scene, camera) {
+    if (!this.fine_) return;
+    const r = this.renderer;
+    r.getDrawingBufferSize(this.fineU.size.value), this.fineU.clip.value.set(camera.near, camera.far);
+    const { background } = scene;
+    (scene.background = null), (r.autoClear = false), camera.layers.set(FINE);
+    r.render(scene, camera);
+    camera.layers.set(0), (r.autoClear = true), (scene.background = background);
   }
 
   // A picture w by h m across, kept at the screen's own pixels: add what this gives back to the scene, in its place

@@ -3076,7 +3076,7 @@ export class Game {
     // (whoever's got the bride's magnet, now everybody's where they are)
     if (this.mode === 'play' && this.lastView?.['d:0']?.br) this.scenery?.bride?.end?.carry(this.lastView['d:0'].br, this.scenery.bride.act);
     // (with something sharp to draw, the screen's own pixels to draw it at: see resize)
-    if (this.ps1.sharpOn !== Boolean(this.sharpNow)) this.resize();
+    if ((this.ps1.sharpOn || this.ps1.fine) !== Boolean(this.sharpNow)) this.resize();
     this.ps1.begin();
     this.camera.layers.set(0);
     r.render(this.scene, this.camera);
@@ -3094,6 +3094,7 @@ export class Game {
     const drinks = this.mode === 'play' && !this.explore && !this.watch && this.combat?.role === 'bartender'
       ? this.combat.drinks ?? 0 : 0;
     this.ps1.end(drinks, this.time, this.camera, this.scene.fog);
+    this.ps1.drawFine(this.scene, this.camera);
     if (this.mode === 'play') this.scenery?.bride?.belly.tv.draw(this.lastView); // (the screens in the bride's stomach)
     this.nameTags.update(this.remote.values(), this.camera, this.mode === 'play', this.remote.get(this.aimedAt));
   }
@@ -3108,7 +3109,7 @@ export class Game {
     // both are drawn at every one of the screen's own pixels.
     this.ps1Title = this.mode === 'attract';
     // So is the screen while level 2's sign's in sight, for that alone (ps1.js sharpen).
-    this.sharpNow = this.ps1.sharpOn;
+    this.sharpNow = this.ps1.sharpOn || this.ps1.fine; // (or level 3's marks: ps1.js drawFine)
     const dpr = this.ps1Title || this.native || this.sharpNow ? Math.min(3, window.devicePixelRatio || 1) : 1;
     this.renderer.setPixelRatio(dpr);
     this.renderer.setSize(w, h);

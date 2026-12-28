@@ -428,21 +428,25 @@ From here it's decks: wide, flat, and a few edges to be knocked off. You come ba
 
 ### From the jumps to the shooting (Dec 28)
 
-**What happens is his. The shots, the words, the sounds, the numbers are Claude's, NOT approved.** 44 s, then the transformation as it was. `js/ambush.js` has when, and who says what; `js/ambushview.js` draws and films it, on the last fight's own three tiers. You only see it once: start again, and you come to in the middle of them. `?level=3&cp=25`, or off the end of the jumps.
+**What happens is his. The shots, the words, the sounds, the numbers are Claude's, NOT approved.** 60 s, then the transformation as it was. `js/ambush.js` has when, and who says what; `js/ambushview.js` draws and films it, on the last fight's own three tiers. You only see it once: start again, and you come to in the middle of them. `?level=3&cp=25`, or off the end of the jumps.
 
 | | What happens | Who says what |
 |---|---|---|
 | **1. The cake** | On fire, and coming down past you | **Grace:** “It’s burning up! Five minutes, and there won’t be any cake!” |
 | **2. The doors** | All of you, up against them, and shut | **Jamal:** “The module’s through that door.” · **Grace:** “Then why’s it still shut?!” |
-| **3. Out** | They fly open. After you, and up over your heads: three tiers of them on their knees, the module at the top, lit up violet, and the clock on it already going | **Grace:** “There it is, right at the top! Run!” |
+| **3. Out** | They fly open. After you, and up over your heads: three tiers of them on their knees, the module at the top, lit up violet, and 5:00 on it | **Grace:** “There it is, right at the top! Run!” |
 | **4. One looks round** | The chant and the music stop dead. Its head comes round, a click at a time; and then all of theirs do | **Grace:** “Were they always facing this way?” · **Jamal:** “No.” |
 | **5. They've got you** | Down all three tiers and over the top of you. All of you scream | |
-| **6. The hotdog** | From right overhead, scratched into each of you, a stroke at a time. Arms and legs go the wrong way; and more and more of the time, for a moment, it's a Frank lying there | **Grace:** “Jamal? Jamal, say something!” |
-| **7. The cake** | Past Jamal, on his back, a long way off, with the light coming off it. They cower | **The cake:** “I cannot rise but by the hands I raise.” |
-| **8. A cake** | What's on you is a cake, in gold. Up you all go; and it goes out over everything and throws them off the station, all but a few | |
+| **6. The hotdog** | From right overhead, scratched into each of you, a stroke at a time |  |
+| **7. What it does** | It's your own body all the way through, and never a Frank (his: “more body horror, not us flickering back and forth between models”). What's scratched into you spreads, and the suit isn't suit any more, it's tight wet skin; an arm swells and pinches into links; your face is up against the glass, and it's filling up red; a bun tears out of your back, you split down the front, and more of you comes out and feels about (`js/changing.js`) | **Grace:** “Jamal? Jamal, say something!” |
+| **8. The cake** | Past Jamal, on his back, a long way off, with the light coming off it. Then up off the deck, over the lot of them, and all the way out to her, and slowly round (his: linger, and zoom in, before she says it) | **The cake:** “I cannot rise but by the hands I raise.” |
+| **9. A cake** | All of it goes back in, and what's on you is a cake, in gold. Up you all go, with rings of cakes closing in round you; and it goes out over everything and throws them off the station, all but a few | |
 
 - **Then you transform, and those few are still round you,** getting over it: 1.5 to 2.3 s (`ringed`, `DAZED` in `js/gunfight.js`). Bots leave them to you till then. The clock starts there, at 5:00. That's in place of walking in from the room before it.
 - **The cake says one thing in the whole game,** and it's verse (his). To be saved she's got to save you, and she never says so.
+- **The hotdog and the cake are drawn at your screen's own pixels** (his: they were “barely legible”), over the pixelated picture, and still go behind what's in front of them: `js/finemark.js`, and `FINE` in `js/ps1.js`.
+- **Rings of cakes close in on you as you transform, twice, and on what you're carrying as it turns into your gun** (his: like the hotdogs in the wrong portal, `js/ringedview.js`): `cakes` in `js/ceremony.js`.
+- **Her voice** (his: more reverb, and angelic): `scripts/cake-voice.py`, `audio/grace/amb8.mp3`.
 - To film it: `AMBUSH=1 node scripts/film-opening.mjs <folder> [seconds]`. To test it: `scripts/test-ambush.mjs`.
 
 ### Shooting it (Dec 28)

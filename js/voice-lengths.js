@@ -9,7 +9,7 @@ export const LENGTHS = {
  "amb5": 1.68,
  "amb6": 0.67,
  "amb7": 1.8,
- "amb8": 3.22,
+ "amb8": 8.78,
  "back1": 1.68,
  "back2": 1.49,
  "back3": 2.26,
