@@ -3,6 +3,7 @@
 // Then you're in that room (anteroom.js). level3.js NEAR has when, and who says what. The camera, and what's in the room, are Claude's, NOT approved
 import * as THREE from 'three';
 import { castModel } from './cast.js';
+import { Ceremony } from './ceremony.js';
 import { chant } from './chant.js';
 import { CHANT, NEAR } from './level3.js';
 import { levelSong } from './levelsong.js';
@@ -91,6 +92,7 @@ export class Nearly {
   leave() {
     if (!this.on) return;
     (this.on = false), (this.T = undefined);
+    this.given?.leave();
     this.root.visible = this.station.root.visible = this.station.cover.visible = false;
     this.cut(null);
     for (const f of this.crew) f.root.removeFromParent(), f.dispose();
@@ -109,6 +111,8 @@ export class Nearly {
     if (!this.on) (this.on = true), S.lend(), this.cut(this.hole), this.board();
     const T = (this.T = this.T === undefined || Math.abs(this.T + dt - d.t) > 0.35 ? d.t : this.T + dt);
     S.T = T; // (what the opening's own parts go by)
+    // (?guns=1: what Jamal's given, straight after it. ceremony.js)
+    if (T > NEAR.end) return void ((this.root.visible = false), (this.given ??= new Ceremony(S)).update(T - NEAR.end, dt, time));
     S.root.visible = this.root.visible = true;
     for (const o of [S.ship, S.inside, S.dawn, S.fresh, S.panel, S.wisp, S.sparks, S.burning, S.streaks, S.crumbs]) o.visible = false;
     for (const o of [S.space, S.station, S.devoted.root, S.cake, S.halo]) o.visible = true;
@@ -170,6 +174,7 @@ export class Nearly {
     game.weapon.visible = false;
     for (const o of game.remote.values()) o.group.visible = false;
     cam.up.set(0, 1, 0);
+    if (T > NEAR.end && this.given?.on) return this.given.film(cam, (k, c) => this.black(k, c));
     cam.position.copy(fly(WAY, T, 1)).add(HOME);
     const near = soft((T - 5) / 2.5);
     if (cam.aspect < 1.2) cam.position.x += 4.5 * near;
@@ -196,15 +201,15 @@ export class Nearly {
     game.cutPos = cam.position.clone(), (game.cutQuat = cam.quaternion.clone());
     return true;
   }
-  black(k) {
+  black(k, color = 0x000000) {
     const { cover } = this.station;
     const cam = this.game.camera;
-    cover.visible = k > 0.005, cover.material.color.set(0x000000), (cover.material.opacity = k);
+    cover.visible = k > 0.005, cover.material.color.set(color), (cover.material.opacity = k);
     cover.position.copy(cam.position).add(V(0, 0, -0.3).applyQuaternion(cam.quaternion)), cover.quaternion.copy(cam.quaternion);
   }
 
   dispose() {
-    this.leave();
+    this.leave(), this.given?.dispose();
     for (const o of this.own) o.dispose();
   }
 }

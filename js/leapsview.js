@@ -40,6 +40,7 @@ export class Station extends Opening {
     if (e.k === 'kill' && (e.kind === CULTIST || e.kind === CHOIR)) this.leaps.killed?.(e);
     else if (e.k === 'kill' && devotee(e.kind)) this.decks?.killed(e);
     if (e.k === 'deck') this.decks?.react(e);
+    if (e.k === 'hit' && e.cause === 'gun') this.decks?.guns?.struck(e);
   }
   air() {
     return this.leaps.root.visible || this.decks?.on ? [0x02040a, 900, 4000] : super.air();

@@ -73,6 +73,7 @@ import { StreetMark } from './hotdogmark.js';
 import { LINES, START2 } from './grace.js';
 import { DRINKING, WHY } from './drinks.js';
 import { specialStats, ATTACKS, CORK_GUN, FIZZ, HEAVY, KIT, LIGHT, POP, PUSH } from './combat.js';
+import { Sidearm } from './sidearm.js';
 import { Ps1, pixelTexture } from './ps1.js';
 import * as models from './models.js';
 import { Bot, BotTeam } from './bot.js';
@@ -2515,6 +2516,11 @@ export class Game {
 
   // The bottle's pose from this player's combat state (c:<id>)
   updateWeapon(c, dt) {
+    // (?guns=1: Jamal's rifle, on level 3's last deck. guns.js)
+    if (c.gun || this.sidearm?.on) {
+      this.sidearm ??= new Sidearm(this, this.weapon, WEAPON_LAYER);
+      if (this.sidearm.show(c, dt, this.time, this.cam, this.vel)) return void (this.fpOn = Boolean(this.fpCam));
+    }
     // (a bottle of mustard, in place of whatever's in hand)
     if (!this.mustard) {
       this.mustard = this.squeezy();
@@ -3306,10 +3312,10 @@ export class Game {
               this.massAct(e.id, 'flinch');
             }
           }
-          this.burstChunks(e.x, e.y, e.z, e.dx, e.dz, e.cause === 'heavy' ? 4 : 2, 2);
+          if (e.cause !== 'gun') this.burstChunks(e.x, e.y, e.z, e.dx, e.dz, e.cause === 'heavy' ? 4 : 2, 2);
           if (mine(e)) {
             this.hud.hitmarker(false);
-            this.hitstop = HITSTOP;
+            if (e.cause !== 'gun') this.hitstop = HITSTOP;
             if (e.cause === 'heavy') this.shake = Math.max(this.shake, 0.18);
           }
           break;
@@ -3318,7 +3324,7 @@ export class Game {
           if (!devotee(e.kind)) this.burstChunks(e.x, e.y, e.z, e.dx, e.dz, 14, e.cause === 'heavy' ? 5 : 3); // (there's nothing left of them to fly about: implode.js)
           if (mine(e)) {
             this.hud.hitmarker(true);
-            this.hitstop = HITSTOP;
+            if (e.cause !== 'gun') this.hitstop = HITSTOP;
             if (e.cause === 'heavy') this.shake = Math.max(this.shake, 0.22);
           }
           break;

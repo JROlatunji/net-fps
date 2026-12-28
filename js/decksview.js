@@ -8,6 +8,7 @@ import { ALTAR, DECKS, DECK_AID, IN, OUT, ROOM, STANDS, WAYS } from './deckplan.
 import { ACTS } from './decks.js';
 import { CHASING, CLIMBING, KNEELER, SHAMBLING, SINGER, STAGGERED, WATCHER, WINDING } from './horde.js';
 import { F } from './finale.js';
+import { Gunfire } from './gunfire.js';
 import { Implosions, gulp } from './implode.js';
 
 import { Jetstream } from './jetstream.js';
@@ -337,8 +338,10 @@ export class DecksView {
         const top = up && out > 0.15 ? _n.copy(f).negate() : _n.set(0, 1, 0).addScaledVector(f, -0.9 * r - 0.6 * g.flash).normalize();
         // The lunging head can cross the near plane. Keep it below the sight at arm's length.
         const space = soft((Math.hypot(eye.x - g.x, eye.z - g.z) - .42) / 1.12);
+        const reel = g.shot ? this.guns.reel(g, _v, way, top) : 0; // (it's been shot: gunfire.js)
+        if (k.gu && !up && !reel) _v.y += this.guns?.hop(g, id, eye) ?? 0;
         const how = [_v.clone(), way.clone(), top.clone(), 0.72 + space * (0.48 + 0.15 * r), g.state === CHASING || up ? 1 : r > 0.3 && !over ? 0.5 + 0.5 * Math.sin(time * 30) : g.state === STAGGERED ? 0.9 : 0.1, some(id, 5)];
-        S.put(...how, true);
+        S.put(...how, true, reel, g.shot?.side ?? 0);
         this.poses.set(id, { kind: 'runner', gait: how[4], id: how[5], m: S.pose(_v, _u.copy(how[1]), _n.copy(how[2]), how[3]).clone() });
         if (g.soak === 2) this.mark(_v.setY(g.y + 1.9), 0.9, 0xffe23a); // (the Caterer's: it's on your side)
         continue;
@@ -460,6 +463,7 @@ export class DecksView {
       case 'broke': this.sung.delete(e.b), this.burst(V(e.x, e.y, e.z), 0x9fe0ff, 10, 3, 0.1); break;
       case 'sang': { const b = this.sung.get(e.b); if (b) this.burst(_p.copy(b.from).addScaledVector(b.v, game.time - b.at).clone(), 0xbfeaff, 14, 3, 0.1), this.sung.delete(e.b); if (mine) (game.shake = Math.max(game.shake ?? 0, 0.3)), this.hear('sdFlinch', 0.5, 0, 1.4); break; }
       case 'perch': this.hear('bell', 0.6, 0, 0.5, e); break;
+      case 'shot': (this.guns ??= new Gunfire(this)).shot(e, mine); break;
       case 'watcher': this.hear('sdRumble', 0.6, 0, 1.4, e); break;
       case 'beam': if (mine) this.hear('sdFlinch', 0.7, 0, 1.6); break;
       case 'charged': this.hear('thunder', 1, 0, 0.45), this.hear('sdRumble', 1, 0.1, 0.5), (this.plugged = game.time); break;
@@ -513,6 +517,7 @@ export class DecksView {
     for (const o of this.eyeLamps) o.k = 0;
     this.cultists(d, k, time, dt);
     this.finale(k, time, dt);
+    if (k.gu) (this.guns ??= new Gunfire(this)).update(dt, time);
     this.ends.update(dt);
     // (there are a lot of them in here, and most go off right in front of you: up close they don't flash, or it'd be all you ever saw)
     for (const o of this.ends.all) if (o.on) { const near = o.at.distanceTo(eye); if (near < 5) (o.flash.visible = o.flash.visible && near > 3.5), (o.u.full.value *= Math.max(0.12, (near / 5) ** 2)); }
@@ -634,7 +639,7 @@ export class DecksView {
     this.stare.style.opacity = S ? 0.15 + 0.75 * clamp(S.gaze / F.stare.lock) * (0.8 + 0.2 * Math.sin(time * 12)) : burnt * (0.8 + 0.2 * Math.sin(time * 12));
   }
   reel(dt) {
-    if (this.on) this.points.reel(dt);
+    if (this.on) this.points.reel(dt), this.guns?.aim();
   }
 
   dispose() {
@@ -642,7 +647,7 @@ export class DecksView {
     this.borrow(false);
     this.el.remove();
     this.root.removeFromParent();
-    this.points.dispose(), this.swarm.dispose(), this.ends.dispose();
+    this.guns?.dispose(), this.points.dispose(), this.swarm.dispose(), this.ends.dispose();
     for (const o of this.own) o.dispose();
   }
 }

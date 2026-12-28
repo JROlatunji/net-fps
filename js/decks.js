@@ -2,6 +2,7 @@
 import { CHASING, KINDS, KNEELER, clearHorde, removeHotdog, spawnHotdog } from './horde.js';
 import { ALTAR, DECKS, DECKS_CP, IN, LOST, OUT, ROOM, onDeck } from './deckplan.js';
 import { guard, kneel, lordKill, packLords, standing, stepLords, wake } from './lords.js';
+import { G, GUNS, gunOf } from './guns.js';
 import { clearFinale, finaleWoke, layFinale, packFinale, startHold, stepFinale, stepHold } from './finale.js';
 
 export const ACTS = ['in', 'fight', 'clear', 'altar', 'on', 'hold']; // (hold: the last deck's magnet's on the altar, and coming on. finale.js)
@@ -42,7 +43,7 @@ function lay(world, d, n) {
   for (let k = 0; k < pray; k++) {
     const row = Math.floor(k / wide);
     const of = Math.min(wide, pray - row * wide);
-    crawl(world, { kind: 'walk', x: ((k % wide) - (of - 1) / 2) * 3 + (row % 2 ? 0.8 : 0), y: 0, z: o.z1 - 10.5 - row * 2.6, yaw: 0, spread: 0.3 }, KNEELER);
+    crawl(world, { kind: 'walk', x: ((k % wide) - (of - 1) / 2) * 3 + (row % 2 ? 0.8 : 0), y: 0, z: o.z1 - (V.guns ? G.crowd.from : 10.5) - row * (V.guns ? 3.3 : 2.6), yaw: 0, spread: 0.3 }, KNEELER);
   }
   for (const l of o.lords) if (!d.slain.includes(l[0])) kneel(world, V, l, many * ease);
   if (V.plain) for (const L of V.lords) L.cuts = 3; // (no shell on it, in the one big fight)
@@ -86,6 +87,7 @@ export function stepDecks(world, d, dt, talk) {
   const o = DECKS[V.n];
   V.t += dt;
   falls(world, V, dt);
+  if (GUNS) for (const { c } of world.players.values()) if ((c.gun = gunOf(c.role))) V.guns = 1; // (guns.js)
   // Recover between attacks while taking cover.
   for (const { c } of world.players.values()) {
     if (c.hp < c.lastDeckHp) c.recoverAt = world.time + 4;
@@ -239,6 +241,6 @@ export function packDecks(d) {
     n: V.n, a: ACTS.indexOf(V.act), t: Math.round(V.t * 100) / 100, L: packLords(V),
     ...(V.cake >= 0 ? { ck: Math.round(V.cake * 100) / 100 } : {}),
     ...(V.out.size ? { ou: [...V.out.keys()] } : {}),
-    ...packFinale(V),
+    ...packFinale(V), ...(V.guns ? { gu: 1 } : {}),
   };
 }

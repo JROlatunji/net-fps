@@ -403,6 +403,17 @@ From here it's decks: wide, flat, and a few edges to be knocked off. You come ba
 
 **What the earlier fights teach** (the knife, the Choir in order, being stared at) isn't needed on this one any more. Decks 1 and 2 are as they were.
 
+### Shooting it (Dec 28, only with `?guns=1`, and only Jamal)
+
+**His:** he wants the last fight to become a shooting battle. He took out the first go at it (rifles and an angel, Dec 27) because he didn't like how it transformed or how it shot. Another agent made smooth animations of both (`claude/party-transformations`), which he likes, and he asked for the same again in the game's own look, starting with Jamal, in new armour of our own. **Built, and he hasn't seen it in the game yet; everything here's Claude's, NOT approved.** `?level=3&cp=25&guns=1`, as Jamal. Without `guns=1` nothing's any different.
+
+- **The armour** (`js/regalia.js`, out of `js/forge.js`): his dinner jacket, as plate. Lapels, a shirt front with studs, a gold bow tie, two rings through each other on the cummerbund, tails, and wings of purple crystal. None of it's taken from Destiny's own. It's one thing to draw, and what's under it another.
+- **The transformation** (`js/ceremony.js`, 9.2 s, straight after “How far you've got”): his champagne goes up in gold, a flash, he's lifted off the floor, it flies in a piece at a time, feet first, and down he comes. What was in the bottle comes back as a rifle. Nobody says anything, and nothing says why yet.
+- **The rifle** (`js/guns.js` the rules, `js/sidearm.js` in your hands, `js/gunfire.js` what it does out there): the neck of the bottle's the barrel. Hold to fire, ten a second, two shots for a Kneeler, no ammunition to think about. They're knocked back, arms out, by every shot. The special's as it was.
+- **More of them** (`G.crowd`): 28 to start with, and up to about 20 at once after that. Not balanced: nobody's measured it, and the bots with bottles haven't been thought about.
+- **Not yet:** everybody else; what other people see of Jamal in the fight (still his spacesuit and his bottle).
+- `scripts/test-guns.mjs` has the rules. `scripts/film-guns.mjs` films it out of the game.
+
 ### In the game (Dec 27: he asked for the three rooms and the bosses, as planned)
 
 **The last deck isn't this any more:** it's the one big fight, above. What's here is still how decks 1 and 2 work.

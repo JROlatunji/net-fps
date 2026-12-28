@@ -7,6 +7,7 @@
 import { CHASING, KINDS, KNEELER, RECOVERING, SINGER, WATCHER, WINDING, removeHotdog, spawnHotdog } from './horde.js';
 import { ALTAR, DECKS, NOOKS, PERCHES, STANDS } from './deckplan.js';
 import { rayWall } from './geo.js';
+import { G, GUNS, gunOf } from './guns.js';
 
 export const F = {
   crowd: { most: (n) => 1 + 0.9 * n, every: 3.5, pray: (n) => 2 + 1.4 * n, less: 1.6 }, // at once; s between a few more; knelt there when you come in; and fewer, for each of the three that's up
@@ -50,7 +51,8 @@ export function keepOut(h, i) {
 // Ready, as the deck's laid out: who's knelt there, and when everything's due
 export function layFinale(world, V, many, d) {
   Object.assign(V, { plain: true, worn: (d.worn ??= {}), sung: 0, notes: [], watch: new Map(), sing: new Map(), singIn: 0, watchIn: 0, bossIn: d.goes ? F.boss.again : F.boss.first, lastUp: -1, bossT: 0 });
-  return Math.round(F.crowd.pray(many) * V.ease);
+  V.guns = GUNS && [...world.players.values()].some((p) => gunOf(p.c.role)) ? 1 : 0; // (?guns=1: guns.js)
+  return Math.round((V.guns ? G.crowd.pray : F.crowd.pray(many)) * V.ease);
 }
 
 // Every tick of the fight. climb: decks.js's, up over the edge; wake: lords.js's
@@ -75,10 +77,10 @@ export function stepFinale(world, V, dt, many, up, { tell }, { climb, wake }) {
   // the crowd: never-ending, fewer while the three are up
   let crowd = 0;
   for (let i = 0; i < h.used; i++) if (h.on[i] && h.kind[i] === KNEELER) crowd++;
-  const most = (F.crowd.most(many) - F.crowd.less * many * Math.max(0, awake - 0.5)) * V.ease;
+  const most = ((V.guns ? G.crowd.most(many) : F.crowd.most(many)) - F.crowd.less * many * Math.max(0, awake - 0.5)) * V.ease;
   if ((V.next -= dt) <= 0 && !still) {
-    V.next = F.crowd.every;
-    for (let k = 0; k < Math.ceil(many / 2) && crowd < most; k++) if (climb(world, V, KNEELER, up) >= 0) crowd++;
+    V.next = V.guns ? G.crowd.every : F.crowd.every;
+    for (let k = 0; k < (V.guns ? G.crowd.some : Math.ceil(many / 2)) && crowd < most; k++) if (climb(world, V, KNEELER, up) >= 0) crowd++;
   }
   // the Choir, up on the ledges
   if (t > F.sing.from && !still && V.sing.size < F.sing.most(many) - awake && (V.singIn -= dt) <= 0) {
