@@ -1,15 +1,17 @@
 // The shooting, out in the world (guns.js has the rules; sidearm.js what's in your hands): the other agent's Royal Vows scene (royalvows.js), with whoever's really there in place of the ones it had.
-// The shot, the burst where it lands, the crosshair, how the crowd runs, and what one of them does when it's hit and when it's killed are all as they were in it. decksview.js has it.
+// The burst where it lands, the crosshair and how the crowd runs are as they were in it; what one of them does when it's hit is kneelers/recoil.js, from the same place. The plasma's Claude's. decksview.js has it.
 import * as T from 'three';
 import { KNEELER } from './horde.js';
 import { Swarm } from './leapsswarm.js';
 import { V, bones, cos, exp, flat, frac, halo, max, min, reaction, rnd, rot, s, shade, sin, skin } from './royalvows.js';
 import { gunSound } from './sidearm.js';
 
+const FAST = 85; // m/s: how fast a bolt goes
 const HEROES = 10; // how many can be reacting to it at once (each is worked out corner by corner)
-const FORCE = [0.5, 0.59, 1.4]; // how hard the first, the second and the third hit it
-const OVER = 0.483; // s from the shot that kills it till it's gone
-const AFTER = 0.72; // s after any other till it's running again
+// (what a hit does to it is kneelers/recoil.js, on the same branch: all of it, as hard as it is in that. Flung up off its hands and round, slammed down on them again, and up and running)
+const FORCE = [1.06, 0.92, 1.25]; // how hard: the first, any more, and the one that kills it
+const OVER = 0.74; // s from the shot that kills it till it's gone
+const AFTER = 0.95; // s after any other till it's running again
 const Y = V(0, 1, 0);
 const Z = V(0, 0, 1);
 
@@ -21,10 +23,13 @@ export class Gunfire {
     view.root.add(this.root);
     const pool = (g, m, n, order = 6) => { const o = new T.InstancedMesh(g, m, n); (o.frustumCulled = false), (o.count = 0), (o.renderOrder = order), this.root.add(o); return o; };
     const plane = new T.PlaneGeometry();
-    this.glows = pool(plane, halo(), 400, 7), (this.hot = pool(plane, halo(0xff9c38), 40, 7));
+    this.glows = pool(plane, halo(), 400, 7), (this.hot = pool(plane, halo(0xa050ff), 60, 7));
     this.shadow = pool(plane, shade(), 130, 1);
-    this.dust = pool(new T.OctahedronGeometry(), flat(0x8deaff), 700), (this.sparks = pool(new T.OctahedronGeometry(), flat(0xffd889), 400));
-    this.rays = pool(new T.CylinderGeometry(0.66, 1, 1, 7), flat(0xc0ffff), 6);
+    this.dust = pool(new T.OctahedronGeometry(), flat(0x8deaff), 700), (this.sparks = pool(new T.OctahedronGeometry(), flat(0xd58cff), 400));
+    // the bolts: white in the middle, plasma round it
+    this.core = pool(new T.OctahedronGeometry(), flat(0xffffff), 24, 8);
+    this.skin = pool(new T.OctahedronGeometry(), new T.MeshBasicMaterial({ color: 0x35c8ff, transparent: true, opacity: 0.75, blending: T.AdditiveBlending, depthWrite: false, fog: false }), 24, 8);
+    this.bolts = [];
     this.down = new T.Quaternion().setFromAxisAngle(V(1, 0, 0), -Math.PI / 2);
     // the crowd: how they run in it
     const air = { uniforms: L.air_, glsl: L.airGlsl };
@@ -50,19 +55,20 @@ export class Gunfire {
     const { game } = this.view;
     const cam = game.camera;
     const [from, to] = [V(...e.from), V(...e.to)];
-    if (mine) (this.age = 0), (this.J = e.hit === 2 ? 2 : 0), (this.end = to);
-    else this.other = { at: game.time, from, to };
+    const late = from.distanceTo(to) / FAST; // (till it gets there)
+    if (mine) (this.age = 0), (this.J = e.hit === 2 ? 2 : 0);
+    this.bolts.push({ t: 0, from, to, late, mine });
     const near = mine ? 1 : max(0, 1 - from.distanceTo(cam.position) / 40) ** 1.5;
     const jet = this.view.L.jet;
     gunSound(jet, 'shot', 0.6 * near);
-    if (e.hit > 0) gunSound(jet, 'hit', 0.42 * near, 0.03);
-    if (e.hit === 2) gunSound(jet, 'kill', 0.75 * near, 0.044);
+    if (e.hit > 0) gunSound(jet, 'hit', 0.42 * near, late);
+    if (e.hit === 2) gunSound(jet, 'kill', 0.75 * near, late + 0.02);
     // (a wall, or something big: the burst, at that end of it. One of the crowd has its own: struck)
-    if (e.hit >= 0 && !(e.id && game.dogs.get(e.id)?.kind === KNEELER)) this.burst(to, from, 1, 0.5);
+    if (e.hit >= 0 && !(e.id && game.dogs.get(e.id)?.kind === KNEELER)) this.burst(to, from, 1, 0.5, late);
   }
-  burst(at, from, side, force) {
+  burst(at, from, side, force, late = 0) {
     const back = V().subVectors(from, at).setY(0).normalize();
-    this.bursts.push({ at: at.clone(), t: this.view.game.time, side, force, back, across: V().crossVectors(Y, back) });
+    this.bursts.push({ at: at.clone(), t: this.view.game.time + late, side, force, back, across: V().crossVectors(Y, back) });
     if (this.bursts.length > 9) this.bursts.shift();
   }
   // One of them's been hit; dead: and that's the end of it
@@ -77,14 +83,16 @@ export class Gunfire {
       if (this.hits.length >= HEROES) { const old = this.hits.findIndex((h) => !h.dead); this.hits.splice(old < 0 ? 0 : old, 1); }
       this.hits.push((o = { id: e.id, k: e.id % 12, list: [], n: 0 }));
     }
+    // (it's hit when the bolt gets there, not when you fired it)
+    const late = Math.hypot(g.x - game.camera.position.x, g.z - game.camera.position.z) / FAST;
     const n = dead ? 2 : min(1, o.n);
     o.n++;
-    const side = n % 2 ? -1 : 1;
-    o.list.push([t, side, FORCE[n]]), o.list.splice(0, max(0, o.list.length - 3));
-    (o.last = t), (o.dead = dead);
+    const side = (e.id + o.n) % 2 ? -1 : 1;
+    o.list.push([t + late, side, FORCE[n]]), o.list.splice(0, max(0, o.list.length - 3));
+    (o.last = t + late), (o.dead = dead);
     Object.assign(o, { x: g.x, y: g.y, z: g.z, yaw: g.yaw });
     const face = _p.set(-sin(g.yaw), 0, -cos(g.yaw));
-    this.burst(V(g.x, g.y + 1.04, g.z).addScaledVector(face, 0.32), game.camera.position, side, FORCE[n]);
+    this.burst(V(g.x, g.y + 1.04, g.z).addScaledVector(face, 0.32), game.camera.position, side, FORCE[n], late);
     return true;
   }
   // Is one of these doing it for it?
@@ -106,8 +114,8 @@ export class Gunfire {
     const { game } = this.view;
     const t = game.time;
     const cam = game.camera;
-    this.age += dt;
-    for (const o of [this.sparks, this.dust, this.glows, this.shadow, this.hot]) o.count = 0;
+    (this.age += dt), (this.step = dt);
+    for (const o of [this.sparks, this.dust, this.glows, this.shadow, this.hot, this.core]) o.count = 0;
     for (const g of game.dogs.values()) if (g.kind === KNEELER && g.y > -0.2) this.put(this.shadow, _p.set(g.x, 0.016, g.z), 1.9, 2.4, 1, this.down);
     this.hits = this.hits.filter((h) => t - h.last < (h.dead ? OVER : AFTER));
     this.heroes.forEach(({ m, geo }, i) => {
@@ -118,7 +126,7 @@ export class Gunfire {
         if (g) Object.assign(h, { x: g.x, y: g.y, z: g.z, yaw: g.yaw });
         const st = reaction(t, h.k, h.list);
         skin(st, geo, this.rig);
-        const death = h.dead ? s(0.013, 0.453, t - h.last) : 0;
+        const death = h.dead ? s(0.36, 0.72, t - h.last) : 0;
         const size = 1;
         const pos = st.P.clone();
         (pos.z -= death * 2), (pos.y -= death * 1.6);
@@ -135,25 +143,45 @@ export class Gunfire {
     for (const o of [this.sparks, this.dust, this.shadow]) o.instanceMatrix.needsUpdate = true;
   }
   impact(age, { at: pos, side, force, back, across }, cam) {
+    if (age < 0) return;
+    const far = max(1, min(2.2, pos.distanceTo(cam.position) / 4)); // (bigger than theirs, a way off: there are a third as many pixels here)
     const size = 1.98 * force * (1 - s(0, 0.124, age));
     if (size > 0.001) this.put(this.hot, pos, size, size, 1, cam.quaternion);
-    this.glow(pos, 0.99 * (1 - s(0.03, 0.19, age)), 3);
+    if (size > 0.001) this.put(this.core, pos, size * 0.08, size * 0.08, size * 0.08);
+    this.glow(pos, 1.3 * (1 - s(0.03, 0.19, age)), 3);
     for (let j = 0; j < 53; j++) {
       const [x, y, z] = [side * -1.9 + 5 * (rnd(j + 6) - 0.5), 7 * rnd(j + 9) - 2.3, 5 * rnd(j + 321) - 3.8];
       const dir = V().addScaledVector(across, x).addScaledVector(back, z);
       dir.y += y;
       const at = pos.clone().addScaledVector(dir, age * force);
       at.y -= 6.8 * age * age;
-      const r = 0.028 * (1 - s(0.05, 0.18 + 0.41 * rnd(j + 144), age));
+      const r = 0.028 * far * (1 - s(0.05, 0.18 + 0.41 * rnd(j + 144), age));
       if (at.y < 0 || r < 0.001) continue;
       this.put(j % 3 === 0 ? this.sparks : this.dust, at, r * 0.54, r * (1.3 + 4 * rnd(j)), r * 0.54, _q.setFromUnitVectors(Y, dir.normalize()));
-      if (j % 3) this.glow(at, 6 * r, 0.5);
+      if (j % 3) this.glow(at, 3 * r, 0.5);
     }
   }
-  line(o, a, b, r) {
-    const d = _d.subVectors(b, a);
-    const long = d.length();
-    this.put(o, _p.lerpVectors(a, b, 0.5), r, long, r, _q.setFromUnitVectors(Y, d.normalize()));
+  // The bolts, on their way
+  fly(dt) {
+    this.skin.count = 0;
+    for (const o of this.bolts) {
+      const d = _d.subVectors(o.to, o.from);
+      const long = d.length();
+      d.normalize();
+      const way = _q.setFromUnitVectors(Y, d).clone();
+      const nose = min(long, 0.35 + o.t * FAST);
+      const size = min(0.42, 0.12 + nose * 0.09); // (it isn't all of what you can see, right by the end of the gun)
+      const at = V().copy(o.from).addScaledVector(d, max(0, nose - size));
+      const beat = 1 + 0.25 * sin(o.t * 190);
+      const fat = min(1, 0.3 + 0.14 * nose);
+      this.put(this.core, at, 0.06 * fat, size, 0.06 * fat, way), this.put(this.skin, at, 0.15 * beat * fat, size * 1.4, 0.15 * beat * fat, way);
+      this.glow(at, beat * fat, 1);
+      // (and what comes off the back of it)
+      for (let k = 1; k < 5; k++) { const back = nose - size - k * 0.42; if (back > 0) this.put(this.hot, _p.copy(o.from).addScaledVector(d, back), 0.42 - k * 0.07, 0.42 - k * 0.07, 1, this.view.game.camera.quaternion); }
+      o.t += dt;
+    }
+    this.bolts = this.bolts.filter((o) => o.t < o.late + dt);
+    for (const o of [this.core, this.skin]) o.instanceMatrix.needsUpdate = true;
   }
   // And once the camera's where it's going to be: the kick, and the shot out of the end of it
   aim() {
@@ -162,18 +190,15 @@ export class Gunfire {
     const on = Boolean(gun?.on) && !game.filmed;
     if (!on && this.aimed) game.cam.fovSet = 0; // (your own way of seeing again)
     this.aimed = on;
-    this.rays.count = 0;
     if (on) {
       gun.view(game.camera, game.time, min(1, Math.hypot(game.vel.x, game.vel.z) / 5));
       game.fpCam?.updateMatrixWorld(true), gun.root.updateWorldMatrix(true, true);
-      if (this.age < 0.066 && this.end) {
-        const muzzle = gun.muzzle(game.camera, game.fpOn ? game.fpCam : game.camera, V());
-        this.line(this.rays, muzzle, _e.copy(this.end).setY(this.end.y + 0.09), 0.032);
-        this.glow(muzzle, 0.41, 3), this.put(this.hot, muzzle, 0.44, 0.44, 1, game.camera.quaternion);
-      }
+      const muzzle = gun.muzzle(game.camera, game.fpOn ? game.fpCam : game.camera, V());
+      for (const o of this.bolts) if (o.mine && o.t < 0.05) o.from.copy(muzzle);
+      if (this.age < 0.066) this.glow(muzzle, 0.5, 3), this.put(this.hot, muzzle, 0.7, 0.7, 1, game.camera.quaternion);
     }
-    if (this.other && game.time - this.other.at < 0.066) this.line(this.rays, this.other.from, this.other.to, 0.032);
-    for (const o of [this.rays, this.glows, this.hot]) (o.instanceMatrix.needsUpdate = true), o.instanceColor && (o.instanceColor.needsUpdate = true);
+    this.fly(this.step ?? 0);
+    for (const o of [this.glows, this.hot]) (o.instanceMatrix.needsUpdate = true), o.instanceColor && (o.instanceColor.needsUpdate = true);
     this.cross(on);
   }
 
@@ -215,5 +240,5 @@ export class Gunfire {
     this.root.removeFromParent();
   }
 }
-const [_p, _v, _d, _e] = [V(), V(), V(), V()];
+const [_p, _v, _d] = [V(), V(), V()];
 const [_M, _q, _c] = [new T.Matrix4(), new T.Quaternion(), new T.Color()];

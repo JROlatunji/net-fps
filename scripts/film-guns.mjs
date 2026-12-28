@@ -86,12 +86,12 @@ if (what === 'dress') {
       const h = W.horde;
       let best = null;
       for (let i = 0; i < h.used; i++) {
-        if (!h.on[i] || h.kind[i] !== 24 || h.state[i] === 0) continue;
+        if (!h.on[i] || h.kind[i] !== 24 || h.state[i] === 0 || (h.state[i] === 5 && h.id[i] !== on)) continue;
         const [dx, dz] = [h.x[i] - me.m.x, h.z[i] - me.m.z];
         const d = Math.hypot(dx, dz);
         const a = Math.atan2(-dx, -dz);
         const off = Math.abs(Math.atan2(Math.sin(a - g.yaw), Math.cos(a - g.yaw)));
-        const s = d + 7 * off - (h.id[i] === on ? 4 : 0);
+        const s = d + 7 * off - (h.id[i] === on ? 14 : 0);
         if (!best || s < best.s) best = { s, d, a, off, id: h.id[i], i };
       }
       if (best && best.id !== on) (on = best.id), (seen = 0);

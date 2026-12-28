@@ -43,7 +43,7 @@ function lay(world, d, n) {
   for (let k = 0; k < pray; k++) {
     const row = Math.floor(k / wide);
     const of = Math.min(wide, pray - row * wide);
-    crawl(world, { kind: 'walk', x: ((k % wide) - (of - 1) / 2) * 3 + (row % 2 ? 0.8 : 0), y: 0, z: o.z1 - (V.guns ? G.crowd.from : 10.5) - row * (V.guns ? 3.3 : 2.6), yaw: 0, spread: 0.3 }, KNEELER);
+    crawl(world, { kind: 'walk', x: ((k % wide) - (of - 1) / 2) * (V.guns ? 4 : 3) + (row % 2 ? 0.8 : 0), y: 0, z: o.z1 - (V.guns ? G.crowd.from : 10.5) - row * (V.guns ? 3.3 : 2.6), yaw: 0, spread: 0.3 }, KNEELER);
   }
   for (const l of o.lords) if (!d.slain.includes(l[0])) kneel(world, V, l, many * ease);
   if (V.plain) for (const L of V.lords) L.cuts = 3; // (no shell on it, in the one big fight)

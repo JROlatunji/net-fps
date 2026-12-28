@@ -4,7 +4,7 @@ import * as THREE from 'three';
 
 const CELL = 32; // (pixels a square of it is, and there are sixteen)
 const ALL = CELL * 4;
-export const [PURPLE, DEEP, SILVER, GOLD, WEAVE, SATIN, SHIRT, GLOW, CLOTH, CRYSTAL, GREEN, FOIL, RUBBER, TRIM, LABEL, PINK] = Array.from({ length: 16 }, (_, i) => i);
+export const [PURPLE, DEEP, SILVER, GOLD, WEAVE, SATIN, SHIRT, GLOW, CLOTH, CRYSTAL, PLASMA, FOIL, RUBBER, TRIM, VENT, PINK] = Array.from({ length: 16 }, (_, i) => i);
 const some = (n, k = 1) => (((Math.sin(n * 127.1 + k * 311.7) * 43758.5453) % 1) + 1) % 1;
 const rgb = (h) => [(h >> 16) & 255, (h >> 8) & 255, h & 255];
 // a plate: lighter at the top than the bottom, a bright edge up and left, a dark one down and right, and scuffed
@@ -29,15 +29,16 @@ const PAINT = {
   [GLOW]: (x, y) => (y % 8 < 2 ? 0x1fb0d8 : x < 3 || x > 28 ? 0x37d4f0 : 0xb8ffff),
   [CLOTH]: (x, y) => { const v = (y + Math.abs(x - 15.5) * 0.8) % 16; return x < 2 || x > 29 ? 0xe0a32c : v < 2 ? 0x9b5cf0 : v < 9 ? 0x35176c : 0x24104c; },
   [CRYSTAL]: (x, y) => { const d = x - 15.5; const c = d < -y * 0.3 + 5 ? 0x6a2fc4 : 0x431a8c; return Math.abs(d + y * 0.3 - 5) < 1.2 ? 0xe2bcff : x < 1 || x > 30 ? 0xb886ff : some(x * 31 + y * 7, 5) < 0.02 ? 0xa566f4 : c; },
-  [GREEN]: (x, y) => (x > 6 && x < 10 ? 0x9fe08a : x > 10 && x < 13 ? 0x3f8a48 : mix(0x0c2a18, 0x1f5a34, Math.abs(x - 16) / 16)),
+  // (plasma, going round)
+  [PLASMA]: (x, y) => { const k = Math.sin((x + y * 0.8) * 0.39) + 0.5 * Math.sin((x * 0.6 - y) * 0.39); return k > 0.75 ? 0xffffff : k > 0.1 ? 0x8ffcff : k > -0.7 ? 0x3fb8ff : 0xa04cff; },
   [FOIL]: (x, y) => { const k = some(Math.floor((x + (y >> 1)) / 3) * 13 + Math.floor((y - (x >> 1)) / 3) * 7, 2); return k < 0.25 ? 0x9a5a14 : k < 0.6 ? 0xe0a32c : k < 0.9 ? 0xffd968 : 0xfff6cc; },
   [RUBBER]: (x, y) => (y % 6 === 0 ? 0x07070d : y % 6 === 1 ? 0x35344a : 0x1a1a28),
   [TRIM]: (x, y) => (y < 3 || y > 28 ? 0xffe28a : (x >> 2) % 2 === (y >> 2) % 2 ? 0xcf8a22 : 0xf2b63c),
-  // (his bottle's label)
-  [LABEL]: (x, y) => (x < 2 || x > 29 || y < 2 || y > 29 ? 0xc98a1e : Math.abs(y - 9) < 2 && x > 6 && x < 25 ? 0x3a1a6e : Math.abs(y - 17) < 1 && x > 8 && x < 23 ? 0x9a8a72 : Math.abs(y - 22) < 1 && x > 10 && x < 21 ? 0x9a8a72 : 0xf6ecd2),
+  // (slots, with light down in them)
+  [VENT]: (x, y) => (x < 3 || x > 28 ? 0x2a2346 : y % 8 < 2 ? 0x6ff2ff : y % 8 === 2 ? 0x2a7ab0 : 0x141026),
   [PINK]: (x, y) => (y % 8 < 2 ? 0xd048c8 : 0xffa8f6),
 };
-const SHINES = { [GLOW]: 1, [PINK]: 1, [CRYSTAL]: 0.62, [GOLD]: 0.4, [FOIL]: 0.45, [TRIM]: 0.4, [SHIRT]: 0.36 };
+const SHINES = { [GLOW]: 1, [PINK]: 1, [PLASMA]: 1, [VENT]: 0.9, [CRYSTAL]: 0.62, [GOLD]: 0.4, [FOIL]: 0.45, [TRIM]: 0.4, [SHIRT]: 0.36 };
 let made = null;
 function pictures() {
   if (made) return made;

@@ -1,6 +1,6 @@
 // The last fight as a shooting battle (the Groom, Dec 28: “progress towards the idea of the final level being a shooting battle”). ONLY WITH ?guns=1, and only for whoever's playing Jamal, till he's
 // said he likes it: without that, none of this does anything. The attack button fires, for as long as you hold it; your special's as it was, and hits fill it up. There are a lot more
-// of the crowd to shoot at, and three shots does for one. The host's side, no three.js: decksview.js draws what goes past, sidearm.js what's in your hands. Every number's Claude's, NOT approved.
+// of the crowd to shoot at, and two shots does for one. The host's side, no three.js: decksview.js draws what goes past, sidearm.js what's in your hands. Every number's Claude's, NOT approved.
 import { CLIMBING, KINDS, KNEELER, damageHotdog } from './horde.js';
 import { rayWall } from './geo.js';
 import { charge } from './party.js';
@@ -9,9 +9,9 @@ export const GUNS = /[?&]guns=1/.test(globalThis.location?.search ?? '');
 export const DRESSING = 9.2; // s that his transformation takes (ceremony.js), straight after nearly.js
 export const gunOf = (role) => (role === 'groom' ? 1 : 0);
 export const G = {
-  every: 4 / 30, dmg: 34, range: 44, spread: 0.007, pad: 0.24, knock: 0.12, stagger: 0.9, fizz: 0.12, // s; health; m; rad; m wider than they are; m; s; of a special, for each hit
+  every: 0.24, dmg: 50, range: 44, spread: 0.007, pad: 0.24, knock: 0.12, stagger: 2, fizz: 0.25, // s; health; m; rad; m wider than they are; m; s; of a special, for each hit
   // the crowd: knelt there when you come in, and m in from the way in the first of them are; at once; s between a few more, and how many that is
-  crowd: { pray: 30, from: 17, most: (n) => 22 + 3 * n, every: 1.2, some: 4, room: 4.8, close: 1 },
+  crowd: { pray: 24, from: 16, most: (n) => 14 + 3 * n, every: 1.2, some: 3, room: 4.8, close: 1 },
 };
 const EYE = 1.6;
 const r2 = (v) => Math.round(v * 100) / 100;
