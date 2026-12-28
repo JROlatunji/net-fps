@@ -16,6 +16,6 @@ export const AMBUSH_NOISES = [[0.1, 'burn'], [2.4, 'burn'], [A.bang, 'switch'], 
   [A.mark + 0.5, 'scratch'], [A.mark + 1.5, 'scratch'], [A.mark + 2.5, 'scratch'], [A.mark + 1.2, 'allscream'], [A.mark + 3.6, 'lit'],
   // (what it does: changing.js C)
   [A.change + 0.9, 'swell'], [A.change + 1.7, 'guts'], [A.change + 2.8, 'snap'], [A.change + 2.95, 'allscream'], [A.change + 3.5, 'snap'], [A.change + 4.1, 'snap'], [A.change + 4.8, 'choke'], [A.change + 5.6, 'rip'], [A.change + 5.75, 'howl'], [A.change + 6.6, 'snap'], [A.change + 6.9, 'rip'], [A.change + 7.05, 'burst'], [A.change + 7.3, 'guts'], [A.change + 7.6, 'howl'], [A.change + 8.2, 'snap'], [A.change + 8.5, 'guts'],
-  [A.glow + 0.05, 'hush'], [A.near + 0.6, 'swoop'], [A.eclipse - 0.5, 'hush'], [A.eclipse + 0.05, 'angel'], [A.turn - 1.6, 'bloom'], [A.turn + 0.2, 'lit'], [A.turn + 0.3, 'suck'], [A.lift + 0.15, 'angel'], [A.lift + 0.6, 'reveal']];
+  [A.glow + 0.05, 'hush'], [A.near + 0.6, 'swoop'], [A.eclipse - 0.5, 'hush'], [A.turn - 1.6, 'bloom'], [A.turn + 0.2, 'lit'], [A.turn + 0.3, 'suck'], [A.lift + 0.6, 'reveal']];
 
 export const FRONT = [0, Z(9)]; // where they've got you: x, z. (It's where you come to, too: gunfight.js)

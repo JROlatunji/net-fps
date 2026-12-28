@@ -29,17 +29,19 @@ const DOOR = Z(0); // the doors out on to the bottom tier
 const [FX, FZ] = FRONT;
 const SPLIT = [2.6, 4.7, 7]; // s into what it does to you: on to an arm; the face; and all of you
 const RUNNERS = 120; // how many of them get to you
-// Where the cake is when the fight starts (tiersview.js fall), as you see it from there; but nearer and smaller, so that the light behind it isn't further off than the game draws (400 m)
-const NEARER = 0.72;
-const CAKE = [70 * NEARER, 1.5 + 148.5 * NEARER, FZ + (Z(400) - FZ) * NEARER, 68 * NEARER];
-// And she goes slowly across, till she's right in front of the sun (the Groom, Dec 28). SUN: which way that is (leapslook.js LOOK side: it's in the sky, so it's the same from anywhere); OVER: where she ends up; and SEAT:
-// where the camera has to be for one to be over the other
+// Where the cake is, and how big. (As big as she looks when the fight starts, tiersview.js fall; but nearer and smaller, so that the light behind her isn't further off than the game draws: 400 m)
+// She's to the left of the sun all through this, and goes slowly across it, left to right (the Groom, Dec 28), and on past it, so that by the time you're fighting she's over on the right, where that has her.
+// SUN: which way it is (leapslook.js LOOK side: it's in the sky, so it's the same from anywhere); OVER: where she is when she's right in front of it; seat: where the camera has to be for that, m off her
+const BIG = 49;
 const SUN = V(-0.35, 0.12, -1).normalize();
-const OVER = (() => { const g = V(...CAKE.slice(0, 3)).sub(V(FX, 1, FZ)).normalize(); return SUN.clone().addScaledVector(g, -SUN.dot(g)).normalize().multiplyScalar(70).add(V(...CAKE.slice(0, 3))); })();
+const LEFT = (() => { const [a, e] = [0.58, 0.24]; return V(-Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)).multiplyScalar(313).add(V(FX, 1.5, FZ)); })();
+const ACROSS = (() => { const g = LEFT.clone().sub(V(FX, 1.5, FZ)).normalize(); return SUN.clone().addScaledVector(g, -SUN.dot(g)).normalize(); })();
+const OVER = LEFT.clone().addScaledVector(ACROSS, 70);
 const HEART = 4; // m up her, that it's behind
 const seat = (off) => OVER.clone().setY(OVER.y + HEART).addScaledVector(SUN, -off);
-const FAR = [94, 60]; // m from her, when it happens, and at the end
-const cakeAt = (T) => { const u = clamp((T - A.glow + 2) / (A.eclipse - A.glow + 2)); return V(...CAKE.slice(0, 3)).lerp(OVER, 1 - (1 - u) ** 1.35); };
+const FAR = [94, 64]; // m from her, when it happens, and at the end
+const DRIFT = 2.6; // m/s: she never stops
+const cakeAt = (T) => { const from = A.glow - 2; const u = clamp((T - from) / (A.eclipse - from)); return OVER.clone().addScaledVector(ACROSS, -70 * (1 - u) ** 1.3 + DRIFT * (Math.max(T, from) - A.eclipse)); };
 const ONE = [0.7, Z(14.2)]; // the one you see look round
 
 // Everybody who's worshipping: in rows, all over all three tiers, with their backs to you. The Aisle's kept clear, and so is where you'll be
@@ -78,10 +80,20 @@ export class Ambush {
     this.sea = new Devoted(game, SEA.length + 24);
     this.swarm = new Swarm(game, L.cult, RUNNERS + 4, { uniforms: L.air_, glsl: L.airGlsl });
     this.root.add(this.sea.root, this.swarm.root);
+    const add_ = (o) => this.keep(new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, ...o }));
     this.warm = view.tiers.hot.map((l) => l.c.clone());
     // (what she's made of, and the sky: they go dark as she goes over the sun)
     this.icing = [];
     view.tiers.cake?.traverse((o) => { for (const m of o.isMesh ? [o.material].flat() : []) if (!this.icing.some((q) => q.m === m)) this.icing.push({ m, c: m.color?.clone(), e: m.emissive?.clone() }); });
+    // (and what makes her glow: herself again, all light, right over the top of her; and round the edge of her)
+    this.aura = !view.tiers.cake ? [] : [0, 1, 2].map((n) => {
+      const m = add_({ color: n ? 0xffd27a : 0xffe2a0, side: n ? THREE.BackSide : THREE.FrontSide, ...(n ? {} : { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 }) });
+      game.ps1.patch(m);
+      const o = view.tiers.cake.clone(true);
+      o.traverse((q) => { q.visible = true, (q.userData = { shared: true, moves: true }); if (q.isMesh) (q.material = Array.isArray(q.material) ? q.material.map(() => m) : m), (q.renderOrder = 6 + n); });
+      (o.visible = false), this.root.add(o);
+      return Object.assign(o, { glow: m });
+    });
     this.night = ['low', 'mid', 'high'].map((k) => L.uni[k]?.value).filter(Boolean).map((v) => ({ v, c: v.clone() }));
     // the doors, in two
     const hull = new THREE.Color(L.look.hull);
@@ -157,7 +169,7 @@ export class Ambush {
     const S = this.station;
     S.root.visible = S.cover.visible = false;
     S.dawn.visible = S.rays.visible = false;
-    for (const o of this.glare) o.visible = false;
+    for (const o of [...this.glare, ...this.aura]) o.visible = false;
     for (const f of this.view.tiers?.flames ?? []) f.visible = false;
     // (and the fight has back what it lent)
     for (const o of [this.view.swarm.root, this.view.pray.root, this.view.points.root]) o.visible = true;
@@ -221,7 +233,7 @@ export class Ambush {
     // it's on fire, up there
     const calm = soft((T - A.eclipse + 0.8) / 1.2);
     const [x, y, z] = (this.C = cakeAt(T)).toArray();
-    const size = CAKE[3];
+    const size = BIG;
     if (tiers.cake) tiers.cake.position.set(x, y, z), tiers.cake.scale.setScalar(size);
     tiers.flames.forEach((s, i) => {
       const u = (time * 0.9 + some(i)) % 1;
@@ -426,7 +438,7 @@ export class Ambush {
     const eye = V(him.x - mix(0.7, 0.4, u), mix(0.62, 1, u), him.z + mix(3.5, 3, u));
     const to = cakeAt(this.T).sub(eye);
     const far = to.length();
-    to.normalize(), (to.x -= 0.13 * (1 - 0.6 * u)), (to.y -= 0.2 * (1 - 0.5 * u));
+    to.normalize(), (to.x += 0.2 * (1 - 0.5 * u)), (to.y -= 0.2 * (1 - 0.5 * u));
     return [eye, eye.clone().addScaledVector(to, far)];
   }
   // dim: how dark it is, 0 to 1; shine: and how bright she is, over the top of that
@@ -449,24 +461,33 @@ export class Ambush {
     const { station: S, view } = this;
     const up = soft((T - A.eclipse) / 0.9);
     const [x, y, z] = this.C.toArray();
-    const size = CAKE[3];
+    const size = BIG;
     // (and then she's so bright there's nothing else)
     const white = this.bloom(T);
-    this.shade(soft((T - A.eclipse + 2.3) / 1.9) * (1 - up), white);
     const beat = 1 + 0.07 * Math.sin(time * 5.2) + 0.05 * Math.sin(time * 13);
+    this.shade(soft((T - A.eclipse + 2.3) / 1.9) * (1 - up), 0.22 * up * beat + white);
     const more = up * (0.75 + 0.25 * soft((T - A.eclipse - 1) / 3)) * beat * (1 + 0.8 * white);
     S.dawn.visible = S.rays.visible = up > 0;
     const eye = this.eye ?? V();
-    // (straight behind her, where the sun is)
-    S.dawn.position.copy(this.C).setY(y + HEART).addScaledVector(SUN, 26).sub(HOME), S.dawn.lookAt(eye);
-    S.dawn.scale.setScalar(Math.max(0.01, 1.45 * more)), (S.rays.rotation.z = time * 0.09);
     const { cake } = view.tiers;
+    this.aura.forEach((o, n) => {
+      o.visible = up > 0 && Boolean(cake);
+      if (!o.visible) return;
+      const out = [1, 1.05, 1.13][n];
+      o.position.copy(cake.position).setY(cake.position.y - [0, 0.4, 1.1][n]), o.quaternion.copy(cake.quaternion), o.scale.copy(cake.scale).multiplyScalar(out);
+      o.glow.opacity = Math.min(1, up * [0.34, 0.75, 0.34][n] * beat * (0.7 + 0.3 * soft((T - A.eclipse) / 5)) + white * [1, 0.6, 0.6][n]);
+    });
+    // (straight behind her)
+    const heart = this.C.clone().setY(y + HEART);
+    const past = heart.clone().sub(eye).normalize();
+    S.dawn.position.copy(heart).addScaledVector(past, 26).sub(HOME), S.dawn.lookAt(eye);
+    S.dawn.scale.setScalar(Math.max(0.01, 1.45 * more)), (S.rays.rotation.z = time * 0.09);
     if (cake) cake.scale.setScalar(size * (1 + 0.16 * up)), cake.rotation.set(0.24 * (1 - up) + 0.1, 0.4 + time * 0.12, 0.14 * (1 - up));
     // the last of the sun, as she goes over it; and hers, in front of her, at the end
     const ring = Math.exp(-(((T - A.eclipse + 0.12) / 0.2) ** 2));
     const [halo, front] = this.glare;
-    (halo.visible = up > 0 || ring > 0.01), halo.position.copy(this.C).setY(y + HEART).addScaledVector(SUN, 34), halo.scale.setScalar(Math.max(330 * more, 150 * ring)), (halo.material.opacity = Math.max(0.55 * Math.min(1, more), ring));
-    (front.visible = white > 0), front.position.copy(this.C).setY(y + HEART).addScaledVector(SUN, -24), front.scale.setScalar(420 * white ** 1.6 + 1), (front.material.opacity = white);
+    (halo.visible = up > 0 || ring > 0.01), halo.position.copy(heart).addScaledVector(past, 34), halo.scale.setScalar(Math.max(330 * more, 150 * ring)), (halo.material.opacity = Math.max(0.55 * Math.min(1, more), ring));
+    (front.visible = white > 0), front.position.copy(heart).addScaledVector(past, -24), front.scale.setScalar(420 * white ** 1.6 + 1), (front.material.opacity = white);
     // (and the light of it, on everything)
     for (const l of view.tiers.hot) up > 0 && l.c.set(0xffc060), (l.k = 0.35 + 2.1 * more + 1.5 * soft((T - A.lift) / 1));
     // cakes, all round all of you, closing in

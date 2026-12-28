@@ -121,10 +121,9 @@ const SPACE = {
   // (ambush.js: all of you, at once; no room left in the helmet; all of it going back in; and the cake, and going up to her)
   choke: (s) => [0, 0.3, 0.55, 0.9, 1.2, 1.6].forEach((t, n) => (s.sfx('gulp', 1, t, 0.45 + 0.07 * (n % 3)), s.sfx('squirt', 0.5, t + 0.08, 0.5), n % 2 || s.sfx('hurt', 0.55, t, 0.5 + 0.06 * n))),
   suck: (s) => [0, 0.12, 0.26, 0.4, 0.58, 0.8].forEach((t, n) => (s.sfx('gulp', 0.9, t, 0.8 + 0.16 * n), s.sfx('squirt', 0.6, t + 0.03, 0.8 + 0.2 * n))),
-  bloom: (s) => (s.sfx('flood', 0.6, 0.1, 1.7), [1.5, 2, 2.5, 3, 4].forEach((r, n) => s.sfx('bell', 0.4, 0.22 * n, r))),
+  bloom: (s) => s.sfx('flood', 0.6, 0, 1.7), // (no organ and no chimes when she lights up: he had them out. There's only the chord, ambushview.js pad)
   swoop: (s) => (s.sfx('flood', 0.55, 0, 0.35), s.sfx('sdRumble', 0.45, 0.2, 0.5)),
   allscream: (s) => (s.sfx('hurtHigh', 1.2, 0, 0.8), s.sfx('hurt', 1.2, 0.07, 0.75), s.sfx('scream', 0.9, 0.12, 1.3), s.sfx('hurtHigh', 1, 0.36, 0.95), s.sfx('hurt', 1, 0.5, 0.6)),
-  angel: (s) => [1, 1.25, 1.5, 2, 2.5].forEach((r, n) => s.sfx('bell', 0.5 - 0.05 * n, 0.16 * n, r)), // (no organ: that's the wedding's, and he had it out)
   // (it's at the window; and the shutter comes down on it)
   bang: (s) => (s.sfx('sdLand', 1, 0, 0.8), s.sfx('clang', 0.5, 0.02, 0.7), s.sfx('frankGo', 1, 0, 0.9)),
   // (the switch, and the door out rolling back, and all the air going with it)
