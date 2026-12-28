@@ -18,7 +18,7 @@ import { Implosions, gulp } from './implode.js';
 
 import { Jetstream } from './jetstream.js';
 import { Swarm } from './leapsswarm.js';
-import { levelSong } from './levelsong.js';
+import { fightSong } from './levelsong.js';
 import { readLord } from './lords.js';
 import { fitted } from './props.js';
 
@@ -505,7 +505,7 @@ export class DecksView {
     const all = Object.entries(game.lastView ?? {}).filter(([id, m]) => m?.lp && !id.includes(':'));
     this.crowd = all.filter(([id]) => !game.lastView['c:' + id]?.down).length;
     (L.clock.value = time), (L.cult.time.value = time);
-    levelSong(game.sound, 1000 + time, false, false); // (the level's song goes on: levelsong.js)
+    fightSong(game.sound); // (levelsong.js)
     for (const c of ['earth', 'green', 'rim']) L.uni[c].value.set(L.look[c]);
     L.far.visible = true, L.far.position.copy(eye), (L.globe.position.y = -2600 - eye.y);
 

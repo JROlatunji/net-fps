@@ -553,13 +553,13 @@ export class Sound {
     if (this.track || this.musicLevel <= 0 || !this.musicOut) return;
     this.track = 'loading';
     const url = this.song;
-    fetch(url)
-      .then((r) => {
-        if (!r.ok) throw new Error(`${url}: ${r.status}`);
-        return r.arrayBuffer();
-      })
-      // (the callback form too, for older Safari)
-      .then((data) => new Promise((resolve, reject) => this.ctx.decodeAudioData(data, resolve, reject)?.catch?.(reject)))
+    if (this.early?.url === url) {
+      // (got ready while the last one was still playing: soon)
+      const { got } = this.early;
+      this.early = null;
+      return void got.then((buffer) => url === this.song && (buffer ? (this.track = buffer) : ((this.track = null), this.loadMusic())));
+    }
+    this.getMusic(url)
       .then((buffer) => {
         if (url === this.song) this.track = buffer; // (or they've gone to the other level since)
       })
@@ -569,12 +569,36 @@ export class Sound {
       });
   }
 
-  // Which level's music it is: 1, 2 or 3. (Only ever the one that's wanted is fetched: they're 4 MB each)
+  getMusic(url) {
+    return fetch(url)
+      .then((r) => {
+        if (!r.ok) throw new Error(`${url}: ${r.status}`);
+        return r.arrayBuffer();
+      })
+      // (the callback form too, for older Safari)
+      .then((data) => new Promise((resolve, reject) => this.ctx.decodeAudioData(data, resolve, reject)?.catch?.(reject)));
+  }
+  // Level 3's last fight has its own, and it's got to be there the moment that starts: so it's fetched while the jumps' is still going
+  soon(url) {
+    if (this.song === url || this.early || this.musicLevel <= 0 || !this.musicOut || typeof this.track?.getChannelData !== 'function') return;
+    this.early = { url, got: this.getMusic(url).catch(() => null) };
+  }
+
+  // Which level's music it is: 1, 2 or 3; and 4, level 3's last fight. (Only ever the one that's wanted is fetched: they're 4 MB each)
   setLevel(level) {
-    const song = [MUSIC_URL, MUSIC_2, MUSIC_3][level - 1];
+    const song = [MUSIC_URL, MUSIC_2, MUSIC_3, MUSIC_4][level - 1];
     if (song === this.song) return;
     this.song = song;
+    if (song !== MUSIC_4) this.early = null;
     // the last one goes, and this one starts from its beginning, with the first attack
+    if (level === 4 && this.music && this.levelSong?.src === this.music) {
+      // (the jumps' song goes out from under it, and it's still as loud: levelsong.js)
+      const t = this.ctx.currentTime, { up } = this.levelSong;
+      up.gain.cancelScheduledValues(t), up.gain.setValueAtTime(up.gain.value, t), up.gain.linearRampToValueAtTime(0, t + 0.35);
+      this.music.stop(t + 0.4), (this.music = this.levelSong = null);
+      Object.assign(this, { track: null, fadeEnd: 0, musicFrom: 0 });
+      return void this.loadMusic();
+    }
     if (this.music) {
       this.music.stop();
       this.music.disconnect();
@@ -978,5 +1002,7 @@ export const MUSIC_URL = 'audio/titan-maw.mp3';
 export const MUSIC_2 = 'audio/the-last-door-locked.mp3';
 // and level 3's: his Beneath the Iron Mantle (Dec 27), but once it starts it never stops (levelsong.js), and Ghrill keeps time to it (answersview.js)
 export const MUSIC_3 = 'audio/beneath-the-iron-mantle.mp3';
+// and level 3's last fight's: his Hard-Wired Pursuit (Dec 28), from the top as you transform, and then round and round the breakdown (levelsong.js fightSong). The first 84 s of his file, not a bit of it changed
+export const MUSIC_4 = 'audio/hard-wired-pursuit.mp3';
 // What goes round of it (s): from its first hit, 82 bars at 125 beats a minute. After that the file's a tail and 2 s of silence, which he wanted skipped (Dec 27)
 const LOOP_2 = { at: 0.1795, long: 157.44 };

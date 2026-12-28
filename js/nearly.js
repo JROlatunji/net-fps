@@ -6,7 +6,7 @@ import { castModel } from './cast.js';
 import { Ceremony } from './ceremony.js';
 import { chant } from './chant.js';
 import { CHANT, NEAR } from './level3.js';
-import { levelSong } from './levelsong.js';
+import { fightSong, levelSong } from './levelsong.js';
 import { Bits } from './office.js';
 import { CAKE, DECK, HOME, LAB, fly } from './opening.js';
 import { Bay } from './rocketbay.js';
@@ -112,7 +112,7 @@ export class Nearly {
     const T = (this.T = this.T === undefined || Math.abs(this.T + dt - d.t) > 0.35 ? d.t : this.T + dt);
     S.T = T; // (what the opening's own parts go by)
     // (what Jamal's given, straight after it. ceremony.js)
-    if (T > NEAR.end) return void ((this.root.visible = false), (this.given ??= new Ceremony(S)).update(T - NEAR.end, dt, time));
+    if (T > NEAR.end) return void ((this.root.visible = false), (this.given ??= new Ceremony(S)).update(T - NEAR.end, dt, time), fightSong(this.game.sound, T - NEAR.end));
     S.root.visible = this.root.visible = true;
     for (const o of [S.ship, S.inside, S.dawn, S.fresh, S.panel, S.wisp, S.sparks, S.burning, S.streaks, S.crumbs]) o.visible = false;
     for (const o of [S.space, S.station, S.devoted.root, S.cake, S.halo]) o.visible = true;

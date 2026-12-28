@@ -52,7 +52,8 @@ import { SwitchOff } from './switchoff.js';
 import { wiped } from './wiped.js';
 import { Maws } from './maws.js';
 import { barLine } from './barhud.js';
-import { STATION } from './level3.js';
+import { NEAR, STATION } from './level3.js';
+import { MUSIC_4 } from './audio.js';
 import { Station } from './leapsview.js';
 import { ACTS as BRIDE_ACTS, WATCHING, flight, flyAt, hitAt, holdBy } from './bride.js';
 import { atPump } from './fluxpump.js';
@@ -4291,7 +4292,10 @@ export class Game {
   // and one of the nearest, to groan. Then everything that keeps going.
   updateEars(d) {
     const s = this.sound;
-    s.setLevel(MAP.seed === LAB ? 2 : MAP.seed === STATION ? 3 : 1); // (whose soundtrack)
+    // (whose soundtrack. Level 3's last fight has its own, from when you transform: levelsong.js fightSong)
+    const fight = MAP.seed === STATION && (d?.st === 'decks' || (d?.st === 'nearly' && d.t > NEAR.end) || (d?.st === 'demo' && s.song === MUSIC_4));
+    s.setLevel(MAP.seed === LAB ? 2 : fight ? 4 : MAP.seed === STATION ? 3 : 1);
+    if (MAP.seed === STATION && ['leaps', 'nearly'].includes(d?.st)) s.soon(MUSIC_4);
     s.listen(this.pos.x, this.pos.z, this.yaw);
     if (!d) return;
     s.nonstop = MAP.seed === LAB; // (level 2's never stops)

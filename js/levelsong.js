@@ -4,7 +4,7 @@
 // It's started by the level's clock, on the beat of it, and goes round in a whole number of bars. So it's the same bar for everybody, and by the time you get to Ghrill she and it are together
 // already (answersview.js).
 import { LOCK_SAYS } from './level3.js';
-import { MUSIC_3 } from './audio.js';
+import { MUSIC_3, MUSIC_4 } from './audio.js';
 
 // Another song? Put it in here, and make BEAT (answers.js) a whole number of its beats. at: s into the file, as the browser plays it, that the first bar starts; bar: s; long: s of it to go
 // round, a whole number of bars
@@ -51,4 +51,29 @@ export function levelSong(sound, T, strict, away) {
   // (t0: when the clock would have been at 0, by it)
   (sound.music = src), (sound.musicT0 = t - song.at - from), (sound.levelSong = { src, up, away, t0: t - from - first, first, set: t, off: 0, T });
   return T;
+}
+
+// The last fight's (the Groom, Dec 28: “I want the song to start normally and once played through to the metal breakdown, loop the breakdown”). It starts at the top with the transformation, and
+// never stops after that: you going down, or starting again, makes no odds to it. 120 beats a minute; the breakdown's 16 bars, 32 s, and these are just ahead of the first beat of it and of
+// what comes after, where it's quiet enough and near enough the same that you can't hear the join
+export const BREAKDOWN = { at: 48.00646, long: 32 };
+// Every frame of it. T: s since it started, if you're watching it start; if not (you've come in in the middle), it's the breakdown
+export function fightSong(sound, T = BREAKDOWN.at) {
+  if (!sound) return;
+  sound.always = true;
+  const { ctx } = sound;
+  // (transforming all over again: from the top)
+  if (sound.song === MUSIC_4 && sound.music && T < 0.5 && ctx.currentTime - sound.musicT0 > 3) sound.music.stop(), (sound.music = null);
+  if (sound.song !== MUSIC_4 || sound.music || !ctx || ctx.state !== 'running' || !sound.musicOut || !(sound.musicLevel > 0) || typeof sound.track?.getChannelData !== 'function') return;
+  const { at, long } = BREAKDOWN;
+  const t = ctx.currentTime;
+  const from = T < at + long ? Math.max(0, T) : at + ((T - at) % long);
+  const src = Object.assign(ctx.createBufferSource(), { buffer: sound.track, loop: true, loopStart: at, loopEnd: at + long });
+  const up = ctx.createGain();
+  // (late, or in the middle: not all at once)
+  up.gain.setValueAtTime(from < 0.2 ? 1 : 0, t), up.gain.linearRampToValueAtTime(1, t + 0.25);
+  src.connect(up).connect(sound.musicOut);
+  src.onended = () => up.disconnect();
+  src.start(t, from);
+  (sound.music = src), (sound.musicT0 = t - from);
 }
