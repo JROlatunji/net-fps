@@ -147,7 +147,81 @@ export function rig({
   thumb.position.set(0.175, 0.172, -0.045);
   box(0.11, 0.059, 0, 0.303, 0.177, 0.18, black, 0.44, thumb);
   box(0.206, 0.154, -0.084, 0.156, 0.235, 0.188, body, 0.35, thumb);
-  const wrist = group(sleeve);
+  // The support arm lives in view space. Keep the palm on the moving weapon
+  // while allowing the elbow to fold outward independently of barrel roll.
+  sleeve.matrixAutoUpdate = false;
+  const forearm = group(sleeve),
+    upper = group(sleeve);
+  function band(parent, a, b, r0, r1, material) {
+    mesh(parent, new T.CylinderGeometry(r1, r0, b - a, 16), material, 0, (a + b) / 2, 0);
+  }
+  // Normalized distances along each bone. Leave flexible fabric exposed
+  // at the wrist and elbow so the plates never have to bend at the joint.
+  band(upper, 0, 1, 0.053, 0.081, dark);
+  band(upper, 0.19, 0.24, 0.065, 0.068, gold);
+  band(upper, 0.24, 0.8, 0.068, 0.085, body);
+  band(forearm, 0, 0.96, 0.032, 0.055, black);
+  for (let i = 0; i < 4; i++) {
+    band(forearm, 0.015 + i * 0.034, 0.036 + i * 0.034, 0.035, 0.036, dark);
+    band(forearm, 0.79 + i * 0.046, 0.824 + i * 0.046, 0.057, 0.055, dark);
+  }
+  band(forearm, 0.135, 0.17, 0.041, 0.043, gold);
+  band(forearm, 0.17, 0.2, 0.042, 0.042, dark);
+  band(forearm, 0.2, 0.218, 0.043, 0.044, light);
+  band(forearm, 0.218, 0.58, 0.044, 0.066, body);
+  band(forearm, 0.58, 0.69, 0.066, 0.063, body);
+  band(forearm, 0.69, 0.715, 0.064, 0.064, white);
+  band(forearm, 0.715, 0.76, 0.065, 0.061, gold);
+  band(forearm, 0.76, 0.79, 0.06, 0.056, black);
+  for (let j = 0; j < 6; j++) {
+    const panel = group(forearm);
+    panel.rotation.y = (j * PI) / 3;
+    // Inset rails follow the taper of the bracer.
+    const rail = group(panel);
+    rail.position.set(0, 0.432, 0.056);
+    rail.rotation.x = 0.06;
+    box(0, 0, 0, 0.022, 0.286, 0.004, dark, 0, rail);
+    box(0, 0, 0.003, 0.006, 0.201, 0.002, gold, 0, rail);
+  }
+  const cuff = mesh(sleeve, new T.SphereGeometry(0.033, 16, 10), black, 0, 0, 0);
+  const joint = mesh(sleeve, new T.SphereGeometry(0.058, 16, 10), black, 0, 0, 0);
+  const cap = mesh(sleeve, new T.SphereGeometry(0.061, 12, 8), body, 0, 0, 0);
+  cap.scale.set(0.72, 1, 1.08);
+  function align(bone, from, to) {
+    const axis = V().subVectors(to, from);
+    bone.position.copy(from);
+    bone.scale.y = axis.length();
+    bone.quaternion.setFromUnitVectors(V(0, 1, 0), axis.normalize());
+  }
+  function poseSupport({ ads, gait, kick, aspect }, hold, cast, thrust) {
+    root.updateMatrix();
+    sleeve.matrix.copy(root.matrix).invert();
+    const wrist = V(0.188, -0.055, 0.018)
+      .applyQuaternion(hand.quaternion)
+      .add(hand.position)
+      .applyMatrix4(root.matrix);
+    // The elbow tucks under the sight, trails recoil and opens on a strike.
+    // Drop it below the hand when the magazine or bolt comes back to the body.
+    const fold = 1 - smooth(-wrist.z, 0.42, 0.92);
+    const elbow = V(
+      -0.248 * aspect + 0.24 * (wrist.x - 0.16) - 0.092 * fold + 0.017 * gait + 0.06 * ads,
+      -0.309 +
+        0.3 * (wrist.y + 0.33) -
+        0.077 * fold -
+        0.052 * ads -
+        0.08 * hold -
+        0.108 * cast +
+        0.014 * kick,
+      -0.514 + 0.29 * (wrist.z + 0.92) + 0.034 * kick - 0.046 * thrust,
+    );
+    const shoulder = V(-0.205 * aspect, -0.355, -0.09);
+    cuff.position.copy(wrist);
+    joint.position.copy(elbow);
+    cap.position.copy(elbow).add(V(-0.026, -0.009, 0));
+    align(forearm, wrist, elbow);
+    align(upper, elbow, shoulder);
+  }
+  const right = group(root);
   for (const [a, b, r, m] of [
     [0, 1, 0.285, black],
     [0.32, 0.44, 0.333, gold],
@@ -157,10 +231,10 @@ export function rig({
     [1.39, 1.52, 0.385, gold],
     [1.52, 6, 0.393, dark],
   ]) {
-    const o = mesh(wrist, new T.CylinderGeometry(r * 1.11, r, b - a, 12), m, 0, (a + b) / 2, 0);
+    mesh(right, new T.CylinderGeometry(r * 1.11, r, b - a, 12), m, 0, (a + b) / 2, 0);
   }
   for (let j = 0; j < 6; j++) {
-    const a = group(wrist);
+    const a = group(right);
     a.rotation.y = (j * PI) / 3;
     box(0, 0.88, 0.362, 0.145, 0.52, 0.055, dark, 0, a);
     box(0, 0.88, 0.393, 0.04, 0.36, 0.018, gold, 0, a);
@@ -173,8 +247,6 @@ export function rig({
     box(-0.235, 0.216 - 0.141 * j, 0.27, 0.169, 0.118, 0.083, body, 0, grip);
   }
   box(0.24, -0.08, -0.11, 0.49, 0.68, 0.61, black, 0, grip);
-  const right = wrist.clone();
-  root.add(right);
   for (let n = 0; n < 4; n++) {
     box(-0.1, 0.216 - 0.141 * n, 0.298, 0.168, 0.109, 0.069, n === 1 ? gold : dark, 0, grip);
   }
@@ -318,7 +390,7 @@ export function rig({
     hand.rotation.set(
       0.19 - 0.19 * grab + 0.5 * arc * grab,
       -0.13 + 0.31 * grab,
-      1.39 * (1 - hold) + grab * (wheel ? 0.12 : tilt) - 0.41 * bolt,
+      -1.19 * (1 - hold) + grab * (wheel ? 0.12 : tilt) - 0.41 * bolt,
     );
     // Release the foregrip and chamber the palm below the left eye. On contact
     // extend the wrist, sweep the second cast sideways, then curl back to the gun.
@@ -355,11 +427,7 @@ export function rig({
     // Splay individual fingers as the pulse leaves the hand.
     fingers.forEach((row, j) => (row[0].rotation.z = (j - 1.5) * 0.184 * thrust * (1 - slam)));
     thumb.rotation.y = 0.24 + 0.78 * squeeze;
-    // Keep the plated forearm anchored below the camera even during the bolt pull.
-    const base = V(0.118, -0.206, 0.016).applyQuaternion(hand.quaternion).add(hand.position);
-    wrist.position.copy(base);
-    const end = root.worldToLocal(root.parent.localToWorld(V(-0.32, -0.59, -0.14)));
-    wrist.quaternion.setFromUnitVectors(V(0, 1, 0), end.sub(base).normalize());
+    poseSupport(action, hold, cast, thrust);
     return hand.localToWorld(V(0, 0, 0.19));
   };
 }

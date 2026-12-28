@@ -569,7 +569,7 @@ export function combat({ arena, swarm, cult, cam, canvas, scene }) {
         tilt,
       -0.72 + 0.057 * kick - 0.09 * ads,
     );
-    return { age: u, combo, aspect: s };
+    return { age: u, combo, aspect: s, ads, gait: bob * sin(foot), kick };
   }
   // Project world contacts afresh each frame so sparks, hit numbers and lightning stay
   // attached to the impact, even while the player strafes or the camera is recoiling.

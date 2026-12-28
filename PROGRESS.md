@@ -437,3 +437,4 @@ errors, real frame rate.
 - Dec 28: Added manual aim, movement, focus, hit reactions, impact effects and a three-strike magical melee combo to the standalone arsenal. Included the FPS preview and Chromium checks.
 - Dec 28: Restored the original eye implosion, final flash and sound for firearm and melee deaths in the standalone arsenal. Added a close-up and a Chromium regression check for the death sequence.
 - Dec 28: Added the Wedding Arsenal stereo mix, 39 cues with 99 takes, a weapon sampler, remixed previews, Chromium sound checks and an updated integration prompt on the animation branch.
+- Dec 28: Articulated the left elbow and wrist in the standalone Wedding Arsenal, with a tapered bracer and separate movement for aiming, firing, reloads and melee.
