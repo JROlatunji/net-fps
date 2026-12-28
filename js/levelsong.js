@@ -56,6 +56,9 @@ export function levelSong(sound, T, strict, away) {
 // The last fight's (the Groom, Dec 28: “I want the song to start normally and once played through to the metal breakdown, loop the breakdown”). It starts at the top with the transformation, and
 // never stops after that: you going down, or starting again, makes no odds to it. 120 beats a minute; the breakdown's 16 bars, 32 s, and these are just ahead of the first beat of it and of
 // what comes after, where it's quiet enough and near enough the same that you can't hear the join
+// How loud it is, next to every other song: the first quarter of a minute of it's 7 dB quieter than the rest, and it's got the whole transformation on top of it, so that's brought right up (he
+// couldn't hear it, Dec 28); and a bit over the others all through, since there's so much shooting. s: from when till when it comes down, as the drums come in
+const LOUD = { intro: 5, down: [13, 15.6], rest: 1.6 };
 export const BREAKDOWN = { at: 48.00646, long: 32 };
 // Every frame of it. T: s into the transformation, while you're watching that; if you never saw it (you've come in in the middle), it's the breakdown
 export function fightSong(sound, T) {
@@ -65,7 +68,7 @@ export function fightSong(sound, T) {
   sound.always = true;
   const { ctx } = sound;
   // (transforming all over again: from the top)
-  if (sound.song === MUSIC_4 && sound.music && T !== undefined && T < 0.5 && ctx.currentTime - sound.musicT0 > 3) sound.music.stop(), (sound.music = null);
+  if (sound.song === MUSIC_4 && sound.music && T !== undefined && T < 0.5 && ctx.currentTime - sound.musicT0 > 3) sound.music.stop(), (sound.music = null), (sound.fromTop = true);
   if (sound.song !== MUSIC_4 || sound.music || !ctx || ctx.state !== 'running' || !sound.musicOut || !(sound.musicLevel > 0) || typeof sound.track?.getChannelData !== 'function') return;
   const { at, long } = BREAKDOWN;
   const t = ctx.currentTime;
@@ -74,7 +77,8 @@ export function fightSong(sound, T) {
   const src = Object.assign(ctx.createBufferSource(), { buffer: sound.track, loop: true, loopStart: at, loopEnd: at + long });
   const up = ctx.createGain();
   // (in the middle: not all at once. From the top it's as loud as it's meant to be from the first note: it's quiet enough to begin with, and audio.js would bring it up slowly)
-  up.gain.setValueAtTime(from ? 0 : 1, t), up.gain.linearRampToValueAtTime(1, t + 0.25);
+  if (from) up.gain.setValueAtTime(0, t), up.gain.linearRampToValueAtTime(LOUD.rest, t + 0.25);
+  else up.gain.setValueAtTime(LOUD.intro, t), up.gain.setValueAtTime(LOUD.intro, t + LOUD.down[0]), up.gain.exponentialRampToValueAtTime(LOUD.rest, t + LOUD.down[1]);
   sound.fullOn();
   src.connect(up).connect(sound.musicOut);
   src.onended = () => up.disconnect();

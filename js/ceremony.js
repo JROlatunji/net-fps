@@ -323,7 +323,7 @@ export class Ceremony {
   sound(t) {
     const was = this.last ?? t;
     this.last = t;
-    const at = (when, ...list) => { if (was < when && t >= when) for (const [n, l, d, r] of list) this.game.sound.sfx(n, l, d ?? 0, r ?? 1); };
+    const at = (when, ...list) => { if (was < when && t >= when) for (const [n, l, d, r] of list) this.game.sound.sfx(n, l * 0.4, d ?? 0, r ?? 1); }; // (under the music, not over it)
     at(0.45, ['bell', 0.4, 0, 1.5], ['bell', 0.35, 0.35, 1.9], ['bell', 0.35, 0.7, 2.25]);
     at(2.22, ['thunder', 0.8, 0, 0.9], ['bell', 0.6, 0, 0.75]);
     this.kit.pieces.forEach(({ delay }, i) => at(delay, ['clang', 0.3, 0, 0.9 + 0.5 * rnd(i)]));

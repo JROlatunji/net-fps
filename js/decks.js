@@ -59,6 +59,10 @@ const put = (world, V, p, k = 0) => {
   p.m = { x: x - 1.6 - (k % 5) * 1.4, y, z: z - 0.4 - Math.floor(k / 5) * 1.2, vx: 0, vy: 0, vz: 0, g: 1, yaw: 0, pitch: 0, k: 1, h: 0, lp: 2 };
   p.c.kd = 0;
 };
+const lie = (world, V, p, k) => {
+  put(world, V, p, k);
+  if (p.edge) [p.m.x, p.m.y, p.m.z] = p.edge;
+};
 const raise = (world, p) => {
   if (p.c.down) world.events.push({ k: 'heal', p: p.id, up: 1 });
   (p.c.down = 0), (p.revive = 0), (p.c.held = null), (p.c.hp = p.c.maxHp);
@@ -214,10 +218,24 @@ function falls(world, V, dt) {
       V.out.delete(p.id);
       put(world, V, p, k++);
       beat(world, 'back', { p: p.id });
-      if (V.act !== 'on' && V.act !== 'clear') world.hurt(p, D.fall, p.m.x, p.m.z, true);
+      if (STORY && V.act !== 'on' && V.act !== 'clear') world.hurt(p, D.fall, p.m.x, p.m.z, true);
       continue;
     }
+    // (where they were last stood, and not right on the edge: where they'll be lying if they go over it)
+    if (p.m.g && p.m.y > -0.5 && onDeck(V.n, p.m.x, p.m.z)) { const o = DECKS[V.n]; p.edge = [Math.max(o.x0 + 1.2, Math.min(o.x1 - 1.2, p.m.x)), Math.max(0, p.m.y), Math.max(o.z0 + 1.2, Math.min(o.z1 - 1.2, p.m.z))]; }
     if (p.m.y > LOST) continue;
+    // over the edge's dead (his, Dec 28: “falling off the level represents death, not a reset”): down, as if they'd been killed, and lying where they went over, so that somebody can get to them
+    if (!STORY && !p.c.down && !['clear', 'on'].includes(V.act)) {
+      (p.falls = (p.falls ?? 0) + 1), beat(world, 'fell', { p: p.id, n: V.n });
+      if (world.hurt(p, 1e5, p.m.x, p.m.z, true) && p.c.down) {
+        lie(world, V, p, k++);
+        continue;
+      }
+      // (nothing can kill them: playtesting)
+      p.falls--, V.out.set(p.id, D.back);
+      continue;
+    }
+    if (!STORY && p.c.down) { lie(world, V, p, k++); continue; }
     if (p.c.down) { put(world, V, p, k++); continue; } // (they went over as they went down)
     V.out.set(p.id, D.back), (p.falls = (p.falls ?? 0) + 1);
     beat(world, 'fell', { p: p.id, n: V.n });

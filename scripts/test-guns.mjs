@@ -67,7 +67,7 @@ if (OFF) {
   const { BREAKDOWN, fightSong } = await import('../js/levelsong.js');
   const { MUSIC_4 } = await import('../js/audio.js');
   const starts = [];
-  const node = () => ({ gain: { setValueAtTime() {}, linearRampToValueAtTime() {} }, connect: (o) => o, start: (t, from) => starts.push(from), stop() {} });
+  const node = () => ({ gain: { setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect: (o) => o, start: (t, from) => starts.push(from), stop() {} });
   const make = () => ({ ctx: { state: 'running', currentTime: 10, createBufferSource: node, createGain: node }, fullOn() {}, song: MUSIC_4, musicOut: {}, musicLevel: 1, track: { getChannelData() {} } });
   const s = make();
   fightSong(s, 0.02), fightSong(s, 0.04), fightSong(s);
@@ -177,6 +177,21 @@ for (const who of PLAYER_IDS) {
   c.invincible = false, g.run(0.1), g.w.hurt(g.P(0), c.maxHp * 0.8, 0, 0), g.run(D.shield.wait - 0.3);
   near(c.hp, c.maxHp * 0.2, 1, 'not yet'), g.run(0.3 + D.shield.full), near(c.hp, c.maxHp, 0.1, 'all of it');
   assert.equal(g.w.pickups.length, 0, 'no champagne');
+}
+// over the edge is dead: down, and lying where they went over for somebody to get to; and by yourself, that's it
+{
+  const g = make(['groom', 'maid']);
+  g.fight();
+  const [a, b] = [g.P(0), g.P(1)];
+  a.c.invincible = false;
+  Object.assign(a.m, { x: 19, y: 0, z: -200 }), Object.assign(b.m, { x: 15, y: 0, z: -200 }), g.run(0.1);
+  a.m.x = 21.5, g.run(2.5);
+  assert.ok(a.c.down && a.m.y > -0.5 && Math.abs(a.m.x - 18.8) < 0.3, 'down, at the edge: ' + [a.c.down, a.m.x, a.m.y]);
+  assert.equal(a.falls, 1), assert.ok(!g.w.fail);
+  b.m.x = 18, g.run(3.3, (id) => ({ use: id === 'p1' })), assert.ok(!a.c.down, 'and somebody gets them up');
+  const s = make(['groom']);
+  s.fight(), (s.P(0).c.invincible = false), s.run(0.1), (s.P(0).m.x = 22), s.run(2.5);
+  assert.ok(s.w.log.some((e) => e.k === 'wipe'), 'by yourself');
 }
 // the Kneelers (feral.js): each blow when its animation has it; up to so many at one of you at once; and a leap goes on, shot or not
 {

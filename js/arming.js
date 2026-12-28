@@ -105,7 +105,7 @@ export class Arming {
   close(cam, u, from) {
     const k = s(0, 0.75, u), v = u - REVEAL, tall = cam.aspect < 1;
     const push = v < 0 ? 0.35 * s(0.6, REVEAL, u) : 0.35 - 0.5 * s(0, 0.25, v) + 0.12 * s(0.25, 2, v);
-    const side = -0.5 + 0.35 * s(0, REVEAL, u) + 0.5 * s(0, 1.9, max(0, v));
+    const side = -0.5 + 0.35 * s(0, REVEAL, u) + 0.5 * s(0, 1.9, max(0, v)) + 0.09 * max(0, v - 0.8);
     const shake = 0.03 * exp(-7 * max(0, v)) * (v > 0);
     const d = (tall ? 2.6 : 2.55) - push;
     const mid = _v.copy(this.at).add(from), eye = _p.set(side + shake * sin(u * 90), 0.1, d).add(mid);
@@ -119,7 +119,7 @@ export class Arming {
     const was = this.last ?? 0;
     this.last = u;
     const { sound } = this.game;
-    const at = (when, ...list) => { if (was < when && u >= when) for (const [n, l, d, r] of list) sound.sfx(n, l, d ?? 0, r ?? 1); };
+    const at = (when, ...list) => { if (was < when && u >= when) for (const [n, l, d, r] of list) sound.sfx(n, l * 0.45, d ?? 0, r ?? 1); }; // (under the music)
     at(0.05, ['bell', 0.4, 0, 1.2], ['bell', 0.3, 0.12, 1.8]);
     at(0.9, ['sdRumble', 0.45, 0, 1.7]);
     at(REVEAL - 0.02, ['thunder', 0.9, 0, 1.1], ['clang', 0.8, 0, 0.7], ['ready', 0.6, 0.05, 0.8], ['bell', 0.5, 0.02, 2.2]);
@@ -163,8 +163,8 @@ export class Arming {
     const from = under ? OUT - 0.32 : OUT;
     const out = sat((v - from) / 0.22);
     // (on and off as it lands, and a stutter or two after)
-    const flick = (v > 0.2 && v < 0.5 && floor(v * 30) % 3 === 0) || (v > 0.86 && v < 0.92);
-    const tear = (under ? 4 : 7) * exp(-5 * v) + (v > 0.5 && v < 0.58 ? 5 : 0) + (v > 0.84 && v < 0.93 ? 4 : 0) + out * 26;
+    const flick = (v > 0.2 && v < 0.5 && floor(v * 30) % 3 === 0) || (v > 0.86 && v < 0.92) || (v > 2.3 && v < 2.36);
+    const tear = (under ? 4 : 7) * exp(-5 * v) + (v > 0.5 && v < 0.58 ? 5 : 0) + (v > 0.84 && v < 0.93 ? 4 : 0) + (v > 2.27 && v < 2.38 ? 5 : 0) + out * 26;
     // two lines shot out from the middle, over and under it
     const reach = W * 0.5 * (1 - exp(-9 * v)) * (1 - out);
     const h = px * 0.46;
@@ -197,7 +197,7 @@ export class Arming {
     });
     c.setTransform(1, 0, 0, 1, 0, 0), (c.globalAlpha = 1);
     // a gleam along it
-    const gleam = (v - 0.62) / 0.45;
+    const gleam = ((v > 2 ? v - 1.95 : v) - 0.62) / 0.45;
     if (!under && gleam > 0 && gleam < 1) {
       c.globalCompositeOperation = 'source-atop';
       const x = W * (-0.1 + 1.2 * gleam);

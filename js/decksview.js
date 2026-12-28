@@ -447,7 +447,7 @@ export class DecksView {
     const at = g ? { x: g.x, z: g.z } : undefined;
     const shake = (k) => at && !game.obs && (game.shake = Math.max(game.shake ?? 0, k * clamp(1 - Math.hypot(at.x - game.pos.x, at.z - game.pos.z) / 22)));
     switch (e.what) {
-      case 'fell': if (!STORY) break; if (mine) P.fell(e.n, null); else P.fell(e.n, () => this.where(e.p)); break;
+      case 'fell': if (!STORY) { if (mine) (this.dark = 1.4), this.hear('sdRumble', 0.7, 0, 0.6); break; } if (mine) P.fell(e.n, null); else P.fell(e.n, () => this.where(e.p)); break;
       case 'back': if (mine) STORY && P.back(), (game.yaw = 0), (game.pitch = 0); break;
       case 'fetched': if (mine) (game.yaw = 0); break;
       case 'begin': this.hear('clang', 1.1, 0, 0.45), this.hear('sdRumble', 0.8, 0.15, 1.3); break;
@@ -511,10 +511,10 @@ export class DecksView {
 
     // (the magnet's in the room with you, till you're on the first deck)
     const rail = act === 'in' ? 2 : act === 'hold' || act === 'on' ? 1 : k.n;
-    // (no magnet in here any more, or anything it was in, and it doesn't fetch you back: his, Dec 28. Go over the edge and it goes dark, and you're back at the way in. deckplan.js STORY)
+    // (no magnet in here any more, or anything it was in, and it doesn't fetch you back: his, Dec 28. Go over the edge and that's you dead: decks.js falls)
     P.root.visible = STORY;
     const over = !STORY && Boolean(k.ou?.includes(this.me));
-    this.dark = Math.max(0, Math.min(1, (this.dark ?? 0) + dt * (over ? 3 : -3)));
+    this.dark = Math.max(0, Math.min(over ? 1 : 1.4, (this.dark ?? 0) + dt * (over ? 3 : -2)));
     this.night.style.opacity = soft(this.dark);
     if (this.n !== rail) P.reach(rail, this.n === undefined || !STORY), (this.n = rail);
     if (STORY) P.update(time, dt);

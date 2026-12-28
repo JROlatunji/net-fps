@@ -8,7 +8,7 @@ import { flying } from './feral.js';
 import { rayWall } from './geo.js';
 
 export const GUNS = !/[?&]guns=0/.test(globalThis.location?.search ?? '');
-export const ARMING = 4; // s of it, at the end, that what you were carrying takes to turn into your gun (arming.js)
+export const ARMING = 6; // s of it, at the end, that what you were carrying takes to turn into your gun (arming.js)
 export const DRESSING = 6.3 + ARMING; // s that the transformation takes (ceremony.js), in place of nearly.js
 // type: what sort of gun, by their list; holds: shots; rate: a second, while it's going; burst: how many it goes off for at a press; pellets: at once; reload: s; colours: main, second, pale, metal, light
 export const ARMS = [
