@@ -426,7 +426,7 @@ From here it's decks: wide, flat, and a few edges to be knocked off. You come ba
 - **Kill him and it slams,** on whichever Frank was half way out, and everybody who'd come out of it falls over. A tier isn't done till both are shut, or time's up on it (80 s, 85 s).
 - **On your own there's only one a tier,** and it's slower.
 - **How you know:** blue light out of the Gallery's doors, the tear showing over the top of its screen on the Boom, and a lot of Franks. Nobody says so.
-- **Franks during Vurst and Fûtlong, who don't look out for them: he knocks them flying, and he cooks them.
+- Franks during Vurst and Fûtlong, who don't look out for them: he knocks them flying, and he cooks them.
 - **Rails along the Boom,** now there's a reason to be on it. The gaps are still gaps.
 
 **Reworked, once he'd played it** (Dec 28; what he said's at the top of `docs/fun.md`). How it's been answered is Claude's, NOT approved:
