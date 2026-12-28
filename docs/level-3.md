@@ -426,8 +426,16 @@ From here it's decks: wide, flat, and a few edges to be knocked off. You come ba
 - **Kill him and it slams,** on whichever Frank was half way out, and everybody who'd come out of it falls over. A tier isn't done till both are shut, or time's up on it (80 s, 85 s).
 - **On your own there's only one a tier,** and it's slower.
 - **How you know:** blue light out of the Gallery's doors, the tear showing over the top of its screen on the Boom, and a lot of Franks. Nobody says so.
-- **About a third more of them** otherwise, Pallbearers straight down the Aisle, and Franks during Vurst and Fûtlong, who don't look out for them: he knocks them flying, and he cooks them.
+- **Franks during Vurst and Fûtlong, who don't look out for them: he knocks them flying, and he cooks them.
 - **Rails along the Boom,** now there's a reason to be on it. The gaps are still gaps.
+
+**Reworked, once he'd played it** (Dec 28; what he said's at the top of `docs/fun.md`). How it's been answered is Claude's, NOT approved:
+- **Stand still and you're dead.** Bolts lead you, everything hurts two to six times what it did, and they get a shot off before they're gone. Fûtlong's stare kills in under a second: get behind something. `P` in `js/foes.js`, `B` in `js/bosses.js`. Each go you lose, they hit you 7% less.
+- **Walls of lids** (`js/lidwall.js`): Pallbearers shoulder to shoulder, in step, down the middle, with Ushers shooting from behind. From in front there's nothing to hit. That's what the sides are for; or the gauntlet knocks one aside.
+- **Franks have got hold of the wedding's fireworks.** Most let one off at you, and it puts them on their backs. Some are already lit, and running.
+- **Kneelers are down to a few,** and Ushers, Pallbearers, Gluttons and Choristers up. Every Usher has an icing shell, and they and the Pallbearers are tougher the more of you there are (the plan says not to do that; they were dead before they'd fired).
+- **Bots on your team hold their fire** more than half the time, if there's anybody real to leave some for.
+- **On your own:** fewer of them, the three have less to them, and the hill's 52 s.
 
 **The way up's sealed till you've won where you are** (Dec 28, his). `VEILS` in `js/tiers.js`: a veil of light along the edge of the next tier, across the steps, the Gallery and the Boom. It stops people and nothing else: the cult walks through it, and shots go both ways. The first tears when Vurst dies; the second when the middle's cleared (its dome and both tears too), and there's no waiting that one out. A new go shuts them both. What it looks like is Claude's, NOT approved.
 

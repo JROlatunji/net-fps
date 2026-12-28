@@ -3,7 +3,7 @@
 // orange is what's coming at you. The look and the sounds are Claude's, NOT approved.
 import * as THREE from 'three';
 import { B, BOSSES } from './bosses.js';
-import { DOING, FLAG, NAMED } from './foes.js';
+import { DOING, FLAG, NAMED, wander } from './foes.js';
 import { POSES } from './foeposes.js';
 import { groundUnder, rayWall } from './geo.js';
 import { CARVER, COUPLE, KNEELER, MASTER, PALLBEARER, SPACER, STARER, WATCHER } from './horde.js';
@@ -22,7 +22,8 @@ export const GREEN = 0x9dff3a; // the concoction (goo.js)
 const MANY = { usher: 26, pallbearer: 14, lid: 26, glutton: 16, soloist: 4, watcher: 3, him: 3, her: 3, carver: 1, starer: 1, choirmaster: 1 };
 const SIZE = { carver: 1.1, starer: 1.08, choirmaster: 1.02, watcher: 0.9 };
 const LORD = { [CARVER]: 'carver', [STARER]: 'starer', [MASTER]: 'choirmaster' };
-const SMALL = [0, 1, 4, 5]; // (the shots that go straight)
+const PARTY = [0xff3b52, 0xffc94a, 0xff8ad0, 0xffffff, 0x7dff8a]; // (a firework's)
+const SMALL = [0, 1, 4, 5, 6]; // (the shots that go straight)
 
 export class FoesView {
   constructor(view) {
@@ -164,9 +165,10 @@ export class FoesView {
       const tint = ally ? [1, 0.8, 0.08, 0.85] : null;
       if (g.kind === SPACER) {
         if (was & FLAG.hat && !(flags & FLAG.hat)) this.franks.off(g.x, g.y, g.z, this.pulled > this.t - 1.2 ? this.up(2 + 5 * o.some) : null), this.hear('clang', 0.5, 0, 1.6 + 0.4 * o.some, g);
-        Object.assign(o, { y: g.y, yaw: g.yaw, dt, hat: flags & FLAG.hat, back: flags & FLAG.back, flash: g.flash * 0.35, tint: ally ? [1.5, 1.3, 0.35] : null });
+        Object.assign(o, { y: g.y, yaw: g.yaw, dt, hat: flags & FLAG.hat, back: flags & FLAG.back, gun: flags & FLAG.gun, lit: flags & FLAG.lit, flash: g.flash * 0.35, tint: ally ? [1.5, 1.3, 0.35] : null });
         if (what === 'tug') o.yaw = g.yaw;
         this.franks.put(o);
+        if (o.lit && !(o.fizz > this.t)) (o.fizz = this.t + 0.9), this.hear('bomberFuse', 0.9, 0, 1.3, g), this.hear('frankIdle', 0.7, 0, 1.5, g);
         view.poses.set(id, { kind: 'frank', m: null });
         continue;
       }
@@ -222,6 +224,8 @@ export class FoesView {
     }
     for (const f of this.kept ?? []) (f.dt = dt), (f.t += dt), (f.x += (f.to.x - f.x) * Math.min(1, dt * 3)), (f.y += (f.to.y - f.y) * Math.min(1, dt * 3)), (f.z += (f.to.z - f.z) * Math.min(1, dt * 3)), this.franks.put(f);
     for (const t of Object.values(this.troupes)) t.end();
+    // (what's burning, on their shoulders and their backs)
+    for (const f of this.franks.fuses ?? []) { const s = this.spot(); if (s) s.position.copy(f.p), s.scale.setScalar(f.big * (0.7 + 0.5 * Math.random())), s.material.color.set(0xffb040); if (Math.random() < dt * 26) this.crumble(f.p.clone(), PARTY, 1, 2.2, 0.07); }
     this.franks.end?.(dt);
     this.throwing(k, dt);
     this.mess(k, dt, eye);
@@ -279,16 +283,16 @@ export class FoesView {
       live.add(id);
       const o = this.sung.get(id) ?? this.sung.set(id, { p: V(x, y, z), v: V() }).get(id);
       if (land) o.p.set(x, y, z), (o.land = (o.land ?? 0) + dt);
-      else { if (n === 2 || n === 3) o.v.y -= 12 * dt; o.p.addScaledVector(o.v, dt); if (o.p.distanceTo(_p.set(x, y, z)) > 2.5) o.p.copy(_p); }
+      else { if (n === 2 || n === 3) o.v.y -= 12 * dt; if (n === 6) { const v = [o.v.x, o.v.y, o.v.z]; wander(v, id, (o.age = (o.age ?? 0) + dt), dt), o.v.set(...v); if (Math.random() < dt * 45) this.crumble(o.p.clone(), PARTY, 1, 1, 0.09); } o.p.addScaledVector(o.v, dt); if (o.p.distanceTo(_p.set(x, y, z)) > 2.5) o.p.copy(_p); }
       const color = n === 5 ? YELLOW : HOT;
       if (SMALL.includes(n)) {
         _q2.setFromUnitVectors(Z, _p.copy(o.v).normalize());
-        const big = n === 4 ? 1.5 : 1;
+        const big = n === 4 ? 1.5 : n === 6 ? 2.1 : 1;
         if (at.bolt < 60) this.bolt.forEach((m) => m.setMatrixAt(at.bolt, _m2.compose(o.p, _q2, _s.setScalar(big)))), at.bolt++;
       } else if (n === 3) { if (at.ball < 14) this.ball.forEach((m) => m.setMatrixAt(at.ball, _m2.compose(o.p, _q2.setFromEuler(_e.set(this.t * 9, this.t * 7, 0)), _s.setScalar(1)))), at.ball++; }
       else if (at.bunch < 12) { const s = o.land ? 1 + 0.9 * o.land + 0.12 * Math.sin(o.land * 40) : 1; this.bunch.forEach((m) => m.setMatrixAt(at.bunch, _m2.compose(_p.copy(o.p).setY(o.p.y + (o.land ? 0.3 : 0)), _q2.setFromEuler(o.land ? _e.set(0, id, 0) : _e.set(this.t * 11, 0, id)), _s.setScalar(s)))), at.bunch++; if (o.land && Math.floor(o.land * 9) !== Math.floor((o.land - dt) * 9)) this.ring(_p.copy(o.p).setY(o.p.y + 0.05), HOT, 2.7, 0.3); }
       const s = this.spot();
-      if (s) s.position.copy(o.p), s.scale.setScalar(n === 3 ? 2 : n === 2 ? 1.5 : 1.15), s.material.color.set(color);
+      if (s) s.position.copy(o.p), s.scale.setScalar(n === 3 || n === 6 ? 2 : n === 2 ? 1.5 : 1.15), s.material.color.set(color);
       if (lamp < 3) Object.assign(this.lamps[lamp], { k: 1 }), this.lamps[lamp].c.set(color).multiplyScalar(1.6), this.lamps[lamp++].p.copy(o.p);
     }
     if (this.boss?.do !== 'stare') this.lamps[3].k = 0;
@@ -326,12 +330,14 @@ export class FoesView {
         this.sung.set(e.b, { p: V(...e.from), v: V(...e.v) });
         const f = { x: e.from[0], z: e.from[2] };
         if (e.n < 2) this.hear('grenade', 0.4, 0, e.n ? 1.5 : 1.9, f), this.hear('sdLand', 0.35, 0, 1.7, f);
+        else if (e.n === 6) this.hear('throw', 1, 0, 1.5, f), this.hear('fizzing', 0.9, 0, 1.6, f), this.hear('frankIdle', 0.7, 0.15, 1.5, f);
         else if (e.n === 4) this.hear('bell', 0.45, 0, 0.7, f);
         else this.hear('throw', 0.9, 0, e.n === 3 ? 0.6 : 0.9, f);
         this.crumble(V(...e.from), [HOT, 0xfff0d0], 4, 2, 0.06);
         return true;
       }
       case 'bang': {
+        if (e.n === 6) { this.sung.delete(e.b), this.party(at, 2.7, e), shake(0.45); if (mine) this.hear('hurt', 0.4, 0, 1.2); return true; }
         const big = e.n === 2 || e.n === 3;
         this.sung.delete(e.b);
         this.crumble(at, e.n === 5 ? [YELLOW, 0xfff3b0] : [HOT, 0xffd9a0, 0x5a1e00], big ? 26 : 7, big ? 6 : 3, big ? 0.18 : 0.08);
@@ -340,6 +346,9 @@ export class FoesView {
         if (mine) this.hear('hurt', 0.4, 0, 1.2);
         return true;
       }
+      case 'fuse': this.hear('bomberFuse', 0.6, 0, 1.6, at); return true;
+      case 'pop': this.party(at, 3.5, e), this.hear('frankDie', 0.9, 0, 1.4, e), shake(0.8); return true;
+      case 'wall': this.hear('sdLand', 1.4, 0, 0.5, e), this.hear('clang', 1.2, 0.1, 0.4, e), this.hear('organ', 0.5, 0.1, 0.7, e), shake(0.3); return true;
       case 'bud': this.hear('sdLand', 0.6, 0, 1.4, e); return true;
       case 'aim': this.hear('sdFlinch', 0.4, 0, 1.7, at); return true;
       case 'lob': this.hear('sdFlinch', 0.5, 0, 1.2, at); return true;
@@ -389,6 +398,11 @@ export class FoesView {
   partner(id) {
     const me = this.game.dogs.get(id);
     for (const [k, g] of this.game.dogs) if (k !== id && g.kind === COUPLE && Math.hypot(g.x - me.x, g.z - me.z) < 4) this.rows.set(k, this.t + 1.6);
+  }
+  // A firework, going off somewhere it shouldn't
+  party(at, r, e) {
+    this.crumble(at.clone().setY(at.y + 0.4), PARTY, 46, 8, 0.15, 1.1), this.ring(at.clone().setY(at.y + 0.1), HOT, r, 0.45), this.ring(at.clone().setY(at.y + 0.12), 0xffffff, r * 0.6, 0.3);
+    this.hear('bomberBurst', 1.1, 0, 1.2, e), this.hear('popBig', 0.9, 0, 1.3, e), this.hear('fizzing', 0.6, 0.08, 1.4, e);
   }
   // Its note: it climbs for as long as it takes, and you can tell where from
   note(e, at, mine) {

@@ -14,7 +14,7 @@ export const F = {
   lead: 0.75, // s ahead of you it leaps (it's 0.9 in the air): run straight and it's got you; turn, and it hasn't
   prowl: [2.3, 3.4], // m off you it goes round, while there's no room
   reach: 1.95, slam: 2, // m
-  dmg: [9, 16, 6],
+  dmg: FIVE ? [20, 34, 12] : [9, 16, 6], // (not many of them, in the gunfight; but don't let one get behind you)
   again: [0.25, 0.9], // s till it'll have another go
 };
 // Each: s into the animation it starts, when each blow lands, s from the start, and when it's done with; follow: m/s it keeps up with you while it's at it. (0 swipes, 1 leaps, 2 goes mad)

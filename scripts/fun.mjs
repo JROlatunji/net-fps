@@ -1,7 +1,7 @@
 // Is it any fun? A number for level 3's last fight, out of 100, from pretend people playing it (the Groom, Dec 28: “create a "fun" metric for playtesting your bots”).
-//   node scripts/fun.mjs [how many] [games] [ordinary | clumsy | good]      CHECK=1: does the number know a bad fight when it sees one?      MAP=where.svg: where they went, and where they died
+//   node scripts/fun.mjs [how many] [games] [good | ordinary | clumsy]      CHECK=1: does the number know a bad fight when it sees one?      MAP=where.svg: where they went, and where they died
 //   TUNE='{"T":{"many":[1,1]}}' as in test-gunfight-people.mjs
-// **It can't tell you it's fun. Nobody in it's having any.** It's ten things that go with a fight being fun, each 0 to 100, and the number's what they come to together: multiplied up, not added, so that one thing being
+// **It can't tell you it's fun. Nobody in it's having any.** It's twelve things that go with a fight being fun, each 0 to 100, and the number's what they come to together: multiplied up, not added, so that one thing being
 // awful can't be hidden by the rest being fine. What counts as good (`BANDS`) is Claude's guess, till the Groom's scored a few himself: then it's got something to be measured against (docs/fun.md).
 // Use it to compare one version with another, played by the same pretend people; and to see where it sags.
 import { spawn } from 'node:child_process';
@@ -17,10 +17,17 @@ import { KNEELER } from '../js/horde.js';
 import { P } from '../js/foes.js';
 import { B } from '../js/bosses.js';
 import { T } from '../js/gunfight.js';
+import { DECKS_CP } from '../js/deckplan.js';
+import { addPlayer, applyInput, createWorld, parseInput, tickWorld } from '../js/sim.js';
 import { play } from './test-gunfight-people.mjs';
 
 // [nothing below this, full marks from, full marks to, nothing above that]
 export const BANDS = {
+  // (these four are his: Dec 28, once he'd played what this had called 79: “painfully boring. You just point and shoot and nothing does much damage to you ever… 95% Franks and kneelers”)
+  stand: [-1, 0, 20, 70], // s you'd last if you never moved, and only shot what was nearest
+  hurts: [15, 80, 260, 500], // how much each of you's hurt, a minute (you've got about 150)
+  guns: [0.05, 0.4, 1.6, 4], // how many of them are having a go, at once, for each of you
+  fodder: [-1, 0, 0.35, 0.75], // of all who turn up, the ones that are only after you with their hands
   swings: [0.3, 1.6, 5, 11], // times a minute it goes from calm to frightening
   close: [0, 1.2, 5, 14], // times each of you's nearly dead and gets away with it, every five minutes
   kinds: [0.9, 2, 4, 7], // sorts of them you can see at once
@@ -42,9 +49,11 @@ export const BANDS = {
   clever: [0, 35, 400, 900], // s better off you are for thinking
 };
 export const band = ([a, b, c, d], x) => 100 * Math.max(0, Math.min(1, x < b ? (x - a) / (b - a) : x > c ? (d - x) / (d - c) : 1));
-// What each of the ten's made of, and how much it counts
+// What each of the twelve's made of, and how much it counts
 export const TEN = [
-  ['Punch', 1.3, 'you shoot something and it dies', (m) => 0.6 * band(BANDS.dies, m.dies) + 0.4 * band(BANDS.kills, m.kills)],
+  ['Danger', 2, 'stand there and you’re dead', (m) => 0.45 * band(BANDS.stand, m.stand) + 0.3 * band(BANDS.hurts, m.hurts) + 0.25 * band(BANDS.guns, m.guns)],
+  ['Who it is', 1.5, 'they’re not nearly all the same, and they shoot back', (m) => band(BANDS.fodder, m.fodder)],
+  ['Punch', 0.6, 'you shoot something and it dies', (m) => 0.6 * band(BANDS.dies, m.dies) + 0.4 * band(BANDS.kills, m.kills)],
   ['Tension', 1.3, 'it goes up and down, and you nearly die and don’t', (m) => 0.55 * band(BANDS.swings, m.swings) + 0.45 * band(BANDS.close, m.close)],
   ['Choices', 1.2, 'there’s more than one thing to shoot, and it matters which', (m) => 0.45 * band(BANDS.kinds, m.kinds) + 0.55 * band(BANDS.matters, m.matters)],
   ['Change', 1, 'it isn’t the same thing for long', (m) => 0.5 * band(BANDS.change, m.change) + 0.5 * band(BANDS.sorts, m.sorts)],
@@ -60,7 +69,8 @@ export const total = (scores) => {
   const all = TEN.reduce((a, [, w]) => a + w, 0);
   const whole = Math.exp(TEN.reduce((a, [n, w]) => a + w * Math.log(Math.max(4, scores[n])), 0) / all);
   const [a, b] = TEN.map(([n]) => Math.max(4, scores[n])).sort((x, y) => x - y);
-  return whole ** 0.7 * Math.sqrt(a * b) ** 0.3;
+  // (and if there's no danger in it, or they're all alike, nothing else about it matters)
+  return whole ** 0.7 * Math.sqrt(a * b) ** 0.3 * Math.min(1, 0.15 + Math.min(scores.Danger, scores['Who it is']) / 60);
 };
 
 // What there is to tell somebody about, and how much of a thing it is
@@ -72,7 +82,7 @@ const cell = (x, z) => Math.floor(x / CELL) + ',' + Math.floor(z / CELL);
 // Watches a game. Give it to play(); then ask it for report()
 export class Watcher {
   constructor() {
-    Object.assign(this, { seq: 0, t: 0, next: 0, who: new Map(), cells: new Map(), deaths: [], moments: [], kills: [], sights: [], mix: new Map(), hurt: [0, 0], downs: [0, 0], n: 0, off: 0, kinds: 0, matters: 0, asked: 0, idle: 0, lying: 0, fighting: 0, line: [], first: new Map(), took: [] });
+    Object.assign(this, { seq: 0, t: 0, next: 0, who: new Map(), cells: new Map(), deaths: [], moments: [], kills: [], sights: [], mix: new Map(), hurt: [0, 0], downs: [0, 0], n: 0, off: 0, kinds: 0, matters: 0, asked: 0, idle: 0, lying: 0, fighting: 0, line: [], first: new Map(), took: [], guns: 0, met: new Map() });
     this.look = this.look.bind(this);
   }
   look(w, who, t, dt) {
@@ -83,6 +93,9 @@ export class Watcher {
     if (V.act !== 'fight' || (this.next -= dt) > 0) return;
     this.next = EVERY;
     const h = w.horde;
+    for (const f of V.f.all.values()) if (['aim', 'fire', 'sing', 'open', 'lob', 'wind', 'rush'].includes(f.do) || (f.lit && f.do === 'go')) this.guns++;
+    if (V.boss && ['charge', 'stare', 'sing'].includes(V.boss.do)) this.guns++;
+    for (let i = 0; i < h.used; i++) if (h.on[i] && !this.met.has(h.id[i])) { const f = V.f.all.get(h.id[i]); this.met.set(h.id[i], h.kind[i] === KNEELER || (KINDS[h.kind[i]].name === 'Frank' && !f?.gun && !f?.lit) ? 1 : 0); }
     const quiet = V.rest > 0 || V.leg === 'plug'; // (a rest that was meant)
     let scare = 0;
     const near = new Map();
@@ -152,7 +165,7 @@ export class Watcher {
         const [x, z] = [e.x - p.m.x, e.z - p.m.z];
         const l = Math.hypot(x, z);
         const ahead = l < 0.7 || (x * -Math.sin(p.m.yaw) + z * -Math.cos(p.m.yaw)) / l > 0.4;
-        this.hurt[ahead ? 0 : 1] += e.dmg;
+        this.hurt[ahead ? 0 : 1] += Math.min(150, e.dmg); // (falling off's a lot)
       }
       if (e.k === 'down') {
         this.deaths.push([p.m.x, p.m.z]);
@@ -180,6 +193,7 @@ export class Watcher {
     for (const [c, s] of this.cells) if (s > 0.8) void c, floor++;
     return {
       dies: took.length ? took[Math.floor(took.length * 0.75)] : 9, kills: (this.shot ?? 0) / mins / Math.max(1, all.length), sorts,
+      guns: this.guns / Math.max(1, this.n), hurts: (this.hurt[0] + this.hurt[1]) / mins / Math.max(1, all.length), fodder: [...this.met.values()].reduce((a, b) => a + b, 0) / Math.max(1, this.met.size),
       swings: each('swings') / mins, close: (each('close') / mins) * 5, kinds: this.kinds / Math.max(1, this.asked), matters: this.matters / Math.max(1, this.asked),
       change: change / Math.max(1, slices.length - 1), floor: floor / DECK, off: this.off / Math.max(1, this.n), moments: told / mins, gap: Math.max(...times.map((t, i) => (i ? t - times[i - 1] : 0))),
       idle: this.idle / Math.max(1, this.fighting), down: this.lying / Math.max(1, this.n), behind: this.hurt[1] / Math.max(1, this.hurt[0] + this.hurt[1]), cheap: this.downs[1] / Math.max(1, this.downs[0] + this.downs[1]),
@@ -219,8 +233,27 @@ const BREAK = {
 const SOFTEN = { on: false };
 const SAME = { on: false };
 
+// Somebody who never moves, and only shoots what's nearest: how long do they last? If it's long, it's not much of a fight
+function stood(n, seed) {
+  const w = createWorld({ map: STATION, seed, startCp: DECKS_CP });
+  const who = Array.from({ length: n }, (_, i) => addPlayer(w, 'p' + i, undefined, ['groom', 'caterer', 'maid', 'bestman', 'crasher', 'dj', 'bartender', 'photo'][i % 8]));
+  while (['ambush', 'nearly'].includes(w.dir.stage)) (w.dir.t = 99), tickWorld(w, 1 / 60);
+  let t = 0;
+  for (; t < 150; t += 1 / 30) {
+    const V = w.dir.dk;
+    if (V?.act === 'fight') for (const p of who) {
+      const a = p.c.down ? null : target(w, V, p, 'nearest');
+      const { m } = p;
+      applyInput(w, p.id, parseInput({ f: 0, s: 0, yaw: a ? Math.atan2(-(a.at[0] - m.x), -(a.at[2] - m.z)) + 0.03 * Math.sin(t * 9) : m.yaw, pitch: a ? Math.atan2(a.at[1] - m.y - 1.6, Math.hypot(a.at[0] - m.x, a.at[2] - m.z)) : 0, atk: Boolean(a), dt: 1 / 30 }));
+    }
+    tickWorld(w, 1 / 30);
+    if (who.every((p) => p.c.down)) break;
+  }
+  return t;
+}
 async function one([n, seed, skill, how, wreck]) {
   BREAK[wreck ?? 'as it is']();
+  if (how === 'stood') return { m: {}, stand: stood(+n, +seed), wreck, how };
   const eye = new Watcher();
   let set = false;
   const out = play(+n, +seed, skill, how, 900, (w, who, t, dt) => {
@@ -237,27 +270,28 @@ async function one([n, seed, skill, how, wreck]) {
 export async function many(jobs) {
   const out = [];
   let k = 0;
-  const go = async () => { while (k < jobs.length) { const j = k++; out[j] = await new Promise((yes) => { const c = spawn(process.execPath, [fileURLToPath(import.meta.url), 'ONE', JSON.stringify(jobs[j])], { stdio: ['ignore', 'pipe', 'inherit'] }); let s = ''; c.stdout.on('data', (d) => (s += d)), c.on('close', () => { try { yes(JSON.parse(s.slice(s.indexOf('{"m"')))); } catch { yes(null); } }); }); } };
+  const go = async () => { while (k < jobs.length) { const j = k++; out[j] = await new Promise((yes) => { const c = spawn(process.execPath, [fileURLToPath(import.meta.url), 'ONE', JSON.stringify(jobs[j])], { stdio: ['ignore', 'pipe', 'inherit'] }); let s = ''; c.stdout.on('data', (d) => (s += d)), c.on('close', () => { try { yes(JSON.parse(s.slice(s.lastIndexOf('{"m":')))); } catch { yes(null); } }); }); } };
   await Promise.all(Array.from({ length: 4 }, go));
   return out.filter(Boolean);
 }
 const mean = (l) => l.reduce((a, b) => a + b, 0) / Math.max(1, l.length);
-export function score(clever, not) {
+export function score(clever, not, stood = []) {
   const m = Object.fromEntries(Object.keys(clever[0].m).map((k) => [k, mean(clever.map((o) => o.m[k]))]));
+  m.stand = mean(stood.map((o) => o.stand));
   m.clever = mean(clever.map((o) => o.m.worth)) - mean(not.map((o) => o.m.worth));
   // (each game's scored, and then they're averaged: a dull one and a mad one don't make a good one)
-  const scores = Object.fromEntries(TEN.map(([name, , , f]) => [name, mean(clever.map((o) => f({ ...o.m, clever: m.clever })))]));
+  const scores = Object.fromEntries(TEN.map(([name, , , f]) => [name, mean(clever.map((o) => f({ ...o.m, clever: m.clever, stand: m.stand })))]));
   // (how much of it's luck: the same again, from a different handful of the same games)
-  const again = Array.from({ length: 200 }, () => { const pick = clever.map(() => clever[Math.floor(Math.random() * clever.length)]); return total(Object.fromEntries(TEN.map(([name, , , f]) => [name, mean(pick.map((o) => f({ ...o.m, clever: m.clever })))]))); });
+  const again = Array.from({ length: 200 }, () => { const pick = clever.map(() => clever[Math.floor(Math.random() * clever.length)]); return total(Object.fromEntries(TEN.map(([name, , , f]) => [name, mean(pick.map((o) => f({ ...o.m, clever: m.clever, stand: m.stand })))]))); });
   const mid = mean(again);
   return { m, scores, fun: total(scores), give: 2 * Math.sqrt(mean(again.map((v) => (v - mid) ** 2))) };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (process.argv[2] === 'ONE') { process.stdout.write(JSON.stringify(await one(JSON.parse(process.argv[3])))); process.exit(0); }
-  const [n, games, skill] = [Number(process.argv[2]) || 4, Number(process.argv[3]) || 6, process.argv[4] ?? 'ordinary'];
-  const jobs = (wreck, g) => [...Array.from({ length: g }, (_, i) => [n, i + 1, skill, 'smart', wreck]), ...Array.from({ length: Math.ceil(g / 2) }, (_, i) => [n, i + 1, skill, 'nearest', wreck])];
-  const split = (all) => [all.filter((o) => o.how === 'smart'), all.filter((o) => o.how === 'nearest')];
+  const [n, games, skill] = [Number(process.argv[2]) || 4, Number(process.argv[3]) || 6, process.argv[4] ?? 'good'];
+  const jobs = (wreck, g) => [...Array.from({ length: g }, (_, i) => [n, i + 1, skill, 'smart', wreck]), ...Array.from({ length: Math.ceil(g / 2) }, (_, i) => [n, i + 1, skill, 'nearest', wreck]), ...[1, 2, 3].map((i) => [n, i, skill, 'stood', wreck])];
+  const split = (all) => [all.filter((o) => o.how === 'smart'), all.filter((o) => o.how === 'nearest'), all.filter((o) => o.how === 'stood')];
   if (process.env.CHECK) {
     const list = process.env.CHECK === '1' ? Object.keys(BREAK) : process.env.CHECK.split(',');
     const all = await many(list.flatMap((b) => jobs(b, Math.min(3, games))));
@@ -265,13 +299,14 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     process.exit(0);
   }
   const all = await many(jobs('as it is', games));
-  const [clever, not] = split(all);
-  const { m, scores, fun, give } = score(clever, not);
+  const [clever, not, still] = split(all);
+  const { m, scores, fun, give } = score(clever, not, still);
   if (process.env.JSON) writeFileSync(process.env.JSON, JSON.stringify({ m, scores, fun, all }));
   console.log(`\nFUN ${Math.round(fun)} out of 100, give or take ${Math.round(give)}   (${n} ${skill}, ${clever.length} games. A guess: see the top of this file)\n`);
   for (const [k, , why] of TEN) console.log(`${String(Math.round(scores[k])).padStart(4)}  ${k.padEnd(14)}${'█'.repeat(Math.round(scores[k] / 5)).padEnd(21)}${why}`);
   const r = (v, k = 100) => Math.round(v * k) / k;
-  console.log(`\n${r(m.swings, 10)} scares a minute, ${r(m.close, 10)} close calls each · ${r(m.kinds, 10)} sorts in sight, and ${Math.round(m.matters * 100)}% of the time the nearest isn't the one to shoot · each 20 s ${Math.round(m.change * 100)}% unlike the last · one takes ${r(m.dies, 10)} s to kill, ${Math.round(m.kills)} kills a minute each`);
+  console.log(`\nstand still and you last ${Math.round(m.stand)} s · each of you's hurt ${Math.round(m.hurts)} a minute · ${r(m.guns, 10)} of them having a go at once, for each of you · ${Math.round(m.fodder * 100)}% are only after you with their hands`);
+  console.log(`${r(m.swings, 10)} scares a minute, ${r(m.close, 10)} close calls each · ${r(m.kinds, 10)} sorts in sight, and ${Math.round(m.matters * 100)}% of the time the nearest isn't the one to shoot · each 20 s ${Math.round(m.change * 100)}% unlike the last · one takes ${r(m.dies, 10)} s to kill, ${Math.round(m.kills)} kills a minute each`);
   console.log(`${Math.round(m.floor * 100)}% of the deck used, ${Math.round(m.off * 100)}% of the time off the middle · ${r(m.moments, 10)} big moments a minute, longest without ${Math.round(m.gap)} s · nothing to shoot ${Math.round(m.idle * 100)}%, lying down ${Math.round(m.down * 100)}%`);
   console.log(`${Math.round(m.behind * 100)}% of the damage from behind, ${Math.round(m.cheap * 100)}% of downs all at once · ${r(m.goes, 10)} goes, ${Math.round(m.left)} s left · thinking's worth ${Math.round(m.clever)} s`);
   // (the bots never jump a gap, so there's never anybody on the Boom: that's them, and not the level)
@@ -285,7 +320,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   for (const o of clever) for (const [t, k] of o.told) { const at = o.line.findLast(([q]) => q <= t)?.[2]; if (at) legs[at].told += k; }
   console.log('\nPart by part:');
   for (const [k, L] of Object.entries(legs)) console.log(`  ${k.padEnd(9)}${String(Math.round(L.secs / clever.length)).padStart(4)} s   scary ${'▮'.repeat(Math.round((L.scare / L.n) * 20)).padEnd(12)}  ${r(L.told / (L.secs / 60), 10)} big moments a minute`);
-  if (process.env.MAP) writeFileSync(process.env.MAP, map(all));
+  if (process.env.MAP) writeFileSync(process.env.MAP, map([...clever, ...not]));
 }
 // Where they went (brighter: longer), and where they went down
 function map(all) {

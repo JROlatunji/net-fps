@@ -9,6 +9,8 @@ import { P, add, addPair, addSinger, doing, dropDome, lightOf, shield, slot } fr
 import { T } from '../js/gunfight.js';
 import { wakeBoss } from '../js/bosses.js';
 import { openHole } from '../js/holes.js';
+import { addWall, postOf } from '../js/lidwall.js';
+import { target } from '../js/fivebot.js';
 import { clearLine, rayWall, solidAt } from '../js/geo.js';
 import { CRATES, HILL, HOLES, PLUG, TIERS, VEIL_GATES, Z } from '../js/tiers.js';
 import { addPlayer, applyInput, createWorld, parseInput, tickWorld, worldEntities } from '../js/sim.js';
@@ -109,7 +111,8 @@ const TESTS = {
     g.V.f.last = { by: 'p0', crit: true }, damageHotdog(g.h, g.i(f), 34, 0, 0, 0, 0, g.w.events, 'p0', 'gun', 0);
     assert.equal(f.hat, 0), assert.equal(f.do, 'grope'), assert.ok(g.i(f) >= 0, 'and he is still with us');
     g.run(5), assert.equal(f.hat, 2, 'back on, the wrong way round');
-    damageHotdog(g.h, g.i(u), 9999, 0, 0, 0, 0, g.w.events, 'p0', 'gun', 0), g.run(0.1);
+    g.at(0, 0, 0, 3), doing(f, 'go'), (u.shell = 0);
+    damageHotdog(g.h, g.i(u), 9999, 0, 0, 0, 0, g.w.events, 'p0', 'gun', 0), g.run(0.05);
     assert.equal(f.do, 'panic');
   },
   // it goes off when it's shot, and has its friends; not you, if you're far enough off
@@ -212,6 +215,45 @@ const TESTS = {
     g.at(0, 26, 6, 40), (g.w.players.get('p0').edge = null), g.at(1, 0, 2, 30), g.run(0.1), g.at(0, 21, 2, 40), g.run(0.3), g.at(0, 24.5, 2, 40), g.run(2.5);
     const { c, m } = g.P(0);
     assert.ok(c.down), near(m.y, 2, 0.2, 'on the tier you went off');
+  },
+  // a wall of lids: nothing you do from in front of it counts; from the side it does; and it comes at you in step
+  wall() {
+    const g = game(['groom', 'maid'], 'bottom');
+    g.at(0, 0, 0, 5), g.at(1, 2, 0, 5);
+    const o = addWall(g.w, g.V, [0, 0, Z(17)], 4, 2);
+    g.run(3);
+    const lids = () => [...g.V.f.all.values()].filter((f) => f.kind === PALLBEARER);
+    assert.equal(lids().length, 4), assert.ok(lids().every((f) => { const q = postOf(g.V, f); return Math.hypot(q[0] - g.h.x[g.i(f)], q[2] - g.h.z[g.i(f)]) < 0.35; }), 'in step'), assert.ok(-182 - o.z < 15, 'and nearer');
+    const all = [...g.V.f.all.values()].filter((f) => f.do !== 'open');
+    // (every one of them, from anywhere in the Aisle)
+    for (const x of [-2, 0, 2]) for (const f of all) { if (f.do === 'open') continue; const a = [x, 1.6, Z(5)]; const L = g.light(f); const v = L.slice(0, 3).map((q, k) => q - a[k]); const d = Math.hypot(...v); assert.ok(shield(g.V, g.h, a, v.map((q) => q / d), d), `nothing to hit from ${x}`); }
+    const f = lids()[0]; const L = g.light(f); const a = [L[0] + (L[0] > 0 ? 9 : -9), 1.6, L[2] - 2];
+    const v = L.slice(0, 3).map((q, k) => q - a[k]); const d = Math.hypot(...v);
+    assert.ok(!shield(g.V, g.h, a, v.map((q) => q / d), d), 'but from round the side there is');
+  },
+  // the wedding's fireworks: he lets one off, it hurts, and he's on his back; and one who's lit goes off by you, or where you shoot him
+  fireworks() {
+    const g = game(['groom'], 'bottom');
+    g.at(0, 0, 0, 8);
+    const f = g.put(SPACER, 0, 0, 18, { gun: 1 }); f.cd = 0, g.run(2.2);
+    assert.ok(g.what('bolt').some((e) => e.n === 6), 'off it goes'), assert.ok(['trip', 'go', 'aim'].includes(f.do));
+    g.quiet(), (g.V.f.shots.length = 0), (g.P(0).c.hp = g.P(0).c.maxHp);
+    g.put(SPACER, 0, 0, 18, { lit: 1 }), g.run(2.5);
+    assert.equal(g.what('pop').length, 1), assert.ok(g.P(0).c.hp < g.P(0).c.maxHp - 25, 'and you know about it');
+  },
+  // he said it: “you just point and shoot and nothing does much damage to you ever”. Stood still, shooting whatever's nearest, nobody lasts
+  stood() {
+    for (const n of [1, 2, 4]) {
+      const w = createWorld({ map: STATION, seed: 2, startCp: DECKS_CP });
+      const who = Array.from({ length: n }, (_, i) => addPlayer(w, 'p' + i, undefined, ['groom', 'maid', 'caterer', 'bestman'][i]));
+      while (['ambush', 'nearly'].includes(w.dir.stage)) (w.dir.t = 99), tickWorld(w, 1 / 60);
+      let t = 0;
+      for (; t < 60 && who.some((p) => !p.c.down); t += 1 / 30) {
+        if (w.dir.dk?.act === 'fight') for (const p of who) { const a = !p.c.down && target(w, w.dir.dk, p, 'nearest'); const { m } = p; if (a) applyInput(w, p.id, parseInput({ f: 0, s: 0, yaw: Math.atan2(-(a.at[0] - m.x), -(a.at[2] - m.z)), pitch: Math.atan2(a.at[1] - m.y - 1.6, Math.hypot(a.at[0] - m.x, a.at[2] - m.z)), atk: true, dt: 1 / 30 })); }
+        tickWorld(w, 1 / 30);
+      }
+      assert.ok(t < 40, `${n} of them, stood still: ${t.toFixed(0)} s`);
+    }
   },
   // the way up's shut till you've won where you are; every way up; and only to you
   veils() {

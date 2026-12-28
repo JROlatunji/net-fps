@@ -12,23 +12,27 @@ import { CHASING, COUPLE, GLUTTON, KINDS, KNEELER, PALLBEARER, SINGER, SPACER, U
 import { clearLine, groundUnder, rayWall, solidAt } from './geo.js';
 import { nextStep } from './nav.js';
 import { SPOTS, WRECKS, Z, edge, settle, shift } from './tiers.js';
+import { postOf } from './lidwall.js';
 
 export const P = {
   frank: { run: [4.6, 5.8], near: 1.5, wind: 0.45, dmg: 8, again: 1.3, trip: [5, 13], down: 1.3, grope: 2.6, panic: 5, at: 2, tug: 1.15 },
-  usher: { run: 4.6, push: 5.6, shell: 150, want: 12, burst: 3, gap: 0.2, wind: 0.6, rest: [1.7, 2.8], dmg: 9, v: 15, dodge: [6.4, 0.42, 1.7], at: 2, camp: 4.5, weak: 0.35 },
-  pall: { run: 2.3, turn: 1.7, lid: [0.62, 2.15, 0.72], slot: [0.34, 1.42, 1.78], look: [2.2, 3.4], open: 1.15, dmg: 10, v: 13, bash: [2.2, 0.75, 24, 9], aside: 2.6 }, // lid: half as wide, high, m in front; slot: half as wide, from, to
-  glut: { run: 2.1, near: 2.2, swell: 0.95, r: 4.2, them: 260, you: 34, near2: 3 },
-  sing: { rest: [2.6, 4.4], rise: 2, dmg: 52, range: 75, at: 1, lose: 2.6 },
+  // the wedding's fireworks, that some of them have got hold of: off his shoulder, and it puts him on his back; or he's already lit, and he's coming to you with it
+  rocket: { from: 4, to: 34, want: 17, wind: 0.7, rest: [1.2, 2.4], v: 17, dmg: 38, r: 2.7, kick: 6, at: 3 },
+  lit: { run: 8, near: 1.9, fuse: 9, you: 62, r: 3.5, them: 220 },
+  usher: { run: 4.6, push: 5.6, shell: 150, want: 12, burst: 4, gap: 0.17, wind: 0.55, rest: [0.9, 1.7], dmg: 17, v: 25, lead: 0.7, dodge: [6.4, 0.42, 1.7], at: 3, still: 1.2, camp: 3, weak: 0.35 },
+  pall: { run: 2.3, turn: 1.7, lid: [0.62, 2.15, 0.72], slot: [0.34, 1.42, 1.78], look: [1.4, 2.4], open: 0.9, dmg: 20, v: 21, bash: [2.2, 0.75, 55, 11], aside: 2.6 }, // lid: half as wide, high, m in front; slot: half as wide, from, to
+  glut: { run: 2.1, near: 2.2, swell: 0.95, r: 4.2, them: 260, you: 60, near2: 3 },
+  sing: { rest: [2.6, 4.4], rise: 2, dmg: 95, range: 75, at: 1, lose: 2.6 },
   dome: { r: 3.1, up: 1.25, drain: 4, reel: 1.6, glass: 5200 }, // m; m up its eye is; s till your shield's gone; s they reel
-  pair: { run: 3.2, mad: 5.6, apart: 1.05, shell: 225, wind: 0.95, rush: 10.5, long: 0.95, dmg: 26, shove: 9, lob: [2.6, 0.8], ball: 22, rest: 1.5 },
-  bud: { fuse: 0.95, r: 2.7, dmg: 28 },
+  pair: { run: 3.2, mad: 5.6, apart: 1.05, shell: 225, wind: 0.95, rush: 10.5, long: 0.95, dmg: 55, shove: 9, lob: [2.6, 0.8], ball: 45, rest: 1.5 },
+  bud: { fuse: 0.95, r: 2.9, dmg: 55 },
   ball: { r: 2.4 },
   reel: 1.15,
   mustard: 6, goo: { r: 2.1, t: 5, dps: 70 }, cork: { r: 3.4, dmg: 150 },
 };
 // What one of them's doing. (By position: they travel in the snapshot. Add to the end)
 export const DOING = ['go', 'out', 'wind', 'hit', 'rest', 'trip', 'grope', 'panic', 'tug', 'stuck', 'duck', 'aim', 'fire', 'dodge', 'lob', 'open', 'bash', 'swell', 'sing', 'reel', 'rush', 'mad', 'charge', 'jam', 'skid', 'stare', 'shut', 'gone', 'come', 'rise', 'hold'];
-export const FLAG = { hat: 1, back: 2, shell: 4, lid: 8, aside: 16, ally: 32, mad: 64, her: 128, led: 256 };
+export const FLAG = { hat: 1, back: 2, shell: 4, lid: 8, aside: 16, ally: 32, mad: 64, her: 128, led: 256, gun: 512, lit: 1024 };
 export const NAMED = { [SPACER]: 'frank', [USHER]: 'usher', [PALLBEARER]: 'pallbearer', [GLUTTON]: 'glutton', [SINGER]: 'soloist', [WATCHER]: 'watcher', [COUPLE]: 'couple' };
 // Whose gun does what (guns.js ARMS): mustard, the concoction, and pink champagne
 export const ELEMENT = { caterer: 'mustard', bartender: 'goo', bestman: 'cork' };
@@ -41,9 +45,11 @@ export const rnd = (w, [a, b]) => a + (b - a) * w.rand();
 export const slot = (h, id) => { for (let i = 0; i < h.used; i++) if (h.on[i] && h.id[i] === id) return i; return -1; };
 
 // Anything of theirs that hurts one of you: not so much, if there aren't many of you
-const SOFT = [0.6, 0.6, 0.8, 0.9, 1];
-export const ouch = (world, p, dmg, x, z, sure = true) => world.hurt(p, Math.max(1, Math.round(dmg * SOFT[Math.min(4, world.players.size)])), x, z, sure);
+const SOFT = [0.7, 0.7, 0.85, 0.95, 1];
+// (and a bit less again, each go)
+export const ouch = (world, p, dmg, x, z, sure = true) => world.hurt(p, Math.max(1, Math.round(dmg * SOFT[Math.min(4, world.players.size)] * Math.max(0.6, 1 - 0.07 * (world.dir?.total ?? 0)))), x, z, sure);
 
+const TOUGH = (n) => 0.85 + 0.25 * Math.max(1, n);
 export const newFoes = () => ({ all: new Map(), shots: [], n: 0, goo: [], booms: [], last: null });
 
 // One more of them
@@ -52,7 +58,10 @@ export function add(world, V, kind, x, y, z, more = {}) {
   const i = spawnHotdog(h, kind, { kind: 'walk', x, y, z, yaw: more.yaw ?? Math.PI, spread: 0 }, true, world.rand);
   if (i < 0) return null;
   h.y[i] = y, (h.vy[i] = 0), (h.state[i] = CHASING);
-  const f = { id: h.id[i], kind, do: 'go', t: 0, cd: 1 + world.rand(), hat: kind === SPACER ? 1 : 0, shell: 0, lid: kind === PALLBEARER ? 1 : 0, aside: 0, way: h.id[i] % 2 ? 1 : -1, some: world.rand(), ok: [x, y, z], ...more };
+  const f = { id: h.id[i], kind, do: 'go', t: 0, cd: 0.2 + 0.5 * world.rand(), hat: kind === SPACER ? 1 : 0, shell: 0, lid: kind === PALLBEARER ? 1 : 0, aside: 0, way: h.id[i] % 2 ? 1 : -1, some: world.rand(), ok: [x, y, z], ...more };
+  // (the ones who shoot are harder to put down the more of you there are: or they'd be gone before they'd got a shot off)
+  if (kind === USHER || kind === PALLBEARER) h.hp[i] *= TOUGH(world.players.size);
+  if (kind === USHER && !f.shell) f.shell = 90;
   f.shell0 = f.shell;
   V.f.all.set(f.id, f);
   return f;
@@ -123,7 +132,8 @@ export function guard(world, V, id, dmg, by, cause) {
   const i = slot(h, id);
   const last = cause === 'gun' && V.f.last?.by === by ? V.f.last : null;
   const crit = Boolean(last?.crit);
-  if (f.do === 'out') dmg *= 0.5;
+  if (f.kind === WATCHER && f.do === 'come') return 0; // (its glass isn't down yet)
+  if (f.do === 'out') dmg *= 0.08; // (he's not all here yet)
   if (f.shell > 0) {
     f.shell -= dmg;
     if (f.shell > 0) return say(world, 'crack', { id }), 0;
@@ -211,6 +221,7 @@ export function killed(world, V, e) {
   V.f.all.delete(e.id);
   if (f.kind === USHER) for (const o of V.f.all.values()) if (o.kind === SPACER && o.boss === f.id && !['stuck', 'out', 'tug'].includes(o.do) && !o.ally) doing(o, 'panic', P.frank.panic * (0.7 + 0.6 * world.rand())), (o.turn = 0);
   if (f.kind === GLUTTON && e.cause !== 'spent') V.f.booms.push({ t: 0.13, x: e.x, y: e.y, z: e.z, by: e.by ?? null, id: e.id }), say(world, 'swell', { id: e.id, x: r1(e.x), y: r1(e.y), z: r1(e.z) });
+  if (f.lit && e.cause !== 'spent') V.f.booms.push({ t: 0.05, x: e.x, y: e.y, z: e.z, by: e.by ?? null, id: e.id, lit: 1 });
   if (f.kind === WATCHER) shatter(world, V, f);
   if (f.kind === COUPLE) {
     const o = V.f.all.get(f.other);
@@ -285,7 +296,9 @@ export function face(h, i, x, z, rate, dt) {
   return Math.abs(off);
 }
 
-// --- What they throw. k: 0 an Usher's bolt, 1 a Pallbearer's, 2 a bouquet, 3 one of the Couple's, 4 what Ghrill sings, 5 one that's on your side ---
+// Where you'll be, by the time it gets there: part of the way (how: 0 to 1). So changing your mind's what saves you, and not just walking
+const ahead = (q, from, v, how) => { const t = Math.min(0.9, Math.hypot(q.m.x - from[0], q.m.z - from[2]) / v) * how; return [q.m.x + (q.m.vx ?? 0) * t, q.m.y, q.m.z + (q.m.vz ?? 0) * t]; };
+// --- What they throw. k: 6 a firework (it wanders); 0 an Usher's bolt, 1 a Pallbearer's, 2 a bouquet, 3 one of the Couple's, 4 what Ghrill sings, 5 one that's on your side ---
 export function fire(world, V, k, from, to, v, dmg, by, off = 0) {
   const d = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
   const flat = Math.hypot(d[0], d[2]) || 1;
@@ -293,10 +306,16 @@ export function fire(world, V, k, from, to, v, dmg, by, off = 0) {
   const lob = k === 2 || k === 3;
   if (lob) { const t = Math.max(0.55, Math.min(1.5, flat / v)); vel = [d[0] / t, d[1] / t + 0.5 * 12 * t, d[2] / t]; }
   else { const l = Math.hypot(...d) || 1; const [c, s] = [Math.cos(off), Math.sin(off)]; vel = [((d[0] * c - d[2] * s) / l) * v, (d[1] / l) * v, ((d[0] * s + d[2] * c) / l) * v]; }
-  const b = { id: ++V.f.n, k, p: [...from], v: vel, t: lob ? 3 : 3.2, dmg, by, out: domeOver(V, ...from)?.id ?? 0 };
+  const b = { id: ++V.f.n, k, p: [...from], v: vel, t: lob ? 3 : 3.2, age: 0, dmg, by, out: domeOver(V, ...from)?.id ?? 0 };
   V.f.shots.push(b);
   say(world, 'bolt', { b: b.id, n: k, by, from: from.map(r2), v: vel.map(r2) });
   return b;
+}
+// (a firework, in space, let off by a hotdog. The same sum at both ends: foesview.js)
+export function wander(v, id, age, dt) {
+  const l = Math.hypot(v[0], v[2]) || 1;
+  const a = 11 * Math.sin(id * 2.4 + age * 6.5) * dt;
+  (v[0] += (-v[2] / l) * a), (v[2] += (v[0] / l) * a), (v[1] += 3.2 * Math.cos(id * 1.7 + age * 8) * dt);
 }
 function stepShots(world, V, dt) {
   const h = world.horde;
@@ -306,6 +325,7 @@ function stepShots(world, V, dt) {
     const was = [...b.p];
     const lob = b.k === 2 || b.k === 3;
     if (lob) b.v[1] -= 12 * dt;
+    if (b.k === 6) wander(b.v, b.id, (b.age += dt), dt);
     for (let k = 0; k < 3; k++) b.p[k] += b.v[k] * dt;
     const step = Math.hypot(...b.v) * dt;
     const wall = step > 0 ? rayWall(...was, ...b.v, step) : 1;
@@ -316,6 +336,7 @@ function stepShots(world, V, dt) {
       b.t = 0;
       say(world, 'bang', { b: b.id, n: b.k, x: r1(at[0]), y: r1(at[1]), z: r1(at[2]) });
       if (b.k === 3) boom(world, V, ...at, P.ball.r, { you: b.dmg });
+      if (b.k === 6) boom(world, V, ...at, P.rocket.r, { you: b.dmg, them: 60, not: b.by });
       continue;
     }
     if (b.k === 5) {
@@ -323,10 +344,11 @@ function stepShots(world, V, dt) {
       continue;
     }
     for (const p of world.players.values()) {
-      if (b.t <= 0 || p.c.down || p.c.cloak > 0 || Math.hypot(b.p[0] - p.m.x, (b.p[1] - p.m.y - 0.95) * 0.55, b.p[2] - p.m.z) > (b.k === 3 ? 0.8 : 0.52)) continue;
+      if (b.t <= 0 || p.c.down || p.c.cloak > 0 || Math.hypot(b.p[0] - p.m.x, (b.p[1] - p.m.y - 0.95) * 0.55, b.p[2] - p.m.z) > (b.k === 3 || b.k === 6 ? 0.8 : 0.52)) continue;
       b.t = 0;
       say(world, 'bang', { b: b.id, n: b.k, p: p.id, x: r1(b.p[0]), y: r1(b.p[1]), z: r1(b.p[2]) });
       if (b.k === 3) boom(world, V, ...b.p, P.ball.r, { you: b.dmg });
+      else if (b.k === 6) boom(world, V, ...b.p, P.rocket.r, { you: b.dmg, them: 60, not: b.by });
       else ouch(world, p, b.dmg, was[0], was[2], true);
     }
   }
@@ -338,7 +360,7 @@ export function stepFoes(world, V, dt, up) {
   const h = world.horde;
   const F = V.f;
   F.aim = new Map(), (F.maul = new Map()), (F.tug = 0);
-  for (const f of F.all.values()) if (f.on && ['aim', 'fire', 'sing', 'open'].includes(f.do)) { const key = (f.kind === SINGER ? 's' : 'u') + f.on; F.aim.set(key, (F.aim.get(key) ?? 0) + 1); } else if (f.on && f.kind === SPACER && ['wind', 'hit'].includes(f.do)) F.maul.set(f.on, (F.maul.get(f.on) ?? 0) + 1);
+  for (const f of F.all.values()) if (f.on && ['aim', 'fire', 'sing', 'open'].includes(f.do)) { const key = (f.kind === SINGER ? 's' : f.kind === SPACER ? 'r' : 'u') + f.on; F.aim.set(key, (F.aim.get(key) ?? 0) + 1); } else if (f.on && f.kind === SPACER && ['wind', 'hit'].includes(f.do)) F.maul.set(f.on, (F.maul.get(f.on) ?? 0) + 1);
   for (const f of [...F.all.values()]) {
     const i = slot(h, f.id);
     if (i < 0) { F.all.delete(f.id); continue; }
@@ -364,7 +386,8 @@ export function stepFoes(world, V, dt, up) {
     ({ [SPACER]: frank, [USHER]: usher, [PALLBEARER]: pall, [GLUTTON]: glut, [SINGER]: sing, [WATCHER]: watch, [COUPLE]: pair })[f.kind](world, V, f, i, dt, q, up);
   }
   stepShots(world, V, dt);
-  for (const b of F.booms) if ((b.t -= dt) <= 0) (b.done = true), say(world, 'gluttonous', { id: b.id, x: r1(b.x), y: r1(b.y), z: r1(b.z) }), boom(world, V, b.x, b.y, b.z, P.glut.r, { them: P.glut.them, by: b.by }), boom(world, V, b.x, b.y, b.z, P.glut.near2, { you: P.glut.you });
+  for (const b of F.booms) if (b.lit && (b.t -= dt) <= 0) (b.done = true), say(world, 'pop', { id: b.id, x: r1(b.x), y: r1(b.y), z: r1(b.z) }), boom(world, V, b.x, b.y, b.z, P.lit.r, { them: P.lit.them, by: b.by, you: P.lit.you }); // (whoever's fault it is)
+  for (const b of F.booms) if (!b.lit && (b.t -= dt) <= 0) (b.done = true), say(world, 'gluttonous', { id: b.id, x: r1(b.x), y: r1(b.y), z: r1(b.z) }), boom(world, V, b.x, b.y, b.z, P.glut.r, { them: P.glut.them, by: b.by }), boom(world, V, b.x, b.y, b.z, P.glut.near2, { you: P.glut.you });
   F.booms = F.booms.filter((b) => !b.done);
   for (const g of F.goo) {
     g.t -= dt;
@@ -406,6 +429,24 @@ function frank(world, V, f, i, dt, q) {
     if (f.t <= 0) go('go'), (f.boss = 0);
     return;
   }
+  if (f.lit && q && f.do !== 'trip') {
+    if ((f.lit += dt) > P.lit.fuse + 1 || (q.d < P.lit.near && Math.abs(q.m.y - h.y[i]) < 1.8)) return void damageHotdog(h, i, 1e6, h.x[i], h.z[i] + 1, 0, 0, world.events, null, 'boom', world.time);
+    const s = walk(world, h, i, q.id, q.m, P.lit.run, dt, 0.3);
+    return void face(h, i, s.x, s.z, 10, dt);
+  }
+  if (f.do === 'aim') {
+    if (!q) return go('go');
+    face(h, i, q.m.x - h.x[i], q.m.z - h.z[i], 5, dt);
+    if (f.t > 0) return;
+    const R = P.rocket;
+    const [s, c] = [-Math.sin(h.yaw[i]), -Math.cos(h.yaw[i])];
+    const from = [h.x[i] + s * 0.7 - c * 0.3, h.y[i] + 1.75, h.z[i] + c * 0.7 + s * 0.3];
+    const to = ahead(q, from, R.v, 0.8);
+    const b = fire(world, V, 6, from, [to[0], to[1] + 0.7, to[2]], R.v, R.dmg, f.id);
+    if (f.ally) b.for = h.side[i];
+    // (and over he goes)
+    return (f.kx = -s * R.kick), (f.kz = -c * R.kick), (f.cd = rnd(world, R.rest)), go('trip', C.down);
+  }
   if (f.do === 'wind') { if (q) face(h, i, q.m.x - h.x[i], q.m.z - h.z[i], 8, dt); if (f.t <= 0) { if (q && q.d < C.near + 0.6 && Math.abs(q.m.y - h.y[i]) < 1.3) hurtIt(world, V, q, C.dmg, h.x[i], h.z[i], i); go('hit', 0.5); } return; }
   if (f.do === 'hit') { if (f.t <= 0) go('go'), (f.cd = C.again); return; }
   // the plug, if there's one to pull; it's what some of them have come for
@@ -421,6 +462,20 @@ function frank(world, V, f, i, dt, q) {
     face(h, i, m.x - h.x[i], m.z - h.z[i], 8, dt);
     if (f.cd <= 0 && (V.f.maul.get(q.id) ?? 0) < C.at) V.f.maul.set(q.id, (V.f.maul.get(q.id) ?? 0) + 1), go('wind', C.wind);
     return;
+  }
+  if (f.gun && !plug && !f.ally) {
+    const R = P.rocket;
+    const see = d < R.to && eyes(h, i, q.m);
+    const n = V.f.aim.get('r' + q.id) ?? 0;
+    if (see && d > R.from && f.cd <= 0 && n < R.at) return V.f.aim.set('r' + q.id, n + 1), go('aim', R.wind), say(world, 'fuse', { id: f.id });
+    if (see && d < R.want) {
+      // (near enough: shuffling sideways, and back if you come at him)
+      const [x, z] = [(m.x - h.x[i]) / (d || 1), (m.z - h.z[i]) / (d || 1)];
+      const back = d < 8 ? 1 : 0;
+      const [a] = shift(h, i, (-z * f.way * 1.6 - x * back * 3) * dt, (x * f.way * 1.6 - z * back * 3) * dt, 0.35);
+      if (!a) f.way = -f.way;
+      return void face(h, i, x, z, 7, dt);
+    }
   }
   // (weaving about; all over the place, if it's on back to front; and down he goes, every so often)
   if ((f.fall ??= rnd(world, C.trip)) - dt <= 0 && d > 3) return (f.fall = rnd(world, C.trip)), go('trip', C.down), say(world, 'trip', { id: f.id });
@@ -460,8 +515,10 @@ function usher(world, V, f, i, dt, q) {
     if (f.t > 0) return;
     if (f.left-- <= 0) return void (doing(f, 'duck', rnd(world, C.rest)), (f.cd = f.t));
     const [s, c] = [-Math.sin(h.yaw[i]), -Math.cos(h.yaw[i])];
-    // (where you are, and not where you'll be: keep moving and they miss)
-    const b = fire(world, V, kind, [h.x[i] + s * 0.95 - c * 0.25, h.y[i] + 1.62, h.z[i] + c * 0.95 + s * 0.25], [q.m.x + (world.rand() - 0.5) * 0.5, q.m.y + 1.05, q.m.z + (world.rand() - 0.5) * 0.5], C.v, C.dmg, f.id);
+    const from = [h.x[i] + s * 0.95 - c * 0.25, h.y[i] + 1.62, h.z[i] + c * 0.95 + s * 0.25];
+    const to = ahead(q, from, C.v, C.lead * (0.6 + 0.8 * world.rand()));
+    (to[0] += (world.rand() - 0.5) * 0.7), (to[1] += 1.05), (to[2] += (world.rand() - 0.5) * 0.7);
+    const b = fire(world, V, kind, from, to, C.v, C.dmg, f.id);
     if (kind === 5) b.for = h.side[i];
     f.t = C.gap;
     return;
@@ -484,11 +541,15 @@ function usher(world, V, f, i, dt, q) {
     }
     if (best) (f.spot = best.s), (f.spotN = best.n);
   }
+  // (behind a wall of lids: there, and nowhere else)
+  const post = postOf(V, f);
+  if (post) f.spot = post, (f.spotN = 1000 + f.id);
+  else if (f.spotN >= 1000) f.spot = null;
   const s = f.spot;
   const far = s ? Math.hypot(s[0] - h.x[i], s[2] - h.z[i]) : 0;
   // (sat behind something for too long: it'll come over the top)
   if (q.p) { const still = f.camp && Math.hypot(q.m.x - f.camp[0], q.m.z - f.camp[1]) < 2.6; if (!still) f.camp = [q.m.x, q.m.z, 0]; else if ((f.camp[2] += dt) > C.camp && !see && q.d < 24 && f.cd <= 0) return (f.camp = null), doing(f, 'lob', 0.7), void say(world, 'lob', { id: f.id }); }
-  if (f.cd <= 0 && see && q.d < 34 && (far < 1 || q.d < 7) && ((V.f.aim.get('u' + q.id) ?? 0) < C.at || f.ally)) return V.f.aim.set('u' + q.id, (V.f.aim.get('u' + q.id) ?? 0) + 1), doing(f, 'aim', C.wind), void say(world, 'aim', { id: f.id });
+  if (f.cd <= 0 && see && q.d < 34 && (far < 1.2 || q.d < 9 || f.cd < -0.7) && ((V.f.aim.get('u' + q.id) ?? 0) < C.at + (f.camp?.[2] > C.still ? 2 : 0) || f.ally)) return V.f.aim.set('u' + q.id, (V.f.aim.get('u' + q.id) ?? 0) + 1), doing(f, 'aim', C.wind), void say(world, 'aim', { id: f.id });
   if (s && far > 0.5) {
     if (f.do === 'duck') doing(f, 'go');
     const w = walk(world, h, i, 'spot' + f.spotN, { x: s[0], y: s[1], z: s[2] }, (hurt ? C.push : C.run) * (f.led ? 1.05 : 1), dt);
@@ -500,8 +561,10 @@ function pall(world, V, f, i, dt, q) {
   const h = world.horde;
   const C = P.pall;
   if (!q) return;
-  const off = face(h, i, q.m.x - h.x[i], q.m.z - h.z[i], f.do === 'open' ? C.turn * 0.6 : C.turn, dt);
+  const post = f.lid && !f.ally ? postOf(V, f) : null;
+  const off = post ? Math.abs(wrap(Math.atan2(-(q.m.x - h.x[i]), -(q.m.z - h.z[i])) - (h.yaw[i] += Math.max(-2 * dt, Math.min(2 * dt, wrap(post[3] - h.yaw[i])))))) : face(h, i, q.m.x - h.x[i], q.m.z - h.z[i], f.do === 'open' ? C.turn * 0.6 : C.turn, dt);
   const [s, c] = [-Math.sin(h.yaw[i]), -Math.cos(h.yaw[i])];
+  if (post && f.do !== 'bash') { const [x, z] = [post[0] - h.x[i], post[2] - h.z[i]]; const d = Math.hypot(x, z); if (d > 0.04) shift(h, i, (x / d) * Math.min(d, 3 * dt), (z / d) * Math.min(d, 3 * dt), 0.3, false, 1.35); }
   if (f.do === 'open') {
     if (!f.shot && f.t < 0.45) (f.shot = 1), [-0.05, 0.05].forEach((o) => { const b = fire(world, V, f.ally ? 5 : 1, [h.x[i] + s * 1, h.y[i] + 1.6, h.z[i] + c * 1], [q.m.x, q.m.y + 1, q.m.z], C.v, C.dmg, f.id, o); if (f.ally) b.for = h.side[i]; });
     if (f.t <= 0) doing(f, 'go'), (f.cd = rnd(world, C.look));
@@ -518,6 +581,7 @@ function pall(world, V, f, i, dt, q) {
   }
   if (q.d < C.bash[0] && off < 0.6 && f.cd <= 0.6) return (f.hit = 0), doing(f, 'bash', C.bash[1] + 0.35), void say(world, 'windup', { id: f.id });
   if (f.lid && f.cd <= 0 && q.d > 4 && q.d < 26 && off < 0.35 && !(f.aside > 0) && eyes(h, i, q.m) && ((V.f.aim.get('u' + q.id) ?? 0) < P.usher.at + 1)) return (f.shot = 0), doing(f, 'open', C.open), void say(world, 'slot', { id: f.id });
+  if (post) return;
   if (off < 1.2 && q.d > 1.7) walk(world, h, i, q.id, q.m, C.run * (f.lid ? 1 : 1.35), dt, 0.45);
 }
 
@@ -668,7 +732,7 @@ export function pull(world, V, what) {
 export function packFoes(V) {
   const F = V.f;
   return {
-    fo: [...F.all.values()].map((f) => [f.id, DOING.indexOf(f.do), (f.n ?? 0) % 100, (f.hat ? FLAG.hat : 0) + (f.hat === 2 ? FLAG.back : 0) + (f.shell > 0 ? FLAG.shell : 0) + (f.lid ? FLAG.lid : 0) + (f.aside > 0 ? FLAG.aside : 0) + (f.ally ? FLAG.ally : 0) + (f.mad ? FLAG.mad : 0) + (f.her ? FLAG.her : 0) + (f.led ? FLAG.led : 0), ['sing', 'aim', 'fire'].includes(f.do) ? f.on ?? 0 : 0, ...(f.kind === WATCHER ? [f.dome, ...f.at.map(r1), f.R] : [])]),
+    fo: [...F.all.values()].map((f) => [f.id, DOING.indexOf(f.do), (f.n ?? 0) % 100, (f.hat ? FLAG.hat : 0) + (f.hat === 2 ? FLAG.back : 0) + (f.shell > 0 ? FLAG.shell : 0) + (f.lid ? FLAG.lid : 0) + (f.aside > 0 ? FLAG.aside : 0) + (f.ally ? FLAG.ally : 0) + (f.mad ? FLAG.mad : 0) + (f.her ? FLAG.her : 0) + (f.led ? FLAG.led : 0) + (f.gun ? FLAG.gun : 0) + (f.lit ? FLAG.lit : 0), ['sing', 'aim', 'fire'].includes(f.do) ? f.on ?? 0 : 0, ...(f.kind === WATCHER ? [f.dome, ...f.at.map(r1), f.R] : [])]),
     sh: F.shots.map((b) => [b.id, b.k, ...b.p.map(r1), b.land ? 1 : 0]),
     ...(F.goo.length ? { go: F.goo.map((g) => [g.id, r1(g.x), r1(g.y), r1(g.z), r1(g.t)]) } : {}),
   };

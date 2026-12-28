@@ -1,15 +1,15 @@
 // The sides, in level 3's last fight (the Groom, Dec 28: “more enemies and reasons to use the sides”). On each of the first two tiers there's a tear open down the Gallery, and another out on the Boom, and they keep on
 // coming out of it for as long as there's somebody stood in it holding it open. You can't shoot him from the Aisle: you've got to go round. Then it slams, on whoever was half way through, and everybody who'd come out of it goes over.
 // tiers.js HOLES has where; gunfight.js opens them and waits for them to be shut; tiersview.js draws the tear, and foeposes.js him ('hold'). No three.js. All of the numbers are Claude's, NOT approved.
-import { PALLBEARER, SPACER, USHER, damageHotdog } from './horde.js';
+import { GLUTTON, PALLBEARER, SPACER, USHER, damageHotdog } from './horde.js';
 import { add, doing, say, slot, P as FOES } from './foes.js';
 import { HOLES } from './tiers.js';
+import { armed } from './gunfight.js';
 
 export const H = {
-  every: [2.6, 3.6], // s between two lots out of the same one
-  franks: [0.5, 0.42], // how many at once: this, and this for each of you (k)
-  usher: 4, // every so many lots, there's an Usher with them
-  most: [12, 5], // no more, once there are that many about: this, and this for each of you
+  every: [4.2, 5.6], // s between two lots out of the same one
+  franks: [0.5, 0.2], // how many at once: this, and this for each of you (k)
+  most: [8, 4], // no more, once there are that many about: this, and this for each of you
   shell: 230, down: 1.5,
 };
 const r1 = (v) => Math.round(v * 10) / 10;
@@ -36,8 +36,9 @@ export function stepHoles(world, V, dt, left) {
     if (f.do !== 'hold' || (o.t -= dt) > 0 || left > H.most[0] + H.most[1] * V.k) continue;
     o.t = (H.every[0] + (H.every[1] - H.every[0]) * world.rand()) * (world.players.size > 1 ? 1 : 1.8);
     const many = Math.max(1, Math.round((H.franks[0] + H.franks[1] * V.k) * V.f_));
-    const lead = o.lots++ % H.usher === H.usher - 2;
-    for (let j = 0; j < many; j++) out(world, V, o, j === 0 && lead ? USHER : SPACER, j);
+    // (not all Franks: one of the others with them, every time)
+    const who = [USHER, SPACER, GLUTTON, USHER, PALLBEARER][o.lots++ % 5];
+    for (let j = 0; j < many + (V.k > 1.4 ? 1 : 0); j++) out(world, V, o, j === 0 ? who : SPACER, j);
     say(world, 'rift', at(HOLES[o.n]));
   }
 }
@@ -45,7 +46,7 @@ function out(world, V, o, kind, j) {
   const { rift: [x, y, z], yaw } = HOLES[o.n];
   const [s, c] = [Math.sin(yaw), Math.cos(yaw)];
   const [side, on] = [j % 2 ? 0.8 : -0.8, 0.75 + 0.55 * Math.floor(j / 2)]; // (either side of him)
-  const f = add(world, V, kind, x + c * side - s * on, y, z - s * side - c * on, { yaw, from: o.n + 1, ...(kind === SPACER ? { boss: o.id, hat: V.bare ? 0 : 1 } : {}) });
+  const f = add(world, V, kind, x + c * side - s * on, y, z - s * side - c * on, { yaw, from: o.n + 1, ...(kind === SPACER ? { boss: o.id, hat: V.bare ? 0 : 1, ...armed(world) } : {}) });
   if (f) doing(f, 'out', 0.5 + 0.16 * j);
   return f;
 }

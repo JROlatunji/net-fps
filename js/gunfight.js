@@ -6,6 +6,7 @@ import { CHASING, GLUTTON, STAGGERED, KNEELER, PALLBEARER, SPACER, USHER, WATCHE
 import { FRONT } from './ambush.js';
 import { BLOCKS, COVER_GATES, CRATES, DOMES, HILL, MODULE, PLUG, RIFTS, TIERS, VEIL_GATES, Z, inRing } from './tiers.js';
 import { DOING, add, addPair, addSinger, doing, dropDome, guard, killed, newFoes, packFoes, pull, say, stepFoes, P as FOES } from './foes.js';
+import { addWall, stepWalls } from './lidwall.js';
 import { holesOpen, leaveHoles, openHole, packHoles, stepHoles } from './holes.js';
 import { bossGone, packBoss, stepBoss, wakeBoss } from './bosses.js';
 
@@ -13,8 +14,8 @@ export const T = {
   clock: 300, // s you've got. Every go's the whole of it, from the way in: no checkpoints (the Groom, Dec 28)
   par: [58, 95, 150, 190], // s in that an ordinary team's done with the bottom, Vurst, the middle and Fûtlong
   pace: [0.6, 1.7, 1.5], // behind that, fewer of them; ahead of it, more: from, to, how quickly
-  many: [2.9, 2.8], alone: 0.6, // how many, at the bottom and in the middle: times what's written below
-  bored: 80, // s, and Vurst turns up, whoever's left. (Up in the middle there's no waiting it out: it's shut till you've won)
+  many: [1.7, 1.7], alone: 0.6,
+  arms: [0.6, 0.14], // of the Franks: how many have got fireworks, and how many are already lit. The rest are only after you with their hands // how many, at the bottom and in the middle: times what's written below
   quiet: [4, 5, 0, 10], // s of nothing after each
   late: 4.6, won: 7.5,
   hill: { long: 75, tug: 1.6, sing: 0.5, pulls: [0.25, 0.5, 0.75], every: 3.6 },
@@ -28,7 +29,7 @@ export function layFive(world, V, d) {
   d.total = d.goes ? (d.total ?? 0) + 1 : 0;
   // (every go's easier than the last: down to under half as many)
   V.ease = Math.max(0.45, 1 - 0.16 * d.total);
-  Object.assign(V, { plain: true, f: newFoes(), clock: T.clock, leg: 'bottom', legT: 0, spent: 0, queue: [], started: false, rest: 0, charge: 0, pulled: 0, f_: 1, wall: Z(MODULE.z0), wrecks: [0, 1], boss: null });
+  Object.assign(V, { plain: true, long: T.hill.long, f: newFoes(), clock: T.clock, leg: 'bottom', legT: 0, spent: 0, queue: [], started: false, rest: 0, charge: 0, pulled: 0, f_: 1, wall: Z(MODULE.z0), wrecks: [0, 1], boss: null });
   V.f_ = 1;
   for (const g of [...COVER_GATES, ...VEIL_GATES]) world.gates[g] = 1;
 }
@@ -43,7 +44,9 @@ export function stepFive(world, V, dt, many, up, d) {
     return;
   }
   V.clock -= dt, (V.spent += dt), (V.legT += dt);
-  const k = (V.k = many ** 0.9 * V.ease);
+  // (on your own, not as many again; and a team that's well ahead gets more of all of them)
+  const k = (V.k = many ** 0.9 * V.ease * (many > 1 ? clamp(V.f_, 0.75, 1.35) : 0.75));
+  V.long = T.hill.long * (many > 1 ? 1 : 0.7);
   V.kneelers = (n) => { for (let j = 0; j < n; j++) over(world, V, up); };
   if (V.clock <= 0) {
     (V.act = 'late'), (V.t = 0), (V.clock = 0);
@@ -51,9 +54,12 @@ export function stepFive(world, V, dt, many, up, d) {
     return void say(world, 'late');
   }
   stepBoss(world, V, dt, up);
+  stepWalls(world, V, dt, up);
   stepFoes(world, V, dt, up);
   if (V.rest > 0) { V.rest -= dt; return; }
   V.open = (n) => openHole(world, V, n);
+  // (and for pictures and tests: stills-gunfight.mjs)
+  V.wall_ = (at, lids, ushers) => addWall(world, V, at, lids, ushers), (V.franks_ = (at, n, more) => { for (let j = 0; j < n; j++) { const f = add(world, V, SPACER, at[0] + (j - (n - 1) / 2) * 1.5, at[1], at[2], more); if (f) (f.cd = 0), doing(f, 'out', 0.3); } });
   const left = [...V.f.all.values()].filter((f) => !['soloist'].includes(f.kind) && f.wreck === undefined && !f.ally && f.kind !== WATCHER).length + crowd(h);
   stepHoles(world, V, dt, left);
   const next = (leg, quiet = 0) => { leaveHoles(world, V); (V.leg = leg), (V.legT = 0), (V.started = false), (V.queue = []), (V.rest = quiet); say(world, 'leg', { n: LEGS.indexOf(leg) }); };
@@ -81,15 +87,15 @@ function bottom(world, V, dt, { k, left, next, d, many }) {
   const f = V.f_ * T.many[0] * (many > 1 ? 1 : T.alone);
   const at = [RIFTS[0], RIFTS[1]];
   const out = squads(world, V, left, [
-    [0.6, 99, () => mob(world, V, at[0], some(2 + 4 * k * f))],
-    [8, 3 + k, () => (V.open(0), V.kneelers(some(1 + 1.2 * k * f)))],
-    [19, 1, () => (many > 1 && V.open(1), V.kneelers(some(0.6 + k * f)))],
-    // (and straight down the Aisle at whoever's stayed in it)
-    [28, 2 + k, () => (squad(world, V, PALLBEARER, [0, 2, Z(27)], some(0.6 + 0.65 * k), 1.5), V.kneelers(some(1.4 * k * f)))],
-    [36, 3 + k, () => (mob(world, V, at[1], some(1.6 * k * f)), V.kneelers(some(1.2 * k * f)))],
-    [46, 3 + k, () => (squad(world, V, PALLBEARER, at[0], some(0.6 + 0.6 * k * f)), squad(world, V, USHER, at[1], some(0.8 * k * f)), V.kneelers(some(1.6 * k * f)))],
+    [0.6, 99, () => (mob(world, V, at[0], some(1 + 0.8 * k * f)), squad(world, V, USHER, at[1], some(0.6 * k), 2.4))],
+    [10, 2 + 0.6 * k, () => (V.open(0), squad(world, V, USHER, at[1], some(0.7 + 0.8 * k), 2.4))],
+    // (straight down the Aisle, and there's nothing to shoot at from in front of it)
+    [20, 3 + k, () => addWall(world, V, [0, 2, Z(33)], 2 + some(0.7 * k), some(0.7 + 0.45 * k))],
+    [30, 4 + k, () => (many > 1 && V.open(1), (V.singers = 1 + some(0.2 * k)), squad(world, V, USHER, at[0], some(0.6 * k), 2.4), V.kneelers(some(0.4 * k)))],
+    [44, 3 + k, () => (mob(world, V, at[1], some(0.6 + 0.8 * k * f)), squad(world, V, GLUTTON, at[0], some(0.6 * k), 2.4), squad(world, V, PALLBEARER, at[1], some(0.4 * k), 1.6), squad(world, V, USHER, at[0], some(0.3 + 0.7 * k), 2.4))],
   ]);
-  if ((out && V.legT > 34 && !holesOpen(V) && left <= 1 + 0.6 * k) || V.legT > T.bored) next('vurst', 1.2);
+  choir(world, V, dt);
+  if (out && V.legT > 34 && !holesOpen(V) && !V.walls?.length && left <= 1 + 0.6 * k) (V.singers = 0), next('vurst', 1.2);
   void d, dt;
 }
 function vurst(world, V, dt, { many, k, left, next, d, up }) {
@@ -98,22 +104,22 @@ function vurst(world, V, dt, { many, k, left, next, d, up }) {
     bossGone(world, V);
     return unseal(world, 0), paced(V, 1), next('middle', T.quiet[1]);
   }
-  if ((V.more -= dt) <= 0) (V.more = 6.5), left < 6 + 3 * k && (V.kneelers(some(0.8 + 0.8 * k)), many > 1 && mob(world, V, RIFTS[(V.lots = (V.lots ?? 0) + 1) % 2], some(0.8 + 0.8 * k * V.f_), false)); // (he doesn't look where he's going)
+  if ((V.more -= dt) <= 0) (V.more = 6.5), left < 6 + 3 * k && mob(world, V, RIFTS[(V.lots = (V.lots ?? 0) + 1) % 2], some(0.7 + 0.3 * k), false), (V.lots % 2 || k > 2) && squad(world, V, USHER, RIFTS[V.lots % 2 ? 0 : 1], some(0.4 + 0.35 * k), 2.4); // (he's not on his own) // (he doesn't look where he's going)
   void up;
 }
 function middle(world, V, dt, { k, left, next, many }) {
   const f = V.f_ * T.many[1] * (many > 1 ? 1 : T.alone);
   const out = squads(world, V, left, [
-    [0.5, 99, () => (dropDome(world, V, DOMES[0]), squad(world, V, USHER, [0, 2, DOMES[0][2]], 1 + some(0.4 * k), 1.6), mob(world, V, RIFTS[1], some(1.6 * k * f)))],
-    [5, 99, () => (V.singers = 1 + some(0.5 * k))],
-    [9, 4 + k, () => V.open(3)],
-    [15, 3 + k, () => (many > 1 && V.open(2), squad(world, V, GLUTTON, RIFTS[0], some(1.4 + 0.8 * k), 2.6), V.kneelers(some(1 + 2.6 * k * f)))],
-    [28, 3 + k, () => (mob(world, V, RIFTS[1], some(1.8 * k * f)), V.kneelers(some(k * f)))],
-    [42, 3 + k, () => (squad(world, V, PALLBEARER, RIFTS[1], some(0.4 + 0.5 * k * f)), squad(world, V, USHER, RIFTS[0], some(0.7 * k * f)), squad(world, V, GLUTTON, RIFTS[1], some(0.6 * k), 2.4), V.kneelers(some(1.6 * k * f)))],
+    [0.5, 99, () => (dropDome(world, V, DOMES[0]), squad(world, V, USHER, [0, 2, DOMES[0][2]], 1 + some(0.6 * k), 1.5), mob(world, V, RIFTS[1], some(0.8 * k * f)))],
+    [5, 99, () => (V.singers = 1 + some(0.35 * k))],
+    [12, 3 + k, () => (V.open(3), addWall(world, V, [0, 4, Z(51)], 2 + some(0.8 * k), some(0.7 + 0.5 * k)))],
+    [22, 3 + k, () => (many > 1 && V.open(2), squad(world, V, GLUTTON, RIFTS[0], some(0.8 + 0.5 * k), 2.6), squad(world, V, PALLBEARER, RIFTS[1], some(0.4 * k), 1.6), squad(world, V, USHER, RIFTS[1], some(0.4 * k), 2.4))],
+    [34, 3 + k, () => (squad(world, V, USHER, RIFTS[0], some(0.7 + 0.8 * k), 2), mob(world, V, RIFTS[1], some(0.6 + 0.7 * k * f)), V.kneelers(some(0.4 * k)))],
+    [46, 3 + k, () => (addWall(world, V, [0, 4, Z(51)], 2 + some(0.5 * k), some(0.6 + 0.4 * k)), squad(world, V, USHER, RIFTS[1], some(0.5 * k), 2.4))],
   ]);
   choir(world, V, dt);
   const dome = [...V.f.all.values()].some((o) => o.kind === WATCHER);
-  if (out && V.legT > 30 && left <= 1 + 0.6 * k && !dome && !holesOpen(V)) (V.singers = 1), unseal(world, 1), next('futlong', 1);
+  if (out && V.legT > 30 && left <= 1 + 0.6 * k && !V.walls?.length && !dome && !holesOpen(V)) (V.singers = 1), unseal(world, 1), next('futlong', 1);
 }
 function futlong(world, V, dt, { many, k, left, next, d }) {
   if (!V.started) (V.started = true), (V.more = 8), (V.wrecks = [0, 1, 2, 3]), wakeBoss(world, V, 'futlong', many);
@@ -122,7 +128,7 @@ function futlong(world, V, dt, { many, k, left, next, d }) {
     bossGone(world, V);
     return paced(V, 3), (V.singers = 0), next('plug', 2.5);
   }
-  if ((V.more -= dt) <= 0) (V.more = 7), left < 4 + 2 * k && (V.kneelers(some(0.6 + 0.6 * k)), many > 1 && mob(world, V, RIFTS[2 + ((V.lots = (V.lots ?? 0) + 1) % 2)], some(0.8 + 0.8 * k * V.f_), false));
+  if ((V.more -= dt) <= 0) (V.more = 7), left < 4 + 2 * k && (V.kneelers(some(0.3 * k)), mob(world, V, RIFTS[2 + ((V.lots = (V.lots ?? 0) + 1) % 2)], some(0.7 + 0.5 * k * V.f_), false));
 }
 // Nothing at all, for a bit; and then somebody gets there
 function plug(world, V, dt, { up, next }) {
@@ -137,30 +143,31 @@ function hill(world, V, dt, { k, many, up, left, next, d }) {
   const on = up.some((p) => inRing(p.m));
   const sung = V.boss && !V.boss.dead && V.boss.do === 'sing';
   // (a Frank at the plug, or her: it goes back down. Nobody in the ring: it waits. And it never gives back a quarter it's had)
-  const floor = V.pulled ? H.pulls[V.pulled - 1] * H.long : 0;
+  const floor = V.pulled ? H.pulls[V.pulled - 1] * V.long : 0;
   V.back = V.f.tug > 0 || sung ? 1 : 0;
   V.on = on ? 1 : 0;
-  V.charge = clamp(V.charge + dt * ((on && !V.f.tug && !sung ? 1 : 0) - (V.f.tug > 0 ? H.tug : 0) - (sung ? H.sing : 0)), floor, H.long);
-  if (V.charge >= H.long) return win(world, V);
-  if (V.pulled < 3 && V.charge >= H.pulls[V.pulled] * H.long) {
+  V.charge = clamp(V.charge + dt * ((on && !V.f.tug && !sung ? 1 : 0) - (V.f.tug > 0 ? H.tug : 0) - (sung ? H.sing : 0)), floor, V.long);
+  if (V.charge >= V.long) return win(world, V);
+  if (V.pulled < 3 && V.charge >= H.pulls[V.pulled] * V.long) {
     V.pulled++;
     pull(world, V, ['hats', 'lids', 'franks'][V.pulled - 1]);
     if (V.pulled === 2) wakeBoss(world, V, 'ghrill', many);
     if (V.pulled === 3) addPair(world, V, [0, 2, Z(33)]), many > 5 && addPair(world, V, [-9, 2, Z(36)]);
   }
   if (V.boss?.dead) bossGone(world, V), V.kneelers(some(1 + k));
-  if (!V.started) (V.started = true), (V.more = 0), (V.wave = 0), (V.singers = many > 1 ? 1 : 0);
+  if (!V.started) (V.started = true), (V.more = 0), (V.wave = 0), (V.singers = 1 + (many > 3 ? 1 : 0));
   choir(world, V, dt);
   // everything they've got: up the steps, over the edges, and out of the rifts
   if ((V.more -= dt) <= 0 && left < (V.boss ? 4 + 1.5 * k : 5 + 2.6 * k)) { // (fewer, while she's there: she's the one that matters)
     const f = many > 1 ? V.f_ : Math.min(1, V.f_) * 0.75;
     const n = V.wave++;
-    V.more = H.every * (V.boss ? 1.5 : 1) * (many > 1 ? 1 : 1.9);
+    V.more = H.every * (V.boss ? 1.5 : 1) * (many > 2 ? 1 : many > 1 ? 1.4 : 2.3);
     const at = RIFTS[n % 2];
-    if (V.pulled < 3) mob(world, V, at, some(0.5 + 1.4 * k * f), n % 3 === 0, 0.6);
-    if (n % 2 && V.pulled < 3) V.kneelers(some(0.7 + 0.9 * k * f));
-    if (V.pulled >= 3) V.kneelers(some(0.8 + 1.1 * k * f));
-    if (n % 4 === 2) squad(world, V, USHER, RIFTS[2 + (n % 2)], some(0.1 + 0.5 * k));
+    if (V.pulled < 3) mob(world, V, at, some(0.5 + 0.42 * k * f), n % 2 === 0, 0.6);
+    if (n === 3 && many > 1) addWall(world, V, [0, 2, Z(33)], 2 + some(0.5 * k), some(0.6 + 0.3 * k)); // (up the steps at you)
+    if (n % 3 === 1 && V.pulled < 3) V.kneelers(some(0.3 + 0.35 * k * f));
+    if (V.pulled >= 3) n % 2 ? V.kneelers(some(0.3 + 0.4 * k * f)) : squad(world, V, USHER, RIFTS[2 + ((n >> 1) % 2)], some(0.4 + 0.35 * k * f));
+    if (n % 3 === 2) squad(world, V, USHER, RIFTS[2 + (n % 2)], some(0.3 + 0.45 * k));
     if (n % 5 === 3) squad(world, V, V.pulled < 2 ? PALLBEARER : GLUTTON, at, some(0.5 + 0.4 * k), 2);
   }
   void next, d;
@@ -172,7 +179,7 @@ function choir(world, V, dt) {
   if (n < V.singers) addSinger(world, V), (V.singIn = 9);
 }
 function win(world, V) {
-  (V.act = 'clear'), (V.t = 0), (V.charge = T.hill.long);
+  (V.act = 'clear'), (V.t = 0), (V.charge = V.long);
   say(world, 'charged');
   // (everybody left goes up on it, one way or another: gunview.js)
   bossGone(world, V);
@@ -183,6 +190,8 @@ function win(world, V) {
   for (const p of world.players.values()) if (p.c.down) world.events.push({ k: 'heal', p: p.id, up: 1 }), Object.assign(p.c, { down: 0, held: null, hp: p.c.maxHp }), (p.revive = 0);
 }
 
+// What a Frank's got hold of
+export const armed = (world) => { const u = world.rand(); return u < T.arms[0] ? { gun: 1 } : u < T.arms[0] + T.arms[1] ? { lit: 1 } : {}; };
 // Franks, and whoever's driving them
 function mob(world, V, [x, y, z], n, led = true, plug = 0) {
   // (so many and no more out of the one: the rest come out of the other)
@@ -191,7 +200,7 @@ function mob(world, V, [x, y, z], n, led = true, plug = 0) {
   if (boss) doing(boss, 'out', 1);
   for (let j = 0; j < n; j++) {
     const a = j * 2.4;
-    const f = add(world, V, SPACER, x + Math.sin(a) * (0.7 + 0.24 * j), y, z + Math.cos(a) * (0.7 + 0.14 * j), { boss: boss?.id ?? 0, plug: world.rand() < plug, hat: V.bare ? 0 : 1 });
+    const f = add(world, V, SPACER, x + Math.sin(a) * (0.7 + 0.24 * j), y, z + Math.cos(a) * (0.7 + 0.14 * j), { boss: boss?.id ?? 0, plug: world.rand() < plug, hat: V.bare ? 0 : 1, ...armed(world) });
     if (f) doing(f, 'out', 0.5 + 0.13 * j);
   }
   say(world, 'rift', { x: r1(x), y, z: r1(z) });
@@ -256,6 +265,6 @@ void CHASING;
 // For the snapshot: the clock; how far on it is; the hill: how much it's charged, if somebody's in the ring, if it's going backwards; and everybody
 export const packFive = (V) => ({
   cl: r1(V.clock), lg: LEGS.indexOf(V.leg),
-  ...(V.leg === 'hill' ? { hd: Math.round((V.charge / T.hill.long) * 1000) / 1000, in: V.on ?? 0, bk: V.back ?? 0, pu: V.pulled } : {}),
+  ...(V.leg === 'hill' ? { hd: Math.round((V.charge / V.long) * 1000) / 1000, in: V.on ?? 0, bk: V.back ?? 0, pu: V.pulled } : {}),
   ...packHoles(V), ...packFoes(V), ...packBoss(V, DOING),
 });

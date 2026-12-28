@@ -5,6 +5,7 @@ import { place, target } from './fivebot.js'; // (the last fight as a gunfight)
 import { slotOf } from './lords.js';
 
 const far = (p, x, z) => Math.hypot(p.m.x - x, p.m.z - z);
+const mineOf = (p) => { let n = 0; for (const c of String(p.id)) n = (n * 31 + c.charCodeAt(0)) % 97; return n / 97; };
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 // { job, at: [x, y, z], dogs: what it can see to hit, id: what it's come for, hop, alone }
@@ -135,7 +136,7 @@ export function deckHands(world, p, job, input) {
     const by = made.yaw - input.yaw;
     (made.f = f * Math.cos(by) - s * Math.sin(by)), (made.s = s * Math.cos(by) + f * Math.sin(by));
     made.pitch = Math.atan2((best.at?.[1] ?? h.y[i] + KINDS[h.kind[i]].height * 0.6) - p.m.y - 1.6, Math.max(1, d));
-    made.atk = V.f ? V.t >= 2.2 && Math.abs(wrap(want - (p.m.yaw ?? 0))) < 0.12 && /* (the ones round you as you come to are yours first: gunfight.js ringed) */ world.time - p.c.sawAt > 0.35 : Math.abs(off) < 0.3;
+    made.atk = V.f ? V.t >= 2.2 && Math.abs(wrap(want - (p.m.yaw ?? 0))) < 0.12 && /* (the ones round you as you come to are yours first: gunfight.js ringed) */ world.time - p.c.sawAt > 0.35 && /* (in bursts, if there's anybody real to leave some for: his, Dec 28) */ (![...world.players.values()].some((q) => !q.bot) || (world.time * 0.7 + mineOf(p)) % 1 < 0.4) : Math.abs(off) < 0.3;
     return made;
   }
   if (!job.hit) return made;

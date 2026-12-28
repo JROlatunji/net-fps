@@ -56,10 +56,15 @@ export function place(world, V, p, mine, of, how = 'smart') {
     const dome = how === 'smart' && [...V.f.all.values()].find((f) => f.kind === WATCHER && f.dome > 0);
     if (dome && (mine % 2 || of === 1) && (c.hp > c.maxHp * 0.62 || (domeAt(dome, m) && c.hp > c.maxHp * 0.25))) return { job: 'dome', at: [dome.at[0] * 0.82, 4, dome.at[2]], exact: true };
     if (how !== 'smart' && mine % 2 && c.hp > 30) return near(world, V, p, mine, how);
-    return { job: 'hold', at: [HILL.x + ((mine % 5) - 2) * 1.7 + sway, 4, HILL.z + 0.4 - (mine % 2) * 1.6], exact: true };
+    // (one or two in it, never still; and the rest behind something, near by, or out of the way if they're hurt)
+    const alive = [...world.players.values()].filter((o) => !o.c.down);
+    const n = alive.indexOf(p);
+    const in_ = how !== 'smart' || n < (alive.length > 3 ? 2 : 1);
+    if (in_) return { job: 'hold', at: [HILL.x + (n % 2 ? 2 : -2) + 3.4 * Math.sin(world.time * 1.7 + mine * 2.1), 4, HILL.z + 1.6 * Math.cos(world.time * 1.3 + mine)], exact: true };
+    return { job: 'guard', at: [[-6, 7.2, -10.5, 10.5][mine % 4] + sway, 4, Z([47.9, 47.9, 51.4, 51.4][mine % 4])], exact: true };
   }
   // (hurt: out of sight for a bit)
-  if (c.hp < c.maxHp * 0.36) {
+  if (c.hp < c.maxHp * (how === 'smart' ? 0.55 : 0.36)) {
     const t = target(world, V, p, 'nearest');
     if (t) {
       let best = null;
@@ -76,12 +81,26 @@ export function place(world, V, p, mine, of, how = 'smart') {
       return { job: 'bait', at: [((mine % 4) - 1.5) * 6 + 1.5 + sway * 1.5, 0, Z(22.2)], exact: true };
     }
   }
+  // (he's looking: behind one of the tall ones, unless he's looking the other way)
+  if (L?.what === 'futlong' && how === 'smart' && ['stare', 'wind'].includes(L.do)) {
+    const i = slot(h, L.id);
+    const off = i < 0 ? 9 : Math.abs(Math.atan2(Math.sin(Math.atan2(-(m.x - h.x[i]), -(m.z - h.z[i])) - (L.aim ?? 0)), Math.cos(Math.atan2(-(m.x - h.x[i]), -(m.z - h.z[i])) - (L.aim ?? 0))));
+    if (L.do === 'wind' || off < 0.55) return { job: 'hide', at: [m.x < 0 ? -6 : 6, 4, Z(44.7)], exact: true, run: true };
+  }
   if (L?.what === 'futlong') return { job: 'boss', at: [((mine % 5) - 2) * 4 + 3 * sway, 4, Z(46.6)] };
   if (how === 'smart') {
     // (one of them down each side that's still open, or two if there are plenty; and the rest hold the Aisle)
     const holes = [...(V.holes?.keys() ?? [])].filter((n) => Math.abs(HOLES[n].stand[1] - m.y) < 3);
     const n = of === 1 ? holes[0] : holes.find((q) => mine % 4 === q % 2 + 1 || (of < 3 && mine === q % 2));
     if (n !== undefined && c.hp > c.maxHp * 0.4) return { job: 'round', at: HOLES[n].spot, exact: true, run: true };
+    // (round the side of a wall of lids, half of them each way. On your own, whichever's nearer)
+    const w = V.walls?.[0];
+    if (w && Math.abs(w.y - m.y) < 1.5 && (mine % 2 || of < 3)) {
+      const [s, k] = [-Math.sin(w.yaw), -Math.cos(w.yaw)];
+      const e = of < 3 ? (-(m.x - w.x) * k + (m.z - w.z) * s > 0 ? 1 : -1) : mine % 4 === 1 ? 1 : -1;
+      const at = [w.x - k * 9 * e - s * 2.5, w.y, w.z + s * 9 * e - k * 2.5];
+      if (!edge(...at)) return { job: 'flank', at, exact: true, run: true };
+    }
     const dome = [...V.f.all.values()].find((f) => f.kind === WATCHER && f.dome > 0);
     if (dome && (mine % 2 === 0 || of < 3) && (c.hp > c.maxHp * 0.6 || (domeAt(dome, m) && c.hp > c.maxHp * 0.25))) return { job: 'dome', at: [dome.at[0] + 0.9, dome.at[1], dome.at[2] + 0.9], exact: true, run: true };
   }

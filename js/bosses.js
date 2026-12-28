@@ -9,9 +9,9 @@ import { COVER_GATES, CRATES, FLIGHTS, HILL, SMASHED, TIERS, Z } from './tiers.j
 import { doing, ouch, dropDome, domeOver, face, fire, rnd, say, slot, wrap } from './foes.js';
 
 export const B = {
-  vurst: { third: 225, wind: [1, 0.82, 0.66], run: [13, 14.5, 16], jam: [4.4, 3.9, 3.4], walk: 3, rest: [1.1, 0.8, 0.6], dmg: 30, shove: 11, r: 1.15 },
-  futlong: { third: 185, wind: 0.8, long: [3.5, 3.1, 2.8], wide: [0.62, 0.75, 0.9], lane: 0.075, dps: 34, them: 210, range: 62, rest: [1.9, 1.5, 1.2], shut: 1.8, kick: [3.4, 0.55, 20, 8] },
-  ghrill: { half: 330, dome: 4.9, side: 10.4, z: 50.6, every: 3.1, dmg: 8, v: 10, reel: 2.4, gone: 1.7, hush: 1.1 },
+  vurst: { third: 225, wind: [1, 0.82, 0.66], run: [13, 14.5, 16], jam: [4.4, 3.9, 3.4], walk: 3, rest: [1.1, 0.8, 0.6], dmg: 75, shove: 13, r: 1.15 },
+  futlong: { third: 185, wind: 0.8, long: [3.5, 3.1, 2.8], wide: [0.62, 0.75, 0.9], lane: 0.075, dps: 190, them: 210, range: 62, rest: [1.9, 1.5, 1.2], shut: 1.8, kick: [3.4, 0.55, 50, 10] },
+  ghrill: { half: 330, dome: 4.9, side: 10.4, z: 50.6, every: 2.4, dmg: 24, v: 15, reel: 2.4, gone: 1.7, hush: 1.1 },
 };
 const KIND = { vurst: CARVER, futlong: STARER, ghrill: MASTER };
 export const BOSSES = ['vurst', 'futlong', 'ghrill'];
@@ -23,7 +23,7 @@ export function wakeBoss(world, V, what, many) {
   const i = spawnHotdog(h, KIND[what], { kind: 'walk', x: at[0], y: at[1], z: at[2], yaw: Math.PI, spread: 0 }, true, world.rand);
   if (i < 0) return null;
   (h.y[i] = at[1]), (h.state[i] = CHASING);
-  const part = Math.round((B[what].third ?? B[what].half) * many ** 0.9);
+  const part = Math.round((B[what].third ?? B[what].half) * (many > 1 ? many ** 0.9 : 0.6));
   const parts = what === 'ghrill' ? 2 : 3;
   const L = { id: h.id[i], what, part, parts, stage: 0, hp: part * parts, max: part * parts, do: 'come', t: 1.5, n: 0, cd: 1, at, side: 1, aim: 0 };
   h.hp[i] = 1e6; // (how much it's got left is ours to say: guardBoss)
