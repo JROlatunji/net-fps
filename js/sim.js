@@ -194,6 +194,8 @@ export function parseInput(v) {
     // combat (combat.js): attack held, the swap counter, E held
     atk: Boolean(v?.atk),
     sw: Math.round(num(v?.sw)) | 0,
+    ml: Math.round(num(v?.ml)) | 0, // (F, counted; and the right button, held: guns.js)
+    fo: Boolean(v?.fo),
     replay: Boolean(v?.replay),
     skip: Boolean(v?.skip), // SKIPSCENE: temporary, playtesting only
     gift: typeof v?.gift === 'string' ? v.gift : null,

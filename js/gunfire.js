@@ -1,252 +1,387 @@
-// The shooting, out in the world (guns.js has the rules; sidearm.js what's in your hands): the other agent's Royal Vows scene (royalvows.js), with whoever's really there in place of the ones it had.
-// The burst where it lands, the crosshair and how the crowd runs are as they were in it; what one of them does when it's hit is kneelers/recoil.js, and what each gun's shots look like is arsenal/lab.js, from the same place. decksview.js has it.
+// The shooting, out in the world (guns.js has the rules; sidearm.js what's in your hands): what's seen and heard of a shot or a strike, and what it does to one of the cult. The other agent's:
+// - the shots, the sparks, the rings, the lightning, the numbers and the crosshair: `paint`, out of arsenal/combat.js at 3457329, on a sheet of its own as it was there, only as coarse as the game;
+// - being hit and getting over it: kneelers/recoil.js. Coming at you: kneelers/attacks.js. Running: royal-vows/stage.js (royalvows.js has all three);
+// - dying: into its own eye, as they always did out here (implode.js), knocked back the way combat.js knocks them. Never anything else: a fade's no good;
+// - the sound of all of it: mix.js.
+// decksview.js has it. `mine` is you, at once; what comes back from the host about your own shots is only what they hit.
 import * as T from 'three';
 import { ARMS } from './guns.js';
-import { KNEELER } from './horde.js';
+import { KNEELER, WINDING } from './horde.js';
 import { Swarm } from './leapsswarm.js';
-import { V, bones, cos, exp, flat, frac, halo, max, min, reaction, rnd, rot, s, shade, sin, skin } from './royalvows.js';
-import { gunSound } from './sidearm.js';
+import { createMix, loadBank } from './mix.js';
+import { LANDS, V, bones, cos, exp, frac, max, min, pose, reaction, rnd, rot, s, shade, sin, skin } from './royalvows.js';
 
-const HEROES = 10; // how many can be reacting to it at once (each is worked out corner by corner)
-// (what a hit does to it is kneelers/recoil.js, on the same branch. Flung up off its hands and round, slammed down on them again, and up and running)
-const FORCE = [1.06, 0.6, 1.25]; // how hard: off a slow gun, off a quick one, and the one that kills it
-const OVER = 0.74; // s from the shot that kills it till it's gone
-const AFTER = 0.95; // s after any other till it's running again
+const { PI } = Math;
+const HEROES = 14; // how many can be doing something of their own at once (each is worked out corner by corner)
+const FORCE = [1.06, 0.6]; // how hard a slow gun hits it, and a quick one
+const AFTER = 0.95; // s till it's running again
 const Y = V(0, 1, 0);
 const Z = V(0, 0, 1);
+const clamp = (x, l = 0, h = 1) => min(h, max(l, x));
+const ease = (x, a, b) => s(a, b, x);
+const seed = (n) => Math.abs(sin(n * 87.473) * 746.27) % 1;
+const hex = (c) => '#' + c.toString(16).padStart(6, '0');
 
 export class Gunfire {
   constructor(view) {
     const { game, L } = view;
-    Object.assign(this, { view, hits: [], bursts: [], age: 9, J: 0 });
+    Object.assign(this, { view, hits: [], swipes: new Map(), fx: [], t: 0, last: -10, critical: false, nextClaw: 0.31, nextBreath: 0.84 });
     this.root = new T.Group();
     view.root.add(this.root);
-    const pool = (g, m, n, order = 6) => { const o = new T.InstancedMesh(g, m, n); (o.frustumCulled = false), (o.count = 0), (o.renderOrder = order), this.root.add(o); return o; };
-    const plane = new T.PlaneGeometry();
-    this.glows = pool(plane, halo(), 400, 7), (this.hot = pool(plane, halo(0xa050ff), 60, 7));
-    this.shadow = pool(plane, shade(), 130, 1);
-    this.dust = pool(new T.OctahedronGeometry(), flat(0x8deaff), 700), (this.sparks = pool(new T.OctahedronGeometry(), flat(0xd58cff), 400));
-    this.core = pool(new T.OctahedronGeometry(), flat(0xffffff), 24, 8);
-    this.shots = [];
-    // the shots themselves, and what comes off them where they land (arsenal/lab.js, on the same branch)
-    this.rays = pool(new T.CylinderGeometry(0.018, 0.034, 1, 5), flat(0xffffff), 60, 7);
-    this.bits = pool(new T.OctahedronGeometry(0.036), flat(0xffffff), 700, 7);
-    this.down = new T.Quaternion().setFromAxisAngle(V(1, 0, 0), -Math.PI / 2);
+    this.shadow = new T.InstancedMesh(new T.PlaneGeometry(), shade(), 150);
+    (this.shadow.frustumCulled = false), (this.shadow.count = 0), (this.shadow.renderOrder = 1), this.root.add(this.shadow);
+    this.down = new T.Quaternion().setFromAxisAngle(V(1, 0, 0), -PI / 2);
     // the crowd: how they run in it
     const air = { uniforms: L.air_, glsl: L.airGlsl };
     this.was = [];
     for (const o of view.swarm.parts.slice(0, 2)) this.was.push([o.material, o.material.vertexShader]), (o.material.vertexShader = o.material.vertexShader.replace('time * 13.', 'time * 1.21 * (23. + 5. * who.y) + .4*sin(13.3*time+who.y*31.)')), (o.material.needsUpdate = true);
-    // and one each for whoever's been hit, with arms and legs that bend
+    // and one each for whoever's been hit, or is coming at you, with arms and legs that bend
     this.heroes = Array.from({ length: HEROES }, () => { const m = new Swarm(game, L.cult, 1, air); this.root.add(m.root); return { m, geo: m.parts.slice(0, 2).map(({ geometry: g }) => ({ g, rest: g.attributes.position.clone(), n: g.attributes.sm.clone() })) }; });
     this.rig = bones(this.heroes[0].geo);
-    this.sight();
+    // the light off it, on what's round about
+    this.lamp = view.lamp(V(0, -9999, 0), 0xffbb77, 9, 2);
+    this.lamp.k = 0;
+    this.sheet();
     this.root.traverse((o) => (o.userData.moves = true));
+    this.listen();
   }
-  put(o, pos, x, y, z, turn) {
-    if (o.count >= o.instanceMatrix.count) return;
-    _M.compose(pos, turn ?? _q.identity(), _v.set(x, y, z)), o.setMatrixAt(o.count++, _M);
+  // The sound of it: once there's a way of making any
+  listen() {
+    const { sound } = this.view.game;
+    if (this.mix || this.asking || !sound?.ctx || sound.ctx.state !== 'running') return;
+    this.asking = true;
+    loadBank().then((bytes) => !this.gone && ((sound.arsenal ??= createMix(sound.ctx, sound.bed, bytes)), (this.mix = sound.arsenal))).catch((e) => console.warn('guns: no sound', e.message)).finally(() => (this.asking = false));
   }
-  glow(at, r, k = 1) {
-    if (this.glows.count < 400) this.glows.setColorAt(this.glows.count, _c.setRGB(min(1, 0.127 * k), min(1, 0.716 * k), min(1, k))); // (0x64dcff)
-    this.put(this.glows, at, r, r, 1, this.view.game.camera.quaternion);
+  get gun() {
+    const g = this.view.game.sidearm;
+    if (g) g.guns = this;
+    return g;
   }
 
-  // --- What happens ---
+  // --- What you do, at once: 'shot', 'load', 'cast' or 'land' ---
+  mine(what, { g, am, b, n, ends }) {
+    const { gun, mix } = this;
+    const i = g - 1;
+    if (what === 'shot') {
+      mix?.shot(i, am, b);
+      gun.fired(i);
+      for (const e of ends) this.fx.push({ start: this.t, p: V(...e), color: hex(ARMS[i].colours[4]), trail: true, mine: true });
+    } else if (what === 'cast') mix?.cast(n), gun.struck(n);
+  }
+
+  // --- What the host says ---
   shot(e, mine) {
     const { game } = this.view;
     const cam = game.camera;
     const i = e.g - 1;
+    const color = hex(ARMS[i].colours[4]);
+    if (mine && game.net.isHost) this.mine('shot', { g: e.g, am: e.am, b: e.b, ends: e.to });
     const from = V(...e.from);
-    const ends = e.to.map((q) => V(q[0], q[1], q[2]));
-    if (!mine) { const gun = game.remote.get(e.p)?.armed?.gun; if (gun) gun.updateWorldMatrix(true, false), from.set(0, 0, gun.userData.tip).applyMatrix4(gun.matrixWorld); }
-    if (mine) (this.age = 0), (this.J = e.to.some((q) => q[3] === 2) ? 2 : 0);
-    const way = V().subVectors(ends[0], from).setY(0).normalize();
-    this.shots.push({ i, t: 0, from, ends, mine, spin: Math.random() * 6, across: V(-way.z, 0, way.x), way });
-    if (this.shots.length > 24) this.shots.shift();
-    const near = mine ? 1 : max(0, 1 - from.distanceTo(cam.position) / 40) ** 1.5;
-    const jet = this.view.L.jet;
-    gunSound(jet, 'shot', i, 0.8 * near);
-    if (e.to.some((q) => q[3] === 2)) gunSound(jet, 'hit', i, 0.8 * near, 0.02);
-    // (a wall, or something big: the burst, at that end of it. One of the crowd has its own: struck)
-    e.to.forEach((q, n) => { if (n < 3 && q[3] >= 0 && !(q[4] && (q[3] === 2 || game.dogs.get(q[4])?.kind === KNEELER))) this.burst(ends[n], from, 1, 0.5); });
+    if (!mine) {
+      const held = game.remote.get(e.p)?.armed?.gun;
+      if (held) held.updateWorldMatrix(true, false), from.set(0, 0, held.userData.tip).applyMatrix4(held.matrixWorld);
+      this.mix?.at('shot', i, e.b, from, cam);
+      this.fx.push({ start: this.t, p: from.clone(), color, muzzle: true });
+      for (const q of e.to) this.fx.push({ start: this.t, p: V(q[0], q[1], q[2]), from, color, trail: true, miss: q[3] < 1 });
+    }
+    let missed = false;
+    for (const [x, y, z, what, id, n, crit] of e.to) {
+      const p = V(x, y, z);
+      if (what > 0) this.damage(p, { n: mine ? n : null, crit, dead: what === 2, color, mine });
+      else if (what === 0 && !missed) (missed = true), mine && this.fx.push({ start: this.t, p, color, trail: true, miss: true, spent: true }), this.mix?.miss(p, cam);
+      void id;
+    }
   }
-  burst(at, from, side, force) {
-    const back = V().subVectors(from, at).setY(0).normalize();
-    this.bursts.push({ at: at.clone(), t: this.view.game.time, side, force, back, across: V().crossVectors(Y, back) });
-    if (this.bursts.length > 9) this.bursts.shift();
-  }
-  // One of them's been hit; dead: and that's the end of it
-  struck(e, dead = false) {
+  slam(e, mine) {
     const { game } = this.view;
-    const t = game.time;
+    const cam = game.camera;
+    const color = hex(ARMS[e.g - 1].colours[4]);
+    const who = !mine && (game.remote.get(e.p)?.group.position ?? null);
+    const hand = who ? V(who.x, who.y + 1.3, who.z) : null;
+    if (mine) this.mix?.slam(e.n, e.to.length), this.gun && (this.gun.shake = 1);
+    else if (hand) this.mix?.at('slam', 0, e.n, hand, cam), this.fx.push({ start: this.t, p: hand, color, nova: e.n });
+    for (const [x, y, z, what, , n] of e.to) this.damage(V(x, y, z), { n: mine ? n : null, dead: what === 2, color, magic: true, from: hand, mine });
+  }
+  other(e) {
+    const p = this.view.game.remote.get(e.p)?.group.position;
+    if (!p) return;
+    const at = V(p.x, p.y + 1.3, p.z);
+    if (e.what === 'cast') this.mix?.at('cast', 0, e.n, at, this.view.game.camera);
+    else this.mix?.at('load', 0, 0, at, this.view.game.camera);
+  }
+  damage(p, { n, crit = 0, dead, color, magic = false, from = null, mine }) {
+    if (mine) (this.last = this.t), (this.critical = Boolean(crit));
+    this.fx.push({ p, start: this.t, n, dead, crit, magic, color, from, seed: Math.random() * 31 });
+    this.lamp.p.copy(p), this.lamp.c.set(crit ? 0xffe28a : color).multiplyScalar(2), (this.lamp.k = max(this.lamp.k, dead ? 1.6 : 0.7));
+    if (!magic) this.mix?.impact(p, this.view.game.camera, dead, crit);
+  }
+  // One of them's been hit, and isn't dead
+  struck(e) {
+    const { game } = this.view;
+    const g = game.dogs.get(e.id);
+    if (!g || g.kind !== KNEELER) return;
+    const { t } = this;
     let o = this.hits.find((h) => h.id === e.id);
-    // (a dead one's gone from the game already, by the time we're told)
-    const g = game.dogs.get(e.id) ?? (dead && e.kind === KNEELER ? { kind: KNEELER, x: e.x, y: e.y, z: e.z, yaw: o?.yaw ?? Math.atan2(e.dx, e.dz) } : null);
-    if (!g || g.kind !== KNEELER) return false;
     if (!o) {
-      if (this.hits.length >= HEROES) { const old = this.hits.findIndex((h) => !h.dead); this.hits.splice(old < 0 ? 0 : old, 1); }
+      if (this.hits.length >= 10) this.hits.shift();
       this.hits.push((o = { id: e.id, k: e.id % 12, list: [], n: 0 }));
     }
     const by = game.lastView?.['c:' + e.by]?.gun;
-    const n = dead ? 2 : by && ARMS[by - 1].rate > 5 ? 1 : 0;
     o.n++;
-    const side = (e.id + o.n) % 2 ? -1 : 1;
-    o.list.push([t, side, FORCE[n]]), o.list.splice(0, max(0, o.list.length - 3));
-    (o.last = t), (o.dead = dead);
-    Object.assign(o, { x: g.x, y: g.y, z: g.z, yaw: g.yaw });
-    const face = _p.set(-sin(g.yaw), 0, -cos(g.yaw));
-    this.burst(V(g.x, g.y + 1.04, g.z).addScaledVector(face, 0.32), game.camera.position, side, FORCE[n]);
-    return true;
+    o.list.push([t, (e.id + o.n) % 2 ? -1 : 1, FORCE[by && ARMS[by - 1].rate > 5 ? 1 : 0]]), o.list.splice(0, max(0, o.list.length - 3));
+    o.last = t;
+    this.swipes.delete(e.id);
+  }
+  // And this one is: how it's thrown, for implode.js. [m/s, how much it's thrown up]
+  thrown(e) {
+    const magic = e.cause === 'cast';
+    const power = magic ? 1.17 : 0.62;
+    const back = magic ? 13 : 3.6;
+    const side = e.id % 2 ? 1 : -1;
+    const [x, z] = [e.dx ?? 0, e.dz ?? 0];
+    this.hits = this.hits.filter((h) => h.id !== e.id), this.swipes.delete(e.id);
+    return [V(x * back - z * side * power * 1.7, 0.44 * power, z * back + x * side * power * 1.7), power];
   }
   // Is one of these doing it for it?
   has(id) {
-    return this.hits.some((h) => h.id === id && !h.dead);
+    return this.hits.some((h) => h.id === id) || this.swipes.has(id);
   }
-  // How one that hasn't been runs: which way's forward and up for it, and how far off the floor it is (they jump)
+  // How one that isn't runs: which way's forward and up for it, and how far off the floor it is (they jump)
   run(g, id, way, top, eye) {
-    const t = this.view.game.time;
+    const { t } = this;
     const i = id % 97;
     const air = max(0, 1 - ((frac(t * 0.74 + rnd(i)) - 0.5) * 5) ** 2) * s(3, 7, Math.hypot(g.x - eye.x, g.z - eye.z));
-    _q.setFromAxisAngle(Y, g.yaw + Math.PI).multiply(rot(0.13 * sin(i + 21 * t), 0.13 * sin(t * 6 + i), 0.13 * cos(i + 19 * t)));
+    _q.setFromAxisAngle(Y, g.yaw + PI).multiply(rot(0.13 * sin(i + 21 * t), 0.13 * sin(t * 6 + i), 0.13 * cos(i + 19 * t)));
     way.copy(Z).applyQuaternion(_q), top.copy(Y).applyQuaternion(_q);
     return 0.86 * air;
   }
 
-  // --- Every frame, after everybody's been put where they are ---
+  // --- Every frame, before anybody's put where they are: who's coming at you ---
+  before(dt) {
+    this.t += dt;
+    const { game } = this.view;
+    for (const [id, g] of game.dogs) if (g.kind === KNEELER && g.state === WINDING && !this.swipes.has(id) && this.swipes.size < 4 && !this.hits.some((h) => h.id === id)) {
+      const type = id % 3;
+      // (0.45 s is how long they take to wind up: horde.js KINDS)
+      const from = LANDS[type] - 0.45;
+      this.swipes.set(id, { at: this.t, type, from, z: pose(from, type).z });
+    }
+    for (const [id, o] of this.swipes) if (!game.dogs.has(id) || this.t - o.at > [1.35, 1.15, 1.9][o.type]) this.swipes.delete(id);
+  }
+  // --- And after ---
   update(dt) {
     const { game } = this.view;
-    const t = game.time;
-    const cam = game.camera;
-    (this.age += dt), (this.step = dt);
-    for (const o of [this.sparks, this.dust, this.glows, this.shadow, this.hot, this.core]) o.count = 0;
-    for (const g of game.dogs.values()) if (g.kind === KNEELER && g.y > -0.2) this.put(this.shadow, _p.set(g.x, 0.016, g.z), 1.9, 2.4, 1, this.down);
-    this.hits = this.hits.filter((h) => t - h.last < (h.dead ? OVER : AFTER));
+    const { t } = this;
+    this.listen(), void this.gun;
+    this.shadow.count = 0;
+    for (const g of game.dogs.values()) if (g.kind === KNEELER && g.y > -0.2) this.pad(g.x, g.z, 1);
+    // (it goes in with the rest of them, and it's gone by the flash)
+    for (const o of this.view.ends.all) if (o.on && o.kind === 'runner') this.pad(o.at.x, o.at.z, 1 - o.u.t.value);
+    this.shadow.instanceMatrix.needsUpdate = true;
+    this.hits = this.hits.filter((h) => t - h.last < AFTER && game.dogs.has(h.id));
+    const busy = [...this.hits, ...[...this.swipes].filter(([id]) => !this.hits.some((h) => h.id === id)).map(([id, o]) => ({ id, swipe: o }))];
     this.heroes.forEach(({ m, geo }, i) => {
+      const h = busy[i];
+      if (!h && !m.count) return;
       m.begin();
-      const h = this.hits[i];
-      if (h) {
-        const g = !h.dead && game.dogs.get(h.id);
-        if (g) Object.assign(h, { x: g.x, y: g.y, z: g.z, yaw: g.yaw });
-        const st = reaction(t, h.k, h.list);
+      const g = h && game.dogs.get(h.id);
+      if (g) {
+        let st;
+        if (h.swipe) {
+          const o = h.swipe;
+          st = pose(o.from + t - o.at, o.type);
+          // (they're nearly on you already: only so much of the lunge)
+          st.P.z -= o.z + 0.68 * (st.z - o.z);
+        } else st = reaction(t, h.k, h.list);
         skin(st, geo, this.rig);
-        const death = h.dead ? s(0.36, 0.72, t - h.last) : 0;
-        const size = 1;
-        const pos = st.P.clone();
-        (pos.z -= death * 2), (pos.y -= death * 1.6);
-        _q.setFromAxisAngle(Y, h.yaw + Math.PI);
-        pos.multiplyScalar(size).applyQuaternion(_q), (pos.x += h.x), (pos.y += h.y), (pos.z += h.z);
-        const Q = _q.clone().multiply(st.Q);
-        m.put(pos, Z.clone().applyQuaternion(Q), Y.clone().applyQuaternion(Q), size * (1 - 0.7 * death), 0, 0.37 + h.k * 0.043, true);
-        if (h.dead) this.put(this.shadow, _p.set(pos.x, 0.016, pos.z), 2.1 * (1 - death), 2.64 * (1 - death), 1, this.down);
+        _q.setFromAxisAngle(Y, g.yaw + PI);
+        const pos = st.P.applyQuaternion(_q);
+        (pos.x += g.x), (pos.y += g.y), (pos.z += g.z);
+        const Q = _q.multiply(st.Q);
+        const [way, up] = [V(0, 0, 1).applyQuaternion(Q), V(0, 1, 0).applyQuaternion(Q)];
+        const id = 0.37 + (h.id % 12) * 0.043;
+        m.put(pos, way, up, 1, 0, id, true);
+        // (just how it is: if it dies now, that's how it starts)
+        this.view.poses.set(h.id, { kind: 'runner', gait: 0, id, m: m.pose(pos, way, up, 1).clone() });
       }
       m.end();
     });
-    this.bursts = this.bursts.filter((b) => t - b.t < 0.64);
-    for (const b of this.bursts) this.impact(t - b.t, b, cam);
-    for (const o of [this.sparks, this.dust, this.shadow]) o.instanceMatrix.needsUpdate = true;
-  }
-  impact(age, { at: pos, side, force, back, across }, cam) {
-    if (age < 0) return;
-    const far = max(1, min(2.2, pos.distanceTo(cam.position) / 4)); // (bigger than theirs, a way off: there are a third as many pixels here)
-    const size = 1.98 * force * (1 - s(0, 0.124, age));
-    if (size > 0.001) this.put(this.hot, pos, size, size, 1, cam.quaternion);
-    if (size > 0.001) this.put(this.core, pos, size * 0.08, size * 0.08, size * 0.08);
-    this.glow(pos, 1.3 * (1 - s(0.03, 0.19, age)), 3);
-    for (let j = 0; j < 53; j++) {
-      const [x, y, z] = [side * -1.9 + 5 * (rnd(j + 6) - 0.5), 7 * rnd(j + 9) - 2.3, 5 * rnd(j + 321) - 3.8];
-      const dir = V().addScaledVector(across, x).addScaledVector(back, z);
-      dir.y += y;
-      const at = pos.clone().addScaledVector(dir, age * force);
-      at.y -= 6.8 * age * age;
-      const r = 0.028 * far * (1 - s(0.05, 0.18 + 0.41 * rnd(j + 144), age));
-      if (at.y < 0 || r < 0.001) continue;
-      this.put(j % 3 === 0 ? this.sparks : this.dust, at, r * 0.54, r * (1.3 + 4 * rnd(j)), r * 0.54, _q.setFromUnitVectors(Y, dir.normalize()));
-      if (j % 3) this.glow(at, 3 * r, 0.5);
+    this.lamp.k *= exp(-17 * dt);
+    // one of them near you at a time, scratching at the deck, or breathing
+    if (this.mix && (t >= this.nextClaw || t >= this.nextBreath)) {
+      const cam = game.camera;
+      const near = [...game.dogs.values()].filter((g) => g.kind === KNEELER && g.y > -0.2 && Math.hypot(g.x - cam.position.x, g.z - cam.position.z) < 7);
+      const one = (n) => { const g = near[Math.floor(seed(n) * near.length) % near.length]; return V(g.x, g.y + 1, g.z); };
+      if (t >= this.nextClaw) { if (near.length) this.mix.nearby(one(t), cam, false); this.nextClaw = t + 0.19 + 0.17 * seed(t); }
+      if (t >= this.nextBreath) { if (near.length) this.mix.nearby(one(t + 2), cam, true); this.nextBreath = t + 1.47 + seed(t); }
     }
   }
-  // The shots, and what comes off them
-  fly(dt) {
-    this.rays.count = this.bits.count = 0;
-    for (const { i, t: u, from, ends, spin, across, way } of this.shots) {
-      const light = _c.set(ARMS[i].colours[4]);
-      if (u < 0.093) for (const b of ends) {
-        const d = _d.subVectors(b, from);
-        const long = d.length();
-        this.rays.setColorAt(min(59, this.rays.count), light);
-        this.put(this.rays, _p.lerpVectors(from, b, 0.5), i === 8 ? 3 : 1, long, i === 8 ? 3 : 1, _q.setFromUnitVectors(Y, d.normalize()));
-      }
-      if (u < 0.44) for (let j = 0; j < 32; j++) {
-        // (x is across the way it went, z back along it)
-        let [x, y, z] = [sin(j * 17) * 2 * u, cos(j * 6.6) * 2 * u, sin(j * 15) * 2 * u];
-        if ([6, 9, 13].includes(i)) { const angle = (j * Math.PI) / 16, radius = u * (i === 9 ? 3 : 1.9); (x = cos(angle) * radius), (y = sin(angle) * radius), (z = 0.2 * sin(i * angle)); }
-        if (i === 4 || i === 12) y += u * 2.5;
-        y -= u * u * 3;
-        const at = _p.copy(ends[j % ends.length]).addScaledVector(across, x).addScaledVector(way, -z);
-        at.y += y;
-        const size = (1 - u / 0.45) * 0.83;
-        this.bits.setColorAt(min(699, this.bits.count), j % 4 ? light : _w.set(0xfff8de));
-        this.put(this.bits, at, size, size * (1 + (i % 4)), size, _q.setFromAxisAngle(way, spin + u * 6 + j));
-      }
-    }
-    for (const o of this.shots) o.t += dt;
-    this.shots = this.shots.filter((o) => o.t < 0.44);
-    for (const o of [this.rays, this.bits, this.core]) (o.instanceMatrix.needsUpdate = true), o.instanceColor && (o.instanceColor.needsUpdate = true);
-  }
-  // And once the camera's where it's going to be: the kick, and the shot out of the end of it
-  aim() {
-    const { game } = this.view;
-    const gun = game.sidearm;
-    const on = Boolean(gun?.on) && !game.filmed;
-    if (!on && this.aimed) game.cam.fovSet = 0; // (your own way of seeing again)
-    this.aimed = on;
-    if (on) {
-      gun.view(game.camera);
-      game.fpCam?.updateMatrixWorld(true), gun.root.updateWorldMatrix(true, true);
-      const muzzle = gun.muzzle(game.camera, game.fpOn ? game.fpCam : game.camera, V());
-      for (const o of this.shots) if (o.mine && o.t < 0.1) o.from.copy(muzzle);
-    }
-    this.fly(this.step ?? 0);
-    for (const o of [this.glows, this.hot]) (o.instanceMatrix.needsUpdate = true), o.instanceColor && (o.instanceColor.needsUpdate = true);
-    this.cross(on);
+  pad(x, z, k) {
+    if (this.shadow.count >= 150 || k < 0.02) return;
+    this.shadow.setMatrixAt(this.shadow.count++, _M.compose(_p.set(x, 0.016, z), this.down, _v.set(1.95 * k, 2.6 * k, 1)));
   }
 
-  // The crosshair: opens as it kicks, and a cross in it for each shot
-  sight() {
-    this.el = Object.assign(document.createElement('canvas'), { width: 120, height: 120 });
-    this.el.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:3';
-    this.dim = document.createElement('div');
-    this.dim.style.cssText = 'position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 50%,#05021900 22%,#040014b0 104%)';
-    document.getElementById('hud').before(this.dim), document.body.append(this.el); // (behind everything on the screen)
-  }
-  cross(on) {
-    for (const o of [this.el, this.dim]) o.style.display = on ? '' : 'none';
+  // --- Once the camera's where it's going to be ---
+  aim() {
+    const { game } = this.view;
+    const { gun } = this;
+    const on = Boolean(gun?.on) && !game.filmed && !game.obs;
+    if (on) gun.view(game.camera);
+    else if (this.aimed) gun?.back(), (game.cam.fovSet = 0);
+    this.aimed = on;
     document.body.classList.toggle('shooting', on);
-    if (!on) return;
-    const big = max(0.7, window.innerHeight / 648);
-    this.el.style.width = this.el.style.height = 120 * big + 'px';
-    const ctx = this.el.getContext('2d');
-    const kick = exp(-this.age * 22);
-    ctx.clearRect(0, 0, 120, 120), ctx.save(), ctx.translate(60, 60);
-    (ctx.shadowColor = '#000'), (ctx.shadowBlur = 4);
-    for (let i = 0; i < 4; i++) {
-      ctx.rotate(Math.PI / 2);
-      (ctx.fillStyle = 'white'), ctx.fillRect(-1, 10 + kick * 8, 2, 6);
-      if (this.age < 0.105) ctx.rotate(0.785), (ctx.fillStyle = this.J === 2 ? '#ffbf51' : '#fff'), ctx.fillRect(-1.5, 5, 3, this.J === 2 ? 15 : 9), ctx.rotate(-0.785);
-    }
-    (ctx.fillStyle = 'white'), ctx.fillRect(-1.5, -1.5, 3, 3), ctx.restore();
+    this.paint(on);
   }
+  // The sheet it's all drawn on, behind what's on the screen: as many lines as the game's got, scaled up with it (ps1.js)
+  sheet() {
+    this.el = document.createElement('canvas');
+    this.el.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;image-rendering:pixelated';
+    document.getElementById('hud').before(this.el);
+    this.ctx = this.el.getContext('2d');
+  }
+  // World contacts are put on it afresh each frame, so they stay where they are out there, however you're moving. (arsenal/combat.js paint. It was drawn 650 lines tall, so this counts in those)
+  paint(on) {
+    const { game } = this.view;
+    const { ctx, t, fx, gun } = this;
+    const cam = game.camera;
+    const { x: W, y: H } = game.ps1.res.value;
+    if (this.el.width !== W || this.el.height !== H) (this.el.width = W), (this.el.height = H);
+    ctx.setTransform(1, 0, 0, 1, 0, 0), ctx.clearRect(0, 0, W, H);
+    if (!on && !fx.length) return;
+    const K = H / 650;
+    const [w, h] = [W / K, 650];
+    ctx.setTransform(K, 0, 0, K, 0, 0);
+    const thin = 0.9 / K; // (nothing thinner than you'd see)
+    const xy = (v) => { const n = _n.copy(v).project(cam); return [(1 + n.x) * w * 0.5, (1 - n.y) * h * 0.5, n.z]; };
+    const line = (x, y, a, b, c, l = 1) => { (ctx.strokeStyle = c), (ctx.lineWidth = max(thin, l)), ctx.beginPath(), ctx.moveTo(x, y), ctx.lineTo(a, b), ctx.stroke(); };
+    const circle = (x, y, r, c, l = 1, arc = PI * 2) => { (ctx.strokeStyle = c), (ctx.lineWidth = max(thin, l)), ctx.beginPath(), ctx.arc(x, y, max(0, r), 0, arc), ctx.stroke(); };
+    const glow = (x, y, r, c) => {
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, '#ffffff'), g.addColorStop(0.12, c + 'dd'), g.addColorStop(0.44, c + '40'), g.addColorStop(1, c + '00');
+      (ctx.fillStyle = g), ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
+    };
+    const [cx, cy] = [w / 2, h / 2];
+    const color = on ? hex(ARMS[gun.n].colours[4]) : '#ffffff';
+    const [mx, my] = on ? xy(gun.muzzle(cam, _a)) : [cx, h];
+    const [hx, hy] = on ? xy(gun.hand(cam, _b)) : [cx, h];
+    const u = on ? gun.t - gun.cast : 99;
+    const since = on ? gun.t - gun.shot : 99;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    // Narrow tracer cores and broad halos fade faster than the shower of fragments.
+    if (since < 0.086) glow(mx, my, max(2, h * 0.16 * (1 - since / 0.09)), color);
+    for (let n = fx.length - 1; n >= 0; n--) {
+      const f = fx[n],
+        a = t - f.start;
+      ctx.globalAlpha = 1;
+      if (a > 0.69) { fx.splice(n, 1); continue; }
+      const [x, y, deep] = xy(f.p);
+      if (deep > 1) continue;
+      const c = f.crit ? '#ffce64' : f.color;
+      if (f.muzzle) { if (a < 0.086) glow(x, y, clamp((h / cam.position.distanceTo(f.p)) * 0.5, 10, 90) * (1 - a / 0.09), c); continue; }
+      if (f.nova !== undefined) { if (a < 0.43) (ctx.globalAlpha = 1 - a / 0.43), circle(x, y, (h / max(1, cam.position.distanceTo(f.p))) * (0.3 + (a / 0.43) * [1.2, 2.4, 5][f.nova]), c, 4 * (1 - a / 0.43)); continue; }
+      if (f.trail) {
+        if (a < 0.082 && !f.spent) {
+          const [fx_, fy, back] = f.mine ? [mx, my, 0] : xy(f.from);
+          if (back <= 1) (ctx.globalAlpha = 1 - a / 0.082), line(fx_, fy, x, y, c + '65', 5), line(fx_, fy, x, y, '#fff', 1.3);
+        }
+        if (f.miss && a < 0.14) (ctx.globalAlpha = 1), glow(x, y, 14, c);
+        continue;
+      }
+      ctx.globalAlpha = 1;
+      const r = clamp(h / (cam.position.distanceTo(f.p) * 1.18), 22, 175);
+      if (a < 0.18) glow(x, y, (f.dead ? 0.84 : 0.48) * r * (1 - a / 0.19), c), circle(x, y, r * (0.14 + 2.45 * a), c, 1.7 * (1 - a / 0.18));
+      // Forked tethers connect only enemies actually struck by the gauntlet.
+      if (f.magic && a < 0.2) {
+        const [ox, oy, back] = f.from ? xy(f.from) : [hx, hy, 0];
+        if (back <= 1) for (let b = 0; b < 2; b++) {
+          let px = ox, py = oy;
+          for (let j = 1; j <= 12; j++) {
+            const l = j / 12,
+              amp = sin(l * PI) * min(24, Math.hypot(ox - x, oy - y) * 0.16);
+            const ax = ox + (x - ox) * l + amp * sin(211 * t + j * 7 + b),
+              ay = oy + (y - oy) * l + amp * cos(117 * t + j * 3 + b);
+            line(px, py, ax, ay, c + '50', 6), line(px, py, ax, ay, b ? c : '#fff', 1.4);
+            (px = ax), (py = ay);
+          }
+        }
+      }
+      ctx.globalAlpha = 1 - ease(a, 0.1, 0.51);
+      for (let j = 0; j < (f.dead ? 33 : 13); j++) {
+        const b = f.seed + j * 2.4,
+          speed = r * (1 + seed(j + f.seed) * 3.3),
+          dx = cos(b) * speed,
+          dy = sin(b) * speed - r * 0.37;
+        const X = x + dx * a,
+          Y1 = y + dy * a + 3.1 * r * a * a;
+        line(X, Y1, X + dx * 0.035, Y1 + (dy + 6.2 * r * a) * 0.035, j % 3 ? c : '#fff', j % 2 ? 1.45 : 2.3);
+      }
+      if (f.n) {
+        ctx.globalAlpha = 1 - ease(a, 0.28, 0.55);
+        ctx.font = 'bold ' + max(9 / K, f.crit ? 20 : 15) + 'px Arial';
+        ctx.fillStyle = f.crit ? '#ffcf65' : '#fff';
+        ctx.fillText(f.n, x + 18 + seed(f.seed) * 32, y - 17 - 65 * a);
+      }
+      ctx.globalAlpha = 1;
+    }
+    ctx.globalAlpha = 1;
+    // Interlocked rotating vow rings follow the real palm, then expand off the fist.
+    if (u >= 0 && u < 0.63) {
+      const { combo } = gun;
+      const charge = ease(u, 0, 0.17) * (1 - ease(u, 0.32, 0.63)),
+        radius = h * (0.057 + 0.037 * combo) * charge;
+      ctx.globalAlpha = 0.38;
+      glow(hx, hy, max(1, radius * 1.41), color);
+      ctx.globalAlpha = 0.92;
+      ctx.save();
+      ctx.translate(hx, hy);
+      ctx.rotate(u * 7);
+      for (const j of [-1, 1]) circle(j * radius * 0.34, 0, radius * 0.73, '#ffe49c', 1.7);
+      circle(0, 0, radius * 1.29, color, 2);
+      for (let j = 0; j < 12; j++) ctx.rotate(PI / 6), line(radius, 0, radius * 1.46, 0, j % 2 ? color : '#fff', 1.65);
+      ctx.restore();
+      if (u > 0.2) {
+        const a = (u - 0.2) / 0.43;
+        ctx.globalAlpha = 1 - a;
+        if (combo === 1) {
+          ctx.save(), ctx.translate(cx, cy), ctx.rotate(-1.15 + a * 3.2);
+          for (let j = 0; j < 6; j++) circle(0, 0, h * (0.32 + j * 0.008), j === 3 ? '#fff' : color, 3, PI * 0.96);
+          ctx.restore();
+        } else circle(cx, cy, h * (0.05 + a * (combo === 2 ? 1.1 : 0.55)), color, 4 * (1 - a));
+      }
+    }
+    ctx.restore();
+    if (!on) return;
+    // Reticle opens with recoil. Gold ticks confirm a precision hit.
+    const gap = 6 + gun.kick * 6 - gun.ads * 3;
+    ctx.save();
+    ctx.translate(cx, cy);
+    (ctx.shadowBlur = 4), (ctx.shadowColor = 'black');
+    for (let j = 0; j < 4; j++) {
+      ctx.rotate(PI / 2);
+      line(gap, 0, gap + 5, 0, 'white', 1.6);
+      if (t - this.last < 0.126) line(4, 4, 11, 11, this.critical ? '#ffd369' : '#fff', 2.3);
+    }
+    (ctx.fillStyle = 'white'), ctx.fillRect(-1, -1, 2, 2);
+    ctx.restore();
+  }
+  // Out of there: nothing left ringing, or drawn
   stop() {
-    if (this.aimed) this.view.game.cam.fovSet = 0;
-    this.aimed = false, this.cross(false);
+    (this.fx.length = 0), (this.hits = []), this.swipes.clear();
+    this.mix?.reset();
+    if (this.aimed) this.view.game.sidearm?.back(), (this.view.game.cam.fovSet = 0);
+    this.aimed = false;
+    document.body.classList.remove('shooting');
+    this.paint(false);
   }
   dispose() {
-    this.stop();
-    this.el.remove(), this.dim.remove();
+    this.stop(), (this.gone = true);
+    this.el.remove();
     for (const [m, v] of this.was) (m.vertexShader = v), (m.needsUpdate = true);
     for (const { m } of this.heroes) m.dispose();
-    this.root.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
+    this.shadow.geometry.dispose(), this.shadow.material.dispose(), this.shadow.dispose();
     this.root.removeFromParent();
   }
 }
-const [_p, _v, _d] = [V(), V(), V()];
-const [_M, _q, _c, _w] = [new T.Matrix4(), new T.Quaternion(), new T.Color(), new T.Color()];
+const [_p, _v, _n, _a, _b] = [V(), V(), V(), V(), V()];
+const [_M, _q] = [new T.Matrix4(), new T.Quaternion()];

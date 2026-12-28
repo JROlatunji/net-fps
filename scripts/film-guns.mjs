@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Films of Jamal's transformation and his rifle (guns.js), out of the real game, a frame at a time: node scripts/film-guns.mjs <folder> <dress | shoot> [fps, or a list of seconds]
+// Films of Jamal's transformation and his rifle (guns.js), out of the real game, a frame at a time: node scripts/film-guns.mjs <folder> <dress | shoot | combat> [fps, or a list of seconds]
 //   WHO=dj: whose. RELOAD=3: R, that many seconds in. BUILT=1: dist/ is already built. PARTS=3: that many browsers at once, each its own bit of it (dress only; the fight's one after another). W, H: how big. HUD=1: with everything on the screen.
 import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
@@ -27,7 +27,7 @@ const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=sw
 const errors = new Set();
 const list = how.includes(',') || Number(how) < 2 ? how.split(',').map(Number) : null;
 const fps = list ? 30 : Number(how);
-const long = what === 'dress' ? DRESSING : Number(LONG);
+const long = what === 'dress' ? DRESSING : what === 'combat' ? 11 : Number(LONG);
 const times = list ?? Array.from({ length: Math.floor(long * fps) }, (_, i) => i / fps);
 
 async function open() {
@@ -66,7 +66,7 @@ if (what === 'dress') {
   }));
 } else {
   const page = await open();
-  await page.evaluate((RELOAD) => {
+  await page.evaluate(([RELOAD, ALL]) => {
     const g = window.__game;
     const W = g.net.world;
     W.dir.t = 999;
@@ -82,7 +82,7 @@ if (what === 'dress') {
     window.heard = (t) => { for (const e of W.log) if (e.seq > from) (from = e.seq), (e.k === 'kill' || e.what === 'lost') && (window.ends ??= []).push([+t.toFixed(2), e.cause ?? e.what, e.kind]); };
     const now = { f: 0, s: 0, atk: false };
     Object.defineProperty(g, 'active', { get: () => true, set() {} });
-    g.sampleInput = (dt) => ({ sprint: false, aim: false, jump: false, use: false, sw: g.swapCount + (window.pressed ? 1 : 0), sk: g.skipCount, yaw: g.yaw, pitch: g.pitch, dt, ...now });
+    g.sampleInput = (dt) => { const [y, p] = g.sidearm?.kicked ?? [0, 0]; return { sprint: false, aim: g.focusing, jump: false, use: false, sw: g.swapCount + (window.pressed ? 1 : 0), ml: g.castCount, fo: g.focusing, sk: g.skipCount, yaw: g.yaw + y, pitch: g.pitch + p, dt, ...now }; };
     window.play = (dt, t) => {
       const h = W.horde;
       let best = null;
@@ -108,21 +108,52 @@ if (what === 'dress') {
       const [sin, cos] = [Math.sin(g.yaw), Math.cos(g.yaw)];
       const keys = { f: -vx * sin - vz * cos, s: vx * cos - vz * sin, atk: t > 1.15 && best && best.off < 0.16 && best.d < 26 && seen > 0.06 };
       window.pressed = RELOAD > 0 && t > RELOAD; // (R)
+      // (combat: from the hip, looking down it, loading it, and the three strikes; and then on)
+      if (ALL) { const at = (a, b) => t > a && t < b; keys.atk = (at(1, 2.2) || at(2.6, 3.4) || t > 9) && keys.atk; g.aimHeld = at(2.2, 3.5); window.pressed = t > 3.7; g.castCount = [5.9, 6.8, 7.7].filter((q) => t > q).length; if (t < 1 || at(5.6, 8.6)) keys.f = 0; }
       Object.assign(now, keys);
     };
-  }, Number(RELOAD));
+  }, [Number(RELOAD), what === 'combat']);
+  // (combat: with what it sounds like too, out of the real mix, on the film's own clock: combat.wav)
+  if (what === 'combat') {
+    await page.waitForTimeout(500);
+    await page.evaluate((long) => {
+      const g = window.__game;
+      const off = (window.off = new OfflineAudioContext(2, 48000 * long, 48000));
+      window.clock = 0;
+      const ctx = new Proxy(off, { get(t, k) { if (k === 'currentTime') return window.clock; if (k === 'state') return 'running'; const v = t[k]; return typeof v === 'function' ? v.bind(t) : v; } });
+      const [G, real] = [g.scenery.decks.guns, g.sound];
+      (G.mix = null), (G.asking = false), (g.sound = { ctx, bed: off.destination }), G.listen(), (g.sound = real);
+    }, long + 1);
+    await page.waitForFunction(() => window.__game.scenery.decks.guns.mix);
+  }
   for (let i = 0; i < times.length; i++) {
     const from = i ? times[i - 1] : 0;
     await page.evaluate(([from, to]) => {
       const g = window.__game;
       const n = Math.max(1, Math.round((to - from) * 60));
-      for (let k = 1; k <= n; k++) { const t = from + ((to - from) * k) / n; window.play(1 / 60, t), (g.time += 1 / 60), g.updatePlay(1 / 60), window.heard(t); }
+      for (let k = 1; k <= n; k++) { const t = from + ((to - from) * k) / n; (window.clock = t), window.play(1 / 60, t), (g.time += 1 / 60), g.updatePlay(1 / 60), window.heard(t); }
       g.hud.setCinematic(false), g.render();
     }, [from, times[i]]);
     await shoot(page, i);
   }
 }
-if (what === 'shoot') console.log(await browser.contexts()[0].pages()[0].evaluate(() => { const w = window.__game.net.world; const by = {}; for (const [, c] of window.ends ?? []) by[c] = (by[c] ?? 0) + 1; return `${w.kills} dead (${JSON.stringify(by)}), ${w.horde.alive} left`; }));
+if (what === 'combat') {
+  const pcm = await browser.contexts()[0].pages()[0].evaluate(async () => {
+    const b = await window.off.startRendering();
+    const [l, r] = [b.getChannelData(0), b.getChannelData(1)];
+    const o = new Int16Array(2 * l.length);
+    l.forEach((v, i) => ((o[2 * i] = 32767 * Math.max(-1, Math.min(1, v))), (o[2 * i + 1] = 32767 * Math.max(-1, Math.min(1, r[i])))));
+    let t = '';
+    const u = new Uint8Array(o.buffer);
+    for (let i = 0; i < u.length; i += 32768) t += String.fromCharCode(...u.subarray(i, i + 32768));
+    return btoa(t);
+  });
+  const d = Buffer.from(pcm, 'base64');
+  const h = Buffer.alloc(44);
+  h.write('RIFF', 0), h.writeUInt32LE(36 + d.length, 4), h.write('WAVEfmt ', 8), h.writeUInt32LE(16, 16), h.writeUInt16LE(1, 20), h.writeUInt16LE(2, 22), h.writeUInt32LE(48000, 24), h.writeUInt32LE(192000, 28), h.writeUInt16LE(4, 32), h.writeUInt16LE(16, 34), h.write('data', 36), h.writeUInt32LE(d.length, 40);
+  writeFileSync(join(dir, 'combat.wav'), Buffer.concat([h, d]));
+}
+if (what !== 'dress') console.log(await browser.contexts()[0].pages()[0].evaluate(() => { const w = window.__game.net.world; const by = {}; for (const [, c] of window.ends ?? []) by[c] = (by[c] ?? 0) + 1; return `${w.kills} dead (${JSON.stringify(by)}), ${w.horde.alive} left`; }));
 console.log(times.length, 'frames');
 for (const e of [...errors].slice(0, 8)) console.log('ERR', e);
 await browser.close();

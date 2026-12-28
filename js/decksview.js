@@ -343,7 +343,7 @@ export class DecksView {
         // The lunging head can cross the near plane. Keep it below the sight at arm's length.
         const space = soft((Math.hypot(eye.x - g.x, eye.z - g.z) - .42) / 1.12);
         // (one that's been shot is somebody else's to draw, and the rest run and jump as they do in that. gunfire.js)
-        if (k.gu && this.guns?.has(id)) { this.poses.set(id, { kind: 'runner', gait: 0, id: 0.5, m: S.pose(_v, way, top, 1).clone() }); continue; }
+         if (k.gu && this.guns?.has(id)) continue;
         if (k.gu && this.guns && !up && g.state === CHASING) _v.y += this.guns.run(g, id, way, top, eye);
         const how = [_v.clone(), way.clone(), top.clone(), k.gu ? 0.72 + 0.25 * space : 0.72 + space * (0.48 + 0.15 * r), g.state === CHASING || up ? 1 : r > 0.3 && !over ? 0.5 + 0.5 * Math.sin(time * 30) : g.state === STAGGERED ? 0.9 : 0.1, some(id, 5)];
         S.put(...how, true);
@@ -422,7 +422,6 @@ export class DecksView {
 
   // One of them's dead: into its own eye (implode.js)
   killed(e) {
-    if (e.cause === 'gun' && this.guns?.struck(e, true)) return void (this.lost.set(e.id, this.game.time), this.game.dogs.delete(e.id), this.poses.delete(e.id));
     const p = this.poses.get(e.id);
     this.lost.set(e.id, this.game.time);
     this.game.dogs.delete(e.id);
@@ -430,11 +429,15 @@ export class DecksView {
     if (o) (o.root.visible = false), (o.id = null), this.who.delete(e.id);
     if (!p) return;
     this.poses.delete(e.id);
-    const v = e.what === 'lost' ? V(0, e.y < -1 ? -9 : 0.4, 0) : V((e.dx ?? 0) * 2.8, 0.6, (e.dz ?? 0) * 2.8);
+    // (shot, or struck with the gauntlet: thrown further, and up off the floor and down again as it goes. gunfire.js)
+    const [thrown, power] = (e.cause === 'gun' || e.cause === 'cast') && p.kind === 'runner' && this.guns ? this.guns.thrown(e) : [];
+    const v = thrown ?? (e.what === 'lost' ? V(0, e.y < -1 ? -9 : 0.4, 0) : V((e.dx ?? 0) * 2.8, 0.6, (e.dz ?? 0) * 2.8));
     const it = this.ends.go(p.kind, p.m, { gait: p.gait ?? 0, id: p.id ?? 0.5, v });
+    (it.power = power ?? 0), (it.baseY = it.from.elements[13]);
     const near = clamp(1 - it.at.distanceTo(this.game.camera.position) / 40);
     const { jet } = this.L;
-    if (jet?.ready) gulp(jet.ready, jet.out(jet.ready), jet.ready.currentTime + 0.01, 0.9 * near, it.slow);
+    if (power && this.guns.mix) this.guns.mix.death(it.at, this.game.camera, it.slow);
+    else if (jet?.ready) gulp(jet.ready, jet.out(jet.ready), jet.ready.currentTime + 0.01, 0.9 * near, it.slow);
   }
   hear(name, level, delay, rate, e) {
     const { sound, camera } = this.game;
@@ -470,6 +473,8 @@ export class DecksView {
       case 'sang': { const b = this.sung.get(e.b); if (b) this.burst(_p.copy(b.from).addScaledVector(b.v, game.time - b.at).clone(), 0xbfeaff, 14, 3, 0.1), this.sung.delete(e.b); if (mine) (game.shake = Math.max(game.shake ?? 0, 0.3)), this.hear('sdFlinch', 0.5, 0, 1.4); break; }
       case 'perch': this.hear('bell', 0.6, 0, 0.5, e); break;
       case 'shot': (this.guns ??= new Gunfire(this)).shot(e, mine); break;
+      case 'blast': (this.guns ??= new Gunfire(this)).slam(e, mine); break;
+      case 'cast': case 'load': if (!mine) this.guns?.other(e); else if (e.what === 'cast' && game.net.isHost) this.guns?.mine('cast', e); break;
       case 'watcher': this.hear('sdRumble', 0.6, 0, 1.4, e); break;
       case 'beam': if (mine) this.hear('sdFlinch', 0.7, 0, 1.6); break;
       case 'charged': this.hear('thunder', 1, 0, 0.45), this.hear('sdRumble', 1, 0.1, 0.5), (this.plugged = game.time); break;
@@ -522,9 +527,11 @@ export class DecksView {
     for (const o of this.marks) o.visible = false;
     for (const o of this.gazes) o.visible = false;
     for (const o of this.eyeLamps) o.k = 0;
+    if (k.gu) (this.guns ??= new Gunfire(this)).before(dt);
     this.cultists(d, k, time, dt);
     this.finale(k, time, dt);
-    if (k.gu) (this.guns ??= new Gunfire(this)).update(dt, time);
+    if (k.gu) this.guns.update(dt);
+    for (const o of this.ends.all) if (o.on && o.power) { const age = o.age + dt; o.from.elements[13] = o.baseY + Math.max(0, age * (3.7 * o.power - 8.2 * age)); }
     this.ends.update(dt);
     // (there are a lot of them in here, and most go off right in front of you: up close they don't flash, or it'd be all you ever saw)
     for (const o of this.ends.all) if (o.on) { const near = o.at.distanceTo(eye); if (near < 5) (o.flash.visible = o.flash.visible && near > 3.5), (o.u.full.value *= Math.max(0.12, (near / 5) ** 2)); }
@@ -565,7 +572,7 @@ export class DecksView {
       if (c.shots !== o.armed.shots) (o.armed.shots = c.shots), (o.armed.at = time);
       const m = game.lastView[id];
       kit.bare(), kit.move(time + id.length, 0.25);
-      if (!c.down) holdGun(o.figure, gun, m?.pitch ?? 0, Math.exp(-20 * (time - o.armed.at)));
+      if (!c.down) holdGun(o.figure, gun, m?.pitch ?? 0, Math.exp(-20 * (time - o.armed.at)), c);
     }
   }
 

@@ -165,6 +165,7 @@ export function stepCombat(world, p, input) {
   c.useHeld = input.use;
   if (usePressed) c.usePresses++;
   if (c.down) {
+    c.ca = 9, (c.rl = 0), (c.left = 0); // (guns.js: whatever you were in the middle of)
     c.atk = input.atk;
     return;
   }

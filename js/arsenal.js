@@ -1,9 +1,9 @@
-// Everybody's gun, and how it's fired and reloaded: the other agent's Wedding Arsenal (animations/party-transformations/arsenal, lab.js and reload.js, on claude/party-transformations; the
+// Everybody's gun, and how it's fired and reloaded: the other agent's Wedding Arsenal (animations/party-transformations/arsenal, lab.js and reload.js, at 3457329 on claude/party-transformations; the
 // Groom, Dec 28: “Use the animations as they're uploaded, but remake the models the same way you did for Jamal”). The building of each and every number in how they move is theirs as it was;
 // what the shapes are made of is ours (whittle.js). So don't tidy it: that way what they change can be brought over again. They point along -x, and the first person view of them's sidearm.js.
 /* eslint-disable */
 import * as T from 'three';
-import { STUFF, V, box as boxShape, cyl, gem as gemShape, group, hoop as hoopShape, mesh, slab, tube } from './whittle.js';
+import { STUFF, V, box as boxShape, cyl, gem as gemShape, group, hoop as hoopShape, mesh, octa, slab, sphere, tube } from './whittle.js';
 
 const { PI, sin, cos, exp } = Math;
 const toRoot = (root, v) => (root.updateWorldMatrix(true, false), root.worldToLocal(v));
@@ -133,11 +133,100 @@ function rig({
     }
     fingers.push(row);
   }
+  // The second strike extrudes a faceted blade along the gauntlet and collapses
+  // it back into its gold rail before the fingers return to the foregrip.
+  const blade = group(hand);
+  blade.position.set(-0.12, 0.31, 0.105);
+  for (let n = 0; n < 3; n++) {
+    const shard = mesh(
+      blade,
+      octa(),
+      [light, core, gold][n],
+      -1.02,
+      0.03 * n,
+      0.073 * n,
+    );
+    shard.scale.set(1.52 - 0.09 * n, 0.182 - 0.047 * n, 0.086);
+  }
   const thumb = group(hand);
   thumb.position.set(0.175, 0.172, -0.045);
   box(0.11, 0.059, 0, 0.303, 0.177, 0.18, black, 0.44, thumb);
   box(0.206, 0.154, -0.084, 0.156, 0.235, 0.188, body, 0.35, thumb);
-  const wrist = group(sleeve);
+  // The support arm lives in view space. Keep the palm on the moving weapon
+  // while allowing the elbow to fold outward independently of barrel roll.
+  sleeve.matrixAutoUpdate = false;
+  const forearm = group(sleeve),
+    upper = group(sleeve);
+  function band(parent, a, b, r0, r1, material) {
+    mesh(parent, cyl(r1, r0, b - a, 16), material, 0, (a + b) / 2, 0);
+  }
+  // Normalized distances along each bone. Leave flexible fabric exposed
+  // at the wrist and elbow so the plates never have to bend at the joint.
+  band(upper, 0, 1, 0.053, 0.081, dark);
+  band(upper, 0.19, 0.24, 0.065, 0.068, gold);
+  band(upper, 0.24, 0.8, 0.068, 0.085, body);
+  band(forearm, 0, 0.96, 0.032, 0.055, black);
+  for (let i = 0; i < 4; i++) {
+    band(forearm, 0.015 + i * 0.034, 0.036 + i * 0.034, 0.035, 0.036, dark);
+    band(forearm, 0.79 + i * 0.046, 0.824 + i * 0.046, 0.057, 0.055, dark);
+  }
+  band(forearm, 0.135, 0.17, 0.041, 0.043, gold);
+  band(forearm, 0.17, 0.2, 0.042, 0.042, dark);
+  band(forearm, 0.2, 0.218, 0.043, 0.044, light);
+  band(forearm, 0.218, 0.58, 0.044, 0.066, body);
+  band(forearm, 0.58, 0.69, 0.066, 0.063, body);
+  band(forearm, 0.69, 0.715, 0.064, 0.064, white);
+  band(forearm, 0.715, 0.76, 0.065, 0.061, gold);
+  band(forearm, 0.76, 0.79, 0.06, 0.056, black);
+  for (let j = 0; j < 6; j++) {
+    const panel = group(forearm);
+    panel.rotation.y = (j * PI) / 3;
+    // Inset rails follow the taper of the bracer.
+    const rail = group(panel);
+    rail.position.set(0, 0.432, 0.056);
+    rail.rotation.x = 0.06;
+    box(0, 0, 0, 0.022, 0.286, 0.004, dark, 0, rail);
+    box(0, 0, 0.003, 0.006, 0.201, 0.002, gold, 0, rail);
+  }
+  const cuff = mesh(sleeve, sphere(0.033), black, 0, 0, 0);
+  const joint = mesh(sleeve, sphere(0.058), black, 0, 0, 0);
+  const cap = mesh(sleeve, sphere(0.061), body, 0, 0, 0);
+  cap.scale.set(0.72, 1, 1.08);
+  function align(bone, from, to) {
+    const axis = V().subVectors(to, from);
+    bone.position.copy(from);
+    bone.scale.y = axis.length();
+    bone.quaternion.setFromUnitVectors(V(0, 1, 0), axis.normalize());
+  }
+  function poseSupport({ ads, gait, kick, aspect }, hold, cast, thrust) {
+    root.updateMatrix();
+    sleeve.matrix.copy(root.matrix).invert();
+    const wrist = V(0.188, -0.055, 0.018)
+      .applyQuaternion(hand.quaternion)
+      .add(hand.position)
+      .applyMatrix4(root.matrix);
+    // The elbow tucks under the sight, trails recoil and opens on a strike.
+    // Drop it below the hand when the magazine or bolt comes back to the body.
+    const fold = 1 - smooth(-wrist.z, 0.42, 0.92);
+    const elbow = V(
+      -0.248 * aspect + 0.24 * (wrist.x - 0.16) - 0.092 * fold + 0.017 * gait + 0.06 * ads,
+      -0.309 +
+        0.3 * (wrist.y + 0.33) -
+        0.077 * fold -
+        0.052 * ads -
+        0.08 * hold -
+        0.108 * cast +
+        0.014 * kick,
+      -0.514 + 0.29 * (wrist.z + 0.92) + 0.034 * kick - 0.046 * thrust,
+    );
+    const shoulder = V(-0.205 * aspect, -0.355, -0.09);
+    cuff.position.copy(wrist);
+    joint.position.copy(elbow);
+    cap.position.copy(elbow).add(V(-0.026, -0.009, 0));
+    align(forearm, wrist, elbow);
+    align(upper, elbow, shoulder);
+  }
+  const right = group(root);
   for (const [a, b, r, m] of [
     [0, 1, 0.285, black],
     [0.32, 0.44, 0.333, gold],
@@ -147,10 +236,10 @@ function rig({
     [1.39, 1.52, 0.385, gold],
     [1.52, 6, 0.393, dark],
   ]) {
-    const o = mesh(wrist, cyl(r * 1.11, r, b - a, 12), m, 0, (a + b) / 2, 0);
+    mesh(right, cyl(r * 1.11, r, b - a, 12), m, 0, (a + b) / 2, 0);
   }
   for (let j = 0; j < 6; j++) {
-    const a = group(wrist);
+    const a = group(right);
     a.rotation.y = (j * PI) / 3;
     box(0, 0.88, 0.362, 0.145, 0.52, 0.055, dark, 0, a);
     box(0, 0.88, 0.393, 0.04, 0.36, 0.018, gold, 0, a);
@@ -163,8 +252,6 @@ function rig({
     box(-0.235, 0.216 - 0.141 * j, 0.27, 0.169, 0.118, 0.083, body, 0, grip);
   }
   box(0.24, -0.08, -0.11, 0.49, 0.68, 0.61, black, 0, grip);
-  const right = wrist.clone();
-  root.add(right);
   for (let n = 0; n < 4; n++) {
     box(-0.1, 0.216 - 0.141 * n, 0.298, 0.168, 0.109, 0.069, n === 1 ? gold : dark, 0, grip);
   }
@@ -180,7 +267,7 @@ function rig({
       rod(0.642, 0.396, 0, 0.099, 0.012, black, a);
     }
   if (wheel) box(-0.79, -0.17, 0, 0.12, 0.1, 1.05, gold, 0, guide);
-  return function animate(p, fp, cam) {
+  return function animate(p, fp, action) {
     const show = pulse(p, 0, 0.19, 0.79, 1),
       open = pulse(p, 0.125, 0.25, 0.64, 0.725);
     const seat = ring(p, 0.61),
@@ -190,7 +277,7 @@ function rig({
     grip.visible = right.visible = fp;
     hand.visible = sleeve.visible = fp && (!wheel || hold > 0.01);
     // Counter-roll, raise into view, absorb the two mechanical impacts, then settle.
-    const phone = fp ? Math.min(1, cam.aspect) : 1;
+    const phone = fp ? Math.min(1, action.aspect) : 1;
     const side = (wheel ? 0.88 : long ? 0.61 : 0.73) * phone;
     const lift = show + 0.065 * ring(p, 0.188) - 0.055 * ring(p, 0.898);
     const pre = pulse(p, 0, 0.046, 0.046, 0.125);
@@ -279,11 +366,15 @@ function rig({
         o.scale.setScalar(1.35 * sin(a * PI));
       });
     }
+    // Anchor the firing wrist in camera space so turning never stretches either sleeve.
     if (fp) {
       right.position.set(1.09, -0.908, -0.134);
       const elbow = toRoot(root, V(0.58, -0.59, -0.12));
       right.quaternion.setFromUnitVectors(V(0, 1, 0), elbow.sub(right.position).normalize());
     }
+    const age = action?.age ?? 99;
+    const cast = pulse(age, 0, 0.108, 0.4, 0.68);
+    if (cast > 0) hand.visible = sleeve.visible = true;
     if (!hand.visible) return;
     const grab = pulse(p, 0.286, 0.341, 0.614, 0.68),
       bolt = wheel || lever ? 0 : pulse(p, 0.626, 0.7, 0.807, 0.91);
@@ -304,20 +395,45 @@ function rig({
     hand.rotation.set(
       0.19 - 0.19 * grab + 0.5 * arc * grab,
       -0.13 + 0.31 * grab,
-      1.39 * (1 - hold) + grab * (wheel ? 0.12 : tilt) - 0.41 * bolt,
+      -1.19 * (1 - hold) + grab * (wheel ? 0.12 : tilt) - 0.41 * bolt,
     );
-    const squeeze = 1 - hold + 0.92 * grab + 0.68 * bolt;
+    // Release the foregrip and chamber the palm below the left eye. On contact
+    // extend the wrist, sweep the second cast sideways, then curl back to the gun.
+    const thrust = pulse(age, 0.099, 0.224, 0.268, 0.472);
+    blade.visible = action?.combo === 1 && age < 0.47;
+    if (blade.visible) blade.scale.setScalar(pulse(age, 0.047, 0.159, 0.29, 0.467));
+    // The finisher pulls high and drives down with a closed fist.
+    const slam = action?.combo === 2 ? cast : 0;
+    if (cast > 0) {
+      const sweep = action.combo === 1 ? smooth(age, 0.118, 0.341) : 0;
+      const target = V(
+        (-0.245 + 0.176 * thrust + 0.285 * sweep) * action.aspect,
+        -0.197 + 0.15 * thrust + 0.062 * sweep + slam * (0.267 - 0.34 * thrust),
+        -0.41 - 0.451 * thrust,
+      );
+      hand.position.lerp(toRoot(root, target), cast);
+      const pose = new T.Quaternion().setFromEuler(
+        new T.Euler(
+          -0.31 + 0.51 * thrust + slam * 0.81,
+          0.08 - 0.49 * sweep,
+          -1.48 + 0.24 * thrust + sweep * 0.85,
+        ),
+      );
+      const local = root.quaternion.clone().invert().multiply(pose);
+      hand.quaternion.slerp(local, cast);
+    }
+    const squeeze =
+      (1 - hold + 0.92 * grab + 0.68 * bolt) * (1 - cast) + cast * (0.91 - 0.88 * thrust * (1 - slam));
     fingers.forEach((joints, j) =>
       joints.forEach(
         (joint, n) => (joint.rotation.y = -(0.149 + 0.051 * j + [0.88, 0.94, 0.68][n] * squeeze)),
       ),
     );
+    // Splay individual fingers as the pulse leaves the hand.
+    fingers.forEach((row, j) => (row[0].rotation.z = (j - 1.5) * 0.184 * thrust * (1 - slam)));
     thumb.rotation.y = 0.24 + 0.78 * squeeze;
-    // Keep the plated forearm anchored below the camera even during the bolt pull.
-    const base = V(0.118, -0.206, 0.016).applyQuaternion(hand.quaternion).add(hand.position);
-    wrist.position.copy(base);
-    const end = toRoot(root, V(-0.32, -0.59, -0.14));
-    wrist.quaternion.setFromUnitVectors(V(0, 1, 0), end.sub(base).normalize());
+    poseSupport(action, hold, cast, thrust);
+    return hand.localToWorld(V(0, 0, 0.19));
   };
 }
 
@@ -750,62 +866,4 @@ export function build(i) {
   const spark = gem(0, 0, 0, 0.036, light);
   moving.push((t) => spark.position.set(-0.9 + 1.8 * ((t * 0.48) % 1), -0.365, 0.453));
   return { root, L, moving, cork, pistol, animate };
-}
-
-// Short filtered transients, sliding metal and resonant tails timed to contact frames.
-export function foley(ctx, out, i, p, previous) {
-  if (!ctx) return;
-  function strike(f, hz, length, vol, res = 1) {
-    const n = ctx.currentTime;
-    const src = ctx.createBufferSource(),
-      buf = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * length), ctx.sampleRate);
-    const channel = buf.getChannelData(0);
-    for (let j = 0; j < channel.length; j++) channel[j] = Math.random() * 2 - 1;
-    src.buffer = buf;
-    const filter = ctx.createBiquadFilter(),
-      amp = ctx.createGain();
-    filter.type = 'bandpass';
-    filter.frequency.setValueAtTime(hz, n);
-    filter.frequency.exponentialRampToValueAtTime(hz * 0.37, n + length);
-    filter.Q.value = res;
-    amp.gain.setValueAtTime(vol, n);
-    amp.gain.exponentialRampToValueAtTime(0.0001, n + length);
-    src.connect(filter).connect(amp).connect(out);
-    src.start(n);
-    const o = ctx.createOscillator(),
-      e = ctx.createGain();
-    o.frequency.setValueAtTime(f, n);
-    o.frequency.exponentialRampToValueAtTime(f * 0.48, n + length * 0.54);
-    e.gain.setValueAtTime(vol * 0.32, n);
-    e.gain.exponentialRampToValueAtTime(0.0001, n + length * 0.64);
-    o.connect(e).connect(out);
-    o.start(n);
-    o.stop(n + length);
-  }
-  const cross = (a) => previous < a && p >= a;
-  if (cross(0.04)) strike(122, 2400, 0.24, 0.19);
-  if (cross(0.156)) {
-    strike(297, 4900, 0.099, 0.59);
-    strike(139, 1230, 0.207, 0.36);
-  }
-  if (i === 0 && cross(0.212)) {
-    strike(440, 1690, 0.14, 0.72);
-    strike(137, 6400, 0.53, 0.31);
-  }
-  if (i === 7)
-    for (let j = 0; j < 6; j++) {
-      if (cross(0.25 + j * 0.032)) strike(1340 + j * 175, 6700, 0.115, 0.22, 4);
-    }
-  if (cross(0.39)) strike(176, 1620, 0.29, 0.18);
-  if (cross(0.522)) strike(763, 3800, 0.17, 0.35);
-  if (cross(0.61)) {
-    strike(117, 790, 0.22, 0.85);
-    strike(472, 5670, 0.109, 0.57);
-  }
-  if (cross(0.712)) strike(240, 3390, 0.17, 0.37);
-  if (cross(i === 7 ? 0.722 : 0.79)) {
-    strike(168, 1380, 0.144, 0.59);
-    strike(759 + i * 39, 6320, 0.12, 0.39);
-  }
-  if (cross(0.824)) strike(1100 + i * 72, 5200, 0.31, 0.125, 6);
 }

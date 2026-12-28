@@ -180,3 +180,67 @@ export function reaction(t, k, hits) {
     P = V(x, y, z).add(pivot).sub(pivot.clone().applyQuaternion(Q));
   return { x, y, z, Q, P, arms, w, feet, fly };
 }
+
+// And how they come at you: a double swipe, a leap that comes down on both hands, or a frenzy (kneelers/attacks.js, as it was). LANDS: s into each that it first gets you
+export const LANDS = [0.96, 1.66, 0.65];
+export function pose(t, type) {
+  let pitch = 0.035 * sin(t * tau * 2),
+    yaw = 0,
+    roll = 0,
+    x = 0,
+    y = 0.016 * sin(t * tau * 2),
+    z = 0,
+    shock = 0;
+  let arms = [V(-0.43, 0.15, 0.87), V(0.46, 0.15, 0.33)],
+    w = [0, 0],
+    fly = 0;
+  if (type === 1) {
+    let prep = pulse(t, 0.23, 0.72, 0.74, 1.1),
+      up = pulse(t, 0.75, 1.13, 1.34, 1.65),
+      land = pulse(t, 1.5, 1.68, 1.74, 2.33);
+    fly = max(0, 1 - ((t - 1.205) / 0.455) ** 2);
+    z = -0.27 * prep + 2.12 * pulse(t, 0.73, 1.66, 2.12, 2.94);
+    y += fly * 1.02 - 0.33 * prep - 0.32 * land;
+    pitch += 0.66 * up - 0.21 * land - 0.16 * prep;
+    shock = pulse(t, 1.6, 1.66, 1.68, 1.92);
+    for (let i of [0, 1]) {
+      let sign = 2 * i - 1;
+      arms[i].lerp(V(sign * 0.74, 0.15, 0.67), prep).lerp(V(sign * 0.54, 2.25, 0.83), up);
+      arms[i].lerp(V(sign * 0.49, -0.25, 1.03), pulse(t, 1.33, 1.56, 1.58, 1.68));
+      arms[i].lerp(V(sign * 0.6, 0.115, 1.08), pulse(t, 1.48, 1.66, 2.1, 2.72));
+      w[i] = pulse(t, 1.31, 1.5, 1.63, 1.77);
+    }
+  } else {
+    const rapid = type === 2;
+    const beats = rapid ? [0.65, 1.01, 1.31, 1.63, 2.12] : [0.96, 1.61];
+    z = (rapid ? 1.87 : 1.23) * pulse(t, 0.34, rapid ? 2.15 : 1.68, 2.26, 2.95);
+    for (let j = 0; j < beats.length; j++) {
+      const side = j % 2,
+        i = side ? 1 : 0,
+        sign = side ? 1 : -1,
+        r = (t - beats[j]) / (rapid ? 0.65 : 1);
+      const wind = pulse(r, -0.59, -0.24, -0.18, 0.01),
+        cut = pulse(r, -0.19, 0.015, 0.045, 0.26),
+        follow = pulse(r, 0.005, 0.19, 0.2, 0.48);
+      let sweep = pulse(r, -0.57, -0.22, 0.2, 0.63);
+      let target = V(sign * 0.94, 1.32 + 0.18 * (j % 2), 0.06);
+      target
+        .lerp(V(sign * 0.26, 1.02, 1.36), s(-0.19, -0.01, r))
+        .lerp(V(-sign * 0.61, 0.51, 0.94), s(-0.01, 0.2, r));
+      arms[i].lerp(target, sweep);
+      w[i] = pulse(r, -0.2, -0.045, 0.18, 0.33);
+      yaw += sign * (-0.51 * wind + 0.19 * cut + 0.52 * follow);
+      roll += sign * (0.23 * wind - 0.17 * follow);
+      pitch += 0.18 * wind + 0.08 * cut - 0.14 * follow;
+      x += sign * (0.2 * wind - 0.14 * follow);
+      z += -0.28 * wind + 0.32 * cut + 0.12 * follow;
+      y += -0.15 * wind + 0.09 * cut - 0.12 * follow;
+      shock += pulse(r, -0.02, 0.03, 0.04, 0.19);
+    }
+  }
+  const Q = rot(-pitch, yaw, roll),
+    center = V(0, 0.95, 0),
+    P = V(x, y, z).add(center).sub(center.clone().applyQuaternion(Q));
+  const feet = [-1, 1].map((side) => (side < 0 ? V(-0.3, 0.08, -0.6) : V(0.3, 0.12, -1.22)).add(V(0.08 * side - x, 0.015, 0.13 * sin(4 * z + side))));
+  return { P, Q, arms, w, fly, x, y, z, shock, feet };
+}

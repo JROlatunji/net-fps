@@ -413,15 +413,22 @@ From here it's decks: wide, flat, and a few edges to be knocked off. You come ba
 |---|---|---|
 | **The transformation** (`js/ceremony.js`, 6 s, in place of “How far you've got”; you see your own) | What you do, when each piece comes and from where, the light, the camera: `src/transform.js` | What it's done to, and the sounds |
 | **The armour** (`js/regalia.js`, `js/signatures.js`) | Everybody's shoulders, hat, chest and cloak or robe | The suit of plate under it, which is Jamal's cut to each of them; Jamal's own; what it's all made of (`js/whittle.js`, `js/forge.js`) |
-| **The guns** (`js/arsenal.js`, `js/sidearm.js`) | Their shapes and names, what moves on them, the kick, how they're loaded and what that sounds like, how many they hold, how fast they go: `arsenal/lab.js` and `reload.js` | What they're made of |
-| **The shots, and what they do** (`js/gunfire.js`, `js/royalvows.js`) | The shots and sparks: `arsenal/lab.js`. The crowd's running: `royal-vows/stage.js`. A Kneeler being hit: `kneelers/recoil.js` | |
+| **The guns** (`js/arsenal.js`, `js/sidearm.js`) | Their shapes and names, what moves on them, both your arms, how they're loaded, how many they hold, how fast they go: `arsenal/lab.js` and `reload.js`. The kick, the sway, looking down it and the lunge: `arsenal/combat.js` | What they're made of |
+| **The gauntlet, F:** a palm, an arc, a nova (`js/guns.js` `M`) | How each looks, when it lands (0.217 s), how soon the next can follow (0.73 to 1.68 s), how far it reaches and how many it gets: `combat.js` | What it does to the three |
+| **The shots, and what they do** (`js/gunfire.js`, `js/royalvows.js`) | The shots, sparks, lightning, rings, numbers and crosshair: `combat.js`. The crowd's running: `royal-vows/stage.js`. A Kneeler being hit: `kneelers/recoil.js`. Coming at you (a double swipe, a leap, a frenzy): `kneelers/attacks.js` | |
+| **Dying** (`js/implode.js`) | **Into its own eye, always,** shot or struck, thrown back as it goes; then only the eye, a flash, and nothing. Never a fade | |
+| **The sound** (`js/mix.js`, `audio/arsenal.bin`) | All of it: `arsenal/mix.js` and its bank | It goes through the game's own volume and dips under Grace; everybody else's comes from where they are |
 | **The rules** (`js/guns.js`) | | All of it, NOT approved: what each does, how many of them there are, nobody closer than 4.8 m but one, bots shooting |
 
-- **Fire's fire; R loads it,** and it loads itself when it's empty. No specials, once you've transformed (his).
+- **Fire's fire, the right button looks down it, F's the gauntlet, R loads it,** and it loads itself when it's empty. On a phone: Attack, Aim (tap it on and off), Melee and Reload, and while you're firing it leans towards whichever of them's nearest the middle. No specials, once you've transformed (his).
+- **The face is worth 1.65 times,** in gold. Looking down it, a gun with a lot of pellets spreads half as much, you turn half as fast, and you walk.
+- **The gauntlet doesn't use a round, and doesn't get you out of loading.** It stops the rest of a burst.
+- **Your own gun's at once, whoever's hosting:** `stepTrigger` runs on the host and on your own screen, and what the host sends back about your shots is only what they hit.
+- **Everybody sees everybody transform:** you're in the middle, and they're round behind you.
 - **Leave their code as it is** (`js/arsenal.js`, `js/signatures.js`, and between the lines in `js/ceremony.js`), so that what they change can be brought over again.
 - **The Mother of the Groom's rage isn't in it** (his: nobody has their special once they've transformed, so there's no need of it). Don't make it.
 - **Not balanced.** Eight of you get through the crowd faster than it comes.
-- `scripts/test-guns.mjs` has the rules. `scripts/film-guns.mjs` films either of them out of the game, for whoever you like.
+- Brought over from commit 3457329 of theirs. `scripts/test-guns.mjs` has the rules, and `scripts/test-guns-view.mjs` the rest, in a browser: every gun, how one dies, how it sounds, a phone's buttons. `scripts/film-guns.mjs` films it out of the game, for whoever you like (`combat` for the lot).
 
 ### In the game (Dec 27: he asked for the three rooms and the bosses, as planned)
 

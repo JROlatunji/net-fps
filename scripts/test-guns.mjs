@@ -7,7 +7,7 @@ const OFF = process.argv[2] === 'off';
 globalThis.location = { search: OFF ? '?guns=0' : '' };
 const { DECKS, DECKS_CP } = await import('../js/deckplan.js');
 const { PLAYER_IDS } = await import('../js/cast.js');
-const { ARMS, DRESSING, G, gunOf } = await import('../js/guns.js');
+const { ARMS, DRESSING, G, M, gunOf } = await import('../js/guns.js');
 const { KNEELER, spawnHotdog } = await import('../js/horde.js');
 const { NEAR, STATION } = await import('../js/level3.js');
 const { addPlayer, applyInput, createWorld, parseInput, tickWorld, worldEntities } = await import('../js/sim.js');
@@ -76,6 +76,60 @@ for (const who of PLAYER_IDS) {
   assert.ok(!(g.P(0).c.rl > 0));
   g.run(every + 0.05, () => ({ sw: 1, atk: true })), g.run(0.7, () => ({ sw: 1 })), g.run(0.1, () => ({ sw: 2 }));
   assert.ok(g.P(0).c.rl > 0, who + ': R');
+}
+// the gauntlet: each lands when it should, once, on as many as it can reach; no round used, no getting out of loading; one after another go palm, arc, nova
+{
+  const g = make(['groom']);
+  g.fight();
+  const { c, m } = g.P(0);
+  const seen = [];
+  let from = g.w.seq;
+  const look = () => { for (const e of g.w.log) if (e.seq > from) (from = e.seq), seen.push(e); };
+  const at = { ml: 0, sw: 0 };
+  const go = (s, o = {}) => { for (let n = 0; n < Math.round(s * 60); n++) g.run(1 / 60, () => ({ ...at, pitch: -0.1, ...o })), look(); };
+  go(0.1);
+  const five = [-1.2, -0.6, 0, 0.6, 1.2].map((x) => { const i = g.one(x, m.z - 3); g.w.horde.frozen[i] = 99; return g.w.horde.id[i]; });
+  const am = c.am;
+  at.ml++, go(M.lands - 0.03);
+  assert.ok(!seen.some((e) => e.k === 'kill'), 'not before it lands');
+  go(0.06);
+  let blast = seen.filter((e) => e.what === 'blast');
+  assert.equal(blast.length, 1), assert.equal(blast[0].n, 0), assert.equal(blast[0].to.length, M.most[0]);
+  assert.equal(new Set(blast[0].to.map((q) => q[4])).size, M.most[0], 'nobody twice');
+  at.ml++, go(0.3), at.ml++, go(0.3); // (too soon: neither does anything)
+  assert.equal(seen.filter((e) => e.what === 'cast').length, 1);
+  at.ml++, go(0.8), at.ml++, go(0.8);
+  assert.deepEqual(seen.filter((e) => e.what === 'cast').map((e) => e.n), [0, 1, 2]);
+  const dead = seen.filter((e) => e.k === 'kill');
+  assert.ok(dead.every((e) => e.cause === 'cast') && five.every((id) => dead.filter((e) => e.id === id).length === 1), 'all five, once each');
+  assert.equal(c.am, am, 'and not a round used');
+  go(2), at.ml++, go(0.3), assert.equal(c.co, 0, 'leave it too long and it starts again');
+  go(1);
+  // loading: nothing gets you out of it; and a strike stops a burst
+  go(0.3, { atk: true }), go(0.6);
+  const n = seen.filter((e) => e.what === 'cast').length;
+  at.sw++, go(0.2), at.ml++, go(0.5);
+  assert.ok(c.rl > 0 && seen.filter((e) => e.what === 'cast').length === n, 'still loading');
+  go(3), assert.equal(c.am, ARMS[0].holds);
+  go(1 / 60, { atk: true }), at.ml++, go(0.6);
+  assert.equal(c.am, ARMS[0].holds - 1, 'one of the three, and then the strike');
+}
+// the face counts for more; and looking down it, a lot of pellets stay closer together
+{
+  const g = make(['photo']);
+  g.fight();
+  const { m } = g.P(0);
+  const i = g.one(0, m.z - 8), h = g.w.horde;
+  Object.assign(h, {}), (h.frozen[i] = 99);
+  g.run(0.05);
+  const face = Math.atan2(h.y[i] + 1.07 - 1.6 - m.y, 8 - 0.62);
+  g.run(0.1, () => ({ atk: true, pitch: face }));
+  const e = g.w.log.findLast((q) => q.what === 'shot');
+  assert.equal(e.to[0][6], 1), assert.equal(e.to[0][5], Math.round(G.hp[1] * G.crit));
+  const b = make([ARMS.find((a) => a.pellets > 1).who]);
+  b.fight();
+  const wide = (fo) => { b.run(3, () => ({ fo })), b.run(0.1, () => ({ fo, atk: true, pitch: 0.4 })); const { from, to } = b.w.log.findLast((q) => q.what === 'shot'); const [p, q] = [to[0], to[1]].map((v) => v.slice(0, 3).map((a, k) => a - from[k])); return Math.hypot(...p.map((v, k) => v / Math.hypot(...p) - q[k] / Math.hypot(...q))); };
+  assert.ok(wide(true) < wide(false) * 0.75, 'tighter');
 }
 // nothing goes through what's solid, and you've got to be pointing at them
 {

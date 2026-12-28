@@ -29,6 +29,8 @@ export const cyl = (top, low, long, n = sides(Math.max(top, low))) => cut((f, m)
 export const cone = (r, long) => cut((f, m) => { const a = Array.from({ length: 4 }, (_, i) => [r * Math.sin((i / 4) * TAU), -long / 2, r * Math.cos((i / 4) * TAU)]); for (let i = 0; i < 4; i++) f.tri(a[i], a[(i + 1) % 4], [0, long / 2, 0], [0, 0], [1, 0], [0.5, 1], m); });
 export const ball = (n = 6) => cut((f, m) => f.loft([[-1, 0.05, 0.05], [-0.62, 0.78, 0.78], [0.1, 1, 1], [0.7, 0.71, 0.71], [1, 0.05, 0.05]], n, m, false));
 export const gem = (r) => cut((f, m) => f.loft([[-r, 0.001, 0.001], [-0.2 * r, r * 0.95, r * 0.95], [0.35 * r, r * 0.9, r * 0.9], [r, 0.001, 0.001]], 5, m, false));
+export const octa = () => cut((f, m) => f.loft([[-1, 0.001, 0.001], [0, 1, 1], [1, 0.001, 0.001]], 4, m, false));
+export const sphere = (r) => cut((f, m) => f.loft([[-r, 0.01 * r, 0.01 * r], [-0.55 * r, 0.83 * r, 0.83 * r], [0.2 * r, r, r], [0.8 * r, 0.6 * r, 0.6 * r], [r, 0.01 * r, 0.01 * r]], 6, m, false));
 export const hoop = (r, d) => cut((f, m) => {
   const n = r > 0.3 ? 12 : r > 0.1 ? 10 : 8;
   const at = (i, k) => { const a = (i / n) * TAU; const q = r + (k === 0 ? d : k === 2 ? -d : 0); return [q * Math.cos(a), q * Math.sin(a), k === 1 ? d : k === 3 ? -d : 0]; };
@@ -60,7 +62,9 @@ export const rings = (list, n = 7) => cut((f, m) => {
 export const STUFF = { dark: DEEP, body: PURPLE, white: SILVER, gold: GOLD, light: GLOW, core: CORE, black: BLACK, cork: CORK, trim: TRIM, cloth: CLOTH, crystal: CRYSTAL };
 
 // --- Joined up ---
-const state = (o) => [...o.position.toArray(), ...o.quaternion.toArray(), ...o.scale.toArray()].map((v) => Math.round(v * 1e4)).join() + o.visible;
+// (some of theirs are put where they are by hand)
+const settle = (o) => (o.matrixAutoUpdate && o.updateMatrix(), o.matrix);
+const state = (o) => settle(o).elements.map((v) => Math.round(v * 1e4)).join() + o.visible;
 // Everything under these, in order
 export const under = (tops) => { const all = []; for (const q of tops) q.traverse((o) => !tops.includes(o) && all.push(o)); return all; };
 // Which bits of it ever move by themselves: try(k) puts it as it is at each of these moments
@@ -84,7 +88,7 @@ export function join(tops, nodes) {
     if (!o.make || (o !== top && tops.includes(o))) return;
     _m.identity();
     let q = o;
-    while (!n.has(q)) q.updateMatrix(), _m.premultiply(q.matrix), (q = q.parent);
+    while (!n.has(q)) _m.premultiply(settle(q)), (q = q.parent);
     const f = o.make(o.material);
     for (let i = 0; i < f.p.length; i += 3) v.set(f.p[i], f.p[i + 1], f.p[i + 2]).applyMatrix4(_m), p.push(v.x, v.y, v.z), si.push(n.get(q), 0, 0, 0), sw.push(1, 0, 0, 0);
     for (const k of f.uv) uv.push(k);

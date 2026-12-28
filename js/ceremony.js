@@ -1,4 +1,4 @@
-// You're given what you need for it (the Groom, Dec 28), in place of the scene after the jumps: whoever you're playing, out over the Earth, on a plate of the station. **How it goes is the other
+// You're given what you need for it (the Groom, Dec 28), in place of the scene after the jumps: whoever you're playing, out over the Earth, on a plate of the station. Everybody else is round behind you, doing theirs. **How it goes is the other
 // agent's, number for number** (his: “Use the animations as they're uploaded”): what you do, when each piece comes and from where, the light, and the camera, out of transform.js in
 // animations/party-transformations/src, on claude/party-transformations. It was eight seconds in there, shown in six, and it's six here. What it's done to is ours: regalia.js. So don't tidy
 // what's between the lines below: that way what they change can be brought over again. **Why anybody turns into this hasn't been worked out yet: he's asked for it to be left.**
@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { castModel } from './cast.js';
 import { DEEP, Forge, GOLD, RUBBER, SATIN, TRIM, forged } from './forge.js';
 import { ARMS, DRESSING } from './guns.js';
+import { guestRole } from './party.js';
 import { HOME } from './opening.js';
 import { dress } from './regalia.js';
 import { suitUp } from './spacesuit.js';
@@ -42,7 +43,8 @@ export class Ceremony {
       f.quad(at(2.1, i, -0.05), at(2.1, i + 1, -0.05), at(1.58, i + 1, 0), at(1.58, i, 0), i % 3 ? RUBBER : DEEP).quad(at(2.1, i, -0.2), at(2.1, i + 1, -0.2), at(2.1, i + 1, -0.05), at(2.1, i, -0.05), GOLD);
       f.quad(at(1.2, i, -0.9), at(1.2, i + 1, -0.9), at(2.1, i + 1, -0.2), at(2.1, i, -0.2), DEEP);
     }
-    this.root.add(new THREE.Mesh(this.keep(f.geometry(false)), this.keep(forged(this.game))));
+    (this.disc = this.keep(f.geometry(false))), (this.stuff = this.keep(forged(this.game)));
+    this.root.add(new THREE.Mesh(this.disc, this.stuff));
     // --- the light
     const glow = (color, map = null) => this.keep(new THREE.MeshBasicMaterial({ color, map, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide }));
     this.circles = [0, 1, 2].map((j) => {
@@ -69,28 +71,42 @@ export class Ceremony {
     return o;
   }
 
-  // Whoever you are; on the TV, Jamal, or the first of you
+  // You, in the middle; on the TV, Jamal, or the first of you. And everybody else round behind, each doing it as they do it, so you see them all change
   board() {
     const { game } = this;
-    const all = Object.values(game.net?.roster?.() ?? {}).map((o) => o?.char);
-    const who = (!game.obs && game.combat?.role) || (all.includes('groom') || !all[0] ? 'groom' : all[0]);
-    const char = ARMS.some((a) => a.who === who) ? who : 'groom';
+    const all = Object.entries(game.net?.roster?.() ?? {}).map(([id, o]) => ({ id, char: guestRole(o?.char) })).filter((o) => ARMS.some((a) => a.who === o.char));
+    const me = (!game.obs && all.find((o) => o.id === game.net?.myId)) || all.find((o) => o.char === 'groom') || all[0] || { char: 'groom' };
+    if (!game.obs && ARMS.some((a) => a.who === game.combat?.role)) me.char = game.combat.role;
+    this.cast = [me, ...all.filter((o) => o !== me)].slice(0, 16).map(({ char }, n) => this.actor(char, n)).filter(Boolean);
+    this.use(this.cast[0]);
+    if (this.fx) this.arcs.forEach((o, j) => j % 2 || o.material.color.set(this.fx));
+  }
+  actor(char, n) {
+    const { game } = this;
     const a = castModel(char);
-    if (!a) return;
-    const f = (this.f = game.crewFigure(a));
+    if (!a) return null;
+    const f = game.crewFigure(a);
     f.root.traverse((o) => ((o.userData.shared = true), o.name === 'Rage' && (o.visible = false)));
     f.update(0.01);
-    this.suit = suitUp(f, game, char);
-    let skin;
-    f.root.traverse((o) => o.isSkinnedMesh && (o.userData.suit ? (this.cloth = o) : (skin ??= o)));
-    this.kit = dress(f, game, char);
-    const { bones, boneInverses } = skin.skeleton;
-    this.bones = {};
+    const suit = suitUp(f, game, char);
+    let skin, cloth;
+    f.root.traverse((o) => o.isSkinnedMesh && (o.userData.suit ? (cloth = o) : (skin ??= o)));
+    const kit = dress(f, game, char);
+    const { bones: list, boneInverses } = skin.skeleton;
+    const bones = {};
     const q = boneInverses.map((m) => new THREE.Quaternion().setFromRotationMatrix(m.clone().invert()));
-    bones.forEach((b, i) => { const up = bones.indexOf(b.parent); if (up >= 0) this.bones[clean(b.name)] = { b, q: q[i], back: q[i].clone().invert(), rest: q[up].clone().invert().multiply(q[i]), size: b.scale.clone() }; });
-    (this.id = this.kit.id), (this.fx = ARMS[this.id - 1].colours[4]);
-    this.arcs.forEach((o, j) => j % 2 || o.material.color.set(this.fx));
+    list.forEach((b, i) => { const up = list.indexOf(b.parent); if (up >= 0) bones[clean(b.name)] = { b, q: q[i], back: q[i].clone().invert(), rest: q[up].clone().invert().multiply(q[i]), size: b.scale.clone() }; });
+    // (where they are: either side of you and behind, out over nothing: they're off the floor for most of it anyway)
+    const [side, row] = [n % 2 ? 1 : -1, Math.floor((n - 1) / 6)];
+    const k = Math.ceil(((n - 1) % 6 + 1) / 2);
+    const spot = n ? V(side * (0.55 + 1.35 * k + 0.5 * row), 0, -1.5 - 0.35 * k - 2 * row) : V(0, 0, 0);
+    f.root.position.copy(spot);
     this.root.add(f.root);
+    if (n) { const o = new THREE.Mesh(this.disc, this.stuff); o.position.copy(spot), o.scale.setScalar(0.42), this.root.add(o), (this.discs ??= []).push(o); }
+    return { f, suit, cloth, kit, bones, spot, id: kit.id, fx: ARMS[kit.id - 1].colours[4], late: n ? 0.12 * ((n * 5) % 7) : 0 };
+  }
+  use(o) {
+    if (o) Object.assign(this, { f: o.f, suit: o.suit, cloth: o.cloth, kit: o.kit, bones: o.bones, id: o.id, fx: o.fx, spot: o.spot });
   }
   spin(name, x, y, z) {
     const o = this.bones[name];
@@ -108,7 +124,13 @@ export class Ceremony {
     S.space.visible = true;
     S.earth(120, 0.5, 0.25, 0.42, P.toArray());
     if (!this.f) return;
-    this.animate(t);
+    // (everybody else first, and you last, so that what's left here's yours)
+    for (const o of [...this.cast].reverse()) {
+      const own = o === this.cast[0] ? t : max(0, t - o.late);
+      this.use(o), this.animate(own);
+      o.kit.material.emissive.setScalar(1 + 5 * this.shine);
+      o.own = own;
+    }
     this.shoot(t);
     this.root.updateMatrixWorld(true);
     this.magic(t);
@@ -119,8 +141,9 @@ export class Ceremony {
     if (!this.on) return;
     (this.on = false), (this.root.visible = false), (this.last = undefined);
     this.station.sun.target.position.set(0, 0, 0);
-    this.f?.root.removeFromParent(), this.f?.dispose();
-    this.f = this.suit = this.kit = this.cloth = null;
+    for (const o of this.cast ?? []) o.f.root.removeFromParent(), o.f.dispose();
+    for (const o of this.discs ?? []) o.removeFromParent();
+    this.cast = this.discs = this.f = this.suit = this.kit = this.cloth = null;
   }
 
   // ------------------------------------------------ theirs, from here ------------------------------------------------
@@ -252,6 +275,15 @@ export class Ceremony {
         const pos = at.clone().add(V(r * cos(ang), when === 6.52 ? max(0, (f * 2.9 - 4 * u) * u) : r * sin(ang) - 0.48 * u * u, r * (rnd(i * 4) - 0.5) * 1.3));
         mote(pos, i % 3 ? col : 0xffeab0, 0.002 + 0.007 * rnd(i), 1 - s(0.08, 0.5 + 0.78 * f, u));
       }
+    }
+    // (and a bit of it for everybody else: each piece, as it comes, and the two flashes)
+    for (const o of this.cast.slice(1)) {
+      for (const { o: at, delay } of o.kit.pieces) {
+        const g = wave(o.own, delay - 0.62, delay - 0.31, delay + 0.04, delay + 0.35);
+        if (g > 0.05) flare(inside(at), o.fx, 0.55, g);
+      }
+      const at = o.spot.clone().setY(1.26 + floorLift);
+      flare(at, goldLight, 3, bell((o.own - 2.22) / 0.17) * 1.6), flare(at, o.fx, 3, bell((o.own - 4.52) / 0.17) * 1.6);
     }
     const gem = inside(kit.chest);
     gem.z += 0.255;

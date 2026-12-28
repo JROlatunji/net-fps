@@ -32,7 +32,7 @@ import * as THREE from 'three';
 import { PLAYER, STEP_DT, localSession } from './sim.js';
 import { CITY, CORNERS, FRANKEN_START, GATE_NAMES, GROUNDS, MAP, METRO, PLAYER_START, ROOMS, ROUTES, SECTION_NAMES, STAGES, metroSpot, setMap } from './level1.js';
 import { ALT_NAMES, TEST as LOADOUT } from './loadout.js';
-import {
+import { KNEELER,
   BREAKER, BRUISER, BURNT, CHASING, devotee, DRUNK, RAT, CLIMBING, DUMMY, FRANK, FRANKEN, FROZEN, HOLDING, INTERN, KINDS, LEAPING, DRESSED, PSYCHO, CLUNG, MASS, PACKED, POISONED, RECOVERING, SHAMBLING, STAGGERED, STILL, WINDING, crawls, createHorde, intern, kindsNow, spawnHotdog,
 } from './horde.js';
 import { gateOn, setGates, rayWall } from './geo.js';
@@ -389,6 +389,7 @@ export class Game {
 
     this.keys = new Set();
     this.mouseDown = false; // attack held
+    this.castCount = 0; // F presses, the same
     this.swapCount = 0; // R presses (sent as a counter: never lost or doubled)
     this.skipCount = 0; // E (or Use) during the intro
     this.usePrev = false;
@@ -2520,7 +2521,7 @@ export class Game {
     // (Jamal's rifle, on level 3's last deck. guns.js)
     if (c.gun || this.sidearm?.on) {
       this.sidearm ??= new Sidearm(this, this.weapon, WEAPON_LAYER);
-      if (this.sidearm.show(c, dt, this.time)) return void (this.fpOn = Boolean(this.fpCam));
+      if (this.sidearm.show(c, dt)) return void (this.fpOn = Boolean(this.fpCam));
     }
     // (a bottle of mustard, in place of whatever's in hand)
     if (!this.mustard) {
@@ -2909,6 +2910,7 @@ export class Game {
       this.keys.add(e.code);
       if (e.code === 'Tab') e.preventDefault();
       if (e.code === 'KeyR' && !e.repeat) this.swapCount++;
+      if (e.code === 'KeyF' && !e.repeat) this.castCount++; // (the gauntlet: guns.js)
       if (e.code === 'Space') e.preventDefault();
     });
     document.addEventListener('keyup', (e) => this.keys.delete(e.code));
@@ -2916,17 +2918,20 @@ export class Game {
       if (!this.active) return;
       if (this.hud.cardOn) return e.button === 0 && this.hud.pointCard(0, 0, Boolean(document.pointerLockElement));
       if (e.button === 0) this.mouseDown = true;
+      if (e.button === 2) this.aimHeld = true; // (looking down your gun: guns.js)
     });
     document.addEventListener('mouseup', (e) => {
       if (e.button === 0) this.mouseDown = false;
+      if (e.button === 2) this.aimHeld = false;
     });
     document.addEventListener('mousemove', (e) => {
       if (!this.active) return;
       // Some browsers occasionally report huge spikes under pointer lock
       if (Math.abs(e.movementX) > 400 || Math.abs(e.movementY) > 400) return;
       if (this.hud.cardOn) return this.hud.pointCard(e.movementX, e.movementY);
-      this.yaw -= e.movementX * this.sensitivity;
-      this.pitch = THREE.MathUtils.clamp(this.pitch - e.movementY * this.sensitivity, -MAX_PITCH, MAX_PITCH);
+      const fine = this.sensitivity * (1 - 0.52 * (this.sidearm?.on ? this.sidearm.ads : 0)); // (steadier, looking down it)
+      this.yaw -= e.movementX * fine;
+      this.pitch = THREE.MathUtils.clamp(this.pitch - e.movementY * fine, -MAX_PITCH, MAX_PITCH);
     });
     document.addEventListener('contextmenu', (e) => e.preventDefault());
     // (a finger anywhere: for skipping a scene, filmBride)
@@ -2938,7 +2943,7 @@ export class Game {
   releaseInput() {
     this.keys.clear();
     this.pressing = false;
-    this.mouseDown = false;
+    this.mouseDown = this.aimHeld = false;
     this.touch?.release();
   }
 
@@ -2968,6 +2973,13 @@ export class Game {
     const use = interact || k.has('KeyE') || Boolean(held?.use) || Boolean(held?.cart);
     if (use && !this.usePrev) this.skipCount++;
     this.usePrev = use;
+    // everybody's gun, in level 3's last fight (guns.js): firing it doesn't slow you, looking down it does; and it goes where the middle of the screen is, kick and all (sidearm.js)
+    if (this.combat?.gun && this.sidearm?.on) {
+      if (t && atk) this.assist(dt);
+      const [ky, kp] = this.sidearm.kicked;
+      this.sprinting = sprint && fwd > 0 && !this.focusing;
+      return { f: fwd, s: side, yaw: this.yaw + ky, pitch: this.pitch + kp, sprint: this.sprinting, aim: this.focusing, jump: this.filmed ? this.skipping > 0.8 : k.has('Space') || Boolean(held?.jump), dt, atk, sw: this.swapCount, ml: this.castCount, fo: this.focusing, use, sk: this.skipCount };
+    }
     const melee = this.combat?.w !== CORK_GUN;
     // charging a heavy slows you (and stops sprinting)
     const slowed = melee && atk;
@@ -2983,9 +2995,30 @@ export class Game {
       dt,
       atk,
       sw: this.swapCount,
+      ml: this.castCount,
       use,
       sk: this.skipCount,
     };
+  }
+  get focusing() {
+    return Boolean(this.aimHeld || this.touch?.held.fo);
+  }
+  // On a phone, while you're firing: round towards whichever of them's nearest the middle, if it's near enough to it, and never all the way for you
+  assist(dt) {
+    let best = null;
+    for (const g of this.dogs.values()) {
+      if (g.kind < KNEELER || g.y < -0.5) continue;
+      const [dx, dy, dz] = [g.x - this.pos.x, g.y + 0.95 - this.pos.y - 1.6, g.z - this.pos.z];
+      const far = Math.hypot(dx, dz);
+      if (far > 26 || far < 0.6) continue;
+      const yaw = Math.atan2(-dx, -dz) - this.yaw;
+      const [y, p] = [Math.atan2(Math.sin(yaw), Math.cos(yaw)), Math.atan2(dy, far) - this.pitch];
+      const off = Math.hypot(y, p);
+      if (off < 0.17 && (!best || off < best.off)) best = { off, y, p };
+    }
+    if (!best) return;
+    const k = 1 - Math.exp(-7 * dt);
+    (this.yaw += best.y * k), (this.pitch += best.p * k);
   }
 
   // ---------- Loop ----------
@@ -3154,6 +3187,7 @@ export class Game {
         input.gift = this.gift;
         this.gift = null;
       }
+      this.sidearm?.step(input); // (your own gun, at once, if you aren't the host)
       net.input(input);
       if (!this.net) return; // (the input ended the game)
       this.bots?.step(STEP_DT);
@@ -3313,10 +3347,10 @@ export class Game {
               this.massAct(e.id, 'flinch');
             }
           }
-          if (e.cause !== 'gun') this.burstChunks(e.x, e.y, e.z, e.dx, e.dz, e.cause === 'heavy' ? 4 : 2, 2);
+          if (e.cause !== 'gun' && e.cause !== 'cast') this.burstChunks(e.x, e.y, e.z, e.dx, e.dz, e.cause === 'heavy' ? 4 : 2, 2);
           if (mine(e)) {
             this.hud.hitmarker(false);
-            if (e.cause !== 'gun') this.hitstop = HITSTOP;
+            if (e.cause !== 'gun' && e.cause !== 'cast') this.hitstop = HITSTOP;
             if (e.cause === 'heavy') this.shake = Math.max(this.shake, 0.18);
           }
           break;
@@ -3325,7 +3359,7 @@ export class Game {
           if (!devotee(e.kind)) this.burstChunks(e.x, e.y, e.z, e.dx, e.dz, 14, e.cause === 'heavy' ? 5 : 3); // (there's nothing left of them to fly about: implode.js)
           if (mine(e)) {
             this.hud.hitmarker(true);
-            if (e.cause !== 'gun') this.hitstop = HITSTOP;
+            if (e.cause !== 'gun' && e.cause !== 'cast') this.hitstop = HITSTOP;
             if (e.cause === 'heavy') this.shake = Math.max(this.shake, 0.22);
           }
           break;
@@ -3899,7 +3933,7 @@ export class Game {
     if (c.gun) {
       const arm = ARMS[c.gun - 1];
       document.body.classList.remove('pop-ready', 'pop-danger');
-      this.hud.setWeapon(0, 0, 0, null, c.rl === undefined ? `${arm.name}  ${c.am}/${arm.holds}` : `${arm.name}  ···`, null);
+      this.hud.setWeapon(0, 0, 0, null, !this.sidearm?.loading ? `${arm.name}  ${this.sidearm?.am ?? c.am}/${arm.holds}` : `${arm.name}  ···`, null);
     } else if (c.role) {
       const status = meterText(c, [meter, label], ready, danger, this.touch);
       this.hud.setWeapon(0, fizz, max, null, `${status}  ${fizz}/${max}`, c.role);

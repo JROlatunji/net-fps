@@ -734,7 +734,8 @@ function scatterHeal(game,strength) {
 }
 
 // With a gun in both hands (level 3's last fight: decksview.js), whatever the rest of them's doing. gun: arsenal.js's, pointing along -z
-export function holdGun(f, gun, pitch, kick) {
+// rl: how far through loading it, or nothing; ca, co: s since a strike, and which
+export function holdGun(f, gun, pitch, kick, { rl, ca = 9, co = 0 } = {}) {
   const arms = f.guest?.arms;
   if (!arms) return;
   if (f.guest.prop) f.guest.prop.visible = false;
@@ -743,11 +744,20 @@ export function holdGun(f, gun, pitch, kick) {
   inverseRoot.copy(f.root.matrixWorld).invert();
   position(arms[0].upper, shoulder);
   gun.position.set(-0.1, shoulder.y - 0.1, 0.3 - 0.055 * kick);
-  gun.rotation.set(-pitch - kick * 0.1, pi, 0, 'YXZ');
+  // (loading: up across them, and the left hand down to their belt and back twice; a strike: it's out in front, or round, or up and down)
+  const load = rl === undefined ? 0 : Math.sin(pi * Math.min(1, rl * 1.15) ** 0.8);
+  const hit = ca < 0.68 ? Math.sin(pi * Math.min(1, ca / 0.47)) : 0;
+  const out = Math.max(0, hit);
+  gun.rotation.set(-pitch * (1 - load) - kick * 0.1 - 0.35 * load + 0.45 * out, pi, 0.5 * load, 'YXZ');
+  gun.position.x -= 0.06 * out, (gun.position.y -= 0.12 * out);
   for (const [i, arm] of arms.entries()) {
     position(arm.upper, shoulder);
-    wrist.set(0, i ? -0.09 : -0.14, i ? -0.17 : 0.14).applyQuaternion(gun.quaternion).add(gun.position).sub(shoulder);
+    wrist.set(0, i ? -0.09 : -0.14, i ? -0.17 : 0.14).applyQuaternion(gun.quaternion).add(gun.position);
+    if (i && load) wrist.lerp(parent2.set(0.16, shoulder.y - 0.52, 0.12), load * (0.5 + 0.5 * Math.sin(rl * 13)));
+    if (i && out) wrist.lerp(co === 1 ? parent2.set(0.45 - 1 * Math.min(1, ca / 0.4), shoulder.y + 0.02, 0.5) : co === 2 ? parent2.set(0.12, shoulder.y + 0.4 - 0.75 * Math.min(1, Math.max(0, ca - 0.1) / 0.2), 0.42) : parent2.set(0.1, shoulder.y - 0.02, 0.62), out);
+    wrist.sub(shoulder);
     palm.set(i ? -0.6 : 0.1, 0.18, 1);
     reach(arm, i ? 1 : -1);
   }
 }
+const parent2 = new T.Vector3();

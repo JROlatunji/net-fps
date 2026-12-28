@@ -1,7 +1,7 @@
 // The last fight as a shooting battle (the Groom, Dec 28): everybody's got armour and a gun of their own for it, off the end of the jumps. **There's got to be a coherent way from finishing the
 // jumps to turning into that (his: “but don't make that yet. For now Characters just transform”).** ?guns=0 is how it was, with bottles.
 // Whose is which, how many it holds, how fast it goes and how long it takes to load are the other agent's Wedding Arsenal's (arsenal.js; `ARMS` is its list, in its order). What a shot does,
-// and how many of the crowd there are, is Claude's, NOT approved. The attack button fires, for as long as you hold it; R loads it, and it loads itself when it's empty. No specials with it.
+// and how many of the crowd there are, is Claude's, NOT approved. The attack button fires, for as long as you hold it; R loads it, and it loads itself when it's empty; the right button looks down it; F's the gauntlet. No specials.
 // The host's side, no three.js: gunfire.js draws what goes past, sidearm.js what's in your hands.
 import { CLIMBING, KINDS, KNEELER, damageHotdog } from './horde.js';
 import { rayWall } from './geo.js';
@@ -27,61 +27,130 @@ export const ARMS = [
 ];
 // (the Mother of the Groom's is the second of hers. The first, for her rage, isn't used: no specials in here, his. It's left in so that everybody's number's still the one arsenal.js goes by)
 export const gunOf = (role) => ARMS.findLastIndex((a) => a.who === role) + 1;
+// Shots: hp: what one does to the crowd: a quick gun's, a slow one's, each of a lot of pellets; crit: times that, in the face; boss: to the three, a second; m; m wider than they are; s between bursts
 export const G = {
-  hp: [34, 100, 50], boss: 75, range: 44, pad: 0.24, fan: 0.07, gap: 0.29, // what one does to the crowd: quick guns', slow ones', each of a lot of pellets; to the three, a second; m; m wider than they are; rad; s between bursts
-  knock: 0.12, stagger: 1.6,
+  hp: [34, 100, 50], crit: 1.65, face: 0.3, boss: 75, range: 44, pad: 0.24, gap: 0.29, knock: 0.12, stagger: 1.6,
   // the crowd: knelt there when you come in, and m in from the way in the first of them are; at once; s between a few more, and how many that is; all but `close` of them keep `room` m back
   crowd: { pray: 24, from: 16, most: (n) => 14 + 3 * n, every: 1.2, some: 3, room: 4.8, close: 1 },
 };
+// The gauntlet (F): a palm, an arc, and a nova. When each lands and how soon you can go on to the next, how far it reaches, how wide, and how many of them: the other agent's (arsenal/combat.js)
+export const M = { again: 0.73, chain: 1.68, lands: 0.217, busy: 0.7, reach: [6, 6.6, 8], wide: [1.94, 3.24, 99], most: [3, 6, 13], dmg: [140, 180, 220], boss: [60, 75, 110], knock: 2.2, stagger: 1.8 };
+export const KNEELER_AT = KNEELER;
 const EYE = 1.6;
 const r2 = (v) => Math.round(v * 100) / 100;
 // What each does to one of the three, so that they're all as good against them
 const heavy = (a) => (G.boss * (a.burst > 1 ? ((a.burst - 1) / a.rate + G.gap) / a.burst : 1 / a.rate)) / a.pellets;
 
-// The attack button, and R (combat.js stepCombat)
-export function stepGun(world, p, input) {
-  const { c } = p;
+// The attack button, R, F and focus: what goes off, and when. c: how it stands (am: left in it; rl: s of loading to go; left: of this burst; ca: s since your last strike; co: which that was). It's
+// the host's, and your own screen's too, so that you don't wait for the host to hear your own gun (sidearm.js). Gives what's happened: 'shot', 'load', 'cast', 'land'
+export function stepTrigger(c, input) {
+  const { dt } = input;
   const a = ARMS[c.gun - 1];
-  c.am ??= a.holds;
-  const load = () => { if (c.am < a.holds && !(c.rl > 0)) (c.rl = a.reload), (c.left = 0), world.events.push({ k: 'deck', what: 'load', p: p.id }); };
-  if (input.sw !== c.swSeen) (c.swSeen = input.sw), load();
-  c.gunT = Math.max(-input.dt, (c.gunT ?? 0) - input.dt);
-  if (c.rl > 0) {
-    if ((c.rl -= input.dt) <= 0) (c.rl = 0), (c.am = a.holds);
-    return;
+  const out = [];
+  // (a different gun's a full one)
+  if (c.gunWas !== c.gun) { if (c.gunWas) (c.am = a.holds), (c.rl = c.left = 0); c.gunWas = c.gun; }
+  (c.am ??= a.holds), (c.mlSeen ??= input.ml), (c.swSeen ??= input.sw);
+  c.ca = Math.min(9, (c.ca ?? 9) + dt);
+  const load = () => { if (c.am < a.holds && !(c.rl > 0)) (c.rl = a.reload), (c.left = 0), out.push('load'); };
+  // (a strike stops the rest of a burst, but there's no getting out of loading with one)
+  if (input.ml !== c.mlSeen) {
+    c.mlSeen = input.ml;
+    if (!(c.rl > 0) && c.ca >= M.again) (c.co = c.ca < M.chain ? ((c.co ?? 0) + 1) % 3 : 0), (c.ca = 0), (c.landed = false), (c.left = 0), out.push('cast');
   }
-  if (!(input.atk || c.left > 0) || c.gunT > 0) return;
-  if (!c.am) return load();
+  if (!c.landed && c.ca >= M.lands && c.ca < M.busy) (c.landed = true), out.push('land');
+  const busy = c.ca < M.busy;
+  if (input.sw !== c.swSeen) (c.swSeen = input.sw), busy || load();
+  c.fo = input.fo && !(c.rl > 0) && !busy ? 1 : 0;
+  c.gunT = Math.max(-dt, (c.gunT ?? 0) - dt);
+  if (c.rl > 0) {
+    if ((c.rl -= dt) <= 0) (c.rl = 0), (c.am = a.holds);
+    return out;
+  }
+  if (busy || !(input.atk || c.left > 0) || c.gunT > 0) return out;
+  if (!c.am) return load(), out;
   if (!(c.left > 0)) c.left = a.burst;
   c.left--, c.am--;
   c.gunT += a.burst > 1 && !c.left ? G.gap : 1 / a.rate;
-  c.shots = ((c.shots ?? 0) + 1) % 100000;
-  const { m } = p;
+  out.push('shot');
+  return out;
+}
+// Which way each pellet goes: [yaw, pitch] off where you're looking (combat.js there has it across the screen)
+export const fan = (n, fo) => { const k = 0.637 * (0.042 + 0.016 * (n % 3)) * (fo ? 0.54 : 1); return n ? [-Math.sin(n * 2.4) * k, Math.cos(n * 2.4) * k] : [0, 0]; };
+export const along = (yaw, pitch) => [-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)];
+// Where one of the cult's face is, on its hands and feet
+export const faceOf = (x, y, z, yaw) => [x - Math.sin(yaw) * 0.62, y + 1.07, z - Math.cos(yaw) * 0.62];
+
+// Every step of yours (combat.js stepCombat)
+export function stepGun(world, p, input) {
+  const { c } = p;
+  for (const what of stepTrigger(c, input)) {
+    if (what === 'shot') shoot(world, p, input);
+    else if (what === 'land') strike(world, p, input);
+    else world.events.push({ k: 'deck', what, p: p.id, ...(what === 'cast' ? { n: c.co, g: c.gun } : {}) });
+  }
+}
+function shoot(world, p, input) {
+  const { c, m } = p;
+  const a = ARMS[c.gun - 1];
   const h = world.horde;
+  c.shots = ((c.shots ?? 0) + 1) % 100000;
   const o = [m.x, m.y + EYE, m.z];
   const to = [];
   for (let n = 0; n < a.pellets; n++) {
-    const yaw = input.yaw + (n ? Math.sin(n * 4) * G.fan : 0);
-    const pitch = input.pitch + (n ? Math.cos(n * 4) * G.fan * 0.7 : 0);
-    const d = [-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)];
+    const [y, u] = fan(n, c.fo);
+    const d = along(input.yaw + y, input.pitch + u);
     const wall = rayWall(...o, ...d, G.range);
     const hit = aimed(h, o, d, wall);
     const t = hit ? hit.t : wall;
-    let what = wall < G.range ? 0 : -1;
-    let id = 0;
-    if (hit) {
-      id = h.id[hit.i];
-      const dmg = KINDS[h.kind[hit.i]].hp > 500 ? heavy(a) : G.hp[a.pellets > 1 ? 2 : a.rate < 5 ? 1 : 0];
-      const dead = damageHotdog(h, hit.i, dmg, m.x, m.z, G.stagger, G.knock, world.events, p.id, 'gun', world.time);
-      if (dead) c.kills++, world.kills++;
-      what = dead ? 2 : 1;
-    }
-    to.push([...o.map((v, i) => r2(v + d[i] * t)), what, id]);
+    const at = o.map((v, i) => r2(v + d[i] * t));
+    if (!hit) { to.push([...at, wall < G.range ? 0 : -1, 0]); continue; }
+    const { i } = hit;
+    const id = h.id[i];
+    const crit = h.kind[i] === KNEELER && offRay(o, d, faceOf(h.x[i], h.y[i], h.z[i], h.yaw[i])) < G.face;
+    const dmg = KINDS[h.kind[i]].hp > 500 ? heavy(a) : G.hp[a.pellets > 1 ? 2 : a.rate < 5 ? 1 : 0] * (crit ? G.crit : 1);
+    const dead = damageHotdog(h, i, dmg, m.x, m.z, G.stagger, G.knock, world.events, p.id, 'gun', world.time);
+    if (dead) c.kills++, world.kills++;
+    to.push([...at, dead ? 2 : 1, id, Math.round(dmg), crit ? 1 : 0]);
   }
-  world.events.push({ k: 'deck', what: 'shot', p: p.id, g: c.gun, from: [r2(o[0]), r2(o[1] - 0.25), r2(o[2])], to });
+  world.events.push({ k: 'deck', what: 'shot', p: p.id, g: c.gun, am: c.am, b: c.left, from: [r2(o[0]), r2(o[1] - 0.25), r2(o[2])], to });
 }
-// For the snapshot: whose, how many it's fired, how many are left, and how far through loading it is
-export const packGun = (c) => (c.gun ? { gun: c.gun, shots: c.shots ?? 0, am: c.am ?? ARMS[c.gun - 1].holds, ...(c.rl > 0 ? { rl: Math.round((1 - c.rl / ARMS[c.gun - 1].reload) * 1000) / 1000 } : {}) } : {});
+// It lands: the nearest few of them in front of you, once each, and nothing through a wall
+function strike(world, p, input) {
+  const { c, m } = p;
+  const h = world.horde;
+  const o = [m.x, m.y + EYE, m.z];
+  const d = along(input.yaw, input.pitch);
+  const near = [];
+  for (let i = 0; i < h.used; i++) {
+    if (!h.on[i] || h.state[i] === CLIMBING || h.side[i]) continue;
+    const K = KINDS[h.kind[i]];
+    const at = h.kind[i] === KNEELER ? faceOf(h.x[i], h.y[i], h.z[i], h.yaw[i]) : [h.x[i], h.y[i] + Math.min(1.4, K.height * 0.6), h.z[i]];
+    const v = at.map((q, k) => q - o[k]);
+    const far = Math.hypot(...v) - Math.max(0, K.radius - 0.42);
+    if (far > M.reach[c.co]) continue;
+    const ahead = v[0] * d[0] + v[1] * d[1] + v[2] * d[2];
+    if (c.co < 2 && (ahead < -0.4 || offRay(o, d, at) > M.wide[c.co] + Math.max(0, K.radius - 0.42))) continue;
+    const l = Math.max(0.01, Math.hypot(...v));
+    if (rayWall(...o, ...v.map((q) => q / l), l) < l - 0.3) continue;
+    near.push([far, i, at]);
+  }
+  const to = [];
+  for (const [, i, at] of near.sort((a, b) => a[0] - b[0]).slice(0, M.most[c.co])) {
+    const id = h.id[i];
+    const dmg = KINDS[h.kind[i]].hp > 500 ? M.boss[c.co] : M.dmg[c.co];
+    const dead = damageHotdog(h, i, dmg, m.x, m.z, M.stagger, M.knock, world.events, p.id, 'cast', world.time);
+    if (dead) c.kills++, world.kills++;
+    to.push([...at.map(r2), dead ? 2 : 1, id, dmg]);
+  }
+  world.events.push({ k: 'deck', what: 'blast', p: p.id, g: c.gun, n: c.co, to });
+}
+function offRay(o, d, at) {
+  const v = at.map((q, k) => q - o[k]);
+  const t = Math.max(0, v[0] * d[0] + v[1] * d[1] + v[2] * d[2]);
+  return Math.hypot(v[0] - d[0] * t, v[1] - d[1] * t, v[2] - d[2] * t);
+}
+// For the snapshot: whose, how many it's fired, how many are left, how far through loading it is, s since a strike and which, and if you're looking down it
+export const packGun = (c) => (c.gun ? { gun: c.gun, shots: c.shots ?? 0, am: c.am ?? ARMS[c.gun - 1].holds, ...(c.rl > 0 ? { rl: Math.round((1 - c.rl / ARMS[c.gun - 1].reload) * 1000) / 1000 } : {}), ...(c.ca < 1.7 ? { ca: Math.round(c.ca * 1000) / 1000, co: c.co } : {}), ...(c.fo ? { fo: 1 } : {}) } : {});
 // The rest of the crowd keeps back while a couple of them have a go at you, so you can always see what you're shooting at
 export function keepBack(world, dt) {
   const h = world.horde;
