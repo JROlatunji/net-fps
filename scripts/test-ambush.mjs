@@ -1,6 +1,6 @@
 // How you get from the jumps to the last fight (js/ambush.js): how it goes, what's said, and that you come to in the middle of them: node scripts/test-ambush.mjs
 import assert from 'node:assert/strict';
-import { A, AMBUSH_NOISES, AMBUSH_SAYS, FRONT, SONG } from '../js/ambush.js';
+import { A, AMBUSH_NOISES, AMBUSH_SAYS, DRESS_SAYS, FRONT, SONG } from '../js/ambush.js';
 import { DECKS_CP } from '../js/deckplan.js';
 import { restartDirector } from '../js/director.js';
 import { DAZED, ringed } from '../js/gunfight.js';
@@ -18,6 +18,7 @@ AMBUSH_SAYS.forEach(([t, id], n) => {
   assert.ok(t + lineTime(id) <= (AMBUSH_SAYS[n + 1]?.[0] ?? A.end) + 0.01, `${id} is done before the next`);
   assert.ok(!/hot-?dog/i.test(LINES[id][1]), id);
 });
+for (const [t, id] of DRESS_SAYS) assert.ok(LINES[id] && t + lineTime(id) < DRESSING - ARMING - 0.3 + 2.05, `${id} is done before the gun`);
 assert.ok(AMBUSH_NOISES.every(([t]) => t < A.end));
 const times = Object.values(A);
 // the song: as the cake comes up on you, and your gun's still there on the first beat of a bar of it (2 s)
@@ -40,7 +41,7 @@ for (const many of [1, 4, 16]) {
   run(1.2), assert.equal(w.dir.stage, 'nearly', 'and then you transform');
   assert.deepEqual(seen.filter((e) => e.k === 'say').map((e) => e.id), AMBUSH_SAYS.map(([, id]) => id));
   for (let t = 0; t < DRESSING + 1 && w.dir.stage === 'nearly'; t += DT) run(DT);
-  assert.equal(w.dir.stage, 'decks');
+  assert.equal(w.dir.stage, 'decks'), assert.deepEqual(seen.filter((e) => e.k === 'say').map((e) => e.id).slice(AMBUSH_SAYS.length), DRESS_SAYS.map(([, id]) => id));
   // you come to where they had you, on your feet, out of the way in, with a gun, and they're all round you and not over it yet
   run(0.1);
   const near = () => { const h = w.horde; const l = []; for (let i = 0; i < h.used; i++) if (h.on[i] && h.kind[i] === KNEELER) l.push(i); return l; };

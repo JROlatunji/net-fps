@@ -448,3 +448,4 @@ errors, real frame rate.
 - Dec 28: **Hard-Wired Pursuit starts as the cake comes up on your chest** (his; it was with the transformation, 6 s later): `SONG` in `js/ambush.js`. Three bars early, so everybody's gun still lands on a beat.
 - Dec 28: **no wedding organ in the scene before level 3's last fight** (his): it was under the cake lighting up (`js/audio.js` angel, bloom).
 - Dec 28: **she goes across the sun from left to right, on past it, and glows herself** (his), and there are no chimes when she lights up. `js/ambushview.js` cakeAt, aura.
+- Dec 28: **four more lines for Grace** before and in the transformation into level 3's last fight (what each is for is his; the words are Claude's, NOT approved): `amb9` to `amb12`.

@@ -660,9 +660,14 @@ Object.assign(LINES, {
 });
 
 // Level 3, from the jumps to the last fight (ambush.js has when). What happens is the Groom's (Dec 28), and so is the cake having one line of verse; the words are Claude's, NOT approved.
-// There was more, and he had it out: nobody says anything else in it
+// There was more, and he had it out. Jamal says nothing in it
 Object.assign(LINES, {
   amb4: ['Grace', 'There’s the module, right at the top! Run for it!', 'determined'], // (they're out of the doors)
   amb8: ['The cake', 'I cannot rise but by the hands I raise.'], // (to be saved, she has to save them)
   amb1: ['Grace', 'It’s burning up! Five minutes, and there won’t be any cake!', 'panicked'], // (the first thing in it. He had this one put back)
+  // (these four: what each is for is his, Dec 28)
+  amb9: ['Grace', 'No, no, no! Get out of there!', 'panicked'], // they've all looked round
+  amb10: ['Grace', 'Jamal? Can you hear me? Jamal, talk to me!', 'panicked'], // it's spreading
+  amb11: ['Grace', 'Somebody help them! Please!', 'panicked'], // (and somebody does)
+  amb12: ['Grace', 'Look at you all in that armour! I always knew marrying you was destiny!', 'relieved'], // (as you transform)
 });

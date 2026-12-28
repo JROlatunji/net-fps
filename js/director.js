@@ -73,7 +73,7 @@ import { enterChem, packChem, stepChem } from './chem.js';
 import { WATCHING, enterBride, packBride, stepBride } from './bride.js';
 import { SPILL, guySpot, ringSize, stepSpill } from './spill.js';
 import { DRESSING, GUNS } from './guns.js';
-import { A as RUSHED, AMBUSH_NOISES, AMBUSH_SAYS } from './ambush.js';
+import { A as RUSHED, AMBUSH_NOISES, AMBUSH_SAYS, DRESS_SAYS } from './ambush.js';
 import { NEAR, NEAR_NOISES, NEAR_SAYS, OPEN, OPEN_NOISES, OPEN_SAYS } from './level3.js';
 import { enterLeaps, packLeaps, stepLeaps } from './leapsrun.js';
 import { FIVE, STORY as DECK_STORY } from './deckplan.js';
@@ -929,6 +929,7 @@ const STAGE_STEP = {
     const at = (list, fn) => list.forEach(([t, what]) => d.t - dt < t && d.t >= t && fn(what));
     at(NEAR_SAYS, (id) => speak(w, { id, at: w.time, stage: d.stage }));
     at(NEAR_NOISES, (what) => w.events.push({ k: 'space', what }));
+    if (FIVE) at(DRESS_SAYS.map(([t, id]) => [NEAR.end + t, id]), (id) => speak(w, { id, at: w.time, stage: d.stage }));
     if (d.t > NEAR.end + (GUNS ? DRESSING : 0)) enter(w, 'decks');
   },
   decks(w, d, dt) {
