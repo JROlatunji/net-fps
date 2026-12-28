@@ -124,8 +124,10 @@ const got = await page.evaluate(async (all) => {
     guns().shield = (what, at) => (at || did.push(what), was(what, at));
     me.c.invincible = false, (me.c.hp = me.c.maxHp), run(2.5), check(!shield.meshes[0].visible && !shield.broken, 'whole, and nothing to see');
     W.hurt(me, 5, 0, 0), step(3), check(shield.meshes[0].visible && !shield.broken, 'hit: there it is'), run(2), check(!shield.meshes[0].visible, 'and it fades');
-    W.hurt(me, me.c.maxHp * 0.8, 0, 0), run(1.2), check(shield.broken && !shield.meshes[0].visible, 'gone');
-    run(4.6), check(shield.broken && shield.meshes[0].visible, 'coming back'), run(4.5), check(!shield.broken && !shield.meshes[0].visible, 'whole again, and gone from sight');
+    W.hurt(me, me.c.maxHp * 0.8, 0, 0), (guns().horns = 0), run(1.2), check(shield.broken && !shield.meshes[0].visible, 'gone'), check(guns().horns === 2, 'the klaxon: ' + guns().horns);
+    run(4.6), check(shield.broken && shield.meshes[0].visible, 'coming back');
+    const horns = guns().horns;
+    check(horns > 4 && horns < 9, 'all that time: ' + horns), run(4.5), check(guns().horns === horns, 'and it stops'), run(0), check(!shield.broken && !shield.meshes[0].visible, 'whole again, and gone from sight');
     check(did.join() === 'break,mend,whole', did.join()), (me.c.invincible = true);
   }
   // no story for now (deckplan.js): nothing said, nothing to do at the top, no cake, no magnet; and with the three dead, it's over

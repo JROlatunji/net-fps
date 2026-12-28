@@ -194,7 +194,12 @@ export class Gunfire {
   update(dt) {
     const { game } = this.view;
     const { t } = this;
-    this.listen(), void this.gun;
+    this.listen();
+    // the klaxon: from when your shield goes till it starts coming back, or you're down. Loudest to begin with
+    const shield = this.gun?.on ? this.gun.arm?.shield : null;
+    if (shield?.broken && !shield.mend) {
+      if (shield.age > 0.15 && t >= (this.nextHorn ?? 0)) this.mix?.klaxon(shield.age < 1.6 ? 0.34 : 0.2), (this.nextHorn = t + 0.68), (this.horns = (this.horns ?? 0) + 1);
+    } else if (this.nextHorn) this.mix?.hush(), (this.nextHorn = 0);
     this.shadow.count = 0;
     for (const g of game.dogs.values()) if (g.kind === KNEELER && g.y > -0.2) this.pad(g.x, g.z, 1);
     // (it goes in with the rest of them, and it's gone by the flash)

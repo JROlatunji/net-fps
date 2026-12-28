@@ -119,7 +119,32 @@ export function createMix(ctx, output, bytes) {
       d = local.length();
     return [clamp((local.x / Math.max(0.1, d)) * 1.45, -0.95, 0.95), clamp(6 / (d + 2), 0.28, 1)];
   }
+  // Ours: the klaxon, while your shield's gone (his, Dec 28). One blast of it: two horns a rough fifth apart, not quite in tune, winding up as they start, through a tin box
+  let horn;
+  function klaxon(gain) {
+    const t = ctx.currentTime,
+      out = ctx.createGain(),
+      tin = ctx.createBiquadFilter(),
+      rasp = ctx.createWaveShaper();
+    rasp.curve = Float32Array.from({ length: 257 }, (_, i) => Math.tanh(((i - 128) / 128) * 4));
+    (tin.type = 'bandpass'), (tin.frequency.value = 1050), (tin.Q.value = 0.9);
+    out.gain.setValueAtTime(0, t), out.gain.linearRampToValueAtTime(gain, t + 0.02), out.gain.setValueAtTime(gain, t + 0.33), out.gain.linearRampToValueAtTime(0, t + 0.42);
+    rasp.connect(tin).connect(out).connect(dry);
+    for (const [f, k] of [[311, 0.5], [314.5, 0.4], [466, 0.42]]) {
+      const o = ctx.createOscillator(),
+        g = ctx.createGain();
+      (o.type = 'sawtooth'), (g.gain.value = k);
+      o.frequency.setValueAtTime(f * 0.72, t), o.frequency.exponentialRampToValueAtTime(f, t + 0.07), o.frequency.setValueAtTime(f, t + 0.3), o.frequency.exponentialRampToValueAtTime(f * 0.86, t + 0.42);
+      o.connect(g).connect(rasp), o.start(t), o.stop(t + 0.44);
+    }
+    horn = out;
+  }
+  function hush() {
+    if (horn) horn.gain.cancelScheduledValues(ctx.currentTime), horn.gain.setTargetAtTime(0, ctx.currentTime, 0.015);
+    horn = null;
+  }
   function reset() {
+    hush();
     if (deathBus) {
       deathBus.gain.setTargetAtTime(0, ctx.currentTime, 0.014);
       deathBus = null;
@@ -129,6 +154,8 @@ export function createMix(ctx, output, bytes) {
   return {
     ctx,
     reset,
+    klaxon,
+    hush,
     volume(v) {
       master.gain.setTargetAtTime(clamp(v, 0, 1), ctx.currentTime, 0.012);
     },
