@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Wedding party · Armour transformations</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: auto;
+      padding: 30px 4vw;
+      max-width: 1380px;
+      background: #0c0c18;
+      color: #fdf6ec;
+      font:
+        16px system-ui,
+        sans-serif;
+    }
+    header,
+    footer,
+    .controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    small,
+    header a,
+    footer {
+      font: 600 12px monospace;
+      color: #e5bf7c;
+      letter-spacing: 1px;
+    }
+    h1 {
+      font-size: clamp(24px, 4vw, 44px);
+      font-weight: 500;
+      letter-spacing: -0.04em;
+      margin: 4px 0 0;
+    }
+    main {
+      display: grid;
+      grid-template-columns: minmax(360px, 1fr) 1fr;
+      gap: 4vw;
+      margin: 24px 0;
+      border-top: 1px solid #383644;
+      padding-top: 22px;
+    }
+    section {
+      align-self: start;
+      position: sticky;
+      top: 14px;
+    }
+    video {
+      display: block;
+      aspect-ratio: 4/5;
+      width: 100%;
+      max-height: 66vh;
+      background: #050510;
+    }
+    button {
+      font: inherit;
+      cursor: pointer;
+      background: none;
+      border: 1px solid #3e3e50;
+      color: #e3e1f2;
+      padding: 8px 12px;
+      border-radius: 5px;
+    }
+    button:focus-visible,
+    button:hover {
+      outline: 2px solid #c8b9e9;
+    }
+    h2 {
+      margin: 12px 0 4px;
+      font-size: 22px;
+      font-weight: 600;
+    }
+    p {
+      font-size: 15px;
+      color: #bdbacf;
+      margin: 0 0 16px;
+    }
+    nav {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      align-content: start;
+    }
+    nav button {
+      display: flex;
+      gap: 10px;
+      text-align: left;
+      padding: 5px;
+      font-size: 14px;
+      align-items: center;
+    }
+    img {
+      width: 48px;
+      height: 60px;
+      object-fit: cover;
+      border-radius: 3px;
+    }
+    nav button[aria-current='true'] {
+      border-color: #f5ce83;
+      background: #292334;
+      color: #fff;
+    }
+    b {
+      display: block;
+      font: 500 12px system-ui;
+      color: #bdbacf;
+      margin-top: 3px;
+    }
+    a {
+      color: #e5bf7c;
+    }
+    label {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 14px;
+    }
+    input {
+      accent-color: #f5ce83;
+    }
+    footer {
+      border-top: 1px solid #383644;
+      padding: 18px 0;
+      color: #bdbacf;
+    }
+    @media (max-width: 820px) {
+      main {
+        display: block;
+      }
+      section {
+        position: static;
+      }
+      nav {
+        margin-top: 22px;
+      }
+      body {
+        padding: 18px;
+      }
+      nav button {
+        font-size: 13px;
+        gap: 6px;
+      }
+      img {
+        width: 32px;
+        height: 40px;
+      }
+      b {
+        font-size: 11px;
+      }
+    }
+  </style>
+  <header>
+    <div>
+      <small>LEVEL 03 &nbsp; / &nbsp; COSTUME STUDIES</small>
+      <h1>Wedding party transformations</h1>
+    </div>
+    <a href="lineup.jpg">View lineup ↗</a>
+  </header>
+  <main>
+    <section>
+      <video controls muted autoplay playsinline></video>
+      <h2></h2>
+      <p></p>
+      <div class="controls">
+        <button id="prev">← Previous</button><label><input id="auto" type="checkbox" checked />Play all</label
+        ><button id="next">Next →</button><a id="save" download>MP4 ↓</a>
+      </div>
+    </section>
+    <nav aria-label="Choose a character">
+      <button data-clip="01-groom" data-reference="Rull">
+        <img src="stills/01-groom.jpg" alt="" /><span>Jamal the Groom<b>01 · Royal Vows</b></span></button
+      ><button data-clip="02-bestman" data-reference="Shadow of War">
+        <img src="stills/02-bestman.jpg" alt="" /><span>Best Man<b>02 · Sun Marshal</b></span></button
+      ><button data-clip="03-manager" data-reference="Nemean">
+        <img src="stills/03-manager.jpg" alt="" /><span>Father of the Bride<b>03 · Pride Guard</b></span></button
+      ><button data-clip="04-crasher" data-reference="War Numen’s">
+        <img src="stills/04-crasher.jpg" alt="" /><span>Wedding Crasher<b>04 · Marrow Gate</b></span></button
+      ><button data-clip="05-caterer" data-reference="Radiant Breaker">
+        <img src="stills/05-caterer.jpg" alt="" /><span>Caterer<b>05 · Kilnfire</b></span></button
+      ><button data-clip="06-ex" data-reference="Epialos Following">
+        <img src="stills/06-ex.jpg" alt="" /><span>Ex-Girlfriend<b>06 · Afterimage</b></span></button
+      ><button data-clip="07-ring" data-reference="Celestial">
+        <img src="stills/07-ring.jpg" alt="" /><span>Ring Bearer<b>07 · Orbit Keeper</b></span></button
+      ><button data-clip="08-bartender" data-reference="TM-Earp Custom">
+        <img src="stills/08-bartender.jpg" alt="" /><span>Bartender<b>08 · Last Round</b></span></button
+      ><button data-clip="09-photo" data-reference="Empyrean Cartographer">
+        <img src="stills/09-photo.jpg" alt="" /><span>Photographer<b>09 · Star Surveyor</b></span></button
+      ><button data-clip="10-dj" data-reference="Exile">
+        <img src="stills/10-dj.jpg" alt="" /><span>Wedding DJ<b>10 · Echo Temple</b></span></button
+      ><button data-clip="11-mother" data-reference="Detestation">
+        <img src="stills/11-mother.jpg" alt="" /><span>Mother of the Groom · Rage<b>11 · Overtone</b></span></button
+      ><button data-clip="12-maid" data-reference="Techeun’s Regalia">
+        <img src="stills/12-maid.jpg" alt="" /><span>Maid of Honour<b>12 · Honour Guard</b></span></button
+      ><button data-clip="13-mother" data-reference="Steeplechase">
+        <img src="stills/13-mother.jpg" alt="" /><span>Mother of the Groom<b>13 · Hearthkeeper</b></span></button
+      ><button data-clip="14-flower" data-reference="Meridian Constellation">
+        <img src="stills/14-flower.jpg" alt="" /><span>Florist<b>14 · Winter Bloom</b></span>
+      </button>
+    </nav>
+  </main>
+  <footer>13 PLAYERS &nbsp; / &nbsp; 14 LOOKS &nbsp; / &nbsp; 24 FPS <a href="README.md">Credits and source</a></footer>
+  <script>
+    const $ = (s) => document.querySelector(s),
+      video = $('video'),
+      items = [...document.querySelectorAll('nav button')];
+    let current = 0;
+    function select(n) {
+      current = (n + items.length) % items.length;
+      const el = items[current];
+      items.forEach((b) => b.setAttribute('aria-current', b === el));
+      $('h2').textContent = el.querySelector('span').firstChild.data;
+      $('p').textContent = el.querySelector('b').textContent + '  /  Inspired by ' + el.dataset.reference;
+      video.src = $('#save').href = 'clips/' + el.dataset.clip + '.mp4';
+      video.play().catch(() => {});
+    }
+    items.forEach(
+      (b, n) =>
+        (b.onclick = () => {
+          select(n);
+          if (innerWidth <= 820) video.scrollIntoView({ block: 'start' });
+        }),
+    );
+    $('#prev').onclick = () => select(current - 1);
+    $('#next').onclick = () => select(current + 1);
+    video.onended = () => {
+      if ($('#auto').checked && current + 1 < items.length) select(current + 1);
+    };
+    select(0);
+  </script>
+</html>
