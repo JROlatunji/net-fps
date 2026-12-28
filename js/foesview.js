@@ -194,7 +194,7 @@ export class FoesView {
       _m.compose(_p.set(g.x, g.y, g.z), _q, _s.setScalar(size));
       // its light: flares just before it goes for you, and wide open if you've got it reeling
       const eyeK = what === 'aim' ? 1.4 + 0.8 * Math.sin(o.t * 30) : what === 'wind' || what === 'open' ? 1.8 : what === 'sing' ? 0.9 + 0.8 * clamp(o.t / 2) : what === 'reel' || flags & FLAG.mad ? 1.9 : what === 'swell' ? 1 + 1.4 * o.t : what === 'stare' ? 2.4 : what === 'shut' ? 0.05 : what === 'duck' ? 0.75 : 1;
-      T.put(_m, o.now, { seed: o.some, flash: g.flash * 0.7, eye: eyeK, tint });
+      T.put(_m, o.now, { seed: o.some, flash: g.flash * (isBoss ? 0.12 : 0.7), eye: eyeK, tint });
       view.poses.set(id, { kind: name, id: o.some, m: (view.poses.get(id)?.m ?? new THREE.Matrix4()).copy(_m), size });
       if (g.kind === PALLBEARER && flags & FLAG.lid) this.lid(o, g, what, flags & FLAG.aside, dt, tint);
       if (was & FLAG.lid && !(flags & FLAG.lid)) this.lids.push({ p: V(g.x - Math.sin(g.yaw) * 0.7, g.y + 0.6, g.z - Math.cos(g.yaw) * 0.7), v: V(0, 5, 0), q: _q.clone(), t: 0, to: this.up(3 + 7 * o.some, true) }), this.hear('clang', 1, 0, 0.6, g);
@@ -318,7 +318,7 @@ export class FoesView {
   react(e, mine) {
     const { game } = this;
     const g = game.dogs.get(e.id);
-    const at = e.x !== undefined ? V(e.x, e.y ?? g?.y ?? 0, e.z) : g ? V(g.x, g.y, g.z) : null;
+    const at = e.x !== undefined ? V(e.x, e.y ?? g?.y ?? 0, e.z) : g ? V(g.x, g.y, g.z) : V(0, -80, 0); // (gone already: a long way off)
     const near = at && !game.obs ? clamp(1 - at.distanceTo(game.pos) / 20) : 0;
     const shake = (k) => (game.shake = Math.max(game.shake ?? 0, k * near));
     switch (e.what) {

@@ -222,7 +222,7 @@ export class TiersView {
     for (let i = 0; i < 160; i++) this.sparkle.setMatrixAt(i, _m.makeScale(0, 0, 0)), this.sparkle.setColorAt(i, _c.set(FIRE));
     this.root.add(this.sparkle);
     this.n = 0;
-    this.flames = Array.from({ length: 13 }, () => { const s = this.view.sprite(FIRE, 4); (s.material.map = this.view.L.cult.puff), (s.material.needsUpdate = true); return s; });
+    this.flames = Array.from({ length: 24 }, () => { const s = this.view.sprite(FIRE, 4); (s.material.map = this.view.L.cult.puff), (s.material.needsUpdate = true); return s; });
     this.bright = this.view.lamp(V(0, -9999, 0), 0xffa050, 60, 0);
   }
   spark(p, v, life, s, color, to = null) {
@@ -308,7 +308,7 @@ export class TiersView {
     } else (this.from = null), (p = V(mix(70, 0, soft(u)), mix(150, 41, u ** 0.8), mix(Z(400), Z(82), u ** 0.7)));
     const fire = won ? Math.max(0, 1 - this.since / 1.2) : clamp((u - 0.1) / 0.75);
     if (cake) (cake.visible = !(late && this.since > 1.5)), cake.position.copy(p), cake.rotation.set(0.24 + 0.12 * Math.sin(time * (0.4 + 2 * u)) * (won ? 0.2 : 1), time * (won ? 0.05 : 0.3), 0.18 * (won ? 0.3 : 1)), cake.scale.setScalar(size);
-    this.flames.forEach((s, i) => { s.visible = fire > 0.02 && cake?.visible !== false; const a = i * 2.4 + time * 0.8; s.position.set(p.x + Math.sin(a) * 15, p.y - 9 + 14 * ((time * 0.9 + some(i)) % 1), p.z + Math.cos(a) * 12 - 6), s.scale.set((20 + 12 * some(i)) * (0.35 + fire), (30 + 16 * some(i, 2) + 6 * Math.sin(time * 17 + i * 3)) * (0.35 + fire), 1), s.material.color.set(i % 2 ? 0xff4a10 : 0xffa030), (s.material.opacity = Math.min(1, 1.5 * fire) * (1 - 0.8 * ((time * 0.9 + some(i)) % 1))); });
+    this.flames.forEach((s, i) => { s.visible = fire > 0.02 && cake?.visible !== false; const a = i * 2.4 + time * 0.8; s.position.set(p.x + Math.sin(a) * 15, p.y - 9 + 14 * ((time * 0.9 + some(i)) % 1), p.z + Math.cos(a) * 12 - 6), s.scale.set((8 + 5 * some(i)) * (0.35 + fire), (13 + 8 * some(i, 2) + 3 * Math.sin(time * 17 + i * 3)) * (0.35 + fire), 1), s.material.color.set(i % 2 ? 0xff4a10 : 0xffa030), (s.material.opacity = Math.min(1, 1.5 * fire) * (1 - 0.8 * ((time * 0.9 + some(i)) % 1))); });
     if (fire > 0.15 && !won && Math.random() < dt * 34 * fire) this.spark(_u.copy(p).add(_p.set((Math.random() - 0.5) * 22, (Math.random() - 0.5) * 10, (Math.random() - 0.5) * 20)), V((Math.random() - 0.5) * 6, 5 + 8 * Math.random(), -10 - 16 * Math.random()), 2, 0.6 + 0.8 * Math.random(), Math.random() < 0.6 ? FIRE : 0xffd9a0);
     // (and the light of it, on everything: from blue to orange)
     const glow = won ? 0.35 * Math.max(0, 1 - this.since / 3) + 0.25 : fire ** 1.4;

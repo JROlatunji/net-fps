@@ -403,6 +403,27 @@ From here it's decks: wide, flat, and a few edges to be knocked off. You come ba
 
 **What the earlier fights teach** (the knife, the Choir in order, being stared at) isn't needed on this one any more. Decks 1 and 2 are as they were.
 
+### Five Minutes to Cake (Dec 28): how the last fight is now
+
+**The plan's `docs/level-3-gunfight.md`, and it's locked.** This is only where things are. `?level=3&cp=25`; **`?fight=0` is how it was before,** on one deck, which is what the rest of this section and most of the next are about (the guns, the gauntlet, the armour, the shield and the Kneelers are the same in both).
+
+| | |
+|---|---|
+| `js/gunfight.js` | The clock, who comes and when, the hill, checkpoints, and keeping pace with you (`T`) |
+| `js/foes.js`, `js/bosses.js` | What each of them does, domes, lids, shells, mustard, concoction and champagne (`P`); and the three (`B`) |
+| `js/tiers.js`, `js/tiersview.js` | Where it all is, as plain numbers; and what it looks like: the module, the cake, and the street it lands on |
+| `js/foeshapes.js`, `js/troupe.js`, `js/foeposes.js` | What the cult look like, how a crowd of them can each have elbows and knees, and how each moves |
+| `js/spacefranks.js`, `js/frankclips.js` | The Franks, their suits, and what they get up to |
+| `js/foesview.js` | Puts all of them where they are, with everything they throw and every noise they make |
+| `js/fivebot.js` | What a bot does about it |
+
+**The rules:** `scripts/test-gunfight.mjs`. **Whether people could:** `scripts/test-gunfight-people.mjs` (pretend ones: it's for comparing numbers). **Pictures, and whether the page breaks:** `scripts/stills-gunfight.mjs`.
+
+**Where it isn't quite the plan:**
+- A dome's glass does give way in the end if you stand outside and shoot it, after most of a minute. Without that, a team that never worked it out could never win.
+- Vurst's light, while he's stuck, is through the cracks in his back: his head's in the wall.
+- Not in yet: the Franks all looking at the Usher's finger, and the plug landing on a beat of the music.
+
 ### Shooting it (Dec 28)
 
 🔸 **THE STORY'S MISSING FROM HERE FOR NOW, on purpose** (his, Dec 28), so that he can make the gameplay and the layout of it first. **Don't write any till he asks.** What's missing, from the end of the jumps on:

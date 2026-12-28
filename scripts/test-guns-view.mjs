@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Level 3's last fight in a browser, in the real game (js/guns.js has the rules; scripts/test-guns.mjs tests those): node scripts/test-guns-view.mjs    BUILT=1: dist/ is already built
+// Level 3's last fight in a browser, in the real game (js/guns.js has the rules; scripts/test-guns.mjs tests those): node scripts/test-guns-view.mjs    BUILT=1: dist/ is already built (As it was on one deck, &fight=0: how it is now is scripts/stills-gunfight.mjs)
 // Every guest: fires, loads, and strikes three times without spending a round. One of the cult dies the way they all do: its body into its own eye, only the eye left, a flash, and gone; once
 // each. What it all sounds like, out of the real mix: not silent, not too loud, both ears. A phone's buttons. And nothing left on the screen, or going, once you're out of there.
 import assert from 'node:assert/strict';
@@ -26,7 +26,7 @@ async function open(o) {
   const page = await (await browser.newContext({ viewport: { width: 480, height: 270 }, ...o })).newPage();
   page.on('pageerror', (e) => errors.push(String(e.stack ?? e).slice(0, 600)));
   page.on('console', (m) => (m.type() === 'error' || /shader|THREE|guns:/i.test(m.text())) && !/404|Clock|ERR_/.test(m.text()) && errors.push(m.text().slice(0, 400)));
-  await page.goto(`http://127.0.0.1:${server.address().port}/?level=3&cp=25`);
+  await page.goto(`http://127.0.0.1:${server.address().port}/?level=3&cp=25&fight=0`);
   await page.waitForFunction(() => window.__game?.stats.frames > 3, null, { timeout: 60000 });
   await page.evaluate(() => document.querySelector('[data-action="solo"]').click());
   await page.waitForFunction(() => window.__game.net?.world?.dir?.stage === 'nearly');
@@ -164,7 +164,7 @@ assert.ok(!got.shooting);
 {
   const p = await browser.newPage({ viewport: { width: 480, height: 270 } });
   p.on('pageerror', (e) => errors.push(String(e.stack ?? e).slice(0, 600)));
-  await p.goto(`http://127.0.0.1:${server.address().port}/?level=3&cp=25`);
+  await p.goto(`http://127.0.0.1:${server.address().port}/?level=3&cp=25&fight=0`);
   await p.waitForFunction(() => window.__game?.stats.frames > 3, null, { timeout: 60000 });
   await p.evaluate(() => document.querySelector('[data-action="solo"]').click());
   await p.waitForFunction(() => window.__game.net?.world?.dir?.stage === 'nearly' && window.__game.scenery.nearly?.given);

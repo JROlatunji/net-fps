@@ -1,0 +1,96 @@
+#!/usr/bin/env node
+// Pictures of level 3's last fight (js/gunfight.js), from inside the game while it's being played: node scripts/stills-gunfight.mjs <folder> [places, by name]. It's a test, too: it goes wrong if anything in the page did.    BUILT=1: dist/ is already built. TALL=1: a phone
+// held upright. SHOOT=1: the bots do, too
+import { createRequire } from 'node:module';
+import { createServer } from 'node:http';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { extname, join, normalize } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { root, out } from './build.mjs';
+
+const { chromium } = createRequire(import.meta.url)('playwright');
+const go = (leg, clock, more = '') => `V.act = 'in'; V.hit = true; w.tick(1); w.clear(); Object.assign(V, { leg: '${leg}', started: false, legT: 0, queue: [], clock: ${clock} }); ${more}`;
+// Each: [where you're stood, what you're looking at, what's done to the game first, s to let it run]
+const PLACES = {
+  door: [[0, 0, -183], [0, 6, -230], '', 0.4],
+  franks: [[-9, 0, -187], [-3, 1.3, -198], go('bottom', 298, "w.tick(3.6);"), 0.1],
+  usher: [[-1, 0, -190], [-7, 1.6, -199], go('bottom', 296, "w.tick(4.2);"), 0.1],
+  lid: [[7, 0, -190], [-2, 1.4, -200], go('bottom', 262, "w.tick(0.1); V.queue.splice(0, 3); V.legT = 43; w.tick(5.5);"), 0.1],
+  vurst: [[10, 0, -189], [0, 2.4, -200], go('vurst', 240, 'w.tick(3.4);'), 0.1],
+  jam: [[7, 0, -194], [0, 2.4, -204], go('vurst', 236, "for (let k = 0; k < 90 && V.boss?.do !== 'jam'; k++) w.tick(0.2); w.tick(0.4);"), 0.1],
+  dome: [[9, 2, -205.6], [-1, 3, -211], go('middle', 200, 'w.tick(2.2);'), 0.1],
+  middle: [[-16, 2, -207], [4, 3, -224], go('middle', 186, 'w.tick(9);'), 0.1],
+  gluttons: [[-6, 2, -213], [-14, 2.6, -222], go('middle', 180, "w.tick(0.1); V.queue.splice(0, 2); V.legT = 16; w.tick(3);"), 0.1],
+  futlong: [[11, 4, -229], [0, 6, -238], go('futlong', 160, "for (let k = 0; k < 90 && V.boss?.do !== 'stare'; k++) w.tick(0.2); w.tick(0.9);"), 0.1],
+  plug: [[3, 4, -231], [0, 6, -242], go('plug', 125, 'w.put(w.bot, 14, -228); w.tick(1);'), 0.1],
+  hill: [[11, 4, -229], [-2, 5, -239], go('plug', 118, "w.put(w.bot, 0, -240); w.tick(1.6); V.charge = 17; w.tick(5);"), 0.1],
+  ghrill: [[-9, 4, -229], [6, 6, -234], go('plug', 90, "w.put(w.bot, 0, -240); w.tick(1.6); V.charge = 37; V.pulled = 1; w.tick(5);"), 0.1],
+  couple: [[0, 4, -231], [0, 3, -217], go('plug', 58, "w.put(w.bot, 0, -240); w.tick(1.6); V.charge = 56; V.pulled = 2; w.tick(3.4);"), 0.1],
+  magnets: [[0, 4, -229], [0, 7, -241], go('plug', 55, "w.put(w.bot, 0, -240); w.tick(1.6); V.charge = 20; w.tick(8); V.charge = 56; V.pulled = 2; w.tick(4);"), 0.1],
+  won: [[6, 4, -230], [-2, 13, -236], go('plug', 20, "w.put(w.bot, 0, -240); w.tick(1.6); V.charge = 74.5; V.pulled = 3; for (let k = 0; k < 20 && V.act !== 'clear'; k++) { w.put(w.me, 0, -236); w.tick(0.2); } w.tick(2.4);"), 0.1],
+  late: [[0, 0, -190], [0, 12, -232], go('bottom', 0.1, 'w.tick(0.9);'), 0.1],
+  street: [[0, 0, -190], [0, 14, -232], go('bottom', 0.1, 'w.tick(3);'), 0.1],
+  up: [[0, 0, -190], [0, 14, -232], go('bottom', 0.1, 'w.tick(4.1);'), 0.1],
+};
+const [dir = 'stills', names = Object.keys(PLACES).join()] = process.argv.slice(2);
+mkdirSync(dir, { recursive: true });
+if (!process.env.BUILT) execFileSync(process.execPath, [join(root, 'scripts', 'build.mjs')], { stdio: 'ignore' });
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm' };
+const server = createServer((req, res) => {
+  const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  const file = normalize(join(out, path.endsWith('/') ? `${path}index.html` : path));
+  if (!file.startsWith(out) || !existsSync(file)) return res.writeHead(404).end();
+  res.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream' });
+  res.end(readFileSync(file));
+});
+await new Promise((r) => server.listen(0, '127.0.0.1', r));
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const errors = [];
+const groups = Map.groupBy(names.split(','), (n, i) => i % 2);
+await Promise.all([...groups].map(async ([, list]) => {
+  const page = await (await browser.newContext({ viewport: process.env.TALL ? { width: 390, height: 844 } : { width: 1280, height: 720 } })).newPage();
+  page.on('response', (r) => r.status() === 404 && errors.push('missing: ' + new URL(r.url()).pathname));
+  page.on('pageerror', (e) => errors.push(String(e.stack ?? e)));
+  page.on('console', (m) => !/Clock/.test(m.text()) && (m.type() === 'error' || /shader|THREE/i.test(m.text())) && errors.push(m.text().slice(0, 900)));
+  for (const name of list) {
+    const [at, to, prep, run] = PLACES[name];
+    await page.goto(`http://127.0.0.1:${server.address().port}/?level=3&cp=25`);
+    await page.waitForFunction(() => window.__game?.stats.frames > 3, null, { timeout: 60000 });
+    await page.evaluate(() => { document.querySelector('[data-action="solo"]').click(); });
+    await page.evaluate(() => { const b = window.__game.bots; for (const c of ['maid', 'bestman', 'caterer']) b?.add(c); });
+    await page.waitForFunction(() => { const d = window.__game.net?.world?.dir; if (d?.stage === 'nearly') d.t = 99; return d?.dk?.t > 0.2; }, null, { timeout: 60000 });
+    await page.evaluate(([at, to, prep, run, SHOOT]) => {
+      const g = window.__game;
+      const W = g.net.world;
+      g.renderer.setAnimationLoop(null);
+      const me = W.players.get(g.net.myId);
+      const face = () => { const [dx, dz] = [to[0] - at[0], to[2] - at[2]]; (g.yaw = Math.atan2(-dx, -dz)), (g.pitch = Math.atan2(to[1] - 1.6 - at[1], Math.hypot(dx, dz))); };
+      const put = (id, x, z) => Object.assign(W.players.get(id).m, { x, y: z < -226 ? 4 : z < -206 ? 2 : 0, z, vx: 0, vy: 0, vz: 0, g: 1 });
+      const h = W.horde;
+      const idx = (id) => [...h.id].findIndex((v, i) => v === id && h.on[i]);
+      put(g.net.myId, at[0], at[2]), face();
+      me.c.invincible = true;
+      for (const p of W.players.values()) if (p !== me && !SHOOT) p.c.rl = 9e9, (p.c.invincible = true); // (or they're all dead before you've seen them)
+      let V = W.dir.dk;
+      // (the game's own clock, a thirtieth at a time, whatever this machine can manage)
+      const step = (s, mine) => { for (let t = 0; t < s; t += 1 / 30) { if (mine && !(V.act === 'on')) put(g.net.myId, me.m.x, me.m.z); face(); g.time += 1 / 30; g.updatePlay(1 / 30); } };
+      const w = {
+        me: g.net.myId, bot: [...W.players.keys()].find((id) => id !== g.net.myId), put,
+        tick: (s) => step(s),
+        at: (L, x, z) => { const i = idx(L.id); (h.x[i] = x), (h.z[i] = z); },
+        clear: () => { for (let i = 0; i < h.used; i++) if (h.on[i] && h.kind[i] === 24) (h.on[i] = 0), h.alive--; V.f.all.clear(); },
+      };
+      new Function('V', 'w', prep)(V, w);
+      put(g.net.myId, at[0], at[2]);
+      step(run, true);
+      g.render();
+    }, [at, to, prep, run, Boolean(process.env.SHOOT)]);
+    await page.screenshot({ path: join(dir, `${name}.png`) });
+    console.log(name);
+  }
+  await page.close();
+}));
+for (const e of [...new Set(errors)].slice(0, 8)) console.log('ERR', e);
+await browser.close();
+server.close();
+process.exit(errors.length ? 1 : 0);
