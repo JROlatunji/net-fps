@@ -68,8 +68,9 @@ const press = (w) => {
   Object.assign(w.dir.lv, { said: 99, vow: 5 });
   for (const p of w.players.values()) (p.lv.rail = 9), Object.assign(p.m, { x: 358, y: -88, z: -98, vx: 0, vy: 0, vz: 0, g: 1 });
   for (let k = 0; k < 1200 && w.dir.stage === 'leaps'; k++) for (const id of w.players.keys()) applyInput(w, id, parseInput({ dt: T })), id === 'b' && tickWorld(w, T);
-  assert.equal(w.dir.stage, 'nearly');
+  assert.equal(w.dir.stage, 'ambush'); // (how you get from the jumps to the last fight)
+  press(w), assert.equal(w.dir.stage, 'nearly');
   press(w);
-  assert(w.dir.stage === 'decks' && w.dir.dk.act === 'in' && [...w.players.values()].every((p) => p.m.y > -1 && p.m.z < -76));
+  assert(w.dir.stage === 'decks' && ['in', 'fight'].includes(w.dir.dk.act) && [...w.players.values()].every((p) => p.m.y > -1 && p.m.z < -76));
 }
 console.log('ok  skipping scenes (TEMPORARY)');

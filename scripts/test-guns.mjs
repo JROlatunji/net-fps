@@ -17,7 +17,7 @@ const make = (who) => {
   const w = createWorld({ seed: 4, map: STATION, startCp: DECKS_CP });
   who.forEach((c, i) => addPlayer(w, 'p' + i, undefined, c));
   const run = (s, input = () => ({})) => { for (let n = 0; n < s * 60; n++) { for (const id of w.players.keys()) applyInput(w, id, parseInput({ f: 0, s: 0, yaw: 0, pitch: 0, dt: DT, ...input(id) })); tickWorld(w, DT); } };
-  const scene = () => { let t = 0; while (w.dir.stage === 'nearly' && t < 60) run(0.1), (t += 0.1); return t; };
+  const scene = () => { let t = 0; if (w.dir.stage === 'ambush') (w.dir.t = 99), run(DT); while (w.dir.stage === 'nearly' && t < 60) run(0.1), (t += 0.1); return t; };
   // in the fight, with nobody else there, facing down it
   const fight = () => {
     scene(), run(0.3);

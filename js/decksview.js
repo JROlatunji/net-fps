@@ -503,6 +503,7 @@ export class DecksView {
     const on = d.st === 'decks' && Boolean(d.dk);
     clearTimeout(this.gone);
     if (on) this.gone = setTimeout(() => (this.el.hidden = !this.game.net), 1500); // (gone back to the menu in the middle of it: nobody'd be here to hide it)
+    if (d.st === 'ambush') return; // (it's got the lot: ambushview.js)
     this.borrow(on);
     if (!on) return;
     this.el.hidden = false;
@@ -554,6 +555,12 @@ export class DecksView {
     this.rest(d, k, act, time, dt, gateOn, all);
 
     L.suits(), this.arm(time), L.fly(d, dt, time), L.hear(d, time);
+    this.shineOn(eye, time);
+    this.screen(d, k, act, time);
+  }
+  // The nearest of the lights to where you're looking from
+  shineOn(eye, time) {
+    const { L } = this;
     const lamps = [...this.lamps, ...(L.glows ?? [])];
     for (const o of lamps) {
       if (o.burn) o.k = 0.82 + 0.12 * Math.sin(time * 7 + o.burn) + 0.1 * Math.sin(time * 17.3 + o.burn * 3) * Math.sin(time * 1.9 + o.burn);
@@ -561,7 +568,6 @@ export class DecksView {
     }
     lamps.sort((a, b) => a.s - b.s);
     for (let i = 0; i < LAMPS; i++) { const o = lamps[i]; L.lampP.value[i].set(o.p.x, o.p.y, o.p.z, o.r), L.lampC.value[i].copy(o.c).multiplyScalar(o.s < 1e9 ? o.k : 0); }
-    this.screen(d, k, act, time);
   }
 
   // Everybody else, in what they've been given for it, with their gun (guns.js). Out of it, and back in their suits, once they haven't got one

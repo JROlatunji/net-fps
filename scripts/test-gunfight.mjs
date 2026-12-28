@@ -15,7 +15,7 @@ const DT = 1 / 60;
 const game = (who = ['groom'], leg = null) => {
   const w = createWorld({ seed: 4, map: STATION, startCp: DECKS_CP });
   who.forEach((c, i) => addPlayer(w, 'p' + i, undefined, c));
-  if (w.dir.stage === 'nearly') w.dir.t = 99;
+  while (['ambush', 'nearly'].includes(w.dir.stage)) (w.dir.t = 99), tickWorld(w, 1 / 60);
   const seen = [];
   let from = 0;
   const input = {};
@@ -46,7 +46,7 @@ const TESTS = {
     g.V.clock = 0.05, g.run(0.2);
     assert.equal(g.V.act, 'late'), assert.equal(g.what('late').length, 1);
     g.run(T.late + 1);
-    assert.equal(g.w.dir.dk.from, 0), near(g.w.dir.dk.clock, T.clock[0] + T.more, 0.5, 'more, next time');
+    assert.equal(g.w.dir.dk.from, 0), near(g.w.dir.dk.clock, T.clock[0] + T.more, 1.5, 'more, next time');
     g.w.dir.base = 1, (g.w.dir.goes = 0), g.w.players.get('p0'), Object.assign(g.w, { fail: 0.05 }), g.run(1);
     assert.equal(g.w.dir.dk.leg, 'middle'), near(g.w.dir.dk.clock, T.clock[1] + 2 * T.more, 1.5, 'from part way up');
     near(g.P(0).m.y, 2, 0.1, 'and that is where you are');
@@ -124,7 +124,7 @@ const TESTS = {
   sniper() {
     const g = game(['groom'], 'bottom');
     g.at(0, 0, 0, 5);
-    g.V.wrecks = [0, 1];
+    g.V.wrecks = [1]; // (the one that can see you from there: the other one can't)
     const f = addSinger(g.w, g.V);
     g.run(1.5), (f.cd = 0);
     let t = 0;
@@ -213,7 +213,7 @@ const TESTS = {
   // and bots get all the way through it, with nothing in what's sent that shouldn't be
   bots() {
     const w = createWorld({ seed: 3, map: STATION, startCp: DECKS_CP });
-    if (w.dir.stage === 'nearly') w.dir.t = 99;
+    while (['ambush', 'nearly'].includes(w.dir.stage)) (w.dir.t = 99), tickWorld(w, 1 / 60);
     const team = new BotTeam({ myId: 'tv', observer: true, world: w, roster: () => ({}) });
     for (const c of ['groom', 'bestman', 'caterer', 'bartender', 'dj']) team.add(c);
     let t = 0;

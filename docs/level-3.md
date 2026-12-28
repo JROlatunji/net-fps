@@ -426,10 +426,29 @@ From here it's decks: wide, flat, and a few edges to be knocked off. You come ba
 - Vurst's light, while he's stuck, is through the cracks in his back: his head's in the wall.
 - Not in yet: the Franks all looking at the Usher's finger, and the plug landing on a beat of the music.
 
+### From the jumps to the shooting (Dec 28)
+
+**What happens is his. The shots, the words, the sounds, the numbers are Claude's, NOT approved.** 44 s, then the transformation as it was. `js/ambush.js` has when, and who says what; `js/ambushview.js` draws and films it, on the last fight's own three tiers. You only see it once: start again, and you come to in the middle of them. `?level=3&cp=25`, or off the end of the jumps.
+
+| | What happens | Who says what |
+|---|---|---|
+| **1. The cake** | On fire, and coming down past you | **Grace:** “It’s burning up! Five minutes, and there won’t be any cake!” |
+| **2. The doors** | All of you, up against them, and shut | **Jamal:** “The module’s through that door.” · **Grace:** “Then why’s it still shut?!” |
+| **3. Out** | They fly open. After you, and up over your heads: three tiers of them on their knees, the module at the top, lit up violet, and the clock on it already going | **Grace:** “There it is, right at the top! Run!” |
+| **4. One looks round** | The chant and the music stop dead. Its head comes round, a click at a time; and then all of theirs do | **Grace:** “Were they always facing this way?” · **Jamal:** “No.” |
+| **5. They've got you** | Down all three tiers and over the top of you. All of you scream | |
+| **6. The hotdog** | From right overhead, scratched into each of you, a stroke at a time. Arms and legs go the wrong way; and more and more of the time, for a moment, it's a Frank lying there | **Grace:** “Jamal? Jamal, say something!” |
+| **7. The cake** | Past Jamal, on his back, a long way off, with the light coming off it. They cower | **The cake:** “I cannot rise but by the hands I raise.” |
+| **8. A cake** | What's on you is a cake, in gold. Up you all go; and it goes out over everything and throws them off the station, all but a few | |
+
+- **Then you transform, and those few are still round you,** getting over it: 1.5 to 2.3 s (`ringed`, `DAZED` in `js/gunfight.js`). Bots leave them to you till then. The clock starts there, at 5:00. That's in place of walking in from the room before it.
+- **The cake says one thing in the whole game,** and it's verse (his). To be saved she's got to save you, and she never says so.
+- To film it: `AMBUSH=1 node scripts/film-opening.mjs <folder> [seconds]`. To test it: `scripts/test-ambush.mjs`.
+
 ### Shooting it (Dec 28)
 
 🔸 **THE STORY'S MISSING FROM HERE FOR NOW, on purpose** (his, Dec 28), so that he can make the gameplay and the layout of it first. **Don't write any till he asks.** What's missing, from the end of the jumps on:
-- **Why you transform:** a coherent way from finishing the jumps to turning into a Destiny 2 style shooter, and why it's only for now. Everybody just transforms. (He didn't like: the cult's worship going to you and not to the three; and, before that, the cake as an angel.)
+- ~~**Why you transform**~~: done, Dec 28, as he described it: “From the jumps to the shooting”, just below.
 - **Everything anybody says** in the fight, Grace and Jamal both, and what you're there to do at the top of the screen.
 - **The cake going over,** with all of them stopping to look; **the magnet, and the altar:** taking it there, holding out while it comes on, and all of them turning round to look at you.
 - **How it ends.** Now it's over when the three are dead: whoever's left goes with them, and 4 s later it's the card.

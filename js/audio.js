@@ -118,6 +118,9 @@ const SPACE = {
   lords: (s) => (s.sfx('sdRumble', 1, 0, 0.4), s.sfx('organ', 0.35, 0.1, 0.5)),
   neck: (s) => [0, 0.5, 0.95, 1.35, 1.7, 2].forEach((t, n) => s.sfx('boxBreak', 0.4 + 0.05 * n, t, 0.6 + 0.05 * n)),
   hush: (s) => s.sfx('sdLand', 1.1, 0, 0.45),
+  // (ambush.js: all of you, at once; and the cake)
+  allscream: (s) => (s.sfx('hurtHigh', 1.2, 0, 0.8), s.sfx('hurt', 1.2, 0.07, 0.75), s.sfx('scream', 0.9, 0.12, 1.3), s.sfx('hurtHigh', 1, 0.36, 0.95), s.sfx('hurt', 1, 0.5, 0.6)),
+  angel: (s) => (s.sfx('organ', 0.35, 0, 1.5), [1, 1.25, 1.5, 2, 2.5].forEach((r, n) => s.sfx('bell', 0.5 - 0.05 * n, 0.16 * n, r))),
   // (it's at the window; and the shutter comes down on it)
   bang: (s) => (s.sfx('sdLand', 1, 0, 0.8), s.sfx('clang', 0.5, 0.02, 0.7), s.sfx('frankGo', 1, 0, 0.9)),
   // (the switch, and the door out rolling back, and all the air going with it)

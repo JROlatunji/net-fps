@@ -2,8 +2,9 @@
 // magnet in, and hold the hill while it charges. The more it charges the more it pulls: their hats, their lids, them, and then the cake. Who comes, when, and how many; the clock; and the hill.
 // decks.js calls this instead of finale.js (deckplan.js FIVE; ?fight=0 is how it was). foes.js and bosses.js have what they do, tiers.js where it is, gunview.js what you see. No three.js.
 // The shape of it's his. All of the numbers are Claude's, NOT approved: they're for playing.
-import { CHASING, GLUTTON, KNEELER, PALLBEARER, SPACER, USHER, WATCHER, removeHotdog, spawnHotdog } from './horde.js';
-import { COVER_GATES, DOMES, HILL, MODULE, PLUG, RIFTS, STARTS, TIERS, Z, inRing } from './tiers.js';
+import { CHASING, GLUTTON, STAGGERED, KNEELER, PALLBEARER, SPACER, USHER, WATCHER, removeHotdog, spawnHotdog } from './horde.js';
+import { FRONT } from './ambush.js';
+import { BLOCKS, COVER_GATES, CRATES, DOMES, HILL, MODULE, PLUG, RIFTS, STARTS, TIERS, Z, inRing } from './tiers.js';
 import { DOING, add, addPair, addSinger, doing, dropDome, guard, killed, newFoes, packFoes, pull, say, stepFoes, P as FOES } from './foes.js';
 import { bossGone, packBoss, stepBoss, wakeBoss } from './bosses.js';
 
@@ -32,8 +33,8 @@ export function layFive(world, V, d) {
   V.f_ = 1;
   for (const [n, g] of COVER_GATES.entries()) world.gates[g] = d.base && n % 2 ? 0 : 1;
 }
-// (the ones who are praying, as you come in)
-export const praying = (V, many) => (V.from ? 0 : Math.round(2 + 2.2 * many ** 0.9 * V.ease));
+// (the ones who had hold of you: ambush.js)
+export const praying = (V, many) => (V.from ? 0 : Math.round(3 + 2.6 * many ** 0.9 * V.ease));
 
 export function stepFive(world, V, dt, many, up, d) {
   const h = world.horde;
@@ -224,7 +225,24 @@ export { guard as guardFive };
 export function fiveEvent(world, V, e) {
   if (e.k === 'kill') killed(world, V, e);
 }
-export const startAt = (V, k) => { const [x, y, z] = STARTS[V.from]; return [x + ((k % 5) - 2) * 1.3, y, z + Math.floor(k / 5) * 1.2]; };
+// From the bottom, you come to where they had you (ambush.js), and the ones who weren't thrown clear are still all round you, getting over it: more of them in front than behind. n: the how-manyth of how many
+export const DAZED = [1.5, 2.3]; // s till the first of them's over it, and the last
+export function ringed(n, of) {
+  const e = n % 2 ? 1 : -1;
+  const u = of > 1 ? Math.floor(n / 2) / Math.max(1, Math.ceil(of / 2) - 1) : 0;
+  for (let k = 0; k < 17; k++) {
+    const a = e * (0.16 + 2.6 * u ** 1.7 + 0.1 * k * (k % 2 ? 1 : -1));
+    const r = 5.4 + 1.3 * (n % 3);
+    const [x, z] = [FRONT[0] + Math.sin(a) * r * 1.15, 9 + Math.cos(a) * r];
+    if (z > 1 && !(z < 9 && Math.abs(x) < 4.4) /* (the back rows of you) */ && ![...CRATES, ...BLOCKS].some(([x0, x1, z0, z1]) => x > x0 - 0.7 && x < x1 + 0.7 && z > z0 - 0.7 && z < z1 + 0.7)) return [x, Z(z), Math.atan2(x - FRONT[0], Z(z) - FRONT[1])];
+  }
+  return [0, Z(16 + n), 0];
+}
+export function daze(world) {
+  const h = world.horde;
+  for (let i = 0; i < h.used; i++) if (h.on[i] && h.kind[i] === KNEELER) (h.state[i] = STAGGERED), (h.t[i] = DAZED[0] + (DAZED[1] - DAZED[0]) * world.rand());
+}
+export const startAt = (V, k) => { const [x, y, z] = V.from ? STARTS[V.from] : [FRONT[0], 0, FRONT[1]]; return [x + ((k % 5) - 2) * 1.3, y, z + Math.floor(k / 5) * 1.2]; };
 void CHASING;
 
 // For the snapshot: the clock; how far on it is; the hill: how much it's charged, if somebody's in the ring, if it's going backwards; and everybody

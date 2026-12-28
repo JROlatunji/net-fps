@@ -3,6 +3,8 @@
 // whether anything can be missed out: scripts/jumps/check.cjs and cheat.cjs)
 import assert from 'node:assert/strict';
 import { STATION, LEAPS_CP, LOCK, LOCK_SAYS } from '../js/level3.js';
+import { A } from '../js/ambush.js';
+import { DRESSING } from '../js/guns.js';
 import { OPEN, NEAR } from '../js/level3.js';
 import { garden } from '../js/garden.js';
 import { leaps } from '../js/leaps.js';
@@ -219,12 +221,12 @@ for (let i = 0; i < 60 * 200; i++) applyInput(w, 'me', still()), applyInput(w, '
 assert.ok(!w.dir.lv.open && pal().m.y > -80 && pal().lv.rail === was, 'it waits, and nobody is moved');
 Object.assign(pal().m, { x: me.m.x, y: me.m.y, z: me.m.z + 1, vx: 0, vy: 0, vz: 0, g: 1 });
 for (let i = 0; i < 60 * 30 && w.dir.stage === 'leaps'; i++) applyInput(w, 'me', still()), applyInput(w, 'pal', still()), i % 2 && tick(w);
-assert.equal(w.dir.stage, 'nearly', 'and on it goes once they are both in: the scene that says how far you have got (nearly.js)');
+assert.equal(w.dir.stage, 'ambush', 'and on it goes once they are both in: how you get from here to the last fight (ambush.js)');
 assert.equal(vows().at(-1), 'w_all', 'once the last word has been said');
-for (let i = 0; i < 60 * (NEAR.end + 1) && w.dir.stage === 'nearly'; i++) applyInput(w, 'me', still()), applyInput(w, 'pal', still()), i % 2 && tick(w);
+for (let i = 0; i < 60 * (A.end + DRESSING + 2) && ['ambush', 'nearly'].includes(w.dir.stage); i++) applyInput(w, 'me', still()), applyInput(w, 'pal', still()), i % 2 && tick(w);
 assert.equal(w.dir.stage, 'decks', 'and on to the fights (test-decks.mjs)');
-for (let i = 0; i < 60 * 3; i++) applyInput(w, 'me', still()), i % 2 && tick(w);
-assert.ok(me.c.hp === me.c.maxHp && w.players.get('me').m.lp === 2 && w.dir.dk.act === 'in', 'stood in the room before the first of them, with nobody hurt');
+for (let i = 0; i < 60; i++) applyInput(w, 'me', still()), i % 2 && tick(w);
+assert.ok(me.c.hp === me.c.maxHp && w.players.get('me').m.lp === 2 && w.dir.dk.act === 'fight', 'in the middle of them, and nobody hurt yet');
 
 // bots play it, with the same buttons (leapsbot.js): by themselves; and with one of you stood at the start, when they get there, and wait
 for (const alone of [true, false]) {

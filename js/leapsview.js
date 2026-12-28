@@ -7,6 +7,7 @@ import { leaps } from './leaps.js';
 import { DecksView } from './decksview.js';
 import { dressed } from './leapslook.js';
 import { inRoom } from './leapsrun.js';
+import { Ambush } from './ambushview.js';
 import { Nearly } from './nearly.js';
 import { Opening } from './opening.js';
 
@@ -29,11 +30,14 @@ export class Station extends Opening {
     if (d.st === 'nearly') this.nearly ??= new Nearly(this);
     this.nearly?.update(d, dt, time);
     // (the fights after them: made while that's still black, so nobody has to wait for it)
-    if (!this.decks && this.leaps.look && (d.st === 'decks' || d.st === 'nearly')) this.decks = new DecksView(this.game, this.leaps, this.cake);
+    if (!this.decks && this.leaps.look && (d.st === 'decks' || d.st === 'nearly' || d.st === 'ambush')) this.decks = new DecksView(this.game, this.leaps, this.cake);
     this.decks?.update(d, dt, time, gateOn);
+    // (how you get from the jumps to the last fight, on that: ambushview.js)
+    if (d.st === 'ambush' && this.decks?.tiers) this.ambush ??= new Ambush(this);
+    this.ambush?.update(d, dt, time);
   }
   film(d, dt) {
-    return this.nearly?.film(d) || this.decks?.tiers?.film(d, dt) || this.leaps.film?.(d, dt) || super.film(d, dt);
+    return this.ambush?.film(d) || this.nearly?.film(d) || this.decks?.tiers?.film(d, dt) || this.leaps.film?.(d, dt) || super.film(d, dt);
   }
   react(e) {
     if (e.k === 'leap') this.leaps.react(e);
@@ -49,6 +53,7 @@ export class Station extends Opening {
     return this.leaps.root.visible || this.decks?.on ? this.leaps.look ? [1.7, 1.3] : [4.2, 3.4] : super.skyLight();
   }
   dispose() {
+    this.ambush?.dispose();
     this.nearly?.dispose();
     this.decks?.dispose();
     this.leaps.dispose();

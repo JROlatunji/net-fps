@@ -29,7 +29,7 @@ async function open(o) {
   await page.goto(`http://127.0.0.1:${server.address().port}/?level=3&cp=25&fight=0`);
   await page.waitForFunction(() => window.__game?.stats.frames > 3, null, { timeout: 60000 });
   await page.evaluate(() => document.querySelector('[data-action="solo"]').click());
-  await page.waitForFunction(() => window.__game.net?.world?.dir?.stage === 'nearly');
+  await page.waitForFunction(() => { const d = window.__game.net?.world?.dir; if (d?.stage === 'ambush') d.t = 99; return d?.stage === 'nearly'; });
   await page.evaluate(() => {
     const g = window.__game;
     g.renderer.setAnimationLoop(null);
@@ -167,7 +167,7 @@ assert.ok(!got.shooting);
   await p.goto(`http://127.0.0.1:${server.address().port}/?level=3&cp=25&fight=0`);
   await p.waitForFunction(() => window.__game?.stats.frames > 3, null, { timeout: 60000 });
   await p.evaluate(() => document.querySelector('[data-action="solo"]').click());
-  await p.waitForFunction(() => window.__game.net?.world?.dir?.stage === 'nearly' && window.__game.scenery.nearly?.given);
+  await p.waitForFunction(() => { const d = window.__game.net?.world?.dir; if (d?.stage === 'ambush') d.t = 99; return d?.stage === 'nearly' && window.__game.scenery.nearly?.given; });
   const got = await p.evaluate(() => {
     const g = window.__game, W = g.net.world, N = g.scenery.nearly;
     g.renderer.setAnimationLoop(null);

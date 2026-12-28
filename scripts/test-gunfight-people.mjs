@@ -26,7 +26,7 @@ export function play(n, seed, skill = 'ordinary', how = 'smart', limit = 1500) {
   const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
   const S = SKILL[skill];
   const who = Array.from({ length: n }, (_, i) => ({ p: addPlayer(w, 'p' + i, undefined, CAST[i % 8]), yaw: 0, pitch: 0, ox: 0, oy: 0, t: 0, id: 0, wait: 0 }));
-  if (w.dir.stage === 'nearly') w.dir.t = 99;
+  while (['ambush', 'nearly'].includes(w.dir.stage)) (w.dir.t = 99), tickWorld(w, 1 / 60);
   const out = { goes: 1, done: false, t: 0, downs: 0, falls: 0, legs: {}, left: 0, by: {}, wipes: 0, late: 0, most: 0, hill: 0 };
   let seq = 0;
   let last = '';

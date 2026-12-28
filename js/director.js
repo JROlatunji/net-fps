@@ -73,9 +73,10 @@ import { enterChem, packChem, stepChem } from './chem.js';
 import { WATCHING, enterBride, packBride, stepBride } from './bride.js';
 import { SPILL, guySpot, ringSize, stepSpill } from './spill.js';
 import { DRESSING, GUNS } from './guns.js';
+import { A as RUSHED, AMBUSH_NOISES, AMBUSH_SAYS } from './ambush.js';
 import { NEAR, NEAR_NOISES, NEAR_SAYS, OPEN, OPEN_NOISES, OPEN_SAYS } from './level3.js';
 import { enterLeaps, packLeaps, stepLeaps } from './leapsrun.js';
-import { STORY as DECK_STORY } from './deckplan.js';
+import { FIVE, STORY as DECK_STORY } from './deckplan.js';
 import { deckCp, deckEvent, enterDecks, packDecks, stepDecks } from './decks.js';
 import { enterWard, packWard, sortTeams, stepWard, wakeWard } from './ward.js';
 
@@ -83,7 +84,7 @@ import { enterWard, packWard, sortTeams, stepWard, wakeWard } from './ward.js';
 const OUT_FRONT = 44.0;
 const STRAGGLERS = 15; // s the intro waits for the rest once half the party's at the cart (Claude's number, NOT approved)
 const WALK1_READ = 2.6; // s "There he is" stays up before the intro starts
-const CP_OF = { start: 0, block: 1, breaker: 2, canal: 3, subway: 4, hold: 5, ferry: 6, island: 7, boss: 8, franken: 9, lab: 10, ward: 11, chem: 19, bride: 20, space: 23, leaps: 24, nearly: 25, decks: 25 };
+const CP_OF = { start: 0, block: 1, breaker: 2, canal: 3, subway: 4, hold: 5, ferry: 6, island: 7, boss: 8, franken: 9, lab: 10, ward: 11, chem: 19, bride: 20, space: 23, leaps: 24, ambush: 25, nearly: 25, decks: 25 };
 // the safe room each section starts in (the block's only after a wipe: the first time, it starts at the cart)
 const ROOM_OF = { start: 0, block: 1, canal: 2, subway: 3, ferry: 4, island: 5 };
 // the walk-up's front door stays open while you're out on the block
@@ -94,7 +95,7 @@ const GATES = {
   block: [0, 0, 1, 0], franken: [0, 1, 1, 0], leave: [0, 0, 1, 0], demo: [0, 0, 1, 0], breaker: [0, 0, 1, 0], canal: [0, 0, 1, 0],
   subway: [0, 0, 0, 0], hold: [0, 0, 0, 0], train: [0, 0, 0, 1],
   ferry: [0, 0, 0, 1], island: [0, 0, 0, 1], boss: [0, 0, 0, 1], done: [0, 0, 0, 1],
-  lab: [0, 0, 0, 0], ward: [0, 0, 0, 0], chem: [0, 0, 0, 0], bride: [0, 0, 0, 0], space: [0, 0, 0, 0], leaps: [0, 0, 0, 0], nearly: [0, 0, 0, 0], decks: [0, 0, 0, 0],
+  lab: [0, 0, 0, 0], ward: [0, 0, 0, 0], chem: [0, 0, 0, 0], bride: [0, 0, 0, 0], space: [0, 0, 0, 0], leaps: [0, 0, 0, 0], ambush: [0, 0, 0, 0], nearly: [0, 0, 0, 0], decks: [0, 0, 0, 0],
 };
 const SPECIALS = {
   block: [BOMBER, WIENER], breaker: [BOMBER, WIENER],
@@ -691,7 +692,7 @@ export const DEATH = {
   end: 14.2,
   low: -3.4, // m, all of it under
 };
-export const cutscene = (world) => world.dir?.stage === 'space' || world.dir?.stage === 'nearly' || (world.dir?.stage === 'leaps' && Boolean(world.dir.lv?.lock)) || (world.dir?.stage === 'franken' && [MASS.EMERGE, MASS.DYING].includes(world.horde.mass?.ph)) || (world.dir?.stage === 'leave' && world.dir.go !== undefined) || world.dir?.stage === 'spill' || (world.dir?.stage === 'bride' && WATCHING.has(world.dir.c?.act));
+export const cutscene = (world) => world.dir?.stage === 'space' || world.dir?.stage === 'ambush' || world.dir?.stage === 'nearly' || (world.dir?.stage === 'leaps' && Boolean(world.dir.lv?.lock)) || (world.dir?.stage === 'franken' && [MASS.EMERGE, MASS.DYING].includes(world.horde.mass?.ph)) || (world.dir?.stage === 'leave' && world.dir.go !== undefined) || world.dir?.stage === 'spill' || (world.dir?.stage === 'bride' && WATCHING.has(world.dir.c?.act));
 const smooth = (a) => a * a * (3 - 2 * a);
 const angle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -912,10 +913,17 @@ const STAGE_STEP = {
   },
   // The jumps (leapsrun.js), how far that's got you (nearly.js), and then the altar (decks.js)
   leaps(w, d, dt) {
-    stepLeaps(w, d, dt, { over: () => (enter(w, 'nearly'), (d.teleport = CP_OF.nearly)), say: (id) => say(w, id), quiet: () => !talking(w), speak: (id) => speak(w, { id, at: w.time, stage: d.stage }), tease: (id, to) => speak(w, { id, to, at: w.time, stage: d.stage }) });
+    stepLeaps(w, d, dt, { over: () => (enter(w, FIVE ? 'ambush' : 'nearly'), (d.teleport = CP_OF.nearly)), say: (id) => say(w, id), quiet: () => !talking(w), speak: (id) => speak(w, { id, at: w.time, stage: d.stage }), tease: (id, to) => speak(w, { id, to, at: w.time, stage: d.stage }) });
+  },
+  // (and how you get from the jumps to being able to shoot: ambush.js. Then you transform)
+  ambush(w, d, dt) {
+    const at = (list, fn) => list.forEach(([t, what]) => d.t - dt < t && d.t >= t && fn(what));
+    at(AMBUSH_SAYS, (id) => speak(w, { id, at: w.time, stage: d.stage }));
+    at(AMBUSH_NOISES, (what) => w.events.push({ k: 'space', what }));
+    if (d.t > RUSHED.end) enter(w, 'nearly');
   },
   nearly(w, d, dt) {
-    // (none of that, for now: you're given what you need for the fight. ceremony.js. How you get from the jumps to that hasn't been worked out: guns.js)
+    // (none of that, for now: you're given what you need for the fight. ceremony.js)
     if (GUNS) d.t = Math.max(d.t, NEAR.end + 0.02);
     if (w.wait && GUNS) return void (d.t = NEAR.end + 0.02); // (its music's not here yet: game.js. It starts with it, not after)
     const at = (list, fn) => list.forEach(([t, what]) => d.t - dt < t && d.t >= t && fn(what));

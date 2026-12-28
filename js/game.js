@@ -4295,7 +4295,7 @@ export class Game {
     // (whose soundtrack. Level 3's last fight has its own, from when you transform: levelsong.js fightSong)
     const fight = MAP.seed === STATION && (d ? d.st === 'decks' || (d.st === 'nearly' && (GUNS || d.t > NEAR.end)) || (d.st === 'demo' && s.song === MUSIC_4) : s.song === MUSIC_4);
     s.setLevel(MAP.seed === LAB ? 2 : fight ? 4 : MAP.seed === STATION ? 3 : 1);
-    if (MAP.seed === STATION && ['leaps', 'nearly'].includes(d?.st)) s.soon(MUSIC_4);
+    if (MAP.seed === STATION && ['leaps', 'ambush', 'nearly'].includes(d?.st)) s.soon(MUSIC_4);
     // (whoever's hosting: the transformation waits till it's here to start with, 6 s at most. director.js nearly)
     const w = this.net?.isHost && this.net.world;
     if (w) {

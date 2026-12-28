@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { castModel } from './cast.js';
 import { Ceremony } from './ceremony.js';
 import { chant } from './chant.js';
+import { FIVE } from './deckplan.js'; // (out of the light at the end of ambushview.js)
 import { CHANT, NEAR } from './level3.js';
 import { fightSong, levelSong } from './levelsong.js';
 import { Bits } from './office.js';
@@ -175,7 +176,7 @@ export class Nearly {
     game.weapon.visible = false;
     for (const o of game.remote.values()) o.group.visible = false;
     cam.up.set(0, 1, 0);
-    if (T > NEAR.end && this.given?.on) return this.given.film(cam, (k, c) => this.black(k, c));
+    if (T > NEAR.end && this.given?.on) return this.given.film(cam, (k, c) => this.black(k, c ?? (FIVE && T - NEAR.end < 1 ? 0xfff6e0 : undefined)));
     cam.position.copy(fly(WAY, T, 1)).add(HOME);
     const near = soft((T - 5) / 2.5);
     if (cam.aspect < 1.2) cam.position.x += 4.5 * near;

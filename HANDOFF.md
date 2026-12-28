@@ -127,7 +127,7 @@ first-person claws: `scripts/guests/ex-atlas.py`, then `ex-view.py`. What it too
 - Stages after `demo` in `js/level1.js` (`canal` to `boss`) still run with `?cp=3` to `8`, but nothing leads
   to them, and the plan has moved on.
 
-- **Level 3, only when he asks:** a coherent transition between finishing the jumps and transforming into a Destiny 2 style shooter (his, Dec 28: make a note, “but don't make that yet”). docs/level-3.md, “Shooting it”.
+- **Done, Dec 28 (docs/level-3.md, “From the jumps to the shooting”; not seen by him yet).** Was: Level 3, only when he asks: a coherent transition between finishing the jumps and transforming into a Destiny 2 style shooter (his, Dec 28: make a note, “but don't make that yet”). docs/level-3.md, “Shooting it”.
 
 ## Before the party: take these out
 

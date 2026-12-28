@@ -1,5 +1,4 @@
-// The last fight as a shooting battle (the Groom, Dec 28): everybody's got armour and a gun of their own for it, off the end of the jumps. **There's got to be a coherent way from finishing the
-// jumps to turning into that (his: “but don't make that yet. For now Characters just transform”).** ?guns=0 is how it was, with bottles.
+// The last fight as a shooting battle (the Groom, Dec 28): everybody's got armour and a gun of their own for it, off the end of the jumps. (How you get from the jumps to that: ambush.js.) ?guns=0 is how it was, with bottles.
 // Whose is which, how many it holds, how fast it goes and how long it takes to load are the other agent's Wedding Arsenal's (arsenal.js; `ARMS` is its list, in its order). What a shot does,
 // and how many of the crowd there are, is Claude's, NOT approved. The attack button fires, for as long as you hold it; R loads it, and it loads itself when it's empty; it comes up to your eye while you're firing; F's the gauntlet. No specials.
 // The host's side, no three.js: gunfire.js draws what goes past, sidearm.js what's in your hands.

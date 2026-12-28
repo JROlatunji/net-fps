@@ -21,7 +21,7 @@ const DT = 1 / 30;
 const CAST = ['groom', 'bestman', 'maid', 'manager', 'crasher', 'dj', 'bartender', 'ex'];
 export function play(n, seed, how, limit, cp = 25) {
   const w = createWorld({ map: STATION, seed, startCp: cp });
-  if (w.dir.stage === 'nearly') (w.dir.t = 99), tickWorld(w, 1 / 60); // (the scene before the first of them)
+  while (['ambush', 'nearly'].includes(w.dir.stage)) (w.dir.t = 99), tickWorld(w, 1 / 60); // (the scene before the first of them)
   const who = Array.from({ length: n }, (_, i) => [addPlayer(w, 'p' + i, undefined, CAST[i % 8]), new Clumsy(seed * 31 + i), {}]);
   for (const [p] of who) p.bot = true; // (only so that deckJob sees them all as the ones who do the work)
   const out = { done: false, t: 0, wipes: 0, downs: 0, falls: 0, wrong: 0, got: 0, hurt: 0, at: [0, 0, 0], last: 0, most: 0 };

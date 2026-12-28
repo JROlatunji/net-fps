@@ -37,7 +37,7 @@ async function open() {
   await page.goto(`http://127.0.0.1:${server.address().port}/?level=3&cp=25`);
   await page.waitForFunction(() => window.__game?.stats.frames > 3, null, { timeout: 60000 });
   await page.evaluate(() => { document.querySelector('[data-action="solo"]').click(); });
-  await page.waitForFunction(() => window.__game.net?.world?.dir?.stage === 'nearly', null, { timeout: 60000 });
+  await page.waitForFunction(() => { const d = window.__game.net?.world?.dir; if (d?.stage === 'ambush') d.t = 99; return d?.stage === 'nearly'; }, null, { timeout: 60000 });
   await page.evaluate(([hud, who]) => {
     const g = window.__game;
     g.renderer.setAnimationLoop(null);

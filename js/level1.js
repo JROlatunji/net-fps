@@ -29,7 +29,7 @@ import { setGeometry } from './geo.js';
 import { AID, LAB, layLab } from './level2.js';
 import { layWalls } from './walls.js';
 import { STATION, layStation } from './level3.js';
-import { DECK_BOUNDS, DECK_GATES, DECK_NAV, STORY } from './deckplan.js';
+import { DECK_BOUNDS, DECK_GATES, DECK_NAV, FIVE, STORY } from './deckplan.js';
 
 export const BOXES = [];
 export const DECOR = [];
@@ -828,7 +828,7 @@ export const CHECKPOINTS = [
   { x: 13.5, y: 3.2, z: -254, yaw: 0, row: -1.2, stage: 'bride', finale: true }, // 22: the church, with her last cable just gone: her end, the way out, and the launch
   { x: 0, y: 0, z: 1.5, yaw: 0, row: 1.2, stage: 'space' }, // 23: level 3, its opening scene (level3.js STATION_CP)
   { x: 0, y: 0, z: 17.2, yaw: 0, row: 1.2, stage: 'leaps' }, // 24: and the jumps (level3.js LEAPS_CP)
-  { x: 0, y: 0, z: -157.5, yaw: 0, row: 1.2, stage: 'decks', room: 0, first: 'nearly' }, // 25: the altar
+  { x: 0, y: 0, z: -157.5, yaw: 0, row: 1.2, stage: 'decks', room: 0, first: FIVE ? 'ambush' : 'nearly' }, // 25: the altar
 ];
 export const PLAYER_START = CHECKPOINTS[0];
 // (the 250-hotdog frame-rate test stands here, out on the block)
@@ -996,6 +996,7 @@ STAGES.chem = { objective: 'Get the magnet', bounds: [-12, 34, -237.3, -178.3], 
 STAGES.bride = { objective: 'Get the magnet', bounds: [-12, 34, -362, -228.3], section: 6 };
 STAGES.space = { objective: '', bounds: [-4, 4, -4, 4], section: 7 }; // level 3 (level3.js)
 STAGES.leaps = { objective: 'Get to the far side of the station', bounds: [-4, 4, -4, 4], section: 7 }; // (leapsrun.js)
+STAGES.ambush = { objective: '', bounds: DECK_BOUNDS, section: 7 }; // (ambush.js)
 STAGES.nearly = { objective: '', bounds: DECK_BOUNDS, section: 7 }; // (between the two: level3.js NEAR)
 STAGES.decks = { objective: STORY ? 'Bring the cake home' : '', bounds: DECK_BOUNDS, section: 7 }; // (decks.js)
 export const STAGE_ORDER = ['start', 'walkup', 'intro', 'block', 'franken', 'leave', 'demo', 'breaker', 'regroup', 'canal', 'subway', 'hold', 'train', 'ferry', 'island', 'boss', 'done', 'stroll', 'spill'];
