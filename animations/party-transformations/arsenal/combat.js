@@ -1,6 +1,7 @@
 // Wedding Arsenal range. All positions and hit points are in station coordinates.
 // The viewmodel follows a separate camera-relative transform, so recoil never moves a target.
 import * as T from 'three';
+import { Implosions, gulp } from '../../../js/implode.js';
 const V = (...a) => new T.Vector3(...a),
   { sin, cos, PI, exp, min, max, abs } = Math;
 const clamp = (x, l = 0, h = 1) => min(h, max(l, x));
@@ -73,33 +74,28 @@ function station(arena) {
   }
 }
 // Add per-runner animation channels only to the lab's cloned Swarm geometry.
-// Open the elbows on impact, pull the knees under the hips and flick fragments off the shell.
-// The face, dark pass and outline share the same rigid tumble; the face fades with the body.
+// Only living runners use this shader. Keep the face intact through nonfatal stagger.
 function reactions(swarm) {
-  const state = new T.InstancedBufferAttribute(new Float32Array(swarm.n * 4), 4);
-  for (const [idx, m] of swarm.parts.entries()) {
+  const state = new T.InstancedBufferAttribute(new Float32Array(swarm.n * 2), 2);
+  for (const m of swarm.parts.slice(0, 2)) {
     m.geometry.setAttribute('reaction', state);
     const s = m.material;
     s.vertexShader =
-      'attribute vec4 reaction; varying vec4 react;\n' +
+      'attribute vec2 reaction; varying vec2 react;\n' +
       s.vertexShader.replace('void main() {', 'void main() { react=reaction;');
-    s.fragmentShader = 'varying vec4 react;\n' + s.fragmentShader;
-    if (idx < 2) {
-      s.vertexShader = s.vertexShader.replace(
-        'vL = p',
-        `
+    s.fragmentShader = 'varying vec2 react;\n' + s.fragmentShader;
+
+    s.vertexShader = s.vertexShader.replace(
+      'vL = p',
+      `
  float front=smoothstep(-.14,.24,p.z);
  float paw=(1.-smoothstep(.14,.96,position.y))*reaction.x;
  p.x+=sign(position.x)*paw*(.12+front*.33);
  p.y+=paw*(front*.84+.13);
  p.z+=paw*(front*.4-.28);
- p+=sm*reaction.z*reaction.z*.45;
  vL = p`,
-      );
-      s.fragmentShader = s.fragmentShader
-        .replace('void main() {', 'void main() { if (react.z>0. && drift(vL)<react.z*1.28) discard;')
-        .replace(/}\s*$/, ' gl_FragColor.rgb+=react.y*vec3(1.,.59,.28)+react.z*vec3(.22,.63,.98); }');
-    } else s.fragmentShader = s.fragmentShader.replace(/}\s*$/, ' gl_FragColor*=1.-react.z; }');
+    );
+    s.fragmentShader = s.fragmentShader.replace(/}\s*$/, ' gl_FragColor.rgb+=react.y*vec3(1.,.59,.28); }');
   }
   return state;
 }
@@ -142,6 +138,10 @@ function sound(ctx, kind) {
 
 export function combat({ arena, swarm, cult, cam, canvas, scene }) {
   station(arena);
+  // Use the game's runner death, including its own light anchor, limb motion and flash.
+  const deaths = new Implosions(cult, arena);
+  let deathBus,
+    lastGulp = -10;
   const state = reactions(swarm),
     view = new T.Group();
   scene.add(view);
@@ -155,7 +155,7 @@ export function combat({ arena, swarm, cult, cam, canvas, scene }) {
     runners = [],
     forward = V(),
     up = V();
-  // Feathered contact shadows shrink as a runner dissolves.
+  // The contact shadow contracts with the body and is gone by the eye flash.
   const pad = document.createElement('canvas');
   pad.width = pad.height = 64;
   const pc = pad.getContext('2d'),
@@ -215,7 +215,10 @@ export function combat({ arena, swarm, cult, cam, canvas, scene }) {
       x: lane * 1.69,
       hp: 100,
       at: -10,
-      dead: -10,
+      pose: new T.Matrix4(),
+      gait: 1,
+      id: j * 0.073,
+      death: null,
       side: 1,
       power: 0,
       point: V(),
@@ -225,6 +228,10 @@ export function combat({ arena, swarm, cult, cam, canvas, scene }) {
   // Reset transient state when changing weapons; old impacts never follow a new model.
   function reset() {
     fx.length = 0;
+    for (const o of deaths.all) o.root.visible = o.on = false;
+    deathBus?.disconnect();
+    deathBus = null;
+    lastGulp = -10;
     cast = shot = last = -10;
     kills = 0;
     shake = kick = side = 0;
@@ -324,7 +331,23 @@ export function combat({ arena, swarm, cult, cam, canvas, scene }) {
     e.vel = magic ? 13 : crit ? 4.4 : 3.3;
     const dead = e.hp <= 0;
     if (dead) {
-      e.dead = t;
+      // Hand off the last rendered pose and exact stride rather than spawning a
+      // second upright model. Magic sends the same shoulder impulse farther back.
+      e.death = deaths.go('runner', e.pose, {
+        gait: e.gait,
+        id: e.id,
+        v: V(e.side * e.power * 1.7, 0.44 * e.power, -e.vel),
+      });
+      e.baseY = e.death.from.elements[13];
+      // Simultaneous kills share the rising gulp and closing pop to avoid clipping.
+      if (audio && t - lastGulp > 0.17) {
+        if (!deathBus) {
+          deathBus = audio.createGain();
+          deathBus.connect(audio.destination);
+        }
+        gulp(audio, deathBus, audio.currentTime, 0.19, e.death.slow);
+        lastGulp = t;
+      }
       kills++;
     }
     last = t;
@@ -434,15 +457,34 @@ export function combat({ arena, swarm, cult, cam, canvas, scene }) {
     view.position.copy(cam.position);
     view.quaternion.copy(cam.quaternion);
     // Stagger: planted feet, shoulder twist, overextension and a delayed recovery.
-    // Fatal impulses drive a ballistic fall before the shader dissolves the body.
+    // The launch arcs back down before the pull. Keep the moving eye and every
+    // vertex in the same pose space so the hands and feet converge on that eye.
+    for (const e of runners)
+      if (e.death) {
+        const age = e.death.age + dt;
+        e.death.from.elements[13] = e.baseY + max(0, age * (3.7 * e.power - 8.2 * age));
+      }
+    deaths.update(dt);
     cult.time.value = t * 1.65;
     swarm.begin();
     let nearest = Infinity;
     for (let j = 0; j < runners.length; j++) {
       let e = runners[j];
-      if ((e.hp <= 0 && t - e.dead > 0.82) || e.z > player.z - 0.74) e = runners[j] = spawn(j, false);
+      // A dead slot stays untargetable until the eye has flashed and switched off.
+      // Live GPU instances are packed separately from these stable gameplay slots.
+      if (e.death?.on) {
+        const o = e.death;
+        shadow.setMatrixAt(
+          j,
+          new T.Matrix4()
+            .makeRotationX(-PI / 2)
+            .scale(V(1.01, 1.38, 1).multiplyScalar(1 - o.u.t.value))
+            .setPosition(o.at.x, -1.521, o.at.z),
+        );
+        continue;
+      }
+      if (e.death || e.z > player.z - 0.74) e = runners[j] = spawn(j, false);
       const a = t - e.at,
-        die = e.hp <= 0 ? t - e.dead : 0,
         flinch = e.power * (1 - exp(-a * 52)) * exp(-4.5 * a);
       e.vel *= exp(-dt * 5.1);
       // Keep a moving queue in each lane. A fallen leader frees the next runner.
@@ -453,24 +495,20 @@ export function combat({ arena, swarm, cult, cam, canvas, scene }) {
       const lane = clamp(e.lane * min(1.75, 1.28 + gap * 0.044) + player.x * 0.37, -6.45, 6.45);
       const phase = j * 2.37 + t * (3.35 + seed(j));
       e.x = damp(e.x, lane + sin(phase) * 0.22, 3.7, dt) + e.side * flinch * dt;
-      if (!die)
-        e.z +=
-          dt *
-          (clamp((gap - 3.05 - abs(e.lane) * 0.32) * 1.7, 0, 2.7 + seed(j) * 1.2) *
-            (1 - ease(flinch, 0.05, 0.49)) *
-            ease(space, 1.86, 2.7) -
-            e.vel -
-            3 * max(0, 1.86 - space));
-      else e.z -= dt * e.vel;
-      const lift = die
-        ? max(-0.38, die * (3.7 * e.power - 8.2 * die))
-        : 0.07 * sin(phase * 6) + 0.26 * flinch + 0.41 * max(0, sin(phase * 0.68)) ** 13;
+      e.z +=
+        dt *
+        (clamp((gap - 3.05 - abs(e.lane) * 0.32) * 1.7, 0, 2.7 + seed(j) * 1.2) *
+          (1 - ease(flinch, 0.05, 0.49)) *
+          ease(space, 1.86, 2.7) -
+          e.vel -
+          3 * max(0, 1.86 - space));
+      const lift = 0.07 * sin(phase * 6) + 0.26 * flinch + 0.41 * max(0, sin(phase * 0.68)) ** 13;
       const turn = Math.atan2(player.x - e.x, max(1, player.z - e.z)) * 0.72;
       const q = new T.Quaternion().setFromEuler(
         new T.Euler(
-          0.081 * sin(phase * 4) - flinch * 1.26 - min(1.72, die * 4.7),
+          0.081 * sin(phase * 4) - flinch * 1.26,
           turn + 0.64 * e.side * flinch,
-          0.094 * cos(phase * 5) + e.side * (0.68 * flinch + die * 1.74),
+          0.094 * cos(phase * 5) + e.side * (0.68 * flinch),
           'YXZ',
         ),
       );
@@ -478,22 +516,24 @@ export function combat({ arena, swarm, cult, cam, canvas, scene }) {
         .add(V(0, 0.88, 0))
         .sub(V(0, 0.88, 0).applyQuaternion(q));
       e.point.copy(at).add(V(0, 1.07, 0.62).applyQuaternion(q));
-      const fade = ease(die, 0.22, 0.78);
+      const slot = swarm.count;
+      e.gait = 1 - flinch;
+      e.pose.makeRotationFromQuaternion(q).setPosition(at);
       swarm.put(
         at,
         forward.set(0, 0, 1).applyQuaternion(q),
         up.set(0, 1, 0).applyQuaternion(q),
         1,
-        die ? 0 : 1 - flinch,
-        j * 0.073,
+        e.gait,
+        e.id,
         true,
       );
-      state.setXYZW(j, flinch + die, exp(-a * 23) * 0.85, fade, 0);
+      state.setXY(slot, flinch, exp(-a * 23) * 0.85);
       shadow.setMatrixAt(
         j,
         new T.Matrix4()
           .makeRotationX(-PI / 2)
-          .scale(V(1.01, 1.38, 1).multiplyScalar(1 - fade))
+          .scale(V(1.01, 1.38, 1))
           .setPosition(e.x, -1.521, e.z),
       );
       if (auto && e.hp > 0) {

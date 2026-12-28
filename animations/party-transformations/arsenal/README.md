@@ -22,12 +22,18 @@ Choose a character along the bottom or use the left and right arrow keys. All 13
 
 The palm catches up to three nearby enemies. The blade sweeps a wider arc across six. The final slam sends a radial pulse through up to thirteen. Each attack takes its colour from the equipped weapon. The three attacks share the same hand rig across the roster.
 
+## Kneeler deaths
+
+[Watch the eye implosion](Kneeler-implosion.mp4). After a lethal hit the Kneeler recoils, claws toward its own eye and gets pulled into it. The hands and feet go last. Only the eye remains, then it flashes and disappears.
+
+The range uses [the game’s Implosions and gulp](../../../js/implode.js) for both bullets and melee. Preserve the runner’s pose, stride, eye anchor and knockback when integrating. Only living runners use the swarm shader. The death effect owns the body and light until the flash finishes. Wait for its `on` flag to clear before replacing the target.
+
 ## Animation handoff
 
 - [lab.js](lab.js) builds the weapons. Its frame loop steps the range, poses the gun, animates the arms and projects the current muzzle and palm to the effects layer.
 - [combat.js](combat.js) owns the camera, shot and pellet tests, movement, recoil, hit impulses, death animation, casting and effects. The recoil shader uses the existing Swarm geometry with one per-instance reaction attribute. The material edits apply only inside the test. The effects layer uses the second canvas in [layout.html](layout.html).
 - [reload.js](reload.js) drives the fingers, gauntlets, magic blade and reloads. The hand releases its foregrip at the start of a cast and returns when the recovery ends. The range applies damage once at 217 ms, in sync with extension.
-- [check.cjs](check.cjs) steps the animations deterministically in Chromium, sampling GPU frames during the combo. Run `node check.cjs` here with Playwright and Chromium installed. It checks both modes, every character, manual misses and assisted hits.
+- [check.cjs](check.cjs) steps the animations deterministically in Chromium, sampling GPU frames during the combo. Run `node check.cjs` here with Playwright and Chromium installed. It checks both modes, every character, manual misses, assisted hits and the body-to-eye-to-flash sequence.
 
 ## Weapon assignments
 

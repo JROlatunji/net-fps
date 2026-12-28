@@ -14,7 +14,10 @@ async function main() {
     });
     const source = fs
       .readFileSync('lab.js', 'utf8')
-      .replace('R.render(scene, cam);', 'if(window.paint)R.render(scene,cam);');
+      .replace('R.render(scene, cam);', 'if(window.paint)R.render(scene,cam);')
+      .replace('const arena = group(scene)', 'const arena = window.rangeArena = group(scene)');
+    // Expose the live pool to the test bundle only. Check its actual draw passes,
+    // not just the HUD kill count, so a replacement fade fails this test.
     const code = require('esbuild').buildSync({
       stdin: { contents: source, resolveDir: process.cwd() },
       bundle: true,
@@ -97,7 +100,29 @@ async function main() {
       key('Space');
       step(2);
       check(kills() > 0, 'precision hits');
-      return { reloads, casts };
+      // The runner's eye quad stays visible throughout the pull. When it flashes,
+      // the body is already gone. No new target should appear in that slot yet.
+      const dying = window.rangeArena.children.find((o) => o.visible && o.userData.moves && o.isGroup);
+      check(dying, 'missing implosion');
+      const parts = dying.children,
+        eye = parts.at(-2),
+        flash = parts.at(-1);
+      let pulled = false,
+        flashed = false;
+      for (let j = 0; j < 26 && dying.visible; j++) {
+        const pull = eye.material.uniforms.t.value;
+        if (pull > 0.1 && pull < 1) {
+          check(eye.visible && !flash.visible && parts[0].visible, 'eye pull');
+          pulled = true;
+        }
+        if (flash.visible) {
+          check(pulled && !eye.visible && !parts[0].visible, 'flash before collapse');
+          flashed = true;
+        }
+        step(1, !flashed && pull > 0.72);
+      }
+      check(flashed && !dying.visible, 'missing final flash or disappearance');
+      return { reloads, casts, pulled, flashed };
     });
     if (errors.length) throw Error(errors.join('\n'));
     console.log(result);
