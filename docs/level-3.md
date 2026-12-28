@@ -405,6 +405,8 @@ From here it's decks: wide, flat, and a few edges to be knocked off. You come ba
 
 ### Five Minutes to Cake (Dec 28): how the last fight is now
 
+🚧 **This is a DRAFT** (the Groom, Dec 28, when he said to publish it). It's live so it can be played, and that's all: none of it's finished or approved, and anything in it can change once he's played it. Don't build on it as if it were settled.
+
 **The plan's `docs/level-3-gunfight.md`, and it's locked.** This is only where things are. `?level=3&cp=25`; **`?fight=0` is how it was before,** on one deck, which is what the rest of this section and most of the next are about (the guns, the gauntlet, the armour, the shield and the Kneelers are the same in both).
 
 | | |
