@@ -2,6 +2,7 @@
 
 [Full lineup](lineup.jpg) · [Gallery](index.html) · [Reference catalogue](https://www.blueberries.gg/armor/destiny-2-armor-sets/)
 [Jamal vs. the Kneelers](royal-vows/) · [Shooting scene source](royal-vows/stage.js) · [Watch the MP4](royal-vows/Jamal-Royal-Vows.mp4)
+[Kneeler animations and source](kneelers/) · [Fast swarm](kneelers/Overrun.mp4) · [Hit reactions](kneelers/Recoil.mp4)
 
 
 ![Fourteen final looks](lineup.jpg)

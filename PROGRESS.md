@@ -431,3 +431,4 @@ errors, real frame rate.
 - Dec 27: **a bursting Breakthrough no longer sets the concoction off** (his: “that's not what I want”), in the bar or with the bride; it still hurts whoever's near and lets out its rats and gas. **On a computer you throw (and pour) the concoction with E now, not a click**; a phone's Attack button still throws it. `js/chem.js` breakBurst, `js/game.js`, the Controls screen.
 - Dec 28: Added 14 standalone armour transformations for all 13 playable characters, including both Mother forms, in animations/party-transformations with videos, roster mapping, gallery and render source.
 - Dec 28: Added the Royal Vows first-person scene, editable Three.js source, browser preview builder, audio generator and MP4 alongside the party transformations.
+- Dec 28: Added eight editable Kneeler animation sequences, their MP4s, a combined attack reel and a Chromium renderer alongside Royal Vows.
