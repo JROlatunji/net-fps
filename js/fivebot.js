@@ -1,9 +1,10 @@
 // What a bot does in level 3's last fight as a gunfight (gunfight.js): where it goes, and what it shoots. decksbot.js asks. scripts/test-gunfight-people.mjs plays pretend people with the same two, and worse aim.
 // how: 'smart' does what each of them wants (docs/level-3-gunfight.md, “The quick way”); 'nearest' shoots whatever's nearest, lids and glass and all.
-import { CHASING, CLIMBING, COUPLE, GLUTTON, KINDS, KNEELER, PALLBEARER, SINGER, SPACER, USHER, WATCHER } from './horde.js';
+import { BELLRINGER, CANDLE, CHAPERONE, CHASING, CLIMBING, COUPLE, GLUTTON, KINDS, KNEELER, PALLBEARER, SINGER, SPACER, USHER, WATCHER } from './horde.js';
 import { clearLine, rayWall } from './geo.js';
-import { HILL, HOLES, PLUG, SPOTS, Z, edge, sealed } from './tiers.js';
+import { HILL, ISLES, PLUG, POSTS, SPOTS, Z, edge, isleAt, sealed } from './tiers.js';
 import { lightOf, shield, slot } from './foes.js';
+import { inFire, warded } from './rites.js';
 
 const flat = (p, x, z) => Math.hypot(p.m.x - x, p.m.z - z);
 const EYE = 1.6;
@@ -26,8 +27,12 @@ export function target(world, V, p, how = 'smart') {
     if (d > 74) continue;
     let score = d;
     if (how === 'smart') {
+      if (f && k !== CHAPERONE && warded(V, f)) continue; // (no use)
       if (k === SINGER) score = f?.do === 'sing' ? 4 : d * 0.6;
-      else if (k === USHER) score -= f?.hold ? 26 : f?.led ? 9 : 3;
+      else if (k === USHER) score -= f?.led ? 9 : 3;
+      else if (k === CHAPERONE) score -= 26;
+      else if (k === CANDLE) score -= 6;
+      else if (k === BELLRINGER) score -= f?.do === 'open' ? 16 : -4;
       else if (k === WATCHER) score -= 30;
       else if (k === SPACER) score -= f?.do === 'tug' ? 40 : f?.do === 'panic' || f?.do === 'stuck' ? -14 : 0;
       else if (k === GLUTTON) { let n = 0; for (let j = 0; j < h.used; j++) if (h.on[j] && j !== i && Math.hypot(h.x[j] - h.x[i], h.z[j] - h.z[i]) < 3.6) n++; score += d < 3.4 ? 20 : n ? -5 - 3 * n : d < 7 ? -4 : 9; }
@@ -48,6 +53,22 @@ export function target(world, V, p, how = 'smart') {
 export function place(world, V, p, mine, of, how = 'smart') {
   const h = world.horde;
   const { m, c } = p;
+  // Out there: somebody goes, if there's anybody on it; stays till there isn't; and comes back
+  // (in the air on the way: see it through, whichever way that was)
+  if (!m.g && p.flying) return { job: 'fly', at: ISLES[p.flying[0]].land, fly: p.flying };
+  const on = isleAt(m.x, m.y, m.z);
+  const out = [...V.f.all.values()].filter((f) => f.isle && f.do !== 'out' && ISLES[f.isle - 1].tier === (sealed(V) < 0 ? 2 : sealed(V)));
+  if (on >= 0) {
+    if (!out.some((f) => f.isle === on + 1)) return { job: 'fly', at: ISLES[on].from, fly: (p.flying = [on, 'back']) };
+    p.flying = null;
+    const o = ISLES[on];
+    const s = o.spots[Math.floor(world.time / 2.2 + mine) % 4];
+    return { job: 'isle', at: s, exact: true };
+  }
+  p.flying = null;
+  const mineTo = (f) => { const e = ISLES[f.isle - 1].e; return of < 3 ? mine === 0 || e > 0 : mine % 4 === (e < 0 ? 3 : 1); };
+  const go = V.leg !== 'hill' && c.hp > c.maxHp * 0.6 && out.find(mineTo);
+  if (go) return { job: 'fly', at: ISLES[go.isle - 1].from, fly: (p.flying = [go.isle - 1, 'out']) };
   if (V.leg === 'plug') return { job: 'plug', at: [PLUG.x + ((mine % 5) - 2) * 1.2, 4, PLUG.z + 1.4], exact: true };
   const sway = Math.sin(world.time * 0.9 + mine * 2.1);
   const L = V.boss && !V.boss.dead ? V.boss : null;
@@ -63,12 +84,14 @@ export function place(world, V, p, mine, of, how = 'smart') {
     if (in_) return { job: 'hold', at: [HILL.x + (n % 2 ? 2 : -2) + 3.4 * Math.sin(world.time * 1.7 + mine * 2.1), 4, HILL.z + 1.6 * Math.cos(world.time * 1.3 + mine)], exact: true };
     return { job: 'guard', at: [[-6, 7.2, -10.5, 10.5][mine % 4] + sway, 4, Z([47.9, 47.9, 51.4, 51.4][mine % 4])], exact: true };
   }
+  // (stood in it: out of it)
+  if (how === 'smart' && inFire(V, m.x, m.y, m.z, 0.4)) for (let k = 0; k < 7; k++) { const a = mine * 2.4 + k * 0.9; const at = [m.x + Math.sin(a) * 5.5, m.y, m.z + Math.cos(a) * 5.5]; if (!edge(...at) && !inFire(V, ...at, 0.4)) return { job: 'dodge', at, exact: true, run: true }; }
   // (hurt: out of sight for a bit)
   if (c.hp < c.maxHp * (how === 'smart' ? 0.55 : 0.36)) {
     const t = target(world, V, p, 'nearest');
     if (t) {
       let best = null;
-      for (const s of SPOTS) { if (Math.abs(s[1] - m.y) > 1.2) continue; const d = flat(p, s[0], s[2]); if (d < 16 && !clearLine(s[0], s[1] + 1, s[2], h.x[t.i], h.y[t.i] + 1.6, h.z[t.i]) && (!best || d < best.d)) best = { d, s }; }
+      for (const s of SPOTS) { if (Math.abs(s[1] - m.y) > 1.2) continue; const d = flat(p, s[0], s[2]) + (inFire(V, s[0], s[1], s[2], 0.6) ? 30 : 0) + 7 * [...world.players.values()].filter((o) => o !== p && Math.hypot(o.m.x - s[0], o.m.z - s[2]) < 2.6).length; if (d < 19 && !clearLine(s[0], s[1] + 1, s[2], h.x[t.i], h.y[t.i] + 1.6, h.z[t.i]) && (!best || d < best.d)) best = { d, s }; }
       if (best) return { job: 'hide', at: best.s, exact: true };
     }
   }
@@ -89,10 +112,10 @@ export function place(world, V, p, mine, of, how = 'smart') {
   }
   if (L?.what === 'futlong') return { job: 'boss', at: [((mine % 5) - 2) * 4 + 3 * sway, 4, Z(46.6)] };
   if (how === 'smart') {
-    // (one of them down each side that's still open, or two if there are plenty; and the rest hold the Aisle)
-    const holes = [...(V.holes?.keys() ?? [])].filter((n) => Math.abs(HOLES[n].stand[1] - m.y) < 3);
-    const n = of === 1 ? holes[0] : holes.find((q) => mine % 4 === q % 2 + 1 || (of < 3 && mine === q % 2));
-    if (n !== undefined && c.hp > c.maxHp * 0.4) return { job: 'round', at: HOLES[n].spot, exact: true, run: true };
+    // (one of them to each Chaperone: down the side it's on)
+    const posts = [...V.f.all.values()].filter((f) => f.kind === CHAPERONE && f.post).map((f) => f.post - 1);
+    const n = of < 3 ? posts[mine % Math.max(1, posts.length)] : posts.find((q) => mine % 4 === q % 2 + 1);
+    if (n !== undefined && c.hp > c.maxHp * 0.4) return { job: 'round', at: POSTS[n].spot, exact: true, run: true };
     // (round the side of a wall of lids, half of them each way. On your own, whichever's nearer)
     const w = V.walls?.[0];
     if (w && Math.abs(w.y - m.y) < 1.5 && (mine % 2 || of < 3)) {
@@ -110,7 +133,7 @@ function near(world, V, p, mine, how) {
   const h = world.horde;
   let best = null;
   for (let i = 0; i < h.used; i++) {
-    if (!h.on[i] || h.side[i] || h.y[i] < -1 || h.kind[i] === SINGER || KINDS[h.kind[i]].hp > 700) continue;
+    if (!h.on[i] || h.side[i] || h.y[i] < -1 || h.kind[i] === SINGER || V.f.all.get(h.id[i])?.isle || KINDS[h.kind[i]].hp > 700) continue;
     const d = flat(p, h.x[i], h.z[i]) + Math.abs(h.y[i] - p.m.y) * 2;
     if (!best || d < best.d) best = { d, i };
   }
@@ -129,6 +152,26 @@ function near(world, V, p, mine, how) {
   // (nothing there to stand on: go to it, then)
   return { job: 'fight', at: edge(...at) ? [h.x[i], h.y[i], h.z[i]] : at };
 }
+// Getting across, there or back: run at it, jump, push off again at the top of that, and hang on. Gives [which way: x, z], and if you're holding jump
+export function flight(p, [n, way]) {
+  const o = ISLES[n];
+  const { m } = p;
+  const [from, to] = way === 'out' ? [o.from, o.over] : [o.over, o.from];
+  const go = (at) => { const l = Math.hypot(at[0] - m.x, at[2] - m.z) || 1; return [(at[0] - m.x) / l, (at[2] - m.z) / l]; };
+  const side = o.e * (way === 'out' ? 1 : -1);
+  // (the edge you've got to be going over when you jump)
+  const lip = way === 'out' ? { 0: [-27.4, 32.4], 1: [-21.4, 32.4], 2: [-14.4, 14.4] }[o.tier][o.e < 0 ? 0 : 1] : o.over[0] + side * 0.4;
+  if (m.g) {
+    const late = Math.abs(m.z - from[2]) < 1.3 && (m.x - from[0]) * side > -1.2;
+    if (!late) return { dir: null, at: from };
+    return { dir: go(to), jump: (m.x - lip) * side > -0.7 && !m.jh, sprint: true };
+  }
+  const far = (to[0] - m.x) * side;
+  // (over it: let go. Short of it, and coming down: hang on)
+  return { dir: go(way === 'out' ? o.land : [to[0] + side * 2, to[1], to[2]]), jump: m.ju ? far > -0.6 || m.y < to[1] + 0.2 : m.vy < 1.2 && !m.jh, sprint: true };
+}
 // (in it already: see it through)
 const domeAt = (f, m) => Math.hypot(m.x - f.at[0], m.z - f.at[2]) < f.R;
 void CHASING;
+// Is there a ring coming, off a bell? Then now's the time to jump
+export const jumpRing = (V, m) => (V.f?.waves ?? []).some((w) => { const d = Math.hypot(m.x - w.x, m.z - w.z) - w.r; return d > 0.2 && d < 2.6 && Math.abs(m.y - w.y) < 0.6; });

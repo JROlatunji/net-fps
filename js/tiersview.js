@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { castModel } from './cast.js';
-import { BLOCKS, BOOM, COVER_GATES, CRATES, FLIGHTS, GALLERY, HILL, HOLES, LOW, MODULE, PLUG, RAILS, RIFTS, SCREENS, SMASHED, STEPS, TALL, TIERS, VEILS, WRECKS, Z } from './tiers.js';
+import { BLOCKS, BOOM, COVER_GATES, CRATES, FLIGHTS, GALLERY, HILL, ISLES, POSTS, LOW, MODULE, PLUG, RAILS, RIFTS, SCREENS, SMASHED, STEPS, TALL, TIERS, VEILS, WRECKS, Z } from './tiers.js';
 import { T as RULES } from './gunfight.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -84,7 +84,20 @@ export function tiersLook(view, { box, beam, can, tone: plain, list }) {
     for (let k = 0; k <= n; k++) { const [x, z] = long ? [mix(x0, x1, k / n), (z0 + z1) / 2] : [(x0 + x1) / 2, mix(z0, z1, k / n)]; box(x - 0.07, x + 0.07, y, y + LOW, Z(z) - 0.07, Z(z) + 0.07, tone(1.1)); }
   }
   // (what's coming out of the tears down the sides lights up the doorways: only while they're open)
-  view.holeLamps = HOLES.map(({ stand: [x, y, z], yaw }) => view.lamp(V(x - 2.2 * Math.sin(yaw), y + 1.9, z - 2.2 * Math.cos(yaw)), 0x7fd6ff, 13));
+  view.holeLamps = POSTS.map(({ stand: [x, y, z], yaw }) => view.lamp(V(x - 2.2 * Math.sin(yaw), y + 1.9, z - 2.2 * Math.cos(yaw)), 0x7fd6ff, 13));
+  // What's floating off either side: whole pieces of the station, torn off. Lit along the edges, so you can see where you're coming down; and a strip of light on the near one, on the way
+  for (const [i, { e, y, box: [x0, x1, z0, z1], wall, low, step, spots }] of ISLES.entries()) {
+    for (let x = x0; x < x1 - 0.1; x += 2.5) for (let z = z0; z < z1 - 0.1; z += 2.5) box(x, x + 2.5, y - 0.4, y - 0.01 * Math.floor(3 * some(x + z)), Z(z + 2.5), Z(z), tone(0.75 + 0.4 * some(x * 3 + z, 2), 4));
+    for (const [a, b, c, d] of [[x0 - 0.1, x0 + 0.1, z0, z1], [x1 - 0.1, x1 + 0.1, z0, z1], [x0, x1, z0 - 0.1, z0 + 0.1], [x0, x1, z1 - 0.1, z1 + 0.1]]) box(a, b, y - 0.35, y + 0.03, Z(d), Z(c), tone(1.8));
+    for (let z = wall[2]; z < wall[3] - 0.1; z += 1.3) box(wall[0], wall[1], y, y + TALL - 0.3 * some(z + i, 7), Z(Math.min(wall[3], z + 1.26)), Z(z), tone(0.65 + 0.35 * some(z, 8), 4));
+    for (const h of [0.1, 1.3]) box(wall[0] - 0.05, wall[1] + 0.05, y + h, y + h + 0.1, Z(wall[3]), Z(wall[2]), tone(1.4));
+    for (const [a, b, c, d] of [...low, step]) box(a, b, y, y + LOW - 0.1, Z(d), Z(c), tone(0.6)), box(a - 0.05, b + 0.05, y + LOW - 0.1, y + LOW, Z(d) - 0.05, Z(c) + 0.05, tone(1.4));
+    const [cx, cz] = [(x0 + x1) / 2, (z0 + z1) / 2];
+    can([cx - 4, y - 2.2, Z(cz - 1)], [cx + 4, y - 2.6, Z(cz + 1)], 2, 0.75);
+    for (let k = 0; k < 9; k++) beam([cx + 8 * (some(i + k, 1) - 0.5), y - 0.5, Z(cz + 8 * (some(i + k, 2) - 0.5))], [cx + 13 * (some(i + k, 3) - 0.5), y - 3 - 4 * some(i + k, 4), Z(cz + 13 * (some(i + k, 5) - 0.5))], 0.14 + 0.24 * some(k, 6), tone(0.5 + 0.5 * some(k, 7)));
+    const near = e < 0 ? x1 - 0.6 : x0 + 0.6;
+    view.lamp(V(near, y + 0.8, Z(z0 + 1.4)), 0xffc070, 9, 2.4), view.lamp(V(cx, y + 2.4, Z(cz)), L.look.neon, 13, 2.2), view.lamp(V(spots[1][0], y + 1.6, Z(z1 - 1.5)), L.look.neon, 8, 1.1);
+  }
   // wreckage, drifting (so it says: it doesn't move, or what stands on it would have to)
   WRECKS.forEach(([x0, x1, z0, z1, y], i) => {
     const [x, z] = [(x0 + x1) / 2, (z0 + z1) / 2];
@@ -104,8 +117,8 @@ export function tiersLook(view, { box, beam, can, tone: plain, list }) {
   // what it's all stood on; and solar wings, a long way out
   can([-34, -8, Z(12)], [34, -8, Z(12)], 5.5, 0.8), can([-26, -7, Z(36)], [26, -7, Z(36)], 5, 0.75), can([0, -8, Z(-6)], [0, -8, Z(62)], 4.8, 0.7);
   for (const e of [-1, 1]) for (const z of [8, 34, 56]) {
-    beam([e * 20, -6, Z(z)], [e * 48, -4, Z(z)], 0.5, tone(0.7));
-    list.push([new THREE.Matrix4().compose(V(e * 66, 6 + 5 * some(z, 8), Z(z)), new THREE.Quaternion().setFromEuler(new THREE.Euler(0.9, 0, e * 0.22)), V(36, 9, 0.12)), tone(1, 2)]);
+    beam([e * 20, -9, Z(z)], [e * 72, 4, Z(z)], 0.5, tone(0.7));
+    list.push([new THREE.Matrix4().compose(V(e * 90, 8 + 5 * some(z, 8), Z(z)), new THREE.Quaternion().setFromEuler(new THREE.Euler(0.9, 0, e * 0.22)), V(36, 9, 0.12)), tone(1, 2)]);
   }
   // light: along the edges of each tier, and up the sides of the steps
   for (const [x0, x1, z0, z1, y] of TIERS) for (const x of [x0 + 1, x1 - 1]) for (const z of [z0 + 2, (z0 + z1) / 2, z1 - 2]) if (!(x < -20 && y === 0 && z > 10)) view.lamp(V(x, y + 1.4, Z(z)), L.look.neon, 11, 1.6).burn = x + z * 3;
@@ -209,7 +222,7 @@ export class TiersView {
   // Where they come out: a tear, stood up, with nothing in it
   rifts() {
     const g = this.keep(new THREE.CircleGeometry(1, 20));
-    this.tears = [...RIFTS, ...HOLES.map((o) => [...o.rift, o])].map(([x, y, z, hole], n) => {
+    this.tears = RIFTS.map(([x, y, z]) => {
       const u = { time: this.view.L.clock, open: { value: 0.35 } };
       const m = new THREE.Mesh(g, this.keep(new THREE.ShaderMaterial({ uniforms: u, side: THREE.DoubleSide, transparent: true, vertexShader: 'varying vec2 p; void main() { p = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `uniform float time, open; varying vec2 p;
         void main() {
@@ -220,12 +233,12 @@ export class TiersView {
           rim = floor(rim * 4.) / 4.;
           gl_FragColor = vec4(vec3(.18, .62, .9) * rim * (.6 + open) + vec3(1.) * step(.99, rim) * open * .6, 1.);
         }` })));
-      m.position.set(x, y + (hole ? 1.6 : 1.35), z), hole ? m.lookAt(x - 6 * Math.sin(hole.yaw), y + 1.6, z - 6 * Math.cos(hole.yaw)) : m.lookAt(x * 0.6, y + 1.35, z + 6);
+      m.position.set(x, y + 1.35, z), m.lookAt(x * 0.6, y + 1.35, z + 6);
       this.root.add(m);
-      // (the Gallery's: out of the nearest door, too, or you'd never know)
-if (hole && x < 0) m.spill = this.spill(GALLERY.doors[y ? 1 : 0]);
-      return Object.assign(m, { u, hot: 0, hole: hole ? n - RIFTS.length + 1 : 0, wide: 0 });
+      return Object.assign(m, { u, hot: 0 });
     });
+    // (and the Gallery's doors, when there's a Chaperone in there: or you'd never know)
+    this.posts = POSTS.map(({ stand: [x, y] }, n) => ({ n, k: 0, spill: x < 0 ? this.spill(GALLERY.doors[y ? 1 : 0]) : null }));
   }
   // What's across the way up, till you've won where you are: a veil, hung from nothing. You can see them through it. Brighter where you're close to it; and it tears, from the middle out
   veils() {
@@ -318,9 +331,13 @@ if (hole && x < 0) m.spill = this.spill(GALLERY.doors[y ? 1 : 0]);
     (this.lamp.k = 0.7 + 1.8 * this.k + 0.2 * Math.sin(time * 9) * this.k), (this.lamp.r = 14 + 16 * this.k);
     // everything that isn't tied down, on its way to it
     if (hill && k.in && !k.bk && Math.random() < dt * (6 + 40 * this.k)) this.spark(V((Math.random() - 0.5) * 26, 4 + Math.random() * 6, Z(40 + 16 * Math.random())), V(0, 1, 0), 1.6, 0.05 + 0.06 * Math.random(), Math.random() < 0.5 ? VIOLET : 0xd8c8ff, this.at);
-    for (const m of this.tears) (m.hot = Math.max(0, m.hot - dt * 0.8)), (m.u.open.value = 0.25 + 1.1 * m.hot), m.wide += ((!m.hole || ((k.ho ?? 0) >> (m.hole - 1)) & 1 ? 1 : 0) - m.wide) * (1 - Math.exp(-14 * dt)), (m.visible = m.wide > 0.03), m.scale.set((m.hole ? 1.65 : 0.95) * (1 + (m.hole ? 0.15 : 0.5) * m.hot) * m.wide, (m.hole ? 1.75 : 1.25) + (m.hole ? 0.1 : 0.3) * m.hot, 1);
-    for (const m of this.tears) if (m.hole) { const l = this.view.holeLamps?.[m.hole - 1]; if (l) l.k = m.wide * (1.9 + 0.4 * Math.sin(time * 7 + m.hole) + 1.6 * m.hot);
-      if (m.spill) (m.spill.visible = m.visible), (m.spill.material.uniforms.k.value = m.wide * (0.5 + 0.08 * Math.sin(time * 7) + 0.5 * m.hot)); }
+    for (const m of this.tears) (m.hot = Math.max(0, m.hot - dt * 0.8)), (m.u.open.value = 0.25 + 1.1 * m.hot), m.scale.set(0.95 + 0.5 * m.hot, 1.25 + 0.3 * m.hot, 1);
+    for (const o of this.posts) {
+      o.k += ((((k.ho ?? 0) >> o.n) & 1) - o.k) * (1 - Math.exp(-6 * dt));
+      const l = this.view.holeLamps?.[o.n];
+      if (l) l.k = o.k * (2 + 0.5 * Math.sin(time * 5 + o.n));
+      if (o.spill) (o.spill.visible = o.k > 0.03), (o.spill.material.uniforms.k.value = o.k * (0.6 + 0.12 * Math.sin(time * 5)));
+    }
     this.fall(act, dt, time);
     this.hum(hill ? this.k : 0, hill && k.bk, dt);
     for (const [i, o] of this.sparks.entries()) {

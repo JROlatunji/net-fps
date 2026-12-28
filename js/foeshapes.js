@@ -124,8 +124,52 @@ function her() {
   return g;
 }
 
-Object.assign(MAKE, { usher, pallbearer, lid, glutton, soloist, him, her });
-Object.assign(SMOKE, { usher: 8, pallbearer: 9, lid: 2, glutton: 9, soloist: 8, him: 12, her: 14 });
-Object.assign(BASE, { usher: [0, 1, 0], pallbearer: [0, 0.98, 0], lid: [0, 0, 0], glutton: [0, 0.42, 0], soloist: [0, 0.2, 0], him: [0, 1.3, 0], her: [0, 0.6, 0] });
+// Tall, and thin, and under a veil; a halo of light behind its head; and one long arm out to whoever it's looking after
+function chaperone() {
+  const g = group(
+    loft([V(0, 0, 0), V(0, 0.2, 0), V(0, 0.9, 0), V(0, 1.5, 0), V(0, 1.9, 0.02), V(0, 2.12, 0.01), V(0, 2.22, 0)], [0.5, 0.42, 0.27, 0.17, 0.26, 0.24, 0.08], 9, M.dark, { rough: 0.06, fade: [0.8, 0.35, 0, 0, 0, 0, 0] }),
+    drips(V(0, 2.12, 0), 0.14, 0.36, 0.3, 13, M.ice, 0.8), beads(V(0, 1.5, 0), 0.19, 10, 0.03),
+    put(head(2, 0.44), 0, 2.44, 0.02, 0.02),
+    arm(V(-0.24, 2, 0.02), V(-0.42, 1.9, 0.5), V(-0.34, 2.02, 1.02), 0.065, 0.42, { curl: 0.15, spread: 1, palm: V(0, -1, 0.2) }), arm(V(0.24, 2, 0.02), V(0.42, 1.9, 0.5), V(0.34, 2.02, 1.02), 0.065, 0.42, { curl: 0.15, spread: 1, palm: V(0, -1, 0.2) }),
+  );
+  const halo = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.03, 5, 22), M.ice);
+  halo.position.set(0, 2.5, -0.2), g.add(halo);
+  for (let k = 0; k < 9; k++) { const a = (k / 9) * 6.283; g.add(loft([V(Math.sin(a) * 0.56, 2.5 + Math.cos(a) * 0.56, -0.2), V(Math.sin(a) * 0.76, 2.5 + Math.cos(a) * 0.76, -0.22)], [0.025, 0.005], 4, M.ice)); }
+  for (const x of [-0.2, 0.2]) g.add(strip([[V(x, 2.75, -0.08), V(1, 0, 0)], [V(x * 1.4, 2.2, -0.3), V(1, 0, 0.1)], [V(x * 1.7, 1.3, -0.4), V(1, 0, 0)], [V(x * 2.2, 0.3, -0.6), V(1, 0.1, 0)]], 0.3, M.veil));
+  return g;
+}
+// No feet: it stops at the knees, in rags. And a long pole, with a flame on the end of it
+function candle() {
+  const g = group(
+    loft([V(0, 0.42, -0.08), V(0, 0.62, -0.03), V(0, 1, 0), V(0, 1.34, 0.02), V(0, 1.6, 0.01), V(0, 1.7, 0)], [0.36, 0.3, 0.17, 0.23, 0.26, 0.08], 8, M.dark, { rough: 0.1, fade: [0.95, 0.5, 0, 0, 0, 0] }),
+    drips(V(0, 0.66, -0.02), 0.28, 0.4, 0.4, 13, M.ice, 0.9), drips(V(0, 1.6, 0), 0.1, 0.3, 0.16, 9, M.ice, 0.7),
+    put(head(3, 0.4), 0, 1.96, 0.02, 0.05),
+    arm(V(-0.27, 1.5, 0), V(-0.5, 1.28, 0.2), V(-0.4, 1.36, 0.52), 0.07, 0.34, { curl: 1.3, palm: V(0, 0, -1) }), arm(V(0.27, 1.5, 0), V(0.5, 1.2, 0.12), V(0.46, 0.98, 0.42), 0.07, 0.34, { curl: 1.2, palm: V(0, 0, -1) }),
+  );
+  return g;
+}
+// Half as wide again as anybody, bent double, with no neck; and up over its head in both hands, a church bell
+function bell() {
+  const g = group(
+    leg(V(-0.42, 1.1, -0.05), V(-0.66, 0.58, 0.2), V(-0.62, 0.1, -0.08), 0.24), leg(V(0.42, 1.1, -0.05), V(0.66, 0.58, 0.18), V(0.64, 0.1, -0.1), 0.24),
+    loft([V(0, 0.95, -0.1), V(0, 1.2, -0.06), V(0, 1.6, 0.08), V(0, 1.95, 0.2), V(0, 2.12, 0.34)], [[0.5, 0.38], [0.5, 0.4], [0.76, 0.5], [0.84, 0.46], [0.3, 0.24]], 9, M.dark, { rough: 0.1 }),
+    drips(V(0, 1.95, 0.2), 0.5, 0.86, 0.34, 17, M.ice, 0.8, 0.6), drips(V(0, 1.2, -0.06), 0.4, 0.56, 0.3, 11, M.crack, 0.7, 0.8),
+    put(head(1, 0.5), 0, 2.04, 0.56, 0.3),
+    arm(V(-0.78, 1.9, 0.15), V(-1.05, 2.3, 0.3), V(-0.55, 2.72, 0.2), 0.2, 0.55, { curl: 0.9, dir: V(0.4, 1, 0), palm: V(1, 0, 0) }), arm(V(0.78, 1.9, 0.15), V(1.05, 2.3, 0.3), V(0.55, 2.72, 0.2), 0.2, 0.55, { curl: 0.9, dir: V(-0.4, 1, 0), palm: V(-1, 0, 0) }),
+  );
+  return g;
+}
+// (what it's carrying: the bell itself. 0 is the top of it)
+function knell() {
+  return group(
+    loft([V(0, 0.02, 0), V(0, -0.08, 0), V(0, -0.34, 0), V(0, -0.8, 0), V(0, -1.08, 0), V(0, -1.2, 0)], [0.16, 0.38, 0.5, 0.6, 0.78, 0.92], 12, M.dark, { cap: false }),
+    loft([V(0, -1.1, 0), V(0, -1.2, 0)], [0.84, 0.95], 12, M.ice, { cap: false }), loft([V(0, -0.34, 0), V(0, -0.4, 0)], [0.52, 0.53], 12, M.ice, { cap: false }), loft([V(0, -0.78, 0), V(0, -0.84, 0)], [0.61, 0.63], 12, M.crack, { cap: false }),
+    loft([V(0, -0.9, 0), V(0, -1.26, 0)], [0.05, 0.17], 6, M.ice),
+  );
+}
+
+Object.assign(MAKE, { usher, pallbearer, lid, glutton, soloist, him, her, chaperone, candle, bell, knell });
+Object.assign(SMOKE, { usher: 8, pallbearer: 9, lid: 2, glutton: 9, soloist: 8, him: 12, her: 14, chaperone: 9, candle: 10, bell: 14, knell: 3 });
+Object.assign(BASE, { usher: [0, 1, 0], pallbearer: [0, 0.98, 0], lid: [0, 0, 0], glutton: [0, 0.42, 0], soloist: [0, 0.2, 0], him: [0, 1.3, 0], her: [0, 0.6, 0], chaperone: [0, 0.8, 0], candle: [0, 1, 0], bell: [0, 1.1, 0], knell: [0, -0.6, 0] });
 // Where each of them bends, for troupe.js: m up its hips are, and its neck
-export const JOINTS = { usher: [1, 1.78], pallbearer: [0.98, 1.6], lid: [-9, 99], glutton: [0.3, 1.4], soloist: [0.3, 1.42], him: [1.3, 2.3], her: [1.35, 2.3], watcher: [-9, 99], carver: [1.75, 3.9], starer: [2.4, 4.7], choirmaster: [0.6, 4.05] };
+export const JOINTS = { usher: [1, 1.78], pallbearer: [0.98, 1.6], lid: [-9, 99], glutton: [0.3, 1.4], soloist: [0.3, 1.42], him: [1.3, 2.3], her: [1.35, 2.3], chaperone: [0.9, 2.26], candle: [0.8, 1.74], bell: [1.1, 2.6], knell: [-9, 99], watcher: [-9, 99], carver: [1.75, 3.9], starer: [2.4, 4.7], choirmaster: [0.6, 4.05] };

@@ -30,11 +30,15 @@ const PLACES = {
   dome: [[9, 2, -205.6], [-1, 3, -211], go('middle', 200, 'w.tick(2.2);'), 0.1],
   middle: [[-16, 2, -207], [4, 3, -224], go('middle', 186, 'w.tick(9);'), 0.1],
   gluttons: [[-6, 2, -213], [-14, 2.6, -222], go('middle', 180, "w.tick(0.1); V.queue.splice(0, 2); V.legT = 16; w.tick(3);"), 0.1],
-  gallery: [[-26.6, 0, -201.6], [-22.4, 1.6, -196.4], go('bottom', 290, 'w.tick(0.1); V.queue = []; V.legT = 5; V.open(0); w.tick(1.5);'), 0.5],
-  galleryDoor: [[-15, 0, -194], [-24, 1.4, -200], go('bottom', 290, 'w.tick(0.1); V.queue = []; V.legT = 5; V.open(0); w.tick(8);'), 0.5],
-  boomSide: [[23, 0, -188], [31, 1.4, -197], go('bottom', 285, 'w.tick(0.1); V.queue = []; V.legT = 5; V.open(1); w.tick(6);'), 0.5],
-  boom: [[31, 0, -191.6], [31.2, 1.4, -199.2], go('bottom', 285, 'w.tick(0.1); V.queue = []; V.legT = 5; V.open(1); w.tick(1.5);'), 0.5],
-  shut: [[31, 0, -191.6], [31.2, 1, -199.2], go('bottom', 285, "w.tick(0.1); V.queue = []; V.legT = 5; V.open(1); w.tick(7); V.f.all.get(V.holes.get(1).id).ally = 1; w.tick(0.45);"), 0.05],
+  gallery: [[-26.6, 0, -201.6], [-22.4, 1.8, -196.4], go('bottom', 290, 'w.tick(0.1); V.queue = []; V.wall_([0, 0, -199], 4, 2, [0, 1]); w.tick(1.6);'), 0.5],
+  looked: [[-2, 0, -187], [0, 1.6, -199], go('bottom', 290, 'w.tick(0.1); V.queue = []; V.wall_([0, 0, -200], 4, 2, [0, 1]); w.tick(1.6);'), 0.5],
+  flames: [[2, 0, -187], [0, 1.2, -196], go('middle', 200, 'w.tick(0.1); V.queue = []; V.one_(40, [1, 0, -198]); w.tick(3.3);'), 0.1],
+  bellUp: [[1, 0, -188], [0, 2.4, -195], go('bottom', 262, "w.tick(0.1); V.queue = []; V.one_(41, [0, 0, -194.6]); for (let k = 0; k < 50 && ![...V.f.all.values()].some((f) => f.do === 'wind'); k++) w.tick(0.1); w.tick(0.6);"), 0.05],
+  bellDown: [[3, 0, -186], [0, 1.4, -195], go('bottom', 262, "w.tick(0.1); V.queue = []; V.one_(41, [0, 0, -194.6]); for (let k = 0; k < 50 && ![...V.f.all.values()].some((f) => f.do === 'open'); k++) w.tick(0.1); w.tick(0.25);"), 0.05],
+  isleOver: [[-41, 1, -188.5], [-4, 1.6, -198], go('bottom', 262, "w.tick(0.1); V.queue = []; V.wall_([-4, 0, -199], 4, 2, []); w.tick(1.6);"), 0.4, 1.3],
+  gone: [[1, 0, -186], [0, 1.6, -196], go('bottom', 262, "w.tick(0.1); V.queue = []; for (const [k, x] of [[39, -4], [40, 0], [41, 4]]) V.one_(k, [x, 0, -197]); w.tick(0.6); w.kill(); w.tick(0.45);"), 0.05],
+  isleFrom: [[-26.6, 0, -187], [-40, 2, -190], go('bottom', 262, "w.tick(0.1); V.queue = []; V.one_(35, [-45, 1, -188]); w.tick(1.2);"), 0.4],
+  isleOn: [[-46, 1, -186], [-10, 1.5, -197], go('bottom', 262, "w.tick(0.1); V.queue = []; V.wall_([-4, 0, -199], 4, 2, []); w.tick(1.6);"), 0.4],
   burn: [[-11, 4, -229], [2, 5, -238], go('futlong', 160, "for (let k = 0; k < 90 && V.boss?.do !== 'stare'; k++) w.tick(0.2); w.tick(1.2);"), 0.1],
   futlong: [[11, 4, -229], [0, 6, -238], go('futlong', 160, "for (let k = 0; k < 90 && V.boss?.do !== 'stare'; k++) w.tick(0.2); w.tick(0.9);"), 0.1],
   plug: [[3, 4, -231], [0, 6, -242], go('plug', 125, 'w.put(w.bot, 14, -228); w.tick(1);'), 0.1],
@@ -68,19 +72,19 @@ await Promise.all([...groups].map(async ([, list]) => {
   page.on('pageerror', (e) => errors.push(String(e.stack ?? e)));
   page.on('console', (m) => !/Clock/.test(m.text()) && (m.type() === 'error' || /shader|THREE/i.test(m.text())) && errors.push(m.text().slice(0, 900)));
   for (const name of list) {
-    const [at, to, prep, run] = PLACES[name];
+    const [at, to, prep, run, up = 0] = PLACES[name];
     await page.goto(`http://127.0.0.1:${server.address().port}/?level=3&cp=25`);
     await page.waitForFunction(() => window.__game?.stats.frames > 3, null, { timeout: 60000 });
     await page.evaluate(() => { document.querySelector('[data-action="solo"]').click(); });
     await page.evaluate(() => { const b = window.__game.bots; for (const c of ['maid', 'bestman', 'caterer']) b?.add(c); });
     await page.waitForFunction(() => { const d = window.__game.net?.world?.dir; if (['ambush', 'nearly'].includes(d?.stage)) d.t = 99; return d?.dk?.t > 0.2; }, null, { timeout: 60000 });
-    await page.evaluate(([at, to, prep, run, SHOOT]) => {
+    await page.evaluate(([at, to, prep, run, SHOOT, up]) => {
       const g = window.__game;
       const W = g.net.world;
       g.renderer.setAnimationLoop(null);
       const me = W.players.get(g.net.myId);
       const face = () => { const [dx, dz] = [to[0] - at[0], to[2] - at[2]]; (g.yaw = Math.atan2(-dx, -dz)), (g.pitch = Math.atan2(to[1] - 1.6 - at[1], Math.hypot(dx, dz))); };
-      const put = (id, x, z) => Object.assign(W.players.get(id).m, { x, y: z < -226 ? 4 : z < -206 ? 2 : 0, z, vx: 0, vy: 0, vz: 0, g: 1 });
+      const put = (id, x, z) => Object.assign(W.players.get(id).m, { x, y: (Math.abs(x) > 37 ? 1 : z < -226 ? 4 : z < -206 ? 2 : 0) + (id === g.net.myId ? up : 0), z, vx: 0, vy: 0, vz: 0, g: 1 });
       const h = W.horde;
       const idx = (id) => [...h.id].findIndex((v, i) => v === id && h.on[i]);
       put(g.net.myId, at[0], at[2]), face();
@@ -93,13 +97,14 @@ await Promise.all([...groups].map(async ([, list]) => {
         me: g.net.myId, bot: [...W.players.keys()].find((id) => id !== g.net.myId), put,
         tick: (s) => step(s),
         at: (L, x, z) => { const i = idx(L.id); (h.x[i] = x), (h.z[i] = z); },
+        kill: () => { for (let i = 0; i < h.used; i++) if (h.on[i] && h.kind[i] > 38) W.dir.dk.f.all.delete(h.id[i]), W.events.push({ k: 'kill', id: h.id[i], kind: h.kind[i], x: h.x[i], y: h.y[i], z: h.z[i], dx: 0, dz: 0, cause: 'gun' }), (h.on[i] = 0), h.alive--; },
         clear: () => { for (let i = 0; i < h.used; i++) if (h.on[i] && h.kind[i] === 24) (h.on[i] = 0), h.alive--; V.f.all.clear(); },
       };
       new Function('V', 'w', prep)(V, w);
       put(g.net.myId, at[0], at[2]);
       step(run, true);
       g.render();
-    }, [at, to, prep, run, Boolean(process.env.SHOOT)]);
+    }, [at, to, prep, run, Boolean(process.env.SHOOT), up]);
     await page.screenshot({ path: join(dir, `${name}.png`) });
     console.log(name);
   }

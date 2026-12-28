@@ -9,7 +9,7 @@ import { nextStep } from '../js/nav.js';
 import { T } from '../js/gunfight.js';
 import { P } from '../js/foes.js';
 import { B } from '../js/bosses.js';
-import { place, target } from '../js/fivebot.js';
+import { flight, jumpRing, place, target } from '../js/fivebot.js';
 import { addPlayer, applyInput, createWorld, parseInput, tickWorld } from '../js/sim.js';
 
 const merge = (a, b) => { for (const [k, v] of Object.entries(b)) if (v && typeof v === 'object' && !Array.isArray(v)) merge(a[k], v); else a[k] = v; };
@@ -57,6 +57,9 @@ export function play(n, seed, skill = 'ordinary', how = 'smart', limit = 1500, w
         }
         input.ml = o.ml ?? 0;
         (input.yaw = o.yaw + o.ox), (input.pitch = o.pitch + o.oy);
+        const air = o.job.fly && V.act === 'fight' ? flight(p, o.job.fly) : null;
+        if (air?.dir) { const [sin, cos] = [Math.sin(input.yaw), Math.cos(input.yaw)]; (input.f = -air.dir[0] * sin - air.dir[1] * cos), (input.s = air.dir[0] * cos - air.dir[1] * sin), (input.sprint = true), (input.jump = air.jump); applyInput(w, p.id, parseInput(input)); continue; }
+        if (m.g && V.act === 'fight' && jumpRing(V, m) && (o.ringT ??= rnd()) > { clumsy: 0.6, ordinary: 0.35, good: 0.12 }[skill]) input.jump = !m.jh; else if (!V.f?.waves?.length) o.ringT = undefined;
         const far = Math.hypot(to[0] - m.x, to[2] - m.z);
         if (far > 0.6) {
           const step = far > 2.5 || Math.abs(to[1] - m.y) > 1 ? nextStep('go' + k, m.x, m.y, m.z, ...to, w.time) : null;

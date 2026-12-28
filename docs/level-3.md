@@ -416,18 +416,18 @@ From here it's decks: wide, flat, and a few edges to be knocked off. You come ba
 | `js/tiers.js`, `js/tiersview.js` | Where it all is, as plain numbers; and what it looks like: the module, the cake, and the street it lands on |
 | `js/foeshapes.js`, `js/troupe.js`, `js/foeposes.js` | What the cult look like, how a crowd of them can each have elbows and knees, and how each moves |
 | `js/spacefranks.js`, `js/frankclips.js` | The Franks, their suits, and what they get up to |
+| `js/rites.js`, `js/lidwall.js` | The Chaperone, the Candlelighter and the Bellringer; and the walls of lids |
 | `js/foesview.js` | Puts all of them where they are, with everything they throw and every noise they make |
 | `js/fivebot.js` | What a bot does about it |
 
 **The rules:** `scripts/test-gunfight.mjs`. **Whether people could:** `scripts/test-gunfight-people.mjs` (pretend ones: it's for comparing numbers). **Pictures, and whether the page breaks:** `scripts/stills-gunfight.mjs`.
 
-**The climb, redesigned (Dec 28, his: “redesign the climb with more enemies and reasons to use the sides”).** `js/holes.js`; it isn't in the locked plan. How it's done is Claude's, NOT approved.
-- **A tear on each side of the first two tiers,** one in the Gallery and one on the Boom. They keep coming out of it for as long as one of the cult's stood in it, holding it open. He can't be hit from the Aisle, so somebody's got to go round.
-- **Kill him and it slams,** on whichever Frank was half way out, and everybody who'd come out of it falls over. A tier isn't done till both are shut, or time's up on it (80 s, 85 s).
-- **On your own there's only one a tier,** and it's slower.
-- **How you know:** blue light out of the Gallery's doors, the tear showing over the top of its screen on the Boom, and a lot of Franks. Nobody says so.
-- Franks during Vurst and Fûtlong, who don't look out for them: he knocks them flying, and he cooks them.
-- **Rails along the Boom,** now there's a reason to be on it. The gaps are still gaps.
+**The new ones, and out in space** (Dec 28, his: what each does he picked, and that they're out there; who they are, how it's done, and every number are Claude's, NOT approved). `js/rites.js`. They're instead of the tears that were down the sides for a day.
+- **The Chaperone:** while there's one watching over a wall of lids, nobody can hurt it. A beam of light runs from it to them. On the bottom tier they're in the Gallery and on the Boom; on the middle one they're **out on what's floating off the sides.** Neither can be shot from the Aisle. Kill both, and the wall reels. (On your own there's one.)
+- **The Candlelighter:** never still. A fan of flames at your feet, and the deck burns for 5.5 s: pale blue, with an orange edge to it. Franks burn too.
+- **The Bellringer,** one a tier: a church bell down on the deck, and a ring runs out from it. Jump it, or you're thrown, and over the edge is down (his). Your jets can save you. A long way off, he jumps at you: there's a mark where. Hardly hurt but for the 1.7 s after it's down.
+- **What's floating off either side:** two to a tier (`ISLES`, `js/tiers.js`). Jump, push, and hold the jets on. A wall along the near side, a step to shoot over it from, and Ushers. The veils go out past them, so they're no way round.
+- **Two sorts of anything big at once,** till the hill (his): the bottom's the wall and the Choir, then the bell; the middle's the dome and the fire, then the wall and the Choir, then the bell and the fire.
 
 **Reworked, once he'd played it** (Dec 28; what he said's at the top of `docs/fun.md`). How it's been answered is Claude's, NOT approved:
 - **Stand still and you're dead.** Bolts lead you, everything hurts two to six times what it did, and they get a shot off before they're gone. Fûtlong's stare kills in under a second: get behind something. `P` in `js/foes.js`, `B` in `js/bosses.js`. Each go you lose, they hit you 7% less.
@@ -437,7 +437,7 @@ From here it's decks: wide, flat, and a few edges to be knocked off. You come ba
 - **Bots on your team hold their fire** more than half the time, if there's anybody real to leave some for.
 - **On your own:** fewer of them, the three have less to them, and the hill's 52 s.
 
-**The way up's sealed till you've won where you are** (Dec 28, his). `VEILS` in `js/tiers.js`: a veil of light along the edge of the next tier, across the steps, the Gallery and the Boom. It stops people and nothing else: the cult walks through it, and shots go both ways. The first tears when Vurst dies; the second when the middle's cleared (its dome and both tears too), and there's no waiting that one out. A new go shuts them both. What it looks like is Claude's, NOT approved.
+**The way up's sealed till you've won where you are** (Dec 28, his). `VEILS` in `js/tiers.js`: a veil of light along the edge of the next tier, across the steps, the Gallery and the Boom. It stops people and nothing else: the cult walks through it, and shots go both ways. The first tears when Vurst dies; the second when the middle's cleared (its dome, its walls and its Bellringer too), and there's no waiting that one out. A new go shuts them both. What it looks like is Claude's, NOT approved.
 
 **Where it isn't quite the plan:**
 - **No checkpoints** (his, Dec 28: he never asked for them, they were Claude's). Everybody down, or out of time, and it's the whole fight again, from the way in, with five minutes. There are still fewer of them each go. The plan's “three places to start from” and its 15 s more are out.

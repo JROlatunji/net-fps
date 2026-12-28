@@ -1,7 +1,7 @@
 import { CLIMBING, KINDS, KNEELER, PACKED, SINGER, WATCHER } from './horde.js';
 import { ALTAR, DECKS, PERCHES } from './deckplan.js';
 import { D } from './decks.js';
-import { place, target } from './fivebot.js'; // (the last fight as a gunfight)
+import { flight, jumpRing, place, target } from './fivebot.js'; // (the last fight as a gunfight)
 import { slotOf } from './lords.js';
 
 const far = (p, x, z) => Math.hypot(p.m.x - x, p.m.z - z);
@@ -35,7 +35,7 @@ export function deckJob(world, p, horde) {
     const z = lead ? o.z1 + 4 : o.z1 - 3;
     return { job: 'wait', at: [((mine % 4) - 1.5) * 1.1, 0, z - Math.floor(mine / 4)], dogs: [] };
   }
-  if (V.f) { const o = place(world, V, p, Math.max(0, mine), bots.length); return { job: o.job, at: o.at, dogs: [], alone: false, hop: true }; } // (hop: they aim for themselves, in deckHands)
+  if (V.f) { const o = place(world, V, p, Math.max(0, mine), bots.length); return { job: o.job, at: o.at, fly: o.fly, dogs: [], alone: Boolean(o.fly), hop: true }; } // (hop: they aim for themselves, in deckHands)
   if (V.act === 'altar') return go('plug', ALTAR.x + ((mine % 5) - 2) * 1.2, ALTAR.z + ALTAR.d + (!real.length || V.t > D.lone ? 0.7 : 4));
   const lords = V.lords.filter((L) => !L.dead).map((L) => ({ L, i: slotOf(h, L.id) })).filter((q) => q.i >= 0);
   const pos = ({ i }) => [h.x[i], h.z[i], h.yaw[i]];
@@ -105,7 +105,18 @@ export function deckJob(world, p, horde) {
 
 
 // What its hands do about it, over what bot.js would: up and at the back of its head; at something big, from a bit further off than bot.js likes
+// (getting across to what's floating off the sides, or over a ring: fivebot.js)
 export function deckHands(world, p, job, input) {
+  const made = hands(world, p, job, input);
+  const V = world.dir.dk;
+  if (!V?.f || !p.c.gun || V.act !== 'fight') return made;
+  if (job?.fly) {
+    const o = flight(p, job.fly);
+    if (o.dir) { const [s, c] = [Math.sin(made.yaw ?? 0), Math.cos(made.yaw ?? 0)]; (made.f = -o.dir[0] * s - o.dir[1] * c), (made.s = o.dir[0] * c - o.dir[1] * s), (made.sprint = o.sprint), (made.jump = o.jump); }
+  } else if (p.m.g && jumpRing(V, p.m)) made.jump = !p.m.jh;
+  return made;
+}
+function hands(world, p, job, input) {
   const made = { ...input };
   // (a gun: guns.js. Whatever's nearest, on foot or up and about, from where they are)
   if (p.c.gun) {

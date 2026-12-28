@@ -203,4 +203,34 @@ function choirmaster(P, R, o) {
   P.turn(CHEST, -0.08 + 0.05 * sin(a), 0.1 * sin(a / 2)), P.turn(HEAD, -0.12 + 0.06 * sin(a * 2)), arm(P, R, 0, 0.35 * sin(a), 0.3 * cos(a / 2), 0.35 * sin(a + 0.8)), arm(P, R, 1, 0.35 * sin(a + PI), 0.3 * cos(a / 2), 0.35 * sin(a + PI + 0.8));
 }
 
-export const POSES = { usher, pallbearer, glutton, soloist, watcher, him: couple, her: couple, carver, starer, choirmaster };
+// Stood there, with its hands out to them; and it breathes
+function chaperone(P, R, o) {
+  const s = sin(o.time * 1.1 + o.id * 9);
+  if (o.do === 'reel') return reel(P, R, o, 0.6);
+  if (o.do === 'out') return rise(P, R, o, 1);
+  P.at.y = 0.1 + 0.07 * s, P.turn(CHEST, 0.05 * s, 0.06 * sin(o.time * 0.7)), P.turn(HEAD, 0.06, 0.12 * sin(o.time * 0.6 + o.id * 4), 0.1 * s);
+  R.arms.forEach((_, n) => arm(P, R, n, 0.1 * sin(o.time * 1.3 + n * 1.6), 0.1 + 0.08 * s, 0.1 * sin(o.time * 1.7 + n)));
+}
+// Blown about like a flame is: it leans the way it's going; and back, and round, and lets fly
+function candle(P, R, o) {
+  const go = clamp(o.v / 5);
+  const s = sin(o.time * 3.1 + o.id * 9);
+  P.at.y = 0.12 + 0.09 * s;
+  if (o.do === 'reel') return reel(P, R, o, 0.9);
+  if (o.do === 'out') return rise(P, R, o, 1);
+  if (o.do === 'wind') { const [back, on] = [ramp(o.t, 0, 0.38), ramp(o.t, 0.42, 0.56)]; P.turn(HIPS, -0.2 * back + 0.3 * on), P.turn(CHEST, -0.35 * back + 0.6 * on, 1.1 * back - 2 * on), P.turn(HEAD, 0, -0.9 * back + 1.5 * on), both(P, R, 1.2 * back - 0.5 * on, 0.4 * back, -0.3 * on); return; }
+  P.turn(HIPS, 0.1 * go, 0, 0.34 * go * o.way), P.turn(CHEST, 0.06 * s, 0.2 * sin(o.time * 1.7), 0.1 * go * o.way), P.turn(HEAD, 0.05, 0.15 * s, -0.3 * go * o.way);
+  R.arms.forEach((_, n) => arm(P, R, n, 0.15 * s + 0.2 * go, 0.12, 0.1 * sin(o.time * 2.3 + n)));
+}
+// Every step's a job. Up on its toes with it; and then all of him comes down
+function bellringer(P, R, o) {
+  const run = clamp(o.v / 2);
+  if (o.do === 'reel') return reel(P, R, o, 0.6);
+  if (o.do === 'out') return rise(P, R, o, 1.2);
+  if (o.do === 'wind') { const k = ramp(o.t, 0, 0.7); const on = ramp(o.t, 0.94, 1.05); P.at.y = 0.12 * k - 0.3 * on, P.turn(HIPS, -0.22 * k + 0.6 * on, 0.03 * shake(o.t, k)), P.turn(CHEST, -0.4 * k + 1.1 * on), P.turn(HEAD, 0.25 * k - 0.4 * on), both(P, R, 0.35 * k - 1.4 * on, 0, 0.2 * k); return; }
+  if (o.do === 'leap') { const u = clamp(o.t / 1.25); const on = ramp(o.t, 1.02, 1.22); P.turn(HIPS, -0.35 * sin(PI * u) + 0.6 * on), P.turn(CHEST, -0.4 * sin(PI * u) + 1.1 * on), both(P, R, 0.4 * sin(PI * u) - 1.4 * on, 0, 0), squat(P, R, 0.7 * sin(PI * u)); return; }
+  if (o.do === 'open') { const k = 1 - ramp(o.t, 1.15, 1.7); P.at.y = -0.3 * k, P.turn(HIPS, 0.38 * k), P.turn(CHEST, 0.7 * k + 0.05 * sin(o.t * 9) * k), P.turn(HEAD, -0.3 * k, 0.3 * sin(o.t * 6) * k), both(P, R, -1.05 * k, 0, 0), squat(P, R, 0.5 * k); return; }
+  stride(P, R, o.ph * 0.6, 0.5 * run, 0.12), P.turn(HIPS, 0.05, 0, 0.12 * sin(o.ph * 0.6) * run), P.turn(CHEST, 0.06, 0, -0.1 * sin(o.ph * 0.6) * run), P.turn(HEAD, 0, 0.1 * sin(o.time)), both(P, R, 0.05 * sin(o.time * 2), 0, 0);
+}
+
+export const POSES = { chaperone, candle, bell: bellringer, usher, pallbearer, glutton, soloist, watcher, him: couple, her: couple, carver, starer, choirmaster };

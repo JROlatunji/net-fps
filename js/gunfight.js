@@ -2,12 +2,12 @@
 // magnet in, and hold the hill while it charges. The more it charges the more it pulls: their hats, their lids, them, and then the cake. Who comes, when, and how many; the clock; and the hill.
 // decks.js calls this instead of finale.js (deckplan.js FIVE; ?fight=0 is how it was). foes.js and bosses.js have what they do, tiers.js where it is, gunview.js what you see. No three.js.
 // The shape of it's his. All of the numbers are Claude's, NOT approved: they're for playing.
-import { CHASING, GLUTTON, STAGGERED, KNEELER, PALLBEARER, SPACER, USHER, WATCHER, removeHotdog, spawnHotdog } from './horde.js';
+import { BELLRINGER, CANDLE, CHASING, GLUTTON, STAGGERED, KNEELER, PALLBEARER, SPACER, USHER, WATCHER, removeHotdog, spawnHotdog } from './horde.js';
 import { FRONT } from './ambush.js';
-import { BLOCKS, COVER_GATES, CRATES, DOMES, HILL, MODULE, PLUG, RIFTS, TIERS, VEIL_GATES, Z, inRing } from './tiers.js';
+import { BLOCKS, COVER_GATES, CRATES, DOMES, ISLES, POSTS, HILL, MODULE, PLUG, RIFTS, TIERS, VEIL_GATES, Z, inRing } from './tiers.js';
 import { DOING, add, addPair, addSinger, doing, dropDome, guard, killed, newFoes, packFoes, pull, say, stepFoes, P as FOES } from './foes.js';
 import { addWall, stepWalls } from './lidwall.js';
-import { holesOpen, leaveHoles, openHole, packHoles, stepHoles } from './holes.js';
+import { bell, chaperone, packRites } from './rites.js';
 import { bossGone, packBoss, stepBoss, wakeBoss } from './bosses.js';
 
 export const T = {
@@ -28,7 +28,7 @@ const r1 = (v) => Math.round(v * 10) / 10;
 export function layFive(world, V, d) {
   d.total = d.goes ? (d.total ?? 0) + 1 : 0;
   // (every go's easier than the last: down to under half as many)
-  V.ease = Math.max(0.45, 1 - 0.16 * d.total);
+  V.ease = Math.max(0.45, 1 - 0.18 * d.total);
   Object.assign(V, { plain: true, long: T.hill.long, f: newFoes(), clock: T.clock, leg: 'bottom', legT: 0, spent: 0, queue: [], started: false, rest: 0, charge: 0, pulled: 0, f_: 1, wall: Z(MODULE.z0), wrecks: [0, 1], boss: null });
   V.f_ = 1;
   for (const g of [...COVER_GATES, ...VEIL_GATES]) world.gates[g] = 1;
@@ -45,7 +45,7 @@ export function stepFive(world, V, dt, many, up, d) {
   }
   V.clock -= dt, (V.spent += dt), (V.legT += dt);
   // (on your own, not as many again; and a team that's well ahead gets more of all of them)
-  const k = (V.k = many ** 0.9 * V.ease * (many > 1 ? clamp(V.f_, 0.75, 1.35) : 0.75));
+  const k = (V.k = many ** 0.9 * V.ease * (many > 1 ? clamp(V.f_, 0.75, 1.35) : 0.6));
   V.long = T.hill.long * (many > 1 ? 1 : 0.7);
   V.kneelers = (n) => { for (let j = 0; j < n; j++) over(world, V, up); };
   if (V.clock <= 0) {
@@ -57,12 +57,12 @@ export function stepFive(world, V, dt, many, up, d) {
   stepWalls(world, V, dt, up);
   stepFoes(world, V, dt, up);
   if (V.rest > 0) { V.rest -= dt; return; }
-  V.open = (n) => openHole(world, V, n);
+  V.rites = () => packRites(world, V);
   // (and for pictures and tests: stills-gunfight.mjs)
-  V.wall_ = (at, lids, ushers) => addWall(world, V, at, lids, ushers), (V.franks_ = (at, n, more) => { for (let j = 0; j < n; j++) { const f = add(world, V, SPACER, at[0] + (j - (n - 1) / 2) * 1.5, at[1], at[2], more); if (f) (f.cd = 0), doing(f, 'out', 0.3); } });
+  V.one_ = (kind, at) => { const f = add(world, V, kind, ...at); if (f) (f.cd = 0), doing(f, 'out', 0.3); return f; };
+  V.wall_ = (at, lids, ushers, posts = []) => procession(world, V, at, lids, ushers, posts), (V.franks_ = (at, n, more) => { for (let j = 0; j < n; j++) { const f = add(world, V, SPACER, at[0] + (j - (n - 1) / 2) * 1.5, at[1], at[2], more); if (f) (f.cd = 0), doing(f, 'out', 0.3); } });
   const left = [...V.f.all.values()].filter((f) => !['soloist'].includes(f.kind) && f.wreck === undefined && !f.ally && f.kind !== WATCHER).length + crowd(h);
-  stepHoles(world, V, dt, left);
-  const next = (leg, quiet = 0) => { leaveHoles(world, V); (V.leg = leg), (V.legT = 0), (V.started = false), (V.queue = []), (V.rest = quiet); say(world, 'leg', { n: LEGS.indexOf(leg) }); };
+  const next = (leg, quiet = 0) => { (V.leg = leg), (V.legT = 0), (V.started = false), (V.queue = []), (V.rest = quiet); say(world, 'leg', { n: LEGS.indexOf(leg) }); };
   const leg = { bottom, vurst, middle, futlong, plug, hill }[V.leg];
   leg(world, V, dt, { k, many, up, left, next, d });
 }
@@ -77,25 +77,46 @@ function squads(world, V, left, list) {
   V.gap += 1 / 30;
   const q = V.queue[0];
   // (never so many of them that you can't see the deck: if you've not dealt with the last lot, the next can wait)
-  if (q && ((V.legT >= q[0] && (left < 10 + 4.5 * V.k || q[1] === 99)) || (left <= q[1] && V.gap > 1.4))) V.queue.shift(), (V.gap = 0), q[2]();
+  // (q[3]: what's got to be done with first. No more than two sorts of anything big at once: his)
+  if (q && (!q[3] || q[3]()) && ((V.legT >= q[0] && (left < 10 + 4.5 * V.k || q[1] === 99)) || (left <= q[1] && V.gap > 1.4))) V.queue.shift(), (V.gap = 0), q[2]();
   return !V.queue.length;
 }
 const some = (v) => Math.max(0, Math.round(v));
 
-// (on your own there's only one of them, so only one to go and see to)
+// A wall of lids down the middle, and whoever's looking after it: posts is where they are: 0 to 3 down the sides of the tier (tiers.js POSTS), or 'l' or 'r', out on what's floating off it
+function procession(world, V, at, lids, ushers, posts) {
+  const w = addWall(world, V, at, lids, ushers);
+  for (const p of posts) {
+    const o = typeof p === 'number' ? null : ISLES.find((q) => q.tier === (at[1] > 3 ? 1 : 0) && q.e === (p === 'l' ? -1 : 1));
+    const f = o ? chaperone(world, V, o.post, o.yaw, { wall: w.n, post: 0 }) : chaperone(world, V, POSTS[p].stand, POSTS[p].yaw, { wall: w.n, post: p + 1 });
+    if (f) f.isle = o ? ISLES.indexOf(o) + 1 : 0;
+  }
+  return w;
+}
+// Out on one of the ones that are floating
+function outside(world, V, tier, e, kinds) {
+  const n = ISLES.findIndex((o) => o.tier === tier && o.e === e);
+  const o = ISLES[n];
+  kinds.forEach((kind, j) => { const f = add(world, V, kind, ...o.spots[j % 4], { isle: n + 1, yaw: o.yaw }); if (f) doing(f, 'out', 0.7 + 0.2 * j); });
+  say(world, 'rift', { x: r1(o.spots[0][0]), y: o.y, z: r1(o.spots[0][2]) });
+}
+const times = (kind, n) => Array(some(n)).fill(kind);
+const busy = (V, ...kinds) => [...V.f.all.values()].some((f) => kinds.includes(f.kind));
+const hulk = (world, V, at) => { const f = add(world, V, BELLRINGER, ...at); if (f) doing(f, 'out', 0.8), (f.born = world.time - 4), say(world, 'hulk', { id: f.id }); };
+
+// The bottom: people who shoot; then the wall, with somebody down each side looking after it, and the Choir; and then a bell
 function bottom(world, V, dt, { k, left, next, d, many }) {
   const f = V.f_ * T.many[0] * (many > 1 ? 1 : T.alone);
   const at = [RIFTS[0], RIFTS[1]];
   const out = squads(world, V, left, [
     [0.6, 99, () => (mob(world, V, at[0], some(1 + 0.8 * k * f)), squad(world, V, USHER, at[1], some(0.6 * k), 2.4))],
-    [10, 2 + 0.6 * k, () => (V.open(0), squad(world, V, USHER, at[1], some(0.7 + 0.8 * k), 2.4))],
-    // (straight down the Aisle, and there's nothing to shoot at from in front of it)
-    [20, 3 + k, () => addWall(world, V, [0, 2, Z(33)], 2 + some(0.7 * k), some(0.7 + 0.45 * k))],
-    [30, 4 + k, () => (many > 1 && V.open(1), (V.singers = 1 + some(0.2 * k)), squad(world, V, USHER, at[0], some(0.6 * k), 2.4), V.kneelers(some(0.4 * k)))],
-    [44, 3 + k, () => (mob(world, V, at[1], some(0.6 + 0.8 * k * f)), squad(world, V, GLUTTON, at[0], some(0.6 * k), 2.4), squad(world, V, PALLBEARER, at[1], some(0.4 * k), 1.6), squad(world, V, USHER, at[0], some(0.3 + 0.7 * k), 2.4))],
+    [11, 2 + 0.6 * k, () => { procession(world, V, [0, 2, Z(33)], 2 + some(0.6 * k), some(0.6 + 0.3 * k), many > 1 ? [0, 1] : [0]), outside(world, V, 0, 1, times(USHER, 0.3 + 0.3 * k)), (V.singers = 1); }],
+    [22, 4 + k, () => (outside(world, V, 0, -1, times(USHER, 0.4 + 0.3 * k)), mob(world, V, at[1], some(0.5 * k * f)), V.kneelers(some(0.4 * k)))],
+    [34, 3 + k, () => ((V.singers = 0), hulk(world, V, at[1]), squad(world, V, USHER, at[0], some(0.6 * k), 2.4)), () => !V.walls?.length],
+    [44, 3 + k, () => (mob(world, V, at[0], some(0.6 + 0.6 * k * f)), squad(world, V, GLUTTON, at[1], some(0.5 * k), 2.4), V.kneelers(some(0.4 * k)))],
   ]);
   choir(world, V, dt);
-  if (out && V.legT > 34 && !holesOpen(V) && !V.walls?.length && left <= 1 + 0.6 * k) (V.singers = 0), next('vurst', 1.2);
+  if (out && V.legT > 34 && !busy(V, BELLRINGER) && !V.walls?.length && left <= 1 + 0.6 * k) (V.singers = 0), next('vurst', 1.2);
   void d, dt;
 }
 function vurst(world, V, dt, { many, k, left, next, d, up }) {
@@ -107,19 +128,19 @@ function vurst(world, V, dt, { many, k, left, next, d, up }) {
   if ((V.more -= dt) <= 0) (V.more = 6.5), left < 6 + 3 * k && mob(world, V, RIFTS[(V.lots = (V.lots ?? 0) + 1) % 2], some(0.7 + 0.3 * k), false), (V.lots % 2 || k > 2) && squad(world, V, USHER, RIFTS[V.lots % 2 ? 0 : 1], some(0.4 + 0.35 * k), 2.4); // (he's not on his own) // (he doesn't look where he's going)
   void up;
 }
+// The middle: a dome, and the deck on fire round it; then a wall that's looked after from out there, so you've got to go; and then a bell, and the fire
 function middle(world, V, dt, { k, left, next, many }) {
   const f = V.f_ * T.many[1] * (many > 1 ? 1 : T.alone);
+  const flames = 1 + some(0.28 * k);
   const out = squads(world, V, left, [
-    [0.5, 99, () => (dropDome(world, V, DOMES[0]), squad(world, V, USHER, [0, 2, DOMES[0][2]], 1 + some(0.6 * k), 1.5), mob(world, V, RIFTS[1], some(0.8 * k * f)))],
-    [5, 99, () => (V.singers = 1 + some(0.35 * k))],
-    [12, 3 + k, () => (V.open(3), addWall(world, V, [0, 4, Z(51)], 2 + some(0.8 * k), some(0.7 + 0.5 * k)))],
-    [22, 3 + k, () => (many > 1 && V.open(2), squad(world, V, GLUTTON, RIFTS[0], some(0.8 + 0.5 * k), 2.6), squad(world, V, PALLBEARER, RIFTS[1], some(0.4 * k), 1.6), squad(world, V, USHER, RIFTS[1], some(0.4 * k), 2.4))],
-    [34, 3 + k, () => (squad(world, V, USHER, RIFTS[0], some(0.7 + 0.8 * k), 2), mob(world, V, RIFTS[1], some(0.6 + 0.7 * k * f)), V.kneelers(some(0.4 * k)))],
-    [46, 3 + k, () => (addWall(world, V, [0, 4, Z(51)], 2 + some(0.5 * k), some(0.6 + 0.4 * k)), squad(world, V, USHER, RIFTS[1], some(0.5 * k), 2.4))],
+    [0.5, 99, () => (dropDome(world, V, DOMES[0]), squad(world, V, USHER, [0, 2, DOMES[0][2]], 1 + some(0.4 * k), 1.5), mob(world, V, RIFTS[1], some(0.6 * k * f)))],
+    [4, 99, () => squad(world, V, CANDLE, RIFTS[0], flames, 3)],
+    [16, 3 + k, () => { procession(world, V, [0, 4, Z(51)], 2 + some(0.6 * k), some(0.6 + 0.3 * k), many > 1 ? ['l', 'r'] : ['l']), (V.singers = 1 + some(0.3 * k)), outside(world, V, 1, 1, times(USHER, 0.2 + 0.25 * k)); }, () => !busy(V, WATCHER, CANDLE)],
+    [27, 4 + k, () => (mob(world, V, RIFTS[1], some(0.6 + 0.6 * k * f)), squad(world, V, GLUTTON, RIFTS[0], some(0.6 + 0.4 * k), 2.6), V.kneelers(some(0.4 * k)))],
+    [38, 3 + k, () => ((V.singers = 0), hulk(world, V, RIFTS[0]), squad(world, V, CANDLE, RIFTS[1], flames, 3), squad(world, V, USHER, RIFTS[1], some(0.3 * k), 2.4)), () => !V.walls?.length],
   ]);
   choir(world, V, dt);
-  const dome = [...V.f.all.values()].some((o) => o.kind === WATCHER);
-  if (out && V.legT > 30 && left <= 1 + 0.6 * k && !V.walls?.length && !dome && !holesOpen(V)) (V.singers = 1), unseal(world, 1), next('futlong', 1);
+  if (out && V.legT > 30 && left <= 1 + 0.6 * k && !V.walls?.length && !busy(V, WATCHER, BELLRINGER)) (V.singers = 1), unseal(world, 1), next('futlong', 1);
 }
 function futlong(world, V, dt, { many, k, left, next, d }) {
   if (!V.started) (V.started = true), (V.more = 8), (V.wrecks = [0, 1, 2, 3]), wakeBoss(world, V, 'futlong', many);
@@ -165,6 +186,10 @@ function hill(world, V, dt, { k, many, up, left, next, d }) {
     const at = RIFTS[n % 2];
     if (V.pulled < 3) mob(world, V, at, some(0.5 + 0.42 * k * f), n % 2 === 0, 0.6);
     if (n === 3 && many > 1) addWall(world, V, [0, 2, Z(33)], 2 + some(0.5 * k), some(0.6 + 0.3 * k)); // (up the steps at you)
+    // (and everybody else, one after another: the end's got the lot)
+    if (n % 4 === 1 && [...V.f.all.values()].filter((o) => o.kind === CANDLE).length < 1 + 0.3 * k) squad(world, V, CANDLE, RIFTS[2 + ((n >> 2) % 2)], 1, 2);
+    if (n % 7 === 4 && !busy(V, BELLRINGER)) hulk(world, V, RIFTS[n % 2]);
+    if (n % 6 === 2) outside(world, V, 2, n % 12 === 2 ? -1 : 1, times(USHER, 0.3 + 0.25 * k));
     if (n % 3 === 1 && V.pulled < 3) V.kneelers(some(0.3 + 0.35 * k * f));
     if (V.pulled >= 3) n % 2 ? V.kneelers(some(0.3 + 0.4 * k * f)) : squad(world, V, USHER, RIFTS[2 + ((n >> 1) % 2)], some(0.4 + 0.35 * k * f));
     if (n % 3 === 2) squad(world, V, USHER, RIFTS[2 + (n % 2)], some(0.3 + 0.45 * k));
@@ -260,11 +285,11 @@ export function daze(world) {
   for (let i = 0; i < h.used; i++) if (h.on[i] && h.kind[i] === KNEELER) (h.state[i] = STAGGERED), (h.t[i] = DAZED[0] + (DAZED[1] - DAZED[0]) * world.rand());
 }
 export const startAt = (V, k) => { const [x, y, z] = [FRONT[0], 0, FRONT[1]]; return [x + ((k % 5) - 2) * 1.3, y, z + Math.floor(k / 5) * 1.2]; };
-void CHASING;
+void CHASING, bell;
 
 // For the snapshot: the clock; how far on it is; the hill: how much it's charged, if somebody's in the ring, if it's going backwards; and everybody
 export const packFive = (V) => ({
   cl: r1(V.clock), lg: LEGS.indexOf(V.leg),
   ...(V.leg === 'hill' ? { hd: Math.round((V.charge / V.long) * 1000) / 1000, in: V.on ?? 0, bk: V.back ?? 0, pu: V.pulled } : {}),
-  ...packHoles(V), ...packFoes(V), ...packBoss(V, DOING),
+  ...(V.rites?.() ?? {}), ...packFoes(V), ...packBoss(V, DOING),
 });

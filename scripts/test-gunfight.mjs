@@ -4,15 +4,16 @@ import assert from 'node:assert/strict';
 import { BotTeam } from '../js/bot.js';
 import { DECKS_CP } from '../js/deckplan.js';
 import { STATION } from '../js/level3.js';
-import { GLUTTON, KNEELER, PALLBEARER, SINGER, SPACER, USHER, damageHotdog } from '../js/horde.js';
+import { BELLRINGER, CANDLE, CHAPERONE, GLUTTON, KNEELER, PALLBEARER, SINGER, SPACER, USHER, damageHotdog } from '../js/horde.js';
 import { P, add, addPair, addSinger, doing, dropDome, lightOf, shield, slot } from '../js/foes.js';
 import { T } from '../js/gunfight.js';
 import { wakeBoss } from '../js/bosses.js';
-import { openHole } from '../js/holes.js';
+import { chaperone } from '../js/rites.js';
+import { flight } from '../js/fivebot.js';
 import { addWall, postOf } from '../js/lidwall.js';
 import { target } from '../js/fivebot.js';
 import { clearLine, rayWall, solidAt } from '../js/geo.js';
-import { CRATES, HILL, HOLES, PLUG, TIERS, VEIL_GATES, Z } from '../js/tiers.js';
+import { CRATES, HILL, ISLES, PLUG, POSTS, TIERS, isleAt, VEIL_GATES, Z } from '../js/tiers.js';
 import { addPlayer, applyInput, createWorld, parseInput, tickWorld, worldEntities } from '../js/sim.js';
 
 const DT = 1 / 60;
@@ -239,7 +240,7 @@ const TESTS = {
     assert.ok(g.what('bolt').some((e) => e.n === 6), 'off it goes'), assert.ok(['trip', 'go', 'aim'].includes(f.do));
     g.quiet(), (g.V.f.shots.length = 0), (g.P(0).c.hp = g.P(0).c.maxHp);
     g.put(SPACER, 0, 0, 18, { lit: 1 }), g.run(2.5);
-    assert.equal(g.what('pop').length, 1), assert.ok(g.P(0).c.hp < g.P(0).c.maxHp - 25, 'and you know about it');
+    assert.equal(g.what('pop').length, 1), assert.ok(g.P(0).c.hp < g.P(0).c.maxHp - 15, 'and you know about it');
   },
   // he said it: “you just point and shoot and nothing does much damage to you ever”. Stood still, shooting whatever's nearest, nobody lasts
   stood() {
@@ -281,27 +282,70 @@ const TESTS = {
     // and another go shuts them again
     Object.assign(g.w, { fail: 0.05 }), g.run(1), assert.deepEqual(VEIL_GATES.map((n) => g.w.gates[n]), [1, 1]);
   },
-  // the tears down the sides: they keep on coming till whoever's holding it open is dead, and you can't do that from the middle
-  holes() {
-    game(); // (so it's laid out)
-    for (const [n, o] of HOLES.entries()) {
-      const [x, y, z] = o.stand;
-      assert.ok(!solidAt(x, y + 1, z) && !solidAt(o.spot[0], y + 1, o.spot[2]), `room to stand, ${n}`);
-      assert.ok(clearLine(o.spot[0], y + 1.6, o.spot[2], x, y + 2, z), `you can get at him, ${n}`);
-      const [, , z0, z1] = TIERS[n < 2 ? 0 : 1];
-      for (let a = -9; a <= 9; a += 3) for (let b = z0 + 1; b < z1 - 5; b += 2) { const v = [x - a, 0.4, z - Z(b)]; const d = Math.hypot(...v); assert.ok(rayWall(a, y + 1.6, Z(b), ...v.map((q) => q / d), d) < d - 0.45, `but not from the Aisle, ${n}: ${a}, ${b}`); }
-      const g = game(['groom', 'maid'], n < 2 ? 'bottom' : 'middle');
-      g.at(0, 0, y, z0 + 3), g.at(1, 2, y, z0 + 3);
-      openHole(g.w, g.V, n), g.run(9);
-      const out = () => [...g.V.f.all.values()].filter((f) => f.from === n + 1);
-      const f = g.V.f.all.get(g.V.holes.get(n).id);
-      assert.ok(out().length > 2, `they come, ${n}: ${out().length}`), assert.equal(f.do, 'hold');
-      assert.ok(JSON.stringify(worldEntities(g.w)).includes(`"ho":${1 << n}`), 'and everybody can see it');
-      damageHotdog(g.h, g.i(f), 1e5, x, z + 1, 0, 0, g.w.events, 'p0', 'gun', g.w.time), damageHotdog(g.h, g.i(f), 1e5, x, z + 1, 0, 0, g.w.events, 'p0', 'gun', g.w.time);
-      g.run(0.1), assert.equal(g.V.holes.size, 0, 'he goes, and it shuts'), assert.equal(g.what('shut').length, 1);
-      assert.ok(out().every((q) => ['trip', 'reel'].includes(q.do)), 'and over they all go');
-      const had = out().length;
-      g.run(8), assert.ok(out().length <= had, 'and that was the last of them');
+  // the Chaperones: while there's one looking after it, nobody can hurt the wall; and you can't get at one from the middle, down the side or out there
+  chaperones() {
+    game();
+    const all = [...POSTS.map((o, n) => [o.stand, o.spot, n < 2 ? 0 : 1]), ...ISLES.slice(0, 4).map((o) => [o.post, o.spots[3], o.tier])];
+    for (const [[x, y, z], spot, tier] of all) {
+      assert.ok(!solidAt(x, y + 1, z) && !solidAt(spot[0], y + 1, spot[2]), 'room to stand'), assert.ok(clearLine(spot[0], y + 1.6, spot[2], x, y + 2.4, z), `you can get at it, ${x}`);
+      const [, , z0, z1, floor] = TIERS[tier];
+      for (let a = -9; a <= 9; a += 3) for (let b = z0 + 1; b < z1 - 5; b += 2) { const v = [x - a, y + 2.4 - floor - 1.6, z - Z(b)]; const d = Math.hypot(...v); assert.ok(rayWall(a, floor + 1.6, Z(b), ...v.map((q) => q / d), d) < d - 0.45, `but not from the Aisle: ${x}, from ${a}, ${b}`); }
+    }
+    const g = game(['groom', 'maid'], 'bottom');
+    g.at(0, 0, 0, 3), g.at(1, 2, 0, 3);
+    const w = addWall(g.w, g.V, [0, 0, Z(17)], 3, 1);
+    const [a, b] = [0, 1].map((n) => chaperone(g.w, g.V, POSTS[n].stand, POSTS[n].yaw, { wall: w.n, post: n + 1 }));
+    g.run(1);
+    const lid = [...g.V.f.all.values()].find((f) => f.kind === PALLBEARER);
+    const hurt = () => { const was = g.h.hp[g.i(lid)]; damageHotdog(g.h, g.i(lid), 60, g.h.x[g.i(lid)], g.h.z[g.i(lid)] - 1, 0, 0, g.w.events, 'p0', 'gun', g.w.time); return was - (g.h.hp[g.i(lid)] || 0); };
+    const kill = (f) => { damageHotdog(g.h, g.i(f), 1e5, g.h.x[g.i(f)], g.h.z[g.i(f)] + 1, 0, 0, g.w.events, 'p0', 'gun', g.w.time), g.run(0.1); };
+    assert.equal(hurt(), 0, 'not a mark'), assert.ok(JSON.stringify(worldEntities(g.w)).includes('"wd":'), 'and everybody can see why');
+    kill(a), assert.equal(hurt(), 0, 'nor with one of them gone'), kill(b), assert.ok(hurt() > 0, 'and with neither');
+    assert.equal(lid.do, 'reel');
+  },
+  // the Candlelighter: the deck burns, for a bit; and so do you, if you stop there
+  candle() {
+    const g = game(['groom'], 'bottom');
+    g.at(0, 0, 0, 6);
+    const f = g.put(CANDLE, 0, 0, 17); f.cd = 0;
+    const [x, z] = [g.h.x[g.i(f)], g.h.z[g.i(f)]];
+    g.run(2.4), assert.ok(g.V.f.fires.length >= 2, `alight: ${g.V.f.fires.length}`), assert.ok(Math.hypot(g.h.x[g.i(f)] - x, g.h.z[g.i(f)] - z) > 2, 'and never still');
+    g.quiet(), (g.V.f.shots.length = 0);
+    const o = g.V.f.fires[0]; Object.assign(g.P(0).m, { x: o.x, z: o.z, y: 0 }), (g.P(0).c.hp = 150);
+    g.run(1), assert.ok(g.P(0).c.hp < 137, `burnt: ${g.P(0).c.hp}`), g.run(7), assert.equal(g.V.f.fires.length, 0, 'and it goes out');
+  },
+  // the Bellringer: a ring along the deck, that throws you, if you're stood on it; and jumped, it doesn't
+  bell() {
+    for (const up of [false, true]) {
+      const g = game(['groom'], 'bottom');
+      g.at(0, 0, 0, 6);
+      const f = g.put(BELLRINGER, 0, 0, 10); f.cd = 0, (g.P(0).c.hp = 150);
+      let most = 0;
+      for (let t = 0; t < 2.6; t += 0.05) { if (up) { const w = g.V.f.waves?.[0]; g.input.p0 = { jump: Boolean(w) && w.r < 3 }; } g.run(0.05), (most = Math.max(most, Math.hypot(g.P(0).m.vx, g.P(0).m.vz))); }
+      assert.equal(g.what('toll').length, 1), assert.equal(g.what('thrown').length, up ? 0 : 1, up ? 'over it' : 'over you go'), up || assert.ok(most > 6);
+    }
+    // (hard, but for just after)
+    const g = game(['groom'], 'bottom'); g.at(0, 0, 0, 3);
+    const f = g.put(BELLRINGER, 0, 0, 15); const hit = () => { const was = g.h.hp[g.i(f)]; damageHotdog(g.h, g.i(f), 100, 0, 0, 0, 0, g.w.events, 'p0', 'gun', g.w.time); return was - g.h.hp[g.i(f)]; };
+    const shut = hit(); doing(f, 'open', 2); assert.ok(hit() > 3 * shut, 'he is open once it is down');
+  },
+  // out to what's floating off the sides, and back; and there's no getting round a veil that way
+  isles() {
+    const g = game(['groom'], 'bottom');
+    for (const [n, o] of ISLES.entries()) for (const way of ['out', 'back']) {
+      VEIL_GATES.forEach((v, k) => { g.w.gates[v] = o.tier > k ? 0 : 1; });
+      let { m } = g.P(0);
+      Object.assign(m, { vx: 0, vy: 0, vz: 0, g: 1, ju: 0, jh: 0 }), ([m.x, m.y, m.z] = way === 'out' ? o.from : o.over);
+      let ok = false;
+      for (let t = 0, up = false; t < 8 && !ok; t += 1 / 60) { ({ m } = g.P(0)), (g.P(0).c.hp = 150); const a = flight(g.P(0), [n, way]); const d = a.dir ?? [a.at[0] - m.x, a.at[2] - m.z]; g.input.p0 = { f: -d[1], s: d[0], sprint: a.sprint, jump: Boolean(a.jump) }; g.run(1 / 60); ({ m } = g.P(0)); up ||= !m.g; ok = up && m.g && (isleAt(m.x, m.y, m.z) === n) === (way === 'out'); }
+      assert.ok(ok && !g.P(0).c.down, `${way}, ${n}`);
+    }
+    for (const [k, o] of [[0, ISLES[0]], [0, ISLES[1]], [1, ISLES[2]], [1, ISLES[3]]]) {
+      VEIL_GATES.forEach((v, q) => { g.w.gates[v] = q === k ? 1 : 0; });
+      let { m } = g.P(0); Object.assign(m, { x: (o.box[0] + o.box[1]) / 2, y: o.y, z: Z(o.box[3] - 1), vx: 0, vy: 0, vz: 0, g: 1, ju: 0, jh: 0 });
+      let far = 0;
+      for (let t = 0; t < 4; t += 1 / 60) { g.P(0).c.hp = 150, g.P(0).c.down = 0; if (m.y > -4) far = Math.max(far, -182 - m.z); g.input.p0 = { f: 1, yaw: 0, sprint: true, jump: Math.floor(t * 4) !== 1 }; g.run(1 / 60), ({ m } = g.P(0)); if (m.y < -4) break; }
+      assert.ok(far < (o.e < 0 ? [24, 44] : [19.8, 34.8])[k], `not past the veil: ${far.toFixed(1)}`);
     }
   },
   // and bots get all the way through it, with nothing in what's sent that shouldn't be

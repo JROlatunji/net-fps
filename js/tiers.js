@@ -33,13 +33,29 @@ export const PLUG = { x: 0, y: 4, z: Z(58.7) }; // where the magnet goes
 export const HILL = { x: 0, z: Z(54), rx: 7, rz: 5, y: 3 }; // the ring you've got to be in
 export const inRing = (m) => m.y > HILL.y && ((m.x - HILL.x) / HILL.rx) ** 2 + ((m.z - HILL.z) / HILL.rz) ** 2 < 1;
 export const RIFTS = [[-19, 2, Z(41.5)], [19, 2, Z(41.5)], [-13, 4, Z(55.5)], [13, 4, Z(55.5)]]; // [x, y, z]: where the ones who shoot come out
-// Where they keep coming from, down the sides (holes.js): the tear, who's holding it open and which way he's looking, and somewhere to shoot him from. (The Gallery's are round the corner from its doors: you've got to be in there.) The bottom tier's two, and then the middle one's
-export const HOLES = [
-  { rift: [-21.75, 0, Z(14.3)], stand: [-22.5, 0, Z(14.3)], yaw: Math.PI / 2, spot: [-25.9, 0, Z(16.4)] },
-  { rift: [31.2, 0, Z(18.3)], stand: [31.2, 0, Z(17)], yaw: Math.PI, spot: [31, 0, Z(10.4)] },
-  { rift: [-21.75, 2, Z(35.8)], stand: [-22.5, 2, Z(35.8)], yaw: Math.PI / 2, spot: [-25.9, 2, Z(33.4)] },
-  { rift: [31.2, 2, Z(22.9)], stand: [31.2, 2, Z(24.2)], yaw: 0, spot: [31, 2, Z(29.4)] },
+// Where a Chaperone stands (rites.js): down the Gallery, and out on the Boom, on the bottom tier, and then the middle one. Which way it's looking, to begin with; and somewhere to shoot it from. (The Gallery's are round the corner from
+// its doors, and the Boom's are behind what's left of its side: you've got to be in there.)
+export const POSTS = [
+  { stand: [-22.5, 0, Z(14.3)], yaw: Math.PI / 2, spot: [-25.9, 0, Z(16.4)] },
+  { stand: [31.2, 0, Z(17)], yaw: Math.PI, spot: [31, 0, Z(10.4)] },
+  { stand: [-22.5, 2, Z(35.8)], yaw: Math.PI / 2, spot: [-25.9, 2, Z(33.4)] },
+  { stand: [31.2, 2, Z(24.2)], yaw: 0, spot: [31, 2, Z(29.4)] },
 ];
+// What's floating off either side, two to a tier (the Groom, Dec 28: “the sides of the platform off in space should also be jump packable to and serve a purpose, with enemies there as well as vantage points for shooting”).
+// box: [x0, x1, z0, z1], y. A wall along the near side, so whoever's on it can't be got at from the deck, with a gap at each end; a step up against it, to shoot over it from; low things to hide behind; a post for a Chaperone; and where to jump from and to, there and back
+const isle = (e, tier, x, z0, y, from) => { // e: -1 the left, 1 the right; x: its near edge; from: where on the deck you go from
+  const [far, z1] = [x + e * 10, z0 + 10];
+  const X = (m) => x + e * m; // (m in from the near edge)
+  const span = (a, b, c, d) => [Math.min(X(a), X(b)), Math.max(X(a), X(b)), c, d];
+  return { e, tier, y, box: [Math.min(x, far), Math.max(x, far), z0, z1], wall: span(1.6, 2, z0 + 2.4, z1 - 2.4), step: span(2, 4, z0 + 5.4, z0 + 7.6), low: [span(4.6, 5.8, z0 + 1, z0 + 3.4), span(5.4, 6.6, z1 - 3.2, z1 - 0.8)], post: [X(3), y, Z(z0 + 3.9)], yaw: (e * Math.PI) / 2,
+    spots: [[X(7), y, Z(z0 + 2.2)], [X(7.6), y, Z(z1 - 2)], [X(3.4), y, Z(z0 + 1.3)], [X(8.4), y, Z(z0 + 5)]], land: [X(3.6), y, Z(z0 + 1.6)], over: [X(1), y, Z(z0 + 1.3)], from };
+};
+export const ISLES = [
+  isle(-1, 0, -38, 2, 1, [-26.8, 0, Z(5)]), isle(1, 0, 43, 5, 1.5, [32, 0, Z(9.6)]),
+  isle(-1, 1, -32.5, 33.2, 2.8, [-20.8, 2, Z(41)]), isle(1, 1, 43.5, 22.5, 2.8, [32, 2, Z(28.4)]),
+  isle(-1, 2, -26, 54.5, 5.2, [-13.8, 4, Z(55.5)]), isle(1, 2, 26, 54.5, 5.2, [13.8, 4, Z(55.5)]),
+];
+export const isleAt = (x, y, z) => ISLES.findIndex((o) => x > o.box[0] - 0.4 && x < o.box[1] + 0.4 && z < Z(o.box[2]) + 0.4 && z > Z(o.box[3]) - 0.4 && Math.abs(y - o.y) < 1.8);
 export const SCREENS = [[29.5, 29.8, 12.4, 19, 0], [29.5, 29.8, 22.2, 27.6, 2]]; // up the near side of the Boom, so he can't be got at from the deck: [x0, x1, z0, z1, y]
 // Rails, now that there's a reason to be out there: along the outside of the Boom, and both sides of the ways on to it. (Not where it's snapped: you can still jump those.) [x0, x1, z0, z1, y]
 export const RAILS = [
@@ -49,7 +65,7 @@ export const RAILS = [
   [29.5, 29.65, 7, 8.5, 0], [29.5, 29.65, 12, 12.4, 0], [29.5, 29.65, 27.6, 28, 2], [29.5, 29.65, 30.8, 34, 2], [29.5, 29.65, 37.2, 46.4, 4], [29.5, 29.65, 49.2, 50, 4],
 ];
 export const DOMES = [[0, 2, Z(28)], [-6.5, 4, Z(51.5)], [6.5, 4, Z(51.5)]]; // where a Watcher's dome comes down: the Aisle, and either side of the hill
-export const FIVE_BOUNDS = [-46, 46, Z(70), -70];
+export const FIVE_BOUNDS = [-80, 80, Z(70), -70];
 export const FIVE_NAV = { minX: -37, maxX: 42, minZ: Z(63), maxZ: -150 };
 // Spots with something to hide behind, on each tier, for whoever wants one: a bit off each side of everything there
 export const SPOTS = [...CRATES, ...BLOCKS].flatMap(([x0, x1, z0, z1]) => {
@@ -61,14 +77,14 @@ export const SPOTS = [...CRATES, ...BLOCKS].flatMap(([x0, x1, z0, z1]) => {
 // The way up's shut till you've won where you are (the Groom, Dec 28: “seal the tiers until each fight is won”): a veil along the edge of the next tier, right across, the Gallery and the Boom and all. It only stops
 // people: they come through it, and so does whatever anybody shoots. [x0, x1, z0, z1] of each bit of it, and how high up it starts
 export const VEILS = [
-  { gate: 'veil0', y: 0, bits: [[-29, 28.2, 23.7, 24], [28, 28.2, 19.4, 24], [28, 35, 19.4, 19.7]] },
-  { gate: 'veil1', y: 2, bits: [[-24, 22.2, 43.7, 44], [22, 22.2, 34.4, 44], [22, 35, 34.4, 34.7]] },
+  { gate: 'veil0', y: 0, bits: [[-78, 28.2, 23.7, 24], [28, 28.2, 19.4, 24], [28, 78, 19.4, 19.7]] },
+  { gate: 'veil1', y: 2, bits: [[-78, 22.2, 43.7, 44], [22, 22.2, 34.4, 44], [22, 78, 34.4, 34.7]] },
 ];
 export const VEIL_GATES = VEILS.map((o) => o.gate);
 export const sealed = (V) => ({ bottom: 0, vurst: 0, middle: 1 })[V.leg] ?? -1; // which of them you're up against
 
 export function layTiers({ box }) {
-  for (const { gate, y, bits } of VEILS) for (const [x0, x1, z0, z1] of bits) box('deckwall', x0, x1, y - 1, y + 14, Z(z1), Z(z0), { gate, people: true });
+  for (const { gate, y, bits } of VEILS) for (const [x0, x1, z0, z1] of bits) box('deckwall', x0, x1, y - 12, y + 16, Z(z1), Z(z0), { gate, people: true });
   for (const [x0, x1, z0, z1, y] of TIERS) box('deck', x0, x1, -1, y, Z(z1), Z(z0));
   const flight = (x0, x1, z0, y) => { for (let k = 0; k < STEPS; k++) box('deckstep', x0, x1, y, y + (2 * (k + 1)) / STEPS, Z(z0 + (RISE * (k + 1)) / STEPS), Z(z0 + (RISE * k) / STEPS)); };
   for (const [x0, x1, n] of FLIGHTS) flight(x0, x1, TIERS[n][3] - RISE, TIERS[n][4]);
@@ -90,6 +106,10 @@ export function layTiers({ box }) {
   for (const [x0, x1, z0, z1, y] of BOOM.ways) box('deck', x0, x1, y - 0.5, y, Z(z1), Z(z0));
   for (const [x0, x1, z0, z1, y] of SCREENS) box('deckwall', x0, x1, y, y + TALL, Z(z1), Z(z0));
   for (const [x0, x1, z0, z1, y] of RAILS) box('deckwall', x0, x1, y, y + LOW, Z(z1), Z(z0));
+  for (const { y, box: [x0, x1, z0, z1], wall, low, step } of ISLES) {
+    box('deck', x0, x1, y - 1, y, Z(z1), Z(z0)), box('deckwall', wall[0], wall[1], y, y + TALL, Z(wall[3]), Z(wall[2]));
+    for (const [a, b, c, d] of [...low, step]) box('deckwall', a, b, y, y + LOW, Z(d), Z(c));
+  }
   for (const [x0, x1, z0, z1, y] of WRECKS) box('deck', x0, x1, y - 0.7, y, Z(z1), Z(z0));
   box('deckwall', MODULE.x0, MODULE.x1, 0, MODULE.high, Z(MODULE.z1), Z(MODULE.z0));
 }
