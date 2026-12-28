@@ -2,7 +2,7 @@ import { CHARACTERS, PLAYTEST, guestName, guestRole } from './party.js';
 import { Game } from './game.js';
 import { loadCast } from './cast.js';
 import { Hud } from './hud.js';
-import { Sound } from './audio.js';
+import { MUSIC_4, Sound } from './audio.js';
 import { UI, showBots } from './ui.js';
 import { MAX_BOTS } from './bot.js';
 import { recorder } from './record.js'; // BARRECORD: temporary, playtesting only
@@ -161,11 +161,18 @@ const STARTS = [
   { name: 'Level 2 · The lab', level2: true, from: [['The beginning', -1], ['The rehearsal', 21], ['The Interns’ office', 11], ['The stores', 15], ['The bar', 19], ['The reactor hall', 20], ['The ending', 22]] },
   { name: 'Level 3 · The space station', level2: false, level3: true, from: [['The opening scene', -1], ['The jumps', 24], ['The altar', 25]] },
 ];
+// (the right one from the start, or it's the first level's that gets fetched; and if it's straight into level 3's last fight, that's got its own from the first moment, so it's fetched now)
+function soundtrack() {
+  const last = level3 && CP === 25;
+  sound.setLevel(last ? 4 : level3 ? 3 : level2 ? 2 : 1);
+  if (last) sound.prime(MUSIC_4);
+}
+if (level3) soundtrack();
 function startFrom(level, cp) {
   level2 = level.level2;
   level3 = Boolean(level.level3);
   CP = cp;
-  sound.setLevel(level3 ? 3 : level2 ? 2 : 1);
+  soundtrack();
   // (in the address too, so it's the same if you reload, or send it to somebody)
   const url = new URL(location.href);
   for (const [k, v] of [['level', level3 ? 3 : level2 ? 2 : null], ['cp', cp < 0 ? null : cp]]) v === null ? url.searchParams.delete(k) : url.searchParams.set(k, v);

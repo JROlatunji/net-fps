@@ -917,6 +917,7 @@ const STAGE_STEP = {
   nearly(w, d, dt) {
     // (none of that, for now: you're given what you need for the fight. ceremony.js. How you get from the jumps to that hasn't been worked out: guns.js)
     if (GUNS) d.t = Math.max(d.t, NEAR.end + 0.02);
+    if (w.wait && GUNS) return void (d.t = NEAR.end + 0.02); // (its music's not here yet: game.js. It starts with it, not after)
     const at = (list, fn) => list.forEach(([t, what]) => d.t - dt < t && d.t >= t && fn(what));
     at(NEAR_SAYS, (id) => speak(w, { id, at: w.time, stage: d.stage }));
     at(NEAR_NOISES, (what) => w.events.push({ k: 'space', what }));
@@ -1950,7 +1951,7 @@ export function packDirector(world) {
     ...(d.stage === 'bride' && d.c ? { br: packBride(d.c) } : {}),
     ...(d.stage === 'leaps' && d.lv ? { lp: packLeaps(d) } : {}),
     ...(d.stage === 'decks' && d.dk ? { dk: packDecks(d) } : {}),
-    t: Math.round(d.t * 10) / 10,
+    t: Math.round(d.t * 10) / 10, ...(d.stage === 'nearly' && world.wait ? { wt: 1 } : {}),
     cp: world.checkpoint,
     sec: d.section,
     tm: d.timer < 0 ? -1 : Math.ceil(d.timer),

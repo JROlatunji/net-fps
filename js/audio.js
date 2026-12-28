@@ -570,13 +570,21 @@ export class Sound {
   }
 
   getMusic(url) {
-    return fetch(url)
-      .then((r) => {
-        if (!r.ok) throw new Error(`${url}: ${r.status}`);
-        return r.arrayBuffer();
-      })
+    // (what was fetched with the page's kept, in case it's wanted twice; decoding uses up what it's given)
+    return (this.primed?.url === url ? this.primed.bytes.then((b) => b.slice(0)) : fetchBytes(url))
       // (the callback form too, for older Safari)
       .then((data) => new Promise((resolve, reject) => this.ctx.decodeAudioData(data, resolve, reject)?.catch?.(reject)));
+  }
+  // Fetched before there's any way to play it: with the page, if you're starting right at where it's wanted
+  prime(url) {
+    if (this.ctx || this.musicLevel <= 0 || this.primed?.url === url) return;
+    this.primed = { url, bytes: fetchBytes(url) };
+    this.primed.bytes.catch(() => {});
+  }
+  // Is it still on its way? (And not if there's no music, or it couldn't be got)
+  getting(url) {
+    if (this.ctx?.state !== 'running' || !(this.musicLevel > 0)) return false;
+    return this.song === url ? this.track === 'loading' : this.early?.url === url;
   }
   // Level 3's last fight has its own, and it's got to be there the moment that starts: so it's fetched while the jumps' is still going
   soon(url) {
@@ -660,6 +668,13 @@ export class Sound {
       const got = t - this.musicT0;
       this.musicFrom = got < at ? got : at + ((got - at) % long);
     }
+  }
+
+  // As loud as in a fight, now (levelsong.js)
+  fullOn() {
+    const g = this.musicOut.gain, t = this.ctx.currentTime;
+    g.cancelScheduledValues(t), g.setValueAtTime(this.musicLevel * MUSIC_GAIN, t);
+    (this.loud = 1), (this.fadeEnd = 0);
   }
 
   // Everything else dips while Grace talks (s; 0: she's cut off). The music more, where it's always on; and for the cult (deep) it all but goes
@@ -997,6 +1012,7 @@ function unpack(bytes, at, out) {
 // audio/titan-maw.mp3 (Dec 20, Jamal's ask: the MP3 as it is) is decoded
 // once, when audio is first allowed, and played start to finish, then from
 // the top again; it comes and goes with the fighting (fight, followFight).
+const fetchBytes = (url) => fetch(url).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${url}: ${r.status}`))));
 export const MUSIC_URL = 'audio/titan-maw.mp3';
 // and level 2's: his The Last Door Locked (Dec 25), but it never stops: the fighting turns it up and down (CALM_GAIN). The file's as it is, and LOOP_2 goes round it
 export const MUSIC_2 = 'audio/the-last-door-locked.mp3';

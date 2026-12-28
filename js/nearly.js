@@ -109,10 +109,11 @@ export class Nearly {
     if (d.st !== 'nearly') return this.leave();
     const S = this.station;
     if (!this.on) (this.on = true), S.lend(), this.cut(this.hole), this.board();
-    const T = (this.T = this.T === undefined || Math.abs(this.T + dt - d.t) > 0.35 ? d.t : this.T + dt);
+    let T = (this.T = this.T === undefined || Math.abs(this.T + dt - d.t) > 0.35 ? d.t : this.T + dt);
+    if (d.wt) T = this.T = NEAR.end + 0.02; // (waiting for the music)
     S.T = T; // (what the opening's own parts go by)
     // (what Jamal's given, straight after it. ceremony.js)
-    if (T > NEAR.end) return void ((this.root.visible = false), (this.given ??= new Ceremony(S)).update(T - NEAR.end, dt, time), fightSong(this.game.sound, T - NEAR.end));
+    if (T > NEAR.end) return void ((this.root.visible = false), (this.given ??= new Ceremony(S)).update(T - NEAR.end, dt, time), d.wt || fightSong(this.game.sound, T - NEAR.end));
     S.root.visible = this.root.visible = true;
     for (const o of [S.ship, S.inside, S.dawn, S.fresh, S.panel, S.wisp, S.sparks, S.burning, S.streaks, S.crumbs]) o.visible = false;
     for (const o of [S.space, S.station, S.devoted.root, S.cake, S.halo]) o.visible = true;

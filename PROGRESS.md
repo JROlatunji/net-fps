@@ -437,3 +437,4 @@ errors, real frame rate.
 - Dec 28: **a klaxon while your shield's gone** in level 3's last fight (his), till it starts coming back; only yours (`js/mix.js` klaxon, `js/gunfire.js`).
 - Dec 28: **no magnet fetches you back in level 3's last fight** (his), and its posts are gone from there; over the edge it goes dark and you're back at the way in. The jumps still have theirs (`js/decksview.js`).
 - Dec 28: **level 3's last fight has its own music, his Hard-Wired Pursuit:** from the top as you transform, then round and round the metal breakdown (`js/levelsong.js` fightSong, `js/audio.js` MUSIC_4). The jumps keep Beneath the Iron Mantle.
+- Dec 28: **Hard-Wired Pursuit starts with the transformation's first frame** (his): it's fetched with the page if you start there, and the transformation waits for it, 6 s at most (`js/audio.js` prime, `js/game.js` updateEars, `js/director.js` nearly).

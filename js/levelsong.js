@@ -57,21 +57,25 @@ export function levelSong(sound, T, strict, away) {
 // never stops after that: you going down, or starting again, makes no odds to it. 120 beats a minute; the breakdown's 16 bars, 32 s, and these are just ahead of the first beat of it and of
 // what comes after, where it's quiet enough and near enough the same that you can't hear the join
 export const BREAKDOWN = { at: 48.00646, long: 32 };
-// Every frame of it. T: s since it started, if you're watching it start; if not (you've come in in the middle), it's the breakdown
-export function fightSong(sound, T = BREAKDOWN.at) {
+// Every frame of it. T: s into the transformation, while you're watching that; if you never saw it (you've come in in the middle), it's the breakdown
+export function fightSong(sound, T) {
   if (!sound) return;
+  // (you've seen it start: it's from the top, whenever it gets here)
+  if (T !== undefined && !sound.music) sound.fromTop = true;
   sound.always = true;
   const { ctx } = sound;
   // (transforming all over again: from the top)
-  if (sound.song === MUSIC_4 && sound.music && T < 0.5 && ctx.currentTime - sound.musicT0 > 3) sound.music.stop(), (sound.music = null);
+  if (sound.song === MUSIC_4 && sound.music && T !== undefined && T < 0.5 && ctx.currentTime - sound.musicT0 > 3) sound.music.stop(), (sound.music = null);
   if (sound.song !== MUSIC_4 || sound.music || !ctx || ctx.state !== 'running' || !sound.musicOut || !(sound.musicLevel > 0) || typeof sound.track?.getChannelData !== 'function') return;
   const { at, long } = BREAKDOWN;
   const t = ctx.currentTime;
-  const from = T < at + long ? Math.max(0, T) : at + ((T - at) % long);
+  const from = sound.fromTop ? 0 : at;
+  sound.fromTop = false;
   const src = Object.assign(ctx.createBufferSource(), { buffer: sound.track, loop: true, loopStart: at, loopEnd: at + long });
   const up = ctx.createGain();
-  // (late, or in the middle: not all at once)
-  up.gain.setValueAtTime(from < 0.2 ? 1 : 0, t), up.gain.linearRampToValueAtTime(1, t + 0.25);
+  // (in the middle: not all at once. From the top it's as loud as it's meant to be from the first note: it's quiet enough to begin with, and audio.js would bring it up slowly)
+  up.gain.setValueAtTime(from ? 0 : 1, t), up.gain.linearRampToValueAtTime(1, t + 0.25);
+  sound.fullOn();
   src.connect(up).connect(sound.musicOut);
   src.onended = () => up.disconnect();
   src.start(t, from);

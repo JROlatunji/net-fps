@@ -68,10 +68,10 @@ if (OFF) {
   const { MUSIC_4 } = await import('../js/audio.js');
   const starts = [];
   const node = () => ({ gain: { setValueAtTime() {}, linearRampToValueAtTime() {} }, connect: (o) => o, start: (t, from) => starts.push(from), stop() {} });
-  const make = () => ({ ctx: { state: 'running', currentTime: 10, createBufferSource: node, createGain: node }, song: MUSIC_4, musicOut: {}, musicLevel: 1, track: { getChannelData() {} } });
+  const make = () => ({ ctx: { state: 'running', currentTime: 10, createBufferSource: node, createGain: node }, fullOn() {}, song: MUSIC_4, musicOut: {}, musicLevel: 1, track: { getChannelData() {} } });
   const s = make();
   fightSong(s, 0.02), fightSong(s, 0.04), fightSong(s);
-  assert.deepEqual(starts, [0.02]), assert.deepEqual([s.music.loop, s.music.loopStart, s.music.loopEnd], [true, BREAKDOWN.at, BREAKDOWN.at + 32]), assert.ok(s.always);
+  assert.deepEqual(starts, [0]), assert.deepEqual([s.music.loop, s.music.loopStart, s.music.loopEnd], [true, BREAKDOWN.at, BREAKDOWN.at + 32]), assert.ok(s.always);
   fightSong(make()), assert.equal(starts[1], BREAKDOWN.at, 'in the middle: the breakdown');
 }
 // everybody has one, and their own; and it's the transformation, and not the scene there was

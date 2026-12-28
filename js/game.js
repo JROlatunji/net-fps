@@ -74,7 +74,7 @@ import { StreetMark } from './hotdogmark.js';
 import { LINES, START2 } from './grace.js';
 import { DRINKING, WHY } from './drinks.js';
 import { specialStats, ATTACKS, CORK_GUN, FIZZ, HEAVY, KIT, LIGHT, POP, PUSH } from './combat.js';
-import { ARMS } from './guns.js';
+import { ARMS, GUNS } from './guns.js';
 import { Sidearm } from './sidearm.js';
 import { Ps1, pixelTexture } from './ps1.js';
 import * as models from './models.js';
@@ -4293,9 +4293,15 @@ export class Game {
   updateEars(d) {
     const s = this.sound;
     // (whose soundtrack. Level 3's last fight has its own, from when you transform: levelsong.js fightSong)
-    const fight = MAP.seed === STATION && (d?.st === 'decks' || (d?.st === 'nearly' && d.t > NEAR.end) || (d?.st === 'demo' && s.song === MUSIC_4));
+    const fight = MAP.seed === STATION && (d ? d.st === 'decks' || (d.st === 'nearly' && (GUNS || d.t > NEAR.end)) || (d.st === 'demo' && s.song === MUSIC_4) : s.song === MUSIC_4);
     s.setLevel(MAP.seed === LAB ? 2 : fight ? 4 : MAP.seed === STATION ? 3 : 1);
     if (MAP.seed === STATION && ['leaps', 'nearly'].includes(d?.st)) s.soon(MUSIC_4);
+    // (whoever's hosting: the transformation waits till it's here to start with, 6 s at most. director.js nearly)
+    const w = this.net?.isHost && this.net.world;
+    if (w) {
+      if (w.dir?.stage !== 'nearly') (w.wait = false), (this.waited = 0);
+      else w.wait = w.dir.t < NEAR.end + 0.2 && s.getting(MUSIC_4) && (this.waited = this.waited || performance.now()) > performance.now() - 6000;
+    }
     s.listen(this.pos.x, this.pos.z, this.yaw);
     if (!d) return;
     s.nonstop = MAP.seed === LAB; // (level 2's never stops)
