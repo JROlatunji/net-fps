@@ -1,95 +1,152 @@
-# Level 3's last fight: the gunfight
+# Level 3's last fight: Five Minutes to Cake
 
-🔒 **Locked (the Groom, Dec 28). Nobody edits this until he says so.** If building it turns up a problem, tell him; don't change it here.
+🔒 **Locked (the Groom, Dec 28). Nobody edits this until he says so.** If building it turns up a problem, tell him; don't change it here. It took the place of the first draft, which is in git's history (`569235f`).
 
-A plan: none of it is built. He likes the direction. Every number is Claude's, NOT approved, and so is the section on elements.
+He's said yes to it, and to building it: the enemies and how they move, then the level.
 
-**The aim:** after two levels of cooperative puzzles, a straight gun battle. Hard, epic, and tactical the way Halo 3 and Destiny 2 are outside the raids. Nothing to carry, nothing to call out, no bullet sponges.
+**His:** a gun battle with no puzzles, like Halo 3 or Destiny 2; the five-minute clock; the magnet charging on the experimental module, king of the hill; short, hard bosses; being tactical or running out of time; funny; Franks; mustard, concoction and champagne. **Everything else, and every number, is Claude's.** He's approved the plan, not the numbers: those are for playing.
 
-**The idea:** the enemies disagree about where you should stand. One wants you behind cover, one wants you out of it, one's coming round the side. You're always choosing who to shoot next and where to run.
+## In one breath
 
-## The enemies
+The cake's falling out of the sky. You've got five minutes to shoot your way up to the module, plug the magnet in, and hold the hill while it charges. The more it charges, the more it pulls: first their hats, then their shields, then them, then the cake.
 
-**One rule: shoot the light.** It's everybody's weak spot, and it flares before they attack, so the dangerous moment is also your best shot. What changes is how you get at it.
+## The clock
 
-![The seven enemies](images/level-3/fight/enemies.png)
+- **5:00, from when the first of you steps on to the deck.** It never stops.
+- **The cake is the clock.** It's in the sky over the module the whole time, getting lower, bigger and more on fire.
+- **The numbers are on the module,** big enough to read from the way in. They only come up on your own screen for the last minute.
+- **At 0:00 it goes over your heads and down.** Four seconds, straight to New York: the hotdog cart, a shadow getting bigger, the cart guy looking up. Then you go again.
 
-| | What it does | What you do | To kill, one player |
-|---|---|---|---|
-| **Kneeler** (kept) | Swarms, in packs. Kill the Usher leading a pack and they falter for a second | Keep some space | Under 0.5 s |
-| **Usher** (new) | Fires slow bolts, takes cover, dodges, and pushes up when you're hurt. Camp, and it lobs a bouquet that bursts | Out-shoot it, or go round | 1 s |
-| **Pallbearer** (new) | Walks at you behind a coffin lid, with others sheltering behind. Its light shows through a slot when it attacks | Hit the slot, flank it, or knock the lid aside with the gauntlet | 1 s, once it's open |
-| **Glutton** (new) | Couldn't resist the cake. Waddles in, and bursts when shot, taking the cultists round it too | Pick your moment, and set off a chain | 0.5 s |
-| **Chorister** (reworked) | A sniper, off the deck. Its note rises for 2 s, then one shot takes most of your shield. Hit its light and it loses the note | Break its line of sight, or win the duel | 1 good shot |
-| **Watcher** (reworked) | No beam now. Floats above, with threads of light to the cultists it's protecting | Look up, and kill it first | 1 s |
-| **The Couple** (new) | Two heavies, hand in hand: one charges, one bombards. Kill one and the other goes berserk, its light wide open | Choose which you'd rather face angry | 6 s each |
+## How it goes
 
-**The mixes are where the fun is:**
-- **Pallbearer and Ushers:** a moving wall with guns behind it.
-- **Chorister and Kneelers:** one pins you down, the rest dig you out.
-- **Watcher and the Couple:** nothing counts until you look up.
-- **Gluttons and anything:** their best push is your best chance.
-
-**The three** change the room, and don't just soak up bullets:
-- **Vurst** smashes through cover. His cake armour breaks off where you shoot it.
-- **Fûtlong's** stare is a burning lane that sweeps across the arena. Shoot his light and it shuts early.
-- **Ghrill** vanishes and comes back on another tier, with a fresh squad each time.
-
-## The arena
-
-![The arena, from above and from the side](images/level-3/fight/arena.png)
-
-Three tiers, like the cake, and three ways up, so there's always a way round and every gun has somewhere it's best:
-- **The Gallery:** close and dark.
-- **The Aisle:** long and open.
-- **The Boom:** a broken beam outside, with jumps over nothing.
-
-## How it goes (about 10 minutes)
-
-1. **Bottom tier:** Kneelers, then the first Ushers, then Pallbearers.
-2. **Vurst** wrecks the cover you'd been relying on.
-3. **Middle tier:** Choristers, Watchers and the first Couple.
-4. **Fûtlong** holds the top while you cross his stare.
-5. **You take the top, and it turns round:** everything comes up the tiers at you, two Couples among them, and Ghrill in the middle of it.
-
-10 to 15 quiet seconds between the big pushes. Without them nothing feels big.
-
-## Hard, but fair
-
-- Bigger groups get more enemies, not tougher ones.
-- About two Ushers and one Chorister shooting at any one player. The rest move into position.
-- You meet each enemy alone before you meet it in a mix.
-- Everything that hurts from a distance is one colour.
-
-## Elements (only an idea)
-
-They're made of icing sugar, so three things are very bad for them. **Kill one by its light and the element goes off:**
-
-| | What happens | Whose gun first |
+| Clock | Where | What happens |
 |---|---|---|
-| **Flambé** | It caramelises. It runs about on fire, lighting everybody it bumps into | The Caterer's À la Flamme |
-| **Fizz** | It's been shaken. It goes off like a cork, into its friends or over the edge | The Best Man's The Toast |
-| **Cold Feet** | It can't go through with it. It's frozen to the floor, and so are the ones next to it | The Ex's Parting Gift |
+| **5:00** | Bottom tier | **Franks** in a mob, with an **Usher** driving them. **Kneelers** come over the edges behind you. Then the first **Pallbearer** |
+| **4:05** | | **Vurst** |
+| **3:25** | Middle tier | **Choristers** open up from the wreckage. A **Watcher's dome** shuts the Aisle. **Gluttons** waddle into the middle of it |
+| **2:35** | Top tier | **Fûtlong,** stood in front of the plug |
+| **2:00** | The hill | Ten seconds of nothing. Somebody plugs it in. Everything they've got comes up at you |
+| **0:20** or so | | It's charged |
 
-**Keeping it small:**
-- One gun each to begin with. More only if it's funny in play.
-- No weaknesses, no immunities, no matching colours. You never need one, and nobody explains it.
-- It isn't extra damage on the target, so nobody's plain gun is worse. It's a bit of chaos on top.
-- The three and the Couple only get a brief version: singed, jolted or slowed.
-- The cult never plays it for laughs. They're deadly serious, and that's the joke. They still go into their own eye at the end.
+That's an ordinary team playing well. Never more than three sorts at once till the hill, and each turns up on its own before it turns up in a mix.
+
+## The hill
+
+![The arena](images/level-3/fight/arena.png)
+
+**It takes 75 seconds, and only charges while one of you's in the ring.** Leave, and it waits. One's enough, so the rest of you can be anywhere: that's the tactics of it.
+
+**Two things push it back:** a **Frank** who gets to the plug and pulls it out, and **Ghrill** singing at it. Shoot either and it stops.
+
+**You see it charge; there's no bar.** Four rings of violet light round the plug, a hum that climbs, and what it does to them:
+
+| Charged | What it pulls | What that does for you |
+|---|---|---|
+| **25%** | The Franks' helmets, all at once | They wander about feeling for them |
+| **50%** | The Pallbearers' lids, out of their hands | Nothing to hide behind. And **Ghrill** arrives |
+| **75%** | The Franks, by their suits. They stick to the module, legs going | They can't get at the plug. So it's the **Couple** who come for you, and the Kneelers with them |
+| **100%** | **The cake.** It stops dead, right over you. Everything goes quiet | You've done it |
+
+**So it gets harder and you get stronger, at the same time.** That's the bit people should talk about on the way home.
+
+## Who's on it
+
+![The enemies](images/level-3/fight/enemies.png)
+
+**Shoot the light.** It's everybody's weak spot, and it flares before they attack.
+
+| | What it does | The quick way | The slow way |
+|---|---|---|---|
+| **Frank** | An astronaut, once. Runs at you, falls over things, goes for the plug | Kill the Usher, and they panic | Shoot them one by one |
+| **Kneeler** | Silent, fast, from behind | Somebody watching your back | Getting swarmed |
+| **Usher** | Slow bolts, cover, dodging. Bursts a bouquet on anybody who camps. Leads the Franks, in an **icing shell** | Go round it | Trade shots over a crate |
+| **Pallbearer** | Walks a coffin lid at you, with others behind it | Get beside it, or knock it away with the gauntlet | Shoot the lid |
+| **Glutton** | Bursts, and takes the cultists round it too | Wait till it's in a crowd | Shoot it on its own |
+| **Chorister** | Snipes from off the deck. The note rises for 2 s first | Shoot its light, and it loses the note | Hide till it's bored. It doesn't get bored |
+| **Watcher** | Sits in a glass **cake dome.** Nothing gets in, but they shoot out. Being in there drains you in 4 s | Run in and shoot it. The dome goes, and they all reel | Stand outside and shoot |
+| **The Couple** | One charges, one bombards, both in **icing shells.** Kill one and the other goes berserk, its light wide open | Hurt both, then finish them together | Kill one, and run |
+
+**An icing shell** goes with any gun, at full damage. It bursts, and whoever was in it reels for a second with their light out.
+
+## The bosses
+
+About 30 seconds each. Each one's a single idea, three times, and quicker each time. Bigger groups don't make them last longer.
+
+- **Vurst charges.** Whatever he hits, he goes through, and that's your cover gone. **Unless it's a wall or a tall crate:** then he's stuck in it, his back to you and his light showing. So stand in front of something. Three of those and he's dead, and his armour's come off in between.
+- **Fûtlong looks.** His stare's a burning lane that swings across the tier, with nowhere behind him to hide. But while his eye's open, you can shoot it: it shuts early, and that's one. Some of you draw it, some of you shoot.
+- **Ghrill sings.** She comes to the hill inside a dome, and while she's singing the charge runs backwards. In, break it, hit her. At half she's gone, and back on the other side, with another. **She's the only one you can't put off,** because the clock's running.
+
+## Being quick means being clever
+
+**You can't win by shooting whatever's nearest.** Shooting lids and domes is how you run out of time. What makes you quick:
+- **Split up.** Three ways up, and the side ways come out behind them.
+- **Kill whoever's in charge,** and the mob falls apart.
+- **Save the Glutton** for a crowd.
+- **On the hill:** one in the ring, somebody on the snipers, and the rest go out and meet them.
+
+None of it's compulsory, nobody has to say anything out loud, and there's nothing to pick up. You plug the magnet in by getting there.
+
+## Mustard, concoction, champagne
+
+On three guns to start with. It happens when you **burst a shell or kill by the light.** It never hurts any of you, and nothing's immune or needs one.
+
+| | Whose gun | What it does | Colour |
+|---|---|---|---|
+| **Mustard** | The Caterer's | It changes sides for a few seconds. Do it to one of the Couple | Bright yellow, thick |
+| **Concoction** | The Bartender's | It melts, and so does whoever steps in it | Acid green |
+| **Pink champagne** | The Best Man's | It goes off like a cork, into its friends or over the edge | Hot pink, foam |
+
+On the bosses and the Couple it's only a moment of each. More guns only if it's funny.
+
+## What's funny
+
+**The cult never is. They're doing their best to have a solemn occasion.** Everything funny happens to them, or it's a Frank.
+
+- A Frank's helmet comes off. He stops, feels round the deck for it, and puts it on backwards.
+- An Usher points the way. The Franks all look at his finger.
+- One Frank at the plug, both feet up on the module, pulling with all his might. It's a plug. It just comes out.
+- Two Pallbearers whose lids have gone, still walking in step, carrying nothing.
+- Vurst, one of the most feared beings in the universe, with his head stuck in a crate.
+- The Couple hold hands the whole time. Mustard one, and they fight like they've been married forty years.
+- Franks on the outside of the module like fridge magnets, still trying to get at you.
+
+**What anybody says isn't in here:** he's got the story switched off in this fight. Grace wants a line at the start, at each boss, at the plug, at one minute, and when the cake stops. They're to be written when he asks.
+
+## Nobody gets stuck
+
+- **Three places to start from,** and what you've killed stays dead: the way in (5:00), the middle tier once Vurst's gone (3:40), the hill once Fûtlong's gone (2:15).
+- **Every go's easier:** fewer of them (down to about half), and 15 seconds more if you're starting from the same place.
+- **It keeps pace with you.** Ahead of the clock, more of them come; behind it, fewer. So most teams should finish with less than a minute left, good ones included. It doesn't save you if you're only shooting what's nearest.
+- **Bigger groups get more of them,** not tougher ones. On your own it's one Chorister, one of everything big, and half the mob.
+- **At most two Ushers and one Chorister on any one of you.** The rest move about.
+- **Phones:** the three guns with elements are only a treat, the ring's wide (14 m), and nothing needs a precise jump except the Boom, which nobody has to use.
+
+**Rough sums, not a playtest** (3,000 pretend goes each, with my guesses at how good people are): an ordinary team that plays cleverly makes it first go, nearly always. A clumsy one that plays cleverly makes it on its second. An ordinary one that shoots whatever's nearest mostly needs three. Clumsy and shooting whatever's nearest: about half are through by the fifth. That last one's still too many, and it's the first thing to look at with real people.
+
+## The feel of it
+
+- **The music** is his Hard-Wired Pursuit. Plugging it in should land on a beat, and at 100% it cuts out. Silence, and a cake.
+- **Every kill's a small show:** a crack, the light going, and into its own eye.
+- **You can tell who's who with your eyes shut:** Franks yell, Ushers' bolts thud, a Chorister's note climbs, Pallbearers march in step. Kneelers make no noise at all, and that's why they're frightening.
+- **One colour each:** pale blue and white are them, orange is what's coming at you, violet's the magnet.
+- **It gets hotter.** The blue light on the deck goes orange as the cake comes down, so the last minute doesn't look like the first. What's coming at you needs a dark edge by then, so it still shows.
+
+## What was thrown out on the way
+
+- **Fûtlong coming back at the end.** Five minutes can't hold him twice, and you've earned that kill.
+- **The Couple after Vurst.** They were wasted there. They're the hill's now.
+- **The Gallery as somewhere to rest.** With a clock on, nobody rests. It's the way round.
+- **Threads of light, and cultists turning white.** The dome says it better.
+- **Choosing which boss to wake.** Somebody would shoot all three in the first ten seconds.
 
 ## Building it
 
-1. **The Usher,** with Kneelers, on the deck as it is. If 30 seconds against three of them isn't fun, stop and fix that first.
-2. The Pallbearer and the Glutton.
-3. The arena.
-4. The Chorister, the Watcher and the Couple.
-5. The three, then the order it all comes in.
-6. One element, if he still wants them.
+Play each one before starting the next.
 
-## For him to decide
-
-1. **The Watcher:** can't the ones it protects be hurt at all, or are they only tougher? Claude's pick: not at all. It's clearer, but it's the nearest thing here to a puzzle.
-2. **The colour for what hurts from a distance.** Claude's pick: orange. Blue shots get lost against blue cultists, but it breaks the cult's black, white and pale blue.
-3. **Who builds the arena:** this agent, or the one already on the layout?
-4. **Elements:** in or out?
+1. **The hill,** with the clock, on the deck as it is, against Kneelers and level 1's Franks. If that's not fun, nothing else will save it.
+2. **The Usher,** then the Franks' suits, and the panic.
+3. **What the magnet pulls,** at each quarter.
+4. **The arena,** and the Pallbearer, Glutton, Chorister and dome.
+5. **The bosses,** one at a time. Then the Couple.
+6. **The cake** in the sky, and what happens at 0:00.
+7. **The elements,** and then everything funny that isn't in yet.
