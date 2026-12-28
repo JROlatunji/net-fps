@@ -669,5 +669,5 @@ Object.assign(LINES, {
   amb9: ['Grace', 'No, no, no! Get out of there!', 'panicked'], // they've all looked round
   amb10: ['Grace', 'Jamal? Can you hear me? Jamal, talk to me!', 'panicked'], // it's spreading
   amb11: ['Grace', 'Somebody help them! Please!', 'panicked'], // (and somebody does)
-  amb12: ['Grace', 'Look at you all in that armour! I always knew marrying you was destiny!', 'relieved'], // (as you transform)
+  amb12: ['Grace', 'Look at you all in that armour! I always knew marrying you was my destiny!', 'relieved'], // (as you transform)
 });
