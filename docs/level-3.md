@@ -418,6 +418,7 @@ What's still there is what you fight, and where: the crowd, the Choir, the Watch
 | | Theirs, as it was | Ours |
 |---|---|---|
 | **The transformation** (`js/ceremony.js`, 6 s, in place of “How far you've got”; you see your own) | What you do, when each piece comes and from where, the light, the camera: `src/transform.js` | What it's done to, and the sounds |
+| **And then their guns** (`js/arming.js`, `js/oldarms.js`; 4 s more, his, Dec 28) | | All of it, NOT approved: what they were carrying comes up between their hands, heats up till it's white, stretches out into their gun, and its name flashes up, with what sort of gun it is under it (his; the other agent's list has the sorts). It turns into the gun on the first beat of a bar of the song |
 | **The armour** (`js/regalia.js`, `js/signatures.js`) | Everybody's shoulders, hat, chest and cloak or robe | The suit of plate under it, which is Jamal's cut to each of them; Jamal's own; what it's all made of (`js/whittle.js`, `js/forge.js`) |
 | **The guns** (`js/arsenal.js`, `js/sidearm.js`) | Their shapes and names, what moves on them, both your arms, how they're loaded, how many they hold, how fast they go: `arsenal/lab.js` and `reload.js`. The kick, the sway, looking down it and the lunge: `arsenal/combat.js` | What they're made of |
 | **The gauntlet, F:** a palm, an arc, a nova (`js/guns.js` `M`) | How each looks, when it lands (0.217 s), how soon the next can follow (0.73 to 1.68 s), how far it reaches and how many it gets: `combat.js` | What it does to the three |

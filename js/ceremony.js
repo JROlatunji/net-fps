@@ -1,11 +1,13 @@
 // You're given what you need for it (the Groom, Dec 28), in place of the scene after the jumps: whoever you're playing, out over the Earth, on a plate of the station. Everybody else is round behind you, doing theirs. **How it goes is the other
 // agent's, number for number** (his: “Use the animations as they're uploaded”): what you do, when each piece comes and from where, the light, and the camera, out of transform.js in
-// animations/party-transformations/src, on claude/party-transformations. It was eight seconds in there, shown in six, and it's six here. What it's done to is ours: regalia.js. So don't tidy
+// animations/party-transformations/src, on claude/party-transformations. It was eight seconds in there, shown in six, and it's six here; and then there's ours, arming.js. What it's done to is ours: regalia.js. So don't tidy
 // what's between the lines below: that way what they change can be brought over again. **Why anybody turns into this hasn't been worked out yet: he's asked for it to be left.**
 import * as THREE from 'three';
 import { castModel } from './cast.js';
 import { DEEP, Forge, GOLD, RUBBER, SATIN, TRIM, forged } from './forge.js';
-import { ARMS, DRESSING } from './guns.js';
+import { Arming, REVEAL } from './arming.js';
+import { ARMING, ARMS, DRESSING } from './guns.js';
+import { outfit } from './party-view.js';
 import { guestRole } from './party.js';
 import { HOME } from './opening.js';
 import { dress } from './regalia.js';
@@ -88,6 +90,10 @@ export class Ceremony {
     const f = game.crewFigure(a);
     f.root.traverse((o) => ((o.userData.shared = true), o.name === 'Rage' && (o.visible = false)));
     f.update(0.01);
+    // (its arms can reach for things: arming.js. What it'd be holding in the game isn't wanted)
+    outfit(f, char);
+    for (const o of [f.guest?.prop, f.basket]) if (o) o.visible = false;
+    f.root.traverse((o) => (o.userData.shared = true));
     const suit = suitUp(f, game, char);
     let skin, cloth;
     f.root.traverse((o) => o.isSkinnedMesh && (o.userData.suit ? (cloth = o) : (skin ??= o)));
@@ -103,7 +109,7 @@ export class Ceremony {
     f.root.position.copy(spot);
     this.root.add(f.root);
     if (n) { const o = new THREE.Mesh(this.disc, this.stuff); o.position.copy(spot), o.scale.setScalar(0.42), this.root.add(o), (this.discs ??= []).push(o); }
-    return { f, suit, cloth, kit, bones, spot, id: kit.id, fx: ARMS[kit.id - 1].colours[4], late: n ? 0.12 * ((n * 5) % 7) : 0 };
+    return { f, suit, cloth, kit, bones, spot, id: kit.id, fx: ARMS[kit.id - 1].colours[4], arm: new Arming(game, f, char, kit), late: n ? 0.12 * ((n * 5) % 7) : 0 };
   }
   use(o) {
     if (o) Object.assign(this, { f: o.f, suit: o.suit, cloth: o.cloth, kit: o.kit, bones: o.bones, id: o.id, fx: o.fx, spot: o.spot });
@@ -128,6 +134,7 @@ export class Ceremony {
     for (const o of [...this.cast].reverse()) {
       const own = o === this.cast[0] ? t : max(0, t - o.late);
       this.use(o), this.animate(own);
+      o.arm.pose(T - LONG - (o === this.cast[0] ? 0 : o.late * 0.6));
       o.kit.material.emissive.setScalar(1 + 5 * this.shine);
       o.own = own;
     }
@@ -135,13 +142,14 @@ export class Ceremony {
     this.root.updateMatrixWorld(true);
     this.magic(t);
     this.sound(t);
+    if (T > LONG) this.cast[0].arm.close(this.game.camera, T - LONG, V().copy(P).add(HOME)), this.cast[0].arm.show(T - LONG);
     void dt, time;
   }
   leave() {
     if (!this.on) return;
     (this.on = false), (this.root.visible = false), (this.last = undefined);
     this.station.sun.target.position.set(0, 0, 0);
-    for (const o of this.cast ?? []) o.f.root.removeFromParent(), o.f.dispose();
+    for (const o of this.cast ?? []) o.arm.dispose(), o.f.root.removeFromParent(), o.f.dispose();
     for (const o of this.discs ?? []) o.removeFromParent();
     this.cast = this.discs = this.f = this.suit = this.kit = this.cloth = null;
   }
@@ -285,6 +293,8 @@ export class Ceremony {
       const at = o.spot.clone().setY(1.26 + floorLift);
       flare(at, goldLight, 3, bell((o.own - 2.22) / 0.17) * 1.6), flare(at, o.fx, 3, bell((o.own - 4.52) / 0.17) * 1.6);
     }
+    // (and then what they were carrying: arming.js)
+    if (this.T > LONG) for (const o of this.cast) o.arm.light(this.T - LONG - (o === this.cast[0] ? 0 : o.late * 0.6), { flare, mote, inside, main: o === this.cast[0] }), o === this.cast[0] && (this.burst += 0.5 * bell((this.T - LONG - REVEAL) / 0.1));
     const gem = inside(kit.chest);
     gem.z += 0.255;
     const star = bell((t - 5.37) / 0.16) + bell((t - 7.21) / 0.17);
@@ -325,6 +335,7 @@ export class Ceremony {
   film(cam, black) {
     const { game, station: S, T } = this;
     if (this.f) this.shoot(min(8, (T / LONG) * 8));
+    if (this.f && T > LONG) this.cast[0].arm.close(cam, T - LONG, V().copy(P).add(HOME));
     const l = this.lit ?? { a: 0, b: 0, c: 0, shock: 0, focus: 0 };
     const up = this.floorLift ?? 0;
     const [x, y, z] = P.toArray();
@@ -338,7 +349,7 @@ export class Ceremony {
     S.space.children[0].material.color.set(0x120d33);
     S.globe.visible = S.rim.visible = true;
     S.horizon(cam);
-    const dark = max(1 - s(0, 0.3, T), s(LONG, DRESSING - 0.03, T));
+    const dark = max(1 - s(0, 0.3, T), s(LONG + ARMING, DRESSING - 0.03, T));
     if (dark > 0.005) black(dark);
     else black(min(1, this.burst ?? 0), 0xfff1ff);
     game.filmed = true;

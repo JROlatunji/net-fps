@@ -8,23 +8,24 @@ import { flying } from './feral.js';
 import { rayWall } from './geo.js';
 
 export const GUNS = !/[?&]guns=0/.test(globalThis.location?.search ?? '');
-export const DRESSING = 6.3; // s that the transformation takes (ceremony.js), in place of nearly.js
-// holds: shots; rate: a second, while it's going; burst: how many it goes off for at a press; pellets: at once; reload: s; colours: main, second, pale, metal, light
+export const ARMING = 4; // s of it, at the end, that what you were carrying takes to turn into your gun (arming.js)
+export const DRESSING = 6.3 + ARMING; // s that the transformation takes (ceremony.js), in place of nearly.js
+// type: what sort of gun, by their list; holds: shots; rate: a second, while it's going; burst: how many it goes off for at a press; pellets: at once; reload: s; colours: main, second, pale, metal, light
 export const ARMS = [
-  { who: 'groom', name: "Royal Vows", holds: 42, rate: 9, burst: 1, pellets: 1, reload: 1.86, colours: [0x552393, 0x7338bc, 0x99a7c8, 0xf1ad32, 0xcd72ff] },
-  { who: 'bestman', name: "The Toast", holds: 30, rate: 13, burst: 3, pellets: 1, reload: 1.59, colours: [0x301321, 0xc1790c, 0xffd685, 0xfbb62a, 0xffab31] },
-  { who: 'manager', name: "First Dance", holds: 18, rate: 4, burst: 1, pellets: 1, reload: 2.06, colours: [0x182949, 0x284c82, 0xe5d9ac, 0xe9b550, 0x5ddcff] },
-  { who: 'crasher', name: "Uninvited", holds: 8, rate: 2, burst: 1, pellets: 5, reload: 2.12, colours: [0x40202a, 0x5a2021, 0xd7bf91, 0xefd7b4, 0xef6656] },
-  { who: 'caterer', name: "À la Flamme", holds: 48, rate: 12, burst: 1, pellets: 1, reload: 1.71, colours: [0x241b28, 0x80361b, 0x635363, 0xf37b29, 0xff6e15] },
-  { who: 'ex', name: "Parting Gift", holds: 24, rate: 15, burst: 2, pellets: 1, reload: 1.38, colours: [0x22162a, 0x47364e, 0x989aae, 0xdb4152, 0xff2436] },
-  { who: 'ring', name: "Perfect Orbit", holds: 36, rate: 16, burst: 3, pellets: 1, reload: 1.56, colours: [0x091a48, 0x183988, 0x7fd9fb, 0xcec3aa, 0x25caff] },
-  { who: 'bartender', name: "Last Call", holds: 6, rate: 2.6, burst: 1, pellets: 1, reload: 2.21, colours: [0x3a1e21, 0x784133, 0x936047, 0xe9b775, 0xff7942] },
-  { who: 'photo', name: "Long Exposure", holds: 7, rate: 1.6, burst: 1, pellets: 1, reload: 2.08, colours: [0x241236, 0x4b3060, 0xe4dbbb, 0xffd182, 0xe598ff] },
-  { who: 'dj', name: "Floor Filler", holds: 54, rate: 14, burst: 1, pellets: 1, reload: 1.48, colours: [0x063043, 0x087881, 0xddb569, 0xfac858, 0x1effcc] },
-  { who: 'mother', name: "Objection", holds: 9, rate: 2.8, burst: 1, pellets: 7, reload: 1.97, colours: [0x261538, 0x633f9b, 0xb9aaf9, 0xe35491, 0xff48ab] },
-  { who: 'maid', name: "Silk Oath", holds: 33, rate: 12, burst: 3, pellets: 1, reload: 1.63, colours: [0x8a6f99, 0xd4bccf, 0xffeacc, 0xf3b13c, 0xf6bafe] },
-  { who: 'mother', name: "Home Fire", holds: 12, rate: 3, burst: 1, pellets: 1, reload: 1.99, colours: [0x370d19, 0x8d1521, 0xedbf89, 0xf3864a, 0xff4c1c] },
-  { who: 'flower', name: "Winter Bouquet", holds: 40, rate: 10, burst: 1, pellets: 1, reload: 1.72, colours: [0x302251, 0x59498a, 0xe5edf9, 0xd6c2f2, 0x9edfff] },
+  { who: 'groom', name: "Royal Vows", type: "Auto rifle", holds: 42, rate: 9, burst: 1, pellets: 1, reload: 1.86, colours: [0x552393, 0x7338bc, 0x99a7c8, 0xf1ad32, 0xcd72ff] },
+  { who: 'bestman', name: "The Toast", type: "Pulse rifle", holds: 30, rate: 13, burst: 3, pellets: 1, reload: 1.59, colours: [0x301321, 0xc1790c, 0xffd685, 0xfbb62a, 0xffab31] },
+  { who: 'manager', name: "First Dance", type: "Heavy rifle", holds: 18, rate: 4, burst: 1, pellets: 1, reload: 2.06, colours: [0x182949, 0x284c82, 0xe5d9ac, 0xe9b550, 0x5ddcff] },
+  { who: 'crasher', name: "Uninvited", type: "Scattergun", holds: 8, rate: 2, burst: 1, pellets: 5, reload: 2.12, colours: [0x40202a, 0x5a2021, 0xd7bf91, 0xefd7b4, 0xef6656] },
+  { who: 'caterer', name: "À la Flamme", type: "Auto rifle", holds: 48, rate: 12, burst: 1, pellets: 1, reload: 1.71, colours: [0x241b28, 0x80361b, 0x635363, 0xf37b29, 0xff6e15] },
+  { who: 'ex', name: "Parting Gift", type: "Burst carbine", holds: 24, rate: 15, burst: 2, pellets: 1, reload: 1.38, colours: [0x22162a, 0x47364e, 0x989aae, 0xdb4152, 0xff2436] },
+  { who: 'ring', name: "Perfect Orbit", type: "Pulse rifle", holds: 36, rate: 16, burst: 3, pellets: 1, reload: 1.56, colours: [0x091a48, 0x183988, 0x7fd9fb, 0xcec3aa, 0x25caff] },
+  { who: 'bartender', name: "Last Call", type: "Hand cannon", holds: 6, rate: 2.6, burst: 1, pellets: 1, reload: 2.21, colours: [0x3a1e21, 0x784133, 0x936047, 0xe9b775, 0xff7942] },
+  { who: 'photo', name: "Long Exposure", type: "Precision rifle", holds: 7, rate: 1.6, burst: 1, pellets: 1, reload: 2.08, colours: [0x241236, 0x4b3060, 0xe4dbbb, 0xffd182, 0xe598ff] },
+  { who: 'dj', name: "Floor Filler", type: "Auto rifle", holds: 54, rate: 14, burst: 1, pellets: 1, reload: 1.48, colours: [0x063043, 0x087881, 0xddb569, 0xfac858, 0x1effcc] },
+  { who: 'mother', name: "Objection", type: "Scattergun", holds: 9, rate: 2.8, burst: 1, pellets: 7, reload: 1.97, colours: [0x261538, 0x633f9b, 0xb9aaf9, 0xe35491, 0xff48ab] },
+  { who: 'maid', name: "Silk Oath", type: "Pulse rifle", holds: 33, rate: 12, burst: 3, pellets: 1, reload: 1.63, colours: [0x8a6f99, 0xd4bccf, 0xffeacc, 0xf3b13c, 0xf6bafe] },
+  { who: 'mother', name: "Home Fire", type: "Lever rifle", holds: 12, rate: 3, burst: 1, pellets: 1, reload: 1.99, colours: [0x370d19, 0x8d1521, 0xedbf89, 0xf3864a, 0xff4c1c] },
+  { who: 'flower', name: "Winter Bouquet", type: "Auto rifle", holds: 40, rate: 10, burst: 1, pellets: 1, reload: 1.72, colours: [0x302251, 0x59498a, 0xe5edf9, 0xd6c2f2, 0x9edfff] },
 ];
 // (the Mother of the Groom's is the second of hers. The first, for her rage, isn't used: no specials in here, his. It's left in so that everybody's number's still the one arsenal.js goes by)
 export const gunOf = (role) => ARMS.findLastIndex((a) => a.who === role) + 1;

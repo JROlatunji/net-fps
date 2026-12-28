@@ -160,6 +160,27 @@ assert.ok(got.peak > 0.2 && got.peak < 0.99, `not silent, and not clipping: ${go
 assert.ok(got.wide > 0.001, 'both ears');
 assert.ok(!got.shooting);
 
+// the end of the transformation, everybody's: what they had is there and then it's their gun, and its name's up; and none of it's left afterwards
+{
+  const p = await browser.newPage({ viewport: { width: 480, height: 270 } });
+  p.on('pageerror', (e) => errors.push(String(e.stack ?? e).slice(0, 600)));
+  await p.goto(`http://127.0.0.1:${server.address().port}/?level=3&cp=25`);
+  await p.waitForFunction(() => window.__game?.stats.frames > 3, null, { timeout: 60000 });
+  await p.evaluate(() => document.querySelector('[data-action="solo"]').click());
+  await p.waitForFunction(() => window.__game.net?.world?.dir?.stage === 'nearly' && window.__game.scenery.nearly?.given);
+  const got = await p.evaluate(() => {
+    const g = window.__game, W = g.net.world, N = g.scenery.nearly;
+    g.renderer.setAnimationLoop(null);
+    const all = ['groom', 'bestman', 'manager', 'crasher', 'caterer', 'ex', 'ring', 'bartender', 'photo', 'dj', 'maid', 'mother', 'flower'];
+    N.given.leave(), g.combat && (g.combat.role = all[0]), (g.net.roster = () => Object.fromEntries(all.map((char, i) => [i ? 'x' + i : g.net.myId, { char, name: char }])));
+    const at = (T) => { W.wait = false, (W.dir.t = 18.6 + T), (N.T = 18.6 + T - 1 / 60), (g.time += 1 / 60), g.updatePlay(1 / 60); const c = N.given.cast ?? []; return [c.length, c.filter((o) => o.arm.old.visible && o.arm.old.geometry.attributes.position.count > 20 && o.arm.old.material.map).length, c.filter((o) => o.arm.gun.visible).length, document.querySelectorAll('.gun-name').length]; };
+    const seen = [at(5.9), at(7.2), at(9.2)];
+    W.dir.t = 99;
+    for (let i = 0; i < 12; i++) (g.time += 1 / 30), g.updatePlay(1 / 30);
+    return [...seen, [W.dir.stage, document.querySelectorAll('.gun-name').length]];
+  });
+  assert.deepEqual(got, [[13, 0, 0, 0], [13, 13, 0, 0], [13, 0, 13, 1], ['decks', 0]]);
+}
 const phone = await open({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
 const tap = await phone.evaluate(() => {
   const g = window.__game;

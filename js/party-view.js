@@ -761,3 +761,16 @@ export function holdGun(f, gun, pitch, kick, { rl, ca = 9, co = 0 } = {}) {
   }
 }
 const parent2 = new T.Vector3();
+// Both hands to where you say, for arming.js: [right, left], in the figure's own space, and which way the fingers point; k: how much of the way there from where they are
+export function handsTo(f, at, fingers, k) {
+  const arms = f.guest?.arms;
+  if (!arms || k <= 0) return;
+  f.root.updateWorldMatrix(true, false);
+  inverseRoot.copy(f.root.matrixWorld).invert();
+  for (const [i, arm] of arms.entries()) {
+    position(arm.upper, shoulder), position(arm.hand, parent2);
+    wrist.copy(parent2).lerp(at[i], k).sub(shoulder);
+    palm.set(0, -1, 0.2).lerp(fingers[i], k);
+    reach(arm, i ? 1 : -1);
+  }
+}
