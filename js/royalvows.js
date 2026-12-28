@@ -181,8 +181,7 @@ export function reaction(t, k, hits) {
   return { x, y, z, Q, P, arms, w, feet, fly };
 }
 
-// And how they come at you: a double swipe, a leap that comes down on both hands, or a frenzy (kneelers/attacks.js, as it was). LANDS: s into each that it first gets you
-export const LANDS = [0.96, 1.66, 0.65];
+// And how they come at you: a double swipe, a leap that comes down on both hands, or a frenzy (kneelers/attacks.js, as it was). When each blow lands: feral.js
 export function pose(t, type) {
   let pitch = 0.035 * sin(t * tau * 2),
     yaw = 0,

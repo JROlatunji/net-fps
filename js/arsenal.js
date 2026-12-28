@@ -44,6 +44,7 @@ function rig({
     slide = group(root),
     hand = group(root),
     sleeve = group(root);
+  hand.userData.limb = sleeve.userData.limb = true; // (ours: which of it's you and not the gun. shield.js)
   if (!wheel) {
     box(-0.5, -0.4, 0, 0.78, 0.22, 0.66, black, 0);
     box(-0.5, -0.52, 0, 0.72, 0.07, 0.61, gold);
@@ -227,6 +228,7 @@ function rig({
     align(upper, elbow, shoulder);
   }
   const right = group(root);
+  right.userData.limb = true;
   for (const [a, b, r, m] of [
     [0, 1, 0.285, black],
     [0.32, 0.44, 0.333, gold],

@@ -38,7 +38,7 @@ async function open(o) {
     me.c.invincible = true;
     Object.defineProperty(g, 'active', { get: () => true, set() {} });
     // the sound: into something that writes it down, on the game's clock and not this machine's
-    window.off = new OfflineAudioContext(2, 48000 * 60, 48000);
+    window.off = new OfflineAudioContext(2, 48000 * 150, 48000);
     window.clock = 0;
     const ctx = new Proxy(off, { get(t, k) { if (k === 'currentTime') return window.clock; if (k === 'state') return 'running'; const v = t[k]; return typeof v === 'function' ? v.bind(t) : v; } });
     const bed = off.createGain();
@@ -81,7 +81,10 @@ const got = await page.evaluate(async (all) => {
     for (let n = 0; n < 3; n++) { g.castCount++, step(2), check(g.sidearm.combo === n, `${who}: strike ${n}, not ${g.sidearm.combo}`), run(0.72); }
     check(me.c.am === full, who + ': strikes are free');
     run(1.2);
-    g.aimHeld = true, run(0.5), check(g.sidearm.ads > 0.95 && g.camera.fov < 52, who + ': looking down it'), (g.aimHeld = false), run(0.4);
+    // (up to your eye while it's going off, and back to your hip by itself a while after)
+    g.mouseDown = true, run(0.4), check(g.sidearm.ads > 0.95 && g.camera.fov < 54, who + ': looking down it'), (g.mouseDown = false), run(0.4);
+    check(g.sidearm.ads > 0.9, who + ': still'), run(2.2), check(g.sidearm.ads < 0.05, who + ': and at the hip');
+    me.c.am = full;
   }
   // one of them, dying
   me.c.role = 'photo', (me.c.am = undefined), step(3);
@@ -115,6 +118,16 @@ const got = await page.evaluate(async (all) => {
   let [peak, sum, wide] = [0, 0, 0];
   const n = Math.floor(window.clock * 48000);
   for (let i = 0; i < Math.min(n, l.length); i++) (peak = Math.max(peak, Math.abs(l[i]), Math.abs(r[i]))), (sum += l[i] ** 2 + r[i] ** 2), (wide += Math.abs(l[i] - r[i]));
+  // your shield: it goes, and it comes back
+  {
+    const shield = g.sidearm.arm.shield, did = [], was = guns().shield.bind(guns());
+    guns().shield = (what, at) => (at || did.push(what), was(what, at));
+    me.c.invincible = false, (me.c.hp = me.c.maxHp), run(2.5), check(!shield.meshes[0].visible && !shield.broken, 'whole, and nothing to see');
+    W.hurt(me, 5, 0, 0), step(3), check(shield.meshes[0].visible && !shield.broken, 'hit: there it is'), run(2), check(!shield.meshes[0].visible, 'and it fades');
+    W.hurt(me, me.c.maxHp * 0.8, 0, 0), run(1.2), check(shield.broken && !shield.meshes[0].visible, 'gone');
+    run(4.6), check(shield.broken && shield.meshes[0].visible, 'coming back'), run(4.5), check(!shield.broken && !shield.meshes[0].visible, 'whole again, and gone from sight');
+    check(did.join() === 'break,mend,whole', did.join()), (me.c.invincible = true);
+  }
   // no story for now (deckplan.js): nothing said, nothing to do at the top, no cake, no magnet; and with the three dead, it's over
   W.dir.dk.cakeIn = 0.1, run(3);
   const P = D.points;
@@ -141,16 +154,16 @@ const tap = await phone.evaluate(() => {
   const g = window.__game;
   document.body.classList.add('touch-playing'), clear(), step(5), g.hud.setCinematic(false);
   const at = (n) => { const e = document.querySelector(`#touch [data-touch="${n}"]`); const b = e.getBoundingClientRect(); return [b.width, b.left, b.top, b.right, b.bottom].map(Math.round); };
-  const all = ['cast', 'aim', 'swap'].map(at);
+  const all = ['cast', 'swap'].map(at);
   for (const n of ['atk', 'jump']) { const b = document.querySelector(`#touch [data-hold="${n}"]`).getBoundingClientRect(); all.push([b.width, b.left, b.top, b.right, b.bottom].map(Math.round)); }
   const down = (n) => { const e = document.querySelector(`#touch [data-touch="${n}"]`); for (const t of ['pointerdown', 'pointerup', 'click']) e.dispatchEvent(new PointerEvent(t, { bubbles: true, pointerId: 3 })); };
   const was = g.castCount;
-  down('cast'), step(3), down('aim');
-  return { all, cast: g.castCount - was, ca: me.c.ca, aim: g.focusing, label: document.querySelector('[data-touch="swap"]').textContent };
+  down('cast'), step(3);
+  return { all, cast: g.castCount - was, ca: me.c.ca, aim: Boolean(document.querySelector('[data-touch="aim"]')), label: document.querySelector('[data-touch="swap"]').textContent };
 });
 assert.ok(tap.all.every(([w, l, t, r, b]) => w > 40 && l >= 0 && t >= 0 && r <= 844 && b <= 390), 'all on the screen: ' + JSON.stringify(tap.all));
 for (let i = 0; i < tap.all.length; i++) for (let k = i + 1; k < tap.all.length; k++) { const [a, b] = [tap.all[i], tap.all[k]]; assert.ok(Math.hypot((a[1] + a[3] - b[1] - b[3]) / 2, (a[2] + a[4] - b[2] - b[4]) / 2) > (a[0] + b[0]) / 2 - 3, 'none over another: ' + JSON.stringify([a, b])); }
-assert.equal(tap.cast, 1), assert.ok(tap.ca < 1 && tap.aim), assert.equal(tap.label, 'Reload');
+assert.equal(tap.cast, 1), assert.ok(tap.ca < 1 && !tap.aim), assert.equal(tap.label, 'Reload');
 assert.deepEqual(errors, []);
 console.log(`ok   guns, drawn (peak ${got.peak.toFixed(2)}, ${got.rms.toFixed(1)} dB)`);
 await browser.close();

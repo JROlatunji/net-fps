@@ -82,7 +82,7 @@ const _m = new T.Matrix4();
 export function join(tops, nodes) {
   const list = [...tops, ...nodes];
   const n = new Map(list.map((o, i) => [o, i]));
-  const [p, uv, si, sw] = [[], [], [], []];
+  const [p, uv, si, sw, limb] = [[], [], [], [], []];
   const v = V();
   for (const top of tops) top.traverse((o) => {
     if (!o.make || (o !== top && tops.includes(o))) return;
@@ -90,12 +90,15 @@ export function join(tops, nodes) {
     let q = o;
     while (!n.has(q)) _m.premultiply(settle(q)), (q = q.parent);
     const f = o.make(o.material);
-    for (let i = 0; i < f.p.length; i += 3) v.set(f.p[i], f.p[i + 1], f.p[i + 2]).applyMatrix4(_m), p.push(v.x, v.y, v.z), si.push(n.get(q), 0, 0, 0), sw.push(1, 0, 0, 0);
+    let arm = 0;
+    for (let a = o; a; a = a.parent) if (a.userData.limb) arm = 1;
+    for (let i = 0; i < f.p.length; i += 3) v.set(f.p[i], f.p[i + 1], f.p[i + 2]).applyMatrix4(_m), p.push(v.x, v.y, v.z), si.push(n.get(q), 0, 0, 0), sw.push(1, 0, 0, 0), limb.push(arm);
     for (const k of f.uv) uv.push(k);
   });
   const g = new T.BufferGeometry();
   g.setAttribute('position', new T.Float32BufferAttribute(p, 3)), g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
   g.setAttribute('skinIndex', new T.Uint16BufferAttribute(si, 4)), g.setAttribute('skinWeight', new T.Float32BufferAttribute(sw, 4));
+  if (limb.includes(1)) g.setAttribute('limb', new T.Float32BufferAttribute(limb, 1));
   g.computeVertexNormals();
   return { geometry: g, nodes: list };
 }

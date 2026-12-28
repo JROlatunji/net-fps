@@ -1,9 +1,10 @@
 // The last fight as a shooting battle (the Groom, Dec 28): everybody's got armour and a gun of their own for it, off the end of the jumps. **There's got to be a coherent way from finishing the
 // jumps to turning into that (his: “but don't make that yet. For now Characters just transform”).** ?guns=0 is how it was, with bottles.
 // Whose is which, how many it holds, how fast it goes and how long it takes to load are the other agent's Wedding Arsenal's (arsenal.js; `ARMS` is its list, in its order). What a shot does,
-// and how many of the crowd there are, is Claude's, NOT approved. The attack button fires, for as long as you hold it; R loads it, and it loads itself when it's empty; the right button looks down it; F's the gauntlet. No specials.
+// and how many of the crowd there are, is Claude's, NOT approved. The attack button fires, for as long as you hold it; R loads it, and it loads itself when it's empty; it comes up to your eye while you're firing; F's the gauntlet. No specials.
 // The host's side, no three.js: gunfire.js draws what goes past, sidearm.js what's in your hands.
 import { CLIMBING, KINDS, KNEELER, damageHotdog } from './horde.js';
+import { flying } from './feral.js';
 import { rayWall } from './geo.js';
 
 export const GUNS = !/[?&]guns=0/.test(globalThis.location?.search ?? '');
@@ -30,8 +31,10 @@ export const gunOf = (role) => ARMS.findLastIndex((a) => a.who === role) + 1;
 // Shots: hp: what one does to the crowd: a quick gun's, a slow one's, each of a lot of pellets; crit: times that, in the face; boss: to the three, a second; m; m wider than they are; s between bursts
 export const G = {
   hp: [34, 100, 50], crit: 1.65, face: 0.3, boss: 75, range: 44, pad: 0.24, gap: 0.29, knock: 0.12, stagger: 1.6,
-  // the crowd: knelt there when you come in, and m in from the way in the first of them are; at once; s between a few more, and how many that is; all but `close` of them keep `room` m back
-  crowd: { pray: 24, from: 16, most: (n) => 14 + 3 * n, every: 1.2, some: 3, room: 4.8, close: 1 },
+  reel: 0.8, // (s one of the crowd's stopped for: not long)
+  lower: 1.1, // s after your last shot till it's back at your hip
+  // the crowd: knelt there when you come in, and m in from the way in the first of them are; at once; s between a few more, and how many that is. What they do to you: feral.js
+  crowd: { pray: 24, from: 16, most: (n) => 16 + 4 * n, every: 1, some: 4 },
 };
 // The gauntlet (F): a palm, an arc, and a nova. When each lands and how soon you can go on to the next, how far it reaches, how wide, and how many of them: the other agent's (arsenal/combat.js)
 export const M = { again: 0.73, chain: 1.68, lands: 0.217, busy: 0.7, reach: [6, 6.6, 8], wide: [1.94, 3.24, 99], most: [3, 6, 13], dmg: [140, 180, 220], boss: [60, 75, 110], knock: 2.2, stagger: 1.8 };
@@ -41,7 +44,7 @@ const r2 = (v) => Math.round(v * 100) / 100;
 // What each does to one of the three, so that they're all as good against them
 const heavy = (a) => (G.boss * (a.burst > 1 ? ((a.burst - 1) / a.rate + G.gap) / a.burst : 1 / a.rate)) / a.pellets;
 
-// The attack button, R, F and focus: what goes off, and when. c: how it stands (am: left in it; rl: s of loading to go; left: of this burst; ca: s since your last strike; co: which that was). It's
+// The attack button, R and F: what goes off, and when. c: how it stands (am: left in it; rl: s of loading to go; left: of this burst; ca: s since your last strike; co: which that was). It's
 // the host's, and your own screen's too, so that you don't wait for the host to hear your own gun (sidearm.js). Gives what's happened: 'shot', 'load', 'cast', 'land'
 export function stepTrigger(c, input) {
   const { dt } = input;
@@ -60,7 +63,9 @@ export function stepTrigger(c, input) {
   if (!c.landed && c.ca >= M.lands && c.ca < M.busy) (c.landed = true), out.push('land');
   const busy = c.ca < M.busy;
   if (input.sw !== c.swSeen) (c.swSeen = input.sw), busy || load();
-  c.fo = input.fo && !(c.rl > 0) && !busy ? 1 : 0;
+  // (it comes up when you fire, and goes back down once you haven't for a bit: his, Dec 28)
+  c.up = c.rl > 0 || busy ? 0 : input.atk || c.left > 0 ? G.lower : Math.max(0, (c.up ?? 0) - dt);
+  c.fo = c.up > 0 ? 1 : 0;
   c.gunT = Math.max(-dt, (c.gunT ?? 0) - dt);
   if (c.rl > 0) {
     if ((c.rl -= dt) <= 0) (c.rl = 0), (c.am = a.holds);
@@ -108,7 +113,9 @@ function shoot(world, p, input) {
     const id = h.id[i];
     const crit = h.kind[i] === KNEELER && offRay(o, d, faceOf(h.x[i], h.y[i], h.z[i], h.yaw[i])) < G.face;
     const dmg = KINDS[h.kind[i]].hp > 500 ? heavy(a) : G.hp[a.pellets > 1 ? 2 : a.rate < 5 ? 1 : 0] * (crit ? G.crit : 1);
-    const dead = damageHotdog(h, i, dmg, m.x, m.z, G.stagger, G.knock, world.events, p.id, 'gun', world.time);
+    // (once it's leapt there's no stopping it, short of killing it)
+    const [stop, shove] = h.kind[i] !== KNEELER ? [G.stagger, G.knock] : flying(h, id) ? [0, 0] : [G.reel, G.knock];
+    const dead = damageHotdog(h, i, dmg, m.x, m.z, stop, shove, world.events, p.id, 'gun', world.time);
     if (dead) c.kills++, world.kills++;
     to.push([...at, dead ? 2 : 1, id, Math.round(dmg), crit ? 1 : 0]);
   }
@@ -151,16 +158,6 @@ function offRay(o, d, at) {
 }
 // For the snapshot: whose, how many it's fired, how many are left, how far through loading it is, s since a strike and which, and if you're looking down it
 export const packGun = (c) => (c.gun ? { gun: c.gun, shots: c.shots ?? 0, am: c.am ?? ARMS[c.gun - 1].holds, ...(c.rl > 0 ? { rl: Math.round((1 - c.rl / ARMS[c.gun - 1].reload) * 1000) / 1000 } : {}), ...(c.ca < 1.7 ? { ca: Math.round(c.ca * 1000) / 1000, co: c.co } : {}), ...(c.fo ? { fo: 1 } : {}) } : {});
-// The rest of the crowd keeps back while a couple of them have a go at you, so you can always see what you're shooting at
-export function keepBack(world, dt) {
-  const h = world.horde;
-  for (const p of world.players.values()) {
-    const near = [];
-    for (let i = 0; i < h.used; i++) if (h.on[i] && h.kind[i] === KNEELER && h.state[i] !== CLIMBING) { const d = Math.hypot(h.x[i] - p.m.x, h.z[i] - p.m.z); if (d < G.crowd.room) near.push([d, i]); }
-    near.sort((a, b) => a[0] - b[0]);
-    for (const [d, i] of near.slice(G.crowd.close)) { const k = (6.4 * dt * Math.min(1, (G.crowd.room - d) * 3)) / Math.max(0.1, d); (h.x[i] += (h.x[i] - p.m.x) * k), (h.z[i] += (h.z[i] - p.m.z) * k); }
-  }
-}
 // The nearest of them along it, each a bit wider than it is (on a phone, mostly)
 function aimed(h, [ox, oy, oz], [dx, dy, dz], range) {
   const flat = Math.max(1e-6, dx * dx + dz * dz);

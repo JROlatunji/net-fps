@@ -2,7 +2,7 @@
 import { CHASING, KINDS, KNEELER, clearHorde, removeHotdog, spawnHotdog } from './horde.js';
 import { ALTAR, DECKS, DECKS_CP, IN, LOST, OUT, ROOM, STORY, onDeck } from './deckplan.js';
 import { guard, kneel, lordKill, packLords, standing, stepLords, wake } from './lords.js';
-import { G, GUNS, gunOf, keepBack } from './guns.js';
+import { G, GUNS, gunOf } from './guns.js';
 import { clearFinale, finaleWoke, layFinale, packFinale, startHold, stepFinale, stepHold } from './finale.js';
 
 export const ACTS = ['in', 'fight', 'clear', 'altar', 'on', 'hold']; // (hold: the last deck's magnet's on the altar, and coming on. finale.js)
@@ -12,6 +12,7 @@ export const D = {
   cake: [35, 85], pass: 10, look: [2, 8], // s till it first goes over, and between; how long it takes; from when till when they all look up at it
   plug: 2.9, lone: 25, // m from the altar; s the bots leave that to you, and who to wake
   end: 13, // s of the magnet being on, till it's over
+  shield: { wait: 4, full: 3 }, // s without being hurt till it starts coming back, and from nothing to all of it
   won: 4, // s from the last of the three going down till it's over, without the story
 };
 export const DECK_PACE = { slots: 2, every: 1.5 };
@@ -89,11 +90,10 @@ export function stepDecks(world, d, dt, talk) {
   V.t += dt;
   falls(world, V, dt);
   if (GUNS) for (const { c } of world.players.values()) if ((c.gun = gunOf(c.role))) V.guns = 1; // (guns.js)
-  if (V.guns && V.act !== 'in' && V.act !== 'on') keepBack(world, dt);
-  // Recover between attacks while taking cover.
+  // your shield (his, Dec 28): leave off being hit for a while, and it all comes back, quick. shield.js draws it
   for (const { c } of world.players.values()) {
-    if (c.hp < c.lastDeckHp) c.recoverAt = world.time + 4;
-    if (!c.down && world.time >= c.recoverAt) c.hp = Math.min(c.maxHp, c.hp + 8 * dt);
+    if (c.hp < c.lastDeckHp) c.recoverAt = world.time + D.shield.wait;
+    if (!c.down && world.time >= c.recoverAt) c.hp = Math.min(c.maxHp, c.hp + (c.maxHp / D.shield.full) * dt);
     c.lastDeckHp = c.hp;
   }
   const up = standing(world, V);

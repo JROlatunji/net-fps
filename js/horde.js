@@ -511,6 +511,7 @@ export function rayHotdog(h, ox, oy, oz, dx, dy, dz, range) {
 //   cling: { top: (z) => m, low, x: (x) => [west, east] }, for ones that crawl on the ceiling and the walls: how high up it is, and where they are
 //   racks: there are walls all over the place, so mind what's in between (level 2's second room, and the bar's tables)
 //   scent: m; the rats go for the carrier, but for anybody nearer them than this (level 2's bar); bait: m from the stand, while it's on that
+//   feral: what one of the Kneelers does, in level 3's last fight (feral.js)
 //   split: x of a wall of glass, or none: nobody goes for anybody through it (level 2)
 // }
 export function stepHorde(h, ctx) {
@@ -702,7 +703,7 @@ export function stepHorde(h, ctx) {
     const calm = typeof ctx.calm === 'function' ? ctx.calm(h.x[i], h.z[i]) : ctx.calm;
     if (calm && h.state[i] === CHASING) h.state[i] = SHAMBLING;
     let speed = 0;
-    const lost = kind === DRUNK ? stepDrunk(h, i, ctx) : null;
+    const lost = kind === DRUNK ? stepDrunk(h, i, ctx) : kind === KNEELER && ctx.feral && !calm ? ctx.feral(h, i, { target, tid, best, level: sameLevel, tx, tz, dt }) : null; // (feral.js)
     const special = lost ? lost[0] : stepSpecial(h, i, ctx, target, best, sameLevel, tx, tz);
     if (lost) [tx, tz] = [lost[1], lost[2]];
     if (special >= 0) {
@@ -1139,7 +1140,7 @@ function separate(h, players) {
       const dx = h.x[i] - p.x;
       const dz = h.z[i] - p.z;
       const d = Math.hypot(dx, dz);
-      const keep = ri + PLAYER_RADIUS;
+      const keep = ri + PLAYER_RADIUS + (h.maul && h.kind[i] === KNEELER ? 0.5 : 0); // (feral.js: at arm's length, or you're looking at the inside of its head)
       if (d < keep && d > 1e-4) {
         h.x[i] = p.x + (dx / d) * keep;
         h.z[i] = p.z + (dz / d) * keep;

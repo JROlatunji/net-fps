@@ -905,7 +905,7 @@ body.touch-playing #hud-down .down-title { font-size: 48px; }
 .exploring #touch .touch-look{width:55%}
 
 /* The Groom spends bottle pressure. Keep his three actions clear of the HUD. */
-.groom:not(.exploring) #touch .touch-btn:not(.touch-attack):not(.touch-swap):not(.touch-jump):not(.touch-pause):not(.touch-cast):not(.touch-aim),
+.groom:not(.exploring) #touch .touch-btn:not(.touch-attack):not(.touch-swap):not(.touch-jump):not(.touch-pause):not(.touch-cast),
 .groom .hud-bottom-right .hud-label,
 .groom .hud-top-left { display: none; }
 .groom .hud-bottom-right { --fizz: #ffe598; }
@@ -925,10 +925,8 @@ body:not(.touch-playing) .hud-bottom-right { padding:6px 12px; margin:-6px -12px
 .groom .touch-btn { background:#0d122299; font-weight:700; }
 .groom .touch-btn.down { background:#ffffff66; }
 /* (only with a gun, in level 3's last fight: js/guns.js) */
-#touch .touch-cast.touch-btn, #touch .touch-aim.touch-btn { display:none; }
-.shooting:not(.filming) #touch .touch-cast.touch-btn, .shooting:not(.filming) #touch .touch-aim.touch-btn { display:flex; width:62px; height:62px; right:calc(112px + env(safe-area-inset-right)); bottom:128px; opacity:.8; }
-.shooting:not(.filming) #touch .touch-aim.touch-btn { right:calc(222px + env(safe-area-inset-right)); bottom:62px; }
-.shooting #touch .touch-aim.lit { background:#ffffff55; border-color:#fff; }
+#touch .touch-cast.touch-btn { display:none; }
+.shooting:not(.filming) #touch .touch-cast.touch-btn { display:flex; width:62px; height:62px; right:calc(112px + env(safe-area-inset-right)); bottom:128px; opacity:.8; }
 .groom .touch-swap { width:68px; height:68px; bottom:110px; opacity:.65; }
 .groom.pop-ready .touch-swap { opacity:1; border-color:#66f2da; background:#14655ac9; }
 .groom.pop-danger .touch-swap { background:#9d301fe0; border-color:#ffae77; box-shadow:0 0 16px #ff5d3977; }

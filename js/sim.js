@@ -23,6 +23,7 @@ import { STATION, STATION_CP } from './level3.js';
 import { afterLeap, readyLeap, stepLeap } from './leapsrun.js';
 import { leaps } from './leaps.js';
 import { suitLanded, suitUpwards } from './deckplan.js';
+import { feral } from './feral.js';
 import { DECK_PACE, deckCalm, deckFace, readyDeck } from './decks.js';
 import { BOTS, KINDS, BOMBER, MASS, MAX_HORDE, clearHorde, createHorde, damageHotdog, FRANK, packHorde, stepHorde } from './horde.js';
 import { FRANKEN_MOVES, burst } from './specials.js';
@@ -194,8 +195,7 @@ export function parseInput(v) {
     // combat (combat.js): attack held, the swap counter, E held
     atk: Boolean(v?.atk),
     sw: Math.round(num(v?.sw)) | 0,
-    ml: Math.round(num(v?.ml)) | 0, // (F, counted; and the right button, held: guns.js)
-    fo: Boolean(v?.fo),
+    ml: Math.round(num(v?.ml)) | 0, // (F, counted: guns.js)
     replay: Boolean(v?.replay),
     skip: Boolean(v?.skip), // SKIPSCENE: temporary, playtesting only
     gift: typeof v?.gift === 'string' ? v.gift : null,
@@ -497,6 +497,7 @@ export function tickWorld(world, dt) {
     bounds: stageBounds(world),
     face: world.dir.stage === 'decks' ? (x, z) => deckFace(world, x, z) : undefined,
     calm: world.dir.stage === 'decks' ? deckCalm(world) : world.dir.stage === 'lab' ? !world.dir.loose : world.dir.stage === 'ward' && wardCalm(world.dir.q),
+    feral: world.dir.stage === 'decks' && world.dir.dk?.guns ? (h, i, o) => feral(world, h, i, o) : undefined,
     split: world.dir.stage === 'ward' && world.dir.q?.act !== 'pit' ? GLASS : undefined,
     apart: world.dir.stage === 'bride' ? inBelly : undefined,
     slots: world.dir.stage === 'decks' ? DECK_PACE.slots : world.dir.stage === 'bride' ? brideNow(world).slots : world.dir.stage === 'chem' ? chemNow(world).slots : world.dir.stage === 'ward' ? (world.dir.q?.act === 'pit' ? QUARANTINE.pitSlots : waveNow(world).slots) : undefined,

@@ -424,16 +424,19 @@ What's still there is what you fight, and where: the crowd, the Choir, the Watch
 | **The shots, and what they do** (`js/gunfire.js`, `js/royalvows.js`) | The shots, sparks, lightning, rings, numbers and crosshair: `combat.js`. The crowd's running: `royal-vows/stage.js`. A Kneeler being hit: `kneelers/recoil.js`. Coming at you (a double swipe, a leap, a frenzy): `kneelers/attacks.js` | |
 | **Dying** (`js/implode.js`) | **Into its own eye, always,** shot or struck, thrown back as it goes; then only the eye, a flash, and nothing. Never a fade | |
 | **The sound** (`js/mix.js`, `audio/arsenal.bin`) | All of it: `arsenal/mix.js` and its bank | It goes through the game's own volume and dips under Grace; everybody else's comes from where they are |
-| **The rules** (`js/guns.js`) | | All of it, NOT approved: what each does, how many of them there are, nobody closer than 4.8 m but one, bots shooting |
+| **The rules** (`js/guns.js`) | | All of it, NOT approved: what each does, how many of them there are, bots shooting |
 
-- **Fire's fire, the right button looks down it, F's the gauntlet, R loads it,** and it loads itself when it's empty. On a phone: Attack, Aim (tap it on and off), Melee and Reload, and while you're firing it leans towards whichever of them's nearest the middle. No specials, once you've transformed (his).
-- **The face is worth 1.65 times,** in gold. Looking down it, a gun with a lot of pellets spreads half as much, you turn half as fast, and you walk.
+- **Fire's fire, F's the gauntlet, R loads it,** and it loads itself when it's empty. On a phone: Attack, Melee and Reload, and while you're firing it leans towards whichever of them's nearest the middle. No specials, once you've transformed (his).
+- **There's no aim button** (his, Dec 28): it comes up to your eye when you fire, and goes back to your hip 1.1 s after your last shot (`G.lower`), or as soon as you load or strike. Firing it doesn't slow you.
+- **Your health's a cosmic shield, and it comes back** (his, Dec 28): 4 s without being hurt, then all of it in 3 (`js/decks.js` `D.shield`). **There's no champagne in there any more.** `js/shield.js` draws it, on everybody: a smooth blue shell just off whatever armour they've got on (he sent a picture of one out of Destiny 2). **You only see it when it's hit, and then it fades away.** It cracks as you're hurt, bursts at 30%, and the plates fly back on as it recharges. Your own's on your arms, and round the edge of the screen.
+- **The Kneelers swarm** (his, Dec 28: “viciously”; `js/feral.js`): they fan out and come from all round, four at once on each of you, and the rest prowl close by. A double swipe, a frenzy of five, or a leap at where you're about to be, each blow landing when their animation has it. A shot stops one for 0.8 s, but not one that's in the air. Stood still, you last about 5 s; good at it, and on your own, 15 to 60. He's getting each kind of enemy to feel right, one at a time, and then the layout, with another agent: **the rest of them are as they were.**
+- **The face is worth 1.65 times,** in gold. Looking down it, a gun with a lot of pellets spreads half as much, and you turn slower.
 - **The gauntlet doesn't use a round, and doesn't get you out of loading.** It stops the rest of a burst.
 - **Your own gun's at once, whoever's hosting:** `stepTrigger` runs on the host and on your own screen, and what the host sends back about your shots is only what they hit.
 - **Everybody sees everybody transform:** you're in the middle, and they're round behind you.
 - **Leave their code as it is** (`js/arsenal.js`, `js/signatures.js`, and between the lines in `js/ceremony.js`), so that what they change can be brought over again.
 - **The Mother of the Groom's rage isn't in it** (his: nobody has their special once they've transformed, so there's no need of it). Don't make it.
-- **Not balanced, and don't balance it yet** (his, Dec 28): he hasn't decided what the level should look like. Leave the damage, the health and how many of them there are as they are till he has. (Eight of you get through the crowd faster than it comes.)
+- **Not balanced, and don't balance it yet** (his, Dec 28): he hasn't decided what the level should look like. Leave the damage, the health and how many of them there are as they are till he has, but for whichever enemy he's asked for.
 - Brought over from commit 3457329 of theirs. `scripts/test-guns.mjs` has the rules, and `scripts/test-guns-view.mjs` the rest, in a browser: every gun, how one dies, how it sounds, a phone's buttons. `scripts/film-guns.mjs` films it out of the game, for whoever you like (`combat` for the lot).
 
 ### In the game (Dec 27: he asked for the three rooms and the bosses, as planned)

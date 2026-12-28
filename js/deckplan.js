@@ -36,7 +36,6 @@ export const STANDS = [
   ...PERCHES.map(({ x0, x1, z0, z1, top }) => [x0, x1, z0, z1, top]),
 ];
 export const DECK_BOUNDS = [-32, 32, -232, -70];
-export const DECK_AID = [[-17.5, -190], [17.5, -188], [-17.5, -213], [17.5, -213]].map(([x, z]) => ({ x, y: 0, z }));
 
 export function layDecks({ box, pit }) {
   pit(-90, 90, -290, -60, VOID);

@@ -137,7 +137,7 @@ for (const who of PLAYER_IDS) {
   go(1 / 60, { atk: true }), at.ml++, go(0.6);
   assert.equal(c.am, ARMS[0].holds - 1, 'one of the three, and then the strike');
 }
-// the face counts for more; and looking down it, a lot of pellets stay closer together
+// the face counts for more
 {
   const g = make(['photo']);
   g.fight();
@@ -149,10 +149,45 @@ for (const who of PLAYER_IDS) {
   g.run(0.1, () => ({ atk: true, pitch: face }));
   const e = g.w.log.findLast((q) => q.what === 'shot');
   assert.equal(e.to[0][6], 1), assert.equal(e.to[0][5], Math.round(G.hp[1] * G.crit));
-  const b = make([ARMS.find((a) => a.pellets > 1).who]);
-  b.fight();
-  const wide = (fo) => { b.run(3, () => ({ fo })), b.run(0.1, () => ({ fo, atk: true, pitch: 0.4 })); const { from, to } = b.w.log.findLast((q) => q.what === 'shot'); const [p, q] = [to[0], to[1]].map((v) => v.slice(0, 3).map((a, k) => a - from[k])); return Math.hypot(...p.map((v, k) => v / Math.hypot(...p) - q[k] / Math.hypot(...q))); };
-  assert.ok(wide(true) < wide(false) * 0.75, 'tighter');
+  // and it comes up to your eye by itself while you're firing, and goes back down a while after
+  const b = make(['groom']);
+  b.fight(), b.run(0.2), assert.equal(b.P(0).c.fo, 0);
+  b.run(0.1, () => ({ atk: true, pitch: 0.4 })), assert.equal(b.P(0).c.fo, 1);
+  b.run(G.lower - 0.2), assert.equal(b.P(0).c.fo, 1, 'still up'), b.run(0.4), assert.equal(b.P(0).c.fo, 0, 'and down');
+  b.run(0.1, () => ({ atk: true })), b.run(0.1, () => ({ sw: 1 })), assert.equal(b.P(0).c.fo, 0, 'not while it loads');
+}
+// your shield: hurt, and it waits; then all of it's back, quick; and there's nothing to pick up in there
+{
+  const { D } = await import('../js/decks.js');
+  const g = make(['groom']);
+  g.fight();
+  const { c } = g.P(0);
+  c.invincible = false, g.run(0.1), g.w.hurt(g.P(0), c.maxHp * 0.8, 0, 0), g.run(D.shield.wait - 0.3);
+  near(c.hp, c.maxHp * 0.2, 1, 'not yet'), g.run(0.3 + D.shield.full), near(c.hp, c.maxHp, 0.1, 'all of it');
+  assert.equal(g.w.pickups.length, 0, 'no champagne');
+}
+// the Kneelers (feral.js): each blow when its animation has it; up to so many at one of you at once; and a leap goes on, shot or not
+{
+  const { F, MAULS } = await import('../js/feral.js');
+  const g = make(['groom']);
+  g.fight();
+  const p = g.P(0), h = g.w.horde;
+  p.c.invincible = false, (p.c.hp = p.c.maxHp = 1e5);
+  Object.assign(p.m, { x: 0, y: 0, z: -186 });
+  for (let k = 0; k < 14; k++) h.state[g.one(Math.sin(k) * 9, -186 - Math.abs(Math.cos(k)) * 12)] = 1;
+  const seen = [];
+  let [from, most, moves] = [g.w.seq, 0, new Set()];
+  for (let n = 0; n < 60 * 12; n++) {
+    g.run(1 / 60), (most = Math.max(most, h.maul?.size ?? 0));
+    for (const e of g.w.log) if (e.seq > from) (from = e.seq), e.what === 'maul' ? (moves.add(e.n), seen.push([e.id, e.n, n / 60, 0])) : e.what === 'mauled' && near(n / 60 - seen.findLast((q) => q[0] === e.id)[2], MAULS[e.n].hits[seen.findLast((q) => q[0] === e.id)[3]++], 0.06, 'lands when it does');
+  }
+  assert.equal(moves.size, 3, 'all three of them'), assert.equal(most, F.at, 'and no more than that at once');
+  assert.ok(1e5 - p.c.hp > 100, 'and it hurts');
+  // (killed in the middle of it, and there's room for another)
+  for (let i = 0; i < h.used; i++) if (h.on[i] && h.maul.has(h.id[i])) (h.on[i] = 0), h.alive--;
+  const was = seen.length;
+  for (let n = 0; n < 60 * 4; n++) { g.run(1 / 60); for (const e of g.w.log) if (e.seq > from) (from = e.seq), e.what === 'maul' && seen.push([e.id, e.n, 0, 0]); }
+  assert.ok(seen.length > was + 3, 'the rest have a go');
 }
 // nothing goes through what's solid, and you've got to be pointing at them
 {

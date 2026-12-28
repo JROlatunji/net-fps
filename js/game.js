@@ -2918,18 +2918,16 @@ export class Game {
       if (!this.active) return;
       if (this.hud.cardOn) return e.button === 0 && this.hud.pointCard(0, 0, Boolean(document.pointerLockElement));
       if (e.button === 0) this.mouseDown = true;
-      if (e.button === 2) this.aimHeld = true; // (looking down your gun: guns.js)
     });
     document.addEventListener('mouseup', (e) => {
       if (e.button === 0) this.mouseDown = false;
-      if (e.button === 2) this.aimHeld = false;
     });
     document.addEventListener('mousemove', (e) => {
       if (!this.active) return;
       // Some browsers occasionally report huge spikes under pointer lock
       if (Math.abs(e.movementX) > 400 || Math.abs(e.movementY) > 400) return;
       if (this.hud.cardOn) return this.hud.pointCard(e.movementX, e.movementY);
-      const fine = this.sensitivity * (1 - 0.52 * (this.sidearm?.on ? this.sidearm.ads : 0)); // (steadier, looking down it)
+      const fine = this.sensitivity * (this.sidearm?.steady ?? 1); // (steadier, looking down your gun)
       this.yaw -= e.movementX * fine;
       this.pitch = THREE.MathUtils.clamp(this.pitch - e.movementY * fine, -MAX_PITCH, MAX_PITCH);
     });
@@ -2943,7 +2941,7 @@ export class Game {
   releaseInput() {
     this.keys.clear();
     this.pressing = false;
-    this.mouseDown = this.aimHeld = false;
+    this.mouseDown = false;
     this.touch?.release();
   }
 
@@ -2973,12 +2971,12 @@ export class Game {
     const use = interact || k.has('KeyE') || Boolean(held?.use) || Boolean(held?.cart);
     if (use && !this.usePrev) this.skipCount++;
     this.usePrev = use;
-    // everybody's gun, in level 3's last fight (guns.js): firing it doesn't slow you, looking down it does; and it goes where the middle of the screen is, kick and all (sidearm.js)
+    // everybody's gun, in level 3's last fight (guns.js): it doesn't slow you, but there's no sprinting while you're looking down it; and it goes where the middle of the screen is, kick and all (sidearm.js)
     if (this.combat?.gun && this.sidearm?.on) {
       if (t && atk) this.assist(dt);
       const [ky, kp] = this.sidearm.kicked;
-      this.sprinting = sprint && fwd > 0 && !this.focusing;
-      return { f: fwd, s: side, yaw: this.yaw + ky, pitch: this.pitch + kp, sprint: this.sprinting, aim: this.focusing, jump: this.filmed ? this.skipping > 0.8 : k.has('Space') || Boolean(held?.jump), dt, atk, sw: this.swapCount, ml: this.castCount, fo: this.focusing, use, sk: this.skipCount };
+      this.sprinting = sprint && fwd > 0 && !this.sidearm.focus;
+      return { f: fwd, s: side, yaw: this.yaw + ky, pitch: this.pitch + kp, sprint: this.sprinting, aim: false, jump: this.filmed ? this.skipping > 0.8 : k.has('Space') || Boolean(held?.jump), dt, atk, sw: this.swapCount, ml: this.castCount, use, sk: this.skipCount };
     }
     const melee = this.combat?.w !== CORK_GUN;
     // charging a heavy slows you (and stops sprinting)
@@ -2999,9 +2997,6 @@ export class Game {
       use,
       sk: this.skipCount,
     };
-  }
-  get focusing() {
-    return Boolean(this.aimHeld || this.touch?.held.fo);
   }
   // On a phone, while you're firing: round towards whichever of them's nearest the middle, if it's near enough to it, and never all the way for you
   assist(dt) {

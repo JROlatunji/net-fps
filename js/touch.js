@@ -56,11 +56,8 @@ export class TouchControls {
     this.held.cart = false;
     this.tap(this.el.querySelector('[data-touch="cart"]'), () => (this.held.cart = !this.held.cart));
     this.tap(this.el.querySelector('[data-touch="swap"]'), () => game.swapCount++);
-    // a gun's two (guns.js): the gauntlet, and looking down it, which a tap turns on and off
-    this.held.fo = false;
+    // (the gauntlet: guns.js)
     this.tap(this.el.querySelector('[data-touch="cast"]'), () => game.castCount++);
-    const aim = this.el.querySelector('[data-touch="aim"]');
-    this.tap(aim, () => aim.classList.toggle('lit', (this.held.fo = !this.held.fo)));
     this.tap(this.el.querySelector('[data-touch="pause"]'), onPause);
     // no long-press menus, text selection or page zoom on the controls
     this.el.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -82,7 +79,7 @@ export class TouchControls {
     this.base.classList.remove('on');
     this.lookIds.clear();
     for (const k in this.held) this.held[k] = false;
-    for (const b of this.el.querySelectorAll('.down, .lit')) b.classList.remove('down', 'lit');
+    for (const b of this.el.querySelectorAll('.down')) b.classList.remove('down');
   }
 
   // Turn rate: a swipe across the right half turns about 90° at 1.0×
@@ -90,7 +87,7 @@ export class TouchControls {
   look(dx, dy) {
     const g = this.game;
     const rate = (Math.PI / Math.max(window.innerWidth, 1)) * (g.sensitivity / 0.0022);
-    const fine = rate * (1 - 0.52 * (g.sidearm?.on ? g.sidearm.ads : 0));
+    const fine = rate * (g.sidearm?.steady ?? 1);
     g.yaw -= dx * fine;
     g.pitch = Math.max(-1.56, Math.min(1.56, g.pitch - dy * fine));
   }

@@ -29,7 +29,7 @@ import { setGeometry } from './geo.js';
 import { AID, LAB, layLab } from './level2.js';
 import { layWalls } from './walls.js';
 import { STATION, layStation } from './level3.js';
-import { DECK_AID, DECK_BOUNDS, DECK_GATES, STORY } from './deckplan.js';
+import { DECK_BOUNDS, DECK_GATES, STORY } from './deckplan.js';
 
 export const BOXES = [];
 export const DECOR = [];
@@ -1066,7 +1066,6 @@ function growStation() {
   for (const k in LISTS) LISTS[k].length = 0;
   Object.assign(NAV_REGIONS[0], { minX: -22, maxX: 22, minZ: -222, maxZ: -74 });
   layStation({ box, pit });
-  PICKUPS.push(...DECK_AID);
 }
 
 const HALF = 7; // m from the middle of a street to the buildings

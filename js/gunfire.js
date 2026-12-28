@@ -5,14 +5,15 @@
 // - the sound of all of it: mix.js.
 // decksview.js has it. `mine` is you, at once; what comes back from the host about your own shots is only what they hit.
 import * as T from 'three';
+import { MAULS } from './feral.js';
 import { ARMS } from './guns.js';
 import { KNEELER, WINDING } from './horde.js';
 import { Swarm } from './leapsswarm.js';
 import { createMix, loadBank } from './mix.js';
-import { LANDS, V, bones, cos, exp, frac, max, min, pose, reaction, rnd, rot, s, shade, sin, skin } from './royalvows.js';
+import { V, bones, cos, exp, frac, max, min, pose, reaction, rnd, rot, s, shade, sin, skin } from './royalvows.js';
 
 const { PI } = Math;
-const HEROES = 14; // how many can be doing something of their own at once (each is worked out corner by corner)
+const HEROES = 16; // how many can be doing something of their own at once (each is worked out corner by corner)
 const FORCE = [1.06, 0.6]; // how hard a slow gun hits it, and a quick one
 const AFTER = 0.95; // s till it's running again
 const Y = V(0, 1, 0);
@@ -25,7 +26,7 @@ const hex = (c) => '#' + c.toString(16).padStart(6, '0');
 export class Gunfire {
   constructor(view) {
     const { game, L } = view;
-    Object.assign(this, { view, hits: [], swipes: new Map(), fx: [], t: 0, last: -10, critical: false, nextClaw: 0.31, nextBreath: 0.84 });
+    Object.assign(this, { view, hits: [], busy: [], swipes: new Map(), fx: [], t: 0, last: -10, critical: false, nextClaw: 0.31, nextBreath: 0.84 });
     this.root = new T.Group();
     view.root.add(this.root);
     this.shadow = new T.InstancedMesh(new T.PlaneGeometry(), shade(), 150);
@@ -121,6 +122,9 @@ export class Gunfire {
     const g = game.dogs.get(e.id);
     if (!g || g.kind !== KNEELER) return;
     const { t } = this;
+    // (in the air, there's no stopping it: feral.js)
+    const leap = this.swipes.get(e.id);
+    if (leap?.type === 1 && e.cause === 'gun' && t - leap.at > MAULS[1].up && t - leap.at < MAULS[1].hits[0]) return;
     let o = this.hits.find((h) => h.id === e.id);
     if (!o) {
       if (this.hits.length >= 10) this.hits.shift();
@@ -144,7 +148,7 @@ export class Gunfire {
   }
   // Is one of these doing it for it?
   has(id) {
-    return this.hits.some((h) => h.id === id) || this.swipes.has(id);
+    return this.doing?.has(id);
   }
   // How one that isn't runs: which way's forward and up for it, and how far off the floor it is (they jump)
   run(g, id, way, top, eye) {
@@ -160,13 +164,31 @@ export class Gunfire {
   before(dt) {
     this.t += dt;
     const { game } = this.view;
-    for (const [id, g] of game.dogs) if (g.kind === KNEELER && g.state === WINDING && !this.swipes.has(id) && this.swipes.size < 4 && !this.hits.some((h) => h.id === id)) {
-      const type = id % 3;
-      // (0.45 s is how long they take to wind up: horde.js KINDS)
-      const from = LANDS[type] - 0.45;
-      this.swipes.set(id, { at: this.t, type, from, z: pose(from, type).z });
-    }
-    for (const [id, o] of this.swipes) if (!game.dogs.has(id) || this.t - o.at > [1.35, 1.15, 1.9][o.type]) this.swipes.delete(id);
+    // (stopped, or done: feral.js. What it's doing comes before how it is, so give that a moment)
+    for (const [id, o] of this.swipes) { const g = game.dogs.get(id); if (!g || this.t - o.at > MAULS[o.type].long + 0.1 || (this.t - o.at > 0.4 && g.state !== WINDING)) this.swipes.delete(id); }
+    this.hits = this.hits.filter((h) => this.t - h.last < AFTER && game.dogs.has(h.id));
+    // (the nearest get arms and legs that bend; there are only so many of those)
+    const near = ({ id }) => { const g = game.dogs.get(id); return g ? Math.hypot(g.x - game.camera.position.x, g.z - game.camera.position.z) : 99; };
+    this.busy = [...this.hits, ...[...this.swipes].filter(([id]) => !this.hits.some((h) => h.id === id)).map(([id, o]) => ({ id, swipe: o }))].sort((a, b) => near(a) - near(b)).slice(0, HEROES);
+    this.doing = new Set(this.busy.map((h) => h.id));
+  }
+  // One of them's going for somebody (feral.js)
+  maul({ id, n }) {
+    this.hits = this.hits.filter((h) => h.id !== id);
+    this.swipes.set(id, { at: this.t, type: n, from: MAULS[n].from, z: pose(MAULS[n].from, n).z });
+    if (n === 1) { const g = this.view.game.dogs.get(id); if (g) this.mix?.nearby(V(g.x, g.y + 1, g.z), this.view.game.camera, true); }
+  }
+  mauled({ id, n, p }) {
+    const { game } = this.view;
+    const g = game.dogs.get(id);
+    if (!g) return;
+    this.mix?.claw(V(g.x, g.y + 0.8, g.z), game.camera, n === 1, Boolean(p));
+    if (n === 1 && !game.obs) game.shake = max(game.shake ?? 0, 0.3 * clamp(1 - Math.hypot(g.x - game.pos.x, g.z - game.pos.z) / 7));
+  }
+  // Your shield (or somebody's, over there): 'break', 'mend' or 'whole' (shield.js)
+  shield(what, at) {
+    this.mix?.shield(what, at && V(at.x, at.y + 1.2, at.z), this.view.game.camera);
+    if (!at) (this.shell = { what, at: this.t }), what === 'break' && (this.view.game.shake = max(this.view.game.shake ?? 0, 0.45));
   }
   // --- And after ---
   update(dt) {
@@ -178,8 +200,7 @@ export class Gunfire {
     // (it goes in with the rest of them, and it's gone by the flash)
     for (const o of this.view.ends.all) if (o.on && o.kind === 'runner') this.pad(o.at.x, o.at.z, 1 - o.u.t.value);
     this.shadow.instanceMatrix.needsUpdate = true;
-    this.hits = this.hits.filter((h) => t - h.last < AFTER && game.dogs.has(h.id));
-    const busy = [...this.hits, ...[...this.swipes].filter(([id]) => !this.hits.some((h) => h.id === id)).map(([id, o]) => ({ id, swipe: o }))];
+    const { busy } = this;
     this.heroes.forEach(({ m, geo }, i) => {
       const h = busy[i];
       if (!h && !m.count) return;
@@ -190,8 +211,8 @@ export class Gunfire {
         if (h.swipe) {
           const o = h.swipe;
           st = pose(o.from + t - o.at, o.type);
-          // (they're nearly on you already: only so much of the lunge)
-          st.P.z -= o.z + 0.68 * (st.z - o.z);
+          // (how far it goes is the host's: only the rocking back and forth of it's left in)
+          st.P.z -= o.type === 1 ? st.z : o.z + 0.68 * (st.z - o.z);
         } else st = reaction(t, h.k, h.list);
         skin(st, geo, this.rig);
         _q.setFromAxisAngle(Y, g.yaw + PI);
@@ -352,6 +373,23 @@ export class Gunfire {
     }
     ctx.restore();
     if (!on) return;
+    // Your shield, round the edge of what you see: bits of it flying off past you; and coming back in from all round
+    if (this.shell && t - this.shell.at < 0.9) {
+      const a = (t - this.shell.at) / (this.shell.what === 'break' ? 0.7 : 0.9);
+      ctx.save(), (ctx.globalCompositeOperation = 'lighter');
+      if (a < 1) for (let j = 0; j < 44; j++) {
+        const b = j * 2.39996,
+          k = seed(j + 3),
+          far = this.shell.what === 'break' ? 0.62 + (0.3 + 0.7 * k) * a : 1.15 - 0.5 * a,
+          size = h * (0.02 + 0.05 * k) * (1 - 0.6 * a);
+        const [x, y] = [cx + cos(b) * w * 0.55 * far, cy + sin(b) * h * 0.62 * far];
+        ctx.save(), ctx.translate(x, y), ctx.rotate(b + a * 7 * (k - 0.5));
+        (ctx.globalAlpha = (1 - a) * (this.shell.what === 'break' ? 0.85 : 0.4)), (ctx.fillStyle = j % 3 ? '#1f6bff' : '#a9dcff');
+        ctx.beginPath(), ctx.moveTo(-size, -size * 0.4), ctx.lineTo(size * 0.7, -size * 0.7 * k), ctx.lineTo(size * 0.2, size), ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+    }
     // Reticle opens with recoil. Gold ticks confirm a precision hit.
     const gap = 6 + gun.kick * 6 - gun.ads * 3;
     ctx.save();
@@ -367,7 +405,7 @@ export class Gunfire {
   }
   // Out of there: nothing left ringing, or drawn
   stop() {
-    (this.fx.length = 0), (this.hits = []), this.swipes.clear();
+    (this.fx.length = 0), (this.hits = []), (this.busy = []), (this.shell = null), this.swipes.clear();
     this.mix?.reset();
     if (this.aimed) this.view.game.sidearm?.back(), (this.view.game.cam.fovSet = 0);
     this.aimed = false;

@@ -6,6 +6,7 @@ import { build } from './arsenal.js';
 import { forged } from './forge.js';
 import { ARMS, KNEELER_AT, along, fan, faceOf, stepTrigger } from './guns.js';
 import { rayWall } from './geo.js';
+import { Shield } from './shield.js';
 import { drawn, join, movers, under } from './whittle.js';
 
 const { PI, sin, cos, exp, min, max } = Math;
@@ -46,7 +47,7 @@ export function makeArm(game, i) {
   const mesh = drawn({ geometry, nodes }, forged(game, ARMS[i].colours));
   mesh.material.emissive.setScalar(2.1); // (there's not much light out there)
   mesh.userData.shared = true;
-  return { ...it, mesh, set: (...a) => { const palm = set(...a); mesh.pose(); return palm; } };
+  return { ...it, mesh, geometry, nodes, set: (...a) => { const palm = set(...a); mesh.pose(); return palm; } };
 }
 // Just the gun, still, in one piece, pointing along -z: for whoever else has one (regalia.js)
 const still = new Map();
@@ -89,9 +90,12 @@ export class Sidearm {
     if (!this.arms.has(n)) {
       const arm = makeArm(this.game, n);
       arm.mesh.layers.set(this.layer), this.root.add(arm.mesh);
+      // (and what's round your arms: shield.js)
+      arm.shield = new Shield(this.game, [arm.mesh], { own: true });
+      for (const m of arm.shield.meshes) m.layers.set(this.layer), this.root.add(m);
       this.arms.set(n, arm);
     }
-    for (const [i, a] of this.arms) a.mesh.visible = i === n;
+    for (const [i, a] of this.arms) (a.mesh.visible = i === n), a.shield.show(i === n);
     const [pale, light] = [new THREE.Color(0xffffff), new THREE.Color(ARMS[n].colours[4])];
     this.star.children.forEach((g, j) => (g.material.color.copy(n === 0 ? pale.set(0xfff2bb) : j % 2 ? pale : light), (g.scale.x = 0.26 + (n % 4) * 0.064 + 0.13 * sin(j * 3 + n))));
     return (this.n = n), (this.arm = this.arms.get(n));
@@ -101,6 +105,10 @@ export class Sidearm {
   // Which way you're really looking down it, with the kick: what's sent to the host, so what's in the middle of the screen's what you hit
   get kicked() {
     return this.on ? [0.013 * this.side, 0.018 * this.kick] : [0, 0];
+  }
+  // How far you turn for the same push of the mouse: as much less as it's closer to
+  get steady() {
+    return this.on ? 1 - this.ads * (this.n === 8 ? 0.5 : 0.27) : 1;
   }
   // Every step of yours, before the host's heard about it. Only for somebody who isn't the host: you hear and see your own gun at once, and what the host says about it later is only what it hit
   step(input) {
@@ -149,7 +157,9 @@ export class Sidearm {
     this.t += dt;
     const u = this.t - this.cast;
     this.attack = ease(u, 0.04, 0.225) - ease(u, 0.32, 0.65);
-    this.ads = damp(this.ads, game.focusing && !reloading && u > 0.67 ? 1 : 0, 16, dt);
+    this.focus = Boolean((this.trig ?? c).fo) && !reloading && u > 0.67; // (guns.js stepTrigger)
+    // (up quick, and down again in its own time)
+    this.ads = damp(this.ads, this.focus ? 1 : 0, this.focus ? 16 : 7, dt);
     this.kick *= exp(-dt * 15);
     this.side *= exp(-dt * 13);
     // (their pointer, out of how far you've turned)
@@ -232,6 +242,8 @@ export class Sidearm {
     const age = this.t - this.shot;
     const palm = arm.set((root) => this.pose(root), this.t, exp(-age * 20), of.holds - this.am, p);
     if (palm) this.palm.copy(palm);
+    const did = arm.shield.step(c.hp, c.maxHp, dt, this.t);
+    if (did) this.guns?.shield(did);
     this.star.visible = age < 0.092;
     arm.root.localToWorld(this.star.position.set(-arm.L - 0.08, 0, 0));
     this.star.rotation.z = this.n * 0.413 + this.t * 1.5;

@@ -4,10 +4,11 @@ import * as THREE from 'three';
 import { anteroom } from './anteroom.js';
 import { Checkpoints } from './checkpoints.js';
 import { Devoted } from './devoted.js';
-import { ALTAR, DECKS, DECK_AID, IN, OUT, ROOM, STANDS, STORY, WAYS } from './deckplan.js';
+import { ALTAR, DECKS, IN, OUT, ROOM, STANDS, STORY, WAYS } from './deckplan.js';
 import { ACTS } from './decks.js';
 import { CHASING, CLIMBING, KNEELER, SHAMBLING, SINGER, STAGGERED, WATCHER, WINDING } from './horde.js';
 import { F } from './finale.js';
+import { Shield } from './shield.js';
 import { Gunfire } from './gunfire.js';
 import { ARMS } from './guns.js';
 import { holdGun } from './party-view.js';
@@ -74,7 +75,6 @@ export class DecksView {
     }
     this.sung = new Map();
     this.shards();
-    this.aid();
     if (cake) (this.cake = cake.clone(true)), (this.cake.visible = false), this.root.add(this.cake), this.cake.traverse((o) => (o.visible = true)), (this.cake.visible = false);
     this.cakeLamp = this.lamp(V(0, -9999, 0), 0xffd9a0, 60, 0);
     this.hud();
@@ -249,15 +249,6 @@ export class DecksView {
     }
     this.bits.instanceColor.needsUpdate = true;
   }
-  // Champagne, as everywhere else
-  aid() {
-    const geo = fitted('champagne', 0.3, 0.8, 0.3);
-    const mat = this.keep(new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }));
-    const glow = this.keep(new THREE.MeshBasicMaterial({ color: '#8fbf4a', transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
-    const disc = this.keep(new THREE.CircleGeometry(0.55, 14).rotateX(-Math.PI / 2));
-    this.bottles = DECK_AID.map(({ x, z }) => { const g = new THREE.Group(); const f = new THREE.Mesh(disc, glow); f.position.y = 0.05; g.add(new THREE.Mesh(geo, mat), f), g.position.set(x, 0, z), this.root.add(g); return g; });
-  }
-
   // --- What's on the screen: how much of each of them's left, and your jets. No words: he's had the explaining taken off this level's screen (the Groom, Dec 27), and it's Grace, the amber marks and the light that tell you what to do ---
   hud() {
     const make = (css, to, tag = 'div') => { const e = document.createElement(tag); e.style.cssText = css; to.append(e); return e; };
@@ -473,6 +464,8 @@ export class DecksView {
       case 'sang': { const b = this.sung.get(e.b); if (b) this.burst(_p.copy(b.from).addScaledVector(b.v, game.time - b.at).clone(), 0xbfeaff, 14, 3, 0.1), this.sung.delete(e.b); if (mine) (game.shake = Math.max(game.shake ?? 0, 0.3)), this.hear('sdFlinch', 0.5, 0, 1.4); break; }
       case 'perch': this.hear('bell', 0.6, 0, 0.5, e); break;
       case 'shot': (this.guns ??= new Gunfire(this)).shot(e, mine); break;
+      case 'maul': (this.guns ??= new Gunfire(this)).maul(e); break;
+      case 'mauled': this.guns?.mauled(e); break;
       case 'blast': (this.guns ??= new Gunfire(this)).slam(e, mine); break;
       case 'cast': case 'load': if (!mine) this.guns?.other(e); else if (e.what === 'cast' && game.net.isHost) this.guns?.mine('cast', e); break;
       case 'watcher': this.hear('sdRumble', 0.6, 0, 1.4, e); break;
@@ -564,13 +557,21 @@ export class DecksView {
         o.figure.root.traverse((m) => m.isSkinnedMesh && m.userData.suit && ![kit.under, kit.over, kit.own].includes(m) && cloth.push(m));
         o.armed = { kit, cloth, gun: heldArm(game, c.gun - 1), shots: c.shots, at: -9 };
         o.figure.root.add(o.armed.gun);
+        const heads = [];
+        o.figure.root.traverse((m) => m.isSkinnedMesh && !m.userData.suit && m.name !== 'Rage' && heads.push(m));
+        o.armed.shield = new Shield(game, [kit.under, kit.over, kit.own].filter(Boolean), { heads });
+        for (const m of o.armed.shield.meshes) m.userData.of.parent.add(m);
       }
       const { kit, cloth, gun } = o.armed;
       const on = Boolean(c?.gun);
       kit.show(on), (gun.visible = on), cloth.forEach((m) => (m.visible = !on));
       if (o.suit.hat) o.suit.hat.visible = !on;
+      o.armed.shield.show(on && !c.down);
       if (!on) continue;
       if (c.shots !== o.armed.shots) (o.armed.shots = c.shots), (o.armed.at = time);
+      const did = o.armed.shield.step(c.hp, c.maxHp, Math.min(0.1, time - (o.armed.t ?? time)), time);
+      if (did) this.guns?.shield(did, this.where(id));
+      o.armed.t = time;
       const m = game.lastView[id];
       kit.bare(), kit.move(time + id.length, 0.25);
       if (!c.down) holdGun(o.figure, gun, m?.pitch ?? 0, Math.exp(-20 * (time - o.armed.at)), c);
@@ -636,7 +637,6 @@ export class DecksView {
       this.bits.setMatrixAt(i, _m.compose(o.p, _q.setFromEuler(_e.set(o.t * 9 + i, o.t * 7, i)), _s.set(s, s * 0.5, s * 1.6)));
       this.bits.instanceMatrix.needsUpdate = true;
     }
-    this.bottles.forEach((g, i) => ((g.visible = !d.pk?.[i]), (g.children[0].rotation.y = time * 2), (g.children[0].position.y = 0.5 + 0.08 * Math.sin(time * 3 + i))));
     // the cake, going over: up from behind the far end, where you're all facing, and right over the top of you
     if (this.cake) {
       const t = k.ck === undefined ? -1 : (this.cakeT = Math.abs((this.cakeT ?? -9) + dt - k.ck) > 0.4 ? k.ck : this.cakeT + dt);

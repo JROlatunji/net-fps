@@ -211,6 +211,19 @@ export function createMix(ctx, output, bytes) {
       if (combo === 1) play('glass', 0.24, 0.71, 0.63, 0.09);
       if (combo === 2) play('land', 0.42, 0.7, 0, 0.09);
     },
+    // your shield, or somebody else's: it breaks, it starts mending, and it's whole again
+    shield(what, point, cam) {
+      const [pan, g] = point ? space(point, cam) : [0, 1];
+      if (what === 'break') play('glass', 0.8 * g, 0.72, pan, 0, 0.2), play('break', 0.5 * g, 0.8, pan, 0.03, 0.2);
+      else if (what === 'mend') play('coil', 0.34 * g, 0.9, pan, 0, 1), play('rush', 0.24 * g, 1.3, pan, 0.1, 1);
+      else play('lock', 0.34 * g, 1.35, pan, 0, 0.5), play('glass', 0.13 * g, 1.8, pan, 0.03, 0.5);
+    },
+    // one of them going for somebody: a claw through the air, or down on the deck
+    claw(point, cam, down, got) {
+      const [pan, g] = space(point, cam);
+      if (down) play('deck', 0.62 * g, 0.7, pan, 0, 0.06), play('scrape', 0.3 * g, 0.8, pan, 0.04, 0.06);
+      else play('scrape', (got ? 0.42 : 0.24) * g, 1.15, pan, 0, 0.05), got && play('body', 0.3 * g, 1.1, pan, 0.01, 0.05);
+    },
     nearby(point, cam, breathing) {
       const [pan, g] = space(point, cam);
       if (breathing) play('breath', 0.13 * g, 0.84, pan, 0, 1.23);
