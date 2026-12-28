@@ -29,7 +29,7 @@ import { setGeometry } from './geo.js';
 import { AID, LAB, layLab } from './level2.js';
 import { layWalls } from './walls.js';
 import { STATION, layStation } from './level3.js';
-import { DECK_BOUNDS, DECK_GATES, STORY } from './deckplan.js';
+import { DECK_BOUNDS, DECK_GATES, DECK_NAV, STORY } from './deckplan.js';
 
 export const BOXES = [];
 export const DECOR = [];
@@ -1064,7 +1064,7 @@ function growLab() {
 // Level 3: the same again, and there's hardly any of it yet
 function growStation() {
   for (const k in LISTS) LISTS[k].length = 0;
-  Object.assign(NAV_REGIONS[0], { minX: -22, maxX: 22, minZ: -222, maxZ: -74 });
+  Object.assign(NAV_REGIONS[0], DECK_NAV);
   layStation({ box, pit });
 }
 

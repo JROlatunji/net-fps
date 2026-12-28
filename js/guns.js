@@ -6,6 +6,7 @@
 import { CLIMBING, KINDS, KNEELER, damageHotdog } from './horde.js';
 import { flying } from './feral.js';
 import { rayWall } from './geo.js';
+import { ELEMENT, element, footOf, lightOf, shield, tallOf } from './foes.js'; // (the last fight as a gunfight: what stops a shot, where their light is, and what three of the guns do)
 
 export const GUNS = !/[?&]guns=0/.test(globalThis.location?.search ?? '');
 export const ARMING = 6; // s of it, at the end, that what you were carrying takes to turn into your gun (arming.js)
@@ -105,18 +106,26 @@ function shoot(world, p, input) {
   for (let n = 0; n < a.pellets; n++) {
     const [y, u] = fan(n, c.fo);
     const d = along(input.yaw + y, input.pitch + u);
-    const wall = rayWall(...o, ...d, G.range);
-    const hit = aimed(h, o, d, wall);
+    const V = world.dir.dk?.f ? world.dir.dk : null;
+    let wall = rayWall(...o, ...d, V ? 80 : G.range);
+    const stop = V && shield(V, h, o, d, wall);
+    if (stop) wall = stop.t;
+    const hit = aimed(h, o, d, wall, V);
     const t = hit ? hit.t : wall;
     const at = o.map((v, i) => r2(v + d[i] * t));
-    if (!hit) { to.push([...at, wall < G.range ? 0 : -1, 0]); continue; }
+    if (!hit) { to.push([...at, stop ? 3 : wall < G.range ? 0 : -1, stop?.id ?? 0]); continue; }
     const { i } = hit;
     const id = h.id[i];
-    const crit = h.kind[i] === KNEELER && offRay(o, d, faceOf(h.x[i], h.y[i], h.z[i], h.yaw[i])) < G.face;
+    const eye = V && lightOf(V, h, i);
+    const crit = eye ? offRay(o, d, eye) < eye[3] + (a.pellets > 1 ? 0.12 : 0) : h.kind[i] === KNEELER && offRay(o, d, faceOf(h.x[i], h.y[i], h.z[i], h.yaw[i])) < G.face;
     const dmg = KINDS[h.kind[i]].hp > 500 ? heavy(a) : G.hp[a.pellets > 1 ? 2 : a.rate < 5 ? 1 : 0] * (crit ? G.crit : 1);
     // (once it's leapt there's no stopping it, short of killing it)
-    const [stop, shove] = h.kind[i] !== KNEELER ? [G.stagger, G.knock] : flying(h, id) ? [0, 0] : [G.reel, G.knock];
-    const dead = damageHotdog(h, i, dmg, m.x, m.z, stop, shove, world.events, p.id, 'gun', world.time);
+    const [halt, shove] = h.kind[i] !== KNEELER ? [G.stagger, G.knock] : flying(h, id) ? [0, 0] : [G.reel, G.knock];
+    const what = V && ELEMENT[a.who];
+    if (V) V.f.last = { by: p.id, crit, gun: what };
+    // (killed by its light, with one of those: it happens to it. Mustard, and it's not dead at all: it's yours)
+    if (what && crit && dmg >= h.hp[i] && !(V.f.all.get(id)?.shell > 0) && KINDS[h.kind[i]].hp < 500 && element(world, V, i, p.id, what)) { to.push([...at, 2, id, Math.round(dmg), 1]); c.kills++, world.kills++; continue; }
+    const dead = damageHotdog(h, i, dmg, m.x, m.z, halt, shove, world.events, p.id, 'gun', world.time);
     if (dead) c.kills++, world.kills++;
     to.push([...at, dead ? 2 : 1, id, Math.round(dmg), crit ? 1 : 0]);
   }
@@ -132,7 +141,8 @@ function strike(world, p, input) {
   for (let i = 0; i < h.used; i++) {
     if (!h.on[i] || h.state[i] === CLIMBING || h.side[i]) continue;
     const K = KINDS[h.kind[i]];
-    const at = h.kind[i] === KNEELER ? faceOf(h.x[i], h.y[i], h.z[i], h.yaw[i]) : [h.x[i], h.y[i] + Math.min(1.4, K.height * 0.6), h.z[i]];
+    const V = world.dir.dk?.f ? world.dir.dk : null;
+    const at = V ? lightOf(V, h, i)?.slice(0, 3) ?? [h.x[i], h.y[i] + 1.2, h.z[i]] : h.kind[i] === KNEELER ? faceOf(h.x[i], h.y[i], h.z[i], h.yaw[i]) : [h.x[i], h.y[i] + Math.min(1.4, K.height * 0.6), h.z[i]];
     const v = at.map((q, k) => q - o[k]);
     const far = Math.hypot(...v) - Math.max(0, K.radius - 0.42);
     if (far > M.reach[c.co]) continue;
@@ -140,6 +150,8 @@ function strike(world, p, input) {
     if (c.co < 2 && (ahead < -0.4 || offRay(o, d, at) > M.wide[c.co] + Math.max(0, K.radius - 0.42))) continue;
     const l = Math.max(0.01, Math.hypot(...v));
     if (rayWall(...o, ...v.map((q) => q / l), l) < l - 0.3) continue;
+    const lid = V && shield(V, h, o, v.map((q) => q / l), l);
+    if (lid?.what === 'dome') continue;
     near.push([far, i, at]);
   }
   const to = [];
@@ -160,7 +172,7 @@ function offRay(o, d, at) {
 // For the snapshot: whose, how many it's fired, how many are left, how far through loading it is, s since a strike and which, and if you're looking down it
 export const packGun = (c) => (c.gun ? { gun: c.gun, shots: c.shots ?? 0, am: c.am ?? ARMS[c.gun - 1].holds, ...(c.rl > 0 ? { rl: Math.round((1 - c.rl / ARMS[c.gun - 1].reload) * 1000) / 1000 } : {}), ...(c.ca < 1.7 ? { ca: Math.round(c.ca * 1000) / 1000, co: c.co } : {}), ...(c.fo ? { fo: 1 } : {}) } : {});
 // The nearest of them along it, each a bit wider than it is (on a phone, mostly)
-function aimed(h, [ox, oy, oz], [dx, dy, dz], range) {
+function aimed(h, [ox, oy, oz], [dx, dy, dz], range, V = null) {
   const flat = Math.max(1e-6, dx * dx + dz * dz);
   let best = null;
   for (let i = 0; i < h.used; i++) {
@@ -174,7 +186,7 @@ function aimed(h, [ox, oy, oz], [dx, dy, dz], range) {
     const t = Math.max(0, mid - Math.sqrt((r * r - off * off) / flat));
     if (t > range || (best && t > best.t)) continue;
     const y = oy + dy * t;
-    if (y > h.y[i] - 0.3 && y < h.y[i] + k.height + 0.3) best = { i, t };
+    if (y > h.y[i] - 0.3 + (V ? footOf(h, i) : 0) && y < h.y[i] + (V ? tallOf(V, h, i) : k.height) + 0.3) best = { i, t };
   }
   return best;
 }

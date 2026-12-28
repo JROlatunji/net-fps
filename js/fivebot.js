@@ -1,0 +1,104 @@
+// What a bot does in level 3's last fight as a gunfight (gunfight.js): where it goes, and what it shoots. decksbot.js asks. scripts/test-gunfight-people.mjs plays pretend people with the same two, and worse aim.
+// how: 'smart' does what each of them wants (docs/level-3-gunfight.md, “The quick way”); 'nearest' shoots whatever's nearest, lids and glass and all.
+import { CHASING, CLIMBING, COUPLE, GLUTTON, KINDS, KNEELER, PALLBEARER, SINGER, SPACER, USHER, WATCHER } from './horde.js';
+import { clearLine, rayWall } from './geo.js';
+import { HILL, PLUG, SPOTS, Z } from './tiers.js';
+import { lightOf, shield, slot } from './foes.js';
+
+const flat = (p, x, z) => Math.hypot(p.m.x - x, p.m.z - z);
+const EYE = 1.6;
+
+// What to shoot, from here: { i, at: its light, d }, or nothing
+export function target(world, V, p, how = 'smart') {
+  const h = world.horde;
+  const o = [p.m.x, p.m.y + EYE, p.m.z];
+  let best = null;
+  for (let i = 0; i < h.used; i++) {
+    if (!h.on[i] || h.side[i] || h.y[i] < -1) continue;
+    const k = h.kind[i];
+    if (h.state[i] === CLIMBING && k === KNEELER) continue;
+    const f = V.f.all.get(h.id[i]);
+    const L = V.boss?.id === h.id[i] ? V.boss : null;
+    const l = lightOf(V, h, i);
+    const at = l ? l.slice(0, 3) : [h.x[i], h.y[i] + 1.2, h.z[i]];
+    const v = at.map((q, n) => q - o[n]);
+    const d = Math.hypot(...v);
+    if (d > 74) continue;
+    let score = d;
+    if (how === 'smart') {
+      if (k === SINGER) score = f?.do === 'sing' ? 4 : d * 0.6;
+      else if (k === USHER) score -= f?.led ? 9 : 3;
+      else if (k === WATCHER) score -= 30;
+      else if (k === SPACER) score -= f?.do === 'tug' ? 40 : f?.do === 'panic' || f?.do === 'stuck' ? -14 : 0;
+      else if (k === GLUTTON) { let n = 0; for (let j = 0; j < h.used; j++) if (h.on[j] && j !== i && Math.hypot(h.x[j] - h.x[i], h.z[j] - h.z[i]) < 3.6) n++; score += d < 3.4 ? 20 : n ? -5 - 3 * n : d < 7 ? -4 : 9; }
+      else if (k === COUPLE) score -= f?.do === 'reel' ? 14 : 2;
+      else if (L) score += ['jam', 'stare', 'sing', 'reel'].includes(L.do) ? -24 : 26;
+      if (k === KNEELER && d < 6) score -= 7;
+    } else if (L) score += 4;
+    if (best && score >= best.score) continue;
+    const u = v.map((q) => q / d);
+    if (rayWall(...o, ...u, d) < d - 0.45) continue;
+    if (how === 'smart' && shield(V, h, o, u, d)) continue;
+    best = { i, at, d, score, k, f, L };
+  }
+  return best;
+}
+
+// Where to be: [x, y, z], and if it's got to be right there. mine: which of them it is; of: how many
+export function place(world, V, p, mine, of, how = 'smart') {
+  const h = world.horde;
+  const { m, c } = p;
+  if (V.leg === 'plug') return { job: 'plug', at: [PLUG.x + ((mine % 5) - 2) * 1.2, 4, PLUG.z + 1.4], exact: true };
+  const sway = Math.sin(world.time * 0.9 + mine * 2.1);
+  const L = V.boss && !V.boss.dead ? V.boss : null;
+  if (V.leg === 'hill') {
+    // (one of them in the ring; the rest just off it, looking out; and somebody into her dome)
+    const dome = how === 'smart' && [...V.f.all.values()].find((f) => f.kind === WATCHER && f.dome > 0);
+    if (dome && (mine % 2 || of === 1) && c.hp > c.maxHp * 0.5) return { job: 'dome', at: [dome.at[0] * 0.82, 4, dome.at[2]], exact: true };
+    if (how !== 'smart' && mine % 2 && c.hp > 30) return near(world, V, p, mine, how);
+    return { job: 'hold', at: [HILL.x + ((mine % 5) - 2) * 1.7 + sway, 4, HILL.z + 0.4 - (mine % 2) * 1.6], exact: true };
+  }
+  // (hurt: out of sight for a bit)
+  if (c.hp < c.maxHp * 0.36) {
+    const t = target(world, V, p, 'nearest');
+    if (t) {
+      let best = null;
+      for (const s of SPOTS) { if (Math.abs(s[1] - m.y) > 1.2) continue; const d = flat(p, s[0], s[2]); if (d < 16 && !clearLine(s[0], s[1] + 1, s[2], h.x[t.i], h.y[t.i] + 1.6, h.z[t.i]) && (!best || d < best.d)) best = { d, s }; }
+      if (best) return { job: 'hide', at: best.s, exact: true };
+    }
+  }
+  if (L?.what === 'vurst') {
+    const i = slot(h, L.id);
+    // (something solid behind you, and out of his way once he's picked his line)
+    if (i >= 0 && how === 'smart') {
+      const [x, z] = [m.x - h.x[i], m.z - h.z[i]];
+      if (L.do === 'charge' || (L.do === 'wind' && L.t < 0.3)) { const s = -Math.sin(h.yaw[i]) * z + Math.cos(h.yaw[i]) * x > 0 ? 1 : -1; return { job: 'dodge', at: [m.x + Math.cos(h.yaw[i]) * 5 * s, m.y, m.z - Math.sin(h.yaw[i]) * 5 * s], exact: true, run: true }; }
+      return { job: 'bait', at: [((mine % 4) - 1.5) * 6 + 1.5 + sway * 1.5, 0, Z(22.2)], exact: true };
+    }
+  }
+  if (L?.what === 'futlong') return { job: 'boss', at: [((mine % 5) - 2) * 4 + 3 * sway, 4, Z(46.6)] };
+  if (how === 'smart') {
+    const dome = [...V.f.all.values()].find((f) => f.kind === WATCHER && f.dome > 0);
+    if (dome && (mine % 2 === 0 || of < 3) && c.hp > c.maxHp * 0.6) return { job: 'dome', at: [dome.at[0] + 0.9, dome.at[1], dome.at[2] + 0.9], exact: true, run: true };
+  }
+  return near(world, V, p, mine, how);
+}
+function near(world, V, p, mine, how) {
+  const h = world.horde;
+  let best = null;
+  for (let i = 0; i < h.used; i++) {
+    if (!h.on[i] || h.side[i] || h.y[i] < -1 || h.kind[i] === SINGER || KINDS[h.kind[i]].hp > 700) continue;
+    const d = flat(p, h.x[i], h.z[i]) + Math.abs(h.y[i] - p.m.y) * 2;
+    if (!best || d < best.d) best = { d, i };
+  }
+  const front = { bottom: 13, vurst: 13, middle: 32, futlong: 47 }[V.leg] ?? 50;
+  if (!best) return { job: 'on', at: [((mine % 4) - 1.5) * 3, 0, Z(front)] };
+  const { i } = best;
+  const a = Math.atan2(p.m.x - h.x[i], p.m.z - h.z[i]);
+  // (round the side of a lid; otherwise a fair way off, and never stood still)
+  const lid = how === 'smart' && h.kind[i] === PALLBEARER;
+  const turn = lid ? (mine % 2 ? 1 : -1) * 0.9 : 0.35 * Math.sin(world.time * 0.8 + mine * 1.7);
+  const off = lid ? 4.5 : best.d < 6 ? 8 : 10;
+  return { job: 'fight', at: [Math.max(-26, Math.min(26, h.x[i] + Math.sin(a + turn) * off)), h.y[i], Math.max(Z(58), Math.min(Z(1.5), h.z[i] + Math.cos(a + turn) * off))] };
+}
+void CHASING;

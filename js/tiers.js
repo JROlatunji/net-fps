@@ -1,0 +1,100 @@
+// Where level 3's last fight is, now it's a gunfight (docs/level-3-gunfight.md, “The arena”; the Groom, Dec 28): three tiers, like the cake, up to the experimental module, with three ways up:
+// the Gallery (close and dark), the Aisle (long and open) and the Boom (a broken beam outside, with nothing under the gaps). Plain numbers, no three.js: deckplan.js lays it down, tiersview.js draws it.
+// Everything's written as it is on the plan: z's m in from the way in, and `Z` turns that into where it is. All of the numbers are Claude's, NOT approved.
+import { eachBox, groundUnder } from './geo.js';
+
+export const DOOR = -182; // where the way in comes out
+export const Z = (z) => DOOR - z;
+export const TIERS = [ // [x0, x1, z0, z1, y]
+  [-28, 28, 0, 24, 0],
+  [-22, 22, 24, 44, 2],
+  [-15, 15, 44, 60, 4],
+];
+const RISE = 5; // m a flight of steps takes to go up a tier, and how many steps
+export const STEPS = 10;
+export const FLIGHTS = [[-3, 3, 0], [9, 13, 0], [-3, 3, 1], [-14, -10, 1]]; // [x0, x1, from which tier]
+export const LOW = 1.3;
+export const TALL = 2.6;
+// To hide behind: low (you can see, shoot and jump over it) and tall. The low ones at the bottom go when Vurst goes through them: each has a gate of its own
+export const CRATES = [
+  [-10, -6, 6, 7.4], [6, 10, 6, 7.4], [-14, -10, 14, 15.4], [2, 6, 12.6, 14], [17, 21, 12, 13.4],
+  [-9, -5, 29, 30.4], [6, 10, 31, 32.4], [-2, 2, 34.4, 35.8], [-12, -9, 49, 50.4], [9, 12, 49, 50.4],
+];
+export const SMASHED = 5; // how many of those can be gone through
+export const BLOCKS = [[-5.4, -3.4, 16, 18], [13, 15, 15, 17], [-18, -15.5, 26.5, 29], [14, 16.5, 36, 38.5], [-7, -5, 45.4, 47], [5, 7, 45.4, 47]];
+export const COVER_GATES = CRATES.slice(0, SMASHED).map((_, i) => 'crate' + i);
+// The Gallery: what's round it, and how it's got into. Its floor goes up with the tiers
+export const GALLERY = { x0: -28, x1: -21.4, z0: 12, z1: 38, high: 5.3, w: 0.4, front: [-26.6, -22.8], doors: [[16.6, 20.2, 0], [30, 33.4, 2]] };
+export const BOOM = { x0: 29.5, x1: 33, bits: [[7, 19, 0], [22.2, 34, 2], [37.2, 50, 4]], ways: [[27.5, 29.5, 8.5, 12, 0], [21.5, 29.5, 28, 30.8, 2], [14.5, 29.5, 46.4, 49.2, 4]] };
+// Wreckage, floating: where the Choristers sing from. [x0, x1, z0, z1, how high]
+export const WRECKS = [[-36, -32, 26, 29, 4.4], [37, 41, 24, 27, 4.4], [-34, -30, 50, 54, 6.4], [37, 41, 52, 56, 6.4]];
+export const MODULE = { x0: -9, x1: 9, z0: 59.4, z1: 61.4, high: 12 };
+export const PLUG = { x: 0, y: 4, z: Z(58.7) }; // where the magnet goes
+export const HILL = { x: 0, z: Z(54), rx: 7, rz: 5, y: 3 }; // the ring you've got to be in
+export const inRing = (m) => m.y > HILL.y && ((m.x - HILL.x) / HILL.rx) ** 2 + ((m.z - HILL.z) / HILL.rz) ** 2 < 1;
+export const RIFTS = [[-19, 2, Z(41.5)], [19, 2, Z(41.5)], [-13, 4, Z(55.5)], [13, 4, Z(55.5)]]; // [x, y, z]: where the ones who shoot come out
+export const DOMES = [[0, 2, Z(28)], [-6.5, 4, Z(51.5)], [6.5, 4, Z(51.5)]]; // where a Watcher's dome comes down: the Aisle, and either side of the hill
+export const STARTS = [[0, 0, Z(2)], [-13, 2, Z(26)], [0, 4, Z(48.5)]]; // where you're put if you've got to go again: the way in, the middle tier, the hill
+export const FIVE_BOUNDS = [-46, 46, Z(70), -70];
+export const FIVE_NAV = { minX: -37, maxX: 42, minZ: Z(63), maxZ: -150 };
+// Spots with something to hide behind, on each tier, for whoever wants one: a bit off each side of everything there
+export const SPOTS = [...CRATES, ...BLOCKS].flatMap(([x0, x1, z0, z1]) => {
+  const y = TIERS.findLast((t) => z0 >= t[2])[4];
+  const [x, z] = [(x0 + x1) / 2, (z0 + z1) / 2];
+  return [[x, y, Z(z1 + 0.9)], [x, y, Z(z0 - 0.9)], [x0 - 0.9, y, Z(z)], [x1 + 0.9, y, Z(z)]];
+});
+
+export function layTiers({ box }) {
+  for (const [x0, x1, z0, z1, y] of TIERS) box('deck', x0, x1, -1, y, Z(z1), Z(z0));
+  const flight = (x0, x1, z0, y) => { for (let k = 0; k < STEPS; k++) box('deckstep', x0, x1, y, y + (2 * (k + 1)) / STEPS, Z(z0 + (RISE * (k + 1)) / STEPS), Z(z0 + (RISE * k) / STEPS)); };
+  for (const [x0, x1, n] of FLIGHTS) flight(x0, x1, TIERS[n][3] - RISE, TIERS[n][4]);
+  CRATES.forEach(([x0, x1, z0, z1], i) => { const y = TIERS.findLast((t) => z0 >= t[2])[4]; box('deckwall', x0, x1, y, y + LOW, Z(z1), Z(z0), i < SMASHED ? { gate: COVER_GATES[i] } : {}); });
+  for (const [x0, x1, z0, z1] of BLOCKS) { const y = TIERS.findLast((t) => z0 >= t[2])[4]; box('deckwall', x0, x1, y, y + TALL, Z(z1), Z(z0)); }
+  // the Gallery
+  const G = GALLERY;
+  const wall = (x0, x1, z0, z1, y0 = 0, y1 = G.high) => box('deckwall', x0, x1, y0, y1, Z(z1), Z(z0));
+  wall(G.x0 - G.w, G.x0, G.z0, G.z1, -1), wall(G.x0 - G.w, G.x1 + G.w, G.z1, G.z1 + G.w, -1);
+  wall(G.x0 - G.w, G.front[0], G.z0, G.z0 + G.w), wall(G.front[1], G.x1 + G.w, G.z0, G.z0 + G.w), wall(G.front[0], G.front[1], G.z0, G.z0 + G.w, 2.8);
+  let from = G.z0;
+  for (const [a, b, y] of G.doors) wall(G.x1, G.x1 + G.w, from, a), wall(G.x1, G.x1 + G.w, a, b, y + 2.7), (from = b);
+  wall(G.x1, G.x1 + G.w, from, G.z1);
+  box('deckwall', G.x0 - G.w, G.x1 + G.w, G.high, G.high + 0.4, Z(G.z1 + G.w), Z(G.z0));
+  flight(G.x0, G.x1, 24, 0), box('deck', G.x0, -22, -1, 2, Z(G.z1), Z(24 + RISE)), box('deck', G.x0, -22, -1, 0, Z(24 + RISE), Z(24));
+  box('deckwall', G.x0, G.x0 + 2.4, 0, LOW, Z(22), Z(20.8));
+  // the Boom, and the ways off it
+  for (const [z0, z1, y] of BOOM.bits) box('deck', BOOM.x0, BOOM.x1, y - 1, y, Z(z1), Z(z0));
+  for (const [x0, x1, z0, z1, y] of BOOM.ways) box('deck', x0, x1, y - 0.5, y, Z(z1), Z(z0));
+  for (const [x0, x1, z0, z1, y] of WRECKS) box('deck', x0, x1, y - 0.7, y, Z(z1), Z(z0));
+  box('deckwall', MODULE.x0, MODULE.x1, 0, MODULE.high, Z(MODULE.z1), Z(MODULE.z0));
+}
+
+// How high the floor is there; and is there one, or is it a long way down?
+export const floorAt = (x, z, y = 9) => groundUnder(x, z, y);
+export const edge = (x, y, z) => groundUnder(x, z, y + 0.6, 0.1) < y - 2.7;
+// Inside a tier, and not on the very edge of it: where somebody's left lying who went over
+export function inside(x, y, z) {
+  const [x0, x1, z0, z1, top] = TIERS.findLast((t) => Z(t[2]) >= z) ?? TIERS[0];
+  const at = [Math.max(x0 + 1.2, Math.min(x1 - 1.2, x)), top, Math.max(Z(z1) + 1.2, Math.min(Z(z0) - 1.2, z))];
+  return [at[0], Math.max(top, groundUnder(at[0], at[2], 9)), at[2]];
+}
+// One of them, moved: up a step, off a ledge, and round what's solid. (dx, dz: m.) Gives [did it go in x, did it go in z]. brave: it'll go right off the edge
+// up: how high a thing it'll get up on to
+export function shift(h, i, dx, dz, r, brave = false, up = 0.55) {
+  const went = [true, true];
+  for (const k of [0, 1]) {
+    const [x, z] = k ? [h.x[i], h.z[i] + dz] : [h.x[i] + dx, h.z[i]];
+    let hit = false;
+    eachBox(x - r, z - r, x + r, z + r, (b) => (!b.people && b.max.y > h.y[i] + up && b.min.y < h.y[i] + 1.6 ? (hit = true) : false));
+    if (hit || (!brave && edge(x + Math.sign(k ? 0 : dx) * r, h.y[i], z + Math.sign(k ? dz : 0) * r))) { went[k] = false; continue; }
+    (h.x[i] = x), (h.z[i] = z);
+    if (up > 0.55) { const y = groundUnder(x, z, h.y[i] + up, 0.1); if (y > h.y[i] + 0.55) (h.y[i] = y), (h.vy[i] = 0); }
+  }
+  return went;
+}
+// And down, if there's nothing under it
+export function settle(h, i, dt, g = 20) {
+  const floor = groundUnder(h.x[i], h.z[i], h.y[i] + 0.55, 0.15);
+  if (h.y[i] <= floor + 0.01 && h.vy[i] <= 0) return void ((h.y[i] = floor), (h.vy[i] = 0));
+  (h.vy[i] -= g * dt), (h.y[i] = Math.max(floor, h.y[i] + h.vy[i] * dt));
+  if (h.y[i] === floor) h.vy[i] = 0;
+}

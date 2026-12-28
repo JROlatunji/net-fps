@@ -3,7 +3,8 @@
 // the other agent's kneelers/attacks.js (royalvows.js pose; gunfire.js draws it), and follows you while it's at it: backing off isn't enough, going sideways, jumping or a wall is.
 // The rest prowl round you, close, till there's room. Every number's Claude's, NOT approved.
 import { CHASING, RECOVERING, WINDING } from './horde.js';
-import { DECKS } from './deckplan.js';
+import { DECKS, FIVE } from './deckplan.js';
+import { edge } from './tiers.js';
 import { rayWall } from './geo.js';
 
 export const F = {
@@ -110,6 +111,7 @@ function open(h, i, m) {
 }
 // (none of them runs off the edge after you)
 function kept(h, i, speed, x, z) {
+  if (FIVE) return [speed, edge(h.x[i] + Math.sign(x) * 0.7, h.y[i], h.z[i]) ? 0 : x, edge(h.x[i], h.y[i], h.z[i] + Math.sign(z) * 0.7) ? 0 : z];
   const o = DECKS[0];
   if ((h.x[i] < o.x0 + 0.7 && x < 0) || (h.x[i] > o.x1 - 0.7 && x > 0)) x = 0;
   if ((h.z[i] < o.z0 + 0.7 && z < 0)) z = 0;

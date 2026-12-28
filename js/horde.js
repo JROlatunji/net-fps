@@ -56,6 +56,11 @@ export const CARVER2 = 30; // and a small one of two of them, to learn on
 export const STARER2 = 31;
 export const WATCHER = 32; // and on the last deck's one big fight (finale.js): a ring of hands round a light, drifting about, with a beam that hurts;
 export const SINGER = 33; // and one of the Choir, up on a ledge, singing at you
+export const SPACER = 34; // and the last fight as a gunfight (docs/level-3-gunfight.md; foes.js moves them): a Frank, that was an astronaut once;
+export const USHER = 35; // one that shoots back;
+export const PALLBEARER = 36; // one with a coffin lid;
+export const GLUTTON = 37; // one that goes off;
+export const COUPLE = 38; // and half of a very happy couple. (Its Chorister's a SINGER, and its Watcher a WATCHER)
 export const devotee = (kind) => kind >= CULTIST; // (any of the cult: there's nothing wet in them, and they go into their own eye. implode.js)
 export const intern = (kind) => kind === INTERN || kind === DRESSED || kind === PSYCHO;
 export const crawls = (id, kind) => kind !== PSYCHO && id % 5 < 2; // (some of them never get up off the floor, and they're quicker)
@@ -106,6 +111,12 @@ export const KINDS = [
   // (the last deck's one big fight: finale.js moves them. NOT approved)
   { name: 'Watcher', hp: 160, run: 0, reach: 0, dmg: 0, windup: 1, radius: 0.75, height: 1.7, boss: true, own: true },
   { name: 'Chorister', hp: 110, run: 0, reach: 0, dmg: 0, windup: 1, radius: 0.5, height: 2, boss: true, own: true },
+  // (the gunfight's: what they do and how hard is in foes.js. NOT approved)
+  { name: 'Frank', hp: 70, run: 0, reach: 0, dmg: 0, windup: 1, radius: 0.36, height: 2.1, own: true },
+  { name: 'Usher', hp: 230, run: 0, reach: 0, dmg: 0, windup: 1, radius: 0.4, height: 2.3, own: true },
+  { name: 'Pallbearer', hp: 250, run: 0, reach: 0, dmg: 0, windup: 1, radius: 0.5, height: 2.3, own: true },
+  { name: 'Glutton', hp: 90, run: 0, reach: 0, dmg: 0, windup: 1, radius: 0.62, height: 1.7, own: true },
+  { name: 'The Couple', hp: 501, run: 0, reach: 0, dmg: 0, windup: 1, radius: 0.7, height: 2.9, boss: true, own: true },
 ];
 // In the random city they're quicker and nastier (Jamal, Dec 23: "scarier, faster
 // and more aggressive"; every number Claude's, NOT approved). You sprint at 8.5

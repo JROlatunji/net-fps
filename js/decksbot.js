@@ -1,6 +1,7 @@
 import { CLIMBING, KINDS, KNEELER, PACKED, SINGER, WATCHER } from './horde.js';
 import { ALTAR, DECKS, PERCHES } from './deckplan.js';
 import { D } from './decks.js';
+import { place, target } from './fivebot.js'; // (the last fight as a gunfight)
 import { slotOf } from './lords.js';
 
 const far = (p, x, z) => Math.hypot(p.m.x - x, p.m.z - z);
@@ -33,6 +34,7 @@ export function deckJob(world, p, horde) {
     const z = lead ? o.z1 + 4 : o.z1 - 3;
     return { job: 'wait', at: [((mine % 4) - 1.5) * 1.1, 0, z - Math.floor(mine / 4)], dogs: [] };
   }
+  if (V.f) { const o = place(world, V, p, Math.max(0, mine), bots.length); return { job: o.job, at: o.at, dogs: [], alone: false }; }
   if (V.act === 'altar') return go('plug', ALTAR.x + ((mine % 5) - 2) * 1.2, ALTAR.z + ALTAR.d + (!real.length || V.t > D.lone ? 0.7 : 4));
   const lords = V.lords.filter((L) => !L.dead).map((L) => ({ L, i: slotOf(h, L.id) })).filter((q) => q.i >= 0);
   const pos = ({ i }) => [h.x[i], h.z[i], h.yaw[i]];
@@ -109,7 +111,9 @@ export function deckHands(world, p, job, input) {
     const h = world.horde;
     const V = world.dir.dk;
     let best = null;
-    if (V && V.act !== 'in' && V.act !== 'on') for (let i = 0; i < h.used; i++) {
+    const aim = V?.f && V.act === 'fight' ? target(world, V, p) : null;
+    if (aim) best = aim;
+    else if (V && !V.f && V.act !== 'in' && V.act !== 'on') for (let i = 0; i < h.used; i++) {
       if (!h.on[i] || h.state[i] === CLIMBING || h.y[i] < -0.5) continue;
       const L = V.lords.find((l) => l.id === h.id[i]);
       if (L && (!L.up || L.dead)) continue;
@@ -126,7 +130,7 @@ export function deckHands(world, p, job, input) {
     made.yaw = input.yaw + Math.max(-0.25, Math.min(0.25, off));
     const by = made.yaw - input.yaw;
     (made.f = f * Math.cos(by) - s * Math.sin(by)), (made.s = s * Math.cos(by) + f * Math.sin(by));
-    made.pitch = Math.atan2(h.y[i] + KINDS[h.kind[i]].height * 0.6 - p.m.y - 1.6, Math.max(1, d));
+    made.pitch = Math.atan2((best.at?.[1] ?? h.y[i] + KINDS[h.kind[i]].height * 0.6) - p.m.y - 1.6, Math.max(1, d));
     made.atk = Math.abs(off) < 0.3;
     return made;
   }

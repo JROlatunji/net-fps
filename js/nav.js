@@ -63,7 +63,7 @@ class Region {
       if (b.kind === 'building' || b.pew !== undefined) continue;
       if (x >= b.min.x - 0.15 && x <= b.max.x + 0.15 && z >= b.min.z - 0.15 && z <= b.max.z + 0.15) out.push([b.max.y, b]);
     }
-    if (MAP.seed < 0 && x > CHURCH.x0 && x < CHURCH.x1 && z > CHURCH.z0 && z < CHURCH.z1) out.push([FLOOR + PEW.h, PEWTOP]);
+    if (MAP.seed === -2 && x > CHURCH.x0 && x < CHURCH.x1 && z > CHURCH.z0 && z < CHURCH.z1) out.push([FLOOR + PEW.h, PEWTOP]);
     out.sort((a, b) => a[0] - b[0]);
     return out.filter((t, i) => i === 0 || t[0] - out[i - 1][0] >= 0.05);
   }

@@ -1,0 +1,231 @@
+// Level 3's last fight, as a gunfight: “Five Minutes to Cake” (docs/level-3-gunfight.md, locked; the Groom, Dec 28). The cake's coming down: five minutes to shoot your way up three tiers to the experimental module, plug the
+// magnet in, and hold the hill while it charges. The more it charges the more it pulls: their hats, their lids, them, and then the cake. Who comes, when, and how many; the clock; and the hill.
+// decks.js calls this instead of finale.js (deckplan.js FIVE; ?fight=0 is how it was). foes.js and bosses.js have what they do, tiers.js where it is, gunview.js what you see. No three.js.
+// The shape of it's his. All of the numbers are Claude's, NOT approved: they're for playing.
+import { CHASING, GLUTTON, KNEELER, PALLBEARER, SPACER, USHER, WATCHER, removeHotdog, spawnHotdog } from './horde.js';
+import { COVER_GATES, DOMES, HILL, MODULE, PLUG, RIFTS, STARTS, TIERS, Z, inRing } from './tiers.js';
+import { DOING, add, addPair, addSinger, doing, dropDome, guard, killed, newFoes, packFoes, pull, say, stepFoes, P as FOES } from './foes.js';
+import { bossGone, packBoss, stepBoss, wakeBoss } from './bosses.js';
+
+export const T = {
+  clock: [300, 220, 135], more: 15, // s you've got, from each of the three places you can start from; and more, each time you start from the same one again
+  par: [58, 95, 150, 190], // s in that an ordinary team's done with the bottom, Vurst, the middle and Fûtlong
+  pace: [0.6, 1.7, 1.5], // behind that, fewer of them; ahead of it, more: from, to, how quickly
+  many: [1.5, 1.4], // how many, at the bottom and in the middle: times what's written below
+  bored: [80, 0, 85], // s, and the next part starts, whoever's left
+  quiet: [4, 5, 0, 10], // s of nothing after each
+  late: 4.6, won: 7.5,
+  hill: { long: 75, tug: 1.6, sing: 0.5, pulls: [0.25, 0.5, 0.75], every: 3.6 },
+};
+const LEGS = ['bottom', 'vurst', 'middle', 'futlong', 'plug', 'hill'];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const r1 = (v) => Math.round(v * 10) / 10;
+
+// Ready. d: the director's; what it keeps, if you've got to go again, is where from (d.base), and how many times it's been from there
+export function layFive(world, V, d) {
+  d.base ??= 0;
+  d.again = d.goes ? (d.again ?? 0) + 1 : 0;
+  Object.assign(V, { plain: true, f: newFoes(), from: d.base, clock: T.clock[d.base] + T.more * d.again, leg: ['bottom', 'middle', 'plug'][d.base], legT: 0, spent: 0, queue: [], started: false, rest: 0, charge: 0, pulled: 0, f_: 1, wall: Z(MODULE.z0), wrecks: [0, 1], boss: null });
+  V.f_ = 1;
+  for (const [n, g] of COVER_GATES.entries()) world.gates[g] = d.base && n % 2 ? 0 : 1;
+}
+// (the ones who are praying, as you come in)
+export const praying = (V, many) => (V.from ? 0 : Math.round(2 + 2.2 * many ** 0.9 * V.ease));
+
+export function stepFive(world, V, dt, many, up, d) {
+  const h = world.horde;
+  if (V.act === 'late') {
+    // (that's it: it's gone over your heads, and down. Nobody gets hurt, watching)
+    if (V.t > T.late && !world.fail) world.fail = 0.05;
+    return;
+  }
+  V.clock -= dt, (V.spent += dt), (V.legT += dt);
+  const k = (many ** 0.9) * V.ease;
+  V.kneelers = (n) => { for (let j = 0; j < n; j++) over(world, V, up); };
+  if (V.clock <= 0) {
+    (V.act = 'late'), (V.t = 0), (V.clock = 0);
+    d.late = (d.late ?? 0) + 1;
+    return void say(world, 'late');
+  }
+  stepBoss(world, V, dt, up);
+  stepFoes(world, V, dt, up);
+  if (V.rest > 0) { V.rest -= dt; return; }
+  const left = [...V.f.all.values()].filter((f) => !['soloist'].includes(f.kind) && f.wreck === undefined && !f.ally && f.kind !== WATCHER).length + crowd(h);
+  const next = (leg, quiet = 0) => { (V.leg = leg), (V.legT = 0), (V.started = false), (V.queue = []), (V.rest = quiet); say(world, 'leg', { n: LEGS.indexOf(leg) }); };
+  const leg = { bottom, vurst, middle, futlong, plug, hill }[V.leg];
+  leg(world, V, dt, { k, many, up, left, next, d });
+}
+const crowd = (h) => { let n = 0; for (let i = 0; i < h.used; i++) if (h.on[i] && h.kind[i] === KNEELER && !h.side[i]) n++; return n; };
+// How many more, or fewer, by how you're doing against the clock
+const paced = (V, n) => { const by = T.par[n] - (V.from ? T.clock[0] - T.clock[V.from] : 0); V.f_ = by > 10 ? clamp(1 + ((by - V.spent) / by) * T.pace[2], T.pace[0], T.pace[1]) : 1; };
+// One lot after another: [s in at the latest, how many can be left before it comes sooner, what comes]
+function squads(world, V, left, list) {
+  if (!V.started) (V.started = true), (V.queue = list), (V.gap = 0);
+  V.gap += 1 / 30;
+  const q = V.queue[0];
+  if (q && (V.legT >= q[0] || (left <= q[1] && V.gap > 1.4))) V.queue.shift(), (V.gap = 0), q[2]();
+  return !V.queue.length;
+}
+const some = (v) => Math.max(0, Math.round(v));
+
+function bottom(world, V, dt, { k, left, next, d }) {
+  const f = V.f_ * T.many[0];
+  const at = [RIFTS[0], RIFTS[1]];
+  const out = squads(world, V, left, [
+    [0.6, 99, () => mob(world, V, at[0], some(2 + 4 * k * f))],
+    [13, 3 + k, () => (mob(world, V, at[1], some(1 + 3.4 * k * f)), V.kneelers(some(1 + 2 * k)))],
+    [30, 3 + k, () => (mob(world, V, at[0], some(2 * k * f)), V.kneelers(some(1.2 * k * f)))],
+    [42, 3 + k, () => (squad(world, V, PALLBEARER, at[0], some(0.6 + 0.6 * k * f)), squad(world, V, USHER, at[1], some(0.8 * k * f)), V.kneelers(some(1.6 * k * f)))],
+  ]);
+  if ((out && V.legT > 34 && left <= 1 + 0.6 * k) || V.legT > T.bored[0]) next('vurst', 1.2);
+  void d, dt;
+}
+function vurst(world, V, dt, { many, k, left, next, d, up }) {
+  if (!V.started) (V.started = true), (V.more = 7), wakeBoss(world, V, 'vurst', many);
+  if (V.boss?.dead) {
+    bossGone(world, V);
+    if (d.base < 1) (d.base = 1), (d.again = 0), (d.goes = 0);
+    return paced(V, 1), next('middle', T.quiet[1]);
+  }
+  if ((V.more -= dt) <= 0) (V.more = 6.5), left < 4 + 2 * k && V.kneelers(some(0.8 + 0.8 * k));
+  void up;
+}
+function middle(world, V, dt, { k, left, next }) {
+  const f = V.f_ * T.many[1];
+  const out = squads(world, V, left, [
+    [0.5, 99, () => (dropDome(world, V, DOMES[0]), squad(world, V, USHER, [0, 2, DOMES[0][2]], 1 + some(0.4 * k), 1.6), mob(world, V, RIFTS[1], some(1.6 * k * f)))],
+    [5, 99, () => (V.singers = 1 + some(0.5 * k))],
+    [15, 3 + k, () => (squad(world, V, GLUTTON, RIFTS[0], some(1.4 + 0.8 * k), 2.6), V.kneelers(some(1 + 2.6 * k * f)))],
+    [28, 3 + k, () => (mob(world, V, RIFTS[1], some(1.8 * k * f)), V.kneelers(some(k * f)))],
+    [42, 3 + k, () => (squad(world, V, PALLBEARER, RIFTS[1], some(0.4 + 0.5 * k * f)), squad(world, V, USHER, RIFTS[0], some(0.7 * k * f)), squad(world, V, GLUTTON, RIFTS[1], some(0.6 * k), 2.4), V.kneelers(some(1.6 * k * f)))],
+  ]);
+  choir(world, V, dt);
+  const dome = [...V.f.all.values()].some((o) => o.kind === WATCHER);
+  if ((out && V.legT > 30 && left <= 1 + 0.6 * k && !dome) || V.legT > T.bored[2]) (V.singers = 1), next('futlong', 1);
+}
+function futlong(world, V, dt, { many, k, left, next, d }) {
+  if (!V.started) (V.started = true), (V.more = 8), (V.wrecks = [0, 1, 2, 3]), wakeBoss(world, V, 'futlong', many);
+  choir(world, V, dt);
+  if (V.boss?.dead) {
+    bossGone(world, V);
+    if (d.base < 2) (d.base = 2), (d.again = 0), (d.goes = 0);
+    return paced(V, 3), (V.singers = 0), next('plug', 2.5);
+  }
+  if ((V.more -= dt) <= 0) (V.more = 7), left < 3 + 1.6 * k && V.kneelers(some(0.6 + 0.6 * k));
+}
+// Nothing at all, for a bit; and then somebody gets there
+function plug(world, V, dt, { up, next }) {
+  const by = up.find((p) => p.m.y > HILL.y && Math.hypot(p.m.x - PLUG.x, p.m.z - PLUG.z) < 3.2);
+  if (!by) return;
+  (V.plug = PLUG), (V.charge = 0), (V.pulled = 0), (V.wrecks = [2, 3]);
+  say(world, 'plug', { p: by.id });
+  next('hill', 1.4);
+}
+function hill(world, V, dt, { k, many, up, left, next, d }) {
+  const H = T.hill;
+  const on = up.some((p) => inRing(p.m));
+  const sung = V.boss && !V.boss.dead && V.boss.do === 'sing';
+  // (a Frank at the plug, or her: it goes back down. Nobody in the ring: it waits. And it never gives back a quarter it's had)
+  const floor = V.pulled ? H.pulls[V.pulled - 1] * H.long : 0;
+  V.back = V.f.tug > 0 || sung ? 1 : 0;
+  V.on = on ? 1 : 0;
+  V.charge = clamp(V.charge + dt * ((on && !V.f.tug && !sung ? 1 : 0) - (V.f.tug > 0 ? H.tug : 0) - (sung ? H.sing : 0)), floor, H.long);
+  if (V.charge >= H.long) return win(world, V);
+  if (V.pulled < 3 && V.charge >= H.pulls[V.pulled] * H.long) {
+    V.pulled++;
+    pull(world, V, ['hats', 'lids', 'franks'][V.pulled - 1]);
+    if (V.pulled === 2) wakeBoss(world, V, 'ghrill', many);
+    if (V.pulled === 3) addPair(world, V, [0, 2, Z(33)]), many > 5 && addPair(world, V, [-9, 2, Z(36)]);
+  }
+  if (V.boss?.dead) bossGone(world, V), V.kneelers(some(1 + k));
+  if (!V.started) (V.started = true), (V.more = 0), (V.wave = 0), (V.singers = 1);
+  choir(world, V, dt);
+  // everything they've got: up the steps, over the edges, and out of the rifts
+  if ((V.more -= dt) <= 0 && left < 7 + 5 * k) {
+    const f = V.f_;
+    const n = V.wave++;
+    V.more = H.every;
+    const at = RIFTS[n % 2];
+    if (V.pulled < 3) mob(world, V, at, some(0.8 + 1.3 * k * f), n % 3 === 0, 0.6);
+    if (n % 2 && V.pulled < 3) V.kneelers(some(0.7 + 0.9 * k * f));
+    if (V.pulled >= 3) V.kneelers(some(0.8 + 1.1 * k * f));
+    if (n % 4 === 2) squad(world, V, USHER, RIFTS[2 + (n % 2)], some(0.4 + 0.45 * k));
+    if (n % 5 === 3) squad(world, V, V.pulled < 2 ? PALLBEARER : GLUTTON, at, some(0.5 + 0.4 * k), 2);
+  }
+  void next, d;
+}
+function choir(world, V, dt) {
+  if (!V.singers || (V.singIn = (V.singIn ?? 1) - dt) > 0) return;
+  let n = 0;
+  for (const f of V.f.all.values()) if (f.wreck !== undefined) n++;
+  if (n < V.singers) addSinger(world, V), (V.singIn = 9);
+}
+function win(world, V) {
+  (V.act = 'clear'), (V.t = 0), (V.charge = T.hill.long);
+  say(world, 'charged');
+  // (everybody left goes up on it, one way or another: gunview.js)
+  bossGone(world, V);
+  const h = world.horde;
+  V.f.shots.length = 0;
+  for (let i = 0; i < h.used; i++) if (h.on[i]) say(world, 'swept', { id: h.id[i], kind: h.kind[i], x: r1(h.x[i]), y: r1(h.y[i]), z: r1(h.z[i]) }), removeHotdog(h, i);
+  V.f.all.clear();
+  for (const p of world.players.values()) if (p.c.down) world.events.push({ k: 'heal', p: p.id, up: 1 }), Object.assign(p.c, { down: 0, held: null, hp: p.c.maxHp }), (p.revive = 0);
+}
+
+// Franks, and whoever's driving them
+function mob(world, V, [x, y, z], n, led = true, plug = 0) {
+  const boss = led ? add(world, V, USHER, x, y, z, { shell: FOES.usher.shell, led: 1 }) : null;
+  if (boss) doing(boss, 'out', 1);
+  for (let j = 0; j < n; j++) {
+    const a = j * 2.4;
+    const f = add(world, V, SPACER, x + Math.sin(a) * (0.7 + 0.24 * j), y, z + Math.cos(a) * (0.7 + 0.14 * j), { boss: boss?.id ?? 0, plug: world.rand() < plug, hat: V.bare ? 0 : 1 });
+    if (f) doing(f, 'out', 0.5 + 0.13 * j);
+  }
+  say(world, 'rift', { x: r1(x), y, z: r1(z) });
+}
+function squad(world, V, kind, [x, y, z], n, wide = 1.5) {
+  for (let j = 0; j < n; j++) {
+    const f = add(world, V, kind, x + (j - (n - 1) / 2) * wide, y, z + (j % 2) * 0.8, kind === PALLBEARER && V.pulled >= 2 ? { lid: 0 } : {});
+    if (f) doing(f, 'out', 0.7 + 0.3 * j);
+  }
+  if (n) say(world, 'rift', { x: r1(x), y, z: r1(z) });
+}
+// A Kneeler, up over the edge of whatever tier most of you are on, and behind you if it can
+function over(world, V, up) {
+  const m = up[Math.floor(world.rand() * up.length)]?.m ?? { x: 0, y: 0, z: Z(4), yaw: 0 };
+  const n = m.y > 3 ? 2 : m.y > 1.4 ? 1 : 0;
+  const [x0, x1, z0, z1, y] = TIERS[n];
+  let best = null;
+  for (let j = 0; j < 9; j++) {
+    const e = world.rand() < 0.5 ? -1 : 1;
+    let z = z0 + 1.5 + world.rand() * (z1 - z0 - 3);
+    if (n === 0 && e < 0) z = 1.5 + 8.5 * world.rand(); // (the Gallery's along there)
+    if (n === 0 && e > 0 && z > 7.5 && z < 13) z = 3; // (and the way out on to the Boom)
+    if (n === 1 && e < 0) z = 39.6 + 3 * world.rand();
+    if (n === 1 && e > 0 && z > 27 && z < 32) z += 5;
+    if (n === 2 && e > 0 && z > 45.4 && z < 50.2) z += 5;
+    const at = [e < 0 ? x0 + 0.6 : x1 - 0.6, Z(z), (e * Math.PI) / 2];
+    const d = Math.hypot(at[0] - m.x, at[1] - m.z);
+    const seen = ((at[0] - m.x) * -Math.sin(m.yaw ?? 0) + (at[1] - m.z) * -Math.cos(m.yaw ?? 0)) / (d || 1);
+    const score = Math.abs(d - 12) + 5 * seen + 2 * world.rand();
+    if (!best || score < best.score) best = { at, score };
+  }
+  const [x, z, yaw] = best.at;
+  const i = spawnHotdog(world.horde, KNEELER, { kind: 'hole', x, y, z, yaw, spread: 0 }, true, world.rand);
+  if (i >= 0) say(world, 'climb', { x: r1(x), z: r1(z) });
+  return i;
+}
+
+export { guard as guardFive };
+export function fiveEvent(world, V, e) {
+  if (e.k === 'kill') killed(world, V, e);
+}
+export const startAt = (V, k) => { const [x, y, z] = STARTS[V.from]; return [x + ((k % 5) - 2) * 1.3, y, z + Math.floor(k / 5) * 1.2]; };
+void CHASING;
+
+// For the snapshot: the clock; how far on it is; the hill: how much it's charged, if somebody's in the ring, if it's going backwards; and everybody
+export const packFive = (V) => ({
+  cl: r1(V.clock), lg: LEGS.indexOf(V.leg),
+  ...(V.leg === 'hill' ? { hd: Math.round((V.charge / T.hill.long) * 1000) / 1000, in: V.on ?? 0, bk: V.back ?? 0, pu: V.pulled } : {}),
+  ...packFoes(V), ...packBoss(V, DOING),
+});

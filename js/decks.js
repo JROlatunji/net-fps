@@ -1,11 +1,13 @@
 // The altar encounter. One arena, from the entrance to the magnet.
 import { CHASING, KINDS, KNEELER, clearHorde, removeHotdog, spawnHotdog } from './horde.js';
-import { ALTAR, DECKS, DECKS_CP, IN, LOST, OUT, ROOM, STORY, onDeck } from './deckplan.js';
+import { ALTAR, DECKS, DECKS_CP, FIVE, IN, LOST, OUT, ROOM, STORY, onDeck } from './deckplan.js';
+import { T as FIVES, fiveEvent, guardFive, layFive, packFive, praying, startAt, stepFive } from './gunfight.js'; // (the last fight as a gunfight: FIVE)
+import { inside as onTier } from './tiers.js';
 import { guard, kneel, lordKill, packLords, standing, stepLords, wake } from './lords.js';
 import { G, GUNS, gunOf } from './guns.js';
 import { clearFinale, finaleWoke, layFinale, packFinale, startHold, stepFinale, stepHold } from './finale.js';
 
-export const ACTS = ['in', 'fight', 'clear', 'altar', 'on', 'hold']; // (hold: the last deck's magnet's on the altar, and coming on. finale.js)
+export const ACTS = ['in', 'fight', 'clear', 'altar', 'on', 'hold', 'late']; // (late: gunfight.js, the cake's come down) (hold: the last deck's magnet's on the altar, and coming on. finale.js)
 export const D = {
   gather: 8, // s from the first of you on to a deck, till it starts and the rest are fetched
   back: 0.9, fall: 20, // s till you're back; health it costs
@@ -40,7 +42,9 @@ function lay(world, d, n) {
   world.gates[ROOM.gate] = n ? 0 : 1; // (it goes in a moment: stepDecks)
   const o = DECKS[n];
   // the ones who are praying: rows of them, some way in
-  const pray = layFinale(world, V, many, d);
+  if (FIVE) layFive(world, V, d);
+  const pray = FIVE ? praying(V, many) : layFinale(world, V, many, d);
+  if (FIVE) V.guns = 1;
   const wide = 7;
   for (let k = 0; k < pray; k++) {
     const row = Math.floor(k / wide);
@@ -50,18 +54,18 @@ function lay(world, d, n) {
   for (const l of o.lords) if (!d.slain.includes(l[0])) kneel(world, V, l, many * ease);
   if (V.plain) for (const L of V.lords) L.cuts = 3; // (no shell on it, in the one big fight)
   for (const what of d.slain) V.lords.push({ what, small: 0, id: -1, home: o.lords.find((l) => l[0] === what).slice(1, 3), hp: 0, max: 1, up: true, dead: true, cuts: 3, gaze: 0, open: 0, do: 'walk' });
-  h.rules = (id, dmg, by, cause) => guard(world, V, id, dmg, by, cause);
+  h.rules = (id, dmg, by, cause) => (FIVE ? guardFive : guard)(world, V, id, dmg, by, cause);
 }
 const crawl = (world, at, kind) => spawnHotdog(world.horde, kind, at, false, world.rand);
 
 const put = (world, V, p, k = 0) => {
-  const [x, y, z] = DECKS[V.n].rail;
-  p.m = { x: x - 1.6 - (k % 5) * 1.4, y, z: z - 0.4 - Math.floor(k / 5) * 1.2, vx: 0, vy: 0, vz: 0, g: 1, yaw: 0, pitch: 0, k: 1, h: 0, lp: 2 };
+  const [x, y, z] = FIVE ? startAt(V, k) : [DECKS[V.n].rail[0] - 1.6 - (k % 5) * 1.4, DECKS[V.n].rail[1], DECKS[V.n].rail[2] - 0.4 - Math.floor(k / 5) * 1.2];
+  p.m = { x, y, z, vx: 0, vy: 0, vz: 0, g: 1, yaw: 0, pitch: 0, k: 1, h: 0, lp: 2 };
   p.c.kd = 0;
 };
 const lie = (world, V, p, k) => {
   put(world, V, p, k);
-  if (p.edge) [p.m.x, p.m.y, p.m.z] = p.edge;
+  if (p.edge && (!FIVE || p.edge[1] >= 0)) [p.m.x, p.m.y, p.m.z] = p.edge;
 };
 const raise = (world, p) => {
   if (p.c.down) world.events.push({ k: 'heal', p: p.id, up: 1 });
@@ -74,7 +78,7 @@ export function readyDeck(world, p) {
 }
 
 // Nobody's after you yet; or they've stopped, to watch the cake go by; or it's all over (horde.js calm)
-export const deckCalm = (world) => { const V = world.dir.dk; return Boolean(V) && (V.act === 'in' || V.act === 'on' || V.over > 0) ? 'still' : false; };
+export const deckCalm = (world) => { const V = world.dir.dk; return Boolean(V) && (V.act === 'in' || V.act === 'on' || V.act === 'late' || V.over > 0) ? 'still' : false; };
 // Which way they're facing while they are (the magnet's on: right at you)
 export function deckFace(world, x, z) {
   const V = world.dir.dk;
@@ -103,6 +107,7 @@ export function stepDecks(world, d, dt, talk) {
   const up = standing(world, V);
   const who = real(world);
 
+  if (V.act === 'in' && V.from) return void (V.t > 0.25 && begin(world, V, talk)); // (another go, from part way up: gunfight.js)
   if (V.act === 'in') {
     if (V.t > ROOM.opens) world.gates[ROOM.gate] = 0;
     if (V.t > 2) tell('dk20'), tell('dk20b');
@@ -112,7 +117,8 @@ export function stepDecks(world, d, dt, talk) {
     if (V.first >= 0 && (V.hit || (all && V.t - V.first > 1.5) || V.t - V.first > D.gather)) begin(world, V, talk);
     return;
   }
-  if (V.act === 'clear') return void (V.t > D.won && over());
+  if (V.act === 'clear') return void (V.t > (FIVE ? FIVES.won : D.won) && over());
+  if (FIVE) return void (edges(world, V), stepFive(world, V, dt, many, up, d));
   if (V.act === 'hold') {
     edges(world, V);
     if (stepHold(world, V, dt, up, talk, climb)) switchOn(world, V, null);
@@ -163,7 +169,7 @@ function begin(world, V, { tell }) {
   let k = 0;
   for (const p of world.players.values()) {
     if (p.c.down) raise(world, p), put(world, V, p, k++);
-    else if (!onDeck(V.n, p.m.x, p.m.z) && !(V.out.get(p.id) > 0)) put(world, V, p, k++), beat(world, 'fetched', { p: p.id });
+    else if ((V.from || !onDeck(V.n, p.m.x, p.m.z)) && !(V.out.get(p.id) > 0)) put(world, V, p, k++), beat(world, 'fetched', { p: p.id });
   }
   for (let i = 0; i < h.used; i++) if (h.on[i] && h.kind[i] === KNEELER) (h.aggro[i] = 1), (h.state[i] = CHASING), (h.yaw[i] += world.rand() - 0.5);
   beat(world, 'begin', { n: V.n });
@@ -222,10 +228,10 @@ function falls(world, V, dt) {
       continue;
     }
     // (where they were last stood, and not right on the edge: where they'll be lying if they go over it)
-    if (p.m.g && p.m.y > -0.5 && onDeck(V.n, p.m.x, p.m.z)) { const o = DECKS[V.n]; p.edge = [Math.max(o.x0 + 1.2, Math.min(o.x1 - 1.2, p.m.x)), Math.max(0, p.m.y), Math.max(o.z0 + 1.2, Math.min(o.z1 - 1.2, p.m.z))]; }
+    if (p.m.g && p.m.y > -0.5 && onDeck(V.n, p.m.x, p.m.z)) { const o = DECKS[V.n]; p.edge = FIVE ? onTier(p.m.x, p.m.y, p.m.z) : [Math.max(o.x0 + 1.2, Math.min(o.x1 - 1.2, p.m.x)), Math.max(0, p.m.y), Math.max(o.z0 + 1.2, Math.min(o.z1 - 1.2, p.m.z))]; }
     if (p.m.y > LOST) continue;
     // over the edge's dead (his, Dec 28: “falling off the level represents death, not a reset”): down, as if they'd been killed, and lying where they went over, so that somebody can get to them
-    if (!STORY && !p.c.down && !['clear', 'on'].includes(V.act)) {
+    if (!STORY && !p.c.down && !['clear', 'on', 'late'].includes(V.act)) {
       (p.falls = (p.falls ?? 0) + 1), beat(world, 'fell', { p: p.id, n: V.n });
       if (world.hurt(p, 1e5, p.m.x, p.m.z, true) && p.c.down) {
         lie(world, V, p, k++);
@@ -257,6 +263,7 @@ export function deckEvent(world, e) {
   if (!V) return;
   if (V.act === 'in' && (e.k === 'hit' || e.k === 'kill')) V.hit = true;
   if (V.act === 'in' && e.k === 'deck' && e.what === 'up') V.hit = true;
+  if (FIVE) return void fiveEvent(world, V, e);
   if (e.k !== 'kill') return;
   const L = lordKill(world, V, e.id);
   if (L) world.dir.slain.push(L.what);
@@ -268,6 +275,6 @@ export function packDecks(d) {
     n: V.n, a: ACTS.indexOf(V.act), t: Math.round(V.t * 100) / 100, L: packLords(V),
     ...(V.cake >= 0 ? { ck: Math.round(V.cake * 100) / 100 } : {}),
     ...(V.out.size ? { ou: [...V.out.keys()] } : {}),
-    ...packFinale(V), ...(V.guns ? { gu: 1 } : {}),
+    ...(FIVE ? packFive(V) : packFinale(V)), ...(V.guns ? { gu: 1 } : {}),
   };
 }
