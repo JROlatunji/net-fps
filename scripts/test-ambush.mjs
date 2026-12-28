@@ -51,8 +51,9 @@ for (const many of [1, 4, 16]) {
   run(DAZED[0] - 0.3), assert.ok(all.every((p) => p.c.hp === p.c.maxHp), 'a moment to look round');
   run(DAZED[1] + 5), assert.ok(all.some((p) => p.c.hp < p.c.maxHp || p.c.down), 'and then they are on you');
   // and if you've got to start again, you don't have to watch it again; but there you are
-  for (const p of all) (p.c.down = 0), (p.c.hp = p.c.maxHp); // (the game does, before it starts you again; and you're likely dead by now)
-  restartDirector(w, w.checkpoint), run(0.1);
+  // (stood there like that you're likely all dead by now, and it's starting you again by itself: so let it)
+  if (w.wipeT > 0) run(w.wipeT + 0.1);
+  else restartDirector(w, w.checkpoint), run(0.1);
   assert.ok(w.dir.stage === 'decks' && w.dir.dk.act === 'fight' && near().length);
 }
 for (const of of [2, 5, 9, 17, 30]) for (let n = 0; n < of; n++) { const [x, z] = ringed(n, of); assert.ok(!CRATES.concat(BLOCKS).some(([a, b, c, d]) => x > a && x < b && DOOR - z > c && DOOR - z < d), 'not in a crate'); }
