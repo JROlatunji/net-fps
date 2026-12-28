@@ -2916,48 +2916,11 @@
   1.0,
   ""
  ],
- "amb1": [
-  "It’s burning up! Five minutes, and there won’t be any cake!",
-  "af_heart",
-  1.12,
-  ""
- ],
- "amb2": [
-  "The module’s through that door.",
-  "am_michael",
-  1.0,
-  ""
- ],
- "amb3": [
-  "Then why’s it still shut?!",
-  "af_heart",
-  1.12,
-  ""
- ],
  "amb4": [
-  "There it is, right at the top! Run!",
+  "There’s the module, right at the top! Run for it!",
   "af_heart",
   1.12,
   ""
- ],
- "amb5": [
-  "Were they always facing this way?",
-  "af_heart",
-  1.12,
-  ""
- ],
- "amb6": [
-  "No.",
-  "am_michael",
-  1.0,
-  ""
- ],
- "amb7": [
-  "Jamal? Jamal, say something!",
-  "af_heart",
-  1.12,
-  "",
-  "said right"
  ],
  "start2_groom": [
   "Honey, every hit shakes up your champagne. Pop the cork at three or more bubbles, but before ten, or the bottle blows up!",

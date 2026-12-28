@@ -32,6 +32,14 @@ const RUNNERS = 120; // how many of them get to you
 // Where the cake is when the fight starts (tiersview.js fall), as you see it from there; but nearer and smaller, so that the light behind it isn't further off than the game draws (400 m)
 const NEARER = 0.72;
 const CAKE = [70 * NEARER, 1.5 + 148.5 * NEARER, FZ + (Z(400) - FZ) * NEARER, 68 * NEARER];
+// And she goes slowly across, till she's right in front of the sun (the Groom, Dec 28). SUN: which way that is (leapslook.js LOOK side: it's in the sky, so it's the same from anywhere); OVER: where she ends up; and SEAT:
+// where the camera has to be for one to be over the other
+const SUN = V(-0.35, 0.12, -1).normalize();
+const OVER = (() => { const g = V(...CAKE.slice(0, 3)).sub(V(FX, 1, FZ)).normalize(); return SUN.clone().addScaledVector(g, -SUN.dot(g)).normalize().multiplyScalar(70).add(V(...CAKE.slice(0, 3))); })();
+const HEART = 4; // m up her, that it's behind
+const seat = (off) => OVER.clone().setY(OVER.y + HEART).addScaledVector(SUN, -off);
+const FAR = [94, 60]; // m from her, when it happens, and at the end
+const cakeAt = (T) => { const u = clamp((T - A.glow + 2) / (A.eclipse - A.glow + 2)); return V(...CAKE.slice(0, 3)).lerp(OVER, 1 - (1 - u) ** 1.35); };
 const ONE = [0.7, Z(14.2)]; // the one you see look round
 
 // Everybody who's worshipping: in rows, all over all three tiers, with their backs to you. The Aisle's kept clear, and so is where you'll be
@@ -71,6 +79,10 @@ export class Ambush {
     this.swarm = new Swarm(game, L.cult, RUNNERS + 4, { uniforms: L.air_, glsl: L.airGlsl });
     this.root.add(this.sea.root, this.swarm.root);
     this.warm = view.tiers.hot.map((l) => l.c.clone());
+    // (what she's made of, and the sky: they go dark as she goes over the sun)
+    this.icing = [];
+    view.tiers.cake?.traverse((o) => { for (const m of o.isMesh ? [o.material].flat() : []) if (!this.icing.some((q) => q.m === m)) this.icing.push({ m, c: m.color?.clone(), e: m.emissive?.clone() }); });
+    this.night = ['low', 'mid', 'high'].map((k) => L.uni[k]?.value).filter(Boolean).map((v) => ({ v, c: v.clone() }));
     // the doors, in two
     const hull = new THREE.Color(L.look.hull);
     const tone = (k) => [hull.r * k, hull.g * k, hull.b * k, 0];
@@ -150,6 +162,7 @@ export class Ambush {
     // (and the fight has back what it lent)
     for (const o of [this.view.swarm.root, this.view.pray.root, this.view.points.root]) o.visible = true;
     this.view.tiers.hot.forEach((l, n) => l.c.copy(this.warm[n]));
+    this.shade(0);
     for (const f of this.crew) { f.changing?.dispose(); for (const m of f.marks) m.geometry.dispose(), m.material.dispose(); f.root.removeFromParent(), f.dispose(); }
     this.rings.hide();
     this.crew = [];
@@ -172,7 +185,7 @@ export class Ambush {
     for (const o of [S.space, S.cake, S.burning, S.halo, S.streaks, S.crumbs, S.globe, S.rim]) o.visible = burn;
     for (const o of [...S.last, ...S.franks]) o.root.visible = false; // (nobody's one of those yet)
     view.borrow(true), (view.root.visible = this.root.visible = !burn), (view.el.hidden = true);
-    if (burn) S.cake.scale.setScalar(3.4 / 0.6), S.low(this.s + 2, time);
+    if (burn) this.shade(0), S.cake.scale.setScalar(3.4 / 0.6), S.low(this.s + 2, time);
     else {
       this.place(T, dt, time);
       this.people(T, dt, time);
@@ -184,7 +197,7 @@ export class Ambush {
     const loud = T < A.look ? mix(0.12, 0.8, soft((T - A.shut) / (A.bang - A.shut + 1.5))) * (burn ? 0 : 1) : 0;
     chant(game.sound, loud, T < A.bang ? 700 : 9000, T - CHANT.from);
     levelSong(game.sound, 1000 + time, false, T > A.look);
-    this.pad(T > A.glow + 0.3 ? (0.045 + 0.035 * soft((T - A.near - 3) / 3) * (1 - soft((T - 47.4) / 0.8) * 0.45)) * soft((T - A.glow - 0.3) / 2) * (1 - soft((T - A.end + 0.6) / 0.6)) + 0.05 * soft((T - A.lift) / 1) : 0);
+    this.pad(T > A.near + 2 ? (0.05 + 0.05 * this.bloom(T)) * (0.25 * soft((T - A.near - 2) / 3) + 0.75 * soft((T - A.eclipse) / 0.8)) * (1 - soft((T - A.end + 0.6) / 0.6)) + 0.05 * soft((T - A.lift) / 1) : 0);
   }
 
   // Where it all is: the tiers, as they are when the fight starts, with five minutes on the clock
@@ -203,8 +216,9 @@ export class Ambush {
     const call = soft((T - A.bang - 0.8) / 1.5) * (0.8 + 0.2 * Math.sin(time * 3.2));
     tiers.halo.scale.setScalar(5 + 13 * call), (tiers.lamp.k = 0.7 + 2.4 * call), (tiers.lamp.r = 14 + 12 * call);
     // it's on fire, up there
-    const calm = soft((T - A.glow) / 1.2);
-    const [x, y, z, size] = CAKE;
+    const calm = soft((T - A.eclipse + 0.8) / 1.2);
+    const [x, y, z] = (this.C = cakeAt(T)).toArray();
+    const size = CAKE[3];
     if (tiers.cake) tiers.cake.position.set(x, y, z), tiers.cake.scale.setScalar(size);
     tiers.flames.forEach((s, i) => {
       const u = (time * 0.9 + some(i)) % 1;
@@ -235,7 +249,7 @@ export class Ambush {
     const { station: S } = this;
     const turn = (f, b, x, z) => Bay.prototype.turn.call(this, f, b, x, z);
     // (how bad it's got: in jerks. And the cake puts it right)
-    const cured = soft((T - A.turn - 0.4) / 0.9);
+    const cured = soft((T - A.turn - 0.8) / 1.2);
     const bad = clamp((T - A.change) / 7) * (1 - cured);
     this.spots = [];
     this.crew.forEach((f, n) => {
@@ -244,7 +258,7 @@ export class Ambush {
       f.was.clear();
       // to the doors, and out of them, and as far as you get
       const start = A.bang + 0.12 + 0.05 * n;
-      const stop = 14.2;
+      const stop = A.bang + 5.4;
       const k = clamp((T - start) / (stop - start));
       const along = k * k * (3 - 2 * k) * 0.45 + k * 0.55;
       const speed = T > start && k < 1 ? 5.4 * Math.min(1, (1 - k) * 5) : 0;
@@ -278,17 +292,17 @@ export class Ambush {
       const from = A.mark + 0.3 + 0.35 * some(n, 36) * (n ? 1 : 0);
       const done = clamp((T - from) / 3.3);
       const late = 0.3 * some(n, 37) * (n ? 1 : 0);
-      const gone = clamp((T - A.turn - 0.15 - late) / 0.55);
-      const gold = clamp((T - A.turn - 0.6 - late) / 1.3);
-      f.changing?.update(T - A.change, clamp((T - A.turn - 0.35 - late) / 1.5), time);
+      const gone = clamp((T - A.turn + 0.7 - late) / 0.5);
+      const gold = clamp((T - A.turn + 0.3 - late) / 0.7);
+      f.changing?.update(T - A.change, clamp((T - A.turn - 0.7 - late) / 1.6), time);
       for (const [k, m] of f.marks.entries()) {
         const { at, size, out } = m.userData;
         m.visible = k ? gold > 0 : done > 0 && gone < 1;
         m.position.copy(at).addScaledVector(out, f.changing?.fat ?? 0);
-        m.scale.copy(size).multiplyScalar(1 + 0.05 * bad * w(11) * (k ? 0 : 1) + (k ? 0.35 * Math.exp(-(((T - A.turn - 1.9 - late) / 0.12) ** 2)) : 0));
+        m.scale.copy(size).multiplyScalar(1 + 0.05 * bad * w(11) * (k ? 0 : 1) + (k ? 0.35 * Math.exp(-(((T - A.turn - 0.6 - late) / 0.12) ** 2)) : 0));
       }
       (hot.go = gone > 0 ? 1 - gone : done), (hot.hot = 1 + 0.5 * bad * (0.5 + 0.5 * w(9)) + 3 * soft(gone * 4));
-      (cake.go = gold), (cake.hot = 1.1 + 2.2 * Math.exp(-3 * Math.abs(T - A.turn - 1.9 - late)) + 0.7 * up);
+      (cake.go = gold), (cake.hot = 1.1 + 2.2 * Math.exp(-3 * Math.abs(T - A.turn - 0.6 - late)) + 0.7 * up);
       for (const m of f.marks) (m.material.uniforms.go.value = m.go), (m.material.uniforms.hot.value = m.hot);
       const line = done > 0 && done < 1 ? [hot, tipOf('hotdog', done), WIDE[0]] : gold > 0 && gold < 1 ? [cake, tipOf('cake', gold), WIDE[1]] : null;
       if (line && n < 8) { const [m, [a, b], wide] = line; m.updateWorldMatrix(true, false), this.spots.push(m.localToWorld(V(a * wide * f.tall, b * wide * f.tall, 0.02))); }
@@ -300,11 +314,11 @@ export class Ambush {
     const by = this.shot === 'near';
     this.sparks.material.color.set(by || T > A.turn ? 0xffd890 : 0x9fe6ff);
     if (by) for (let i = 0; i < 160; i++) {
-      const [x, y, z] = CAKE;
+      const [x, y, z] = this.C.toArray();
       const a = some(i, 41) * 6.283 + time * 0.05;
       const r = 18 + 26 * some(i, 42);
       const u = (some(i, 43) + time * 0.02) % 1;
-      this.sparks.setMatrixAt(i, _m.compose(_v.set(x + Math.cos(a) * r, y - 34 + 70 * u, z + Math.sin(a) * r), this.game.camera.quaternion, _s.setScalar((4 + 9 * some(i, 44)) * Math.sin(Math.PI * u) * (0.7 + 0.3 * Math.sin(time * 3 + i)))));
+      this.sparks.setMatrixAt(i, _m.compose(_v.set(x + Math.cos(a) * r, y - 34 + 70 * u, z + Math.sin(a) * r), this.game.camera.quaternion, _s.setScalar((4 + 9 * some(i, 44)) * Math.sin(Math.PI * u) * soft((T - A.eclipse) / 1.5) * (0.7 + 0.3 * Math.sin(time * 3 + i)))));
     }
     // sparks off the ends of their claws
     else for (let i = 0; i < 160; i++) {
@@ -348,7 +362,7 @@ export class Ambush {
         _n.set(0.12 * Math.sin(time * 9 + o.k), 1, 0.12 * Math.sin(time * 8 + o.k * 2)).normalize();
         let size = 0.92 + 0.16 * some(o.k, 16);
         // (it's seen the light: down, and back. And then it's thrown, and there's nothing left of it by the time it lands)
-        const cower = soft((T - A.glow - 0.6 - 0.5 * o.id) / 0.8);
+        const cower = soft((T - A.eclipse - 0.6 - 0.5 * o.id) / 0.8);
         const r = Math.hypot(x - lie.x, z - lie.z);
         [x, z] = [x + ((x - lie.x) / r) * 1.1 * cower, z + ((z - lie.z) / r) * 1.1 * cower];
         const hit = wave - r;
@@ -367,7 +381,7 @@ export class Ambush {
       const mine = o.n === 999;
       const at = A.all - 0.45 + 0.032 * o.off + 0.5 * o.id;
       const round = mine ? [0, 0.5, 0.95, 1.35, 1.7, 2].reduce((a, t) => a + soft((T - A.look - 0.5 - t) / 0.16), 0) / 6 : [0, 0.22, 0.4].reduce((a, t) => a + soft((T - at - t) / 0.1), 0) / 3;
-      const light = soft((T - A.glow - 0.5 - 0.6 * o.id) / 0.9);
+      const light = soft((T - A.eclipse - 0.5 - 0.6 * o.id) / 0.9);
       const r = Math.hypot(o.x - lie.x, o.z - lie.z);
       const t = Math.max(0, wave - r) / 17;
       if (t > 1.2) continue;
@@ -389,7 +403,7 @@ export class Ambush {
     this.crew.forEach((f, n) => {
       const come = soft((T - A.mark + 0.35 - 0.2 * some(n, 62)) / 0.45);
       const done = soft((T - A.change - 0.1 - 0.3 * some(n, 63)) / 0.5);
-      const shove = soft((T - A.glow - 0.4) / 0.6);
+      const shove = soft((T - A.eclipse - 0.4) / 0.6);
       if (!come || shove >= 1) return;
       const e = n % 2 ? 1 : -1;
       const spot = this.spots[n];
@@ -399,7 +413,7 @@ export class Ambush {
       o.look.setFromEuler(_e.set(0.75, o.yaw, 0.1 * Math.sin(time * 5 + n), 'YXZ'));
       list.push(o);
     });
-    this.sea.blaze.value = 1 + 0.75 * soft((T - A.all) / 1.2) * (1 - soft((T - A.glow) / 0.8));
+    this.sea.blaze.value = 1 + 0.75 * soft((T - A.all) / 1.2) * (1 - soft((T - A.eclipse) / 0.8));
     this.sea.first.value = 1 + (this.shot === 'look' ? 0.5 * soft((this.s - 2.35) / 0.2) : 0);
     this.sea.draw(list, time, eye);
   }
@@ -407,10 +421,19 @@ export class Ambush {
   look(him, s) {
     const u = soft(s / (A.near - A.glow));
     const eye = V(him.x - mix(0.7, 0.4, u), mix(0.62, 1, u), him.z + mix(3.5, 3, u));
-    const to = V(...CAKE.slice(0, 3)).sub(eye);
+    const to = cakeAt(this.T).sub(eye);
     const far = to.length();
     to.normalize(), (to.x -= 0.13 * (1 - 0.6 * u)), (to.y -= 0.2 * (1 - 0.5 * u));
     return [eye, eye.clone().addScaledVector(to, far)];
+  }
+  // dim: how dark it is, 0 to 1; shine: and how bright she is, over the top of that
+  shade(dim, shine = 0) {
+    for (const { m, c, e } of this.icing) if (c) m.color.copy(c).multiplyScalar((1 - 0.988 * dim) * (1 + 4 * shine)), e && m.emissive.copy(e).multiplyScalar((1 - 0.988 * dim) * (1 + 4 * shine)).addScalar(0.9 * shine);
+    for (const { v, c } of this.night) v.copy(c).multiplyScalar(1 - 0.82 * dim);
+  }
+  // How far she's got to being all there is to see: 0 to 1
+  bloom(T) {
+    return T < A.turn ? clamp((T - A.turn + 1.9) / 1.8) ** 1.5 : 0;
   }
   // How far out the light's got: m
   reach(T) {
@@ -421,22 +444,31 @@ export class Ambush {
   // The cake, a long way off
   shine(T, time) {
     const { station: S, view } = this;
-    const up = soft((T - A.glow - 0.35) / 0.7);
-    const [x, y, z, size] = CAKE;
+    const up = soft((T - A.eclipse) / 0.9);
+    const [x, y, z] = this.C.toArray();
+    const size = CAKE[3];
+    // (and then she's so bright there's nothing else)
+    const white = this.bloom(T);
+    this.shade(soft((T - A.eclipse + 2.3) / 1.9) * (1 - up), white);
     const beat = 1 + 0.07 * Math.sin(time * 5.2) + 0.05 * Math.sin(time * 13);
-    const more = up * (0.75 + 0.25 * soft((T - A.glow - 1.4) / 2.4)) * beat;
+    const more = up * (0.75 + 0.25 * soft((T - A.eclipse - 1) / 3)) * beat * (1 + 0.8 * white);
     S.dawn.visible = S.rays.visible = up > 0;
     const eye = this.eye ?? V();
-    S.dawn.position.set(x, y + 6, z - 30).sub(HOME), S.dawn.lookAt(eye);
+    // (straight behind her, where the sun is)
+    S.dawn.position.copy(this.C).setY(y + HEART).addScaledVector(SUN, 26).sub(HOME), S.dawn.lookAt(eye);
     S.dawn.scale.setScalar(Math.max(0.01, 1.45 * more)), (S.rays.rotation.z = time * 0.09);
     const { cake } = view.tiers;
     if (cake) cake.scale.setScalar(size * (1 + 0.16 * up)), cake.rotation.set(0.24 * (1 - up) + 0.1, 0.4 + time * 0.12, 0.14 * (1 - up));
-    this.glare.forEach((o, n) => { (o.visible = up > 0), o.position.set(x, y + 4, z - 45), o.scale.setScalar((n ? 190 : 380) * more), (o.material.opacity = n ? 0.75 : 0.5); });
+    // the last of the sun, as she goes over it; and hers, in front of her, at the end
+    const ring = Math.exp(-(((T - A.eclipse + 0.12) / 0.2) ** 2));
+    const [halo, front] = this.glare;
+    (halo.visible = up > 0 || ring > 0.01), halo.position.copy(this.C).setY(y + HEART).addScaledVector(SUN, 34), halo.scale.setScalar(Math.max(330 * more, 150 * ring)), (halo.material.opacity = Math.max(0.55 * Math.min(1, more), ring));
+    (front.visible = white > 0), front.position.copy(this.C).setY(y + HEART).addScaledVector(SUN, -24), front.scale.setScalar(420 * white ** 1.6 + 1), (front.material.opacity = white);
     // (and the light of it, on everything)
     for (const l of view.tiers.hot) up > 0 && l.c.set(0xffc060), (l.k = 0.35 + 2.1 * more + 1.5 * soft((T - A.lift) / 1));
     // cakes, all round all of you, closing in
     const t = T - A.lift + 0.5;
-    if (t > 0) this.rings.update({ c: _u.set(this.lie.x, 1.7, this.lie.z), r: [this.lie.w + 7, this.lie.w + 1.1], near: soft(t / 3.5), size: [2, 0.95], tall: 6, k: soft(t / 0.8), hot: 0.95 + 0.6 * soft(t / 3), turn: 0.55 * t + 0.3 * t * t, close: 3.4 });
+    if (t > 0) this.rings.update({ c: _u.set(this.lie.x, 1.7, this.lie.z), r: [this.lie.w + 7, this.lie.w + 1.1], near: soft(t / 3.5), size: [1.9, 1.05], tall: 4, k: soft(t / 0.8), hot: 0.95 + 0.6 * soft(t / 3), turn: 0.55 * t + 0.3 * t * t, close: 3.4 });
     else this.rings.hide();
     const r = this.reach(T);
     (this.wave.visible = r > 0), this.wave.position.set(this.lie.x, 0, this.lie.z), this.wave.scale.set(r, 5 + 0.1 * r, r), (this.wave.material.opacity = 0.85 * clamp(1 - (r - 20) / 50));
@@ -573,21 +605,34 @@ export class Ambush {
       light(0.6, [0xbfd2ff, 0.5, 10, 40, -170], [[0xffd080, 6 + 10 * gold, 9, him.x - 0.8, 1.9, him.z - 0.6], [GOLD, 5 * gold, 6, him.x, 1.4, him.z + 1], [0x7fd4f4, 6 * (1 - gold), 8, him.x + 2, 2, him.z + 2]]);
       fov = tall ? 60 : 48;
     } else if (shot === 'glow') {
-      // past him, on his back, between them, to the only thing up there that's any help
+      // past him, on his back, between them, and she's started to move
       const [eye, to] = this.look(him, s);
       at(eye.toArray(), to.toArray(), 0.004);
-      const gold = soft((s - 0.35) / 0.8);
-      light(mix(0.4, 0.75, gold), [0xffd99a, 2.2 * gold, 40, 95, -420], [[0xffd080, 12 * gold, 12, him.x + 1, 3, him.z - 2], [0x7fd4f4, 7 * (1 - gold), 8, him.x - 2, 2, him.z + 2]]);
+      light(0.5, [0xffc890, 0.8, -120, 45, -300], [[0xffa050, 6, 12, him.x + 1, 3, him.z - 2], [0x7fd4f4, 7, 8, him.x - 2, 2, him.z + 2]]);
       fov = mix(54, 50, soft(s / (A.near - A.glow)));
     } else if (shot === 'near') {
       // and up off the deck, over the lot of them, over the module, and all the way out to her; and round, slowly, and in, for as long as she's got to say it
-      const [x, y, z] = CAKE;
+      // up off the deck, over the lot of them and the module, and out; and there you stop, and she goes over the sun. Then in, slowly, for as long as she's got to say it
+      const C = this.C;
       const [p, to] = this.look(him, A.near - A.glow);
-      const keys = [[0, ...p.toArray(), ...to.toArray()], [2, p.x + 1.5, 7, p.z - 22, x * 0.8, y * 0.8, z], [4.3, 21, 48, -292, x, y - 1, z], [6.3, x - 21, y - 17, z + 78, x, y - 1, z], [9.6, x - 3, y - 7, z + 56, x, y + 1, z], [13.2, x + 11, y + 1, z + 44, x, y + 5, z]];
-      at(fly(keys, s, 1).toArray(), fly(keys, s, 4).toArray(), 0.01 * (1 - soft((s - 4) / 2)));
-      cam.rotateZ(0.13 * Math.sin(Math.PI * clamp(s / 6)));
-      light(0.95, [0xffe2b0, 1.5, 0, 60, 30], [[0xffd080, 2600, 90, x - 26, y + 14, z + 44], [0xfff0cc, 1500, 80, x + 28, y - 18, z + 30]]);
-      fov = s < 6.3 ? mix(50, 46, soft(s / 6.3)) : mix(46, 37, soft((s - 6.3) / 7));
+      const E = seat(FAR[0]);
+      const go = A.eclipse - A.near;
+      const keys = [[0, ...p.toArray()], [1.8, p.x + 0.5, 8, p.z - 24], [3.6, mix(p.x, E.x, 0.55), E.y * 0.62, mix(p.z, E.z, 0.6)], [5.4, E.x + 1.5, E.y - 1, E.z + 5], [go, ...E.toArray()]];
+      const after = Math.max(0, s - go);
+      const eye = after ? seat(mix(FAR[0], FAR[1], soft(after / (A.turn - A.eclipse + 1.2)))) : fly(keys, s, 1);
+      // (at her; and then between the two of them)
+      const at_ = V(C.x, C.y + HEART, C.z).sub(eye).normalize().lerp(SUN, 0.5 * soft((s - 1.2) / 3));
+      const first = to.clone().sub(p).normalize();
+      const way = first.lerp(at_, soft(s / 1.8)).normalize();
+      at(eye.toArray(), eye.clone().addScaledVector(way, 50).toArray(), 0.008 * (1 - soft((s - 3) / 2)));
+      cam.rotateZ(0.12 * Math.sin(Math.PI * clamp(s / 5.4)));
+      // (dark, with it behind her; and then it's all hers)
+      const lit = soft((T - A.eclipse) / 1.1);
+      const dark = 1 - 0.75 * soft((s - go + 2.6) / 2.2) * (1 - lit);
+      const b = 1 + 26 * this.bloom(T) ** 2;
+      const [l, r] = [C.clone().add(V(-30, 16, 48)), C.clone().add(V(30, -16, 40))];
+      light(0.95 * dark * (1 + 2 * this.bloom(T)), [0xffe2b0, 1.5 * lit * b, 0, 60, 30], [[lit > 0.01 ? 0xffd080 : 0xff8a3a, (700 * dark + 2400 * lit) * b, 90, ...l.toArray()], [0xfff0cc, 1700 * lit * b, 80, ...r.toArray()]]);
+      fov = s < go ? mix(50, 46, soft(s / go)) : mix(46, 40, soft(after / 6));
     } else {
       // up you all go, and off they all go
       const k = s / (A.end - A.lift);
@@ -599,7 +644,7 @@ export class Ambush {
     if (Math.abs(cam.fov - fov) > 0.05) (cam.fov = fov), cam.updateProjectionMatrix();
     this.eye = cam.position.clone();
     // out of the dark; and at the end of it, into the light: ceremony.js comes up out of that
-    const white = Math.max(soft((T - A.end + 0.75) / 0.6), 0.55 * Math.exp(-(((T - A.lift - 0.55) / 0.14) ** 2)));
+    const white = Math.max(soft((T - A.end + 0.75) / 0.6), 0.55 * Math.exp(-(((T - A.lift - 0.55) / 0.14) ** 2)), T < A.turn ? soft((T - A.turn + 0.75) / 0.65) : 1 - soft((T - A.turn - 0.1) / 1)); // (and she whites it all out, and you're back on the ground)
     const { cover } = S;
     const k = Math.max(1 - soft(T / 0.8), white);
     (cover.visible = k > 0.005), cover.material.color.set(white > 0.01 ? 0xfff6e0 : 0x000000), (cover.material.opacity = k);

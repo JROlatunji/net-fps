@@ -121,7 +121,7 @@ export function fineMark(game, what, w, bend = 0.9) {
   return m;
 }
 
-const [RINGS, EACH] = [5, 12];
+const [RINGS, EACH] = [2, 8]; // (his, Dec 28: it was five rings of twelve, “tone down the number”)
 // Rings of cakes, leaning every which way, that close in, come level, and are one tight circle. to: what it goes in
 export class CakeRings {
   constructor(game, to, rings = RINGS, each = EACH) {
