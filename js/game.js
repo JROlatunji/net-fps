@@ -2516,7 +2516,7 @@ export class Game {
 
   // The bottle's pose from this player's combat state (c:<id>)
   updateWeapon(c, dt) {
-    // (?guns=1: Jamal's rifle, on level 3's last deck. guns.js)
+    // (Jamal's rifle, on level 3's last deck. guns.js)
     if (c.gun || this.sidearm?.on) {
       this.sidearm ??= new Sidearm(this, this.weapon, WEAPON_LAYER);
       if (this.sidearm.show(c, dt, this.time)) return void (this.fpOn = Boolean(this.fpCam));

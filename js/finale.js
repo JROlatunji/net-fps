@@ -51,7 +51,7 @@ export function keepOut(h, i) {
 // Ready, as the deck's laid out: who's knelt there, and when everything's due
 export function layFinale(world, V, many, d) {
   Object.assign(V, { plain: true, worn: (d.worn ??= {}), sung: 0, notes: [], watch: new Map(), sing: new Map(), singIn: 0, watchIn: 0, bossIn: d.goes ? F.boss.again : F.boss.first, lastUp: -1, bossT: 0 });
-  V.guns = GUNS && [...world.players.values()].some((p) => gunOf(p.c.role)) ? 1 : 0; // (?guns=1: guns.js)
+  V.guns = GUNS && [...world.players.values()].some((p) => gunOf(p.c.role)) ? 1 : 0; // (guns.js)
   return Math.round((V.guns ? G.crowd.pray : F.crowd.pray(many)) * V.ease);
 }
 

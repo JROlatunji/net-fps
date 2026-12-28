@@ -1,4 +1,4 @@
-// Jamal's given what he needs for it (the Groom, Dec 28: transformation animations like the ones another agent made, in the game's own look). Straight after nearly.js, with ?guns=1 and somebody
+// Jamal's given what he needs for it (the Groom, Dec 28: transformation animations like the ones another agent made, in the game's own look). Straight after nearly.js, if somebody's
 // playing him: out over the Earth, on a plate of the station. His champagne goes up in gold; rings come up round him and ribbons of light; a flash, and his spacesuit's gone and he's off the floor
 // with his arms out; the armour flies in, feet first (regalia.js has what lands when); a last burst for his bow tie; down he comes; and what was in the bottle's in his hand again, only
 // now it's a rifle (sidearm.js). Nobody says anything. The camera, the times and what happens are Claude's, after the other agent's, NOT approved.

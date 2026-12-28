@@ -1,10 +1,10 @@
-// Jamal's rifle, with ?guns=1 (js/guns.js): node scripts/test-guns.mjs. Who has one, what it does, what's in the way of it, and that without ?guns=1 there's nothing of it.
+// Jamal's rifle, (js/guns.js): node scripts/test-guns.mjs. Who has one, what it does, what's in the way of it, and that with ?guns=0 there's nothing of it.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const OFF = process.argv[2] === 'off';
-globalThis.location = { search: OFF ? '' : '?guns=1' };
+globalThis.location = { search: OFF ? '?guns=0' : '' };
 const { DECKS, DECKS_CP } = await import('../js/deckplan.js');
 const { DRESSING, G } = await import('../js/guns.js');
 const { KNEELER, spawnHotdog } = await import('../js/horde.js');
@@ -41,7 +41,8 @@ if (OFF) {
 // only Jamal, and only once he's been given it
 {
   const g = make(['groom', 'maid']);
-  near(g.scene(), NEAR.end + DRESSING, 0.3, 'the scene goes on for his transformation');
+  near(g.scene(), DRESSING, 0.3, 'his transformation, and nothing else');
+  assert.ok(!g.w.log.some((e) => /^near/.test(e.id ?? '')), 'and nobody says what they did in the old one');
   g.run(0.2);
   assert.equal(g.P(0).c.gun, 1), assert.equal(g.P(1).c.gun, 0);
   assert.equal(worldEntities(g.w)['c:p0'].gun, 1);

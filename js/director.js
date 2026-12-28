@@ -913,11 +913,13 @@ const STAGE_STEP = {
     stepLeaps(w, d, dt, { over: () => (enter(w, 'nearly'), (d.teleport = CP_OF.nearly)), say: (id) => say(w, id), quiet: () => !talking(w), speak: (id) => speak(w, { id, at: w.time, stage: d.stage }), tease: (id, to) => speak(w, { id, to, at: w.time, stage: d.stage }) });
   },
   nearly(w, d, dt) {
+    // (one of you's Jamal: none of that, only what he's given for the fight. ceremony.js)
+    const given = GUNS && [...w.players.values()].some((p) => gunOf(p.c.role));
+    if (given) d.t = Math.max(d.t, NEAR.end + 0.02);
     const at = (list, fn) => list.forEach(([t, what]) => d.t - dt < t && d.t >= t && fn(what));
     at(NEAR_SAYS, (id) => speak(w, { id, at: w.time, stage: d.stage }));
     at(NEAR_NOISES, (what) => w.events.push({ k: 'space', what }));
-    // (?guns=1, and one of you's Jamal: what he's given for it. ceremony.js)
-    if (d.t > NEAR.end + (GUNS && [...w.players.values()].some((p) => gunOf(p.c.role)) ? DRESSING : 0)) enter(w, 'decks');
+    if (d.t > NEAR.end + (given ? DRESSING : 0)) enter(w, 'decks');
   },
   decks(w, d, dt) {
     stepDecks(w, d, dt, { over: () => enter(w, 'demo'), tell: (id) => tell(w, id), remind: (id) => once(w, id) });

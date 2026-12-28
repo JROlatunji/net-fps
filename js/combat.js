@@ -277,7 +277,7 @@ export function stepCombat(world, p, input) {
   const released = !input.atk && c.atk;
   c.atk = input.atk;
   const ready = c.act === NONE && c.swapT === 0;
-  if (c.gun && world.dir?.stage === 'decks') return void stepGun(world, p, input, ready); // (?guns=1: guns.js)
+  if (c.gun && world.dir?.stage === 'decks') return void stepGun(world, p, input, ready); // (guns.js)
 
   if (c.w === BOTTLE) {
     if (input.atk && c.act === NONE) {

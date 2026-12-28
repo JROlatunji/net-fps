@@ -2,6 +2,7 @@
 // node scripts/test-decks-people.mjs [how many] [games] [play | mash]
 // play: they know what's wanted, a bit late, get it wrong now and then, and get each other up. mash: they hit whatever's nearest, without choosing a role.
 // (to try numbers out: TUNE='{"kinds":{"24":{"dmg":12}},"T":{"starer":{"stare":8}}}')
+import './no-guns.mjs';
 import { fileURLToPath } from 'node:url';
 import { KINDS, BEARER, CLIMBING, KNEELER, packHorde } from '../js/horde.js';
 import { STATION } from '../js/level3.js';

@@ -1,15 +1,16 @@
-// The last fight as a shooting battle (the Groom, Dec 28: “progress towards the idea of the final level being a shooting battle”). ONLY WITH ?guns=1, and only for whoever's playing Jamal, till he's
-// said he likes it: without that, none of this does anything. The attack button fires, for as long as you hold it; your special's as it was, and hits fill it up. There are a lot more
-// of the crowd to shoot at, and two shots does for one. The host's side, no three.js: decksview.js draws what goes past, sidearm.js what's in your hands. Every number's Claude's, NOT approved.
+// The last fight as a shooting battle (the Groom, Dec 28). For whoever's playing Jamal, for now: the transformation's in place of the scene after the jumps (his: “replace the cut scene”; the
+// story's his to put back), and then he's got his rifle. Nobody playing him, and it's all as it was. ?guns=0 is as it was, too. The attack button fires, for as long as you hold it; your
+// special's as it was, and hits fill it up. There are a lot more of the crowd to shoot at, and two shots does for one. The host's side, no three.js: decksview.js draws what goes past,
+// sidearm.js what's in your hands. Every number's Claude's, NOT approved.
 import { CLIMBING, KINDS, KNEELER, damageHotdog } from './horde.js';
 import { rayWall } from './geo.js';
 import { charge } from './party.js';
 
-export const GUNS = /[?&]guns=1/.test(globalThis.location?.search ?? '');
+export const GUNS = !/[?&]guns=0/.test(globalThis.location?.search ?? '');
 export const DRESSING = 9.2; // s that his transformation takes (ceremony.js), straight after nearly.js
 export const gunOf = (role) => (role === 'groom' ? 1 : 0);
 export const G = {
-  every: 0.24, dmg: 50, range: 44, spread: 0.007, pad: 0.24, knock: 0.12, stagger: 2, fizz: 0.25, // s; health; m; rad; m wider than they are; m; s; of a special, for each hit
+  every: 0.24, dmg: 50, boss: 17, range: 44, spread: 0.007, pad: 0.24, knock: 0.12, stagger: 2, fizz: 0.25, // s; health, and off the three; m; rad; m wider than they are; m; s; of a special, for each hit
   // the crowd: knelt there when you come in, and m in from the way in the first of them are; at once; s between a few more, and how many that is
   crowd: { pray: 24, from: 16, most: (n) => 14 + 3 * n, every: 1.2, some: 3, room: 4.8, close: 1 },
 };
@@ -32,11 +33,12 @@ export function stepGun(world, p, input, ready) {
   const hit = aimed(h, o, d, wall);
   const t = hit ? hit.t : wall;
   c.shots = ((c.shots ?? 0) + 1) % 100000;
-  const dead = hit && h.hp[hit.i] <= G.dmg;
+  const dmg = hit && KINDS[h.kind[hit.i]].hp > 500 ? G.boss : G.dmg;
+  const dead = hit && h.hp[hit.i] <= dmg;
   world.events.push({ k: 'deck', what: 'shot', p: p.id, from: [r2(o[0]), r2(o[1] - 0.25), r2(o[2])], ...(hit ? { id: h.id[hit.i] } : {}), to: o.map((v, i) => r2(v + d[i] * t)), hit: hit ? (dead ? 2 : 1) : wall < G.range ? 0 : -1 });
   if (!hit) return;
   const was = h.hp[hit.i];
-  if (damageHotdog(h, hit.i, G.dmg, m.x, m.z, G.stagger, G.knock, world.events, p.id, 'gun', world.time)) c.kills++, world.kills++;
+  if (damageHotdog(h, hit.i, dmg, m.x, m.z, G.stagger, G.knock, world.events, p.id, 'gun', world.time)) c.kills++, world.kills++;
   if (h.on[hit.i] && h.hp[hit.i] >= was) return;
   if (!c.role || c.rage > 0) return;
   const { min, max } = charge(c.role);

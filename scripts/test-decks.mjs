@@ -1,5 +1,6 @@
 // Level 3's decks (decks.js, lords.js): node scripts/test-decks.mjs. What each of them wants of you, that nothing else does it, and that bots can get all the way through.
 // (How hard they are on people: scripts/test-decks-people.mjs. What they look like: scripts/stills-decks.mjs)
+import './no-guns.mjs';
 import assert from 'node:assert/strict';
 import { BotTeam } from '../js/bot.js';
 import { ALTAR, COVER, DECKS, DECKS_CP, DECK_GATES, NOOKS, PERCHES, ROOM } from '../js/deckplan.js';

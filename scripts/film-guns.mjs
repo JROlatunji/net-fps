@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Films of Jamal's transformation and his rifle (?guns=1: guns.js), out of the real game, a frame at a time: node scripts/film-guns.mjs <folder> <dress | shoot> [fps, or a list of seconds]
+// Films of Jamal's transformation and his rifle (guns.js), out of the real game, a frame at a time: node scripts/film-guns.mjs <folder> <dress | shoot> [fps, or a list of seconds]
 //   BUILT=1: dist/ is already built. PARTS=3: that many browsers at once, each its own bit of it (dress only; the fight's one after another). W, H: how big. HUD=1: with everything on the screen.
 import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
@@ -34,7 +34,7 @@ async function open() {
   const page = await (await browser.newContext({ viewport: { width: Number(W), height: Number(H) } })).newPage();
   page.on('pageerror', (e) => errors.add(String(e.stack ?? e)));
   page.on('console', (m) => !/Clock/.test(m.text()) && (m.type() === 'error' || /shader|THREE/i.test(m.text())) && !/404/.test(m.text()) && errors.add(m.text().slice(0, 900)));
-  await page.goto(`http://127.0.0.1:${server.address().port}/?level=3&cp=25&guns=1`);
+  await page.goto(`http://127.0.0.1:${server.address().port}/?level=3&cp=25`);
   await page.waitForFunction(() => window.__game?.stats.frames > 3, null, { timeout: 60000 });
   await page.evaluate(() => { document.querySelector('[data-action="solo"]').click(); });
   await page.waitForFunction(() => window.__game.net?.world?.dir?.stage === 'nearly', null, { timeout: 60000 });

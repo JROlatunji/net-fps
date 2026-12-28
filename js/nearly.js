@@ -111,7 +111,7 @@ export class Nearly {
     if (!this.on) (this.on = true), S.lend(), this.cut(this.hole), this.board();
     const T = (this.T = this.T === undefined || Math.abs(this.T + dt - d.t) > 0.35 ? d.t : this.T + dt);
     S.T = T; // (what the opening's own parts go by)
-    // (?guns=1: what Jamal's given, straight after it. ceremony.js)
+    // (what Jamal's given, straight after it. ceremony.js)
     if (T > NEAR.end) return void ((this.root.visible = false), (this.given ??= new Ceremony(S)).update(T - NEAR.end, dt, time));
     S.root.visible = this.root.visible = true;
     for (const o of [S.ship, S.inside, S.dawn, S.fresh, S.panel, S.wisp, S.sparks, S.burning, S.streaks, S.crumbs]) o.visible = false;
