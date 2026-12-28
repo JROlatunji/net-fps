@@ -10,7 +10,7 @@ export const A = { burn: 0, shut: 4.2, doors: 5.8, bang: 6.7, look: 11.5, all: 1
 export const LEAD = 6;
 export const SONG = A.end - LEAD;
 // [when, which line] (grace.js)
-export const AMBUSH_SAYS = [[0.8, 'amb1'], [8, 'amb4'], [14.9, 'amb9'], [26.8, 'amb10'], [32.2, 'amb11'], [45.1, 'amb8']]; // (which there are is the Groom's, Dec 28. Don't add any)
+export const AMBUSH_SAYS = [[0.8, 'amb1'], [8, 'amb4'], [14.9, 'amb9'], [26.8, 'amb10'], [32.2, 'amb11'], [44.7, 'amb8'], [A.turn + 0.15, 'amb13']]; // (which there are is the Groom's, Dec 28. Don't add any)
 // And as you transform: s into that. She's done before your gun comes (arming.js REVEAL)
 export const DRESS_SAYS = [[3.6, 'amb12']];
 // [when, what to hear] (audio.js SPACE)
