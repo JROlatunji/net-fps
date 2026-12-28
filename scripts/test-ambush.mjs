@@ -1,11 +1,11 @@
 // How you get from the jumps to the last fight (js/ambush.js): how it goes, what's said, and that you come to in the middle of them: node scripts/test-ambush.mjs
 import assert from 'node:assert/strict';
-import { A, AMBUSH_NOISES, AMBUSH_SAYS, FRONT } from '../js/ambush.js';
+import { A, AMBUSH_NOISES, AMBUSH_SAYS, FRONT, SONG } from '../js/ambush.js';
 import { DECKS_CP } from '../js/deckplan.js';
 import { restartDirector } from '../js/director.js';
 import { DAZED, ringed } from '../js/gunfight.js';
 import { LINES, lineTime } from '../js/grace.js';
-import { DRESSING } from '../js/guns.js';
+import { ARMING, DRESSING } from '../js/guns.js';
 import { KNEELER, STAGGERED } from '../js/horde.js';
 import { STATION } from '../js/level3.js';
 import { BLOCKS, CRATES, DOOR } from '../js/tiers.js';
@@ -20,6 +20,10 @@ AMBUSH_SAYS.forEach(([t, id], n) => {
 });
 assert.ok(AMBUSH_NOISES.every(([t]) => t < A.end));
 const times = Object.values(A);
+// the song: as the cake comes up on you, and your gun's still there on the first beat of a bar of it (2 s)
+assert.ok(SONG > A.turn && SONG < A.turn + 0.6);
+const gun = A.end - SONG + DRESSING - ARMING - 0.3 + 2.05; // (arming.js REVEAL)
+assert.ok(Math.abs(gun / 2 - Math.round(gun / 2)) < 0.06, `${gun} s into it`);
 assert.ok(times.every((t, n) => !n || t > times[n - 1]), 'one after another');
 
 for (const many of [1, 4, 16]) {

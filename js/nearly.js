@@ -2,6 +2,7 @@
 // cake going by; the camera goes after the cake, round the side, to a window, and it's you in there; and along a bit, and there's the module for experiments, right next door to you.
 // Then you're in that room (anteroom.js). level3.js NEAR has when, and who says what. The camera, and what's in the room, are Claude's, NOT approved
 import * as THREE from 'three';
+import { LEAD } from './ambush.js';
 import { castModel } from './cast.js';
 import { Ceremony } from './ceremony.js';
 import { chant } from './chant.js';
@@ -114,7 +115,7 @@ export class Nearly {
     if (d.wt) T = this.T = NEAR.end + 0.02; // (waiting for the music)
     S.T = T; // (what the opening's own parts go by)
     // (what Jamal's given, straight after it. ceremony.js)
-    if (T > NEAR.end) return void ((this.root.visible = false), (this.given ??= new Ceremony(S)).update(T - NEAR.end, dt, time), d.wt || fightSong(this.game.sound, T - NEAR.end));
+    if (T > NEAR.end) return void ((this.root.visible = false), (this.given ??= new Ceremony(S)).update(T - NEAR.end, dt, time), d.wt || fightSong(this.game.sound, T - NEAR.end + (FIVE ? LEAD : 0))); // (it's been on since you saw the cake on you: ambush.js)
     S.root.visible = this.root.visible = true;
     for (const o of [S.ship, S.inside, S.dawn, S.fresh, S.panel, S.wisp, S.sparks, S.burning, S.streaks, S.crumbs]) o.visible = false;
     for (const o of [S.space, S.station, S.devoted.root, S.cake, S.halo]) o.visible = true;

@@ -2,7 +2,7 @@
 // looking at is where you're about to be; the first shot's the opening's own cake (opening.js low). Everything's worked out from T alone, so a TV and a phone see the same.
 // What happens is the Groom's (Dec 28). How it looks is Claude's, NOT approved.
 import * as THREE from 'three';
-import { A, FRONT } from './ambush.js';
+import { A, FRONT, SONG } from './ambush.js';
 import { castModel } from './cast.js';
 import { C, Changing } from './changing.js';
 import { chant } from './chant.js';
@@ -10,7 +10,7 @@ import { Devoted } from './devoted.js';
 import { CakeRings, fineMark, tipOf } from './finemark.js';
 import { picture } from './lab.js';
 import { CHANT } from './level3.js';
-import { levelSong } from './levelsong.js';
+import { fightSong, levelSong } from './levelsong.js';
 import { Swarm } from './leapsswarm.js';
 import { HOME, fly } from './opening.js';
 import { Bay } from './rocketbay.js';
@@ -196,8 +196,11 @@ export class Ambush {
     // the chant, till they've seen you. And the music, till then
     const loud = T < A.look ? mix(0.12, 0.8, soft((T - A.shut) / (A.bang - A.shut + 1.5))) * (burn ? 0 : 1) : 0;
     chant(game.sound, loud, T < A.bang ? 700 : 9000, T - CHANT.from);
-    levelSong(game.sound, 1000 + time, false, T > A.look);
-    this.pad(T > A.near + 2 ? (0.05 + 0.05 * this.bloom(T)) * (0.25 * soft((T - A.near - 2) / 3) + 0.75 * soft((T - A.eclipse) / 0.8)) * (1 - soft((T - A.end + 0.6) / 0.6)) + 0.05 * soft((T - A.lift) / 1) : 0);
+    if (T < A.eclipse) levelSong(game.sound, 1000 + time, false, T > A.look);
+    // and the fight's, from the top, as you see what's on you (it's there and waiting by then: game.js updateEars). The end of what she said doesn't hold it down
+    if (T >= SONG) { if (!this.sung) (this.sung = true), game.sound.under?.(0); fightSong(game.sound, T - SONG); }
+    else this.sung = false;
+    this.pad(T > A.near + 2 ? (0.05 + 0.05 * this.bloom(T)) * (0.25 * soft((T - A.near - 2) / 3) + 0.75 * soft((T - A.eclipse) / 0.8)) * (1 - soft((T - SONG + 0.4) / 0.8)) : 0);
   }
 
   // Where it all is: the tiers, as they are when the fight starts, with five minutes on the clock
@@ -299,10 +302,10 @@ export class Ambush {
         const { at, size, out } = m.userData;
         m.visible = k ? gold > 0 : done > 0 && gone < 1;
         m.position.copy(at).addScaledVector(out, f.changing?.fat ?? 0);
-        m.scale.copy(size).multiplyScalar(1 + 0.05 * bad * w(11) * (k ? 0 : 1) + (k ? 0.35 * Math.exp(-(((T - A.turn - 0.6 - late) / 0.12) ** 2)) : 0));
+        m.scale.copy(size).multiplyScalar(1 + 0.05 * bad * w(11) * (k ? 0 : 1) + (k ? 0.35 * Math.exp(-(((T - SONG - 0.12 - late) / 0.12) ** 2)) : 0));
       }
       (hot.go = gone > 0 ? 1 - gone : done), (hot.hot = 1 + 0.5 * bad * (0.5 + 0.5 * w(9)) + 3 * soft(gone * 4));
-      (cake.go = gold), (cake.hot = 1.1 + 2.2 * Math.exp(-3 * Math.abs(T - A.turn - 0.6 - late)) + 0.7 * up);
+      (cake.go = gold), (cake.hot = 1.1 + 2.2 * Math.exp(-3 * Math.abs(T - SONG - 0.12 - late)) + 0.7 * up);
       for (const m of f.marks) (m.material.uniforms.go.value = m.go), (m.material.uniforms.hot.value = m.hot);
       const line = done > 0 && done < 1 ? [hot, tipOf('hotdog', done), WIDE[0]] : gold > 0 && gold < 1 ? [cake, tipOf('cake', gold), WIDE[1]] : null;
       if (line && n < 8) { const [m, [a, b], wide] = line; m.updateWorldMatrix(true, false), this.spots.push(m.localToWorld(V(a * wide * f.tall, b * wide * f.tall, 0.02))); }

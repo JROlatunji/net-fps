@@ -52,6 +52,7 @@ import { SwitchOff } from './switchoff.js';
 import { wiped } from './wiped.js';
 import { Maws } from './maws.js';
 import { barLine } from './barhud.js';
+import { A as RUSHED } from './ambush.js';
 import { NEAR, STATION } from './level3.js';
 import { MUSIC_4 } from './audio.js';
 import { Station } from './leapsview.js';
@@ -4293,8 +4294,8 @@ export class Game {
   // and one of the nearest, to groan. Then everything that keeps going.
   updateEars(d) {
     const s = this.sound;
-    // (whose soundtrack. Level 3's last fight has its own, from when you transform: levelsong.js fightSong)
-    const fight = MAP.seed === STATION && (d ? d.st === 'decks' || (d.st === 'nearly' && (GUNS || d.t > NEAR.end)) || (d.st === 'demo' && s.song === MUSIC_4) : s.song === MUSIC_4);
+    // (whose soundtrack. Level 3's last fight has its own, from when you see the cake on you (ambush.js SONG): levelsong.js fightSong)
+    const fight = MAP.seed === STATION && (d ? d.st === 'decks' || (d.st === 'ambush' && d.t > RUSHED.eclipse) || (d.st === 'nearly' && (GUNS || d.t > NEAR.end)) || (d.st === 'demo' && s.song === MUSIC_4) : s.song === MUSIC_4);
     s.setLevel(MAP.seed === LAB ? 2 : fight ? 4 : MAP.seed === STATION ? 3 : 1);
     if (MAP.seed === STATION && ['leaps', 'ambush', 'nearly'].includes(d?.st)) s.soon(MUSIC_4);
     // (whoever's hosting: the transformation waits till it's here to start with, 6 s at most. director.js nearly)
