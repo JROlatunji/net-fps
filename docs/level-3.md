@@ -433,7 +433,7 @@ What's still there is what you fight, and where: the crowd, the Choir, the Watch
 - **Everybody sees everybody transform:** you're in the middle, and they're round behind you.
 - **Leave their code as it is** (`js/arsenal.js`, `js/signatures.js`, and between the lines in `js/ceremony.js`), so that what they change can be brought over again.
 - **The Mother of the Groom's rage isn't in it** (his: nobody has their special once they've transformed, so there's no need of it). Don't make it.
-- **Not balanced.** Eight of you get through the crowd faster than it comes.
+- **Not balanced, and don't balance it yet** (his, Dec 28): he hasn't decided what the level should look like. Leave the damage, the health and how many of them there are as they are till he has. (Eight of you get through the crowd faster than it comes.)
 - Brought over from commit 3457329 of theirs. `scripts/test-guns.mjs` has the rules, and `scripts/test-guns-view.mjs` the rest, in a browser: every gun, how one dies, how it sounds, a phone's buttons. `scripts/film-guns.mjs` films it out of the game, for whoever you like (`combat` for the lot).
 
 ### In the game (Dec 27: he asked for the three rooms and the bosses, as planned)
