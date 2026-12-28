@@ -268,6 +268,7 @@ export class DecksView {
     this.fill = make('display:block;height:100%;width:100%;background:#7fdcff', this.jets, 'i');
     this.charge = make("position:absolute;top:calc(32px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);font:bold 15px monospace;color:#ffe2a5;background:#071023c9;padding:1px 9px",this.el);
     // (it's looking at you: how long you've got)
+    this.night = make('position:absolute;inset:0;z-index:-2;opacity:0;background:#000', this.el);
     this.stare = make('position:absolute;inset:0;z-index:-1;opacity:0;box-shadow:inset 0 0 120px 40px #bfeaff', this.el);
   }
 
@@ -446,8 +447,8 @@ export class DecksView {
     const at = g ? { x: g.x, z: g.z } : undefined;
     const shake = (k) => at && !game.obs && (game.shake = Math.max(game.shake ?? 0, k * clamp(1 - Math.hypot(at.x - game.pos.x, at.z - game.pos.z) / 22)));
     switch (e.what) {
-      case 'fell': if (mine) P.fell(e.n, null); else P.fell(e.n, () => this.where(e.p)); break;
-      case 'back': if (mine) P.back(), (game.yaw = 0), (game.pitch = 0); break;
+      case 'fell': if (!STORY) break; if (mine) P.fell(e.n, null); else P.fell(e.n, () => this.where(e.p)); break;
+      case 'back': if (mine) STORY && P.back(), (game.yaw = 0), (game.pitch = 0); break;
       case 'fetched': if (mine) (game.yaw = 0); break;
       case 'begin': this.hear('clang', 1.1, 0, 0.45), this.hear('sdRumble', 0.8, 0.15, 1.3); break;
       case 'climb': this.hear('clang', 0.35, 0, 0.8, e), this.hear('clang', 0.25, 0.35, 1.05, e); break;
@@ -510,13 +511,19 @@ export class DecksView {
 
     // (the magnet's in the room with you, till you're on the first deck)
     const rail = act === 'in' ? 2 : act === 'hold' || act === 'on' ? 1 : k.n;
-    if (this.n !== rail) P.reach(rail, this.n === undefined), (this.n = rail);
-    P.update(time, dt), P.spot(P.at, this.pointLamp.p);
+    // (no magnet in here any more, or anything it was in, and it doesn't fetch you back: his, Dec 28. Go over the edge and it goes dark, and you're back at the way in. deckplan.js STORY)
+    P.root.visible = STORY;
+    const over = !STORY && Boolean(k.ou?.includes(this.me));
+    this.dark = Math.max(0, Math.min(1, (this.dark ?? 0) + dt * (over ? 3 : -3)));
+    this.night.style.opacity = soft(this.dark);
+    if (this.n !== rail) P.reach(rail, this.n === undefined || !STORY), (this.n = rail);
+    if (STORY) P.update(time, dt);
+    P.spot(P.at, this.pointLamp.p);
     const plugged = act === 'on' ? soft((k.t - 0.5) / 1.5) : act === 'hold' ? (0.15 + 0.45 * (k.hd ?? 0)) * (0.75 + 0.25 * Math.sin(time * (4 + 14 * (k.hd ?? 0)))) : 0; // (coming on: finale.js)
     (this.pointLamp.r = 9 + 26 * plugged), (this.pointLamp.k = 1 + 2 * plugged + 0.3 * plugged * Math.sin(time * 9));
     if (plugged) P.held.scale.setScalar(1 + 1.6 * plugged), P.halo.scale.multiplyScalar(1 + 5 * plugged);
     else P.held.scale.setScalar(1);
-    if (!STORY) (P.held.visible = P.halo.visible = false), (this.pointLamp.k = 0); // (deckplan.js)
+    if (!STORY) this.pointLamp.k = 0;
 
     for (const o of this.marks) o.visible = false;
     for (const o of this.gazes) o.visible = false;
@@ -680,7 +687,7 @@ export class DecksView {
     this.stare.style.opacity = S ? 0.15 + 0.75 * clamp(S.gaze / F.stare.lock) * (0.8 + 0.2 * Math.sin(time * 12)) : burnt * (0.8 + 0.2 * Math.sin(time * 12));
   }
   reel(dt) {
-    if (this.on) this.points.reel(dt), this.guns?.aim();
+    if (this.on) STORY && this.points.reel(dt), this.guns?.aim();
   }
 
   dispose() {

@@ -130,10 +130,19 @@ const got = await page.evaluate(async (all) => {
     check(horns > 4 && horns < 9, 'all that time: ' + horns), run(4.5), check(guns().horns === horns, 'and it stops'), run(0), check(!shield.broken && !shield.meshes[0].visible, 'whole again, and gone from sight');
     check(did.join() === 'break,mend,whole', did.join()), (me.c.invincible = true);
   }
+  // over the edge: no magnet, only the dark, and back
+  {
+    const at = g.camera.position, high = [];
+    Object.assign(me.m, { x: 24, y: 0, z: -200, vx: 0, vz: 0 });
+    let dark = 0;
+    for (let i = 0; i < 150 && !(high.length > 20 && me.m.y > -0.5); i++) step(), high.push(at.y), (dark = Math.max(dark, D.dark));
+    check(dark > 0.95 && me.m.y > -0.5 && Math.abs(me.m.x) < 20, 'fell, and back: ' + [dark, me.m.x, me.m.y]);
+    check(!D.points.root.visible && !D.points.mine, 'nothing had hold of you'), run(1), check(D.dark === 0, 'and light again');
+  }
   // no story for now (deckplan.js): nothing said, nothing to do at the top, no cake, no magnet; and with the three dead, it's over
   W.dir.dk.cakeIn = 0.1, run(3);
   const P = D.points;
-  check(!P.held.visible && !P.halo.visible && !D.cake?.visible, 'no magnet, and no cake');
+  check(!P.root.visible && !D.cake?.visible, 'no magnet, and no cake');
   check(!/cake|magnet|altar/i.test(document.getElementById('hud').innerText), 'nothing about it on the screen: ' + document.getElementById('hud').innerText);
   for (const L of W.dir.dk.lords) (L.up = true), (L.dead = true);
   step(3), check(W.dir.dk.act === 'clear' && !W.horde.alive, 'and that is that');
