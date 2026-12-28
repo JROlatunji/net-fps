@@ -25,7 +25,7 @@ export const ARMS = [
   { who: 'mother', name: "Home Fire", holds: 12, rate: 3, burst: 1, pellets: 1, reload: 1.99, colours: [0x370d19, 0x8d1521, 0xedbf89, 0xf3864a, 0xff4c1c] },
   { who: 'flower', name: "Winter Bouquet", holds: 40, rate: 10, burst: 1, pellets: 1, reload: 1.72, colours: [0x302251, 0x59498a, 0xe5edf9, 0xd6c2f2, 0x9edfff] },
 ];
-// (the Mother of the Groom has two: the other's for her temper, and there's no losing it in here yet)
+// (the Mother of the Groom's is the second of hers. The first, for her rage, isn't used: no specials in here, his. It's left in so that everybody's number's still the one arsenal.js goes by)
 export const gunOf = (role) => ARMS.findLastIndex((a) => a.who === role) + 1;
 export const G = {
   hp: [34, 100, 50], boss: 75, range: 44, pad: 0.24, fan: 0.07, gap: 0.29, // what one does to the crowd: quick guns', slow ones', each of a lot of pellets; to the three, a second; m; m wider than they are; rad; s between bursts

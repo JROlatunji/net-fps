@@ -3910,7 +3910,8 @@ export class Game {
     if (this.touch) {
       this.swapBtn ??= document.querySelector('[data-touch="swap"]');
 
-      if (this.swapBtn && this.swapBtn.textContent !== label) this.swapBtn.textContent = label;
+      const does = c.gun ? 'Reload' : label;
+      if (this.swapBtn && this.swapBtn.textContent !== does) this.swapBtn.textContent = does;
     }
     this.hud.setKills(this.net.teamKills());
     this.stats.kills = this.net.teamKills();

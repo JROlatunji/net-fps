@@ -417,9 +417,9 @@ From here it's decks: wide, flat, and a few edges to be knocked off. You come ba
 | **The shots, and what they do** (`js/gunfire.js`, `js/royalvows.js`) | The shots and sparks: `arsenal/lab.js`. The crowd's running: `royal-vows/stage.js`. A Kneeler being hit: `kneelers/recoil.js` | |
 | **The rules** (`js/guns.js`) | | All of it, NOT approved: what each does, how many of them there are, nobody closer than 4.8 m but one, bots shooting |
 
-- **Fire's fire; R loads it,** and it loads itself when it's empty. There are no specials with it.
+- **Fire's fire; R loads it,** and it loads itself when it's empty. No specials, once you've transformed (his).
 - **Leave their code as it is** (`js/arsenal.js`, `js/signatures.js`, and between the lines in `js/ceremony.js`), so that what they change can be brought over again.
-- **The Mother of the Groom has two of each,** and only her calm one's used: the other's made, but there's no losing her temper in there.
+- **The Mother of the Groom's rage isn't in it** (his: nobody has their special once they've transformed, so there's no need of it). Don't make it.
 - **Not balanced.** Eight of you get through the crowd faster than it comes.
 - `scripts/test-guns.mjs` has the rules. `scripts/film-guns.mjs` films either of them out of the game, for whoever you like.
 
