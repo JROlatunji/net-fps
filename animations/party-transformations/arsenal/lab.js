@@ -1,3 +1,4 @@
+import { rig, foley, duration } from './reload.js';
 import * as T from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -278,11 +279,6 @@ function build(i) {
     black,
     0.058,
   );
-  if (!pistol) {
-    box(-0.49, -0.73, 0, 0.52, 0.96, 0.46, dark, -0.22);
-    for (let j = 0; j < 4; j++)
-      box(-0.48 - 0.042 * j, -0.69 - 0.17 * j, 0, 0.535, 0.06, 0.48, j === 3 ? gold : body, -0.22);
-  }
   rod((-L - 0.25) / 2, 0, 0, radius, L - 0.25, black);
   rod(-L + 0.36, 0, 0, radius * 1.29, 0.7, body);
   for (let j = 0; j < 4; j++) rod(-L + 0.07 + 0.16 * j, 0, 0, radius * 1.38, 0.065, j === 1 ? light : gold);
@@ -386,7 +382,7 @@ function build(i) {
     gem(x, y, z + 0.11, r * 0.32, light);
     moving.push((t, k) => (g.rotation.z = t * 0.47 + k * 0.24));
   }
-  let cork;
+  let cork, lever;
   switch (i) {
     case 0: {
       for (let side of [-1, 1]) {
@@ -555,7 +551,7 @@ function build(i) {
       clock(0, 0.1, 0.47, 0.37, 12);
       break;
     case 7:
-      rod(-0.28, 0.08, 0, 0.586, 1.24, black);
+      rod(0, 0, 0, 0.586, 1.24, black, barrel);
       barrel.position.set(-0.28, 0.08, 0);
       for (let j = 0; j < 6; j++) {
         let g = group(barrel);
@@ -604,7 +600,9 @@ function build(i) {
       for (let j = -3; j <= 3; j++) gem(j * 0.24, 0.1 + 0.13 * cos(j), 0.456, 0.125, white);
       break;
     case 12:
-      hoop(1.53, -0.63, 0, 0.41, 0.058, gold).scale.x = 1.55;
+      lever = group(root);
+      lever.position.set(0.87, -0.36, 0);
+      hoop(0.66, -0.27, 0, 0.41, 0.058, gold, lever).scale.x = 1.55;
       for (let j = 0; j < 8; j++)
         plate(
           [
@@ -630,34 +628,28 @@ function build(i) {
       moving.push((t) => (barrel.rotation.x = t * 0.66));
       break;
   }
-  // The support arm stays in camera space while the wrist follows recoil.
-  const arm = group(root),
-    wrist = V(-1.44, -0.57, 0.09),
-    elbow = V(-0.1, -0.97, 3.24);
-  function cuff(a, b, r, m) {
-    const u = wrist.clone().lerp(elbow, a),
-      v = wrist.clone().lerp(elbow, b);
-    const o = mesh(arm, new T.CylinderGeometry(r * 1.1, r, u.distanceTo(v), 10), m, 0, 0, 0);
-    o.position.lerpVectors(u, v, 0.5);
-    o.quaternion.setFromUnitVectors(V(0, 1, 0), v.sub(u).normalize());
-  }
-  for (const args of [
-    [0, 1.85, 0.39, black],
-    [0.15, 0.23, 0.44, gold],
-    [0.24, 0.28, 0.44, light],
-    [0.29, 0.63, 0.465, body],
-    [0.64, 0.68, 0.49, white],
-    [0.69, 0.73, 0.5, gold],
-    [0.74, 1.85, 0.5, dark],
-  ])
-    cuff(...args);
-  for (let n = 0; n < 4; n++)
-    box(-1.89 + n * 0.17, -0.31, 0.255, 0.16, 0.45, 0.22, n === 2 ? gold : black, 0, arm);
-  box(-1.62, -0.53, 0, 0.77, 0.31, 0.68, black, 0, arm);
-  moving.push(() => (arm.visible = range && !pistol));
+  const animate = rig({
+    i,
+    root,
+    barrel,
+    lever,
+    group,
+    mesh,
+    box,
+    rod,
+    gem,
+    hoop,
+    black,
+    body,
+    dark,
+    white,
+    gold,
+    core,
+    light,
+  });
   const spark = gem(0, 0, 0, 0.036, light);
   moving.push((t) => spark.position.set(-0.9 + 1.8 * ((t * 0.48) % 1), -0.365, 0.453));
-  return { root, L, moving, cork, colors, pistol };
+  return { root, L, moving, cork, colors, pistol, animate };
 }
 const arena = group(scene),
   game = { ps1: { res: { value: new T.Vector2(1100, 640) } } },
@@ -729,9 +721,9 @@ function sound(type) {
       env = audio.createGain(),
       n = a + j * 0.008;
     osc.type = ['sine', 'triangle', 'sawtooth'][j];
-    let freq = type === 'pop' ? 640 : type === 'load' ? 210 : type === 'hit' ? 1180 : 235 + i * 19;
+    let freq = type === 'hit' ? 1180 : 235 + i * 19;
     osc.frequency.setValueAtTime(freq * [1, 2, 4][j], n);
-    osc.frequency.exponentialRampToValueAtTime(type === 'load' ? 980 : 54 + j * 39, n + 0.115);
+    osc.frequency.exponentialRampToValueAtTime(54 + j * 39, n + 0.115);
     env.gain.setValueAtTime((type === 'hit' ? 0.025 : 0.16) / (j + 1), n);
     env.gain.exponentialRampToValueAtTime(0.0001, n + 0.21);
     osc.connect(env).connect(audio.destination);
@@ -744,10 +736,9 @@ function unlock() {
   audio?.resume();
 }
 function reload() {
-  if (t - reloadAt < 1.05) return;
+  if (reloadAt >= 0) return;
   reloadAt = t;
   burst = 0;
-  sound(i === 0 ? 'pop' : 'load');
 }
 function choose(j) {
   if (item) item.root.visible = false;
@@ -809,7 +800,7 @@ function fire() {
   unlock();
   held = true;
   if (!ammo) reload();
-  else if (t - reloadAt >= 1.05 && t >= due) shoot();
+  else if (reloadAt < 0 && t >= due) shoot();
 }
 $('#fire').onpointerdown = (e) => {
   e.preventDefault();
@@ -888,20 +879,25 @@ function frame(now) {
     R.setSize(w, h, false);
     cam.aspect = w / h;
   }
-  let age = t - reloadAt;
-  if (age >= 1.05 && reloadAt >= 0) {
-    ammo = data[i][4];
-    reloadAt = -5;
-    sound('load');
+  const cycle = duration[i];
+  if (reloadAt >= 0) {
+    const progress = (t - reloadAt) / cycle;
+    foley(audio, i, progress, progress - dt / cycle);
+    if (progress >= 1) {
+      ammo = data[i][4];
+      reloadAt = -5;
+    }
   }
-  if (age >= 1.05 && (held || burst) && t >= due) {
+  if (reloadAt < 0 && (held || burst) && t >= due) {
     if (ammo) shoot();
     else reload();
   }
-  let u = t - shot,
-    k = Math.exp(-u * 20),
-    loading = age < 1.05 ? sin((age * PI) / 1.05) : 0;
-  $('#ammo').textContent = loading ? '···' : String(ammo).padStart(2, '0') + ' / ' + data[i][4];
+  const p = reloadAt < 0 ? 1 : Math.min(1, (t - reloadAt) / cycle);
+  const u = t - shot,
+    k = Math.exp(-u * 20);
+  $('#ammo').textContent = reloadAt >= 0 ? '···' : String(ammo).padStart(2, '0') + ' / ' + data[i][4];
+  $('#reload').style.backgroundImage =
+    reloadAt < 0 ? '' : 'linear-gradient(90deg,#ffffff35 ' + 100 * p + '%,transparent 0)';
   const { root, L, cork, colors, moving, pistol } = item;
   cam.fov = range ? 62 : 40;
   cam.updateProjectionMatrix();
@@ -909,17 +905,8 @@ function frame(now) {
     cam.position.set(0, 0, 0);
     cam.rotation.x = -0.067 + 0.016 * k;
     root.scale.setScalar(0.153);
-    root.rotation.set(
-      0.025 + 0.55 * loading,
-      -PI / 2 + 0.201 * Math.min(1, cam.aspect) + 0.53 * loading,
-      -0.093 - 0.055 * k,
-      'YXZ',
-    );
-    root.position.set(
-      0.276 * Math.min(1, cam.aspect),
-      -0.257 + 0.005 * sin(5 * t) - 0.06 * loading,
-      -0.72 + 0.042 * k,
-    );
+    root.rotation.set(0.025, -PI / 2 + 0.201 * Math.min(1, cam.aspect), -0.093 - 0.055 * k, 'YXZ');
+    root.position.set(0.276 * Math.min(1, cam.aspect), -0.257 + 0.005 * sin(5 * t), -0.72 + 0.042 * k);
     cult.time.value = t * 1.7;
     swarm.begin();
     for (let [j, e] of enemy.entries()) {
@@ -948,14 +935,16 @@ function frame(now) {
     cam.position.set(0, 0, Math.max(6.6, ((L + (pistol ? 2 : 3.35)) * 1.8) / cam.aspect) / zoom);
     cam.rotation.x = 0;
     root.scale.setScalar(1);
-    root.rotation.set(pitch + loading * 0.34, yaw + 0.05 * sin(t * 0.7), -0.04 * k + 0.2 * loading, 'YXZ');
+    root.rotation.set(pitch, yaw + 0.05 * sin(t * 0.7), -0.04 * k, 'YXZ');
     root.position.set((L - (pistol ? 1.55 : 2.8)) * 0.44 + 0.17 * k, -0.02 + 0.042 * sin(1.7 * t), 0);
   }
   for (const fn of moving) fn(t, k, data[i][4] - ammo);
+  item.animate(p, range, cam);
+  const age = (p - 0.212) * cycle;
   if (cork) {
-    cork.visible = age < 0.87;
-    cork.position.set(-L - age * 2, age * 2.8 - 3.7 * age ** 2, 0);
-    cork.rotation.z = age * 9;
+    cork.visible = age > 0 && age < 0.63;
+    cork.position.set(-L - age * 3.8, age * 4.5 - 6.1 * age ** 2, age * 0.74);
+    cork.rotation.z = age * 11;
   }
   const from = root.localToWorld(V(-L - 0.08, 0, 0)),
     end = range ? impact : root.localToWorld(V(-L - 3.5, 0, 0));
@@ -984,7 +973,7 @@ function frame(now) {
     a.material.color.set(colors[4]);
   });
   bits.forEach((a, j) => {
-    const pop = i === 0 && age < 0.61,
+    const pop = i === 0 && age >= 0 && age < 0.61,
       d = pop ? age : u;
     a.visible = d < 0.44;
     if (!a.visible) return;

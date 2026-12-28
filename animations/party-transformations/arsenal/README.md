@@ -30,3 +30,11 @@ Choose a character along the bottom or use the left and right arrow keys. All 13
 ## Source
 
 Edit the Three.js models, decals, effects and firing logic in [lab.js](lab.js) or the controls and styling in [layout.html](layout.html). Install the repository dependencies with `npm ci` at the root, then run `node build.cjs` in this folder to regenerate the standalone HTML. The build reads the original roster stills, shared palettes and game swarm code. It does not modify the game.
+
+## Reload animation
+
+[Watch the first-person reload preview](Reload-showcase.mp4) featuring Royal Vows, Last Call and Objection.
+
+Use **Firing range** to see both gauntlets and **Inspect** to watch the mechanism unobstructed. Press **R** or select **Reload** even with a full magazine to replay it. The button fills as the reload progresses. Firing resumes when the weapon settles.
+
+[reload.js](reload.js) builds the hand joints and moving parts, drives their poses from the reload clock and generates contact sounds with Web Audio. Each weapon has its own duration, from 1.38 to 2.21 seconds. The rifles share a magazine exchange, the scatterguns take two shells, the burner and DJ weapon take drums, and Last Call swings out its cylinder for a speedloader. Royal Vows adds a cork pop and Home Fire cycles its lever.
