@@ -419,6 +419,9 @@ kbd {
 .crosshair span:nth-child(3) { width: 8px; height: 2px; left: -14px; top: -1px; }
 .crosshair span:nth-child(4) { width: 8px; height: 2px; left: 6px; top: -1px; }
 
+/* (Jamal's rifle has one of its own: js/gunfire.js) */
+.shooting .crosshair, .shooting #hitmarker { visibility: hidden; }
+
 /* the crosshair flashes red on a hit (Part 2), bigger on a kill */
 #hitmarker {
   --c: #ff4a3a;

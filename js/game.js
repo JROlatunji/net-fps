@@ -2519,7 +2519,7 @@ export class Game {
     // (?guns=1: Jamal's rifle, on level 3's last deck. guns.js)
     if (c.gun || this.sidearm?.on) {
       this.sidearm ??= new Sidearm(this, this.weapon, WEAPON_LAYER);
-      if (this.sidearm.show(c, dt, this.time, this.cam, this.vel)) return void (this.fpOn = Boolean(this.fpCam));
+      if (this.sidearm.show(c, dt, this.time)) return void (this.fpOn = Boolean(this.fpCam));
     }
     // (a bottle of mustard, in place of whatever's in hand)
     if (!this.mustard) {

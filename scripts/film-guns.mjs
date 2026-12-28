@@ -57,7 +57,9 @@ if (what === 'dress') {
   await Promise.all(Array.from({ length: parts }, async (_, k) => {
     const page = await open();
     for (let i = Math.floor((k * times.length) / parts); i < Math.floor(((k + 1) * times.length) / parts); i++) {
-      await page.evaluate((T) => { const g = window.__game; const d = g.net.world.dir; d.t = T, (g.time += 1 / 60), g.updatePlay(1 / 60), (d.t = T), g.updatePlay(0.0001), g.render(); }, NEAR.end + 0.02 + times[i]);
+      // (the scene keeps a clock of its own, and only puts it right once it's a long way out: so it's told, or the film runs slow and then jumps)
+      const was = await page.evaluate((T) => { const g = window.__game; const d = g.net.world.dir; const N = g.scenery.nearly; d.t = T; if (N) N.T = T - 1 / 60; g.time += 1 / 60, g.updatePlay(1 / 60), g.render(); return N.T; }, NEAR.end + 0.02 + times[i]);
+      if (Math.abs(was - NEAR.end - 0.02 - times[i]) > 0.002) errors.add(`frame ${i} is at the wrong time`);
       await shoot(page, i);
     }
   }));
@@ -76,7 +78,7 @@ if (what === 'dress') {
     let [on, seen] = [0, 0];
     window.shots = [];
     let from = W.seq;
-    window.heard = (t) => { for (const e of W.log) if (e.seq > from) (from = e.seq), e.what === 'shot' && window.shots.push([t, e.hit]); };
+    window.heard = (t) => { for (const e of W.log) if (e.seq > from) (from = e.seq), (e.k === 'kill' || e.what === 'lost') && (window.ends ??= []).push([+t.toFixed(2), e.cause ?? e.what, e.kind]), e.what === 'shot' && window.shots.push([t, e.hit]); };
     const now = { f: 0, s: 0, atk: false };
     Object.defineProperty(g, 'active', { get: () => true, set() {} });
     g.sampleInput = (dt) => ({ sprint: false, aim: false, jump: false, use: false, sw: g.swapCount, sk: g.skipCount, yaw: g.yaw, pitch: g.pitch, dt, ...now });
@@ -97,7 +99,7 @@ if (what === 'dress') {
       const k = 1 - Math.exp(-13 * dt);
       if (best) {
         const da = Math.atan2(Math.sin(best.a - g.yaw), Math.cos(best.a - g.yaw));
-        g.yaw += da * k + 0.0016 * Math.sin(t * 7), (g.pitch += (Math.atan2(h.y[best.i] + 0.95 - me.m.y - 1.6, best.d) - g.pitch) * k);
+        g.yaw += da * k + 0.0016 * Math.sin(t * 7), (g.pitch += (Math.atan2(h.y[best.i] + 1.04 - me.m.y - 1.6, best.d) - g.pitch) * k);
       }
       // (about the middle, side to side, back from whatever's close, and not into anything)
       const to = [3.4 * Math.sin(t * 0.75), best && best.d < 7 ? -184.5 : -188];
@@ -137,7 +139,7 @@ if (what === 'shoot' && !list) {
   }, long);
   writeFileSync(join(dir, 'shoot.s16'), Buffer.from(raw, 'base64')); // (48 kHz, one channel)
 }
-if (what === 'shoot') console.log(await browser.contexts()[0].pages()[0].evaluate(() => { const w = window.__game.net.world; return `${w.kills} dead, ${w.horde.alive} left`; }));
+if (what === 'shoot') console.log(await browser.contexts()[0].pages()[0].evaluate(() => { const w = window.__game.net.world; const by = {}; for (const [, c] of window.ends ?? []) by[c] = (by[c] ?? 0) + 1; return `${w.kills} dead (${JSON.stringify(by)}), ${w.horde.alive} left`; }));
 console.log(times.length, 'frames');
 for (const e of [...errors].slice(0, 8)) console.log('ERR', e);
 await browser.close();

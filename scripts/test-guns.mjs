@@ -47,7 +47,7 @@ if (OFF) {
   assert.equal(worldEntities(g.w)['c:p0'].gun, 1);
   near(make(['maid', 'dj']).scene(), NEAR.end, 0.3, 'no Jamal, no transformation');
 }
-// hold it, and it keeps firing, as often as it should; two shots does for one of them; it isn't your bottle
+// hold it, and it keeps firing, as often as it should; three shots does for one of them; it isn't your bottle
 {
   const g = make(['groom']);
   g.fight();
@@ -56,11 +56,11 @@ if (OFF) {
   const seen = [];
   let from = g.w.seq;
   const look = () => { for (const e of g.w.log) if (e.seq > from) (from = e.seq), seen.push(e); };
-  for (let n = 0; n < 20; n++) g.run(0.1, () => ({ atk: true, pitch: -0.07 })), look();
+  for (let n = 0; n < 30; n++) g.run(0.1, () => ({ atk: true, pitch: -0.07 })), look();
   const shots = seen.filter((e) => e.what === 'shot');
-  near(shots.length, 2 / G.every, 1, 'shots in 2 s');
+  near(shots.length, 3 / G.every, 1, 'shots in 3 s');
   assert.ok(seen.some((e) => e.k === 'kill' && e.id === id && e.cause === 'gun'), 'it is dead');
-  assert.equal(shots.filter((e) => e.hit > 0).length, 2, 'in two');
+  assert.equal(shots.filter((e) => e.hit > 0).length, 3, 'in three');
   assert.ok(!seen.some((e) => e.k === 'swing'), 'and no bottle');
   assert.equal(g.P(0).c.shots, shots.length);
 }

@@ -1,12 +1,12 @@
-// Jamal's rifle (guns.js has the rules): what the cake makes of his champagne. The neck of the bottle's the barrel, foil and all, with its label on the side; the rest's purple, ivory and gold, like
-// what he's got on (regalia.js). makeGun is the rifle, for his hand in ceremony.js; Sidearm's it in front of you, with your own arms round it: up it comes, it hangs there and breathes, swings as
-// you walk, goes down across you at a run, and kicks. Claude's design, NOT approved.
+// Jamal's rifle (guns.js has the rules): what's made of his champagne. The neck of the bottle's the barrel, foil and all, with its label on the side; the rest's purple, ivory and gold, like what
+// he's got on (regalia.js). makeGun is the rifle, for his hand in ceremony.js; Sidearm's it in front of you, with your own arms round it. **The rifle's Claude's; how it moves is the other
+// agent's Royal Vows scene, number for number** (royalvows.js; the Groom, Dec 28: “use the retro rifle you made but use the other agents ANIMATIONS”). Only that scene ran on a timer, and this
+// runs on you: what `t` was is the game's clock, and what `age` was is how long ago you fired.
 import * as THREE from 'three';
 import { CRYSTAL, DEEP, FOIL, Forge, GLOW, GOLD, GREEN, LABEL, PURPLE, RUBBER, SILVER, TRIM, WEAVE, along, forged } from './forge.js';
+import { cos, exp, s, sin } from './royalvows.js'; // (how it moves)
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
-const clamp = (v) => Math.max(0, Math.min(1, v));
-const soft = (v) => ((v = clamp(v)), v * v * (3 - 2 * v));
 export const TIP = -0.985; // (where the end of it is: forwards is -z)
 const down = (x, y) => new THREE.Matrix4().makeRotationX(-Math.PI / 2).setPosition(x, y, 0); // (up a loft's along the barrel; and up is still up)
 
@@ -98,25 +98,28 @@ export function star(n, seed = 1) {
 }
 export const light = (map, color) => new THREE.MeshBasicMaterial({ map, color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide });
 
-const AT = V(0.25, -0.27, -0.24);
 export class Sidearm {
   // weapon: game.js's group in front of the camera; layer: the one it's drawn in, over everything
   constructor(game, weapon, layer) {
-    Object.assign(this, { game, weapon, on: false, up: 0, kick: 0, vel: 0, roll: 0, run: 0, shots: 0, since: 9, fall: 0 });
-    this.gun = makeGun(game, true);
-    this.root = this.gun.root;
-    const plane = new THREE.PlaneGeometry(1, 1);
-    this.flash = [star(5, 1), star(6, 2.2), star(4, 4)].map((m) => new THREE.Mesh(plane, light(m, 0xffffff)));
-    this.core = new THREE.Mesh(plane, light(star(4, 0.78), 0xffffff));
-    // (and out sideways along the barrel, so it isn't flat)
-    this.side = [0, Math.PI / 2].map((a) => { const o = new THREE.Mesh(plane.clone().rotateY(Math.PI / 2).rotateZ(a), light(star(4, 0), 0x8af4ff)); return o; });
-    for (const o of [...this.flash, this.core, ...this.side]) (o.visible = false), (o.position.z = TIP - 0.03), (o.position.y = 0.012), (o.renderOrder = 9), this.root.add(o);
+    Object.assign(this, { game, weapon, on: false, up: 0, shots: 0, age: 9 });
+    this.root = new THREE.Group();
+    // (what moves; and in it the rifle, a bit further off than theirs was, or its own handle's in the way of the barrel)
+    this.gun = new THREE.Group();
+    const { root } = makeGun(game, true);
+    root.position.set(0.013, -0.056, -0.157), this.gun.add(root);
+    this.flash = new THREE.PointLight(0x73edff, 0, 2);
+    this.flash.position.z = -1;
+    this.gun.add(this.flash);
+    this.root.add(this.gun);
     this.root.visible = false;
     weapon.add(this.root);
-    this.root.traverse((o) => o.layers.set(layer));
+    this.root.traverse((o) => ((o.frustumCulled = false), o.layers.set(layer)));
+  }
+  get kick() {
+    return exp(-this.age * 22);
   }
   // Every frame. c: your combat state (combat.js packCombat). True while it's out, and so nothing else in your hands is drawn
-  show(c, dt, time, cam, vel) {
+  show(c, dt, t) {
     const want = Boolean(c.gun) && !c.down;
     if (!want) {
       if (this.on) (this.on = this.root.visible = false), this.stowed.forEach((o) => (o.visible = true)), (this.stowed = null), (this.up = 0);
@@ -125,47 +128,32 @@ export class Sidearm {
     if (!this.on) (this.on = true), (this.stowed = this.weapon.children.filter((o) => o !== this.root && o.visible)), (this.shots = c.shots ?? 0);
     for (const o of this.weapon.children) if (o !== this.root) o.visible = false;
     this.root.visible = true;
-    const n = (c.shots ?? 0) - this.shots;
+    this.age += dt;
+    if ((c.shots ?? 0) !== this.shots) this.age = 0;
     this.shots = c.shots ?? 0;
-    this.since += dt;
-    if (n > 0) {
-      this.since = 0, this.count = (this.count ?? 0) + 1;
-      this.vel += 15, (this.roll = (this.count % 2 ? 1 : -1) * (0.4 + 0.6 * Math.random()));
-      this.turn = Math.random() * 6;
-      if (cam) cam.punch = Math.max(cam.punch ?? 0, 0.9);
-    }
-    // (a spring: hard back, and most of the way forward again before the next)
-    for (let t = dt; t > 0; t -= 1 / 120) { const s = Math.min(t, 1 / 120); this.vel += (-420 * this.kick - 30 * this.vel) * s, (this.kick += this.vel * s); }
-    this.kick = Math.max(-0.2, Math.min(1.1, this.kick));
-    this.up = Math.min(1, this.up + dt / 0.55);
-    const speed = Math.hypot(vel?.x ?? 0, vel?.z ?? 0);
-    this.run += ((speed > 7 && this.since > 0.35 ? 1 : 0) - this.run) * (1 - Math.exp(-11 * dt));
-    const go = Math.min(1, speed / 5.5);
-    const [k, up, run] = [this.kick, soft(this.up), this.run];
-    const step = cam?.phase ?? time * 9;
-    this.root.position.set(
-      AT.x + 0.006 * Math.sin(time * 1.3) + 0.012 * go * Math.cos(step) - 0.06 * run,
-      AT.y + 0.005 * Math.sin(time * 2.1) - 0.012 * go * Math.abs(Math.sin(step)) - 0.42 * (1 - up) - 0.07 * run - 0.004 * k,
-      AT.z + 0.105 * k + 0.1 * (1 - up),
-    );
-    this.root.rotation.set(0.05 + 0.095 * k - 0.9 * (1 - up) - 0.18 * run, 0.1 + 0.008 * Math.sin(time * 1.1) + 0.012 * this.roll * k + 0.62 * run, -0.06 + 0.035 * this.roll * k + 0.02 * Math.sin(time * 1.6) + 0.25 * run + 0.5 * (1 - up), 'YXZ');
-    this.gun.bolt.position.z = 0.055 * clamp(1 - this.since / 0.07);
-    this.gun.lit.color.setScalar(0.72 + 0.12 * Math.sin(time * 5) + 0.9 * Math.exp(-this.since * 14));
-    const lit = this.since < 0.045;
-    this.flash.forEach((o, i) => { o.visible = lit && i === (this.count ?? 0) % 3; if (o.visible) o.scale.setScalar(0.42 + 0.12 * Math.abs(this.roll)), (o.rotation.z = this.turn), o.material.color.set(this.count % 3 ? 0x86f2ff : 0xffd98a); });
-    (this.core.visible = lit), this.core.scale.setScalar(0.2);
-    for (const o of this.side) (o.visible = lit), o.scale.set(0.2, 0.2, 0.5), (o.position.z = TIP - 0.15);
+    this.up += dt;
+    const { gun, kick } = this;
+    gun.position.set(0.237 + 0.009 * sin(9 * t), -0.214 + 0.009 * cos(11 * t) - 0.17 * (1 - s(0, 0.6, this.up)), -0.083 + 0.046 * kick);
+    gun.rotation.set(0.076 + 0.066 * kick, 0.112 + 0.009 * sin(7 * t), -0.075 + 0.032 * sin(6 * t));
+    this.flash.intensity = 0.46 * kick;
     return true;
   }
-  // Where the end of it looks to be, out there in the world: it's drawn by a camera of its own, so what comes out of it has to be lined up with that
+  // And the camera with it, once it's where it's going to be. going: 0 to 1, how fast you're moving
+  view(cam, t, going) {
+    const { kick } = this;
+    cam.rotateX(0.021 * kick), cam.rotateZ(0.017 * going * sin(6 * t) + 0.009 * kick);
+    const wide = cam.aspect < 1.2 ? 14 : 0; // (a phone held upright)
+    cam.fov = 62 + wide + 6 * s(0, 0.62, 0.62 - this.up) + 1.1 * kick;
+    cam.updateProjectionMatrix(), cam.updateMatrixWorld(true);
+  }
+  // Where the end of it is, out there in the world: it's drawn by a camera of its own, so what comes out of it has to be lined up with that
   muzzle(eye, own, out) {
-    this.root.updateWorldMatrix(true, false);
-    out.set(0, 0.012, TIP).applyMatrix4(this.root.matrixWorld).project(own ?? eye);
-    return out.set(out.x, out.y, 0.5).unproject(eye).sub(eye.position).normalize().multiplyScalar(1.05).add(eye.position);
+    out.set(0.013, 0.012 - 0.056, TIP - 0.157).applyMatrix4(this.gun.matrixWorld).project(own ?? eye);
+    return out.set(out.x, out.y, 0.5).unproject(eye).sub(eye.position).normalize().multiplyScalar(1).add(eye.position);
   }
 }
 
-// What it sounds like: made here, once, a few different ones. (Claude can't hear it)
+// What it sounds like: the same recipe as the other agent's (royal-vows/sounds.py), made here, once, a few different ones. (Claude can't hear it)
 const shotsOf = new WeakMap();
 export function gunSounds(ctx) {
   if (shotsOf.has(ctx)) return shotsOf.get(ctx);

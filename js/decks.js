@@ -2,7 +2,7 @@
 import { CHASING, KINDS, KNEELER, clearHorde, removeHotdog, spawnHotdog } from './horde.js';
 import { ALTAR, DECKS, DECKS_CP, IN, LOST, OUT, ROOM, onDeck } from './deckplan.js';
 import { guard, kneel, lordKill, packLords, standing, stepLords, wake } from './lords.js';
-import { G, GUNS, gunOf } from './guns.js';
+import { G, GUNS, gunOf, keepBack } from './guns.js';
 import { clearFinale, finaleWoke, layFinale, packFinale, startHold, stepFinale, stepHold } from './finale.js';
 
 export const ACTS = ['in', 'fight', 'clear', 'altar', 'on', 'hold']; // (hold: the last deck's magnet's on the altar, and coming on. finale.js)
@@ -88,6 +88,7 @@ export function stepDecks(world, d, dt, talk) {
   V.t += dt;
   falls(world, V, dt);
   if (GUNS) for (const { c } of world.players.values()) if ((c.gun = gunOf(c.role))) V.guns = 1; // (guns.js)
+  if (V.guns && V.act !== 'in' && V.act !== 'on') keepBack(world, dt);
   // Recover between attacks while taking cover.
   for (const { c } of world.players.values()) {
     if (c.hp < c.lastDeckHp) c.recoverAt = world.time + 4;

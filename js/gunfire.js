@@ -1,160 +1,219 @@
-// What you see and hear of the shooting (guns.js has the rules; sidearm.js what's in your hands): the shot going past, what it does where it lands, the light off it on everything round about, and
-// what the cult do about being hit: knocked back and round, arms out, and coming on again. decksview.js has it. Claude's, NOT approved.
-import * as THREE from 'three';
-import { gunSound, light, star } from './sidearm.js';
+// The shooting, out in the world (guns.js has the rules; sidearm.js what's in your hands): the other agent's Royal Vows scene (royalvows.js), with whoever's really there in place of the ones it had.
+// The shot, the burst where it lands, the crosshair, how the crowd runs, and what one of them does when it's hit and when it's killed are all as they were in it. decksview.js has it.
+import * as T from 'three';
+import { KNEELER } from './horde.js';
+import { Swarm } from './leapsswarm.js';
+import { V, bones, cos, exp, flat, frac, halo, max, min, reaction, rnd, rot, s, shade, sin, skin } from './royalvows.js';
+import { gunSound } from './sidearm.js';
 
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
-const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
-const soft = (v) => ((v = clamp(v)), v * v * (3 - 2 * v));
-const some = (n, k = 1) => (((Math.sin(n * 127.1 + k * 311.7) * 43758.5453) % 1) + 1) % 1;
-const [CYAN, GOLD, WHITE] = [0x7ff4ff, 0xffc552, 0xffffff];
+const HEROES = 10; // how many can be reacting to it at once (each is worked out corner by corner)
+const FORCE = [0.5, 0.59, 1.4]; // how hard the first, the second and the third hit it
+const OVER = 0.483; // s from the shot that kills it till it's gone
+const AFTER = 0.72; // s after any other till it's running again
+const Y = V(0, 1, 0);
+const Z = V(0, 0, 1);
 
 export class Gunfire {
   constructor(view) {
-    this.view = view;
-    this.root = new THREE.Group();
+    const { game, L } = view;
+    Object.assign(this, { view, hits: [], bursts: [], age: 9, J: 0 });
+    this.root = new T.Group();
     view.root.add(this.root);
-    // a shot: a bright line, and a wider dimmer one round it, there for three frames
-    const beam = new THREE.BoxGeometry(1, 1, 1).translate(0, 0, 0.5);
-    const mesh = (g, m, order) => { const o = new THREE.Mesh(g, m); (o.visible = false), (o.frustumCulled = false), (o.renderOrder = order), this.root.add(o); return o; };
-    const glow = (color) => new THREE.MeshBasicMaterial({ color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
-    this.bolts = Array.from({ length: 12 }, () => ({ t: 9, a: mesh(beam, glow(WHITE), 7), b: mesh(beam, glow(CYAN), 6) }));
-    // and where it lands
-    const flat = new THREE.PlaneGeometry(1, 1);
-    this.stars = Array.from({ length: 16 }, (_, i) => ({ t: 9, m: mesh(flat, light(star(5 + (i % 3), i), WHITE), 8) }));
-    this.sparks = Array.from({ length: 160 }, () => ({ t: 9, life: 1, p: V(), v: V(), s: 0 }));
-    this.dust = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), glow(WHITE), this.sparks.length);
-    (this.dust.frustumCulled = false), (this.dust.renderOrder = 7), this.root.add(this.dust);
-    this.sparks.forEach((_, i) => (this.dust.setMatrixAt(i, _m.makeScale(0, 0, 0)), this.dust.setColorAt(i, _c.set(WHITE))));
-    // the light off it: one at the end of the barrel, one where it lands
-    this.lamps = [view.lamp(V(0, -9999, 0), CYAN, 13, 2.6), view.lamp(V(0, -9999, 0), 0xffd090, 8, 2.2)];
-    for (const o of this.lamps) o.k = 0;
-    view.swarm.pace.value = 21; // (they run faster, for this)
-    this.n = this.s = this.i = 0;
+    const pool = (g, m, n, order = 6) => { const o = new T.InstancedMesh(g, m, n); (o.frustumCulled = false), (o.count = 0), (o.renderOrder = order), this.root.add(o); return o; };
+    const plane = new T.PlaneGeometry();
+    this.glows = pool(plane, halo(), 400, 7), (this.hot = pool(plane, halo(0xff9c38), 40, 7));
+    this.shadow = pool(plane, shade(), 130, 1);
+    this.dust = pool(new T.OctahedronGeometry(), flat(0x8deaff), 700), (this.sparks = pool(new T.OctahedronGeometry(), flat(0xffd889), 400));
+    this.rays = pool(new T.CylinderGeometry(0.66, 1, 1, 7), flat(0xc0ffff), 6);
+    this.down = new T.Quaternion().setFromAxisAngle(V(1, 0, 0), -Math.PI / 2);
+    // the crowd: how they run in it
+    const air = { uniforms: L.air_, glsl: L.airGlsl };
+    this.was = [];
+    for (const o of view.swarm.parts.slice(0, 2)) this.was.push([o.material, o.material.vertexShader]), (o.material.vertexShader = o.material.vertexShader.replace('time * 13.', 'time * 1.21 * (23. + 5. * who.y) + .4*sin(13.3*time+who.y*31.)')), (o.material.needsUpdate = true);
+    // and one each for whoever's been hit, with arms and legs that bend
+    this.heroes = Array.from({ length: HEROES }, () => { const m = new Swarm(game, L.cult, 1, air); this.root.add(m.root); return { m, geo: m.parts.slice(0, 2).map(({ geometry: g }) => ({ g, rest: g.attributes.position.clone(), n: g.attributes.sm.clone() })) }; });
+    this.rig = bones(this.heroes[0].geo);
+    this.sight();
     this.root.traverse((o) => (o.userData.moves = true));
   }
+  put(o, pos, x, y, z, turn) {
+    if (o.count >= o.instanceMatrix.count) return;
+    _M.compose(pos, turn ?? _q.identity(), _v.set(x, y, z)), o.setMatrixAt(o.count++, _M);
+  }
+  glow(at, r, k = 1) {
+    if (this.glows.count < 400) this.glows.setColorAt(this.glows.count, _c.setRGB(min(1, 0.127 * k), min(1, 0.716 * k), min(1, k))); // (0x64dcff)
+    this.put(this.glows, at, r, r, 1, this.view.game.camera.quaternion);
+  }
 
+  // --- What happens ---
   shot(e, mine) {
-    const { view } = this;
-    const { game } = view;
+    const { game } = this.view;
     const cam = game.camera;
-    const to = V(...e.to);
-    const from = mine && game.sidearm?.on ? game.sidearm.muzzle(cam, game.fpOn ? game.fpCam : cam, V()) : V(...e.from);
-    const o = this.bolts[(this.n = (this.n + 1) % this.bolts.length)];
-    (o.t = 0), (o.from = from), (o.to = to), (o.long = from.distanceTo(to)), (o.mine = mine);
-    this.lamps[0].p.copy(from), (this.lamps[0].k = 1);
-    const near = mine ? 1 : clamp(1 - from.distanceTo(cam.position) / 40) ** 1.5;
-    const jet = view.L.jet;
+    const [from, to] = [V(...e.from), V(...e.to)];
+    if (mine) (this.age = 0), (this.J = e.hit === 2 ? 2 : 0), (this.end = to);
+    else this.other = { at: game.time, from, to };
+    const near = mine ? 1 : max(0, 1 - from.distanceTo(cam.position) / 40) ** 1.5;
+    const jet = this.view.L.jet;
     gunSound(jet, 'shot', 0.6 * near);
-    if (e.hit < 0) return;
-    const back = from.clone().sub(to).normalize();
-    this.lamps[1].p.copy(to).addScaledVector(back, 0.4), (this.lamps[1].k = 0.5 + 0.5 * e.hit);
-    // (right up against you, it'd be all you could see)
-    const off = clamp(to.distanceTo(cam.position) / 6, 0.22, 1.3);
-    const big = off * (e.hit === 2 ? 1.7 : e.hit ? 1.05 : 0.55);
-    this.flash(to.clone().addScaledVector(back, 0.35), big, e.hit === 2 ? GOLD : CYAN);
-    if (e.hit === 2) this.flash(to.clone().addScaledVector(back, 0.4), 0.9 * off, WHITE);
-    this.spray(to.addScaledVector(back, 0.2), back, e.hit === 2 ? 26 : e.hit ? 11 : 6, e.hit, off);
-    if (e.hit) gunSound(jet, e.hit === 2 ? 'kill' : 'hit', (e.hit === 2 ? 0.75 : 0.42) * near, 0.03);
-    if (mine) cam.userData.bloom = 1;
+    if (e.hit > 0) gunSound(jet, 'hit', 0.42 * near, 0.03);
+    if (e.hit === 2) gunSound(jet, 'kill', 0.75 * near, 0.044);
+    // (a wall, or something big: the burst, at that end of it. One of the crowd has its own: struck)
+    if (e.hit >= 0 && !(e.id && game.dogs.get(e.id)?.kind === KNEELER)) this.burst(to, from, 1, 0.5);
   }
-  flash(p, big, color) {
-    const o = this.stars[(this.s = (this.s + 1) % this.stars.length)];
-    (o.t = 0), (o.big = big), o.m.position.copy(p), o.m.material.color.set(color), (o.turn = Math.random() * 6);
+  burst(at, from, side, force) {
+    const back = V().subVectors(from, at).setY(0).normalize();
+    this.bursts.push({ at: at.clone(), t: this.view.game.time, side, force, back, across: V().crossVectors(Y, back) });
+    if (this.bursts.length > 9) this.bursts.shift();
   }
-  spray(p, back, n, kind, off = 1) {
-    for (let k = 0; k < n; k++) {
-      const i = (this.i = (this.i + 1) % this.sparks.length);
-      const o = this.sparks[i];
-      (o.t = 0), (o.life = 0.16 + 0.34 * Math.random()), (o.s = (0.02 + 0.022 * Math.random()) * off);
-      o.p.copy(p), o.v.set(Math.random() - 0.5, Math.random() - 0.3, Math.random() - 0.5).multiplyScalar((kind === 2 ? 11 : 7) * Math.min(1, 0.4 + 0.6 * off)).addScaledVector(back, 1.5);
-      this.dust.setColorAt(i, _c.set(k % 3 ? (kind === 2 && k % 2 ? GOLD : CYAN) : kind ? GOLD : WHITE));
+  // One of them's been hit; dead: and that's the end of it
+  struck(e, dead = false) {
+    const { game } = this.view;
+    const t = game.time;
+    let o = this.hits.find((h) => h.id === e.id);
+    // (a dead one's gone from the game already, by the time we're told)
+    const g = game.dogs.get(e.id) ?? (dead && e.kind === KNEELER ? { kind: KNEELER, x: e.x, y: e.y, z: e.z, yaw: o?.yaw ?? Math.atan2(e.dx, e.dz) } : null);
+    if (!g || g.kind !== KNEELER) return false;
+    if (!o) {
+      if (this.hits.length >= HEROES) { const old = this.hits.findIndex((h) => !h.dead); this.hits.splice(old < 0 ? 0 : old, 1); }
+      this.hits.push((o = { id: e.id, k: e.id % 12, list: [], n: 0 }));
     }
-    this.dust.instanceColor.needsUpdate = true;
+    const n = dead ? 2 : min(1, o.n);
+    o.n++;
+    const side = n % 2 ? -1 : 1;
+    o.list.push([t, side, FORCE[n]]), o.list.splice(0, max(0, o.list.length - 3));
+    (o.last = t), (o.dead = dead);
+    Object.assign(o, { x: g.x, y: g.y, z: g.z, yaw: g.yaw });
+    const face = _p.set(-sin(g.yaw), 0, -cos(g.yaw));
+    this.burst(V(g.x, g.y + 1.04, g.z).addScaledVector(face, 0.32), game.camera.position, side, FORCE[n]);
+    return true;
+  }
+  // Is one of these doing it for it?
+  has(id) {
+    return this.hits.some((h) => h.id === id && !h.dead);
+  }
+  // How one that hasn't been runs: which way's forward and up for it, and how far off the floor it is (they jump)
+  run(g, id, way, top, eye) {
+    const t = this.view.game.time;
+    const i = id % 97;
+    const air = max(0, 1 - ((frac(t * 0.74 + rnd(i)) - 0.5) * 5) ** 2) * s(3, 7, Math.hypot(g.x - eye.x, g.z - eye.z));
+    _q.setFromAxisAngle(Y, g.yaw + Math.PI).multiply(rot(0.13 * sin(i + 21 * t), 0.13 * sin(t * 6 + i), 0.13 * cos(i + 19 * t)));
+    way.copy(Z).applyQuaternion(_q), top.copy(Y).applyQuaternion(_q);
+    return 0.86 * air;
   }
 
-  // One of them's been hit
-  struck(e) {
-    const g = this.view.game.dogs.get(e.id);
-    if (!g) return;
-    const cam = this.view.game.camera.position;
-    const now = this.view.game.time;
-    // (the harder, the more of them it's had in a row)
-    const n = g.shot && now - g.shot.at < 0.4 ? g.shot.n + 1 : 1;
-    g.shot = { at: now, n, side: n % 2 ? 1 : -1, x: e.dx ?? g.x - cam.x, z: e.dz ?? g.z - cam.z };
-  }
-  // What that does to how it's stood: leans it back and round, and gives how far out its arms are
-  reel(g, at, way, top) {
-    const u = this.view.game.time - g.shot.at;
-    if (u > 0.6) return (g.shot = null), 0;
-    const hard = Math.min(1.25, 0.62 + 0.24 * g.shot.n);
-    const kick = (1 - (1 - Math.min(1, u / 0.06)) ** 3) * Math.exp(-Math.max(0, u - 0.06) * 6.5);
-    const down = soft((u - 0.12) / 0.13) * (1 - soft((u - 0.28) / 0.28));
-    const s = g.shot.side;
-    // (up off its hands and away from it; then down on to them again, lower than it was)
-    _r.crossVectors(top, way).normalize();
-    const lean = hard * (0.95 * kick - 0.22 * down);
-    way.applyAxisAngle(_r, -lean), top.applyAxisAngle(_r, -lean);
-    _f.copy(way).normalize();
-    top.applyAxisAngle(_f, s * hard * (0.55 * kick - 0.18 * down));
-    way.applyAxisAngle(_y, s * hard * 0.6 * kick);
-    at.x += g.shot.x * 0.3 * hard * kick, (at.z += g.shot.z * 0.3 * hard * kick);
-    at.y += hard * (0.3 * kick - 0.2 * down);
-    return Math.max(0.02, hard * kick);
-  }
-  // On its way over to you, it jumps, every so often
-  hop(g, id, eye) {
-    const far = Math.hypot(g.x - eye.x, g.z - eye.z);
-    const s = ((this.view.game.time * 0.72 + some(id, 9)) % 1) - 0.5;
-    return far > 5 ? 0.5 * soft((far - 5) / 3) * Math.max(0, 1 - (s * 5) ** 2) : 0;
-  }
-
+  // --- Every frame, after everybody's been put where they are ---
   update(dt) {
-    const cam = this.view.game.camera;
-    for (const o of this.bolts) {
-      const on = (o.t += dt) < 0.055 + dt;
-      o.a.visible = o.b.visible = on;
-      if (!on) continue;
-      const k = (o.k = clamp((o.t - dt) / 0.055));
-      this.lay(o);
-      for (const [m, w] of [[o.a, 0.022], [o.b, 0.07]]) m.scale.x = m.scale.y = w * (1 - 0.4 * k), (m.material.opacity = (m === o.a ? 1 : 0.55) * (1 - 0.6 * k));
-    }
-    for (const o of this.stars) {
-      o.m.visible = (o.t += dt) < 0.11 + dt;
-      if (!o.m.visible) continue;
-      const k = clamp((o.t - dt) / 0.11);
-      o.m.quaternion.copy(cam.quaternion), o.m.rotateZ(o.turn + k), o.m.scale.setScalar(o.big * (0.75 + 0.5 * k)), (o.m.material.opacity = 1 - k);
-    }
-    this.sparks.forEach((o, i) => {
-      if (o.t > o.life) return;
-      (o.t += dt), (o.v.y -= 16 * dt), o.p.addScaledVector(o.v, dt);
-      const s = o.t > o.life || o.p.y < 0 ? 0 : o.s * (1 - 0.6 * (o.t / o.life));
-      if (!s) o.t = 9;
-      this.dust.setMatrixAt(i, _m.compose(o.p, _q.setFromUnitVectors(_y, _f.copy(o.v).normalize()), _s.set(s, s * 5, s)));
+    const { game } = this.view;
+    const t = game.time;
+    const cam = game.camera;
+    this.age += dt;
+    for (const o of [this.sparks, this.dust, this.glows, this.shadow, this.hot]) o.count = 0;
+    for (const g of game.dogs.values()) if (g.kind === KNEELER && g.y > -0.2) this.put(this.shadow, _p.set(g.x, 0.016, g.z), 1.9, 2.4, 1, this.down);
+    this.hits = this.hits.filter((h) => t - h.last < (h.dead ? OVER : AFTER));
+    this.heroes.forEach(({ m, geo }, i) => {
+      m.begin();
+      const h = this.hits[i];
+      if (h) {
+        const g = !h.dead && game.dogs.get(h.id);
+        if (g) Object.assign(h, { x: g.x, y: g.y, z: g.z, yaw: g.yaw });
+        const st = reaction(t, h.k, h.list);
+        skin(st, geo, this.rig);
+        const death = h.dead ? s(0.013, 0.453, t - h.last) : 0;
+        const size = 1;
+        const pos = st.P.clone();
+        (pos.z -= death * 2), (pos.y -= death * 1.6);
+        _q.setFromAxisAngle(Y, h.yaw + Math.PI);
+        pos.multiplyScalar(size).applyQuaternion(_q), (pos.x += h.x), (pos.y += h.y), (pos.z += h.z);
+        const Q = _q.clone().multiply(st.Q);
+        m.put(pos, Z.clone().applyQuaternion(Q), Y.clone().applyQuaternion(Q), size * (1 - 0.7 * death), 0, 0.37 + h.k * 0.043, true);
+        if (h.dead) this.put(this.shadow, _p.set(pos.x, 0.016, pos.z), 2.1 * (1 - death), 2.64 * (1 - death), 1, this.down);
+      }
+      m.end();
     });
-    this.dust.instanceMatrix.needsUpdate = true;
-    this.lamps[0].k *= Math.exp(-22 * dt), (this.lamps[1].k *= Math.exp(-13 * dt));
-    // (the crosshair opens, and closes up again)
-    const b = (cam.userData.bloom = (cam.userData.bloom ?? 0) * Math.exp(-12 * dt));
-    this.cross ??= document.getElementById('crosshair');
-    if (this.cross) this.cross.style.transform = b > 0.02 ? `scale(${(1 + 0.55 * b).toFixed(2)})` : '';
+    this.bursts = this.bursts.filter((b) => t - b.t < 0.64);
+    for (const b of this.bursts) this.impact(t - b.t, b, cam);
+    for (const o of [this.sparks, this.dust, this.shadow]) o.instanceMatrix.needsUpdate = true;
   }
-  // Where a shot is, just now: the back end of it's catching up with the front
-  lay(o) {
-    const a = 0.08 + 0.55 * o.k;
-    for (const m of [o.a, o.b]) m.position.lerpVectors(o.from, o.to, a), m.lookAt(o.to), (m.scale.z = Math.max(0.05, o.from.distanceTo(o.to) * (1 - a)));
+  impact(age, { at: pos, side, force, back, across }, cam) {
+    const size = 1.98 * force * (1 - s(0, 0.124, age));
+    if (size > 0.001) this.put(this.hot, pos, size, size, 1, cam.quaternion);
+    this.glow(pos, 0.99 * (1 - s(0.03, 0.19, age)), 3);
+    for (let j = 0; j < 53; j++) {
+      const [x, y, z] = [side * -1.9 + 5 * (rnd(j + 6) - 0.5), 7 * rnd(j + 9) - 2.3, 5 * rnd(j + 321) - 3.8];
+      const dir = V().addScaledVector(across, x).addScaledVector(back, z);
+      dir.y += y;
+      const at = pos.clone().addScaledVector(dir, age * force);
+      at.y -= 6.8 * age * age;
+      const r = 0.028 * (1 - s(0.05, 0.18 + 0.41 * rnd(j + 144), age));
+      if (at.y < 0 || r < 0.001) continue;
+      this.put(j % 3 === 0 ? this.sparks : this.dust, at, r * 0.54, r * (1.3 + 4 * rnd(j)), r * 0.54, _q.setFromUnitVectors(Y, dir.normalize()));
+      if (j % 3) this.glow(at, 6 * r, 0.5);
+    }
   }
-  // Once the camera's where it's going to be: yours come out of the end of your gun, however fast you're turning
+  line(o, a, b, r) {
+    const d = _d.subVectors(b, a);
+    const long = d.length();
+    this.put(o, _p.lerpVectors(a, b, 0.5), r, long, r, _q.setFromUnitVectors(Y, d.normalize()));
+  }
+  // And once the camera's where it's going to be: the kick, and the shot out of the end of it
   aim() {
     const { game } = this.view;
-    if (!game.sidearm?.on) return;
-    for (const o of this.bolts) if (o.mine && o.a.visible) game.camera.updateMatrixWorld(true), game.sidearm.muzzle(game.camera, game.fpOn ? game.fpCam : game.camera, o.from), this.lay(o);
+    const gun = game.sidearm;
+    const on = Boolean(gun?.on) && !game.filmed;
+    if (!on && this.aimed) game.cam.fovSet = 0; // (your own way of seeing again)
+    this.aimed = on;
+    this.rays.count = 0;
+    if (on) {
+      gun.view(game.camera, game.time, min(1, Math.hypot(game.vel.x, game.vel.z) / 5));
+      game.fpCam?.updateMatrixWorld(true), gun.root.updateWorldMatrix(true, true);
+      if (this.age < 0.066 && this.end) {
+        const muzzle = gun.muzzle(game.camera, game.fpOn ? game.fpCam : game.camera, V());
+        this.line(this.rays, muzzle, _e.copy(this.end).setY(this.end.y + 0.09), 0.032);
+        this.glow(muzzle, 0.41, 3), this.put(this.hot, muzzle, 0.44, 0.44, 1, game.camera.quaternion);
+      }
+    }
+    if (this.other && game.time - this.other.at < 0.066) this.line(this.rays, this.other.from, this.other.to, 0.032);
+    for (const o of [this.rays, this.glows, this.hot]) (o.instanceMatrix.needsUpdate = true), o.instanceColor && (o.instanceColor.needsUpdate = true);
+    this.cross(on);
+  }
+
+  // The crosshair: opens as it kicks, and a cross in it for each shot
+  sight() {
+    this.el = Object.assign(document.createElement('canvas'), { width: 120, height: 120 });
+    this.el.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:3';
+    this.dim = document.createElement('div');
+    this.dim.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:1;background:radial-gradient(circle at 50% 50%,#05021900 22%,#040014b0 104%)';
+    document.body.append(this.dim, this.el);
+  }
+  cross(on) {
+    for (const o of [this.el, this.dim]) o.style.display = on ? '' : 'none';
+    document.body.classList.toggle('shooting', on);
+    if (!on) return;
+    const big = max(0.7, window.innerHeight / 648);
+    this.el.style.width = this.el.style.height = 120 * big + 'px';
+    const ctx = this.el.getContext('2d');
+    const kick = exp(-this.age * 22);
+    ctx.clearRect(0, 0, 120, 120), ctx.save(), ctx.translate(60, 60);
+    (ctx.shadowColor = '#000'), (ctx.shadowBlur = 4);
+    for (let i = 0; i < 4; i++) {
+      ctx.rotate(Math.PI / 2);
+      (ctx.fillStyle = 'white'), ctx.fillRect(-1, 10 + kick * 8, 2, 6);
+      if (this.age < 0.105) ctx.rotate(0.785), (ctx.fillStyle = this.J === 2 ? '#ffbf51' : '#fff'), ctx.fillRect(-1.5, 5, 3, this.J === 2 ? 15 : 9), ctx.rotate(-0.785);
+    }
+    (ctx.fillStyle = 'white'), ctx.fillRect(-1.5, -1.5, 3, 3), ctx.restore();
+  }
+  stop() {
+    if (this.aimed) this.view.game.cam.fovSet = 0;
+    this.aimed = false, this.cross(false);
   }
   dispose() {
-    if (this.cross) this.cross.style.transform = '';
+    this.stop();
+    this.el.remove(), this.dim.remove();
+    for (const [m, v] of this.was) (m.vertexShader = v), (m.needsUpdate = true);
+    for (const { m } of this.heroes) m.dispose();
     this.root.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
     this.root.removeFromParent();
   }
 }
-const [_r, _f, _y, _s] = [V(), V(), V(0, 1, 0), V()];
-const [_m, _q, _c] = [new THREE.Matrix4(), new THREE.Quaternion(), new THREE.Color()];
+const [_p, _v, _d, _e] = [V(), V(), V(), V()];
+const [_M, _q, _c] = [new T.Matrix4(), new T.Quaternion(), new T.Color()];

@@ -338,10 +338,11 @@ export class DecksView {
         const top = up && out > 0.15 ? _n.copy(f).negate() : _n.set(0, 1, 0).addScaledVector(f, -0.9 * r - 0.6 * g.flash).normalize();
         // The lunging head can cross the near plane. Keep it below the sight at arm's length.
         const space = soft((Math.hypot(eye.x - g.x, eye.z - g.z) - .42) / 1.12);
-        const reel = g.shot ? this.guns.reel(g, _v, way, top) : 0; // (it's been shot: gunfire.js)
-        if (k.gu && !up && !reel) _v.y += this.guns?.hop(g, id, eye) ?? 0;
-        const how = [_v.clone(), way.clone(), top.clone(), 0.72 + space * (0.48 + 0.15 * r), g.state === CHASING || up ? 1 : r > 0.3 && !over ? 0.5 + 0.5 * Math.sin(time * 30) : g.state === STAGGERED ? 0.9 : 0.1, some(id, 5)];
-        S.put(...how, true, reel, g.shot?.side ?? 0);
+        // (?guns=1: one that's been shot is somebody else's to draw, and the rest run and jump as they do in that. gunfire.js)
+        if (k.gu && this.guns?.has(id)) { this.poses.set(id, { kind: 'runner', gait: 0, id: 0.5, m: S.pose(_v, way, top, 1).clone() }); continue; }
+        if (k.gu && this.guns && !up && g.state === CHASING) _v.y += this.guns.run(g, id, way, top, eye);
+        const how = [_v.clone(), way.clone(), top.clone(), k.gu ? 0.72 + 0.25 * space : 0.72 + space * (0.48 + 0.15 * r), g.state === CHASING || up ? 1 : r > 0.3 && !over ? 0.5 + 0.5 * Math.sin(time * 30) : g.state === STAGGERED ? 0.9 : 0.1, some(id, 5)];
+        S.put(...how, true);
         this.poses.set(id, { kind: 'runner', gait: how[4], id: how[5], m: S.pose(_v, _u.copy(how[1]), _n.copy(how[2]), how[3]).clone() });
         if (g.soak === 2) this.mark(_v.setY(g.y + 1.9), 0.9, 0xffe23a); // (the Caterer's: it's on your side)
         continue;
@@ -417,6 +418,7 @@ export class DecksView {
 
   // One of them's dead: into its own eye (implode.js)
   killed(e) {
+    if (e.cause === 'gun' && this.guns?.struck(e, true)) return void (this.lost.set(e.id, this.game.time), this.game.dogs.delete(e.id), this.poses.delete(e.id));
     const p = this.poses.get(e.id);
     this.lost.set(e.id, this.game.time);
     this.game.dogs.delete(e.id);
@@ -474,6 +476,7 @@ export class DecksView {
   borrow(on) {
     const { L } = this;
     if (this.on === on) return;
+    if (!on) this.guns?.stop();
     this.on = on;
     this.root.visible = on, (this.el.hidden = !on);
     L.stream ??= new Jetstream(L.root, L.uni);
