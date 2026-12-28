@@ -322,7 +322,7 @@ if (hole && x < 0) m.spill = this.spill(GALLERY.doors[y ? 1 : 0]);
   // The cake. It's the clock: lower, and bigger, and more on fire
   fall(act, dt, time) {
     const { cake } = this;
-    const u = clamp(1 - this.clock / RULES.clock[0]);
+    const u = clamp(1 - this.clock / RULES.clock);
     const won = act === 'clear';
     const late = act === 'late';
     let p;

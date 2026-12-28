@@ -411,7 +411,7 @@ From here it's decks: wide, flat, and a few edges to be knocked off. You come ba
 
 | | |
 |---|---|
-| `js/gunfight.js` | The clock, who comes and when, the hill, checkpoints, and keeping pace with you (`T`) |
+| `js/gunfight.js` | The clock, who comes and when, the hill, and keeping pace with you (`T`) |
 | `js/foes.js`, `js/bosses.js` | What each of them does, domes, lids, shells, mustard, concoction and champagne (`P`); and the three (`B`) |
 | `js/tiers.js`, `js/tiersview.js` | Where it all is, as plain numbers; and what it looks like: the module, the cake, and the street it lands on |
 | `js/foeshapes.js`, `js/troupe.js`, `js/foeposes.js` | What the cult look like, how a crowd of them can each have elbows and knees, and how each moves |
@@ -430,6 +430,7 @@ From here it's decks: wide, flat, and a few edges to be knocked off. You come ba
 - **Rails along the Boom,** now there's a reason to be on it. The gaps are still gaps.
 
 **Where it isn't quite the plan:**
+- **No checkpoints** (his, Dec 28: he never asked for them, they were Claude's). Everybody down, or out of time, and it's the whole fight again, from the way in, with five minutes. There are still fewer of them each go. The plan's “three places to start from” and its 15 s more are out.
 - A dome's glass does give way in the end if you stand outside and shoot it, after most of a minute. Without that, a team that never worked it out could never win.
 - Vurst's light, while he's stuck, is through the cracks in his back: his head's in the wall.
 - Not in yet: the Franks all looking at the Usher's finger, and the plug landing on a beat of the music.

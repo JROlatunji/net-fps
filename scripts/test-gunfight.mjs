@@ -40,18 +40,19 @@ const near = (a, b, by, why) => assert.ok(Math.abs(a - b) <= by, `${why}: ${a}, 
 const hold = (g, f) => { doing(f, 'reel', 99); }; // (stood still)
 
 const TESTS = {
-  // five minutes; and when it's gone, so's that go: but not where you'd got to, and there's a bit more time
+  // five minutes; and when it's gone, so's that go: and it's all five minutes again, from the way in
   clock() {
     const g = game(['groom'], 'bottom');
-    near(g.V.clock, T.clock[0], 0.5, 'five minutes');
-    g.run(2), near(g.V.clock, T.clock[0] - 2.1, 0.3, 'and it goes');
+    near(g.V.clock, T.clock, 0.5, 'five minutes');
+    g.run(2), near(g.V.clock, T.clock - 2.1, 0.3, 'and it goes');
     g.V.clock = 0.05, g.run(0.2);
     assert.equal(g.V.act, 'late'), assert.equal(g.what('late').length, 1);
     g.run(T.late + 1);
-    assert.equal(g.w.dir.dk.from, 0), near(g.w.dir.dk.clock, T.clock[0] + T.more, 1.5, 'more, next time');
-    g.w.dir.base = 1, (g.w.dir.goes = 0), g.w.players.get('p0'), Object.assign(g.w, { fail: 0.05 }), g.run(1);
-    assert.equal(g.w.dir.dk.leg, 'middle'), near(g.w.dir.dk.clock, T.clock[1] + 2 * T.more, 1.5, 'from part way up');
-    near(g.P(0).m.y, 2, 0.1, 'and that is where you are');
+    assert.equal(g.w.dir.dk.leg, 'bottom'), near(g.w.dir.dk.clock, T.clock, 1.5, 'and it starts again');
+    // (as far up as you like, and everybody down: the same. No checkpoints)
+    Object.assign(g.w.dir.dk, { leg: 'hill', clock: 40 }), g.at(0, 0, 4, 50), Object.assign(g.w, { fail: 0.05 }), g.run(1);
+    assert.equal(g.w.dir.dk.leg, 'bottom'), near(g.w.dir.dk.clock, T.clock, 1.5, 'the whole five minutes');
+    near(g.P(0).m.y, 0, 0.1, 'from the way in'), assert.ok(g.w.dir.dk.ease < 0.7, 'and fewer of them each time');
   },
   // what's in front of a lid stops at it; from the side it doesn't, nor through the slot while it's open; and the gauntlet knocks it out of the way
   lid() {

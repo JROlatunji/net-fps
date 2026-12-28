@@ -4,13 +4,13 @@
 // The shape of it's his. All of the numbers are Claude's, NOT approved: they're for playing.
 import { CHASING, GLUTTON, STAGGERED, KNEELER, PALLBEARER, SPACER, USHER, WATCHER, removeHotdog, spawnHotdog } from './horde.js';
 import { FRONT } from './ambush.js';
-import { BLOCKS, COVER_GATES, CRATES, DOMES, HILL, MODULE, PLUG, RIFTS, STARTS, TIERS, Z, inRing } from './tiers.js';
+import { BLOCKS, COVER_GATES, CRATES, DOMES, HILL, MODULE, PLUG, RIFTS, TIERS, Z, inRing } from './tiers.js';
 import { DOING, add, addPair, addSinger, doing, dropDome, guard, killed, newFoes, packFoes, pull, say, stepFoes, P as FOES } from './foes.js';
 import { holesOpen, leaveHoles, openHole, packHoles, stepHoles } from './holes.js';
 import { bossGone, packBoss, stepBoss, wakeBoss } from './bosses.js';
 
 export const T = {
-  clock: [300, 220, 135], more: 15, // s you've got, from each of the three places you can start from; and more, each time you start from the same one again
+  clock: 300, // s you've got. Every go's the whole of it, from the way in: no checkpoints (the Groom, Dec 28)
   par: [58, 95, 150, 190], // s in that an ordinary team's done with the bottom, Vurst, the middle and Fûtlong
   pace: [0.6, 1.7, 1.5], // behind that, fewer of them; ahead of it, more: from, to, how quickly
   many: [2.9, 2.8], alone: 0.6, // how many, at the bottom and in the middle: times what's written below
@@ -23,19 +23,17 @@ const LEGS = ['bottom', 'vurst', 'middle', 'futlong', 'plug', 'hill'];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const r1 = (v) => Math.round(v * 10) / 10;
 
-// Ready. d: the director's; what it keeps, if you've got to go again, is where from (d.base), and how many times it's been from there
+// Ready. d: the director's; what it keeps, if you've got to go again, is how many times that's been
 export function layFive(world, V, d) {
-  d.base ??= 0;
-  d.again = d.goes ? (d.again ?? 0) + 1 : 0;
-  d.total = d.goes ? (d.total ?? 0) + 1 : d.base ? d.total ?? 0 : 0;
-  // (every go's easier than the last, wherever it's from: down to under half as many)
+  d.total = d.goes ? (d.total ?? 0) + 1 : 0;
+  // (every go's easier than the last: down to under half as many)
   V.ease = Math.max(0.45, 1 - 0.16 * d.total);
-  Object.assign(V, { plain: true, f: newFoes(), from: d.base, clock: T.clock[d.base] + T.more * d.again, leg: ['bottom', 'middle', 'plug'][d.base], legT: 0, spent: 0, queue: [], started: false, rest: 0, charge: 0, pulled: 0, f_: 1, wall: Z(MODULE.z0), wrecks: [0, 1], boss: null });
+  Object.assign(V, { plain: true, f: newFoes(), clock: T.clock, leg: 'bottom', legT: 0, spent: 0, queue: [], started: false, rest: 0, charge: 0, pulled: 0, f_: 1, wall: Z(MODULE.z0), wrecks: [0, 1], boss: null });
   V.f_ = 1;
-  for (const [n, g] of COVER_GATES.entries()) world.gates[g] = d.base && n % 2 ? 0 : 1;
+  for (const g of COVER_GATES) world.gates[g] = 1;
 }
 // (the ones who had hold of you: ambush.js)
-export const praying = (V, many) => (V.from ? 0 : Math.round(3 + 2.6 * many ** 0.9 * V.ease));
+export const praying = (V, many) => Math.round(3 + 2.6 * many ** 0.9 * V.ease);
 
 export function stepFive(world, V, dt, many, up, d) {
   const h = world.horde;
@@ -64,7 +62,7 @@ export function stepFive(world, V, dt, many, up, d) {
 }
 const crowd = (h) => { let n = 0; for (let i = 0; i < h.used; i++) if (h.on[i] && h.kind[i] === KNEELER && !h.side[i]) n++; return n; };
 // How many more, or fewer, by how you're doing against the clock
-const paced = (V, n) => { const by = T.par[n] - (V.from ? T.clock[0] - T.clock[V.from] : 0); V.f_ = by > 10 ? clamp(1 + ((by - V.spent) / by) * T.pace[2], T.pace[0], T.pace[1]) : 1; };
+const paced = (V, n) => { const by = T.par[n]; V.f_ = by > 10 ? clamp(1 + ((by - V.spent) / by) * T.pace[2], T.pace[0], T.pace[1]) : 1; };
 // One lot after another: [s in at the latest, how many can be left before it comes sooner, what comes]
 function squads(world, V, left, list) {
   if (!V.started) (V.started = true), (V.queue = list), (V.gap = 0);
@@ -96,7 +94,6 @@ function vurst(world, V, dt, { many, k, left, next, d, up }) {
   if (!V.started) (V.started = true), (V.more = 7), wakeBoss(world, V, 'vurst', many);
   if (V.boss?.dead) {
     bossGone(world, V);
-    if (d.base < 1) (d.base = 1), (d.again = 0), (d.goes = 0);
     return paced(V, 1), next('middle', T.quiet[1]);
   }
   if ((V.more -= dt) <= 0) (V.more = 6.5), left < 6 + 3 * k && (V.kneelers(some(0.8 + 0.8 * k)), many > 1 && mob(world, V, RIFTS[(V.lots = (V.lots ?? 0) + 1) % 2], some(0.8 + 0.8 * k * V.f_), false)); // (he doesn't look where he's going)
@@ -121,7 +118,6 @@ function futlong(world, V, dt, { many, k, left, next, d }) {
   choir(world, V, dt);
   if (V.boss?.dead) {
     bossGone(world, V);
-    if (d.base < 2) (d.base = 2), (d.again = 0), (d.goes = 0);
     return paced(V, 3), (V.singers = 0), next('plug', 2.5);
   }
   if ((V.more -= dt) <= 0) (V.more = 7), left < 4 + 2 * k && (V.kneelers(some(0.6 + 0.6 * k)), many > 1 && mob(world, V, RIFTS[2 + ((V.lots = (V.lots ?? 0) + 1) % 2)], some(0.8 + 0.8 * k * V.f_), false));
@@ -252,7 +248,7 @@ export function daze(world) {
   const h = world.horde;
   for (let i = 0; i < h.used; i++) if (h.on[i] && h.kind[i] === KNEELER) (h.state[i] = STAGGERED), (h.t[i] = DAZED[0] + (DAZED[1] - DAZED[0]) * world.rand());
 }
-export const startAt = (V, k) => { const [x, y, z] = V.from ? STARTS[V.from] : [FRONT[0], 0, FRONT[1]]; return [x + ((k % 5) - 2) * 1.3, y, z + Math.floor(k / 5) * 1.2]; };
+export const startAt = (V, k) => { const [x, y, z] = [FRONT[0], 0, FRONT[1]]; return [x + ((k % 5) - 2) * 1.3, y, z + Math.floor(k / 5) * 1.2]; };
 void CHASING;
 
 // For the snapshot: the clock; how far on it is; the hill: how much it's charged, if somebody's in the ring, if it's going backwards; and everybody

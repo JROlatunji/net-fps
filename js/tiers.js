@@ -49,7 +49,6 @@ export const RAILS = [
   [29.5, 29.65, 7, 8.5, 0], [29.5, 29.65, 12, 12.4, 0], [29.5, 29.65, 27.6, 28, 2], [29.5, 29.65, 30.8, 34, 2], [29.5, 29.65, 37.2, 46.4, 4], [29.5, 29.65, 49.2, 50, 4],
 ];
 export const DOMES = [[0, 2, Z(28)], [-6.5, 4, Z(51.5)], [6.5, 4, Z(51.5)]]; // where a Watcher's dome comes down: the Aisle, and either side of the hill
-export const STARTS = [[0, 0, Z(2)], [-13, 2, Z(26)], [0, 4, Z(48.5)]]; // where you're put if you've got to go again: the way in, the middle tier, the hill
 export const FIVE_BOUNDS = [-46, 46, Z(70), -70];
 export const FIVE_NAV = { minX: -37, maxX: 42, minZ: Z(63), maxZ: -150 };
 // Spots with something to hide behind, on each tier, for whoever wants one: a bit off each side of everything there

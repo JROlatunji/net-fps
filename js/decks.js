@@ -108,7 +108,7 @@ export function stepDecks(world, d, dt, talk) {
   const up = standing(world, V);
   const who = real(world);
 
-  if (V.act === 'in' && FIVE) return void (V.t > (V.from ? 0.25 : 0) && begin(world, V, talk)); // (another go, from part way up; or from the bottom, and you come to in the middle of them: gunfight.js)
+  if (V.act === 'in' && FIVE) return void (V.t > 0 && begin(world, V, talk)); // (you come to in the middle of them: gunfight.js)
   if (V.act === 'in') {
     if (V.t > ROOM.opens) world.gates[ROOM.gate] = 0;
     if (V.t > 2) tell('dk20'), tell('dk20b');
@@ -173,7 +173,7 @@ function begin(world, V, { tell }) {
     else if ((FIVE || !onDeck(V.n, p.m.x, p.m.z)) && !(V.out.get(p.id) > 0)) put(world, V, p, k++), beat(world, 'fetched', { p: p.id });
   }
   for (let i = 0; i < h.used; i++) if (h.on[i] && h.kind[i] === KNEELER) (h.aggro[i] = 1), (h.state[i] = CHASING), (h.yaw[i] += world.rand() - 0.5);
-  if (FIVE && !V.from) daze(world);
+  if (FIVE) daze(world);
   beat(world, 'begin', { n: V.n });
   V.woke = (L) => finaleWoke(V, L, tell);
 }
