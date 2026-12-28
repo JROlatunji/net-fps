@@ -154,14 +154,6 @@
       opacity: 1;
       box-shadow: 0 0 0 2px var(--ink);
     }
-    #mark {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      font: 28px monospace;
-      color: white;
-    }
     @media (max-width: 720px), (max-height: 600px) {
       button,
       b,
@@ -220,6 +212,81 @@
         padding: 3px 4%;
       }
     }
+    #hud {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #hud[hidden],
+    body:not(.playing) .rangeOnly,
+    .playing #spec {
+      display: none;
+    }
+    .playing main:after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(ellipse, transparent 53%, #04031980 105%);
+    }
+    .playing section,
+    .playing #tip,
+    #guide {
+      z-index: 1;
+    }
+    .playing h1 {
+      font-size: clamp(18px, 2.3vw, 30px);
+    }
+    #guide {
+      position: absolute;
+      bottom: 5%;
+      left: 4%;
+      color: #fff;
+      font: 12px Arial;
+      pointer-events: none;
+      text-shadow: 0 1px 4px #000;
+    }
+    .playing #tip {
+      color: white;
+      background: #0c0a1d99;
+      padding: 6px 10px;
+    }
+    @media (max-width: 895px) {
+      #lock,
+      #guide {
+        display: none;
+      }
+      .playing footer {
+        gap: 4px;
+      }
+      .playing footer button {
+        padding: 9px 6px;
+        font-size: 10px;
+        min-width: 0 !important;
+      }
+      .playing #ammo {
+        font-size: 13px;
+      }
+      .playing #fire {
+        font-size: 0;
+      }
+      .playing #fire:after {
+        content: 'Fire';
+        font-size: 10px;
+      }
+      .playing #prev,
+      .playing #next {
+        display: none;
+      }
+    }
+    @media (max-width: 360px) {
+      .playing #ammo {
+        font-size: 10px;
+      }
+      .playing footer button {
+        padding: 8px 4px;
+      }
+    }
   </style>
   <div id="app">
     <header>
@@ -240,10 +307,13 @@
         <p id="detail"></p>
       </aside>
       <div id="tip">Drag to rotate · Scroll to zoom</div>
-      <div id="mark" hidden>+</div>
+      <canvas id="hud" hidden></canvas>
+      <div class="rangeOnly" id="guide">WASD move · Q jump · E focus · F melee · R reload · T assist</div>
     </main>
     <footer>
-      <button id="fire">Hold to fire</button><button id="reload">Reload</button><span id="ammo"></span
+      <button id="fire">Hold to fire</button><button id="reload">Reload</button
+      ><button class="rangeOnly" id="melee">Melee</button><button class="rangeOnly" id="focus">Focus</button
+      ><button class="rangeOnly" id="lock">Free look</button><span id="ammo"></span
       ><button id="prev" aria-label="Previous weapon">‹</button
       ><button id="next" aria-label="Next weapon">›</button>
     </footer>

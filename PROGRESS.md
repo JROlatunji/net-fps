@@ -434,3 +434,4 @@ errors, real frame rate.
 - Dec 28: Added eight editable Kneeler animation sequences, their MP4s, a combined attack reel and a Chromium renderer alongside Royal Vows.
 - Dec 28: Added the standalone Wedding Arsenal inspector and auto-aim Kneeler firing range for all 14 party looks on the animation branch.
 - Dec 28: Rebuilt Wedding Arsenal reloads with articulated gauntlets, magazine and shell exchanges, a revolver speedloader, timed contact sounds and a first-person preview. Checked all 14 weapons in both modes in Chromium.
+- Dec 28: Added manual aim, movement, focus, hit reactions, impact effects and a three-strike magical melee combo to the standalone arsenal. Included the FPS preview and Chromium checks.

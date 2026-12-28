@@ -1,6 +1,6 @@
 # Wedding party transformations
 
-[Try the 14 signature weapons](arsenal/) · [Offline firing range](arsenal/Wedding-Arsenal.html)
+[Try the 14 signature weapons](arsenal/) · [Offline firing range](arsenal/Wedding-Arsenal.html) · [FPS combat preview](arsenal/Combat-showcase.mp4)
 
 [Full lineup](lineup.jpg) · [Gallery](index.html) · [Reference catalogue](https://www.blueberries.gg/armor/destiny-2-armor-sets/)
 [Jamal vs. the Kneelers](royal-vows/) · [Shooting scene source](royal-vows/stage.js) · [Watch the MP4](royal-vows/Jamal-Royal-Vows.mp4)

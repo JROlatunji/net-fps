@@ -5,8 +5,29 @@ Download [Wedding-Arsenal.html](Wedding-Arsenal.html) and open it in a WebGL 2 b
 Choose a character along the bottom or use the left and right arrow keys. All 13 players are represented, with separate weapons for the Mother of the Groom’s two forms.
 
 - **Inspect** lets you drag to rotate and scroll to zoom.
-- **Firing range** automatically targets the nearest Kneeler in the centre lane. Hold the scene, the fire button or Space to shoot. Reload with R or the button.
-- The range compares weapon handling and effects. The side lanes provide moving scenery. The test has no player damage or mission progression.
+- **Firing range** puts all 14 weapons against the game's Kneelers. [Watch Royal Vows in the range](Combat-showcase.mp4). The test has no player damage or mission progression.
+
+## Range controls
+
+| Action | Input |
+| --- | --- |
+| Shoot with target assist | Hold Space or the Fire button. The reticle tracks a nearby enemy. |
+| Aim manually | Press the scene and drag to fire. Move the cursor or drag a finger to aim. |
+| Free look | Select Free look with a mouse. Aim with the mouse and fire with left click. Escape releases the pointer. |
+| Restore assist | Press T or select Firing range again to reset the targets. |
+| Focus | Hold right click or E, or toggle Focus. |
+| Move | WASD, Shift to run, Q for a jet hop. |
+| Cast | F or the melee button. Repeat after 0.73 seconds and before 1.68 seconds to chain Palm, Arc and Nova. |
+| Reload | R or Reload. |
+
+The palm catches up to three nearby enemies. The blade sweeps a wider arc across six. The final slam sends a radial pulse through up to thirteen. Each attack takes its colour from the equipped weapon. The three attacks share the same hand rig across the roster.
+
+## Animation handoff
+
+- [lab.js](lab.js) builds the weapons. Its frame loop steps the range, poses the gun, animates the arms and projects the current muzzle and palm to the effects layer.
+- [combat.js](combat.js) owns the camera, shot and pellet tests, movement, recoil, hit impulses, death animation, casting and effects. The recoil shader uses the existing Swarm geometry with one per-instance reaction attribute. The material edits apply only inside the test. The effects layer uses the second canvas in [layout.html](layout.html).
+- [reload.js](reload.js) drives the fingers, gauntlets, magic blade and reloads. The hand releases its foregrip at the start of a cast and returns when the recovery ends. The range applies damage once at 217 ms, in sync with extension.
+- [check.cjs](check.cjs) steps the animations deterministically in Chromium, sampling GPU frames during the combo. Run `node check.cjs` here with Playwright and Chromium installed. It checks both modes, every character, manual misses and assisted hits.
 
 ## Weapon assignments
 

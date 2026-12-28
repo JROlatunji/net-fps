@@ -1,3 +1,4 @@
+import { combat } from './combat.js';
 import { rig, foley, duration } from './reload.js';
 import * as T from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -659,29 +660,18 @@ const swarm = new Swarm(game, cult, 21, {
   glsl: 'vec3 mist(vec3 c,vec3 w,float a){return mix(c,vec3(.12,.12,.21),smoothstep(6.,24.,length(w))*.65);}',
 });
 arena.add(swarm.root);
-const floor = mesh(arena, new T.PlaneGeometry(60, 60), metal(0x12172d, 0.23, 0.71), 0, -1.55, -8);
+const floor = mesh(arena, new T.PlaneGeometry(60, 60), metal(0x0b1229, 0.57, 0.52), 0, -1.55, -8);
 floor.rotation.x = -PI / 2;
 const grid = new T.GridHelper(60, 30, 0xf5d294, 0x858bbe);
 grid.position.y = -1.54;
-grid.position.y = -1.54;
 arena.add(grid);
-for (let j = 0; j < 15; j++)
-  for (let a of [-1, 1]) {
-    mesh(arena, new T.BoxGeometry(1, 3, 1), metal(0x303854), a * 7, 0, -2 * j);
-    mesh(arena, new T.BoxGeometry(0.06, 2.1, 0.06), flat(0x53cdff), a * 6.49, 0.1, -2 * j);
-  }
+const fps = combat({ arena, swarm, cult, cam, canvas, scene });
 const stars = new T.BufferGeometry().setFromPoints(
   Array.from({ length: 2000 }, () =>
     V(Math.random() * 80 - 40, Math.random() * 25 - 2, -25 - Math.random() * 12),
   ),
 );
 scene.add(new T.Points(stars, new T.PointsMaterial({ size: 0.047, color: 0x999aba })));
-const enemy = Array.from({ length: 21 }, (_, j) => ({
-  x: ((j % 7) - 3) * 1.71,
-  z: -6 - 4 * Math.floor(j / 7),
-  hit: 0,
-  hp: 3,
-}));
 let i = 0,
   item,
   range = false,
@@ -696,10 +686,7 @@ let i = 0,
   pitch = 0.19,
   zoom = 1,
   drag = null,
-  audio,
-  kills = 0,
-  hit = -5,
-  impact = V();
+  audio;
 const muzzle = group(scene),
   lens = new T.PointLight(0xffdd99, 0, 5);
 muzzle.add(lens);
@@ -713,7 +700,7 @@ for (let j = 0; j < 10; j++) {
   g.scale.set(0.35 + 0.19 * sin(j * 6), 0.034, 0.035);
   g.rotation.z = (j * PI) / 10;
 }
-function sound(type) {
+function shotSound() {
   if (!audio) return;
   let a = audio.currentTime;
   for (let j = 0; j < 3; j++) {
@@ -721,10 +708,10 @@ function sound(type) {
       env = audio.createGain(),
       n = a + j * 0.008;
     osc.type = ['sine', 'triangle', 'sawtooth'][j];
-    let freq = type === 'hit' ? 1180 : 235 + i * 19;
+    const freq = 235 + i * 19;
     osc.frequency.setValueAtTime(freq * [1, 2, 4][j], n);
     osc.frequency.exponentialRampToValueAtTime(54 + j * 39, n + 0.115);
-    env.gain.setValueAtTime((type === 'hit' ? 0.025 : 0.16) / (j + 1), n);
+    env.gain.setValueAtTime(0.16 / (j + 1), n);
     env.gain.exponentialRampToValueAtTime(0.0001, n + 0.21);
     osc.connect(env).connect(audio.destination);
     osc.start(n);
@@ -736,7 +723,7 @@ function unlock() {
   audio?.resume();
 }
 function reload() {
-  if (reloadAt >= 0) return;
+  if (reloadAt >= 0 || fps.busy(t)) return;
   reloadAt = t;
   burst = 0;
 }
@@ -747,11 +734,12 @@ function choose(j) {
   item.root.visible = true;
   const [name, type, , desc, capacity, rate] = data[i];
   ammo = capacity;
-  shot = reloadAt = hit = -5;
+  shot = reloadAt = -5;
   burst = 0;
   held = false;
   due = t;
-  kills = 0;
+  fps.reset();
+  fps.view.add(item.root);
   zoom = 1;
   yaw = -0.27;
   pitch = 0.19;
@@ -777,16 +765,15 @@ function mode(r) {
   scene.background = r ? new T.Color(0x171833) : null;
   range = r;
   arena.visible = r;
-  $('#mark').hidden = !r;
+  fps.mode(r);
   $('aside').hidden = r;
   $('#range').classList.toggle('on', r);
   $('#inspect').classList.toggle('on', !r);
-  canvas.style.cursor = r ? 'crosshair' : 'grab';
+  canvas.style.cursor = r ? 'none' : 'grab';
   $('#tip').textContent = 'Drag to rotate · Scroll to zoom';
   shot = -5;
   burst = 0;
   held = false;
-  hit = -5;
 }
 $('#inspect').onclick = () => mode(false);
 $('#range').onclick = () => mode(true);
@@ -796,9 +783,18 @@ $('#reload').onclick = () => {
   unlock();
   reload();
 };
+// A cast interrupts queued burst rounds, but cannot bypass an active reload.
+function cast() {
+  if (!range || reloadAt >= 0 || fps.busy(t)) return;
+  unlock();
+  burst = 0;
+  fps.melee(t, audio);
+}
+$('#melee').onclick = cast;
 function fire() {
   unlock();
   held = true;
+  if (fps.busy(t)) return;
   if (!ammo) reload();
   else if (reloadAt < 0 && t >= due) shoot();
 }
@@ -808,11 +804,14 @@ $('#fire').onpointerdown = (e) => {
   fire();
 };
 canvas.onpointerdown = (e) => {
-  canvas.setPointerCapture(e.pointerId);
-  if (range) fire();
-  else drag = [e.clientX, e.clientY];
+  if (!document.pointerLockElement) canvas.setPointerCapture(e.pointerId);
+  if (range) {
+    fps.pointer(e);
+    if (e.button === 0) fire();
+  } else drag = [e.clientX, e.clientY];
 };
 canvas.onpointermove = (e) => {
+  if (range) fps.pointer(e);
   if (drag) {
     yaw += (e.clientX - drag[0]) * 0.012;
     pitch = Math.max(-1.48, Math.min(1.48, pitch + (e.clientY - drag[1]) * 0.012));
@@ -825,7 +824,8 @@ canvas.onwheel = (e) => {
 window.onblur =
   window.onpointercancel =
   window.onpointerup =
-    () => {
+    (e) => {
+      if (e.button === 2) return;
       held = false;
       drag = null;
     };
@@ -833,6 +833,7 @@ window.onkeydown = (e) => {
   if (e.code === 'Space') e.preventDefault();
   if (e.repeat) return;
   if (e.code === 'Space') fire();
+  if (e.code === 'KeyF') cast();
   if (e.code === 'KeyR') {
     unlock();
     reload();
@@ -849,22 +850,11 @@ function shoot() {
   burst--;
   ammo--;
   shot = t;
-  due = t + (pulse > 1 && !burst ? 0.29 : 1 / data[i][5]);
-  sound('shot');
-  if (range) {
-    const e = enemy.filter((e) => e.x === 0).sort((a, b) => b.z - a.z)[0];
-    impact.set(0, -0.37, e.z + 0.3);
-    e.hit = 1;
-    hit = t;
-    e.hp -= data[i][5] < 5 ? 3 : 1;
-    if (e.hp <= 0) {
-      kills++;
-      e.hp = 3;
-      e.z = Math.min(...enemy.filter((o) => o.x === 0).map((o) => o.z)) - 3.4;
-      e.z = Math.max(-19, e.z);
-      sound('hit');
-    }
-  }
+  // Carry sub-frame time across automatic shots without banking idle time.
+  const interval = pulse > 1 && !burst ? 0.29 : 1 / data[i][5];
+  due = (held && t - due < 0.04 ? due : t) + interval;
+  shotSound();
+  if (range) fps.shoot(t, i, item.colors[4], audio);
 }
 choose(0);
 mode(false);
@@ -888,7 +878,8 @@ function frame(now) {
       reloadAt = -5;
     }
   }
-  if (reloadAt < 0 && (held || burst) && t >= due) {
+  if (range) fps.update(t, dt, i, item.colors[4], reloadAt >= 0);
+  if (reloadAt < 0 && !fps.busy(t) && (held || burst) && t >= due) {
     if (ammo) shoot();
     else reload();
   }
@@ -899,39 +890,12 @@ function frame(now) {
   $('#reload').style.backgroundImage =
     reloadAt < 0 ? '' : 'linear-gradient(90deg,#ffffff35 ' + 100 * p + '%,transparent 0)';
   const { root, L, cork, colors, moving, pistol } = item;
-  cam.fov = range ? 62 : 40;
-  cam.updateProjectionMatrix();
+  let action;
   if (range) {
-    cam.position.set(0, 0, 0);
-    cam.rotation.x = -0.067 + 0.016 * k;
-    root.scale.setScalar(0.153);
-    root.rotation.set(0.025, -PI / 2 + 0.201 * Math.min(1, cam.aspect), -0.093 - 0.055 * k, 'YXZ');
-    root.position.set(0.276 * Math.min(1, cam.aspect), -0.257 + 0.005 * sin(5 * t), -0.72 + 0.042 * k);
-    cult.time.value = t * 1.7;
-    swarm.begin();
-    for (let [j, e] of enemy.entries()) {
-      e.z += dt * (2.9 + sin(j) * 0.45);
-      if (e.z > -3.45) e.z = -15;
-      e.hit *= Math.exp(-dt * 7);
-      const a = e.hit * 0.69;
-      swarm.put(
-        V(
-          e.x + (e.x ? 0.29 * sin(4 * t + j) : 0),
-          -1.53 + Math.max(0, sin(t * 5 + j)) * 0.14,
-          e.z - 0.85 * e.hit,
-        ),
-        V(0, sin(a), cos(a)),
-        V(0, cos(a), -sin(a)),
-        1,
-        1,
-        j * 0.073,
-        true,
-      );
-    }
-    swarm.end();
-    $('#tip').textContent = 'Auto aim   ·   ' + kills + ' down';
-    $('#mark').textContent = t - hit < 0.09 ? '×' : '+';
+    action = fps.pose(root, t, cam.aspect);
   } else {
+    cam.fov = 40;
+    cam.updateProjectionMatrix();
     cam.position.set(0, 0, Math.max(6.6, ((L + (pistol ? 2 : 3.35)) * 1.8) / cam.aspect) / zoom);
     cam.rotation.x = 0;
     root.scale.setScalar(1);
@@ -939,15 +903,17 @@ function frame(now) {
     root.position.set((L - (pistol ? 1.55 : 2.8)) * 0.44 + 0.17 * k, -0.02 + 0.042 * sin(1.7 * t), 0);
   }
   for (const fn of moving) fn(t, k, data[i][4] - ammo);
-  item.animate(p, range, cam);
+  const palm = item.animate(p, range, action);
   const age = (p - 0.212) * cycle;
   if (cork) {
     cork.visible = age > 0 && age < 0.63;
     cork.position.set(-L - age * 3.8, age * 4.5 - 6.1 * age ** 2, age * 0.74);
     cork.rotation.z = age * 11;
   }
+  // The flash rides the animated muzzle. Inspect keeps the short model-space
+  // demonstration; the range projects the actual world-space hits in combat.js.
   const from = root.localToWorld(V(-L - 0.08, 0, 0)),
-    end = range ? impact : root.localToWorld(V(-L - 3.5, 0, 0));
+    end = root.localToWorld(V(-L - 3.5, 0, 0));
   muzzle.position.copy(from);
   muzzle.rotation.z = i * 0.413 + t * 1.5;
   muzzle.children.slice(1).forEach((star, n) => {
@@ -960,7 +926,7 @@ function frame(now) {
   lens.color.set(i === 0 ? '#ffdd88' : colors[4]);
   const pellet = i === 3 ? 5 : i === 10 ? 7 : 1;
   rays.forEach((a, n) => {
-    a.visible = n < pellet && u < 0.093;
+    a.visible = !range && n < pellet && u < 0.093;
     if (!a.visible) return;
     const b = end.clone();
     if (n) {
@@ -975,9 +941,9 @@ function frame(now) {
   bits.forEach((a, j) => {
     const pop = i === 0 && age >= 0 && age < 0.61,
       d = pop ? age : u;
-    a.visible = d < 0.44;
+    a.visible = (!range || pop) && d < 0.44;
     if (!a.visible) return;
-    const b = range && !pop ? end : from;
+    const b = from;
     a.position
       .copy(b)
       .addScaledVector(
@@ -1001,6 +967,7 @@ function frame(now) {
     a.rotation.z = t * 6 + j;
   });
   R.render(scene, cam);
+  if (range) fps.paint(from, palm || from);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

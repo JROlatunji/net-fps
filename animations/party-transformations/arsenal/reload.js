@@ -128,6 +128,21 @@ export function rig({
     }
     fingers.push(row);
   }
+  // The second strike extrudes a faceted blade along the gauntlet and collapses
+  // it back into its gold rail before the fingers return to the foregrip.
+  const blade = group(hand);
+  blade.position.set(-0.12, 0.31, 0.105);
+  for (let n = 0; n < 3; n++) {
+    const shard = mesh(
+      blade,
+      new T.OctahedronGeometry(1),
+      [light, core, gold][n],
+      -1.02,
+      0.03 * n,
+      0.073 * n,
+    );
+    shard.scale.set(1.52 - 0.09 * n, 0.182 - 0.047 * n, 0.086);
+  }
   const thumb = group(hand);
   thumb.position.set(0.175, 0.172, -0.045);
   box(0.11, 0.059, 0, 0.303, 0.177, 0.18, black, 0.44, thumb);
@@ -175,7 +190,7 @@ export function rig({
       rod(0.642, 0.396, 0, 0.099, 0.012, black, a);
     }
   if (wheel) box(-0.79, -0.17, 0, 0.12, 0.1, 1.05, gold, 0, guide);
-  return function animate(p, fp, cam) {
+  return function animate(p, fp, action) {
     const show = pulse(p, 0, 0.19, 0.79, 1),
       open = pulse(p, 0.125, 0.25, 0.64, 0.725);
     const seat = ring(p, 0.61),
@@ -185,7 +200,7 @@ export function rig({
     grip.visible = right.visible = fp;
     hand.visible = sleeve.visible = fp && (!wheel || hold > 0.01);
     // Counter-roll, raise into view, absorb the two mechanical impacts, then settle.
-    const phone = fp ? Math.min(1, cam.aspect) : 1;
+    const phone = fp ? Math.min(1, action.aspect) : 1;
     const side = (wheel ? 0.88 : long ? 0.61 : 0.73) * phone;
     const lift = show + 0.065 * ring(p, 0.188) - 0.055 * ring(p, 0.898);
     const pre = pulse(p, 0, 0.046, 0.046, 0.125);
@@ -274,11 +289,15 @@ export function rig({
         o.scale.setScalar(1.35 * sin(a * PI));
       });
     }
+    // Anchor the firing wrist in camera space so turning never stretches either sleeve.
     if (fp) {
       right.position.set(1.09, -0.908, -0.134);
-      const elbow = root.worldToLocal(V(0.58, -0.59, -0.12));
+      const elbow = root.worldToLocal(root.parent.localToWorld(V(0.58, -0.59, -0.12)));
       right.quaternion.setFromUnitVectors(V(0, 1, 0), elbow.sub(right.position).normalize());
     }
+    const age = action?.age ?? 99;
+    const cast = pulse(age, 0, 0.108, 0.4, 0.68);
+    if (cast > 0) hand.visible = sleeve.visible = true;
     if (!hand.visible) return;
     const grab = pulse(p, 0.286, 0.341, 0.614, 0.68),
       bolt = wheel || lever ? 0 : pulse(p, 0.626, 0.7, 0.807, 0.91);
@@ -301,18 +320,47 @@ export function rig({
       -0.13 + 0.31 * grab,
       1.39 * (1 - hold) + grab * (wheel ? 0.12 : tilt) - 0.41 * bolt,
     );
-    const squeeze = 1 - hold + 0.92 * grab + 0.68 * bolt;
+    // Release the foregrip and chamber the palm below the left eye. On contact
+    // extend the wrist, sweep the second cast sideways, then curl back to the gun.
+    const thrust = pulse(age, 0.099, 0.224, 0.268, 0.472);
+    blade.visible = action?.combo === 1 && age < 0.47;
+    if (blade.visible) blade.scale.setScalar(pulse(age, 0.047, 0.159, 0.29, 0.467));
+    // The finisher pulls high and drives down with a closed fist.
+    const slam = action?.combo === 2 ? cast : 0;
+    if (cast > 0) {
+      const sweep = action.combo === 1 ? smooth(age, 0.118, 0.341) : 0;
+      const target = V(
+        (-0.245 + 0.176 * thrust + 0.285 * sweep) * action.aspect,
+        -0.197 + 0.15 * thrust + 0.062 * sweep + slam * (0.267 - 0.34 * thrust),
+        -0.41 - 0.451 * thrust,
+      );
+      hand.position.lerp(root.worldToLocal(root.parent.localToWorld(target)), cast);
+      const pose = new T.Quaternion().setFromEuler(
+        new T.Euler(
+          -0.31 + 0.51 * thrust + slam * 0.81,
+          0.08 - 0.49 * sweep,
+          -1.48 + 0.24 * thrust + sweep * 0.85,
+        ),
+      );
+      const local = root.quaternion.clone().invert().multiply(pose);
+      hand.quaternion.slerp(local, cast);
+    }
+    const squeeze =
+      (1 - hold + 0.92 * grab + 0.68 * bolt) * (1 - cast) + cast * (0.91 - 0.88 * thrust * (1 - slam));
     fingers.forEach((joints, j) =>
       joints.forEach(
         (joint, n) => (joint.rotation.y = -(0.149 + 0.051 * j + [0.88, 0.94, 0.68][n] * squeeze)),
       ),
     );
+    // Splay individual fingers as the pulse leaves the hand.
+    fingers.forEach((row, j) => (row[0].rotation.z = (j - 1.5) * 0.184 * thrust * (1 - slam)));
     thumb.rotation.y = 0.24 + 0.78 * squeeze;
     // Keep the plated forearm anchored below the camera even during the bolt pull.
     const base = V(0.118, -0.206, 0.016).applyQuaternion(hand.quaternion).add(hand.position);
     wrist.position.copy(base);
-    const end = root.worldToLocal(V(-0.32, -0.59, -0.14));
+    const end = root.worldToLocal(root.parent.localToWorld(V(-0.32, -0.59, -0.14)));
     wrist.quaternion.setFromUnitVectors(V(0, 1, 0), end.sub(base).normalize());
+    return hand.localToWorld(V(0, 0, 0.19));
   };
 }
 // Short filtered transients, sliding metal and resonant tails timed to contact frames.
