@@ -273,7 +273,7 @@ export class DecksView {
     this.fill = make('display:block;height:100%;width:100%;background:#7fdcff', this.jets, 'i');
     this.charge = make("position:absolute;top:calc(32px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);font:bold 15px monospace;color:#ffe2a5;background:#071023c9;padding:1px 9px",this.el);
     // (it's looking at you: how long you've got)
-    this.clock = make('position:absolute;left:50%;bottom:calc(64px + env(safe-area-inset-bottom));transform:translateX(-50%);font-weight:800;color:#ff8a3a;font-variant-numeric:tabular-nums;text-shadow:0 2px 0 #2a0c00,0 0 14px #ff5a1088', this.el);
+    this.clock = make('position:absolute;left:50%;top:calc(88px + env(safe-area-inset-top));transform:translateX(-50%);font-weight:800;color:#ff8a3a;font-variant-numeric:tabular-nums;text-shadow:0 2px 0 #2a0c00,0 0 14px #ff5a1088', this.el);
     this.night = make('position:absolute;inset:0;z-index:-2;opacity:0;background:#000', this.el);
     this.stare = make('position:absolute;inset:0;z-index:-1;opacity:0;box-shadow:inset 0 0 120px 40px #bfeaff', this.el);
   }
