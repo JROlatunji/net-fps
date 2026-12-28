@@ -429,6 +429,8 @@ From here it's decks: wide, flat, and a few edges to be knocked off. You come ba
 - **About a third more of them** otherwise, Pallbearers straight down the Aisle, and Franks during Vurst and Fûtlong, who don't look out for them: he knocks them flying, and he cooks them.
 - **Rails along the Boom,** now there's a reason to be on it. The gaps are still gaps.
 
+**The way up's sealed till you've won where you are** (Dec 28, his). `VEILS` in `js/tiers.js`: a veil of light along the edge of the next tier, across the steps, the Gallery and the Boom. It stops people and nothing else: the cult walks through it, and shots go both ways. The first tears when Vurst dies; the second when the middle's cleared (its dome and both tears too), and there's no waiting that one out. A new go shuts them both. What it looks like is Claude's, NOT approved.
+
 **Where it isn't quite the plan:**
 - **No checkpoints** (his, Dec 28: he never asked for them, they were Claude's). Everybody down, or out of time, and it's the whole fight again, from the way in, with five minutes. There are still fewer of them each go. The plan's “three places to start from” and its 15 s more are out.
 - A dome's glass does give way in the end if you stand outside and shoot it, after most of a minute. Without that, a team that never worked it out could never win.

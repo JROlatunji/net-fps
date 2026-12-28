@@ -4,7 +4,7 @@
 // The shape of it's his. All of the numbers are Claude's, NOT approved: they're for playing.
 import { CHASING, GLUTTON, STAGGERED, KNEELER, PALLBEARER, SPACER, USHER, WATCHER, removeHotdog, spawnHotdog } from './horde.js';
 import { FRONT } from './ambush.js';
-import { BLOCKS, COVER_GATES, CRATES, DOMES, HILL, MODULE, PLUG, RIFTS, TIERS, Z, inRing } from './tiers.js';
+import { BLOCKS, COVER_GATES, CRATES, DOMES, HILL, MODULE, PLUG, RIFTS, TIERS, VEIL_GATES, Z, inRing } from './tiers.js';
 import { DOING, add, addPair, addSinger, doing, dropDome, guard, killed, newFoes, packFoes, pull, say, stepFoes, P as FOES } from './foes.js';
 import { holesOpen, leaveHoles, openHole, packHoles, stepHoles } from './holes.js';
 import { bossGone, packBoss, stepBoss, wakeBoss } from './bosses.js';
@@ -14,7 +14,7 @@ export const T = {
   par: [58, 95, 150, 190], // s in that an ordinary team's done with the bottom, Vurst, the middle and Fûtlong
   pace: [0.6, 1.7, 1.5], // behind that, fewer of them; ahead of it, more: from, to, how quickly
   many: [2.9, 2.8], alone: 0.6, // how many, at the bottom and in the middle: times what's written below
-  bored: [80, 0, 85], // s, and the next part starts, whoever's left
+  bored: 80, // s, and Vurst turns up, whoever's left. (Up in the middle there's no waiting it out: it's shut till you've won)
   quiet: [4, 5, 0, 10], // s of nothing after each
   late: 4.6, won: 7.5,
   hill: { long: 75, tug: 1.6, sing: 0.5, pulls: [0.25, 0.5, 0.75], every: 3.6 },
@@ -30,7 +30,7 @@ export function layFive(world, V, d) {
   V.ease = Math.max(0.45, 1 - 0.16 * d.total);
   Object.assign(V, { plain: true, f: newFoes(), clock: T.clock, leg: 'bottom', legT: 0, spent: 0, queue: [], started: false, rest: 0, charge: 0, pulled: 0, f_: 1, wall: Z(MODULE.z0), wrecks: [0, 1], boss: null });
   V.f_ = 1;
-  for (const g of COVER_GATES) world.gates[g] = 1;
+  for (const g of [...COVER_GATES, ...VEIL_GATES]) world.gates[g] = 1;
 }
 // (the ones who had hold of you: ambush.js)
 export const praying = (V, many) => Math.round(3 + 2.6 * many ** 0.9 * V.ease);
@@ -60,6 +60,8 @@ export function stepFive(world, V, dt, many, up, d) {
   const leg = { bottom, vurst, middle, futlong, plug, hill }[V.leg];
   leg(world, V, dt, { k, many, up, left, next, d });
 }
+// (won, down here: the way up's open)
+const unseal = (world, n) => { if (world.gates[VEIL_GATES[n]]) (world.gates[VEIL_GATES[n]] = 0), say(world, 'unseal', { n }); };
 const crowd = (h) => { let n = 0; for (let i = 0; i < h.used; i++) if (h.on[i] && h.kind[i] === KNEELER && !h.side[i]) n++; return n; };
 // How many more, or fewer, by how you're doing against the clock
 const paced = (V, n) => { const by = T.par[n]; V.f_ = by > 10 ? clamp(1 + ((by - V.spent) / by) * T.pace[2], T.pace[0], T.pace[1]) : 1; };
@@ -87,14 +89,14 @@ function bottom(world, V, dt, { k, left, next, d, many }) {
     [36, 3 + k, () => (mob(world, V, at[1], some(1.6 * k * f)), V.kneelers(some(1.2 * k * f)))],
     [46, 3 + k, () => (squad(world, V, PALLBEARER, at[0], some(0.6 + 0.6 * k * f)), squad(world, V, USHER, at[1], some(0.8 * k * f)), V.kneelers(some(1.6 * k * f)))],
   ]);
-  if ((out && V.legT > 34 && !holesOpen(V) && left <= 1 + 0.6 * k) || V.legT > T.bored[0]) next('vurst', 1.2);
+  if ((out && V.legT > 34 && !holesOpen(V) && left <= 1 + 0.6 * k) || V.legT > T.bored) next('vurst', 1.2);
   void d, dt;
 }
 function vurst(world, V, dt, { many, k, left, next, d, up }) {
   if (!V.started) (V.started = true), (V.more = 7), wakeBoss(world, V, 'vurst', many);
   if (V.boss?.dead) {
     bossGone(world, V);
-    return paced(V, 1), next('middle', T.quiet[1]);
+    return unseal(world, 0), paced(V, 1), next('middle', T.quiet[1]);
   }
   if ((V.more -= dt) <= 0) (V.more = 6.5), left < 6 + 3 * k && (V.kneelers(some(0.8 + 0.8 * k)), many > 1 && mob(world, V, RIFTS[(V.lots = (V.lots ?? 0) + 1) % 2], some(0.8 + 0.8 * k * V.f_), false)); // (he doesn't look where he's going)
   void up;
@@ -111,7 +113,7 @@ function middle(world, V, dt, { k, left, next, many }) {
   ]);
   choir(world, V, dt);
   const dome = [...V.f.all.values()].some((o) => o.kind === WATCHER);
-  if ((out && V.legT > 30 && left <= 1 + 0.6 * k && !dome && !holesOpen(V)) || V.legT > T.bored[2]) (V.singers = 1), next('futlong', 1);
+  if (out && V.legT > 30 && left <= 1 + 0.6 * k && !dome && !holesOpen(V)) (V.singers = 1), unseal(world, 1), next('futlong', 1);
 }
 function futlong(world, V, dt, { many, k, left, next, d }) {
   if (!V.started) (V.started = true), (V.more = 8), (V.wrecks = [0, 1, 2, 3]), wakeBoss(world, V, 'futlong', many);

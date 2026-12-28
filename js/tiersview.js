@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { castModel } from './cast.js';
-import { BLOCKS, BOOM, COVER_GATES, CRATES, FLIGHTS, GALLERY, HILL, HOLES, LOW, MODULE, PLUG, RAILS, RIFTS, SCREENS, SMASHED, STEPS, TALL, TIERS, WRECKS, Z } from './tiers.js';
+import { BLOCKS, BOOM, COVER_GATES, CRATES, FLIGHTS, GALLERY, HILL, HOLES, LOW, MODULE, PLUG, RAILS, RIFTS, SCREENS, SMASHED, STEPS, TALL, TIERS, VEILS, WRECKS, Z } from './tiers.js';
 import { T as RULES } from './gunfight.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -131,7 +131,7 @@ export class TiersView {
     this.root = new THREE.Group();
     view.root.add(this.root);
     this.crates = view.crates.map((l) => mesh(l));
-    this.face(), this.ring(), this.rifts();
+    this.face(), this.ring(), this.rifts(), this.veils();
     if (view.cake) this.cake = view.cake;
     this.embers();
     this.hot = [[-9, 13, Z(6)], [9, 15, Z(26)], [-6, 17, Z(46)], [6, 15, Z(56)]].map(([x, y, z]) => Object.assign(view.lamp(V(x, y, z), 0xff8a3a, 26, 1.4), { k: 0 }));
@@ -227,6 +227,38 @@ if (hole && x < 0) m.spill = this.spill(GALLERY.doors[y ? 1 : 0]);
       return Object.assign(m, { u, hot: 0, hole: hole ? n - RIFTS.length + 1 : 0, wide: 0 });
     });
   }
+  // What's across the way up, till you've won where you are: a veil, hung from nothing. You can see them through it. Brighter where you're close to it; and it tears, from the middle out
+  veils() {
+    this.sheets = VEILS.map(({ gate, y, bits }) => {
+      const at = [];
+      const high = 7.5;
+      for (const [x0, x1, z0, z1] of bits) {
+        const [a, b] = x1 - x0 > z1 - z0 ? [[x0, (z0 + z1) / 2], [x1, (z0 + z1) / 2]] : [[(x0 + x1) / 2, z0], [(x0 + x1) / 2, z1]];
+        const [p, q, r, s] = [[a[0], y, Z(a[1])], [b[0], y, Z(b[1])], [b[0], y + high, Z(b[1])], [a[0], y + high, Z(a[1])]];
+        at.push(...p, ...q, ...r, ...p, ...r, ...s);
+      }
+      const g = this.keep(new THREE.BufferGeometry());
+      g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
+      const u = { time: this.view.L.clock, gone: { value: 0 }, eye: { value: V(0, 0, 0) }, base: { value: y }, high: { value: high } };
+      const m = new THREE.Mesh(g, this.keep(new THREE.ShaderMaterial({ uniforms: u, side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'varying vec3 p; void main() { p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `uniform float time, gone, base, high; uniform vec3 eye; varying vec3 p;
+        void main() {
+          float s = p.x + p.z, h = (p.y - base) / high;
+          float fold = .5 + .5 * sin(s * 2.6 + sin(s * .9 + time * .5) * 1.6 + h * 1.4);
+          float lace = step(.86, sin(s * 9.) * sin(p.y * 9. + sin(s * 2.) * .7));
+          float near = 1. - smoothstep(1.5, 9., distance(p, eye));
+          float hem = 1. - smoothstep(.0, .035, abs(h - .02));
+          float k = (.07 + .2 * fold * fold + .16 * lace * (1. - h) + .5 * hem) * (1. - h * h) + near * (.03 + .2 * fold);
+          // (tearing: from the middle, both ways, with a bright edge to it)
+          float d = abs(p.x) / 36. + .12 * sin(p.y * 5.) * sin(s * 3.) + .18 * h;
+          float open = gone * 1.5 - .25;
+          if (gone > 0. && d < open) discard;
+          k += gone > 0. ? 1.2 * (1. - smoothstep(0., .07, d - open)) : 0.;
+          gl_FragColor = vec4(vec3(.42, .8, 1.) * floor(k * 9. + .5) / 9., 1.);
+        }` })));
+      (m.renderOrder = 3), (m.frustumCulled = false), this.root.add(m);
+      return Object.assign(m, { u, gate, t: 9 });
+    });
+  }
   // The light out of a doorway: across the deck in front of it, and up the doorway itself
   spill([a, b, up]) {
     const [x, near, far] = [GALLERY.x1 + GALLERY.w, up + 0.04, 8];
@@ -262,6 +294,7 @@ if (hole && x < 0) m.spill = this.spill(GALLERY.doors[y ? 1 : 0]);
     const { game } = this;
     this.t += dt;
     this.crates.forEach((m, i) => (m.visible = gateOn(COVER_GATES[i])));
+    for (const m of this.sheets) { const on = gateOn(m.gate); (m.t = on ? 0 : m.t + dt), (m.u.gone.value = Math.min(1, m.t / 1.1)), (m.visible = m.t < 1.1), m.u.eye.value.copy(game.camera.position); }
     // the clock: our own, put right by the host's
     const host = k.cl ?? 0;
     const running = act === 'fight';
@@ -365,6 +398,13 @@ if (hole && x < 0) m.spill = this.spill(GALLERY.doors[y ? 1 : 0]);
     const { view, game } = this;
     if (e.what === 'rift') { const m = this.tears.reduce((a, b) => (Math.hypot(b.position.x - e.x, b.position.z - e.z) < Math.hypot(a.position.x - e.x, a.position.z - e.z) ? b : a)); if (Math.hypot(m.position.x - e.x, m.position.z - e.z) < 3) m.hot = 1; }
     if (e.what === 'smash') { const [x0, x1, z0, z1] = CRATES[e.n]; for (let i = 0; i < 5; i++) view.foes?.crumble(V(mix(x0, x1, i / 4), 0.8, Z((z0 + z1) / 2)), [0x8fa3b5, 0x4e5d6c, 0xdfeaf2, 0x2c3640], 9, 7, 0.34); }
+    if (e.what === 'unseal') {
+      const y = 2 * e.n;
+      const z = Z(e.n ? 43.8 : 23.8);
+      for (let i = 0; i < 9; i++) view.foes?.crumble(V((i - 4) * 4, y + 2 + 2 * some(i), z), [0x9fe0ff, 0xffffff, 0x4aa6d8], 9, 5, 0.12);
+      view.hear('shieldBreak', 1.5, 0, 0.55, { x: 0, z }), view.hear('bell', 0.9, 0.1, 1.5, { x: 0, z }), view.hear('sdRumble', 0.6, 0, 1.5, { x: 0, z }), (game.shake = Math.max(game.shake ?? 0, 0.4));
+      return true;
+    }
     if (e.what === 'plug') { view.hear('clang', 1.3, 0, 0.5, PLUG), view.hear('ready', 1.2, 0.15, 0.4, PLUG), view.hear('thunder', 1, 0.35, 0.6), (game.shake = Math.max(game.shake ?? 0, 0.5)); return true; }
     if (e.what === 'charged') {
       // (and that's it: the music stops, dead. Silence, and a cake)

@@ -10,7 +10,7 @@ import { T } from '../js/gunfight.js';
 import { wakeBoss } from '../js/bosses.js';
 import { openHole } from '../js/holes.js';
 import { clearLine, rayWall, solidAt } from '../js/geo.js';
-import { CRATES, HILL, HOLES, PLUG, TIERS, Z } from '../js/tiers.js';
+import { CRATES, HILL, HOLES, PLUG, TIERS, VEIL_GATES, Z } from '../js/tiers.js';
 import { addPlayer, applyInput, createWorld, parseInput, tickWorld, worldEntities } from '../js/sim.js';
 
 const DT = 1 / 60;
@@ -212,6 +212,32 @@ const TESTS = {
     g.at(0, 26, 6, 40), (g.w.players.get('p0').edge = null), g.at(1, 0, 2, 30), g.run(0.1), g.at(0, 21, 2, 40), g.run(0.3), g.at(0, 24.5, 2, 40), g.run(2.5);
     const { c, m } = g.P(0);
     assert.ok(c.down), near(m.y, 2, 0.2, 'on the tier you went off');
+  },
+  // the way up's shut till you've won where you are; every way up; and only to you
+  veils() {
+    const g = game(['groom', 'maid'], 'bottom');
+    const V = g.V;
+    // (running, and jumping, straight at it, from x, z)
+    const rush = (x, y, z, yaw = 0, s = 3) => { g.at(0, x, y, z), g.at(1, 0, y, y ? 26 : 3); let t = 0; for (; t < s; t += 0.1) (g.input.p0 = { f: 1, yaw, sprint: true, jump: Math.round(t * 10) % 5 === 0 }), g.P(0).c.hp = 100, g.run(0.1); g.input.p0 = {}; const m = g.P(0).m; return { z: -182 - m.z, y: m.y, x: m.x }; };
+    for (const x of [0, 11, -20, 24, -24, 31]) { const m = rush(x, 0, x === -24 ? 21.9 : 12); assert.ok(m.z < 24.1 && !(m.z > 19.8 && m.x > 28.3), `not up there yet, from ${x}: ${JSON.stringify(m)}`); }
+    // they can, and so can what you shoot
+    const f = g.put(SPACER, 0, 2, 27); g.at(0, 0, 0, 12), g.at(1, 3, 0, 12), g.run(4);
+    assert.ok(-182 - g.h.z[g.i(f)] < 20, 'they come down through it'), g.quiet();
+    const u = g.put(USHER, 0, 2, 26); hold(g, u), g.at(0, 0, 0, 14);
+    const hp = g.h.hp[g.i(u)]; g.shoot(0, g.light(u), 0.4), assert.ok(g.i(u) < 0 || g.h.hp[g.i(u)] < hp, 'and you can shoot up through it'), g.quiet();
+    // Vurst's dead: up you go; and no further
+    Object.assign(V, { leg: 'vurst', started: true, boss: { what: 'vurst', dead: true, id: -1 } }), g.run(0.2);
+    assert.deepEqual(VEIL_GATES.map((n) => g.w.gates[n]), [0, 1]), assert.equal(g.what('unseal').length, 1), assert.equal(V.leg, 'middle');
+    Object.assign(V, { rest: 0, started: true, queue: [[1e9, -1, () => {}]], legT: 0 });
+    assert.ok(rush(0, 0, 14).z > 25, 'up you go');
+    for (const x of [0, -12, 18, 31]) { const m = rush(x, 2, x === 31 ? 30 : 36); assert.ok(m.z < 44.1 && !(m.z > 34.8 && m.x > 22.3), `but no further, from ${x}: ${JSON.stringify(m)}`); }
+    // (there's no waiting it out: somebody's still about, and it stays shut. Then nobody is)
+    for (let n = 0; n < 5; n++) hold(g, g.put(USHER, n, 2, 30));
+    V.queue = [], V.legT = 200, g.run(0.2), assert.equal(V.leg, 'middle'), assert.equal(g.w.gates[VEIL_GATES[1]], 1);
+    g.quiet(), g.run(0.2), assert.equal(V.leg, 'futlong'), assert.deepEqual(VEIL_GATES.map((n) => g.w.gates[n]), [0, 0]);
+    g.quiet(), (V.boss = null), assert.ok(rush(0, 2, 36).z > 45, 'all the way');
+    // and another go shuts them again
+    Object.assign(g.w, { fail: 0.05 }), g.run(1), assert.deepEqual(VEIL_GATES.map((n) => g.w.gates[n]), [1, 1]);
   },
   // the tears down the sides: they keep on coming till whoever's holding it open is dead, and you can't do that from the middle
   holes() {

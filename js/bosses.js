@@ -119,7 +119,7 @@ function vurst(world, V, L, i, dt, q) {
       if (!world.gates[COVER_GATES[n]] || at[0] < a - 0.7 || at[0] > b + 0.7 || at[1] < Z(d) - 0.7 || at[1] > Z(c) + 0.7) return;
       (world.gates[COVER_GATES[n]] = 0), say(world, 'smash', { n, id: L.id });
     });
-    eachBox(at[0] - 0.5, at[1] - 0.5, at[0] + 0.5, at[1] + 0.5, (b) => (b.max.y > 1.6 && b.min.y < 1 && b.kind !== 'deckstep' ? ((into = 'jam'), true) : false));
+    eachBox(at[0] - 0.5, at[1] - 0.5, at[0] + 0.5, at[1] + 0.5, (b) => (!b.people && b.max.y > 1.6 && b.min.y < 1 && b.kind !== 'deckstep' ? ((into = 'jam'), true) : false));
     // (into the front of the next tier, or the steps up it)
     if (at[1] < Z(TIERS[0][3] - 0.4) || (at[1] < Z(TIERS[0][3] - 4.4) && FLIGHTS.some(([a, b, n]) => !n && at[0] > a - 0.6 && at[0] < b + 0.6))) into = 'jam';
     if (!into && (x < x0 || x > x1 || z > Z(z0))) into = 'skid';

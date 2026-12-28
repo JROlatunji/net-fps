@@ -58,7 +58,17 @@ export const SPOTS = [...CRATES, ...BLOCKS].flatMap(([x0, x1, z0, z1]) => {
   return [[x, y, Z(z1 + 0.9)], [x, y, Z(z0 - 0.9)], [x0 - 0.9, y, Z(z)], [x1 + 0.9, y, Z(z)]];
 });
 
+// The way up's shut till you've won where you are (the Groom, Dec 28: “seal the tiers until each fight is won”): a veil along the edge of the next tier, right across, the Gallery and the Boom and all. It only stops
+// people: they come through it, and so does whatever anybody shoots. [x0, x1, z0, z1] of each bit of it, and how high up it starts
+export const VEILS = [
+  { gate: 'veil0', y: 0, bits: [[-29, 28.2, 23.7, 24], [28, 28.2, 19.4, 24], [28, 35, 19.4, 19.7]] },
+  { gate: 'veil1', y: 2, bits: [[-24, 22.2, 43.7, 44], [22, 22.2, 34.4, 44], [22, 35, 34.4, 34.7]] },
+];
+export const VEIL_GATES = VEILS.map((o) => o.gate);
+export const sealed = (V) => ({ bottom: 0, vurst: 0, middle: 1 })[V.leg] ?? -1; // which of them you're up against
+
 export function layTiers({ box }) {
+  for (const { gate, y, bits } of VEILS) for (const [x0, x1, z0, z1] of bits) box('deckwall', x0, x1, y - 1, y + 14, Z(z1), Z(z0), { gate, people: true });
   for (const [x0, x1, z0, z1, y] of TIERS) box('deck', x0, x1, -1, y, Z(z1), Z(z0));
   const flight = (x0, x1, z0, y) => { for (let k = 0; k < STEPS; k++) box('deckstep', x0, x1, y, y + (2 * (k + 1)) / STEPS, Z(z0 + (RISE * (k + 1)) / STEPS), Z(z0 + (RISE * k) / STEPS)); };
   for (const [x0, x1, n] of FLIGHTS) flight(x0, x1, TIERS[n][3] - RISE, TIERS[n][4]);

@@ -12,6 +12,10 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const go = (leg, clock, more = '') => `V.act = 'in'; V.hit = true; w.tick(1); w.clear(); Object.assign(V, { leg: '${leg}', started: false, legT: 0, queue: [], clock: ${clock} }); ${more}`;
 // Each: [where you're stood, what you're looking at, what's done to the game first, s to let it run]
 const PLACES = {
+  veil: [[4, 0, -191], [-3, 3, -206], go('bottom', 270, 'w.tick(3);'), 0.4],
+  veilNear: [[1, 1.8, -204.6], [-2, 4.5, -212], go('bottom', 270, 'w.tick(3);'), 0.4],
+  veilTop: [[-6, 2, -216], [4, 5, -226], go('middle', 200, 'w.tick(3);'), 0.4],
+  torn: [[4, 0, -193], [0, 4, -206], go('vurst', 240, "w.tick(3); V.boss.dead = true; w.tick(0.05);"), 0.55],
   door: [[0, 0, -183], [0, 6, -230], '', 0.4],
   franks: [[-9, 0, -187], [-3, 1.3, -198], go('bottom', 298, "w.tick(3.6);"), 0.1],
   usher: [[-1, 0, -190], [-7, 1.6, -199], go('bottom', 296, "w.tick(4.2);"), 0.1],

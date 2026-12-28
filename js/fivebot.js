@@ -2,7 +2,7 @@
 // how: 'smart' does what each of them wants (docs/level-3-gunfight.md, “The quick way”); 'nearest' shoots whatever's nearest, lids and glass and all.
 import { CHASING, CLIMBING, COUPLE, GLUTTON, KINDS, KNEELER, PALLBEARER, SINGER, SPACER, USHER, WATCHER } from './horde.js';
 import { clearLine, rayWall } from './geo.js';
-import { HILL, HOLES, PLUG, SPOTS, Z, edge } from './tiers.js';
+import { HILL, HOLES, PLUG, SPOTS, Z, edge, sealed } from './tiers.js';
 import { lightOf, shield, slot } from './foes.js';
 
 const flat = (p, x, z) => Math.hypot(p.m.x - x, p.m.z - z);
@@ -104,6 +104,9 @@ function near(world, V, p, mine, how) {
   const turn = lid ? (mine % 2 ? 1 : -1) * 0.9 : 0.35 * Math.sin(world.time * 0.8 + mine * 1.7);
   const off = lid ? 4.5 : best.d < 6 ? 8 : 10;
   const at = [Math.max(-26, Math.min(26, h.x[i] + Math.sin(a + turn) * off)), h.y[i], Math.max(Z(58), Math.min(Z(1.5), h.z[i] + Math.cos(a + turn) * off))];
+  // (it's up there, and you can't be: as near as you'll get)
+  const shut = sealed(V);
+  if (shut >= 0 && Z(shut ? 42.6 : 22.6) > at[2]) return { job: 'fight', at: [at[0], shut * 2, Z(shut ? 37.5 : 17.5)] };
   // (nothing there to stand on: go to it, then)
   return { job: 'fight', at: edge(...at) ? [h.x[i], h.y[i], h.z[i]] : at };
 }
