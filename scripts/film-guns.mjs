@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Films of Jamal's transformation and his rifle (guns.js), out of the real game, a frame at a time: node scripts/film-guns.mjs <folder> <dress | shoot> [fps, or a list of seconds]
-//   BUILT=1: dist/ is already built. PARTS=3: that many browsers at once, each its own bit of it (dress only; the fight's one after another). W, H: how big. HUD=1: with everything on the screen.
+//   WHO=dj: whose. RELOAD=3: R, that many seconds in. BUILT=1: dist/ is already built. PARTS=3: that many browsers at once, each its own bit of it (dress only; the fight's one after another). W, H: how big. HUD=1: with everything on the screen.
 import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -12,7 +12,7 @@ import { DRESSING } from '../js/guns.js';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const [dir = 'film', what = 'dress', how = '30'] = process.argv.slice(2);
-const { W = 1280, H = 720, PARTS = 3, LONG = 16, HUD } = process.env;
+const { W = 1280, H = 720, PARTS = 3, LONG = 16, HUD, WHO = 'groom', RELOAD = 0 } = process.env;
 mkdirSync(dir, { recursive: true });
 if (!process.env.BUILT) execFileSync(process.execPath, [join(root, 'scripts', 'build.mjs')], { stdio: 'ignore' });
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm' };
@@ -38,13 +38,14 @@ async function open() {
   await page.waitForFunction(() => window.__game?.stats.frames > 3, null, { timeout: 60000 });
   await page.evaluate(() => { document.querySelector('[data-action="solo"]').click(); });
   await page.waitForFunction(() => window.__game.net?.world?.dir?.stage === 'nearly', null, { timeout: 60000 });
-  await page.evaluate((hud) => {
+  await page.evaluate(([hud, who]) => {
     const g = window.__game;
     g.renderer.setAnimationLoop(null);
     const p = g.net.world.players.get(g.net.myId);
-    (p.c.role = 'groom'), (p.char = 'groom');
+    (p.c.role = who), (p.char = who), g.combat && (g.combat.role = who);
+    g.scenery.nearly?.given?.leave(); // (it had already picked somebody)
     if (!hud) document.head.append(Object.assign(document.createElement('style'), { textContent: '#hud>*:not(.crosshair):not(#hitmarker),.playtest-skip,#touch,[id*=skip]{display:none!important}body>div:not(#hud){visibility:hidden}' }));
-  }, HUD);
+  }, [HUD, WHO]);
   // (what he had on, off the disk: in the game it's been up since the scene before)
   await page.evaluate(() => { const g = window.__game; g.net.world.dir.t = 19, (g.time += 0.1), g.updatePlay(0.1), g.render(); });
   await page.waitForTimeout(1500);
@@ -65,7 +66,7 @@ if (what === 'dress') {
   }));
 } else {
   const page = await open();
-  await page.evaluate(() => {
+  await page.evaluate((RELOAD) => {
     const g = window.__game;
     const W = g.net.world;
     W.dir.t = 999;
@@ -78,10 +79,10 @@ if (what === 'dress') {
     let [on, seen] = [0, 0];
     window.shots = [];
     let from = W.seq;
-    window.heard = (t) => { for (const e of W.log) if (e.seq > from) (from = e.seq), (e.k === 'kill' || e.what === 'lost') && (window.ends ??= []).push([+t.toFixed(2), e.cause ?? e.what, e.kind]), e.what === 'shot' && window.shots.push([t, e.hit]); };
+    window.heard = (t) => { for (const e of W.log) if (e.seq > from) (from = e.seq), (e.k === 'kill' || e.what === 'lost') && (window.ends ??= []).push([+t.toFixed(2), e.cause ?? e.what, e.kind]); };
     const now = { f: 0, s: 0, atk: false };
     Object.defineProperty(g, 'active', { get: () => true, set() {} });
-    g.sampleInput = (dt) => ({ sprint: false, aim: false, jump: false, use: false, sw: g.swapCount, sk: g.skipCount, yaw: g.yaw, pitch: g.pitch, dt, ...now });
+    g.sampleInput = (dt) => ({ sprint: false, aim: false, jump: false, use: false, sw: g.swapCount + (window.pressed ? 1 : 0), sk: g.skipCount, yaw: g.yaw, pitch: g.pitch, dt, ...now });
     window.play = (dt, t) => {
       const h = W.horde;
       let best = null;
@@ -106,9 +107,10 @@ if (what === 'dress') {
       const [vx, vz] = [to[0] - me.m.x, to[1] - me.m.z].map((v) => Math.max(-0.7, Math.min(0.7, v)));
       const [sin, cos] = [Math.sin(g.yaw), Math.cos(g.yaw)];
       const keys = { f: -vx * sin - vz * cos, s: vx * cos - vz * sin, atk: t > 1.15 && best && best.off < 0.16 && best.d < 26 && seen > 0.06 };
+      window.pressed = RELOAD > 0 && t > RELOAD; // (R)
       Object.assign(now, keys);
     };
-  });
+  }, Number(RELOAD));
   for (let i = 0; i < times.length; i++) {
     const from = i ? times[i - 1] : 0;
     await page.evaluate(([from, to]) => {
@@ -119,25 +121,6 @@ if (what === 'dress') {
     }, [from, times[i]]);
     await shoot(page, i);
   }
-}
-if (what === 'shoot' && !list) {
-  // what it sounds like: only the rifle, out of what the game makes it with (sidearm.js gunSounds)
-  const { buildSync } = createRequire(import.meta.url)('esbuild');
-  const code = buildSync({ stdin: { contents: "import { gunSounds } from './js/sidearm.js'; window.gunSounds = gunSounds;", resolveDir: root }, bundle: true, write: false, format: 'iife' }).outputFiles[0].text;
-  const page = browser.contexts()[0].pages()[0];
-  await page.evaluate(code);
-  const raw = await page.evaluate(async (long) => {
-    const c = new OfflineAudioContext(1, long * 48000, 48000);
-    const all = window.gunSounds(c);
-    const put = (n, t, l) => { const [s, g] = [c.createBufferSource(), c.createGain()]; (s.buffer = all[n][Math.floor(Math.random() * all[n].length)]), (g.gain.value = l), s.connect(g).connect(c.destination), s.start(t); };
-    for (const [t, hit] of window.shots) put('shot', t, 0.42), hit > 0 && put(hit === 2 ? 'kill' : 'hit', t + 0.03, hit === 2 ? 0.5 : 0.28);
-    const d = (await c.startRendering()).getChannelData(0);
-    const o = new Uint8Array(Int16Array.from(d, (v) => Math.max(-1, Math.min(1, v)) * 32767).buffer);
-    let out = '';
-    for (let i = 0; i < o.length; i += 8192) out += String.fromCharCode(...o.subarray(i, i + 8192));
-    return btoa(out);
-  }, long);
-  writeFileSync(join(dir, 'shoot.s16'), Buffer.from(raw, 'base64')); // (48 kHz, one channel)
 }
 if (what === 'shoot') console.log(await browser.contexts()[0].pages()[0].evaluate(() => { const w = window.__game.net.world; const by = {}; for (const [, c] of window.ends ?? []) by[c] = (by[c] ?? 0) + 1; return `${w.kills} dead (${JSON.stringify(by)}), ${w.horde.alive} left`; }));
 console.log(times.length, 'frames');

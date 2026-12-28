@@ -72,7 +72,7 @@ import { PRACTICE, REHEARSAL_CP, CAR as LAB_CAR, DOORS as LAB_DOORS, FRONT as LA
 import { enterChem, packChem, stepChem } from './chem.js';
 import { WATCHING, enterBride, packBride, stepBride } from './bride.js';
 import { SPILL, guySpot, ringSize, stepSpill } from './spill.js';
-import { DRESSING, GUNS, gunOf } from './guns.js';
+import { DRESSING, GUNS } from './guns.js';
 import { NEAR, NEAR_NOISES, NEAR_SAYS, OPEN, OPEN_NOISES, OPEN_SAYS } from './level3.js';
 import { enterLeaps, packLeaps, stepLeaps } from './leapsrun.js';
 import { deckCp, deckEvent, enterDecks, packDecks, stepDecks } from './decks.js';
@@ -913,13 +913,12 @@ const STAGE_STEP = {
     stepLeaps(w, d, dt, { over: () => (enter(w, 'nearly'), (d.teleport = CP_OF.nearly)), say: (id) => say(w, id), quiet: () => !talking(w), speak: (id) => speak(w, { id, at: w.time, stage: d.stage }), tease: (id, to) => speak(w, { id, to, at: w.time, stage: d.stage }) });
   },
   nearly(w, d, dt) {
-    // (one of you's Jamal: none of that, only what he's given for the fight. ceremony.js)
-    const given = GUNS && [...w.players.values()].some((p) => gunOf(p.c.role));
-    if (given) d.t = Math.max(d.t, NEAR.end + 0.02);
+    // (none of that, for now: you're given what you need for the fight. ceremony.js. How you get from the jumps to that hasn't been worked out: guns.js)
+    if (GUNS) d.t = Math.max(d.t, NEAR.end + 0.02);
     const at = (list, fn) => list.forEach(([t, what]) => d.t - dt < t && d.t >= t && fn(what));
     at(NEAR_SAYS, (id) => speak(w, { id, at: w.time, stage: d.stage }));
     at(NEAR_NOISES, (what) => w.events.push({ k: 'space', what }));
-    if (d.t > NEAR.end + (given ? DRESSING : 0)) enter(w, 'decks');
+    if (d.t > NEAR.end + (GUNS ? DRESSING : 0)) enter(w, 'decks');
   },
   decks(w, d, dt) {
     stepDecks(w, d, dt, { over: () => enter(w, 'demo'), tell: (id) => tell(w, id), remind: (id) => once(w, id) });

@@ -403,17 +403,25 @@ From here it's decks: wide, flat, and a few edges to be knocked off. You come ba
 
 **What the earlier fights teach** (the knife, the Choir in order, being stared at) isn't needed on this one any more. Decks 1 and 2 are as they were.
 
-### Shooting it (Dec 28, only Jamal)
+### Shooting it (Dec 28)
 
-**His:** he wants the last fight to become a shooting battle. He took out the first go at it (rifles and an angel, Dec 27) because he didn't like how it transformed or how it shot. Another agent made smooth animations of both (`claude/party-transformations`), which he likes, and he asked for the same again in the game's own look, starting with Jamal, in new armour of our own. **Built; everything here's Claude's unless it says so, NOT approved.** On whenever somebody's playing Jamal: `?level=3&cp=25`, or off the end of the jumps. With nobody playing him, or with `?guns=0`, it's all as it was.
+🔸 **Still to do, his:** there needs to be a coherent way from finishing the jumps to turning into a Destiny 2 style shooter. **Don't make it yet: he said so.** For now everybody just transforms. (He didn't like: the cult's worship going to you and not to the three; and, before that, the cake as an angel.) He'll put the story back when he's happy with the shooting.
 
-- **The armour** (`js/regalia.js`, out of `js/forge.js`): his dinner jacket, as plate. Lapels, a shirt front with studs, a gold bow tie, two rings through each other on the cummerbund, tails, and wings of purple crystal. None of it's taken from Destiny's own. It's one thing to draw, and what's under it another.
-- **The transformation** (`js/ceremony.js`, 9.2 s, in place of “How far you've got”: his, “replace the cut scene at the end of the jumping puzzle”. He'll put the story back himself once he's happy with the shooting: don't add any): his champagne goes up in gold, a flash, he's lifted off the floor, it flies in a piece at a time, feet first, and down he comes. What was in the bottle comes back as a rifle. Nobody says anything, and nothing says why yet.
-- **The rifle** (`js/guns.js` the rules, `js/sidearm.js` in your hands): plasma (his, Dec 28: “I want it to be a sci fi gun so lasers or plasma”). Three prongs with the plasma held in the air between them, and bolts you can see go. Hold to fire, four a second, two for a Kneeler, no ammunition to think about. The special's as it was.
-- **How it all moves is the other agent's** (his, Dec 28: “use the retro rifle you made but use the other agents ANIMATIONS”), out of `animations/party-transformations/royal-vows/stage.js`, number for number: `js/royalvows.js`, played by `js/sidearm.js` and `js/gunfire.js`. The rifle's kick and sway, the camera's, the shot, the burst, the crosshair, how the crowd run and jump, and, out of `kneelers/recoil.js`, what one of them does when it's hit (his: he noticed when it wasn't all there). **Leave it time to play:** it's up to 0.95 s long, as hard as it was in theirs, and one that's killed is thrown and comes down before it goes. It isn't drawn into its own eye. Don't make up others.
-- **More of them** (`G.crowd`): 24 to start with, and up to about 17 at once after that. All but one keep 4.8 m back, so you can see what you're shooting at. Not balanced: nobody's measured it, and the bots with bottles haven't been thought about.
-- **Not yet:** everybody else; what other people see of Jamal in the fight (still his spacesuit and his bottle).
-- `scripts/test-guns.mjs` has the rules. `scripts/film-guns.mjs` films it out of the game.
+**His:** the last fight's a shooting battle, for everybody. The animations are the other agent's, on `claude/party-transformations`, **used as they were uploaded**; every model of theirs is made again in the game's own look, the way Jamal's armour was, and every gun too. `?level=3&cp=25`, or off the end of the jumps. `?guns=0` is how it was, with bottles.
+
+| | Theirs, as it was | Ours |
+|---|---|---|
+| **The transformation** (`js/ceremony.js`, 6 s, in place of “How far you've got”; you see your own) | What you do, when each piece comes and from where, the light, the camera: `src/transform.js` | What it's done to, and the sounds |
+| **The armour** (`js/regalia.js`, `js/signatures.js`) | Everybody's shoulders, hat, chest and cloak or robe | The suit of plate under it, which is Jamal's cut to each of them; Jamal's own; what it's all made of (`js/whittle.js`, `js/forge.js`) |
+| **The guns** (`js/arsenal.js`, `js/sidearm.js`) | Their shapes and names, what moves on them, the kick, how they're loaded and what that sounds like, how many they hold, how fast they go: `arsenal/lab.js` and `reload.js` | What they're made of |
+| **The shots, and what they do** (`js/gunfire.js`, `js/royalvows.js`) | The shots and sparks: `arsenal/lab.js`. The crowd's running: `royal-vows/stage.js`. A Kneeler being hit: `kneelers/recoil.js` | |
+| **The rules** (`js/guns.js`) | | All of it, NOT approved: what each does, how many of them there are, nobody closer than 4.8 m but one, bots shooting |
+
+- **Fire's fire; R loads it,** and it loads itself when it's empty. There are no specials with it.
+- **Leave their code as it is** (`js/arsenal.js`, `js/signatures.js`, and between the lines in `js/ceremony.js`), so that what they change can be brought over again.
+- **The Mother of the Groom has two of each,** and only her calm one's used: the other's made, but there's no losing her temper in there.
+- **Not balanced.** Eight of you get through the crowd faster than it comes.
+- `scripts/test-guns.mjs` has the rules. `scripts/film-guns.mjs` films either of them out of the game, for whoever you like.
 
 ### In the game (Dec 27: he asked for the three rooms and the bosses, as planned)
 

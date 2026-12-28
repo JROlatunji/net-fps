@@ -1,4 +1,4 @@
-import { CLIMBING, KNEELER, PACKED, SINGER, WATCHER } from './horde.js';
+import { CLIMBING, KINDS, KNEELER, PACKED, SINGER, WATCHER } from './horde.js';
 import { ALTAR, DECKS, PERCHES } from './deckplan.js';
 import { D } from './decks.js';
 import { slotOf } from './lords.js';
@@ -104,6 +104,32 @@ export function deckJob(world, p, horde) {
 // What its hands do about it, over what bot.js would: up and at the back of its head; at something big, from a bit further off than bot.js likes
 export function deckHands(world, p, job, input) {
   const made = { ...input };
+  // (a gun: guns.js. Whatever's nearest, on foot or up and about, from where they are)
+  if (p.c.gun) {
+    const h = world.horde;
+    const V = world.dir.dk;
+    let best = null;
+    if (V && V.act !== 'in' && V.act !== 'on') for (let i = 0; i < h.used; i++) {
+      if (!h.on[i] || h.state[i] === CLIMBING || h.y[i] < -0.5) continue;
+      const L = V.lords.find((l) => l.id === h.id[i]);
+      if (L && (!L.up || L.dead)) continue;
+      const d = far(p, h.x[i], h.z[i]) + (L ? 4 : 0);
+      if (d < 22 && (!best || d < best.d)) best = { d, i };
+    }
+    made.atk = false;
+    if (!best) return made;
+    const { i, d } = best;
+    const want = Math.atan2(-(h.x[i] - p.m.x), -(h.z[i] - p.m.z));
+    const off = wrap(want - input.yaw);
+    // (going the way it was going, looking the way it's shooting)
+    const [f, s] = [made.f ?? 0, made.s ?? 0];
+    made.yaw = input.yaw + Math.max(-0.25, Math.min(0.25, off));
+    const by = made.yaw - input.yaw;
+    (made.f = f * Math.cos(by) - s * Math.sin(by)), (made.s = s * Math.cos(by) + f * Math.sin(by));
+    made.pitch = Math.atan2(h.y[i] + KINDS[h.kind[i]].height * 0.6 - p.m.y - 1.6, Math.max(1, d));
+    made.atk = Math.abs(off) < 0.3;
+    return made;
+  }
   if (!job.hit) return made;
   const { m } = p;
   const want = Math.atan2(-(job.hit[0] - m.x), -(job.hit[1] - m.z));

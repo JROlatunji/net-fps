@@ -9,6 +9,10 @@ import { ACTS } from './decks.js';
 import { CHASING, CLIMBING, KNEELER, SHAMBLING, SINGER, STAGGERED, WATCHER, WINDING } from './horde.js';
 import { F } from './finale.js';
 import { Gunfire } from './gunfire.js';
+import { ARMS } from './guns.js';
+import { holdGun } from './party-view.js';
+import { dress } from './regalia.js';
+import { heldArm } from './sidearm.js';
 import { Implosions, gulp } from './implode.js';
 
 import { Jetstream } from './jetstream.js';
@@ -528,7 +532,7 @@ export class DecksView {
     this.endLamps.forEach((l, i) => ((l.k = lit[i]?.k ?? 0), lit[i] && l.p.copy(lit[i].at)));
     this.rest(d, k, act, time, dt, gateOn, all);
 
-    L.suits(), L.fly(d, dt, time), L.hear(d, time);
+    L.suits(), this.arm(time), L.fly(d, dt, time), L.hear(d, time);
     const lamps = [...this.lamps, ...(L.glows ?? [])];
     for (const o of lamps) {
       if (o.burn) o.k = 0.82 + 0.12 * Math.sin(time * 7 + o.burn) + 0.1 * Math.sin(time * 17.3 + o.burn * 3) * Math.sin(time * 1.9 + o.burn);
@@ -537,6 +541,32 @@ export class DecksView {
     lamps.sort((a, b) => a.s - b.s);
     for (let i = 0; i < LAMPS; i++) { const o = lamps[i]; L.lampP.value[i].set(o.p.x, o.p.y, o.p.z, o.r), L.lampC.value[i].copy(o.c).multiplyScalar(o.s < 1e9 ? o.k : 0); }
     this.screen(d, k, act, time);
+  }
+
+  // Everybody else, in what they've been given for it, with their gun (guns.js). Out of it, and back in their suits, once they haven't got one
+  arm(time) {
+    const { game } = this;
+    for (const [id, o] of game.remote) {
+      const c = game.lastView?.['c:' + id];
+      if (!o.figure || !o.suit || (!c?.gun && !o.armed)) continue;
+      if (!o.armed) {
+        const kit = dress(o.figure, game, ARMS[c.gun - 1].who);
+        if (!kit) continue;
+        const cloth = [];
+        o.figure.root.traverse((m) => m.isSkinnedMesh && m.userData.suit && ![kit.under, kit.over, kit.own].includes(m) && cloth.push(m));
+        o.armed = { kit, cloth, gun: heldArm(game, c.gun - 1), shots: c.shots, at: -9 };
+        o.figure.root.add(o.armed.gun);
+      }
+      const { kit, cloth, gun } = o.armed;
+      const on = Boolean(c?.gun);
+      kit.show(on), (gun.visible = on), cloth.forEach((m) => (m.visible = !on));
+      if (o.suit.hat) o.suit.hat.visible = !on;
+      if (!on) continue;
+      if (c.shots !== o.armed.shots) (o.armed.shots = c.shots), (o.armed.at = time);
+      const m = game.lastView[id];
+      kit.bare(), kit.move(time + id.length, 0.25);
+      if (!c.down) holdGun(o.figure, gun, m?.pitch ?? 0, Math.exp(-20 * (time - o.armed.at)));
+    }
   }
 
   // The last deck's one big fight (finale.js): each Watcher's beam, and everything that's been sung at you, on its way

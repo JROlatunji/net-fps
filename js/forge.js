@@ -1,10 +1,10 @@
-// What the Groom's armour and his rifle are made out of (regalia.js, sidearm.js): flat faces, few of them, and one little picture between the lot, all hard pixels, as everything else in the
+// What everybody's armour and guns are made out of (regalia.js, arsenal.js): flat faces, few of them, and one little picture between the lot, all hard pixels, as everything else in the
 // game is. The picture's drawn here, so there's no file for it. It has a second one, for what of it shines by itself.
 import * as THREE from 'three';
 
 const CELL = 32; // (pixels a square of it is, and there are sixteen)
 const ALL = CELL * 4;
-export const [PURPLE, DEEP, SILVER, GOLD, WEAVE, SATIN, SHIRT, GLOW, CLOTH, CRYSTAL, PLASMA, FOIL, RUBBER, TRIM, VENT, PINK] = Array.from({ length: 16 }, (_, i) => i);
+export const [PURPLE, DEEP, SILVER, GOLD, WEAVE, SATIN, SHIRT, GLOW, CLOTH, CRYSTAL, BLACK, FOIL, RUBBER, TRIM, CORK, CORE] = Array.from({ length: 16 }, (_, i) => i);
 const some = (n, k = 1) => (((Math.sin(n * 127.1 + k * 311.7) * 43758.5453) % 1) + 1) % 1;
 const rgb = (h) => [(h >> 16) & 255, (h >> 8) & 255, h & 255];
 // a plate: lighter at the top than the bottom, a bright edge up and left, a dark one down and right, and scuffed
@@ -17,6 +17,19 @@ const plate = (lo, hi, edge, dark, worn = 0.018) => (x, y) => {
   return some(x * 57 + y, 3) < worn ? mix(c, edge, 0.55) : c;
 };
 const mix = (a, b, k) => { const [p, q] = [rgb(a), rgb(b)]; return p.map((v, i) => Math.round(v + (q[i] - v) * k)).reduce((n, v) => n * 256 + v, 0); };
+// c: this one's colours, [main, second, pale, foil, light], or nothing for Jamal's
+const paint = (c) => {
+  const [dim, up] = [(v, k) => mix(v, 0x000000, k), (v, k) => mix(v, 0xffffff, k)];
+  const of = (v) => plate(dim(v, 0.5), up(v, 0.14), up(v, 0.55), dim(v, 0.74));
+  const [main, second, pale, foil, light] = c ?? [];
+  return { ...PAINT, ...(c ? {
+    [PURPLE]: of(second), [DEEP]: of(dim(main, 0.12)), [SILVER]: of(pale), [GOLD]: of(foil),
+    [GLOW]: (x, y) => (y % 8 < 2 ? dim(light, 0.3) : x < 3 || x > 28 ? light : up(light, 0.6)),
+    [CLOTH]: (x, y) => { const v = (y + Math.abs(x - 15.5) * 0.8) % 16; return x < 2 || x > 29 ? foil : v < 2 ? up(second, 0.25) : v < 9 ? main : dim(main, 0.35); },
+    [CRYSTAL]: (x, y) => { const d = x - 15.5; return Math.abs(d + y * 0.3 - 5) < 1.2 ? up(light, 0.6) : x < 1 || x > 30 ? up(second, 0.5) : d < -y * 0.3 + 5 ? up(second, 0.1) : dim(second, 0.35); },
+    [TRIM]: (x, y) => (y < 3 || y > 28 ? up(foil, 0.45) : (x >> 2) % 2 === (y >> 2) % 2 ? dim(foil, 0.2) : foil),
+  } : {}) };
+};
 const PAINT = {
   [PURPLE]: plate(0x3b1a78, 0x8c4be0, 0xc99bff, 0x220d4a),
   [DEEP]: plate(0x1d0f45, 0x46218c, 0x7a46c8, 0x120828),
@@ -29,20 +42,20 @@ const PAINT = {
   [GLOW]: (x, y) => (y % 8 < 2 ? 0x1fb0d8 : x < 3 || x > 28 ? 0x37d4f0 : 0xb8ffff),
   [CLOTH]: (x, y) => { const v = (y + Math.abs(x - 15.5) * 0.8) % 16; return x < 2 || x > 29 ? 0xe0a32c : v < 2 ? 0x9b5cf0 : v < 9 ? 0x35176c : 0x24104c; },
   [CRYSTAL]: (x, y) => { const d = x - 15.5; const c = d < -y * 0.3 + 5 ? 0x6a2fc4 : 0x431a8c; return Math.abs(d + y * 0.3 - 5) < 1.2 ? 0xe2bcff : x < 1 || x > 30 ? 0xb886ff : some(x * 31 + y * 7, 5) < 0.02 ? 0xa566f4 : c; },
-  // (plasma, going round)
-  [PLASMA]: (x, y) => { const k = Math.sin((x + y * 0.8) * 0.39) + 0.5 * Math.sin((x * 0.6 - y) * 0.39); return k > 0.75 ? 0xffffff : k > 0.1 ? 0x8ffcff : k > -0.7 ? 0x3fb8ff : 0xa04cff; },
+  [BLACK]: plate(0x0a0a13, 0x2b2b3d, 0x5a5a76, 0x040408),
   [FOIL]: (x, y) => { const k = some(Math.floor((x + (y >> 1)) / 3) * 13 + Math.floor((y - (x >> 1)) / 3) * 7, 2); return k < 0.25 ? 0x9a5a14 : k < 0.6 ? 0xe0a32c : k < 0.9 ? 0xffd968 : 0xfff6cc; },
   [RUBBER]: (x, y) => (y % 6 === 0 ? 0x07070d : y % 6 === 1 ? 0x35344a : 0x1a1a28),
   [TRIM]: (x, y) => (y < 3 || y > 28 ? 0xffe28a : (x >> 2) % 2 === (y >> 2) % 2 ? 0xcf8a22 : 0xf2b63c),
-  // (slots, with light down in them)
-  [VENT]: (x, y) => (x < 3 || x > 28 ? 0x2a2346 : y % 8 < 2 ? 0x6ff2ff : y % 8 === 2 ? 0x2a7ab0 : 0x141026),
-  [PINK]: (x, y) => (y % 8 < 2 ? 0xd048c8 : 0xffa8f6),
+  [CORK]: (x, y) => (some(x * 7 + y * 31, 4) < 0.12 ? 0x8a5526 : some(x * 7 + y * 31, 4) > 0.9 ? 0xe0a565 : 0xc68040),
+  [CORE]: (x, y) => ((x + y) % 7 === 0 ? 0xffe9a0 : 0xfff9dd),
 };
-const SHINES = { [GLOW]: 1, [PINK]: 1, [PLASMA]: 1, [VENT]: 0.9, [CRYSTAL]: 0.62, [GOLD]: 0.4, [FOIL]: 0.45, [TRIM]: 0.4, [SHIRT]: 0.36 };
-let made = null;
-function pictures() {
-  if (made) return made;
-  made = [false, true].map((lit) => {
+const SHINES = { [GLOW]: 1, [CORE]: 1, [CRYSTAL]: 0.62, [GOLD]: 0.4, [FOIL]: 0.45, [TRIM]: 0.4, [SHIRT]: 0.36 };
+const made = new Map();
+function pictures(colours) {
+  const key = String(colours);
+  if (made.has(key)) return made.get(key);
+  const how = paint(colours);
+  made.set(key, [false, true].map((lit) => {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = ALL;
     const c = canvas.getContext('2d');
@@ -50,17 +63,17 @@ function pictures() {
     for (let y = 0; y < ALL; y++) for (let x = 0; x < ALL; x++) {
       const n = Math.floor(x / CELL) + 4 * Math.floor(y / CELL);
       const k = lit ? SHINES[n] ?? 0.3 : 1;
-      d.data.set([...rgb(PAINT[n](x % CELL, y % CELL)).map((v) => v * k), 255], (y * ALL + x) * 4);
+      d.data.set([...rgb(how[n](x % CELL, y % CELL)).map((v) => v * k), 255], (y * ALL + x) * 4);
     }
     c.putImageData(d, 0, 0);
     const t = new THREE.CanvasTexture(canvas);
     (t.colorSpace = THREE.SRGBColorSpace), (t.magFilter = t.minFilter = THREE.NearestFilter), (t.generateMipmaps = false);
     return t;
-  });
-  return made;
+  }));
+  return made.get(key);
 }
-export function forged(game) {
-  const [map, emissiveMap] = pictures();
+export function forged(game, colours) {
+  const [map, emissiveMap] = pictures(colours);
   return game.lambert({ map, emissiveMap, emissive: 0xffffff, side: THREE.DoubleSide });
 }
 

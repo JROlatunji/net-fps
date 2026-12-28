@@ -73,6 +73,7 @@ import { StreetMark } from './hotdogmark.js';
 import { LINES, START2 } from './grace.js';
 import { DRINKING, WHY } from './drinks.js';
 import { specialStats, ATTACKS, CORK_GUN, FIZZ, HEAVY, KIT, LIGHT, POP, PUSH } from './combat.js';
+import { ARMS } from './guns.js';
 import { Sidearm } from './sidearm.js';
 import { Ps1, pixelTexture } from './ps1.js';
 import * as models from './models.js';
@@ -3894,7 +3895,12 @@ export class Game {
     document.body.classList.toggle('groom', !!c.role);
     document.body.classList.toggle('pop-ready', !!c.role && ready);
     document.body.classList.toggle('pop-danger', !!c.role && danger);
-    if (c.role) {
+    // (everybody's gun, in level 3's last fight: which, and how many are left in it. guns.js)
+    if (c.gun) {
+      const arm = ARMS[c.gun - 1];
+      document.body.classList.remove('pop-ready', 'pop-danger');
+      this.hud.setWeapon(0, 0, 0, null, c.rl === undefined ? `${arm.name}  ${c.am}/${arm.holds}` : `${arm.name}  ···`, null);
+    } else if (c.role) {
       const status = meterText(c, [meter, label], ready, danger, this.touch);
       this.hud.setWeapon(0, fizz, max, null, `${status}  ${fizz}/${max}`, c.role);
     } else if (alt === 1) this.hud.setWeapon(c.w, c.pops ?? 0, LOADOUT.confetti.charges, ALT_NAMES[1]);

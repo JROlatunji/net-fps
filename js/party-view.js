@@ -732,3 +732,22 @@ function scatterHeal(game,strength) {
     mat.dispose();
   });
 }
+
+// With a gun in both hands (level 3's last fight: decksview.js), whatever the rest of them's doing. gun: arsenal.js's, pointing along -z
+export function holdGun(f, gun, pitch, kick) {
+  const arms = f.guest?.arms;
+  if (!arms) return;
+  if (f.guest.prop) f.guest.prop.visible = false;
+  if (f.basket) f.basket.visible = false;
+  f.root.updateWorldMatrix(true, false);
+  inverseRoot.copy(f.root.matrixWorld).invert();
+  position(arms[0].upper, shoulder);
+  gun.position.set(-0.1, shoulder.y - 0.1, 0.3 - 0.055 * kick);
+  gun.rotation.set(-pitch - kick * 0.1, pi, 0, 'YXZ');
+  for (const [i, arm] of arms.entries()) {
+    position(arm.upper, shoulder);
+    wrist.set(0, i ? -0.09 : -0.14, i ? -0.17 : 0.14).applyQuaternion(gun.quaternion).add(gun.position).sub(shoulder);
+    palm.set(i ? -0.6 : 0.1, 0.18, 1);
+    reach(arm, i ? 1 : -1);
+  }
+}

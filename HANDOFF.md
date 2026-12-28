@@ -127,6 +127,8 @@ first-person claws: `scripts/guests/ex-atlas.py`, then `ex-view.py`. What it too
 - Stages after `demo` in `js/level1.js` (`canal` to `boss`) still run with `?cp=3` to `8`, but nothing leads
   to them, and the plan has moved on.
 
+- **Level 3, only when he asks:** a coherent transition between finishing the jumps and transforming into a Destiny 2 style shooter (his, Dec 28: make a note, “but don't make that yet”). docs/level-3.md, “Shooting it”.
+
 ## Before the party: take these out
 
 - **Skip cutscene** (K, or tap; `js/skipscene.js`). The Groom asked for it on Dec 25 for playtesting only. How to remove it is at the top of that file; `grep -rn SKIPSCENE js` finds the rest.
