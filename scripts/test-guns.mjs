@@ -24,7 +24,7 @@ const make = (who) => {
     [...w.players.values()].forEach((p, i) => (Object.assign(p.m, { x: i * 3, y: 0, z: DECKS[0].z1 - 3, vx: 0, vy: 0, vz: 0, g: 1 }), (p.c.invincible = true)));
     w.dir.dk.hit = true, run(0.1), clear();
   };
-  const clear = () => { const h = w.horde; for (let i = 0; i < h.used; i++) if (h.on[i]) (h.on[i] = 0), h.alive--; Object.assign(w.dir.dk, { next: 1e9, cakeIn: 1e9, bossIn: 1e9, singIn: 1e9, watchIn: 1e9 }), (w.dir.dk.lords = []), (w.dir.dk.act = 'fight'); };
+  const clear = () => { const h = w.horde; for (let i = 0; i < h.used; i++) if (h.on[i] && h.kind[i] === KNEELER) (h.on[i] = 0), h.alive--; Object.assign(w.dir.dk, { next: 1e9, cakeIn: 1e9, bossIn: 1e9, singIn: 1e9, watchIn: 1e9 }), (w.dir.dk.act = 'fight'); };
   const one = (x, z) => { const i = spawnHotdog(w.horde, KNEELER, { kind: 'walk', x, y: 0, z, yaw: Math.PI, spread: 0 }, false, w.rand); return i; };
   return { w, run, scene, fight, one, P: (i) => w.players.get('p' + i) };
 };
@@ -38,6 +38,29 @@ if (OFF) {
   assert.ok(!g.w.log.some((e) => e.what === 'shot'));
   assert.ok(g.w.horde.alive < G.crowd.pray, 'and the crowd is as it was');
   process.exit(0);
+}
+// the story's missing for now (deckplan.js STORY): nobody says a thing, no cake, no magnet; and it's over when the three are dead
+{
+  const { slotOf } = await import('../js/lords.js');
+  const { damageHotdog } = await import('../js/horde.js');
+  const { STAGES } = await import('../js/level1.js');
+  const g = make(['groom', 'maid']);
+  g.scene();
+  const seen = [];
+  let from = g.w.seq;
+  const go = (s) => { for (let n = 0; n < s * 10; n++) { g.run(0.1); for (const e of g.w.log) if (e.seq > from) (from = e.seq), seen.push(e); } };
+  go(1), g.fight();
+  Object.assign(g.w.dir.dk, { cakeIn: 0.5 }), go(20);
+  assert.equal(g.w.dir.dk.act, 'fight');
+  g.P(1).c.invincible = false, Object.assign(g.P(1).c, { hp: 0, down: 1, bleed: 60 }), g.w.events.push({ k: 'down', p: 'p1' }), go(3);
+  const V = g.w.dir.dk;
+  for (const o of V.lords) o.up = true;
+  for (const o of V.lords) { const i = slotOf(g.w.horde, o.id); g.w.horde.hp[i] = 5; damageHotdog(g.w.horde, i, 100, 0, 0, 0, 0, g.w.events, 'p0', 'gun', g.w.time); }
+  go(0.5), assert.equal(V.act, 'clear'), assert.equal(g.w.horde.alive, 0), assert.ok(!g.P(1).c.down);
+  go(5), assert.notEqual(g.w.dir.stage, 'decks');
+  const on = seen.filter((e) => e.k === 'say' || ['cake', 'plug', 'altar', 'charged', 'turned'].includes(e.what)).filter((e) => e.k !== 'deck' || e.what !== 'altar');
+  assert.deepEqual(on, [], 'nobody says a word');
+  assert.equal(STAGES.decks.objective, '');
 }
 // everybody has one, and their own; and it's the transformation, and not the scene there was
 {

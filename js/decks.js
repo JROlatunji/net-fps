@@ -1,6 +1,6 @@
 // The altar encounter. One arena, from the entrance to the magnet.
 import { CHASING, KINDS, KNEELER, clearHorde, removeHotdog, spawnHotdog } from './horde.js';
-import { ALTAR, DECKS, DECKS_CP, IN, LOST, OUT, ROOM, onDeck } from './deckplan.js';
+import { ALTAR, DECKS, DECKS_CP, IN, LOST, OUT, ROOM, STORY, onDeck } from './deckplan.js';
 import { guard, kneel, lordKill, packLords, standing, stepLords, wake } from './lords.js';
 import { G, GUNS, gunOf, keepBack } from './guns.js';
 import { clearFinale, finaleWoke, layFinale, packFinale, startHold, stepFinale, stepHold } from './finale.js';
@@ -12,6 +12,7 @@ export const D = {
   cake: [35, 85], pass: 10, look: [2, 8], // s till it first goes over, and between; how long it takes; from when till when they all look up at it
   plug: 2.9, lone: 25, // m from the altar; s the bots leave that to you, and who to wake
   end: 13, // s of the magnet being on, till it's over
+  won: 4, // s from the last of the three going down till it's over, without the story
 };
 export const DECK_PACE = { slots: 2, every: 1.5 };
 const beat = (world, what, more = {}) => world.events.push({ k: 'deck', what, ...more });
@@ -107,6 +108,7 @@ export function stepDecks(world, d, dt, talk) {
     if (V.first >= 0 && (V.hit || (all && V.t - V.first > 1.5) || V.t - V.first > D.gather)) begin(world, V, talk);
     return;
   }
+  if (V.act === 'clear') return void (V.t > D.won && over());
   if (V.act === 'hold') {
     edges(world, V);
     if (stepHold(world, V, dt, up, talk, climb)) switchOn(world, V, null);
@@ -121,7 +123,7 @@ export function stepDecks(world, d, dt, talk) {
   }
 
   // the cake goes over, and they all stop to look (the plan's “the cake's the clock”)
-  if (V.act === 'fight' && (V.cakeIn -= dt) <= 0) (V.cakeIn = D.cake[1]), (V.cake = 0), beat(world, 'cake');
+  if (STORY && V.act === 'fight' && (V.cakeIn -= dt) <= 0) (V.cakeIn = D.cake[1]), (V.cake = 0), beat(world, 'cake');
   if (V.cake >= 0) {
     V.cake += dt;
     V.over = V.cake > D.look[0] && V.cake < D.look[1] ? 1 : 0;
@@ -168,8 +170,14 @@ function fight(world, V, dt, many, up, talk) {
   if (V.t > 1.5) talk.tell('fb1'), talk.tell('fb1b');
   stepFinale(world, V, dt, many, up, talk, { climb, wake });
   if (!V.lords.every((L) => L.dead)) return;
-  Object.assign(V, { act: 'altar', t: 0, over: 0, cake: -1 });
+  Object.assign(V, { act: STORY ? 'altar' : 'clear', t: 0, over: 0, cake: -1 });
   for (const p of world.players.values()) if (p.c.down) raise(world, p);
+  // (no story: that's it, and whoever's left goes the way of the rest of them)
+  if (!STORY) {
+    clearFinale(world, V);
+    for (let i = 0; i < world.horde.used; i++) if (world.horde.on[i]) gone(world, i);
+    return;
+  }
   beat(world, 'altar');
 }
 
@@ -206,7 +214,7 @@ function falls(world, V, dt) {
       V.out.delete(p.id);
       put(world, V, p, k++);
       beat(world, 'back', { p: p.id });
-      if (V.act !== 'on') world.hurt(p, D.fall, p.m.x, p.m.z, true);
+      if (V.act !== 'on' && V.act !== 'clear') world.hurt(p, D.fall, p.m.x, p.m.z, true);
       continue;
     }
     if (p.m.y > LOST) continue;

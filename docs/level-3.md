@@ -405,7 +405,13 @@ From here it's decks: wide, flat, and a few edges to be knocked off. You come ba
 
 ### Shooting it (Dec 28)
 
-🔸 **Still to do, his:** there needs to be a coherent way from finishing the jumps to turning into a Destiny 2 style shooter. **Don't make it yet: he said so.** For now everybody just transforms. (He didn't like: the cult's worship going to you and not to the three; and, before that, the cake as an angel.) He'll put the story back when he's happy with the shooting.
+🔸 **THE STORY'S MISSING FROM HERE FOR NOW, on purpose** (his, Dec 28), so that he can make the gameplay and the layout of it first. **Don't write any till he asks.** What's missing, from the end of the jumps on:
+- **Why you transform:** a coherent way from finishing the jumps to turning into a Destiny 2 style shooter, and why it's only for now. Everybody just transforms. (He didn't like: the cult's worship going to you and not to the three; and, before that, the cake as an angel.)
+- **Everything anybody says** in the fight, Grace and Jamal both, and what you're there to do at the top of the screen.
+- **The cake going over,** with all of them stopping to look; **the magnet, and the altar:** taking it there, holding out while it comes on, and all of them turning round to look at you.
+- **How it ends.** Now it's over when the three are dead: whoever's left goes with them, and 4 s later it's the card.
+
+What's still there is what you fight, and where: the crowd, the Choir, the Watchers, the three, and the arena as it was, with the altar only something to stand behind. It's all one switch, `STORY` in `js/deckplan.js`; `?story=1` is how it was, and `scripts/test-decks.mjs` still has the rules of that. **Anything below about the cake, the magnet, the altar or who says what is how it was.**
 
 **His:** the last fight's a shooting battle, for everybody. The animations are the other agent's, on `claude/party-transformations`, **used as they were uploaded**; every model of theirs is made again in the game's own look, the way Jamal's armour was, and every gun too. `?level=3&cp=25`, or off the end of the jumps. `?guns=0` is how it was, with bottles.
 

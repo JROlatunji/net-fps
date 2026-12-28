@@ -75,6 +75,7 @@ import { SPILL, guySpot, ringSize, stepSpill } from './spill.js';
 import { DRESSING, GUNS } from './guns.js';
 import { NEAR, NEAR_NOISES, NEAR_SAYS, OPEN, OPEN_NOISES, OPEN_SAYS } from './level3.js';
 import { enterLeaps, packLeaps, stepLeaps } from './leapsrun.js';
+import { STORY as DECK_STORY } from './deckplan.js';
 import { deckCp, deckEvent, enterDecks, packDecks, stepDecks } from './decks.js';
 import { enterWard, packWard, sortTeams, stepWard, wakeWard } from './ward.js';
 
@@ -234,6 +235,7 @@ export function restartDirector(world, cp) {
 // off or goes stale unsaid can come up again: `undo` forgets it was ever said.
 const speak = (world, l) => {
   const d = world.dir;
+  if (d.stage === 'decks' && !DECK_STORY) return; // (deckplan.js: nobody says anything in there, for now)
   world.events.push({ k: 'say', id: l.id, ...(l.side !== undefined ? { side: l.side } : {}), ...(l.to !== undefined ? { to: l.to } : {}), ...(RIGHT_NOW.has(l.id) || l.cut ? { cut: 1 } : {}) });
   if (l.also) world.events.push({ k: 'say', id: l.also }), (d.lastSay[l.also] = world.time); // (the same moment, to everybody it isn't for: game.js)
   d.lastSay[l.id] = world.time;

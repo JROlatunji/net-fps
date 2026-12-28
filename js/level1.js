@@ -29,7 +29,7 @@ import { setGeometry } from './geo.js';
 import { AID, LAB, layLab } from './level2.js';
 import { layWalls } from './walls.js';
 import { STATION, layStation } from './level3.js';
-import { DECK_AID, DECK_BOUNDS, DECK_GATES } from './deckplan.js';
+import { DECK_AID, DECK_BOUNDS, DECK_GATES, STORY } from './deckplan.js';
 
 export const BOXES = [];
 export const DECOR = [];
@@ -997,7 +997,7 @@ STAGES.bride = { objective: 'Get the magnet', bounds: [-12, 34, -362, -228.3], s
 STAGES.space = { objective: '', bounds: [-4, 4, -4, 4], section: 7 }; // level 3 (level3.js)
 STAGES.leaps = { objective: 'Get to the far side of the station', bounds: [-4, 4, -4, 4], section: 7 }; // (leapsrun.js)
 STAGES.nearly = { objective: '', bounds: DECK_BOUNDS, section: 7 }; // (between the two: level3.js NEAR)
-STAGES.decks = { objective: 'Bring the cake home', bounds: DECK_BOUNDS, section: 7 }; // (decks.js)
+STAGES.decks = { objective: STORY ? 'Bring the cake home' : '', bounds: DECK_BOUNDS, section: 7 }; // (decks.js)
 export const STAGE_ORDER = ['start', 'walkup', 'intro', 'block', 'franken', 'leave', 'demo', 'breaker', 'regroup', 'canal', 'subway', 'hold', 'train', 'ferry', 'island', 'boss', 'done', 'stroll', 'spill'];
 export const SECTION_NAMES = ['Moving day', 'The block', 'Canal Street', 'Canal St subway', 'Staten Island Ferry', 'Liberty Island', '', '']; // (the lab's: nothing to say that the objective doesn't)
 

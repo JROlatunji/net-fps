@@ -1,4 +1,7 @@
 // One approach, one arena. The rail is the return point for anyone knocked overboard.
+// The story of level 3's last fight, and everything anybody says in it, is MISSING FOR NOW, on purpose (the Groom, Dec 28): so that he can get the gameplay and the layout right first. Off, there's
+// nobody talking, nothing at the top of the screen, no cake going over, no magnet and nothing to do at the altar: it's over when the three are dead. ?story=1 is how it was. docs/level-3.md
+export const STORY = /[?&]story=1/.test(globalThis.location?.search ?? '');
 export const DECKS_CP = 25; // their checkpoints (level1.js CHECKPOINTS): the altar
 export const VOID = -60; // m: there's no ground out here. You're long gone by then
 export const LOST = -7; // m down that the magnet's got you

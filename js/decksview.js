@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { anteroom } from './anteroom.js';
 import { Checkpoints } from './checkpoints.js';
 import { Devoted } from './devoted.js';
-import { ALTAR, DECKS, DECK_AID, IN, OUT, ROOM, STANDS, WAYS } from './deckplan.js';
+import { ALTAR, DECKS, DECK_AID, IN, OUT, ROOM, STANDS, STORY, WAYS } from './deckplan.js';
 import { ACTS } from './decks.js';
 import { CHASING, CLIMBING, KNEELER, SHAMBLING, SINGER, STAGGERED, WATCHER, WINDING } from './horde.js';
 import { F } from './finale.js';
@@ -523,6 +523,7 @@ export class DecksView {
     (this.pointLamp.r = 9 + 26 * plugged), (this.pointLamp.k = 1 + 2 * plugged + 0.3 * plugged * Math.sin(time * 9));
     if (plugged) P.held.scale.setScalar(1 + 1.6 * plugged), P.halo.scale.multiplyScalar(1 + 5 * plugged);
     else P.held.scale.setScalar(1);
+    if (!STORY) (P.held.visible = P.halo.visible = false), (this.pointLamp.k = 0); // (deckplan.js)
 
     for (const o of this.marks) o.visible = false;
     for (const o of this.gazes) o.visible = false;

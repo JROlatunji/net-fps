@@ -108,15 +108,24 @@ const got = await page.evaluate(async (all) => {
   step(3), (me.c.ca = 0.9), (me.c.co = 1), (g.sidearm.cast = -10), g.castCount++, run(0.4);
   const dead = many.filter((m) => !g.dogs.has(m)).length;
   run(2.6), check(D.ends.all.every((o) => !o.on), 'none of it left over');
+  const each = went;
   // how it sounds
   const buffer = await off.startRendering();
   const [l, r] = [0, 1].map((c) => buffer.getChannelData(c));
   let [peak, sum, wide] = [0, 0, 0];
   const n = Math.floor(window.clock * 48000);
   for (let i = 0; i < Math.min(n, l.length); i++) (peak = Math.max(peak, Math.abs(l[i]), Math.abs(r[i]))), (sum += l[i] ** 2 + r[i] ** 2), (wide += Math.abs(l[i] - r[i]));
+  // no story for now (deckplan.js): nothing said, nothing to do at the top, no cake, no magnet; and with the three dead, it's over
+  W.dir.dk.cakeIn = 0.1, run(3);
+  const P = D.points;
+  check(!P.held.visible && !P.halo.visible && !D.cake?.visible, 'no magnet, and no cake');
+  check(!/cake|magnet|altar/i.test(document.getElementById('hud').innerText), 'nothing about it on the screen: ' + document.getElementById('hud').innerText);
+  for (const L of W.dir.dk.lords) (L.up = true), (L.dead = true);
+  step(3), check(W.dir.dk.act === 'clear' && !W.horde.alive, 'and that is that');
+  run(5), check(W.dir.stage !== 'decks', 'over');
   // out of there
   W.dir.stage = 'demo', step(3);
-  return { bad, see, gone, went, dead, many: many.length, peak, rms: 10 * Math.log10(sum / (2 * n)), wide: wide / n, shooting: document.body.classList.contains('shooting') };
+  return { bad, see, gone, went: each, dead, many: many.length, peak, rms: 10 * Math.log10(sum / (2 * n)), wide: wide / n, shooting: document.body.classList.contains('shooting') };
 }, ['groom', 'bestman', 'manager', 'crasher', 'caterer', 'ex', 'ring', 'bartender', 'photo', 'dj', 'maid', 'mother', 'flower']);
 assert.deepEqual(got.bad, []);
 assert.deepEqual(got.see, ['thrown', 'pull', 'flash'], 'how it dies');
