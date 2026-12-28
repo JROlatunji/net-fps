@@ -19,7 +19,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
-  <link rel="stylesheet" href="css/style.css?v=aedd1e0de506">
+  <link rel="stylesheet" href="css/style.css?v=042b960f35fc">
   <link rel="stylesheet" href="css/cultcall.css?v=dd2cec773fac">
 </head>
 <body>
@@ -106,6 +106,8 @@
     <button class="touch-btn touch-chem" data-hold="use"><i></i><span></span></button>
     <button class="touch-btn touch-attack" data-hold="atk">Attack</button>
     <button class="touch-btn touch-jump" data-hold="jump">Jump</button>
+    <button class="touch-btn touch-cast" data-touch="cast">Melee</button>
+    <button class="touch-btn touch-aim" data-touch="aim">Aim</button>
   </div>
   <!-- (a phone held upright: the game is landscape only) -->
   <div id="rotate"><div>Turn your phone sideways</div></div>
@@ -334,6 +336,7 @@
           <div><span>Light attack</span><span><kbd>Left click</kbd></span></div>
           <div><span>Heavy attack</span><span><kbd>Hold left click</kbd></span></div>
           <div><span>Special · charge with hits</span><span><kbd>R</kbd></span></div>
+          <div><span>With a gun: aim · melee · reload</span><span><kbd>Right click</kbd> <kbd>F</kbd> <kbd>R</kbd></span></div>
           <div><span>Interact · hold at objectives · mash to break free</span><span><kbd>E</kbd></span></div>
           <div><span>Throw the concoction</span><span><kbd>E</kbd></span></div>
           <div><span>Sprint</span><span><kbd>Shift</kbd></span></div>
@@ -414,7 +417,7 @@
 
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <script>(()=>{const v='d867a046367a';fetch('version.json?t='+Date.now(),{cache:'no-store'}).then((r)=>r.json()).then(({v:now})=>{const u=new URL(location.href);if(now&&now!==v&&u.searchParams.get('b')!==now){u.searchParams.set('b',now);location.replace(u)}}).catch(()=>{})})()</script>
-  <script type="module" src="js/main.js?v=c4686cce5401"></script>
+  <script>(()=>{const v='a5220dc6059f';fetch('version.json?t='+Date.now(),{cache:'no-store'}).then((r)=>r.json()).then(({v:now})=>{const u=new URL(location.href);if(now&&now!==v&&u.searchParams.get('b')!==now){u.searchParams.set('b',now);location.replace(u)}}).catch(()=>{})})()</script>
+  <script type="module" src="js/main.js?v=5916f7048771"></script>
 </body>
 </html>
