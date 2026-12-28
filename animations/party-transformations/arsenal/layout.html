@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>The Wedding Arsenal</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      color: #f5f1eb;
+      background: #090a13;
+      font:
+        14px Arial,
+        sans-serif;
+      --ink: #ffcf8b;
+      overflow: hidden;
+    }
+    #app {
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      background: radial-gradient(
+        ellipse at 54% 45%,
+        color-mix(in srgb, var(--ink) 17%, #11131d),
+        transparent 67%
+      );
+    }
+    header,
+    footer,
+    nav,
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    header {
+      justify-content: space-between;
+      padding: 18px 4%;
+      border-bottom: 1px solid #ffffff1f;
+    }
+    b,
+    small,
+    button {
+      font: bold 11px Arial;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+    small,
+    b {
+      color: var(--ink);
+    }
+    button {
+      border: 1px solid #ffffff38;
+      color: inherit;
+      background: #10111b9c;
+      padding: 13px 20px;
+      border-radius: 3px;
+      cursor: pointer;
+      touch-action: none;
+      user-select: none;
+    }
+    button:hover,
+    button:focus-visible,
+    button.on {
+      border-color: var(--ink);
+      color: var(--ink);
+    }
+    main {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+    }
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+      touch-action: none;
+    }
+    section,
+    aside {
+      position: absolute;
+      left: 4%;
+      pointer-events: none;
+      text-shadow: 0 1px 9px #080811;
+    }
+    section {
+      top: 5%;
+    }
+    aside {
+      bottom: 4%;
+      max-width: 55%;
+      line-height: 1.5;
+    }
+    h1 {
+      font: normal clamp(28px, 4vw, 60px) Georgia;
+      margin: 5px 0 8px;
+    }
+    p {
+      margin: 4px 0;
+      color: #dedde6;
+    }
+    #tip {
+      position: absolute;
+      bottom: 5%;
+      right: 4%;
+      color: #c6c2ce;
+      font-size: 12px;
+      pointer-events: none;
+    }
+    footer {
+      padding: 10px 4%;
+      border-block: 1px solid #ffffff21;
+    }
+    #fire {
+      background: var(--ink);
+      color: #121019;
+      min-width: 140px;
+    }
+    #prev,
+    #next {
+      font: 22px Arial;
+      padding-block: 6px;
+    }
+    #ammo {
+      margin-left: auto;
+      font: 24px monospace;
+    }
+    nav {
+      overflow: auto;
+      justify-content: safe center;
+      padding: 14px 4%;
+      gap: 7px;
+    }
+    nav button {
+      padding: 0;
+      position: relative;
+      flex: none;
+      width: min(5.9vw, 84px);
+      min-width: 47px;
+      aspect-ratio: 1;
+      overflow: hidden;
+      opacity: 0.65;
+    }
+    nav img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: 50% 15%;
+    }
+    nav button.on,
+    nav button:hover {
+      opacity: 1;
+      box-shadow: 0 0 0 2px var(--ink);
+    }
+    #mark {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font: 28px monospace;
+      color: white;
+    }
+    @media (max-width: 720px), (max-height: 600px) {
+      button,
+      b,
+      small {
+        font-size: 10px;
+        letter-spacing: 1px;
+      }
+      button {
+        padding: 10px;
+      }
+      header,
+      nav,
+      footer {
+        padding: 8px 3%;
+        gap: 6px;
+      }
+      #fire {
+        min-width: 80px;
+      }
+      #tip {
+        display: none;
+      }
+      aside {
+        max-width: 90%;
+        font-size: 12px;
+      }
+      #ammo {
+        font-size: 17px;
+      }
+      header b {
+        max-width: 90px;
+      }
+      nav button {
+        min-width: 40px;
+      }
+    }
+    @media (max-height: 500px) {
+      aside,
+      section p {
+        display: none;
+      }
+      h1 {
+        font-size: 21px;
+      }
+      section {
+        top: 2%;
+      }
+      nav button {
+        width: 35px;
+        min-width: 35px;
+      }
+      nav {
+        padding: 4px;
+      }
+      header {
+        padding: 3px 4%;
+      }
+    }
+  </style>
+  <div id="app">
+    <header>
+      <b>✧ &nbsp; Wedding arsenal</b>
+      <div class="row">
+        <button id="inspect" class="on">Inspect</button><button id="range">Firing range</button>
+      </div>
+    </header>
+    <main>
+      <canvas></canvas>
+      <section>
+        <small id="role"></small>
+        <h1></h1>
+        <p id="spec"></p>
+      </section>
+      <aside>
+        <small id="style"></small>
+        <p id="detail"></p>
+      </aside>
+      <div id="tip">Drag to rotate · Scroll to zoom</div>
+      <div id="mark" hidden>+</div>
+    </main>
+    <footer>
+      <button id="fire">Hold to fire</button><button id="reload">Reload</button><span id="ammo"></span
+      ><button id="prev" aria-label="Previous weapon">‹</button
+      ><button id="next" aria-label="Next weapon">›</button>
+    </footer>
+    <nav aria-label="Character"></nav>
+  </div>
+  <script>
+    /* code */
+  </script>
+</html>
