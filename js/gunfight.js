@@ -11,7 +11,7 @@ export const T = {
   clock: [300, 220, 135], more: 15, // s you've got, from each of the three places you can start from; and more, each time you start from the same one again
   par: [58, 95, 150, 190], // s in that an ordinary team's done with the bottom, Vurst, the middle and Fûtlong
   pace: [0.6, 1.7, 1.5], // behind that, fewer of them; ahead of it, more: from, to, how quickly
-  many: [1.5, 1.4], // how many, at the bottom and in the middle: times what's written below
+  many: [2.1, 2], // how many, at the bottom and in the middle: times what's written below
   bored: [80, 0, 85], // s, and the next part starts, whoever's left
   quiet: [4, 5, 0, 10], // s of nothing after each
   late: 4.6, won: 7.5,
@@ -25,6 +25,9 @@ const r1 = (v) => Math.round(v * 10) / 10;
 export function layFive(world, V, d) {
   d.base ??= 0;
   d.again = d.goes ? (d.again ?? 0) + 1 : 0;
+  d.total = d.goes ? (d.total ?? 0) + 1 : d.base ? d.total ?? 0 : 0;
+  // (every go's easier than the last, wherever it's from: down to under half as many)
+  V.ease = Math.max(0.45, 1 - 0.16 * d.total);
   Object.assign(V, { plain: true, f: newFoes(), from: d.base, clock: T.clock[d.base] + T.more * d.again, leg: ['bottom', 'middle', 'plug'][d.base], legT: 0, spent: 0, queue: [], started: false, rest: 0, charge: 0, pulled: 0, f_: 1, wall: Z(MODULE.z0), wrecks: [0, 1], boss: null });
   V.f_ = 1;
   for (const [n, g] of COVER_GATES.entries()) world.gates[g] = d.base && n % 2 ? 0 : 1;
@@ -139,18 +142,18 @@ function hill(world, V, dt, { k, many, up, left, next, d }) {
     if (V.pulled === 3) addPair(world, V, [0, 2, Z(33)]), many > 5 && addPair(world, V, [-9, 2, Z(36)]);
   }
   if (V.boss?.dead) bossGone(world, V), V.kneelers(some(1 + k));
-  if (!V.started) (V.started = true), (V.more = 0), (V.wave = 0), (V.singers = 1);
+  if (!V.started) (V.started = true), (V.more = 0), (V.wave = 0), (V.singers = many > 1 ? 1 : 0);
   choir(world, V, dt);
   // everything they've got: up the steps, over the edges, and out of the rifts
   if ((V.more -= dt) <= 0 && left < (V.boss ? 4 + 1.5 * k : 5 + 2.6 * k)) { // (fewer, while she's there: she's the one that matters)
     const f = V.f_;
     const n = V.wave++;
-    V.more = H.every * (V.boss ? 1.5 : 1);
+    V.more = H.every * (V.boss ? 1.5 : 1) * (many > 1 ? 1 : 1.5);
     const at = RIFTS[n % 2];
-    if (V.pulled < 3) mob(world, V, at, some(0.8 + 1.3 * k * f), n % 3 === 0, 0.6);
+    if (V.pulled < 3) mob(world, V, at, some(0.5 + 1.4 * k * f), n % 3 === 0, 0.6);
     if (n % 2 && V.pulled < 3) V.kneelers(some(0.7 + 0.9 * k * f));
     if (V.pulled >= 3) V.kneelers(some(0.8 + 1.1 * k * f));
-    if (n % 4 === 2) squad(world, V, USHER, RIFTS[2 + (n % 2)], some(0.4 + 0.45 * k));
+    if (n % 4 === 2) squad(world, V, USHER, RIFTS[2 + (n % 2)], some(0.1 + 0.5 * k));
     if (n % 5 === 3) squad(world, V, V.pulled < 2 ? PALLBEARER : GLUTTON, at, some(0.5 + 0.4 * k), 2);
   }
   void next, d;

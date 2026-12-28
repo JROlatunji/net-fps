@@ -6,12 +6,12 @@
 import { CARVER, CHASING, KNEELER, MASTER, STARER, removeHotdog, spawnHotdog } from './horde.js';
 import { clearLine, eachBox } from './geo.js';
 import { COVER_GATES, CRATES, FLIGHTS, HILL, SMASHED, TIERS, Z } from './tiers.js';
-import { doing, dropDome, domeOver, face, fire, rnd, say, slot, wrap } from './foes.js';
+import { doing, ouch, dropDome, domeOver, face, fire, rnd, say, slot, wrap } from './foes.js';
 
 export const B = {
-  vurst: { third: 175, wind: [1, 0.82, 0.66], run: [13, 14.5, 16], jam: [4.4, 3.9, 3.4], walk: 3, rest: [1.1, 0.8, 0.6], dmg: 30, shove: 11, r: 1.15 },
-  futlong: { third: 140, wind: 0.8, long: [3.5, 3.1, 2.8], wide: [0.62, 0.75, 0.9], lane: 0.075, dps: 34, range: 62, rest: [1.9, 1.5, 1.2], shut: 1.8, kick: [3.4, 0.55, 20, 8] },
-  ghrill: { half: 290, dome: 4.9, side: 10.4, z: 50.6, every: 3.1, dmg: 8, v: 10, reel: 2.4, gone: 1.7, hush: 1.1 },
+  vurst: { third: 225, wind: [1, 0.82, 0.66], run: [13, 14.5, 16], jam: [4.4, 3.9, 3.4], walk: 3, rest: [1.1, 0.8, 0.6], dmg: 30, shove: 11, r: 1.15 },
+  futlong: { third: 185, wind: 0.8, long: [3.5, 3.1, 2.8], wide: [0.62, 0.75, 0.9], lane: 0.075, dps: 34, range: 62, rest: [1.9, 1.5, 1.2], shut: 1.8, kick: [3.4, 0.55, 20, 8] },
+  ghrill: { half: 330, dome: 4.9, side: 10.4, z: 50.6, every: 3.1, dmg: 8, v: 10, reel: 2.4, gone: 1.7, hush: 1.1 },
 };
 const KIND = { vurst: CARVER, futlong: STARER, ghrill: MASTER };
 export const BOSSES = ['vurst', 'futlong', 'ghrill'];
@@ -79,7 +79,7 @@ export function stepBoss(world, V, dt, up) {
   const near = up.reduce((a, p) => { const d = Math.hypot(p.m.x - h.x[i], p.m.z - h.z[i]); return !a || d < a.d ? { p, m: p.m, d } : a; }, null);
   ({ vurst, futlong, ghrill })[L.what](world, V, L, i, dt, near, up);
 }
-const knock = (world, h, i, p, dmg, shove) => { if (world.hurt(p, dmg, h.x[i], h.z[i], true) && !p.c.down) { const d = Math.hypot(p.m.x - h.x[i], p.m.z - h.z[i]) || 1; (p.m.vx += ((p.m.x - h.x[i]) / d) * shove), (p.m.vz += ((p.m.z - h.z[i]) / d) * shove), (p.m.vy = Math.max(p.m.vy, 3.6)), (p.m.g = 0); } };
+const knock = (world, h, i, p, dmg, shove) => { if (ouch(world, p, dmg, h.x[i], h.z[i], true) && !p.c.down) { const d = Math.hypot(p.m.x - h.x[i], p.m.z - h.z[i]) || 1; (p.m.vx += ((p.m.x - h.x[i]) / d) * shove), (p.m.vz += ((p.m.z - h.z[i]) / d) * shove), (p.m.vy = Math.max(p.m.vy, 3.6)), (p.m.g = 0); } };
 
 function vurst(world, V, L, i, dt, q) {
   const h = world.horde;
@@ -156,7 +156,7 @@ function futlong(world, V, L, i, dt, q, up) {
       if (d > C.range || off > C.lane + 0.55 / Math.max(1, d) || !clearLine(...eye, p.m.x, p.m.y + 1.1, p.m.z) || domeOver(V, p.m.x, p.m.y + 1, p.m.z)) continue;
       const o = (L.sore ??= {});
       o[p.id] = (o[p.id] ?? 0) + C.dps * dt;
-      if (o[p.id] >= 4) world.hurt(p, Math.floor(o[p.id]), eye[0], eye[2], true), (o[p.id] = 0);
+      if (o[p.id] >= 4) ouch(world, p, Math.floor(o[p.id]), eye[0], eye[2], true), (o[p.id] = 0);
     }
     kick();
     if (L.t <= 0) doing(L, 'rest', C.rest[s]);

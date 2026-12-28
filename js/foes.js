@@ -19,7 +19,7 @@ export const P = {
   pall: { run: 2.3, turn: 1.7, lid: [0.62, 2.15, 0.72], slot: [0.34, 1.42, 1.78], look: [2.2, 3.4], open: 1.15, dmg: 10, v: 13, bash: [2.2, 0.75, 24, 9], aside: 2.6 }, // lid: half as wide, high, m in front; slot: half as wide, from, to
   glut: { run: 2.1, near: 2.2, swell: 0.95, r: 4.2, them: 260, you: 34, near2: 3 },
   sing: { rest: [2.6, 4.4], rise: 2, dmg: 52, range: 75, at: 1, lose: 2.6 },
-  dome: { r: 3.1, up: 1.25, drain: 4, reel: 1.6 }, // m; m up its eye is; s till your shield's gone; s they reel
+  dome: { r: 3.1, up: 1.25, drain: 4, reel: 1.6, glass: 5200 }, // m; m up its eye is; s till your shield's gone; s they reel
   pair: { run: 3.2, mad: 5.6, apart: 1.05, shell: 225, wind: 0.95, rush: 10.5, long: 0.95, dmg: 26, shove: 9, lob: [2.6, 0.8], ball: 22, rest: 1.5 },
   bud: { fuse: 0.95, r: 2.7, dmg: 28 },
   ball: { r: 2.4 },
@@ -39,6 +39,10 @@ export const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 export const say = (world, what, more = {}) => world.events.push({ k: 'deck', what, ...more });
 export const rnd = (w, [a, b]) => a + (b - a) * w.rand();
 export const slot = (h, id) => { for (let i = 0; i < h.used; i++) if (h.on[i] && h.id[i] === id) return i; return -1; };
+
+// Anything of theirs that hurts one of you: not so much, if there aren't many of you
+const SOFT = [0.6, 0.6, 0.8, 0.9, 1];
+export const ouch = (world, p, dmg, x, z, sure = true) => world.hurt(p, Math.max(1, Math.round(dmg * SOFT[Math.min(4, world.players.size)])), x, z, sure);
 
 export const newFoes = () => ({ all: new Map(), shots: [], n: 0, goo: [], booms: [], last: null });
 
@@ -174,13 +178,21 @@ export function element(world, V, i, by, what, shell = false) {
   return false;
 }
 
+// The glass'll go, if you stand outside it and shoot for long enough: it's only slow. (guns.js)
+export function chip(world, V, id, dmg) {
+  const f = V.f.all.get(id);
+  if (!f?.dome || (f.glass -= dmg) > 0) return;
+  const i = slot(world.horde, id);
+  if (i >= 0) f.dome = 0, damageHotdog(world.horde, i, 1e6, f.at[0], f.at[2] + 1, 0, 0, world.events, null, 'boom', world.time);
+}
+
 // Something's gone off. you, them: what it does to each in the middle of it
 export function boom(world, V, x, y, z, r, { you = 0, them = 0, by = null, cause = 'boom', not = 0, throw: far = 0 }) {
   const h = world.horde;
   if (you) for (const p of world.players.values()) {
     const d = Math.hypot(p.m.x - x, p.m.y - y, p.m.z - z);
     if (p.c.down || d > r || rayWall(x, y + 0.9, z, p.m.x - x, p.m.y + 0.9 - y - 0.9, p.m.z - z, d) < d - 0.4) continue;
-    if (world.hurt(p, Math.round(you * (1 - 0.5 * (d / r))), x, z, true)) (p.m.vx += ((p.m.x - x) / (d || 1)) * 5), (p.m.vz += ((p.m.z - z) / (d || 1)) * 5);
+    if (ouch(world, p, Math.round(you * (1 - 0.5 * (d / r))), x, z, true)) (p.m.vx += ((p.m.x - x) / (d || 1)) * 5), (p.m.vz += ((p.m.z - z) / (d || 1)) * 5);
   }
   if (them) for (let i = 0; i < h.used; i++) {
     if (!h.on[i] || h.id[i] === not || h.side[i]) continue;
@@ -219,7 +231,7 @@ function shatter(world, V, f) {
   }
 }
 export function dropDome(world, V, [x, y, z], R = P.dome.r, up = P.dome.up) {
-  const f = add(world, V, WATCHER, x, y + up, z, { dome: 0, at: [x, y, z], R, up });
+  const f = add(world, V, WATCHER, x, y + up, z, { dome: 0, at: [x, y, z], R, up, glass: P.dome.glass * Math.max(1, world.players.size) ** 0.9 });
   if (f) doing(f, 'come', 1.1), say(world, 'dome', { id: f.id, x: r1(x), y: r1(y), z: r1(z) });
   return f;
 }
@@ -247,7 +259,7 @@ export function prey(world, V, f, i, up) {
 }
 const eyes = (h, i, m, from = 1.7, to = 1.2) => clearLine(h.x[i], h.y[i] + from, h.z[i], m.x, m.y + to, m.z);
 function hurtIt(world, V, q, dmg, x, z, i) {
-  if (q.p) return world.hurt(q.p, dmg, x, z, true);
+  if (q.p) return ouch(world, q.p, dmg, x, z, true);
   const h = world.horde;
   if (h.on[q.n]) damageHotdog(h, q.n, dmg * 5, x, z, 0.4, 0.4, world.events, h.side[i], 'ally', world.time);
   return true;
@@ -315,7 +327,7 @@ function stepShots(world, V, dt) {
       b.t = 0;
       say(world, 'bang', { b: b.id, n: b.k, p: p.id, x: r1(b.p[0]), y: r1(b.p[1]), z: r1(b.p[2]) });
       if (b.k === 3) boom(world, V, ...b.p, P.ball.r, { you: b.dmg });
-      else world.hurt(p, b.dmg, was[0], was[2], true);
+      else ouch(world, p, b.dmg, was[0], was[2], true);
     }
   }
   V.f.shots = V.f.shots.filter((b) => b.t > 0);
@@ -533,7 +545,7 @@ function sing(world, V, f, i, dt, q, up) {
     f.lost = 0;
     if (f.t > 0) return;
     say(world, 'note', { b: 0, id: f.id, p: p.id, hit: 1, from: eye.map(r2) });
-    world.hurt(p, C.dmg, h.x[i], h.z[i], true);
+    ouch(world, p, C.dmg, h.x[i], h.z[i], true);
     doing(f, 'rest', 0.6), (f.cd = rnd(world, C.rest));
     return;
   }
@@ -563,7 +575,7 @@ function watch(world, V, f, i, dt, _, up) {
   for (const p of up) if (Math.hypot(p.m.x - f.at[0], p.m.y + 0.6 - f.at[1], p.m.z - f.at[2]) < f.R) {
     const near = (f.sore_ ??= {});
     near[p.id] = (near[p.id] ?? 0) + (p.c.maxHp / (P.dome.drain * (f.R > 4 ? 1.7 : 1))) * dt;
-    if (near[p.id] > 4) world.hurt(p, Math.floor(near[p.id]), f.at[0], f.at[2], true), (near[p.id] = 0);
+    if (near[p.id] > 4) ouch(world, p, Math.floor(near[p.id]), f.at[0], f.at[2], true), (near[p.id] = 0);
     face(h, i, p.m.x - h.x[i], p.m.z - h.z[i], 5, dt);
   }
 }
@@ -598,7 +610,7 @@ function pair(world, V, f, i, dt, q) {
       const mid = j >= 0 ? Math.hypot(p.m.x - (h.x[i] + h.x[j]) / 2, p.m.z - (h.z[i] + h.z[j]) / 2) : 9;
       if (d > 1.35 && mid > 1.1) continue;
       (f.hits ??= new Set()).add(p.id), o && (o.hits ??= new Set()).add(p.id);
-      if (world.hurt(p, C.dmg, h.x[i], h.z[i], true) && !p.c.down) (p.m.vx += -Math.sin(h.yaw[i]) * C.shove), (p.m.vz += -Math.cos(h.yaw[i]) * C.shove), (p.m.vy = Math.max(p.m.vy, 3.4)), (p.m.g = 0);
+      if (ouch(world, p, C.dmg, h.x[i], h.z[i], true) && !p.c.down) (p.m.vx += -Math.sin(h.yaw[i]) * C.shove), (p.m.vz += -Math.cos(h.yaw[i]) * C.shove), (p.m.vy = Math.max(p.m.vy, 3.4)), (p.m.g = 0);
     }
   };
   const lead = f.mad || f.lead || j < 0 || o.row > 0;

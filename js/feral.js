@@ -39,7 +39,7 @@ export function feral(world, h, i, { target, tid, best, level, tx, tz, dt }) {
     const dy = Math.abs(target.y - h.y[i]);
     let on = 0;
     for (const [k, q] of all) if (h.clock - q.at > 0.2) all.delete(k); else if (q.on === tid) on++; // (dead in the middle of it: that's room for another)
-    const room = on < F.at;
+    const room = on < (FIVE ? Math.min(F.at, 1 + world.players.size) : F.at);
     if (room && h.cd[i] <= 0) {
       let n = -1;
       if (best < F.near && dy < 1.2) n = rand() < 0.4 ? 2 : 0;

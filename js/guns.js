@@ -6,7 +6,7 @@
 import { CLIMBING, KINDS, KNEELER, damageHotdog } from './horde.js';
 import { flying } from './feral.js';
 import { rayWall } from './geo.js';
-import { ELEMENT, element, footOf, lightOf, shield, tallOf } from './foes.js'; // (the last fight as a gunfight: what stops a shot, where their light is, and what three of the guns do)
+import { ELEMENT, chip, element, footOf, lightOf, shield, tallOf } from './foes.js'; // (the last fight as a gunfight: what stops a shot, where their light is, and what three of the guns do)
 
 export const GUNS = !/[?&]guns=0/.test(globalThis.location?.search ?? '');
 export const ARMING = 6; // s of it, at the end, that what you were carrying takes to turn into your gun (arming.js)
@@ -115,6 +115,7 @@ function shoot(world, p, input) {
     if (stop && hit && hit.mid > stop.t) hit = null;
     const t = hit ? hit.t : wall;
     const at = o.map((v, i) => r2(v + d[i] * t));
+    if (!hit && stop?.what === 'dome') chip(world, V, stop.id, G.hp[a.pellets > 1 ? 2 : a.rate < 5 ? 1 : 0]);
     if (!hit) { to.push([...at, stop ? 3 : wall < G.range ? 0 : -1, stop?.id ?? 0]); continue; }
     const { i } = hit;
     const id = h.id[i];
