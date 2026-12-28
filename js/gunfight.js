@@ -40,7 +40,7 @@ export function stepFive(world, V, dt, many, up, d) {
     return;
   }
   V.clock -= dt, (V.spent += dt), (V.legT += dt);
-  const k = (many ** 0.9) * V.ease;
+  const k = (V.k = many ** 0.9 * V.ease);
   V.kneelers = (n) => { for (let j = 0; j < n; j++) over(world, V, up); };
   if (V.clock <= 0) {
     (V.act = 'late'), (V.t = 0), (V.clock = 0);
@@ -63,7 +63,8 @@ function squads(world, V, left, list) {
   if (!V.started) (V.started = true), (V.queue = list), (V.gap = 0);
   V.gap += 1 / 30;
   const q = V.queue[0];
-  if (q && (V.legT >= q[0] || (left <= q[1] && V.gap > 1.4))) V.queue.shift(), (V.gap = 0), q[2]();
+  // (never so many of them that you can't see the deck: if you've not dealt with the last lot, the next can wait)
+  if (q && ((V.legT >= q[0] && (left < 7 + 3 * V.k || q[1] === 99)) || (left <= q[1] && V.gap > 1.4))) V.queue.shift(), (V.gap = 0), q[2]();
   return !V.queue.length;
 }
 const some = (v) => Math.max(0, Math.round(v));
@@ -141,10 +142,10 @@ function hill(world, V, dt, { k, many, up, left, next, d }) {
   if (!V.started) (V.started = true), (V.more = 0), (V.wave = 0), (V.singers = 1);
   choir(world, V, dt);
   // everything they've got: up the steps, over the edges, and out of the rifts
-  if ((V.more -= dt) <= 0 && left < 7 + 5 * k) {
+  if ((V.more -= dt) <= 0 && left < (V.boss ? 4 + 1.5 * k : 5 + 2.6 * k)) { // (fewer, while she's there: she's the one that matters)
     const f = V.f_;
     const n = V.wave++;
-    V.more = H.every;
+    V.more = H.every * (V.boss ? 1.5 : 1);
     const at = RIFTS[n % 2];
     if (V.pulled < 3) mob(world, V, at, some(0.8 + 1.3 * k * f), n % 3 === 0, 0.6);
     if (n % 2 && V.pulled < 3) V.kneelers(some(0.7 + 0.9 * k * f));

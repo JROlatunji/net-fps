@@ -54,7 +54,7 @@ export function place(world, V, p, mine, of, how = 'smart') {
   if (V.leg === 'hill') {
     // (one of them in the ring; the rest just off it, looking out; and somebody into her dome)
     const dome = how === 'smart' && [...V.f.all.values()].find((f) => f.kind === WATCHER && f.dome > 0);
-    if (dome && (mine % 2 || of === 1) && c.hp > c.maxHp * 0.5) return { job: 'dome', at: [dome.at[0] * 0.82, 4, dome.at[2]], exact: true };
+    if (dome && (mine % 2 || of === 1) && (c.hp > c.maxHp * 0.62 || (domeAt(dome, m) && c.hp > c.maxHp * 0.25))) return { job: 'dome', at: [dome.at[0] * 0.82, 4, dome.at[2]], exact: true };
     if (how !== 'smart' && mine % 2 && c.hp > 30) return near(world, V, p, mine, how);
     return { job: 'hold', at: [HILL.x + ((mine % 5) - 2) * 1.7 + sway, 4, HILL.z + 0.4 - (mine % 2) * 1.6], exact: true };
   }
@@ -79,7 +79,7 @@ export function place(world, V, p, mine, of, how = 'smart') {
   if (L?.what === 'futlong') return { job: 'boss', at: [((mine % 5) - 2) * 4 + 3 * sway, 4, Z(46.6)] };
   if (how === 'smart') {
     const dome = [...V.f.all.values()].find((f) => f.kind === WATCHER && f.dome > 0);
-    if (dome && (mine % 2 === 0 || of < 3) && c.hp > c.maxHp * 0.6) return { job: 'dome', at: [dome.at[0] + 0.9, dome.at[1], dome.at[2] + 0.9], exact: true, run: true };
+    if (dome && (mine % 2 === 0 || of < 3) && (c.hp > c.maxHp * 0.6 || (domeAt(dome, m) && c.hp > c.maxHp * 0.25))) return { job: 'dome', at: [dome.at[0] + 0.9, dome.at[1], dome.at[2] + 0.9], exact: true, run: true };
   }
   return near(world, V, p, mine, how);
 }
@@ -101,4 +101,6 @@ function near(world, V, p, mine, how) {
   const off = lid ? 4.5 : best.d < 6 ? 8 : 10;
   return { job: 'fight', at: [Math.max(-26, Math.min(26, h.x[i] + Math.sin(a + turn) * off)), h.y[i], Math.max(Z(58), Math.min(Z(1.5), h.z[i] + Math.cos(a + turn) * off))] };
 }
+// (in it already: see it through)
+const domeAt = (f, m) => Math.hypot(m.x - f.at[0], m.z - f.at[2]) < f.R;
 void CHASING;

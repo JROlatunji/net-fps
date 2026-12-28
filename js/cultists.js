@@ -185,7 +185,7 @@ function arm(a, b, c, r, hs, o = {}) {
   const g = new THREE.Group();
   const mid = (p, q, t) => p.clone().lerp(q, t);
   g.add(loft([a, mid(a, b, 0.5), b, mid(b, c, 0.35), c], [r * 1.15, r * 0.85, r * 0.95, r * 0.8, r * 0.55], 5, M.dark, { rough: 0.12, fade: [0, 0, 0, 0.22, 0.6] }));
-  g.userData.limb = [a, c, 1]; // (what it hangs from, where it ends, and that it's an arm: implode.js)
+  g.userData.limb = [a, c, 1, b]; // (what it hangs from, where it ends, and that it's an arm: implode.js)
   const d = c.clone().sub(b).normalize();
   const h = hand(hs, o.curl ?? 0.5, o.spread ?? 0.6);
   h.position.copy(c);
@@ -218,7 +218,7 @@ const leg = (a, b, c, r, d = V(0, 0, 1)) => {
       { fade: [0.6, 0.85] },
     ),
   );
-  g.userData.limb = [a, c, 2];
+  g.userData.limb = [a, c, 2, b];
   return g;
 };
 const put = (o, x, y, z, rx = 0, ry = 0, rz = 0) => {
@@ -602,8 +602,9 @@ function palm0() {
 // Half of an arm, from 0 up to 1, as thick as 1 at the top of it: put it where you like
 const limb0 = () => group(loft([0, 0.12, 0.5, 0.88, 1].map((y) => V(0, y, 0)), [0.9, 1.08, 0.86, 0.98, 0.9], 9, M.dark, { rough: 0.05 }));
 
-const MAKE = { palm: palm0, limb: limb0, holder: () => choirmaster0(true), runner: () => runner0(2), bearer: bearer0, watcher: () => watcher0(false), chorister: () => chorister0(true), carver: carver0, starer: () => starer0(true), choirmaster: choirmaster0 };
-const SMOKE = { palm: 20, limb: 12, holder: 24, runner: 7, bearer: 10, watcher: 12, chorister: 5, carver: 26, starer: 22, choirmaster: 24 };
+export const KIT = { V, loft, drips, light, head, hand, arm, leg, put, group, beads, strip, M }; // (for the ones in the last gunfight: foeshapes.js)
+export const MAKE = { palm: palm0, limb: limb0, holder: () => choirmaster0(true), runner: () => runner0(2), bearer: bearer0, watcher: () => watcher0(false), chorister: () => chorister0(true), carver: carver0, starer: () => starer0(true), choirmaster: choirmaster0 };
+export const SMOKE = { palm: 20, limb: 12, holder: 24, runner: 7, bearer: 10, watcher: 12, chorister: 5, carver: 26, starer: 22, choirmaster: 24 };
 
 const VERT = (out) => `
   attribute vec3 sm; attribute float fade; uniform vec2 res; uniform float time; uniform float gait; uniform float sway;

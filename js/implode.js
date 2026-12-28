@@ -83,7 +83,7 @@ const VERT = (out) => `
     ${SNAP}
   }`;
 // What each of them bends about, when it's hit: its hips, or its hem
-const BASE = { runner: [0, 0.92, -0.6], kneeler: [0, 0.36, -0.3], bearer: [0, 1.02, -0.05], watcher: [0, 0, -0.5], chorister: [0, 0, 0], carver: [0, 1.75, 0], starer: [0, 2.5, 0], choirmaster: [0, 0.4, 0] };
+export const BASE = { runner: [0, 0.92, -0.6], kneeler: [0, 0.36, -0.3], bearer: [0, 1.02, -0.05], watcher: [0, 0, -0.5], chorister: [0, 0, 0], carver: [0, 1.75, 0], starer: [0, 2.5, 0], choirmaster: [0, 0.4, 0] };
 
 // A Kneeler, in one piece, made of the same as the rest of them (devoted.js draws them all in one go, and its head separately)
 function kneeler() {

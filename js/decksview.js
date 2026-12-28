@@ -4,7 +4,9 @@ import * as THREE from 'three';
 import { anteroom } from './anteroom.js';
 import { Checkpoints } from './checkpoints.js';
 import { Devoted } from './devoted.js';
-import { ALTAR, DECKS, IN, OUT, ROOM, STANDS, STORY, WAYS } from './deckplan.js';
+import { ALTAR, DECKS, FIVE, IN, OUT, ROOM, STANDS, STORY, WAYS } from './deckplan.js';
+import { FoesView } from './foesview.js'; // (the last fight as a gunfight: everybody in it,
+import { TiersView, tiersCandles, tiersLook } from './tiersview.js'; // and where it is)
 import { ACTS } from './decks.js';
 import { CHASING, CLIMBING, KNEELER, SHAMBLING, SINGER, STAGGERED, WATCHER, WINDING } from './horde.js';
 import { F } from './finale.js';
@@ -77,6 +79,7 @@ export class DecksView {
     this.shards();
     if (cake) (this.cake = cake.clone(true)), (this.cake.visible = false), this.root.add(this.cake), this.cake.traverse((o) => (o.visible = true)), (this.cake.visible = false);
     this.cakeLamp = this.lamp(V(0, -9999, 0), 0xffd9a0, 60, 0);
+    if (FIVE) (this.foes = new FoesView(this)), (this.tiers = new TiersView(this, this.meshOf));
     this.hud();
     this.root.traverse((o) => (o.userData.moves = true));
   }
@@ -115,7 +118,8 @@ export class DecksView {
       L.round(new THREE.CylinderGeometry(r, r, long, 18).applyQuaternion(way).translate(...at), tone(k), [r * 6.4, long]);
       for (let i = 0; i <= Math.round(long / 7); i++) L.round(new THREE.CylinderGeometry(r * 1.03, r * 1.03, 0.5, 18).translate(0, -long / 2 + (i * long) / Math.round(long / 7), 0).applyQuaternion(way).translate(...at), tone(0.45 * k), [r * 6.4, 0.5]);
     };
-    DECKS.forEach(({ x0, x1, z0, z1 }, n) => {
+    if (FIVE) tiersLook(this, { box, beam, can, tone, list });
+    else DECKS.forEach(({ x0, x1, z0, z1 }, n) => {
       // the deck: plates, some of them not quite the same as the next, and none of them higher than where your feet are
       const S = 4;
       for (let x = x0; x < x1 - 0.1; x += S) for (let z = z0; z < z1 - 0.1; z += S) { const id = x * 31 + z * 17 + n; box(x, Math.min(x1, x + S), -0.5, -0.012 * Math.floor(3 * some(id, 1)), z, Math.min(z1, z + S), tone(0.8 + 0.5 * some(id, 2), 4)); }
@@ -154,7 +158,7 @@ export class DecksView {
       void i;
     });
     // what's been dragged out on to the last deck to hide behind (finale.js): bits of the station, each with a pale edge round the top so you can see how high it is
-    for (const [x0, x1, z0, z1, h] of STANDS) {
+    for (const [x0, x1, z0, z1, h] of FIVE ? [] : STANDS) {
       const id = x0 * 13 + z0 * 7;
       box(x0, x1, 0, h - 0.1, z0, z1, tone(0.5 + 0.25 * some(id, 1)));
       box(x0 - 0.06, x1 + 0.06, h - 0.1, h, z0 - 0.06, z1 + 0.06, tone(1.4));
@@ -162,12 +166,12 @@ export class DecksView {
     }
     // the module for experiments, behind the altar: where the magnet goes. Tall, and round
     const end = DECKS[0].z0;
-    can([0, -26, end - 11], [0, 22, end - 11], 8.5, 1), can([-26, 3, end - 11], [26, 3, end - 11], 3.4, 0.8);
-    for (const e of [-1, 1]) beam([e * 5, 0.2, end - 1], [e * 5, 11, end - 4], 0.55, tone(0.6)), beam([e * 5, 11, end - 4], [0, 15, end - 5], 0.55, tone(0.6));
+    if (!FIVE) can([0, -26, end - 11], [0, 22, end - 11], 8.5, 1), can([-26, 3, end - 11], [26, 3, end - 11], 3.4, 0.8);
+    if (!FIVE) for (const e of [-1, 1]) beam([e * 5, 0.2, end - 1], [e * 5, 11, end - 4], 0.55, tone(0.6)), beam([e * 5, 11, end - 4], [0, 15, end - 5], 0.55, tone(0.6));
     // and the altar: bits of the station, with a cloth of old icing run down over it
     const { x, z, w, d, h } = ALTAR;
-    box(x - w, x + w, 0, h * 0.86, z - d, z + d, tone(0.55)), box(x - w - 0.15, x + w + 0.15, h * 0.86, h, z - d - 0.15, z + d + 0.15, tone(1.5));
-    for (let i = 0; i < 26; i++) { const s = i / 25; const at = x - w + 2 * w * s; const long = 0.15 + 0.5 * some(i, 41); box(at - 0.11, at + 0.11, h * 0.86 - long, h * 0.9, z + d + 0.06, z + d + 0.17, tone(1.5)); }
+    if (!FIVE) box(x - w, x + w, 0, h * 0.86, z - d, z + d, tone(0.55)), box(x - w - 0.15, x + w + 0.15, h * 0.86, h, z - d - 0.15, z + d + 0.15, tone(1.5));
+    if (!FIVE) for (let i = 0; i < 26; i++) { const s = i / 25; const at = x - w + 2 * w * s; const long = 0.15 + 0.5 * some(i, 41); box(at - 0.11, at + 0.11, h * 0.86 - long, h * 0.9, z + d + 0.06, z + d + 0.17, tone(1.5)); }
     const mesh = (all) => {
       const g = L.cube.clone();
       g.setAttribute('tone', new THREE.InstancedBufferAttribute(new Float32Array(all.flatMap(([, t]) => t)), 4));
@@ -182,6 +186,7 @@ export class DecksView {
       this.root.add(m);
       return m;
     };
+    this.meshOf = mesh;
     mesh(list);
     const g = L.weld(L.rounds);
     L.rounds = was;
@@ -194,16 +199,16 @@ export class DecksView {
     });
     // (and the room before all of it)
     this.doors.push(anteroom(L, this.root, this.stone, this.lamps, (o) => this.keep(o)));
-    for (const o of DECKS) for (const x of [o.x0 + 1, o.x1 - 1]) for (const z of [o.z0 + 1, (o.z0 + o.z1) / 2, o.z1 - 1]) this.lamp(V(x, 1.4, z), L.look.neon, 11, 1.7).burn = x + z * 3;
-    this.altarLamp = this.lamp(V(0, 2.4, ALTAR.z + 1.6), L.look.neon, 13, 2.2);
+    if (!FIVE) for (const o of DECKS) for (const x of [o.x0 + 1, o.x1 - 1]) for (const z of [o.z0 + 1, (o.z0 + o.z1) / 2, o.z1 - 1]) this.lamp(V(x, 1.4, z), L.look.neon, 11, 1.7).burn = x + z * 3;
+    if (!FIVE) this.altarLamp = this.lamp(V(0, 2.4, ALTAR.z + 1.6), L.look.neon, 13, 2.2);
   }
 
   // The cult's candles, burning blue, as on the jumps (leapshorror.js): round the edges, on the altar, and a ring of ten round each of the three. Those go out
   candles() {
     const { rides } = this.L.horror;
-    const at = [];
-    for (const o of DECKS) for (const [x, z] of [[o.x0, o.z0], [o.x1, o.z0], [o.x0, o.z1], [o.x1, o.z1], [o.x0, (o.z0 + o.z1) / 2], [o.x1, (o.z0 + o.z1) / 2]]) for (let k = 0; k < 4; k++) { const id = x * 3 + z + k; at.push([x - Math.sign(x) * (0.4 + 0.9 * some(id, 21)), 0, z + (z === o.z0 ? 1 : z === o.z1 ? -1 : 0) * (0.4 + 0.9 * some(id, 22)) + (some(id, 23) - 0.5) * 0.8, 0.15 + 0.4 * some(id, 24)]); }
-    for (let k = 0; k < 12; k++) { const e = k % 2 ? 1 : -1; at.push([ALTAR.x + e * (1.5 + 1.5 * some(k, 31)), ALTAR.h, ALTAR.z + (some(k, 32) - 0.5) * 2, 0.2 + 0.45 * some(k, 33)]); }
+    const at = FIVE ? tiersCandles() : [];
+    if (!FIVE) for (const o of DECKS) for (const [x, z] of [[o.x0, o.z0], [o.x1, o.z0], [o.x0, o.z1], [o.x1, o.z1], [o.x0, (o.z0 + o.z1) / 2], [o.x1, (o.z0 + o.z1) / 2]]) for (let k = 0; k < 4; k++) { const id = x * 3 + z + k; at.push([x - Math.sign(x) * (0.4 + 0.9 * some(id, 21)), 0, z + (z === o.z0 ? 1 : z === o.z1 ? -1 : 0) * (0.4 + 0.9 * some(id, 22)) + (some(id, 23) - 0.5) * 0.8, 0.15 + 0.4 * some(id, 24)]); }
+    if (!FIVE) for (let k = 0; k < 12; k++) { const e = k % 2 ? 1 : -1; at.push([ALTAR.x + e * (1.5 + 1.5 * some(k, 31)), ALTAR.h, ALTAR.z + (some(k, 32) - 0.5) * 2, 0.2 + 0.45 * some(k, 33)]); }
     this.rings = DECKS[0].lords.map(([what, x, z]) => {
       const from = at.length;
       for (let k = 0; k < 10; k++) { const a = (k / 10) * Math.PI * 2; at.push([x + Math.sin(a) * 3.1, 0, z + Math.cos(a) * 3.1, 0.34]); }
@@ -268,6 +273,7 @@ export class DecksView {
     this.fill = make('display:block;height:100%;width:100%;background:#7fdcff', this.jets, 'i');
     this.charge = make("position:absolute;top:calc(32px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);font:bold 15px monospace;color:#ffe2a5;background:#071023c9;padding:1px 9px",this.el);
     // (it's looking at you: how long you've got)
+    this.clock = make('position:absolute;left:50%;bottom:calc(64px + env(safe-area-inset-bottom));transform:translateX(-50%);font-weight:800;color:#ff8a3a;font-variant-numeric:tabular-nums;text-shadow:0 2px 0 #2a0c00,0 0 14px #ff5a1088', this.el);
     this.night = make('position:absolute;inset:0;z-index:-2;opacity:0;background:#000', this.el);
     this.stare = make('position:absolute;inset:0;z-index:-1;opacity:0;box-shadow:inset 0 0 120px 40px #bfeaff', this.el);
   }
@@ -309,6 +315,7 @@ export class DecksView {
     const praying = [];
     for (const [id, g] of game.dogs) {
       if (g.kind < KNEELER || this.game.time - (this.lost.get(id) ?? -9) < 2) continue;
+      if (FIVE && g.kind !== KNEELER) continue; // (foesview.js)
       g.id = id;
       g.flash = Math.max(0, g.flash - dt * 6);
       if (g.kind === KNEELER) {
@@ -419,10 +426,12 @@ export class DecksView {
     this.game.dogs.delete(e.id);
     const o = this.who.get(e.id);
     if (o) (o.root.visible = false), (o.id = null), this.who.delete(e.id);
-    if (!p) return;
+    if (this.foes?.killed(e) || !p) return void this.poses.delete(e.id);
     this.poses.delete(e.id);
     // (shot, or struck with the gauntlet: thrown further, and up off the floor and down again as it goes. gunfire.js)
-    const [thrown, power] = (e.cause === 'gun' || e.cause === 'cast') && p.kind === 'runner' && this.guns ? this.guns.thrown(e) : [];
+    const [thrown, power] = (e.cause === 'gun' || e.cause === 'cast') && (p.kind === 'runner' || FIVE) && this.guns ? this.guns.thrown(e) : [];
+    // (pink champagne: off it goes, like a cork)
+    if (this.foes?.corked?.delete(e.id) && thrown) thrown.multiplyScalar(4.5), (thrown.y = 5);
     const v = thrown ?? (e.what === 'lost' ? V(0, e.y < -1 ? -9 : 0.4, 0) : V((e.dx ?? 0) * 2.8, 0.6, (e.dz ?? 0) * 2.8));
     const it = this.ends.go(p.kind, p.m, { gait: p.gait ?? 0, id: p.id ?? 0.5, v });
     (it.power = power ?? 0), (it.baseY = it.from.elements[13]);
@@ -446,6 +455,7 @@ export class DecksView {
     const g = game.dogs.get(e.id);
     const at = g ? { x: g.x, z: g.z } : undefined;
     const shake = (k) => at && !game.obs && (game.shake = Math.max(game.shake ?? 0, k * clamp(1 - Math.hypot(at.x - game.pos.x, at.z - game.pos.z) / 22)));
+    if (FIVE && (this.foes.react(e, mine) || this.tiers.react(e))) return;
     switch (e.what) {
       case 'fell': if (!STORY) { if (mine) (this.dark = 1.4), this.hear('sdRumble', 0.7, 0, 0.6); break; } if (mine) P.fell(e.n, null); else P.fell(e.n, () => this.where(e.p)); break;
       case 'back': if (mine) STORY && P.back(), (game.yaw = 0), (game.pitch = 0); break;
@@ -485,7 +495,7 @@ export class DecksView {
     L.stream ??= new Jetstream(L.root, L.uni);
     (on ? this.root : L.hull ?? L.root).add(L.far), (on ? this.root : L.root).add(L.stream.mesh);
     if (on) (L.visorAt = undefined), (this.n = undefined);
-    if (!on) this.poses.clear(), this.lost.clear(), (this.plugged = null);
+    if (!on) this.poses.clear(), this.lost.clear(), (this.plugged = null), this.foes?.reset(), this.tiers?.reset();
   }
 
   // Every frame
@@ -529,8 +539,11 @@ export class DecksView {
     for (const o of this.gazes) o.visible = false;
     for (const o of this.eyeLamps) o.k = 0;
     if (k.gu) (this.guns ??= new Gunfire(this)).before(dt);
+    if (act === 'in' && this.was !== 'in') this.foes?.reset();
+    this.was = act;
     this.cultists(d, k, time, dt);
-    this.finale(k, time, dt);
+    if (FIVE) this.foes.update(k, dt, time), this.tiers.update(k, act, dt, time, gateOn);
+    else this.finale(k, time, dt);
     if (k.gu) this.guns.update(dt);
     for (const o of this.ends.all) if (o.on && o.power) { const age = o.age + dt; o.from.elements[13] = o.baseY + Math.max(0, age * (3.7 * o.power - 8.2 * age)); }
     this.ends.update(dt);
@@ -645,7 +658,7 @@ export class DecksView {
       this.bits.instanceMatrix.needsUpdate = true;
     }
     // the cake, going over: up from behind the far end, where you're all facing, and right over the top of you
-    if (this.cake) {
+    if (this.cake && !FIVE) {
       const t = k.ck === undefined ? -1 : (this.cakeT = Math.abs((this.cakeT ?? -9) + dt - k.ck) > 0.4 ? k.ck : this.cakeT + dt);
       this.cake.visible = t >= 0;
       this.cakeLamp.k = t >= 0 ? 1 : 0;
@@ -666,7 +679,8 @@ export class DecksView {
     const { game } = this;
     const c = game.combat;
     const me = game.obs ? null : game.leaper;
-    const lords = k.L.map(readLord).filter((o) => o.up && o.hp > 0);
+    const B = this.foes?.boss;
+    const lords = B ? [{ what: { vurst: 'carver', futlong: 'starer', ghrill: 'master' }[B.what], hp: B.hp }] : k.L.map(readLord).filter((o) => o.up && o.hp > 0);
     this.bars.forEach((b, i) => {
       const o = lords[i];
       b.box.style.display = o ? '' : 'none';
@@ -678,6 +692,12 @@ export class DecksView {
     if (this.jets.hidden !== !me) this.jets.hidden = !me;
     if (me) (this.fill.style.width = `${me.g ? 100 : me.ju ? (100 * Math.max(0, me.fu ?? 0)) / this.L.J.P.fuel : 100}%`), this.L.own && (this.fill.style.background = `#${this.L.own.getHexString()}`);
     this.visor.style.display = game.obs ? 'none' : '';
+    // (the clock's on the module; and on here too, for the last minute of it)
+    if (FIVE) {
+      const left = act === 'fight' && k.cl <= 60 ? Math.ceil(this.tiers.clock) : 0;
+      const text = left ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : '';
+      if (this.last_ !== text) (this.last_ = text), (this.clock.textContent = text), (this.clock.style.fontSize = left <= 10 ? 'clamp(40px,7vw,76px)' : 'clamp(26px,4vw,44px)');
+    }
     const S = this.looked;
     // (the cake's time: going down, and flickering once there's under a minute of it; and orange all over, once it's gone)
     this.charge.style.display = act === "hold" ? "" : "none";
@@ -695,7 +715,7 @@ export class DecksView {
     this.borrow(false);
     this.el.remove();
     this.root.removeFromParent();
-    this.guns?.dispose(), this.points.dispose(), this.swarm.dispose(), this.ends.dispose();
+    this.foes?.dispose(), this.tiers?.dispose(), this.guns?.dispose(), this.points.dispose(), this.swarm.dispose(), this.ends.dispose();
     for (const o of this.own) o.dispose();
   }
 }

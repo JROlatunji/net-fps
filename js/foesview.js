@@ -1,0 +1,459 @@
+// Everybody in level 3's last fight as a gunfight, drawn (docs/level-3-gunfight.md). foes.js and bosses.js have what they do; this has what you see and hear of it: them, moving (troupe.js, foeposes.js; the Franks are spacefranks.js),
+// what they throw, the cake domes, the icing shells, and mustard, the concoction and pink champagne. decksview.js has it, and still draws the crowd on all fours. One colour each: pale blue and white's them, and
+// orange is what's coming at you. The look and the sounds are Claude's, NOT approved.
+import * as THREE from 'three';
+import { B, BOSSES } from './bosses.js';
+import { DOING, FLAG, NAMED } from './foes.js';
+import { POSES } from './foeposes.js';
+import { groundUnder, rayWall } from './geo.js';
+import { CARVER, COUPLE, KNEELER, MASTER, PALLBEARER, SPACER, STARER, WATCHER } from './horde.js';
+import { SpaceFranks } from './spacefranks.js';
+import { PLUG } from './tiers.js';
+import { Pose, Troupe } from './troupe.js';
+
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const soft = (v) => ((v = clamp(v)), v * v * (3 - 2 * v));
+const some = (n) => (((Math.sin(n * 127.1) * 43758.5453) % 1) + 1) % 1;
+export const HOT = 0xff8a1e; // what's coming at you
+export const PINK = 0xff5fb4; // champagne
+export const YELLOW = 0xffd21e; // mustard
+export const GREEN = 0x9dff3a; // the concoction (goo.js)
+const MANY = { usher: 26, pallbearer: 14, lid: 26, glutton: 16, soloist: 4, watcher: 3, him: 3, her: 3, carver: 1, starer: 1, choirmaster: 1 };
+const SIZE = { carver: 1.1, starer: 1.08, choirmaster: 1.02, watcher: 0.9 };
+const LORD = { [CARVER]: 'carver', [STARER]: 'starer', [MASTER]: 'choirmaster' };
+const SMALL = [0, 1, 4, 5]; // (the shots that go straight)
+
+export class FoesView {
+  constructor(view) {
+    const { game, L } = view;
+    Object.assign(this, { view, game, all: new Map(), t: 0, sung: new Map(), lids: [], puddles: new Map(), bits: [], lost: new Set() });
+    this.root = new THREE.Group();
+    view.root.add(this.root);
+    this.air = { uniforms: L.air_, glsl: L.airGlsl };
+    this.troupes = Object.fromEntries(Object.entries(MANY).map(([k, n]) => { const t = new Troupe(game, L.cult, this.air, k, n); this.root.add(t.root); return [k, t]; }));
+    this.franks = new SpaceFranks(game, this.root);
+    this.own = [];
+    this.shots(), this.glass(), this.dirt();
+    this.lamps = [0, 1, 2, 3].map(() => Object.assign(view.lamp(V(0, -9999, 0), HOT, 7, 2), { k: 0 }));
+    this.root.traverse((o) => (o.userData.moves = true));
+  }
+  keep(o) {
+    this.own.push(o);
+    return o;
+  }
+
+  // --- What they throw, and the beams ---
+  shots() {
+    const add = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending };
+    const make = (geo, mat, n, order = 4) => { const m = new THREE.InstancedMesh(this.keep(geo), this.keep(mat), n); (m.frustumCulled = false), (m.count = 0), (m.renderOrder = order); this.root.add(m); return m; };
+    // (dark outside, and hot in the middle: so it still shows up once the sky's gone orange behind it)
+    this.bolt = [make(new THREE.OctahedronGeometry(1).scale(0.16, 0.16, 0.5), new THREE.MeshBasicMaterial({ color: 0x3a1200, fog: false, side: THREE.BackSide }), 60, 3), make(new THREE.OctahedronGeometry(1).scale(0.1, 0.1, 0.42), new THREE.MeshBasicMaterial({ color: 0xffb04a, fog: false }), 60, 4)];
+    this.ball = [make(new THREE.IcosahedronGeometry(0.42, 1), new THREE.MeshBasicMaterial({ color: 0x3a1200, fog: false, side: THREE.BackSide }), 14, 3), make(new THREE.IcosahedronGeometry(0.32, 1), new THREE.MeshBasicMaterial({ color: HOT, fog: false }), 14, 4)];
+    // (a bouquet: stalks, and a lot of heads)
+    this.bunch = [make(new THREE.CylinderGeometry(0.03, 0.12, 0.4, 5).translate(0, -0.2, 0), new THREE.MeshBasicMaterial({ color: 0x11351f, fog: false }), 12), make(new THREE.IcosahedronGeometry(0.2, 0).scale(1, 0.7, 1), new THREE.MeshBasicMaterial({ color: HOT, fog: false }), 12), make(new THREE.IcosahedronGeometry(0.12, 0).translate(0.13, 0.08, 0.05), new THREE.MeshBasicMaterial({ color: 0xfff0d0, fog: false }), 12)];
+    this.glow = Array.from({ length: 34 }, () => this.view.sprite(HOT, 6));
+    const g = this.keep(new THREE.CylinderGeometry(1, 1, 1, 7, 1, true).rotateX(Math.PI / 2).translate(0, 0, 0.5));
+    const beam = () => { const m = new THREE.Mesh(g, this.keep(new THREE.ShaderMaterial({ ...add, side: THREE.DoubleSide, uniforms: { time: this.view.L.clock, k: { value: 0 }, c: { value: new THREE.Color(HOT) } }, vertexShader: 'varying vec3 vL; void main() { vL = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'uniform float time; uniform float k; uniform vec3 c; varying vec3 vL; void main() { float a = k * (.7 + .3 * sin(vL.z * 60. - time * 40.)); a = ceil(a * 5.) / 5.; gl_FragColor = vec4(mix(c, vec3(1.), max(0., k - .7) * 2.) * a, 1.); }' }))); (m.visible = false), (m.frustumCulled = false), (m.renderOrder = 4); this.root.add(m); return m; };
+    this.beams = Array.from({ length: 7 }, beam);
+    // where Fûtlong's looking: a strip of it, along whatever's under it
+    this.lane = make(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ ...add, fog: false, color: HOT }), 70, 3);
+    this.rings = Array.from({ length: 6 }, () => { const m = new THREE.Mesh(this.ringGeo ??= this.keep(new THREE.RingGeometry(0.86, 1, 20).rotateX(-Math.PI / 2)), this.keep(new THREE.MeshBasicMaterial({ ...add, fog: false, color: HOT, side: THREE.DoubleSide }))); m.visible = false; this.root.add(m); return Object.assign(m, { t: 9, big: 1, long: 0.5 }); });
+  }
+  // --- The domes, and the icing shells ---
+  glass() {
+    const { L } = this.view;
+    const vert = 'varying vec3 vN; varying vec3 vP; varying vec3 vL; void main() { vL = position; vec4 v = modelViewMatrix * vec4(position, 1.); vP = v.xyz; vN = normalMatrix * normal; gl_Position = projectionMatrix * v; }';
+    this.domes = [0, 1, 2].map(() => {
+      const root = new THREE.Group();
+      const u = { time: L.clock, hit: { value: 0 } };
+      const m = new THREE.Mesh(this.keep(new THREE.SphereGeometry(1, 16, 7, 0, Math.PI * 2, 0, Math.PI * 0.52)), this.keep(new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: vert, fragmentShader: `uniform float time; uniform float hit; varying vec3 vN; varying vec3 vP; varying vec3 vL;
+        void main() {
+          float f = 1. - abs(dot(normalize(vN), normalize(-vP)));
+          float shine = step(.93, fract(vL.x * .7 + vL.y * .9 + .12)) * step(.1, vL.y);
+          float a = .05 + .5 * smoothstep(.55, 1., f) + .16 * shine + .35 * smoothstep(.12, 0., vL.y) + hit * (.25 + .35 * step(.5, fract(vL.y * 7. - time * 3.)));
+          a = floor(a * 8. + .5) / 8.;
+          gl_FragColor = vec4(mix(vec3(.35, .75, .95), vec3(1.), .35 + .4 * hit) * a, 1.);
+        }` })));
+      const white = this.keep(new THREE.MeshBasicMaterial({ color: 0xbfe6f7, fog: false }));
+      const knob = new THREE.Mesh(this.keep(new THREE.IcosahedronGeometry(0.09, 1).translate(0, 1.06, 0)), white);
+      const rim = new THREE.Mesh(this.keep(new THREE.TorusGeometry(1.01, 0.022, 5, 24).rotateX(Math.PI / 2).translate(0, 0.02, 0)), white);
+      root.add(m, knob, rim), (root.visible = false), (m.renderOrder = 5);
+      this.root.add(root);
+      return Object.assign(root, { u });
+    });
+    // (icing: thick, white, cracked, and dripping. All of one shape, and as big as whoever's in it)
+    const g = new THREE.SphereGeometry(1, 11, 9);
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) { const k = 1 + 0.12 * Math.sin(p.getX(i) * 9 + p.getZ(i) * 7) * (p.getY(i) < 0.2 ? 1 : 0.4); p.setXYZ(i, p.getX(i) * k, p.getY(i), p.getZ(i) * k); }
+    this.shell = new THREE.InstancedMesh(this.keep(g), this.keep(new THREE.ShaderMaterial({ uniforms: { time: L.clock }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'varying vec3 vN; varying vec3 vP; varying vec3 vL; void main() { vL = position; vec4 v = modelViewMatrix * instanceMatrix * vec4(position, 1.); vP = v.xyz; vN = normalMatrix * mat3(instanceMatrix) * normal; gl_Position = projectionMatrix * v; }', fragmentShader: `varying vec3 vN; varying vec3 vP; varying vec3 vL;
+      void main() {
+        float f = 1. - abs(dot(normalize(vN), normalize(-vP)));
+        vec2 c = abs(fract(vec2(atan(vL.x, vL.z) * 1.6, vL.y * 2.4) + .25 * sin(vL.yx * 8.)) - .5);
+        float a = .1 + .55 * smoothstep(.35, 1., f) + (max(c.x, c.y) > .46 ? .3 : 0.);
+        a = floor(a * 6.) / 6.;
+        gl_FragColor = vec4(vec3(.72, .86, .92) * a, 1.);
+      }` })), 24);
+    (this.shell.frustumCulled = false), (this.shell.count = 0), (this.shell.renderOrder = 3), this.root.add(this.shell);
+  }
+  // Bits of everything; and the puddles
+  dirt() {
+    this.crumbs = new THREE.InstancedMesh(this.view.L.cube, this.keep(new THREE.MeshBasicMaterial({ fog: false })), 260);
+    this.crumbs.frustumCulled = false;
+    for (let i = 0; i < 260; i++) this.crumbs.setMatrixAt(i, _m.makeScale(0, 0, 0)), this.crumbs.setColorAt(i, _c.set(0));
+    this.root.add(this.crumbs);
+    this.next = 0;
+    this.goo = Array.from({ length: 8 }, () => { const m = new THREE.Mesh(this.gooGeo ??= this.keep(new THREE.CircleGeometry(1, 18).rotateX(-Math.PI / 2)), this.keep(new THREE.ShaderMaterial({ uniforms: { time: this.view.L.clock, k: { value: 1 } }, transparent: true, depthWrite: false, vertexShader: 'varying vec2 vL; void main() { vL = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `uniform float time; uniform float k; varying vec2 vL;
+      void main() {
+        float a = atan(vL.x, vL.y), r = length(vL) / k;
+        float e = .8 + .1 * sin(a * 5. + time) + .08 * sin(a * 9. - time * 1.7);
+        if (r > e) discard;
+        float b = step(.86, sin(vL.x * 13. + time * 2.) * sin(vL.y * 11. - time * 1.6));
+        gl_FragColor = vec4(mix(vec3(.12, .42, .04), vec3(.62, 1., .23), step(e - .16, r) + b), .88);
+      }` }))); (m.visible = false), (m.renderOrder = 1); this.root.add(m); return m; });
+  }
+  crumble(p, color, n, v = 5, s = 0.13, up = 1) {
+    for (let k = 0; k < n; k++) {
+      const i = (this.next = (this.next + 1) % 260);
+      this.bits[i] = { t: 0, life: 0.5 + 0.7 * Math.random(), s: s * (0.5 + Math.random()), p: p.clone(), v: V((Math.random() - 0.5) * 2 * v, Math.random() * v * up, (Math.random() - 0.5) * 2 * v) };
+      this.crumbs.setColorAt(i, _c.set(Array.isArray(color) ? color[k % color.length] : color));
+    }
+    this.crumbs.instanceColor.needsUpdate = true;
+  }
+  ring(p, color, big, long = 0.45) {
+    const m = this.rings.reduce((a, b) => (b.t > a.t ? b : a));
+    Object.assign(m, { t: 0, big, long }), m.position.copy(p), m.material.color.set(color);
+  }
+
+  // --- Every frame. k: the snapshot's (gunfight.js packFive) ---
+  update(k, dt, time) {
+    const { game, view } = this;
+    this.t += dt;
+    const eye = game.camera.position;
+    for (const t of Object.values(this.troupes)) t.begin();
+    this.franks.begin?.();
+    const packed = new Map((k.fo ?? []).map((a) => [a[0], a]));
+    const boss = k.bo && { what: BOSSES[k.bo[0]], id: k.bo[1], do: DOING[k.bo[2]], n: k.bo[3], hp: k.bo[4], stage: k.bo[5], aim: k.bo[6], t: k.bo[7] };
+    this.boss = boss;
+    for (const b of this.beams) b.visible = false;
+    let shells = 0;
+    let domes = 0;
+    for (const d of this.domes) d.visible = false;
+    const seen = new Set();
+    const pairs = new Map();
+    for (const [id, g] of game.dogs) {
+      if (g.kind === KNEELER || g.kind < KNEELER) continue;
+      const a = packed.get(id);
+      const isBoss = boss?.id === id;
+      if ((!a && !isBoss) || this.lost.has(id)) continue;
+      seen.add(id);
+      const [what, n, flags] = isBoss ? [boss.do, boss.n, 0] : [DOING[a[1]], a[2], a[3]];
+      let o = this.all.get(id);
+      if (!o) this.all.set(id, (o = { id, kind: g.kind, some: some(id), do: what, n, t: 0, ph: some(id) * 9, x: g.x, z: g.z, v: 0, flags, at: undefined }));
+      if (o.n !== n || o.do !== what) (o.first = o.do !== 'mad'), (o.do = what), (o.n = n), (o.t = 0), (o.way = 0);
+      o.t += dt;
+      const [mx, mz] = [g.x - o.x, g.z - o.z];
+      const v = Math.hypot(mx, mz) / Math.max(dt, 1e-3);
+      if (v < 30) o.v += (v - o.v) * (1 - Math.exp(-9 * dt)), (o.ph += Math.hypot(mx, mz) * (g.kind === COUPLE ? 2 : 2.7));
+      if (!o.way && v > 1) o.way = Math.sign(mx * Math.cos(g.yaw) - mz * Math.sin(g.yaw)) || 1;
+      (o.x = g.x), (o.z = g.z);
+      g.flash = Math.max(0, g.flash - dt * 6);
+      const was = o.flags;
+      o.flags = flags;
+      const ally = flags & FLAG.ally;
+      const tint = ally ? [1, 0.8, 0.08, 0.85] : null;
+      if (g.kind === SPACER) {
+        if (was & FLAG.hat && !(flags & FLAG.hat)) this.franks.off(g.x, g.y, g.z, this.pulled > this.t - 1.2 ? this.up(2 + 5 * o.some) : null), this.hear('clang', 0.5, 0, 1.6 + 0.4 * o.some, g);
+        Object.assign(o, { y: g.y, yaw: g.yaw, dt, hat: flags & FLAG.hat, back: flags & FLAG.back, flash: g.flash * 0.35, tint: ally ? [1.5, 1.3, 0.35] : null });
+        if (what === 'tug') o.yaw = g.yaw;
+        this.franks.put(o);
+        view.poses.set(id, { kind: 'frank', m: null });
+        continue;
+      }
+      if (g.kind === WATCHER && a) {
+        const [, , , , , up, x, y, z, R] = a;
+        const D = this.domes[domes++];
+        if (D) {
+          // (down it comes, from a long way up)
+          const fall = up ? 0 : 16 * (1 - soft(o.t / 1.05)) ** 1.5;
+          (D.visible = true), D.position.set(x, y + fall, z), D.scale.setScalar(R);
+          D.u.hit.value = Math.max(0, (o.ping ?? 0) - this.t) * 4;
+          o.dome = [x, y, z, R];
+        }
+      }
+      const name = LORD[g.kind] ?? (g.kind === COUPLE ? (flags & FLAG.her ? 'her' : 'him') : NAMED[g.kind]);
+      const T = this.troupes[name];
+      if (!T) continue;
+      o.now ??= new Pose(T.J), (o.want ??= new Pose(T.J));
+      const to = a?.[4] && this.view.where(a[4]);
+      const pose = { do: what, t: o.t, time: time + (name === 'pallbearer' ? 0 : 0), id: o.some, v: o.v, ph: o.ph, way: o.way || 1, led: flags & FLAG.led, mad: flags & FLAG.mad, her: flags & FLAG.her, first: o.first, row: g.kind === COUPLE && this.rows?.get(id) > this.t, pitch: to ? Math.atan2(to.y + 1 - g.y - 1.6, Math.hypot(to.x - g.x, to.z - g.z)) : 0, solo: false };
+      POSES[name](o.want.clear(), T.rig, pose);
+      o.now.ease(o.want, o.fresh ? 1 - Math.exp(-(['bash', 'fire', 'jam', 'kick'].includes(what) ? 40 : 17) * dt) : 1), (o.fresh = true);
+      const size = SIZE[name] ?? 1;
+      _q.setFromAxisAngle(Y, g.yaw + Math.PI);
+      _m.compose(_p.set(g.x, g.y, g.z), _q, _s.setScalar(size));
+      // its light: flares just before it goes for you, and wide open if you've got it reeling
+      const eyeK = what === 'aim' ? 1.4 + 0.8 * Math.sin(o.t * 30) : what === 'wind' || what === 'open' ? 1.8 : what === 'sing' ? 0.9 + 0.8 * clamp(o.t / 2) : what === 'reel' || flags & FLAG.mad ? 1.9 : what === 'swell' ? 1 + 1.4 * o.t : what === 'stare' ? 2.4 : what === 'shut' ? 0.05 : what === 'duck' ? 0.75 : 1;
+      T.put(_m, o.now, { seed: o.some, flash: g.flash * 0.7, eye: eyeK, tint });
+      view.poses.set(id, { kind: name, id: o.some, m: (view.poses.get(id)?.m ?? new THREE.Matrix4()).copy(_m), size });
+      if (g.kind === PALLBEARER && flags & FLAG.lid) this.lid(o, g, what, flags & FLAG.aside, dt, tint);
+      if (was & FLAG.lid && !(flags & FLAG.lid)) this.lids.push({ p: V(g.x - Math.sin(g.yaw) * 0.7, g.y + 0.6, g.z - Math.cos(g.yaw) * 0.7), v: V(0, 5, 0), q: _q.clone(), t: 0, to: this.up(3 + 7 * o.some, true) }), this.hear('clang', 1, 0, 0.6, g);
+      if (flags & FLAG.shell && shells < 24) {
+        const [w, h] = g.kind === COUPLE ? [0.98, 1.62] : [0.62, 1.24];
+        this.shell.setMatrixAt(shells++, _m.compose(_p.set(g.x, g.y + h * 0.97, g.z), _q, _s.set(w, h, w * 0.92)));
+      }
+      if (g.kind === COUPLE) pairs.set(id, g);
+      if (what === 'sing' && a && to) this.beam(_u.set(g.x - Math.sin(g.yaw) * 0.4, g.y + 1.65, g.z - Math.cos(g.yaw) * 0.4), _w.set(to.x, to.y + 1.15, to.z), 0.02 + 0.05 * clamp(o.t / 2), 0.25 + 0.75 * clamp(o.t / 2) ** 2);
+      if (what === 'stare') this.stare(g, boss);
+      if (what === 'jam') { const s = this.spot(); if (s) s.position.set(g.x + Math.sin(g.yaw) * 0.85, 3.15, g.z + Math.cos(g.yaw) * 0.85), s.scale.setScalar(2.6 + 0.5 * Math.sin(this.t * 12)), s.material.color.set(0xffffff); }
+      if (isBoss && what === 'wind' && boss.what === 'vurst') this.beam(_u.set(g.x, 0.25, g.z), _w.set(g.x - Math.sin(g.yaw) * 22, 0.25, g.z - Math.cos(g.yaw) * 22), 0.16, 0.3 + 0.4 * clamp(o.t));
+    }
+    if (boss?.do !== 'stare') this.lane.count = 0;
+    for (const id of this.all.keys()) if (!seen.has(id)) this.all.delete(id);
+    for (const id of this.lost) if (!game.dogs.has(id)) this.lost.delete(id);
+    (this.shell.count = shells), (this.shell.instanceMatrix.needsUpdate = true);
+    // lids, on their way up to it, and stuck there
+    for (const o of this.lids) {
+      o.t += dt;
+      const d = _p.copy(o.to).sub(o.p), l = d.length();
+      if (l > 0.3) o.v.addScaledVector(d.divideScalar(l), 55 * dt), o.v.multiplyScalar(Math.exp(-1.7 * dt)), o.p.addScaledVector(o.v, dt), o.q.slerp(_q.setFromEuler(_e.set(0, 0, o.t * 2)), dt * 3);
+      else if (!o.hit) (o.hit = 1), o.v.set(0, 0, 0), this.hear('clang', 0.9, 0, 0.5, o.to);
+      this.troupes.lid.put(_m.compose(o.p, o.q, _s.setScalar(1)), STILL, { eye: 0 });
+    }
+    for (const f of this.kept ?? []) (f.dt = dt), (f.t += dt), (f.x += (f.to.x - f.x) * Math.min(1, dt * 3)), (f.y += (f.to.y - f.y) * Math.min(1, dt * 3)), (f.z += (f.to.z - f.z) * Math.min(1, dt * 3)), this.franks.put(f);
+    for (const t of Object.values(this.troupes)) t.end();
+    this.franks.end?.(dt);
+    this.throwing(k, dt);
+    this.mess(k, dt, eye);
+  }
+  // (a place on the module to be stuck to: h, how far up)
+  up(h, flat = false) {
+    return V((Math.random() - 0.5) * 14, 4.4 + h, PLUG.z - (flat ? 0.35 : 0.5));
+  }
+  lid(o, g, what, aside, dt, tint) {
+    o.side = (o.side ?? 0) + ((aside ? 1 : 0) - (o.side ?? 0)) * (1 - Math.exp(-14 * dt));
+    const bash = what === 'bash' ? soft((o.t - 0.62) / 0.14) * (1 - soft((o.t - 0.85) / 0.25)) : 0;
+    const step = 0.05 * Math.abs(Math.sin(this.view.L.clock.value * 5.4)) * clamp(o.v / 1.6);
+    _q2.setFromAxisAngle(Y, g.yaw + Math.PI - 1.5 * o.side);
+    _p.set(g.x, g.y + 0.04 + step, g.z).add(_u.set(0.5 * o.side, 0, 0.72 + 0.6 * bash - 0.3 * o.side).applyAxisAngle(Y, g.yaw + Math.PI));
+    this.troupes.lid.put(_m2.compose(_p, _q2, _s.setScalar(1)), what === 'reel' || aside ? TIPPED : STILL, { seed: o.some, eye: what === 'open' ? 2.6 : 0, flash: g.flash * 0.5, tint });
+  }
+  beam(a, b, r, k, color = HOT) {
+    const m = this.beams.find((q) => !q.visible);
+    if (!m) return;
+    (m.visible = true), m.position.copy(a), m.lookAt(b), m.scale.set(r, r, a.distanceTo(b)), (m.material.uniforms.k.value = k), m.material.uniforms.c.value.set(color);
+  }
+  spot() {
+    const s = this.glow.find((q) => !q.used);
+    if (s) (s.used = true), (s.visible = true);
+    return s;
+  }
+  // Where he's looking: out of his eye, down on to the deck, and along it
+  stare(g, boss) {
+    const aim = (this.aim = (this.aimAt === boss.n ? this.aim + Math.atan2(Math.sin(boss.aim - this.aim), Math.cos(boss.aim - this.aim)) * 0.35 : boss.aim));
+    this.aimAt = boss.n;
+    const [s, c] = [-Math.sin(aim), -Math.cos(aim)];
+    const from = _u.set(g.x + s * 0.6, g.y + 5.6, g.z + c * 0.6);
+    let n = 0;
+    let end = null;
+    for (let d = 3; d < 62 && n < 70; d += 0.9) {
+      const [x, z] = [g.x + s * d, g.z + c * d];
+      const y = groundUnder(x, z, 9);
+      if (y < -1) continue;
+      // (not behind anything: that's where you want to be)
+      const l = Math.hypot(d, 5.6 - 0.6 - (y - g.y));
+      if (rayWall(from.x, from.y, from.z, x - from.x, y + 0.5 - from.y, z - from.z, l) < l - 1.4) continue;
+      const w = 0.7 + 0.1 * Math.sin(this.t * 30 + d);
+      this.lane.setMatrixAt(n++, _m2.compose(_p.set(x, y + 0.04, z), _q2.setFromAxisAngle(Y, aim), _s.set(w + d * 0.022, 1, 0.92)));
+      if (d < 26) end = _w.set(x, y + 0.5, z);
+    }
+    (this.lane.count = n), (this.lane.instanceMatrix.needsUpdate = true);
+    if (end) this.beam(from, end, 0.26 + 0.05 * Math.sin(this.t * 40), 0.95), Object.assign(this.lamps[3], { k: 1.4 }), this.lamps[3].p.copy(end);
+  }
+  throwing(k, dt) {
+    const at = { bolt: 0, ball: 0, bunch: 0 };
+    let lamp = 0;
+    for (let i = 0; i < 3; i++) this.lamps[i].k = 0;
+    const live = new Set();
+    for (const [id, n, x, y, z, land] of k.sh ?? []) {
+      live.add(id);
+      const o = this.sung.get(id) ?? this.sung.set(id, { p: V(x, y, z), v: V() }).get(id);
+      if (land) o.p.set(x, y, z), (o.land = (o.land ?? 0) + dt);
+      else { if (n === 2 || n === 3) o.v.y -= 12 * dt; o.p.addScaledVector(o.v, dt); if (o.p.distanceTo(_p.set(x, y, z)) > 2.5) o.p.copy(_p); }
+      const color = n === 5 ? YELLOW : HOT;
+      if (SMALL.includes(n)) {
+        _q2.setFromUnitVectors(Z, _p.copy(o.v).normalize());
+        const big = n === 4 ? 1.5 : 1;
+        if (at.bolt < 60) this.bolt.forEach((m) => m.setMatrixAt(at.bolt, _m2.compose(o.p, _q2, _s.setScalar(big)))), at.bolt++;
+      } else if (n === 3) { if (at.ball < 14) this.ball.forEach((m) => m.setMatrixAt(at.ball, _m2.compose(o.p, _q2.setFromEuler(_e.set(this.t * 9, this.t * 7, 0)), _s.setScalar(1)))), at.ball++; }
+      else if (at.bunch < 12) { const s = o.land ? 1 + 0.9 * o.land + 0.12 * Math.sin(o.land * 40) : 1; this.bunch.forEach((m) => m.setMatrixAt(at.bunch, _m2.compose(_p.copy(o.p).setY(o.p.y + (o.land ? 0.3 : 0)), _q2.setFromEuler(o.land ? _e.set(0, id, 0) : _e.set(this.t * 11, 0, id)), _s.setScalar(s)))), at.bunch++; if (o.land && Math.floor(o.land * 9) !== Math.floor((o.land - dt) * 9)) this.ring(_p.copy(o.p).setY(o.p.y + 0.05), HOT, 2.7, 0.3); }
+      const s = this.spot();
+      if (s) s.position.copy(o.p), s.scale.setScalar(n === 3 ? 2 : n === 2 ? 1.5 : 1.15), s.material.color.set(color);
+      if (lamp < 3) Object.assign(this.lamps[lamp], { k: 1 }), this.lamps[lamp].c.set(color).multiplyScalar(1.6), this.lamps[lamp++].p.copy(o.p);
+    }
+    if (this.boss?.do !== 'stare') this.lamps[3].k = 0;
+    for (const id of this.sung.keys()) if (!live.has(id) && (this.sung.get(id).t = (this.sung.get(id).t ?? 0) + dt) > 0.4) this.sung.delete(id);
+    for (const [name, n] of Object.entries(at)) for (const m of this[name]) (m.count = n), (m.instanceMatrix.needsUpdate = true);
+  }
+  mess(k, dt) {
+    for (const s of this.glow) { if (!s.used) s.visible = false; s.used = false; }
+    // (his lamps)
+    this.crumbs.instanceMatrix.needsUpdate = true;
+    for (const [i, o] of this.bits.entries()) {
+      if (!o || o.t > o.life) continue;
+      (o.t += dt), (o.v.y -= 11 * dt), o.p.addScaledVector(o.v, dt);
+      const s = o.t > o.life ? 0 : o.s * (1 - (o.t / o.life) ** 2);
+      this.crumbs.setMatrixAt(i, _m2.compose(o.p, _q2.setFromEuler(_e.set(o.t * 9 + i, o.t * 7, i)), _s.set(s, s, s)));
+    }
+    for (const m of this.rings) { m.t += dt; const u = m.t / m.long; m.visible = u < 1; if (m.visible) m.scale.setScalar(m.big * (0.15 + 0.85 * Math.sqrt(u))), m.material.opacity = 1 - u; }
+    const goo = k.go ?? [];
+    this.goo.forEach((m, i) => { const g = goo[i]; m.visible = Boolean(g); if (!g) return; const [, x, y, z, t] = g; m.position.set(x, y + 0.03 + i * 0.002, z), m.scale.setScalar(2.25), (m.material.uniforms.k.value = clamp((5 - t) * 3, 0.05, 1) * clamp(t * 1.5, 0.05, 1)); });
+  }
+  hear(...a) {
+    const e = a[4];
+    this.view.hear(a[0], a[1], a[2], a[3], e && { x: e.x, z: e.z });
+  }
+
+  // --- What the host says's happened. True if that's all there is to it ---
+  react(e, mine) {
+    const { game } = this;
+    const g = game.dogs.get(e.id);
+    const at = e.x !== undefined ? V(e.x, e.y ?? g?.y ?? 0, e.z) : g ? V(g.x, g.y, g.z) : null;
+    const near = at && !game.obs ? clamp(1 - at.distanceTo(game.pos) / 20) : 0;
+    const shake = (k) => (game.shake = Math.max(game.shake ?? 0, k * near));
+    switch (e.what) {
+      case 'bolt': {
+        this.sung.set(e.b, { p: V(...e.from), v: V(...e.v) });
+        const f = { x: e.from[0], z: e.from[2] };
+        if (e.n < 2) this.hear('grenade', 0.4, 0, e.n ? 1.5 : 1.9, f), this.hear('sdLand', 0.35, 0, 1.7, f);
+        else if (e.n === 4) this.hear('bell', 0.45, 0, 0.7, f);
+        else this.hear('throw', 0.9, 0, e.n === 3 ? 0.6 : 0.9, f);
+        this.crumble(V(...e.from), [HOT, 0xfff0d0], 4, 2, 0.06);
+        return true;
+      }
+      case 'bang': {
+        const big = e.n === 2 || e.n === 3;
+        this.sung.delete(e.b);
+        this.crumble(at, e.n === 5 ? [YELLOW, 0xfff3b0] : [HOT, 0xffd9a0, 0x5a1e00], big ? 26 : 7, big ? 6 : 3, big ? 0.18 : 0.08);
+        if (big) this.ring(at.clone().setY(at.y + 0.1), HOT, e.n === 3 ? 2.4 : 2.7), this.hear('bomberBurst', 0.9, 0, 1.3, e), this.hear('grenade', 0.7, 0, 0.9, e), shake(0.4);
+        else this.hear('boxBreak', 0.25, 0, 1.6, e);
+        if (mine) this.hear('hurt', 0.4, 0, 1.2);
+        return true;
+      }
+      case 'bud': this.hear('sdLand', 0.6, 0, 1.4, e); return true;
+      case 'aim': this.hear('sdFlinch', 0.4, 0, 1.7, at); return true;
+      case 'lob': this.hear('sdFlinch', 0.5, 0, 1.2, at); return true;
+      case 'dodge': this.hear('swing', 0.7, 0, 0.8, at); return true;
+      case 'slot': this.hear('clang', 0.55, 0, 1.3, at); return true;
+      case 'bash': this.hear('clang', 0.9, 0, 0.55, at), this.hear('sdLand', 0.8, 0, 0.8, at), shake(0.3); return true;
+      case 'aside': this.hear('clang', 1.1, 0, 0.8, at), this.crumble(at.setY(at.y + 1.4), [0xbfeaff, 0x5aa9cc], 10, 4); return true;
+      case 'windup': this.hear('sdRear', 0.7, 0, this.boss?.id === e.id ? 0.8 : 1.2, at); return true;
+      case 'rush': case 'charge': this.hear('sdRoar', e.what === 'charge' ? 1 : 0.7, 0, e.what === 'charge' ? 0.9 : 1.3, at), shake(0.3); return true;
+      case 'jam': this.hear('sdCrash', 1.4, 0, 0.8, at), this.hear('thunder', 1, 0.02, 0.8, at), this.hear('boxBreak', 1.2, 0.05, 0.5, at), shake(0.9), g && this.crumble(V(g.x - Math.sin(g.yaw) * 1.4, 2.4, g.z - Math.cos(g.yaw) * 1.4), [0x9fb2c4, 0x4e5d6c, 0xdfeaf2], 34, 6, 0.24); return true;
+      case 'skid': this.hear('clang', 0.8, 0, 0.35, at); return true;
+      case 'slam': this.hear('thunder', 1.1, 0, 0.7, at), this.hear('sdLand', 1.2, 0, 0.5, at), shake(0.8), at && this.ring(at.setY(groundUnder(at.x, at.z, 9) + 0.08), 0x9fe0ff, 6, 0.5); return true;
+      case 'kick': this.hear('sdLand', 1, 0, 0.7, at), shake(0.4); return true;
+      case 'third': this.hear('sdRoar', 1.1, 0, 0.7, at), this.hear('crash', 1, 0.05, 0.7, at), at && this.crumble(at.setY(at.y + 3), [0xdff4ff, 0x8fd0ea, 0xffffff], 44, 7, 0.26); return true;
+      case 'vanish': this.hear('sdFlinch', 1, 0, 0.6, at), at && this.crumble(at.setY(at.y + 2.6), [0x9fe0ff, 0xffffff], 40, 6, 0.16); return true;
+      case 'stare': this.hear('sour', 1, 0, 0.55, at), this.hear('burn', 0.8, 0.1, 0.7, at); return true;
+      case 'smash': this.hear('boxBreak', 1.4, 0, 0.7, at), this.hear('crash', 1.1, 0, 0.8, at), shake(0.6); return false; // (tiersview.js has the crate)
+      case 'sing': this.note(e, at, mine); return true;
+      case 'flat': this.quiet(e.id), this.hear('sour', 0.9, 0, 1.5, at), at && this.crumble(at.setY(at.y + 1.6), [0xffffff, 0x9fe0ff], 12, 3); return true;
+      case 'note': if (e.hit) { this.quiet(e.id); const p = this.view.where(e.p); if (p) this.crumble(V(p.x, p.y + 1.1, p.z), [HOT, 0xffffff], 16, 4, 0.1); this.hear('scream', 0.7, 0, 1.5, { x: e.from[0], z: e.from[2] }), this.hear('grenade', 0.8, 0, 1.4, { x: e.from[0], z: e.from[2] }); if (mine) (game.shake = Math.max(game.shake ?? 0, 0.5)), this.hear('bell', 1.1, 0, 0.45); return true; } return false;
+      case 'dome': this.hear('sdRumble', 0.7, 0, 1.4, e), this.hear('clang', 1.1, 1, 0.5, e), this.hear('bell', 1, 1, 0.8, e); return true;
+      case 'glass': { this.hear('shieldBreak', 1.6, 0, 0.7, e), this.hear('crash', 1.4, 0, 1.4, e), this.hear('bell', 0.8, 0.05, 1.7, e); const R = 3; for (let n = 0; n < 9; n++) { const a = n * 0.7; this.crumble(V(e.x + Math.sin(a) * R * 0.8, e.y + 0.6 + (n % 3) * 0.9, e.z + Math.cos(a) * R * 0.8), [0xffffff, 0xbfeaff, 0x7fc8e8], 9, 4, 0.2, 1.4); } shake(0.6); return true; }
+      case 'crack': this.hear('boxBreak', 0.4, 0, 1.5, at); return true;
+      case 'shell': this.hear('shieldBreak', 1.1, 0, 0.9, e), this.hear('boxBreak', 1, 0.02, 0.8, e), this.crumble(at.setY(at.y + 1.4), [0xffffff, 0xe6f2f8, 0xbfd6e2], 40, 6, 0.2), this.ring(at.setY(at.y - 1.3), 0xffffff, 2.6), shake(0.25); return true;
+      case 'mustard': this.hear('squirt', 1.3, 0, 0.8, e), this.hear('turned', 0.9, 0.05, 1, e), this.crumble(at.setY(at.y + 1.3), [YELLOW, 0xffe88a, 0xd89a00], 30, 5, 0.17); if (e.id && g?.kind === COUPLE) (this.rows ??= new Map()).set(e.id, this.t + 4), this.partner(e.id); return true;
+      case 'goo': this.hear('squirt', 1, 0, 0.5, e), this.hear('acid', 1, 0.05, 0.8, e), this.crumble(at.setY(at.y + 0.9), [GREEN, 0x5fae1c, 0xd8ffa0], 26, 4, 0.18); return true;
+      case 'melt': this.hear('acid', 0.5, 0, 1.4, at); return true;
+      case 'cork': this.hear('popBig', 1.6, 0, 0.8, e), this.hear('fizzing', 0.8, 0, 1.2, e), this.hear('grenade', 0.6, 0, 1.5, e), this.crumble(at.setY(at.y + 1), [PINK, 0xffc4e4, 0xffffff], 50, 8, 0.17, 1.5), this.ring(at.setY(at.y - 0.9), PINK, 3.4, 0.5), shake(0.3); (this.corked ??= new Set()).add(e.id); return true;
+      case 'slap': this.hear('hurt', 0.7, 0, 0.6, at), at && this.crumble(at.setY(at.y + 2.3), [YELLOW, 0xffffff], 8, 3, 0.1); return true;
+      case 'widow': this.hear('scream', 1.4, 0, 0.5, at), this.hear('sdRoar', 1, 0.1, 1.3, at), shake(0.5); return true;
+      case 'couple': this.hear('organ', 0.6, 0, 0.8), this.hear('sdRumble', 0.8, 0, 0.8, at); return true;
+      case 'full': this.hear('bomberFuse', 1, 0, 0.7, at), this.hear('sdBurp', 0.8, 0.1, 0.8, at); return true;
+      case 'swell': return true;
+      case 'gluttonous': this.hear('bomberBurst', 1.4, 0, 0.8, e), this.hear('splat', 1.2, 0, 0.6, e), this.crumble(at.setY(at.y + 0.8), [0xffffff, 0xf6d9e2, 0x9fe0ff, 0xf2e6c8], 60, 8, 0.24, 1.3), this.ring(at.setY(at.y - 0.7), 0xffffff, 4.2, 0.5), shake(0.7); return true;
+      case 'trip': this.hear('knocked', 0.5, 0, 1.4, at), this.hear('sdLand', 0.4, 0.2, 1.6, at); return true;
+      case 'hat': this.hear('bell', 0.5, 0, 1.9, at); return true;
+      case 'tug': this.hear('sdSlurp', 0.8, 0, 1.4, at), this.hear('frankIdle', 0.9, 0.1, 1.2, at); return true;
+      case 'rift': this.hear('sdRumble', 0.6, 0, 1.3, e), this.hear('sdFlinch', 0.4, 0.1, 0.6, e), this.crumble(V(e.x, e.y + 1.2, e.z), [0x9fe0ff, 0x0a1a28], 16, 4, 0.14); return false;
+      case 'perch': this.hear('bell', 0.7, 0, 0.5, e); return true;
+      case 'pull': (this.pulled = this.t), this.hear('thunder', 1, 0, 0.6), this.hear('ready', 1.2, 0, 0.3), (game.shake = Math.max(game.shake ?? 0, 0.5)); return false;
+      case 'swept': this.lost.add(e.id), this.swept(e); return true;
+      case 'lost': if (e.kind === SPACER) { this.lost.add(e.id), this.hear('scream', 0.8, 0, 1.5, e); return true; } return false;
+    }
+    return false;
+  }
+  partner(id) {
+    const me = this.game.dogs.get(id);
+    for (const [k, g] of this.game.dogs) if (k !== id && g.kind === COUPLE && Math.hypot(g.x - me.x, g.z - me.z) < 4) this.rows.set(k, this.t + 1.6);
+  }
+  // Its note: it climbs for as long as it takes, and you can tell where from
+  note(e, at, mine) {
+    this.quiet(e.id);
+    const { ctx } = this.game.sound ?? {};
+    if (!ctx || ctx.state !== 'running' || !at) return;
+    const [o, o2, g] = [ctx.createOscillator(), ctx.createOscillator(), ctx.createGain()];
+    const pan = ctx.createStereoPanner?.();
+    const t = ctx.currentTime;
+    const cam = this.game.camera;
+    const side = _p.copy(at).sub(cam.position).applyQuaternion(_q2.copy(cam.quaternion).invert()).normalize().x;
+    (o.type = 'triangle'), (o2.type = 'sine');
+    for (const [q, k] of [[o, 1], [o2, 1.498]]) q.frequency.setValueAtTime(230 * k, t), q.frequency.exponentialRampToValueAtTime(930 * k, t + 2), q.connect(g);
+    const loud = (mine ? 0.13 : 0.05) * (this.game.sound.level ?? 1);
+    g.gain.setValueAtTime(0.0001, t), g.gain.exponentialRampToValueAtTime(loud * 0.35, t + 0.15), g.gain.exponentialRampToValueAtTime(loud, t + 1.95), g.gain.linearRampToValueAtTime(0, t + 3.4);
+    if (pan) (pan.pan.value = clamp(side, -0.9, 0.9)), g.connect(pan), pan.connect(this.game.sound.bed ?? ctx.destination);
+    else g.connect(this.game.sound.bed ?? ctx.destination);
+    o.start(t), o2.start(t), o.stop(t + 3.5), o2.stop(t + 3.5);
+    (this.notes ??= new Map()).set(e.id, { o, o2, g });
+  }
+  quiet(id) {
+    const n = this.notes?.get(id);
+    if (!n) return;
+    const t = this.game.sound.ctx.currentTime;
+    n.g.gain.cancelScheduledValues(t), n.g.gain.setTargetAtTime(0, t, 0.02);
+    for (const o of [n.o, n.o2]) try { o.stop(t + 0.15); } catch { /* (it has) */ }
+    this.notes.delete(id);
+  }
+  // One that's been killed (decksview.js killed). True if it doesn't go into its own eye: the Franks never did
+  killed(e) {
+    this.quiet(e.id);
+    if (e.kind !== SPACER) return false;
+    this.lost.add(e.id);
+    const o = this.all.get(e.id);
+    this.game.burstChunks(e.x, e.y, e.z, e.dx ?? 0, e.dz ?? 0, 12, 3);
+    if (o?.hat) this.franks.off(e.x, e.y, e.z);
+    this.crumble(V(e.x, e.y + 1, e.z), [0xe3e8ee, 0xe2b06a, 0xb5452f], 18, 5, 0.14);
+    this.hear('frankDie', 1, 0, 0.9 + 0.3 * Math.random(), e), this.hear('splat', 0.7, 0, 1.1, e);
+    return true;
+  }
+  // The magnet's on, and that was everybody: up they go
+  swept(e) {
+    if (e.kind === SPACER) return void (this.kept ??= []).push({ x: e.x, y: e.y, z: e.z, yaw: Math.PI, do: 'stuck', t: 0, v: 0, id: some(e.id), hat: 0, to: this.up(7 * some(e.id + 1)) });
+    this.view.killed({ id: e.id, what: 'lost', x: e.x, y: e.y, z: e.z, dx: 0, dz: -2, kind: e.kind });
+  }
+  ping(id) {
+    const o = this.all.get(id);
+    if (o) o.ping = this.t + 0.25;
+  }
+  reset() {
+    (this.lids = []), (this.kept = []), (this.franks.loose = []), this.all.clear(), this.lost.clear(), (this.pulled = -9);
+    for (const id of [...(this.notes?.keys() ?? [])]) this.quiet(id);
+  }
+  dispose() {
+    this.reset();
+    for (const t of Object.values(this.troupes)) t.dispose();
+    this.franks.dispose?.();
+    for (const o of this.own) o.dispose();
+    this.root.removeFromParent();
+  }
+}
+const Y = V(0, 1, 0);
+const Z = V(0, 0, 1);
+const STILL = new Pose(3);
+const TIPPED = new Pose(3);
+TIPPED.turn(0, 0.25, 0, 0.35);
+const [_p, _s, _u, _w, _c, _e] = [V(), V(1, 1, 1), V(), V(), new THREE.Color(), new THREE.Euler()];
+const [_q, _q2, _m, _m2] = [new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Matrix4(), new THREE.Matrix4()];
+void B;

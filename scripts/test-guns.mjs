@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const OFF = process.argv[2] === 'off';
-globalThis.location = { search: OFF ? '?guns=0' : '' };
+globalThis.location = { search: OFF ? '?guns=0' : '?fight=0' }; // (as it was on one deck. The gunfight's own rules: test-gunfight.mjs)
 const { DECKS, DECKS_CP } = await import('../js/deckplan.js');
 const { PLAYER_IDS } = await import('../js/cast.js');
 const { ARMS, DRESSING, G, M, gunOf } = await import('../js/guns.js');

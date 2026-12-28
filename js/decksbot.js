@@ -34,7 +34,7 @@ export function deckJob(world, p, horde) {
     const z = lead ? o.z1 + 4 : o.z1 - 3;
     return { job: 'wait', at: [((mine % 4) - 1.5) * 1.1, 0, z - Math.floor(mine / 4)], dogs: [] };
   }
-  if (V.f) { const o = place(world, V, p, Math.max(0, mine), bots.length); return { job: o.job, at: o.at, dogs: [], alone: false }; }
+  if (V.f) { const o = place(world, V, p, Math.max(0, mine), bots.length); return { job: o.job, at: o.at, dogs: [], alone: false, hop: true }; } // (hop: they aim for themselves, in deckHands)
   if (V.act === 'altar') return go('plug', ALTAR.x + ((mine % 5) - 2) * 1.2, ALTAR.z + ALTAR.d + (!real.length || V.t > D.lone ? 0.7 : 4));
   const lords = V.lords.filter((L) => !L.dead).map((L) => ({ L, i: slotOf(h, L.id) })).filter((q) => q.i >= 0);
   const pos = ({ i }) => [h.x[i], h.z[i], h.yaw[i]];
@@ -127,11 +127,15 @@ export function deckHands(world, p, job, input) {
     const off = wrap(want - input.yaw);
     // (going the way it was going, looking the way it's shooting)
     const [f, s] = [made.f ?? 0, made.s ?? 0];
-    made.yaw = input.yaw + Math.max(-0.25, Math.min(0.25, off));
+    // (nobody's aim's perfect: it wanders, and they're a moment noticing anything new)
+    const id = h.id[i];
+    if (V.f && p.c.sawId !== id) (p.c.sawId = id), (p.c.sawAt = world.time);
+    const stray = V.f ? 0.022 * Math.sin(world.time * 3.1 + p.id.length * 7 + id) + 0.012 * Math.sin(world.time * 7.7 + id * 3) : 0;
+    made.yaw = V.f ? want + stray : input.yaw + Math.max(-0.25, Math.min(0.25, off));
     const by = made.yaw - input.yaw;
     (made.f = f * Math.cos(by) - s * Math.sin(by)), (made.s = s * Math.cos(by) + f * Math.sin(by));
     made.pitch = Math.atan2((best.at?.[1] ?? h.y[i] + KINDS[h.kind[i]].height * 0.6) - p.m.y - 1.6, Math.max(1, d));
-    made.atk = Math.abs(off) < 0.3;
+    made.atk = V.f ? Math.abs(wrap(want - (p.m.yaw ?? 0))) < 0.12 && world.time - p.c.sawAt > 0.35 : Math.abs(off) < 0.3;
     return made;
   }
   if (!job.hit) return made;

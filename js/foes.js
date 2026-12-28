@@ -404,6 +404,7 @@ function frank(world, V, f, i, dt, q) {
   const d = Math.hypot(m.x - h.x[i], m.z - h.z[i]);
   if (plug && d < C.tug && Math.abs(m.y - h.y[i]) < 0.8) return go('tug'), say(world, 'tug', { id: f.id });
   if (!plug && d < C.near && Math.abs(m.y - h.y[i]) < 1.2) {
+    if (d < 1.2) shift(h, i, ((h.x[i] - m.x) / (d || 1)) * 2.4 * dt, ((h.z[i] - m.z) / (d || 1)) * 2.4 * dt, 0.3); // (not right up against you: you'd be looking at the inside of his helmet)
     face(h, i, m.x - h.x[i], m.z - h.z[i], 8, dt);
     if (f.cd <= 0 && (V.f.maul.get(q.id) ?? 0) < C.at) V.f.maul.set(q.id, (V.f.maul.get(q.id) ?? 0) + 1), go('wind', C.wind);
     return;
@@ -561,7 +562,7 @@ function watch(world, V, f, i, dt, _, up) {
   h.yaw[i] += 0.7 * dt;
   for (const p of up) if (Math.hypot(p.m.x - f.at[0], p.m.y + 0.6 - f.at[1], p.m.z - f.at[2]) < f.R) {
     const near = (f.sore_ ??= {});
-    near[p.id] = (near[p.id] ?? 0) + (p.c.maxHp / P.dome.drain) * dt;
+    near[p.id] = (near[p.id] ?? 0) + (p.c.maxHp / (P.dome.drain * (f.R > 4 ? 1.7 : 1))) * dt;
     if (near[p.id] > 4) world.hurt(p, Math.floor(near[p.id]), f.at[0], f.at[2], true), (near[p.id] = 0);
     face(h, i, p.m.x - h.x[i], p.m.z - h.z[i], 5, dt);
   }

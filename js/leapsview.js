@@ -33,7 +33,7 @@ export class Station extends Opening {
     this.decks?.update(d, dt, time, gateOn);
   }
   film(d, dt) {
-    return this.nearly?.film(d) || this.leaps.film?.(d, dt) || super.film(d, dt);
+    return this.nearly?.film(d) || this.decks?.tiers?.film(d, dt) || this.leaps.film?.(d, dt) || super.film(d, dt);
   }
   react(e) {
     if (e.k === 'leap') this.leaps.react(e);

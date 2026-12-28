@@ -25,6 +25,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DEATH } from './director.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { hangingOn } from './hanging-on.js';
+import { frankClips } from './frankclips.js';
 import { costumeClips } from './costume-clips.js';
 
 export const CAST_FPS = 24;
@@ -242,6 +243,7 @@ const SITTING = {
   },
 };
 const MADE = {
+  frank: frankClips(ramp), // (level 3's, in what's left of a spacesuit: spacefranks.js)
   psycho: { ...SITTING, ...hangingOn },
   intern: {
     ...SITTING,

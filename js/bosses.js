@@ -27,7 +27,7 @@ export function wakeBoss(world, V, what, many) {
   const parts = what === 'ghrill' ? 2 : 3;
   const L = { id: h.id[i], what, part, parts, stage: 0, hp: part * parts, max: part * parts, do: 'come', t: 1.5, n: 0, cd: 1, at, side: 1, aim: 0 };
   h.hp[i] = 1e6; // (how much it's got left is ours to say: guardBoss)
-  V.boss = L;
+  V.boss = now = L;
   say(world, 'up', { id: L.id, who: what });
   if (what === 'ghrill') home(world, V, L);
   V.bossGuard = guardBoss, (V.lights = lights), (V.domeGone = (id) => { if (V.boss?.id === id) doing(V.boss, 'reel', B.ghrill.reel); });
@@ -36,10 +36,14 @@ export function wakeBoss(world, V, what, many) {
 function home(world, V, L) {
   L.dome = dropDome(world, V, [L.side * B.ghrill.side, 4, Z(B.ghrill.z)], B.ghrill.dome, 2.1)?.id;
 }
+let now = null;
+const V_ = (h, i) => now?.id === h.id[i] && now.do === 'jam';
 function lights(h, i) {
   const s = -Math.sin(h.yaw[i]);
   const c = -Math.cos(h.yaw[i]);
   const at = (up, out, r) => [h.x[i] + s * out, h.y[i] + up, h.z[i] + c * out, r];
+  // (stuck, it's his back you've got: and there's the light, coming through the cracks in it)
+  if (h.kind[i] === CARVER && V_(h, i)) return at(3.1, -0.75, 0.95);
   return h.kind[i] === CARVER ? at(4.4, 0.9, 0.75) : h.kind[i] === STARER ? at(5.55, 0.6, 0.62) : at(4.5, 0.4, 0.62);
 }
 // How much of a hit counts; and what happens when it's lost another third

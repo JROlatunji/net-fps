@@ -110,7 +110,9 @@ function shoot(world, p, input) {
     let wall = rayWall(...o, ...d, V ? 80 : G.range);
     const stop = V && shield(V, h, o, d, wall);
     if (stop) wall = stop.t;
-    const hit = aimed(h, o, d, wall, V);
+    let hit = aimed(h, o, d, wall, V);
+    // (they're wider than the lid's in front of them: it's where the middle of them is that counts)
+    if (stop && hit && hit.mid > stop.t) hit = null;
     const t = hit ? hit.t : wall;
     const at = o.map((v, i) => r2(v + d[i] * t));
     if (!hit) { to.push([...at, stop ? 3 : wall < G.range ? 0 : -1, stop?.id ?? 0]); continue; }
@@ -186,7 +188,7 @@ function aimed(h, [ox, oy, oz], [dx, dy, dz], range, V = null) {
     const t = Math.max(0, mid - Math.sqrt((r * r - off * off) / flat));
     if (t > range || (best && t > best.t)) continue;
     const y = oy + dy * t;
-    if (y > h.y[i] - 0.3 + (V ? footOf(h, i) : 0) && y < h.y[i] + (V ? tallOf(V, h, i) : k.height) + 0.3) best = { i, t };
+    if (y > h.y[i] - 0.3 + (V ? footOf(h, i) : 0) && y < h.y[i] + (V ? tallOf(V, h, i) : k.height) + 0.3) best = { i, t, mid };
   }
   return best;
 }

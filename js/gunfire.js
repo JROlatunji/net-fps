@@ -88,6 +88,7 @@ export class Gunfire {
     let missed = false;
     for (const [x, y, z, what, id, n, crit] of e.to) {
       const p = V(x, y, z);
+      if (what === 3) { this.fx.push({ p, start: this.t, color: '#bfeaff', n: null, seed: Math.random() * 31 }), this.mix?.miss(p, cam), this.view.foes?.ping(id); continue; } // (on a lid, or a dome)
       if (what > 0) this.damage(p, { n: mine ? n : null, crit, dead: what === 2, color, mine });
       else if (what === 0 && !missed) (missed = true), mine && this.fx.push({ start: this.t, p, color, trail: true, miss: true, spent: true }), this.mix?.miss(p, cam);
       void id;
@@ -201,9 +202,9 @@ export class Gunfire {
       if (shield.age > 0.15 && t >= (this.nextHorn ?? 0)) this.mix?.klaxon(shield.age < 1.6 ? 0.34 : 0.2), (this.nextHorn = t + 0.68), (this.horns = (this.horns ?? 0) + 1);
     } else if (this.nextHorn) this.mix?.hush(), (this.nextHorn = 0);
     this.shadow.count = 0;
-    for (const g of game.dogs.values()) if (g.kind === KNEELER && g.y > -0.2) this.pad(g.x, g.z, 1);
+    for (const g of game.dogs.values()) if (g.y > -0.2 && (g.kind === KNEELER || (g.kind > 33 && !(g.kind === 34 && g.y > 4.6)))) this.pad(g.x, g.z, g.kind === KNEELER ? 1 : g.kind === 38 ? 0.8 : 0.5, g.y);
     // (it goes in with the rest of them, and it's gone by the flash)
-    for (const o of this.view.ends.all) if (o.on && o.kind === 'runner') this.pad(o.at.x, o.at.z, 1 - o.u.t.value);
+    for (const o of this.view.ends.all) if (o.on && o.kind === 'runner') this.pad(o.at.x, o.at.z, 1 - o.u.t.value, o.baseY ?? 0);
     this.shadow.instanceMatrix.needsUpdate = true;
     const { busy } = this;
     this.heroes.forEach(({ m, geo }, i) => {
@@ -242,9 +243,9 @@ export class Gunfire {
       if (t >= this.nextBreath) { if (near.length) this.mix.nearby(one(t + 2), cam, true); this.nextBreath = t + 1.47 + seed(t); }
     }
   }
-  pad(x, z, k) {
+  pad(x, z, k, y = 0) {
     if (this.shadow.count >= 150 || k < 0.02) return;
-    this.shadow.setMatrixAt(this.shadow.count++, _M.compose(_p.set(x, 0.016, z), this.down, _v.set(1.95 * k, 2.6 * k, 1)));
+    this.shadow.setMatrixAt(this.shadow.count++, _M.compose(_p.set(x, y + 0.016, z), this.down, _v.set(1.95 * k, 2.6 * k, 1)));
   }
 
   // --- Once the camera's where it's going to be ---
