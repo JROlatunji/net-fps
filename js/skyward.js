@@ -1,9 +1,9 @@
-// The cake in orbit, at the end of level 1 (his, the Groom, Dec 29: you see it off from the street till it's gone, and then it's straight to it up there, “flying past the space station”: he didn't want to follow it up). The street's scenery.js
-// launchCake, and game.js cutCamera asks for this from DEATH.space on. The station's out of level 3's opening (opening.js), before anybody'd got to it. All of it's worked out from T alone (s into the scene: director.js DEATH), so everybody sees the
-// same. How it's shot, and the man outside, are Claude's, NOT approved.
+// The cake going into orbit, at the end of level 1 (his, the Groom, Dec 29: you see it off from the street till it's gone, and then it “needs to show the cake passing through the clouds, then orbit, then past the space station”; you're there each
+// time, you don't follow it up). The street's scenery.js launchCake, and game.js cutCamera asks for this from DEATH.clouds on. The station's out of level 3's opening (opening.js), before anybody'd got to it. All of it's worked out from T alone (s into
+// the scene: director.js DEATH), so everybody sees the same. How it's shot, and the man outside, are Claude's, NOT approved.
 import * as THREE from 'three';
 import { DEATH as D } from './director.js';
-import { V, clamp, mix, soft, some } from './doomkit.js';
+import { NOISE, V, clamp, mix, soft, some } from './doomkit.js';
 import { Bits } from './office.js';
 import { Opening } from './opening.js';
 import { Rescue } from './rescue.js';
@@ -22,8 +22,8 @@ export class Skyward extends Rescue {
     const own = Object.assign(Object.create(game), { lambert: (o) => game.lambert({ ...o, fog: false }) });
     super({ game: own, hear: (name, level, wait, rate) => game.sound?.sfx(name, level, wait, rate) }, cake);
     this.over = new Set();
-    this.high = new THREE.Group(), this.root.add(this.high);
-    this.todo = [() => this.her_(cake), () => this.orbit(), () => this.station(), () => this.him(), () => this.settle()];
+    this.high = new THREE.Group(), (this.there = new THREE.Group()), (this.sky_ = new THREE.Group()), this.root.add(this.high, this.sky_), this.high.add(this.there);
+    this.todo = [() => this.her_(cake), () => this.weather(), () => this.orbit(), () => this.station(), () => this.him(), () => this.settle()];
   }
   // Her: as she is in the street, on her own
   her_(cake) {
@@ -31,6 +31,23 @@ export class Skyward extends Rescue {
     const c = cake.clone(true);
     c.traverse((o) => { if (o.isPoints) (o.visible = false); if (!o.isMesh) return; (o.material = this.keep([o.material].flat()[0].clone())), o.material.color?.setScalar(1.15), (o.material.fog = false), (o.visible = o.name !== 'Linen'), (o.userData = { shared: true }); });
     c.visible = true, c.position.set(0, cake.showTiers ? -0.85 : -0.5, 0), c.rotation.set(0, 0, 0), c.scale.setScalar(cake.showTiers ? 0.48 : 1), this.cake.add(c);
+  }
+  // The clouds she comes up through, over the city, with the moon on them
+  weather() {
+    const to = this.sky_;
+    this.put(new THREE.SphereGeometry(900, 24, 16), this.shade({ side: THREE.BackSide, depthWrite: false, vertexShader: 'varying vec3 p; void main() { p = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec3 p; void main() { float h = p.y; vec3 c = mix(vec3(.2, .26, .44), vec3(.035, .045, .12), smoothstep(-.04, .5, h)); c = mix(c, vec3(.5, .34, .2), .5 * smoothstep(.02, -.3, h)); gl_FragColor = vec4(floor(c * 40. + .5) / 40., 1.); }' }), to, -20);
+    const sheet = this.keep(new THREE.PlaneGeometry(1, 1));
+    // (id: which one it is; thin: how much of it's left)
+    const cloud = (id, pale) => this.shade({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { id: { value: id }, thin: { value: 0 }, pale: { value: pale } }, vertexShader: 'varying vec2 at; void main() { at = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+      fragmentShader: `uniform float T, id, thin, pale; varying vec2 at; ${NOISE} float d(vec2 a) { vec2 q = a * 2. - 1.; return fbm(vec3(a * vec2(3.2, 2.2) + id * 3.7, id + T * .05)) * 1.5 + .28 - dot(q, q) * 1.05 - thin; } void main() { float a = d(at); if (a < .06) discard; float lit = clamp((a - d(at + vec2(.05, .1))) * 2.6 + .2 + pale + .75 * (at.y - .5), 0., 1.); vec3 c = mix(vec3(.1, .12, .25), vec3(.66, .73, .94), floor(lit * 7. + .5) / 7.); gl_FragColor = vec4(c, min(1., floor(a * 9. + .5) / 5.)); }` });
+    const add = (n, pale = 0) => { const m = new THREE.Mesh(sheet, cloud(n, pale)); to.add(m); return m; };
+    // [where, how big]: a floor of them, going back a long way
+    this.floor = Array.from({ length: 46 }, (_, n) => { const m = add(n), z = 5 - 95 * (n / 46) ** 1.5, wide = 9 + 0.62 * (12 - z); m.position.set((some(n, 201) * 2 - 1) * wide, -4.6 - 1.6 * some(n, 202) - 0.02 * Math.max(0, z) * 40, z), m.scale.set(15 + 15 * some(n, 203) - z * 0.12, 7 + 4 * some(n, 204) - z * 0.05, 1); return m; });
+    // what she throws up as she comes out of it, and a couple she goes behind, higher up
+    this.puffs = Array.from({ length: 16 }, (_, n) => add(60 + n, 0.38));
+    // and what's between you and her, till she's out of it
+    this.front = [[-7, -3.3, 4.6, 19, 7.4], [6.5, -3.5, 4.9, 18, 7.6], [0.2, -3.2, 4.2, 15, 6.6], [-1, -3.9, 5.6, 21, 6.4]].map(([x, y, z, w, h], n) => { const m = add(80 + n, 0.1); m.position.set(x, y, z), m.scale.set(w, h, 1); return m; });
+    this.wisps = [[-3, 9.5, 2.5, 13, 3], [5, 13, 1.5, 15, 3.4], [-7, 15.5, -4, 18, 4]].map(([x, y, z, w, h], n) => { const m = add(90 + n); m.position.set(x, y, z), m.scale.set(w, h, 1), (m.material.uniforms.thin.value = 0.3); return m; });
   }
   orbit() {
     const { root } = this;
@@ -52,23 +69,23 @@ export class Skyward extends Rescue {
     const { game } = this;
     const paint = (this.paint = this.keep(game.lambert({ vertexColors: true, side: THREE.DoubleSide })));
     this.place = Object.assign(Object.create(Opening.prototype), { game, paint, root: new THREE.Group() });
-    this.place.buildStation(), (this.place.dawn.visible = false), this.high.add(this.place.root);
+    this.place.buildStation(), (this.place.dawn.visible = false), this.there.add(this.place.root);
     // (there's somebody in: a light in some of its windows)
     const lit = new Bits();
     for (const x of [-18, 18]) for (let z = -54; z < -6; z += 2.4) if (some(z + x, 3) > 0.45) for (const e of [-1, 1]) lit.box(x + e * 2.62 - 0.04, x + e * 2.62 + 0.04, -9.6, -9.2, z, z + 0.7, '#ffe2a0');
     for (const [x, z] of [[-6, -6], [5, -6], [11, -6], [-12, -6]]) for (const k of [0, 1.1]) lit.add(new THREE.CircleGeometry(0.34, 8).translate(x + k, -2, z + 2.19), '#ffe2a0');
-    this.high.add(lit.mesh(this.keep(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false }))));
+    this.there.add(lit.mesh(this.keep(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false }))));
     this.lights = [new THREE.HemisphereLight(0x8fa4d8, 0x2a2436, 0.75), new THREE.DirectionalLight(0xffe6c0, 1.7)];
     this.lights[1].position.set(0.55, 0.5, -0.35), this.root.add(...this.lights);
   }
   // The one man outside, mending something. He's got a spanner
   him() {
-    this.man = new Spaceman(this.game), this.high.add(this.man.root);
+    this.man = new Spaceman(this.game), this.there.add(this.man.root);
     const b = new Bits();
     b.box(-0.34, 0.34, -0.35, 0.1, -0.3, 0.3, '#8d949c').box(-0.28, 0.28, 0.1, 0.13, -0.24, 0.24, '#c9ced4').box(-0.2, 0.02, 0.13, 0.17, -0.14, 0.14, '#23282e').box(0.08, 0.2, 0.13, 0.17, -0.14, -0.04, '#e8a81c');
-    this.box = b.mesh(this.paint), this.box.position.copy(HIM).add(V(-0.42, 0.42, 0.62)), this.high.add(this.box);
-    this.spanner = new Bits().box(-0.03, 0.03, -0.42, 0, -0.015, 0.015, '#cfd5da').box(-0.07, 0.07, -0.5, -0.4, -0.02, 0.02, '#cfd5da').mesh(this.paint), this.high.add(this.spanner);
-    this.line = this.put(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[1.05, 0.85, 1.3], [1.7, 1.25, 0.6], [2.1, 0.7, -0.6], [2.3, -0.75, -1.4]].map((p) => V(...p))), 16, 0.025, 4), this.keep(new THREE.MeshBasicMaterial({ color: 0xe8e2c8, fog: false })), this.high);
+    this.box = b.mesh(this.paint), this.box.position.copy(HIM).add(V(-0.42, 0.42, 0.62)), this.there.add(this.box);
+    this.spanner = new Bits().box(-0.03, 0.03, -0.42, 0, -0.015, 0.015, '#cfd5da').box(-0.07, 0.07, -0.5, -0.4, -0.02, 0.02, '#cfd5da').mesh(this.paint), this.there.add(this.spanner);
+    this.line = this.put(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[1.05, 0.85, 1.3], [1.7, 1.25, 0.6], [2.1, 0.7, -0.6], [2.3, -0.75, -1.4]].map((p) => V(...p))), 16, 0.025, 4), this.keep(new THREE.MeshBasicMaterial({ color: 0xe8e2c8, fog: false })), this.there);
   }
 
   // Everybody's screen, every frame from D.space on
@@ -86,10 +103,39 @@ export class Skyward extends Rescue {
     const shake = (k) => cam.position.add(_s.set((some(Math.floor(T * 30), 1) - 0.5) * k, (some(Math.floor(T * 30), 2) - 0.5) * k, (some(Math.floor(T * 30), 3) - 0.5) * k));
     this.noises(T);
     u.T.value = T;
-    this.past(T - D.space, cam, lens, shake, tall);
+    const where = T < D.orbit ? 0 : T < D.space ? 1 : 2;
+    (this.sky_.visible = !where), (this.high.visible = where > 0), (this.there.visible = where > 1), (this.star.visible = false), (this.cake.visible = true);
+    if (where) this.high.add(this.stars); else this.sky_.add(this.stars);
+    [this.through, this.round, this.past][where].call(this, T - [D.clouds, D.orbit, D.space][where], cam, lens, shake, tall);
     cam.updateMatrixWorld();
     this.stars.position.copy(cam.position), (this.facing.q = this.facing.want(cam, this.globe.position, this.globe.scale.x)), this.facing.uniforms.earthTurn.value.setFromMatrix4(_m.makeRotationFromQuaternion(this.facing.q));
     return clamp((T - (D.end - 0.32)) / 0.28);
+  }
+  // Up out of the clouds, and past you, and on
+  through(t, cam, lens, shake, tall) {
+    const out = 0.6; // she's through
+    const f = t - out, y = -1 + 8.5 * f + (f > 0 ? 3 * f ** 3 : 0);
+    this.cake.position.set(0.3 * f, y, 2.6 - 0.8 * f), this.cake.rotation.set(0.35 + 0.5 * t, t * 4, 0.3 * Math.sin(t * 3)), this.cake.scale.setScalar(1.7);
+    cam.position.set(1.6, 0.9, tall ? 13 : 10.5), cam.lookAt(0.2, mix(-0.6, Math.min(y, 40), soft((t - 0.45) / 1.0) * 0.9), 0), lens(62), shake(0.16 * soft(1 - Math.abs(f - 0.1) / 0.5));
+    for (const m of this.floor) m.quaternion.identity();
+    this.puffs.forEach((m, n) => {
+      const g = f + 0.12 - 0.2 * some(n, 211);
+      m.visible = g > 0 && g < 1.9;
+      if (!m.visible) return;
+      const a = n * 2.4, far = (1.2 + 5.5 * some(n, 212)) * (1 - Math.exp(-2.2 * g));
+      m.position.set(Math.cos(a) * far, -2.6 + (Math.sin(a) > 0 ? 1.3 : 2 + 4 * some(n, 213)) * (1 - Math.exp(-1.9 * g)) - 0.7 * g * g, 1.4 + Math.sin(a) * far * 0.7 - (Math.sin(a) > 0 ? 0 : 0.8)), m.scale.setScalar((1.8 + 2.2 * some(n, 214)) * (0.5 + 0.9 * (1 - Math.exp(-2 * g)))), (m.material.uniforms.thin.value = 0.02 + 0.85 * (g / 1.9) ** 1.3), m.quaternion.copy(cam.quaternion);
+    });
+    this.wisps.forEach((m) => m.quaternion.copy(cam.quaternion));
+    this.lights[0].intensity = 1.1, (this.lights[1].intensity = 1.2);
+  }
+  // In orbit: all by herself, and the whole Earth going round under her
+  round(t, cam, lens, shake, tall) {
+    this.globe.scale.setScalar(4000), this.globe.position.set(-900, -5000, -1900), (this.globe.visible = true);
+    const k = t / (D.space - D.orbit);
+    this.cake.position.set(mix(-4.6, 2.3, k), mix(-1.9, 0.9, soft(k)), mix(3, -1.5, k)), this.cake.rotation.set(0.5 + 0.7 * t, 1.2 * t, 0.4 + 0.25 * t), this.cake.scale.setScalar(1);
+    cam.position.set(mix(-0.6, 0.5, k), 1.4, 8), _look.set(mix(-1.3, 1.6, soft(k)), -1.1, -2), cam.lookAt(_look), lens(tall ? 62 : 56);
+    this.sun.forEach((s, n) => { s.position.set(cam.position.x + (tall ? 1700 : 4300), cam.position.y - 1700, cam.position.z - 8600 + n * 4), s.lookAt(cam.position); });
+    this.lights[0].intensity = 0.8, (this.lights[1].intensity = 1.7);
   }
   // And there she goes: over the top of it, and him, and off
   past(t, cam, lens, shake, tall) {
@@ -141,6 +187,7 @@ export class Skyward extends Rescue {
 const [_v, _w, _u, _s, _d, _at, _look, _up] = [V(), V(), V(), V(), V(), V(), V(), V(0, 1, 0)];
 const _m = new THREE.Matrix4();
 const SOUNDS = [
-  // (you can't hear a thing up there. Nearly)
+  // (and once you're up there you can't hear a thing. Nearly)
+  [D.clouds + 0.45, 'flood', 1, 1.2], [D.clouds + 1, 'flood', 0.7, 0.7], [D.orbit + 0.05, 'bell', 0.35, 1.3],
   [D.space + 0.2, 'bell', 0.35, 1.5], [D.space + 1.5, 'clang', 0.12, 1.6], [D.space + 1.95, 'clang', 0.12, 1.7], [D.space + 2.4, 'clang', 0.14, 1.6], [D.space + 3.3, 'clang', 0.14, 1.7], [D.space + 4.8, 'fizzing', 0.3, 0.6], [D.star + 0.05, 'bell', 0.7, 2],
 ];

@@ -1971,11 +1971,11 @@ export class Game {
     this.cutQuat = this.camera.quaternion.clone();
   }
 
-  // The cake's in orbit (skyward.js): put together a bit a frame while the thing's still dying. True while that's all there is to see
+  // The cake's in the clouds, and then in orbit (skyward.js): put together a bit a frame while the thing's still dying. True while that's all there is to see
   upward() {
     if (this.cutT > 0.5 && this.scenery.cake) this.skyward ??= new Skyward(this, this.scenery.cake);
     if (!this.skyward) return false;
-    if (this.cutT < DEATH.space) return this.skyward.prepare(), false;
+    if (this.cutT < DEATH.clouds) return this.skyward.prepare(), false;
     this.hud.setCinematic(true);
     this.blackout(this.skyward.film(this.cutT));
     return true;
