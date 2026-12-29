@@ -22,6 +22,8 @@ const PLACES = {
   chaps: [[2, 2, -218], [0, 7, -231], go('futlong', 195, 'V.spent = 105; w.tick(6.2);'), 0.05],
   concert: [[2, 4, -238], [0, 7.4, -226], go('plug', 145, 'window.__game.net.world.gates.veil1 = 0; w.put(w.me, 0, -240); w.tick(6.1);'), 0.02],
   concert2: [[0, 4, -240], [0, 7, -226], go('plug', 145, 'window.__game.net.world.gates.veil1 = 0; w.put(w.me, 0, -240); w.tick(10.3);'), 0.02],
+  module: [[-6, 4, -228], [3, 7, -240], go('middle', 200, 'window.__game.net.world.gates.veil0 = 0; w.tick(1.2);'), 0.05],
+  volley2: [[1, 4, -236], [-3, 6.6, -226], go('plug', 145, 'window.__game.net.world.gates.veil1 = 0; w.put(w.me, 0, -240); w.tick(12.25);'), 0.02],
   behind: [[0, 4, -231], [0, 2.4, -214], go('plug', 145, 'window.__game.net.world.gates.veil1 = 0; w.put(w.me, 0, -240); w.tick(4);'), 0.02],
   come1: [[3, 0, -186], [0, 5, -207], go('vurst', 240, 'w.tick(1.9);'), 0.05],
   come2: [[3, 0, -186], [0, 5, -206], go('vurst', 240, 'w.tick(2.85);'), 0.05],
@@ -121,7 +123,7 @@ await Promise.all([...groups].map(async ([, list]) => {
     await page.goto(`http://127.0.0.1:${server.address().port}/?level=3&cp=25`);
     await page.waitForFunction(() => window.__game?.stats.frames > 3, null, { timeout: 60000 });
     await page.evaluate(() => { document.querySelector('[data-action="solo"]').click(); });
-    await page.evaluate(() => { const b = window.__game.bots; for (const c of ['maid', 'bestman', 'caterer']) b?.add(c); });
+    await page.evaluate((more) => { const b = window.__game.bots; for (const c of ['maid', 'bestman', 'caterer', ...Array(more).fill(undefined)]) b?.add(c); }, Number(process.env.MORE ?? 0));
     await page.waitForFunction(() => { const d = window.__game.net?.world?.dir; if (['ambush', 'nearly'].includes(d?.stage)) d.t = 99; return d?.dk?.t > 0.2; }, null, { timeout: 60000 });
     await page.evaluate(([at, to, prep, run, SHOOT, up]) => {
       const g = window.__game;
@@ -154,6 +156,8 @@ await Promise.all([...groups].map(async ([, list]) => {
       g.render();
     }, [at, to, prep, run, Boolean(process.env.SHOOT), up]);
     await page.screenshot({ path: join(dir, `${name}.png`) });
+    // INFO=1: what it took to draw, and to send
+    if (process.env.INFO) console.log(name, await page.evaluate(() => { const g = window.__game, i = g.renderer.info; i.autoReset = false; i.reset(); g.render(); const r = { calls: i.render.calls, tris: i.render.triangles, alive: g.net.world.horde.alive, dogs: g.dogs.size }; i.autoReset = true; const t = performance.now(); for (let k = 0; k < 20; k++) g.updatePlay(1 / 60); return JSON.stringify({ ...r, step: ((performance.now() - t) / 20).toFixed(1) }); }));
     console.log(name);
   }
   await page.close();

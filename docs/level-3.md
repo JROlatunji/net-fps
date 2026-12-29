@@ -610,14 +610,23 @@ The pictures are concepts (Dec 26, NOT approved): modelled in code and drawn by 
 
 **The biggest risk:** first-person jumping on a phone is hard sober. If step 1 doesn't feel good there, phones get help first (a mark where you're going to land), then shorter gaps.
 
+## How it's laid out (his, Dec 29: the map, “Five Minutes to Cake battle plan”)
+
+It takes the place of everything above about who comes when in the last fight. What's his is quoted; where things are, and every number, is Claude's, **not approved**.
+
+- **Everybody on a tier's there at once** (`js/ranks.js`). “Some attack immediately, others walk slowly towards the center where the group is, while other groups of enemies hide inside these shields.” No Franks. No Gluttons in a bubble (“that's unfair”), and they don't follow you into one.
+- **Bubbles** are 10 m across, up to 22 in each. They wait till one of you's in there with them, and a moment longer. Nothing gets in or out. Kill the heart and they reel. Being in there doesn't hurt: they do.
+- **Bosses come when they come** (`T` in `js/gunfight.js`): Vurst at 0:45, Fûtlong at 1:45 with his Chaperones, who've got to go before he can be hurt. Or 3 s after there's nobody left. When one dies, whatever's still in a bubble's let out. (If Vurst's still alive at 1:45, Fûtlong waits for him: he's no use up there with the way shut.)
+- **A veil in front of the module** till Fûtlong's dead. The top tier itself is open once Vurst is.
+- **The magnet:** 75 s in the ring. Everybody behind you, on both tiers, at once; the bubbles go one at a time, the nearest first. A third of the Kneelers who aren't in one are after the plug. You can win with Ghrill alive.
+- **Ghrill's concert** (`js/concert.js` who and when, `js/choirsong.js` what you hear). “Make the choir sing and fire in the same tune and beat as the music.” The music drops out as the magnet goes in, and comes back on the first beat of the breakdown, on everybody's phone, so they and it are together. Four bars, over and over: the left of them, the right, one after another, and all of them. Shoot them and there's another lot in four bars; kill her and there isn't.
+- Everybody hits less hard than they did, once and for all, since there are so many more of them at a time.
+
 ## How it's balanced
 
-His (Dec 29): the only things to move are how many enemies there are and how much the bosses have (“Lock enemy types”), winnable in 3:50 on average, won 70% of the time, for every number of you (on your own it'd have been all right if it couldn't be). `js/cakebalance.js` has a row for 1 to 8 (more than 8, as for 8): a number for each lot of enemies as it arrives (18 lots: “separate multipliers per enemy group”) and one for each boss. `scripts/balance.mjs` plays the fight over and over with the bots (`check` to see how it stands, `tune` to look for better numbers), counting first attempts only.
+His (Dec 29): “changing the number of enemies and health of bosses to achieve a win rate that is challenging but winnable after about 4-5 tries across the playcounts”. `js/cakebalance.js` has a row for 1 to 8 (more than 8, as for 8): how many in the open and how many in bubbles, for the bottom, the middle and the end; and the three bosses. Every time you lose, there's a bit less of all of it, down to `EASE.least`. `scripts/balance.mjs` plays it over and over with the bots (`check`, `tune`).
 
 - The bots are of “ordinary” skill. They're not his guests: play it, and say which way it's wrong.
-- What's left over after rounding is owed to the next time that lot comes round, and every sort in a part of the fight turns up at least once, however small the number.
-- The opening's Kneelers are never fewer than written, except on your own (and then never fewer than three in a rush).
-- Whoever's driving a mob of Franks is counted like anybody else.
 
 ## To decide
 

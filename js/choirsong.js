@@ -19,9 +19,10 @@ export class ChoirSong {
   // Two mouths, one open and one not, and a big room
   room() {
     const { ctx } = this;
-    if (this.out?.context === ctx) return;
+    if (this.with === ctx) return;
+    this.with = ctx;
     const gain = (v, to) => { const g = ctx.createGain(); (g.gain.value = v), to && g.connect(to); return g; };
-    this.out = gain(0.34 * (this.game.sound.level ?? 1), this.game.sound.bed ?? ctx.destination);
+    this.out = gain(0.48 * (this.game.sound.level ?? 1), this.game.sound.bed ?? ctx.destination);
     const wet = gain(0.5, this.out);
     for (const [t, back] of [[0.113, 0.62], [0.171, 0.58], [0.263, 0.5]]) { const [d, f, g] = [ctx.createDelay(1), ctx.createBiquadFilter(), gain(back)]; (d.delayTime.value = t), (f.type = 'lowpass'), (f.frequency.value = 2400), wet.connect(d), d.connect(f), f.connect(g), g.connect(d), f.connect(gain(0.5, this.out)); }
     const mouth = (list, loud) => { const into = gain(loud); for (const [f, q, k] of list) { const b = ctx.createBiquadFilter(); (b.type = 'bandpass'), (b.frequency.value = f), (b.Q.value = q), into.connect(b), b.connect(gain(k * q * 0.32, this.out)), b.connect(gain(k * q * 0.12, wet)); } return into; };
