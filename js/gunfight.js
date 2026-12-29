@@ -8,6 +8,7 @@ import { BLOCKS, COVER_GATES, CRATES, DOMES, ISLES, HILL, MODULE, PLUG, RIFTS, T
 import { DOING, add, addPair, addSinger, doing, dropDome, guard, killed, newFoes, packFoes, pull, say, stepFoes, P as FOES } from './foes.js';
 import { addWall, stepWalls } from './lidwall.js';
 import { chaperone, packRites } from './rites.js';
+import { lasts } from './doomed.js';
 import { BUSY } from './vurst.js';
 import { bossGone, packBoss, stepBoss, wakeBoss } from './bosses.js';
 
@@ -17,7 +18,7 @@ export const T = {
   pace: [0.6, 1.7, 1.5], // behind that, fewer of them; ahead of it, more: from, to, how quickly
   many: [1, 1], alone: 0.7, // how many Franks, at the bottom and in the middle: times what's written below
   quiet: [4, 5, 0, 10], // s of nothing after each
-  late: 4.6, won: 7.5,
+  won: 7.5, // (and how long it takes to lose: doom.js)
   hill: { long: 75, tug: 1.6, sing: 0.5, pulls: [0.25, 0.5, 0.75], every: 3.6 },
 };
 const DOWN = [[-15, 0, Z(20.4)], [20, 0, Z(20.4)]]; // where they come up on the bottom tier: this side of the veil
@@ -41,7 +42,7 @@ export function stepFive(world, V, dt, many, up, d) {
   const h = world.horde;
   if (V.act === 'late') {
     // (that's it: it's gone over your heads, and down. Nobody gets hurt, watching)
-    if (V.t > T.late && !world.fail) world.fail = 0.05;
+    if (V.t > lasts(d.late ?? 1) && !world.fail) world.fail = 0.05;
     return;
   }
   V.clock -= dt, (V.spent += dt), (V.legT += dt);
@@ -51,7 +52,7 @@ export function stepFive(world, V, dt, many, up, d) {
   V.kneelers = (n) => { for (let j = 0; j < n; j++) over(world, V, up); };
   if (V.clock <= 0) {
     (V.act = 'late'), (V.t = 0), (V.clock = 0);
-    d.late = (d.late ?? 0) + 1;
+    V.late = d.late = (d.late ?? 0) + 1;
     return void say(world, 'late');
   }
   stepBoss(world, V, dt, up);
@@ -296,7 +297,7 @@ void CHASING;
 
 // For the snapshot: the clock; how far on it is; the hill: how much it's charged, if somebody's in the ring, if it's going backwards; and everybody
 export const packFive = (V) => ({
-  cl: r1(V.clock), lg: LEGS.indexOf(V.leg),
+  cl: r1(V.clock), lg: LEGS.indexOf(V.leg), ...(V.act === 'late' ? { lt: Math.min(2, V.late ?? 1) } : {}),
   ...(V.leg === 'hill' ? { hd: Math.round((V.charge / V.long) * 1000) / 1000, in: V.on ?? 0, bk: V.back ?? 0, pu: V.pulled } : {}),
   ...(V.rites?.() ?? {}), ...packFoes(V), ...packBoss(V, DOING),
 });

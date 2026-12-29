@@ -3,6 +3,8 @@
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { castModel } from './cast.js';
+import { Doom } from './doom.js';
+import { D, SHORT } from './doomed.js';
 import { BLOCKS, BOOM, COVER_GATES, CRATES, FLIGHTS, GALLERY, HILL, ISLES, LOW, MODULE, PLUG, RAILS, RIFTS, SCREENS, SMASHED, STEPS, TALL, TIERS, VEILS, WRECKS, Z } from './tiers.js';
 import { T as RULES } from './gunfight.js';
 
@@ -17,7 +19,6 @@ const some = (n, k = 1) => (((Math.sin(n * 127.1 + k * 311.7) * 43758.5453) % 1)
 const VIOLET = 0xb65cff;
 const FIRE = 0xff7a20;
 const floorOf = (z) => TIERS.findLast((t) => z >= t[2])[4];
-const YORK = V(0, -900, 0); // (a long way off: nobody'll see it from up there)
 
 // What never moves. box, beam, can, tone: decksview.js still()'s, and list what they put things on
 export function tiersLook(view, { box, beam, can, tone: plain, list }) {
@@ -431,69 +432,44 @@ export class TiersView {
     this.hushed = false;
   }
 
-  // --- Too late: where it comes down. The street off level 1, or the only bit of it that matters: a cart, and the man who has it ---
-  york() {
-    const g = (this.city = new THREE.Group());
-    g.position.copy(YORK);
-    this.root.add(g);
-    const lam = (color, o = {}) => this.keep(this.game.lambert({ color, ...o }));
-    const block = (color, x, y, z, w, h, d) => { const m = new THREE.Mesh(this.view.L.cube, lam(color)); m.position.set(x, y, z), m.scale.set(w, h, d), g.add(m); return m; };
-    block(0x3a3b42, 0, -0.25, 0, 30, 0.5, 30), block(0x8d8a84, 0, -0.1, -6, 30, 0.5, 7), block(0xd9b23a, 0, 0.01, 3.4, 30, 0.02, 0.16), block(0xd9b23a, 0, 0.01, 3.9, 30, 0.02, 0.16);
-    // (brownstones, with a light on here and there)
-    [[-10, 0x6b3b2c, 9], [-2.6, 0x7a5a42, 12], [4.8, 0x59443c, 10], [12, 0x74412f, 13]].forEach(([x, c, h], n) => { block(c, x, h / 2, -12, 7.2, h, 5); for (let i = 0; i < 3; i++) for (let y = 1.6; y < h - 1; y += 2.3) { const on = some(n * 7 + i * 3 + y, 3) > 0.55; const w = new THREE.Mesh(this.view.L.cube, this.keep(new THREE.MeshBasicMaterial({ color: on ? 0xffd68a : 0x1b2230, fog: false }))); w.position.set(x - 2.1 + i * 2.1, y, -9.46), w.scale.set(1, 1.3, 0.1), g.add(w); } });
-    const sky = new THREE.Mesh(this.keep(new THREE.SphereGeometry(60, 16, 10)), this.keep(new THREE.MeshBasicMaterial({ color: 0x141c33, side: THREE.BackSide, fog: false })));
-    g.add(sky), (this.sky = sky.material);
-    const put = (id, x, z, yaw, high) => {
+  // --- Too late: doom.js. (It's the whole of the scene, while it's on: nothing else is drawn) ---
+  film(d, dt) {
+    const k = d?.dk;
+    const on = d?.st === 'decks' && k && this.act === 'late' && this.since > D.over;
+    if (!on) { if (this.filming) (this.filming = false), this.doom?.stop(), this.undim(); return false; }
+    const { game } = this;
+    this.doom ??= new Doom(this.view, this.cake);
+    this.filming = true;
+    game.hud.setCinematic(true), document.body.classList.add('filming');
+    game.weapon.visible = false;
+    for (const o of game.scene.children) if (o !== this.doom.root && o.visible) (o.visible = false), (this.dimmed ??= new Set()).add(o);
+    const [color, much] = this.doom.film(this.since + (k.lt > 1 ? SHORT : 0), dt);
+    (this.view.night.style.background = color), (this.view.night.style.opacity = much);
+    game.filmed = true;
+    return true;
+  }
+  undim() {
+    for (const o of this.dimmed ?? []) o.visible = true;
+    this.dimmed = null;
+    (this.view.night.style.opacity = 0), (this.view.night.style.background = '#000');
+  }
+  // The man with the cart, and his cart: for doom.js to put where it likes
+  extras(into) {
+    const put = (id, high) => {
       const a = castModel(id);
       if (!a) return null;
       const o = cloneSkinned(a.scene ?? a);
-      o.traverse((m) => { if (!m.isMesh) return; m.frustumCulled = false; m.material = this.keep(this.game.lambert({ map: m.material.map ?? null, color: m.material.color ?? 0xffffff, side: THREE.DoubleSide })); });
+      o.traverse((m) => { (m.userData = { ...m.userData, shared: true }), (m.frustumCulled = false); if (m.isMesh) m.material = this.keep(this.game.lambert({ map: m.material.map ?? null, color: m.material.color ?? 0xffffff, side: THREE.DoubleSide })); });
       const b = new THREE.Box3().setFromObject(o);
       const k = high / (b.max.y - b.min.y);
-      o.scale.setScalar(k), o.position.set(x, -b.min.y * k + 0.15, z), (o.rotation.y = yaw), g.add(o);
-      return { o, a, mixer: new THREE.AnimationMixer(o) };
+      const g = new THREE.Group();
+      o.scale.setScalar(k), (o.position.y = -b.min.y * k), g.add(o), into.add(g);
+      return { o: g, a, mixer: new THREE.AnimationMixer(o) };
     };
-    this.cart = put('hotdogcart', 0.9, -4.4, 0.2, 2.5);
-    this.man = put('cartguy', -1.1, -3.7, 0.35, 1.85);
-    if (this.man) { const c = this.man.a.clips.get('Idle') ?? [...this.man.a.clips.values()][0]; if (c) this.man.mixer.clipAction(c).play(); this.man.o.traverse((b) => { if (b.isBone && /head/i.test(b.name) && !this.nod) this.nod = b; }); }
-    this.shade = new THREE.Mesh(this.keep(new THREE.CircleGeometry(1, 24).rotateX(-Math.PI / 2)), this.keep(new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.6, depthWrite: false, fog: false })));
-    this.shade.position.set(0, 0.17, -3.6), g.add(this.shade);
-    this.lights = [new THREE.PointLight(0xffc27a, 60, 30, 1.6), new THREE.PointLight(0xff6a1e, 0, 60, 1.2)];
-    this.lights[0].position.set(4, 5, 2), this.lights[1].position.set(0, 14, 2), g.add(...this.lights);
-    g.traverse((o) => (o.userData.moves = true));
-  }
-  // True while it's got the camera
-  film(d, dt) {
-    const k = d?.dk;
-    const on = d?.st === 'decks' && k && this.act === 'late' && this.since > 1.5;
-    if (!on) { if (this.city) this.city.visible = false; if (this.filming) (this.filming = false), this.unhush(); return false; }
-    const { game } = this;
-    if (!this.city) this.york();
-    this.city.visible = true, (this.filming = true);
-    const s = this.since - 1.5; // (3 s of it)
-    game.hud.setCinematic(true), document.body.classList.add('filming');
-    game.weapon.visible = false;
-    for (const o of game.remote.values()) o.group.visible = false;
-    const cam = game.camera;
-    cam.up.set(0, 1, 0);
-    const near = soft((s - 1.15) / 0.5);
-    cam.position.set(YORK.x + mix(-2.9, -1.5, near), YORK.y + mix(1.5, 0.95, near), YORK.z + mix(2.2, -1.5, near));
-    cam.lookAt(YORK.x + mix(0, -1.05, near), YORK.y + mix(1.25, 1.75, near), YORK.z - 3.8);
-    const fov = cam.aspect < 1.2 ? 72 : 50;
-    if (Math.abs(cam.fov - fov) > 0.05) (cam.fov = fov), cam.updateProjectionMatrix();
-    // a shadow. It's getting bigger. He looks at it; and then he looks up
-    this.man?.mixer.update(dt);
-    if (this.nod) this.nod.rotateX(s < 1.05 ? 0.5 * soft((s - 0.35) / 0.3) : 0.5 - 1.15 * soft((s - 1.05) / 0.35));
-    this.shade.scale.setScalar(0.4 + 7 * clamp(s / 2.7) ** 2), (this.shade.material.opacity = 0.35 + 0.45 * clamp(s / 2));
-    this.lights[1].intensity = 900 * clamp((s - 0.6) / 2) ** 2, this.sky.color.set(0x141c33).lerp(_c.set(0xb04a1c), clamp((s - 0.4) / 2.2) ** 2);
-    const drop = clamp((s - 1.9) / 0.85);
-    if (this.cake) (this.cake.visible = s > 1.85), this.cake.position.set(YORK.x, YORK.y + mix(60, 1.5, drop ** 1.5), YORK.z - 3.6), this.cake.scale.setScalar(5.5), this.cake.rotation.set(0.1, s, 0.06);
-    for (const f of this.flames) f.visible = false;
-    if (drop >= 1 && !this.hit) (this.hit = true), this.view.hear('sdCrash', 1.6, 0, 0.6), this.view.hear('splat', 1.8, 0, 0.45), this.view.hear('bomberBurst', 1.4, 0, 0.5);
-    if (s < 0.3) this.hit = false;
-    this.view.night.style.opacity = drop >= 1 ? 1 : 0, (this.view.night.style.background = drop >= 1 ? '#fff4e6' : '#000');
-    game.filmed = true;
-    return true;
+    const [cart, man] = [put('hotdogcart', 2.5), put('cartguy', 1.85)];
+    let nod = null;
+    if (man) { const c = man.a.clips.get('Idle') ?? [...man.a.clips.values()][0]; if (c) man.mixer.clipAction(c).play(); man.o.traverse((b) => { if (b.isBone && /head/i.test(b.name) && !nod) nod = b; }); }
+    return { cart, man, nod };
   }
   reset() {
     (this.clock = undefined), (this.act = undefined), (this.from = null), this.unhush(), this.view.night.style.background = '#000';

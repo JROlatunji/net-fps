@@ -695,7 +695,7 @@ export class DecksView {
       if (b.name.textContent !== name) b.name.textContent = name;
       b.fill.style.width = `${100 * o.hp}%`;
     });
-    if (this.jets.hidden !== !me) this.jets.hidden = !me;
+    if (this.jets.hidden !== (!me || act === 'late')) this.jets.hidden = !me || act === 'late'; // (doom.js)
     if (me) (this.fill.style.width = `${me.g ? 100 : me.ju ? (100 * Math.max(0, me.fu ?? 0)) / this.L.J.P.fuel : 100}%`), this.L.own && (this.fill.style.background = `#${this.L.own.getHexString()}`);
     this.visor.style.display = game.obs ? 'none' : '';
     // (the clock's on the module; and on here too, for the last minute of it)

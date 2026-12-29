@@ -7,6 +7,7 @@ import { STATION } from '../js/level3.js';
 import { WISHER, CANDLE, CHAPERONE, GLUTTON, KNEELER, PALLBEARER, SINGER, SPACER, USHER, damageHotdog } from '../js/horde.js';
 import { P, add, addPair, addSinger, doing, dropDome, lightOf, shield, slot } from '../js/foes.js';
 import { T } from '../js/gunfight.js';
+import { lasts } from '../js/doomed.js';
 import { wakeBoss } from '../js/bosses.js';
 import { chaperone } from '../js/rites.js';
 import { flight } from '../js/fivebot.js';
@@ -50,7 +51,7 @@ const TESTS = {
     g.run(2), near(g.V.clock, T.clock - 2.1, 0.3, 'and it goes');
     g.V.clock = 0.05, g.run(0.2);
     assert.equal(g.V.act, 'late'), assert.equal(g.what('late').length, 1);
-    g.run(T.late + 1);
+    g.run(lasts(1) + 1);
     assert.equal(g.w.dir.dk.leg, 'bottom'), near(g.w.dir.dk.clock, T.clock, 1.5, 'and it starts again');
     // (as far up as you like, and everybody down: the same. No checkpoints)
     Object.assign(g.w.dir.dk, { leg: 'hill', clock: 40 }), g.at(0, 0, 4, 50), Object.assign(g.w, { fail: 0.05 }), g.run(1);
