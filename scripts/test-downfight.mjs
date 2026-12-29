@@ -35,21 +35,21 @@ try {
     const W = g.net.world;
     g.renderer.setAnimationLoop(null);
     const me = W.players.get(g.net.myId);
-    for (const p of W.players.values()) p.c.invincible = true;
     // (the game's own clock, a thirtieth at a time)
     let now = performance.now();
     performance.now = () => now;
     const roster = g.net.roster.bind(g.net);
     let char = null;
     g.net.roster = () => { const r = roster(); return { ...r, [g.net.myId]: { ...r[g.net.myId], char } }; };
-    const run = (s, each) => { for (let t = 0; t < s; t += 1 / 30) { each?.(), (now += 1000 / 30), (g.time += 1 / 30), g.updatePlay(1 / 30); } };
-    return arms.map((who, i) => {
+    // (nobody else goes down: a bot who's who you've just become is swapped for a new one, so it's all of them, all the time)
+    const run = (s, each) => { for (let t = 0; t < s; t += 1 / 30) { for (const p of W.players.values()) p.c.invincible = true; each?.(), (now += 1000 / 30), (g.time += 1 / 30), g.updatePlay(1 / 30); } };
+    return arms.map((who) => {
       char = who;
       const o = { who };
       try {
-        me.c.gun = i + 1;
+        me.c.role = who; // (and the gun that goes with it: decks.js)
         // (nobody gets you up before we've seen it)
-        run(2.6, () => { (me.c.down ||= 1e-3), (me.c.hp = 0), (me.revive = 0), (me.c.gun = i + 1); });
+        run(2.6, () => { (me.c.down ||= 1e-3), (me.c.hp = 0), (me.revive = 0); });
         const av = g.remote.get(g.net.myId);
         Object.assign(o, { on: Boolean(g.watch?.id), armed: Boolean(av?.armed), outline: av?.echo?.length > 0 });
         run(1, () => { (me.c.hp = 0), (me.revive = 0); });
@@ -60,7 +60,7 @@ try {
       } catch (e) { o.threw = String(e.stack).slice(0, 200); (me.c.down = 0), (me.c.hp = me.c.maxHp); }
       return o;
     });
-  }, ARMS.map((a) => a.who));
+  }, [...new Set(ARMS.map((a) => a.who))]);
   for (const o of went) assert.deepEqual(o, { who: o.who, on: true, armed: true, outline: true, back: true });
   assert.deepEqual(errors, []);
   console.log(`down in the last fight, watching the others, and up again, in all ${went.length} sets of armour: ok`);
