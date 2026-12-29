@@ -8,7 +8,7 @@ import { clearLine, eachBox } from './geo.js';
 import { Z } from './tiers.js';
 import { U, guardVurst, stepVurst, wakeVurst } from './vurst.js';
 import { balanceFor } from './cakebalance.js';
-import { doing, ouch, domeOver, face, say, slot, wrap } from './foes.js';
+import { burst, doing, nearestOrb, ouch, domeOver, face, say, slot, wrap } from './foes.js';
 
 export const B = {
   vurst: { third: U.third }, // (vurst.js has the rest)
@@ -104,10 +104,12 @@ function futlong(world, V, L, i, dt, q, up) {
   const kick = () => { if (q.d < C.kick[0] && q.m.y > 3 && (L.kicked ?? -9) < world.time - 1.6) (L.kicked = world.time), say(world, 'kick', { id: L.id }), knock(world, h, i, q.p, C.kick[2], C.kick[3]); };
   const eye = [h.x[i] - Math.sin(h.yaw[i]) * 0.6, h.y[i] + 5.5, h.z[i] - Math.cos(h.yaw[i]) * 0.6];
   if (L.do === 'wind') {
-    face(h, i, q.m.x - h.x[i], q.m.z - h.z[i], 2, dt);
+    // (every other time, it's a bubble you've left that he's looking for, if there is one: and that's it open)
+    const to = L.orb?.dome > 0 ? { x: L.orb.at[0], z: L.orb.at[2] } : q.m;
+    face(h, i, to.x - h.x[i], to.z - h.z[i], L.orb ? 4 : 2, dt);
     if (L.t > 0) return;
     // (from one side of you to the other; and back again, the last time)
-    const at = Math.atan2(-(q.m.x - h.x[i]), -(q.m.z - h.z[i]));
+    const at = Math.atan2(-(to.x - h.x[i]), -(to.z - h.z[i]));
     L.way = world.rand() < 0.5 ? 1 : -1;
     (L.from = at - L.way * C.wide[s]), (L.to = at + L.way * C.wide[s]), (L.long = C.long[s]), (L.aim = L.from);
     return doing(L, 'stare', L.long), void say(world, 'stare', { id: L.id });
@@ -124,6 +126,10 @@ function futlong(world, V, L, i, dt, q, up) {
       o[p.id] = (o[p.id] ?? 0) + C.dps * dt;
       if (o[p.id] >= 4) ouch(world, p, Math.floor(o[p.id]), eye[0], eye[2], true), (o[p.id] = 0);
     }
+    for (const f of V.orbs ?? []) if (f.dome > 0 && !f.torn) {
+      const [x, z] = [f.at[0] - h.x[i], f.at[2] - h.z[i]];
+      if (Math.abs(wrap(Math.atan2(-x, -z) - L.aim)) < C.lane) burst(world, f, true);
+    }
     // (and he doesn't look out for his own)
     for (const f of [...V.f.all.values()]) {
       const n = f.kind === SPACER ? slot(h, f.id) : -1;
@@ -139,7 +145,10 @@ function futlong(world, V, L, i, dt, q, up) {
   L.cd -= dt;
   face(h, i, q.m.x - h.x[i], q.m.z - h.z[i], 1.8, dt);
   kick();
-  if (L.cd <= 0) doing(L, 'wind', C.wind), say(world, 'windup', { id: L.id });
+  if (L.cd > 0) return;
+  L.orb = (L.looks = (L.looks ?? 0) + 1) % 2 === 0 ? nearestOrb(V, h.x[i], h.z[i]) : null;
+  if (L.orb) say(world, 'marked', { id: L.orb.id, t: C.wind + 1.7 });
+  doing(L, 'wind', C.wind), say(world, 'windup', { id: L.id });
 }
 
 // Up over the steps with her arms out, keeping time. She's not in anything, and you can shoot her whenever you like: it's that, or see to everybody else
