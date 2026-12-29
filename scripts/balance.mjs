@@ -78,8 +78,8 @@ if (!isMainThread) {
         const s = sum(await batch(n, row, 80, 1 + round * 80));
         show(n, s, row);
         const off = Math.abs(s.win - TRY) * 100 + Math.abs(s.time - TARGET);
-        if (round > 3 && s.win > 0.3 && (!found[n] || off < found[n].off)) (found[n] = { off, row: structuredClone(row), ...s }), writeFileSync(out, JSON.stringify(found, null, 1));
-        const step = Math.max(0.12, 1 / (1 + round * 0.3));
+        if (round > (process.env.FROM ? 0 : 3) && s.win > 0.3 && (!found[n] || off < found[n].off)) (found[n] = { off, row: structuredClone(row), ...s }), writeFileSync(out, JSON.stringify(found, null, 1));
+        const step = Math.max(0.12, 1 / (1 + (round + Number(process.env.FROM ?? 0)) * 0.3)); // (FROM: it's near already)
         const harder = s.win - TRY; // (winning too often: more of them)
         const longer = s.win > 0.05 ? (TARGET - s.time) / TARGET : 0;
         // (where it goes wrong most, fewest there)

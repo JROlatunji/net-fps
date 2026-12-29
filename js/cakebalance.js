@@ -4,13 +4,13 @@
 // Playing alone's in it too (Dec 29), but it's all right if that one can't often be won. More than eight, as for eight.
 //   foes: [the bottom, with Vurst, the middle, with Fûtlong, the hill]    boss: [Vurst, Fûtlong, Ghrill]
 export const BALANCE = {
-  1: { foes: [1, 1, 1, 1, 1], boss: [1, 1, 1] }, // (on your own it's all right if it's very hard: his, Dec 29)
-  2: { foes: [0.45, 0.45, 0.45, 0.45, 0.35], boss: [0.6, 0.6, 0.35] },
-  3: { foes: [0.45, 0.45, 0.45, 0.45, 0.35], boss: [0.6, 0.6, 0.35] },
-  4: { foes: [0.65, 0.65, 0.65, 0.65, 0.42], boss: [0.65, 0.65, 0.45] },
-  5: { foes: [0.65, 0.65, 0.65, 0.65, 0.42], boss: [0.6, 0.6, 0.45] },
-  6: { foes: [0.65, 0.65, 0.65, 0.65, 0.42], boss: [0.6, 0.6, 0.45] },
-  7: { foes: [0.68, 0.68, 0.68, 0.68, 0.45], boss: [0.62, 0.62, 0.45] },
-  8: { foes: [0.68, 0.68, 0.68, 0.68, 0.45], boss: [0.62, 0.62, 0.45] },
+  1: { foes: [0.3, 0.3, 0.3, 0.3, 0.3], boss: [0.62, 0.7, 0.45] },
+  2: { foes: [0.3, 0.3, 0.3, 0.3, 0.2], boss: [0.32, 0.34, 0.17] },
+  3: { foes: [0.42, 0.42, 0.42, 0.42, 0.2], boss: [0.56, 0.56, 0.19] },
+  4: { foes: [1.25, 1.25, 1.25, 1.25, 0.39], boss: [0.63, 0.63, 0.27] },
+  5: { foes: [1.37, 1.37, 1.37, 1.37, 0.46], boss: [0.66, 0.66, 0.35] },
+  6: { foes: [1.42, 1.42, 1.42, 1.42, 0.49], boss: [0.66, 0.66, 0.36] },
+  7: { foes: [1.4, 1.4, 1.4, 1.4, 0.51], boss: [0.62, 0.62, 0.32] },
+  8: { foes: [1.37, 1.37, 1.37, 1.37, 0.53], boss: [0.6, 0.6, 0.29] },
 };
 export const balanceFor = (many) => BALANCE[Math.max(1, Math.min(8, many))];

@@ -90,6 +90,7 @@ function squads(world, V, left, list) {
   return !V.queue.length;
 }
 const some = (v) => Math.max(0, Math.round(v));
+const THIN = 0.35; // (on the hill, under this many times what's written, the lots come further apart too)
 // So many of them, for so many of you (cakebalance.js): never none, where there were some
 const share = (V, n) => (n > 0 ? Math.max(1, Math.round(n * (V.E ?? 1))) : 0);
 // Somebody says something. (Nobody does in here but where he's asked for it: the Groom, Dec 29. So it goes straight out, and doesn't wait its turn: director.js)
@@ -230,7 +231,8 @@ function hill(world, V, dt, { k, many, up, left, next, d }) {
   if ((V.more -= dt) <= 0 && left < (V.boss ? 4 + 1.5 * k : 5 + 2.6 * k)) { // (fewer, while she's there: she's the one that matters)
     const f = many > 1 ? V.f_ : Math.min(1, V.f_) * 0.75;
     const n = V.wave++;
-    V.more = H.every * (V.boss ? 1.5 : 1) * (many > 2 ? 1 : many > 1 ? 1.4 : 2.3);
+    // (there's never less than one of whatever comes, so to have fewer still, they're further apart)
+    V.more = (H.every * (V.boss ? 1.5 : 1) * (many > 2 ? 1 : many > 1 ? 1.4 : 2.3)) / Math.min(1, V.E / THIN);
     const at = RIFTS[n % 2];
     if (V.pulled < 3) mob(world, V, at, some(0.4 + 0.2 * k * f), n % 2 === 0, 0.7);
     if (V.pulled < 3 && n % 2) squad(world, V, USHER, at, some(0.2 + 0.25 * k), 2.4);
