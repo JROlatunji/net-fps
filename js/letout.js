@@ -1,6 +1,6 @@
 // What a wrong portal costs you, on level 3's jumps (the Groom, Dec 27: “real consequences”; what they are is Claude's, NOT approved). It's one of the cult's, and now it's open: they come
 // up over the edges of the platform, after everybody on it, and don't give up like the others do (creepers.js). While there are any, she stops leading, every portal's shut, and falling off
-// doesn't make you any better. If they get you, the magnet loses you: you're back at the checkpoint before, with the leap at the tiny hole to do again.
+// doesn't make you any better. If they get you, the magnet has you back at the checkpoint there, good as new, and they're still after you. (It was the checkpoint before that: to the Groom, Dec 29, that was a bug.)
 // And once they're dead, home's another portal. So you can't cross them off: you've got to watch her again. No three.js.
 import { singing } from './answers.js';
 import { leaps } from './leaps.js';
@@ -12,7 +12,8 @@ const NOBODY = 8; // s with nobody there for them to come for
 export const BITE = 2.25; // times as bad as when it's only one or two of them
 
 // (or out on the ledge of one of the portals: you can't sit it out there)
-const here = (p) => p.m.z > 38 && p.m.z < 72 && p.m.x > 122 && p.m.x < 175 && p.m.y > -62 && p.m.y < -40 && !(p.lv?.out > 0) && !(p.lv?.den > 0);
+export const byPortals = (m) => m.z > 38 && m.z < 72 && m.x > 122 && m.x < 175 && m.y > -62 && m.y < -40;
+const here = (p) => byPortals(p.m) && !(p.lv?.out > 0) && !(p.lv?.den > 0);
 export const raiding = (V, y, z) => Boolean(V.raid) && y > -56 && y < -45 && z > 38 && z < 54;
 
 // Somebody's been through a wrong one
