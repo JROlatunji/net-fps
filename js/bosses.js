@@ -7,6 +7,7 @@ import { CARVER, CHASING, KNEELER, SPACER, damageHotdog, MASTER, STARER, removeH
 import { clearLine, eachBox } from './geo.js';
 import { HILL, Z } from './tiers.js';
 import { U, guardVurst, stepVurst, wakeVurst } from './vurst.js';
+import { balanceFor } from './cakebalance.js';
 import { doing, ouch, dropDome, domeOver, face, fire, rnd, say, slot, wrap } from './foes.js';
 
 export const B = {
@@ -24,7 +25,7 @@ export function wakeBoss(world, V, what, many) {
   const i = spawnHotdog(h, KIND[what], { kind: 'walk', x: at[0], y: at[1], z: at[2], yaw: Math.PI, spread: 0 }, true, world.rand);
   if (i < 0) return null;
   (h.y[i] = at[1]), (h.state[i] = CHASING);
-  const part = Math.round((B[what].third ?? B[what].half) * (many > 1 ? many ** 0.9 : 0.48));
+  const part = Math.round((B[what].third ?? B[what].half) * (many > 1 ? many ** 0.9 : 0.48) * balanceFor(many).boss[BOSSES.indexOf(what)]);
   const parts = what === 'ghrill' ? 2 : 3;
   const L = { id: h.id[i], what, part, parts, stage: 0, hp: part * parts, max: part * parts, do: 'come', t: what === 'futlong' ? B.futlong.come[4] : 1.5, n: 0, cd: 1, at, side: 1, aim: 0 };
   h.hp[i] = 1e6; // (how much it's got left is ours to say: guardBoss)

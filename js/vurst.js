@@ -3,6 +3,7 @@
 // moves, vurstview.js what's round him, warnings.js what's drawn on the deck before anything lands. How he does it, and every number, is Claude's, NOT approved.
 //   He's got the veil's own light round him, and he's tied to it. Nothing gets through that: but it breaks, if you shoot it enough, or at once if he runs into something solid. Then he's on his knees, with his light out, till he
 //   gets up and it's back. Three times. Each time a third of the veil goes with it; and when he goes, so does the rest.
+import { balanceFor } from './cakebalance.js';
 import { COVER_GATES, CRATES, FLIGHTS, SMASHED, TIERS, Z } from './tiers.js';
 import { SPACER } from './horde.js';
 import { clearLine, eachBox, groundUnder } from './geo.js';
@@ -25,7 +26,7 @@ const IN = [-26.2, 26.2, 1.8, 22.2]; // where he can go: [x0, x1, z0, z1]
 export const BUSY = ['emerge', 'stun', 'getup', 'dying'];
 
 export function wakeVurst(world, V, L, many) {
-  const n = many > 1 ? many ** 0.9 : 0.48;
+  const n = (many > 1 ? many ** 0.9 : 0.48) * balanceFor(many).boss[0];
   Object.assign(L, { shield: Math.round(U.shield * n), full: Math.round(U.shield * n), last: '', tired: 0 });
   doing(L, 'emerge', U.come[4]);
   say(world, 'emerge', { id: L.id });

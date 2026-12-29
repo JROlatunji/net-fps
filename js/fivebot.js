@@ -175,6 +175,8 @@ export function flight(p, [n, way]) {
     if (!late) return { dir: null, at: from };
     return { dir: go(to), jump: (m.x - lip) * side > -0.7 && !m.jh, sprint: true };
   }
+  // (off the floor a long way short of the edge, for whatever reason: that's not the jump. Carry on to where you go from)
+  if (way === 'out' && (m.x - lip) * side < -4) return { dir: go(from), jump: false, sprint: false };
   const far = (to[0] - m.x) * side;
   // (over it: let go. Short of it, and coming down: hang on)
   return { dir: go(way === 'out' ? o.land : [to[0] + side * 2, to[1], to[2]]), jump: m.ju ? far > -0.6 || m.y < to[1] + 0.2 : m.vy < 1.2 && !m.jh, sprint: true };
