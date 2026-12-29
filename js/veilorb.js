@@ -96,6 +96,11 @@ export class VeilOrbs {
     const n = (o.next = ((o.next ?? 0) + 1) % 4);
     h[n].set((p.x - o.position.x) / o.R, (p.y - o.position.y) / o.R, (p.z - o.position.z) / o.R, 0);
   }
+  // One of the bosses has got his eye on it: its heart goes like mad, and light runs all over it, for t s
+  mark(id, t) {
+    const o = this.all.find((q) => q.who === id);
+    if (o) o.marked = this.t + t;
+  }
   // Its heart's gone: what's left of it falls in on where that was
   end(dt, eye) {
     for (const o of this.all) {
@@ -107,7 +112,9 @@ export class VeilOrbs {
         const small = o.R * Math.max(0.04, k * k);
         o.scale.setScalar(small), (o.u.k.value = k), o.heart.position.set(0, o.high / small, 0), o.heart.scale.setScalar((3 + 3 * (1 - k)) / small);
       }
-      o.u.beat.value = thump(this.t + o.u.seed.value);
+      const mad = o.marked > this.t;
+      if (!mad) o.marked = 0;
+      o.u.beat.value = mad ? 1.6 + 1.2 * Math.sin(this.t * 34) : thump(this.t + o.u.seed.value);
       o.u.inn.value = eye.distanceTo(o.position) < o.R ? 1 : 0;
       if (o.u.inn.value && o.used) o.heart.scale.setScalar(1.7 / o.R); // (in there with it, it's not to blind you)
       for (const h of o.u.hits.value) h.w = Math.min(1, h.w + dt * 1.8);

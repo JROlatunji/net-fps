@@ -17,7 +17,8 @@ import { addWall, postOf } from '../js/lidwall.js';
 import { target } from '../js/fivebot.js';
 import { clearLine, groundUnder, rayWall, solidAt } from '../js/geo.js';
 import { CRATES, HILL, ISLES, PLUG, TIERS, isleAt, VEIL_GATES, Z } from '../js/tiers.js';
-import { keysFor, muster, sorts } from '../js/ranks.js';
+import { R, SPOT, keysFor, muster, sorts } from '../js/ranks.js';
+import { U } from '../js/vurst.js';
 import { BALANCE, EASE, easeOf } from '../js/cakebalance.js';
 import { C, PARTS, stalls } from '../js/concert.js';
 import { addPlayer, applyInput, createWorld, parseInput, tickWorld, worldEntities } from '../js/sim.js';
@@ -307,6 +308,29 @@ const TESTS = {
     assert.equal(hit(), 0), assert.ok(packFive(m.V).wd?.length, 'and you can see why');
     for (const f of [...m.V.f.all.values()]) if (f.kind === CHAPERONE) damageHotdog(m.h, m.i(f), 1e5, 0, 0, 0, 0, m.w.events, 'p0', 'gun', m.w.time);
     m.run(0.1), assert.ok(hit() > 5, 'and then there is');
+  },
+  // leave a bubble, and whoever's up lets them out: Vurst goes through it, or down on it; Fûtlong looks at it. And they show you first
+  torn() {
+    for (const [px, spot] of [[24, 'A'], [-24, 'B'], [20, 'C']]) {
+      const g = game(['groom'], 'vurst');
+      g.P(0).c.invincible = true, g.at(0, px, 0, 2), (g.V.started = false);
+      const [x, z] = SPOT[spot];
+      const o = dropDome(g.w, g.V, [x, 0, Z(z)], R, 1.7); o.key = spot;
+      const inside = [0, 1, 2, 3].map((k) => g.put(USHER, x + (k - 1.5) * 1.4, 0, z + 2.4, { hid: o.id }));
+      let t = 1.25; g.run(t, 30), assert.equal(o.dome, 1);
+      for (; t < 40 && o.dome; t += 0.25) g.at(0, px, 0, 2), g.run(0.25, 30);
+      assert.ok(!o.dome, `${spot}: open`), assert.ok(t > U.come[4] + U.tear.first - 0.5 && t < 27, `after a bit: ${t}`), assert.ok(g.what('marked').length >= 1, 'and he shows you which');
+      g.run(0.1), assert.ok(inside.every((f) => !f.hid && f.do === 'reel'), 'they stagger'), g.run(1.6), assert.ok(inside.some((f) => f.do !== 'reel'), 'and then they do not');
+    }
+    const g = game(['groom'], 'futlong');
+    g.P(0).c.invincible = true, g.at(0, -14, 2, 27);
+    const o = dropDome(g.w, g.V, [SPOT.I[0], 2, Z(SPOT.I[1])], R, 1.7); o.key = 'I'; g.put(USHER, SPOT.I[0], 2, SPOT.I[1] + 2.4, { hid: o.id });
+    g.V.started = false;
+    let t = 1.25; g.run(t, 30);
+    for (; t < 40 && o.dome; t += 0.25) g.at(0, -14, 2, 27), g.run(0.25, 30);
+    assert.ok(!o.dome && t > 8 && t < 26, `Fûtlong: ${t}`), assert.equal(g.what('marked').length, 1);
+    // (and nothing left to open: he only ever goes for you)
+    const n = game(['groom'], 'vurst'); n.P(0).c.invincible = true, n.at(0, 20, 0, 3), (n.V.started = false), n.run(25, 30), assert.equal(n.what('marked').length, 0);
   },
   // her choir: on the beat, all of it, and told a bar ahead; kill them and there's more, on a bar; kill her, and that's the end of it
   concert() {

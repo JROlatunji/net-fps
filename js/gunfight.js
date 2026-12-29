@@ -5,7 +5,7 @@
 import { KNEELER, WATCHER, damageHotdog, removeHotdog } from './horde.js';
 import { FRONT } from './ambush.js';
 import { COVER_GATES, HILL, MODULE, PLUG, VEIL_GATES, Z, inRing } from './tiers.js';
-import { DOING, add, doing, guard, shut, killed, newFoes, packFoes, pull, say, stepFoes } from './foes.js';
+import { DOING, add, burst, doing, guard, shut, killed, newFoes, packFoes, pull, say, stepFoes } from './foes.js';
 import { addWall, stepWalls } from './lidwall.js';
 import { chaperone, packRites } from './rites.js';
 import { balanceFor, easeOf } from './cakebalance.js';
@@ -83,7 +83,6 @@ function orbs(world, V, dt) {
     if (f.bare > 0.6 || (f.due -= dt) <= 0) burst(world, f);
   }
 }
-const burst = (world, f) => { const h = world.horde; for (let i = 0; i < h.used; i++) if (h.on[i] && h.id[i] === f.id) (f.late = 1), damageHotdog(h, i, 1e6, f.at[0], f.at[2] + 1, 0, 0, world.events, null, 'spent', world.time); };
 const burstAll = (world, V) => { for (const f of [...V.f.all.values()]) if (f.kind === WATCHER) burst(world, f); };
 // (won, down here: the way up's open)
 const unseal = (world, n) => { if (world.gates[VEIL_GATES[n]]) (world.gates[VEIL_GATES[n]] = 0), say(world, 'unseal', { n }); };

@@ -245,6 +245,18 @@ export function killed(world, V, e) {
   }
   return f;
 }
+// It goes, whether or not you've been in there. torn: one of the bosses did it (the Groom, Dec 29: “if the bubbles aren't destroyed makes his boss fight very difficult”)
+export function burst(world, f, torn = false) {
+  const i = slot(world.horde, f.id);
+  if (i < 0) return;
+  (f.late = !torn), (f.torn = torn);
+  damageHotdog(world.horde, i, 1e6, f.at[0], f.at[2] + 1, 0, 0, world.events, null, 'spent', world.time);
+  // (now, and not when everybody hears about it: it might have been tidied away by then)
+  const V = world.dir.dk;
+  if (V?.f.all.delete(f.id)) shatter(world, V, f);
+}
+// The nearest of them to somewhere, that's still up
+export const nearestOrb = (V, x, z) => (V.orbs ?? []).filter((f) => f.dome > 0 && !f.torn).sort((a, b) => Math.hypot(a.at[0] - x, a.at[2] - z) - Math.hypot(b.at[0] - x, b.at[2] - z))[0] ?? null;
 function shatter(world, V, f) {
   f.dome = 0;
   say(world, 'glass', { id: f.id, x: r1(f.at[0]), y: r1(f.at[1]), z: r1(f.at[2]) });
@@ -253,8 +265,8 @@ function shatter(world, V, f) {
     if (!h.on[i] || h.id[i] === f.id || Math.hypot(h.x[i] - f.at[0], h.y[i] - f.at[1], h.z[i] - f.at[2]) > f.R + 0.6) continue;
     const o = V.f.all.get(h.id[i]);
     // (its heart's gone, and they reel. Or its time was up, and they're straight out of there)
-    if (o) (o.hid = 0), (o.cd = 0.3 + 1.6 * world.rand()), doing(o, 'reel', f.late ? 0.35 : P.dome.reel);
-    else if (!KINDS[h.kind[i]].own) f.late || ((h.state[i] = 5), (h.t[i] = P.dome.reel));
+    if (o) (o.hid = 0), (o.cd = 0.3 + 1.6 * world.rand()), doing(o, 'reel', f.late ? 0.35 : f.torn ? 1.2 : P.dome.reel);
+    else if (!KINDS[h.kind[i]].own) f.late || ((h.state[i] = 5), (h.t[i] = f.torn ? 1.2 : P.dome.reel));
   }
 }
 export function dropDome(world, V, [x, y, z], R = P.dome.r, up = P.dome.up) {

@@ -7,7 +7,7 @@ import { balanceFor } from './cakebalance.js';
 import { COVER_GATES, CRATES, FLIGHTS, SMASHED, TIERS, Z } from './tiers.js';
 import { SPACER } from './horde.js';
 import { clearLine, eachBox, groundUnder } from './geo.js';
-import { doing, face, ouch, say, slot, wrap } from './foes.js';
+import { burst, doing, face, nearestOrb, ouch, say, slot, wrap } from './foes.js';
 
 export const U = {
   third: 235, shield: 210, // for each of you (to the 0.9)
@@ -19,6 +19,7 @@ export const U = {
   rend: { wind: 1.1, after: 0.9, lanes: [3, 5, 5], apart: 0.3, long: 27, wide: 1, dmg: 50, shove: 13 },
   leap: { from: 9, far: 30, long: 1.2, high: 8, under: 2.8 },
   blow: { up: 7.6, long: 0.7, side: 0.9 }, // (whatever he hits you with, you go flying: the Groom, Dec 29: “Vurst doesn't actually smack people off the platform, his attacks need more power”. m/s up; s till you can do anything about it, and then you've your jets; and how much of it's to whichever side's nearer)
+  tear: { first: 10, again: 12, wind: 1.35, r: 2.3 }, // (he goes for the bubbles you've left: s after he's down with you, s between, s he shows you first, and how near its heart he's got to pass)
   stun: 4, jammed: 4.8, rise: 1.5, dying: 3.6,
 };
 const r2 = (v) => Math.round(v * 100) / 100;
@@ -72,10 +73,11 @@ export function stepVurst(world, V, L, i, dt, q, up) {
     if (t >= b && !L.at_) (L.at_ = 1), say(world, 'grip', { id: L.id });
     if (t >= c - 0.25 && L.at_ === 1) (L.at_ = 2), say(world, 'rip', { id: L.id });
     if (t >= d && L.at_ === 2) (L.at_ = 3), say(world, 'slam', { id: L.id }), say(world, 'shielded', { id: L.id });
-    if (L.t <= 0) doing(L, 'go'), (L.cd = 0.5);
+    if (L.t <= 0) doing(L, 'go'), (L.cd = 0.5), (L.tear = U.tear.first);
     return;
   }
   if (L.do !== 'leap' && L.do !== 'charge') h.y[i] = Math.max(0, Math.min(2, groundUnder(h.x[i], h.z[i], 0.8, 0.2)));
+  L.tear = (L.tear ?? U.tear.first) - dt;
   if (L.do === 'dying') { if (L.t <= 0) L.gone = 1; return; }
   if (L.do === 'stun') { if (L.t <= 0) getup(world, L); return; }
   if (L.do === 'getup') {
@@ -100,7 +102,8 @@ export function stepVurst(world, V, L, i, dt, q, up) {
   const after = (t) => doing(L, 'after', t * quick);
 
   if (L.do === 'wind') {
-    if (L.t > U.charge.lock) { face(h, i, q.m.x - h.x[i], q.m.z - h.z[i], 3.6, dt); L.aim = h.yaw[i]; }
+    const m = L.orb ? { x: L.orb.at[0], z: L.orb.at[2] } : q.m;
+    if (L.t > U.charge.lock) { face(h, i, m.x - h.x[i], m.z - h.z[i], L.orb ? 5 : 3.6, dt); L.aim = h.yaw[i]; }
     if (L.t <= 0) doing(L, 'charge', 3), (L.hits = new Set()), say(world, 'charge', { id: L.id });
     return;
   }
@@ -135,7 +138,7 @@ export function stepVurst(world, V, L, i, dt, q, up) {
     const u = 1 - Math.max(0, L.t) / U.leap.long;
     const [a, b] = [L.from_, L.to_];
     (h.x[i] = a[0] + (b[0] - a[0]) * u), (h.z[i] = a[1] + (b[1] - a[1]) * u), (h.y[i] = 4 * U.leap.high * u * (1 - u));
-    if (L.t <= 0) { h.y[i] = 0; const at = [h.x[i], 0, h.z[i]]; under(at, U.leap.under, U.slam.dmg), ring(), after(U.slam.after); }
+    if (L.t <= 0) { h.y[i] = 0; const at = [h.x[i], 0, h.z[i]]; tearAt(world, V, h.x[i], h.z[i]), under(at, U.leap.under, U.slam.dmg), ring(), after(U.slam.after); }
     return;
   }
   // (coming for you)
@@ -143,6 +146,17 @@ export function stepVurst(world, V, L, i, dt, q, up) {
   const off = face(h, i, q.m.x - h.x[i], q.m.z - h.z[i], U.turn, dt);
   if (q.d > 4.5) (h.x[i] = Math.max(IN[0], Math.min(IN[1], h.x[i] + fwd()[0] * U.walk * dt))), (h.z[i] = Math.max(Z(IN[3] - 3), Math.min(Z(IN[2]), h.z[i] + fwd()[1] * U.walk * dt)));
   if (L.cd > 0 || off > 0.6) return;
+  // (there's a bubble left: he'll have that open. Straight through it, or if there's something solid in the way, down on top of it)
+  const orb = L.tear <= 0 ? nearestOrb(V, h.x[i], h.z[i]) : null;
+  L.orb = null;
+  if (orb) {
+    (L.tear = U.tear.again), (L.queue = 0), say(world, 'marked', { id: orb.id, t: U.tear.wind });
+    const [x, z] = [orb.at[0], orb.at[2]];
+    const far = Math.hypot(x - h.x[i], z - h.z[i]);
+    if (far > 3 && clearLine(h.x[i], 1.9, h.z[i], x, 1.9, z)) return (L.orb = orb), (L.last = 'wind'), doing(L, 'wind', U.tear.wind), say(world, 'warn', { id: L.id, w: 'wind', t: U.tear.wind, lock: U.charge.lock, x: r2(h.x[i]), y: r2(h.y[i]), z: r2(h.z[i]), a: r2(h.yaw[i]) });
+    (L.last = 'leap'), (L.from_ = [h.x[i], h.z[i]]), (L.to_ = [Math.max(IN[0], Math.min(IN[1], x)), Math.max(Z(17.6), Math.min(Z(IN[2]), z))]), (h.yaw[i] = Math.atan2(-(x - h.x[i]), -(z - h.z[i])));
+    return doing(L, 'leap', U.leap.long), say(world, 'warn', { id: L.id, w: 'leap', t: U.leap.long, x: r2(L.to_[0]), y: 0, z: r2(L.to_[1]), a: 0 });
+  }
   // (anybody he can see: not always the same one)
   const pick = [];
   const add = (what, w) => { if (what !== L.last) for (let n = 0; n < w; n++) pick.push(what); };
@@ -170,6 +184,11 @@ export function stepVurst(world, V, L, i, dt, q, up) {
     doing(L, 'leap', U.leap.long), say(world, 'warn', { id: L.id, w: 'leap', t: U.leap.long, x: r2(L.to_[0]), y: 0, z: r2(L.to_[1]), a: 0 });
   }
 }
+function tearAt(world, V, x, z) {
+  const f = nearestOrb(V, x, z);
+  if (!f || Math.hypot(f.at[0] - x, f.at[2] - z) > U.tear.r) return false;
+  return burst(world, f, true), true;
+}
 function charge(world, V, L, i, dt, s, hit, all) {
   const h = world.horde;
   const C = U.charge;
@@ -184,6 +203,8 @@ function charge(world, V, L, i, dt, s, hit, all) {
     const side = (h.x[n] - x) * -dz + (h.z[n] - z) * dx > 0 ? 1 : -1;
     L.hits.add(f.id), (f.kx = dx * 9 - dz * side * 10), (f.kz = dz * 9 + dx * side * 10), (h.vy[n] = 6), doing(f, 'trip', 1.7), say(world, 'trip', { id: f.id });
   }
+  // (through a bubble, and it's open. If that's what he was after, that's far enough)
+  if (tearAt(world, V, x, z) && L.orb) return (h.x[i] = x), (h.z[i] = z), (L.orb = null), doing(L, 'after', 0.7);
   const at = [x + dx * 1.2, z + dz * 1.2];
   let into = null;
   CRATES.slice(0, SMASHED).forEach(([a, b, c, d], n) => {
@@ -197,4 +218,3 @@ function charge(world, V, L, i, dt, s, hit, all) {
   (h.x[i] = x), (h.z[i] = z);
   if (L.t <= 0) doing(L, 'after', 0.7);
 }
-void clearLine;
