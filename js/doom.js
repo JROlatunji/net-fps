@@ -22,7 +22,7 @@ export class Doom {
     Object.assign(this, { view, game: view.game, own: [], on: false, was: -1 });
     this.root = new THREE.Group();
     (this.root.visible = false), view.game.scene.add(this.root);
-    this.u = { T: { value: 0 }, heat: { value: 0 }, fire: { value: V(0, 900, 0) }, hole: { value: 0 }, wave: { value: 0 }, res: view.game.ps1?.res ?? { value: new THREE.Vector2(1, 1) } };
+    this.u = { T: { value: 0 }, heat: { value: 0 }, fire: { value: V(0, 900, 0) }, hole: { value: 0 }, wave: { value: 0 }, cool: { value: 0 }, voice: { value: 0 }, mid: { value: V() }, axis: { value: V(0, 1, 0) }, wide: { value: 1 }, res: view.game.ps1?.res ?? { value: new THREE.Vector2(1, 1) } };
     this.city = new THREE.Group(), this.root.add(this.city);
     this.sky(), this.ground(), this.towers(), this.people(), this.burning(), this.falling(cake), this.road();
     this.brink = new Brink(this);
@@ -54,10 +54,13 @@ export class Doom {
   }
   // --- The city ---
   sky() {
-    this.put(new THREE.SphereGeometry(6500, 32, 20), this.shade({ side: THREE.BackSide, depthWrite: false, vertexShader: 'varying vec3 p; void main() { p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `uniform float T, heat; uniform vec3 fire; varying vec3 p; ${NOISE}
+    this.dome = this.put(new THREE.SphereGeometry(6500, 32, 20), this.shade({ side: THREE.BackSide, depthWrite: false, vertexShader: 'varying vec3 p; void main() { p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `uniform float T, heat; uniform vec3 fire; varying vec3 p; ${NOISE}
       void main() { vec3 d = normalize(p); float up = max(d.y, 0.);
         vec3 c = mix(vec3(.05, .07, .14), vec3(.008, .012, .04), pow(up, .5));
         vec3 cell = floor(d * 160.); float s = step(.9965, h1(cell)) * step(.03, d.y); c += s * (1. - heat) * vec3(.8, .85, 1.) * (.4 + .6 * h1(cell + 3.));
+        // (from high up: what's under you, a long way down, with its lights on; and the air, along the edge of it)
+        if (d.y < 0.) { vec2 g = d.xz / max(-d.y, .02); float land = smoothstep(.46, .56, fbm(vec3(g * .7, 5.))); c = mix(vec3(.01, .02, .05), vec3(.016, .024, .024), land); c += land * vec3(1., .66, .3) * step(.83, n3(vec3(g * 34., 2.))) * step(.52, n3(vec3(g * 4., 9.))) * .8 * smoothstep(-.06, -.2, d.y); c = mix(c, vec3(.06, .09, .15), .5 * smoothstep(.5, .7, fbm(vec3(g * 1.6 + 3., 1.)))); }
+        c += vec3(.1, .32, .75) * exp(-abs(d.y + .01) * 38.) * .7 * (1. - heat);
         float near = max(dot(d, normalize(fire)), 0.);
         float cloud = fbm(d * vec3(5., 13., 5.) + vec3(0., T * .12, 0.));
         c += heat * (hot(pow(near, 5.) * .85 + .22 * cloud * heat) * (.35 + .8 * pow(near, 3.)) + vec3(.3, .07, .02) * cloud);
@@ -272,11 +275,13 @@ export class Doom {
     }
     // what it's pushing in front of it, and what it's leaving behind. (Its own -y is the way it's going)
     const add = { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide };
-    this.bow = this.put(new THREE.SphereGeometry(1, 28, 18), this.shade({ ...add, vertexShader: 'varying vec3 p; varying vec3 n; varying vec3 v; void main() { p = position; vec4 q = modelViewMatrix * vec4(position, 1.); v = q.xyz; n = normalMatrix * normal; gl_Position = projectionMatrix * q; }', fragmentShader: `uniform float T, heat; varying vec3 p; varying vec3 n; varying vec3 v; ${NOISE} void main() { float f = 1. - abs(dot(normalize(n), normalize(v))); float q = fbm(vec3(p.xz * 4., p.y * 2. + T * 5.)); float k = smoothstep(.45, -1., p.y) * (.02 + .95 * f * f) * (.45 + q); gl_FragColor = vec4(hot(k) * (.1 + k), 1.); }` }), this.cake, 6);
+    this.bow = this.put(new THREE.SphereGeometry(1, 28, 18), this.shade({ ...add, vertexShader: 'varying vec3 p; varying vec3 n; varying vec3 v; void main() { p = position; vec4 q = modelViewMatrix * vec4(position, 1.); v = q.xyz; n = normalMatrix * normal; gl_Position = projectionMatrix * q; }', fragmentShader: `uniform float T, heat, cool; varying vec3 p; varying vec3 n; varying vec3 v; ${NOISE} void main() { float f = 1. - abs(dot(normalize(n), normalize(v))); float q = fbm(vec3(p.xz * 4., p.y * 2. + T * 5.)); float k = smoothstep(.45, -1., p.y) * (.02 + .95 * f * f) * (.45 + q); gl_FragColor = vec4(hot(k) * (.1 + k) * (1. - cool), 1.); }` }), this.cake, 6);
     this.bow.scale.set(0.8, 0.72, 0.8), (this.bow.position.y = -0.04);
-    this.tail = this.put(new THREE.CylinderGeometry(1.5, 0.75, 1, 26, 22, true).translate(0, 0.5, 0), this.shade({ ...add, vertexShader: `uniform float T; varying float y; varying vec3 p; ${NOISE} void main() { y = position.y; p = position; vec3 q = position; q.xz *= .8 + .6 * n3(vec3(position.xz * 2., y * 7. - T * 9.)); gl_Position = projectionMatrix * modelViewMatrix * vec4(q, 1.); }`, fragmentShader: `uniform float T; varying float y; varying vec3 p; ${NOISE} void main() { float q = fbm(vec3(p.xz * 3., y * 9. - T * 11.)); float k = (1. - y) * (q + .22) * smoothstep(0., .06, y) - .1; if (k < .04) discard; gl_FragColor = vec4(hot(k * 1.15) * min(.8, k * 1.7), 1.); }` }), this.cake, 5);
+    this.tail = this.put(new THREE.CylinderGeometry(1.5, 0.75, 1, 26, 22, true).translate(0, 0.5, 0), this.shade({ ...add, vertexShader: `uniform float T; varying float y; varying vec3 p; ${NOISE} void main() { y = position.y; p = position; vec3 q = position; q.xz *= .8 + .6 * n3(vec3(position.xz * 2., y * 7. - T * 9.)); gl_Position = projectionMatrix * modelViewMatrix * vec4(q, 1.); }`, fragmentShader: `uniform float T, cool; varying float y; varying vec3 p; ${NOISE} void main() { float q = fbm(vec3(p.xz * 3., y * 9. - T * 11.)); float k = (1. - y) * (q + .22) * smoothstep(0., .06, y) - .1 - .9 * cool; if (k < .04) discard; gl_FragColor = vec4(hot(k * 1.15) * min(.8, k * 1.7), 1.); }` }), this.cake, 5);
     this.tail.scale.set(0.42, 7, 0.42), (this.tail.position.y = 0.25);
     this.city.add(this.cake);
+    // (and what comes off it while it's saying something)
+    this.aura = this.put(new THREE.SphereGeometry(1.12, 28, 18), this.shade({ ...add, side: THREE.BackSide, vertexShader: 'varying vec3 n; varying vec3 v; void main() { vec4 q = modelViewMatrix * vec4(position, 1.); v = q.xyz; n = normalMatrix * normal; gl_Position = projectionMatrix * q; }', fragmentShader: 'uniform float voice; varying vec3 n; varying vec3 v; void main() { float f = abs(dot(normalize(n), normalize(v))); float k = floor(pow(f, 3.6) * 12. * voice + .5) / 12.; if (k <= 0.) discard; gl_FragColor = vec4(vec3(1., .68, .28) * k * .55, 1.); }' }), this.cake, 4);
     // (and what it looks like from so far off that that's all there is)
     this.glare = [0, 1].map(() => { const s = new THREE.Sprite(this.keep(new THREE.SpriteMaterial({ map: this.view.L.cult.flare, color: 0xffa040, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false }))); (s.renderOrder = 7), this.city.add(s); return s; });
   }
@@ -286,15 +291,19 @@ export class Doom {
       #ifdef USE_COLOR
         c = color.rgb;
       #endif
-      vec4 q = modelMatrix * vec4(position, 1.); w = position; v = q.xyz; gl_Position = projectionMatrix * viewMatrix * q; }`, fragmentShader: `uniform float T; uniform sampler2D map; uniform vec3 tint; varying vec2 at; varying vec3 c; varying vec3 w; varying vec3 v; ${NOISE}
+      vec4 q = modelMatrix * vec4(position, 1.); w = position; v = q.xyz; gl_Position = projectionMatrix * viewMatrix * q; }`, fragmentShader: `uniform float T, cool, voice, wide; uniform vec3 mid, axis; uniform sampler2D map; uniform vec3 tint; varying vec2 at; varying vec3 c; varying vec3 w; varying vec3 v; ${NOISE}
       void main() { vec3 n = cross(dFdx(v), dFdy(v)); vec3 b = c * tint${map ? ' * texture2D(map, at).rgb' : ''}; float l = dot(b, vec3(.3, .5, .2)); float q = fbm(w * 5. + vec3(0., T * 2., 0.)); float shade = .5 + .5 * dot(normalize(n), normalize(vec3(-.5, .75, -.45)));
-        gl_FragColor = vec4(hot(.2 + .3 * l + .26 * shade + .34 * (q - .5)), 1.); }` });
+        // (cool: how much of it's still a wedding cake. It goes from the bottom, where it's pushing; and it shines, with what it's saying)
+        float left = smoothstep(-.12, .12, cool * 2.1 - .75 + .85 * dot(v - mid, axis) / wide + .5 * (q - .5)); vec3 red = hot(.2 + .3 * l + .26 * shade + .34 * (q - .5));
+        gl_FragColor = vec4(mix(red + hot(1.) * smoothstep(.0, .5, left) * step(.001, cool), sqrt(b) * (.42 + .6 * shade), left) + vec3(1., .74, .36) * voice * (.18 + .3 * shade), 1.); }` });
   }
   // Put it somewhere: how big across, m; back: the way it's come from; and how fat what's behind it looks, from where you are
   throw_(at, wide, back, T, trail = 1, long = trail) {
     this.cake.visible = true;
     this.cake.position.copy(at), this.cake.scale.setScalar(wide);
+    this.u.mid.value.copy(at), this.u.axis.value.copy(back).normalize(), (this.u.wide.value = wide);
     this.cake.quaternion.setFromUnitVectors(V(0, 1, 0), _back.copy(back).normalize()).multiply(_turn.setFromAxisAngle(V(0, 1, 0), T * 2.2));
+    this.aura.visible = this.u.voice.value > 0;
     this.tail.scale.set(0.42 * trail, 7 * long, 0.42 * trail);
   }
   // (what it looks like when it's too far off to be anything but a light)
@@ -309,10 +318,11 @@ export class Doom {
     const cam = game.camera;
     if (this.todo.length) this.prepare(true);
     this.root.visible = true;
-    const sp = T >= D.under;
+    const sp = T < D.ride || T >= D.under;
+    (u.cool.value = 0), (u.voice.value = 0), (T >= D.under && T < D.space ? this.brink.under : T < D.ride ? this.brink.space : this.city).add(this.cake);
     (this.city.visible = !sp), this.brink.show(T);
     if (!this.far) this.far = [cam.near, cam.far];
-    const near = T >= D.space ? 0.3 : 0.4;
+    const near = T < D.ride || T >= D.space ? 0.3 : 0.4;
     if (cam.far !== 14000 || cam.near !== near) (cam.far = 14000), (cam.near = near), cam.updateProjectionMatrix();
     cam.up.set(0, 1, 0);
     const tall = cam.aspect < 1.2;
@@ -331,7 +341,7 @@ export class Doom {
     this.cars.visible = this.crowd.visible = street;
     this.cake.visible = false, this.glare.forEach((s) => (s.visible = false));
     this.stand(T, dt, street);
-    this.liberty.film(T);
+    this.liberty.film(T), this.dome.position.set(0, 0, 0);
     let flash = 0;
     if (T < D.liberty || up) flash = this.liberty.shoot(T, cam, lens, shake);
     else if (T < D.street) this.liberty.pierced(T, cam, lens, shake);
@@ -396,8 +406,10 @@ export class Doom {
 }
 const [_back, _turn] = [V(), new THREE.Quaternion()];
 const SOUNDS = [
-  [D.sky + 0.1, 'sdRumble', 0.35, 0.4], [D.sky + 1.2, 'flood', 0.5, 0.35],
-  [D.ride, 'flood', 1.4, 0.7], [D.ride, 'burn', 1.4, 0.8], [D.ride + 0.7, 'sdRumble', 1, 0.6],
+  [D.over + 0.05, 'flood', 0.7, 0.35], [D.ride - 0.5, 'sdRumble', 0.6, 0.35],
+  // (not over her: she's got something to say)
+  [D.ride, 'flood', 0.4, 0.45], [D.ride + 1.9, 'burn', 0.5, 0.5], [D.ride + 3, 'flood', 0.6, 0.6], [D.ride + 5.2, 'burn', 1.1, 0.7], [D.ride + 5.3, 'sdRumble', 0.9, 0.6],
+  [D.sky + 0.1, 'sdRumble', 0.35, 0.4], [D.sky + 2, 'flood', 0.5, 0.35],
   [D.liberty + 0.3, 'flood', 0.8, 1.1], [D.pierce, 'clang', 2, 0.4], [D.pierce, 'sdCrash', 1.6, 0.7], [D.pierce + 0.04, 'bell', 1.5, 0.35], [D.pierce + 0.25, 'splat', 0.9, 0.5], [D.pierce + 0.5, 'burn', 1, 0.7],
   [D.street + 0.05, 'sdRumble', 0.8, 0.55], [D.street + 0.8, 'scream', 0.7, 1.1], [D.street + 1.1, 'scream', 0.7, 1.35], [D.street + 1.2, 'flood', 1.3, 0.9], [D.street + 1.45, 'scream', 0.9, 0.95],
   [D.hit, 'sdLand', 2, 0.6], [D.hit, 'crash', 1.6, 0.7], [D.hit + 0.02, 'splat', 1.4, 0.45], [D.hit + 0.35, 'sdRumble', 1.6, 0.35],

@@ -223,7 +223,7 @@ export class Ambush {
     (L.clock.value = time), (L.cult.time.value = time);
     for (const c of ['earth', 'green', 'rim']) L.uni[c].value.set(L.look[c]);
     const eye = this.eye ?? V(FX, 3, FZ + 6);
-    (L.far.visible = true), L.far.position.copy(eye), (L.globe.position.y = -2600 - eye.y);
+    (L.far.visible = true), L.far.position.copy(eye), (L.globe.position.y = -2600 - eye.y), L.turnHome(dt);
     for (const o of [view.swarm.root, view.pray.root, view.points.root]) o.visible = false;
     for (const o of [...view.marks, ...view.gazes, ...view.hymns]) o.visible = false;
     for (const o of [...view.eyeLamps, ...view.hymnLamps, ...view.endLamps, view.pointLamp]) o.k = 0;
@@ -553,7 +553,7 @@ export class Ambush {
       const f = 1 + 0.2 * Math.sin(time * 33) + 0.12 * Math.sin(time * 51);
       S.light(0.55, [0xfff1dc, 1.6, -30, 50, 40], [[0xff7a20, 150 * f, 24, 3.4, -3.4, 2], [0xff5010, 80 * f, 24, 1, -4, 4]]);
       for (const o of S.space.children.slice(0, 2)) o.position.copy(cam.position).sub(HOME);
-      S.space.children[0].material.color.set(0x071338), S.horizon(cam);
+      S.space.children[0].material.color.set(0x071338), (S.where = undefined), S.horizon(cam);
       fov = 50;
     } else if (shot === 'shut') {
       // all of you, up against them

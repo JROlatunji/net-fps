@@ -2,6 +2,7 @@
 // cake going by; the camera goes after the cake, round the side, to a window, and it's you in there; and along a bit, and there's the module for experiments, right next door to you.
 // Then you're in that room (anteroom.js). level3.js NEAR has when, and who says what. The camera, and what's in the room, are Claude's, NOT approved
 import * as THREE from 'three';
+import { along as path } from './earth.js';
 import { LEAD } from './ambush.js';
 import { castModel } from './cast.js';
 import { Ceremony } from './ceremony.js';
@@ -138,7 +139,7 @@ export class Nearly {
     S.over(clamp(T / 7), -24, -120, 9, 15), S.cake.scale.setScalar(CAKE / 0.6);
     S.worship(T, soft((T - 1) / 1.5));
     S.lords_(T, time, 'nearly'), S.hunt(0, time, false);
-    S.earth(46, 0.3, 0, 0.66, [0, 0, DECK.mid]);
+    S.earth(46 + 24 * soft((T - 8.5) / 3), 0.3, 0, 0.66, [0, 0, DECK.mid]);
     this.people(T, dt, time);
     const loud = mix(0.5, 0.1, soft((T - 4) / 3)) * (1 - soft((T - NEAR.end + 1) / 0.8));
     chant(this.game.sound, loud, 500 + 3500 * loud, T - CHANT.from);
@@ -194,6 +195,7 @@ export class Nearly {
     for (const m of S.space.children.slice(0, 2)) m.position.copy(cam.position).sub(HOME);
     S.space.children[0].material.color.set(0x04050c);
     S.globe.visible = S.rim.visible = true;
+    S.where = { spot: path([[0, 0.12, 0.1], [3, 0.12, 0.1], [5, 0.6, -0.05], [7, 0.75, -0.2], [11, 0.4, -0.85]], T), lean: 0.9 * (1 - soft((T - 3) / 2)) }; // (earth.js)
     S.horizon(cam);
     // (a phone held upright: further back, or you wouldn't all be in it)
     const wide = cam.aspect < 1.2 ? Math.min(96, fov * mix(1.4, 1.9, near)) : fov;

@@ -520,7 +520,7 @@ export class DecksView {
     (L.clock.value = time), (L.cult.time.value = time);
     fightSong(game.sound); // (levelsong.js)
     for (const c of ['earth', 'green', 'rim']) L.uni[c].value.set(L.look[c]);
-    L.far.visible = true, L.far.position.copy(eye), (L.globe.position.y = -2600 - eye.y);
+    L.far.visible = true, L.far.position.copy(eye), (L.globe.position.y = -2600 - eye.y), L.turnHome(dt);
 
     // (the magnet's in the room with you, till you're on the first deck)
     const rail = act === 'in' ? 2 : act === 'hold' || act === 'on' ? 1 : k.n;

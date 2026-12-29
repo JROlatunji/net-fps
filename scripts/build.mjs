@@ -76,6 +76,7 @@ async function copyStatic() {
   for (const file of readdirSync(join(root, 'images', 'quench'))) copyFileSync(join(root, 'images', 'quench', file), join(out, 'images', 'quench', file));
   // what a link to the game shows, in a message (index.html og:image)
   copyFileSync(join(root, 'images', 'share.jpg'), join(out, 'images', 'share.jpg'));
+  copyFileSync(join(root, 'images', 'earth.png'), join(out, 'images', 'earth.png')); // (js/earth.js)
   // Everybody's space suit (js/spacesuit.js)
   mkdirSync(join(out, 'images', 'suits'), { recursive: true });
   for (const file of readdirSync(join(root, 'images', 'suits'))) copyFileSync(join(root, 'images', 'suits', file), join(out, 'images', 'suits', file));

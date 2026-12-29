@@ -4567,7 +4567,7 @@ export class Game {
     const ref = (this.echoRef = ((this.echoRef ?? 0) % 255) + 1);
     const skins = [];
     avatar.model.traverse((o) => {
-      if (!o.material) return;
+      if (![o.material].flat()[0]?.isMaterial) return; // (whittle.js has a number there, on what isn't drawn)
       if (o.isSkinnedMesh) skins.push(o);
       else {
         // (a prop's material is shared by everyone's copy: give theirs its own)

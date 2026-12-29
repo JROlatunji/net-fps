@@ -129,7 +129,7 @@ export class Ceremony {
     for (const o of [S.ship, S.inside, S.dawn, S.fresh, S.panel, S.wisp, S.sparks, S.burning, S.streaks, S.crumbs, S.station, S.devoted.root, S.cake, S.halo]) o.visible = false;
     for (const o of [...S.last, ...S.franks]) o.root.visible = false;
     S.space.visible = true;
-    S.earth(120, 0.5, 0.25, 0.42, P.toArray());
+    S.earth(120, 0.5, 0.25, 0.55, P.toArray());
     if (!this.f) return;
     // (everybody else first, and you last, so that what's left here's yours)
     for (const o of [...this.cast].reverse()) {
@@ -370,6 +370,7 @@ export class Ceremony {
     for (const m of S.space.children.slice(0, 2)) m.position.copy(cam.position).sub(HOME);
     S.space.children[0].material.color.set(0x120d33);
     S.globe.visible = S.rim.visible = true;
+    S.where = { spot: [0.3, 0.02] }; // (earth.js)
     S.horizon(cam);
     const dark = max(1 - s(0, 0.3, T), s(LONG + ARMING, DRESSING - 0.03, T));
     if (dark > 0.005) black(dark);

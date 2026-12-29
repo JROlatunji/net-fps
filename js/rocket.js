@@ -7,12 +7,13 @@ import { Bits } from './office.js';
 import { castModel } from './cast.js';
 import { Bay } from './rocketbay.js';
 import { Liftoff } from './liftoff.js';
+import { Facing, earthMaterial } from './earth.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 let seed = 11;
 const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 export const SPACE = V(0, 4000, 0); // where space is
-const EARTH = 150;
+export const EARTH = 150;
 
 export class Rocket {
   constructor(church) {
@@ -136,23 +137,9 @@ export class Rocket {
     stars.setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
     s.add(new THREE.Mesh(new THREE.SphereGeometry(345, 12, 8), new THREE.MeshBasicMaterial({ color: 0x04050c, side: THREE.BackSide, fog: false })));
     s.add(new THREE.Points(stars, (this.stars = new THREE.PointsMaterial({ color: 0xffffff, size: 1.6, sizeAttenuation: false, fog: false }))));
-    // home: sea, land, cloud, and the edge of the air
-    const c = Object.assign(document.createElement('canvas'), { width: 512, height: 256 });
-    const g = c.getContext('2d');
-    g.fillStyle = '#1c4a86';
-    g.fillRect(0, 0, 512, 256);
-    for (let k = 0; k < 26; k++) {
-      const [x, y] = [rnd() * 512, 24 + rnd() * 208];
-      for (let q = 0; q < 70; q++) (g.fillStyle = ['#3f7a3a', '#4c7f3c', '#5a8a42', '#8a7a4a'][q % 4]), g.fillRect(x + (rnd() + rnd() - 1) * 46, y + (rnd() + rnd() - 1) * 26, 3 + rnd() * 11, 2 + rnd() * 6);
-    }
-    for (let k = 0; k < 60; k++) {
-      const [x, y] = [rnd() * 512, rnd() * 256];
-      for (let q = 0; q < 16; q++) (g.fillStyle = `rgba(240,246,255,${0.25 + rnd() * 0.5})`), g.fillRect(x + (rnd() + rnd() - 1) * 34, y + (rnd() + rnd() - 1) * 7, 4 + rnd() * 15, 1 + rnd() * 2);
-    }
-    const map = new THREE.CanvasTexture(c);
-    map.colorSpace = THREE.SRGBColorSpace;
-    map.magFilter = map.minFilter = THREE.NearestFilter;
-    this.earth = new THREE.Mesh(new THREE.SphereGeometry(EARTH, 28, 18), new THREE.MeshBasicMaterial({ map, fog: false }));
+    // home, and the edge of the air (earth.js)
+    this.home = new Facing({ drift: 0.012 });
+    this.earth = new THREE.Mesh(new THREE.SphereGeometry(EARTH, 28, 18), earthMaterial(this.home));
     this.earth.position.set(40, -178, -120);
     const air = (this.halo = new THREE.Mesh(new THREE.SphereGeometry(EARTH + 3, 28, 18), new THREE.MeshBasicMaterial({ color: 0x6ab4ff, transparent: true, opacity: 0.2, side: THREE.BackSide, depthWrite: false, fog: false })));
     air.position.copy(this.earth.position);

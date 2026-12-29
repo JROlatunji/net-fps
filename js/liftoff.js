@@ -8,7 +8,8 @@ import { COUNT, LAUNCH as L, rise } from './bridecut.js';
 import { Bits } from './office.js';
 import { BACK } from './rocketbay.js';
 import { picture } from './lab.js';
-import { SPACE } from './rocket.js';
+import { along } from './earth.js';
+import { EARTH, SPACE } from './rocket.js';
 import { roar } from './roar.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -440,7 +441,6 @@ export class Liftoff {
       // high up, looking down the length of it at home
       at([SPACE.x + 22, SPACE.y + 56 + s, SPACE.z + 30], [SPACE.x + 1, SPACE.y + 13 + s, SPACE.z], 0.05 * clamp(1 - s / 3) + 0.1 * Math.exp(-(((s - 1) / 0.25) ** 2)));
       R.halo.position.copy(R.earth.position.set(-20, -232, -60));
-      R.earth.rotation.y = 0.6 + time * 0.03;
       this.weather(0x04050c, 200, 600, 2.4, 0.7, [[0xfff0dc, 3600, 300, SPACE.x + 40, SPACE.y + 60, SPACE.z + 40], [0xffa040, 260 * flick, 60, SPACE.x, SPACE.y - 6, SPACE.z + 6]]);
       fov = 66;
     } else {
@@ -451,13 +451,14 @@ export class Liftoff {
       cam.position.copy(SPACE).add(_a.set(mix(0.4, c.x + 1.5, e), mix(0.3, c.y + 0.35, e), mix(2, c.z + 2.5, e)));
       cam.lookAt(SPACE.x + mix(0, c.x - 0.42, e), SPACE.y + mix(-1, c.y - 0.1, e), SPACE.z + mix(-20, c.z, e));
       R.halo.position.copy(R.earth.position.set(40, -178, -120));
-      R.earth.rotation.y = 0.6 + time * 0.012;
       R.cake.rotation.set(0.32 + 0.08 * Math.sin(s * 0.5), s * 0.4, 0.16);
       this.weather(0x04050c, 200, 600, 1.6, 0.8, [[0xfff0dc, 420, 90, SPACE.x + 6, SPACE.y + 12, SPACE.z + 4]]);
       fov = 56 - 14 * e;
     }
     R.cake.visible = shot === 'cake';
     cam.updateMatrixWorld();
+    if (R.space.visible) R.home.update(cam, _a.copy(R.earth.position).add(SPACE), EARTH, T - (this.homeAt ?? T), { cut: this.homeIn !== shot, track: 1.2, spot: shot === 'cake' ? along([[0, -0.1, -0.55], [1.1, -0.1, -0.55], [3.4, 0.6, -0.85]], s) : undefined });
+    (this.homeIn = shot), (this.homeAt = T);
     // (three.js makes points bigger for a phone's fine screen, and the picture's 240 lines whatever it's on)
     const fine = game.renderer.getPixelRatio();
     R.stars.size = 1.6 / fine, this.stars.size = 1.4 / fine, this.sparks.material.size = 0.16 / fine;

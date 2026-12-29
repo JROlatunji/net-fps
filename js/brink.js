@@ -3,16 +3,21 @@
 import * as THREE from 'three';
 import { NOISE, V, clamp, mix, soft, some } from './doomkit.js';
 import { D } from './doomed.js';
+import { EARTH, earthMap, towardsNewYork } from './earth.js';
 import { Forsaken } from './forsaken.js';
 import { GotCake } from './gotcake.js';
 import { CAKE, DECK, Opening } from './opening.js';
 
-const IN = V(-0.93, 0.22, -0.2).normalize(); // New York, on the Earth (which has its +z to you, and +x to your right)
+// Where it goes in, on the Earth (which has its +z to you, and +x to your right): New York, just over the edge. It's from this side so that north's up, and New Zealand's in front of you till it goes (earth.js)
+const IN = V(0.93, 0.22, -0.2).normalize();
 const OUT = IN.clone().negate();
+const HERE = V(-0.39, -0.09, 0.92).normalize(); // New Zealand
 const R = 1000; // m, and how far off: it isn't, but from here you'd never know
 const FAR = 3500;
 const EDGE = DECK.w - 1; // where they stand
 const EXIT = D.space + 0.35; // (you see it come out again, from up here)
+
+const [_to, _from, _look, _ahead] = [V(), V(), V(), V()];
 
 export class Brink {
   constructor(doom) {
@@ -83,8 +88,8 @@ export class Brink {
       const s = seeds[best]; for (let k = 0; k < 3; k++) own.set([s.x, s.y, s.z, some(best, 8)], (i + k) * 4);
     }
     g.setAttribute('own', new THREE.BufferAttribute(own, 4));
-    const u = (this.u = { t: { value: 0 }, into: { value: IN }, exit_: { value: OUT } });
-    const MAP = `float day(vec3 p) { return smoothstep(-.15, .5, dot(p, normalize(vec3(.55, .45, .75)))); } vec3 ground(vec3 p) { float land = smoothstep(.5, .53, fbm(p * 2.1 + 4.) + .12 * n3(p * 9.)); vec3 c = mix(vec3(.02, .09, .26), mix(vec3(.09, .22, .08), vec3(.34, .29, .15), n3(p * 7.)), land) * (.14 + 1.5 * day(p)); float cloud = smoothstep(.52, .72, fbm(p * vec3(3., 6., 3.))); c = mix(c, vec3(.8) * (.12 + day(p)), cloud * .75); return c + land * (1. - day(p)) * vec3(1., .66, .28) * step(.72, n3(p * 34.)) * .9; }`;
+    const u = (this.u = { t: { value: 0 }, into: { value: IN }, exit_: { value: OUT }, earthMap: { value: earthMap() }, earthTurn: { value: towardsNewYork(HERE, IN) } });
+    const MAP = `float day(vec3 p) { return smoothstep(-.15, .5, dot(p, normalize(vec3(.55, .45, .75)))); } vec3 lit(vec3 p) { vec3 c = ground(p); float land = step(c.b, max(c.r, c.g) * 1.02); c *= .14 + 1.5 * day(p); c = mix(c, vec3(.8) * (.12 + day(p)), clouds(p) * .75); return c + land * (1. - day(p)) * vec3(1., .66, .28) * step(.72, n3(p * 34.)) * .9; }`;
     this.crust = doom.put(g, doom.shade({ side: THREE.DoubleSide, uniforms: u, vertexShader: `uniform float t; uniform vec3 into, exit_; attribute vec4 own; varying vec3 p; varying float loose; varying float away; varying float back; ${NOISE}
       void main() { p = normalize(position); vec3 s = own.xyz; float e = acos(clamp(dot(s, exit_), -1., 1.)) / 3.14159; float i = acos(clamp(dot(s, into), -1., 1.)) / 3.14159; back = i;
         // (the nearer to where it came out, the sooner it goes, and the further. And all of the rest of it comes loose, in the end)
@@ -95,11 +100,11 @@ export class Brink {
         vec3 ax = normalize(cross(s, vec3(sin(own.w * 50.), cos(own.w * 33.), .4))); float r = a * blown * (.5 + 1.6 * own.w) + .1 * (1. - exp(-a * .4)) * (own.w - .5); vec3 l = p - s; l = l * cos(r) + cross(ax, l) * sin(r) + ax * dot(ax, l) * (1. - cos(r));
         l *= 1. - .1 * smoothstep(0., 2., a);
         gl_Position = projectionMatrix * modelViewMatrix * vec4(s + dir * go + l, 1.); }`,
-    fragmentShader: `uniform float t; uniform vec3 into, exit_; varying vec3 p; varying float loose; varying float away; varying float back; ${NOISE} ${MAP}
-      void main() { vec3 c = ground(p); float e = acos(clamp(dot(p, exit_), -1., 1.)) / 3.14159, i = acos(clamp(dot(p, into), -1., 1.)) / 3.14159;
+    fragmentShader: `uniform float t; uniform vec3 into, exit_; varying vec3 p; varying float loose; varying float away; varying float back; ${NOISE} ${EARTH} ${MAP}
+      void main() { vec3 c = lit(p); float e = acos(clamp(dot(p, exit_), -1., 1.)) / 3.14159, i = acos(clamp(dot(p, into), -1., 1.)) / 3.14159;
         float vein = 1. - abs(n3((p + .1 * fbm(p * 7.)) * 13.) * 2. - 1.); float rag = .13 * (fbm(p * 5.) - .5) + .05 * (n3(p * 19.) - .5); float front = max(t * .2 - e, (t + .8) * .13 - i) + rag;
         c = mix(c, c * .35 + vec3(.05, .012, .006), smoothstep(0., .12, front)); c += hot(1.) * smoothstep(.9 - .14 * smoothstep(0., .4, front), 1., vein) * smoothstep(-.02, .04, front); c += hot(.95) * exp(-abs(front) * 60.) * .8;
-        c = mix(c, hot(1.02 - i * 5.5), smoothstep(.13, .02, i)); c += vec3(1., .3, .06) * exp(-e * 9.) * min(1., t * 2.) * .6;
+        c = mix(c, hot(1.02 - i * 5.5), smoothstep(.13, .02, i)); c += vec3(1., .3, .06) * exp(-e * 9.) * clamp(t * 2., 0., 1.) * .6;
         if (!gl_FrontFacing) c = hot(.55 + .4 * n3(p * 17.) - .05 * loose);
         gl_FragColor = vec4(floor(c * 26. + .5) / 26., 1.); }` }), this.globe);
     // what's inside
@@ -161,24 +166,62 @@ export class Brink {
       const fell = o.left.down(T);
       const k = fell ** 1.7;
       const thud = fell < 1 ? 0 : Math.exp(-(T - D.knees - o.left.late * 1.6 - 0.55) * 5);
+      // (as it goes: up at it, and after it; and one or two of them put a hand out)
+      const gone = T < D.ride ? T - D.over : 99;
+      const watch = 1 - soft((gone - 0.4) / 1.6), reach = i % 3 === 0 ? soft((gone - 1.2 - 0.3 * some(i, 25)) / 0.7) * (1 - soft((gone - 4.2) / 1)) : 0;
       const see = soft((T - D.lost - o.left.late - 0.3) / 0.4) * (1 - 0.6 * k);
       const up = soft((t - 1.1 - 0.35 * some(i, 23)) / 0.8) * (1 - soft((T - D.lost - o.left.late - 0.2) / 0.6));
       const beaten = some(i, 24); // (how far over they end up; the ones who aren't are still looking at it)
-      W.spin(o, 'Spine', 0.04 + 0.02 * kick - 0.16 * jolt + (how === 3 ? 0.14 * (1 - k) : 0) + 0.1 * see + k * (0.12 + 0.34 * beaten) + 0.16 * thud, 0, 0.02 * Math.sin(T + i)), W.spin(o, 'Head', -0.1 + 0.12 * up + 0.42 * see + k * (beaten > 0.45 ? 0.4 : -0.42) + 0.2 * thud, 0.18 * Math.sin(T * 0.5 + i * 2) * (1 - up), 0.05 * Math.sin(T * 0.6 + i));
+      W.spin(o, 'Spine', 0.04 + 0.02 * kick - 0.16 * jolt + (how === 3 ? 0.14 * (1 - k) : 0) + 0.1 * see + k * (0.12 + 0.34 * beaten) + 0.16 * thud, 0, 0.02 * Math.sin(T + i)), W.spin(o, 'Head', -0.1 - 0.55 * watch + 0.12 * up + 0.42 * see + k * (beaten > 0.45 ? 0.4 : -0.42) + 0.2 * thud, 0.18 * Math.sin(T * 0.5 + i * 2) * (1 - up), 0.05 * Math.sin(T * 0.6 + i));
       for (const e of [-1, 1]) {
         const s = e > 0 ? 'L' : 'R';
         const [a, b, c, d] = how === 0 ? [-0.55, 1.75, -0.5, 2.05] : how === 2 && e < 0 ? [-1.25, 0.15, -2.1, -0.35] : how === 3 ? [-0.75, 0.05, -0.35, 0] : [0.05, 0.02, -0.2, 0];
-        W.spin(o, `UpperArm${s}`, a * up - 0.5 * see * (1 - k) - 0.22 * k, 0, e * mix(-0.22, b, how === 1 ? 0 : up)), W.spin(o, `Forearm${s}`, mix(-0.2, c, up) - 0.75 * see * (1 - k) - 0.35 * k, 0, e * d * up);
+        W.spin(o, `UpperArm${s}`, a * up - 0.5 * see * (1 - k) - 0.22 * k - 1.55 * reach * (e < 0), 0, e * mix(-0.22, b, how === 1 ? 0 : up)), W.spin(o, `Forearm${s}`, mix(-0.2, c, up) - 0.75 * see * (1 - k) - 0.35 * k, 0, e * d * up);
         W.spin(o, `Thigh${s}`, -0.42 * k, 0, e * (0.08 + 0.1 * k)), W.spin(o, `Shin${s}`, 0.04 + 0.15 * jolt + 1.95 * k, 0, 0), W.spin(o, `Foot${s}`, 1.15 * k, 0, 0);
       }
       o.left.at(T), o.left.land(k);
     });
   }
   show(T) {
-    (this.under.visible = T >= D.under && T < D.space), (this.space.visible = T >= D.space);
+    (this.under.visible = T >= D.under && T < D.space), (this.space.visible = T < D.ride || T >= D.space);
   }
   film(T, dt, cam, lens, shake) {
-    return T < D.space ? this.burst(T, cam, lens, shake) : this.watch(T, dt, cam, lens, shake);
+    return T < D.ride ? this.fallen(T, dt, cam, lens, shake) : T < D.space ? this.burst(T, cam, lens, shake) : this.watch(T, dt, cam, lens, shake);
+  }
+  // It goes over everybody's heads, and away: all the way down to where they've come from. And there it catches
+  fallen(T, dt, cam, lens, shake) {
+    const { doom } = this;
+    const t = T - D.over;
+    const long = D.ride - D.over;
+    this.u.t.value = -9;
+    for (const o of [this.trail, ...this.bits, ...this.speck, this.blow, this.white]) o.visible = false;
+    this.globe.position.y = 330, this.globe.updateMatrixWorld(true);
+    this.glow[1].intensity = 0.7;
+    this.stand(T, dt);
+    const n = this.watching.crew.length;
+    const wide = clamp((n - 2) / 10);
+    const mid = DECK.mid;
+    const back = mix(3.6, 6.8, wide) * (cam.aspect < 1.2 ? 1.3 : 1);
+    // (slowly, to begin with; and then it's got hold of it)
+    const to = this.globe.localToWorld(_to.copy(IN).setZ(0.42).normalize().multiplyScalar(1.01));
+    const from = _from.set(EDGE - back - 5, 6.6, mid + 1.4);
+    const way = to.clone().sub(from);
+    const far = way.length();
+    way.divideScalar(far);
+    const d = Math.min(far, 4 + 6.5 * t + 0.24 * (Math.exp(1.95 * t) - 1));
+    const at = from.clone().addScaledVector(way, d);
+    doom.throw_(at, CAKE, V(-0.25, 1, 0.3).lerp(way.clone().negate(), soft(t / long)), T * 0.42, 0.5), (doom.u.cool.value = 1), (doom.cake.visible = d < far - 5);
+    // (what it was lit up by goes with it)
+    this.glow[0].intensity = 0.55 + 1.5 * (1 - soft((t - 0.6) / 2));
+    // and a spark, a long way down
+    const hit = clamp((d / far - 0.6) / 0.4);
+    (this.burn.visible = d > 110), this.burn.position.copy(this.globe.worldToLocal(at.clone())), this.burn.scale.setScalar((0.012 + 0.06 * clamp(d / 1200) + 0.5 * hit ** 2) * (1 + 0.12 * Math.sin(T * 27)));
+    // (you look up at it, and follow it down)
+    const look = soft((t - 0.5) / 2.2);
+    cam.position.set(EDGE - back, mix(1.7, 2.1, wide), mid + 0.1 * Math.sin(T * 0.4));
+    cam.lookAt(_look.copy(at).sub(cam.position).normalize().lerp(_ahead.set(60, 5.2, -5).normalize(), mix(0.35, 0.86, look)).add(cam.position)), lens(mix(58, 46, soft(t / long))), shake(0.05 * Math.exp(-t * 1.6));
+    const over = clamp((T - (D.ride - 0.3)) / 0.28);
+    return over > 0 ? ['#000', over] : ['#000', 0];
   }
   burst(T, cam, lens, shake) {
     const { doom } = this;
@@ -188,7 +231,7 @@ export class Brink {
     const y = t < 0 ? -30 : 19 * t + 150 * t ** 3;
     doom.throw_(V(0, y, 0), CAKE, V(0.05, -1, 0.02), T, 1.1);
     doom.cake.visible = t > -0.05;
-    this.under.add(doom.cake), doom.glare.forEach((s) => (s.visible = false));
+    doom.glare.forEach((s) => (s.visible = false));
     (this.jet.visible = t > 0.2), (doom.column.material.uniforms.fury.value = 1), (doom.column.material.uniforms.up.value = clamp((t - 0.2) / 0.9)), this.jet.scale.setScalar(0.07), (this.jet.position.y = 2);
     const k = soft((t - 0.05) / 0.55);
     cam.position.set(6.5 + 1.2 * k, 2.3, 17 + 5 * k), cam.lookAt(-1.5 + 1.5 * k, mix(3.1, 11, k), -2), lens(mix(56, 66, k)), shake(t < 0 ? 0.03 * soft((t + 0.4) / 0.4) : 0.5 * Math.exp(-t * 5) + 0.12 + 0.6 * soft((t - 0.2) / 0.3));
@@ -201,6 +244,8 @@ export class Brink {
     const t = T - EXIT;
     this.u.t.value = t;
     this.trail.visible = t > 0, this.bits[0].visible = t > 0;
+    this.bits[1].visible = this.burn.visible = this.blow.visible = this.white.visible = true;
+    this.glow[0].intensity = 0.55, (doom.cake.visible = false);
     const go = Math.max(0, t) * 0.75;
     this.trail.position.copy(OUT).multiplyScalar(0.9), this.trail.scale.set(1, 0.1 + go, 1);
     this.speck.forEach((s, n) => { (s.visible = t > 0), s.position.copy(OUT).multiplyScalar(1 + go), s.scale.setScalar(n ? 0.045 : 0.15); });
