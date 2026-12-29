@@ -74,7 +74,7 @@ export class GotCake {
       const step = Math.min(0.72, (Math.PI * 2) / all.length);
       const t = (n % 2 ? 1 : -1) * Math.ceil(n / 2) * step;
       f.root.position.set(AT.x + Math.sin(t) * (WIDE / 2 + 1.5), AT.y, AT.z + Math.cos(t) * (WIDE / 2 + 1.5));
-      this.root.add(f.root), this.crew.push({ f, bones, t, n });
+      this.root.add(f.root), this.crew.push({ f, bones, t, n, char, kit, suit, cloth });
     });
     return all.length;
   }

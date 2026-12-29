@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { NOISE, V, clamp, mix, soft, some } from './doomkit.js';
 import { D } from './doomed.js';
+import { Forsaken } from './forsaken.js';
 import { GotCake } from './gotcake.js';
 import { CAKE, DECK, Opening } from './opening.js';
 
@@ -24,8 +25,11 @@ export class Brink {
   changed() { return this.was !== this.who(); }
   crew() {
     const one = (n) => (todo) => {
-      if (!n) { for (const { f } of this.watching.crew) f.root.removeFromParent(), f.dispose(); (this.watching.crew = []), (this.was = this.who()); }
-      if (n + 1 < this.watching.board(n)) todo.unshift(one(n + 1));
+      const W = this.watching;
+      if (!n) { for (const { f, left } of W.crew) left.dispose(), f.root.removeFromParent(), f.dispose(); (W.crew = []), (this.was = this.who()); }
+      const [had, all] = [W.crew.length, W.board(n)];
+      if (W.crew.length > had) W.crew[had].left = new Forsaken(W.crew[had], had, this.doom);
+      if (n + 1 < all) todo.unshift(one(n + 1));
     };
     return [one(0)];
   }
@@ -153,14 +157,21 @@ export class Brink {
       const jolt = Math.max(0, 1 - Math.abs(t - 0.75 - 0.03 * i) / 0.35); // (it gets to them)
       o.f.root.position.set(EDGE - 0.12 - 0.45 * some(i, 22) - 0.05 * place * place * (n > 8 ? 0.35 : 0.6) - 0.1 * jolt, 0, DECK.mid + place), (o.f.root.rotation.y = Math.PI / 2 + 0.05 * place);
       const how = i % 4; // 0: both hands to his head; 1: just stood; 2: a hand over the mouth; 3: hold on to the rail
-      const up = soft((t - 1.1 - 0.35 * some(i, 23)) / 0.8);
-      W.spin(o, 'Spine', 0.04 + 0.02 * kick - 0.16 * jolt + (how === 3 ? 0.14 : 0), 0, 0.02 * Math.sin(T + i)), W.spin(o, 'Head', -0.1 + 0.12 * up, 0.18 * Math.sin(T * 0.5 + i * 2) * (1 - up), 0.05 * Math.sin(T * 0.6 + i));
+      // (the light goes, they look down at themselves, and then their legs do)
+      const fell = o.left.down(T);
+      const k = fell ** 1.7;
+      const thud = fell < 1 ? 0 : Math.exp(-(T - D.knees - o.left.late * 1.6 - 0.55) * 5);
+      const see = soft((T - D.lost - o.left.late - 0.3) / 0.4) * (1 - 0.6 * k);
+      const up = soft((t - 1.1 - 0.35 * some(i, 23)) / 0.8) * (1 - soft((T - D.lost - o.left.late - 0.2) / 0.6));
+      const beaten = some(i, 24); // (how far over they end up; the ones who aren't are still looking at it)
+      W.spin(o, 'Spine', 0.04 + 0.02 * kick - 0.16 * jolt + (how === 3 ? 0.14 * (1 - k) : 0) + 0.1 * see + k * (0.12 + 0.34 * beaten) + 0.16 * thud, 0, 0.02 * Math.sin(T + i)), W.spin(o, 'Head', -0.1 + 0.12 * up + 0.42 * see + k * (beaten > 0.45 ? 0.4 : -0.42) + 0.2 * thud, 0.18 * Math.sin(T * 0.5 + i * 2) * (1 - up), 0.05 * Math.sin(T * 0.6 + i));
       for (const e of [-1, 1]) {
-        const k = e > 0 ? 'L' : 'R';
+        const s = e > 0 ? 'L' : 'R';
         const [a, b, c, d] = how === 0 ? [-0.55, 1.75, -0.5, 2.05] : how === 2 && e < 0 ? [-1.25, 0.15, -2.1, -0.35] : how === 3 ? [-0.75, 0.05, -0.35, 0] : [0.05, 0.02, -0.2, 0];
-        W.spin(o, `UpperArm${k}`, a * up, 0, e * mix(-0.22, b, how === 1 ? 0 : up)), W.spin(o, `Forearm${k}`, mix(-0.2, c, up), 0, e * d * up);
-        W.spin(o, `Thigh${k}`, 0, 0, e * 0.08), W.spin(o, `Shin${k}`, 0.04 + 0.15 * jolt, 0, 0);
+        W.spin(o, `UpperArm${s}`, a * up - 0.5 * see * (1 - k) - 0.22 * k, 0, e * mix(-0.22, b, how === 1 ? 0 : up)), W.spin(o, `Forearm${s}`, mix(-0.2, c, up) - 0.75 * see * (1 - k) - 0.35 * k, 0, e * d * up);
+        W.spin(o, `Thigh${s}`, -0.42 * k, 0, e * (0.08 + 0.1 * k)), W.spin(o, `Shin${s}`, 0.04 + 0.15 * jolt + 1.95 * k, 0, 0), W.spin(o, `Foot${s}`, 1.15 * k, 0, 0);
       }
+      o.left.at(T), o.left.land(k);
     });
   }
   show(T) {
@@ -205,16 +216,18 @@ export class Brink {
     if (T >= D.faces && T < D.last) {
       // your faces, with it on them
       const s = (T - D.faces) / (D.last - D.faces);
-      const who = n === 1 ? mid + 0.85 : mid;
+      const who = n === 1 ? mid - 0.85 : mid;
       const f = mix(2.1, 5.6, wide) * (tall ? 1.35 : 1);
-      cam.position.set(EDGE + f, 1.45, who + mix(-0.8, 0.8, soft(s)) * (1 + wide)), cam.lookAt(EDGE - 1, 1.5, who), lens(48);
+      const low = soft((T - D.knees - 0.15) / 0.8);
+      cam.position.set(EDGE + f, mix(1.45, 1.6, low), who + mix(-0.8, 0.8, soft(s)) * (1 + wide)), cam.lookAt(EDGE - 1, mix(1.5, 0.75, low), who), lens(48);
+      shake(T > D.knees + 0.5 ? 0.03 * Math.exp(-(T - D.knees - 0.5) * 3) : 0);
       this.glow[1].intensity += 0.8;
     } else {
       // past them, out at it; and back, till it's them you're looking at too
       const k = T < D.faces ? soft((T - D.space - 0.5) / 2.7) : 1;
       const on = T < D.faces ? 0 : (T - D.last) / (D.end - D.last);
       const b = mix(mix(-1.4, mix(3.1, 6.5, wide), k), mix(4.6, 9, wide), on) * (tall ? 1.3 : 1);
-      cam.position.set(EDGE - b, mix(1.75, mix(1.7, 2.3, wide), k) + 0.25 * on, mid + 0.12 * Math.sin(T * 0.4)), cam.lookAt(EDGE + 60, cam.position.y + mix(0, 4.5, k), mid), lens(mix(40, 50, k));
+      cam.position.set(EDGE - b, T >= D.last ? 1.2 + 0.35 * wide + 0.15 * on : mix(1.75, mix(1.7, 2.3, wide), k), mid + 0.12 * Math.sin(T * 0.4)), cam.lookAt(EDGE + 60, cam.position.y + (T >= D.last ? 2.6 : mix(0, 4.5, k)), mid), lens(mix(40, 50, k));
       shake(t > 0.75 ? 0.05 * Math.exp(-(t - 0.75) * 2.2) : 0);
     }
     this.stars.position.copy(cam.position);
@@ -225,7 +238,7 @@ export class Brink {
     return start > 0 ? ['#fff0c8', start] : over > 0 ? ['#000', over] : flash > 0.02 ? ['#fff', flash] : ['#000', 0];
   }
   dispose() {
-    for (const { f } of this.watching?.crew ?? []) f.dispose();
+    for (const { f, left } of this.watching?.crew ?? []) left?.dispose(), f.dispose();
     this.place?.root.traverse((o) => { if (o.isMesh) o.geometry.dispose(), o.material.map?.dispose(), o.material.dispose(); });
   }
 }

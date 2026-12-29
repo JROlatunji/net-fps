@@ -406,5 +406,5 @@ const SOUNDS = [
   // (nothing at all; and then)
   [D.out, 'sdLand', 1.6, 0.8], [D.out, 'crash', 1.2, 0.8], [D.out + 0.22, 'sdCrash', 2, 0.4], [D.out + 0.25, 'grenade', 1.8, 0.4],
   // (and up there you can't hear a thing. Nearly)
-  [D.space + 0.25, 'sdRumble', 0.7, 0.25], [D.space + 2.2, 'sdRumble', 0.5, 0.2], [D.last, 'sdRumble', 0.6, 0.22], [D.last + 0.3, 'bell', 0.5, 0.3],
+  [D.space + 0.25, 'sdRumble', 0.7, 0.25], [D.space + 2.2, 'sdRumble', 0.5, 0.2], [D.lost + 0.1, 'fizzing', 0.5, 1.6], [D.lost + 0.75, 'fizzing', 0.6, 1.1], [D.lost + 0.9, 'bell', 0.4, 1.6], [D.knees + 0.55, 'sdLand', 0.5, 0.8], [D.knees + 0.85, 'sdLand', 0.45, 0.7], [D.last, 'sdRumble', 0.6, 0.22], [D.last + 0.3, 'bell', 0.5, 0.3],
 ];
