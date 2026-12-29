@@ -685,7 +685,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
         gl_FragColor = vec4(c, 1.); }` });
     this.home = new Facing();
     const world = new THREE.ShaderMaterial({ ...all, uniforms: { ...this.uni, ...this.home.uniforms }, vertexShader: `varying vec3 vD; varying vec3 vN; void main() { vec4 w = modelMatrix * vec4(position, 1.); vD = w.xyz - cameraPosition; vN = normalize(position); gl_Position = projectionMatrix * viewMatrix * w; }`, fragmentShader: `varying vec3 vD; varying vec3 vN; uniform vec3 earth; uniform vec3 green; uniform vec3 rim; ${EARTH}
-      void main() { float f = 1. - max(0., dot(vN, -normalize(vD))); vec3 g = ground(normalize(vN)); float land = step(g.b, max(g.r, g.g) * 1.02); vec3 c = mix(earth * (.25 + 1.6 * g.b), green * (.35 + 6. * g.g), land) + earth * clouds(normalize(vN)) * .8; c += rim * (pow(f, 16.) * .95 + pow(f, 5.) * .12); gl_FragColor = vec4(c, 1.); }` });
+      void main() { float f = 1. - max(0., dot(vN, -normalize(vD))); vec3 g = ground(normalize(vN)); float land = step(g.b, max(g.r, g.g) * 1.02); vec3 c = mix(earth * (.25 + 1.6 * g.b), green * (.35 + 6. * g.g), land) ; c = mix(c, earth * 1.1 + rim * .07, clouds(normalize(vN)) * .8); c += rim * (pow(f, 16.) * .95 + pow(f, 5.) * .12); gl_FragColor = vec4(c, 1.); }` });
     this.mats.set('dome', dome), this.mats.set('world', world);
     this.add(new THREE.SphereGeometry(900, 32, 24), dome, 0, 0, 0, g).renderOrder = -9;
     this.globe = this.add(new THREE.SphereGeometry(2400, 96, 60), world, 0, -2600, 0, g);

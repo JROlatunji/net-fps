@@ -45,7 +45,7 @@ const HEART_F = `uniform float time, beat, k; varying vec2 vU;
     float r = length(vU), a = atan(vU.x, vU.y);
     float ray = pow(abs(sin(a * 4. + time * .5)), 18.) + .6 * pow(abs(sin(a * 7. - time * .8)), 26.);
     float s = 1.6 * smoothstep(.2 + .05 * beat, .1, r) + .5 * pow(max(0., 1. - r), 3.) * (.7 + beat) + ray * .34 * pow(max(0., 1. - r), 2.) * (.5 + beat);
-    s = floor(s * k * 8. + .5) / 8.;
+    s = floor(s * k * smoothstep(1., .75, r) * 8. + .5) / 8.;
     gl_FragColor = vec4(mix(vec3(.4, .8, 1.), vec3(1.), min(1., s)) * s, 1.);
   }`;
 const thump = (t) => { const p = t % 1.15; return Math.exp(-7 * p) + 0.7 * (p > 0.24 ? Math.exp(-8 * (p - 0.24)) : 0); };
@@ -85,7 +85,7 @@ export class VeilOrbs {
     o.R = R;
     const k = ease(t / 1.05);
     o.position.set(x, y0, z), o.scale.setScalar(R * Math.max(0.02, k));
-    o.heart.position.set(0, (y - y0) / R, 0), o.heart.scale.setScalar(3 / R + 1.4 * (1 - k));
+    (o.high = y - y0), o.heart.position.set(0, o.high / R, 0), o.heart.scale.setScalar(3 / R + 1.4 * (1 - k));
     o.u.k.value = Math.min(1, t * 3);
   }
   // A shot's gone into it, at p
@@ -104,7 +104,8 @@ export class VeilOrbs {
         o.shut = (o.shut ?? 0) + dt;
         const k = 1 - Math.min(1, o.shut / 0.34);
         if (k <= 0) { (o.who = null), (o.visible = false); continue; }
-        o.scale.setScalar(o.R * Math.max(0.01, k * k)), (o.u.k.value = k), o.heart.scale.setScalar((2.3 + 5 * (1 - k)) / o.R / Math.max(0.05, k * k));
+        const small = o.R * Math.max(0.04, k * k);
+        o.scale.setScalar(small), (o.u.k.value = k), o.heart.position.set(0, o.high / small, 0), o.heart.scale.setScalar((3 + 3 * (1 - k)) / small);
       }
       o.u.beat.value = thump(this.t + o.u.seed.value);
       o.u.inn.value = eye.distanceTo(o.position) < o.R ? 1 : 0;

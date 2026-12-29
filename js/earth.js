@@ -17,13 +17,15 @@ export function earthMap() {
   return map;
 }
 
+const glsl = (v) => v.toArray().map((n) => n.toFixed(4));
 // d: which way it is from the middle of the globe. ground: what's there; clouds: how thick, 0 to 1 (and none over New Zealand)
 export const EARTH = `uniform sampler2D earthMap; uniform mat3 earthTurn;
   vec3 ground(vec3 d) { vec3 e = normalize(earthTurn * d); return texture2D(earthMap, vec2(atan(-e.z, e.x) / 6.2831853 + .5, asin(clamp(e.y, -1., 1.)) / 3.1415927 + .5)).rgb; }
   float eh(vec3 p) { return fract(sin(dot(p, vec3(12.98, 78.23, 37.72))) * 43758.54); }
   float en(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mix(eh(i), eh(i + vec3(1,0,0)), f.x), mix(eh(i + vec3(0,1,0)), eh(i + vec3(1,1,0)), f.x), f.y), mix(mix(eh(i + vec3(0,0,1)), eh(i + vec3(1,0,1)), f.x), mix(eh(i + vec3(0,1,1)), eh(i + vec3(1,1,1)), f.x), f.y), f.z); }
-  float clouds(vec3 d) { vec3 e = floor(normalize(earthTurn * d) * 170. + .5) / 170.; float n = en(e * vec3(5., 11., 5.)) * .55 + en(e * vec3(16., 34., 16.) + 5.) * .3 + en(e * vec3(47., 90., 47.)) * .15;
-    float clear = smoothstep(.13, .3, acos(clamp(dot(e, vec3(${NZ.toArray().map((v) => v.toFixed(4))})), -1., 1.))); return floor(smoothstep(.54, .74, n) * clear * 3. + .5) / 3.; }`;
+  float clouds(vec3 d) { vec3 e = floor(normalize(earthTurn * d) * 170. + .5) / 170.; float n = en(e * vec3(5., 11., 5.)) * .4 + en(e * vec3(16., 34., 16.) + 5.) * .36 + en(e * vec3(47., 90., 47.)) * .24;
+    vec3 a = vec3(${glsl(place(-35, 173.5))}), l = vec3(${glsl(place(-46.6, 168.5))}) - a; float off = length(e - a - l * clamp(dot(e - a, l) / dot(l, l), 0., 1.)); // (how far from New Zealand, end to end)
+    return floor(smoothstep(.43, .62, n) * smoothstep(.036, .076, off) * 3. + .5) / 3.; }`;
 
 // Where something is at t, going from one to the next: [[t, x, y], ...]
 export function along(keys, t) {

@@ -45,6 +45,8 @@ const PLACES = {
   usher: [[-1, 0, -190], [-7, 1.6, -199], go('bottom', 296, "w.tick(4.2);"), 0.1],
   dome: [[7, 2, -209], [0, 3.2, -212.5], go('middle', 200, 'w.tick(2.2);'), 0.1],
   sunk: [[7, 2, -209], [0, 3.2, -212.5], go('middle', 200, "w.tick(2.2); const f = [...V.f.all.values()].find((o) => o.R); w.tick(0.05); for (const [x, y, z] of [[2.1, 3.6, -210.4], [2.6, 3.2, -211]]) window.__game.net.world.events.push({ k: 'deck', what: 'shot', p: w.me, g: 1, am: 5, b: 1, from: [7, 3.5, -209], to: [[x, y, z, 3, f.id]] }); w.tick(0.2);"), 0.05],
+  burst: [[7, 2, -209], [0, 3.2, -212.5], go('middle', 200, "w.tick(2.2); const f = [...V.f.all.values()].find((o) => o.R); w.put(w.bot, 1, -211.5); window.__game.net.world.events.push({ k: 'kill', id: f.id, kind: 32, x: 0, y: 3, z: -212, dx: 0, dz: 0, cause: 'gun', by: w.bot }); const h = window.__game.net.world.horde; for (let i = 0; i < h.used; i++) if (h.on[i] && h.id[i] === f.id) (h.on[i] = 0), h.alive--; w.tick(0.1);"), 0.05],
+  burst2: [[7, 2, -209], [0, 3.2, -212.5], go('middle', 200, "w.tick(2.2); const f = [...V.f.all.values()].find((o) => o.R); w.put(w.bot, 1, -211.5); window.__game.net.world.events.push({ k: 'kill', id: f.id, kind: 32, x: 0, y: 3, z: -212, dx: 0, dz: 0, cause: 'gun', by: w.bot }); const h = window.__game.net.world.horde; for (let i = 0; i < h.used; i++) if (h.on[i] && h.id[i] === f.id) (h.on[i] = 0), h.alive--; w.tick(0.2);"), 0.05],
   within: [[2.6, 2, -211.5], [0, 3.3, -211], go('middle', 200, 'w.tick(2.2);'), 0.1],
   far: [[4, 0, -196], [0, 3, -211], go('middle', 200, 'window.__game.net.world.gates.veil0 = 0; w.tick(3);'), 0.1],
   middle: [[-16, 2, -207], [4, 3, -224], go('middle', 186, 'w.tick(9);'), 0.1],
