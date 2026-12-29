@@ -233,7 +233,7 @@ export function clearHorde(h) {
   h.alive = 0;
   h.homes.clear();
   h.respawn.length = 0;
-  h.rules = null;
+  h.rules = h.shut = null;
 }
 
 // Protect every safehouse even when its doors are open or the checkpoint
@@ -321,6 +321,7 @@ export function damageHotdog(h, i, dmg, fromX, fromZ, stagger, knock, events, by
   if (!h.on[i]) return false;
   if (h.id[i] === h.balcony) return false;
   if (h.side[i] && by && cause !== 'ally') return false; // (it's on your side)
+  if (h.shut && !KINDS[h.kind[i]].own && cause !== 'spent' && h.shut(i, by)) return false; // (in a bubble, and you're not: foes.js)
   if (KINDS[h.kind[i]].own && h.rules && !((dmg = h.rules(h.id[i], dmg, by, cause)) > 0)) return false; // (level 3's decks: lords.js guard)
   if (by && h.feeble?.has(by)) dmg *= BOTS.hit;
   if (h.cling[i]) (h.cling[i] = 0), (h.vy[i] = 0); // (knocked off the wall)

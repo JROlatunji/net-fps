@@ -1,7 +1,7 @@
 // The altar encounter. One arena, from the entrance to the magnet.
 import { CHASING, KINDS, KNEELER, clearHorde, removeHotdog, spawnHotdog } from './horde.js';
 import { ALTAR, DECKS, DECKS_CP, FIVE, IN, LOST, OUT, ROOM, STORY, onDeck } from './deckplan.js';
-import { T as FIVES, fiveEvent, guardFive, layFive, packFive, startAt, stepFive } from './gunfight.js'; // (the last fight as a gunfight: FIVE)
+import { T as FIVES, fiveEvent, guardFive, layFive, packFive, plugged, startAt, stepFive, stillAt } from './gunfight.js'; // (the last fight as a gunfight: FIVE)
 import { inside as onTier } from './tiers.js';
 import { guard, kneel, lordKill, packLords, standing, stepLords, wake } from './lords.js';
 import { G, GUNS, gunOf } from './guns.js';
@@ -78,10 +78,12 @@ export function readyDeck(world, p) {
 }
 
 // Nobody's after you yet; or they've stopped, to watch the cake go by; or it's all over (horde.js calm)
-export const deckCalm = (world) => { const V = world.dir.dk; return Boolean(V) && (V.act === 'in' || V.act === 'on' || V.act === 'late' || V.over > 0) ? 'still' : false; };
+export const deckCart = (world) => (FIVE ? plugged(world, world.dir.dk) : null); // (what some of the Kneelers are after: gunfight.js)
+export const deckCalm = (world) => { const V = world.dir.dk; return FIVE && V?.act === 'fight' ? stillAt(V) : Boolean(V) && (V.act === 'in' || V.act === 'on' || V.act === 'late' || V.over > 0) ? 'still' : false; };
 // Which way they're facing while they are (the magnet's on: right at you)
 export function deckFace(world, x, z) {
   const V = world.dir.dk;
+  if (FIVE && V?.act === 'fight') return Math.PI;
   if (V?.act !== 'on' || V.t < 3.4) return 0;
   const p = [...world.players.values()].reduce((a, o) => (!a || Math.hypot(o.m.x - x, o.m.z - z) < Math.hypot(a.m.x - x, a.m.z - z) ? o : a), null);
   return p ? Math.atan2(-(p.m.x - x), -(p.m.z - z)) : 0;

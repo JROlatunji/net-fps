@@ -5,7 +5,7 @@
 //   Pallbearer  walks a coffin lid at you. A slot in it opens when it shoots. It turns slowly, and the gauntlet knocks it aside
 //   Glutton     goes off, and takes its friends with it
 //   Chorister   on the wreckage, off the deck: its note climbs for 2 s, and then it's got you. Shoot its light and it loses the note
-//   Watcher     in the middle of a glass cake dome. Nothing gets in, but you do
+//   Watcher     the heart of a bubble (veilorb.js). Nothing gets in, or out, but you do
 //   the Couple  hand in hand. Kill one, and the other snaps
 // All of the numbers are Claude's, NOT approved.
 import { CANDLE, CHAPERONE, CHASING, COUPLE, GLUTTON, KINDS, WISHER, KNEELER, PALLBEARER, SINGER, SPACER, USHER, WATCHER, damageHotdog, removeHotdog, spawnHotdog, turnHotdog } from './horde.js';
@@ -21,7 +21,7 @@ export const P = {
   pall: { run: 2.3, turn: 1.7, lid: [0.62, 2.15, 0.72], slot: [0.34, 1.42, 1.78], look: [1.4, 2.4], open: 0.9, dmg: 14, v: 21, bash: [2.2, 0.75, 55, 11], aside: 2.6 }, // lid: half as wide, high, m in front; slot: half as wide, from, to
   glut: { run: 2.1, near: 2.2, swell: 0.95, r: 4.2, them: 260, you: 60, near2: 3 },
   sing: { rest: [2.6, 4.4], rise: 2, dmg: 95, range: 75, at: 1, lose: 2.6 },
-  dome: { r: 3.1, up: 1.25, drain: 4, reel: 1.6 }, // m; m up its eye is; s till your shield's gone; s they reel
+  dome: { r: 3.1, up: 1.25, wake: 1.3, reel: 1.6 }, // m; m up its eye is; s you're in there before they do anything about it; s they reel. (Being in there doesn't hurt: they do. It used to)
   pair: { run: 3.2, mad: 5.6, apart: 1.05, shell: 225, wind: 0.95, rush: 10.5, long: 0.95, dmg: 55, shove: 9, lob: [2.6, 0.8], ball: 45, rest: 1.5 },
   bud: { fuse: 0.95, r: 2.9, dmg: 55 },
   ball: { r: 2.4 },
@@ -30,7 +30,7 @@ export const P = {
 };
 // What one of them's doing. (By position: they travel in the snapshot. Add to the end)
 export const DOING = ['go', 'out', 'wind', 'hit', 'rest', 'trip', 'grope', 'panic', 'tug', 'stuck', 'duck', 'aim', 'fire', 'dodge', 'lob', 'open', 'bash', 'swell', 'sing', 'reel', 'rush', 'mad', 'charge', 'jam', 'skid', 'stare', 'shut', 'gone', 'come', 'rise', 'hold', 'watch', 'leap', 'emerge', 'stun', 'getup', 'dying', 'after', 'raise', 'sweep', 'rend', 'again'];
-export const FLAG = { hat: 1, back: 2, shell: 4, lid: 8, aside: 16, ally: 32, mad: 64, her: 128, led: 256, gun: 512, lit: 1024, ward: 2048 };
+export const FLAG = { hat: 1, back: 2, shell: 4, lid: 8, aside: 16, ally: 32, mad: 64, her: 128, led: 256, gun: 512, lit: 1024, ward: 2048, hid: 4096 };
 export const NAMED = { [SPACER]: 'frank', [USHER]: 'usher', [PALLBEARER]: 'pallbearer', [GLUTTON]: 'glutton', [SINGER]: 'soloist', [WATCHER]: 'watcher', [COUPLE]: 'couple', [CHAPERONE]: 'chaperone', [CANDLE]: 'candle', [WISHER]: 'wisher' };
 // Whose gun does what (guns.js ARMS): mustard, the concoction, and pink champagne
 export const ELEMENT = { caterer: 'mustard', bartender: 'goo', bestman: 'cork' };
@@ -44,8 +44,7 @@ export const slot = (h, id) => { for (let i = 0; i < h.used; i++) if (h.on[i] &&
 
 // Anything of theirs that hurts one of you: not so much, if there aren't many of you
 const SOFT = [0.48, 0.48, 0.75, 0.82, 0.85];
-// (and a bit less again, each go)
-export const ouch = (world, p, dmg, x, z, sure = true) => world.hurt(p, Math.max(1, Math.round(dmg * SOFT[Math.min(4, world.players.size)] * Math.max(0.55, 1 - 0.12 * (world.dir?.total ?? 0)))), x, z, sure);
+export const ouch = (world, p, dmg, x, z, sure = true) => world.hurt(p, Math.max(1, Math.round(dmg * SOFT[Math.min(4, world.players.size)])), x, z, sure);
 
 const TOUGH = (n) => 0.85 + 0.25 * Math.max(1, n);
 export const newFoes = () => ({ all: new Map(), shots: [], n: 0, goo: [], booms: [], last: null });
@@ -58,9 +57,9 @@ export function add(world, V, kind, x, y, z, more = {}) {
   h.y[i] = y, (h.vy[i] = 0), (h.state[i] = CHASING);
   const f = { id: h.id[i], kind, do: 'go', t: 0, cd: 0.2 + 0.5 * world.rand(), hat: kind === SPACER ? 1 : 0, shell: 0, lid: kind === PALLBEARER ? 1 : 0, aside: 0, way: h.id[i] % 2 ? 1 : -1, some: world.rand(), ok: [x, y, z], ...more };
   // (the ones who shoot are harder to put down the more of you there are: or they'd be gone before they'd got a shot off)
-  if (kind === USHER || kind === PALLBEARER) h.hp[i] *= TOUGH(world.players.size) * (kind === USHER ? 0.75 : 1);
+  if (kind === USHER || kind === PALLBEARER) h.hp[i] *= TOUGH(world.players.size) * (kind === USHER ? 0.85 : 1);
+  if (kind === WATCHER) h.hp[i] *= 0.8 + 0.35 * world.players.size; // (a bubble's heart: a couple of seconds of it, for however many of you went in)
   if (kind === CANDLE || kind === CHAPERONE || kind === WISHER) h.hp[i] *= TOUGH(world.players.size) * 0.85;
-  if (kind === USHER && !f.shell) f.shell = 55; // (there are nearly twice as many of them as there were)
   if (kind === CANDLE || kind === WISHER) f.shell = 90 + 40 * Math.max(1, world.players.size);
   f.shell0 = f.shell;
   V.f.all.set(f.id, f);
@@ -94,14 +93,18 @@ export const footOf = (h, i) => (h.kind[i] === WATCHER ? -0.7 : 0);
 export function shield(V, h, o, d, range) {
   let best = null;
   if (!V.f) return best;
+  const L = V.boss && !V.boss.dead ? slot(h, V.boss.id) : -1;
   for (const f of V.f.all.values()) {
     if (f.kind === WATCHER && f.dome > 0) {
+      // (Vurst's walked into it: it doesn't keep you off him)
+      if (L >= 0 && Math.hypot(h.x[L] - f.at[0], h.z[L] - f.at[2]) < f.R + 0.6) continue;
       const c = [f.at[0], f.at[1], f.at[2]];
       const v = o.map((q, k) => q - c[k]);
       const R = f.R;
-      if (Math.hypot(...v) < R) continue; // (you're in it)
       const b = v[0] * d[0] + v[1] * d[1] + v[2] * d[2];
       const q = b * b - (v[0] ** 2 + v[1] ** 2 + v[2] ** 2 - R * R);
+      // (you're in it: and nothing gets out of it, either)
+      if (Math.hypot(...v) < R) { const t = -b + Math.sqrt(q); if (t < range && (!best || t < best.t)) best = { t, id: f.id, what: 'dome' }; continue; }
       if (q < 0 || b > 0) continue;
       const t = -b - Math.sqrt(q);
       if (t < range && (!best || t < best.t)) best = { t, id: f.id, what: 'dome' };
@@ -124,16 +127,15 @@ export function shield(V, h, o, d, range) {
   }
   return best;
 }
-export const domeOver = (V, x, y, z) => { for (const f of V.f.all.values()) if (f.kind === WATCHER && f.dome > 0 && Math.hypot(x - f.at[0], y - f.at[1], z - f.at[2]) < f.R) return f; return null; };
+export const domeOver = (V, x, y, z) => { for (const f of V.orbs ?? V.f.all.values()) if (f.kind === WATCHER && f.dome > 0 && Math.hypot(x - f.at[0], y - f.at[1], z - f.at[2]) < f.R) return f; return null; };
 
 // In a bubble, and whoever did it isn't in there too: nothing gets in from outside, whatever it is (the Groom, Dec 29. Till then the glass gave way if you shot it for long enough). Its heart's only hurt by one of you, in there with it
-function shut(world, V, id, by) {
+export function shut(world, V, i, by) {
   const h = world.horde;
-  const i = slot(h, id);
-  const o = i >= 0 && domeOver(V, h.x[i], h.y[i] + 0.1, h.z[i]);
+  const o = i >= 0 && h.id[i] !== V.boss?.id && domeOver(V, h.x[i], h.y[i] + 0.1, h.z[i]);
   if (!o) return false;
   const p = world.players.get(by);
-  return p ? domeOver(V, p.m.x, p.m.y + 0.6, p.m.z) !== o : o.id === id;
+  return p ? domeOver(V, p.m.x, p.m.y + 0.6, p.m.z) !== o : true;
 }
 
 // --- What a hit does (horde.js damageHotdog asks: decks.js h.rules). How much of it counts ---
@@ -141,7 +143,7 @@ export function guard(world, V, id, dmg, by, cause) {
   if (cause === 'gone' || cause === 'spent') return dmg;
   const h = world.horde;
   const f = V.f.all.get(id);
-  if (shut(world, V, id, by)) return 0;
+  if (shut(world, V, slot(world.horde, id), by)) return 0;
   if (!f) return V.bossGuard ? V.bossGuard(world, V, id, dmg, by, cause) : 0;
   const i = slot(h, id);
   const last = cause === 'gun' && V.f.last?.by === by ? V.f.last : null;
@@ -208,7 +210,7 @@ export function boom(world, V, x, y, z, r, { you = 0, them = 0, by = null, cause
   const h = world.horde;
   if (you) for (const p of world.players.values()) {
     const d = Math.hypot(p.m.x - x, p.m.y - y, p.m.z - z);
-    if (p.c.down || d > r || rayWall(x, y + 0.9, z, p.m.x - x, p.m.y + 0.9 - y - 0.9, p.m.z - z, d) < d - 0.4) continue;
+    if (p.c.down || d > r || domeOver(V, p.m.x, p.m.y + 0.6, p.m.z) !== domeOver(V, x, y + 0.6, z) || rayWall(x, y + 0.9, z, p.m.x - x, p.m.y + 0.9 - y - 0.9, p.m.z - z, d) < d - 0.4) continue;
     if (ouch(world, p, Math.round(you * (1 - 0.5 * (d / r))), x, z, true)) (p.m.vx += ((p.m.x - x) / (d || 1)) * 5), (p.m.vz += ((p.m.z - z) / (d || 1)) * 5);
   }
   if (them) for (let i = 0; i < h.used; i++) {
@@ -243,13 +245,14 @@ function shatter(world, V, f) {
   for (let i = 0; i < h.used; i++) {
     if (!h.on[i] || h.id[i] === f.id || Math.hypot(h.x[i] - f.at[0], h.y[i] - f.at[1], h.z[i] - f.at[2]) > f.R + 0.6) continue;
     const o = V.f.all.get(h.id[i]);
-    if (o) doing(o, 'reel', P.dome.reel);
-    else if (!KINDS[h.kind[i]].own) (h.state[i] = 5), (h.t[i] = P.dome.reel);
-    else V.domeGone?.(h.id[i]);
+    // (its heart's gone, and they reel. Or its time was up, and they're straight out of there)
+    if (o) (o.hid = 0), (o.cd = 0.3 + 1.6 * world.rand()), doing(o, 'reel', f.late ? 0.35 : P.dome.reel);
+    else if (!KINDS[h.kind[i]].own) f.late || ((h.state[i] = 5), (h.t[i] = P.dome.reel));
   }
 }
 export function dropDome(world, V, [x, y, z], R = P.dome.r, up = P.dome.up) {
   const f = add(world, V, WATCHER, x, y + up, z, { dome: 0, at: [x, y, z], R, up });
+  if (f) V.orbs?.push(f);
   if (f) doing(f, 'come', 1.1), say(world, 'dome', { id: f.id, x: r1(x), y: r1(y), z: r1(z) });
   return f;
 }
@@ -337,7 +340,8 @@ function stepShots(world, V, dt) {
     const step = Math.hypot(...b.v) * dt;
     const wall = step > 0 ? rayWall(...was, ...b.v, step) : 1;
     const inside = domeOver(V, ...b.p);
-    if (wall < step || (inside && inside.id !== b.out) || (b.t <= 0 && lob)) {
+    const kept = b.out && !inside && V.orbs?.some((q) => q.id === b.out && q.dome > 0);
+    if (wall < step || (inside && inside.id !== b.out) || kept || (b.t <= 0 && lob)) {
       const at = wall < step ? was.map((q, k) => q + (b.v[k] / (step / dt)) * wall) : was;
       if (b.k === 2 && wall < step) { (b.p = [at[0], at[1] + 0.05, at[2]]), (b.land = P.bud.fuse), say(world, 'bud', { b: b.id, x: r1(at[0]), y: r1(at[1]), z: r1(at[2]) }); continue; }
       b.t = 0;
@@ -352,7 +356,7 @@ function stepShots(world, V, dt) {
       continue;
     }
     for (const p of world.players.values()) {
-      if (b.t <= 0 || p.c.down || p.c.cloak > 0 || Math.hypot(b.p[0] - p.m.x, (b.p[1] - p.m.y - 0.95) * 0.55, b.p[2] - p.m.z) > (b.k === 3 || b.k === 6 ? 0.8 : 0.52)) continue;
+      if (b.t <= 0 || p.c.down || p.c.cloak > 0 || Math.hypot(b.p[0] - p.m.x, (b.p[1] - p.m.y - 0.95) * 0.55, b.p[2] - p.m.z) > (b.k === 3 || b.k === 6 ? 0.8 : b.k === 8 ? 0.6 : 0.52)) continue;
       b.t = 0;
       say(world, 'bang', { b: b.id, n: b.k, p: p.id, x: r1(b.p[0]), y: r1(b.p[1]), z: r1(b.p[2]) });
       if (b.k === 3) boom(world, V, ...b.p, P.ball.r, { you: b.dmg });
@@ -367,7 +371,10 @@ function stepShots(world, V, dt) {
 export function stepFoes(world, V, dt, up) {
   const h = world.horde;
   const F = V.f;
-  F.aim = new Map(), (F.maul = new Map()), (F.tug = 0);
+  V.orbs = [...F.all.values()].filter((f) => f.kind === WATCHER);
+  for (const o of V.orbs) heart(world, o, dt, up);
+  F.aim = new Map(), (F.maul = new Map()), (F.tug = 0), (F.taken = new Set());
+  for (const f of F.all.values()) if (f.spotN >= 0) F.taken.add(f.spotN);
   for (const f of F.all.values()) if (f.on && ['aim', 'fire', 'sing', 'open'].includes(f.do)) { const key = (f.kind === SINGER ? 's' : f.kind === WISHER ? 'r' : 'u') + f.on; F.aim.set(key, (F.aim.get(key) ?? 0) + 1); } else if (f.on && f.kind === SPACER && ['wind', 'hit'].includes(f.do)) F.maul.set(f.on, (F.maul.get(f.on) ?? 0) + 1);
   for (const f of [...F.all.values()]) {
     const i = slot(h, f.id);
@@ -389,8 +396,17 @@ export function stepFoes(world, V, dt, up) {
     }
     if (f.do === 'out') { if (f.t <= 0) doing(f, 'go'); continue; }
     if (f.do === 'reel') { if (f.t <= 0) doing(f, f.kind === COUPLE && f.mad ? 'mad' : 'go', f.mad ? 0 : 0), (f.cd = Math.max(f.cd, 0.4)); continue; }
-    const q = f.kind === WATCHER ? null : prey(world, V, f, i, up);
+    // (in a bubble: they wait, till there's one of you in there with them, and a moment longer; and they don't come out of it)
+    const o = f.hid ? V.orbs.find((q) => q.id === f.hid) : null; // (it might not be all there yet)
+    if (f.hid && !o) f.hid = 0;
+    if (o) {
+      if (!o.awake || !o.in_.length) { if (!['go', 'watch'].includes(f.do)) doing(f, 'go'); f.cd = Math.max(f.cd, 0.15 + 0.5 * f.some); continue; }
+    }
+    if (f.stroll && strolling(world, V, f, i, dt, up)) continue;
+    if (f.stall !== undefined) continue; // (Ghrill's choir: concert.js)
+    const q = f.kind === WATCHER ? null : prey(world, V, f, i, o ? o.in_ : up);
     ({ [SPACER]: frank, [USHER]: usher, [PALLBEARER]: pall, [GLUTTON]: glut, [SINGER]: sing, [WATCHER]: watch, [COUPLE]: pair, [CHAPERONE]: chaperoneStep, [CANDLE]: candle, [WISHER]: wisher })[f.kind](world, V, f, i, dt, q, up);
+    if (o) { const [x, z] = [h.x[i] - o.at[0], h.z[i] - o.at[2]]; const d = Math.hypot(x, z); if (d > o.R - 0.7) (h.x[i] -= (x / d) * (d - o.R + 0.7)), (h.z[i] -= (z / d) * (d - o.R + 0.7)); }
   }
   stepShots(world, V, dt);
   stepRites(world, V, dt);
@@ -404,6 +420,25 @@ export function stepFoes(world, V, dt, up) {
     }
   }
   F.goo = F.goo.filter((g) => g.t > 0);
+}
+
+// Who's in a bubble with them: and once there's been somebody for a moment, they know about it
+function heart(world, f, dt, up) {
+  f.in_ = f.dome > 0 ? up.filter((p) => Math.hypot(p.m.x - f.at[0], p.m.y + 0.6 - f.at[1], p.m.z - f.at[2]) < f.R) : [];
+  f.since = f.in_.length ? (f.since ?? 0) + dt : Math.max(0, (f.since ?? 0) - 2 * dt);
+  f.awake = f.in_.length > 0 && f.since > P.dome.wake;
+}
+// Walking, not running, in to the middle of it, where you are (his). It stops for a shot at you, and it's had enough of walking once it's been hit, or you're close
+function strolling(world, V, f, i, dt, up) {
+  const h = world.horde;
+  const q = prey(world, V, f, i, up);
+  if (!q) return true;
+  if (f.sore || f.ally || q.d < 9 || (f.strolled = (f.strolled ?? 0) + dt) > 26) return (f.stroll = 0), false;
+  if (f.do !== 'go' || (f.kind !== GLUTTON && f.cd < -0.7 && q.d < 32)) return false;
+  if (f.kind === GLUTTON) return false;
+  const s = walk(world, h, i, q.id, q.m, 1.25, dt, 0.4);
+  face(h, i, s.x, s.z, 4, dt);
+  return true;
 }
 
 // --- Each of them ---
@@ -510,7 +545,7 @@ function usher(world, V, f, i, dt, q) {
     for (const [n, s] of SPOTS.entries()) {
       const d = Math.hypot(s[0] - q.m.x, s[2] - q.m.z);
       if (d > 28 || d < 3.5) continue;
-      const taken = [...V.f.all.values()].some((o) => o !== f && o.spotN === n);
+      const taken = n !== f.spotN && V.f.taken.has(n);
       const covered = rayWall(s[0], s[1] + 0.7, s[2], q.m.x - s[0], q.m.y - s[1] + 0.2, q.m.z - s[2], d) < Math.min(2.4, d);
       const score = Math.abs(d - want) + 0.45 * Math.hypot(s[0] - h.x[i], (s[1] - h.y[i]) * 3, s[2] - h.z[i]) + (covered ? 0 : 7) + (taken ? 14 : 0) + 3 * world.rand();
       if (!best || score < best.score) best = { score, s, n };
@@ -567,7 +602,10 @@ function glut(world, V, f, i, dt, q) {
   if (f.do === 'swell') { if (f.t <= 0) damageHotdog(h, i, 1e6, h.x[i], h.z[i] + 1, 0, 0, world.events, null, 'boom', world.time); return; }
   if (!q) return;
   if (q.d < C.near && Math.abs(q.m.y - h.y[i]) < 1.3) return doing(f, 'swell', C.swell), void say(world, 'full', { id: f.id });
+  const was = [h.x[i], h.y[i], h.z[i]];
   const s = walk(world, h, i, q.id, q.m, C.run, dt, 0.5);
+  // (it doesn't follow you into a bubble: there'd be no getting away from it)
+  if (domeOver(V, h.x[i], h.y[i] + 0.6, h.z[i]) && !domeOver(V, was[0], was[1] + 0.6, was[2])) [h.x[i], h.y[i], h.z[i]] = was;
   face(h, i, s.x, s.z, 3, dt);
 }
 
@@ -613,12 +651,8 @@ function watch(world, V, f, i, dt, _, up) {
   (h.x[i] = f.at[0]), (h.z[i] = f.at[2]), (h.y[i] = f.at[1] + f.up + 0.12 * Math.sin(world.time * 1.7 + f.id));
   if (f.do === 'come') { if (f.t <= 0) (f.dome = 1), doing(f, 'go'); return; }
   h.yaw[i] += 0.7 * dt;
-  for (const p of up) if (Math.hypot(p.m.x - f.at[0], p.m.y + 0.6 - f.at[1], p.m.z - f.at[2]) < f.R) {
-    const near = (f.sore_ ??= {});
-    near[p.id] = (near[p.id] ?? 0) + (p.c.maxHp / (P.dome.drain * (f.R > 4 ? 1.7 : 1))) * dt;
-    if (near[p.id] > 4) ouch(world, p, Math.floor(near[p.id]), f.at[0], f.at[2], true), (near[p.id] = 0);
-    face(h, i, p.m.x - h.x[i], p.m.z - h.z[i], 5, dt);
-  }
+  const p = f.in_?.[0];
+  if (p) face(h, i, p.m.x - h.x[i], p.m.z - h.z[i], 5, dt);
 }
 
 // The two of them: side by side, an arm's length apart, and hand in hand. One of them (`lead`) decides for both
@@ -708,7 +742,7 @@ export function pull(world, V, what) {
 export function packFoes(V) {
   const F = V.f;
   return {
-    fo: [...F.all.values()].map((f) => [f.id, DOING.indexOf(f.do), (f.n ?? 0) % 100, (f.hat ? FLAG.hat : 0) + (f.hat === 2 ? FLAG.back : 0) + (f.shell > 0 ? FLAG.shell : 0) + (f.lid ? FLAG.lid : 0) + (f.aside > 0 ? FLAG.aside : 0) + (f.ally ? FLAG.ally : 0) + (f.mad ? FLAG.mad : 0) + (f.her ? FLAG.her : 0) + (f.led ? FLAG.led : 0) + (f.kind !== CHAPERONE && warded(V, f) ? FLAG.ward : 0), ['sing', 'aim', 'fire'].includes(f.do) ? f.on ?? 0 : 0, ...(f.kind === WATCHER ? [f.dome, ...f.at.map(r1), f.R] : [])]),
+    fo: [...F.all.values()].map((f) => [f.id, DOING.indexOf(f.do), (f.n ?? 0) % 100, (f.hat ? FLAG.hat : 0) + (f.hat === 2 ? FLAG.back : 0) + (f.shell > 0 ? FLAG.shell : 0) + (f.lid ? FLAG.lid : 0) + (f.aside > 0 ? FLAG.aside : 0) + (f.ally ? FLAG.ally : 0) + (f.mad ? FLAG.mad : 0) + (f.her ? FLAG.her : 0) + (f.led ? FLAG.led : 0) + (f.kind !== CHAPERONE && warded(V, f) ? FLAG.ward : 0) + (f.hid ? FLAG.hid : 0), ['sing', 'aim', 'fire'].includes(f.do) ? f.on ?? 0 : 0, ...(f.kind === WATCHER ? [f.dome, ...f.at.map(r1), f.R] : [])]),
     sh: F.shots.map((b) => [b.id, b.k, ...b.p.map(r1), b.land ? 1 : 0]),
     ...(F.goo.length ? { go: F.goo.map((g) => [g.id, r1(g.x), r1(g.y), r1(g.z), r1(g.t)]) } : {}),
   };

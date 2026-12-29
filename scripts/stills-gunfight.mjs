@@ -12,6 +12,17 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const go = (leg, clock, more = '') => `V.act = 'in'; V.hit = true; w.tick(1); w.clear(); Object.assign(V, { leg: '${leg}', started: false, legT: 0, queue: [], clock: ${clock} }); ${more}`;
 // Each: [where you're stood, what you're looking at, what's done to the game first, s to let it run]
 const PLACES = {
+  // (the fight as it is on his map, Dec 29: everybody at once, and the bubbles)
+  start: [[0, 0, -188.5], [0, 2.5, -200], go('bottom', 300, 'V.spent = 0; w.tick(1.2);'), 0.05],
+  start2: [[-9, 0, -187.5], [6, 1.5, -199], go('bottom', 300, 'V.spent = 0; w.tick(4.5);'), 0.05],
+  orb: [[6.5, 0, -192], [0, 2.4, -197.6], go('bottom', 300, 'V.spent = 0; w.tick(1.4);'), 0.05],
+  inside: [[3.4, 0, -195.6], [0, 1.8, -197.6], go('bottom', 300, 'V.spent = 0; w.tick(1);'), 0.6],
+  tier2: [[4, 0, -203], [0, 3.5, -212], go('middle', 220, 'V.spent = 75; window.__game.net.world.gates.veil0 = 0; w.tick(2.4);'), 0.05],
+  tier2b: [[0, 2, -207], [2, 3.4, -218], go('middle', 220, 'V.spent = 75; window.__game.net.world.gates.veil0 = 0; w.tick(2.4);'), 0.05],
+  chaps: [[2, 2, -218], [0, 7, -231], go('futlong', 195, 'V.spent = 105; w.tick(6.2);'), 0.05],
+  concert: [[2, 4, -238], [0, 7.4, -226], go('plug', 145, 'window.__game.net.world.gates.veil1 = 0; w.put(w.me, 0, -240); w.tick(6.1);'), 0.02],
+  concert2: [[0, 4, -240], [0, 7, -226], go('plug', 145, 'window.__game.net.world.gates.veil1 = 0; w.put(w.me, 0, -240); w.tick(10.3);'), 0.02],
+  behind: [[0, 4, -231], [0, 2.4, -214], go('plug', 145, 'window.__game.net.world.gates.veil1 = 0; w.put(w.me, 0, -240); w.tick(4);'), 0.02],
   come1: [[3, 0, -186], [0, 5, -207], go('vurst', 240, 'w.tick(1.9);'), 0.05],
   come2: [[3, 0, -186], [0, 5, -206], go('vurst', 240, 'w.tick(2.85);'), 0.05],
   come3: [[3, 0, -186], [0, 5, -206], go('vurst', 240, 'w.tick(3.42);'), 0.05],

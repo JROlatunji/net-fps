@@ -8,6 +8,7 @@ import { DOING, FLAG, NAMED, wander } from './foes.js';
 import { Strands } from './strands.js';
 import { VurstView } from './vurstview.js';
 import { VeilOrbs } from './veilorb.js';
+import { ChoirSong } from './choirsong.js';
 import { U as VURST } from './vurst.js';
 import { POSES } from './foeposes.js';
 import { groundUnder, rayWall } from './geo.js';
@@ -24,13 +25,13 @@ export const HOT = 0x55c4ff; // what's coming at you: the same light as they've 
 export const PINK = 0xff5fb4; // champagne
 export const YELLOW = 0xffd21e; // mustard
 export const GREEN = 0x9dff3a; // the concoction (goo.js)
-const MANY = { usher: 26, pallbearer: 14, lid: 26, glutton: 16, soloist: 4, watcher: 3, him: 3, her: 3, carver: 1, starer: 1, choirmaster: 1, chaperone: 4, candle: 8, wisher: 8 };
+const MANY = { usher: 84, pallbearer: 36, lid: 48, glutton: 16, soloist: 9, watcher: 9, him: 3, her: 3, carver: 1, starer: 1, choirmaster: 1, chaperone: 5, candle: 20, wisher: 34 };
 const SIZE = { carver: 1.1, starer: 1.08, choirmaster: 1.02, watcher: 0.9 };
 const LORD = { [CARVER]: 'carver', [STARER]: 'starer', [MASTER]: 'choirmaster' };
 const PALE = 0x7fd2ff; // (their fire, and what a Chaperone's got hold of them with)
 const WARD = 0xfff0c0; // (a Chaperone's: its own, and nobody else's, so you can see what's hers)
 const WISH = [0x7fd2ff, 0xb9a0ff, 0x6ff0d8, 0xffffff]; // (what a Well-wisher sends)
-const SMALL = [0, 1, 4, 5, 7]; // (the shots that go straight)
+const SMALL = [0, 1, 4, 5, 7, 8]; // (the shots that go straight)
 
 export class FoesView {
   constructor(view) {
@@ -60,7 +61,7 @@ export class FoesView {
     this.ball = [make(new THREE.IcosahedronGeometry(0.42, 1), new THREE.MeshBasicMaterial({ color: 0x04283f, fog: false, side: THREE.BackSide }), 14, 3), make(new THREE.IcosahedronGeometry(0.32, 1), new THREE.MeshBasicMaterial({ color: HOT, fog: false }), 14, 4)];
     // (a bouquet: stalks, and a lot of heads)
     this.bunch = [make(new THREE.CylinderGeometry(0.03, 0.12, 0.4, 5).translate(0, -0.2, 0), new THREE.MeshBasicMaterial({ color: 0x11351f, fog: false }), 12), make(new THREE.IcosahedronGeometry(0.2, 0).scale(1, 0.7, 1), new THREE.MeshBasicMaterial({ color: HOT, fog: false }), 12), make(new THREE.IcosahedronGeometry(0.12, 0).translate(0.13, 0.08, 0.05), new THREE.MeshBasicMaterial({ color: 0xe4f7ff, fog: false }), 12)];
-    this.glow = Array.from({ length: 56 }, () => this.view.sprite(HOT, 6));
+    this.glow = Array.from({ length: 96 }, () => this.view.sprite(HOT, 6));
     const g = this.keep(new THREE.CylinderGeometry(1, 1, 1, 7, 1, true).rotateX(Math.PI / 2).translate(0, 0, 0.5));
     const beam = () => { const m = new THREE.Mesh(g, this.keep(new THREE.ShaderMaterial({ ...add, side: THREE.DoubleSide, uniforms: { time: this.view.L.clock, k: { value: 0 }, c: { value: new THREE.Color(HOT) } }, vertexShader: 'varying vec3 vL; void main() { vL = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'uniform float time; uniform float k; uniform vec3 c; varying vec3 vL; void main() { float a = k * (.7 + .3 * sin(vL.z * 60. - time * 40.)); a = ceil(a * 5.) / 5.; gl_FragColor = vec4(mix(c, vec3(1.), max(0., k - .7) * 2.) * a, 1.); }' }))); (m.visible = false), (m.frustumCulled = false), (m.renderOrder = 4); this.root.add(m); return m; };
     this.beams = Array.from({ length: 12 }, beam);
@@ -113,7 +114,7 @@ export class FoesView {
   // --- The bubbles (veilorb.js), and the icing shells ---
   glass() {
     const { L } = this.view;
-    this.orbs = new VeilOrbs(this);
+    (this.orbs = new VeilOrbs(this, 9)), (this.song = new ChoirSong(this.game));
     // (icing: thick, white, cracked, and dripping. All of one shape, and as big as whoever's in it)
     const g = new THREE.SphereGeometry(1, 11, 9);
     const p = g.attributes.position;
@@ -125,7 +126,7 @@ export class FoesView {
         float a = .1 + .55 * smoothstep(.35, 1., f) + (max(c.x, c.y) > .46 ? .3 : 0.);
         a = floor(a * 6.) / 6.;
         gl_FragColor = vec4(vec3(.72, .86, .92) * a, 1.);
-      }` })), 24);
+      }` })), 150);
     (this.shell.frustumCulled = false), (this.shell.count = 0), (this.shell.renderOrder = 3), this.root.add(this.shell);
   }
   // Bits of everything; and the puddles
@@ -224,8 +225,8 @@ export class FoesView {
       if (g.kind === PALLBEARER && flags & FLAG.lid) this.lid(o, g, what, flags & FLAG.aside, dt, tint);
       if (was & FLAG.lid && !(flags & FLAG.lid)) this.lids.push({ p: V(g.x - Math.sin(g.yaw) * 0.7, g.y + 0.6, g.z - Math.cos(g.yaw) * 0.7), v: V(0, 5, 0), q: _q.clone(), t: 0, to: this.up(3 + 7 * o.some, true) }), this.hear('clang', 1, 0, 0.6, g);
       if (flags & FLAG.ward && wards < 26) this.ward.setMatrixAt(wards++, _m.compose(_p.set(g.x, g.y + 1.15, g.z), _q2.identity(), _s.set(0.78, 1.15, 0.78)));
-      if (g.kind === WISHER) this.wishes(o, g, what);
-      if (flags & FLAG.shell && shells < 24) {
+      if (g.kind === WISHER && !(flags & FLAG.hid)) this.wishes(o, g, what);
+      if (flags & FLAG.shell && !(flags & FLAG.hid) && shells < 150) {
         const [w, h] = g.kind === COUPLE ? [0.98, 1.62] : [0.62, 1.24];
         this.shell.setMatrixAt(shells++, _m.compose(_p.set(g.x, g.y + h * 0.97, g.z), _q, _s.set(w, h, w * 0.92)));
       }
@@ -335,7 +336,7 @@ export class FoesView {
       const color = n === 5 ? YELLOW : n === 7 ? PALE : n === 6 ? WISH[id % 3] : HOT;
       if (SMALL.includes(n)) {
         _q2.setFromUnitVectors(Z, _p.copy(o.v).normalize());
-        const big = n === 4 ? 1.5 : 1;
+        const big = n === 8 ? 2.1 : n === 4 ? 1.5 : 1;
         if (at.bolt < 60) this.bolt.forEach((m) => m.setMatrixAt(at.bolt, _m2.compose(o.p, _q2, _s.setScalar(big)))), at.bolt++;
       } else if (n === 6) {
         // (just light: a bright one, in a bigger soft one, and it breathes)
@@ -343,7 +344,7 @@ export class FoesView {
       } else if (n === 3) { if (at.ball < 14) this.ball.forEach((m) => m.setMatrixAt(at.ball, _m2.compose(o.p, _q2.setFromEuler(_e.set(this.t * 9, this.t * 7, 0)), _s.setScalar(1)))), at.ball++; }
       else if (at.bunch < 12) { const s = o.land ? 1 + 0.9 * o.land + 0.12 * Math.sin(o.land * 40) : 1; this.bunch.forEach((m) => m.setMatrixAt(at.bunch, _m2.compose(_p.copy(o.p).setY(o.p.y + (o.land ? 0.3 : 0)), _q2.setFromEuler(o.land ? _e.set(0, id, 0) : _e.set(this.t * 11, 0, id)), _s.setScalar(s)))), at.bunch++; if (o.land && Math.floor(o.land * 9) !== Math.floor((o.land - dt) * 9)) this.ring(_p.copy(o.p).setY(o.p.y + 0.05), HOT, 2.7, 0.3); }
       const s = this.spot();
-      if (s) s.position.copy(o.p), s.scale.setScalar(n === 6 ? 2.7 + 0.5 * Math.sin(this.t * 9 + id) : n === 7 ? 2.4 : n === 3 ? 2 : n === 2 ? 1.5 : 1.45), s.material.color.set(color);
+      if (s) s.position.copy(o.p), s.scale.setScalar(n === 6 ? 2.7 + 0.5 * Math.sin(this.t * 9 + id) : n === 7 ? 2.4 : n === 3 ? 2 : n === 8 ? 2.6 + 0.4 * Math.sin(this.t * 12.57) : n === 2 ? 1.5 : 1.45), s.material.color.set(color);
       if (lamp < 3) Object.assign(this.lamps[lamp], { k: 1 }), this.lamps[lamp].c.set(color).multiplyScalar(1.6), this.lamps[lamp++].p.copy(o.p);
     }
     if (this.boss?.do !== 'stare') this.lamps[3].k = 0;
@@ -384,6 +385,7 @@ export class FoesView {
         if (e.n < 2) this.hear('grenade', 0.4, 0, e.n ? 1.5 : 1.9, f), this.hear('sdLand', 0.35, 0, 1.7, f);
         else if (e.n === 6) this.hear('bell', 0.55, 0, 1.6 + 0.25 * (e.b % 3), f), this.hear('ready', 0.35, 0, 1.6, f);
         else if (e.n === 7) this.hear('throw', 0.7, 0, 0.7, f), this.hear('burn', 0.4, 0, 1.6, f);
+        else if (e.n === 8) this.hear('bell', 0.16, 0, 0.5, f); // (it's them singing that you hear: choirsong.js)
         else if (e.n === 4) this.hear('bell', 0.45, 0, 0.7, f);
         else this.hear('throw', 0.9, 0, e.n === 3 ? 0.6 : 0.9, f);
         this.crumble(V(...e.from), [HOT, 0xe4f7ff], 4, 2, 0.06);
@@ -447,7 +449,11 @@ export class FoesView {
       case 'gluttonous': this.hear('bomberBurst', 1.4, 0, 0.8, e), this.hear('splat', 1.2, 0, 0.6, e), this.crumble(at.setY(at.y + 0.8), [0xffffff, 0xf6d9e2, 0x9fe0ff, 0xf2e6c8], 60, 8, 0.24, 1.3), this.ring(at.setY(at.y - 0.7), 0xffffff, 4.2, 0.5), shake(0.7); return true;
       case 'trip': this.hear('knocked', 0.5, 0, 1.4, at), this.hear('sdLand', 0.4, 0.2, 1.6, at); return true;
       case 'hat': this.hear('bell', 0.5, 0, 1.9, at); return true;
-      case 'tug': this.hear('sdSlurp', 0.8, 0, 1.4, at), this.hear('frankIdle', 0.9, 0.1, 1.2, at); return true;
+      case 'tug': { const f = { x: PLUG.x, z: PLUG.z }; this.hear('sdSlurp', 0.8, 0, 1.4, f), this.hear('sour', 0.8, 0, 0.7, f), this.crumble(V(PLUG.x, PLUG.y + 1.4, PLUG.z + 0.6), [0xff8a3a, 0xffffff], 14, 5, 0.12); return true; }
+      case 'overture': this.song.overture(e.t), this.hear('thunder', 1, 0, 0.4), this.hear('organ', 0.9, 0.4, 0.5); return true;
+      case 'phrase': this.song.phrase(e); return true;
+      case 'summon': this.hear('organ', 1, 0, 0.7), this.hear('sdRoar', 0.7, 0, 1.1, at), at && this.crumble(at.setY(at.y + 4), [0x9fe0ff, 0xffffff], 40, 6, 0.16); return true;
+      case 'muster': this.hear('sdRumble', 1.3, 0, 0.6), this.hear('thunder', 0.7, 0.1, 0.6), (game.shake = Math.max(game.shake ?? 0, 0.4)); return true;
       case 'rift': this.hear('sdRumble', 0.6, 0, 1.3, e), this.hear('sdFlinch', 0.4, 0.1, 0.6, e), this.crumble(V(e.x, e.y + 1.2, e.z), [0x9fe0ff, 0x0a1a28], 16, 4, 0.14); return false;
       case 'shut': this.hear('clang', 1.4, 0, 0.45, e), this.hear('sdFlinch', 0.8, 0, 0.6, e), this.crumble(V(e.x, e.y + 1.3, e.z), [0x9fe0ff, 0xffffff, 0x0a1a28], 40, 7, 0.16), this.ring(V(e.x, e.y + 0.2, e.z), 0x9fe0ff, 3.4, 0.5), shake(0.35); return true;
       case 'perch': this.hear('bell', 0.7, 0, 0.5, e); return true;
@@ -495,7 +501,7 @@ export class FoesView {
   }
   // One that's been killed (decksview.js killed). True if it doesn't go into its own eye: the Franks never did
   killed(e) {
-    this.quiet(e.id);
+    this.quiet(e.id), this.song.quiet(e.id);
     if (e.kind !== SPACER) return false;
     this.lost.add(e.id);
     const o = this.all.get(e.id);
@@ -507,6 +513,7 @@ export class FoesView {
   }
   // The magnet's on, and that was everybody: up they go
   swept(e) {
+    this.song.quiet(e.id);
     if (e.kind === SPACER) return void (this.kept ??= []).push({ x: e.x, y: e.y, z: e.z, yaw: Math.PI, do: 'stuck', t: 0, v: 0, id: some(e.id), hat: 0, to: this.up(7 * some(e.id + 1)) });
     this.view.killed({ id: e.id, what: 'lost', x: e.x, y: e.y, z: e.z, dx: 0, dz: -2, kind: e.kind });
   }
@@ -514,6 +521,7 @@ export class FoesView {
     this.orbs.hit(id, p);
   }
   reset() {
+    this.song.hush();
     (this.lids = []), (this.kept = []), (this.franks.loose = []), this.all.clear(), this.lost.clear(), (this.pulled = -9);
     for (const id of [...(this.notes?.keys() ?? [])]) this.quiet(id);
   }

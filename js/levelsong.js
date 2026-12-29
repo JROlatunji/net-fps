@@ -85,3 +85,24 @@ export function fightSong(sound, T) {
   src.start(t, from);
   (sound.music = src), (sound.musicT0 = t - from);
 }
+
+// And for Ghrill's concert (choirsong.js): what's playing dies away, and the breakdown comes in from the top of it (or `from` s into it) at exactly `at`, by the sound's own clock, so that everybody's on the same beat from there on
+export function dropIn(sound, at, from = 0) {
+  const { ctx } = sound ?? {};
+  if (sound?.song !== MUSIC_4 || !ctx || !sound.musicOut || !(sound.musicLevel > 0) || typeof sound.track?.getChannelData !== 'function') return;
+  const { at: top, long } = BREAKDOWN;
+  const t = ctx.currentTime;
+  const was = sound.music;
+  if (was) {
+    // (it's got its own gain in the way of it: so it's let go of, and faded by way of another)
+    const down = ctx.createGain();
+    try { was.disconnect(), was.connect(down).connect(sound.musicOut), down.gain.setValueAtTime(LOUD.rest, t), down.gain.setTargetAtTime(at - t > 1 ? 0.12 : LOUD.rest, t, 0.35), was.stop(at); } catch { /* (it had stopped) */ }
+  }
+  const src = Object.assign(ctx.createBufferSource(), { buffer: sound.track, loop: true, loopStart: top, loopEnd: top + long });
+  const up = ctx.createGain();
+  up.gain.value = LOUD.rest;
+  src.connect(up).connect(sound.musicOut);
+  src.onended = () => up.disconnect();
+  src.start(at, top + (from % long));
+  (sound.music = src), (sound.musicT0 = at - top - (from % long));
+}

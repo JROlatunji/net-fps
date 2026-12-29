@@ -26,7 +26,7 @@ const IN = [-26.2, 26.2, 1.8, 22.2]; // where he can go: [x0, x1, z0, z1]
 export const BUSY = ['emerge', 'stun', 'getup', 'dying'];
 
 export function wakeVurst(world, V, L, many) {
-  const n = (many > 1 ? many ** 0.9 : 0.48) * balanceFor(many).boss[0];
+  const n = (many > 1 ? many ** 0.9 : 0.48) * balanceFor(many).boss[0] * (V.ease ?? 1);
   Object.assign(L, { shield: Math.round(U.shield * n), full: Math.round(U.shield * n), last: '', tired: 0 });
   doing(L, 'emerge', U.come[4]);
   say(world, 'emerge', { id: L.id });

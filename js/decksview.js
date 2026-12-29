@@ -48,7 +48,7 @@ export class DecksView {
     this.pointLamp = this.lamp(V(0, -9999, 0), 0xa838ff, 9, 1.8);
     const { cult } = L;
     this.swarm = new Swarm(game, cult, 110, { uniforms: L.air_, glsl: L.airGlsl });
-    this.pray = new Devoted(game, 48);
+    this.pray = new Devoted(game, 130);
     this.root.add(this.swarm.root, this.pray.root);
     this.ends = new Implosions(cult, this.root, 1);
     this.endLamps = [0, 1, 2].map(() => Object.assign(this.lamp(V(0, -9999, 0), 0x9fe0ff, 14, 2), { k: 0 }));
@@ -321,7 +321,7 @@ export class DecksView {
       g.id = id;
       g.flash = Math.max(0, g.flash - dt * 6);
       if (g.kind === KNEELER) {
-        if ((act === 'in' || act === 'on') && g.state === SHAMBLING) {
+        if ((act === 'in' || act === 'on' || (FIVE && act === 'fight')) && g.state === SHAMBLING) { // (and waiting, in a bubble)
           // (on its knees; and once the magnet's on, every head comes round)
           const o = (g.knelt ??= { id: some(id, 5), look: new THREE.Quaternion() });
           const turned = act === 'on' ? soft((k.t - 3.4 - o.id * 0.8) / 0.9) : 0;

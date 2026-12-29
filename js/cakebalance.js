@@ -1,21 +1,16 @@
-// How level 3's last fight is balanced, for each number of you (the Groom, Dec 29: “Balance is number of enemies in the encounter and boss health exclusively. Make this encounter winnable in 3 minutes 50 seconds on average between
-// 2 and 8 players”; and then “until a 70% win rate is achieved”, for every number of you). Two things and no more: how many of them, part by part (times what gunfight.js writes), and how much the three bosses have (times what bosses.js and vurst.js write). The numbers come out of thousands of games
-// played by bots (scripts/balance.mjs), so they're only as good as the bots are at being your guests.
-// Playing alone's in it too (Dec 29), but it's all right if that one can't often be won. More than eight, as for eight.
-//   groups: a number for each lot (below)    boss: [Vurst, Fûtlong, Ghrill]
-// The lots they come in (“separate multipliers per enemy group”, his, Dec 29; what sorts are in each stays as written: “Lock enemy types”): the opening's Kneelers; six more at the bottom; who comes while you're at Vurst; five in the
-// middle; who comes while you're at Fûtlong; and on the hill, one for each quarter of the charge
-export const LOTS = ['opening', 'bottom1', 'bottom2', 'bottom3', 'bottom4', 'bottom5', 'bottom6', 'vurst', 'middle1', 'middle2', 'middle3', 'middle4', 'middle5', 'futlong', 'hill1', 'hill2', 'hill3', 'hill4'];
-// (in LOTS' order)
-const lots = (...v) => Object.fromEntries(LOTS.map((q, i) => [q, v[i]]));
+// How level 3's last fight is balanced, for each number of you (the Groom, Dec 29: “Balance is number of enemies in the encounter and boss health exclusively”). Two things and no more: how many of them there are, and how much the three
+// bosses have. Everybody on a tier's there at once now, so a number's just how many: [out in the open, in the bubbles], for the bottom, the middle, and behind you once the magnet's in (ranks.js says who and where). boss: Vurst, Fûtlong and
+// Ghrill, times what bosses.js and vurst.js write. It's hard, and it gets easier every time you've got to go again, a bit at a time and no further than `least`: “winnable after about 4-5 tries” (his). More than eight of you, as for eight.
 export const BALANCE = {
-  1: { groups: lots(0.475, 0.475, 0.703, 0.609, 0.609, 0.57, 0.475, 0.362, 0.475, 0.419, 0.381, 0.456, 0.57, 0.456, 0.419, 0.362, 0.323, 0.456), boss: [0.6, 0.72, 0.4] },
-  2: { groups: lots(0.668, 0.895, 0.465, 0.592, 0.63, 0.82, 0.668, 0.856, 1.096, 0.63, 1.096, 0.945, 0.668, 0.945, 0.429, 0.429, 0.504, 0.316), boss: [0.39, 0.42, 0.2] },
-  3: { groups: lots(0.896, 0.906, 0.917, 0.948, 0.906, 0.917, 0.896, 0.948, 0.927, 0.937, 0.937, 0.896, 0.927, 0.875, 0.36, 0.36, 0.36, 0.35), boss: [0.55, 0.55, 0.18] },
-  4: { groups: lots(1.362, 1.372, 1.372, 1.362, 1.372, 1.372, 1.372, 1.414, 1.273, 1.273, 1.273, 1.273, 1.273, 1.414, 0.437, 0.437, 0.437, 0.437), boss: [0.475, 0.475, 0.213] },
-  5: { groups: lots(1.502, 1.747, 1.747, 1.652, 1.641, 1.652, 1.694, 1.62, 1.705, 1.747, 1.726, 1.747, 1.769, 1.759, 0.522, 0.48, 0.501, 0.533), boss: [0.389, 0.389, 0.199] },
-  6: { groups: lots(1.493, 1.493, 1.578, 1.515, 1.652, 1.525, 1.557, 1.578, 1.621, 1.515, 1.536, 1.546, 1.588, 1.642, 0.487, 0.466, 0.487, 0.509), boss: [0.427, 0.427, 0.247] },
-  7: { groups: lots(1.554, 1.565, 1.575, 1.544, 1.586, 1.586, 1.575, 1.617, 1.586, 1.575, 1.617, 1.617, 1.617, 1.607, 0.536, 0.525, 0.536, 0.546), boss: [0.427, 0.427, 0.213] },
-  8: { groups: lots(1.477, 1.466, 1.477, 1.477, 1.477, 1.477, 1.477, 1.477, 1.477, 1.487, 1.487, 1.487, 1.466, 1.487, 0.572, 0.562, 0.572, 0.562), boss: [0.48, 0.48, 0.23] },
+  1: { foes: [[11, 12], [12, 12], [5, 11]], boss: [0.6, 0.72, 1] },
+  2: { foes: [[26, 26], [31, 31], [17, 38]], boss: [0.45, 0.5, 1] },
+  3: { foes: [[39, 39], [30, 29], [20, 45]], boss: [0.55, 0.55, 1] },
+  4: { foes: [[60, 60], [42, 41], [27, 64]], boss: [0.5, 0.5, 1] },
+  5: { foes: [[83, 83], [60, 59], [37, 85]], boss: [0.45, 0.45, 1] },
+  6: { foes: [[90, 89], [65, 64], [36, 85]], boss: [0.45, 0.45, 1] },
+  7: { foes: [[99, 99], [68, 68], [46, 108]], boss: [0.45, 0.45, 1] },
+  8: { foes: [[102, 101], [68, 68], [52, 120]], boss: [0.48, 0.48, 1] },
 };
+export const EASE = { least: 0.5, by: 5 }; // how much of all that's left, at the easiest; and after how many goes that is
+export const easeOf = (lost) => 1 - (1 - EASE.least) * Math.min(1, lost / EASE.by);
 export const balanceFor = (many) => BALANCE[Math.max(1, Math.min(8, many))];

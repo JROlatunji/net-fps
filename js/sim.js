@@ -24,7 +24,7 @@ import { afterLeap, readyLeap, stepLeap } from './leapsrun.js';
 import { leaps } from './leaps.js';
 import { suitLanded, suitUpwards } from './deckplan.js';
 import { feral } from './feral.js';
-import { DECK_PACE, deckCalm, deckFace, readyDeck } from './decks.js';
+import { DECK_PACE, deckCalm, deckCart, deckFace, readyDeck } from './decks.js';
 import { BOTS, KINDS, BOMBER, MASS, MAX_HORDE, clearHorde, createHorde, damageHotdog, FRANK, packHorde, stepHorde } from './horde.js';
 import { FRANKEN_MOVES, burst } from './specials.js';
 import { FURY, stepFields, createCombat, hurtPlayer, packCombat, stepCombat } from './combat.js';
@@ -488,7 +488,7 @@ export function tickWorld(world, dt) {
     sauced: world.dir.stage === 'franken', // (sauce draws nothing till the boss fight: the Groom, Dec 22)
     readable: world.readable,
     players: targets,
-    cart: cartTarget,
+    cart: world.dir.stage === 'decks' ? deckCart(world) : cartTarget,
     dt,
     time: world.time,
     events: world.events,
@@ -497,7 +497,7 @@ export function tickWorld(world, dt) {
     bounds: stageBounds(world),
     face: world.dir.stage === 'decks' ? (x, z) => deckFace(world, x, z) : undefined,
     calm: world.dir.stage === 'decks' ? deckCalm(world) : world.dir.stage === 'lab' ? !world.dir.loose : world.dir.stage === 'ward' && wardCalm(world.dir.q),
-    feral: world.dir.stage === 'decks' && world.dir.dk?.guns ? (h, i, o) => feral(world, h, i, o) : undefined,
+    feral: world.dir.stage === 'decks' && world.dir.dk?.guns ? (h, i, o) => (o.tid === 'cart' ? null : feral(world, h, i, o)) : undefined,
     split: world.dir.stage === 'ward' && world.dir.q?.act !== 'pit' ? GLASS : undefined,
     apart: world.dir.stage === 'bride' ? inBelly : undefined,
     slots: world.dir.stage === 'decks' ? DECK_PACE.slots : world.dir.stage === 'bride' ? brideNow(world).slots : world.dir.stage === 'chem' ? chemNow(world).slots : world.dir.stage === 'ward' ? (world.dir.q?.act === 'pit' ? QUARANTINE.pitSlots : waveNow(world).slots) : undefined,

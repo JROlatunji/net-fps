@@ -1,0 +1,103 @@
+// Who's stood where in level 3's last fight (the Groom, Dec 29: “All the enemies for tier 1 spawns right at the beginning. Some attack immediately, others walk slowly towards the center where the group is, while other groups of
+// enemies hide inside these shields”; and the same on tier 2, and again behind you once the magnet's in). His map of it: “Five Minutes to Cake battle plan”. How many there are is cakebalance.js; gunfight.js says when. No three.js.
+// No Franks (his), and no Gluttons in a bubble: “that's unfair”. Where each bubble goes, and who's in the mix, is Claude's: the map's.
+import { CANDLE, GLUTTON, KNEELER, PALLBEARER, USHER, WISHER, spawnHotdog } from './horde.js';
+import { groundUnder, solidAt } from './geo.js';
+import { FRONT } from './ambush.js';
+import { ISLES, TIERS, Z } from './tiers.js';
+import { add, doing, dropDome, say } from './foes.js';
+
+export const R = 5; // m, a bubble
+// Lettered as on the map: [x, z in from the way in]. (C's 3 m further back than it was there: you come to at 9)
+export const SPOT = { A: [-15, 17.3], B: [18.5, 17], C: [0, 15.6], D: [-22.5, 6.3], E: [22.4, 5.9], F: [-15.4, 31], G: [-4.6, 34], H: [6.1, 31.4], I: [16.4, 36.4] };
+const PICK = [['', 'C', 'AB', 'ABC', 'ABDE', 'ABCDE'], ['', 'G', 'FI', 'FHI', 'FGHI']]; // so many bubbles: which
+export const FULL = 22; // how many go in one before there's another
+export const MIX = [
+  { kneeler: 0.45, usher: 0.31, wisher: 0.09, pall: 0.1, glutton: 0.05 },
+  { kneeler: 0.24, usher: 0.33, wisher: 0.13, pall: 0.12, candle: 0.1, glutton: 0.08 },
+  { kneeler: 0.44, usher: 0.3, wisher: 0.12, pall: 0.09, glutton: 0.05 },
+];
+const KIND = { usher: USHER, wisher: WISHER, pall: PALLBEARER, candle: CANDLE, glutton: GLUTTON };
+export const HOLD = 5; // s before any of the ones who shoot does (“at least a few seconds of reprieve for players before flak starts flying”)
+
+export function keysFor(n, hid) {
+  const k = hid ? Math.max(1, Math.ceil(hid / FULL)) : 0;
+  if (n < 2) return [...PICK[n][Math.min(PICK[n].length - 1, k)]];
+  const up = Math.min(4, Math.ceil(k / 2));
+  return [...PICK[1][up], ...PICK[0][Math.min(5, k - up)]];
+}
+// So many of each, that add up
+export function sorts(n, many) {
+  const all = Object.entries(MIX[n]).map(([k, v]) => [k, v * many]);
+  const o = Object.fromEntries(all.map(([k, v]) => [k, Math.floor(v)]));
+  let left = many - Object.values(o).reduce((a, b) => a + b, 0);
+  for (const [k] of all.sort((a, b) => (b[1] % 1) - (a[1] % 1))) if (left-- > 0) o[k]++;
+  return o;
+}
+
+// All of them, at once. n: 0 the bottom, 1 the middle, 2 behind you, once the magnet's in; [open, hid]: how many are out in the open, and how many are in bubbles; there: they've been there all along
+export function muster(world, V, n, [open, hid], many, there = false) {
+  const rand = world.rand;
+  const h = world.horde;
+  const orbs = keysFor(n, hid).map((key) => {
+    const [x, z] = SPOT[key];
+    const f = dropDome(world, V, [x, z > 24 ? 2 : 0, Z(z)], R, 1.7);
+    if (f) f.key = key, there && (doing(f, 'go'), (f.dome = 1));
+    return f;
+  }).filter(Boolean);
+  if (!orbs.length) (open += hid), (hid = 0);
+  const list = Object.entries(sorts(n, open + hid)).flatMap(([k, c]) => Array(c).fill(k));
+  for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
+  list.sort((a, b) => (b === 'glutton') - (a === 'glutton')); // (them first: so they're all out in the open)
+  const used = [];
+  // somewhere to stand: on the deck, with nobody and nothing in the way. from: gives [x, z] to try
+  const find = (from, y, may = () => true) => {
+    let apart = 1.75;
+    let at = null;
+    for (let k = 0; k < 260; k++) {
+      at = from();
+      if (k % 40 === 39) apart *= 0.82;
+      const [x, z] = at;
+      if (used.every((u) => (u[0] - x) ** 2 + (u[1] - z) ** 2 > apart * apart) && Math.abs(groundUnder(x, Z(z), y + 0.6, 0.35) - y) < 0.05 && ![[0, 0], [0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5]].some(([a, b]) => solidAt(x + a, y + 0.7, Z(z) + b)) && may(x, z)) break;
+    }
+    used.push(at);
+    return at;
+  };
+  const put = (what, x, y, z, more = {}) => {
+    if (what === 'kneeler') {
+      const i = spawnHotdog(h, KNEELER, { kind: 'walk', x, y, z: Z(z), yaw: Math.PI, spread: 0 }, true, rand);
+      if (i >= 0) (h.y[i] = y), n === 2 && !more.hid && h.id[i] % 3 === 0 && (h.tgt[i] = 1); // (some of them are after the plug: gunfight.js plugged)
+      return;
+    }
+    const f = add(world, V, KIND[what], x, y, Z(z), more);
+    if (!f) return;
+    f.cd = HOLD + 3 * rand();
+    if (!there) doing(f, 'out', 0.9);
+    if (!more.hid && !more.isle) f.stroll = 1;
+  };
+  const [x0, x1] = [TIERS[Math.min(n, 1)][0] + 1.4, TIERS[Math.min(n, 1)][1] - 1.4];
+  const y = n ? 2 : 0;
+  const clear = (x, z) => orbs.every((f) => Math.hypot(f.at[0] - x, f.at[2] - Z(z)) > R + 0.9) && (n || Math.hypot(x - FRONT[0], Z(z) - FRONT[1]) > 7.5);
+  const band = (a, b, wide = 1) => () => [(x0 + (x1 - x0) * rand()) * wide, a + (b - a) * rand()];
+  let out = 0;
+  list.forEach((what, k) => {
+    if (k >= open) {
+      // in one of them: round its heart, not on it
+      const f = orbs[k % orbs.length];
+      const [x, z] = find(() => { const [a, r] = [rand() * 6.283, 1.7 + Math.sqrt(rand()) * 2.4]; return [f.at[0] + Math.sin(a) * r, -182 - f.at[2] + Math.cos(a) * r]; }, f.at[1]);
+      return put(what, x, f.at[1], z, { hid: f.id });
+    }
+    // (out on what's floating off the sides: “reasons to use the sides”, his)
+    if (what === 'usher' && n < 2 && out < Math.min(8, Math.floor(many * 0.9) + 1)) {
+      const i = n * 2 + (out % 2);
+      const s = ISLES[i].spots[(out++ >> 1) % 4];
+      return put(what, s[0], s[1], -182 - s[2], { isle: i + 1, yaw: ISLES[i].yaw });
+    }
+    const near = what === 'kneeler';
+    const at = n === 0 ? (near ? band(9, 18, 0.85) : band(12, 22.6)) : n === 1 ? (near ? band(26, 36) : band(31, 42.6)) : near ? band(33, 42.6) : band(25.5, 42.6);
+    const [x, z] = find(at, y, clear);
+    put(what, x, y, z);
+  });
+  if (!there) say(world, 'muster', { n });
+  return orbs;
+}

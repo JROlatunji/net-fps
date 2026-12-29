@@ -23,8 +23,8 @@ const SHROUD_F = `uniform float time, beat, inn, k, seed; uniform vec4 hits[4]; 
     float hole = smoothstep(.62, .7, n);
     // (where it's been shot: it goes in, and it closes up)
     for (int i = 0; i < 4; i++) { float d = distance(vL, hits[i].xyz), t = hits[i].w; if (t < 1.) glow += (1. - t) * (1.1 * smoothstep(.09, 0., abs(d - t * .6)) + .8 * smoothstep(.16, 0., d) * step(t, .3)); }
-    glow = floor(min(glow, 1.3) * 9. + .5) / 9.;
-    float solid = mix(.9, .2, hole) * mix(1., .6, inn) * k;
+    glow = floor(min(glow, 1.3) * 9. + .12) / 9.;
+    float solid = mix(.93, .5, hole) * mix(1., .55, inn) * k; // (dark enough that all you can see of who's in there is the shape of them)
     // (the light's added on top of the dark: it's light, and not milk)
     vec3 dark = mix(vec3(.0, .004, .014), vec3(.012, .045, .085), slow);
     gl_FragColor = vec4(dark * solid + mix(vec3(.16, .6, 1.), vec3(.8, .96, 1.), smoothstep(.35, 1.1, glow)) * glow * mix(1., .6, inn) * k, solid);

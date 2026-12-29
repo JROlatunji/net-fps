@@ -16,12 +16,14 @@ export const FLIGHTS = [[-3, 3, 0], [9, 13, 0], [-3, 3, 1], [-14, -10, 1]]; // [
 export const LOW = 1.3;
 export const TALL = 2.6;
 // To hide behind: low (you can see, shoot and jump over it) and tall. The low ones at the bottom go when Vurst goes through them: each has a gate of its own
-export const CRATES = [
-  [-10, -6, 6, 7.4], [6, 10, 6, 7.4], [-14, -10, 14, 15.4], [2, 6, 12.6, 14], [17, 21, 12, 13.4],
-  [-9, -5, 29, 30.4], [6, 10, 31, 32.4], [-2, 2, 34.4, 35.8], [-12, -9, 49, 50.4], [9, 12, 49, 50.4],
+export const CRATES = [ // (moved, Dec 29, so that none of it's where there might be a bubble: ranks.js SPOT; and there's more of it: his)
+  [-10, -6, 5.4, 6.8], [6, 10, 5.4, 6.8], [-9.5, -6, 13, 14.4], [6.5, 10.5, 13, 14.4], [9.6, 12.8, 9.2, 10.6],
+  [-12.8, -9.6, 9.2, 10.6], [14, 17.5, 9.4, 10.8], [-17.5, -14, 9.4, 10.8],
+  [-8.5, -5, 25.6, 27], [4.4, 7.8, 38.4, 39.8], [12.5, 16, 27.6, 29], [-20, -16.5, 38.4, 39.8], [-9.4, -6.6, 40.4, 41.8],
+  [-12, -9, 49, 50.4], [9, 12, 49, 50.4], [-5.4, -2.8, 50.4, 51.6], [2.8, 5.4, 50.4, 51.6],
 ];
 export const SMASHED = 5; // how many of those can be gone through
-export const BLOCKS = [[-5.4, -3.4, 16, 18], [13, 15, 15, 17], [-18, -15.5, 26.5, 29], [14, 16.5, 36, 38.5], [-7, -5, 45.4, 47], [5, 7, 45.4, 47]];
+export const BLOCKS = [[-8.4, -6.4, 18, 20], [6, 8, 16.7, 18.7], [18.5, 20.5, 25.5, 27.5], [9.4, 11.4, 40.4, 42.4], [-7, -5, 45.4, 47], [5, 7, 45.4, 47]];
 export const COVER_GATES = CRATES.slice(0, SMASHED).map((_, i) => 'crate' + i);
 // The Gallery: what's round it, and how it's got into. Its floor goes up with the tiers
 export const GALLERY = { x0: -28, x1: -21.4, z0: 12, z1: 38, high: 5.3, w: 0.4, front: [-26.6, -22.8], doors: [[16.6, 20.2, 0], [30, 33.4, 2]] };
@@ -70,10 +72,10 @@ export const SPOTS = [...CRATES, ...BLOCKS].flatMap(([x0, x1, z0, z1]) => {
 // people: they come through it, and so does whatever anybody shoots. [x0, x1, z0, z1] of each bit of it, and how high up it starts
 export const VEILS = [
   { gate: 'veil0', y: 0, bits: [[-78, 28.2, 23.7, 24], [28, 28.2, 19.4, 24], [28, 78, 19.4, 19.7]] },
-  { gate: 'veil1', y: 2, bits: [[-78, 22.2, 43.7, 44], [22, 22.2, 34.4, 44], [22, 78, 34.4, 34.7]] },
+  { gate: 'veil1', y: 4, bits: [[-78, 78, 53.2, 53.5]] }, // (in front of the module, till Fûtlong's dead: his, Dec 29. It was across the way up to the top tier)
 ];
 export const VEIL_GATES = VEILS.map((o) => o.gate);
-export const sealed = (V) => ({ bottom: 0, vurst: 0, middle: 1 })[V.leg] ?? -1; // which of them you're up against
+export const sealed = (V) => ({ bottom: 0, vurst: 0, middle: 1, futlong: 1 })[V.leg] ?? -1; // which of them you're up against
 
 export function layTiers({ box }) {
   for (const { gate, y, bits } of VEILS) for (const [x0, x1, z0, z1] of bits) box('deckwall', x0, x1, y - 12, y + 16, Z(z1), Z(z0), { gate, people: true });
