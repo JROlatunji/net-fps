@@ -612,11 +612,12 @@ The pictures are concepts (Dec 26, NOT approved): modelled in code and drawn by 
 
 ## How it's balanced
 
-His (Dec 29): “Balance is number of enemies in the encounter and boss health exclusively”, winnable in 3:50 on average, won 70% of the time, for every number of you (on your own it'd have been all right if it couldn't be). `js/cakebalance.js` has a row for 1 to 8 (more than 8, as for 8). `scripts/balance.mjs` plays the fight over and over with the bots (`check` to see how it stands, `tune` to look for better numbers), counting first attempts only.
+His (Dec 29): the only things to move are how many enemies there are and how much the bosses have (“Lock enemy types”), winnable in 3:50 on average, won 70% of the time, for every number of you (on your own it'd have been all right if it couldn't be). `js/cakebalance.js` has a row for 1 to 8 (more than 8, as for 8): a number for each lot of enemies as it arrives (18 lots: “separate multipliers per enemy group”) and one for each boss. `scripts/balance.mjs` plays the fight over and over with the bots (`check` to see how it stands, `tune` to look for better numbers), counting first attempts only.
 
 - The bots are of “ordinary” skill. They're not his guests: play it, and say which way it's wrong.
-- On the hill, under a third of what's written, the lots also come further apart (there's never less than one of whatever comes).
-
+- What's left over after rounding is owed to the next time that lot comes round, and every sort in a part of the fight turns up at least once, however small the number.
+- The opening's Kneelers are never fewer than written, except on your own.
+- Whoever's driving a mob of Franks is counted like anybody else.
 
 ## To decide
 
