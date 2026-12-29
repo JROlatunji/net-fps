@@ -8,6 +8,7 @@ import { castModel } from './cast.js';
 import { chant } from './chant.js';
 import { Cult } from './cultists.js';
 import { Devoted } from './devoted.js';
+import { Facing, along, earthMaterial } from './earth.js';
 import { Gore } from './gore.js';
 import { hotdogMark } from './hotdogmark.js';
 import { Lab, picture } from './lab.js';
@@ -40,6 +41,12 @@ const SMALL = 0.5; // how big they all are, on it: so it's twice the size (the G
 const SHIP = 0.62; // and the rocket, next to it
 const HATCH = 20; // m up the rocket (before that): the door in its side
 export const CAKE = 3.4; // m
+// Where New Zealand is in each of them, where it isn't just ahead: somewhere there's nothing in front of it (earth.js)
+const STRIP = [[0, 0.12, -0.03]]; // (there's only a strip of it, behind them)
+const VIEWS = {
+  come: [[0, 0, -0.3]], low: [[0, -0.45, -0.55], [3, -0.4, -0.8]], near: [[0, 0.4, -0.55], [6, -0.2, -0.5]], lords: STRIP, rise: STRIP, above: [[0, -0.84, -0.1]], faces: STRIP, turn: STRIP, dock: [[0, 0.5, -0.6]],
+  across: [[0, 0.5, -0.6], [6.4, 0.55, -0.4], [9.4, 0.65, -0.75], [12.4, 0.5, -0.85]],
+};
 const WORLD = 600; // m: how big the Earth is, from the middle of it. (It isn't, but from here you'd never know)
 const STREAKS = 120;
 const CRUMBS = 46;
@@ -119,7 +126,7 @@ export class Opening {
     this.space.visible = true;
     this.space.position.set(0, 0, 0); // (this one's where we are)
     R.earth.visible = R.halo.visible = false; // (a bigger one: buildEarth)
-    this.buildEarth(R.earth.material.map);
+    this.buildEarth();
     this.cake = R.cake;
     this.root.add(this.space, this.cake);
     this.buildStation();
@@ -679,7 +686,7 @@ export class Opening {
     this.ship.quaternion.setFromUnitVectors(_y, _v.set(0.8, -0.28, 0.55).normalize());
     // (it's a spark, from back there)
     if (before) this.halo.scale.multiplyScalar(1 + 1.6 * soft((-s - 1.4) / 3)), this.halo.material.color.multiplyScalar(1 + 0.8 * soft((-s - 1.4) / 3));
-    this.earth(23, 0.1, 0, 1, [0, 0, 0]);
+    this.earth(before ? 26 : 64, 0.1, 0, 1, [0, 0, 0]);
   }
 
   // All of you, round the magnet
@@ -890,7 +897,7 @@ export class Opening {
     this.over(s / (O.faces - O.above), -51, -17, 8.6, 8.6);
     this.cake.scale.setScalar((CAKE / 0.6) * 1.35), this.halo.scale.setScalar(13), this.halo.material.color.setScalar(0.2);
     this.worship(T);
-    this.earth(58, 0, 0, 0.6, [0, 0, DECK.mid]);
+    this.earth(100, 0, 0, 0.6, [0, 0, DECK.mid]); // (high enough to see all of New Zealand past the edge of it)
   }
   faces(s, time, dt, T) {
     this.over(s / (O.turn - O.faces), -36, 34, 9, 12);
@@ -947,7 +954,7 @@ export class Opening {
       this.devoted.draw([o, ...this.flock], T, you);
       this.devoted.first.value = mix(1, 0.32 + 5 * soft((hush - 2.6) / 0.5) ** 2, boo);
     }
-    this.earth(44, 0, 0, 0.62, [0, 0, DECK.mid]);
+    this.earth(80, 0, 0, 0.62, [0, 0, DECK.mid]);
   }
 
   // It's still going on, in there: the same again, behind the window in the airlock (airlock.js). to: where, or nothing, to have it all back
@@ -964,19 +971,10 @@ export class Opening {
   }
 
   // The Earth as it is from up here: too big to see round, and going by underneath
-  buildEarth(from) {
-    const map = from.clone();
-    map.wrapS = map.wrapT = THREE.RepeatWrapping;
-    map.needsUpdate = true;
-    this.ground = map;
-    const cap = (r) => {
-      const g = new THREE.SphereGeometry(r, 96, 44, 0, Math.PI * 2, 0, 1.2);
-      const [p, u] = [g.attributes.position, g.attributes.uv];
-      for (let i = 0; i < p.count; i++) u.setXY(i, p.getX(i) / 620, p.getZ(i) / 310);
-      return g;
-    };
+  buildEarth() {
+    this.home = new Facing({ drift: 0.004 }); // (earth.js)
     this.globe = new THREE.Group();
-    this.globe.add(new THREE.Mesh(cap(WORLD), new THREE.MeshBasicMaterial({ map, fog: false })));
+    this.globe.add(new THREE.Mesh(new THREE.SphereGeometry(WORLD, 96, 44, 0, Math.PI * 2, 0, 1.2), earthMaterial(this.home)));
     // the air: a thin bright line at the edge of it, and thinner further out. (A ring, stood exactly where the edge is from wherever you're looking: rim)
     const g = new THREE.BufferGeometry();
     const [p, c, k] = [[], [], new THREE.Color()];
@@ -998,8 +996,7 @@ export class Opening {
     _v.set(Math.sin(way) * Math.sin(tilt), Math.cos(tilt), Math.cos(way) * Math.sin(tilt));
     this.globe.quaternion.setFromUnitVectors(_y, _v);
     this.globe.position.set(at[0], at[1], at[2]).addScaledVector(_v, -(WORLD + clear));
-    this.ground.offset.set(this.T * 0.0035, -this.T * 0.009);
-    this.globe.children[0].material.color.setRGB(dim * (0.55 + 0.45 * dim), dim * (0.7 + 0.3 * dim), dim);
+    this.globe.children[0].material.uniforms.light.value.setRGB(dim * (0.55 + 0.45 * dim), dim * (0.7 + 0.3 * dim), dim);
   }
 
   horizon(cam) {
@@ -1010,6 +1007,12 @@ export class Opening {
     this.rim.quaternion.setFromUnitVectors(_y, _v);
     this.rim.position.copy(this.globe.position).addScaledVector(_v, (WORLD * WORLD) / up);
     this.rim.scale.setScalar(WORLD * Math.sqrt(1 - (WORLD / up) ** 2));
+    // and New Zealand, where you can see it. (A jump, or a turn no camera makes, is a cut)
+    const dt = this.T - (this.homeT ?? -9);
+    (this.eye ??= V(0, 0, 0)), (this.gaze ??= new THREE.Quaternion());
+    const cut = dt < 0 || dt > 0.5 || this.eye.distanceTo(cam.position) > 6 || this.gaze.angleTo(cam.quaternion) > 0.4;
+    (this.homeT = this.T), this.eye.copy(cam.position), this.gaze.copy(cam.quaternion);
+    this.home.update(cam, _v.copy(this.globe.position).add(HOME), WORLD, dt, { cut, track: 4, ...this.where });
   }
 
   // sun: [colour, how bright, from x, y, z]; lights: [colour, how bright, how far, x, y, z] each
@@ -1157,6 +1160,7 @@ export class Opening {
     for (const m of this.space.children.slice(0, 2)) m.position.copy(cam.position).sub(HOME);
     this.space.children[0].material.color.set(shot === 'low' || shot === 'come' ? 0x071338 : 0x04050c); // (you're nearly in the air, there)
     this.globe.visible = this.rim.visible = shot !== 'plan';
+    this.where = { spot: along(VIEWS[shot] ?? STRIP, s), lean: VIEWS[shot] === STRIP ? 0.9 : 0 };
     this.horizon(cam);
     fov = Math.min(100, cam.aspect < 1.2 ? fov * 1.35 : fov);
     if (Math.abs(cam.fov - fov) > 0.05) (cam.fov = fov), cam.updateProjectionMatrix();

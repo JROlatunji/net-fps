@@ -3,12 +3,15 @@
 import * as THREE from 'three';
 import { NOISE, V, clamp, mix, soft, some } from './doomkit.js';
 import { D } from './doomed.js';
+import { EARTH, earthMap, towardsNewYork } from './earth.js';
 import { Forsaken } from './forsaken.js';
 import { GotCake } from './gotcake.js';
 import { CAKE, DECK, Opening } from './opening.js';
 
-const IN = V(-0.93, 0.22, -0.2).normalize(); // New York, on the Earth (which has its +z to you, and +x to your right)
+// Where it goes in, on the Earth (which has its +z to you, and +x to your right): New York, just over the edge. It's from this side so that north's up, and New Zealand's in front of you till it goes (earth.js)
+const IN = V(0.93, 0.22, -0.2).normalize();
 const OUT = IN.clone().negate();
+const HERE = V(-0.39, -0.09, 0.92).normalize(); // New Zealand
 const R = 1000; // m, and how far off: it isn't, but from here you'd never know
 const FAR = 3500;
 const EDGE = DECK.w - 1; // where they stand
@@ -83,8 +86,8 @@ export class Brink {
       const s = seeds[best]; for (let k = 0; k < 3; k++) own.set([s.x, s.y, s.z, some(best, 8)], (i + k) * 4);
     }
     g.setAttribute('own', new THREE.BufferAttribute(own, 4));
-    const u = (this.u = { t: { value: 0 }, into: { value: IN }, exit_: { value: OUT } });
-    const MAP = `float day(vec3 p) { return smoothstep(-.15, .5, dot(p, normalize(vec3(.55, .45, .75)))); } vec3 ground(vec3 p) { float land = smoothstep(.5, .53, fbm(p * 2.1 + 4.) + .12 * n3(p * 9.)); vec3 c = mix(vec3(.02, .09, .26), mix(vec3(.09, .22, .08), vec3(.34, .29, .15), n3(p * 7.)), land) * (.14 + 1.5 * day(p)); float cloud = smoothstep(.52, .72, fbm(p * vec3(3., 6., 3.))); c = mix(c, vec3(.8) * (.12 + day(p)), cloud * .75); return c + land * (1. - day(p)) * vec3(1., .66, .28) * step(.72, n3(p * 34.)) * .9; }`;
+    const u = (this.u = { t: { value: 0 }, into: { value: IN }, exit_: { value: OUT }, earthMap: { value: earthMap() }, earthTurn: { value: towardsNewYork(HERE, IN) } });
+    const MAP = `float day(vec3 p) { return smoothstep(-.15, .5, dot(p, normalize(vec3(.55, .45, .75)))); } vec3 lit(vec3 p) { vec3 c = ground(p); float land = step(c.b, max(c.r, c.g) * 1.02); c *= .14 + 1.5 * day(p); c = mix(c, vec3(.8) * (.12 + day(p)), clouds(p) * .75); return c + land * (1. - day(p)) * vec3(1., .66, .28) * step(.72, n3(p * 34.)) * .9; }`;
     this.crust = doom.put(g, doom.shade({ side: THREE.DoubleSide, uniforms: u, vertexShader: `uniform float t; uniform vec3 into, exit_; attribute vec4 own; varying vec3 p; varying float loose; varying float away; varying float back; ${NOISE}
       void main() { p = normalize(position); vec3 s = own.xyz; float e = acos(clamp(dot(s, exit_), -1., 1.)) / 3.14159; float i = acos(clamp(dot(s, into), -1., 1.)) / 3.14159; back = i;
         // (the nearer to where it came out, the sooner it goes, and the further. And all of the rest of it comes loose, in the end)
@@ -95,8 +98,8 @@ export class Brink {
         vec3 ax = normalize(cross(s, vec3(sin(own.w * 50.), cos(own.w * 33.), .4))); float r = a * blown * (.5 + 1.6 * own.w) + .1 * (1. - exp(-a * .4)) * (own.w - .5); vec3 l = p - s; l = l * cos(r) + cross(ax, l) * sin(r) + ax * dot(ax, l) * (1. - cos(r));
         l *= 1. - .1 * smoothstep(0., 2., a);
         gl_Position = projectionMatrix * modelViewMatrix * vec4(s + dir * go + l, 1.); }`,
-    fragmentShader: `uniform float t; uniform vec3 into, exit_; varying vec3 p; varying float loose; varying float away; varying float back; ${NOISE} ${MAP}
-      void main() { vec3 c = ground(p); float e = acos(clamp(dot(p, exit_), -1., 1.)) / 3.14159, i = acos(clamp(dot(p, into), -1., 1.)) / 3.14159;
+    fragmentShader: `uniform float t; uniform vec3 into, exit_; varying vec3 p; varying float loose; varying float away; varying float back; ${NOISE} ${EARTH} ${MAP}
+      void main() { vec3 c = lit(p); float e = acos(clamp(dot(p, exit_), -1., 1.)) / 3.14159, i = acos(clamp(dot(p, into), -1., 1.)) / 3.14159;
         float vein = 1. - abs(n3((p + .1 * fbm(p * 7.)) * 13.) * 2. - 1.); float rag = .13 * (fbm(p * 5.) - .5) + .05 * (n3(p * 19.) - .5); float front = max(t * .2 - e, (t + .8) * .13 - i) + rag;
         c = mix(c, c * .35 + vec3(.05, .012, .006), smoothstep(0., .12, front)); c += hot(1.) * smoothstep(.9 - .14 * smoothstep(0., .4, front), 1., vein) * smoothstep(-.02, .04, front); c += hot(.95) * exp(-abs(front) * 60.) * .8;
         c = mix(c, hot(1.02 - i * 5.5), smoothstep(.13, .02, i)); c += vec3(1., .3, .06) * exp(-e * 9.) * min(1., t * 2.) * .6;

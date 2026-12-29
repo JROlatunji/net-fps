@@ -7,6 +7,8 @@ import { Checkpoints, FAR, PULL } from './checkpoints.js';
 import { Cult } from './cultists.js';
 import { NOISE, SNAP } from './devoted.js';
 import { picture } from './lab.js';
+import { EARTH, Facing } from './earth.js';
+import { rayWall } from './geo.js';
 import { Flybys } from './flybys.js';
 import { Hub } from './hub.js';
 import { garden, layGarden } from './garden.js';
@@ -44,6 +46,7 @@ const some = (n, k = 1) => (((Math.sin(n * 127.1 + k * 311.7) * 43758.5453) % 1)
 // The numbers are opening.js's and hotdogmark.js's
 const LOOK = { fill: 0x1d2338, lamp: 0x2a9ad8, earth: 0x0f2b6c, green: 0x223212, rim: 0x8fd4ff, low: 0x03060f, mid: 0x081a2c, top: 0x020308, sun: 0x1c5f8c, key: 0xb4c4ec, hull: 0x9298ac, neon: 0x18aef4, inner: 0xff9a34, hot: 0xffb458, warn: 0xffffff, sail: 0x8a3a08, disc: 1, side: [-0.35, 0.12, -1] };
 const LAMPS = 14;
+const _home = V(0, 0, 0);
 const STAND = new Set(['lit', 'black', 'lip', 'dome']);
 const FLOOR = new Set(['floor', 'moss', 'bed', 'hedge']);
 
@@ -680,8 +683,9 @@ export const dressed = (LeapsView) => class extends LeapsView {
         vec3 amber = vec3(1., .456, .098);
         if (disc > 0.) c += amber * ((a < 11.3 ? .05 : 0.) + (a < 7.3 ? .09 : 0.) + (a < 4.2 ? .2 : 0.) + (a < 2.4 ? .5 : 0.)), c = a < 1.3 ? vec3(1., .96, .8) : c;
         gl_FragColor = vec4(c, 1.); }` });
-    const world = new THREE.ShaderMaterial({ ...all, vertexShader: `varying vec3 vD; varying vec3 vN; void main() { vec4 w = modelMatrix * vec4(position, 1.); vD = w.xyz - cameraPosition; vN = normalize(position); gl_Position = projectionMatrix * viewMatrix * w; }`, fragmentShader: `varying vec3 vD; varying vec3 vN; uniform vec3 earth; uniform vec3 green; uniform vec3 rim; uniform float disc; ${AIR} ${NOISE.replace('float drift', 'uniform float time; float drift')}
-      void main() { float f = 1. - max(0., dot(vN, -normalize(vD))); float q = n3(vN * vec3(26., 26., 60.)) * .6 + n3(vN * vec3(70., 70., 110.)) * .4; vec3 c = earth * .1 + earth * .55 * smoothstep(.5, .72, q); if (disc > 0.) c = q > .6 ? green * .55 : earth * (.3 + .5 * q); c += rim * (pow(f, 16.) * .95 + pow(f, 5.) * .12); gl_FragColor = vec4(c, 1.); }` });
+    this.home = new Facing();
+    const world = new THREE.ShaderMaterial({ ...all, uniforms: { ...this.uni, ...this.home.uniforms }, vertexShader: `varying vec3 vD; varying vec3 vN; void main() { vec4 w = modelMatrix * vec4(position, 1.); vD = w.xyz - cameraPosition; vN = normalize(position); gl_Position = projectionMatrix * viewMatrix * w; }`, fragmentShader: `varying vec3 vD; varying vec3 vN; uniform vec3 earth; uniform vec3 green; uniform vec3 rim; ${EARTH}
+      void main() { float f = 1. - max(0., dot(vN, -normalize(vD))); vec3 g = ground(normalize(vN)); float land = step(g.b, max(g.r, g.g) * 1.02); vec3 c = mix(earth * (.25 + 1.6 * g.b), green * (.35 + 6. * g.g), land) + earth * clouds(normalize(vN)) * .8; c += rim * (pow(f, 16.) * .95 + pow(f, 5.) * .12); gl_FragColor = vec4(c, 1.); }` });
     this.mats.set('dome', dome), this.mats.set('world', world);
     this.add(new THREE.SphereGeometry(900, 32, 24), dome, 0, 0, 0, g).renderOrder = -9;
     this.globe = this.add(new THREE.SphereGeometry(2400, 96, 60), world, 0, -2600, 0, g);
@@ -948,6 +952,16 @@ export const dressed = (LeapsView) => class extends LeapsView {
     super.dispose();
   }
 
+  // (earth.js; the decks and the scene before them have this Earth too. It's only somewhere else altogether when you are)
+  turnHome(dt) {
+    const eye = this.game.camera.position;
+    const cut = (this.homeEye ??= V(0, 1e6, 0)).distanceTo(eye) > 25;
+    // (every so often: is there something in front of New Zealand? Then it's on its way to where there isn't)
+    if (cut || (this.homeLook = (this.homeLook ?? 0) - dt) < 0) (this.homeLook = 0.4), (this.homeTo = this.home.clear(this.game.camera, _home.set(eye.x, -2600, eye.z), 2400, (o, w) => rayWall(o.x, o.y, o.z, w.x, w.y, w.z, 120) < 120) ?? undefined);
+    this.home.update(this.game.camera, _home.set(eye.x, -2600, eye.z), 2400, dt, { cut, go: Boolean(this.homeTo), spot: this.homeTo });
+    this.homeEye.copy(eye);
+  }
+
   update(d, dt, time) {
     super.update(d, dt, time);
     if (!this.root.visible) return d.st === 'decks' ? undefined : (this.jet?.keep(null), void suitHands(this.game, false)); // (the decks have the same suits: decksview.js)
@@ -961,6 +975,7 @@ export const dressed = (LeapsView) => class extends LeapsView {
     this.flaps.forEach((f, i) => (this.under[i].k = f.glow.value.w ? 1 : 0.08));
     this.far.position.copy(this.game.camera.position);
     this.globe.position.y = -2600 - this.game.camera.position.y;
+    this.turnHome(dt);
     const W = this.wayOut;
     if (!d.lp?.o) W.t = -1;
     else if (W.t < 0) (W.t = 0), this.game.sound.sfx('grenade', 1.2, 0, 0.5), this.game.sound.sfx('thunder', 0.8, 0.05, 0.6);

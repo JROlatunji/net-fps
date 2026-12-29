@@ -9,6 +9,7 @@ export class Orbit extends Opening {
   constructor(game) {
     super(game, { title: true });
     this.T = 0;
+    this.where = { hold: true, spot: [0.66, 0.6] }; // (you go right round, and New Zealand's always there: earth.js)
     this.dawn.visible = this.panel.visible = this.fresh.visible = this.wisp.visible = this.sparks.visible = false;
     this.burning.visible = this.crumbs.visible = this.streaks.visible = false;
     for (const m of this.risen) m.visible = false;
