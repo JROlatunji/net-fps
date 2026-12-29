@@ -93,7 +93,7 @@ function squads(world, V, left, list) {
 const some = (v) => Math.max(0, Math.round(v));
 const named = (names, list) => { names.split(' ').forEach((name, i) => (list[i][4] = name)); return list; };
 // So many of them, for so many of you (cakebalance.js): what's written, times the number for the lot it comes in. What sorts there are in a lot is as written; only how many. What's left over is owed to the next time that lot comes round,
-// and the first of each sort in it always turns up
+// and the first of each sort in each part of the fight always turns up
 const SORT = { [USHER]: 'ushers', [WISHER]: 'wishers', [CANDLE]: 'candles', [GLUTTON]: 'gluttons', [PALLBEARER]: 'pallbearers', [SPACER]: 'franks' };
 const lot = (V, name) => { V.G = name; V.E = V.B?.[name] ?? 1; };
 function share(V, n, sort) {
@@ -101,7 +101,10 @@ function share(V, n, sort) {
   const owed = (V.owed ??= {});
   const key = `${V.G}:${sort}`;
   const due = (owed[key] ?? 0) + n * (V.E ?? 1);
-  const come = Math.max(key in owed ? 0 : 1, Math.floor(due + 0.5));
+  // (once in each part of the fight, whatever the number: the hill's four lots are one part)
+  const seen = `${V.G?.replace(/\d+$/, '')}:${sort}`;
+  const come = Math.max(seen in owed ? 0 : 1, Math.floor(due + 0.5));
+  owed[seen] = 1;
   owed[key] = due - come;
   return come;
 }
