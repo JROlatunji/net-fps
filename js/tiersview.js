@@ -3,12 +3,15 @@
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { castModel } from './cast.js';
-import { BLOCKS, BOOM, COVER_GATES, CRATES, FLIGHTS, GALLERY, HILL, ISLES, POSTS, LOW, MODULE, PLUG, RAILS, RIFTS, SCREENS, SMASHED, STEPS, TALL, TIERS, VEILS, WRECKS, Z } from './tiers.js';
+import { BLOCKS, BOOM, COVER_GATES, CRATES, FLIGHTS, GALLERY, HILL, ISLES, LOW, MODULE, PLUG, RAILS, RIFTS, SCREENS, SMASHED, STEPS, TALL, TIERS, VEILS, WRECKS, Z } from './tiers.js';
 import { T as RULES } from './gunfight.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const soft = (v) => ((v = clamp(v)), v * v * (3 - 2 * v));
+// What a veil's made of, wherever there's some of it: across the way up, and round Vurst (vurstview.js), so you can see it's the same. s: along it; y: up it, m; low: 1 at the hem, 0 at the top
+export const VEIL = `const vec3 TINT = vec3(.42, .8, 1.);
+  float veil(float s, float y, float low, float time) { float fold = .5 + .5 * sin(s * 2.6 + sin(s * .9 + time * .5) * 1.6 + y * .19); float lace = step(.86, sin(s * 9.) * sin(y * 9. + sin(s * 2.) * .7)); return .07 + .2 * fold * fold + .16 * lace * low; }`;
 const mix = (a, b, k) => a + (b - a) * k;
 const some = (n, k = 1) => (((Math.sin(n * 127.1 + k * 311.7) * 43758.5453) % 1) + 1) % 1;
 const VIOLET = 0xb65cff;
@@ -83,8 +86,6 @@ export function tiersLook(view, { box, beam, can, tone: plain, list }) {
     box(x0, x1, y + LOW - 0.12, y + LOW, Z(z1), Z(z0), tone(1.5)), box(x0 + 0.03, x1 - 0.03, y + 0.15, y + LOW - 0.35, Z(z1) + 0.03, Z(z0) - 0.03, tone(0.6, 4));
     for (let k = 0; k <= n; k++) { const [x, z] = long ? [mix(x0, x1, k / n), (z0 + z1) / 2] : [(x0 + x1) / 2, mix(z0, z1, k / n)]; box(x - 0.07, x + 0.07, y, y + LOW, Z(z) - 0.07, Z(z) + 0.07, tone(1.1)); }
   }
-  // (what's coming out of the tears down the sides lights up the doorways: only while they're open)
-  view.holeLamps = POSTS.map(({ stand: [x, y, z], yaw }) => view.lamp(V(x - 2.2 * Math.sin(yaw), y + 1.9, z - 2.2 * Math.cos(yaw)), 0x7fd6ff, 13));
   // What's floating off either side: whole pieces of the station, torn off. Lit along the edges, so you can see where you're coming down; and a strip of light on the near one, on the way
   for (const [i, { e, y, box: [x0, x1, z0, z1], wall, low, step, spots }] of ISLES.entries()) {
     for (let x = x0; x < x1 - 0.1; x += 2.5) for (let z = z0; z < z1 - 0.1; z += 2.5) box(x, x + 2.5, y - 0.4, y - 0.01 * Math.floor(3 * some(x + z)), Z(z + 2.5), Z(z), tone(0.75 + 0.4 * some(x * 3 + z, 2), 4));
@@ -137,6 +138,7 @@ export function tiersCandles() {
   return at.filter(([x, , z]) => ![...CRATES, ...BLOCKS].some(([a, b, c, d]) => x > a - 0.2 && x < b + 0.2 && z < Z(c) + 0.2 && z > Z(d) - 0.2));
 }
 
+const view_ = (t, id) => t.view.foes?.all.get(id);
 export class TiersView {
   // mesh: decksview.js still()'s: a list of blocks, as one thing
   constructor(view, mesh) {
@@ -237,8 +239,6 @@ export class TiersView {
       this.root.add(m);
       return Object.assign(m, { u, hot: 0 });
     });
-    // (and the Gallery's doors, when there's a Chaperone in there: or you'd never know)
-    this.posts = POSTS.map(({ stand: [x, y] }, n) => ({ n, k: 0, spill: x < 0 ? this.spill(GALLERY.doors[y ? 1 : 0]) : null }));
   }
   // What's across the way up, till you've won where you are: a veil, hung from nothing. You can see them through it. Brighter where you're close to it; and it tears, from the middle out
   veils() {
@@ -252,15 +252,23 @@ export class TiersView {
       }
       const g = this.keep(new THREE.BufferGeometry());
       g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
-      const u = { time: this.view.L.clock, gone: { value: 0 }, eye: { value: V(0, 0, 0) }, base: { value: y }, high: { value: high } };
-      const m = new THREE.Mesh(g, this.keep(new THREE.ShaderMaterial({ uniforms: u, side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'varying vec3 p; void main() { p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `uniform float time, gone, base, high; uniform vec3 eye; varying vec3 p;
+      const u = { time: this.view.L.clock, gone: { value: 0 }, eye: { value: V(0, 0, 0) }, base: { value: y }, high: { value: high }, torn: { value: 0 }, push: { value: 0 }, rip: { value: 0 } };
+      const m = new THREE.Mesh(g, this.keep(new THREE.ShaderMaterial({ uniforms: u, side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'varying vec3 p; void main() { p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `uniform float time, gone, base, high, torn, push, rip; uniform vec3 eye; varying vec3 p; ${VEIL}
         void main() {
           float s = p.x + p.z, h = (p.y - base) / high;
-          float fold = .5 + .5 * sin(s * 2.6 + sin(s * .9 + time * .5) * 1.6 + h * 1.4);
-          float lace = step(.86, sin(s * 9.) * sin(p.y * 9. + sin(s * 2.) * .7));
           float near = 1. - smoothstep(1.5, 9., distance(p, eye));
           float hem = 1. - smoothstep(.0, .035, abs(h - .02));
-          float k = (.07 + .2 * fold * fold + .16 * lace * (1. - h) + .5 * hem) * (1. - h * h) + near * (.03 + .2 * fold);
+          float k = (veil(s, p.y, 1. - h, time) + .5 * hem) * (1. - h * h) + near * .13;
+          // (each third of Vurst takes a third of this: from the top, in rags)
+          float rag = 1. - torn * (.92 + .5 * sin(s * .7 + 1.) * sin(s * 1.9) + .16 * sin(s * 5.3));
+          if (torn > .01 && h > rag) discard;
+          k += torn > .01 ? .9 * smoothstep(.05, 0., rag - h) : 0.;
+          // (and somebody coming through it: it bulges, and then it's got a hole in it, and then it hasn't)
+          vec2 q = vec2(p.x / 2.6, (p.y - 4.6) / 3.9);
+          k += push * .9 * smoothstep(1.5, .2, length(q)) * (.6 + .4 * sin(length(q) * 9. - time * 9.));
+          float o = length(q * vec2(1. + .16 * sin(p.y * 6.), 1.)) / max(rip, .001);
+          if (rip > .02 && o < 1.) discard;
+          k += rip > .02 ? 1.3 * smoothstep(1.3, 1., o) : 0.;
           // (tearing: from the middle, both ways, with a bright edge to it)
           float d = abs(p.x) / 36. + .12 * sin(p.y * 5.) * sin(s * 3.) + .18 * h;
           float open = gone * 1.5 - .25;
@@ -271,20 +279,6 @@ export class TiersView {
       (m.renderOrder = 3), (m.frustumCulled = false), this.root.add(m);
       return Object.assign(m, { u, gate, t: 9 });
     });
-  }
-  // The light out of a doorway: across the deck in front of it, and up the doorway itself
-  spill([a, b, up]) {
-    const [x, near, far] = [GALLERY.x1 + GALLERY.w, up + 0.04, 8];
-    const g = this.keep(new THREE.BufferGeometry());
-    const quad = (p) => [p[0], p[1], p[2], p[0], p[2], p[3]].flat();
-    // (the last number of each: how bright it is there)
-    const on = quad([[x, near, Z(a), 1], [x + far, near, Z(a - 2.6), 0], [x + far, near, Z(b + 2.6), 0], [x, near, Z(b), 1]]);
-    const in_ = quad([[x - 0.1, up, Z(a), 0.75], [x - 0.1, up, Z(b), 0.75], [x - 0.1, up + 2.65, Z(b), 0.3], [x - 0.1, up + 2.65, Z(a), 0.3]]);
-    const all = [...on, ...in_];
-    g.setAttribute('position', new THREE.Float32BufferAttribute(all.filter((_, i) => i % 4 < 3), 3)), g.setAttribute('lit', new THREE.Float32BufferAttribute(all.filter((_, i) => i % 4 === 3), 1));
-    const m = new THREE.Mesh(g, this.keep(new THREE.ShaderMaterial({ uniforms: { k: { value: 0 } }, side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'attribute float lit; varying float v; void main() { v = lit; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'uniform float k; varying float v; void main() { gl_FragColor = vec4(vec3(.3, .72, 1.) * floor(v * v * 8. + .5) / 8. * k, 1.); }' })));
-    (m.renderOrder = 2), this.root.add(m);
-    return m;
   }
   // Bits of cake, on fire; and what's being pulled in
   embers() {
@@ -308,6 +302,9 @@ export class TiersView {
     this.t += dt;
     this.crates.forEach((m, i) => (m.visible = gateOn(COVER_GATES[i])));
     for (const m of this.sheets) { const on = gateOn(m.gate); (m.t = on ? 0 : m.t + dt), (m.u.gone.value = Math.min(1, m.t / 1.1)), (m.visible = m.t < 1.1), m.u.eye.value.copy(game.camera.position); }
+    // (the first one's Vurst's: it's his that comes down)
+    { const { u } = this.sheets[0]; const b = k.bo && k.bo[0] === 0 ? k.bo : null; const o = b && view_(this, b[1]); const doing = o?.do === 'emerge' ? o.t : -1; const go = (v, to, rate) => (v.value += (to - v.value) * (1 - Math.exp(-rate * dt)));
+      go(u.torn, b ? b[5] * 0.3 : 0, 3), go(u.push, doing > 1.6 && doing < 3.3 ? 1 : 0, 6), go(u.rip, doing > 3.22 && doing < 4.1 ? 1 : 0, doing > 3.2 && doing < 4.1 ? 16 : 4); }
     // the clock: our own, put right by the host's
     const host = k.cl ?? 0;
     const running = act === 'fight';
@@ -332,12 +329,6 @@ export class TiersView {
     // everything that isn't tied down, on its way to it
     if (hill && k.in && !k.bk && Math.random() < dt * (6 + 40 * this.k)) this.spark(V((Math.random() - 0.5) * 26, 4 + Math.random() * 6, Z(40 + 16 * Math.random())), V(0, 1, 0), 1.6, 0.05 + 0.06 * Math.random(), Math.random() < 0.5 ? VIOLET : 0xd8c8ff, this.at);
     for (const m of this.tears) (m.hot = Math.max(0, m.hot - dt * 0.8)), (m.u.open.value = 0.25 + 1.1 * m.hot), m.scale.set(0.95 + 0.5 * m.hot, 1.25 + 0.3 * m.hot, 1);
-    for (const o of this.posts) {
-      o.k += ((((k.ho ?? 0) >> o.n) & 1) - o.k) * (1 - Math.exp(-6 * dt));
-      const l = this.view.holeLamps?.[o.n];
-      if (l) l.k = o.k * (2 + 0.5 * Math.sin(time * 5 + o.n));
-      if (o.spill) (o.spill.visible = o.k > 0.03), (o.spill.material.uniforms.k.value = o.k * (0.6 + 0.12 * Math.sin(time * 5)));
-    }
     this.fall(act, dt, time);
     this.hum(hill ? this.k : 0, hill && k.bk, dt);
     for (const [i, o] of this.sparks.entries()) {

@@ -74,7 +74,7 @@ export const total = (scores) => {
 };
 
 // What there is to tell somebody about, and how much of a thing it is
-const TELL = { third: 1, glass: 1, shell: 0.5, pull: 1.5, widow: 1, jam: 1, smash: 0.7, plug: 1, charged: 2, gluttonous: 0.6, cork: 0.7, mustard: 0.7, goo: 0.6, flat: 0.8, vanish: 0.8, tug: 0.4, hat: 0.2, couple: 1, dome: 0.5, up: 1, shut: 1 };
+const TELL = { third: 1, glass: 1, shell: 0.5, pull: 1.5, widow: 1, jam: 1, smash: 0.7, plug: 1, charged: 2, gluttonous: 0.6, cork: 0.7, mustard: 0.7, goo: 0.6, flat: 0.8, vanish: 0.8, tug: 0.4, hat: 0.2, couple: 1, dome: 0.5, up: 1, shut: 1, unward: 1, bare: 1, rip: 1, dying: 1.5, rent: 0.6, toll: 0.5 };
 const EVERY = 0.2;
 const CELL = 4;
 const cell = (x, z) => Math.floor(x / CELL) + ',' + Math.floor(z / CELL);
@@ -93,9 +93,9 @@ export class Watcher {
     if (V.act !== 'fight' || (this.next -= dt) > 0) return;
     this.next = EVERY;
     const h = w.horde;
-    for (const f of V.f.all.values()) if (['aim', 'fire', 'sing', 'open', 'lob', 'wind', 'rush'].includes(f.do) || (f.lit && f.do === 'go')) this.guns++;
-    if (V.boss && ['charge', 'stare', 'sing'].includes(V.boss.do)) this.guns++;
-    for (let i = 0; i < h.used; i++) if (h.on[i] && !this.met.has(h.id[i])) { const f = V.f.all.get(h.id[i]); this.met.set(h.id[i], h.kind[i] === KNEELER || (KINDS[h.kind[i]].name === 'Frank' && !f?.gun && !f?.lit) ? 1 : 0); }
+    for (const f of V.f.all.values()) if (['aim', 'fire', 'sing', 'open', 'lob', 'wind', 'rush'].includes(f.do)) this.guns++;
+    if (V.boss && ['charge', 'stare', 'sing', 'wind', 'raise', 'sweep', 'rend', 'leap'].includes(V.boss.do)) this.guns++;
+    for (let i = 0; i < h.used; i++) if (h.on[i] && !this.met.has(h.id[i])) { const f = V.f.all.get(h.id[i]); this.met.set(h.id[i], h.kind[i] === KNEELER || (KINDS[h.kind[i]].name === 'Frank') ? 1 : 0); }
     const quiet = V.rest > 0 || V.leg === 'plug'; // (a rest that was meant)
     let scare = 0;
     const near = new Map();

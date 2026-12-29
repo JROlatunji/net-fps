@@ -4,9 +4,12 @@
 import * as THREE from 'three';
 import { B, BOSSES } from './bosses.js';
 import { DOING, FLAG, NAMED, wander } from './foes.js';
+import { Strands } from './strands.js';
+import { VurstView } from './vurstview.js';
+import { U as VURST } from './vurst.js';
 import { POSES } from './foeposes.js';
 import { groundUnder, rayWall } from './geo.js';
-import { BELLRINGER, CARVER, COUPLE, KNEELER, MASTER, PALLBEARER, SPACER, STARER, WATCHER } from './horde.js';
+import { WISHER, CARVER, CHAPERONE, COUPLE, KNEELER, MASTER, PALLBEARER, SPACER, STARER, WATCHER } from './horde.js';
 import { SpaceFranks } from './spacefranks.js';
 import { PLUG } from './tiers.js';
 import { Pose, Troupe } from './troupe.js';
@@ -19,12 +22,13 @@ export const HOT = 0xff8a1e; // what's coming at you
 export const PINK = 0xff5fb4; // champagne
 export const YELLOW = 0xffd21e; // mustard
 export const GREEN = 0x9dff3a; // the concoction (goo.js)
-const MANY = { usher: 26, pallbearer: 14, lid: 26, glutton: 16, soloist: 4, watcher: 3, him: 3, her: 3, carver: 1, starer: 1, choirmaster: 1, chaperone: 4, candle: 8, bell: 3, knell: 3 };
+const MANY = { usher: 26, pallbearer: 14, lid: 26, glutton: 16, soloist: 4, watcher: 3, him: 3, her: 3, carver: 1, starer: 1, choirmaster: 1, chaperone: 4, candle: 8, wisher: 8 };
 const SIZE = { carver: 1.1, starer: 1.08, choirmaster: 1.02, watcher: 0.9 };
 const LORD = { [CARVER]: 'carver', [STARER]: 'starer', [MASTER]: 'choirmaster' };
 const PALE = 0x7fd2ff; // (their fire, and what a Chaperone's got hold of them with)
-const PARTY = [0xff3b52, 0xffc94a, 0xff8ad0, 0xffffff, 0x7dff8a]; // (a firework's)
-const SMALL = [0, 1, 4, 5, 6, 7]; // (the shots that go straight)
+const WARD = 0xfff0c0; // (a Chaperone's: its own, and nobody else's, so you can see what's hers)
+const WISH = [0x7fd2ff, 0xb9a0ff, 0x6ff0d8, 0xffffff]; // (what a Well-wisher sends)
+const SMALL = [0, 1, 4, 5, 7]; // (the shots that go straight)
 
 export class FoesView {
   constructor(view) {
@@ -36,7 +40,7 @@ export class FoesView {
     this.troupes = Object.fromEntries(Object.entries(MANY).map(([k, n]) => { const t = new Troupe(game, L.cult, this.air, k, n); this.root.add(t.root); return [k, t]; }));
     this.franks = new SpaceFranks(game, this.root);
     this.own = [];
-    this.shots(), this.glass(), this.dirt(), this.rites();
+    this.shots(), this.glass(), this.dirt(), this.rites(), (this.vurst = new VurstView(this)), (this.wards = new Strands(this.root, 4));
     this.lamps = [0, 1, 2, 3].map(() => Object.assign(view.lamp(V(0, -9999, 0), HOT, 7, 2), { k: 0 }));
     this.root.traverse((o) => (o.userData.moves = true));
   }
@@ -54,7 +58,7 @@ export class FoesView {
     this.ball = [make(new THREE.IcosahedronGeometry(0.42, 1), new THREE.MeshBasicMaterial({ color: 0x3a1200, fog: false, side: THREE.BackSide }), 14, 3), make(new THREE.IcosahedronGeometry(0.32, 1), new THREE.MeshBasicMaterial({ color: HOT, fog: false }), 14, 4)];
     // (a bouquet: stalks, and a lot of heads)
     this.bunch = [make(new THREE.CylinderGeometry(0.03, 0.12, 0.4, 5).translate(0, -0.2, 0), new THREE.MeshBasicMaterial({ color: 0x11351f, fog: false }), 12), make(new THREE.IcosahedronGeometry(0.2, 0).scale(1, 0.7, 1), new THREE.MeshBasicMaterial({ color: HOT, fog: false }), 12), make(new THREE.IcosahedronGeometry(0.12, 0).translate(0.13, 0.08, 0.05), new THREE.MeshBasicMaterial({ color: 0xfff0d0, fog: false }), 12)];
-    this.glow = Array.from({ length: 34 }, () => this.view.sprite(HOT, 6));
+    this.glow = Array.from({ length: 56 }, () => this.view.sprite(HOT, 6));
     const g = this.keep(new THREE.CylinderGeometry(1, 1, 1, 7, 1, true).rotateX(Math.PI / 2).translate(0, 0, 0.5));
     const beam = () => { const m = new THREE.Mesh(g, this.keep(new THREE.ShaderMaterial({ ...add, side: THREE.DoubleSide, uniforms: { time: this.view.L.clock, k: { value: 0 }, c: { value: new THREE.Color(HOT) } }, vertexShader: 'varying vec3 vL; void main() { vL = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'uniform float time; uniform float k; uniform vec3 c; varying vec3 vL; void main() { float a = k * (.7 + .3 * sin(vL.z * 60. - time * 40.)); a = ceil(a * 5.) / 5.; gl_FragColor = vec4(mix(c, vec3(1.), max(0., k - .7) * 2.) * a, 1.); }' }))); (m.visible = false), (m.frustumCulled = false), (m.renderOrder = 4); this.root.add(m); return m; };
     this.beams = Array.from({ length: 12 }, beam);
@@ -68,7 +72,7 @@ export class FoesView {
     // (nothing like icing: it doesn't crack. Lines, going round and up)
     this.ward = new THREE.InstancedMesh(this.keep(new THREE.CylinderGeometry(1, 1, 2, 9, 1, true)), this.keep(new THREE.ShaderMaterial({ ...add, side: THREE.DoubleSide, uniforms: { time: this.view.L.clock }, vertexShader: 'varying vec3 vL; void main() { vL = position; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.); }', fragmentShader: `uniform float time; varying vec3 vL;
       void main() { float a = atan(vL.x, vL.z); float l = step(.72, sin(vL.y * 11. - time * 6. + a)); float up = step(.8, sin(a * 7. + time)); float k = (.1 + .5 * l + .22 * up) * (1. - .55 * abs(vL.y));
-        gl_FragColor = vec4(vec3(.4, .82, 1.) * floor(k * 7. + .5) / 7., 1.); }` })), 26);
+        gl_FragColor = vec4(vec3(1., .92, .68) * floor(k * 7. + .5) / 7., 1.); }` })), 26);
     (this.ward.frustumCulled = false), (this.ward.count = 0), (this.ward.renderOrder = 4), this.root.add(this.ward);
     // the fire: what's burning; the edge of it, so you know where to be; and the flames
     const flat = this.keep(new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2));
@@ -83,9 +87,6 @@ export class FoesView {
     });
     this.flames = new THREE.InstancedMesh(this.keep(new THREE.ConeGeometry(0.2, 1, 5, 1, true).translate(0, 0.5, 0)), this.keep(new THREE.MeshBasicMaterial({ ...add, color: 0x3f9be0, opacity: 0.6, fog: false, side: THREE.DoubleSide })), 14 * 9);
     (this.flames.frustumCulled = false), (this.flames.count = 0), (this.flames.renderOrder = 4), this.root.add(this.flames);
-    // where a bell's coming down
-    this.mark = new THREE.Mesh(this.keep(new THREE.RingGeometry(0.82, 1, 24).rotateX(-Math.PI / 2)), this.keep(new THREE.MeshBasicMaterial({ ...add, fog: false, color: HOT, side: THREE.DoubleSide })));
-    (this.mark.visible = false), this.root.add(this.mark);
   }
   burning(k, dt) {
     const at = new Map((k.fi ?? []).map((o) => [o[0], o]));
@@ -101,11 +102,11 @@ export class FoesView {
     });
     for (const id of this.lit.keys()) if (!at.has(id)) this.lit.delete(id);
     (this.flames.count = n), (this.flames.instanceMatrix.needsUpdate = true);
-    // and who's being looked after, from where
-    const by = this.root.position;
-    void by;
-    for (const [id, x, y, z] of k.wd ?? []) { const g = this.game.dogs.get(id); if (g) for (const e of [-1, 1]) this.beam(_u.set(g.x - Math.sin(g.yaw) * 1 - Math.cos(g.yaw) * 0.34 * e, g.y + 2.1, g.z - Math.cos(g.yaw) * 1 + Math.sin(g.yaw) * 0.34 * e), _w.set(x, y, z), 0.07 + 0.03 * Math.sin(this.t * 9 + e), 0.75, PALE); }
-    if (this.mark.visible) { this.mark.t -= dt; this.mark.scale.setScalar(1.2 + 2.4 * Math.max(0, this.mark.t)); if (this.mark.t <= 0) this.mark.visible = false; }
+    // and who's being looked after, by whom: out of both its hands, and it lands on them; and when you shoot at them, that's where it comes from
+    this.wards.begin();
+    this.rang = Math.max(0, (this.rang ?? 0) - dt * 3);
+    for (const [id, x, y, z] of k.wd ?? []) { const g = this.game.dogs.get(id); if (!g) continue; for (const e of [-1, 1]) this.wards.put(_u.set(g.x - Math.sin(g.yaw) * 1 - Math.cos(g.yaw) * 0.34 * e, g.y + 2.1, g.z - Math.cos(g.yaw) * 1 + Math.sin(g.yaw) * 0.34 * e), _w.set(x, y, z), { color: WARD, r: 0.15 + 0.1 * this.rang, sag: -1.4, k: 1.05 + this.rang, t: this.t, speed: 1.5 + 2 * this.rang, seed: e * 0.25 }); const s = this.spot(); if (s) s.position.set(g.x, g.y + 2.4, g.z), s.scale.setScalar(6.5 + 0.8 * Math.sin(this.t * 4) + 4 * this.rang), s.material.color.set(WARD); }
+    this.wards.end();
   }
   // --- The domes, and the icing shells ---
   glass() {
@@ -175,12 +176,12 @@ export class FoesView {
   // --- Every frame. k: the snapshot's (gunfight.js packFive) ---
   update(k, dt, time) {
     const { game, view } = this;
-    this.t += dt;
+    (this.t += dt), (this.dt = dt);
     const eye = game.camera.position;
     for (const t of Object.values(this.troupes)) t.begin();
     this.franks.begin?.();
     const packed = new Map((k.fo ?? []).map((a) => [a[0], a]));
-    const boss = k.bo && { what: BOSSES[k.bo[0]], id: k.bo[1], do: DOING[k.bo[2]], n: k.bo[3], hp: k.bo[4], stage: k.bo[5], aim: k.bo[6], t: k.bo[7] };
+    const boss = k.bo && { what: BOSSES[k.bo[0]], id: k.bo[1], do: DOING[k.bo[2]], n: k.bo[3], hp: k.bo[4], stage: k.bo[5], aim: k.bo[6], t: k.bo[7], shield: k.bo[8] };
     this.boss = boss;
     for (const b of this.beams) b.visible = false;
     let shells = 0;
@@ -198,7 +199,7 @@ export class FoesView {
       const [what, n, flags] = isBoss ? [boss.do, boss.n, 0] : [DOING[a[1]], a[2], a[3]];
       let o = this.all.get(id);
       if (!o) this.all.set(id, (o = { id, kind: g.kind, some: some(id), do: what, n, t: 0, ph: some(id) * 9, x: g.x, z: g.z, v: 0, flags, at: undefined }));
-      if (o.n !== n || o.do !== what) (o.first = o.do !== 'mad'), (o.do = what), (o.n = n), (o.t = 0), (o.way = 0);
+      if (o.n !== n || o.do !== what) (o.first = o.do !== 'mad'), (o.was = o.do), (o.do = what), (o.n = n), (o.t = 0), (o.way = 0);
       o.t += dt;
       const [mx, mz] = [g.x - o.x, g.z - o.z];
       const v = Math.hypot(mx, mz) / Math.max(dt, 1e-3);
@@ -212,10 +213,9 @@ export class FoesView {
       const tint = ally ? [1, 0.8, 0.08, 0.85] : null;
       if (g.kind === SPACER) {
         if (was & FLAG.hat && !(flags & FLAG.hat)) this.franks.off(g.x, g.y, g.z, this.pulled > this.t - 1.2 ? this.up(2 + 5 * o.some) : null), this.hear('clang', 0.5, 0, 1.6 + 0.4 * o.some, g);
-        Object.assign(o, { y: g.y, yaw: g.yaw, dt, hat: flags & FLAG.hat, back: flags & FLAG.back, gun: flags & FLAG.gun, lit: flags & FLAG.lit, flash: g.flash * 0.35, tint: ally ? [1.5, 1.3, 0.35] : null });
+        Object.assign(o, { y: g.y, yaw: g.yaw, dt, hat: flags & FLAG.hat, back: flags & FLAG.back, flash: g.flash * 0.35, tint: ally ? [1.5, 1.3, 0.35] : null });
         if (what === 'tug') o.yaw = g.yaw;
         this.franks.put(o);
-        if (o.lit && !(o.fizz > this.t)) (o.fizz = this.t + 0.9), this.hear('bomberFuse', 0.9, 0, 1.3, g), this.hear('frankIdle', 0.7, 0, 1.5, g);
         view.poses.set(id, { kind: 'frank', m: null });
         continue;
       }
@@ -235,20 +235,20 @@ export class FoesView {
       if (!T) continue;
       o.now ??= new Pose(T.J), (o.want ??= new Pose(T.J));
       const to = a?.[4] && this.view.where(a[4]);
-      const pose = { do: what, t: o.t, time: time + (name === 'pallbearer' ? 0 : 0), id: o.some, v: o.v, ph: o.ph, way: o.way || 1, led: flags & FLAG.led, mad: flags & FLAG.mad, her: flags & FLAG.her, first: o.first, row: g.kind === COUPLE && this.rows?.get(id) > this.t, pitch: to ? Math.atan2(to.y + 1 - g.y - 1.6, Math.hypot(to.x - g.x, to.z - g.z)) : 0, solo: false };
+      const pose = { do: what, t: o.t, time: time + (name === 'pallbearer' ? 0 : 0), id: o.some, v: o.v, ph: o.ph, way: o.way || 1, led: flags & FLAG.led, mad: flags & FLAG.mad, her: flags & FLAG.her, first: o.first, was: o.was, quick: isBoss && boss.what === 'vurst' ? VURST.quick[Math.min(2, boss.stage)] : 1, row: g.kind === COUPLE && this.rows?.get(id) > this.t, pitch: to ? Math.atan2(to.y + 1 - g.y - 1.6, Math.hypot(to.x - g.x, to.z - g.z)) : 0, solo: false };
       POSES[name](o.want.clear(), T.rig, pose);
-      o.now.ease(o.want, o.fresh ? 1 - Math.exp(-(['bash', 'fire', 'jam', 'kick'].includes(what) ? 40 : 17) * dt) : 1), (o.fresh = true);
+      o.now.ease(o.want, o.fresh ? 1 - Math.exp(-(isBoss && boss.what === 'vurst' ? (o.t < 0.12 ? 26 : 60) : ['bash', 'fire', 'kick'].includes(what) ? 40 : 17) * dt) : 1), (o.fresh = true);
       const size = SIZE[name] ?? 1;
       _q.setFromAxisAngle(Y, g.yaw + Math.PI);
       _m.compose(_p.set(g.x, g.y, g.z), _q, _s.setScalar(size));
       // its light: flares just before it goes for you, and wide open if you've got it reeling
-      const eyeK = what === 'aim' ? 1.4 + 0.8 * Math.sin(o.t * 30) : what === 'wind' || what === 'open' ? 1.8 : what === 'sing' ? 0.9 + 0.8 * clamp(o.t / 2) : what === 'reel' || flags & FLAG.mad ? 1.9 : what === 'swell' ? 1 + 1.4 * o.t : what === 'stare' ? 2.4 : what === 'shut' ? 0.05 : what === 'duck' ? 0.75 : 1;
+      const eyeK = what === 'aim' ? 1.4 + 0.8 * Math.sin(o.t * 30) : what === 'wind' || what === 'open' ? 1.8 : what === 'sing' ? 0.9 + 0.8 * clamp(o.t / 2) : what === 'stun' ? 3 + 0.6 * Math.sin(o.t * 11) : what === 'reel' || flags & FLAG.mad ? 1.9 : what === 'swell' ? 1 + 1.4 * o.t : what === 'stare' ? 2.4 : what === 'shut' ? 0.05 : what === 'duck' ? 0.75 : 1;
       T.put(_m, o.now, { seed: o.some, flash: g.flash * (isBoss ? 0.12 : 0.7), eye: eyeK, tint });
       view.poses.set(id, { kind: name, id: o.some, m: (view.poses.get(id)?.m ?? new THREE.Matrix4()).copy(_m), size });
       if (g.kind === PALLBEARER && flags & FLAG.lid) this.lid(o, g, what, flags & FLAG.aside, dt, tint);
       if (was & FLAG.lid && !(flags & FLAG.lid)) this.lids.push({ p: V(g.x - Math.sin(g.yaw) * 0.7, g.y + 0.6, g.z - Math.cos(g.yaw) * 0.7), v: V(0, 5, 0), q: _q.clone(), t: 0, to: this.up(3 + 7 * o.some, true) }), this.hear('clang', 1, 0, 0.6, g);
       if (flags & FLAG.ward && wards < 26) this.ward.setMatrixAt(wards++, _m.compose(_p.set(g.x, g.y + 1.15, g.z), _q2.identity(), _s.set(0.78, 1.15, 0.78)));
-      if (g.kind === BELLRINGER) this.knell(o, g, what);
+      if (g.kind === WISHER) this.wishes(o, g, what);
       if (flags & FLAG.shell && shells < 24) {
         const [w, h] = g.kind === COUPLE ? [0.98, 1.62] : [0.62, 1.24];
         this.shell.setMatrixAt(shells++, _m.compose(_p.set(g.x, g.y + h * 0.97, g.z), _q, _s.set(w, h, w * 0.92)));
@@ -256,9 +256,9 @@ export class FoesView {
       if (g.kind === COUPLE) pairs.set(id, g);
       if (what === 'sing' && a && to) this.beam(_u.set(g.x - Math.sin(g.yaw) * 0.4, g.y + 1.65, g.z - Math.cos(g.yaw) * 0.4), _w.set(to.x, to.y + 1.15, to.z), 0.02 + 0.05 * clamp(o.t / 2), 0.25 + 0.75 * clamp(o.t / 2) ** 2);
       if (what === 'stare') this.stare(g, boss);
-      if (what === 'jam') { const s = this.spot(); if (s) s.position.set(g.x + Math.sin(g.yaw) * 0.85, 3.15, g.z + Math.cos(g.yaw) * 0.85), s.scale.setScalar(2.6 + 0.5 * Math.sin(this.t * 12)), s.material.color.set(0xffffff); }
-      if (isBoss && what === 'wind' && boss.what === 'vurst') this.beam(_u.set(g.x, 0.25, g.z), _w.set(g.x - Math.sin(g.yaw) * 22, 0.25, g.z - Math.cos(g.yaw) * 22), 0.16, 0.3 + 0.4 * clamp(o.t));
+      if (isBoss && what === 'stun') { const s = this.spot(); if (s) s.position.set(g.x - Math.sin(g.yaw) * 1.5, g.y + 2.5, g.z - Math.cos(g.yaw) * 1.5), s.scale.setScalar(3.4 + 0.7 * Math.sin(this.t * 11)), s.material.color.set(0xffffff); }
     }
+    this.vurst.update(boss, boss && game.dogs.get(boss.id), boss && this.all.get(boss.id), dt, time);
     if (boss?.do !== 'stare') this.lane.count = 0;
     for (const id of this.all.keys()) if (!seen.has(id)) this.all.delete(id);
     for (const id of this.lost) if (!game.dogs.has(id)) this.lost.delete(id);
@@ -274,20 +274,30 @@ export class FoesView {
     }
     for (const f of this.kept ?? []) (f.dt = dt), (f.t += dt), (f.x += (f.to.x - f.x) * Math.min(1, dt * 3)), (f.y += (f.to.y - f.y) * Math.min(1, dt * 3)), (f.z += (f.to.z - f.z) * Math.min(1, dt * 3)), this.franks.put(f);
     for (const t of Object.values(this.troupes)) t.end();
-    // (what's burning, on their shoulders and their backs)
-    for (const f of this.franks.fuses ?? []) { const s = this.spot(); if (s) s.position.copy(f.p), s.scale.setScalar(f.big * (0.7 + 0.5 * Math.random())), s.material.color.set(0xffb040); if (Math.random() < dt * 26) this.crumble(f.p.clone(), PARTY, 1, 2.2, 0.07); }
     this.franks.end?.(dt);
     this.throwing(k, dt);
     this.mess(k, dt, eye);
     this.burning(k, dt);
   }
-  // The bell: up over his head, and down in front of him
-  knell(o, g, what) {
-    const down = what === 'wind' ? soft((o.t - 0.93) / 0.12) : what === 'leap' ? soft((o.t - 1.02) / 0.2) : what === 'open' ? 1 - soft((o.t - 1.1) / 0.6) : what === 'out' ? 1 - soft(o.t / 0.7) : 0;
-    const up = what === 'wind' ? 0.35 * soft(o.t / 0.7) * (1 - down) : 0;
-    _q2.setFromEuler(_e.set(0.12 * Math.sin(this.t * 3 + o.some * 9) * (1 - down) + (what === 'open' ? 0.05 * Math.sin(o.t * 40) * Math.exp(-o.t * 3) : 0), g.yaw + Math.PI, 0, 'YXZ'));
-    _p.set(0, 3.95 + up - 2.72 * down, 0.15 + 1.4 * down).applyAxisAngle(Y, g.yaw + Math.PI).add(_u.set(g.x, g.y, g.z));
-    this.troupes.knell.put(_m2.compose(_p, _q2, _s.setScalar(1)), STILL, { seed: o.some, eye: 0, flash: g.flash * 0.2 });
+  // What's going round its head: three of them, slowly; quicker, and brighter, once it's made up its mind; and then one fewer, and one fewer
+  wishes(o, g, what) {
+    const sent = what === 'fire' ? Math.min(3, Math.floor(o.t / 0.34) + 1) : 0;
+    if (what === 'fire') o.sent = this.t;
+    const back = what === 'aim' ? 1 : clamp((this.t - (o.sent ?? -9) - 0.5) / 1.4);
+    const k = what === 'aim' ? clamp(o.t / 0.5) : 0;
+    o.spin = (o.spin ?? 6 * o.some) + (this.dt ?? 0.016) * (1.6 + 8 * k);
+    for (let n = sent; n < 3; n++) {
+      const a = o.spin + (n / 3) * 6.283;
+      const s = this.spot();
+      if (!s || what === 'out' || back < 0.05) continue;
+      s.position.set(g.x + Math.sin(a) * (0.85 - 0.15 * k), g.y + 2.65 + 0.12 * Math.sin(a * 2) + 0.3 * k, g.z + Math.cos(a) * (0.85 - 0.15 * k)), s.scale.setScalar((0.75 + 1.1 * k + 0.15 * Math.sin(this.t * 13 + n)) * back), s.material.color.set(WISH[n]);
+      if (k && Math.random() < 0.25) this.crumble(s.position.clone(), WISH, 1, 1.2, 0.05);
+    }
+  }
+  // (somebody who's near enough's shaken by it)
+  jolt(at, k) {
+    const { game } = this;
+    if (!game.obs) game.shake = Math.max(game.shake ?? 0, k * clamp(1.15 - Math.hypot(at.x - game.pos.x, at.z - game.pos.z) / 34));
   }
   // (a place on the module to be stuck to: h, how far up)
   up(h, flat = false) {
@@ -342,16 +352,19 @@ export class FoesView {
       live.add(id);
       const o = this.sung.get(id) ?? this.sung.set(id, { p: V(x, y, z), v: V() }).get(id);
       if (land) o.p.set(x, y, z), (o.land = (o.land ?? 0) + dt);
-      else { if (n === 2 || n === 3 || n === 7) o.v.y -= 12 * dt; if (n === 7 && Math.random() < dt * 40) this.crumble(o.p.clone(), [PALE, 0xffffff, 0x3a6cff], 1, 1, 0.08); if (n === 6) { const v = [o.v.x, o.v.y, o.v.z]; wander(v, id, (o.age = (o.age ?? 0) + dt), dt), o.v.set(...v); if (Math.random() < dt * 45) this.crumble(o.p.clone(), PARTY, 1, 1, 0.09); } o.p.addScaledVector(o.v, dt); if (o.p.distanceTo(_p.set(x, y, z)) > 2.5) o.p.copy(_p); }
-      const color = n === 5 ? YELLOW : n === 7 ? PALE : HOT;
+      else { if (n === 2 || n === 3 || n === 7) o.v.y -= 12 * dt; if (n === 7 && Math.random() < dt * 40) this.crumble(o.p.clone(), [PALE, 0xffffff, 0x3a6cff], 1, 1, 0.08); if (n === 6) { const v = [o.v.x, o.v.y, o.v.z]; wander(v, id, (o.age = (o.age ?? 0) + dt), dt), o.v.set(...v); if (Math.random() < dt * 45) this.crumble(o.p.clone(), WISH, 1, 0.8, 0.1); } o.p.addScaledVector(o.v, dt); if (o.p.distanceTo(_p.set(x, y, z)) > 2.5) o.p.copy(_p); }
+      const color = n === 5 ? YELLOW : n === 7 ? PALE : n === 6 ? WISH[id % 3] : HOT;
       if (SMALL.includes(n)) {
         _q2.setFromUnitVectors(Z, _p.copy(o.v).normalize());
-        const big = n === 4 ? 1.5 : n === 6 ? 2.1 : 1;
+        const big = n === 4 ? 1.5 : 1;
         if (at.bolt < 60) this.bolt.forEach((m) => m.setMatrixAt(at.bolt, _m2.compose(o.p, _q2, _s.setScalar(big)))), at.bolt++;
+      } else if (n === 6) {
+        // (just light: a bright one, in a bigger soft one, and it breathes)
+        const s2 = this.spot(); if (s2) s2.position.copy(o.p), s2.scale.setScalar(0.9), s2.material.color.set(0xffffff);
       } else if (n === 3) { if (at.ball < 14) this.ball.forEach((m) => m.setMatrixAt(at.ball, _m2.compose(o.p, _q2.setFromEuler(_e.set(this.t * 9, this.t * 7, 0)), _s.setScalar(1)))), at.ball++; }
       else if (at.bunch < 12) { const s = o.land ? 1 + 0.9 * o.land + 0.12 * Math.sin(o.land * 40) : 1; this.bunch.forEach((m) => m.setMatrixAt(at.bunch, _m2.compose(_p.copy(o.p).setY(o.p.y + (o.land ? 0.3 : 0)), _q2.setFromEuler(o.land ? _e.set(0, id, 0) : _e.set(this.t * 11, 0, id)), _s.setScalar(s)))), at.bunch++; if (o.land && Math.floor(o.land * 9) !== Math.floor((o.land - dt) * 9)) this.ring(_p.copy(o.p).setY(o.p.y + 0.05), HOT, 2.7, 0.3); }
       const s = this.spot();
-      if (s) s.position.copy(o.p), s.scale.setScalar(n === 7 ? 2.4 : n === 3 || n === 6 ? 2 : n === 2 ? 1.5 : 1.15), s.material.color.set(color);
+      if (s) s.position.copy(o.p), s.scale.setScalar(n === 6 ? 2.7 + 0.5 * Math.sin(this.t * 9 + id) : n === 7 ? 2.4 : n === 3 ? 2 : n === 2 ? 1.5 : 1.15), s.material.color.set(color);
       if (lamp < 3) Object.assign(this.lamps[lamp], { k: 1 }), this.lamps[lamp].c.set(color).multiplyScalar(1.6), this.lamps[lamp++].p.copy(o.p);
     }
     if (this.boss?.do !== 'stare') this.lamps[3].k = 0;
@@ -384,12 +397,13 @@ export class FoesView {
     const at = e.x !== undefined ? V(e.x, e.y ?? g?.y ?? 0, e.z) : g ? V(g.x, g.y, g.z) : V(0, -80, 0); // (gone already: a long way off)
     const near = at && !game.obs ? clamp(1 - at.distanceTo(game.pos) / 20) : 0;
     const shake = (k) => (game.shake = Math.max(game.shake ?? 0, k * near));
+    if (this.vurst.react(e, at, g ?? (this.boss && game.dogs.get(this.boss.id)))) return true;
     switch (e.what) {
       case 'bolt': {
         this.sung.set(e.b, { p: V(...e.from), v: V(...e.v) });
         const f = { x: e.from[0], z: e.from[2] };
         if (e.n < 2) this.hear('grenade', 0.4, 0, e.n ? 1.5 : 1.9, f), this.hear('sdLand', 0.35, 0, 1.7, f);
-        else if (e.n === 6) this.hear('throw', 1, 0, 1.5, f), this.hear('fizzing', 0.9, 0, 1.6, f), this.hear('frankIdle', 0.7, 0.15, 1.5, f);
+        else if (e.n === 6) this.hear('bell', 0.55, 0, 1.6 + 0.25 * (e.b % 3), f), this.hear('ready', 0.35, 0, 1.6, f);
         else if (e.n === 7) this.hear('throw', 0.7, 0, 0.7, f), this.hear('burn', 0.4, 0, 1.6, f);
         else if (e.n === 4) this.hear('bell', 0.45, 0, 0.7, f);
         else this.hear('throw', 0.9, 0, e.n === 3 ? 0.6 : 0.9, f);
@@ -397,7 +411,7 @@ export class FoesView {
         return true;
       }
       case 'bang': {
-        if (e.n === 6) { this.sung.delete(e.b), this.party(at, 2.7, e), shake(0.45); if (mine) this.hear('hurt', 0.4, 0, 1.2); return true; }
+        if (e.n === 6) { this.sung.delete(e.b), this.party(at, 2.9, e), shake(0.45); if (mine) this.hear('hurt', 0.4, 0, 1.2); return true; }
         const big = e.n === 2 || e.n === 3;
         this.sung.delete(e.b);
         this.crumble(at, e.n === 5 ? [YELLOW, 0xfff3b0] : [HOT, 0xffd9a0, 0x5a1e00], big ? 26 : 7, big ? 6 : 3, big ? 0.18 : 0.08);
@@ -409,15 +423,10 @@ export class FoesView {
       case 'alight': this.hear('burn', 0.9, 0, 1.2, e), this.crumble(at.setY(at.y + 0.3), [PALE, 0xffffff, 0x3a6cff], 14, 4, 0.12); return true;
       case 'light': this.hear('burn', 0.6, 0, 1.7, at), this.hear('sdFlinch', 0.4, 0, 1.4, at); return true;
       case 'flames': return true;
-      case 'ward': this.hear('bell', 0.35, 0, 2.2, at), at && this.crumble(at.setY(at.y + 1.5), [PALE, 0xffffff], 4, 3, 0.07); return true;
+      case 'ward': (this.rang = 1), this.hear('bell', 0.35, 0, 2.2, at), at && this.crumble(at.setY(at.y + 1.5), [WARD, 0xffffff], 5, 3, 0.08); return true;
       case 'unward': this.hear('shieldBreak', 1.5, 0, 0.7, e), this.hear('bell', 0.9, 0.05, 0.6, e), this.hear('scream', 0.6, 0, 0.8, e), this.crumble(at.setY(at.y + 1.6), [PALE, 0xffffff], 40, 7, 0.14), this.ring(at.setY(at.y - 1.5), PALE, 4, 0.5), shake(0.3); return true;
-      case 'hulk': this.hear('sdRumble', 1.4, 0, 0.6, at), this.hear('bell', 1.4, 0.3, 0.35, at); return true;
-      case 'raise': this.hear('bell', 0.7, 0, 0.6, at), this.hear('sdRoar', 0.6, 0.1, 0.7, at); return true;
-      case 'leap': this.hear('sdRoar', 0.9, 0, 0.6, at), (this.mark.visible = true), (this.mark.t = 1.25), this.mark.position.set(e.x, e.y + 0.06, e.z); return true;
-      case 'toll': this.hear('bell', 2, 0, 0.32, e), this.hear('clang', 1.6, 0, 0.35, e), this.hear('sdLand', 1.6, 0, 0.4, e), this.hear('thunder', 0.6, 0, 0.7), this.ring(at.clone().setY(at.y + 0.12), HOT, 9.5, 0.86, 1), this.ring(at.clone().setY(at.y + 0.3), 0xffe0b0, 9.3, 0.88, 1), this.crumble(at.clone().setY(at.y + 0.3), [0x8fa3b5, 0x4e5d6c, 0xdfeaf2], 34, 8, 0.22), shake(1); return true;
       case 'thrown': if (mine) this.hear('knocked', 1.2, 0, 0.7), (game.shake = Math.max(game.shake ?? 0, 0.9)); return true;
-      case 'fuse': this.hear('bomberFuse', 0.6, 0, 1.6, at); return true;
-      case 'pop': this.party(at, 3.5, e), this.hear('frankDie', 0.9, 0, 1.4, e), shake(0.8); return true;
+      case 'wishes': this.hear('bell', 0.5, 0, 1.1, at), this.hear('bell', 0.4, 0.3, 1.35, at), this.hear('bell', 0.4, 0.6, 1.6, at); return true;
       case 'wall': this.hear('sdLand', 1.4, 0, 0.5, e), this.hear('clang', 1.2, 0.1, 0.4, e), this.hear('organ', 0.5, 0.1, 0.7, e), shake(0.3); return true;
       case 'bud': this.hear('sdLand', 0.6, 0, 1.4, e); return true;
       case 'aim': this.hear('sdFlinch', 0.4, 0, 1.7, at); return true;
@@ -469,10 +478,10 @@ export class FoesView {
     const me = this.game.dogs.get(id);
     for (const [k, g] of this.game.dogs) if (k !== id && g.kind === COUPLE && Math.hypot(g.x - me.x, g.z - me.z) < 4) this.rows.set(k, this.t + 1.6);
   }
-  // A firework, going off somewhere it shouldn't
+  // One of a Well-wisher's, where it's got to: light, and glass, and a ring as far as it reaches
   party(at, r, e) {
-    this.crumble(at.clone().setY(at.y + 0.4), PARTY, 46, 8, 0.15, 1.1), this.ring(at.clone().setY(at.y + 0.1), HOT, r, 0.45), this.ring(at.clone().setY(at.y + 0.12), 0xffffff, r * 0.6, 0.3);
-    this.hear('bomberBurst', 1.1, 0, 1.2, e), this.hear('popBig', 0.9, 0, 1.3, e), this.hear('fizzing', 0.6, 0.08, 1.4, e);
+    this.crumble(at.clone().setY(at.y + 0.4), WISH, 46, 8, 0.15, 1.1), this.ring(at.clone().setY(at.y + 0.1), HOT, r, 0.45), this.ring(at.clone().setY(at.y + 0.12), WISH[1], r * 0.75, 0.35);
+    this.hear('shieldBreak', 0.8, 0, 1.3, e), this.hear('bell', 0.7, 0, 0.9, e), this.hear('popBig', 0.5, 0, 0.7, e);
   }
   // Its note: it climbs for as long as it takes, and you can tell where from
   note(e, at, mine) {
@@ -530,6 +539,7 @@ export class FoesView {
     this.reset();
     for (const t of Object.values(this.troupes)) t.dispose();
     this.franks.dispose?.();
+    this.vurst.dispose(), this.wards.dispose();
     for (const o of this.own) o.dispose();
     this.root.removeFromParent();
   }

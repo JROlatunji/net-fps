@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { BotTeam } from '../js/bot.js';
 import { DECKS_CP } from '../js/deckplan.js';
 import { STATION } from '../js/level3.js';
-import { BELLRINGER, CANDLE, CHAPERONE, GLUTTON, KNEELER, PALLBEARER, SINGER, SPACER, USHER, damageHotdog } from '../js/horde.js';
+import { WISHER, CANDLE, CHAPERONE, GLUTTON, KNEELER, PALLBEARER, SINGER, SPACER, USHER, damageHotdog } from '../js/horde.js';
 import { P, add, addPair, addSinger, doing, dropDome, lightOf, shield, slot } from '../js/foes.js';
 import { T } from '../js/gunfight.js';
 import { wakeBoss } from '../js/bosses.js';
@@ -13,7 +13,7 @@ import { flight } from '../js/fivebot.js';
 import { addWall, postOf } from '../js/lidwall.js';
 import { target } from '../js/fivebot.js';
 import { clearLine, rayWall, solidAt } from '../js/geo.js';
-import { CRATES, HILL, ISLES, PLUG, POSTS, TIERS, isleAt, VEIL_GATES, Z } from '../js/tiers.js';
+import { CRATES, HILL, ISLES, PLUG, TIERS, isleAt, VEIL_GATES, Z } from '../js/tiers.js';
 import { addPlayer, applyInput, createWorld, parseInput, tickWorld, worldEntities } from '../js/sim.js';
 
 const DT = 1 / 60;
@@ -172,20 +172,38 @@ const TESTS = {
   // Vurst goes through what's low; and a wall, and he's stuck, and that's when he's hurt
   vurst() {
     const g = game(['groom'], 'vurst');
-    g.P(0).c.invincible = true;
-    const L = wakeBoss(g.w, g.V, 'vurst', 1);
-    g.run(1.7);
-    const hit = (n) => { const was = L.hp; damageHotdog(g.h, slot(g.h, L.id), n, 0, 0, 0, 0, g.w.events, 'p0', 'gun', 0); return was - L.hp; };
-    assert.ok(hit(20) < 5, 'not on his feet');
-    // (you, up against the front of the next tier)
-    let t = 0;
-    while (L.do !== 'jam' && t < 20) g.at(0, -7, 0, 23.3), g.run(0.05), (t += 0.05);
-    assert.equal(L.do, 'jam'), near(hit(20), 20, 0.1, 'stuck');
-    hit(9999), assert.equal(L.stage, 1), near(L.hp, L.part * 2, 0.1, 'a third at a time');
-    // and one of the crates
+    g.at(0, 20, 0, 3), g.run(0.1);
+    const L = g.V.boss ?? wakeBoss(g.w, g.V, 'vurst', 1);
+    const i = () => slot(g.h, L.id);
+    const hit = (n) => { const was = [L.shield, L.hp]; damageHotdog(g.h, i(), n, 0, 0, 0, 0, g.w.events, 'p0', 'gun', 0); return [was[0] - L.shield, was[1] - L.hp]; };
+    // he comes from a long way back, through the veil, and down; and there's no touching him till he has
+    assert.equal(L.do, 'emerge'), assert.ok(-182 - g.h.z[i()] > 30 && g.h.y[i()] >= 2, 'behind it'), assert.deepEqual(hit(50), [0, 0]);
+    for (const [s, what] of [[2.6, 'grip'], [0.8, 'rip'], [1, 'slam'], [0.1, 'shielded']]) g.run(s), assert.equal(g.what(what).length, 1, what);
+    g.run(1.4), assert.ok(-182 - g.h.z[i()] < 17 && g.h.y[i()] < 0.2, 'and down with you');
+    const c = g.P(0).c;
+    const make = (what, stage = 0) => { (L.do = 'go'), (L.cd = 0), (L.stage = stage), (g.V.f.waves = []); for (let n = 0; n < 900 && L.do !== what; n++) { (L.do = 'go'), (L.cd = 0), (L.last = ''), (g.h.x[i()] = 0), (g.h.z[i()] = Z(12)), (g.h.yaw[i()] = Math.PI), (c.hp = 150), (c.down = 0), g.run(1 / 60); } assert.equal(L.do, what); (g.h.x[i()] = 0), (g.h.z[i()] = Z(12)); };
+    // everything he does, he shows you first; and it hurts, if you're there; and it doesn't, if you're not
+    for (const [what, at, off, long] of [['wind', [0, 3], [9, 11], 2.6], ['raise', [0, 6], [22, 3], 1.4], ['sweep', [0, 7.5], [0, 1.5], 1], ['rend', [0, 3], [24, 12], 1.6]]) for (const there of [true, false]) {
+      g.at(0, ...[at[0], 0, at[1]]), make(what), assert.ok(g.what('warn').at(-1).w === what && g.what('warn').at(-1).t > 0.5, 'a warning');
+      if (what === 'wind') g.run(0.8);
+      if (!there) g.at(0, off[0], 0, off[1]);
+      c.hp = 150; const at0 = c.hp;
+      for (let t = 0; t < long; t += 0.05) { if (there && what !== 'raise') g.at(0, at[0], 0, at[1]); g.run(0.05); if (c.hp < at0 || c.down) break; }
+      assert.ok(there ? at0 - c.hp > 20 : c.hp === at0, `${what}: ${there ? 'there' : 'not there'}, ${at0 - c.hp}`);
+    }
+    // his skin first; and then he's down, and it's him; a third at a time; and then it's back
+    g.at(0, 22, 0, 2), (c.invincible = true), (L.do = 'go'), (L.cd = 9), (L.stage = 0);
+    assert.equal(hit(20)[1], 0, 'not through that'), hit(1e4), assert.equal(L.do, 'stun'), g.run(0.05), assert.equal(g.what('bare').length, 1);
+    assert.ok(hit(20)[1] > 10, 'now you can'), hit(1e5), assert.equal(L.stage, 1), near(L.hp, L.part * 2, 0.1, 'a third'), assert.equal(L.do, 'getup');
+    g.run(1.7), assert.equal(L.shield, L.full, 'and up again');
+    // run into something solid, and it breaks all at once
+    Object.assign(L, { do: 'charge', t: 3, hits: new Set() }), (g.h.x[i()] = -7), (g.h.z[i()] = Z(16)), (g.h.yaw[i()] = 0), g.run(0.7);
+    assert.equal(L.do, 'stun'), assert.equal(L.jammed, 1);
     const [x0, x1, z0] = CRATES[0];
-    Object.assign(L, { do: 'charge', t: 3, hits: new Set() }), (g.h.x[slot(g.h, L.id)] = (x0 + x1) / 2), (g.h.z[slot(g.h, L.id)] = Z(z0 + 6)), (g.h.yaw[slot(g.h, L.id)] = Math.PI);
-    g.run(0.8), assert.equal(g.w.gates.crate0, 0, 'straight through it');
+    Object.assign(L, { do: 'charge', t: 3, hits: new Set() }), (g.h.x[i()] = (x0 + x1) / 2), (g.h.z[i()] = Z(z0 + 6)), (g.h.yaw[i()] = Math.PI);
+    g.run(0.6), assert.equal(g.w.gates.crate0, 0, 'straight through it');
+    // and when he goes, so does the veil: not before
+    Object.assign(L, { do: 'stun', t: 3, stage: 2, shield: 0, hp: 5 }), hit(1e4), assert.equal(L.do, 'dying'), assert.equal(g.w.gates.veil0, 1), g.run(2.7), assert.equal(g.w.gates.veil0, 0), assert.equal(g.V.leg, 'middle');
   },
   // the hill: it charges while there's somebody in the ring, and waits if there isn't; a Frank on the plug takes it back down, but never past a quarter it's had; each quarter pulls something; and at the end of it, that's it
   hill() {
@@ -232,15 +250,17 @@ const TESTS = {
     const v = L.slice(0, 3).map((q, k) => q - a[k]); const d = Math.hypot(...v);
     assert.ok(!shield(g.V, g.h, a, v.map((q) => q / d), d), 'but from round the side there is');
   },
-  // the wedding's fireworks: he lets one off, it hurts, and he's on his back; and one who's lit goes off by you, or where you shoot him
-  fireworks() {
+  // the Well-wisher: three of them, one after another, and they wander, and burst. And no Frank's got anything but his hands
+  wishes() {
     const g = game(['groom'], 'bottom');
-    g.at(0, 0, 0, 8);
-    const f = g.put(SPACER, 0, 0, 18, { gun: 1 }); f.cd = 0, g.run(2.2);
-    assert.ok(g.what('bolt').some((e) => e.n === 6), 'off it goes'), assert.ok(['trip', 'go', 'aim'].includes(f.do));
-    g.quiet(), (g.V.f.shots.length = 0), (g.P(0).c.hp = g.P(0).c.maxHp);
-    g.put(SPACER, 0, 0, 18, { lit: 1 }), g.run(2.5);
-    assert.equal(g.what('pop').length, 1), assert.ok(g.P(0).c.hp < g.P(0).c.maxHp - 15, 'and you know about it');
+    g.at(0, 0, 0, 6);
+    const f = g.put(WISHER, 0, 0, 20); f.cd = 0;
+    for (let t = 0; t < 4.5; t += 0.05) g.at(0, 0, 0, 6), g.run(0.05);
+    const sent = g.what('bolt').filter((e) => e.n === 6);
+    assert.equal(sent.length, 3), assert.equal(g.what('wishes').length, 1, 'and you can hear it coming'), assert.ok(g.P(0).c.hp < g.P(0).c.maxHp - 15, 'and you know about it');
+    g.quiet(), (g.V.f.shots.length = 0), (g.seen.length = 0);
+    for (let n = 0; n < 6; n++) g.put(SPACER, n - 3, 0, 20);
+    g.run(3), assert.equal(g.what('bolt').length, 0);
   },
   // he said it: “you just point and shoot and nothing does much damage to you ever”. Stood still, shooting whatever's nearest, nobody lasts
   stood() {
@@ -282,19 +302,38 @@ const TESTS = {
     // and another go shuts them again
     Object.assign(g.w, { fail: 0.05 }), g.run(1), assert.deepEqual(VEIL_GATES.map((n) => g.w.gates[n]), [1, 1]);
   },
+  // nobody who comes on the bottom tier comes from behind the veil; and there's never a Chaperone and a sniper and a wall with Ushers behind it, all at once
+  order() {
+    const g = game(['groom', 'maid', 'caterer', 'bestman'], null);
+    for (const id of g.w.players.keys()) g.w.players.get(id).c.invincible = true;
+    const met = new Set(); let had = false;
+    for (let t = 0; t < 75 && g.V.leg === 'bottom'; t += 0.1) {
+      for (let n = 0; n < 4; n++) g.at(n, n * 2 - 3, 0, 2);
+      g.run(0.1);
+      for (const f of g.V.f.all.values()) if (!met.has(f.id) && f.kind !== SINGER) met.add(f.id), assert.ok(g.V.leg !== 'bottom' || -182 - g.h.z[g.i(f)] < 23.7, `${f.kind} behind it`);
+      const all = [...g.V.f.all.values()];
+      if (all.some((f) => f.kind === CHAPERONE)) (had = true), assert.ok(!all.some((f) => f.kind === USHER && f.wall), 'no Ushers behind that one');
+      if (Math.round(t * 10) % 12 === 0) for (const f of all) if (f.do !== 'out' && g.i(f) >= 0) damageHotdog(g.h, g.i(f), 1e5, 0, 0, 0, 0, g.w.events, null, 'gone', g.w.time);
+      for (let i = 0; i < g.h.used; i++) if (g.h.on[i] && g.h.kind[i] === KNEELER) (g.h.on[i] = 0), g.h.alive--;
+    }
+    assert.ok(had), assert.equal(g.V.leg, 'vurst');
+  },
   // the Chaperones: while there's one looking after it, nobody can hurt the wall; and you can't get at one from the middle, down the side or out there
   chaperones() {
     game();
-    const all = [...POSTS.map((o, n) => [o.stand, o.spot, n < 2 ? 0 : 1]), ...ISLES.slice(0, 4).map((o) => [o.post, o.spots[3], o.tier])];
-    for (const [[x, y, z], spot, tier] of all) {
-      assert.ok(!solidAt(x, y + 1, z) && !solidAt(spot[0], y + 1, spot[2]), 'room to stand'), assert.ok(clearLine(spot[0], y + 1.6, spot[2], x, y + 2.4, z), `you can get at it, ${x}`);
-      const [, , z0, z1, floor] = TIERS[tier];
-      for (let a = -9; a <= 9; a += 3) for (let b = z0 + 1; b < z1 - 5; b += 2) { const v = [x - a, y + 2.4 - floor - 1.6, z - Z(b)]; const d = Math.hypot(...v); assert.ok(rayWall(a, floor + 1.6, Z(b), ...v.map((q) => q / d), d) < d - 0.45, `but not from the Aisle: ${x}, from ${a}, ${b}`); }
+    for (const o of ISLES.slice(0, 4)) {
+      const [, , z0, z1, floor] = TIERS[o.tier];
+      const see = ([x, y, z], a, b) => { const v = [x - a, y + 2.4 - floor - 1.6, z - Z(b)]; const d = Math.hypot(...v); return rayWall(a, floor + 1.6, Z(b), ...v.map((q) => q / d), d) > d - 0.45; };
+      // (out in the open, on the near edge of it, and on your side of the veil: he said it was unfair, behind that. Or behind the wall there: then you've got to go)
+      assert.ok(!solidAt(o.front[0], o.y + 1, o.front[2]) && !solidAt(o.post[0], o.y + 1, o.post[2]), 'room to stand'), assert.ok(-182 - o.front[2] < z1 - 1);
+      if (!o.tier) assert.ok(see(o.front, o.e * 20, 6) && see(o.front, 0, 4), 'you can see it from the deck');
+      assert.ok(clearLine(o.spots[3][0], o.y + 1.6, o.spots[3][2], o.post[0], o.y + 2.4, o.post[2]), 'you can get at it');
+      for (let a = -9; a <= 9; a += 3) for (let b = z0 + 1; b < z1 - 5; b += 2) assert.ok(!see(o.post, a, b), `but not from the Aisle: ${o.post[0]}, from ${a}, ${b}`);
     }
     const g = game(['groom', 'maid'], 'bottom');
     g.at(0, 0, 0, 3), g.at(1, 2, 0, 3);
     const w = addWall(g.w, g.V, [0, 0, Z(17)], 3, 1);
-    const [a, b] = [0, 1].map((n) => chaperone(g.w, g.V, POSTS[n].stand, POSTS[n].yaw, { wall: w.n, post: n + 1 }));
+    const [a, b] = [0, 1].map((n) => chaperone(g.w, g.V, ISLES[n].front, ISLES[n].yaw, { wall: w.n }));
     g.run(1);
     const lid = [...g.V.f.all.values()].find((f) => f.kind === PALLBEARER);
     const hurt = () => { const was = g.h.hp[g.i(lid)]; damageHotdog(g.h, g.i(lid), 60, g.h.x[g.i(lid)], g.h.z[g.i(lid)] - 1, 0, 0, g.w.events, 'p0', 'gun', g.w.time); return was - (g.h.hp[g.i(lid)] || 0); };
@@ -309,25 +348,11 @@ const TESTS = {
     g.at(0, 0, 0, 6);
     const f = g.put(CANDLE, 0, 0, 17); f.cd = 0;
     const [x, z] = [g.h.x[g.i(f)], g.h.z[g.i(f)]];
-    g.run(2.4), assert.ok(g.V.f.fires.length >= 2, `alight: ${g.V.f.fires.length}`), assert.ok(Math.hypot(g.h.x[g.i(f)] - x, g.h.z[g.i(f)] - z) > 2, 'and never still');
+    let far = 0; for (let t = 0; t < 2.4; t += 0.1) g.run(0.1), (far = Math.max(far, Math.hypot(g.h.x[g.i(f)] - x, g.h.z[g.i(f)] - z)));
+    assert.ok(g.V.f.fires.length >= 2, `alight: ${g.V.f.fires.length}`), assert.ok(far > 2, 'and never still');
     g.quiet(), (g.V.f.shots.length = 0);
     const o = g.V.f.fires[0]; Object.assign(g.P(0).m, { x: o.x, z: o.z, y: 0 }), (g.P(0).c.hp = 150);
     g.run(1), assert.ok(g.P(0).c.hp < 137, `burnt: ${g.P(0).c.hp}`), g.run(7), assert.equal(g.V.f.fires.length, 0, 'and it goes out');
-  },
-  // the Bellringer: a ring along the deck, that throws you, if you're stood on it; and jumped, it doesn't
-  bell() {
-    for (const up of [false, true]) {
-      const g = game(['groom'], 'bottom');
-      g.at(0, 0, 0, 6);
-      const f = g.put(BELLRINGER, 0, 0, 10); f.cd = 0, (g.P(0).c.hp = 150);
-      let most = 0;
-      for (let t = 0; t < 2.6; t += 0.05) { if (up) { const w = g.V.f.waves?.[0]; g.input.p0 = { jump: Boolean(w) && w.r < 3 }; } g.run(0.05), (most = Math.max(most, Math.hypot(g.P(0).m.vx, g.P(0).m.vz))); }
-      assert.equal(g.what('toll').length, 1), assert.equal(g.what('thrown').length, up ? 0 : 1, up ? 'over it' : 'over you go'), up || assert.ok(most > 6);
-    }
-    // (hard, but for just after)
-    const g = game(['groom'], 'bottom'); g.at(0, 0, 0, 3);
-    const f = g.put(BELLRINGER, 0, 0, 15); const hit = () => { const was = g.h.hp[g.i(f)]; damageHotdog(g.h, g.i(f), 100, 0, 0, 0, 0, g.w.events, 'p0', 'gun', g.w.time); return was - g.h.hp[g.i(f)]; };
-    const shut = hit(); doing(f, 'open', 2); assert.ok(hit() > 3 * shut, 'he is open once it is down');
   },
   // out to what's floating off the sides, and back; and there's no getting round a veil that way
   isles() {

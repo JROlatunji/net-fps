@@ -3,6 +3,7 @@
 //   o: { do, t: s it's been doing it, time, id: a number of its own (0 to 1), v: m/s it's going, ph: how far through a stride, pitch: how far up or down whoever it's after is, lid, mad, her, solo, stage }
 // The models face +z, and their left's +x. x tips something forward (an arm that's hanging: back), y turns it to its left, z leans it to its right (an arm on its left: out)
 import { CHEST, HEAD, HIPS } from './troupe.js';
+import { vurst } from './vurstpose.js';
 
 const { PI, abs, cos, max, min, sin } = Math;
 const clamp = (v, a = 0, b = 1) => max(a, min(b, v));
@@ -166,25 +167,6 @@ function couple(P, R, o) {
 }
 
 // --- The three ---
-function carver(P, R, o) {
-  const wide = (k, up = 0) => R.arms.forEach((_, n) => arm(P, R, n, up, k, 0.25));
-  switch (o.do) {
-    case 'come': P.turn(CHEST, 0.5 * ramp(o.t, 0.75, 0.85) * (1 - ramp(o.t, 1, 1.5))), squat(P, R, 0.3 * ramp(o.t, 0.75, 0.85) * (1 - ramp(o.t, 1, 1.5))), wide(0.4); return;
-    case 'wind': { const k = ramp(o.t, 0, 0.5); P.at.z = -0.4 * k, squat(P, R, 0.3 * k), (P.at.y = -0.3 * k), P.turn(HIPS, 0.1 * k), P.turn(CHEST, 0.5 * k + 0.02 * shake(o.t, k)), P.turn(HEAD, -0.3 * k), wide(0.3 * k, -0.6 * k); for (const [up, , s] of R.legs) if (s > 0) P.turn(up, 0.35 * max(0, sin(o.t * 14)) * k); return; }
-    case 'charge': stride(P, R, o.time * 17, 0.9, 0.16), P.turn(HIPS, 0.35), P.turn(CHEST, 0.55, 0.1 * sin(o.time * 17)), P.turn(HEAD, -0.35), wide(0.1, 0.9); return;
-    case 'jam': {
-      // (in it up to the shoulders, and pushing: his legs are going, and getting nowhere)
-      const k = ramp(o.t, 0, 0.07);
-      P.at.z = 0.35 * k, P.turn(HIPS, 0.25 * k), P.turn(CHEST, 0.62 * k + 0.05 * sin(o.t * 13), 0.09 * sin(o.t * 7)), P.turn(HEAD, 0.35 * k, 0.12 * sin(o.t * 11));
-      R.arms.forEach((_, n) => arm(P, R, n, 0.7 + 0.35 * sin(o.t * 9 + n), 0.35, 0.5)), stride(P, R, o.t * 12, 0.75, 0.04);
-      return;
-    }
-    case 'skid': { const k = 1 - ramp(o.t, 0.5, 1); P.turn(HIPS, -0.25 * k), P.turn(CHEST, -0.3 * k), R.arms.forEach((_, n) => arm(P, R, n, 0.6 * sin(o.t * 14 + n * 2) * k, 0.6 * k)), R.legs.forEach(([up, , s]) => P.turn(up, -0.5 * k, 0, 0.15 * s)); return; }
-    case 'rise': { const k = ramp(o.t, 0, 0.3) * (1 - ramp(o.t, 0.8, 1.1)); P.turn(CHEST, -0.5 * k + 0.03 * shake(o.t, k)), P.turn(HEAD, -0.4 * k), wide(0.75 * k, 0.5 * k); return; }
-    case 'rest': P.turn(CHEST, 0.3 * (1 - ramp(o.t, 0.3, 0.9))), P.turn(HEAD, 0, 0.5 * sin(o.t * 13) * (1 - ramp(o.t, 0.3, 0.8))), wide(0.1); return;
-  }
-  stride(P, R, o.ph * 0.6, 0.4 * clamp(o.v / 2), 0.1), P.turn(HIPS, 0, 0, 0.07 * sin(o.ph * 0.6)), P.turn(CHEST, 0.08, 0.08 * sin(o.ph * 0.6)), wide(0.06 * sin(o.time * 2));
-}
 function starer(P, R, o) {
   const s = sin(o.time * 1.2);
   switch (o.do) {
@@ -222,15 +204,17 @@ function candle(P, R, o) {
   P.turn(HIPS, 0.1 * go, 0, 0.34 * go * o.way), P.turn(CHEST, 0.06 * s, 0.2 * sin(o.time * 1.7), 0.1 * go * o.way), P.turn(HEAD, 0.05, 0.15 * s, -0.3 * go * o.way);
   R.arms.forEach((_, n) => arm(P, R, n, 0.15 * s + 0.2 * go, 0.12, 0.1 * sin(o.time * 2.3 + n)));
 }
-// Every step's a job. Up on its toes with it; and then all of him comes down
-function bellringer(P, R, o) {
-  const run = clamp(o.v / 2);
-  if (o.do === 'reel') return reel(P, R, o, 0.6);
-  if (o.do === 'out') return rise(P, R, o, 1.2);
-  if (o.do === 'wind') { const k = ramp(o.t, 0, 0.7); const on = ramp(o.t, 0.94, 1.05); P.at.y = 0.12 * k - 0.3 * on, P.turn(HIPS, -0.22 * k + 0.6 * on, 0.03 * shake(o.t, k)), P.turn(CHEST, -0.4 * k + 1.1 * on), P.turn(HEAD, 0.25 * k - 0.4 * on), both(P, R, 0.35 * k - 1.4 * on, 0, 0.2 * k); return; }
-  if (o.do === 'leap') { const u = clamp(o.t / 1.25); const on = ramp(o.t, 1.02, 1.22); P.turn(HIPS, -0.35 * sin(PI * u) + 0.6 * on), P.turn(CHEST, -0.4 * sin(PI * u) + 1.1 * on), both(P, R, 0.4 * sin(PI * u) - 1.4 * on, 0, 0), squat(P, R, 0.7 * sin(PI * u)); return; }
-  if (o.do === 'open') { const k = 1 - ramp(o.t, 1.15, 1.7); P.at.y = -0.3 * k, P.turn(HIPS, 0.38 * k), P.turn(CHEST, 0.7 * k + 0.05 * sin(o.t * 9) * k), P.turn(HEAD, -0.3 * k, 0.3 * sin(o.t * 6) * k), both(P, R, -1.05 * k, 0, 0), squat(P, R, 0.5 * k); return; }
-  stride(P, R, o.ph * 0.6, 0.5 * run, 0.12), P.turn(HIPS, 0.05, 0, 0.12 * sin(o.ph * 0.6) * run), P.turn(CHEST, 0.06, 0, -0.1 * sin(o.ph * 0.6) * run), P.turn(HEAD, 0, 0.1 * sin(o.time)), both(P, R, 0.05 * sin(o.time * 2), 0, 0);
+// Arms up, and something going round between them; and then it lets them go, one hand and then the other
+function wisher(P, R, o) {
+  const s = sin(o.time * 1.6 + o.id * 9);
+  const run = clamp(o.v / 3);
+  if (o.do === 'reel') return reel(P, R, o, 0.9);
+  if (o.do === 'out') return rise(P, R, o, 1);
+  P.at.y = 0.05 + 0.05 * s;
+  if (o.do === 'aim') { const k = ramp(o.t, 0, 0.4); P.turn(CHEST, -0.28 * k), P.turn(HEAD, -0.3 * k), R.arms.forEach((_, n) => arm(P, R, n, 0.75 * k + 0.08 * sin(o.t * 9 + n * 2) * k, -0.3 * k, -0.35 * k)); return; }
+  if (o.do === 'fire') { const n = Math.floor(o.t / 0.34); const u = clamp(((o.t % 0.34) / 0.2)); P.turn(CHEST, 0.18, n % 2 ? 0.35 * (1 - u) : -0.35 * (1 - u)), P.turn(HEAD, -0.05), arm(P, R, n % 2, 0.1 + 0.7 * u, 0.1, -0.5 + 0.2 * u), arm(P, R, 1 - (n % 2), 0.7 - 0.3 * u, -0.2, -0.2); return; }
+  P.turn(HIPS, 0.1 * run, 0, 0.12 * run * o.way), P.turn(CHEST, 0.05 * s, 0.1 * sin(o.time * 0.9)), P.turn(HEAD, 0.04, 0.14 * s, -0.08 * run * o.way);
+  R.arms.forEach((_, n) => arm(P, R, n, 0.12 * sin(o.time * 2 + n * 2), -0.1 + 0.06 * s, 0.1 * sin(o.time * 1.4 + n)));
 }
 
-export const POSES = { chaperone, candle, bell: bellringer, usher, pallbearer, glutton, soloist, watcher, him: couple, her: couple, carver, starer, choirmaster };
+export const POSES = { chaperone, candle, wisher, usher, pallbearer, glutton, soloist, watcher, him: couple, her: couple, carver: vurst, starer, choirmaster };

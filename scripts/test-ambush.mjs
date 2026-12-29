@@ -47,9 +47,9 @@ for (const many of [1, 4, 16]) {
   const near = () => { const h = w.horde; const l = []; for (let i = 0; i < h.used; i++) if (h.on[i] && h.kind[i] === KNEELER) l.push(i); return l; };
   assert.equal(w.dir.dk.act, 'fight'), assert.ok(near().length >= 3);
   for (const p of all) assert.ok(p.m.g && p.m.z < DOOR - 3 && Math.hypot(p.m.x - FRONT[0], p.m.z - FRONT[1]) < 5 && p.c.gun, 'stood there');
-  for (const i of near()) assert.ok(w.horde.state[i] === STAGGERED && Math.min(...all.map((p) => Math.hypot(p.m.x - w.horde.x[i], p.m.z - w.horde.z[i]))) > 1.5 && Math.hypot(w.horde.x[i] - FRONT[0], w.horde.z[i] - FRONT[1]) < 10, 'close, but not on top of you');
-  run(DAZED[0] - 0.3), assert.ok(all.every((p) => p.c.hp === p.c.maxHp), 'a moment to look round');
-  run(DAZED[1] + 5), assert.ok(all.some((p) => p.c.hp < p.c.maxHp || p.c.down), 'and then they are on you');
+  for (const i of near()) assert.ok(Math.min(...all.map((p) => Math.hypot(p.m.x - w.horde.x[i], p.m.z - w.horde.z[i]))) > 1.5 && Math.hypot(w.horde.x[i] - FRONT[0], w.horde.z[i] - FRONT[1]) < 10, 'close, but not on top of you');
+  run(2.2), assert.ok(all.some((p) => p.c.hp < p.c.maxHp || p.c.down), 'and they are on you, straight away (his)');
+  run(5);
   // and if you've got to start again, you don't have to watch it again; but there you are
   // (stood there like that you're likely all dead by now, and it's starting you again by itself: so let it)
   if (w.wipeT > 0) run(w.wipeT + 0.1);

@@ -148,28 +148,20 @@ function candle() {
   );
   return g;
 }
-// Half as wide again as anybody, bent double, with no neck; and up over its head in both hands, a church bell
-function bell() {
+// A gown down to the ground, a great ruff of petals round its neck, and its hands held up and open, for what goes round over them
+function wisher() {
   const g = group(
-    leg(V(-0.42, 1.1, -0.05), V(-0.66, 0.58, 0.2), V(-0.62, 0.1, -0.08), 0.24), leg(V(0.42, 1.1, -0.05), V(0.66, 0.58, 0.18), V(0.64, 0.1, -0.1), 0.24),
-    loft([V(0, 0.95, -0.1), V(0, 1.2, -0.06), V(0, 1.6, 0.08), V(0, 1.95, 0.2), V(0, 2.12, 0.34)], [[0.5, 0.38], [0.5, 0.4], [0.76, 0.5], [0.84, 0.46], [0.3, 0.24]], 9, M.dark, { rough: 0.1 }),
-    drips(V(0, 1.95, 0.2), 0.5, 0.86, 0.34, 17, M.ice, 0.8, 0.6), drips(V(0, 1.2, -0.06), 0.4, 0.56, 0.3, 11, M.crack, 0.7, 0.8),
-    put(head(1, 0.5), 0, 2.04, 0.56, 0.3),
-    arm(V(-0.78, 1.9, 0.15), V(-1.05, 2.3, 0.3), V(-0.55, 2.72, 0.2), 0.2, 0.55, { curl: 0.9, dir: V(0.4, 1, 0), palm: V(1, 0, 0) }), arm(V(0.78, 1.9, 0.15), V(1.05, 2.3, 0.3), V(0.55, 2.72, 0.2), 0.2, 0.55, { curl: 0.9, dir: V(-0.4, 1, 0), palm: V(-1, 0, 0) }),
+    loft([V(0, 0, 0), V(0, 0.16, 0), V(0, 0.7, 0), V(0, 1.12, 0), V(0, 1.45, 0.01), V(0, 1.66, 0)], [0.62, 0.52, 0.32, 0.18, 0.27, 0.09], 9, M.dark, { rough: 0.07, fade: [0.85, 0.45, 0, 0, 0, 0] }),
+    drips(V(0, 1.12, 0), 0.17, 0.42, 0.34, 11, M.ice, 0.8), drips(V(0, 0.62, 0), 0.33, 0.6, 0.3, 15, M.ice, 0.85), beads(V(0, 1.12, 0), 0.2, 10, 0.03),
+    put(head(4, 0.42), 0, 1.98, 0.02, -0.06),
+    arm(V(-0.26, 1.55, 0), V(-0.62, 1.42, 0.16), V(-0.72, 1.92, 0.3), 0.07, 0.42, { curl: 0.1, spread: 1.1, palm: V(0.3, 1, 0) }), arm(V(0.26, 1.55, 0), V(0.62, 1.42, 0.16), V(0.72, 1.92, 0.3), 0.07, 0.42, { curl: 0.1, spread: 1.1, palm: V(-0.3, 1, 0) }),
   );
+  for (let k = 0; k < 13; k++) { const a = (k / 13) * 6.283; const [x, z] = [Math.sin(a), Math.cos(a)]; g.add(loft([V(x * 0.1, 1.64, z * 0.1), V(x * 0.3, 1.72 + 0.03 * (k % 2), z * 0.3), V(x * 0.44, 1.66 + 0.07 * (k % 2), z * 0.44)], [[0.04, 0.02], [0.09, 0.02], [0.02, 0.01]], 4, k % 2 ? M.ice : M.dark)); }
   return g;
 }
-// (what it's carrying: the bell itself. 0 is the top of it)
-function knell() {
-  return group(
-    loft([V(0, 0.02, 0), V(0, -0.08, 0), V(0, -0.34, 0), V(0, -0.8, 0), V(0, -1.08, 0), V(0, -1.2, 0)], [0.16, 0.38, 0.5, 0.6, 0.78, 0.92], 12, M.dark, { cap: false }),
-    loft([V(0, -1.1, 0), V(0, -1.2, 0)], [0.84, 0.95], 12, M.ice, { cap: false }), loft([V(0, -0.34, 0), V(0, -0.4, 0)], [0.52, 0.53], 12, M.ice, { cap: false }), loft([V(0, -0.78, 0), V(0, -0.84, 0)], [0.61, 0.63], 12, M.crack, { cap: false }),
-    loft([V(0, -0.9, 0), V(0, -1.26, 0)], [0.05, 0.17], 6, M.ice),
-  );
-}
 
-Object.assign(MAKE, { usher, pallbearer, lid, glutton, soloist, him, her, chaperone, candle, bell, knell });
-Object.assign(SMOKE, { usher: 8, pallbearer: 9, lid: 2, glutton: 9, soloist: 8, him: 12, her: 14, chaperone: 9, candle: 10, bell: 14, knell: 3 });
-Object.assign(BASE, { usher: [0, 1, 0], pallbearer: [0, 0.98, 0], lid: [0, 0, 0], glutton: [0, 0.42, 0], soloist: [0, 0.2, 0], him: [0, 1.3, 0], her: [0, 0.6, 0], chaperone: [0, 0.8, 0], candle: [0, 1, 0], bell: [0, 1.1, 0], knell: [0, -0.6, 0] });
+Object.assign(MAKE, { usher, pallbearer, lid, glutton, soloist, him, her, chaperone, candle, wisher });
+Object.assign(SMOKE, { usher: 8, pallbearer: 9, lid: 2, glutton: 9, soloist: 8, him: 12, her: 14, chaperone: 9, candle: 10, wisher: 9 });
+Object.assign(BASE, { usher: [0, 1, 0], pallbearer: [0, 0.98, 0], lid: [0, 0, 0], glutton: [0, 0.42, 0], soloist: [0, 0.2, 0], him: [0, 1.3, 0], her: [0, 0.6, 0], chaperone: [0, 0.8, 0], candle: [0, 1, 0], wisher: [0, 0.8, 0] });
 // Where each of them bends, for troupe.js: m up its hips are, and its neck
-export const JOINTS = { usher: [1, 1.78], pallbearer: [0.98, 1.6], lid: [-9, 99], glutton: [0.3, 1.4], soloist: [0.3, 1.42], him: [1.3, 2.3], her: [1.35, 2.3], chaperone: [0.9, 2.26], candle: [0.8, 1.74], bell: [1.1, 2.6], knell: [-9, 99], watcher: [-9, 99], carver: [1.75, 3.9], starer: [2.4, 4.7], choirmaster: [0.6, 4.05] };
+export const JOINTS = { usher: [1, 1.78], pallbearer: [0.98, 1.6], lid: [-9, 99], glutton: [0.3, 1.4], soloist: [0.3, 1.42], him: [1.3, 2.3], her: [1.35, 2.3], chaperone: [0.9, 2.26], candle: [0.8, 1.74], wisher: [0.8, 1.72], watcher: [-9, 99], carver: [1.75, 3.9], starer: [2.4, 4.7], choirmaster: [0.6, 4.05] };

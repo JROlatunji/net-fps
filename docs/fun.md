@@ -57,6 +57,7 @@ Since it was put right: four good ones, four games each.
 | What he played (Dec 28) | 5 | 150 s, and that's only when it stops looking | 84% |
 | The rework after it | 69 ±9 | 14 s | 24% |
 | Chaperones, fire, bells, and out in space | 75 ±10 | 12 s | 25% |
+| His changes up to Vurst (no fireworks on Franks, so more of them are only hands) | 76 ±3 | 10 s | 49% |
 
 Before that:
 

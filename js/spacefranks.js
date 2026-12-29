@@ -76,27 +76,17 @@ export class SpaceFranks {
     this.lines = new THREE.LineBasicMaterial({ color: 0xffffff, fog: false });
     this.crackGeo = crack;
     this.pack = make(new THREE.BoxGeometry(0.46, 0.52, 0.2), white);
-    // the wedding's fireworks: one over his shoulder, to let off at you; or a bunch of them strapped to his back, going already
-    const red = game.lambert({ color: 0xff3b52 });
-    const gold = game.lambert({ color: 0xffc94a });
-    const tube = (r, l, x, y, z, tip = 0) => new THREE.CylinderGeometry(tip ? 0.01 : r, r, l, 6).rotateX(Math.PI / 2).translate(x, y, z);
-    this.guns = [make(tube(0.11, 0.95, -0.36, 1.62, 0.1), red), make(tube(0.115, 0.12, -0.36, 1.62, 0.42), gold), make(tube(0.17, 0.26, -0.36, 1.62, 0.7, 1), gold)];
-    const bunch = [];
-    for (let k = 0; k < 5; k++) { const a = -1 + 0.5 * k; const g = new THREE.CylinderGeometry(0.075, 0.075, 0.75, 6); g.rotateZ(-a * 0.45).translate(0.2 * a, 1.5 + 0.1 * Math.cos(a), -0.46); bunch.push(g.toNonIndexed()); const t = new THREE.CylinderGeometry(0.005, 0.12, 0.22, 6); t.translate(0, 0.48, 0).rotateZ(-a * 0.45).translate(0.2 * a, 1.5 + 0.1 * Math.cos(a), -0.46); bunch.push(t.toNonIndexed()); }
-    const all = new THREE.BufferGeometry();
-    for (const n of ['position', 'normal']) all.setAttribute(n, new THREE.Float32BufferAttribute(bunch.flatMap((g) => [...g.attributes[n].array]), 3));
-    this.bunch = make(all, red);
     this.loose = []; // helmets that have come off: { p, v, q, w, t }
     this.lamps = [];
   }
   begin() {
-    (this.n = 0), (this.caps = 0), (this.gunN = 0), (this.litN = 0), (this.lamps.length = 0), (this.fuses ??= []).length = 0;
+    (this.n = 0), (this.caps = 0), (this.lamps.length = 0);
   }
   // One of them. o: { x, y, z, yaw, do, t, v, back (it's on the wrong way round), hat, flash, tint, id }
   put(o) {
     if (!this.ok || this.n >= this.max) return;
     const i = this.n++;
-    let name = o.do === 'trip' ? 'Trip' : ['wind', 'hit'].includes(o.do) ? 'Claw' : o.lit && ['go', 'out'].includes(o.do) ? 'Panic' : o.do === 'go' && o.back ? 'Blind' : LOOPS[o.do] ?? 'Rush';
+    let name = o.do === 'trip' ? 'Trip' : ['wind', 'hit'].includes(o.do) ? 'Claw' : o.do === 'go' && o.back ? 'Blind' : LOOPS[o.do] ?? 'Rush';
     if (name === 'Rush' && o.v < 0.4) name = 'Idle';
     const b = this.clips[name];
     const rate = name === 'Rush' ? Math.min(1.8, Math.max(0.6, o.v / this.pace)) : 1;
@@ -108,8 +98,6 @@ export class SpaceFranks {
     this.crowd.set(i, _m, b, frameAt(b, t, LOOPED.has(name)), o.flash ?? 0, o.tint);
     const at = (j) => _j.fromArray(this.crowd.data, (i * this.crowd.J + j) * 16);
     this.pack.setMatrixAt(i, _k.copy(at(this.spine)).multiply(_t.makeTranslation(0, 1.02, -0.36)));
-    if (o.gun) { for (const m of this.guns) m.setMatrixAt(this.gunN, at(this.spine)); this.gunN++; if (o.do === 'aim') this.fuses.push({ p: V(-0.36, 1.62, -0.42).applyMatrix4(at(this.spine)), big: 0.5 + 1.6 * o.t }); }
-    if (o.lit) this.bunch.setMatrixAt(this.litN++, at(this.spine)), this.fuses.push({ p: V(0, 2.2, -0.5).applyMatrix4(at(this.spine)), big: 2 });
     if (!o.hat) return;
     const c = this.caps++;
     _k.copy(at(this.head)).multiply(_t.makeTranslation(0, this.top - 0.24, 0.02));
@@ -138,14 +126,12 @@ export class SpaceFranks {
     }
     this.loose = this.loose.filter((o) => o.t < (o.to ? 60 : 9));
     this.crowd.finish(this.n);
-    for (const m of this.guns) (m.count = this.gunN), (m.instanceMatrix.needsUpdate = true);
-    (this.bunch.count = this.litN), (this.bunch.instanceMatrix.needsUpdate = true);
     (this.pack.count = this.n), (this.pack.instanceMatrix.needsUpdate = true);
     for (const m of this.cap) (m.count = this.caps), (m.instanceMatrix.needsUpdate = true);
   }
   dispose() {
     if (!this.ok) return;
-    for (const m of [...this.crowd.meshes, ...this.cap, ...this.guns, this.bunch, this.pack]) m.removeFromParent(), m.dispose();
+    for (const m of [...this.crowd.meshes, ...this.cap, this.pack]) m.removeFromParent(), m.dispose();
     this.crowd.texture?.dispose(), this.crackGeo.dispose(), this.lines.dispose();
   }
 }

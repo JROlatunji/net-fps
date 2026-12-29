@@ -63,7 +63,8 @@ export const GLUTTON = 37; // one that goes off;
 export const COUPLE = 38; // and half of a very happy couple. (Its Chorister's a SINGER, and its Watcher a WATCHER)
 export const CHAPERONE = 39; // one that nobody can hurt whoever it's looking after (rites.js);
 export const CANDLE = 40; // one that sets the deck alight;
-export const BELLRINGER = 41; // and one with a church bell
+// (41 was the Bellringer: he's out, and Vurst's got his slam. The Groom, Dec 28. The number stays his, or everybody after him moves up)
+export const WISHER = 42; // and one with lights going round its head, that it sends after you
 export const devotee = (kind) => kind >= CULTIST; // (any of the cult: there's nothing wet in them, and they go into their own eye. implode.js)
 export const intern = (kind) => kind === INTERN || kind === DRESSED || kind === PSYCHO;
 export const crawls = (id, kind) => kind !== PSYCHO && id % 5 < 2; // (some of them never get up off the floor, and they're quicker)
@@ -122,7 +123,8 @@ export const KINDS = [
   { name: 'The Couple', hp: 501, run: 0, reach: 0, dmg: 0, windup: 1, radius: 0.7, height: 2.9, boss: true, own: true },
   { name: 'Chaperone', hp: 260, run: 0, reach: 0, dmg: 0, windup: 1, radius: 0.45, height: 2.9, own: true },
   { name: 'Candlelighter', hp: 210, run: 0, reach: 0, dmg: 0, windup: 1, radius: 0.42, height: 2.4, own: true },
-  { name: 'Bellringer', hp: 560, run: 0, reach: 0, dmg: 0, windup: 1, radius: 0.95, height: 3.3, boss: true, own: true },
+  { name: 'Bellringer', hp: 560, run: 0, reach: 0, dmg: 0, windup: 1, radius: 0.95, height: 3.3, boss: true, own: true }, // (nobody, now)
+  { name: 'Well-wisher', hp: 240, run: 0, reach: 0, dmg: 0, windup: 1, radius: 0.5, height: 2.6, own: true },
 ];
 // In the random city they're quicker and nastier (Jamal, Dec 23: "scarier, faster
 // and more aggressive"; every number Claude's, NOT approved). You sprint at 8.5

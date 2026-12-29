@@ -33,21 +33,13 @@ export const PLUG = { x: 0, y: 4, z: Z(58.7) }; // where the magnet goes
 export const HILL = { x: 0, z: Z(54), rx: 7, rz: 5, y: 3 }; // the ring you've got to be in
 export const inRing = (m) => m.y > HILL.y && ((m.x - HILL.x) / HILL.rx) ** 2 + ((m.z - HILL.z) / HILL.rz) ** 2 < 1;
 export const RIFTS = [[-19, 2, Z(41.5)], [19, 2, Z(41.5)], [-13, 4, Z(55.5)], [13, 4, Z(55.5)]]; // [x, y, z]: where the ones who shoot come out
-// Where a Chaperone stands (rites.js): down the Gallery, and out on the Boom, on the bottom tier, and then the middle one. Which way it's looking, to begin with; and somewhere to shoot it from. (The Gallery's are round the corner from
-// its doors, and the Boom's are behind what's left of its side: you've got to be in there.)
-export const POSTS = [
-  { stand: [-22.5, 0, Z(14.3)], yaw: Math.PI / 2, spot: [-25.9, 0, Z(16.4)] },
-  { stand: [31.2, 0, Z(17)], yaw: Math.PI, spot: [31, 0, Z(10.4)] },
-  { stand: [-22.5, 2, Z(35.8)], yaw: Math.PI / 2, spot: [-25.9, 2, Z(33.4)] },
-  { stand: [31.2, 2, Z(24.2)], yaw: 0, spot: [31, 2, Z(29.4)] },
-];
 // What's floating off either side, two to a tier (the Groom, Dec 28: “the sides of the platform off in space should also be jump packable to and serve a purpose, with enemies there as well as vantage points for shooting”).
-// box: [x0, x1, z0, z1], y. A wall along the near side, so whoever's on it can't be got at from the deck, with a gap at each end; a step up against it, to shoot over it from; low things to hide behind; a post for a Chaperone; and where to jump from and to, there and back
+// box: [x0, x1, z0, z1], y. A wall along the near side, so whoever's on it can't be got at from the deck, with a gap at each end; a step up against it, to shoot over it from; low things to hide behind; where a Chaperone stands: out on the near edge (front), or behind the wall of it (post); and where to jump from and to, there and back
 const isle = (e, tier, x, z0, y, from) => { // e: -1 the left, 1 the right; x: its near edge; from: where on the deck you go from
   const [far, z1] = [x + e * 10, z0 + 10];
   const X = (m) => x + e * m; // (m in from the near edge)
   const span = (a, b, c, d) => [Math.min(X(a), X(b)), Math.max(X(a), X(b)), c, d];
-  return { e, tier, y, box: [Math.min(x, far), Math.max(x, far), z0, z1], wall: span(1.6, 2, z0 + 2.4, z1 - 2.4), step: span(2, 4, z0 + 5.4, z0 + 7.6), low: [span(4.6, 5.8, z0 + 1, z0 + 3.4), span(5.4, 6.6, z1 - 3.2, z1 - 0.8)], post: [X(3), y, Z(z0 + 3.9)], yaw: (e * Math.PI) / 2,
+  return { e, tier, y, box: [Math.min(x, far), Math.max(x, far), z0, z1], wall: span(1.6, 2, z0 + 2.4, z1 - 2.4), step: span(2, 4, z0 + 5.4, z0 + 7.6), low: [span(4.6, 5.8, z0 + 1, z0 + 3.4), span(5.4, 6.6, z1 - 3.2, z1 - 0.8)], front: [X(0.9), y, Z(z0 + 5)], post: [X(3), y, Z(z0 + 3.9)], yaw: (e * Math.PI) / 2,
     spots: [[X(7), y, Z(z0 + 2.2)], [X(7.6), y, Z(z1 - 2)], [X(3.4), y, Z(z0 + 1.3)], [X(8.4), y, Z(z0 + 5)]], land: [X(3.6), y, Z(z0 + 1.6)], over: [X(1), y, Z(z0 + 1.3)], from };
 };
 export const ISLES = [

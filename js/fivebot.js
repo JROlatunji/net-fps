@@ -1,8 +1,8 @@
 // What a bot does in level 3's last fight as a gunfight (gunfight.js): where it goes, and what it shoots. decksbot.js asks. scripts/test-gunfight-people.mjs plays pretend people with the same two, and worse aim.
 // how: 'smart' does what each of them wants (docs/level-3-gunfight.md, “The quick way”); 'nearest' shoots whatever's nearest, lids and glass and all.
-import { BELLRINGER, CANDLE, CHAPERONE, CHASING, CLIMBING, COUPLE, GLUTTON, KINDS, KNEELER, PALLBEARER, SINGER, SPACER, USHER, WATCHER } from './horde.js';
+import { CANDLE, CHAPERONE, CHASING, CLIMBING, COUPLE, GLUTTON, KINDS, KNEELER, WISHER, PALLBEARER, SINGER, SPACER, USHER, WATCHER } from './horde.js';
 import { clearLine, rayWall } from './geo.js';
-import { HILL, ISLES, PLUG, POSTS, SPOTS, Z, edge, isleAt, sealed } from './tiers.js';
+import { HILL, ISLES, PLUG, SPOTS, Z, edge, isleAt, sealed } from './tiers.js';
 import { lightOf, shield, slot } from './foes.js';
 import { inFire, warded } from './rites.js';
 
@@ -32,12 +32,12 @@ export function target(world, V, p, how = 'smart') {
       else if (k === USHER) score -= f?.led ? 9 : 3;
       else if (k === CHAPERONE) score -= 26;
       else if (k === CANDLE) score -= 6;
-      else if (k === BELLRINGER) score -= f?.do === 'open' ? 16 : -4;
+      else if (k === WISHER) score -= 7;
       else if (k === WATCHER) score -= 30;
       else if (k === SPACER) score -= f?.do === 'tug' ? 40 : f?.do === 'panic' || f?.do === 'stuck' ? -14 : 0;
       else if (k === GLUTTON) { let n = 0; for (let j = 0; j < h.used; j++) if (h.on[j] && j !== i && Math.hypot(h.x[j] - h.x[i], h.z[j] - h.z[i]) < 3.6) n++; score += d < 3.4 ? 20 : n ? -5 - 3 * n : d < 7 ? -4 : 9; }
       else if (k === COUPLE) score -= f?.do === 'reel' ? 14 : 2;
-      else if (L) score += ['jam', 'stare', 'sing', 'reel'].includes(L.do) ? -24 : 26;
+      else if (L) score += ['stun', 'stare', 'sing', 'reel'].includes(L.do) ? -24 : L.what === 'vurst' ? 4 : 26;
       if (k === KNEELER && d < 6) score -= 7;
     } else if (L) score += 4;
     if (best && score >= best.score) continue;
@@ -57,7 +57,7 @@ export function place(world, V, p, mine, of, how = 'smart') {
   // (in the air on the way: see it through, whichever way that was)
   if (!m.g && p.flying) return { job: 'fly', at: ISLES[p.flying[0]].land, fly: p.flying };
   const on = isleAt(m.x, m.y, m.z);
-  const out = [...V.f.all.values()].filter((f) => f.isle && f.do !== 'out' && ISLES[f.isle - 1].tier === (sealed(V) < 0 ? 2 : sealed(V)));
+  const out = [...V.f.all.values()].filter((f) => f.isle && !f.front && f.do !== 'out' && ISLES[f.isle - 1].tier === (sealed(V) < 0 ? 2 : sealed(V)));
   if (on >= 0) {
     if (!out.some((f) => f.isle === on + 1)) return { job: 'fly', at: ISLES[on].from, fly: (p.flying = [on, 'back']) };
     p.flying = null;
@@ -97,11 +97,21 @@ export function place(world, V, p, mine, of, how = 'smart') {
   }
   if (L?.what === 'vurst') {
     const i = slot(h, L.id);
-    // (something solid behind you, and out of his way once he's picked his line)
     if (i >= 0 && how === 'smart') {
+      // (out of the way of whatever he's about to do; and near enough, when he's down)
       const [x, z] = [m.x - h.x[i], m.z - h.z[i]];
-      if (L.do === 'charge' || (L.do === 'wind' && L.t < 0.3)) { const s = -Math.sin(h.yaw[i]) * z + Math.cos(h.yaw[i]) * x > 0 ? 1 : -1; return { job: 'dodge', at: [m.x + Math.cos(h.yaw[i]) * 5 * s, m.y, m.z - Math.sin(h.yaw[i]) * 5 * s], exact: true, run: true }; }
-      return { job: 'bait', at: [((mine % 4) - 1.5) * 6 + 1.5 + sway * 1.5, 0, Z(22.2)], exact: true };
+      const d = Math.hypot(x, z) || 1;
+      const [fx, fz] = [-Math.sin(h.yaw[i]), -Math.cos(h.yaw[i])];
+      const off = x * fz - z * fx > 0 ? 1 : -1;
+      const inside = (at) => [Math.max(-25, Math.min(25, at[0])), 0, Math.max(Z(20), Math.min(Z(2), at[2]))];
+      const side = (by) => ({ job: 'dodge', at: inside([m.x + fz * by * off, 0, m.z - fx * by * off]), exact: true, run: true });
+      if ((L.do === 'wind' && L.t < 0.5) || (L.do === 'charge' && x * fx + z * fz > 0)) return side(6);
+      if (L.do === 'sweep' && d < 9) return { job: 'dodge', at: inside([m.x + (x / d) * 7, 0, m.z + (z / d) * 7]), exact: true, run: true };
+      if (L.do === 'rend') { const a = Math.atan2(-x, -z); const near = Math.min(...L.lanes.map((q) => Math.abs(Math.atan2(Math.sin(a - q), Math.cos(a - q))) * d)); if (near < 1.5) return side(2.4); }
+      if (L.do === 'leap' && L.to_ && Math.hypot(m.x - L.to_[0], m.z - L.to_[1]) < 4.5) return { job: 'dodge', at: inside([m.x + (m.x - L.to_[0] || 1) * 4, 0, m.z + (m.z - L.to_[1]) * 4]), exact: true, run: true };
+      const a = mine * 1.9 + 0.5 * Math.sin(world.time * 0.6 + mine);
+      const r = L.do === 'stun' ? 6 : 12;
+      return { job: 'bait', at: inside([h.x[i] + Math.sin(a) * r, 0, h.z[i] + Math.cos(a) * r]), exact: true };
     }
   }
   // (he's looking: behind one of the tall ones, unless he's looking the other way)
@@ -112,10 +122,9 @@ export function place(world, V, p, mine, of, how = 'smart') {
   }
   if (L?.what === 'futlong') return { job: 'boss', at: [((mine % 5) - 2) * 4 + 3 * sway, 4, Z(46.6)] };
   if (how === 'smart') {
-    // (one of them to each Chaperone: down the side it's on)
-    const posts = [...V.f.all.values()].filter((f) => f.kind === CHAPERONE && f.post).map((f) => f.post - 1);
-    const n = of < 3 ? posts[mine % Math.max(1, posts.length)] : posts.find((q) => mine % 4 === q % 2 + 1);
-    if (n !== undefined && c.hp > c.maxHp * 0.4) return { job: 'round', at: POSTS[n].spot, exact: true, run: true };
+    // (a Chaperone that's out in the open: near enough to shoot it)
+    const c1 = [...V.f.all.values()].find((f) => f.kind === CHAPERONE && f.front);
+    if (c1 && mine % 2 === 0 && c.hp > c.maxHp * 0.4) { const o = ISLES[c1.isle - 1]; return { job: 'round', at: [o.e * 24, o.tier * 2, Z(Math.min(10.5, o.box[2] + 5 + (mine >> 1) * 1.5))], exact: true, run: true }; }
     // (round the side of a wall of lids, half of them each way. On your own, whichever's nearer)
     const w = V.walls?.[0];
     if (w && Math.abs(w.y - m.y) < 1.5 && (mine % 2 || of < 3)) {
@@ -173,5 +182,5 @@ export function flight(p, [n, way]) {
 // (in it already: see it through)
 const domeAt = (f, m) => Math.hypot(m.x - f.at[0], m.z - f.at[2]) < f.R;
 void CHASING;
-// Is there a ring coming, off a bell? Then now's the time to jump
+// Is there a ring coming, off a slam? Then now's the time to jump
 export const jumpRing = (V, m) => (V.f?.waves ?? []).some((w) => { const d = Math.hypot(m.x - w.x, m.z - w.z) - w.r; return d > 0.2 && d < 2.6 && Math.abs(m.y - w.y) < 0.6; });
