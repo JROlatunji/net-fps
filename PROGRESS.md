@@ -479,3 +479,4 @@ errors, real frame rate.
 - Dec 29: **level 3's last fight: leave a bubble, and the boss lets them out** (his): Vurst charges through it, Fûtlong looks at it. Balanced again.
 - Dec 29: **the monsters' names** (his): the last one's Yog-Sausoth (it was Dogithuluru), and so Shub-Dogoth had to be called something else: Frankthulhu, which is Claude's, NOT approved. Both are in `js/names.js`; the code and older notes still say Shub-Dogoth.
 - Dec 29: **level 1's monster is Fran-Kthulu** (his; in place of Frankthulhu). `js/names.js`.
+- Dec 29: **the cake going into orbit, end of level 1** (his: “the camera following it up into orbit and flying past the international space station”). You go up right behind it: over the roofs, all of New York below, the clouds, then past the station and off till it's a twinkle. `js/skyward.js`, times in `DEATH` (director.js); the scene's 22.8 s now, was 14.2. The spacewalker who watches it go is Claude's, NOT approved.

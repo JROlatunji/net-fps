@@ -39,7 +39,7 @@ import { KNEELER,
 import { gateOn, setGates, rayWall } from './geo.js';
 import { roomFor } from './tvroom.js';
 import { haulShot } from './haulshot.js';
-import { Scenery } from './scenery.js';
+import { Scenery, cakeUp } from './scenery.js';
 import { GULP as SWALLOW, inBelly, BRIDE, CHEM, GLASS, LAB, PIT, UP, WARD, hallOf, CAR as LAB_CAR, sideOf } from './level2.js';
 import { Lab } from './lab.js';
 import { layGarden } from './garden.js';
@@ -72,6 +72,7 @@ import { winds } from './pewplan.js';
 import { recorder } from './record.js'; // BARRECORD: temporary, playtesting only
 import { SkipButton } from './skipscene.js'; // SKIPSCENE: temporary, playtesting only
 import { DEATH, EMERGE } from './director.js';
+import { Skyward } from './skyward.js';
 import { StreetMark } from './hotdogmark.js';
 import { LINES, START2 } from './grace.js';
 import { DRINKING, WHY } from './drinks.js';
@@ -254,6 +255,7 @@ const INDOORS = new Set(['floorboards', 'shopfloor']); // (a ceiling overhead: m
 const GAIT = { STILL: 0.3, MOVE: 0.5, HOLD: 0.35 };
 
 const _v = new THREE.Vector3();
+const _up = new THREE.Vector3();
 const _w = new THREE.Vector3();
 const _m = new THREE.Matrix4();
 const _m2 = new THREE.Matrix4();
@@ -533,6 +535,7 @@ export class Game {
     this.bots = null;
     this.obs = null;
     stopDownCam(this);
+    this.skyward?.dispose(), (this.skyward = undefined), this.shade?.remove(), (this.shade = undefined);
     this.switchOff.stop();
     if (this.hud.cardOn) this.hud.shutCard();
     this.hud.setLobby(null);
@@ -649,6 +652,7 @@ export class Game {
     this.mapN = MAP.n;
     if (this.scenery === this.block.scenery) this.scenery.root.visible = this.city.visible = false;
     else {
+      this.skyward?.dispose(), (this.skyward = undefined), this.shade?.remove(), (this.shade = undefined);
       this.scenery.dispose();
       this.city.removeFromParent();
       this.city.traverse((o) => o.isMesh && (o.geometry.dispose(), o.isInstancedMesh && o.dispose()));
@@ -1892,6 +1896,7 @@ export class Game {
     this.weapon.visible = T < 0; // (your own arm's out of shot)
     if (T < 0) {
       this.streetMark?.hide();
+      if (this.skyward) this.landed(dt);
       if (this.cutT === undefined) return;
       // back to your own eyes
       this.cutOut = Math.max(0, (this.cutOut ?? 0.7) - dt);
@@ -1904,6 +1909,7 @@ export class Game {
     // (its own clock, kept near the host's: snapshots come in steps)
     this.cutT = this.cutT === undefined || Math.abs(this.cutT - T) > 0.3 ? T : this.cutT + dt;
     this.cutOut = undefined;
+    if (dying && this.upward()) return;
     const boss = dying ? [...this.dogs.values()].find((o) => o.kind === FRANKEN) : null;
     const { x, z } = boss ?? (dying ? (this.cutAt ?? FRANKEN_START) : FRANKEN_START);
     this.cutAt = { x, z };
@@ -1921,9 +1927,8 @@ export class Game {
       [DEATH.burp + 0.1, [-0.4, 1.4, 3.8], [0, 0.1, 0]],
       // and up after the cake (from the south of it, wherever it was till then)
       [DEATH.launch, [-1.2, 0.7, 6.2], [0, 1, 0]],
-      [DEATH.launch + 0.9, [-2.2, 0.6, 9], [0.8, 6, -3]],
-      [DEATH.star - 0.5, [-3, 0.6, 11], [15, 48, -42]],
-      [DEATH.end, [-3, 0.6, 11], [19, 60, -52]],
+      [DEATH.launch + 0.5, [-1.7, 0.5, 7.4], [0.3, 4.6, -1]],
+      [DEATH.end, [-3, 0.6, 11], [0.8, 7, -3]],
     ] : [
       // [s, camera, looking at] from the pool
       // (down at the street, as it's burnt into it; up over all of it; and down again as it opens)
@@ -1955,8 +1960,35 @@ export class Game {
     const j = (f) => q * Math.sin(this.time * f);
     this.camera.position.set(x + cx * cs + cz * sn + j(37), mix(1, 1) + j(43), z - cx * sn + cz * cs);
     this.camera.lookAt(x + mix(2, 0), mix(2, 1), z + mix(2, 2));
+    // (and off you go after it: right behind it, by the time it's over the roofs)
+    const gone = dying ? this.cutT - DEATH.launch : -1;
+    if (gone > 0.3) {
+      const chase = ease(clamp01((gone - 0.3) / 0.62));
+      cakeUp(gone, { x, z }, _v), _q.copy(this.camera.quaternion);
+      this.camera.position.lerp(_up.set(_v.x + 0.7, _v.y - 3.3, _v.z + 2.8), chase ** 1.4), this.camera.lookAt(_v.x, _v.y + 0.5 * chase, _v.z), this.camera.quaternion.slerp(_q, 1 - ease(clamp01((gone - 0.3) / 0.3)));
+    }
     this.cutPos = this.camera.position.clone();
     this.cutQuat = this.camera.quaternion.clone();
+  }
+
+  // The cake's on its way to space, and you're going with it (skyward.js): put together a bit a frame while the thing's still dying. True while that's all there is to see
+  upward() {
+    if (this.cutT > 0.5 && this.scenery.cake) this.skyward ??= new Skyward(this, this.scenery.cake);
+    if (!this.skyward) return false;
+    if (this.cutT < DEATH.sky) return this.skyward.prepare(), false;
+    this.hud.setCinematic(true);
+    this.blackout(this.skyward.film(this.cutT));
+    return true;
+  }
+  // and you're back in the street
+  landed(dt) {
+    if (this.skyward.root.visible) this.skyward.back(), (this.dusk = 1);
+    this.dusk = Math.max(0, (this.dusk ?? 0) - dt / 0.6), this.blackout(this.dusk);
+    if (!this.dusk) this.skyward.dispose(), (this.skyward = undefined);
+  }
+  blackout(k) {
+    this.shade ??= document.body.appendChild(Object.assign(document.createElement('div'), { className: 'blackout' }));
+    this.shade.style.cssText = `position:fixed;inset:0;background:#000;pointer-events:none;z-index:2;opacity:${k}`, (this.shade.hidden = !k);
   }
 
   // The TV's camera: third person, on whoever's in the thick of it. It stays on

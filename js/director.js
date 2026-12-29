@@ -689,8 +689,11 @@ export const DEATH = {
   under: 8.7, // yanked down
   burp: 9.3,
   launch: 9.9, // and that's the cake, off into orbit (the Groom, Dec 23)
-  star: 13.1, // a twinkle
-  end: 14.2,
+  // up past the roofs, with you right behind it; over the whole city; out where the space station is; and then it's a twinkle (skyward.js; the Groom, Dec 29)
+  sky: 11.1,
+  space: 14.7,
+  star: 21.6,
+  end: 22.8,
   low: -3.4, // m, all of it under
 };
 export const cutscene = (world) => world.dir?.stage === 'space' || world.dir?.stage === 'ambush' || world.dir?.stage === 'nearly' || (world.dir?.stage === 'leaps' && Boolean(world.dir.lv?.lock)) || (world.dir?.stage === 'franken' && [MASS.EMERGE, MASS.DYING].includes(world.horde.mass?.ph)) || (world.dir?.stage === 'leave' && world.dir.go !== undefined) || world.dir?.stage === 'spill' || (world.dir?.stage === 'bride' && WATCHING.has(world.dir.c?.act));
@@ -790,7 +793,7 @@ function die(w, d, dt) {
   if (pool) pool.r = D.pool * smooth(Math.min(1, 0.05 + (T - D.open) / 1.1)) * (1 - 0.95 * smooth(Math.min(1, Math.max(0, (T - D.burp) / 0.7))));
   if (before === 0) beat('choke');
   for (const what of ['blow', 'limp', 'open', 'sink', 'grope', 'under', 'burp', 'launch', 'star']) if (hit(D[what])) beat(what);
-  if (hit(D.launch + 0.7)) say(w, 'space1');
+  if (hit(D.space + 0.5)) say(w, 'space1');
   if (T < D.end) return;
   if (i >= 0) removeHotdog(h, i);
   w.hazards.length = 0;

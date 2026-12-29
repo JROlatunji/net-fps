@@ -298,8 +298,8 @@ for (let n = 1; n <= 16; n++) {
   assert.ok(!damageHotdog(w.horde, boss(), 1e9, 0, 0, 0, 0, w.events, 'p0', 'heavy', w.time));
   tickWorld(w, TICK);
   assert.equal(w.horde.alive, 1);
-  for (t = 0; cutscene(w) && t < 20; t += TICK) tickWorld(w, TICK);
-  assert.ok(t > 13.5 && t < 15, 'its death (and the cake going up) ran ' + t);
+  for (t = 0; cutscene(w) && t < 30; t += TICK) tickWorld(w, TICK);
+  assert.ok(t > 22 && t < 23.5, 'its death (and the cake going up) ran ' + t);
   assert.equal(p.c.hp, 1);
   assert.ok(!w.horde.on[boss()]);
   assert.equal(w.checkpoint, 2);

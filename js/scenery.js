@@ -195,6 +195,9 @@ function fallbackCake() {
   return cake;
 }
 
+// Where the cake is, t s after it's been burped up from `at`: slow enough at first to see what it is
+export const cakeUp = (t, at, to) => to.set(at.x + 1.6 * t * t, 3.4 * t + 33 * t ** 3 - 0.6, at.z - 4.5 * t * t);
+
 export class Scenery {
   constructor(game) {
     this.game = game;
@@ -790,43 +793,24 @@ export class Scenery {
   }
 
   // The end of it (director.js DEATH): the cake comes back up out of the pool on
-  // its last burp, and off over the skyline into orbit
+  // its last burp, and off up over the roofs. (From there on: skyward.js)
   launchCake(d) {
     const T = d.st === 'franken' && d.boss?.[3] === MASS.DYING ? (d.cut ?? d.boss[8]) : -1;
     const up = T >= DEATH.launch;
     if (up !== Boolean(this.launched)) {
-      // (lit up, or it's dark on a dark sky)
+      // (lit up a bit, or it's dark on a dark sky)
       this.launched = up;
-      this.cake.traverse((o) => o.isMesh && [o.material].flat().forEach((m) => m.color?.setScalar(up ? 2.4 : 1)));
+      this.cake.traverse((o) => o.isMesh && [o.material].flat().forEach((m) => m.color?.setScalar(up ? 1.4 : 1)));
     }
-    if (!up) return void (this.star && (this.star.visible = false));
+    if (!up) return;
     const at = d.cutAt ?? CITY.at;
-    const u = clamp01((T - DEATH.launch) / (DEATH.star - DEATH.launch));
     const cake = this.cake;
-    cake.visible = u < 1;
-    // (slow enough at first to see what it is)
-    const rise = 5 * u + 87 * u ** 3;
-    cake.position.set(at.x + 26 * u ** 3, rise - 0.6, at.z - 70 * u ** 2.6);
-    cake.rotation.set(1.1 * u + 0.3 * Math.sin(u * 14), 9 * u, 0.5 * Math.sin(u * 9));
+    const t = Math.max(0, T - DEATH.launch);
+    cake.visible = T < DEATH.sky + 0.1;
+    cakeUp(t, at, cake.position);
+    cake.rotation.set(0.9 * t + 0.25 * Math.sin(t * 9), 5.5 * t, 0.35 * Math.sin(t * 7));
     cake.showTiers?.(7, false, 0);
-    cake.scale.setScalar((cake.showTiers ? 0.48 : 1) * (1.2 + 5 * u * u));
-    // the twinkle, where it was last seen
-    if (!this.star) {
-      const g = new THREE.BufferGeometry();
-      const pts = [];
-      for (let k = 0; k < 8; k++) for (const [r, a] of [[0, 0], [k % 2 ? 0.45 : 0.18, k], [k % 2 ? 0.18 : 0.45, k + 1]]) pts.push(Math.cos((a * TURN) / 8) * r, Math.sin((a * TURN) / 8) * r, 0);
-      for (let k = 0; k < 4; k++) for (const [r, a] of [[0.16, k - 0.35], [1, k], [0.16, k + 0.35]]) pts.push(Math.cos((a * TURN) / 4) * r, Math.sin((a * TURN) / 4) * r, 0);
-      g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-      this.star = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xfff6d8, fog: false, side: THREE.DoubleSide }));
-      this.scene.add(this.star);
-    }
-    const s = (T - DEATH.star + 0.05) / 0.9;
-    this.star.visible = s > 0 && s < 1;
-    if (!this.star.visible) return;
-    this.star.position.set(at.x + 26, 91.9, at.z - 70);
-    this.star.quaternion.copy(this.game.camera.quaternion);
-    this.star.rotateZ(s * 1.2);
-    this.star.scale.setScalar(9 * Math.sin(Math.PI * Math.min(1, s * 1.3 + 0.1)) + 0.01);
+    if (!cake.showTiers) cake.scale.setScalar(1.2);
   }
 
   // The Canal Street station (level1.js METRO): the green globes and the sign
