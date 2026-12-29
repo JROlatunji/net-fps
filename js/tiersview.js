@@ -445,6 +445,7 @@ export class TiersView {
     if (d?.st === 'decks' && k && this.act === 'clear' && this.since > GOT.from) return this.party(dt);
     if (this.got) this.got.dispose(), (this.got = null), (this.partying = false), this.undim();
     const on = d?.st === 'decks' && k && this.act === 'late' && this.since > D.over;
+    if (d?.st === 'decks' && k && this.act === 'late' && !on) (this.doom ??= new Doom(this.view, this.cake)).prepare();
     if (!on) { if (this.filming) (this.filming = false), this.doom?.stop(), this.undim(); return false; }
     const { game } = this;
     this.doom ??= new Doom(this.view, this.cake);

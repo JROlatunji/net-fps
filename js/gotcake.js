@@ -46,12 +46,14 @@ export class GotCake {
     this.board();
   }
   // Everybody, as they've been since the cake chose them, in a ring round her
-  board() {
+  // (only: just the one of them, by number. Gives how many there are)
+  board(only) {
     const { game } = this;
     const all = Object.values(game.net?.roster?.() ?? {}).map((o) => guestRole(o?.char)).filter((c) => ARMS.some((a) => a.who === c)).slice(0, 16);
     if (!all.length) all.push('groom');
     all.sort((a, b) => (b === 'groom') - (a === 'groom'));
     all.forEach((char, n) => {
+      if (only !== undefined && n !== only) return;
       const a = castModel(char);
       if (!a) return;
       const f = game.crewFigure(a);
@@ -72,8 +74,9 @@ export class GotCake {
       const step = Math.min(0.72, (Math.PI * 2) / all.length);
       const t = (n % 2 ? 1 : -1) * Math.ceil(n / 2) * step;
       f.root.position.set(AT.x + Math.sin(t) * (WIDE / 2 + 1.5), AT.y, AT.z + Math.cos(t) * (WIDE / 2 + 1.5));
-      this.root.add(f.root), this.crew.push({ f, bones, t, n });
+      this.root.add(f.root), this.crew.push({ f, bones, t, n, char, kit, suit, cloth });
     });
+    return all.length;
   }
   spin(o, name, x, y, z) {
     const a = o.bones[name];
