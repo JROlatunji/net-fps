@@ -9,6 +9,7 @@ const some = (n, k = 1) => (((Math.sin(n * 127.1 + k * 311.7) * 43758.5453) % 1)
 export const NECK = V(0, 1.5, -0.12); // what its head turns on
 const HIP = V(0, 0.36, -0.3); // and what it goes down on its face about
 export const DOWN = 1.42; // how far it goes over, all the way down
+export const UP = 0.78; // and how much taller it is stood up (bow: less than nothing), with its robe all the way down to the floor
 
 // Part of a body: rings along a line, r across. fade: how far gone each ring is (0 all there, 1 nothing but light); arm: how much of the lift of its arms it gets
 class Shape {
@@ -90,6 +91,7 @@ const VERT = (out) => `
     vL = p + who.y * 9.;
     // down on its face: everything above its hips goes over, and its arms go out along the ground
     vec3 q = sm;
+    if (who.z < 0.) { float k = smoothstep(.06, .55, position.y); p.y -= who.z * ${UP.toFixed(2)} * k; p.z = mix(p.z, p.z * .45 - .05, -who.z * (1. - k)); p.x *= 1. + .25 * who.z * (1. - k); vL.y += k * who.z * .3; }
     if (fade.z > 0. && who.z > .001) {
       p.y += fade.y * who.z * .3;
       float a = who.z * fade.z * ${DOWN.toFixed(3)};
@@ -233,7 +235,7 @@ export class Devoted {
       if (i < SHELLS) this.bodies[1].setMatrixAt(i, _m);
       if (i < SMOKING) for (let k = 0; k < PUFFS; k++) this.sugar.setMatrixAt(i * PUFFS + k, _m);
       const bow = o.bow ?? 0;
-      _p.copy(NECK).sub(HIP).applyAxisAngle(_x, bow * DOWN).add(HIP);
+      _p.copy(NECK).sub(HIP).applyAxisAngle(_x, Math.max(0, bow) * DOWN).add(HIP), (_p.y += Math.max(0, -bow) * UP);
       _h.compose(_p.applyMatrix4(_m), o.look, big);
       this.heads.forEach((h, k) => (k !== 1 || i < SHELLS) && h.setMatrixAt(i, _h));
       this.who.setXYZ(i, o.reach ?? 0, o.id ?? some(i), bow);

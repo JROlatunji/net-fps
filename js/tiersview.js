@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { castModel } from './cast.js';
 import { Doom } from './doom.js';
-import { GOT, GotCake } from './gotcake.js';
+import { W } from './homeward.js';
+import { Rescue } from './rescue.js';
 import { Haul } from './haul.js';
 import { D, SHORT } from './doomed.js';
 import { BLOCKS, BOOM, COVER_GATES, CRATES, FLIGHTS, GALLERY, HILL, ISLES, LOW, MODULE, PLUG, RAILS, RIFTS, SCREENS, SMASHED, STEPS, TALL, TIERS, VEILS, WRECKS, Z } from './tiers.js';
@@ -334,7 +335,7 @@ export class TiersView {
     for (const m of this.tears) (m.hot = Math.max(0, m.hot - dt * 0.8)), (m.u.open.value = 0.25 + 1.1 * m.hot), m.scale.set(0.95 + 0.5 * m.hot, 1.25 + 0.3 * m.hot, 1);
     this.fall(act, dt, time);
     this.haul ??= new Haul(this.root);
-    if (this.cake) this.haul.update(this.at, this.cake.position, this.big ?? 68, { k: this.k, on: won || k.in, back: hill && k.bk, show: hill || (won && this.since < GOT.from) }, dt, time);
+    if (this.cake) this.haul.update(this.at, this.cake.position, this.big ?? 68, { k: this.k, on: won || k.in, back: hill && k.bk, show: hill || (won && this.since < W.circle) }, dt, time);
     this.hum(hill ? this.k : 0, hill && k.bk, dt);
     for (const [i, o] of this.sparks.entries()) {
       if (!o || o.t > o.life) continue;
@@ -442,8 +443,8 @@ export class TiersView {
   // --- Too late: doom.js. (It's the whole of the scene, while it's on: nothing else is drawn) ---
   film(d, dt) {
     const k = d?.dk;
-    if (d?.st === 'decks' && k && this.act === 'clear' && this.since > GOT.from) return this.party(dt);
-    if (this.got) this.got.dispose(), (this.got = null), (this.partying = false), this.undim();
+    if (d?.st === 'decks' && k && this.act === 'clear') { this.got ??= new Rescue(this.view, this.cake); if (this.since > W.circle) return this.party(dt); this.got.prepare(); return false; }
+    if (this.got) this.got.dispose(), (this.got = null), this.undim();
     const on = d?.st === 'decks' && k && this.act === 'late' && this.since > D.over;
     if (d?.st === 'decks' && k && this.act === 'late' && !on) (this.doom ??= new Doom(this.view, this.cake)).prepare();
     if (!on) { if (this.filming) (this.filming = false), this.doom?.stop(), this.undim(); return false; }
@@ -458,17 +459,22 @@ export class TiersView {
     game.filmed = true;
     return true;
   }
-  // Won: gotcake.js
+  // Won: rescue.js. (The music's stopped dead since she was charged: tell. It's back once her light's gone off, and gone again for what's behind you)
   party(dt) {
     const { game } = this;
-    if (!this.got) (this.got = new GotCake(this.view, this.cake)), this.unhush();
+    if (this.since > W.light && this.since < W.aboard) this.unhush();
+    if (this.since > W.loom - 1 && !this.hushed) this.hush(0.5);
     game.hud.setCinematic(true), document.body.classList.add('filming');
     game.weapon.visible = false;
-    for (const o of game.remote.values()) o.group.visible = false;
-    if (this.cake) this.cake.visible = false;
-    (this.view.night.style.background = this.since < GOT.end - 1 ? '#fff' : '#000'), (this.view.night.style.opacity = this.got.film(this.since, dt, this.view.L.clock.value));
+    for (const o of game.scene.children) if (o !== this.got.root && o.visible) (o.visible = false), (this.dimmed ??= new Set()).add(o);
+    const [color, much] = this.got.film(this.since, dt, this.view.L.clock.value);
+    (this.view.night.style.background = color), (this.view.night.style.opacity = much);
     game.filmed = true;
     return true;
+  }
+  hush(slow = 0.03) {
+    const s = this.game.sound;
+    if (s?.musicDip) s.musicDip.gain.cancelScheduledValues(s.ctx.currentTime), s.musicDip.gain.setTargetAtTime(0.0001, s.ctx.currentTime, slow), (this.hushed = true);
   }
   undim() {
     for (const o of this.dimmed ?? []) o.visible = true;

@@ -10,6 +10,7 @@ import { addWall, stepWalls } from './lidwall.js';
 import { chaperone, packRites } from './rites.js';
 import { balanceFor, easeOf } from './cakebalance.js';
 import { SAYS, lasts } from './doomed.js';
+import { W } from './homeward.js';
 import { bossGone, packBoss, stepBoss, wakeBoss } from './bosses.js';
 import { muster } from './ranks.js';
 import { closeConcert, openConcert, stepConcert } from './concert.js';
@@ -20,7 +21,7 @@ export const T = {
   early: 3, // s after there's nobody left, if that's sooner
   first: 2.2, // s till anybody moves
   chaps: [0, 1, 2, 2, 2, 3, 3, 4, 4], // Chaperones with Fûtlong, for so many of you
-  won: 13, // (and how long it takes to lose: doom.js)
+  won: W.end, // (and how long it takes to lose: doom.js)
   hill: { long: 75, tug: 0.9, pulls: [0.25, 0.5, 0.75], burst: [10, 62] }, // s to charge; s of it that a Kneeler at the plug undoes, each time; the quarters; and s in that the first of the bubbles behind you goes by itself, and the last
 };
 const LEGS = ['bottom', 'vurst', 'middle', 'futlong', 'plug', 'hill'];
