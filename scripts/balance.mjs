@@ -56,6 +56,8 @@ if (!isMainThread) {
     free.length ? go(free.pop()) : waiting.push(go);
   });
   const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
+  // (BATCH: how many a go, tuning)
+  const BATCH = Number(process.env.BATCH ?? 80);
   const batch = async (n, row, count, from = 1) => Promise.all(Array.from({ length: count }, (_, k) => attempt({ n, row, seed: from + k, skill })));
   const sum = (all) => {
     const won = all.filter((r) => r.won);
@@ -75,7 +77,7 @@ if (!isMainThread) {
     await Promise.all(counts.map(async (n) => {
       let row = structuredClone(BALANCE[n]);
       for (let round = 0; Date.now() < until; round++) {
-        const s = sum(await batch(n, row, 80, 1 + round * 80));
+        const s = sum(await batch(n, row, BATCH, 1 + round * BATCH));
         show(n, s, row);
         const off = Math.abs(s.win - TRY) * 100 + Math.abs(s.time - TARGET);
         if (round > (process.env.FROM ? 0 : 3) && s.win > 0.3 && (!found[n] || off < found[n].off)) (found[n] = { off, row: structuredClone(row), ...s }), writeFileSync(out, JSON.stringify(found, null, 1));

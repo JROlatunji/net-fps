@@ -610,6 +610,14 @@ The pictures are concepts (Dec 26, NOT approved): modelled in code and drawn by 
 
 **The biggest risk:** first-person jumping on a phone is hard sober. If step 1 doesn't feel good there, phones get help first (a mark where you're going to land), then shorter gaps.
 
+## How it's balanced
+
+His (Dec 29): “Balance is number of enemies in the encounter and boss health exclusively”, winnable in 3:50 on average, won 70% of the time, for every number of you (on your own it'd have been all right if it couldn't be). `js/cakebalance.js` has a row for 1 to 8 (more than 8, as for 8). `scripts/balance.mjs` plays the fight over and over with the bots (`check` to see how it stands, `tune` to look for better numbers), counting first attempts only.
+
+- The bots are of “ordinary” skill. They're not his guests: play it, and say which way it's wrong.
+- On the hill, under a third of what's written, the lots also come further apart (there's never less than one of whatever comes).
+
+
 ## To decide
 
 1. **Do they worship the cake?** Everything above hangs on it: why they're there, why they fight you, and why they look up.
