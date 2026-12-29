@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Level 3's last fight, played over and over by pretend people (test-gunfight-people.mjs), one attempt at a time, to set js/cakebalance.js by. An attempt ends when it's won, when everybody's down, or when the clock runs out.
-//   node scripts/balance.mjs check [attempts each]          what there is in cakebalance.js, 2 to 8 players
+//   node scripts/balance.mjs check [attempts each]          what there is in cakebalance.js, 1 to 8 players (ONLY=1,2 for some)
 //   node scripts/balance.mjs tune [minutes] [out.json]      looks for better numbers: enemies and boss health, to win in 3:50, and as often as it can
 // SKILL=ordinary|good|clumsy. WORKERS=4. LOG=file: every attempt, a line each.
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
@@ -63,15 +63,16 @@ if (!isMainThread) {
   };
   const show = (n, s, row) => console.log(`${n}: ${s.runs} runs, won ${(100 * s.win).toFixed(0)}%, ${Math.floor(s.time / 60)}:${String(Math.round(s.time % 60)).padStart(2, '0')}, foes ${s.foes.map((q) => q.toFixed(0)).join('/')}, hp ${s.hp.join('/')}  ${row ? JSON.stringify(row) : ''} ${JSON.stringify(s.where)}`);
   const [what = 'check', amount, out = 'balance.json'] = process.argv.slice(2);
+  const counts = (process.env.ONLY ?? '1,2,3,4,5,6,7,8').split(',').map(Number);
   if (what === 'check') {
-    await Promise.all([2, 3, 4, 5, 6, 7, 8].map(async (n) => show(n, sum(await batch(n, BALANCE[n], Number(amount) || 100, 100000)))));
+    await Promise.all(counts.map(async (n) => show(n, sum(await batch(n, BALANCE[n], Number(amount) || 100, 100000)))));
   } else {
     // Win as often as TRY says (more enemies, or fewer), in TARGET (more on the bosses, or less): a step each way after each lot, smaller as it goes
     const until = Date.now() + 60000 * (Number(amount) || 60);
     const TRY = Number(process.env.TRY ?? 0.7);
     const found = {};
     const tidy = (v) => Math.round(Math.max(0.15, Math.min(3, v)) * 100) / 100;
-    await Promise.all([2, 3, 4, 5, 6, 7, 8].map(async (n) => {
+    await Promise.all(counts.map(async (n) => {
       let row = structuredClone(BALANCE[n]);
       for (let round = 0; Date.now() < until; round++) {
         const s = sum(await batch(n, row, 80, 1 + round * 80));
