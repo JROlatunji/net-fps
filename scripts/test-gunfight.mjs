@@ -487,6 +487,27 @@ const TESTS = {
       assert.ok(far < (o.e < 0 ? [24, 53.6] : [19.8, 53.6])[k], `not past the veil: ${far.toFixed(1)}`);
     }
   },
+  // nobody's shut in the room before it: whoever joins (or comes back) once it's begun is with the rest of you, wherever you've got to; and so's whoever gets up after 15 s, whoever's first in the list
+  joins() {
+    const { w, V, run, at } = game(['groom', 'dj'], 'middle');
+    const ps = (id) => w.players.get(id);
+    const onIt = (p) => p.m.z < Z(0) && p.m.y > -0.5;
+    for (const g of VEIL_GATES) w.gates[g] = 0;
+    at(0, 0, 2, 34), at(1, 3, 2, 34), run(0.2);
+    w.players.delete('p0'), addPlayer(w, 'p0', undefined, 'groom');
+    assert.ok(!onIt(ps('p0')), 'they start in the room');
+    run(0.1);
+    assert.ok(onIt(ps('p0')) && Math.hypot(ps('p0').m.x - 3, ps('p0').m.z - Z(34)) < 1 && ps('p0').m.y > 1.9, 'and are with you: ' + JSON.stringify(ps('p0').m));
+    const last = ps('p1');
+    w.players.delete('p1'), w.players.set('p1', last);
+    w.hurt(last, 1e5, last.m.x, last.m.z, true), run(0.1), assert.ok(last.c.down);
+    run(16);
+    assert.ok(!last.c.down && onIt(last), 'up again, and out here');
+    // (nobody up to be with: where you all start)
+    w.hurt(last, 1e5, last.m.x, last.m.z, true), w.players.delete('p0'), addPlayer(w, 'p0', undefined, 'groom'), run(0.1);
+    assert.ok(onIt(ps('p0')) && ps('p0').m.z > Z(15), 'at the start');
+    assert.ok(V === w.dir.dk && V.act === 'fight');
+  },
   // and bots get all the way through it, with nothing in what's sent that shouldn't be
   bots() {
     const w = createWorld({ seed: 3, map: STATION, startCp: DECKS_CP });

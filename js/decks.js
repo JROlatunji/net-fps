@@ -67,6 +67,21 @@ const lie = (world, V, p, k) => {
   put(world, V, p, k);
   if (p.edge && (!FIVE || p.edge[1] >= 0)) [p.m.x, p.m.y, p.m.z] = p.edge;
 };
+// Nobody's left in the room before it once it's begun: it's sealed. (Whoever joins, or comes back after their phone's dropped out, starts in there; and anybody who got up beside them was shut in too, with nobody
+// able to lose till the clock ran out.) So they're put with whoever's up and on their feet, or where everybody starts
+const { x1: RX, z0: RZ, z1: RE, high: RH } = ROOM;
+const IN_Z = DECKS[0].z1 + 0.05;
+const leftBehind = ({ x, y, z }) => y > -1 && y < RH && (z > RZ - 0.6 ? z < RE + 0.4 && Math.abs(x) < RX + 0.4 : z > IN_Z && Math.abs(x) < 2.6 && y < 3.6);
+function fetch(world, V) {
+  let k = 0;
+  for (const p of world.players.values()) {
+    if (!leftBehind(p.m)) continue;
+    const by = [...world.players.values()].find((q) => q !== p && !q.c.down && q.m.g && q.m.y > -0.5 && onDeck(V.n, q.m.x, q.m.z));
+    put(world, V, p, k++);
+    if (by) (p.m.x = by.m.x), (p.m.y = by.m.y), (p.m.z = by.m.z);
+    beat(world, 'fetched', { p: p.id });
+  }
+}
 const raise = (world, p) => {
   if (p.c.down) world.events.push({ k: 'heal', p: p.id, up: 1 });
   (p.c.down = 0), (p.revive = 0), (p.c.held = null), (p.c.hp = p.c.maxHp);
@@ -99,6 +114,7 @@ export function stepDecks(world, d, dt, talk) {
   const o = DECKS[V.n];
   V.t += dt;
   falls(world, V, dt);
+  if (FIVE && V.act !== 'in') fetch(world, V);
   if (GUNS) for (const { c } of world.players.values()) if ((c.gun = gunOf(c.role))) V.guns = 1; // (guns.js)
   // your shield (his, Dec 28): leave off being hit for a while, and it all comes back, quick. shield.js draws it
   for (const { c } of world.players.values()) {
