@@ -8,6 +8,7 @@ import { WATCHER, WISHER, CANDLE, CHAPERONE, GLUTTON, KNEELER, PALLBEARER, SINGE
 import { P, add, addPair, addSinger, doing, dropDome, lightOf, shield, slot } from '../js/foes.js';
 import { T, packFive } from '../js/gunfight.js';
 import { D, SAYS, lasts } from '../js/doomed.js';
+import { W, going } from '../js/homeward.js';
 import { LINES, lineTime } from '../js/grace.js';
 import { wakeBoss } from '../js/bosses.js';
 import { chaperone } from '../js/rites.js';
@@ -49,6 +50,19 @@ const near = (a, b, by, why) => assert.ok(Math.abs(a - b) <= by, `${why}: ${a}, 
 const hold = (g, f) => { doing(f, 'reel', 99); }; // (stood still)
 
 const TESTS = {
+  // the ship, on its way home: no part of it's ever in the station again (his, Dec 29: it went through it)
+  leaving() {
+    const [BERTH, SHIP, END] = [18.6, 0.62, 15.4]; // rescue.js; and the end of the station you dock at (opening.js PORT)
+    for (let s = 0; s < W.aboard - W.leave; s += 0.02) {
+      const { z, tip, on, burn } = going(s), a = 2 * tip;
+      const [up, out] = [Math.cos(a), Math.sin(a)]; // (the way it's pointing)
+      let near = Infinity;
+      // (up it, and round it: its body, 4.3 m, and its fins, 6.4 at the bottom; what's coming out of the end of it; and the ring it docks by)
+      for (let h = -20; h <= 20; h += 1) for (const r of h < -14 ? [-6.4, 6.4] : [-4.3, 4.3]) near = Math.min(near, BERTH + z + on * out + SHIP * (h * out + r * up));
+      if (burn > 0) near = Math.min(near, BERTH + z + on * out + SHIP * -46 * out);
+      if (s > 0.8) assert.ok(near > (s < 1.6 ? END - 0.9 : END + 0.2), `${s.toFixed(2)} s: ${near.toFixed(1)}`);
+    }
+  },
   // five minutes; and when it's gone, so's that go: and it's all five minutes again, from the way in
   clock() {
     const g = game(['groom'], 'bottom');

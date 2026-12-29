@@ -7,20 +7,22 @@ import { Devoted } from './devoted.js';
 import { NOISE, V, clamp, mix, soft, some } from './doomkit.js';
 import { Facing, earthMaterial } from './earth.js';
 import { GotCake } from './gotcake.js';
-import { CAKE_1, W } from './homeward.js';
+import { CAKE_1, W, going } from './homeward.js';
 import { hotdogMark } from './hotdogmark.js';
 import { Lab } from './lab.js';
 import { Bits } from './office.js';
 import { DECK, Opening } from './opening.js';
 import { Rocket } from './rocket.js';
+import { Swarms } from './swarms.js';
 import { WayBack } from './wayback.js';
 
 const MID = DECK.mid;
 const BERTH = 18.6, SHIP = 0.62, HATCH = 20; // where the ship is, how big, and how far up it the hatch is (as in opening.js)
 const CREW = 170; // how many of them come
+const ALL = 620; // and how many there are of them, all over it, once you've gone (swarms.js)
 const R = 1000; // the Earth, m. (It isn't, but from here you'd never know)
 const PACE = 9.6; // (how quickly their legs go)
-export const SHOTS = ['circle', 'swarm', 'light', 'awe', 'run', 'inside', 'leave', 'aboard', 'loom', 'change', 'born'];
+export const SHOTS = ['circle', 'swarm', 'light', 'awe', 'run', 'inside', 'leave', 'aboard', 'out', 'loom', 'change', 'born'];
 
 export class Rescue {
   constructor(view, cake) {
@@ -115,7 +117,7 @@ export class Rescue {
     this.puffs = Array.from({ length: 26 }, () => { const m = new THREE.Mesh(puff, smoke); this.root.add(m); return m; });
   }
   cult() {
-    this.devoted = new Devoted(this.game, CREW), this.root.add(this.devoted.root);
+    this.devoted = new Devoted(this.game, ALL), this.root.add(this.devoted.root);
     this.flock = Array.from({ length: CREW }, (_, k) => {
       const a = k * 2.39996 + 0.3 * some(k, 41);
       const row = Math.floor(k / 17); // (seventeen to a ring, near enough)
@@ -140,7 +142,7 @@ export class Rescue {
     for (const z of [-2.9, 0.4]) for (let k = 0; k < 17; k++) { const x = -3.3 + k * 0.41; const y = 3.55 - 0.5 * Math.sin((k / 16) * Math.PI); flags.add(new THREE.ConeGeometry(0.13, 0.3, 3).scale(1, 1, 0.12).rotateX(Math.PI).translate(x, y, z), C[k % 6]); }
     this.room.add(b.mesh(paint), lit.mesh(this.keep(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false }))), flags.mesh(paint));
     this.bulbs = [new THREE.HemisphereLight(0xfff2d8, 0x6a5a70, 1.5), new THREE.DirectionalLight(0xffe3bd, 1.1)];
-    this.bulbs[1].position.set(2, 5, 6), this.room.add(...this.bulbs);
+    this.bulbs[1].position.set(2, 5, 6), this.root.add(...this.bulbs); // (always there, and turned down: how many lights there are never changes, so nothing has to be made again half way through)
     this.paper = new THREE.InstancedMesh(this.keep(new THREE.PlaneGeometry(0.07, 0.045)), this.keep(new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, fog: false })), 260);
     for (let n = 0; n < 260; n++) this.paper.setColorAt(n, _k.set(C[n % 6]));
     this.room.add(this.paper);
@@ -163,17 +165,17 @@ export class Rescue {
     const shot = SHOTS.findLast((n) => T >= W[n]) ?? 'circle';
     const s = T - W[shot];
     const deck = ['circle', 'swarm', 'light', 'awe', 'run'].includes(shot);
-    const far = ['leave', 'aboard', 'loom', 'change', 'born'].includes(shot);
+    const far = ['leave', 'aboard', 'out', 'loom', 'change', 'born'].includes(shot);
     this.great.visible = deck, this.place.root.visible = shot !== 'born' && shot !== 'inside';
     if (shot !== 'inside') this.way.open(false);
-    this.devoted.root.visible = deck, this.ship.visible = far || shot === 'run';
+    this.devoted.root.visible = deck || ['aboard', 'out', 'loom'].includes(shot), this.ship.visible = far || shot === 'run';
     const held = deck || shot === 'inside';
     this.room.visible = shot === 'aboard';
     this.beam.visible = shot === 'circle' || shot === 'swarm', this.aura.visible = held, this.rays.visible = shot === 'light' || shot === 'awe', (this.wave.visible = shot === 'light' || shot === 'awe');
     this.puffs.forEach((m) => (m.visible = false)), (this.flameU.much.value = 0), (this.flame.visible = far);
     this.cake.visible = held || shot === 'aboard';
     for (const { f } of this.crew) f.root.visible = held || shot === 'aboard';
-    this.lights[0].intensity = 0.6, (this.lights[1].intensity = 1), (this.lights[2].intensity = 0), this.lights.forEach((l) => (l.visible = shot !== 'aboard'));
+    this.lights[0].intensity = 0.6, (this.lights[1].intensity = 1), (this.lights[2].intensity = 0), this.bulbs.forEach((l) => (l.intensity = 0));
     const night = this[shot]({ T, s, time, dt, cam, lens, shake, tall }) ?? 0;
     this.birth.film(T, shot, s);
     this.stars.position.copy(cam.position);
@@ -349,24 +351,24 @@ export class Rescue {
   leave({ T, s, cam, lens, shake, tall }) {
     this.berth(0);
     this.earth(-2300, -1500, 2300);
-    const off = s < 0.7 ? 0 : 0.9 * (s - 0.7) + 1.5 * Math.max(0, s - 1.6) ** 2;
-    const tip = soft((s - 1.6) / 2.1);
-    const burn = 9 * Math.max(0, s - 2.9) ** 2;
-    this.ship.quaternion.setFromEuler(_e.set(0, Math.PI / 2, 0, 'YXZ')).premultiply(_q.setFromAxisAngle(_v.set(1, 0, 0.12).normalize(), 2.05 * tip));
-    this.ship.position.set(0, -3.2, BERTH + Math.min(off, 9)).addScaledVector(_v.set(0, 1, 0).applyQuaternion(this.ship.quaternion), burn);
-    this.flameU.much.value = soft((s - 2.5) / 0.7) * (1 + 0.1 * Math.sin(T * 40));
+    const { z, tip, on, burn } = going(s);
+    this.ship.quaternion.setFromEuler(_e.set(0, Math.PI / 2, 0, 'YXZ')).premultiply(_q.setFromAxisAngle(_v.set(1, 0, 0), 2 * tip));
+    this.ship.position.set(0, -3.2, BERTH + z).addScaledVector(_v.set(0, 1, 0).applyQuaternion(this.ship.quaternion), on);
+    this.flameU.much.value = burn * (1 + 0.1 * Math.sin(T * 40));
     // (what holds it on, letting go)
     this.puffs.forEach((m, k) => { const t = s - 0.55 - 0.25 * some(k, 58); m.visible = t > 0 && t < 1.7; const a = (k / 26) * 6.283; m.position.set(Math.cos(a) * (1.7 + 2.6 * t), -3.2 + Math.sin(a) * (1.7 + 2.6 * t), 15.6 + 0.6 * t * (some(k, 59) - 0.3)), m.scale.setScalar(0.45 * Math.sin(Math.min(1, t / 1.7) * Math.PI) + 0.01), (m.rotation.x = t * 3 + k); });
-    cam.position.set(27 * (tall ? 1.3 : 1), 4 + 0.7 * s, 9 - 1.5 * s), cam.lookAt(-2, -4 - 3 * tip, 19 + 10 * tip), lens(56), shake(0.35 * Math.exp(-Math.abs(s - 0.6) * 6) + 0.12 * this.flameU.much.value);
-    return Math.max(clamp(1 - s / 0.2), clamp((s - (W.aboard - W.leave) + 0.15) / 0.14));
+    const k = soft(s / 4.4);
+    cam.position.set(mix(27, 38, k) * (tall ? 1.3 : 1), mix(4, 7, k), mix(9, 14, k)), cam.lookAt(-2, mix(-4, -6, k), mix(19, 41, k)), lens(mix(56, 60, k)), shake(0.35 * Math.exp(-Math.abs(s - 0.6) * 6) + 0.12 * this.flameU.much.value);
+    return clamp(1 - s / 0.2);
+  }
+  // Where it is, and so where they are, s into it
+  cabinAt(s) {
+    this.room.position.set(0, -24 - 2 * s, 46 + 2.6 * s), this.room.rotation.set(0.36, 0, 0), this.room.updateMatrixWorld(true);
   }
   // Everybody's in there with her. And there's a window
   aboard({ T, s, time, cam, lens, shake, tall }) {
-    const long = W.loom - W.aboard;
-    const off = 46 + 5 * s;
-    const at = _at.set(0, -24 - 4 * s, off);
-    this.room.position.copy(at), (this.room.rotation.x = 0.36);
-    this.room.updateMatrixWorld(true);
+    const long = W.out - W.aboard;
+    this.cabinAt(s);
     this.earth(-3000, -2600, 2500), (this.ship.visible = false);
     const n = this.crew.length;
     const put = (x, y, z) => this.room.localToWorld(_p.set(x, y, z));
@@ -383,13 +385,41 @@ export class Rescue {
     put(0, 0.35 + 0.03 * Math.sin(T * 2), -0.4), this.cake.position.copy(_p), this.cake.rotation.set(0.36, s * 0.8, 0, 'XYZ');
     for (let k = 0; k < 260; k++) { const t = s + 3 * some(k, 5); const y = 3.6 - ((t * (0.5 + 0.5 * some(k, 4))) % 3.6); _m.compose(_p.set((some(k) - 0.5) * 6.4 + 0.2 * Math.sin(time * 2 + k), y, some(k, 2) * 7 - 3), _q.setFromEuler(_e.set(time * 4 + k, time * 3 * some(k, 6) + k, k)), _s.set(1, 1, 1)), this.paper.setMatrixAt(k, _m); }
     this.paper.instanceMatrix.needsUpdate = true;
-    // (it's them you're looking at; and then it's past them)
-    const k = soft((s - 2) / 2.4);
-    put(mix(1.5, 0.15, k), mix(1.75, 2.4, k), mix(4.7, 2.6, k) * (tall ? 1.2 : 1)), cam.position.copy(_p), put(0, mix(1.35, 2.1, k), -3.4), cam.lookAt(_p), lens(mix(60, 48, k)), shake(0.015 + 0.03 * k);
-    return Math.max(clamp(1 - s / 0.2), clamp((s - long + 0.2) / 0.18));
+    // (it's them you're looking at; and then it's past them, over their heads, and on out through the window: it doesn't stop)
+    const k = soft((s - 1.7) / 2.1), go = clamp((s - (long - 1.5)) / 1.5) ** 1.7;
+    put(mix(mix(1.5, 0.1, k), 0, go), mix(mix(1.75, 2.75, k), 2.1, soft(go * 1.6)), mix(mix(4.7, 2.9, k) * (tall ? 1.2 : 1), -4.4, go)), cam.position.copy(_p), put(0, mix(mix(1.35, 2.2, k), 2.6, go), mix(-3.4, -14, go)), cam.lookAt(_p), lens(mix(60, 52, k)), shake(0.015 + 0.02 * k * (1 - go));
+    this.paper.visible = go < 0.75;
+    // (what's lit in here goes, as you do; and what's lit out there's there already. So are they)
+    const lit = 1 - soft((go - 0.25) / 0.5);
+    (this.bulbs[0].intensity = 1.5 * lit), (this.bulbs[1].intensity = 1.1 * lit), (this.lights[0].intensity = 0.75 * (1 - lit)), (this.lights[1].intensity = 0.9 * (1 - lit));
+    this.all(T);
+    return 0;
+  }
+  // Every one of them, wherever they are by now
+  all(T) {
+    const eye = this.game.camera.position;
+    this.swarms ??= new Swarms(ALL);
+    this.devoted.blaze.value = 1, this.devoted.draw(this.swarms.at(T, eye), T, eye);
+  }
+  // Out there, all in one go with that: up, and over the top of it, slowly. And they're everywhere
+  out({ T, s, cam, lens, shake, tall }) {
+    const long = W.loom - W.out;
+    this.earth(-3000, -2600, 2500), (this.ship.visible = false);
+    if (!this.flown) {
+      this.cabinAt(W.out - W.aboard);
+      const from = this.room.localToWorld(V(0, 2.1, -4.4)), on = this.room.localToWorld(V(0, 2.3, -9));
+      this.flown = new THREE.CatmullRomCurve3([from, on, V(9, -17, 38), V(18, -1, 25), V(17, 8, 8), V(11, 8.4, -8), V(5, 6.6, -19), V(-1.5, 5.4, -25.5)], false, 'centripetal');
+      this.seen = new THREE.CatmullRomCurve3([this.room.localToWorld(V(0, 2.6, -14)), V(0, -12, 8), V(0, -6, -4), V(-1, -3, -14), V(-1, -1, -26), V(-1, 0, -33), V(-1, 0.2, -37), V(-1, 0.8, -40)], false, 'centripetal');
+    }
+    // (away from the ship as quick as it left it; and slower and slower, once it's over them)
+    const k = clamp(s / long), u = 1 - (1 - k) ** 1.75;
+    this.flown.getPoint(u, _r), cam.position.copy(_r), this.seen.getPoint(Math.min(1, u * 1.04), _r), cam.lookAt(_r), lens(mix(52, tall ? 70 : 58, soft(k * 2))), shake(0.03 + 0.05 * k);
+    this.all(T);
+    this.lights[0].intensity = 0.75, (this.lights[1].intensity = 0.9);
+    return 0;
   }
   // (the rest of it's all birth.js's)
-  loom(o) { return this.birth.loom(o); }
+  loom(o) { const k = this.birth.loom(o); this.all(o.T); return k; }
   change(o) { return this.birth.change(o); }
   born(o) { return this.birth.born(o); }
 
@@ -418,7 +448,7 @@ const SOUNDS = [
   [W.light, 'sdCrash', 1.6, 0.8], [W.light, 'thunder', 1.6, 0.8], [W.light + 0.03, 'bell', 1.4, 0.8], [W.light + 0.1, 'flood', 1.2, 1.3], [W.light + 1.2, 'bell', 0.8, 1.2], [W.awe + 0.5, 'sdLand', 0.6, 0.7], [W.awe + 1.3, 'bell', 0.6, 1.6],
   ...[0.2, 0.9, 1.6, 2.3, 3, 3.7, 4.4, 5.1].map((t) => [W.run + t, 'sdLand', 0.35, 1.3 + 0.2 * (t % 1)]), [W.run + 1.3, 'cheers', 1, 1], [W.inside + 0.3, 'bell', 0.5, 1.4], [W.leave - 0.9, 'shut', 1.2, 0.8], [W.leave - 0.35, 'clang', 1.2, 0.5],
   [W.leave + 0.55, 'clang', 1.2, 0.45], [W.leave + 0.6, 'fizzing', 1, 0.8], [W.leave + 2.5, 'burn', 1.3, 0.7], [W.leave + 2.6, 'flood', 1, 0.6],
-  [W.aboard + 0.1, 'cheers', 1.4, 1], [W.aboard + 0.4, 'pop', 1.2, 1], [W.aboard + 0.9, 'pop', 1.2, 1.2], [W.aboard + 2.1, 'cheers', 0.8, 1.05], [W.aboard + 3, 'sdRumble', 0.8, 0.35],
+  [W.aboard + 0.1, 'cheers', 1.4, 1], [W.aboard + 0.4, 'pop', 1.2, 1], [W.aboard + 0.9, 'pop', 1.2, 1.2], [W.aboard + 2.1, 'cheers', 0.8, 1.05], [W.out - 1.2, 'sdRumble', 0.8, 0.35], [W.out + 0.2, 'flood', 0.4, 0.3], ...[1.4, 2.5, 3.3, 4.4, 5.2, 6.1, 7].map((t, n) => [W.out + t, 'scream', 0.3 + 0.05 * n, 0.4 + 0.12 * (n % 3)]), [W.out + 3, 'sdRumble', 0.9, 0.5], [W.out + 5.5, 'sdRumble', 1.1, 0.45], [W.loom - 1.1, 'bell', 0.9, 0.28],
   [W.loom, 'sdRumble', 1.4, 0.3], [W.loom + 1.2, 'scream', 0.35, 0.4], [W.loom + 2.4, 'bell', 0.8, 0.3], [W.loom + 3.6, 'bell', 1, 0.25],
   [W.change, 'sdCrash', 1.4, 0.35], [W.change + 0.9, 'clang', 1.2, 0.3], [W.change + 1.7, 'splat', 1.5, 0.35], [W.change + 2.6, 'crash', 1.5, 0.35], [W.change + 3.6, 'splat', 1.7, 0.28], [W.change + 4.6, 'sdRumble', 1.8, 0.3], [W.change + 5.6, 'splat', 1.6, 0.4], [W.change + 6.4, 'crash', 1.4, 0.3],
   [W.born, 'thunder', 2, 0.25], [W.born + 0.2, 'sdRumble', 2, 0.25], [W.born + 2.7, 'sdRoar', 2, 0.35], [W.born + 2.75, 'scream', 1.6, 0.28], [W.born + 2.9, 'bomberBurst', 1.4, 0.3], [W.name, 'sdCrash', 2, 0.3], [W.born + 6.4, 'sdRoar', 1.6, 0.27], [W.end - 0.75, 'sdCrash', 1.6, 0.25],

@@ -462,8 +462,8 @@ export class TiersView {
   // Won: rescue.js. (The music's stopped dead since she was charged: tell. It's back once her light's gone off, and gone again for what's behind you)
   party(dt) {
     const { game } = this;
-    if (this.since > W.light && this.since < W.aboard) this.unhush();
-    if (this.since > W.loom - 1 && !this.hushed) this.hush(0.5);
+    if (this.since > W.light && this.since < W.out) this.unhush();
+    if (this.since > W.out - 1 && !this.hushed) this.hush(0.5);
     game.hud.setCinematic(true), document.body.classList.add('filming');
     game.weapon.visible = false;
     for (const o of game.scene.children) if (o !== this.got.root && o !== this.view.L.root && o.visible) (o.visible = false), (this.dimmed ??= new Set()).add(o);

@@ -7,7 +7,7 @@ import { W } from './homeward.js';
 
 const WORLD = 1000; // m: how big the Earth is, for the end of it
 const CLOSE = 6.9; // s into the last of it: right in front of its mouth
-const LIGHTS = 1500; // how many of them you can see, by their faces
+const LIGHTS = 2600; // how many of them you can see, by their faces
 
 export class Birth {
   constructor(set) {
@@ -81,11 +81,12 @@ export class Birth {
   // T: s since you won; which shot, and s into it
   film(T, shot, s) {
     const after = shot === 'change' || shot === 'born';
-    this.beast.root.visible = after, (this.shed.visible = shot === 'change'), (this.faces.visible = ['aboard', 'loom', 'change'].includes(shot));
-    this.many.value = shot === 'aboard' ? 0.25 * soft(s / 4) : shot === 'loom' ? mix(0.35, 1, soft(s / 3.5)) : 1;
+    this.beast.root.visible = after, (this.shed.visible = shot === 'change'), (this.faces.visible = ['aboard', 'out', 'loom', 'change'].includes(shot));
+    this.many.value = shot === 'aboard' ? mix(0.25, 0.55, soft(s / 5)) : shot === 'out' ? mix(0.55, 1, soft(s / 4)) : 1;
     this.turn.value = shot === 'change' ? this.k : 0;
-    this.dark.value = shot === 'aboard' ? 0.3 : shot === 'loom' ? 0.24 : shot === 'change' ? 0.32 : 1;
-    const signs = shot === 'loom' ? s : shot === 'aboard' ? (s - 2.6) * 0.32 : shot === 'change' ? 9 : -9;
+    this.dark.value = shot === 'aboard' ? 0.3 : shot === 'out' ? mix(0.3, 0.5, soft(s / 4)) : shot === 'loom' ? 0.24 : shot === 'change' ? 0.32 : 1;
+    // (not till you've seen how many of them there are: and the first of all's on the deck, right in the middle of them)
+    const signs = shot === 'loom' ? s + 1 : shot === 'out' ? Math.min(0.45, s - (W.loom - W.out) + 1.3) : shot === 'change' ? 9 : -9;
     for (const m of this.marks) {
       const { big, when } = m.userData.sign;
       const k = clamp((signs - when) / 0.7);
@@ -104,7 +105,7 @@ export class Birth {
     cam.position.set(mix(10, 5, k), mix(-36, -43, soft(k)), mix(40, 58, k) * (tall ? 1.3 : 1)), cam.lookAt(0, mix(-14, -4, soft(k)), -22), lens(mix(64, 74, soft(k))), shake(0.1 + 0.25 * k * k);
     cam.updateMatrixWorld(), set.ship.position.copy(cam.localToWorld(_p.set(mix(-3, 5.5, k), mix(-2.2, -5.6, k), mix(-34, -17, k))));
     set.lights[0].intensity = 0.8, (set.lights[1].intensity = 1.1);
-    return Math.max(clamp(1 - s / 0.25), 0);
+    return 0;
   }
   // And it changes
   change({ T, s, cam, lens, shake, tall }) {
