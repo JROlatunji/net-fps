@@ -10,6 +10,7 @@ import { GotCake } from './gotcake.js';
 import { CAKE_1, W, going } from './homeward.js';
 import { hotdogMark } from './hotdogmark.js';
 import { Lab } from './lab.js';
+import { LAST } from './names.js';
 import { Bits } from './office.js';
 import { DECK, Opening } from './opening.js';
 import { Rocket } from './rocket.js';
@@ -426,7 +427,7 @@ export class Rescue {
   noises(T) {
     if (T < this.was || T - this.was > 0.5) this.was = T - 0.03;
     for (const [at, name, level, rate] of SOUNDS) if (at > this.was && at <= T) this.view.hear(name, level, 0, rate);
-    if (this.was < W.name && T >= W.name) this.game.hud.title('Dogithuluru');
+    if (this.was < W.name && T >= W.name) this.game.hud.title(LAST);
     this.was = T;
   }
   dispose() {

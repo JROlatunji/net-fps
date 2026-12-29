@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // What's behind the main menu (js/attract.js, js/riot.js, js/orbit.js), in a browser: the hotdogs' street for level 1, the Interns for level 2,
 // the station for level 3; swapping between them, starting a game from each, and coming back. NODE_PATH as for test-m1.mjs. SHOTS=<folder>: pictures.
+import { HEAP } from '../js/names.js';
 import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
@@ -87,7 +88,7 @@ async function laptop() {
     await shot(page, 'orbit-' + s);
   }
   check('the camera moves around the station', start !== await eye() && isSpace(await now(page)));
-  await from(page, 'Shub-Dogoth');
+  await from(page, HEAP);
   const back = await now(page);
   check('back to level 1: the street again, and nothing left behind', isStreet(back) && back.children <= first.children, JSON.stringify(back));
   await shot(page, 'street');

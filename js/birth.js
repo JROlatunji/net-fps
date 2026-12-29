@@ -1,7 +1,7 @@
 // What's behind you, once you've got the cake back and you're on your way home (rescue.js has the rest of it, and the ship). His (the Groom, Dec 29): the station, in the dark, over you; the cult all over it, and their hotdogs growing;
-// and it changes, and it's Dogithuluru (dogithuluru.js), and that's how level 3 ends. How it's shot is Claude's, NOT approved.
+// and it changes, and it's Yog-Sausoth (yogsausoth.js), and that's how level 3 ends. How it's shot is Claude's, NOT approved.
 import * as THREE from 'three';
-import { Dogithuluru, SPINE } from './dogithuluru.js';
+import { YogSausoth, SPINE } from './yogsausoth.js';
 import { NOISE, V, clamp, mix, soft, some } from './doomkit.js';
 import { W } from './homeward.js';
 
@@ -12,7 +12,7 @@ const LIGHTS = 2600; // how many of them you can see, by their faces
 export class Birth {
   constructor(set) {
     this.set = set;
-    this.beast = new Dogithuluru(set);
+    this.beast = new YogSausoth(set);
     set.root.add(this.beast.root);
     this.turn = { value: 0 }, (this.dark = { value: 1 });
     this.melt(), this.swarm(), this.signs(), this.bits();

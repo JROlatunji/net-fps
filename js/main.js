@@ -1,3 +1,4 @@
+import { HEAP } from './names.js';
 import { CHARACTERS, PLAYTEST, guestName, guestRole } from './party.js';
 import { Game } from './game.js';
 import { loadCast } from './cast.js';
@@ -157,7 +158,7 @@ const ui = new UI({
 // Where a game you start or host begins (the Groom, Dec 25: “somewhat hidden but not a secret”): the line at the bottom of the main menu.
 // [what it's called, its checkpoint (level1.js CHECKPOINTS; -1: from the top)]. Nothing here gives away who's at the end of level 2
 const STARTS = [
-  { name: 'Level 1 · Broadway', level2: false, from: [['The beginning', -1], ['The cart run', 1], ['Shub-Dogoth', 9]] },
+  { name: 'Level 1 · Broadway', level2: false, from: [['The beginning', -1], ['The cart run', 1], [HEAP, 9]] },
   { name: 'Level 2 · The lab', level2: true, from: [['The beginning', -1], ['The rehearsal', 21], ['The Interns’ office', 11], ['The stores', 15], ['The bar', 19], ['The reactor hall', 20], ['The ending', 22]] },
   { name: 'Level 3 · The space station', level2: false, level3: true, from: [['The opening scene', -1], ['The jumps', 24], ['The altar', 25]] },
 ];

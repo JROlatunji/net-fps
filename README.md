@@ -12,8 +12,8 @@ This is a personal project, made for laughs: key moments from my life, retold as
 
 | | |
 |---|---|
-| ![Pushing the cake cart past the shops with hotdogs closing in](docs/images/game/cake.jpg) | ![Shub-Dogoth rising out of a pool of acid, with the Statue of Liberty behind](docs/images/game/shub-dogoth.jpg) |
-| **Push the cake.** Whoever's pushing can't fight, so everyone else covers them. The streets are different every game. | **Beat Shub-Dogoth.** It ate the cake. Lure hotdogs through mustard and into its mouth, and hit it while it's being sick. |
+| ![Pushing the cake cart past the shops with hotdogs closing in](docs/images/game/cake.jpg) | ![Frankthulhu rising out of a pool of acid, with the Statue of Liberty behind](docs/images/game/shub-dogoth.jpg) |
+| **Push the cake.** Whoever's pushing can't fight, so everyone else covers them. The streets are different every game. | **Beat Frankthulhu.** It ate the cake. Lure hotdogs through mustard and into its mouth, and hit it while it's being sick. |
 | ![The cake flying over the Statue of Liberty and the Empire State Building](docs/images/game/orbit.jpg) | ![A subway platform with a sign to the launch pad](docs/images/game/subway.jpg) |
 | **Lose the cake to space.** One last burp puts it in orbit. | **Take the subway to the launch pad.** The scorecard on the way decides who drinks. |
 

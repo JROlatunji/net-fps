@@ -1,8 +1,8 @@
-// Dogithuluru, to fight: level 4's boss, and the last there is (his, the Groom, Dec 29). The same monster as at the end of level 3 (dogithuluru.js), reared up over the Earth: the bun's a hood now, like a cobra's, with its eyes on the
+// Yog-Sausoth, to fight: level 4's boss, and the last there is (his, the Groom, Dec 29). The same monster as at the end of level 3 (yogsausoth.js), reared up over the Earth: the bun's a hood now, like a cobra's, with its eyes on the
 // inside of it where you can see them; more of them round its jaw; and two great arms with forks on the ends. MOVES is what it can do. Nothing uses it yet, and there are no rules: docs/level-4.md. The look, and the moves, are Claude's, NOT approved.
 import * as THREE from 'three';
 import { V, clamp, mix, soft } from './doomkit.js';
-import { ARMS, Dogithuluru, SEED, SPINE } from './dogithuluru.js';
+import { ARMS, YogSausoth, SEED, SPINE } from './yogsausoth.js';
 
 // How long each of them takes, s, and when in it it lands. (Where: the giant)
 export const MOVES = {
@@ -17,7 +17,7 @@ export const MOVES = {
 };
 export const HEAD = 7.6; // m, across its neck, half of it. (The giant's 18 m tall)
 
-export class Leviathan extends Dogithuluru {
+export class Leviathan extends YogSausoth {
   constructor(set) {
     super(set);
     this.u.sa.value.set(0.8, 0.995), (this.u.inner.value = 1), this.u.sun.value.set(-0.5, 0.45, 0.74).normalize();

@@ -6,6 +6,7 @@
 //   the boss's signature attack (the torch throw) lands: a shot
 //   a Cheers break after each objective: everyone drinks
 
+import { HEAP } from './names.js';
 import { MAP } from './level1.js';
 import { LAB } from './level2.js';
 
@@ -57,7 +58,7 @@ export const CARD = { at: 0.5, pick: 7.5, end: 36, bot: 2, load: 25, alone: 8 };
 // each column: how to read it, and which ends of it count
 export const COLUMNS = [
   { name: 'Hotdogs', of: (p) => p.c.kills, gold: 1, red: 1 },
-  { name: 'Shub-Dogoth', of: (p, w) => w.horde.dealt?.get(p.id) ?? 0, gold: 1, red: 1, share: 1 }, // (share: shown as a % of everybody's)
+  { name: HEAP, of: (p, w) => w.horde.dealt?.get(p.id) ?? 0, gold: 1, red: 1, share: 1 }, // (share: shown as a % of everybody's)
   { name: 'Revives', of: (p) => p.ups ?? 0, gold: 1 },
   { name: 'Downs', of: (p) => p.downs ?? 0, red: 1, low: 1 }, // (low: the fewer the better)
 ];

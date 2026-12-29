@@ -1,15 +1,15 @@
-# Level 4: Dogithuluru
+# Level 4: Yog-Sausoth
 
 The last level of the whole game (his, Dec 29). **There's no level yet: only the two of them, made and put by.** Nothing in the game uses them.
 
 ## What he's said
 
-- You fight Dogithuluru, **as a team**.
+- You fight Yog-Sausoth, **as a team**. (That's its name: his pick. It was Dogithuluru.)
 - **All of you combine into one giant to do it**, like the picture he sent: a robot whose limbs are five others, with an animal's head on each fist and foot.
 - **It's in the atmosphere, on the way back to Earth.**
-- **Level 3 ends with the station turning into Dogithuluru.** Combining is the **start of level 4**, and it isn't to be done yet.
+- **Level 3 ends with the station turning into Yog-Sausoth.** Combining is the **start of level 4**, and it isn't to be done yet.
 - **The fight's gameplay: don't script it.** (There was a scene of it, to look at. He had it out: `git show d74b7cd:js/duel.js`.)
-- **Dogithuluru's the long one from the end of level 3, not one that stands up like a person** (“less Eldritch”, Dec 29: he saw both and likes this one much better). Whatever makes it easier to fight, it stays that strange. (The other: `git show 15e321d:js/colossus.js`.)
+- **Yog-Sausoth's the long one from the end of level 3, not one that stands up like a person** (“less Eldritch”, Dec 29: he saw both and likes this one much better). Whatever makes it easier to fight, it stays that strange. (The other: `git show 15e321d:js/colossus.js`.)
 - **No faces floating about in space by themselves** (“illogical”): when you combine, each head comes in on the limb it's part of.
 
 ## What there is (how it looks is Claude's, NOT approved)
@@ -18,7 +18,7 @@ The last level of the whole game (his, Dec 29). **There's no level yet: only the
 |---|---|
 | **The giant** (`js/plusone.js`) | 18 m. Each limb's one of you, in your own armour's plates and colours, with your own head on it: the feet, the left fist, the shoulders. Whoever's first is the body and the head on it (Jamal, if he's in). The cake's in its chest. It's got a cake knife, and somebody's champagne. Called **the Plus One**: Claude's name for it |
 | **How many of you** | The first five are the body, two arms and two legs. After that: wings, shoulders, the knife, knees, crest, belt. Fewer than five, and the cake makes up the rest, in icing |
-| **Dogithuluru** (`js/leviathan.js`) | The same monster as at the end of level 3 (`js/dogithuluru.js`), made to fight: the bun's a hood, like a cobra's, with eyes on the inside of it; more eyes round its jaw; two great arms with forks on the ends |
+| **Yog-Sausoth** (`js/leviathan.js`) | The same monster as at the end of level 3 (`js/yogsausoth.js`), made to fight: the bun's a hood, like a cobra's, with eyes on the inside of it; more eyes round its jaw; two great arms with forks on the ends |
 | **What it does** (`MOVES`) | A fork, down across you. A line of mustard. Every eye at once. A bite, with its mouth open, so you can see down it. And it reels, roars and dies |
 | **Where** (`js/falling.js`) | You're both falling. Black, with stars, and burning; then blue; then clouds, coming up past you; and the Earth under all of it |
 

@@ -1,3 +1,4 @@
+import { HEAP } from './names.js';
 import { jobs, tierCount } from './team.js';
 // The director (no three.js): runs Level 1's stages in order, decides what
 // spawns where and when, moves the cart and the taxis, fires Grace's lines
@@ -762,7 +763,7 @@ function emerge(w, d, dt) {
   w.cart = null; // (gone. A cart with a whole cake still waits on Canal Street, till that section's about building a new one: the Groom's next job for it)
   Object.assign(m, newMass());
   d.t = 0;
-  w.events.push({ k: 'title', text: 'Shub-Dogoth' });
+  w.events.push({ k: 'title', text: HEAP });
 }
 
 function die(w, d, dt) {

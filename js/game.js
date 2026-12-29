@@ -1,3 +1,4 @@
+import { HEAP } from './names.js';
 import { scratch, screamWaves, bouquetImpact, beerImpact, wineHeal, swordImpact, ringMagic, RATTLE, sauceBurst, BURST, brokenBottle, bottleBurst, saucedSkin, statusIcon, isPicture } from './ex-effects.js';
 import { guestRole, roles, champagne, charge } from './party.js';
 import { meterText, notYet, readyText } from './abilities.js';
@@ -2187,7 +2188,7 @@ export class Game {
       empty ? '' : line,
       d.st === 'leave' ? onTrain(d) : ['block', 'stroll'].includes(d.st) && d.run && !d.sf && !d.op ? 'Nobody pushing' : '',
     );
-    if (d.boss) this.hud.setObjectiveBar(d.boss[0] / d.boss[1], 'Shub-Dogoth', true, (d.boss[11] ?? 0) / d.boss[1]);
+    if (d.boss) this.hud.setObjectiveBar(d.boss[0] / d.boss[1], HEAP, true, (d.boss[11] ?? 0) / d.boss[1]);
     else if ((d.cm?.h || d.cm?.a > 2) && !d.br) this.hud.setObjectiveBar(d.cm.f / (d.cm.fl || CHEM.fuse), `${Math.ceil(d.cm.f)}`, d.cm.f < 3); // (how long they've got it for)
     else if (d.cart && !empty) this.hud.setObjectiveBar(d.cart[4] / 1000, 'Cake ' + tier + '/7');
     else this.hud.setObjectiveBar(null);
@@ -4009,7 +4010,7 @@ export class Game {
     if (c.gifts && !this.net.solo) meta += (meta ? ' · ' : '') + 'Pause to give a sip';
     this.hud.setObjective(d.explore || ['leave', 'demo'].includes(d.st) ? '' : SECTION_NAMES[d.sec] ?? '', d.explore ? '' : line, meta);
     this.giftHud(c, d);
-    if (d.boss) this.hud.setObjectiveBar(d.boss[0] / d.boss[1], d.boss[2] ? 'Shub-Dogoth' : 'The Dog Father · Cake ' + tier + '/7', true, (d.boss[11] ?? 0) / d.boss[1]);
+    if (d.boss) this.hud.setObjectiveBar(d.boss[0] / d.boss[1], d.boss[2] ? HEAP : 'The Dog Father · Cake ' + tier + '/7', true, (d.boss[11] ?? 0) / d.boss[1]);
     else if (d.br?.k !== undefined) this.hud.setObjectiveBar(d.br.k, 'Quench', d.br.k > 0.7);
     else if (d.cm?.a === 0 && d.cm.b > 0 && !d.cm.o) this.hud.setObjectiveBar(d.cm.b, '');
     else if (d.cm?.h || (d.cm?.a > 2 && !d.br)) this.hud.setObjectiveBar(d.cm.f / (d.cm.fl || CHEM.fuse), `${Math.ceil(d.cm.f)}`, d.cm.f < 3);

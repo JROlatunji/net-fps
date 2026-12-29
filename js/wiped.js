@@ -2,6 +2,7 @@
 // every part of the game, “such as ‘No Quenches Please’”. So they're all what a wedding's little printed cards say, with something badly
 // wrong: polite, short, and about what's just happened to you. The quench one's his; the rest are Claude's.
 
+import { HEAP } from './names.js';
 import { ACTS as BRIDE_ACTS } from './bride.js';
 import { PRACTICE } from './level2.js';
 import { ACTS as WARD_ACTS } from './ward.js';
@@ -9,7 +10,7 @@ import { ACTS as WARD_ACTS } from './ward.js';
 export const CARDS = {
   // level 1
   block: 'Cake Will Be Served Without You',
-  franken: 'Please Do Not Feed the Shub-Dogoth',
+  franken: `Please Do Not Feed the ${HEAP}`,
   // (its later sections, which nothing leads on to for now)
   breaker: 'Please Do Not Touch the Lights',
   canal: 'Please Use the Crosswalk',

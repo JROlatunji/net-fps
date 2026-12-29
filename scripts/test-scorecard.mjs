@@ -1,5 +1,6 @@
 // The scorecard after Shub-Dogoth (js/drinks.js): who gives, who drinks, giving,
 // and what a real game played by bots counts. node scripts/test-scorecard.mjs
+import { HEAP } from '../js/names.js';
 import assert from 'node:assert/strict';
 import { STEP_DT, TICK, addPlayer, applyInput, createWorld, parseInput, replay, tickWorld, worldEntities } from '../js/sim.js';
 import { CARD, columnsOf, scoreRows } from '../js/drinks.js';
@@ -96,7 +97,7 @@ assert.ok(sc().o && !sc().s.length);
 }
 // level 2: Interns and throws, nothing of New York's (whatever was done to Shub-Dogoth doesn't count), and nobody drinks for not throwing
 {
-  assert.deepEqual(columnsOf(false).map((c) => c.name), ['Hotdogs', 'Shub-Dogoth', 'Revives', 'Downs']);
+  assert.deepEqual(columnsOf(false).map((c) => c.name), ['Hotdogs', HEAP, 'Revives', 'Downs']);
   assert.deepEqual(columnsOf(true).map((c) => c.name), ['Interns', 'Throws', 'Revives', 'Downs']);
   w = createWorld({ map: LAB, seed: 1, startCp: 22 });
   [9, 5, 1].forEach((kills, i) => { addPlayer(w, 'p' + i, undefined, 'dj').c.kills = kills; });

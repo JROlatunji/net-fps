@@ -9,6 +9,7 @@
 // recovers. Hits from players stagger and knock it back. The elites, the
 // specials and the boss do more (specials.js).
 
+import { HEAP } from './names.js';
 import { stepDrunk } from './drunk.js';
 import { clearLine, eachBox, groundUnder } from './geo.js';
 import { MAP, ROOMS } from './level1.js';
@@ -87,7 +88,7 @@ export const KINDS = [
   { name: 'Burnt Frank', hp: 150, run: 9, reach: 1.3, dmg: 20, windup: 0.3, radius: 0.32, height: 2.1, special: true },
   null, // (the Mustard Frank)
   // the mini-boss at the Canal Street gate: eats hotdogs (never players), +150 each
-  { name: 'Shub-Dogoth', hp: 850, run: 2.2, reach: 4.5, dmg: 25, windup: 0.7, radius: 1.1, height: 3.2, boss: true },
+  { name: HEAP, hp: 850, run: 2.2, reach: 4.5, dmg: 25, windup: 0.7, radius: 1.1, height: 3.2, boss: true },
   // (the Groom's concept: 100 health, 8 a grab, 5.5 m/s. Was 50 and 5 till Dec 25: “aren't dangerous enough and die to one hit”)
   { name: 'Intern', hp: 100, run: 6.6, reach: 1.35, dmg: 10, windup: 0.4, radius: 0.32, height: 2 },
   { name: 'Intern', hp: 100, run: 6.6, reach: 1.35, dmg: 10, windup: 0.4, radius: 0.32, height: 2 }, // (in costume)

@@ -1,4 +1,4 @@
-// Dogithuluru (his name for it, the Groom, Dec 29: “an even more Eldritch version of Shub-Dogoth… a cosmic horror hotdog the likes of which we've never seen, a world consuming leviathan”). What the station turns into. birth.js has it.
+// Yog-Sausoth (names.js; it was Dogithuluru to begin with. The Groom, Dec 29: “an even more Eldritch version of Shub-Dogoth… a cosmic horror hotdog the likes of which we've never seen, a world consuming leviathan”). What the station turns into. birth.js has it.
 // A sausage as long as you like, split down its side, with light in it; a bun made out of what was the station, open like a pair of wings, and the seeds on it are eyes; arms that are strings of links; and a front end that peels back
 // into a mouth. All of it hangs off one line (path), worked out here and handed to every shader: SPINE. The look's Claude's, NOT approved.
 import * as THREE from 'three';
@@ -29,7 +29,7 @@ export const SEED = `uniform float wake, grown; varying vec3 o; varying vec3 w; 
       void main() { vec3 c = lit(mix(vec3(.85, .72, .45), vec3(.6, .42, .2), id), w, .4); float lid = smoothstep(id * .75, id * .75 + .16, wake) * (1. - .96 * step(.985, fract(T * .13 + id * 5.))); vec2 p = o.xy - vec2(sin(T * .5 + id * 9.), cos(T * .4 + id * 7.)) * .12;
         if (o.z > 0. && abs(o.y) < .74 * lid * sqrt(max(0., 1. - o.x * o.x))) { float r = length(p); c = mix(vec3(.9, .86, .6), vec3(.75, .1, .06), smoothstep(.55, .95, length(o.xy)) + .25 * step(.8, n3(vec3(o.xy * 9., id)))); if (r < .5) c = mix(vec3(1., .82, .1), vec3(.95, .3, .02), r * 2.) * (1. + .5 * glow); if (abs(p.x) < .11 * (1. - pow(min(1., abs(p.y) / .5), 2.))) c = vec3(.01, 0., .02); c *= .8 + .3 * glow; }
         gl_FragColor = vec4(floor(c * 24. + .5) / 24., 1.); }`;
-export class Dogithuluru {
+export class YogSausoth {
   // doom: whoever's got keep, shade and put (rescue.js)
   constructor(set) {
     this.set = set;

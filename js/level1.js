@@ -25,6 +25,7 @@
 // its `kind`. DECOR is drawn only. PITS lower the ground (geo.js). GROUNDS
 // are the floors the renderer draws. The stages are run by director.js.
 
+import { HEAP } from './names.js';
 import { setGeometry } from './geo.js';
 import { AID, LAB, layLab } from './level2.js';
 import { layWalls } from './walls.js';
@@ -971,7 +972,7 @@ export const STAGES = {
   stroll: { objective: 'Push the cake up the block', bounds: [-36, 32, -44, 73], section: 0 },
   spill: { objective: '', bounds: [-36, 32, -44, 73], section: 1 },
   block: { objective: 'Push the cake up the block', bounds: [-36, 32, -44, 73], section: 1 },
-  franken: { objective: 'Beat Shub-Dogoth', bounds: [-36, 46, -64, 73], section: 1 },
+  franken: { objective: `Beat ${HEAP}`, bounds: [-36, 46, -64, 73], section: 1 },
   // (the Groom, Dec 22: "For now, end the game after" the fight. The stages after this one are
   // still here, and ?cp=3 and up still start them; nothing leads on to them)
   // Shub-Dogoth's dead and the cake's in orbit: down to the train to the launch pad (the Groom, Dec 23)
