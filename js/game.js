@@ -1965,6 +1965,7 @@ export class Game {
     if (gone > 0.3) {
       const chase = ease(clamp01((gone - 0.3) / 0.62));
       cakeUp(gone, { x, z }, _v), _q.copy(this.camera.quaternion);
+      this.scenery.cake?.position.copy(_v); // (where it is now, not a frame ago: it's going 100 m/s, and it'd be left out of the picture)
       this.camera.position.lerp(_up.set(_v.x + 0.7, _v.y - 3.3, _v.z + 2.8), chase ** 1.4), this.camera.lookAt(_v.x, _v.y + 0.5 * chase, _v.z), this.camera.quaternion.slerp(_q, 1 - ease(clamp01((gone - 0.3) / 0.3)));
     }
     this.cutPos = this.camera.position.clone();
