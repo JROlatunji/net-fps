@@ -923,7 +923,6 @@ export const dressed = (LeapsView) => class extends LeapsView {
     if (e.what === 'start') P.reach(0, true), (this.plugged = false);
     this.plunge.react(e, mine), this.palmed.react(e, mine), this.ringed.react(e, mine);
     if (e.what === 'landed') { const near = Math.max(0, 1 - Math.hypot(e.x - game.camera.position.x, e.y - game.camera.position.y, e.z - game.camera.position.z) / 30); game.sound.sfx('sdLand', 0.6 * near, 0, 1.2), game.sound.sfx('splat', 0.4 * near, 0.02, 0.9); }
-    if (e.what === 'taken' && mine) P.reach(e.n, true); // (letout.js)
     if (e.what === 'letout') { const o = this.points.spot(7).distanceTo(game.camera.position) < 60 ? 1 : 0.25; game.sound.sfx('sdRoar', 0.8 * o, 0, 0.7), game.sound.sfx('thunder', 0.7 * o, 0.1, 0.6); }
     if (e.what === 'rail' && (mine || (game.obs && e.n > P.at))) P.reach(e.n);
     // (only your own checkpoints: where anybody else has got to is their business. But being pulled back to it, everybody sees: hauled.js)

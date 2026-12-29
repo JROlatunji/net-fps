@@ -259,7 +259,7 @@ for (const alone of [true, false]) {
   if (!alone) assert.ok(b.dir.stage === 'leaps' && !b.dir.lv.open, 'the door waits for you');
   console.log(`six bots${alone ? '' : ', and you stood at the start'}: ${t.toFixed(0)} s, falls ${falls.join(' ')}, ${most.toFixed(0)} ms at the slowest`);
 }
-// a wrong portal, and what it costs (letout.js): the cult's out, every portal's shut (home too) till they're dead, they can take you back a checkpoint, falling off doesn't make you better,
+// a wrong portal, and what it costs (letout.js): the cult's out, every portal's shut (home too) till they're dead, they send you back to the checkpoint there and no further, falling off doesn't make you better,
 // and then home's another one
 for (const fights of [true, false]) {
   const { CULTIST, damageHotdog } = await import('../js/horde.js');
@@ -286,14 +286,37 @@ for (const fights of [true, false]) {
     (p.c.hp = 40), (p.lv.out = 0.01), run(0.1), assert.ok(p.c.hp <= 40, 'no better for falling');
     let most = 0;
     run(25, () => { stand(), (p.c.hp = p.c.maxHp), (most = Math.max(most, there().length)); for (const i of there()) if (Math.abs(c.horde.y[i] + 54.2) < 0.01 && c.horde.on[i]) damageHotdog(c.horde, i, 999, p.m.x, p.m.z, 0.5, 6, c.events, 'me', 'heavy', c.time); });
-    assert.ok(!heard.some((e) => e.what === 'taken') && most > 0);
+    assert.ok(most > 0);
   } else {
-    let well = 0;
-    run(40, () => { stand(); if (!well && p.lv.rail === 6 && !(p.lv.out > 0)) well = p.c.hp; });
-    assert.ok(p.lv.rail === 6 && heard.some((e) => e.what === 'taken') && !p.c.down && well > p.c.maxHp * 0.9, 'they get you, and it is back to the one before');
+    let [well, was] = [0, 0];
+    run(95, () => { if (was > 0 && !(p.lv.out > 0)) well ||= p.c.hp; was = p.lv.out; stand(); });
+    assert.ok(p.lv.rail === 7 && heard.some((e) => e.what === 'fell') && heard.filter((e) => e.what === 'fell').every((e) => e.n === 7) && !p.c.down && well > p.c.maxHp * 0.9, 'they get you, and it is back to the one by the portals, good as new: ' + well);
   }
   assert.ok(!V.raid && V.way !== way && !worldEntities(c)['d:0'].lp.x && heard.some((e) => e.what === 'moved'), 'and home is another one: ' + JSON.stringify(V.raid));
   assert.ok(!there().some((i) => V.crew.get(c.horde.id[i])?.raid));
+}
+// the checkpoint by the portals: wherever you land there, or straight into one of them, and falling has you back at it
+for (const how of ['corner', 'side', 'ledge', 'portal', 'chasm']) {
+  const c = createWorld({ seed: 5, map: STATION, startCp: LEAPS_CP });
+  addPlayer(c, 'me', undefined, 'mother');
+  const p = c.players.get('me');
+  const V = c.dir.lv;
+  const run = (s) => { for (let i = 0; i < s * 60; i++) applyInput(c, 'me', still()), i % 2 && tickWorld(c, DT * 2); };
+  run(0.2), (V.lock = false), (V.hatch = 0.01), (V.said = 99), (V.vow = 5);
+  c.dir.t = 20 * ROUND + 6;
+  p.lv = { rail: 6, out: 0, den: 0, falls: 0 };
+  const put = (x, y, z, g = 1) => Object.assign(p.m, { x, y, z, vx: 0, vy: 0, vz: 0, g });
+  const o = J.PORTAL[V.way];
+  if (how === 'corner') put(151.2, -54.2, 50.2);
+  if (how === 'side') put(151.2, -54.2, 42);
+  if (how === 'ledge') put(o.i[0], o.i[1], o.i[2]);
+  if (how === 'portal') put(...o.c, 0);
+  if (how === 'chasm') put(148.5, -54.2, 34, 0); // (short of it: you never got there)
+  run(0.1);
+  const at = how === 'chasm' ? 6 : 7;
+  assert.equal(p.lv.rail, at, 'the checkpoint by the portals: ' + how);
+  put(148.5, -80, 34, 0), run(1.2);
+  assert.ok(p.lv.falls === 1 && Math.hypot(p.m.x - J.RAILS[at][0], p.m.z - J.RAILS[at][2]) < 1, 'and back to it: ' + how);
 }
 // the first of the wrong ones (plunge.js): all the way down, whatever you press, with nowhere to land; out of the one you went in by, on to the platform; and ten of them, once you're there
 {
