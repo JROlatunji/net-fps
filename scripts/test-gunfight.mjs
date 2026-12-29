@@ -7,7 +7,8 @@ import { STATION } from '../js/level3.js';
 import { WISHER, CANDLE, CHAPERONE, GLUTTON, KNEELER, PALLBEARER, SINGER, SPACER, USHER, damageHotdog } from '../js/horde.js';
 import { P, add, addPair, addSinger, doing, dropDome, lightOf, shield, slot } from '../js/foes.js';
 import { T, packFive } from '../js/gunfight.js';
-import { lasts } from '../js/doomed.js';
+import { D, SAYS, lasts } from '../js/doomed.js';
+import { LINES, lineTime } from '../js/grace.js';
 import { wakeBoss } from '../js/bosses.js';
 import { chaperone } from '../js/rites.js';
 import { flight } from '../js/fivebot.js';
@@ -25,7 +26,7 @@ const game = (who = ['groom'], leg = null) => {
   const seen = [];
   let from = 0;
   const input = {};
-  const run = (s) => { for (let n = 0; n < Math.round(s * 60); n++) { for (const id of w.players.keys()) applyInput(w, id, parseInput({ f: 0, s: 0, yaw: 0, pitch: 0, dt: DT, ...(input[id] ?? {}) })); tickWorld(w, DT); for (const e of w.log) if (e.seq > from) (from = e.seq), seen.push(e); } };
+  const run = (s, rate = 60) => { for (let n = 0; n < Math.round(s * rate); n++) { for (const id of w.players.keys()) applyInput(w, id, parseInput({ f: 0, s: 0, yaw: 0, pitch: 0, dt: DT, ...(input[id] ?? {}) })); tickWorld(w, 1 / rate); for (const e of w.log) if (e.seq > from) (from = e.seq), seen.push(e); } };
   const at = (i, x, y, z) => Object.assign(w.players.get('p' + i).m, { x, y, z: Z(z), vx: 0, vy: 0, vz: 0, g: 1 });
   run(0.3), at(0, 0, 0, 3), (w.dir.dk.hit = true), run(0.1);
   const V = w.dir.dk;
@@ -52,6 +53,9 @@ const TESTS = {
     g.V.clock = 0.05, g.run(0.2);
     assert.equal(g.V.act, 'late'), assert.equal(g.what('late').length, 1);
     g.run(lasts(1) + 1);
+    // (what's said over it, the first time: and not on top of each other)
+    assert.deepEqual(g.seen.filter((e) => /^doom/.test(e.id)).map((e) => e.id), SAYS.map(([, id]) => id)), SAYS.forEach(([t, id], i) => assert.ok(LINES[id] && t + lineTime(id) < (SAYS[i + 1]?.[0] ?? D.liberty) + 0.6, `${id} fits`));
+    { const o = game(['groom'], 'bottom'); o.V.clock = 0.05, o.run(16, 30), assert.equal(o.seen.filter((e) => /^doom/.test(e.id)).length, SAYS.length, 'at the rate it really goes, too'); }
     assert.equal(g.w.dir.dk.leg, 'bottom'), near(g.w.dir.dk.clock, T.clock, 1.5, 'and it starts again');
     // (as far up as you like, and everybody down: the same. No checkpoints)
     Object.assign(g.w.dir.dk, { leg: 'hill', clock: 40 }), g.at(0, 0, 4, 50), Object.assign(g.w, { fail: 0.05 }), g.run(1);

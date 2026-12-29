@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { NOISE, V, clamp, mix, soft } from './doomkit.js';
-import { D } from './doomed.js';
+import { D, SAYS } from './doomed.js';
 import { landmarks } from './landmarks.js';
 import { CAKE } from './opening.js';
 
@@ -13,6 +13,9 @@ const IN = V(6, 4.5, -40).normalize(); // the way it comes in, from there
 const FROM = V(4200, 2500, 950); // and before that, from a very long way off
 const HALF = 2.35; // m: how far from the middle of it to the edge of the hole
 const chest = CHEST.clone().add(AT);
+// How loud the cake is, about, as it says its line: two halves, and a breath between (scripts/cake-voice.py)
+const SAID = SAYS.find(([, id]) => id === 'doom2')[0];
+const spoken = (T) => { const t = T - SAID; const on = (a, b) => soft((t - a) / 0.25) * (1 - soft((t - b) / 0.7)); return Math.max(on(0, 1.4), on(2, 4.4)) * (0.72 + 0.28 * Math.sin(t * 13)); };
 
 export class Liberty {
   constructor(doom) {
@@ -82,28 +85,36 @@ export class Liberty {
   shoot(T, cam, lens, shake) {
     const { doom } = this;
     const { u } = doom;
-    if (T < D.ride) {
-      const t = (T - D.sky) / (D.ride - D.sky);
+    if (T < D.sky) {
+      // next to it, all the way down: it's a wedding cake, and then it's on fire; and it's got something to say
+      const t = T - D.ride;
+      const k = t / (D.sky - D.ride);
+      const p = V(AT.x + 230 - 40 * t, mix(5400, 760, k ** 0.9), mix(AT.z - 4300, AT.z - 1000, k));
+      const back = V(0.16, 0.6, -0.8).normalize();
+      const fire = soft((t - 1.1) / 3.2);
+      (u.cool.value = 1 - fire), (u.voice.value = spoken(T));
+      doom.throw_(p, CAKE, back, T * 0.34, 0.75 * mix(0.6, 1, fire), 0.6 * mix(0.4, 1.1, fire));
+      // (round the front of it, slowly, and in)
+      const a = mix(0.35, -0.72, soft(k));
+      const far = mix(7.4, 5.2, soft(k));
+      cam.position.copy(p).add(V(Math.cos(a) * far, mix(0.5, 1.9, k), Math.sin(a) * far)), cam.lookAt(p.clone().add(V(-0.9, mix(0.1, -0.5, k), mix(0.2, 1.3, k)))), lens(58), shake(0.02 + 0.12 * fire + 0.12 * k ** 4);
+      (u.heat.value = 0.02 + 0.09 * fire), u.fire.value.copy(p);
+      doom.dome.position.copy(cam.position);
+      this.clouds.visible = k > 0.25;
+      this.wisps.forEach((m, n) => {
+        const f = (((n * 0.618 + t * (0.9 + 0.5 * ((n * 0.37) % 1))) % 1) + 1) % 1;
+        const a = n * 2.4;
+        m.visible = n / 16 < (k - 0.25) * 2.2;
+        m.position.copy(p).addScaledVector(back, mix(-150, 60, f)).add(V(Math.cos(a) * (13 + 3 * (n % 6)), Math.sin(a) * (8 + 2 * (n % 5)), 0)), m.scale.set(34, 13, 1), m.lookAt(cam.position);
+      });
+      return 0;
+    }
+    if (T < D.liberty) {
+      const t = (T - D.sky) / (D.liberty - D.sky);
       cam.position.set(AT.x - 150, 7, AT.z - 112 + 8 * t), cam.lookAt(AT.x + 60, 82, AT.z + 90), lens(mix(64, 58, soft(t)));
       const p = FROM.clone().multiplyScalar(1 - 0.93 * t ** 0.8).add(chest);
       doom.throw_(p, CAKE, FROM, T, 20 - 12 * t, 40 - 14 * t), doom.shine(cam, 1, 1 + 0.9 * t ** 2);
       (u.heat.value = 0.05 + 0.3 * t ** 2), u.fire.value.copy(p);
-      return 0;
-    }
-    if (T < D.liberty) {
-      // stood still, next to it, at however many times the speed of sound
-      const t = T - D.ride;
-      const p = V(AT.x + 230 - 60 * t, 900 - 190 * t, AT.z - 1500 + 330 * t);
-      const back = V(0.16, 0.6, -0.8).normalize();
-      doom.throw_(p, CAKE, back, T * 0.5, 0.75, 0.6);
-      cam.position.copy(p).add(V(4.6 - 0.4 * t, 1.6 + 0.3 * t, -3.4)), cam.lookAt(p.clone().add(V(-1.4, -0.5, 1.5))), lens(62), shake(0.12);
-      (u.heat.value = 0.1), u.fire.value.copy(p);
-      this.clouds.visible = true;
-      this.wisps.forEach((m, n) => {
-        const f = (((n * 0.618 + t * (0.9 + 0.5 * ((n * 0.37) % 1))) % 1) + 1) % 1;
-        const a = n * 2.4;
-        m.position.copy(p).addScaledVector(back, mix(-150, 60, f)).add(V(Math.cos(a) * (13 + 3 * (n % 6)), Math.sin(a) * (8 + 2 * (n % 5)), 0)), m.scale.set(34, 13, 1), m.lookAt(cam.position);
-      });
       return 0;
     }
     // it's gone up. She's between you and it, with a hole in her

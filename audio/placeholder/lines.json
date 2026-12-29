@@ -2983,6 +2983,19 @@
   1.12,
   ""
  ],
+ "doom1": [
+  "We didn’t make it! The magnet never got hold of the cake, and now it’s coming down!",
+  "af_heart",
+  1.12,
+  ""
+ ],
+ "doom3": [
+  "Jamal? I can see it from our window.",
+  "af_heart",
+  1.12,
+  "",
+  "said right"
+ ],
  "start2_groom": [
   "Honey, every hit shakes up your champagne. Pop the cork at three or more bubbles, but before ten, or the bottle blows up!",
   "af_heart",
