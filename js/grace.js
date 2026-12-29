@@ -386,14 +386,14 @@ for (const a of ALL) for (const b of ALL) if (a < b) {
   LINES['has' + (p + q + r + s)] = ['Grace', `They say it’s ${WORN[p]}, ${WORN[q]}, ${WORN[r]} and ${WORN[s]} on the other side!`, 'determined'];
 }
 
-// Level 3's last fight, the one with guns (gunfight.js has when). Nobody says anything in there but where the Groom asked for it (Dec 29): Grace, five times, and Jamal not once. The words are Claude's, NOT approved.
+// Level 3's last fight, the one with guns (gunfight.js has when). Nobody says anything in there but where the Groom asked for it (Dec 29): Grace, five times, and Jamal not once. The words are the Groom's own (Dec 29), but for five2, which is Claude's and he kept: don't change them.
 // (Vurst and Fûtlong come in on their own vows, from the jumps: w_v and w_thick)
 Object.assign(LINES, {
-  five1: ['Grace', 'Get that magnet up to the module, or I’m marrying you next to a crater!', 'panicked'],
+  five1: ['Grace', 'Quick, use the light of the cake to get the magnet up to the module!', 'panicked'],
   five2: ['Grace', 'That was horrible! Do it again!', 'relieved'], // Vurst's dead
-  five3: ['Grace', 'That’s two! Whatever you’re all drinking, have another one!', 'relieved'], // and Fûtlong
-  five4: ['Grace', 'It’s got hold of the cake! Stay right there, and don’t let anybody touch that plug!', 'determined'],
-  five5: ['Grace', 'You’re half way! Their lids are coming off! And who invited that one?!', 'shocked'], // (Ghrill)
+  five3: ['Grace', 'That’s two! The magnet is almost there!', 'relieved'], // and Fûtlong
+  five4: ['Grace', 'You did it! The magnet is plugged in and is pulling the cake up! Stay close, and don’t let anyone touch that plug!', 'relieved'],
+  five5: ['Grace', 'You’re halfway there! Defend that magnet!', 'determined'], // (Ghrill)
 });
 
 // How long a line's given if nobody's timed it (s): her high-stress voice is slower. (What a placeholder's read to fit: scripts/placeholder-voices.py)

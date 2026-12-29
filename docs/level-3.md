@@ -654,7 +654,7 @@ The arm's 17.6 m ([NASA](https://www.nasa.gov/international-space-station/mobile
 
 ### Five Minutes to Cake: his second spreadsheet (Dec 29)
 
-Thirteen changes, all his. The words, numbers and how each one's done are Claude's, **not approved**. Where this and `level-3-gunfight.md` (locked) differ, this is what's in the game.
+Thirteen changes, all his. Grace's lines are his own words too (`five1` to `five5` in `js/grace.js`; `five2` is Claude's, and he kept it). The numbers and how each one's done are Claude's, **not approved**. Where this and `level-3-gunfight.md` (locked) differ, this is what's in the game.
 
 - **The start:** nobody round you. Grace tells you where the magnet goes; then twelve Kneelers (for four of you; `praying`) come up out of the deck in front and rush you. Nobody shoots till they're dealt with, and the first who can hold their fire for 4.5 s (`T.hold`).
 - **The row of Pallbearers** comes down the middle steps from the tier above, on its own, with nobody behind it and no Chaperone (`addWall` … `aisle`). It walks right up to you: shooting it from in front does nothing.
