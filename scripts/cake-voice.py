@@ -1,6 +1,6 @@
-"""The wedding cake's two lines (js/ambush.js, amb8 and amb13; the Groom, Dec 28: more reverb, and angelic): Kokoro's, sung through by a choir of itself, somewhere enormous.
+"""The wedding cake's three lines (js/ambush.js, amb8 and amb13; js/doomed.js, doom2; the Groom, Dec 28: more reverb, and angelic): Kokoro's, sung through by a choir of itself, somewhere enormous.
     <the venv scripts/placeholder-voices.py says how to make, with scipy and pedalboard in it too>/bin/python scripts/cake-voice.py <folder with kokoro-v1.0.int8.onnx and voices-v1.0.bin>
-Makes audio/grace/amb8.mp3 and amb13.mp3. One of her's plain, so you can follow it; the rest are a fifth and an octave over her, breath, and a cathedral with its own octave up in it (so it goes up as it dies away).
+Makes audio/grace/amb8.mp3, amb13.mp3 and doom2.mp3 (or only the ones you name, after the folder: he's chosen the first two, so leave them alone). One of her's plain, so you can follow it; the rest are a fifth and an octave over her, breath, and a cathedral with its own octave up in it (so it goes up as it dies away).
 """
 import json, os, subprocess, sys, tempfile
 import numpy as np
@@ -13,7 +13,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SR = 24000
 rng = np.random.default_rng(8)
 # a bit at a time, since it's verse: which line: [what, s of nothing after it], and s that it goes on for after her last word
-LINES = {'amb8': ([('I was made to be divided.', 0.5), ('You were not.', 0)], 1.7), 'amb13': ([('I cannot rise', 0.35), ('but by the hands I raise.', 0)], 1.2)}
+LINES = {'amb8': ([('I was made to be divided.', 0.5), ('You were not.', 0)], 1.7), 'amb13': ([('I cannot rise', 0.35), ('but by the hands I raise.', 0)], 1.2), 'doom2': ([('None held me up.', 0.6), ('So all shall have their share.', 0)], 1.9)}
 said = json.loads(subprocess.check_output(['node', '--input-type=module', '-e', f"import {{ LINES }} from 'file://{ROOT}/js/grace.js'; console.log(JSON.stringify(LINES))"], text=True))
 tts = Kokoro(os.path.join(sys.argv[1], 'kokoro-v1.0.int8.onnx'), os.path.join(sys.argv[1], 'voices-v1.0.bin'))
 filt = lambda x, kind, hz, order=2: sosfilt(butter(order, hz, kind, fs=SR, output='sos'), x)
@@ -42,6 +42,7 @@ def breath(x):  # the shape of the words, with air where the note was
     return o / rms(o)
 
 for line, (bits, rest) in LINES.items():
+    if sys.argv[2:] and line not in sys.argv[2:]: continue
     assert ' '.join(b for b, _ in bits) == said[line][1].replace('\u2019', "'"), f'{line}: her words have changed, so LINES has to as well'
     one = shift(read('bf_emma', 0.84), 1.5, 1.18)
     n = len(one)

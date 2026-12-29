@@ -9,7 +9,7 @@ import { DOING, add, addPair, addSinger, doing, dropDome, guard, killed, newFoes
 import { addWall, stepWalls } from './lidwall.js';
 import { chaperone, packRites } from './rites.js';
 import { balanceFor } from './cakebalance.js';
-import { lasts } from './doomed.js';
+import { SAYS, lasts } from './doomed.js';
 import { BUSY } from './vurst.js';
 import { bossGone, packBoss, stepBoss, wakeBoss } from './bosses.js';
 
@@ -47,6 +47,7 @@ export function stepFive(world, V, dt, many, up, d) {
   const h = world.horde;
   if (V.act === 'late') {
     // (that's it: it's gone over your heads, and down. Nobody gets hurt, watching)
+    if ((d.late ?? 1) === 1) while (SAYS[V.said ?? 0]?.[0] <= V.t) says(world, SAYS[V.said ?? 0][1]), (V.said = (V.said ?? 0) + 1);
     if (V.t > lasts(d.late ?? 1) && !world.fail) world.fail = 0.05;
     return;
   }

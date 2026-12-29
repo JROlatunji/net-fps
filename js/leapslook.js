@@ -885,9 +885,10 @@ export const dressed = (LeapsView) => class extends LeapsView {
     for (const o of this.game.remote.values()) if (o.figure && !o.suit) {
       o.suit = suitUp(o.figure, this.game, o.char) ?? 1;
       if (o.suit.jets) o.flyer = new Flyer(o, o.suit, this.uni, this.stream);
-      // (their outline, through walls: made again, round the suit)
+      // (their outline, through walls: made again, round the suit. Now, and not next frame: in the last fight they're about to be given their armour and gun (decksview.js arm), and it's not to be made of those)
       for (const e of o.echo ?? []) e.removeFromParent();
-      o.echo = null;
+      o.echo = this.game.addEcho(o);
+      for (const e of o.echo) e.visible = false; // (till game.js says so)
     }
     suitHands(this.game, true);
   }
