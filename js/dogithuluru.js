@@ -16,7 +16,7 @@ export const SPINE = `uniform vec4 C[${N}];
   vec4 at4(float s) { float f = clamp(s, 0., 1.) * ${(N - 1).toFixed(1)}; int i = int(min(floor(f), ${(N - 2).toFixed(1)})); float u = f - float(i); vec4 a = C[max(i - 1, 0)], b = C[i], c = C[i + 1], d = C[min(i + 2, ${N - 1})]; return b + .5 * u * (c - a + u * (2. * a - 5. * b + 4. * c - d + u * (3. * (b - c) + d - a))); }
   void frame(float s, out vec3 t, out vec3 n, out vec3 b) { t = normalize(at4(min(s + .012, 1.)).xyz - at4(max(s - .012, 0.)).xyz); n = normalize(vec3(0., 0., 1.) - t * t.z); b = cross(n, t); }
   vec3 around(float s, float a, float k) { vec3 t, n, b; frame(s, t, n, b); vec4 c = at4(s); return c.xyz + (n * cos(a) + b * sin(a)) * c.w * k; }`;
-export const LIT = `uniform float T, lamp, glow, hurt; uniform vec3 sun; ${NOISE}
+const LIT = `uniform float T, lamp, glow, hurt; uniform vec3 sun; ${NOISE}
   // three lights and no more: the sun, off to one side; something blue, behind it; and whatever it's got in it. In steps
   vec3 lit(vec3 c, vec3 w, float wet) { vec3 n = normalize(cross(dFdx(w), dFdy(w))); vec3 v = normalize(cameraPosition - w); if (dot(n, v) < 0.) n = -n; float d = max(dot(n, sun), 0.); float r = pow(1. - max(dot(n, v), 0.), 2.6); float s = pow(max(dot(reflect(-sun, n), v), 0.), 14.) * wet; float up = max(-n.y, 0.);
     vec3 o = c * (.1 + 1.35 * d * lamp + .16 * up) + vec3(1., .78, .55) * s * .5 * lamp + vec3(.1, .42, .85) * r * .55; o = mix(o, vec3(1., .85, .6), hurt * (.12 + .5 * r)); return floor(o * 24. + .5) / 24.; }`;
