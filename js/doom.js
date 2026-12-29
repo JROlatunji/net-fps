@@ -17,15 +17,12 @@ const slowly = (t, slow, fast) => slow * t + fast * t ** 3;
 // The ring of fire. From the road, out along the avenue to you; and then over all of it, and the water
 const wave = (T) => { const t = T - D.cave - 0.12; return t < 0 ? 0 : T < D.wave ? 0.6 + (EYE + 2) * (t / (D.wave - D.cave - 0.3)) ** 1.7 : mix(260, 1770, clamp((T - D.wave) / (D.under - D.wave - 0.15)) ** 1.25); };
 
-// What all of these shaders are told, to begin with
-export const uniforms = (game) => ({ T: { value: 0 }, heat: { value: 0 }, fire: { value: V(0, 900, 0) }, hole: { value: 0 }, wave: { value: 0 }, cool: { value: 0 }, voice: { value: 0 }, mid: { value: V() }, axis: { value: V(0, 1, 0) }, wide: { value: 1 }, res: game.ps1?.res ?? { value: new THREE.Vector2(1, 1) } });
-
 export class Doom {
   constructor(view, cake) {
     Object.assign(this, { view, game: view.game, own: [], on: false, was: -1 });
     this.root = new THREE.Group();
     (this.root.visible = false), view.game.scene.add(this.root);
-    this.u = uniforms(view.game);
+    this.u = { T: { value: 0 }, heat: { value: 0 }, fire: { value: V(0, 900, 0) }, hole: { value: 0 }, wave: { value: 0 }, cool: { value: 0 }, voice: { value: 0 }, mid: { value: V() }, axis: { value: V(0, 1, 0) }, wide: { value: 1 }, res: view.game.ps1?.res ?? { value: new THREE.Vector2(1, 1) } };
     this.city = new THREE.Group(), this.root.add(this.city);
     this.sky(), this.ground(), this.towers(), this.people(), this.burning(), this.falling(cake), this.road();
     this.brink = new Brink(this);

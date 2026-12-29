@@ -196,7 +196,7 @@ function fallbackCake() {
 }
 
 // Where the cake is, t s after it's been burped up from `at`: slow enough at first to see what it is
-export const cakeUp = (t, at, to) => to.set(at.x + 1.6 * t * t, 3.4 * t + 33 * t ** 3 - 0.6, at.z - 4.5 * t * t);
+export const cakeUp = (t, at, to) => to.set(at.x + 3 * t * t, 4 * t + 13 * t ** 3 - 0.6, at.z - 12 * t ** 2.4);
 
 export class Scenery {
   constructor(game) {
@@ -793,7 +793,7 @@ export class Scenery {
   }
 
   // The end of it (director.js DEATH): the cake comes back up out of the pool on
-  // its last burp, and off up over the roofs. (From there on: skyward.js)
+  // its last burp, and off up over the roofs till it's out of sight. (And then it's in orbit: skyward.js)
   launchCake(d) {
     const T = d.st === 'franken' && d.boss?.[3] === MASS.DYING ? (d.cut ?? d.boss[8]) : -1;
     const up = T >= DEATH.launch;
@@ -806,11 +806,12 @@ export class Scenery {
     const at = d.cutAt ?? CITY.at;
     const cake = this.cake;
     const t = Math.max(0, T - DEATH.launch);
-    cake.visible = T < DEATH.sky + 0.1;
+    cake.visible = T < DEATH.space - 0.15;
     cakeUp(t, at, cake.position);
     cake.rotation.set(0.9 * t + 0.25 * Math.sin(t * 9), 5.5 * t, 0.35 * Math.sin(t * 7));
     cake.showTiers?.(7, false, 0);
-    if (!cake.showTiers) cake.scale.setScalar(1.2);
+    // (bigger than life as it goes, or it's a speck before you've seen it; and then to nothing, just before the cut)
+    cake.scale.setScalar((cake.showTiers ? 0.48 : 1) * (1.2 + 3.4 * clamp01(t / 1.3)) * clamp01((DEATH.space - 0.15 - T) / 0.8) ** 0.7 + 0.001);
   }
 
   // The Canal Street station (level1.js METRO): the green globes and the sign

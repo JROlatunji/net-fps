@@ -299,7 +299,7 @@ for (let n = 1; n <= 16; n++) {
   tickWorld(w, TICK);
   assert.equal(w.horde.alive, 1);
   for (t = 0; cutscene(w) && t < 30; t += TICK) tickWorld(w, TICK);
-  assert.ok(t > 22 && t < 23.5, 'its death (and the cake going up) ran ' + t);
+  assert.ok(t > 20 && t < 21.5, 'its death (and the cake going up) ran ' + t);
   assert.equal(p.c.hp, 1);
   assert.ok(!w.horde.on[boss()]);
   assert.equal(w.checkpoint, 2);

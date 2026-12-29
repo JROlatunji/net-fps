@@ -255,7 +255,6 @@ const INDOORS = new Set(['floorboards', 'shopfloor']); // (a ceiling overhead: m
 const GAIT = { STILL: 0.3, MOVE: 0.5, HOLD: 0.35 };
 
 const _v = new THREE.Vector3();
-const _up = new THREE.Vector3();
 const _w = new THREE.Vector3();
 const _m = new THREE.Matrix4();
 const _m2 = new THREE.Matrix4();
@@ -1960,23 +1959,23 @@ export class Game {
     const j = (f) => q * Math.sin(this.time * f);
     this.camera.position.set(x + cx * cs + cz * sn + j(37), mix(1, 1) + j(43), z - cx * sn + cz * cs);
     this.camera.lookAt(x + mix(2, 0), mix(2, 1), z + mix(2, 2));
-    // (and off you go after it: right behind it, by the time it's over the roofs)
+    // (and you watch it go, till there's nothing left to see)
     const gone = dying ? this.cutT - DEATH.launch : -1;
-    if (gone > 0.3) {
-      const chase = ease(clamp01((gone - 0.3) / 0.62));
+    if (gone > 0) {
       cakeUp(gone, { x, z }, _v), _q.copy(this.camera.quaternion);
-      this.scenery.cake?.position.copy(_v); // (where it is now, not a frame ago: it's going 100 m/s, and it'd be left out of the picture)
-      this.camera.position.lerp(_up.set(_v.x + 0.7, _v.y - 3.3, _v.z + 2.8), chase ** 1.4), this.camera.lookAt(_v.x, _v.y + 0.5 * chase, _v.z), this.camera.quaternion.slerp(_q, 1 - ease(clamp01((gone - 0.3) / 0.3)));
+      this.scenery.cake?.position.copy(_v); // (where it is now, not a frame ago: it's quick, and it'd be left out of the picture)
+      const k = ease(clamp01(gone / 0.6));
+      this.camera.lookAt(_v.x, _v.y * (1 - 0.14 * k), _v.z), this.camera.quaternion.slerp(_q, 1 - k);
     }
     this.cutPos = this.camera.position.clone();
     this.cutQuat = this.camera.quaternion.clone();
   }
 
-  // The cake's on its way to space, and you're going with it (skyward.js): put together a bit a frame while the thing's still dying. True while that's all there is to see
+  // The cake's in orbit (skyward.js): put together a bit a frame while the thing's still dying. True while that's all there is to see
   upward() {
     if (this.cutT > 0.5 && this.scenery.cake) this.skyward ??= new Skyward(this, this.scenery.cake);
     if (!this.skyward) return false;
-    if (this.cutT < DEATH.sky) return this.skyward.prepare(), false;
+    if (this.cutT < DEATH.space) return this.skyward.prepare(), false;
     this.hud.setCinematic(true);
     this.blackout(this.skyward.film(this.cutT));
     return true;

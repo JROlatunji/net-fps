@@ -689,11 +689,9 @@ export const DEATH = {
   under: 8.7, // yanked down
   burp: 9.3,
   launch: 9.9, // and that's the cake, off into orbit (the Groom, Dec 23)
-  // up past the roofs, with you right behind it; over the whole city; out where the space station is; and then it's a twinkle (skyward.js; the Groom, Dec 29)
-  sky: 11.1,
-  space: 14.7,
-  star: 21.6,
-  end: 22.8,
+  space: 12.6, // it's gone, and straight away there it is, up where the space station is (skyward.js; the Groom, Dec 29)
+  star: 19.5, // a twinkle
+  end: 20.7,
   low: -3.4, // m, all of it under
 };
 export const cutscene = (world) => world.dir?.stage === 'space' || world.dir?.stage === 'ambush' || world.dir?.stage === 'nearly' || (world.dir?.stage === 'leaps' && Boolean(world.dir.lv?.lock)) || (world.dir?.stage === 'franken' && [MASS.EMERGE, MASS.DYING].includes(world.horde.mass?.ph)) || (world.dir?.stage === 'leave' && world.dir.go !== undefined) || world.dir?.stage === 'spill' || (world.dir?.stage === 'bride' && WATCHING.has(world.dir.c?.act));
