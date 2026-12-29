@@ -1,5 +1,5 @@
 // Dogithuluru, to fight: level 4's boss, and the last there is (his, the Groom, Dec 29). The same monster as at the end of level 3 (dogithuluru.js), reared up over the Earth: the bun's a hood now, like a cobra's, with its eyes on the
-// inside of it where you can see them; more of them round its jaw; and two great arms with forks on the ends. MOVES is what it can do. There are no rules yet: docs/level-4.md. The look, and the moves, are Claude's, NOT approved.
+// inside of it where you can see them; more of them round its jaw; and two great arms with forks on the ends. MOVES is what it can do. Nothing uses it yet, and there are no rules: docs/level-4.md. The look, and the moves, are Claude's, NOT approved.
 import * as THREE from 'three';
 import { V, clamp, mix, soft } from './doomkit.js';
 import { ARMS, Dogithuluru, SEED, SPINE } from './dogithuluru.js';

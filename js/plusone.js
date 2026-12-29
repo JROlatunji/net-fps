@@ -1,6 +1,6 @@
 // What you turn into, all of you, for level 4: one giant, 18 m tall, and every limb of it's one of you (his, the Groom, Dec 29: “I want the player characters to combine like this”, and a picture of a robot made out of five others). It's
 // their own armour's plates and colours (forge.js, guns.js ARMS), and their own heads: on its feet, its fists and its shoulders. The cake's its heart. If there aren't enough of you, the cake makes up the rest, in icing.
-// Called the Plus One: the name, and how it looks, are Claude's, NOT approved. No rules in here: docs/level-4.md
+// Called the Plus One: the name, and how it looks, are Claude's, NOT approved. Nothing uses it yet: it's for the start of level 4 (docs/level-4.md)
 import * as THREE from 'three';
 import { V, clamp, mix, soft } from './doomkit.js';
 import { BLACK, CLOTH, CRYSTAL, DEEP, FOIL, Forge, GLOW, GOLD, PURPLE, RUBBER, SATIN, SHIRT, SILVER, TRIM, WEAVE, forged } from './forge.js';
@@ -44,7 +44,7 @@ export class PlusOne {
     const m = new THREE.Mesh(this.set.keep(f.geometry(false)), this.paint(id));
     (m.userData.shared = true), (m.frustumCulled = false);
     const g = new THREE.Group();
-    g.add(m), this.J[on].add(g), this.parts.push({ id, g, m, from: V(...from), spin: new THREE.Euler(...spin), when });
+    g.add(m), this.J[on].add(g), this.parts.push({ id, on, g, m, from: V(...from), spin: new THREE.Euler(...spin), when });
     return g;
   }
   build() {
@@ -98,16 +98,18 @@ export class PlusOne {
       f.box(0, 5.4, 0.16, 0.3, 6.6, 0.05, GLOW).box(0, 5.4, -0.16, 0.3, 6.6, 0.05, GLOW);
     }, [-6, 30, 0], [0, 0, 8], 5.4);
   }
-  // Their heads, where the animals' would be: a foot each, the fist that isn't holding anything, and the two shoulders
+  // Their heads, where the animals' would be: a foot each, the fist that isn't holding anything, and the two shoulders. Each is part of the piece it's on, and comes in with it: never by itself (his: heads floating about in space are
+  // “illogical”)
   heads() {
-    const put = [['armR', 'armR', [-0.45, 0.62, 1.95], 5.4, [0, 0, 0]], ['armL', 'handL', [0, -1, 0.2], 8.2, [-1.45, 0, 0]], ['legR', 'footR', [0, 0.55, 2], 7.6, [-0.12, 0, 0]], ['legL', 'footL', [0, 0.55, 2], 7.6, [-0.12, 0, 0]], ['padL', 'armL', [0.45, 0.62, 1.95], 5, [0, 0, 0]], ['wings', 'back', [0, 2, 0.4], 0, [0, 0, 0]]];
+    const put = [['armR', 'padR', 'armR', [-0.45, 0.62, 1.95], 5.4, [0, 0, 0]], ['armL', 'armL', 'handL', [0, -1, 0.2], 8.2, [-1.45, 0, 0]], ['legR', 'legR', 'footR', [0, 0.55, 2], 7.6, [-0.12, 0, 0]], ['legL', 'legL', 'footL', [0, 0.55, 2], 7.6, [-0.12, 0, 0]], ['padL', 'padL', 'armL', [0.45, 0.62, 1.95], 5, [0, 0, 0]]];
     this.faces = [];
-    for (const [id, on, at, big, turn] of put) {
+    for (const [id, piece, on, at, big, turn] of put) {
       const n = PARTS.findIndex((p) => p.id === id);
       const o = this.people[n];
-      if (!o || !big) continue;
+      const of = this.parts.find((p) => p.id === piece && p.on === on);
+      if (!o || !of) continue;
       const g = new THREE.Group(), h = new THREE.Group();
-      g.position.set(...at), g.rotation.set(...turn), g.scale.setScalar(big), g.add(h), this.J[on].add(g);
+      g.position.set(...at), g.rotation.set(...turn), g.scale.setScalar(big), g.add(h), of.g.add(g);
       this.faces.push({ o, g, h, n });
     }
   }

@@ -4,7 +4,6 @@ import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { castModel } from './cast.js';
 import { Doom } from './doom.js';
-import { Duel } from './duel.js';
 import { W } from './homeward.js';
 import { Rescue } from './rescue.js';
 import { Haul } from './haul.js';
@@ -20,7 +19,6 @@ export const VEIL = `const vec3 TINT = vec3(.42, .8, 1.);
   float veil(float s, float y, float low, float time) { float fold = .5 + .5 * sin(s * 2.6 + sin(s * .9 + time * .5) * 1.6 + y * .19); float lace = step(.86, sin(s * 9.) * sin(y * 9. + sin(s * 2.) * .7)); return .07 + .2 * fold * fold + .16 * lace * low; }`;
 const mix = (a, b, k) => a + (b - a) * k;
 const some = (n, k = 1) => (((Math.sin(n * 127.1 + k * 311.7) * 43758.5453) % 1) + 1) % 1;
-const LOOK = typeof location !== 'undefined' && new URLSearchParams(location.search).has('duel');
 const VIOLET = 0xb65cff;
 const FIRE = 0xff7a20;
 const floorOf = (z) => TIERS.findLast((t) => z >= t[2])[4];
@@ -445,8 +443,6 @@ export class TiersView {
   // --- Too late: doom.js. (It's the whole of the scene, while it's on: nothing else is drawn) ---
   film(d, dt) {
     const k = d?.dk;
-    // (a look at level 4's two giants, for the Groom to see: duel.js. Take it out once there's a level 4)
-    if (LOOK && d?.st === 'decks' && k) { this.got ??= new Duel(this.view, this.cake); this.look = (this.look ?? 0) + dt; const V = this.game.net?.world?.dir?.dk; if (V) (V.act = 'clear'), (V.t = 1); return this.party(dt, this.look); }
     if (d?.st === 'decks' && k && this.act === 'clear') { this.got ??= new Rescue(this.view, this.cake); if (this.since > W.circle) return this.party(dt); this.got.prepare(); return false; }
     if (this.got) this.got.dispose(), (this.got = null), this.undim();
     const on = d?.st === 'decks' && k && this.act === 'late' && this.since > D.over;
@@ -464,14 +460,14 @@ export class TiersView {
     return true;
   }
   // Won: rescue.js. (The music's stopped dead since she was charged: tell. It's back once her light's gone off, and gone again for what's behind you)
-  party(dt, look) {
+  party(dt) {
     const { game } = this;
-    if (look === undefined && this.since > W.light && this.since < W.aboard) this.unhush();
-    if (look === undefined && this.since > W.loom - 1 && !this.hushed) this.hush(0.5);
+    if (this.since > W.light && this.since < W.aboard) this.unhush();
+    if (this.since > W.loom - 1 && !this.hushed) this.hush(0.5);
     game.hud.setCinematic(true), document.body.classList.add('filming');
     game.weapon.visible = false;
     for (const o of game.scene.children) if (o !== this.got.root && o !== this.view.L.root && o.visible) (o.visible = false), (this.dimmed ??= new Set()).add(o);
-    const [color, much] = this.got.film(look ?? this.since, dt, this.view.L.clock.value);
+    const [color, much] = this.got.film(this.since, dt, this.view.L.clock.value);
     (this.view.night.style.background = color), (this.view.night.style.opacity = much);
     game.filmed = true;
     return true;

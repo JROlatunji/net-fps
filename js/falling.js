@@ -1,5 +1,5 @@
 // Where level 4's fight is: in the air, on the way back down to Earth (his, the Groom, Dec 29). You're falling the whole time, both of you: it's black over you to begin with, and burning; and then it's blue, and there are clouds, coming up.
-// down: how far you've got, 0 the top of the air, 1 just over the ground. duel.js uses it. How it looks is Claude's, NOT approved.
+// down: how far you've got, 0 the top of the air, 1 just over the ground. Nothing uses it yet: it's for level 4 (docs/level-4.md). How it looks is Claude's, NOT approved.
 import * as THREE from 'three';
 import { NOISE, V, clamp, mix, soft, some } from './doomkit.js';
 

@@ -1,12 +1,15 @@
 # Level 4: Dogithuluru
 
-The last level of the whole game (his, Dec 29). **There's no level yet: only what the two of them look like and what they can do.** To see it: `?level=3&cp=25&duel=1`, or `DUEL=1 node scripts/film-doom.mjs <folder>`.
+The last level of the whole game (his, Dec 29). **There's no level yet: only the two of them, made and put by.** Nothing in the game uses them.
 
 ## What he's said
 
 - You fight Dogithuluru, **as a team**.
 - **All of you combine into one giant to do it**, like the picture he sent: a robot whose limbs are five others, with an animal's head on each fist and foot.
 - **It's in the atmosphere, on the way back to Earth.**
+- **Level 3 ends with the station turning into Dogithuluru.** Combining is the **start of level 4**, and it isn't to be done yet.
+- **The fight's gameplay: don't script it.** (There was a scene of it, to look at. He had it out: `git show d74b7cd:js/duel.js`.)
+- **No faces floating about in space by themselves** (“illogical”): when you combine, each head comes in on the limb it's part of.
 
 ## What there is (how it looks is Claude's, NOT approved)
 
