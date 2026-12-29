@@ -118,7 +118,7 @@ function held(V, come) {
 }
 // The first of them: Kneelers, up through the deck in front of you, and straight at you. Something easy to shoot (his: “giving them some easy target practice before the game becomes much harder”)
 export function swarm(world, of, V = {}) {
-  if ((V.E ?? 1) > 1 || V.lone) of = share(V, of, 'kneelers'); // (the balance can only add to these: “The opening needs way more kneelers”, his)
+  if ((V.E ?? 1) > 1 || V.lone) of = Math.max(Math.min(3, of), share(V, of, 'kneelers')); // (and never fewer than three in a rush, even alone) // (the balance can only add to these: “The opening needs way more kneelers”, his)
   const solid = [...CRATES, ...BLOCKS];
   let at = 0;
   for (let n = 0; n < of; n++) {

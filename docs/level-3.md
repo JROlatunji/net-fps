@@ -616,7 +616,7 @@ His (Dec 29): the only things to move are how many enemies there are and how muc
 
 - The bots are of “ordinary” skill. They're not his guests: play it, and say which way it's wrong.
 - What's left over after rounding is owed to the next time that lot comes round, and every sort in a part of the fight turns up at least once, however small the number.
-- The opening's Kneelers are never fewer than written, except on your own.
+- The opening's Kneelers are never fewer than written, except on your own (and then never fewer than three in a rush).
 - Whoever's driving a mob of Franks is counted like anybody else.
 
 ## To decide
