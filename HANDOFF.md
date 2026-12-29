@@ -59,7 +59,7 @@ In short: his old lab has been wrecked by the monsters of Dr Quench, who wasn't 
 own. Four rooms, one raid-style trick each, then the bride: the space magnet is her ring.
 Take it and launch. **Space is Level 3, and he's said to ignore it for now.**
 
-**The two monsters' names are in `js/names.js`** (Dec 29): level 1's is **Frankthulhu** now, and it's still Shub-Dogoth in what's written here and in the code; the last one's **Yog-Sausoth**.
+**The two monsters' names are in `js/names.js`** (Dec 29): level 1's is **Fran-Kthulu** now, and it's still Shub-Dogoth in what's written here and in the code; the last one's **Yog-Sausoth**.
 
 **Built already** (the end of Level 1, live): Shub-Dogoth's last burp sends the wedding cake into orbit; Grace sends
 everyone down the Canal Street subway; the train leaves; black; the scorecard. Then level 2.

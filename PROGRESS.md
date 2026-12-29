@@ -478,3 +478,4 @@ errors, real frame rate.
 - Dec 29: **winning level 3: the ship doesn't go through the station any more; out through its window with no black; and swarms of the cult all over the station before the first hotdog** (all his). `js/swarms.js`, `going` in `js/homeward.js`. 70 s.
 - Dec 29: **level 3's last fight: leave a bubble, and the boss lets them out** (his): Vurst charges through it, Fûtlong looks at it. Balanced again.
 - Dec 29: **the monsters' names** (his): the last one's Yog-Sausoth (it was Dogithuluru), and so Shub-Dogoth had to be called something else: Frankthulhu, which is Claude's, NOT approved. Both are in `js/names.js`; the code and older notes still say Shub-Dogoth.
+- Dec 29: **level 1's monster is Fran-Kthulu** (his; in place of Frankthulhu). `js/names.js`.
