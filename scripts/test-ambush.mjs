@@ -47,7 +47,7 @@ for (const many of [1, 4, 16]) {
   assert.equal(w.dir.dk.act, 'fight'), assert.equal(near().length, 0, 'nobody round you');
   for (const p of all) assert.ok(p.m.g && p.m.z < DOOR - 3 && Math.hypot(p.m.x - FRONT[0], p.m.z - FRONT[1]) < 5 && p.c.gun, 'stood there');
   run(1.6), assert.equal(near().length, 0, 'a moment to look about');
-  run(0.8), assert.ok(near().length >= 3), assert.equal(w.dir.dk.f.all.size, 0, 'and nobody who shoots');
+  run(0.65), assert.ok(near().length >= 3), assert.equal(w.dir.dk.f.all.size, 0, 'and nobody who shoots');
   for (const i of near()) assert.ok(DOOR - w.horde.z[i] > 9 && Math.min(...all.map((p) => p.m.z - w.horde.z[i])) > 2, 'in front, and a way off');
   run(5);
   // and if you've got to start again, you don't have to watch it again; but there you are

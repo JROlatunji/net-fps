@@ -1,6 +1,6 @@
 // Everybody in level 3's last fight as a gunfight, drawn (docs/level-3-gunfight.md). foes.js and bosses.js have what they do; this has what you see and hear of it: them, moving (troupe.js, foeposes.js; the Franks are spacefranks.js),
 // what they throw, the cake domes, the icing shells, and mustard, the concoction and pink champagne. decksview.js has it, and still draws the crowd on all fours. One colour each: pale blue and white's them, and
-// orange is what's coming at you. The look and the sounds are Claude's, NOT approved.
+// so's what's coming at you (it was orange till Dec 29); orange is only what's marked on the deck. The look and the sounds are Claude's, NOT approved.
 import * as THREE from 'three';
 import { B, BOSSES } from './bosses.js';
 import { bellow } from './bellow.js';
@@ -19,7 +19,7 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const soft = (v) => ((v = clamp(v)), v * v * (3 - 2 * v));
 const some = (n) => (((Math.sin(n * 127.1) * 43758.5453) % 1) + 1) % 1;
-export const HOT = 0xff8a1e; // what's coming at you
+export const HOT = 0x55c4ff; // what's coming at you: the same light as they've got (the Groom, Dec 29: “Instead of orange bullets they need to be the same ethereal color we've been using this whole time”)
 export const PINK = 0xff5fb4; // champagne
 export const YELLOW = 0xffd21e; // mustard
 export const GREEN = 0x9dff3a; // the concoction (goo.js)
@@ -55,10 +55,10 @@ export class FoesView {
     const add = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending };
     const make = (geo, mat, n, order = 4) => { const m = new THREE.InstancedMesh(this.keep(geo), this.keep(mat), n); (m.frustumCulled = false), (m.count = 0), (m.renderOrder = order); this.root.add(m); return m; };
     // (dark outside, and hot in the middle: so it still shows up once the sky's gone orange behind it)
-    this.bolt = [make(new THREE.OctahedronGeometry(1).scale(0.16, 0.16, 0.5), new THREE.MeshBasicMaterial({ color: 0x3a1200, fog: false, side: THREE.BackSide }), 60, 3), make(new THREE.OctahedronGeometry(1).scale(0.1, 0.1, 0.42), new THREE.MeshBasicMaterial({ color: 0xffb04a, fog: false }), 60, 4)];
-    this.ball = [make(new THREE.IcosahedronGeometry(0.42, 1), new THREE.MeshBasicMaterial({ color: 0x3a1200, fog: false, side: THREE.BackSide }), 14, 3), make(new THREE.IcosahedronGeometry(0.32, 1), new THREE.MeshBasicMaterial({ color: HOT, fog: false }), 14, 4)];
+    this.bolt = [make(new THREE.OctahedronGeometry(1).scale(0.16, 0.16, 0.5), new THREE.MeshBasicMaterial({ color: 0x04283f, fog: false, side: THREE.BackSide }), 60, 3), make(new THREE.OctahedronGeometry(1).scale(0.1, 0.1, 0.42), new THREE.MeshBasicMaterial({ color: 0xf2fcff, fog: false }), 60, 4)];
+    this.ball = [make(new THREE.IcosahedronGeometry(0.42, 1), new THREE.MeshBasicMaterial({ color: 0x04283f, fog: false, side: THREE.BackSide }), 14, 3), make(new THREE.IcosahedronGeometry(0.32, 1), new THREE.MeshBasicMaterial({ color: HOT, fog: false }), 14, 4)];
     // (a bouquet: stalks, and a lot of heads)
-    this.bunch = [make(new THREE.CylinderGeometry(0.03, 0.12, 0.4, 5).translate(0, -0.2, 0), new THREE.MeshBasicMaterial({ color: 0x11351f, fog: false }), 12), make(new THREE.IcosahedronGeometry(0.2, 0).scale(1, 0.7, 1), new THREE.MeshBasicMaterial({ color: HOT, fog: false }), 12), make(new THREE.IcosahedronGeometry(0.12, 0).translate(0.13, 0.08, 0.05), new THREE.MeshBasicMaterial({ color: 0xfff0d0, fog: false }), 12)];
+    this.bunch = [make(new THREE.CylinderGeometry(0.03, 0.12, 0.4, 5).translate(0, -0.2, 0), new THREE.MeshBasicMaterial({ color: 0x11351f, fog: false }), 12), make(new THREE.IcosahedronGeometry(0.2, 0).scale(1, 0.7, 1), new THREE.MeshBasicMaterial({ color: HOT, fog: false }), 12), make(new THREE.IcosahedronGeometry(0.12, 0).translate(0.13, 0.08, 0.05), new THREE.MeshBasicMaterial({ color: 0xe4f7ff, fog: false }), 12)];
     this.glow = Array.from({ length: 56 }, () => this.view.sprite(HOT, 6));
     const g = this.keep(new THREE.CylinderGeometry(1, 1, 1, 7, 1, true).rotateX(Math.PI / 2).translate(0, 0, 0.5));
     const beam = () => { const m = new THREE.Mesh(g, this.keep(new THREE.ShaderMaterial({ ...add, side: THREE.DoubleSide, uniforms: { time: this.view.L.clock, k: { value: 0 }, c: { value: new THREE.Color(HOT) } }, vertexShader: 'varying vec3 vL; void main() { vL = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'uniform float time; uniform float k; uniform vec3 c; varying vec3 vL; void main() { float a = k * (.7 + .3 * sin(vL.z * 60. - time * 40.)); a = ceil(a * 5.) / 5.; gl_FragColor = vec4(mix(c, vec3(1.), max(0., k - .7) * 2.) * a, 1.); }' }))); (m.visible = false), (m.frustumCulled = false), (m.renderOrder = 4); this.root.add(m); return m; };
@@ -367,7 +367,7 @@ export class FoesView {
       } else if (n === 3) { if (at.ball < 14) this.ball.forEach((m) => m.setMatrixAt(at.ball, _m2.compose(o.p, _q2.setFromEuler(_e.set(this.t * 9, this.t * 7, 0)), _s.setScalar(1)))), at.ball++; }
       else if (at.bunch < 12) { const s = o.land ? 1 + 0.9 * o.land + 0.12 * Math.sin(o.land * 40) : 1; this.bunch.forEach((m) => m.setMatrixAt(at.bunch, _m2.compose(_p.copy(o.p).setY(o.p.y + (o.land ? 0.3 : 0)), _q2.setFromEuler(o.land ? _e.set(0, id, 0) : _e.set(this.t * 11, 0, id)), _s.setScalar(s)))), at.bunch++; if (o.land && Math.floor(o.land * 9) !== Math.floor((o.land - dt) * 9)) this.ring(_p.copy(o.p).setY(o.p.y + 0.05), HOT, 2.7, 0.3); }
       const s = this.spot();
-      if (s) s.position.copy(o.p), s.scale.setScalar(n === 6 ? 2.7 + 0.5 * Math.sin(this.t * 9 + id) : n === 7 ? 2.4 : n === 3 ? 2 : n === 2 ? 1.5 : 1.15), s.material.color.set(color);
+      if (s) s.position.copy(o.p), s.scale.setScalar(n === 6 ? 2.7 + 0.5 * Math.sin(this.t * 9 + id) : n === 7 ? 2.4 : n === 3 ? 2 : n === 2 ? 1.5 : 1.45), s.material.color.set(color);
       if (lamp < 3) Object.assign(this.lamps[lamp], { k: 1 }), this.lamps[lamp].c.set(color).multiplyScalar(1.6), this.lamps[lamp++].p.copy(o.p);
     }
     if (this.boss?.do !== 'stare') this.lamps[3].k = 0;
@@ -410,14 +410,14 @@ export class FoesView {
         else if (e.n === 7) this.hear('throw', 0.7, 0, 0.7, f), this.hear('burn', 0.4, 0, 1.6, f);
         else if (e.n === 4) this.hear('bell', 0.45, 0, 0.7, f);
         else this.hear('throw', 0.9, 0, e.n === 3 ? 0.6 : 0.9, f);
-        this.crumble(V(...e.from), [HOT, 0xfff0d0], 4, 2, 0.06);
+        this.crumble(V(...e.from), [HOT, 0xe4f7ff], 4, 2, 0.06);
         return true;
       }
       case 'bang': {
         if (e.n === 6) { this.sung.delete(e.b), this.party(at, 2.9, e), shake(0.45); if (mine) this.hear('hurt', 0.4, 0, 1.2); return true; }
         const big = e.n === 2 || e.n === 3;
         this.sung.delete(e.b);
-        this.crumble(at, e.n === 5 ? [YELLOW, 0xfff3b0] : [HOT, 0xffd9a0, 0x5a1e00], big ? 26 : 7, big ? 6 : 3, big ? 0.18 : 0.08);
+        this.crumble(at, e.n === 5 ? [YELLOW, 0xfff3b0] : [HOT, 0xbfeaff, 0x0b3a5a], big ? 26 : 7, big ? 6 : 3, big ? 0.18 : 0.08);
         if (big) this.ring(at.clone().setY(at.y + 0.1), HOT, e.n === 3 ? 2.4 : 2.7), this.hear('bomberBurst', 0.9, 0, 1.3, e), this.hear('grenade', 0.7, 0, 0.9, e), shake(0.4);
         else this.hear('boxBreak', 0.25, 0, 1.6, e);
         if (mine) this.hear('hurt', 0.4, 0, 1.2);

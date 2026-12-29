@@ -17,7 +17,7 @@ import { R as RITES, alight, candle, chaperoneStep, wisher, stepRites, unwatched
 
 export const P = {
   frank: { run: [4.6, 5.8], near: 1.5, wind: 0.45, dmg: 8, again: 1.3, trip: [5, 13], down: 1.3, grope: 2.6, panic: 5, at: 2, tug: 1.15 },
-  usher: { run: 4.6, push: 5.6, shell: 150, want: 12, burst: 4, gap: 0.17, wind: 0.55, rest: [1.1, 2], dmg: 14, v: 25, lead: 0.7, dodge: [6.4, 0.42, 1.7], at: 2, still: 1.2, camp: 3, weak: 0.35 },
+  usher: { run: 4.6, push: 5.6, shell: 150, want: 12, burst: 4, gap: 0.17, wind: 0.55, rest: [1.1, 2], dmg: 11, v: 25, lead: 0.7, dodge: [6.4, 0.42, 1.7], at: 2, still: 1.2, camp: 3, weak: 0.35 },
   pall: { run: 2.3, turn: 1.7, lid: [0.62, 2.15, 0.72], slot: [0.34, 1.42, 1.78], look: [1.4, 2.4], open: 0.9, dmg: 14, v: 21, bash: [2.2, 0.75, 55, 11], aside: 2.6 }, // lid: half as wide, high, m in front; slot: half as wide, from, to
   glut: { run: 2.1, near: 2.2, swell: 0.95, r: 4.2, them: 260, you: 60, near2: 3 },
   sing: { rest: [2.6, 4.4], rise: 2, dmg: 95, range: 75, at: 1, lose: 2.6 },
@@ -58,9 +58,9 @@ export function add(world, V, kind, x, y, z, more = {}) {
   h.y[i] = y, (h.vy[i] = 0), (h.state[i] = CHASING);
   const f = { id: h.id[i], kind, do: 'go', t: 0, cd: 0.2 + 0.5 * world.rand(), hat: kind === SPACER ? 1 : 0, shell: 0, lid: kind === PALLBEARER ? 1 : 0, aside: 0, way: h.id[i] % 2 ? 1 : -1, some: world.rand(), ok: [x, y, z], ...more };
   // (the ones who shoot are harder to put down the more of you there are: or they'd be gone before they'd got a shot off)
-  if (kind === USHER || kind === PALLBEARER) h.hp[i] *= TOUGH(world.players.size);
+  if (kind === USHER || kind === PALLBEARER) h.hp[i] *= TOUGH(world.players.size) * (kind === USHER ? 0.75 : 1);
   if (kind === CANDLE || kind === CHAPERONE || kind === WISHER) h.hp[i] *= TOUGH(world.players.size) * 0.85;
-  if (kind === USHER && !f.shell) f.shell = 90;
+  if (kind === USHER && !f.shell) f.shell = 55; // (there are nearly twice as many of them as there were)
   if (kind === CANDLE || kind === WISHER) f.shell = 90 + 40 * Math.max(1, world.players.size);
   f.shell0 = f.shell;
   V.f.all.set(f.id, f);
@@ -537,7 +537,7 @@ function pall(world, V, f, i, dt, q) {
   const post = f.lid && !f.ally ? postOf(V, f) : null;
   const off = post ? Math.abs(wrap(Math.atan2(-(q.m.x - h.x[i]), -(q.m.z - h.z[i])) - (h.yaw[i] += Math.max(-2 * dt, Math.min(2 * dt, wrap(post[3] - h.yaw[i])))))) : face(h, i, q.m.x - h.x[i], q.m.z - h.z[i], f.do === 'open' ? C.turn * 0.6 : C.turn, dt);
   const [s, c] = [-Math.sin(h.yaw[i]), -Math.cos(h.yaw[i])];
-  if (post && f.do !== 'bash') { const [x, z] = [post[0] - h.x[i], post[2] - h.z[i]]; const d = Math.hypot(x, z); if (d > 0.04) shift(h, i, (x / d) * Math.min(d, 3 * dt), (z / d) * Math.min(d, 3 * dt), 0.3, false, 1.35); }
+  if (post && f.do !== 'bash') { const [x, z] = [post[0] - h.x[i], post[2] - h.z[i]]; const d = Math.hypot(x, z); if (d > 1.2) walk(world, h, i, 'post' + f.id, { x: post[0], y: post[1], z: post[2] }, 3.6, dt, 0.3); /* (round whatever's in the way) */ else if (d > 0.04) shift(h, i, (x / d) * Math.min(d, 3 * dt), (z / d) * Math.min(d, 3 * dt), 0.3, false, 1.35); }
   if (f.do === 'open') {
     if (!f.shot && f.t < 0.45) (f.shot = 1), [-0.05, 0.05].forEach((o) => { const b = fire(world, V, f.ally ? 5 : 1, [h.x[i] + s * 1, h.y[i] + 1.6, h.z[i] + c * 1], [q.m.x, q.m.y + 1, q.m.z], C.v, C.dmg, f.id, o); if (f.ally) b.for = h.side[i]; });
     if (f.t <= 0) doing(f, 'go'), (f.cd = rnd(world, C.look));

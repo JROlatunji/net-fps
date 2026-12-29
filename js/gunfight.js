@@ -18,6 +18,7 @@ export const T = {
   pace: [0.6, 1.7, 1.5], // behind that, fewer of them; ahead of it, more: from, to, how quickly
   many: [1, 1], alone: 0.7, // how many Franks, at the bottom and in the middle: times what's written below
   quiet: [4, 3.5, 0, 10], // s of nothing after each
+  shooters: 1.8, // times as many of the ones who shoot, all the way up (the Groom, Dec 29: “the whole level needs more shooter enemies”)
   first: 2.2, hold: 4.5, // s till anybody comes at all; and s the first of the ones who shoot are there before they do (the Groom, Dec 29: “at least a few seconds of reprieve for players before flak starts flying”)
   won: 13, // (and how long it takes to lose: doom.js)
   hill: { long: 75, tug: 1.6, sing: 0.5, pulls: [0.25, 0.5, 0.75], every: 3.6 },
@@ -36,8 +37,10 @@ export function layFive(world, V, d) {
   V.f_ = 1;
   for (const g of [...COVER_GATES, ...VEIL_GATES]) world.gates[g] = 1;
 }
-// (Kneelers, first of all: twelve, for four of you)
-export const praying = (V, many) => Math.round(3 + 2.6 * many ** 0.9 * V.ease);
+// (Kneelers, first of all: thirty, for four of you. It was twelve: “The opening needs way more kneelers”, his, Dec 29)
+export const praying = (V, many) => Math.round((7 + 6.7 * many ** 0.9) * V.ease);
+// (and not so many more for one or two of you)
+const armed = (V, n) => (n > 0 ? Math.max(1, some(n * (1 + (T.shooters - 1) * Math.min(1, V.k / 2)))) : 0);
 
 export function stepFive(world, V, dt, many, up, d) {
   const h = world.horde;
@@ -63,7 +66,7 @@ export function stepFive(world, V, dt, many, up, d) {
   V.rites = () => packRites(world, V);
   // (and for pictures and tests: stills-gunfight.mjs)
   V.one_ = (kind, at) => { const f = add(world, V, kind, ...at); if (f) (f.cd = 0), doing(f, 'out', 0.3); return f; };
-  V.wall_ = (at, lids, ushers, posts = []) => procession(world, V, at, lids, ushers, posts), (V.franks_ = (at, n, more) => { for (let j = 0; j < n; j++) { const f = add(world, V, SPACER, at[0] + (j - (n - 1) / 2) * 1.5, at[1], at[2], more); if (f) (f.cd = 0), doing(f, 'out', 0.3); } });
+  V.wall_ = (at, lids, ushers, posts = [], aisle = 0) => procession(world, V, at, lids, ushers, posts, aisle), (V.franks_ = (at, n, more) => { for (let j = 0; j < n; j++) { const f = add(world, V, SPACER, at[0] + (j - (n - 1) / 2) * 1.5, at[1], at[2], more); if (f) (f.cd = 0), doing(f, 'out', 0.3); } });
   const left = [...V.f.all.values()].filter((f) => !['soloist'].includes(f.kind) && f.wreck === undefined && !f.ally && f.kind !== WATCHER).length + crowd(h);
   const next = (leg, quiet = 0) => { (V.leg = leg), (V.legT = 0), (V.started = false), (V.queue = []), (V.rest = quiet); say(world, 'leg', { n: LEGS.indexOf(leg) }); };
   const leg = { bottom, vurst, middle, futlong, plug, hill }[V.leg];
@@ -81,7 +84,7 @@ function squads(world, V, left, list) {
   const q = V.queue[0];
   // (never so many of them that you can't see the deck: if you've not dealt with the last lot, the next can wait)
   // (q[3]: what's got to be done with first. No more than two sorts of anything big at once: his)
-  if (q && (!q[3] || q[3]()) && ((V.legT >= q[0] && (left < 10 + 4.5 * V.k || q[1] === 99)) || (left <= q[1] && V.gap > 1.4))) V.queue.shift(), (V.gap = 0), q[2]();
+  if (q && (!q[3] || q[3]()) && ((V.legT >= q[0] && (left < 14 + 7 * V.k || q[1] === 99)) || (left <= q[1] && V.gap > 1.4))) V.queue.shift(), (V.gap = 0), q[2]();
   return !V.queue.length;
 }
 const some = (v) => Math.max(0, Math.round(v));
@@ -99,19 +102,21 @@ export function swarm(world, of) {
   let at = 0;
   for (let n = 0; n < of; n++) {
     let x, z;
-    do { const k = at++; (x = (k % 2 ? 1 : -1) * (1.6 + 1.9 * Math.floor((k % 12) / 2)) + 0.5 * Math.sin(k * 5)), (z = 17.2 + 1.5 * (k % 3) - 1.6 * Math.floor(k / 12)); } while (solid.some(([x0, x1, z0, z1]) => x > x0 - 0.7 && x < x1 + 0.7 && z > z0 - 0.7 && z < z1 + 0.7) && at < 90);
+    do { const k = at++; (x = (k % 2 ? 1 : -1) * (1.6 + 1.9 * Math.floor((k % 12) / 2)) + 0.5 * Math.sin(k * 5)), (z = 17.2 + 1.5 * (k % 3) - 0.9 * Math.floor(k / 12)); } while (solid.some(([x0, x1, z0, z1]) => x > x0 - 0.7 && x < x1 + 0.7 && z > z0 - 0.7 && z < z1 + 0.7) && at < 90);
     const i = spawnHotdog(world.horde, KNEELER, { kind: 'hole', x, y: 0, z: Z(z), yaw: Math.PI, spread: 0 }, true, world.rand);
     if (i >= 0) (world.horde.aggro[i] = 1), say(world, 'climb', { x: r1(x), z: r1(Z(z)) });
   }
 }
 
-// A wall of lids, and whoever's looking after it, out on what's floating off the sides of the tier. posts: 'l' or 'r', behind the wall out there, so somebody's got to go; or 'L' or 'R', on the near edge, where you can see it
-function procession(world, V, at, lids, ushers, posts) {
-  const w = addWall(world, V, at, lids, ushers);
+// A wall of lids, and whoever's looking after it: a Chaperone off to the left of it or the right, or both ('l', 'r'), that goes along with it. (They were out on what's floating off the sides, forty metres off: the Groom, Dec 29, “it's
+// visually wrong to have a light connection over the whole map”. aisle: as addWall
+function procession(world, V, at, lids, ushers, posts, aisle = 0) {
+  const w = addWall(world, V, at, lids, ushers, aisle);
   for (const p of posts) {
-    const n = ISLES.findIndex((q) => q.tier === (Z(24) > at[2] ? 1 : 0) && q.e === (p.toLowerCase() === 'l' ? -1 : 1));
-    const f = chaperone(world, V, p < 'a' ? ISLES[n].front : ISLES[n].post, ISLES[n].yaw, { wall: w.n });
-    if (f) (f.isle = n + 1), (f.front = p < 'a');
+    const e = p === 'l' ? -1 : 1;
+    const y = !aisle && Z(24) > at[2] ? 2 : 0;
+    const f = chaperone(world, V, [at[0] + e * 6.5, y, y ? at[2] - 2.5 : Z(18.6)], Math.PI, { wall: w.n });
+    if (f) f.e = e;
   }
   return w;
 }
@@ -119,6 +124,7 @@ function procession(world, V, at, lids, ushers, posts) {
 function outside(world, V, tier, e, kinds) {
   const n = ISLES.findIndex((o) => o.tier === tier && o.e === e);
   const o = ISLES[n];
+  if (kinds.length) kinds = Array(Math.min(4, armed(V, kinds.length))).fill(kinds[0]);
   kinds.forEach((kind, j) => { const f = add(world, V, kind, ...o.spots[j % 4], { isle: n + 1, yaw: o.yaw }); if (f) doing(f, 'out', 0.7 + 0.2 * j); });
   say(world, 'rift', { x: r1(o.spots[0][0]), y: o.y, z: r1(o.spots[0][2]) });
 }
@@ -135,14 +141,16 @@ function bottom(world, V, dt, { k, left, next, d, many }) {
   const alone = () => !V.walls?.length || V.legT > 56;
   if (V.legT > 0.7 && !V.told) (V.told = 1), says(world, 'five1');
   const out = squads(world, V, left, [
-    [T.first, -1, () => swarm(world, praying(V, many))],
-    [17, 1, () => held(V, () => (mob(world, V, a, some(0.6 + 0.5 * k * f)), squad(world, V, USHER, b, 1 + some(0.65 * k), 2.4), squad(world, V, WISHER, [b[0] - 9, 0, b[2] - 0.6], 1 + some(0.32 * k), 3)))],
+    [T.first, -1, () => swarm(world, Math.ceil(praying(V, many) * 0.45))],
+    [T.first + 2.6, -1, () => swarm(world, Math.ceil(praying(V, many) * 0.3))],
+    [T.first + 5.2, -1, () => swarm(world, Math.floor(praying(V, many) * 0.25))],
+    [18, 2 + 0.4 * k, () => held(V, () => (mob(world, V, a, some(0.6 + 0.5 * k * f)), squad(world, V, USHER, b, 1 + some(0.65 * k), 2.4), squad(world, V, WISHER, [b[0] - 9, 0, b[2] - 0.6], 1 + some(0.32 * k), 3)))],
     [26, 3 + 0.7 * k, () => addWall(world, V, [0, 2, Z(35)], 3 + some(0.35 * k), 0, 16.4)],
     // (somebody who shoots, from the side of it, if you're all stood in front of that)
     [33, 4 + k, () => (squad(world, V, WISHER, a, 1 + some(0.35 * k), 3), squad(world, V, USHER, b, some(0.6 * k), 2.4))],
     [40, 3 + k, () => ((V.singers = 1), mob(world, V, b, some(0.3 * k * f)), squad(world, V, USHER, a, some(0.6 * k), 2.4), outside(world, V, 0, 1, times(USHER, 0.4 + 0.3 * k)), V.kneelers(some(0.8 * k))), alone],
     // (it's there, on the left, in plain sight, before anybody's put behind it)
-    [48, 2.5 + 0.7 * k, () => ((V.singers = 0), procession(world, V, [15, 0, Z(16.6)], 2 + some(0.5 * k), 0, ['L']))],
+    [48, 2.5 + 0.7 * k, () => ((V.singers = 0), procession(world, V, [0, 2, Z(30)], 2 + some(0.5 * k), 0, ['l'], 16.4))],
     [56, 3 + k, () => (mob(world, V, a, some(0.6 + 0.4 * k * f)), squad(world, V, WISHER, b, some(0.4 * k), 3), squad(world, V, USHER, a, some(0.6 * k), 2.4), squad(world, V, GLUTTON, b, some(0.5 * k), 2.4), V.kneelers(some(0.4 * k))), alone],
   ]);
   choir(world, V, dt);
@@ -265,6 +273,7 @@ function mob(world, V, [x, y, z], n, led = true, plug = 0) {
   say(world, 'rift', { x: r1(x), y, z: r1(z) });
 }
 function squad(world, V, kind, [x, y, z], n, wide = 1.5) {
+  if (kind === USHER || kind === WISHER) (n = armed(V, n)), (wide = Math.min(wide, 9 / n));
   for (let j = 0; j < n; j++) {
     const f = add(world, V, kind, x + (j - (n - 1) / 2) * wide, y, z + (j % 2) * 0.8, kind === PALLBEARER && V.pulled >= 2 ? { lid: 0 } : {});
     if (f) doing(f, 'out', 0.7 + 0.3 * j);

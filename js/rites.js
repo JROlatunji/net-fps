@@ -7,12 +7,13 @@
 import { CHAPERONE, SPACER, damageHotdog } from './horde.js';
 import { clearLine, groundUnder } from './geo.js';
 import { add, doing, face, fire, ouch, rnd, say, slot, walk } from './foes.js';
-import { shift } from './tiers.js';
+import { TIERS, Z, shift } from './tiers.js';
 
 export const R = {
+  chaperone: { reach: 13, back: 4.5, side: 6, run: 3.4 }, // m: no further than that from whoever it's looking after, or there's no light between them and they can be hurt (the Groom, Dec 29: “The chaperones cannot be so far away”); and where it likes to be: that far behind, that far off to one side
   candle: { run: 5.4, want: [9, 17], wind: 0.6, rest: [2, 3.2], v: 13, dmg: 16, fan: [-0.24, 0, 0.24], at: 2, hp: 210 },
   fire: { r: 2.5, long: 5.5, dps: 40, every: 0.25, most: 14 },
-  wisher: { run: 3, want: [13, 21], far: 40, wind: 1.05, many: 3, gap: 0.34, rest: [2.4, 3.6], v: 13, dmg: 44, r: 2.9 },
+  wisher: { run: 3, want: [13, 21], far: 40, wind: 1.05, many: 3, gap: 0.34, rest: [2.4, 3.6], v: 13, dmg: 36, r: 2.9 },
   ring: { far: 9.5, v: 11, dmg: 45, out: 11, up: 5 }, // (a slam's, if it doesn't say: vurst.js does)
   gone: 1.1, // s everybody it was looking after reels for
 };
@@ -22,11 +23,11 @@ const r1 = (v) => Math.round(v * 10) / 10;
 export const watching = (V) => [...V.f.all.values()].filter((f) => f.kind === CHAPERONE && !f.ally && f.do !== 'out');
 export function warded(V, f) {
   if (f.kind === CHAPERONE) return false;
-  for (const c of V.f.all.values()) if (c.kind === CHAPERONE && !c.ally && (c.wall_ ? c.wall_ === f.wall : c.ward === f.id)) return true;
+  for (const c of V.f.all.values()) if (c.kind === CHAPERONE && !c.ally && (c.wall_ ? c.wall_ === f.wall : c.ward === f.id) && c.near !== false) return true;
   return false;
 }
 export function chaperone(world, V, [x, y, z], yaw, { wall = 0, ward = 0 }) {
-  const f = add(world, V, CHAPERONE, x, y, z, { yaw, wall_: wall, ward });
+  const f = add(world, V, CHAPERONE, x, y, z, { yaw, wall_: wall, ward, floor: y });
   if (f) doing(f, 'out', 0.7);
   return f;
 }
@@ -40,6 +41,19 @@ export function chaperoneStep(world, V, f, i, dt) {
   const at = wardAt(world, V, f);
   // (nobody left to look after: it'll come and see to you itself, then. By going: there's nothing else it does)
   if (!at) { if ((f.idle = (f.idle ?? 0) + dt) > 1.5) damageHotdog(h, i, 1e6, h.x[i], h.z[i] + 1, 0, 0, world.events, null, 'spent', world.time); return; }
+  // (it keeps up with them, off to one side and a bit behind)
+  const C = R.chaperone;
+  const o = f.wall_ && V.walls?.find((q) => q.n === f.wall_);
+  if (o) {
+    const [s, c] = [-Math.sin(o.yaw), -Math.cos(o.yaw)];
+    const e = f.e ?? 1;
+    const to = { x: o.x - s * C.back - c * C.side * e, y: o.y, z: o.z - c * C.back + s * C.side * e };
+    if (o.y < f.floor - 0.5 && TIERS.some((t) => t[4] === o.y)) f.floor = o.y; // (they've gone down: so does it)
+    const T = TIERS.findLast((t) => f.floor >= t[4]);
+    (to.x = Math.max(T[0] + 1, Math.min(T[1] - 1, to.x))), (to.z = Math.max(Z(T[3] - 1.2), Math.min(Z(T[2] + 1), to.z))), (to.y = f.floor);
+    if (Math.hypot(to.x - h.x[i], to.z - h.z[i]) > 0.8) walk(world, h, i, 'chap' + f.id, to, C.run, dt, 0.4);
+  }
+  f.near = Math.hypot(at[0] - h.x[i], at[2] - h.z[i]) < C.reach;
   if (f.do !== 'watch') doing(f, 'watch');
   face(h, i, at[0] - h.x[i], at[2] - h.z[i], 4, dt);
 }
@@ -159,7 +173,7 @@ export function wisher(world, V, f, i, dt, q) {
   face(h, i, x, z, 4, dt);
 }
 export const packRites = (world, V) => {
-  const wd = watching(V).map((f) => { const p = wardAt(world, V, f); return p && [f.id, ...p.map(r1)]; }).filter(Boolean);
+  const wd = watching(V).filter((f) => f.near !== false).map((f) => { const p = wardAt(world, V, f); return p && [f.id, ...p.map(r1)]; }).filter(Boolean);
   const fi = (V.f.fires ?? []).map((o) => [o.id, r1(o.x), r1(o.y), r1(o.z), r1(o.t)]);
   return { ...(wd.length ? { wd } : {}), ...(fi.length ? { fi } : {}) };
 };

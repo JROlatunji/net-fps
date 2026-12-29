@@ -664,3 +664,14 @@ Thirteen changes, all his. Grace's lines are his own words too (`five1` to `five
 - **The hill:** a meter with no words on it: the cake comes along it to a magnet (`cakemeter.js`). The purple lines from level 2 go from the module to the cake (`haul.js`). They go orange when it's being undone. Grace as it's plugged in, and at half.
 - **Winning** is a placeholder, as he asked: the cake's hauled down on to the top tier, and everybody's round it (`gotcake.js`, 13 s).
 - **Running out of time** is Armageddon (`doom.js`; when it all happens is in `doomed.js`): 20 s. The second time, and after, it starts just before she lands: 14 s. That, and the candle at the end, are Claude's. `scripts/film-doom.mjs` makes a film of it.
+
+### Five Minutes to Cake: once he'd played that (Dec 29)
+
+His six; the numbers are Claude's, **not approved**.
+
+- **Way more Kneelers to start with:** thirty or so for four of you (it was twelve), in three rushes over five seconds.
+- **More who shoot, all the way up:** nearly twice as many Ushers and Well-wishers (`T.shooters`), each of them easier to put down and hitting a bit less hard.
+- **What they fire is their own pale blue** (`HOT` in `foesview.js`), and so are Fûtlong's stare and the Choristers' beams. Only what's marked on the deck, before Vurst lands on it, is still orange.
+- **Pallbearers never stand about.** The second row was put down inside a block and got stuck. Every row at the bottom comes down the steps now, goes round what's in its way, doesn't wait long for one who's caught, and walks right up to you (test: `marching`).
+- **A Chaperone's never more than 13 m from whoever it's looking after** (`R.chaperone.reach`), and walks along with them. Any further and there's no light, and they can be hurt. They used to stand out on the platforms at the sides.
+- **Vurst throws you off the platform** (`U.blow`): up, and out to whichever side's nearer. Less damage than before, since it's the drop that does it. If you're quick you can get back on your jets (test: `smack`).

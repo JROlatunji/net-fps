@@ -6,7 +6,7 @@ import { DECKS_CP } from '../js/deckplan.js';
 import { STATION } from '../js/level3.js';
 import { WISHER, CANDLE, CHAPERONE, GLUTTON, KNEELER, PALLBEARER, SINGER, SPACER, USHER, damageHotdog } from '../js/horde.js';
 import { P, add, addPair, addSinger, doing, dropDome, lightOf, shield, slot } from '../js/foes.js';
-import { T } from '../js/gunfight.js';
+import { T, packFive } from '../js/gunfight.js';
 import { lasts } from '../js/doomed.js';
 import { wakeBoss } from '../js/bosses.js';
 import { chaperone } from '../js/rites.js';
@@ -190,7 +190,7 @@ const TESTS = {
       if (!there) g.at(0, off[0], 0, off[1]);
       c.hp = 150; const at0 = c.hp;
       for (let t = 0; t < long; t += 0.05) { if (there && what !== 'raise') g.at(0, at[0], 0, at[1]); g.run(0.05); if (c.hp < at0 || c.down) break; }
-      assert.ok(there ? at0 - c.hp > 20 : c.hp === at0, `${what}: ${there ? 'there' : 'not there'}, ${at0 - c.hp}`);
+      assert.ok(there ? at0 - c.hp > 12 : c.hp === at0, `${what}: ${there ? 'there' : 'not there'}, ${at0 - c.hp}`);
     }
     // his skin first; and then he's down, and it's him; a third at a time; and then it's back
     g.at(0, 22, 0, 2), (c.invincible = true), (L.do = 'go'), (L.cd = 9), (L.stage = 0);
@@ -320,28 +320,73 @@ const TESTS = {
     assert.ok(had), assert.equal(g.V.leg, 'vurst');
   },
   // the Chaperones: while there's one looking after it, nobody can hurt the wall; and you can't get at one from the middle, down the side or out there
+  // it keeps up with whoever it's looking after, off to one side; and there's never any of its light further than it can reach
   chaperones() {
-    game();
-    for (const o of ISLES.slice(0, 4)) {
-      const [, , z0, z1, floor] = TIERS[o.tier];
-      const see = ([x, y, z], a, b) => { const v = [x - a, y + 2.4 - floor - 1.6, z - Z(b)]; const d = Math.hypot(...v); return rayWall(a, floor + 1.6, Z(b), ...v.map((q) => q / d), d) > d - 0.45; };
-      // (out in the open, on the near edge of it, and on your side of the veil: he said it was unfair, behind that. Or behind the wall there: then you've got to go)
-      assert.ok(!solidAt(o.front[0], o.y + 1, o.front[2]) && !solidAt(o.post[0], o.y + 1, o.post[2]), 'room to stand'), assert.ok(-182 - o.front[2] < z1 - 1);
-      if (!o.tier) assert.ok(see(o.front, o.e * 20, 6) && see(o.front, 0, 4), 'you can see it from the deck');
-      assert.ok(clearLine(o.spots[3][0], o.y + 1.6, o.spots[3][2], o.post[0], o.y + 2.4, o.post[2]), 'you can get at it');
-      for (let a = -9; a <= 9; a += 3) for (let b = z0 + 1; b < z1 - 5; b += 2) assert.ok(!see(o.post, a, b), `but not from the Aisle: ${o.post[0]}, from ${a}, ${b}`);
-    }
     const g = game(['groom', 'maid'], 'bottom');
-    g.at(0, 0, 0, 3), g.at(1, 2, 0, 3);
-    const w = addWall(g.w, g.V, [0, 0, Z(17)], 3, 1);
-    const [a, b] = [0, 1].map((n) => chaperone(g.w, g.V, ISLES[n].front, ISLES[n].yaw, { wall: w.n }));
-    g.run(1);
-    const lid = [...g.V.f.all.values()].find((f) => f.kind === PALLBEARER);
+    for (const n of [0, 1]) g.P(n).c.invincible = true;
+    g.run(0.1), (g.V.queue = []), g.V.wall_([0, 2, Z(30)], 3, 0, ['l', 'r'], 16.4);
+    const all = () => [...g.V.f.all.values()];
+    const at = (f) => [g.h.x[g.i(f)], g.h.z[g.i(f)]];
+    let far = 0;
+    for (let t = 0; t < 26; t += 0.25) {
+      g.at(0, 14 * Math.sin(t / 4), 0, 6), g.at(1, 14 * Math.sin(t / 4) + 2, 0, 5), g.run(0.25);
+      for (const [id, x, , z] of worldEntities(g.w).find?.((e) => e?.dk)?.dk?.wd ?? packFive(g.V).wd ?? []) { const [a, b] = at(all().find((f) => f.id === id)); far = Math.max(far, Math.hypot(a - x, b - z)); }
+    }
+    assert.ok(far > 3 && far <= 14.5, `never over the whole map: ${far.toFixed(1)}`);
+    const [a, b] = all().filter((f) => f.kind === CHAPERONE);
+    const lid = all().find((f) => f.kind === PALLBEARER);
     const hurt = () => { const was = g.h.hp[g.i(lid)]; damageHotdog(g.h, g.i(lid), 60, g.h.x[g.i(lid)], g.h.z[g.i(lid)] - 1, 0, 0, g.w.events, 'p0', 'gun', g.w.time); return was - (g.h.hp[g.i(lid)] || 0); };
     const kill = (f) => { damageHotdog(g.h, g.i(f), 1e5, g.h.x[g.i(f)], g.h.z[g.i(f)] + 1, 0, 0, g.w.events, 'p0', 'gun', g.w.time), g.run(0.1); };
-    assert.equal(hurt(), 0, 'not a mark'), assert.ok(JSON.stringify(worldEntities(g.w)).includes('"wd":'), 'and everybody can see why');
-    kill(a), assert.equal(hurt(), 0, 'nor with one of them gone'), kill(b), assert.ok(hurt() > 0, 'and with neither');
-    assert.equal(lid.do, 'reel');
+    assert.equal(hurt(), 0, 'not a mark'), kill(a), assert.equal(hurt(), 0, 'nor with one of them gone');
+    b.near = false, assert.ok(hurt() > 0, 'too far off to do them any good'), (b.near = true);
+    kill(b), assert.ok(hurt() > 0, 'and with neither'), assert.equal(lid.do, 'reel');
+  },
+  // a row of Pallbearers never just stands there: it's on its way to you, or it's got to you. Wherever you are, and whatever's in the way
+  marching() {
+    for (const [px, pz, seed] of [[0, 3], [-18, 4], [22, 5], [9, 9], [-9, 13], [20, 16]]) {
+      const g = game(['groom'], 'bottom');
+      g.P(0).c.invincible = true, g.at(0, px, 0, pz), g.run(0.1), (g.V.queue = []), g.V.wall_([0, 2, Z(35)], 4, 0, [], 16.4);
+      let idle = 0, worst = 0, was = null, got = 0;
+      for (let t = 0; t < 45 && !got; t += 0.5) {
+        g.at(0, px, 0, pz), g.run(0.5), (g.V.queue = []);
+        const all = [...g.V.f.all.values()].filter((f) => f.kind === PALLBEARER);
+        if (!all.length) break;
+        const c = [0, 1].map((k) => all.reduce((n, f) => n + (k ? g.h.z : g.h.x)[g.i(f)], 0) / all.length);
+        const d = Math.hypot(c[0] - g.P(0).m.x, c[1] - g.P(0).m.z);
+        got = d < 3.6;
+        idle = was && t > 2 && !got && Math.hypot(c[0] - was[0], c[1] - was[1]) < 0.25 ? idle + 0.5 : 0, (worst = Math.max(worst, idle)), (was = c);
+      }
+      assert.ok(got && worst < 3, `${px}, ${pz}: ${got ? 'got there' : 'never got there'}, ${worst} s stood about`);
+    }
+  },
+  // he knocks you off it
+  smack() {
+    let off = 0;
+    const all = [];
+    for (const x of [-24, -16, -8, 8, 16, 24]) for (const what of ['sweep', 'charge', 'slam']) {
+      const g = game(['groom'], 'vurst');
+      g.at(0, x, 0, 4), wakeBoss(g.w, g.V, 'vurst', 1), (g.P(0).c.invincible = true), g.run(5.8), (g.P(0).c.invincible = false);
+      const L = g.V.boss ?? wakeBoss(g.w, g.V, 'vurst', 1), i = slot(g.h, L.id);
+      g.at(0, x, 0, 6), (g.P(0).c.hp = g.P(0).c.maxHp = 400), (g.h.x[i] = x), (g.h.z[i] = Z(9.4)), (g.h.y[i] = 0), (g.h.yaw[i] = Math.PI), (g.V.more = 99);
+      Object.assign(L, { do: what === 'slam' ? 'raise' : what, t: what === 'charge' ? 3 : 0.05, hits: new Set() });
+      let low = 9, wide = 0;
+      for (let t = 0; t < 4; t += 1 / 30) { g.run(1 / 30); const { m, c } = g.P(0); low = Math.min(low, m.y), (wide = Math.max(wide, Math.abs(m.x - x))); if (c.down || m.y < -3) break; }
+      const gone = low < -2 || g.what('fell').length; if (gone) off++;
+      all.push(`${what} ${x}: ${wide.toFixed(0)} m${gone ? ' off' : ''}`), assert.ok(gone || wide > 7, all.at(-1));
+    }
+    console.log('  ', all.join(', ')), assert.ok(off >= 8, `${off} of ${all.length} over the side`);
+    // (but you've a jetpack: get on it straight away, and you can get back to it, more often than not)
+    let back = 0;
+    for (const x of [-24, -16, 8, 16, 24]) for (const what of ['sweep', 'slam']) {
+      const g = game(['groom'], 'vurst');
+      g.at(0, x, 0, 4), wakeBoss(g.w, g.V, 'vurst', 1), (g.P(0).c.invincible = true), g.run(5.8), (g.P(0).c.invincible = false);
+      const L = g.V.boss, i = slot(g.h, L.id);
+      g.at(0, x, 0, 6), (g.P(0).c.hp = g.P(0).c.maxHp = 400), (g.h.x[i] = x), (g.h.z[i] = Z(9.4)), (g.h.y[i] = 0), (g.h.yaw[i] = Math.PI), (g.V.more = 99);
+      Object.assign(L, { do: what === 'slam' ? 'raise' : what, t: 0.05, hits: new Set() }), g.run(0.1), Object.assign(L, { do: 'stun', t: 9 });
+      for (let t = 0; t < 5; t += 1 / 30) { const { m } = g.P(0); g.input.p0 = { yaw: (Math.sign(m.x) * Math.PI) / 2, f: 1, s: 0, sprint: true, jump: t > 0.75 && Math.floor(t * 30) % 60 !== 23 }; g.run(1 / 30); }
+      if (!g.P(0).c.down && !g.what('fell').length) back++;
+    }
+    console.log(`   back on it with the jets: ${back} of 10`), assert.ok(back >= 5);
   },
   // the Candlelighter: the deck burns, for a bit; and so do you, if you stop there
   candle() {

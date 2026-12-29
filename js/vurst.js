@@ -12,11 +12,12 @@ export const U = {
   third: 235, shield: 210, // for each of you (to the 0.9)
   come: [0.9, 2.5, 3.5, 4.2, 5.6], // s in: up out of the deck, behind the veil; at it, with his hands in it; through it; down; and on you
   walk: 3.4, turn: 2.7, rest: [1.15, 0.85, 0.55], quick: [1, 0.88, 0.76], // (each third: how long he waits, and how long he takes over it)
-  charge: { wind: 1.05, lock: 0.32, run: [15, 17, 19], long: 34, wide: 1.5, dmg: 92, shove: 14, jam: 1.2 },
-  slam: { wind: 1.0, after: 0.95, near: 9, dmg: 70, again: 0.62, twice: [0.3, 0.45, 0.65], ring: { far: 15, v: 12.5, dmg: 55, out: 11, up: 5.2 }, under: 2.6 },
-  sweep: { wind: 0.62, after: 0.75, near: 6.6, arc: 1.15, dmg: 78, shove: 12 },
-  rend: { wind: 1.1, after: 0.9, lanes: [3, 5, 5], apart: 0.3, long: 27, wide: 1, dmg: 66 },
+  charge: { wind: 1.05, lock: 0.32, run: [15, 17, 19], long: 34, wide: 1.5, dmg: 62, shove: 31, jam: 1.2 },
+  slam: { wind: 1.0, after: 0.95, near: 9, dmg: 50, again: 0.62, twice: [0.3, 0.45, 0.65], ring: { far: 15, v: 12.5, dmg: 38, out: 19, up: 6.6 }, under: 2.8, shove: 27 },
+  sweep: { wind: 0.62, after: 0.75, near: 6.6, arc: 1.15, dmg: 52, shove: 32 },
+  rend: { wind: 1.1, after: 0.9, lanes: [3, 5, 5], apart: 0.3, long: 27, wide: 1, dmg: 50, shove: 13 },
   leap: { from: 9, far: 30, long: 1.2, high: 8, under: 2.8 },
+  blow: { up: 7.6, long: 0.7, side: 0.9 }, // (whatever he hits you with, you go flying: the Groom, Dec 29: “Vurst doesn't actually smack people off the platform, his attacks need more power”. m/s up; s till you can do anything about it, and then you've your jets; and how much of it's to whichever side's nearer)
   stun: 4, jammed: 4.8, rise: 1.5, dying: 3.6,
 };
 const r2 = (v) => Math.round(v * 100) / 100;
@@ -87,11 +88,14 @@ export function stepVurst(world, V, L, i, dt, q, up) {
   const hit = (p, dmg, shove, x = h.x[i], z = h.z[i]) => {
     if (!ouch(world, p, dmg, x, z, true) || p.c.down) return;
     const d = Math.hypot(p.m.x - x, p.m.z - z) || 1;
-    (p.m.vx = ((p.m.x - x) / d) * shove), (p.m.vz = ((p.m.z - z) / d) * shove), (p.m.vy = Math.max(p.m.vy, 4.4)), (p.m.g = 0);
+    const [a, b] = [(p.m.x - x) / d + U.blow.side * (Math.sign(p.m.x) || 1), (p.m.z - z) / d];
+    const l = Math.hypot(a, b) || 1;
+    (p.m.vx = (a / l) * shove), (p.m.vz = (b / l) * shove), (p.m.vy = U.blow.up), (p.m.g = 0), (p.blown = U.blow.long);
+    say(world, 'smacked', { p: p.id, x: r2(p.m.x), y: r2(p.m.y), z: r2(p.m.z) });
   };
   const all = () => [...world.players.values()].filter((p) => !p.c.down);
   const ring = (more = 0) => { const [x, z] = fwd(); const at = [h.x[i] + x * 1.7, h.y[i], h.z[i] + z * 1.7]; (V.f.waves ??= []).push({ x: at[0], y: at[1], z: at[2], r: 0.4, hit: new Set(), ring: U.slam.ring, wait: more }); say(world, 'toll', { id: L.id, x: r2(at[0]), y: r2(at[1]), z: r2(at[2]), far: U.slam.ring.far, v: U.slam.ring.v, wait: more }); return at; };
-  const under = (at, r, dmg) => { for (const p of all()) if (Math.hypot(p.m.x - at[0], p.m.z - at[2]) < r && Math.abs(p.m.y - at[1]) < 2) hit(p, dmg, 9, at[0], at[2]); };
+  const under = (at, r, dmg) => { for (const p of all()) if (Math.hypot(p.m.x - at[0], p.m.z - at[2]) < r && Math.abs(p.m.y - at[1]) < 2) hit(p, dmg, U.slam.shove, at[0], at[2]); };
   const after = (t) => doing(L, 'after', t * quick);
 
   if (L.do === 'wind') {
@@ -120,7 +124,7 @@ export function stepVurst(world, V, L, i, dt, q, up) {
   }
   if (L.do === 'rend') {
     if (L.t <= 0) {
-      for (const p of all()) if (p.m.y < h.y[i] + 1.1 && L.lanes.some((a) => { const [x, z] = [p.m.x - h.x[i], p.m.z - h.z[i]]; const on = x * -Math.sin(a) + z * -Math.cos(a); return on > 0.5 && on < U.rend.long && Math.abs(x * Math.cos(a) - z * Math.sin(a)) < U.rend.wide; })) hit(p, U.rend.dmg, 3);
+      for (const p of all()) if (p.m.y < h.y[i] + 1.1 && L.lanes.some((a) => { const [x, z] = [p.m.x - h.x[i], p.m.z - h.z[i]]; const on = x * -Math.sin(a) + z * -Math.cos(a); return on > 0.5 && on < U.rend.long && Math.abs(x * Math.cos(a) - z * Math.sin(a)) < U.rend.wide; })) hit(p, U.rend.dmg, U.rend.shove);
       for (const f of V.f.all.values()) if (f.kind === SPACER && f.do !== 'out') { const n = slot(h, f.id); const [x, z] = [h.x[n] - h.x[i], h.z[n] - h.z[i]]; if (n >= 0 && L.lanes.some((a) => { const on = x * -Math.sin(a) + z * -Math.cos(a); return on > 0 && on < U.rend.long && Math.abs(x * Math.cos(a) - z * Math.sin(a)) < 1; })) (h.vy[n] = 7), doing(f, 'trip', 1.7); }
       say(world, 'rent', { id: L.id }), after(U.rend.after);
     }
