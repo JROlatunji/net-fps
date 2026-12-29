@@ -8,7 +8,7 @@ import { stepCreepers, stirred } from './creepers.js';
 import { clearHorde } from './horde.js';
 import { layGarden } from './garden.js';
 import { leaps } from './leaps.js';
-import { BITE, letOut, packLetOut, raiding, stepLetOut } from './letout.js';
+import { BITE, byPortals, letOut, packLetOut, raiding, stepLetOut } from './letout.js';
 import { BURST, CHOIR_COME, SPEAKS, WORDS, palmed, stepPalmed } from './palmed.js';
 import { COME, SHAFT, plunge, spat, stepPlunge } from './plunge.js';
 import { LOCK, LOCK_NOISES, LOCK_SAYS } from './level3.js';
@@ -51,6 +51,7 @@ export function stepLeap(state, input) {
 
 const at = ([x, y, z], yaw = 0, m = {}) => ({ x, y, z, vx: 0, vy: 0, vz: 0, g: 1, yaw, pitch: 0, k: 1, h: 0, lp: 1, T: m.T ?? 0, od: m.od ?? 0, hd: m.hd ?? 0, rd: m.rd ?? 0 });
 const ROLLS = 0.95; // s from the switch till you can get through
+const PORTALS = 7; // the checkpoint by the portals. All of the platform's it, and the ledges: you could walk right past it, and be pulled back to the one before
 const REACH = 2.4; // m from it that you can hit it from
 const PATIENT = 40; // s they'd wait for one of you to do it (Claude's, NOT approved)
 const hatched = (d) => Boolean(d.lv?.hatch) && d.t >= d.lv.hatch + ROLLS;
@@ -100,6 +101,7 @@ export function afterLeap(world, p) {
       L.said = world.time + 0.6;
       return;
     }
+    L.thru = true; // (straight in, without ever landing by them: you still got there)
     d.lv.tried.add(m.po); // (what everybody's seen: leapsbot.js)
   }
   if (what !== 'portal') {
@@ -161,7 +163,8 @@ export function stepLeaps(world, d, dt, { over, say = () => {}, speak = () => {}
       if ((L.out -= dt) > 0) continue;
       const [x, y, z, yaw] = J.RAILS[L.rail];
       p.m = at([x, y, z], yaw, m);
-      if (!raiding(V, y, z)) p.c.hp = p.c.maxHp; // (or you'd jump off for it)
+      if (L.got || !raiding(V, y, z)) p.c.hp = p.c.maxHp; // (or you'd jump off for it. got: they got you)
+      L.got = false;
       world.events.push({ k: 'leap', p: p.id, what: 'back', yaw });
       stepTease(world, V, p, { quiet, tease }); // (again? Grace has noticed)
       continue;
@@ -192,7 +195,7 @@ export function stepLeaps(world, d, dt, { over, say = () => {}, speak = () => {}
     }
     if (m.g) for (let i = J.RAILS.length - 1; i > L.rail; i--) {
       const [x, y, z] = J.RAILS[i];
-      if (Math.hypot(m.x - x, m.z - z) >= J.GRAB || Math.abs(m.y - y) >= 1) continue;
+      if (!(i === PORTALS && (L.thru || byPortals(m))) && (Math.hypot(m.x - x, m.z - z) >= J.GRAB || Math.abs(m.y - y) >= 1)) continue;
       L.rail = i;
       (L.back = 0), (L.tease = undefined); // (teases.js)
       // (the first of you to each of them: Grace, and what Jamal says to that. Everybody hears it. The bots don't set it off if there's anybody real)
@@ -228,8 +231,7 @@ export function stepLeaps(world, d, dt, { over, say = () => {}, speak = () => {}
     const raid = raiding(V, p.m.y, p.m.z);
     if (raid) dmg = Math.round(dmg * BITE);
     if (p.c.hp - dmg > 0 || p.c.invincible || p.c.shield > 0) return hurtPlayer(world, p, dmg, from.x, from.z);
-    // (they've got you, and it's back to the checkpoint before: letout.js)
-    if (raid && p.lv.rail === 7) (p.lv.rail = 6), world.events.push({ k: 'leap', p: p.id, what: 'taken', n: 6 });
+    if (raid) p.lv.got = true; // (and back to the checkpoint by the portals: letout.js)
     return fall(world, p), false;
   });
   shoot(world, d, dt, all);
