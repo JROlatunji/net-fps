@@ -316,7 +316,14 @@ export function walk(world, h, i, id, m, speed, dt, r = 0.35, brave = false) {
   const [dx, dz] = [gx - h.x[i], gz - h.z[i]];
   const d = Math.hypot(dx, dz) || 1;
   const go = Math.min(d, speed * dt);
+  const was = [h.x[i], h.z[i]];
   shift(h, i, (dx / d) * go, (dz / d) * go, r, brave, 1.35);
+  // (caught on the corner of something: along the side of it, one way and then the other, till it's round)
+  if (go > 0.001 && Math.hypot(h.x[i] - was[0], h.z[i] - was[1]) < go * 0.4) {
+    const e = (Math.floor(world.time / 1.4 + h.id[i] * 0.37) % 2 ? 1 : -1) * 1.1;
+    const [a, b] = shift(h, i, (-dz / d) * go * e, (dx / d) * go * e, r * 0.8, brave, 1.35);
+    if (!a && !b) shift(h, i, (-dx / d) * go, (-dz / d) * go, r * 0.8, brave, 1.35);
+  }
   return { dist, x: dx / d, z: dz / d };
 }
 export function face(h, i, x, z, rate, dt) {
@@ -452,7 +459,7 @@ function strolling(world, V, f, i, dt, up) {
   const h = world.horde;
   const q = prey(world, V, f, i, up);
   if (!q) return true;
-  if (f.sore || f.ally || q.d < 9 || (f.strolled = (f.strolled ?? 0) + dt) > 26) return (f.stroll = 0), false;
+  if (f.sore || f.ally || q.d < 9 || (f.strolled = (f.strolled ?? 0) + dt) > 34) return (f.stroll = 0), false;
   if (f.do !== 'go' || (f.kind !== GLUTTON && f.cd < -0.7 && q.d < 32)) return false;
   if (f.kind === GLUTTON) return false;
   const s = walk(world, h, i, q.id, q.m, 1.25, dt, 0.4);
@@ -557,7 +564,8 @@ function usher(world, V, f, i, dt, q) {
   const hurt = q.p && q.p.c.hp < q.p.c.maxHp * 0.4;
   const weak = h.hp[i] < KINDS[USHER].hp * C.weak;
   const want = weak ? 19 : hurt ? 6 : C.want;
-  if (f.isle) { if (!f.spot || (f.spotT = (f.spotT ?? 0) - dt) <= 0) { const S = ISLES[f.isle - 1].spots; (f.spotT = 2.5 + 3 * world.rand()), (f.spot = S[Math.floor(world.rand() * S.length)]), (f.spotN = -1); } }
+  if (f.perch) (f.spot = f.perch), (f.spotN = -1), (f.spotT = 9); // (up on a roof: it stops there)
+  else if (f.isle) { if (!f.spot || (f.spotT = (f.spotT ?? 0) - dt) <= 0) { const S = ISLES[f.isle - 1].spots; (f.spotT = 2.5 + 3 * world.rand()), (f.spot = S[Math.floor(world.rand() * S.length)]), (f.spotN = -1); } }
   else if (!f.spot || (f.spotT -= dt) <= 0 || Math.hypot(f.spot[0] - q.m.x, f.spot[2] - q.m.z) < 3.4) {
     f.spotT = 3 + 3 * world.rand();
     let best = null;

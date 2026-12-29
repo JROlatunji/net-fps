@@ -2,7 +2,7 @@
 // how: 'smart' does what each of them wants (docs/level-3-gunfight.md, “The quick way”); 'nearest' shoots whatever's nearest, lids and glass and all.
 import { CANDLE, CHAPERONE, CHASING, CLIMBING, COUPLE, GLUTTON, KINDS, KNEELER, WISHER, PALLBEARER, SINGER, SPACER, USHER, WATCHER } from './horde.js';
 import { clearLine, rayWall } from './geo.js';
-import { HILL, ISLES, PLUG, SPOTS, Z, edge, isleAt, sealed } from './tiers.js';
+import { HILL, ISLES, PLUG, SPOTS, TIERS, Z, edge, isleAt, sealed } from './tiers.js';
 import { domeOver, lightOf, shield, slot } from './foes.js';
 import { inFire, warded } from './rites.js';
 
@@ -15,13 +15,13 @@ function plan(world, V) {
   const h = world.horde;
   const orbs = (V.orbs ?? []).filter((f) => f.dome > 0);
   let open = 0;
-  for (let i = 0; i < h.used; i++) if (h.on[i] && !h.side[i] && h.y[i] > -1 && KINDS[h.kind[i]].hp < 700 && ![SINGER, WATCHER].includes(h.kind[i]) && !V.f.all.get(h.id[i])?.hid && !V.f.all.get(h.id[i])?.isle && !(h.kind[i] === KNEELER && domeOver(V, h.x[i], h.y[i], h.z[i]))) open++;
+  for (let i = 0; i < h.used; i++) if (h.on[i] && !h.side[i] && h.y[i] > -1 && KINDS[h.kind[i]].hp < 700 && ![SINGER, WATCHER].includes(h.kind[i]) && !V.f.all.get(h.id[i])?.hid && !V.f.all.get(h.id[i])?.isle && !V.f.all.get(h.id[i])?.perch && !(h.kind[i] === KNEELER && domeOver(V, h.x[i], h.y[i], h.z[i]))) open++;
   const up = [...world.players.values()].filter((p) => !p.c.down);
   const x = up.reduce((a, p) => a + p.m.x, 0) / (up.length || 1), z = up.reduce((a, p) => a + p.m.z, 0) / (up.length || 1);
   const was = orbs.find((f) => f.id === V.plan_?.orb?.id);
   const orb = was ?? orbs.sort((a, b) => Math.hypot(a.at[0] - x, a.at[2] - z) - Math.hypot(b.at[0] - x, b.at[2] - z))[0] ?? null;
   // (once there aren't many left outside; or it's nearly time for him, and it's now or never)
-  const due = { bottom: 45, middle: 105 }[V.leg];
+  const due = { bottom: 55, middle: 125 }[V.leg];
   const go = orb && V.leg !== 'hill' && !V.boss && (open <= 1 + 1.6 * up.length || (due && V.spent > due - 14 && open < 6 * up.length));
   return (V.plan_ = { at: world.time, open, orb, go });
 }
@@ -97,8 +97,8 @@ export function place(world, V, p, mine, of, how = 'smart') {
     const alive = [...world.players.values()].filter((o) => !o.c.down);
     const n = alive.indexOf(p);
     const in_ = how !== 'smart' || n < (alive.length > 3 ? 2 : 1);
-    if (in_) return { job: 'hold', at: [HILL.x + (n % 2 ? 2 : -2) + 3.4 * Math.sin(world.time * 1.7 + mine * 2.1), 4, HILL.z + 1.6 * Math.cos(world.time * 1.3 + mine)], exact: true };
-    return { job: 'guard', at: [[-6, 7.2, -10.5, 10.5][mine % 4] + sway, 4, Z([47.9, 47.9, 51.4, 51.4][mine % 4])], exact: true };
+    if (in_) return { job: 'hold', at: [HILL.x + (n % 2 ? 2 : -2) + 3.8 * Math.sin(world.time * 1.7 + mine * 2.1), 4, HILL.z + 1.8 * Math.cos(world.time * 1.3 + mine)], exact: true };
+    return { job: 'guard', at: [[-7.2, 7.2, -12, 12][mine % 4] + sway, 4, Z([68, 68, 72.4, 72.4][mine % 4])], exact: true };
   }
   // (stood in it: out of it)
   if (how === 'smart' && inFire(V, m.x, m.y, m.z, 0.4)) for (let k = 0; k < 7; k++) { const a = mine * 2.4 + k * 0.9; const at = [m.x + Math.sin(a) * 5.5, m.y, m.z + Math.cos(a) * 5.5]; if (!edge(...at) && !inFire(V, ...at, 0.4)) return { job: 'dodge', at, exact: true, run: true }; }
@@ -119,7 +119,7 @@ export function place(world, V, p, mine, of, how = 'smart') {
       const d = Math.hypot(x, z) || 1;
       const [fx, fz] = [-Math.sin(h.yaw[i]), -Math.cos(h.yaw[i])];
       const off = x * fz - z * fx > 0 ? 1 : -1;
-      const inside = (at) => [Math.max(-25, Math.min(25, at[0])), 0, Math.max(Z(20), Math.min(Z(2), at[2]))];
+      const inside = (at) => [Math.max(-37, Math.min(37, at[0])), 0, Math.max(Z(31), Math.min(Z(2), at[2]))];
       const side = (by) => ({ job: 'dodge', at: inside([m.x + fz * by * off, 0, m.z - fx * by * off]), exact: true, run: true });
       if ((L.do === 'wind' && L.t < 0.5) || (L.do === 'charge' && x * fx + z * fz > 0)) return side(6);
       if (L.do === 'sweep' && d < 9) return { job: 'dodge', at: inside([m.x + (x / d) * 7, 0, m.z + (z / d) * 7]), exact: true, run: true };
@@ -134,9 +134,9 @@ export function place(world, V, p, mine, of, how = 'smart') {
   if (L?.what === 'futlong' && how === 'smart' && ['stare', 'wind'].includes(L.do)) {
     const i = slot(h, L.id);
     const off = i < 0 ? 9 : Math.abs(Math.atan2(Math.sin(Math.atan2(-(m.x - h.x[i]), -(m.z - h.z[i])) - (L.aim ?? 0)), Math.cos(Math.atan2(-(m.x - h.x[i]), -(m.z - h.z[i])) - (L.aim ?? 0))));
-    if (L.do === 'wind' || off < 0.55) return { job: 'hide', at: [m.x < 0 ? -6 : 6, 4, Z(44.7)], exact: true, run: true };
+    if (L.do === 'wind' || off < 0.55) return { job: 'hide', at: [m.x < 0 ? -8.6 : 8.6, 4, Z(63.7)], exact: true, run: true };
   }
-  if (L?.what === 'futlong') return { job: 'boss', at: [((mine % 5) - 2) * 4 + 3 * sway, 2, Z(39.6)] };
+  if (L?.what === 'futlong') return { job: 'boss', at: [((mine % 5) - 2) * 4 + 3 * sway, 2, Z(56)] };
   if (how === 'smart') {
     // (a Chaperone that's out in the open: near enough to shoot it)
     const c1 = [...V.f.all.values()].find((f) => f.kind === CHAPERONE && f.front);
@@ -153,7 +153,7 @@ export function place(world, V, p, mine, of, how = 'smart') {
     const { orb, go: now } = plan(world, V);
     const mineIn = domeOver(V, m.x, m.y + 0.6, m.z);
     const to = mineIn ?? (now && c.hp > c.maxHp * 0.7 ? orb : null);
-    if (to && (mineIn ? c.hp > c.maxHp * 0.3 : true)) { const a = mine * 2.4; return { job: 'dome', at: [to.at[0] + 2.6 * Math.sin(a), to.at[1], to.at[2] + 2.6 * Math.cos(a)], exact: true, run: true }; }
+    if (to && (mineIn ? c.hp > c.maxHp * 0.3 : true)) { const a = mine * 2.4; return { job: 'dome', at: [to.at[0] + 3.4 * Math.sin(a), to.at[1], to.at[2] + 3.4 * Math.cos(a)], exact: true, run: true }; }
   }
   return near(world, V, p, mine, how);
 }
@@ -161,12 +161,12 @@ function near(world, V, p, mine, how) {
   const h = world.horde;
   let best = null;
   for (let i = 0; i < h.used; i++) {
-    if (!h.on[i] || h.side[i] || h.y[i] < -1 || h.kind[i] === SINGER || h.kind[i] === WATCHER || V.f.all.get(h.id[i])?.isle || V.f.all.get(h.id[i])?.hid || KINDS[h.kind[i]].hp > 700) continue;
+    if (!h.on[i] || h.side[i] || h.y[i] < -1 || h.kind[i] === SINGER || h.kind[i] === WATCHER || V.f.all.get(h.id[i])?.isle || V.f.all.get(h.id[i])?.perch || V.f.all.get(h.id[i])?.hid || KINDS[h.kind[i]].hp > 700) continue;
     if (h.kind[i] === KNEELER && domeOver(V, h.x[i], h.y[i], h.z[i])) continue;
     const d = flat(p, h.x[i], h.z[i]) + Math.abs(h.y[i] - p.m.y) * 2;
     if (!best || d < best.d) best = { d, i };
   }
-  const front = { bottom: 7, vurst: 12, middle: 28, futlong: 39 }[V.leg] ?? 50;
+  const front = { bottom: 9, vurst: 18, middle: 44, futlong: 56 }[V.leg] ?? 70;
   if (!best) return { job: 'on', at: [((mine % 4) - 1.5) * 3, 0, Z(front)] };
   const { i } = best;
   const a = Math.atan2(p.m.x - h.x[i], p.m.z - h.z[i]);
@@ -174,10 +174,10 @@ function near(world, V, p, mine, how) {
   const lid = how === 'smart' && h.kind[i] === PALLBEARER;
   const turn = lid ? (mine % 2 ? 1 : -1) * 0.9 : 0.35 * Math.sin(world.time * 0.8 + mine * 1.7);
   const off = lid ? 4.5 : best.d < 6 ? 8 : 10;
-  const at = [Math.max(-26, Math.min(26, h.x[i] + Math.sin(a + turn) * off)), h.y[i], Math.max(Z(58), Math.min(Z(1.5), h.z[i] + Math.cos(a + turn) * off))];
+  const at = [Math.max(-38, Math.min(38, h.x[i] + Math.sin(a + turn) * off)), h.y[i], Math.max(Z(80), Math.min(Z(1.5), h.z[i] + Math.cos(a + turn) * off))];
   // (it's up there, and you can't be: as near as you'll get)
   const shut = sealed(V);
-  if (shut >= 0 && Z(shut ? 51.6 : 22.6) > at[2]) return { job: 'fight', at: [at[0], shut * 4, Z(shut ? 47.5 : 17.5)] };
+  if (shut >= 0 && Z(shut ? 67.6 : 32.6) > at[2]) return { job: 'fight', at: [Math.max(-17, Math.min(17, at[0])), shut * 4, Z(shut ? 64 : 27)] };
   // (nothing there to stand on: go to it, then)
   return { job: 'fight', at: edge(...at) ? [h.x[i], h.y[i], h.z[i]] : at };
 }
@@ -189,7 +189,7 @@ export function flight(p, [n, way]) {
   const go = (at) => { const l = Math.hypot(at[0] - m.x, at[2] - m.z) || 1; return [(at[0] - m.x) / l, (at[2] - m.z) / l]; };
   const side = o.e * (way === 'out' ? 1 : -1);
   // (the edge you've got to be going over when you jump)
-  const lip = way === 'out' ? { 0: [-27.4, 32.4], 1: [-21.4, 32.4], 2: [-14.4, 14.4] }[o.tier][o.e < 0 ? 0 : 1] : o.over[0] + side * 0.4;
+  const lip = way === 'out' ? { 0: [-39.4, 39.4], 1: [-30.4, 30.4], 2: [-18.4, 18.4] }[o.tier][o.e < 0 ? 0 : 1] : o.over[0] + side * 0.4;
   if (m.g) {
     const late = Math.abs(m.z - from[2]) < 1.3 && (m.x - from[0]) * side > -1.2;
     if (!late) return { dir: null, at: from };

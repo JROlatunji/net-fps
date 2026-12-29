@@ -1,40 +1,49 @@
-// Where level 3's last fight is, now it's a gunfight (docs/level-3-gunfight.md, “The arena”; the Groom, Dec 28): three tiers, like the cake, up to the experimental module, with three ways up:
-// the Gallery (close and dark), the Aisle (long and open) and the Boom (a broken beam outside, with nothing under the gaps). Plain numbers, no three.js: deckplan.js lays it down, tiersview.js draws it.
-// Everything's written as it is on the plan: z's m in from the way in, and `Z` turns that into where it is. All of the numbers are Claude's, NOT approved.
+// Where level 3's last fight is (the Groom, Dec 28): three tiers, like the cake, up to the experimental module. Made again, twice the floor of it, Dec 29 (his: “doubling the size of the level so that it can become less claustrophobic and
+// give more space to make this level less linear, with more structures and cover”; his map of it: “Bigger level plan”). A wrecked chapel down the left of the bottom, the aisle, and the catering down the right, with a walkway either side of
+// the aisle; a dance floor, the top table and a buffet on the next; and stairs at both ends of each, with a tunnel up the middle. The Gallery and the Boom have gone. Plain numbers, no three.js: deckplan.js lays it down, tiersview.js draws it.
+// Everything's written as it is on the plan: z's m in from the way in, and `Z` turns that into where it is. The shape's his; every number is Claude's, NOT approved.
 import { eachBox, groundUnder } from './geo.js';
 
 export const DOOR = -182; // where the way in comes out
 export const Z = (z) => DOOR - z;
 export const TIERS = [ // [x0, x1, z0, z1, y]
-  [-28, 28, 0, 24, 0],
-  [-22, 22, 24, 44, 2],
-  [-15, 15, 44, 60, 4],
+  [-40, 40, 0, 34, 0],
+  [-31, 31, 34, 62, 2],
+  [-19, 19, 62, 82, 4],
 ];
 const RISE = 5; // m a flight of steps takes to go up a tier, and how many steps
 export const STEPS = 10;
-export const FLIGHTS = [[-3, 3, 0], [9, 13, 0], [-3, 3, 1], [-14, -10, 1]]; // [x0, x1, from which tier]
+export const FLIGHTS = [[-38.5, -33, 0], [33, 38.5, 0], [-18, -13, 1], [13, 18, 1]]; // [x0, x1, from which tier]: at both ends
+export const LANDINGS = [[-38.5, -30.9, 34, 39.5, 2], [30.9, 38.5, 34, 39.5, 2]]; // (what the ones at the bottom come up on to, either side of the next tier)
+// The tunnel, up the middle: down three steps, under the edge of the next tier, and up into the middle of it. [x0, x1], and z: where it starts down, it's down, the roof stops, and it's up
+export const TUNNEL = { x0: -2.5, x1: 2.5, down: 31, flat: 33, open: 37, up: 41.6, y: -0.8 };
 export const LOW = 1.3;
 export const TALL = 2.6;
-// To hide behind: low (you can see, shoot and jump over it) and tall. The low ones at the bottom go when Vurst goes through them: each has a gate of its own
-export const CRATES = [ // (moved, Dec 29, so that none of it's where there might be a bubble: ranks.js SPOT; and there's more of it: his)
-  [-10, -6, 5.4, 6.8], [6, 10, 5.4, 6.8], [-9.5, -6, 13, 14.4], [6.5, 10.5, 13, 14.4], [9.6, 12.8, 9.2, 10.6],
-  [-12.8, -9.6, 9.2, 10.6], [14, 17.5, 9.4, 10.8], [-17.5, -14, 9.4, 10.8],
-  [-8.5, -5, 25.6, 27], [4.4, 7.8, 38.4, 39.8], [12.5, 16, 27.6, 29], [-20, -16.5, 38.4, 39.8], [-9.4, -6.6, 40.4, 41.8],
-  [-12, -9, 49, 50.4], [9, 12, 49, 50.4], [-5.4, -2.8, 50.4, 51.6], [2.8, 5.4, 50.4, 51.6],
+export const HIGH = 3; // what's got a top you can get up on to, with your jets
+// To hide behind: low (you can see, shoot and jump over it) and tall. The first few go when Vurst goes through them: each has a gate of its own
+export const CRATES = [
+  [-6, -2.5, 16, 17.2], [2.5, 6, 16, 17.2], [-6, -2.5, 27, 28.2], [2.5, 6, 27, 28.2], [-9, -5.5, 4.6, 5.8], [5.5, 9, 4.6, 5.8],
+  [-34, -28, 14.5, 15.5], [-26, -20, 14.5, 15.5], [-34, -28, 24.5, 25.5], [-26, -20, 24.5, 25.5], [-31, -24, 28, 29],
+  [22, 27, 26, 27.2], [20, 24, 13, 14.2], [30, 34, 14, 15.2],
+  [-23, -18, 42.5, 43.7], [-21, -16, 52.5, 53.7], [-28, -25, 48, 49.4], [12, 22, 42, 43.1], [13, 23, 51.5, 52.6], [-6, -3, 53, 54.2], [3, 6, 53, 54.2],
+  [-13.5, -10, 68, 69.4], [10, 13.5, 68, 69.4], [-5.6, -2.6, 70.4, 71.6], [2.6, 5.6, 70.4, 71.6],
 ];
-export const SMASHED = 5; // how many of those can be gone through
-export const BLOCKS = [[-8.4, -6.4, 18, 20], [6, 8, 16.7, 18.7], [18.5, 20.5, 25.5, 27.5], [9.4, 11.4, 40.4, 42.4], [-7, -5, 45.4, 47], [5, 7, 45.4, 47]];
+export const SMASHED = 6; // how many of those can be gone through
+export const BLOCKS = [[-39.6, -38.6, 11, 25], [-6.6, -5, 9, 10.6], [5, 6.6, 9, 10.6], [30.5, 33.5, 22, 25], [21, 24, 18.6, 21.4], [-10.4, -8, 56, 58.4], [-28.5, -26, 39, 41.5], [26, 29, 55.4, 58.4], [-9.6, -7.6, 64.6, 66.8], [7.6, 9.6, 64.6, 66.8]];
+// With a top to it, to shoot from: [x0, x1, z0, z1]. The chapel's porch and the catering stacks, with steps up the outside end of them; the top table, that you only have to jump on to; and the organ, either side of the hill
+export const ROOFS = [[-35, -19, 5, 8.6], [19, 35, 5, 8.6]];
+export const TABLE = [-5.4, 5.4, 45, 49.6];
+export const ORGANS = [[-18.4, -15.6, 73.5, 80], [15.6, 18.4, 73.5, 80]];
+// The walkways: you can get about underneath them, and there are steps up the far end. In three lengths each, and a length comes down if Vurst walks into it (he's taller than they are)
+export const WALKS = [-15.2, 12].flatMap((x0) => [0, 1, 2].map((k) => [x0, x0 + 3.2, 11 + 6 * k, 17 + 6 * k]));
+export const WALK_GATES = WALKS.map((_, i) => 'walk' + i);
 export const COVER_GATES = CRATES.slice(0, SMASHED).map((_, i) => 'crate' + i);
-// The Gallery: what's round it, and how it's got into. Its floor goes up with the tiers
-export const GALLERY = { x0: -28, x1: -21.4, z0: 12, z1: 38, high: 5.3, w: 0.4, front: [-26.6, -22.8], doors: [[16.6, 20.2, 0], [30, 33.4, 2]] };
-export const BOOM = { x0: 29.5, x1: 33, bits: [[7, 19, 0], [22.2, 34, 2], [37.2, 50, 4]], ways: [[27.5, 29.5, 8.5, 12, 0], [21.5, 29.5, 28, 30.8, 2], [14.5, 29.5, 46.4, 49.2, 4]] };
 // Wreckage, floating: where the Choristers sing from. [x0, x1, z0, z1, how high]
-export const WRECKS = [[-36, -32, 26, 29, 4.4], [37, 41, 24, 27, 4.4], [-34, -30, 50, 54, 6.4], [37, 41, 52, 56, 6.4]];
-export const MODULE = { x0: -9, x1: 9, z0: 59.4, z1: 61.4, high: 12 };
-export const PLUG = { x: 0, y: 4, z: Z(58.7) }; // where the magnet goes
-export const HILL = { x: 0, z: Z(54), rx: 7, rz: 5, y: 3 }; // the ring you've got to be in
+export const WRECKS = [[-58, -54, 30, 33, 4.4], [56, 60, 28, 31, 4.4], [-48, -44, 62, 66, 6.4], [45, 49, 64, 68, 6.4]];
+export const MODULE = { x0: -9, x1: 9, z0: 81.4, z1: 83.4, high: 12 };
+export const PLUG = { x: 0, y: 4, z: Z(80.7) }; // where the magnet goes
+export const HILL = { x: 0, z: Z(75), rx: 8, rz: 5.5, y: 3 }; // the ring you've got to be in
 export const inRing = (m) => m.y > HILL.y && ((m.x - HILL.x) / HILL.rx) ** 2 + ((m.z - HILL.z) / HILL.rz) ** 2 < 1;
-export const RIFTS = [[-19, 2, Z(41.5)], [19, 2, Z(41.5)], [-13, 4, Z(55.5)], [13, 4, Z(55.5)]]; // [x, y, z]: where the ones who shoot come out
 // What's floating off either side, two to a tier (the Groom, Dec 28: “the sides of the platform off in space should also be jump packable to and serve a purpose, with enemies there as well as vantage points for shooting”).
 // box: [x0, x1, z0, z1], y. A wall along the near side, so whoever's on it can't be got at from the deck, with a gap at each end; a step up against it, to shoot over it from; low things to hide behind; where a Chaperone stands: out on the near edge (front), or behind the wall of it (post); and where to jump from and to, there and back
 const isle = (e, tier, x, z0, y, from) => { // e: -1 the left, 1 the right; x: its near edge; from: where on the deck you go from
@@ -45,22 +54,13 @@ const isle = (e, tier, x, z0, y, from) => { // e: -1 the left, 1 the right; x: i
     spots: [[X(7), y, Z(z0 + 2.2)], [X(7.6), y, Z(z1 - 2)], [X(3.4), y, Z(z0 + 1.3)], [X(8.4), y, Z(z0 + 5)]], land: [X(3.6), y, Z(z0 + 1.6)], over: [X(1), y, Z(z0 + 1.3)], from };
 };
 export const ISLES = [
-  isle(-1, 0, -38, 2, 1, [-26.8, 0, Z(5)]), isle(1, 0, 43, 5, 1.5, [32, 0, Z(9.6)]),
-  isle(-1, 1, -32.5, 33.2, 2.8, [-20.8, 2, Z(41)]), isle(1, 1, 43.5, 22.5, 2.8, [32, 2, Z(28.4)]),
-  isle(-1, 2, -26, 54.5, 5.2, [-13.8, 4, Z(55.5)]), isle(1, 2, 26, 54.5, 5.2, [13.8, 4, Z(55.5)]),
+  isle(-1, 0, -48, 9, 1, [-38.6, 0, Z(11.4)]), isle(1, 0, 48, 9, 1.5, [38.6, 0, Z(11.4)]),
+  isle(-1, 1, -39, 43, 2.8, [-29.6, 2, Z(45.4)]), isle(1, 1, 39, 43, 2.8, [29.6, 2, Z(45.4)]),
+  isle(-1, 2, -27, 69, 5.2, [-17.8, 4, Z(71)]), isle(1, 2, 27, 69, 5.2, [17.8, 4, Z(71)]),
 ];
 export const isleAt = (x, y, z) => ISLES.findIndex((o) => x > o.box[0] - 0.4 && x < o.box[1] + 0.4 && z < Z(o.box[2]) + 0.4 && z > Z(o.box[3]) - 0.4 && Math.abs(y - o.y) < 1.8);
-export const SCREENS = [[29.5, 29.8, 12.4, 19, 0], [29.5, 29.8, 22.2, 27.6, 2]]; // up the near side of the Boom, so he can't be got at from the deck: [x0, x1, z0, z1, y]
-// Rails, now that there's a reason to be out there: along the outside of the Boom, and both sides of the ways on to it. (Not where it's snapped: you can still jump those.) [x0, x1, z0, z1, y]
-export const RAILS = [
-  ...BOOM.bits.map(([z0, z1, y]) => [BOOM.x1 - 0.15, BOOM.x1, z0, z1, y]),
-  ...BOOM.ways.flatMap(([x0, x1, z0, z1, y]) => [[Math.max(x0, y === 0 ? 28 : y === 2 ? 22 : 15), x1, z0, z0 + 0.15, y], [Math.max(x0, y === 0 ? 28 : y === 2 ? 22 : 15), x1, z1 - 0.15, z1, y]]),
-  // (and the near side of it, where there's neither a way nor a screen)
-  [29.5, 29.65, 7, 8.5, 0], [29.5, 29.65, 12, 12.4, 0], [29.5, 29.65, 27.6, 28, 2], [29.5, 29.65, 30.8, 34, 2], [29.5, 29.65, 37.2, 46.4, 4], [29.5, 29.65, 49.2, 50, 4],
-];
-export const DOMES = [[0, 2, Z(28)], [-6.5, 4, Z(51.5)], [6.5, 4, Z(51.5)]]; // where a Watcher's dome comes down: the Aisle, and either side of the hill
-export const FIVE_BOUNDS = [-80, 80, Z(70), -70];
-export const FIVE_NAV = { minX: -37, maxX: 42, minZ: Z(63), maxZ: -150 };
+export const FIVE_BOUNDS = [-80, 80, Z(92), -70];
+export const FIVE_NAV = { minX: -42, maxX: 42, minZ: Z(85), maxZ: -150 };
 // Spots with something to hide behind, on each tier, for whoever wants one: a bit off each side of everything there
 export const SPOTS = [...CRATES, ...BLOCKS].flatMap(([x0, x1, z0, z1]) => {
   const y = TIERS.findLast((t) => z0 >= t[2])[4];
@@ -68,38 +68,43 @@ export const SPOTS = [...CRATES, ...BLOCKS].flatMap(([x0, x1, z0, z1]) => {
   return [[x, y, Z(z1 + 0.9)], [x, y, Z(z0 - 0.9)], [x0 - 0.9, y, Z(z)], [x1 + 0.9, y, Z(z)]];
 });
 
-// The way up's shut till you've won where you are (the Groom, Dec 28: “seal the tiers until each fight is won”): a veil along the edge of the next tier, right across, the Gallery and the Boom and all. It only stops
-// people: they come through it, and so does whatever anybody shoots. [x0, x1, z0, z1] of each bit of it, and how high up it starts
+// The way up's shut till you've won where you are (the Groom, Dec 28: “seal the tiers until each fight is won”): a veil along the edge of the next tier, right across, the tunnel and all; and one in front of the module, till Fûtlong's
+// dead (his, Dec 29). It only stops people: they come through it, and so does whatever anybody shoots. [x0, x1, z0, z1] of each bit of it, and how high up it starts
 export const VEILS = [
-  { gate: 'veil0', y: 0, bits: [[-78, 28.2, 23.7, 24], [28, 28.2, 19.4, 24], [28, 78, 19.4, 19.7]] },
-  { gate: 'veil1', y: 4, bits: [[-78, 78, 53.2, 53.5]] }, // (in front of the module, till Fûtlong's dead: his, Dec 29. It was across the way up to the top tier)
+  { gate: 'veil0', y: 0, bits: [[-78, 78, 33.7, 34]] },
+  { gate: 'veil1', y: 4, bits: [[-78, 78, 68.9, 69.2]] },
 ];
 export const VEIL_GATES = VEILS.map((o) => o.gate);
 export const sealed = (V) => ({ bottom: 0, vurst: 0, middle: 1, futlong: 1 })[V.leg] ?? -1; // which of them you're up against
 
 export function layTiers({ box }) {
   for (const { gate, y, bits } of VEILS) for (const [x0, x1, z0, z1] of bits) box('deckwall', x0, x1, y - 12, y + 16, Z(z1), Z(z0), { gate, people: true });
-  for (const [x0, x1, z0, z1, y] of TIERS) box('deck', x0, x1, -1, y, Z(z1), Z(z0));
-  const flight = (x0, x1, z0, y) => { for (let k = 0; k < STEPS; k++) box('deckstep', x0, x1, y, y + (2 * (k + 1)) / STEPS, Z(z0 + (RISE * (k + 1)) / STEPS), Z(z0 + (RISE * k) / STEPS)); };
-  for (const [x0, x1, n] of FLIGHTS) flight(x0, x1, TIERS[n][3] - RISE, TIERS[n][4]);
-  CRATES.forEach(([x0, x1, z0, z1], i) => { const y = TIERS.findLast((t) => z0 >= t[2])[4]; box('deckwall', x0, x1, y, y + LOW, Z(z1), Z(z0), i < SMASHED ? { gate: COVER_GATES[i] } : {}); });
-  for (const [x0, x1, z0, z1] of BLOCKS) { const y = TIERS.findLast((t) => z0 >= t[2])[4]; box('deckwall', x0, x1, y, y + TALL, Z(z1), Z(z0)); }
-  // the Gallery
-  const G = GALLERY;
-  const wall = (x0, x1, z0, z1, y0 = 0, y1 = G.high) => box('deckwall', x0, x1, y0, y1, Z(z1), Z(z0));
-  wall(G.x0 - G.w, G.x0, G.z0, G.z1, -1), wall(G.x0 - G.w, G.x1 + G.w, G.z1, G.z1 + G.w, -1);
-  wall(G.x0 - G.w, G.front[0], G.z0, G.z0 + G.w), wall(G.front[1], G.x1 + G.w, G.z0, G.z0 + G.w), wall(G.front[0], G.front[1], G.z0, G.z0 + G.w, 2.8);
-  let from = G.z0;
-  for (const [a, b, y] of G.doors) wall(G.x1, G.x1 + G.w, from, a), wall(G.x1, G.x1 + G.w, a, b, y + 2.7), (from = b);
-  wall(G.x1, G.x1 + G.w, from, G.z1);
-  box('deckwall', G.x0 - G.w, G.x1 + G.w, G.high, G.high + 0.4, Z(G.z1 + G.w), Z(G.z0));
-  flight(G.x0, G.x1, 24, 0), box('deck', G.x0, -22, -1, 2, Z(G.z1), Z(24 + RISE)), box('deck', G.x0, -22, -1, 0, Z(24 + RISE), Z(24));
-  box('deckwall', G.x0, G.x0 + 2.4, 0, LOW, Z(22), Z(20.8));
-  // the Boom, and the ways off it
-  for (const [z0, z1, y] of BOOM.bits) box('deck', BOOM.x0, BOOM.x1, y - 1, y, Z(z1), Z(z0));
-  for (const [x0, x1, z0, z1, y] of BOOM.ways) box('deck', x0, x1, y - 0.5, y, Z(z1), Z(z0));
-  for (const [x0, x1, z0, z1, y] of SCREENS) box('deckwall', x0, x1, y, y + TALL, Z(z1), Z(z0));
-  for (const [x0, x1, z0, z1, y] of RAILS) box('deckwall', x0, x1, y, y + LOW, Z(z1), Z(z0));
+  // (the bottom two with the tunnel cut out of them)
+  const U = TUNNEL;
+  const [A, B, C] = TIERS;
+  const slab = (x0, x1, z0, z1, y, kind = 'deck', under = -1) => box(kind, x0, x1, under, y, Z(z1), Z(z0));
+  slab(A[0], A[1], A[2], U.down, 0), slab(A[0], U.x0, U.down, A[3], 0), slab(U.x1, A[1], U.down, A[3], 0);
+  slab(B[0], U.x0, B[2], U.up, 2), slab(U.x1, B[1], B[2], U.up, 2), slab(B[0], B[1], U.up, B[3], 2), slab(C[0], C[1], C[2], C[3], 4);
+  slab(U.x0, U.x1, U.down, U.up, U.y, 'deck', U.y - 0.4), box('deck', U.x0, U.x1, 1.7, 2, Z(U.open), Z(B[2]));
+  const steps = (x0, x1, z0, z1, y0, y1, n) => { for (let k = 0; k < n; k++) { const y = y0 + ((y1 - y0) * (k + (y1 > y0 ? 1 : 0))) / n; box('deckstep', x0, x1, Math.min(y0, y1), Math.max(y, Math.min(y0, y1) + 0.02), Z(z0 + ((z1 - z0) * (k + 1)) / n), Z(z0 + ((z1 - z0) * k) / n)); } };
+  steps(U.x0, U.x1, U.down, U.flat, 0, U.y, 4), steps(U.x0, U.x1, U.open, U.up, U.y, 2, 11);
+  for (const [x0, x1, n] of FLIGHTS) steps(x0, x1, TIERS[n][3] - RISE, TIERS[n][3], TIERS[n][4], TIERS[n][4] + 2, STEPS);
+  for (const [x0, x1, z0, z1, y] of LANDINGS) slab(x0, x1, z0, z1, y);
+  const on = (z) => TIERS.findLast((t) => z >= t[2])[4];
+  CRATES.forEach(([x0, x1, z0, z1], i) => box('deckwall', x0, x1, on(z0), on(z0) + LOW, Z(z1), Z(z0), i < SMASHED ? { gate: COVER_GATES[i] } : {}));
+  for (const [x0, x1, z0, z1] of BLOCKS) box('deckwall', x0, x1, on(z0), on(z0) + TALL, Z(z1), Z(z0));
+  // what's got a top to it
+  for (const [x0, x1, z0, z1] of [...ROOFS, ...ORGANS]) box('deckwall', x0, x1, on(z0), on(z0) + HIGH, Z(z1), Z(z0));
+  box('deckwall', TABLE[0], TABLE[1], 2, 2 + LOW, Z(TABLE[3]), Z(TABLE[2]));
+  // (up the outside end of the porch, and of the stacks)
+  for (const [x0, x1, z0, z1] of ROOFS) for (let k = 0; k < STEPS; k++) { const [a, b] = x0 < 0 ? [x0 - 4.4 + 0.44 * k, x0 - 4.4 + 0.44 * (k + 1)] : [x1 + 4.4 - 0.44 * (k + 1), x1 + 4.4 - 0.44 * k]; box('deckstep', a, b, 0, (HIGH * (k + 1)) / STEPS, Z(z1), Z(z0)); }
+  // the walkways, on legs; and the steps up the far end of them
+  WALKS.forEach(([x0, x1, z0, z1], i) => {
+    const more = { gate: WALK_GATES[i] };
+    box('deck', x0, x1, HIGH - 0.35, HIGH, Z(z1), Z(z0), more);
+    for (const x of [x0, x1 - 0.4]) box('deckwall', x, x + 0.4, 0, HIGH - 0.35, Z(z0 + 3.2), Z(z0 + 2.8), more);
+  });
+  for (const x0 of [WALKS[0][0], WALKS[3][0]]) for (let k = 0; k < STEPS; k++) box('deckstep', x0, x0 + 3.2, 0, (HIGH * (STEPS - k)) / STEPS, Z(29 + 0.42 * (k + 1)), Z(29 + 0.42 * k));
   for (const { y, box: [x0, x1, z0, z1], wall, low, step } of ISLES) {
     box('deck', x0, x1, y - 1, y, Z(z1), Z(z0)), box('deckwall', wall[0], wall[1], y, y + TALL, Z(wall[3]), Z(wall[2]));
     for (const [a, b, c, d] of [...low, step]) box('deckwall', a, b, y, y + LOW, Z(d), Z(c));

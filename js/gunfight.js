@@ -4,7 +4,7 @@
 // The shape of it's his. All of the numbers are Claude's, NOT approved: they're for playing.
 import { KNEELER, WATCHER, damageHotdog, removeHotdog } from './horde.js';
 import { FRONT } from './ambush.js';
-import { COVER_GATES, HILL, MODULE, PLUG, VEIL_GATES, Z, inRing } from './tiers.js';
+import { COVER_GATES, HILL, MODULE, PLUG, TIERS, VEIL_GATES, WALK_GATES, Z, inRing } from './tiers.js';
 import { DOING, add, burst, doing, guard, shut, killed, newFoes, packFoes, pull, say, stepFoes } from './foes.js';
 import { addWall, stepWalls } from './lidwall.js';
 import { chaperone, packRites } from './rites.js';
@@ -17,7 +17,7 @@ import { closeConcert, openConcert, stepConcert } from './concert.js';
 
 export const T = {
   clock: 300, // s you've got. Every go's the whole of it, from the way in: no checkpoints (the Groom, Dec 28)
-  vurst: 45, futlong: 105, // s in that they come, whatever you've done by then (his, Dec 29: “Vurst for example should appear at a set time no matter what, if we haven't cleared enemies by then, it's our fault. Same with futlong”)
+  vurst: 55, futlong: 125, // s in that they come, whatever you've done by then (his, Dec 29: “Vurst for example should appear at a set time no matter what, if we haven't cleared enemies by then, it's our fault. Same with futlong”)
   early: 3, // s after there's nobody left, if that's sooner
   first: 2.2, // s till anybody moves
   chaps: [0, 1, 2, 2, 2, 3, 3, 4, 4], // Chaperones with Fûtlong, for so many of you
@@ -34,7 +34,7 @@ export function layFive(world, V, d) {
   // (every go's easier than the last, down to a point: cakebalance.js)
   V.ease = easeOf(d.total);
   Object.assign(V, { plain: true, long: T.hill.long, f: newFoes(), clock: T.clock, leg: 'bottom', legT: 0, spent: 0, started: false, rest: 0, charge: 0, pulled: 0, wall: Z(MODULE.z0), wrecks: [], boss: null });
-  for (const g of [...COVER_GATES, ...VEIL_GATES]) world.gates[g] = 1;
+  for (const g of [...COVER_GATES, ...VEIL_GATES, ...WALK_GATES]) world.gates[g] = 1;
   world.horde.shut = (i, by) => shut(world, V, i, by); // (nothing gets in to a Kneeler, either: horde.js)
 }
 const some = (v) => Math.max(0, Math.round(v));
@@ -95,8 +95,8 @@ function procession(world, V, at, lids, ushers, posts, aisle = 0) {
   const w = addWall(world, V, at, lids, ushers, aisle);
   for (const p of posts) {
     const e = p === 'l' ? -1 : 1;
-    const y = !aisle && Z(24) > at[2] ? 2 : 0;
-    const f = chaperone(world, V, [at[0] + e * 6.5, y, y ? at[2] - 2.5 : Z(18.6)], Math.PI, { wall: w.n });
+    const y = !aisle && Z(TIERS[1][2]) > at[2] ? 2 : 0;
+    const f = chaperone(world, V, [at[0] + e * 6.5, y, y ? at[2] - 2.5 : Z(28.6)], Math.PI, { wall: w.n });
     if (f) f.e = e;
   }
   return w;
@@ -125,7 +125,7 @@ function futlong(world, V, dt, { many, next }) {
   if (!V.started) {
     (V.started = true), wakeBoss(world, V, 'futlong', many);
     const n = T.chaps[Math.min(8, many)];
-    for (let k = 0; k < n; k++) chaperone(world, V, [(k % 2 ? 1 : -1) * (k > 1 ? 5.2 : 9.6) * (n === 1 ? 0.7 : 1), 4, Z(k > 1 ? 51.9 : 47.6)], Math.PI, { ward: V.boss?.id ?? 0 });
+    for (let k = 0; k < n; k++) chaperone(world, V, [(k % 2 ? 1 : -1) * (k > 1 ? 5.4 : 11.4) * (n === 1 ? 0.7 : 1), 4, Z(k > 1 ? 67.8 : 66)], Math.PI, { ward: V.boss?.id ?? 0 });
   }
   if (V.legT > 0.5 && V.vowed !== 2) (V.vowed = 2), says(world, 'w_thick');
   if (!V.boss?.dead) return;
@@ -192,7 +192,7 @@ export function fiveEvent(world, V, e) {
   if (e.k === 'kill') killed(world, V, e);
 }
 // From the bottom, you come to where they had you (ambush.js), and there's nobody there: the ones who had you were all thrown clear (the Groom, Dec 29: “don't have any enemies surrounding us to start with”)
-export const startAt = (V, k) => { const [x, y, z] = [FRONT[0], 0, FRONT[1]]; return [x + ((k % 5) - 2) * 1.2, y, z + 2.5 + Math.floor(k / 5) * 0.6]; }; // (a couple of metres back from it: there's a bubble there: ranks.js)
+export const startAt = (V, k) => { const [x, y, z] = [FRONT[0], 0, FRONT[1]]; return [x + ((k % 5) - 2) * 1.2, y, z + Math.floor(k / 5) * 0.9]; };
 
 // For the snapshot: the clock; how far on it is; the hill: how much it's charged, if somebody's in the ring, if it's going backwards; and everybody
 export const packFive = (V) => ({

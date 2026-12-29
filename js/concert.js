@@ -17,7 +17,7 @@ export function stalls(n) {
   return Array.from({ length: n }, (_, k) => {
     const a = -1.95 + (3.9 * k) / Math.max(1, n - 1);
     const mid = n % 2 && k === (n - 1) / 2;
-    return mid ? [-5.6, 6.6, Z(44.6)] : [Math.sin(a) * 14, 6.4, Z(54 - Math.cos(a) * 8.6)];
+    return mid ? [-6, 6.6, Z(62.8)] : [Math.sin(a) * 16.5, 6.4, Z(75 - Math.cos(a) * 11)];
   });
 }
 // Who sings on each quarter of a beat... eight to a bar. s: which of them it is, of: how many

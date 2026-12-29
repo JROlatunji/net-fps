@@ -15,7 +15,7 @@ import { Swarm } from './leapsswarm.js';
 import { HOME, fly } from './opening.js';
 import { Bay } from './rocketbay.js';
 import { suitUp } from './spacesuit.js';
-import { BLOCKS, CRATES, FLIGHTS, TIERS, Z, floorAt } from './tiers.js';
+import { BLOCKS, CRATES, FLIGHTS, ORGANS, ROOFS, TABLE, TIERS, TUNNEL, WALKS, Z, floorAt } from './tiers.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -48,12 +48,12 @@ const ONE = [0.7, Z(14.2)]; // the one you see look round
 // Everybody who's worshipping: in rows, all over all three tiers, with their backs to you. The Aisle's kept clear, and so is where you'll be
 const SEA = [];
 let nth = 0;
-for (const [x0, x1, z0, z1, y] of TIERS) for (let z = Math.max(12.4, z0 + 1); z < z1 - 1.2; z += 1.95) for (let x = x0 + 1.2; x < x1 - 1; x += 1.95) {
+for (const [x0, x1, z0, z1, y] of TIERS) for (let z = Math.max(12.4, z0 + 1); z < z1 - 1.2; z += 2.7) for (let x = x0 + 1.2; x < x1 - 1; x += 2.7) {
   const id = nth++;
   const [px, pz] = [x + 0.9 * (some(id, 3) - 0.5), z + 0.8 * (some(id, 4) - 0.5)];
-  if ([...CRATES, ...BLOCKS].some(([a, b, c, d]) => px > a - 0.6 && px < b + 0.6 && pz > c - 0.6 && pz < d + 0.6)) continue;
+  if ([...CRATES, ...BLOCKS, ...ROOFS, ...ORGANS, TABLE, [TUNNEL.x0, TUNNEL.x1, TUNNEL.down, TUNNEL.up], ...WALKS].some(([a, b, c, d]) => px > a - 0.6 && px < b + 0.6 && pz > c - 0.6 && pz < d + 0.6)) continue;
   if (FLIGHTS.some(([a, b, n]) => px > a - 0.4 && px < b + 0.4 && pz > TIERS[n][3] - 5.6 && pz < TIERS[n][3] + 0.6)) continue;
-  if ((px < -20.5 && pz < 39.5) || (Math.abs(px) < 1.5 && pz < 44) || some(id, 5) < 0.12) continue;
+  if ((Math.abs(px) < 1.5 && pz < 62) || some(id, 5) < 0.12) continue;
   if (Math.hypot(px - ONE[0], Z(pz) - ONE[1]) < 2) continue;
   SEA.push({ id: some(id, 9), n: id, x: px, y, z: Z(pz), yaw: Math.PI + 0.3 * (some(id, 6) - 0.5), tilt: 0, size: 0.94 + 0.14 * some(id, 7), look: new THREE.Quaternion(), bow: 0, reach: 0 });
 }
@@ -567,7 +567,7 @@ export class Ambush {
       const go = T - A.bang;
       const keys = [[-0.8, 0.25, 2.35, DOOR + 7.6, 0, 1.5, DOOR - 8], [0.4, 0.25, 2.3, DOOR + 6.8, 0, 1.6, DOOR - 8], [1.7, 0.1, 2.3, DOOR + 0.8, 0, 2.4, DOOR - 20], [2.9, -0.2, 4.9, DOOR - 0.9, 0, 3, DOOR - 30], [4.8, -0.4, 5.9, DOOR - 1.4, 0, 3.6, DOOR - 40]];
       at(fly(keys, go, 1).toArray(), fly(keys, go, 4).toArray(), (go > 0 ? 0.05 * Math.exp(-go * 5) : 0) + 0.012 * (1 - soft((go - 2) / 1)));
-      light(0.9, [0xbfd2ff, 0.8, 20, 30, 40], [[0xffb060, (go > 0 ? 30 * Math.exp(-go * 1.5) : 0) + 5, 12, 0, 2.6, DOOR + 4], [0x8fd0ff, 26, 16, 0, 4.5, FZ + 1], [0xb060ff, 60, 26, 0, 7, Z(56)]]);
+      light(0.9, [0xbfd2ff, 0.8, 20, 30, 40], [[0xffb060, (go > 0 ? 30 * Math.exp(-go * 1.5) : 0) + 5, 12, 0, 2.6, DOOR + 4], [0x8fd0ff, 26, 16, 0, 4.5, FZ + 1], [0xb060ff, 60, 26, 0, 7, Z(78)]]);
       fov = mix(68, 60, soft((go - 2) / 2));
     } else if (shot === 'look') {
       // right behind one of them; and there's a bone in it
