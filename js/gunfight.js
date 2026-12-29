@@ -55,7 +55,7 @@ export function stepFive(world, V, dt, many, up, d) {
   const k = (V.k = many ** 0.9 * V.ease * (many > 1 ? clamp(V.f_, 0.75, 1.35) : 0.5));
   V.long = T.hill.long * (many > 1 ? 1 : 0.7);
   const B = balanceFor(many);
-  V.B = B.groups;
+  (V.B = B.groups), (V.lone = many === 1);
   V.kneelers = (n) => { for (let j = share(V, n, 'kneelers'); j > 0; j--) over(world, V, up); };
   if (V.clock <= 0) {
     (V.act = 'late'), (V.t = 0), (V.clock = 0);
@@ -115,7 +115,7 @@ function held(V, come) {
 }
 // The first of them: Kneelers, up through the deck in front of you, and straight at you. Something easy to shoot (his: “giving them some easy target practice before the game becomes much harder”)
 export function swarm(world, of, V = {}) {
-  if ((V.E ?? 1) > 1) of = share(V, of, 'kneelers'); // (the balance can only add to these: “The opening needs way more kneelers”, his)
+  if ((V.E ?? 1) > 1 || V.lone) of = share(V, of, 'kneelers'); // (the balance can only add to these: “The opening needs way more kneelers”, his)
   const solid = [...CRATES, ...BLOCKS];
   let at = 0;
   for (let n = 0; n < of; n++) {
@@ -287,7 +287,7 @@ function mob(world, V, at, n, led = true, plug = 0) {
 function horde(world, V, [x, y, z], n, led, plug) {
   // (so many and no more out of the one: the rest come out of the other)
   if (n > 22) horde(world, V, RIFTS.find(([a, b]) => a === -x && b === y) ?? RIFTS[0], Math.min(22, n - 22), false, plug), (n = 22);
-  const boss = led ? add(world, V, USHER, x, y, z, { shell: FOES.usher.shell, led: 1 }) : null;
+  const boss = led && share(V, 1, 'leaders') ? add(world, V, USHER, x, y, z, { shell: FOES.usher.shell, led: 1 }) : null; // (who's driving them is one more to count)
   if (boss) doing(boss, 'out', 1);
   for (let j = 0; j < n; j++) {
     const a = j * 2.4;
