@@ -21,7 +21,7 @@ export const P = {
   pall: { run: 2.3, turn: 1.7, lid: [0.62, 2.15, 0.72], slot: [0.34, 1.42, 1.78], look: [1.4, 2.4], open: 0.9, dmg: 14, v: 21, bash: [2.2, 0.75, 55, 11], aside: 2.6 }, // lid: half as wide, high, m in front; slot: half as wide, from, to
   glut: { run: 2.1, near: 2.2, swell: 0.95, r: 4.2, them: 260, you: 60, near2: 3 },
   sing: { rest: [2.6, 4.4], rise: 2, dmg: 95, range: 75, at: 1, lose: 2.6 },
-  dome: { r: 3.1, up: 1.25, drain: 4, reel: 1.6, glass: 5200 }, // m; m up its eye is; s till your shield's gone; s they reel
+  dome: { r: 3.1, up: 1.25, drain: 4, reel: 1.6 }, // m; m up its eye is; s till your shield's gone; s they reel
   pair: { run: 3.2, mad: 5.6, apart: 1.05, shell: 225, wind: 0.95, rush: 10.5, long: 0.95, dmg: 55, shove: 9, lob: [2.6, 0.8], ball: 45, rest: 1.5 },
   bud: { fuse: 0.95, r: 2.9, dmg: 55 },
   ball: { r: 2.4 },
@@ -126,11 +126,22 @@ export function shield(V, h, o, d, range) {
 }
 export const domeOver = (V, x, y, z) => { for (const f of V.f.all.values()) if (f.kind === WATCHER && f.dome > 0 && Math.hypot(x - f.at[0], y - f.at[1], z - f.at[2]) < f.R) return f; return null; };
 
+// In a bubble, and whoever did it isn't in there too: nothing gets in from outside, whatever it is (the Groom, Dec 29. Till then the glass gave way if you shot it for long enough). Its heart's only hurt by one of you, in there with it
+function shut(world, V, id, by) {
+  const h = world.horde;
+  const i = slot(h, id);
+  const o = i >= 0 && domeOver(V, h.x[i], h.y[i] + 0.1, h.z[i]);
+  if (!o) return false;
+  const p = world.players.get(by);
+  return p ? domeOver(V, p.m.x, p.m.y + 0.6, p.m.z) !== o : o.id === id;
+}
+
 // --- What a hit does (horde.js damageHotdog asks: decks.js h.rules). How much of it counts ---
 export function guard(world, V, id, dmg, by, cause) {
   if (cause === 'gone' || cause === 'spent') return dmg;
   const h = world.horde;
   const f = V.f.all.get(id);
+  if (shut(world, V, id, by)) return 0;
   if (!f) return V.bossGuard ? V.bossGuard(world, V, id, dmg, by, cause) : 0;
   const i = slot(h, id);
   const last = cause === 'gun' && V.f.last?.by === by ? V.f.last : null;
@@ -192,14 +203,6 @@ export function element(world, V, i, by, what, shell = false) {
   return false;
 }
 
-// The glass'll go, if you stand outside it and shoot for long enough: it's only slow. (guns.js)
-export function chip(world, V, id, dmg) {
-  const f = V.f.all.get(id);
-  if (!f?.dome || (f.glass -= dmg) > 0) return;
-  const i = slot(world.horde, id);
-  if (i >= 0) f.dome = 0, damageHotdog(world.horde, i, 1e6, f.at[0], f.at[2] + 1, 0, 0, world.events, null, 'boom', world.time);
-}
-
 // Something's gone off. you, them: what it does to each in the middle of it
 export function boom(world, V, x, y, z, r, { you = 0, them = 0, by = null, cause = 'boom', not = 0, throw: far = 0 }) {
   const h = world.horde;
@@ -246,7 +249,7 @@ function shatter(world, V, f) {
   }
 }
 export function dropDome(world, V, [x, y, z], R = P.dome.r, up = P.dome.up) {
-  const f = add(world, V, WATCHER, x, y + up, z, { dome: 0, at: [x, y, z], R, up, glass: P.dome.glass * Math.max(1, world.players.size) ** 0.9 });
+  const f = add(world, V, WATCHER, x, y + up, z, { dome: 0, at: [x, y, z], R, up });
   if (f) doing(f, 'come', 1.1), say(world, 'dome', { id: f.id, x: r1(x), y: r1(y), z: r1(z) });
   return f;
 }

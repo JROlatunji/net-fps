@@ -89,6 +89,10 @@ const TESTS = {
     const l = g.light(f);
     g.shoot(0, l.slice(0, 3), 0.6);
     assert.equal(g.h.hp[g.i(f)], 160, 'from outside');
+    // (whatever it is, for as long as you like, and whoever's in there with it)
+    for (const cause of ['gun', 'cast', 'boom', 'soak']) damageHotdog(g.h, g.i(f), 99999, 0, 0, 0, 0, g.w.events, [...g.w.players.keys()][1], cause, g.w.time), damageHotdog(g.h, g.i(f), 99999, 0, 0, 0, 0, g.w.events, null, 'boom', g.w.time);
+    damageHotdog(g.h, g.i(u), 99999, 0, 0, 0, 0, g.w.events, [...g.w.players.keys()][1], 'gun', g.w.time);
+    assert.ok(g.i(f) >= 0 && g.i(u) >= 0 && f.dome === 1, 'nothing gets in');
     g.P(0).c.hp = g.P(0).c.maxHp, g.at(0, 0, 0, 10.4), g.run(1);
     const { hp, maxHp } = g.P(0).c;
     assert.ok(hp < maxHp * 0.85 && hp > maxHp * 0.3, `it costs you: ${hp}`);

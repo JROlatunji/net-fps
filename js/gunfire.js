@@ -88,7 +88,7 @@ export class Gunfire {
     let missed = false;
     for (const [x, y, z, what, id, n, crit] of e.to) {
       const p = V(x, y, z);
-      if (what === 3) { this.fx.push({ p, start: this.t, color: '#bfeaff', n: null, seed: Math.random() * 31 }), this.mix?.miss(p, cam), this.view.foes?.ping(id); continue; } // (on a lid, or a dome)
+      if (what === 3) { this.fx.push({ p, start: this.t, color: '#bfeaff', n: null, seed: Math.random() * 31 }), this.mix?.miss(p, cam), this.view.foes?.ping(id, p); continue; } // (on a lid, or a dome)
       if (what > 0) this.damage(p, { n: mine ? n : null, crit, dead: what === 2, color, mine });
       else if (what === 0 && !missed) (missed = true), mine && this.fx.push({ start: this.t, p, color, trail: true, miss: true, spent: true }), this.mix?.miss(p, cam);
       void id;

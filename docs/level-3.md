@@ -448,7 +448,7 @@ From here it's decks: wide, flat, and a few edges to be knocked off. You come ba
 
 **Where it isn't quite the plan:**
 - **No checkpoints** (his, Dec 28: he never asked for them, they were Claude's). Everybody down, or out of time, and it's the whole fight again, from the way in, with five minutes. There are still fewer of them each go. The plan's “three places to start from” and its 15 s more are out.
-- A dome's glass does give way in the end if you stand outside and shoot it, after most of a minute. Without that, a team that never worked it out could never win.
+- **A dome's a bubble now, and there's no breaking it from outside** (his, Dec 29: “It's not obvious this is the way to destroy them because they're not ethereal looking”). It was glass, and gave way after most of a minute. Dark, torn and drifting, with its heart going in the middle and the light on the deck being drawn in under it (`js/veilorb.js`). The look's Claude's, **not approved**.
 - Vurst's light, while he's stuck, is through the cracks in his back: his head's in the wall.
 - Not in yet: the Franks all looking at the Usher's finger, and the plug landing on a beat of the music.
 
